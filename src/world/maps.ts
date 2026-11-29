@@ -76,9 +76,13 @@ export interface RoomDef {
   /** 解錠差分オーバーレイ */
   overlay?: { image: string; flag: string };
   /** 背景の上に原寸で置く小さな絵（トイレ前室の案内板など。当たり判定なし。x, y は左上のピクセル） */
-  decals?: { image: string; x: number; y: number; w: number; h: number; depth: number }[];
+  decals?: { image: string; x: number; y: number; w: number; h: number; depth: number; underlay?: true }[];
   /** 画面より狭い部屋の置き方（省略は真ん中）。right は画面の右の端に寄せる（左の壁の入口を左下のスティックから離す） */
   viewAlign?: 'right';
+  /** 上の帯（時刻・場所）の下に部屋全体を収める（帯の分だけ少し引いて写す。トイレの内部の奥の壁の上の表示が帯に隠れないように） */
+  belowHud?: true;
+  /** 男性用・女性用の部屋（トイレの内部）。その性別の人だけ入れる（world/access.ts） */
+  gender?: 'm' | 'f';
   walk: Rect[];
   block: Rect[];
   doors: DoorDef[];
@@ -246,23 +250,75 @@ const ROOMS_SRC: RoomSrc[] = [
   {
     // トイレの共通前室（リビングの右の上の扉の先）。本人納品のトイレ共通前室 完成素材 v1（2026-11-29、docs/toilet.md）：
     // 1280 × 720 の 1 画面（20 × 12 マス。歩けるのは足元が納品の歩行範囲 walkable_foot_center_polygon の中のマス）。家具・席は無い。
-    // 出入口は左の壁のリビングの扉だけ。上の男性用・女性用の扉は中が未納品なので扉にせず、調べると「まだ入れない」と出す（仮）
+    // 出入口：左の壁のリビングの扉と、上の男性用・女性用の扉（男女トイレの内部 完成素材 v1、2026-11-29。それぞれ下の中央の出口と往復）
     id: 'toilet_vestibule', name: 'トイレ', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/toilet_vestibule', viewAlign: 'right',
     walk: [[2,5,17,8],[1,9,18,9]],
     block: [],
-    doors: [D('to_living','left',2,6,2,'dining','to_toilet','door','リビング')],
+    doors: [
+      D('to_living','left',2,6,2,'dining','to_toilet','door','リビング'),
+      D('to_male','up',6,5,2,'toilet_male','to_vestibule','door','男性用'),
+      D('to_female','up',12,5,2,'toilet_female','to_vestibule','door','女性用'),
+    ],
     decals: [
       { image: 'props/toilet/sign_male', x: 412, y: 112, w: 112, h: 49, depth: 20 },
       { image: 'props/toilet/sign_female', x: 768, y: 112, w: 112, h: 49, depth: 20 },
     ],
-    inspects: [
-      // 男女の内部は未納品（仮）。届いたら、ここを扉 D('to_male','up',6,5,2,…)・D('to_female','up',12,5,2,…) に替える
-      {id:'toilet_male_door',x:6,y:5,text:'男性用トイレの扉。（中はまだ準備中で、入れません）',area:[6,1,7,4]},
-      {id:'toilet_female_door',x:13,y:5,text:'女性用トイレの扉。（中はまだ準備中で、入れません）',area:[12,1,13,4]},
+    inspects: [],
+    // たまり場：納品の待機候補 optional_wait_positions の 2 点（左下・右下）＋ 待機禁止の範囲 npc_no_wait_regions（扉の前・入口の前・部屋を横切る道）の外に 2 点。
+    // 2 点だけだと、そろって来た人があふれて入口のそばで止まったため（tests/toilet.test.ts）。男女の扉の間 (10,5) は扉に近いので使わない
+    spots: S([[4,9],[16,9],[10,9],[16,6]]),
+  },
+  {
+    // 男性用トイレ（トイレ前室の上の左の扉の先）。本人納品の男女トイレの内部 完成素材 v1（2026-11-29、docs/toilet.md）。男女は同じ絵（placement.json は別）。
+    // 1280 × 720 の 1 画面。奥に個室 2（world/toilet.ts。中のマスは歩けるマスにしない）、右の壁に洗面台 2、下の中央が前室への出口。
+    // 歩けるマス＝足元が納品の common_foot_polygon の中で、洗面台の当たり判定の外。背景は前景を抜いた透過の絵なので、decals の前景を必ず重ねる
+    id: 'toilet_male', name: '男性用トイレ', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/toilet_interior', gender: 'm', belowHud: true,
+    walk: [[2,4,16,7],[1,8,17,8],[8,9,11,9]],
+    block: [],
+    doors: [D('to_vestibule','down',9,9,2,'toilet_vestibule','to_male','door','トイレ前室')],
+    // 前景（README の層）：個室の前の壁 200、洗面台は共用部の人と同じ 300 の中で sort_y の順、出口の壁 500。扉と空き・使用中の表示は FieldScene が状態で描く。
+    // underlay：同じ前景を背景のすぐ上（人より奥）にも敷く。背景の透明の穴と前景の境目が、拡大の補間で細い線になって透けるため（同じ絵なので二重には見えない）
+    decals: [
+      { image: 'props/toilet/cubicle_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 200, underlay: true },
+      { image: 'props/toilet/basin_1_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.411, underlay: true },
+      { image: 'props/toilet/basin_2_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.585, underlay: true },
+      { image: 'props/toilet/exit_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 500, underlay: true },
     ],
-    // たまり場：納品の待機候補 optional_wait_positions の 2 点（左下・右下）＋ 待機禁止の範囲 npc_no_wait_regions（扉の前・入口の前・部屋を横切る道）の外に 3 点。
-    // 2 点だけだと、そろって来た人があふれて入口のそばで止まったため（tests/toilet.test.ts）
-    spots: S([[4,9],[16,9],[10,9],[16,6],[10,5]]),
+    inspects: [
+      // 個室：扉の前（納品の接近位置のマス）で上を向いて使う。空いていれば入って閉め、使用中なら入れない（任意。必須の操作ではない）
+      {id:'male_cubicle_1',x:7,y:4,text:'個室。',event:'toilet_cubicle_1',area:[7,3,7,3]},
+      {id:'male_cubicle_2',x:13,y:4,text:'個室。',event:'toilet_cubicle_2',area:[13,3,13,3]},
+      {id:'male_basin_1',x:16,y:5,text:'手を洗った。',event:'toilet_basin',area:[17,4,17,5]},
+      {id:'male_basin_2',x:16,y:7,text:'手を洗った。',event:'toilet_basin',area:[17,6,17,7]},
+    ],
+    // 待機：納品の待機候補 2 点だけ（左下寄り。満員なら列を延ばさない＝world/toilet.ts）
+    spots: S([[3,8],[5,8]]),
+  },
+  {
+    // 女性用トイレ（トイレ前室の上の右の扉の先）。本人納品の男女トイレの内部 完成素材 v1（2026-11-29、docs/toilet.md）。男女は同じ絵（placement.json は別）。
+    // 1280 × 720 の 1 画面。奥に個室 2（world/toilet.ts。中のマスは歩けるマスにしない）、右の壁に洗面台 2、下の中央が前室への出口。
+    // 歩けるマス＝足元が納品の common_foot_polygon の中で、洗面台の当たり判定の外。背景は前景を抜いた透過の絵なので、decals の前景を必ず重ねる
+    id: 'toilet_female', name: '女性用トイレ', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/toilet_interior', gender: 'f', belowHud: true,
+    walk: [[2,4,16,7],[1,8,17,8],[8,9,11,9]],
+    block: [],
+    doors: [D('to_vestibule','down',9,9,2,'toilet_vestibule','to_female','door','トイレ前室')],
+    // 前景（README の層）：個室の前の壁 200、洗面台は共用部の人と同じ 300 の中で sort_y の順、出口の壁 500。扉と空き・使用中の表示は FieldScene が状態で描く。
+    // underlay：同じ前景を背景のすぐ上（人より奥）にも敷く。背景の透明の穴と前景の境目が、拡大の補間で細い線になって透けるため（同じ絵なので二重には見えない）
+    decals: [
+      { image: 'props/toilet/cubicle_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 200, underlay: true },
+      { image: 'props/toilet/basin_1_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.411, underlay: true },
+      { image: 'props/toilet/basin_2_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.585, underlay: true },
+      { image: 'props/toilet/exit_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 500, underlay: true },
+    ],
+    inspects: [
+      // 個室：扉の前（納品の接近位置のマス）で上を向いて使う。空いていれば入って閉め、使用中なら入れない（任意。必須の操作ではない）
+      {id:'female_cubicle_1',x:7,y:4,text:'個室。',event:'toilet_cubicle_1',area:[7,3,7,3]},
+      {id:'female_cubicle_2',x:13,y:4,text:'個室。',event:'toilet_cubicle_2',area:[13,3,13,3]},
+      {id:'female_basin_1',x:16,y:5,text:'手を洗った。',event:'toilet_basin',area:[17,4,17,5]},
+      {id:'female_basin_2',x:16,y:7,text:'手を洗った。',event:'toilet_basin',area:[17,6,17,7]},
+    ],
+    // 待機：納品の待機候補 2 点だけ（左下寄り。満員なら列を延ばさない＝world/toilet.ts）
+    spots: S([[3,8],[5,8]]),
   },
   {
     id: 'bathroom', name: 'シャワー・トイレ', floor: '3F', area: 'living', theme: 'common', w: 22, h: 16, image: 'maps/2f/bathroom',

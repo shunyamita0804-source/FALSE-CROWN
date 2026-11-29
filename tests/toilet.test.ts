@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { ALL_IDS } from '../src/data/characters';
 import { aliveIds } from '../src/core/state';
 import { tickNpcs } from '../src/npc/brain';
-import { ROOMS, inspectsOf } from '../src/world/maps';
+import { ROOMS } from '../src/world/maps';
 import { findPath } from '../src/world/path';
 import { actorsIn, collisionOf, enterDoor, moveActor, placeIn, setRouteTo, speedOf } from '../src/world/sim';
 import { freshState } from './helpers';
@@ -59,31 +59,24 @@ describe('トイレ共通前室', () => {
     expect(bad).toEqual([]);
   });
 
-  it('出入口はリビングの扉だけ。扉の手前のマスは納品の左の入口の前（待機禁止の帯）の中', () => {
-    expect(room.doors.map((d) => [d.id, d.to, d.toDoor])).toEqual([['to_living', 'dining', 'to_toilet']]);
+  it('出入口 3：左の壁のリビングの扉、上の男性用・女性用の扉。扉の手前のマスは納品の入口の前（待機禁止の範囲）の中', () => {
+    expect(room.doors.map((d) => [d.id, d.to, d.toDoor])).toEqual([['to_living', 'dining', 'to_toilet'], ['to_male', 'toilet_male', 'to_vestibule'], ['to_female', 'toilet_female', 'to_vestibule']]);
     const e = entrance('to_living');
     for (const t of room.doors[0].tiles) expect(inPoly(e.no_wait_polygon, ...foot(t)), `${t.x},${t.y}`).toBe(true);
+    // 男女の扉：手前のマスの足元が扉の前の帯（no_wait_rect）の中、真上の 1 歩が納品の遷移範囲（trigger_rect）の左右の中
+    for (const d of room.doors.slice(1)) {
+      const en = entrance(d.id);
+      for (const t of d.tiles) {
+        expect(inRect(en.no_wait_rect, ...foot(t)), `${d.id} ${t.x},${t.y}`).toBe(true);
+        const [fx] = foot(t);
+        expect(fx >= en.trigger_rect[0] && fx <= en.trigger_rect[0] + en.trigger_rect[2]).toBe(true);
+      }
+    }
+    expect(room.inspects).toEqual([]);
     // リビングの右の上の扉は前室へ。シャワー室は今までどおり浴室
     const living = Object.fromEntries(ROOMS.dining.doors.map((d) => [d.id, [d.to, d.toDoor]]));
     expect(living.to_toilet).toEqual([R, 'to_living']);
     expect(living.to_bath).toEqual(['bathroom', 'to_hall']);
-  });
-
-  it('男性用・女性用の扉は遷移しない（中は未納品）。扉の前に立つと「まだ入れない」を調べられる', () => {
-    expect(room.doors.some((d) => /male|female/.test(d.to))).toBe(false);
-    const s = freshState(1);
-    const ins = inspectsOf(room, s.flags);
-    for (const [eid, iid] of [['to_male', 'toilet_male_door'], ['to_female', 'toilet_female_door']]) {
-      const e = entrance(eid);
-      const i = ins.find((x) => x.id === iid)!;
-      expect(i, iid).toBeTruthy();
-      expect(i.text).toContain('入れません');
-      // 立つ所は納品の接近位置の近く（扉の前の帯 no_wait_rect の中）、調べる範囲は扉の上の絵
-      expect(inRect(e.no_wait_rect, ...foot(i))).toBe(true);
-      const [vx, vy, vw] = e.visual_door_rect;
-      const [ax0, , ax1] = i.area!;
-      expect(ax0 * T < vx + vw && (ax1 + 1) * T > vx && i.area![3] * T < vy + e.visual_door_rect[3] + 64).toBe(true);
-    }
   });
 
   it('たまり場は納品の待機候補 2 点と、待機禁止の範囲（扉の前・入口の前・部屋を横切る道）の外の点', () => {
@@ -112,7 +105,7 @@ describe('トイレ共通前室', () => {
   it('入口から、男女の扉の前・たまり場へ歩いて行ける（ゲームの当たり判定で）', () => {
     const s = freshState(1);
     const g = collisionOf(s, R);
-    const goals = [...room.inspects, ...room.spots];
+    const goals = [...room.doors.slice(1).flatMap((d) => d.tiles), ...room.spots];
     for (const t of room.doors[0].tiles) for (const p of goals) expect(findPath(g, t, { x: p.x, y: p.y }, undefined, 20000), `${t.x},${t.y}→${p.x},${p.y}`).toBeTruthy();
   });
 

@@ -244,6 +244,9 @@ export interface GameState {
   ending?: string;
   /** 掲示板 */
   board: { day: number; text: string }[];
+  /** トイレの個室の利用（world/toilet.ts。鍵は 部屋:個室）と、NPC のトイレの用事の段階。古いセーブには無い */
+  toilets?: Record<string, import('../world/toilet').CubicleUse>;
+  toiletVisits?: Partial<Record<CharId, import('../world/toilet').ToiletVisit>>;
   /** プレイヤー向けの通知ログ */
   log: { t: number; day: number; text: string; kind?: string }[];
   /** 席の予約（world/seats.ts。鍵は seatKey(部屋, 席)、値は取っている人）。古いセーブには無い */

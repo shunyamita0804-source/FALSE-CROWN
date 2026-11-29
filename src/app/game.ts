@@ -3,6 +3,8 @@
  * 競技の勝敗、棟分け、脱落はすべて core/ のルールで決まり、ここは結果に従って画面と物語を進めるだけ。
  * 主人公専用の分岐は「プレイヤーが操作するか」「プレイヤーが脱落したら終局」だけで、勝敗への補正は一切ない。
  */
+import { actorsIn } from '../world/sim';
+import { CUBICLES, OCCUPIED_TEXT, cubicleUse, reserveCubicle, tickToilets } from '../world/toilet';
 import { reserveSeat, seatTile, sitDown, standAll, standUp } from '../world/seats';
 import { setMatchFurniture } from '../world/furniture';
 import { cellOf } from '../world/cells';
@@ -183,6 +185,7 @@ export const G = {
       lastStepKey = key;
     }
     const events = tickNpcs(s, dt, G.heroBusy || anyModal());
+    tickToilets(s, dt);
     for (const e of events) onBrainEvent(e);
     G.ui.hudUpdate();
     if (!curfew && s.phaseLeft <= 0) {
@@ -529,6 +532,25 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   // 競技中の会場の時間：ホールのスクリーンで、競技の操作画面（相場や盤面）を開く
   if (event === 'arena_screen' && G.hall) {
     await G.hall.screen();
+    return;
+  }
+  // トイレの個室（world/toilet.ts）：空いていれば扉の前に立って入り、閉めて施錠する。使用中なら入れない（任意の生活行動）
+  if (event?.startsWith('toilet_cubicle_')) {
+    const room = hero.pos.room;
+    const c = CUBICLES.find((x) => x.id === event!.slice('toilet_'.length));
+    if (!c) return;
+    if (cubicleUse(s, room, c.id)) {
+      Sound.se('locked');
+      await G.ui.showInspect(OCCUPIED_TEXT);
+      return;
+    }
+    // 扉の前のマスの隣から調べた時は、扉の前へ寄せてから（椅子に座る時と同じ）
+    const occ = actorsIn(s, room).some((x) => x.id !== 'hero' && x.pos.x === c.front.x && x.pos.y === c.front.y);
+    if (occ) return;
+    hero.pos = { ...hero.pos, x: c.front.x, y: c.front.y, dir: 'up' };
+    hero.path = [];
+    hero.step = undefined;
+    reserveCubicle(s, 'hero', room, c.id, true);
     return;
   }
   // ゲームホールの鉄格子の門（world/hallgate.ts）：閉じている時は、入れない理由（立入制限・消灯）を出す

@@ -91,6 +91,8 @@ describe('施設内の歩行（実際の移動処理で確認）', () => {
     for (const id of ROOM_IDS) {
       if ((isPrivateRoom(id) && id !== 'bedroom_hero') || isRetired(id)) continue;
       const room = ROOMS[id];
+      // 男性用・女性用の部屋（トイレの内部）は、その性別の主人公で確かめる
+      s.hero.gender = room.gender ?? 'm';
       for (const ins of room.inspects) if (!walk(s, 'hero', id, { x: ins.x, y: ins.y })) failed.push(`${id}:${ins.id}`);
       for (const sp of room.spots) if (!walk(s, 'hero', id, sp)) failed.push(`${id}:spot(${sp.x},${sp.y})`);
     }
@@ -108,6 +110,7 @@ describe('施設内の歩行（実際の移動処理で確認）', () => {
       for (const d of ROOMS[id].doors) {
         if (isPrivateRoom(d.to) && d.to !== 'bedroom_hero') continue;
         const hero = s.actors.hero;
+        s.hero.gender = ROOMS[d.to].gender ?? ROOMS[id].gender ?? 'm';
         hero.pos = { room: id, x: d.tiles[0].x, y: d.tiles[0].y, dir: d.dir };
         hero.step = undefined;
         if (!enterDoor(s, hero, d)) { bad.push(`${id}.${d.id}: 入れない`); continue; }
