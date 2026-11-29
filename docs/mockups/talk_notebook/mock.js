@@ -49,7 +49,7 @@ S.talk_topics = () => talkBase({
   body: `<div class="sheet" style="bottom:166px"><h3>${ic('rumor')}話をする<span class="dim" style="font-size:22px;font-family:var(--sans);white-space:nowrap">場面で入れ替わる</span><span class="grow"></span><span class="qbtn">？</span>${btn('戻る', { icon: 'back', cls: 'ghost small', style: 'width:180px' })}</h3>
     <div class="topic">${ic('rumor')}近況を聞く<span class="why">誰でも知っている話</span></div>
     <div class="topic done">${ic('rumor')}雑談<span class="why">今日はもう話した</span></div>
-    <div class="topic">${ic('trust')}励ます<span class="why">昨日の結果が振るわなかった</span></div>
+        <div class="topic">${ic('help')}テストの話<span class="why">DAY1 のテストの成績</span></div>
     <div class="topic">${ic('alliance')}「次は協力しよう」<span class="why">緩い約束</span></div>
     </div>`,
 });
