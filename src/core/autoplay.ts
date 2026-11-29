@@ -13,6 +13,7 @@ import { aliveIds } from './state';
 import { applyMainResult, applyPrisonResult, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, startMorning } from './tournament';
 import type { GameState, Phase } from './types';
 import { placeHome } from '../world/sim';
+import { settleBroadcast } from './broadcast';
 
 export interface AutoOpts {
   /** 自由時間の NPC 行動を再現する（false なら省略して高速化） */
@@ -87,6 +88,12 @@ export async function autoAdvance(s: GameState, untilDay: number, untilPhase: Ph
         s.phase = 'elimination';
         break;
       }
+      case 'watch':
+        // 生活棟側の速報の途中から：記録しておいた結果を確定する
+        free(phaseDuration('watch'));
+        settleBroadcast(s);
+        s.phase = 'elimination';
+        break;
       case 'elimination':
         s.phase = 'night';
         break;

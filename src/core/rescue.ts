@@ -183,6 +183,8 @@ export function applyRescue(state: GameState, holder: CharId, target: CharId): C
   const text = `DAY${state.day}：${nameOf(state, holder)}が救いのメダルで${nameOf(state, target)}を救った。代わりに${nameOf(state, swapped)}が監獄棟へ。`;
   fact(state, 'rescue', [holder, target, swapped], text, { holder, target, swapped });
   publish(state, { kind: 'result', text, truth: true, about: [holder, target, swapped], value: 0, tags: ['result', 'rescue'] });
+  // 掲示板の「監獄棟：」の一覧も入れ替え後の名前にする（結末画面と掲示板が救済前の名前のままにならないように）
+  for (const b of state.board) if (b.day === state.day) b.text = swapPrisonName(b.text, nameOf(state, target), nameOf(state, swapped));
   state.board.push({ day: state.day, text });
   log(state, text, 'rescue');
   settlePromises(state, holder, target);
@@ -242,4 +244,23 @@ export function npcRescuePromises(state: GameState): void {
       if ((r.like >= 45 && r.trust >= 50) || allied(state, a, b, ['alliance'])) promiseRescue(state, a, b);
     }
   }
+}
+
+/** 掲示板の「監獄棟：A、B」の一覧で、救われた人の名前を代わりに送られた人の名前に置き換える（他の文は変えない） */
+export function swapPrisonName(text: string, saved: string, sent: string): string {
+  const i = text.indexOf('監獄棟：');
+  if (i < 0) return text;
+  const head = text.slice(0, i + 4);
+  const names = text.slice(i + 4).split('、');
+  if (!names.includes(saved) || names.includes(sent)) return text;
+  return head + names.map((n) => (n === saved ? sent : n)).join('、');
+}
+
+/** 掲示板の記録を、救いのメダルの入れ替えを反映して返す（入れ替えを反映する前の古いセーブ用。反映済みなら同じ文） */
+export function boardTexts(state: GameState): { day: number; text: string }[] {
+  return state.board.map((b) => {
+    const r = b.day === state.day ? state.today.rescue : state.history[b.day - 1]?.rescue;
+    if (!r || r.status !== 'used' || !r.target || !r.swapped) return b;
+    return { day: b.day, text: swapPrisonName(b.text, nameOf(state, r.target), nameOf(state, r.swapped)) };
+  });
 }

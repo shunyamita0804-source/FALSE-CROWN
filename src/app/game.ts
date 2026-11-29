@@ -9,6 +9,8 @@ import { homeOf, isCell, isPrivateRoom, knockable, ownerOfRoom, roomTitle } from
 import { Sound, type BgmId } from '../audio/audio';
 import { announce } from '../audio/announce';
 import { engineOf, newSlot, resolveTies, runToEnd } from '../core/runner';
+import { recordBroadcast, settleBroadcast } from '../core/broadcast';
+import { broadcastClose, broadcastOpen } from '../ui/broadcast';
 import { addInfo, adjustRel, aliveIds, learn, log, nameOf, rngOf, shortName, transfer } from '../core/state';
 import { medalIssued, npcRescuePromises } from '../core/rescue';
 import { subGamesScreen } from '../ui/subhub';
@@ -501,6 +503,12 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     await G.ui.strategyRoom(event.slice(8));
     return;
   }
+  // リビングのモニター：監獄マッチの間（生活棟側の 18:00〜19:00）だけ速報を映す
+  if (event === 'living_monitor') {
+    if (s.phase === 'watch' && s.broadcast && freeEnd) broadcastOpen();
+    else await G.ui.showInspect(t('bc.monitorIdle'));
+    return;
+  }
   // 寝台と机の出来事は、自分に割り当てられた個室でだけ起きる（他人の部屋では眺めるだけ）
   if ((event === 'rest_bed' || event === 'desk_map') && ownerOfRoom(s, hero.pos.room) !== 'hero' && !(id === 'cell_bed' && cellOf(s, 'hero')?.room === hero.pos.room)) event = undefined;
   await G.ui.showInspect(text);
@@ -550,6 +558,17 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   } else if (event === 'shop') {
     toast(t('toast.notYet'), 'info');
   }
+}
+
+/** 速報を見る：リビングのモニターの前へ行き、速報の窓を開く */
+const MONITOR_SPOT = { x: 6, y: 5 };
+async function goWatch(): Promise<void> {
+  const s = G.state!;
+  if (s.actors.hero.pos.room !== 'dining') await G.warpHero('dining');
+  placeIn(s, 'hero', 'dining', MONITOR_SPOT);
+  s.actors.hero.pos.dir = 'up';
+  s.actors.hero.path = [];
+  broadcastOpen();
 }
 
 // ---------------- 物語 ----------------
@@ -921,19 +940,25 @@ async function step(s: GameState): Promise<boolean> {
         s.match = newSlot(s, id, prisoners, 'prison');
         if (heroIn && !s.flags[`gathered:${s.day}:prison`]) gatherAt(s, 'prison_arena', prisoners);
       }
-      if (heroIn) {
-        showField(true);
-        Sound.bgm('match_prison');
-        await fade(false);
-        void announce('prison_start');
-        await banner(t('banner.prison'));
-        await G.ui.rulesScreen(id, { prison: true });
-        showField(false);
-      } else {
-        showField(false);
-        await fade(false);
-        await banner(t('banner.prisonAway'));
+      if (!heroIn) {
+        // 生活棟側（本人の決定 2026-11-28）：18:00〜19:00 も自由時間。試合は先に最後まで進め、公開できる途中経過を
+        // リビングのモニターに時刻どおり出す。結果は 19:00 の発表まで反映しない
+        if (!s.broadcast || s.broadcast.day !== s.day) {
+          s.broadcast = await recordBroadcast(s, s.match, (e) => {
+            const names = e.players.map((p) => shortName(s, p)).join('・');
+            return e.lottery ? t('tie.lottery', { names }) : t('tie.resolved', { names, order: e.result.map((p) => shortName(s, p)).join(' ＞ ') });
+          });
+        }
+        enter('watch');
+        return true;
       }
+      showField(true);
+      Sound.bgm('match_prison');
+      await fade(false);
+      void announce('prison_start');
+      await banner(t('banner.prison'));
+      await G.ui.rulesScreen(id, { prison: true });
+      showField(false);
       const slot = s.match;
       const { ranking, scores, notes } = await playAndRank(slot);
       const engine = engineOf(id);
@@ -942,6 +967,53 @@ async function step(s: GameState): Promise<boolean> {
       applyPrisonResult(s, ranking, scores);
       s.match = null;
       s.flags.lastNotes = JSON.stringify(notes);
+      enter('elimination');
+      return true;
+    }
+    case 'watch': {
+      // 監獄マッチの間の生活棟（18:00〜19:00）。リビングのモニターで速報を見られる（見ない、途中でやめるのも自由）
+      const b = s.broadcast;
+      if (!b || b.day !== s.day) {
+        // 記録が無い（古い形の途中など）：いつもどおり監獄マッチの処理へ戻す
+        enter('prison');
+        return true;
+      }
+      if (first()) {
+        s.phaseLeft = phaseDuration('watch');
+        // 生活棟でのんびり過ごしている人は、速報を見に行くか考え直す（行くかは本人しだい）
+        for (const p of aliveIds(s)) {
+          const a = s.actors[p];
+          if (p === 'hero' || b.players.includes(p) || !a.goal) continue;
+          if (a.goal.kind === 'wander' || a.goal.kind === 'idle' || (a.goal.kind === 'rest' && a.goal.note !== 'bath')) {
+            a.goal = undefined;
+            a.path = [];
+            a.route = [];
+            a.nextThink = s.simTime + Math.floor(rngOf(s).next() * 9000);
+          }
+        }
+        // 監獄棟の参加者は試合中（会場から動かない）
+        for (const p of b.players) {
+          const a = s.actors[p];
+          a.goal = undefined;
+          a.path = [];
+          a.route = [];
+        }
+      }
+      showField(true);
+      await fade(false);
+      if (!s.seen.includes(`watch@${s.day}`)) {
+        s.seen.push(`watch@${s.day}`);
+        Sound.se('gong');
+        const go = await choose(t('bc.startTitle'), t('bc.startText', { match: engineOf(b.match).name }), [
+          { label: t('bc.goWatch'), value: true, kind: 'primary' },
+          { label: t('bc.skipWatch'), value: false },
+        ]);
+        if (go) await goWatch();
+      }
+      if (await freeOrEnd()) { broadcastClose(); return false; }
+      broadcastClose();
+      const done = settleBroadcast(s);
+      s.flags.lastNotes = JSON.stringify(done?.notes ?? []);
       enter('elimination');
       return true;
     }
