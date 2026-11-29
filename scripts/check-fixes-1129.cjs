@@ -40,7 +40,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     const { G, sim } = window.__fc; const s = G.state;
     sim.standAll(s);
     s.phase = 'morning'; s.phaseLeft = (12 * 60 - (8 * 60 + 20)) * 1000;
-    const seats = sim.furnitureOf('dining').seats;
+    const seats = sim.furnitureOf('dining').seats.filter((q) => q.id.startsWith('dining_')); // 食事は食卓の席だけ（リビング v2）
     const npcs = Object.keys(s.actors).filter((k) => k !== 'hero');
     let sat = 0;
     npcs.forEach((id, i) => { if (i >= seats.length - 1) return; sim.placeIn(s, id, 'dining'); if (sim.seatActor(s, id, 'dining', seats[i].id)) sat++; });
