@@ -41,6 +41,7 @@ import { fxPop } from '../ui/art';
 import { canEnter, denyReason } from '../world/access';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { enterDoor, moveActor, placeIn, setRouteTo, speedOf } from '../world/sim';
+import { hallGateMode } from '../world/hallgate';
 import { CHANNEL, dayUnlocked } from './entitlement';
 import { heroGoes, newGather, runGatherOffscreen } from '../core/gather';
 import { gatherDoor, gatherNote, gatherTalk, runGather, type GatherCtx } from '../ui/gather';
@@ -526,6 +527,12 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   // 競技中の会場の時間：ホールのスクリーンで、競技の操作画面（相場や盤面）を開く
   if (event === 'arena_screen' && G.hall) {
     await G.hall.screen();
+    return;
+  }
+  // ゲームホールの鉄格子の門（world/hallgate.ts）：閉じている時は、入れない理由（立入制限・消灯）を出す
+  if (event === 'hall_gate') {
+    const m = hallGateMode(s);
+    await G.ui.showInspect(m === 'open' ? t('hall.gateOpen') : m === 'closed' ? denyReason(s, 'prison_cells') : t('hall.gateMoving'));
     return;
   }
   // リビングのモニター：監獄マッチの間（生活棟側の 18:00〜19:00）だけ速報を映す

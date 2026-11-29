@@ -11,6 +11,7 @@ import { RETIRED_ROOMS, ROOMS, buildCollision, isRetired, doorApproach, doorAt, 
 import { findPath, nearestFree, roomRoute } from './path';
 import { cellOf, cellSpots, gateOpen, seatAllowed, type CellRef } from './cells';
 import { gateKey } from './furnitureGrid';
+import { GATE_ROOM, hallGateMode, hallGateTiles } from './hallgate';
 import { furnitureOf, furnitureVersion, type Seat } from './furniture';
 import { homeOf } from './rooms';
 import { releaseSeat, seatTargetAt, seatTile } from './seats';
@@ -22,10 +23,13 @@ export function collisionOf(state: GameState, roomId: string): boolean[][] {
   const room = ROOMS[roomId];
   // 房の格子の扉（消灯の間、人が入っている房は閉まる）
   const open = (cellId: string) => gateOpen(state, roomId, cellId);
-  const key = room.props.map((p) => (p.showIf ? (state.flags[p.showIf] ? 1 : 0) : p.hideIf ? (state.flags[p.hideIf] ? 1 : 0) : '')).join('') + '|' + gateKey(roomId, open) + '|' + furnitureVersion();
+  // ゲームホールの鉄格子の門（開け閉めの途中は全幅をふさぐ。world/hallgate.ts）
+  const hall = roomId === GATE_ROOM ? hallGateMode(state) : '';
+  const key = room.props.map((p) => (p.showIf ? (state.flags[p.showIf] ? 1 : 0) : p.hideIf ? (state.flags[p.hideIf] ? 1 : 0) : '')).join('') + '|' + gateKey(roomId, open) + '|' + furnitureVersion() + '|' + hall;
   const c = gridCache.get(roomId);
   if (c && c.key === key) return c.grid;
   const grid = buildCollision(room, state.flags, open);
+  if (hall) for (const t of hallGateTiles(state)) if (grid[t.y]?.[t.x] === false) grid[t.y][t.x] = true;
   gridCache.set(roomId, { key, grid });
   return grid;
 }
