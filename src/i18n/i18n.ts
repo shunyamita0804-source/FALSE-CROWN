@@ -26,7 +26,7 @@ export function getLang(): Lang {
 
 export function setLang(l: Lang): void {
   lang = DICTS[l] ? l : 'ja';
-  document.documentElement.lang = lang;
+  if (typeof document !== 'undefined') document.documentElement.lang = lang;
   listeners.forEach((f) => f());
 }
 

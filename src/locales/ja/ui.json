@@ -1,6 +1,6 @@
 {
   "common.back": "戻る", "common.cancel": "やめる", "common.close": "閉じる", "common.confirm": "確定", "common.next": "次へ", "common.ok": "決定", "common.skip": "スキップ", "common.toTitle": "タイトルへ",
-  "unit.piece": "ピース", "name.host": "オブザーバー",
+  "unit.piece": "ピース", "name.you": "あなた", "name.host": "オブザーバー",
 
   "title.sub": "頭脳戦・心理戦サバイバル", "title.continue": "つづきから", "title.new": "はじめから", "title.settings": "設定", "title.howto": "遊び方", "title.credits": "クレジット",
   "title.purchase": "完全版について", "title.restore": "購入の復元", "title.language": "言語", "title.dev": "開発者メニュー",
