@@ -82,6 +82,8 @@ export class FieldScene extends Phaser.Scene {
   private toiletView: { id: string; open: Phaser.GameObjects.Image; closed: Phaser.GameObjects.Image; leaf?: Phaser.GameObjects.Image; leafAt?: { closed: [number, number]; slide: [number, number] }; vacant: Phaser.GameObjects.Image; occupied: Phaser.GameObjects.Image; state: string }[] = [];
   private flagsKey = '';
   private camTarget = new Phaser.Math.Vector2();
+  /** 演出の注目（camFocus）が外れた直後、主人公へなめらかに戻す残り時間（ms）。急に振れないように */
+  private camRelease = 0;
   target: Target = null;
   /** 集合移動中の目印（次に通る扉の上の矢印） */
   private guide: Phaser.GameObjects.Text | null = null;
@@ -524,6 +526,7 @@ export class FieldScene extends Phaser.Scene {
     this.syncActors(0, true);
     const hero = this.actors.get('hero');
     if (hero) {
+      this.camRelease = 0;
       this.camTarget.set(hero.sprite.x, hero.sprite.y - 40);
       this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
     }
@@ -950,6 +953,15 @@ export class FieldScene extends Phaser.Scene {
       // 演出中（自己紹介など）：指定の位置へ、なめらかに寄せる
       const k = Math.min(1, dt / 220);
       this.camTarget.set(this.camTarget.x + ((G.camFocus.x * TILE) - this.camTarget.x) * k, this.camTarget.y + ((G.camFocus.y * TILE) - this.camTarget.y) * k);
+      this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
+      this.camRelease = 500;
+    } else if (hv && this.camRelease > 0) {
+      // 演出の後：主人公へ寄せてから、ふだんの付き方に戻す
+      this.camRelease -= dt;
+      const tx = hv.sprite.x, ty = hv.sprite.y - 40;
+      const k = Math.min(1, dt / 120);
+      this.camTarget.set(this.camTarget.x + (tx - this.camTarget.x) * k, this.camTarget.y + (ty - this.camTarget.y) * k);
+      if (this.camRelease <= 0 || Math.abs(tx - this.camTarget.x) + Math.abs(ty - this.camTarget.y) < 2) { this.camRelease = 0; this.camTarget.set(tx, ty); }
       this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
     } else if (hv) {
       this.camTarget.set(hv.sprite.x, hv.sprite.y - 40);

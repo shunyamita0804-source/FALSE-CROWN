@@ -55,9 +55,7 @@ import { PolyBoard } from './polyboard';
 import { HIDDEN_GUIDES } from './hiddenguides';
 import { SUB_GUIDES } from './subguides';
 import { VOICED } from './voiceguides';
-import { gateCard } from './games/cg';
 import { ASM } from '../matches/asm';
-import { CG_CONF, type RoundConf } from '../matches/cg';
 import { voicedTutorial, type TutCtx } from './voicetut';
 
 export interface GuidePage {
@@ -1153,45 +1151,6 @@ function asmGuide(): Guide {
   };
 }
 
-function cgGuide(): Guide {
-  const c0 = CG_CONF.rounds[0] as RoundConf;
-  const three = (c: RoundConf, counts?: [number, number, number]) => h('div', { class: 'cg-gates tut' }, (['red', 'blue', 'white'] as const).map((g, i) => gateCard(c, g, counts ? { count: counts[i], over: g !== 'white' && counts[i] > c[g].cap } : {})));
-  return {
-    name: 'クラウン・ゲート（試作）',
-    pages: [
-      { title: t('tut.cg.t1'), text: t('tut.cg.p1'), figure: () => three(c0) },
-      { title: t('tut.cg.t2'), text: t('tut.cg.p2'), figure: () => three(c0, [c0.red.cap + 1, c0.blue.cap, 4]) },
-      { title: t('tut.cg.t3'), text: t('tut.cg.p3', { sec: CG_CONF.consultSec }), figure: () => facts([[`${CG_CONF.consultSec}秒`, t('tut.cg.f1')], ['3', t('tut.cg.f2')], ['白', t('tut.cg.f3')]]) },
-      { title: t('tut.cg.t4'), text: t('tut.cg.p4'), figure: () => facts([[String(CG_CONF.rounds.length), t('tut.cg.f4')], ['＝', t('tut.cg.f5')], ['0', t('tut.cg.f6')]]) },
-    ],
-    practice: {
-      text: t('tut.cg.practice'),
-      build: (onDone) => {
-        const box = h('div', { class: 'col', style: 'gap:10px;align-items:center' });
-        const qs = [
-          { counts: [c0.red.cap + 1, 3, 4] as [number, number, number], ask: t('tut.cg.q1'), ok: 0, opts: [0, c0.red.pts, c0.red.pts * (c0.red.cap + 1)] },
-          { counts: [2, 3, 7] as [number, number, number], ask: t('tut.cg.q2'), ok: c0.white, opts: [0, c0.white, 7] },
-        ];
-        let i = 0;
-        const draw = () => {
-          clear(box);
-          const q = qs[i];
-          const fb = h('div', { class: 'small fb-note' }, q.ask);
-          box.append(three(c0, q.counts), fb, h('div', { class: 'row', style: 'gap:10px' }, q.opts.map((v) => button(`${v} 点`, () => {
-            if (v !== q.ok) { fb.textContent = t('tut.cg.retry'); Sound.se('error'); return; }
-            Sound.se('confirm');
-            fb.textContent = t(i === 0 ? 'tut.cg.a1' : 'tut.cg.a2');
-            fb.classList.add('gold');
-            setTimeout(() => { i += 1; if (i >= qs.length) onDone(); else draw(); }, 1400);
-          }, { kind: 'primary' }))));
-        };
-        draw();
-        return box;
-      },
-    },
-  };
-}
-
 /** 監獄版（M02・M03・M05 の派生）の説明：元の説明を使い、人数とラウンドが違う所だけ差し替える */
 function qGuide(base: () => Guide, name: string, last: { title: string; text: string; figure: () => Child }, replace: Record<number, string> = {}): () => Guide {
   return () => {
@@ -1215,7 +1174,7 @@ const q03Guide = qGuide(m03Guide, 'ツイン・リンク（監獄版）', {
 });
 const q05Guide = qGuide(m05Guide, 'ナンバー・リレー（監獄版）', { title: t('tut.m05.t4'), text: t('tut.q05.p4'), figure: () => facts([['8', t('tut.m05.f3')], ['90', t('tut.m05.f1')], ['3', t('tut.q05.cands')]]) });
 
-const GUIDES: Record<string, () => Guide> = { m04: m04Guide, m01: m01Guide, p01: p01Guide, m02: m02Guide, p02: p02Guide, m03: m03Guide, p03: p03Guide, p04: p04Guide, m05: m05Guide, p05: p05Guide, m06: m06Guide, p06: p06Guide, m07: m07Guide, p07: p07Guide, m08: m08Guide, p08: p08Guide, m09: m09Guide, p09: p09Guide, m10: m10Guide, p10: p10Guide, m11: m11Guide, q02: q02Guide, q03: q03Guide, q05: q05Guide, mk: mkGuide, asm: asmGuide, cg: cgGuide, h06: () => p10Guide(true), ...SUB_GUIDES, ...HIDDEN_GUIDES };
+const GUIDES: Record<string, () => Guide> = { m04: m04Guide, m01: m01Guide, p01: p01Guide, m02: m02Guide, p02: p02Guide, m03: m03Guide, p03: p03Guide, p04: p04Guide, m05: m05Guide, p05: p05Guide, m06: m06Guide, p06: p06Guide, m07: m07Guide, p07: p07Guide, m08: m08Guide, p08: p08Guide, m09: m09Guide, p09: p09Guide, m10: m10Guide, p10: p10Guide, m11: m11Guide, q02: q02Guide, q03: q03Guide, q05: q05Guide, mk: mkGuide, asm: asmGuide, h06: () => p10Guide(true), ...SUB_GUIDES, ...HIDDEN_GUIDES };
 
 export const hasGuide = (id: string) => id in GUIDES || id in VOICED;
 /** 今までの説明の練習（音声付きの説明の最後の段階で使い回す。声は無く字幕だけ） */

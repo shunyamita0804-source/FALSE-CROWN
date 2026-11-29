@@ -1,4 +1,4 @@
-# トイレ共通前室・男女トイレの内部 完成素材 v1 の取り込み（v0.36.0、2026-11-29）
+# トイレ共通前室・男女トイレの内部 完成素材 v1 の取り込み（v0.37.0、2026-11-29）
 
 本人納品の `FALSE_CROWN_toilet_vestibule_complete_v1.zip`。README と `placement.json` は `docs/assets/toilet/` に写した（`README_delivery.md`、`placement.json`）。絵は加工していない（表示の位置・重なり順だけ）。
 

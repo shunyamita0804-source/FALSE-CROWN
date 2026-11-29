@@ -18,7 +18,7 @@ import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { canOffer, CG, GATES, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
-import { consultSpeed, dirTo, moveActor, setPathTo } from '../../world/sim';
+import { dirTo, moveActor, setPathTo, speedOf } from '../../world/sim';
 import { face } from '../art';
 import { button, choose, clear, closeLayer, h, openLayer, type Layer } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
@@ -66,6 +66,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const round = st().round;
   const npcs = slot.players.filter((p): p is NpcId => p !== 'hero' && !!s.actors[p]?.alive);
   const live = () => st().phase === 'talk' && st().round === round;
+  /** 締切の前の催促（未選択の時だけ、1 ラウンドに 1 度音と知らせを出す） */
+  let urged = false;
   const offersNow = () => st().offers.filter((o) => o.round === round);
   /** まだ届けていない、NPC から主人公への話 */
   const toHero = (npc: CharId) => offersNow().filter((o) => o.from === npc && o.to.includes('hero') && !o.delivered);
@@ -129,7 +131,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const id of npcs) {
       const a = s.actors[id];
       if (a.pos.room !== 'main_arena') continue;
-      if ((a.busyUntil ?? 0) > s.simTime) { if (a.step) moveActor(s, a, dt, consultSpeed(a, dt)); continue; }
+      if ((a.busyUntil ?? 0) > s.simTime) { if (a.step) moveActor(s, a, dt, speedOf(id)); continue; }
       let goal: { x: number; y: number } | null = null;
       let faceTo: { x: number; y: number } | null = null;
       if (toHero(id).length) {
@@ -177,12 +179,14 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         }
         if (at && !a.step && faceTo) a.pos.dir = dirTo(a.pos.x, a.pos.y, faceTo.x, faceTo.y);
       }
-      moveActor(s, a, dt, consultSpeed(a, dt));
+      moveActor(s, a, dt, speedOf(id));
     }
   };
 
   const approach = (): NpcId | null => {
     if (!live()) return null;
+    // まだ門を選んでいない主人公には、締切の前は話しかけに来ない（選ぶ時間を会話でふさがない。2026-11-29 実機の指摘）
+    if (!view().myPick && ui.elapsed() > (CG.stage(st()).time ?? 60_000) - NO_TALK_BEFORE_END) return null;
     for (const id of npcs) if (toHero(id).length && (s.actors[id].busyUntil ?? 0) <= s.simTime && nearHero(id, 2)) return id;
     return null;
   };
@@ -293,11 +297,38 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 
   return {
     title: () => CG.stage(st()).label,
-    screenLabel: t('cg.screen'),
+    // 「門を選ぶ」は相談の間ずっと帯の主なボタン（2026-11-29 実機の指摘：選ぶ画面への道が分かりにくかった）
+    screenLabel: t('cg.pickBtn'),
+    screenPrimary: true,
+    // 始めの 12 秒は話しかけに来ない（まず門を選べる）。会話の後も 8 秒あける
+    quietStart: 12_000,
+    quietGap: 8_000,
+    pick: () => {
+      const g = view().myPick;
+      return { label: t('cg.pickChip', { gate: g ? gateName(g) : t('cg.pickNone') }), cls: g ? `g-${g}` : 'none' };
+    },
+    urge: (left) => {
+      if (view().myPick || left > URGE_MS || left <= 0) return null;
+      const sec = Math.ceil(left / 1000);
+      if (!urged) { urged = true; Sound.se('error'); }
+      return t('cg.urge', { n: sec });
+    },
+    readyText: t('cg.readyText'),
+    readyGuard: async () => {
+      if (view().myPick) return 'ok';
+      const r = await choose<'screen' | 'white' | 'cancel'>(t('cg.noPickTitle'), t('cg.noPickText'), [
+        { label: t('cg.pickBtn'), value: 'screen', kind: 'primary' },
+        { label: t('cg.pickWhiteReady'), value: 'white' },
+        { label: t('common.cancel'), value: 'cancel' },
+      ], { pauses: false, cancel: 'cancel' });
+      if (r === 'white') { submit({ t: 'pick', gate: 'white' }); return 'ok'; }
+      return r;
+    },
     notes: () => {
       const v = view();
       const lines: string[] = [];
-      lines.push(v.myPick ? t('cg.noteMine', { gate: gateName(v.myPick) }) : t('cg.noteNone'));
+      const left = (CG.stage(st()).time ?? 60_000) - ui.elapsed();
+      if (!v.myPick && left > URGE_MS) lines.push(t('cg.noteNone'));
       for (const id of npcs) if (toHero(id).length) lines.push(t('cg.coming', { name: shortName(s, id) }));
       const pr = v.promises.filter((p) => p.round === round);
       if (pr.length) lines.push(t('cg.notePromises', { n: pr.length }));
@@ -313,5 +344,10 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     waitingFor: () => st().players.filter((p) => p !== 'hero' && !st().ready[p]).length,
   };
 }
+
+/** 未選択の時に催促を始める残り時間 */
+const URGE_MS = 15_000;
+/** 未選択の主人公に話しかけに来なくなる、締切までの時間 */
+const NO_TALK_BEFORE_END = 20_000;
 
 export { promiseDiagram };
