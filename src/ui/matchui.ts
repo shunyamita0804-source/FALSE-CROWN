@@ -68,6 +68,8 @@ export interface MatchUi {
   timeoutMove?: () => unknown;
   /** 会場の時間を使うか（新しいメインマッチ。練習卓では使わない） */
   hallMode: boolean;
+  /** 会場の時間：会場を歩き終えた NPC を準備完了にする */
+  release?: (p: CharId) => void;
   /** 会場の時間にスクリーンから開いた画面を閉じて、会場へ戻る（開いていない時は undefined） */
   hallBack?: () => void;
 }
@@ -204,7 +206,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       void runHall(slot, hooks, {
         left: () => slot.stageLeft,
         total,
-        over: () => closed || engine.done(slot.state) || !engine.stage(slot.state).hall || !engine.pending(slot.state).includes('hero'),
+        over: () => closed || engine.done(slot.state) || !engine.stage(slot.state).hall || !heroActive(),
         screen: openScreen,
       }).then(() => {
         hallOn = false;
@@ -221,10 +223,31 @@ export function playMatch(slot: MatchSlot): Promise<void> {
     };
     const maybeHall = () => {
       if (hallOn || closed || !ui.hallMode || engine.done(slot.state)) return;
-      if (engine.stage(slot.state).hall && engine.pending(slot.state).includes('hero')) startHall();
+      if (engine.stage(slot.state).hall && heroActive()) startHall();
+    };
+    /** 主人公がまだ手を出せるか。会場の時間で遊ぶ競技は、準備完了の後も段階が変わるまで直せる */
+    const heroActive = () => engine.pending(slot.state).includes('hero') || (ui.hallMode && !!engine.open?.(slot.state, 'hero'));
+    /** 手を出し終えて考え中・会場を歩いている NPC が準備完了になる（会場の時間以外は、人ごとの考える時間の後） */
+    const thinkMs = (p: string) => {
+      let x = 0;
+      for (const c of `${p}|${stageKey}`) x = (x * 31 + c.charCodeAt(0)) >>> 0;
+      return 4000 + (x % 11) * 1000;
+    };
+    const releaseNpcs = (all: boolean) => {
+      if (!ui.hallMode || !engine.waiting) return false;
+      const st = engine.stage(slot.state);
+      let any = false;
+      for (const p of engine.waiting(slot.state)) {
+        if (p === 'hero') continue;
+        if (!all && (st.hall || stageTime - slot.stageLeft < thinkMs(p))) continue;
+        if (engine.validate(slot.state, p, { t: 'ready' })) { engine.submit(slot.state, p, { t: 'ready' }); any = true; }
+        if (engine.done(slot.state) || engine.stage(slot.state).label !== st.label) break;
+      }
+      return any;
     };
 
     const ui: MatchUi = {
+      release: (p) => { if (!closed && engine.validate(slot.state, p, { t: 'ready' })) { engine.submit(slot.state, p, { t: 'ready' }); sync(); } },
       slot, state: s, engine, local: {}, finished: false, inbox: [],
       hallMode: heroIn && !slot.practice && !!HALLS[baseOf(slot.id)] && !s.flags.practiceSandbox,
       name: (id) => shortName(s, id),
@@ -235,7 +258,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       },
       submit: (move) => {
         if (closed || engine.done(slot.state)) return;
-        if (!engine.pending(slot.state).includes('hero')) return;
+        if (!heroActive()) return;
         if (!engine.validate(slot.state, 'hero', move)) {
           Sound.se('error');
           toast(t('match.illegal'), 'bad');
@@ -271,7 +294,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
 
     const updateTimer = () => {
       const st = engine.stage(slot.state);
-      const show = !engine.done(slot.state) && st.time && engine.pending(slot.state).includes('hero');
+      const show = !engine.done(slot.state) && st.time && heroActive();
       timerEl.textContent = show ? fmtTime(slot.stageLeft) : '';
       timerEl.classList.toggle('low', !!show && slot.stageLeft < 10_000);
       gaugeEl.style.visibility = show && stageTime > 0 ? '' : 'hidden';
@@ -313,7 +336,9 @@ export function playMatch(slot: MatchSlot): Promise<void> {
     const iv = setInterval(() => {
       if (closed || document.hidden || clockPaused() || engine.done(slot.state)) return;
       const st = engine.stage(slot.state);
-      if (!st.time || !engine.pending(slot.state).includes('hero')) return;
+      if (!st.time || !heroActive()) return;
+      // 会場の時間の競技：考え終えた NPC から準備完了にする（全員が整えば締切を待たずに次へ）
+      if (releaseNpcs(false)) { sync(); return; }
       const before = slot.stageLeft;
       slot.stageLeft -= 200;
       if (slot.stageLeft <= 10_000 && Math.ceil(before / 1000) !== Math.ceil(slot.stageLeft / 1000) && slot.stageLeft > 0) Sound.se('tick');
@@ -323,7 +348,9 @@ export function playMatch(slot: MatchSlot): Promise<void> {
         // 進行の声：ステージの制限時間（1 分以上）が切れた時だけ。手番ごとの短い時間では鳴らさない
         if ((st.time ?? 0) >= 60_000) { voiceChain = announce('time_up'); fxPop('time_up', t('fx.timeUp'), 1800); }
         const own = ui.timeoutMove?.();
-        engine.submit(slot.state, 'hero', own && engine.validate(slot.state, 'hero', own) ? own : engine.defaultMove(slot.state, 'hero'));
+        if (engine.pending(slot.state).includes('hero')) engine.submit(slot.state, 'hero', own && engine.validate(slot.state, 'hero', own) ? own : engine.defaultMove(slot.state, 'hero'));
+        // 締切：まだ準備完了でない人（会場を歩いている NPC）もここで締める
+        releaseNpcs(true);
         sync();
       } else updateTimer();
     }, 200);
@@ -356,6 +383,8 @@ export function playMatch(slot: MatchSlot): Promise<void> {
     }
     // 進行の声：競技の始まり（もう終わっている競技を開き直した時は鳴らさない）
     if (!engine.done(slot.state)) void announce('game_start');
+    // 会場の時間で遊ぶ競技：NPC は手を出した後、会場を歩いて（考えて）から準備完了にする
+    if (ui.hallMode) engine.live?.(slot.state);
     sync();
   });
 }

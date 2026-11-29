@@ -12,7 +12,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const errs = []; page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const res = []; const check = (n, ok, d = '') => { res.push(ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
   const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/mk_${n}.png` }); };
-  const tapBtn = async (name, exact = true) => { const b = page.getByRole('button', { name, exact }).first(); if (!(await b.count())) return false; await b.tap(); await page.waitForTimeout(300); return true; };
+  const tapBtn = async (name, exact = true) => { const b = page.getByRole('button', { name, exact }).first(); if (!(await b.count())) return false; await b.tap({ timeout: 8000 }); await page.waitForTimeout(300); return true; };
   const st = () => page.evaluate(() => {
     const s = window.__fcSlot && window.__fcSlot.state; const G = window.__fc.G;
     const layers = [...document.querySelectorAll('.overlay, .dialog')].length;
@@ -29,7 +29,15 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       return;
     }
   };
-  const closeTalk = async () => { await pump(); const b = page.getByRole('button', { name: '会話を終える' }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(400); } };
+  const closeTalk = async () => {
+    for (let i = 0; i < 6; i++) {
+      await pump();
+      const b = page.getByRole('button', { name: '会話を終える' });
+      if (await b.count()) { await b.first().tap(); await page.waitForTimeout(400); continue; }
+      if (!(await page.locator('.overlay').count())) return;
+      await page.waitForTimeout(300);
+    }
+  };
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: 'DAY1（12 人）で市場予測' }).tap(); await page.waitForTimeout(1200);
@@ -48,11 +56,16 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await page.waitForTimeout(600);
   await tapBtn('準備完了'); await tapBtn('競技を始める'); await page.waitForTimeout(1500);
 
+  let unreadyOk = null, keptDraft = null, earlyAdv = null, npcWalk = null, feasible = null, reorderOk = null, talkEndLeft = [];
+  let lastPhase = null, lastLeft = 0;
   let hallSeen = 0, screenOk = null, backOk = null, approached = false, talked = false, ordered = false, layoutHall = null, layoutOrder = null, lastBox = false, rcv = false, draftKept = null, orderNoHall = null;
   const seenPeriods = new Set();
-  for (let guard = 0; guard < 600; guard++) {
+  for (let guard = 0; guard < 3000; guard++) {
     const s = await st();
     if (!s || s.phase === 'done') break;
+    const left = await page.evaluate(() => window.__fcSlot.stageLeft);
+    if (lastPhase === 'talk' && s.phase === 'order') talkEndLeft.push(lastLeft);
+    lastPhase = s.phase; lastLeft = left;
     if (s.phase === 'talk') {
       if (!s.hall) { await pump(); await page.waitForTimeout(300); continue; }
       if (!seenPeriods.has(s.period)) {
@@ -66,15 +79,39 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
           layoutHall = bad.length === 0;
           check('会場の帯（残り時間・スクリーン・準備完了）が画面の中に収まる', layoutHall, bad.join(' | '));
           // 歩けるか：右へ 1 歩
+          await closeTalk();
           const p0 = await page.evaluate(() => ({ ...window.__fc.G.state.actors.hero.pos }));
           await page.evaluate(() => { const S = window.__fc; const a = S.G.state.actors.hero; S.sim.setPathTo(S.G.state, a, a.pos.x, a.pos.y + 2) || S.sim.setPathTo(S.G.state, a, a.pos.x, a.pos.y - 2); });
           await page.waitForTimeout(1200);
           const p1 = await page.evaluate(() => ({ ...window.__fc.G.state.actors.hero.pos }));
           check('相談の時間に主人公が会場を歩ける', p0.x !== p1.x || p0.y !== p1.y, `${p0.x},${p0.y}→${p1.x},${p1.y}`);
         }
+        if (hallSeen === 1) {
+          // NPC も会場を歩く：3 秒で位置が変わった人の数
+          const p0 = await page.evaluate(() => window.__fcSlot.players.filter((p) => p !== 'hero').map((p) => { const a = window.__fc.G.state.actors[p].pos; return `${a.x},${a.y}`; }));
+          await page.waitForTimeout(3000);
+          const p1 = await page.evaluate(() => window.__fcSlot.players.filter((p) => p !== 'hero').map((p) => { const a = window.__fc.G.state.actors[p].pos; return `${a.x},${a.y}`; }));
+          const moved = p0.filter((x, i) => x !== p1[i]).length;
+          npcWalk = moved >= 3;
+          check('NPC も会場を歩いて相手の所へ行く（3 秒で動いた人）', npcWalk, `${moved}/11`);
+          // 無理なくできるか：一番遠い NPC の隣まで歩く → 話す（見せ合い）→ スクリーンで下書き → 戻る、の残り時間
+          const t0 = await page.evaluate(() => window.__fcSlot.stageLeft);
+          const far = await page.evaluate(() => { const S = window.__fc; const G = S.G; const h = G.state.actors.hero.pos; const ps = window.__fcSlot.players.filter((p) => p !== 'hero').map((p) => [p, G.state.actors[p].pos]).sort((a, b) => (Math.abs(b[1].x - h.x) + Math.abs(b[1].y - h.y)) - (Math.abs(a[1].x - h.x) + Math.abs(a[1].y - h.y))); const [id, q] = ps[0]; const a = G.state.actors.hero; const ok = S.sim.setPathTo(G.state, a, q.x - 1, q.y) || S.sim.setPathTo(G.state, a, q.x + 1, q.y) || S.sim.setPathTo(G.state, a, q.x, q.y + 1); return { id, ok, d: Math.abs(q.x - h.x) + Math.abs(q.y - h.y) }; });
+          for (let i = 0; i < 40; i++) { await pump(); if (await page.evaluate(() => { const a = window.__fc.G.state.actors.hero; return !a.path.length && !a.step; })) break; await page.waitForTimeout(250); }
+          await closeTalk();
+          await page.evaluate((id) => { void window.__fc.G.ui.talkTo(id, { match: window.__fcSlot }); }, far.id); await page.waitForTimeout(500); await pump();
+          await page.locator('.talk-menu button', { hasText: /予報を見せ合う|2 枚ずつ/ }).first().tap().catch(() => {}); await page.waitForTimeout(400); await pump(); await page.waitForTimeout(300);
+          await closeTalk();
+          await closeTalk(); await tapBtn('スクリーン（相場・注文）', false); await page.waitForTimeout(400);
+          await page.locator('.mk-row[data-good="2"] .mk-plus').tap().catch(() => {}); await page.waitForTimeout(200);
+          await tapBtn('会場へ戻る'); await page.waitForTimeout(300);
+          const t1 = await page.evaluate(() => window.__fcSlot.stageLeft);
+          feasible = t0 - t1 <= 30_000;
+          check('60 秒の中で、遠くの人まで歩いて見せ合い、スクリーンで下書きして戻るのに半分以下', feasible, `距離 ${far.d} マス、${((t0 - t1) / 1000).toFixed(1)} 秒（自動の操作。人の操作は迷う分だけ長い）`);
+        }
         // スクリーンを開く → 相場の表 → 会場へ戻る
         if (screenOk === null || s.period === 2) {
-          await tapBtn('スクリーン（相場・注文）', false); await page.waitForTimeout(500);
+          await closeTalk(); await tapBtn('スクリーン（相場・注文）', false); await page.waitForTimeout(500);
           const rows = await page.locator('.mk-row').count();
           if (screenOk === null) {
             await shot(`screen${s.period + 1}`);
@@ -86,6 +123,14 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
             await page.locator('.mk-row[data-good="0"] .mk-plus').tap().catch(() => {}); await page.waitForTimeout(150);
           }
           await tapBtn('会場へ戻る'); await page.waitForTimeout(500);
+          if (keptDraft === null && s.period === 0) {
+            // スクリーンを閉じて開き直しても、下書きが残る
+            await closeTalk(); await tapBtn('スクリーン（相場・注文）', false); await page.waitForTimeout(400);
+            const q = await page.locator('.mk-row[data-good="0"] .mk-step b').innerText().catch(() => '');
+            keptDraft = q.includes('1');
+            check('スクリーンを閉じて開き直しても、その期の下書きが残る', keptDraft, q);
+            await tapBtn('会場へ戻る'); await page.waitForTimeout(400);
+          }
           const b = await st();
           if (backOk === null) { backOk = b.hall && (await page.locator('.mk-row').count()) === 0 && (await page.locator('.hall-panel').isVisible()); check('「会場へ戻る」で会場へ戻る（相談の時間は続く）', backOk); }
         }
@@ -120,7 +165,19 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       const waited = await page.evaluate(() => (window.__mkWait = (window.__mkWait || 0) + 1));
       if ((hallSeen === 1 && waited < 20) || (!approached && waited < 40 && s.heroOffers > 0)) { await page.waitForTimeout(300); continue; }
       await page.evaluate(() => { window.__mkWait = 0; });
-      if (await tapBtn('準備完了')) { await tapBtn('相談を終える'); await page.waitForTimeout(900); }
+      if (await tapBtn('準備完了')) {
+        await tapBtn('相談を終える'); await page.waitForTimeout(600);
+        const a = await st();
+        if (unreadyOk === null && a.phase === 'talk' && a.hall) {
+          // 準備完了の後も会場に残り、取り消して続けられる
+          await shot('ready_wait');
+          const wait = await page.locator('.hall-wait').count();
+          const un = await tapBtn('準備完了を取り消す');
+          const b = await page.evaluate(() => window.__fcSlot.state.ready.hero);
+          unreadyOk = wait === 1 && un && b === false;
+          check('準備完了の後も締切までは会場に残り、取り消して話せる', unreadyOk, `wait=${wait} un=${un} ready=${b}`);
+        }
+      }
       continue;
     }
     if (s.phase === 'order') {
@@ -144,9 +201,24 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       if (s.hold[1] > 0) await page.locator('.mk-row[data-good="1"] .mk-minus').tap();
       else { await page.locator('.mk-row[data-good="1"] .mk-plus').tap(); await page.waitForTimeout(80); await page.locator('.mk-row[data-good="1"] .mk-plus').tap(); }
       await page.waitForTimeout(150);
-      await tapBtn('注文する'); await page.waitForTimeout(900);
+      await tapBtn('注文する'); await page.waitForTimeout(500);
+      if (reorderOk === null && (await st()).phase === 'order') {
+        await shot('ordered_wait');
+        const re = await tapBtn('注文を直す');
+        const again = re && (await page.getByRole('button', { name: '注文する', exact: true }).count()) === 1;
+        reorderOk = again;
+        check('注文の後も、全員がそろう前なら「注文を直す」で出し直せる', reorderOk);
+        if (again) { await tapBtn('注文する'); }
+      }
+      await page.waitForTimeout(400);
       const a = await st();
-      if (!ordered) { ordered = true; check('注文すると、持ち数が変わる', a.hold.reduce((x, y) => x + y, 0) !== before || a.period > s.period, JSON.stringify(a.hold)); }
+      if (!ordered) {
+        ordered = true;
+        // 全員の注文がそろうまで待つ（NPC は人ごとに考えてから確定する）
+        let b = a;
+        for (let i = 0; i < 80 && b.phase === 'order'; i++) { await page.waitForTimeout(250); b = await st(); }
+        check('注文すると、全員がそろった時に持ち数が変わる', b.hold.reduce((x, y) => x + y, 0) !== before, `${JSON.stringify(b.hold)}`);
+      }
       continue;
     }
     await pump();
@@ -155,6 +227,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await page.waitForTimeout(800);
   await shot('end');
   const fin = await st();
+  earlyAdv = talkEndLeft.filter((x) => x > 1000).length;
+  check('全員の準備が整うと、締切を待たずに注文の時間へ進む（期の数）', earlyAdv >= 3, `${earlyAdv}/${talkEndLeft.length}、残り ${talkEndLeft.map((x) => Math.round(x / 1000)).join(',')} 秒`);
   check('毎期の相談の時間に会場へ出る（6 期）', hallSeen === 6, String(hallSeen));
   check('NPC が話しかけに来る', approached);
   check('6 期の後に終わる', fin && fin.phase === 'done', JSON.stringify(fin));

@@ -69,8 +69,32 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     return { x, y };
   };
   const goals = new Map<NpcId, { x: number; y: number }>();
+  /** 人ごとの数（期と名前から決まる。乱数の流れを変えない） */
+  const hashOf = (id: string) => { let x = period + 7; for (const c of id) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
+  /** 用の無い人が話しに行く相手（立ち話。中身は方針で決めた申し出の通り） */
+  const chat = new Map<NpcId, NpcId | null>();
+  /**
+   * NPC が準備完了になる：会場で人ごとの時間（10〜22 秒）は過ごし、NPC 同士の申し出を話し終え、
+   * 主人公に持ちかけた話を伝え終えたら。終わらないままなら、さらに 12 秒待ってから諦める（遅くとも 34 秒）。
+   */
+  const releaseDone = () => {
+    if (!ui.release || st().phase !== 'talk') return;
+    const el = ui.elapsed();
+    const wait = new Set(eng.waiting?.(st()) ?? []);
+    for (const id of npcs) {
+      if (!wait.has(id) || (s.actors[id].busyUntil ?? 0) > s.simTime) continue;
+      const min = 10_000 + (hashOf(id) % 13) * 1000;
+      if (el < min) continue;
+      // 相手の所へ着けない・主人公が話を聞かないままでも、12 秒待ったら諦める（会場の混み具合で終わらない人を出さない）
+      if (el < min + 12_000 && offersNow().some((x) => x.from === id && x.to !== 'hero' && !visited.has(x.id))) continue;
+      if (el < min + 12_000 && toHero(id).length) continue;
+      ui.release(id);
+      if (st().phase !== 'talk') return;
+    }
+  };
   const move = (dt: number) => {
     const hero = s.actors.hero.pos;
+    releaseDone();
     for (const id of npcs) {
       const a = s.actors[id];
       if (a.pos.room !== 'main_arena') continue;
@@ -93,10 +117,28 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           face = b;
           if (Math.abs(a.pos.x - b.x) + Math.abs(a.pos.y - b.y) <= 1) {
             visited.add(o.id);
+            chat.set(id, null);
             a.busyUntil = s.simTime + 2500;
             s.actors[o.to].busyUntil = Math.max(s.actors[o.to].busyUntil ?? 0, s.simTime + 2500);
             a.pos.dir = dirTo(a.pos.x, a.pos.y, b.x, b.y);
             continue;
+          }
+        } else if (!chat.has(id)) {
+          // 用の無い人も、誰かの所へ様子を見に行く（1 期に 1 回。誰と話すかは見える）
+          const others = npcs.filter((x) => x !== id);
+          chat.set(id, others.length && hashOf(id) % 3 !== 0 ? others[hashOf(id) % others.length] : null);
+        } else {
+          const to = chat.get(id);
+          if (to) {
+            const b = s.actors[to].pos;
+            goal = { x: b.x + (a.pos.x <= b.x ? -1 : 1), y: b.y };
+            face = b;
+            if (Math.abs(a.pos.x - b.x) + Math.abs(a.pos.y - b.y) <= 1) {
+              chat.set(id, null);
+              a.busyUntil = s.simTime + 2000;
+              a.pos.dir = dirTo(a.pos.x, a.pos.y, b.x, b.y);
+              continue;
+            }
           }
         }
       }
@@ -306,5 +348,8 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     opening: (npc, api) => answerOffers(npc, api),
     room: openRoom,
     ready: () => submit({ t: 'ready' }),
+    isReady: () => !!st().ready.hero,
+    unready: () => submit({ t: 'unready' }),
+    waitingFor: () => st().players.filter((p) => p !== 'hero' && !st().ready[p]).length,
   };
 }

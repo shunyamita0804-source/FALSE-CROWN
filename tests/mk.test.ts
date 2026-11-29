@@ -115,6 +115,39 @@ describe('市場予測（試作）のルール', () => {
     expect(order.hall).toBeFalsy();
     expect(order.negotiation).toBeFalsy();
   });
+  it('会場の時間（live）：NPC は手を出した後も歩き終えるまで待ち、主人公は締切まで準備完了を取り消して直せる。全員そろえば次へ', () => {
+    const s = init();
+    MK.live!(s);
+    const [hero, ...npcs] = s.players;
+    for (const p of npcs) MK.submit(s, p, MK.ai(MK.view(s, p), buildCtx(freshState(), p, 'mk', Rng.from(1))) as never);
+    expect(MK.pending(s)).toEqual([hero]);
+    expect(MK.waiting!(s)).toEqual(npcs);
+    MK.submit(s, hero, { t: 'ready' });
+    expect(s.phase).toBe('talk');
+    // 準備完了の後も話せる・取り消せる
+    expect(MK.validate(s, hero, { t: 'tell', to: npcs[0], good: 0, value: 1 })).toBe(true);
+    MK.submit(s, hero, { t: 'unready' });
+    expect(s.ready[hero]).toBe(false);
+    MK.submit(s, hero, { t: 'ready' });
+    for (const p of npcs) MK.submit(s, p, { t: 'ready' });
+    expect(s.phase).toBe('order');
+    // 注文：出した後も、全員がそろうまでは取り消して出し直せる
+    for (const p of npcs) MK.submit(s, p, { t: 'order', q: [0, 0, 0, 0, 0], wait: true });
+    MK.submit(s, hero, { t: 'order', q: [1, 0, 0, 0, 0] });
+    expect(s.phase).toBe('order');
+    MK.submit(s, hero, { t: 'unready' });
+    MK.submit(s, hero, { t: 'order', q: [0, 1, 0, 0, 0] });
+    for (const p of npcs) MK.submit(s, p, { t: 'ready' });
+    expect(s.phase).toBe('talk');
+    expect(s.period).toBe(1);
+    expect(s.holdings[hero]).toEqual([0, 1, 0, 0, 0]);
+  });
+  it('live でない時（CPU だけ、練習卓）は、今までどおり手を出せば準備完了', () => {
+    const s = init();
+    for (const p of s.players) MK.submit(s, p, MK.ai(MK.view(s, p), buildCtx(freshState(), p, 'mk', Rng.from(1))) as never);
+    expect(s.phase).toBe('order');
+    expect(MK.validate(s, s.players[0], { t: 'unready' })).toBe(false);
+  });
   it('CPU だけで 3〜12 人の全員の順位が決まる', () => {
     for (const n of [3, 5, 8, 12]) {
       const r = simulate('mk', n, ALL_IDS.slice(0, n));

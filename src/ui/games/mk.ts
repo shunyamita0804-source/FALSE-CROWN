@@ -69,7 +69,7 @@ function board(v: MkView, ui: MatchUi, L: Local): HTMLElement {
       h('span', { class: 'mk-net' }, v.last ? sgn(v.last.net[g]) : '—'),
       h('span', { class: 'mk-hold' }, String(v.holdings[g])),
       infoChips(v, g, ui),
-      ordering ? h('span', { class: 'mk-step' }, button('−', () => step(-1), { small: true, cls: 'mk-minus' }), h('b', { class: q[g] > 0 ? 'up' : q[g] < 0 ? 'down' : '' }, q[g] > 0 ? t('mk.buyN', { n: q[g] }) : q[g] < 0 ? t('mk.sellN', { n: -q[g] }) : t('mk.none')), button('+', () => step(1), { small: true, cls: 'mk-plus' })) : h('span', null, v.phase === 'order' && v.submitted ? t('mk.waiting') : ''));
+      ordering ? h('span', { class: 'mk-step' }, button('−', () => step(-1), { small: true, cls: 'mk-minus' }), h('b', { class: q[g] > 0 ? 'up' : q[g] < 0 ? 'down' : '' }, q[g] > 0 ? t('mk.buyN', { n: q[g] }) : q[g] < 0 ? t('mk.sellN', { n: -q[g] }) : t('mk.none')), button('+', () => step(1), { small: true, cls: 'mk-plus' })) : h('span', null, v.phase === 'order' && v.submitted ? (v.myOrder ? (v.myOrder[g] > 0 ? t('mk.buyN', { n: v.myOrder[g] }) : v.myOrder[g] < 0 ? t('mk.sellN', { n: -v.myOrder[g] }) : t('mk.none')) : t('mk.waiting')) : ''));
   });
   return h('div', { class: 'mk-board' }, head, ...rows);
 }
@@ -200,7 +200,9 @@ export function renderMk(v: MkView, ui: MatchUi): { main: Child; side: Child } {
     }, { small: true, cls: 'mk-extra' }) : null,
     hallTalk && ui.hallBack ? button(t('mk.backToHall'), () => ui.hallBack?.(), { cls: 'mk-back' }) : null,
     v.phase === 'talk' && playing && !hallTalk ? button(t('mk.ready'), () => ui.submit({ t: 'ready' } satisfies MkMove), { kind: 'primary', cls: 'mk-ready' }) : null,
-    v.phase === 'order' && playing && !v.submitted ? button(t('mk.sendOrder'), () => ui.submit({ t: 'order', q: L.q ?? GOODS.map(() => 0) } satisfies MkMove), { kind: 'primary', cls: 'mk-send' }) : null);
+    v.phase === 'order' && playing && !v.submitted ? button(t('mk.sendOrder'), () => ui.submit({ t: 'order', q: L.q ?? GOODS.map(() => 0) } satisfies MkMove), { kind: 'primary', cls: 'mk-send' }) : null,
+    // 会場の時間で遊ぶ時：注文の後も、全員がそろう（締切）までは取り消して直せる
+    v.phase === 'order' && playing && v.submitted && v.live ? h('span', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 'small dim' }, t('mk.orderedWait')), button(t('mk.reorder'), () => { L.q = v.myOrder ? [...v.myOrder] : L.q; ui.submit({ t: 'unready' } satisfies MkMove); }, { small: true, cls: 'mk-reorder' })) : null);
   if (v.phase === 'order' && playing && !v.submitted) ui.timeoutMove = () => ({ t: 'order', q: L.q ?? GOODS.map(() => 0) });
   const main = h('div', { class: 'mk-main' }, top, board(v, ui, L), v.last ? null : h('div', { class: 'mk-note small dim' }, t('mk.firstNote', { k: v.impactK, cap: IMPACT_CAP })));
   // 練習卓（会場を使わない）の相談の間は、右の欄を相談に使う（資産は顔の下に出す）。それ以外は、受け取った情報と資産の順位

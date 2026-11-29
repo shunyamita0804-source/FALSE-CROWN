@@ -42,6 +42,12 @@ export interface HallHooks {
   room?(roomId: string): Promise<void>;
   /** 準備完了（この段階の自分の操作を終える） */
   ready(): void;
+  /** 準備完了にしているか（締切の前なら取り消して続けられる） */
+  isReady?(): boolean;
+  /** 準備完了を取り消す */
+  unready?(): void;
+  /** まだ準備完了でない、ほかの人の数 */
+  waitingFor?(): number;
 }
 
 export interface HallCtx {
@@ -81,9 +87,11 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       try { await opts.screen(); } finally { busyScreen = false; }
     }, { small: true, cls: 'hall-screen-btn' });
     const ready = button(t('hall.ready'), async () => {
+      if (hooks.isReady?.()) { hooks.unready?.(); render(); return; }
       if (!(await confirmDialog(t('hall.readyTitle'), t('hall.readyText'), { ok: t('hall.readyOk'), cancel: t('common.cancel'), pauses: false }))) return;
       hooks.ready();
-    }, { kind: 'primary', small: true });
+      render();
+    }, { kind: 'primary', small: true, cls: 'hall-ready' });
     const el = h('div', { class: 'strat-panel hud-box hall-panel' }, h('div', { class: 'strat-head' }, h('span', null, t('hall.title')), titleEl, timeEl, screenBtn, ready), gauge, note);
 
     const render = () => {
@@ -92,8 +100,13 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       timeEl.textContent = fmtTime(left);
       timeEl.classList.toggle('low', left < 10_000);
       (gauge.firstChild as HTMLElement).style.width = `${opts.total > 0 ? Math.max(0, Math.min(1, left / opts.total)) * 100 : 0}%`;
+      const isReady = !!hooks.isReady?.();
+      (ready.firstChild as HTMLElement).textContent = t(isReady ? 'hall.unready' : 'hall.ready');
+      ready.classList.toggle('btn-primary', !isReady);
+      ready.classList.toggle('btn-secondary', isReady);
       clear(note);
-      for (const l of hooks.notes().slice(0, 3)) note.append(h('div', null, l));
+      if (isReady) note.append(h('div', { class: 'hall-wait' }, t('hall.waiting', { n: hooks.waitingFor?.() ?? 0 })));
+      for (const l of hooks.notes().slice(0, isReady ? 2 : 3)) note.append(h('div', null, l));
     };
 
     const finish = () => {
@@ -117,6 +130,8 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     panelLayer = openLayer(h('div', null, el), { modal: false, name: 'hallPanel' });
     render();
     let acc = 0;
+    /** 次に NPC が話しかけてよいまでの時間 */
+    let quiet = 1500;
     G.cutscene = (dt: number) => {
       if (done) return;
       if (opts.over()) { finish(); return; }
@@ -124,10 +139,14 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       const hero = s.actors.hero;
       moveActor(s, hero, dt, speedOf('hero'));
       hooks.move(dt);
-      // 話しかけに来た人：主人公が会話や画面を開いていない時だけ（開いている間は、近くで待つ）
-      if (!topLayer() && !G.heroBusy && !busyScreen) {
+      // 話しかけに来た人：主人公が会話や画面を開いていない時だけ（開いている間は、近くで待つ）。
+      // 会話を閉じた直後は 4 秒あける（続けて話しかけられて、歩けない・スクリーンを開けない、を防ぐ）
+      const free = !topLayer() && !G.heroBusy && !busyScreen;
+      if (!free) quiet = 4000;
+      else if (quiet > 0) quiet -= dt;
+      else {
         const npc = hooks.approach();
-        if (npc) void G.ui.talkTo(npc, { match: slot, hallOpening: true } as never);
+        if (npc) { quiet = 4000; void G.ui.talkTo(npc, { match: slot, hallOpening: true } as never); }
       }
       acc += dt;
       if (acc >= 200) { acc = 0; render(); G.ui.hudUpdate(); }
