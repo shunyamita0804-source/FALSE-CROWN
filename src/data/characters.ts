@@ -96,7 +96,7 @@ const BASE: CharacterBase[] = [
     profile: '合理性を何より重んじる若き数学者。買収や情に訴える話には乗らない。',
     secret: 'CROWN計画の数理モデル開発に関与していた。',
     palette: { hair: '#1d1f2a', skin: '#f0d3bc', coat: '#3b4a6b', accent: '#c9d4e8', pants: '#22283a' },
-    favoriteRooms: ['library', 'game_room'],
+    favoriteRooms: ['study', 'game_room'],
     rules: { requireRational: true },
   },
   {
@@ -104,7 +104,7 @@ const BASE: CharacterBase[] = [
     profile: '契約は必ず守るが、条文の抜け穴は躊躇なく使う弁護士。',
     secret: '過去の被害者から真相究明の依頼を受けている。',
     palette: { hair: '#14141a', skin: '#f2d6c4', coat: '#1d1d26', accent: '#b8293d', pants: '#16161e' },
-    favoriteRooms: ['dining', 'library', 'main_arena'],
+    favoriteRooms: ['dining', 'study', 'main_arena'],
     rules: { keepsContracts: true },
   },
   {
@@ -160,7 +160,7 @@ const BASE: CharacterBase[] = [
     profile: 'ブラフを好むギャンブラー。元はプロ雀士。危険な賭けほど楽しむ。',
     secret: '過去の大会の参加者だった。',
     palette: { hair: '#101014', skin: '#e8ccb4', coat: '#2a2440', accent: '#9a6ad0', pants: '#18161e' },
-    favoriteRooms: ['game_room', 'dining', 'library'],
+    favoriteRooms: ['game_room', 'dining', 'talk_room'],
     rules: {},
   },
   {
@@ -176,7 +176,7 @@ const BASE: CharacterBase[] = [
     profile: '大学を退職した博識な元教授。古い書物や建物の構造に強い興味を示す。',
     secret: 'CROWN計画の創設者の一人。',
     palette: { hair: '#d8d4cc', skin: '#e8ccb0', coat: '#3a3a30', accent: '#b8a878', pants: '#2a2a24' },
-    favoriteRooms: ['library', 'main_arena'],
+    favoriteRooms: ['study', 'main_arena'],
     rules: {},
   },
 ];
