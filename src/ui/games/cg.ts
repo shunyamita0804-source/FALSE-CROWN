@@ -212,7 +212,7 @@ export function renderCg(v: CgView, ui: MatchUi): { main: Child; side: Child } {
       button('✓', () => ui.submit({ t: 'reply', offer: o.id, yes: true, answer: o.kind === 'ask' ? v.myPick : undefined } satisfies CgMove), { small: true }),
       button('✕', () => ui.submit({ t: 'reply', offer: o.id, yes: false, answer: o.kind === 'ask' ? 'secret' : undefined } satisfies CgMove), { small: true })))) : null,
     ui.hallMode
-      ? h('div', { class: 'row', style: 'justify-content:center' }, button(t('mk.backToHall'), () => ui.hallBack?.(), { kind: 'primary' }))
+      ? h('div', { class: 'row', style: 'justify-content:center' }, button(t('mk.backToHall'), () => ui.hallBack?.(), { kind: 'primary', cls: 'btn-go mid' }))
       : player && !v.ready[me] ? h('div', { class: 'row', style: 'justify-content:center' }, button(t('cg.readyBtn'), () => ui.submit({ t: 'ready' } satisfies CgMove), { kind: 'primary' })) : null);
   void (null as unknown as NpcId);
   return { main, side: standings(v, ui) };

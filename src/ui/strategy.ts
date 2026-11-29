@@ -8,6 +8,7 @@
  *   NPC は部屋へ歩いて入り、円卓の 4 席（埋まっていれば立ち位置 2）に着く。定員 6。
  * - 準備完了を押すと、残りの枠を NPC 同士だけで進めてから競技を始める。
  */
+import { countdownSe } from '../audio/countdown';
 import { noteNegotiation } from '../core/selfrecord';
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
@@ -123,6 +124,7 @@ export function runStrategy(slot: MatchSlot, st: StrategyState): Promise<void> {
 
     const render = () => {
       timeEl.textContent = fmtTime(strategyLeft(st));
+      countdownSe('strategy', strategyLeft(st));
       slotEl.textContent = t('strat.slot', { n: Math.min(st.slots, st.slot + 1), m: st.slots });
       (gauge.firstChild as HTMLElement).style.width = `${Math.max(0, Math.min(1, st.slotLeft / st.slotMs)) * 100}%`;
       clear(note);

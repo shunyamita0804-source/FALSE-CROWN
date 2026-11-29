@@ -198,7 +198,7 @@ export function renderMk(v: MkView, ui: MatchUi): { main: Child; side: Child } {
       if (hero.pieces < EXTRA_COST || !ui.engine.validate(ui.slot.state, 'hero', { t: 'extra' }) || !transfer(ui.state, 'hero', 'host', EXTRA_COST, '市場予測 予報札')) { Sound.se('error'); return; }
       ui.submit({ t: 'extra' } satisfies MkMove);
     }, { small: true, cls: 'mk-extra' }) : null,
-    hallTalk && ui.hallBack ? button(t('mk.backToHall'), () => ui.hallBack?.(), { cls: 'mk-back' }) : null,
+    hallTalk && ui.hallBack ? button(t('mk.backToHall'), () => ui.hallBack?.(), { cls: 'mk-back btn-go mid' }) : null,
     v.phase === 'talk' && playing && !hallTalk ? button(t('mk.ready'), () => ui.submit({ t: 'ready' } satisfies MkMove), { kind: 'primary', cls: 'mk-ready' }) : null,
     v.phase === 'order' && playing && !v.submitted ? button(t('mk.sendOrder'), () => ui.submit({ t: 'order', q: L.q ?? GOODS.map(() => 0) } satisfies MkMove), { kind: 'primary', cls: 'mk-send' }) : null,
     // 会場の時間で遊ぶ時：注文の後も、全員がそろう（締切）までは取り消して直せる

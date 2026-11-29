@@ -6,6 +6,7 @@
  * - 終了：最終順位（大会中の同点時の優先順位）。
  * 表示する秒数と得点は、順位に使う値そのもの（丸めた値で比べない）。
  */
+import { countdownSe } from '../../audio/countdown';
 import { Sound } from '../../audio/audio';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
@@ -96,7 +97,7 @@ export function renderAsm(v: AsmView, ui: MatchUi): { main: Child; side: Child }
           h('div', { class: 'm01-chip' }, h('small', null, t('asm.fPart')), h('b', null, `〜${num(ASM.partialMax)}`), h('small', null, t('asm.fPartNote')))),
         v.round === 0 ? h('div', { class: 'asm-lot dim small' }, t('asm.lottery'), h('span', { class: 'asm-lotfaces' }, v.lottery.map((x) => face(x)))) : null,
         h('div', { class: 'dim small' }, t('asm.timerNote')),
-        player && !v.ready[me] ? button(t('asm.start'), startCount, { kind: 'primary', autofocus: true }) : h('div', { class: 'dim' }, t('asm.waitOthers')));
+        player && !v.ready[me] ? button(t('asm.start'), startCount, { kind: 'primary', autofocus: true, cls: 'btn-go' }) : h('div', { class: 'dim' }, t('asm.waitOthers')));
     return { main: brief, side: null };
   }
 
@@ -152,6 +153,7 @@ export function renderAsm(v: AsmView, ui: MatchUi): { main: Child; side: Child }
         L.acc = (L.acc ?? 0) + dt;
         const tt = Math.min(v.limitTenths, Math.floor(L.acc / 100));
         if (L.clock) L.clock.textContent = sec(tt);
+        countdownSe('asm', (v.limitTenths - tt) * 100);
       }, 100);
     });
   }

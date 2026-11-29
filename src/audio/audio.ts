@@ -9,7 +9,7 @@ import bgmTable from '../data/bgm.json';
  */
 const BASE = import.meta.env.BASE_URL;
 
-export type BgmId = 'title' | 'opening' | 'introduction' | 'corridor' | 'room' | 'living' | 'common' | 'lounge' | 'prison' | 'hidden' | 'match_main' | 'match_prison' | 'final' | 'elimination' | 'ending';
+export type BgmId = 'title' | 'opening' | 'introduction' | 'corridor' | 'room' | 'living' | 'living_room' | 'common' | 'lounge' | 'prison' | 'hidden' | 'match_main' | 'match_prison' | 'final' | 'elimination' | 'ending';
 export interface BgmDef { label: string; file: string; title: string; loop: boolean; xfade?: boolean; resume?: boolean; by: string; /** 曲ごとの音量の倍率（曲の大きさを揃えるため。scripts/level-bgm.py で測って書く） */ gain?: number }
 /** 場面 → 音源の対応は src/data/bgm.json で管理する（差し替え手順は docs/bgm.md） */
 export const BGM = (bgmTable as unknown as { scenes: Record<BgmId, BgmDef> }).scenes;
@@ -311,6 +311,53 @@ class AudioManager {
       n.connect(f).connect(ng).connect(this.seGain!);
       n.start(now + at);
     });
+  }
+
+  /**
+   * 残り 10 秒からのカウントダウンの音（本人の指示 2026-11-30）。素材は使わず、その場で合成する短い電子音。
+   * 残り 4 秒以上は低めの短い音、残り 3・2・1 秒は高く少し長い音で、終わりが近いと分かるようにする。
+   */
+  countdown(sec: number): void {
+    if (!this.unlocked || !this.ctx || this.suspended || this.seVol <= 0 || sec <= 0) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime + 0.01;
+    const last = sec <= 3;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(last ? 1320 : 880, now);
+    const len = last ? 0.16 : 0.07;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(last ? 0.5 : 0.32, now + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + len);
+    o.connect(g).connect(this.seGain!);
+    o.start(now);
+    o.stop(now + len + 0.02);
+  }
+
+  /**
+   * 館内放送の合図（ピン・ポン・パン・ポーン）。生活棟のリビングで監獄マッチが始まる時など、注目してほしい時に鳴らす。素材は使わず合成。
+   */
+  chime(volume = 1): void {
+    if (!this.unlocked || !this.ctx || this.suspended || this.seVol <= 0) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime + 0.03;
+    // 上がって下がる 4 音（C6 E6 G6 C7 → 少し間を置いて下降）
+    const notes: [number, number][] = [[0, 1046.5], [0.32, 1318.5], [0.64, 1568], [0.96, 2093], [1.6, 2093], [1.92, 1568], [2.24, 1318.5], [2.56, 1046.5]];
+    for (const [at, f] of notes) {
+      for (const [mul, amp] of [[1, 0.42], [2, 0.08], [3, 0.03]] as const) {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f * mul, now + at);
+        g.gain.setValueAtTime(0.0001, now + at);
+        g.gain.exponentialRampToValueAtTime(amp * volume, now + at + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + at + 0.9);
+        o.connect(g).connect(this.seGain!);
+        o.start(now + at);
+        o.stop(now + at + 0.95);
+      }
+    }
   }
 
   /** 効果音。同じ音の連打は間引く（重複再生防止） */

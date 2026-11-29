@@ -2401,3 +2401,13 @@ button.cgv-head:active { transform: scale(0.97); }
 
 /* 台詞・字幕の大事な所（[[…]]。ui/dom.ts の setRichText） */
 em.hl { font-style: normal; font-weight: 700; color: #ffa63d; }
+
+/* ---- 押しやすさ（本人の常設ルール 2026-11-30：主な操作のボタンは大きく、すべての競技で共通に気にする） ----
+   設計の寸法（約 1560×720）で書く。表示では約 0.54 倍になる。btn-go は「始める」「門を選ぶ」など、その画面でいちばん押す主な操作。
+   mid は戻る・閉じるなど 2 番目に押す操作。いずれも表示で 44pt 以上になる大きさ。 */
+.btn.btn-go { min-height: 96px; min-width: 320px; padding: 0 44px; font-size: 1.5em; letter-spacing: 0.14em; font-weight: 700; }
+.btn.btn-go.mid { min-height: 80px; min-width: 260px; font-size: 1.25em; }
+.asm-brief .btn.btn-go { margin-top: 6px; }
+body .hall-panel .btn.hall-screen-btn.main { min-height: 84px; padding: 0 40px; font-size: 1.35em; letter-spacing: 0.1em; }
+body .hall-panel .btn.hall-ready, body .hall-panel .btn.strat-menu-btn { min-height: 72px; padding: 0 28px; font-size: 1.12em; }
+.hall-panel .hall-pick { padding: 10px 18px; }
