@@ -44,6 +44,8 @@ import { renderP06 } from './games/p06';
 import { renderP03 } from './games/p03';
 import { renderTiebreak } from './games/tiebreak';
 import { renderMk } from './games/mk';
+import { mkHall } from './games/mkhall';
+import { runHall, type HallHooks } from './hall';
 import { talkTo } from './talk';
 import { baseOf } from '../matches/q';
 
@@ -64,7 +66,16 @@ export interface MatchUi {
   inbox: BrainEvent[];
   /** 時間切れの時に提出する手（盤面を操作する競技で、その時点の配置を出すために使う） */
   timeoutMove?: () => unknown;
+  /** 会場の時間を使うか（新しいメインマッチ。練習卓では使わない） */
+  hallMode: boolean;
+  /** 会場の時間にスクリーンから開いた画面を閉じて、会場へ戻る（開いていない時は undefined） */
+  hallBack?: () => void;
 }
+
+/** 会場の時間の、競技ごとの部品（ui/hall.ts） */
+const HALLS: Record<string, (slot: MatchSlot, ui: MatchUi) => HallHooks> = {
+  mk: mkHall,
+};
 
 export type Renderer = (view: never, ui: MatchUi) => { main: Child; side?: Child };
 
@@ -169,8 +180,53 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       resolve();
     };
 
+    // ---- 会場の時間（段階が hall の間は、競技の画面を閉じて会場を歩く。ui/hall.ts） ----
+    let hallOn = false;
+    const layerOpts = { pausesClock: false, name: 'match' } as const;
+    /** スクリーンから競技の画面を開く（閉じると会場へ戻る） */
+    const openScreen = () => new Promise<void>((res) => {
+      if (!hallOn || closed) { res(); return; }
+      const back = () => {
+        if (!ui.hallBack) return;
+        ui.hallBack = undefined;
+        closeLayer(layer);
+        res();
+      };
+      ui.hallBack = back;
+      layer = openLayer(el, { pausesClock: false, name: 'hallScreen', onCancel: back });
+      render();
+    });
+    const startHall = () => {
+      hallOn = true;
+      closeLayer(layer);
+      const hooks = HALLS[baseOf(slot.id)](slot, ui);
+      const total = engine.stage(slot.state).time ?? 0;
+      void runHall(slot, hooks, {
+        left: () => slot.stageLeft,
+        total,
+        over: () => closed || engine.done(slot.state) || !engine.stage(slot.state).hall || !engine.pending(slot.state).includes('hero'),
+        screen: openScreen,
+      }).then(() => {
+        hallOn = false;
+        if (ui.hallBack) { ui.hallBack(); }
+        G.fieldVisible = false;
+        if (closed) return;
+        layer = openLayer(el, layerOpts);
+        fitMinWidth(el, 1480);
+        Sound.se('gong');
+        render();
+        // 会場の時間の後、すぐ次の会場の時間なら続けて始める
+        maybeHall();
+      });
+    };
+    const maybeHall = () => {
+      if (hallOn || closed || !ui.hallMode || engine.done(slot.state)) return;
+      if (engine.stage(slot.state).hall && engine.pending(slot.state).includes('hero')) startHall();
+    };
+
     const ui: MatchUi = {
       slot, state: s, engine, local: {}, finished: false, inbox: [],
+      hallMode: heroIn && !slot.practice && !!HALLS[baseOf(slot.id)] && !s.flags.practiceSandbox,
       name: (id) => shortName(s, id),
       elapsed: () => Math.max(0, stageTime - slot.stageLeft),
       rerender: () => render(),
@@ -250,6 +306,8 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       if (ui.finished && !endSaid) { endSaid = true; voiceChain = voiceChain.then(() => announce('game_end')); }
       G.save();
       render();
+      // render の中から閉じると、続く処理と順番がずれるので、次の機会に始める
+      if (!hallOn && ui.hallMode) setTimeout(maybeHall, 0);
     };
 
     const iv = setInterval(() => {
@@ -277,7 +335,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       h('div', { class: 'match-head' }, title, stageEl, inboxEl, h('div', { class: 'spacer' }), heroIn ? h('span', { class: 'row', style: 'gap:6px' }, face('hero'), h('span', { class: 'piece' }, String(s.actors.hero.pieces))) : null, rulesBtn, icon('timer'), gaugeEl, timerEl),
       h('div', { class: 'match-body' }, main, side),
     );
-    layer = openLayer(el, { pausesClock: false, name: 'match' });
+    layer = openLayer(el, layerOpts);
     // ノッチのある iPhone など幅が足りない画面では、競技の画面全体を少し縮めて、端で切れないようにする
     fitMinWidth(el, 1480);
     // 開発版のみ：画面の自動確認から、進行中の競技を参照できるようにする

@@ -84,13 +84,15 @@ function matchGate(slot: MatchSlot): 'none' | 'ownTurn' | 'ok' {
   return 'ownTurn';
 }
 
-export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot } = {}): Promise<void> {
+export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean } = {}): Promise<void> {
   const s = G.state!;
   const def = NPC_BY_ID[npc];
   const A = s.actors[npc];
   const hero = s.actors.hero;
   const me = shortName(s, 'hero');
-  const inMatch = opts.match;
+  const inMatch = opts.match ?? G.hall?.slot;
+  // 競技中の会場の時間（新しいメインマッチ）：その競技の会話コマンドを使う
+  const hall = G.hall && inMatch && G.hall.slot === inMatch ? G.hall : null;
   return new Promise((resolve) => {
     let layer: Layer;
     let closed = false;
@@ -105,7 +107,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       A.route = [];
     };
     const timer = setInterval(() => {
-      if (!closed && !inMatch) hold();
+      if (!closed && (!inMatch || hall)) hold();
     }, 400);
     const line = (key: LineKey, vars: { x?: string } = {}, expr?: string) => {
       const seen = ATTITUDE[key];
@@ -125,6 +127,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     };
     /** いまの場所と、そこで使える話の範囲（生活棟・個室・監獄棟・競技ごと） */
     const whereLabel = () => {
+      if (hall) return t('talk.where.hall');
       if (inMatch) return t(`talk.rule.${talkRule(inMatch.id).window}`);
       if (G.strategy) return t('talk.where.strategy');
       if (priv()) return t('talk.where.private');
@@ -145,7 +148,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       closeLayer(layer);
       G.heroBusy = false;
       // 話し終えても、すぐには立ち去らない（同行中はすぐ付いてくる）
-      A.busyUntil = s.simTime + (A.goal?.kind === 'follow' ? 300 : 4000);
+      A.busyUntil = s.simTime + (A.goal?.kind === 'follow' ? 300 : hall ? 1200 : 4000);
       A.talkCd.hero = s.simTime + CONFIG.npc.approachHeroCooldown;
       A.bubble = undefined;
       G.save();
@@ -520,8 +523,15 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         if (!closed) buildMenu();
       }, { small: true }));
       const busy = strat ? engagedElsewhere(npc) : null;
-      const gate = inMatch ? matchGate(inMatch) : null;
-      if (gate === 'ownTurn') {
+      const gate = inMatch && !hall ? matchGate(inMatch) : null;
+      if (hall) {
+        for (const c of hall.hooks.talk(npc)) {
+          menu.append(button([c.icon ? icon(c.icon) : null, c.label], async () => {
+            await c.run(hallApi);
+            if (!closed) buildMenu();
+          }, { small: true, disabled: c.disabled }));
+        }
+      } else if (gate === 'ownTurn') {
         // 自分の手番の間は話さない（自分の操作を会話で妨げない。本人の補足 2026-11-28）
         text.textContent = t('talk.rule.ownTurn');
       } else if (gate === 'none') {
@@ -595,6 +605,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       } else line('exit');
     };
 
+    const hallApi = { say: (str: string, expr = 'normal') => raw(str, expr), close: () => close() };
     G.heroBusy = true;
     hold();
     s.flags[`heroMet_${npc}`] = true;
@@ -603,10 +614,11 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     line(r0.wary > 60 || r0.hostility > 40 ? 'greetWary' : 'greeting');
     refreshInfo();
     const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${def.job}`)), text);
-    const el = h('div', { class: `overlay ${inMatch ? '' : 'clear'} dlg-screen` }, portrait, info, menu, box);
+    const el = h('div', { class: `overlay ${inMatch && !hall ? '' : 'clear'} dlg-screen` }, portrait, info, menu, box);
     document.body.classList.add('talking');
     layer = openLayer(el, { pausesClock: false, name: 'talk', onCancel: () => close() });
     if (opts.event?.proposal) void incoming(opts.event.proposal).then(() => !closed && buildMenu());
+    else if (hall && opts.hallOpening && hall.hooks.opening) { buildMenu(); void hall.hooks.opening(npc, hallApi).then(() => !closed && buildMenu()); }
     else buildMenu();
   });
 }

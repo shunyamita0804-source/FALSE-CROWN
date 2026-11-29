@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { ALL_IDS, type CharId } from '../src/data/characters';
 import { MATCHES } from '../src/matches/registry';
-import { MK, FACTORS, GOODS, NG, PERIODS, START_COINS, affordable, estimate, type MkState, type MkView } from '../src/matches/mk';
+import { MK, TALK_MS, FACTORS, GOODS, NG, PERIODS, START_COINS, affordable, estimate, type MkState, type MkView } from '../src/matches/mk';
 import { buildCtx } from '../src/core/runner';
 import { applyMarketSocial } from '../src/core/market_social';
 import { freshState, simulate } from './helpers';
@@ -103,6 +103,18 @@ describe('市場予測（試作）のルール', () => {
     expect(st.actors.npc_07_tachibana.rel.hero.trust).toBe(Math.min(100, t0 + 2));
   });
 
+  it('相談の段階は「会場の時間」（ホールを歩いて話す）。注文の段階は席で操作に集中する（話せない）', () => {
+    const s = init();
+    const talk = MK.stage(s);
+    expect(talk.hall).toBe(true);
+    expect(talk.time).toBe(TALK_MS);
+    for (const p of s.players.slice(1)) plan(s, p);
+    MK.submit(s, s.players[0], { t: 'ready' });
+    expect(s.phase).toBe('order');
+    const order = MK.stage(s);
+    expect(order.hall).toBeFalsy();
+    expect(order.negotiation).toBeFalsy();
+  });
   it('CPU だけで 3〜12 人の全員の順位が決まる', () => {
     for (const n of [3, 5, 8, 12]) {
       const r = simulate('mk', n, ALL_IDS.slice(0, n));

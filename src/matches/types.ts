@@ -38,6 +38,8 @@ export interface StageInfo {
   time?: number;
   /** 交渉時間（全員 ready で終了） */
   negotiation?: boolean;
+  /** 会場の時間：競技の画面を閉じて大会競技場を歩き、参加者と話す（新しいメインマッチ。ui/hall.ts）。練習卓では競技の画面のまま */
+  hall?: boolean;
 }
 
 export interface MatchEngine<S = any, M = any, V = any> {

@@ -27,7 +27,8 @@ export const IMPACT_CAP = 2;
 export const PRICE_MIN = 1;
 export const PRICE_MAX = 20;
 export const CARDS_PER = 2;
-export const TALK_MS = 45_000;
+/** 相談の時間。会場を歩いて話すので、席だけの試作（45 秒）より長い */
+export const TALK_MS = 60_000;
 export const ORDER_MS = 40_000;
 export const EXTRA_COST = 1;
 
@@ -490,8 +491,8 @@ export const MK: MatchEngine<MkState, MkMove, MkView> = {
     `全 ${PERIODS} 期。各自コイン ${START_COINS} 枚から始めます（この競技の中だけのコインです。ピースとは別）。`,
     `銘柄は 5 つ。各銘柄の値動きは、隠された ${FACTORS} つの要因（各 −2〜+2）の合計で決まります。1 期に動くのは ±${MOVE_CAP} まで、値段は ${PRICE_MIN}〜${PRICE_MAX}。`,
     `毎期、各自に予報札 ${CARDS_PER} 枚が配られます。1 枚で、ある銘柄の要因 1 つの本当の値が分かります。配る枚数は全員同じです。`,
-    `相談の時間（${TALK_MS / 1000} 秒）：見せ合い（札を本当に見せる。確か）、質問と伝える（口で言う。嘘もある）ができます。同じ期に同じ相手へ同じ申し出は 1 回だけです。`,
-    `注文の時間（${ORDER_MS / 1000} 秒）：銘柄ごとに ${MAX_ORDER} 個まで、買う・売るを秘密に決めます。持っていない物は売れません。`,
+    `相談の時間（${TALK_MS / 1000} 秒）：会場を歩き、参加者に話しかけて、見せ合い（札を本当に見せる。確か）、質問と伝える（口で言う。嘘もある）ができます。相談室へ誘えば何人かで話せます。ホールのスクリーンを調べると相場と注文の画面が開きます。同じ期に同じ相手へ同じ申し出は 1 回だけです。`,
+    `注文の時間（${ORDER_MS / 1000} 秒、席で操作に集中する。話はできない）：銘柄ごとに ${MAX_ORDER} 個まで、買う・売るを秘密に決めます。持っていない物は売れません。`,
     `全員の買いと売りの差で約定の値段が動きます（${impactK(12)}〜${impactK(3)} 個の差ごとに 1、最大 ±${IMPACT_CAP}）。同じ物を皆で買うと高く買うことになります。買った人も売った人も、その期の約定の値段で取引します。`,
     '期の終わりに、その期の要因 2 つがすべて公開されます。口で言われた話が要因と合わなければ、嘘だったと分かります。',
     `ピース ${EXTRA_COST} 個で、その期の予報札を 1 枚足せます（この競技で 1 回だけ。条件は全員同じ）。`,
@@ -539,7 +540,7 @@ export const MK: MatchEngine<MkState, MkMove, MkView> = {
   stage(s) {
     if (s.phase === 'done') return { label: '終了' };
     const head = `第 ${s.period + 1} 期 / ${PERIODS}`;
-    return s.phase === 'talk' ? { label: `${head}　相談`, time: TALK_MS } : { label: `${head}　注文`, time: ORDER_MS };
+    return s.phase === 'talk' ? { label: `${head}　相談`, time: TALK_MS, hall: true } : { label: `${head}　注文`, time: ORDER_MS };
   },
   validate(s, p, m) {
     if (!m || s.phase === 'done' || !s.players.includes(p)) return false;
