@@ -36,6 +36,18 @@ export interface RoomFurniture {
   noWait?: { id: string; poly: number[][] }[];
   /** 配膳の待ち場所（定員つき） */
   queues?: { id: string; poly: number[][]; points: number[][]; capacity: number }[];
+  /** ゲームホールの鉄格子の門（world/hallgate.ts） */
+  gate?: HallGateDef;
+  /** ゲームホールの集合位置 12（足元。納品の assembly） */
+  assembly?: { id: string; at: [number, number]; approach: [number, number] }[];
+}
+
+/** ゲームホールの鉄格子の門（ゲームホール完成素材 v1 の gate）。左右の扉は 400×272 の共通の画布で、開いた絵・閉じた絵・途中の角度の原画を持つ */
+export interface HallGateDef {
+  id: string; x: number; y: number; w: number; h: number; initial: 'open' | 'closed'; depth: number; ms: number; openDeg: number;
+  open: { left: string; right: string; colliders: number[][][] };
+  closed: { left: string; right: string; colliders: number[][][] };
+  source: { left: string; right: string; w: number; h: number };
 }
 
 export const FURNITURE = (table as unknown as { rooms: Record<string, RoomFurniture> }).rooms;

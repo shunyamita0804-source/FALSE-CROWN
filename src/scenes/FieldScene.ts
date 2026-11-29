@@ -15,6 +15,7 @@ import { Input } from '../input/InputState';
 import { anyModal } from '../ui/dom';
 import { ROOMS, doorApproach, inspectsOf, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
 import { PROPS } from '../world/props';
+import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { furnitureOf, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
 import { DIRS, actorsIn, drainDoorPasses, facingTile, nearbyAction, stepToward } from '../world/sim';
 import { face4, keysVector, type Vec } from '../input/stick';
@@ -74,6 +75,8 @@ export class FieldScene extends Phaser.Scene {
   private marks: (Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Graphics)[] = [];
   /** リビングのモニターの文字（仮表示） */
   private monitorText: Phaser.GameObjects.Text | null = null;
+  /** ゲームホールの鉄格子の左右の扉（開き具合に合わせて絵を替える） */
+  private hallGate: { left: Phaser.GameObjects.Image; right: Phaser.GameObjects.Image; step: number } | null = null;
   private flagsKey = '';
   private camTarget = new Phaser.Math.Vector2();
   target: Target = null;
@@ -276,6 +279,7 @@ export class FieldScene extends Phaser.Scene {
   private clearRoom(): void {
     for (const o of this.roomObjects) o.destroy();
     this.roomObjects = [];
+    this.hallGate = null;
     for (const m of this.marks) m.destroy();
     this.marks = [];
     for (const fx of this.doorFx.values()) { this.tweens.killTweensOf(fx.img); fx.img.destroy(); }
@@ -306,7 +310,8 @@ export class FieldScene extends Phaser.Scene {
   private furnitureKeys(roomId: string): string[] {
     const f = furnitureOf(roomId);
     if (!f) return [];
-    return f.props.flatMap((p) => [p.img, p.fg?.img, p.door?.open, p.door?.closed].filter((x): x is string => !!x)).map((x) => `asset:${x}`);
+    const gate = f.gate ? [f.gate.open.left, f.gate.open.right, f.gate.closed.left, f.gate.closed.right, f.gate.source.left, f.gate.source.right] : [];
+    return [...f.props.flatMap((p) => [p.img, p.fg?.img, p.door?.open, p.door?.closed]), ...gate].filter((x): x is string => !!x).map((x) => `asset:${x}`);
   }
 
   /**
@@ -342,6 +347,48 @@ export class FieldScene extends Phaser.Scene {
       }
       put(p.img, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth);
       if (p.fg) put(p.fg.img, p, p.fg.depth);
+    }
+    // ゲームホールの鉄格子の門：左右 2 枚の扉だけを描く（状態別の全体の絵とは同時に描かない。固定の枠は背景に描かれている）
+    if (f.gate) {
+      const g = f.gate;
+      const mk = () => { const img = this.add.image(g.x, g.y, `asset:${g.open.left}`).setOrigin(0).setDisplaySize(g.w, g.h).setDepth(g.depth); this.roomObjects.push(img); return img; };
+      this.hallGate = { left: mk(), right: mk(), step: -1 };
+      this.updateHallGate();
+    }
+  }
+
+  /** 開き具合の段階（0 = 閉じた絵、GATE_STEPS = 開いた絵。途中は原画を納品の行列で傾けた絵） */
+  private static readonly GATE_STEPS = 8;
+
+  /** 鉄格子の扉の絵を、いまの開き具合に合わせる */
+  private updateHallGate(): void {
+    const f = furnitureOf(this.roomId);
+    const hg = this.hallGate;
+    if (!hg || !f?.gate || !G.state) return;
+    const g = f.gate;
+    const n = FieldScene.GATE_STEPS;
+    const step = Math.round(hallGateOpenness(G.state) * n);
+    if (step === hg.step) return;
+    hg.step = step;
+    for (const side of ['left', 'right'] as const) {
+      let key: string;
+      if (step === n) key = `asset:${g.open[side]}`;
+      else if (step === 0) key = `asset:${g.closed[side]}`;
+      else {
+        key = `hallgate:${side}:${step}`;
+        if (!this.textures.exists(key)) {
+          const tex = this.textures.createCanvas(key, g.w, g.h);
+          const src = this.textures.get(`asset:${g.source[side]}`).getSourceImage() as CanvasImageSource;
+          if (tex && src) {
+            const ctx = tex.getContext();
+            ctx.setTransform(...leafMatrix(side, (g.openDeg * step) / n));
+            ctx.drawImage(src, 0, 0, g.source.w, g.source.h);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            tex.refresh();
+          }
+        }
+      }
+      hg[side].setTexture(key).setDisplaySize(g.w, g.h);
     }
   }
 
@@ -431,7 +478,7 @@ export class FieldScene extends Phaser.Scene {
     }
     // リビングのスクリーン（背景に描かれた 910×233 の暗い画面。furniture.json の board）。監獄マッチの間だけ「速報 中継中」を映す。
     // 速報の中身は、スクリーンを調べると開く拡大の窓（ui/broadcast.ts）で読む
-    if (room.id === 'dining') {
+    if (room.id === 'dining' || room.id === 'main_arena') {
       const b = furnitureOf(room.id)?.board;
       const [x0, y0, w, hh] = b ? [b.x, b.y, b.width, b.height] : MONITOR_RECT;
       const txt = this.add.text(x0 + w / 2, y0 + hh / 2, '', { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: b ? '30px' : '18px', color: '#cfe2ff', align: 'center', lineSpacing: 8 })
@@ -783,9 +830,10 @@ export class FieldScene extends Phaser.Scene {
     this.updateDoors();
     this.updateGuide();
     this.syncActors(dt);
+    this.updateHallGate();
     if (this.monitorText) {
       const st = G.state;
-      const live = st?.phase === 'watch' && !!st.broadcast;
+      const live = this.roomId === 'dining' && st?.phase === 'watch' && !!st.broadcast;
       const want = live ? t('bc.screenLive') : t('bc.screenIdle');
       if (this.monitorText.text !== want) this.monitorText.setText(want).setColor(live ? '#ffe9a8' : '#6f7fa8');
     }

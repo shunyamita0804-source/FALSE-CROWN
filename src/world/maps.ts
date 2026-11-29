@@ -249,20 +249,37 @@ const ROOMS_SRC: RoomSrc[] = [
     id: 'main_hall', name: '中央ホール', floor: '1F', area: 'ground', theme: 'arena', w: 32, h: 22, image: 'maps/1f/main_hall',
     walk: [[1,7,30,18],[15,19,16,21]],
     block: [[1,9,1,12],[30,9,30,12],[4,8,7,11],[24,8,27,11],[3,14,8,18],[1,16,2,18],[24,14,29,18],[30,16,30,18]],
-    doors: [D('stairs_l','up',2,7,2,'dining','stairs','stairs_up','3F 生活棟'),D('stairs_r','up',28,7,2,'dining','stairs','stairs_up','3F 生活棟'),D('to_arena','left',1,13,2,'main_arena','to_hall','open','大会競技場'),D('to_b1','right',30,13,2,'prison_cells','to_hall','iron','地下 監獄棟')],
+    doors: [D('stairs_l','up',2,7,2,'dining','stairs','stairs_up','3F 生活棟'),D('stairs_r','up',28,7,2,'dining','stairs','stairs_up','3F 生活棟'),D('to_arena','left',1,13,2,'main_arena','to_reception','open','ゲームホール'),D('to_b1','right',30,13,2,'prison_cells','to_hall','iron','地下 監獄棟')],
     inspects: [{id:'hall_shop',x:1,y:8,text:'交換所の窓口。ピースと引き換えに品物を受け取れる。',event:'shop'},{id:'hall_infirmary',x:30,y:8,text:'医務室の扉。今は閉まっている。'},{id:'hall_entrance',x:15,y:20,text:'正面玄関へ続く扉。大会期間中は施錠されている。表示板には残り日数が出ている。',event:'entrance_lock'},{id:'hall_board',x:23,y:7,text:'大会の掲示台。',event:'board'},{id:'hall_emblem',x:16,y:12,text:'床に描かれた王冠の紋章。中心だけ、石の色がわずかに違う。',event:'hall_emblem'}],
     spots: S([[16,9],[11,13],[20,13],[16,15],[10,9],[21,9],[13,17],[18,17],[9,13],[22,13],[19,17],[12,8]]),
   },
   {
-    id: 'main_arena', name: '大会競技場', floor: '1F', area: 'ground', theme: 'arena', w: 32, h: 22, image: 'maps/1f/main_arena',
-    walk: [[1,5,30,19],[15,20,16,21]],
-    block: [[12,5,19,6],[3,5,5,5],[26,5,28,5],[24,5,24,5],[10,8,22,13],[9,10,9,11],[2,16,7,18],[1,18,1,19],[4,19,5,19],[24,16,29,18],[26,19,27,19],[30,18,30,19],[1,19,14,19],[17,19,30,19]],
-    // 右の壁の下の開口部（縦 10〜11）＝ 3F リビングのゲームホールの扉へ（2026-11-29 本人の指示：ゲームホールからリビングへ戻れる）。
-    // 上の開口部（縦 6〜9）は相談室 C の入口。集合中・競技中の通行の制限は今までどおり（gather の扉の決まり、競技の画面）
-    doors: [D('to_hall','down',15,21,2,'main_hall','to_arena','double','中央ホール'),D('to_living','right',30,10,2,'dining','to_arena','open','リビング')],
-    // 相談室の入口（左右の壁の開口部。作戦時間の試作、仮素材。src/data/match_talk.json の rooms と同じ位置）
-    inspects: [{id:'arena_screen',x:13,y:7,text:'審判台の後ろの大型スクリーン。競技中は、相場や盤面がここに映る。',event:'arena_screen',area:[12,5,15,6]},{id:'arena_judge',x:16,y:7,text:'審判台。進行役のオブザーバーがここに立つ。台の裏に小さな鍵穴がある。',event:'arena_judge'},{id:'consult_A',x:1,y:7,text:'相談室 A の入口。',event:'consult_A',area:[0,6,0,9]},{id:'consult_B',x:1,y:13,text:'相談室 B の入口。',event:'consult_B',area:[0,12,0,15]},{id:'consult_C',x:30,y:7,text:'相談室 C の入口。',event:'consult_C',area:[31,6,31,9]}],
-    spots: S([[11,14],[13,14],[15,14],[17,14],[19,14],[22,14],[11,7],[13,7],[15,7],[17,7],[19,7],[21,7]]),
+    // ゲームホール（部屋 id は main_arena のまま）。本人納品のゲームホール完成素材 v1（2026-11-29、docs/hall.md）：
+    // 横 4096 × 縦 1152 の一続きの 1 室（64 × 18 マス）。ベンチ・鉄格子・当たり判定は data/furniture.json の main_arena（scripts/import-redesign.py --hall）。
+    // 歩けるマス＝足元（マスの上から 54px）が納品の歩行範囲の中のマス。出入口 6：下 = リビング・監獄棟（鉄格子）、上 = 受付室、左 = 会議室 A、右 = 会議室 B・C
+    id: 'main_arena', name: 'ゲームホール', floor: '1F', area: 'ground', theme: 'arena', w: 64, h: 18, image: 'maps/1f/game_hall',
+    walk: [[2,5,61,14],[0,5,1,8],[62,5,63,7],[62,9,63,11],[46,4,49,4],[13,15,16,15],[51,15,56,17]],
+    block: [],
+    doors: [
+      // リビング（下の壁の左の両開き扉）。3F リビングのゲームホールの扉と往復
+      D('to_living','down',13,15,4,'dining','to_arena','double','リビング'),
+      // 受付室（上の壁の両開き扉）。**仮**：受付室の完成素材が届くまで、1F 中央ホール（交換所の窓口がある）へ出る
+      D('to_reception','up',46,4,4,'main_hall','to_arena','double','受付室（仮：中央ホール）'),
+      // 監獄棟へ（下の壁の右の鉄格子の門の先）。門が閉じている間は縦 16 がふさがる（world/hallgate.ts）。**仮**：監獄棟の中は今の共同牢の絵
+      D('to_prison','down',51,17,5,'prison_cells','to_hall','iron','監獄棟へ'),
+    ],
+    // 会議室 A・B・C（左の壁・右の壁の上と下の開口部）は、作戦時間の相談の場所（src/data/match_talk.json の rooms）。
+    // **仮**：会議室の完成素材は未制作（ラフ確認段階）なので、今までどおり入口の前で相談する
+    inspects: [
+      {id:'arena_screen',x:18,y:5,text:'壇の後ろの大型スクリーン。競技中は、相場や盤面がここに映る。',event:'arena_screen',area:[10,1,26,4]},
+      {id:'arena_judge',x:8,y:5,text:'審判台。進行役のオブザーバーがここに立つ。台の裏に小さな鍵穴がある。',event:'arena_judge'},
+      {id:'consult_A',x:2,y:7,text:'相談室 A の入口。',event:'consult_A',area:[0,5,1,8]},
+      {id:'consult_B',x:61,y:6,text:'相談室 B の入口。',event:'consult_B',area:[62,5,63,7]},
+      {id:'consult_C',x:61,y:10,text:'相談室 C の入口。',event:'consult_C',area:[62,9,63,11]},
+      {id:'hall_gate',x:53,y:13,text:'',event:'hall_gate',area:[51,15,56,17]},
+    ],
+    // たまり場：出入口の前（apron）、集合の左右の迂回路、前の通路（縦 14）、スクリーン前の外（tests/hall.test.ts）
+    spots: S([[34,6],[38,6],[42,6],[34,9],[38,9],[42,9],[46,9],[50,9],[54,9],[36,12],[42,12],[46,11]]),
   },
   {
     id: 'shop', name: '交換所', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 14, image: 'maps/1f/shop',
@@ -301,7 +318,7 @@ const ROOMS_SRC: RoomSrc[] = [
     overlay: { image: 'maps/b1/prison_cells_unlocked_overlay', flag: 'h04_open' },
     walk: [[1,5,26,12],[13,13,14,17]],
     block: [[1,5,1,5],[1,6,1,8],[1,9,1,11],[2,10,3,11],[26,5,26,6],[25,7,26,8],[26,9,26,12]],
-    doors: [D('to_hall','down',13,17,2,'main_hall','to_b1','iron','1F 中央ホール'),D('to_arena','up',24,5,2,'prison_arena','to_hall','iron','監獄マッチ会場'),D('secret','up',13,5,2,'cell_zero','from_cells','hidden','第零牢','h04_open')],
+    doors: [D('to_hall','down',13,17,2,'main_arena','to_prison','iron','ゲームホール'),D('to_arena','up',24,5,2,'prison_arena','to_hall','iron','監獄マッチ会場'),D('secret','up',13,5,2,'cell_zero','from_cells','hidden','第零牢','h04_open')],
     inspects: [{id:'cells_wash',x:2,y:9,text:'壁際の棚にタオルと水差し、小さな鏡。ここで顔を洗い、身支度を整えるらしい。',event:'bg_prison_c'},{id:'cells_plate',x:15,y:5,text:'奥の壁に、鉄の銘板がはめ込まれている。',event:'bg_prison_lock',layout:'two_wing'},{id:'cells_wall',x:12,y:5,text:'通路脇の石壁に、数字の列が浅く刻まれている。過去の参加者の落書きらしい。',event:'h04_wall'}],
     spots: S([[8,8],[19,8],[12,9],[5,9],[20,9],[11,8],[16,8]]),
   },
@@ -446,10 +463,12 @@ export const RETIRED_ROOMS: Record<string, string> = {
 export const isRetired = (roomId: string): boolean => roomId in RETIRED_ROOMS;
 
 /**
- * 片道の扉（行き先の扉が、この部屋へ戻ってこない）。理由つき。今は無い
- * （リビングのゲームホールの扉は 2026-11-29 に競技場の右の壁の開口部と往復にした）。
+ * 片道の扉（行き先の扉が、この部屋へ戻ってこない）。理由つき。
+ * （リビングのゲームホールの扉は 2026-11-29 にゲームホールの下の壁のリビング扉と往復。）
  */
-export const ONE_WAY_DOORS: Record<string, string> = {};
+export const ONE_WAY_DOORS: Record<string, string> = {
+  'main_hall.to_b1': '監獄棟の出入口はゲームホールの鉄格子の門に移った（2026-11-29 ゲームホール完成素材）。共同牢から出るとゲームホールへ',
+};
 
 // 外した部屋の扉のうち、使い続ける部屋へ出るものは、移し先の部屋の扉へ出す（開発者メニューで入っても、出れば通常の動線へ戻れる。片道）
 for (const [id, dest] of Object.entries(RETIRED_ROOMS)) {

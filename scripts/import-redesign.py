@@ -3,8 +3,11 @@
 使い方: python3 -I scripts/import-redesign.py <第1部のフォルダ> <第2部のフォルダ> <第3部のフォルダ> [追加の納品のフォルダ…]
       python3 -I scripts/import-redesign.py --add <追加の納品のフォルダ…>
       python3 -I scripts/import-redesign.py --living <リビング完成素材のフォルダ>
+      python3 -I scripts/import-redesign.py --hall <ゲームホール完成素材の hall_complete フォルダ>
 - --living は、リビング完成素材（FALSE_CROWN_living_complete_v2。schema_version 1.0 の placement.json）を部屋 dining として取り込む
   （背景は public/assets/maps/3f/living.png、家具は public/assets/props/living/。docs/living.md）
+- --hall は、ゲームホール完成素材（FALSE_CROWN_hall_complete v1 の hall_complete/。map_id game_hall_v1）を部屋 main_arena として取り込む
+  （背景は public/assets/maps/1f/game_hall.png、ベンチと鉄格子は public/assets/props/hall/。docs/hall.md）
 - --add は、いまの src/data/furniture.json に追加の納品だけを足す（同じ mapId の部屋は置き換える。第1〜3部の元のフォルダが手元に無くてよい）
 - 追加の納品（生活棟の個室など）は、第3部と同じ形の placement.json で受け取る（docs/private_room_spec.md）
 - 背景（家具を外した絵）を public/assets/maps/ の同じ名前へ複写する（絵は加工しない）
@@ -268,6 +271,86 @@ def living(d, out):
     return len(copied)
 
 
+HALL_ROOM = 'main_arena'
+HALL_BG = 'maps/1f/game_hall'
+HALL_PROPS = 'props/hall'
+FOOT_Y = 54  # 人物の足はマスの下から 10 ピクセル（マスの上から 54）
+
+
+def foot_tile_y(py):
+    """足元の y（ピクセル）に一番近い足元を持つマスの縦の番号"""
+    return round((py - FOOT_Y) / 64)
+
+
+def hall(d, out):
+    """ゲームホール完成素材（1 室 4096×1152、placement.json の schema 1.0、map_id game_hall_v1）。
+    - ベンチは layers（rear と foreground）だけを使う。全体の絵（bench_full）は複写しない＝同時に描かない
+    - 鉄格子は左右 2 枚の端点（開・閉）と、途中の角度を作る原画（source）だけを写す。状態別の全体の絵（gate_*_full）は写さない
+    - 席の a（立つ位置）は、マスの足元（マスの上から 54）が納品の接近位置に一番近いマスの足元へ寄せる（aSrc に納品の値を残す）
+    """
+    j = json.load(open(os.path.join(d, 'placement.json'), encoding='utf-8'))
+    if j.get('schema_version') != '1.0' or j.get('map_id') != 'game_hall_v1':
+        sys.exit('ゲームホール完成素材の placement.json ではありません')
+    r = {'bg': HALL_BG, 'props': [], 'seats': [], 'colliders': [], 'cells': [], 'anchors': [], 'exits': [], 'walkable': []}
+    dst = os.path.join(ROOT, 'public', 'assets', HALL_BG + '.png')
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copyfile(os.path.join(d, j['map']['background']), dst)
+    pdir = os.path.join(ROOT, 'public', 'assets', HALL_PROPS)
+    os.makedirs(pdir, exist_ok=True)
+    copied = set()
+
+    def cp(rel):
+        name = os.path.basename(rel)
+        if name not in copied:
+            shutil.copyfile(os.path.join(d, rel), os.path.join(pdir, name))
+            copied.add(name)
+        return f'{HALL_PROPS}/{name[:-4]}'
+
+    for f in j['furniture']:
+        w, h = f['canvas']
+        sy = f['sort_y']
+        roles = {L['role']: L for L in f['layers']}
+        for L in f['layers']:
+            if L.get('local_origin', [0, 0]) != [0, 0]:
+                sys.exit(f'層の原点が (0,0) ではありません: {f["id"]}')
+        e = {'id': f['id'], 'x': f['position']['x'], 'y': f['position']['y'], 'w': w, 'h': h,
+             'img': cp(roles['rear']['image']), 'depth': sy - 1, 'fg': {'img': cp(roles['foreground']['image']), 'depth': sy + 1}, 'layered': True}
+        r['props'].append(e)
+        for i, sh in enumerate(f['collision']):
+            r['colliders'].append({'id': f['id'] if i == 0 else f'{f["id"]}_{i}', 'poly': poly(rect_poly(sh))})
+        for s in f['seats']:
+            ax, ay = s['approach']['x'], s['approach']['y']
+            a = [ax, foot_tile_y(ay) * 64 + FOOT_Y]
+            r['seats'].append({'id': s['id'], 'prop': f['id'], 'hip': [s['waist']['x'], s['waist']['y']], 'facing': FACING_EN[s['facing']],
+                               'a': a, 'aSrc': [ax, ay], 'exit': [s['exit']['x'], s['exit']['y']]})
+    for pg in j['navigation']['walkable_polygons']:
+        r['walkable'].append(poly(pg))
+    for x in j['exits']:
+        e = {'id': x['id'], 'poly': poly(rect_poly(x['trigger'])), 'a': [x['approach']['x'], x['approach']['y']],
+             'apron': poly(rect_poly(x['apron'])), 'label': x['label'], 'destination': x['destination']}
+        if x.get('requires_gate'):
+            e['requiresGate'] = x['requires_gate']
+        r['exits'].append(e)
+    r['board'] = dict(j['screen']['display_rect'])
+    r['screen'] = {'investigate': [j['screen']['investigate']['x'], j['screen']['investigate']['y']], 'approach': [j['screen']['approach']['x'], j['screen']['approach']['y']]}
+    r['seatedOffPath'] = True
+    r['noWait'] = [{'id': c['id'], 'poly': poly(rect_poly(c['region']))} for c in j['navigation']['npc_no_waiting']]
+    r['assembly'] = [{'id': a['id'], 'at': [a['position']['x'], a['position']['y']], 'approach': [a['approach']['x'], a['approach']['y']]} for a in j['assembly']]
+    r['stage'] = {'top': poly(j['stage']['walkable_polygon']), 'ramps': [poly(rect_poly(q)) for q in j['stage']['ramp_regions']]}
+    r['devices'] = dict(j['competition_devices']['placement_area'])
+    g = j['gate']
+    st = g['states']
+    r['gate'] = {
+        'id': g['id'], 'x': g['position']['x'], 'y': g['position']['y'], 'w': g['canvas'][0], 'h': g['canvas'][1], 'initial': g['initial_state'],
+        'depth': g['draw']['sort_y'], 'ms': g['animation']['duration_ms'], 'openDeg': g['open_angle_deg'],
+        'open': {'left': cp(st['open']['leaf_images'][0]), 'right': cp(st['open']['leaf_images'][1]), 'colliders': [poly(rect_poly(q)) for q in st['open']['collision']]},
+        'closed': {'left': cp(st['closed']['leaf_images'][0]), 'right': cp(st['closed']['leaf_images'][1]), 'colliders': [poly(rect_poly(q)) for q in st['closed']['collision']]},
+        'source': {'left': cp(g['animation']['source_images'][0]), 'right': cp(g['animation']['source_images'][1]), 'w': g['animation']['source_leaf_canvas'][0], 'h': g['animation']['source_leaf_canvas'][1]},
+    }
+    out[HALL_ROOM] = r
+    return len(copied)
+
+
 def main():
     path = os.path.join(ROOT, 'src', 'data', 'furniture.json')
     copied = set()
@@ -275,6 +358,10 @@ def main():
         out = json.load(open(path, encoding='utf-8'))['rooms']
         n = living(sys.argv[2], out)
         copied = {f'living:{i}' for i in range(n)}
+    elif len(sys.argv) == 3 and sys.argv[1] == '--hall':
+        out = json.load(open(path, encoding='utf-8'))['rooms']
+        n = hall(sys.argv[2], out)
+        copied = {f'hall:{i}' for i in range(n)}
     elif len(sys.argv) >= 3 and sys.argv[1] == '--add':
         out = json.load(open(path, encoding='utf-8'))['rooms']
         for d in sys.argv[2:]:
