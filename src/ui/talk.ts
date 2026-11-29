@@ -586,18 +586,16 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const target = await choose<CharId | null>(t('req.target'), t(`req.targetText.${kind}`), [...targets.map((x) => ({ label: nameOf(s, x), value: x as CharId | null })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
       if (!target) return;
       const pay = requestPrice(s, npc, 'hero', kind);
-      const card = t('req.card', { agent: def.short, target: shortName(s, target), goal: t(`req.goal.${kind}`), n: pay, due: dueText(s.day) });
+      const card = t('req.card', { agent: def.short, target: shortName(s, target), goal: t(`req.goal.${kind}`), n: pay, due: dueText(s.day), cond: t(`req.cond.${kind}`, { target: shortName(s, target) }) });
       const ok = await choose(t('req.confirm'), card, [
-        { label: t('req.ask'), value: true, kind: 'primary', disabled: hero.pieces < pay, hint: hero.pieces < pay ? t('talk.notEnough') : undefined },
+        { label: t('req.ask'), value: true, kind: 'primary' },
         { label: t('common.cancel'), value: false },
       ], { cancel: false, pauses: false });
       if (!ok) return;
       const v = requestVerdict(s, 'hero', npc, kind, target);
       if (!v.accept) { observeAttitude(s, npc, -1); return raw(t(`req.no.${v.reason}`), 'think'); }
-      const before = { from: hero.pieces, to: A.pieces };
       const q = makeRequest(s, 'hero', npc, kind, target, pay);
       if (!q) return raw(t('talk.notEnough'));
-      if (pay) pieceFly('hero', npc, pay, before);
       Sound.se('confirm');
       raw(t('req.taken', { name: def.short, target: shortName(s, target), what: requestLabel(kind) }), 'normal');
       toast(t('req.takenToast', { name: def.short, what: requestLabel(kind) }), 'good', 3000);
