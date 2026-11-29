@@ -12,13 +12,13 @@ import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { CG_ROUNDS, DEFAULT_GATE, GATES, capOf, ptsOf, type CgMove, type CgPromise, type CgState, type CgView, type Gate, type RoundConf } from '../../matches/cg';
 import { face } from '../art';
-import { button, h, type Child } from '../dom';
+import { button, h, toast, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 
-interface Local { reveal?: HTMLElement; revealRound?: number; revealDone?: boolean }
+interface Local { reveal?: HTMLElement; revealRound?: number; revealDone?: boolean; /** 選んだ直後の門（札を一瞬光らせる） */ just?: { gate: Gate; at: number } }
 
 /** 門の札（条件） */
-export function gateCard(c: RoundConf, g: Gate, opts: { big?: boolean; picked?: boolean; onPick?: () => void; count?: number; over?: boolean } = {}): HTMLElement {
+export function gateCard(c: RoundConf, g: Gate, opts: { big?: boolean; picked?: boolean; onPick?: () => void; count?: number; over?: boolean; just?: boolean } = {}): HTMLElement {
   const cap = capOf(c, g);
   const kids: Child[] = [
     h('div', { class: 'cg-gname' }, gateName(g)),
@@ -27,7 +27,9 @@ export function gateCard(c: RoundConf, g: Gate, opts: { big?: boolean; picked?: 
   ];
   if (opts.count !== undefined) kids.push(h('div', { class: `cg-count${opts.over ? ' over' : ''}` }, cap === Infinity ? `${opts.count}` : `${opts.count} / ${cap}`, opts.over ? h('span', { class: 'cg-x' }, t('cg.over')) : null));
   if (opts.picked) kids.push(h('div', { class: 'cg-mine' }, face('hero'), h('small', null, t('cg.myPick'))));
-  const el = h(opts.onPick ? 'button' : 'div', { class: `cg-gate g-${g}${opts.big ? ' big' : ''}${opts.picked ? ' picked' : ''}${opts.over ? ' over' : ''}`, type: opts.onPick ? 'button' : undefined, 'data-gate': g }, kids);
+  // 押せる札：押せることと、選んだことを札の下に書く
+  else if (opts.onPick) kids.push(h('div', { class: 'cg-tap' }, t('cg.tapToPick')));
+  const el = h(opts.onPick ? 'button' : 'div', { class: `cg-gate g-${g}${opts.big ? ' big' : ''}${opts.picked ? ' picked' : ''}${opts.over ? ' over' : ''}${opts.just ? ' just' : ''}`, type: opts.onPick ? 'button' : undefined, 'data-gate': g }, kids);
   if (opts.onPick) el.addEventListener('click', opts.onPick);
   return el;
 }
@@ -192,11 +194,19 @@ export function renderCg(v: CgView, ui: MatchUi): { main: Child; side: Child } {
   }
 
   // 相談（ホールのスクリーン）：門を選ぶ。選択は締切まで変えられ、画面を閉じても残る
-  const pick = (g: Gate) => { Sound.se('chip'); ui.submit({ t: 'pick', gate: g } satisfies CgMove); };
+  // 選んだら：音、札が光る、知らせ（登録したことが分かるように。2026-11-29 実機の指摘）
+  const pick = (g: Gate) => {
+    L.just = { gate: g, at: Date.now() };
+    ui.submit({ t: 'pick', gate: g } satisfies CgMove);
+    if ((ui.engine.view(ui.slot.state, 'hero') as CgView).myPick === g) { Sound.se('confirm'); toast(t('cg.pickedToast', { gate: gateName(g) }), 'good', 1800); }
+  };
   const inbox = player && !ui.hallMode ? v.inbox : [];
+  const just = L.just && Date.now() - L.just.at < 900 ? L.just.gate : null;
   const main = h('div', { class: 'cg-talk' },
-    h('div', { class: 'cg-talk-head' }, h('b', null, t('cg.roundN', { n: v.round + 1, max: v.rounds })), h('span', { class: 'dim' }, v.myPick ? t('cg.pickedNote') : t('cg.defaultNote', { gate: gateName(DEFAULT_GATE) }))),
-    h('div', { class: 'cg-gates' }, GATES.map((g) => gateCard(c, g, { big: true, picked: v.myPick === g, onPick: player ? () => pick(g) : undefined }))),
+    h('div', { class: 'cg-talk-head' }, h('b', null, t('cg.roundN', { n: v.round + 1, max: v.rounds })),
+      player ? h('span', { class: `cg-mypick ${v.myPick ? `g-${v.myPick}` : 'none'}` }, t('cg.pickChip', { gate: v.myPick ? gateName(v.myPick) : t('cg.pickNone') })) : null,
+      h('span', { class: 'dim' }, v.myPick ? t('cg.pickedNote') : t('cg.defaultNote', { gate: gateName(DEFAULT_GATE) }))),
+    h('div', { class: 'cg-gates' }, GATES.map((g) => gateCard(c, g, { big: true, picked: v.myPick === g, just: just === g, onPick: player ? () => pick(g) : undefined }))),
     h('div', { class: 'cg-talk-low' }, promiseDiagram(v, ui), heardBox(v, ui)),
     inbox.length ? h('div', { class: 'cg-inbox' }, inbox.map((o) => h('div', { class: 'row', style: 'gap:8px' }, face(o.from), h('span', null, o.kind === 'ask' ? gateLine(o.from, 'ask_q') : o.kind === 'suggest' ? gateLine(o.from, 'suggest_q', { gate: gateName(o.gate!) }) : gateLine(o.from, 'propose_q')),
       button('✓', () => ui.submit({ t: 'reply', offer: o.id, yes: true, answer: o.kind === 'ask' ? v.myPick : undefined } satisfies CgMove), { small: true }),

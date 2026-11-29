@@ -2238,3 +2238,19 @@ button.cg-gate { cursor: pointer; min-height: 220px; }
 .asm-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(4,6,14,0.6); z-index: 5; }
 .asm-count b { font-family: var(--serif); font-size: 7em; color: var(--gold2); text-shadow: 0 0 24px rgba(240,210,140,0.8); animation: asm-pop 0.9s ease-out; }
 @keyframes asm-pop { from { transform: scale(1.8); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); opacity: 0.9; } }
+
+/* ---- クラウン・ゲート：門の選び方（2026-11-29 実機の指摘：選べないまま白になる） ---- */
+.hall-panel.pick-first .strat-head > span:first-child { display: none; }
+.hall-pick { padding: 4px 14px; border-radius: 999px; border: 2px solid var(--gc, #8a8f9e); background: var(--gbg, rgba(0,0,0,0.35)); font-weight: 700; white-space: nowrap; }
+.hall-pick.none { --gc: #d45a5a; color: #ffc0c0; }
+.hall-screen-btn.main { min-height: 58px; padding: 0 26px; font-size: 1.12em; }
+.hall-screen-btn.urge { animation: vtPulse 1s ease-in-out infinite; box-shadow: 0 0 0 3px #d45a5a, 0 0 22px rgba(212,90,90,0.6); }
+.hall-urge { color: #ffaaaa; font-weight: 700; }
+.cg-mypick { padding: 3px 14px; border-radius: 999px; border: 2px solid var(--gc, #8a8f9e); background: var(--gbg, rgba(0,0,0,0.35)); font-weight: 700; }
+.cg-mypick.none { --gc: #d45a5a; color: #ffc0c0; }
+.cg-tap { margin-top: 4px; font-size: 0.8em; color: var(--ivory-dim); border-top: 1px dashed rgba(255,255,255,0.25); padding-top: 4px; width: 100%; text-align: center; }
+button.cg-gate:active { transform: scale(0.97); }
+.cg-gate.just { animation: cgJust 0.8s ease-out; }
+@keyframes cgJust { 0% { transform: scale(1.08); box-shadow: 0 0 0 6px var(--gold2), 0 0 40px rgba(240,216,144,0.9); } 100% { transform: none; } }
+/* 「門を選ぶ」は帯の中でいちばん目立つボタン（金の地） */
+.hall-panel .hall-screen-btn.main, html[data-ui-assets] .hall-panel .hall-screen-btn.main { background: linear-gradient(180deg, #f0d890, #b8923a); border: 2px solid #fff2c0; border-image: none; color: #1a1408; font-weight: 800; box-shadow: 0 0 16px rgba(240,216,144,0.45); }

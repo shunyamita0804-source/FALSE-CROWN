@@ -12,7 +12,7 @@ import { Sound } from '../audio/audio';
 import type { MatchSlot } from '../core/types';
 import type { CharId, NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
-import { consultSpeed, moveActor } from '../world/sim';
+import { moveActor, speedOf } from '../world/sim';
 import { button, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, topLayer, type Layer } from './dom';
 
 /** 会話の中で使える部品（talk.ts が渡す） */
@@ -30,6 +30,19 @@ export interface HallHooks {
   title(): string;
   /** スクリーンのボタンの文字（無ければ共通の文字） */
   screenLabel?: string;
+  /** スクリーンのボタンを主なボタンとして大きく出す（クラウン・ゲートの「門を選ぶ」） */
+  screenPrimary?: boolean;
+  /** 帯に出す今の自分の選択（例：あなたの選択：赤）。cls は色の印 */
+  pick?(): { label: string; cls: string } | null;
+  /** 締切が近いのに手を決めていない時の催促（帯の一行目に出し、スクリーンのボタンを光らせる） */
+  urge?(left: number): string | null;
+  /** 準備完了の確認の文（無ければ共通の文） */
+  readyText?: string;
+  /** NPC が話しかけに来るのを待つ時間（ミリ秒）。quietStart は段階の始め、quietGap は会話の後（無ければ 1.5 秒・4 秒） */
+  quietStart?: number;
+  quietGap?: number;
+  /** 準備完了の前の確認。'screen' はスクリーンを開く、'cancel' はやめる、'ok' はそのまま準備完了 */
+  readyGuard?(): Promise<'ok' | 'screen' | 'cancel'>;
   /** 帯の下の短い案内（届いた誘いなど）。3 行まで */
   notes(): string[];
   /** NPC を動かす（毎フレーム） */
@@ -83,18 +96,25 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     const note = h('div', { class: 'strat-note' });
     let done = false;
     let busyScreen = false;
-    const screenBtn = button(hooks.screenLabel ?? t('hall.screen'), async () => {
+    const openScreen = async () => {
       if (busyScreen) return;
       busyScreen = true;
-      try { await opts.screen(); } finally { busyScreen = false; }
-    }, { small: true, cls: 'hall-screen-btn' });
+      try { await opts.screen(); } finally { busyScreen = false; render(); }
+    };
+    const screenBtn = button(hooks.screenLabel ?? t('hall.screen'), () => void openScreen(), { small: !hooks.screenPrimary, kind: hooks.screenPrimary ? 'primary' : undefined, cls: `hall-screen-btn${hooks.screenPrimary ? ' main' : ''}` });
+    const pickEl = hooks.pick ? h('span', { class: 'hall-pick' }) : null;
     const ready = button(t('hall.ready'), async () => {
       if (hooks.isReady?.()) { hooks.unready?.(); render(); return; }
-      if (!(await confirmDialog(t('hall.readyTitle'), t('hall.readyText'), { ok: t('hall.readyOk'), cancel: t('common.cancel'), pauses: false }))) return;
+      if (hooks.readyGuard) {
+        const r = await hooks.readyGuard();
+        if (r === 'screen') { void openScreen(); return; }
+        if (r === 'cancel') return;
+      }
+      if (!(await confirmDialog(t('hall.readyTitle'), hooks.readyText ?? t('hall.readyText'), { ok: t('hall.readyOk'), cancel: t('common.cancel'), pauses: false }))) return;
       hooks.ready();
       render();
-    }, { kind: 'primary', small: true, cls: 'hall-ready' });
-    const el = h('div', { class: 'strat-panel hud-box hall-panel' }, h('div', { class: 'strat-head' }, h('span', null, t('hall.title')), titleEl, timeEl, screenBtn, ready), gauge, note);
+    }, { kind: hooks.screenPrimary ? undefined : 'primary', small: true, cls: 'hall-ready' });
+    const el = h('div', { class: `strat-panel hud-box hall-panel${hooks.screenPrimary ? ' pick-first' : ''}` }, h('div', { class: 'strat-head' }, h('span', null, t('hall.title')), titleEl, timeEl, pickEl, screenBtn, ready), gauge, note);
 
     const render = () => {
       titleEl.textContent = hooks.title();
@@ -104,11 +124,21 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       (gauge.firstChild as HTMLElement).style.width = `${opts.total > 0 ? Math.max(0, Math.min(1, left / opts.total)) * 100 : 0}%`;
       const isReady = !!hooks.isReady?.();
       (ready.firstChild as HTMLElement).textContent = t(isReady ? 'hall.unready' : 'hall.ready');
-      ready.classList.toggle('btn-primary', !isReady);
-      ready.classList.toggle('btn-secondary', isReady);
+      if (!hooks.screenPrimary) {
+        ready.classList.toggle('btn-primary', !isReady);
+        ready.classList.toggle('btn-secondary', isReady);
+      }
+      if (pickEl) {
+        const p = hooks.pick!();
+        pickEl.textContent = p?.label ?? '';
+        pickEl.className = `hall-pick ${p?.cls ?? ''}`;
+      }
+      const urge = hooks.urge?.(left) ?? null;
+      screenBtn.classList.toggle('urge', !!urge);
       clear(note);
+      if (urge) note.append(h('div', { class: 'hall-urge' }, urge));
       if (isReady) note.append(h('div', { class: 'hall-wait' }, t('hall.waiting', { n: hooks.waitingFor?.() ?? 0 })));
-      for (const l of hooks.notes().slice(0, isReady ? 2 : 3)) note.append(h('div', null, l));
+      for (const l of hooks.notes().slice(0, (isReady ? 2 : 3) - (urge ? 1 : 0))) note.append(h('div', null, l));
     };
 
     const finish = () => {
@@ -133,22 +163,22 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     render();
     let acc = 0;
     /** 次に NPC が話しかけてよいまでの時間 */
-    let quiet = 1500;
+    let quiet = hooks.quietStart ?? 1500;
     G.cutscene = (dt: number) => {
       if (done) return;
       if (opts.over()) { finish(); return; }
       if (clockPaused()) return;
       const hero = s.actors.hero;
-      moveActor(s, hero, dt, consultSpeed(hero, dt));
+      moveActor(s, hero, dt, speedOf('hero'));
       hooks.move(dt);
       // 話しかけに来た人：主人公が会話や画面を開いていない時だけ（開いている間は、近くで待つ）。
       // 会話を閉じた直後は 4 秒あける（続けて話しかけられて、歩けない・スクリーンを開けない、を防ぐ）
       const free = !topLayer() && !G.heroBusy && !busyScreen;
-      if (!free) quiet = 4000;
+      if (!free) quiet = Math.max(quiet, hooks.quietGap ?? 4000);
       else if (quiet > 0) quiet -= dt;
       else {
         const npc = hooks.approach();
-        if (npc) { quiet = 4000; void G.ui.talkTo(npc, { match: slot, hallOpening: true } as never); }
+        if (npc) { quiet = hooks.quietGap ?? 4000; void G.ui.talkTo(npc, { match: slot, hallOpening: true } as never); }
       }
       acc += dt;
       if (acc >= 200) { acc = 0; render(); G.ui.hudUpdate(); }

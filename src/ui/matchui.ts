@@ -351,9 +351,10 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       if (slot.stageLeft <= 10_000 && Math.ceil(before / 1000) !== Math.ceil(slot.stageLeft / 1000) && slot.stageLeft > 0) Sound.se('tick');
       if (slot.stageLeft <= 0) {
         // 時間切れ：事前に明示した既定の合法手になる
-        if (!st.negotiation) toast(t('match.timeout'), 'bad');
+        // 会場の時間（相談）の終わりは「締切」。選んだ手はそのまま使うので「既定の手」とは言わない
+        if (!st.negotiation && !st.hall) toast(t('match.timeout'), 'bad');
         // 進行の声：ステージの制限時間（1 分以上）が切れた時だけ。手番ごとの短い時間では鳴らさない
-        if ((st.time ?? 0) >= 60_000) { voiceChain = announce('time_up'); fxPop('time_up', t('fx.timeUp'), 1800); }
+        if ((st.time ?? 0) >= 60_000) { voiceChain = announce('time_up'); fxPop('time_up', t(st.hall ? 'fx.deadline' : 'fx.timeUp'), 1800); }
         const own = ui.timeoutMove?.();
         if (engine.pending(slot.state).includes('hero')) engine.submit(slot.state, 'hero', own && engine.validate(slot.state, 'hero', own) ? own : engine.defaultMove(slot.state, 'hero'));
         // 締切：まだ準備完了でない人（会場を歩いている NPC）もここで締める
