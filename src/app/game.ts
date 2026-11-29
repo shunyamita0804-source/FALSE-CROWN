@@ -19,6 +19,7 @@ import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, startMorning } from '../core/tournament';
 import { scheduleFor } from '../data/config';
 import { INTRO } from '../core/introduction';
+import { asmBriefing } from '../ui/asmbrief';
 import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, splitByPriority, usesTiePriority } from '../core/day1proto';
 import type { GameState, MatchSlot, Phase } from '../core/types';
 import { arrangeGroups, newStrategy, strategyEnabled, type StrategyState } from '../core/strategy';
@@ -85,7 +86,7 @@ export interface Screens {
   ceremony(opts: { review?: boolean; skippable?: boolean }): Promise<void>;
   handout(): Promise<void>;
   /** 参加者の自己紹介（DAY 1、開会式の後。全員が揃ってから順番に） */
-  introduction(): Promise<void>;
+  introduction(opts?: { stay?: boolean }): Promise<void>;
   /** 競技の作戦時間（ルール説明の後、開始前の相談） */
   strategy(slot: MatchSlot, st: StrategyState): Promise<void>;
   /** 作戦時間：会議室に入った（相談に加わり、相談メニューを開く） */
@@ -770,6 +771,8 @@ async function runAssembly(): Promise<void> {
   showField(false);
   Sound.bgm('match_main');
   if (!s.flags.asmRulesSeen) {
+    // ホールで進行役の短い案内 → スクリーンに注目 → 拡大した説明画面（本人の指摘 2026-11-29）
+    if (s.actors.hero.pos.room === 'main_arena') { showField(true); await asmBriefing(); }
     await G.ui.rulesScreen('asm', { prison: false });
     s.flags.asmRulesSeen = true;
     save();
@@ -922,7 +925,7 @@ async function step(s: GameState): Promise<boolean> {
       await fade(false);
       // DAY 1：参加者の自己紹介。終わるまで時計は止まり、終わると各自が施設へ歩き出して自由時間になる
       if (s.day === 1 && !s.flags.introDone) {
-        await G.ui.introduction();
+        await G.ui.introduction({ stay: isProto(s) });
         if (!s.seen.includes('S01A')) s.seen.push('S01A');
       }
       // DAY1 試作：自己紹介の後、アセンブルの順位決定テスト（個人 3 ラウンド）→ 最終順位の発表 → 交流の自由時間
