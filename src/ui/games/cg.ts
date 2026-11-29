@@ -18,7 +18,7 @@ import type { MatchUi } from '../matchui';
 interface Local { reveal?: HTMLElement; revealRound?: number; revealDone?: boolean; /** 選んだ直後の門（札を一瞬光らせる） */ just?: { gate: Gate; at: number } }
 
 /** 門の札（条件） */
-export function gateCard(c: RoundConf, g: Gate, opts: { big?: boolean; picked?: boolean; onPick?: () => void; count?: number; over?: boolean; just?: boolean } = {}): HTMLElement {
+export function gateCard(c: RoundConf, g: Gate, opts: { big?: boolean; picked?: boolean; onPick?: () => void; count?: number; over?: boolean; just?: boolean; mineLabel?: string } = {}): HTMLElement {
   const cap = capOf(c, g);
   const kids: Child[] = [
     h('div', { class: 'cg-gname' }, gateName(g)),
@@ -26,7 +26,7 @@ export function gateCard(c: RoundConf, g: Gate, opts: { big?: boolean; picked?: 
     h('div', { class: 'cg-pts' }, h('small', null, t('cg.each')), h('b', null, `${ptsOf(c, g)}`), h('small', null, t('cg.ptsUnit'))),
   ];
   if (opts.count !== undefined) kids.push(h('div', { class: `cg-count${opts.over ? ' over' : ''}` }, cap === Infinity ? `${opts.count}` : `${opts.count} / ${cap}`, opts.over ? h('span', { class: 'cg-x' }, t('cg.over')) : null));
-  if (opts.picked) kids.push(h('div', { class: 'cg-mine' }, face('hero'), h('small', null, t('cg.myPick'))));
+  if (opts.picked) kids.push(h('div', { class: 'cg-mine' }, face('hero'), h('small', null, opts.mineLabel ?? t('cg.myPick'))));
   // 押せる札：押せることと、選んだことを札の下に書く
   else if (opts.onPick) kids.push(h('div', { class: 'cg-tap' }, t('cg.tapToPick')));
   const el = h(opts.onPick ? 'button' : 'div', { class: `cg-gate g-${g}${opts.big ? ' big' : ''}${opts.picked ? ' picked' : ''}${opts.over ? ' over' : ''}${opts.just ? ' just' : ''}`, type: opts.onPick ? 'button' : undefined, 'data-gate': g }, kids);
@@ -103,7 +103,7 @@ function revealView(v: CgView, ui: MatchUi, L: Local): HTMLElement {
   const board = h('div', { class: 'cg-reveal' },
     h('div', { class: 'cg-reveal-head' }, h('div', { class: 'cg-big' }, t('cg.revealTitle', { n: round + 1 })), nextSlot),
     pool,
-    h('div', { class: 'cg-cols' }, GATES.map((g) => h('div', { class: `cg-col g-${g}` }, gateCard(c, g, { picked: res.picks[me] === g }), heads[g], cols[g]))));
+    h('div', { class: 'cg-cols' }, GATES.map((g) => h('div', { class: `cg-col g-${g}` }, gateCard(c, g, { picked: res.picks[me] === g, mineLabel: res.auto.includes(me) ? t('cg.auto') : undefined }), heads[g], cols[g]))));
   const after = h('div', { class: 'cg-after' });
   const wrap = h('div', { class: 'cg-revealwrap' }, board, after);
   L.reveal = wrap;

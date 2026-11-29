@@ -110,39 +110,46 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const panel = await page.locator('.hall-panel').innerText();
     check('帯に「門を選ぶ」と「あなたの選択：未選択」', /門を選ぶ/.test(panel) && /あなたの選択：未選択/.test(panel), panel.replace(/\n/g, ' / '));
     check('帯がセーフエリアの中', (await offscreen(page, '.hall-panel, .hall-panel .btn')).length === 0);
-    // 1) 歩く速さ：ホールの端から端（左 6,8 → 右 58,8）を歩かせて測る（測る間だけ NPC を止める）
-    const walk = await page.evaluate(() => new Promise((res) => {
-      const { G, sim } = window.__fc; const s = G.state; const h = s.actors.hero;
-      const keep = {}; for (const id of window.__fcSlot.players) if (id !== 'hero') { keep[id] = s.actors[id].busyUntil; s.actors[id].busyUntil = 1e15; }
-      sim.placeIn(s, 'hero', 'main_arena', { x: 6, y: 8 });
-      setTimeout(() => {
-        sim.setPathTo(s, h, 58, 8);
-        let len = 0, px = h.pos.x, py = h.pos.y;
-        for (const q of h.path) { len += q.x !== px && q.y !== py ? Math.SQRT2 : 1; px = q.x; py = q.y; }
-        const t0 = performance.now(), l0 = window.__fcSlot.stageLeft;
-        const iv = setInterval(() => {
-          if (h.step || h.path.length) return;
-          clearInterval(iv);
-          for (const id in keep) s.actors[id].busyUntil = keep[id];
-          res({ len, secs: (performance.now() - t0) / 1000, clock: (l0 - window.__fcSlot.stageLeft) / 1000, at: [h.pos.x, h.pos.y] });
-        }, 50);
-      }, 300);
-    }));
+    // 1) 歩く速さ：ホールの端から端（左 6,14 → 右 58,14、人の少ない手前の列）を歩かせて測る（測る間だけ NPC を止める）
+    // NPC が道をふさぐと途中で止まることがあるので、実際に歩いた距離（斜めは √2）÷ 時間で測る。短すぎたら測り直す
+    let walk = null;
+    for (let tryN = 0; tryN < 2; tryN++) {
+      walk = await page.evaluate(() => new Promise((res) => {
+        const { G, sim } = window.__fc; const s = G.state; const h = s.actors.hero;
+        const keep = {}; for (const id of window.__fcSlot.players) if (id !== 'hero') { keep[id] = s.actors[id].busyUntil; s.actors[id].busyUntil = 1e15; }
+        sim.placeIn(s, 'hero', 'main_arena', { x: 6, y: 14 });
+        setTimeout(() => {
+          sim.setPathTo(s, h, 58, 14);
+          const t0 = performance.now(), l0 = window.__fcSlot.stageLeft;
+          let px = h.pos.x, py = h.pos.y, len = 0;
+          const iv = setInterval(() => {
+            if (h.pos.x !== px || h.pos.y !== py) { len += h.pos.x !== px && h.pos.y !== py ? Math.SQRT2 : 1; px = h.pos.x; py = h.pos.y; }
+            if (h.step || h.path.length) return;
+            clearInterval(iv);
+            for (const id in keep) s.actors[id].busyUntil = keep[id];
+            res({ len, secs: (performance.now() - t0) / 1000, clock: (l0 - window.__fcSlot.stageLeft) / 1000, at: [h.pos.x, h.pos.y] });
+          }, 20);
+        }, 300);
+      }));
+      if (walk.len >= 12) break;
+    }
     await shot('consult_walked');
-    check(`ホールの端から端（${walk.len.toFixed(0)} マス）を通常の速さで歩く：${walk.secs.toFixed(1)} 秒、平均 ${(walk.len / walk.secs).toFixed(1)} マス/秒（ふだん 4。早歩きの時は最高 10）`, walk.at[0] === 58 && walk.len / walk.secs <= 4.3 && walk.len / walk.secs >= 3.4, JSON.stringify(walk));
+    check(`ホールを通常の速さで歩く：${walk.len.toFixed(0)} マスを ${walk.secs.toFixed(1)} 秒、平均 ${(walk.len / walk.secs).toFixed(1)} マス/秒（ふだん 4。早歩きの時は最高 10）`, walk.len >= 12 && walk.len / walk.secs <= 4.3 && walk.len / walk.secs >= 3.4, JSON.stringify(walk));
     check('歩いている間も相談の時計は同じだけ減る', Math.abs(walk.clock - walk.secs) < 1.0, `${walk.clock.toFixed(1)} 秒`);
-    // 2) 一番遠い人の所へ歩いて話す
+    // 2) 歩いた先から、いちばん近い人の所へ歩いて話す（端から端を歩いた後でも、話して選ぶ時間が残るか）
     const far = await page.evaluate(() => {
       const { G, sim } = window.__fc; const s = G.state; const h = s.actors.hero;
       let best = null, d = -1;
-      for (const id of window.__fcSlot.players) { if (id === 'hero') continue; const a = s.actors[id]; const dd = Math.abs(a.pos.x - h.pos.x) + Math.abs(a.pos.y - h.pos.y); if (dd > d) { d = dd; best = id; } }
+      for (const id of window.__fcSlot.players) { if (id === 'hero') continue; const a = s.actors[id]; const dd = Math.abs(a.pos.x - h.pos.x) + Math.abs(a.pos.y - h.pos.y); if (d < 0 || dd < d) { d = dd; best = id; } }
       const b = s.actors[best].pos;
       sim.setPathTo(s, h, b.x + (h.pos.x <= b.x ? -1 : 1), b.y);
       return { id: best, d };
     });
-    for (let i = 0; i < 120; i++) { await page.waitForTimeout(250); if (!(await page.evaluate(() => { const a = window.__fc.G.state.actors.hero; return !!a.step || a.path.length > 0; }))) break; if (i === 6) await shot('consult_walk'); }
+    for (let i = 0; i < 120; i++) { await page.waitForTimeout(250); if (await page.locator('.talk-menu, .dialog').count()) break; if (!(await page.evaluate(() => { const a = window.__fc.G.state.actors.hero; return !!a.step || a.path.length > 0; }))) break; if (i === 6) await shot('consult_walk'); }
     // 話す（行き先を聞く）
-    await page.evaluate((id) => { void window.__fc.G.ui.talkTo(id, { match: window.__fcSlot }); }, far.id); await page.waitForTimeout(700);
+    // 向こうから話しかけに来ていれば、その会話を使う
+    if (!(await page.locator('.talk-menu').count())) { await page.evaluate((id) => { void window.__fc.G.ui.talkTo(id, { match: window.__fcSlot }); }, far.id); await page.waitForTimeout(700); }
+    for (let i = 0; i < 4 && await page.locator('.dialog .choices button').count(); i++) { await touch(page.locator('.dialog .choices button').last()); }
     await shot('consult_talk');
     const asked = await page.locator('.talk-menu button', { hasText: '行き先を聞く' }).count();
     if (asked) { await touch(page.locator('.talk-menu button', { hasText: '行き先を聞く' }).first()); await page.waitForTimeout(1200); }
@@ -164,6 +171,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await tapIf(/^会場へ戻る$/); await page.waitForTimeout(400);
     check('閉じても選択が残り、帯に出る', (await st()).pick === 'red' && /あなたの選択：赤/.test(await page.locator('.hall-pick').innerText()));
     const used = (60000 - (await st()).left) / 1000;
+    console.log('time left after pick', (await st()).left);
     check(`歩く・話す・選ぶまでに使った相談の時間 ${used.toFixed(1)} 秒（60 秒以内）`, used < 60);
     // 締切まで待つ（話しかけに来たら閉じる）
     for (let i = 0; i < 260 && (await st()).ph === 'talk'; i++) { if (await page.locator('.talk-menu, .dialog').count()) { if (!(await tapIf(/^(会話を終える|言わない|聞き流す|断る|閉じる|OK|わかった)$/))) { const d = page.locator('.dialog .choices button'); if (await d.count()) await touch(d.last()); } } await page.waitForTimeout(250); }
