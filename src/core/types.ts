@@ -88,6 +88,8 @@ export interface Actor {
   blockedAt?: number;
   /** 移動中の1歩（次のタイルと進捗 0..1） */
   step?: { x: number; y: number; p: number };
+  /** 相談の時間の早歩き：歩き続けた時間と、止まっている時間（ミリ秒。world/sim.ts の consultSpeed） */
+  haste?: { walk: number; idle: number };
   rel: Partial<Record<CharId, Relation>>;
   knows: Record<string, Known>;
   items: Record<string, number>;

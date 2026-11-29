@@ -316,6 +316,23 @@ export function speedOf(id: CharId): number {
   return id === 'hero' ? CONFIG.npc.heroWalkSpeed : CONFIG.npc.walkSpeed;
 }
 
+/**
+ * 相談の時間（作戦時間・会場の時間）の歩く速さ（本人の決定 2026-11-29）。
+ * 新しいゲームホールで相談室が端と端になったため、相談の時間だけ、主人公も NPC も歩き続けると速くなる。
+ * - 歩き出しはふだんの速さ。歩き続けると rampMs かけて max（マス／秒）まで上がる。止まると戻る（短い止まりは idleMs まで続けて数える）。
+ * - 時間は止めない（瞬間移動も、移動中の時計の停止もしない）。相談の時間は移動込みのまま。
+ * - 目安：一番遠い相談室（左の壁の A ⇔ 右の壁の B・C、約 60 マス）まで 5〜8 秒（tests/strategy.test.ts で計る）。
+ */
+export const CONSULT_WALK = { max: 10, rampMs: 1200, idleMs: 150 };
+export function consultSpeed(a: Actor, dt: number): number {
+  const base = speedOf(a.id);
+  const h = (a.haste ??= { walk: 0, idle: 0 });
+  const walking = !!a.step || a.path.length > 0 || a.route.length > 0 || !!a.intentV;
+  if (walking) { h.idle = 0; h.walk = Math.min(CONSULT_WALK.rampMs, h.walk + dt); }
+  else if ((h.idle += dt) > CONSULT_WALK.idleMs) h.walk = 0;
+  return base + (Math.max(base, CONSULT_WALK.max) - base) * (h.walk / CONSULT_WALK.rampMs);
+}
+
 export function distance(a: Actor, b: Actor): number {
   if (a.pos.room !== b.pos.room) return 999;
   return Math.abs(a.pos.x - b.pos.x) + Math.abs(a.pos.y - b.pos.y);
