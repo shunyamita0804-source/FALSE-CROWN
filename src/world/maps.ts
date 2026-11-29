@@ -59,6 +59,8 @@ export interface InspectDef {
   glow?: string;
   /** 裏ゲームの構成で出し分ける（legacy：旧裏ルートの時だけ、two_wing：通常の 2 系統の時だけ。省略はどちらでも） */
   layout?: 'legacy' | 'two_wing';
+  /** このフラグが立っている間だけ出す（書斎の隠し本棚の奥など。閉じている間は目印も出さない） */
+  showIf?: string;
 }
 
 export interface RoomDef {
@@ -69,6 +71,8 @@ export interface RoomDef {
   theme: Theme;
   w: number;
   h: number;
+  /** 背景の絵の高さ（ピクセル）。マスの数 × 64 と合わない部屋だけ（談話室・書斎は 720。マスは 12 段で、最後の段は壁） */
+  ph?: number;
   /** 正式背景画像（拡張子なしのパス） */
   image: string;
   /** 解錠差分オーバーレイ */
@@ -197,29 +201,47 @@ const ROOMS_SRC: RoomSrc[] = [
       // 観戦のスクリーン（背景の 910×233 の画面）。調べると速報の窓（拡大）を開く
       {id:'living_monitor',x:42,y:6,text:'',event:'living_monitor',area:[35,1,49,5]},
       {id:'dining_buffet',x:13,y:6,text:'配膳台には温かい料理が並ぶ。好きな時間に食べられるようだ。奥は厨房で、台の向こうへは入れない。',event:'dining_meal',area:[9,4,27,5]},
-      {id:'living_bookcase',x:31,y:6,text:'壁際の本棚。小説や画集が並んでいる。',event:'bg_live_lock',area:[30,1,32,5],layout:'two_wing'},
+      // 生活棟の裏ゲームの錠は、談話室・書斎の完成素材（2026-11-29）で書斎の左の壁の隠し本棚へ移した。ここはふつうの本棚
+      {id:'living_bookcase',x:31,y:6,text:'壁際の本棚。小説や画集が並んでいる。',area:[30,1,32,5]},
       {id:'living_score',x:56,y:9,text:'読書席の丸机に、短い楽譜が一枚置いてある。',event:'bg_live_b',area:[56,6,57,8],layout:'two_wing'},
     ],
     // たまり場（扉の前・予約通路・入口の前を避ける。納品の reserved_clear_corridors と apron の外）
     spots: S([[6,12],[3,13],[16,6],[22,7],[30,8],[39,7],[43,8],[51,8],[52,11],[57,12],[24,13],[55,11]]),
   },
   {
-    // 談話室（リビングの下の扉の先）。専用の絵が届くまで、共用ラウンジの絵と家具（furniture.json の common_lounge）を仮に使う
-    id: 'talk_room', name: '談話室', floor: '3F', area: 'living', theme: 'common', w: 28, h: 18, image: 'maps/2f/common_lounge',
-    walk: [[1,4,26,16],[12,1,15,3]],
-    block: [[3,4,7,6],[1,4,2,4],[21,4,25,6],[26,4,26,4],[3,8,6,9],[22,8,24,9],[2,12,7,15],[1,13,1,15],[21,12,25,15],[20,14,20,15],[26,13,26,15],[11,16,12,16],[15,16,16,16]],
-    doors: [D('to_living','up',13,1,2,'dining','to_talk','open','リビング')],
-    inspects: [{id:'talk_corner',x:20,y:13,text:'奥の席は柱の陰になっていて、密談にちょうどよい。',event:'lounge_corner'}],
-    spots: S([[13,8],[10,10],[17,10],[9,12],[18,12]]),
+    // 談話室（リビングの下の扉の先）。本人納品の談話室・書斎 完成素材 v1（2026-11-29、docs/talk_study.md）：
+    // 1280 × 720 の 1 画面（20 × 12 マス。最後の段は手前の壁）。ソファ 2・低い机・席 4 は data/furniture.json の talk_room（scripts/import-redesign.py --talkstudy）
+    // 歩けるマス＝足元（マスの上から 54px）が納品の歩行範囲の中のマス。入口は上の中央だけ（手前の低い壁は断面の表現で出入口ではない）
+    id: 'talk_room', name: '談話室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/talk_room',
+    walk: [[2,3,18,9],[9,2,10,2]],
+    block: [],
+    doors: [D('to_living','up',9,2,2,'dining','to_talk','open','リビング')],
+    inspects: [
+      {id:'talk_clock',x:14,y:4,text:'壁の時計。館のほかの時計と、きっちり同じ時刻を指している。',area:[14,0,15,3]},
+      {id:'talk_cabinet',x:16,y:4,text:'壁際の小棚。古い大会の記念品らしい地球儀と、背表紙の擦れた本が数冊。',area:[16,1,17,3]},
+    ],
+    // たまり場（入口の前・ソファの脇の通路・手前の帯を避ける。納品の npc_no_waiting の外）
+    spots: S([[3,4],[17,4],[3,8],[17,8],[10,8],[5,3]]),
   },
   {
-    // 書斎（リビングの下の扉の先）。専用の絵が届くまで、生活棟ラウンジの絵を仮に使う（家具は絵に描き込み。座れない）
-    id: 'study', name: '書斎', floor: '3F', area: 'living', theme: 'living', w: 28, h: 18, image: 'maps/3f/living_lounge',
-    walk: [[1,4,26,16],[13,2,14,3]],
-    block: [[3,4,7,6],[2,4,2,4],[20,4,25,6],[26,4,26,4],[2,11,7,16],[1,13,1,15],[21,11,25,16],[26,13,26,15],[11,16,12,16],[15,16,16,16],[1,16,1,16],[26,16,26,16]],
-    doors: [D('to_living','up',13,2,2,'dining','to_study','open','リビング')],
-    inspects: [{id:'study_shelf',x:9,y:4,text:'飾り棚に、古い大会の記録集が並んでいる。'}],
-    spots: S([[13,8],[10,10],[17,7],[9,13],[18,13],[13,12]]),
+    // 書斎（リビングの下の扉の先）。本人納品の談話室・書斎 完成素材 v1（2026-11-29、docs/talk_study.md）：
+    // 1280 × 720 の 1 画面（20 × 12 マス）。読書机・椅子 2・席 2・左の壁の隠し本棚は data/furniture.json の study
+    // 隠し本棚の奥の通路（横 1〜2・縦 5〜7）は、本棚が開き切った時だけ歩ける（world/studyshelf.ts）
+    id: 'study', name: '書斎', floor: '3F', area: 'living', theme: 'living', w: 20, h: 12, ph: 720, image: 'maps/3f/study',
+    walk: [[3,3,18,9],[9,2,10,2],[1,5,2,7]],
+    block: [],
+    doors: [D('to_living','up',9,2,2,'dining','to_study','open','リビング')],
+    inspects: [
+      // 隠し本棚の奥（開き切っている間だけ出る）。進むと生活棟の裏ゲーム（賢者の金庫）の挑戦へ
+      {id:'study_passage',x:1,y:6,text:'本棚のあった所の奥に、短い通路が続いている。突き当たりに、古い金庫の扉が見える。',event:'bg_live_play',showIf:'study_shelf_open',layout:'two_wing'},
+      // 生活棟の裏ゲームの錠：左の壁の本棚の金具（手帳で並べ方が分かっていて、押すと決めた時だけ開く）
+      {id:'study_hidden_shelf',x:3,y:6,text:'左の壁の本棚。一段だけ、本の並びが不自然に浅い。',event:'bg_live_lock',area:[0,5,2,7],layout:'two_wing'},
+      {id:'study_shelf_books',x:4,y:8,text:'壁一面の本棚。大会の記録集や、遊戯の歴史の本が並んでいる。'},
+      {id:'study_desk_books',x:13,y:9,text:'机の上の本。どちらも盤上遊戯の定石集で、ところどころに付箋が挟まっている。',area:[11,5,16,6]},
+      {id:'study_desk_clock',x:14,y:9,text:'机の置時計と、蓋の閉まった小箱。小箱には鍵がかかっていない。中は空だ。',area:[11,5,16,6]},
+    ],
+    // たまり場（入口の前・隠し本棚の前・机の手前の帯を避ける。納品の npc_no_waiting の外）
+    spots: S([[5,3],[15,3],[17,4],[6,8],[8,6],[5,9]]),
   },
   {
     id: 'garden', name: '屋内庭園', floor: '2F', area: 'common', theme: 'garden', w: 28, h: 20, image: 'maps/2f/garden',
@@ -443,7 +465,7 @@ const ROOMS_LIST: RoomDef[] = ROOMS_SRC.map((r) => ({ ...r, props: r.props ?? []
 /** いまの構成で調べられる所（旧裏ルートだけの所、2 系統だけの所を出し分ける） */
 export function inspectsOf(room: RoomDef, flags: Record<string, unknown>): InspectDef[] {
   const legacy = flags.hiddenLayout === 'legacy';
-  return room.inspects.filter((i) => !i.layout || (i.layout === 'legacy') === legacy);
+  return room.inspects.filter((i) => (!i.layout || (i.layout === 'legacy') === legacy) && (!i.showIf || !!flags[i.showIf]));
 }
 
 export const ROOMS: Record<string, RoomDef> = Object.fromEntries(ROOMS_LIST.map((r) => [r.id, r]));

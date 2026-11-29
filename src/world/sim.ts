@@ -12,6 +12,7 @@ import { findPath, nearestFree, roomRoute } from './path';
 import { cellOf, cellSpots, gateOpen, seatAllowed, type CellRef } from './cells';
 import { gateKey } from './furnitureGrid';
 import { GATE_ROOM, hallGateMode, hallGateTiles } from './hallgate';
+import { SHELF_ROOM, heroLeftStudy, studyShelfMode, studyShelfTiles } from './studyshelf';
 import { furnitureOf, furnitureVersion, type Seat } from './furniture';
 import { homeOf } from './rooms';
 import { releaseSeat, seatTargetAt, seatTile } from './seats';
@@ -25,11 +26,14 @@ export function collisionOf(state: GameState, roomId: string): boolean[][] {
   const open = (cellId: string) => gateOpen(state, roomId, cellId);
   // ゲームホールの鉄格子の門（開け閉めの途中は全幅をふさぐ。world/hallgate.ts）
   const hall = roomId === GATE_ROOM ? hallGateMode(state) : '';
-  const key = room.props.map((p) => (p.showIf ? (state.flags[p.showIf] ? 1 : 0) : p.hideIf ? (state.flags[p.hideIf] ? 1 : 0) : '')).join('') + '|' + gateKey(roomId, open) + '|' + furnitureVersion() + '|' + hall;
+  // 書斎の隠し本棚（開き切った時だけ通路を通れる。world/studyshelf.ts）
+  const shelf = roomId === SHELF_ROOM ? studyShelfMode(state) : '';
+  const key = room.props.map((p) => (p.showIf ? (state.flags[p.showIf] ? 1 : 0) : p.hideIf ? (state.flags[p.hideIf] ? 1 : 0) : '')).join('') + '|' + gateKey(roomId, open) + '|' + furnitureVersion() + '|' + hall + '|' + shelf;
   const c = gridCache.get(roomId);
   if (c && c.key === key) return c.grid;
   const grid = buildCollision(room, state.flags, open);
   if (hall) for (const t of hallGateTiles(state)) if (grid[t.y]?.[t.x] === false) grid[t.y][t.x] = true;
+  if (shelf) for (const t of studyShelfTiles(state)) if (grid[t.y]?.[t.x] === false) grid[t.y][t.x] = true;
   gridCache.set(roomId, { key, grid });
   return grid;
 }
@@ -88,6 +92,7 @@ export function enterDoor(state: GameState, a: Actor, door: DoorDef): boolean {
   if (passes.length > 64) passes.splice(0, 32);
   passes.push({ room: a.pos.room, door: door.id, who: a.id, arrive: false }, { room: target.id, door: td.id, who: a.id, arrive: true });
   releaseSeat(state, a.id);
+  if (a.id === 'hero' && a.pos.room === SHELF_ROOM) heroLeftStudy(state);
   a.pos = { room: target.id, x: spot.x, y: spot.y, dir: facing };
   a.step = undefined;
   a.path = [];
@@ -403,6 +408,8 @@ export function relocateStranded(state: GameState): boolean {
       // 部屋の形が変わった（リビングの差し替えなど）：立っている所が壁や家具の中なら、そばの歩ける所へ。古い道順と目当ては取り消す
       const grid = collisionOf(state, a.pos.room);
       const blocked = (p: { x: number; y: number }) => grid[p.y]?.[p.x] !== false;
+      // 座っていた席が無くなった（談話室・書斎の差し替えなど）人は立たせてから
+      if (a.seat && !furnitureOf(a.seat.room)?.seats.some((q) => q.id === a.seat!.id)) { releaseSeat(state, id); a.seat = undefined; }
       if (!a.seat && blocked(a.pos)) {
         const room = ROOMS[a.pos.room];
         placeIn(state, id, a.pos.room, { x: Math.min(room.w - 1, Math.max(0, a.pos.x)), y: Math.min(room.h - 1, Math.max(0, a.pos.y)) });

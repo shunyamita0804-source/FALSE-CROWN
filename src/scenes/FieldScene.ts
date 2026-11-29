@@ -17,6 +17,7 @@ import { anyModal } from '../ui/dom';
 import { ROOMS, doorApproach, inspectsOf, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
 import { PROPS } from '../world/props';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
+import { studyShelfOpenness } from '../world/studyshelf';
 import { furnitureOf, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
 import { DIRS, actorsIn, drainDoorPasses, facingTile, nearbyAction, stepToward } from '../world/sim';
 import { face4, keysVector, type Vec } from '../input/stick';
@@ -82,6 +83,8 @@ export class FieldScene extends Phaser.Scene {
   private screenBias = 0;
   /** ゲームホールの鉄格子の左右の扉（開き具合に合わせて絵を替える） */
   private hallGate: { left: Phaser.GameObjects.Image; right: Phaser.GameObjects.Image; step: number } | null = null;
+  /** 書斎の隠し本棚の可動棚（world/studyshelf.ts） */
+  private shelf: { img: Phaser.GameObjects.Image; k: number } | null = null;
   private flagsKey = '';
   private camTarget = new Phaser.Math.Vector2();
   /** 演出の注目（camFocus）が外れた直後、主人公へなめらかに戻す残り時間（ms）。急に振れないように */
@@ -289,6 +292,7 @@ export class FieldScene extends Phaser.Scene {
     for (const o of this.roomObjects) o.destroy();
     this.roomObjects = [];
     this.hallGate = null;
+    this.shelf = null;
     for (const m of this.marks) m.destroy();
     this.marks = [];
     for (const fx of this.doorFx.values()) { this.tweens.killTweensOf(fx.img); fx.img.destroy(); }
@@ -306,6 +310,7 @@ export class FieldScene extends Phaser.Scene {
     const keys = new Set<string>();
     for (const p of room.props) { if (p.showIf) keys.add(p.showIf); if (p.hideIf) keys.add(p.hideIf); }
     for (const d of room.doors) if (d.lock) keys.add(d.lock);
+    for (const i of room.inspects) if (i.showIf) keys.add(i.showIf);
     if (room.overlay) keys.add(room.overlay.flag);
     // 個室の名札（持ち主、空室、閉鎖中）が変わった時も描き直す
     const plates = room.doors.filter((d) => isPrivateRoom(d.to)).map((d) => { const p = plateOf(s, d.to)!; return `${p.owner ?? ''}/${p.away ?? ''}`; }).join(',');
@@ -320,7 +325,8 @@ export class FieldScene extends Phaser.Scene {
     const f = furnitureOf(roomId);
     if (!f) return [];
     const gate = f.gate ? [f.gate.open.left, f.gate.open.right, f.gate.closed.left, f.gate.closed.right, f.gate.source.left, f.gate.source.right] : [];
-    return [...f.props.flatMap((p) => [p.img, p.fg?.img, p.door?.open, p.door?.closed]), ...gate].filter((x): x is string => !!x).map((x) => `asset:${x}`);
+    const shelf = f.shelf ? [f.shelf.passage, f.shelf.frame, f.shelf.moving] : [];
+    return [...f.props.flatMap((p) => [p.img, p.fg?.img, p.door?.open, p.door?.closed]), ...gate, ...shelf].filter((x): x is string => !!x).map((x) => `asset:${x}`);
   }
 
   /**
@@ -364,6 +370,34 @@ export class FieldScene extends Phaser.Scene {
       this.hallGate = { left: mk(), right: mk(), step: -1 };
       this.updateHallGate();
     }
+    // 書斎の隠し本棚（納品 README の順）：背景 → 通路 → 固定棚・枠 → 可動棚 → 家具と人物。3 枚とも 1280×720 の画布で原点 (0,0)。
+    // 可動棚は同じ絵を閉じた位置 (0,0) から開いた位置 (95,-175) へ壁沿いに動かす（マップの外は描かない＝上へはみ出す分は切る）
+    if (f.shelf) {
+      const sh = f.shelf;
+      const add = (key: string, depth: number) => { const img = this.add.image(0, 0, `asset:${key}`).setOrigin(0).setDisplaySize(sh.w, sh.h).setDepth(depth); this.roomObjects.push(img); return img; };
+      add(sh.passage, 0.2);
+      add(sh.frame, 0.3);
+      this.shelf = { img: add(sh.moving, 0.4), k: -1 };
+      this.updateShelf();
+    }
+  }
+
+  /** 隠し本棚の可動棚を、いまの開き具合の位置へ（マップの上の端より上は切って描かない） */
+  private updateShelf(): void {
+    const f = furnitureOf(this.roomId);
+    const sh = this.shelf;
+    if (!sh || !f?.shelf || !G.state) return;
+    const k = studyShelfOpenness(G.state);
+    if (k === sh.k) return;
+    sh.k = k;
+    const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    const x = f.shelf.closed[0] + (f.shelf.open[0] - f.shelf.closed[0]) * e;
+    const y = f.shelf.closed[1] + (f.shelf.open[1] - f.shelf.closed[1]) * e;
+    sh.img.setPosition(x, y);
+    const tex = this.textures.get(`asset:${f.shelf.moving}`).getSourceImage() as { width: number; height: number };
+    const scale = tex.height / f.shelf.h;
+    const cut = Math.max(0, Math.round(-y * scale));
+    sh.img.setCrop(0, cut, tex.width, tex.height - cut);
   }
 
   /** 開き具合の段階（0 = 閉じた絵、GATE_STEPS = 開いた絵。途中は原画を納品の行列で傾けた絵） */
@@ -416,7 +450,7 @@ export class FieldScene extends Phaser.Scene {
     this.roomId = room.id;
     this.flagsKey = this.currentFlagsKey(room);
     const W = room.w * TILE;
-    const H = room.h * TILE;
+    const H = room.ph ?? room.h * TILE;
     const formal = assetFile(room.image);
     const bgKey = `room:${room.id}`;
     if (formal) {
@@ -538,7 +572,7 @@ export class FieldScene extends Phaser.Scene {
     if (!this.roomId || !this.view) return;
     const room = ROOMS[this.roomId];
     const W = room.w * TILE;
-    const H = room.h * TILE;
+    const H = room.ph ?? room.h * TILE;
     const vw = this.view.width;
     const vh = this.view.height;
     const bw = Math.max(W, vw);
@@ -855,6 +889,7 @@ export class FieldScene extends Phaser.Scene {
     this.updateGuide();
     this.syncActors(dt);
     this.updateHallGate();
+    this.updateShelf();
     if (this.monitorText) {
       const st = G.state;
       const live = this.roomId === 'dining' && st?.phase === 'watch' && !!st.broadcast;

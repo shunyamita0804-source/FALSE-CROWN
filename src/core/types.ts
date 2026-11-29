@@ -248,6 +248,8 @@ export interface GameState {
   seatsTaken?: Record<string, CharId>;
   /** ゲームホールの鉄格子の門の状態（world/hallgate.ts）。t は動き始めた時刻（simTime） */
   hallGate?: { mode: 'open' | 'closed' | 'opening' | 'closing'; t: number };
+  /** 書斎の隠し本棚の状態（world/studyshelf.ts）。want は主人公が金具を押して書斎にいる間 */
+  studyShelf?: { mode: 'open' | 'closed' | 'opening' | 'closing'; t: number; want: boolean };
   /** 大会の競技の割り当て（core/lineup.ts。大会の始めに決める）。古いセーブには無い（日程表のまま） */
   lineup?: import('./lineup').Lineup;
   /** 競技の作戦時間（ルール説明の後、開始前の相談。core/strategy.ts）。古いセーブには無い */
