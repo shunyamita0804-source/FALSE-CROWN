@@ -591,7 +591,7 @@ function viewOf(s: CgState, p: CharId | 'spectator'): CgView {
 
 export const CG: MatchEngine<CgState, CgMove, CgView> = {
   id: 'cg',
-  name: 'クラウン・ゲート（試作）',
+  name: 'クラウン・ゲート',
   kind: 'main',
   minPlayers: 3,
   maxPlayers: 12,

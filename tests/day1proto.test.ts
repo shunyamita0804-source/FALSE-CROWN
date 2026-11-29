@@ -12,7 +12,7 @@ import { Rng } from '../src/core/rng';
 import { freshState, simulate } from './helpers';
 import { autoAdvance } from '../src/core/autoplay';
 import { CONFIG, scheduleFor } from '../src/data/config';
-import { assemblySlot, finishAssembly, testAppeal } from '../src/core/day1proto';
+import { assemblySlot, cgPrioritySplits, finishAssembly, splitByPriority, testAppeal, usesTiePriority } from '../src/core/day1proto';
 import { startMorning } from '../src/core/tournament';
 const startMorningOnly = (s: ReturnType<typeof freshState>) => startMorning(s);
 
@@ -333,3 +333,46 @@ describe('DAY1 試作の通し（CPU だけ）', () => {
 });
 
 void ({} as CharId);
+
+describe('アセンブル・テストの優先順位を使う競技（本人の決定 2026-11-29）', () => {
+  const withPrio = () => { const s = freshState(5); s.tiePriority = [...ALL_IDS].reverse(); return s; };
+  it('通常のメインマッチ：主得点・副得点で分かれなかった同点だけ、優先順位で分ける', () => {
+    const s = withPrio();
+    const [a, b, c, d] = ALL_IDS;
+    const r = splitByPriority(s, 'm03', 'main', [[a], [b, c], [d]]);
+    expect(r.groups).toEqual([[a], [c], [b], [d]]);
+    expect(r.splits).toEqual([[c, b]]);
+  });
+  it('監獄マッチ・M11 決勝・裏ゲーム・生活の遊びには使わない（今までの決着のまま）', () => {
+    const s = withPrio();
+    const g = [[ALL_IDS[0], ALL_IDS[1]]];
+    for (const [id, kind] of [['p01', 'prison'], ['m11', 'main'], ['m11', 'final'], ['h02', 'hidden'], ['s02', 'sub']] as const) {
+      expect(usesTiePriority(s, id, kind)).toBe(false);
+      expect(splitByPriority(s, id, kind, g).groups).toEqual(g);
+    }
+  });
+  it('テストをしていない大会（旧セーブ）は順位を付けず、今までの同点処理のまま', () => {
+    const s = freshState(5);
+    const g = [[ALL_IDS[0], ALL_IDS[1]]];
+    expect(s.tiePriority).toBeUndefined();
+    expect(splitByPriority(s, 'm03', 'main', g)).toEqual({ groups: g, splits: [] });
+  });
+  it('クラウン・ゲートの注記：同じ合計点の並びを拾う', () => {
+    const [a, b, c] = ALL_IDS;
+    expect(cgPrioritySplits([a, b, c], { [a]: 5, [b]: 5, [c]: 2 })).toEqual([[a, b]]);
+  });
+  it('DAY1 試作の大会は、DAY2 以降のメインマッチも優先順位で同点を決め、決定戦を使わない', async () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const s = freshState(seed);
+      s.flags.proto = 'day1';
+      s.lineup!.main[0] = 'cg';
+      s.phase = 'morning';
+      if (!(await autoAdvance(s, 3, 'morning'))) continue;
+      checked++;
+      expect(s.tiePriority?.length).toBe(12);
+      expect(s.flags.tiebreaks ?? 0).toBe(0);
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+});

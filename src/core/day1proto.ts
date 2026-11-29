@@ -71,6 +71,56 @@ export function testRank(s: GameState, id: CharId): number | null {
   return i >= 0 ? i + 1 : null;
 }
 
+/**
+ * アセンブル・テストの優先順位を、その競技の同点に使うか（本人の決定 2026-11-29）。
+ * 通常のメインマッチ（主得点 → 既存の副得点 → 優先順位）とクラウン・ゲート（合計点 → 優先順位）だけ。
+ * 監獄マッチ（脱落は競技内の決着）・M11 決勝（再戦）・裏ゲーム（H02 の返金など）・生活の遊び（引き分けが正式な結果）には使わない。
+ * テストをしていない大会（旧セーブ）は優先順位が無いので、今までの同点処理のまま。
+ */
+export function usesTiePriority(s: GameState, matchId: string, kind: MatchSlot['kind']): boolean {
+  return kind === 'main' && matchId !== 'm11' && !!s.tiePriority?.length;
+}
+
+/**
+ * 競技の順位（同点のまとまり）を、優先順位で分ける。分けたまとまりは splits に（上から順に）返す。
+ * 優先順位に載っていない人がいるまとまりは分けない（今までの決定戦へ）。
+ */
+export function splitByPriority(s: GameState, matchId: string, kind: MatchSlot['kind'], groups: CharId[][]): { groups: CharId[][]; splits: CharId[][] } {
+  if (!usesTiePriority(s, matchId, kind)) return { groups, splits: [] };
+  const pr = s.tiePriority!;
+  const out: CharId[][] = [];
+  const splits: CharId[][] = [];
+  for (const g of groups) {
+    if (g.length < 2 || !g.every((p) => pr.includes(p))) { out.push(g); continue; }
+    const order = [...g].sort((a, b) => pr.indexOf(a) - pr.indexOf(b));
+    splits.push(order);
+    for (const p of order) out.push([p]);
+  }
+  return { groups: out, splits };
+}
+
+/** クラウン・ゲートは競技の中で優先順位を使う。結果画面の注記のため、同点で優先順位が決めた所を順位と得点から拾う */
+export function cgPrioritySplits(ranking: CharId[], scores: Partial<Record<CharId, number>>): CharId[][] {
+  const out: CharId[][] = [];
+  for (let i = 0; i < ranking.length;) {
+    let j = i + 1;
+    while (j < ranking.length && scores[ranking[j]] === scores[ranking[i]]) j++;
+    if (j - i > 1) out.push(ranking.slice(i, j));
+    i = j;
+  }
+  return out;
+}
+
+/**
+ * 新しい DAY1 にする（本人の指示 2026-11-29「ぜんぶ新しいのにして」）：自己紹介の後にアセンブル・テスト、DAY1 のメインはクラウン・ゲート。
+ * 「はじめから」の大会だけ。旧セーブ（この印が無い大会）は今までの DAY1（M01）と今までの同点処理のまま。
+ */
+export function useNewDay1(s: GameState): GameState {
+  s.flags.proto = 'day1';
+  if (s.lineup) s.lineup.main[0] = 'cg';
+  return s;
+}
+
 /** その日のメインマッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 export function mainOpts(s: GameState, matchId: string): Record<string, unknown> | undefined {
   return matchId === 'cg' && s.tiePriority?.length ? { priority: [...s.tiePriority] } : undefined;

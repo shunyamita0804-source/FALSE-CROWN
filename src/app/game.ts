@@ -19,7 +19,7 @@ import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, startMorning } from '../core/tournament';
 import { scheduleFor } from '../data/config';
 import { INTRO } from '../core/introduction';
-import { assemblySlot, finishAssembly, isProto, mainOpts } from '../core/day1proto';
+import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, splitByPriority, usesTiePriority } from '../core/day1proto';
 import type { GameState, MatchSlot, Phase } from '../core/types';
 import { arrangeGroups, newStrategy, strategyEnabled, type StrategyState } from '../core/strategy';
 import type { CharId, NpcId } from '../data/characters';
@@ -711,11 +711,16 @@ async function playAndRank(slot: MatchSlot): Promise<{ ranking: CharId[]; scores
   if (slot.players.includes('hero')) await G.ui.playMatch(slot);
   else runToEnd(s, slot);
   const notes: string[] = [];
-  const ranking = await resolveTies(s, engine.ranking(slot.state), (tb) => G.ui.playMatch(tb), (e) => {
+  // 同点：競技の主得点 → 既存の副得点（ここまでが engine.ranking）→ アセンブル・テストの優先順位（使える競技だけ）→ 今までの決定戦
+  const prio = splitByPriority(s, slot.id, slot.kind, engine.ranking(slot.state));
+  const scores = engine.scores(slot.state);
+  const prioSplits = slot.id === 'cg' && usesTiePriority(s, slot.id, slot.kind) ? cgPrioritySplits(engine.ranking(slot.state).flat(), scores) : prio.splits;
+  for (const g of prioSplits) notes.push(t('tie.priority', { order: g.map((p) => shortName(s, p)).join(' ＞ ') }));
+  const ranking = await resolveTies(s, prio.groups, (tb) => G.ui.playMatch(tb), (e) => {
     const names = e.players.map((p) => shortName(s, p)).join('・');
     notes.push(e.lottery ? t('tie.lottery', { names }) : t('tie.resolved', { names, order: e.result.map((p) => shortName(s, p)).join(' ＞ ') }));
   });
-  return { ranking, scores: engine.scores(slot.state), notes };
+  return { ranking, scores, notes };
 }
 
 /** プレイヤーが支払う側の成功報酬：支払うか、踏み倒すか（踏み倒せば相手に記録される） */

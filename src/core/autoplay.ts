@@ -14,7 +14,7 @@ import { applyMainResult, applyPrisonResult, endDay, gatherAt, isFinalDay, mainM
 import type { GameState, Phase } from './types';
 import { placeHome } from '../world/sim';
 import { settleBroadcast } from './broadcast';
-import { assemblySlot, finishAssembly, isProto, mainOpts } from './day1proto';
+import { assemblySlot, finishAssembly, isProto, mainOpts, splitByPriority } from './day1proto';
 
 export interface AutoOpts {
   /** 自由時間の NPC 行動を再現する（false なら省略して高速化） */
@@ -25,7 +25,7 @@ async function rank(s: GameState, id: string, players: CharId[], kind: 'main' | 
   const slot = newSlot(s, id, players, kind, kind === 'main' ? mainOpts(s, id) : undefined);
   runToEnd(s, slot);
   const engine = engineOf(id);
-  const ranking = await resolveTies(s, engine.ranking(slot.state), async (tb) => runToEnd(s, tb));
+  const ranking = await resolveTies(s, splitByPriority(s, id, slot.kind, engine.ranking(slot.state)).groups, async (tb) => runToEnd(s, tb));
   settlePlans(s, id, (plan, actor, obs) => engine.checkPlan?.(slot.state, plan, actor, obs) ?? 'unknown');
   return { ranking, scores: engine.scores(slot.state) };
 }

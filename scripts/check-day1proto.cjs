@@ -301,6 +301,11 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const ties = Object.values(fin.totals).length - new Set(Object.values(fin.totals)).size;
   check('最終順位：5 ラウンドの合計点の順、同点は優先順位（「優先」の印）', rowsTxt.length === 12 && (ties === 0 || (await page.locator('.cg-prio').count()) > 0), `同点 ${ties} 組 / 優先の印 ${await page.locator('.cg-prio').count()}`);
   check('公開の場面 5 回', revealChecked === 5, String(revealChecked));
+  // 結果の画面：同点を優先順位で決めたことの注記
+  await tapIf(/^結果へ進む$/); await page.waitForTimeout(1500);
+  const resTxt = await page.locator('body').innerText();
+  await layout('cg_result_notes');
+  check('結果の画面に、同点を優先順位で決めた注記が出る', ties === 0 || resTxt.includes('アセンブル・テストの優先順位でこの順'), resTxt.split('\n').filter((x) => x.includes('優先順位')).slice(0, 2).join(' | '));
   // 結果 → 報酬 → 棟分け
   for (let i = 0; i < 40; i++) {
     g = await gs();
