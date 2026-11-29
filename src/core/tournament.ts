@@ -10,7 +10,8 @@ import { expireDeals } from '../npc/negotiation';
 import { dailyDecay } from '../npc/brain';
 import { ROOMS } from '../world/maps';
 import { placeHome, placeIn } from '../world/sim';
-import { releaseSeat, seatPlayers } from '../world/seats';
+import { releaseSeat } from '../world/seats';
+import { lineSpot } from '../world/lineup';
 import { mainOf, prisonOf } from './lineup';
 import { aliveIds, fact, log, nameOf, publish, rel, transfer } from './state';
 import type { DayRecord, GameState } from './types';
@@ -156,13 +157,17 @@ export function startMorning(state: GameState): void {
 }
 
 /**
- * 全員を 1 つの部屋へ集める。競技の参加者席がある部屋（大会会場）では、参加者を席へ着かせる。
- * 席は表の参加者席だけを使い、人数より多い席は空席のまま残す。部屋を出る時（placeIn）に全員が立つ。
+ * 全員を 1 つの部屋へ集める。全員が立つ（本人の指示 2026-11-29：集合・ルール説明では席に着かない）。
+ * 会場に立ち位置の列（world/lineup.ts）があれば、審判台の方を向いてそこに並ぶ。無ければ部屋の待機地点。
  */
 export function gatherAt(state: GameState, room: string, ids: CharId[] = aliveIds(state)): void {
   const spots = ROOMS[room].spots;
-  ids.forEach((id, i) => placeIn(state, id, room, spots[i % spots.length]));
-  seatPlayers(state, room, ids);
+  ids.forEach((id, i) => {
+    releaseSeat(state, id);
+    const line = lineSpot(room, ids, id);
+    placeIn(state, id, room, line ?? spots[i % spots.length]);
+    if (line) state.actors[id].pos.dir = 'up';
+  });
 }
 
 /** 決勝の日か（最後の 2 人が M11 で戦う日。監獄マッチも夜もなく、その場で大会が終わる） */

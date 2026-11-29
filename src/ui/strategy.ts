@@ -6,6 +6,7 @@
  * - 相談室は、ホールの左右の壁の入口（いまは仮素材：入口の前に立って調べる）。中の画面は仮の背景。
  * - 準備完了を押すと、残りの枠を NPC 同士だけで進めてから競技を始める。
  */
+import { noteNegotiation } from '../core/selfrecord';
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
 import { rngOf, shortName, nameOf, allied, rel } from '../core/state';
@@ -271,8 +272,12 @@ export async function openStrategyRoom(roomId: string): Promise<void> {
         if (v.accept) {
           const d = commit(s, { kind: 'alliance', from: 'hero', to: id, payNow: 0, payOnSuccess: 0, untilDay: s.day }, []);
           if (d) noteDeal(s, d);
+          noteNegotiation(s, 'accepted');
           out.push(`${shortName(s, id)}「${say(s, id, 'accept', { name: shortName(s, 'hero') })}」`);
-        } else out.push(`${shortName(s, id)}「${say(s, id, v.reason === 'counter' ? 'reject_price' : v.reason, { name: shortName(s, 'hero') })}」`);
+        } else {
+          noteNegotiation(s, 'refused');
+          out.push(`${shortName(s, id)}「${say(s, id, v.reason === 'counter' ? 'reject_price' : v.reason, { name: shortName(s, 'hero') })}」`);
+        }
       }
       Sound.se('confirm');
       say1(out.length ? out : [t('strat.nobody')]);

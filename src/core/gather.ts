@@ -4,7 +4,8 @@
  * - 集合案内の後から会場に着くまでを「集合移動中」とする。時計（12:00／18:00）は止まり、競技の制限時間も始まらない。
  * - NPC は食事・会話・休憩を切り上げ、今いる場所から会場へ各自で歩く。歩き出す早さと歩く速さは人ごとに少しずつ違うので、
  *   一列にはならず、廊下や中央ホールで自然に合流する。主人公と同行中の人は主人公について行く。
- * - 会場に入った人は、入口で止まらず参加者席へ進んで座る（席が足りない人は会場の待機地点）。
+ * - 会場に入った人は、入口で止まらず、審判台に向いた立ち位置の列へ進んで立つ（本人の指示 2026-11-29：集合・ルール説明中は全員が立つ。
+ *   旧参加者卓と 12 席への自動着席は外した）。
  * - 監獄マッチでは監獄棟の参加者だけが会場へ向かう。生活棟の人はリビング（dining）へ向かって過ごす。
  * - 遅刻による失格はない。集合期限になったら、まだ着いていない人を会場の席へ安全に移して進む。
  * - 道に詰まった人の救済：同じマスで動けないまま一定時間たつと、主人公から見えていなければ会場へ移す。見えている時は
@@ -20,7 +21,8 @@ import { ROOMS } from '../world/maps';
 import { roomRoute, nearestFree } from '../world/path';
 import { passFn } from '../world/access';
 import { collisionOf, moveActor, occupiedSet, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
-import { releaseSeat, reserveSeat, seatOf, seatTile, seatPlayers, sitDown } from '../world/seats';
+import { releaseSeat } from '../world/seats';
+import { lineSpot } from '../world/lineup';
 
 export type GatherKind = 'main' | 'prison';
 
@@ -145,34 +147,30 @@ function markArrived(g: GatherState, id: CharId): void {
   if (!g.arrived.includes(id)) g.arrived.push(id);
 }
 
-/** 所定の位置：会場では参加者席（無ければ待機地点）、リビングでは待機地点 */
+/** 所定の位置：会場では立ち位置の列（人ごとに決まった場所）、リビングでは待機地点 */
 function settle(state: GameState, g: GatherState, a: Actor): void {
   const room = destOf(g, a.id);
-  if (a.seat) { markArrived(g, a.id); return; }
-  if (room === g.venue) {
-    const mine = seatOf(state, a.id);
-    const seat = mine && mine.room === room ? mine.seat : reserveSeat(state, a.id, room, { role: 'player', near: { x: a.pos.x, y: a.pos.y } });
-    if (seat) {
-      const t = seatTile(seat);
-      if (a.pos.x === t.x && a.pos.y === t.y) {
-        if (sitDown(state, a.id)) markArrived(g, a.id);
-        return;
-      }
-      if (!a.path.length && !a.step) setPathTo(state, a, t.x, t.y);
-      return;
-    }
-  }
-  // 席が無い：待機地点へ（人ごとに別の地点）
+  if (a.seat) releaseSeat(state, a.id);
+  const line = room === g.venue ? lineSpot(room, g.ids.filter((id) => state.actors[id].alive), a.id) : null;
+  // 立ち位置の列が無い部屋：待機地点へ（人ごとに別の地点）
   const spots = ROOMS[room].spots;
   const i = Math.max(0, [...g.ids, ...g.stay].indexOf(a.id));
-  const spot = spots[i % Math.max(1, spots.length)] ?? { x: a.pos.x, y: a.pos.y };
+  const spot = line ?? spots[i % Math.max(1, spots.length)] ?? { x: a.pos.x, y: a.pos.y };
   const occ = occupiedSet(state, room, a.id);
   const tgt = nearestFree(collisionOf(state, room), spot, occ);
-  if ((a.pos.x === tgt.x && a.pos.y === tgt.y) || Math.abs(a.pos.x - spot.x) + Math.abs(a.pos.y - spot.y) <= 1) {
+  if ((a.pos.x === tgt.x && a.pos.y === tgt.y) || (!line && Math.abs(a.pos.x - spot.x) + Math.abs(a.pos.y - spot.y) <= 1)) {
+    if (line) a.pos.dir = 'up';
     markArrived(g, a.id);
     return;
   }
   if (!a.path.length && !a.step) setPathTo(state, a, tgt.x, tgt.y);
+}
+
+/** 会場の立ち位置へ、歩かせずに置く（審判台の方を向く） */
+function placeOnLine(state: GameState, g: GatherState, id: CharId): void {
+  const line = lineSpot(g.venue, g.ids.filter((x) => state.actors[x].alive), id);
+  placeIn(state, id, g.venue, line ?? ROOMS[g.venue].spots[Math.max(0, g.ids.indexOf(id)) % Math.max(1, ROOMS[g.venue].spots.length)]);
+  if (line) state.actors[id].pos.dir = 'up';
 }
 
 /** 会場（またはリビング）へ、歩かせずに移す（救済と集合期限） */
@@ -184,14 +182,9 @@ export function moveSafely(state: GameState, g: GatherState, id: CharId): void {
   a.path = [];
   a.step = undefined;
   a.busyUntil = 0;
-  if (room === g.venue) {
-    // 空いている参加者席へ（席の表の順）。座れなければ待機地点に立つ
-    if (!a.seat) {
-      releaseSeat(state, id);
-      const left = seatPlayers(state, room, [id]);
-      if (left.length) placeIn(state, id, room, ROOMS[room].spots[g.ids.indexOf(id) % Math.max(1, ROOMS[room].spots.length)]);
-    }
-  }
+  // 会場では立ち位置の列に立つ（席には着かない）
+  if (room === g.venue) placeOnLine(state, g, id);
+  else releaseSeat(state, id);
   markArrived(g, id);
 }
 
@@ -205,8 +198,7 @@ export function tickGather(state: GameState, g: GatherState, dt: number): void {
     const a = state.actors[id];
     if (!a.alive) continue;
     if (g.arrived.includes(id)) {
-      // 着いた人は席で待つ。席を立たされていたら座り直す
-      if (!a.seat && destOf(g, id) === g.venue && seatOf(state, id)) settle(state, g, a);
+      // 着いた人は立ち位置で待つ
       if (a.path.length || a.step) moveActor(state, a, dt, speedOf(id) * (g.pace[id] ?? 1));
       continue;
     }
@@ -288,13 +280,13 @@ export function arrivedCount(g: GatherState, state: GameState): { n: number; of:
 
 /**
  * 集合を終える（全員到着・集合期限・移動の省略）。まだ着いていない人を安全に所定の位置へ移す。
- * 主人公も会場の参加者席へ着く。
+ * 主人公も会場に立つ（席には着かない）。
  */
 export function finishGather(state: GameState, g: GatherState): void {
   for (const id of [...g.ids, ...g.stay]) {
     if (!state.actors[id].alive) continue;
     if (id === 'hero') continue;
-    if (!g.arrived.includes(id) || !(state.actors[id].seat || destOf(g, id) !== g.venue)) moveSafely(state, g, id);
+    if (!g.arrived.includes(id) || state.actors[id].pos.room !== destOf(g, id)) moveSafely(state, g, id);
     const a = state.actors[id];
     a.goal = undefined;
     a.route = [];
@@ -305,11 +297,9 @@ export function finishGather(state: GameState, g: GatherState): void {
     hero.route = [];
     hero.path = [];
     hero.step = undefined;
-    if (hero.pos.room !== g.venue || !hero.seat) {
-      if (hero.pos.room !== g.venue) placeIn(state, 'hero', g.venue);
-      releaseSeat(state, 'hero');
-      if (seatPlayers(state, g.venue, ['hero']).length) placeIn(state, 'hero', g.venue);
-    }
+    // 主人公も立ったまま。会場の外にいれば立ち位置へ移す（会場の中なら、歩いて来た所に立っていてよい）
+    releaseSeat(state, 'hero');
+    if (hero.pos.room !== g.venue) placeOnLine(state, g, 'hero');
   }
   still.clear();
   g.done = true;

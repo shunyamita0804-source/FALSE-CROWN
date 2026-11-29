@@ -8,8 +8,14 @@ import type { NpcId } from '../data/characters';
 import { abilityRows } from '../core/relationview';
 import { t } from '../i18n/i18n';
 import { h } from './dom';
+import { negoParts, selfRows, SELF_RULE } from '../core/selfrecord';
+import type { Child } from './dom';
 
-function radarSvg(rows: { key: string; step: number }[]): string {
+/**
+ * レーダーチャート。step 0 は「未評価」（線を中心に寄せず、その軸を点線にして印をつけない）。
+ * luckMode：'stat' は NPC の運〈能力値〉、'record' は自分の成績の引き〈記録〉（別の色と点線の軸で、能力と区別する）。
+ */
+function radarSvg(rows: { key: string; step: number }[], luckMode: 'stat' | 'record' = 'stat'): string {
   const W = 220;
   const cx = W / 2;
   const cy = 104;
@@ -20,14 +26,20 @@ function radarSvg(rows: { key: string; step: number }[]): string {
   };
   const poly = (r: (i: number) => number) => rows.map((_, i) => pt(r(i), i).map((v) => v.toFixed(1)).join(',')).join(' ');
   const grid = [1, 2, 3, 4, 5].map((k) => `<polygon points="${poly(() => (R * k) / 5)}" class="ab-grid"/>`).join('');
-  const axes = rows.map((_, i) => { const [x, y] = pt(R, i); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="ab-grid"/>`; }).join('');
-  const shape = `<polygon points="${poly((i) => (R * rows[i].step) / 5)}" class="ab-shape"/>`;
+  const axes = rows.map((r, i) => { const [x, y] = pt(R, i); const cls = r.step === 0 ? 'ab-grid ab-axis-none' : r.key === 'luck' && luckMode === 'record' ? 'ab-grid ab-axis-luck' : 'ab-grid'; return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="${cls}"/>`; }).join('');
+  // 形は評価のある軸だけで結ぶ（未評価の軸は中心を通さず飛ばす）。運〈記録〉は能力の形に入れず、別の印で示す
+  const inShape = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.step > 0 && !(r.key === 'luck' && luckMode === 'record'));
+  const shape = inShape.length >= 3 ? `<polygon points="${inShape.map(({ r, i }) => pt((R * r.step) / 5, i).map((v) => v.toFixed(1)).join(',')).join(' ')}" class="ab-shape"/>` : '';
+  const dots = inShape.map(({ r, i }) => { const [x, y] = pt((R * r.step) / 5, i); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" class="ab-dot"/>`; }).join('');
+  const luckDot = rows.map((r, i) => (r.key === 'luck' && luckMode === 'record' && r.step > 0 ? (() => { const [x, y] = pt((R * r.step) / 5, i); return `<rect x="${(x - 4).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="8" height="8" class="ab-luckdot" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})"/>`; })() : '')).join('');
   const labels = rows.map((r, i) => {
     const [x, y] = pt(R + 16, i);
     const anchor = Math.abs(x - cx) < 4 ? 'middle' : x > cx ? 'start' : 'end';
-    return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${anchor}" class="ab-label">${t(`ability.${r.key}`)}</text>`;
+    const name = r.key === 'luck' ? t(luckMode === 'record' ? 'self.luckShort' : 'ability.luck') : t(`ability.${r.key}`);
+    const cls = r.key === 'luck' && luckMode === 'record' ? 'ab-label ab-label-luck' : r.step === 0 ? 'ab-label ab-label-none' : 'ab-label';
+    return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${anchor}" class="${cls}">${name}</text>`;
   }).join('');
-  return `<svg viewBox="-40 0 ${W + 80} 210" class="ab-radar" role="img" aria-label="${t('ability.title')}">${grid}${axes}${shape}${labels}</svg>`;
+  return `<svg viewBox="-40 0 ${W + 80} 210" class="ab-radar" role="img" aria-label="${t('ability.title')}">${grid}${axes}${shape}${dots}${luckDot}${labels}</svg>`;
 }
 
 export function abilityBlock(s: GameState, id: NpcId): HTMLElement {
@@ -36,7 +48,7 @@ export function abilityBlock(s: GameState, id: NpcId): HTMLElement {
   const chart = h('div', { class: 'ab-chart' });
   chart.innerHTML = radarSvg(rows);
   const table = h('div', { class: 'ab-table' }, ...rows.map((r) => h('div', { class: 'ab-row' },
-    h('b', { class: 'ab-name' }, t(`ability.${r.key}`)),
+    h('b', { class: 'ab-name' }, r.key === 'luck' ? t('ability.luckStat') : t(`ability.${r.key}`)),
     h('span', { class: 'ab-bar', 'aria-hidden': 'true' }, ...[1, 2, 3, 4, 5].map((n) => h('i', { class: n <= r.step ? 'on' : '' }))),
     h('span', { class: 'ab-step' }, t(`ability.step${r.step}`)),
     h('span', { class: 'ab-desc small dim' }, t(`ability.desc.${r.key}`)))));
@@ -44,4 +56,36 @@ export function abilityBlock(s: GameState, id: NpcId): HTMLElement {
     h('b', null, t('ability.title')),
     h('div', { class: 'small dim', style: 'margin:2px 0 6px' }, t('ability.note')),
     h('div', { class: 'ab-wrap' }, chart, table));
+}
+
+/**
+ * 手帳「自分の成績」（本人の依頼 2026-11-29）。同じ 6 項目で、競技の結果と実際の行動から評価する。
+ * 表示だけで、操作・勝率・NPC の判断には使わない。記録の無い項目は「未評価」。運は能力値ではなく、引きの記録として別に示す。
+ */
+export function renderSelfRecord(s: GameState): Child[] {
+  const rows = selfRows(s);
+  const chart = h('div', { class: 'ab-chart' });
+  chart.innerHTML = radarSvg(rows, 'record');
+  const nego = negoParts(s);
+  const basis = (r: (typeof rows)[number]): string => {
+    if (r.key === 'luck') return t('self.basis.luck');
+    if (r.key === 'negotiation') {
+      if (nego.deal === null) return t('self.basis.negoNone', { n: nego.proposals, min: SELF_RULE.negoMinProposals });
+      return t('self.basis.nego', { n: nego.proposals, k: nego.resolved });
+    }
+    return r.n ? t('self.basis.matches', { list: r.matches.join('・') }) : t('self.basis.none');
+  };
+  const table = h('div', { class: 'ab-table' }, ...rows.map((r) => h('div', { class: `ab-row${r.key === 'luck' ? ' ab-row-luck' : ''}` },
+    h('b', { class: 'ab-name' }, r.key === 'luck' ? t('self.luckAxis') : t(`ability.${r.key}`)),
+    r.step ? h('span', { class: 'ab-bar', 'aria-hidden': 'true' }, ...[1, 2, 3, 4, 5].map((n) => h('i', { class: n <= r.step ? 'on' : '' }))) : h('span', { class: 'ab-bar ab-bar-none', 'aria-hidden': 'true' }),
+    h('span', { class: 'ab-step' }, r.step ? t(`self.step${r.step}`) : t('self.unrated')),
+    h('span', { class: 'ab-desc small dim' }, basis(r)))));
+  return [
+    h('div', { class: 'note-box ab-box' },
+      h('b', null, t('self.title')),
+      h('div', { class: 'small dim', style: 'margin:2px 0 6px' }, t('self.note')),
+      h('div', { class: 'ab-wrap' }, chart, table)),
+    h('h4', { class: 'gold' }, t('self.howTitle')),
+    ...['logic', 'memory', 'observation', 'strategy', 'negotiation', 'luck', 'steps'].map((k) => h('div', { class: 'small self-how' }, h('b', null, t(`self.how.${k}.name`)), '　', t(`self.how.${k}`))),
+  ];
 }
