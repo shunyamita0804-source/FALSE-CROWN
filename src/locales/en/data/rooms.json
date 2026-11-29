@@ -44,6 +44,25 @@
   "黒い扉の部屋": "Room of the Black Door",
   "会議室 A": "Meeting Room A",
   "会議室 B": "Meeting Room B",
-  "会議室 C": "Meeting Room C"
+  "会議室 C": "Meeting Room C",
+  "廊下": "Hallway",
+  "隠し書斎": "Hidden Study",
+  "2F 共用棟": "2F Shared Wing",
+  "3F 生活棟": "3F Living Wing",
+  "食堂": "Dining Room",
+  "昇降機（3F 遊戯室）": "Lift (3F Game Room)",
+  "1F 中央ホール": "1F Central Hall",
+  "玄関側": "To Entrance",
+  "浴室": "Bath",
+  "男性用": "Men's",
+  "女性用": "Women's",
+  "トイレ前室": "Toilet Lobby",
+  "シャワー前室": "Shower Lobby",
+  "地下 監獄棟": "B1 Prison Wing",
+  "監獄棟": "Prison Wing",
+  "通路": "Passage",
+  "地下迷宮": "Underground Labyrinth",
+  "迷宮入口": "Labyrinth Entrance",
+  "黒い扉": "Black Door"
  }
 }

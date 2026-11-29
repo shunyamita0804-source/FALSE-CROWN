@@ -688,6 +688,10 @@ export function inspectsOf(room: RoomDef, flags: Record<string, unknown>): Inspe
 for (const r of ROOMS_LIST) {
   const ja = r.name;
   Object.defineProperty(r, 'name', { get: () => dataText('rooms', ja, ja), enumerable: true, configurable: true });
+  for (const d of r.doors) {
+    const l = d.label;
+    Object.defineProperty(d, 'label', { get: () => dataText('rooms', l, l), enumerable: true, configurable: true });
+  }
 }
 export const ROOMS: Record<string, RoomDef> = Object.fromEntries(ROOMS_LIST.map((r) => [r.id, r]));
 
