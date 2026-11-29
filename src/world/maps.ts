@@ -34,6 +34,8 @@ export interface DoorDef {
   label: string;
   /** 通行条件のフラグ名（hidden の解錠など） */
   lock?: string;
+  /** 矢印と名前の札の横の位置（ピクセル）。省略は接近点の中央。絵の開口部の中央とずれる時に使う */
+  markX?: number;
 }
 
 export interface PlacedProp {
@@ -61,6 +63,8 @@ export interface InspectDef {
   layout?: 'legacy' | 'two_wing';
   /** このフラグが立っている間だけ出す（書斎の隠し本棚の奥など。閉じている間は目印も出さない） */
   showIf?: string;
+  /** 光る目印を出す位置（ピクセル）。省略は立つ床タイルの上。物の絵に重ねたい時に使う（2026-11-29 本人の指摘：談話室の目印が床に浮いていた） */
+  mark?: [number, number];
 }
 
 export interface RoomDef {
@@ -87,6 +91,8 @@ export interface RoomDef {
   gender?: 'm' | 'f';
   walk: Rect[];
   block: Rect[];
+  /** 家具の当たり判定の後で歩けるように戻すマス（足元が家具の絵の外なのに、マスの上の方が家具にかかってふさがっていた所） */
+  clear?: Rect[];
   doors: DoorDef[];
   /** 仮素材描画用の家具（正式背景では使わない） */
   props: PlacedProp[];
@@ -245,6 +251,8 @@ const ROOMS_SRC: RoomSrc[] = [
     // 下の 4 つは扉ではなく柱の間の開口部（通路が手前へ続く絵）なので、開口部の中（縦 15）に立つ。柱・梁に人が重ならないことは絵で確かめた
     walk: [[2,6,61,14],[9,15,10,15],[19,15,20,15],[31,15,33,15],[48,15,49,15]],
     block: [],
+    // 食卓の手前の椅子の下（縦 13）と、奥の左端の椅子の背の上（12,7）は、足元が椅子の絵の外なのに家具でふさがっていた（2026-11-29 本人の実機の録画）
+    clear: [[12,13,22,13],[12,7,12,7]],
     doors: [
       D('to_arena','up',3,6,4,'main_arena','to_living','double','ゲームホール'),
       D('from_hall','left',2,7,3,'living_hallway','to_lounge','open','生活棟 廊下'),
@@ -252,7 +260,8 @@ const ROOMS_SRC: RoomSrc[] = [
       D('to_study','down',19,15,2,'study','to_living','open','書斎'),
       // 玄関側（下の中央）。**未接続**：玄関側の新しい部屋は未納品。旧の中央ホールへはつながない（2026-11-29 本人指示）。通れない（lock の pending:）
       D('stairs','down',31,15,3,'entrance','to_hall','stairs_down','玄関側','pending:entrance'),
-      D('to_game','down',48,15,2,'game_room','to_hall','open','遊戯室'),
+      // 名前の札と矢印は、絵の柱の間の開口部（x 3080〜3265）の中央に出す（2026-11-29 本人の指摘）
+      { ...D('to_game','down',48,15,2,'game_room','to_hall','open','遊戯室'), markX: 3172 },
       D('to_toilet','right',61,6,2,'toilet_vestibule','to_living','door','トイレ'),
       D('to_bath','right',61,10,3,'shower_vestibule','to_living','door','シャワー室'),
     ],
@@ -276,8 +285,9 @@ const ROOMS_SRC: RoomSrc[] = [
     block: [],
     doors: [D('to_living','up',9,3,2,'dining','to_talk','open','リビング')],
     inspects: [
-      {id:'talk_clock',x:14,y:4,text:'壁の時計。館のほかの時計と、きっちり同じ時刻を指している。',area:[14,0,15,3]},
-      {id:'talk_cabinet',x:16,y:4,text:'壁際の小棚。古い大会の記念品らしい地球儀と、背表紙の擦れた本が数冊。',area:[16,1,17,3]},
+      // 目印は時計と小棚の絵に重ねる（2026-11-29 本人の指摘：床に浮いていた）
+      {id:'talk_clock',x:14,y:4,text:'壁の時計。館のほかの時計と、きっちり同じ時刻を指している。',area:[14,0,15,3],mark:[963,72]},
+      {id:'talk_cabinet',x:16,y:4,text:'壁際の小棚。古い大会の記念品らしい地球儀と、背表紙の擦れた本が数冊。',area:[16,1,17,3],mark:[1010,160]},
     ],
     // たまり場（入口の前・ソファの脇の通路・手前の帯を避ける。納品の npc_no_waiting の外）
     spots: S([[3,4],[17,4],[3,8],[17,8],[10,8],[5,3]]),
@@ -294,10 +304,10 @@ const ROOMS_SRC: RoomSrc[] = [
       // 隠し本棚の奥（開き切っている間だけ出る）。進むと生活棟の裏ゲーム（賢者の金庫）の挑戦へ
       {id:'study_passage',x:1,y:6,text:'本棚のあった所の奥に、短い通路が続いている。突き当たりに、古い金庫の扉が見える。',event:'bg_live_play',showIf:'study_shelf_open',layout:'two_wing'},
       // 生活棟の裏ゲームの錠：左の壁の本棚の金具（手帳で並べ方が分かっていて、押すと決めた時だけ開く）
-      {id:'study_hidden_shelf',x:3,y:6,text:'左の壁の本棚。一段だけ、本の並びが不自然に浅い。',event:'bg_live_lock',area:[0,5,2,7],layout:'two_wing'},
-      {id:'study_shelf_books',x:4,y:8,text:'壁一面の本棚。大会の記録集や、遊戯の歴史の本が並んでいる。'},
-      {id:'study_desk_books',x:13,y:9,text:'机の上の本。どちらも盤上遊戯の定石集で、ところどころに付箋が挟まっている。',area:[11,5,16,6]},
-      {id:'study_desk_clock',x:14,y:9,text:'机の置時計と、蓋の閉まった小箱。小箱には鍵がかかっていない。中は空だ。',area:[11,5,16,6]},
+      {id:'study_hidden_shelf',x:3,y:6,text:'左の壁の本棚。一段だけ、本の並びが不自然に浅い。',event:'bg_live_lock',area:[0,5,2,7],layout:'two_wing',mark:[112,300]},
+      {id:'study_shelf_books',x:4,y:8,text:'壁一面の本棚。大会の記録集や、遊戯の歴史の本が並んでいる。',mark:[62,540]},
+      {id:'study_desk_books',x:13,y:9,text:'机の上の本。どちらも盤上遊戯の定石集で、ところどころに付箋が挟まっている。',area:[11,5,16,6],mark:[837,380]},
+      {id:'study_desk_clock',x:14,y:9,text:'机の置時計と、蓋の閉まった小箱。小箱には鍵がかかっていない。中は空だ。',area:[11,5,16,6],mark:[893,336]},
     ],
     // たまり場（入口の前・隠し本棚の前・机の手前の帯を避ける。納品の npc_no_waiting の外）
     spots: S([[5,3],[15,3],[17,4],[6,8],[8,6],[5,9]]),
@@ -751,6 +761,7 @@ export function buildCollision(room: RoomDef, _flags?: Record<string, unknown>, 
   }
   const starts = room.doors.flatMap((d) => d.tiles);
   applyFurniture(g, { id: room.id, starts, protect: [...starts, ...room.inspects.map((i) => ({ x: i.x, y: i.y })), ...room.spots] }, gateOpen);
+  for (const r of room.clear ?? []) fill(r, false);
   return g;
 }
 

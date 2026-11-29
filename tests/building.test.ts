@@ -130,6 +130,22 @@ describe('出入口の接近点と当たり判定', () => {
   });
 });
 
+describe('実機の指摘（2026-11-29 夜）', () => {
+  it('リビングの食卓：手前の椅子の下（縦 13）を左右に通り抜けられ、奥の左端の椅子の上（12,7）も通れる', () => {
+    const g = buildCollision(ROOMS.dining);
+    for (let x = 11; x <= 23; x++) expect(g[13][x], `(${x},13)`).toBe(false);
+    for (let x = 8; x <= 16; x++) expect(g[7][x], `(${x},7)`).toBe(false);
+  });
+  it('遊戯室の名札は絵の開口部（x 3080〜3265）の中央', () => {
+    const d = ROOMS.dining.doors.find((x) => x.id === 'to_game')!;
+    expect(Math.abs((d.markX ?? 0) - (3080 + 3265) / 2)).toBeLessThan(10);
+  });
+  it('談話室・書斎の調べる目印は、物の絵の上（床に浮かせない）', () => {
+    for (const id of ['talk_clock', 'talk_cabinet']) expect(ROOMS.talk_room.inspects.find((i) => i.id === id)!.mark![1]).toBeLessThan(192);
+    for (const id of ['study_desk_books', 'study_desk_clock']) { const m = ROOMS.study.inspects.find((i) => i.id === id)!.mark!; expect(m[0]).toBeGreaterThan(680); expect(m[0]).toBeLessThan(1110); expect(m[1]).toBeLessThan(400); }
+  });
+});
+
 describe('閉じ込めの救済', () => {
   it('上下左右がどれも歩けないマスにいると、近くの歩ける床へ出す。ふつうの床では動かさない', () => {
     const s = freshState(1);
