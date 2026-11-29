@@ -81,7 +81,7 @@ const T = 64;
     const pd = propDepth(q.prop);
     const between = pd.fg === null ? true : sp && sp.depth > pd.depth && sp.depth < pd.fg;
     check(`主人公 ${q.id}：着席の絵、腰が席の位置、後ろの絵 < 人 < 前の絵`, sp && sp.key.includes('sit') && Math.abs(sp.x - q.hip[0]) <= 1 && Math.abs(sp.y - q.hip[1]) <= 1 && between, JSON.stringify(sp) + ` prop ${pd.depth}/${pd.fg}`);
-    if (['dining_N3', 'dining_S3', 'dining_W', 'dining_E', 'sofa_1_2', 'reading_left'].includes(q.id)) await shot(`02_hero_sit_${q.id}`);
+    if (['dining_N3', 'dining_S3', 'dining_S4', 'dining_W', 'dining_E', 'sofa_1_2', 'reading_left'].includes(q.id)) await shot(`02_hero_sit_${q.id}`);
     await page.evaluate(() => window.__fc.G.interact({ kind: 'stand' }));
     await page.waitForTimeout(400);
     const st = await page.evaluate(() => { const a = window.__fc.G.state.actors.hero; return { seat: a.seat || null, x: a.pos.x, y: a.pos.y }; });
@@ -112,8 +112,7 @@ const T = 64;
       return { ok, room: a.pos.room, x: a.pos.x, y: a.pos.y, via: door.to };
     }, [R, d.to, d.toDoor]);
     await page.waitForTimeout(1300);
-    if (d.id === 'to_arena') check(`出入口 ${d.id}：競技場から出ると中央ホールへ（片道の仮）`, back.ok && back.room === 'main_hall', JSON.stringify(back));
-    else check(`出入口 ${d.id}：引き返すとリビングの扉の前に出る`, back.ok && back.room === R && d.tiles.some((t) => t.x === back.x && t.y === back.y) || (back.room === R && ['to_toilet'].includes(d.id)), JSON.stringify(back));
+    check(`出入口 ${d.id}：引き返すとリビングの扉の前に出る`, back.ok && back.room === R && d.tiles.some((t) => t.x === back.x && t.y === back.y) || (back.room === R && ['to_toilet'].includes(d.id)), JSON.stringify(back));
     if (back.room !== R) await page.evaluate(([R]) => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', R, { x: 31, y: 14 }); }, [R]);
     await page.waitForTimeout(800);
   }

@@ -194,6 +194,13 @@ def rect_poly(r):
     return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]
 
 
+# 納品の接近位置を直す席（本人の指示 2026-11-29）。
+# 手前の列の 4 番目 dining_S4 の接近位置 (1255,918) は書斎の入口の前（apron 1145〜1370 × 878〜974）に入る。
+# 椅子の手前の通路は 1 マス幅で、椅子の間（54px）は人が通れないので、左隣のマスへずらす。
+# 左隣の dining_S3 は、さらに左のマスへ（立つマスを席ごとに分ける）。腰の位置と椅子はそのまま
+LIVING_APPROACH = {'dining_S4': (1120, 918), 'dining_S3': (1056, 918)}
+
+
 def living(d, out):
     """リビング完成素材（1 室 4096×1152、placement.json の schema 1.0）。
     - 家具は layers だけを使う（rear と foreground、または body 1 枚）。全体の絵（image）は複写しない＝同時に描かない
@@ -239,8 +246,10 @@ def living(d, out):
         for i, sh in enumerate(f['collision']['shapes']):
             r['colliders'].append({'id': f['id'] if i == 0 else f'{f["id"]}_{i}', 'poly': poly(rect_poly(sh))})
     for s in j['seats']:
+        ax, ay = LIVING_APPROACH.get(s['id'], (s['approach']['x'], s['approach']['y']))
+        ex, ey = LIVING_APPROACH.get(s['id'], (s['exit']['x'], s['exit']['y']))
         r['seats'].append({'id': s['id'], 'prop': s['furniture_id'], 'hip': [s['waist']['x'], s['waist']['y']], 'facing': FACING_EN[s['facing']],
-                           'a': [s['approach']['x'], s['approach']['y']], 'exit': [s['exit']['x'], s['exit']['y']]})
+                           'a': [ax, ay], 'exit': [ex, ey]})
     # 固定の設備（配膳台と奥の壁、スクリーンの壁）は床の外。歩ける範囲は maps.ts の walk（マス）で持つので、当たり判定には入れない
     # （入れると、足元が設備の手前にある壁際のマス＝縦 6 まで塞いでしまう）。記録として残す
     r['fixed'] = [{'id': o['id'], 'poly': poly(rect_poly(o['shape']))} for o in j['navigation']['fixed_obstacles']]

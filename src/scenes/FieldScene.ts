@@ -434,7 +434,7 @@ export class FieldScene extends Phaser.Scene {
     if (room.id === 'dining') {
       const b = furnitureOf(room.id)?.board;
       const [x0, y0, w, hh] = b ? [b.x, b.y, b.width, b.height] : MONITOR_RECT;
-      const txt = this.add.text(x0 + w / 2, y0 + hh / 2, '', { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: b ? '34px' : '18px', color: '#cfe2ff', align: 'center', lineSpacing: 8 })
+      const txt = this.add.text(x0 + w / 2, y0 + hh / 2, '', { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: b ? '30px' : '18px', color: '#cfe2ff', align: 'center', lineSpacing: 8 })
         .setOrigin(0.5).setDepth(41).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
       if (!b) {
         const g = this.add.graphics().setDepth(40);

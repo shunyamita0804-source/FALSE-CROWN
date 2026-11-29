@@ -107,7 +107,29 @@ describe('リビング（完成素材 v2）', () => {
     expect(bad).toEqual([]);
   });
 
-  it('扉を通って出入りできる（トイレとシャワーは今は浴室の絵へ。ゲームホールは競技場の正面へ）', () => {
+  it('席の接近位置は、どの扉の前（apron）にも入らず、扉のマスや他の席の立つマスと重ならない（本人の指示 2026-11-29：手前の列の 4 番目）', () => {
+    const ex = f.exits as unknown as { id: string; apron: number[][] }[];
+    const doorTiles = new Set(ROOMS[R].doors.flatMap((d) => d.tiles).map((t) => `${t.x},${t.y}`));
+    const bad: string[] = [];
+    const used = new Map<string, string>();
+    for (const q of seatsOf(R)) {
+      for (const e of ex) {
+        if (inPoly(e.apron, q.a[0], q.a[1])) bad.push(`${q.id} の接近位置 (${q.a}) が ${e.id} の扉の前`);
+        if (footIn(e.apron, seatTile(q))) bad.push(`${q.id} の立つマスが ${e.id} の扉の前`);
+      }
+      const t = seatTile(q);
+      const k = `${t.x},${t.y}`;
+      if (doorTiles.has(k)) bad.push(`${q.id} の立つマスが扉のマス`);
+      if (used.has(k)) bad.push(`${q.id} と ${used.get(k)} の立つマスが同じ`);
+      used.set(k, q.id);
+    }
+    expect(bad).toEqual([]);
+    const s4 = seatsOf(R).find((q) => q.id === 'dining_S4')!;
+    expect(s4.hip).toEqual([1255, 780]);
+    expect(seatTile(s4)).toEqual({ x: 17, y: 14 });
+  });
+
+  it('扉を通って出入りできる（トイレとシャワーは今は浴室の絵へ。ゲームホールは競技場の右の壁の開口部と往復）', () => {
     const s = freshState(2);
     for (const a of Object.values(s.actors)) if (a.id !== 'hero') placeIn(s, a.id, `bedroom_${a.id}`);
     const hero = s.actors.hero;
@@ -116,6 +138,9 @@ describe('リビング（完成素材 v2）', () => {
       hero.step = undefined;
       expect(enterDoor(s, hero, d), d.id).toBe(true);
       expect(hero.pos.room).toBe(d.to);
+      const back = ROOMS[d.to].doors.find((x) => x.id === d.toDoor)!;
+      expect(enterDoor(s, hero, back), `${d.id} 戻り`).toBe(true);
+      expect(hero.pos.room, `${d.id} 戻り`).toBe(R);
     }
   });
 

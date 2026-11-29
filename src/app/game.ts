@@ -586,7 +586,7 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
 }
 
 /** 速報を見る：リビングのモニターの前へ行き、速報の窓を開く */
-const MONITOR_SPOT = { x: 41, y: 7 };
+const MONITOR_SPOT = { x: 39, y: 8 };
 async function goWatch(): Promise<void> {
   const s = G.state!;
   if (s.actors.hero.pos.room !== 'dining') await G.warpHero('dining');

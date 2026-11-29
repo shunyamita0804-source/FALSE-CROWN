@@ -184,7 +184,7 @@ const ROOMS_SRC: RoomSrc[] = [
     walk: [[1,6,62,14],[3,5,6,5],[0,7,0,9],[9,15,10,15],[19,15,20,15],[31,15,33,15],[48,15,49,15],[62,5,63,7],[63,10,63,12]],
     block: [],
     doors: [
-      D('to_arena','up',3,5,4,'main_arena','to_hall','double','ゲームホール'),
+      D('to_arena','up',3,5,4,'main_arena','to_living','double','ゲームホール'),
       D('from_hall','left',0,7,3,'living_hallway','to_lounge','open','生活棟 廊下'),
       D('to_talk','down',9,15,2,'talk_room','to_living','open','談話室'),
       D('to_study','down',19,15,2,'study','to_living','open','書斎'),
@@ -257,7 +257,9 @@ const ROOMS_SRC: RoomSrc[] = [
     id: 'main_arena', name: '大会競技場', floor: '1F', area: 'ground', theme: 'arena', w: 32, h: 22, image: 'maps/1f/main_arena',
     walk: [[1,5,30,19],[15,20,16,21]],
     block: [[12,5,19,6],[3,5,5,5],[26,5,28,5],[24,5,24,5],[10,8,22,13],[9,10,9,11],[2,16,7,18],[1,18,1,19],[4,19,5,19],[24,16,29,18],[26,19,27,19],[30,18,30,19],[1,19,14,19],[17,19,30,19]],
-    doors: [D('to_hall','down',15,21,2,'main_hall','to_arena','double','中央ホール')],
+    // 右の壁の下の開口部（縦 10〜11）＝ 3F リビングのゲームホールの扉へ（2026-11-29 本人の指示：ゲームホールからリビングへ戻れる）。
+    // 上の開口部（縦 6〜9）は相談室 C の入口。集合中・競技中の通行の制限は今までどおり（gather の扉の決まり、競技の画面）
+    doors: [D('to_hall','down',15,21,2,'main_hall','to_arena','double','中央ホール'),D('to_living','right',30,10,2,'dining','to_arena','open','リビング')],
     // 相談室の入口（左右の壁の開口部。作戦時間の試作、仮素材。src/data/match_talk.json の rooms と同じ位置）
     inspects: [{id:'arena_screen',x:13,y:7,text:'審判台の後ろの大型スクリーン。競技中は、相場や盤面がここに映る。',event:'arena_screen',area:[12,5,15,6]},{id:'arena_judge',x:16,y:7,text:'審判台。進行役のオブザーバーがここに立つ。台の裏に小さな鍵穴がある。',event:'arena_judge'},{id:'consult_A',x:1,y:7,text:'相談室 A の入口。',event:'consult_A',area:[0,6,0,9]},{id:'consult_B',x:1,y:13,text:'相談室 B の入口。',event:'consult_B',area:[0,12,0,15]},{id:'consult_C',x:30,y:7,text:'相談室 C の入口。',event:'consult_C',area:[31,6,31,9]}],
     spots: S([[11,14],[13,14],[15,14],[17,14],[19,14],[22,14],[11,7],[13,7],[15,7],[17,7],[19,7],[21,7]]),
@@ -444,13 +446,10 @@ export const RETIRED_ROOMS: Record<string, string> = {
 export const isRetired = (roomId: string): boolean => roomId in RETIRED_ROOMS;
 
 /**
- * 片道の扉（行き先の扉が、この部屋へ戻ってこない）。理由つき。
- * リビングのゲームホールの扉：ゲームホール（大会競技場）の今の背景には生活棟側の出入口が無い（左右の開口部は相談室の入口）。
- * 会場の新しい背景が届くまで、競技場の正面の扉の前に出て、競技場から出る時は今までどおり中央ホールへ出る（docs/living.md）。
+ * 片道の扉（行き先の扉が、この部屋へ戻ってこない）。理由つき。今は無い
+ * （リビングのゲームホールの扉は 2026-11-29 に競技場の右の壁の開口部と往復にした）。
  */
-export const ONE_WAY_DOORS: Record<string, string> = {
-  'dining.to_arena': 'ゲームホールの背景に生活棟側の扉が届くまでの仮',
-};
+export const ONE_WAY_DOORS: Record<string, string> = {};
 
 // 外した部屋の扉のうち、使い続ける部屋へ出るものは、移し先の部屋の扉へ出す（開発者メニューで入っても、出れば通常の動線へ戻れる。片道）
 for (const [id, dest] of Object.entries(RETIRED_ROOMS)) {
