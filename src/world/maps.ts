@@ -111,11 +111,14 @@ function bedroom(owner: string, i: number): RoomSrc {
   return {
     id: `bedroom_${owner}`, name: '個室', floor: '3F', area: 'living', theme: 'living', w: 20, h: 14, image: 'maps/3f/living_bedroom',
     walk: [[1, 4, 18, 11], [9, 12, 10, 12]],
-    block: [[1, 4, 4, 9], [5, 5, 5, 7], [14, 7, 17, 10], [18, 4, 18, 11], [1, 10, 1, 11]],
+    // 家具（寝台・長椅子・机・椅子 6 脚・丸机）と、背景に残る小台・植木・棚・衣装棚の当たり判定は、
+    // 家具を分けた納品（data/furniture.json の living_bedroom、2026-11-29）が受け持つ。ここでは塞がない
+    block: [],
     doors: [D('out', 'down', 9, 12, 2, 'living_hallway', `room${i}`, 'door', '廊下')],
     inspects: [
-      { id: `bed_${owner}`, x: 5, y: 8, text: '上質な寝台。シーツはきれいに整えられている。', event: 'rest_bed' },
-      { id: `desk_${owner}`, x: 13, y: 8, text: '机の引き出しには、施設の簡易な見取り図が入っていた。', event: 'desk_map' },
+      // 寝台は長椅子の右（休む位置 (385,565) のマス）から、机は机の椅子の後ろ（(1023,441) のマス）から調べる
+      { id: `bed_${owner}`, x: 5, y: 8, area: [1, 5, 4, 9], text: '上質な寝台。シーツはきれいに整えられている。', event: 'rest_bed' },
+      { id: `desk_${owner}`, x: 15, y: 6, area: [14, 7, 17, 9], text: '机の引き出しには、施設の簡易な見取り図が入っていた。', event: 'desk_map' },
     ],
     spots: S([[10, 7], [8, 10], [12, 10]]),
   };

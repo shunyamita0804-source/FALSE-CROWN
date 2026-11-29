@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """建物改修の納品物（第1〜3部）を取り込み、1 つの形にそろえる。
 使い方: python3 -I scripts/import-redesign.py <第1部のフォルダ> <第2部のフォルダ> <第3部のフォルダ> [追加の納品のフォルダ…]
+      python3 -I scripts/import-redesign.py --add <追加の納品のフォルダ…>
+- --add は、いまの src/data/furniture.json に追加の納品だけを足す（同じ mapId の部屋は置き換える。第1〜3部の元のフォルダが手元に無くてよい）
 - 追加の納品（生活棟の個室など）は、第3部と同じ形の placement.json で受け取る（docs/private_room_spec.md）
 - 背景（家具を外した絵）を public/assets/maps/ の同じ名前へ複写する（絵は加工しない）
 - 家具の絵を public/assets/props/redesign/ へ複写する（加工しない）
@@ -179,18 +181,26 @@ def part3(d, out, copied):
 
 
 def main():
-    if len(sys.argv) < 4:
+    path = os.path.join(ROOT, 'src', 'data', 'furniture.json')
+    copied = set()
+    if len(sys.argv) >= 3 and sys.argv[1] == '--add':
+        out = json.load(open(path, encoding='utf-8'))['rooms']
+        for d in sys.argv[2:]:
+            for m in json.load(open(os.path.join(d, 'placement.json'), encoding='utf-8'))['maps']:
+                out.pop(m['mapId'], None)
+            part3(d, out, copied)
+    elif len(sys.argv) >= 4:
+        out = {}
+        part1(sys.argv[1], out, copied)
+        part2(sys.argv[2], out, copied)
+        for d in sys.argv[3:]:
+            part3(d, out, copied)
+    else:
         sys.exit(__doc__)
-    out, copied = {}, set()
-    part1(sys.argv[1], out, copied)
-    part2(sys.argv[2], out, copied)
-    for d in sys.argv[3:]:
-        part3(d, out, copied)
     data = {
         'note': '建物改修の家具、席、当たり判定（scripts/import-redesign.py が作る。手で直さない）。座標はマップの原寸ピクセル。hip は席の腰の位置、a は立つ位置（足元）。',
         'rooms': dict(sorted(out.items())),
     }
-    path = os.path.join(ROOT, 'src', 'data', 'furniture.json')
     json.dump(data, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     n = sum(len(r['seats']) for r in out.values())
     print(f'{len(out)} 部屋、家具の絵 {len(copied)} 点、席 {n}')

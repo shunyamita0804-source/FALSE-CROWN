@@ -1,5 +1,5 @@
 import { Input } from './input/InputState';
-import { placeHome, placeIn, setPathTo, setRouteTo } from './world/sim';
+import { nearbyAction, placeHome, placeIn, setPathTo, setRouteTo } from './world/sim';
 import { applyMainResult, endDay, gatherAt } from './core/tournament';
 import { applyRescue, forgoRescue, issueMedal, provisional } from './core/rescue';
 import { seatActor, standAll } from './world/seats';
@@ -147,7 +147,7 @@ document.addEventListener('visibilitychange', () => {
     toast(t('update.available'), 'info', 6000);
   });
 });
-if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, Input, Sound, sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf }, rooms: ROOMS, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer } };
+if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, Input, Sound, sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction }, rooms: ROOMS, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer } };
 void boot();
 
 if (!isNative && 'serviceWorker' in navigator) registerSW({ immediate: true });
