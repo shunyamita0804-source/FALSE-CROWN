@@ -379,7 +379,10 @@ function walkIn(state: GameState, a: Actor): void {
   const occ = occupiedSet(state, a.pos.room, a.id);
   const grid = collisionOf(state, a.pos.room);
   const here = Math.abs(a.pos.x - g.spot.x) + Math.abs(a.pos.y - g.spot.y);
-  const t = nearestFree(grid, g.spot, occ);
+  // 目当ての近くが埋まっていて代わりのマスを探す時は、扉のマスとその隣を選ばない（小さな部屋で入口に止まらないように。トイレ前室 2026-11-29）
+  const avoid = new Set(occ);
+  for (const d of ROOMS[a.pos.room]?.doors ?? []) for (const dt of d.tiles) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) avoid.add(`${dt.x + dx},${dt.y + dy}`);
+  const t = nearestFree(grid, g.spot, avoid);
   if ((here <= 1 && !nearDoor(a)) || (t.x === a.pos.x && t.y === a.pos.y)) {
     g.inside = true;
     return;

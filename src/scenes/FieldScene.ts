@@ -224,7 +224,7 @@ export class FieldScene extends Phaser.Scene {
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
       for (const key of keys) this.loading.delete(key);
       const room = G.state ? ROOMS[G.state.actors.hero.pos.room] : null;
-      if (room && this.roomId === room.id && keys.some((k) => k === `asset:${room.image}` || k === `asset:${room.overlay?.image}` || this.furnitureKeys(room.id).includes(k))) this.buildRoom();
+      if (room && this.roomId === room.id && keys.some((k) => k === `asset:${room.image}` || k === `asset:${room.overlay?.image}` || this.furnitureKeys(room.id).includes(k) || !!room.decals?.some((d) => k === `asset:${d.image}`))) this.buildRoom();
     });
     this.load.start();
   }
@@ -357,6 +357,14 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /** 背景の上の小さな絵（トイレ前室の案内板など。maps.ts の decals）。原寸の位置に置き、絵は加工しない */
+  private addDecals(room: RoomDef): void {
+    if (!room.decals?.length) return;
+    const need = room.decals.map((d) => `asset:${d.image}`).filter((k) => !this.textures.exists(k));
+    if (need.length) { this.requestAssets(need); return; }
+    for (const d of room.decals) this.roomObjects.push(this.add.image(d.x, d.y, `asset:${d.image}`).setOrigin(0).setDisplaySize(d.w, d.h).setDepth(d.depth));
+  }
+
   /** 開き具合の段階（0 = 閉じた絵、GATE_STEPS = 開いた絵。途中は原画を納品の行列で傾けた絵） */
   private static readonly GATE_STEPS = 8;
 
@@ -407,7 +415,7 @@ export class FieldScene extends Phaser.Scene {
     this.roomId = room.id;
     this.flagsKey = this.currentFlagsKey(room);
     const W = room.w * TILE;
-    const H = room.h * TILE;
+    const H = room.ph ?? room.h * TILE;
     const formal = assetFile(room.image);
     const bgKey = `room:${room.id}`;
     if (formal) {
@@ -424,6 +432,7 @@ export class FieldScene extends Phaser.Scene {
         this.roomObjects.push(this.add.image(0, 0, key).setOrigin(0).setDisplaySize(W, H).setDepth(0));
         if (ovKey && this.textures.exists(ovKey)) this.roomObjects.push(this.add.image(0, 0, ovKey).setOrigin(0).setDisplaySize(W, H).setDepth(0.6));
         this.addFurniture(room.id);
+        this.addDecals(room);
       }
       this.preloadNeighbours(room);
     } else {
@@ -527,12 +536,13 @@ export class FieldScene extends Phaser.Scene {
     if (!this.roomId || !this.view) return;
     const room = ROOMS[this.roomId];
     const W = room.w * TILE;
-    const H = room.h * TILE;
+    const H = room.ph ?? room.h * TILE;
     const vw = this.view.width;
     const vh = this.view.height;
     const bw = Math.max(W, vw);
     const bh = Math.max(H, vh);
-    this.cameras.main.setBounds((W - bw) / 2, (H - bh) / 2, bw, bh);
+    // 画面より狭い部屋は真ん中に置く。左の壁に入口がある部屋（トイレ前室）は右に寄せ、左下のスティックが入口に重ならないようにする
+    this.cameras.main.setBounds(room.viewAlign === 'right' ? W - bw : (W - bw) / 2, (H - bh) / 2, bw, bh);
   }
 
   private makeActor(a: Actor): ActorView {

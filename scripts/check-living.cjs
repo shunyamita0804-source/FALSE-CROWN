@@ -112,7 +112,7 @@ const T = 64;
       return { ok, room: a.pos.room, x: a.pos.x, y: a.pos.y, via: door.to };
     }, [R, d.to, d.toDoor]);
     await page.waitForTimeout(1300);
-    check(`出入口 ${d.id}：引き返すとリビングの扉の前に出る`, back.ok && back.room === R && d.tiles.some((t) => t.x === back.x && t.y === back.y) || (back.room === R && ['to_toilet'].includes(d.id)), JSON.stringify(back));
+    check(`出入口 ${d.id}：引き返すとリビングの扉の前に出る`, back.ok && back.room === R && d.tiles.some((t) => t.x === back.x && t.y === back.y), JSON.stringify(back));
     if (back.room !== R) await page.evaluate(([R]) => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', R, { x: 31, y: 14 }); }, [R]);
     await page.waitForTimeout(800);
   }

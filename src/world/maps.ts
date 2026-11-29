@@ -69,10 +69,16 @@ export interface RoomDef {
   theme: Theme;
   w: number;
   h: number;
+  /** 背景の絵の高さ（ピクセル）。マスの数 × 64 と合わない部屋だけ（談話室・書斎は 720。マスは 12 段で、最後の段は壁） */
+  ph?: number;
   /** 正式背景画像（拡張子なしのパス） */
   image: string;
   /** 解錠差分オーバーレイ */
   overlay?: { image: string; flag: string };
+  /** 背景の上に原寸で置く小さな絵（トイレ前室の案内板など。当たり判定なし。x, y は左上のピクセル） */
+  decals?: { image: string; x: number; y: number; w: number; h: number; depth: number }[];
+  /** 画面より狭い部屋の置き方（省略は真ん中）。right は画面の右の端に寄せる（左の壁の入口を左下のスティックから離す） */
+  viewAlign?: 'right';
   walk: Rect[];
   block: Rect[];
   doors: DoorDef[];
@@ -179,7 +185,7 @@ const ROOMS_SRC: RoomSrc[] = [
   {
     // リビング（3F 生活棟。部屋 id は dining のまま）。本人納品のリビング完成素材 v2（2026-11-29、docs/living.md）：
     // 横 4096 × 縦 1152 の一続きの 1 室（64 × 18 マス）。家具・席・当たり判定は data/furniture.json の dining（scripts/import-redesign.py --living）。
-    // 出入口 8：上 = ゲームホール、左 = 生活棟廊下、下 = 談話室・書斎・エントランス（階段で 1F 中央ホール）・遊戯室、右 = トイレ・シャワー（今は浴室の絵）
+    // 出入口 8：上 = ゲームホール、左 = 生活棟廊下、下 = 談話室・書斎・エントランス（階段で 1F 中央ホール）・遊戯室、右 = トイレ（共通前室）・シャワー（今は浴室の絵）
     id: 'dining', name: 'リビング', floor: '3F', area: 'living', theme: 'common', w: 64, h: 18, image: 'maps/3f/living',
     walk: [[1,6,62,14],[3,5,6,5],[0,7,0,9],[9,15,10,15],[19,15,20,15],[31,15,33,15],[48,15,49,15],[62,5,63,7],[63,10,63,12]],
     block: [],
@@ -190,7 +196,7 @@ const ROOMS_SRC: RoomSrc[] = [
       D('to_study','down',19,15,2,'study','to_living','open','書斎'),
       D('stairs','down',31,15,3,'main_hall','stairs_l','stairs_down','エントランス（1F 中央ホール）'),
       D('to_game','down',48,15,2,'game_room','to_hall','open','遊戯室'),
-      D('to_toilet','right',63,5,3,'bathroom','to_hall','door','トイレ'),
+      D('to_toilet','right',63,5,3,'toilet_vestibule','to_living','door','トイレ'),
       D('to_bath','right',63,10,3,'bathroom','to_hall','door','シャワー室'),
     ],
     inspects: [
@@ -236,6 +242,27 @@ const ROOMS_SRC: RoomSrc[] = [
     doors: [D('to_dining','down',13,17,2,'dining','to_lounge','door','食堂')],
     inspects: [{id:'lounge_staff',x:13,y:1,text:'この先は職員用の通路。奥の扉には鍵がかかっていて進めない。'},{id:'lounge_corner',x:20,y:13,text:'奥の席は柱の陰になっていて、密談にちょうどよい。',event:'lounge_corner'}],
     spots: S([[13,8],[10,11],[17,11],[9,7],[18,7]]),
+  },
+  {
+    // トイレの共通前室（リビングの右の上の扉の先）。本人納品のトイレ共通前室 完成素材 v1（2026-11-29、docs/toilet.md）：
+    // 1280 × 720 の 1 画面（20 × 12 マス。歩けるのは足元が納品の歩行範囲 walkable_foot_center_polygon の中のマス）。家具・席は無い。
+    // 出入口は左の壁のリビングの扉だけ。上の男性用・女性用の扉は中が未納品なので扉にせず、調べると「まだ入れない」と出す（仮）
+    id: 'toilet_vestibule', name: 'トイレ', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/toilet_vestibule', viewAlign: 'right',
+    walk: [[2,5,17,8],[1,9,18,9]],
+    block: [],
+    doors: [D('to_living','left',2,6,2,'dining','to_toilet','door','リビング')],
+    decals: [
+      { image: 'props/toilet/sign_male', x: 412, y: 112, w: 112, h: 49, depth: 20 },
+      { image: 'props/toilet/sign_female', x: 768, y: 112, w: 112, h: 49, depth: 20 },
+    ],
+    inspects: [
+      // 男女の内部は未納品（仮）。届いたら、ここを扉 D('to_male','up',6,5,2,…)・D('to_female','up',12,5,2,…) に替える
+      {id:'toilet_male_door',x:6,y:5,text:'男性用トイレの扉。（中はまだ準備中で、入れません）',area:[6,1,7,4]},
+      {id:'toilet_female_door',x:13,y:5,text:'女性用トイレの扉。（中はまだ準備中で、入れません）',area:[12,1,13,4]},
+    ],
+    // たまり場：納品の待機候補 optional_wait_positions の 2 点（左下・右下）＋ 待機禁止の範囲 npc_no_wait_regions（扉の前・入口の前・部屋を横切る道）の外に 3 点。
+    // 2 点だけだと、そろって来た人があふれて入口のそばで止まったため（tests/toilet.test.ts）
+    spots: S([[4,9],[16,9],[10,9],[16,6],[10,5]]),
   },
   {
     id: 'bathroom', name: 'シャワー・トイレ', floor: '3F', area: 'living', theme: 'common', w: 22, h: 16, image: 'maps/2f/bathroom',

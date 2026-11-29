@@ -1,0 +1,436 @@
+{
+  "schema": "FALSE_CROWN.toilet_vestibule.v1",
+  "map_id": "life_toilet_vestibule",
+  "map_size": [
+    1280,
+    720
+  ],
+  "viewport": {
+    "reference_size": [
+      1280,
+      720
+    ],
+    "world_rect": [
+      0,
+      0,
+      1280,
+      720
+    ],
+    "camera": "fixed_one_screen",
+    "mobile_other_aspect_policy": "implementation_required_keep_entrances_visible"
+  },
+  "coordinate_system": {
+    "origin": "top_left",
+    "axes": "x_right_y_down",
+    "units": "pixels",
+    "character_position": "standing_foot_anchor",
+    "rect_format": "x_y_width_height",
+    "polygons": "vertices_no_repeated_last_vertex"
+  },
+  "background": {
+    "image": "assets/toilet_vestibule_background.png",
+    "position": [
+      0,
+      0
+    ],
+    "render_order": 0,
+    "opaque": true
+  },
+  "assets": [
+    {
+      "id": "sign_male",
+      "image": "assets/sign_male.png",
+      "position": [
+        412,
+        112
+      ],
+      "anchor": "top_left",
+      "size": [
+        112,
+        49
+      ],
+      "render_order": 20,
+      "collision": null,
+      "interactive": false
+    },
+    {
+      "id": "sign_female",
+      "image": "assets/sign_female.png",
+      "position": [
+        768,
+        112
+      ],
+      "anchor": "top_left",
+      "size": [
+        112,
+        49
+      ],
+      "render_order": 20,
+      "collision": null,
+      "interactive": false
+    }
+  ],
+  "furniture": [],
+  "seats": [],
+  "foreground_layers": [],
+  "character_reference": {
+    "source": "existing_official_hero_m_and_hero_f",
+    "source_cell": [
+      192,
+      256
+    ],
+    "display_scale": 0.65,
+    "display_cell": [
+      124.8,
+      166.4
+    ],
+    "standing_anchor_in_source": [
+      96,
+      240
+    ],
+    "standing_anchor_scaled": [
+      62.4,
+      156
+    ],
+    "visible_height_reference": 145.6,
+    "scale_source_commit": "5fa3e88529ac81ce30cd518fadfd8327cfc03232",
+    "source_is_latest_live_version": false,
+    "collision_radius_recommendation": 24,
+    "additional_clearance": 8
+  },
+  "navigation": {
+    "raw_floor_polygon": [
+      [
+        148,
+        286
+      ],
+      [
+        1136,
+        286
+      ],
+      [
+        1250,
+        700
+      ],
+      [
+        31,
+        700
+      ]
+    ],
+    "walkable_foot_center_polygon": [
+      [
+        175,
+        315
+      ],
+      [
+        1107,
+        315
+      ],
+      [
+        1214,
+        673
+      ],
+      [
+        66,
+        673
+      ]
+    ],
+    "boundary_clearance_included": true,
+    "clearance_method": "hand_authored_conservative_32px_inset_approximation",
+    "collision_policy": "foot_center_must_stay_in_walkable_polygon; furniture_none; do_not_erode_twice",
+    "floor_obstacle_polygons": [],
+    "wall_collision": "outside_walkable_foot_center_polygon",
+    "continuous_routes": [
+      [
+        [
+          190,
+          493
+        ],
+        [
+          468,
+          370
+        ],
+        [
+          468,
+          325
+        ]
+      ],
+      [
+        [
+          190,
+          493
+        ],
+        [
+          824,
+          370
+        ],
+        [
+          824,
+          325
+        ]
+      ],
+      [
+        [
+          468,
+          370
+        ],
+        [
+          824,
+          370
+        ]
+      ]
+    ]
+  },
+  "entrances": [
+    {
+      "id": "to_living",
+      "location": "left_wall",
+      "destination_map_id": "life_living",
+      "destination_entry_id": "from_toilet",
+      "destination_status": "provisional_bind_existing_living_door",
+      "facing": "left",
+      "approach_position": [
+        190,
+        493
+      ],
+      "trigger_polygon": [
+        [
+          114,
+          460
+        ],
+        [
+          155,
+          460
+        ],
+        [
+          155,
+          525
+        ],
+        [
+          95,
+          525
+        ]
+      ],
+      "trigger_target": [
+        135,
+        493
+      ],
+      "arrival_position": [
+        190,
+        493
+      ],
+      "arrival_facing": "right",
+      "arrival_clear_rect": [
+        130,
+        425,
+        160,
+        150
+      ],
+      "no_wait_polygon": [
+        [
+          108,
+          425
+        ],
+        [
+          290,
+          425
+        ],
+        [
+          290,
+          575
+        ],
+        [
+          63,
+          575
+        ]
+      ],
+      "visual_door_polygon": [
+        [
+          30,
+          335
+        ],
+        [
+          115,
+          250
+        ],
+        [
+          94,
+          478
+        ],
+        [
+          31,
+          622
+        ]
+      ]
+    },
+    {
+      "id": "to_male",
+      "location": "top_left",
+      "destination_map_id": "life_toilet_male",
+      "destination_entry_id": "from_vestibule",
+      "destination_status": "reserved_interior_not_produced",
+      "facing": "up",
+      "approach_position": [
+        468,
+        370
+      ],
+      "trigger_rect": [
+        407,
+        315,
+        122,
+        22
+      ],
+      "trigger_target": [
+        468,
+        325
+      ],
+      "arrival_position": [
+        468,
+        365
+      ],
+      "arrival_facing": "down",
+      "arrival_clear_rect": [
+        370,
+        315,
+        200,
+        125
+      ],
+      "no_wait_rect": [
+        370,
+        295,
+        200,
+        145
+      ],
+      "visual_door_rect": [
+        380,
+        64,
+        174,
+        218
+      ]
+    },
+    {
+      "id": "to_female",
+      "location": "top_right",
+      "destination_map_id": "life_toilet_female",
+      "destination_entry_id": "from_vestibule",
+      "destination_status": "reserved_interior_not_produced",
+      "facing": "up",
+      "approach_position": [
+        824,
+        370
+      ],
+      "trigger_rect": [
+        763,
+        315,
+        122,
+        22
+      ],
+      "trigger_target": [
+        824,
+        325
+      ],
+      "arrival_position": [
+        824,
+        365
+      ],
+      "arrival_facing": "down",
+      "arrival_clear_rect": [
+        726,
+        315,
+        200,
+        125
+      ],
+      "no_wait_rect": [
+        726,
+        295,
+        200,
+        145
+      ],
+      "visual_door_rect": [
+        736,
+        64,
+        174,
+        218
+      ]
+    }
+  ],
+  "npc_no_wait_regions": [
+    {
+      "id": "to_living_apron",
+      "polygon": [
+        [
+          108,
+          425
+        ],
+        [
+          290,
+          425
+        ],
+        [
+          290,
+          575
+        ],
+        [
+          63,
+          575
+        ]
+      ]
+    },
+    {
+      "id": "to_male_apron",
+      "rect": [
+        370,
+        295,
+        200,
+        145
+      ]
+    },
+    {
+      "id": "to_female_apron",
+      "rect": [
+        726,
+        295,
+        200,
+        145
+      ]
+    },
+    {
+      "id": "cross_room_route",
+      "rect": [
+        180,
+        430,
+        790,
+        115
+      ]
+    }
+  ],
+  "optional_wait_positions": [
+    [
+      290,
+      630
+    ],
+    [
+      1050,
+      630
+    ]
+  ],
+  "portal_behavior": {
+    "visual": "closed_static_door_background",
+    "activation": "on_enter_trigger_while_facing_door",
+    "no_door_animation_in_this_delivery": true,
+    "transition": "fade_to_destination_map",
+    "arrival_cooldown_ms": 700,
+    "rearm": "leave_trigger_before_reentry",
+    "missing_destination": "disable_transition_show_unavailable_game_side",
+    "privacy": "never_render_gender_interior_in_vestibule"
+  },
+  "validation": {
+    "official_sprite_scale": "checked_in_offline_composite",
+    "path_geometry": "checked_offline",
+    "actual_game_navigation": "unverified",
+    "latest_runtime_scale": "unverified",
+    "destination_binding": "provisional",
+    "door_animation": "not_in_scope",
+    "mobile_device": "unverified"
+  }
+}
