@@ -1,3 +1,4 @@
+import { hideWorldScreen, screenShowing, syncWorldScreen } from '../ui/worldscreen';
 import { Sound } from '../audio/audio';
 import { isPrivateRoom, plateOf, refreshHomes } from '../world/rooms';
 import { cellPlates, gateOpen, isCellRoom } from '../world/cells';
@@ -76,6 +77,10 @@ export class FieldScene extends Phaser.Scene {
   private marks: (Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Graphics)[] = [];
   /** リビングのモニターの文字（仮表示） */
   private monitorText: Phaser.GameObjects.Text | null = null;
+  /** 館内スクリーンの画面の範囲（ワールドの px）。中身は ui/worldscreen.ts の DOM の板 */
+  private screenBoard: { x: number; y: number; w: number; h: number } | null = null;
+  /** 館内スクリーンを見せるため、カメラを主人公より上へ寄せている量（ワールドの px。なめらかに変える） */
+  private screenBias = 0;
   /** ゲームホールの鉄格子の左右の扉（開き具合に合わせて絵を替える） */
   private hallGate: { left: Phaser.GameObjects.Image; right: Phaser.GameObjects.Image; step: number } | null = null;
   /** 書斎の隠し本棚の可動棚（world/studyshelf.ts） */
@@ -94,6 +99,8 @@ export class FieldScene extends Phaser.Scene {
 
   create(): void {
     G.field = this;
+    // 館内スクリーンの板は、描画の後（カメラの位置が決まった後）に合わせる
+    this.game.events.on(Phaser.Core.Events.POST_RENDER, () => this.syncScreen());
     this.load.setBaseURL(import.meta.env.BASE_URL);
     fitCameraToReference(this, (view) => {
       this.view = view;
@@ -528,7 +535,8 @@ export class FieldScene extends Phaser.Scene {
       }
       this.marks.push(txt);
       this.monitorText = txt;
-    } else this.monitorText = null;
+      this.screenBoard = { x: x0, y: y0, w, h: hh };
+    } else { this.monitorText = null; this.screenBoard = null; }
     // 遊べる卓など、家具ごと光らせて目立たせる所
     for (const ins of inspectsOf(room, s.flags)) {
       const prop = ins.glow ? furnitureOf(room.id)?.props.find((p) => p.id === ins.glow) : undefined;
@@ -721,6 +729,18 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /** 館内スクリーンの DOM の板を、背景の画面の位置に合わせる（カメラの後で呼ぶ。映す物が無ければ Phaser の文字を出す） */
+  private syncScreen(): void {
+    const b = G.fieldVisible && this.roomId ? this.screenBoard : null;
+    if (!b) { syncWorldScreen(this.roomId, null, { w: 1, h: 1 }); return; }
+    const wv = this.cameras.main.worldView;
+    const cr = this.game.canvas.getBoundingClientRect();
+    const kx = cr.width / (wv.width || 1);
+    const ky = cr.height / (wv.height || 1);
+    syncWorldScreen(this.roomId, { left: cr.left + (b.x - wv.x) * kx, top: cr.top + (b.y - wv.y) * ky, width: b.w * kx, height: b.h * ky }, { w: b.w, h: b.h });
+    this.monitorText?.setVisible(!screenShowing(this.roomId));
+  }
+
   /** 画面上端の帯（HUD）の下端の位置（ワールド座標）。帯が出ていなければ画面の上端 */
   private hudBottom(): number {
     const cam = this.cameras.main;
@@ -787,6 +807,7 @@ export class FieldScene extends Phaser.Scene {
     const s = G.state;
     if (!s || !G.fieldVisible) {
       if (this.roomId) { this.clearRoom(); this.roomId = ''; }
+      hideWorldScreen();
       return;
     }
     const hero = s.actors.hero;
@@ -893,7 +914,17 @@ export class FieldScene extends Phaser.Scene {
       if (this.camRelease <= 0 || Math.abs(tx - this.camTarget.x) + Math.abs(ty - this.camTarget.y) < 2) { this.camRelease = 0; this.camTarget.set(tx, ty); }
       this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
     } else if (hv) {
-      this.camTarget.set(hv.sprite.x, hv.sprite.y - 40);
+      // 館内スクリーンに何か映っている部屋で、スクリーンの近くにいる時は、スクリーン全体が上の帯（HUD）の下に見えるよう少し上を映す
+      const sb = this.screenBoard;
+      let want = 0;
+      if (sb && screenShowing(this.roomId) && hv.sprite.y < sb.y + sb.h + 7 * TILE) {
+        const wv = this.cameras.main.worldView;
+        const top = sb.y - (this.hudBottom() - wv.y) - 8;
+        want = Math.max(0, (hv.sprite.y - 40) - (top + wv.height / 2));
+      }
+      this.screenBias += (want - this.screenBias) * Math.min(1, dt / 250);
+      if (Math.abs(want - this.screenBias) < 0.5) this.screenBias = want;
+      this.camTarget.set(hv.sprite.x, hv.sprite.y - 40 - this.screenBias);
       this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
     }
     void DIRS; void ALL_IDS;

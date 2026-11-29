@@ -163,7 +163,7 @@ function asmAi(v: AsmView, ctx: AiCtx): AsmMove {
 
 export const ASM_ENGINE: MatchEngine<AsmState, AsmMove, AsmView> = {
   id: 'asm',
-  name: 'アセンブル・テスト',
+  name: 'アセンブルパズル',
   kind: 'main',
   minPlayers: 2,
   maxPlayers: 12,

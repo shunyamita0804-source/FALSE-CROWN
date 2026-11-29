@@ -26,7 +26,7 @@ const MARK = '▼';
 /** 自己紹介イベントを最初から最後まで進める。フィールドは表示済みで、全員が集合場所の部屋にいる前提 */
 export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> {
   const s = G.state!;
-  // stay：新しい DAY1。自己紹介の後もホールに残り、そのままアセンブル・テストの案内へ（施設へは歩き出さない）
+  // stay：新しい DAY1。自己紹介の後もホールに残り、そのままアセンブルパズルの案内へ（施設へは歩き出さない）
   const stay = !!opts.stay;
   const room = INTRO.venue.room in ROOMS ? INTRO.venue.room : s.actors.hero.pos.room;
   const ids = introParticipants(s);

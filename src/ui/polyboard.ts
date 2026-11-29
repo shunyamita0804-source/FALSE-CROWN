@@ -26,6 +26,8 @@ export interface PolyBoardOpts {
   readonly?: boolean;
   /** 最初から置いてあるピース */
   placed?: Placement[];
+  /** 効果音を鳴らさない（説明の自動の実演、館内のスクリーン） */
+  mute?: boolean;
 }
 
 export class PolyBoard {
@@ -60,6 +62,10 @@ export class PolyBoard {
     this.draw();
   }
 
+  private se(name: Parameters<typeof Sound.se>[0]): void {
+    if (!this.opts.mute) Sound.se(name);
+  }
+
   setHint(hint: Placement | null): void {
     if (JSON.stringify(hint) === JSON.stringify(this.hint)) return;
     this.hint = hint;
@@ -84,7 +90,7 @@ export class PolyBoard {
     this.draw();
     this.opts.onChange?.(this.placed);
     if (isComplete(this.puzzle, this.placed)) {
-      Sound.se('confirm');
+      this.se('confirm');
       this.el.classList.add('complete');
       this.opts.onComplete?.(this.placed);
     }
@@ -95,7 +101,7 @@ export class PolyBoard {
     if (!canPlace(this.puzzle, this.placed, pl)) return false;
     this.placed = [...this.placed.filter((p) => p.piece !== i), pl];
     this.selected = -1;
-    Sound.se('chip');
+    this.se('chip');
     this.changed();
     return true;
   }
@@ -103,16 +109,31 @@ export class PolyBoard {
   private lift(i: number): void {
     this.placed = this.placed.filter((p) => p.piece !== i);
     this.selected = i;
-    Sound.se('select');
+    this.se('select');
     this.changed();
   }
 
   rotate(i = this.selected): void {
     if (this.locked || i < 0 || this.isPlaced(i)) return;
     this.rot[i] = (this.rot[i] + 1) % 4;
-    Sound.se('select');
+    this.se('select');
     this.draw();
     this.opts.onRotate?.(i);
+  }
+
+  /** 説明の実演：置き場のピースを選んだ状態にする */
+  select(i: number): void {
+    if (this.isPlaced(i)) return;
+    this.selected = i;
+    this.se('select');
+    this.draw();
+  }
+
+  /** 説明の実演：ピースを今の向きで置く（置けなければ false） */
+  place(pl: Omit<Placement, 'rot'>): boolean {
+    const ok = this.tryPlace(pl.piece, pl.x, pl.y);
+    if (ok) this.boardEl.querySelector(`.on-board[data-piece="${pl.piece}"]`)?.classList.add('pb-drop');
+    return ok;
   }
 
   undo(): void {
@@ -124,7 +145,7 @@ export class PolyBoard {
     if (this.locked || !this.placed.length) return;
     this.placed = [];
     this.selected = -1;
-    Sound.se('back');
+    this.se('back');
     this.changed();
   }
 
@@ -194,7 +215,7 @@ export class PolyBoard {
         const ty = Math.floor(p.y);
         const cells = this.cellsOf(this.selected);
         const sel = this.selected;
-        if (!cells.some(([cx, cy]) => this.tryPlace(sel, tx - cx, ty - cy))) Sound.se('error');
+        if (!cells.some(([cx, cy]) => this.tryPlace(sel, tx - cx, ty - cy))) this.se('error');
       }
       return;
     }
@@ -263,14 +284,14 @@ export class PolyBoard {
       else if (this.selected === d.piece) this.rotate(d.piece);
       else {
         this.selected = d.piece;
-        Sound.se('select');
+        this.se('select');
         this.draw();
       }
       return;
     }
     if (d.gx !== undefined && d.gy !== undefined && this.tryPlace(d.piece, d.gx, d.gy)) return;
     // 置けない場所で離した：置き場へ戻る
-    Sound.se('back');
+    this.se('back');
     this.changed();
   }
 
