@@ -1,6 +1,6 @@
 // DAY1 の通し確認（画面操作）。npm run build の後に
 // sh scripts/with-preview.sh node scripts/check-day1.cjs [写真の保存先]
-// タイトル「はじめから」→ 主人公の作成 → 開会式 → 自己紹介 → アセンブル・テスト（新しい DAY1）→ 自由時間 → 集合案内 → 歩いて会場へ → ルール説明 → 作戦時間 → M01 → 結果 → 棟分け → 自由時間 → 監獄マッチ／速報 → 夜 → 消灯 → DAY2 の朝。
+// タイトル「はじめから」→ 主人公の作成 → 開会式 → 自己紹介 → アセンブルパズル（新しい DAY1）→ 自由時間 → 集合案内 → 歩いて会場へ → ルール説明 → 作戦時間 → M01 → 結果 → 棟分け → 自由時間 → 監獄マッチ／速報 → 夜 → 消灯 → DAY2 の朝。
 // 画面のボタンを押して進める。待ち時間の短縮（自由時間の残りを縮める）と、会場までの道順の指示（主人公の歩き）と、M01 の解の読み出しだけは開発版の参照（window.__fc / __fcSlot）を使う。
 // 各場面で、ボタン・文字が画面の外にはみ出していないか、ボタン同士が重なっていないかを確かめる（Playwright の iPhone 横画面相当。実機ではない）。
 const { chromium } = require('playwright');
@@ -72,7 +72,7 @@ const MODE = process.env.MODE || 'win'; // win：M01 を解く（生活棟の日
     if (s && !s.alive && !heroOut) { heroOut = true; await inspect('hero_out'); }
     // 主人公の脱落：脱落の発表のあと、大会の終わり（結末）を経てタイトルへ戻ることを確かめる
     if (heroOut && await page.getByText('はじめから').count() && await page.getByText('はじめから').first().isVisible()) { await inspect('back_to_title'); titleAgain = true; break; }
-    // アセンブル・テスト（新しい DAY1）：CPU と同じ手で解く（指での入力は check-day1proto.cjs で確かめる）
+    // アセンブルパズル（新しい DAY1）：CPU と同じ手で解く（指での入力は check-day1proto.cjs で確かめる）
     if (s && await page.evaluate(() => window.__fcSlot?.id === 'asm' && !!document.querySelector('.pb-board') && window.__fcSlot.state.phase === 'solve')) {
       await inspect('asm_solve'); await page.evaluate(() => window.__fcAuto?.()); await page.waitForTimeout(900); continue;
     }

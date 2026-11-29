@@ -51,7 +51,7 @@ export async function autoAdvance(s: GameState, untilDay: number, untilPhase: Ph
       case 'morning':
         if (!isImplemented(mainMatchId(s, s.day))) return false;
         startMorning(s);
-        // DAY1 試作：自己紹介の後のアセンブル・テスト（CPU だけで進め、最終順位を同点時の優先順位にする）
+        // DAY1 試作：自己紹介の後のアセンブルパズル（CPU だけで進め、最終順位を同点時の優先順位にする）
         if (s.day === 1 && isProto(s) && !s.assembly?.done) { runToEnd(s, assemblySlot(s)); finishAssembly(s); }
         free(phaseDuration('morning'));
         s.phase = 'rules';

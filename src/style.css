@@ -2083,7 +2083,7 @@ body.touch .rl-seg { min-height: 76px; }
 .bc-foot .btn { white-space: nowrap; flex: none; }
 .bc-foot { display: flex; align-items: center; gap: 10px; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 8px; }
 
-/* ---- DAY1 試作：アセンブル・テスト（ui/games/asm.ts） ---- */
+/* ---- DAY1 試作：アセンブルパズル（ui/games/asm.ts） ---- */
 .asm-brief, .asm-result, .cg-brief, .cg-final { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 0; }
 .asm-result { flex-direction: row; align-items: stretch; gap: 26px; padding: 6px 10px; }
 .asm-big, .cg-big { font-family: var(--serif); font-size: 1.6em; color: var(--gold2); letter-spacing: 0.1em; }
@@ -2228,12 +2228,15 @@ button.cg-gate { cursor: pointer; min-height: 220px; }
 .map-room small.map-links { color: #8f9bc0; font-size: 0.82em; margin-top: 2px; max-width: 26em; }
 
 /* 新しい DAY1：スクリーンに注目 → 拡大した説明画面へ（ui/asmbrief.ts） */
-.scr-zoom { display: flex; align-items: flex-start; justify-content: center; background: rgba(0,0,0,0); transition: background 0.9s ease; pointer-events: auto; }
-.scr-zoom-frame { margin-top: 70px; width: 22vw; height: 12vh; border: 2px solid var(--gold2); border-radius: 10px; background: radial-gradient(ellipse at center, rgba(90,120,200,0.55), rgba(10,14,28,0.92)); box-shadow: 0 0 30px rgba(240,210,140,0.7); display: flex; align-items: center; justify-content: center; transition: all 1s cubic-bezier(.2,.8,.2,1); opacity: 0.85; }
-.scr-zoom-title { font-family: var(--serif); color: var(--gold2); letter-spacing: 0.2em; font-size: 0.9em; transition: font-size 1s; white-space: nowrap; }
-.scr-zoom.go { background: rgba(4,6,14,0.85); }
-.scr-zoom.go .scr-zoom-frame { margin-top: 4vh; width: 92vw; height: 88vh; opacity: 1; }
-.scr-zoom.go .scr-zoom-title { font-size: 2.2em; }
+.scr-zoom-shade { position: fixed; inset: 0; z-index: 40; pointer-events: none; background: rgba(4,6,14,0); transition: background 0.9s ease; }
+.scr-zoom-shade.go.in, .scr-zoom-shade.out { background: rgba(4,6,14,0.85); }
+.scr-zoom-shade.go.out { background: rgba(4,6,14,0); }
+.scr-zoom-frame { position: fixed; z-index: 41; pointer-events: none; box-sizing: border-box; border: 2px solid var(--gold2); border-radius: 10px; background: radial-gradient(ellipse at center, rgba(90,120,200,0.55), rgba(10,14,28,0.92)); box-shadow: 0 0 30px rgba(240,210,140,0.7); display: flex; align-items: center; justify-content: center; transition: left 0.9s cubic-bezier(.2,.8,.2,1), top 0.9s cubic-bezier(.2,.8,.2,1), width 0.9s cubic-bezier(.2,.8,.2,1), height 0.9s cubic-bezier(.2,.8,.2,1), opacity 0.9s; opacity: 0.9; }
+.scr-zoom-frame.out.go { opacity: 0.3; }
+.scr-zoom-title { font-family: var(--serif); color: var(--gold2); letter-spacing: 0.2em; font-size: 16px; transition: font-size 0.9s; white-space: nowrap; }
+.scr-zoom-frame.in.go .scr-zoom-title { font-size: 40px; }
+.scr-zoom-frame.out .scr-zoom-title { font-size: 40px; }
+.scr-zoom-frame.out.go .scr-zoom-title { font-size: 14px; }
 /* 各ラウンドの開始前のカウントダウン（ui/games/asm.ts） */
 .asm-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(4,6,14,0.6); z-index: 5; }
 .asm-count b { font-family: var(--serif); font-size: 7em; color: var(--gold2); text-shadow: 0 0 24px rgba(240,210,140,0.8); animation: asm-pop 0.9s ease-out; }
@@ -2300,3 +2303,77 @@ button.cgv-head:active { transform: scale(0.97); }
 .cgv-stage.practice .cgv-banner { right: 220px; }
 .cgv-hl { position: relative; z-index: 2; box-shadow: 0 0 0 4px var(--gold2), 0 0 26px rgba(216,178,90,0.75) !important; border-radius: 10px; animation: vtPulse 1.2s ease-in-out infinite; }
 .cgv-head.cgv-hl, .cgv-banner.cgv-hl { position: absolute; }
+
+/* ---- 館内の大型スクリーン（ui/worldscreen.ts）：背景の暗い画面の上に重ねる DOM の板。大きさはワールドの px で組み、倍率で合わせる ---- */
+#world-screen { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; display: none; }
+#world-screen.on { display: block; }
+.ws-inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #e8eefc; font-family: var(--sans, "Noto Sans JP", sans-serif); font-size: 22px; animation: wsOn 0.5s ease-out; }
+@keyframes wsOn { from { opacity: 0; filter: brightness(2.2); } to { opacity: 1; filter: none; } }
+.ws-inner > * { animation: wsOn 0.4s ease-out; }
+.ws-asm { display: flex; align-items: center; justify-content: flex-start; gap: 52px; width: 100%; height: 100%; padding: 0 36px 0 70px; box-sizing: border-box; background: radial-gradient(ellipse at center, rgba(40,70,150,0.38), rgba(5,8,20,0) 72%); }
+.ws-title { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.ws-title small { font-size: 20px; color: #9fb4e0; letter-spacing: 0.12em; }
+.ws-title b { font-family: var(--serif); font-size: 66px; line-height: 1.05; color: #f1d88a; letter-spacing: 0.08em; text-shadow: 0 0 18px rgba(240,210,140,0.55); white-space: nowrap; }
+.ws-side { display: flex; align-items: center; gap: 22px; }
+.ws-side .pb { gap: 14px; }
+.ws-side .pb-right { width: 190px; gap: 6px; }
+.ws-side .pb-slot { min-height: 52px; padding: 3px; }
+.ws-side .pb-ctl .btn { font-size: 16px; padding: 4px 10px; min-height: 0; }
+.ws-side .asmv-auto { flex-direction: row; gap: 16px; }
+.ws-side .asmv-strip { flex-direction: column; gap: 4px; }
+.ws-side .asmv-strip .asmv-arrow { display: none; }
+.ws-side .asmv-stage { padding: 3px 12px; font-size: 18px; }
+.ws-facts { gap: 18px; }
+.ws-fact { display: flex; flex-direction: column; align-items: center; padding: 10px 24px; border: 2px solid rgba(240,210,140,0.55); border-radius: 12px; background: rgba(10,16,36,0.6); }
+.ws-fact small { font-size: 20px; color: #9fb4e0; }
+.ws-fact b { font-size: 40px; color: #fff; white-space: nowrap; }
+.ws-plus { font-size: 40px; color: #f1d88a; }
+.ws-big { font-family: var(--serif); font-size: 52px; color: #f1d88a; letter-spacing: 0.1em; }
+
+/* ---- アセンブルパズルの説明（ui/asmvoiced.ts） ---- */
+.asmv-lead { font-size: 1.5em; font-weight: 700; color: #f6e7b8; letter-spacing: 0.04em; text-align: center; }
+.asmv-auto { display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: none; }
+.asmv-auto .pb-right { width: 240px; }
+.asmv-strip { display: flex; align-items: center; gap: 10px; }
+.asmv-stage { display: flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 999px; border: 2px solid rgba(255,255,255,0.25); color: #c9d3ea; transition: all 0.25s; white-space: nowrap; }
+.asmv-stage b { display: inline-flex; width: 1.3em; height: 1.3em; border-radius: 50%; background: rgba(255,255,255,0.15); align-items: center; justify-content: center; font-size: 0.8em; }
+.asmv-stage.asmv-on { border-color: var(--gold2); color: #fff; background: rgba(240,210,140,0.18); box-shadow: 0 0 12px rgba(240,210,140,0.5); }
+.asmv-arrow { color: var(--gold2); font-size: 1.1em; }
+.asmv-press { box-shadow: 0 0 0 3px var(--gold2), 0 0 16px rgba(240,210,140,0.8) !important; transform: scale(0.94); }
+.pb-drop { animation: pbDrop 0.35s ease-out; }
+@keyframes pbDrop { from { transform: translateY(-18px) scale(1.06); opacity: 0.4; } to { transform: none; opacity: 1; } }
+.asmv-flow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.asmv-btn { padding: 6px 20px; border-radius: 8px; background: var(--gold2); color: #1a1408; font-weight: 700; }
+.asmv-count { font-size: 1.4em; color: #fff; letter-spacing: 0.06em; }
+.asmv-round { display: flex; flex-direction: column; align-items: center; padding: 10px 16px; border: 2px solid rgba(255,255,255,0.25); border-radius: 10px; }
+.asmv-round b { font-size: 1.05em; }
+.asmv-round small { font-size: 0.75em; color: #b9c4dd; }
+.asmv-round.final { border-color: var(--gold2); background: rgba(240,210,140,0.12); }
+.asmv-plus { font-size: 1.2em; color: #c9d3ea; }
+
+/* ---- 生活棟リビングのスクリーン（ui/broadcast.ts。910×233） ---- */
+.ws-bc { width: 100%; height: 100%; box-sizing: border-box; padding: 14px 26px; display: flex; flex-direction: column; justify-content: center; gap: 10px; background: radial-gradient(ellipse at center, rgba(40,60,130,0.35), rgba(5,8,20,0) 75%); }
+.ws-bc.before { flex-direction: row; align-items: center; justify-content: center; gap: 34px; }
+.ws-emblem { width: 150px; height: 150px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(240,210,140,0.45)); }
+.ws-emblem.none { display: flex; align-items: center; justify-content: center; font-size: 90px; color: #f1d88a; }
+.ws-bc-text { display: flex; flex-direction: column; gap: 6px; }
+.ws-bc-text small { font-size: 22px; color: #9fb4e0; letter-spacing: 0.12em; }
+.ws-bc-text b { font-family: var(--serif); font-size: 52px; color: #f1d88a; white-space: nowrap; }
+.ws-bc-text span { font-size: 22px; color: #e8eefc; }
+.ws-bc-head { display: flex; align-items: center; gap: 16px; font-size: 26px; white-space: nowrap; }
+.ws-bc-head b { font-family: var(--serif); color: #f1d88a; font-size: 32px; }
+.ws-bc-stage { margin-left: auto; color: #cfe2ff; }
+.ws-live, .ws-done { font-weight: 800; font-size: 20px; letter-spacing: 0.1em; color: #fff; background: #c8323c; border-radius: 6px; padding: 2px 12px; animation: bcBlink 1.6s ease-in-out infinite; }
+.ws-done { background: #4c5f8f; animation: none; }
+.ws-bc-row { display: flex; justify-content: center; gap: 12px; flex-wrap: nowrap; }
+.ws-bc-p { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; flex: 1 1 0; max-width: 104px; padding: 6px 4px; border-radius: 10px; background: rgba(255,255,255,0.05); }
+.ws-bc-face { width: 64px; height: 64px; }
+.ws-bc-nm { font-size: 17px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-bc-p b { font-size: 20px; color: #fff; font-variant-numeric: tabular-nums; }
+.ws-bc-p em { font-style: normal; font-size: 15px; color: #ff9aa2; }
+.ws-bc-no { position: absolute; left: 6px; top: 4px; font-style: normal; font-size: 18px; font-weight: 800; color: #f1d88a; }
+.ws-bc-p.last { background: rgba(200,50,60,0.16); }
+.ws-bc-p.out { background: rgba(200,50,60,0.28); }
+.ws-bc-p.out .ws-bc-face { filter: grayscale(1) brightness(0.7); }
+.bc-emblem { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; margin-right: 6px; }
+.bc-tag2 { font-family: system-ui, sans-serif; font-size: 0.7em; font-weight: 700; color: #fff; background: #4c5f8f; border-radius: 4px; padding: 1px 6px; letter-spacing: 0.08em; }

@@ -171,7 +171,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
     /** 進行の声：終わりの声は 1 回だけ。時間切れの声が鳴っていれば、その後に続ける */
     let endSaid = false;
     let voiceChain: Promise<unknown> = Promise.resolve();
-    const title = h('div', { class: 'match-title' }, emblem(slot.id, 'match-emblem'), `${slot.id === 'tiebreak' ? '' : slot.id.toUpperCase() + '　'}${engine.name}`);
+    const title = h('div', { class: 'match-title' }, emblem(slot.id, 'match-emblem'), `${slot.id === 'tiebreak' || slot.id === 'asm' ? '' : slot.id.toUpperCase() + '　'}${engine.name}`);
     const stageEl = h('div', { class: 'match-stage' });
     const timerEl = h('div', { class: 'match-timer' });
     const gaugeClip = h('div', { class: 'gauge-clip' }, h('div', { class: 'gauge-fill' }));
@@ -318,7 +318,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
           stageKey = key;
           stageTime = st.time ?? 0;
           // 制限時間のある解答（1 分以上）が始まる時だけ、開始の帯を短く出す（手番ごとの短い時間では出さない）
-          // アセンブル・テストは盤面が出た瞬間から計るので、盤面を隠す帯は出さない（ラウンドは説明の画面で出している）
+          // アセンブルパズルは盤面が出た瞬間から計るので、盤面を隠す帯は出さない（ラウンドは説明の画面で出している）
           if (!first && stageTime >= 60_000 && slot.id !== 'asm' && engine.pending(slot.state).includes('hero')) fxPop('round_start', st.label, 1400);
           if (!(first && slot.stageLeft > 0 && slot.stageLeft <= stageTime)) slot.stageLeft = stageTime;
           ui.local = {};
