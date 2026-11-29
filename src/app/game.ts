@@ -21,7 +21,7 @@ import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, startMorning } from '../core/tournament';
 import { scheduleFor } from '../data/config';
 import { INTRO } from '../core/introduction';
-import { asmBriefing, asmBriefingEnd, asmScreenOff } from '../ui/asmbrief';
+import { asmBriefing, asmBriefingEnd, asmScreenOff, releaseZoom } from '../ui/asmbrief';
 import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, splitByPriority, usesTiePriority } from '../core/day1proto';
 import type { GameState, MatchSlot, Phase } from '../core/types';
 import { arrangeGroups, newStrategy, strategyEnabled, type StrategyState } from '../core/strategy';
@@ -185,6 +185,10 @@ export const G = {
     if (!curfew) clockEvents(s, before, clockMinutes(s));
     const hero = s.actors.hero;
     moveActor(s, hero, dt, speedOf('hero'));
+    // 扉を通らずに部屋が変わった（集合・競技の後に移された等）時も、その部屋の曲にする（無音のままにしない）
+    if (hero.pos.room !== bgmRoom && !G.hall && !G.strategy) setFieldBgm();
+    // 監獄マッチの速報中にリビングへ入った：まだリビングで合図を聞いていなければ鳴らす
+    if (s.phase === 'watch' && hero.pos.room === 'dining' && !s.flags[`watchChime:${s.day}`] && !anyModal()) { s.flags[`watchChime:${s.day}`] = true; Sound.chime(0.8); }
     const key = `${hero.pos.room}:${hero.pos.x},${hero.pos.y}`;
     if (key !== lastStepKey) {
       if (lastStepKey && lastStepKey.split(':')[0] === hero.pos.room) Sound.se('step', { gap: 150 });
@@ -498,15 +502,22 @@ function onBrainEvent(e: BrainEvent): void {
   }
 }
 
+/** 3F リビングとトイレ・シャワー（前室・男女の中）は同じ曲を続けて鳴らす（本人の指示 2026-11-30） */
+const LIVING_ROOM_BGM = /^(dining|toilet_(vestibule|male|female)|shower_(vestibule|male|female))$/;
+/** 最後に BGM を合わせた時の主人公の部屋（扉を通らずに移った時も曲を合わせるため） */
+let bgmRoom = '';
+
 /** 場所に応じたフィールド BGM */
 export function setFieldBgm(): void {
   const s = G.state;
   if (!s) return;
   const room = ROOMS[s.actors.hero.pos.room];
+  bgmRoom = room.id;
   let id: BgmId = 'living';
   if (room.area === 'secret') id = 'hidden';
   else if (room.area === 'prison') id = 'prison';
   else if (s.phase === 'strategy' || s.phase === 'rules' || s.phase === 'gather') id = 'match_main';
+  else if (LIVING_ROOM_BGM.test(room.id)) id = 'living_room';
   else if (isPrivateRoom(room.id) && !isCell(room.id)) id = 'room';
   else if (room.id === 'living_hallway') id = 'corridor';
   else if (room.id.endsWith('lounge')) id = 'lounge';
@@ -794,7 +805,7 @@ async function runAssembly(): Promise<void> {
   if (!s.flags.asmRulesSeen) {
     // ホールで進行役の短い案内 → スクリーンに注目 → 拡大した説明画面（本人の指摘 2026-11-29）
     const inHall = s.actors.hero.pos.room === 'main_arena';
-    if (inHall) { showField(true); await asmBriefing(); }
+    if (inHall) { showField(true); await asmBriefing(); releaseZoom(); }
     await G.ui.rulesScreen('asm', { prison: false });
     if (inHall) await asmBriefingEnd();
     s.flags.asmRulesSeen = true;
@@ -1172,7 +1183,11 @@ async function step(s: GameState): Promise<boolean> {
       await fade(false);
       if (!s.seen.includes(`watch@${s.day}`)) {
         s.seen.push(`watch@${s.day}`);
-        Sound.se('gong');
+        // 監獄マッチの始まりの合図（本人の指示 2026-11-30：リビングにいると注目されるように）。館内放送のチャイム。
+        // リビングでは大きく、生活棟のほかの部屋では少し小さく聞こえる
+        const here = ROOMS[s.actors.hero.pos.room];
+        Sound.chime(here.id === 'dining' ? 1 : here.area === 'living' ? 0.55 : 0.35);
+        if (here.id === 'dining') s.flags[`watchChime:${s.day}`] = true;
         const go = await choose(t('bc.startTitle'), t('bc.startText', { match: engineOf(b.match).name }), [
           { label: t('bc.goWatch'), value: true, kind: 'primary' },
           { label: t('bc.skipWatch'), value: false },

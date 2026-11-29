@@ -7,6 +7,7 @@
  * - 制限時間は競技の段階の時間（matchui の計時）。準備完了で短縮できる。時間が来たら会話を切り上げ、操作に集中する段階へ進む。
  * - 練習卓（大会の写し）では使わない（競技の画面だけで遊ぶ）。
  */
+import { countdownSe } from '../audio/countdown';
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
 import type { MatchSlot } from '../core/types';
@@ -130,6 +131,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       const left = Math.max(0, opts.left());
       timeEl.textContent = fmtTime(left);
       timeEl.classList.toggle('low', left < 10_000);
+      countdownSe('hall', left);
       (gauge.firstChild as HTMLElement).style.width = `${opts.total > 0 ? Math.max(0, Math.min(1, left / opts.total)) * 100 : 0}%`;
       const isReady = !!hooks.isReady?.();
       (ready.firstChild as HTMLElement).textContent = t(isReady ? 'hall.unready' : 'hall.ready');

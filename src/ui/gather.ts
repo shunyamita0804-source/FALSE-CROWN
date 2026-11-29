@@ -7,6 +7,7 @@
  * - 手帳・アイテム・設定は使える（開いている間は全員が止まる。今の時計と同じ）。
  * - NPC に話しかけると、通常の会話メニューではなく短い一言（ui はこの下の gatherTalk）。
  */
+import { countdownSe } from '../audio/countdown';
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
 import { shortName } from '../core/state';
@@ -135,6 +136,7 @@ export function runGather(g: GatherState): Promise<void> {
     const render = () => {
       timeEl.textContent = fmtTime(g.left);
       timeEl.classList.toggle('low', g.left <= 20_000);
+      countdownSe('gather', g.left);
       destEl.textContent = t('gather.dest', { room: venueName() });
       const here = s.actors.hero.pos.room;
       ctx.next = heroNextDoor(s, g);

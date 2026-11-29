@@ -3,6 +3,7 @@
  * 「プレイヤーに見えてよい情報（engine.view('hero')）」を描画して入力を渡すだけ。
  * NPC の手は core/runner.ts が、本人の view だけを渡して決める。
  */
+import { countdownSe } from '../audio/countdown';
 import { G } from '../app/game';
 import { sceneFor } from './scene';
 import { announce } from '../audio/announce';
@@ -348,7 +349,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       if (releaseNpcs(false)) { sync(); return; }
       const before = slot.stageLeft;
       slot.stageLeft -= 200;
-      if (slot.stageLeft <= 10_000 && Math.ceil(before / 1000) !== Math.ceil(slot.stageLeft / 1000) && slot.stageLeft > 0) Sound.se('tick');
+      if (Math.ceil(before / 1000) !== Math.ceil(slot.stageLeft / 1000)) countdownSe('stage', slot.stageLeft);
       if (slot.stageLeft <= 0) {
         // 時間切れ：事前に明示した既定の合法手になる
         // 会場の時間（相談）の終わりは「締切」。選んだ手はそのまま使うので「既定の手」とは言わない

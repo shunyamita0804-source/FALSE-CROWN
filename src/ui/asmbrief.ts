@@ -10,7 +10,7 @@ import { G } from '../app/game';
 import { Sound } from '../audio/audio';
 import { t } from '../i18n/i18n';
 import { asmScreen } from './asmvoiced';
-import { closeLayer, h, openLayer } from './dom';
+import { closeLayer, h, openLayer, topLayer } from './dom';
 import { playStory } from './screens';
 import { VT_STEP_EVENT } from './voicetut';
 import { screenRect, setScreenProvider } from './worldscreen';
@@ -74,6 +74,30 @@ function introVoice(key: 'brief'): Promise<number> {
   });
 }
 const assetFiles = new Set(availableAssets());
+/** 題名の演出の後に残している暗い幕（説明の画面が開いたら消す） */
+let pending: { shade: HTMLElement; layer: ReturnType<typeof openLayer> } | null = null;
+
+/**
+ * 題名の演出の後、次の画面（ルール説明）が開いたのを確かめてから暗い幕を消す（最大 3 秒待つ）。
+ * 次の画面を開く直前に呼ぶ（await しない）。
+ */
+export function releaseZoom(): void {
+  const p = pending;
+  pending = null;
+  if (!p) return;
+  const t0 = performance.now();
+  const iv = setInterval(() => {
+    const top = topLayer();
+    const opened = !!top && top !== p.layer;
+    if (!opened && performance.now() - t0 < 3000) return;
+    clearInterval(iv);
+    closeLayer(p.layer);
+    p.shade.style.transition = 'background 0.35s ease';
+    p.shade.classList.remove('go', 'in');
+    p.shade.style.background = 'rgba(4,6,14,0)';
+    setTimeout(() => p.shade.remove(), 400);
+  }, 50);
+}
 /** 導入の声が言い終わる時刻（performance.now） */
 let voiceEnd = 0;
 
@@ -128,9 +152,13 @@ function screenZoom(title: string, dir: 'in' | 'out'): Promise<void> {
       Sound.se('gong');
       // ④ 見せる（導入の声がまだ続いていれば、言い終わるまで）
       await wait(Math.max(1900, 600 + letters.length * 90, voiceEnd - performance.now() + 300));
+      // 説明の画面へ切り替える：題名だけ消し、暗い幕は説明の画面が開くまで残す（間にフィールドが一瞬見えてちらつかないように。
+      // 本人の指摘 2026-11-30「説明への切り替えがやや不安定」）。幕は releaseZoom() が説明の画面が開いたのを見てから消す
       frame.classList.add('leave');
       await wait(350);
-      finish();
+      frame.remove();
+      pending = { shade, layer };
+      resolve();
     })();
   });
 }
