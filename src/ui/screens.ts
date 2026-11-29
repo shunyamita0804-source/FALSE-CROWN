@@ -3,6 +3,7 @@
  * ここは表示と入力だけを担当し、勝敗や関係の計算はしない。
  * 手帳には「プレイヤーが知っていること」だけを表示する（NPC の内部値や未発見の情報は出さない）。
  */
+import { usesTiePriority } from '../core/day1proto';
 import { CORE01, EVIDENCE, LETTERS } from '../story/hiddendata';
 import { isPrivateRoom, knockable, roomTitle } from '../world/rooms';
 import { CHANNEL, fullUnlocked, Purchase } from '../app/entitlement';
@@ -600,7 +601,10 @@ export function rulesScreen(matchId: string, opts: { prison: boolean }): Promise
   // v11 の競技は、図と練習で段階的に説明する
   // 音声付きの説明がある競技は、説明の声が最初に名前を言うので重ねない
   if (!(matchId in VOICED)) announce('rules');
-  if (hasGuide(matchId)) return tutorialScreen(matchId, { cutNote: t(opts.prison ? 'rules.prisonCut' : 'rules.mainCut', { n: scheduleFor(G.state?.day ?? 1).prison }), scene: sceneFor(matchId) });
+  // アセンブル・テストの優先順位を同点に使う競技は、そのことを説明に出す（クラウン・ゲートは説明の本文に入っている）
+  const prio = !!G.state && matchId !== 'cg' && usesTiePriority(G.state, matchId, opts.prison ? 'prison' : 'main');
+  const cut = t(opts.prison ? 'rules.prisonCut' : 'rules.mainCut', { n: scheduleFor(G.state?.day ?? 1).prison });
+  if (hasGuide(matchId)) return tutorialScreen(matchId, { cutNote: matchId === 'asm' ? t('asm.prioNote') : prio ? `${cut}　${t('rules.tiePrio')}` : cut, scene: sceneFor(matchId) });
   const eng = MATCHES[matchId];
   const g = GUIDE[matchId];
   return new Promise((resolve) => {
@@ -614,7 +618,7 @@ export function rulesScreen(matchId: string, opts: { prison: boolean }): Promise
         h('div', { class: 'col grow', style: 'gap:6px' }, h('div', { class: 'text' }, eng.summary), g ? h('div', { class: 'note-box' }, h('b', { class: 'gold' }, t('rules.goal')), '　', g.goal, h('br'), h('b', { class: 'gold' }, t('rules.attention')), '　', g.attention) : null)),
       ...eng.rules.map((r, i) => h('div', { class: 'entry' }, `${i + 1}. ${r}`)),
       h('div', { class: 'note-box' }, t(opts.prison ? 'rules.prisonCut' : 'rules.mainCut', { n: scheduleFor(G.state?.day ?? 1).prison })),
-      h('div', { class: 'note-box' }, t('rules.tie')),
+      h('div', { class: 'note-box' }, t(prio ? 'rules.tiePrio' : 'rules.tie')),
     ]);
     layer = openLayer(h('div', { class: `overlay ${G.fieldVisible ? '' : 'solid'}` }, panel(`${matchId.toUpperCase()}　${eng.name}`, body, { wide: true, footer: button(t('rules.ok'), done, { kind: 'primary', autofocus: true }) })), { onCancel: undefined, pausesClock: true, name: 'rules' });
   });

@@ -29,6 +29,8 @@ export interface HallCommand { label: string; icon?: string; run: (api: HallTalk
 export interface HallHooks {
   /** 上の帯の題（例：第 2 期　相談） */
   title(): string;
+  /** スクリーンのボタンの文字（無ければ共通の文字） */
+  screenLabel?: string;
   /** 帯の下の短い案内（届いた誘いなど）。3 行まで */
   notes(): string[];
   /** NPC を動かす（毎フレーム） */
@@ -88,7 +90,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     const note = h('div', { class: 'strat-note' });
     let done = false;
     let busyScreen = false;
-    const screenBtn = button(t('hall.screen'), async () => {
+    const screenBtn = button(hooks.screenLabel ?? t('hall.screen'), async () => {
       if (busyScreen) return;
       busyScreen = true;
       try { await opts.screen(); } finally { busyScreen = false; }

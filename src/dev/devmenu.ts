@@ -92,6 +92,20 @@ export function devMenu(): Promise<GameState | null> {
       }
       done(s);
     };
+    /** DAY1 試作の大会（DAY1 のメインをクラウン・ゲートに差し替え、自己紹介の後にアセンブル・テスト）。本番の日程・抽選は変えない */
+    const protoState = (from: 'intro' | 'test'): GameState => {
+      const s = fresh();
+      s.flags.proto = 'day1';
+      if (s.lineup) s.lineup.main[0] = 'cg';
+      s.phase = 'morning';
+      if (from === 'intro') delete s.flags.introDone;
+      return s;
+    };
+    const protoAt = async (phase: Phase) => {
+      const s = protoState('test');
+      if (!(await autoAdvance(s, 1, phase, { free: true }))) { await alertDialog('開始できません', 'DAY1 の試作を進められませんでした。'); return; }
+      done(s);
+    };
     /** 決勝の結末の検証。DAY11 の順位発表から始め、順位と約束の記録を検証用に置き換える */
     const finalCase = async (kind: 'win' | 'lone' | 'bond' | 'lose' | 'true' | 'loseReady') => {
       let s = fresh();
@@ -197,6 +211,13 @@ export function devMenu(): Promise<GameState | null> {
             s.phase = 'morning';
             done(s);
           }, { small: true }),
+        ),
+        h('h4', { class: 'gold' }, 'DAY1 試作：自己紹介 → アセンブル・テスト 3 ラウンド → 最終順位 → 交流の自由時間 → クラウン・ゲート → 結果・報酬・棟分け（docs/day1_proto.md）'),
+        h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
+          button('DAY1 試作を自己紹介から', () => done(protoState('intro')), { small: true }),
+          button('DAY1 試作をアセンブル・テストから', () => done(protoState('test')), { small: true }),
+          button('DAY1 試作をクラウン・ゲートのルール説明から（テストは CPU で済ませる）', () => void protoAt('rules'), { small: true }),
+          button('クラウン・ゲートを練習卓で（会場なし・記録なし）', () => void testMatch('cg'), { small: true }),
         ),
         h('h4', { class: 'gold' }, '新しいメインマッチの試作：市場予測（その日のメインを差し替え。ルール説明 → 作戦時間 → 競技）'),
         h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' }, [[1, 12], [3, 10], [5, 8], [7, 6], [9, 4], [10, 3]].map(([d, n]) => button(`DAY${d}（${n} 人）で市場予測`, () => void startAt(d, 'rules', undefined, 'mk'), { small: true }))),

@@ -21,6 +21,7 @@ import { applyUiAssets } from './assets/registry';
 import { Sound } from './audio/audio';
 import { BACKGROUND_COLOR } from './config/display';
 import { newGame, transfer } from './core/state';
+import { useNewDay1 } from './core/day1proto';
 import type { GameState } from './core/types';
 import { installNativeResolution } from './display/viewport';
 import { t } from './i18n/i18n';
@@ -125,7 +126,8 @@ async function boot(): Promise<void> {
       const opt = await screens.newGameScreen();
       if (!opt) continue;
       deleteSave();
-      state = newGame(opt);
+      // DAY1 は新しい流れ（自己紹介 → アセンブル・テスト → 交流 → クラウン・ゲート）
+      state = useNewDay1(newGame(opt));
     } else if (import.meta.env.VITE_CHANNEL !== 'product') {
       // 製品版ビルドではこの分岐ごと取り除かれ、開発者メニューのコードは含まれない
       const { devMenu } = await import('./dev/devmenu');

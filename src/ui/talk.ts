@@ -28,6 +28,7 @@ import { bgClueToTell, syncClues } from '../story/backgames';
 import { bust, icon, setBust } from './art';
 import { button, choose, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Layer } from './dom';
 import { pieces } from './screens';
+import { gateLine, isProto, popularity, testTalk } from '../core/day1proto';
 
 const EXPR: Partial<Record<LineKey, string>> = {
   accept: 'smile', gift_received: 'smile', promise_fulfilled: 'smile', trust_high: 'smile',
@@ -378,6 +379,22 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       }
     };
 
+    /**
+     * DAY1 試作：アセンブル・テストの成績の話（交流の自由時間）。成績はパズルの実績で、全競技の強さや信用までは分からない。
+     * 勧誘は今までの緩い約束（次は協力しよう）。受けるかは相手しだいで、声のかかっている人ほど慎重になる。
+     */
+    const testTalkMenu = async () => {
+      const lines = testTalk(s, npc);
+      raw(lines.join('\n'), 'normal');
+      const pick = await choose<'pledge' | null>(t('talk.testTitle'), t('talk.testNote'), [
+        { label: t('talk.testRecruit'), value: 'pledge', kind: 'primary', disabled: !!pledged(s, 'hero', npc) },
+        { label: t('common.close'), value: null },
+      ], { cancel: null, pauses: false });
+      if (pick !== 'pledge') return;
+      if (popularity(s, npc) >= 3 && rel(s, npc, 'hero').trust < 60) { raw(gateLine(npc, 'test_busy'), 'think'); return; }
+      if (await negotiate({ kind: 'pledge', from: 'hero', to: npc, payNow: 0, payOnSuccess: 0, untilDay: s.day + 2 })) line('pledge_ok');
+    };
+
     // ---- 作戦時間（ルール説明の後）と、M01 の休憩の会話（競技用コマンド。試作） ----
     const strat = !inMatch ? G.strategy : null;
     const v2 = !!strat || (!!inMatch && !!talkRule(inMatch.id).breakTalk);
@@ -567,6 +584,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         // v10：公の場と個室で主メニューが変わる。個室でも第三者がいれば公の場と同じ扱い
         const following = A.goal?.kind === 'follow' && A.goal.target === 'hero';
         add(t('talk.smalltalk'), smalltalk);
+        if (isProto(s) && s.day === 1 && s.tiePriority && !s.today.mainRanking) add(t('talk.testTalk'), testTalkMenu, 'help');
         add(t('talk.info'), infoMenu, 'rumor');
         add(t('talk.trade'), tradeMenu);
         add(t('talk.treaty'), treatyMenu, 'alliance');
@@ -584,7 +602,8 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     const incoming = async (p: Proposal) => {
       const priceIn = Math.max(0, -p.payNow);
       const offerOut = Math.max(0, p.payNow);
-      if (p.kind === 'pledge') line('pledge_offer');
+      if (p.kind === 'pledge' && isProto(s) && s.day === 1 && s.tiePriority && !s.today.mainRanking) raw(`${testTalk(s, npc)[0]}\n${gateLine(npc, 'test_recruit')}`, 'normal');
+      else if (p.kind === 'pledge') line('pledge_offer');
       else if (p.kind === 'alliance') line('alliance_offer');
       else if (p.kind === 'nonaggression') line('propose_nap');
       else if (p.kind === 'info_sell') line('info_offer', { x: String(priceIn) });

@@ -20,6 +20,7 @@ import { ROOMS, inspectsOf } from '../world/maps';
 import { nearestFree, roomRoute } from '../world/path';
 import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { reserveSeat, seatOf, seatTile, sitDown, standUp, sweepSeats, freeSeats } from '../world/seats';
+import { testAppeal } from '../core/day1proto';
 import type { Seat } from '../world/furniture';
 import { absorb, accuse, commit, counterRounds, evaluate, perceivedStrength, type Proposal } from './negotiation';
 import { wantedPartners } from './group';
@@ -77,8 +78,10 @@ function talkUtility(state: GameState, a: NpcId, b: CharId): number {
   const sellable = Object.keys(state.actors[a].knows).filter((k) => !state.actors[b].knows[k] && (state.infos[k]?.value ?? 0) >= 1 && state.infos[k]?.source !== 'public').length;
   const piece = Math.min(20, sellable * 6) * (NPC_BY_ID[a].personality.greed / 100);
   const relation = 20 + r.like * 0.4 + (r.trust - 40) * 0.3 + r.debt * 0.2;
+  // DAY1 試作：アセンブル・テストの成績（パズルの実績）。重みは小さく、声のかかっている人ほど下がる（core/day1proto.ts）
+  const test = testAppeal(state, a, b) * 18;
   const risk = r.hostility * 0.6 + Math.max(0, r.wary - 40) * 0.5;
-  return 0.38 * survival * w.survival + 0.22 * future * w.futureAdvantage + 0.13 * piece * w.pieceValue + 0.12 * relation * w.relationship - 0.22 * risk * w.risk;
+  return 0.38 * survival * w.survival + 0.22 * future * w.futureAdvantage + 0.13 * piece * w.pieceValue + 0.12 * relation * w.relationship - 0.22 * risk * w.risk + test;
 }
 
 function reachable(state: GameState, a: Actor, room: string): number | null {
@@ -453,7 +456,7 @@ export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, 
   if (mode === 'life') {
     if (!pledged(state, a, b) && !allied(state, a, b) && r.hostility < 40) {
       const strength = perceivedStrength(state, b);
-      let u = need * 50 + r.like * 0.5 + (r.trust - 40) * 0.6 + strength * 15 - r.wary * 0.3;
+      let u = need * 50 + r.like * 0.5 + (r.trust - 40) * 0.6 + strength * 15 - r.wary * 0.3 + testAppeal(state, a, b) * 20;
       if (def.rules.requireRational) u += (strength - 0.5) * 40 - 8;
       opts.push({ u, p: { ...base, kind: 'pledge', untilDay: state.day + 2 } });
     }

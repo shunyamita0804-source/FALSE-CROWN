@@ -19,6 +19,7 @@ import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, startMorning } from '../core/tournament';
 import { scheduleFor } from '../data/config';
 import { INTRO } from '../core/introduction';
+import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, splitByPriority, usesTiePriority } from '../core/day1proto';
 import type { GameState, MatchSlot, Phase } from '../core/types';
 import { arrangeGroups, newStrategy, strategyEnabled, type StrategyState } from '../core/strategy';
 import type { CharId, NpcId } from '../data/characters';
@@ -760,17 +761,46 @@ async function banner(text: string): Promise<void> {
   await alertDialog(text, '', t('common.next'), true);
 }
 
+/**
+ * DAY1 試作：アセンブル・テスト（core/day1proto.ts）。説明 → 3 ラウンド → 最終順位の発表。
+ * 途中で閉じても、保存したテストの試合から続ける。最終順位は大会中の同点時の優先順位として保存する。
+ */
+async function runAssembly(): Promise<void> {
+  const s = G.state!;
+  showField(false);
+  Sound.bgm('match_main');
+  if (!s.flags.asmRulesSeen) {
+    await G.ui.rulesScreen('asm', { prison: false });
+    s.flags.asmRulesSeen = true;
+    save();
+  }
+  const slot = assemblySlot(s);
+  save();
+  await G.ui.playMatch(slot);
+  finishAssembly(s);
+  save();
+  Sound.se('gong');
+  await alertDialog(t('asm.afterTitle'), t('asm.afterText'), t('common.next'), true);
+  showField(true);
+  setFieldBgm();
+}
+
 async function playAndRank(slot: MatchSlot): Promise<{ ranking: CharId[]; scores: Partial<Record<CharId, number>>; notes: string[] }> {
   const s = G.state!;
   const engine = engineOf(slot.id);
   if (slot.players.includes('hero')) await G.ui.playMatch(slot);
   else runToEnd(s, slot);
   const notes: string[] = [];
-  const ranking = await resolveTies(s, engine.ranking(slot.state), (tb) => G.ui.playMatch(tb), (e) => {
+  // 同点：競技の主得点 → 既存の副得点（ここまでが engine.ranking）→ アセンブル・テストの優先順位（使える競技だけ）→ 今までの決定戦
+  const prio = splitByPriority(s, slot.id, slot.kind, engine.ranking(slot.state));
+  const scores = engine.scores(slot.state);
+  const prioSplits = slot.id === 'cg' && usesTiePriority(s, slot.id, slot.kind) ? cgPrioritySplits(engine.ranking(slot.state).flat(), scores) : prio.splits;
+  for (const g of prioSplits) notes.push(t('tie.priority', { order: g.map((p) => shortName(s, p)).join(' ＞ ') }));
+  const ranking = await resolveTies(s, prio.groups, (tb) => G.ui.playMatch(tb), (e) => {
     const names = e.players.map((p) => shortName(s, p)).join('・');
     notes.push(e.lottery ? t('tie.lottery', { names }) : t('tie.resolved', { names, order: e.result.map((p) => shortName(s, p)).join(' ＞ ') }));
   });
-  return { ranking, scores: engine.scores(slot.state), notes };
+  return { ranking, scores, notes };
 }
 
 /** プレイヤーが支払う側の成功報酬：支払うか、踏み倒すか（踏み倒せば相手に記録される） */
@@ -895,6 +925,8 @@ async function step(s: GameState): Promise<boolean> {
         await G.ui.introduction();
         if (!s.seen.includes('S01A')) s.seen.push('S01A');
       }
+      // DAY1 試作：自己紹介の後、アセンブルの順位決定テスト（個人 3 ラウンド）→ 最終順位の発表 → 交流の自由時間
+      if (s.day === 1 && isProto(s) && !s.assembly?.done) await runAssembly();
       await story(`S${dd(s.day)}A`);
       if (await freeOrEnd()) return false;
       enter('gather');
@@ -946,7 +978,7 @@ async function step(s: GameState): Promise<boolean> {
       // 作戦時間：ルール説明の後、競技の前に、会場（ホール）を歩いて相談する。古いセーブや作戦時間の無い競技はそのまま競技へ
       const id = mainMatchId(s, s.day);
       if (!strategyEnabled(id) || isFinalDay(s.day)) { enter('main'); return true; }
-      if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main'); }
+      if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
       if (!s.strategy || s.strategy.day !== s.day || s.strategy.match !== id) s.strategy = newStrategy(s, id);
       if (first()) {
         if (s.actors.hero.pos.room !== 'main_arena') gatherAt(s, 'main_arena');
@@ -967,7 +999,7 @@ async function step(s: GameState): Promise<boolean> {
       void fade(false);
       Sound.bgm('match_main');
       const id = mainMatchId(s, s.day);
-      if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main'); }
+      if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
       const slot = s.match;
       // 机や椅子を使う競技だけ、その間だけ会場に置く（data/match_furniture.json）
       setMatchFurniture(id);
