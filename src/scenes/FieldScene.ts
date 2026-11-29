@@ -1063,7 +1063,8 @@ export class FieldScene extends Phaser.Scene {
       hero.intentV = undefined;
       this.prevHeld = undefined;
       // 画面の切り替え（扉）や会話の間は、スティックの指を解除する。触れ直すまで動かない
-      if (Input.stickActive()) Input.releaseStick();
+      // 扉の暗転の時は、指を離すまで拾い直さない（会話などの画面が閉じた後は、置いたままの指で続けて歩ける）
+      if (Input.stickActive()) Input.releaseStick(G.doorHold || !!document.getElementById('fade')?.classList.contains('on'));
     }
     G.tick(dt);
     if (hero.pos.room !== this.roomId) this.buildRoom();
