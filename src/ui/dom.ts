@@ -43,6 +43,19 @@ export function clear(el: Element): void {
   while (el.firstChild) el.removeChild(el.firstChild);
 }
 
+/**
+ * 台詞・字幕の大事な所の色付け（本人の指示 2026-11-29）。文中の [[…]] をオレンジ色の強調にして入れる。
+ * 印の無い文はそのまま文字として入れる（HTML としては解釈しない）。
+ */
+export function setRichText(el: Element, text: string): void {
+  clear(el);
+  const parts = text.split(/\[\[|\]\]/);
+  parts.forEach((p, i) => { if (p) el.append(i % 2 ? h('em', { class: 'hl' }, p) : p); });
+}
+
+/** 色付けの印 [[ ]] を外した文（文字数や比べる時に使う） */
+export const plainText = (text: string) => text.replace(/\[\[|\]\]/g, '');
+
 export const REF_H = 720;
 let stage: HTMLElement;
 let scale = 1;

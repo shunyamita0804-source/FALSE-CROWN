@@ -19,7 +19,15 @@
     ],
     "completeBase": 1000,
     "perTenthLeft": 1,
-    "partialMax": 800
+    "partialMax": 800,
+    "introVoice": {
+      "note": "導入の声（本人の収録 2026-11-29、ゲームマスター。13.0 秒、-18.2 LUFS）。進行役の一言と同じ文。言い終わるまで、題名の演出の後の説明を始めない。",
+      "brief": {
+        "file": "audio/voice/gm/asm/01_intro.mp3",
+        "gain": 0.912,
+        "text": "まず初めに、皆様にはアセンブルパズルに挑戦していただきます。この成績で、今後の競技で同点になった際の優先順位を決めます。それでは、ルールをご説明します。"
+      }
+    }
   },
   "gate": {
     "note": "12 人・5 ラウンド。red/blue は定員（cap）と一人の得点（pts）、white は一人の得点（人数無制限）。定員を超えた門は、その門を選んだ全員が 0 点。山分けではない。",
@@ -80,7 +88,7 @@
         "white": 2
       }
     ],
-    "consultSec": 60,
+    "consultSec": 180,
     "defaultGate": "white"
   }
 }

@@ -140,6 +140,11 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   check('最終順位の画面に「同点時の優先順位になる」旨が出る', (await page.locator('body').innerText()).includes('同点になった時の優先順位'));
   for (let i = 0; i < 12; i++) { const g = await gs(); if (g.prio) break; await tapIf(/^(結果へ進む|結果へ|閉じる|次へ|OK|自由時間へ)$/); await page.waitForTimeout(500); }
   await page.waitForTimeout(800);
+  for (let i = 0; i < 10 && !(await page.locator('.rank-list').count()); i++) await page.waitForTimeout(300);
+  const rk = await page.evaluate(() => { const l = document.querySelector('.rank-list'); return l ? { n: l.querySelectorAll('.rank').length, me: !!l.querySelector('.rank.me'), title: document.querySelector('.layer .panel')?.innerText.split('\n')[0] } : null; });
+  await layout('asm_ranking');
+  check('自由時間の前に、最終順位を全員の一覧で発表する（自分の行を強調）', rk && rk.n === 12 && rk.me, JSON.stringify(rk));
+  await tapIf(/^次へ$/); await page.waitForTimeout(500);
   let g = await gs();
   check('テストの最終順位が同点時の優先順位として保存される（12 人）', g.prio && g.prio.length === 12 && g.asm?.done, JSON.stringify(g.prio));
   await layout('asm_after');
@@ -165,7 +170,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await page.getByRole('button', { name: /DAY1 試作をクラウン・ゲートのルール説明から/ }).tap(); await page.waitForTimeout(2500);
   for (let i = 0; i < 10 && !(await page.locator('.vt').count()); i++) { await tapIf(/^(次へ|OK|閉じる)$/); await page.waitForTimeout(400); }
   // 説明は音声付きの作り（8 ページ。ページごとの確かめは scripts/check-cg-device.cjs）。ここでは練習まで進めて本番へ
-  for (let i = 0; i < 7; i++) { await tapIf(/^次へ$/); await page.waitForTimeout(300); }
+  for (let i = 0; i < 20 && !(await page.locator('.cgv-confirm').count()); i++) { await tapIf(/^次へ$/); await page.waitForTimeout(400); }
   await page.locator('.cgv-head.g-red').tap(); await page.waitForTimeout(250); await page.locator('.cgv-head.g-blue').tap(); await page.waitForTimeout(250);
   await page.locator('.cgv-confirm').tap(); await page.waitForTimeout(3500);
   check('cg：説明 8 ページと練習（門を押す → 選び直す → 確定 → 一斉公開）の後に本番へ', await tapIf(/^本番へ$/));
@@ -181,7 +186,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     if (s.phase === 'done') break;
     if (s.phase === 'brief') {
       if (!roundsSeen.has(`b${s.round}`)) { roundsSeen.add(`b${s.round}`); if (s.round === 0) { await page.waitForTimeout(600); await layout('cg_brief'); check('始めに 3 つの門の定員と点数（顔・数字）が出る', (await page.locator('.cg-gates > *').count()) === 3); } }
-      if (await tapIf(/^相談へ/)) continue;
+      if (await tapIf(/^ホールへ/)) continue;
       await page.waitForTimeout(300); continue;
     }
     if (s.phase === 'talk') {
@@ -280,7 +285,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       if (s.round === 1) await page.evaluate(() => { /* 選ばない */ });
       if (s.round >= 3) await page.evaluate(() => window.__fcAuto());
       await closeTalk();
-      if (await tapIf(/^準備完了$/)) { await tapIf(/^相談を終える$/); await page.waitForTimeout(500); }
+      if (await tapIf(/^準備完了$/)) { await tapIf(/^準備完了にする$/); await page.waitForTimeout(500); }
+      // 開始までは 3 分。確認では、準備完了の後の待ちを縮める（締切の処理はそのまま通る）
+      await page.evaluate(() => { if (window.__fcSlot.stageLeft > 4000) window.__fcSlot.stageLeft = 4000; });
       continue;
     }
     if (s.phase === 'reveal') {

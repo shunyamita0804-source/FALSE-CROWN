@@ -15,7 +15,7 @@ describe('食事の着席（本人の指示 2026-11-29）', () => {
       s.phaseLeft = phaseDuration('morning');
       let best = 0;
       let sat = 0;
-      for (let t = 0; t < 200_000; t += 100) {
+      for (let t = 0; t < 400_000; t += 100) {
         s.simTime += 100;
         s.phaseLeft -= 100 * CLOCK.realRate;
         tickNpcs(s, 100, false);

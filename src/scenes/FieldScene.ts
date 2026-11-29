@@ -20,6 +20,7 @@ import { INDICATOR, LAYER, cubicleLocked, cubiclesOf, doorProgress, heroInToilet
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
 import { furnitureOf, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
+import { releaseSeat } from '../world/seats';
 import { DIRS, actorsIn, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
 import { face4, keysVector, type Vec } from '../input/stick';
 import { WALK_LINGER_MS, walkFrame } from '../world/walk';
@@ -962,6 +963,8 @@ export class FieldScene extends Phaser.Scene {
   private prevHeld: Dir | undefined;
   private pushMs = 0;
   private trapMs = 0;
+  /** 画面が何も開いていないのに「主人公は手がふさがっている」が続いた時間（取り残しの見張り） */
+  private busyMs = 0;
 
   update(_time: number, delta: number): void {
     Input.update();
@@ -984,6 +987,12 @@ export class FieldScene extends Phaser.Scene {
     this.lastFrameAt = now;
     G.perf.w = this.scale.gameSize.width;
     G.perf.h = this.scale.gameSize.height;
+    // 見張り：会話や確認の画面が無いのに、主人公が「手がふさがっている」ままの時は、3 秒で解く（扉の暗転やノックは 1 秒ほどで終わる）。
+    // 何かの取り残しで、歩けないまま時間だけ進む（詰む）のを防ぐ（2026-11-29 本人の指摘）
+    if (G.heroBusy && G.fieldActive && !anyModal() && !document.getElementById('fade')?.classList.contains('on')) {
+      this.busyMs += dt;
+      if (this.busyMs > 3000) { console.warn('[field] heroBusy が取り残されていたので解いた'); G.heroBusy = false; this.busyMs = 0; }
+    } else this.busyMs = 0;
     // トイレの個室の出入り・使用中は操作を受け付けない（数秒で自動で出る。world/toilet.ts）
     const control = G.fieldActive && !anyModal() && !G.heroBusy && !heroInToilet(G.state);
     if (control) {
@@ -1016,14 +1025,19 @@ export class FieldScene extends Phaser.Scene {
               const dd = DIRS[held];
               const tx = hero.pos.x + dd.dx;
               const ty = hero.pos.y + dd.dy;
-              const blocker = actorsIn(s, room.id).find((a) => a.id !== 'hero' && !a.step && a.pos.x === tx && a.pos.y === ty);
+              // 歩いている途中の人（そのマスへ入ろうとしている人、そのマスから出かけた人）も相手にする。
+              // 話しに来る人が主人公の動きに合わせて歩き直し続けると、立ち止まらないので入れ替われず、閉じ込められていた（2026-11-29 本人の指摘）
+              const blocker = actorsIn(s, room.id).find((a) => a.id !== 'hero' && !(furnitureOf(room.id)?.seatedOffPath && a.seat && !a.step) && ((a.pos.x === tx && a.pos.y === ty) || (a.step?.x === tx && a.step?.y === ty)));
               const key = blocker ? `${blocker.id}:${held}` : '';
               this.pushMs = key && key === this.pushKey ? this.pushMs + dt : 0;
               this.pushKey = key;
               // 壁・家具に囲まれたマスにいる（上下左右どれも歩けない）：少し押し続けたら、近くの歩ける床へ出す
               this.trapMs = blocker ? 0 : this.trapMs + dt;
               if (!blocker && this.trapMs >= 600) { this.trapMs = 0; rescueTrapped(s, 'hero'); }
-              if (blocker && this.pushMs >= 380) {
+              if (blocker && this.pushMs >= 300) {
+                if (blocker.seat) releaseSeat(s, blocker.id);
+                blocker.pos.x = tx;
+                blocker.pos.y = ty;
                 blocker.step = { x: hero.pos.x, y: hero.pos.y, p: 0 };
                 blocker.pos.dir = held === 'up' ? 'down' : held === 'down' ? 'up' : held === 'left' ? 'right' : 'left';
                 blocker.path = [];

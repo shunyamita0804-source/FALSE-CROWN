@@ -144,13 +144,16 @@ function asmAi(v: AsmView, ctx: AiCtx): AsmMove {
   const lim = v.limitTenths / 10;
   const pieces = v.puzzle.pieces.length;
   // 探索にかかる時間は、試す手の数の平方根に比例するとみなす（人は総当たりをしない。形の見当で大きく絞る）
-  const k = 0.9 / ((0.55 + logic * 0.9) / Math.max(0.6, ctx.noise * 0.55 + 0.45));
+  let k = 0.9 / ((0.55 + logic * 0.9) / Math.max(0.6, ctx.noise * 0.55 + 0.45));
   const read = 4 + (1 - logic) * 3.5;
   const perPiece = 2.2 + (1 - logic) * 1.0 + (1 - obs) * 0.6;
   // 置き間違えて戻す手間（観察が低いほど起きやすい）
   const slip = ctx.rng.chance(0.12 + (1 - obs) * 0.2) ? ctx.rng.int(30, 150) / 10 : 0;
   const jitter = Math.max(0.6, 1 + ctx.rng.gauss(0, 0.25));
-  const fixed = read + pieces * perPiece + slip;
+  // 難易度で全体の速さを変える（2026-11-29 本人の指摘：みんな速い、やさしいでも難しい）。やさしい 約 1.8 倍、ふつう 約 1.4 倍、むずかしい 約 1.2 倍の時間
+  const slow = 0.8 + 0.62 * ctx.noise;
+  const fixed = (read + pieces * perPiece + slip) * slow;
+  k *= slow;
   const budget = Math.max(1, Math.min(400_000, Math.floor(Math.pow(Math.max(0, lim - fixed) * jitter / k, 2))));
   const r = solve(v.puzzle, budget, ctx.rng);
   if (r.solved) {

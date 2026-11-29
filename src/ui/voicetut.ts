@@ -13,7 +13,7 @@ import { Sound } from '../audio/audio';
 import { fitsScene } from '../audio/voicefit';
 import { t } from '../i18n/i18n';
 import { bust, emblem, setBust, v11Url } from './art';
-import { append, button, clear, closeLayer, autoFit, h, openLayer, type Child, type Layer } from './dom';
+import { append, button, clear, closeLayer, autoFit, h, openLayer, plainText, setRichText, type Child, type Layer } from './dom';
 
 /** fits：この収録が合う場面（競技の順番、組の数、ステージ数など）。合わない時は部品の声と字幕に切り替える */
 interface StepVoice { file: string; text: string; gain: number; fits?: Record<string, number> }
@@ -89,7 +89,7 @@ function setTutorialVoiceOff(off: boolean): void {
  */
 export const SUB_MODE: 'full' | 'reveal' = 'full';
 /** 字幕を読むのに取る時間（ミリ秒）。1 文字 0.15 秒と、読み始めの 1.2 秒。声がこれより長ければ声の終わりまで */
-export const readMs = (text: string): number => 1200 + text.length * 150;
+export const readMs = (text: string): number => 1200 + plainText(text).length * 150;
 
 export function tutorialSeen(id: string): boolean {
   try { return (JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as string[]).includes(id); } catch { return false; }
@@ -206,11 +206,12 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
     const showSub = (text: string, k: number) => {
       if (SUB_MODE === 'full') {
         // 全文を最初から読みやすい明るさで出す（音声に合わせてなぞらない）
-        subText.textContent = text;
+        setRichText(subText, text);
         subRest.textContent = '';
         return;
       }
       // 音声に合わせて文字が順に現れる（まだの部分は場所だけ取って見せない）
+      text = plainText(text);
       const n = Math.round(text.length * Math.max(0, Math.min(1, k)));
       subText.textContent = text.slice(0, n);
       subRest.textContent = text.slice(n);
@@ -245,7 +246,7 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       readTimer = window.setTimeout(() => { if (!alive || g.steps[idx] !== step) return; readDone = true; maybeAdvance(); }, readMs(text));
       playing = true;
       renderFoot();
-      const est = Math.max(2.2, text.length * 0.13);
+      const est = Math.max(2.2, plainText(text).length * 0.13);
       const startTick = (sec: number) => {
         const t0 = performance.now();
         const tick = () => {

@@ -40,20 +40,35 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   for (let i = 0; i < 40 && !(await page.locator('.dlg-box').count()); i++) await page.waitForTimeout(250);
   await page.waitForTimeout(900);
   const sc0 = await screen();
+  const introVoiceUrl = await page.evaluate(() => window.__fc.Sound.lastVoice ?? '');
   await shot('intro_line');
   check('導入中から、ホールのスクリーンに「アセンブルパズル」と盤面の見本', !!sc0 && sc0.text.includes('アセンブルパズル') && sc0.board, JSON.stringify(sc0));
   check('スクリーンの板は画面の中（カメラがスクリーンへ向く）', !!sc0 && sc0.rect[0] >= 0 && sc0.rect[2] <= size.width && sc0.rect[1] >= 0, JSON.stringify(sc0?.rect));
   const lines = [];
-  for (let i = 0; i < 20 && !(await page.locator('.vt').count()); i++) {
+  for (let i = 0; i < 20 && !(await page.locator('.vt, .scr-zoom-frame').count()); i++) {
     if (await page.locator('.dlg-box').count()) {
       const tx = (await page.locator('.dlg-box').first().innerText()).replace(/\s+/g, ' ');
       if (!lines.includes(tx)) lines.push(tx);
+      const hl = await page.locator('.dlg-box em.hl').allInnerTexts();
+      if (hl.length) lines.hl = hl.join('/');
       await touch(page.locator('.dlg-box').first());
     }
     await page.waitForTimeout(300);
   }
-  check('進行役の一言は 1 つだけ（優先順位を決める、と伝える）', lines.length === 1 && lines[0].includes('これから、今後の競技で同点になった場合の優先順位を決めます。'), JSON.stringify(lines));
-  for (let i = 0; i < 20 && !(await page.locator('.vt').count()); i++) await page.waitForTimeout(250);
+    check('進行役の一言は 1 つだけ、「まず初めに、皆様にはアセンブルパズルに…」（本人の収録の文）で、大事な所はオレンジ色', lines.length === 1 && lines[0].includes('まず初めに、皆様にはアセンブルパズルに挑戦していただきます。この成績で、今後の競技で同点になった際の優先順位を決めます。それでは、ルールをご説明します。') && lines.hl, JSON.stringify(lines) + ' 色：' + lines.hl);
+  // 題名の演出（2026-11-29 本人の指示：ゆっくり、強調して）：脈打つ → ゆっくり広がる → 1 文字ずつ題名と金の線 → 見せる
+  check('導入の声（本人の収録 gm/asm/01_intro）が鳴る', /gm\/asm\/01_intro\.mp3$/.test(introVoiceUrl), introVoiceUrl);
+  for (let i = 0; i < 20 && !(await page.locator('.scr-zoom-frame').count()); i++) await page.waitForTimeout(100);
+  const z0 = Date.now();
+  await page.waitForTimeout(350); await shot('zoom1_charge');
+  await page.waitForTimeout(1100); await shot('zoom2_expand');
+  for (let i = 0; i < 30 && !(await page.locator('.scr-zoom-frame.shown').count()); i++) await page.waitForTimeout(100);
+  await page.waitForTimeout(1500); await shot('zoom3_title');
+  const zt = await page.locator('.scr-zoom-frame').innerText().catch(() => '');
+  check('題名の演出：「アセンブルパズル」が大きく出て、副題（同点時の優先順位を決める）も出る', zt.replace(/\s+/g, '').includes('アセンブルパズル') && zt.includes('同点時の優先順位を決める'), zt.replace(/\n/g, ' / '));
+  for (let i = 0; i < 40 && !(await page.locator('.vt').count()); i++) await page.waitForTimeout(250);
+  const zms = Date.now() - z0;
+  check(`題名の演出はゆっくり（${(zms / 1000).toFixed(1)} 秒。3.5 秒以上）`, zms >= 3500, String(zms));
   check('スクリーンから広がって、説明（音声付き）が開く', await page.locator('.vt').count() === 1);
   check('見出しに「ASM」などの競技 ID を出さない', await page.locator('.vt-id').count() === 0);
 
@@ -94,6 +109,11 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     }
     if (p === 2) { await shot('p3_time'); check('3 ページ目：3 ラウンドと制限時間（字幕で補う）', /3 ラウンド/.test(title) && /90 秒、120 秒、150 秒/.test(sub) && /3・2・1/.test(fig), `${title} / ${sub}`); }
     if (p === 3) { await shot('p4_score'); check('4 ページ目：得点は別のページ（1000 点＋残り時間）', title === '得点' && sub.includes('1000 点') && sub.includes('最大 800 点'), sub); }
+    if (p === 4) {
+      const hl = await page.locator('.vt-subtext em.hl').allInnerTexts();
+      const col = await page.evaluate(() => { const e = document.querySelector('.vt-subtext em.hl'); return e ? getComputedStyle(e).color : ''; });
+      check('字幕の大事な所（3 回の合計・優先順位）がオレンジ色', hl.includes('3 回の合計') && col === 'rgb(255, 166, 61)', `${hl.join('/')} ${col}`);
+    }
     if (p === 4) { await shot('p5_prio'); check('5 ページ目：毎回の途中順位と、3 回の合計で優先順位（字幕で補う）', sub.includes('途中順位を発表') && sub.includes('3 回の合計') && sub.includes('優先順位'), sub); }
     const bad = await offscreen(page, '.vt-title, .vt-subtext, .vt-foot .btn, .vt-fit, .vt-prompt');
     check(`${p + 1} ページ目：画面の中に収まる`, bad.length === 0, bad.slice(0, 3).join(' | '));
