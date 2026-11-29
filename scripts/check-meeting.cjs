@@ -144,7 +144,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   // ---------- 受付室 ----------
   const r1 = await enterBy('main_arena', 'to_reception');
   await page.waitForTimeout(1500);
-  check('受付室：ゲームホールの上の扉から入り、下の中央の入口に出る', r1.ok && r1.room === 'reception' && r1.y === 10 && (r1.x === 9 || r1.x === 10), JSON.stringify(r1));
+  check('受付室：ゲームホールの上の扉から入り、下の中央の入口に出る', r1.ok && r1.room === 'reception' && r1.y === 8 && (r1.x === 9 || r1.x === 10), JSON.stringify(r1));
   let L = await layer();
   const rp = L.filter((x) => x.key.includes('props/meeting/') || x.key.includes('host_observer') || x.key.includes('maps/'));
   const clerk = L.find((x) => x.key === 'stand:host_observer');
@@ -229,9 +229,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await dismiss();
   const r2 = await enterBy('reception', 'to_hall');
   check('受付室：入口からゲームホールの受付室の扉の前へ戻る', r2.ok && r2.room === 'main_arena' && r2.y >= 4 && r2.y <= 6 && r2.x >= 44 && r2.x <= 51, JSON.stringify(r2));
-  // 中央ホールの旧「ゲームホール」の扉（片道）は、ゲームホールの受付室の扉の前へ
+  // 旧の中央ホール（2026-11-29 に通常の動線から外した）。開発者メニューで入っても、扉からはゲームホールのリビング扉の前へ出る（片道）
   const mh = await enterBy('main_hall', 'to_arena');
-  check('中央ホールの扉は、ゲームホールの受付室の扉の前に出る（片道）', mh.ok && mh.room === 'main_arena' && mh.y >= 4 && mh.y <= 6 && mh.x >= 44 && mh.x <= 51, JSON.stringify(mh));
+  check('旧の中央ホールの扉は、ゲームホールのリビング扉の前に出る（片道）', mh.ok && mh.room === 'main_arena' && mh.y === 13 && mh.x >= 13 && mh.x <= 16, JSON.stringify(mh));
   // 手帳の館内図：1F に受付室・会議室 A・B・C、ゲームホールのつながり
   await page.evaluate(() => window.__fc.G.ui.openMenu());
   await page.waitForTimeout(500);

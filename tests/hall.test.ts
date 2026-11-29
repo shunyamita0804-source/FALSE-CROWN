@@ -58,13 +58,16 @@ describe('ゲームホール（完成素材 v1）', () => {
     expect(bad).toEqual([]);
   });
 
-  it('6 つの出入口：リビング・受付室・監獄棟・会議室 A・B・C は扉。どれも納品の出入口の位置', () => {
+  it('6 つの出入口：リビング・受付室・監獄棟・会議室 A・B・C は扉。どれも納品の出入口の前の床（扉や壁の上ではない）', () => {
     const doors = Object.fromEntries(ROOMS[R].doors.map((d) => [d.id, d.to]));
     expect(doors).toEqual({ to_living: 'dining', to_reception: 'reception', to_prison: 'prison_cells', to_meeting_a: 'meeting_a', to_meeting_b: 'meeting_b', to_meeting_c: 'meeting_c' });
     const byExit: Record<string, string> = { to_living: 'living', to_reception: 'reception', to_prison: 'prison', to_meeting_a: 'meeting_a', to_meeting_b: 'meeting_b', to_meeting_c: 'meeting_c' };
     for (const d of ROOMS[R].doors) {
       const e = ex.find((x) => x.id === byExit[d.id])!;
-      for (const t of d.tiles) expect(footIn(e.apron, t) || footIn(e.poly, t), `${d.id} (${t.x},${t.y})`).toBe(true);
+      // 接近点は納品の出入口のそば（1 マス以内）で、扉そのもの（出入口の範囲）の上ではない。監獄棟の門だけは通路の中を歩く（梁と柱を前景で重ねる）
+      const near = (p: number[][], q: { x: number; y: number }) => [[0, 0], [T, 0], [-T, 0], [0, T], [0, -T]].some(([dx, dy]) => footIn(p, { x: q.x + dx / T, y: q.y + dy / T }));
+      for (const t of d.tiles) expect(near(e.apron, t) || near(e.poly, t), `${d.id} (${t.x},${t.y})`).toBe(true);
+      if (d.id !== 'to_prison') for (const t of d.tiles) expect(footIn(e.poly, t), `${d.id} (${t.x},${t.y}) が扉の上`).toBe(false);
     }
   });
 

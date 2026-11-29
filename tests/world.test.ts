@@ -1,6 +1,6 @@
 import { isPrivateRoom } from '../src/world/rooms';
 import { describe, expect, it } from 'vitest';
-import { ROOMS, ROOM_IDS, buildCollision, isRetired, ONE_WAY_DOORS } from '../src/world/maps';
+import { ROOMS, ROOM_IDS, buildCollision, isPendingLock, isRetired, ONE_WAY_DOORS } from '../src/world/maps';
 import { freshState } from './helpers';
 import { collisionOf, enterDoor, moveActor, placeIn, setPathTo, setRouteTo } from '../src/world/sim';
 
@@ -40,7 +40,8 @@ describe('施設マップ（正式素材に合わせた判定データ）', () =
         const target = ROOMS[d.to];
         if (!target) problems.push(`${id}.${d.id}: 行き先 ${d.to} がない`);
         else if (!target.doors.some((x) => x.id === d.toDoor)) problems.push(`${id}.${d.id}: 行き先の扉 ${d.to}.${d.toDoor} がない`);
-        else if (target.doors.find((x) => x.id === d.toDoor)!.to !== id && !ONE_WAY_DOORS[`${id}.${d.id}`]) problems.push(`${id}.${d.id}: 行き先の扉が戻ってこない`);
+        // 外した部屋どうしの扉と、未接続の出入口（pending:、行き先が無い）は、戻りの扉を見ない
+        else if (!isRetired(id) && !isPendingLock(d.lock) && target.doors.find((x) => x.id === d.toDoor)!.to !== id && !ONE_WAY_DOORS[`${id}.${d.id}`]) problems.push(`${id}.${d.id}: 行き先の扉が戻ってこない`);
       }
       for (const i of room.inspects) if (grid[i.y]?.[i.x] !== false) problems.push(`${id}: 調査地点 ${i.id} (${i.x},${i.y}) が歩けない`);
       for (const s of room.spots) if (grid[s.y]?.[s.x] !== false) problems.push(`${id}: 待機地点 (${s.x},${s.y}) が歩けない`);
@@ -51,7 +52,8 @@ describe('施設マップ（正式素材に合わせた判定データ）', () =
   it('鍵を無視すれば、自室から全ての部屋へ行ける', () => {
     const seen = new Set(['bedroom_hero']);
     const q = ['bedroom_hero'];
-    while (q.length) for (const d of ROOMS[q.pop()!].doors) if (!seen.has(d.to)) { seen.add(d.to); q.push(d.to); }
+    // 未接続の出入口（pending:）はどこへもつながっていない扱い
+    while (q.length) for (const d of ROOMS[q.pop()!].doors) if (!isPendingLock(d.lock) && !seen.has(d.to)) { seen.add(d.to); q.push(d.to); }
     expect(ROOM_IDS.filter((r) => !seen.has(r) && !isRetired(r))).toEqual([]);
     // 外した部屋へは、どの扉からも行けない
     expect(ROOM_IDS.filter((r) => seen.has(r) && isRetired(r))).toEqual([]);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { ALL_IDS, type CharId, type NpcId } from '../src/data/characters';
 import { furnitureOf, seatDepth, seatsOf } from '../src/world/furniture';
-import { ROOMS, ONE_WAY_DOORS } from '../src/world/maps';
+import { ROOMS, ONE_WAY_DOORS, isRetired } from '../src/world/maps';
 import { findPath, roomRoute } from '../src/world/path';
 import { passFn } from '../src/world/access';
 import { seatTile } from '../src/world/seats';
@@ -110,7 +110,7 @@ describe('会議室・受付室（完成素材 v1）', () => {
     }
   });
 
-  it('ゲームホールの扉と往復できる（A は右の壁、B・C は左の壁、受付室は下の中央）。中央ホールの旧扉は受付室の扉の前へ（片道）', () => {
+  it('ゲームホールの扉と往復できる（A は右の壁、B・C は左の壁、受付室は下の中央）。旧の中央ホールからはつながない', () => {
     const s = freshState(2);
     const hero = s.actors.hero;
     const sides: Record<string, string> = { meeting_a: 'right', meeting_b: 'left', meeting_c: 'left', reception: 'down' };
@@ -130,9 +130,10 @@ describe('会議室・受付室（完成素材 v1）', () => {
       expect(hero.pos.room).toBe('main_arena');
       expect(hallDoor.tiles.some((t) => t.x === hero.pos.x && t.y === hero.pos.y)).toBe(true);
     }
-    const old = ROOMS.main_hall.doors.find((d) => d.id === 'to_arena')!;
-    expect([old.to, old.toDoor]).toEqual(['main_arena', 'to_reception']);
-    expect(ONE_WAY_DOORS['main_hall.to_arena']).toBeTruthy();
+    // 旧の中央ホールは通常の動線から外した（2026-11-29）。ゲームホールの扉はどれも中央ホールへ行かない
+    expect(isRetired('main_hall')).toBe(true);
+    expect(ROOMS.main_arena.doors.some((d) => d.to === 'main_hall')).toBe(false);
+    expect(Object.keys(ONE_WAY_DOORS)).toEqual([]);
     // 自室から歩いて行ける（廊下 → リビング → ゲームホール → 各室）
     for (const id of ROOMS4) expect(roomRoute('bedroom_hero', id, passFn(s, 'hero')), id).not.toBeNull();
   });
@@ -316,7 +317,7 @@ describe('会議室・受付室（完成素材 v1）', () => {
       daytime(s);
       let maxQ = 0;
       let stray = 0;
-      for (let ms = 0; ms < 600_000; ms += 100) {
+      for (let ms = 0; ms < 900_000; ms += 100) {
         tickNpcs(s, 100, true);
         s.simTime += 100;
         const r = recState(s);

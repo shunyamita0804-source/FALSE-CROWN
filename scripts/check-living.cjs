@@ -67,7 +67,7 @@ const T = 64;
   const propDepth = (id) => info.props.find((p) => p.id === id);
 
   // 1. 主人公：左の入口から全 20 席へ（前の席から次の席へ歩く）
-  let from = { x: 0, y: 8 };
+  let from = { x: 1, y: 8 };
   for (const q of info.seats) {
     const tx = Math.floor(q.a[0] / T), ty = Math.floor(q.a[1] / T);
     const p = await walkTo('hero', tx, ty, from);
@@ -102,6 +102,8 @@ const T = 64;
       return { ok, room: a.pos.room, x: a.pos.x, y: a.pos.y };
     }, [R, d.id]);
     await page.waitForTimeout(1300);
+    // 玄関側は未接続（行き先の部屋が未納品）。通れず、リビングに残る（旧の中央ホールへつながない）
+    if (d.id === 'stairs') { check('出入口 stairs（玄関側）：未接続で通れず、リビングに残る', !r.ok && r.room === R, JSON.stringify(r)); continue; }
     check(`出入口 ${d.id}：通ると ${d.to} に出る`, r.ok && r.room === d.to, JSON.stringify(r));
     await shot(`03_door_${d.id}_arrive`);
     const back = await page.evaluate(([R, to, toDoor]) => {

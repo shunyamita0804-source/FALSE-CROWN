@@ -37,7 +37,7 @@ const R = 'main_arena';
     const ok = sim.enterDoor(s, a, d);
     return { ok, room: a.pos.room, x: a.pos.x, y: a.pos.y, toDoor: d.toDoor };
   }, [R]);
-  check('リビングのゲームホールの扉から、ゲームホールのリビング扉の前に出る', enter.ok && enter.room === R && enter.y === 15 && enter.x >= 13 && enter.x <= 16, JSON.stringify(enter));
+  check('リビングのゲームホールの扉から、ゲームホールのリビング扉の前に出る', enter.ok && enter.room === R && enter.y === 13 && enter.x >= 13 && enter.x <= 16, JSON.stringify(enter));
   await page.waitForTimeout(1800);
   const info = await page.evaluate(([R]) => {
     const { G, sim, rooms } = window.__fc; const s = G.state;
@@ -48,7 +48,8 @@ const R = 'main_arena';
   }, [R]);
   const bg = info.layer.filter((k) => k.includes('maps/'));
   const hall = info.layer.filter((k) => k.includes('props/hall/'));
-  check('背景はゲームホールの絵 1 枚だけ（旧競技場の絵は描かない）', bg.length === 1 && bg[0] === 'asset:maps/1f/game_hall', JSON.stringify(bg));
+  // 背景の絵は 1 種類だけ。同じ絵の切り出し 3 枚（監獄棟の門の梁と左右の柱の前景、maps.ts の fore）を足して 4 枚
+  check('背景はゲームホールの絵 1 種類だけ（旧競技場の絵は描かない。門の梁・柱の前景は同じ絵の切り出し 3 枚）', bg.length === 4 && new Set(bg).size === 1 && bg[0] === 'asset:maps/1f/game_hall', JSON.stringify(bg));
   check('ベンチの後ろと前、鉄格子の左右の扉の 4 枚だけ', hall.length === 4 && hall.includes('asset:props/hall/bench_rear') && hall.includes('asset:props/hall/bench_foreground') && hall.includes('asset:props/hall/gate_left_open') && hall.includes('asset:props/hall/gate_right_open'), JSON.stringify(hall));
   check('旧競技場の家具（props/redesign/main_arena_*）と全体の絵（*_full）を描かない', !info.layer.some((k) => k.includes('main_arena_') || k.endsWith('_full')), '');
   await shot('01_enter_from_living');

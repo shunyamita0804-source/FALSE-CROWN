@@ -22,7 +22,7 @@ import { CATALOG, isImplemented, MATCHES } from '../matches/registry';
 import { saveMeta } from '../save/save';
 import { setHeroGender } from '../ui/art';
 import { ENDING_RULE, startMorning } from '../core/tournament';
-import { ROOMS, ROOM_IDS } from '../world/maps';
+import { ROOMS, ROOM_IDS, isPendingLock } from '../world/maps';
 import { placeIn } from '../world/sim';
 import { alertDialog, button, choose, clear, closeLayer, h, openLayer, panel, toast, type Layer } from '../ui/dom';
 import { playMatch } from '../ui/matchui';
@@ -152,7 +152,7 @@ export function devMenu(): Promise<GameState | null> {
       s.seen.push('S00', 'S01A');
       startMorning(s);
       s.phaseLeft = phaseDuration('morning');
-      for (const id of ROOM_IDS) for (const d of ROOMS[id].doors) if (d.lock) s.flags[d.lock] = true;
+      for (const id of ROOM_IDS) for (const d of ROOMS[id].doors) if (d.lock && !isPendingLock(d.lock)) s.flags[d.lock] = true;
       s.flags.devUnlockAll = true;
       placeIn(s, 'hero', roomId);
       done(s);

@@ -14,15 +14,15 @@ const { newPhoneContext } = require('./iphone.cjs');
   const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/gather_${n}.png` }); };
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: '中央ホール', exact: true }).tap(); await page.waitForTimeout(2500);
+  await page.getByRole('button', { name: 'リビング', exact: true }).tap(); await page.waitForTimeout(2500);
   for (const n of ['断る', '何でもない', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
   // 主人公はリビング、NPC は館のあちこちに散らばせてから、自由時間を締め切る
   await page.evaluate(() => {
     const { G, sim } = window.__fc; const s = G.state;
     const ids = Object.keys(s.actors).filter((id) => id !== 'hero' && s.actors[id].alive);
-    const rooms = ['dining', 'game_room', 'shower_vestibule', 'living_hallway', 'main_hall'];
+    const rooms = ['dining', 'game_room', 'shower_vestibule', 'living_hallway', 'talk_room'];
     ids.forEach((id, i) => { if (i % 3 === 0) sim.placeHome?.(s, id); else sim.placeIn(s, id, rooms[i % rooms.length]); });
-    sim.placeIn(s, 'hero', 'dining', { x: 14, y: 15 });
+    sim.placeIn(s, 'hero', 'dining', { x: 14, y: 12 });
     s.phaseLeft = 200;
   });
   await page.waitForTimeout(1500);
@@ -63,7 +63,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   for (let i = 0; i < 220; i++) {
     await page.waitForTimeout(500);
     const r = await page.evaluate(() => { const s = window.__fc.G.state; return { room: s.actors.hero.pos.room, phase: s.phase }; });
-    if (r.room === 'main_hall' && !hall) { hall = true; await shot('04_hall'); }
+    if (r.room === 'main_arena' && !hall) { hall = true; await shot('04_hall'); }
     if (r.phase !== 'gather') break;
     if (r.room === 'main_arena' && i % 4 === 0) await shot('05_arena');
   }
