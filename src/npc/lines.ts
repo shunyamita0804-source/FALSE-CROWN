@@ -7,6 +7,8 @@ import dialogue from '../data/dialogue.json';
 import type { NpcId } from '../data/characters';
 import { Rng } from '../core/rng';
 import type { GameState } from '../core/types';
+import { dataText } from '../i18n/data';
+import { t } from '../i18n/i18n';
 
 export type DialogueEvent =
   | 'greeting' | 'alliance_offer' | 'accept' | 'reject_price' | 'reject_principle' | 'counter' | 'info_offer' | 'trust_high' | 'trust_low'
@@ -157,11 +159,12 @@ function esc(s: string): string {
  */
 export function say(state: GameState | null, id: NpcId, key: LineKey, vars: { name?: string; x?: string } = {}): string {
   const entries = TABLE.get(`${id}:${key}`);
-  let pool: { id: string; text: string }[];
+  let pool: { id: string; text: string; tk?: string }[];
   if (entries?.length) pool = entries;
   else {
-    const arr = L[id]?.[key as ExtraKey] ?? base[key as ExtraKey] ?? ['……。'];
-    pool = arr.map((text, i) => ({ id: `${id}.${key}.x${i}`, text }));
+    const own = L[id]?.[key as ExtraKey];
+    const arr = own ?? base[key as ExtraKey] ?? ['……。'];
+    pool = arr.map((text, i) => ({ id: `${id}.${key}.x${i}`, text, tk: `${own ? id : 'base'}.${key}.${i}` }));
   }
   let pick = pool[0];
   if (state) {
@@ -174,7 +177,8 @@ export function say(state: GameState | null, id: NpcId, key: LineKey, vars: { na
     hist.push(pick.id);
     while (hist.length > Math.min(3, pool.length - 1)) hist.shift();
   }
-  return pick.text.replace('{name}', esc(vars.name ?? 'あなた')).replace('{x}', esc(vars.x ?? ''));
+  const text = dataText('dialogue', pick.tk ?? pick.id, pick.text);
+  return text.replace('{name}', esc(vars.name ?? t('name.you'))).replace('{x}', esc(vars.x ?? ''));
 }
 
 export function hasLine(id: NpcId, key: LineKey): boolean {

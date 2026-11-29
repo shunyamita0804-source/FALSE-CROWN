@@ -415,7 +415,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
       });
       const reqCards = reqs.slice().reverse().map((q) => card(q.agent, t(`req.status.${q.status}`), q.status === 'pending' ? 'fact' : q.status === 'success' ? 'good' : '', [
         h('div', { class: 'small' }, t('req.pendingLine', { name: shortName(s, q.agent), target: shortName(s, q.target), what: requestLabel(q.kind) })),
-        h('div', { class: 'small dim' }, `DAY${q.day}　${t('req.payLine', { n: q.pay })}`, q.result ? `　${q.result}` : ''),
+        h('div', { class: 'small dim' }, `DAY${q.day}　${t(q.successFee ? (q.paid !== undefined ? 'req.paidLine' : 'req.feeLine') : 'req.payLine', { n: q.paid ?? q.pay })}`, q.result ? `　${q.result}` : ''),
       ]));
       return [h('div', { class: 'dim small' }, t('deals.cardNote')), ...reqCards, ...dealCards];
     }

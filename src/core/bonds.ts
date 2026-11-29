@@ -4,7 +4,7 @@
  * - 生活中の同盟（LifeAlliance）：複数人。1 人が入れる同盟は 1 つ。加入は本人（誘われた人）の承諾だけで決まる。
  *   競技中の「協力」（state.deals の alliance。期限つき）とは別の記録。同盟は関係の約束で、競技中の行動・依頼の承諾を強制しない。
  * - 計略の依頼（LifeRequest）：同盟の仲間に頼む「口添え・紹介」と「同盟へ勧誘」。承諾 → 実行（その日の夜）→ 成功／不成立の報告。
- *   実行できなくなった時（相手の脱落など）は取りやめにして、払ったピースは返す。実行して不成立の時は返さない（数値は BONDS で変えられる）。
+ *   礼は成功報酬（本人決定 2026-11-30）：成功した時だけ払う。不成立・取りやめ・対象の脱落では払わない。成功の条件と額は頼む前に見せる。
  * - 貸し借りの延滞：期限を過ぎても債務は残る（延滞）。強制の取り立て・即脱落はしない。信用の低下は延滞になった 1 回だけ。
  * - 通知（Notice）：「新しい情報」「○○から報告」「同盟成立」など。押すと中身・情報源・日を確かめられる（ui/notices.ts）。
  *
@@ -30,10 +30,10 @@ export const BONDS = {
   overdueTrust: -12,
   /** 延滞のまま返した時の、信用の戻り（期限内の返済 +10 より小さい） */
   lateRepayTrust: 4,
-  /** 計略の依頼の礼（仮）。口添え・紹介 1、勧誘 2。相手との関係で ±1 */
+  /** 計略の依頼の礼（成功報酬。本人決定 2026-11-30）：口添え・紹介 1、勧誘 2。成功した時だけ払う */
   requestPay: { intro: 1, recruit: 2 } as Record<RequestKind, number>,
-  /** 実行して不成立だった時、礼を返すか（仮：返さない） */
-  refundOnFail: false,
+  /** 成功報酬を払えなかった時の、引き受けた人からの信用の低下（1 回） */
+  unpaidTrust: -10,
 };
 
 // ---------------- 型 ----------------
@@ -60,8 +60,12 @@ export interface LifeRequest {
   kind: RequestKind;
   /** 対象（紹介してもらう相手・勧誘する相手） */
   target: CharId;
-  /** 払った礼 */
+  /** 礼（成功報酬の額）。v0.44 までの依頼（successFee が無い）は、引き受けた時に払い済み */
   pay: number;
+  /** 成功報酬の依頼か（v0.45.0 から）。無い古い依頼は前払い済みとして扱う */
+  successFee?: boolean;
+  /** 成功して実際に払った枚数 */
+  paid?: number;
   day: number;
   /** この日の夜までに実行する */
   dueDay: number;
@@ -250,10 +254,9 @@ export function requests(s: GameState): LifeRequest[] {
   return (s.requests ??= []);
 }
 
-/** 頼む時の礼（相手との関係で ±1。0 未満にはしない） */
-export function requestPrice(s: GameState, agent: CharId, client: CharId, kind: RequestKind): number {
-  const r = rel(s, agent, client);
-  return Math.max(0, BONDS.requestPay[kind] + (r.trust >= 70 ? -1 : 0) + (r.trust < 45 ? 1 : 0));
+/** 依頼の成功報酬（決まった額。相手や関係では変えない） */
+export function requestPrice(_s: GameState, _agent: CharId, _client: CharId, kind: RequestKind): number {
+  return BONDS.requestPay[kind];
 }
 
 export interface RequestVerdict { accept: boolean; reason: 'ok' | 'trust' | 'busy' | 'target' }
@@ -274,11 +277,9 @@ export function requestVerdict(s: GameState, client: CharId, agent: CharId, kind
   return v >= 0.2 ? { accept: true, reason: 'ok' } : { accept: false, reason: 'trust' };
 }
 
-/** 依頼を成立させる。礼は承諾の時に払う（承諾前には払わない）。払えなければ成立しない */
+/** 依頼を成立させる。礼は成功報酬なので、ここではピースを動かさない */
 export function makeRequest(s: GameState, client: CharId, agent: CharId, kind: RequestKind, target: CharId, pay: number): LifeRequest | null {
-  if (s.actors[client].pieces < pay) return null;
-  if (pay > 0 && !transfer(s, client, agent, pay, t('bonds.whyFee'))) return null;
-  const q: LifeRequest = { id: uid(s, 'req'), client, agent, kind, target, pay, day: s.day, dueDay: s.day, status: 'pending' };
+  const q: LifeRequest = { id: uid(s, 'req'), client, agent, kind, target, pay, successFee: true, day: s.day, dueDay: s.day, status: 'pending' };
   requests(s).push(q);
   adjustRel(s, agent, client, { trust: 2 });
   log(s, t('bonds.logReq', { agent: shortName(s, agent), target: shortName(s, target), what: t(`bonds.kind.${kind}`) }), 'deal');
@@ -293,13 +294,25 @@ function report(s: GameState, q: LifeRequest): void {
   notify(s, { kind: 'report', title: t('bonds.reportFrom', { name: shortName(s, q.agent) }), text: t('bonds.reportText', { target: shortName(s, q.target), what: kindLabel(q.kind), result: q.result ?? '' }), from: q.agent, people: [q.agent, q.target] });
 }
 
-/** 取りやめ（実行できなくなった）。礼は返す */
+/** 取りやめ（実行できなくなった）。成功報酬なので礼は払わない */
 function cancel(s: GameState, q: LifeRequest, why: string): void {
   q.status = 'cancelled';
   q.doneDay = s.day;
-  if (q.pay > 0 && s.actors[q.agent].alive) transfer(s, q.agent, q.client, Math.min(q.pay, s.actors[q.agent].pieces), t('bonds.whyCancelRefund'));
-  q.result = why + (q.pay ? t('bonds.refunded', { n: q.pay }) : '');
+  // 古い（前払いの）依頼は礼を返す
+  if (!q.successFee && q.pay > 0 && s.actors[q.agent].alive) transfer(s, q.agent, q.client, Math.min(q.pay, s.actors[q.agent].pieces), t('bonds.whyCancelRefund'));
+  q.result = why + (q.pay ? t(q.successFee ? 'bonds.noFee' : 'bonds.refunded', { n: q.pay }) : '');
   report(s, q);
+}
+
+/** 成功した依頼の礼を払う。足りなければ払える分だけ払い、引き受けた人の信用が 1 回下がる */
+function payFee(s: GameState, q: LifeRequest): string {
+  if (!q.pay || !q.successFee) return '';
+  const have = s.actors[q.client].pieces;
+  const n = Math.min(q.pay, have);
+  if (n > 0) transfer(s, q.client, q.agent, n, t('bonds.whyFee'));
+  q.paid = n;
+  if (n < q.pay) { adjustRel(s, q.agent, q.client, { trust: BONDS.unpaidTrust, wary: 6 }); return t('bonds.feeShort', { n, need: q.pay }); }
+  return t('bonds.feePaid', { n });
 }
 
 /**
@@ -331,7 +344,8 @@ export function resolveRequests(s: GameState): void {
     q.result = ok
       ? q.kind === 'intro' ? t('bonds.introOk', { name: shortName(s, q.target) }) : t('bonds.recruitOk', { name: shortName(s, q.target) })
       : q.kind === 'intro' ? t('bonds.introNg') : t('bonds.recruitNg', { name: shortName(s, q.target) });
-    if (!ok && q.pay && BONDS.refundOnFail) transfer(s, q.agent, q.client, q.pay, t('bonds.whyFailRefund'));
+    if (ok) q.result += payFee(s, q);
+    else if (q.pay && q.successFee) q.result += t('bonds.noFee');
     report(s, q);
   }
 }

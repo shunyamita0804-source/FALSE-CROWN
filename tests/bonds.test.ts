@@ -38,14 +38,14 @@ describe('同盟：成立 → 翌日も続く → 脱落で更新', () => {
     expect(v.accept).toBe(false);
     expect(v.reason).toBe('busy');
   });
-  it('脱落した人は同盟から外れ、2 人未満なら解散。主人公の未完了の依頼は取りやめ・礼を返す', () => {
+  it('脱落した人は同盟から外れ、2 人未満なら解散。主人公の未完了の依頼は取りやめ（成功報酬なので礼は払わない）', () => {
     const s = freshState(6);
     warm(s, K, 'hero');
     joinAlliance(s, 'hero', K);
     warm(s, K, T);
     const before = s.actors.hero.pieces;
     const q = makeRequest(s, 'hero', K, 'intro', T, 1)!;
-    expect(s.actors.hero.pieces).toBe(before - 1);
+    expect(s.actors.hero.pieces).toBe(before); // 頼んだ時には払わない
     eliminate(s, T);
     expect(q.status).toBe('cancelled');
     expect(s.actors.hero.pieces).toBe(before);
@@ -69,6 +69,26 @@ describe('紹介の依頼：承諾 → 夜に実行 → 報告', () => {
     const q = requests(s)[0];
     expect(['success', 'failed']).toContain(q.status);
     expect(notices(s).some((n) => n.kind === 'report' && n.title.endsWith('から報告'))).toBe(true);
+  });
+});
+
+describe('依頼の礼は成功報酬', () => {
+  it('成功した時だけ払う。不成立なら払わない', () => {
+    let okSeen = false, ngSeen = false;
+    for (let seed = 1; seed < 40 && !(okSeen && ngSeen); seed++) {
+      const s = freshState(seed);
+      warm(s, K, 'hero');
+      joinAlliance(s, 'hero', K);
+      if (seed % 2) { warm(s, K, T); warm(s, T, K); }
+      s.actors.hero.pieces = 5;
+      const k0 = s.actors[K].pieces;
+      const q = makeRequest(s, 'hero', K, 'intro', T, 1)!;
+      expect(s.actors.hero.pieces).toBe(5);
+      endDay(s);
+      if (q.status === 'success') { okSeen = true; expect(s.actors.hero.pieces).toBe(4); expect(s.actors[K].pieces).toBe(k0 + 1); expect(q.paid).toBe(1); }
+      if (q.status === 'failed') { ngSeen = true; expect(s.actors.hero.pieces).toBe(5); expect(q.paid).toBeUndefined(); }
+    }
+    expect(okSeen && ngSeen).toBe(true);
   });
 });
 
