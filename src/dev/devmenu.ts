@@ -25,7 +25,7 @@ import { saveMeta } from '../save/save';
 import { setHeroGender } from '../ui/art';
 import { ENDING_RULE, startMorning } from '../core/tournament';
 import { ROOMS, ROOM_IDS, isPendingLock, isRetired } from '../world/maps';
-import { placeIn } from '../world/sim';
+import { placeHome, placeIn } from '../world/sim';
 import { alertDialog, button, choose, clear, closeLayer, h, openLayer, panel, toast, type Layer } from '../ui/dom';
 import { playMatch } from '../ui/matchui';
 import { rankingScreen, rulesScreen } from '../ui/screens';
@@ -90,6 +90,10 @@ export function devMenu(): Promise<GameState | null> {
           s.actors[swap].house = s.actors.hero.house;
           s.actors.hero.house = heroHouse;
           s.flags.devSwap = true;
+          // 入れ替えた 2 人を、それぞれの棟の場所へ置き直す（棟分けの直後と同じ：監獄棟は自分の房、生活棟は食堂）
+          if (['house', 'gatherPrison', 'watch'].includes(s.phase)) for (const id of ['hero', swap] as CharId[]) {
+            if (s.actors[id].house === 'prison') placeHome(s, id); else placeIn(s, id, 'dining');
+          }
         }
       }
       done(s);
