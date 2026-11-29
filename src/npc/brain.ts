@@ -544,7 +544,7 @@ function gossip(state: GameState, a: NpcId, b: CharId, rng: Rng): void {
     const target = rivals.sort((x, y) => rel(state, a, y).threat - rel(state, a, x).threat)[0];
     if (target && rel(state, a, target).threat > 40) {
       const believed = b === 'hero' ? true : evaluate(state, { kind: 'accuse', from: a, to: b, target, payNow: 0, payOnSuccess: 0, untilDay: state.day }).accept;
-      accuse(state, a, b, target, `${nameOf(state, target)}は、同盟相手を次の試合で切り捨てるつもりらしい。`, true, believed);
+      accuse(state, a, b, target, t('tr.accuseRumor', { name: nameOf(state, target) }), true, believed);
     }
   }
 }

@@ -37,6 +37,8 @@ class InputStateImpl {
   /** 画面左下のアナログスティック（床の移動だけに使う） */
   private readonly stick = new StickTracker();
   private stickEl: HTMLElement | null = null;
+  /** 一度離すまでスティックに戻さない指（扉の暗転で解除した指） */
+  private readonly mustLift = new Set<number>();
   private stickVec: Vec | null = null;
   private shown = new Set<ButtonName>();
   private prev = new Set<ButtonName>();
@@ -83,6 +85,7 @@ class InputStateImpl {
 
   /** 画面上のボタンをすべて離した状態にする */
   releaseTouch(): void {
+    this.mustLift.clear();
     this.touch.clear();
     this.touchEl.clear();
     this.releaseStick();
@@ -90,7 +93,9 @@ class InputStateImpl {
   }
 
   /** スティックを離した状態にする（画面の切り替えや会話の開始で呼ぶ。もう一度触れ直すまで動かない） */
-  releaseStick(): void {
+  releaseStick(hard = false): void {
+    // 扉の暗転など：その指は一度離すまで、スティックに戻さない（暗転の後に勝手に歩き続けない）
+    if (hard && this.stick.pointer !== null) this.mustLift.add(this.stick.pointer);
     this.stick.clear();
     this.stickEl = null;
     this.stickVec = null;
@@ -180,13 +185,26 @@ class InputStateImpl {
         this.paintStick();
         return;
       }
+      // 会話などの画面が閉じた後、スティックに置いたままの指をそのまま拾い直す（指を離して触れ直さないと歩けず「詰んだ」ように見えた）。
+      // 扉の暗転で解除した指（mustLift）は拾わない
+      if (!this.stick.active && !this.mustLift.has(e.pointerId) && (e.pointerType !== 'mouse' || e.buttons !== 0) && !anyModal()) {
+        const st = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-stick]') : null;
+        if (st && !this.outside(e)) {
+          const g = this.stickGeom(st);
+          if (this.stick.down(e.pointerId, e.clientX - g.cx, e.clientY - g.cy, g.r)) {
+            this.stickEl = st;
+            this.paintStick();
+          }
+          return;
+        }
+      }
       if (!this.touch.tracking(e.pointerId)) return;
       // マウスはボタンを離した状態で動いたら解除する
       if (e.pointerType === 'mouse' && e.buttons === 0) return this.endTouch(e.pointerId);
       this.touch.move(e.pointerId, this.keyAt(e.clientX, e.clientY)?.name ?? null);
       this.paint();
     }, opt);
-    const end = (e: PointerEvent) => this.endTouch(e.pointerId);
+    const end = (e: PointerEvent) => { this.mustLift.delete(e.pointerId); this.endTouch(e.pointerId); };
     for (const type of ['pointerup', 'pointercancel'] as const) {
       document.addEventListener(type, end, opt);
       window.addEventListener(type, end);

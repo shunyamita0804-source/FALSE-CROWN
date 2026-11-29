@@ -15,6 +15,7 @@ import { PolyBoard } from './polyboard';
 import { focus, type VoicedGuide } from './voicetut';
 
 export const ASM_NAME = 'アセンブルパズル';
+const asmName = () => t('eng.asm.name');
 
 /**
  * 実演の盤（M01_DEMO と同じ 4×3。A を解の向きにしておき、C だけ 1 回回すと入る）。
@@ -102,12 +103,12 @@ export function asmVoiced(): VoicedGuide {
   const r = ASM.rounds;
   const limits = r.map((x) => x.limitSec);
   return {
-    name: ASM_NAME,
+    get name() { return asmName(); },
     plainHead: true,
     steps: [
       {
         // 見出しは名前だけ。最初の説明文と、ピースが枠に収まっていく実演（声：02 基本のルール）
-        id: 'basic_rules', title: ASM_NAME,
+        id: 'basic_rules', title: asmName(),
         build: () => {
           const el = h('div', { class: 'col asmv-intro', style: 'gap:16px;align-items:center' },
             h('div', { class: 'asmv-lead' }, t('asmv.lead')),
@@ -187,7 +188,7 @@ const mini = (cells: Cell[], w: number, hh: number, cls: string, size = 30, mark
  * 'intro' は導入（進行役の一言）の間、null は説明を閉じた後（題名と見本の盤面）。
  */
 export function asmScreen(step: string | null): HTMLElement {
-  const title = h('div', { class: 'ws-title' }, h('small', null, t('asmv.screenSub')), h('b', null, ASM_NAME));
+  const title = h('div', { class: 'ws-title' }, h('small', null, t('asmv.screenSub')), h('b', null, asmName()));
   const side = (() => {
     switch (step) {
       case 'controls': return h('div', { class: 'ws-side' }, demoBoard(40, { strip: true }));

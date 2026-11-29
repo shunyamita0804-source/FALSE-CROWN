@@ -10,9 +10,10 @@
  * - テストの成績は「パズルの実績」として全員に公開する。全競技の強さ・信用・交渉力が分かった扱いにはしない。
  */
 import LINES from '../data/gate_lines.json';
+import LINES_EN from '../locales/en/data/gate_lines.json';
 import type { CharId, NpcId } from '../data/characters';
 import { NPC_BY_ID } from '../data/characters';
-import { t } from '../i18n/i18n';
+import { getLang, t } from '../i18n/i18n';
 import { ASM_ENGINE, type AsmState } from '../matches/asm';
 import { GATES, membersOf, type CgState, type Gate } from '../matches/cg';
 import { newSlot } from './runner';
@@ -21,6 +22,7 @@ import type { GameState, MatchSlot } from './types';
 
 type LineKey = keyof (typeof LINES)['generic'];
 const TABLE = LINES as unknown as Record<string, Partial<Record<LineKey, string[]>>>;
+const LINES_TR: Partial<Record<string, Record<string, Partial<Record<LineKey, string[]>>>>> = { en: LINES_EN as unknown as Record<string, Partial<Record<LineKey, string[]>>> };
 
 export const isProto = (s: GameState | null | undefined) => s?.flags.proto === 'day1';
 
@@ -29,7 +31,9 @@ export const gateName = (g: Gate) => t(`cg.gate.${g}`);
 /** 人物の台詞（無ければ共通）。{gate} などを埋める */
 export function gateLine(who: CharId, key: LineKey | string, vars: Record<string, string | number> = {}, pick = 0): string {
   const k = key as LineKey;
-  const list = TABLE[who]?.[k] ?? TABLE.generic[k] ?? [''];
+  // 英語などでは訳の表を先に見る（人物 → 共通）。訳が無い場面だけ日本語
+  const tr = getLang() === 'ja' ? null : LINES_TR[getLang()];
+  const list = tr?.[who]?.[k] ?? tr?.generic?.[k] ?? TABLE[who]?.[k] ?? TABLE.generic[k] ?? [''];
   const raw = list[Math.abs(pick) % list.length];
   return raw.replace(/\{(\w+)\}/g, (_, x: string) => String(vars[x] ?? ''));
 }
@@ -54,13 +58,13 @@ export function finishAssembly(s: GameState): CharId[] {
   const rows = ASM_ENGINE.view(st, 'spectator').rows;
   publish(s, {
     kind: 'result',
-    text: `アセンブルパズルの順位（パズルの実績）：${order.map((id, i) => `${i + 1}.${nameOf(s, id)}`).join(' ')}`,
+    text: t('tr.asmRanking', { list: order.map((id, i) => `${i + 1}.${nameOf(s, id)}`).join(' ') }),
     truth: true,
     about: order,
     value: 0,
     tags: ['result', 'assembly'],
   });
-  s.board.push({ day: s.day, text: `DAY${s.day} アセンブルパズル　1位：${nameOf(s, order[0])}（同点時の優先順位）` });
+  s.board.push({ day: s.day, text: t('tr.asmBoard', { day: s.day, name: nameOf(s, order[0]) }) });
   fact(s, 'assembly_result', order, 'アセンブルパズルの最終順位', { order, totals: Object.fromEntries(rows.map((r) => [r.id, r.total])) });
   return order;
 }
@@ -189,6 +193,14 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
         if (agreed.length < 2) continue;
         for (const a of agreed) for (const b of agreed) {
           if (a === b || !alive(a) || !alive(b)) continue;
+          // 主人公との約束：相手が覚えていて、後の会話で触れる（数値ではなく台詞で伝える。言うのは 1 回だけ）
+          if (a === 'hero') {
+            const heroKept = picks.hero === o.terms!.hero, theyKept = picks[b] === o.terms![b];
+            const k = !heroKept ? 'broke' : theyKept ? 'kept' : 'theyBroke';
+            const prev = state.flags[`gatePromise:${b}`];
+            if (prev !== 'broke') state.flags[`gatePromise:${b}`] = k;
+            delete state.flags[`gateRemark:${b}`];
+          }
           if (picks[b] === o.terms![b]) {
             const key = `kept|${a}|${b}`;
             if (!bonded.includes(key)) { bonded.push(key); adjustRel(state, a, b, { trust: 3, like: 1 }); }

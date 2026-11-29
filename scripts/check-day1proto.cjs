@@ -154,10 +154,12 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   // 交流の自由時間：NPC との会話に「パズルの話」
   const npc = await page.evaluate(() => { const s = window.__fc.G.state; return Object.keys(s.actors).find((x) => x !== 'hero' && s.actors[x].alive); });
   await page.evaluate((id) => { void window.__fc.G.ui.talkTo(id); }, npc); await page.waitForTimeout(800); await pump();
-  const cmds = await page.locator('.talk-menu button').allInnerTexts().catch(() => []);
+  // 「話をする」の話題の中に「パズルの話」（v0.43.0 で会話を 3 ボタンにまとめた）
+  await page.locator('.talk-menu button', { hasText: '話をする' }).first().tap().catch(() => {}); await page.waitForTimeout(600);
+  const cmds = await page.locator('.dialog button').allInnerTexts().catch(() => []);
   check('交流の自由時間の会話に「パズルの話」がある', cmds.some((c) => c.includes('パズルの話')), cmds.join('/'));
   if (cmds.some((c) => c.includes('パズルの話'))) {
-    await page.locator('.talk-menu button', { hasText: 'パズルの話' }).first().tap(); await page.waitForTimeout(600);
+    await page.locator('.dialog button', { hasText: 'パズルの話' }).first().tap(); await page.waitForTimeout(600);
     await layout('free_testtalk');
     const said = await page.locator('.talk-box, .talk-text, .dialog').first().innerText().catch(() => '');
     check('パズルの話：成績に触れる一言が出る', said.length > 4, said.replace(/\s+/g, ' ').slice(0, 80));
@@ -266,6 +268,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       if (s.round === 2 && !reloaded) {
         // 途中で保存して再読み込み → つづきから。選んだ門と累計が残る
         await tapIf(/^門を選ぶ$/); await page.waitForTimeout(400);
+        for (let k = 0; k < 4 && !(await page.locator('.cg-gates > *').count()); k++) { await page.waitForTimeout(700); await tapIf(/^門を選ぶ$/); await page.waitForTimeout(500); }
         await page.locator('.cg-gates > *').nth(1).tap(); await page.waitForTimeout(400);
         await tapIf(/^会場へ戻る$/); await page.waitForTimeout(400);
         const before = await page.evaluate(() => ({ pick: window.__fcSlot.state.pick.hero, totals: { ...window.__fcSlot.state.totals }, round: window.__fcSlot.state.round }));

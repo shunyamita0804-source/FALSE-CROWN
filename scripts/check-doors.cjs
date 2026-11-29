@@ -26,7 +26,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   });
   const list = await page.evaluate(() => {
     const { rooms } = window.__fc;
-    const retired = new Set(['living_lounge', 'observatory', 'common_hall', 'garden', 'common_lounge', 'bathroom', 'shop', 'infirmary', 'entrance', 'main_hall', 'prison_hallway', 'old_archive', 'underground_passage', 'moon_casino', 'mirror_room', 'maze_entry', 'black_door', 'research_lab', 'surveillance', 'records_vault', 'isolation', 'core']);
+    const retired = new Set(['library', 'living_lounge', 'observatory', 'common_hall', 'garden', 'common_lounge', 'bathroom', 'shop', 'infirmary', 'entrance', 'main_hall', 'prison_hallway', 'old_archive', 'underground_passage', 'moon_casino', 'mirror_room', 'maze_entry', 'black_door', 'research_lab', 'surveillance', 'records_vault', 'isolation', 'core']);
     return Object.values(rooms).filter((r) => !retired.has(r.id) && (!r.id.startsWith('bedroom_') || r.id === 'bedroom_hero') && !['secret_study'].includes(r.id))
       .map((r) => ({ id: r.id, doors: r.doors.map((d) => ({ id: d.id, dir: d.dir, tiles: d.tiles, to: d.to, toDoor: d.toDoor, lock: d.lock })) }));
   });

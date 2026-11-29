@@ -8,6 +8,7 @@
  * - 他の人どうしの関係は、主人公の知っている情報（actors.hero.knows）から、出所（目撃・本人の発言・噂・公表）と確かさを付けて並べる。
  *   内部の同盟や好意から自動で作らない。
  */
+import { t } from '../i18n/i18n';
 import { abilityStep, luckStep, SHOWN_ABILITIES } from '../data/abilities';
 import { displayName, NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
 import { attitudeStep } from '../npc/social';
@@ -78,15 +79,15 @@ export function shortDeal(s: GameState, d: Deal): PromiseView {
   const status = heroStatus(s, d);
   const kind = d.kind as string;
   switch (kind) {
-    case 'alliance': return { deal: d, status, who: 'both', short: `同盟（DAY${d.untilDay}まで）` };
-    case 'nonaggression': return { deal: d, status, who: 'both', short: `不可侵（DAY${d.untilDay}まで）` };
-    case 'plan': return { deal: d, status, who: who(d.performer ?? d.from), short: `作戦「${d.plan?.label ?? ''}」` };
-    case PLEDGE: return { deal: d, status, who: 'both', short: '次は協力しよう' };
-    case 'loan': return { deal: d, status, who: who(d.from), short: `${d.from === 'hero' ? 'あなたが' : '相手が'}${d.payOnSuccess}ピース返す` };
-    case 'info_sell': return { deal: d, status, who: 'both', short: '情報の売買' };
-    case 'info_swap': return { deal: d, status, who: 'both', short: '情報交換' };
-    case 'gift': return { deal: d, status, who: who(d.from), short: '贈与' };
-    case 'poach': return { deal: d, status, who: who(d.to), short: `${d.target ? shortName(s, d.target) : ''}との同盟の破棄` };
+    case 'alliance': return { deal: d, status, who: 'both', short: t('rv.alliance', { day: d.untilDay }) };
+    case 'nonaggression': return { deal: d, status, who: 'both', short: t('rv.nap', { day: d.untilDay }) };
+    case 'plan': return { deal: d, status, who: who(d.performer ?? d.from), short: t('rv.plan', { label: d.plan?.label ?? '' }) };
+    case PLEDGE: return { deal: d, status, who: 'both', short: t('rv.pledge') };
+    case 'loan': return { deal: d, status, who: who(d.from), short: t(d.from === 'hero' ? 'rv.loanYou' : 'rv.loanThem', { n: d.payOnSuccess }) };
+    case 'info_sell': return { deal: d, status, who: 'both', short: t('rv.infoSell') };
+    case 'info_swap': return { deal: d, status, who: 'both', short: t('rv.infoSwap') };
+    case 'gift': return { deal: d, status, who: who(d.from), short: t('rv.gift') };
+    case 'poach': return { deal: d, status, who: who(d.to), short: t('rv.poach', { name: d.target ? shortName(s, d.target) : '' }) };
     default: return { deal: d, status, who: 'both', short: kind };
   }
 }
@@ -106,7 +107,7 @@ export function dealsWith(s: GameState, id: CharId): Deal[] {
 export function rescueWith(s: GameState, id: CharId): PromiseView[] {
   return (s.today.rescuePromises ?? [])
     .filter((p) => (p.from === 'hero' && p.to === id) || (p.to === 'hero' && p.from === id))
-    .map((p) => ({ status: 'active' as DealStatus, who: p.from === 'hero' ? ('hero' as const) : ('them' as const), short: p.from === 'hero' ? '救済する（今日）' : '救済してもらう（今日）' }));
+    .map((p) => ({ status: 'active' as DealStatus, who: p.from === 'hero' ? ('hero' as const) : ('them' as const), short: p.from === 'hero' ? t('rv.rescueGive') : t('rv.rescueGet') }));
 }
 
 export function relationRows(s: GameState, sort: RelSort = 'name', filter: RelFilter = {}): RelationRow[] {
@@ -188,7 +189,7 @@ export function otherRelations(s: GameState, focus?: CharId): OtherRelation[] {
 export function profileLine(s: GameState, id: NpcId): string | null {
   if (!s.flags[`heroMet_${id}`]) return null;
   const def = NPC_BY_ID[id];
-  return `${def.age}歳・${def.job}`;
+  return t('rv.ageJob', { age: def.age, job: def.job });
 }
 
 /** 表示する段階（会っていなければ null）。画面とテストで共用 */

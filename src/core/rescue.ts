@@ -4,6 +4,7 @@
  * 順位報酬は変わらない。自分には使えない。譲渡も持ち越しもできない。指名された本人は辞退でき、入れ替えられる側は拒否できない。
  * 主人公も NPC も同じ関数で判定する（主人公だけが救われやすい、救われにくい、という分岐は置かない）。
  */
+import { t } from '../i18n/i18n';
 import { homeOf } from '../world/rooms';
 import { PROFILES, type CharId, type NpcId } from '../data/characters';
 import { scheduleFor } from '../data/config';
@@ -152,7 +153,7 @@ function settlePromises(state: GameState, holder: CharId, kept: CharId | null): 
     if (!provisional(state).prison.includes(p.to)) continue;
     if (state.today.rescue?.declined.includes(p.to)) continue;
     adjustRel(state, p.to, holder, { trust: -25, like: -15, hostility: 15, wary: 15 });
-    recordBetrayal(state, holder, p.to, [p.to], `${shortName(state, holder)}は${shortName(state, p.to)}に救済を約束したが、救わなかった。`, 1, 'betrayal');
+    recordBetrayal(state, holder, p.to, [p.to], t('tr.rescueBroken', { a: shortName(state, holder), b: shortName(state, p.to) }), 1, 'betrayal');
   }
 }
 
@@ -180,7 +181,7 @@ export function applyRescue(state: GameState, holder: CharId, target: CharId): C
     adjustRel(state, id, holder, { wary: 5 });
     adjustRel(state, id, target, { wary: 3 });
   }
-  const text = `DAY${state.day}：${nameOf(state, holder)}が救いのメダルで${nameOf(state, target)}を救った。代わりに${nameOf(state, swapped)}が監獄棟へ。`;
+  const text = t('tr.rescueUsed', { day: state.day, holder: nameOf(state, holder), target: nameOf(state, target), swapped: nameOf(state, swapped) });
   fact(state, 'rescue', [holder, target, swapped], text, { holder, target, swapped });
   publish(state, { kind: 'result', text, truth: true, about: [holder, target, swapped], value: 0, tags: ['result', 'rescue'] });
   // 掲示板の「監獄棟：」の一覧も入れ替え後の名前にする（結末画面と掲示板が救済前の名前のままにならないように）
@@ -248,12 +249,15 @@ export function npcRescuePromises(state: GameState): void {
 
 /** 掲示板の「監獄棟：A、B」の一覧で、救われた人の名前を代わりに送られた人の名前に置き換える（他の文は変えない） */
 export function swapPrisonName(text: string, saved: string, sent: string): string {
-  const i = text.indexOf('監獄棟：');
-  if (i < 0) return text;
-  const head = text.slice(0, i + 4);
-  const names = text.slice(i + 4).split('、');
+  // 書いた時の言語の区切りで探す（日本語と英語のどちらで書かれた掲示でも直せる）
+  const fmt = [['監獄棟：', '、'], ['Prison Wing: ', ', '], [t('tr.prisonLabel'), t('tr.listSep')]].find(([m]) => text.includes(m));
+  if (!fmt) return text;
+  const [mark, sep] = fmt;
+  const i = text.indexOf(mark);
+  const head = text.slice(0, i + mark.length);
+  const names = text.slice(i + mark.length).split(sep);
   if (!names.includes(saved) || names.includes(sent)) return text;
-  return head + names.map((n) => (n === saved ? sent : n)).join('、');
+  return head + names.map((n) => (n === saved ? sent : n)).join(sep);
 }
 
 /** 掲示板の記録を、救いのメダルの入れ替えを反映して返す（入れ替えを反映する前の古いセーブ用。反映済みなら同じ文） */

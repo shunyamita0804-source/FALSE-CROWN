@@ -4,6 +4,8 @@
  * 顔ぶれや人数が変わっても（2 周目以降の入れ替え）、この関数群がそのまま合わせる。
  */
 import table from '../data/introductions.json';
+import { dataText } from '../i18n/data';
+import { getLang } from '../i18n/i18n';
 import { NPC_BY_ID, fillNames, type CharId, type NpcId } from '../data/characters';
 import type { GameState } from './types';
 import { aliveIds } from './state';
@@ -92,13 +94,15 @@ export interface IntroLine {
  */
 export function introLine(s: GameState, id: CharId, voiceOf: (id: string) => { url: string; gain: number; text: string } | null, t: IntroTable = INTRO): IntroLine {
   if (id === 'hero') {
-    const text = (t.entries.hero?.text ?? '{name}です。よろしくお願いします。').replace('{name}', s.hero.name);
+    const text = dataText('intro', 'hero', t.entries.hero?.text ?? '{name}です。よろしくお願いします。').replace('{name}', s.hero.name);
     return { id, name: s.hero.name, kana: '', age: null, job: null, text, voice: null };
   }
   const def = NPC_BY_ID[id as NpcId];
   const v = voiceOf(id);
   // 声が無い時（改名して古い声を止めた時も）は表の文に、いまの表示名を差し込む
-  const text = v?.text ?? fillNames(t.entries[id]?.text ?? `{name:${id}}です。よろしくお願いします。`);
+  // 英語などでは、声（日本語）の字幕を訳文にする
+  const ja = v?.text ?? fillNames(t.entries[id]?.text ?? `{name:${id}}です。よろしくお願いします。`);
+  const text = getLang() === 'ja' ? ja : fillNames(dataText('intro', id, ja));
   return { id, name: def.name, kana: def.kana, age: def.age, job: def.job, text, voice: v ? { url: v.url, gain: v.gain } : null };
 }
 

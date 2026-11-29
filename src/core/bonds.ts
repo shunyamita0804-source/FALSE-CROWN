@@ -16,6 +16,9 @@ import { perceivedStrength } from '../npc/negotiation';
 import { activeDeals, addInfo, adjustRel, aliveIds, learn, log, rel, shortName, transfer, uid } from './state';
 import type { Deal, GameState } from './types';
 import { clockMinutes } from './clock';
+import { t } from '../i18n/i18n';
+
+const names = (s: GameState, ids: CharId[]) => ids.map((m) => shortName(s, m)).join(t('bonds.sep'));
 
 /** 決めていない数値は、ここで変えられるようにしておく（本人の確認前の仮の値） */
 export const BONDS = {
@@ -158,9 +161,9 @@ export function joinAlliance(s: GameState, from: CharId, to: CharId): LifeAllian
     for (const o of a.members) if (m !== o) adjustRel(s, m, o, { trust: 4, like: 3 });
     learn(s, m, a.infoId, 'self', 1);
   }
-  log(s, `同盟：${a.members.map((m) => shortName(s, m)).join('・')}`, 'deal');
+  log(s, t('bonds.logAlly', { names: names(s, a.members) }), 'deal');
   if (a.members.includes('hero')) {
-    notify(s, { kind: 'alliance', title: '同盟成立', text: `${a.members.map((m) => shortName(s, m)).join('・')}の同盟`, people: [...a.members], from: 'self' });
+    notify(s, { kind: 'alliance', title: t('ally.formed'), text: t('bonds.allyOf', { names: names(s, a.members) }), people: [...a.members], from: 'self' });
   }
   return a;
 }
@@ -170,7 +173,7 @@ export function joinAlliance(s: GameState, from: CharId, to: CharId): LifeAllian
  * 前の顔ぶれを知っている人の手帳は、新しい情報を知るまで前のまま（主人公が知らない変化で手帳を書き換えない）。
  */
 function refreshAllianceInfo(s: GameState, a: LifeAlliance): void {
-  const text = `${a.members.map((m) => shortName(s, m)).join('・')}は同盟を組んでいる。`;
+  const text = t('bonds.allyInfo', { names: names(s, a.members) });
   const cur = s.infos[a.infoId];
   if (cur && !cur.text) {
     // 作ったばかり（まだ誰も知らない）の情報だけは、その場で文を入れる
@@ -196,15 +199,15 @@ export function leaveAlliance(s: GameState, id: CharId, why: 'leave' | 'out'): v
   if (rest.length < 2) a.endedDay = s.day;
   // 抜けた・解散したという新しい事実。仲間は直接知る
   const text = why === 'out'
-    ? `${shortName(s, id)}が脱落し、同盟を外れた。${rest.length < 2 ? '同盟は解散した。' : ''}`
-    : `${shortName(s, id)}が同盟を抜けた。${rest.length < 2 ? '同盟は解散した。' : ''}`;
+    ? t('bonds.outElim', { name: shortName(s, id) }) + (rest.length < 2 ? t('bonds.dissolved') : '')
+    : t('bonds.outLeft', { name: shortName(s, id) }) + (rest.length < 2 ? t('bonds.dissolved') : '');
   const info = addInfo(s, { kind: 'fact', text, truth: true, about: [id, ...rest], source: id, value: 1, tags: ['alliance', 'life', 'left'] });
   for (const m of [id, ...rest]) if (s.actors[m]?.alive || m === 'hero') learn(s, m, info.id, 'self', 1);
   if (rest.length >= 2) {
     refreshAllianceInfo(s, a);
     for (const m of rest) learn(s, m, a.infoId, 'self', 1);
   }
-  if (rest.includes('hero') || id === 'hero') notify(s, { kind: 'alliance', title: rest.length < 2 ? '同盟の解散' : '同盟の変化', text, people: [id, ...rest], from: 'self', infoId: info.id });
+  if (rest.includes('hero') || id === 'hero') notify(s, { kind: 'alliance', title: rest.length < 2 ? t('bonds.tDissolved') : t('bonds.tChanged'), text, people: [id, ...rest], from: 'self', infoId: info.id });
 }
 
 /**
@@ -274,28 +277,28 @@ export function requestVerdict(s: GameState, client: CharId, agent: CharId, kind
 /** 依頼を成立させる。礼は承諾の時に払う（承諾前には払わない）。払えなければ成立しない */
 export function makeRequest(s: GameState, client: CharId, agent: CharId, kind: RequestKind, target: CharId, pay: number): LifeRequest | null {
   if (s.actors[client].pieces < pay) return null;
-  if (pay > 0 && !transfer(s, client, agent, pay, '計略の依頼の礼')) return null;
+  if (pay > 0 && !transfer(s, client, agent, pay, t('bonds.whyFee'))) return null;
   const q: LifeRequest = { id: uid(s, 'req'), client, agent, kind, target, pay, day: s.day, dueDay: s.day, status: 'pending' };
   requests(s).push(q);
   adjustRel(s, agent, client, { trust: 2 });
-  log(s, `依頼：${shortName(s, agent)}が${shortName(s, target)}への${kind === 'intro' ? '口添え・紹介' : '同盟の勧誘'}を引き受けた`, 'deal');
+  log(s, t('bonds.logReq', { agent: shortName(s, agent), target: shortName(s, target), what: t(`bonds.kind.${kind}`) }), 'deal');
   return q;
 }
 
-const KIND_LABEL: Record<RequestKind, string> = { intro: '口添え・紹介', recruit: '同盟への勧誘' };
-export const requestLabel = (k: RequestKind) => KIND_LABEL[k];
+const kindLabel = (k: RequestKind) => t(`bonds.kind.${k}`);
+export const requestLabel = kindLabel;
 
 function report(s: GameState, q: LifeRequest): void {
   if (q.client !== 'hero') return;
-  notify(s, { kind: 'report', title: `${shortName(s, q.agent)}から報告`, text: `${shortName(s, q.target)}への${KIND_LABEL[q.kind]}：${q.result}`, from: q.agent, people: [q.agent, q.target] });
+  notify(s, { kind: 'report', title: t('bonds.reportFrom', { name: shortName(s, q.agent) }), text: t('bonds.reportText', { target: shortName(s, q.target), what: kindLabel(q.kind), result: q.result ?? '' }), from: q.agent, people: [q.agent, q.target] });
 }
 
 /** 取りやめ（実行できなくなった）。礼は返す */
 function cancel(s: GameState, q: LifeRequest, why: string): void {
   q.status = 'cancelled';
   q.doneDay = s.day;
-  if (q.pay > 0 && s.actors[q.agent].alive) transfer(s, q.agent, q.client, Math.min(q.pay, s.actors[q.agent].pieces), '依頼の取りやめ（礼の返却）');
-  q.result = `${why}${q.pay ? `（礼の ${q.pay} ピースは返された）` : ''}`;
+  if (q.pay > 0 && s.actors[q.agent].alive) transfer(s, q.agent, q.client, Math.min(q.pay, s.actors[q.agent].pieces), t('bonds.whyCancelRefund'));
+  q.result = why + (q.pay ? t('bonds.refunded', { n: q.pay }) : '');
   report(s, q);
 }
 
@@ -306,11 +309,11 @@ function cancel(s: GameState, q: LifeRequest, why: string): void {
 export function resolveRequests(s: GameState): void {
   for (const q of requests(s)) {
     if (q.status !== 'pending' || q.dueDay > s.day) continue;
-    if (!s.actors[q.agent].alive) { cancel(s, q, `${shortName(s, q.agent)}が脱落したため、取りやめになった`); continue; }
-    if (!s.actors[q.target].alive) { cancel(s, q, `${shortName(s, q.target)}が脱落したため、取りやめになった`); continue; }
+    if (!s.actors[q.agent].alive) { cancel(s, q, t('bonds.cElim', { name: shortName(s, q.agent) })); continue; }
+    if (!s.actors[q.target].alive) { cancel(s, q, t('bonds.cElim', { name: shortName(s, q.target) })); continue; }
     if (!s.actors[q.client].alive) { q.status = 'cancelled'; q.doneDay = s.day; continue; }
-    if (!sameAlliance(s, q.client, q.agent)) { cancel(s, q, `${shortName(s, q.agent)}が同盟を離れたため、取りやめになった`); continue; }
-    if (q.kind === 'recruit' && sameAlliance(s, q.client, q.target)) { cancel(s, q, `${shortName(s, q.target)}はもう同盟の仲間になっている`); continue; }
+    if (!sameAlliance(s, q.client, q.agent)) { cancel(s, q, t('bonds.cLeft', { name: shortName(s, q.agent) })); continue; }
+    if (q.kind === 'recruit' && sameAlliance(s, q.client, q.target)) { cancel(s, q, t('bonds.cAlready', { name: shortName(s, q.target) })); continue; }
     const ra = rel(s, q.target, q.agent);
     // 口添え・紹介：紹介する人への信頼が厚いほど、相手の印象が動く
     const word = (ra.trust - 35) / 25 + (ra.like - 20) / 40;
@@ -326,9 +329,9 @@ export function resolveRequests(s: GameState): void {
     q.status = ok ? 'success' : 'failed';
     q.doneDay = s.day;
     q.result = ok
-      ? q.kind === 'intro' ? `話をつないでくれた。${shortName(s, q.target)}の態度が少し和らいだようだ` : `${shortName(s, q.target)}が同盟に加わった`
-      : q.kind === 'intro' ? `話はしてくれたが、相手の反応は良くなかった` : `${shortName(s, q.target)}は誘いに乗らなかった`;
-    if (!ok && q.pay && BONDS.refundOnFail) transfer(s, q.agent, q.client, q.pay, '依頼の不成立（礼の返却）');
+      ? q.kind === 'intro' ? t('bonds.introOk', { name: shortName(s, q.target) }) : t('bonds.recruitOk', { name: shortName(s, q.target) })
+      : q.kind === 'intro' ? t('bonds.introNg') : t('bonds.recruitNg', { name: shortName(s, q.target) });
+    if (!ok && q.pay && BONDS.refundOnFail) transfer(s, q.agent, q.client, q.pay, t('bonds.whyFailRefund'));
     report(s, q);
   }
 }
@@ -340,14 +343,14 @@ export function onEliminated(s: GameState, id: CharId): void {
   if (allianceOf(s, id)) leaveAlliance(s, id, 'out');
   for (const q of requests(s)) {
     if (q.status !== 'pending') continue;
-    if (q.agent === id || q.target === id) cancel(s, q, `${shortName(s, id)}が脱落したため、取りやめになった`);
+    if (q.agent === id || q.target === id) cancel(s, q, t('bonds.cElim', { name: shortName(s, id) }));
   }
 }
 
 // ---------------- 貸し借り ----------------
 
 /** 期限の表示（「DAY3 の消灯まで」） */
-export const dueText = (day: number) => `DAY${day} の消灯まで`;
+export const dueText = (day: number) => t('pf.dueOpt', { day });
 
 /** 主人公が借りている（返していない）貸し借り */
 export function heroLoans(s: GameState, other?: CharId): Deal[] {
@@ -368,17 +371,17 @@ export function overdueTick(s: GameState): void {
       d.penalized = true;
       adjustRel(s, d.to, 'hero', { trust: BONDS.overdueTrust, like: -3 });
     }
-    notify(s, { kind: 'loan', title: '返済の期限切れ（延滞）', text: `${shortName(s, d.to)}から借りた ${d.payOnSuccess} ピースの期限（${dueText(d.untilDay)}）が過ぎた。いつでも返せる。`, from: 'self', people: ['hero', d.to] });
+    notify(s, { kind: 'loan', title: t('bonds.tOverdue'), text: t('bonds.overdueText', { name: shortName(s, d.to), n: d.payOnSuccess, due: dueText(d.untilDay) }), from: 'self', people: ['hero', d.to] });
   }
 }
 
 /** 主人公が返す（期限内・延滞のどちらでも）。足りなければ false */
 export function repayLoan(s: GameState, d: Deal): boolean {
   if (d.status !== 'active' && d.status !== 'overdue') return false;
-  if (!transfer(s, 'hero', d.to, d.payOnSuccess, '返済')) return false;
+  if (!transfer(s, 'hero', d.to, d.payOnSuccess, t('bonds.whyRepay'))) return false;
   const late = d.status === 'overdue';
   d.status = 'fulfilled';
-  d.note = late ? '遅れて返した' : '期限内に返した';
+  d.note = late ? t('bonds.paidLate') : t('bonds.paidOnTime');
   adjustRel(s, d.to, 'hero', late ? { trust: BONDS.lateRepayTrust, like: 1 } : { trust: 10, like: 3 });
   return true;
 }

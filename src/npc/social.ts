@@ -4,6 +4,7 @@
  * 個室で第三者がいない状態を「私的な場所」とし、そこでの取引は他の参加者に知られない。
  * 目撃者が知るのは「誰と誰が個室に入った」という事実だけで、話の中身は分からない。
  */
+import { t } from '../i18n/i18n';
 import { homeOf, isPrivateRoom, ownerOfRoom } from '../world/rooms';
 import { clockMinutes, lifeSlot, nextSchedule } from '../core/clock';
 import type { Rng } from '../core/rng';
@@ -197,7 +198,7 @@ export function witnessEntry(state: GameState, host: CharId, guest: CharId, from
   if (!seen.length) return [];
   const info = addInfo(state, {
     kind: 'rumor',
-    text: `${nameOf(state, guest)}が、${nameOf(state, host)}の個室に入っていった。`,
+    text: t('tr.enteredRoom', { guest: nameOf(state, guest), host: nameOf(state, host) }),
     truth: true,
     about: [host, guest],
     source: 'world',
@@ -259,7 +260,7 @@ export function aboutTarget(state: GameState, npc: NpcId, asker: CharId, target:
   const friendly = !!allied(state, npc, asker) || r.trust >= 60;
   if (!mine.length) {
     if (!friendly && def.stats.acting >= 8 && def.personality.morality <= 45 && !allied(state, npc, target) && rng.chance(0.35)) {
-      const fake = addInfo(state, { kind: 'rumor', text: `${nameOf(state, target)}は、手を組んだ相手を次の競技で見捨てるつもりらしい。`, truth: false, about: [target], source: npc, value: 1, tags: ['danger', 'accuse'] });
+      const fake = addInfo(state, { kind: 'rumor', text: t('tr.fakeRumor', { name: nameOf(state, target) }), truth: false, about: [target], source: npc, value: 1, tags: ['danger', 'accuse'] });
       learn(state, npc, fake.id, 'self', 1);
       return { kind: 'tell', infos: [fake], price: 0, fabricated: true };
     }
@@ -290,4 +291,4 @@ export function attitudeStep(state: GameState, npc: CharId): 0 | 1 | 2 | 3 | 4 |
   return v <= -15 ? 1 : v < -4 ? 2 : v <= 6 ? 3 : v <= 20 ? 4 : 5;
 }
 
-export const sightText = (state: GameState, host: CharId, guest: CharId) => `${shortName(state, guest)}が${shortName(state, host)}の個室に入っていくのを見た。`;
+export const sightText = (state: GameState, host: CharId, guest: CharId) => t('tr.sawEnter', { guest: shortName(state, guest), host: shortName(state, host) });

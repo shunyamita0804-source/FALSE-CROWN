@@ -1,0 +1,17 @@
+{
+ "_note": "introductions.json の英語（自己紹介の字幕）。キーは人物の id。",
+ "lines": {
+  "hero": "I'm {name}. It's my first tournament like this, but I'll give it my all. Nice to meet you.",
+  "npc_02_kanzaki": "I'm {name:npc_02_kanzaki}. I'm a mathematician. I value logic over emotion. Nice to meet you.",
+  "npc_03_kurose": "I'm {name:npc_03_kurose}. I'm a lawyer. I'm hoping for a fair contest. Nice to meet you.",
+  "npc_04_mido": "{name:npc_04_mido}. I run a company. If I'm in a contest, I intend to reach the top.",
+  "npc_05_shiraishi": "I'm {name:npc_05_shiraishi}. I study psychology. I'm interested in how people think and act. Nice to meet you.",
+  "npc_06_kiryu": "{name:npc_06_kiryu}. Pro gamer. In a contest like this, I don't plan on losing to anyone.",
+  "npc_07_tachibana": "I'm {name:npc_07_tachibana}. I'm a doctor. If anything's troubling you, don't hesitate to come to me.",
+  "npc_08_dojima": "{name:npc_08_dojima}. I used to be a detective. Well, nice to meet you.",
+  "npc_09_asahina": "I'm {name:npc_09_asahina}! I'm a university student. I'm a little nervous, but nice to meet you all!",
+  "npc_10_kujo": "{name:npc_10_kujo}. Gambler by trade. Since we're at a tournament, I intend to enjoy myself.",
+  "npc_11_kisaragi": "I'm {name:npc_11_kisaragi}. I'm an actress. Heh, I hope this won't be a boring tournament.",
+  "npc_12_kuze": "My name is {name:npc_12_kuze}. I used to teach at a university. A truly fascinating tournament."
+ }
+}

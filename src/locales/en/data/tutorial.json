@@ -1,0 +1,16 @@
+{
+ "_note": "tutorial_voice.json の英語（競技説明の声の字幕。声は日本語のまま）。キーは「競技 ID.段階 ID」。",
+ "lines": {
+  "asm.basic_rules": "Combine pieces of different shapes to [[fill the given frame with no gaps]].",
+  "asm.controls": "Pieces can be moved freely and [[rotated in 90° steps]]. However, [[they cannot be flipped]].",
+  "asm.practice": "Now, before the real thing, please try a practice puzzle.",
+  "cg.title": "Crown Gate.",
+  "cg.choose": "Choose one of three gates and compete for points.",
+  "cg.capacity": "The red and blue gates have a capacity. Within capacity, everyone who chose that gate earns the points shown. But if the capacity is exceeded by even one, everyone who chose it scores 0.",
+  "cg.white": "The white gate has no capacity. It gives fewer points, but you earn them no matter how many choose it.",
+  "cg.talk": "Until the match starts, you may talk freely with the other participants. Cooperation and bluffing are both allowed. However, [[promises are not always kept]]. The gate you finally choose is [[yours alone to decide]].",
+  "cg.reveal": "You can change your choice until the deadline. At the deadline, everyone's gates are revealed at once.",
+  "cg.rounds": "Gate capacities and points change every round. Rankings are by total points over all 5 rounds; ties use the Assemble Puzzle priority.",
+  "cg.practice": "Now, let's try choosing a gate. This is practice for the controls. It doesn't affect your tournament record."
+ }
+}

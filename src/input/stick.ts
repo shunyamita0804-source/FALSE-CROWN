@@ -120,6 +120,11 @@ export class StickTracker {
     return this.id !== null;
   }
 
+  /** いまスティックを操作している指（無ければ null） */
+  get pointer(): number | null {
+    return this.id;
+  }
+
   /** 移動の入力（無反応領域の内側や、触れていなければ null） */
   get vector(): Vec | null {
     return this.v;

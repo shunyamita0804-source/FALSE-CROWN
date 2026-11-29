@@ -396,7 +396,7 @@ html[data-ui-assets~="background/prison_result"] .match.prison { background: #05
 .fx-text.below { font-size: 34px; }
 .fx-defeat .fx-text, .fx-elimination .fx-text { color: #ffc4c8; }
 .fx.sm .fx-art { width: 300px; } .fx.sm .fx-inband .fx-text, .fx.sm .fx-text { font-size: 20px; }
-.fx-pop { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); z-index: 30; opacity: 0; transition: opacity 260ms ease; }
+.fx-pop { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); z-index: 30; opacity: 0; pointer-events: none; transition: opacity 260ms ease; }
 .fx-pop.show { opacity: 1; }
 .fx-pop .fx-text.below { font-size: 22px; letter-spacing: 0.12em; background: rgba(6,8,18,0.82); padding: 2px 18px; border-radius: 16px; }
 
