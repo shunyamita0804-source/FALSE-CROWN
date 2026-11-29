@@ -1,4 +1,4 @@
-# 会議室 A・B・C と受付室の完成素材 v1 の取り込み（v0.37.0、2026-11-29）
+# 会議室 A・B・C と受付室の完成素材 v1 の取り込み（v0.38.0、2026-11-29）
 
 本人納品の `FALSE_CROWN_meeting_reception_complete_v1.zip`。README・placement.json・manifest.csv・完成確認画像（previews）を正とする。以前のラフ（`room_roughs/`）は使っていない。絵は加工していない（表示の位置・重なり順だけ）。
 

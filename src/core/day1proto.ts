@@ -1,11 +1,11 @@
 /**
  * DAY1 試作（docs/day1_proto.md）の進行の部品。描画から独立。
  *
- * 自己紹介 → アセンブル・テスト（個人 3 ラウンド）→ 最終順位の発表 → 交流の自由時間 → クラウン・ゲートのルール説明・本戦
+ * 自己紹介 → アセンブルパズル（個人 3 ラウンド）→ 最終順位の発表 → 交流の自由時間 → クラウン・ゲートのルール説明・本戦
  * → 今までの結果・報酬・棟分け。
  *
  * - 試作は開発者メニューから始めた大会だけ（state.flags.proto === 'day1'）。本番の日程・抽選には入れない。
- * - アセンブル・テストの最終順位は state.tiePriority に残し、大会中の同点時の優先順位に使う（いまはクラウン・ゲートだけ。
+ * - アセンブルパズルの最終順位は state.tiePriority に残し、大会中の同点時の優先順位に使う（いまはクラウン・ゲートだけ。
  *   ほかの競技への適用は、競技ごとの引き分けの決まりとの関係を本人が決めてから。docs/day1_proto.md の「同点処理の洗い出し」）。
  * - テストの成績は「パズルの実績」として全員に公開する。全競技の強さ・信用・交渉力が分かった扱いにはしない。
  */
@@ -34,7 +34,7 @@ export function gateLine(who: CharId, key: LineKey | string, vars: Record<string
   return raw.replace(/\{(\w+)\}/g, (_, x: string) => String(vars[x] ?? ''));
 }
 
-// ---------------- アセンブル・テスト ----------------
+// ---------------- アセンブルパズル ----------------
 
 /** テストの試合（無ければ作る）。参加は生きている全員 */
 export function assemblySlot(s: GameState): MatchSlot {
@@ -54,14 +54,14 @@ export function finishAssembly(s: GameState): CharId[] {
   const rows = ASM_ENGINE.view(st, 'spectator').rows;
   publish(s, {
     kind: 'result',
-    text: `アセンブル・テストの順位（パズルの実績）：${order.map((id, i) => `${i + 1}.${nameOf(s, id)}`).join(' ')}`,
+    text: `アセンブルパズルの順位（パズルの実績）：${order.map((id, i) => `${i + 1}.${nameOf(s, id)}`).join(' ')}`,
     truth: true,
     about: order,
     value: 0,
     tags: ['result', 'assembly'],
   });
-  s.board.push({ day: s.day, text: `DAY${s.day} アセンブル・テスト　1位：${nameOf(s, order[0])}（同点時の優先順位）` });
-  fact(s, 'assembly_result', order, 'アセンブル・テストの最終順位', { order, totals: Object.fromEntries(rows.map((r) => [r.id, r.total])) });
+  s.board.push({ day: s.day, text: `DAY${s.day} アセンブルパズル　1位：${nameOf(s, order[0])}（同点時の優先順位）` });
+  fact(s, 'assembly_result', order, 'アセンブルパズルの最終順位', { order, totals: Object.fromEntries(rows.map((r) => [r.id, r.total])) });
   return order;
 }
 
@@ -72,7 +72,7 @@ export function testRank(s: GameState, id: CharId): number | null {
 }
 
 /**
- * アセンブル・テストの優先順位を、その競技の同点に使うか（本人の決定 2026-11-29）。
+ * アセンブルパズルの優先順位を、その競技の同点に使うか（本人の決定 2026-11-29）。
  * 通常のメインマッチ（主得点 → 既存の副得点 → 優先順位）とクラウン・ゲート（合計点 → 優先順位）だけ。
  * 監獄マッチ（脱落は競技内の決着）・M11 決勝（再戦）・裏ゲーム（H02 の返金など）・生活の遊び（引き分けが正式な結果）には使わない。
  * テストをしていない大会（旧セーブ）は優先順位が無いので、今までの同点処理のまま。
@@ -112,7 +112,7 @@ export function cgPrioritySplits(ranking: CharId[], scores: Partial<Record<CharI
 }
 
 /**
- * 新しい DAY1 にする（本人の指示 2026-11-29「ぜんぶ新しいのにして」）：自己紹介の後にアセンブル・テスト、DAY1 のメインはクラウン・ゲート。
+ * 新しい DAY1 にする（本人の指示 2026-11-29「ぜんぶ新しいのにして」）：自己紹介の後にアセンブルパズル、DAY1 のメインはクラウン・ゲート。
  * 「はじめから」の大会だけ。旧セーブ（この印が無い大会）は今までの DAY1（M01）と今までの同点処理のまま。
  */
 export function useNewDay1(s: GameState): GameState {

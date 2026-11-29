@@ -126,7 +126,7 @@ async function boot(): Promise<void> {
       const opt = await screens.newGameScreen();
       if (!opt) continue;
       deleteSave();
-      // DAY1 は新しい流れ（自己紹介 → アセンブル・テスト → 交流 → クラウン・ゲート）
+      // DAY1 は新しい流れ（自己紹介 → アセンブルパズル → 交流 → クラウン・ゲート）
       state = useNewDay1(newGame(opt));
     } else if (import.meta.env.VITE_CHANNEL !== 'product') {
       // 製品版ビルドではこの分岐ごと取り除かれ、開発者メニューのコードは含まれない

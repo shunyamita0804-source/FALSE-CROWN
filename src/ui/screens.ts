@@ -601,10 +601,12 @@ export function rulesScreen(matchId: string, opts: { prison: boolean }): Promise
   // v11 の競技は、図と練習で段階的に説明する
   // 音声付きの説明がある競技は、説明の声が最初に名前を言うので重ねない
   if (!(matchId in VOICED)) announce('rules');
-  // アセンブル・テストの優先順位を同点に使う競技は、そのことを説明に出す（クラウン・ゲートは説明の本文に入っている）
+  // アセンブルパズルの優先順位を同点に使う競技は、そのことを説明に出す（クラウン・ゲートは説明の本文に入っている）
   const prio = !!G.state && matchId !== 'cg' && usesTiePriority(G.state, matchId, opts.prison ? 'prison' : 'main');
+  // 優先順位を使わない競技（監獄マッチ・決勝など）は、そのことをルールの画面で伝える。同点は今までの決め方のまま
+  const noPrio = !prio && matchId !== 'cg' && matchId !== 'asm' && !!G.state?.tiePriority?.length;
   const cut = t(opts.prison ? 'rules.prisonCut' : 'rules.mainCut', { n: scheduleFor(G.state?.day ?? 1).prison });
-  if (hasGuide(matchId)) return tutorialScreen(matchId, { cutNote: matchId === 'asm' ? t('asm.prioNote') : prio ? `${cut}　${t('rules.tiePrio')}` : cut, scene: sceneFor(matchId) });
+  if (hasGuide(matchId)) return tutorialScreen(matchId, { cutNote: matchId === 'asm' ? t('asm.prioNote') : prio ? `${cut}　${t('rules.tiePrio')}` : noPrio ? `${cut}　${t('rules.noTiePrio')}` : cut, scene: sceneFor(matchId) });
   const eng = MATCHES[matchId];
   const g = GUIDE[matchId];
   return new Promise((resolve) => {
@@ -618,7 +620,7 @@ export function rulesScreen(matchId: string, opts: { prison: boolean }): Promise
         h('div', { class: 'col grow', style: 'gap:6px' }, h('div', { class: 'text' }, eng.summary), g ? h('div', { class: 'note-box' }, h('b', { class: 'gold' }, t('rules.goal')), '　', g.goal, h('br'), h('b', { class: 'gold' }, t('rules.attention')), '　', g.attention) : null)),
       ...eng.rules.map((r, i) => h('div', { class: 'entry' }, `${i + 1}. ${r}`)),
       h('div', { class: 'note-box' }, t(opts.prison ? 'rules.prisonCut' : 'rules.mainCut', { n: scheduleFor(G.state?.day ?? 1).prison })),
-      h('div', { class: 'note-box' }, t(prio ? 'rules.tiePrio' : 'rules.tie')),
+      h('div', { class: 'note-box' }, t(prio ? 'rules.tiePrio' : 'rules.tie'), noPrio ? [h('br'), t('rules.noTiePrio')] : null),
     ]);
     layer = openLayer(h('div', { class: `overlay ${G.fieldVisible ? '' : 'solid'}` }, panel(`${matchId.toUpperCase()}　${eng.name}`, body, { wide: true, footer: button(t('rules.ok'), done, { kind: 'primary', autofocus: true }) })), { onCancel: undefined, pausesClock: true, name: 'rules' });
   });
