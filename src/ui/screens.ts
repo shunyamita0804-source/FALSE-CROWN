@@ -27,6 +27,7 @@ import { describeDeal } from '../npc/negotiation';
 import { attitudeStep } from '../npc/social';
 import { deleteSave, exportSave, hasSave, importSave, saveMeta } from '../save/save';
 import { canEnter } from '../world/access';
+import { furnitureOf } from '../world/furniture';
 import { ROOMS, isRetired } from '../world/maps';
 import { ceremonyScreen } from './ceremony';
 import { openRelationDetail, renderRelations } from './relations';
@@ -451,7 +452,9 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
           // つながり：部屋の扉（maps.ts の doors）から作る。個室はまとめて 1 つ、外した部屋と見つけていない隠し部屋は出さない
           const links = [...new Set(r.doors.filter((d) => !isRetired(d.to) && ROOMS[d.to] && (ROOMS[d.to].area !== 'secret' || !!s.flags[`visited_${d.to}`]) && (!d.lock || !!s.flags[d.lock]))
             .map((d) => (isPrivateRoom(d.to) ? t('map.private') : ROOMS[d.to].name)))];
-          return h('div', { class: `map-room${here ? ' here' : ''}${ok ? '' : ' locked'}` }, r.name, here ? h('small', null, t('map.here', { n })) : !ok ? h('small', null, t('map.locked')) : null,
+          // 会議室 A・B・C は室名札の差し色（青・青緑・紫）を左の線で示す
+          const accent = furnitureOf(r.id)?.accent;
+          return h('div', { class: `map-room${here ? ' here' : ''}${ok ? '' : ' locked'}`, style: accent ? `border-left:4px solid ${accent}` : '' }, r.name, here ? h('small', null, t('map.here', { n })) : !ok ? h('small', null, t('map.locked')) : null,
             links.length ? h('small', { class: 'map-links' }, t('map.links', { rooms: links.join('・') })) : null);
         })));
       });

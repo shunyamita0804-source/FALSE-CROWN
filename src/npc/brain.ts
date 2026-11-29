@@ -24,6 +24,7 @@ import type { Seat } from '../world/furniture';
 import { absorb, accuse, commit, counterRounds, evaluate, perceivedStrength, type Proposal } from './negotiation';
 import { wantedPartners } from './group';
 import { addInvite, endInvite, invited, INVITE_TIME, inviteVerdict, isBedroom, isPrivate, othersPresent, ownerOf, visitVerdict, witnessEntry } from './social';
+import { canQueue, goingToReception, recState, RECEPTION, reserveQueue, tickReception } from '../world/reception';
 
 export interface BrainEvent {
   type: 'approach' | 'talk' | 'deal' | 'found' | 'rumor' | 'invite' | 'sight' | 'followEnd' | 'knock';
@@ -138,6 +139,12 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     startGoal(state, a);
     return;
   }
+  // 受付室には、受付の用事が無ければ残らない（待機枠・受付位置・退出の道・入口の前をふさがない）
+  if (a.pos.room === RECEPTION) {
+    a.goal = { kind: 'goto', room: 'main_arena', until: state.simTime + 20_000 };
+    startGoal(state, a);
+    return;
+  }
   const noise = CONFIG.difficulty[state.difficulty].noise * 4;
 
   // 会話・交渉
@@ -155,6 +162,8 @@ function think(state: GameState, a: Actor, rng: Rng): void {
       continue;
     }
     if (b.pos.room !== a.pos.room && b.goal?.note === 'bed') continue;
+    // 受付室で並んでいる・受付中の人を追いかけない（受付室の中で立ち話をしない）
+    if (b.pos.room === RECEPTION || a.pos.room === RECEPTION) continue;
     const dist = reachable(state, a, b.pos.room);
     if (dist === null) continue;
     // 遠くの相手をわざわざ追いかけない（近くにいる相手と話す）
@@ -207,6 +216,15 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     const room = ROOMS[a.pos.room];
     const hall = room.id.includes('hallway') || room.id.includes('stairs');
     if (room.spots.length) cands.push({ u: hall ? 2 : 7, run: () => { a.goal = { kind: 'wander', room: room.id, spot: nearestSpot(a, room.spots, rng), until: state.simTime + TRAVEL_MAX }; } });
+  }
+  // 受付室（ゲームホールの上の扉の先）：1 日 1 回まで受付に寄ることがある（遠いほど行きにくい）。
+  // 待機枠は入室の前に予約する。3 枠とも埋まっている・休止中なら行かない（4 人目は並ばない）
+  const dRcp = !state.flags[`rcp:${state.day}:${id}`] && canQueue(state) && canEnter(state, id, RECEPTION) ? reachable(state, a, RECEPTION) : null;
+  if (dRcp !== null) {
+    cands.push({ u: 5 + (def.personality.explore - 50) / 30 - 0.1 * dRcp * 8 * w.time, run: () => {
+      if (typeof reserveQueue(state, id) !== 'number') return;
+      a.goal = { kind: 'goto', room: RECEPTION, note: 'reception', until: state.simTime + 120_000 };
+    } });
   }
   // 自分の個室で休む（昼間も、疲れやすい人や内向的な人ほど選ぶ）
   if (state.phase !== 'night' && state.phase !== 'curfew' && canEnter(state, id, homeOf(state, id)) && reachable(state, a, homeOf(state, id)) !== null) {
@@ -580,6 +598,8 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
   const rng = rngOf(state);
   // 席の表の点検（部屋を出た人、脱落した人の席を空ける）
   sweepSeats(state);
+  // 受付室の待機枠と受付の進行（受付室の中の、受付の用事の人はここで歩く）
+  tickReception(state, dt);
   // 同時刻の処理順は公平なローテーション
   const ids = aliveNpcs(state);
   const rot = Math.floor(state.simTime / THINK) % Math.max(1, ids.length);
@@ -587,6 +607,8 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
   for (const id of order) {
     const a = state.actors[id];
     if (a.bubble && a.bubble.until <= state.simTime) a.bubble = undefined;
+    // 受付室で待っている・受付中・退出中の人は、受付の進行（world/reception.ts）が動かす
+    if (a.pos.room === RECEPTION && (goingToReception(a) || recState(state).leaving[id] !== undefined)) continue;
     // 監獄マッチの間（生活棟側の 18:00〜19:00）、監獄棟の参加者は試合中なので動かない
     if (state.phase === 'watch' && state.broadcast?.players.includes(id)) continue;
     if ((a.busyUntil ?? 0) > state.simTime) continue;
@@ -658,6 +680,8 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
     if (a.goal?.kind === 'talk' && a.goal.target) {
       const b = state.actors[a.goal.target];
       if (!b.alive) a.goal = undefined;
+      // 相手が受付室に入ったら追いかけない（受付室の中で立ち話をしない）
+      else if (b.pos.room === RECEPTION && b.id !== 'hero') a.goal = undefined;
       // 相手が寝に戻り始めたら、別の部屋まで追いかけない（同じ部屋なら短く話して終わる）
       else if (b.pos.room !== a.pos.room && b.goal?.note === 'bed') a.goal = undefined;
       else if (!canEnter(state, id, b.pos.room)) {

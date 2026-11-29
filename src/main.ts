@@ -32,7 +32,7 @@ import { playVoice, voiceClip } from './audio/voice';
 import { drainBetrayals } from './npc/negotiation';
 import * as screens from './ui/screens';
 import { talkTo } from './ui/talk';
-import { openStrategyRoom, runStrategy } from './ui/strategy';
+import { canEnterStrategyRoom, heroLeftStrategyRoom, openStrategyRoom, runStrategy } from './ui/strategy';
 import { makerSplash } from './ui/splash';
 
 if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
@@ -69,6 +69,8 @@ G.ui = {
   introduction: introductionEvent,
   strategy: runStrategy,
   strategyRoom: openStrategyRoom,
+  canEnterStrategyRoom,
+  heroLeftStrategyRoom,
 };
 
 // UI の操作音（ボタンの種類で音を変える）

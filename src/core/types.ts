@@ -246,6 +246,8 @@ export interface GameState {
   log: { t: number; day: number; text: string; kind?: string }[];
   /** 席の予約（world/seats.ts。鍵は seatKey(部屋, 席)、値は取っている人）。古いセーブには無い */
   seatsTaken?: Record<string, CharId>;
+  /** 受付室の待機枠と受付中の人（world/reception.ts） */
+  reception?: import('../world/reception').ReceptionState;
   /** ゲームホールの鉄格子の門の状態（world/hallgate.ts）。t は動き始めた時刻（simTime） */
   hallGate?: { mode: 'open' | 'closed' | 'opening' | 'closing'; t: number };
   /** 大会の競技の割り当て（core/lineup.ts。大会の始めに決める）。古いセーブには無い（日程表のまま） */

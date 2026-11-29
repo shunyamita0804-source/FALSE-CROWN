@@ -83,6 +83,11 @@ export interface RoomDef {
   ambient: number;
   /** NPC がたむろする地点 */
   spots: { x: number; y: number }[];
+  /**
+   * 背景の原寸（ピクセル）。マスの数（w×64, h×64）と違う時だけ持つ（会議室・受付室は 1280×720 で、縦 11.25 マス）。
+   * 背景はこの大きさで描き、カメラもこの範囲に合わせる（絵を縦に伸ばさない）。マスは h 行まで持ち、絵の外の行は歩けない
+   */
+  px?: [number, number];
   floorStyle?: 'marble' | 'wood' | 'stone' | 'carpet' | 'concrete' | 'grass' | 'tile';
 }
 
@@ -124,6 +129,41 @@ function bedroom(owner: string, i: number): RoomSrc {
   };
 }
 
+
+/**
+ * 会議室 A・B・C（ゲームホールの左右の壁の先）。会議室・受付室の完成素材 v1（2026-11-29、docs/meeting.md）。
+ * 1280×720 の 1 画面。円卓と 4 席（家具・席・当たり判定は data/furniture.json、scripts/import-redesign.py --meeting）、立ち位置 2。
+ * 歩けるマス＝足元（マスの上から 54px）が納品の歩行範囲（80〜1200 × 170〜640 と入口の通路）の中のマス。
+ * A は右の壁、B・C は左の壁に入口。B と C は同じ絵で、室名札と差し色だけ違う。
+ */
+function meetingRoom(id: 'meeting_a' | 'meeting_b' | 'meeting_c', name: string, image: string, side: 'left' | 'right', hallDoor: string): RoomSrc {
+  const x = side === 'right' ? 19 : 0;
+  return {
+    id, name, floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image, px: [1280, 720],
+    walk: [[1, 2, 18, 9], [x, 5, x, 6]],
+    block: [],
+    doors: [D('to_hall', side, x, 5, 2, 'main_arena', hallDoor, 'open', 'ゲームホール')],
+    inspects: [],
+    // たまり場は立ち位置 2 つだけ（納品の standing_positions (260,270)・(1020,270) のマス。入口の前・椅子の後ろ・通路を避ける）
+    spots: S([[4, 3], [15, 3]]),
+  };
+}
+
+const MEETING_SRC: RoomSrc[] = [
+  meetingRoom('meeting_a', '会議室 A', 'maps/1f/meeting_a', 'right', 'to_meeting_a'),
+  meetingRoom('meeting_b', '会議室 B', 'maps/1f/meeting_bc', 'left', 'to_meeting_b'),
+  meetingRoom('meeting_c', '会議室 C', 'maps/1f/meeting_bc', 'left', 'to_meeting_c'),
+  {
+    // 受付室（ゲームホールの上の壁の先）。下の中央の入口。受付台の奥に受付係（world/reception.ts）。左に待機 3 枠、中央に受付位置、右から退出
+    id: 'reception', name: '受付室', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image: 'maps/1f/reception', px: [1280, 720],
+    walk: [[1, 2, 18, 9], [9, 10, 10, 10]],
+    block: [],
+    doors: [D('to_hall', 'down', 9, 10, 2, 'main_arena', 'to_reception', 'double', 'ゲームホール')],
+    // 受付台を調べる（受付位置 (10,6) で上を向く）。受付の中身は world/reception.ts と app/game.ts
+    inspects: [{ id: 'reception_desk', x: 10, y: 6, text: '', event: 'reception_desk', area: [5, 4, 14, 5] }],
+    spots: [],
+  },
+];
 
 const ROOMS_SRC: RoomSrc[] = [
   {
@@ -263,19 +303,18 @@ const ROOMS_SRC: RoomSrc[] = [
     doors: [
       // リビング（下の壁の左の両開き扉）。3F リビングのゲームホールの扉と往復
       D('to_living','down',13,15,4,'dining','to_arena','double','リビング'),
-      // 受付室（上の壁の両開き扉）。**仮**：受付室の完成素材が届くまで、1F 中央ホール（交換所の窓口がある）へ出る
-      D('to_reception','up',46,4,4,'main_hall','to_arena','double','受付室（仮：中央ホール）'),
+      // 受付室（上の壁の両開き扉）。受付室の完成素材（2026-11-29、docs/meeting.md）の下の入口と往復
+      D('to_reception','up',46,4,4,'reception','to_hall','double','受付室'),
+      // 会議室 A（左の壁）・B（右の壁の上）・C（右の壁の下）。会議室の完成素材の入口と往復。作戦時間の相談は部屋の中で（world/meeting.ts）
+      D('to_meeting_a','left',0,5,4,'meeting_a','to_hall','open','会議室 A'),
+      D('to_meeting_b','right',63,5,3,'meeting_b','to_hall','open','会議室 B'),
+      D('to_meeting_c','right',63,9,3,'meeting_c','to_hall','open','会議室 C'),
       // 監獄棟へ（下の壁の右の鉄格子の門の先）。門が閉じている間は縦 16 がふさがる（world/hallgate.ts）。**仮**：監獄棟の中は今の共同牢の絵
       D('to_prison','down',51,17,5,'prison_cells','to_hall','iron','監獄棟へ'),
     ],
-    // 会議室 A・B・C（左の壁・右の壁の上と下の開口部）は、作戦時間の相談の場所（src/data/match_talk.json の rooms）。
-    // **仮**：会議室の完成素材は未制作（ラフ確認段階）なので、今までどおり入口の前で相談する
     inspects: [
       {id:'arena_screen',x:18,y:5,text:'壇の後ろの大型スクリーン。競技中は、相場や盤面がここに映る。',event:'arena_screen',area:[10,1,26,4]},
       {id:'arena_judge',x:8,y:5,text:'審判台。進行役のオブザーバーがここに立つ。台の裏に小さな鍵穴がある。',event:'arena_judge'},
-      {id:'consult_A',x:2,y:7,text:'相談室 A の入口。',event:'consult_A',area:[0,5,1,8]},
-      {id:'consult_B',x:61,y:6,text:'相談室 B の入口。',event:'consult_B',area:[62,5,63,7]},
-      {id:'consult_C',x:61,y:10,text:'相談室 C の入口。',event:'consult_C',area:[62,9,63,11]},
       {id:'hall_gate',x:53,y:13,text:'',event:'hall_gate',area:[51,15,56,17]},
     ],
     // たまり場：出入口の前（apron）、集合の左右の迂回路、前の通路（縦 14）、スクリーン前の外（tests/hall.test.ts）
@@ -436,6 +475,7 @@ const ROOMS_SRC: RoomSrc[] = [
     spots: S([[14,10],[10,12],[17,12]]),
   },
   ...BEDROOM_OWNERS.map((o, i) => bedroom(o, i)),
+  ...MEETING_SRC,
 ];
 
 const ROOMS_LIST: RoomDef[] = ROOMS_SRC.map((r) => ({ ...r, props: r.props ?? [], ambient: r.image ? 1 : 0.62 }));
@@ -468,6 +508,7 @@ export const isRetired = (roomId: string): boolean => roomId in RETIRED_ROOMS;
  */
 export const ONE_WAY_DOORS: Record<string, string> = {
   'main_hall.to_b1': '監獄棟の出入口はゲームホールの鉄格子の門に移った（2026-11-29 ゲームホール完成素材）。共同牢から出るとゲームホールへ',
+  'main_hall.to_arena': 'ゲームホールの上の扉は受付室へ通じるようになった（2026-11-29 会議室・受付室完成素材）。中央ホールからはゲームホールの受付室の扉の前へ出る。受付室を出るとゲームホールへ',
 };
 
 // 外した部屋の扉のうち、使い続ける部屋へ出るものは、移し先の部屋の扉へ出す（開発者メニューで入っても、出れば通常の動線へ戻れる。片道）

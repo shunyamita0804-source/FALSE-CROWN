@@ -13,6 +13,7 @@ import type { MatchSlot } from '../core/types';
 import type { CharId, NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { moveActor, speedOf } from '../world/sim';
+import { clearMeetingRooms, isMeetingRoom } from '../world/meeting';
 import { button, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, topLayer, type Layer } from './dom';
 
 /** 会話の中で使える部品（talk.ts が渡す） */
@@ -38,8 +39,14 @@ export interface HallHooks {
   talk(npc: NpcId): HallCommand[];
   /** NPC から話しかけてきた時、会話を開いた直後に出す話（申し出など） */
   opening?(npc: NpcId, api: HallTalkApi): Promise<void>;
-  /** 相談室の入口を調べた */
+  /** 会議室（相談室 A/B/C）に入った（扉を通った）。これが無い競技では、会議室の扉は通れない */
   room?(roomId: string): Promise<void>;
+  /** 会議室の扉を通ってよいか（入れない時は理由を出して false） */
+  canEnterRoom?(roomId: string): boolean;
+  /** 主人公が会議室から出た */
+  leaveRoom?(roomId: string): void;
+  /** 会議室にいる時に、相談メニューを開き直す（帯の「相談メニュー」） */
+  reopenRoom?(): void;
   /** 準備完了（この段階の自分の操作を終える） */
   ready(): void;
   /** 準備完了にしているか（締切の前なら取り消して続けられる） */
@@ -92,10 +99,12 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       hooks.ready();
       render();
     }, { kind: 'primary', small: true, cls: 'hall-ready' });
-    const el = h('div', { class: 'strat-panel hud-box hall-panel' }, h('div', { class: 'strat-head' }, h('span', null, t('hall.title')), titleEl, timeEl, screenBtn, ready), gauge, note);
+    const menuBtn = button(t('strat.menu'), () => hooks.reopenRoom?.(), { small: true, cls: 'strat-menu-btn' });
+    const el = h('div', { class: 'strat-panel hud-box hall-panel' }, h('div', { class: 'strat-head' }, h('span', null, t('hall.title')), titleEl, timeEl, menuBtn, screenBtn, ready), gauge, note);
 
     const render = () => {
       titleEl.textContent = hooks.title();
+      menuBtn.style.display = hooks.reopenRoom && isMeetingRoom(s.actors.hero.pos.room) && topLayer()?.name !== 'hallRoom' ? '' : 'none';
       const left = Math.max(0, opts.left());
       timeEl.textContent = fmtTime(left);
       timeEl.classList.toggle('low', left < 10_000);
@@ -113,6 +122,8 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       if (done) return;
       done = true;
       closeTalkLayers();
+      // 会議室に残っている人（主人公も）は、ホールの入口の前へ
+      clearMeetingRooms(s);
       G.cutscene = null;
       G.hall = null;
       G.fieldActive = false;

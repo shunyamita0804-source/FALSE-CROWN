@@ -58,20 +58,13 @@ describe('ゲームホール（完成素材 v1）', () => {
     expect(bad).toEqual([]);
   });
 
-  it('6 つの出入口：リビング・受付室・監獄棟は扉、会議室 A・B・C は相談の入口。どれも納品の出入口の位置', () => {
+  it('6 つの出入口：リビング・受付室・監獄棟・会議室 A・B・C は扉。どれも納品の出入口の位置', () => {
     const doors = Object.fromEntries(ROOMS[R].doors.map((d) => [d.id, d.to]));
-    expect(doors).toEqual({ to_living: 'dining', to_reception: 'main_hall', to_prison: 'prison_cells' });
-    const byExit: Record<string, string> = { to_living: 'living', to_reception: 'reception', to_prison: 'prison' };
+    expect(doors).toEqual({ to_living: 'dining', to_reception: 'reception', to_prison: 'prison_cells', to_meeting_a: 'meeting_a', to_meeting_b: 'meeting_b', to_meeting_c: 'meeting_c' });
+    const byExit: Record<string, string> = { to_living: 'living', to_reception: 'reception', to_prison: 'prison', to_meeting_a: 'meeting_a', to_meeting_b: 'meeting_b', to_meeting_c: 'meeting_c' };
     for (const d of ROOMS[R].doors) {
       const e = ex.find((x) => x.id === byExit[d.id])!;
       for (const t of d.tiles) expect(footIn(e.apron, t) || footIn(e.poly, t), `${d.id} (${t.x},${t.y})`).toBe(true);
-    }
-    // 相談室（会議室）の入口：調べる範囲の足元が、その出入口の範囲（trigger）の中
-    for (const [ins, exit] of [['consult_A', 'meeting_a'], ['consult_B', 'meeting_b'], ['consult_C', 'meeting_c']]) {
-      const i = ROOMS[R].inspects.find((x) => x.id === ins)!;
-      const e = ex.find((x) => x.id === exit)!;
-      const [x0, y0, x1, y1] = i.area!;
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) expect(footIn(e.poly, { x, y }), `${ins} (${x},${y})`).toBe(true);
     }
   });
 
