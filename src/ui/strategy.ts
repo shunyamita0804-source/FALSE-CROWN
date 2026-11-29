@@ -23,7 +23,7 @@ import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { commit, evaluate, noteDeal } from '../npc/negotiation';
 import { say } from '../npc/lines';
 import { t } from '../i18n/i18n';
-import { consultSpeed, moveActor, setPathTo, dirTo, enterDoor } from '../world/sim';
+import { moveActor, setPathTo, speedOf, dirTo, enterDoor } from '../world/sim';
 import { clearMeetingRooms, distToMeeting, HALL, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, meetingLetter, walkOutOfMeeting, walkToMeeting } from '../world/meeting';
 import { ROOMS } from '../world/maps';
 import { bust } from './art';
@@ -68,7 +68,7 @@ function moveNpcs(ctx: StrategyCtx, dt: number): void {
       moved.add(id);
       if ((a.busyUntil ?? 0) > s.simTime) continue;
       // 相談室：会議室へ歩いて入り、席（空いていなければ立ち位置）に着く
-      if (mt.room) { walkToMeeting(s, a, mt.room, dt, consultSpeed); continue; }
+      if (mt.room) { walkToMeeting(s, a, mt.room, dt); continue; }
       let goal: { x: number; y: number } | null = null;
       if (mt.host !== id) {
         // 立ち話：言い出した人の隣へ
@@ -78,7 +78,7 @@ function moveNpcs(ctx: StrategyCtx, dt: number): void {
       if (!goal) continue;
       const at = a.pos.x === goal.x && a.pos.y === goal.y;
       if (!at && !a.step && !a.path.length) setPathTo(s, a, goal.x, goal.y);
-      moveActor(s, a, dt, consultSpeed(a, dt));
+      moveActor(s, a, dt, speedOf(id));
       if (at && !a.step) { const hp = s.actors[mt.host].pos; a.pos.dir = dirTo(a.pos.x, a.pos.y, hp.x, hp.y); }
     }
   }
@@ -87,7 +87,7 @@ function moveNpcs(ctx: StrategyCtx, dt: number): void {
     if (id === 'hero' || moved.has(id)) continue;
     const a = s.actors[id];
     if (!a?.alive || !isMeetingRoom(a.pos.room) || (a.busyUntil ?? 0) > s.simTime) continue;
-    walkOutOfMeeting(s, a, dt, waitSpot(id, ctx.slot), consultSpeed);
+    walkOutOfMeeting(s, a, dt, waitSpot(id, ctx.slot));
   }
 }
 
@@ -180,7 +180,7 @@ export function runStrategy(slot: MatchSlot, st: StrategyState): Promise<void> {
         if (done) return;
         if (clockPaused()) return;
         const hero = s.actors.hero;
-        moveActor(s, hero, dt, consultSpeed(hero, dt));
+        moveActor(s, hero, dt, speedOf('hero'));
         moveNpcs(ctx, dt);
         const top = topLayer();
         const per = st.metrics.perSlot[st.slot];

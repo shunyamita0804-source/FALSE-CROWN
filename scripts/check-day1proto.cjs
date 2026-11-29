@@ -79,7 +79,12 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: 'DAY1 試作をアセンブル・テストから' }).tap(); await page.waitForTimeout(1500);
-  for (let i = 0; i < 10 && !(await page.locator('.tut-text').count()); i++) { await tapIf(/^(次へ|OK|閉じる)$/); await page.waitForTimeout(400); }
+  // ホールでの進行役の案内（台詞の枠を押して進める）→ スクリーンの演出 → 説明
+  for (let i = 0; i < 40 && !(await page.locator('.tut-text').count()); i++) {
+    if (await page.locator('.dlg-box').count()) await page.locator('.dlg-box').first().tap().catch(() => {});
+    else await tapIf(/^(次へ|OK|閉じる)$/);
+    await page.waitForTimeout(400);
+  }
   await tutorial('asm');
   for (let i = 0; i < 20 && !(await slot()); i++) await page.waitForTimeout(300);
   let s = await slot();
@@ -154,8 +159,13 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: /DAY1 試作をクラウン・ゲートのルール説明から/ }).tap(); await page.waitForTimeout(2500);
-  for (let i = 0; i < 10 && !(await page.locator('.tut-text').count()); i++) { await tapIf(/^(次へ|OK|閉じる)$/); await page.waitForTimeout(400); }
-  await tutorial('cg');
+  for (let i = 0; i < 10 && !(await page.locator('.vt').count()); i++) { await tapIf(/^(次へ|OK|閉じる)$/); await page.waitForTimeout(400); }
+  // 説明は音声付きの作り（8 ページ。ページごとの確かめは scripts/check-cg-device.cjs）。ここでは練習まで進めて本番へ
+  for (let i = 0; i < 7; i++) { await tapIf(/^次へ$/); await page.waitForTimeout(300); }
+  await page.locator('.cgv-head.g-red').tap(); await page.waitForTimeout(250); await page.locator('.cgv-head.g-blue').tap(); await page.waitForTimeout(250);
+  await page.locator('.cgv-confirm').tap(); await page.waitForTimeout(3500);
+  check('cg：説明 8 ページと練習（門を押す → 選び直す → 確定 → 一斉公開）の後に本番へ', await tapIf(/^本番へ$/));
+  await page.waitForTimeout(600);
   for (let i = 0; i < 30 && !((await slot())?.id === 'cg'); i++) { await tapIf(/^(作戦時間を始める|準備完了|競技を始める|次へ)$/); await page.waitForTimeout(400); }
   g = await gs();
   check('クラウン・ゲートが始まり、同点時の優先順位（テスト）が渡されている', (await slot())?.id === 'cg' && (await page.evaluate(() => window.__fcSlot.state.priority.length)) === 12, JSON.stringify(g.prio?.slice(0, 3)));
@@ -181,15 +191,15 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       await pump(); await closeTalk();
       if (s.round === 0) {
         await layout('cg_hall');
-        check('相談の時間は会場（ホール）を歩く。帯に「スクリーン（門・約束）」と準備完了', await page.getByRole('button', { name: 'スクリーン（門・約束）' }).count() === 1 && await page.locator('.hall-panel').isVisible());
+        check('相談の時間は会場（ホール）を歩く。帯に「門を選ぶ」と準備完了', await page.getByRole('button', { name: '門を選ぶ', exact: true }).count() === 1 && await page.locator('.hall-panel').isVisible());
         // スクリーンで赤を選ぶ → 閉じる → 開き直すと赤のまま
-        // NPC が話しかけに来て会話が先に開くことがある（相談の時間は早歩き）。会話を閉じてからスクリーンを開く
-        for (let k = 0; k < 4 && !(await page.locator('.cg-gates > *').count()); k++) { await closeTalk(); await tapIf(/スクリーン（門・約束）/); await page.waitForTimeout(500); }
+        // NPC が話しかけに来て会話が先に開くことがある。会話を閉じてから「門を選ぶ」を開く
+        for (let k = 0; k < 4 && !(await page.locator('.cg-gates > *').count()); k++) { await closeTalk(); await tapIf(/^門を選ぶ$/); await page.waitForTimeout(500); }
         await layout('cg_screen');
         await page.locator('.cg-gates > *').first().tap(); await page.waitForTimeout(400);
         const mine1 = await page.locator('.cg-mine').count();
         await tapIf(/^会場へ戻る$/); await page.waitForTimeout(400);
-        await tapIf(/スクリーン（門・約束）/); await page.waitForTimeout(500);
+        await tapIf(/^門を選ぶ$/); await page.waitForTimeout(500);
         const p = (await slot()).pick, mine2 = await page.locator('.cg-mine').count();
         check('スクリーンで門を選び、閉じて開き直しても選択が残る（自分の選択だけ表示）', p === 'red' && mine1 === 1 && mine2 === 1, `pick=${p} mine=${mine1},${mine2}`);
         const others = await page.evaluate(() => { const st = window.__fcSlot.state; return Object.entries(st.pick).filter(([k, v]) => k !== 'hero' && v).length; });
@@ -236,7 +246,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         }
         await closeTalk();
         // スクリーンに約束の図
-        await tapIf(/スクリーン（門・約束）/); await page.waitForTimeout(500);
+        await tapIf(/^門を選ぶ$/); await page.waitForTimeout(500);
         promiseDiag = await page.locator('.cg-promise').count();
         await layout('cg_screen_promises');
         check('スクリーンに約束の図（顔 → 門）が出る', promiseDiag >= 1, String(promiseDiag));
@@ -246,7 +256,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       }
       if (s.round === 2 && !reloaded) {
         // 途中で保存して再読み込み → つづきから。選んだ門と累計が残る
-        await tapIf(/スクリーン（門・約束）/); await page.waitForTimeout(400);
+        await tapIf(/^門を選ぶ$/); await page.waitForTimeout(400);
         await page.locator('.cg-gates > *').nth(1).tap(); await page.waitForTimeout(400);
         await tapIf(/^会場へ戻る$/); await page.waitForTimeout(400);
         const before = await page.evaluate(() => ({ pick: window.__fcSlot.state.pick.hero, totals: { ...window.__fcSlot.state.totals }, round: window.__fcSlot.state.round }));

@@ -17,7 +17,7 @@ import { actorsIn, collisionOf, moveActor, placeIn, seatUsable, setPathTo, setRo
 import { nearestFree } from './path';
 
 const T = 64;
-/** 歩く速さ（相談の時間は早歩き：world/sim.ts の consultSpeed を渡す） */
+/** 歩く速さ（渡さなければ、その人のふだんの速さ） */
 type Speed = (a: Actor, dt: number) => number;
 const normalSpeed: Speed = (a) => speedOf(a.id);
 /** 相談室の id（A/B/C）と部屋の id */
