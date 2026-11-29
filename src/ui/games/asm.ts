@@ -16,7 +16,7 @@ import { autoFit, button, clockPaused, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { PolyBoard } from '../polyboard';
 
-interface Local { board?: PolyBoard; acc?: number; last?: number; iv?: ReturnType<typeof setInterval>; clock?: HTMLElement; sent?: boolean }
+interface Local { counting?: boolean; board?: PolyBoard; acc?: number; last?: number; iv?: ReturnType<typeof setInterval>; clock?: HTMLElement; sent?: boolean }
 
 /** 0.1 秒単位の数を「12.3」に（切り捨てた値そのもの） */
 export const sec = (tenths: number) => `${Math.floor(tenths / 10)}.${tenths % 10}`;
@@ -66,8 +66,26 @@ export function renderAsm(v: AsmView, ui: MatchUi): { main: Child; side: Child }
 
   if (v.phase === 'brief') {
     const p = v.puzzle;
-    return {
-      main: h('div', { class: 'asm-brief' },
+    // 「始める」で開始を確かめ、3・2・1 のカウントダウンの後に盤面を出して計り始める（説明の間は計らない）
+    const startCount = () => {
+      if (L.counting) return;
+      L.counting = true;
+      const num3 = h('b', null, '3');
+      const ov = h('div', { class: 'asm-count' }, num3);
+      brief.append(ov);
+      Sound.se('click');
+      let k = 3;
+      const tick = () => {
+        k -= 1;
+        if (k <= 0) { ov.remove(); L.counting = false; ui.submit({ t: 'ready' } satisfies AsmMove); return; }
+        num3.textContent = String(k);
+        num3.style.animation = 'none'; void num3.offsetWidth; num3.style.animation = '';
+        Sound.se('click');
+        setTimeout(tick, 800);
+      };
+      setTimeout(tick, 800);
+    };
+    const brief = h('div', { class: 'asm-brief', style: 'position:relative' },
         h('div', { class: 'asm-big' }, t('asm.roundN', { n: v.round + 1, max: v.rounds })),
         h('div', { class: 'asm-spec' },
           h('div', { class: 'asm-specbox' }, h('small', null, t('asm.board')), h('b', null, `${p.w} × ${p.h}`)),
@@ -78,9 +96,8 @@ export function renderAsm(v: AsmView, ui: MatchUi): { main: Child; side: Child }
           h('div', { class: 'm01-chip' }, h('small', null, t('asm.fPart')), h('b', null, `〜${num(ASM.partialMax)}`), h('small', null, t('asm.fPartNote')))),
         v.round === 0 ? h('div', { class: 'asm-lot dim small' }, t('asm.lottery'), h('span', { class: 'asm-lotfaces' }, v.lottery.map((x) => face(x)))) : null,
         h('div', { class: 'dim small' }, t('asm.timerNote')),
-        player && !v.ready[me] ? button(t('asm.start'), () => ui.submit({ t: 'ready' } satisfies AsmMove), { kind: 'primary', autofocus: true }) : h('div', { class: 'dim' }, t('asm.waitOthers'))),
-      side: null,
-    };
+        player && !v.ready[me] ? button(t('asm.start'), startCount, { kind: 'primary', autofocus: true }) : h('div', { class: 'dim' }, t('asm.waitOthers')));
+    return { main: brief, side: null };
   }
 
   if (v.phase === 'result' || v.phase === 'done') {
