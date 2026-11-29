@@ -189,7 +189,7 @@ const ROOMS_SRC: RoomSrc[] = [
     id: 'living_hallway', name: '生活棟 廊下', floor: '3F', area: 'living', theme: 'living', w: 30, h: 12, image: 'maps/3f/living_hallway',
     walk: [[1,4,28,7]],
     block: [],
-    doors: [...BEDROOM_OWNERS.map((o, i) => D(`room${i}`, i < 6 ? 'up' : 'down', BEDROOM_DOOR_X[i % 6], i < 6 ? 4 : 7, 2, `bedroom_${o}`, 'out', 'door', '個室')),D('to_library','left',1,4,4,'library','to_hall','open','図書室'),D('to_lounge','right',28,4,4,'dining','from_hall','open','リビング')],
+    doors: [...BEDROOM_OWNERS.map((o, i) => D(`room${i}`, i < 6 ? 'up' : 'down', BEDROOM_DOOR_X[i % 6], i < 6 ? 4 : 7, 2, `bedroom_${o}`, 'out', 'door', '個室')),D('to_lounge','right',28,4,4,'dining','from_hall','open','リビング')],
     inspects: [{id:'hall_plate',x:5,y:4,text:'各扉に参加者の名札が掛かっている。裏には部屋番号が刻まれている。',event:'nameplates'}],
     spots: S([[10,5],[15,6],[10,6],[15,5]]),
   },
@@ -685,6 +685,8 @@ export const RETIRED_ROOMS: Record<string, string> = {
   observatory: 'game_room', shop: 'main_arena', infirmary: 'main_arena', entrance: 'dining',
   // 旧の中央ホール（1F）は 2026-11-29 本人指示で通常の動線から外した。ゲームホールが 1F の行き来の場所になった
   main_hall: 'main_arena',
+  // 図書室（と奥の隠し書斎）は 2026-11-29 本人指示で消した（採用構造に無い寄り道）。絵と部屋の定義は残す
+  library: 'living_hallway', secret_study: 'living_hallway',
   prison_hallway: 'prison_cells', old_archive: 'prison_cells', underground_passage: 'prison_cells',
   // 浴室（旧シャワー・トイレの仮の部屋）は 2026-11-29 シャワー完成素材でシャワー前室に替わった（絵と部屋の定義は残す）
   bathroom: 'shower_vestibule',

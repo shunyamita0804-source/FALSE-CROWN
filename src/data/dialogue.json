@@ -3627,7 +3627,7 @@
       "id": "npc_12_kuze.investigate.01",
       "npcId": "npc_12_kuze",
       "event": "investigate",
-      "text": "図書室の蔵書を見てこよう。",
+      "text": "書斎の蔵書を見てこよう。",
       "condition": {}
     },
     {
