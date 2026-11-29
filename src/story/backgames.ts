@@ -23,9 +23,9 @@ export interface BgDef {
   clues: Record<ClueKey, string>;
   /** 錠の情報 ID（錠を見つけた記録。パズルの手掛かりには数えない） */
   lockInfo: string;
-  /** 錠の調べる所の event（生活棟はここから挑戦画面へ進む） */
+  /** 錠の調べる所の event（生活棟は書斎の隠し本棚。開けると本棚が滑って奥の通路が出る） */
   lockEvent: string;
-  /** 挑戦を始める調べる所の event（監獄棟は第零牢の卓。生活棟は錠と同じ） */
+  /** 挑戦を始める調べる所の event（監獄棟は第零牢の卓。生活棟は隠し本棚の奥の通路） */
   playEvent: string;
   /** 並べる札 */
   tiles: string[];
@@ -48,7 +48,8 @@ export const BG_DEFS: Record<BgWing, BgDef> = {
   living: {
     wing: 'living', game: 'h01',
     clues: { A: 'bg_live_a', B: 'bg_live_b', C: 'bg_live_c' }, lockInfo: 'bg_live_lock',
-    lockEvent: 'bg_live_lock', playEvent: 'bg_live_lock',
+    // 錠は書斎の左の壁の隠し本棚の金具（2026-11-29 談話室・書斎 完成素材）。開くと本棚が滑り、奥の通路（bg_live_play）から挑む
+    lockEvent: 'bg_live_lock', playEvent: 'bg_live_play',
     tiles: ['☾', '★', '♛', '☀'], answer: ['☾', '★', '♛', '☀'],
     fits: {
       // 遊戯室の王冠の空箱：王冠は、いちばん前にも、いちばん後ろにも並ばない

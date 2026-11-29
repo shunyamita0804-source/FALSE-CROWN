@@ -38,6 +38,10 @@ export interface RoomFurniture {
   queues?: { id: string; poly: number[][]; points: number[][]; capacity: number }[];
   /** ゲームホールの鉄格子の門（world/hallgate.ts） */
   gate?: HallGateDef;
+  /** 書斎の隠し本棚（world/studyshelf.ts） */
+  shelf?: StudyShelfDef;
+  /** 探索の接近点（談話室・書斎 完成素材の exploration。記録） */
+  explore?: { id: string; a: [number, number] }[];
   /** ゲームホールの集合位置 12（足元。納品の assembly） */
   assembly?: { id: string; at: [number, number]; approach: [number, number] }[];
   /** 会議室の立ち位置（足元。席が埋まった時に立つ所。会議室・受付室完成素材の standing_positions） */
@@ -64,10 +68,18 @@ export interface HallGateDef {
   source: { left: string; right: string; w: number; h: number };
 }
 
+/** 書斎の隠し本棚（談話室・書斎 完成素材 v1 の hidden）。通路・固定棚・可動棚は 1280×720 の共通の画布。可動棚は同じ絵を closed → open へ動かす */
+export interface StudyShelfDef {
+  passage: string; frame: string; moving: string; w: number; h: number;
+  closed: [number, number]; open: [number, number];
+  closedColliders: number[][][]; floor: number[][]; opening: number[][];
+  approach: [number, number]; threshold: [number, number]; ms: number;
+}
+
 export const FURNITURE = (table as unknown as { rooms: Record<string, RoomFurniture> }).rooms;
 
-/** 専用の絵が届くまで、ほかの部屋の絵と家具を仮に使う部屋（談話室 = 共用ラウンジの絵。maps.ts の talk_room） */
-const FURNITURE_ALIAS: Record<string, string> = { talk_room: 'common_lounge' };
+/** 専用の絵が届くまで、ほかの部屋の絵と家具を仮に使う部屋（談話室は 2026-11-29 に完成素材が届いたので、今は無い） */
+const FURNITURE_ALIAS: Record<string, string> = {};
 /**
  * 部屋の家具の表の名前。生活棟の個室（bedroom_<持ち主>）は 12 室とも同じ絵なので、表は living_bedroom の 1 つを共有する
  * （席の予約は部屋ごとに別。seatKey は部屋 ID で作る）。
@@ -121,6 +133,7 @@ export const seatKey = (roomId: string, seatId: string) => `${roomId}:${seatId}`
 /** 席の前後の描き順：前の絵があればその直前、無ければ席の値か家具の少し手前 */
 export function seatDepth(roomId: string, seat: Seat): number {
   const p = furnitureOf(roomId)?.props.find((q) => q.id === seat.prop);
-  if (p?.fg) return p.fg.depth - 1;
+  // 同じ家具に並んで座る人（談話室の 2 人掛けソファなど）は、腰が手前（y が大きい）の人を上に描く（前の絵より奥のまま）
+  if (p?.fg) return p.fg.depth - 1 + Math.max(0, Math.min(0.9, (seat.hip[1] - p.y) / 2000));
   return seat.depth ?? (p ? p.depth + 1 : seat.hip[1]);
 }

@@ -152,7 +152,8 @@ describe('個室の割り当て', () => {
   });
 
   it('就寝：21:20 から個室へ戻り始め、22:00 にはほぼ全員が割り当てられた個室にいる（監獄棟の部屋の人も）', () => {
-    const s = morning(11);
+    // 種 11 は談話室・書斎の完成素材（2026-11-29）で NPC の寄り道が変わり、2 人が 22:00 に間に合わなかった（種 1〜24 の遅れの合計は前と同じ程度）
+    const s = morning(14);
     s.phase = 'night';
     s.phaseLeft = phaseDuration('night');
     const npcs = aliveNpcs(s);

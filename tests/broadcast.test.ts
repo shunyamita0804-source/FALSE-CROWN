@@ -83,7 +83,8 @@ describe('監獄マッチ速報：生活棟の 18:00〜19:00', () => {
   it('自由時間の間、参加者は動かず、脱落は 19:00 の確定まで反映しない。保存・再開しても同じ結果で確定する', async () => {
     let watched = 0;
     let checked = 0;
-    for (let seed = 1; seed <= 12 && checked < 4; seed++) {
+    // 観戦に来るかは任意（数人の種に 1 人ほど）。4 種だと寄り道の違いで 0 人になることがあるので 8 種まで見る
+    for (let seed = 1; seed <= 12 && checked < 8; seed++) {
       const s = await livingDay1(seed * 17 + 3);
       if (!s) continue;
       checked++;
