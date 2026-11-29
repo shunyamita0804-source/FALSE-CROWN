@@ -24,8 +24,10 @@ const at = (a: Actor, p: { x: number; y: number }) => !a.step && a.pos.x === p.x
 const MARK = '▼';
 
 /** 自己紹介イベントを最初から最後まで進める。フィールドは表示済みで、全員が集合場所の部屋にいる前提 */
-export function introductionEvent(): Promise<void> {
+export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> {
   const s = G.state!;
+  // stay：新しい DAY1。自己紹介の後もホールに残り、そのままアセンブル・テストの案内へ（施設へは歩き出さない）
+  const stay = !!opts.stay;
   const room = INTRO.venue.room in ROOMS ? INTRO.venue.room : s.actors.hero.pos.room;
   const ids = introParticipants(s);
   for (const id of ids) if (s.actors[id].pos.room !== room) placeIn(s, id, room);
@@ -179,7 +181,7 @@ export function introductionEvent(): Promise<void> {
       const rng = rngOf(s);
       // 順番に、少しずつ間を空けて歩き出す
       const leave = npcs.slice().sort(() => rng.next() - 0.5);
-      leave.forEach((id, i) => departing.push({ id: id as NpcId, at: i * INTRO.timing.departStaggerMs, dest: departRoom(id as NpcId, room, (r) => r in ROOMS && canEnter(s, id, r)), started: false }));
+      if (!stay) leave.forEach((id, i) => departing.push({ id: id as NpcId, at: i * INTRO.timing.departStaggerMs, dest: departRoom(id as NpcId, room, (r) => r in ROOMS && canEnter(s, id, r)), started: false }));
       skipBtn.style.visibility = 'hidden';
       drawHead(t('intro.done'));
       clear(profile);
@@ -188,7 +190,7 @@ export function introductionEvent(): Promise<void> {
       tab.className = 'intro-tab';
       clear(card);
       card.className = 'intro-card wait';
-      card.append(h('p', { class: 'intro-text narration' }, t('intro.doneText')), h('div', { class: 'intro-foot' }, button(t('cer.go'), () => end(), { kind: 'primary', autofocus: true })));
+      card.append(h('p', { class: 'intro-text narration' }, t(stay ? 'intro.doneTextStay' : 'intro.doneText')), h('div', { class: 'intro-foot' }, button(t(stay ? 'common.next' : 'cer.go'), () => end(), { kind: 'primary', autofocus: true })));
       G.save();
     };
 
@@ -248,7 +250,7 @@ export function introductionEvent(): Promise<void> {
           const a = s.actors[id];
           moveActor(s, a, dt, speedOf(id));
         }
-        if (departAt >= INTRO.timing.departShowMs + departing.length * INTRO.timing.departStaggerMs) end();
+        if (!stay && departAt >= INTRO.timing.departShowMs + departing.length * INTRO.timing.departStaggerMs) end();
       }
     };
 
