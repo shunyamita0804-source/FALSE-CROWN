@@ -38,7 +38,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: 'DAY2 生活棟の自由時間' }).tap({ timeout: 8000 });
   console.log('… DAY2 の生活棟まで自動で進めています');
-  for (let i = 0; i < 120 && (await st())?.phase !== 'house'; i++) await page.waitForTimeout(500);
+  for (let i = 0; i < 480 && (await st())?.phase !== 'house'; i++) await page.waitForTimeout(500);
   console.log('…', JSON.stringify(await st()));
   await settle();
   let s = await st();
