@@ -45,6 +45,9 @@ import { renderP03 } from './games/p03';
 import { renderTiebreak } from './games/tiebreak';
 import { renderMk } from './games/mk';
 import { mkHall } from './games/mkhall';
+import { renderAsm } from './games/asm';
+import { renderCg } from './games/cg';
+import { cgHall } from './games/cghall';
 import { runHall, type HallHooks } from './hall';
 import { talkTo } from './talk';
 import { baseOf } from '../matches/q';
@@ -77,6 +80,7 @@ export interface MatchUi {
 /** 会場の時間の、競技ごとの部品（ui/hall.ts） */
 const HALLS: Record<string, (slot: MatchSlot, ui: MatchUi) => HallHooks> = {
   mk: mkHall,
+  cg: cgHall,
 };
 
 export type Renderer = (view: never, ui: MatchUi) => { main: Child; side?: Child };
@@ -120,6 +124,8 @@ const RENDERERS: Record<string, Renderer> = {
   p03: renderP03 as Renderer,
   tiebreak: renderTiebreak as Renderer,
   mk: renderMk as Renderer,
+  asm: renderAsm as Renderer,
+  cg: renderCg as Renderer,
 };
 
 /** 交渉時間の開始時に、NPC 同士が取引を試みる（プレイヤーも相手候補の 1 人として同じ基準で選ばれる） */
@@ -312,7 +318,8 @@ export function playMatch(slot: MatchSlot): Promise<void> {
           stageKey = key;
           stageTime = st.time ?? 0;
           // 制限時間のある解答（1 分以上）が始まる時だけ、開始の帯を短く出す（手番ごとの短い時間では出さない）
-          if (!first && stageTime >= 60_000 && engine.pending(slot.state).includes('hero')) fxPop('round_start', st.label, 1400);
+          // アセンブル・テストは盤面が出た瞬間から計るので、盤面を隠す帯は出さない（ラウンドは説明の画面で出している）
+          if (!first && stageTime >= 60_000 && slot.id !== 'asm' && engine.pending(slot.state).includes('hero')) fxPop('round_start', st.label, 1400);
           if (!(first && slot.stageLeft > 0 && slot.stageLeft <= stageTime)) slot.stageLeft = stageTime;
           ui.local = {};
           ui.timeoutMove = undefined;

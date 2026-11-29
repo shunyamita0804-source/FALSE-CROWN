@@ -55,6 +55,9 @@ import { PolyBoard } from './polyboard';
 import { HIDDEN_GUIDES } from './hiddenguides';
 import { SUB_GUIDES } from './subguides';
 import { VOICED } from './voiceguides';
+import { gateCard } from './games/cg';
+import { ASM } from '../matches/asm';
+import { CG_CONF, type RoundConf } from '../matches/cg';
 import { voicedTutorial, type TutCtx } from './voicetut';
 
 export interface GuidePage {
@@ -1118,6 +1121,77 @@ function mkGuide(): Guide {
   };
 }
 
+// ---- DAY1 試作：アセンブル・テスト、クラウン・ゲート（docs/day1_proto.md） ----
+
+function asmGuide(): Guide {
+  const r = ASM.rounds;
+  return {
+    name: 'アセンブル・テスト',
+    pages: [
+      { title: t('tut.asm.t1'), text: t('tut.asm.p1'), figure: () => new PolyBoard(M01_DEMO, { readonly: true, cell: 64, placed: [{ piece: 1, rot: 0, x: 1, y: 0 }] }).el },
+      { title: t('tut.asm.t2'), text: t('tut.asm.p2'), figure: () => facts(r.map((x, i) => [`${x.limitSec}秒`, t('tut.asm.round', { n: i + 1 })])) },
+      { title: t('tut.asm.t3'), text: t('tut.asm.p3', { base: ASM.completeBase, part: ASM.partialMax }), figure: () => chips([{ label: t('asm.fDone'), value: String(ASM.completeBase), on: true }, { label: t('asm.fLeft', { n: ASM.perTenthLeft }), value: '+' }], ['＋']) },
+      { title: t('tut.asm.t4'), text: t('tut.asm.p4'), figure: () => facts([['1', t('tut.asm.k1')], ['2', t('tut.asm.k2')], ['3', t('tut.asm.k3')], ['4', t('tut.asm.k4')]]) },
+    ],
+    practice: {
+      text: t('tut.asm.practice', { lim: r[0].limitSec }),
+      build: (onDone) => {
+        const ok = ASM.completeBase + (r[0].limitSec * 10 - 345) * ASM.perTenthLeft;
+        const box = h('div', { class: 'col', style: 'gap:10px;align-items:center' });
+        const fb = h('div', { class: 'small fb-note' }, t('tut.asm.q', { lim: r[0].limitSec }));
+        const opts = [ok, ok - 345, ASM.completeBase + 345].sort((a, b) => a - b);
+        box.append(fb, h('div', { class: 'row', style: 'gap:10px' }, opts.map((v) => button(`${v} 点`, () => {
+          if (v !== ok) { fb.textContent = t('tut.asm.retry'); Sound.se('error'); return; }
+          Sound.se('confirm');
+          fb.textContent = t('tut.asm.ans', { n: ok });
+          fb.classList.add('gold');
+          setTimeout(onDone, 1200);
+        }, { kind: 'primary' }))));
+        return box;
+      },
+    },
+  };
+}
+
+function cgGuide(): Guide {
+  const c0 = CG_CONF.rounds[0] as RoundConf;
+  const three = (c: RoundConf, counts?: [number, number, number]) => h('div', { class: 'cg-gates tut' }, (['red', 'blue', 'white'] as const).map((g, i) => gateCard(c, g, counts ? { count: counts[i], over: g !== 'white' && counts[i] > c[g].cap } : {})));
+  return {
+    name: 'クラウン・ゲート（試作）',
+    pages: [
+      { title: t('tut.cg.t1'), text: t('tut.cg.p1'), figure: () => three(c0) },
+      { title: t('tut.cg.t2'), text: t('tut.cg.p2'), figure: () => three(c0, [c0.red.cap + 1, c0.blue.cap, 4]) },
+      { title: t('tut.cg.t3'), text: t('tut.cg.p3', { sec: CG_CONF.consultSec }), figure: () => facts([[`${CG_CONF.consultSec}秒`, t('tut.cg.f1')], ['3', t('tut.cg.f2')], ['白', t('tut.cg.f3')]]) },
+      { title: t('tut.cg.t4'), text: t('tut.cg.p4'), figure: () => facts([[String(CG_CONF.rounds.length), t('tut.cg.f4')], ['＝', t('tut.cg.f5')], ['0', t('tut.cg.f6')]]) },
+    ],
+    practice: {
+      text: t('tut.cg.practice'),
+      build: (onDone) => {
+        const box = h('div', { class: 'col', style: 'gap:10px;align-items:center' });
+        const qs = [
+          { counts: [c0.red.cap + 1, 3, 4] as [number, number, number], ask: t('tut.cg.q1'), ok: 0, opts: [0, c0.red.pts, c0.red.pts * (c0.red.cap + 1)] },
+          { counts: [2, 3, 7] as [number, number, number], ask: t('tut.cg.q2'), ok: c0.white, opts: [0, c0.white, 7] },
+        ];
+        let i = 0;
+        const draw = () => {
+          clear(box);
+          const q = qs[i];
+          const fb = h('div', { class: 'small fb-note' }, q.ask);
+          box.append(three(c0, q.counts), fb, h('div', { class: 'row', style: 'gap:10px' }, q.opts.map((v) => button(`${v} 点`, () => {
+            if (v !== q.ok) { fb.textContent = t('tut.cg.retry'); Sound.se('error'); return; }
+            Sound.se('confirm');
+            fb.textContent = t(i === 0 ? 'tut.cg.a1' : 'tut.cg.a2');
+            fb.classList.add('gold');
+            setTimeout(() => { i += 1; if (i >= qs.length) onDone(); else draw(); }, 1400);
+          }, { kind: 'primary' }))));
+        };
+        draw();
+        return box;
+      },
+    },
+  };
+}
+
 /** 監獄版（M02・M03・M05 の派生）の説明：元の説明を使い、人数とラウンドが違う所だけ差し替える */
 function qGuide(base: () => Guide, name: string, last: { title: string; text: string; figure: () => Child }, replace: Record<number, string> = {}): () => Guide {
   return () => {
@@ -1141,7 +1215,7 @@ const q03Guide = qGuide(m03Guide, 'ツイン・リンク（監獄版）', {
 });
 const q05Guide = qGuide(m05Guide, 'ナンバー・リレー（監獄版）', { title: t('tut.m05.t4'), text: t('tut.q05.p4'), figure: () => facts([['8', t('tut.m05.f3')], ['90', t('tut.m05.f1')], ['3', t('tut.q05.cands')]]) });
 
-const GUIDES: Record<string, () => Guide> = { m04: m04Guide, m01: m01Guide, p01: p01Guide, m02: m02Guide, p02: p02Guide, m03: m03Guide, p03: p03Guide, p04: p04Guide, m05: m05Guide, p05: p05Guide, m06: m06Guide, p06: p06Guide, m07: m07Guide, p07: p07Guide, m08: m08Guide, p08: p08Guide, m09: m09Guide, p09: p09Guide, m10: m10Guide, p10: p10Guide, m11: m11Guide, q02: q02Guide, q03: q03Guide, q05: q05Guide, mk: mkGuide, h06: () => p10Guide(true), ...SUB_GUIDES, ...HIDDEN_GUIDES };
+const GUIDES: Record<string, () => Guide> = { m04: m04Guide, m01: m01Guide, p01: p01Guide, m02: m02Guide, p02: p02Guide, m03: m03Guide, p03: p03Guide, p04: p04Guide, m05: m05Guide, p05: p05Guide, m06: m06Guide, p06: p06Guide, m07: m07Guide, p07: p07Guide, m08: m08Guide, p08: p08Guide, m09: m09Guide, p09: p09Guide, m10: m10Guide, p10: p10Guide, m11: m11Guide, q02: q02Guide, q03: q03Guide, q05: q05Guide, mk: mkGuide, asm: asmGuide, cg: cgGuide, h06: () => p10Guide(true), ...SUB_GUIDES, ...HIDDEN_GUIDES };
 
 export const hasGuide = (id: string) => id in GUIDES || id in VOICED;
 /** 今までの説明の練習（音声付きの説明の最後の段階で使い回す。声は無く字幕だけ） */
