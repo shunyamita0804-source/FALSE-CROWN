@@ -38,6 +38,17 @@ const { chromium } = require('playwright');
   const notebook = async () => { await page.getByRole('button', { name: /手帳/ }).first().tap(); await W(400); };
   const oddTab = () => page.getByRole('button', { name: '気になること', exact: true });
   const closeBook = async () => { await page.locator('.panel.book').getByRole('button', { name: /閉じる/ }).first().tap(); await W(400); };
+  // 主人公を書斎の隠し本棚の前（3,6）へ（リビングの書斎の扉から入る）
+  const toStudyShelf = async () => {
+    await page.evaluate(() => { const { G, sim, rooms } = window.__fc; const s = G.state; const a = s.actors.hero; const d = rooms.dining.doors.find((x) => x.id === 'to_study'); a.pos = { room: 'dining', x: d.tiles[0].x, y: d.tiles[0].y, dir: 'down' }; a.step = undefined; a.path = []; sim.enterDoor(s, a, d); });
+    await W(800);
+    await walkHero(3, 6);
+    await page.evaluate(() => { window.__fc.G.state.actors.hero.pos.dir = 'left'; });
+  };
+  const walkHero = async (x, y) => {
+    await page.evaluate(([x, y]) => { const { G, sim } = window.__fc; sim.setPathTo(G.state, G.state.actors.hero, x, y); }, [x, y]);
+    for (let i = 0; i < 80; i++) { await W(200); const m = await page.evaluate(() => { const a = window.__fc.G.state.actors.hero; return !!a.step || (a.path || []).length > 0; }); if (!m) break; }
+  };
   const tiles = async (xs) => { for (const x of xs) { await page.locator(`.bg-tile[data-tile="${x}"]`).first().tap(); await W(120); } };
 
   // ---- 生活棟：手掛かり無しの朝。手帳に欄が無い → 遊戯室の空箱を調べると欄ができる ----
@@ -73,9 +84,17 @@ const { chromium } = require('playwright');
   let s = await S();
   check('解放（挑戦権）が記録され、報酬はまだ', s.bg.living.unlockedDay === 2 && s.bg.living.rewardDay === null && s.bg.prison.unlockedDay === null);
   await closeBook();
-  await inspect('living_bookcase');
+  // 錠は書斎の左の壁の隠し本棚（2026-11-29 談話室・書斎 完成素材）。押すと本棚が滑り、開き切ってから奥の通路で挑む
+  await toStudyShelf();
+  await inspect('study_hidden_shelf');
   await advance(async () => (await page.getByRole('button', { name: '押す' }).count()) > 0, 4);
   await tap('押す');
+  await advance(shut, 4);
+  await W(2200);
+  s = await S();
+  check('押すと本棚が開き切る（通路の奥に調べる所が出る）', s.flags.study_shelf_open === true);
+  await walkHero(1, 6);
+  await inspect('study_passage');
   await advance(async () => (await page.getByRole('button', { name: '挑戦する' }).count()) > 0, 4);
   const conf = await body();
   check('挑戦の前に、時間（15 分）と報酬（3 ピース、1 回だけ）を出す', conf.includes('15 分') && conf.includes('3 ピース') && conf.includes('1 回だけ'));
@@ -92,7 +111,9 @@ const { chromium } = require('playwright');
   await advance(shut, 6);
   s = await S();
   check('報酬受領済み。ピースが 3 増える', s.pieces === p0 + 3 && s.bg.living.rewardDay === 2 && s.claimed.includes('bg:living:reward'));
-  await inspect('living_bookcase');
+  s = await S();
+  if (!s.flags.study_shelf_open) { await toStudyShelf(); await inspect('study_hidden_shelf'); await advance(shut, 4); await W(2200); await walkHero(1, 6); }
+  await inspect('study_passage');
   await advance(async () => (await page.getByRole('button', { name: '腕試しをする' }).count()) > 0, 4);
   check('2 回目は腕試し（報酬なし、時間は先に出す）', (await body()).includes('腕試し') && (await body()).includes('15 分'));
   await shot('live_practice');

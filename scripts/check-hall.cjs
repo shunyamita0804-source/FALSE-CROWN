@@ -1,7 +1,7 @@
 // ゲームホール完成素材 v1（2026-11-29）の画面確認。iPhone 横画面相当（Playwright）。実機 iPhone ではない。
 // - 背景 1 枚、ベンチの後ろ・前 2 枚、鉄格子の左右の扉 2 枚だけを描く（旧競技場の絵と家具、全体の絵は描かない）
 // - リビングの扉から入り、リビングへ戻る（往復）
-// - 6 入口：リビング・受付室（仮）・監獄棟は扉を通って引き返す。会議室 A・B・C は入口を調べると相談室の案内
+// - 6 入口：リビング・受付室・監獄棟・会議室 A・B・C の扉を通って引き返す（会議室と受付室の中は check-meeting.cjs）
 // - 12 人の集合（納品の集合位置）、人物の大きさがそろう。スクリーンを調べる。ベンチ 2 席に座って立つ
 // - 鉄格子：閉まる途中・閉じた・開く途中・開いた の絵、閉じている時は通れず、開くと監獄棟へ通れる
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-hall.cjs [写真の保存先]
@@ -133,16 +133,7 @@ const R = 'main_arena';
     await page.waitForTimeout(1300);
     check(`出入口 ${d.id}：引き返すとゲームホールの同じ扉の前に出る`, back.ok && back.room === R && d.tiles.some((t) => t.x === back.x && t.y === back.y), JSON.stringify(back));
   }
-  // 会議室 A・B・C：入口の前で調べる
-  for (const id of ['consult_A', 'consult_B', 'consult_C']) {
-    const i = info.inspects.find((x) => x.id === id);
-    p = await walkTo(i.x, i.y, null);
-    await page.evaluate(([dir]) => { window.__fc.G.state.actors.hero.pos.dir = dir; }, [id === 'consult_A' ? 'left' : 'right']);
-    await page.waitForTimeout(300);
-    a = await act();
-    check(`${id}：入口の前まで歩けて、入口を調べられる`, p && p.x === i.x && p.y === i.y && a && a.kind === 'inspect' && a.id === id, JSON.stringify(p) + JSON.stringify(a));
-    if (id !== 'consult_C') await shot(`09_${id}`);
-  }
+  // 会議室 A・B・C・受付室は、上の扉の往復で確かめた（中は scripts/check-meeting.cjs）
 
   // 5. 12 人の集合（集合位置へ並べる）。人物の大きさがそろう
   await page.evaluate(([R]) => {

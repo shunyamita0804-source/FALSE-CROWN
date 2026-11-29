@@ -18,11 +18,13 @@ import { ROOMS, doorApproach, inspectsOf, doorDir, propVisible, type DoorDef, ty
 import { PROPS } from '../world/props';
 import { INDICATOR, LAYER, cubicleLocked, cubiclesOf, doorProgress, heroInToilet, hiddenInCubicle, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
+import { studyShelfOpenness } from '../world/studyshelf';
 import { furnitureOf, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
 import { DIRS, actorsIn, drainDoorPasses, facingTile, nearbyAction, stepToward } from '../world/sim';
 import { face4, keysVector, type Vec } from '../input/stick';
 import { WALK_LINGER_MS, walkFrame } from '../world/walk';
 import standAlign from '../data/stand_align.json';
+import { RECEPTION, receptionStatus, type ReceptionStatus } from '../world/reception';
 
 const STAND_ALIGN = standAlign as Record<string, Record<string, { x: number; y: number; k: number }>>;
 
@@ -77,6 +79,8 @@ export class FieldScene extends Phaser.Scene {
   private marks: (Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Graphics)[] = [];
   /** リビングのモニターの文字（仮表示） */
   private monitorText: Phaser.GameObjects.Text | null = null;
+  /** 受付室の大画面と営業状態の表示（背景の暗い無地の面に重ねる文字） */
+  private receptionView: { screen: Phaser.GameObjects.Text; status: Phaser.GameObjects.Text; last: ReceptionStatus | '' } | null = null;
   /** 館内スクリーンの画面の範囲（ワールドの px）。中身は ui/worldscreen.ts の DOM の板 */
   private screenBoard: { x: number; y: number; w: number; h: number } | null = null;
   /** 館内スクリーンを見せるため、カメラを主人公より上へ寄せている量（ワールドの px。なめらかに変える） */
@@ -85,6 +89,8 @@ export class FieldScene extends Phaser.Scene {
   private hallGate: { left: Phaser.GameObjects.Image; right: Phaser.GameObjects.Image; step: number } | null = null;
   /** トイレの内部の個室の扉（開・閉）と空き・使用中の表示（world/toilet.ts） */
   private toiletView: { id: string; open: Phaser.GameObjects.Image; closed: Phaser.GameObjects.Image; leaf?: Phaser.GameObjects.Image; leafAt?: { closed: [number, number]; slide: [number, number] }; vacant: Phaser.GameObjects.Image; occupied: Phaser.GameObjects.Image; state: string }[] = [];
+  /** 書斎の隠し本棚の可動棚（world/studyshelf.ts） */
+  private shelf: { img: Phaser.GameObjects.Image; k: number } | null = null;
   private flagsKey = '';
   private camTarget = new Phaser.Math.Vector2();
   /** 演出の注目（camFocus）が外れた直後、主人公へなめらかに戻す残り時間（ms）。急に振れないように */
@@ -293,6 +299,7 @@ export class FieldScene extends Phaser.Scene {
     this.roomObjects = [];
     this.hallGate = null;
     this.toiletView = [];
+    this.shelf = null;
     for (const m of this.marks) m.destroy();
     this.marks = [];
     for (const fx of this.doorFx.values()) { this.tweens.killTweensOf(fx.img); fx.img.destroy(); }
@@ -310,6 +317,7 @@ export class FieldScene extends Phaser.Scene {
     const keys = new Set<string>();
     for (const p of room.props) { if (p.showIf) keys.add(p.showIf); if (p.hideIf) keys.add(p.hideIf); }
     for (const d of room.doors) if (d.lock) keys.add(d.lock);
+    for (const i of room.inspects) if (i.showIf) keys.add(i.showIf);
     if (room.overlay) keys.add(room.overlay.flag);
     // 個室の名札（持ち主、空室、閉鎖中）が変わった時も描き直す
     const plates = room.doors.filter((d) => isPrivateRoom(d.to)).map((d) => { const p = plateOf(s, d.to)!; return `${p.owner ?? ''}/${p.away ?? ''}`; }).join(',');
@@ -324,7 +332,8 @@ export class FieldScene extends Phaser.Scene {
     const f = furnitureOf(roomId);
     if (!f) return [];
     const gate = f.gate ? [f.gate.open.left, f.gate.open.right, f.gate.closed.left, f.gate.closed.right, f.gate.source.left, f.gate.source.right] : [];
-    return [...f.props.flatMap((p) => [p.img, p.fg?.img, p.door?.open, p.door?.closed]), ...gate].filter((x): x is string => !!x).map((x) => `asset:${x}`);
+    const shelf = f.shelf ? [f.shelf.passage, f.shelf.frame, f.shelf.moving] : [];
+    return [...f.props.flatMap((p) => [p.img, p.fg?.img, p.door?.open, p.door?.closed]), ...gate, ...shelf].filter((x): x is string => !!x).map((x) => `asset:${x}`);
   }
 
   /**
@@ -361,6 +370,15 @@ export class FieldScene extends Phaser.Scene {
       put(p.img, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth);
       if (p.fg) put(p.fg.img, p, p.fg.depth);
     }
+    // 受付係など、動かない係員（受付台の rear と foreground の間＝depth に立つ。待機の絵の正面 1 コマ。絵は加工しない）
+    for (const st of f.staff ?? []) {
+      const folder = st.img.split('/')[1];
+      const key = `stand:${folder}`;
+      if (!this.textures.exists(key)) continue;
+      const img = this.add.image(st.feet[0], st.feet[1], key, DIR_ROW[SEAT_DIR[st.facing] ?? 'down'])
+        .setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H).setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE).setDepth(st.depth);
+      this.roomObjects.push(img);
+    }
     // ゲームホールの鉄格子の門：左右 2 枚の扉だけを描く（状態別の全体の絵とは同時に描かない。固定の枠は背景に描かれている）
     if (f.gate) {
       const g = f.gate;
@@ -368,6 +386,45 @@ export class FieldScene extends Phaser.Scene {
       this.hallGate = { left: mk(), right: mk(), step: -1 };
       this.updateHallGate();
     }
+    // 書斎の隠し本棚（納品 README の順）：背景 → 通路 → 固定棚・枠 → 可動棚 → 家具と人物。3 枚とも 1280×720 の画布で原点 (0,0)。
+    // 可動棚は同じ絵を閉じた位置 (0,0) から開いた位置 (95,-175) へ壁沿いに動かす（マップの外は描かない＝上へはみ出す分は切る）
+    if (f.shelf) {
+      const sh = f.shelf;
+      const add = (key: string, depth: number) => { const img = this.add.image(0, 0, `asset:${key}`).setOrigin(0).setDisplaySize(sh.w, sh.h).setDepth(depth); this.roomObjects.push(img); return img; };
+      add(sh.passage, 0.2);
+      add(sh.frame, 0.3);
+      this.shelf = { img: add(sh.moving, 0.4), k: -1 };
+      this.updateShelf();
+    }
+  }
+
+  /** 隠し本棚の可動棚を、いまの開き具合の位置へ（マップの上の端より上は切って描かない） */
+  private updateShelf(): void {
+    const f = furnitureOf(this.roomId);
+    const sh = this.shelf;
+    if (!sh || !f?.shelf || !G.state) return;
+    const k = studyShelfOpenness(G.state);
+    if (k === sh.k) return;
+    sh.k = k;
+    const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    const x = f.shelf.closed[0] + (f.shelf.open[0] - f.shelf.closed[0]) * e;
+    const y = f.shelf.closed[1] + (f.shelf.open[1] - f.shelf.closed[1]) * e;
+    sh.img.setPosition(x, y);
+    const tex = this.textures.get(`asset:${f.shelf.moving}`).getSourceImage() as { width: number; height: number };
+    const scale = tex.height / f.shelf.h;
+    const cut = Math.max(0, Math.round(-y * scale));
+    sh.img.setCrop(0, cut, tex.width, tex.height - cut);
+  }
+
+  /** 受付室の表示：営業中／対応中／休止中（world/reception.ts の receptionStatus と同じ） */
+  private updateReceptionView(): void {
+    const v = this.receptionView;
+    if (!v || !G.state) return;
+    const st = receptionStatus(G.state);
+    if (st === v.last) return;
+    v.last = st;
+    v.status.setText(t(`rcp.status.${st}`)).setColor(st === 'open' ? '#9fe0b0' : st === 'busy' ? '#f1d88a' : '#8f96ad');
+    v.screen.setText(t(`rcp.screen.${st}`)).setColor(st === 'closed' ? '#6f7fa8' : '#cfe2ff');
   }
 
   /** 開き具合の段階（0 = 閉じた絵、GATE_STEPS = 開いた絵。途中は原画を納品の行列で傾けた絵） */
@@ -419,8 +476,9 @@ export class FieldScene extends Phaser.Scene {
     this.clearRoom();
     this.roomId = room.id;
     this.flagsKey = this.currentFlagsKey(room);
-    const W = room.w * TILE;
-    const H = room.ph ?? room.h * TILE;
+    // 背景の原寸（会議室・受付室の 1280×720 は px、談話室・書斎は ph）。絵は原寸で描く
+    const W = room.px?.[0] ?? room.w * TILE;
+    const H = room.px?.[1] ?? room.ph ?? room.h * TILE;
     const formal = assetFile(room.image);
     const bgKey = `room:${room.id}`;
     if (formal) {
@@ -509,6 +567,23 @@ export class FieldScene extends Phaser.Scene {
       this.monitorText = txt;
       this.screenBoard = { x: x0, y: y0, w, h: hh };
     } else { this.monitorText = null; this.screenBoard = null; }
+    // 受付室の大画面（470×82）と営業状態の面（110×37）：文字はプログラムで重ねる（絵には書き込まない）
+    this.receptionView = null;
+    if (room.id === RECEPTION) {
+      const f = furnitureOf(room.id);
+      const res = Math.max(1, Math.ceil(this.view.zoom * 2) / 2);
+      const font = '"Noto Sans JP", "Hiragino Sans", sans-serif';
+      if (f?.board && f.status) {
+        const b = f.board;
+        // 1 行だけ、画面の下寄りに書く（上寄りは横長の画面で HUD の帯に隠れる。営業状態は右の札に出す）
+        const screen = this.add.text(b.x + b.width / 2, b.y + b.height * 0.66, '', { fontFamily: font, fontSize: '24px', color: '#cfe2ff', align: 'center' }).setOrigin(0.5).setDepth(41).setResolution(res);
+        const q = f.status;
+        const status = this.add.text(q.x + q.width / 2, q.y + q.height / 2, '', { fontFamily: font, fontSize: '19px', color: '#9fe0b0', align: 'center' }).setOrigin(0.5).setDepth(41).setResolution(res);
+        this.marks.push(screen, status);
+        this.receptionView = { screen, status, last: '' };
+        this.updateReceptionView();
+      }
+    }
     // 遊べる卓など、家具ごと光らせて目立たせる所
     for (const ins of inspectsOf(room, s.flags)) {
       const prop = ins.glow ? furnitureOf(room.id)?.props.find((p) => p.id === ins.glow) : undefined;
@@ -543,8 +618,8 @@ export class FieldScene extends Phaser.Scene {
   private applyBounds(): void {
     if (!this.roomId || !this.view) return;
     const room = ROOMS[this.roomId];
-    const W = room.w * TILE;
-    const H = room.ph ?? room.h * TILE;
+    const W = room.px?.[0] ?? room.w * TILE;
+    const H = room.px?.[1] ?? room.ph ?? room.h * TILE;
     const vw = this.view.width;
     const vh = this.view.height;
     const cam = this.cameras.main;
@@ -961,12 +1036,14 @@ export class FieldScene extends Phaser.Scene {
     this.syncActors(dt);
     this.updateToiletView();
     this.updateHallGate();
+    this.updateShelf();
     if (this.monitorText) {
       const st = G.state;
       const live = this.roomId === 'dining' && st?.phase === 'watch' && !!st.broadcast;
       const want = live ? t('bc.screenLive') : t('bc.screenIdle');
       if (this.monitorText.text !== want) this.monitorText.setText(want).setColor(live ? '#ffe9a8' : '#6f7fa8');
     }
+    this.updateReceptionView();
     this.target = control ? this.findTarget() : null;
     // カメラは主人公に遅れなく付ける（遅れて追う方式は、主人公と背景の動きがずれてガタついて見えるため使わない）
     const hv = this.actors.get('hero');

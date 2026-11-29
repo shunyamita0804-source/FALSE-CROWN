@@ -59,6 +59,8 @@ export interface InspectDef {
   glow?: string;
   /** 裏ゲームの構成で出し分ける（legacy：旧裏ルートの時だけ、two_wing：通常の 2 系統の時だけ。省略はどちらでも） */
   layout?: 'legacy' | 'two_wing';
+  /** このフラグが立っている間だけ出す（書斎の隠し本棚の奥など。閉じている間は目印も出さない） */
+  showIf?: string;
 }
 
 export interface RoomDef {
@@ -93,6 +95,11 @@ export interface RoomDef {
   ambient: number;
   /** NPC がたむろする地点 */
   spots: { x: number; y: number }[];
+  /**
+   * 背景の原寸（ピクセル）。マスの数（w×64, h×64）と違う時だけ持つ（会議室・受付室は 1280×720 で、縦 11.25 マス）。
+   * 背景はこの大きさで描き、カメラもこの範囲に合わせる（絵を縦に伸ばさない）。マスは h 行まで持ち、絵の外の行は歩けない
+   */
+  px?: [number, number];
   floorStyle?: 'marble' | 'wood' | 'stone' | 'carpet' | 'concrete' | 'grass' | 'tile';
 }
 
@@ -134,6 +141,41 @@ function bedroom(owner: string, i: number): RoomSrc {
   };
 }
 
+
+/**
+ * 会議室 A・B・C（ゲームホールの左右の壁の先）。会議室・受付室の完成素材 v1（2026-11-29、docs/meeting.md）。
+ * 1280×720 の 1 画面。円卓と 4 席（家具・席・当たり判定は data/furniture.json、scripts/import-redesign.py --meeting）、立ち位置 2。
+ * 歩けるマス＝足元（マスの上から 54px）が納品の歩行範囲（80〜1200 × 170〜640 と入口の通路）の中のマス。
+ * A は右の壁、B・C は左の壁に入口。B と C は同じ絵で、室名札と差し色だけ違う。
+ */
+function meetingRoom(id: 'meeting_a' | 'meeting_b' | 'meeting_c', name: string, image: string, side: 'left' | 'right', hallDoor: string): RoomSrc {
+  const x = side === 'right' ? 19 : 0;
+  return {
+    id, name, floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image, px: [1280, 720],
+    walk: [[1, 2, 18, 9], [x, 5, x, 6]],
+    block: [],
+    doors: [D('to_hall', side, x, 5, 2, 'main_arena', hallDoor, 'open', 'ゲームホール')],
+    inspects: [],
+    // たまり場は立ち位置 2 つだけ（納品の standing_positions (260,270)・(1020,270) のマス。入口の前・椅子の後ろ・通路を避ける）
+    spots: S([[4, 3], [15, 3]]),
+  };
+}
+
+const MEETING_SRC: RoomSrc[] = [
+  meetingRoom('meeting_a', '会議室 A', 'maps/1f/meeting_a', 'right', 'to_meeting_a'),
+  meetingRoom('meeting_b', '会議室 B', 'maps/1f/meeting_bc', 'left', 'to_meeting_b'),
+  meetingRoom('meeting_c', '会議室 C', 'maps/1f/meeting_bc', 'left', 'to_meeting_c'),
+  {
+    // 受付室（ゲームホールの上の壁の先）。下の中央の入口。受付台の奥に受付係（world/reception.ts）。左に待機 3 枠、中央に受付位置、右から退出
+    id: 'reception', name: '受付室', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image: 'maps/1f/reception', px: [1280, 720],
+    walk: [[1, 2, 18, 9], [9, 10, 10, 10]],
+    block: [],
+    doors: [D('to_hall', 'down', 9, 10, 2, 'main_arena', 'to_reception', 'double', 'ゲームホール')],
+    // 受付台を調べる（受付位置 (10,6) で上を向く）。受付の中身は world/reception.ts と app/game.ts
+    inspects: [{ id: 'reception_desk', x: 10, y: 6, text: '', event: 'reception_desk', area: [5, 4, 14, 5] }],
+    spots: [],
+  },
+];
 
 const ROOMS_SRC: RoomSrc[] = [
   {
@@ -207,29 +249,47 @@ const ROOMS_SRC: RoomSrc[] = [
       // 観戦のスクリーン（背景の 910×233 の画面）。調べると速報の窓（拡大）を開く
       {id:'living_monitor',x:42,y:6,text:'',event:'living_monitor',area:[35,1,49,5]},
       {id:'dining_buffet',x:13,y:6,text:'配膳台には温かい料理が並ぶ。好きな時間に食べられるようだ。奥は厨房で、台の向こうへは入れない。',event:'dining_meal',area:[9,4,27,5]},
-      {id:'living_bookcase',x:31,y:6,text:'壁際の本棚。小説や画集が並んでいる。',event:'bg_live_lock',area:[30,1,32,5],layout:'two_wing'},
+      // 生活棟の裏ゲームの錠は、談話室・書斎の完成素材（2026-11-29）で書斎の左の壁の隠し本棚へ移した。ここはふつうの本棚
+      {id:'living_bookcase',x:31,y:6,text:'壁際の本棚。小説や画集が並んでいる。',area:[30,1,32,5]},
       {id:'living_score',x:56,y:9,text:'読書席の丸机に、短い楽譜が一枚置いてある。',event:'bg_live_b',area:[56,6,57,8],layout:'two_wing'},
     ],
     // たまり場（扉の前・予約通路・入口の前を避ける。納品の reserved_clear_corridors と apron の外）
     spots: S([[6,12],[3,13],[16,6],[22,7],[30,8],[39,7],[43,8],[51,8],[52,11],[57,12],[24,13],[55,11]]),
   },
   {
-    // 談話室（リビングの下の扉の先）。専用の絵が届くまで、共用ラウンジの絵と家具（furniture.json の common_lounge）を仮に使う
-    id: 'talk_room', name: '談話室', floor: '3F', area: 'living', theme: 'common', w: 28, h: 18, image: 'maps/2f/common_lounge',
-    walk: [[1,4,26,16],[12,1,15,3]],
-    block: [[3,4,7,6],[1,4,2,4],[21,4,25,6],[26,4,26,4],[3,8,6,9],[22,8,24,9],[2,12,7,15],[1,13,1,15],[21,12,25,15],[20,14,20,15],[26,13,26,15],[11,16,12,16],[15,16,16,16]],
-    doors: [D('to_living','up',13,1,2,'dining','to_talk','open','リビング')],
-    inspects: [{id:'talk_corner',x:20,y:13,text:'奥の席は柱の陰になっていて、密談にちょうどよい。',event:'lounge_corner'}],
-    spots: S([[13,8],[10,10],[17,10],[9,12],[18,12]]),
+    // 談話室（リビングの下の扉の先）。本人納品の談話室・書斎 完成素材 v1（2026-11-29、docs/talk_study.md）：
+    // 1280 × 720 の 1 画面（20 × 12 マス。最後の段は手前の壁）。ソファ 2・低い机・席 4 は data/furniture.json の talk_room（scripts/import-redesign.py --talkstudy）
+    // 歩けるマス＝足元（マスの上から 54px）が納品の歩行範囲の中のマス。入口は上の中央だけ（手前の低い壁は断面の表現で出入口ではない）
+    id: 'talk_room', name: '談話室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/talk_room',
+    walk: [[2,3,18,9],[9,2,10,2]],
+    block: [],
+    doors: [D('to_living','up',9,2,2,'dining','to_talk','open','リビング')],
+    inspects: [
+      {id:'talk_clock',x:14,y:4,text:'壁の時計。館のほかの時計と、きっちり同じ時刻を指している。',area:[14,0,15,3]},
+      {id:'talk_cabinet',x:16,y:4,text:'壁際の小棚。古い大会の記念品らしい地球儀と、背表紙の擦れた本が数冊。',area:[16,1,17,3]},
+    ],
+    // たまり場（入口の前・ソファの脇の通路・手前の帯を避ける。納品の npc_no_waiting の外）
+    spots: S([[3,4],[17,4],[3,8],[17,8],[10,8],[5,3]]),
   },
   {
-    // 書斎（リビングの下の扉の先）。専用の絵が届くまで、生活棟ラウンジの絵を仮に使う（家具は絵に描き込み。座れない）
-    id: 'study', name: '書斎', floor: '3F', area: 'living', theme: 'living', w: 28, h: 18, image: 'maps/3f/living_lounge',
-    walk: [[1,4,26,16],[13,2,14,3]],
-    block: [[3,4,7,6],[2,4,2,4],[20,4,25,6],[26,4,26,4],[2,11,7,16],[1,13,1,15],[21,11,25,16],[26,13,26,15],[11,16,12,16],[15,16,16,16],[1,16,1,16],[26,16,26,16]],
-    doors: [D('to_living','up',13,2,2,'dining','to_study','open','リビング')],
-    inspects: [{id:'study_shelf',x:9,y:4,text:'飾り棚に、古い大会の記録集が並んでいる。'}],
-    spots: S([[13,8],[10,10],[17,7],[9,13],[18,13],[13,12]]),
+    // 書斎（リビングの下の扉の先）。本人納品の談話室・書斎 完成素材 v1（2026-11-29、docs/talk_study.md）：
+    // 1280 × 720 の 1 画面（20 × 12 マス）。読書机・椅子 2・席 2・左の壁の隠し本棚は data/furniture.json の study
+    // 隠し本棚の奥の通路（横 1〜2・縦 5〜7）は、本棚が開き切った時だけ歩ける（world/studyshelf.ts）
+    id: 'study', name: '書斎', floor: '3F', area: 'living', theme: 'living', w: 20, h: 12, ph: 720, image: 'maps/3f/study',
+    walk: [[3,3,18,9],[9,2,10,2],[1,5,2,7]],
+    block: [],
+    doors: [D('to_living','up',9,2,2,'dining','to_study','open','リビング')],
+    inspects: [
+      // 隠し本棚の奥（開き切っている間だけ出る）。進むと生活棟の裏ゲーム（賢者の金庫）の挑戦へ
+      {id:'study_passage',x:1,y:6,text:'本棚のあった所の奥に、短い通路が続いている。突き当たりに、古い金庫の扉が見える。',event:'bg_live_play',showIf:'study_shelf_open',layout:'two_wing'},
+      // 生活棟の裏ゲームの錠：左の壁の本棚の金具（手帳で並べ方が分かっていて、押すと決めた時だけ開く）
+      {id:'study_hidden_shelf',x:3,y:6,text:'左の壁の本棚。一段だけ、本の並びが不自然に浅い。',event:'bg_live_lock',area:[0,5,2,7],layout:'two_wing'},
+      {id:'study_shelf_books',x:4,y:8,text:'壁一面の本棚。大会の記録集や、遊戯の歴史の本が並んでいる。'},
+      {id:'study_desk_books',x:13,y:9,text:'机の上の本。どちらも盤上遊戯の定石集で、ところどころに付箋が挟まっている。',area:[11,5,16,6]},
+      {id:'study_desk_clock',x:14,y:9,text:'机の置時計と、蓋の閉まった小箱。小箱には鍵がかかっていない。中は空だ。',area:[11,5,16,6]},
+    ],
+    // たまり場（入口の前・隠し本棚の前・机の手前の帯を避ける。納品の npc_no_waiting の外）
+    spots: S([[5,3],[15,3],[17,4],[6,8],[8,6],[5,9]]),
   },
   {
     id: 'garden', name: '屋内庭園', floor: '2F', area: 'common', theme: 'garden', w: 28, h: 20, image: 'maps/2f/garden',
@@ -415,19 +475,18 @@ const ROOMS_SRC: RoomSrc[] = [
     doors: [
       // リビング（下の壁の左の両開き扉）。3F リビングのゲームホールの扉と往復
       D('to_living','down',13,15,4,'dining','to_arena','double','リビング'),
-      // 受付室（上の壁の両開き扉）。**仮**：受付室の完成素材が届くまで、1F 中央ホール（交換所の窓口がある）へ出る
-      D('to_reception','up',46,4,4,'main_hall','to_arena','double','受付室（仮：中央ホール）'),
+      // 受付室（上の壁の両開き扉）。受付室の完成素材（2026-11-29、docs/meeting.md）の下の入口と往復
+      D('to_reception','up',46,4,4,'reception','to_hall','double','受付室'),
+      // 会議室 A（左の壁）・B（右の壁の上）・C（右の壁の下）。会議室の完成素材の入口と往復。作戦時間の相談は部屋の中で（world/meeting.ts）
+      D('to_meeting_a','left',0,5,4,'meeting_a','to_hall','open','会議室 A'),
+      D('to_meeting_b','right',63,5,3,'meeting_b','to_hall','open','会議室 B'),
+      D('to_meeting_c','right',63,9,3,'meeting_c','to_hall','open','会議室 C'),
       // 監獄棟へ（下の壁の右の鉄格子の門の先）。門が閉じている間は縦 16 がふさがる（world/hallgate.ts）。**仮**：監獄棟の中は今の共同牢の絵
       D('to_prison','down',51,17,5,'prison_cells','to_hall','iron','監獄棟へ'),
     ],
-    // 会議室 A・B・C（左の壁・右の壁の上と下の開口部）は、作戦時間の相談の場所（src/data/match_talk.json の rooms）。
-    // **仮**：会議室の完成素材は未制作（ラフ確認段階）なので、今までどおり入口の前で相談する
     inspects: [
       {id:'arena_screen',x:18,y:5,text:'壇の後ろの大型スクリーン。競技中は、相場や盤面がここに映る。',event:'arena_screen',area:[10,1,26,4]},
       {id:'arena_judge',x:8,y:5,text:'審判台。進行役のオブザーバーがここに立つ。台の裏に小さな鍵穴がある。',event:'arena_judge'},
-      {id:'consult_A',x:2,y:7,text:'相談室 A の入口。',event:'consult_A',area:[0,5,1,8]},
-      {id:'consult_B',x:61,y:6,text:'相談室 B の入口。',event:'consult_B',area:[62,5,63,7]},
-      {id:'consult_C',x:61,y:10,text:'相談室 C の入口。',event:'consult_C',area:[62,9,63,11]},
       {id:'hall_gate',x:53,y:13,text:'',event:'hall_gate',area:[51,15,56,17]},
     ],
     // たまり場：出入口の前（apron）、集合の左右の迂回路、前の通路（縦 14）、スクリーン前の外（tests/hall.test.ts）
@@ -588,6 +647,7 @@ const ROOMS_SRC: RoomSrc[] = [
     spots: S([[14,10],[10,12],[17,12]]),
   },
   ...BEDROOM_OWNERS.map((o, i) => bedroom(o, i)),
+  ...MEETING_SRC,
 ];
 
 const ROOMS_LIST: RoomDef[] = ROOMS_SRC.map((r) => ({ ...r, props: r.props ?? [], ambient: r.image ? 1 : 0.62 }));
@@ -595,7 +655,7 @@ const ROOMS_LIST: RoomDef[] = ROOMS_SRC.map((r) => ({ ...r, props: r.props ?? []
 /** いまの構成で調べられる所（旧裏ルートだけの所、2 系統だけの所を出し分ける） */
 export function inspectsOf(room: RoomDef, flags: Record<string, unknown>): InspectDef[] {
   const legacy = flags.hiddenLayout === 'legacy';
-  return room.inspects.filter((i) => !i.layout || (i.layout === 'legacy') === legacy);
+  return room.inspects.filter((i) => (!i.layout || (i.layout === 'legacy') === legacy) && (!i.showIf || !!flags[i.showIf]));
 }
 
 export const ROOMS: Record<string, RoomDef> = Object.fromEntries(ROOMS_LIST.map((r) => [r.id, r]));
@@ -622,6 +682,7 @@ export const isRetired = (roomId: string): boolean => roomId in RETIRED_ROOMS;
  */
 export const ONE_WAY_DOORS: Record<string, string> = {
   'main_hall.to_b1': '監獄棟の出入口はゲームホールの鉄格子の門に移った（2026-11-29 ゲームホール完成素材）。共同牢から出るとゲームホールへ',
+  'main_hall.to_arena': 'ゲームホールの上の扉は受付室へ通じるようになった（2026-11-29 会議室・受付室完成素材）。中央ホールからはゲームホールの受付室の扉の前へ出る。受付室を出るとゲームホールへ',
 };
 
 // 外した部屋の扉のうち、使い続ける部屋へ出るものは、移し先の部屋の扉へ出す（開発者メニューで入っても、出れば通常の動線へ戻れる。片道）

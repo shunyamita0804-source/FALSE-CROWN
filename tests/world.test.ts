@@ -91,9 +91,10 @@ describe('施設内の歩行（実際の移動処理で確認）', () => {
     for (const id of ROOM_IDS) {
       if ((isPrivateRoom(id) && id !== 'bedroom_hero') || isRetired(id)) continue;
       const room = ROOMS[id];
-      // 男性用・女性用の部屋（トイレの内部）は、その性別の主人公で確かめる
+      // 男性用・女性用の部屋（トイレ・シャワーの内部）は、その性別の主人公で確かめる
       s.hero.gender = room.gender ?? 'm';
-      for (const ins of room.inspects) if (!walk(s, 'hero', id, { x: ins.x, y: ins.y })) failed.push(`${id}:${ins.id}`);
+      // 開いている間だけ出る所（書斎の隠し本棚の奥）は tests/talkstudy.test.ts で開けてから確かめる
+      for (const ins of room.inspects) if (!ins.showIf && !walk(s, 'hero', id, { x: ins.x, y: ins.y })) failed.push(`${id}:${ins.id}`);
       for (const sp of room.spots) if (!walk(s, 'hero', id, sp)) failed.push(`${id}:spot(${sp.x},${sp.y})`);
     }
     expect(failed).toEqual([]);

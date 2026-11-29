@@ -3,7 +3,9 @@
  *
  * - 説明と操作案内を閉じてから計時を始める。1 枠 30 秒 × 4 枠（最大 2 分）。会話を開いても時間は止まらず、延びない。
  * - 手帳・設定を開いている間は、全員が止まる（今の時計と同じ）。
- * - 相談室は、ホールの左右の壁の入口（いまは仮素材：入口の前に立って調べる）。中の画面は仮の背景。
+ * - 相談室は、ホールの左右の壁の扉の先の会議室 A・B・C（会議室・受付室の完成素材、world/meeting.ts）。
+ *   扉を通って入ると相談に加わり、相談メニューが開く。メニューを閉じても部屋に残る。部屋を出ると相談から外れる。
+ *   NPC は部屋へ歩いて入り、円卓の 4 席（埋まっていれば立ち位置 2）に着く。定員 6。
  * - 準備完了を押すと、残りの枠を NPC 同士だけで進めてから競技を始める。
  */
 import { noteNegotiation } from '../core/selfrecord';
@@ -21,8 +23,9 @@ import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { commit, evaluate, noteDeal } from '../npc/negotiation';
 import { say } from '../npc/lines';
 import { t } from '../i18n/i18n';
-import { moveActor, setPathTo, speedOf, dirTo } from '../world/sim';
-import { assetUrl } from '../assets/registry';
+import { moveActor, setPathTo, speedOf, dirTo, enterDoor } from '../world/sim';
+import { clearMeetingRooms, distToMeeting, HALL, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, meetingLetter, walkOutOfMeeting, walkToMeeting } from '../world/meeting';
+import { ROOMS } from '../world/maps';
 import { bust } from './art';
 import { alertDialog, button, choose, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, toast, topLayer, type Layer } from './dom';
 
@@ -30,7 +33,7 @@ export interface StrategyCtx {
   slot: MatchSlot;
   st: StrategyState;
   /** 主人公が開いている相談室の画面 */
-  room?: { id: string; layer: Layer; refresh: () => void };
+  room?: { id: string; layer: Layer; refresh: () => void; close: () => void };
 }
 
 /** 主人公が今いる相談（相談室の会議、または相手を誘って向かっている途中） */
@@ -40,32 +43,34 @@ export function heroMeeting(st: StrategyState): StrategyMeeting | undefined {
 
 const roomNameOf = (id: string | null) => (id ? roomById(id)?.name ?? '' : t('strat.standing'));
 
-/** 相談室の入口の前（その人が立つマス）。人ごとに別のマス */
-function spotFor(room: StrategyRoom, members: CharId[], id: CharId): { x: number; y: number } {
-  const i = Math.max(0, members.filter((m) => m !== 'hero').indexOf(id as never));
-  const [x, y] = room.spot[i % room.spot.length];
-  return { x, y };
+/** 着いているか（会議室の中にいる） */
+function arrived(id: CharId, room: StrategyRoom): boolean {
+  return G.state!.actors[id].pos.room === MEETING_MAPS[room.id];
 }
 
-/** 着いているか（入口の前の 3 マス以内） */
-function arrived(id: CharId, room: StrategyRoom): boolean {
-  const p = G.state!.actors[id].pos;
-  return Math.abs(p.x - room.x) + Math.abs(p.y - room.y) <= 3;
+/** 相談が終わった人が戻る、ホールの組の待ち場所 */
+function waitSpot(id: CharId, slot: MatchSlot): { x: number; y: number } | undefined {
+  const r = roomOfGroup(slot, id) ?? STRATEGY_ROOMS[0];
+  const w = r?.wait?.[0];
+  return w ? { x: w[0], y: w[1] } : undefined;
 }
 
 /** NPC を、その枠の相談の場所へ歩かせる */
 function moveNpcs(ctx: StrategyCtx, dt: number): void {
   const s = G.state!;
   const { st } = ctx;
+  const moved = new Set<CharId>();
   for (const mt of st.meetings) {
     if (mt.slot !== st.slot || mt.resolved) continue;
     for (const id of mt.members) {
       if (id === 'hero') continue;
       const a = s.actors[id];
+      moved.add(id);
       if ((a.busyUntil ?? 0) > s.simTime) continue;
+      // 相談室：会議室へ歩いて入り、席（空いていなければ立ち位置）に着く
+      if (mt.room) { walkToMeeting(s, a, mt.room, dt); continue; }
       let goal: { x: number; y: number } | null = null;
-      if (mt.room) goal = spotFor(roomById(mt.room)!, mt.members, id);
-      else if (mt.host !== id) {
+      if (mt.host !== id) {
         // 立ち話：言い出した人の隣へ
         const hp = s.actors[mt.host].pos;
         goal = { x: hp.x + (a.pos.x < hp.x ? -1 : 1), y: hp.y };
@@ -74,12 +79,15 @@ function moveNpcs(ctx: StrategyCtx, dt: number): void {
       const at = a.pos.x === goal.x && a.pos.y === goal.y;
       if (!at && !a.step && !a.path.length) setPathTo(s, a, goal.x, goal.y);
       moveActor(s, a, dt, speedOf(id));
-      if (at && !a.step) {
-        const room = mt.room ? roomById(mt.room) : null;
-        if (room) a.pos.dir = room.dir === 'left' ? 'left' : 'right';
-        else { const hp = s.actors[mt.host].pos; a.pos.dir = dirTo(a.pos.x, a.pos.y, hp.x, hp.y); }
-      }
+      if (at && !a.step) { const hp = s.actors[mt.host].pos; a.pos.dir = dirTo(a.pos.x, a.pos.y, hp.x, hp.y); }
     }
+  }
+  // 相談が終わった・解散した・抜けた人は、会議室から出てホールの組の待ち場所へ戻る
+  for (const id of ctx.slot.players) {
+    if (id === 'hero' || moved.has(id)) continue;
+    const a = s.actors[id];
+    if (!a?.alive || !isMeetingRoom(a.pos.room) || (a.busyUntil ?? 0) > s.simTime) continue;
+    walkOutOfMeeting(s, a, dt, waitSpot(id, ctx.slot));
   }
 }
 
@@ -93,6 +101,9 @@ function closeTalkLayers(): void {
   }
 }
 
+/** 相談メニュー（主人公が会議室にいる時に開き直す。帯のボタン） */
+let reopenMenu: (() => void) | null = null;
+
 export function runStrategy(slot: MatchSlot, st: StrategyState): Promise<void> {
   const s = G.state!;
   return new Promise((resolve) => {
@@ -105,7 +116,8 @@ export function runStrategy(slot: MatchSlot, st: StrategyState): Promise<void> {
       if (!(await confirmDialog(t('strat.readyTitle'), t('strat.readyText'), { ok: t('strat.readyOk'), cancel: t('common.cancel'), pauses: false }))) return;
       finish();
     }, { kind: 'primary', small: true });
-    const el = h('div', { class: 'strat-panel hud-box' }, h('div', { class: 'strat-head' }, h('span', null, t('strat.title')), slotEl, timeEl, ready), gauge, note);
+    const menuBtn = button(t('strat.menu'), () => reopenMenu?.(), { small: true, cls: 'strat-menu-btn' });
+    const el = h('div', { class: 'strat-panel hud-box' }, h('div', { class: 'strat-head' }, h('span', null, t('strat.title')), slotEl, timeEl, menuBtn, ready), gauge, note);
     let done = false;
     let lastSlot = -1;
 
@@ -119,7 +131,10 @@ export function runStrategy(slot: MatchSlot, st: StrategyState): Promise<void> {
       if (mine) lines.push(t('strat.myRoom', { room: mine.name, mates: groupOf(slot, 'hero').filter((x) => x !== 'hero').map((x) => shortName(s, x)).join('・') }));
       for (const iv of st.invites.filter((i) => i.slot === st.slot)) lines.push(t(iv.room ? 'strat.inviteRoom' : 'strat.inviteStand', { name: shortName(s, iv.from), room: roomNameOf(iv.room) }));
       const hm = heroMeeting(st);
-      if (hm?.room) lines.push(t('strat.goRoom', { room: roomNameOf(hm.room), names: hm.members.filter((m) => m !== 'hero').map((m) => shortName(s, m)).join('・') }));
+      const inRoom = meetingLetter(s.actors.hero.pos.room);
+      menuBtn.style.display = inRoom && !ctx.room ? '' : 'none';
+      if (inRoom) lines.push(t('strat.inRoom', { room: roomNameOf(inRoom) }));
+      else if (hm?.room) lines.push(t('strat.goRoom', { room: roomNameOf(hm.room), names: hm.members.filter((m) => m !== 'hero').map((m) => shortName(s, m)).join('・') }));
       for (const l of lines.slice(0, 3)) note.append(h('div', null, l));
     };
 
@@ -128,6 +143,9 @@ export function runStrategy(slot: MatchSlot, st: StrategyState): Promise<void> {
       done = true;
       closeTalkLayers();
       finishStrategy(s, slot, st, rngOf(s));
+      // 会議室に残っている人（主人公も）は、ホールの入口の前へ
+      clearMeetingRooms(s);
+      reopenMenu = null;
       G.cutscene = null;
       G.strategy = null;
       G.fieldActive = false;
@@ -193,7 +211,57 @@ function leaveOther(st: StrategyState, keep: StrategyMeeting | null): void {
   for (const m of st.meetings) if (m !== keep && m.slot === st.slot && !m.resolved && m.members.includes('hero')) leaveMeeting(st, m, 'hero');
 }
 
-/** 相談室の入口を調べた */
+/**
+ * 作戦時間に、会議室の扉を通ってよいか。ほかの人が相談中で招かれていない・定員（6）の時は、理由を出して false。
+ * 作戦時間でなければ true（ふだんの会議室は誰でも入れる）
+ */
+export function canEnterStrategyRoom(roomId: string): boolean {
+  const ctx = G.strategy;
+  const s = G.state!;
+  const room = roomById(roomId);
+  if (!ctx || !room) return true;
+  const { st } = ctx;
+  const mt = st.meetings.find((m) => m.slot === st.slot && m.room === roomId && !m.resolved);
+  if (!mt || mt.members.includes('hero')) return true;
+  const invited = st.invites.some((i) => i.slot === st.slot && i.room === roomId && mt.members.includes(i.from));
+  // 同じ枠のうちに一度出た部屋へは戻れる
+  const back = !!mt.left?.includes('hero');
+  if (!invited && !back) {
+    toast(t('strat.roomBusy', { room: room.name, names: mt.members.map((m) => shortName(s, m)).join('・') }), 'info', 2600);
+    return false;
+  }
+  if (mt.members.length >= MEETING_CAPACITY) {
+    toast(t('strat.full'), 'info', 2200);
+    return false;
+  }
+  return true;
+}
+
+/** 主人公が会議室から出た（扉を通った、または「部屋を出る」）：相談から外れる。成立した約束はそのまま */
+export function heroLeftStrategyRoom(roomId: string): void {
+  const ctx = G.strategy;
+  if (!ctx) return;
+  if (ctx.room?.id === roomId) ctx.room.close();
+  const mt = ctx.st.meetings.find((m) => m.slot === ctx.st.slot && m.room === roomId && !m.resolved && m.members.includes('hero'));
+  if (mt) {
+    const r = leaveMeeting(ctx.st, mt, 'hero');
+    if (r !== 'none') toast(t(r === 'dissolved' ? 'strat.leftDissolved' : 'strat.leftRest'), 'info', 2600);
+  }
+  G.save();
+}
+
+/** 「部屋を出る」：会議室の扉からホールへ出る */
+function exitMeetingRoom(): void {
+  const s = G.state!;
+  const hero = s.actors.hero;
+  const letter = meetingLetter(hero.pos.room);
+  const door = ROOMS[hero.pos.room]?.doors.find((d) => d.to === HALL);
+  if (!letter || !door) return;
+  Sound.se('doorOpen');
+  if (enterDoor(s, hero, door)) heroLeftStrategyRoom(letter);
+}
+
+/** 会議室に入った（扉を通った）：相談に加わり、相談メニューを開く */
 export async function openStrategyRoom(roomId: string): Promise<void> {
   const ctx = G.strategy;
   const s = G.state!;
@@ -205,14 +273,7 @@ export async function openStrategyRoom(roomId: string): Promise<void> {
   const { st, slot } = ctx;
   let mt = st.meetings.find((m) => m.slot === st.slot && m.room === roomId && !m.resolved);
   if (mt && !mt.members.includes('hero')) {
-    const invited = st.invites.some((i) => i.slot === st.slot && i.room === roomId && mt!.members.includes(i.from));
-    // 同じ枠のうちに一度出た部屋へは戻れる
-    const back = !!mt.left?.includes('hero');
-    if (!invited && !back) {
-      toast(t('strat.roomBusy', { room: room.name, names: mt.members.map((m) => shortName(s, m)).join('・') }), 'info', 2600);
-      return;
-    }
-    if (mt.members.length >= 4) {
+    if (mt.members.length >= MEETING_CAPACITY) {
       toast(t('strat.full'), 'info', 2200);
       return;
     }
@@ -229,7 +290,11 @@ export async function openStrategyRoom(roomId: string): Promise<void> {
     st.engaged.hero = st.slot;
   }
   const meeting = mt;
-  await new Promise<void>((resolve) => {
+  const c = ctx;
+  const rm = room;
+  const showMenu = (): Promise<void> => new Promise<void>((resolve) => {
+    const ctx = c;
+    const room = rm;
     let layer: Layer;
     let closed = false;
     const text = h('div', { class: 'dlg-text strat-room-text' });
@@ -249,13 +314,12 @@ export async function openStrategyRoom(roomId: string): Promise<void> {
       if (c.length) people.append(h('div', { class: 'strat-coming dim' }, t('strat.coming', { names: c.map((x) => shortName(s, x)).join('・') })));
       buildMenu();
     };
+    // 閉じる：相談メニューを閉じて会議室に残る（相談は続く。帯の「相談メニュー」で開き直す）。
+    // 相談から外れるのは、部屋を出た時（leaveMeeting の決まり。成立した約束はそのまま）
     const close = () => {
       if (closed) return;
       closed = true;
       clearInterval(iv);
-      // 相談を終えて部屋を出る：会議から外れる。成立した約束はそのまま（leaveMeeting の決まり）
-      const r = leaveMeeting(st, meeting, 'hero');
-      if (r !== 'none') toast(t(r === 'dissolved' ? 'strat.leftDissolved' : 'strat.leftRest'), 'info', 2600);
       closeLayer(layer);
       if (ctx.room?.layer === layer) ctx.room = undefined;
       G.heroBusy = false;
@@ -311,7 +375,7 @@ export async function openStrategyRoom(roomId: string): Promise<void> {
     const call = async () => {
       const cands = slot.players.filter((p): p is NpcId => p !== 'hero' && !meeting.members.includes(p) && st.engaged[p] !== st.slot && s.actors[p].alive);
       if (!cands.length) return say1([t('strat.noOneFree')]);
-      if (meeting.members.length >= 4) return say1([t('strat.full')]);
+      if (meeting.members.length >= MEETING_CAPACITY) return say1([t('strat.full')]);
       const mates = groupOf(slot, 'hero');
       const pick = await choose<NpcId | null>(t('strat.callTitle'), t('strat.callText'), [...cands.sort((a, b) => Number(mates.includes(b)) - Number(mates.includes(a))).map((x) => ({ label: `${nameOf(s, x)}${mates.includes(x) ? t('strat.mateMark') : ''}`, value: x as NpcId | null })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
       if (!pick || closed) return;
@@ -341,7 +405,7 @@ export async function openStrategyRoom(roomId: string): Promise<void> {
       ], { cancel: 'refuse', pauses: false });
       const reply = heroAnswerRole(s, st, meeting, role, pick, alt, rngOf(s));
       say1([...out, `${shortName(s, meeting.host)}「${reply}」`]);
-      if (pick === 'leave') close();
+      if (pick === 'leave') { close(); exitMeetingRoom(); }
     };
     const split = async () => {
       const list = here();
@@ -363,23 +427,26 @@ export async function openStrategyRoom(roomId: string): Promise<void> {
       add(t('strat.cmdTips'), tips, !n);
       add(t('strat.cmdTeach'), teach, !n);
       if (medalIssued(s.day)) add(t('strat.cmdRescue'), rescue, !n);
-      add(t('strat.cmdCall'), call, meeting.members.length >= 4);
+      add(t('strat.cmdCall'), call, meeting.members.length >= MEETING_CAPACITY);
       if (meeting.host === 'hero') add(t('role.cmdSplit'), split, n < 2 || !!s.flags[roleKey(st, 'hero')]);
       else add(t('role.cmdListen'), listen, !here().includes(meeting.host as NpcId) || !!s.flags[roleKey(st, 'hero')]);
-      menu.append(button(t('strat.leave'), () => close(), { kind: 'ghost', small: true }));
+      menu.append(button(t('strat.closeMenu'), () => close(), { kind: 'ghost', small: true }));
+      menu.append(button(t('strat.leaveRoom'), () => { close(); exitMeetingRoom(); }, { kind: 'ghost', small: true }));
     }
 
-    const bg = assetUrl('maps/2f/common_lounge');
-    const elRoom = h('div', { class: 'overlay strat-room dlg-screen', style: bg ? `--strat-bg:url("${bg}")` : '' },
+    // 背景は会議室そのもの（相談メニューの後ろに、席に着いた人が透けて見える）
+    const elRoom = h('div', { class: 'overlay strat-room dlg-screen' },
       h('div', { class: 'strat-room-title' }, h('b', null, room.name), h('span', { class: 'dim small' }, t('strat.roomNote'))),
       people, menu, h('div', { class: 'dlg-box strat-room-box' }, text),
     );
     G.heroBusy = true;
     say1([here().length ? t('strat.roomHello') : coming().length ? t('strat.roomWait') : t('strat.roomEmpty')]);
     layer = openLayer(elRoom, { pausesClock: false, name: 'strategyRoom', onCancel: () => close() });
-    ctx.room = { id: roomId, layer, refresh };
+    ctx.room = { id: roomId, layer, refresh, close };
     refresh();
   });
+  reopenMenu = () => { if (!c.room && meetingLetter(s.actors.hero.pos.room) === roomId && !meeting.resolved) void showMenu(); };
+  await showMenu();
 }
 
 /**
@@ -405,11 +472,11 @@ export function inviteToRoom(npc: NpcId): { ok: boolean; text: string } {
   let mt = heroMeeting(st);
   const mine = roomOfGroup(slot, 'hero');
   // 部屋は、2 人がそれぞれ歩く距離の合計が短い所（同じ組の仲間なら、たいてい組の相談室）。遠い部屋を選ぶと、移動だけで枠を使ってしまう
-  const dist = (id: CharId, r: StrategyRoom) => Math.abs(s.actors[id].pos.x - r.x) + Math.abs(s.actors[id].pos.y - r.y);
+  const dist = (id: CharId, r: StrategyRoom) => distToMeeting(s, id, r.id);
   const free = STRATEGY_ROOMS.filter((r) => !used.has(r.id)).sort((a, b) => dist('hero', a) + dist(npc, a) - (dist('hero', b) + dist(npc, b)) || (b === mine ? 1 : 0) - (a === mine ? 1 : 0));
   const room = mt?.room ? roomById(mt.room) : free[0] ?? null;
   if (!room) return { ok: false, text: t('strat.noRoom') };
-  if (mt && mt.members.length >= 4) return { ok: false, text: t('strat.full') };
+  if (mt && mt.members.length >= MEETING_CAPACITY) return { ok: false, text: t('strat.full') };
   if (!consultVerdict(s, slot, st, npc, 'hero', rngOf(s))) return { ok: false, text: say(s, npc, 'consult_no') };
   if (!mt) {
     mt = { slot: st.slot, room: room.id, host: 'hero', members: ['hero'], resolved: false, withHero: true };
