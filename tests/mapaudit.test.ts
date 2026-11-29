@@ -31,10 +31,12 @@ function reach(room: (typeof rooms)[number]): Set<string> {
 const dumpTo = process.env.DUMP_GRID;
 if (dumpTo) {
   const out: Record<string, unknown> = {};
-  for (const id of Object.keys(FURNITURE)) {
+  for (const fid of Object.keys(FURNITURE)) {
+    // 個室は 12 室とも同じ表（living_bedroom）。主人公の個室で代表する
+    const id = fid === 'living_bedroom' ? 'bedroom_hero' : fid;
     const r = ROOMS[id];
     const ft = furnitureTiles(id);
-    out[id] = {
+    out[fid] = {
       grid: buildCollision(r), doors: r.doors.map((d) => ({ id: d.id, dir: d.dir, tiles: d.tiles })), inspects: r.inspects.map((i) => ({ id: i.id, x: i.x, y: i.y })),
       spots: r.spots, approach: ft.approach.map((t) => [t.x, t.y]), gates: Object.fromEntries(ft.gates.map((g) => [g.prop, g.initial === 'open'])), overlay: r.overlay?.image,
     };

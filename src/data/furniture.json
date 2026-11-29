@@ -4711,6 +4711,741 @@
    ],
    "walkable": []
   },
+  "living_bedroom": {
+   "bg": "maps/3f/living_bedroom",
+   "props": [
+    {
+     "id": "bedroom_bed",
+     "x": 44,
+     "y": 310,
+     "w": 260,
+     "h": 275,
+     "depth": 580,
+     "img": "props/redesign/bedroom_bed_rear",
+     "fg": {
+      "img": "props/redesign/bedroom_bed_foreground",
+      "depth": 584
+     }
+    },
+    {
+     "id": "bedroom_bench",
+     "x": 296,
+     "y": 372,
+     "w": 50,
+     "h": 163,
+     "depth": 532,
+     "img": "props/redesign/bedroom_bench_rear",
+     "fg": {
+      "img": "props/redesign/bedroom_bench_foreground",
+      "depth": 536
+     }
+    },
+    {
+     "id": "bedroom_desk",
+     "x": 918,
+     "y": 500,
+     "w": 198,
+     "h": 132,
+     "depth": 630,
+     "img": "props/redesign/bedroom_desk_rear",
+     "fg": {
+      "img": "props/redesign/bedroom_desk_foreground",
+      "depth": 634
+     }
+    },
+    {
+     "id": "bedroom_desk_chair",
+     "x": 990,
+     "y": 462,
+     "w": 66,
+     "h": 66,
+     "depth": 526,
+     "img": "props/redesign/bedroom_desk_chair_rear",
+     "fg": {
+      "img": "props/redesign/bedroom_desk_chair_foreground",
+      "depth": 530
+     }
+    },
+    {
+     "id": "bedroom_guest_chair_l",
+     "x": 922,
+     "y": 622,
+     "w": 82,
+     "h": 86,
+     "depth": 706,
+     "img": "props/redesign/bedroom_guest_chair_l_rear",
+     "fg": {
+      "img": "props/redesign/bedroom_guest_chair_l_foreground",
+      "depth": 710
+     }
+    },
+    {
+     "id": "bedroom_guest_chair_r",
+     "x": 1030,
+     "y": 622,
+     "w": 82,
+     "h": 86,
+     "depth": 706,
+     "img": "props/redesign/bedroom_guest_chair_r_rear",
+     "fg": {
+      "img": "props/redesign/bedroom_guest_chair_r_foreground",
+      "depth": 710
+     }
+    },
+    {
+     "id": "bedroom_window_chair_l",
+     "x": 503,
+     "y": 138,
+     "w": 87,
+     "h": 110,
+     "depth": 246,
+     "img": "props/redesign/bedroom_window_chair_l_rear",
+     "fg": {
+      "img": "props/redesign/bedroom_window_chair_l_foreground",
+      "depth": 250
+     }
+    },
+    {
+     "id": "bedroom_window_table",
+     "x": 594,
+     "y": 150,
+     "w": 94,
+     "h": 100,
+     "depth": 248,
+     "img": "props/redesign/bedroom_window_table"
+    },
+    {
+     "id": "bedroom_window_chair_r",
+     "x": 692,
+     "y": 138,
+     "w": 86,
+     "h": 110,
+     "depth": 246,
+     "img": "props/redesign/bedroom_window_chair_r_rear",
+     "fg": {
+      "img": "props/redesign/bedroom_window_chair_r_foreground",
+      "depth": 250
+     }
+    }
+   ],
+   "seats": [
+    {
+     "id": "BR_BENCH",
+     "prop": "bedroom_bench",
+     "hip": [
+      324,
+      451
+     ],
+     "foot": [
+      324,
+      481
+     ],
+     "facing": "E",
+     "a": [
+      386,
+      451
+     ],
+     "depth": 531
+    },
+    {
+     "id": "BR_DESK",
+     "prop": "bedroom_desk_chair",
+     "hip": [
+      1023,
+      506
+     ],
+     "foot": [
+      1023,
+      536
+     ],
+     "facing": "S",
+     "a": [
+      1023,
+      441
+     ],
+     "depth": 525
+    },
+    {
+     "id": "BR_GUEST_L",
+     "prop": "bedroom_guest_chair_l",
+     "hip": [
+      965,
+      658
+     ],
+     "foot": [
+      965,
+      688
+     ],
+     "facing": "N",
+     "a": [
+      963,
+      746
+     ],
+     "depth": 705
+    },
+    {
+     "id": "BR_GUEST_R",
+     "prop": "bedroom_guest_chair_r",
+     "hip": [
+      1073,
+      658
+     ],
+     "foot": [
+      1073,
+      688
+     ],
+     "facing": "N",
+     "a": [
+      1071,
+      746
+     ],
+     "depth": 705
+    },
+    {
+     "id": "BR_WINDOW_L",
+     "prop": "bedroom_window_chair_l",
+     "hip": [
+      553,
+      205
+     ],
+     "foot": [
+      553,
+      235
+     ],
+     "facing": "SE",
+     "a": [
+      554,
+      283
+     ],
+     "depth": 245
+    },
+    {
+     "id": "BR_WINDOW_R",
+     "prop": "bedroom_window_chair_r",
+     "hip": [
+      729,
+      205
+     ],
+     "foot": [
+      729,
+      235
+     ],
+     "facing": "SW",
+     "a": [
+      730,
+      283
+     ],
+     "depth": 245
+    }
+   ],
+   "colliders": [
+    {
+     "id": "bedroom_bed",
+     "poly": [
+      [
+       53.0,
+       355.0
+      ],
+      [
+       297.0,
+       355.0
+      ],
+      [
+       297.0,
+       576.0
+      ],
+      [
+       53.0,
+       576.0
+      ]
+     ]
+    },
+    {
+     "id": "bedroom_bench",
+     "poly": [
+      [
+       300.0,
+       397.0
+      ],
+      [
+       344.0,
+       397.0
+      ],
+      [
+       344.0,
+       534.0
+      ],
+      [
+       300.0,
+       534.0
+      ]
+     ]
+    },
+    {
+     "id": "bedroom_desk",
+     "poly": [
+      [
+       922.0,
+       543.0
+      ],
+      [
+       1112.0,
+       543.0
+      ],
+      [
+       1112.0,
+       630.0
+      ],
+      [
+       922.0,
+       630.0
+      ]
+     ]
+    },
+    {
+     "id": "bedroom_desk_chair",
+     "poly": [
+      [
+       996.0,
+       496.0
+      ],
+      [
+       1051.0,
+       496.0
+      ],
+      [
+       1051.0,
+       527.0
+      ],
+      [
+       996.0,
+       527.0
+      ]
+     ]
+    },
+    {
+     "id": "bedroom_guest_chair_l",
+     "poly": [
+      [
+       929.0,
+       659.0
+      ],
+      [
+       999.0,
+       659.0
+      ],
+      [
+       999.0,
+       705.0
+      ],
+      [
+       929.0,
+       705.0
+      ]
+     ]
+    },
+    {
+     "id": "bedroom_guest_chair_r",
+     "poly": [
+      [
+       1035.0,
+       659.0
+      ],
+      [
+       1107.0,
+       659.0
+      ],
+      [
+       1107.0,
+       705.0
+      ],
+      [
+       1035.0,
+       705.0
+      ]
+     ]
+    },
+    {
+     "id": "bedroom_window_chair_l",
+     "poly": [
+      [
+       510.0,
+       195.0
+      ],
+      [
+       548.0,
+       215.0
+      ],
+      [
+       585.0,
+       205.0
+      ],
+      [
+       585.0,
+       236.0
+      ],
+      [
+       551.0,
+       246.0
+      ],
+      [
+       512.0,
+       222.0
+      ]
+     ]
+    },
+    {
+     "id": "bedroom_window_table",
+     "poly": [
+      [
+       605.0,
+       211.0
+      ],
+      [
+       677.0,
+       211.0
+      ],
+      [
+       677.0,
+       236.0
+      ],
+      [
+       661.0,
+       248.0
+      ],
+      [
+       622.0,
+       248.0
+      ],
+      [
+       605.0,
+       237.0
+      ]
+     ]
+    },
+    {
+     "id": "bedroom_window_chair_r",
+     "poly": [
+      [
+       697.0,
+       205.0
+      ],
+      [
+       734.0,
+       215.0
+      ],
+      [
+       772.0,
+       195.0
+      ],
+      [
+       772.0,
+       222.0
+      ],
+      [
+       734.0,
+       246.0
+      ],
+      [
+       697.0,
+       236.0
+      ]
+     ]
+    },
+    {
+     "id": "nightstand_upper",
+     "poly": [
+      [
+       83.0,
+       304.0
+      ],
+      [
+       137.0,
+       304.0
+      ],
+      [
+       137.0,
+       344.0
+      ],
+      [
+       83.0,
+       344.0
+      ]
+     ]
+    },
+    {
+     "id": "nightstand_lower",
+     "poly": [
+      [
+       79.0,
+       591.0
+      ],
+      [
+       133.0,
+       591.0
+      ],
+      [
+       133.0,
+       634.0
+      ],
+      [
+       79.0,
+       634.0
+      ]
+     ]
+    },
+    {
+     "id": "plant_left",
+     "poly": [
+      [
+       38.0,
+       710.0
+      ],
+      [
+       99.0,
+       710.0
+      ],
+      [
+       99.0,
+       772.0
+      ],
+      [
+       38.0,
+       772.0
+      ]
+     ]
+    },
+    {
+     "id": "plant_right",
+     "poly": [
+      [
+       1171.0,
+       709.0
+      ],
+      [
+       1230.0,
+       709.0
+      ],
+      [
+       1230.0,
+       772.0
+      ],
+      [
+       1171.0,
+       772.0
+      ]
+     ]
+    },
+    {
+     "id": "sideboard_right",
+     "poly": [
+      [
+       1134.0,
+       320.0
+      ],
+      [
+       1216.0,
+       320.0
+      ],
+      [
+       1216.0,
+       545.0
+      ],
+      [
+       1134.0,
+       545.0
+      ]
+     ]
+    },
+    {
+     "id": "plant_window_l",
+     "poly": [
+      [
+       397.0,
+       181.0
+      ],
+      [
+       441.0,
+       181.0
+      ],
+      [
+       441.0,
+       222.0
+      ],
+      [
+       397.0,
+       222.0
+      ]
+     ]
+    },
+    {
+     "id": "plant_window_r",
+     "poly": [
+      [
+       841.0,
+       181.0
+      ],
+      [
+       886.0,
+       181.0
+      ],
+      [
+       886.0,
+       222.0
+      ],
+      [
+       841.0,
+       222.0
+      ]
+     ]
+    },
+    {
+     "id": "wardrobe_right",
+     "poly": [
+      [
+       939.0,
+       33.0
+      ],
+      [
+       1197.0,
+       33.0
+      ],
+      [
+       1197.0,
+       215.0
+      ],
+      [
+       939.0,
+       215.0
+      ]
+     ]
+    }
+   ],
+   "cells": [],
+   "anchors": [
+    {
+     "id": "bedroom_bed_rest",
+     "kind": "lie",
+     "x": 175,
+     "y": 450,
+     "ax": 385,
+     "ay": 565,
+     "facing": "W"
+    },
+    {
+     "id": "bedroom_desk_use",
+     "kind": "desk",
+     "x": 1017,
+     "y": 560,
+     "ax": 1023,
+     "ay": 441,
+     "facing": "S"
+    }
+   ],
+   "exits": [
+    {
+     "id": "out",
+     "poly": [
+      [
+       576.0,
+       768.0
+      ],
+      [
+       704.0,
+       768.0
+      ],
+      [
+       704.0,
+       832.0
+      ],
+      [
+       576.0,
+       832.0
+      ]
+     ]
+    }
+   ],
+   "walkable": [
+    [
+     [
+      74.0,
+      230.0
+     ],
+     [
+      481.0,
+      230.0
+     ],
+     [
+      481.0,
+      181.0
+     ],
+     [
+      799.0,
+      181.0
+     ],
+     [
+      799.0,
+      230.0
+     ],
+     [
+      1130.0,
+      230.0
+     ],
+     [
+      1130.0,
+      553.0
+     ],
+     [
+      1217.0,
+      553.0
+     ],
+     [
+      1217.0,
+      823.0
+     ],
+     [
+      790.0,
+      823.0
+     ],
+     [
+      790.0,
+      807.0
+     ],
+     [
+      680.0,
+      807.0
+     ],
+     [
+      680.0,
+      895.0
+     ],
+     [
+      600.0,
+      895.0
+     ],
+     [
+      600.0,
+      807.0
+     ],
+     [
+      492.0,
+      807.0
+     ],
+     [
+      492.0,
+      823.0
+     ],
+     [
+      72.0,
+      823.0
+     ],
+     [
+      72.0,
+      250.0
+     ]
+    ]
+   ]
+  },
   "main_arena": {
    "bg": "maps/1f/main_arena",
    "props": [
