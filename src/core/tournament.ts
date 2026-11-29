@@ -3,6 +3,7 @@
  * 棟分けは当日メインマッチの順位だけで決まり、監獄マッチの最下位 1 人だけが脱落する。
  * ピース 0 でも脱落しない。ピースで得点・免除は買えない。
  */
+import { t } from '../i18n/i18n';
 import { homeOf } from '../world/rooms';
 import { type CharId } from '../data/characters';
 import { CONFIG, FINAL_DAY, scheduleFor } from '../data/config';
@@ -42,7 +43,7 @@ export function applyMainResult(state: GameState, ranking: CharId[], scores: Par
     living.forEach((id, i) => {
       const r = table[i] ?? 0;
       rewards[id] = r;
-      if (r > 0) transfer(state, 'host', id, r, `DAY${state.day} メインマッチ報酬`);
+      if (r > 0) transfer(state, 'host', id, r, t('tr.mainReward', { day: state.day }));
     });
     // 監獄棟へ行く人の獲得は 0（結果画面で「+0」と出すため、明示して入れておく）
     for (const id of prison) rewards[id] = 0;
@@ -58,13 +59,13 @@ export function applyMainResult(state: GameState, ranking: CharId[], scores: Par
   state.today.mainScores = scores;
   publish(state, {
     kind: 'result',
-    text: `DAY${state.day} メインマッチ順位：${ranking.map((id, i) => `${i + 1}.${nameOf(state, id)}`).join(' ')}`,
+    text: t('tr.mainRanking', { day: state.day, list: ranking.map((id, i) => `${i + 1}.${nameOf(state, id)}`).join(' ') }),
     truth: true,
     about: ranking,
     value: 0,
     tags: ['result', 'main'],
   });
-  state.board.push({ day: state.day, text: nPrison ? `DAY${state.day} メインマッチ「${mainOf(state, state.day).toUpperCase()}」　監獄棟：${prison.map((id) => nameOf(state, id)).join('、')}` : `DAY${state.day} 決勝「${mainOf(state, state.day).toUpperCase()}」　優勝：${nameOf(state, ranking[0])}` });
+  state.board.push({ day: state.day, text: nPrison ? t('tr.boardMain', { day: state.day, match: mainOf(state, state.day).toUpperCase() }) + t('tr.prisonLabel') + prison.map((id) => nameOf(state, id)).join(t('tr.listSep')) : `DAY${state.day} 決勝「${mainOf(state, state.day).toUpperCase()}」　優勝：${nameOf(state, ranking[0])}` });
   fact(state, 'main_result', ranking, `DAY${state.day} メイン結果`, { ranking, scores });
   return { living, prison, rewards, balances };
 }
@@ -105,8 +106,8 @@ export function eliminate(state: GameState, id: CharId): void {
   fact(state, 'eliminated', [id], `${nameOf(state, id)}が脱落（ピース${p}は主催者が回収）`, { pieces: p });
   // 脱落者との約束は無効
   for (const d of state.deals) if (d.status === 'active' && (d.from === id || d.to === id)) d.status = 'expired';
-  publish(state, { kind: 'result', text: `DAY${state.day}：${nameOf(state, id)}が脱落した。`, truth: true, about: [id], value: 0, tags: ['result', 'eliminated'] });
-  state.board.push({ day: state.day, text: `DAY${state.day} 脱落：${nameOf(state, id)}` });
+  publish(state, { kind: 'result', text: t('tr.elimInfo', { day: state.day, name: nameOf(state, id) }), truth: true, about: [id], value: 0, tags: ['result', 'eliminated'] });
+  state.board.push({ day: state.day, text: t('tr.elimBoard', { day: state.day, name: nameOf(state, id) }) });
   // 残された記録：脱落者が知っていた手掛かりは旧書庫の記録棚から回収できる
   state.flags[`records_${id}`] = true;
   if (id === 'hero') state.flags.heroEliminated = true;
@@ -145,7 +146,7 @@ export function endDay(state: GameState): string[] {
     if (id === 'hero') placeHome(state, id);
     else placeIn(state, id, 'dining');
   }
-  log(state, `DAY${state.day} の朝を迎えた。`, 'day');
+  log(state, t('tr.morning', { day: state.day }), 'day');
   return notes;
 }
 

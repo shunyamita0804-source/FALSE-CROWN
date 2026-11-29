@@ -2,6 +2,7 @@
  * 交渉・約束・裏切りの評価。NPC 同士もプレイヤー相手も同じ関数を使う（プレイヤー専用の補正なし）。
  * 評価は「ピース換算の効用」で行い、受諾/拒否/対案と、その理由（台詞キー）を返す。
  */
+import { t } from '../i18n/i18n';
 import { testAppeal } from '../core/day1proto';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
 import { activeDeals, addInfo, adjustRel, allied, pledged, fact, learn, log, nameOf, rel, shortName, transfer, uid } from '../core/state';
@@ -116,7 +117,7 @@ export function evaluate(state: GameState, p: Proposal): Verdict {
   const strength = perceivedStrength(state, p.from);
   const counterPrice = (need: number, max = 8): Verdict | null => {
     const ask = Math.ceil(need);
-    if (ask > p.payNow && ask <= max) return { accept: false, reason: 'counter', score: pay - need, counter: { payNow: ask }, counterText: `${ask}ピース` };
+    if (ask > p.payNow && ask <= max) return { accept: false, reason: 'counter', score: pay - need, counter: { payNow: ask }, counterText: t('ng.pieces', { n: ask }) };
     return null;
   };
 
@@ -148,7 +149,7 @@ export function evaluate(state: GameState, p: Proposal): Verdict {
     case 'alliance': {
       if (allied(state, me, p.from)) return { accept: false, reason: 'refuse', score: -1 };
       // 黒瀬：条件が定義されていない成功報酬は具体化を求める
-      if (def.id === 'npc_03_kurose' && p.payOnSuccess > 0) return { accept: false, reason: 'counter', score: 0, counter: { payOnSuccess: 0, payNow: p.payNow + p.payOnSuccess }, counterText: '成功報酬ではなく、条件の明確な前払い' };
+      if (def.id === 'npc_03_kurose' && p.payOnSuccess > 0) return { accept: false, reason: 'counter', score: 0, counter: { payOnSuccess: 0, payNow: p.payNow + p.payOnSuccess }, counterText: t('ng.kuroseCounter') };
       if (r.hostility > 55 || r.wary > 75) return { accept: false, reason: 'trust_low', score: -5 };
       const benefit = clamp(strength * 55 + aff * 12 + 15, 0, 100);
       const risk = clamp(r.wary * 0.6 + r.threat * 0.3 + myAlliances * (per.loyalty / 4), 0, 100);
@@ -216,7 +217,7 @@ export function evaluate(state: GameState, p: Proposal): Verdict {
       const worth = info.value * (0.5 + per.explore / 120) * clamp(r.trust / 60, 0.3, 1.2) / pv;
       if (price <= worth) return { accept: true, reason: 'accept', score: worth - price };
       const fair = Math.floor(worth);
-      return { accept: false, reason: fair > 0 ? 'counter' : 'reject_price', score: worth - price, counter: { payNow: -fair }, counterText: fair > 0 ? `${fair}ピース` : '' };
+      return { accept: false, reason: fair > 0 ? 'counter' : 'reject_price', score: worth - price, counter: { payNow: -fair }, counterText: fair > 0 ? t('ng.pieces', { n: fair }) : '' };
     }
     case 'info_swap': {
       const info = p.infoId ? state.infos[p.infoId] : undefined;
@@ -248,7 +249,7 @@ export function commit(state: GameState, p: Proposal, witnesses: CharId[] = []):
   if (p.kind === 'accuse') return null;
   if (p.payNow > 0 && state.actors[p.from].pieces < p.payNow) return null;
   if (p.payNow < 0 && state.actors[p.to].pieces < -p.payNow) return null;
-  if (!transfer(state, p.from, p.to, p.payNow, `取引（${nameOf(state, p.from)}→${nameOf(state, p.to)}）`)) return null;
+  if (!transfer(state, p.from, p.to, p.payNow, t('ng.trade', { a: nameOf(state, p.from), b: nameOf(state, p.to) }))) return null;
   const deal: Deal = {
     id: uid(state, 'deal'),
     day: state.day,
@@ -292,9 +293,9 @@ export function commit(state: GameState, p: Proposal, witnesses: CharId[] = []):
     const d = p.target ? allied(state, p.to, p.target) : undefined;
     if (d) {
       d.status = 'broken';
-      d.note = `${nameOf(state, p.to)}が一方的に破棄`;
+      d.note = t('ng.brokeOff', { name: nameOf(state, p.to) });
       // 破棄された側は、次に相手と接した時に気づく（ここでは事実だけ記録）
-      recordBetrayal(state, p.to, p.target!, [p.from, p.to], `${nameOf(state, p.to)}は${nameOf(state, p.target!)}との同盟を裏で破棄した。`);
+      recordBetrayal(state, p.to, p.target!, [p.from, p.to], t('ng.poachBetray', { a: nameOf(state, p.to), b: nameOf(state, p.target!) }));
     }
     deal.status = 'fulfilled';
   } else {
@@ -307,7 +308,7 @@ export function commit(state: GameState, p: Proposal, witnesses: CharId[] = []):
   if (witnesses.length && deal.kind !== 'gift') {
     const info = addInfo(state, {
       kind: 'deal',
-      text: `${nameOf(state, p.from)}と${nameOf(state, p.to)}が、何か約束を交わしていた。`,
+      text: t('ng.sawDeal', { a: nameOf(state, p.from), b: nameOf(state, p.to) }),
       truth: true,
       about: [p.from, p.to],
       source: witnesses[0],
@@ -320,23 +321,23 @@ export function commit(state: GameState, p: Proposal, witnesses: CharId[] = []):
 }
 
 export function dealLabel(kind: DealKind | 'accuse'): string {
-  return { info_sell: '情報の売買', info_swap: '情報交換', alliance: '同盟', nonaggression: '不可侵', plan: '作戦の約束', poach: '引抜き', loan: '貸借', gift: '贈与', pledge: '協力の約束', accuse: '告発' }[kind];
+  return t(`ng.kind.${kind}`);
 }
 
 export function describeDeal(state: GameState, d: Deal, viewer: CharId = 'hero'): string {
   const other = d.from === viewer ? d.to : d.from;
   const on = shortName(state, other);
-  const pay = d.payNow ? `（${d.payNow > 0 ? nameOf(state, d.from) : nameOf(state, d.to)}が${Math.abs(d.payNow)}ピース支払い済み）` : '';
-  const later = d.payOnSuccess ? `　成功報酬 ${d.payOnSuccess}ピース（${shortName(state, d.from)}→${shortName(state, d.to)}）` : '';
+  const pay = d.payNow ? t('ng.paid', { name: d.payNow > 0 ? nameOf(state, d.from) : nameOf(state, d.to), n: Math.abs(d.payNow) }) : '';
+  const later = d.payOnSuccess ? t('ng.later', { n: d.payOnSuccess, a: shortName(state, d.from), b: shortName(state, d.to) }) : '';
   switch (d.kind) {
-    case 'alliance': return `${on}と同盟（DAY${d.untilDay}まで）${pay}`;
-    case 'nonaggression': return `${on}と不可侵（DAY${d.untilDay}まで）${pay}`;
-    case 'plan': return `${on}との作戦：${shortName(state, d.performer ?? d.from)}が「${d.plan?.label ?? ''}」${d.planBack ? `／見返りに相手が「${d.planBack.label}」` : ''}${pay}${later}`;
-    case 'loan': return `${on}との貸借：${shortName(state, d.from)}が${-d.payNow}ピース借り、${d.payOnSuccess}ピース返す約束（DAY${d.untilDay}まで）`;
-    case 'gift': return `${on}へ贈与${pay}`;
-    case 'pledge': return `${on}と「次は協力しよう」（DAY${d.untilDay}まで。同じ競技に出たら話のきっかけになる）`;
-    case 'poach': return `${on}に${d.target ? shortName(state, d.target) : ''}との同盟を破棄させた${pay}`;
-    default: return `${on}と${dealLabel(d.kind)}${pay}`;
+    case 'alliance': return t('ng.d.alliance', { on, day: d.untilDay }) + pay;
+    case 'nonaggression': return t('ng.d.nap', { on, day: d.untilDay }) + pay;
+    case 'plan': return t('ng.d.plan', { on, who: shortName(state, d.performer ?? d.from), label: d.plan?.label ?? '' }) + (d.planBack ? t('ng.d.planBack', { label: d.planBack.label }) : '') + pay + later;
+    case 'loan': return t('ng.d.loan', { on, who: shortName(state, d.from), n: -d.payNow, back: d.payOnSuccess, day: d.untilDay });
+    case 'gift': return t('ng.d.gift', { on }) + pay;
+    case 'pledge': return t('ng.d.pledge', { on, day: d.untilDay });
+    case 'poach': return t('ng.d.poach', { on, name: d.target ? shortName(state, d.target) : '' }) + pay;
+    default: return t('ng.d.other', { on, what: dealLabel(d.kind) }) + pay;
   }
 }
 
@@ -424,7 +425,7 @@ export function settlePlans(
     const s: Settlement = { deal: d, result: res };
     if (res === 'broken') {
       d.status = 'broken';
-      recordBetrayal(state, performer, other, [other], `${nameOf(state, performer)}は「${d.plan.label}」という約束を破った。`);
+      recordBetrayal(state, performer, other, [other], t('ng.brokePlan', { name: nameOf(state, performer), label: d.plan.label }));
     } else {
       d.status = res === 'kept' ? 'fulfilled' : 'expired';
       if (res === 'kept') {
@@ -439,13 +440,13 @@ export function settlePlans(
             d.status = 'active';
             d.paidLater = false;
             s.paid = undefined;
-          } else if (pays && transfer(state, payer, payee, d.payOnSuccess, '成功報酬')) {
+          } else if (pays && transfer(state, payer, payee, d.payOnSuccess, t('ng.whyReward'))) {
             d.paidLater = true;
             s.paid = d.payOnSuccess;
           } else {
             s.defaulted = true;
             d.status = 'broken';
-            recordBetrayal(state, payer, payee, [payee], `${nameOf(state, payer)}は約束の成功報酬${d.payOnSuccess}ピースを支払わなかった。`, 1, 'nonpayment');
+            recordBetrayal(state, payer, payee, [payee], t('ng.noReward', { name: nameOf(state, payer), n: d.payOnSuccess }), 1, 'nonpayment');
           }
         }
       }
@@ -453,7 +454,7 @@ export function settlePlans(
     // 見返りの作戦
     if (d.planBack) {
       const r2 = check(d.planBack, other, performer);
-      if (r2 === 'broken') recordBetrayal(state, other, performer, [performer], `${nameOf(state, other)}は「${d.planBack.label}」という約束を破った。`);
+      if (r2 === 'broken') recordBetrayal(state, other, performer, [performer], t('ng.brokePlan', { name: nameOf(state, other), label: d.planBack.label }));
       else if (r2 === 'kept') adjustRel(state, performer, other, { like: 3, trust: 8, wary: -5, debt: 3 });
     }
     out.push(s);
@@ -490,14 +491,14 @@ export function expireDeals(state: GameState): { text: string }[] {
       }
       if (borrower === 'hero' && state.actors.hero.alive) continue; // プレイヤーは UI で返済を選ぶ
       const pays = state.actors[borrower].alive && willPay(state, borrower, lender, d.payOnSuccess);
-      if (pays && transfer(state, borrower, lender, d.payOnSuccess, '返済')) {
+      if (pays && transfer(state, borrower, lender, d.payOnSuccess, t('bonds.whyRepay'))) {
         d.status = 'fulfilled';
         adjustRel(state, lender, borrower, { trust: 10, like: 3 });
-        if (lender === 'hero') notes.push({ text: `${nameOf(state, borrower)}から${d.payOnSuccess}ピースの返済があった。` });
+        if (lender === 'hero') notes.push({ text: t('ng.repaid', { name: nameOf(state, borrower), n: d.payOnSuccess }) });
       } else {
         d.status = 'broken';
-        recordBetrayal(state, borrower, lender, [lender], `${nameOf(state, borrower)}は借りた${-d.payNow}ピースを返さなかった。`, 1, 'nonpayment');
-        if (lender === 'hero') notes.push({ text: `${nameOf(state, borrower)}は期限までに返済しなかった。` });
+        recordBetrayal(state, borrower, lender, [lender], t('ng.noRepay', { name: nameOf(state, borrower), n: -d.payNow }), 1, 'nonpayment');
+        if (lender === 'hero') notes.push({ text: t('ng.lateRepay', { name: nameOf(state, borrower) }) });
       }
     } else if (dead || d.untilDay < state.day) {
       d.status = d.status === 'active' ? 'expired' : d.status;
@@ -508,7 +509,7 @@ export function expireDeals(state: GameState): { text: string }[] {
 
 /** プレイヤーへの通知つきのログ */
 export function noteDeal(state: GameState, d: Deal): void {
-  if (d.from === 'hero' || d.to === 'hero') log(state, `約束：${describeDeal(state, d)}`, 'deal');
+  if (d.from === 'hero' || d.to === 'hero') log(state, t('ng.logDeal', { text: describeDeal(state, d) }), 'deal');
 }
 
 /**
@@ -521,7 +522,7 @@ export function consumePledges(state: GameState, players: CharId[]): void {
     if (d.status !== 'active' || d.kind !== 'pledge') continue;
     if (players.includes(d.from) && players.includes(d.to)) {
       d.status = 'expired';
-      d.note = `DAY${state.day}の競技で同じ場に立った`;
+      d.note = t('ng.sameMatch', { day: state.day });
     }
   }
 }

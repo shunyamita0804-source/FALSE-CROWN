@@ -9,10 +9,11 @@ import enStory from '../locales/en/data/story.json';
 import enIntro from '../locales/en/data/intro.json';
 import enAnnouncer from '../locales/en/data/announcer.json';
 import enTutorial from '../locales/en/data/tutorial.json';
+import enRooms from '../locales/en/data/rooms.json';
 
 type Table = { lines: Record<string, string> };
 const TABLES: Partial<Record<Lang, Record<string, Table>>> = {
-  en: { story: enStory as Table, intro: enIntro as Table, announcer: enAnnouncer as Table, tutorial: enTutorial as Table },
+  en: { story: enStory as Table, intro: enIntro as Table, announcer: enAnnouncer as Table, tutorial: enTutorial as Table, rooms: enRooms as Table },
 };
 
 export function dataText(table: string, key: string, ja: string): string {

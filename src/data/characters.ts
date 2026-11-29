@@ -258,7 +258,7 @@ export const ALL_IDS: CharId[] = ['hero', ...NPC_IDS];
 
 export const HOST = {
   id: 'host_observer',
-  name: 'オブザーバー',
+  get name(): string { return getLang() === 'en' ? 'Observer' : 'オブザーバー'; },
   profile: '白い仮面に黒い正装。大会の公平な審判であり、CROWN計画の責任者。',
 };
 

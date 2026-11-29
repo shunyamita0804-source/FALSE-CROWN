@@ -58,13 +58,13 @@ export function finishAssembly(s: GameState): CharId[] {
   const rows = ASM_ENGINE.view(st, 'spectator').rows;
   publish(s, {
     kind: 'result',
-    text: `アセンブルパズルの順位（パズルの実績）：${order.map((id, i) => `${i + 1}.${nameOf(s, id)}`).join(' ')}`,
+    text: t('tr.asmRanking', { list: order.map((id, i) => `${i + 1}.${nameOf(s, id)}`).join(' ') }),
     truth: true,
     about: order,
     value: 0,
     tags: ['result', 'assembly'],
   });
-  s.board.push({ day: s.day, text: `DAY${s.day} アセンブルパズル　1位：${nameOf(s, order[0])}（同点時の優先順位）` });
+  s.board.push({ day: s.day, text: t('tr.asmBoard', { day: s.day, name: nameOf(s, order[0]) }) });
   fact(s, 'assembly_result', order, 'アセンブルパズルの最終順位', { order, totals: Object.fromEntries(rows.map((r) => [r.id, r.total])) });
   return order;
 }

@@ -8,6 +8,7 @@
  * - 脱落した時：その人の部屋と房は空きになる
  * 以前は房ごとに別の部屋（cell_p01〜）があった。いまは使わない（誰も入れない。古いセーブでそこにいた人は房へ移す）。
  */
+import { t } from '../i18n/i18n';
 import { ALL_IDS, type CharId } from '../data/characters';
 import { shortName } from '../core/state';
 import type { GameState } from '../core/types';
@@ -111,10 +112,11 @@ export function plateOf(state: GameState, roomId: string): RoomPlate | null {
 export function roomTitle(state: GameState, roomId: string): string {
   const p = plateOf(state, roomId);
   if (!p) return ROOMS[roomId]?.name ?? '';
-  if (isLegacyCell(roomId)) return p.owner === 'hero' ? `${p.no} 自分の房` : p.owner ? `${p.no} ${shortName(state, p.owner)}の房` : `${p.no} 空き`;
-  if (p.owner === 'hero') return `${p.no} 自分の個室`;
-  if (p.owner) return `${p.no} ${shortName(state, p.owner)}の個室`;
-  return p.away ? `${p.no} ${shortName(state, p.away)}の個室（閉鎖中）` : `${p.no} 空室`;
+  const no = p.no;
+  if (isLegacyCell(roomId)) return p.owner === 'hero' ? t('roomT.cellMine', { no }) : p.owner ? t('roomT.cellOf', { no, name: shortName(state, p.owner) }) : t('roomT.cellFree', { no });
+  if (p.owner === 'hero') return t('roomT.mine', { no });
+  if (p.owner) return t('roomT.of', { no, name: shortName(state, p.owner) });
+  return p.away ? t('roomT.away', { no, name: shortName(state, p.away) }) : t('roomT.vacant', { no });
 }
 
 /** 主人公がその扉を叩けるか（他の参加者に割り当てられた個室で、まだ招かれていない時） */
@@ -131,7 +133,7 @@ export function cellTitle(state: GameState, roomId: string, cellId: string): str
   const c = CELLS.find((x) => x.room === roomId && x.cell.id === cellId);
   if (!c) return '';
   const owner = cellOwner(state, roomId, cellId);
-  return owner === 'hero' ? `${c.no} 自分の房` : owner ? `${c.no} ${shortName(state, owner)}の房` : `${c.no} 空き`;
+  return owner === 'hero' ? t('roomT.cellMine', { no: c.no }) : owner ? t('roomT.cellOf', { no: c.no, name: shortName(state, owner) }) : t('roomT.cellFree', { no: c.no });
 }
 
 /** 全員の寝起きする部屋と房の割り当てを、いまの棟分けに合わせ直す（房の札を出す前に呼ぶ） */

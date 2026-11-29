@@ -7,6 +7,7 @@
  * - doors: 出入口。tiles は扉の手前の床、dir はそこから進む向き
  * 接続関係は正式素材に描かれた出入口（下中央の出口、上中央の通路、階段、昇降機、廊下の両端）に合わせている。
  */
+import { dataText } from '../i18n/data';
 import { applyFurniture, type GateFn } from './furnitureGrid';
 import { furnitureId } from './furniture';
 import freedTable from '../data/furniture_freed.json';
@@ -683,6 +684,11 @@ export function inspectsOf(room: RoomDef, flags: Record<string, unknown>): Inspe
   return room.inspects.filter((i) => (!i.layout || (i.layout === 'legacy') === legacy) && (!i.showIf || !!flags[i.showIf]));
 }
 
+// 部屋の名前は言語に合わせて引く（日本語の名前がキー。訳が無ければ日本語）
+for (const r of ROOMS_LIST) {
+  const ja = r.name;
+  Object.defineProperty(r, 'name', { get: () => dataText('rooms', ja, ja), enumerable: true, configurable: true });
+}
 export const ROOMS: Record<string, RoomDef> = Object.fromEntries(ROOMS_LIST.map((r) => [r.id, r]));
 
 /**
