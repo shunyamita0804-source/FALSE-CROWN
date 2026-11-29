@@ -118,7 +118,7 @@ export type DealKind =
   | 'gift' // 贈与
   | 'pledge'; // 緩い約束「次は協力しよう」（生活中。支払いも行動の条件もない。破っても約束破りにならない）
 
-export type DealStatus = 'active' | 'fulfilled' | 'broken' | 'refused' | 'expired' | 'cancelled';
+export type DealStatus = 'active' | 'fulfilled' | 'broken' | 'refused' | 'expired' | 'cancelled' | 'overdue';
 
 export interface PlanTerm {
   /** 競技ID */
@@ -155,6 +155,8 @@ export interface Deal {
   createdAt: number;
   note?: string;
   paidLater?: boolean;
+  /** 延滞で信用を下げた（1 回だけ。core/bonds.ts） */
+  penalized?: boolean;
 }
 
 export interface Info {
@@ -269,4 +271,8 @@ export interface GameState {
   assembly?: { slot: MatchSlot; done: boolean };
   /** 大会中の同点時の優先順位（アセンブルパズルの最終順位、上位から）。古いセーブ・試作の外には無い */
   tiePriority?: CharId[];
+  /** 生活中の同盟・計略の依頼・通知（core/bonds.ts）。古いセーブには無い（空で始める） */
+  alliances?: import('./bonds').LifeAlliance[];
+  requests?: import('./bonds').LifeRequest[];
+  notices?: import('./bonds').Notice[];
 }

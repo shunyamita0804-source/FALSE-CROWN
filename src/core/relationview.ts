@@ -197,3 +197,48 @@ export function abilityRows(s: GameState, id: NpcId): { key: string; step: numbe
   const st = NPC_BY_ID[id].stats;
   return SHOWN_ABILITIES.map((k) => ({ key: k, step: k === 'luck' ? luckStep(st[k]) : abilityStep(st[k]) }));
 }
+
+// ---------------- 関係図（手帳） ----------------
+
+export interface MapEdge {
+  a: CharId;
+  b: CharId;
+  /** 確かめた同盟（実線）／噂・推測（点線） */
+  kind: 'ally' | 'rumor';
+  day: number;
+  text: string;
+}
+
+/**
+ * 関係図の線。主人公の知っている情報だけから作る（内部の同盟から直接は作らない）。
+ * - 実線：主人公が当事者の同盟、目撃・公表で確かめた同盟。
+ * - 点線：伝聞・本人の申告・目撃からの推測（個室への出入りなど）。
+ * - 同じ 2 人について、後から「抜けた・解散した」を知っていれば線は消す。古い噂は入手日を残す。
+ */
+export function mapEdges(s: GameState): MapEdge[] {
+  const hero = s.actors.hero;
+  const latest = new Map<string, { kn: Known; info: Info }>();
+  const key = (a: CharId, b: CharId) => [a, b].sort().join('|');
+  const known = (Object.entries(hero.knows) as [string, Known][]).map(([k, kn]) => ({ kn, info: s.infos[k] })).filter((x) => !!x.info).sort((x, y) => x.kn.day - y.kn.day || x.info.day - y.info.day);
+  for (const x of known) {
+    const i = x.info;
+    const relevant = i.tags.includes('alliance') || i.tags.includes('sighting') || (i.kind === 'rumor' && i.about.length >= 2) || (i.kind === 'deal' && i.tags.includes('alliance'));
+    if (!relevant) continue;
+    if (i.tags.includes('left')) {
+      // 抜けた人（about[0]）と、残りの人との線を消す
+      const [who, ...rest] = i.about;
+      for (const r of rest) latest.delete(key(who, r));
+      continue;
+    }
+    const people = [...new Set(i.about)];
+    for (let p = 0; p < people.length; p++) for (let q = p + 1; q < people.length; q++) latest.set(key(people[p], people[q]), x);
+  }
+  const out: MapEdge[] = [];
+  for (const [k, { kn, info }] of latest) {
+    const [a, b] = k.split('|') as [CharId, CharId];
+    const firsthand = kn.from === 'self' || kn.from === 'public' || info.about.includes('hero');
+    const sure = info.tags.includes('alliance') && firsthand && !info.tags.includes('sighting') && kn.conf >= 0.9;
+    out.push({ a, b, kind: sure ? 'ally' : 'rumor', day: kn.day, text: info.text });
+  }
+  return out;
+}

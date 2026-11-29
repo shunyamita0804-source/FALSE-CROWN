@@ -23,7 +23,7 @@ const R = 'shower_vestibule';
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await W(1500);
   await page.getByText('開発者メニュー').tap(); await W(400);
   await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900);
-  for (const n of ['断る', '何でもない', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await W(300); } }
+  for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await W(300); } }
   await page.evaluate(() => {
     const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 1e9;
     for (const a of Object.values(s.actors)) { a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.busyUntil = 1e15; a.nextThink = 1e15; a.talkCd = { hero: 1e15 }; }

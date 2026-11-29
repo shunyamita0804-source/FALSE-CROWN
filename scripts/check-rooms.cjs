@@ -63,7 +63,7 @@ const { chromium, devices } = require('playwright');
   let came = false;
   for (let i = 0; i < 40 && !came; i++) { await page.waitForTimeout(300); came = await page.evaluate((K) => window.__fc.G.state.actors[K].pos.room === 'bedroom_hero', K); }
   check('入れると、NPC が部屋へ入ってくる', came);
-  for (let i = 0; i < 6; i++) { for (const n of ['何でもない', '断る', '終了', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap().catch(() => {}); await page.waitForTimeout(300); } } const box = page.locator('.dlg-box'); if (await box.count()) await box.first().tap().catch(() => {}); await page.waitForTimeout(300); }
+  for (let i = 0; i < 6; i++) { for (const n of ['会話を終える', '断る', '終了', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap().catch(() => {}); await page.waitForTimeout(300); } } const box = page.locator('.dlg-box'); if (await box.count()) await box.first().tap().catch(() => {}); await page.waitForTimeout(300); }
   // 監獄棟：割り当ての替わり方と、個室へ入れること
   await page.evaluate(([K, M]) => { const { G, sim } = window.__fc; const s = G.state; for (const [id, a] of Object.entries(s.actors)) a.house = id === 'hero' || id === K ? 'prison' : 'living'; s.phase = 'house'; s.phaseLeft = 200000; sim.placeIn(s, 'hero', 'prison_cells'); sim.placeIn(s, K, 'prison_cells'); s.actors[K].busyUntil = 1e15; }, [K, M]);
   await page.waitForTimeout(900);

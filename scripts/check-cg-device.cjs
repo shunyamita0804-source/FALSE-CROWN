@@ -29,7 +29,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const tapIf = async (re) => { const b = page.getByRole('button', { name: re }); const n = await b.count(); for (let i = 0; i < n; i++) { const v = b.nth(i); if (await v.isVisible() && await v.isEnabled()) { await touch(v); return true; } } return false; };
     await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
     await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-    await page.getByRole('button', { name: /DAY1 試作をクラウン・ゲートのルール説明から/ }).tap(); await page.waitForTimeout(2000);
+    await page.getByRole('button', { name: /DAY1 クラウン・ゲートのルール説明から/ }).tap(); await page.waitForTimeout(2000);
     for (let i = 0; i < 10 && !(await page.locator('.vt').count()); i++) { await tapIf(/^(次へ|OK|閉じる)$/); await page.waitForTimeout(400); }
     return { ctx, page, touch, tapIf, video: async (name) => { const v = page.video(); await ctx.close(); if (v && out) fs.renameSync(await v.path(), `${out}/${name}`); } };
   };

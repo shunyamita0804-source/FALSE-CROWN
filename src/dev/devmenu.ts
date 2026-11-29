@@ -10,7 +10,9 @@ import { isPrivateRoom } from '../world/rooms';
 import { G } from '../app/game';
 import { autoAdvance } from '../core/autoplay';
 import { engineOf, newSlot, resolveTies, runToEnd } from '../core/runner';
-import { addInfo, learn, newGame, rel } from '../core/state';
+import { addInfo, learn, newGame, rel, shortName, transfer } from '../core/state';
+import { assemblySlot, finishAssembly, useNewDay1 } from '../core/day1proto';
+import { joinAlliance, leaveAlliance, makeRequest, sameAlliance } from '../core/bonds';
 import { BG_DEFS, CLUE_KEYS, openLock, recOf, syncClues, type BgWing } from '../story/backgames';
 import { CLUES } from '../story/clues';
 import type { GameState, Phase } from '../core/types';
@@ -22,7 +24,7 @@ import { CATALOG, isImplemented, MATCHES } from '../matches/registry';
 import { saveMeta } from '../save/save';
 import { setHeroGender } from '../ui/art';
 import { ENDING_RULE, startMorning } from '../core/tournament';
-import { ROOMS, ROOM_IDS, isPendingLock } from '../world/maps';
+import { ROOMS, ROOM_IDS, isPendingLock, isRetired } from '../world/maps';
 import { placeIn } from '../world/sim';
 import { alertDialog, button, choose, clear, closeLayer, h, openLayer, panel, toast, type Layer } from '../ui/dom';
 import { playMatch } from '../ui/matchui';
@@ -63,9 +65,9 @@ export function devMenu(): Promise<GameState | null> {
       closeLayer(layer);
       resolve(s);
     };
-    const startAt = async (day: number, phase: Phase, heroHouse?: 'prison' | 'living', mainOverride?: string) => {
+    const startAt = async (day: number, phase: Phase, heroHouse?: 'prison' | 'living', mainOverride?: string, proto = false) => {
       // 試作の競技を、その日のメインマッチに差し替えて試す（その大会の割り当てだけを変える）
-      const fresh2 = () => { const x = fresh(); if (mainOverride && x.lineup) x.lineup.main[day - 1] = mainOverride; return x; };
+      const fresh2 = () => { const x = proto ? useNewDay1(fresh()) : fresh(); if (mainOverride && x.lineup) x.lineup.main[day - 1] = mainOverride; return x; };
       let s = fresh2();
       s.phase = 'morning';
       let ok = await autoAdvance(s, day, phase, { free: day < 8 });
@@ -94,9 +96,7 @@ export function devMenu(): Promise<GameState | null> {
     };
     /** DAY1 試作の大会（DAY1 のメインをクラウン・ゲートに差し替え、自己紹介の後にアセンブルパズル）。本番の日程・抽選は変えない */
     const protoState = (from: 'intro' | 'test'): GameState => {
-      const s = fresh();
-      s.flags.proto = 'day1';
-      if (s.lineup) s.lineup.main[0] = 'cg';
+      const s = useNewDay1(fresh());
       s.phase = 'morning';
       if (from === 'intro') delete s.flags.introDone;
       return s;
@@ -127,7 +127,7 @@ export function devMenu(): Promise<GameState | null> {
     };
     /** 救いのメダルの検証。DAY1 の順位発表から始め、順位と関係を検証用に並べ替える（報酬は自動対戦の順位のまま） */
     const medalCase = async (kind: 'heroFirst' | 'heroRescued' | 'heroSwapped' | 'npcOnly') => {
-      const s = fresh();
+      const s = useNewDay1(fresh());
       s.phase = 'morning';
       if (!(await autoAdvance(s, 1, 'reward', { free: true }))) return;
       const nPrison = scheduleFor(1).prison;
@@ -187,112 +187,141 @@ export function devMenu(): Promise<GameState | null> {
       }
       syncClues(s);
     };
+    /** 会話の確認：信頼のある相手（レオン）を主人公の隣に置く。ほかの人は食堂へ */
+    const talkCase = (roomId: string, spot: { x: number; y: number }) => {
+      const s = fresh();
+      useNewDay1(s);
+      s.phase = 'morning';
+      s.flags.phaseKey = '1:morning';
+      s.seen.push('S00', 'S01A');
+      startMorning(s);
+      // アセンブルパズルは CPU で済ませ、交流の自由時間から始める
+      runToEnd(s, assemblySlot(s));
+      finishAssembly(s);
+      s.phaseLeft = phaseDuration('morning');
+      placeIn(s, 'hero', roomId, spot);
+      const K = 'npc_02_kanzaki' as CharId;
+      placeIn(s, K, roomId, { x: spot.x + 1, y: spot.y });
+      Object.assign(rel(s, K, 'hero'), { trust: 85, like: 60, wary: 5, hostility: 0 });
+      s.flags.devSwap = true;
+      done(s);
+    };
+    /** 関係・約束・情報の確認：DAY2 の朝に、同盟・借り（今日が期限）・頼んだ計略・噂・お知らせがある状態 */
+    const bondsCase = async () => {
+      const s = fresh();
+      useNewDay1(s);
+      s.phase = 'morning';
+      if (!(await autoAdvance(s, 2, 'morning', { free: true }))) { await alertDialog('開始できません', '主人公が DAY1 で脱落しました（補正なしのため起こり得ます）。もう一度試してください。'); return; }
+      const alive = NPC_IDS.filter((id) => s.actors[id].alive);
+      const [A, B, C] = alive;
+      Object.assign(rel(s, A, 'hero'), { trust: 85, like: 60, wary: 5, hostility: 0 });
+      if (!sameAlliance(s, 'hero', A)) { leaveAlliance(s, A, 'leave'); joinAlliance(s, 'hero', A); }
+      s.actors[B].pieces = Math.max(s.actors[B].pieces, 4);
+      transfer(s, B, 'hero', 2, '検証用の借り');
+      s.deals.push({ id: `dev_loan_${s.counter++}`, day: 1, from: 'hero', to: B, kind: 'loan', payNow: -2, payOnSuccess: 2, untilDay: 2, status: 'active', witnesses: [], createdAt: s.simTime });
+      makeRequest(s, 'hero', A, 'intro', C, 0);
+      const info = addInfo(s, { kind: 'rumor', text: `${shortName(s, B)}と${shortName(s, C)}が夜に話し込んでいたらしい。`, truth: false, about: [B, C], source: A, value: 1, tags: ['sighting'] });
+      learn(s, 'hero', info.id, A, 0.5);
+      s.flags.devSwap = true;
+      placeIn(s, A, s.actors.hero.pos.room);
+      done(s);
+    };
+    const tag = (kind: '正式' | '仮' | '保留') => h('span', { class: `tag dev-${kind === '正式' ? 'ok' : kind === '仮' ? 'temp' : 'hold'}` }, kind);
+    const row = (...items: (HTMLElement | null)[]) => h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap;align-items:center' }, ...items);
+    const b = (label: string, fn: () => void) => button(label, fn, { small: true });
+    /** 区分（折りたたみ）。自動の確認（Playwright）では全部開く */
+    const section = (key: string, title: string, note: string, open: boolean, ...children: (HTMLElement | null)[]) => {
+      const stored = localStorage.getItem(`fc_dev_${key}`);
+      const isOpen = navigator.webdriver || (stored === null ? open : stored === '1');
+      const d = h('details', { class: 'dev-sec' }, h('summary', null, h('b', { class: 'gold' }, title), ' ', h('span', { class: 'dim small' }, note)), h('div', { class: 'col', style: 'gap:8px;padding:8px 0 4px 8px' }, ...children)) as HTMLDetailsElement;
+      d.open = isOpen;
+      d.addEventListener('toggle', () => localStorage.setItem(`fc_dev_${key}`, d.open ? '1' : '0'));
+      return d;
+    };
+    const dayRow = (d: number, proto: boolean) => row(
+      b(`DAY${d} 朝`, () => void startAt(d, 'morning', undefined, undefined, proto)),
+      b(`DAY${d} メインマッチ`, () => void startAt(d, 'main', undefined, undefined, proto)),
+      ...(strategyEnabled(scheduleFor(d).main) && !(proto && d === 1) ? [b(`DAY${d} ルール説明と作戦時間（試作）`, () => void startAt(d, 'rules', undefined, undefined, proto))] : []),
+      ...(d === 11 ? [] : [
+        b(`DAY${d} 生活棟の自由時間`, () => void startAt(d, 'house', 'living', undefined, proto)),
+        b(`DAY${d} 監獄棟の自由時間`, () => void startAt(d, 'house', 'prison', undefined, proto)),
+        b(`DAY${d} 監獄マッチ（主人公参加）`, () => void startAt(d, 'prison', 'prison', undefined, proto)),
+        b(`DAY${d} 夜`, () => void startAt(d, 'night', undefined, undefined, proto)),
+        b(`DAY${d} 消灯`, () => void startAt(d, 'curfew', undefined, undefined, proto)),
+      ]));
     const render = () => {
       clear(body);
       const groups: [string, string][] = [['main', 'メインマッチ'], ['prison', '監獄マッチ'], ['hidden', '裏ゲーム'], ['sub', 'サブゲーム']];
       body.append(
-        h('div', { class: 'note-box' }, '開発版だけの検証用メニューです。製品版には含まれません。ここでの対戦は本編のセーブ・戦績・実績に影響しません。'),
-        h('h4', { class: 'gold' }, `競技を単体で試す（実装済み ${CATALOG.filter((c) => isImplemented(c.id)).length} / ${CATALOG.length}）`),
-        ...groups.map(([g, label]) => h('div', null, h('div', { class: 'dim small' }, label), h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' }, CATALOG.filter((c) => c.group === g).map((c) =>
-          button(`${c.id.toUpperCase()} ${c.name}`, () => void testMatch(c.id), { small: true, disabled: !isImplemented(c.id), title: isImplemented(c.id) ? '' : '未実装' }))))),
-        h('div', { class: 'row', style: 'gap:6px' }, button('共通決定戦（同点決着）', async () => {
-          const s = fresh();
-          G.state = s;
-          const slot = newSlot(s, 'tiebreak', ['hero', NPC_IDS[0], NPC_IDS[1]], 'tiebreak');
-          await playMatch(slot);
-          G.state = null;
-        }, { small: true })),
-        h('h4', { class: 'gold' }, '開会式と自己紹介'),
-        h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
-          button('開会式から（本編の始まり）', () => { const s = fresh(); delete s.flags.introDone; done(s); }, { small: true }),
-          button('自己紹介から（開会式の後）', () => {
-            const s = fresh();
-            delete s.flags.introDone;
-            s.phase = 'morning';
-            done(s);
-          }, { small: true }),
+        h('div', { class: 'note-box' }, '開発版だけの検証用メニューです。製品版には含まれません。どの開始地点も新しい大会を作り直すので、前の試遊の同盟・得点・同行は残りません。印：', tag('正式'), ' 本人の承認済み ', tag('仮'), ' 検証用（数値や構成が未確定） ', tag('保留'), ' 旧競技・過去の試作'),
+        section('day1', '【DAY1確認】', '開会式 → 自己紹介 → アセンブルパズル → 自由時間 → クラウン・ゲート → 棟分け → 監獄マッチ', true,
+          row(tag('正式'), b('開会式から（本編の始まり）', () => { const x = useNewDay1(fresh()); delete x.flags.introDone; done(x); }), b('DAY1 自己紹介から', () => done(protoState('intro')))),
+          row(tag('正式'), h('small', { class: 'dim' }, '数値は仮'), b('DAY1 アセンブルパズルから', () => done(protoState('test'))), b('DAY1 クラウン・ゲートのルール説明から（パズルは CPU で済ませる）', () => void protoAt('rules')), b('クラウン・ゲートを練習卓で（会場なし・記録なし）', () => void testMatch('cg'))),
+          row(tag('正式'), h('small', { class: 'dim' }, '棟分けと救いのメダル（順位発表から。順位は検証用に並べ替え）'), b('主人公が 1 位（選んで使う）', () => void medalCase('heroFirst')), b('NPC が主人公を救おうとする', () => void medalCase('heroRescued')), b('主人公が入れ替えで監獄棟へ', () => void medalCase('heroSwapped')), b('NPC 同士の救済', () => void medalCase('npcOnly'))),
+          row(tag('仮'), h('small', { class: 'dim' }, '棟分けの後（監獄マッチの競技は仮）')),
+          dayRow(1, true),
         ),
-        h('h4', { class: 'gold' }, 'DAY1 試作：自己紹介 → アセンブルパズル 3 ラウンド → 最終順位 → 交流の自由時間 → クラウン・ゲート → 結果・報酬・棟分け（docs/day1_proto.md）'),
-        h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
-          button('DAY1 試作を自己紹介から', () => done(protoState('intro')), { small: true }),
-          button('DAY1 試作をアセンブルパズルから', () => done(protoState('test')), { small: true }),
-          button('DAY1 試作をクラウン・ゲートのルール説明から（テストは CPU で済ませる）', () => void protoAt('rules'), { small: true }),
-          button('クラウン・ゲートを練習卓で（会場なし・記録なし）', () => void testMatch('cg'), { small: true }),
+        section('day2', '【DAY2確認】', 'DAY1 を自動対戦で済ませてから。DAY2 の競技構成は未確定のため仮', true,
+          row(tag('仮')),
+          dayRow(2, true),
         ),
-        h('h4', { class: 'gold' }, '新しいメインマッチの試作：市場予測（その日のメインを差し替え。ルール説明 → 作戦時間 → 競技）'),
-        h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' }, [[1, 12], [3, 10], [5, 8], [7, 6], [9, 4], [10, 3]].map(([d, n]) => button(`DAY${d}（${n} 人）で市場予測`, () => void startAt(d, 'rules', undefined, 'mk'), { small: true }))),
-        h('h4', { class: 'gold' }, '任意の時点から開始（そこまでは自動対戦）'),
-        ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].filter((d) => isImplemented(scheduleFor(d).main) && (!scheduleFor(d).prisonGame || isImplemented(scheduleFor(d).prisonGame!))).map((d) =>
-          h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
-            button(`DAY${d} 朝`, () => void startAt(d, 'morning'), { small: true }),
-            button(`DAY${d} メインマッチ`, () => void startAt(d, 'main'), { small: true }),
-            ...(strategyEnabled(scheduleFor(d).main) ? [button(`DAY${d} ルール説明と作戦時間（試作）`, () => void startAt(d, 'rules'), { small: true })] : []),
-            ...(d === 11 ? [] : [
-            button(`DAY${d} 生活棟の自由時間`, () => void startAt(d, 'house', 'living'), { small: true }),
-            button(`DAY${d} 監獄棟の自由時間`, () => void startAt(d, 'house', 'prison'), { small: true }),
-            button(`DAY${d} 監獄マッチ（主人公参加）`, () => void startAt(d, 'prison', 'prison'), { small: true }),
-            button(`DAY${d} 夜`, () => void startAt(d, 'night'), { small: true }),
-            button(`DAY${d} 消灯`, () => void startAt(d, 'curfew'), { small: true }),
-            ]),
-          )),
-        h('h4', { class: 'gold' }, '決勝の結末の検証（DAY11 の順位発表から。順位と約束の記録は検証用に置き換え）'),
-        h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
-          button('主人公が優勝（王者）', () => void finalCase('win'), { small: true }),
-          button('主人公が優勝（孤独な王）', () => void finalCase('lone'), { small: true }),
-          button('主人公が優勝（信頼の証）', () => void finalCase('bond'), { small: true }),
-          button('主人公が決勝で敗北（敗者）', () => void finalCase('lose'), { small: true }),
+        section('world', '【建物・会話確認】', 'マップ移動・着席・関係・約束・情報更新', true,
+          row(tag('正式'), h('small', { class: 'dim' }, '会話'), b('2人で話す：生活棟廊下（信頼のある相手が隣に）', () => talkCase('living_hallway', { x: 6, y: 5 })), b('2人で話す：監獄棟 共同牢', () => talkCase('prison_cells', { x: 13, y: 15 })), b('同盟・借り（今日が期限）・依頼・噂がある DAY2 朝', () => void bondsCase())),
+          h('div', { class: 'dim small' }, '任意の施設から開始（DAY1 朝、検証用に全ての鍵を解錠）'),
+          ...(['3F', '2F', '1F', 'B1', 'B2'] as const).map((f) => row(h('b', { class: 'gold', style: 'width:36px' }, f),
+            ...ROOM_IDS.filter((id) => ROOMS[id].floor === f && !isRetired(id) && (!isPrivateRoom(id) || id === 'bedroom_hero' || id === 'cell_p01')).map((id) => b(ROOMS[id].name, () => startIn(id))))),
+          row(h('small', { class: 'dim' }, '裏ゲーム（生活棟：賢者の金庫、監獄棟：影の対戦者）'),
+            b('DAY1 朝・遊戯室（手掛かり無し）', () => hiddenCase(1, 'game_room', () => {})),
+            b('DAY2 朝・リビング（生活棟の手掛かり 3 つ）', () => hiddenCase(2, 'dining', (x) => giveBgClues(x, 'living'))),
+            b('DAY2 朝・リビング（解放済み）', () => hiddenCase(2, 'dining', (x) => { giveBgClues(x, 'living'); recOf(x, 'living').unlockedDay = 2; })),
+            b('DAY3 朝・共同牢（監獄棟の手掛かり 3 つ）', () => hiddenCase(3, 'prison_cells', (x) => giveBgClues(x, 'prison'))),
+            b('DAY3 朝・第零牢（壁を開けた）', () => hiddenCase(3, 'cell_zero', (x) => { giveBgClues(x, 'prison'); recOf(x, 'prison').unlockedDay = 3; openLock(x, 'prison'); })),
+            b('DAY4 朝・第零牢（報酬受領済み、腕試し）', () => hiddenCase(4, 'cell_zero', (x) => { giveBgClues(x, 'prison'); const r = recOf(x, 'prison'); r.unlockedDay = 3; openLock(x, 'prison'); r.rewardDay = 3; x.claimed.push('bg:prison:reward'); }))),
+          row(h('small', { class: 'dim' }, '自由時間の進み方'), ...[1, 4, 20].map((v) => button(`${v}倍`, () => {
+            G.meta.settings.timeScale = v;
+            saveMeta(G.meta);
+            render();
+          }, { small: true, cls: G.meta.settings.timeScale === v ? 'selected' : '' }))),
+          h('div', { class: 'dim small' }, '棟を指定した開始では、自動対戦の結果と異なる場合に限り、検証用に主人公の配置を入れ替えます。'),
         ),
-        h('h4', { class: 'gold' }, '裏ゲーム 2 系統の検証（生活棟：賢者の金庫、監獄棟：影の対戦者）'),
-        h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
-          button('DAY1 朝・遊戯室（手掛かり無し）', () => hiddenCase(1, 'game_room', () => {}), { small: true }),
-          button('DAY2 朝・リビング（生活棟の手掛かり 3 つ）', () => hiddenCase(2, 'dining', (s) => giveBgClues(s, 'living')), { small: true }),
-          button('DAY2 朝・リビング（解放済み）', () => hiddenCase(2, 'dining', (s) => { giveBgClues(s, 'living'); recOf(s, 'living').unlockedDay = 2; }), { small: true }),
-          button('DAY3 朝・共同牢（監獄棟の手掛かり 3 つ）', () => hiddenCase(3, 'prison_cells', (s) => giveBgClues(s, 'prison')), { small: true }),
-          button('DAY3 朝・第零牢（壁を開けた）', () => hiddenCase(3, 'cell_zero', (s) => { giveBgClues(s, 'prison'); recOf(s, 'prison').unlockedDay = 3; openLock(s, 'prison'); }), { small: true }),
-          button('DAY4 朝・第零牢（報酬受領済み、腕試し）', () => hiddenCase(4, 'cell_zero', (s) => { giveBgClues(s, 'prison'); const r = recOf(s, 'prison'); r.unlockedDay = 3; openLock(s, 'prison'); r.rewardDay = 3; s.claimed.push('bg:prison:reward'); }), { small: true }),
+        section('hold', '【保留中の競技】', '旧競技・過去の試作・DAY3 以降（通常は閉じておく）', false,
+          h('h4', { class: 'gold' }, `競技を単体で試す（実装済み ${CATALOG.filter((c) => isImplemented(c.id)).length} / ${CATALOG.length}）`),
+          ...groups.map(([g, label]) => h('div', null, h('div', { class: 'dim small' }, label), row(...CATALOG.filter((c) => c.group === g).map((c) =>
+            button(`${c.id.toUpperCase()} ${c.name}`, () => void testMatch(c.id), { small: true, disabled: !isImplemented(c.id), title: isImplemented(c.id) ? '' : '未実装' }))))),
+          row(b('共通決定戦（同点決着）', async () => {
+            const x = fresh();
+            G.state = x;
+            const slot = newSlot(x, 'tiebreak', ['hero', NPC_IDS[0], NPC_IDS[1]], 'tiebreak');
+            await playMatch(slot);
+            G.state = null;
+          })),
+          row(tag('保留'), h('small', { class: 'dim' }, '市場予測（その日のメインを差し替え）'), ...[[1, 12], [3, 10], [5, 8], [7, 6], [9, 4], [10, 3]].map(([d, n]) => b(`DAY${d}（${n} 人）で市場予測`, () => void startAt(d, 'rules', undefined, 'mk')))),
+          row(tag('保留'), h('small', { class: 'dim' }, '旧 DAY1（M01）の大会：既存セーブの確認用'), b('旧 DAY1 の朝から', () => void startAt(1, 'morning'))),
+          h('div', { class: 'dim small' }, 'DAY3 以降（旧日程。そこまでは自動対戦）'),
+          ...[3, 4, 5, 6, 7, 8, 9, 10, 11].filter((d) => isImplemented(scheduleFor(d).main) && (!scheduleFor(d).prisonGame || isImplemented(scheduleFor(d).prisonGame!))).map((d) => dayRow(d, true)),
+          row(tag('保留'), h('small', { class: 'dim' }, '決勝の結末'), b('主人公が優勝（王者）', () => void finalCase('win')), b('主人公が優勝（孤独な王）', () => void finalCase('lone')), b('主人公が優勝（信頼の証）', () => void finalCase('bond')), b('主人公が決勝で敗北（敗者）', () => void finalCase('lose'))),
+          row(tag('保留'), h('small', { class: 'dim' }, '旧裏ルート（通常の構成から外した地下探索・真相ルート）'),
+            b('DAY3 夜・展望室（ピース 6）', () => legacyCase(3, 'observatory', (x) => { x.actors.hero.pieces = 6; }, 'night')),
+            b('DAY5 朝・旧書庫（H04、H05）', () => legacyCase(5, 'old_archive', (x) => { x.flags.h04_open = true; })),
+            b('DAY8 朝・共用廊下（閲覧の許可あり）', () => legacyCase(8, 'common_hall', (x) => { x.flags.v04_maintenance_notice = true; x.flags.svc_permit = true; })),
+            b('DAY9 朝・最深部（H08 の条件あり）', () => legacyCase(9, 'core', (x) => { for (const k of ['KEY_SERVICE', 'DOC_CROWN', 'CORE01']) x.actors.hero.items[k] = 1; x.flags.ISOLATION_CONFIRMED = true; x.flags.h07_cleared = true; x.flags.svc_permit = true; })),
+            b('DAY10 朝・隔離区域（H08 済み）', () => legacyCase(10, 'isolation', (x) => { for (const k of ['KEY_SERVICE', 'DOC_CROWN', 'CORE01', 'RELEASE_AUTH']) x.actors.hero.items[k] = 1; x.flags.ISOLATION_CONFIRMED = true; x.flags.h07_cleared = true; x.flags.h08_cleared = true; x.flags.h08_stage = 5; x.flags.svc_permit = true; })),
+            b('主人公が優勝（偽りの王冠）', () => void finalCase('true')),
+            b('決勝で敗北（解放の準備あり）', () => void finalCase('loseReady'))),
+          row(b('DAY1 を CPU だけで 20 回実行（画面なし）', async () => {
+            const out: Record<string, number> = {};
+            let heroOut = 0;
+            for (let i = 0; i < 20; i++) {
+              const x = useNewDay1(fresh());
+              x.phase = 'morning';
+              await autoAdvance(x, 2, 'morning');
+              const e = Object.values(x.actors).find((a) => !a.alive);
+              if (e) out[e.id] = (out[e.id] ?? 0) + 1;
+              if (!x.actors.hero.alive) heroOut++;
+            }
+            await alertDialog('結果', h('div', { class: 'small' }, `脱落者の内訳：${Object.entries(out).map(([k, v]) => `${k}×${v}`).join('、')}`, h('br'), `主人公（CPU 操作）の脱落：${heroOut} / 20`));
+          })),
         ),
-        h('h4', { class: 'gold' }, '旧裏ルートの検証（通常の構成から外した地下探索・真相ルート。開くと旧裏ルートで遊ぶ）'),
-        h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
-          button('DAY1 朝・図書室（入口から）', () => legacyCase(1, 'library', () => {}), { small: true }),
-          button('DAY3 夜・展望室（ピース 6）', () => legacyCase(3, 'observatory', (s) => { s.actors.hero.pieces = 6; }, 'night'), { small: true }),
-          button('DAY5 朝・旧書庫（H04、H05）', () => legacyCase(5, 'old_archive', (s) => { s.flags.h04_open = true; }), { small: true }),
-          button('DAY8 朝・共用廊下（閲覧の許可あり）', () => legacyCase(8, 'common_hall', (s) => { s.flags.v04_maintenance_notice = true; s.flags.svc_permit = true; }), { small: true }),
-          button('DAY9 朝・最深部（H08 の条件あり）', () => legacyCase(9, 'core', (s) => { for (const k of ['KEY_SERVICE', 'DOC_CROWN', 'CORE01']) s.actors.hero.items[k] = 1; s.flags.ISOLATION_CONFIRMED = true; s.flags.h07_cleared = true; s.flags.svc_permit = true; }), { small: true }),
-          button('DAY10 朝・隔離区域（H08 済み）', () => legacyCase(10, 'isolation', (s) => { for (const k of ['KEY_SERVICE', 'DOC_CROWN', 'CORE01', 'RELEASE_AUTH']) s.actors.hero.items[k] = 1; s.flags.ISOLATION_CONFIRMED = true; s.flags.h07_cleared = true; s.flags.h08_cleared = true; s.flags.h08_stage = 5; s.flags.svc_permit = true; }), { small: true }),
-          button('主人公が優勝（偽りの王冠）', () => void finalCase('true'), { small: true }),
-          button('決勝で敗北（解放の準備あり）', () => void finalCase('loseReady'), { small: true }),
-        ),
-        h('h4', { class: 'gold' }, '救いのメダルの検証（DAY1 の順位発表から。順位と関係は検証用に並べ替え）'),
-        h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
-          button('主人公が 1 位（選んで使う）', () => void medalCase('heroFirst'), { small: true }),
-          button('NPC が主人公を救おうとする', () => void medalCase('heroRescued'), { small: true }),
-          button('主人公が入れ替えで監獄棟へ', () => void medalCase('heroSwapped'), { small: true }),
-          button('NPC 同士の救済', () => void medalCase('npcOnly'), { small: true }),
-        ),
-        h('h4', { class: 'gold' }, '任意の施設から開始（DAY1 朝、検証用に全ての鍵を解錠）'),
-        ...(['3F', '2F', '1F', 'B1', 'B2'] as const).map((f) => h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap;align-items:center' }, h('b', { class: 'gold', style: 'width:36px' }, f),
-          ROOM_IDS.filter((id) => ROOMS[id].floor === f && (!isPrivateRoom(id) || id === 'bedroom_hero' || id === 'cell_p01')).map((id) => button(ROOMS[id].name, () => startIn(id), { small: true })))),
-        h('div', { class: 'dim small' }, '棟を指定した開始では、自動対戦の結果と異なる場合に限り、検証用に主人公の配置を入れ替えます。'),
-        h('h4', { class: 'gold' }, '自由時間の進み方（開発版のみ）'),
-        h('div', { class: 'row', style: 'gap:6px' }, [1, 4, 20].map((v) => button(`${v}倍`, () => {
-          G.meta.settings.timeScale = v;
-          saveMeta(G.meta);
-          render();
-        }, { small: true, cls: G.meta.settings.timeScale === v ? 'selected' : '' }))),
-        h('h4', { class: 'gold' }, '自動対戦（画面なし）'),
-        h('div', { class: 'row', style: 'gap:6px' }, button('DAY1 を CPU だけで 20 回実行', async () => {
-          const out: Record<string, number> = {};
-          let heroOut = 0;
-          for (let i = 0; i < 20; i++) {
-            const s = fresh();
-            s.phase = 'morning';
-            await autoAdvance(s, 2, 'morning');
-            const e = Object.values(s.actors).find((a) => !a.alive);
-            if (e) out[e.id] = (out[e.id] ?? 0) + 1;
-            if (!s.actors.hero.alive) heroOut++;
-          }
-          await alertDialog('結果', h('div', { class: 'small' }, `脱落者の内訳：${Object.entries(out).map(([k, v]) => `${k}×${v}`).join('、')}`, h('br'), `主人公（CPU 操作）の脱落：${heroOut} / 20`));
-        }, { small: true })),
       );
     };
     render();

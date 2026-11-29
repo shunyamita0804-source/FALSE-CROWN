@@ -1,5 +1,5 @@
 // アセンブルパズルの導入（2026-11-29 本人の指示）を画面で通して確かめる。iPhone 横画面相当（IPHONE=1 でノッチあり 932×430）。実機ではない。
-// 開発者メニュー「DAY1 試作をアセンブルパズルから」→ ホールのスクリーンに題名と盤面 → 進行役の一言（1 行だけ）
+// 開発者メニュー「DAY1 アセンブルパズルから」→ ホールのスクリーンに題名と盤面 → 進行役の一言（1 行だけ）
 // → スクリーンから広がる演出 → 音声付きの説明 6 ページ（スクリーンも同じ段階に切り替わる）→ 練習を指で解く → 本番へ
 // → スクリーンへ縮んで戻る → 「始める」→ 3・2・1 → 盤面が出てから計測。録画 asm_intro.webm（保存先を渡した時）。
 // 指の操作は CDP のタッチ（押して 0.14 秒で離す）。npm run build の後、IPHONE=1 sh scripts/with-preview.sh node scripts/check-asm-intro.cjs [保存先]
@@ -35,7 +35,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
 
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: 'DAY1 試作をアセンブルパズルから' }).tap();
+  await page.getByRole('button', { name: 'DAY1 アセンブルパズルから' }).tap();
   // 導入：進行役の台詞が出るまで
   for (let i = 0; i < 40 && !(await page.locator('.dlg-box').count()); i++) await page.waitForTimeout(250);
   await page.waitForTimeout(900);

@@ -24,7 +24,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await page.waitForTimeout(1500);
   const dismiss = async () => {
     for (let i = 0; i < 6; i++) { const box = page.locator('.dlg-box:has(.dlg-next)'); if (!(await box.count()) || !(await box.last().isVisible())) break; await box.last().tap({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300); }
-    for (const n of ['断る', '何でもない', 'OK', '閉じる', 'やめる']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
+    for (const n of ['断る', '会話を終える', 'OK', '閉じる', 'やめる']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
   };
   await dismiss();
   // 自由時間の 10:00。NPC は止める

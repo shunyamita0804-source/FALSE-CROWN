@@ -17,59 +17,30 @@ const { chromium, devices } = require('playwright');
   // 他の NPC は食堂で動かさない。神崎だけ廊下に置き、信頼を上げておく
   await page.evaluate((K) => { const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 250000; for (const [id, a] of Object.entries(s.actors)) { if (id === 'hero') continue; a.talkCd = { hero: 1e15 }; a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.nextThink = 1e15; if (id !== K) { sim.placeIn(s, id, 'dining'); a.busyUntil = 1e15; } } const h = s.actors.hero; h.step = undefined; h.path = []; sim.placeIn(s, 'hero', 'living_hallway', { x: 14, y: 5 }); h.pos.dir = 'right'; sim.placeIn(s, K, 'living_hallway', { x: 15, y: 5 }); s.actors[K].busyUntil = 0; const r = s.actors[K].rel.hero; r.trust = 80; r.like = 40; }, K);
   await page.waitForTimeout(500);
-  for (const n of ['断る', '何でもない', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
+  for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
   await page.evaluate((K) => { const { G } = window.__fc; G.interact({ kind: 'npc', id: K }); }, K);
   await page.waitForTimeout(700);
   const menu1 = (await page.locator('.talk-menu').innerText()).replace(/\s+/g, ' ');
-  check('公の場の主メニュー', ['雑談', '情報交換', '取引', '協力の約束', '密談に誘う', '何でもない'].every((x) => menu1.includes(x)) && !menu1.includes('終了'), menu1);
+  check('公の場の主メニュー（話をする／2人で話す／会話を終える）', ['話をする', '2人で話す', '会話を終える'].every((x) => menu1.includes(x)), menu1);
   await shot('social_public');
-  await page.getByRole('button', { name: '情報交換' }).tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: '秘密の話を聞きたい' }).tap(); await page.waitForTimeout(400);
-  const t1 = await page.locator('.dlg-text').innerText();
-  check('公の場では秘密の話ができない', t1.includes('個室'), t1);
-  await page.getByRole('button', { name: '密談に誘う' }).tap(); await page.waitForTimeout(500);
-  const t2 = await page.locator('.dlg-text').innerText();
-  const following = await page.evaluate((K) => { const g = window.__fc.G.state.actors[K].goal; return g && g.kind === 'follow' && g.target === 'hero'; }, K);
-  check('信頼があれば誘いに応じて同行する', following, t2);
-  const menu2 = (await page.locator('.talk-menu').innerText()).replace(/\s+/g, ' ');
-  check('同行中は「同行を終える」が出る', menu2.includes('同行を終える'), menu2);
-  await page.getByRole('button', { name: '何でもない' }).tap(); await page.waitForTimeout(400);
-  // 歩いて離れると付いてくる
+  await page.getByRole('button', { name: '会話を終える' }).tap(); await page.waitForTimeout(400);
+  // 部屋を出る時の 3 択は、同行したまま個室にいる時（NPC から誘われた密談など）に出る。ここでは同行を直接つくって確かめる
+  await page.evaluate((K) => { const s = window.__fc.G.state; s.actors[K].goal = { kind: 'follow', target: 'hero', note: 'private', until: s.simTime + 110000 }; s.actors[K].busyUntil = 0; (s.invites ||= []).push({ host: 'hero', guest: K, until: s.simTime + 110000 }); s.deals.push({ id: 'chk_pledge', kind: 'pledge', from: 'hero', to: K, payNow: 0, payOnSuccess: 0, untilDay: s.day + 2, status: 'active', day: s.day }); }, K);
   await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(1500); await page.keyboard.up('ArrowLeft'); await page.waitForTimeout(1200);
   const d1 = await page.evaluate((K) => { const s = window.__fc.G.state; const a = s.actors[K].pos, h = s.actors.hero.pos; return { d: Math.abs(a.x - h.x) + Math.abs(a.y - h.y), same: a.room === h.room, hx: h.x }; }, K);
   check('歩くと後ろを付いてくる（重ならない）', d1.same && d1.d >= 1 && d1.d <= 3 && d1.hx < 14, JSON.stringify(d1));
-  await shot('social_follow');
-  // 自分の個室へ入る（扉の前に移動して上へ歩く）
-  await page.evaluate(() => { const { G, sim } = window.__fc; const s = G.state; const R = G.field; const h = s.actors.hero; h.step = undefined; h.path = []; });
-  const door = await page.evaluate(() => { const { G } = window.__fc; const s = G.state; const h = s.actors.hero; for (let x = 1; x < 29; x++) for (const y of [4, 5, 6, 7]) for (const dir of ['up', 'down']) { h.pos.x = x; h.pos.y = y; h.pos.dir = dir; const t = G.field.findTarget(); if (t && t.kind === 'door' && t.door.to === 'bedroom_hero') { G.interact(t); return `${x},${y},${dir}`; } } return null; });
+  const door = await page.evaluate(() => { const { G } = window.__fc; const s = G.state; const h = s.actors.hero; h.step = undefined; h.path = []; for (let x = 1; x < 29; x++) for (const y of [4, 5, 6, 7]) for (const dir of ['up', 'down']) { h.pos.x = x; h.pos.y = y; h.pos.dir = dir; const t = G.field.findTarget(); if (t && t.kind === 'door' && t.door.to === 'bedroom_hero') { G.interact(t); return `${x},${y},${dir}`; } } return null; });
   await page.waitForTimeout(800);
-  const inRoom = await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room);
-  check('自分の個室に入る', inRoom === 'bedroom_hero', String(door));
   let came = false;
   for (let i = 0; i < 40 && !came; i++) { await page.waitForTimeout(300); came = await page.evaluate((K) => window.__fc.G.state.actors[K].pos.room === 'bedroom_hero', K); }
-  check('招いた相手が個室に入ってくる', came);
-  await page.waitForTimeout(1500);
-  // 話しかける
-  await page.evaluate((K) => { const { G } = window.__fc; G.interact({ kind: 'npc', id: K }); }, K);
-  await page.waitForTimeout(700);
+  check('同行の相手が個室に入ってくる', came, String(door));
+  await page.waitForTimeout(1000);
+  await page.evaluate((K) => window.__fc.G.interact({ kind: 'npc', id: K }), K); await page.waitForTimeout(700);
   const menu3 = (await page.locator('.talk-menu').innerText()).replace(/\s+/g, ' ');
-  check('個室の主メニュー（密談・解散・終了）', ['雑談', '情報交換', '取引', '協力の約束', '密談', '相談を終えて解散する', '終了'].every((x) => menu3.includes(x)) && !menu3.includes('何でもない'), menu3);
+  check('個室で 2 人きり：2 人用のメニュー', ['話をする', 'ピースを渡す', 'ピースを借りる', '2人の会話を終える'].every((x) => menu3.includes(x)), menu3);
   await shot('social_private');
-  await page.getByRole('button', { name: '密談', exact: true }).tap(); await page.waitForTimeout(400);
-  const sub = (await page.locator('.layer').last().innerText()).replace(/\s+/g, ' ');
-  check('密談のサブメニュー', ['秘密の情報を買う', '秘密の情報を売る', '他の参加者の動向を聞く', '個人的な話をする'].every((x) => sub.includes(x)), sub.slice(0, 120));
-  await shot('social_secret');
-  await page.getByRole('button', { name: '他の参加者の動向を聞く' }).tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: /リチャード/ }).first().tap(); await page.waitForTimeout(500);
-  const t3 = await page.locator('.dlg-text').last().innerText();
-  check('動向を聞くと答えが返る（知らなければ知らないと言う）', t3.length > 4, t3);
-  for (const n of ['やめる', '終了']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.last().tap(); await page.waitForTimeout(400); } }
-  // 協力の約束を結ぶ（画面のボタンで）
-  await page.evaluate((K) => { window.__fc.G.interact({ kind: 'npc', id: K }); }, K); await page.waitForTimeout(600);
-  await page.getByRole('button', { name: '協力の約束', exact: true }).tap(); await page.waitForTimeout(500);
-  for (let i = 0; i < 6; i++) { const L = page.locator('.layer').last(); const bs = (await L.getByRole('button').allInnerTexts()).map((x) => x.replace(/\s+/g, ' ')); console.log('  約束の画面', bs.join(' / ')); const pick = bs.find((x) => /約束する|持ちかける|合意|決定|お願い|頼む|結ぶ/.test(x)); if (!pick) break; await L.getByRole('button', { name: pick, exact: true }).first().tap(); await page.waitForTimeout(500); }
-  console.log('  返事', (await page.locator('.dlg-text').last().innerText().catch(() => '')).slice(0, 80));
-  for (const n of ['終了', '閉じる']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.last().tap(); await page.waitForTimeout(400); } }
+  await page.evaluate(() => { const L = [...document.querySelectorAll('.layer')].pop(); }); 
+  await page.keyboard.press('Escape'); await page.waitForTimeout(500);
   // 約束（緩い約束）を 1 つ持たせておき、部屋を出る時のどの選択でも残ることを確かめる
   const deals0 = await page.evaluate(() => JSON.stringify(window.__fc.G.state.deals.map((d) => [d.id, d.kind, d.status])));
   // 部屋を出る：扉を調べると 3 択が出る

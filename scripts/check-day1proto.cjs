@@ -1,8 +1,8 @@
 // DAY1 試作（アセンブルパズル → 交流 → クラウン・ゲート）を画面の操作で確かめる。npm run build の後に
 // sh scripts/with-preview.sh node scripts/check-day1proto.cjs [写真の保存先]
-// 前半：開発者メニュー「DAY1 試作をアセンブルパズルから」→ 説明と練習 → 3 ラウンド（1：指でピースを置く、2：CPU と同じ手、3：時間切れ）
+// 前半：開発者メニュー「DAY1 アセンブルパズルから」→ 説明と練習 → 3 ラウンド（1：指でピースを置く、2：CPU と同じ手、3：時間切れ）
 //       → 最終順位 → 同点時の優先順位の保存 → 交流の自由時間の「パズルの話」
-// 後半：「DAY1 試作をクラウン・ゲートのルール説明から」→ 説明と練習 → 5 ラウンド
+// 後半：「DAY1 クラウン・ゲートのルール説明から」→ 説明と練習 → 5 ラウンド
 //       （1：スクリーンで選ぶ・閉じて開き直す・聞く／提案（3 人）／勧める、2：選ばずに締切 → 白、3：途中で保存して再読み込み → つづきから）
 //       → 公開の演出 → 最終順位（同点は優先順位）→ 結果・報酬 → 棟分け
 // 待ち時間の短縮と主人公の手（__fcHint / __fcAuto）だけは開発版の参照を使う。iPhone 横画面相当（実機ではない）。
@@ -78,7 +78,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   // ================= 前半：アセンブルパズル =================
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: 'DAY1 試作をアセンブルパズルから' }).tap(); await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: 'DAY1 アセンブルパズルから' }).tap(); await page.waitForTimeout(1500);
   // ホールでの進行役の案内（台詞の枠を押して進める）→ スクリーンの演出 → 説明
   for (let i = 0; i < 40 && !(await page.locator('.vt').count()); i++) {
     if (await page.locator('.dlg-box').count()) await page.locator('.dlg-box').first().tap().catch(() => {});
@@ -167,7 +167,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   // ================= 後半：クラウン・ゲート =================
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: /DAY1 試作をクラウン・ゲートのルール説明から/ }).tap(); await page.waitForTimeout(2500);
+  await page.getByRole('button', { name: /DAY1 クラウン・ゲートのルール説明から/ }).tap(); await page.waitForTimeout(2500);
   for (let i = 0; i < 10 && !(await page.locator('.vt').count()); i++) { await tapIf(/^(次へ|OK|閉じる)$/); await page.waitForTimeout(400); }
   // 説明は音声付きの作り（8 ページ。ページごとの確かめは scripts/check-cg-device.cjs）。ここでは練習まで進めて本番へ
   for (let i = 0; i < 20 && !(await page.locator('.cgv-confirm').count()); i++) { await tapIf(/^次へ$/); await page.waitForTimeout(400); }

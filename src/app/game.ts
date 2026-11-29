@@ -35,6 +35,7 @@ import { addInvite, clearSocial, dismissGuest, endInvite, followersOf, INVITE_TI
 
 /** その日のメインマッチと監獄マッチが両方とも実装済みか */
 const dayPlayable = (day: number) => { const s = G.state; return !!s && isImplemented(mainMatchId(s, day)) && (!prisonMatchId(s, day) || isImplemented(prisonMatchId(s, day)!)); };
+import { pairTick } from '../ui/pairtalk';
 import { fastForward, isMealSeat, shareMeal, tickNpcs, type BrainEvent } from '../npc/brain';
 import { consumePledges, recordBetrayal, settlePlans } from '../npc/negotiation';
 import { loadMeta, saveGame, saveMeta, type Meta } from '../save/save';
@@ -73,7 +74,7 @@ export interface Screens {
   hudUpdate(): void;
   hudLog(text: string): void;
   openMenu(): void;
-  talkTo(npc: NpcId, opts?: { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean }): Promise<void>;
+  talkTo(npc: NpcId, opts?: { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; pair?: boolean }): Promise<void>;
   playMatch(slot: MatchSlot): Promise<void>;
   rulesScreen(matchId: string, opts: { prison: boolean }): Promise<void>;
   rankingScreen(opts: RankingView): Promise<void>;
@@ -197,6 +198,7 @@ export const G = {
     const events = tickNpcs(s, dt, G.heroBusy || anyModal());
     tickToilets(s, dt);
     for (const e of events) onBrainEvent(e);
+    pairTick();
     receptionNotices();
     G.ui.hudUpdate();
     if (!curfew && s.phaseLeft <= 0) {

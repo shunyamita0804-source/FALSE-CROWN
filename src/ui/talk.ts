@@ -11,7 +11,7 @@ import { G } from '../app/game';
 import { Sound } from '../audio/audio';
 import { buildCtx, engineOf } from '../core/runner';
 import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, nameOf, rel, rngOf, shortName, transfer } from '../core/state';
-import type { GameState, Info, MatchSlot, PlanTerm } from '../core/types';
+import type { Deal, GameState, Info, MatchSlot, PlanTerm } from '../core/types';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
 import { CONFIG } from '../data/config';
 import { t } from '../i18n/i18n';
@@ -20,15 +20,17 @@ import { say, type LineKey } from '../npc/lines';
 import { absorb, accuse, commit, dealLabel, describeDeal, evaluate, noteDeal, type Proposal } from '../npc/negotiation';
 import { answerHint, askTip, cancelCooperation, giveTip, newStrategy, talkRule, tipsOf } from '../core/strategy';
 import { engagedElsewhere, inviteToRoom } from './strategy';
-import { aboutTarget, addInvite, dismissGuest, personalState, INVITE_TIME, inviteVerdict, isPrivate, observeAttitude } from '../npc/social';
+import { aboutTarget, dismissGuest, personalState, isPrivate, observeAttitude } from '../npc/social';
 import { actorsIn, distance } from '../world/sim';
-import { homeOf, isPrivateRoom } from '../world/rooms';
 import { ROOMS } from '../world/maps';
 import { bgClueToTell, syncClues } from '../story/backgames';
 import { bust, icon, setBust } from './art';
 import { button, choose, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Layer } from './dom';
 import { pieces } from './screens';
 import { gateLine, isProto, popularity, testTalk } from '../core/day1proto';
+import { BONDS, allianceOf, allianceVerdict, dueText, hasOverdueWith, heroLoans, joinAlliance, leaveAlliance, makeRequest, repayLoan, requestLabel, requestPrice, requestVerdict, requests, sameAlliance, type RequestKind } from '../core/bonds';
+import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
+import { beginPair, endPair, pairWith } from './pairtalk';
 
 const EXPR: Partial<Record<LineKey, string>> = {
   accept: 'smile', gift_received: 'smile', promise_fulfilled: 'smile', trust_high: 'smile',
@@ -86,7 +88,7 @@ function matchGate(slot: MatchSlot): 'none' | 'ownTurn' | 'ok' {
   return 'ownTurn';
 }
 
-export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean } = {}): Promise<void> {
+export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; pair?: boolean } = {}): Promise<void> {
   const s = G.state!;
   const def = NPC_BY_ID[npc];
   const A = s.actors[npc];
@@ -133,6 +135,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       if (inMatch) return t(`talk.rule.${talkRule(inMatch.id).window}`);
       if (G.strategy) return t('talk.where.strategy');
       if (priv()) return t('talk.where.private');
+      if (opts.pair) return t('talk.where.pairPrison');
       const area = ROOMS[s.actors.hero.pos.room]?.area;
       return t(area === 'prison' ? 'talk.where.prison' : area === 'living' ? 'talk.where.living' : 'talk.where.public');
     };
@@ -239,24 +242,6 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       await negotiate({ kind: 'gift', from: 'hero', to: npc, payNow: n, payOnSuccess: 0, untilDay: s.day });
     };
 
-    const loan = async () => {
-      const mine = activeDeals(s, 'hero', npc).find((d) => d.kind === 'loan' && d.from === 'hero');
-      if (mine) {
-        const ok = hero.pieces >= mine.payOnSuccess && (await choose(t('talk.repayTitle'), t('talk.repayText', { n: mine.payOnSuccess }), [{ label: t('talk.repayYes'), value: true, kind: 'primary' }, { label: t('common.cancel'), value: false }], { cancel: false, pauses: false }));
-        if (ok && transfer(s, 'hero', npc, mine.payOnSuccess, '返済')) {
-          mine.status = 'fulfilled';
-          adjustRel(s, npc, 'hero', { trust: 10, like: 3 });
-          Sound.se('coins');
-          line('promise_fulfilled');
-          refreshInfo();
-        } else if (hero.pieces < mine.payOnSuccess) raw(t('talk.notEnough'));
-        return;
-      }
-      const n = await askNumber(t('talk.loan'), t('talk.loanAsk', { name: def.short, day: s.day + 2 }), 1, 3, 1);
-      if (n === null) return;
-      await negotiate({ kind: 'loan', from: 'hero', to: npc, payNow: -n, payOnSuccess: n, untilDay: s.day + 2 });
-    };
-
     const doAccuse = async () => {
       const targets = aliveIds(s).filter((x) => x !== 'hero' && x !== npc);
       const target = await choose<CharId | null>(t('talk.accuse'), t('talk.accuseAsk'), [...targets.map((x) => ({ label: nameOf(s, x), value: x as CharId | null })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
@@ -326,36 +311,6 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       raw(ans.infos.map((i) => `「${i.text}」`).join('\n'), 'think');
     };
 
-    /** 密談に誘う：応じたら同行してもらい、自分の個室で話す */
-    const invite = async () => {
-      if (A.goal?.kind === 'follow' && A.goal.target === 'hero') {
-        dismissGuest(s, npc);
-        return raw(t(priv() ? 'talk.dismissDone' : 'talk.followEnd', { name: def.short }));
-      }
-      // 監獄棟の房は格子越しに丸見えで、2 人きりにはなれない（招く先がない）
-      if (!isPrivateRoom(homeOf(s, 'hero'))) return raw(t('talk.invite.cell'));
-      const v = inviteVerdict(s, 'hero', npc, rngOf(s));
-      if (!v.accept || !addInvite(s, 'hero', npc)) {
-        observeAttitude(s, npc, v.reason === 'distrust' ? -4 : 0);
-        return raw(t(`talk.invite.${v.reason === 'ok' ? 'full' : v.reason}`), v.reason === 'distrust' ? 'wary' : 'normal');
-      }
-      observeAttitude(s, npc, 3);
-      A.goal = { kind: 'follow', target: 'hero', note: 'private', until: s.simTime + INVITE_TIME };
-      A.path = [];
-      A.route = [];
-      Sound.se('confirm');
-      raw(t('talk.invite.ok'), 'normal');
-    };
-
-    const tradeMenu = async () => {
-      const hasLoan = activeDeals(s, 'hero', npc).some((d) => d.kind === 'loan' && d.from === 'hero');
-      const pick = await choose<string | null>(t('talk.trade'), t('talk.tradeText'), [
-        { label: t('talk.gift'), value: 'gift' }, { label: hasLoan ? t('talk.repayTitle') : t('talk.loan'), value: 'loan' }, { label: t('common.cancel'), value: null },
-      ], { cancel: null, pauses: false });
-      if (pick === 'gift') await gift();
-      else if (pick === 'loan') await loan();
-    };
-
     const treatyMenu = async () => {
       const medal = medalIssued(s.day) && !s.today.mainRanking;
       // 生活中は「次は協力しよう」という緩い約束まで。支払いや具体的な条件の付いた協力は、競技のルール説明の後（本人の決定 2026-11-28）
@@ -393,6 +348,258 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       if (pick !== 'pledge') return;
       if (popularity(s, npc) >= 3 && rel(s, npc, 'hero').trust < 60) { raw(gateLine(npc, 'test_busy'), 'think'); return; }
       if (await negotiate({ kind: 'pledge', from: 'hero', to: npc, payNow: 0, payOnSuccess: 0, untilDay: s.day + 2 })) line('pledge_ok');
+    };
+
+    // ---- 生活中の会話（第一フェーズ集中開発指示 08〜12 章） ----
+    /** 2 人で話している（自室に 2 人きり、または「2人で話す」で着いた監獄棟の一角） */
+    const pairMode = () => !inMatch && !strat && (!!opts.pair || priv());
+    const topicKey = (k: string) => `topic:${s.day}:${npc}:${k}`;
+    /** 同じ話題で関係が動くのは 1 日 1 回だけ（繰り返して好感度を稼げないようにする） */
+    const onceToday = (k: string) => {
+      if (s.flags[topicKey(k)]) return false;
+      s.flags[topicKey(k)] = true;
+      return true;
+    };
+    const lastDay = () => s.history[s.history.length - 1];
+    /** 相手の前日の様子（公開の結果だけ）：監獄マッチに出た・順位が下の方だった */
+    const hadBadDay = () => {
+      const d = lastDay();
+      if (!d) return false;
+      const rank = d.mainRanking?.indexOf(npc) ?? -1;
+      return (d.prisonRanking ?? []).includes(npc) || (rank >= 0 && rank >= (d.mainRanking!.length * 2) / 3);
+    };
+    /** 謝る理由がある：主人公が相手を裏切ったことを相手が知っている、相手への借りが延滞、相手が強く敵意を持っている */
+    const apologyCause = (): string | null => {
+      const betrayed = Object.keys(A.knows).map((k) => s.infos[k]).find((i) => i && i.kind === 'betrayal' && i.about[0] === 'hero' && i.about[1] === npc);
+      if (betrayed) return `b:${betrayed.id}`;
+      if (hasOverdueWith(s, 'hero', npc)) return 'overdue';
+      if (rel(s, npc, 'hero').hostility >= 25) return 'cold';
+      return null;
+    };
+
+    const news = async () => {
+      const d = lastDay();
+      if (!d) {
+        if (onceToday('news')) observeAttitude(s, npc, 1);
+        return raw(t('topic.newsFirst'), 'normal');
+      }
+      const rank = d.mainRanking?.indexOf(npc) ?? -1;
+      const parts: string[] = [];
+      if (rank === 0) parts.push(t('topic.newsTop'));
+      else if ((d.prisonRanking ?? []).includes(npc)) parts.push(t('topic.newsPrison'));
+      else if (rank >= 0) parts.push(t('topic.newsMid', { n: rank + 1 }));
+      if (d.eliminated?.length) parts.push(t('topic.newsOut', { name: d.eliminated.map((x) => shortName(s, x)).join('・') }));
+      if (onceToday('news')) { adjustRel(s, npc, 'hero', { like: 1 }); observeAttitude(s, npc, 1); }
+      raw(parts.join('\n') || t('topic.newsFirst'), rank === 0 ? 'smile' : (d.prisonRanking ?? []).includes(npc) ? 'sad' : 'normal');
+    };
+
+    const encourage = async () => {
+      if (!onceToday('cheer')) return raw(t('topic.again'), 'normal');
+      const r = rel(s, npc, 'hero');
+      // 素直に受け取るかは、相手との仲と性格しだい（自立心の強い人は慰めを嫌う）
+      const warm = r.like + r.trust / 2 - r.wary / 2 - (def.personality.independence - 50) / 2 >= 25;
+      if (warm) { adjustRel(s, npc, 'hero', { like: 3, trust: 1 }); observeAttitude(s, npc, 4); raw(t('topic.cheerOk'), 'smile'); }
+      else { observeAttitude(s, npc, -1); raw(t('topic.cheerCold'), 'wary'); }
+    };
+
+    const apologize = async () => {
+      const cause = apologyCause();
+      if (!cause) return raw(t('topic.noNeed'), 'normal');
+      const k = `sorry:${npc}:${cause}`;
+      // 同じ件で謝れるのは 1 回だけ（何度謝っても関係は戻らない）
+      if (s.flags[k]) return raw(t('topic.sorryAgain'), 'wary');
+      s.flags[k] = true;
+      const r = rel(s, npc, 'hero');
+      const forgive = def.personality.morality / 100 * 30 + r.like / 2 - r.hostility / 2 >= 10;
+      if (forgive) { adjustRel(s, npc, 'hero', { hostility: -8, trust: 2 }); observeAttitude(s, npc, 3); raw(t('topic.sorryOk'), 'think'); }
+      else { adjustRel(s, npc, 'hero', { hostility: -3 }); observeAttitude(s, npc, -1); raw(t('topic.sorryCold'), 'wary'); }
+    };
+
+    const rumor = async () => {
+      const pick = await choose<string | null>(t('topic.rumor'), pairMode() ? t('talk.infoPrivateText') : t('talk.infoPublicText'), [
+        { label: t('talk.pubAsk'), value: 'pub' }, { label: t('topic.tellRumor'), value: 'accuse' },
+        ...(pairMode() ? [{ label: t('talk.about'), value: 'about' }, { label: t('talk.secretInfo'), value: 'buy' }, { label: t('talk.secretSell'), value: 'sell' }] : []),
+        { label: t('common.cancel'), value: null },
+      ], { cancel: null, pauses: false });
+      if (pick === 'pub') await publicInfo();
+      else if (pick === 'accuse') await doAccuse();
+      else if (pick === 'about') await askAbout();
+      else if (pick === 'buy') await buyInfo();
+      else if (pick === 'sell') await sellInfo();
+    };
+
+    /** 話をする：いまの状況に合う話題だけを並べる。話した話題には「話した」と付く */
+    const topicMenu = async () => {
+      const done = (k: string, label: string) => (s.flags[topicKey(k)] ? `${label}${t('topic.doneMark')}` : label);
+      const met = `met_${s.day}_${['hero', npc].sort().join('_')}`;
+      const cause = apologyCause();
+      const opts2: { label: string; value: string | null }[] = [
+        { label: s.flags[met] ? `${t('topic.chat')}${t('topic.doneMark')}` : t('topic.chat'), value: 'chat' },
+        { label: done('news', t('topic.news')), value: 'news' },
+        ...(hadBadDay() ? [{ label: done('cheer', t('topic.cheer')), value: 'cheer' }] : []),
+        ...(cause && !s.flags[`sorry:${npc}:${cause}`] ? [{ label: t('topic.sorry'), value: 'sorry' }] : []),
+        { label: t('topic.coop'), value: 'coop' },
+        { label: t('topic.rumor'), value: 'rumor' },
+        ...(isProto(s) && s.day === 1 && s.tiePriority && !s.today.mainRanking ? [{ label: t('talk.testTalk'), value: 'test' }] : []),
+        ...(pairMode() ? [{ label: personalState(s, npc).kind === 'done' ? t('talk.personalDoneTag') : t('talk.personal'), value: 'personal' }] : []),
+        { label: t('common.cancel'), value: null },
+      ];
+      const pick = await choose<string | null>(t('topic.title'), t('topic.text'), opts2, { cancel: null, pauses: false });
+      if (pick === 'chat') await smalltalk();
+      else if (pick === 'news') await news();
+      else if (pick === 'cheer') await encourage();
+      else if (pick === 'sorry') await apologize();
+      else if (pick === 'coop') await treatyMenu();
+      else if (pick === 'rumor') await rumor();
+      else if (pick === 'test') await testTalkMenu();
+      else if (pick === 'personal') await personal();
+    };
+
+    /** 2人で話す：承諾されたら同行して、自室（生活棟）か話せる一角（監獄棟）へ歩く */
+    const pairInvite = async () => {
+      if (A.goal?.kind === 'follow' && A.goal.target === 'hero') {
+        if (pairWith(npc)) endPair('cancel');
+        else dismissGuest(s, npc);
+        return raw(t('talk.followEnd', { name: def.short }));
+      }
+      const r = beginPair(npc);
+      if (!r.ok) {
+        observeAttitude(s, npc, r.reason === 'distrust' ? -4 : 0);
+        return raw(t(r.reason === 'noPlace' ? 'pair.noPlace' : `talk.invite.${r.reason}`), r.reason === 'distrust' ? 'wary' : 'normal');
+      }
+      observeAttitude(s, npc, 3);
+      raw(t(r.area === 'living' ? 'pair.okLiving' : 'pair.okPrison', { name: def.short }), 'normal');
+      // 会話の画面を閉じて歩き出す（着いたら 2 人用の会話が開く）
+      setTimeout(() => close(), 900);
+    };
+
+    /** ピースを渡す（自分の顔 → 枚数 → 相手の顔）。相手が受け取ってから動かす */
+    const giveFlow = async () => {
+      if (hero.pieces < 1) return raw(t('talk.noPieces'));
+      const r = await pieceDialog({ title: t('talk.gift'), from: 'hero', to: npc, min: 1, max: hero.pieces, init: 1, note: t('pf.giftNote'), okLabel: t('pf.giveOk') });
+      if (!r) return;
+      const before = { from: hero.pieces, to: A.pieces };
+      if (await negotiate({ kind: 'gift', from: 'hero', to: npc, payNow: r.n, payOnSuccess: 0, untilDay: s.day })) pieceFly('hero', npc, r.n, before);
+    };
+
+    /** ピースを借りる（相手の顔 → 枚数 → 自分の顔）。返済期限を選ぶ。相手が承諾してから受け取る */
+    const borrowFlow = async () => {
+      const owed = heroLoans(s, npc)[0];
+      if (owed) return repayFlow(owed);
+      if (hasOverdueWith(s, 'hero', npc)) return line('trust_low');
+      const max = Math.min(BONDS.loanMax, A.pieces);
+      if (max < 1) return raw(t('pf.theyHaveNone', { name: def.short }));
+      const r = await pieceDialog({ title: t('talk.loan'), from: npc, to: 'hero', min: 1, max, init: 1, dueDays: BONDS.loanDueDays, note: t('pf.loanNote'), okLabel: t('pf.askOk') });
+      if (!r || r.dueDay === undefined) return;
+      const before = { from: A.pieces, to: hero.pieces };
+      if (await negotiate({ kind: 'loan', from: 'hero', to: npc, payNow: -r.n, payOnSuccess: r.n, untilDay: r.dueDay })) pieceFly(npc, 'hero', r.n, before);
+    };
+
+    const repayFlow = async (d: Deal) => {
+      const late = d.status === 'overdue';
+      const ok = await choose(t('talk.repayTitle'), `${t('talk.repayText', { n: d.payOnSuccess })}\n${t(late ? 'pf.overdue' : 'pf.dueLine', { due: dueText(d.untilDay) })}`, [
+        { label: t('talk.repayYes'), value: true, kind: 'primary', disabled: hero.pieces < d.payOnSuccess, hint: hero.pieces < d.payOnSuccess ? t('talk.notEnough') : undefined },
+        { label: t('common.cancel'), value: false },
+      ], { cancel: false, pauses: false });
+      if (!ok) return;
+      const before = { from: hero.pieces, to: A.pieces };
+      if (!repayLoan(s, d)) return raw(t('talk.notEnough'));
+      pieceFly('hero', npc, d.payOnSuccess, before);
+      line(late ? 'accept' : 'promise_fulfilled');
+      refreshInfo();
+    };
+
+    /** 約束を確かめる：この相手との貸し借り・約束・依頼（期限と状況） */
+    const promiseCheck = async () => {
+      const ds = s.deals.filter((d) => ((d.from === 'hero' && d.to === npc) || (d.from === npc && d.to === 'hero')) && (d.status === 'active' || d.status === 'overdue'));
+      const reqs = requests(s).filter((q) => q.client === 'hero' && q.agent === npc && q.status === 'pending');
+      const lines = [
+        ...ds.map((d) => `${describeDeal(s, d)}${d.kind === 'loan' ? `（${d.status === 'overdue' ? t('pf.overdueTag') : dueText(d.untilDay)}）` : ''}`),
+        ...reqs.map((q) => t('req.pendingLine', { name: def.short, target: shortName(s, q.target), what: requestLabel(q.kind) })),
+        promised(s, 'hero', npc) ? t('strat.rescueMine') : '', promised(s, npc, 'hero') ? t('strat.rescueTheirs') : '',
+      ].filter(Boolean);
+      const owed = heroLoans(s, npc)[0];
+      const pick = await choose<string | null>(t('strat.cmdPromise'), lines.length ? lines.join('\n') : t('strat.noPromise'), [
+        ...(owed ? [{ label: t('talk.repayTitle'), value: 'repay', kind: 'primary' as const }] : []),
+        { label: t('common.close'), value: null },
+      ], { cancel: null, pauses: false });
+      if (pick === 'repay' && owed) await repayFlow(owed);
+    };
+    const hasPromises = () => s.deals.some((d) => ((d.from === 'hero' && d.to === npc) || (d.from === npc && d.to === 'hero')) && (d.status === 'active' || d.status === 'overdue')) || promised(s, 'hero', npc) || promised(s, npc, 'hero') || requests(s).some((q) => q.client === 'hero' && q.agent === npc && q.status === 'pending');
+
+    /** 同盟を提案する（生活中の同盟。結んでも協力や約束の履行は強制されない） */
+    const allianceOffer = async () => {
+      const ok = await choose(t('ally.proposeTitle'), t('ally.proposeText', { name: def.short }), [
+        { label: t('ally.proposeOk'), value: true, kind: 'primary' }, { label: t('common.cancel'), value: false },
+      ], { cancel: false, pauses: false });
+      if (!ok) return;
+      const v = allianceVerdict(s, 'hero', npc);
+      if (!v.accept) {
+        observeAttitude(s, npc, v.reason === 'hostile' ? -4 : -1);
+        return raw(t(`ally.no.${v.reason}`), v.reason === 'hostile' ? 'wary' : 'think');
+      }
+      const a = joinAlliance(s, 'hero', npc);
+      Sound.se('confirm');
+      observeAttitude(s, npc, 6);
+      raw(t('ally.yes'), 'smile');
+      allianceFx(a.members);
+      refreshInfo();
+    };
+
+    /** 同盟について：顔ぶれ・結んだ日。抜けることもできる */
+    const allianceAbout = async () => {
+      const a = allianceOf(s, 'hero');
+      if (!a) return;
+      const text = `${t('ally.members', { names: a.members.map((m) => (m === 'hero' ? me : shortName(s, m))).join('・') })}\n${t('ally.since', { day: a.day })}\n${t('ally.notForced')}`;
+      const pick = await choose<string | null>(t('ally.about'), text, [
+        { label: t('ally.leave'), value: 'leave', kind: 'danger' }, { label: t('common.close'), value: null },
+      ], { cancel: null, pauses: false });
+      if (pick !== 'leave') return;
+      if (!(await confirmDialog(t('ally.leaveTitle'), t('ally.leaveText'), { danger: true, pauses: false }))) return;
+      leaveAlliance(s, 'hero', 'leave');
+      line('refuse');
+      refreshInfo();
+    };
+
+    /** 情報を聞く（同盟の仲間）：相手が実際に知っていることを、確かさの目安つきで聞く */
+    const allyInfo = async () => {
+      const known = Object.keys(A.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !hero.knows[i.id] && !i.about.includes(npc) && i.kind !== 'profile' && i.kind !== 'result' && !(i.tags ?? []).includes('life'));
+      if (!known.length) return raw(t('ally.infoNone', { name: def.short }));
+      const share = known.sort((x, y) => (A.knows[y.id]?.conf ?? 0) - (A.knows[x.id]?.conf ?? 0)).slice(0, 2);
+      const out = share.map((i) => {
+        const conf = Math.min(0.9, (A.knows[i.id]?.conf ?? 0.6) * 0.95);
+        absorb(s, 'hero', i.id, npc, conf);
+        return `「${i.text}」（${t(conf >= 0.8 ? 'ally.sure' : conf >= 0.55 ? 'ally.maybe' : 'ally.rumor')}）`;
+      });
+      raw(out.join('\n'), 'think');
+    };
+
+    /** 計略を相談する：紹介（口添え）・勧誘を頼む。頼む前に 相手・目的・必要なピース・期限 を見せる */
+    const schemeMenu = async () => {
+      const kind = await choose<RequestKind | null>(t('req.title'), t('req.text'), [
+        { label: t('req.intro'), value: 'intro' }, { label: t('req.recruit'), value: 'recruit' }, { label: t('common.cancel'), value: null },
+      ], { cancel: null, pauses: false });
+      if (!kind) return;
+      const targets = aliveIds(s).filter((x) => x !== 'hero' && x !== npc && !(kind === 'recruit' && sameAlliance(s, 'hero', x)));
+      const target = await choose<CharId | null>(t('req.target'), t(`req.targetText.${kind}`), [...targets.map((x) => ({ label: nameOf(s, x), value: x as CharId | null })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
+      if (!target) return;
+      const pay = requestPrice(s, npc, 'hero', kind);
+      const card = t('req.card', { agent: def.short, target: shortName(s, target), goal: t(`req.goal.${kind}`), n: pay, due: dueText(s.day) });
+      const ok = await choose(t('req.confirm'), card, [
+        { label: t('req.ask'), value: true, kind: 'primary', disabled: hero.pieces < pay, hint: hero.pieces < pay ? t('talk.notEnough') : undefined },
+        { label: t('common.cancel'), value: false },
+      ], { cancel: false, pauses: false });
+      if (!ok) return;
+      const v = requestVerdict(s, 'hero', npc, kind, target);
+      if (!v.accept) { observeAttitude(s, npc, -1); return raw(t(`req.no.${v.reason}`), 'think'); }
+      const before = { from: hero.pieces, to: A.pieces };
+      const q = makeRequest(s, 'hero', npc, kind, target, pay);
+      if (!q) return raw(t('talk.notEnough'));
+      if (pay) pieceFly('hero', npc, pay, before);
+      Sound.se('confirm');
+      raw(t('req.taken', { name: def.short, target: shortName(s, target), what: requestLabel(kind) }), 'normal');
+      toast(t('req.takenToast', { name: def.short, what: requestLabel(kind) }), 'good', 3000);
+      refreshInfo();
     };
 
     // ---- 作戦時間（ルール説明の後）と、M01 の休憩の会話（競技用コマンド。試作） ----
@@ -468,35 +675,6 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
           refreshInfo();
         }
       }
-    };
-
-    const infoMenu = async () => {
-      if (!priv()) {
-        const pick = await choose<string | null>(t('talk.info'), t('talk.infoPublicText'), [
-          { label: t('talk.pubAsk'), value: 'pub' }, { label: t('talk.accuse'), value: 'accuse' }, { label: t('talk.secretAsk'), value: 'secret' }, { label: t('common.cancel'), value: null },
-        ], { cancel: null, pauses: false });
-        if (pick === 'pub') await publicInfo();
-        else if (pick === 'accuse') await doAccuse();
-        else if (pick === 'secret') raw(t('talk.needPrivate'));
-        return;
-      }
-      const pick = await choose<string | null>(t('talk.info'), t('talk.infoPrivateText'), [
-        { label: t('talk.buy'), value: 'buy' }, { label: t('talk.sell'), value: 'sell' }, { label: t('talk.accuse'), value: 'accuse' }, { label: t('talk.pubAsk'), value: 'pub' }, { label: t('common.cancel'), value: null },
-      ], { cancel: null, pauses: false });
-      if (pick === 'buy') await buyInfo();
-      else if (pick === 'sell') await sellInfo();
-      else if (pick === 'accuse') await doAccuse();
-      else if (pick === 'pub') await publicInfo();
-    };
-
-    const secretMenu = async () => {
-      const pick = await choose<string | null>(t('talk.secret'), t('talk.secretText'), [
-        { label: t('talk.secretInfo'), value: 'buy' }, { label: t('talk.secretSell'), value: 'sell' }, { label: t('talk.about'), value: 'about' }, { label: personalState(s, npc).kind === 'done' ? t('talk.personalDoneTag') : t('talk.personal'), value: 'personal' }, { label: t('common.cancel'), value: null },
-      ], { cancel: null, pauses: false });
-      if (pick === 'buy') await buyInfo();
-      else if (pick === 'sell') await sellInfo();
-      else if (pick === 'about') await askAbout();
-      else if (pick === 'personal') await personal();
     };
 
     // ---- 競技中の交渉 ----
@@ -580,19 +758,29 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         add(t('talk.alliance'), () => proposeTreaty('alliance'), 'alliance');
         add(t('talk.nonaggression'), () => proposeTreaty('nonaggression'), 'contract');
         add(t('talk.gift'), gift);
+      } else if (pairMode()) {
+        // 2 人で話す（自室に 2 人きり／監獄棟の一角）：話をする・ピース・同盟。同盟の仲間には「情報を聞く」「計略を相談する」
+        const ally = sameAlliance(s, 'hero', npc);
+        add(t('talk.talk'), topicMenu, 'help');
+        add(t('talk.gift'), giveFlow, 'piece_silver');
+        add(heroLoans(s, npc).length ? t('talk.repayTitle') : t('talk.loan'), borrowFlow, 'piece_silver');
+        if (ally) {
+          add(t('ally.about'), allianceAbout, 'alliance');
+          add(t('ally.info'), allyInfo, 'rumor');
+          add(t('ally.scheme'), schemeMenu, 'contract');
+        } else add(t('ally.propose'), allianceOffer, 'alliance');
+        if (hasPromises()) add(t('strat.cmdPromise'), promiseCheck, 'contract');
       } else {
-        // v10：公の場と個室で主メニューが変わる。個室でも第三者がいれば公の場と同じ扱い
+        // 通常の会話（人目のある場所）：話をする・2人で話す・会話を終える。約束がある相手には「約束を確かめる」
         const following = A.goal?.kind === 'follow' && A.goal.target === 'hero';
-        add(t('talk.smalltalk'), smalltalk);
-        if (isProto(s) && s.day === 1 && s.tiePriority && !s.today.mainRanking) add(t('talk.testTalk'), testTalkMenu, 'help');
-        add(t('talk.info'), infoMenu, 'rumor');
-        add(t('talk.trade'), tradeMenu);
-        add(t('talk.treaty'), treatyMenu, 'alliance');
-        if (priv()) add(t('talk.secret'), secretMenu, 'contract');
-        if (!priv() || following) add(following ? t(priv() ? 'talk.dismiss' : 'talk.followStop') : t('talk.inviteAsk'), invite);
+        add(t('talk.talk'), topicMenu, 'help');
+        add(following ? t('talk.followStop') : t('talk.pair'), pairInvite, 'alliance');
+        if (hasPromises()) add(t('strat.cmdPromise'), promiseCheck, 'contract');
       }
-      menu.append(button([icon('back'), t(inMatch || strat ? 'talk.leave' : priv() ? 'talk.end' : 'talk.nothing')], () => {
+      menu.append(button([icon('back'), t(inMatch || strat ? 'talk.leave' : pairMode() ? 'talk.pairEnd' : 'talk.leave')], () => {
         Sound.se('back');
+        // 2 人の会話を終えたら、相手は通常の行動へ戻る（同行・招待を解く。結んだ約束はそのまま）
+        if (pairMode() && A.goal?.kind === 'follow' && A.goal.target === 'hero' && !opts.pair) dismissGuest(s, npc);
         close();
       }, { kind: 'ghost', small: true }));
       layer && requestAnimationFrame(() => (menu.querySelector('button') as HTMLElement | null)?.focus({ preventScroll: true }));
@@ -635,7 +823,8 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     s.flags[`heroMet_${npc}`] = true;
     learn(s, 'hero', `profile_${npc}`, 'self', 1);
     const r0 = rel(s, npc, 'hero');
-    line(r0.wary > 60 || r0.hostility > 40 ? 'greetWary' : 'greeting');
+    if (opts.pair) raw(t(priv() ? 'pair.openLiving' : 'pair.openPrison', { name: def.short }), 'normal');
+    else line(r0.wary > 60 || r0.hostility > 40 ? 'greetWary' : 'greeting');
     refreshInfo();
     const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${def.job}`)), text);
     const el = h('div', { class: `overlay ${inMatch && !hall ? '' : 'clear'} dlg-screen` }, portrait, info, menu, box);

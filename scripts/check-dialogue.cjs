@@ -13,7 +13,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await page.waitForTimeout(900);
-  for (const n of ['断る', '何でもない', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
+  for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
   const measure = () => page.evaluate(() => {
     const r = (el) => el && el.getBoundingClientRect();
     const box = document.querySelector('.layer:last-child .dlg-box') || [...document.querySelectorAll('.dlg-box')].pop();

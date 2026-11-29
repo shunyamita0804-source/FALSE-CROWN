@@ -13,7 +13,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: '中央ホール', exact: true }).tap(); await page.waitForTimeout(2500);
-  for (const n of ['断る', '何でもない', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
+  for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
   const rooms = await page.evaluate(() => Object.keys(window.__fc.rooms).filter((r) => (window.__fc.sim.furnitureOf(r)?.seats?.length ?? 0) >= 2 && !/^bedroom_/.test(r)));
   console.log('部屋', rooms.join(' '));
   for (const [room, hy] of [...rooms.map((r) => [r, 0]), ...rooms.map((r) => [r, 1])]) {
