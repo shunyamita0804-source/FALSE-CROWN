@@ -8,6 +8,7 @@
  * 新しい競技を足す時は、tutorial_voice.json に声を、voiceguides.ts の VOICED に段階を足すだけ。
  */
 import table from '../data/tutorial_voice.json';
+import { dataText } from '../i18n/data';
 import { availableAssets } from '../assets/registry';
 import { Sound } from '../audio/audio';
 import { fitsScene } from '../audio/voicefit';
@@ -124,13 +125,13 @@ export function stepAudio(matchId: string, step: VoicedStep): StepAudio {
   const v = m?.steps[step.id];
   if (m && v && fitsScene(v.fits, step.facts)) {
     const url = urlOf(`${m.dir}/${v.file}`);
-    return { parts: url ? [{ url, gain: v.gain }] : [], text: v.text, recorded: true };
+    return { parts: url ? [{ url, gain: v.gain }] : [], text: dataText('tutorial', `${matchId}.${step.id}`, v.text), recorded: true };
   }
   if (v && step.alt) {
     const a = step.alt();
     return { parts: (a.parts ?? []).map((p) => slotClip(matchId, p.slot, p.key)).filter((x): x is VoicePart => !!x), text: a.text, recorded: false };
   }
-  return { parts: [], text: step.text ?? v?.text ?? '', recorded: false };
+  return { parts: [], text: step.text ?? (v ? dataText('tutorial', `${matchId}.${step.id}`, v.text) : ''), recorded: false };
 }
 
 export const hasVoicedTutorial = (matchId: string, guides: Record<string, () => VoicedGuide>) => matchId in guides && matchId in TV.matches;

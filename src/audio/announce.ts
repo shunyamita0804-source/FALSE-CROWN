@@ -5,6 +5,7 @@
  */
 import { availableAssets } from '../assets/registry';
 import table from '../data/announcer.json';
+import { dataText } from '../i18n/data';
 import { Sound } from './audio';
 
 interface Clip { file: string; text: string; gain: number }
@@ -16,7 +17,7 @@ const BASE = import.meta.env.BASE_URL;
 const REPEAT_GAP = 4000;
 const last = new Map<string, number>();
 
-export const announceText = (event: string): string | null => AN.lines[event]?.text ?? null;
+export const announceText = (event: string): string | null => (AN.lines[event] ? dataText('announcer', event, AN.lines[event].text) : null);
 
 export function hasAnnounce(event: string): boolean {
   const c = AN.lines[event];

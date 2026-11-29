@@ -7,6 +7,8 @@
  * - 関係の値は動かさない。同じ相手に 2 度目以降は「続きは会場で」の短い返事だけ（繰り返して親密度を上げられない）。
  */
 import data from '../data/gather_talk.json';
+import dataEn from '../locales/en/data/gather_talk.json';
+import { getLang } from '../i18n/i18n';
 import type { CharId, NpcId } from '../data/characters';
 import { NPC_BY_ID } from '../data/characters';
 import type { GameState } from './types';
@@ -17,6 +19,7 @@ import type { GatherState } from './gather';
 export type GatherMood = 'nervous' | 'confident' | 'observe' | 'joke' | 'lastGood' | 'lastBad' | 'pledge' | 'close' | 'wary' | 'prison' | 'again';
 type Table = Partial<Record<GatherMood, string[]>>;
 const T = data as unknown as Record<string, Table>;
+const TR: Partial<Record<string, Record<string, Table>>> = { en: dataEn as unknown as Record<string, Table> };
 
 /** 前の競技（メインか監獄で、いちばん新しいもの）での公開の順位。上位 1/3 なら good、下位 1/3 なら bad */
 export function lastResult(state: GameState, who: CharId): 'good' | 'bad' | null {
@@ -56,7 +59,8 @@ export function gatherMood(state: GameState, g: GatherState, npc: NpcId): Gather
 
 /** 一言を選ぶ（{name} は主人公の呼び名） */
 export function gatherLine(state: GameState, npc: NpcId, mood: GatherMood, heroName: string): string {
-  const lines = T[npc]?.[mood] ?? T.default[mood] ?? T.default.again ?? [''];
+  const tr = getLang() === 'ja' ? null : TR[getLang()];
+  const lines = tr?.[npc]?.[mood] ?? tr?.default?.[mood] ?? T[npc]?.[mood] ?? T.default[mood] ?? T.default.again ?? [''];
   const i = hashString(`${state.seed}:${state.day}:${npc}:${mood}:line`) % lines.length;
   return lines[i].replace(/\{name\}/g, heroName);
 }

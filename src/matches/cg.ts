@@ -18,6 +18,7 @@ import type { CharId } from '../data/characters';
 import type { Rng } from '../core/rng';
 import PROTO from '../data/day1_proto.json';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
+import { t } from '../i18n/i18n';
 
 export type Gate = 'red' | 'blue' | 'white';
 export const GATES: Gate[] = ['red', 'blue', 'white'];
@@ -28,6 +29,8 @@ export const CG_CONF = PROTO.gate;
 export const CG_ROUNDS = CG_CONF.rounds.length;
 /** 秒を「3分」「45秒」「1分30秒」の形に */
 export const durJa = (sec: number) => (sec >= 60 ? `${Math.floor(sec / 60)}分${sec % 60 ? `${sec % 60}秒` : ''}` : `${sec}秒`);
+/** 言語に合わせた時間の長さ（3分・3 min） */
+export const durText = (sec: number) => (sec >= 60 ? (sec % 60 ? t('dur.ms', { m: Math.floor(sec / 60), s: sec % 60 }) : t('dur.m', { m: Math.floor(sec / 60) })) : t('dur.s', { s: sec }));
 export const CONSULT_MS = CG_CONF.consultSec * 1000;
 export const DEFAULT_GATE = CG_CONF.defaultGate as Gate;
 
@@ -593,23 +596,14 @@ function viewOf(s: CgState, p: CharId | 'spectator'): CgView {
 
 export const CG: MatchEngine<CgState, CgMove, CgView> = {
   id: 'cg',
-  name: 'クラウン・ゲート',
+  get name() { return t('eng.cg.name'); },
   kind: 'main',
   minPlayers: 3,
   maxPlayers: 12,
-  summary: '赤・青・白の門を秘密に選ぶ。定員以内なら一人ずつ点数、超えればその門の全員が 0 点。白は人数無制限。',
-  rules: [
-    `全 ${CG_ROUNDS} ラウンド。各ラウンドで、赤・青・白の門のどれか 1 つを秘密に選びます。`,
-    '赤と青には定員があります。選んだ人数が定員以内なら、選んだ一人ずつが門の点数を得ます（山分けではありません）。',
-    '定員を超えると、その門を選んだ全員が 0 点です。白は人数の制限が無く、一人ずつ白の点数を得ます。',
-    '各ラウンドの定員と点数は、ホールに入る前に公開されます。そのラウンドの間は変わりません。',
-    `${durJa(CG_CONF.consultSec)}後に開始：それまでホールを歩き、参加者と話せます。行き先を聞く・協力を提案する・別の門を勧める、ができます。約束しても行動は強制されません。`,
-    'ホールのスクリーンを調べると、門を選ぶ画面が開きます。選んだ門は締切まで何度でも変えられ、画面を閉じても残ります。',
-    `締切までに選ばなかった人は「${DEFAULT_GATE === 'white' ? '白' : DEFAULT_GATE}」になります。全員の準備が整えば、締切を待たずに進みます。`,
-    '締切で全員の選択が確定してから、スクリーンで一斉に公開します。公開の途中で変えることはできません。',
-    `${CG_ROUNDS} ラウンドの合計点で順位を決めます。同点は、アセンブルパズルで決めた優先順位の上の人が上です。`,
-    'この競技の得点は、所持しているピースとは別です。',
-  ],
+  get summary() { return t('eng.cg.summary'); },
+  get rules() {
+    return t('eng.cg.rules', { rounds: CG_ROUNDS, consult: durText(CG_CONF.consultSec), gate: t(`cg.gate.${DEFAULT_GATE}`) }).split('\n');
+  },
   init(players, _rng: Rng, opts) {
     const pri = Array.isArray(opts?.priority) ? (opts!.priority as CharId[]).filter((x) => players.includes(x)) : [];
     const s: CgState = {
@@ -652,11 +646,11 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
     return out;
   },
   stage(s) {
-    const n = `第 ${s.round + 1} ラウンド / ${CG_ROUNDS}`;
-    if (s.phase === 'done') return { label: '終了' };
-    if (s.phase === 'brief') return { label: `${n}　条件` };
-    if (s.phase === 'reveal') return { label: `${n}　公開` };
-    return { label: `${n}　開始まで`, time: CONSULT_MS, hall: true };
+    const n = t('cg.roundN', { n: s.round + 1, max: CG_ROUNDS });
+    if (s.phase === 'done') return { label: t('match.done') };
+    if (s.phase === 'brief') return { label: t('eng.cg.stBrief', { n }) };
+    if (s.phase === 'reveal') return { label: t('eng.cg.stReveal', { n }) };
+    return { label: t('eng.cg.stTalk', { n }), time: CONSULT_MS, hall: true };
   },
   validate(s, p, m) {
     if (!m || s.phase === 'done' || !s.players.includes(p)) return false;

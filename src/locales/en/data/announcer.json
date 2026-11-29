@@ -1,0 +1,20 @@
+{
+ "_note": "announcer.json の英語（オブザーバーの声の字幕。声は日本語のまま）。",
+ "lines": {
+  "opening": "Ladies and gentlemen, welcome.",
+  "tournament_open": "FALSE CROWN now begins.",
+  "rules": "Now, let me explain the rules.",
+  "game_start": "Game, start.",
+  "game_end": "The game is over.",
+  "time_up": "Time is up.",
+  "results": "Now, the results.",
+  "victory": "Congratulations. A splendid victory.",
+  "prison_transfer": "Participants concerned, please move to the Prison Wing.",
+  "prison_start": "The Prison Match now begins.",
+  "elimination": "Unfortunately, you are eliminated from the tournament.",
+  "rescue_medal": "Will you use the Medal of Rescue?",
+  "curfew": "Today's activity time is over. Please return to your rooms.",
+  "final": "At last, the final battle.",
+  "champion": "Congratulations. You are the champion of this tournament."
+ }
+}

@@ -10,6 +10,7 @@ import type { Rng } from '../core/rng';
 import PROTO from '../data/day1_proto.json';
 import { coverage, freeCount, generate, solve, STAGE_SPECS, type Placement, type Puzzle } from './poly';
 import { skill, type AiCtx, type MatchEngine } from './types';
+import { t } from '../i18n/i18n';
 
 export const ASM = PROTO.assembly;
 export const ASM_ROUNDS = ASM.rounds.length;
@@ -166,19 +167,14 @@ function asmAi(v: AsmView, ctx: AiCtx): AsmMove {
 
 export const ASM_ENGINE: MatchEngine<AsmState, AsmMove, AsmView> = {
   id: 'asm',
-  name: 'アセンブルパズル',
+  get name() { return t('eng.asm.name'); },
   kind: 'main',
   minPlayers: 2,
   maxPlayers: 12,
-  summary: '同じ問題を全員で同時に解く個人戦。速く完成させるほど高得点。最終順位が大会中の同点時の優先順位になる。',
-  rules: [
-    `全 ${ASM_ROUNDS} ラウンドの個人戦です。全員に同じ問題が出され、同時に始めます。チーム・相談・ピースの消費はありません。`,
-    '枠の空いているマスを、配られたピースですべて埋めると完成です。ピースは 90 度ずつ回せます。裏返しはできません。',
-    `制限時間は ${ASM.rounds.map((r) => `${r.limitSec}`).join('・')} 秒。説明の間は計らず、盤面を操作できるようになってから計ります。時間は 0.1 秒単位です。`,
-    `完成：${ASM.completeBase} 点＋残り時間 0.1 秒ごとに ${ASM.perTenthLeft} 点。時間切れ：埋めたマスの割合 × ${ASM.partialMax} 点（切り捨て）。`,
-    '順位は 合計点 → 完成した問題数 → 完成までの合計時間（短い方）→ 第 3・第 2・第 1 ラウンドの得点 → 始めに公開した抽選順 の順に決めます。',
-    'この得点は本戦の得点・ピースには加わりません。最終順位は、大会中に同点になった時の優先順位として使います。',
-  ],
+  get summary() { return t('eng.asm.summary'); },
+  get rules() {
+    return t('eng.asm.rules', { rounds: ASM_ROUNDS, limits: ASM.rounds.map((r) => `${r.limitSec}`).join(t('eng.listSep')), base: ASM.completeBase, per: ASM.perTenthLeft, part: ASM.partialMax }).split('\n');
+  },
   init(players, rng: Rng) {
     const gens = ASM.rounds.map((r) => generate(rng, STAGE_SPECS[r.spec]));
     return {
@@ -198,10 +194,10 @@ export const ASM_ENGINE: MatchEngine<AsmState, AsmMove, AsmView> = {
     return s.players.filter((p) => !s.ready[p]);
   },
   stage(s) {
-    const n = `ラウンド ${s.round + 1} / ${ASM_ROUNDS}`;
-    if (s.phase === 'done') return { label: '最終順位' };
-    if (s.phase === 'brief') return { label: `${n}　準備` };
-    if (s.phase === 'result') return { label: `${n}　結果` };
+    const n = t('asm.roundN', { n: s.round + 1, max: ASM_ROUNDS });
+    if (s.phase === 'done') return { label: t('asm.final') };
+    if (s.phase === 'brief') return { label: t('eng.asm.stBrief', { n }) };
+    if (s.phase === 'result') return { label: t('eng.asm.stResult', { n }) };
     return { label: n, time: limitTenths(s.round) * 100 };
   },
   validate(s, p, m) {

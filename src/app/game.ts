@@ -27,6 +27,7 @@ import type { GameState, MatchSlot, Phase } from '../core/types';
 import { arrangeGroups, newStrategy, strategyEnabled, type StrategyState } from '../core/strategy';
 import type { CharId, NpcId } from '../data/characters';
 import storyJson from '../data/story_events.json';
+import { storyText } from '../i18n/data';
 import endingsJson from '../data/endings.json';
 import { t } from '../i18n/i18n';
 import { clampPhaseLeft, CLOCK, clockMinutes, crossed, fmtClock, phaseDuration, lifeSlot } from '../core/clock';
@@ -728,7 +729,7 @@ async function story(id: string, vars: Record<string, string> = {}, repeat = fal
   s.seen.push(key);
   save();
   const v = { player: s.hero.name, ...vars };
-  await G.ui.playStory(ev.lines.map((l) => ({ speaker: fill(l.speaker, v), text: fill(l.text, v) })), { bg });
+  await G.ui.playStory(ev.lines.map((l, i) => ({ speaker: fill(l.speaker, v), text: fill(storyText(ev.id, i, l.text), v) })), { bg });
 }
 
 // ---------------- フェーズ ----------------

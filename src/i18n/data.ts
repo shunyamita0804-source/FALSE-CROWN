@@ -1,0 +1,25 @@
+/**
+ * データ（src/data/*.json）に書かれた文章の翻訳。日本語の原文はデータ側に置いたまま、
+ * 各言語の訳を src/locales/<言語>/data/<表>.json の lines に「キー → 文」で置く。
+ * 訳の無いキーは日本語の原文をそのまま返す（日本語版を先に完成させ、英語は順に足していく）。
+ * 表を足す時は TABLES に登録し、呼ぶ所で dataText('表', キー, 原文) とする。
+ */
+import { getLang, type Lang } from './i18n';
+import enStory from '../locales/en/data/story.json';
+import enIntro from '../locales/en/data/intro.json';
+import enAnnouncer from '../locales/en/data/announcer.json';
+import enTutorial from '../locales/en/data/tutorial.json';
+
+type Table = { lines: Record<string, string> };
+const TABLES: Partial<Record<Lang, Record<string, Table>>> = {
+  en: { story: enStory as Table, intro: enIntro as Table, announcer: enAnnouncer as Table, tutorial: enTutorial as Table },
+};
+
+export function dataText(table: string, key: string, ja: string): string {
+  const lang = getLang();
+  if (lang === 'ja') return ja;
+  return TABLES[lang]?.[table]?.lines[key] ?? ja;
+}
+
+/** ストーリーの 1 行（出来事の id と行の番号で引く） */
+export const storyText = (eventId: string, i: number, ja: string): string => dataText('story', `${eventId}.${i}`, ja);

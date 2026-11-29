@@ -27,6 +27,7 @@ import { bgClueToTell, syncClues } from '../story/backgames';
 import { bust, icon, setBust } from './art';
 import { button, choose, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Layer } from './dom';
 import { pieces } from './screens';
+import { storyText } from '../i18n/data';
 import { gateLine, isProto, popularity, testTalk } from '../core/day1proto';
 import { BONDS, allianceOf, allianceVerdict, dueText, hasOverdueWith, heroLoans, joinAlliance, leaveAlliance, makeRequest, repayLoan, requestLabel, requestPrice, requestVerdict, requests, sameAlliance, type RequestKind } from '../core/bonds';
 import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
@@ -275,7 +276,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       if (st.kind === 'ready') {
         s.seen.push(st.ev.id);
         observeAttitude(s, npc, 6);
-        raw(st.ev.lines.map((l) => l.text).join('\n'), 'think');
+        raw(st.ev.lines.map((l, i) => storyText(st.ev.id, i, l.text)).join('\n'), 'think');
         return;
       }
       // 「まだ話す気がない（条件を満たしていない）」と「聞ける話を聞き終えた」を分けて伝える。条件の中身（信頼の値）は出さない
