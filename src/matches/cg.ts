@@ -11,7 +11,7 @@
  *
  * 会話（行き先を聞く・協力を提案する・別の門を勧める）は約束や発言として残るが、行動は強制しない。最終の選択は各自が行う。
  * 他人のまだ公開されていない選択は、どの view にも入れない（NPC も主人公も同じ）。
- * 順位は 5 ラウンドの合計点。同点はアセンブル・テストで決めた優先順位（init の opts.priority）。無ければ共通決定戦。
+ * 順位は 5 ラウンドの合計点。同点はアセンブルパズルで決めた優先順位（init の opts.priority）。無ければ共通決定戦。
  * 得点はこの競技の中だけのもの。所持ピースとは別。
  */
 import type { CharId } from '../data/characters';
@@ -98,7 +98,7 @@ export interface CgState {
   nextId: number;
   history: CgRoundResult[];
   totals: Record<string, number>;
-  /** 同点時の優先順位（アセンブル・テストの最終順位）。空なら共通決定戦 */
+  /** 同点時の優先順位（アセンブルパズルの最終順位）。空なら共通決定戦 */
   priority: CharId[];
 }
 
@@ -605,7 +605,7 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
     'ホールのスクリーンを調べると、門を選ぶ画面が開きます。選んだ門は締切まで何度でも変えられ、画面を閉じても残ります。',
     `締切までに選ばなかった人は「${DEFAULT_GATE === 'white' ? '白' : DEFAULT_GATE}」になります。全員の準備が整えば、締切を待たずに進みます。`,
     '締切で全員の選択が確定してから、スクリーンで一斉に公開します。公開の途中で変えることはできません。',
-    `${CG_ROUNDS} ラウンドの合計点で順位を決めます。同点は、アセンブル・テストで決めた優先順位の上の人が上です。`,
+    `${CG_ROUNDS} ラウンドの合計点で順位を決めます。同点は、アセンブルパズルで決めた優先順位の上の人が上です。`,
     'この競技の得点は、所持しているピースとは別です。',
   ],
   init(players, _rng: Rng, opts) {
@@ -749,7 +749,7 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
     return { ...s.totals };
   },
   ranking(s) {
-    // 同点はアセンブル・テストの優先順位（あれば全員が 1 人ずつに決まる。無ければ同点のまま共通決定戦へ）
+    // 同点はアセンブルパズルの優先順位（あれば全員が 1 人ずつに決まる。無ければ同点のまま共通決定戦へ）
     if (s.priority.length) return rowsOf(s).map((r) => [r.id]);
     return sortGroups(s.players, (p) => s.totals[p]);
   },

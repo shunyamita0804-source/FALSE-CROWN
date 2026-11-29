@@ -1,6 +1,6 @@
 // 新しい DAY1 を「はじめから」で DAY2 の朝まで画面で通す。npm run build の後に
 // sh scripts/with-preview.sh node scripts/check-newday1.cjs [写真の保存先]
-// 主人公の作成 → 開会式・自己紹介 → アセンブル・テスト 3 ラウンド → 交流の自由時間 → 集合 → クラウン・ゲートの説明 → 5 ラウンド
+// 主人公の作成 → 開会式・自己紹介 → アセンブルパズル 3 ラウンド → 交流の自由時間 → 集合 → クラウン・ゲートの説明 → 5 ラウンド
 // → 最終順位 → 結果・報酬（同点の注記）→ 棟分け → 自由時間 → 監獄マッチ／速報 → 夜 → DAY2 の朝。
 // 主人公の手（テストとゲートの門）は CPU と同じ考え方（__fcAuto）。自由時間の残りを縮める・会場への道順・寝台は開発版の参照を使う。
 // 第 4・第 5 ラウンドの公開、最終順位、結果、棟分け、DAY2 の朝で、はみ出しを確かめて写真を残す。
@@ -82,7 +82,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       seen.add('reward'); await page.waitForTimeout(800); await layout('reward');
       const txt = await page.locator('body').innerText();
       const ties = await page.evaluate(() => { const sc = window.__fc.G.state.today.mainScores ?? {}; const v = Object.values(sc); return v.length - new Set(v).size; });
-      check('結果の画面：同点があれば優先順位の注記が出る', ties === 0 || txt.includes('アセンブル・テストの優先順位'), `同点 ${ties}`);
+      check('結果の画面：同点があれば優先順位の注記が出る', ties === 0 || txt.includes('アセンブルパズルの優先順位'), `同点 ${ties}`);
     }
     if (s?.phase === 'house' && !seen.has('house')) { seen.add('house'); await page.waitForTimeout(800); await layout('house'); check('棟分けの後、主人公の棟が決まる', !!s.house, s.house); }
     // 競技の手：テストは CPU と同じ手、ゲートの相談では CPU と同じ門を選んでから準備完了

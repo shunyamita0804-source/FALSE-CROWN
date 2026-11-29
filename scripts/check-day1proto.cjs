@@ -1,7 +1,7 @@
-// DAY1 試作（アセンブル・テスト → 交流 → クラウン・ゲート）を画面の操作で確かめる。npm run build の後に
+// DAY1 試作（アセンブルパズル → 交流 → クラウン・ゲート）を画面の操作で確かめる。npm run build の後に
 // sh scripts/with-preview.sh node scripts/check-day1proto.cjs [写真の保存先]
-// 前半：開発者メニュー「DAY1 試作をアセンブル・テストから」→ 説明と練習 → 3 ラウンド（1：指でピースを置く、2：CPU と同じ手、3：時間切れ）
-//       → 最終順位 → 同点時の優先順位の保存 → 交流の自由時間の「テストの話」
+// 前半：開発者メニュー「DAY1 試作をアセンブルパズルから」→ 説明と練習 → 3 ラウンド（1：指でピースを置く、2：CPU と同じ手、3：時間切れ）
+//       → 最終順位 → 同点時の優先順位の保存 → 交流の自由時間の「パズルの話」
 // 後半：「DAY1 試作をクラウン・ゲートのルール説明から」→ 説明と練習 → 5 ラウンド
 //       （1：スクリーンで選ぶ・閉じて開き直す・聞く／提案（3 人）／勧める、2：選ばずに締切 → 白、3：途中で保存して再読み込み → つづきから）
 //       → 公開の演出 → 最終順位（同点は優先順位）→ 結果・報酬 → 棟分け
@@ -75,20 +75,24 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     }
   };
 
-  // ================= 前半：アセンブル・テスト =================
+  // ================= 前半：アセンブルパズル =================
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: 'DAY1 試作をアセンブル・テストから' }).tap(); await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: 'DAY1 試作をアセンブルパズルから' }).tap(); await page.waitForTimeout(1500);
   // ホールでの進行役の案内（台詞の枠を押して進める）→ スクリーンの演出 → 説明
-  for (let i = 0; i < 40 && !(await page.locator('.tut-text').count()); i++) {
+  for (let i = 0; i < 40 && !(await page.locator('.vt').count()); i++) {
     if (await page.locator('.dlg-box').count()) await page.locator('.dlg-box').first().tap().catch(() => {});
     else await tapIf(/^(次へ|OK|閉じる)$/);
     await page.waitForTimeout(400);
   }
-  await tutorial('asm');
+  // 説明（音声付き 6 ページ）の中身と練習は check-asm-intro.cjs で確かめる。ここでは飛ばす
+  await layout('asm_rules1');
+  check('アセンブルパズルの説明（音声付き）が開く', await page.locator('.vt').count() === 1);
+  await page.locator('.vt-skipall').first().tap().catch(() => {});
+  await page.waitForTimeout(1400);
   for (let i = 0; i < 20 && !(await slot()); i++) await page.waitForTimeout(300);
   let s = await slot();
-  check('テストの試合が始まる（アセンブル・テスト）', s && s.id === 'asm', JSON.stringify(s));
+  check('テストの試合が始まる（アセンブルパズル）', s && s.id === 'asm', JSON.stringify(s));
   const asmRounds = [];
   for (let r = 0; r < 3; r++) {
     // 説明（時間を計らない）
@@ -98,10 +102,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await tapIf(/^始める$/); await page.waitForTimeout(800);
     for (let i = 0; i < 20 && !(await page.locator('.pb-board').count()); i++) await page.waitForTimeout(300);
     if (r === 0) {
-      await layout('asm_solve', '.pb-board, .pb-slot, .asm-timebox, .layer button');
+      await layout('asm_solve', '.layer .pb-board, .layer .pb-slot, .asm-timebox, .layer button');
       // 主人公の手（CPU と同じ考え方の解）を、指でピースを置いて入力する
       let hint = null;
-      for (let k = 0; k < 6; k++) { hint = await page.evaluate(() => window.__fcHint?.()); if (hint?.placed?.length && await page.evaluate((n) => n === window.__fcSlot.state.puzzles[window.__fcSlot.state.round].pieces.length, hint.placed.length)) break; }
+      for (let k = 0; k < 20; k++) { await page.waitForTimeout(250); hint = await page.evaluate(() => window.__fcHint?.()); if (hint?.placed?.length && await page.evaluate((n) => n === window.__fcSlot.state.puzzles[window.__fcSlot.state.round].pieces.length, hint.placed.length)) break; }
       const data = await page.evaluate((placed) => { const st = window.__fcSlot.state; const rot = (c, r) => { const norm = (a) => { const mx = Math.min(...a.map((v) => v[0])), my = Math.min(...a.map((v) => v[1])); return a.map(([x, y]) => [x - mx, y - my]).sort((p, q) => p[1] - q[1] || p[0] - q[0]); }; let o = norm(c.map((v) => [...v])); for (let i = 0; i < r; i++) o = norm(o.map(([x, y]) => [-y, x])); return o; }; return placed.map((p) => ({ ...p, c: rot(st.puzzles[st.round].pieces[p.piece], p.rot)[0] })); }, hint.placed);
       for (const pl of data) {
         await page.locator(`.pb-slot[data-piece="${pl.piece}"]`).tap(); await page.waitForTimeout(60);
@@ -142,16 +146,16 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   for (let i = 0; i < 6 && (await page.locator('.dialog').count()); i++) { await tapIf(/^(OK|閉じる|次へ)$/); await page.waitForTimeout(400); }
   g = await gs();
   check('テストの後は交流の自由時間（本戦のルール説明より前）', g.phase === 'free' || g.phase === 'house' || g.phase === 'morning', g.phase);
-  // 交流の自由時間：NPC との会話に「テストの話」
+  // 交流の自由時間：NPC との会話に「パズルの話」
   const npc = await page.evaluate(() => { const s = window.__fc.G.state; return Object.keys(s.actors).find((x) => x !== 'hero' && s.actors[x].alive); });
   await page.evaluate((id) => { void window.__fc.G.ui.talkTo(id); }, npc); await page.waitForTimeout(800); await pump();
   const cmds = await page.locator('.talk-menu button').allInnerTexts().catch(() => []);
-  check('交流の自由時間の会話に「テストの話」がある', cmds.some((c) => c.includes('テストの話')), cmds.join('/'));
-  if (cmds.some((c) => c.includes('テストの話'))) {
-    await page.locator('.talk-menu button', { hasText: 'テストの話' }).first().tap(); await page.waitForTimeout(600);
+  check('交流の自由時間の会話に「パズルの話」がある', cmds.some((c) => c.includes('パズルの話')), cmds.join('/'));
+  if (cmds.some((c) => c.includes('パズルの話'))) {
+    await page.locator('.talk-menu button', { hasText: 'パズルの話' }).first().tap(); await page.waitForTimeout(600);
     await layout('free_testtalk');
     const said = await page.locator('.talk-box, .talk-text, .dialog').first().innerText().catch(() => '');
-    check('テストの話：成績に触れる一言が出る', said.length > 4, said.replace(/\s+/g, ' ').slice(0, 80));
+    check('パズルの話：成績に触れる一言が出る', said.length > 4, said.replace(/\s+/g, ' ').slice(0, 80));
   }
   await closeTalk();
 
@@ -316,7 +320,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await tapIf(/^結果へ進む$/); await page.waitForTimeout(1500);
   const resTxt = await page.locator('body').innerText();
   await layout('cg_result_notes');
-  check('結果の画面に、同点を優先順位で決めた注記が出る', ties === 0 || resTxt.includes('アセンブル・テストの優先順位でこの順'), resTxt.split('\n').filter((x) => x.includes('優先順位')).slice(0, 2).join(' | '));
+  check('結果の画面に、同点を優先順位で決めた注記が出る', ties === 0 || resTxt.includes('アセンブルパズルの優先順位でこの順'), resTxt.split('\n').filter((x) => x.includes('優先順位')).slice(0, 2).join(' | '));
   // 結果 → 報酬 → 棟分け
   for (let i = 0; i < 40; i++) {
     g = await gs();

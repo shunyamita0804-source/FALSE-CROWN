@@ -61,7 +61,16 @@ export interface VoicedStep {
 export interface VoicedGuide {
   name: string;
   steps: VoicedStep[];
+  /** 見出しに競技 ID を出さない（アセンブルパズル：見出しは名前だけ。2026-11-29 本人の指示） */
+  plainHead?: boolean;
 }
+
+/**
+ * 説明の段階が変わった時と閉じた時に知らせる（館内のスクリーンを説明に合わせて切り替えるため。ui/worldscreen.ts）。
+ * detail：{ matchId, step（段階 ID。閉じた時は null） }
+ */
+export const VT_STEP_EVENT = 'fc:vt-step';
+const notifyStep = (matchId: string, step: string | null) => window.dispatchEvent(new CustomEvent(VT_STEP_EVENT, { detail: { matchId, step } }));
 
 const SEEN_KEY = 'false-crown/tutorial-seen';
 const VOICE_OFF_KEY = 'false-crown/tutorial-voice-off';
@@ -189,6 +198,7 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       Sound.stopVoice();
       markSeen(matchId);
       closeLayer(layer);
+      notifyStep(matchId, null);
       resolve();
     };
 
@@ -296,7 +306,7 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       clear(head);
       append(head, [
         emblem(matchId, 'vt-emblem'),
-        h('span', { class: 'vt-id' }, `${matchId.toUpperCase()}　${g.name}`),
+        g.plainHead ? null : h('span', { class: 'vt-id' }, `${matchId.toUpperCase()}　${g.name}`),
         h('b', { class: 'vt-title' }, g.steps[idx].title),
         h('span', { class: 'tut-dots' }, g.steps.map((_, i) => h('i', { class: i === idx ? 'on' : i < idx ? 'past' : '' }))),
       ]);
@@ -345,6 +355,7 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       prompt.classList.remove('done');
       setBust(portrait, TV.speaker, poseOf(g.steps[idx].id));
       renderHead();
+      notifyStep(matchId, g.steps[idx].id);
       play();
     };
 

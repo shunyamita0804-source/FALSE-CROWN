@@ -63,7 +63,8 @@ export function validate(raw: string | null): { ok: true; state: GameState; save
     if (env.app !== 'false-crown') return { ok: false, error: 'FALSE CROWN のセーブデータではありません' };
     if (typeof env.data !== 'string' || hashString(env.data) !== env.sum) return { ok: false, error: 'データが破損しています' };
     if (env.version > SAVE_VERSION) return { ok: false, error: '新しいバージョンのセーブデータです' };
-    const state = migrate(JSON.parse(env.data) as GameState, env.version);
+    // 旧称（アセンブル・テスト）で残った記録の文は、今の名前に読み替える（2026-11-29 本人の指示）
+    const state = migrate(JSON.parse(env.data.split('アセンブル・テスト').join('アセンブルパズル')) as GameState, env.version);
     if (!state.actors?.hero || typeof state.day !== 'number' || !state.rng) return { ok: false, error: 'データの形式が不正です' };
     return { ok: true, state, savedAt: env.savedAt };
   } catch {

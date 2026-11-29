@@ -261,8 +261,8 @@ export interface GameState {
   cells?: Partial<Record<CharId, string>>;
   /** 個室の割り当て（world/rooms.ts。人物 → 寝起きする部屋）。古いセーブには無い */
   rooms?: Partial<Record<CharId, string>>;
-  /** DAY1 試作：アセンブル・テスト（core/day1proto.ts）。古いセーブ・試作の外には無い */
+  /** DAY1 試作：アセンブルパズル（core/day1proto.ts）。古いセーブ・試作の外には無い */
   assembly?: { slot: MatchSlot; done: boolean };
-  /** 大会中の同点時の優先順位（アセンブル・テストの最終順位、上位から）。古いセーブ・試作の外には無い */
+  /** 大会中の同点時の優先順位（アセンブルパズルの最終順位、上位から）。古いセーブ・試作の外には無い */
   tiePriority?: CharId[];
 }

@@ -1,4 +1,4 @@
-# シャワー 完成素材 v1 の取り込み（前室・男女の内部、v0.37.0、2026-11-29）
+# シャワー 完成素材 v1 の取り込み（前室・男女の内部、v0.38.0、2026-11-29）
 
 本人納品の `FALSE_CROWN_shower_complete_v1.zip`。README・制作記録・3 室の `placement.json`・`asset_manifest.csv`・`validation_report.json` は `docs/assets/shower/` に写した。絵は加工していない（表示の位置・重なり順だけ）。完成合成・確認画像（previews）、承認ラフ、主人公の参照画像はゲームに入れていない。
 

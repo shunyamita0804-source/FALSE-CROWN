@@ -21,7 +21,7 @@ import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, startMorning } from '../core/tournament';
 import { scheduleFor } from '../data/config';
 import { INTRO } from '../core/introduction';
-import { asmBriefing } from '../ui/asmbrief';
+import { asmBriefing, asmBriefingEnd, asmScreenOff } from '../ui/asmbrief';
 import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, splitByPriority, usesTiePriority } from '../core/day1proto';
 import type { GameState, MatchSlot, Phase } from '../core/types';
 import { arrangeGroups, newStrategy, strategyEnabled, type StrategyState } from '../core/strategy';
@@ -559,10 +559,9 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     await G.ui.showInspect(m === 'open' ? t('hall.gateOpen') : m === 'closed' ? denyReason(s, 'prison_cells') : t('hall.gateMoving'));
     return;
   }
-  // リビングのモニター：監獄マッチの間（生活棟側の 18:00〜19:00）だけ速報を映す
+  // リビングのモニター：監獄マッチのある日は、開催前・開催中（生活棟側の 18:00〜19:00）・終了後をスクリーンに映し、調べると拡大の窓を開く
   if (event === 'living_monitor') {
-    if (s.phase === 'watch' && s.broadcast && freeEnd) broadcastOpen();
-    else await G.ui.showInspect(t('bc.monitorIdle'));
+    if (!(freeEnd && broadcastOpen())) await G.ui.showInspect(t('bc.monitorIdle'));
     return;
   }
   // 寝台と机の出来事は、自分に割り当てられた個室でだけ起きる（他人の部屋では眺めるだけ）
@@ -712,7 +711,7 @@ async function banner(text: string): Promise<void> {
 }
 
 /**
- * DAY1 試作：アセンブル・テスト（core/day1proto.ts）。説明 → 3 ラウンド → 最終順位の発表。
+ * DAY1 試作：アセンブルパズル（core/day1proto.ts）。説明 → 3 ラウンド → 最終順位の発表。
  * 途中で閉じても、保存したテストの試合から続ける。最終順位は大会中の同点時の優先順位として保存する。
  */
 async function runAssembly(): Promise<void> {
@@ -721,8 +720,10 @@ async function runAssembly(): Promise<void> {
   Sound.bgm('match_main');
   if (!s.flags.asmRulesSeen) {
     // ホールで進行役の短い案内 → スクリーンに注目 → 拡大した説明画面（本人の指摘 2026-11-29）
-    if (s.actors.hero.pos.room === 'main_arena') { showField(true); await asmBriefing(); }
+    const inHall = s.actors.hero.pos.room === 'main_arena';
+    if (inHall) { showField(true); await asmBriefing(); }
     await G.ui.rulesScreen('asm', { prison: false });
+    if (inHall) await asmBriefingEnd();
     s.flags.asmRulesSeen = true;
     save();
   }
@@ -730,6 +731,7 @@ async function runAssembly(): Promise<void> {
   save();
   await G.ui.playMatch(slot);
   finishAssembly(s);
+  asmScreenOff();
   save();
   Sound.se('gong');
   await alertDialog(t('asm.afterTitle'), t('asm.afterText'), t('common.next'), true);
@@ -743,7 +745,7 @@ async function playAndRank(slot: MatchSlot): Promise<{ ranking: CharId[]; scores
   if (slot.players.includes('hero')) await G.ui.playMatch(slot);
   else runToEnd(s, slot);
   const notes: string[] = [];
-  // 同点：競技の主得点 → 既存の副得点（ここまでが engine.ranking）→ アセンブル・テストの優先順位（使える競技だけ）→ 今までの決定戦
+  // 同点：競技の主得点 → 既存の副得点（ここまでが engine.ranking）→ アセンブルパズルの優先順位（使える競技だけ）→ 今までの決定戦
   const prio = splitByPriority(s, slot.id, slot.kind, engine.ranking(slot.state));
   const scores = engine.scores(slot.state);
   const prioSplits = slot.id === 'cg' && usesTiePriority(s, slot.id, slot.kind) ? cgPrioritySplits(engine.ranking(slot.state).flat(), scores) : prio.splits;
