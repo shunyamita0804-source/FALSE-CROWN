@@ -448,7 +448,11 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
           const here = hero.pos.room === r.id;
           const ok = canEnter(s, 'hero', r.id);
           const n = Object.values(s.actors).filter((a) => a.alive && a.id !== 'hero' && a.pos.room === r.id && here).length;
-          return h('div', { class: `map-room${here ? ' here' : ''}${ok ? '' : ' locked'}` }, r.name, here ? h('small', null, t('map.here', { n })) : !ok ? h('small', null, t('map.locked')) : null);
+          // つながり：部屋の扉（maps.ts の doors）から作る。個室はまとめて 1 つ、外した部屋と見つけていない隠し部屋は出さない
+          const links = [...new Set(r.doors.filter((d) => !isRetired(d.to) && ROOMS[d.to] && (ROOMS[d.to].area !== 'secret' || !!s.flags[`visited_${d.to}`]) && (!d.lock || !!s.flags[d.lock]))
+            .map((d) => (isPrivateRoom(d.to) ? t('map.private') : ROOMS[d.to].name)))];
+          return h('div', { class: `map-room${here ? ' here' : ''}${ok ? '' : ' locked'}` }, r.name, here ? h('small', null, t('map.here', { n })) : !ok ? h('small', null, t('map.locked')) : null,
+            links.length ? h('small', { class: 'map-links' }, t('map.links', { rooms: links.join('・') })) : null);
         })));
       });
     }

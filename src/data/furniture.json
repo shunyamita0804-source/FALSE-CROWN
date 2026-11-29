@@ -1386,640 +1386,1071 @@
    "walkable": []
   },
   "dining": {
-   "bg": "maps/2f/dining",
+   "bg": "maps/3f/living",
    "props": [
     {
-     "id": "main_table",
-     "x": 650,
+     "id": "dining_table_01",
+     "x": 720,
      "y": 560,
-     "w": 620,
-     "h": 210,
-     "depth": 770,
-     "img": "props/redesign/dining_table_base",
-     "fg": {
-      "img": "props/redesign/dining_table_foreground",
-      "depth": 774
-     }
+     "w": 840,
+     "h": 255,
+     "img": "props/living/dining_table",
+     "depth": 735
     },
     {
-     "id": "d01",
-     "x": 678,
-     "y": 492,
-     "w": 94,
-     "h": 112,
-     "depth": 604,
-     "img": "props/redesign/chair_south_base",
+     "id": "dining_north_1",
+     "x": 785,
+     "y": 480,
+     "w": 100,
+     "h": 125,
+     "img": "props/living/chair_south_rear",
+     "depth": 589,
      "fg": {
-      "img": "props/redesign/chair_south_foreground",
-      "depth": 612
-     }
+      "img": "props/living/chair_south_foreground",
+      "depth": 591
+     },
+     "layered": true
     },
     {
-     "id": "d02",
-     "x": 795,
-     "y": 492,
-     "w": 94,
-     "h": 112,
-     "depth": 604,
-     "img": "props/redesign/chair_south_base",
+     "id": "dining_south_1",
+     "x": 785,
+     "y": 740,
+     "w": 100,
+     "h": 125,
+     "img": "props/living/chair_north_rear",
+     "depth": 824,
      "fg": {
-      "img": "props/redesign/chair_south_foreground",
-      "depth": 612
-     }
+      "img": "props/living/chair_north_foreground",
+      "depth": 826
+     },
+     "layered": true
     },
     {
-     "id": "d03",
-     "x": 913,
-     "y": 492,
-     "w": 94,
-     "h": 112,
-     "depth": 604,
-     "img": "props/redesign/chair_south_base",
+     "id": "dining_north_2",
+     "x": 925,
+     "y": 480,
+     "w": 100,
+     "h": 125,
+     "img": "props/living/chair_south_rear",
+     "depth": 589,
      "fg": {
-      "img": "props/redesign/chair_south_foreground",
-      "depth": 612
-     }
+      "img": "props/living/chair_south_foreground",
+      "depth": 591
+     },
+     "layered": true
     },
     {
-     "id": "d04",
-     "x": 1031,
-     "y": 492,
-     "w": 94,
-     "h": 112,
-     "depth": 604,
-     "img": "props/redesign/chair_south_base",
+     "id": "dining_south_2",
+     "x": 925,
+     "y": 740,
+     "w": 100,
+     "h": 125,
+     "img": "props/living/chair_north_rear",
+     "depth": 824,
      "fg": {
-      "img": "props/redesign/chair_south_foreground",
-      "depth": 612
-     }
+      "img": "props/living/chair_north_foreground",
+      "depth": 826
+     },
+     "layered": true
     },
     {
-     "id": "d05",
-     "x": 1148,
-     "y": 492,
-     "w": 94,
-     "h": 112,
-     "depth": 604,
-     "img": "props/redesign/chair_south_base",
+     "id": "dining_north_3",
+     "x": 1065,
+     "y": 480,
+     "w": 100,
+     "h": 125,
+     "img": "props/living/chair_south_rear",
+     "depth": 589,
      "fg": {
-      "img": "props/redesign/chair_south_foreground",
-      "depth": 612
-     }
+      "img": "props/living/chair_south_foreground",
+      "depth": 591
+     },
+     "layered": true
     },
     {
-     "id": "d06",
-     "x": 678,
-     "y": 744,
-     "w": 94,
-     "h": 112,
-     "depth": 856,
-     "img": "props/redesign/chair_north_base",
+     "id": "dining_south_3",
+     "x": 1065,
+     "y": 740,
+     "w": 100,
+     "h": 125,
+     "img": "props/living/chair_north_rear",
+     "depth": 824,
      "fg": {
-      "img": "props/redesign/chair_north_foreground",
-      "depth": 864
-     }
+      "img": "props/living/chair_north_foreground",
+      "depth": 826
+     },
+     "layered": true
     },
     {
-     "id": "d07",
-     "x": 795,
-     "y": 744,
-     "w": 94,
-     "h": 112,
-     "depth": 856,
-     "img": "props/redesign/chair_north_base",
+     "id": "dining_north_4",
+     "x": 1205,
+     "y": 480,
+     "w": 100,
+     "h": 125,
+     "img": "props/living/chair_south_rear",
+     "depth": 589,
      "fg": {
-      "img": "props/redesign/chair_north_foreground",
-      "depth": 864
-     }
+      "img": "props/living/chair_south_foreground",
+      "depth": 591
+     },
+     "layered": true
     },
     {
-     "id": "d08",
-     "x": 913,
-     "y": 744,
-     "w": 94,
-     "h": 112,
-     "depth": 856,
-     "img": "props/redesign/chair_north_base",
+     "id": "dining_south_4",
+     "x": 1205,
+     "y": 740,
+     "w": 100,
+     "h": 125,
+     "img": "props/living/chair_north_rear",
+     "depth": 824,
      "fg": {
-      "img": "props/redesign/chair_north_foreground",
-      "depth": 864
-     }
+      "img": "props/living/chair_north_foreground",
+      "depth": 826
+     },
+     "layered": true
     },
     {
-     "id": "d09",
-     "x": 1031,
-     "y": 744,
-     "w": 94,
-     "h": 112,
-     "depth": 856,
-     "img": "props/redesign/chair_north_base",
+     "id": "dining_north_5",
+     "x": 1345,
+     "y": 480,
+     "w": 100,
+     "h": 125,
+     "img": "props/living/chair_south_rear",
+     "depth": 589,
      "fg": {
-      "img": "props/redesign/chair_north_foreground",
-      "depth": 864
-     }
+      "img": "props/living/chair_south_foreground",
+      "depth": 591
+     },
+     "layered": true
     },
     {
-     "id": "d10",
-     "x": 1148,
-     "y": 744,
-     "w": 94,
-     "h": 112,
-     "depth": 856,
-     "img": "props/redesign/chair_north_base",
+     "id": "dining_south_5",
+     "x": 1345,
+     "y": 740,
+     "w": 100,
+     "h": 125,
+     "img": "props/living/chair_north_rear",
+     "depth": 824,
      "fg": {
-      "img": "props/redesign/chair_north_foreground",
-      "depth": 864
-     }
+      "img": "props/living/chair_north_foreground",
+      "depth": 826
+     },
+     "layered": true
     },
     {
-     "id": "d11",
-     "x": 570,
-     "y": 610,
-     "w": 94,
-     "h": 112,
-     "depth": 722,
-     "img": "props/redesign/chair_east_base",
+     "id": "dining_west",
+     "x": 600,
+     "y": 645,
+     "w": 112,
+     "h": 125,
+     "img": "props/living/chair_east_rear",
+     "depth": 754,
      "fg": {
-      "img": "props/redesign/chair_east_foreground",
-      "depth": 730
-     }
+      "img": "props/living/chair_east_foreground",
+      "depth": 756
+     },
+     "layered": true
     },
     {
-     "id": "d12",
-     "x": 1256,
-     "y": 610,
-     "w": 94,
-     "h": 112,
-     "depth": 722,
-     "img": "props/redesign/chair_west_base",
+     "id": "dining_east",
+     "x": 1570,
+     "y": 645,
+     "w": 112,
+     "h": 125,
+     "img": "props/living/chair_west_rear",
+     "depth": 754,
      "fg": {
-      "img": "props/redesign/chair_west_foreground",
-      "depth": 730
-     }
+      "img": "props/living/chair_west_foreground",
+      "depth": 756
+     },
+     "layered": true
+    },
+    {
+     "id": "sofa_1",
+     "x": 1990,
+     "y": 650,
+     "w": 580,
+     "h": 175,
+     "img": "props/living/sofa_north_rear",
+     "depth": 809,
+     "fg": {
+      "img": "props/living/sofa_north_foreground",
+      "depth": 811
+     },
+     "layered": true
+    },
+    {
+     "id": "coffee_table_1",
+     "x": 2105,
+     "y": 445,
+     "w": 350,
+     "h": 135,
+     "img": "props/living/coffee_table",
+     "depth": 570
+    },
+    {
+     "id": "sofa_2",
+     "x": 2720,
+     "y": 650,
+     "w": 580,
+     "h": 175,
+     "img": "props/living/sofa_north_rear",
+     "depth": 809,
+     "fg": {
+      "img": "props/living/sofa_north_foreground",
+      "depth": 811
+     },
+     "layered": true
+    },
+    {
+     "id": "coffee_table_2",
+     "x": 2835,
+     "y": 445,
+     "w": 350,
+     "h": 135,
+     "img": "props/living/coffee_table",
+     "depth": 570
+    },
+    {
+     "id": "reading_chair_left",
+     "x": 3420,
+     "y": 350,
+     "w": 150,
+     "h": 180,
+     "img": "props/living/reading_chair_east_rear",
+     "depth": 514,
+     "fg": {
+      "img": "props/living/reading_chair_east_foreground",
+      "depth": 516
+     },
+     "layered": true
+    },
+    {
+     "id": "reading_side_table_01",
+     "x": 3595,
+     "y": 350,
+     "w": 92,
+     "h": 170,
+     "img": "props/living/reading_side_table",
+     "depth": 510
+    },
+    {
+     "id": "reading_chair_right",
+     "x": 3720,
+     "y": 350,
+     "w": 150,
+     "h": 180,
+     "img": "props/living/reading_chair_west_rear",
+     "depth": 514,
+     "fg": {
+      "img": "props/living/reading_chair_west_foreground",
+      "depth": 516
+     },
+     "layered": true
     }
    ],
    "seats": [
     {
-     "id": "D01",
-     "prop": "d01",
+     "id": "dining_N1",
+     "prop": "dining_north_1",
      "hip": [
-      725.0,
-      553.6
+      835,
+      559
      ],
      "facing": "S",
      "a": [
-      725.0,
-      450
+      835,
+      449
      ],
-     "depth": 596
+     "exit": [
+      835,
+      449
+     ]
     },
     {
-     "id": "D02",
-     "prop": "d02",
+     "id": "dining_S1",
+     "prop": "dining_south_1",
      "hip": [
-      842.0,
-      553.6
+      835,
+      780
+     ],
+     "facing": "N",
+     "a": [
+      835,
+      918
+     ],
+     "exit": [
+      835,
+      918
+     ]
+    },
+    {
+     "id": "dining_N2",
+     "prop": "dining_north_2",
+     "hip": [
+      975,
+      559
      ],
      "facing": "S",
      "a": [
-      842.0,
-      450
+      975,
+      449
      ],
-     "depth": 596
+     "exit": [
+      975,
+      449
+     ]
     },
     {
-     "id": "D03",
-     "prop": "d03",
+     "id": "dining_S2",
+     "prop": "dining_south_2",
      "hip": [
-      960.0,
-      553.6
+      975,
+      780
+     ],
+     "facing": "N",
+     "a": [
+      975,
+      918
+     ],
+     "exit": [
+      975,
+      918
+     ]
+    },
+    {
+     "id": "dining_N3",
+     "prop": "dining_north_3",
+     "hip": [
+      1115,
+      559
      ],
      "facing": "S",
      "a": [
-      960.0,
-      450
+      1115,
+      449
      ],
-     "depth": 596
+     "exit": [
+      1115,
+      449
+     ]
     },
     {
-     "id": "D04",
-     "prop": "d04",
+     "id": "dining_S3",
+     "prop": "dining_south_3",
      "hip": [
-      1078.0,
-      553.6
+      1115,
+      780
+     ],
+     "facing": "N",
+     "a": [
+      1115,
+      918
+     ],
+     "exit": [
+      1115,
+      918
+     ]
+    },
+    {
+     "id": "dining_N4",
+     "prop": "dining_north_4",
+     "hip": [
+      1255,
+      559
      ],
      "facing": "S",
      "a": [
-      1078.0,
-      450
+      1255,
+      449
      ],
-     "depth": 596
+     "exit": [
+      1255,
+      449
+     ]
     },
     {
-     "id": "D05",
-     "prop": "d05",
+     "id": "dining_S4",
+     "prop": "dining_south_4",
      "hip": [
-      1195.0,
-      553.6
+      1255,
+      780
+     ],
+     "facing": "N",
+     "a": [
+      1255,
+      918
+     ],
+     "exit": [
+      1255,
+      918
+     ]
+    },
+    {
+     "id": "dining_N5",
+     "prop": "dining_north_5",
+     "hip": [
+      1395,
+      559
      ],
      "facing": "S",
      "a": [
-      1195.0,
-      450
+      1395,
+      449
      ],
-     "depth": 596
+     "exit": [
+      1395,
+      449
+     ]
     },
     {
-     "id": "D06",
-     "prop": "d06",
+     "id": "dining_S5",
+     "prop": "dining_south_5",
      "hip": [
-      725.0,
-      805.6
+      1395,
+      780
      ],
      "facing": "N",
      "a": [
-      725.0,
-      891
+      1395,
+      918
      ],
-     "depth": 848
+     "exit": [
+      1395,
+      918
+     ]
     },
     {
-     "id": "D07",
-     "prop": "d07",
+     "id": "dining_W",
+     "prop": "dining_west",
      "hip": [
-      842.0,
-      805.6
-     ],
-     "facing": "N",
-     "a": [
-      842.0,
-      891
-     ],
-     "depth": 848
-    },
-    {
-     "id": "D08",
-     "prop": "d08",
-     "hip": [
-      960.0,
-      805.6
-     ],
-     "facing": "N",
-     "a": [
-      960.0,
-      891
-     ],
-     "depth": 848
-    },
-    {
-     "id": "D09",
-     "prop": "d09",
-     "hip": [
-      1078.0,
-      805.6
-     ],
-     "facing": "N",
-     "a": [
-      1078.0,
-      891
-     ],
-     "depth": 848
-    },
-    {
-     "id": "D10",
-     "prop": "d10",
-     "hip": [
-      1195.0,
-      805.6
-     ],
-     "facing": "N",
-     "a": [
-      1195.0,
-      891
-     ],
-     "depth": 848
-    },
-    {
-     "id": "D11",
-     "prop": "d11",
-     "hip": [
-      617.0,
-      671.6
+      672,
+      720
      ],
      "facing": "E",
      "a": [
-      530,
-      671.6
+      550,
+      745
      ],
-     "depth": 714
+     "exit": [
+      550,
+      800
+     ]
     },
     {
-     "id": "D12",
-     "prop": "d12",
+     "id": "dining_E",
+     "prop": "dining_east",
      "hip": [
-      1303.0,
-      671.6
+      1610,
+      720
      ],
      "facing": "W",
      "a": [
-      1390,
-      671.6
+      1730,
+      745
      ],
-     "depth": 714
+     "exit": [
+      1730,
+      800
+     ]
+    },
+    {
+     "id": "sofa_1_1",
+     "prop": "sofa_1",
+     "hip": [
+      2100,
+      714
+     ],
+     "facing": "N",
+     "a": [
+      2100,
+      620
+     ],
+     "exit": [
+      2100,
+      620
+     ]
+    },
+    {
+     "id": "sofa_1_2",
+     "prop": "sofa_1",
+     "hip": [
+      2280,
+      714
+     ],
+     "facing": "N",
+     "a": [
+      2280,
+      620
+     ],
+     "exit": [
+      2280,
+      620
+     ]
+    },
+    {
+     "id": "sofa_1_3",
+     "prop": "sofa_1",
+     "hip": [
+      2460,
+      714
+     ],
+     "facing": "N",
+     "a": [
+      2460,
+      620
+     ],
+     "exit": [
+      2460,
+      620
+     ]
+    },
+    {
+     "id": "sofa_2_1",
+     "prop": "sofa_2",
+     "hip": [
+      2830,
+      714
+     ],
+     "facing": "N",
+     "a": [
+      2830,
+      620
+     ],
+     "exit": [
+      2830,
+      620
+     ]
+    },
+    {
+     "id": "sofa_2_2",
+     "prop": "sofa_2",
+     "hip": [
+      3010,
+      714
+     ],
+     "facing": "N",
+     "a": [
+      3010,
+      620
+     ],
+     "exit": [
+      3010,
+      620
+     ]
+    },
+    {
+     "id": "sofa_2_3",
+     "prop": "sofa_2",
+     "hip": [
+      3190,
+      714
+     ],
+     "facing": "N",
+     "a": [
+      3190,
+      620
+     ],
+     "exit": [
+      3190,
+      620
+     ]
+    },
+    {
+     "id": "reading_left",
+     "prop": "reading_chair_left",
+     "hip": [
+      3495,
+      458
+     ],
+     "facing": "S",
+     "a": [
+      3495,
+      590
+     ],
+     "exit": [
+      3495,
+      590
+     ]
+    },
+    {
+     "id": "reading_right",
+     "prop": "reading_chair_right",
+     "hip": [
+      3795,
+      458
+     ],
+     "facing": "S",
+     "a": [
+      3795,
+      590
+     ],
+     "exit": [
+      3795,
+      590
+     ]
     }
    ],
    "colliders": [
     {
-     "id": "main_table",
+     "id": "dining_table_01",
      "poly": [
       [
-       658.0,
-       570.0
+       735.0,
+       602.0
       ],
       [
-       1262.0,
-       570.0
+       1545.0,
+       602.0
       ],
       [
-       1262.0,
-       750.0
+       1545.0,
+       757.0
       ],
       [
-       658.0,
-       750.0
+       735.0,
+       757.0
       ]
      ]
     },
     {
-     "id": "d01",
+     "id": "dining_table_01_1",
      "poly": [
       [
-       690.0,
-       564.8
+       735.0,
+       757.0
       ],
       [
-       760.0,
-       564.8
+       770.0,
+       757.0
       ],
       [
-       760.0,
-       596.2
+       770.0,
+       815.0
       ],
       [
-       690.0,
-       596.2
+       735.0,
+       815.0
       ]
      ]
     },
     {
-     "id": "d02",
+     "id": "dining_table_01_2",
      "poly": [
       [
-       807.0,
-       564.8
+       1510.0,
+       757.0
       ],
       [
-       877.0,
-       564.8
+       1545.0,
+       757.0
       ],
       [
-       877.0,
-       596.2
+       1545.0,
+       815.0
       ],
       [
-       807.0,
-       596.2
+       1510.0,
+       815.0
       ]
      ]
     },
     {
-     "id": "d03",
+     "id": "dining_north_1",
      "poly": [
       [
-       925.0,
-       564.8
+       792.0,
+       552.0
       ],
       [
-       995.0,
-       564.8
+       878.0,
+       552.0
       ],
       [
-       995.0,
-       596.2
+       878.0,
+       605.0
       ],
       [
-       925.0,
-       596.2
+       792.0,
+       605.0
       ]
      ]
     },
     {
-     "id": "d04",
+     "id": "dining_south_1",
      "poly": [
       [
-       1043.0,
-       564.8
+       792.0,
+       795.0
       ],
       [
-       1113.0,
-       564.8
+       878.0,
+       795.0
       ],
       [
-       1113.0,
-       596.2
+       878.0,
+       865.0
       ],
       [
-       1043.0,
-       596.2
+       792.0,
+       865.0
       ]
      ]
     },
     {
-     "id": "d05",
+     "id": "dining_north_2",
      "poly": [
       [
-       1160.0,
-       564.8
+       932.0,
+       552.0
       ],
       [
-       1230.0,
-       564.8
+       1018.0,
+       552.0
       ],
       [
-       1230.0,
-       596.2
+       1018.0,
+       605.0
       ],
       [
-       1160.0,
-       596.2
+       932.0,
+       605.0
       ]
      ]
     },
     {
-     "id": "d06",
+     "id": "dining_south_2",
      "poly": [
       [
-       690.0,
-       816.8
+       932.0,
+       795.0
       ],
       [
-       760.0,
-       816.8
+       1018.0,
+       795.0
       ],
       [
-       760.0,
-       848.2
+       1018.0,
+       865.0
       ],
       [
-       690.0,
-       848.2
+       932.0,
+       865.0
       ]
      ]
     },
     {
-     "id": "d07",
+     "id": "dining_north_3",
      "poly": [
       [
-       807.0,
-       816.8
+       1072.0,
+       552.0
       ],
       [
-       877.0,
-       816.8
+       1158.0,
+       552.0
       ],
       [
-       877.0,
-       848.2
+       1158.0,
+       605.0
       ],
       [
-       807.0,
-       848.2
+       1072.0,
+       605.0
       ]
      ]
     },
     {
-     "id": "d08",
+     "id": "dining_south_3",
      "poly": [
       [
-       925.0,
-       816.8
+       1072.0,
+       795.0
       ],
       [
-       995.0,
-       816.8
+       1158.0,
+       795.0
       ],
       [
-       995.0,
-       848.2
+       1158.0,
+       865.0
       ],
       [
-       925.0,
-       848.2
+       1072.0,
+       865.0
       ]
      ]
     },
     {
-     "id": "d09",
+     "id": "dining_north_4",
      "poly": [
       [
-       1043.0,
-       816.8
+       1212.0,
+       552.0
       ],
       [
-       1113.0,
-       816.8
+       1298.0,
+       552.0
       ],
       [
-       1113.0,
-       848.2
+       1298.0,
+       605.0
       ],
       [
-       1043.0,
-       848.2
+       1212.0,
+       605.0
       ]
      ]
     },
     {
-     "id": "d10",
+     "id": "dining_south_4",
      "poly": [
       [
-       1160.0,
-       816.8
+       1212.0,
+       795.0
       ],
       [
-       1230.0,
-       816.8
+       1298.0,
+       795.0
       ],
       [
-       1230.0,
-       848.2
+       1298.0,
+       865.0
       ],
       [
-       1160.0,
-       848.2
+       1212.0,
+       865.0
       ]
      ]
     },
     {
-     "id": "d11",
+     "id": "dining_north_5",
      "poly": [
       [
-       582.0,
-       682.8
+       1352.0,
+       552.0
       ],
       [
-       652.0,
-       682.8
+       1438.0,
+       552.0
       ],
       [
-       652.0,
-       714.2
+       1438.0,
+       605.0
       ],
       [
-       582.0,
-       714.2
+       1352.0,
+       605.0
       ]
      ]
     },
     {
-     "id": "d12",
+     "id": "dining_south_5",
      "poly": [
       [
-       1268.0,
-       682.8
+       1352.0,
+       795.0
       ],
       [
-       1338.0,
-       682.8
+       1438.0,
+       795.0
       ],
       [
-       1338.0,
-       714.2
+       1438.0,
+       865.0
       ],
       [
-       1268.0,
-       714.2
+       1352.0,
+       865.0
       ]
      ]
     },
     {
-     "id": "buffet",
+     "id": "dining_west",
      "poly": [
       [
-       675.0,
-       220.0
+       615.0,
+       707.0
       ],
       [
-       1250.0,
-       220.0
+       705.0,
+       707.0
       ],
       [
-       1250.0,
-       340.0
+       705.0,
+       770.0
       ],
       [
-       675.0,
-       340.0
+       615.0,
+       770.0
+      ]
+     ]
+    },
+    {
+     "id": "dining_east",
+     "poly": [
+      [
+       1577.0,
+       707.0
+      ],
+      [
+       1667.0,
+       707.0
+      ],
+      [
+       1667.0,
+       770.0
+      ],
+      [
+       1577.0,
+       770.0
+      ]
+     ]
+    },
+    {
+     "id": "sofa_1",
+     "poly": [
+      [
+       2002.0,
+       709.0
+      ],
+      [
+       2558.0,
+       709.0
+      ],
+      [
+       2558.0,
+       825.0
+      ],
+      [
+       2002.0,
+       825.0
+      ]
+     ]
+    },
+    {
+     "id": "coffee_table_1",
+     "poly": [
+      [
+       2117.0,
+       500.0
+      ],
+      [
+       2443.0,
+       500.0
+      ],
+      [
+       2443.0,
+       580.0
+      ],
+      [
+       2117.0,
+       580.0
+      ]
+     ]
+    },
+    {
+     "id": "sofa_2",
+     "poly": [
+      [
+       2732.0,
+       709.0
+      ],
+      [
+       3288.0,
+       709.0
+      ],
+      [
+       3288.0,
+       825.0
+      ],
+      [
+       2732.0,
+       825.0
+      ]
+     ]
+    },
+    {
+     "id": "coffee_table_2",
+     "poly": [
+      [
+       2847.0,
+       500.0
+      ],
+      [
+       3173.0,
+       500.0
+      ],
+      [
+       3173.0,
+       580.0
+      ],
+      [
+       2847.0,
+       580.0
+      ]
+     ]
+    },
+    {
+     "id": "reading_chair_left",
+     "poly": [
+      [
+       3432.0,
+       448.0
+      ],
+      [
+       3558.0,
+       448.0
+      ],
+      [
+       3558.0,
+       530.0
+      ],
+      [
+       3432.0,
+       530.0
+      ]
+     ]
+    },
+    {
+     "id": "reading_side_table_01",
+     "poly": [
+      [
+       3604.0,
+       467.0
+      ],
+      [
+       3678.0,
+       467.0
+      ],
+      [
+       3678.0,
+       515.0
+      ],
+      [
+       3604.0,
+       515.0
+      ]
+     ]
+    },
+    {
+     "id": "reading_chair_right",
+     "poly": [
+      [
+       3732.0,
+       448.0
+      ],
+      [
+       3858.0,
+       448.0
+      ],
+      [
+       3858.0,
+       530.0
+      ],
+      [
+       3732.0,
+       530.0
       ]
      ]
     }
@@ -2028,82 +2459,705 @@
    "anchors": [],
    "exits": [
     {
-     "id": "south",
+     "id": "game_hall",
      "poly": [
       [
-       885.0,
-       1130.0
+       145.0,
+       350.0
       ],
       [
-       1040.0,
-       1130.0
+       515.0,
+       350.0
       ],
       [
-       1040.0,
-       1280.0
+       515.0,
+       425.0
       ],
       [
-       885.0,
-       1280.0
+       145.0,
+       425.0
       ]
      ],
      "a": [
-      960,
-      1050
+      330,
+      455
+     ],
+     "apron": [
+      [
+       125.0,
+       405.0
+      ],
+      [
+       545.0,
+       405.0
+      ],
+      [
+       545.0,
+       510.0
+      ],
+      [
+       125.0,
+       510.0
+      ]
+     ],
+     "label": "ゲームホール",
+     "destination": "game_hall"
+    },
+    {
+     "id": "private_corridor",
+     "poly": [
+      [
+       0.0,
+       460.0
+      ],
+      [
+       95.0,
+       460.0
+      ],
+      [
+       95.0,
+       695.0
+      ],
+      [
+       0.0,
+       695.0
+      ]
+     ],
+     "a": [
+      190,
+      590
+     ],
+     "apron": [
+      [
+       95.0,
+       445.0
+      ],
+      [
+       355.0,
+       445.0
+      ],
+      [
+       355.0,
+       715.0
+      ],
+      [
+       95.0,
+       715.0
+      ]
+     ],
+     "label": "各個室への廊下",
+     "destination": "private_room_corridor"
+    },
+    {
+     "id": "talk_room",
+     "poly": [
+      [
+       565.0,
+       974.0
+      ],
+      [
+       750.0,
+       974.0
+      ],
+      [
+       750.0,
+       1152.0
+      ],
+      [
+       565.0,
+       1152.0
+      ]
+     ],
+     "a": [
+      657,
+      934
+     ],
+     "apron": [
+      [
+       535.0,
+       878.0
+      ],
+      [
+       775.0,
+       878.0
+      ],
+      [
+       775.0,
+       974.0
+      ],
+      [
+       535.0,
+       974.0
+      ]
+     ],
+     "label": "談話室",
+     "destination": "talk_room"
+    },
+    {
+     "id": "study",
+     "poly": [
+      [
+       1170.0,
+       974.0
+      ],
+      [
+       1345.0,
+       974.0
+      ],
+      [
+       1345.0,
+       1152.0
+      ],
+      [
+       1170.0,
+       1152.0
+      ]
+     ],
+     "a": [
+      1257,
+      934
+     ],
+     "apron": [
+      [
+       1145.0,
+       878.0
+      ],
+      [
+       1370.0,
+       878.0
+      ],
+      [
+       1370.0,
+       974.0
+      ],
+      [
+       1145.0,
+       974.0
+      ]
+     ],
+     "label": "書斎",
+     "destination": "study"
+    },
+    {
+     "id": "entrance",
+     "poly": [
+      [
+       1915.0,
+       974.0
+      ],
+      [
+       2255.0,
+       974.0
+      ],
+      [
+       2255.0,
+       1152.0
+      ],
+      [
+       1915.0,
+       1152.0
+      ]
+     ],
+     "a": [
+      2085,
+      934
+     ],
+     "apron": [
+      [
+       1870.0,
+       866.0
+      ],
+      [
+       2300.0,
+       866.0
+      ],
+      [
+       2300.0,
+       974.0
+      ],
+      [
+       1870.0,
+       974.0
+      ]
+     ],
+     "label": "エントランス",
+     "destination": "entrance"
+    },
+    {
+     "id": "games_room",
+     "poly": [
+      [
+       3060.0,
+       974.0
+      ],
+      [
+       3240.0,
+       974.0
+      ],
+      [
+       3240.0,
+       1152.0
+      ],
+      [
+       3060.0,
+       1152.0
+      ]
+     ],
+     "a": [
+      3150,
+      934
+     ],
+     "apron": [
+      [
+       3030.0,
+       865.0
+      ],
+      [
+       3270.0,
+       865.0
+      ],
+      [
+       3270.0,
+       974.0
+      ],
+      [
+       3030.0,
+       974.0
+      ]
+     ],
+     "label": "遊戯室",
+     "destination": "games_room"
+    },
+    {
+     "id": "toilet",
+     "poly": [
+      [
+       3990.0,
+       285.0
+      ],
+      [
+       4096.0,
+       285.0
+      ],
+      [
+       4096.0,
+       545.0
+      ],
+      [
+       3990.0,
+       545.0
+      ]
+     ],
+     "a": [
+      3925,
+      490
+     ],
+     "apron": [
+      [
+       3880.0,
+       420.0
+      ],
+      [
+       3990.0,
+       420.0
+      ],
+      [
+       3990.0,
+       590.0
+      ],
+      [
+       3880.0,
+       590.0
+      ]
+     ],
+     "label": "トイレ",
+     "destination": "toilet_vestibule"
+    },
+    {
+     "id": "shower",
+     "poly": [
+      [
+       3990.0,
+       590.0
+      ],
+      [
+       4096.0,
+       590.0
+      ],
+      [
+       4096.0,
+       870.0
+      ],
+      [
+       3990.0,
+       870.0
+      ]
+     ],
+     "a": [
+      3925,
+      760
+     ],
+     "apron": [
+      [
+       3880.0,
+       625.0
+      ],
+      [
+       3990.0,
+       625.0
+      ],
+      [
+       3990.0,
+       875.0
+      ],
+      [
+       3880.0,
+       875.0
+      ]
+     ],
+     "label": "シャワー室",
+     "destination": "shower_vestibule"
+    }
+   ],
+   "walkable": [
+    [
+     [
+      80.0,
+      405.0
+     ],
+     [
+      4016.0,
+      405.0
+     ],
+     [
+      4016.0,
+      980.0
+     ],
+     [
+      80.0,
+      980.0
+     ]
+    ],
+    [
+     [
+      145.0,
+      350.0
+     ],
+     [
+      515.0,
+      350.0
+     ],
+     [
+      515.0,
+      450.0
+     ],
+     [
+      145.0,
+      450.0
+     ]
+    ],
+    [
+     [
+      0.0,
+      460.0
+     ],
+     [
+      130.0,
+      460.0
+     ],
+     [
+      130.0,
+      695.0
+     ],
+     [
+      0.0,
+      695.0
+     ]
+    ],
+    [
+     [
+      565.0,
+      940.0
+     ],
+     [
+      750.0,
+      940.0
+     ],
+     [
+      750.0,
+      1152.0
+     ],
+     [
+      565.0,
+      1152.0
+     ]
+    ],
+    [
+     [
+      1170.0,
+      940.0
+     ],
+     [
+      1345.0,
+      940.0
+     ],
+     [
+      1345.0,
+      1152.0
+     ],
+     [
+      1170.0,
+      1152.0
+     ]
+    ],
+    [
+     [
+      1915.0,
+      940.0
+     ],
+     [
+      2255.0,
+      940.0
+     ],
+     [
+      2255.0,
+      1152.0
+     ],
+     [
+      1915.0,
+      1152.0
+     ]
+    ],
+    [
+     [
+      3060.0,
+      940.0
+     ],
+     [
+      3240.0,
+      940.0
+     ],
+     [
+      3240.0,
+      1152.0
+     ],
+     [
+      3060.0,
+      1152.0
+     ]
+    ],
+    [
+     [
+      3950.0,
+      285.0
+     ],
+     [
+      4096.0,
+      285.0
+     ],
+     [
+      4096.0,
+      545.0
+     ],
+     [
+      3950.0,
+      545.0
+     ]
+    ],
+    [
+     [
+      3950.0,
+      590.0
+     ],
+     [
+      4096.0,
+      590.0
+     ],
+     [
+      4096.0,
+      870.0
+     ],
+     [
+      3950.0,
+      870.0
+     ]
+    ]
+   ],
+   "fixed": [
+    {
+     "id": "fixed_buffet_and_back_wall",
+     "poly": [
+      [
+       560.0,
+       0.0
+      ],
+      [
+       1830.0,
+       0.0
+      ],
+      [
+       1830.0,
+       410.0
+      ],
+      [
+       560.0,
+       410.0
+      ]
      ]
     },
     {
-     "id": "north_west",
+     "id": "screen_wall",
      "poly": [
       [
-       58.0,
-       60.0
+       1830.0,
+       0.0
       ],
       [
-       178.0,
-       60.0
+       3400.0,
+       0.0
       ],
       [
-       178.0,
-       270.0
+       3400.0,
+       392.0
       ],
       [
-       58.0,
-       270.0
+       1830.0,
+       392.0
       ]
-     ],
-     "a": [
-      118,
-      355
-     ]
-    },
-    {
-     "id": "north_east",
-     "poly": [
-      [
-       1742.0,
-       60.0
-      ],
-      [
-       1862.0,
-       60.0
-      ],
-      [
-       1862.0,
-       270.0
-      ],
-      [
-       1742.0,
-       270.0
-      ]
-     ],
-     "a": [
-      1802,
-      355
      ]
     }
    ],
-   "walkable": []
+   "board": {
+    "x": 2280,
+    "y": 84,
+    "width": 910,
+    "height": 233
+   },
+   "seatedOffPath": true,
+   "noWait": [
+    {
+     "id": "sofa_center",
+     "poly": [
+      [
+       2570.0,
+       585.0
+      ],
+      [
+       2720.0,
+       585.0
+      ],
+      [
+       2720.0,
+       915.0
+      ],
+      [
+       2570.0,
+       915.0
+      ]
+     ]
+    },
+    {
+     "id": "sofa_back",
+     "poly": [
+      [
+       1810.0,
+       835.0
+      ],
+      [
+       3520.0,
+       835.0
+      ],
+      [
+       3520.0,
+       960.0
+      ],
+      [
+       1810.0,
+       960.0
+      ]
+     ]
+    },
+    {
+     "id": "lounge_right",
+     "poly": [
+      [
+       3875.0,
+       430.0
+      ],
+      [
+       3990.0,
+       430.0
+      ],
+      [
+       3990.0,
+       905.0
+      ],
+      [
+       3875.0,
+       905.0
+      ]
+     ]
+    },
+    {
+     "id": "center_between_zones",
+     "poly": [
+      [
+       1690.0,
+       430.0
+      ],
+      [
+       1830.0,
+       430.0
+      ],
+      [
+       1830.0,
+       920.0
+      ],
+      [
+       1690.0,
+       920.0
+      ]
+     ]
+    }
+   ],
+   "queues": [
+    {
+     "id": "shared_service_waiting",
+     "poly": [
+      [
+       560.0,
+       450.0
+      ],
+      [
+       720.0,
+       450.0
+      ],
+      [
+       720.0,
+       620.0
+      ],
+      [
+       560.0,
+       620.0
+      ]
+     ],
+     "points": [
+      [
+       620,
+       470
+      ],
+      [
+       620,
+       535
+      ],
+      [
+       620,
+       600
+      ]
+     ],
+     "capacity": 3
+    }
+   ]
   },
   "entrance": {
    "bg": "maps/1f/entrance",

@@ -2,6 +2,9 @@
 """建物改修の納品物（第1〜3部）を取り込み、1 つの形にそろえる。
 使い方: python3 -I scripts/import-redesign.py <第1部のフォルダ> <第2部のフォルダ> <第3部のフォルダ> [追加の納品のフォルダ…]
       python3 -I scripts/import-redesign.py --add <追加の納品のフォルダ…>
+      python3 -I scripts/import-redesign.py --living <リビング完成素材のフォルダ>
+- --living は、リビング完成素材（FALSE_CROWN_living_complete_v2。schema_version 1.0 の placement.json）を部屋 dining として取り込む
+  （背景は public/assets/maps/3f/living.png、家具は public/assets/props/living/。docs/living.md）
 - --add は、いまの src/data/furniture.json に追加の納品だけを足す（同じ mapId の部屋は置き換える。第1〜3部の元のフォルダが手元に無くてよい）
 - 追加の納品（生活棟の個室など）は、第3部と同じ形の placement.json で受け取る（docs/private_room_spec.md）
 - 背景（家具を外した絵）を public/assets/maps/ の同じ名前へ複写する（絵は加工しない）
@@ -180,10 +183,90 @@ def part3(d, out, copied):
                 r['exits'].append({'id': x.get('exitId') or x.get('id'), 'poly': poly(pg)})
 
 
+LIVING_ROOM = 'dining'
+LIVING_BG = 'maps/3f/living'
+LIVING_PROPS = 'props/living'
+FACING_EN = {'north': 'N', 'south': 'S', 'east': 'E', 'west': 'W'}
+
+
+def rect_poly(r):
+    x, y, w, h = r['x'], r['y'], r['width'], r['height']
+    return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]
+
+
+def living(d, out):
+    """リビング完成素材（1 室 4096×1152、placement.json の schema 1.0）。
+    - 家具は layers だけを使う（rear と foreground、または body 1 枚）。全体の絵（image）は複写しない＝同時に描かない
+    - 前後：rear は sort_y - 1、foreground は sort_y + 1、座った人はその間（furniture.ts の seatDepth）。body 1 枚は sort_y
+    - layered: 前の絵を表示の時に上下へ分ける処理（FieldScene の backSeats）を使わない印。納品の rear／foreground をそのまま使う
+    - 席の a は接近位置（approach、足元）。離席の位置 exit は x を残す（今の移動はマス単位なので、立つ位置は a のマス）
+    """
+    j = json.load(open(os.path.join(d, 'placement.json'), encoding='utf-8'))
+    if j.get('schema_version') != '1.0' or not j.get('map', {}).get('single_continuous_room'):
+        sys.exit('リビング完成素材の placement.json ではありません')
+    r = {'bg': LIVING_BG, 'props': [], 'seats': [], 'colliders': [], 'cells': [], 'anchors': [], 'exits': [], 'walkable': []}
+    dst = os.path.join(ROOT, 'public', 'assets', LIVING_BG + '.png')
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copyfile(os.path.join(d, j['map']['background']), dst)
+    pdir = os.path.join(ROOT, 'public', 'assets', LIVING_PROPS)
+    os.makedirs(pdir, exist_ok=True)
+    copied = set()
+
+    def cp(rel):
+        name = os.path.basename(rel)
+        if name not in copied:
+            shutil.copyfile(os.path.join(d, rel), os.path.join(pdir, name))
+            copied.add(name)
+        return f'{LIVING_PROPS}/{name[:-4]}'
+
+    for f in j['furniture']:
+        w, h = f['canvas']
+        sy = f['draw']['sort_y']
+        roles = {L['role']: L for L in f['layers']}
+        for L in f['layers']:
+            if L.get('local_origin', [0, 0]) != [0, 0]:
+                sys.exit(f'層の原点が (0,0) ではありません: {f["id"]}')
+        e = {'id': f['id'], 'x': f['position']['x'], 'y': f['position']['y'], 'w': w, 'h': h}
+        if 'rear' in roles and 'foreground' in roles:
+            e['img'] = cp(roles['rear']['image'])
+            e['depth'] = sy - 1
+            e['fg'] = {'img': cp(roles['foreground']['image']), 'depth': sy + 1}
+            e['layered'] = True
+        else:
+            e['img'] = cp(roles['body']['image'])
+            e['depth'] = sy
+        r['props'].append(e)
+        for i, sh in enumerate(f['collision']['shapes']):
+            r['colliders'].append({'id': f['id'] if i == 0 else f'{f["id"]}_{i}', 'poly': poly(rect_poly(sh))})
+    for s in j['seats']:
+        r['seats'].append({'id': s['id'], 'prop': s['furniture_id'], 'hip': [s['waist']['x'], s['waist']['y']], 'facing': FACING_EN[s['facing']],
+                           'a': [s['approach']['x'], s['approach']['y']], 'exit': [s['exit']['x'], s['exit']['y']]})
+    # 固定の設備（配膳台と奥の壁、スクリーンの壁）は床の外。歩ける範囲は maps.ts の walk（マス）で持つので、当たり判定には入れない
+    # （入れると、足元が設備の手前にある壁際のマス＝縦 6 まで塞いでしまう）。記録として残す
+    r['fixed'] = [{'id': o['id'], 'poly': poly(rect_poly(o['shape']))} for o in j['navigation']['fixed_obstacles']]
+    for pg in j['navigation']['walkable_polygons']:
+        r['walkable'].append(poly(pg))
+    for x in j['exits']:
+        r['exits'].append({'id': x['id'], 'poly': poly(rect_poly(x['trigger'])), 'a': [x['approach']['x'], x['approach']['y']],
+                           'apron': poly(rect_poly(x['apron'])), 'label': x['label'], 'destination': x['destination']})
+    r['board'] = dict(j['screen']['display_rect'])
+    # 着席はキネマティック（納品 README）：座っている人は立つ位置の通路をふさがない
+    r['seatedOffPath'] = True
+    r['noWait'] = [{'id': c['id'], 'poly': poly(rect_poly(c['rect']))} for c in j['navigation']['reserved_clear_corridors']]
+    r['queues'] = [{'id': q['id'], 'poly': poly(rect_poly(q['waiting_region'])), 'points': [[p['x'], p['y']] for p in q['waiting_points']], 'capacity': q['capacity']}
+                   for q in j.get('service_queues', [])]
+    out[LIVING_ROOM] = r
+    return len(copied)
+
+
 def main():
     path = os.path.join(ROOT, 'src', 'data', 'furniture.json')
     copied = set()
-    if len(sys.argv) >= 3 and sys.argv[1] == '--add':
+    if len(sys.argv) == 3 and sys.argv[1] == '--living':
+        out = json.load(open(path, encoding='utf-8'))['rooms']
+        n = living(sys.argv[2], out)
+        copied = {f'living:{i}' for i in range(n)}
+    elif len(sys.argv) >= 3 and sys.argv[1] == '--add':
         out = json.load(open(path, encoding='utf-8'))['rooms']
         for d in sys.argv[2:]:
             for m in json.load(open(os.path.join(d, 'placement.json'), encoding='utf-8'))['maps']:

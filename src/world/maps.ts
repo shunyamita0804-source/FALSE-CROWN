@@ -177,12 +177,49 @@ const ROOMS_SRC: RoomSrc[] = [
     spots: S([[11,6],[9,6],[18,6],[10,8],[17,8]]),
   },
   {
-    id: 'dining', name: 'リビング', floor: '3F', area: 'living', theme: 'common', w: 30, h: 20, image: 'maps/2f/dining',
-    walk: [[1,4,28,17],[1,1,2,3],[28,1,28,3],[14,18,15,19]],
-    block: [[10,4,19,5],[8,4,8,4],[21,4,21,4],[5,4,7,4],[4,4,4,4],[22,4,24,4],[25,4,26,4],[4,5,6,7],[4,9,6,11],[24,5,26,7],[24,9,26,11],[10,8,13,11],[16,8,19,11],[3,14,8,16],[21,14,26,16],[1,15,1,17],[28,15,28,17],[12,17,13,17],[16,17,18,17]],
-    doors: [D('from_hall','up',1,1,2,'living_hallway','to_lounge','open','生活棟 廊下'),D('to_game','up',28,1,1,'game_room','to_hall','open','遊戯室'),D('stairs','down',14,19,2,'main_hall','stairs_l','stairs_down','1F 中央ホール'),D('to_bath','right',28,9,2,'bathroom','to_hall','door','シャワー・トイレ')],
-    inspects: [{id:'living_monitor',x:6,y:4,text:'',event:'living_monitor',area:[4,1,8,3]},{id:'dining_buffet',x:14,y:6,text:'配膳台には温かい料理が並ぶ。好きな時間に食べられるようだ。奥は厨房で、台の向こうへは入れない。',event:'dining_meal'},{id:'living_bookcase',x:2,y:15,text:'壁際の本棚。小説や画集が並んでいる。',event:'bg_live_lock',layout:'two_wing'},{id:'living_score',x:25,y:13,text:'ソファの脇の譜面台に、短い楽譜が一枚立てかけてある。',event:'bg_live_b',layout:'two_wing'}],
-    spots: S([[8,9],[21,9],[7,6],[22,6],[7,10],[22,10],[9,13],[20,13]]),
+    // リビング（3F 生活棟。部屋 id は dining のまま）。本人納品のリビング完成素材 v2（2026-11-29、docs/living.md）：
+    // 横 4096 × 縦 1152 の一続きの 1 室（64 × 18 マス）。家具・席・当たり判定は data/furniture.json の dining（scripts/import-redesign.py --living）。
+    // 出入口 8：上 = ゲームホール、左 = 生活棟廊下、下 = 談話室・書斎・エントランス（階段で 1F 中央ホール）・遊戯室、右 = トイレ・シャワー（今は浴室の絵）
+    id: 'dining', name: 'リビング', floor: '3F', area: 'living', theme: 'common', w: 64, h: 18, image: 'maps/3f/living',
+    walk: [[1,6,62,14],[3,5,6,5],[0,7,0,9],[9,15,10,15],[19,15,20,15],[31,15,33,15],[48,15,49,15],[62,5,63,7],[63,10,63,12]],
+    block: [],
+    doors: [
+      D('to_arena','up',3,5,4,'main_arena','to_hall','double','ゲームホール'),
+      D('from_hall','left',0,7,3,'living_hallway','to_lounge','open','生活棟 廊下'),
+      D('to_talk','down',9,15,2,'talk_room','to_living','open','談話室'),
+      D('to_study','down',19,15,2,'study','to_living','open','書斎'),
+      D('stairs','down',31,15,3,'main_hall','stairs_l','stairs_down','エントランス（1F 中央ホール）'),
+      D('to_game','down',48,15,2,'game_room','to_hall','open','遊戯室'),
+      D('to_toilet','right',63,5,3,'bathroom','to_hall','door','トイレ'),
+      D('to_bath','right',63,10,3,'bathroom','to_hall','door','シャワー室'),
+    ],
+    inspects: [
+      // 観戦のスクリーン（背景の 910×233 の画面）。調べると速報の窓（拡大）を開く
+      {id:'living_monitor',x:42,y:6,text:'',event:'living_monitor',area:[35,1,49,5]},
+      {id:'dining_buffet',x:13,y:6,text:'配膳台には温かい料理が並ぶ。好きな時間に食べられるようだ。奥は厨房で、台の向こうへは入れない。',event:'dining_meal',area:[9,4,27,5]},
+      {id:'living_bookcase',x:31,y:6,text:'壁際の本棚。小説や画集が並んでいる。',event:'bg_live_lock',area:[30,1,32,5],layout:'two_wing'},
+      {id:'living_score',x:56,y:9,text:'読書席の丸机に、短い楽譜が一枚置いてある。',event:'bg_live_b',area:[56,6,57,8],layout:'two_wing'},
+    ],
+    // たまり場（扉の前・予約通路・入口の前を避ける。納品の reserved_clear_corridors と apron の外）
+    spots: S([[6,12],[3,13],[16,6],[22,7],[30,8],[39,7],[43,8],[51,8],[52,11],[57,12],[24,13],[55,11]]),
+  },
+  {
+    // 談話室（リビングの下の扉の先）。専用の絵が届くまで、共用ラウンジの絵と家具（furniture.json の common_lounge）を仮に使う
+    id: 'talk_room', name: '談話室', floor: '3F', area: 'living', theme: 'common', w: 28, h: 18, image: 'maps/2f/common_lounge',
+    walk: [[1,4,26,16],[12,1,15,3]],
+    block: [[3,4,7,6],[1,4,2,4],[21,4,25,6],[26,4,26,4],[3,8,6,9],[22,8,24,9],[2,12,7,15],[1,13,1,15],[21,12,25,15],[20,14,20,15],[26,13,26,15],[11,16,12,16],[15,16,16,16]],
+    doors: [D('to_living','up',13,1,2,'dining','to_talk','open','リビング')],
+    inspects: [{id:'talk_corner',x:20,y:13,text:'奥の席は柱の陰になっていて、密談にちょうどよい。',event:'lounge_corner'}],
+    spots: S([[13,8],[10,10],[17,10],[9,12],[18,12]]),
+  },
+  {
+    // 書斎（リビングの下の扉の先）。専用の絵が届くまで、生活棟ラウンジの絵を仮に使う（家具は絵に描き込み。座れない）
+    id: 'study', name: '書斎', floor: '3F', area: 'living', theme: 'living', w: 28, h: 18, image: 'maps/3f/living_lounge',
+    walk: [[1,4,26,16],[13,2,14,3]],
+    block: [[3,4,7,6],[2,4,2,4],[20,4,25,6],[26,4,26,4],[2,11,7,16],[1,13,1,15],[21,11,25,16],[26,13,26,15],[11,16,12,16],[15,16,16,16],[1,16,1,16],[26,16,26,16]],
+    doors: [D('to_living','up',13,2,2,'dining','to_study','open','リビング')],
+    inspects: [{id:'study_shelf',x:9,y:4,text:'飾り棚に、古い大会の記録集が並んでいる。'}],
+    spots: S([[13,8],[10,10],[17,7],[9,13],[18,13],[13,12]]),
   },
   {
     id: 'garden', name: '屋内庭園', floor: '2F', area: 'common', theme: 'garden', w: 28, h: 20, image: 'maps/2f/garden',
@@ -405,6 +442,15 @@ export const RETIRED_ROOMS: Record<string, string> = {
   research_lab: 'prison_cells', surveillance: 'prison_cells', records_vault: 'prison_cells', isolation: 'prison_cells', core: 'prison_cells',
 };
 export const isRetired = (roomId: string): boolean => roomId in RETIRED_ROOMS;
+
+/**
+ * 片道の扉（行き先の扉が、この部屋へ戻ってこない）。理由つき。
+ * リビングのゲームホールの扉：ゲームホール（大会競技場）の今の背景には生活棟側の出入口が無い（左右の開口部は相談室の入口）。
+ * 会場の新しい背景が届くまで、競技場の正面の扉の前に出て、競技場から出る時は今までどおり中央ホールへ出る（docs/living.md）。
+ */
+export const ONE_WAY_DOORS: Record<string, string> = {
+  'dining.to_arena': 'ゲームホールの背景に生活棟側の扉が届くまでの仮',
+};
 
 // 外した部屋の扉のうち、使い続ける部屋へ出るものは、移し先の部屋の扉へ出す（開発者メニューで入っても、出れば通常の動線へ戻れる。片道）
 for (const [id, dest] of Object.entries(RETIRED_ROOMS)) {

@@ -11,7 +11,7 @@ import { RETIRED_ROOMS, ROOMS, buildCollision, isRetired, doorApproach, doorAt, 
 import { findPath, nearestFree, roomRoute } from './path';
 import { cellOf, cellSpots, gateOpen, seatAllowed, type CellRef } from './cells';
 import { gateKey } from './furnitureGrid';
-import { furnitureVersion, type Seat } from './furniture';
+import { furnitureOf, furnitureVersion, type Seat } from './furniture';
 import { homeOf } from './rooms';
 import { releaseSeat, seatTargetAt, seatTile } from './seats';
 import { face4, octant, type Vec } from '../input/stick';
@@ -36,8 +36,11 @@ export function actorsIn(state: GameState, roomId: string): Actor[] {
 
 export function occupiedSet(state: GameState, roomId: string, except?: CharId): Set<string> {
   const set = new Set<string>();
+  // 座っている人を通り道の邪魔にしない部屋（リビング完成素材：着席は家具の上への移動で、立つ位置＝通路のマスを空ける）
+  const seatedOff = !!furnitureOf(roomId)?.seatedOffPath;
   for (const a of actorsIn(state, roomId)) {
     if (a.id === except) continue;
+    if (seatedOff && a.seat && !a.step) continue;
     set.add(`${a.pos.x},${a.pos.y}`);
     if (a.step) set.add(`${a.step.x},${a.step.y}`);
   }
@@ -393,6 +396,17 @@ export function relocateStranded(state: GameState): boolean {
     if (goalRoom && isRetired(goalRoom)) { a.goal = undefined; a.path = []; a.route = []; }
     if (a.route?.some((r) => isRetired(r))) { a.path = []; a.route = []; }
     if (ROOMS[a.pos.room] && !/^cell_p\d+$/.test(a.pos.room)) {
+      // 部屋の形が変わった（リビングの差し替えなど）：立っている所が壁や家具の中なら、そばの歩ける所へ。古い道順と目当ては取り消す
+      const grid = collisionOf(state, a.pos.room);
+      const blocked = (p: { x: number; y: number }) => grid[p.y]?.[p.x] !== false;
+      if (!a.seat && blocked(a.pos)) {
+        const room = ROOMS[a.pos.room];
+        placeIn(state, id, a.pos.room, { x: Math.min(room.w - 1, Math.max(0, a.pos.x)), y: Math.min(room.h - 1, Math.max(0, a.pos.y)) });
+        moved = true;
+      }
+      if (a.path?.some(blocked)) { a.path = []; a.step = undefined; }
+      const spot = (a.goal as { room?: string; spot?: { x: number; y: number } } | undefined);
+      if (spot?.spot && spot.room && ROOMS[spot.room] && (collisionOf(state, spot.room)[spot.spot.y]?.[spot.spot.x] !== false)) { a.goal = undefined; a.path = []; a.route = []; }
       // 自分の寝起きする場所へ歩いて戻れない所（入れない部屋に囲まれた所）に残っている人も、寝起きする場所へ移す
       const home = homeOf(state, id);
       if (a.pos.room !== home && ROOMS[home] && roomRoute(a.pos.room, home, passFn(state, id)) === null) { placeHome(state, id); a.goal = undefined; moved = true; }

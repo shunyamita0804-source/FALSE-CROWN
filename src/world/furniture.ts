@@ -12,12 +12,16 @@ export type Facing = 'N' | 'S' | 'E' | 'W' | 'NE' | 'NW' | 'SE' | 'SW';
 export interface FurnitureProp {
   id: string; img: string; x: number; y: number; w: number; h: number; depth: number;
   fg?: { img: string; depth: number };
+  /** 後ろの絵と前の絵が、納品どおりに分かれている（前の絵を表示の時に上下へ分け直さない。リビング完成素材） */
+  layered?: boolean;
   door?: { cell?: string; open: string; closed: string; initial: 'open' | 'closed'; closedPoly: number[][] };
   cell?: string;
 }
 export interface Seat {
   id: string; prop: string; hip: [number, number]; facing: Facing; a: [number, number];
   depth?: number; foot?: [number, number]; role?: 'player'; cell?: string;
+  /** 離席の位置（足元。納品にある時だけ） */
+  exit?: [number, number];
 }
 export interface Collider { id: string; poly: number[][]; when?: string }
 export interface Cell { id: string; row: 'upper' | 'lower'; door: string; enabled: boolean; inside: [number, number]; outside: [number, number]; floor: number[][] }
@@ -26,15 +30,23 @@ export interface RoomFurniture {
   bg: string; props: FurnitureProp[]; seats: Seat[]; colliders: Collider[]; cells: Cell[]; anchors: Anchor[];
   exits: { id: string; poly: number[][]; a?: [number, number] }[]; walkable: number[][][];
   board?: { x: number; y: number; width: number; height: number };
+  /** 座っている人は家具の上にいて、立つ位置のマス（通路）をふさがない（リビング完成素材。world/sim.ts の occupiedSet） */
+  seatedOffPath?: boolean;
+  /** 待ってはいけない通り道（NPC のたまり場にしない。リビング完成素材の reserved_clear_corridors） */
+  noWait?: { id: string; poly: number[][] }[];
+  /** 配膳の待ち場所（定員つき） */
+  queues?: { id: string; poly: number[][]; points: number[][]; capacity: number }[];
 }
 
 export const FURNITURE = (table as unknown as { rooms: Record<string, RoomFurniture> }).rooms;
 
+/** 専用の絵が届くまで、ほかの部屋の絵と家具を仮に使う部屋（談話室 = 共用ラウンジの絵。maps.ts の talk_room） */
+const FURNITURE_ALIAS: Record<string, string> = { talk_room: 'common_lounge' };
 /**
  * 部屋の家具の表の名前。生活棟の個室（bedroom_<持ち主>）は 12 室とも同じ絵なので、表は living_bedroom の 1 つを共有する
  * （席の予約は部屋ごとに別。seatKey は部屋 ID で作る）。
  */
-export const furnitureId = (roomId: string): string => (roomId.startsWith('bedroom_') && !FURNITURE[roomId] ? 'living_bedroom' : roomId);
+export const furnitureId = (roomId: string): string => (roomId.startsWith('bedroom_') && !FURNITURE[roomId] ? 'living_bedroom' : FURNITURE_ALIAS[roomId] ?? roomId);
 /**
  * 競技の時だけ置く家具（data/match_furniture.json）。ふだんは絵も、当たり判定も、席も無い
  * （本人の指示 2026-11-29：ゲームホールの旧参加者卓と 12 席は、集合とルール説明では使わない）。

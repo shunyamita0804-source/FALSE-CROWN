@@ -20,6 +20,7 @@ import { ROOMS, inspectsOf } from '../world/maps';
 import { nearestFree, roomRoute } from '../world/path';
 import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { reserveSeat, seatOf, seatTile, sitDown, standUp, sweepSeats, freeSeats } from '../world/seats';
+import type { Seat } from '../world/furniture';
 import { absorb, accuse, commit, counterRounds, evaluate, perceivedStrength, type Proposal } from './negotiation';
 import { wantedPartners } from './group';
 import { addInvite, endInvite, invited, INVITE_TIME, inviteVerdict, isBedroom, isPrivate, othersPresent, ownerOf, visitVerdict, witnessEntry } from './social';
@@ -221,7 +222,7 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   // 生活の予定（v10）：朝食と夕食は食堂へ、入浴の時間は個室へ。取るかどうかは人物と状況しだい
   const slot = state.phase === 'curfew' ? null : lifeSlot(clockMinutes(state));
   if ((slot === 'breakfast' || slot === 'dinner') && !state.flags[`ate:${state.day}:${slot}:${id}`] && canEnter(state, id, 'dining') && reachable(state, a, 'dining') !== null) {
-    cands.push({ u: 30 + (def.personality.loyalty - 50) / 25 + (60 - def.personality.ambition) / 30, run: () => { a.goal = { kind: 'goto', room: 'dining', spot: rng.pick(ROOMS.dining.spots), note: 'meal', until: state.simTime + TRAVEL_MAX }; } });
+    cands.push({ u: 30 + (def.personality.loyalty - 50) / 25 + (60 - def.personality.ambition) / 30, run: () => { a.goal = { kind: 'goto', room: 'dining', spot: rng.pick(MEAL_SPOTS), note: 'meal', until: state.simTime + TRAVEL_MAX }; } });
   }
   if (slot === 'bath' && !state.flags[`bath:${state.day}:${id}`] && canEnter(state, id, homeOf(state, id)) && reachable(state, a, homeOf(state, id)) !== null) {
     cands.push({ u: 16 + (100 - def.personality.explore) / 30, run: () => { a.goal = { kind: 'rest', room: homeOf(state, id), note: 'bath', until: state.simTime + 50_000 }; } });
@@ -239,6 +240,9 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   best.run();
   startGoal(state, a);
 }
+
+/** 朝食か夕食の時間帯が、もう終わっているか（朝食は 9:00〜20:00、夕食は 21:00 から後） */
+const mealOver = (state: GameState): boolean => { const m = clockMinutes(state); return state.phase === 'curfew' || (m >= CLOCK.free && m < CLOCK.dinner) || m >= CLOCK.bath; };
 
 /** 食事で席に着いている実時間（ms）。食事の時間帯の終わり（朝食 9:00、夕食 21:00）を越えない。最短でもゲーム内 8 分 */
 export function mealStay(state: GameState, minutes: number): number {
@@ -315,6 +319,11 @@ function startGoal(state: GameState, a: Actor): void {
   }
 }
 
+/** 食事の席：リビング（dining）では食卓の 12 席（席 id が dining_ で始まる）。ほかの部屋は全部の席 */
+export const isMealSeat = (room: string, s: Seat): boolean => room !== 'dining' || s.id.startsWith('dining_');
+/** 食事に向かう時の目当て（リビングの食卓のある左側のたまり場。食卓の席は着いてから近い順に取る） */
+const MEAL_SPOTS = ROOMS.dining.spots.filter((p) => p.x < 28).length ? ROOMS.dining.spots.filter((p) => p.x < 28) : ROOMS.dining.spots;
+
 /**
  * 着いた部屋で席を取り、その席の「立つ位置」へ向かう（先に予約してから歩く）。
  * 食事は必ず席を探し、その場で過ごす時はときどき座る。席が無ければ、これまで通り待機地点へ行く。
@@ -327,7 +336,9 @@ function takeSeat(state: GameState, a: Actor, rng: Rng): void {
   g.seat = '-';
   if (!freeSeats(state, a.pos.room, 'free').length) return;
   if (!meal && !rng.chance(SIT_CHANCE)) return;
-  const seat = reserveSeat(state, a.id, a.pos.room, { near: g.spot ?? { x: a.pos.x, y: a.pos.y }, usable: seatUsable(state, a.id, a.pos.room) });
+  const can = seatUsable(state, a.id, a.pos.room);
+  // 食事は食卓の椅子だけ（リビングのソファや読書席では食べない）
+  const seat = reserveSeat(state, a.id, a.pos.room, { near: g.spot ?? { x: a.pos.x, y: a.pos.y }, usable: meal ? (s) => can(s) && isMealSeat(a.pos.room, s) : can });
   if (!seat) return;
   const t = seatTile(seat);
   g.seat = seat.id;
@@ -783,6 +794,10 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
           break;
         }
       }
+    } else if (a.goal?.note === 'meal' && a.pos.room === 'dining' && !a.step && !a.seat && mealOver(state)) {
+      // 寄り道などで、食事の時間帯が終わってから着いた：食べずに、ほかの過ごし方を選び直す
+      if (seatOf(state, id)) standUp(state, id);
+      a.goal = undefined;
     } else if (a.goal?.note === 'meal' && a.pos.room === 'dining' && !a.step && !a.path.length && !a.route.length && walkedIn(a) && settleSeat(state, a)) {
       // 取った席に座って食べる（席が無ければ立ったまま）。食べ終わると立って、席を空ける
       a.busyUntil = state.simTime + mealStay(state, rng.int(MEAL_MIN, MEAL_MAX));

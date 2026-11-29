@@ -5,6 +5,9 @@ import { ROOMS } from '../src/world/maps';
 import { homeOf } from '../src/world/rooms';
 import { homeSpot, placeIn, setRouteTo } from '../src/world/sim';
 import { freshState } from './helpers';
+import { CLOCK, phaseDuration } from '../src/core/clock';
+import { seatsOf } from '../src/world/furniture';
+import { seatHipTile } from '../src/world/seats';
 
 /** 扉のマスからのいちばん近い距離 */
 const doorDist = (room: string, x: number, y: number) => Math.min(...ROOMS[room].doors.flatMap((d) => d.tiles).map((t) => Math.abs(t.x - x) + Math.abs(t.y - y)));
@@ -14,6 +17,8 @@ describe('部屋に着いた人が入口に固まらない', () => {
     for (const seed of [1, 4, 9]) {
       const s = freshState(seed);
       s.phase = 'morning';
+      // 朝食の時間帯（8:05）。食事の時間帯が終わってから着いた人は食べない（brain.ts の mealOver）
+      s.phaseLeft = phaseDuration('morning') - (CLOCK.breakfast + 5 - CLOCK.wake) * 1000;
       const npcs = aliveIds(s).filter((id) => id !== 'hero');
       npcs.forEach((id, i) => {
         placeIn(s, id, 'common_hall', { x: 10 + (i % 6), y: 6 + Math.floor(i / 6) });
@@ -26,7 +31,9 @@ describe('部屋に着いた人が入口に固まらない', () => {
         tickNpcs(s, 100, false);
         for (const id of npcs) {
           const a = s.actors[id];
-          if (!ate[id] && a.bubble?.text === '🍽') ate[id] = { x: a.pos.x, y: a.pos.y, seat: !!a.seat };
+          // 座っている人は椅子の上（腰の位置のマス）にいる。リビングでは、座ると立つ位置（通路）を空ける
+          const hip = a.seat ? seatsOf('dining').find((q) => q.id === a.seat!.id) : undefined;
+          if (!ate[id] && a.bubble?.text === '🍽') ate[id] = hip ? { ...seatHipTile(hip), seat: true } : { x: a.pos.x, y: a.pos.y, seat: !!a.seat };
         }
       }
       expect(Object.keys(ate).length).toBe(npcs.length);

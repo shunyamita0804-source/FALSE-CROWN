@@ -1,6 +1,6 @@
 import { isPrivateRoom } from '../src/world/rooms';
 import { describe, expect, it } from 'vitest';
-import { ROOMS, ROOM_IDS, buildCollision, isRetired } from '../src/world/maps';
+import { ROOMS, ROOM_IDS, buildCollision, isRetired, ONE_WAY_DOORS } from '../src/world/maps';
 import { freshState } from './helpers';
 import { collisionOf, enterDoor, moveActor, placeIn, setPathTo, setRouteTo } from '../src/world/sim';
 
@@ -40,7 +40,7 @@ describe('施設マップ（正式素材に合わせた判定データ）', () =
         const target = ROOMS[d.to];
         if (!target) problems.push(`${id}.${d.id}: 行き先 ${d.to} がない`);
         else if (!target.doors.some((x) => x.id === d.toDoor)) problems.push(`${id}.${d.id}: 行き先の扉 ${d.to}.${d.toDoor} がない`);
-        else if (target.doors.find((x) => x.id === d.toDoor)!.to !== id) problems.push(`${id}.${d.id}: 行き先の扉が戻ってこない`);
+        else if (target.doors.find((x) => x.id === d.toDoor)!.to !== id && !ONE_WAY_DOORS[`${id}.${d.id}`]) problems.push(`${id}.${d.id}: 行き先の扉が戻ってこない`);
       }
       for (const i of room.inspects) if (grid[i.y]?.[i.x] !== false) problems.push(`${id}: 調査地点 ${i.id} (${i.x},${i.y}) が歩けない`);
       for (const s of room.spots) if (grid[s.y]?.[s.x] !== false) problems.push(`${id}: 待機地点 (${s.x},${s.y}) が歩けない`);
@@ -114,7 +114,7 @@ describe('施設内の歩行（実際の移動処理で確認）', () => {
         const back = ROOMS[d.to].doors.find((x) => x.id === d.toDoor)!;
         if (hero.pos.room !== d.to || !back.tiles.some((t) => t.x === hero.pos.x && t.y === hero.pos.y)) bad.push(`${id}.${d.id}: 出現位置が扉の前ではない`);
         if (collisionOf(s, d.to)[hero.pos.y][hero.pos.x]) bad.push(`${id}.${d.id}: 壁の中に出た`);
-        if (!enterDoor(s, hero, back) || hero.pos.room !== id) bad.push(`${id}.${d.id}: 戻れない`);
+        if (!enterDoor(s, hero, back) || (hero.pos.room !== id && !ONE_WAY_DOORS[`${id}.${d.id}`])) bad.push(`${id}.${d.id}: 戻れない`);
       }
     }
     expect(bad).toEqual([]);
