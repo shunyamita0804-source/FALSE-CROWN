@@ -59,7 +59,7 @@ describe('リビング（完成素材 v2）', () => {
     const doors = Object.fromEntries(ROOMS[R].doors.map((d) => [d.id, d.to]));
     expect(doors).toEqual({
       to_arena: 'main_arena', from_hall: 'living_hallway', to_talk: 'talk_room', to_study: 'study',
-      stairs: 'main_hall', to_game: 'game_room', to_toilet: 'toilet_vestibule', to_bath: 'bathroom',
+      stairs: 'main_hall', to_game: 'game_room', to_toilet: 'toilet_vestibule', to_bath: 'shower_vestibule',
     });
     // 扉は納品の出入口（trigger と apron）の位置に合う：扉の手前のマスの足元が、その出入口の apron か trigger の中
     const byExit: Record<string, string> = { to_arena: 'game_hall', from_hall: 'private_corridor', to_talk: 'talk_room', to_study: 'study', stairs: 'entrance', to_game: 'games_room', to_toilet: 'toilet', to_bath: 'shower' };

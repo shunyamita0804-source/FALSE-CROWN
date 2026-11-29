@@ -1,0 +1,16 @@
+file,width,height,alpha,use
+shared/basket_foreground.png,1280,720,True,runtime_asset
+shared/cubicle_1_door_closed.png,1280,720,True,runtime_asset
+shared/cubicle_1_door_open.png,1280,720,True,runtime_asset
+shared/cubicle_2_door_closed.png,1280,720,True,runtime_asset
+shared/cubicle_2_door_open.png,1280,720,True,runtime_asset
+shared/cubicle_wall_foreground.png,1280,720,True,runtime_asset
+shared/exit_wall_foreground.png,1280,720,True,runtime_asset
+shared/indicator_occupied.png,48,20,True,runtime_asset
+shared/indicator_vacant.png,48,20,True,runtime_asset
+shared/interior_background.png,1280,720,True,runtime_asset
+shared/pocket_door_leaf.png,166,222,True,runtime_asset
+shared/towel_shelf_foreground.png,1280,720,True,runtime_asset
+vestibule/background.png,1280,720,False,runtime_asset
+vestibule/sign_female_shower.png,136,51,True,runtime_asset
+vestibule/sign_male_shower.png,136,51,True,runtime_asset

@@ -10,6 +10,10 @@
  * - 描き順（README の層）：背景 0 → 個室の中の人 100 → 扉 150 → 個室の前の壁 200 → 空き・使用中 220
  *   → 共用部の人と洗面台 300（足元 y と sort_y の順）→ 出口の壁 500。個室の中の層に入れるのは、
  *   その個室の利用者で、絵の上の足元が扉の線（y 286）より奥にいる時だけ（y が小さいだけでは入れない）。
+ * シャワー室の男女の内部（本人納品のシャワー 完成素材 v1、2026-11-29、docs/shower.md）も同じ仕組みで動かす（種類 'shower'）。
+ * 違いは：扉は壁の中へ引き込む引き戸で、開け閉めの途中は扉の板（leaf）を横へ動かして描く（doorProgress）。
+ * 使用中は閉めた扉の奥で、着替えの位置 → 奥のシャワーの位置 → 着替えの位置と動く（任意。絵の上だけ）。
+ * 共用の設備はタオル棚（使う前）と返却かご（使った後）。
  * DOM にも Phaser にも依存しない。
  */
 import type { CharId } from '../data/characters';
@@ -19,7 +23,15 @@ import { moveActor, occupiedSet, setPathTo, setRouteTo, speedOf } from './sim';
 
 const T = 64;
 export const TOILET_ROOMS = ['toilet_male', 'toilet_female'] as const;
+export const SHOWER_ROOMS = ['shower_male', 'shower_female'] as const;
+export type FacilityKind = 'toilet' | 'shower';
 export const isToiletRoom = (roomId: string): boolean => (TOILET_ROOMS as readonly string[]).includes(roomId);
+export const isShowerRoom = (roomId: string): boolean => (SHOWER_ROOMS as readonly string[]).includes(roomId);
+/** 個室のある部屋（トイレ・シャワーの男女の内部） */
+export const isCubicleRoom = (roomId: string): boolean => isToiletRoom(roomId) || isShowerRoom(roomId);
+export const kindOfRoom = (roomId: string): FacilityKind | null => (isToiletRoom(roomId) ? 'toilet' : isShowerRoom(roomId) ? 'shower' : null);
+/** 用事を終えた人が出ていく前室 */
+const VESTIBULE: Record<FacilityKind, string> = { toilet: 'toilet_vestibule', shower: 'shower_vestibule' };
 
 export interface CubicleDef {
   id: string;
@@ -33,9 +45,14 @@ export interface CubicleDef {
   doorClosed: string;
   /** 空き・使用中の表示の左上（48×20） */
   indicator: [number, number];
+  /** シャワー：着替えの位置から奥のシャワーの位置への経路（使用中に閉めた扉の奥で往復する） */
+  shower?: [number, number][];
+  /** シャワー：引き戸の板（閉じた位置の左上と、開く向きの移動量。開け閉めの途中だけ、壁の下に描く） */
+  leaf?: { image: string; closed: [number, number]; slide: [number, number]; w: number; h: number };
 }
 
-export interface BasinDef { id: string; at: { x: number; y: number }; sortY: number }
+/** 共用の設備（洗面台・タオル棚・返却かご）。at は使う時に立つマス、dir はその時の向き、sortY は前景の重なりの基準 */
+export interface BasinDef { id: string; at: { x: number; y: number }; sortY: number; dir?: 'up' | 'down' | 'left' | 'right' }
 
 export const CUBICLES: CubicleDef[] = [
   { id: 'cubicle_1', front: { x: 7, y: 4 }, route: [[490, 298], [490, 264], [486, 238]], aperture: [380, 554], doorOpen: 'props/toilet/cubicle_1_door_open', doorClosed: 'props/toilet/cubicle_1_door_closed', indicator: [443, 34] },
@@ -45,6 +62,28 @@ export const BASINS: BasinDef[] = [
   { id: 'basin_1', at: { x: 16, y: 5 }, sortY: 411 },
   { id: 'basin_2', at: { x: 16, y: 7 }, sortY: 585 },
 ];
+/**
+ * シャワーの個室（納品の male/female placement.json の cubicles。男女で同じ）。扉の前のマスは納品の接近位置 (460,350)・(825,350) に近いマス。
+ * route は entry・inside・changing（着替えの位置）、shower は route_to_shower。
+ */
+const LEAF = 'props/shower/pocket_door_leaf';
+export const SHOWER_CUBICLES: CubicleDef[] = [
+  { id: 'cubicle_1', front: { x: 7, y: 4 }, route: [[460, 299], [460, 265], [460, 240]], shower: [[460, 215], [460, 174]], aperture: [375, 541], doorOpen: 'props/shower/cubicle_1_door_open', doorClosed: 'props/shower/cubicle_1_door_closed', indicator: [434, 35], leaf: { image: LEAF, closed: [375, 60], slide: [-170, 0], w: 166, h: 222 } },
+  { id: 'cubicle_2', front: { x: 12, y: 4 }, route: [[825, 299], [825, 265], [825, 240]], shower: [[825, 215], [825, 174]], aperture: [740, 906], doorOpen: 'props/shower/cubicle_2_door_open', doorClosed: 'props/shower/cubicle_2_door_closed', indicator: [799, 35], leaf: { image: LEAF, closed: [740, 60], slide: [-170, 0], w: 166, h: 222 } },
+];
+/** タオル棚（使う前に 1 枚取る。納品の use_position (1035,360) のマスで右を向く）と返却かご（使った後。(1090,470) のマスで上を向く） */
+export const TOWEL_SHELF: BasinDef = { id: 'towel_shelf', at: { x: 16, y: 5 }, sortY: 414, dir: 'right' };
+export const RETURN_BASKET: BasinDef = { id: 'return_basket', at: { x: 17, y: 7 }, sortY: 446, dir: 'up' };
+
+/** その部屋の個室 */
+export const cubiclesOf = (roomId: string): CubicleDef[] => (isShowerRoom(roomId) ? SHOWER_CUBICLES : CUBICLES);
+/** 使う前・使った後に寄る共用の設備（トイレ：後に洗面台のどれか。シャワー：前にタオル棚、後に返却かご） */
+/** 2 人がそろって来た時のための、棚・かごの隣の立ち位置（納品の接近位置 (1010,397)・(1060,498) のそば。どちらも右を向く） */
+const TOWEL_SHELF_2: BasinDef = { id: 'towel_shelf_2', at: { x: 16, y: 6 }, sortY: 414, dir: 'right' };
+const RETURN_BASKET_2: BasinDef = { id: 'return_basket_2', at: { x: 16, y: 7 }, sortY: 446, dir: 'right' };
+const BEFORE: Record<FacilityKind, BasinDef[]> = { toilet: [], shower: [TOWEL_SHELF, TOWEL_SHELF_2] };
+const AFTER: Record<FacilityKind, BasinDef[]> = { toilet: BASINS, shower: [RETURN_BASKET, RETURN_BASKET_2] };
+const AMENITIES = [...BASINS, TOWEL_SHELF, TOWEL_SHELF_2, RETURN_BASKET, RETURN_BASKET_2];
 export const INDICATOR = { vacant: 'props/toilet/indicator_vacant', occupied: 'props/toilet/indicator_occupied', w: 48, h: 20 };
 /** 扉の線（足元がこれより奥なら個室の中の層） */
 export const DOOR_LINE_Y = 286;
@@ -53,23 +92,31 @@ export const LAYER = { inside: 100, door: 150, wall: 200, indicator: 220, common
 
 export type CubiclePhase = 'walk' | 'open1' | 'in' | 'close1' | 'use' | 'open2' | 'out' | 'close2';
 export interface CubicleUse { who: CharId; phase: CubiclePhase; t: number; useMs: number }
-export interface ToiletVisit { stage: 'seek' | 'wait' | 'basin'; t: number; tries: number; basin?: string; washFrom?: number }
+/** NPC の用事の段階。before：使う前の設備（タオル棚）、basin：使った後の設備（洗面台・返却かご）。basin は寄っている設備の id */
+export interface ToiletVisit { stage: 'before' | 'seek' | 'wait' | 'basin'; t: number; tries: number; basin?: string; washFrom?: number; pre?: boolean }
 
 /** 使用中の個室を調べた時（ゲームの文。地の文はほかの調べる所と同じく日本語だけ） */
 export const OCCUPIED_TEXT = '使用中だ。鍵がかかっている。';
 
 const DOOR_MS = 300;
+/** シャワーの引き戸の開け閉め（板を横へ動かす時間） */
+const SLIDE_MS = 600;
 /** 絵の上の歩く速さ（ピクセル／秒） */
 const POSE_SPEED = 150;
 const HERO_USE_MS = 2200;
+/** シャワー：主人公の使用中（着替え → シャワー → 着替え）の長さ */
+const HERO_SHOWER_MS = 5200;
 const NPC_WAIT_MS = 12_000;
 const NPC_WALK_LIMIT = 15_000;
 const BASIN_MS = 3500;
 const MAX_WAITING = 2;
+/** タオル棚が空くのを待つ長さ */
+const TOWEL_WAIT_MS = 4000;
 
 const key = (room: string, c: string) => `${room}:${c}`;
 const footOf = (t: { x: number; y: number }): [number, number] => [t.x * T + T / 2, t.y * T + T - 10];
-const cubicleDef = (id: string) => CUBICLES.find((c) => c.id === id)!;
+const cubicleDef = (room: string, id: string) => cubiclesOf(room).find((c) => c.id === id)!;
+const doorMs = (room: string) => (isShowerRoom(room) ? SLIDE_MS : DOOR_MS);
 
 function uses(state: GameState): Record<string, CubicleUse> {
   if (!state.toilets) state.toilets = {};
@@ -86,7 +133,7 @@ export function cubicleOf(state: GameState, who: CharId): { room: string; def: C
   for (const [k, u] of Object.entries(state.toilets ?? {})) {
     if (u.who !== who) continue;
     const [room, c] = k.split(':');
-    return { room, def: cubicleDef(c), use: u };
+    return { room, def: cubicleDef(room, c), use: u };
   }
   return null;
 }
@@ -95,6 +142,23 @@ export function cubicleOf(state: GameState, who: CharId): { room: string; def: C
 export function doorOpen(state: GameState, room: string, cubicle: string): boolean {
   const u = cubicleUse(state, room, cubicle);
   return !!u && (u.phase === 'open1' || u.phase === 'in' || u.phase === 'open2' || u.phase === 'out');
+}
+
+/**
+ * 扉の開き具合（0＝閉じている、1＝開き切っている）。シャワーの引き戸は開け閉めの途中の値になる（FieldScene が板を動かして描く）。
+ * トイレの扉は 2 枚の絵の切り替えなので、doorOpen と同じく 0 か 1。
+ */
+export function doorProgress(state: GameState, room: string, cubicle: string): number {
+  const u = cubicleUse(state, room, cubicle);
+  if (!u) return 0;
+  if (!isShowerRoom(room)) return doorOpen(state, room, cubicle) ? 1 : 0;
+  const k = Math.max(0, Math.min(1, (state.simTime - u.t) / SLIDE_MS));
+  switch (u.phase) {
+    case 'open1': case 'open2': return k;
+    case 'close1': case 'close2': return 1 - k;
+    case 'in': case 'out': return 1;
+    default: return 0;
+  }
 }
 
 /** 施錠して使用中か（使用中の表示） */
@@ -146,12 +210,26 @@ export function toiletPose(state: GameState, who: CharId): { x: number; y: numbe
   let moving = false;
   if (c.use.phase === 'in') { p = along(pts, Math.min(len, (el / 1000) * POSE_SPEED)); moving = true; }
   else if (c.use.phase === 'out') { p = along([...pts].reverse(), Math.min(len, (el / 1000) * POSE_SPEED)); dir = 'down'; moving = true; }
+  else if (c.use.phase === 'use' && c.def.shower) { const r = showerPose(c.def, el, c.use.useMs); p = r.p; dir = r.dir; moving = r.moving; }
   else { p = pts[pts.length - 1]; dir = c.use.phase === 'open2' ? 'down' : 'up'; }
   const inside = p[1] <= DOOR_LINE_Y && p[0] >= c.def.aperture[0] && p[0] <= c.def.aperture[1];
   return { x: p[0], y: p[1], dir, moving, inside };
 }
 
-/** 描き順（トイレの内部の部屋だけ。ほかの部屋は今までどおり足元 y） */
+/** シャワーの使用中（扉を閉めた奥）：着替えの位置で少し → 奥のシャワーの位置へ → しばらく → 着替えの位置へ戻る */
+function showerPose(def: CubicleDef, el: number, useMs: number): { p: [number, number]; dir: 'up' | 'down'; moving: boolean } {
+  const pts: [number, number][] = [def.route[def.route.length - 1], ...def.shower!];
+  const walk = (routeLen(pts) / POSE_SPEED) * 1000;
+  const stand = useMs * 0.2;
+  if (el < stand) return { p: pts[0], dir: 'up', moving: false };
+  if (el < stand + walk) return { p: along(pts, ((el - stand) / 1000) * POSE_SPEED), dir: 'up', moving: true };
+  const back = useMs - stand - walk;
+  if (el < back) return { p: pts[pts.length - 1], dir: 'up', moving: false };
+  if (el < back + walk) return { p: along([...pts].reverse(), ((el - back) / 1000) * POSE_SPEED), dir: 'down', moving: true };
+  return { p: pts[0], dir: 'down', moving: false };
+}
+
+/** 描き順（トイレ・シャワーの内部の部屋だけ。ほかの部屋は今までどおり足元 y） */
 export function toiletDepth(state: GameState, who: CharId, footY: number): number {
   const pose = toiletPose(state, who);
   if (pose?.inside) return LAYER.inside + pose.y / 1000;
@@ -163,12 +241,13 @@ export function toiletDepth(state: GameState, who: CharId, footY: number): numbe
  * atFront：もう扉の前に立っている（主人公）。NPC は扉の前まで歩いてから（walk）
  */
 export function reserveCubicle(state: GameState, who: CharId, room: string, cubicle: string, atFront: boolean): boolean {
-  if (!isToiletRoom(room) || cubicleUse(state, room, cubicle) || cubicleOf(state, who)) return false;
+  if (!isCubicleRoom(room) || cubicleUse(state, room, cubicle) || cubicleOf(state, who)) return false;
   const a = state.actors[who];
-  const def = cubicleDef(cubicle);
+  const def = cubicleDef(room, cubicle);
   if (!def || a.pos.room !== room) return false;
   if (atFront && (a.pos.x !== def.front.x || a.pos.y !== def.front.y)) return false;
-  const useMs = who === 'hero' ? HERO_USE_MS : 6000 + (hashOf(`${who}:${state.simTime}`) % 8000);
+  const h = hashOf(`${who}:${state.simTime}`);
+  const useMs = isShowerRoom(room) ? (who === 'hero' ? HERO_SHOWER_MS : 12_000 + (h % 10_000)) : who === 'hero' ? HERO_USE_MS : 6000 + (h % 8000);
   uses(state)[key(room, cubicle)] = { who, phase: atFront ? 'open1' : 'walk', t: state.simTime, useMs };
   if (atFront) { a.path = []; a.step = undefined; a.pos.dir = 'up'; }
   return true;
@@ -188,7 +267,7 @@ function hashOf(s: string): number {
 function tickCubicles(state: GameState): void {
   for (const [k, u] of Object.entries(state.toilets ?? {})) {
     const [room, c] = k.split(':');
-    const def = cubicleDef(c);
+    const def = cubicleDef(room, c);
     const a = state.actors[u.who];
     // 部屋を移された・脱落した・扉の前から動かされた（古いセーブの読み込みなど）：予約を外す
     if (!a || !a.alive || a.pos.room !== room || !def) { release(state, k); continue; }
@@ -200,14 +279,15 @@ function tickCubicles(state: GameState): void {
     if (a.pos.x !== def.front.x || a.pos.y !== def.front.y || a.step) { release(state, k); continue; }
     const el = state.simTime - u.t;
     const travel = (routeLen(pathIn(def)) / POSE_SPEED) * 1000;
+    const dm = doorMs(room);
     const next = (p: CubiclePhase) => { u.phase = p; u.t = state.simTime; };
-    if (u.phase === 'open1' && el >= DOOR_MS) next('in');
+    if (u.phase === 'open1' && el >= dm) next('in');
     else if (u.phase === 'in' && el >= travel) next('close1');
-    else if (u.phase === 'close1' && el >= DOOR_MS) next('use');
+    else if (u.phase === 'close1' && el >= dm) next('use');
     else if (u.phase === 'use' && el >= u.useMs) next('open2');
-    else if (u.phase === 'open2' && el >= DOOR_MS) next('out');
+    else if (u.phase === 'open2' && el >= dm) next('out');
     else if (u.phase === 'out' && el >= travel) { a.pos.dir = 'down'; next('close2'); }
-    else if (u.phase === 'close2' && el >= DOOR_MS) {
+    else if (u.phase === 'close2' && el >= dm) {
       release(state, k);
       if (u.who !== 'hero') visitAfterCubicle(state, u.who);
     }
@@ -218,6 +298,10 @@ function tickCubicles(state: GameState): void {
 export function toiletRoomFor(state: GameState, who: CharId, gender: 'm' | 'f'): string {
   void state; void who;
   return gender === 'f' ? 'toilet_female' : 'toilet_male';
+}
+/** NPC：シャワーへ行く用事（brain.ts。goal.note は 'shower'） */
+export function showerRoomFor(gender: 'm' | 'f'): string {
+  return gender === 'f' ? 'shower_female' : 'shower_male';
 }
 
 function visits(state: GameState): Partial<Record<CharId, ToiletVisit>> {
@@ -233,9 +317,10 @@ function leave(state: GameState, who: CharId): void {
   a.busyUntil = 0;
   a.path = [];
   a.goal = undefined;
-  // 出口から前室へ出て、そこで次の行動を決める（トイレの中では過ごさない。洗面台や個室の前に立ち止まらない）
-  const out = ROOMS.toilet_vestibule;
-  if (isToiletRoom(a.pos.room) && out) {
+  // 出口から前室へ出て、そこで次の行動を決める（トイレ・シャワーの中では過ごさない。設備や個室の前に立ち止まらない）
+  const kind = kindOfRoom(a.pos.room);
+  const out = kind ? ROOMS[VESTIBULE[kind]] : undefined;
+  if (kind && out) {
     const spot = out.spots[hashOf(`${who}:${state.simTime}`) % out.spots.length];
     a.goal = { kind: 'wander', room: out.id, spot, until: state.simTime + 20_000, seat: '-' };
     setRouteTo(state, a, out.id);
@@ -243,16 +328,24 @@ function leave(state: GameState, who: CharId): void {
   a.nextThink = state.simTime;
 }
 
+/** 空いている設備へ歩き出す（ほかの人が立っている・向かっている所は選ばない）。行けなければ false */
+function goAmenity(state: GameState, who: CharId, v: ToiletVisit, list: BasinDef[], stage: 'before' | 'basin'): boolean {
+  const occ = occupiedSet(state, state.actors[who].pos.room, who);
+  const b = list.find((x) => !occ.has(`${x.at.x},${x.at.y}`) && !Object.values(visits(state)).some((o) => o && o !== v && o.basin === x.id));
+  if (!b || !setPathTo(state, state.actors[who], b.at.x, b.at.y)) return false;
+  v.stage = stage;
+  v.basin = b.id;
+  v.t = state.simTime;
+  v.washFrom = undefined;
+  return true;
+}
+
 function visitAfterCubicle(state: GameState, who: CharId): void {
   const v = visits(state)[who];
   if (!v) return;
-  // 出たら空いている洗面台で手を洗う（ふさがっていればそのまま出る）
-  const occ = occupiedSet(state, state.actors[who].pos.room, who);
-  const b = BASINS.find((x) => !occ.has(`${x.at.x},${x.at.y}`) && !Object.values(visits(state)).some((o) => o && o !== v && o.basin === x.id));
-  if (!b || !setPathTo(state, state.actors[who], b.at.x, b.at.y)) { leave(state, who); return; }
-  v.stage = 'basin';
-  v.basin = b.id;
-  v.t = state.simTime;
+  // 出たら空いている洗面台で手を洗う・使ったタオルを返却かごへ（ふさがっていればそのまま出る）
+  const kind = kindOfRoom(state.actors[who].pos.room) ?? 'toilet';
+  if (!goAmenity(state, who, v, AFTER[kind], 'basin')) leave(state, who);
 }
 
 function tickVisits(state: GameState, dt: number): void {
@@ -262,18 +355,36 @@ function tickVisits(state: GameState, dt: number): void {
     if (!a.alive) continue;
     let v = visits(state)[id];
     if (!v) {
-      // トイレの用事で部屋に入った NPC を引き受ける（ふだんの頭は休ませる）
-      if (a.goal?.note !== 'toilet' || !isToiletRoom(a.pos.room) || a.step) continue;
+      // トイレ・シャワーの用事で部屋に入った NPC を引き受ける（ふだんの頭は休ませる）
+      const kind = kindOfRoom(a.pos.room);
+      if (!kind || a.goal?.note !== kind || a.step) continue;
       v = visits(state)[id] = { stage: 'seek', t: state.simTime, tries: 0 };
       a.path = [];
       a.route = [];
     }
-    if (!isToiletRoom(a.pos.room)) { leave(state, id); continue; }
+    if (!isCubicleRoom(a.pos.room)) { leave(state, id); continue; }
     a.busyUntil = state.simTime + 60_000;
     const mine = cubicleOf(state, id);
+    // シャワー：個室を探す前に、タオル棚で 1 枚取る。棚の前が 2 人ともふさがっていれば待機候補で少し待つ（待つのは個室と合わせて 2 人まで）。
+    // 待てない時は、タオルを取らずに個室へ
+    const before = BEFORE[kindOfRoom(a.pos.room) ?? 'toilet'];
+    if (!mine && v.stage === 'seek' && !v.pre && before.length && !a.step) {
+      if (goAmenity(state, id, v, before, 'before')) { moveActor(state, a, dt, speedOf(id)); continue; }
+      const occ = occupiedSet(state, a.pos.room, id);
+      const waiting = Object.values(visits(state)).filter((o) => o?.stage === 'wait').length;
+      const spot = ROOMS[a.pos.room].spots.find((p) => !occ.has(`${p.x},${p.y}`));
+      if (waiting < MAX_WAITING && spot && v.tries < 2 && setPathTo(state, a, spot.x, spot.y)) {
+        v.stage = 'wait';
+        v.t = state.simTime - (NPC_WAIT_MS - TOWEL_WAIT_MS);
+        v.tries++;
+        moveActor(state, a, dt, speedOf(id));
+        continue;
+      }
+      v.pre = true;
+    }
     if (!mine && v.stage === 'seek') {
       const occ = occupiedSet(state, a.pos.room, id);
-      const free = CUBICLES.find((c) => !cubicleUse(state, a.pos.room, c.id) && !occ.has(`${c.front.x},${c.front.y}`));
+      const free = cubiclesOf(a.pos.room).find((c) => !cubicleUse(state, a.pos.room, c.id) && !occ.has(`${c.front.x},${c.front.y}`));
       if (free && setPathTo(state, a, free.front.x, free.front.y) && reserveCubicle(state, id, a.pos.room, free.id, false)) {
         // 扉の前のマスまで歩く（walk）
       } else {
@@ -289,13 +400,16 @@ function tickVisits(state: GameState, dt: number): void {
       }
     } else if (v.stage === 'wait' && state.simTime - v.t > NPC_WAIT_MS) {
       v.stage = 'seek';
-    } else if (v.stage === 'basin') {
-      const b = BASINS.find((x) => x.id === v!.basin)!;
-      if (!a.step && !a.path.length && a.pos.x === b.at.x && a.pos.y === b.at.y) {
-        a.pos.dir = 'right';
+    } else if (v.stage === 'basin' || v.stage === 'before') {
+      const b = AMENITIES.find((x) => x.id === v!.basin)!;
+      const done = () => { if (v!.stage === 'basin') leave(state, id); else { v!.stage = 'seek'; v!.pre = true; v!.tries = 0; v!.basin = undefined; v!.washFrom = undefined; } };
+      // 着いた（隣の立ち位置にほかの人がいて最後の 1 マスへ入れなかった時は、隣のマスから使う）
+      const near = Math.abs(a.pos.x - b.at.x) + Math.abs(a.pos.y - b.at.y) <= (v.stage === 'before' ? 1 : 0);
+      if (!a.step && !a.path.length && (near || (a.pos.x === b.at.x && a.pos.y === b.at.y))) {
+        a.pos.dir = b.dir ?? 'right';
         if (v.washFrom === undefined) v.washFrom = state.simTime;
-        if (state.simTime - v.washFrom >= BASIN_MS) { leave(state, id); continue; }
-      } else if (!a.step && !a.path.length && state.simTime - v.t > 10_000) { leave(state, id); continue; }
+        if (state.simTime - v.washFrom >= BASIN_MS) { done(); if (!visits(state)[id]) continue; }
+      } else if (!a.step && !a.path.length && state.simTime - v.t > 10_000) { done(); if (!visits(state)[id]) continue; }
     }
     // 歩く（個室の出入りの途中・使用中は動かない）
     if (!hiddenInCubicle(state, id)) moveActor(state, a, dt, speedOf(id));
@@ -304,10 +418,12 @@ function tickVisits(state: GameState, dt: number): void {
 
 /** トイレの時間を進める（自由時間の毎コマ。app/game.ts の tick から） */
 export function tickToilets(state: GameState, dt: number): void {
-  if (!state.toilets && !state.toiletVisits && !Object.values(state.actors).some((a: Actor) => a.goal?.note === 'toilet')) return;
+  if (!state.toilets && !state.toiletVisits && !Object.values(state.actors).some((a: Actor) => a.goal?.note === 'toilet' || a.goal?.note === 'shower')) return;
   tickVisits(state, dt);
   tickCubicles(state);
 }
 
 /** 洗面台の前（使う位置）のマスか */
 export const basinAt = (x: number, y: number): BasinDef | undefined => BASINS.find((b) => b.at.x === x && b.at.y === y);
+/** その部屋の共用の設備（重なりの基準 sortY の確認用） */
+export const amenitiesOf = (roomId: string): BasinDef[] => (isShowerRoom(roomId) ? [TOWEL_SHELF, RETURN_BASKET] : isToiletRoom(roomId) ? BASINS : []);

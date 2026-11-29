@@ -19,7 +19,9 @@ describe('新しい館の動線', () => {
     // 途中で通る部屋の数（行き先は数えない）
     expect(via(roomRoute('bedroom_hero', 'dining', pass))).toBe(1);
     expect(via(roomRoute('bedroom_hero', 'game_room', pass))).toBe(2);
-    expect(via(roomRoute('bedroom_hero', 'bathroom', pass))).toBe(2);
+    // シャワー（2026-11-29 シャワー完成素材：リビングの右の下の扉の先の前室。男女の内部はその先）
+    expect(via(roomRoute('bedroom_hero', 'shower_vestibule', pass))).toBe(2);
+    expect(via(roomRoute('bedroom_hero', 'shower_male', pass))).toBe(3);
     // リビングのゲームホールの扉から競技場へ（2026-11-29 リビング完成素材 v2）
     expect(via(roomRoute('bedroom_hero', 'main_arena', pass))).toBe(2);
     // 談話室・書斎（今は仮の絵）もリビングから 1 部屋

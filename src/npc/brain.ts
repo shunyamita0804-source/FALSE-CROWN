@@ -4,7 +4,7 @@
  * 0.38*生存 + 0.22*将来優位 + 0.13*ピース + 0.12*関係 + 0.10*個人目標 + 0.05*探索 - 0.22*危険 - 0.10*時間
  * で評価し、人格ごとの重みを掛ける。プレイヤーも他の NPC と同じ「相手候補」の 1 人として扱う。
  */
-import { isToiletRoom, tickToilets, toiletRoomFor } from '../world/toilet';
+import { isCubicleRoom, showerRoomFor, tickToilets, toiletRoomFor } from '../world/toilet';
 import { homeOf, isCell, isPrivateRoom, ownerOfRoom } from '../world/rooms';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
 import { CONFIG } from '../data/config';
@@ -210,8 +210,8 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   {
     const room = ROOMS[a.pos.room];
     const hall = room.id.includes('hallway') || room.id.includes('stairs');
-    // トイレの内部では過ごさない（用事が済んだら出る。world/toilet.ts）
-    if (room.spots.length && !isToiletRoom(room.id)) cands.push({ u: hall ? 2 : 7, run: () => { a.goal = { kind: 'wander', room: room.id, spot: nearestSpot(a, room.spots, rng), until: state.simTime + TRAVEL_MAX }; } });
+    // トイレ・シャワーの内部では過ごさない（用事が済んだら出る。world/toilet.ts）
+    if (room.spots.length && !isCubicleRoom(room.id)) cands.push({ u: hall ? 2 : 7, run: () => { a.goal = { kind: 'wander', room: room.id, spot: nearestSpot(a, room.spots, rng), until: state.simTime + TRAVEL_MAX }; } });
   }
   // 自分の個室で休む（昼間も、疲れやすい人や内向的な人ほど選ぶ）
   if (state.phase !== 'night' && state.phase !== 'curfew' && canEnter(state, id, homeOf(state, id)) && reachable(state, a, homeOf(state, id)) !== null) {
@@ -224,6 +224,16 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     const n = Number(state.flags[wkey] ?? 0);
     if (state.phase !== 'curfew' && n < 2 && canEnter(state, id, wc) && reachable(state, a, wc) !== null) {
       cands.push({ u: 1.2 - n * 0.5, run: () => { state.flags[wkey] = n + 1; a.goal = { kind: 'goto', room: wc, note: 'toilet', until: state.simTime + TRAVEL_MAX }; } });
+    }
+  }
+  // シャワー（任意の生活行動。1 日 1 回まで。行くかどうかは時々。食事の時間帯には行かず、入浴の時間に少し行きやすい）。
+  // タオル棚・個室・返却かごは world/toilet.ts が動かす
+  {
+    const sh = showerRoomFor(def.gender);
+    const skey = `sh:${state.day}:${id}`;
+    const ls = state.phase === 'curfew' ? null : lifeSlot(clockMinutes(state));
+    if (state.phase !== 'curfew' && ls !== 'breakfast' && ls !== 'dinner' && !state.flags[skey] && canEnter(state, id, sh) && reachable(state, a, sh) !== null) {
+      cands.push({ u: ls === 'bath' ? 3 : 0.8, run: () => { state.flags[skey] = 1; a.goal = { kind: 'goto', room: sh, note: 'shower', until: state.simTime + TRAVEL_MAX }; } });
     }
   }
   // 監獄マッチ速報（18:00〜19:00、生活棟側）：見に行くかは人物しだい（参加者との関係、野心、好奇心）。何度も見に行くほど行きにくくなる

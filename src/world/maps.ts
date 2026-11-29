@@ -201,7 +201,7 @@ const ROOMS_SRC: RoomSrc[] = [
       D('stairs','down',31,15,3,'main_hall','stairs_l','stairs_down','エントランス（1F 中央ホール）'),
       D('to_game','down',48,15,2,'game_room','to_hall','open','遊戯室'),
       D('to_toilet','right',63,5,3,'toilet_vestibule','to_living','door','トイレ'),
-      D('to_bath','right',63,10,3,'bathroom','to_hall','door','シャワー室'),
+      D('to_bath','right',63,10,3,'shower_vestibule','to_living','door','シャワー室'),
     ],
     inspects: [
       // 観戦のスクリーン（背景の 910×233 の画面）。調べると速報の窓（拡大）を開く
@@ -319,6 +319,75 @@ const ROOMS_SRC: RoomSrc[] = [
     ],
     // 待機：納品の待機候補 2 点だけ（左下寄り。満員なら列を延ばさない＝world/toilet.ts）
     spots: S([[3,8],[5,8]]),
+  },
+  {
+    // シャワーの共通前室（リビングの右の下の扉の先）。本人納品のシャワー 完成素材 v1（2026-11-29、docs/shower.md）：
+    // 背景はトイレ共通前室と同じ絵（納品で再利用と明記。画素も同じなので同じファイルを使う）。案内板だけシャワー用。歩ける範囲・扉の位置もトイレ前室と同じ。
+    id: 'shower_vestibule', name: 'シャワー室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/toilet_vestibule', viewAlign: 'right',
+    walk: [[2,5,17,8],[1,9,18,9]],
+    block: [],
+    doors: [
+      D('to_living','left',2,6,2,'dining','to_bath','door','リビング'),
+      D('to_male','up',6,5,2,'shower_male','to_vestibule','door','男性用'),
+      D('to_female','up',12,5,2,'shower_female','to_vestibule','door','女性用'),
+    ],
+    decals: [
+      { image: 'props/shower/sign_male_shower', x: 400, y: 112, w: 136, h: 51, depth: 20 },
+      { image: 'props/shower/sign_female_shower', x: 756, y: 112, w: 136, h: 51, depth: 20 },
+    ],
+    inspects: [],
+    // たまり場：トイレ前室と同じ（納品の待機候補 (290,630)・(1050,630) と、待機禁止の範囲の外の 2 点）
+    spots: S([[4,9],[16,9],[10,9],[16,6]]),
+  },
+  {
+    // 男性用シャワー室（シャワー前室の上の左の扉の先）。本人納品のシャワー 完成素材 v1（2026-11-29、docs/shower.md）。男女は同じ絵（placement.json は別）。
+    // 1280 × 720 の 1 画面。奥に引き戸の個室 2（world/toilet.ts の SHOWER_CUBICLES。中のマスは歩けるマスにしない）、右にタオル棚と返却かご、下の中央が前室への出口。
+    // 歩けるマス＝足元が納品の common_foot_center_polygon の中で、棚・かごの当たり判定 static_collisions の外。背景は前景を抜いた透過の絵なので、decals の前景を必ず重ねる
+    id: 'shower_male', name: '男性用シャワー室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/shower_interior', gender: 'm', belowHud: true,
+    walk: [[2,4,15,4],[2,5,16,6],[1,7,17,7],[1,8,18,8],[8,9,11,9]],
+    block: [],
+    doors: [D('to_vestibule','down',9,9,2,'shower_vestibule','to_male','door','シャワー前室')],
+    // 前景（README の層）：個室の前の壁 200、棚とかごは共用部の人と同じ 300 の中で sort_y（414・446）の順、出口の壁 500。扉・空き・使用中の表示は FieldScene が状態で描く
+    decals: [
+      { image: 'props/shower/cubicle_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 200, underlay: true },
+      { image: 'props/shower/towel_shelf_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.414, underlay: true },
+      { image: 'props/shower/basket_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.446, underlay: true },
+      { image: 'props/shower/exit_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 500, underlay: true },
+    ],
+    inspects: [
+      // 個室：扉の前（納品の接近位置に近いマス）で上を向いて使う。空いていれば入って閉め、使用中なら入れない（任意。必須の操作ではない）
+      {id:'shower_male_cubicle_1',x:7,y:4,text:'シャワーの個室。',event:'shower_cubicle_1',area:[7,3,7,3]},
+      {id:'shower_male_cubicle_2',x:12,y:4,text:'シャワーの個室。',event:'shower_cubicle_2',area:[12,3,12,3]},
+      {id:'shower_male_towel',x:16,y:5,text:'棚から乾いたタオルを一枚取った。',event:'shower_towel',area:[17,3,18,5]},
+      {id:'shower_male_basket',x:17,y:7,text:'使ったタオルを返却かごに入れた。',event:'shower_basket',area:[17,6,18,6]},
+    ],
+    // 待機：納品の待機候補 (220,520)・(340,520) に近い 2 点だけ（満員なら列を延ばさない＝world/toilet.ts）
+    spots: S([[3,7],[5,7]]),
+  },
+  {
+    // 女性用シャワー室（シャワー前室の上の右の扉の先）。本人納品のシャワー 完成素材 v1（2026-11-29、docs/shower.md）。男女は同じ絵（placement.json は別）。
+    // 1280 × 720 の 1 画面。奥に引き戸の個室 2（world/toilet.ts の SHOWER_CUBICLES。中のマスは歩けるマスにしない）、右にタオル棚と返却かご、下の中央が前室への出口。
+    // 歩けるマス＝足元が納品の common_foot_center_polygon の中で、棚・かごの当たり判定 static_collisions の外。背景は前景を抜いた透過の絵なので、decals の前景を必ず重ねる
+    id: 'shower_female', name: '女性用シャワー室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/shower_interior', gender: 'f', belowHud: true,
+    walk: [[2,4,15,4],[2,5,16,6],[1,7,17,7],[1,8,18,8],[8,9,11,9]],
+    block: [],
+    doors: [D('to_vestibule','down',9,9,2,'shower_vestibule','to_female','door','シャワー前室')],
+    // 前景（README の層）：個室の前の壁 200、棚とかごは共用部の人と同じ 300 の中で sort_y（414・446）の順、出口の壁 500。扉・空き・使用中の表示は FieldScene が状態で描く
+    decals: [
+      { image: 'props/shower/cubicle_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 200, underlay: true },
+      { image: 'props/shower/towel_shelf_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.414, underlay: true },
+      { image: 'props/shower/basket_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 300.446, underlay: true },
+      { image: 'props/shower/exit_wall_foreground', x: 0, y: 0, w: 1280, h: 720, depth: 500, underlay: true },
+    ],
+    inspects: [
+      // 個室：扉の前（納品の接近位置に近いマス）で上を向いて使う。空いていれば入って閉め、使用中なら入れない（任意。必須の操作ではない）
+      {id:'shower_female_cubicle_1',x:7,y:4,text:'シャワーの個室。',event:'shower_cubicle_1',area:[7,3,7,3]},
+      {id:'shower_female_cubicle_2',x:12,y:4,text:'シャワーの個室。',event:'shower_cubicle_2',area:[12,3,12,3]},
+      {id:'shower_female_towel',x:16,y:5,text:'棚から乾いたタオルを一枚取った。',event:'shower_towel',area:[17,3,18,5]},
+      {id:'shower_female_basket',x:17,y:7,text:'使ったタオルを返却かごに入れた。',event:'shower_basket',area:[17,6,18,6]},
+    ],
+    // 待機：納品の待機候補 (220,520)・(340,520) に近い 2 点だけ（満員なら列を延ばさない＝world/toilet.ts）
+    spots: S([[3,7],[5,7]]),
   },
   {
     id: 'bathroom', name: 'シャワー・トイレ', floor: '3F', area: 'living', theme: 'common', w: 22, h: 16, image: 'maps/2f/bathroom',
@@ -540,7 +609,9 @@ export const RETIRED_ROOMS: Record<string, string> = {
   living_lounge: 'dining', common_hall: 'dining', common_lounge: 'dining', garden: 'dining',
   observatory: 'game_room', shop: 'main_hall', infirmary: 'main_hall', entrance: 'main_hall',
   prison_hallway: 'prison_cells', old_archive: 'prison_cells', underground_passage: 'prison_cells',
-  moon_casino: 'game_room', mirror_room: 'bathroom', maze_entry: 'prison_cells', black_door: 'prison_cells',
+  // 浴室（旧シャワー・トイレの仮の部屋）は 2026-11-29 シャワー完成素材でシャワー前室に替わった（絵と部屋の定義は残す）
+  bathroom: 'shower_vestibule',
+  moon_casino: 'game_room', mirror_room: 'shower_vestibule', maze_entry: 'prison_cells', black_door: 'prison_cells',
   research_lab: 'prison_cells', surveillance: 'prison_cells', records_vault: 'prison_cells', isolation: 'prison_cells', core: 'prison_cells',
 };
 export const isRetired = (roomId: string): boolean => roomId in RETIRED_ROOMS;
@@ -556,7 +627,8 @@ export const ONE_WAY_DOORS: Record<string, string> = {
 // 外した部屋の扉のうち、使い続ける部屋へ出るものは、移し先の部屋の扉へ出す（開発者メニューで入っても、出れば通常の動線へ戻れる。片道）
 for (const [id, dest] of Object.entries(RETIRED_ROOMS)) {
   for (const d of ROOMS[id].doors) {
-    if (isRetired(d.to)) continue;
+    // 外した部屋どうしの扉は、そのまま（行き先の扉が無い時だけ、移し先へ出す。浴室を外して庭園・鏡の間の戻り先が消えたため）
+    if (isRetired(d.to) && ROOMS[d.to]?.doors.some((x) => x.id === d.toDoor)) continue;
     const back = ROOMS[d.to]?.doors.find((x) => x.id === d.toDoor);
     if (back?.to === id) continue;
     d.to = dest;

@@ -15,7 +15,7 @@ import { Input } from '../input/InputState';
 import { anyModal } from '../ui/dom';
 import { ROOMS, doorApproach, inspectsOf, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
 import { PROPS } from '../world/props';
-import { CUBICLES, INDICATOR, LAYER, cubicleLocked, doorOpen, heroInToilet, hiddenInCubicle, isToiletRoom, toiletDepth, toiletPose } from '../world/toilet';
+import { INDICATOR, LAYER, cubicleLocked, cubiclesOf, doorProgress, heroInToilet, hiddenInCubicle, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { furnitureOf, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
 import { DIRS, actorsIn, drainDoorPasses, facingTile, nearbyAction, stepToward } from '../world/sim';
@@ -79,7 +79,7 @@ export class FieldScene extends Phaser.Scene {
   /** ゲームホールの鉄格子の左右の扉（開き具合に合わせて絵を替える） */
   private hallGate: { left: Phaser.GameObjects.Image; right: Phaser.GameObjects.Image; step: number } | null = null;
   /** トイレの内部の個室の扉（開・閉）と空き・使用中の表示（world/toilet.ts） */
-  private toiletView: { id: string; open: Phaser.GameObjects.Image; closed: Phaser.GameObjects.Image; vacant: Phaser.GameObjects.Image; occupied: Phaser.GameObjects.Image; state: string }[] = [];
+  private toiletView: { id: string; open: Phaser.GameObjects.Image; closed: Phaser.GameObjects.Image; leaf?: Phaser.GameObjects.Image; leafAt?: { closed: [number, number]; slide: [number, number] }; vacant: Phaser.GameObjects.Image; occupied: Phaser.GameObjects.Image; state: string }[] = [];
   private flagsKey = '';
   private camTarget = new Phaser.Math.Vector2();
   target: Target = null;
@@ -227,7 +227,7 @@ export class FieldScene extends Phaser.Scene {
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
       for (const key of keys) this.loading.delete(key);
       const room = G.state ? ROOMS[G.state.actors.hero.pos.room] : null;
-      if (room && this.roomId === room.id && keys.some((k) => k === `asset:${room.image}` || k === `asset:${room.overlay?.image}` || this.furnitureKeys(room.id).includes(k) || !!room.decals?.some((d) => k === `asset:${d.image}`) || (isToiletRoom(room.id) && k.startsWith('asset:props/toilet/')))) this.buildRoom();
+      if (room && this.roomId === room.id && keys.some((k) => k === `asset:${room.image}` || k === `asset:${room.overlay?.image}` || this.furnitureKeys(room.id).includes(k) || !!room.decals?.some((d) => k === `asset:${d.image}`) || (isCubicleRoom(room.id) && (k.startsWith('asset:props/toilet/') || k.startsWith('asset:props/shower/'))))) this.buildRoom();
     });
     this.load.start();
   }
@@ -576,17 +576,23 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
-  /** トイレの内部：個室の扉 2 枚×開閉と、空き・使用中の表示。画像は加工せず、状態で片方だけ見せる */
+  /**
+   * トイレ・シャワーの内部：個室の扉 2 枚×開閉と、空き・使用中の表示。画像は加工せず、状態で片方だけ見せる。
+   * シャワーの引き戸は、開け閉めの途中だけ扉の板（leaf）を閉じた位置から横へ動かして、個室の前の壁の下（扉の層）に描く。
+   * 完成の開・閉の絵と板は同時には出さない（納品の README）
+   */
   private addToiletView(room: RoomDef): void {
-    if (!isToiletRoom(room.id)) return;
-    const keys = CUBICLES.flatMap((c) => [c.doorOpen, c.doorClosed]).concat([INDICATOR.vacant, INDICATOR.occupied]).map((k) => `asset:${k}`);
-    const need = keys.filter((k) => !this.textures.exists(k));
+    if (!isCubicleRoom(room.id)) return;
+    const cubs = cubiclesOf(room.id);
+    const keys = cubs.flatMap((c) => [c.doorOpen, c.doorClosed, ...(c.leaf ? [c.leaf.image] : [])]).concat([INDICATOR.vacant, INDICATOR.occupied]).map((k) => `asset:${k}`);
+    const need = [...new Set(keys)].filter((k) => !this.textures.exists(k));
     if (need.length) { this.requestAssets(need); return; }
-    for (const c of CUBICLES) {
+    for (const c of cubs) {
       const full = (k: string) => this.add.image(0, 0, `asset:${k}`).setOrigin(0).setDisplaySize(1280, 720).setDepth(LAYER.door);
       const ind = (k: string) => this.add.image(c.indicator[0], c.indicator[1], `asset:${k}`).setOrigin(0).setDisplaySize(INDICATOR.w, INDICATOR.h).setDepth(LAYER.indicator);
-      const v = { id: c.id, open: full(c.doorOpen), closed: full(c.doorClosed), vacant: ind(INDICATOR.vacant), occupied: ind(INDICATOR.occupied), state: '' };
-      this.roomObjects.push(v.open, v.closed, v.vacant, v.occupied);
+      const leaf = c.leaf ? this.add.image(c.leaf.closed[0], c.leaf.closed[1], `asset:${c.leaf.image}`).setOrigin(0).setDisplaySize(c.leaf.w, c.leaf.h).setDepth(LAYER.door).setVisible(false) : undefined;
+      const v = { id: c.id, open: full(c.doorOpen), closed: full(c.doorClosed), leaf, leafAt: c.leaf ? { closed: c.leaf.closed, slide: c.leaf.slide } : undefined, vacant: ind(INDICATOR.vacant), occupied: ind(INDICATOR.occupied), state: '' };
+      this.roomObjects.push(v.open, v.closed, v.vacant, v.occupied, ...(leaf ? [leaf] : []));
       this.toiletView.push(v);
     }
     this.updateToiletView(true);
@@ -596,9 +602,14 @@ export class FieldScene extends Phaser.Scene {
   private updateToiletView(first = false): void {
     if (!this.toiletView.length || !G.state) return;
     for (const v of this.toiletView) {
-      const open = doorOpen(G.state, this.roomId, v.id);
+      const k = doorProgress(G.state, this.roomId, v.id);
+      const open = k > 0;
       const locked = cubicleLocked(G.state, this.roomId, v.id);
-      const st = `${open ? 'o' : 'c'}${locked ? 'L' : ''}`;
+      const moving = k > 0 && k < 1 && !!v.leaf;
+      if (moving) {
+        v.leaf!.setPosition(v.leafAt!.closed[0] + v.leafAt!.slide[0] * k, v.leafAt!.closed[1] + v.leafAt!.slide[1] * k);
+      }
+      const st = `${open ? 'o' : 'c'}${locked ? 'L' : ''}${moving ? 'm' : ''}`;
       if (st === v.state) continue;
       if (!first && v.state) {
         if (open && v.state[0] === 'c') Sound.se('doorOpen', { volume: 0.4 });
@@ -606,8 +617,9 @@ export class FieldScene extends Phaser.Scene {
         if (locked && !v.state.includes('L')) Sound.se('latch', { volume: 0.35 });
       }
       v.state = st;
-      v.open.setVisible(open);
-      v.closed.setVisible(!open);
+      v.leaf?.setVisible(moving);
+      v.open.setVisible(open && !moving);
+      v.closed.setVisible(!open && !moving);
       v.vacant.setVisible(!locked);
       v.occupied.setVisible(locked);
     }
@@ -645,7 +657,7 @@ export class FieldScene extends Phaser.Scene {
         ty += (a.step.y - a.pos.y) * a.step.p;
       }
       // トイレの個室の出入り・使用中：絵の上の納品の経路の位置で描く（マスは扉の前のまま。world/toilet.ts）
-      const pose = isToiletRoom(this.roomId) ? toiletPose(s, a.id) : null;
+      const pose = isCubicleRoom(this.roomId) ? toiletPose(s, a.id) : null;
       const px = pose ? pose.x : (tx + 0.5) * TILE;
       const py = pose ? pose.y : (ty + 1) * TILE - 10;
       // 座っている人：正式の着席の絵で、席の腰の位置に、席の向きで描く
@@ -718,7 +730,7 @@ export class FieldScene extends Phaser.Scene {
         v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE);
       }
       // トイレの内部：README の層（個室の中 100、共用部 300 の中で足元の順）。個室の中の人の名札と吹き出しは出さない
-      const depth = isToiletRoom(this.roomId) ? toiletDepth(s, a.id, py) : py;
+      const depth = isCubicleRoom(this.roomId) ? toiletDepth(s, a.id, py) : py;
       v.sprite.setDepth(depth);
       v.shadow.setDepth(depth - 0.0005);
       v.label.setPosition(px, py - CHAR_H * CHAR_SCALE + 14).setDepth(8700).setVisible(!pose?.inside);

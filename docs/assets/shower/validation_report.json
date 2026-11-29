@@ -1,0 +1,305 @@
+{
+  "scope": "offline_files_geometry_and_compositing_only",
+  "map_sizes": {
+    "vestibule": [
+      1280,
+      720
+    ],
+    "male": [
+      1280,
+      720
+    ],
+    "female": [
+      1280,
+      720
+    ]
+  },
+  "formal_sprite_scale": 0.65,
+  "formal_walk_frames": 32,
+  "visible_height_range": [
+    145.6,
+    145.6
+  ],
+  "foot_radius": 24,
+  "clearance": 8,
+  "grid_step": 2,
+  "interior_reachability": [
+    {
+      "id": "from_vestibule_approach_position",
+      "position": [
+        640,
+        604
+      ],
+      "reachable": true
+    },
+    {
+      "id": "from_vestibule_transition_target",
+      "position": [
+        640,
+        673
+      ],
+      "reachable": true
+    },
+    {
+      "id": "from_vestibule_arrival_position",
+      "position": [
+        640,
+        604
+      ],
+      "reachable": true
+    },
+    {
+      "id": "cubicle_1_approach_position",
+      "position": [
+        460,
+        350
+      ],
+      "reachable": true
+    },
+    {
+      "id": "cubicle_1_entry_position",
+      "position": [
+        460,
+        299
+      ],
+      "reachable": true
+    },
+    {
+      "id": "cubicle_1_inside_position",
+      "position": [
+        460,
+        265
+      ],
+      "reachable": true
+    },
+    {
+      "id": "cubicle_1_changing_position",
+      "position": [
+        460,
+        240
+      ],
+      "reachable": true
+    },
+    {
+      "id": "cubicle_1_shower_position",
+      "position": [
+        460,
+        174
+      ],
+      "reachable": true
+    },
+    {
+      "id": "cubicle_1_exit_position",
+      "position": [
+        460,
+        350
+      ],
+      "reachable": true
+    },
+    {
+      "id": "cubicle_2_approach_position",
+      "position": [
+        825,
+        350
+      ],
+      "reachable": true
+    },
+    {
+      "id": "cubicle_2_entry_position",
+      "position": [
+        825,
+        299
+      ],
+      "reachable": true
+    },
+    {
+      "id": "cubicle_2_inside_position",
+      "position": [
+        825,
+        265
+      ],
+      "reachable": true
+    },
+    {
+      "id": "cubicle_2_changing_position",
+      "position": [
+        825,
+        240
+      ],
+      "reachable": true
+    },
+    {
+      "id": "cubicle_2_shower_position",
+      "position": [
+        825,
+        174
+      ],
+      "reachable": true
+    },
+    {
+      "id": "cubicle_2_exit_position",
+      "position": [
+        825,
+        350
+      ],
+      "reachable": true
+    },
+    {
+      "id": "towel_shelf_approach_position",
+      "position": [
+        1010,
+        397
+      ],
+      "reachable": true
+    },
+    {
+      "id": "towel_shelf_use_position",
+      "position": [
+        1035,
+        360
+      ],
+      "reachable": true
+    },
+    {
+      "id": "towel_shelf_exit_position",
+      "position": [
+        1005,
+        415
+      ],
+      "reachable": true
+    },
+    {
+      "id": "return_basket_approach_position",
+      "position": [
+        1060,
+        498
+      ],
+      "reachable": true
+    },
+    {
+      "id": "return_basket_use_position",
+      "position": [
+        1090,
+        470
+      ],
+      "reachable": true
+    },
+    {
+      "id": "return_basket_exit_position",
+      "position": [
+        1055,
+        505
+      ],
+      "reachable": true
+    },
+    {
+      "id": "waiting_0",
+      "position": [
+        220,
+        520
+      ],
+      "reachable": true
+    },
+    {
+      "id": "waiting_1",
+      "position": [
+        340,
+        520
+      ],
+      "reachable": true
+    }
+  ],
+  "vestibule_reachability": [
+    {
+      "id": "to_living",
+      "point": "approach_position",
+      "reachable": true
+    },
+    {
+      "id": "to_living",
+      "point": "trigger_target",
+      "reachable": true
+    },
+    {
+      "id": "to_living",
+      "point": "arrival_position",
+      "reachable": true
+    },
+    {
+      "id": "to_male",
+      "point": "approach_position",
+      "reachable": true
+    },
+    {
+      "id": "to_male",
+      "point": "trigger_target",
+      "reachable": true
+    },
+    {
+      "id": "to_male",
+      "point": "arrival_position",
+      "reachable": true
+    },
+    {
+      "id": "to_female",
+      "point": "approach_position",
+      "reachable": true
+    },
+    {
+      "id": "to_female",
+      "point": "trigger_target",
+      "reachable": true
+    },
+    {
+      "id": "to_female",
+      "point": "arrival_position",
+      "reachable": true
+    }
+  ],
+  "doors_block_when_closed": [
+    {
+      "cubicle": "cubicle_1",
+      "blocked": true
+    },
+    {
+      "cubicle": "cubicle_2",
+      "blocked": true
+    }
+  ],
+  "route_samples_clear": true,
+  "pocket_open_leaf_fully_masked": true,
+  "background_foreground_ownership_min_max": [
+    1,
+    1
+  ],
+  "source_reconstruction_exact": true,
+  "closed_inside_character_pixel_difference": 0,
+  "privacy_note": "build script compared closed composites with and without actual clothed sprites at changing/shower positions; zero difference for both sexes",
+  "reference_files": [
+    {
+      "file": "docs/character_reference/hero_m_stand@2x.png",
+      "sha256": "b2999ab96b98057979d4141cf680e3e706bc6880091659552527445c50517086"
+    },
+    {
+      "file": "docs/character_reference/hero_m_walk@2x.png",
+      "sha256": "51112c706da84246222329e344813348a425924f313e28ecc843c6d2f77b9784"
+    },
+    {
+      "file": "docs/character_reference/hero_f_stand@2x.png",
+      "sha256": "e75ec5454c980cb85db8a93816d5c1efb91112aa4d2a298ed3fda814f0b1c920"
+    },
+    {
+      "file": "docs/character_reference/hero_f_walk@2x.png",
+      "sha256": "8c11c970820d62dbd91ab8ea93e7aad08b473c3b5d1285bb8ece434866b8d326"
+    }
+  ],
+  "unverified": [
+    "latest runtime character-scale changes",
+    "engine navigation/collision",
+    "NPC reservation and door locking",
+    "pocket interpolation/scissor/render-layer integration",
+    "bidirectional portal binding and fade/cooldown",
+    "iPhone and non16:9 viewport/HUD",
+    "water splash or physics; dry zone is game-art layout"
+  ]
+}

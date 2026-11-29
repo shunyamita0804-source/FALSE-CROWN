@@ -73,10 +73,10 @@ describe('トイレ共通前室', () => {
       }
     }
     expect(room.inspects).toEqual([]);
-    // リビングの右の上の扉は前室へ。シャワー室は今までどおり浴室
+    // リビングの右の上の扉は前室へ。シャワー室（右の下）はシャワー前室へ（2026-11-29 シャワー完成素材、tests/shower.test.ts）
     const living = Object.fromEntries(ROOMS.dining.doors.map((d) => [d.id, [d.to, d.toDoor]]));
     expect(living.to_toilet).toEqual([R, 'to_living']);
-    expect(living.to_bath).toEqual(['bathroom', 'to_hall']);
+    expect(living.to_bath).toEqual(['shower_vestibule', 'to_living']);
   });
 
   it('たまり場は納品の待機候補 2 点と、待機禁止の範囲（扉の前・入口の前・部屋を横切る道）の外の点', () => {

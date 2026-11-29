@@ -4,7 +4,7 @@
  * 主人公専用の分岐は「プレイヤーが操作するか」「プレイヤーが脱落したら終局」だけで、勝敗への補正は一切ない。
  */
 import { actorsIn } from '../world/sim';
-import { CUBICLES, OCCUPIED_TEXT, cubicleUse, reserveCubicle, tickToilets } from '../world/toilet';
+import { OCCUPIED_TEXT, cubiclesOf, cubicleUse, reserveCubicle, tickToilets } from '../world/toilet';
 import { reserveSeat, seatTile, sitDown, standAll, standUp } from '../world/seats';
 import { setMatchFurniture } from '../world/furniture';
 import { cellOf } from '../world/cells';
@@ -534,10 +534,10 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     await G.hall.screen();
     return;
   }
-  // トイレの個室（world/toilet.ts）：空いていれば扉の前に立って入り、閉めて施錠する。使用中なら入れない（任意の生活行動）
-  if (event?.startsWith('toilet_cubicle_')) {
+  // トイレ・シャワーの個室（world/toilet.ts）：空いていれば扉の前に立って入り、閉めて施錠する。使用中なら入れない（任意の生活行動）
+  if (event?.startsWith('toilet_cubicle_') || event?.startsWith('shower_cubicle_')) {
     const room = hero.pos.room;
-    const c = CUBICLES.find((x) => x.id === event!.slice('toilet_'.length));
+    const c = cubiclesOf(room).find((x) => x.id === event!.slice(event!.indexOf('_') + 1));
     if (!c) return;
     if (cubicleUse(s, room, c.id)) {
       Sound.se('locked');
