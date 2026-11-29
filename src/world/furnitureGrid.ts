@@ -10,7 +10,7 @@
  * DOM にも Phaser にも依存しない。
  */
 import maskTable from '../data/furniture_mask.json';
-import { furnitureId, furnitureOf, type RoomFurniture } from './furniture';
+import { furnitureId, furnitureOf, furnitureVersion, hiddenRects, type RoomFurniture } from './furniture';
 
 const T = 64;
 /** マス全体のうち、接地範囲がおおう割合がこれ以上なら歩けない */
@@ -102,7 +102,10 @@ function build(roomId: string, f: RoomFurniture): FurnitureTiles {
   const free = new Set([...approach, ...keep, ...cellFloor, ...gates].map((t) => key(t.x, t.y)));
   const gateProps = new Set(gates.map((g) => g.prop));
   const byPoly = f.colliders.filter((c) => !c.when && !gateProps.has(c.id)).flatMap((c) => polyTiles(c.poly));
-  const byMask = Object.entries(MASK[furnitureId(roomId)] ?? {}).filter(([, pct]) => pct >= COVER_MASK).map(([k]) => ({ x: Number(k.split(',')[0]), y: Number(k.split(',')[1]) }));
+  // 片付けた家具（競技の時だけ置く物）の下のマスは、絵のおおいを数えない
+  const gone = hiddenRects(roomId);
+  const under = (t: Tile) => gone.some(([x0, y0, x1, y1]) => t.x * T + T > x0 && t.x * T < x1 && t.y * T + T > y0 && t.y * T < y1);
+  const byMask = Object.entries(MASK[furnitureId(roomId)] ?? {}).filter(([, pct]) => pct >= COVER_MASK).map(([k]) => ({ x: Number(k.split(',')[0]), y: Number(k.split(',')[1]) })).filter((t) => !under(t));
   const blocked = uniq([...byPoly, ...byMask]).filter((t) => !free.has(key(t.x, t.y)));
   return { blocked, approach, keep, gates, cellFloor };
 }
@@ -111,8 +114,9 @@ function build(roomId: string, f: RoomFurniture): FurnitureTiles {
 export function furnitureTiles(roomId: string): FurnitureTiles {
   const f = furnitureOf(roomId);
   if (!f) return EMPTY;
-  let c = cache.get(roomId);
-  if (!c) cache.set(roomId, (c = build(roomId, f)));
+  const ck = `${roomId}@${furnitureVersion()}`;
+  let c = cache.get(ck);
+  if (!c) cache.set(ck, (c = build(roomId, f)));
   return c;
 }
 
@@ -209,7 +213,7 @@ function fixes(g0: boolean[][], room: RoomHint, ft: FurnitureTiles): FurnitureFi
 
 /** その部屋で、家具のすき間に空けた通り道と、ふさいだ行き止まり（buildCollision を 1 回呼んだ後に決まる） */
 export function furnitureFix(roomId: string): FurnitureFix {
-  return fixCache.get(roomId) ?? { links: [], pockets: [] };
+  return fixCache.get(`${roomId}@${furnitureVersion()}`) ?? { links: [], pockets: [] };
 }
 
 /**
@@ -223,8 +227,9 @@ export function applyFurniture(g: boolean[][], room: RoomHint, open?: GateFn): v
   for (const t of ft.cellFloor) set(t, false);
   for (const t of ft.blocked) set(t, true);
   for (const gt of ft.gates) set(gt, true);
-  let fix = fixCache.get(room.id);
-  if (!fix) fixCache.set(room.id, (fix = fixes(g, room, ft)));
+  const fk = `${room.id}@${furnitureVersion()}`;
+  let fix = fixCache.get(fk);
+  if (!fix) fixCache.set(fk, (fix = fixes(g, room, ft)));
   for (const t of fix.pockets) set(t, true);
   for (const t of fix.links) set(t, false);
   for (const gt of ft.gates) set(gt, !(open ? open(gt.cell) : true));

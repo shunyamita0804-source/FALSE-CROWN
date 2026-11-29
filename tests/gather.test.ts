@@ -40,7 +40,7 @@ describe('競技会場への集合移動', () => {
     for (const id of aliveIds(s)) expect(routeFor(s, id, homeOf(s, id), 'main_arena'), id).not.toBeNull();
   });
 
-  it('NPC は散らばった場所から各自で歩き、期限内に全員が会場の席に着く（救済なしで）', () => {
+  it('NPC は散らばった場所から各自で歩き、期限内に全員が会場の立ち位置に着く（救済なしで、席には座らない）', () => {
     for (const seed of [2, 5, 11]) {
       const s = freshState(seed);
       s.phase = 'gather';
@@ -53,8 +53,11 @@ describe('競技会場への集合移動', () => {
       expect(g.rescued, `seed ${seed}`).toBeLessThanOrEqual(1);
       for (const id of aliveIds(s)) if (id !== 'hero') {
         expect(s.actors[id].pos.room).toBe('main_arena');
-        expect(!!s.actors[id].seat, `${seed} ${id}`).toBe(true);
+        expect(!!s.actors[id].seat, `${seed} ${id}`).toBe(false);
       }
+      // 立ち位置の列に、1 マスに 1 人ずつ並ぶ
+      const at = aliveIds(s).filter((id) => id !== 'hero').map((id) => `${s.actors[id].pos.x},${s.actors[id].pos.y}`);
+      expect(new Set(at).size).toBe(at.length);
     }
   });
 
@@ -95,7 +98,7 @@ describe('競技会場への集合移動', () => {
     for (const id of ids.filter((x) => !prisoners.includes(x) && x !== 'hero')) expect(s.actors[id].pos.room, id).toBe('dining');
   });
 
-  it('集合期限には、まだ着いていない人を会場の席へ安全に移す（失格にはしない）', () => {
+  it('集合期限には、まだ着いていない人を会場の立ち位置へ安全に移す（失格にはしない、席には座らない）', () => {
     const s = freshState(7);
     scatter(s);
     const g = newGather(s, 'main', 'main_arena', aliveIds(s));
@@ -105,7 +108,7 @@ describe('競技会場への集合移動', () => {
       expect(s.actors[id].alive).toBe(true);
       expect(s.actors[id].pos.room).toBe('main_arena');
     }
-    expect(Object.values(s.actors).filter((a) => a.seat).length).toBeGreaterThanOrEqual(Math.min(aliveIds(s).length, 8));
+    expect(Object.values(s.actors).filter((a) => a.seat).length).toBe(0);
   });
 
   it('道の無い所に閉じ込められた人は、すぐ会場へ移される', () => {

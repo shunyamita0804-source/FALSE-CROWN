@@ -6,6 +6,7 @@
  * DOM にも Phaser にも依存しない。
  */
 import table from '../data/furniture.json';
+import matchTable from '../data/match_furniture.json';
 
 export type Facing = 'N' | 'S' | 'E' | 'W' | 'NE' | 'NW' | 'SE' | 'SW';
 export interface FurnitureProp {
@@ -34,7 +35,47 @@ export const FURNITURE = (table as unknown as { rooms: Record<string, RoomFurnit
  * （席の予約は部屋ごとに別。seatKey は部屋 ID で作る）。
  */
 export const furnitureId = (roomId: string): string => (roomId.startsWith('bedroom_') && !FURNITURE[roomId] ? 'living_bedroom' : roomId);
-export const furnitureOf = (roomId: string): RoomFurniture | undefined => FURNITURE[furnitureId(roomId)];
+/**
+ * 競技の時だけ置く家具（data/match_furniture.json）。ふだんは絵も、当たり判定も、席も無い
+ * （本人の指示 2026-11-29：ゲームホールの旧参加者卓と 12 席は、集合とルール説明では使わない）。
+ */
+const MATCH_ONLY = (matchTable as unknown as { rooms: Record<string, string[]> }).rooms;
+const MATCH_PROPS = (matchTable as unknown as { matches: Record<string, string[]> }).matches;
+const placed = new Set<string>();
+let version = 0;
+/** 競技に使う家具を置く（null で片付ける）。置く物が変わった時だけ版を上げる */
+export function setMatchFurniture(matchId: string | null): void {
+  const want = new Set(matchId ? MATCH_PROPS[matchId] ?? [] : []);
+  if (want.size === placed.size && [...want].every((p) => placed.has(p))) return;
+  placed.clear();
+  for (const p of want) placed.add(p);
+  version++;
+}
+/** 家具の置き方の版（当たり判定の作り直しに使う） */
+export const furnitureVersion = (): number => version;
+/** その部屋で、いま片付けてある家具 */
+export const hiddenProps = (roomId: string): string[] => (MATCH_ONLY[furnitureId(roomId)] ?? []).filter((p) => !placed.has(p));
+/** その家具に属するもの（家具そのものか、ID が「家具_」で始まる当たり判定） */
+const partOf = (id: string, props: string[]) => props.some((p) => id === p || id.startsWith(`${p}_`));
+const views = new Map<string, { v: number; f: RoomFurniture }>();
+/** 片付けた家具の範囲（ピクセル。x0,y0,x1,y1） */
+export function hiddenRects(roomId: string): [number, number, number, number][] {
+  const raw = FURNITURE[furnitureId(roomId)];
+  const hid = hiddenProps(roomId);
+  return raw ? raw.props.filter((p) => hid.includes(p.id)).map((p) => [p.x, p.y, p.x + p.w, p.y + p.h]) : [];
+}
+export const furnitureOf = (roomId: string): RoomFurniture | undefined => {
+  const fid = furnitureId(roomId);
+  const raw = FURNITURE[fid];
+  if (!raw) return raw;
+  const hid = hiddenProps(fid);
+  if (!hid.length) return raw;
+  const c = views.get(fid);
+  if (c && c.v === version) return c.f;
+  const f: RoomFurniture = { ...raw, props: raw.props.filter((p) => !hid.includes(p.id)), seats: raw.seats.filter((q) => !hid.includes(q.prop)), colliders: raw.colliders.filter((q) => !partOf(q.id, hid)) };
+  views.set(fid, { v: version, f });
+  return f;
+};
 export const seatsOf = (roomId: string): Seat[] => furnitureOf(roomId)?.seats ?? [];
 /** 席の予約の鍵（部屋と席で 1 つ） */
 export const seatKey = (roomId: string, seatId: string) => `${roomId}:${seatId}`;

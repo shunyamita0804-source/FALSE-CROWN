@@ -28,7 +28,8 @@ import { deleteSave, exportSave, hasSave, importSave, saveMeta } from '../save/s
 import { canEnter } from '../world/access';
 import { ROOMS, isRetired } from '../world/maps';
 import { ceremonyScreen } from './ceremony';
-import { renderRelations } from './relations';
+import { openRelationDetail, renderRelations } from './relations';
+import { renderSelfRecord } from './abilitychart';
 import { renderItems } from './items';
 import { hasOddNotes, renderOddTab } from './backgames';
 import { isLegacyLayout } from '../story/backgames';
@@ -295,9 +296,9 @@ export function hudLog(text: string): void {
 
 // ---------------- 手帳（メニュー） ----------------
 
-type Tab = 'status' | 'items' | 'relations' | 'people' | 'deals' | 'info' | 'odd' | 'files' | 'history' | 'rules' | 'map' | 'system';
+type Tab = 'status' | 'record' | 'items' | 'relations' | 'people' | 'deals' | 'info' | 'odd' | 'files' | 'history' | 'rules' | 'map' | 'system';
 
-const TAB_ICONS: Record<Tab, string> = { status: 'rank', items: 'inventory', relations: 'alliance', people: 'participant_list', deals: 'contract', info: 'evidence', odd: 'help', files: 'document', history: 'document', rules: 'help', map: 'map', system: 'settings' };
+const TAB_ICONS: Record<Tab, string> = { status: 'rank', record: 'rank', items: 'inventory', relations: 'alliance', people: 'participant_list', deals: 'contract', info: 'evidence', odd: 'help', files: 'document', history: 'document', rules: 'help', map: 'map', system: 'settings' };
 
 export function openMenu(initial: Tab = 'status'): void {
   const s = G.state;
@@ -317,7 +318,7 @@ export function openMenu(initial: Tab = 'status'): void {
     const hasFiles = isLegacyLayout(s) && Object.values(s.actors.hero.items).some((n) => n > 0);
     // 「気になること」の欄は、裏ゲームの手掛かりか錠に気づいてから出す
     const hasOdd = !isLegacyLayout(s) && hasOddNotes(s);
-    for (const k of ['status', 'items', 'relations', 'people', 'deals', 'info', ...(hasOdd ? ['odd'] : []), ...(hasFiles ? ['files'] : []), 'history', 'rules', 'map', 'system'] as Tab[]) {
+    for (const k of ['status', 'record', 'items', 'relations', 'people', 'deals', 'info', ...(hasOdd ? ['odd'] : []), ...(hasFiles ? ['files'] : []), 'history', 'rules', 'map', 'system'] as Tab[]) {
       tabs.append(h('button', { class: `tab${tab === k ? ' on' : ''}`, type: 'button', onclick: () => { tab = k; Sound.se('page'); render(); } }, icon(TAB_ICONS[k]), t(`menu.${k}`)));
     }
     clear(body);
@@ -352,11 +353,15 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
         ...s.log.slice(-14).reverse().map((l) => h('div', { class: 'logline' }, `DAY${l.day}　${l.text}`)),
       ];
     }
+    case 'record':
+      return renderSelfRecord(s);
     case 'items':
       return renderItems(s);
     case 'relations':
       return renderRelations(s, rerender);
     case 'people': {
+      // 人物を選ぶと、能力の目安（チャート）と約束の詳細を開く（関係一覧の人物詳細と同じ画面）
+      const abilityButton = (id: NpcId) => button([icon('rank'), t('people.ability')], () => { Sound.se('page'); openRelationDetail(s, id); }, { small: true, cls: 'pp-ability' });
       return [h('div', { class: 'dim small' }, t('people.note')), ...NPC_IDS.map((id) => {
         const a = s.actors[id];
         const def = NPC_BY_ID[id];
@@ -364,7 +369,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
         const deals = activeDeals(s, 'hero', id);
         if (!a.alive) {
           // 脱落者は状態だけを残す
-          return h('div', { class: 'entry row rel-out', style: 'gap:12px;align-items:center' }, face(id), h('b', null, def.name), h('span', { class: 'tag' }, t('people.out', { day: a.eliminatedDay ?? 0 })));
+          return h('div', { class: 'entry row rel-out', style: 'gap:12px;align-items:center' }, face(id), h('b', null, def.name), h('span', { class: 'tag' }, t('people.out', { day: a.eliminatedDay ?? 0 })), h('div', { class: 'spacer' }), abilityButton(id));
         }
         // 推定の好意：主人公が観測した会話と行動だけから動く（本当の値ではない）
         const step = attitudeStep(s, id);
@@ -377,7 +382,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
         const sights = about.filter((x) => x.info.tags.includes('sighting'));
         const rumors = about.filter((x) => !facts.includes(x) && !sights.includes(x));
         const lines = (list: typeof about, cls: string, label: string) => list.slice(-3).map((x) => h('div', { class: 'small rel-line' }, h('span', { class: `tag ${cls}` }, label), ' ', x.info.text));
-        return h('div', { class: 'entry row', style: 'gap:12px;align-items:flex-start' }, face(id), gaugeEl,
+        return h('div', { class: 'entry row', style: 'gap:12px;align-items:flex-start' }, h('div', { class: 'col', style: 'gap:6px;align-items:center' }, face(id), abilityButton(id)), gaugeEl,
           h('div', { class: 'col grow', style: 'gap:2px' },
             h('div', null, h('b', null, def.name), '　', h('span', { class: 'dim small' }, met ? `${def.age}${t('people.age')}・${def.job}` : t('people.unmet')),
               a.alive ? (a.house ? h('span', { class: `tag ${a.house === 'living' ? 'living' : ''}` }, t(a.house === 'prison' ? 'house.prison' : 'house.living')) : null) : h('span', { class: 'tag' }, t('people.out', { day: a.eliminatedDay ?? 0 }))),

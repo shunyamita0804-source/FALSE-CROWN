@@ -246,6 +246,8 @@ export interface GameState {
   lineup?: import('./lineup').Lineup;
   /** 競技の作戦時間（ルール説明の後、開始前の相談。core/strategy.ts）。古いセーブには無い */
   strategy?: import('./strategy').StrategyState;
+  /** 自分の成績の記録（core/selfrecord.ts。表示だけに使う）。古いセーブには無い */
+  selfRecord?: { nego: import('./selfrecord').NegoRecord };
   /** 監獄棟の房の割り当て（world/cells.ts。人物 → cellKey(部屋, 房)）。古いセーブには無い */
   cells?: Partial<Record<CharId, string>>;
   /** 個室の割り当て（world/rooms.ts。人物 → 寝起きする部屋）。古いセーブには無い */

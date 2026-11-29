@@ -110,7 +110,7 @@ export function gatherTalk(npc: NpcId): Promise<void> {
 
 /**
  * 集合移動を最初から最後まで進める。主人公が会場へ向かわない時（監獄マッチの日の生活棟）は呼ばない。
- * 終わると全員が会場の席にいる。
+ * 終わると全員が会場の立ち位置にいる。
  */
 export function runGather(g: GatherState): Promise<void> {
   const s = G.state!;

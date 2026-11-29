@@ -34,12 +34,8 @@ const FG_SPLIT_ABOVE_HIP = 30;
 /** 斜めの着席の絵（sit_diag.png）のコマ：右下・左下・右上・左上 */
 const SIT_DIAG: Partial<Record<Facing, number>> = { SE: 0, SW: 1, NE: 2, NW: 3 };
 const SEAT_DIR: Record<Facing, Dir> = { N: 'up', S: 'down', E: 'right', W: 'left', NE: 'right', SE: 'right', NW: 'left', SW: 'left' };
-/**
- * 座っている人の仮の描き方（正式の着席の絵が届くまで）。立ち絵の腰の線（セル内 y）を席の腰の位置に合わせ、
- * 腿から下を表示の時だけ隠す（絵は加工しない）。家具の前の絵が、その上に重なる。
- */
+/** 座っている人の名前の札・吹き出しの高さの基準（腰から上へ、セル内の px） */
 const SEAT_HIP_Y = 82;
-const SEAT_CROP_Y = 96;
 
 
 interface ActorView {
@@ -503,9 +499,11 @@ export class FieldScene extends Phaser.Scene {
       }
       const px = (tx + 0.5) * TILE;
       const py = (ty + 1) * TILE - 10;
-      // 座っている人：席の腰の位置に、席の向きで描く（仮。正式の着席の絵が届いたら差し替える）
+      // 座っている人：正式の着席の絵で、席の腰の位置に、席の向きで描く
       const seat = a.seat && a.seat.room === this.roomId ? furnitureOf(this.roomId)?.seats.find((q) => q.id === a.seat!.id) : undefined;
-      if (seat) {
+      // 着席の絵が無い人（進行役など）は、座らせずに席の脇に立った姿で描く（体を切って座ったように見せる仮処理はやめた。本人の指示 2026-11-29）
+      const canSit = !!seat && (this.textures.exists(`sit:${charFolder(a.id, s.hero.gender)}`) || this.textures.exists(`sitd:${charFolder(a.id, s.hero.gender)}`));
+      if (seat && canSit) {
         const folder = charFolder(a.id, s.hero.gender);
         const sitKey = `sit:${folder}`;
         const diagKey = `sitd:${folder}`;
@@ -519,15 +517,6 @@ export class FieldScene extends Phaser.Scene {
           if (v.sprite.texture.key !== sitKey) v.sprite.setTexture(sitKey);
           v.sprite.setFrame(DIR_ROW[SEAT_DIR[seat.facing] ?? 'down']).setOrigin(0.5, SIT_HIP_Y / CHAR_H);
           if (v.sprite.isCropped) v.sprite.setCrop();
-        } else {
-          // 仮：立ち絵の腿から下を表示の時だけ隠す
-          const standKey = `stand:${folder}`;
-          const key = this.textures.exists(standKey) ? standKey : `char:${folder}`;
-          if (v.sprite.texture.key !== key) v.sprite.setTexture(key);
-          const row = DIR_ROW[SEAT_DIR[seat.facing] ?? 'down'];
-          v.sprite.setFrame(key === standKey ? row : row * 4 + 1);
-          v.sprite.setOrigin(0.5, SEAT_HIP_Y / CHAR_H);
-          v.sprite.setCrop(0, 0, CHAR_W, SEAT_CROP_Y);
         }
         v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE);
         v.sprite.setPosition(seat.hip[0], seat.hip[1]).setDepth(seatDepth(this.roomId, seat));

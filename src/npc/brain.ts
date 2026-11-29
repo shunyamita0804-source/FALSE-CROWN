@@ -39,7 +39,11 @@ const PAUSE_MAX = 11_000;
 const STAY_MIN = 30_000;
 const STAY_MAX = 80_000;
 const SEARCH_TIME = 6000;
-const MEAL_TIME = 18_000;
+/** 食事で席に着いている長さ（ゲーム内の分）。食事の時間帯の終わりまでには立つ（本人の指示 2026-11-29：食事時間は着席して過ごす） */
+const MEAL_MIN = 30;
+const MEAL_MAX = 45;
+/** ゲーム内の 1 分の実時間（ms） */
+const GAME_MINUTE_MS = 1000 / CLOCK.minutesPerSecond / CLOCK.realRate;
 const BATH_TIME = 20_000;
 /** その場で過ごす時に、空いた椅子があれば座る割合 */
 const SIT_CHANCE = 0.6;
@@ -225,6 +229,30 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   }
   best.run();
   startGoal(state, a);
+}
+
+/** 食事で席に着いている実時間（ms）。食事の時間帯の終わり（朝食 9:00、夕食 21:00）を越えない。最短でもゲーム内 8 分 */
+export function mealStay(state: GameState, minutes: number): number {
+  const now = clockMinutes(state);
+  const end = now < CLOCK.main ? CLOCK.free : CLOCK.bath;
+  return Math.round(Math.max(8, Math.min(minutes, end - now)) * GAME_MINUTE_MS);
+}
+
+/**
+ * 食卓で食べた印をつけ、同じ食事の時間に食卓を囲んだ相手と少し打ち解ける（NPC も主人公も同じ決まり。1 組 1 食につき 1 回）。
+ * 歩いているうちに時間帯を少し過ぎても、その食事として数える。
+ */
+export function shareMeal(state: GameState, id: CharId): void {
+  const slot = clockMinutes(state) < CLOCK.main ? 'breakfast' : 'dinner';
+  state.flags[`ate:${state.day}:${slot}:${id}`] = true;
+  for (const o of actorsIn(state, 'dining')) {
+    if (o.id === id || !state.flags[`ate:${state.day}:${slot}:${o.id}`]) continue;
+    const key = `dined:${state.day}:${slot}:${[id, o.id].sort().join('+')}`;
+    if (state.flags[key]) continue;
+    state.flags[key] = true;
+    adjustRel(state, id, o.id, { like: 1 });
+    adjustRel(state, o.id, id, { like: 1 });
+  }
 }
 
 /** 移動にかけられる最長時間（着いたら、そこで過ごす時間に切り替える） */
@@ -597,7 +625,7 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
         a.path = [];
         a.route = [];
       }
-      a.nextThink = state.simTime + rng.int(0, 9000);
+      a.nextThink = state.simTime + rng.int(0, 4000);
     }
     if (a.goal?.kind === 'talk' && a.goal.target) {
       const b = state.actors[a.goal.target];
@@ -717,20 +745,9 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
       }
     } else if (a.goal?.note === 'meal' && a.pos.room === 'dining' && !a.step && !a.path.length && !a.route.length && walkedIn(a) && settleSeat(state, a)) {
       // 取った席に座って食べる（席が無ければ立ったまま）。食べ終わると立って、席を空ける
-      // 食事：同じ時間に食卓を囲んだ相手と少し打ち解ける
-      // 歩いているうちに時間帯を少し過ぎても、その食事として数える
-      const slot = clockMinutes(state) < CLOCK.main ? 'breakfast' : 'dinner';
-      state.flags[`ate:${state.day}:${slot}:${id}`] = true;
-      a.busyUntil = state.simTime + MEAL_TIME;
-      a.bubble = { text: '🍽', until: state.simTime + MEAL_TIME };
-      for (const o of actorsIn(state, 'dining')) {
-        if (o.id === id || o.id === 'hero' || !state.flags[`ate:${state.day}:${slot}:${o.id}`]) continue;
-        const key = `dined:${state.day}:${slot}:${[id, o.id].sort().join('+')}`;
-        if (state.flags[key]) continue;
-        state.flags[key] = true;
-        adjustRel(state, id, o.id, { like: 1 });
-        adjustRel(state, o.id, id, { like: 1 });
-      }
+      a.busyUntil = state.simTime + mealStay(state, rng.int(MEAL_MIN, MEAL_MAX));
+      a.bubble = { text: '🍽', until: a.busyUntil };
+      shareMeal(state, id);
       a.goal = undefined;
     } else if (a.goal?.note === 'bath' && a.pos.room === homeOf(state, id) && !a.step && !a.path.length && !a.route.length) {
       // 入浴は個室の中（画面には出さない）

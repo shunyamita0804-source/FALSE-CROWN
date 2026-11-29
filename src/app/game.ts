@@ -4,6 +4,7 @@
  * 主人公専用の分岐は「プレイヤーが操作するか」「プレイヤーが脱落したら終局」だけで、勝敗への補正は一切ない。
  */
 import { reserveSeat, seatTile, sitDown, standAll, standUp } from '../world/seats';
+import { setMatchFurniture } from '../world/furniture';
 import { cellOf } from '../world/cells';
 import { homeOf, isCell, isPrivateRoom, knockable, ownerOfRoom, roomTitle } from '../world/rooms';
 import { Sound, type BgmId } from '../audio/audio';
@@ -22,13 +23,13 @@ import type { CharId, NpcId } from '../data/characters';
 import storyJson from '../data/story_events.json';
 import endingsJson from '../data/endings.json';
 import { t } from '../i18n/i18n';
-import { clampPhaseLeft, CLOCK, clockMinutes, crossed, fmtClock, phaseDuration } from '../core/clock';
+import { clampPhaseLeft, CLOCK, clockMinutes, crossed, fmtClock, phaseDuration, lifeSlot } from '../core/clock';
 import { isImplemented } from '../matches/registry';
 import { addInvite, clearSocial, dismissGuest, endInvite, followersOf, INVITE_TIME, isBedroom, observeAttitude, ownerOf, visitVerdict, witnessEntry } from '../npc/social';
 
 /** その日のメインマッチと監獄マッチが両方とも実装済みか */
 const dayPlayable = (day: number) => { const s = G.state; return !!s && isImplemented(mainMatchId(s, day)) && (!prisonMatchId(s, day) || isImplemented(prisonMatchId(s, day)!)); };
-import { fastForward, tickNpcs, type BrainEvent } from '../npc/brain';
+import { fastForward, shareMeal, tickNpcs, type BrainEvent } from '../npc/brain';
 import { consumePledges, recordBetrayal, settlePlans } from '../npc/negotiation';
 import { loadMeta, saveGame, saveMeta, type Meta } from '../save/save';
 import type { Target } from '../scenes/FieldScene';
@@ -112,6 +113,21 @@ let lastCompanions: CharId[] = [];
 let lastStepKey = '';
 let running = false;
 
+/**
+ * 主人公がリビングの食卓に座った時：食事の時間帯なら一緒に食べる（参加は任意。NPC と同じ決まりで、同じ食卓の相手と少し打ち解ける）。
+ * 立てばいつでも離れられる。時計は止めない。
+ */
+function joinMeal(s: GameState): void {
+  const hero = s.actors.hero;
+  if (hero.pos.room !== 'dining' || s.phase === 'curfew') return;
+  const slot = lifeSlot(clockMinutes(s));
+  if (slot !== 'breakfast' && slot !== 'dinner') return;
+  if (s.flags[`ate:${s.day}:${slot}:hero`]) return;
+  shareMeal(s, 'hero');
+  hero.bubble = { text: '🍽', until: s.simTime + 4000 };
+  toast(t(slot === 'breakfast' ? 'meal.joinBreakfast' : 'meal.joinDinner'), 'info', 2600);
+}
+
 export const G = {
   state: null as GameState | null,
   field: null as FieldLike | null,
@@ -189,6 +205,7 @@ export const G = {
       if (reserveSeat(s, 'hero', hero.pos.room, target.seat.id)) {
         hero.pos = { ...hero.pos, x: t0.x, y: t0.y };
         if (!sitDown(s, 'hero')) standUp(s, 'hero');
+        else joinMeal(s);
       }
     } else if (target.kind === 'stand') {
       standUp(s, 'hero');
@@ -845,7 +862,10 @@ async function step(s: GameState): Promise<boolean> {
       const id = mainMatchId(s, s.day);
       if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main'); }
       const slot = s.match;
+      // 机や椅子を使う競技だけ、その間だけ会場に置く（data/match_furniture.json）
+      setMatchFurniture(id);
       const { ranking, scores, notes } = await playAndRank(slot);
+      setMatchFurniture(null);
       const engine = engineOf(id);
       settlePlans(s, id, (plan, actor, obs) => engine.checkPlan?.(slot.state, plan, actor, obs) ?? 'unknown');
       // 緩い約束は、2 人とも出た競技が終われば使い終える（約束破りにはしない）
