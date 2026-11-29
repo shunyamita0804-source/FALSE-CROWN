@@ -1,0 +1,308 @@
+/**
+ * クラウン・ゲートの説明（音声付き。2026-11-29 本人の指摘で作り直し）。
+ * - 声は本人納品の 1 本を台本の 8 段落に分けたもの（public/assets/audio/voice/gm/cg/01〜08、字幕は data/tutorial_voice.json）。
+ *   声が無い・音声 OFF の時も、字幕と図だけで進められる（ui/voicetut.ts）。
+ * - 段階：題 → ①門を 1 つ選ぶ → ②赤・青の定員 → ③白 → 相談と約束 → ④締切と一斉公開 → ⑤⑥ラウンドごとの条件・合計と同点 → 練習。
+ *   声の 7 段落目が「ラウンドごとに変わる」と「合計と同点」を続けて話すので、⑤と⑥は 1 画面にして、声に合わせて順に光らせる。
+ * - 例は 12 人・第 1 ラウンドの条件（赤 4 人 → 全員 0 点、青 5 人 → 各 2 点、白 3 人 → 各 1 点）。顔が門へ動き、得点が出る。
+ * - 図は決まった大きさ（1080×470）の中に、門の札・人数と結果・顔を別々の場所に置く（重ねない）。画面が狭ければ全体を縮める。
+ * - 最後は成績に関係しない練習：門を押す → 選び直す → 確定 → 一斉公開。
+ */
+import { G } from '../app/game';
+import { Sound } from '../audio/audio';
+import { gateName } from '../core/day1proto';
+import { ALL_IDS } from '../data/characters';
+import { t } from '../i18n/i18n';
+import { CG_CONF, GATES, capOf, ptsOf, type Gate, type RoundConf } from '../matches/cg';
+import { face } from './art';
+import { button, h } from './dom';
+import { focus as vtFocus, type TutCtx, type VoicedGuide } from './voicetut';
+
+/** 説明の段階で目立たせる（指の絵は出さない。指は操作を求める練習だけ） */
+const focus = (root: ParentNode, sel: string | null) => vtFocus(root, sel, 'cgv-hl');
+
+const W = 1080;
+const COL = 340;
+const GAP = 30;
+const FACE = 56;
+const colX = (i: number) => i * (COL + GAP);
+const POOL_Y = 392;
+
+/** 門の札・人数と結果の行・顔の置き場を持つ図。顔は place で門へ動く */
+class GateStage {
+  readonly el: HTMLElement;
+  private faces = new Map<string, HTMLElement>();
+  private badges = new Map<string, HTMLElement>();
+  private at = new Map<string, Gate | null>();
+  private result: Record<Gate, HTMLElement>;
+  readonly heads: Record<Gate, HTMLElement>;
+  private banner: HTMLElement;
+
+  constructor(private conf: RoundConf, private ids: string[], opts: { onPick?: (g: Gate) => void; poolW?: number } = {}) {
+    this.el = h('div', { class: 'cgv-stage', style: `width:${W}px;height:470px` });
+    this.heads = {} as Record<Gate, HTMLElement>;
+    this.result = {} as Record<Gate, HTMLElement>;
+    GATES.forEach((g, i) => {
+      const cap = capOf(conf, g);
+      const head = h(opts.onPick ? 'button' : 'div', { class: `cgv-head g-${g}`, type: opts.onPick ? 'button' : undefined, 'data-gate': g, style: `left:${colX(i)}px;width:${COL}px` },
+        h('b', { class: 'cgv-name' }, t('vt.cg.gateName', { gate: gateName(g) })),
+        h('div', { class: 'cgv-nums' },
+          h('span', null, h('small', null, t('cg.cap')), h('em', null, cap === Infinity ? t('vt.cg.noCap') : t('cg.capN', { n: cap }))),
+          h('span', null, h('small', null, t('vt.cg.each')), h('em', null, String(ptsOf(conf, g))), h('small', null, t('cg.ptsUnit')))));
+      if (opts.onPick) head.addEventListener('click', () => opts.onPick!(g));
+      this.heads[g] = head;
+      this.result[g] = h('div', { class: `cgv-result g-${g}`, style: `left:${colX(i)}px;width:${COL}px` });
+      this.el.append(head, this.result[g], h('div', { class: `cgv-zone g-${g}`, style: `left:${colX(i)}px;width:${COL}px` }));
+    });
+    this.banner = h('div', { class: 'cgv-banner', style: `top:${POOL_Y}px` });
+    this.el.append(this.banner);
+    for (const id of ids) {
+      const badge = h('b', { class: 'cgv-badge' });
+      const el = h('div', { class: `cgv-face${id === 'hero' ? ' me' : ''}` }, face(id), badge);
+      this.faces.set(id, el);
+      this.badges.set(id, badge);
+      this.el.append(el);
+    }
+    this.reset(opts.poolW);
+  }
+
+  /** 全員を下の列へ戻し、結果を消す */
+  reset(poolW = W): void {
+    for (const id of this.ids) this.at.set(id, null);
+    for (const g of GATES) { this.result[g].textContent = ''; this.result[g].className = `cgv-result g-${g}`; this.heads[g].classList.remove('over'); }
+    this.banner.textContent = '';
+    this.banner.classList.remove('on');
+    for (const b of this.badges.values()) { b.textContent = ''; b.className = 'cgv-badge'; }
+    this.layout(poolW);
+  }
+
+  place(id: string, g: Gate | null): void { this.at.set(id, g); this.layout(); }
+  placeMany(list: string[], g: Gate): void { for (const id of list) this.at.set(id, g); this.layout(); }
+  count(g: Gate): number { return [...this.at.values()].filter((x) => x === g).length; }
+
+  /** 門の人数と結果（定員超過は全員 0 点）を出し、顔に得点を付ける */
+  settle(g: Gate): void {
+    const n = this.count(g);
+    const cap = capOf(this.conf, g);
+    const over = n > cap;
+    const pts = over ? 0 : ptsOf(this.conf, g);
+    this.result[g].textContent = cap === Infinity
+      ? t('vt.cg.resNoCap', { n, pts })
+      : over ? t('vt.cg.resOver', { n, cap }) : t('vt.cg.resOk', { n, cap, pts });
+    this.result[g].classList.add('on');
+    this.result[g].classList.toggle('over', over);
+    this.heads[g].classList.toggle('over', over);
+    for (const [id, at] of this.at) if (at === g) { const b = this.badges.get(id)!; b.textContent = over ? '0' : `+${pts}`; b.className = `cgv-badge on${over ? ' zero' : ''}`; }
+  }
+
+  say(text: string): void { this.banner.textContent = text; this.banner.classList.toggle('on', !!text); }
+
+  private poolW = W;
+  private layout(poolW = this.poolW): void {
+    this.poolW = poolW;
+    const pool = this.ids.filter((id) => this.at.get(id) === null);
+    const step = Math.min(84, poolW / Math.max(1, pool.length));
+    const x0 = (poolW - step * pool.length) / 2;
+    pool.forEach((id, i) => this.move(id, x0 + i * step + (step - FACE) / 2, POOL_Y));
+    GATES.forEach((g, gi) => {
+      const list = this.ids.filter((id) => this.at.get(id) === g);
+      list.forEach((id, i) => {
+        const row = Math.floor(i / 5), col = i % 5;
+        const inRow = Math.min(5, list.length - row * 5);
+        const left = colX(gi) + (COL - inRow * 64) / 2 + col * 64 + 4;
+        this.move(id, left, 222 + row * 72);
+      });
+    });
+  }
+
+  private move(id: string, x: number, y: number): void {
+    const el = this.faces.get(id)!;
+    el.style.transform = `translate(${x}px, ${y}px)`;
+  }
+}
+
+/** 例の 12 人（大会の参加者。足りなければ全員から） */
+function twelve(ctx: TutCtx): string[] {
+  const base = (ctx.players?.length ? ctx.players : ALL_IDS) as string[];
+  const list = base.includes('hero') ? ['hero', ...base.filter((x) => x !== 'hero')] : [...base];
+  for (const id of ALL_IDS) if (list.length < 12 && !list.includes(id)) list.push(id);
+  return list.slice(0, 12);
+}
+
+/** 第 1 ラウンドの例の割り振り：赤 4・青 5・白 3（主人公は青） */
+function example(ids: string[]): Record<Gate, string[]> {
+  const others = ids.filter((x) => x !== 'hero');
+  const hero = ids.includes('hero') ? ['hero'] : [];
+  const blue = [...hero, ...others.slice(0, 5 - hero.length)];
+  const rest = others.slice(5 - hero.length);
+  return { red: rest.slice(0, 4), blue, white: rest.slice(4, 7) };
+}
+
+export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
+  const c0 = CG_CONF.rounds[0] as RoundConf;
+  const ids = twelve(ctx);
+  const ex = example(ids);
+  const summary = () => t('vt.cg.summary', { r: ex.red.length, b: ex.blue.length, bp: ptsOf(c0, 'blue'), w: ex.white.length, wp: ptsOf(c0, 'white') });
+  const stage = () => new GateStage(c0, ids);
+  return {
+    name: 'クラウン・ゲート',
+    steps: [
+      {
+        id: 'title', title: t('vt.cg.title'),
+        build: () => ({ el: h('div', { class: 'vt-titlecard' }, h('small', null, 'DAY 1  MAIN MATCH'), h('b', null, 'クラウン・ゲート'), h('span', null, 'CROWN GATE')) }),
+      },
+      {
+        // ① 門を 1 つ選び、得点を競う
+        id: 'choose', title: t('vt.cg.tChoose'),
+        build: () => {
+          const st = stage();
+          return { el: st.el, cues: [{ at: 0, run: () => { st.reset(); st.say(t('vt.cg.twelve')); focus(st.el, '.cgv-head'); } }] };
+        },
+      },
+      {
+        // ② 赤・青は定員以内なら得点、超えるとその門の全員が 0 点（青 5 人 → 各 2 点、赤 4 人 → 全員 0 点）
+        id: 'capacity', title: t('vt.cg.tCap'),
+        build: () => {
+          const st = stage();
+          return {
+            el: st.el,
+            cues: [
+              { at: 0, run: () => { st.reset(); focus(st.el, '.cgv-head.g-red, .cgv-head.g-blue'); } },
+              { at: 0.22, run: () => { st.placeMany(ex.blue, 'blue'); focus(st.el, '.cgv-head.g-blue'); } },
+              { at: 0.4, run: () => st.settle('blue') },
+              { at: 0.62, run: () => { st.placeMany(ex.red, 'red'); focus(st.el, '.cgv-head.g-red'); } },
+              { at: 0.8, run: () => { st.settle('red'); Sound.se('error'); } },
+            ],
+          };
+        },
+      },
+      {
+        // ③ 白は定員なし。少ない点を確実に（白 3 人 → 各 1 点）。最後に 12 人の結果をまとめる
+        id: 'white', title: t('vt.cg.tWhite'),
+        build: () => {
+          const st = stage();
+          return {
+            el: st.el,
+            cues: [
+              { at: 0, run: () => { st.reset(); st.placeMany(ex.red, 'red'); st.placeMany(ex.blue, 'blue'); st.settle('red'); st.settle('blue'); focus(st.el, '.cgv-head.g-white'); } },
+              { at: 0.08, run: () => st.placeMany(ex.white, 'white') },
+              { at: 0.42, run: () => st.settle('white') },
+              { at: 0.75, run: () => { st.say(summary()); focus(st.el, '.cgv-banner'); } },
+            ],
+          };
+        },
+      },
+      {
+        // 相談：協力も駆け引きも自由。約束は守られるとは限らない。最後は自分で選ぶ
+        id: 'talk', title: t('vt.cg.tTalk'),
+        build: () => {
+          const card = (k: string, big: string, small: string) => h('div', { class: 'tg-fact cgv-fact', 'data-f': k }, h('b', null, big), h('small', null, small));
+          const el = h('div', { class: 'tg-facts vt-facts cgv-facts' },
+            card('talk', `${CG_CONF.consultSec}秒`, t('vt.cg.fTalk')),
+            card('promise', '？', t('vt.cg.fPromise')),
+            card('self', '1', t('vt.cg.fSelf')));
+          return { el, cues: [{ at: 0.02, run: () => focus(el, '[data-f="talk"]') }, { at: 0.36, run: () => focus(el, '[data-f="promise"]') }, { at: 0.7, run: () => focus(el, '[data-f="self"]') }] };
+        },
+      },
+      {
+        // ④ 締切まで変えられる → 締切 → 全員の選択を一斉公開
+        id: 'reveal', title: t('vt.cg.tReveal'),
+        build: () => {
+          const st = new GateStage(c0, ids);
+          const flow = h('div', { class: 'cgv-flow' },
+            h('div', { class: 'cgv-step', 'data-f': 'change' }, h('b', null, t('vt.cg.fChange')), h('small', null, t('vt.cg.fChangeNote'))),
+            h('span', { class: 'tg-arrow' }, '→'),
+            h('div', { class: 'cgv-step', 'data-f': 'close' }, h('b', null, t('vt.cg.fClose')), h('small', null, t('vt.cg.fCloseNote'))),
+            h('span', { class: 'tg-arrow' }, '→'),
+            h('div', { class: 'cgv-step', 'data-f': 'open' }, h('b', null, t('vt.cg.fOpen')), h('small', null, t('vt.cg.fOpenNote'))));
+          st.el.classList.add('short');
+          const el = h('div', { class: 'col cgv-revealfig' }, flow, st.el);
+          return {
+            el,
+            cues: [
+              { at: 0, run: () => { st.reset(); focus(el, '[data-f="change"]'); } },
+              { at: 0.43, run: () => focus(el, '[data-f="close"]') },
+              { at: 0.62, run: () => { focus(el, '[data-f="open"]'); for (const g of GATES) st.placeMany(ex[g], g); } },
+              { at: 0.85, run: () => { for (const g of GATES) st.settle(g); } },
+            ],
+          };
+        },
+      },
+      {
+        // ⑤ ラウンドごとに定員と得点が変わる ⑥ 5 ラウンドの合計で順位、同点はアセンブルの優先順位
+        id: 'rounds', title: t('vt.cg.tRounds'),
+        build: () => {
+          const rows = CG_CONF.rounds as RoundConf[];
+          const table = h('table', { class: 'cgv-table', 'data-f': 'table' },
+            h('tr', null, h('th', null, ''), rows.map((_, i) => h('th', null, t('vt.cg.roundN', { n: i + 1 })))),
+            GATES.map((g) => h('tr', { class: `g-${g}` }, h('th', null, t('vt.cg.gateName', { gate: gateName(g) })),
+              rows.map((r) => h('td', null, capOf(r, g) === Infinity ? t('vt.cg.cellNoCap', { p: ptsOf(r, g) }) : t('vt.cg.cell', { c: capOf(r, g), p: ptsOf(r, g) }))))));
+          const prio = G.state?.tiePriority;
+          const mine = prio ? prio.indexOf('hero') + 1 : 0;
+          const tie = h('div', { class: 'tg-facts vt-facts cgv-facts', 'data-f': 'tie' },
+            h('div', { class: 'tg-fact' }, h('b', null, `${rows.length}`), h('small', null, t('vt.cg.fTotal'))),
+            h('div', { class: 'tg-fact' }, h('b', null, '＝'), h('small', null, mine > 0 ? t('vt.cg.fTieMine', { n: mine }) : t('vt.cg.fTie'))));
+          const el = h('div', { class: 'col cgv-roundsfig' }, table, tie);
+          return { el, cues: [{ at: 0.02, run: () => focus(el, '[data-f="table"]') }, { at: 0.38, run: () => focus(el, '[data-f="tie"]') }] };
+        },
+      },
+      {
+        // 練習：門を押す → 選び直す → 確定 → 一斉公開（成績に関係しない）
+        id: 'practice', title: t('vt.cg.tPractice'),
+        build: () => {
+          let done: () => void = () => undefined;
+          const task = new Promise<void>((res) => { done = res; });
+          let pick: Gate | null = null;
+          let first: Gate | null = null;
+          let changed = false;
+          let locked = false;
+          const npcs = ids.filter((x) => x !== 'hero');
+          // ほかの 11 人の選択（練習用に決めておく）：赤 2・青 4・白 5。どの門を選んでも定員は超えない
+          const plan: Record<Gate, string[]> = { red: npcs.slice(0, 2), blue: npcs.slice(2, 6), white: npcs.slice(6) };
+          const st = new GateStage(c0, ids, { onPick: (g) => choose(g), poolW: 840 });
+          const confirm = button(t('vt.cg.confirm'), () => lock(), { kind: 'primary', disabled: true, cls: 'cgv-confirm' });
+          st.el.append(confirm);
+          st.el.classList.add('practice');
+          const promptEl = () => st.el.closest('.vt')?.querySelector('.vt-prompt') ?? null;
+          const say = (k: string) => promptEl()?.replaceChildren(t(k));
+          const choose = (g: Gate) => {
+            if (locked) return;
+            Sound.se('chip');
+            if (first && g !== first) changed = true;
+            first ??= g;
+            pick = g;
+            st.place('hero', g);
+            for (const x of GATES) st.heads[x].classList.toggle('picked', x === g);
+            if (changed) { confirm.disabled = false; say('vt.cg.doConfirm'); vtFocus(st.el, '.cgv-confirm'); }
+            else { say('vt.cg.doChange'); vtFocus(st.el, `.cgv-head:not(.g-${g})`); }
+          };
+          const lock = () => {
+            if (locked || !pick || !changed) return;
+            locked = true;
+            confirm.disabled = true;
+            confirm.style.visibility = 'hidden';
+            Sound.se('confirm');
+            st.say(t('vt.cg.closed'));
+            vtFocus(st.el, null);
+            setTimeout(() => {
+              for (const g of GATES) st.placeMany(plan[g], g);
+              setTimeout(() => {
+                for (const g of GATES) st.settle(g);
+                const c = capOf(c0, pick!);
+                const n = st.count(pick!);
+                st.say(t(n > c ? 'vt.cg.youZero' : 'vt.cg.youGot', { gate: gateName(pick!), pts: n > c ? 0 : ptsOf(c0, pick!) }));
+                Sound.se('result');
+                setTimeout(done, 1600);
+              }, 900);
+            }, 600);
+          };
+          return {
+            el: st.el, task, final: true, prompt: t('vt.cg.doPick'),
+            cues: [{ at: 0, run: () => { if (!pick) vtFocus(st.el, '.cgv-head'); } }],
+          };
+        },
+      },
+    ],
+  };
+}
+

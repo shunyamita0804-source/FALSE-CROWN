@@ -64,6 +64,15 @@ export interface VoicedGuide {
 }
 
 const SEEN_KEY = 'false-crown/tutorial-seen';
+const VOICE_OFF_KEY = 'false-crown/tutorial-voice-off';
+
+/** 説明の音声 OFF（字幕と図だけで進める）。端末に覚える */
+export function tutorialVoiceOff(): boolean {
+  try { return localStorage.getItem(VOICE_OFF_KEY) === '1'; } catch { return false; }
+}
+function setTutorialVoiceOff(off: boolean): void {
+  try { if (off) localStorage.setItem(VOICE_OFF_KEY, '1'); else localStorage.removeItem(VOICE_OFF_KEY); } catch { /* 覚えられなくても動く */ }
+}
 
 /**
  * 字幕の見せ方。'full'：説明の全文を最初から明るく出す（2026-11-28 本人の指示で既定）。'reveal'：音声に合わせて文字が順に現れる。
@@ -214,7 +223,9 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
     /** 声を流す（無音の時も、字幕は文字数から見積もった時間で出す）。部品が複数なら順に流し、字幕は全体の長さに合わせる */
     const play = () => {
       const step = g.steps[idx];
-      const a = stepAudio(matchId, step);
+      const a0 = stepAudio(matchId, step);
+      // 音声 OFF：声は鳴らさず、字幕は文字数から見積もった時間で出す
+      const a = tutorialVoiceOff() ? { ...a0, parts: [], recorded: false } : a0;
       const text = a.text;
       cancelAnimationFrame(raf);
       Sound.stopVoice();
@@ -301,6 +312,7 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
         h('span', { class: 'spacer' }),
         button(t('vt.replay'), () => { fired = new Set(); play(); }, { small: true, cls: 'vt-replay' }),
         button(t(playing ? 'vt.stop' : 'vt.play'), () => (playing ? stop() : play()), { small: true, cls: 'vt-toggle' }),
+        button(t(tutorialVoiceOff() ? 'vt.voiceOff' : 'vt.voiceOn'), () => { setTutorialVoiceOff(!tutorialVoiceOff()); fired = new Set(); play(); }, { small: true, cls: 'vt-voice' }),
         idx > 0 ? button(t('common.back'), () => go(idx - 1), { small: true }) : null,
         last
           ? button(t(taskDone || opts.review ? 'tut.start' : 'tut.startSkip'), close, { kind: 'primary', cls: `vt-next${taskDone ? ' ready' : ''}` })

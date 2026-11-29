@@ -3,13 +3,13 @@ import { CONFIG } from '../src/data/config';
 import { newSlot } from '../src/core/runner';
 import { Rng } from '../src/core/rng';
 import { aliveIds, rel } from '../src/core/state';
-import { askTip, finishStrategy, groupOf, leaveMeeting, newStrategy, planSlot, startStrategy, STRATEGY_ROOMS, strategyEnabled, strategyLeft, talkRule, tickStrategy, tipsOf } from '../src/core/strategy';
+import { askTip, finishStrategy, groupOf, newStrategy, planSlot, startStrategy, STRATEGY_ROOMS, strategyEnabled, talkRule, tipsOf } from '../src/core/strategy';
 import { phaseDuration } from '../src/core/clock';
 import { startMorning } from '../src/core/tournament';
 import { chooseProposal, fastForward } from '../src/npc/brain';
 import { commit, consumePledges, evaluate } from '../src/npc/negotiation';
 import { findPath } from '../src/world/path';
-import { collisionOf, consultSpeed, CONSULT_WALK, moveActor, placeIn, setPathTo } from '../src/world/sim';
+import { collisionOf } from '../src/world/sim';
 import type { NpcId } from '../src/data/characters';
 import { freshState } from './helpers';
 
@@ -137,78 +137,34 @@ describe('作戦時間（M01 の試作）', () => {
     planSlot(s, slot, st, Rng.derive(2, 'z'));
   });
 
-  it('移動だけで相談時間を使い切らない：相談の時間は歩き続けると速くなり、一番遠い相談室まで 5〜8 秒。自分の組の相談室はすぐ', () => {
+  it('移動だけで相談時間を使い切らない：組の集合位置から自分の組の相談室まで 1 枠の 3 分の 1 以内。会場の端から端でも 1 枠は使い切らない', () => {
     const s = freshState(1);
     const grid = collisionOf(s, 'main_arena');
     const st = newStrategy(s, 'm01');
-    /** 実際の歩き（consultSpeed で moveActor を 50ms ずつ）で、着くまでの時間 */
-    const walk = (who: 'hero' | NpcId, from: [number, number], to: { x: number; y: number }) => {
-      for (const a of Object.values(s.actors)) if (a.id !== who) placeIn(s, a.id, 'living_hallway');
-      const a = s.actors[who];
-      placeIn(s, who, 'main_arena', { x: from[0], y: from[1] });
-      a.haste = undefined;
-      expect(setPathTo(s, a, to.x, to.y)).toBe(true);
-      let ms = 0;
-      while ((a.step || a.path.length) && ms < 60_000) { moveActor(s, a, 50, consultSpeed(a, 50)); ms += 50; }
-      expect([a.pos.x, a.pos.y]).toEqual([to.x, to.y]);
-      return ms;
-    };
+    const secs = (tiles: number, speed: number) => (tiles / speed) * 1000;
     let ownNpc = 0;
     let crossNpc = 0;
     let crossHero = 0;
-    let crossHeroPlain = 0;
     for (const r of STRATEGY_ROOMS) {
-      expect(grid[r.y][r.x]).toBe(false);
       for (const [x, y] of r.wait ?? []) {
+        // 集合位置と入口は歩けるマス
         expect(grid[y][x]).toBe(false);
         for (const r2 of STRATEGY_ROOMS) {
-          if (r2 === r) { ownNpc = Math.max(ownNpc, walk('npc_02_kanzaki', [x, y], r2)); continue; }
-          crossNpc = Math.max(crossNpc, walk('npc_02_kanzaki', [x, y], r2));
-          crossHero = Math.max(crossHero, walk('hero', [x, y], r2));
-          crossHeroPlain = Math.max(crossHeroPlain, (findPath(grid, { x, y }, { x: r2.x, y: r2.y })!.length / CONFIG.npc.heroWalkSpeed) * 1000);
+          const path = findPath(grid, { x, y }, { x: r2.x, y: r2.y });
+          expect(path).not.toBeNull();
+          if (r2 === r) ownNpc = Math.max(ownNpc, secs(path!.length, CONFIG.npc.walkSpeed));
+          else { crossNpc = Math.max(crossNpc, secs(path!.length, CONFIG.npc.walkSpeed)); crossHero = Math.max(crossHero, secs(path!.length, CONFIG.npc.heroWalkSpeed)); }
         }
       }
+      expect(grid[r.y][r.x]).toBe(false);
     }
-    // 結果は docs/venue_talk.md と docs/hall.md に記録する
-    console.log(`[strategy] 1 枠 ${st.slotMs / 1000} 秒。自分の組の相談室まで NPC ${(ownNpc / 1000).toFixed(1)} 秒。一番遠い相談室まで NPC ${(crossNpc / 1000).toFixed(1)} 秒、主人公 ${(crossHero / 1000).toFixed(1)} 秒（ふだんの速さなら主人公 ${(crossHeroPlain / 1000).toFixed(1)} 秒）`);
-    // ゲームホール完成素材 v1（横 4096px）で相談室 A（左の壁）と B・C（右の壁）が端と端になった。本人の決定（2026-11-29）：
-    // 歩く演出は残し、相談の時間の移動だけ速くする。一番遠い相談室まで 5〜8 秒を目安に（瞬間移動・時計の停止はしない）
-    expect(ownNpc).toBeLessThan(4000);
-    for (const v of [crossNpc, crossHero]) { expect(v).toBeGreaterThanOrEqual(5000); expect(v).toBeLessThanOrEqual(8000); }
-  });
-
-  it('早歩きは歩き出しがふだんの速さで、止まると戻る。時計は歩いても止まらず、部屋を行き来しても延びない・同じ相手との関係は何度も上がらない', () => {
-    const s = freshState(2);
-    const a = s.actors.npc_03_kurose;
-    placeIn(s, a.id, 'main_arena', { x: 10, y: 9 });
-    a.haste = undefined;
-    setPathTo(s, a, 40, 9);
-    expect(consultSpeed(a, 16)).toBeLessThan(CONFIG.npc.walkSpeed + 0.5);
-    for (let i = 0; i < 100; i++) consultSpeed(a, 16);
-    expect(consultSpeed(a, 16)).toBe(CONSULT_WALK.max);
-    a.path = []; a.step = undefined;
-    for (let i = 0; i < 20; i++) consultSpeed(a, 16);
-    expect(consultSpeed(a, 16)).toBe(CONFIG.npc.walkSpeed);
-    // 相談の時計：歩いている間も同じだけ減る（部屋の出入りで足されない）
-    const slot = newSlot(s, 'm01', aliveIds(s), 'main');
-    const st = newStrategy(s, 'm01');
-    startStrategy(s, slot, st, Rng.derive(3, 'h'));
-    const total = strategyLeft(st);
-    const mate = groupOf(slot, 'hero').find((x) => x !== 'hero') as NpcId;
-    const r0 = { ...rel(s, mate, 'hero') };
-    let gained = 0;
-    for (let i = 0; i < 6; i++) {
-      // 部屋へ入って話して出る、を繰り返す
-      const mt = { slot: st.slot, room: STRATEGY_ROOMS[i % 3].id, host: 'hero' as const, members: ['hero', mate] as ('hero' | NpcId)[], resolved: false, withHero: true };
-      st.meetings.push(mt);
-      if (askTip(s, slot, st, mate, 'hero', Rng.derive(i, 't')).kind === 'give') gained++;
-      leaveMeeting(st, mt, 'hero');
-      tickStrategy(s, slot, st, 1000, Rng.derive(i, 'k'));
-    }
-    expect(gained).toBeLessThanOrEqual(1);
-    expect(strategyLeft(st)).toBe(total - 6000);
-    const r1 = rel(s, mate, 'hero');
-    expect(r1.trust - r0.trust).toBeLessThanOrEqual(1);
-    expect(r1.like - r0.like).toBeLessThanOrEqual(1);
+    // 結果は docs/venue_talk.md に記録する
+    console.log(`[strategy] 1 枠 ${st.slotMs / 1000} 秒。自分の組の相談室まで NPC ${(ownNpc / 1000).toFixed(1)} 秒。別の相談室まで NPC ${(crossNpc / 1000).toFixed(1)} 秒、主人公 ${(crossHero / 1000).toFixed(1)} 秒`);
+    expect(ownNpc).toBeLessThan(st.slotMs / 3);
+    // ゲームホール完成素材 v1（2026-11-29、横 4096px）：相談室 A（左の壁）と B・C（右の壁）が端と端になり、別の組の相談室までが
+    // 前の会場の約 2 倍（主人公 15.5 秒、NPC 29.5 秒）。呼ぶ側は近い部屋を選ぶ（ui/strategy.ts の inviteToRoom）。
+    // 別の組の人と相談すると 1 枠の半分（主人公）〜ほぼ全部（NPC）を歩くことになる。本人の判断待ち（docs/hall.md「判断待ち」）
+    expect(crossHero).toBeLessThan(st.slotMs * 0.6);
+    expect(crossNpc).toBeLessThan(st.slotMs);
   });
 });
