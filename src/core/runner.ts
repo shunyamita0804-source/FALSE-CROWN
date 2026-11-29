@@ -73,16 +73,35 @@ export function stepNpcs(state: GameState, slot: MatchSlot, opts: { includeHero?
     const pend = engine.pending(slot.state).filter((p) => opts.includeHero || p !== 'hero');
     if (!pend.length) break;
     if (opts.holdNegotiation && engine.stage(slot.state).negotiation) break;
-    const p = pend[0];
-    const rng = rngOf(state);
-    const ctx = buildCtx(state, p, slot.id, rng);
-    if (slot.id === 'tiebreak') (ctx as AiCtx & { _tb?: unknown })._tb = slot.state;
-    let move = engine.ai(engine.view(slot.state, p), ctx);
-    if (!engine.validate(slot.state, p, move)) move = engine.defaultMove(slot.state, p);
-    engine.submit(slot.state, p, move);
+    moveOne(state, slot, engine, pend[0]);
     progressed = true;
   }
   return progressed;
+}
+
+/** 1 人に 1 手だけ出させる（stepNpcs と同じ手順。中継のために 1 手ずつ進める時にも使う） */
+function moveOne(state: GameState, slot: MatchSlot, engine: MatchEngine, p: CharId): void {
+  const rng = rngOf(state);
+  const ctx = buildCtx(state, p, slot.id, rng);
+  if (slot.id === 'tiebreak') (ctx as AiCtx & { _tb?: unknown })._tb = slot.state;
+  let move = engine.ai(engine.view(slot.state, p), ctx);
+  if (!engine.validate(slot.state, p, move)) move = engine.defaultMove(slot.state, p);
+  engine.submit(slot.state, p, move);
+}
+
+/**
+ * CPU だけで最後まで進め、1 手ごとに onMove を呼ぶ（runToEnd と同じ順で同じ手を出すので、結果は runToEnd と変わらない）。
+ * 生活棟のモニターの速報（core/broadcast.ts）が、公開されている途中経過を記録するのに使う。
+ */
+export function runToEndWatched(state: GameState, slot: MatchSlot, onMove: () => void): void {
+  const engine = engineOf(slot.id);
+  for (let guard = 0; guard < 200000 && !engine.done(slot.state); guard++) {
+    const pend = engine.pending(slot.state);
+    if (!pend.length) break;
+    moveOne(state, slot, engine, pend[0]);
+    onMove();
+  }
+  if (!engine.done(slot.state)) throw new Error(`${slot.id}: 終局しませんでした`);
 }
 
 /** CPU だけで最後まで進める（プレイヤー不参加の監獄マッチなど） */

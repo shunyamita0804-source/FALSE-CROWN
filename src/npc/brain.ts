@@ -8,6 +8,8 @@ import { homeOf, isCell, isPrivateRoom, ownerOfRoom } from '../world/rooms';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
 import { CONFIG } from '../data/config';
 import { CLOCK, clockMinutes, lifeSlot } from '../core/clock';
+import { WATCH_SPOTS, watchLine } from '../core/broadcast';
+import { t } from '../i18n/i18n';
 import { Rng } from '../core/rng';
 import { activeDeals, addInfo, adjustRel, aliveIds, aliveNpcs, allied, pledged, fact, learn, nameOf, rel, rngOf } from '../core/state';
 import type { Actor, GameState, Info } from '../core/types';
@@ -209,6 +211,13 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   if (state.phase !== 'night' && state.phase !== 'curfew' && canEnter(state, id, homeOf(state, id)) && reachable(state, a, homeOf(state, id)) !== null) {
     cands.push({ u: 1.5 + (100 - def.personality.explore) / 40, run: () => { a.goal = { kind: 'rest', room: homeOf(state, id), until: state.simTime + rng.int(50_000, 90_000) }; } });
   }
+  // 監獄マッチ速報（18:00〜19:00、生活棟側）：見に行くかは人物しだい（参加者との関係、野心、好奇心）。何度も見に行くほど行きにくくなる
+  if (state.phase === 'watch' && state.broadcast && !state.broadcast.players.includes(id) && a.goal?.note !== 'watching' && canEnter(state, id, 'dining') && reachable(state, a, 'dining') !== null) {
+    const seen = Number(state.flags[`bcw:${state.day}:${id}`] ?? 0);
+    const care = state.broadcast.players.reduce((n, p) => { const r = rel(state, id, p); return n + (r.like >= 40 || r.hostility >= 40 || r.threat >= 50 || r.debt >= 40 ? 1.5 : 0); }, 0);
+    const u = 6.5 + care + (def.personality.ambition - 50) / 20 + (def.personality.explore - 50) / 30 - seen * 3.5;
+    cands.push({ u, run: () => { a.goal = { kind: 'goto', room: 'dining', spot: rng.pick([...WATCH_SPOTS]), note: 'watch', until: state.simTime + TRAVEL_MAX }; } });
+  }
   // 生活の予定（v10）：朝食と夕食は食堂へ、入浴の時間は個室へ。取るかどうかは人物と状況しだい
   const slot = state.phase === 'curfew' ? null : lifeSlot(clockMinutes(state));
   if ((slot === 'breakfast' || slot === 'dinner') && !state.flags[`ate:${state.day}:${slot}:${id}`] && canEnter(state, id, 'dining') && reachable(state, a, 'dining') !== null) {
@@ -253,6 +262,12 @@ export function shareMeal(state: GameState, id: CharId): void {
     adjustRel(state, id, o.id, { like: 1 });
     adjustRel(state, o.id, id, { like: 1 });
   }
+}
+
+/** 観戦中の一言（モニターに出ている公開の内容だけを話題にする） */
+function sayWatch(state: GameState, a: Actor, rng: Rng): void {
+  const text = watchLine(state, clockMinutes(state), (xs) => rng.pick(xs), (o) => NPC_BY_ID[o as NpcId]?.short ?? nameOf(state, o), t);
+  if (text) a.bubble = { text, until: state.simTime + 3800 };
 }
 
 /** 移動にかけられる最長時間（着いたら、そこで過ごす時間に切り替える） */
@@ -561,6 +576,8 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
   for (const id of order) {
     const a = state.actors[id];
     if (a.bubble && a.bubble.until <= state.simTime) a.bubble = undefined;
+    // 監獄マッチの間（生活棟側の 18:00〜19:00）、監獄棟の参加者は試合中なので動かない
+    if (state.phase === 'watch' && state.broadcast?.players.includes(id)) continue;
     if ((a.busyUntil ?? 0) > state.simTime) continue;
     const roomBefore = a.pos.room;
     const hadGoal = !!a.goal;
@@ -742,6 +759,29 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
         const p = chooseProposal(state, id, 'hero', rng);
         a.busyUntil = state.simTime + 1500;
         events.push({ type: 'approach', npc: id, other: 'hero', proposal: p ?? undefined });
+      }
+    } else if (a.goal?.note === 'watch' && a.pos.room === 'dining' && !a.step && !a.path.length && !a.route.length && walkedIn(a)) {
+      // モニターの前に着いた：しばらく観戦する（速報が終わる 19:00 には自由時間ごと終わる）
+      const k = `bcw:${state.day}:${id}`;
+      state.flags[k] = Number(state.flags[k] ?? 0) + 1;
+      a.goal = { kind: 'goto', room: 'dining', spot: { x: a.pos.x, y: a.pos.y }, note: 'watching', inside: true, until: state.simTime + rng.int(30_000, 70_000) };
+      a.pos.dir = 'up';
+      sayWatch(state, a, rng);
+    } else if (a.goal?.note === 'watching' && a.pos.room === 'dining' && !a.step && !a.path.length) {
+      // 観戦中：モニターの方を向き、ときどき短く話す。一緒に見ている人と少し打ち解ける（1 日 1 度）
+      a.pos.dir = 'up';
+      if (!state.broadcast || state.phase !== 'watch') a.goal = undefined;
+      else if (!a.bubble && rng.chance(dt / 11_000)) {
+        sayWatch(state, a, rng);
+        for (const o of actorsIn(state, 'dining')) {
+          if (o.id === id || o.id === 'hero' || o.goal?.note !== 'watching' || distance(a, o) > 4) continue;
+          const key = `bcmate:${state.day}:${[id, o.id].sort().join('+')}`;
+          if (state.flags[key]) continue;
+          state.flags[key] = true;
+          adjustRel(state, id, o.id, { like: 1 });
+          adjustRel(state, o.id, id, { like: 1 });
+          break;
+        }
       }
     } else if (a.goal?.note === 'meal' && a.pos.room === 'dining' && !a.step && !a.path.length && !a.route.length && walkedIn(a) && settleSeat(state, a)) {
       // 取った席に座って食べる（席が無ければ立ったまま）。食べ終わると立って、席を空ける

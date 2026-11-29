@@ -58,6 +58,9 @@ export type Target = { kind: 'npc'; id: CharId } | { kind: 'inspect'; ins: Inspe
  * フィールド描画レイヤー。UI（DOM）とは別レイヤーで、端末の実解像度で描く。
  * 状態（位置・衝突・扉）はすべて world/ のデータにあり、ここは描画と入力の橋渡しだけを行う。
  */
+/** リビングのモニターの位置（ワールド座標。左の壁の絵の位置。x, y, 幅, 高さ） */
+const MONITOR_RECT = [318, 82, 166, 98] as const;
+
 export class FieldScene extends Phaser.Scene {
   private view!: LogicalView;
   private roomId = '';
@@ -69,6 +72,8 @@ export class FieldScene extends Phaser.Scene {
   private actors = new Map<CharId, ActorView>();
   private lastFrameAt = 0;
   private marks: (Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Graphics)[] = [];
+  /** リビングのモニターの文字（仮表示） */
+  private monitorText: Phaser.GameObjects.Text | null = null;
   private flagsKey = '';
   private camTarget = new Phaser.Math.Vector2();
   target: Target = null;
@@ -424,6 +429,19 @@ export class FieldScene extends Phaser.Scene {
         .setOrigin(0.5, 0.5).setDepth(8592).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
       this.marks.push(lab);
     }
+    // リビングのモニター（仮表示。正式素材が届くまで、左の壁の絵の位置に画面を描く）。監獄マッチの間だけ速報を映す
+    if (room.id === 'dining') {
+      const [x0, y0, w, hh] = MONITOR_RECT;
+      const g = this.add.graphics().setDepth(40);
+      g.fillStyle(0x05070f, 1).fillRoundedRect(x0 - 8, y0 - 8, w + 16, hh + 16, 8);
+      g.lineStyle(3, 0xb89b5e, 1).strokeRoundedRect(x0 - 8, y0 - 8, w + 16, hh + 16, 8);
+      g.fillStyle(0x10203f, 1).fillRect(x0, y0, w, hh);
+      this.marks.push(g);
+      const txt = this.add.text(x0 + w / 2, y0 + hh / 2, '', { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '18px', color: '#cfe2ff', align: 'center', lineSpacing: 4 })
+        .setOrigin(0.5).setDepth(41).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
+      this.marks.push(txt);
+      this.monitorText = txt;
+    } else this.monitorText = null;
     // 遊べる卓など、家具ごと光らせて目立たせる所
     for (const ins of inspectsOf(room, s.flags)) {
       const prop = ins.glow ? furnitureOf(room.id)?.props.find((p) => p.id === ins.glow) : undefined;
@@ -590,6 +608,16 @@ export class FieldScene extends Phaser.Scene {
    */
   private spreadLabels(): void {
     const vs = [...this.actors.values()].filter((v) => v.label.text && v.label.visible).sort((a, b) => b.label.y - a.label.y || a.label.x - b.label.x);
+    // 上の帯（HUD）に隠れる札は、帯のすぐ下まで下げる（会場の上段の席など。本人の指摘 2026-11-28）
+    const top = this.hudBottom();
+    const pinned = new Set<ActorView>();
+    for (const v of vs) {
+      // 体まで帯に隠れている人（画面の外の人）の札は動かさない
+      if (v.label.y - v.label.displayHeight < top && v.sprite.y > top + 12) {
+        v.label.setY(top + v.label.displayHeight);
+        pinned.add(v);
+      }
+    }
     const placed: { l: number; r: number; t: number; b: number }[] = [];
     for (const v of vs) {
       const w = v.label.displayWidth, hgt = v.label.displayHeight;
@@ -598,10 +626,23 @@ export class FieldScene extends Phaser.Scene {
         const bx = box();
         const hit = placed.find((p) => bx.l < p.r - 2 && bx.r > p.l + 2 && bx.t < p.b - 2 && bx.b > p.t + 2);
         if (!hit) break;
-        v.label.setY(hit.t + 1);
+        // 帯の下に下げた札は、さらに上へは逃がせないので下へずらす
+        v.label.setY(pinned.has(v) || hit.t - hgt < top ? hit.b + hgt - 1 : hit.t + 1);
       }
       placed.push(box());
     }
+  }
+
+  /** 画面上端の帯（HUD）の下端の位置（ワールド座標）。帯が出ていなければ画面の上端 */
+  private hudBottom(): number {
+    const cam = this.cameras.main;
+    const wv = cam.worldView;
+    const band = document.querySelector('.hud-band');
+    const canvas = this.game.canvas.getBoundingClientRect();
+    if (!band || !canvas.height) return wv.y;
+    const r = band.getBoundingClientRect();
+    if (!r.height) return wv.y;
+    return wv.y + ((r.bottom - canvas.top) / canvas.height) * wv.height + 2;
   }
 
   /** プレイヤーの正面・周囲にある操作対象 */
@@ -738,6 +779,12 @@ export class FieldScene extends Phaser.Scene {
     this.updateDoors();
     this.updateGuide();
     this.syncActors(dt);
+    if (this.monitorText) {
+      const st = G.state;
+      const live = st?.phase === 'watch' && !!st.broadcast;
+      const want = live ? t('bc.screenLive') : t('bc.screenIdle');
+      if (this.monitorText.text !== want) this.monitorText.setText(want).setColor(live ? '#ffe9a8' : '#6f7fa8');
+    }
     this.target = control ? this.findTarget() : null;
     // カメラは主人公に遅れなく付ける（遅れて追う方式は、主人公と背景の動きがずれてガタついて見えるため使わない）
     const hv = this.actors.get('hero');

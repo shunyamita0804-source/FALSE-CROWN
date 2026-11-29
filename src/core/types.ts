@@ -15,6 +15,8 @@ export type Phase =
   | 'house'
   | 'gatherPrison'
   | 'prison'
+  /** 生活棟側の 18:00〜19:00（監獄マッチの間も自由時間。リビングのモニターで速報を見られる） */
+  | 'watch'
   | 'elimination'
   | 'night'
   | 'curfew'
@@ -226,6 +228,8 @@ export interface GameState {
   claimed: string[];
   history: DayRecord[];
   match: MatchSlot | null;
+  /** 生活棟のモニターの監獄マッチ速報（18:00〜19:00。core/broadcast.ts）。19:00 の発表で消える。古いセーブには無い */
+  broadcast?: import('./broadcast').Broadcast;
   /** 競技会場への集合移動（集合案内から会場に着くまで。core/gather.ts） */
   gather?: import('./gather').GatherState;
   /** 当日のメイン結果（棟分けまで） */
