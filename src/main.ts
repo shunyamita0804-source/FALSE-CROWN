@@ -6,6 +6,8 @@ import { seatActor, standAll } from './world/seats';
 import { furnitureOf } from './world/furniture';
 import { assignCell } from './world/cells';
 import { ROOMS } from './world/maps';
+import { settled as meetingSettled, walkToMeeting } from './world/meeting';
+import { QUEUE_TILES, SERVICE_TILE, queueIndex, recState, reserveQueue } from './world/reception';
 import Phaser from 'phaser';
 import { registerSW } from 'virtual:pwa-register';
 import './style.css';
@@ -33,7 +35,7 @@ import { playVoice, voiceClip } from './audio/voice';
 import { drainBetrayals } from './npc/negotiation';
 import * as screens from './ui/screens';
 import { talkTo } from './ui/talk';
-import { openStrategyRoom, runStrategy } from './ui/strategy';
+import { canEnterStrategyRoom, heroLeftStrategyRoom, openStrategyRoom, runStrategy } from './ui/strategy';
 import { makerSplash } from './ui/splash';
 
 if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
@@ -70,6 +72,8 @@ G.ui = {
   introduction: introductionEvent,
   strategy: runStrategy,
   strategyRoom: openStrategyRoom,
+  canEnterStrategyRoom,
+  heroLeftStrategyRoom,
 };
 
 // UI の操作音（ボタンの種類で音を変える）
@@ -149,7 +153,7 @@ document.addEventListener('visibilitychange', () => {
     toast(t('update.available'), 'info', 6000);
   });
 });
-if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, Input, Sound, sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor }, rooms: ROOMS, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer } };
+if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, Input, Sound, sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor }, rooms: ROOMS, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer } };
 void boot();
 
 if (!isNative && 'serviceWorker' in navigator) registerSW({ immediate: true });

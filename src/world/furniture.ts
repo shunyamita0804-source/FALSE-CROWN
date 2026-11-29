@@ -44,6 +44,20 @@ export interface RoomFurniture {
   explore?: { id: string; a: [number, number] }[];
   /** ゲームホールの集合位置 12（足元。納品の assembly） */
   assembly?: { id: string; at: [number, number]; approach: [number, number] }[];
+  /** 会議室の立ち位置（足元。席が埋まった時に立つ所。会議室・受付室完成素材の standing_positions） */
+  standing?: { id: string; at: [number, number]; facing: Facing }[];
+  /** 定員（会議室：席 4・立ち 2。受付室：待機 3・受付 1・係員 1） */
+  capacity?: Record<string, number>;
+  /** 室名札の差し色（会議室 A 青・B 青緑・C 紫） */
+  accent?: string;
+  /** 背景の原寸（ピクセル） */
+  px?: [number, number];
+  /** 受付の位置（足元）・向き・退出の道（受付室） */
+  service?: { at: [number, number]; facing: Facing; exitVia: number[][]; joinRoute: number[][]; leaveQueueVia: [number, number]; exitCorridor: number[][] };
+  /** 動かない係員（受付室の受付係。絵は既存の人物の待機の絵を流用） */
+  staff?: { id: string; img: string; feet: [number, number]; depth: number; facing: Facing }[];
+  /** 営業状態の表示面（受付室） */
+  status?: { x: number; y: number; width: number; height: number };
 }
 
 /** ゲームホールの鉄格子の門（ゲームホール完成素材 v1 の gate）。左右の扉は 400×272 の共通の画布で、開いた絵・閉じた絵・途中の角度の原画を持つ */

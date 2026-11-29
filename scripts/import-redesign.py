@@ -4,11 +4,14 @@
       python3 -I scripts/import-redesign.py --add <追加の納品のフォルダ…>
       python3 -I scripts/import-redesign.py --living <リビング完成素材のフォルダ>
       python3 -I scripts/import-redesign.py --hall <ゲームホール完成素材の hall_complete フォルダ>
+      python3 -I scripts/import-redesign.py --meeting <会議室・受付室完成素材のフォルダ>
       python3 -I scripts/import-redesign.py --talkstudy <談話室・書斎 完成素材のフォルダ>
 - --living は、リビング完成素材（FALSE_CROWN_living_complete_v2。schema_version 1.0 の placement.json）を部屋 dining として取り込む
   （背景は public/assets/maps/3f/living.png、家具は public/assets/props/living/。docs/living.md）
 - --hall は、ゲームホール完成素材（FALSE_CROWN_hall_complete v1 の hall_complete/。map_id game_hall_v1）を部屋 main_arena として取り込む
   （背景は public/assets/maps/1f/game_hall.png、ベンチと鉄格子は public/assets/props/hall/。docs/hall.md）
+- --meeting は、会議室 A・B・C と受付室の完成素材（FALSE_CROWN_meeting_reception_complete_v1）を部屋 meeting_a／meeting_b／meeting_c／reception として取り込む
+  （背景は public/assets/maps/1f/、机・椅子・受付台・室名札は public/assets/props/meeting/。docs/meeting.md）
 - --talkstudy は、談話室・書斎 完成素材（FALSE_CROWN_talk_study_complete_v1）を部屋 talk_room と study として取り込む
   （背景は public/assets/maps/3f/talk_room.png・study.png、家具と隠し本棚は public/assets/props/talkstudy/。docs/talk_study.md）
 - --add は、いまの src/data/furniture.json に追加の納品だけを足す（同じ mapId の部屋は置き換える。第1〜3部の元のフォルダが手元に無くてよい）
@@ -22,7 +25,8 @@
 - 立つ位置 ax/ay は、立ち姿の足元
 - 家具は、分けた絵（後ろ rear と前 fg）があれば必ずそれを使う（1 枚の絵と同時には使わない）
 """
-import json, os, shutil, sys
+import hashlib, json, os, shutil, sys
+from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 PROPS_DIR = 'props/redesign'
@@ -353,6 +357,131 @@ def hall(d, out):
     out[HALL_ROOM] = r
     return len(copied)
 
+MEETING_ROOMS = {'meeting_room_a': 'meeting_a', 'meeting_room_b': 'meeting_b', 'meeting_room_c': 'meeting_c', 'reception_room': 'reception'}
+MEETING_PROPS = 'props/meeting'
+
+
+def ellipse_poly(c, n=32):
+    import math
+    return [[round(c['cx'] + c['rx'] * math.cos(2 * math.pi * i / n), 1), round(c['cy'] + c['ry'] * math.sin(2 * math.pi * i / n), 1)] for i in range(n)]
+
+
+def shape_poly(c):
+    if c['type'] == 'rect':
+        return poly(rect_poly(c))
+    if c['type'] == 'ellipse':
+        return ellipse_poly(c)
+    sys.exit(f'知らない形: {c["type"]}')
+
+
+def meeting(d, out):
+    """会議室 A・B・C と受付室の完成素材（各 1280×720、placement.json の schema 1.0）。
+    - 背景は室ごと。B と C は同じ絵（SHA-256 一致）なので 1 枚（maps/1f/meeting_bc）を共有する
+    - 椅子・受付台は layers（rear と foreground）だけを写す。全体の絵（*_full）は写さない＝同時に描かない。円卓は 1 枚（body）
+    - 前後：rear は sort_y - 1、foreground は sort_y + 1、座った人と受付係はその間（sort_y）
+    - 室名札は背景の飾り（人物より奥）。別の絵のまま、背景のすぐ上に置く
+    - 席の a は接近位置、exit は離席の位置（足元）。立ち位置 2 つ（standing）、受付の待機 3 枠・受付位置・退出の道（service）
+    """
+    j = json.load(open(os.path.join(d, 'placement.json'), encoding='utf-8'))
+    if j.get('schema_version') != '1.0' or 'meetings' not in j or 'reception' not in j:
+        sys.exit('会議室・受付室完成素材の placement.json ではありません')
+    assets = j['assets']
+    pdir = os.path.join(ROOT, 'public', 'assets', MEETING_PROPS)
+    os.makedirs(pdir, exist_ok=True)
+    copied = set()
+
+    def cp(rel):
+        name = os.path.basename(rel)
+        if name.endswith('_full.png') and 'table' not in name:
+            sys.exit(f'全体の絵は写さない: {name}')
+        if name not in copied:
+            shutil.copyfile(os.path.join(d, rel), os.path.join(pdir, name))
+            copied.add(name)
+        return f'{MEETING_PROPS}/{name[:-4]}'
+
+    bg_done = {}
+
+    def bg(rel, key):
+        h = hashlib.sha256(open(os.path.join(d, rel), 'rb').read()).hexdigest()
+        if h in bg_done:
+            return bg_done[h]
+        dst = os.path.join(ROOT, 'public', 'assets', key + '.png')
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(os.path.join(d, rel), dst)
+        bg_done[h] = key
+        return key
+
+    def furn(r, room):
+        for f in room['furniture']:
+            a = assets[f['asset']]
+            roles = {L['role']: L for L in a['layers']}
+            for L in a['layers']:
+                if L.get('local_origin', [0, 0]) != [0, 0]:
+                    sys.exit(f'層の原点が (0,0) ではありません: {f["id"]}')
+            w, h = a['canvas']
+            sy = f['sort_y']
+            e = {'id': f['id'], 'x': f['position']['x'], 'y': f['position']['y'], 'w': w, 'h': h}
+            if 'rear' in roles and 'foreground' in roles:
+                e['img'] = cp(roles['rear']['image'])
+                e['depth'] = sy - 1
+                e['fg'] = {'img': cp(roles['foreground']['image']), 'depth': sy + 1}
+                e['layered'] = True
+            else:
+                e['img'] = cp(roles['body']['image'])
+                e['depth'] = sy
+            r['props'].append(e)
+            for i, c in enumerate(f['collision']):
+                r['colliders'].append({'id': f['id'] if i == 0 else f'{f["id"]}_{i}', 'poly': shape_poly(c)})
+
+    def base(room, key):
+        r = {'bg': bg(room['background'], key), 'props': [], 'seats': [], 'colliders': [], 'cells': [], 'anchors': [], 'exits': [], 'walkable': []}
+        en = room['entrance']
+        r['exits'].append({'id': 'entrance', 'poly': poly(rect_poly(en['trigger'])), 'a': [en['approach']['x'], en['approach']['y']],
+                           'apron': poly(rect_poly(en['apron'])), 'label': en['side'], 'destination': en['destination']})
+        for pg in room['navigation']['walkable_polygons']:
+            r['walkable'].append(poly(pg))
+        r['noWait'] = [{'id': f'{key.split("/")[-1]}_nowait_{i}', 'poly': poly(rect_poly(c))} for i, c in enumerate(room['navigation']['npc_no_waiting'])]
+        r['seatedOffPath'] = True
+        r['px'] = list(room['size'])
+        return r
+
+    n_bg = 0
+    for m in j['meetings']:
+        rid = MEETING_ROOMS[m['id']]
+        key = 'maps/1f/meeting_a' if rid == 'meeting_a' else 'maps/1f/meeting_bc'
+        r = base(m, key)
+        np_ = m['nameplate']
+        r['props'].append({'id': 'nameplate', 'img': cp(np_['image']), 'x': np_['position']['x'], 'y': np_['position']['y'],
+                           'w': Image.open(os.path.join(d, np_['image'])).size[0], 'h': Image.open(os.path.join(d, np_['image'])).size[1], 'depth': 0.4})
+        r['accent'] = np_['accent']
+        furn(r, m)
+        for s in m['seats']:
+            r['seats'].append({'id': s['id'], 'prop': s['furniture_id'], 'hip': [s['waist']['x'], s['waist']['y']], 'facing': FACING_EN[s['facing']],
+                               'a': [s['approach']['x'], s['approach']['y']], 'exit': [s['exit']['x'], s['exit']['y']]})
+        r['standing'] = [{'id': p['id'], 'at': [p['x'], p['y']], 'facing': FACING_EN[p['facing']]} for p in m['standing_positions']]
+        r['capacity'] = dict(m['capacity'])
+        out[rid] = r
+    rc = j['reception']
+    r = base(rc, 'maps/1f/reception')
+    furn(r, rc)
+    q = rc['queue']
+    r['queues'] = [{'id': 'reception_queue', 'poly': poly(rect_poly(q['waiting_region'])), 'points': [[p['x'], p['y']] for p in q['positions']], 'capacity': q['capacity']}]
+    sv = rc['service']
+    r['service'] = {'at': [sv['position']['x'], sv['position']['y']], 'facing': FACING_EN[sv['facing']],
+                    'exitVia': [[p['x'], p['y']] for p in sv['exit_via']], 'joinRoute': [[p['x'], p['y']] for p in q['join_route']],
+                    'leaveQueueVia': [q['exit_from_queue_via']['x'], q['exit_from_queue_via']['y']],
+                    'exitCorridor': poly(rect_poly(rc['navigation']['right_exit_corridor']))}
+    npc = rc['npc']
+    if not npc['sprite'].startswith('public/assets/') or not npc['sprite'].endswith('.png'):
+        sys.exit('受付係の絵の場所が違う')
+    r['staff'] = [{'id': npc['id'], 'img': npc['sprite'][len('public/assets/'):-4], 'feet': [npc['render_feet']['x'], npc['render_feet']['y']],
+                   'depth': npc['z_override'], 'facing': FACING_EN[npc['facing']]}]
+    r['board'] = dict((k, rc['display']['screen'][k]) for k in ('x', 'y', 'width', 'height'))
+    r['status'] = dict((k, rc['display']['status'][k]) for k in ('x', 'y', 'width', 'height'))
+    r['capacity'] = dict(rc['capacity'])
+    out['reception'] = r
+    return len(copied) + len(bg_done)
+
 
 TS_PROPS = 'props/talkstudy'
 TS_BG = {'talk': ('talk_room', 'maps/3f/talk_room'), 'study': ('study', 'maps/3f/study')}
@@ -451,6 +580,10 @@ def main():
         out = json.load(open(path, encoding='utf-8'))['rooms']
         n = hall(sys.argv[2], out)
         copied = {f'hall:{i}' for i in range(n)}
+    elif len(sys.argv) == 3 and sys.argv[1] == '--meeting':
+        out = json.load(open(path, encoding='utf-8'))['rooms']
+        n = meeting(sys.argv[2], out)
+        copied = {f'meeting:{i}' for i in range(n)}
     elif len(sys.argv) == 3 and sys.argv[1] == '--talkstudy':
         out = json.load(open(path, encoding='utf-8'))['rooms']
         n = talkstudy(sys.argv[2], out)

@@ -12,12 +12,15 @@ import { Sound } from '../../audio/audio';
 import { mkLine } from '../../core/market_social';
 import { rngOf, shortName } from '../../core/state';
 import { consultScore, roomById, STRATEGY_ROOMS, type StrategyRoom } from '../../core/strategy';
+import { ROOMS } from '../../world/maps';
+import { enterDoor } from '../../world/sim';
 import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { canOffer, GOODS, type MkMove, type MkState, type MkView, type Offer } from '../../matches/mk';
 import { say } from '../../npc/lines';
 import { dirTo, moveActor, setPathTo, speedOf } from '../../world/sim';
+import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
 import { bust } from '../art';
 import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
@@ -63,11 +66,6 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const toHero = (npc: CharId) => offersNow().filter((o) => o.from === npc && o.to === 'hero' && !spoken.has(o.id) && (o.status === 'open' || o.req.kind === 'tell'));
   const submit = (m: MkMove) => ui.submit(m);
 
-  const roomSpot = (r: StrategyRoom, id: NpcId) => {
-    const i = Math.max(0, room?.members.indexOf(id) ?? 0);
-    const [x, y] = r.spot[i % r.spot.length];
-    return { x, y };
-  };
   const goals = new Map<NpcId, { x: number; y: number }>();
   /** 人ごとの数（期と名前から決まる。乱数の流れを変えない） */
   const hashOf = (id: string) => { let x = period + 7; for (const c of id) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
@@ -97,20 +95,23 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     releaseDone();
     for (const id of npcs) {
       const a = s.actors[id];
+      // 相談室へ誘われた人：会議室へ歩いて入り、席（空いていなければ立ち位置）に着く
+      if (room?.members.includes(id)) { if ((a.busyUntil ?? 0) <= s.simTime) walkToMeeting(s, a, room.id, dt); continue; }
+      // 会議室に残っている人（誘いが終わった）はホールへ戻る
+      if (isMeetingRoom(a.pos.room)) { walkOutOfMeeting(s, a, dt); continue; }
       if (a.pos.room !== 'main_arena') continue;
       if ((a.busyUntil ?? 0) > s.simTime) { if (a.step) moveActor(s, a, dt, speedOf(id)); continue; }
       let goal: { x: number; y: number } | null = null;
       let face: { x: number; y: number } | null = null;
-      if (room?.members.includes(id)) {
-        const r = roomById(room.id)!;
-        goal = roomSpot(r, id);
-      } else if (toHero(id).length) {
+      if (toHero(id).length) {
+        // 主人公が会議室にいる間は、ホールで待つ
+        if (s.actors.hero.pos.room !== 'main_arena') { moveActor(s, a, dt, speedOf(id)); continue; }
         // 主人公の隣へ（主人公が動いたら追い直す）
         goal = { x: hero.x + (a.pos.x <= hero.x ? -1 : 1), y: hero.y };
         face = hero;
       } else {
         // NPC 同士の申し出：相手の隣へ歩いて話す（着いたら少し立ち止まる）
-        const o = offersNow().find((x) => x.from === id && x.to !== 'hero' && !visited.has(x.id));
+        const o = offersNow().find((x) => x.from === id && x.to !== 'hero' && !visited.has(x.id) && s.actors[x.to].pos.room === a.pos.room);
         if (o) {
           const b = s.actors[o.to].pos;
           goal = { x: b.x + (a.pos.x <= b.x ? -1 : 1), y: b.y };
@@ -129,7 +130,7 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           chat.set(id, others.length && hashOf(id) % 3 !== 0 ? others[hashOf(id) % others.length] : null);
         } else {
           const to = chat.get(id);
-          if (to) {
+          if (to && s.actors[to].pos.room === a.pos.room) {
             const b = s.actors[to].pos;
             goal = { x: b.x + (a.pos.x <= b.x ? -1 : 1), y: b.y };
             face = b;
@@ -278,25 +279,39 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 
   /** 誘う部屋：もう使っている部屋があればそこ。無ければ、2 人の歩く距離が短い部屋 */
   const roomFor = (npc: NpcId): StrategyRoom | null => {
-    if (room) return room.members.length >= 3 ? null : roomById(room.id) ?? null;
-    const d = (id: CharId, r: StrategyRoom) => Math.abs(s.actors[id].pos.x - r.x) + Math.abs(s.actors[id].pos.y - r.y);
+    if (room) return room.members.length >= MEETING_CAPACITY - 1 ? null : roomById(room.id) ?? null;
+    const d = (id: CharId, r: StrategyRoom) => distToMeeting(s, id, r.id);
     return [...STRATEGY_ROOMS].sort((a, b) => d('hero', a) + d(npc, a) - d('hero', b) - d(npc, b))[0] ?? null;
   };
 
+  /** 開いている相談メニューを閉じる／開き直す */
+  let menuClose: (() => void) | null = null;
+  let reopen: (() => void) | null = null;
+  /** 「部屋を出る」：会議室の扉からホールへ */
+  const exitRoom = () => {
+    const hero = s.actors.hero;
+    const door = ROOMS[hero.pos.room]?.doors.find((d) => d.to === 'main_arena');
+    if (!door) return;
+    Sound.se('doorOpen');
+    enterDoor(s, hero, door);
+    reopen = null;
+  };
   const openRoom = async (roomId: string) => {
     const r = roomById(roomId);
     if (!r || !room || room.id !== roomId) {
       toast(t('hall.mk.roomEmpty', { room: r?.name ?? '' }), 'info', 2600);
       return;
     }
-    const arrived = () => room!.members.filter((m) => { const p = s.actors[m].pos; return Math.abs(p.x - r.x) + Math.abs(p.y - r.y) <= 3; });
+    const arrived = () => room!.members.filter((m) => s.actors[m].pos.room === MEETING_MAPS[roomId]);
     await new Promise<void>((resolve) => {
       let layer: Layer;
       let closed = false;
       const people = h('div', { class: 'strat-room-people' });
       const menu = h('div', { class: 'talk-menu strat-room-menu' });
       const text = h('div', { class: 'dlg-text strat-room-text' });
-      const close = () => { if (closed) return; closed = true; clearInterval(iv); closeLayer(layer); G.heroBusy = false; resolve(); };
+      const close = () => { if (closed) return; closed = true; clearInterval(iv); closeLayer(layer); if (menuClose === close) menuClose = null; G.heroBusy = false; resolve(); };
+      menuClose = close;
+      reopen = () => { if (!menuClose && s.actors.hero.pos.room === MEETING_MAPS[roomId]) void openRoom(roomId); };
       const build = () => {
         clear(people); clear(menu);
         const here = arrived();
@@ -319,7 +334,8 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           build();
         }, { small: true, disabled: !here.length }));
         for (const id of here) menu.append(button(t('hall.mk.roomTalk', { name: shortName(s, id) }), async () => { await G.ui.talkTo(id, { match: slot }); if (!closed) build(); }, { small: true }));
-        menu.append(button(t('strat.leave'), close, { kind: 'ghost', small: true }));
+        menu.append(button(t('strat.closeMenu'), close, { kind: 'ghost', small: true }));
+        menu.append(button(t('strat.leaveRoom'), () => { close(); exitRoom(); }, { kind: 'ghost', small: true }));
       };
       const iv = setInterval(() => { if (!closed) build(); }, 1500);
       const elRoom = h('div', { class: 'overlay strat-room dlg-screen' },
@@ -347,6 +363,8 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     talk,
     opening: (npc, api) => answerOffers(npc, api),
     room: openRoom,
+    leaveRoom: () => { menuClose?.(); reopen = null; },
+    reopenRoom: () => reopen?.(),
     ready: () => submit({ t: 'ready' }),
     isReady: () => !!st().ready.hero,
     unready: () => submit({ t: 'unready' }),

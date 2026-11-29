@@ -12,7 +12,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const errs = []; page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const res = []; const check = (n, ok, d = '') => { res.push(ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
   const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/mk_${n}.png` }); };
-  const tapBtn = async (name, exact = true) => { const b = page.getByRole('button', { name, exact }).first(); if (!(await b.count())) return false; await b.tap({ timeout: 8000 }); await page.waitForTimeout(300); return true; };
+  // 数えた直後に場面が進んで消えたボタン（全員の準備完了で相談の時間が早く終わる等）は、押せなかったものとして扱う
+  const tapBtn = async (name, exact = true) => { const b = page.getByRole('button', { name, exact }).first(); if (!(await b.count())) return false;
+    try { await b.tap({ timeout: 8000 }); } catch (e) { if (await b.count()) throw e; return false; }
+    await page.waitForTimeout(300); return true; };
   const st = () => page.evaluate(() => {
     const s = window.__fcSlot && window.__fcSlot.state; const G = window.__fc.G;
     const layers = [...document.querySelectorAll('.overlay, .dialog')].length;
@@ -98,7 +101,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
           check('NPC も会場を歩いて相手の所へ行く（3 秒で動いた人）', npcWalk, `${moved}/11`);
           // 無理なくできるか：一番遠い NPC の隣まで歩く → 話す（見せ合い）→ スクリーンで下書き → 戻る、の残り時間
           const t0 = await page.evaluate(() => window.__fcSlot.stageLeft);
-          const far = await page.evaluate(() => { const S = window.__fc; const G = S.G; const h = G.state.actors.hero.pos; const ps = window.__fcSlot.players.filter((p) => p !== 'hero').map((p) => [p, G.state.actors[p].pos]).sort((a, b) => (Math.abs(b[1].x - h.x) + Math.abs(b[1].y - h.y)) - (Math.abs(a[1].x - h.x) + Math.abs(a[1].y - h.y))); const [id, q] = ps[0]; const a = G.state.actors.hero; const ok = S.sim.setPathTo(G.state, a, q.x - 1, q.y) || S.sim.setPathTo(G.state, a, q.x + 1, q.y) || S.sim.setPathTo(G.state, a, q.x, q.y + 1); return { id, ok, d: Math.abs(q.x - h.x) + Math.abs(q.y - h.y) }; });
+          const far = await page.evaluate(() => { const S = window.__fc; const G = S.G; const h = G.state.actors.hero.pos; const ps = window.__fcSlot.players.filter((p) => p !== 'hero').map((p) => [p, G.state.actors[p].pos]).sort((a, b) => (Math.abs(b[1].x - h.x) + Math.abs(b[1].y - h.y)) - (Math.abs(a[1].x - h.x) + Math.abs(a[1].y - h.y))); const [id, q] = ps[0]; window.__mkFar = id; const a = G.state.actors.hero; const ok = S.sim.setPathTo(G.state, a, q.x - 1, q.y) || S.sim.setPathTo(G.state, a, q.x + 1, q.y) || S.sim.setPathTo(G.state, a, q.x, q.y + 1); return { id, ok, d: Math.abs(q.x - h.x) + Math.abs(q.y - h.y) }; });
           for (let i = 0; i < 40; i++) { await pump(); if (await page.evaluate(() => { const a = window.__fc.G.state.actors.hero; return !a.path.length && !a.step; })) break; await page.waitForTimeout(250); }
           await closeTalk();
           await page.evaluate((id) => { void window.__fc.G.ui.talkTo(id, { match: window.__fcSlot }); }, far.id); await page.waitForTimeout(500); await pump();
@@ -138,13 +141,14 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         }
         // 自分から近くの NPC に話しかける（会話のコマンドで見せ合う）
         if (!talked) {
-          const npc = await page.evaluate(() => { const S = window.__fc; return window.__fcSlot.players.find((p) => p !== 'hero' && S.G.state.actors[p].pos.room === 'main_arena'); });
+          // 遠くの人の確認で見せ合いを申し込んだ相手は避ける（同じ期に 2 度は申し込めない）
+          const npc = await page.evaluate(() => { const S = window.__fc; return window.__fcSlot.players.find((p) => p !== 'hero' && p !== window.__mkFar && S.G.state.actors[p].pos.room === 'main_arena'); });
           await page.evaluate((id) => { const S = window.__fc; void S.G.ui.talkTo(id, { match: window.__fcSlot }); }, npc);
           await page.waitForTimeout(600);
           await pump();
           const cmds = await page.locator('.talk-menu button').allInnerTexts();
           await shot('talk_menu');
-          check('会場の会話に、見せ合う・聞く・伝える・相談室へ誘う がある', ['予報を見せ合う', '銘柄のことを聞く', '銘柄のことを伝える', '相談室へ誘う'].every((x) => cmds.some((c) => c.includes(x))), cmds.join('/'));
+          check('会場の会話に、見せ合う・聞く・伝える・会議室へ誘う がある', ['予報を見せ合う', '銘柄のことを聞く', '銘柄のことを伝える', '会議室へ誘う'].every((x) => cmds.some((c) => c.includes(x))), cmds.join('/'));
           const before = (await st()).offers;
           await page.locator('.talk-menu button', { hasText: '予報を見せ合う' }).first().tap(); await page.waitForTimeout(400);
           await pump(); await page.waitForTimeout(300);

@@ -42,7 +42,9 @@ import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, toast,
 import { fxPop } from '../ui/art';
 import { canEnter, denyReason } from '../world/access';
 import { ROOMS, type DoorDef } from '../world/maps';
-import { enterDoor, moveActor, placeIn, setRouteTo, speedOf } from '../world/sim';
+import { enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
+import { HALL, hasRoom, isMeetingRoom, meetingLetter } from '../world/meeting';
+import { drainReceptionEvents, finishHeroService, QUEUE_TILES, queueIndex, RECEPTION, receptionStatus, releaseReception, reserveQueue, serveHeroNow, SERVICE_TILE } from '../world/reception';
 import { hallGateMode } from '../world/hallgate';
 import { CHANNEL, dayUnlocked } from './entitlement';
 import { heroGoes, newGather, runGatherOffscreen } from '../core/gather';
@@ -87,8 +89,12 @@ export interface Screens {
   introduction(opts?: { stay?: boolean }): Promise<void>;
   /** 競技の作戦時間（ルール説明の後、開始前の相談） */
   strategy(slot: MatchSlot, st: StrategyState): Promise<void>;
-  /** 作戦時間の相談室の入口を調べた */
+  /** 作戦時間：会議室に入った（相談に加わり、相談メニューを開く） */
   strategyRoom(roomId: string): Promise<void>;
+  /** 作戦時間：会議室の扉を通ってよいか（相談中で招かれていない・定員なら理由を出して false） */
+  canEnterStrategyRoom(roomId: string): boolean;
+  /** 作戦時間：主人公が会議室から出た */
+  heroLeftStrategyRoom(roomId: string): void;
 }
 
 export interface RankingView {
@@ -184,6 +190,7 @@ export const G = {
     }
     const events = tickNpcs(s, dt, G.heroBusy || anyModal());
     for (const e of events) onBrainEvent(e);
+    receptionNotices();
     G.ui.hudUpdate();
     if (!curfew && s.phaseLeft <= 0) {
       // 締切：会話は切り上げる（成立済みの取引は残る）。確認中の画面は閉じるのを待つ
@@ -223,9 +230,19 @@ export const G = {
     } else if (target.kind === 'door') {
       const d = target.door;
       if (G.strategy || G.hall) {
-        // 作戦時間・競技中の会場の時間は、会場から出られない（全員同じ）
-        if (!quiet) toast(t('strat.noExit'), 'info', 2200);
-        return;
+        // 作戦時間・競技中の会場の時間は、会場から出られない（全員同じ）。
+        // ただし、相談室を使う場面では、ホールと会議室 A・B・C の間の扉は通れる（相談は会議室の中で行う）
+        const here = s.actors.hero.pos.room;
+        const roomUse = !!G.strategy || !!G.hall?.hooks.room;
+        const meetingDoor = (here === HALL && isMeetingRoom(d.to)) || (isMeetingRoom(here) && d.to === HALL);
+        if (!roomUse || !meetingDoor) {
+          if (!quiet) toast(t('strat.noExit'), 'info', 2200);
+          return;
+        }
+        const letter = meetingLetter(d.to);
+        if (letter && G.strategy && !G.ui.canEnterStrategyRoom(letter)) return;
+        if (letter && G.hall?.hooks.canEnterRoom && !G.hall.hooks.canEnterRoom(letter)) return;
+        if (letter && !hasRoom(s, d.to, 'hero')) { if (!quiet) toast(t('strat.full'), 'info', 2200); return; }
       }
       if (canEnter(s, 'hero', d.to, d.lock) && !leaveChecked && isBedroom(s.actors.hero.pos.room) && d.to !== s.actors.hero.pos.room) {
         // 個室を出る時：密談の相手と「解散する／同行を続ける」を選ぶ。他人の部屋なら、出たところで密談は終わる
@@ -278,6 +295,18 @@ export const G = {
             await fade(true, 170, dest ? `${destName.startsWith(dest.floor) ? '' : dest.floor + '　'}${destName}` : '');
             if (G.state === s && enterDoor(s, s.actors.hero, d)) {
               if (dest?.area === 'secret') s.flags[`visited_${d.to}`] = true;
+              // 会議室の出入り（作戦時間・会場の時間の相談）
+              const leftLetter = meetingLetter(from);
+              const enterLetter = meetingLetter(d.to);
+              if (leftLetter) {
+                if (G.strategy) G.ui.heroLeftStrategyRoom(leftLetter);
+                else G.hall?.hooks.leaveRoom?.(leftLetter);
+              }
+              if (enterLetter) {
+                if (G.strategy) void G.ui.strategyRoom(enterLetter);
+                else if (G.hall?.hooks.room) void G.hall.hooks.room(enterLetter);
+              }
+              if (from === RECEPTION) releaseReception(s, 'hero');
               // 他人の個室へ入るところは、廊下にいた人に見られることがある
               if (isBedroom(d.to) && ownerOfRoom(s, d.to) && ownerOfRoom(s, d.to) !== 'hero') witnessEntry(s, ownerOf(s, d.to), 'hero', from, rngOf(s));
               lastStepKey = '';
@@ -526,6 +555,11 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     else await G.ui.strategyRoom(event.slice(8));
     return;
   }
+  // 受付室の受付台（world/reception.ts）
+  if (event === 'reception_desk') {
+    await receptionDesk();
+    return;
+  }
   // 競技中の会場の時間：ホールのスクリーンで、競技の操作画面（相場や盤面）を開く
   if (event === 'arena_screen' && G.hall) {
     await G.hall.screen();
@@ -590,6 +624,45 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     await subGamesScreen();
   } else if (event === 'shop') {
     toast(t('toast.notYet'), 'info');
+  }
+}
+
+/**
+ * 受付台を調べた：休止中なら理由。誰かが受付中・待っている人がいれば左の待機列へ（3 枠が埋まっていれば並ばない）。
+ * 自分の番なら受付（いまある機能だけ：大会の掲示を見る）。未設計のお題選択・交換は足さない（docs/meeting.md）
+ */
+async function receptionDesk(): Promise<void> {
+  const s = G.state!;
+  const hero = s.actors.hero;
+  if (receptionStatus(s) === 'closed') { await G.ui.showInspect(t('rcp.closed')); return; }
+  const atDesk = hero.pos.x === SERVICE_TILE.x && hero.pos.y === SERVICE_TILE.y;
+  if (!(atDesk && serveHeroNow(s))) {
+    const i = queueIndex(s, 'hero');
+    if (i >= 0) { await G.ui.showInspect(t('rcp.waiting', { n: i + 1 })); return; }
+    const r = reserveQueue(s, 'hero');
+    if (r === 'closed') { await G.ui.showInspect(t('rcp.closed')); return; }
+    if (r === 'full') { await G.ui.showInspect(t('rcp.full')); return; }
+    // 自分の待機枠へ歩く（スティックを倒すとやめて自分で歩ける）
+    const q = QUEUE_TILES[r];
+    if (q) setPathTo(s, hero, q.x, q.y);
+    await G.ui.showInspect(t('rcp.queued', { n: r + 1 }));
+    return;
+  }
+  hero.pos.dir = 'up';
+  const pick = await choose<'board' | 'bye'>(t('rcp.title'), t('rcp.hello'), [
+    { label: t('rcp.board'), value: 'board', kind: 'primary' },
+    { label: t('rcp.bye'), value: 'bye' },
+  ], { cancel: 'bye' });
+  if (pick === 'board') await G.ui.boardScreen();
+  finishHeroService(s);
+}
+
+/** 受付の知らせ（順番が来た・順番を外れた・休止になった） */
+function receptionNotices(): void {
+  for (const e of drainReceptionEvents()) {
+    if (e.type === 'heroTurn') { Sound.se('tick'); toast(t('rcp.turn'), 'info', 2600); }
+    else if (e.type === 'heroMissed') toast(t('rcp.missed'), 'info', 2600);
+    else toast(t('rcp.closedNow'), 'info', 2600);
   }
 }
 
