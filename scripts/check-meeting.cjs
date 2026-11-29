@@ -274,7 +274,11 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   // 人を呼ぶ → 来た人は部屋に入って座る
   await tapBtn('人を呼ぶ');
   const callBtn = page.locator('.overlay button').filter({ hasText: '★' });
-  if (await callBtn.count()) { await callBtn.first().tap(); await page.waitForTimeout(400); }
+  // 組の仲間（★）がいなければ、いちばん上の人を呼ぶ
+  if (await callBtn.count()) await callBtn.first().tap();
+  else { const any = page.locator('.overlay.layer.open:not(.layer-covered) button').first(); if (await any.count()) await any.tap(); }
+  await page.waitForTimeout(400);
+  await dismiss();
   await tapBtn('閉じる（部屋に残る）');
   await page.waitForTimeout(300);
   const stay = await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room);

@@ -142,7 +142,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
           await pump();
           const cmds = await page.locator('.talk-menu button').allInnerTexts();
           await shot('talk_menu');
-          check('会場の会話に、見せ合う・聞く・伝える・相談室へ誘う がある', ['予報を見せ合う', '銘柄のことを聞く', '銘柄のことを伝える', '相談室へ誘う'].every((x) => cmds.some((c) => c.includes(x))), cmds.join('/'));
+          check('会場の会話に、見せ合う・聞く・伝える・会議室へ誘う がある', ['予報を見せ合う', '銘柄のことを聞く', '銘柄のことを伝える', '会議室へ誘う'].every((x) => cmds.some((c) => c.includes(x))), cmds.join('/'));
           const before = (await st()).offers;
           await page.locator('.talk-menu button', { hasText: '予報を見せ合う' }).first().tap(); await page.waitForTimeout(400);
           await pump(); await page.waitForTimeout(300);
