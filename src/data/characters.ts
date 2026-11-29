@@ -104,7 +104,7 @@ const BASE: CharacterBase[] = [
     profile: '契約は必ず守るが、条文の抜け穴は躊躇なく使う弁護士。',
     secret: '過去の被害者から真相究明の依頼を受けている。',
     palette: { hair: '#14141a', skin: '#f2d6c4', coat: '#1d1d26', accent: '#b8293d', pants: '#16161e' },
-    favoriteRooms: ['dining', 'library', 'main_hall'],
+    favoriteRooms: ['dining', 'library', 'main_arena'],
     rules: { keepsContracts: true },
   },
   {
@@ -112,7 +112,7 @@ const BASE: CharacterBase[] = [
     profile: '強欲な経営者。派閥を作り、高額の取引で人を動かす。',
     secret: 'CROWN計画の研究に出資していた。',
     palette: { hair: '#3a2c22', skin: '#e8c6a8', coat: '#5a1f24', accent: '#d8b25a', pants: '#2a1a1a' },
-    favoriteRooms: ['dining', 'main_hall'],
+    favoriteRooms: ['dining', 'main_arena'],
     rules: { profitFirst: true },
   },
   {
@@ -136,7 +136,7 @@ const BASE: CharacterBase[] = [
     profile: '弱い立場の人を放っておけない医師。仲間を売る取引は大金でも断る。',
     secret: '過去の被害者の担当医だった。',
     palette: { hair: '#5a3a2a', skin: '#f2d8c6', coat: '#eef0f2', accent: '#6fa8a0', pants: '#4a5058' },
-    favoriteRooms: ['main_hall', 'dining'],
+    favoriteRooms: ['main_arena', 'dining'],
     rules: { refuseBetrayFriends: true },
   },
   {
@@ -144,7 +144,7 @@ const BASE: CharacterBase[] = [
     profile: '慎重で観察眼の鋭い元刑事。施設のあちこちを調べて回る。',
     secret: '過去の失踪事件を追っている。',
     palette: { hair: '#6a6660', skin: '#deb898', coat: '#4a4038', accent: '#a89878', pants: '#2e2a26' },
-    favoriteRooms: ['main_hall', 'bathroom'],
+    favoriteRooms: ['main_arena', 'dining'],
     rules: {},
   },
   {
@@ -168,7 +168,7 @@ const BASE: CharacterBase[] = [
     profile: '華やかな俳優。演技で本心を隠し、利益を優先する。',
     secret: '主催者から秘密の依頼を受けている。',
     palette: { hair: '#4a1a2a', skin: '#f8dccc', coat: '#6a1a38', accent: '#e8c0d0', pants: '#2a1020' },
-    favoriteRooms: ['dining', 'bathroom'],
+    favoriteRooms: ['dining'],
     rules: { profitFirst: true },
   },
   {
@@ -176,7 +176,7 @@ const BASE: CharacterBase[] = [
     profile: '大学を退職した博識な元教授。古い書物や建物の構造に強い興味を示す。',
     secret: 'CROWN計画の創設者の一人。',
     palette: { hair: '#d8d4cc', skin: '#e8ccb0', coat: '#3a3a30', accent: '#b8a878', pants: '#2a2a24' },
-    favoriteRooms: ['library', 'main_hall'],
+    favoriteRooms: ['library', 'main_arena'],
     rules: {},
   },
 ];

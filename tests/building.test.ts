@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import { ROOMS, ROOM_IDS, buildCollision, isPendingLock, isRetired } from '../src/world/maps';
+import { canEnter, denyReason, passFn } from '../src/world/access';
+import { roomRoute } from '../src/world/path';
+import { enterDoor, placeIn, relocateStranded, rescueTrapped } from '../src/world/sim';
+import { furnitureOf } from '../src/world/furniture';
+import { freshState } from './helpers';
+
+/**
+ * 建物全体の接続と当たり判定の整理（2026-11-29 本人の依頼。docs/building.md）
+ * - 旧の中央ホールは通常の動線から外す。玄関側は未接続（行き先の部屋が未納品）で、別の部屋へ黙ってつながない
+ * - 出入口の接近点は歩ける床の上。扉の絵・壁の中・張り出した扉の枠の上に立たない
+ */
+const T = 64;
+const FOOT = (t: { x: number; y: number }) => ({ x: t.x * T + T / 2, y: t.y * T + T - 10 });
+const inPoly = (poly: number[][], x: number, y: number) => {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i]; const [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+};
+
+describe('建物全体の接続', () => {
+  it('採用した構造：リビング・ゲームホール・監獄棟・書斎のつながり', () => {
+    const links = (id: string) => ROOMS[id].doors.filter((d) => !isPendingLock(d.lock)).map((d) => d.to).sort();
+    expect(links('dining')).toEqual(['game_room', 'living_hallway', 'main_arena', 'shower_vestibule', 'study', 'talk_room', 'toilet_vestibule'].sort());
+    expect(links('main_arena')).toEqual(['dining', 'meeting_a', 'meeting_b', 'meeting_c', 'prison_cells', 'reception'].sort());
+    // 玄関側は未接続
+    const ent = ROOMS.dining.doors.find((d) => d.id === 'stairs')!;
+    expect(isPendingLock(ent.lock)).toBe(true);
+    expect(ent.to).not.toBe('main_hall');
+  });
+
+  it('旧の中央ホールは通常の動線から外した：どの使い続ける部屋の扉からも行けない', () => {
+    expect(isRetired('main_hall')).toBe(true);
+    for (const id of ROOM_IDS) if (!isRetired(id)) for (const d of ROOMS[id].doors) expect(d.to === 'main_hall', `${id}.${d.id}`).toBe(false);
+  });
+
+  it('玄関側（未接続）は誰も通れず、道順にも使わない。通ろうとすると「準備中」', () => {
+    const s = freshState(1);
+    const d = ROOMS.dining.doors.find((x) => x.id === 'stairs')!;
+    expect(canEnter(s, 'hero', d.to, d.lock)).toBe(false);
+    expect(denyReason(s, d.to, d.lock)).toContain('準備中');
+    placeIn(s, 'hero', 'dining', d.tiles[0]);
+    expect(enterDoor(s, s.actors.hero, d)).toBe(false);
+    expect(s.actors.hero.pos.room).toBe('dining');
+    for (const to of ['main_hall', 'entrance']) expect(roomRoute('dining', to, passFn(s, 'hero'))).toBeNull();
+  });
+
+  it('古いセーブで旧の中央ホールにいた人は、ゲームホールへ移る（閉じ込めない）', () => {
+    const s = freshState(1);
+    placeIn(s, 'hero', 'main_hall', { x: 16, y: 12 });
+    placeIn(s, 'npc_02_kanzaki', 'main_hall', { x: 10, y: 9 });
+    s.actors.npc_02_kanzaki.goal = { kind: 'goto', room: 'main_hall', until: 1e12 } as never;
+    relocateStranded(s);
+    expect(s.actors.hero.pos.room).toBe('main_arena');
+    expect(s.actors.npc_02_kanzaki.pos.room).toBe('main_arena');
+    expect(s.actors.npc_02_kanzaki.goal).toBeUndefined();
+    const g = buildCollision(ROOMS.main_arena);
+    expect(g[s.actors.hero.pos.y][s.actors.hero.pos.x]).toBe(false);
+  });
+
+  it('古いセーブで、歩けなくなったマス（ゲームホールのリビング扉の枠の上など）に立っていた人は、そばの床へ', () => {
+    const s = freshState(1);
+    const a = s.actors.hero;
+    a.pos = { room: 'main_arena', x: 14, y: 15, dir: 'down' };
+    relocateStranded(s);
+    expect(buildCollision(ROOMS.main_arena)[a.pos.y][a.pos.x]).toBe(false);
+  });
+});
+
+describe('出入口の接近点と当たり判定', () => {
+  it('完成素材の部屋：接近点の足元は納品の出入口（扉の絵の範囲）の外。監獄棟の門だけは通路の中を歩く', () => {
+    const map: Record<string, Record<string, string>> = {
+      main_arena: { to_living: 'living', to_reception: 'reception', to_meeting_a: 'meeting_a', to_meeting_b: 'meeting_b', to_meeting_c: 'meeting_c' },
+      dining: { to_arena: 'game_hall', from_hall: 'private_corridor', to_toilet: 'toilet', to_bath: 'shower' },
+    };
+    for (const [room, doors] of Object.entries(map)) {
+      const ex = furnitureOf(room)!.exits as unknown as { id: string; poly: number[][] }[];
+      for (const [door, exit] of Object.entries(doors)) {
+        const d = ROOMS[room].doors.find((x) => x.id === door)!;
+        const e = ex.find((x) => x.id === exit)!;
+        for (const t of d.tiles) { const f = FOOT(t); expect(inPoly(e.poly, f.x, f.y), `${room}.${door} (${t.x},${t.y})`).toBe(false); }
+      }
+    }
+  });
+
+  it('ゲームホール：リビング扉の枠の前（縦 14）と枠の上（縦 15）は歩けない。接近点は縦 13', () => {
+    const g = buildCollision(ROOMS.main_arena);
+    for (let x = 11; x <= 18; x++) { expect(g[14][x], `(${x},14)`).toBe(true); expect(g[15][x], `(${x},15)`).toBe(true); }
+    const d = ROOMS.main_arena.doors.find((x) => x.id === 'to_living')!;
+    expect(d.tiles.every((t) => t.y === 13 && !g[13][t.x])).toBe(true);
+  });
+
+  it('ゲームホール：監獄棟の門の梁と左右の柱は前景（背景の切り出し）で、通路の中の人より上に描く', () => {
+    const fore = ROOMS.main_arena.fore ?? [];
+    expect(fore.length).toBe(3);
+    const gate = furnitureOf('main_arena')!.gate!;
+    const d = ROOMS.main_arena.doors.find((x) => x.id === 'to_prison')!;
+    for (const f of fore) {
+      // 通路の中（縦 14〜17）の人の足元より前（depth が大きい）、門の扉の絵より後ろ
+      expect(f.depth).toBeGreaterThan(Math.max(...d.tiles.map((t) => FOOT(t).y)));
+      expect(f.depth).toBeLessThan(gate.depth);
+    }
+  });
+
+  it('左右の壁の扉は、壁の中ではなく床の端に立つ（リビング・ゲームホール・会議室・廊下）', () => {
+    const want: [string, string, number][] = [['dining', 'from_hall', 2], ['dining', 'to_toilet', 61], ['dining', 'to_bath', 61], ['main_arena', 'to_meeting_a', 2], ['main_arena', 'to_meeting_b', 61], ['main_arena', 'to_meeting_c', 61],
+      ['meeting_a', 'to_hall', 18], ['meeting_b', 'to_hall', 1], ['meeting_c', 'to_hall', 1], ['living_hallway', 'to_library', 1], ['living_hallway', 'to_lounge', 28]];
+    for (const [room, door, x] of want) {
+      const d = ROOMS[room].doors.find((q) => q.id === door)!;
+      const g = buildCollision(ROOMS[room]);
+      expect(d.tiles.every((t) => t.x === x), `${room}.${door}`).toBe(true);
+      const v = d.dir === 'left' ? -1 : 1;
+      for (const t of d.tiles) expect(g[t.y][t.x + v], `${room}.${door} の先`).not.toBe(false);
+    }
+  });
+});
+
+describe('閉じ込めの救済', () => {
+  it('上下左右がどれも歩けないマスにいると、近くの歩ける床へ出す。ふつうの床では動かさない', () => {
+    const s = freshState(1);
+    const a = s.actors.hero;
+    placeIn(s, 'hero', 'main_arena', { x: 30, y: 9 });
+    expect(rescueTrapped(s, 'hero')).toBe(false);
+    a.pos = { room: 'main_arena', x: 14, y: 16, dir: 'down' };
+    expect(rescueTrapped(s, 'hero')).toBe(true);
+    const g = buildCollision(ROOMS.main_arena);
+    expect(g[a.pos.y][a.pos.x]).toBe(false);
+    expect([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g[a.pos.y + dy]?.[a.pos.x + dx] === false)).toBe(true);
+  });
+});

@@ -2,7 +2,7 @@ import { homeOf, isCell, isPrivateRoom, ownerOfRoom, plateOf } from './rooms';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { shortName } from '../core/state';
 import type { GameState } from '../core/types';
-import { ROOMS, type RoomDef } from './maps';
+import { ROOMS, isPendingLock, type RoomDef } from './maps';
 
 /**
  * 立入制限（暫定 D-WORLD-01）:
@@ -57,6 +57,8 @@ export function denyReason(state: GameState, roomId: string, lock?: string): str
     if (!p.owner) return p.away ? `${shortName(state, p.away)}は監獄棟へ移っている。この部屋は閉鎖されている。` : '空室。鍵がかかっている。';
     return '他の参加者の個室には、招かれない限り入れない。';
   }
+  // 行き先の部屋がまだ無い出入口（未接続。maps.ts の pending:）
+  if (isPendingLock(lock)) return 'この先はまだ準備中で、通れない。';
   if (lock && !state.flags[lock]) return room.area === 'secret' ? '' : '鍵がかかっている。';
   if (room.gender && genderOf(state, 'hero') !== room.gender) return room.gender === 'm' ? 'こちらは男性用だ。' : 'こちらは女性用だ。';
   const h = state.actors.hero.house;

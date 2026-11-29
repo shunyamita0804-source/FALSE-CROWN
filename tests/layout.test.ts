@@ -1,6 +1,6 @@
 // 新しい館の構成（2026-11-28 本人承認）の動線と、古いセーブの移し替えの確認
 import { describe, expect, it } from 'vitest';
-import { ROOMS, ROOM_IDS, RETIRED_ROOMS, isRetired } from '../src/world/maps';
+import { ROOMS, ROOM_IDS, RETIRED_ROOMS, isPendingLock, isRetired } from '../src/world/maps';
 import { passFn } from '../src/world/access';
 import { roomRoute } from '../src/world/path';
 import { placeIn, relocateStranded } from '../src/world/sim';
@@ -42,7 +42,7 @@ describe('新しい館の動線', () => {
     expect(roomRoute('prison_cells', 'dining', pass)).toBeNull();
   });
 
-  it('棟分けの無い時は、中央ホールの鉄扉で両棟がつながる（今までの決まりのまま）', () => {
+  it('棟分けの無い時は、ゲームホールの鉄格子の門で両棟がつながる（今までの決まりのまま）', () => {
     const s = freshState(3);
     s.actors.hero.house = null;
     expect(roomRoute('dining', 'prison_cells', passFn(s, 'hero'))).not.toBeNull();
@@ -51,7 +51,8 @@ describe('新しい館の動線', () => {
   it('外した部屋へは、使い続ける部屋のどの扉からも行けない', () => {
     for (const id of ROOM_IDS) {
       if (isRetired(id)) continue;
-      for (const d of ROOMS[id].doors) expect(isRetired(d.to), `${id}.${d.id} → ${d.to}`).toBe(false);
+      // 未接続の出入口（pending:、誰も通れない）は除く
+      for (const d of ROOMS[id].doors) if (!isPendingLock(d.lock)) expect(isRetired(d.to), `${id}.${d.id} → ${d.to}`).toBe(false);
     }
   });
 });

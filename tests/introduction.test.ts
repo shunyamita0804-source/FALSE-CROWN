@@ -39,8 +39,8 @@ describe('参加者の自己紹介', () => {
 
   it('座席をデータで指定すると、その位置を使う', () => {
     const ids = ['hero', 'npc_02_kanzaki', 'npc_03_kurose'] as CharId[];
-    const t = { ...INTRO, venue: { ...INTRO.venue, slots: [[16, 15], [12, 10], [20, 10]] as [number, number][] } };
-    expect(ringSeats(ids, grid, t).map((p) => [p.x, p.y])).toEqual([[16, 15], [12, 10], [20, 10]]);
+    const t = { ...INTRO, venue: { ...INTRO.venue, slots: [[16, 12], [12, 10], [20, 10]] as [number, number][] } };
+    expect(ringSeats(ids, grid, t).map((p) => [p.x, p.y])).toEqual([[16, 12], [12, 10], [20, 10]]);
   });
 
   it('全員がちょうど 1 回ずつ話し、主人公は最後（設定で変えられる）', () => {

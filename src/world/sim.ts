@@ -429,6 +429,38 @@ export function relocateStranded(state: GameState): boolean {
   return moved;
 }
 
+/**
+ * 閉じ込めの救済（2026-11-29 実機の「たまに動けなくなって詰む」）：今いるマスの上下左右がどれも歩けない（壁・家具・閉じた扉。人は数えない）時、
+ * 一番近い「上下左右のどれかへ歩ける床」のマスへ移す。動かしたら true。人に囲まれた時は、押し続けると入れ替わる（FieldScene）
+ */
+export function rescueTrapped(state: GameState, id: CharId): boolean {
+  const a = state.actors[id];
+  if (!a?.alive || a.step || a.seat) return false;
+  const grid = collisionOf(state, a.pos.room);
+  const free = (x: number, y: number) => grid[y]?.[x] === false;
+  const open = (x: number, y: number) => free(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => free(x + dx, y + dy));
+  if (open(a.pos.x, a.pos.y)) return false;
+  const occ = occupiedSet(state, a.pos.room, id);
+  const seen = new Set([`${a.pos.x},${a.pos.y}`]);
+  const q = [{ x: a.pos.x, y: a.pos.y }];
+  while (q.length) {
+    const p = q.shift()!;
+    if (open(p.x, p.y) && !occ.has(`${p.x},${p.y}`)) {
+      a.pos = { ...a.pos, x: p.x, y: p.y };
+      a.path = [];
+      a.route = [];
+      return true;
+    }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = p.x + dx, y = p.y + dy;
+      if (y < 0 || x < 0 || y >= grid.length || x >= grid[0].length || seen.has(`${x},${y}`)) continue;
+      seen.add(`${x},${y}`);
+      q.push({ x, y });
+    }
+  }
+  return false;
+}
+
 export type NearbyAction = { kind: 'stand' } | { kind: 'sit'; seat: Seat } | { kind: 'bed' };
 
 /**

@@ -14,13 +14,13 @@ import { fitCameraToReference, type LogicalView } from '../display/viewport';
 import { t } from '../i18n/i18n';
 import { Input } from '../input/InputState';
 import { anyModal } from '../ui/dom';
-import { ROOMS, doorApproach, inspectsOf, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
+import { ROOMS, isPendingLock, doorApproach, inspectsOf, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
 import { PROPS } from '../world/props';
 import { INDICATOR, LAYER, cubicleLocked, cubiclesOf, doorProgress, heroInToilet, hiddenInCubicle, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
 import { furnitureOf, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
-import { DIRS, actorsIn, drainDoorPasses, facingTile, nearbyAction, stepToward } from '../world/sim';
+import { DIRS, actorsIn, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
 import { face4, keysVector, type Vec } from '../input/stick';
 import { WALK_LINGER_MS, walkFrame } from '../world/walk';
 import standAlign from '../data/stand_align.json';
@@ -494,6 +494,16 @@ export class FieldScene extends Phaser.Scene {
         this.touchMap(key);
         this.roomObjects.push(this.add.image(0, 0, key).setOrigin(0).setDisplaySize(W, H).setDepth(0));
         if (ovKey && this.textures.exists(ovKey)) this.roomObjects.push(this.add.image(0, 0, ovKey).setOrigin(0).setDisplaySize(W, H).setDepth(0.6));
+        // 前景：手前の梁・柱など、人物がその奥へ入る所を、同じ背景の同じ位置から切り出して人物の上に重ねる（maps.ts の fore）。
+        // 絵は加工せず、ずれなく重ねるので、人がいない時の見た目は背景だけの時と同じ
+        const src = this.textures.get(key).getSourceImage() as { width: number; height: number };
+        const sx = src.width / W;
+        const sy = src.height / H;
+        for (const f of room.fore ?? []) {
+          const [x0, y0, x1, y1] = f.rect;
+          this.roomObjects.push(this.add.image(0, 0, key).setOrigin(0).setDisplaySize(W, H)
+            .setCrop(x0 * sx, y0 * sy, (x1 - x0) * sx, (y1 - y0) * sy).setDepth(f.depth));
+        }
         this.addFurniture(room.id);
         this.addDecals(room);
         this.addToiletView(room);
@@ -521,21 +531,26 @@ export class FieldScene extends Phaser.Scene {
     }
     // 出入口の目印（通れる扉だけ。隠し扉は解錠後に表示）
     for (const d of room.doors) {
-      if (d.lock && !s.flags[d.lock]) continue;
+      // 未接続の出入口（pending:）は矢印を出さず、名前に「準備中」を添えて薄く出す
+      const pending = isPendingLock(d.lock);
+      if (d.lock && !s.flags[d.lock] && !pending) continue;
       const v = DIRS[d.dir];
       const cx = d.tiles.reduce((a, t) => a + t.x, 0) / d.tiles.length + 0.5 + v.dx * 0.55;
       const cy = d.tiles.reduce((a, t) => a + t.y, 0) / d.tiles.length + 0.5 + v.dy * 0.55;
-      const m = this.add.image(cx * TILE, cy * TILE, 'arrow').setDisplaySize(34, 34).setDepth(8590).setAlpha(0.75)
-        .setAngle({ up: 0, right: 90, down: 180, left: 270 }[d.dir]);
-      this.tweens.add({ targets: m, alpha: 0.3, x: m.x + v.dx * 6, y: m.y + v.dy * 6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      this.marks.push(m);
+      if (!pending) {
+        const m = this.add.image(cx * TILE, cy * TILE, 'arrow').setDisplaySize(34, 34).setDepth(8590).setAlpha(0.75)
+          .setAngle({ up: 0, right: 90, down: 180, left: 270 }[d.dir]);
+        this.tweens.add({ targets: m, alpha: 0.3, x: m.x + v.dx * 6, y: m.y + v.dy * 6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.marks.push(m);
+      }
       // 行き先の名前を出入口に表示する（他の参加者の個室は持ち主の名前）
       // 個室の扉：部屋番号と持ち主の名前を、扉の脇にプログラムで表示する（背景画像には書き込まない）
       const plate = plateOf(s, d.to);
-      const name = !plate ? d.label : `${plate.no}　${plate.owner === 'hero' ? t('door.mine') : plate.owner ? shortName(s, plate.owner) : plate.away ? t('door.away', { name: shortName(s, plate.away) }) : t('door.vacant')}`;
-      const closed = !!plate && !plate.owner;
+      const name = pending ? t('map.pending', { name: d.label }) : !plate ? d.label : `${plate.no}　${plate.owner === 'hero' ? t('door.mine') : plate.owner ? shortName(s, plate.owner) : plate.away ? t('door.away', { name: shortName(s, plate.away) }) : t('door.vacant')}`;
+      const closed = pending || (!!plate && !plate.owner);
       const lx = cx * TILE + (d.dir === 'left' ? 26 : d.dir === 'right' ? -26 : 0);
-      const ly = cy * TILE + (d.dir === 'up' ? 30 : d.dir === 'down' ? -30 : 0);
+      // 名前の札は扉の側（上の扉は扉の上、下の扉は壁の上）に出し、接近点に立つ人の足元に重ねない（2026-11-29 建物全体の点検）
+      const ly = cy * TILE + (d.dir === 'up' ? -34 : d.dir === 'down' ? 30 : 0);
       const lab = this.add.text(lx, ly, name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '17px', color: closed ? '#8f96ad' : plate?.owner === 'hero' ? '#f1d88a' : '#f3ead2', backgroundColor: 'rgba(8,12,28,0.78)', padding: { x: 7, y: 3 } })
         .setOrigin(d.dir === 'left' ? 0 : d.dir === 'right' ? 1 : 0.5, 0.5).setDepth(8592).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
       this.marks.push(lab);
@@ -946,6 +961,7 @@ export class FieldScene extends Phaser.Scene {
   private pushKey = '';
   private prevHeld: Dir | undefined;
   private pushMs = 0;
+  private trapMs = 0;
 
   update(_time: number, delta: number): void {
     Input.update();
@@ -1004,6 +1020,9 @@ export class FieldScene extends Phaser.Scene {
               const key = blocker ? `${blocker.id}:${held}` : '';
               this.pushMs = key && key === this.pushKey ? this.pushMs + dt : 0;
               this.pushKey = key;
+              // 壁・家具に囲まれたマスにいる（上下左右どれも歩けない）：少し押し続けたら、近くの歩ける床へ出す
+              this.trapMs = blocker ? 0 : this.trapMs + dt;
+              if (!blocker && this.trapMs >= 600) { this.trapMs = 0; rescueTrapped(s, 'hero'); }
               if (blocker && this.pushMs >= 380) {
                 blocker.step = { x: hero.pos.x, y: hero.pos.y, p: 0 };
                 blocker.pos.dir = held === 'up' ? 'down' : held === 'down' ? 'up' : held === 'left' ? 'right' : 'left';
