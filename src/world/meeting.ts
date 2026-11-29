@@ -17,6 +17,9 @@ import { actorsIn, collisionOf, moveActor, placeIn, seatUsable, setPathTo, setRo
 import { nearestFree } from './path';
 
 const T = 64;
+/** 歩く速さ（相談の時間は早歩き：world/sim.ts の consultSpeed を渡す） */
+type Speed = (a: Actor, dt: number) => number;
+const normalSpeed: Speed = (a) => speedOf(a.id);
 /** 相談室の id（A/B/C）と部屋の id */
 export const MEETING_MAPS: Record<string, string> = { A: 'meeting_a', B: 'meeting_b', C: 'meeting_c' };
 export const MEETING_ROOM_IDS = Object.values(MEETING_MAPS);
@@ -84,18 +87,18 @@ export function settled(state: GameState, who: CharId, letter: string): boolean 
  * NPC を会議室へ歩かせ、席（空いていなければ立ち位置）に着かせる。毎フレーム呼ぶ。
  * 部屋の外にいる間は部屋への道を歩く。部屋に入ったら席を予約して接近位置へ、着いたら座る。
  */
-export function walkToMeeting(state: GameState, a: Actor, letter: string, dt: number): void {
+export function walkToMeeting(state: GameState, a: Actor, letter: string, dt: number, speed: Speed = normalSpeed): void {
   const room = MEETING_MAPS[letter];
   if (!room) return;
   sweepStanding(state);
   if (a.pos.room !== room) {
     releaseStanding(a.id);
     if (!a.step && !a.path.length && !a.route.length) setRouteTo(state, a, room);
-    moveActor(state, a, dt, speedOf(a.id));
+    moveActor(state, a, dt, speed(a, dt));
     return;
   }
   if (a.seat?.room === room) return;
-  if (a.step) { moveActor(state, a, dt, speedOf(a.id)); return; }
+  if (a.step) { moveActor(state, a, dt, speed(a, dt)); return; }
   const mine = seatOf(state, a.id);
   let goal: { x: number; y: number } | null = null;
   if (mine && mine.room === room) goal = seatTile(mine.seat);
@@ -119,14 +122,14 @@ export function walkToMeeting(state: GameState, a: Actor, letter: string, dt: nu
     return;
   }
   if (!a.path.length) setPathTo(state, a, goal.x, goal.y);
-  moveActor(state, a, dt, speedOf(a.id));
+  moveActor(state, a, dt, speed(a, dt));
 }
 
 /**
  * 会議室から出てホールへ戻る（相談が終わった人・解散した人）。毎フレーム呼ぶ。
  * 座っていれば立って離席の位置を通り、入口からホールへ出る。ホールに出たら spot へ。戻り値：ホールに着いて歩き終えたら true
  */
-export function walkOutOfMeeting(state: GameState, a: Actor, dt: number, spot?: { x: number; y: number }): boolean {
+export function walkOutOfMeeting(state: GameState, a: Actor, dt: number, spot?: { x: number; y: number }, speed: Speed = normalSpeed): boolean {
   if (!isMeetingRoom(a.pos.room)) return true;
   releaseStanding(a.id);
   if (a.seat || seatOf(state, a.id)) {
@@ -137,7 +140,7 @@ export function walkOutOfMeeting(state: GameState, a: Actor, dt: number, spot?: 
     if (ex) { const t = footTile(ex[0], ex[1]); setPathTo(state, a, t.x, t.y); }
   }
   if (!a.step && !a.path.length && !a.route.length) setRouteTo(state, a, HALL, spot);
-  moveActor(state, a, dt, speedOf(a.id));
+  moveActor(state, a, dt, speed(a, dt));
   return false;
 }
 

@@ -19,7 +19,7 @@ import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { canOffer, GOODS, type MkMove, type MkState, type MkView, type Offer } from '../../matches/mk';
 import { say } from '../../npc/lines';
-import { dirTo, moveActor, setPathTo, speedOf } from '../../world/sim';
+import { consultSpeed, dirTo, moveActor, setPathTo } from '../../world/sim';
 import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
 import { bust } from '../art';
 import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } from '../dom';
@@ -96,16 +96,16 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const id of npcs) {
       const a = s.actors[id];
       // 相談室へ誘われた人：会議室へ歩いて入り、席（空いていなければ立ち位置）に着く
-      if (room?.members.includes(id)) { if ((a.busyUntil ?? 0) <= s.simTime) walkToMeeting(s, a, room.id, dt); continue; }
+      if (room?.members.includes(id)) { if ((a.busyUntil ?? 0) <= s.simTime) walkToMeeting(s, a, room.id, dt, consultSpeed); continue; }
       // 会議室に残っている人（誘いが終わった）はホールへ戻る
-      if (isMeetingRoom(a.pos.room)) { walkOutOfMeeting(s, a, dt); continue; }
+      if (isMeetingRoom(a.pos.room)) { walkOutOfMeeting(s, a, dt, undefined, consultSpeed); continue; }
       if (a.pos.room !== 'main_arena') continue;
-      if ((a.busyUntil ?? 0) > s.simTime) { if (a.step) moveActor(s, a, dt, speedOf(id)); continue; }
+      if ((a.busyUntil ?? 0) > s.simTime) { if (a.step) moveActor(s, a, dt, consultSpeed(a, dt)); continue; }
       let goal: { x: number; y: number } | null = null;
       let face: { x: number; y: number } | null = null;
       if (toHero(id).length) {
         // 主人公が会議室にいる間は、ホールで待つ
-        if (s.actors.hero.pos.room !== 'main_arena') { moveActor(s, a, dt, speedOf(id)); continue; }
+        if (s.actors.hero.pos.room !== 'main_arena') { moveActor(s, a, dt, consultSpeed(a, dt)); continue; }
         // 主人公の隣へ（主人公が動いたら追い直す）
         goal = { x: hero.x + (a.pos.x <= hero.x ? -1 : 1), y: hero.y };
         face = hero;
@@ -152,7 +152,7 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         }
         if (at && !a.step && face) a.pos.dir = dirTo(a.pos.x, a.pos.y, face.x, face.y);
       }
-      moveActor(s, a, dt, speedOf(id));
+      moveActor(s, a, dt, consultSpeed(a, dt));
     }
   };
 

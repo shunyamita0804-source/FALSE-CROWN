@@ -12,7 +12,7 @@ import { Sound } from '../audio/audio';
 import type { MatchSlot } from '../core/types';
 import type { CharId, NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
-import { moveActor, speedOf } from '../world/sim';
+import { consultSpeed, moveActor } from '../world/sim';
 import { clearMeetingRooms, isMeetingRoom } from '../world/meeting';
 import { button, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, topLayer, type Layer } from './dom';
 
@@ -150,7 +150,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       if (opts.over()) { finish(); return; }
       if (clockPaused()) return;
       const hero = s.actors.hero;
-      moveActor(s, hero, dt, speedOf('hero'));
+      moveActor(s, hero, dt, consultSpeed(hero, dt));
       hooks.move(dt);
       // 話しかけに来た人：主人公が会話や画面を開いていない時だけ（開いている間は、近くで待つ）。
       // 会話を閉じた直後は 4 秒あける（続けて話しかけられて、歩けない・スクリーンを開けない、を防ぐ）
