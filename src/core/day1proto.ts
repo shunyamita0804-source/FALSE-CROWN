@@ -189,6 +189,14 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
         if (agreed.length < 2) continue;
         for (const a of agreed) for (const b of agreed) {
           if (a === b || !alive(a) || !alive(b)) continue;
+          // 主人公との約束：相手が覚えていて、後の会話で触れる（数値ではなく台詞で伝える。言うのは 1 回だけ）
+          if (a === 'hero') {
+            const heroKept = picks.hero === o.terms!.hero, theyKept = picks[b] === o.terms![b];
+            const k = !heroKept ? 'broke' : theyKept ? 'kept' : 'theyBroke';
+            const prev = state.flags[`gatePromise:${b}`];
+            if (prev !== 'broke') state.flags[`gatePromise:${b}`] = k;
+            delete state.flags[`gateRemark:${b}`];
+          }
           if (picks[b] === o.terms![b]) {
             const key = `kept|${a}|${b}`;
             if (!bonded.includes(key)) { bonded.push(key); adjustRel(state, a, b, { trust: 3, like: 1 }); }

@@ -372,6 +372,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     const apologyCause = (): string | null => {
       const betrayed = Object.keys(A.knows).map((k) => s.infos[k]).find((i) => i && i.kind === 'betrayal' && i.about[0] === 'hero' && i.about[1] === npc);
       if (betrayed) return `b:${betrayed.id}`;
+      if (s.flags[`gatePromise:${npc}`] === 'broke') return 'gate';
       if (hasOverdueWith(s, 'hero', npc)) return 'overdue';
       if (rel(s, npc, 'hero').hostility >= 25) return 'cold';
       return null;
@@ -825,6 +826,12 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     const r0 = rel(s, npc, 'hero');
     if (opts.pair) raw(t(priv() ? 'pair.openLiving' : 'pair.openPrison', { name: def.short }), 'normal');
     else line(r0.wary > 60 || r0.hostility > 40 ? 'greetWary' : 'greeting');
+    // ゲートで交わした約束と実際の選択：次に話した時に一度だけ触れる（競技中は触れない）
+    const gp = s.flags[`gatePromise:${npc}`];
+    if (gp && !s.flags[`gateRemark:${npc}`] && !inMatch && !opts.event) {
+      s.flags[`gateRemark:${npc}`] = true;
+      raw(t(`gate.remark.${gp}`, { name: shortName(s, 'hero') }), gp === 'kept' ? 'smile' : gp === 'broke' ? 'wary' : 'think');
+    }
     refreshInfo();
     const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${def.job}`)), text);
     const el = h('div', { class: `overlay ${inMatch && !hall ? '' : 'clear'} dlg-screen` }, portrait, info, menu, box);

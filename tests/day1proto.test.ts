@@ -12,7 +12,7 @@ import { Rng } from '../src/core/rng';
 import { freshState, simulate } from './helpers';
 import { autoAdvance } from '../src/core/autoplay';
 import { CONFIG, scheduleFor } from '../src/data/config';
-import { assemblySlot, cgPrioritySplits, finishAssembly, splitByPriority, testAppeal, usesTiePriority } from '../src/core/day1proto';
+import { applyGateSocial, assemblySlot, cgPrioritySplits, finishAssembly, splitByPriority, testAppeal, usesTiePriority } from '../src/core/day1proto';
 import { startMorning } from '../src/core/tournament';
 const startMorningOnly = (s: ReturnType<typeof freshState>) => startMorning(s);
 
@@ -168,6 +168,25 @@ describe('クラウン・ゲート', () => {
     expect(pr.kept).toMatchObject({ [a]: true, [b]: false });
     // b の言った門と行動の食い違いが、a の記録に残る（次のラウンドの判断材料）
     expect(CG.view(s, b).heard.find((h) => h.from === a)?.matched).toBe(true);
+  });
+
+  it('主人公との約束と実際の選択を照合し、相手が覚える（守った・破った・破られた）。謝る理由にもなる', () => {
+    const state = freshState(6);
+    const slot = newSlot(state, 'cg', ALL_IDS, 'free');
+    const s = slot.state as CgState;
+    const [b, c] = ALL_IDS.filter((x) => x !== 'hero');
+    for (const p of s.players) CG.submit(s, p, { t: 'ready' });
+    CG.submit(s, 'hero', { t: 'offer', kind: 'propose', to: [b], terms: { hero: 'red', [b]: 'blue' } });
+    CG.submit(s, b, { t: 'reply', offer: s.offers[0].id, yes: true });
+    CG.submit(s, 'hero', { t: 'offer', kind: 'propose', to: [c], terms: { hero: 'red', [c]: 'blue' } });
+    CG.submit(s, c, { t: 'reply', offer: s.offers[1].id, yes: true });
+    CG.submit(s, 'hero', { t: 'pick', gate: 'red' });
+    CG.submit(s, b, { t: 'pick', gate: 'blue' });
+    CG.submit(s, c, { t: 'pick', gate: 'white' });
+    for (const p of s.players) CG.submit(s, p, { t: 'ready' });
+    applyGateSocial(state, s);
+    expect(state.flags[`gatePromise:${b}`]).toBe('kept');
+    expect(state.flags[`gatePromise:${c}`]).toBe('theyBroke');
   });
 
   it('同じ相手への同じ話は、1 ラウンドに 1 回（提案は別案を含めて 2 回）', () => {
