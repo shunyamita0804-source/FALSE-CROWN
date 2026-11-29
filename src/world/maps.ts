@@ -178,7 +178,7 @@ const ROOMS_SRC: RoomSrc[] = [
     walk: [[1,4,28,17],[1,1,2,3],[28,1,28,3],[14,18,15,19]],
     block: [[10,4,19,5],[8,4,8,4],[21,4,21,4],[5,4,7,4],[4,4,4,4],[22,4,24,4],[25,4,26,4],[4,5,6,7],[4,9,6,11],[24,5,26,7],[24,9,26,11],[10,8,13,11],[16,8,19,11],[3,14,8,16],[21,14,26,16],[1,15,1,17],[28,15,28,17],[12,17,13,17],[16,17,18,17]],
     doors: [D('from_hall','up',1,1,2,'living_hallway','to_lounge','open','生活棟 廊下'),D('to_game','up',28,1,1,'game_room','to_hall','open','遊戯室'),D('stairs','down',14,19,2,'main_hall','stairs_l','stairs_down','1F 中央ホール'),D('to_bath','right',28,9,2,'bathroom','to_hall','door','シャワー・トイレ')],
-    inspects: [{id:'dining_buffet',x:14,y:6,text:'配膳台には温かい料理が並ぶ。好きな時間に食べられるようだ。奥は厨房で、台の向こうへは入れない。',event:'dining_meal'},{id:'living_bookcase',x:2,y:15,text:'壁際の本棚。小説や画集が並んでいる。',event:'bg_live_lock',layout:'two_wing'},{id:'living_score',x:25,y:13,text:'ソファの脇の譜面台に、短い楽譜が一枚立てかけてある。',event:'bg_live_b',layout:'two_wing'}],
+    inspects: [{id:'living_monitor',x:6,y:4,text:'',event:'living_monitor',area:[4,1,8,3]},{id:'dining_buffet',x:14,y:6,text:'配膳台には温かい料理が並ぶ。好きな時間に食べられるようだ。奥は厨房で、台の向こうへは入れない。',event:'dining_meal'},{id:'living_bookcase',x:2,y:15,text:'壁際の本棚。小説や画集が並んでいる。',event:'bg_live_lock',layout:'two_wing'},{id:'living_score',x:25,y:13,text:'ソファの脇の譜面台に、短い楽譜が一枚立てかけてある。',event:'bg_live_b',layout:'two_wing'}],
     spots: S([[8,9],[21,9],[7,6],[22,6],[7,10],[22,10],[9,13],[20,13]]),
   },
   {
