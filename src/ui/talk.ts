@@ -3,6 +3,7 @@
  * 受諾・拒否・対案は npc/negotiation.ts の evaluate が決める（NPC 同士の交渉と同じ関数、プレイヤー専用の補正なし）。
  * ここは提案を組み立て、結果に対応する台詞を表示するだけ。会話中も大会の時計は進む。
  */
+import { noteNegotiation } from '../core/selfrecord';
 import { clockMinutes } from '../core/clock';
 import { categoryForLine, playVoice, stopVoice } from '../audio/voice';
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
@@ -168,6 +169,8 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
           { label: t('talk.counterDecline'), value: false },
         ], { cancel: false, pauses: false });
         if (!ok) {
+          // 対案を断った：提案は通らなかった（自分の成績の交渉の記録）
+          if (p.from === 'hero' && p.kind !== 'gift') noteNegotiation(s, 'refused');
           line('exit');
           return false;
         }
@@ -177,6 +180,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       if (v.accept) {
         const d = commit(s, cur, witnesses(s, npc));
         if (d) {
+          if (p.from === 'hero' && p.kind !== 'gift') noteNegotiation(s, cur === p ? 'accepted' : 'countered');
           noteDeal(s, d);
           if (cur.payNow !== 0) Sound.se('coins');
           else Sound.se('confirm');
@@ -186,6 +190,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         }
       }
       Sound.se('back');
+      if (p.from === 'hero' && p.kind !== 'gift') noteNegotiation(s, 'refused');
       line(v.reason === 'counter' ? 'reject_price' : v.reason);
       return false;
     };

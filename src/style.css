@@ -1973,12 +1973,24 @@ body.touch .rl-seg { min-height: 76px; }
 .ab-radar .ab-shape { fill: rgba(216, 178, 90, 0.32); stroke: #d8b25a; stroke-width: 2; }
 .ab-radar .ab-label { fill: currentColor; font-size: 15px; font-weight: bold; }
 .ab-table { flex: 1 1 260px; display: grid; gap: 3px; }
-.ab-row { display: grid; grid-template-columns: 5.2em auto 6.5em 1fr; gap: 8px; align-items: center; }
+.ab-row { display: grid; grid-template-columns: 6.6em auto 6.5em 1fr; gap: 8px; align-items: center; }
 .ab-bar { display: inline-flex; gap: 2px; }
 .ab-bar i { width: 10px; height: 10px; border-radius: 2px; border: 1px solid rgba(216, 178, 90, 0.55); }
 .ab-bar i.on { background: #d8b25a; border-color: #d8b25a; }
 .ab-desc { font-size: 0.82em; line-height: 1.3; }
-@media (max-height: 500px) { .ab-chart { width: 250px; } .ab-row { grid-template-columns: 4.8em auto 6em 1fr; gap: 6px; } }
+@media (max-height: 500px) { .ab-chart { width: 250px; } .ab-row { grid-template-columns: 6.2em auto 6em 1fr; gap: 6px; } }
+.ab-radar .ab-dot { fill: #d8b25a; }
+/* 未評価の軸：点線で薄く。運〈記録〉：能力とは別の色（青緑）と点線、ひし形の印 */
+.ab-radar .ab-axis-none { stroke-dasharray: 3 4; stroke: rgba(200, 200, 200, 0.35); }
+.ab-radar .ab-axis-luck { stroke-dasharray: 5 3; stroke: rgba(110, 200, 200, 0.7); }
+.ab-radar .ab-luckdot { fill: #6ec8c8; }
+.ab-radar .ab-label-none { fill: rgba(220, 220, 220, 0.55); }
+.ab-radar .ab-label-luck { fill: #8fd8d8; font-style: italic; }
+.ab-row-luck { border-top: 1px dashed rgba(110, 200, 200, 0.45); padding-top: 4px; margin-top: 2px; }
+.ab-row-luck .ab-name { color: #8fd8d8; }
+.ab-bar-none { min-width: 58px; border-bottom: 1px dashed rgba(220, 220, 220, 0.4); height: 6px; }
+.self-how { margin-top: 4px; line-height: 1.45; }
+.pp-ability { white-space: nowrap; }
 /* 手帳「アイテム」タブ */
 .item-ledger { display: flex; flex-direction: column; gap: 3px; }
 .item-row { display: grid; grid-template-columns: 210px 1fr 70px 70px; gap: 12px; align-items: center; padding: 4px 12px; border-radius: 6px; background: rgba(10,14,28,0.55); }

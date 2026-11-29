@@ -93,8 +93,9 @@ function detailBody(s: GameState, id: NpcId): HTMLElement {
       h('div', { class: 'col grow', style: 'gap:4px' },
         h('div', null, h('b', { class: 'gold', style: 'font-size:1.15em' }, r.name), '　', h('span', { class: 'dim small' }, prof ?? t('people.unmet')), '　', houseTag(r)),
         prof ? h('div', { class: 'small' }, def.profile) : null)),
-    h('div', { class: 'note-box' }, h('div', { class: 'row', style: 'gap:12px;align-items:center' }, h('b', null, t('rel.col.step')), stepGauge(r.step)), h('div', { class: 'small dim', style: 'margin-top:4px' }, t('rel.stepNote'))),
+    // 能力の目安は、人物を開いてすぐ目に入るように、名前のすぐ下に置く（本人の指摘 2026-11-29：チャートが見当たらない）
     abilityBlock(s, id),
+    h('div', { class: 'note-box' }, h('div', { class: 'row', style: 'gap:12px;align-items:center' }, h('b', null, t('rel.col.step')), stepGauge(r.step)), h('div', { class: 'small dim', style: 'margin-top:4px' }, t('rel.stepNote'))),
     h('h4', { class: 'gold' }, t('rel.detail.coop')),
     r.coop.length ? r.coop.map((p) => h('div', { class: 'entry' }, h('span', { class: 'tag fact' }, t('deal.status.active')), dealText(s, p.deal!))) : h('div', { class: 'dim small' }, t('rel.none')),
     h('h4', { class: 'gold' }, t('rel.detail.deals')),

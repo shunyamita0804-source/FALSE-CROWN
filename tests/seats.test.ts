@@ -3,7 +3,7 @@ import { aliveIds } from '../src/core/state';
 import { eliminate, gatherAt } from '../src/core/tournament';
 import { ALL_IDS, type CharId } from '../src/data/characters';
 import { tickNpcs } from '../src/npc/brain';
-import { furnitureOf, seatsOf } from '../src/world/furniture';
+import { furnitureOf, seatsOf, setMatchFurniture } from '../src/world/furniture';
 import { ROOMS } from '../src/world/maps';
 import { freeSeats, releaseSeat, reserveSeat, seatOf, seatTaker, sitDown, seatTile } from '../src/world/seats';
 import { collisionOf, moveActor, nearbyAction, placeIn, setPathTo } from '../src/world/sim';
@@ -13,9 +13,9 @@ const K = 'npc_02_kanzaki' as CharId;
 const M = 'npc_04_mido' as CharId;
 
 describe('席（建物改修の家具）', () => {
-  it('席の表：食堂は 12 席、競技場の参加者席は 12 席。どの席も立つ位置へ歩いて行ける', () => {
+  it('席の表：食堂は 12 席。ゲームホールの旧参加者卓（12 席）はふだん置かない。どの席も立つ位置へ歩いて行ける', () => {
     expect(seatsOf('dining').length).toBe(12);
-    expect(seatsOf('main_arena').filter((s) => s.role === 'player').length).toBe(12);
+    expect(seatsOf('main_arena').filter((s) => s.role === 'player').length).toBe(0);
     const s = freshState(1);
     const bad: string[] = [];
     for (const room of Object.keys(ROOMS).filter((id) => furnitureOf(id))) {
@@ -55,16 +55,30 @@ describe('席（建物改修の家具）', () => {
     expect(seatTaker(s, 'dining', seat.id)).toBeNull();
   });
 
-  it('競技場へ集まると、参加者は参加者席に 1 人 1 席で座る。脱落した人の席は空席になる', () => {
+  it('ゲームホールへ集まると、全員が立ち位置の列に立つ（席には着かない、1 マスに 1 人、審判台の方を向く）', () => {
     const s = freshState(4);
     gatherAt(s, 'main_arena');
-    const seated = ALL_IDS.filter((id) => s.actors[id].seat);
-    expect(seated.length).toBe(Math.min(ALL_IDS.length, 12));
-    expect(new Set(seated.map((id) => s.actors[id].seat!.id)).size).toBe(seated.length);
-    for (const id of seated) expect(seatsOf('main_arena').find((q) => q.id === s.actors[id].seat!.id)?.role).toBe('player');
-    eliminate(s, K);
-    expect(s.actors[K].seat).toBeUndefined();
-    expect(freeSeats(s, 'main_arena', 'player').length).toBe(12 - seated.length + 1);
+    expect(ALL_IDS.filter((id) => s.actors[id].seat)).toEqual([]);
+    const at = ALL_IDS.map((id) => `${s.actors[id].pos.x},${s.actors[id].pos.y}`);
+    expect(new Set(at).size).toBe(at.length);
+    const g = collisionOf(s, 'main_arena');
+    for (const id of ALL_IDS) {
+      const p = s.actors[id].pos;
+      expect(p.room).toBe('main_arena');
+      expect(g[p.y][p.x]).toBe(false);
+      expect(p.dir).toBe('up');
+    }
+    // 旧参加者卓のあった絨毯の上は歩ける（机と椅子の当たり判定が残っていない）
+    for (let x = 10; x <= 22; x++) for (const y of [9, 10, 11, 12]) expect(g[y][x], `${x},${y}`).toBe(false);
+  });
+
+  it('机を使う競技の時だけ、旧参加者卓を置ける（片付けると元に戻る）', () => {
+    const s = freshState(4);
+    setMatchFurniture('__test_table');
+    // data/match_furniture.json に無い競技なので、置かれない
+    expect(furnitureOf('main_arena')!.props.some((p) => p.id === 'main_arena_tournament')).toBe(false);
+    setMatchFurniture(null);
+    expect(collisionOf(s, 'main_arena')[11][16]).toBe(false);
   });
 
   it('食堂へ食事に来た NPC は、空いた席に座って食べる（同じ席に 2 人座らない）。食べ終わると立つ', () => {
