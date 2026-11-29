@@ -2238,3 +2238,65 @@ button.cg-gate { cursor: pointer; min-height: 220px; }
 .asm-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(4,6,14,0.6); z-index: 5; }
 .asm-count b { font-family: var(--serif); font-size: 7em; color: var(--gold2); text-shadow: 0 0 24px rgba(240,210,140,0.8); animation: asm-pop 0.9s ease-out; }
 @keyframes asm-pop { from { transform: scale(1.8); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); opacity: 0.9; } }
+
+/* ---- クラウン・ゲート：門の選び方（2026-11-29 実機の指摘：選べないまま白になる） ---- */
+.hall-panel.pick-first .strat-head > span:first-child { display: none; }
+.hall-pick { padding: 4px 14px; border-radius: 999px; border: 2px solid var(--gc, #8a8f9e); background: var(--gbg, rgba(0,0,0,0.35)); font-weight: 700; white-space: nowrap; }
+.hall-pick.none { --gc: #d45a5a; color: #ffc0c0; }
+.hall-screen-btn.main { min-height: 58px; padding: 0 26px; font-size: 1.12em; }
+.hall-screen-btn.urge { animation: vtPulse 1s ease-in-out infinite; box-shadow: 0 0 0 3px #d45a5a, 0 0 22px rgba(212,90,90,0.6); }
+.hall-urge { color: #ffaaaa; font-weight: 700; }
+.cg-mypick { padding: 3px 14px; border-radius: 999px; border: 2px solid var(--gc, #8a8f9e); background: var(--gbg, rgba(0,0,0,0.35)); font-weight: 700; }
+.cg-mypick.none { --gc: #d45a5a; color: #ffc0c0; }
+.cg-tap { margin-top: 4px; font-size: 0.8em; color: var(--ivory-dim); border-top: 1px dashed rgba(255,255,255,0.25); padding-top: 4px; width: 100%; text-align: center; }
+button.cg-gate:active { transform: scale(0.97); }
+.cg-gate.just { animation: cgJust 0.8s ease-out; }
+@keyframes cgJust { 0% { transform: scale(1.08); box-shadow: 0 0 0 6px var(--gold2), 0 0 40px rgba(240,216,144,0.9); } 100% { transform: none; } }
+/* 「門を選ぶ」は帯の中でいちばん目立つボタン（金の地） */
+.hall-panel .hall-screen-btn.main, html[data-ui-assets] .hall-panel .hall-screen-btn.main { background: linear-gradient(180deg, #f0d890, #b8923a); border: 2px solid #fff2c0; border-image: none; color: #1a1408; font-weight: 800; box-shadow: 0 0 16px rgba(240,216,144,0.45); }
+
+/* ---- クラウン・ゲートの説明（ui/cgvoiced.ts）：門の札・結果の行・顔の置き場を分けて置く ---- */
+.cgv-stage { position: relative; flex: none; }
+.cgv-stage.short { height: 470px; }
+.cgv-head { position: absolute; top: 0; height: 150px; box-sizing: border-box; border-radius: 18px 18px 10px 10px; border: 3px solid var(--gc); background: linear-gradient(180deg, var(--gbg), rgba(10,14,28,0.88)); color: var(--ivory); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font: inherit; padding: 6px 10px; }
+button.cgv-head { cursor: pointer; }
+button.cgv-head:active { transform: scale(0.97); }
+.cgv-head.picked { box-shadow: 0 0 0 5px var(--gold2), 0 0 26px rgba(240,216,144,0.6); }
+.cgv-head.over { filter: saturate(0.55); }
+.cgv-name { font-family: var(--serif); font-size: 34px; color: var(--gc); letter-spacing: 0.1em; line-height: 1.1; }
+.g-white .cgv-name { color: #f4efe0; }
+.cgv-nums { display: flex; gap: 22px; align-items: baseline; }
+.cgv-nums span { display: flex; align-items: baseline; gap: 4px; }
+.cgv-nums small { font-size: 18px; color: var(--ivory-dim); }
+.cgv-nums em { font-style: normal; font-weight: 800; font-size: 40px; color: var(--gold2); line-height: 1; }
+.cgv-result { position: absolute; top: 158px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; border-radius: 10px; opacity: 0; transition: opacity .3s; }
+.cgv-result.on { opacity: 1; background: rgba(60,140,80,0.25); color: #c8f5cf; }
+.cgv-result.on.over { background: rgba(190,50,60,0.3); color: #ffc4c4; }
+.cgv-zone { position: absolute; top: 214px; height: 160px; border-radius: 12px; background: var(--gbg); border: 1px dashed var(--gc); opacity: 0.55; }
+.cgv-face { position: absolute; left: 0; top: 0; width: 56px; height: 56px; transition: transform .6s cubic-bezier(.3,.8,.3,1); z-index: 2; }
+.cgv-face .face { width: 56px; height: 56px; }
+.cgv-face.me .face { border: 3px solid var(--gold2); }
+.cgv-badge { position: absolute; right: -10px; bottom: -8px; min-width: 30px; height: 26px; padding: 0 5px; border-radius: 13px; font-size: 17px; display: flex; align-items: center; justify-content: center; background: #2f8a4a; color: #fff; transform: scale(0); transition: transform .25s; }
+.cgv-badge.on { transform: scale(1); }
+.cgv-badge.zero { background: #b23a48; }
+.cgv-banner { position: absolute; left: 0; right: 0; height: 56px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: var(--gold2); background: rgba(0,0,0,0.55); border: 1px solid rgba(216,178,90,0.5); border-radius: 12px; opacity: 0; transition: opacity .3s; z-index: 3; pointer-events: none; }
+.cgv-banner.on { opacity: 1; }
+.cgv-confirm { position: absolute; right: 0; top: 384px; min-width: 200px; min-height: 72px; z-index: 4; }
+.cgv-facts .tg-fact { max-width: 280px; }
+.cgv-facts .tg-fact small { white-space: normal; }
+.cgv-flow { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.cgv-step { display: flex; flex-direction: column; align-items: center; padding: 8px 20px; border-radius: 12px; border: 1.5px solid #3a4468; background: rgba(10,14,28,0.6); }
+.cgv-step b { font-size: 28px; color: var(--gold2); }
+.cgv-step small { color: var(--ivory-dim); }
+.cgv-revealfig, .cgv-roundsfig { align-items: center; gap: 18px; }
+.cgv-table { border-collapse: separate; border-spacing: 6px; font-size: 22px; }
+.cgv-table th { color: var(--ivory-dim); font-weight: 600; padding: 4px 10px; }
+.cgv-table tr > th:first-child { text-align: right; color: var(--gc); font-family: var(--serif); font-size: 24px; }
+.cgv-table tr.g-white > th:first-child { color: #f4efe0; }
+.cgv-table td { padding: 8px 14px; border-radius: 8px; background: var(--gbg); border: 1.5px solid var(--gc); text-align: center; white-space: nowrap; }
+.cgv-table tr > td:nth-child(2) { box-shadow: 0 0 0 2px var(--gold2); }
+.vt-hl.cgv-head, .vt-hl.cgv-banner { animation: vtPulse 1.2s ease-in-out infinite; }
+.cgv-result { white-space: nowrap; }
+.cgv-stage.practice .cgv-banner { right: 220px; }
+.cgv-hl { position: relative; z-index: 2; box-shadow: 0 0 0 4px var(--gold2), 0 0 26px rgba(216,178,90,0.75) !important; border-radius: 10px; animation: vtPulse 1.2s ease-in-out infinite; }
+.cgv-head.cgv-hl, .cgv-banner.cgv-hl { position: absolute; }

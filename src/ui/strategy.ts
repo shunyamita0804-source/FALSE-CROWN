@@ -21,7 +21,7 @@ import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { commit, evaluate, noteDeal } from '../npc/negotiation';
 import { say } from '../npc/lines';
 import { t } from '../i18n/i18n';
-import { consultSpeed, moveActor, setPathTo, dirTo } from '../world/sim';
+import { moveActor, setPathTo, speedOf, dirTo } from '../world/sim';
 import { assetUrl } from '../assets/registry';
 import { bust } from './art';
 import { alertDialog, button, choose, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, toast, topLayer, type Layer } from './dom';
@@ -73,7 +73,7 @@ function moveNpcs(ctx: StrategyCtx, dt: number): void {
       if (!goal) continue;
       const at = a.pos.x === goal.x && a.pos.y === goal.y;
       if (!at && !a.step && !a.path.length) setPathTo(s, a, goal.x, goal.y);
-      moveActor(s, a, dt, consultSpeed(a, dt));
+      moveActor(s, a, dt, speedOf(id));
       if (at && !a.step) {
         const room = mt.room ? roomById(mt.room) : null;
         if (room) a.pos.dir = room.dir === 'left' ? 'left' : 'right';
@@ -162,7 +162,7 @@ export function runStrategy(slot: MatchSlot, st: StrategyState): Promise<void> {
         if (done) return;
         if (clockPaused()) return;
         const hero = s.actors.hero;
-        moveActor(s, hero, dt, consultSpeed(hero, dt));
+        moveActor(s, hero, dt, speedOf('hero'));
         moveNpcs(ctx, dt);
         const top = topLayer();
         const per = st.metrics.perSlot[st.slot];
