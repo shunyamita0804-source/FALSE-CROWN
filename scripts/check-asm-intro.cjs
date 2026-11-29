@@ -40,11 +40,12 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   for (let i = 0; i < 40 && !(await page.locator('.dlg-box').count()); i++) await page.waitForTimeout(250);
   await page.waitForTimeout(900);
   const sc0 = await screen();
+  const introVoiceUrl = await page.evaluate(() => window.__fc.Sound.lastVoice ?? '');
   await shot('intro_line');
   check('導入中から、ホールのスクリーンに「アセンブルパズル」と盤面の見本', !!sc0 && sc0.text.includes('アセンブルパズル') && sc0.board, JSON.stringify(sc0));
   check('スクリーンの板は画面の中（カメラがスクリーンへ向く）', !!sc0 && sc0.rect[0] >= 0 && sc0.rect[2] <= size.width && sc0.rect[1] >= 0, JSON.stringify(sc0?.rect));
   const lines = [];
-  for (let i = 0; i < 20 && !(await page.locator('.vt').count()); i++) {
+  for (let i = 0; i < 20 && !(await page.locator('.vt, .scr-zoom-frame').count()); i++) {
     if (await page.locator('.dlg-box').count()) {
       const tx = (await page.locator('.dlg-box').first().innerText()).replace(/\s+/g, ' ');
       if (!lines.includes(tx)) lines.push(tx);
@@ -54,8 +55,20 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     }
     await page.waitForTimeout(300);
   }
-  check('進行役の一言は 1 つだけ、「まず初めに」から始まり、大事な所はオレンジ色', lines.length === 1 && lines[0].includes('まず初めに、今後の競技で同点になった場合の優先順位を決めます。') && lines.hl, JSON.stringify(lines) + ' 色：' + lines.hl);
-  for (let i = 0; i < 20 && !(await page.locator('.vt').count()); i++) await page.waitForTimeout(250);
+    check('進行役の一言は 1 つだけ、「まず初めに、皆様にはアセンブルパズルに…」（本人の収録の文）で、大事な所はオレンジ色', lines.length === 1 && lines[0].includes('まず初めに、皆様にはアセンブルパズルに挑戦していただきます。この成績で、今後の競技で同点になった際の優先順位を決めます。それでは、ルールをご説明します。') && lines.hl, JSON.stringify(lines) + ' 色：' + lines.hl);
+  // 題名の演出（2026-11-29 本人の指示：ゆっくり、強調して）：脈打つ → ゆっくり広がる → 1 文字ずつ題名と金の線 → 見せる
+  check('導入の声（本人の収録 gm/asm/01_intro）が鳴る', /gm\/asm\/01_intro\.mp3$/.test(introVoiceUrl), introVoiceUrl);
+  for (let i = 0; i < 20 && !(await page.locator('.scr-zoom-frame').count()); i++) await page.waitForTimeout(100);
+  const z0 = Date.now();
+  await page.waitForTimeout(350); await shot('zoom1_charge');
+  await page.waitForTimeout(1100); await shot('zoom2_expand');
+  for (let i = 0; i < 30 && !(await page.locator('.scr-zoom-frame.shown').count()); i++) await page.waitForTimeout(100);
+  await page.waitForTimeout(1500); await shot('zoom3_title');
+  const zt = await page.locator('.scr-zoom-frame').innerText().catch(() => '');
+  check('題名の演出：「アセンブルパズル」が大きく出て、副題（同点時の優先順位を決める）も出る', zt.replace(/\s+/g, '').includes('アセンブルパズル') && zt.includes('同点時の優先順位を決める'), zt.replace(/\n/g, ' / '));
+  for (let i = 0; i < 40 && !(await page.locator('.vt').count()); i++) await page.waitForTimeout(250);
+  const zms = Date.now() - z0;
+  check(`題名の演出はゆっくり（${(zms / 1000).toFixed(1)} 秒。3.5 秒以上）`, zms >= 3500, String(zms));
   check('スクリーンから広がって、説明（音声付き）が開く', await page.locator('.vt').count() === 1);
   check('見出しに「ASM」などの競技 ID を出さない', await page.locator('.vt-id').count() === 0);
 

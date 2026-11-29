@@ -1,7 +1,7 @@
 /**
  * 新しい DAY1：自己紹介の後、ゲームホールでのアセンブルパズルの導入（本人の指示 2026-11-29）。
  * 1. 壇の後ろの大型スクリーンに「アセンブルパズル」と盤面の見本を映し、カメラをスクリーンへ向ける。
- * 2. 進行役の一言「これから、今後の競技で同点になった場合の優先順位を決めます。」（決まりの説明はここでは読ませない）
+ * 2. 進行役の一言「まず初めに、皆様にはアセンブルパズルに挑戦していただきます。…それでは、ルールをご説明します。」（2026-11-29 本人の収録の声つき）（決まりの説明はここでは読ませない）
  * 3. スクリーンの位置から画面いっぱいへ広がる演出 → 音声付きの説明（asmvoiced.ts。呼び出し側の rulesScreen）。
  *    説明の間、スクリーンは説明の段階に合わせて切り替わる。閉じるとスクリーンへ縮んで戻り、「始める」→ 3・2・1 → 計測開始。
  * 時計とパズルの計測は止まったまま（計測は各ラウンドの「始める」→ カウントダウンの後）。
@@ -14,6 +14,8 @@ import { closeLayer, h, openLayer } from './dom';
 import { playStory } from './screens';
 import { VT_STEP_EVENT } from './voicetut';
 import { screenRect, setScreenProvider } from './worldscreen';
+import { availableAssets } from '../assets/registry';
+import PROTO from '../data/day1_proto.json';
 
 /** ホールの大型スクリーンの位置（マス。world/maps.ts の main_arena の arena_screen） */
 const SCREEN = { x: 18.5, y: 4 };
@@ -43,6 +45,10 @@ export async function asmBriefing(): Promise<void> {
   asmScreenOn();
   G.camFocus = SCREEN;
   await wait(900);
+  // 進行役の一言（本人の収録の声と一緒に）。言い終わるまで、題名の後の説明を始めない
+  const started = performance.now();
+  voiceEnd = started + 14_000;
+  void introVoice('brief').then((sec) => { voiceEnd = started + sec * 1000; });
   await playStory([{ speaker: 'host_observer', text: t('asm.brief1') }]);
   await wait(400);
   await screenZoom(t('asm.zoomTitle'), 'in');
@@ -56,8 +62,25 @@ export async function asmBriefingEnd(): Promise<void> {
   asmScreenOff();
 }
 
+/** 導入の声（data/day1_proto.json の assembly.introVoice）。ファイルが置かれていれば鳴らして、長さ（秒）を返す。無ければ 0 */
+function introVoice(key: 'brief'): Promise<number> {
+  const v = (PROTO.assembly as unknown as { introVoice?: Record<string, { file: string; gain?: number }> }).introVoice?.[key];
+  if (!v || !assetFiles.has(v.file)) return Promise.resolve(0);
+  return new Promise((res) => {
+    let done = false;
+    const end = (sec: number) => { if (!done) { done = true; res(sec); } };
+    Sound.voice(`${import.meta.env.BASE_URL}assets/${v.file}`, v.gain ?? 1, { onStart: (sec) => end(sec) });
+    setTimeout(() => end(0), 1500);
+  });
+}
+const assetFiles = new Set(availableAssets());
+/** 導入の声が言い終わる時刻（performance.now） */
+let voiceEnd = 0;
+
 /**
- * スクリーンと拡大の画面をつなぐ演出。in：スクリーンの位置の光る枠が画面いっぱいへ広がる。out：その逆。
+ * スクリーンと拡大の画面をつなぐ演出（2026-11-29 本人の指示：導入なので、ゆっくり、強調して出す）。
+ * in：①スクリーンが光って脈打つ → ②光る枠がゆっくり画面いっぱいへ広がる → ③題名が 1 文字ずつ現れ、金の線と光が走る（題名の声）→ ④しばらく見せる。
+ * out：題名が縮みながら、枠がスクリーンへ戻る。
  * 枠は UI の倍率に関係なく画面の座標で動かすため、body に直に置く（操作は層で止める）。
  */
 function screenZoom(title: string, dir: 'in' | 'out'): Promise<void> {
@@ -67,17 +90,47 @@ function screenZoom(title: string, dir: 'in' | 'out'): Promise<void> {
     const small = r ?? { left: vw * 0.39, top: 70, width: vw * 0.22, height: vh * 0.12 };
     const big = { left: vw * 0.04, top: vh * 0.05, width: vw * 0.92, height: vh * 0.88 };
     const place = (el: HTMLElement, q: { left: number; top: number; width: number; height: number }) => Object.assign(el.style, { left: `${q.left}px`, top: `${q.top}px`, width: `${q.width}px`, height: `${q.height}px` });
-    const frame = h('div', { class: `scr-zoom-frame ${dir}` }, h('div', { class: 'scr-zoom-title' }, title));
+    const letters = [...title].map((c, i) => h('span', { class: 'scr-zoom-ch', style: `--i:${i}` }, c));
+    const titleEl = h('div', { class: 'scr-zoom-title' }, ...letters);
+    const frame = h('div', { class: `scr-zoom-frame ${dir}` },
+      h('div', { class: 'scr-zoom-sweep' }),
+      h('div', { class: 'scr-zoom-body' },
+        h('div', { class: 'scr-zoom-order' }, t('asm.zoomOrder')),
+        h('div', { class: 'scr-zoom-line' }),
+        titleEl,
+        h('div', { class: 'scr-zoom-line' }),
+        h('div', { class: 'scr-zoom-sub' }, t('asm.zoomSub'))));
     const shade = h('div', { class: `scr-zoom-shade ${dir}` });
     place(frame, dir === 'in' ? small : big);
     document.body.append(shade, frame);
     const layer = openLayer(h('div', { class: 'overlay clear' }), { pausesClock: true, name: 'screenZoom' });
-    Sound.se(dir === 'in' ? 'confirm' : 'select');
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      place(frame, dir === 'in' ? big : small);
+    const finish = () => { frame.remove(); shade.remove(); closeLayer(layer); resolve(); };
+    if (dir === 'out') {
+      Sound.se('select');
+      frame.classList.add('shown');
+      requestAnimationFrame(() => requestAnimationFrame(() => { place(frame, small); frame.classList.add('go'); shade.classList.add('go'); }));
+      setTimeout(finish, 1000);
+      return;
+    }
+    void (async () => {
+      // ① スクリーンが光って脈打つ
+      Sound.se('phase');
+      frame.classList.add('charge');
+      await wait(700);
+      // ② ゆっくり広がる
+      Sound.se('confirm');
+      place(frame, big);
       frame.classList.add('go');
       shade.classList.add('go');
-    }));
-    setTimeout(() => { frame.remove(); shade.remove(); closeLayer(layer); resolve(); }, dir === 'in' ? 1100 : 800);
+      await wait(1500);
+      // ③ 題名を 1 文字ずつ。金の線と光が走る
+      frame.classList.add('shown');
+      Sound.se('gong');
+      // ④ 見せる（導入の声がまだ続いていれば、言い終わるまで）
+      await wait(Math.max(1900, 600 + letters.length * 90, voiceEnd - performance.now() + 300));
+      frame.classList.add('leave');
+      await wait(350);
+      finish();
+    })();
   });
 }
