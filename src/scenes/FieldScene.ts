@@ -357,14 +357,6 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
-  /** 背景の上の小さな絵（トイレ前室の案内板など。maps.ts の decals）。原寸の位置に置き、絵は加工しない */
-  private addDecals(room: RoomDef): void {
-    if (!room.decals?.length) return;
-    const need = room.decals.map((d) => `asset:${d.image}`).filter((k) => !this.textures.exists(k));
-    if (need.length) { this.requestAssets(need); return; }
-    for (const d of room.decals) this.roomObjects.push(this.add.image(d.x, d.y, `asset:${d.image}`).setOrigin(0).setDisplaySize(d.w, d.h).setDepth(d.depth));
-  }
-
   /** 開き具合の段階（0 = 閉じた絵、GATE_STEPS = 開いた絵。途中は原画を納品の行列で傾けた絵） */
   private static readonly GATE_STEPS = 8;
 
@@ -543,6 +535,14 @@ export class FieldScene extends Phaser.Scene {
     const bh = Math.max(H, vh);
     // 画面より狭い部屋は真ん中に置く。左の壁に入口がある部屋（トイレ前室）は右に寄せ、左下のスティックが入口に重ならないようにする
     this.cameras.main.setBounds(room.viewAlign === 'right' ? W - bw : (W - bw) / 2, (H - bh) / 2, bw, bh);
+  }
+
+  /** 背景の上の小さな絵（トイレ前室の案内板など。maps.ts の decals）。原寸の位置に置き、絵は加工しない */
+  private addDecals(room: RoomDef): void {
+    if (!room.decals?.length) return;
+    const need = room.decals.map((d) => `asset:${d.image}`).filter((k) => !this.textures.exists(k));
+    if (need.length) { this.requestAssets(need); return; }
+    for (const d of room.decals) this.roomObjects.push(this.add.image(d.x, d.y, `asset:${d.image}`).setOrigin(0).setDisplaySize(d.w, d.h).setDepth(d.depth));
   }
 
   private makeActor(a: Actor): ActorView {
