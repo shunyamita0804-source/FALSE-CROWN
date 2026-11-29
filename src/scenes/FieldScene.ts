@@ -16,6 +16,7 @@ import { Input } from '../input/InputState';
 import { anyModal } from '../ui/dom';
 import { ROOMS, doorApproach, inspectsOf, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
 import { PROPS } from '../world/props';
+import { INDICATOR, LAYER, cubicleLocked, cubiclesOf, doorProgress, heroInToilet, hiddenInCubicle, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
 import { furnitureOf, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
@@ -86,6 +87,8 @@ export class FieldScene extends Phaser.Scene {
   private screenBias = 0;
   /** ゲームホールの鉄格子の左右の扉（開き具合に合わせて絵を替える） */
   private hallGate: { left: Phaser.GameObjects.Image; right: Phaser.GameObjects.Image; step: number } | null = null;
+  /** トイレの内部の個室の扉（開・閉）と空き・使用中の表示（world/toilet.ts） */
+  private toiletView: { id: string; open: Phaser.GameObjects.Image; closed: Phaser.GameObjects.Image; leaf?: Phaser.GameObjects.Image; leafAt?: { closed: [number, number]; slide: [number, number] }; vacant: Phaser.GameObjects.Image; occupied: Phaser.GameObjects.Image; state: string }[] = [];
   /** 書斎の隠し本棚の可動棚（world/studyshelf.ts） */
   private shelf: { img: Phaser.GameObjects.Image; k: number } | null = null;
   private flagsKey = '';
@@ -239,7 +242,7 @@ export class FieldScene extends Phaser.Scene {
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
       for (const key of keys) this.loading.delete(key);
       const room = G.state ? ROOMS[G.state.actors.hero.pos.room] : null;
-      if (room && this.roomId === room.id && keys.some((k) => k === `asset:${room.image}` || k === `asset:${room.overlay?.image}` || this.furnitureKeys(room.id).includes(k))) this.buildRoom();
+      if (room && this.roomId === room.id && keys.some((k) => k === `asset:${room.image}` || k === `asset:${room.overlay?.image}` || this.furnitureKeys(room.id).includes(k) || !!room.decals?.some((d) => k === `asset:${d.image}`) || (isCubicleRoom(room.id) && (k.startsWith('asset:props/toilet/') || k.startsWith('asset:props/shower/'))))) this.buildRoom();
     });
     this.load.start();
   }
@@ -295,6 +298,7 @@ export class FieldScene extends Phaser.Scene {
     for (const o of this.roomObjects) o.destroy();
     this.roomObjects = [];
     this.hallGate = null;
+    this.toiletView = [];
     this.shelf = null;
     for (const m of this.marks) m.destroy();
     this.marks = [];
@@ -491,6 +495,8 @@ export class FieldScene extends Phaser.Scene {
         this.roomObjects.push(this.add.image(0, 0, key).setOrigin(0).setDisplaySize(W, H).setDepth(0));
         if (ovKey && this.textures.exists(ovKey)) this.roomObjects.push(this.add.image(0, 0, ovKey).setOrigin(0).setDisplaySize(W, H).setDepth(0.6));
         this.addFurniture(room.id);
+        this.addDecals(room);
+        this.addToiletView(room);
       }
       this.preloadNeighbours(room);
     } else {
@@ -616,9 +622,93 @@ export class FieldScene extends Phaser.Scene {
     const H = room.px?.[1] ?? room.ph ?? room.h * TILE;
     const vw = this.view.width;
     const vh = this.view.height;
-    const bw = Math.max(W, vw);
-    const bh = Math.max(H, vh);
-    this.cameras.main.setBounds((W - bw) / 2, (H - bh) / 2, bw, bh);
+    const cam = this.cameras.main;
+    // 上の帯（時刻・場所）の下に部屋全体を収める部屋（トイレの内部：奥の壁の上の空き・使用中の表示が帯に隠れないように）。
+    // 帯の高さの分だけ少し引いて写す（人物と部屋の大きさの比は変わらない）
+    const band = room.belowHud ? this.hudBandRatio() : 0;
+    const k = band > 0 && band < 0.4 ? 1 - band : 1;
+    if (cam.zoom !== this.view.zoom * k) cam.setZoom(this.view.zoom * k);
+    const bw = Math.max(W, vw / k);
+    const bh = Math.max(H, vh / k);
+    // 画面より狭い部屋は真ん中に置く。左の壁に入口がある部屋（トイレ前室）は右に寄せ、左下のスティックが入口に重ならないようにする
+    cam.setBounds(room.viewAlign === 'right' ? W - bw : (W - bw) / 2, k < 1 ? H - bh : (H - bh) / 2, bw, bh);
+  }
+
+  /** 背景の上の小さな絵（トイレ前室の案内板など。maps.ts の decals）。原寸の位置に置き、絵は加工しない */
+  private addDecals(room: RoomDef): void {
+    if (!room.decals?.length) return;
+    const need = room.decals.map((d) => `asset:${d.image}`).filter((k) => !this.textures.exists(k));
+    if (need.length) { this.requestAssets(need); return; }
+    for (const d of room.decals) this.roomObjects.push(this.add.image(d.x, d.y, `asset:${d.image}`).setOrigin(0).setDisplaySize(d.w, d.h).setDepth(d.depth));
+    // 下敷き：背景（透明の穴あり）と underlay の前景を、原寸のまま 1 枚に重ねた絵を背景のすぐ上（人より奥）に敷く。
+    // 穴と前景の境目は、拡大の補間で両方とも半透明になり、細い暗い線が透けるため（絵は同じ画素を重ねるだけで、加工しない）
+    const under = room.decals.filter((d) => d.underlay);
+    if (under.length && this.textures.exists(`asset:${room.image}`)) {
+      const key = `under:${room.id}`;
+      if (!this.textures.exists(key)) {
+        const bg = this.textures.get(`asset:${room.image}`).getSourceImage() as HTMLImageElement;
+        const c = document.createElement('canvas');
+        c.width = bg.width;
+        c.height = bg.height;
+        const g = c.getContext('2d')!;
+        g.drawImage(bg, 0, 0);
+        const sx = bg.width / (room.w * TILE);
+        const sy = bg.height / (room.ph ?? room.h * TILE);
+        for (const d of under) g.drawImage(this.textures.get(`asset:${d.image}`).getSourceImage() as HTMLImageElement, d.x * sx, d.y * sy, d.w * sx, d.h * sy);
+        this.textures.addCanvas(key, c);
+        this.roomTextures.push(key);
+      }
+      this.roomObjects.push(this.add.image(0, 0, key).setOrigin(0).setDisplaySize(room.w * TILE, room.ph ?? room.h * TILE).setDepth(0.05));
+    }
+  }
+
+  /**
+   * トイレ・シャワーの内部：個室の扉 2 枚×開閉と、空き・使用中の表示。画像は加工せず、状態で片方だけ見せる。
+   * シャワーの引き戸は、開け閉めの途中だけ扉の板（leaf）を閉じた位置から横へ動かして、個室の前の壁の下（扉の層）に描く。
+   * 完成の開・閉の絵と板は同時には出さない（納品の README）
+   */
+  private addToiletView(room: RoomDef): void {
+    if (!isCubicleRoom(room.id)) return;
+    const cubs = cubiclesOf(room.id);
+    const keys = cubs.flatMap((c) => [c.doorOpen, c.doorClosed, ...(c.leaf ? [c.leaf.image] : [])]).concat([INDICATOR.vacant, INDICATOR.occupied]).map((k) => `asset:${k}`);
+    const need = [...new Set(keys)].filter((k) => !this.textures.exists(k));
+    if (need.length) { this.requestAssets(need); return; }
+    for (const c of cubs) {
+      const full = (k: string) => this.add.image(0, 0, `asset:${k}`).setOrigin(0).setDisplaySize(1280, 720).setDepth(LAYER.door);
+      const ind = (k: string) => this.add.image(c.indicator[0], c.indicator[1], `asset:${k}`).setOrigin(0).setDisplaySize(INDICATOR.w, INDICATOR.h).setDepth(LAYER.indicator);
+      const leaf = c.leaf ? this.add.image(c.leaf.closed[0], c.leaf.closed[1], `asset:${c.leaf.image}`).setOrigin(0).setDisplaySize(c.leaf.w, c.leaf.h).setDepth(LAYER.door).setVisible(false) : undefined;
+      const v = { id: c.id, open: full(c.doorOpen), closed: full(c.doorClosed), leaf, leafAt: c.leaf ? { closed: c.leaf.closed, slide: c.leaf.slide } : undefined, vacant: ind(INDICATOR.vacant), occupied: ind(INDICATOR.occupied), state: '' };
+      this.roomObjects.push(v.open, v.closed, v.vacant, v.occupied, ...(leaf ? [leaf] : []));
+      this.toiletView.push(v);
+    }
+    this.updateToiletView(true);
+  }
+
+  /** 個室の扉と表示を、いまの利用の状態に合わせる。開け閉めの音は、この部屋にいる時だけ */
+  private updateToiletView(first = false): void {
+    if (!this.toiletView.length || !G.state) return;
+    for (const v of this.toiletView) {
+      const k = doorProgress(G.state, this.roomId, v.id);
+      const open = k > 0;
+      const locked = cubicleLocked(G.state, this.roomId, v.id);
+      const moving = k > 0 && k < 1 && !!v.leaf;
+      if (moving) {
+        v.leaf!.setPosition(v.leafAt!.closed[0] + v.leafAt!.slide[0] * k, v.leafAt!.closed[1] + v.leafAt!.slide[1] * k);
+      }
+      const st = `${open ? 'o' : 'c'}${locked ? 'L' : ''}${moving ? 'm' : ''}`;
+      if (st === v.state) continue;
+      if (!first && v.state) {
+        if (open && v.state[0] === 'c') Sound.se('doorOpen', { volume: 0.4 });
+        else if (!open && v.state[0] === 'o') Sound.se('doorClose', { volume: 0.4 });
+        if (locked && !v.state.includes('L')) Sound.se('latch', { volume: 0.35 });
+      }
+      v.state = st;
+      v.leaf?.setVisible(moving);
+      v.open.setVisible(open && !moving);
+      v.closed.setVisible(!open && !moving);
+      v.vacant.setVisible(!locked);
+      v.occupied.setVisible(locked);
+    }
   }
 
   private makeActor(a: Actor): ActorView {
@@ -652,8 +742,10 @@ export class FieldScene extends Phaser.Scene {
         tx += (a.step.x - a.pos.x) * a.step.p;
         ty += (a.step.y - a.pos.y) * a.step.p;
       }
-      const px = (tx + 0.5) * TILE;
-      const py = (ty + 1) * TILE - 10;
+      // トイレの個室の出入り・使用中：絵の上の納品の経路の位置で描く（マスは扉の前のまま。world/toilet.ts）
+      const pose = isCubicleRoom(this.roomId) ? toiletPose(s, a.id) : null;
+      const px = pose ? pose.x : (tx + 0.5) * TILE;
+      const py = pose ? pose.y : (ty + 1) * TILE - 10;
       // 座っている人：正式の着席の絵で、席の腰の位置に、席の向きで描く
       const seat = a.seat && a.seat.room === this.roomId ? furnitureOf(this.roomId)?.seats.find((q) => q.id === a.seat!.id) : undefined;
       // 着席の絵が無い人（進行役など）は、座らせずに席の脇に立った姿で描く（体を切って座ったように見せる仮処理はやめた。本人の指示 2026-11-29）
@@ -694,16 +786,16 @@ export class FieldScene extends Phaser.Scene {
       const jumped = moved > TILE * 1.5;
       v.lastX = px;
       v.lastY = py;
-      if (a.step && !jumped) {
+      if ((a.step || pose?.moving) && !jumped) {
         v.dist += moved;
         v.idle = 0;
       } else v.idle += dt;
-      const walking = !!a.step || v.idle < WALK_LINGER_MS;
+      const walking = !!a.step || !!pose?.moving || v.idle < WALK_LINGER_MS;
       if (!walking || jumped) v.dist = 0;
       const folder = charFolder(a.id, s.hero.gender);
       const standKey = `stand:${folder}`;
       const walkKey = `char:${folder}`;
-      const row = DIR_ROW[a.pos.dir];
+      const row = DIR_ROW[pose ? pose.dir : a.pos.dir];
       if (!walking && this.textures.exists(standKey)) {
         if (v.sprite.texture.key !== standKey) v.sprite.setTexture(standKey);
         v.sprite.setFrame(row);
@@ -723,10 +815,12 @@ export class FieldScene extends Phaser.Scene {
         v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
         v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE);
       }
-      v.sprite.setDepth(py);
-      v.shadow.setDepth(py - 1);
-      v.label.setPosition(px, py - CHAR_H * CHAR_SCALE + 14).setDepth(8700);
-      if (a.bubble && a.bubble.until > s.simTime) v.bubble.setText(a.bubble.text).setPosition(px, py - CHAR_H * CHAR_SCALE - 4).setDepth(8701).setVisible(true);
+      // トイレの内部：README の層（個室の中 100、共用部 300 の中で足元の順）。個室の中の人の名札と吹き出しは出さない
+      const depth = isCubicleRoom(this.roomId) ? toiletDepth(s, a.id, py) : py;
+      v.sprite.setDepth(depth);
+      v.shadow.setDepth(depth - 0.0005);
+      v.label.setPosition(px, py - CHAR_H * CHAR_SCALE + 14).setDepth(8700).setVisible(!pose?.inside);
+      if (a.bubble && a.bubble.until > s.simTime && !pose?.inside) v.bubble.setText(a.bubble.text).setPosition(px, py - CHAR_H * CHAR_SCALE - 4).setDepth(8701).setVisible(true);
       else v.bubble.setVisible(false);
     }
     for (const [id, v] of this.actors) {
@@ -783,6 +877,16 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** 画面上端の帯（HUD）の下端の位置（ワールド座標）。帯が出ていなければ画面の上端 */
+  /** 上の帯の下の端が、画面の高さのどこか（0〜1。帯が無ければ 0） */
+  private hudBandRatio(): number {
+    const band = document.querySelector('.hud-band');
+    const canvas = this.game.canvas.getBoundingClientRect();
+    if (!band || !canvas.height) return 0;
+    const r = band.getBoundingClientRect();
+    if (!r.height) return 0;
+    return Math.max(0, (r.bottom - canvas.top + 4) / canvas.height);
+  }
+
   private hudBottom(): number {
     const cam = this.cameras.main;
     const wv = cam.worldView;
@@ -802,7 +906,7 @@ export class FieldScene extends Phaser.Scene {
     const f = facingTile(hero);
     const room = ROOMS[hero.pos.room];
     for (const a of actorsIn(s, room.id)) {
-      if (a.id === 'hero') continue;
+      if (a.id === 'hero' || hiddenInCubicle(s, a.id)) continue;
       const ax = a.step ? a.step.x : a.pos.x;
       const ay = a.step ? a.step.y : a.pos.y;
       if ((ax === f.x && ay === f.y) || (a.pos.x === f.x && a.pos.y === f.y)) return { kind: 'npc', id: a.id };
@@ -819,13 +923,13 @@ export class FieldScene extends Phaser.Scene {
     }
     // 隣にいる NPC（向きが合っていなくても話せる）
     for (const a of actorsIn(s, room.id)) {
-      if (a.id === 'hero') continue;
+      if (a.id === 'hero' || hiddenInCubicle(s, a.id)) continue;
       if (Math.abs(a.pos.x - hero.pos.x) + Math.abs(a.pos.y - hero.pos.y) === 1) return { kind: 'npc', id: a.id };
     }
     // 向いている方向の 2 マス先にいる NPC にも声を掛けられる（机越しや、歩いている相手を呼び止める時）
     const f2 = { x: f.x + (f.x - hero.pos.x), y: f.y + (f.y - hero.pos.y) };
     for (const a of actorsIn(s, room.id)) {
-      if (a.id === 'hero') continue;
+      if (a.id === 'hero' || hiddenInCubicle(s, a.id)) continue;
       const ax = a.step ? a.step.x : a.pos.x;
       const ay = a.step ? a.step.y : a.pos.y;
       if ((ax === f2.x && ay === f2.y) || (a.pos.x === f2.x && a.pos.y === f2.y)) return { kind: 'npc', id: a.id };
@@ -864,7 +968,8 @@ export class FieldScene extends Phaser.Scene {
     this.lastFrameAt = now;
     G.perf.w = this.scale.gameSize.width;
     G.perf.h = this.scale.gameSize.height;
-    const control = G.fieldActive && !anyModal() && !G.heroBusy;
+    // トイレの個室の出入り・使用中は操作を受け付けない（数秒で自動で出る。world/toilet.ts）
+    const control = G.fieldActive && !anyModal() && !G.heroBusy && !heroInToilet(G.state);
     if (control) {
       // 移動：スティック（スマホ）かキーボードの方向キー。斜めにも 1 マスずつ進む。速さは一定
       const v: Vec | null = Input.stickVector() ?? keysVector(Input.isDown('up'), Input.isDown('down'), Input.isDown('left'), Input.isDown('right'));
@@ -929,6 +1034,7 @@ export class FieldScene extends Phaser.Scene {
     this.updateDoors();
     this.updateGuide();
     this.syncActors(dt);
+    this.updateToiletView();
     this.updateHallGate();
     this.updateShelf();
     if (this.monitorText) {

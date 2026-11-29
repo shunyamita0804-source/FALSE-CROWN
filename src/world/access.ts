@@ -1,5 +1,5 @@
 import { homeOf, isCell, isPrivateRoom, ownerOfRoom, plateOf } from './rooms';
-import type { CharId } from '../data/characters';
+import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { shortName } from '../core/state';
 import type { GameState } from '../core/types';
 import { ROOMS, type RoomDef } from './maps';
@@ -11,10 +11,17 @@ import { ROOMS, type RoomDef } from './maps';
  * - 秘密区画は解錠フラグが立っていて、かつプレイヤーのみ（NPC は NPC 用の代替経路で情報を得る）
  * - 鍵付きの扉はフラグが必要
  */
+/** 人物の性別（主人公は選んだ性別） */
+export function genderOf(state: GameState, who: CharId): 'm' | 'f' {
+  return who === 'hero' ? state.hero.gender : NPC_BY_ID[who as NpcId]?.gender ?? 'm';
+}
+
 export function canEnter(state: GameState, who: CharId, roomId: string, lock?: string): boolean {
   const room = ROOMS[roomId];
   if (!room) return false;
   if (lock && !state.flags[lock]) return false;
+  // 男性用・女性用の部屋（トイレの内部）は、その性別の人だけ
+  if (room.gender && genderOf(state, who) !== room.gender) return false;
   // 消灯（22:00）後は、自分の個室から出られない
   if (state.phase === 'curfew') return roomId === homeOf(state, who);
   // 個室は本人と、本人が招いた相手だけ（v10）
@@ -51,6 +58,7 @@ export function denyReason(state: GameState, roomId: string, lock?: string): str
     return '他の参加者の個室には、招かれない限り入れない。';
   }
   if (lock && !state.flags[lock]) return room.area === 'secret' ? '' : '鍵がかかっている。';
+  if (room.gender && genderOf(state, 'hero') !== room.gender) return room.gender === 'm' ? 'こちらは男性用だ。' : 'こちらは女性用だ。';
   const h = state.actors.hero.house;
   if (h === 'living' && room.area === 'prison') return '生活棟の参加者は、いま監獄棟へ下りられない。';
   if (h === 'prison' && room.area !== 'prison') return '監獄棟の鉄扉は固く閉ざされている。';

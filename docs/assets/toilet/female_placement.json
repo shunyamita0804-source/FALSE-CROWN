@@ -1,0 +1,833 @@
+{
+  "schema": "FALSE_CROWN.toilet_interior.v1",
+  "map_id": "life_toilet_female",
+  "map_size": [
+    1280,
+    720
+  ],
+  "viewport": {
+    "size": [
+      1280,
+      720
+    ],
+    "world_rect": [
+      0,
+      0,
+      1280,
+      720
+    ],
+    "camera": "fixed",
+    "other_aspect_ratio": "implementation_unverified"
+  },
+  "coordinates": {
+    "origin": "top_left",
+    "units": "px",
+    "rect": "x_y_width_height",
+    "character_anchor": "standing_foot",
+    "layer_anchor": "top_left"
+  },
+  "background": {
+    "image": "../shared/background.png",
+    "position": [
+      0,
+      0
+    ],
+    "order": 0,
+    "has_transparent_foreground_holes": true
+  },
+  "character": {
+    "source_cell": [
+      192,
+      256
+    ],
+    "scale": 0.65,
+    "cell_display": [
+      124.8,
+      166.4
+    ],
+    "standing_source_anchor": [
+      96,
+      240
+    ],
+    "standing_display_anchor": [
+      62.4,
+      156
+    ],
+    "visible_height": 145.6,
+    "foot_collision_radius_recommended": 24,
+    "path_clearance": 8,
+    "reference_commit": "5fa3e88529ac81ce30cd518fadfd8327cfc03232",
+    "latest_runtime_rechecked": false
+  },
+  "layers": [
+    {
+      "id": "inside_characters",
+      "order": 100
+    },
+    {
+      "id": "doors",
+      "order": 150
+    },
+    {
+      "id": "cubicle_front_wall",
+      "image": "../shared/cubicle_wall_foreground.png",
+      "position": [
+        0,
+        0
+      ],
+      "order": 200
+    },
+    {
+      "id": "indicators",
+      "order": 220
+    },
+    {
+      "id": "common_characters_and_basins",
+      "order": 300,
+      "sort": "foot_y_or_basin_sort_y"
+    },
+    {
+      "id": "exit_front_wall",
+      "image": "../shared/exit_wall_foreground.png",
+      "position": [
+        0,
+        0
+      ],
+      "order": 500
+    }
+  ],
+  "entrances": [
+    {
+      "id": "from_vestibule",
+      "position": "bottom_center",
+      "destination_map_id": "life_toilet_vestibule",
+      "destination_entry_id": "to_female",
+      "destination_binding": "provisional",
+      "approach_position": [
+        640,
+        615
+      ],
+      "trigger_rect": [
+        552,
+        658,
+        176,
+        28
+      ],
+      "trigger_target": [
+        640,
+        674
+      ],
+      "arrival_position": [
+        640,
+        610
+      ],
+      "arrival_facing": "up",
+      "no_wait_rect": [
+        520,
+        560,
+        240,
+        135
+      ],
+      "transition_cooldown_ms": 700
+    }
+  ],
+  "cubicles": [
+    {
+      "id": "cubicle_1",
+      "visual_aperture_rect": [
+        380,
+        60,
+        174,
+        220
+      ],
+      "physical_floor_polygon": [
+        [
+          400,
+          174
+        ],
+        [
+          534,
+          174
+        ],
+        [
+          554,
+          280
+        ],
+        [
+          380,
+          280
+        ]
+      ],
+      "walkable_foot_polygon": [
+        [
+          416,
+          218
+        ],
+        [
+          522,
+          218
+        ],
+        [
+          522,
+          310
+        ],
+        [
+          416,
+          310
+        ]
+      ],
+      "approach_position": [
+        490,
+        350
+      ],
+      "entry_position": [
+        490,
+        298
+      ],
+      "inside_position": [
+        490,
+        264
+      ],
+      "use_position": [
+        486,
+        238
+      ],
+      "exit_position": [
+        490,
+        350
+      ],
+      "facing_at_use": "up",
+      "route_in": [
+        [
+          490,
+          350
+        ],
+        [
+          490,
+          298
+        ],
+        [
+          490,
+          264
+        ],
+        [
+          486,
+          238
+        ]
+      ],
+      "route_out": [
+        [
+          486,
+          238
+        ],
+        [
+          490,
+          264
+        ],
+        [
+          490,
+          298
+        ],
+        [
+          490,
+          350
+        ]
+      ],
+      "toilet_collision_rect": [
+        444,
+        172,
+        48,
+        27
+      ],
+      "door": {
+        "closed_image": "../shared/cubicle_1_door_closed.png",
+        "open_image": "../shared/cubicle_1_door_open.png",
+        "canvas": [
+          1280,
+          720
+        ],
+        "position": [
+          0,
+          0
+        ],
+        "hinge_foot": [
+          380,
+          280
+        ],
+        "hinge_top": [
+          380,
+          60
+        ],
+        "opening_direction": "inward",
+        "open_angle_degrees": 70,
+        "projected_sweep": {
+          "center": [
+            380,
+            280
+          ],
+          "radius_x": 174,
+          "radius_y": 45,
+          "start_angle": 0,
+          "end_angle": -70,
+          "clip": "inside_cubicle"
+        },
+        "closed_collision_rect": [
+          380,
+          274,
+          174,
+          12
+        ],
+        "open_collision_polygon": [
+          [
+            380,
+            280
+          ],
+          [
+            440,
+            238
+          ],
+          [
+            444,
+            243
+          ],
+          [
+            384,
+            285
+          ]
+        ],
+        "state_collision_policy": "closed blocks crossing; open allows right half; sweep reserved during animation",
+        "render_layer": "cubicle_door_between_inside_actor_and_common_actor"
+      },
+      "indicator": {
+        "vacant_image": "../shared/indicator_vacant.png",
+        "occupied_image": "../shared/indicator_occupied.png",
+        "position": [
+          443,
+          34
+        ],
+        "size": [
+          48,
+          20
+        ],
+        "symbols": {
+          "vacant": "check",
+          "occupied": "padlock"
+        },
+        "render_order": 220
+      },
+      "no_wait_rect": [
+        398,
+        291,
+        160,
+        119
+      ],
+      "privacy": {
+        "occupied_requires_closed": true,
+        "render_inside_actor_below_door_and_front_wall": true,
+        "inside_actor_visible_only_when_open": true
+      }
+    },
+    {
+      "id": "cubicle_2",
+      "visual_aperture_rect": [
+        730,
+        60,
+        174,
+        220
+      ],
+      "physical_floor_polygon": [
+        [
+          750,
+          174
+        ],
+        [
+          884,
+          174
+        ],
+        [
+          904,
+          280
+        ],
+        [
+          730,
+          280
+        ]
+      ],
+      "walkable_foot_polygon": [
+        [
+          766,
+          218
+        ],
+        [
+          872,
+          218
+        ],
+        [
+          872,
+          310
+        ],
+        [
+          766,
+          310
+        ]
+      ],
+      "approach_position": [
+        840,
+        350
+      ],
+      "entry_position": [
+        840,
+        298
+      ],
+      "inside_position": [
+        840,
+        264
+      ],
+      "use_position": [
+        836,
+        238
+      ],
+      "exit_position": [
+        840,
+        350
+      ],
+      "facing_at_use": "up",
+      "route_in": [
+        [
+          840,
+          350
+        ],
+        [
+          840,
+          298
+        ],
+        [
+          840,
+          264
+        ],
+        [
+          836,
+          238
+        ]
+      ],
+      "route_out": [
+        [
+          836,
+          238
+        ],
+        [
+          840,
+          264
+        ],
+        [
+          840,
+          298
+        ],
+        [
+          840,
+          350
+        ]
+      ],
+      "toilet_collision_rect": [
+        794,
+        172,
+        48,
+        27
+      ],
+      "door": {
+        "closed_image": "../shared/cubicle_2_door_closed.png",
+        "open_image": "../shared/cubicle_2_door_open.png",
+        "canvas": [
+          1280,
+          720
+        ],
+        "position": [
+          0,
+          0
+        ],
+        "hinge_foot": [
+          730,
+          280
+        ],
+        "hinge_top": [
+          730,
+          60
+        ],
+        "opening_direction": "inward",
+        "open_angle_degrees": 70,
+        "projected_sweep": {
+          "center": [
+            730,
+            280
+          ],
+          "radius_x": 174,
+          "radius_y": 45,
+          "start_angle": 0,
+          "end_angle": -70,
+          "clip": "inside_cubicle"
+        },
+        "closed_collision_rect": [
+          730,
+          274,
+          174,
+          12
+        ],
+        "open_collision_polygon": [
+          [
+            730,
+            280
+          ],
+          [
+            790,
+            238
+          ],
+          [
+            794,
+            243
+          ],
+          [
+            734,
+            285
+          ]
+        ],
+        "state_collision_policy": "closed blocks crossing; open allows right half; sweep reserved during animation",
+        "render_layer": "cubicle_door_between_inside_actor_and_common_actor"
+      },
+      "indicator": {
+        "vacant_image": "../shared/indicator_vacant.png",
+        "occupied_image": "../shared/indicator_occupied.png",
+        "position": [
+          793,
+          34
+        ],
+        "size": [
+          48,
+          20
+        ],
+        "symbols": {
+          "vacant": "check",
+          "occupied": "padlock"
+        },
+        "render_order": 220
+      },
+      "no_wait_rect": [
+        748,
+        291,
+        160,
+        119
+      ],
+      "privacy": {
+        "occupied_requires_closed": true,
+        "render_inside_actor_below_door_and_front_wall": true,
+        "inside_actor_visible_only_when_open": true
+      }
+    }
+  ],
+  "basins": [
+    {
+      "id": "basin_1",
+      "approach_position": [
+        1030,
+        385
+      ],
+      "use_position": [
+        1052,
+        352
+      ],
+      "exit_position": [
+        1015,
+        390
+      ],
+      "facing": "right",
+      "collision_polygon": [
+        [
+          1094,
+          294
+        ],
+        [
+          1178,
+          294
+        ],
+        [
+          1184,
+          411
+        ],
+        [
+          1108,
+          411
+        ]
+      ],
+      "foreground_image": "../shared/basin_1_foreground.png",
+      "sort_y": 411,
+      "no_wait_rect": [
+        998,
+        316,
+        86,
+        95
+      ]
+    },
+    {
+      "id": "basin_2",
+      "approach_position": [
+        1040,
+        554
+      ],
+      "use_position": [
+        1090,
+        510
+      ],
+      "exit_position": [
+        1040,
+        568
+      ],
+      "facing": "right",
+      "collision_polygon": [
+        [
+          1134,
+          455
+        ],
+        [
+          1227,
+          455
+        ],
+        [
+          1231,
+          585
+        ],
+        [
+          1153,
+          585
+        ]
+      ],
+      "foreground_image": "../shared/basin_2_foreground.png",
+      "sort_y": 585,
+      "no_wait_rect": [
+        1048,
+        452,
+        70,
+        110
+      ]
+    }
+  ],
+  "walkable": {
+    "common_foot_polygon": [
+      [
+        160,
+        310
+      ],
+      [
+        1060,
+        310
+      ],
+      [
+        1096,
+        420
+      ],
+      [
+        1103,
+        553
+      ],
+      [
+        1190,
+        610
+      ],
+      [
+        748,
+        610
+      ],
+      [
+        748,
+        685
+      ],
+      [
+        532,
+        685
+      ],
+      [
+        532,
+        610
+      ],
+      [
+        65,
+        610
+      ]
+    ],
+    "cubicle_foot_polygons": [
+      [
+        [
+          416,
+          218
+        ],
+        [
+          522,
+          218
+        ],
+        [
+          522,
+          310
+        ],
+        [
+          416,
+          310
+        ]
+      ],
+      [
+        [
+          766,
+          218
+        ],
+        [
+          872,
+          218
+        ],
+        [
+          872,
+          310
+        ],
+        [
+          766,
+          310
+        ]
+      ]
+    ],
+    "policy": "union_of_polygons; foot-center boundaries already include wall clearance; do_not_erode_twice",
+    "static_collisions": [
+      [
+        [
+          1094,
+          294
+        ],
+        [
+          1178,
+          294
+        ],
+        [
+          1184,
+          411
+        ],
+        [
+          1108,
+          411
+        ]
+      ],
+      [
+        [
+          1134,
+          455
+        ],
+        [
+          1227,
+          455
+        ],
+        [
+          1231,
+          585
+        ],
+        [
+          1153,
+          585
+        ]
+      ]
+    ],
+    "toilet_collision_rects": [
+      [
+        444,
+        172,
+        48,
+        27
+      ],
+      [
+        794,
+        172,
+        48,
+        27
+      ]
+    ],
+    "dynamic_collisions": "per_cubicle_door_state",
+    "inside_actor_switch_y": 280
+  },
+  "npc_waiting": {
+    "candidates": [
+      [
+        220,
+        535
+      ],
+      [
+        345,
+        535
+      ]
+    ],
+    "max_waiting": 2,
+    "overflow": "do_not_extend_queue; retry_later_or_leave",
+    "forbidden_regions": [
+      {
+        "rect": [
+          520,
+          560,
+          240,
+          135
+        ]
+      },
+      {
+        "rect": [
+          398,
+          291,
+          160,
+          119
+        ]
+      },
+      {
+        "rect": [
+          748,
+          291,
+          160,
+          119
+        ]
+      },
+      {
+        "rect": [
+          998,
+          316,
+          86,
+          95
+        ]
+      },
+      {
+        "rect": [
+          1048,
+          452,
+          70,
+          110
+        ]
+      }
+    ],
+    "must_not_idle_on_route": true
+  },
+  "interaction": {
+    "optional_life_action": true,
+    "mandatory_tasks": false,
+    "gauges": false,
+    "state_flow": [
+      "reserve_cubicle",
+      "open_inward_when_sweep_clear",
+      "enter_along_route",
+      "close_after_user_clears_sweep",
+      "lock_and_set_occupied",
+      "optional_use",
+      "unlock_and_open_when_sweep_clear",
+      "exit_along_route",
+      "close_and_release"
+    ],
+    "deny_open_when_occupied": true,
+    "prevent_double_reservation": true,
+    "hide_occupant_only_by_actual_layers": true
+  },
+  "validation": {
+    "official_character_composite": "offline_checked",
+    "path_geometry": "offline_check_report",
+    "engine_navigation": "unverified",
+    "actual_transition": "unverified",
+    "runtime_layer_integration": "unverified",
+    "mobile_device": "unverified"
+  }
+}

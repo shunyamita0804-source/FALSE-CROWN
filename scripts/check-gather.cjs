@@ -20,7 +20,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   await page.evaluate(() => {
     const { G, sim } = window.__fc; const s = G.state;
     const ids = Object.keys(s.actors).filter((id) => id !== 'hero' && s.actors[id].alive);
-    const rooms = ['dining', 'game_room', 'bathroom', 'living_hallway', 'main_hall'];
+    const rooms = ['dining', 'game_room', 'shower_vestibule', 'living_hallway', 'main_hall'];
     ids.forEach((id, i) => { if (i % 3 === 0) sim.placeHome?.(s, id); else sim.placeIn(s, id, rooms[i % rooms.length]); });
     sim.placeIn(s, 'hero', 'dining', { x: 14, y: 15 });
     s.phaseLeft = 200;
