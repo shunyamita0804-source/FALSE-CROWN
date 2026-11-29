@@ -11,7 +11,7 @@ const MODE = process.env.MODE || 'win'; // win：M01 を解く（生活棟の日
   const browser = await chromium.launch();
   const ctx = await newPhoneContext(browser);
   const page = await ctx.newPage();
-  const errs = []; page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  page.on('crash', () => console.log('   ページがクラッシュ')); page.on('close', () => console.log('   ページが閉じた')); const errs = []; page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const res = []; const check = (n, ok, d = '') => { res.push(!!ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
   let shotN = 0;
   const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/day1_${MODE}_${String(++shotN).padStart(2, '0')}_${n}.png` }); };

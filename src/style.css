@@ -2226,3 +2226,15 @@ button.cg-gate { cursor: pointer; min-height: 220px; }
 .cg-gbtn.on { background: var(--gc) !important; color: #10121e !important; }
 .cg-propose-fig { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
 .map-room small.map-links { color: #8f9bc0; font-size: 0.82em; margin-top: 2px; max-width: 26em; }
+
+/* 新しい DAY1：スクリーンに注目 → 拡大した説明画面へ（ui/asmbrief.ts） */
+.scr-zoom { display: flex; align-items: flex-start; justify-content: center; background: rgba(0,0,0,0); transition: background 0.9s ease; pointer-events: auto; }
+.scr-zoom-frame { margin-top: 70px; width: 22vw; height: 12vh; border: 2px solid var(--gold2); border-radius: 10px; background: radial-gradient(ellipse at center, rgba(90,120,200,0.55), rgba(10,14,28,0.92)); box-shadow: 0 0 30px rgba(240,210,140,0.7); display: flex; align-items: center; justify-content: center; transition: all 1s cubic-bezier(.2,.8,.2,1); opacity: 0.85; }
+.scr-zoom-title { font-family: var(--serif); color: var(--gold2); letter-spacing: 0.2em; font-size: 0.9em; transition: font-size 1s; white-space: nowrap; }
+.scr-zoom.go { background: rgba(4,6,14,0.85); }
+.scr-zoom.go .scr-zoom-frame { margin-top: 4vh; width: 92vw; height: 88vh; opacity: 1; }
+.scr-zoom.go .scr-zoom-title { font-size: 2.2em; }
+/* 各ラウンドの開始前のカウントダウン（ui/games/asm.ts） */
+.asm-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(4,6,14,0.6); z-index: 5; }
+.asm-count b { font-family: var(--serif); font-size: 7em; color: var(--gold2); text-shadow: 0 0 24px rgba(240,210,140,0.8); animation: asm-pop 0.9s ease-out; }
+@keyframes asm-pop { from { transform: scale(1.8); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); opacity: 0.9; } }
