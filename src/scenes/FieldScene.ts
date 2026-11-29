@@ -524,7 +524,8 @@ export class FieldScene extends Phaser.Scene {
       const font = '"Noto Sans JP", "Hiragino Sans", sans-serif';
       if (f?.board && f.status) {
         const b = f.board;
-        const screen = this.add.text(b.x + b.width / 2, b.y + b.height / 2, '', { fontFamily: font, fontSize: '26px', color: '#cfe2ff', align: 'center', lineSpacing: 6 }).setOrigin(0.5).setDepth(41).setResolution(res);
+        // 1 行だけ、画面の下寄りに書く（上寄りは横長の画面で HUD の帯に隠れる。営業状態は右の札に出す）
+        const screen = this.add.text(b.x + b.width / 2, b.y + b.height * 0.66, '', { fontFamily: font, fontSize: '24px', color: '#cfe2ff', align: 'center' }).setOrigin(0.5).setDepth(41).setResolution(res);
         const q = f.status;
         const status = this.add.text(q.x + q.width / 2, q.y + q.height / 2, '', { fontFamily: font, fontSize: '19px', color: '#9fe0b0', align: 'center' }).setOrigin(0.5).setDepth(41).setResolution(res);
         this.marks.push(screen, status);
