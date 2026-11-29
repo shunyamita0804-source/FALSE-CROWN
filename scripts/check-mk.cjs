@@ -88,10 +88,12 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         }
         if (hallSeen === 1) {
           // NPC も会場を歩く：3 秒で位置が変わった人の数
-          const p0 = await page.evaluate(() => window.__fcSlot.players.filter((p) => p !== 'hero').map((p) => { const a = window.__fc.G.state.actors[p].pos; return `${a.x},${a.y}`; }));
-          await page.waitForTimeout(3000);
-          const p1 = await page.evaluate(() => window.__fcSlot.players.filter((p) => p !== 'hero').map((p) => { const a = window.__fc.G.state.actors[p].pos; return `${a.x},${a.y}`; }));
-          const moved = p0.filter((x, i) => x !== p1[i]).length;
+          // 相談の時間は早歩きなので、着いて止まった人も数えるよう、3 秒の間に一度でも位置が変わった人を数える
+          const pos = () => page.evaluate(() => window.__fcSlot.players.filter((p) => p !== 'hero').map((p) => { const a = window.__fc.G.state.actors[p].pos; return `${a.x},${a.y}`; }));
+          const p0 = await pos();
+          const movedSet = new Set();
+          for (let k = 0; k < 10; k++) { await page.waitForTimeout(300); (await pos()).forEach((x, i) => { if (x !== p0[i]) movedSet.add(i); }); }
+          const moved = movedSet.size;
           npcWalk = moved >= 3;
           check('NPC も会場を歩いて相手の所へ行く（3 秒で動いた人）', npcWalk, `${moved}/11`);
           // 無理なくできるか：一番遠い NPC の隣まで歩く → 話す（見せ合い）→ スクリーンで下書き → 戻る、の残り時間
