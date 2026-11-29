@@ -232,7 +232,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         api.say(gateLine(npc, 'heard', {}, o.id));
       } else if (o.kind === 'suggest') {
         api.say(gateLine(npc, 'suggest_q', { gate: gateName(o.gate!) }, o.id));
-        const ok = await choose(t('cg.suggestIn', { name: shortName(s, npc) }), t('cg.notForced'), [{ label: t('cg.suggestOk'), value: true }, { label: t('cg.suggestNo'), value: false }], { pauses: false, cancel: false });
+        const ok = await choose(t('cg.suggestIn', { name: shortName(s, npc), gate: gateName(o.gate!) }), t('cg.suggestFree'), [{ label: t('cg.suggestOk'), value: true }, { label: t('cg.suggestNo'), value: false }], { pauses: false, cancel: false });
         if (!live()) return;
         submit({ t: 'reply', offer: o.id, yes: ok });
         api.say(gateLine(npc, 'heard', {}, o.id));
