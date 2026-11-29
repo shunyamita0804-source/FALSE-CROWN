@@ -31,6 +31,7 @@ export const CLOCK = {
 export const FREE_WINDOWS: Partial<Record<Phase, { from: number; to: number }>> = {
   morning: { from: CLOCK.wake, to: CLOCK.main },
   house: { from: CLOCK.houses, to: CLOCK.prison },
+  watch: { from: CLOCK.prison, to: CLOCK.merge },
   night: { from: CLOCK.merge, to: CLOCK.curfew },
 };
 

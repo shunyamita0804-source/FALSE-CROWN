@@ -10,6 +10,7 @@ import { ENDINGS, G, phaseName, type RankingView, type StoryLine } from '../app/
 import { BGM, BGM_CREDITS, Sound } from '../audio/audio';
 import { clockMinutes, fmtClock, nextSchedule } from '../core/clock';
 import { activeDeals, nameOf, shortName } from '../core/state';
+import { boardTexts } from '../core/rescue';
 import type { GameState } from '../core/types';
 import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
 import { CONFIG, scheduleFor, type Difficulty } from '../data/config';
@@ -403,7 +404,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
     }
     case 'history': {
       const out: Child[] = [];
-      for (const b of s.board.slice().reverse()) out.push(h('div', { class: 'entry' }, b.text));
+      for (const b of boardTexts(s).reverse()) out.push(h('div', { class: 'entry' }, b.text));
       for (const r of s.history.slice().reverse()) {
         out.push(h('div', { class: 'entry' }, h('b', { class: 'gold' }, `DAY ${r.day}`), h('div', { class: 'small' }, t('history.main'), '：', r.mainRanking.map((id, i) => `${i + 1}.${shortName(s, id)}(${r.mainScores[id] ?? 0})`).join('　')),
           r.prisonRanking.length ? h('div', { class: 'small' }, t('history.prison'), '：', r.prisonRanking.map((id, i) => `${i + 1}.${shortName(s, id)}(${r.prisonScores[id] ?? 0})`).join('　')) : null));
@@ -687,7 +688,7 @@ export async function endingScreen(id: string): Promise<void> {
       closeLayer(layer);
       resolve();
     };
-    const hist = s ? s.board.map((b) => h('div', { class: 'small dim' }, b.text)) : [];
+    const hist = s ? boardTexts(s).map((b) => h('div', { class: 'small dim' }, b.text)) : [];
     layer = openLayer(h('div', { class: 'overlay solid' }, panel(`${t('ending.label')}　${e.title}`, h('div', { class: 'col', style: 'gap:8px' }, h('div', { class: 'text' }, reached), h('div', { class: 'note-box' }, t(id === 'E_BAD' ? 'ending.badNote' : 'ending.note')), ...hist), { footer: button(t('common.toTitle'), done, { kind: 'primary', autofocus: true }) })), { pausesClock: true, name: 'ending' });
   });
 }
@@ -699,7 +700,7 @@ export function boardScreen(): Promise<void> {
   return alertDialog(t('board.title'), h('div', { class: 'col', style: 'gap:6px' }, [
     h('div', { class: 'entry' }, t('board.today', { day: s.day, name: main?.name ?? '', n: sch.prison })),
     h('div', { class: 'entry' }, t('board.alive'), '：', Object.values(s.actors).filter((a) => a.alive).map((a) => shortName(s, a.id)).join('、')),
-    ...s.board.slice().reverse().map((b) => h('div', { class: 'entry small' }, b.text)),
+    ...boardTexts(s).reverse().map((b) => h('div', { class: 'entry small' }, b.text)),
   ]), t('common.close'), false);
 }
 
