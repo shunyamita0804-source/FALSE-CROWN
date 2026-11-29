@@ -2377,3 +2377,6 @@ button.cgv-head:active { transform: scale(0.97); }
 .ws-bc-p.out .ws-bc-face { filter: grayscale(1) brightness(0.7); }
 .bc-emblem { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; margin-right: 6px; }
 .bc-tag2 { font-family: system-ui, sans-serif; font-size: 0.7em; font-weight: 700; color: #fff; background: #4c5f8f; border-radius: 4px; padding: 1px 6px; letter-spacing: 0.08em; }
+
+/* 台詞・字幕の大事な所（[[…]]。ui/dom.ts の setRichText） */
+em.hl { font-style: normal; font-weight: 700; color: #ffa63d; }

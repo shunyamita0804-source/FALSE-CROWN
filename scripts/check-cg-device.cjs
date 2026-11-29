@@ -1,7 +1,7 @@
 // クラウン・ゲートの実機の指摘（2026-11-29）の画面確認。ノッチのある iPhone 横画面相当（IPHONE=1 で 932×430・左右 59 の余白）。実機ではない。
 // 録画 2 本（Playwright の録画、webm）：
 //   1. cg_tutorial.webm：説明の全 8 ページ（声に合わせて顔が門へ動く）と、成績に関係しない練習（門を押す → 選び直す → 確定 → 一斉公開）
-//   2. cg_consult.webm：通常の歩く速さでの相談 60 秒（一番遠い人の所まで歩いて話す → 「門を選ぶ」→ 赤 → 閉じる → 締切 → 公開）
+//   2. cg_consult.webm：通常の歩く速さでの「開始まで 3 分」（一番遠い人の所まで歩いて話す → 「門を選ぶ」→ 赤 → 閉じる → 締切 → 公開）
 // 指の操作は CDP のタッチ（押して 0.14 秒で離す）。
 // npm run build の後、IPHONE=1 sh scripts/with-preview.sh node scripts/check-cg-device.cjs [保存先]
 const { chromium } = require('playwright');
@@ -103,7 +103,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/c${String(++shotN).padStart(2, '0')}_${n}.png` }); };
     await tapIf(/^説明を飛ばす$/); await page.waitForTimeout(600);
     const st = () => page.evaluate(() => { const s = window.__fcSlot?.state; return s && { ph: s.phase, r: s.round, pick: s.pick?.hero ?? null, left: window.__fcSlot.stageLeft, hall: !!window.__fc.G.hall, hist: s.history.map((h) => ({ p: h.picks.hero, auto: h.auto.includes('hero') })) }; });
-    for (let i = 0; i < 60; i++) { const s = await st(); if (s?.hall && s.ph === 'talk') break; await tapIf(/^(次へ|OK|閉じる|作戦時間を始める|競技を始める|相談へ.*)$/); await page.waitForTimeout(300); }
+    for (let i = 0; i < 60; i++) { const s = await st(); if (s?.hall && s.ph === 'talk') break; await tapIf(/^(次へ|OK|閉じる|作戦時間を始める|競技を始める|ホールへ.*)$/); await page.waitForTimeout(300); }
     const s0 = await st();
     check('相談の時間（ホール）に入る', s0?.hall && s0.ph === 'talk');
     await shot('consult_start');
@@ -170,9 +170,12 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     check('赤を押すと、登録の知らせと「あなたの選択：赤」', (await st()).pick === 'red' && /赤/.test(chip) && /登録しました/.test(toast), `${chip} / ${toast}`);
     await tapIf(/^会場へ戻る$/); await page.waitForTimeout(400);
     check('閉じても選択が残り、帯に出る', (await st()).pick === 'red' && /あなたの選択：赤/.test(await page.locator('.hall-pick').innerText()));
-    const used = (60000 - (await st()).left) / 1000;
+    const used = (180000 - (await st()).left) / 1000;
     console.log('time left after pick', (await st()).left);
-    check(`歩く・話す・選ぶまでに使った相談の時間 ${used.toFixed(1)} 秒（60 秒以内）`, used < 60);
+    check(`歩く・話す・選ぶまでに使った時間 ${used.toFixed(1)} 秒（開始までの 180 秒以内）`, used < 180);
+    // 締切まで縮める（開始まで 3 分は長いので、確認では残り 5 秒にする）
+    await page.evaluate(() => { if (window.__fcSlot.stageLeft > 5000) window.__fcSlot.stageLeft = 5000; });
+    check('帯に「開始まで」と出る（「相談」と書かない）', /開始まで/.test(await page.locator('.hall-panel').innerText()) && !/相談/.test(await page.locator('.hall-panel').innerText()));
     // 締切まで待つ（話しかけに来たら閉じる）
     for (let i = 0; i < 260 && (await st()).ph === 'talk'; i++) { if (await page.locator('.talk-menu, .dialog').count()) { if (!(await tapIf(/^(会話を終える|言わない|聞き流す|断る|閉じる|OK|わかった)$/))) { const d = page.locator('.dialog .choices button'); if (await d.count()) await touch(d.last()); } } await page.waitForTimeout(250); }
     await page.waitForTimeout(1800); await shot('reveal');

@@ -803,9 +803,11 @@ async function runAssembly(): Promise<void> {
   const slot = assemblySlot(s);
   save();
   await G.ui.playMatch(slot);
-  finishAssembly(s);
+  const order = finishAssembly(s);
   asmScreenOff();
   save();
+  // 最終順位を全員の一覧で発表してから、交流の自由時間へ（本人の指示 2026-11-29）
+  await G.ui.rankingScreen({ title: t('asm.rankTitle'), ranking: order, scores: engineOf('asm').scores(slot.state), cut: 0, cutLabel: '', notes: [t('asm.prioNote')] });
   Sound.se('gong');
   await alertDialog(t('asm.afterTitle'), t('asm.afterText'), t('common.next'), true);
   showField(true);

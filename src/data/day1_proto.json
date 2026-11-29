@@ -80,7 +80,7 @@
         "white": 2
       }
     ],
-    "consultSec": 60,
+    "consultSec": 180,
     "defaultGate": "white"
   }
 }

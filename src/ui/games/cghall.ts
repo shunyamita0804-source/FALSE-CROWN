@@ -68,6 +68,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const live = () => st().phase === 'talk' && st().round === round;
   /** 締切の前の催促（未選択の時だけ、1 ラウンドに 1 度音と知らせを出す） */
   let urged = false;
+  /** このラウンドに話しかけに来た回数（多すぎると歩けない。2026-11-29 本人の指摘） */
+  let came = 0;
   const offersNow = () => st().offers.filter((o) => o.round === round);
   /** まだ届けていない、NPC から主人公への話 */
   const toHero = (npc: CharId) => offersNow().filter((o) => o.from === npc && o.to.includes('hero') && !o.delivered);
@@ -107,9 +109,11 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const wait = new Set(CG.waiting?.(st()) ?? []);
     for (const id of npcs) {
       if (!wait.has(id) || (s.actors[id].busyUntil ?? 0) > s.simTime) continue;
-      const min = 10_000 + (hashOf(id) % 13) * 1000;
+      // 決める時刻は開始までの長さに合わせて伸ばす（60 秒の時の 10〜22 秒を、180 秒なら 30〜66 秒に）
+      const k = Math.max(1, (CG.stage(st()).time ?? 60_000) / 60_000);
+      const min = (10_000 + (hashOf(id) % 13) * 1000) * k;
       if (el < min) continue;
-      if (el < min + 12_000 && (toNpc(id).length || toHero(id).length)) continue;
+      if (el < min + 12_000 * k && (toNpc(id).length || toHero(id).length)) continue;
       // 準備完了の前に、聞いた話と約束を材料に考え直して確定する
       const mv = think(id);
       if (mv.t === 'final') npcMove(id, mv);
@@ -134,9 +138,13 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if ((a.busyUntil ?? 0) > s.simTime) { if (a.step) moveActor(s, a, dt, speedOf(id)); continue; }
       let goal: { x: number; y: number } | null = null;
       let faceTo: { x: number; y: number } | null = null;
-      if (toHero(id).length) {
-        goal = { x: hero.x + (a.pos.x <= hero.x ? -1 : 1), y: hero.y };
+      if (toHero(id).length && came < MAX_APPROACH) {
         faceTo = hero;
+        // 主人公が歩いている間は、近くでは追いかけない（前に回り込んで道をふさがない）。止まったら、横へ来る
+        const h = s.actors.hero;
+        const d = Math.abs(a.pos.x - hero.x) + Math.abs(a.pos.y - hero.y);
+        if ((h.step || h.moving) && d <= 4) { if (!a.step) { a.path = []; a.pos.dir = dirTo(a.pos.x, a.pos.y, hero.x, hero.y); } moveActor(s, a, dt, speedOf(id)); continue; }
+        goal = { x: hero.x + (a.pos.x <= hero.x ? -1 : 1), y: hero.y };
       } else {
         const o = toNpc(id)[0];
         if (o) {
@@ -187,7 +195,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!live()) return null;
     // まだ門を選んでいない主人公には、締切の前は話しかけに来ない（選ぶ時間を会話でふさがない。2026-11-29 実機の指摘）
     if (!view().myPick && ui.elapsed() > (CG.stage(st()).time ?? 60_000) - NO_TALK_BEFORE_END) return null;
-    for (const id of npcs) if (toHero(id).length && (s.actors[id].busyUntil ?? 0) <= s.simTime && nearHero(id, 2)) return id;
+    if (came >= MAX_APPROACH) return null;
+    for (const id of npcs) if (toHero(id).length && (s.actors[id].busyUntil ?? 0) <= s.simTime && nearHero(id, 2)) { came++; return id; }
     return null;
   };
 
@@ -300,9 +309,9 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     // 「門を選ぶ」は相談の間ずっと帯の主なボタン（2026-11-29 実機の指摘：選ぶ画面への道が分かりにくかった）
     screenLabel: t('cg.pickBtn'),
     screenPrimary: true,
-    // 始めの 12 秒は話しかけに来ない（まず門を選べる）。会話の後も 8 秒あける
-    quietStart: 12_000,
-    quietGap: 8_000,
+    // 始めの 20 秒は話しかけに来ない（まず門を選べる）。会話の後も 15 秒あける。1 ラウンドに来るのは MAX_APPROACH 回まで
+    quietStart: 20_000,
+    quietGap: 15_000,
     pick: () => {
       const g = view().myPick;
       return { label: t('cg.pickChip', { gate: g ? gateName(g) : t('cg.pickNone') }), cls: g ? `g-${g}` : 'none' };
@@ -329,7 +338,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const lines: string[] = [];
       const left = (CG.stage(st()).time ?? 60_000) - ui.elapsed();
       if (!v.myPick && left > URGE_MS) lines.push(t('cg.noteNone'));
-      for (const id of npcs) if (toHero(id).length) lines.push(t('cg.coming', { name: shortName(s, id) }));
+      if (came < MAX_APPROACH) for (const id of npcs) if (toHero(id).length) lines.push(t('cg.coming', { name: shortName(s, id) }));
       const pr = v.promises.filter((p) => p.round === round);
       if (pr.length) lines.push(t('cg.notePromises', { n: pr.length }));
       return lines;
@@ -345,6 +354,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
 }
 
+/** 1 ラウンドに NPC が話しかけに来る回数の上限（ほかの話は、こちらから話しかければ「答える」で聞ける） */
+const MAX_APPROACH = 3;
 /** 未選択の時に催促を始める残り時間 */
 const URGE_MS = 15_000;
 /** 未選択の主人公に話しかけに来なくなる、締切までの時間 */

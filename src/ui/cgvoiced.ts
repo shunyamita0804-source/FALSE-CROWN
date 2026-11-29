@@ -13,7 +13,7 @@ import { Sound } from '../audio/audio';
 import { gateName } from '../core/day1proto';
 import { ALL_IDS } from '../data/characters';
 import { t } from '../i18n/i18n';
-import { CG_CONF, GATES, capOf, ptsOf, type Gate, type RoundConf } from '../matches/cg';
+import { CG_CONF, GATES, capOf, durJa, ptsOf, type Gate, type RoundConf } from '../matches/cg';
 import { face } from './art';
 import { button, h } from './dom';
 import { focus as vtFocus, type TutCtx, type VoicedGuide } from './voicetut';
@@ -198,7 +198,7 @@ export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
         build: () => {
           const card = (k: string, big: string, small: string) => h('div', { class: 'tg-fact cgv-fact', 'data-f': k }, h('b', null, big), h('small', null, small));
           const el = h('div', { class: 'tg-facts vt-facts cgv-facts' },
-            card('talk', `${CG_CONF.consultSec}秒`, t('vt.cg.fTalk')),
+            card('talk', t('vt.cg.startIn', { t: durJa(CG_CONF.consultSec) }), t('vt.cg.fTalk')),
             card('promise', '？', t('vt.cg.fPromise')),
             card('self', '1', t('vt.cg.fSelf')));
           return { el, cues: [{ at: 0.02, run: () => focus(el, '[data-f="talk"]') }, { at: 0.36, run: () => focus(el, '[data-f="promise"]') }, { at: 0.7, run: () => focus(el, '[data-f="self"]') }] };

@@ -39,7 +39,7 @@ import { isLegacyLayout } from '../story/backgames';
 import { playVoice, resetVoiceHistory, voiceClip } from '../audio/voice';
 import { introLine } from '../core/introduction';
 import { bgUrl, bust, emblemUrl, face, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
-import { alertDialog, append, button, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Child, type Layer } from './dom';
+import { alertDialog, append, button, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
 
 const GUIDE = Object.fromEntries((guideJson as { id: string; goal: string; practice: string; attention: string }[]).map((g) => [g.id.toLowerCase(), g]));
 
@@ -178,7 +178,7 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       name.style.display = who ? '' : 'none';
       name.textContent = who;
       text.className = `dlg-text${l.speaker === 'narrator' ? ' narration' : ''}`;
-      text.textContent = l.text;
+      setRichText(text, l.text);
     };
     const next = () => {
       Sound.se('click');

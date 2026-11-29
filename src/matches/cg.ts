@@ -26,6 +26,8 @@ export const CAPPED: Gate[] = ['red', 'blue'];
 export interface RoundConf { red: { cap: number; pts: number }; blue: { cap: number; pts: number }; white: number }
 export const CG_CONF = PROTO.gate;
 export const CG_ROUNDS = CG_CONF.rounds.length;
+/** 秒を「3分」「45秒」「1分30秒」の形に */
+export const durJa = (sec: number) => (sec >= 60 ? `${Math.floor(sec / 60)}分${sec % 60 ? `${sec % 60}秒` : ''}` : `${sec}秒`);
 export const CONSULT_MS = CG_CONF.consultSec * 1000;
 export const DEFAULT_GATE = CG_CONF.defaultGate as Gate;
 
@@ -600,8 +602,8 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
     `全 ${CG_ROUNDS} ラウンド。各ラウンドで、赤・青・白の門のどれか 1 つを秘密に選びます。`,
     '赤と青には定員があります。選んだ人数が定員以内なら、選んだ一人ずつが門の点数を得ます（山分けではありません）。',
     '定員を超えると、その門を選んだ全員が 0 点です。白は人数の制限が無く、一人ずつ白の点数を得ます。',
-    '各ラウンドの定員と点数は、相談の前に公開されます。そのラウンドの間は変わりません。',
-    `相談の時間（${CG_CONF.consultSec} 秒）：ホールを歩き、参加者と話せます。行き先を聞く・協力を提案する・別の門を勧める、ができます。約束しても行動は強制されません。`,
+    '各ラウンドの定員と点数は、ホールに入る前に公開されます。そのラウンドの間は変わりません。',
+    `${durJa(CG_CONF.consultSec)}後に開始：それまでホールを歩き、参加者と話せます。行き先を聞く・協力を提案する・別の門を勧める、ができます。約束しても行動は強制されません。`,
     'ホールのスクリーンを調べると、門を選ぶ画面が開きます。選んだ門は締切まで何度でも変えられ、画面を閉じても残ります。',
     `締切までに選ばなかった人は「${DEFAULT_GATE === 'white' ? '白' : DEFAULT_GATE}」になります。全員の準備が整えば、締切を待たずに進みます。`,
     '締切で全員の選択が確定してから、スクリーンで一斉に公開します。公開の途中で変えることはできません。',
@@ -654,7 +656,7 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
     if (s.phase === 'done') return { label: '終了' };
     if (s.phase === 'brief') return { label: `${n}　条件` };
     if (s.phase === 'reveal') return { label: `${n}　公開` };
-    return { label: `${n}　相談`, time: CONSULT_MS, hall: true };
+    return { label: `${n}　開始まで`, time: CONSULT_MS, hall: true };
   },
   validate(s, p, m) {
     if (!m || s.phase === 'done' || !s.players.includes(p)) return false;
