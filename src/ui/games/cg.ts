@@ -1,0 +1,209 @@
+/**
+ * クラウン・ゲート（試作）の画面。文字より、門・顔・人数・得点と演出で分かるようにする。
+ * - 条件：3 つの門（定員と一人の得点）を大きく。全 5 ラウンドの条件の帯。
+ * - 相談（ホールのスクリーンから開く）：門を選ぶ（締切まで変えられる、閉じても残る）、約束の図、このラウンドに聞いた話。
+ * - 公開：全員の顔が各門へ動き、人数と定員、得点が出る。続けて累計の順位。
+ * - 終了：最終順位（同点は優先順位の印）。
+ */
+import { G } from '../../app/game';
+import { Sound } from '../../audio/audio';
+import { applyGateSocial, gateLine, gateName } from '../../core/day1proto';
+import type { CharId, NpcId } from '../../data/characters';
+import { t } from '../../i18n/i18n';
+import { CG_ROUNDS, DEFAULT_GATE, GATES, capOf, ptsOf, type CgMove, type CgPromise, type CgState, type CgView, type Gate, type RoundConf } from '../../matches/cg';
+import { face } from '../art';
+import { button, h, type Child } from '../dom';
+import type { MatchUi } from '../matchui';
+
+interface Local { reveal?: HTMLElement; revealRound?: number; revealDone?: boolean }
+
+/** 門の札（条件） */
+export function gateCard(c: RoundConf, g: Gate, opts: { big?: boolean; picked?: boolean; onPick?: () => void; count?: number; over?: boolean } = {}): HTMLElement {
+  const cap = capOf(c, g);
+  const kids: Child[] = [
+    h('div', { class: 'cg-gname' }, gateName(g)),
+    h('div', { class: 'cg-cap' }, h('small', null, t('cg.cap')), h('b', null, cap === Infinity ? '∞' : t('cg.capN', { n: cap }))),
+    h('div', { class: 'cg-pts' }, h('small', null, t('cg.each')), h('b', null, `${ptsOf(c, g)}`), h('small', null, t('cg.ptsUnit'))),
+  ];
+  if (opts.count !== undefined) kids.push(h('div', { class: `cg-count${opts.over ? ' over' : ''}` }, cap === Infinity ? `${opts.count}` : `${opts.count} / ${cap}`, opts.over ? h('span', { class: 'cg-x' }, t('cg.over')) : null));
+  if (opts.picked) kids.push(h('div', { class: 'cg-mine' }, face('hero'), h('small', null, t('cg.myPick'))));
+  const el = h(opts.onPick ? 'button' : 'div', { class: `cg-gate g-${g}${opts.big ? ' big' : ''}${opts.picked ? ' picked' : ''}${opts.over ? ' over' : ''}`, type: opts.onPick ? 'button' : undefined, 'data-gate': g }, kids);
+  if (opts.onPick) el.addEventListener('click', opts.onPick);
+  return el;
+}
+
+/** 全 5 ラウンドの条件の帯（今のラウンドを強調） */
+function roundStrip(v: CgView): HTMLElement {
+  return h('div', { class: 'cg-strip' }, v.conf.map((c, i) => h('div', { class: `cg-strip-r${i === v.round ? ' now' : i < v.round ? ' past' : ''}` },
+    h('small', null, t('cg.roundShort', { n: i + 1 })),
+    h('span', { class: 'g-red' }, `${c.red.cap}/${c.red.pts}`), h('span', { class: 'g-blue' }, `${c.blue.cap}/${c.blue.pts}`), h('span', { class: 'g-white' }, `∞/${c.white}`))));
+}
+
+/** 累計の順位（顔と点）。同点で優先順位によって分かれた所に印 */
+function standings(v: CgView, ui: MatchUi, gains?: Record<string, number>): HTMLElement {
+  const me = v.self as CharId;
+  // 始まる前（全員 0 点）は、優先の印を全員に付けても読めないので出さない
+  const started = v.rows.some((r) => r.total > 0);
+  return h('div', { class: 'cg-rank' }, v.rows.map((r) => h('div', { class: `cg-rankrow${r.id === me ? ' me' : ''}` },
+    h('span', { class: 'no' }, String(r.rank)), face(r.id), h('span', { class: 'nm' }, ui.name(r.id)),
+    r.byPriority && started ? h('span', { class: 'cg-prio', title: t('cg.prioTip') }, t('cg.prio')) : null,
+    gains ? h('span', { class: `cg-gain${gains[r.id] ? '' : ' zero'}` }, `+${gains[r.id] ?? 0}`) : null,
+    h('b', null, String(r.total)))));
+}
+
+/** 約束の図：人の顔 → 門の色、承諾の状態、公開後は守ったか */
+export function promiseDiagram(v: CgView, ui: MatchUi, round = v.round): HTMLElement | null {
+  const list = v.promises.filter((p) => p.round === round);
+  if (!list.length) return null;
+  const mark = (p: CgPromise, m: CharId) => {
+    if (p.kept) {
+      const agreed = m === p.from || p.replies[m] === 'yes';
+      if (!agreed) return h('span', { class: 'cg-st no' }, '—');
+      return h('span', { class: `cg-st ${p.kept[m] ? 'kept' : 'broken'}` }, p.kept[m] ? t('cg.kept') : t('cg.broken'));
+    }
+    if (m === p.from) return h('span', { class: 'cg-st from' }, t('cg.proposer'));
+    const r = p.replies[m];
+    return h('span', { class: `cg-st ${r}` }, r === 'yes' ? '✓' : r === 'no' ? '✕' : '…');
+  };
+  return h('div', { class: 'cg-promises' }, h('h4', null, t('cg.promises')), list.map((p) => h('div', { class: 'cg-promise' },
+    Object.keys(p.terms).map((m) => h('div', { class: 'cg-term' }, face(m), h('span', { class: 'nm' }, ui.name(m as CharId)), h('span', { class: 'cg-arrow' }, '→'), h('span', { class: `cg-dot g-${p.terms[m]}` }, gateName(p.terms[m])), mark(p, m as CharId))))));
+}
+
+/** このラウンドに聞いた話（顔と門。確かではない） */
+function heardBox(v: CgView, ui: MatchUi): HTMLElement | null {
+  const list = v.heard.filter((x) => x.round === v.round);
+  if (!list.length) return null;
+  return h('div', { class: 'cg-heard' }, h('h4', null, t('cg.heard')), list.map((x) => h('div', { class: 'cg-heardrow' },
+    face(x.from), h('span', { class: 'nm' }, ui.name(x.from)),
+    h('small', { class: 'dim' }, t(`cg.heard.${x.kind}`)),
+    x.gate && x.gate !== 'secret' ? h('span', { class: `cg-dot g-${x.gate}` }, gateName(x.gate)) : h('span', { class: 'dim' }, t(x.gate === 'secret' ? 'cg.secret' : 'cg.undecided')),
+    v.record[x.from] && v.record[x.from].said > v.record[x.from].matched ? h('span', { class: 'cg-warn', title: t('cg.mismatchTip') }, t('cg.mismatch', { n: v.record[x.from].said - v.record[x.from].matched })) : null)), h('div', { class: 'dim small' }, t('cg.heardNote')));
+}
+
+/** 公開の演出：顔が各門へ動く。演出の前に全員の選択は確定している（view.history の最新） */
+function revealView(v: CgView, ui: MatchUi, L: Local): HTMLElement {
+  const round = v.history.length - 1;
+  if (L.reveal && L.revealRound === round) return L.reveal;
+  const res = v.history[round];
+  const c = v.conf[round];
+  const me = v.self as CharId;
+  const cols = Object.fromEntries(GATES.map((g) => [g, h('div', { class: 'cg-col-faces' })])) as unknown as Record<Gate, HTMLElement>;
+  const heads = Object.fromEntries(GATES.map((g) => [g, h('div', { class: 'cg-col-head' })])) as unknown as Record<Gate, HTMLElement>;
+  const pool = h('div', { class: 'cg-pool' });
+  const chips = new Map<CharId, HTMLElement>();
+  for (const p of v.players) {
+    const el = h('div', { class: `cg-chip${p === me ? ' me' : ''}` }, face(p), h('span', { class: 'nm' }, ui.name(p)), h('b', { class: 'cg-chip-gain' }));
+    chips.set(p, el);
+    pool.append(el);
+  }
+  // 次へのボタンは題の横（表が長くても、画面の外へ出ない）
+  const nextSlot = h('div', { class: 'cg-reveal-next' });
+  const board = h('div', { class: 'cg-reveal' },
+    h('div', { class: 'cg-reveal-head' }, h('div', { class: 'cg-big' }, t('cg.revealTitle', { n: round + 1 })), nextSlot),
+    pool,
+    h('div', { class: 'cg-cols' }, GATES.map((g) => h('div', { class: `cg-col g-${g}` }, gateCard(c, g, { picked: res.picks[me] === g }), heads[g], cols[g]))));
+  const after = h('div', { class: 'cg-after' });
+  const wrap = h('div', { class: 'cg-revealwrap' }, board, after);
+  L.reveal = wrap;
+  L.revealRound = round;
+  L.revealDone = false;
+  // 少しずつ門へ動かす（FLIP：今の位置を測ってから移し、差分を元に戻してから消す）
+  const order = [...v.players].sort((a, b) => GATES.indexOf(res.picks[a]) - GATES.indexOf(res.picks[b]) || v.players.indexOf(a) - v.players.indexOf(b));
+  let i = 0;
+  const step = () => {
+    if (!wrap.isConnected && i > 0) return;
+    const p = order[i++];
+    if (!p) { finish(); return; }
+    const el = chips.get(p)!;
+    const first = el.getBoundingClientRect();
+    cols[res.picks[p]].append(el);
+    const last = el.getBoundingClientRect();
+    el.style.transform = `translate(${first.left - last.left}px, ${first.top - last.top}px)`;
+    el.getBoundingClientRect();
+    el.classList.add('moving');
+    el.style.transform = '';
+    Sound.se('chip');
+    const n = cols[res.picks[p]].children.length;
+    const cap = capOf(c, res.picks[p]);
+    heads[res.picks[p]].textContent = cap === Infinity ? `${n}` : `${n} / ${cap}`;
+    heads[res.picks[p]].classList.toggle('over', n > cap);
+    setTimeout(step, 150);
+  };
+  const finish = () => {
+    for (const g of GATES) {
+      if (res.over[g]) { cols[g].parentElement!.classList.add('over'); heads[g].append(h('span', { class: 'cg-x' }, t('cg.overAll'))); }
+    }
+    for (const p of v.players) {
+      const el = chips.get(p)!;
+      const gEl = el.querySelector('.cg-chip-gain')!;
+      gEl.textContent = `+${res.gain[p]}`;
+      el.classList.toggle('zero', !res.gain[p]);
+      if (res.auto.includes(p)) el.append(h('small', { class: 'cg-auto' }, t('cg.auto')));
+    }
+    Sound.se(res.over.red || res.over.blue ? 'error' : 'result');
+    // 一言の反応（自分と話した人、約束の相手から最大 3 人）
+    const s = G.state!;
+    applyGateSocial(s, ui.slot.state as CgState);
+    const talkers = new Set<CharId>();
+    for (const pr of v.promises.filter((x) => x.round === round)) for (const m of Object.keys(pr.terms)) if (m !== me) talkers.add(m as CharId);
+    for (const hd of v.heard.filter((x) => x.round === round)) talkers.add(hd.from);
+    const lines: Child[] = [];
+    for (const q of [...talkers].slice(0, 3)) {
+      const pr = v.promises.find((x) => x.round === round && q in x.terms && me in x.terms);
+      const heroBroke = pr && (pr.from === me || pr.replies[me] === 'yes') && (pr.from === q || pr.replies[q] === 'yes') && res.picks[me] !== pr.terms[me];
+      const key = heroBroke ? 'r_broken' : pr && (pr.from === q || pr.replies[q] === 'yes') && res.picks[me] === pr.terms[me] ? 'r_kept' : res.over[res.picks[q]] ? 'r_over' : res.picks[q] === 'white' ? 'r_white' : 'r_gain';
+      lines.push(h('div', { class: 'cg-react' }, face(q), h('span', null, `「${gateLine(q, key, {}, round)}」`)));
+    }
+    after.append(h('div', { class: 'cg-after-row' }, h('div', { class: 'cg-reacts' }, lines, promiseDiagram(v, ui, round)), standings({ ...v }, ui, res.gain)));
+    L.revealDone = true;
+    if (v.self !== 'spectator' && !v.ready[me]) nextSlot.append(h('div', { class: 'row', style: 'justify-content:center' }, button(round >= CG_ROUNDS - 1 ? t('cg.toFinal') : t('cg.next', { n: round + 2 }), () => { nextSlot.replaceChildren(h('div', { class: 'dim small' }, t('cg.waitOthers'))); ui.submit({ t: 'ready' } satisfies CgMove); }, { kind: 'primary', autofocus: true })));
+  };
+  setTimeout(step, 500);
+  // 演出を飛ばす
+  board.addEventListener('dblclick', () => { while (i < order.length) { const p = order[i++]; cols[res.picks[p]].append(chips.get(p)!); } });
+  return wrap;
+}
+
+export function renderCg(v: CgView, ui: MatchUi): { main: Child; side: Child } {
+  const L = ui.local as Local;
+  const me = v.self as CharId;
+  const player = v.self !== 'spectator';
+  const c = v.conf[v.round];
+
+  if (v.phase === 'brief') {
+    return {
+      main: h('div', { class: 'cg-brief' },
+        h('div', { class: 'cg-big' }, t('cg.roundN', { n: v.round + 1, max: v.rounds })),
+        h('div', { class: 'cg-gates' }, GATES.map((g) => gateCard(c, g, { big: true }))),
+        h('div', { class: 'cg-keys' }, h('span', { class: 'cg-key ok' }, t('cg.keyOk')), h('span', { class: 'cg-key ng' }, t('cg.keyNg')), h('span', { class: 'cg-key' }, t('cg.keyWhite'))),
+        roundStrip(v),
+        player && !v.ready[me] ? button(t('cg.toTalk', { n: Math.round((ui.engine.stage(ui.slot.state).time ?? 60_000) / 1000) || 60 }), () => ui.submit({ t: 'ready' } satisfies CgMove), { kind: 'primary', autofocus: true }) : h('div', { class: 'dim' }, t('cg.waitOthers'))),
+      side: standings(v, ui),
+    };
+  }
+
+  if (v.phase === 'reveal') return { main: revealView(v, ui, L), side: null };
+
+  if (v.phase === 'done') {
+    return {
+      main: h('div', { class: 'cg-final' }, h('div', { class: 'cg-big' }, t('cg.final')), h('div', { class: 'dim small' }, t('cg.finalNote')), standings(v, ui)),
+      side: null,
+    };
+  }
+
+  // 相談（ホールのスクリーン）：門を選ぶ。選択は締切まで変えられ、画面を閉じても残る
+  const pick = (g: Gate) => { Sound.se('chip'); ui.submit({ t: 'pick', gate: g } satisfies CgMove); };
+  const inbox = player && !ui.hallMode ? v.inbox : [];
+  const main = h('div', { class: 'cg-talk' },
+    h('div', { class: 'cg-talk-head' }, h('b', null, t('cg.roundN', { n: v.round + 1, max: v.rounds })), h('span', { class: 'dim' }, v.myPick ? t('cg.pickedNote') : t('cg.defaultNote', { gate: gateName(DEFAULT_GATE) }))),
+    h('div', { class: 'cg-gates' }, GATES.map((g) => gateCard(c, g, { big: true, picked: v.myPick === g, onPick: player ? () => pick(g) : undefined }))),
+    h('div', { class: 'cg-talk-low' }, promiseDiagram(v, ui), heardBox(v, ui)),
+    inbox.length ? h('div', { class: 'cg-inbox' }, inbox.map((o) => h('div', { class: 'row', style: 'gap:8px' }, face(o.from), h('span', null, o.kind === 'ask' ? gateLine(o.from, 'ask_q') : o.kind === 'suggest' ? gateLine(o.from, 'suggest_q', { gate: gateName(o.gate!) }) : gateLine(o.from, 'propose_q')),
+      button('✓', () => ui.submit({ t: 'reply', offer: o.id, yes: true, answer: o.kind === 'ask' ? v.myPick : undefined } satisfies CgMove), { small: true }),
+      button('✕', () => ui.submit({ t: 'reply', offer: o.id, yes: false, answer: o.kind === 'ask' ? 'secret' : undefined } satisfies CgMove), { small: true })))) : null,
+    ui.hallMode
+      ? h('div', { class: 'row', style: 'justify-content:center' }, button(t('mk.backToHall'), () => ui.hallBack?.(), { kind: 'primary' }))
+      : player && !v.ready[me] ? h('div', { class: 'row', style: 'justify-content:center' }, button(t('cg.readyBtn'), () => ui.submit({ t: 'ready' } satisfies CgMove), { kind: 'primary' })) : null);
+  void (null as unknown as NpcId);
+  return { main, side: standings(v, ui) };
+}

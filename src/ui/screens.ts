@@ -593,7 +593,7 @@ export function rulesScreen(matchId: string, opts: { prison: boolean }): Promise
   // v11 の競技は、図と練習で段階的に説明する
   // 音声付きの説明がある競技は、説明の声が最初に名前を言うので重ねない
   if (!(matchId in VOICED)) announce('rules');
-  if (hasGuide(matchId)) return tutorialScreen(matchId, { cutNote: t(opts.prison ? 'rules.prisonCut' : 'rules.mainCut', { n: scheduleFor(G.state?.day ?? 1).prison }), scene: sceneFor(matchId) });
+  if (hasGuide(matchId)) return tutorialScreen(matchId, { cutNote: matchId === 'asm' ? t('asm.prioNote') : t(opts.prison ? 'rules.prisonCut' : 'rules.mainCut', { n: scheduleFor(G.state?.day ?? 1).prison }), scene: sceneFor(matchId) });
   const eng = MATCHES[matchId];
   const g = GUIDE[matchId];
   return new Promise((resolve) => {

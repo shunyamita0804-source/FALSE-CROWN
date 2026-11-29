@@ -1,0 +1,157 @@
+/**
+ * DAY1 試作（docs/day1_proto.md）の進行の部品。描画から独立。
+ *
+ * 自己紹介 → アセンブル・テスト（個人 3 ラウンド）→ 最終順位の発表 → 交流の自由時間 → クラウン・ゲートのルール説明・本戦
+ * → 今までの結果・報酬・棟分け。
+ *
+ * - 試作は開発者メニューから始めた大会だけ（state.flags.proto === 'day1'）。本番の日程・抽選には入れない。
+ * - アセンブル・テストの最終順位は state.tiePriority に残し、大会中の同点時の優先順位に使う（いまはクラウン・ゲートだけ。
+ *   ほかの競技への適用は、競技ごとの引き分けの決まりとの関係を本人が決めてから。docs/day1_proto.md の「同点処理の洗い出し」）。
+ * - テストの成績は「パズルの実績」として全員に公開する。全競技の強さ・信用・交渉力が分かった扱いにはしない。
+ */
+import LINES from '../data/gate_lines.json';
+import type { CharId, NpcId } from '../data/characters';
+import { NPC_BY_ID } from '../data/characters';
+import { t } from '../i18n/i18n';
+import { ASM_ENGINE, type AsmState } from '../matches/asm';
+import { GATES, membersOf, type CgState, type Gate } from '../matches/cg';
+import { newSlot } from './runner';
+import { activeDeals, adjustRel, aliveIds, fact, nameOf, publish } from './state';
+import type { GameState, MatchSlot } from './types';
+
+type LineKey = keyof (typeof LINES)['generic'];
+const TABLE = LINES as unknown as Record<string, Partial<Record<LineKey, string[]>>>;
+
+export const isProto = (s: GameState | null | undefined) => s?.flags.proto === 'day1';
+
+export const gateName = (g: Gate) => t(`cg.gate.${g}`);
+
+/** 人物の台詞（無ければ共通）。{gate} などを埋める */
+export function gateLine(who: CharId, key: LineKey | string, vars: Record<string, string | number> = {}, pick = 0): string {
+  const k = key as LineKey;
+  const list = TABLE[who]?.[k] ?? TABLE.generic[k] ?? [''];
+  const raw = list[Math.abs(pick) % list.length];
+  return raw.replace(/\{(\w+)\}/g, (_, x: string) => String(vars[x] ?? ''));
+}
+
+// ---------------- アセンブル・テスト ----------------
+
+/** テストの試合（無ければ作る）。参加は生きている全員 */
+export function assemblySlot(s: GameState): MatchSlot {
+  if (!s.assembly || s.assembly.slot.day !== s.day) s.assembly = { slot: newSlot(s, 'asm', aliveIds(s), 'main'), done: false };
+  return s.assembly.slot;
+}
+
+/** テストを終えた：最終順位を同点時の優先順位として保存し、成績を公開する（何度呼んでも 1 回だけ） */
+export function finishAssembly(s: GameState): CharId[] {
+  const a = s.assembly;
+  if (!a) return s.tiePriority ?? [];
+  if (a.done && s.tiePriority) return s.tiePriority;
+  const st = a.slot.state as AsmState;
+  const order = ASM_ENGINE.ranking(st).flat();
+  s.tiePriority = order;
+  a.done = true;
+  const rows = ASM_ENGINE.view(st, 'spectator').rows;
+  publish(s, {
+    kind: 'result',
+    text: `アセンブル・テストの順位（パズルの実績）：${order.map((id, i) => `${i + 1}.${nameOf(s, id)}`).join(' ')}`,
+    truth: true,
+    about: order,
+    value: 0,
+    tags: ['result', 'assembly'],
+  });
+  s.board.push({ day: s.day, text: `DAY${s.day} アセンブル・テスト　1位：${nameOf(s, order[0])}（同点時の優先順位）` });
+  fact(s, 'assembly_result', order, 'アセンブル・テストの最終順位', { order, totals: Object.fromEntries(rows.map((r) => [r.id, r.total])) });
+  return order;
+}
+
+/** テストの順位（1 から）。テスト前・試作の外は null */
+export function testRank(s: GameState, id: CharId): number | null {
+  const i = s.tiePriority?.indexOf(id) ?? -1;
+  return i >= 0 ? i + 1 : null;
+}
+
+/** その日のメインマッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
+export function mainOpts(s: GameState, matchId: string): Record<string, unknown> | undefined {
+  return matchId === 'cg' && s.tiePriority?.length ? { priority: [...s.tiePriority] } : undefined;
+}
+
+/**
+ * a から見た b の「テストの成績」の魅力（交流の自由時間だけ。-0.6〜0.6）。
+ * 成績はパズルの実績なので重みは小さい。ついて行きたい人・野心のある人は上位を好み、自立した人は気にしない。
+ * 支配欲の強い人は、自分より上の人を仲間にしたがらない（脅威として見る）。順位の近い人どうしも組みやすい。
+ * すでに多くの人から声がかかっている人は、魅力が下がる（全員が上位者へ殺到しないように）。
+ */
+export function testAppeal(s: GameState, a: CharId, b: CharId): number {
+  if (s.day !== 1 || !s.tiePriority?.length) return 0;
+  const ra = testRank(s, a);
+  const rb = testRank(s, b);
+  if (!ra || !rb) return 0;
+  const n = s.tiePriority.length;
+  const q = 1 - (rb - 1) / Math.max(1, n - 1);
+  const P = a === 'hero' ? null : NPC_BY_ID[a as NpcId]?.personality;
+  const w = P ? 0.4 + (P.followership - 50) / 100 + (P.ambition - 50) / 200 - Math.max(0, P.independence - 60) / 120 : 0.4;
+  let v = (q - 0.5) * w * 1.2;
+  if (P && P.dominance >= 70 && rb < ra) v -= 0.25;
+  if (Math.abs(ra - rb) <= 2) v += 0.1;
+  v -= popularity(s, b) * 0.22;
+  return Math.max(-0.6, Math.min(0.6, v));
+}
+
+/** b に向いている声の多さ（緩い約束の数と、いま b へ話しに向かっている人の数） */
+export function popularity(s: GameState, b: CharId): number {
+  const pledges = activeDeals(s, b).filter((d) => d.kind === 'pledge' || d.kind === 'alliance').length;
+  const coming = aliveIds(s).filter((x) => x !== b && s.actors[x].goal?.kind === 'talk' && s.actors[x].goal?.target === b).length;
+  return pledges + coming * 0.7;
+}
+
+/** 交流の自由時間の、テストの成績に触れる NPC の一言（主人公との会話） */
+export function testTalk(s: GameState, npc: NpcId): string[] {
+  const rh = testRank(s, 'hero');
+  const rn = testRank(s, npc);
+  if (!rh || !rn) return [gateLine(npc, 'test_none')];
+  const n = s.tiePriority!.length;
+  const k = s.day + rh + rn;
+  const out = [gateLine(npc, rh <= Math.ceil(n / 3) ? 'test_high' : 'test_low', { rank: rh }, k)];
+  out.push(gateLine(npc, rn <= Math.ceil(n / 2) ? 'test_mine_high' : 'test_mine_low', { rank: rn }, k));
+  out.push(gateLine(npc, 'test_caveat', {}, k));
+  return out;
+}
+
+// ---------------- クラウン・ゲートの出来事を関係へ ----------------
+
+/**
+ * 公開されたラウンドの出来事を関係へ反映する（何度呼んでも、同じ出来事は 1 回だけ）。
+ * - 約束を守った：相手を少し信じる（同じ相手とは、この競技で 1 回だけ上がる）
+ * - 約束を破った（承諾したのに別の門）：破られた側の信頼が下がり、警戒が上がる（起きた分だけ）
+ * - 聞かれて言った門と違う門へ行った：聞いた側の信頼が少し下がる
+ * 主人公も NPC も同じ決まり。
+ */
+export function applyGateSocial(state: GameState, s: CgState & { socialDone?: number; bonded?: string[] }): void {
+  const from = s.socialDone ?? 0;
+  const bonded = (s.bonded ??= []);
+  const alive = (id: CharId) => !!state.actors[id];
+  for (let r = from; r < s.history.length; r++) {
+    const picks = s.history[r].picks;
+    for (const o of s.offers.filter((x) => x.round === r)) {
+      if (o.kind === 'propose') {
+        const agreed = membersOf(o).filter((m) => m === o.from || o.replies[m] === 'yes');
+        if (agreed.length < 2) continue;
+        for (const a of agreed) for (const b of agreed) {
+          if (a === b || !alive(a) || !alive(b)) continue;
+          if (picks[b] === o.terms![b]) {
+            const key = `kept|${a}|${b}`;
+            if (!bonded.includes(key)) { bonded.push(key); adjustRel(state, a, b, { trust: 3, like: 1 }); }
+          } else adjustRel(state, a, b, { trust: -7, wary: 5, hostility: 2 });
+        }
+      }
+      if (o.kind === 'ask' && o.answer && o.answer !== 'secret' && GATES.includes(o.answer)) {
+        const q = o.to[0];
+        if (alive(o.from) && alive(q) && picks[q] !== o.answer) adjustRel(state, o.from, q, { trust: -3, wary: 2 });
+      }
+    }
+  }
+  s.socialDone = s.history.length;
+}
+
+export { assemblySlot as startAssembly };

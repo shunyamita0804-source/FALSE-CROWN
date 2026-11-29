@@ -1,0 +1,317 @@
+/**
+ * クラウン・ゲート（試作）の「会場の時間」（ui/hall.ts の競技ごとの部品）。各ラウンドの相談の 60 秒は、ホールを歩いて話す。
+ *
+ * - 会話のコマンド：行き先を聞く／協力を提案する（顔と門のボタンで、各人の門を決める。「私は赤、あなたは青」も可）／
+ *   別の門を勧める／（会話を終える は talk.ts）。NPC から持ちかけられた話があれば「持ちかけられた話に答える」。
+ * - 複数人への提案：近くにいる人を加えられる。各人がその場で答え、承諾の状態が図で分かる。
+ * - NPC は方針（誰に何を持ちかけるか）を決めた後、相手の所へ歩いて話す。主人公への話は主人公の所へ来て話しかける。
+ *   NPC 同士の話の中身は聞こえない（誰と誰が話したかは見える）。
+ * - 承諾しても行動は強制しない。NPC は聞いた話・約束を材料に、締切までに自分で考え直す。
+ * - 選択（スクリーンで選ぶ）は締切まで変えられ、閉じても残る。未選択は締切で白。
+ */
+import { G } from '../../app/game';
+import { Sound } from '../../audio/audio';
+import { gateLine, gateName } from '../../core/day1proto';
+import { buildCtx, stepNpcs } from '../../core/runner';
+import { rngOf, shortName } from '../../core/state';
+import type { MatchSlot } from '../../core/types';
+import type { CharId, NpcId } from '../../data/characters';
+import { t } from '../../i18n/i18n';
+import { canOffer, CG, GATES, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
+import { dirTo, moveActor, setPathTo, speedOf } from '../../world/sim';
+import { face } from '../art';
+import { button, choose, clear, closeLayer, h, openLayer, type Layer } from '../dom';
+import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
+import type { MatchUi } from '../matchui';
+import { promiseDiagram } from './cg';
+
+/** 協力の提案の画面：顔と門のボタンで、各人の門を決める。返り値は各人の門（やめたら null） */
+function proposeEditor(members: CharId[], extra: CharId[], name: (id: CharId) => string, init?: Record<string, Gate>): Promise<Record<string, Gate> | null> {
+  return new Promise((resolve) => {
+    let layer: Layer;
+    const terms: Record<string, Gate> = { ...(init ?? {}) };
+    const list = [...members];
+    const body = h('div', { class: 'cg-edit' });
+    const done = (v: Record<string, Gate> | null) => { closeLayer(layer); resolve(v); };
+    const draw = () => {
+      clear(body);
+      for (const m of list) {
+        body.append(h('div', { class: 'cg-edit-row' }, face(m), h('b', { class: 'nm' }, m === 'hero' ? t('cg.me') : name(m)),
+          GATES.map((g) => {
+            const b = button(gateName(g), () => { terms[m] = g; Sound.se('chip'); draw(); }, { small: true, cls: `cg-gbtn g-${g}${terms[m] === g ? ' on' : ''}` });
+            return b;
+          }),
+          m !== 'hero' && !members.includes(m) ? button('✕', () => { list.splice(list.indexOf(m), 1); delete terms[m]; draw(); }, { small: true, kind: 'ghost' }) : null));
+      }
+      const addable = extra.filter((x) => !list.includes(x));
+      const foot = h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;justify-content:center' },
+        addable.length && list.length < 4 ? button(t('cg.addPerson'), async () => {
+          const who = await choose<CharId | null>(t('cg.addPerson'), t('cg.addNote'), [...addable.map((x) => ({ label: name(x), value: x as CharId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
+          if (who) { list.push(who); draw(); }
+        }, { small: true }) : null,
+        button(t('common.cancel'), () => done(null), { kind: 'ghost' }),
+        button(t('cg.send'), () => done(Object.fromEntries(list.map((m) => [m, terms[m]]))), { kind: 'primary', disabled: !list.every((m) => terms[m]) }));
+      body.append(h('div', { class: 'dim small' }, t('cg.editNote')), foot);
+    };
+    draw();
+    layer = openLayer(h('div', { class: 'overlay' }, h('div', { class: 'panel dialog cg-edit-panel' }, h('div', { class: 'panel-title' }, t('cg.proposeTitle')), body)), { pausesClock: false, name: 'choose', onCancel: () => done(null) });
+  });
+}
+
+/** クラウン・ゲートの会場の時間の部品を作る（ラウンドごとに作り直す） */
+export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
+  const s = G.state!;
+  const st = () => slot.state as CgState;
+  const view = (p: CharId = 'hero') => CG.view(st(), p) as CgView;
+  const round = st().round;
+  const npcs = slot.players.filter((p): p is NpcId => p !== 'hero' && !!s.actors[p]?.alive);
+  const live = () => st().phase === 'talk' && st().round === round;
+  const offersNow = () => st().offers.filter((o) => o.round === round);
+  /** まだ届けていない、NPC から主人公への話 */
+  const toHero = (npc: CharId) => offersNow().filter((o) => o.from === npc && o.to.includes('hero') && !o.delivered);
+  const toNpc = (npc: CharId) => offersNow().filter((o) => o.from === npc && !o.to.includes('hero') && !o.delivered);
+  /** 考え直しが要る人（話を聞いた・約束した） */
+  const dirty = new Set<NpcId>();
+  let redo = 0;
+  const hashOf = (id: string) => { let x = round + 11; for (const c of id) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
+  const chat = new Map<NpcId, NpcId | null>();
+  const goals = new Map<NpcId, { x: number; y: number }>();
+
+  /** NPC の手を、本人の view だけで決めて出す（runner と同じ手順） */
+  const npcMove = (p: NpcId, mv: CgMove) => {
+    if (!live() || !CG.validate(st(), p, mv)) return false;
+    CG.submit(st(), p, mv);
+    return true;
+  };
+  const think = (p: NpcId): CgMove => CG.ai(view(p), buildCtx(s, p, 'cg', rngOf(s)));
+  /** 届いた話への返事など、手番の NPC を進める（会場の時間でも返事はその場で） */
+  const settle = () => { stepNpcs(s, slot); };
+  /** 考え直す：最終の門を選び直す（準備完了かどうかは変えない） */
+  const reconsider = (p: NpcId) => {
+    const mv = think(p);
+    if (mv.t === 'final' || mv.t === 'plan') npcMove(p, { t: 'pick', gate: mv.gate });
+  };
+
+  const deliver = (o: CgOffer) => {
+    if (!npcMove(o.from as NpcId, { t: 'deliver', offer: o.id })) return;
+    settle();
+    dirty.add(o.from as NpcId);
+    for (const x of o.to) if (x !== 'hero') dirty.add(x as NpcId);
+  };
+
+  const releaseDone = () => {
+    if (!ui.release || !live()) return;
+    const el = ui.elapsed();
+    const wait = new Set(CG.waiting?.(st()) ?? []);
+    for (const id of npcs) {
+      if (!wait.has(id) || (s.actors[id].busyUntil ?? 0) > s.simTime) continue;
+      const min = 10_000 + (hashOf(id) % 13) * 1000;
+      if (el < min) continue;
+      if (el < min + 12_000 && (toNpc(id).length || toHero(id).length)) continue;
+      // 準備完了の前に、聞いた話と約束を材料に考え直して確定する
+      const mv = think(id);
+      if (mv.t === 'final') npcMove(id, mv);
+      else ui.release(id);
+      dirty.delete(id);
+      if (!live()) return;
+    }
+  };
+
+  const move = (dt: number) => {
+    if (!live()) return;
+    const hero = s.actors.hero.pos;
+    releaseDone();
+    redo -= dt;
+    if (redo <= 0 && dirty.size) {
+      redo = 800;
+      for (const id of [...dirty]) { dirty.delete(id); reconsider(id); }
+    }
+    for (const id of npcs) {
+      const a = s.actors[id];
+      if (a.pos.room !== 'main_arena') continue;
+      if ((a.busyUntil ?? 0) > s.simTime) { if (a.step) moveActor(s, a, dt, speedOf(id)); continue; }
+      let goal: { x: number; y: number } | null = null;
+      let faceTo: { x: number; y: number } | null = null;
+      if (toHero(id).length) {
+        goal = { x: hero.x + (a.pos.x <= hero.x ? -1 : 1), y: hero.y };
+        faceTo = hero;
+      } else {
+        const o = toNpc(id)[0];
+        if (o) {
+          const b = s.actors[o.to[0]].pos;
+          goal = { x: b.x + (a.pos.x <= b.x ? -1 : 1), y: b.y };
+          faceTo = b;
+          if (Math.abs(a.pos.x - b.x) + Math.abs(a.pos.y - b.y) <= 1) {
+            // 複数人への提案は、最初の相手の所で、そばの人にもまとめて話したことにする
+            deliver(o);
+            chat.set(id, null);
+            a.busyUntil = s.simTime + 2500;
+            for (const x of o.to) if (x !== 'hero') s.actors[x].busyUntil = Math.max(s.actors[x].busyUntil ?? 0, s.simTime + 2500);
+            a.pos.dir = dirTo(a.pos.x, a.pos.y, b.x, b.y);
+            continue;
+          }
+        } else if (!chat.has(id)) {
+          const others = npcs.filter((x) => x !== id);
+          chat.set(id, others.length && hashOf(id) % 3 !== 0 ? others[hashOf(id) % others.length] : null);
+        } else {
+          const to = chat.get(id);
+          if (to) {
+            const b = s.actors[to].pos;
+            goal = { x: b.x + (a.pos.x <= b.x ? -1 : 1), y: b.y };
+            faceTo = b;
+            if (Math.abs(a.pos.x - b.x) + Math.abs(a.pos.y - b.y) <= 1) {
+              chat.set(id, null);
+              a.busyUntil = s.simTime + 2000;
+              a.pos.dir = dirTo(a.pos.x, a.pos.y, b.x, b.y);
+              continue;
+            }
+          }
+        }
+      }
+      if (goal) {
+        const prev = goals.get(id);
+        const at = a.pos.x === goal.x && a.pos.y === goal.y;
+        if (!at && !a.step && (!a.path.length || !prev || Math.abs(prev.x - goal.x) + Math.abs(prev.y - goal.y) > 1)) {
+          if (setPathTo(s, a, goal.x, goal.y)) goals.set(id, goal);
+          else if (faceTo) setPathTo(s, a, faceTo.x, faceTo.y + (a.pos.y <= faceTo.y ? -1 : 1));
+        }
+        if (at && !a.step && faceTo) a.pos.dir = dirTo(a.pos.x, a.pos.y, faceTo.x, faceTo.y);
+      }
+      moveActor(s, a, dt, speedOf(id));
+    }
+  };
+
+  const approach = (): NpcId | null => {
+    if (!live()) return null;
+    for (const id of npcs) if (toHero(id).length && (s.actors[id].busyUntil ?? 0) <= s.simTime && nearHero(id, 2)) return id;
+    return null;
+  };
+
+  const submit = (m: CgMove) => ui.submit(m);
+  const offerFrom = (before: number) => st().offers[before];
+  const replyLine = (o: CgOffer, who: CharId) => {
+    const tone = o.tone[who] ?? (o.replies[who] === 'yes' ? 'propose_yes' : 'propose_no');
+    if (o.kind === 'ask') {
+      const a = o.answer;
+      return a && a !== 'secret' ? gateLine(who, 'ask_say', { gate: gateName(a) }, o.id) : gateLine(who, a === 'secret' ? 'ask_secret' : 'ask_vague', {}, o.id);
+    }
+    return gateLine(who, tone, {}, o.id);
+  };
+  /** 近くにいて、提案に加えられる人 */
+  const nearby = (except: CharId[]) => npcs.filter((x) => !except.includes(x) && nearHero(x, 4));
+
+  /** 届いた提案（別案を含む）に答える */
+  const answerPropose = async (o: CgOffer, api: HallTalkApi) => {
+    api.say(gateLine(o.from, o.counter ? 'propose_counter' : 'propose_q', {}, o.id));
+    const fig = h('div', { class: 'cg-propose-fig' }, Object.keys(o.terms!).map((m) => h('div', { class: 'cg-term' }, face(m), h('span', { class: 'nm' }, m === 'hero' ? t('cg.me') : shortName(s, m as CharId)), h('span', { class: 'cg-arrow' }, '→'), h('span', { class: `cg-dot g-${o.terms![m]}` }, gateName(o.terms![m])))));
+    const ok = await choose(t('cg.proposeIn', { name: shortName(s, o.from) }), h('div', null, fig, h('div', { class: 'dim small' }, t('cg.notForced'))), [
+      { label: t('cg.accept'), value: true, kind: 'primary' },
+      { label: t('cg.decline'), value: false },
+    ], { pauses: false, cancel: false });
+    if (!live() || !CG.validate(st(), 'hero', { t: 'reply', offer: o.id, yes: ok })) return;
+    submit({ t: 'reply', offer: o.id, yes: ok });
+    dirty.add(o.from as NpcId);
+    api.say(gateLine(o.from, ok ? 'propose_yes' : 'heard', {}, o.id));
+  };
+
+  /** その人から主人公への話に答える（話しかけられた時と、会話の「答える」） */
+  const answerOffers = async (npc: NpcId, api: HallTalkApi) => {
+    for (const o of toHero(npc)) deliver(o);
+    for (const o of view().inbox.filter((x) => x.from === npc)) {
+      if (!live()) return;
+      if (o.kind === 'ask') {
+        api.say(gateLine(npc, 'ask_q', {}, o.id));
+        const ans = await choose<Gate | null | 'secret'>(t('cg.askIn', { name: shortName(s, npc) }), t('cg.askInNote'), [
+          ...GATES.map((g) => ({ label: t('cg.sayGate', { gate: gateName(g) }), value: g as Gate | null | 'secret', kind: g === view().myPick ? ('primary' as const) : undefined })),
+          { label: t('cg.sayUndecided'), value: null },
+          { label: t('cg.saySecret'), value: 'secret' },
+        ], { pauses: false, cancel: 'secret' });
+        if (!live()) return;
+        submit({ t: 'reply', offer: o.id, yes: ans !== 'secret', answer: ans });
+        dirty.add(npc);
+        api.say(gateLine(npc, 'heard', {}, o.id));
+      } else if (o.kind === 'suggest') {
+        api.say(gateLine(npc, 'suggest_q', { gate: gateName(o.gate!) }, o.id));
+        const ok = await choose(t('cg.suggestIn', { name: shortName(s, npc) }), t('cg.notForced'), [{ label: t('cg.suggestOk'), value: true }, { label: t('cg.suggestNo'), value: false }], { pauses: false, cancel: false });
+        if (!live()) return;
+        submit({ t: 'reply', offer: o.id, yes: ok });
+        api.say(gateLine(npc, 'heard', {}, o.id));
+      } else await answerPropose(o, api);
+    }
+  };
+
+  const talk = (npc: NpcId): HallCommand[] => {
+    const out: HallCommand[] = [];
+    if (toHero(npc).length || view().inbox.some((o) => o.from === npc)) out.push({ label: t('cg.cmdAnswer'), icon: 'contract', run: (api) => answerOffers(npc, api) });
+    out.push({
+      label: t('cg.cmdAsk'), icon: 'rumor',
+      run: (api) => {
+        const prev = offersNow().find((o) => o.from === 'hero' && o.kind === 'ask' && o.to[0] === npc);
+        if (prev) { api.say(`${gateLine(npc, 'ask_again', {}, prev.id)}\n${replyLine(prev, npc)}`); return; }
+        const before = st().offers.length;
+        submit({ t: 'offer', kind: 'ask', to: npc });
+        const o = offerFrom(before);
+        if (o) { dirty.add(npc); api.say(replyLine(st().offers.find((x) => x.id === o.id)!, npc)); }
+      },
+    });
+    out.push({
+      label: t('cg.cmdPropose'), icon: 'alliance',
+      disabled: !canOffer(st(), 'hero', { kind: 'propose', to: [npc], terms: { hero: 'red', [npc]: 'red' } }),
+      run: async (api) => {
+        const terms = await proposeEditor(['hero', npc], nearby([npc]), (id) => shortName(s, id));
+        if (!terms || !live()) return;
+        const to = Object.keys(terms).filter((x) => x !== 'hero') as CharId[];
+        if (!canOffer(st(), 'hero', { kind: 'propose', to, terms })) { api.say(gateLine(npc, 'ask_again')); return; }
+        const before = st().offers.length;
+        submit({ t: 'offer', kind: 'propose', to, terms });
+        const o = st().offers.find((x) => x.id === offerFrom(before)?.id);
+        if (!o) return;
+        for (const x of to) dirty.add(x as NpcId);
+        Sound.se(o.to.every((x) => o.replies[x] === 'yes') ? 'confirm' : 'chip');
+        api.say(to.map((x) => `${to.length > 1 ? `${shortName(s, x)}「` : ''}${replyLine(o, x)}${to.length > 1 ? '」' : ''}`).join('\n'));
+        // 別案が出たら、その場で答える
+        for (const x of to) {
+          const c = o.counter ? st().offers.find((y) => y.id === o.counter) : null;
+          if (c && c.from === x && c.replies.hero === 'pending') await answerPropose(c, api);
+        }
+      },
+    });
+    out.push({
+      label: t('cg.cmdSuggest'),
+      disabled: !canOffer(st(), 'hero', { kind: 'suggest', to: npc, gate: 'white' }),
+      run: async (api) => {
+        const g = await choose<Gate | null>(t('cg.suggestTitle', { name: shortName(s, npc) }), t('cg.suggestNote'), [...GATES.map((x) => ({ label: gateName(x), value: x as Gate | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
+        if (!g || !live()) return;
+        const before = st().offers.length;
+        submit({ t: 'offer', kind: 'suggest', to: npc, gate: g });
+        const o = st().offers.find((x) => x.id === offerFrom(before)?.id);
+        if (o) { dirty.add(npc); api.say(replyLine(o, npc)); }
+      },
+    });
+    return out;
+  };
+
+  return {
+    title: () => CG.stage(st()).label,
+    screenLabel: t('cg.screen'),
+    notes: () => {
+      const v = view();
+      const lines: string[] = [];
+      lines.push(v.myPick ? t('cg.noteMine', { gate: gateName(v.myPick) }) : t('cg.noteNone'));
+      for (const id of npcs) if (toHero(id).length) lines.push(t('cg.coming', { name: shortName(s, id) }));
+      const pr = v.promises.filter((p) => p.round === round);
+      if (pr.length) lines.push(t('cg.notePromises', { n: pr.length }));
+      return lines;
+    },
+    move,
+    approach,
+    talk,
+    opening: (npc, api) => answerOffers(npc, api),
+    ready: () => submit({ t: 'ready' }),
+    isReady: () => !!st().ready.hero,
+    unready: () => submit({ t: 'unready' }),
+    waitingFor: () => st().players.filter((p) => p !== 'hero' && !st().ready[p]).length,
+  };
+}
+
+export { promiseDiagram };

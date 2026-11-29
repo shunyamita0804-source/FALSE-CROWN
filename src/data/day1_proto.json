@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "note": "DAY1 試作（アセンブルの順位決定テスト → 交流 → クラウン・ゲート）の数値。すべて試作用で、検収後にここを書き換えて調整する。docs/day1_proto.md",
+  "assembly": {
+    "note": "個人戦 3 ラウンド。spec は matches/poly.ts の STAGE_SPECS の番号（盤の大きさ・穴・ピース数）。limitSec は制限時間（操作できるようになってから計測）。時間は 0.1 秒単位で数え、表示・得点・順位に同じ値を使う。",
+    "rounds": [
+      {
+        "spec": 2,
+        "limitSec": 90
+      },
+      {
+        "spec": 3,
+        "limitSec": 120
+      },
+      {
+        "spec": 5,
+        "limitSec": 150
+      }
+    ],
+    "completeBase": 1000,
+    "perTenthLeft": 1,
+    "partialMax": 800
+  },
+  "gate": {
+    "note": "12 人・5 ラウンド。red/blue は定員（cap）と一人の得点（pts）、white は一人の得点（人数無制限）。定員を超えた門は、その門を選んだ全員が 0 点。山分けではない。",
+    "rounds": [
+      {
+        "red": {
+          "cap": 3,
+          "pts": 4
+        },
+        "blue": {
+          "cap": 5,
+          "pts": 2
+        },
+        "white": 1
+      },
+      {
+        "red": {
+          "cap": 5,
+          "pts": 3
+        },
+        "blue": {
+          "cap": 2,
+          "pts": 5
+        },
+        "white": 1
+      },
+      {
+        "red": {
+          "cap": 2,
+          "pts": 6
+        },
+        "blue": {
+          "cap": 6,
+          "pts": 3
+        },
+        "white": 2
+      },
+      {
+        "red": {
+          "cap": 4,
+          "pts": 5
+        },
+        "blue": {
+          "cap": 3,
+          "pts": 6
+        },
+        "white": 2
+      },
+      {
+        "red": {
+          "cap": 3,
+          "pts": 6
+        },
+        "blue": {
+          "cap": 5,
+          "pts": 4
+        },
+        "white": 2
+      }
+    ],
+    "consultSec": 60,
+    "defaultGate": "white"
+  }
+}
