@@ -536,7 +536,7 @@ export class FieldScene extends Phaser.Scene {
       const pending = isPendingLock(d.lock);
       if (d.lock && !s.flags[d.lock] && !pending) continue;
       const v = DIRS[d.dir];
-      const cx = d.tiles.reduce((a, t) => a + t.x, 0) / d.tiles.length + 0.5 + v.dx * 0.55;
+      const cx = (d.markX !== undefined ? d.markX / TILE : d.tiles.reduce((a, t) => a + t.x, 0) / d.tiles.length + 0.5) + v.dx * 0.55;
       const cy = d.tiles.reduce((a, t) => a + t.y, 0) / d.tiles.length + 0.5 + v.dy * 0.55;
       if (!pending) {
         const m = this.add.image(cx * TILE, cy * TILE, 'arrow').setDisplaySize(34, 34).setDepth(8590).setAlpha(0.75)
@@ -617,7 +617,8 @@ export class FieldScene extends Phaser.Scene {
     // 調査地点の目印
     for (const ins of inspectsOf(room, s.flags)) {
       if (ins.glow) continue;
-      const m = this.add.image((ins.x + 0.5) * TILE, (ins.y + 0.3) * TILE, 'mark').setDisplaySize(30, 30).setDepth(8600).setAlpha(0.8).setBlendMode(Phaser.BlendModes.ADD);
+      const [mx, my] = ins.mark ?? [(ins.x + 0.5) * TILE, (ins.y + 0.3) * TILE];
+      const m = this.add.image(mx, my, 'mark').setDisplaySize(30, 30).setDepth(8600).setAlpha(0.8).setBlendMode(Phaser.BlendModes.ADD);
       this.tweens.add({ targets: m, alpha: 0.25, scale: m.scale * 0.7, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.marks.push(m);
     }
