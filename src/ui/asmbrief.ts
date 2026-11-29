@@ -52,6 +52,8 @@ export async function asmBriefing(): Promise<void> {
 export async function asmBriefingEnd(): Promise<void> {
   await screenZoom(t('asm.zoomTitle'), 'out');
   G.camFocus = null;
+  // 試合の画面に切り替わるので、スクリーンの板は片付ける（試合の盤面と取り違えないように）
+  asmScreenOff();
 }
 
 /**

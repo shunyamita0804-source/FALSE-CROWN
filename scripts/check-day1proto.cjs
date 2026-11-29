@@ -102,10 +102,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await tapIf(/^始める$/); await page.waitForTimeout(800);
     for (let i = 0; i < 20 && !(await page.locator('.pb-board').count()); i++) await page.waitForTimeout(300);
     if (r === 0) {
-      await layout('asm_solve', '.pb-board, .pb-slot, .asm-timebox, .layer button');
+      await layout('asm_solve', '.layer .pb-board, .layer .pb-slot, .asm-timebox, .layer button');
       // 主人公の手（CPU と同じ考え方の解）を、指でピースを置いて入力する
       let hint = null;
-      for (let k = 0; k < 6; k++) { hint = await page.evaluate(() => window.__fcHint?.()); if (hint?.placed?.length && await page.evaluate((n) => n === window.__fcSlot.state.puzzles[window.__fcSlot.state.round].pieces.length, hint.placed.length)) break; }
+      for (let k = 0; k < 20; k++) { await page.waitForTimeout(250); hint = await page.evaluate(() => window.__fcHint?.()); if (hint?.placed?.length && await page.evaluate((n) => n === window.__fcSlot.state.puzzles[window.__fcSlot.state.round].pieces.length, hint.placed.length)) break; }
       const data = await page.evaluate((placed) => { const st = window.__fcSlot.state; const rot = (c, r) => { const norm = (a) => { const mx = Math.min(...a.map((v) => v[0])), my = Math.min(...a.map((v) => v[1])); return a.map(([x, y]) => [x - mx, y - my]).sort((p, q) => p[1] - q[1] || p[0] - q[0]); }; let o = norm(c.map((v) => [...v])); for (let i = 0; i < r; i++) o = norm(o.map(([x, y]) => [-y, x])); return o; }; return placed.map((p) => ({ ...p, c: rot(st.puzzles[st.round].pieces[p.piece], p.rot)[0] })); }, hint.placed);
       for (const pl of data) {
         await page.locator(`.pb-slot[data-piece="${pl.piece}"]`).tap(); await page.waitForTimeout(60);

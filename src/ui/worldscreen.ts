@@ -43,6 +43,8 @@ function ensure(): void {
 
 export function hideWorldScreen(): void {
   if (root) root.classList.remove('on');
+  // 中身も片付ける（実演の繰り返しを止め、試合の盤面と取り違えないように）
+  inner?.replaceChildren();
   room = '';
   shownKey = '';
 }
