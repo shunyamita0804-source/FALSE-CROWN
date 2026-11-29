@@ -104,9 +104,12 @@ export function settleBroadcast(state: GameState): Broadcast | null {
   return b;
 }
 
-/** モニターの前で観戦する時に立つ所（dining のマス。モニターは左の壁） */
+/**
+ * スクリーンの前で観戦する時に立つ所（dining のマス。スクリーンは上の壁の中央、横 35〜49 マス）。
+ * ソファの前のローテーブルの間と、壁際の通路の一部。ソファの間の予約通路（横 40〜42、縦 9 から下）には立たない。
+ */
 export const WATCH_SPOTS: readonly { x: number; y: number }[] = [
-  { x: 4, y: 5 }, { x: 5, y: 6 }, { x: 7, y: 6 }, { x: 8, y: 5 }, { x: 3, y: 6 }, { x: 9, y: 6 }, { x: 4, y: 7 }, { x: 6, y: 7 }, { x: 8, y: 7 },
+  { x: 39, y: 7 }, { x: 43, y: 7 }, { x: 39, y: 8 }, { x: 43, y: 8 }, { x: 34, y: 6 }, { x: 36, y: 6 }, { x: 38, y: 6 }, { x: 46, y: 6 }, { x: 48, y: 6 },
 ];
 
 /**

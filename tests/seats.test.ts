@@ -2,19 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { aliveIds } from '../src/core/state';
 import { eliminate, gatherAt } from '../src/core/tournament';
 import { ALL_IDS, type CharId } from '../src/data/characters';
-import { tickNpcs } from '../src/npc/brain';
+import { isMealSeat, tickNpcs } from '../src/npc/brain';
 import { furnitureOf, seatsOf, setMatchFurniture } from '../src/world/furniture';
 import { ROOMS } from '../src/world/maps';
 import { freeSeats, releaseSeat, reserveSeat, seatOf, seatTaker, sitDown, seatTile } from '../src/world/seats';
 import { collisionOf, moveActor, nearbyAction, placeIn, setPathTo } from '../src/world/sim';
 import { freshState } from './helpers';
+import { CLOCK, phaseDuration } from '../src/core/clock';
 
 const K = 'npc_02_kanzaki' as CharId;
 const M = 'npc_04_mido' as CharId;
 
 describe('席（建物改修の家具）', () => {
-  it('席の表：食堂は 12 席。ゲームホールの旧参加者卓（12 席）はふだん置かない。どの席も立つ位置へ歩いて行ける', () => {
-    expect(seatsOf('dining').length).toBe(12);
+  it('席の表：リビングは 20 席（食卓 12、ソファ 6、読書席 2）。ゲームホールの旧参加者卓（12 席）はふだん置かない。どの席も立つ位置へ歩いて行ける', () => {
+    expect(seatsOf('dining').length).toBe(20);
+    expect(seatsOf('dining').filter((q) => isMealSeat('dining', q)).length).toBe(12);
     expect(seatsOf('main_arena').filter((s) => s.role === 'player').length).toBe(0);
     const s = freshState(1);
     const bad: string[] = [];
@@ -29,16 +31,16 @@ describe('席（建物改修の家具）', () => {
     const s = freshState(2);
     placeIn(s, K, 'dining');
     placeIn(s, M, 'dining');
-    const a = reserveSeat(s, K, 'dining', 'D01')!;
-    expect(a.id).toBe('D01');
-    expect(reserveSeat(s, M, 'dining', 'D01')).toBeNull();
-    expect(seatTaker(s, 'dining', 'D01')).toBe(K);
-    reserveSeat(s, K, 'dining', 'D02');
-    expect(seatTaker(s, 'dining', 'D01')).toBeNull();
-    expect(seatOf(s, K)?.seat.id).toBe('D02');
-    expect(freeSeats(s, 'dining').length).toBe(11);
+    const a = reserveSeat(s, K, 'dining', 'dining_N1')!;
+    expect(a.id).toBe('dining_N1');
+    expect(reserveSeat(s, M, 'dining', 'dining_N1')).toBeNull();
+    expect(seatTaker(s, 'dining', 'dining_N1')).toBe(K);
+    reserveSeat(s, K, 'dining', 'dining_N2');
+    expect(seatTaker(s, 'dining', 'dining_N1')).toBeNull();
+    expect(seatOf(s, K)?.seat.id).toBe('dining_N2');
+    expect(freeSeats(s, 'dining').length).toBe(19);
     releaseSeat(s, K);
-    expect(freeSeats(s, 'dining').length).toBe(12);
+    expect(freeSeats(s, 'dining').length).toBe(20);
   });
 
   it('席の立つ位置へ歩いて着くと座り、歩き出すと立つ。部屋を出ると席が空く', () => {
@@ -84,6 +86,8 @@ describe('席（建物改修の家具）', () => {
   it('食堂へ食事に来た NPC は、空いた席に座って食べる（同じ席に 2 人座らない）。食べ終わると立つ', () => {
     const s = freshState(7);
     s.phase = 'morning';
+    // 朝食の時間帯（8:05）。食事の時間帯が終わってから着いた人は食べない（brain.ts の mealOver）
+    s.phaseLeft = phaseDuration('morning') - (CLOCK.breakfast + 5 - CLOCK.wake) * 1000;
     const npcs = aliveIds(s).filter((id) => id !== 'hero');
     npcs.forEach((id, i) => {
       placeIn(s, id, 'dining', { x: 2 + ((i * 5) % 26), y: 12 + (i % 2) });
