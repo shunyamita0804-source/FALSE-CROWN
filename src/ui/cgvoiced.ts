@@ -193,7 +193,7 @@ export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
         },
       },
       {
-        // 相談：協力も駆け引きも自由。約束は守られるとは限らない。最後は自分で選ぶ
+        // 開始までの話し合い（声 05 は 2026-11-29 本人の録り直し）：協力も駆け引きも自由。約束は守られるとは限らない。最後は自分で選ぶ
         id: 'talk', title: t('vt.cg.tTalk'),
         build: () => {
           const card = (k: string, big: string, small: string) => h('div', { class: 'tg-fact cgv-fact', 'data-f': k }, h('b', null, big), h('small', null, small));
@@ -201,7 +201,7 @@ export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
             card('talk', t('vt.cg.startIn', { t: durJa(CG_CONF.consultSec) }), t('vt.cg.fTalk')),
             card('promise', '？', t('vt.cg.fPromise')),
             card('self', '1', t('vt.cg.fSelf')));
-          return { el, cues: [{ at: 0.02, run: () => focus(el, '[data-f="talk"]') }, { at: 0.36, run: () => focus(el, '[data-f="promise"]') }, { at: 0.7, run: () => focus(el, '[data-f="self"]') }] };
+          return { el, cues: [{ at: 0.02, run: () => focus(el, '[data-f="talk"]') }, { at: 0.42, run: () => focus(el, '[data-f="promise"]') }, { at: 0.72, run: () => focus(el, '[data-f="self"]') }] };
         },
       },
       {
