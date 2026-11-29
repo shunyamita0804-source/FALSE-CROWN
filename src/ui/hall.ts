@@ -1,0 +1,168 @@
+/**
+ * 競技中の「会場の時間」（新しいメインマッチの共通の作り。本人の方針 2026-11-29）。
+ *
+ * - 競技の段階が hall の間は、競技の画面を閉じて大会競技場（ホール）を歩く。NPC も会場を動き、近づいて話しかけてくる。
+ * - 情報交換・協力の相談・取引は、その人との会話で行う（競技ごとのコマンドは HallHooks.talk）。相談室へ誘えば複数人で話せる。
+ * - ホールのスクリーンを調べると、競技の操作画面（相場や盤面）が開く。閉じれば会場へ戻る。
+ * - 制限時間は競技の段階の時間（matchui の計時）。準備完了で短縮できる。時間が来たら会話を切り上げ、操作に集中する段階へ進む。
+ * - 練習卓（大会の写し）では使わない（競技の画面だけで遊ぶ）。
+ */
+import { G } from '../app/game';
+import { Sound } from '../audio/audio';
+import type { MatchSlot } from '../core/types';
+import type { CharId, NpcId } from '../data/characters';
+import { t } from '../i18n/i18n';
+import { moveActor, speedOf } from '../world/sim';
+import { button, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, topLayer, type Layer } from './dom';
+
+/** 会話の中で使える部品（talk.ts が渡す） */
+export interface HallTalkApi {
+  /** 相手の台詞として出す */
+  say(text: string, expr?: string): void;
+  /** 会話を閉じる */
+  close(): void;
+}
+
+export interface HallCommand { label: string; icon?: string; run: (api: HallTalkApi) => void | Promise<void>; disabled?: boolean }
+
+export interface HallHooks {
+  /** 上の帯の題（例：第 2 期　相談） */
+  title(): string;
+  /** 帯の下の短い案内（届いた誘いなど）。3 行まで */
+  notes(): string[];
+  /** NPC を動かす（毎フレーム） */
+  move(dt: number): void;
+  /** NPC が主人公に話しかけに来て、着いたら会話を開く。開いたら true */
+  approach(): NpcId | null;
+  /** その NPC との会話のコマンド */
+  talk(npc: NpcId): HallCommand[];
+  /** NPC から話しかけてきた時、会話を開いた直後に出す話（申し出など） */
+  opening?(npc: NpcId, api: HallTalkApi): Promise<void>;
+  /** 相談室の入口を調べた */
+  room?(roomId: string): Promise<void>;
+  /** 準備完了（この段階の自分の操作を終える） */
+  ready(): void;
+  /** 準備完了にしているか（締切の前なら取り消して続けられる） */
+  isReady?(): boolean;
+  /** 準備完了を取り消す */
+  unready?(): void;
+  /** まだ準備完了でない、ほかの人の数 */
+  waitingFor?(): number;
+}
+
+export interface HallCtx {
+  slot: MatchSlot;
+  hooks: HallHooks;
+  /** スクリーン（競技の操作画面）を開く。閉じるまで待つ */
+  screen: () => Promise<void>;
+}
+
+let panelLayer: Layer | null = null;
+
+function closeTalkLayers(): void {
+  for (let i = 0; i < 6; i++) {
+    const top = topLayer();
+    if (!top || !['talk', 'strategyRoom', 'hallRoom', 'choose', 'confirm', 'hallScreen'].includes(top.name) || !top.onCancel) break;
+    top.onCancel();
+  }
+}
+
+/**
+ * 会場の時間を始める。over() が true になったら（時間切れ・準備完了・段階が変わった）会話を切り上げて終わる。
+ * left() は残り時間（ミリ秒）、total は段階の時間。
+ */
+export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => number; total: number; over: () => boolean; screen: () => Promise<void> }): Promise<void> {
+  const s = G.state!;
+  return new Promise((resolve) => {
+    const ctx: HallCtx = { slot, hooks, screen: opts.screen };
+    const titleEl = h('span', { class: 'strat-slot' });
+    const timeEl = h('b', { class: 'strat-time' });
+    const gauge = h('div', { class: 'strat-gauge' }, h('i'));
+    const note = h('div', { class: 'strat-note' });
+    let done = false;
+    let busyScreen = false;
+    const screenBtn = button(t('hall.screen'), async () => {
+      if (busyScreen) return;
+      busyScreen = true;
+      try { await opts.screen(); } finally { busyScreen = false; }
+    }, { small: true, cls: 'hall-screen-btn' });
+    const ready = button(t('hall.ready'), async () => {
+      if (hooks.isReady?.()) { hooks.unready?.(); render(); return; }
+      if (!(await confirmDialog(t('hall.readyTitle'), t('hall.readyText'), { ok: t('hall.readyOk'), cancel: t('common.cancel'), pauses: false }))) return;
+      hooks.ready();
+      render();
+    }, { kind: 'primary', small: true, cls: 'hall-ready' });
+    const el = h('div', { class: 'strat-panel hud-box hall-panel' }, h('div', { class: 'strat-head' }, h('span', null, t('hall.title')), titleEl, timeEl, screenBtn, ready), gauge, note);
+
+    const render = () => {
+      titleEl.textContent = hooks.title();
+      const left = Math.max(0, opts.left());
+      timeEl.textContent = fmtTime(left);
+      timeEl.classList.toggle('low', left < 10_000);
+      (gauge.firstChild as HTMLElement).style.width = `${opts.total > 0 ? Math.max(0, Math.min(1, left / opts.total)) * 100 : 0}%`;
+      const isReady = !!hooks.isReady?.();
+      (ready.firstChild as HTMLElement).textContent = t(isReady ? 'hall.unready' : 'hall.ready');
+      ready.classList.toggle('btn-primary', !isReady);
+      ready.classList.toggle('btn-secondary', isReady);
+      clear(note);
+      if (isReady) note.append(h('div', { class: 'hall-wait' }, t('hall.waiting', { n: hooks.waitingFor?.() ?? 0 })));
+      for (const l of hooks.notes().slice(0, isReady ? 2 : 3)) note.append(h('div', null, l));
+    };
+
+    const finish = () => {
+      if (done) return;
+      done = true;
+      closeTalkLayers();
+      G.cutscene = null;
+      G.hall = null;
+      G.fieldActive = false;
+      G.heroBusy = false;
+      G.ui.hudShow(false);
+      if (panelLayer) closeLayer(panelLayer);
+      panelLayer = null;
+      resolve();
+    };
+
+    G.hall = ctx;
+    G.fieldVisible = true;
+    G.fieldActive = true;
+    G.ui.hudShow(true);
+    panelLayer = openLayer(h('div', null, el), { modal: false, name: 'hallPanel' });
+    render();
+    let acc = 0;
+    /** 次に NPC が話しかけてよいまでの時間 */
+    let quiet = 1500;
+    G.cutscene = (dt: number) => {
+      if (done) return;
+      if (opts.over()) { finish(); return; }
+      if (clockPaused()) return;
+      const hero = s.actors.hero;
+      moveActor(s, hero, dt, speedOf('hero'));
+      hooks.move(dt);
+      // 話しかけに来た人：主人公が会話や画面を開いていない時だけ（開いている間は、近くで待つ）。
+      // 会話を閉じた直後は 4 秒あける（続けて話しかけられて、歩けない・スクリーンを開けない、を防ぐ）
+      const free = !topLayer() && !G.heroBusy && !busyScreen;
+      if (!free) quiet = 4000;
+      else if (quiet > 0) quiet -= dt;
+      else {
+        const npc = hooks.approach();
+        if (npc) { quiet = 4000; void G.ui.talkTo(npc, { match: slot, hallOpening: true } as never); }
+      }
+      acc += dt;
+      if (acc >= 200) { acc = 0; render(); G.ui.hudUpdate(); }
+    };
+  });
+}
+
+/** 主人公から n マス以内か */
+export function nearHero(id: CharId, n = 1): boolean {
+  const s = G.state!;
+  const a = s.actors[id].pos;
+  const b = s.actors.hero.pos;
+  return a.room === b.room && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) <= n;
+}
+
+/** 段階の終わりの効果音 */
+export function hallEndSound(): void {
+  Sound.se('gong');
+}

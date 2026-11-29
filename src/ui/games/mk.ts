@@ -41,10 +41,15 @@ function infoChips(v: MkView, g: number, ui: MatchUi): HTMLElement {
   return h('div', { class: 'mk-chips' }, out);
 }
 
+/** 会場の時間にスクリーンで作った注文の下書き（その期の注文の段階で、そのまま使う） */
+const drafts = new WeakMap<object, { period: number; q: number[] }>();
+
 function board(v: MkView, ui: MatchUi, L: Local): HTMLElement {
-  const ordering = v.phase === 'order' && !v.submitted && v.self !== 'spectator';
-  const q = (L.q ??= GOODS.map(() => 0));
-  const head = h('div', { class: 'mk-row head' }, h('span', null, t('mk.colGood')), h('span', null, t('mk.colPrice')), h('span', null, t('mk.colMove')), h('span', null, t('mk.colNet')), h('span', null, t('mk.colHold')), h('span', null, t('mk.colInfo')), h('span', null, ordering ? t('mk.colOrder') : ''));
+  const draft = ui.hallMode && v.phase === 'talk' && v.self !== 'spectator';
+  const ordering = (v.phase === 'order' && !v.submitted && v.self !== 'spectator') || draft;
+  const saved = drafts.get(ui.slot.state as object);
+  const q = (L.q ??= saved && saved.period === v.period ? [...saved.q] : GOODS.map(() => 0));
+  const head = h('div', { class: 'mk-row head' }, h('span', null, t('mk.colGood')), h('span', null, t('mk.colPrice')), h('span', null, t('mk.colMove')), h('span', null, t('mk.colNet')), h('span', null, t('mk.colHold')), h('span', null, t('mk.colInfo')), h('span', null, ordering ? t(draft ? 'mk.colDraft' : 'mk.colOrder') : ''));
   const rows = GOODS.map((_, g) => {
     const ch = v.last?.change[g] ?? 0;
     const step = (d: number) => {
@@ -52,6 +57,7 @@ function board(v: MkView, ui: MatchUi, L: Local): HTMLElement {
       next[g] = Math.max(-Math.min(MAX_ORDER, v.holdings[g]), Math.min(MAX_ORDER, next[g] + d));
       if (!affordable(v, v.coins, v.holdings, next)) { Sound.se('error'); return; }
       L.q = next;
+      drafts.set(ui.slot.state as object, { period: v.period, q: [...next] });
       Sound.se('select');
       ui.rerender();
     };
@@ -63,7 +69,7 @@ function board(v: MkView, ui: MatchUi, L: Local): HTMLElement {
       h('span', { class: 'mk-net' }, v.last ? sgn(v.last.net[g]) : '—'),
       h('span', { class: 'mk-hold' }, String(v.holdings[g])),
       infoChips(v, g, ui),
-      ordering ? h('span', { class: 'mk-step' }, button('−', () => step(-1), { small: true, cls: 'mk-minus' }), h('b', { class: q[g] > 0 ? 'up' : q[g] < 0 ? 'down' : '' }, q[g] > 0 ? t('mk.buyN', { n: q[g] }) : q[g] < 0 ? t('mk.sellN', { n: -q[g] }) : t('mk.none')), button('+', () => step(1), { small: true, cls: 'mk-plus' })) : h('span', null, v.phase === 'order' && v.submitted ? t('mk.waiting') : ''));
+      ordering ? h('span', { class: 'mk-step' }, button('−', () => step(-1), { small: true, cls: 'mk-minus' }), h('b', { class: q[g] > 0 ? 'up' : q[g] < 0 ? 'down' : '' }, q[g] > 0 ? t('mk.buyN', { n: q[g] }) : q[g] < 0 ? t('mk.sellN', { n: -q[g] }) : t('mk.none')), button('+', () => step(1), { small: true, cls: 'mk-plus' })) : h('span', null, v.phase === 'order' && v.submitted ? (v.myOrder ? (v.myOrder[g] > 0 ? t('mk.buyN', { n: v.myOrder[g] }) : v.myOrder[g] < 0 ? t('mk.sellN', { n: -v.myOrder[g] }) : t('mk.none')) : t('mk.waiting')) : ''));
   });
   return h('div', { class: 'mk-board' }, head, ...rows);
 }
@@ -161,6 +167,14 @@ function talkPanel(v: MkView, ui: MatchUi, L: Local): Child[] {
   return out;
 }
 
+/** この期に受け取った情報（見せてもらった札、言われた話）。会場で聞いた話を、操作画面でも確かめられる */
+function received(v: MkView, ui: MatchUi): HTMLElement {
+  const rows: Child[] = [];
+  for (const x of v.shown) rows.push(h('div', { class: 'mk-say' }, face(x.from), h('b', { class: 'mk-who' }, ui.name(x.from)), h('span', null, t('mk.rcvShown', { good: gname(x.good), v: sgn(x.value) }))));
+  for (const c of v.claims.filter((x) => x.period === v.period)) rows.push(h('div', { class: `mk-say${v.liars.includes(c.from) ? ' dim' : ''}` }, face(c.from), h('b', { class: 'mk-who' }, ui.name(c.from)), h('span', null, c.value !== undefined ? t('mk.rcvSaid', { good: gname(c.good), v: sgn(c.value) }) : t('mk.rcvSaidDir', { good: gname(c.good), dir: dirOf(c) }))));
+  return h('div', { class: 'col mk-rcv', style: 'gap:4px' }, h('h4', null, t('mk.rcvTitle')), rows.length ? rows : h('div', { class: 'small dim' }, t('mk.rcvNone')));
+}
+
 function standings(v: MkView, ui: MatchUi): HTMLElement {
   const me = v.self;
   const cur = (p: CharId) => v.assets[p]?.at(-1) ?? 0;
@@ -174,21 +188,27 @@ export function renderMk(v: MkView, ui: MatchUi): { main: Child; side: Child } {
   if (me !== 'spectator') applyMarketSocial(ui.state, ui.slot.state as MkState);
   const hero = ui.state.actors.hero;
   const playing = me !== 'spectator';
+  // 会場の時間（本番）：相談は会場で人と話して行う。この画面は相場・下書き・受け取った情報を見る所（スクリーン）
+  const hallTalk = ui.hallMode && v.phase === 'talk' && playing;
   const top = h('div', { class: 'mk-top' },
     h('div', { class: 'mk-coins' }, h('small', null, t('mk.coins')), h('b', null, String(v.coins))),
     h('div', { class: 'mk-coins' }, h('small', null, t('mk.asset')), h('b', null, String(playing ? v.assets[me as CharId]?.at(-1) ?? 0 : 0))),
-    v.phase === 'talk' && playing ? h('div', { class: 'small dim grow' }, t('mk.talkLead')) : v.phase === 'order' && playing ? h('div', { class: 'small dim grow' }, t('mk.orderLead', { k: v.impactK, cap: IMPACT_CAP })) : h('div', { class: 'grow' }),
+    hallTalk ? h('div', { class: 'small dim grow' }, t('mk.hallLead')) : v.phase === 'talk' && playing ? h('div', { class: 'small dim grow' }, t('mk.talkLead')) : v.phase === 'order' && playing ? h('div', { class: 'small dim grow' }, t('mk.orderLead', { k: v.impactK, cap: IMPACT_CAP })) : h('div', { class: 'grow' }),
     v.phase === 'talk' && playing && !v.extraUsed ? button(t('mk.extra', { n: EXTRA_COST }), () => {
       if (hero.pieces < EXTRA_COST || !ui.engine.validate(ui.slot.state, 'hero', { t: 'extra' }) || !transfer(ui.state, 'hero', 'host', EXTRA_COST, '市場予測 予報札')) { Sound.se('error'); return; }
       ui.submit({ t: 'extra' } satisfies MkMove);
     }, { small: true, cls: 'mk-extra' }) : null,
-    v.phase === 'talk' && playing ? button(t('mk.ready'), () => ui.submit({ t: 'ready' } satisfies MkMove), { kind: 'primary', cls: 'mk-ready' }) : null,
-    v.phase === 'order' && playing && !v.submitted ? button(t('mk.sendOrder'), () => ui.submit({ t: 'order', q: L.q ?? GOODS.map(() => 0) } satisfies MkMove), { kind: 'primary', cls: 'mk-send' }) : null);
+    hallTalk && ui.hallBack ? button(t('mk.backToHall'), () => ui.hallBack?.(), { cls: 'mk-back' }) : null,
+    v.phase === 'talk' && playing && !hallTalk ? button(t('mk.ready'), () => ui.submit({ t: 'ready' } satisfies MkMove), { kind: 'primary', cls: 'mk-ready' }) : null,
+    v.phase === 'order' && playing && !v.submitted ? button(t('mk.sendOrder'), () => ui.submit({ t: 'order', q: L.q ?? GOODS.map(() => 0) } satisfies MkMove), { kind: 'primary', cls: 'mk-send' }) : null,
+    // 会場の時間で遊ぶ時：注文の後も、全員がそろう（締切）までは取り消して直せる
+    v.phase === 'order' && playing && v.submitted && v.live ? h('span', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: 'small dim' }, t('mk.orderedWait')), button(t('mk.reorder'), () => { L.q = v.myOrder ? [...v.myOrder] : L.q; ui.submit({ t: 'unready' } satisfies MkMove); }, { small: true, cls: 'mk-reorder' })) : null);
   if (v.phase === 'order' && playing && !v.submitted) ui.timeoutMove = () => ({ t: 'order', q: L.q ?? GOODS.map(() => 0) });
   const main = h('div', { class: 'mk-main' }, top, board(v, ui, L), v.last ? null : h('div', { class: 'mk-note small dim' }, t('mk.firstNote', { k: v.impactK, cap: IMPACT_CAP })));
-  // 相談の間は、右の欄を相談に使う（資産は顔の下に出す）。注文の間と観戦中は、資産の順位
-  const talking = v.phase === 'talk' && playing;
+  // 練習卓（会場を使わない）の相談の間は、右の欄を相談に使う（資産は顔の下に出す）。それ以外は、受け取った情報と資産の順位
+  const talking = v.phase === 'talk' && playing && !ui.hallMode;
   const side = h('div', { class: 'col', style: 'gap:8px;min-height:0;height:100%' },
-    talking ? h('div', { class: 'box scroll grow mk-talk' }, lastBox(v, ui), h('h4', null, t('mk.talk')), ...talkPanel(v, ui, L)) : h('div', { class: 'box scroll grow' }, lastBox(v, ui), h('h4', null, t('mk.rank')), standings(v, ui)));
+    talking ? h('div', { class: 'box scroll grow mk-talk' }, lastBox(v, ui), h('h4', null, t('mk.talk')), ...talkPanel(v, ui, L))
+      : h('div', { class: 'box scroll grow' }, lastBox(v, ui), playing ? received(v, ui) : null, h('h4', null, t('mk.rank')), standings(v, ui)));
   return { main, side };
 }

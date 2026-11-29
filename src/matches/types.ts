@@ -38,6 +38,8 @@ export interface StageInfo {
   time?: number;
   /** 交渉時間（全員 ready で終了） */
   negotiation?: boolean;
+  /** 会場の時間：競技の画面を閉じて大会競技場を歩き、参加者と話す（新しいメインマッチ。ui/hall.ts）。練習卓では競技の画面のまま */
+  hall?: boolean;
 }
 
 export interface MatchEngine<S = any, M = any, V = any> {
@@ -79,6 +81,15 @@ export interface MatchEngine<S = any, M = any, V = any> {
   intent?(v: V, ctx: AiCtx): { code: string; label: string } | null;
   /** 同盟の価値（NPC の交渉判断用、a から見た b） */
   allyValue?(s: S, a: CharId, b: CharId): number;
+  /**
+   * 会場の時間で遊ぶ（ui/hall.ts）。画面の主人公がいる本番だけ呼ぶ。呼ぶと、NPC は手を出した後も waiting に入り、
+   * 画面側が準備完了を出すまで段階が進まない。主人公は準備完了の後も、段階が変わるまでは手を直せる。
+   */
+  live?(s: S): void;
+  /** 手は出したが、まだ準備完了でない人（live の時） */
+  waiting?(s: S): CharId[];
+  /** p が準備完了の後でも、まだ手を直せるか（live の時、段階が変わるまで） */
+  open?(s: S, p: CharId): boolean;
 }
 
 export function sortGroups(players: CharId[], primary: (p: CharId) => number, secondary?: (p: CharId) => number): CharId[][] {

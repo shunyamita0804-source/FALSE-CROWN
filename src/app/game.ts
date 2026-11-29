@@ -66,7 +66,7 @@ export interface Screens {
   hudUpdate(): void;
   hudLog(text: string): void;
   openMenu(): void;
-  talkTo(npc: NpcId, opts?: { event?: BrainEvent }): Promise<void>;
+  talkTo(npc: NpcId, opts?: { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean }): Promise<void>;
   playMatch(slot: MatchSlot): Promise<void>;
   rulesScreen(matchId: string, opts: { prison: boolean }): Promise<void>;
   rankingScreen(opts: RankingView): Promise<void>;
@@ -150,6 +150,8 @@ export const G = {
   cutscene: null as ((dt: number) => void) | null,
   /** 競技の作戦時間（ルール説明の後の相談。ui/strategy.ts）。null なら作戦時間ではない */
   strategy: null as import('../ui/strategy').StrategyCtx | null,
+  /** 競技中の会場の時間（新しいメインマッチ。ui/hall.ts）。null なら会場の時間ではない */
+  hall: null as import('../ui/hall').HallCtx | null,
   /** 競技会場への集合移動中（ui/gather.ts）。null なら集合移動中ではない */
   gather: null as GatherCtx | null,
   /** カメラを向ける位置（マス単位）。null なら主人公を追う */
@@ -214,11 +216,11 @@ export const G = {
     } else if (target.kind === 'bed') {
       void inspect('cell_bed', t('cell.bedText'), 'rest_bed');
     } else if (target.kind === 'npc') {
-      void G.ui.talkTo(target.id as NpcId);
+      void G.ui.talkTo(target.id as NpcId, G.hall ? { match: G.hall.slot } : {});
     } else if (target.kind === 'door') {
       const d = target.door;
-      if (G.strategy) {
-        // 作戦時間の間は会場から出られない（全員同じ）
+      if (G.strategy || G.hall) {
+        // 作戦時間・競技中の会場の時間は、会場から出られない（全員同じ）
         if (!quiet) toast(t('strat.noExit'), 'info', 2200);
         return;
       }
@@ -517,7 +519,13 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   }
   // 作戦時間の相談室の入口（仮素材：大会競技場の左右の壁の入口）
   if (event?.startsWith('consult_')) {
-    await G.ui.strategyRoom(event.slice(8));
+    if (G.hall?.hooks.room) await G.hall.hooks.room(event.slice(8));
+    else await G.ui.strategyRoom(event.slice(8));
+    return;
+  }
+  // 競技中の会場の時間：ホールのスクリーンで、競技の操作画面（相場や盤面）を開く
+  if (event === 'arena_screen' && G.hall) {
+    await G.hall.screen();
     return;
   }
   // リビングのモニター：監獄マッチの間（生活棟側の 18:00〜19:00）だけ速報を映す

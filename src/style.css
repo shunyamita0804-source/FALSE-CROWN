@@ -1918,6 +1918,9 @@ html[data-ui-assets~="talk/window"] .dlg-box { min-height: 96px; }
 .strat-panel { position: absolute; top: calc(70px + var(--safe-top)); left: 50%; transform: translateX(-50%); flex-direction: column; align-items: stretch; gap: 6px; padding: 10px 18px; min-width: 520px; z-index: 5; }
 .strat-head { display: flex; align-items: center; gap: 16px; font-size: 1.05em; }
 .strat-head > span:first-child { font-family: var(--serif); color: var(--gold2); letter-spacing: 0.1em; }
+.hall-panel .strat-head { gap: 12px; }
+.hall-panel .strat-head > span, .hall-panel .strat-head .btn { white-space: nowrap; }
+.hall-panel .strat-slot { margin-right: auto; }
 .strat-time { font-variant-numeric: tabular-nums; font-size: 1.3em; margin-left: auto; }
 .strat-gauge { height: 6px; background: rgba(255,255,255,0.12); border-radius: 3px; overflow: hidden; }
 .strat-gauge > i { display: block; height: 100%; background: var(--gold2); transition: width 200ms linear; }

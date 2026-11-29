@@ -27,7 +27,8 @@ export const IMPACT_CAP = 2;
 export const PRICE_MIN = 1;
 export const PRICE_MAX = 20;
 export const CARDS_PER = 2;
-export const TALK_MS = 45_000;
+/** 相談の時間。会場を歩いて話すので、席だけの試作（45 秒）より長い */
+export const TALK_MS = 60_000;
 export const ORDER_MS = 40_000;
 export const EXTRA_COST = 1;
 
@@ -53,15 +54,17 @@ export interface Offer { id: number; period: number; from: CharId; to: CharId; r
 export interface MkEvent { period: number; kind: 'swap' | 'ask' | 'tell' | 'refuse' | 'counter' | 'lie_found' | 'honest' | 'broken' | 'cancel' | 'keep'; a: CharId; b: CharId; good?: number }
 
 export type MkMove =
-  | { t: 'plan'; req: Req[]; respond: Respond }
+  | { t: 'plan'; req: Req[]; respond: Respond; wait?: boolean }
   | { t: 'ready' }
+  /** 準備完了を取り消す（締切の前、段階が変わる前だけ。会場の時間の遊び方） */
+  | { t: 'unready' }
   | { t: 'extra' }
   | { t: 'swap'; to: CharId; give: number[]; keep?: boolean }
   | { t: 'ask'; to: CharId; good: number }
   | { t: 'tell'; to: CharId; good: number; value: number }
   | { t: 'reply'; offer: number; accept: boolean; give?: number[]; answer?: { value?: number; sign?: 1 | -1 } | null }
   | { t: 'cancel'; to: CharId }
-  | { t: 'order'; q: number[] };
+  | { t: 'order'; q: number[]; wait?: boolean };
 
 export interface MkLast { period: number; exec: number[]; net: number[]; change: number[]; factors: number[][]; prices: number[] }
 
@@ -78,6 +81,13 @@ export interface MkState {
   holdings: Record<string, number[]>;
   orders: Record<string, number[] | undefined>;
   ready: Record<string, boolean>;
+  /**
+   * 会場の時間で遊ぶ時（画面の主人公がいる本番）だけ true。NPC は方針や注文を出した後も、会場を歩いて話し終える・考え終えるまで
+   * 準備完了にならない（waiting）。準備完了は画面側が出す。主人公は締切の前なら準備完了を取り消して直せる。
+   */
+  live?: boolean;
+  /** 方針・注文は出したが、まだ準備完了でない人（live の時だけ） */
+  waiting?: Record<string, boolean>;
   plans: Record<string, { req: Req[]; respond: Respond } | undefined>;
   shown: Record<string, Shown[]>;
   claims: Record<string, Claim[]>;
@@ -124,6 +134,10 @@ export interface MkView {
   partners: CharId[];
   ready: Record<string, boolean>;
   submitted: boolean;
+  /** 会場の時間で遊んでいる（NPC は方針・注文を出した後、会場を歩いてから準備完了にする） */
+  live: boolean;
+  /** 自分の今の期の注文（注文の時間に出した後、直すため） */
+  myOrder: number[] | null;
   /** 自分に関わる出来事（約束を破られた、嘘が分かった、など） */
   events: MkEvent[];
   impactK: number;
@@ -165,6 +179,7 @@ function startTalk(s: MkState): void {
   s.ready = Object.fromEntries(s.players.map((p) => [p, false]));
   s.plans = {};
   s.orders = {};
+  s.waiting = {};
 }
 
 /** 申し出に、相手の方針（NPC は相談の始めに出した方針、主人公は返事）で答える */
@@ -278,6 +293,8 @@ function resolveTalk(s: MkState): void {
   }
   s.phase = 'order';
   s.orders = {};
+  s.ready = Object.fromEntries(s.players.map((p) => [p, false]));
+  s.waiting = {};
 }
 
 function resolveOrders(s: MkState): void {
@@ -441,9 +458,9 @@ function mkAi(v: MkView, ctx: AiCtx): MkMove {
   if (v.phase === 'talk') {
     // ピース 1 個で予報札を 1 枚足す（任意。残りのピースに余裕がある時だけ）
     if (!v.extraUsed && v.period >= 1 && v.period <= 3 && ctx.pieces >= EXTRA_COST + 3 && ctx.rng.chance(0.1 + ctx.personality.risk / 700) && ctx.spend(EXTRA_COST, '市場予測 予報札')) return { t: 'extra' };
-    return { t: 'plan', ...planAi(v, ctx) };
+    return { t: 'plan', ...planAi(v, ctx), ...(v.live ? { wait: true } : {}) };
   }
-  if (v.phase === 'order') return { t: 'order', q: orderAi(v, ctx, !(ctx as AiCtx & { _noInfo?: boolean })._noInfo) };
+  if (v.phase === 'order') return { t: 'order', q: orderAi(v, ctx, !(ctx as AiCtx & { _noInfo?: boolean })._noInfo), ...(v.live ? { wait: true } : {}) };
   return { t: 'ready' };
 }
 
@@ -473,7 +490,9 @@ function viewOf(s: MkState, p: CharId | 'spectator'): MkView {
     liars: me ? [...new Set(s.claims[me].filter((c) => c.verdict === 'lie').map((c) => c.from))] : [],
     partners: me ? Object.keys(s.partners).filter((k) => k.split('|').includes(me)).map((k) => k.split('|').find((x) => x !== me) as CharId) : [],
     ready: { ...s.ready },
-    submitted: me ? (s.phase === 'order' ? !!s.orders[me] : !!s.ready[me]) : true,
+    submitted: me ? !!s.ready[me] : true,
+    live: !!s.live,
+    myOrder: me && s.phase === 'order' ? s.orders[me] ?? null : null,
     events: evs,
     impactK: impactK(s.players.length),
   };
@@ -490,8 +509,8 @@ export const MK: MatchEngine<MkState, MkMove, MkView> = {
     `全 ${PERIODS} 期。各自コイン ${START_COINS} 枚から始めます（この競技の中だけのコインです。ピースとは別）。`,
     `銘柄は 5 つ。各銘柄の値動きは、隠された ${FACTORS} つの要因（各 −2〜+2）の合計で決まります。1 期に動くのは ±${MOVE_CAP} まで、値段は ${PRICE_MIN}〜${PRICE_MAX}。`,
     `毎期、各自に予報札 ${CARDS_PER} 枚が配られます。1 枚で、ある銘柄の要因 1 つの本当の値が分かります。配る枚数は全員同じです。`,
-    `相談の時間（${TALK_MS / 1000} 秒）：見せ合い（札を本当に見せる。確か）、質問と伝える（口で言う。嘘もある）ができます。同じ期に同じ相手へ同じ申し出は 1 回だけです。`,
-    `注文の時間（${ORDER_MS / 1000} 秒）：銘柄ごとに ${MAX_ORDER} 個まで、買う・売るを秘密に決めます。持っていない物は売れません。`,
+    `相談の時間（${TALK_MS / 1000} 秒）：会場を歩き、参加者に話しかけて、見せ合い（札を本当に見せる。確か）、質問と伝える（口で言う。嘘もある）ができます。相談室へ誘えば何人かで話せます。ホールのスクリーンを調べると相場と注文の画面が開きます。同じ期に同じ相手へ同じ申し出は 1 回だけです。`,
+    `注文の時間（${ORDER_MS / 1000} 秒、席で操作に集中する。話はできない）：銘柄ごとに ${MAX_ORDER} 個まで、買う・売るを秘密に決めます。持っていない物は売れません。`,
     `全員の買いと売りの差で約定の値段が動きます（${impactK(12)}〜${impactK(3)} 個の差ごとに 1、最大 ±${IMPACT_CAP}）。同じ物を皆で買うと高く買うことになります。買った人も売った人も、その期の約定の値段で取引します。`,
     '期の終わりに、その期の要因 2 つがすべて公開されます。口で言われた話が要因と合わなければ、嘘だったと分かります。',
     `ピース ${EXTRA_COST} 個で、その期の予報札を 1 枚足せます（この競技で 1 回だけ。条件は全員同じ）。`,
@@ -531,23 +550,34 @@ export const MK: MatchEngine<MkState, MkMove, MkView> = {
     startTalk(s);
     return s;
   },
+  live(s) {
+    s.live = true;
+    s.waiting ??= {};
+  },
+  waiting(s) {
+    return s.phase === 'done' ? [] : s.players.filter((p) => !s.ready[p] && !!s.waiting?.[p]);
+  },
+  open(s, p) {
+    return !!s.live && s.phase !== 'done' && s.players.includes(p);
+  },
   pending(s) {
     if (s.phase === 'done') return [];
-    if (s.phase === 'talk') return s.players.filter((p) => !s.ready[p]);
-    return s.players.filter((p) => !s.orders[p]);
+    return s.players.filter((p) => !s.ready[p] && !s.waiting?.[p]);
   },
   stage(s) {
     if (s.phase === 'done') return { label: '終了' };
     const head = `第 ${s.period + 1} 期 / ${PERIODS}`;
-    return s.phase === 'talk' ? { label: `${head}　相談`, time: TALK_MS } : { label: `${head}　注文`, time: ORDER_MS };
+    return s.phase === 'talk' ? { label: `${head}　相談`, time: TALK_MS, hall: true } : { label: `${head}　注文`, time: ORDER_MS };
   },
   validate(s, p, m) {
     if (!m || s.phase === 'done' || !s.players.includes(p)) return false;
+    if (m.t === 'unready') return !!s.live && !!s.ready[p];
+    if (m.t === 'ready') return !s.ready[p];
     if (s.phase === 'talk') {
-      if (s.ready[p]) return false;
+      // 準備完了の後も、締切（段階が変わる）までは話せる（live の時だけ。今までは準備完了で終わり）
+      if (s.ready[p] && !s.live) return false;
       switch (m.t) {
-        case 'ready': return true;
-        case 'plan': return Array.isArray(m.req) && !!m.respond && typeof m.respond === 'object';
+        case 'plan': return !s.ready[p] && !s.waiting?.[p] && Array.isArray(m.req) && !!m.respond && typeof m.respond === 'object';
         case 'extra': return !s.extraUsed[p];
         case 'swap': return Array.isArray(m.give) && m.give.length >= 1 && m.give.length <= 2 && m.give.every((i) => Number.isInteger(i) && i >= 0 && i < (s.cards[p][s.period]?.length ?? 0)) && canOffer(s, p, { kind: 'swap', to: m.to, give: m.give });
         case 'ask': return Number.isInteger(m.good) && m.good >= 0 && m.good < NG && canOffer(s, p, { kind: 'ask', to: m.to, good: m.good });
@@ -557,7 +587,7 @@ export const MK: MatchEngine<MkState, MkMove, MkView> = {
         default: return false;
       }
     }
-    if (m.t !== 'order' || !Array.isArray(m.q) || m.q.length !== NG || s.orders[p]) return false;
+    if (m.t !== 'order' || !Array.isArray(m.q) || m.q.length !== NG || s.ready[p] || (s.orders[p] && !s.live)) return false;
     return affordable(s, s.coins[p], s.holdings[p], m.q);
   },
   defaultMove(s) {
@@ -565,9 +595,17 @@ export const MK: MatchEngine<MkState, MkMove, MkView> = {
   },
   submit(s, p, m) {
     if (!this.validate(s, p, m)) throw new Error(`mk: illegal move ${JSON.stringify(m).slice(0, 100)}`);
-    if (m.t === 'order') {
-      s.orders[p] = [...m.q];
-      if (s.players.every((x) => s.orders[x])) resolveOrders(s);
+    if (m.t === 'unready') { s.ready[p] = false; return; }
+    if (s.phase === 'order') {
+      if (m.t === 'order') {
+        s.orders[p] = [...m.q];
+        if (m.wait && s.live) { (s.waiting ??= {})[p] = true; return; }
+      }
+      // 注文を出さずに準備完了なら、何もしない注文
+      s.orders[p] ??= GOODS.map(() => 0);
+      s.ready[p] = true;
+      if (s.waiting) delete s.waiting[p];
+      if (s.players.every((x) => s.ready[x])) resolveOrders(s);
       return;
     }
     switch (m.t) {
@@ -575,10 +613,12 @@ export const MK: MatchEngine<MkState, MkMove, MkView> = {
         s.plans[p] = { req: [], respond: m.respond };
         // 申し出は返事待ちとして出す（主人公あては画面に届く。NPC あては相談の終わりに相手の方針で答える）
         for (const r of m.req) if (r && s.players.includes(r.to) && r.to !== p && canOffer(s, p, r)) place(s, p, r, r.kind === 'tell');
+        if (m.wait && s.live) { (s.waiting ??= {})[p] = true; return; }
         s.ready[p] = true;
         break;
       case 'ready':
         s.ready[p] = true;
+        if (s.waiting) delete s.waiting[p];
         break;
       case 'extra': {
         // 代金は呼び出し側（画面と CPU）が同じ価格で払う。ここでは 1 回だけという制限を守る
