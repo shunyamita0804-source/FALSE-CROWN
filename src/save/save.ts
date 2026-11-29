@@ -77,6 +77,8 @@ function migrate(state: GameState, from: number): GameState {
   state.relEvents ??= [];
   // 以前の房の部屋（cell_p01〜）にいた人は、共同牢の中の自分の房へ移す。席の表も点検する
   if (state.actors?.hero) {
+    // 席の表を先に点検する（部屋の家具が差し替わって無くなった席に座ったままの人を立たせてから、立つ所を直す）
+    sweepSeats(state);
     relocateStranded(state);
     sweepSeats(state);
     // 裏ゲーム 2 系統の記録（手掛かり・解放・報酬）。版 3 より前のセーブは、今までの旗から作る（旧の報酬を 2 度もらわない）

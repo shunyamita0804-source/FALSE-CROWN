@@ -49,7 +49,7 @@
   "history.main": "メイン", "history.prison": "監獄", "history.none": "まだ記録がない。",
   "rules.core": "毎日、全員でメインマッチを行い、下位の参加者が監獄棟へ送られます。監獄マッチの最下位 1 人が大会から脱落します。最後の 2 人が決勝を戦います。ピースは自由に取引できますが、ピースの数で脱落することはありません。",
   "rules.goal": "目的", "rules.attention": "注意", "rules.ok": "ルールを確認した", "rules.mainCut": "この競技の下位 {n} 人が監獄棟へ送られます。主人公を含め、全員に同じ規則が適用されます。", "rules.prisonCut": "この競技の最下位 1 人が、例外なく大会から脱落します。", "rules.tie": "同点の場合は、競技内の副得点で比べ、それでも同点なら同点者だけで共通決定戦（論理問題）を行います。",
-  "map.here": "現在地（ほかに {n} 人）", "map.locked": "立入不可",
+  "map.links": "つながり：{rooms}", "map.private": "個室", "map.here": "現在地（ほかに {n} 人）", "map.locked": "立入不可",
   "system.save": "ここまでを保存", "system.saved": "保存しました。", "system.toTitle": "タイトルへ戻る", "system.toTitleText": "現在の状態を保存してタイトルへ戻ります。",
   "board.title": "大会掲示板", "board.today": "DAY {day}　メインマッチ「{name}」　下位 {n} 人が監獄棟へ", "board.alive": "生存者",
 

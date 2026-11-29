@@ -20,7 +20,11 @@ describe('新しい館の動線', () => {
     expect(via(roomRoute('bedroom_hero', 'dining', pass))).toBe(1);
     expect(via(roomRoute('bedroom_hero', 'game_room', pass))).toBe(2);
     expect(via(roomRoute('bedroom_hero', 'bathroom', pass))).toBe(2);
-    expect(via(roomRoute('bedroom_hero', 'main_arena', pass))).toBe(3);
+    // リビングのゲームホールの扉から競技場へ（2026-11-29 リビング完成素材 v2）
+    expect(via(roomRoute('bedroom_hero', 'main_arena', pass))).toBe(2);
+    // 談話室・書斎（今は仮の絵）もリビングから 1 部屋
+    expect(via(roomRoute('bedroom_hero', 'talk_room', pass))).toBe(2);
+    expect(via(roomRoute('bedroom_hero', 'study', pass))).toBe(2);
     // 生活棟の人は監獄棟へ入れない
     expect(roomRoute('bedroom_hero', 'prison_cells', pass)).toBeNull();
   });

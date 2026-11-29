@@ -2224,3 +2224,4 @@ button.cg-gate { cursor: pointer; min-height: 220px; }
 .cg-gbtn { min-width: 96px; border: 2px solid var(--gc) !important; color: var(--gc) !important; }
 .cg-gbtn.on { background: var(--gc) !important; color: #10121e !important; }
 .cg-propose-fig { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.map-room small.map-links { color: #8f9bc0; font-size: 0.82em; margin-top: 2px; max-width: 26em; }

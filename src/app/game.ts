@@ -32,7 +32,7 @@ import { addInvite, clearSocial, dismissGuest, endInvite, followersOf, INVITE_TI
 
 /** その日のメインマッチと監獄マッチが両方とも実装済みか */
 const dayPlayable = (day: number) => { const s = G.state; return !!s && isImplemented(mainMatchId(s, day)) && (!prisonMatchId(s, day) || isImplemented(prisonMatchId(s, day)!)); };
-import { fastForward, shareMeal, tickNpcs, type BrainEvent } from '../npc/brain';
+import { fastForward, isMealSeat, shareMeal, tickNpcs, type BrainEvent } from '../npc/brain';
 import { consumePledges, recordBetrayal, settlePlans } from '../npc/negotiation';
 import { loadMeta, saveGame, saveMeta, type Meta } from '../save/save';
 import type { Target } from '../scenes/FieldScene';
@@ -210,7 +210,7 @@ export const G = {
       if (reserveSeat(s, 'hero', hero.pos.room, target.seat.id)) {
         hero.pos = { ...hero.pos, x: t0.x, y: t0.y };
         if (!sitDown(s, 'hero')) standUp(s, 'hero');
-        else joinMeal(s);
+        else if (isMealSeat(hero.pos.room, target.seat)) joinMeal(s);
       }
     } else if (target.kind === 'stand') {
       standUp(s, 'hero');
@@ -587,7 +587,7 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
 }
 
 /** 速報を見る：リビングのモニターの前へ行き、速報の窓を開く */
-const MONITOR_SPOT = { x: 6, y: 5 };
+const MONITOR_SPOT = { x: 39, y: 8 };
 async function goWatch(): Promise<void> {
   const s = G.state!;
   if (s.actors.hero.pos.room !== 'dining') await G.warpHero('dining');

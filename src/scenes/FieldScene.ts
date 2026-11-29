@@ -58,7 +58,7 @@ export type Target = { kind: 'npc'; id: CharId } | { kind: 'inspect'; ins: Inspe
  * フィールド描画レイヤー。UI（DOM）とは別レイヤーで、端末の実解像度で描く。
  * 状態（位置・衝突・扉）はすべて world/ のデータにあり、ここは描画と入力の橋渡しだけを行う。
  */
-/** リビングのモニターの位置（ワールド座標。左の壁の絵の位置。x, y, 幅, 高さ） */
+/** リビングのモニターの位置（furniture.json に board が無い時だけ使う。x, y, 幅, 高さ） */
 const MONITOR_RECT = [318, 82, 166, 98] as const;
 
 export class FieldScene extends Phaser.Scene {
@@ -329,7 +329,7 @@ export class FieldScene extends Phaser.Scene {
       // 前の絵に、机の縁と、こちらに背を向けて座る椅子（N 向き）が一緒に入っている家具（競技場の大机など）：
       // そのままだと、座った人が机の縁ごと前の絵に隠れる。前の絵を表示の時だけ上下に分け、上（机の縁）は人の後ろ、
       // 下（椅子の背もたれ）は人の前に描く。分ける高さは、その椅子の腰の位置から決める（絵は加工しない）
-      const backSeats = p.fg ? f.seats.filter((q) => q.prop === p.id && q.facing === 'N' && q.hip[1] > p.y && q.hip[1] < p.y + p.h) : [];
+      const backSeats = p.fg && !p.layered ? f.seats.filter((q) => q.prop === p.id && q.facing === 'N' && q.hip[1] > p.y && q.hip[1] < p.y + p.h) : [];
       if (p.fg && backSeats.length) {
         const splitY = Math.min(...backSeats.map((q) => q.hip[1])) - FG_SPLIT_ABOVE_HIP;
         put(p.img, p, Math.min(p.depth, p.fg.depth - 4));
@@ -429,16 +429,20 @@ export class FieldScene extends Phaser.Scene {
         .setOrigin(0.5, 0.5).setDepth(8592).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
       this.marks.push(lab);
     }
-    // リビングのモニター（仮表示。正式素材が届くまで、左の壁の絵の位置に画面を描く）。監獄マッチの間だけ速報を映す
+    // リビングのスクリーン（背景に描かれた 910×233 の暗い画面。furniture.json の board）。監獄マッチの間だけ「速報 中継中」を映す。
+    // 速報の中身は、スクリーンを調べると開く拡大の窓（ui/broadcast.ts）で読む
     if (room.id === 'dining') {
-      const [x0, y0, w, hh] = MONITOR_RECT;
-      const g = this.add.graphics().setDepth(40);
-      g.fillStyle(0x05070f, 1).fillRoundedRect(x0 - 8, y0 - 8, w + 16, hh + 16, 8);
-      g.lineStyle(3, 0xb89b5e, 1).strokeRoundedRect(x0 - 8, y0 - 8, w + 16, hh + 16, 8);
-      g.fillStyle(0x10203f, 1).fillRect(x0, y0, w, hh);
-      this.marks.push(g);
-      const txt = this.add.text(x0 + w / 2, y0 + hh / 2, '', { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '18px', color: '#cfe2ff', align: 'center', lineSpacing: 4 })
+      const b = furnitureOf(room.id)?.board;
+      const [x0, y0, w, hh] = b ? [b.x, b.y, b.width, b.height] : MONITOR_RECT;
+      const txt = this.add.text(x0 + w / 2, y0 + hh / 2, '', { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: b ? '30px' : '18px', color: '#cfe2ff', align: 'center', lineSpacing: 8 })
         .setOrigin(0.5).setDepth(41).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
+      if (!b) {
+        const g = this.add.graphics().setDepth(40);
+        g.fillStyle(0x05070f, 1).fillRoundedRect(x0 - 8, y0 - 8, w + 16, hh + 16, 8);
+        g.lineStyle(3, 0xb89b5e, 1).strokeRoundedRect(x0 - 8, y0 - 8, w + 16, hh + 16, 8);
+        g.fillStyle(0x10203f, 1).fillRect(x0, y0, w, hh);
+        this.marks.push(g);
+      }
       this.marks.push(txt);
       this.monitorText = txt;
     } else this.monitorText = null;
