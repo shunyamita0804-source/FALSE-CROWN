@@ -17,7 +17,7 @@ import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { canOffer, GOODS, type MkMove, type MkState, type MkView, type Offer } from '../../matches/mk';
 import { say } from '../../npc/lines';
-import { dirTo, moveActor, setPathTo, speedOf } from '../../world/sim';
+import { consultSpeed, dirTo, moveActor, setPathTo } from '../../world/sim';
 import { bust } from '../art';
 import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
@@ -98,7 +98,7 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const id of npcs) {
       const a = s.actors[id];
       if (a.pos.room !== 'main_arena') continue;
-      if ((a.busyUntil ?? 0) > s.simTime) { if (a.step) moveActor(s, a, dt, speedOf(id)); continue; }
+      if ((a.busyUntil ?? 0) > s.simTime) { if (a.step) moveActor(s, a, dt, consultSpeed(a, dt)); continue; }
       let goal: { x: number; y: number } | null = null;
       let face: { x: number; y: number } | null = null;
       if (room?.members.includes(id)) {
@@ -151,7 +151,7 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         }
         if (at && !a.step && face) a.pos.dir = dirTo(a.pos.x, a.pos.y, face.x, face.y);
       }
-      moveActor(s, a, dt, speedOf(id));
+      moveActor(s, a, dt, consultSpeed(a, dt));
     }
   };
 

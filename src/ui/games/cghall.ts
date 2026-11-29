@@ -18,7 +18,7 @@ import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { canOffer, CG, GATES, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
-import { dirTo, moveActor, setPathTo, speedOf } from '../../world/sim';
+import { consultSpeed, dirTo, moveActor, setPathTo } from '../../world/sim';
 import { face } from '../art';
 import { button, choose, clear, closeLayer, h, openLayer, type Layer } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
@@ -129,7 +129,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const id of npcs) {
       const a = s.actors[id];
       if (a.pos.room !== 'main_arena') continue;
-      if ((a.busyUntil ?? 0) > s.simTime) { if (a.step) moveActor(s, a, dt, speedOf(id)); continue; }
+      if ((a.busyUntil ?? 0) > s.simTime) { if (a.step) moveActor(s, a, dt, consultSpeed(a, dt)); continue; }
       let goal: { x: number; y: number } | null = null;
       let faceTo: { x: number; y: number } | null = null;
       if (toHero(id).length) {
@@ -177,7 +177,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         }
         if (at && !a.step && faceTo) a.pos.dir = dirTo(a.pos.x, a.pos.y, faceTo.x, faceTo.y);
       }
-      moveActor(s, a, dt, speedOf(id));
+      moveActor(s, a, dt, consultSpeed(a, dt));
     }
   };
 

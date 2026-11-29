@@ -183,7 +183,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         await layout('cg_hall');
         check('相談の時間は会場（ホール）を歩く。帯に「スクリーン（門・約束）」と準備完了', await page.getByRole('button', { name: 'スクリーン（門・約束）' }).count() === 1 && await page.locator('.hall-panel').isVisible());
         // スクリーンで赤を選ぶ → 閉じる → 開き直すと赤のまま
-        await tapIf(/スクリーン（門・約束）/); await page.waitForTimeout(500);
+        // NPC が話しかけに来て会話が先に開くことがある（相談の時間は早歩き）。会話を閉じてからスクリーンを開く
+        for (let k = 0; k < 4 && !(await page.locator('.cg-gates > *').count()); k++) { await closeTalk(); await tapIf(/スクリーン（門・約束）/); await page.waitForTimeout(500); }
         await layout('cg_screen');
         await page.locator('.cg-gates > *').first().tap(); await page.waitForTimeout(400);
         const mine1 = await page.locator('.cg-mine').count();
