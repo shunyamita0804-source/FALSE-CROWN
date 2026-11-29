@@ -4,10 +4,13 @@
       python3 -I scripts/import-redesign.py --add <追加の納品のフォルダ…>
       python3 -I scripts/import-redesign.py --living <リビング完成素材のフォルダ>
       python3 -I scripts/import-redesign.py --hall <ゲームホール完成素材の hall_complete フォルダ>
+      python3 -I scripts/import-redesign.py --talkstudy <談話室・書斎 完成素材のフォルダ>
 - --living は、リビング完成素材（FALSE_CROWN_living_complete_v2。schema_version 1.0 の placement.json）を部屋 dining として取り込む
   （背景は public/assets/maps/3f/living.png、家具は public/assets/props/living/。docs/living.md）
 - --hall は、ゲームホール完成素材（FALSE_CROWN_hall_complete v1 の hall_complete/。map_id game_hall_v1）を部屋 main_arena として取り込む
   （背景は public/assets/maps/1f/game_hall.png、ベンチと鉄格子は public/assets/props/hall/。docs/hall.md）
+- --talkstudy は、談話室・書斎 完成素材（FALSE_CROWN_talk_study_complete_v1）を部屋 talk_room と study として取り込む
+  （背景は public/assets/maps/3f/talk_room.png・study.png、家具と隠し本棚は public/assets/props/talkstudy/。docs/talk_study.md）
 - --add は、いまの src/data/furniture.json に追加の納品だけを足す（同じ mapId の部屋は置き換える。第1〜3部の元のフォルダが手元に無くてよい）
 - 追加の納品（生活棟の個室など）は、第3部と同じ形の placement.json で受け取る（docs/private_room_spec.md）
 - 背景（家具を外した絵）を public/assets/maps/ の同じ名前へ複写する（絵は加工しない）
@@ -351,6 +354,92 @@ def hall(d, out):
     return len(copied)
 
 
+TS_PROPS = 'props/talkstudy'
+TS_BG = {'talk': ('talk_room', 'maps/3f/talk_room'), 'study': ('study', 'maps/3f/study')}
+# 納品の腰の位置を直す席（docs/talk_study.md）。
+# 談話室の手前の 2 席：腰 y=515 だとソファの前の縁（前の絵の y=540 から下）に脚と靴が隠れる。手前のクッションの上の y=480 へ
+# 書斎の 2 席：腰 y=490 だと背もたれ（前の絵）に肩まで隠れ、頭だけが机の前に浮いて見える。y=470 へ（背もたれの上に肩が出る）
+TS_HIP = {'talk_L2': (390, 480), 'talk_R2': (890, 480), 'reading_1': (800, 470), 'reading_2': (1010, 470)}
+
+
+def talkstudy(d, out):
+    """談話室・書斎 完成素材 v1（各室 1280×720、placement.json の schema 1.0、talk と study）。
+    - 家具は layers だけを使う（rear と foreground、または body 1 枚）。全体の絵は複写しない＝同時に描かない
+    - 席の a（立つ位置）は、マスの足元（マスの上から 54）が納品の接近位置に一番近いマスの足元へ寄せる（aSrc に納品の値）
+    - 書斎の隠し本棚：通路・固定棚・可動棚（3 枚とも 1280×720 の画布）と、閉じた時の当たり判定、開いた位置を shelf に書く
+    """
+    j = json.load(open(os.path.join(d, 'placement.json'), encoding='utf-8'))
+    if j.get('schema_version') != '1.0' or 'talk' not in j or 'study' not in j:
+        sys.exit('談話室・書斎 完成素材の placement.json ではありません')
+    pdir = os.path.join(ROOT, 'public', 'assets', TS_PROPS)
+    os.makedirs(pdir, exist_ok=True)
+    copied = set()
+
+    def cp(rel):
+        name = os.path.basename(rel)
+        if name not in copied:
+            shutil.copyfile(os.path.join(d, rel), os.path.join(pdir, name))
+            copied.add(name)
+        return f'{TS_PROPS}/{name[:-4]}'
+
+    for key, (rid, bgname) in TS_BG.items():
+        src = j[key]
+        dst = os.path.join(ROOT, 'public', 'assets', bgname + '.png')
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(os.path.join(d, src['background']), dst)
+        r = {'bg': bgname, 'props': [], 'seats': [], 'colliders': [], 'cells': [], 'anchors': [], 'exits': [], 'walkable': []}
+        for f in src['furniture']:
+            a = j['assets'][f['asset']]
+            w, h = a['canvas']
+            sy = f['sort_y']
+            roles = {L['role']: L for L in a['layers']}
+            for L in a['layers']:
+                if L.get('local_origin', [0, 0]) != [0, 0]:
+                    sys.exit(f'層の原点が (0,0) ではありません: {f["id"]}')
+            e = {'id': f['id'], 'x': f['position']['x'], 'y': f['position']['y'], 'w': w, 'h': h}
+            if 'rear' in roles and 'foreground' in roles:
+                e['img'] = cp(roles['rear']['image'])
+                e['depth'] = sy - 1
+                e['fg'] = {'img': cp(roles['foreground']['image']), 'depth': sy + 1}
+                e['layered'] = True
+            else:
+                e['img'] = cp(roles['body']['image'])
+                e['depth'] = sy
+            r['props'].append(e)
+            for i, sh in enumerate(f['collision']):
+                r['colliders'].append({'id': f['id'] if i == 0 else f'{f["id"]}_{i}', 'poly': poly(rect_poly(sh))})
+        for s in src['seats']:
+            ax, ay = s['approach']['x'], s['approach']['y']
+            hx, hy = TS_HIP.get(s['id'], (s['waist']['x'], s['waist']['y']))
+            e = {'id': s['id'], 'prop': s['furniture_id'], 'hip': [hx, hy], 'facing': FACING_EN[s['facing']],
+                 'a': [ax, foot_tile_y(ay) * 64 + FOOT_Y], 'aSrc': [ax, ay], 'exit': [s['exit']['x'], s['exit']['y']]}
+            if s['id'] in TS_HIP:
+                e['hipSrc'] = [s['waist']['x'], s['waist']['y']]
+            r['seats'].append(e)
+        for pg in src['walkable_polygons']:
+            r['walkable'].append(poly(pg))
+        x = src['entrance']
+        r['exits'].append({'id': 'to_living', 'poly': poly(rect_poly(x['trigger'])), 'a': [x['approach']['x'], x['approach']['y']],
+                           'apron': poly(rect_poly(x['apron'])), 'label': 'リビング', 'destination': 'dining'})
+        r['seatedOffPath'] = True
+        r['noWait'] = [{'id': f'{rid}_nowait_{i}', 'poly': poly(rect_poly(c))} for i, c in enumerate(src['npc_no_waiting'])]
+        r['explore'] = [{'id': e['id'], 'a': [e['approach']['x'], e['approach']['y']]} for e in src.get('exploration', [])]
+        if key == 'study':
+            hd = src['hidden']
+            r['fixed'] = [{'id': f'study_fixed_{i}', 'poly': poly(rect_poly(o))} for i, o in enumerate(src.get('fixed_obstacles', []))]
+            r['shelf'] = {
+                'passage': cp(hd['passage_image']), 'frame': cp(hd['fixed_image']), 'moving': cp(hd['moving_image']),
+                'w': hd['canvas'][0], 'h': hd['canvas'][1],
+                'closed': [hd['closed_position']['x'], hd['closed_position']['y']], 'open': [hd['open_position']['x'], hd['open_position']['y']],
+                'closedColliders': [poly(rect_poly(q)) for q in hd['closed_collision']],
+                'floor': poly(rect_poly(hd['clear_floor_range'])), 'opening': poly(hd['opening_polygon']),
+                'approach': [hd['approach']['x'], hd['approach']['y']], 'threshold': [hd['threshold']['x'], hd['threshold']['y']],
+                'ms': 1400,
+            }
+        out[rid] = r
+    return len(copied)
+
+
 def main():
     path = os.path.join(ROOT, 'src', 'data', 'furniture.json')
     copied = set()
@@ -362,6 +451,10 @@ def main():
         out = json.load(open(path, encoding='utf-8'))['rooms']
         n = hall(sys.argv[2], out)
         copied = {f'hall:{i}' for i in range(n)}
+    elif len(sys.argv) == 3 and sys.argv[1] == '--talkstudy':
+        out = json.load(open(path, encoding='utf-8'))['rooms']
+        n = talkstudy(sys.argv[2], out)
+        copied = {f'ts:{i}' for i in range(n)}
     elif len(sys.argv) >= 3 and sys.argv[1] == '--add':
         out = json.load(open(path, encoding='utf-8'))['rooms']
         for d in sys.argv[2:]:

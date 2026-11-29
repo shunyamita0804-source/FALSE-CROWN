@@ -23,7 +23,7 @@ export const CLUES: ClueDef[] = [
   // 裏ゲーム 2 系統の手掛かり（story/backgames.ts）。NPC も同じ所を調べて知り、雑談や情報交換で話す
   { id: 'bg_live_c', event: 'h03_mirror', text: '浴室の鏡：曇ると左右逆の文字が浮かぶ。読み直すと「太陽は、いちばん最後に昇る」。', value: 1, tags: ['bg', 'bg_living'] },
   { id: 'bg_live_b', event: 'bg_live_b', text: 'リビングの楽譜：音符の代わりに印が並ぶ。余白に「月が鳴ったら、すぐ星が続く」。', value: 1, tags: ['bg', 'bg_living'] },
-  { id: 'bg_live_lock', event: 'bg_live_lock', text: 'リビングの本棚：一段だけ、本の代わりに太陽・月・星・王冠の四つの金具が並んでいる。押す順番があるらしい。', value: 1, tags: ['bg', 'bg_living', 'bg_lock'] },
+  { id: 'bg_live_lock', event: 'bg_live_lock', text: '書斎の左の壁の本棚：一段だけ、本の代わりに太陽・月・星・王冠の四つの金具が並んでいる。押す順番があるらしい。', value: 1, tags: ['bg', 'bg_living', 'bg_lock'] },
   { id: 'bg_prison_b', event: 'prison_table', text: '監獄マッチ会場の柵：支柱に小さな刻み傷。「● から始めて、▲ で終える」。', value: 1, tags: ['bg', 'bg_prison'] },
   { id: 'bg_prison_c', event: 'bg_prison_c', text: '共同牢の洗面の棚：鏡のふちに、引っかいたような印。「◆ は ■ より先に」。', value: 1, tags: ['bg', 'bg_prison'] },
   { id: 'bg_prison_lock', event: 'bg_prison_lock', text: '共同牢の奥の壁：鉄の銘板に四桁のダイヤル。「合図を知る者は、奥の卓へ」と彫られている。', value: 1, tags: ['bg', 'bg_prison', 'bg_lock'] },

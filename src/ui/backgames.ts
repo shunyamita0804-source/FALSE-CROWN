@@ -17,6 +17,7 @@ import {
 } from '../story/backgames';
 import { alertDialog, button, confirmDialog, h, toast, type Child } from './dom';
 import { playMatch } from './matchui';
+import { requestShelfOpen, studyShelfMode } from '../world/studyshelf';
 import { tutorialScreen } from './tutorial';
 
 /** 手掛かりを記録した知らせ（新しく記録した時だけ） */
@@ -79,7 +80,11 @@ async function launchBg(wing: BgWing): Promise<void> {
   await playBg(wing);
 }
 
-/** 錠：解放済みなら開ける。生活棟は、開けたらそのまま挑戦の画面へ進む */
+/**
+ * 錠：解放済みなら開ける。
+ * 生活棟は書斎の隠し本棚：金具を押すと本棚が滑って奥の通路が出る（開き切ってから通路の奥で挑む。world/studyshelf.ts）。
+ * 入室しただけ・一度調べただけでは開かない（手帳で並べ方が分かっていて、押すと決めた時だけ）。2 回目からは確かめずに押す
+ */
 async function lockInspect(wing: BgWing): Promise<void> {
   const s = G.state!;
   const rec = recOf(s, wing);
@@ -95,8 +100,14 @@ async function lockInspect(wing: BgWing): Promise<void> {
     Sound.se('latch');
     if (wing === 'prison') { await alertDialog(t('bg.lock.prison.title'), t('bg.lock.prison.opened'), t('common.next')); return; }
   }
-  if (wing === 'living') await launchBg('living');
-  else await G.ui.showInspect(t('bg.lock.prison.done'));
+  if (wing === 'living') {
+    const m = studyShelfMode(s);
+    if (m === 'open' || m === 'opening') { await G.ui.showInspect(t('bg.lock.living.isOpen')); return; }
+    if (m === 'closing') { await G.ui.showInspect(t('bg.lock.living.moving')); return; }
+    requestShelfOpen(s);
+    Sound.se('creak');
+    await G.ui.showInspect(t('bg.lock.living.opened'));
+  } else await G.ui.showInspect(t('bg.lock.prison.done'));
 }
 
 /** 調べる所が 2 系統のものなら処理して true（調べた文はもう出したあと。手掛かりの情報も記録済み） */
