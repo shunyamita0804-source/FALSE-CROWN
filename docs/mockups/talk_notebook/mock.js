@@ -58,7 +58,7 @@ S.talk_ally_prison = () => talkBase({
   bg: 'prison', who: 'C', where: '監獄棟：人目あり', chips: [`<span class="tag ally">${ic('alliance')}同盟</span>`, `<span class="tag">${ic('contract')}約束 1</span>`],
   line: 'ここは格子越しに全部見えるわ。込み入った話なら、奥の洗い場のほうへ行きましょう。',
   body: `<div class="menu" style="grid-template-columns:330px 330px">
-    ${btn('話をする', { icon: 'rumor' })}${btn('2人で話す', { icon: 'secret', sub: '人目の少ない所へ' })}
+    ${btn('話をする', { icon: 'rumor' })}${btn('2人で話す', { icon: 'secret', sub: '共用部の端で立ち話' })}
     <div class="mlabel" style="grid-column:1/-1">同盟の仲間だけ</div>
     ${btn('ピースを渡す', { icon: 'piece_gold' })}${btn('ピースを借りる', { icon: 'piece_silver' })}
     ${btn('約束を確認する', { icon: 'contract' })}${btn('会話を終える', { icon: 'back', cls: 'ghost' })}</div>`,
@@ -123,14 +123,13 @@ S.scheme_target = () => talkBase({
 const pipe = (labels, state) => `<div class="pipe">${labels.map((l, i) => `${i ? '<b></b>' : ''}<span class="${state[i] || ''}">${l}</span>`).join('')}</div>`;
 
 S.promises = () => talkBase({
-  bg: 'room', who: 'L', where: '自室：2人きり', chips: [`<span class="tag ally">${ic('alliance')}同盟 3人</span>`],
-  compact: true, line: '貸しのことは急がなくていい。期限だけは覚えておいてくれ。',
+  bg: 'room', who: 'L', expr: 'wary', where: '自室：2人きり', chips: [`<span class="tag ally">${ic('alliance')}同盟 3人</span>`],
+  compact: true, line: '期限は過ぎている。取り立てはしないが、次に貸すかは考えさせてもらう。',
   body: sidePanel(`${ic('contract')}約束を確認する（レオン）`, `
-    <div class="card row" style="gap:16px;padding:12px 18px;margin-bottom:12px">${ic('piece_silver', 'ic')}<span class="col grow"><b>レオンから 3 ピース借りている</b><span class="dim" style="font-size:22px">期限：DAY5 の終わり（あと 2 日）</span></span>${btn('返す', { cls: 'primary small', style: 'width:150px' })}</div>
+    <div class="card row" style="gap:14px;padding:12px 18px;margin-bottom:12px;border-color:var(--crimson2)">${ic('piece_silver', 'ic')}<span class="col grow"><span class="row" style="gap:10px;white-space:nowrap"><b>3 ピース借りている</b><span class="tag warn">延滞</span></span><span style="font-size:22px;white-space:nowrap">期限：DAY3 の夕食後まで（過ぎた）</span></span>${btn('期限の延長を頼む', { cls: 'small', style: 'width:250px' })}${btn('返す', { cls: 'primary small', style: 'width:130px' })}</div>
     <div class="card col" style="gap:8px;padding:12px 18px;margin-bottom:12px"><div class="row" style="gap:14px">${ic('secret')}<b class="grow">マイクを同盟へ勧誘してもらう</b>${btn('取り消す', { cls: 'small danger', style: 'width:170px' })}</div>
       <div class="row" style="gap:16px">${pipe(['頼んだ', '引き受けた', '実行待ち', '結果'], ['done', 'done', 'now', ''])}<span class="dim" style="font-size:22px">今日の夜までに話す</span></div></div>
-    <div class="card col" style="gap:8px;padding:12px 18px;opacity:0.85"><div class="row" style="gap:14px">${ic('rumor')}<b class="grow">ヨウコへの口添え</b><span class="tag grey">終了</span></div>
-      <div class="row" style="gap:16px">${pipe(['頼んだ', '引き受けた', '取りやめ'], ['done', 'done', 'bad'])}<span style="font-size:22px">ヨウコが DAY2 に脱落したため</span></div></div>`),
+    <div class="card row" style="gap:14px;padding:10px 18px;opacity:0.85">${ic('rumor')}<b style="white-space:nowrap">ヨウコへの口添え</b><span class="tag bad warn">取りやめ</span><span class="dim" style="font-size:22px">ヨウコが DAY2 に脱落したため</span></div>`),
 });
 
 S.alliance_leave = () => talkBase({
@@ -145,6 +144,28 @@ S.alliance_leave = () => talkBase({
       <div style="padding:20px 28px;font-size:27px">レオン・クロエとの同盟から抜けます。<br><span class="dim" style="font-size:24px">・頼んでいる計略 1 件は終了します<br>・借りている 3 ピースの期限（DAY5）は変わりません<br>・2 人には抜けたことが伝わります</span></div>
       <div class="row" style="gap:16px;justify-content:flex-end;padding:0 28px">${btn('やめておく', { cls: 'primary', style: 'width:260px' })}${btn('抜ける', { cls: 'danger', style: 'width:220px' })}</div></div>`,
 });
+
+const infoTrade = (over) => talkBase({
+  bg: 'room', who: 'M', expr: 'smirk', where: '自室：2人きり', compact: true,
+  line: 'タダで話せるのは世間話まで。ここから先は商売だ。',
+  body: sidePanel(`${ic('rumor')}話をする`, `
+    <div class="row" style="gap:16px;height:100%;align-items:stretch">
+      <div class="col" style="gap:10px;width:330px"><div class="dim" style="font-size:22px">無料の会話</div>
+        <div class="topic" style="margin:0">${ic('rumor')}近況を聞く</div><div class="topic" style="margin:0">${ic('rumor')}雑談</div><div class="topic" style="margin:0">${ic('trust')}個人的な話</div></div>
+      <div class="col grow" style="gap:10px"><div class="row" style="gap:10px"><span style="font-size:22px;color:var(--gold2)">有料の取引</span>${ic('piece_gold')}<span class="dim" style="font-size:22px">買う前に確認があります</span></div>
+        <div class="card row" style="gap:14px;padding:10px 16px;border-color:var(--gold2);background:rgba(216,178,90,0.16)"><span class="col grow"><b>誰かの裏切りについての話</b><span class="dim" style="font-size:22px">マイクが自分で見た・DAY2</span></span><span class="row" style="gap:6px">${ic('piece_gold')}<b>2</b></span></div>
+        <div class="card row" style="gap:14px;padding:10px 16px"><span class="col grow"><b>参加者についての噂</b><span class="dim" style="font-size:22px">人から聞いた話・確かではない</span></span><span class="row" style="gap:6px">${ic('piece_gold')}<b>1</b></span></div>
+        <div class="card row" style="gap:14px;padding:10px 16px"><span class="col grow"><b>自分の情報を売る</b><span class="dim" style="font-size:22px">売る話と値段を選ぶ</span></span></div>
+      </div></div>`, { q: false }),
+  over: over ? `<div class="shade" style="background:rgba(4,5,12,0.6)"></div>
+    <div class="panel" style="left:50%;top:46%;width:820px;transform:translate(-50%,-50%);padding:0 0 22px">
+      <div class="ptitle">${ic('piece_gold')}この情報を買いますか？</div>
+      <div style="padding:18px 28px;font-size:27px">誰かの裏切りについての話<br><span class="dim" style="font-size:24px">・マイクが自分で見たこと（DAY2）<br>・中身は買った後に聞けます。払ったピースは戻りません</span>
+        <div class="row" style="gap:12px;margin-top:10px">値段 ${piece(2)}<span class="dim" style="font-size:24px">所持 7 → 5</span></div></div>
+      <div class="row" style="gap:16px;justify-content:flex-end;padding:0 28px">${btn('やめておく', { cls: 'ghost', style: 'width:240px' })}${btn('2 ピースで買う', { cls: 'primary', style: 'width:280px' })}</div></div>` : '',
+});
+S.info_trade = () => infoTrade(false);
+S.info_trade_confirm = () => infoTrade(true);
 
 // ---------------- 手帳 ----------------
 // 上の段：大きなタブ 4 つ＋「？」（いま開いている画面の説明）＋歯車（設定・セーブ・タイトルへ）＋閉じる。左の列：タブの中の画面
