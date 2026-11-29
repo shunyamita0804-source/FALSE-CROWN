@@ -12,7 +12,7 @@ const { chromium, devices } = require('playwright');
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await page.waitForTimeout(900);
-  for (const n of ['断る', '何でもない', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
+  for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
   // 主人公の知っていることを用意する（推定の好意、約束、目撃、噂）。NPC どうしの内部の同盟も入れておく（表示されてはいけない）
   await page.evaluate(({ K, M, S, KI }) => {
     const { G, sim } = window.__fc; const s = G.state;

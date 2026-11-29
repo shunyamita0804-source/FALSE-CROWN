@@ -16,7 +16,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: '中央ホール', exact: true }).tap(); await page.waitForTimeout(2500);
-  for (const n of ['断る', '何でもない', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
+  for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
   const center = async (sel) => { const b = await page.locator(sel).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
   const sc = await center('.touch-stick .stick-base'); const sr = (await page.locator('.touch-stick .stick-base').boundingBox()).width * 0.4;
   const btn = { right: { x: sc.x + sr, y: sc.y }, left: { x: sc.x - sr, y: sc.y }, up: { x: sc.x, y: sc.y - sr }, down: { x: sc.x, y: sc.y + sr } };

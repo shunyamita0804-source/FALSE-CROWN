@@ -12,7 +12,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await page.waitForTimeout(900);
-  for (const n of ['断る', '何でもない', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
+  for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
   const ids = await page.evaluate(() => Object.keys(window.__fc.G.state.actors).filter((k) => k !== 'hero'));
   for (const K of ids) {
     await page.evaluate((K) => { const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 250000; for (const [id, a] of Object.entries(s.actors)) { if (id === 'hero') continue; a.talkCd = { hero: 1e15 }; a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.nextThink = 1e15; if (id !== K) { sim.placeIn(s, id, 'dining'); a.busyUntil = 1e15; } } const h = s.actors.hero; h.step = undefined; h.path = []; sim.placeIn(s, 'hero', 'living_hallway', { x: 14, y: 5 }); h.pos.dir = 'right'; sim.placeIn(s, K, 'living_hallway', { x: 15, y: 5 }); s.actors[K].busyUntil = 0; }, K);
@@ -41,7 +41,7 @@ const { newPhoneContext } = require('./iphone.cjs');
       if (out && ['npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo'].includes(K)) await page.locator('.dlg-portrait').screenshot({ path: `${out}/expr_${K}_${e}.png` });
     }
     check(`${K} 8 表情が読み込め、切り替えても立ち絵の位置と大きさが変わらない`, boxes.every((x) => x.ok) && new Set(boxes.map((x) => x.b)).size === 1, JSON.stringify(boxes.map((x) => x.ok)));
-    for (const n of ['何でもない', '終了']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); break; } }
+    for (const n of ['会話を終える', '終了']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); break; } }
     await page.waitForTimeout(300);
   }
   check('画面のエラーがない', errs.length === 0, errs.join(' | '));

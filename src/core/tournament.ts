@@ -7,6 +7,7 @@ import { homeOf } from '../world/rooms';
 import { type CharId } from '../data/characters';
 import { CONFIG, FINAL_DAY, scheduleFor } from '../data/config';
 import { expireDeals } from '../npc/negotiation';
+import { npcAllianceTick, onEliminated, overdueTick, resolveRequests } from './bonds';
 import { dailyDecay } from '../npc/brain';
 import { ROOMS } from '../world/maps';
 import { placeHome, placeIn } from '../world/sim';
@@ -109,6 +110,8 @@ export function eliminate(state: GameState, id: CharId): void {
   // 残された記録：脱落者が知っていた手掛かりは旧書庫の記録棚から回収できる
   state.flags[`records_${id}`] = true;
   if (id === 'hero') state.flags.heroEliminated = true;
+  // 生活中の同盟・計略の依頼から外す（core/bonds.ts）
+  onEliminated(state, id);
 }
 
 /** 1 日の終わり：履歴を残し、翌朝へ */
@@ -126,6 +129,10 @@ export function endDay(state: GameState): string[] {
     rescue: state.today.rescue,
   };
   state.history.push(rec);
+  // 夜：引き受けた計略の依頼を実行し、NPC 同士の同盟が動く。主人公の借金の期限切れは延滞に（core/bonds.ts）
+  resolveRequests(state);
+  npcAllianceTick(state);
+  overdueTick(state);
   const notes = expireDeals(state).map((n) => n.text);
   dailyDecay(state);
   state.day += 1;

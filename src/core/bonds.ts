@@ -1,0 +1,396 @@
+/**
+ * 生活中の人間関係の記録（第一フェーズ集中開発指示 2026-11-30 の 10〜13 章。設計は docs/talk_notebook.md）。描画から独立。
+ *
+ * - 生活中の同盟（LifeAlliance）：複数人。1 人が入れる同盟は 1 つ。加入は本人（誘われた人）の承諾だけで決まる。
+ *   競技中の「協力」（state.deals の alliance。期限つき）とは別の記録。同盟は関係の約束で、競技中の行動・依頼の承諾を強制しない。
+ * - 計略の依頼（LifeRequest）：同盟の仲間に頼む「口添え・紹介」と「同盟へ勧誘」。承諾 → 実行（その日の夜）→ 成功／不成立の報告。
+ *   実行できなくなった時（相手の脱落など）は取りやめにして、払ったピースは返す。実行して不成立の時は返さない（数値は BONDS で変えられる）。
+ * - 貸し借りの延滞：期限を過ぎても債務は残る（延滞）。強制の取り立て・即脱落はしない。信用の低下は延滞になった 1 回だけ。
+ * - 通知（Notice）：「新しい情報」「○○から報告」「同盟成立」など。押すと中身・情報源・日を確かめられる（ui/notices.ts）。
+ *
+ * 判断は主人公と NPC で同じ関数（主人公への補正なし）。内部の好意・信頼は画面に数値で出さない。
+ * 手帳の表示は主人公が知っていることだけ（他人の同盟は、知るまで描かない）。コマンドの実行可否は実際の最新状態で決める。
+ */
+import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
+import { perceivedStrength } from '../npc/negotiation';
+import { activeDeals, addInfo, adjustRel, aliveIds, learn, log, rel, shortName, transfer, uid } from './state';
+import type { Deal, GameState } from './types';
+import { clockMinutes } from './clock';
+
+/** 決めていない数値は、ここで変えられるようにしておく（本人の確認前の仮の値） */
+export const BONDS = {
+  /** 借りられる枚数の上限 */
+  loanMax: 3,
+  /** 返済期限の選択肢（今日から何日後の消灯まで） */
+  loanDueDays: [1, 2] as number[],
+  /** 延滞になった時の、貸し手からの信用の低下（1 回だけ） */
+  overdueTrust: -12,
+  /** 延滞のまま返した時の、信用の戻り（期限内の返済 +10 より小さい） */
+  lateRepayTrust: 4,
+  /** 計略の依頼の礼（仮）。口添え・紹介 1、勧誘 2。相手との関係で ±1 */
+  requestPay: { intro: 1, recruit: 2 } as Record<RequestKind, number>,
+  /** 実行して不成立だった時、礼を返すか（仮：返さない） */
+  refundOnFail: false,
+};
+
+// ---------------- 型 ----------------
+
+export interface LifeAlliance {
+  id: string;
+  members: CharId[];
+  /** 結成した日 */
+  day: number;
+  /** 解散した日（2 人未満になった） */
+  endedDay?: number;
+  /** 同盟の情報（state.infos の id）。仲間は知っている。ほかの人は噂・目撃で知る */
+  infoId: string;
+}
+
+export type RequestKind = 'intro' | 'recruit';
+export type RequestStatus = 'pending' | 'success' | 'failed' | 'cancelled';
+export interface LifeRequest {
+  id: string;
+  /** 頼んだ人 */
+  client: CharId;
+  /** 引き受けた人（同盟の仲間） */
+  agent: CharId;
+  kind: RequestKind;
+  /** 対象（紹介してもらう相手・勧誘する相手） */
+  target: CharId;
+  /** 払った礼 */
+  pay: number;
+  day: number;
+  /** この日の夜までに実行する */
+  dueDay: number;
+  status: RequestStatus;
+  /** 結果の短い説明（主人公が知ってよいことだけ） */
+  result?: string;
+  doneDay?: number;
+}
+
+export type NoticeKind = 'info' | 'report' | 'alliance' | 'loan' | 'gift';
+export interface Notice {
+  id: string;
+  kind: NoticeKind;
+  day: number;
+  /** ゲーム内の時刻（分） */
+  at?: number;
+  title: string;
+  text: string;
+  /** 情報源（人の id、'self'、'public'） */
+  from?: CharId | 'self' | 'public';
+  /** 関係する人（同盟成立の顔の並び） */
+  people?: CharId[];
+  infoId?: string;
+  read: boolean;
+}
+
+// ---------------- 通知 ----------------
+
+export function notices(s: GameState): Notice[] {
+  return (s.notices ??= []);
+}
+
+export function notify(s: GameState, n: Omit<Notice, 'id' | 'day' | 'read'> & { day?: number }): Notice {
+  const list = notices(s);
+  const item: Notice = { id: uid(s, 'ntc'), day: n.day ?? s.day, at: n.at ?? clockMinutes(s), read: false, ...n };
+  list.push(item);
+  if (list.length > 200) list.splice(0, list.length - 200);
+  return item;
+}
+
+export const unreadNotices = (s: GameState) => notices(s).filter((n) => !n.read);
+
+// ---------------- 同盟 ----------------
+
+export function alliances(s: GameState): LifeAlliance[] {
+  return (s.alliances ??= []);
+}
+
+/** その人が今入っている同盟 */
+export function allianceOf(s: GameState, id: CharId): LifeAlliance | undefined {
+  return alliances(s).find((a) => a.endedDay === undefined && a.members.includes(id));
+}
+
+/** 2 人が同じ同盟の仲間か（実際の最新の状態） */
+export function sameAlliance(s: GameState, a: CharId, b: CharId): boolean {
+  const x = allianceOf(s, a);
+  return !!x && x.members.includes(b);
+}
+
+export function allyIds(s: GameState, id: CharId): CharId[] {
+  return (allianceOf(s, id)?.members ?? []).filter((m) => m !== id);
+}
+
+export interface AllianceVerdict { accept: boolean; reason: 'ok' | 'trust' | 'busy' | 'already' | 'hostile' }
+
+/**
+ * to が from の同盟の誘いを受けるか。性格・信頼・好意・相手の強さの印象・味方の少なさで決める（乱数なし、主人公の補正なし）。
+ * 誘われた人がすでに別の同盟にいる時は断る（理由は「今は決められない」としか言わない。ほかの同盟を漏らさない）。
+ */
+export function allianceVerdict(s: GameState, from: CharId, to: CharId, boost = 0): AllianceVerdict {
+  if (!s.actors[from]?.alive || !s.actors[to]?.alive || from === to) return { accept: false, reason: 'busy' };
+  if (sameAlliance(s, from, to)) return { accept: false, reason: 'already' };
+  if (to === 'hero') return { accept: false, reason: 'busy' }; // 主人公は画面で自分で決める
+  const def = NPC_BY_ID[to as NpcId];
+  const r = rel(s, to, from);
+  if (r.hostility >= 40 || r.wary >= 70) return { accept: false, reason: 'hostile' };
+  if (allianceOf(s, to)) return { accept: false, reason: 'busy' };
+  const per = def.personality;
+  const strength = perceivedStrength(s, from);
+  const size = allianceOf(s, from)?.members.length ?? 1;
+  const v = (r.trust - 45) / 18 + (r.like - 25) / 30 - (r.wary - 30) / 40 + (strength - 0.45) * 1.6 + (per.loyalty - 50) / 80 + (per.followership - 50) / 90 - (per.independence - 50) / 70 - (size >= 4 ? 0.6 : 0) + boost;
+  if (v >= 0.25) return { accept: true, reason: 'ok' };
+  return { accept: false, reason: r.trust < 45 ? 'trust' : 'busy' };
+}
+
+/** 同盟を結ぶ（from の同盟に to が入る。from が無所属なら 2 人で作る）。仲間は全員、加入を知る */
+export function joinAlliance(s: GameState, from: CharId, to: CharId): LifeAlliance {
+  let a = allianceOf(s, from);
+  if (!a) {
+    const info = addInfo(s, { kind: 'fact', text: '', truth: true, about: [from], source: from, value: 2, tags: ['alliance', 'life'] });
+    a = { id: uid(s, 'ally'), members: [from], day: s.day, infoId: info.id };
+    alliances(s).push(a);
+  }
+  if (!a.members.includes(to)) a.members.push(to);
+  refreshAllianceInfo(s, a);
+  for (const m of a.members) {
+    for (const o of a.members) if (m !== o) adjustRel(s, m, o, { trust: 4, like: 3 });
+    learn(s, m, a.infoId, 'self', 1);
+  }
+  log(s, `同盟：${a.members.map((m) => shortName(s, m)).join('・')}`, 'deal');
+  if (a.members.includes('hero')) {
+    notify(s, { kind: 'alliance', title: '同盟成立', text: `${a.members.map((m) => shortName(s, m)).join('・')}の同盟`, people: [...a.members], from: 'self' });
+  }
+  return a;
+}
+
+/**
+ * 同盟の顔ぶれが変わった時は、新しい情報として出し直す（前の情報は書き換えない）。
+ * 前の顔ぶれを知っている人の手帳は、新しい情報を知るまで前のまま（主人公が知らない変化で手帳を書き換えない）。
+ */
+function refreshAllianceInfo(s: GameState, a: LifeAlliance): void {
+  const text = `${a.members.map((m) => shortName(s, m)).join('・')}は同盟を組んでいる。`;
+  const cur = s.infos[a.infoId];
+  if (cur && !cur.text) {
+    // 作ったばかり（まだ誰も知らない）の情報だけは、その場で文を入れる
+    cur.text = text;
+    cur.about = [...a.members];
+    return;
+  }
+  if (cur && cur.text === text) return;
+  const info = addInfo(s, { kind: 'fact', text, truth: true, about: [...a.members], source: a.members[0], value: 2, tags: ['alliance', 'life'] });
+  a.infoId = info.id;
+}
+
+/**
+ * 同盟から抜ける（自分の意思・脱落）。抜けたことは仲間に伝わる。2 人未満になったら解散。
+ * 手帳の同盟の線は、主人公がそれを知った時だけ変わる（新しい事実の情報として渡す）。
+ */
+export function leaveAlliance(s: GameState, id: CharId, why: 'leave' | 'out'): void {
+  const a = allianceOf(s, id);
+  if (!a) return;
+  a.members = a.members.filter((m) => m !== id);
+  const rest = [...a.members];
+  if (why === 'leave') for (const m of rest) adjustRel(s, m, id, { trust: -6, like: -3 });
+  if (rest.length < 2) a.endedDay = s.day;
+  // 抜けた・解散したという新しい事実。仲間は直接知る
+  const text = why === 'out'
+    ? `${shortName(s, id)}が脱落し、同盟を外れた。${rest.length < 2 ? '同盟は解散した。' : ''}`
+    : `${shortName(s, id)}が同盟を抜けた。${rest.length < 2 ? '同盟は解散した。' : ''}`;
+  const info = addInfo(s, { kind: 'fact', text, truth: true, about: [id, ...rest], source: id, value: 1, tags: ['alliance', 'life', 'left'] });
+  for (const m of [id, ...rest]) if (s.actors[m]?.alive || m === 'hero') learn(s, m, info.id, 'self', 1);
+  if (rest.length >= 2) {
+    refreshAllianceInfo(s, a);
+    for (const m of rest) learn(s, m, a.infoId, 'self', 1);
+  }
+  if (rest.includes('hero') || id === 'hero') notify(s, { kind: 'alliance', title: rest.length < 2 ? '同盟の解散' : '同盟の変化', text, people: [id, ...rest], from: 'self', infoId: info.id });
+}
+
+/**
+ * NPC 同士の同盟（1 日 1 回、夜に）。信頼・好意の高い組から、主導性のある人が誘い、相手の判断で決まる。
+ * 主人公は誘う側にも誘われる側にもならない（主人公への誘いは会話で行う）。
+ */
+export function npcAllianceTick(s: GameState): void {
+  const key = `npcAlly:${s.day}`;
+  if (s.flags[key]) return;
+  s.flags[key] = true;
+  const ids = aliveIds(s).filter((x) => x !== 'hero');
+  const cands: { a: CharId; b: CharId; v: number }[] = [];
+  for (const a of ids) {
+    const per = NPC_BY_ID[a as NpcId].personality;
+    if (per.initiative < 45 && per.dominance < 55) continue;
+    for (const b of ids) {
+      if (a === b) continue;
+      const r = rel(s, a, b);
+      const v = r.trust + r.like - r.wary;
+      if (v >= 95) cands.push({ a, b, v });
+    }
+  }
+  cands.sort((x, y) => y.v - x.v || (x.a + x.b).localeCompare(y.a + y.b));
+  let made = 0;
+  for (const c of cands) {
+    if (made >= 2) break;
+    if (sameAlliance(s, c.a, c.b)) continue;
+    const mine = allianceOf(s, c.a);
+    if (mine && mine.members.length >= 4) continue;
+    if (allianceVerdict(s, c.a, c.b).accept) {
+      joinAlliance(s, c.a, c.b);
+      made++;
+    }
+  }
+}
+
+// ---------------- 計略の依頼 ----------------
+
+export function requests(s: GameState): LifeRequest[] {
+  return (s.requests ??= []);
+}
+
+/** 頼む時の礼（相手との関係で ±1。0 未満にはしない） */
+export function requestPrice(s: GameState, agent: CharId, client: CharId, kind: RequestKind): number {
+  const r = rel(s, agent, client);
+  return Math.max(0, BONDS.requestPay[kind] + (r.trust >= 70 ? -1 : 0) + (r.trust < 45 ? 1 : 0));
+}
+
+export interface RequestVerdict { accept: boolean; reason: 'ok' | 'trust' | 'busy' | 'target' }
+
+/**
+ * 依頼を引き受けるか。同盟の仲間でも断ることがある（主人公にも NPC にも同じ判断）。
+ * 断る理由は、引き受ける人の気持ちの範囲だけ（「その人とは話しにくい」など）。主人公の知らない同盟や秘密は理由に出さない。
+ */
+export function requestVerdict(s: GameState, client: CharId, agent: CharId, kind: RequestKind, target: CharId): RequestVerdict {
+  if (!sameAlliance(s, client, agent)) return { accept: false, reason: 'trust' };
+  if (!s.actors[target]?.alive || target === agent || target === client) return { accept: false, reason: 'target' };
+  if (requests(s).some((q) => q.status === 'pending' && q.agent === agent)) return { accept: false, reason: 'busy' };
+  const per = NPC_BY_ID[agent as NpcId].personality;
+  const rc = rel(s, agent, client);
+  const rt = rel(s, agent, target);
+  if (rt.hostility >= 40 || rt.wary >= 70) return { accept: false, reason: 'target' };
+  const v = (rc.trust - 40) / 20 + (rc.like - 20) / 40 + (per.loyalty - 50) / 60 + (per.initiative - 50) / 100 - (kind === 'recruit' ? 0.3 : 0);
+  return v >= 0.2 ? { accept: true, reason: 'ok' } : { accept: false, reason: 'trust' };
+}
+
+/** 依頼を成立させる。礼は承諾の時に払う（承諾前には払わない）。払えなければ成立しない */
+export function makeRequest(s: GameState, client: CharId, agent: CharId, kind: RequestKind, target: CharId, pay: number): LifeRequest | null {
+  if (s.actors[client].pieces < pay) return null;
+  if (pay > 0 && !transfer(s, client, agent, pay, '計略の依頼の礼')) return null;
+  const q: LifeRequest = { id: uid(s, 'req'), client, agent, kind, target, pay, day: s.day, dueDay: s.day, status: 'pending' };
+  requests(s).push(q);
+  adjustRel(s, agent, client, { trust: 2 });
+  log(s, `依頼：${shortName(s, agent)}が${shortName(s, target)}への${kind === 'intro' ? '口添え・紹介' : '同盟の勧誘'}を引き受けた`, 'deal');
+  return q;
+}
+
+const KIND_LABEL: Record<RequestKind, string> = { intro: '口添え・紹介', recruit: '同盟への勧誘' };
+export const requestLabel = (k: RequestKind) => KIND_LABEL[k];
+
+function report(s: GameState, q: LifeRequest): void {
+  if (q.client !== 'hero') return;
+  notify(s, { kind: 'report', title: `${shortName(s, q.agent)}から報告`, text: `${shortName(s, q.target)}への${KIND_LABEL[q.kind]}：${q.result}`, from: q.agent, people: [q.agent, q.target] });
+}
+
+/** 取りやめ（実行できなくなった）。礼は返す */
+function cancel(s: GameState, q: LifeRequest, why: string): void {
+  q.status = 'cancelled';
+  q.doneDay = s.day;
+  if (q.pay > 0 && s.actors[q.agent].alive) transfer(s, q.agent, q.client, Math.min(q.pay, s.actors[q.agent].pieces), '依頼の取りやめ（礼の返却）');
+  q.result = `${why}${q.pay ? `（礼の ${q.pay} ピースは返された）` : ''}`;
+  report(s, q);
+}
+
+/**
+ * その日の夜に、引き受けた依頼を実行する（実行の直前に、実際の最新の状態でもう一度確かめる）。
+ * 結果は必ず成功するとは限らない。主人公の知らない理由（相手が裏で別の同盟にいる等）で不成立の時も、ふつうの不成立と同じ文で終える。
+ */
+export function resolveRequests(s: GameState): void {
+  for (const q of requests(s)) {
+    if (q.status !== 'pending' || q.dueDay > s.day) continue;
+    if (!s.actors[q.agent].alive) { cancel(s, q, `${shortName(s, q.agent)}が脱落したため、取りやめになった`); continue; }
+    if (!s.actors[q.target].alive) { cancel(s, q, `${shortName(s, q.target)}が脱落したため、取りやめになった`); continue; }
+    if (!s.actors[q.client].alive) { q.status = 'cancelled'; q.doneDay = s.day; continue; }
+    if (!sameAlliance(s, q.client, q.agent)) { cancel(s, q, `${shortName(s, q.agent)}が同盟を離れたため、取りやめになった`); continue; }
+    if (q.kind === 'recruit' && sameAlliance(s, q.client, q.target)) { cancel(s, q, `${shortName(s, q.target)}はもう同盟の仲間になっている`); continue; }
+    const ra = rel(s, q.target, q.agent);
+    // 口添え・紹介：紹介する人への信頼が厚いほど、相手の印象が動く
+    const word = (ra.trust - 35) / 25 + (ra.like - 20) / 40;
+    let ok = false;
+    if (q.kind === 'intro') {
+      ok = word >= 0.2 && rel(s, q.target, q.client).hostility < 40;
+      if (ok) adjustRel(s, q.target, q.client, { like: 5, trust: 6, wary: -4 });
+    } else {
+      const v = allianceVerdict(s, q.client, q.target, Math.max(0, word) * 0.6);
+      ok = v.accept;
+      if (ok) joinAlliance(s, q.client, q.target);
+    }
+    q.status = ok ? 'success' : 'failed';
+    q.doneDay = s.day;
+    q.result = ok
+      ? q.kind === 'intro' ? `話をつないでくれた。${shortName(s, q.target)}の態度が少し和らいだようだ` : `${shortName(s, q.target)}が同盟に加わった`
+      : q.kind === 'intro' ? `話はしてくれたが、相手の反応は良くなかった` : `${shortName(s, q.target)}は誘いに乗らなかった`;
+    if (!ok && q.pay && BONDS.refundOnFail) transfer(s, q.agent, q.client, q.pay, '依頼の不成立（礼の返却）');
+    report(s, q);
+  }
+}
+
+// ---------------- 脱落 ----------------
+
+/** 脱落した人を、同盟・依頼から外す（脱落の処理の後に呼ぶ）。何度呼んでも同じ */
+export function onEliminated(s: GameState, id: CharId): void {
+  if (allianceOf(s, id)) leaveAlliance(s, id, 'out');
+  for (const q of requests(s)) {
+    if (q.status !== 'pending') continue;
+    if (q.agent === id || q.target === id) cancel(s, q, `${shortName(s, id)}が脱落したため、取りやめになった`);
+  }
+}
+
+// ---------------- 貸し借り ----------------
+
+/** 期限の表示（「DAY3 の消灯まで」） */
+export const dueText = (day: number) => `DAY${day} の消灯まで`;
+
+/** 主人公が借りている（返していない）貸し借り */
+export function heroLoans(s: GameState, other?: CharId): Deal[] {
+  return s.deals.filter((d) => d.kind === 'loan' && d.from === 'hero' && (d.status === 'active' || d.status === 'overdue') && (!other || d.to === other));
+}
+
+/**
+ * 期限の日の終わりの、主人公の借金の処理：返していなければ延滞にする（債務は残す）。信用の低下は 1 回だけ。
+ * NPC 同士の貸し借りは negotiation.ts の expireDeals（返すか・不払いか）。
+ */
+export function overdueTick(s: GameState): void {
+  for (const d of s.deals) {
+    if (d.kind !== 'loan' || d.from !== 'hero' || d.status !== 'active') continue;
+    if (d.untilDay > s.day) continue;
+    if (!s.actors[d.to].alive) { d.status = 'expired'; continue; }
+    d.status = 'overdue';
+    if (!d.penalized) {
+      d.penalized = true;
+      adjustRel(s, d.to, 'hero', { trust: BONDS.overdueTrust, like: -3 });
+    }
+    notify(s, { kind: 'loan', title: '返済の期限切れ（延滞）', text: `${shortName(s, d.to)}から借りた ${d.payOnSuccess} ピースの期限（${dueText(d.untilDay)}）が過ぎた。いつでも返せる。`, from: 'self', people: ['hero', d.to] });
+  }
+}
+
+/** 主人公が返す（期限内・延滞のどちらでも）。足りなければ false */
+export function repayLoan(s: GameState, d: Deal): boolean {
+  if (d.status !== 'active' && d.status !== 'overdue') return false;
+  if (!transfer(s, 'hero', d.to, d.payOnSuccess, '返済')) return false;
+  const late = d.status === 'overdue';
+  d.status = 'fulfilled';
+  d.note = late ? '遅れて返した' : '期限内に返した';
+  adjustRel(s, d.to, 'hero', late ? { trust: BONDS.lateRepayTrust, like: 1 } : { trust: 10, like: 3 });
+  return true;
+}
+
+/** 延滞がある間、その貸し手は新しく貸さない */
+export function hasOverdueWith(s: GameState, borrower: CharId, lender: CharId): boolean {
+  return s.deals.some((d) => d.kind === 'loan' && d.from === borrower && d.to === lender && d.status === 'overdue');
+}
+
+/** 誰とも結んでいない、または破棄された約束を除いた、主人公の「約束カード」に出す取引 */
+export function heroPromiseDeals(s: GameState): Deal[] {
+  return s.deals.filter((d) => (d.from === 'hero' || d.to === 'hero') && (d.kind === 'loan' || d.kind === 'pledge') && d.status !== 'expired').slice().reverse();
+}
+
+export { activeDeals };

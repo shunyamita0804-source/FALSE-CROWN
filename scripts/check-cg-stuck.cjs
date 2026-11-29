@@ -14,7 +14,7 @@ const fs = require('fs');
   const tapIf = async (re) => { const b = page.getByRole('button', { name: re }); const n = await b.count(); for (let i = 0; i < n; i++) { const v = b.nth(i); if (await v.isVisible() && await v.isEnabled()) { await v.click(); return true; } } return false; };
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').click(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: /DAY1 試作をクラウン・ゲートのルール説明から/ }).click(); await page.waitForTimeout(2000);
+  await page.getByRole('button', { name: /DAY1 クラウン・ゲートのルール説明から/ }).click(); await page.waitForTimeout(2000);
   for (let i = 0; i < 10 && !(await page.locator('.vt').count()); i++) { await tapIf(/^(次へ|OK|閉じる)$/); await page.waitForTimeout(400); }
   await tapIf(/^説明を飛ばす$/); await page.waitForTimeout(600);
   const st = () => page.evaluate(() => { const { G, layer } = window.__fc; const s = window.__fcSlot?.state; const h = G.state.actors.hero; return { ph: s?.phase, r: s?.round, hall: !!G.hall, busy: G.heroBusy, active: G.fieldActive, ...layer(), x: h.pos.x, y: h.pos.y, room: h.pos.room, left: window.__fcSlot?.stageLeft }; });

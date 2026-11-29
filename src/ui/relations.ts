@@ -2,10 +2,10 @@
  * 手帳「関係一覧」タブ。主人公と各参加者の関係を一覧にし、人を選ぶと人物と約束の詳細を開く。
  * 表示だけを担当する（中身は core/relationview.ts。状態を書き換えず、一覧を開くだけで新しい情報は得ない）。
  */
-import { heroStatus, otherRelations, profileLine, relationRows, rescueWith, dealsWith, type OtherRelation, type PromiseView, type RelationRow, type RelFilter, type RelSort } from '../core/relationview';
+import { mapEdges, heroStatus, otherRelations, profileLine, relationRows, rescueWith, dealsWith, type OtherRelation, type PromiseView, type RelationRow, type RelFilter, type RelSort } from '../core/relationview';
 import { shortName } from '../core/state';
 import type { Deal, GameState } from '../core/types';
-import { NPC_BY_ID, type NpcId } from '../data/characters';
+import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { describeDeal } from '../npc/negotiation';
 import { Sound } from '../audio/audio';
@@ -14,7 +14,7 @@ import { abilityBlock } from './abilitychart';
 import { button, closeLayer, h, openLayer, panel, type Child, type Layer } from './dom';
 
 /** 手帳を開いている間の並べ替えと絞り込み（閉じても次に開いた時に同じ） */
-const view: { sort: RelSort; filter: RelFilter; side: 'mine' | 'others' } = { sort: 'name', filter: {}, side: 'mine' };
+const view: { sort: RelSort; filter: RelFilter; side: 'mine' | 'others' | 'map' } = { sort: 'name', filter: {}, side: 'mine' };
 
 /** 親密度〈推定〉のゲージ（0 = 未確認） */
 export function stepGauge(step: number, cls = ''): HTMLElement {
@@ -34,12 +34,13 @@ const pvList = (list: PromiseView[]): Child => (list.length ? list.map((p) => h(
 export function renderRelations(s: GameState, rerender: () => void): Child[] {
   const seg = (label: string, on: boolean, fn: () => void) => h('button', { class: `rl-seg${on ? ' on' : ''}`, type: 'button', 'aria-pressed': String(on), onclick: () => { Sound.se('page'); fn(); rerender(); } }, label);
   const controls = h('div', { class: 'rl-controls' },
-    h('div', { class: 'rl-group' }, seg(t('rel.side.mine'), view.side === 'mine', () => (view.side = 'mine')), seg(t('rel.side.others'), view.side === 'others', () => (view.side = 'others'))),
+    h('div', { class: 'rl-group' }, seg(t('rel.side.mine'), view.side === 'mine', () => (view.side = 'mine')), seg(t('rel.side.others'), view.side === 'others', () => (view.side = 'others')), seg(t('rel.side.map'), view.side === 'map', () => (view.side = 'map'))),
     view.side === 'mine' ? [
       h('div', { class: 'rl-group' }, h('small', { class: 'dim' }, t('rel.sort')), seg(t('rel.sort.name'), view.sort === 'name', () => (view.sort = 'name')), seg(t('rel.sort.step'), view.sort === 'step', () => (view.sort = 'step'))),
       h('div', { class: 'rl-group' }, h('small', { class: 'dim' }, t('rel.filter')), seg(t('rel.filter.coop'), !!view.filter.coop, () => (view.filter.coop = !view.filter.coop)), seg(t('rel.filter.promise'), !!view.filter.promise, () => (view.filter.promise = !view.filter.promise))),
     ] : null);
   if (view.side === 'others') return [controls, ...renderOthers(s)];
+  if (view.side === 'map') return [controls, ...renderMap(s)];
   const rows = relationRows(s, view.sort, view.filter);
   const head = h('div', { class: 'rl-row rl-head', role: 'row' }, h('span', null, t('rel.col.person')), h('span', null, t('rel.col.step')), h('span', null, t('rel.col.coop')), h('span', null, t('rel.col.promise')), h('span', null, t('rel.col.house')));
   const list = rows.map((r) => h('button', { class: `rl-row${r.alive ? '' : ' rl-out'}`, type: 'button', onclick: () => { Sound.se('page'); openRelationDetail(s, r.id); } },
@@ -110,4 +111,45 @@ export function openRelationDetail(s: GameState, id: NpcId): void {
   const done = () => closeLayer(layer);
   const el = h('div', { class: 'overlay' }, panel(t('rel.detail.title'), h('div', { class: 'scroll rl-detail-scroll' }, detailBody(s, id)), { wide: true, cls: 'rl-dialog', footer: button(t('common.close'), done, { kind: 'primary', autofocus: true }) }));
   layer = openLayer(el, { onCancel: done, pausesClock: true, name: 'relation' });
+}
+
+/**
+ * 関係図：参加者の顔を輪に並べ、主人公が知っている関係を線で結ぶ。確かめた同盟は実線、噂・推測は点線。
+ * 正式の絵が届くまでの仮の図（線と顔の丸だけ）。
+ */
+function renderMap(s: GameState): Child[] {
+  const ids = (['hero', ...Object.keys(NPC_BY_ID)] as CharId[]).filter((id) => s.actors[id]);
+  const W = 1000, H = 560, cx = W / 2, cy = H / 2 + 6, rx = 410, ry = 225;
+  const pos = new Map<CharId, { x: number; y: number }>();
+  ids.forEach((id, i) => {
+    const a = -Math.PI / 2 + (i / ids.length) * Math.PI * 2;
+    pos.set(id, { x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) });
+  });
+  const edges = mapEdges(s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('class', 'rm-svg');
+  for (const e of edges) {
+    const p = pos.get(e.a), q = pos.get(e.b);
+    if (!p || !q) continue;
+    const ln = document.createElementNS(NS, 'line');
+    ln.setAttribute('x1', String(p.x)); ln.setAttribute('y1', String(p.y));
+    ln.setAttribute('x2', String(q.x)); ln.setAttribute('y2', String(q.y));
+    ln.setAttribute('class', `rm-line ${e.kind}`);
+    const tt = document.createElementNS(NS, 'title');
+    tt.textContent = `DAY${e.day}　${e.text}`;
+    ln.append(tt);
+    svg.append(ln);
+  }
+  const people = ids.map((id) => {
+    const p = pos.get(id)!;
+    const out = !s.actors[id].alive;
+    return h('div', { class: `rm-p${out ? ' out' : ''}${id === 'hero' ? ' me' : ''}`, style: `left:${(p.x / W) * 100}%;top:${(p.y / H) * 100}%` }, face(id, 'rm-face'), h('span', null, id === 'hero' ? t('pf.you') : shortName(s, id)));
+  });
+  const legend = h('div', { class: 'rm-legend small' }, h('span', null, h('i', { class: 'rm-key ally' }), t('rel.map.ally')), h('span', null, h('i', { class: 'rm-key rumor' }), t('rel.map.rumor')));
+  const list = edges.length
+    ? edges.sort((a, b) => b.day - a.day).map((e) => h('div', { class: 'entry small' }, h('span', { class: `tag ${e.kind === 'ally' ? 'fact' : ''}` }, t(e.kind === 'ally' ? 'rel.map.ally' : 'rel.map.rumor')), ` DAY${e.day}　`, e.text))
+    : [h('div', { class: 'dim small' }, t('rel.map.none'))];
+  return [h('div', { class: 'dim small rl-note' }, t('rel.map.note')), legend, h('div', { class: 'rm-wrap' }, svg, ...people), ...list];
 }

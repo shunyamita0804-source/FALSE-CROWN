@@ -140,6 +140,8 @@ export function evaluate(state: GameState, p: Proposal): Verdict {
       if (lend <= 0 || p.payOnSuccess > lend) return { accept: false, reason: 'refuse', score: -9 };
       const score = (p.payOnSuccess * clamp(r.trust / 70, 0, 1) - lend) * pv + aff * 0.8 + r.debt / 25 + (per.morality - 50) / 60;
       if (r.trust < 50) return { accept: false, reason: 'trust_low', score };
+      // 延滞がある間、その貸し手は新しく貸さない（主人公にも NPC にも同じ）
+      if (state.deals.some((d) => d.kind === 'loan' && d.from === p.from && d.to === me && d.status === 'overdue')) return { accept: false, reason: 'trust_low', score };
       if (state.actors[me].pieces - lend < 1 && per.morality < 90) return { accept: false, reason: 'reject_price', score };
       return score >= -0.6 ? { accept: true, reason: 'accept', score } : { accept: false, reason: 'reject_price', score };
     }

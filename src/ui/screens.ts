@@ -11,6 +11,8 @@ import { ENDINGS, G, phaseName, type RankingView, type StoryLine } from '../app/
 import { BGM, BGM_CREDITS, Sound } from '../audio/audio';
 import { clockMinutes, fmtClock, nextSchedule } from '../core/clock';
 import { activeDeals, nameOf, shortName } from '../core/state';
+import { dueText, requestLabel, requests } from '../core/bonds';
+import { noticeButton, updateNoticeBadge } from './notices';
 import { boardTexts } from '../core/rescue';
 import type { GameState } from '../core/types';
 import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
@@ -240,7 +242,7 @@ export function hudShow(v: boolean): void {
         h('div', { class: 'hud-cell' }, day, icon('timer'), timer, pc),
         h('div', { class: 'hud-cell' }, phase),
         h('div', { class: 'hud-cell' }, icon('map'), room),
-        h('div', { class: 'hud-cell fill hud-menu' }, skip, button([icon('notebook'), t('hud.menu')], () => G.openMenu(), { small: true })),
+        h('div', { class: 'hud-cell fill hud-menu' }, skip, noticeButton(), button([icon('notebook'), t('hud.menu')], () => G.openMenu(), { small: true })),
       ),
     ),
     logBox, prompt, pad, act,
@@ -254,6 +256,7 @@ export function hudUpdate(): void {
   const s = G.state;
   if (!s || !hudEls) return;
   const e = hudEls;
+  updateNoticeBadge();
   e.day.textContent = `DAY ${s.day}`;
   const free = G.inFreePhase();
   const curfew = s.phase === 'curfew';
@@ -398,9 +401,23 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
       })];
     }
     case 'deals': {
+      // 約束カード：相手の顔・中身・期限・状況。貸し借りは返済の状況（延滞）まで。計略の依頼は「誰が何を引き受けたか」
       const mine = s.deals.filter((d) => d.from === 'hero' || d.to === 'hero');
-      if (!mine.length) return [h('div', { class: 'dim' }, t('deals.none'))];
-      return mine.slice().reverse().map((d) => h('div', { class: 'entry' }, h('span', { class: `tag ${d.status === 'active' ? 'fact' : ''}` }, t(`deal.status.${d.status}`)), ' ', `DAY${d.day}　`, describeDeal(s, d)));
+      const reqs = requests(s).filter((q) => q.client === 'hero');
+      if (!mine.length && !reqs.length) return [h('div', { class: 'dim' }, t('deals.none'))];
+      const card = (who: CharId, tag: string, tagCls: string, lines: Child[]) => h('div', { class: `pcard ${tagCls}` }, face(who, 'pcard-face'), h('div', { class: 'col grow', style: 'gap:3px' }, h('div', null, h('span', { class: `tag ${tagCls}` }, tag), ' ', h('b', null, shortName(s, who))), ...lines));
+      const dealCards = mine.slice().reverse().map((d) => {
+        const other = d.from === 'hero' ? d.to : d.from;
+        const live = d.status === 'active' || d.status === 'overdue';
+        const loan = d.kind === 'loan';
+        const lines: Child[] = [h('div', { class: 'small' }, describeDeal(s, d)), h('div', { class: 'small dim' }, `DAY${d.day}`, loan && live ? `　${t('pf.dueLine', { due: dueText(d.untilDay) })}` : '', d.note ? `　${d.note}` : '')];
+        return card(other, t(`deal.status.${d.status}`), d.status === 'overdue' ? 'bad' : live ? 'fact' : '', lines);
+      });
+      const reqCards = reqs.slice().reverse().map((q) => card(q.agent, t(`req.status.${q.status}`), q.status === 'pending' ? 'fact' : q.status === 'success' ? 'good' : '', [
+        h('div', { class: 'small' }, t('req.pendingLine', { name: shortName(s, q.agent), target: shortName(s, q.target), what: requestLabel(q.kind) })),
+        h('div', { class: 'small dim' }, `DAY${q.day}　${t('req.payLine', { n: q.pay })}`, q.result ? `　${q.result}` : ''),
+      ]));
+      return [h('div', { class: 'dim small' }, t('deals.cardNote')), ...reqCards, ...dealCards];
     }
     case 'info': {
       const list = Object.entries(hero.knows).map(([id, k]) => ({ info: s.infos[id], k })).filter((x) => x.info && x.info.kind !== 'result').sort((a, b) => b.k.day - a.k.day);

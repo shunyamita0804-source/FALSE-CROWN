@@ -162,6 +162,12 @@ export function learn(state: GameState, who: CharId, infoId: string, from: Known
   if (who === 'hero' && !cur) {
     const info = state.infos[infoId];
     if (info) log(state, `手帳に記録：${info.text}`, 'info');
+    // 「新しい情報」の通知（押すと内容・情報源・入手日。ui/notices.ts）。公表・人物の紹介・結果・自分の同盟の記録は通知しない
+    if (info && from !== 'public' && !['profile', 'result'].includes(info.kind) && !info.tags.includes('life')) {
+      const list = (state.notices ??= []);
+      list.push({ id: uid(state, 'ntc'), kind: 'info', day: state.day, title: '新しい情報', text: info.text, from, infoId, read: false });
+      if (list.length > 200) list.splice(0, list.length - 200);
+    }
   }
   return !cur;
 }

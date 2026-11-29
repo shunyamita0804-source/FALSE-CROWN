@@ -15,7 +15,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: 'リビング', exact: true }).tap(); await page.waitForTimeout(2500);
-  for (const n of ['断る', '何でもない', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
+  for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
   // 主人公はリビング、NPC は館のあちこちに散らばせてから、自由時間を締め切る
   await page.evaluate(() => {
     const { G, sim } = window.__fc; const s = G.state;

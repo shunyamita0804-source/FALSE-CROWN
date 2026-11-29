@@ -21,7 +21,7 @@ import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
 import { furnitureOf, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
 import { releaseSeat } from '../world/seats';
-import { DIRS, actorsIn, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
+import { DIRS, actorsIn, collisionOf, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
 import { face4, keysVector, type Vec } from '../input/stick';
 import { WALK_LINGER_MS, walkFrame } from '../world/walk';
 import standAlign from '../data/stand_align.json';
@@ -1035,7 +1035,9 @@ export class FieldScene extends Phaser.Scene {
               // 壁・家具に囲まれたマスにいる（上下左右どれも歩けない）：少し押し続けたら、近くの歩ける床へ出す
               this.trapMs = blocker ? 0 : this.trapMs + dt;
               if (!blocker && this.trapMs >= 600) { this.trapMs = 0; rescueTrapped(s, 'hero'); }
-              if (blocker && this.pushMs >= 300) {
+              // 入れ替わるのは、相手の立っているマスが床（壁・家具・閉じた扉ではない）の時だけ。座っている人の椅子の上などへは入らない
+              const floorAhead = collisionOf(s, room.id)[ty]?.[tx] === false;
+              if (blocker && this.pushMs >= 300 && floorAhead) {
                 if (blocker.seat) releaseSeat(s, blocker.id);
                 blocker.pos.x = tx;
                 blocker.pos.y = ty;
