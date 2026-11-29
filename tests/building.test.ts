@@ -38,6 +38,17 @@ describe('建物全体の接続', () => {
     for (const id of ROOM_IDS) if (!isRetired(id)) for (const d of ROOMS[id].doors) expect(d.to === 'main_hall', `${id}.${d.id}`).toBe(false);
   });
 
+  it('図書室（と奥の隠し書斎）は消した：どの使い続ける部屋の扉からも行けない。古いセーブで中にいた人は廊下へ', () => {
+    for (const r of ['library', 'secret_study']) {
+      expect(isRetired(r)).toBe(true);
+      for (const id of ROOM_IDS) if (!isRetired(id)) for (const d of ROOMS[id].doors) expect(d.to === r, `${id}.${d.id}`).toBe(false);
+    }
+    const s = freshState(1);
+    placeIn(s, 'hero', 'library', { x: 12, y: 10 });
+    relocateStranded(s);
+    expect(s.actors.hero.pos.room).toBe('living_hallway');
+  });
+
   it('玄関側（未接続）は誰も通れず、道順にも使わない。通ろうとすると「準備中」', () => {
     const s = freshState(1);
     const d = ROOMS.dining.doors.find((x) => x.id === 'stairs')!;
@@ -108,7 +119,7 @@ describe('出入口の接近点と当たり判定', () => {
 
   it('左右の壁の扉は、壁の中ではなく床の端に立つ（リビング・ゲームホール・会議室・廊下）', () => {
     const want: [string, string, number][] = [['dining', 'from_hall', 2], ['dining', 'to_toilet', 61], ['dining', 'to_bath', 61], ['main_arena', 'to_meeting_a', 2], ['main_arena', 'to_meeting_b', 61], ['main_arena', 'to_meeting_c', 61],
-      ['meeting_a', 'to_hall', 18], ['meeting_b', 'to_hall', 1], ['meeting_c', 'to_hall', 1], ['living_hallway', 'to_library', 1], ['living_hallway', 'to_lounge', 28]];
+      ['meeting_a', 'to_hall', 18], ['meeting_b', 'to_hall', 1], ['meeting_c', 'to_hall', 1], ['living_hallway', 'to_lounge', 28]];
     for (const [room, door, x] of want) {
       const d = ROOMS[room].doors.find((q) => q.id === door)!;
       const g = buildCollision(ROOMS[room]);
