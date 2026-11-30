@@ -86,7 +86,8 @@ describe('出入口の接近点と当たり判定', () => {
   it('完成素材の部屋：接近点の足元は納品の出入口（扉の絵の範囲）の外。監獄棟の門だけは通路の中を歩く', () => {
     const map: Record<string, Record<string, string>> = {
       main_arena: { to_living: 'living', to_reception: 'reception', to_meeting_a: 'meeting_a', to_meeting_b: 'meeting_b', to_meeting_c: 'meeting_c' },
-      dining: { to_arena: 'game_hall', from_hall: 'private_corridor', to_toilet: 'toilet', to_bath: 'shower' },
+      // トイレ・シャワーは、2026-11-30 本人の実機の指摘で扉の開口部の真ん前（横 62）で出入りする（下のテスト）
+      dining: { to_arena: 'game_hall', from_hall: 'private_corridor' },
     };
     for (const [room, doors] of Object.entries(map)) {
       const ex = furnitureOf(room)!.exits as unknown as { id: string; poly: number[][] }[];
@@ -95,6 +96,24 @@ describe('出入口の接近点と当たり判定', () => {
         const e = ex.find((x) => x.id === exit)!;
         for (const t of d.tiles) { const f = FOOT(t); expect(inPoly(e.poly, f.x, f.y), `${room}.${door} (${t.x},${t.y})`).toBe(false); }
       }
+    }
+  });
+
+  it('リビングのトイレ・シャワー：扉の開口部の真ん前で出入りし、出てくる所は納品の接近点の高さ。扉の絵には重ならない', () => {
+    const ex = furnitureOf('dining')!.exits as unknown as { id: string; a: number[] }[];
+    const props = furnitureOf('dining')!.props;
+    const g = buildCollision(ROOMS.dining);
+    for (const [door, exit, prop] of [['to_toilet', 'toilet', 'door_toilet'], ['to_bath', 'shower', 'door_shower']]) {
+      const d = ROOMS.dining.doors.find((x) => x.id === door)!;
+      const e = ex.find((x) => x.id === exit)!;
+      const p = props.find((x) => x.id === prop)!;
+      for (const t of d.tiles) {
+        expect(g[t.y][t.x], `${door} (${t.x},${t.y})`).toBe(false);
+        expect(FOOT(t).x + 24, `${door} の人の右端が扉の絵の左`).toBeLessThanOrEqual(p.x);
+        expect(FOOT(t).y, `${door} 扉の高さの中`).toBeGreaterThan(p.y);
+        expect(FOOT(t).y, `${door} 扉の高さの中`).toBeLessThan(p.y + p.h);
+      }
+      expect(Math.abs(FOOT(d.tiles[0]).y - e.a[1]), `${door} 出てくる所`).toBeLessThan(20);
     }
   });
 
@@ -118,7 +137,7 @@ describe('出入口の接近点と当たり判定', () => {
   });
 
   it('左右の壁の扉は、壁の中ではなく床の端に立つ（リビング・ゲームホール・会議室・廊下）', () => {
-    const want: [string, string, number][] = [['dining', 'from_hall', 2], ['dining', 'to_toilet', 61], ['dining', 'to_bath', 61], ['main_arena', 'to_meeting_a', 2], ['main_arena', 'to_meeting_b', 61], ['main_arena', 'to_meeting_c', 61],
+    const want: [string, string, number][] = [['dining', 'from_hall', 2], ['dining', 'to_toilet', 62], ['dining', 'to_bath', 62], ['main_arena', 'to_meeting_a', 2], ['main_arena', 'to_meeting_b', 61], ['main_arena', 'to_meeting_c', 61],
       ['meeting_a', 'to_hall', 18], ['meeting_b', 'to_hall', 1], ['meeting_c', 'to_hall', 1]];
     for (const [room, door, x] of want) {
       const d = ROOMS[room].doors.find((q) => q.id === door)!;
@@ -157,5 +176,17 @@ describe('閉じ込めの救済', () => {
     const g = buildCollision(ROOMS.main_arena);
     expect(g[a.pos.y][a.pos.x]).toBe(false);
     expect([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g[a.pos.y + dy]?.[a.pos.x + dx] === false)).toBe(true);
+  });
+});
+
+describe('実機の指摘（2026-11-30 夜）', () => {
+  it('リビングの 2 つのソファの間：体がソファの端に重なるマスは歩けず、間の通り道は残る', () => {
+    const g = buildCollision(ROOMS.dining);
+    const rows = [11, 12];
+    const line = (x: number) => rows.map((y) => (g[y][x] ? '#' : '.')).join('');
+    // 横 40・41 は通れる（ソファ 1 の右端 2558、ソファ 2 の左端 2732 に体が届かない）。横 42 は体の右がソファ 2 にかかる
+    expect(line(40) + line(41), 'ソファの間').toBe('....');
+    expect(line(42), 'ソファ 2 の左端').toBe('##');
+    expect(line(39), 'ソファ 1 の右端').toBe('##');
   });
 });

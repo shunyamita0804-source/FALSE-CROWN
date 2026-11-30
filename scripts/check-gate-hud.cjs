@@ -31,10 +31,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     {
       const { ctx, page, tapIf } = await open(lang);
       await page.getByRole('button', { name: /DAY1 クラウン・ゲートのルール説明から/ }).tap(); await page.waitForTimeout(2000);
-      for (let i = 0; i < 10 && !(await page.locator('.vt').count()); i++) { await tapIf(/^(次へ|OK|閉じる|Next|Close)$/); await page.waitForTimeout(300); }
+      for (let i = 0; i < 10 && !(await page.locator('.vt:not(.mi-wrap .vt)').count()); i++) { await tapIf(/^(次へ|OK|閉じる|Next|Close)$/); await page.waitForTimeout(300); }
       await tapIf(/^(説明を飛ばす|Skip.*)$/); await page.waitForTimeout(600);
       const st = () => page.evaluate(() => { const s = window.__fcSlot?.state; return s && { ph: s.phase, hall: !!window.__fc.G.hall }; });
-      for (let i = 0; i < 60; i++) { const s = await st(); if (s?.hall && s.ph === 'talk') break; await tapIf(/^(次へ|OK|閉じる|作戦時間を始める|競技を始める|ホールへ.*|Next|Close|To the hall.*)$/); await page.waitForTimeout(300); }
+      for (let i = 0; i < 60; i++) { const s = await st(); if (s?.hall && s.ph === 'talk') break; await tapIf(/^(次へ|OK|閉じる|説明を飛ばす|Skip.*|作戦時間を始める|競技を始める|ホールへ.*|Next|Close|To the hall.*)$/); await page.waitForTimeout(300); }
       check(`[${lang}] ホールに入る`, (await st())?.hall);
       await page.waitForTimeout(600);
       await shot(page, `${lang}_g1_bar`);

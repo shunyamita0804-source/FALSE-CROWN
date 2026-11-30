@@ -1,4 +1,5 @@
 {
+  "mi.dayFirst": "Day 1", "mi.dayN": "Day {n}", "mi.dayFinal": "Final day", "mi.kind.main": "Main Match", "mi.kind.prison": "Prison Match", "mi.kind.final": "The Final", "mi.line.gathered": "Everyone is present, so let us begin.", "mi.line.day": "Today is {day} of the tournament.", "mi.line.main": "The main match will now begin.", "mi.line.prison": "The prison match will now begin.", "mi.line.final": "The final will now begin.",
   "common.back": "Back", "common.cancel": "Cancel", "common.close": "Close", "common.confirm": "Confirm", "common.next": "Next", "common.ok": "OK", "common.skip": "Skip", "common.toTitle": "Title",
   "title.sub": "A SURVIVAL GAME OF WITS", "title.continue": "Continue", "title.new": "New Game", "title.settings": "Settings", "title.howto": "How to Play", "title.credits": "Credits",
   "title.purchase": "Full Version", "title.restore": "Restore Purchase", "title.language": "Language", "title.dev": "Developer Menu",
