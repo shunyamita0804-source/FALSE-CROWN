@@ -26,7 +26,7 @@
 
 | 部品 | 使う所 |
 |---|---|
-| topic_{smalltalk,recent,cooperation,rumor}_{normal,selected} | `ui/talk.ts` 話題を選ぶ（押している間は selected）。励ます・謝る・個人の話題はアイコン無し |
+| topic_{smalltalk,recent,cooperation,rumor}_{normal,selected} | `ui/talk.ts` 話題を選ぶ（押している間は selected）。励ます・謝るは第3便。個人の話題はアイコン無し |
 | request_introduction・request_invitation | `ui/talk.ts` 計略の依頼の種類と確認のカード |
 | promise_gate_kept・promise_gate_changed | `ui/games/cg.ts` 公開後の約束の図 |
 | hand_rotate・hand_reset | `ui/polyboard.ts` 回す・1つ戻す・全部戻す（hand_grab は未使用） |
@@ -34,3 +34,15 @@
 | status_number_plaque | `ui/screens.ts` 手帳「状況」の数字の札（9-slice 28） |
 | notice_hud | `ui/notices.ts` 帯のお知らせボタン |
 | portrait_socket_ring・portrait_selected_ring | 同盟成立・関係図で顔の上に重ねる |
+
+## 第2便の改訂版（order2_v2）と第3便（order3_v1、2026-11-30）
+
+- `FALSE_CROWN_UI_order2_v2.zip`：部品 32 点と背景は取り込み済みの第2便とバイト単位で同じ（フォルダ構成の整理だけ）。差し替えなし。
+- `FALSE_CROWN_UI_order3_v1.zip`：寸法表 `component_manifest_order3.csv`。
+
+| 部品 | 使う所 |
+|---|---|
+| topic_cheer_{normal,selected} | `ui/talk.ts` 話題「励ます」（U08、新規） |
+| topic_apology_{normal,selected} | `ui/talk.ts` 話題「謝る」（U09、新規） |
+| topic_rumor_{normal,selected} | 噂を吹き出しから耳と音の波に変更（F5、同じ名前で差し替え） |
+| topic_smalltalk_{normal,selected} | 雑談（F5、前と同じ絵） |
