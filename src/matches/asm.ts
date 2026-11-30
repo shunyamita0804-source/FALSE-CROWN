@@ -11,6 +11,7 @@ import PROTO from '../data/day1_proto.json';
 import { coverage, freeCount, generate, solve, STAGE_SPECS, type Placement, type Puzzle } from './poly';
 import { skill, type AiCtx, type MatchEngine } from './types';
 import { t } from '../i18n/i18n';
+import { noiseFactor } from '../data/abilities';
 
 export const ASM = PROTO.assembly;
 export const ASM_ROUNDS = ASM.rounds.length;
@@ -152,7 +153,8 @@ function asmAi(v: AsmView, ctx: AiCtx): AsmMove {
   const slip = ctx.rng.chance(0.12 + (1 - obs) * 0.2) ? ctx.rng.int(30, 150) / 10 : 0;
   const jitter = Math.max(0.6, 1 + ctx.rng.gauss(0, 0.25));
   // 難易度で全体の速さを変える（2026-11-29 本人の指摘：みんな速い、やさしいでも難しい）。やさしい 約 1.8 倍、ふつう 約 1.4 倍、むずかしい 約 1.2 倍の時間
-  const slow = 0.8 + 0.62 * ctx.noise;
+  // 難易度だけの分（能力の分は上の k と、論理・観察の項で効く。ぶれの倍率を割り戻す）
+  const slow = 0.8 + 0.62 * (ctx.noise / noiseFactor('asm', ctx.stats));
   const fixed = (read + pieces * perPiece + slip) * slow;
   k *= slow;
   const budget = Math.max(1, Math.min(400_000, Math.floor(Math.pow(Math.max(0, lim - fixed) * jitter / k, 2))));

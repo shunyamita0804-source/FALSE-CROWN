@@ -19,6 +19,7 @@ import type { Rng } from '../core/rng';
 import PROTO from '../data/day1_proto.json';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
 import { t } from '../i18n/i18n';
+import { matchSkill } from '../data/abilities';
 import { transfer } from '../core/state';
 import type { GameState } from '../core/types';
 
@@ -395,6 +396,7 @@ function believe(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: nu
   const base = baseline(c, n);
   const obs = skill(ctx.stats.observation);
   const others = v.players.filter((x) => x !== me);
+  const use = 0.3 + matchSkill('cg', ctx.stats) * 0.7;
   const p: Record<string, Record<Gate, number>> = {};
   const rank = new Map(v.rows.map((r) => [r.id, r.rank]));
   // 過去の公開結果から、その人の癖（危ない門に行きがちか）を読む。全員の平均からの差だけを使う
@@ -414,7 +416,8 @@ function believe(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: nu
     const sum = d.red + d.blue + d.white;
     d = { red: d.red / sum, blue: d.blue / sum, white: d.white / sum };
     // その人がこのラウンドに自分へ言った行き先（嘘かもしれない）
-    for (const hd of v.heard) if (hd.round === v.round && hd.from === q && (hd.kind === 'said' || hd.kind === 'terms') && hd.gate && hd.gate !== 'secret') d = blend(d, hd.gate, credence(v, ctx, q) * (hd.kind === 'terms' ? 0.9 : 0.7));
+    // 聞いた話をどれだけ読みに生かせるか：その競技の能力（戦略・観察）が高いほど上手く使う
+    for (const hd of v.heard) if (hd.round === v.round && hd.from === q && (hd.kind === 'said' || hd.kind === 'terms') && hd.gate && hd.gate !== 'secret') d = blend(d, hd.gate, credence(v, ctx, q) * (hd.kind === 'terms' ? 0.9 : 0.7) * use);
     // 約束（その人が承諾した、または言い出した提案の門）
     for (const pr of v.promises) {
       if (pr.round !== v.round || !(q in pr.terms)) continue;
@@ -465,10 +468,13 @@ function judge(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: numb
   const lam = (P.risk - 50) / 90 + pressure;
   const u = {} as Record<Gate, number>;
   const ev = {} as Record<Gate, number>;
+  // 読みの浅い人（戦略・観察が低い）は、混み具合を読み切れず、点の大きい門を実際より良く見る（大きい門に人が集まってあふれやすい）
+  const naive = (1 - matchSkill('cg', ctx.stats)) * 0.25;
   for (const g of GATES) {
     const e = evOf(c, b, g);
     ev[g] = e.ev;
-    u[g] = e.ev + lam * e.sd;
+    const seen = g === 'white' ? e.ev : e.ev * (1 - naive) + ptsOf(c, g) * 0.75 * naive;
+    u[g] = seen + lam * e.sd;
   }
   // 約束を守る気持ち（忠誠・道徳と、約束の相手への信頼で強さが変わる。強制ではない）
   for (const pr of v.promises) {
@@ -498,7 +504,7 @@ function judge(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: numb
   let bv = -Infinity;
   for (const g of GATES) {
     // 迷いの揺れ：合理的な人ほど小さい
-    const x = u[g] + (noisy ? ctx.rng.gauss(0, (ctx.noise * 0.9 + 0.15) * (1.2 - pct(P.rational) * 0.5)) : 0);
+    const x = u[g] + (noisy ? ctx.rng.gauss(0, (Math.max(ctx.noise, 0.8) * 0.9 + 0.15) * (1.2 - pct(P.rational) * 0.5)) : 0);
     if (x > bv) { bv = x; best = g; }
   }
   return { best, u, ev };
