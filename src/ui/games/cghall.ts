@@ -17,7 +17,7 @@ import { rngOf, shortName } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { canOffer, CG, GATES, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
+import { canOffer, CG, CG_ROUNDS, GATES, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
 import { dirTo, moveActor, setPathTo, speedOf } from '../../world/sim';
 import { face } from '../art';
 import { button, choose, clear, closeLayer, h, openLayer, type Layer } from '../dom';
@@ -305,7 +305,12 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
 
   return {
-    title: () => CG.stage(st()).label,
+    // 本人の指示（引き継ぎ書 2026-11-30）：「相談時間」ではなく「開始まで○分○秒」
+    title: () => t('cg.roundN', { n: st().round + 1, max: CG_ROUNDS }),
+    timeText: (left) => {
+      const sec = Math.max(0, Math.ceil(left / 1000));
+      return t('cg.untilStart', { m: Math.floor(sec / 60), s: String(sec % 60).padStart(2, '0') });
+    },
     // 「門を選ぶ」は相談の間ずっと帯の主なボタン（2026-11-29 実機の指摘：選ぶ画面への道が分かりにくかった）
     screenLabel: t('cg.pickBtn'),
     screenPrimary: true,
