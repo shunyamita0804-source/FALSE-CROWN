@@ -10,7 +10,7 @@
 import type { GameState } from '../core/types';
 import { canEnter } from './access';
 import { FURNITURE, type HallGateDef } from './furniture';
-import { polyTiles, type Tile } from './furnitureGrid';
+import { wallTiles, type Tile } from './furnitureGrid';
 
 export const GATE_ROOM = 'main_arena';
 export type GateMode = 'open' | 'closed' | 'opening' | 'closing';
@@ -63,7 +63,7 @@ export function hallGateTiles(s: GameState): Tile[] {
   if (!def) return [];
   const m = hallGateMode(s);
   const polys = m === 'open' ? def.open.colliders : m === 'closed' ? def.closed.colliders : [...def.open.colliders, ...def.closed.colliders];
-  return polys.flatMap((p) => polyTiles(p));
+  return polys.flatMap((p) => wallTiles(p));
 }
 
 /** 2D に投影した扉の行列（納品 README：左 [cos, -0.35 sin, 0, 1, 0, 80]、右 [cos, 0.35 sin, 0, 1, 400 - 200 cos, 80 - 70 sin]） */

@@ -9,7 +9,7 @@
  */
 import type { GameState } from '../core/types';
 import { FURNITURE, type StudyShelfDef } from './furniture';
-import { polyTiles, type Tile } from './furnitureGrid';
+import { wallTiles, type Tile } from './furnitureGrid';
 
 export const SHELF_ROOM = 'study';
 /** 隠し本棚の奥の部屋（隠し金庫室）。主人公がここにいる間は、書斎にいるのと同じに扱い、本棚を開けたままにする */
@@ -85,5 +85,5 @@ export function studyShelfTiles(s: GameState): Tile[] {
   const def = studyShelfDef();
   if (!def) return [];
   if (studyShelfMode(s) === 'open') return [];
-  return [...passageTiles(), ...def.closedColliders.flatMap((p) => polyTiles(p))];
+  return [...passageTiles(), ...def.closedColliders.flatMap((p) => wallTiles(p))];
 }

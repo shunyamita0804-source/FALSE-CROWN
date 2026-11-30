@@ -141,7 +141,8 @@ export function openRelationDetail(s: GameState, id: NpcId): void {
  */
 function renderMap(s: GameState): Child[] {
   const ids = (['hero', ...Object.keys(NPC_BY_ID)] as CharId[]).filter((id) => s.actors[id]);
-  const W = 1000, H = 560, cx = W / 2, cy = H / 2 + 6, rx = 410, ry = 225;
+  // 顔（約 66）と名前（約 32）を縦に積むので、上下の端で名前が枠の外へ出ないよう、楕円は縦に低め。左右は名前（約 120）がはみ出さない幅
+  const W = 1000, H = 560, cx = W / 2, cy = H / 2 - 10, rx = 375, ry = 218;
   const pos = new Map<CharId, { x: number; y: number }>();
   ids.forEach((id, i) => {
     const a = -Math.PI / 2 + (i / ids.length) * Math.PI * 2;

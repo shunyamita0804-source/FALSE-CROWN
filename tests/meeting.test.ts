@@ -94,7 +94,7 @@ describe('会議室・受付室（完成素材 v1）', () => {
     const rc = furnitureOf(RECEPTION)!;
     const counter = rc.props.find((p) => p.id === 'service_counter')!;
     const clerk = rc.staff![0];
-    expect(clerk.img).toBe('characters/host_observer/stand');
+    expect(clerk.img).toBe('characters/reception_clerk/stand');
     expect(clerk.depth > counter.depth && clerk.depth < counter.fg!.depth).toBe(true);
   });
 

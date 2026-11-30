@@ -10,8 +10,9 @@
   透過の外側だけを切り詰め、切った分だけ置く位置をずらす（見た目の位置は納品と同じ。iPhone の画像メモリを抑えるため）。
   後ろの絵と前の絵、扉の 7 つの角度、扉の影の 7 つの角度は、それぞれ同じ範囲で切る（重ねた時にずれない）。
 - 描き順（納品の rendering）：背景 0 → 光 0.2 → 床の影 0.3 → 扉の影 0.35 → 物と人（sort_y と足元の y）→ 案内板。
-- 歩けるマス（1 マス 64px）：マスの足元（マスの左上から x 14〜50、y 36〜62）が納品の歩行範囲の中にあり、
-  当たり判定（壁・格子・柱・家具。扉は除く）に触れないマス。さらに、房の中と外が格子越しに隣り合うマスは、
+- 歩けるマス（1 マス 64px）：マスの足元の点（マスの左上から x 32、y 54）が納品の歩行範囲の中にあり、
+  壁・格子・柱の当たり判定（8px ふくらませる）に触れず、家具（食卓・長椅子・配膳台・寝台・棚など、納品の *_image）の
+  接地範囲が人の足（x 18〜46、y 48〜58）を 25% 以上おおわないマス（2026-11-30 本人の指示：当たり判定は物の絵ちょうどかギリギリに）。さらに、房の中と外が格子越しに隣り合うマスは、
   扉のマスを除いて片方をふさぐ（細い格子はマスをおおわないので、そのままだと格子を通り抜けられる）。
 - 扉のマス：房ごとに 1 つ。扉の外側で、開口部の中を通る列。閉じている時だけふさがる。
 結果は src/data/furniture.json の prison_cells と、絵の public/assets/maps/b1/prison_v6.png・public/assets/props/prison/。
@@ -31,6 +32,9 @@ WALL_FRONT_DEPTH = 1500
 # 当たり判定をふくらませる幅（足元の点が壁・家具・柱にこれより近いマスは歩けない）
 PAD = 8
 FOOT = (14, 36, 50, 62)
+# 人の足（家具に当たるかを見る範囲）。家具の接地範囲がこの 25% 以上をおおうマスは歩けない
+FEET = (18, 48, 46, 58)
+FEET_COVER = 0.25
 FACING = {'down': 'S', 'up': 'N', 'right': 'E', 'left': 'W'}
 # 房ごとに通る列（扉の外のマス）。開いた扉の細い姿と柱に人の絵が重ならない列を選ぶ（README の経路 x に一番近い列）
 GATE_COL = {'top': None, 'left': None, 'right': None}
@@ -42,6 +46,13 @@ def foot_box(tx, ty):
 
 def foot_pt(tx, ty):
     return (tx * T + 32, ty * T + 54)
+
+
+def feet_cover(r, tx, ty):
+    x0, y0, x1, y1 = tx * T + FEET[0], ty * T + FEET[1], tx * T + FEET[2], ty * T + FEET[3]
+    ix = max(0, min(x1, r[0] + r[2]) - max(x0, r[0]))
+    iy = max(0, min(y1, r[1] + r[3]) - max(y0, r[1]))
+    return ix * iy / ((x1 - x0) * (y1 - y0))
 
 
 def hit(r, b):
@@ -156,6 +167,26 @@ def main():
 
     # ---- 歩けるマス ----
     statics = [c['rect'] for c in j['static_colliders']]
+    # 家具（納品の id が _image で終わる物）と、壁・格子・柱（それ以外）
+    # 家具の当たり判定は、横を絵の不透明な範囲に合わせて切り詰める（納品の判定が絵より少し広い物がある。長椅子の右端など）
+    def clip_x(c):
+        pid = c['id'][:-len('_image')]
+        pid = pid[:-len('_rear')] if pid.endswith('_rear') else pid
+        prop = next((q for q in r['props'] if q['id'] == pid), None)
+        x, y, w, h = c['rect']
+        if not prop:
+            return c['rect']
+        xs = []
+        for key in [prop['img']] + ([prop['fg']['img']] if prop.get('fg') else []):
+            a = Image.open(os.path.join(ROOT, 'public', 'assets', key + '.png')).getchannel('A').point(lambda v: 255 if v >= 160 else 0).getbbox()
+            if a:
+                xs += [prop['x'] + a[0], prop['x'] + a[2]]
+        if not xs:
+            return c['rect']
+        x0, x1 = max(x, min(xs)), min(x + w, max(xs))
+        return [x0, y, x1 - x0, h] if x1 > x0 else c['rect']
+    furn_rects = [clip_x(c) for c in j['static_colliders'] if c['id'].endswith('_image')]
+    wall_rects = [c['rect'] for c in j['static_colliders'] if not c['id'].endswith('_image')]
     phys = j['walkable']['physical_regions']
     cols, rows = (W + T - 1) // T, (H + T - 1) // T
     cells = j['cells']
@@ -190,7 +221,9 @@ def main():
             if not any(in_rect(q, p) for q in phys):
                 continue
             # 当たり判定（少しふくらませる）が足元の点を含むマスは歩けない。細い格子の通り抜けは、下の「隣り合い」で防ぐ
-            if any(in_rect([q[0] - PAD, q[1] - PAD, q[2] + 2 * PAD, q[3] + 2 * PAD], p) for q in statics):
+            if any(in_rect([q[0] - PAD, q[1] - PAD, q[2] + 2 * PAD, q[3] + 2 * PAD], p) for q in wall_rects):
+                continue
+            if any(feet_cover(q, tx, ty) >= FEET_COVER for q in furn_rects):
                 continue
             # 下の出口の鉄格子の絵の前（縦 24・25）：足元が鉄格子の絵の中になるマスは歩かない（人が鉄格子に隠れる。出口へはその上のマスから下へ進む）
             if any(e['foreground_grille'] and grille_box[e['id']][0] <= p[0] <= grille_box[e['id']][2] and p[1] >= grille_box[e['id']][1] for e in j['exits'] if e.get('foreground_grille')):

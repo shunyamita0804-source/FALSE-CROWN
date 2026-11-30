@@ -33,15 +33,25 @@ def main():
     os.makedirs(out, exist_ok=True)
     f1, f2 = font(15), font(22)
     for rid, r in dump.items():
+        if rid.startswith('_'):
+            continue
         if only and rid not in only:
             continue
-        f = furn[rid]
-        img = asset(f['bg'])
+        f = furn.get(r.get('fid') or rid) or {'props': [], 'colliders': [], 'seats': []}
+        img = asset(r.get('image') or f['bg'])
+        if r.get('px') and img.size != tuple(r['px']):
+            img = img.resize(tuple(r['px']))
         layers = []
+        for dc in r.get('decals', []):
+            if dc.get('blend'):
+                continue
+            layers.append((dc['depth'], dc['image'], dc))
         for p in f['props']:
             key = p['img']
             if p.get('door'):
                 key = p['door']['open'] if r['gates'].get(p['id']) else p['door']['closed']
+                if not key:
+                    continue
             layers.append((p['depth'], key, p))
             if p.get('fg'):
                 layers.append((p['fg']['depth'], p['fg']['img'], p))
@@ -49,7 +59,11 @@ def main():
             im = asset(key)
             if im.size != (p['w'], p['h']):
                 im = im.resize((p['w'], p['h']))  # 確認図の中だけの拡縮（元の絵は変えない）
-            img.alpha_composite(im, (int(p['x']), int(p['y'])))
+            x0, y0 = int(p['x']), int(p['y'])
+            if x0 < 0 or y0 < 0:
+                im = im.crop((max(0, -x0), max(0, -y0), im.size[0], im.size[1]))
+                x0, y0 = max(0, x0), max(0, y0)
+            img.alpha_composite(im, (x0, y0))
         if r.get('overlay'):
             img.alpha_composite(asset(r['overlay']))
         base = Image.new('RGBA', img.size, (20, 20, 28, 255))
