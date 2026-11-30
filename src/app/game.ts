@@ -1100,7 +1100,7 @@ async function step(s: GameState): Promise<boolean> {
         rewards: JSON.parse(String(s.flags.lastRewards ?? '{}')),
         balances: JSON.parse(String(s.flags.lastBalances ?? '{}')),
         cut: nPrison,
-        cutLabel: t(medalIssued(s.day) && s.today.rescue?.status !== 'used' && s.today.rescue?.status !== 'forgone' ? 'rank.toPrisonProv' : 'rank.toPrison'),
+        cutLabel: t(medalIssued(s.day) && !s.today.rescueDay?.done ? 'rank.toPrisonProv' : 'rank.toPrison'),
         notes: JSON.parse(String(s.flags.lastNotes ?? '[]')),
       });
       await G.ui.rescueFlow();

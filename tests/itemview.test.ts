@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { medalsOf, pieceLedger } from '../src/core/itemview';
-import { applyRescue, forgoRescue, issueMedal, provisional } from '../src/core/rescue';
+import { applyRescue, forgoRescue, issueMedal, provisional, startRescueDay } from '../src/core/rescue';
 import { aliveIds, transfer } from '../src/core/state';
 import { applyMainResult, endDay } from '../src/core/tournament';
 import type { CharId } from '../src/data/characters';
@@ -66,22 +66,40 @@ describe('手帳「アイテム」：ピースの出入り', () => {
 });
 
 describe('手帳「アイテム」：救いのメダル', () => {
-  it('持っている間は所持中、使えば使用済み、使わなければ日をまたいで失効', () => {
+  it('使えば使用済み、使わなければ持ち越して所持中、DAY 9 を過ぎると失効', () => {
     const s = freshState(7);
     expect(medalsOf(s)).toEqual([]);
     applyMainResult(s, heroFirst(s), {});
-    issueMedal(s);
+    startRescueDay(s);
     expect(medalsOf(s)).toMatchObject([{ day: 1, status: 'held' }]);
     const target = provisional(s).prison[0];
     applyRescue(s, 'hero', target);
-    expect(medalsOf(s)[0]).toMatchObject({ day: 1, status: 'used', target });
+    expect(medalsOf(s)[0]).toMatchObject({ day: 1, status: 'used', usedDay: 1, target });
     endDay(s);
-    // 2 日目も 1 位。今度は使わない
+    // 2 日目も 1 位。今度は使わない：持ち越す
     applyMainResult(s, heroFirst(s), {});
-    issueMedal(s);
+    startRescueDay(s);
     forgoRescue(s, 'hero');
     endDay(s);
-    expect(medalsOf(s).map((m) => [m.day, m.status])).toEqual([[2, 'unused'], [1, 'used']]);
+    expect(medalsOf(s).map((m) => [m.day, m.status])).toEqual([[2, 'held'], [1, 'used']]);
+    // DAY 9 の結果発表で使わなければ失効
+    s.day = 9;
+    applyMainResult(s, [...aliveIds(s).filter((p) => p !== 'hero'), 'hero'], {});
+    startRescueDay(s);
+    expect(medalsOf(s).find((m) => m.day === 2)!.status).toBe('held');
+    while (s.today.rescueDay && !s.today.rescueDay.done) {
+      const d = s.today.rescueDay;
+      forgoRescue(s, d.order.find((id) => !d.acted.includes(id))!);
+    }
+    expect(medalsOf(s).find((m) => m.day === 2)!.status).toBe('unused');
+  });
+
+  it('脱落した人のメダルは失った扱い', () => {
+    const s = freshState(9);
+    applyMainResult(s, heroFirst(s), {});
+    issueMedal(s);
+    s.actors.hero.alive = false;
+    expect(medalsOf(s)[0].status).toBe('lost');
   });
 
   it('他の人のメダルは主人公の所持に入らない', () => {

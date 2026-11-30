@@ -37,7 +37,7 @@ const digest = (s: GameState) => JSON.stringify({
   phase: s.phase,
   alive: aliveIds(s),
   pieces: Object.values(s.actors).map((a) => a.pieces),
-  hist: s.history.map((h) => [h.mainRanking, h.prisonRanking, h.rescue?.status]),
+  hist: s.history.map((h) => [h.mainRanking, h.prisonRanking, h.rescueDay?.uses]),
   today: [s.today.mainRanking, s.today.prisonRanking],
 });
 
@@ -86,7 +86,7 @@ async function runTournament(seed: number, opts: { free?: boolean; resumeAt?: nu
     }
     expect(rec.prisonRanking!.length, `DAY${d} 監獄マッチの人数`).toBe(sch.prison);
     // 救いのメダルはメインの 1 位に
-    if (rec.rescue) expect(rec.rescue.holder).toBe(rec.mainRanking![0]);
+    if (d <= 9) expect((s.medals ?? []).find((m) => m.day === d)?.holder).toBe(rec.mainRanking![0]);
     // 1 日に脱落するのは 1 人だけで、監獄マッチの最下位
     const out = Object.values(s.actors).filter((a) => a.eliminatedDay === d);
     expect(out.length, `DAY${d} の脱落者`).toBe(1);

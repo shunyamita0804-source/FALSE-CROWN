@@ -133,6 +133,7 @@ export function endDay(state: GameState): string[] {
     eliminated: Object.values(state.actors).filter((a) => a.eliminatedDay === state.day).map((a) => a.id),
     rewards: {},
     rescue: state.today.rescue,
+    rescueDay: state.today.rescueDay,
   };
   state.history.push(rec);
   // 競技の順位で、主人公への尊敬が動く（メインマッチの上位・監獄マッチを勝ち抜いた）
