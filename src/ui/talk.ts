@@ -838,7 +838,8 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       clear(menu);
       const add = (label: string, fn: () => void | Promise<void>, ic?: string) => menu.append(button([ic ? cmdIc(ic) : null, label], async () => {
         await fn();
-        if (!closed) buildMenu();
+        // 友好度が動いたら、上の帯の数字を新しくし「友好度 +N」を短く出す
+        if (!closed) { refreshInfo(); announceUnlocks(); buildMenu(); }
       }, { small: true }));
       const busy = strat ? engagedElsewhere(npc) : null;
       const gate = inMatch && !hall ? matchGate(inMatch) : null;
@@ -953,6 +954,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       raw(t(`gate.remark.${gp}`, { name: shortName(s, 'hero') }), gp === 'kept' ? 'smile' : gp === 'broke' || gp === 'paidBroke' ? 'wary' : 'think');
     }
     refreshInfo();
+    announceUnlocks();
     const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${jobText(def.id, def.job)}`)), text);
     const el = h('div', { class: `overlay ${inMatch && !hall ? '' : 'clear'} dlg-screen` }, portrait, info, menu, box);
     document.body.classList.add('talking');

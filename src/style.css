@@ -368,6 +368,8 @@ html[data-ui-assets~="panel/hud"] .hud-band .btn { min-height: 46px; min-width: 
 html[data-ui-assets~="panel/hud"] .hud-log { top: calc(84px + var(--safe-top)); }
 html[data-ui-assets~="panel/hud"] .dlg-screen .talk-info { top: calc(84px + var(--safe-top)); }
 html[data-ui-assets~="panel/hud"] #toasts { top: calc(86px + var(--safe-top)); }
+/* 会話中は上の帯（友好度の数字）に重ならないよう、帯の下に出す */
+body.talking #toasts, html[data-ui-assets~="panel/hud"] body.talking #toasts { top: calc(96px + var(--safe-top)); }
 
 /* ピース */
 html[data-ui-assets~="icons/piece_gold"] .piece::before { width: 1.5em; height: 1.5em; clip-path: none; background: var(--asset-icons-piece-gold) center / contain no-repeat; }
