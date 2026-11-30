@@ -95,8 +95,15 @@ export function faceCropCss(b: FaceBox): string {
   return `background-size:${r((b.w / b.size) * 100)}% auto;background-position:${r(pct(b.x, b.w))}% ${r(pct(b.y, b.h))}%`;
 }
 
+/** 丸い顔アイコン専用の絵（characters/<人>/face_icon、1024 角・背景つき）。届いている人はこれを丸く出す */
+function faceIconUrl(id: string): string | null {
+  return assetUrl(`characters/${charFolder(id === 'host' ? 'host_observer' : id, heroGender)}/face_icon`);
+}
+
 export function face(id: string, cls = ''): HTMLElement {
-  // 切り抜きの決まっている人は、顔の部分を丸い枠いっぱいに拡大して見せる（画像は加工しない。枠の大きさに関係なく同じ切り抜き）
+  const icon = faceIconUrl(id);
+  if (icon) return h('img', { class: `face face-icon ${cls}`, src: icon, alt: '', draggable: false });
+  // 専用の絵が無い人で、切り抜きの決まっている人は、顔の部分を丸い枠いっぱいに拡大して見せる（画像は加工しない。枠の大きさに関係なく同じ切り抜き）
   const box = styleOf(id)?.face;
   if (box) return h('span', { class: `face face-crop ${cls}`, style: `background-image:url("${faceUrl(id)}");${faceCropCss(box)}`, role: 'img' });
   return h('img', { class: `face ${cls}`, src: faceUrl(id), alt: '', draggable: false });
