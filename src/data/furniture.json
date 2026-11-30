@@ -18310,6 +18310,269 @@
      ]
     ]
    ]
+  },
+  "secret_vault": {
+   "bg": "maps/3f/secret_vault",
+   "props": [
+    {
+     "id": "safe",
+     "x": 440,
+     "y": 22,
+     "w": 400,
+     "h": 280,
+     "img": "props/vault/safe_closed",
+     "depth": 302
+    },
+    {
+     "id": "bookshelf_left",
+     "x": 265,
+     "y": 80,
+     "w": 112,
+     "h": 226,
+     "img": "props/vault/bookshelf",
+     "depth": 306
+    },
+    {
+     "id": "bookshelf_right",
+     "x": 950,
+     "y": 80,
+     "w": 112,
+     "h": 226,
+     "img": "props/vault/bookshelf",
+     "depth": 306
+    },
+    {
+     "id": "reading_desk",
+     "x": 245,
+     "y": 415,
+     "w": 300,
+     "h": 165,
+     "img": "props/vault/reading_desk",
+     "depth": 580
+    },
+    {
+     "id": "memo_stack",
+     "x": 360,
+     "y": 439,
+     "w": 53,
+     "h": 33,
+     "img": "props/vault/memo_stack_present",
+     "depth": 581
+    },
+    {
+     "id": "desk_lamp",
+     "x": 470,
+     "y": 403,
+     "w": 46,
+     "h": 60,
+     "img": "props/vault/desk_lamp_on",
+     "depth": 582
+    },
+    {
+     "id": "chair",
+     "x": 335,
+     "y": 528,
+     "w": 120,
+     "h": 145,
+     "img": "props/vault/reading_chair_rear",
+     "depth": 600,
+     "fg": {
+      "img": "props/vault/reading_chair_foreground",
+      "depth": 612
+     },
+     "layered": true
+    }
+   ],
+   "seats": [
+    {
+     "id": "vault_chair",
+     "prop": "chair",
+     "hip": [
+      395,
+      604
+     ],
+     "facing": "S",
+     "a": [
+      480,
+      630
+     ],
+     "exit": [
+      480,
+      630
+     ],
+     "depth": 606
+    }
+   ],
+   "colliders": [
+    {
+     "id": "safe",
+     "poly": [
+      [
+       455,
+       276
+      ],
+      [
+       825,
+       276
+      ],
+      [
+       825,
+       300
+      ],
+      [
+       455,
+       300
+      ]
+     ]
+    },
+    {
+     "id": "bookshelf_left",
+     "poly": [
+      [
+       268,
+       290
+      ],
+      [
+       374,
+       290
+      ],
+      [
+       374,
+       309
+      ],
+      [
+       268,
+       309
+      ]
+     ]
+    },
+    {
+     "id": "bookshelf_right",
+     "poly": [
+      [
+       953,
+       290
+      ],
+      [
+       1059,
+       290
+      ],
+      [
+       1059,
+       309
+      ],
+      [
+       953,
+       309
+      ]
+     ]
+    },
+    {
+     "id": "reading_desk",
+     "poly": [
+      [
+       258,
+       540
+      ],
+      [
+       530,
+       540
+      ],
+      [
+       530,
+       580
+      ],
+      [
+       258,
+       580
+      ]
+     ]
+    },
+    {
+     "id": "chair",
+     "poly": [
+      [
+       346,
+       646
+      ],
+      [
+       443,
+       646
+      ],
+      [
+       443,
+       674
+      ],
+      [
+       346,
+       674
+      ]
+     ]
+    }
+   ],
+   "cells": [],
+   "anchors": [],
+   "exits": [
+    {
+     "id": "to_study",
+     "poly": [
+      [
+       1160,
+       320
+      ],
+      [
+       1280,
+       320
+      ],
+      [
+       1280,
+       510
+      ],
+      [
+       1160,
+       510
+      ]
+     ]
+    }
+   ],
+   "walkable": [
+    [
+     [
+      160,
+      310
+     ],
+     [
+      1110,
+      310
+     ],
+     [
+      1110,
+      650
+     ],
+     [
+      160,
+      650
+     ]
+    ],
+    [
+     [
+      1080,
+      330
+     ],
+     [
+      1260,
+      330
+     ],
+     [
+      1260,
+      540
+     ],
+     [
+      1080,
+      540
+     ]
+    ]
+   ]
   }
  }
 }

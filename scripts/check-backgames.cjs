@@ -49,6 +49,13 @@ const { chromium } = require('playwright');
     await page.evaluate(([x, y]) => { const { G, sim } = window.__fc; sim.setPathTo(G.state, G.state.actors.hero, x, y); }, [x, y]);
     for (let i = 0; i < 80; i++) { await W(200); const m = await page.evaluate(() => { const a = window.__fc.G.state.actors.hero; return !!a.step || (a.path || []).length > 0; }); if (!m) break; }
   };
+  // 書斎の通路の奥の扉から隠し金庫室へ入り、金庫の前まで歩く（2026-11-30 建物担当 secret_vault_v1）
+  const enterVault = async () => {
+    await page.evaluate(() => { const { G, sim, rooms } = window.__fc; const s = G.state; const a = s.actors.hero; const d = rooms.study.doors.find((x) => x.id === 'to_vault'); sim.enterDoor(s, a, d); });
+    await W(800);
+    await walkHero(10, 5);
+    await page.evaluate(() => { window.__fc.G.state.actors.hero.pos.dir = 'up'; });
+  };
   const tiles = async (xs) => { for (const x of xs) { await page.locator(`.bg-tile[data-tile="${x}"]`).first().tap(); await W(120); } };
 
   // ---- 生活棟：手掛かり無しの朝。手帳に欄が無い → 遊戯室の空箱を調べると欄ができる ----
@@ -94,7 +101,9 @@ const { chromium } = require('playwright');
   s = await S();
   check('押すと本棚が開き切る（通路の奥に調べる所が出る）', s.flags.study_shelf_open === true);
   await walkHero(1, 6);
-  await inspect('study_passage');
+  await enterVault();
+  check('通路の奥の扉から隠し金庫室に入る', (await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room)) === 'secret_vault');
+  await inspect('vault_safe');
   await advance(async () => (await page.getByRole('button', { name: '挑戦する' }).count()) > 0, 4);
   const conf = await body();
   check('挑戦の前に、時間（15 分）と報酬（3 ピース、1 回だけ）を出す', conf.includes('15 分') && conf.includes('3 ピース') && conf.includes('1 回だけ'));
@@ -112,8 +121,11 @@ const { chromium } = require('playwright');
   s = await S();
   check('報酬受領済み。ピースが 3 増える', s.pieces === p0 + 3 && s.bg.living.rewardDay === 2 && s.claimed.includes('bg:living:reward'));
   s = await S();
-  if (!s.flags.study_shelf_open) { await toStudyShelf(); await inspect('study_hidden_shelf'); await advance(shut, 4); await W(2200); await walkHero(1, 6); }
-  await inspect('study_passage');
+  if (s.actors?.hero?.pos?.room !== 'secret_vault' && (await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room)) !== 'secret_vault') {
+    if (!s.flags.study_shelf_open) { await toStudyShelf(); await inspect('study_hidden_shelf'); await advance(shut, 4); await W(2200); }
+    await walkHero(1, 6); await enterVault();
+  }
+  await inspect('vault_safe');
   await advance(async () => (await page.getByRole('button', { name: '腕試しをする' }).count()) > 0, 4);
   check('2 回目は腕試し（報酬なし、時間は先に出す）', (await body()).includes('腕試し') && (await body()).includes('15 分'));
   await shot('live_practice');

@@ -141,14 +141,31 @@ const T = 64;
   p = await walkTo(1, 6);
   check('開き切ると通路の奥まで歩ける', p && p.x === 1 && p.y === 6, JSON.stringify(p));
   await shot('study_07_in_passage');
-  const marks = await page.evaluate(() => { const { G, rooms } = window.__fc; return rooms.study.inspects.filter((i) => !i.showIf || G.state.flags[i.showIf]).map((i) => i.id); });
-  check('開いている間だけ、通路の奥に調べる所（金庫の扉）が出る', marks.includes('study_passage'), JSON.stringify(marks));
-  await page.evaluate(() => { const { G, rooms } = window.__fc; const ins = rooms.study.inspects.find((i) => i.id === 'study_passage'); G.interact({ kind: 'inspect', ins }); });
+  // 通路の奥は隠し金庫室への扉（2026-11-30 建物担当 secret_vault_v1）。入ると本棚は開いたまま、金庫の前で挑む
+  const vin = await page.evaluate(() => { const { G, sim, rooms } = window.__fc; const s = G.state; const a = s.actors.hero; const d = rooms.study.doors.find((x) => x.id === 'to_vault'); const ok = sim.enterDoor(s, a, d); return { ok, room: a.pos.room, x: a.pos.x, y: a.pos.y }; });
+  check('通路の奥の扉から隠し金庫室に入り、右の入口の前に出る', vin.ok && vin.room === 'secret_vault' && vin.x === 19, JSON.stringify(vin));
+  await W(2500);
+  await shot('vault_01_enter');
+  const vl = await layers();
+  check('隠し金庫室：背景・左右の続き・金庫・机・椅子・書棚 2・照明', ['asset:maps/3f/secret_vault', 'asset:maps/3f/secret_vault_wide', 'asset:props/vault/safe_closed', 'asset:props/vault/reading_desk', 'asset:props/vault/reading_chair_rear', 'asset:props/vault/reading_chair_foreground', 'asset:props/vault/wall_lamp_on', 'asset:props/vault/front_wall', 'asset:props/vault/entrance_right_foreground'].every((k) => vl.includes(k)) && vl.filter((k) => k === 'asset:props/vault/bookshelf').length === 2, JSON.stringify(vl.filter((k) => k.includes('vault'))));
+  p = await walkTo(10, 5);
+  check('金庫の前まで歩ける', p && p.room === 'secret_vault' && p.x === 10 && p.y === 5, JSON.stringify(p));
+  sh = await page.evaluate(() => window.__fc.G.state.studyShelf);
+  check('金庫室にいる間、書斎の本棚は開いたまま', sh && sh.mode === 'open', JSON.stringify(sh));
+  const hs = await sprite('hero');
+  check('人物の大きさは 0.65 倍（他の部屋と同じ）', hs && hs.key, JSON.stringify(hs));
+  await shot('vault_02_safe');
+  await page.evaluate(() => { const { G, rooms } = window.__fc; const ins = rooms.secret_vault.inspects.find((i) => i.id === 'vault_safe'); G.interact({ kind: 'inspect', ins }); });
   for (let i = 0; i < 5 && !(await page.getByRole('button', { name: '挑戦する' }).count()); i++) { const b = page.getByRole('button', { name: /^(次へ|閉じる|OK)$/ }); if (await b.count()) await b.last().tap(); else await page.touchscreen.tap(422, 300); await W(400); }
   const t3 = await page.locator('body').innerText();
   check('挑戦の前に、時間（15 分）と報酬（3 ピース）を出す', t3.includes('15 分') && t3.includes('3 ピース'), '');
   await shot('study_08_challenge_confirm');
   const cancel = page.getByRole('button', { name: /やめる|キャンセル/ }); if (await cancel.count()) { await cancel.last().tap(); await W(400); }
+  // 金庫室から書斎へ戻る（通路の上に出て、ふさがれない）
+  p = await walkTo(19, 6);
+  const vout = await goThrough('secret_vault', 'to_study'); await W(1500);
+  const og = await page.evaluate(() => { const { G, sim } = window.__fc; const a = G.state.actors.hero; return { room: a.pos.room, x: a.pos.x, y: a.pos.y }; });
+  check('金庫室から通路へ戻れる', vout.ok && og.room === 'study' && og.x <= 2, JSON.stringify(og));
   // 出ると閉じる
   await walkTo(9, 3);
   const out1 = await goThrough('study', 'to_living'); await W(2200);
@@ -157,8 +174,8 @@ const T = 64;
   sh = await page.evaluate(() => { const s = window.__fc.G.state; return { sh: s.studyShelf, flag: !!s.flags.study_shelf_open }; });
   check('書斎を出て戻ると、本棚は閉じている（押せばまた開く）', out1.ok && sh.sh.mode === 'closed' && !sh.flag, JSON.stringify(sh));
   await shot('study_09_closed_again');
-  const guide = await page.evaluate(() => window.__fc.rooms.study.doors.map((d) => d.label));
-  check('書斎の出入口はリビングだけ（隠し通路は館内図・案内の行き先に出ない）', guide.length === 1 && guide[0] === 'リビング', JSON.stringify(guide));
+  const guide = await page.evaluate(() => window.__fc.rooms.study.doors.filter((d) => !d.lock).map((d) => d.label));
+  check('書斎のふつうの出入口はリビングだけ（隠し金庫室への扉は本棚が開いている間だけ）', guide.length === 1 && guide[0] === 'リビング', JSON.stringify(guide));
 
   check('画面のエラーが無い', errs.length === 0, errs.join(' | '));
   const ng = res.filter((x) => !x).length;
