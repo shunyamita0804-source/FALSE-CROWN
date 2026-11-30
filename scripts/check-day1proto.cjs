@@ -151,19 +151,17 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   for (let i = 0; i < 6 && (await page.locator('.dialog').count()); i++) { await tapIf(/^(OK|閉じる|次へ)$/); await page.waitForTimeout(400); }
   g = await gs();
   check('テストの後は交流の自由時間（本戦のルール説明より前）', g.phase === 'free' || g.phase === 'house' || g.phase === 'morning', g.phase);
-  // 交流の自由時間：NPC との会話に「パズルの話」
+  // 交流の自由時間：雑談の中で、パズルの成績に触れる（v0.52.0 で「パズルの話」の画面を雑談にまとめた）
   const npc = await page.evaluate(() => { const s = window.__fc.G.state; return Object.keys(s.actors).find((x) => x !== 'hero' && s.actors[x].alive); });
   await page.evaluate((id) => { void window.__fc.G.ui.talkTo(id); }, npc); await page.waitForTimeout(800); await pump();
-  // 「話をする」の話題の中に「パズルの話」（v0.43.0 で会話を 3 ボタンにまとめた）
   await page.locator('.talk-menu button', { hasText: '話をする' }).first().tap().catch(() => {}); await page.waitForTimeout(600);
   const cmds = await page.locator('.dialog button').allInnerTexts().catch(() => []);
-  check('交流の自由時間の会話に「パズルの話」がある', cmds.some((c) => c.includes('パズルの話')), cmds.join('/'));
-  if (cmds.some((c) => c.includes('パズルの話'))) {
-    await page.locator('.dialog button', { hasText: 'パズルの話' }).first().tap(); await page.waitForTimeout(600);
-    await layout('free_testtalk');
-    const said = await page.locator('.talk-box, .talk-text, .dialog').first().innerText().catch(() => '');
-    check('パズルの話：成績に触れる一言が出る', said.length > 4, said.replace(/\s+/g, ' ').slice(0, 80));
-  }
+  check('話題に「パズルの話」の別ボタンは無い（雑談にまとめた）', cmds.some((c) => c.includes('雑談')) && !cmds.some((c) => c.includes('パズルの話')), cmds.join('/'));
+  await page.locator('.dialog button', { hasText: '雑談' }).first().tap().catch(() => {}); await page.waitForTimeout(700);
+  await layout('free_testtalk');
+  const said = await page.evaluate(() => [...document.querySelectorAll('.dlg-text, .talk-text, .dialog .text')].map((e) => e.textContent).join(' / '));
+  check('雑談：パズルの順位に触れる', /位/.test(said), said.replace(/\s+/g, ' ').slice(0, 120));
+  for (let i = 0; i < 3 && (await page.locator('.dialog button', { hasText: '答えない' }).count()); i++) { await page.locator('.dialog button', { hasText: '答えない' }).first().tap(); await page.waitForTimeout(400); }
   await closeTalk();
 
   // ================= 後半：クラウン・ゲート =================

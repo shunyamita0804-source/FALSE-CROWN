@@ -3,7 +3,7 @@
  * 表示だけを担当する（中身は core/relationview.ts。状態を書き換えず、一覧を開くだけで新しい情報は得ない）。
  */
 import { bothMeters } from './friendui';
-import { mapEdges, heroStatus, otherRelations, profileLine, relationRows, rescueWith, dealsWith, type OtherRelation, type PromiseView, type RelationRow, type RelFilter, type RelSort } from '../core/relationview';
+import { ALLY_COLORS, knownAlliances, type KnownAlliance, mapEdges, heroStatus, otherRelations, profileLine, relationRows, rescueWith, dealsWith, type OtherRelation, type PromiseView, type RelationRow, type RelFilter, type RelSort } from '../core/relationview';
 import { shortName } from '../core/state';
 import type { Deal, GameState } from '../core/types';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
@@ -32,18 +32,25 @@ function houseTag(r: { alive: boolean; outDay?: number; house: 'living' | 'priso
 
 const pvList = (list: PromiseView[]): Child => (list.length ? list.map((p) => h('div', { class: 'rl-pv' }, p.short)) : h('span', { class: 'dim small' }, t('rel.none')));
 
-export function renderRelations(s: GameState, rerender: () => void): Child[] {
-  const seg = (label: string, on: boolean, fn: () => void) => h('button', { class: `rl-seg${on ? ' on' : ''}`, type: 'button', 'aria-pressed': String(on), onclick: () => { Sound.se('page'); fn(); rerender(); } }, label);
-  const controls = h('div', { class: 'rl-controls' },
-    h('div', { class: 'rl-group' }, seg(t('rel.side.mine'), view.side === 'mine', () => (view.side = 'mine')), seg(t('rel.side.others'), view.side === 'others', () => (view.side = 'others')), seg(t('rel.side.map'), view.side === 'map', () => (view.side = 'map'))),
-    view.side === 'mine' ? [
-      h('div', { class: 'rl-group' }, h('small', { class: 'dim' }, t('rel.sort')), seg(t('rel.sort.name'), view.sort === 'name', () => (view.sort = 'name')), seg(t('rel.sort.step'), view.sort === 'step', () => (view.sort = 'step'))),
-      h('div', { class: 'rl-group' }, h('small', { class: 'dim' }, t('rel.filter')), seg(t('rel.filter.coop'), !!view.filter.coop, () => (view.filter.coop = !view.filter.coop)), seg(t('rel.filter.promise'), !!view.filter.promise, () => (view.filter.promise = !view.filter.promise))),
-    ] : null);
-  if (view.side === 'others') return [controls, ...renderOthers(s)];
-  if (view.side === 'map') return [controls, ...renderMap(s)];
+export type RelSide = 'mine' | 'others' | 'map' | 'allies';
+
+/**
+ * 関係一覧。手帳の小さな切り替え（関係一覧・同盟・関係図・他の人どうし）ごとに 1 画面ずつ出す。
+ * 並べ替えと絞り込みは、表の見出しを押して切り替える（ボタンの段を減らし、一覧を広く見せる。本人の要望 2026-11-30）。
+ */
+export function renderRelations(s: GameState, rerender: () => void, side: RelSide = 'mine'): Child[] {
+  view.side = side === 'allies' ? view.side : side;
+  if (side === 'others') return renderOthers(s);
+  if (side === 'map') return renderMap(s);
+  if (side === 'allies') return renderAllies(s);
   const rows = relationRows(s, view.sort, view.filter);
-  const head = h('div', { class: 'rl-row rl-head', role: 'row' }, h('span', null, t('rel.col.person')), h('span', null, t('rel.col.step')), h('span', null, t('rel.col.coop')), h('span', null, t('rel.col.promise')), h('span', null, t('rel.col.house')));
+  const hb = (label: string, on: boolean, fn: () => void, mark: string) => h('button', { class: `rl-hbtn${on ? ' on' : ''}`, type: 'button', 'aria-pressed': String(on), onclick: () => { Sound.se('page'); fn(); rerender(); } }, label, h('i', null, mark));
+  const head = h('div', { class: 'rl-row rl-head', role: 'row' },
+    hb(t('rel.col.person'), view.sort === 'name', () => (view.sort = 'name'), view.sort === 'name' ? '▼' : ''),
+    hb(t('rel.col.step'), view.sort === 'step', () => (view.sort = 'step'), view.sort === 'step' ? '▼' : ''),
+    hb(t('rel.col.coop'), !!view.filter.coop, () => (view.filter.coop = !view.filter.coop), view.filter.coop ? t('rel.hOnly') : ''),
+    hb(t('rel.col.promise'), !!view.filter.promise, () => (view.filter.promise = !view.filter.promise), view.filter.promise ? t('rel.hOnly') : ''),
+    h('span', null, t('rel.col.house')));
   const list = rows.map((r) => h('button', { class: `rl-row${r.alive ? '' : ' rl-out'}`, type: 'button', onclick: () => { Sound.se('page'); openRelationDetail(s, r.id); } },
     h('span', { class: 'rl-who' }, face(r.id), h('b', null, r.name)),
     h('div', { class: 'rl-step' }, bothMeters(s, r.id, true)),
@@ -51,9 +58,23 @@ export function renderRelations(s: GameState, rerender: () => void): Child[] {
     h('span', { class: 'rl-cell' }, pvList(r.promises)),
     h('span', { class: 'rl-cell' }, houseTag(r))));
   return [
-    h('div', { class: 'dim small rl-note' }, t('rel.note')),
-    controls,
+    h('div', { class: 'dim small nb-note' }, t('rel.note'), ' ', t('rel.headNote')),
     h('div', { class: 'rl-table', role: 'table' }, head, ...(list.length ? list : [h('div', { class: 'dim rl-empty' }, t('rel.empty'))])),
+  ];
+}
+
+/** 同盟の図：主人公が知っている同盟ごとに、色の枠で顔を並べる（名札の横の印と同じ色。隠れた同盟は出さない） */
+function renderAllies(s: GameState): Child[] {
+  const groups = knownAlliances(s);
+  const card = (g: KnownAlliance) => {
+    const col = g.color >= 0 ? ALLY_COLORS[g.color] : '#8a8fa3';
+    return h('div', { class: `al-card${g.sure ? '' : ' rumor'}`, style: `--al:${col}` },
+      h('div', { class: 'al-head' }, h('i', { class: 'al-dot' }), h('b', null, t(g.mine ? 'rel.al.mine' : g.sure ? 'rel.al.sure' : 'rel.al.rumor')), h('span', { class: 'dim small' }, t('rel.al.since', { day: g.day }))),
+      h('div', { class: 'al-people' }, ...g.members.map((m) => h('button', { class: `al-p${s.actors[m]?.alive ? '' : ' out'}`, type: 'button', onclick: () => { if (m === 'hero') return; Sound.se('page'); openRelationDetail(s, m as NpcId); } }, face(m), h('span', null, m === 'hero' ? t('pf.you') : shortName(s, m))))));
+  };
+  return [
+    h('div', { class: 'dim small nb-note' }, t('rel.al.note')),
+    groups.length ? h('div', { class: 'al-grid' }, ...groups.map(card)) : h('div', { class: 'dim rl-empty' }, t('rel.al.none')),
   ];
 }
 
@@ -70,7 +91,7 @@ function otherLine(s: GameState, o: OtherRelation): HTMLElement {
 
 function renderOthers(s: GameState): Child[] {
   const list = otherRelations(s);
-  return [h('div', { class: 'dim small rl-note' }, t('rel.othersNote')), ...(list.length ? list.map((o) => otherLine(s, o)) : [h('div', { class: 'dim rl-empty' }, t('rel.othersNone'))])];
+  return [h('div', { class: 'dim small nb-note' }, t('rel.othersNote')), ...(list.length ? list.map((o) => otherLine(s, o)) : [h('div', { class: 'dim rl-empty' }, t('rel.othersNone'))])];
 }
 
 /** pledge（v0.29.0 の協力の約束）は、まだ describeDeal に無い版でも読める文にする */
@@ -152,5 +173,5 @@ function renderMap(s: GameState): Child[] {
   const list = edges.length
     ? edges.sort((a, b) => b.day - a.day).map((e) => h('div', { class: 'entry small' }, h('span', { class: `tag ${e.kind === 'ally' ? 'fact' : ''}` }, t(e.kind === 'ally' ? 'rel.map.ally' : 'rel.map.rumor')), ` DAY${e.day}　`, e.text))
     : [h('div', { class: 'dim small' }, t('rel.map.none'))];
-  return [h('div', { class: 'dim small rl-note' }, t('rel.map.note')), legend, h('div', { class: 'rm-wrap' }, svg, ...people), ...list];
+  return [h('div', { class: 'dim small nb-note' }, t('rel.map.note')), legend, h('div', { class: 'rm-wrap' }, svg, ...people), ...list];
 }

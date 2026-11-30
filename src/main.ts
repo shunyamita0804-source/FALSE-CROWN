@@ -20,7 +20,7 @@ import { G, onBrainEvent, runGame } from './app/game';
 import { applyUiAssets } from './assets/registry';
 import { Sound } from './audio/audio';
 import { BACKGROUND_COLOR } from './config/display';
-import { newGame, transfer } from './core/state';
+import { learn, newGame, transfer } from './core/state';
 import { useNewDay1 } from './core/day1proto';
 import type { GameState } from './core/types';
 import { installNativeResolution } from './display/viewport';
@@ -38,7 +38,7 @@ import { talkTo } from './ui/talk';
 import { openNotices } from './ui/notices';
 import { allianceFx, pieceDialog, pieceFly } from './ui/pieceflow';
 import { peopleFx } from './ui/peoplecard';
-import { notify } from './core/bonds';
+import { joinAlliance, notify } from './core/bonds';
 import { canEnterStrategyRoom, heroLeftStrategyRoom, openStrategyRoom, runStrategy } from './ui/strategy';
 import { makerSplash } from './ui/splash';
 
@@ -158,7 +158,7 @@ document.addEventListener('visibilitychange', () => {
     toast(t('update.available'), 'info', 6000);
   });
 });
-if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, Input, Sound, layer: () => ({ top: topLayer()?.name ?? null, modal: anyModal() }), sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor }, rooms: ROOMS, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer, notify, brainEvent: onBrainEvent }, ui: { openNotices, openMenu: screens.openMenu, pieceFly, pieceDialog, allianceFx, dayCard: screens.dayCard, peopleFx } };
+if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, Input, Sound, layer: () => ({ top: topLayer()?.name ?? null, modal: anyModal() }), sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor }, rooms: ROOMS, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer, notify, brainEvent: onBrainEvent }, bonds: { joinAlliance }, learn, ui: { openNotices, openMenu: screens.openMenu, pieceFly, pieceDialog, allianceFx, dayCard: screens.dayCard, peopleFx } };
 void boot();
 
 if (!isNative && 'serviceWorker' in navigator) registerSW({ immediate: true });

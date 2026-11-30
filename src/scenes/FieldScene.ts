@@ -1,4 +1,5 @@
 import { hideWorldScreen, screenShowing, syncWorldScreen } from '../ui/worldscreen';
+import { ALLY_COLORS, knownAlliances } from '../core/relationview';
 import { Sound } from '../audio/audio';
 import { isPrivateRoom, plateOf, refreshHomes } from '../world/rooms';
 import { cellPlates, gateOpen, isCellRoom } from '../world/cells';
@@ -58,6 +59,8 @@ interface ActorView {
   over?: Phaser.GameObjects.Sprite;
   /** 同行の印（主人公に同行している相手だけ、名札の横に出す） */
   comp?: Phaser.GameObjects.Image;
+  /** 同盟の色の印（主人公の知っている同盟だけ。名札の左に出す） */
+  ally?: Phaser.GameObjects.Arc;
   /** 歩き始めてから進んだ距離（px）。歩行のコマ送りに使う */
   dist: number;
   /** 止まってからの経過時間（ms） */
@@ -333,7 +336,7 @@ export class FieldScene extends Phaser.Scene {
     for (const k of this.roomTextures) if (this.textures.exists(k)) this.textures.remove(k);
     this.roomTextures = [];
     for (const v of this.actors.values()) {
-      v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.bubble.destroy(); v.comp?.destroy();
+      v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy();
     }
     this.actors.clear();
   }
@@ -944,12 +947,13 @@ export class FieldScene extends Phaser.Scene {
     }
     for (const [id, v] of this.actors) {
       if (!here.has(id)) {
-        v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.bubble.destroy(); v.comp?.destroy();
+        v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy();
         this.actors.delete(id);
       }
     }
     this.spreadLabels();
     this.placeCompanionMarks();
+    this.placeAllyMarks();
     void snap;
   }
 
@@ -968,6 +972,34 @@ export class FieldScene extends Phaser.Scene {
       v.comp ??= this.add.image(0, 0, 'd12:companion').setOrigin(0, 1).setDisplaySize(30, 30);
       v.comp.setPosition(v.label.x + v.label.displayWidth / 2 + 4, v.label.y + 2).setDepth(8700).setVisible(true);
     }
+  }
+
+  private allyCache: { at: number; colors: Map<CharId, string> } = { at: -1, colors: new Map() };
+  /** 主人公の知っている同盟の人の名札の上に、同盟の色の丸を出す（手帳の同盟の図と同じ色。本人の要望 2026-11-30） */
+  private placeAllyMarks(): void {
+    const s = G.state;
+    if (!s) return;
+    const now = this.time.now;
+    if (this.allyCache.at < 0 || now - this.allyCache.at > 600) {
+      const colors = new Map<CharId, string>();
+      for (const g of knownAlliances(s)) if (g.sure && g.color >= 0) for (const m of g.members) colors.set(m, ALLY_COLORS[g.color]);
+      this.allyCache = { at: now, colors };
+    }
+    for (const v of this.actors.values()) {
+      const c = this.allyCache.colors.get(v.id);
+      const on = !!c && v.label.visible && !!v.label.text;
+      if (!on) { v.ally?.setVisible(false); continue; }
+      const col = Phaser.Display.Color.HexStringToColor(c!).color;
+      v.ally ??= this.add.circle(0, 0, 7, col).setStrokeStyle(2.5, 0x05060c);
+      // 名札の真上の中央（左に出すと、隣の人の札と重なる）。吹き出しが出ている間は隠す
+      v.ally.setFillStyle(col).setPosition(v.label.x, v.label.y - v.label.displayHeight - 7).setDepth(8700).setVisible(!v.bubble.visible);
+    }
+  }
+
+  /** 確認用：同盟の色の印の状態 */
+  allyMarkFor(id: string): { visible: boolean; color: number } | null {
+    const c = this.actors.get(id as CharId)?.ally;
+    return c ? { visible: c.visible, color: c.fillColor } : null;
   }
 
   /** 確認用：同行の印の状態 */

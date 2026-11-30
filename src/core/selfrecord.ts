@@ -11,6 +11,7 @@
  */
 import { MATCH_ABILITIES, SHOWN_ABILITIES, type AbilityKey } from '../data/abilities';
 import type { GameState } from './types';
+import { mainOf, prisonOf } from './lineup';
 
 /** 交渉の記録（主人公が自分から出した提案の結末）。古いセーブには無い */
 export interface NegoRecord {
@@ -61,6 +62,49 @@ function heroMatches(s: GameState): { id: string; score: number }[] {
     if (m !== null) out.push({ id: r.main, score: m });
     const p = r.prisonGame ? placeScore(r.prisonRanking) : null;
     if (p !== null && r.prisonGame) out.push({ id: r.prisonGame, score: p });
+  }
+  // 今日の結果（日の締めで記録に入る前でも、終わった競技はすぐ反映する。本人の指摘 2026-11-30：クラウンゲートが反映されない）
+  if (!s.history.some((r) => r.day === s.day)) {
+    const m = s.today.mainRanking ? placeScore(s.today.mainRanking) : null;
+    if (m !== null) out.push({ id: mainOf(s, s.day), score: m });
+    const pg = prisonOf(s, s.day);
+    const p = pg && s.today.prisonRanking ? placeScore(s.today.prisonRanking) : null;
+    if (p !== null && pg) out.push({ id: pg, score: p });
+  }
+  // アセンブルパズル（DAY1 の最初の競技。順位は同点時の優先順位として残っている）
+  const asm = s.tiePriority ? placeScore(s.tiePriority) : null;
+  if (asm !== null) out.unshift({ id: 'asm', score: asm });
+  return out;
+}
+
+/** 日ごとの成績（手帳「大会の記録」）。主人公が見聞きできる公開の結果だけ */
+export interface DayResult {
+  day: number;
+  /** 競技ごと：ID・主人公の順位（出ていなければ 0）・人数・順位の並び */
+  games: { id: string; kind: 'asm' | 'main' | 'prison'; rank: number; of: number; ranking: string[]; scores?: Partial<Record<string, number>> }[];
+  eliminated: string[];
+  reward: number | null;
+  /** その日の記録（ログ）。新しい順ではなく起きた順 */
+  log: { text: string; kind?: string }[];
+}
+
+export function dayResults(s: GameState): DayResult[] {
+  const out: DayResult[] = [];
+  const asmDay = s.tiePriority ? (s.facts.find((f) => f.type === 'assembly_result')?.day ?? 1) : null;
+  const game = (id: string, kind: DayResult['games'][number]['kind'], ranking: string[], scores?: Partial<Record<string, number>>) => ({ id, kind, rank: ranking.indexOf('hero') + 1, of: ranking.length, ranking, scores });
+  for (let d = 1; d <= s.day; d++) {
+    const r = s.history.find((x) => x.day === d);
+    const games: DayResult['games'] = [];
+    if (asmDay === d && s.tiePriority) games.push(game('asm', 'asm', s.tiePriority));
+    if (r) {
+      if (r.mainRanking.length) games.push(game(r.main, 'main', r.mainRanking, r.mainScores));
+      if (r.prisonGame && r.prisonRanking.length) games.push(game(r.prisonGame, 'prison', r.prisonRanking, r.prisonScores));
+    } else if (d === s.day) {
+      if (s.today.mainRanking?.length) games.push(game(mainOf(s, d), 'main', s.today.mainRanking, s.today.mainScores));
+      const pg = prisonOf(s, d);
+      if (pg && s.today.prisonRanking?.length) games.push(game(pg, 'prison', s.today.prisonRanking, s.today.prisonScores));
+    }
+    out.push({ day: d, games, eliminated: r?.eliminated ?? [], reward: r ? (r.rewards.hero ?? null) : null, log: s.log.filter((l) => l.day === d).map((l) => ({ text: l.text, kind: l.kind })) });
   }
   return out;
 }

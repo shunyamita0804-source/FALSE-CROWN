@@ -32,7 +32,8 @@ import { button, choose, clear, closeLayer, confirmDialog, h, openLayer, panel, 
 import { pieces } from './screens';
 import { storyText } from '../i18n/data';
 import { gateLine, isProto, popularity, testTalk } from '../core/day1proto';
-import { BONDS, allianceOf, allianceVerdict, dueText, hasOverdueWith, heroLoans, joinAlliance, leaveAlliance, makeRequest, repayLoan, requestLabel, requestPrice, requestVerdict, requests, sameAlliance, type RequestKind } from '../core/bonds';
+import { knownAlliances } from '../core/relationview';
+import { BONDS, allianceOf, allianceVerdict, poachToHero, poachVerdict, dueText, hasOverdueWith, heroLoans, joinAlliance, leaveAlliance, makeRequest, repayLoan, requestLabel, requestPrice, requestVerdict, requests, sameAlliance, type RequestKind } from '../core/bonds';
 import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
 import { beginPair, endPair, pairWith } from './pairtalk';
 import { peopleFx, peopleRow, type PersonSlot, type SlotState } from './peoplecard';
@@ -282,6 +283,9 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const tone = fv >= 70 ? 'warm' : fv < 25 ? 'cool' : null;
       const add = [tone ? t(`chat.${tone}`) : '', rv >= 60 ? t('chat.respect') : rv < 15 ? t('chat.doubt') : ''].filter(Boolean);
       if (add.length) text.textContent = `${text.textContent ?? ''}\n${add.join('\n')}`;
+      // 近況（前日の結果）とパズルの話（DAY1 試作の交流時間）も、雑談の中で 1 度に話す（会話コマンドを減らす。本人の要望 2026-11-30）
+      const extra = [...newsLines(), ...(puzzleTime() ? testTalk(s, npc) : [])];
+      if (extra.length) text.textContent = `${text.textContent ?? ''}\n${extra.join('\n')}`;
       // 相手からの質問（DAY が進むほど増える。1 日 1 人 1 問）
       const q = !inMatch && !strat ? nextQuestion(s, npc) : null;
       if (q) {
@@ -368,25 +372,14 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         raw(t('talk.rescueThanks'), 'normal');
       } else if (pick === 'pledge') {
         if (pledged(s, 'hero', npc)) return raw(t('talk.already'));
+        // DAY1 の交流時間：声のかかっている人ほど慎重（旧「パズルの話」の誘いをここへ移した）
+        if (puzzleTime() && popularity(s, npc) >= 3 && rel(s, npc, 'hero').trust < 60) return raw(gateLine(npc, 'test_busy'), 'think');
         if (await negotiate({ kind: 'pledge', from: 'hero', to: npc, payNow: 0, payOnSuccess: 0, untilDay: s.day + 2 })) line('pledge_ok');
       }
     };
 
-    /**
-     * DAY1 試作：アセンブルパズルの成績の話（交流の自由時間）。成績はパズルの実績で、全競技の強さや信用までは分からない。
-     * 勧誘は今までの緩い約束（次は協力しよう）。受けるかは相手しだいで、声のかかっている人ほど慎重になる。
-     */
-    const testTalkMenu = async () => {
-      const lines = testTalk(s, npc);
-      raw(lines.join('\n'), 'normal');
-      const pick = await choose<'pledge' | null>(t('talk.testTitle'), t('talk.testNote'), [
-        { label: t('talk.testRecruit'), value: 'pledge', kind: 'primary', disabled: !!pledged(s, 'hero', npc) },
-        { label: t('common.close'), value: null },
-      ], { cancel: null, pauses: false });
-      if (pick !== 'pledge') return;
-      if (popularity(s, npc) >= 3 && rel(s, npc, 'hero').trust < 60) { raw(gateLine(npc, 'test_busy'), 'think'); return; }
-      if (await negotiate({ kind: 'pledge', from: 'hero', to: npc, payNow: 0, payOnSuccess: 0, untilDay: s.day + 2 })) line('pledge_ok');
-    };
+    /** DAY1 試作の交流時間（アセンブルパズルの後、本戦の前）：パズルの成績の話を雑談に混ぜる */
+    const puzzleTime = () => isProto(s) && s.day === 1 && !!s.tiePriority && !s.today.mainRanking;
 
     // ---- 生活中の会話（第一フェーズ集中開発指示 08〜12 章） ----
     /** 2 人で話している（自室に 2 人きり、または「2人で話す」で着いた監獄棟の一角） */
@@ -416,20 +409,17 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       return null;
     };
 
-    const news = async () => {
+    /** 近況：前日の公開の結果だけ（雑談の中で話す。関係は雑談の側で動く） */
+    const newsLines = (): string[] => {
       const d = lastDay();
-      if (!d) {
-        if (onceToday('news')) observeAttitude(s, npc, 1);
-        return raw(t('topic.newsFirst'), 'normal');
-      }
+      if (!d) return [];
       const rank = d.mainRanking?.indexOf(npc) ?? -1;
       const parts: string[] = [];
       if (rank === 0) parts.push(t('topic.newsTop'));
       else if ((d.prisonRanking ?? []).includes(npc)) parts.push(t('topic.newsPrison'));
       else if (rank >= 0) parts.push(t('topic.newsMid', { n: rank + 1 }));
       if (d.eliminated?.length) parts.push(t('topic.newsOut', { name: d.eliminated.map((x) => shortName(s, x)).join('・') }));
-      if (onceToday('news')) { adjustRel(s, npc, 'hero', { like: 1 }); observeAttitude(s, npc, 1); addFriend(s, 'hero', npc, FRIEND.gain.talk, daily(s, 'talk')); }
-      raw(parts.join('\n') || t('topic.newsFirst'), rank === 0 ? 'smile' : (d.prisonRanking ?? []).includes(npc) ? 'sad' : 'normal');
+      return parts;
     };
 
     const encourage = async () => {
@@ -474,23 +464,20 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const cause = apologyCause();
       const opts2: { label: string; value: string | null; icon?: HTMLElement }[] = [
         { label: s.flags[met] ? `${t('topic.chat')}${t('topic.doneMark')}` : t('topic.chat'), value: 'chat', icon: topicIc('topic_smalltalk') },
-        { label: done('news', t('topic.news')), value: 'news', icon: topicIc('topic_recent') },
         ...(hadBadDay() ? [{ label: done('cheer', t('topic.cheer')), value: 'cheer', icon: topicIc('topic_cheer') }] : []),
         ...(cause && !s.flags[`sorry:${npc}:${cause}`] ? [{ label: t('topic.sorry'), value: 'sorry', icon: topicIc('topic_apology') }] : []),
         { label: t('topic.coop'), value: 'coop', icon: topicIc('topic_cooperation') },
         { label: t('topic.rumor'), value: 'rumor', icon: topicIc('topic_rumor') },
-        ...(isProto(s) && s.day === 1 && s.tiePriority && !s.today.mainRanking ? [{ label: t('talk.testTalk'), value: 'test' }] : []),
-        ...(pairMode() ? [{ label: personalState(s, npc).kind === 'done' ? t('talk.personalDoneTag') : t('talk.personal'), value: 'personal' }] : []),
+        // 身の上話は、話してくれる時だけ出す（出せない時のボタンは置かない）
+        ...(pairMode() && personalState(s, npc).kind === 'ready' ? [{ label: t('talk.personal'), value: 'personal' }] : []),
         { label: t('common.cancel'), value: null },
       ];
       const pick = await choose<string | null>(t('topic.title'), t('topic.text'), opts2, { cancel: null, pauses: false });
       if (pick === 'chat') await smalltalk();
-      else if (pick === 'news') await news();
       else if (pick === 'cheer') await encourage();
       else if (pick === 'sorry') await apologize();
       else if (pick === 'coop') await treatyMenu();
       else if (pick === 'rumor') await rumor();
-      else if (pick === 'test') await testTalkMenu();
       else if (pick === 'personal') await personal();
     };
 
@@ -628,6 +615,32 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       Sound.se('confirm');
       observeAttitude(s, npc, 6);
       raw(t('ally.yes'), 'smile');
+      allianceFx(a.members);
+      refreshInfo();
+    };
+
+    /** 主人公が知っている、相手の今の同盟（手帳の同盟の図と同じ。知らない同盟は出さない） */
+    const knownOtherAlliance = () => knownAlliances(s).find((g) => g.sure && !g.mine && g.members.includes(npc));
+    /** 引き抜きを持ちかける：相手が別の同盟にいると知っている時だけ。ピースを上乗せできる（本人の要望 2026-11-30） */
+    const poachOffer = async () => {
+      const g = knownOtherAlliance();
+      if (!g) return allianceOffer();
+      const mates = g.members.filter((m) => m !== npc);
+      const pay = await askNumber(t('ally.poachTitle'), t('ally.poachText', { name: def.short, names: mates.map((m) => shortName(s, m)).join('・') }), 0, Math.min(3, hero.pieces), 0);
+      if (pay === null) return;
+      const slots = (st: SlotState): PersonSlot[] => [{ id: 'hero', state: 'self', label: t('ally.st.proposer') }, { id: npc, state: st, label: t(`ally.st.${st}`) }];
+      const v = poachVerdict(s, npc, pay);
+      if (!v.accept) {
+        peopleFx(t('ally.poachFail'), slots('failed'), 'alliance');
+        observeAttitude(s, npc, v.reason === 'hostile' ? -4 : -1);
+        adjustRel(s, npc, 'hero', { wary: 3 });
+        return raw(t(`ally.poachNo.${v.reason}`), v.reason === 'never' || v.reason === 'hostile' ? 'wary' : 'think');
+      }
+      const a = poachToHero(s, npc, pay);
+      Sound.se('confirm');
+      if (pay) Sound.se('coins');
+      observeAttitude(s, npc, 4);
+      raw(t('ally.poachYes'), 'smile');
       allianceFx(a.members);
       refreshInfo();
     };
@@ -850,7 +863,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         add(t('talk.talk'), topicMenu, 'help');
         if (f >= FRIEND.unlock.pieces || heroLoans(s, npc).length) add(t('fr.cmdPieces'), piecesMenu, 'piece_silver');
         if (ally) add(t('fr.cmdConsult'), consultMenu, 'alliance');
-        else if (f >= FRIEND.unlock.pieces) add(t('ally.propose'), allianceOffer, 'alliance');
+        else if (f >= FRIEND.unlock.pieces) add(knownOtherAlliance() ? t('ally.poach') : t('ally.propose'), knownOtherAlliance() ? poachOffer : allianceOffer, 'alliance');
         if (canTrueAlly(s, npc)) add(t('ta.cmd'), trueAllyOffer, 'contract');
         if (hasPromises()) add(t('strat.cmdPromise'), promiseCheck, 'contract');
       } else {

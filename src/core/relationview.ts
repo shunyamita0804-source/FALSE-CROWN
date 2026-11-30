@@ -250,3 +250,57 @@ export function mapEdges(s: GameState): MapEdge[] {
   }
   return out;
 }
+
+// ---------------- 知っている同盟のまとまり（手帳の同盟の図・名札の横の色） ----------------
+
+export interface KnownAlliance {
+  /** 色の番号（ALLY_COLORS の添え字）。知った順に振る */
+  color: number;
+  members: CharId[];
+  /** 確かめた同盟（実線の線だけでつながる） */
+  sure: boolean;
+  /** 主人公の同盟か */
+  mine: boolean;
+  day: number;
+}
+
+/** 同盟の色（図と名札の印でそろえる）。主人公の同盟は金 */
+export const ALLY_COLORS = ['#e3b54a', '#5aa9e6', '#e56b6f', '#7bc67b', '#b58be0', '#f0a35e', '#4fc1b8', '#d97ab8'];
+
+/**
+ * 主人公が知っている同盟のまとまり。関係図の線（主人公の知っている情報）だけから作る。
+ * 確かめた線でつながった人を 1 つの同盟とし、噂だけの組は sure=false で別に出す。内部の同盟は見ない。
+ */
+export function knownAlliances(s: GameState): KnownAlliance[] {
+  const edges = mapEdges(s).filter((e) => s.actors[e.a] && s.actors[e.b]);
+  const groups: { members: Set<CharId>; sure: boolean; day: number }[] = [];
+  const build = (sure: boolean) => {
+    const parent = new Map<CharId, CharId>();
+    const find = (x: CharId): CharId => { while (parent.get(x) !== x) x = parent.get(x)!; return x; };
+    const day = new Map<CharId, number>();
+    for (const e of edges.filter((x) => (x.kind === 'ally') === sure)) {
+      for (const p of [e.a, e.b]) if (!parent.has(p)) parent.set(p, p);
+      const ra = find(e.a), rb = find(e.b);
+      if (ra !== rb) parent.set(ra, rb);
+      const r = find(e.a);
+      day.set(r, Math.min(day.get(r) ?? 99, day.get(ra) ?? 99, day.get(rb) ?? 99, e.day));
+    }
+    const out = new Map<CharId, CharId[]>();
+    for (const p of parent.keys()) out.set(find(p), [...(out.get(find(p)) ?? []), p]);
+    for (const [r, m] of out) groups.push({ members: new Set(m), sure, day: day.get(r) ?? s.day });
+  };
+  build(true);
+  build(false);
+  // 確かめた同盟にいる 2 人の間の噂は、別の組にしない
+  const sureOf = (id: CharId) => groups.find((g) => g.sure && g.members.has(id));
+  const list = groups.filter((g) => g.sure || ![...g.members].every((m) => sureOf(m) && sureOf(m) === sureOf([...g.members][0])));
+  const ordered = list.map((g) => ({ ...g, mine: g.members.has('hero') })).sort((a, b) => Number(b.mine) - Number(a.mine) || Number(b.sure) - Number(a.sure) || a.day - b.day || [...a.members].sort().join().localeCompare([...b.members].sort().join()));
+  let c = 1;
+  return ordered.map((g) => ({ members: [...g.members].sort((a, b) => (a === 'hero' ? -1 : b === 'hero' ? 1 : a.localeCompare(b))), sure: g.sure, mine: g.mine, day: g.day, color: g.mine && g.sure ? 0 : g.sure ? (c++ % (ALLY_COLORS.length - 1)) || ALLY_COLORS.length - 1 : -1 }));
+}
+
+/** その人が、主人公の知る確かな同盟にいれば、その色（名札の横の印） */
+export function knownAllyColor(s: GameState, id: CharId): string | null {
+  const g = knownAlliances(s).find((x) => x.sure && x.members.includes(id));
+  return g && g.color >= 0 ? ALLY_COLORS[g.color] : null;
+}
