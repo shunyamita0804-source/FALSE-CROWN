@@ -133,6 +133,12 @@
           "text": "君を信頼した。それが、僕の唯一の誤りだったようだ。",
           "gain": 1.95,
           "lufs": -24.8
+        },
+        "callout": {
+          "file": "17_callout.mp3",
+          "text": "少しいいか。",
+          "gain": 1.216,
+          "lufs": -20.7
         }
       },
       "source": "resources/voice_original/npc_02_kanzaki.mp3（ユリウス、2026-11-30 収録。区間は docs/voice/npc_02_kanzaki_lines.csv）"
@@ -238,6 +244,12 @@
           "text": "同点の時って、どうやって決めるんですか？",
           "gain": 2.917,
           "lufs": -28.3
+        },
+        "callout": {
+          "file": "17_callout.mp3",
+          "text": "ねぇねぇ、ちょっといい？",
+          "gain": 2.239,
+          "lufs": -26.0
         }
       },
       "source": "resources/voice_original/npc_03_kurose.mp3（ココ、2026-11-30 収録。区間は docs/voice/npc_03_kurose_lines.csv）"
@@ -343,6 +355,12 @@
           "text": "一人だけ、か。分かりやすくていい。",
           "gain": 0.813,
           "lufs": -17.2
+        },
+        "callout": {
+          "file": "17_callout.mp3",
+          "text": "おい、少し時間をもらおう。",
+          "gain": 0.891,
+          "lufs": -18.0
         }
       }
     },
@@ -447,6 +465,12 @@
           "text": "誰かを救えば、別の誰かが下りるのね。",
           "gain": 0.977,
           "lufs": -18.8
+        },
+        "callout": {
+          "file": "17_callout.mp3",
+          "text": "あの、少しお話しできます？",
+          "gain": 1.096,
+          "lufs": -19.8
         }
       }
     },
@@ -551,6 +575,12 @@
           "text": "毎日一人か。のんびりしてる暇はなさそうだな。",
           "gain": 1.161,
           "lufs": -20.3
+        },
+        "callout": {
+          "file": "17_callout.mp3",
+          "text": "なあ、ちょっといい？",
+          "gain": 0.902,
+          "lufs": -18.1
         }
       }
     },
@@ -655,6 +685,12 @@
           "text": "食事って、時間が決まってるの？ 早食いなら負けないけど。",
           "gain": 0.794,
           "lufs": -17.0
+        },
+        "callout": {
+          "file": "17_callout.mp3",
+          "text": "ねぇねぇ、ちょっと聞いてよ。",
+          "gain": 0.733,
+          "lufs": -16.3
         }
       },
       "source": "resources/voice_original/npc_07_tachibana.mp3（ダニー、2026-11-30 収録。区間は docs/voice/npc_07_tachibana_lines.csv）"
@@ -754,6 +790,12 @@
           "text": "そうか……俺も随分と人を見る目が鈍ったもんだな。",
           "gain": 1.365,
           "lufs": -21.7
+        },
+        "callout": {
+          "file": "17_callout.mp3",
+          "text": "ちょっといいか。",
+          "gain": 1.122,
+          "lufs": -20.0
         }
       },
       "source": "resources/voice_original/npc_08_dojima.mp3（区間は docs/voice/npc_08_dojima_lines.csv）"
@@ -859,6 +901,12 @@
           "text": "10億……！ 本当にもらえるんだ。",
           "gain": 0.822,
           "lufs": -17.3
+        },
+        "callout": {
+          "file": "17_callout.mp3",
+          "text": "ねぇねぇ！ ちょっといい？",
+          "gain": 0.767,
+          "lufs": -16.7
         }
       }
     },
@@ -963,6 +1011,12 @@
           "text": "なあ、ピースを積めば、順位は買えるのか？",
           "gain": 0.832,
           "lufs": -17.4
+        },
+        "callout": {
+          "file": "17_callout.mp3",
+          "text": "よう、ちょっと付き合えよ。",
+          "gain": 0.804,
+          "lufs": -17.1
         }
       }
     },
@@ -1067,6 +1121,12 @@
           "text": "それより、個室に鍵は掛かるのかしら。",
           "gain": 1.23,
           "lufs": -20.8
+        },
+        "callout": {
+          "file": "17_callout.mp3",
+          "text": "ねえ、少しよろしくて？",
+          "gain": 1.288,
+          "lufs": -21.2
         }
       }
     },
@@ -1171,6 +1231,12 @@
           "text": "使うも使わぬも、1位の自由か。面白い仕掛けだ。",
           "gain": 0.955,
           "lufs": -18.6
+        },
+        "callout": {
+          "file": "17_callout.mp3",
+          "text": "やあ、少しよいかな。",
+          "gain": 0.912,
+          "lufs": -18.2
         }
       }
     }

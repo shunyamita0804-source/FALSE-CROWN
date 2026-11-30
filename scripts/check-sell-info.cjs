@@ -45,7 +45,8 @@ const { chromium, devices } = require('playwright');
     await (out ? page.screenshot({ path: `${out}/sell_${label}.png` }) : null);
     const fr = await page.evaluate((K) => window.__fc.G.state.friend[K], K);
     let toast = '';
-    for (let i = 0; i < 10 && !toast.includes('友好度'); i++) { toast = (await page.locator('#toasts').innerText().catch(() => '')).replace(/\s+/g, ' '); if (!toast.includes('友好度')) await page.waitForTimeout(200); }
+    const want = price ? '友好度 +2' : '友好度 +4';
+    for (let i = 0; i < 15 && !toast.includes(want); i++) { toast = (await page.locator('#toasts').innerText().catch(() => '')).replace(/\s+/g, ' '); if (!toast.includes(want)) await page.waitForTimeout(200); }
     await tap('2人の会話を終える').catch(() => {});
     return { txt, fr, toast };
   };
@@ -59,7 +60,9 @@ const { chromium, devices } = require('playwright');
   await page.waitForTimeout(800);
   const call = await say();
   await (out ? page.screenshot({ path: `${out}/callout.png` }) : null);
-  check('相手から話しかけてきた時の呼びかけ', call.includes('ねぇねぇ、ちょっといいですか？'), call);
+  const vo = await page.evaluate(() => [...performance.getEntriesByType('resource')].map((r) => r.name).filter((n) => n.includes('17_callout')));
+  check('呼びかけの声（17_callout.mp3）を読み込んだ', vo.some((n) => n.includes('npc_03_kurose/17_callout')), vo.join(' '));
+  check('相手から話しかけてきた時の呼びかけ', call.includes('ねぇねぇ、ちょっといい？'), call);
   check('ページのエラーなし', errs.length === 0, errs.join(' / '));
   await browser.close();
   process.exit(res.every(Boolean) ? 0 : 1);
