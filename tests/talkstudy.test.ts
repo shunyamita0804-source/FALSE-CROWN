@@ -35,25 +35,24 @@ describe('談話室・書斎（完成素材 v1）', () => {
       expect(ROOMS[r].ph).toBe(720);
       expect(ROOMS[r].image).toBe(`maps/3f/${r}`);
       const f = furnitureOf(r)!;
-      expect(f.props.length).toBe(3);
+      // 談話室は 1 人掛け 4 脚＋低い机（建物② talk_room v1、2026-11-30）、書斎は机・椅子 2
+      expect(f.props.length).toBe(r === 'talk_room' ? 5 : 3);
       for (const p of f.props) expect(p.img.endsWith('_full'), p.img).toBe(p.id === 'coffee_table');
     }
     expect(seatsOf('talk_room').map((q) => q.id)).toEqual(['talk_L1', 'talk_L2', 'talk_R1', 'talk_R2']);
     expect(seatsOf('study').map((q) => q.id)).toEqual(['reading_1', 'reading_2']);
   });
 
-  it('腰の位置：談話室の手前 2 席は前の縁に脚が隠れない高さ、書斎の 2 席は背もたれの上に肩が出る高さ（納品から直した 4 席）', () => {
+  it('腰の位置：談話室は 1 人掛け 4 脚の座る所（納品の seat_point から背もたれ側へ 15px）、書斎の 2 席は背もたれの上に肩が出る高さ', () => {
     const hip = Object.fromEntries([...seatsOf('talk_room'), ...seatsOf('study')].map((q) => [q.id, q.hip]));
-    expect(hip).toEqual({ talk_L1: [390, 400], talk_L2: [390, 480], talk_R1: [890, 400], talk_R2: [890, 480], reading_1: [800, 470], reading_2: [1010, 470] });
-    // 同じソファの 2 人は、手前の人が上（どちらも前の絵より奥、後ろの絵より手前）
+    expect(hip).toEqual({ talk_L1: [360, 360], talk_L2: [360, 495], talk_R1: [920, 360], talk_R2: [920, 495], reading_1: [800, 470], reading_2: [1010, 470] });
+    // 座った人は、椅子の後ろの絵より手前・前の絵より奥
     const f = furnitureOf('talk_room')!;
-    for (const [back, front, prop] of [['talk_L1', 'talk_L2', 'left_sofa'], ['talk_R1', 'talk_R2', 'right_sofa']]) {
-      const p = f.props.find((x) => x.id === prop)!;
-      const db = seatDepth('talk_room', seatsOf('talk_room').find((q) => q.id === back)!);
-      const df = seatDepth('talk_room', seatsOf('talk_room').find((q) => q.id === front)!);
-      expect(df).toBeGreaterThan(db);
-      expect(db).toBeGreaterThan(p.depth);
-      expect(df).toBeLessThan(p.fg!.depth);
+    for (const q of seatsOf('talk_room')) {
+      const p = f.props.find((x) => x.id === q.prop)!;
+      const d = seatDepth('talk_room', q);
+      expect(d).toBeGreaterThan(p.depth);
+      expect(d).toBeLessThan(p.fg!.depth);
     }
   });
 

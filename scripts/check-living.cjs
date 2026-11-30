@@ -46,7 +46,9 @@ const T = 64;
   // 手前の壁・柱の前景（2026-11-30 建物担当の納品）。1 枚だけ、人物より上
   check('手前の壁・柱の前景 1 枚（props/living/front_wall_foreground）', layer.filter((k) => k === 'asset:props/living/front_wall_foreground').length === 1, '');
   check('背景はリビングの家具なしの絵 1 枚だけ（旧食堂の絵は描かない）', bg.length === 1 && bg[0] === 'asset:maps/3f/living', JSON.stringify(bg));
-  check('家具の絵 41 枚（後ろと前 32、1 枚物 4、丸机の楽譜 1、扉 4）', props.length === 41, String(props.length));
+  // v7（2026-11-30）：台 3（物ありの絵）、壁の物 8（額 3・時計・表示板・スクリーン枠・本棚 2）、照明 14 と光 14 を足した
+  check('家具の絵 80 枚（後ろと前 32、1 枚物 4、丸机の楽譜 1、扉 4、台 3、壁の物 8、照明 14、光 14）', props.length === 80, String(props.length));
+  check('台は物ありの絵（配膳台・飲料台・返却台）', ['serving_counter_with_items', 'drink_counter_with_items', 'return_counter_with_items'].every((n) => props.some((k) => k.endsWith(n))), '');
   check('家具の全体の絵（後ろ・前と二重になる物）を描かない', !props.some((k) => /(chair_(north|south|east|west)|sofa_north|reading_chair_(east|west))$/.test(k)), '');
   check('旧食堂の家具（props/redesign）を描かない', !layer.some((k) => k.includes('props/redesign/')), '');
   await shot('01_left_view');

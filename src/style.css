@@ -2708,6 +2708,12 @@ img.asm-hand { width: 36px; height: 36px; flex: none; }
 .fp-stairs { cursor: pointer; border-style: dashed; background: rgba(20,26,44,0.7); }
 .fp-pending { border-style: dashed; opacity: 0.6; background: rgba(20,26,44,0.6); }
 .fp-lock { color: #f0a0a0; }
+/* 館内図の正式部品（2026-11-30）：下地は図面いっぱい、部屋の枠は ::after に重ねる（中は透明。部屋の色は今の background のまま） */
+html[data-ui-assets~="v11/floorplan/plan_paper"] .fp-plan { background: var(--asset-v11-floorplan-plan-paper) center / 100% 100% no-repeat; border-color: transparent; }
+html[data-ui-assets~="v11/floorplan/plan_room_frame"] .fp-room { border-color: transparent; border-radius: 0; box-shadow: none; }
+html[data-ui-assets~="v11/floorplan/plan_room_frame"] .fp-room::after { content: ''; position: absolute; inset: -2px; pointer-events: none; border: 12px solid transparent; border-image: var(--asset-v11-floorplan-plan-room-frame) 32 / 12px stretch; }
+html[data-ui-assets~="v11/floorplan/plan_room_frame_here"] .fp-room.here::after { border-image-source: var(--asset-v11-floorplan-plan-room-frame-here); }
+html[data-ui-assets~="v11/floorplan/plan_room_frame_dashed"] .fp-room.fp-pending::after, html[data-ui-assets~="v11/floorplan/plan_room_frame_dashed"] .fp-room.locked::after { border-image-source: var(--asset-v11-floorplan-plan-room-frame-dashed); }
 /* ---- 競技の会場の上の帯：1 行の細いバー（ui/hall.ts。本人の指摘 2026-11-30：大きな板がホールを隠す・「門を選ぶ」が切れる） ----
    帯は時計・自分の選択・主な操作だけ。案内は帯の外の下に小さく出し、届いた知らせは数秒で消える。 */
 .strat-panel.hall-panel { background: none; border: none; box-shadow: none; padding: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; max-width: calc(100% - var(--safe-left) - var(--safe-right) - 24px); }
