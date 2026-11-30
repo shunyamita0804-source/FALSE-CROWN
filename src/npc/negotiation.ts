@@ -282,12 +282,14 @@ export function commit(state: GameState, p: Proposal, witnesses: CharId[] = []):
     const t = Math.max(0, Math.min(Math.min(p.payNow, 3), 6 - used));
     state.flags[key] = used + t;
     adjustRel(state, p.to, p.from, { like: 2, trust: t, debt: Math.min(2 * p.payNow, 10) });
-    if (p.payNow > 0) addFriend(state, p.from, p.to, FRIEND.gain.gift, daily(state, 'gift'));
   } else if (p.kind === 'info_sell') {
     if (p.infoId) absorb(state, p.to, p.infoId, p.from, 0.5 + rel(state, p.to, p.from).trust / 200);
     deal.status = 'fulfilled';
     adjustRel(state, p.to, p.from, { like: 1, trust: 3, wary: -2 });
     adjustRel(state, p.from, p.to, { like: 1, trust: 3, wary: -2 });
+    // 相手の知らない話を教えると友好度が上がる（タダなら多め。同じ話は同じ相手に 1 回だけ。価値のない話は数えない）
+    const told = p.infoId ? state.infos[p.infoId] : undefined;
+    if (told && told.value >= 1) addFriend(state, p.from, p.to, p.payNow < 0 ? FRIEND.gain.infoSold : FRIEND.gain.infoFree, `info:${told.id}`);
   } else if (p.kind === 'info_swap') {
     if (p.infoId) absorb(state, p.to, p.infoId, p.from, 0.5 + rel(state, p.to, p.from).trust / 200);
     if (p.infoBackId) absorb(state, p.from, p.infoBackId, p.to, 0.5 + rel(state, p.from, p.to).trust / 200);

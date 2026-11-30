@@ -3,7 +3,7 @@
  * 色だけで分けず、数字と状態の文字も出す（承認仕様 2026-11-30 §2）。
  */
 import { G } from '../app/game';
-import { bandOf, drainFriendUnlocks, friendOf, isTrueAlly, respectOf } from '../core/friendship';
+import { bandOf, drainFriendGains, drainFriendUnlocks, friendOf, isTrueAlly, respectOf } from '../core/friendship';
 import { shortName } from '../core/state';
 import type { GameState } from '../core/types';
 import type { CharId } from '../data/characters';
@@ -48,6 +48,13 @@ export function bothMeters(s: GameState, id: CharId, compact = false): HTMLEleme
 export function announceUnlocks(): void {
   const s = G.state;
   if (!s) return;
+  // 友好度が動いた時：「ココの友好度 +4」。一度に 3 人以上動いた時（順位の結果など）は 1 行にまとめる
+  const gs = drainFriendGains().filter((g) => g.delta !== 0);
+  const sign = (n: number) => (n > 0 ? `+${n}` : `−${-n}`);
+  if (gs.length > 2) {
+    const up = gs.filter((g) => g.delta > 0).length;
+    toast(t('fr.gainMany', { n: gs.length }), up >= gs.length / 2 ? 'good' : 'bad', 2600);
+  } else for (const g of gs) toast(t('fr.gain', { name: shortName(s, g.npc), d: sign(g.delta) }), g.delta > 0 ? 'good' : 'bad', 2600);
   for (const c of drainFriendUnlocks()) {
     for (const u of c.unlocked) toast(t(`fr.unlock.${u}`, { name: shortName(s, c.npc) }), 'good', 3600);
   }

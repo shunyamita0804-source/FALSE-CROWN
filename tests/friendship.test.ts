@@ -49,15 +49,29 @@ describe('友好度', () => {
     expect(friendOf(s, K)).toBe(v0 + FRIEND.gain.talk * 2);
   });
 
-  it('ピースを受け取ってもらうと 1 日 1 回上がる。裏切りで下がる（同じ件は 1 回）', () => {
+  it('ピースを渡しても友好度は動かない。裏切りで下がる（同じ件は 1 回）', () => {
     const s = freshState(3);
     s.actors.hero.pieces = 10;
+    s.friend![K] = 50;
     const v0 = friendOf(s, K);
-    commit(s, { kind: 'gift', from: 'hero', to: K, payNow: 1, payOnSuccess: 0, untilDay: 1 });
-    commit(s, { kind: 'gift', from: 'hero', to: K, payNow: 1, payOnSuccess: 0, untilDay: 1 });
-    expect(friendOf(s, K)).toBe(v0 + FRIEND.gain.gift);
+    commit(s, { kind: 'gift', from: 'hero', to: K, payNow: 3, payOnSuccess: 0, untilDay: 1 });
+    expect(friendOf(s, K)).toBe(v0);
     recordBetrayal(s, K, 'hero', ['hero'], 'x');
-    expect(friendOf(s, K)).toBe(v0 + FRIEND.gain.gift + FRIEND.gain.betrayal);
+    expect(friendOf(s, K)).toBe(v0 + FRIEND.gain.betrayal);
+  });
+
+  it('相手の知らない情報を教えると上がる（タダは多め、売ると少し。同じ話は 1 回、価値 0 は数えない）', () => {
+    const s = freshState(3);
+    const mk = (id: string, value: number) => { s.infos[id] = { id, kind: 'rumor', text: id, truth: true, about: ['npc_04_mido'], source: 'hero', value, tags: [] } as never; s.actors.hero.knows[id] = { conf: 1, from: 'self', day: 1 } as never; };
+    mk('i1', 2); mk('i2', 2); mk('i0', 0);
+    s.actors[K].pieces = 10;
+    const v0 = friendOf(s, K);
+    commit(s, { kind: 'info_sell', from: 'hero', to: K, payNow: 0, payOnSuccess: 0, infoId: 'i1', untilDay: 1 });
+    expect(friendOf(s, K)).toBe(v0 + FRIEND.gain.infoFree);
+    commit(s, { kind: 'info_sell', from: 'hero', to: K, payNow: -1, payOnSuccess: 0, infoId: 'i2', untilDay: 1 });
+    expect(friendOf(s, K)).toBe(v0 + FRIEND.gain.infoFree + FRIEND.gain.infoSold);
+    commit(s, { kind: 'info_sell', from: 'hero', to: K, payNow: 0, payOnSuccess: 0, infoId: 'i0', untilDay: 1 });
+    expect(friendOf(s, K)).toBe(v0 + FRIEND.gain.infoFree + FRIEND.gain.infoSold);
   });
 
   it('主人公と組んだ同盟で、仲間との友好度が上がる（同じ同盟で 1 回）', () => {

@@ -2,7 +2,7 @@
  * 友好度（主人公と NPC の仲。0〜100）と真同盟（本人承認の仕様 2026-11-30「友好度・真同盟と競技中の会話整理」）。
  *
  * - プレイヤーに見せる関係の指標は友好度だけ（人物画面に「友好度 45 / 100」と横棒）。内部の好意・信頼・警戒などは出さない。
- * - 雑談を繰り返しても上がらない。約束を守る、ピースを渡す・返す、同盟を組む、2 人で話す、など出来事で動く。
+ * - 雑談を繰り返しても上がらない。約束を守る、情報を教える、借りを返す、同盟を組む、2 人で話す、など出来事で動く。
  *   同じ出来事は 1 回（多くは 1 日 1 回）だけ数える（鍵は state.relEvents）。
  * - 友好度が上がると、会話のコマンドが増える（UNLOCK）。相手の判断（約束を守る・情報を話す）にも効く。
  *   知らないことや正解を新しく知らせる仕組みではない。
@@ -25,7 +25,9 @@ export const FRIEND = {
     sorry: 3, // 謝って許してもらった（件ごとに once）
     personal: 6, // 身の上の話を聞いた（話ごとに once）
     pledge: 4, // 「次は協力しよう」が成立（daily）
-    gift: 5, // ピースを受け取ってもらった（daily）
+    gift: 0, // ピースを渡しても友好度は動かない（本人の決定 2026-11-30。ピースで仲を買えないように。隠れた好意・信頼・恩義は動く）
+    infoFree: 4, // 相手の知らない情報をタダで教えた（情報ごとに once。探索で見つけた話が仲を深める。本人の決定 2026-11-30）
+    infoSold: 2, // 相手の知らない情報を売った（情報ごとに once）
     repay: 8, // 借りを期限内に返した（貸し借りごとに once）
     repayLate: 3, // 延滞のあと返した
     repaidByThem: 4, // 相手が期限に返してくれた
@@ -83,6 +85,9 @@ export interface FriendChange { npc: NpcId; from: number; to: number; unlocked: 
 /** 友好度が増えて、新しくコマンドが使えるようになった時の知らせ（UI が拾って短く出す） */
 const pending: FriendChange[] = [];
 export const drainFriendUnlocks = (): FriendChange[] => pending.splice(0, pending.length);
+/** 主人公との友好度が動いた分（画面に「友好度 +N」と短く出す。2026-11-30 どの行動で上がったか分からないという本人の声から） */
+const gains: { npc: NpcId; delta: number }[] = [];
+export const drainFriendGains = (): { npc: NpcId; delta: number }[] => gains.splice(0, gains.length);
 
 /**
  * 友好度を動かす。key があれば、同じ鍵では 1 回しか動かない（重複した出来事で稼げない）。
@@ -107,6 +112,11 @@ export function addFriend(s: GameState, a: CharId, b: CharId, delta: number, key
   if (from < FRIEND.unlock.consult && to >= FRIEND.unlock.consult) unlocked.push('consult');
   if (from < FRIEND.unlock.trueAlly && to >= FRIEND.unlock.trueAlly) unlocked.push('trueAlly');
   if (unlocked.length) pending.push({ npc, from, to, unlocked });
+  if (to !== from) {
+    const g = gains.find((x) => x.npc === npc);
+    if (g) g.delta += to - from;
+    else gains.push({ npc, delta: to - from });
+  }
   return to - from;
 }
 
