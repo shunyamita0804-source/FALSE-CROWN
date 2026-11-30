@@ -19,7 +19,7 @@ import type { GameState, Phase } from '../core/types';
 import { DEFAULT_HERO_NAMES, NPC_IDS, type CharId } from '../data/characters';
 import { CONFIG, scheduleFor } from '../data/config';
 import { t } from '../i18n/i18n';
-import { phaseDuration } from '../core/clock';
+import { morningLeft, phaseDuration } from '../core/clock';
 import { CATALOG, isImplemented, MATCHES } from '../matches/registry';
 import { saveMeta } from '../save/save';
 import { setHeroGender } from '../ui/art';
@@ -178,7 +178,7 @@ export function devMenu(): Promise<GameState | null> {
       s.flags.phaseKey = '1:morning';
       s.seen.push('S00', 'S01A');
       startMorning(s);
-      s.phaseLeft = phaseDuration('morning');
+      s.phaseLeft = morningLeft();
       for (const id of ROOM_IDS) for (const d of ROOMS[id].doors) if (d.lock && !isPendingLock(d.lock)) s.flags[d.lock] = true;
       s.flags.devUnlockAll = true;
       placeIn(s, 'hero', roomId);
@@ -225,7 +225,7 @@ export function devMenu(): Promise<GameState | null> {
       // アセンブルパズルは CPU で済ませ、交流の自由時間から始める
       runToEnd(s, assemblySlot(s));
       finishAssembly(s);
-      s.phaseLeft = phaseDuration('morning');
+      s.phaseLeft = morningLeft();
       placeIn(s, 'hero', roomId, spot);
       const K = 'npc_02_kanzaki' as CharId;
       placeIn(s, K, roomId, { x: spot.x + 1, y: spot.y });

@@ -1,0 +1,89 @@
+/**
+ * 朝（本人の依頼 2026-11-30）。台詞は data/life_morning.json、流れは app/game.ts（寝台・ノック・朝のつぶやき）と ui/talk.ts（朝のあいさつ）。
+ * - 寝る時にアラームを掛ける：朝 6:00 から 30 分ごと（監獄棟は格子が開く 7:00 から）。起きた時刻から朝の自由時間が始まる。
+ * - NPC の起きる時刻は人ごとにばらける（data の wake の幅の中で、日と人で決まる）。起きるまでは個室で眠っている。
+ * - 眠っている人の扉を叩くと、眠りの浅い人は起きてくる。深い人は返事がないことが多い（日と人で決まる）。
+ * - 朝の間、その日に初めて話しかけた時は朝のあいさつ。起きている人の頭の上に、ときどき朝の独り言・立ち話が出る。
+ * 主人公への補正は無い。乱数は日と人で決まる派生乱数だけ。
+ */
+import morningJson from '../data/life_morning.json';
+import type { CharId, NpcId } from '../data/characters';
+import { Rng } from './rng';
+import { CLOCK, clockMinutes } from './clock';
+import { homeOf } from '../world/rooms';
+import type { GameState } from './types';
+
+export const MORNING = {
+  /** アラームを掛けられる時刻（分）。30 分ごと */
+  alarms: [360, 390, 420, 450, 480, 510],
+  /** 監獄棟で掛けられるいちばん早い時刻（格子が開く 7:00） */
+  prisonEarliest: 420,
+  /** 何もしなければ 7:00 */
+  standard: CLOCK.wake as number,
+  /** 眠りの深い人が、ノックで起きてくる見込み */
+  deepWake: 0.25,
+  /** 朝のあいさつ・独り言を出すのは朝食が終わるまで（9:00） */
+  until: CLOCK.free as number,
+  /** 独り言・立ち話の間隔（シミュレーション時間ミリ秒、だいたい） */
+  chatEvery: 14_000,
+  chatShow: 3_200,
+} as const;
+
+interface MorningPerson { wake: [number, number]; deep: boolean; sleepy: [string, string]; greet: string[]; chat: string[] }
+const DATA = morningJson as unknown as { people: Partial<Record<NpcId, MorningPerson>> };
+export const morningOf = (npc: NpcId): MorningPerson | undefined => DATA.people[npc];
+
+/** アラームの選択肢（監獄棟の房なら 7:00 から） */
+export function alarmChoices(prison: boolean): number[] {
+  return MORNING.alarms.filter((m) => !prison || m >= MORNING.prisonEarliest);
+}
+
+/** 主人公の起きる時刻（その朝。掛けていなければ 7:00） */
+export function heroWake(s: GameState): number {
+  const v = Number(s.flags.alarm ?? MORNING.standard);
+  return Number.isFinite(v) ? v : MORNING.standard;
+}
+
+/** NPC の起きる時刻（その日。5 分刻み）。1 日目は開会式があるので全員 7:00 */
+export function wakeAt(s: GameState, npc: CharId): number {
+  const p = morningOf(npc as NpcId);
+  if (!p || s.day <= 1) return MORNING.standard;
+  const [lo, hi] = p.wake;
+  const m = Rng.derive(s.seed, `wake:${s.day}:${npc}`).int(lo, hi);
+  return Math.round(m / 5) * 5;
+}
+
+/** いま眠っているか（朝のフェーズで、起きる時刻の前、自分の部屋にいて、まだ起こされていない） */
+export function asleep(s: GameState, npc: CharId): boolean {
+  if (npc === 'hero' || s.phase !== 'morning' || s.day <= 1) return false;
+  const a = s.actors[npc];
+  if (!a?.alive || a.pos.room !== homeOf(s, npc)) return false;
+  if (s.flags[`woke:${s.day}:${npc}`]) return false;
+  return clockMinutes(s) < wakeAt(s, npc);
+}
+
+/** 扉を叩いた時、起きてくるか（眠りの浅い人は起きる。深い人は日と人で決まる見込みで）。起きたら、その日はもう眠らない */
+export function knockWake(s: GameState, npc: NpcId): boolean {
+  const p = morningOf(npc);
+  if (!p) return true;
+  const woke = !p.deep || Rng.derive(s.seed, `knockWake:${s.day}:${npc}`).chance(MORNING.deepWake);
+  if (woke) s.flags[`woke:${s.day}:${npc}`] = true;
+  return woke;
+}
+
+/** その日に初めて話しかけた時の朝のあいさつ（朝食が終わるまで。1 人 1 日 1 回）。無ければ null */
+export function greetLine(s: GameState, npc: NpcId): string | null {
+  const p = morningOf(npc);
+  if (!p?.greet.length || s.phase !== 'morning' || clockMinutes(s) >= MORNING.until) return null;
+  const k = `greet:${s.day}:${npc}`;
+  if (s.flags[k]) return null;
+  s.flags[k] = true;
+  return Rng.derive(s.seed, k).pick(p.greet);
+}
+
+/** 朝の独り言・立ち話（日と人と回数で決まる） */
+export function chatLine(s: GameState, npc: NpcId, n: number): string | null {
+  const p = morningOf(npc);
+  if (!p?.chat.length) return null;
+  return Rng.derive(s.seed, `mchat:${s.day}:${npc}:${n}`).pick(p.chat);
+}

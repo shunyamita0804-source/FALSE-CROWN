@@ -58,6 +58,8 @@ export interface SceneState {
   /** その日の困りごと（部屋は実際の部屋 ID） */
   trouble?: { day: number; npc: NpcId; room: string; done?: boolean; told?: boolean };
   troubleDone: NpcId[];
+  /** 主人公が正しく解決した困りごとの人（恩。core/allianceArc.ts） */
+  troubleSolved?: NpcId[];
   /** その日に集まって話し込む 2 人 */
   staged?: { day: number; key: string; id: string; a: NpcId; b: NpcId; room: string; done?: boolean; told?: boolean };
   /** 済んだ出来事（`出来事:人:人`） */
@@ -125,6 +127,7 @@ export function solveTrouble(s: GameState, npc: NpcId, ok: boolean, helpers: Npc
   const c = scenesOf(s);
   if (c.trouble?.npc === npc) c.trouble.done = true;
   if (!c.troubleDone.includes(npc)) c.troubleDone.push(npc);
+  if (ok && !(c.troubleSolved ??= []).includes(npc)) c.troubleSolved.push(npc);
   let moved = lifeFriend(s, npc, ok ? SCENES.solved : SCENES.tried, `trouble:${npc}`);
   if (ok) for (const h of helpers) moved += lifeFriend(s, h, SCENES.helper, `troubleHelp:${npc}:${h}`);
   return moved;
