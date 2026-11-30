@@ -74,3 +74,10 @@
 - 納品は 4096×1152 の透過 PNG。上の透明な行（y 0〜942）だけ落として y=943 に置いた（見える画素は同じ。テクスチャを小さくするため）。`python3 -I scripts/check-front-wall.py` で背景と同じ画素かを確かめる。
 - 効果：下の壁ぎわ（縦 14）に立つ人の足先が、手前の柱の上に乗って見えなくなる。開口部（縦 15）の人は隠れない。
 - 確認：tests/front_wall.test.ts、scripts/check-living.cjs 121 項目（Playwright の iPhone 横画面相当）。実機 iPhone は未確認。
+
+## 丸机の楽譜（2026-11-30 建物②の途中納品 FALSE_CROWN_living_parts_v2_partial）
+- 新しい物は `props/living/reading_music_sheet`（40×40、左上 (3640,391)）だけ。ほかの PNG・背景・前景は前回の建物担当の納品とハッシュ一致で、取り込み直していない。
+- 生活棟の裏ゲームの手掛かり「読書席の丸机の楽譜」（inspects の living_score）の絵が、これで実際に机の上に見える。層は丸机（510）の少し手前 510.2、当たり判定なし。
+- 納品の「present_when: music_sheet_present」（楽譜を取り除く切り替え）は使っていない。手掛かりは読むだけで持ち去らないため、いつも置いておく。
+- `scripts/import-redesign.py --living` を動かし直す時は、furniture.json の dining の reading_music_sheet_01 を消さないこと。
+- 確認：tests/front_wall.test.ts、scripts/check-living.cjs（家具の絵 37 枚）。実機 iPhone は未確認。

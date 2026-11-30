@@ -1635,6 +1635,15 @@
      "depth": 510
     },
     {
+     "id": "reading_music_sheet_01",
+     "x": 3640,
+     "y": 391,
+     "w": 40,
+     "h": 40,
+     "img": "props/living/reading_music_sheet",
+     "depth": 510.2
+    },
+    {
      "id": "reading_chair_right",
      "x": 3720,
      "y": 350,
