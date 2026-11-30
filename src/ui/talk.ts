@@ -38,6 +38,7 @@ import { gateLine, isProto, popularity, testTalk } from '../core/day1proto';
 import { knownAlliances } from '../core/relationview';
 import { BONDS, allianceOf, allianceVerdict, poachToHero, poachVerdict, dueText, hasOverdueWith, heroLoans, joinAlliance, leaveAlliance, makeRequest, notices, repayLoan, requestLabel, requestPrice, requestVerdict, requests, sameAlliance, type RequestKind } from '../core/bonds';
 import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
+import { ARC, invitePieceValue } from '../core/allianceArc';
 import { beginPair, endPair, pairWith } from './pairtalk';
 import { peopleFx, peopleRow, type PersonSlot, type SlotState } from './peoplecard';
 
@@ -646,12 +647,31 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       ], { cancel: false, pauses: false });
       if (!ok) return;
       const v = allianceVerdict(s, 'hero', npc);
+      let paid = 0;
       if (!v.accept) {
         peopleFx(t('ally.refusedFx'), slots('failed'), 'alliance');
         observeAttitude(s, npc, v.reason === 'hostile' ? -4 : -1);
-        return raw(t(`ally.no.${v.reason}`), v.reason === 'hostile' ? 'wary' : 'think');
+        raw(t(`ally.no.${v.reason}`), v.reason === 'hostile' ? 'wary' : 'think');
+        // 断られた時だけ、ピースを添えてもう一度頼める（1 人 1 日 1 回。受けてもらえた時だけ渡す。core/allianceArc.ts）
+        const key = `sweeten:${s.day}:${npc}`;
+        if (v.reason === 'hostile' || allianceOf(s, npc) || s.flags[key] || hero.pieces <= 0) return;
+        const again = await choose(t('arc.sweetenTitle'), t('arc.sweetenText', { name: def.short, have: hero.pieces }), [
+          { label: t('arc.sweeten'), value: true, kind: 'primary' }, { label: t('common.cancel'), value: false },
+        ], { cancel: false, pauses: false });
+        if (!again) return;
+        const pay = await askNumber(t('arc.sweetenTitle'), t('arc.sweetenText', { name: def.short, have: hero.pieces }), 1, Math.min(ARC.inviteMax, hero.pieces), Math.min(3, hero.pieces));
+        if (pay === null) return;
+        s.flags[key] = true;
+        if (!allianceVerdict(s, 'hero', npc, pay * invitePieceValue(npc)).accept) {
+          peopleFx(t('ally.refusedFx'), slots('failed'), 'alliance');
+          return raw(t('arc.sweetenNo', { name: def.short }), 'think');
+        }
+        transfer(s, 'hero', npc, pay, '同盟の礼');
+        Sound.se('coins');
+        paid = pay;
       }
       const a = joinAlliance(s, 'hero', npc);
+      if (paid) toast(t('arc.sweetenDone', { name: def.short, n: paid }), 'info', 2600);
       Sound.se('confirm');
       observeAttitude(s, npc, 6);
       raw(t('ally.yes'), 'smile');
