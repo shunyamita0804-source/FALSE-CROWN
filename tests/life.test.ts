@@ -1,0 +1,222 @@
+/**
+ * 生活パートのイベント第1弾（冷蔵庫・差し入れ・夜の訪問・トイレシャワーのハプニング）の決まり。
+ */
+import { describe, expect, it } from 'vitest';
+import { freshState } from './helpers';
+import { friendOf, respectOf } from '../src/core/friendship';
+import { LIFE, ITEMS, applyMishap, finishNight, fridgeOf, giveItem, lifeOf, lifeFriend, mishapPending, nightNeed, nightVerdict, personOf, sorryMishap, takeFromFridge, tasteOf } from '../src/core/life';
+import { NPC_IDS, NPC_BY_ID } from '../src/data/characters';
+import { canEnter } from '../src/world/access';
+import { homeOf, knockable, livingRoomOf } from '../src/world/rooms';
+import lifeJson from '../src/data/life.json';
+import type { GameState } from '../src/core/types';
+
+const V = 'npc_08_dojima';
+const C = 'npc_03_kurose';
+const E = 'npc_09_asahina';
+
+function setFriend(s: GameState, npc: string, v: number) {
+  (s.friend ??= {})[npc as 'npc_08_dojima'] = v;
+}
+
+describe('データ', () => {
+  it('11 人全員に好物・差し入れの台詞・夜の第1話・断り方があり、品の ID は表にある', () => {
+    const ids = new Set(ITEMS.map((i) => i.id));
+    for (const id of NPC_IDS) {
+      const p = personOf(id)!;
+      expect(p, id).toBeTruthy();
+      for (const x of [...p.love, ...p.like, ...p.dislike]) expect(ids.has(x), `${id}:${x}`).toBe(true);
+      expect(p.love.length).toBeGreaterThan(0);
+      for (const k of ['love', 'like', 'normal', 'dislike'] as const) expect(p.gift[k][0].length).toBeGreaterThan(0);
+      expect(p.night.stories.length).toBeGreaterThan(0);
+      expect(p.night.stories[0].options.length).toBe(2);
+      expect(p.night.refuse[0].length).toBeGreaterThan(0);
+    }
+  });
+
+  it('ハプニングの反応は全員分ある（女性 3 人＋男性 7 人、ほかはロザリー）', () => {
+    const m = (lifeJson as { mishap: Record<string, unknown> }).mishap;
+    for (const id of NPC_IDS) expect(m[id], id).toBeTruthy();
+  });
+
+  it('台詞の話し手は、その人・主人公・地の文だけ', () => {
+    for (const id of NPC_IDS) {
+      for (const st of personOf(id)!.night.stories) {
+        for (const l of [...st.pre, ...st.post, ...st.options.flatMap((o) => o.lines)]) expect([id, 'hero', 'narrator']).toContain(l.s);
+      }
+    }
+  });
+
+  it('エミリー（19歳）は酒が苦手、ユリウスも酒が苦手、ヴィクターはビールが大好き', () => {
+    expect(tasteOf(E, 'beer')).toBe('dislike');
+    expect(tasteOf('npc_02_kanzaki', 'whisky')).toBe('dislike');
+    expect(tasteOf(V, 'beer')).toBe('love');
+  });
+});
+
+describe('冷蔵庫', () => {
+  it('1 日 2 つまで、持てるのは 2 つまで。翌日は取り直せる', () => {
+    const s = freshState(3);
+    const f = fridgeOf(s);
+    const stocked = ITEMS.map((i) => i.id).filter((id) => (f.stock[id] ?? 0) > 0);
+    expect(stocked.length).toBeGreaterThan(0);
+    const id = stocked[0];
+    for (const x of stocked) f.stock[x] = 3;
+    expect(takeFromFridge(s, id, true)).toBe('ok');
+    expect(takeFromFridge(s, id, false)).toBe('ok');
+    expect(takeFromFridge(s, id, true)).toBe('limit');
+    expect(lifeOf(s).bag.length).toBe(1);
+    s.day += 1;
+    const f2 = fridgeOf(s);
+    expect(f2.taken).toBe(0);
+  });
+
+  it('同じ日なら何度開いても同じ品が並ぶ（読み込み直しても変わらない）', () => {
+    const a = freshState(5);
+    const b = freshState(5);
+    expect(Object.keys(fridgeOf(a).stock).sort()).toEqual(Object.keys(fridgeOf(b).stock).sort());
+  });
+
+  it('ケーキは翌日には傷んで消える。ビールは持ち越せる', () => {
+    const s = freshState(4);
+    lifeOf(s).bag.push({ id: 'cake', day: s.day }, { id: 'beer', day: s.day });
+    s.day += 1;
+    expect(lifeOf(s).bag.map((b) => b.id)).toEqual(['beer']);
+  });
+});
+
+describe('差し入れ', () => {
+  it('大好き +6・苦手 0。1 人に 1 日 1 回', () => {
+    const s = freshState(6);
+    setFriend(s, V, 30);
+    lifeOf(s).bag.push({ id: 'beer', day: s.day }, { id: 'cake', day: s.day });
+    const r = giveItem(s, V, 'beer')!;
+    expect(r.taste).toBe('love');
+    // 友好度の深まり方は裏の性格で少し変わる（core/friendship.ts friendRate）
+    expect(r.delta).toBeGreaterThanOrEqual(LIFE.gift.love - 1);
+    expect(friendOf(s, V)).toBe(30 + r.delta);
+    expect(giveItem(s, V, 'cake')).toBeNull();
+    expect(lifeOf(s).known[V]?.beer).toBe('love');
+    setFriend(s, E, 30);
+    lifeOf(s).bag.push({ id: 'wine', day: s.day });
+    const r2 = giveItem(s, E, 'wine')!;
+    expect(r2.taste).toBe('dislike');
+    expect(friendOf(s, E)).toBe(30);
+  });
+
+  it('生活のイベントで上がる友好度は 1 人 1 日 12 まで', () => {
+    const s = freshState(7);
+    setFriend(s, C, 20);
+    lifeFriend(s, C, 10, 'a');
+    lifeFriend(s, C, 10, 'b');
+    expect(friendOf(s, C)).toBe(20 + LIFE.dailyCap);
+    s.day += 1;
+    lifeFriend(s, C, 5, 'c');
+    expect(friendOf(s, C)).toBe(20 + LIFE.dailyCap + 5);
+  });
+});
+
+describe('夜の訪問', () => {
+  it('友好度が足りないと断られ、同じ夜に同じ人は 2 度叩けない', () => {
+    const s = freshState(8);
+    s.phase = 'curfew';
+    setFriend(s, C, 10);
+    expect(nightVerdict(s, C)).toEqual({ ok: false, why: 'friend' });
+  });
+
+  it('足りれば第1話。話を終えると +5 と選んだ答えの分。その夜はもう訪ねられない', () => {
+    const s = freshState(9);
+    s.phase = 'curfew';
+    setFriend(s, C, 55);
+    const v = nightVerdict(s, C);
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    expect(v.story?.id).toBe('night_kurose_1');
+    finishNight(s, C, v.story, false, { friend: 1 });
+    expect(friendOf(s, C)).toBeGreaterThanOrEqual(55 + LIFE.night.story);
+    expect(nightVerdict(s, C)).toEqual({ ok: false, why: 'done' });
+    s.day += 1;
+    const v2 = nightVerdict(s, C);
+    expect(v2.ok && v2.story).toBe(null);
+  });
+
+  it('夜更かしの人（ヴィクター）は少し低い友好度でも入れてくれる。大好きな物をもらった日はさらに下がる', () => {
+    const s = freshState(10);
+    const v0 = nightNeed(s, V);
+    expect(v0).toBeLessThan(LIFE.nightMin);
+    lifeOf(s).gifted[`${s.day}:${V}`] = 'love';
+    expect(nightNeed(s, V)).toBe(v0 - LIFE.nightFavBonus);
+  });
+
+  it('裏の性格：情の深い人は入れてくれやすく、疑い深い人は入れてくれにくい', () => {
+    const s = freshState(15);
+    const p = NPC_BY_ID[C].personality;
+    const keep = { ...p };
+    p.warmth = 90; p.suspicion = 10;
+    const warm = nightNeed(s, C);
+    p.warmth = 10; p.suspicion = 90;
+    const cold = nightNeed(s, C);
+    Object.assign(p, keep);
+    expect(warm).toBeLessThan(cold);
+  });
+
+  it('消灯後、生活棟の主人公は廊下へ出られ、個室の扉を叩ける。夜の訪問を終えた夜は出られない', () => {
+    const s = freshState(11);
+    s.phase = 'curfew';
+    expect(homeOf(s, 'hero')).toBe(livingRoomOf('hero'));
+    expect(canEnter(s, 'hero', 'living_hallway')).toBe(true);
+    expect(canEnter(s, 'hero', 'dining')).toBe(false);
+    expect(canEnter(s, V, 'living_hallway')).toBe(false);
+    s.actors.hero.pos.room = 'living_hallway';
+    expect(knockable(s, livingRoomOf(V))).toBe(true);
+    lifeOf(s).nightDay = s.day;
+    expect(canEnter(s, 'hero', 'living_hallway')).toBe(false);
+  });
+});
+
+describe('トイレ・シャワーのハプニング', () => {
+  it('異性用は「それでも入る」を選んだ部屋だけ入れる', () => {
+    const s = freshState(12);
+    s.hero.gender = 'm';
+    s.phase = 'morning';
+    expect(canEnter(s, 'hero', 'toilet_female')).toBe(false);
+    s.flags.trespass = 'toilet_female';
+    expect(canEnter(s, 'hero', 'toilet_female')).toBe(true);
+    expect(canEnter(s, 'hero', 'shower_female')).toBe(false);
+  });
+
+  it('人によって反応が違う：エミリーは大きく下がって噂が広がる、クロエは少しだけ', () => {
+    const s = freshState(13);
+    for (const id of NPC_IDS) setFriend(s, id, 50);
+    const e = applyMishap(s, 'toilet_female', E, false, [E]);
+    expect(friendOf(s, E)).toBeLessThanOrEqual(42);
+    expect(e.gossipTo.length).toBeGreaterThan(0);
+    for (const g of e.gossipTo) expect(NPC_BY_ID[g].gender).toBe('f');
+    const r0 = respectOf(s, 'npc_05_shiraishi');
+    applyMishap(s, 'toilet_female', 'npc_05_shiraishi', false, ['npc_05_shiraishi']);
+    expect(friendOf(s, 'npc_05_shiraishi')).toBeGreaterThanOrEqual(46);
+    expect(respectOf(s, 'npc_05_shiraishi')).toBeLessThan(r0);
+  });
+
+  it('シャワーはトイレより重い。謝ると半分ほど戻り、2 回目は戻らない', () => {
+    const t = freshState(14);
+    setFriend(t, C, 50);
+    applyMishap(t, 'toilet_female', C, false, [C]);
+    const s = freshState(14);
+    setFriend(s, C, 50);
+    applyMishap(s, 'shower_female', C, true, [C]);
+    const low = friendOf(s, C);
+    expect(low).toBeLessThan(friendOf(t, C));
+    expect(mishapPending(s, C)).toBe(true);
+    sorryMishap(s, C);
+    const back = friendOf(s, C);
+    expect(back).toBeGreaterThan(low);
+    expect(back).toBeLessThan(50);
+    expect(mishapPending(s, C)).toBe(false);
+    s.day += 1;
+    applyMishap(s, 'toilet_female', C, false, [C]);
+    const after = friendOf(s, C);
+    sorryMishap(s, C);
+    expect(friendOf(s, C)).toBe(after);
+  });
+});

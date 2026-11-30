@@ -115,7 +115,9 @@ describe('共同生活（v10）', () => {
       expect(s.flags[`bath:1:${id}`]).toBeUndefined();
     }
     s.phase = 'curfew';
-    expect(canEnter(s, 'hero', 'living_hallway')).toBe(false);
+    // 生活棟の主人公は、消灯後も廊下までは出られる（夜の訪問 2026-11-30）。リビングへは行けない
+    expect(canEnter(s, 'hero', 'living_hallway')).toBe(true);
+    expect(canEnter(s, 'hero', 'dining')).toBe(false);
     expect(canEnter(s, 'hero', 'bedroom_hero')).toBe(true);
     expect(canEnter(s, 'npc_02_kanzaki', 'dining')).toBe(false);
   });

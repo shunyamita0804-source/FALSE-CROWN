@@ -16,14 +16,25 @@ export function genderOf(state: GameState, who: CharId): 'm' | 'f' {
   return who === 'hero' ? state.hero.gender : NPC_BY_ID[who as NpcId]?.gender ?? 'm';
 }
 
+/** 消灯後に出られる廊下 */
+export const NIGHT_HALL = 'living_hallway';
+
+/** 消灯後に、主人公が生活棟の廊下へ出られるか（生活棟の個室で寝起きしていて、その夜まだ誰も訪ねていない） */
+export function nightOut(state: GameState): boolean {
+  const home = homeOf(state, 'hero');
+  return isPrivateRoom(home) && ROOMS[home]?.area === 'living' && state.life?.nightDay !== state.day;
+}
+
 export function canEnter(state: GameState, who: CharId, roomId: string, lock?: string): boolean {
   const room = ROOMS[roomId];
   if (!room) return false;
   if (lock && !state.flags[lock]) return false;
-  // 男性用・女性用の部屋（トイレの内部）は、その性別の人だけ
-  if (room.gender && genderOf(state, who) !== room.gender) return false;
-  // 消灯（22:00）後は、自分の個室から出られない
-  if (state.phase === 'curfew') return roomId === homeOf(state, who);
+  // 男性用・女性用の部屋（トイレ・シャワーの内部）は、その性別の人だけ。
+  // 主人公だけは「それでも入る」を選んだ時に入れる（生活のハプニング、core/life.ts。flags.trespass がその部屋）
+  if (room.gender && genderOf(state, who) !== room.gender) return who === 'hero' && state.flags.trespass === roomId;
+  // 消灯（22:00）後は、自分の個室から出られない。生活棟の個室で寝起きする主人公だけは、その夜まだ誰も訪ねていなければ
+  // 生活棟の廊下まで出られる（夜の訪問。扉をノックすると、仲のいい人なら入れてくれる。2026-11-30 本人の依頼）
+  if (state.phase === 'curfew') return roomId === homeOf(state, who) || (who === 'hero' && roomId === NIGHT_HALL && nightOut(state));
   // 個室は本人と、本人が招いた相手だけ（v10）
   if (isPrivateRoom(roomId)) {
     const owner = ownerOfRoom(state, roomId);
@@ -49,7 +60,7 @@ export function passFn(state: GameState, who: CharId) {
 /** 入れない理由（プレイヤー向けの説明） */
 export function denyReason(state: GameState, roomId: string, lock?: string): string {
   const room = ROOMS[roomId];
-  if (state.phase === 'curfew') return '消灯時間を過ぎている。朝まで個室から出られない。';
+  if (state.phase === 'curfew') return nightOut(state) ? '消灯後は、生活棟の廊下までしか出られない。' : '消灯時間を過ぎている。朝まで個室から出られない。';
   if (isPrivateRoom(roomId)) {
     // 以前の房の部屋（いまは使わない扉）
     if (isCell(roomId)) return '房へは、格子の扉から出入りする。';

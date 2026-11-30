@@ -47,7 +47,8 @@ import { activeClue } from '../story/clues';
 import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toast, topLayer } from '../ui/dom';
 import { peopleRow } from '../ui/peoplecard';
 import { fxPop } from '../ui/art';
-import { canEnter, denyReason } from '../world/access';
+import { canEnter, denyReason, genderOf } from '../world/access';
+import { checkMishap, nightKnock, openFridge } from './life';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { HALL, hasRoom, isMeetingRoom, meetingLetter } from '../world/meeting';
@@ -63,6 +64,8 @@ export interface StoryLine {
   text: string;
   /** この台詞の声（url は音源、gain は音量の補正）。ui/screens.ts の playStory を参照 */
   voice?: { url: string; gain?: number };
+  /** この台詞の表情（normal smile anger sad surprise think wary smirk）。無ければ playStory の expr */
+  expr?: string;
 }
 interface StoryEvent {
   id: string;
@@ -223,6 +226,10 @@ export const G = {
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
     const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s));
     tickToilets(s, dt);
+    // 異性用の部屋に入った許可は、その部屋を出たら消す。中で誰かと居合わせたら反応のイベント（app/life.ts）
+    // （扉の暗転の間に消さないよう、選んでから 3 秒は残す）
+    if (s.flags.trespass && s.flags.trespass !== hero.pos.room && s.simTime - Number(s.flags.trespassAt ?? 0) > 3000) { delete s.flags.trespass; delete s.flags.trespassAt; }
+    if (!anyModal() && !G.heroBusy) checkMishap();
     for (const e of events) onBrainEvent(e);
     pairTick();
     receptionNotices();
@@ -355,6 +362,15 @@ export const G = {
         })();
       } else if (!quiet && knockable(s, d.to)) {
         void knockAt(d);
+      } else if (!quiet && s.phase !== 'curfew' && ROOMS[d.to]?.gender && ROOMS[d.to].gender !== genderOf(s, 'hero') && !d.lock) {
+        // 異性用のトイレ・シャワー：「それでも入る」を選べる（中に人がいれば、その場で反応のイベント。app/life.ts）
+        void (async () => {
+          const ok = await confirmDialog(t(ROOMS[d.to].gender === 'f' ? 'life.trespassF' : 'life.trespassM'), t('life.trespassText'), { ok: t('life.trespassOk'), cancel: t('life.trespassNo') });
+          if (!ok || G.state !== s) return;
+          s.flags.trespass = d.to;
+          s.flags.trespassAt = s.simTime;
+          G.interact({ kind: 'door', door: d }, true);
+        })();
       } else {
         // 歩いて扉に触れただけの時は何も出さない（行動ボタンを押した時だけ理由を伝える）
         const why = quiet ? '' : denyReason(s, d.to, d.lock);
@@ -442,6 +458,12 @@ async function knockAt(d: DoorDef): Promise<void> {
   const s = G.state!;
   const owner = ownerOfRoom(s, d.to);
   if (!owner || owner === 'hero' || G.heroBusy) return;
+  // 消灯後：夜の訪問（仲のいい人なら入れてくれる。app/life.ts）
+  if (s.phase === 'curfew') {
+    G.heroBusy = true;
+    try { await nightKnock(owner as NpcId, d.to); } finally { G.heroBusy = false; }
+    return;
+  }
   const name = shortName(s, owner);
   G.heroBusy = true;
   try {
@@ -648,6 +670,8 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     await G.ui.showInspect(t(freeEnd && broadcastShowing() ? 'bc.monitorLive' : 'bc.monitorIdle'));
     return;
   }
+  // 冷蔵庫（リビングの飲料台）：品を選んで、ここで食べるか持っていく（app/life.ts）
+  if (event === 'fridge') { await openFridge(); return; }
   // 寝台と机の出来事は、自分に割り当てられた個室でだけ起きる（他人の部屋では眺めるだけ）
   if ((event === 'rest_bed' || event === 'desk_map') && ownerOfRoom(s, hero.pos.room) !== 'hero' && !(id === 'cell_bed' && cellOf(s, 'hero')?.room === hero.pos.room)) event = undefined;
   await G.ui.showInspect(text);
