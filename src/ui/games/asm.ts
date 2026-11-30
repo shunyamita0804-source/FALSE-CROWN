@@ -12,7 +12,7 @@ import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { ASM, type AsmMove, type AsmResult, type AsmRow, type AsmView } from '../../matches/asm';
 import { freeCount } from '../../matches/poly';
-import { face } from '../art';
+import { day12, face } from '../art';
 import { autoFit, button, clockPaused, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { PolyBoard } from '../polyboard';
@@ -159,7 +159,7 @@ export function renderAsm(v: AsmView, ui: MatchUi): { main: Child; side: Child }
   }
   const strip = h('div', { class: 'm01-strip asm-strip' },
     h('div', { class: 'asm-timebox' }, h('small', null, t('asm.elapsed')), L.clock, h('small', null, t('asm.ofLimit', { n: v.limitTenths / 10 }))),
-    h('div', { class: 'dim small' }, t('asm.solveNote', { n: freeCount(v.puzzle) })));
+    h('div', { class: 'dim small asm-note' }, day12('hand_grab', 'asm-hand'), h('span', null, t('asm.solveNote', { n: freeCount(v.puzzle) }))));
   const inner = h('div', { class: 'm01-fit' }, L.board.el, strip);
   const play = h('div', { class: 'm01-play' }, inner);
   autoFit(play, inner);

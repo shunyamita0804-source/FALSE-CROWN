@@ -78,6 +78,19 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await shot('01b_topics'); await auditCheck(page, `[${lang}] 話題を選ぶ`, '.layer:last-child');
     for (let i = 0; i < 4; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
     for (let i = 0; i < 3; i++) await tapIf(/^(会話を終える|2人の会話を終える|End talk|End private talk)$/);
+    // NPC からの同行の誘い：誘った人 → 同行の印 → 自分
+    await page.evaluate((K) => window.__fc.core.brainEvent({ type: 'invite', npc: K }), K); await page.waitForTimeout(700);
+    const inv = await page.evaluate(() => ({ slots: document.querySelectorAll('.layer:last-child .pc-slot').length, comp: document.querySelectorAll('.layer:last-child img.pc-comp').length, ring: document.querySelectorAll('.layer:last-child img.pc-ring').length }));
+    check(`[${lang}] 同行の誘い：2 人の顔と同行の印`, inv.slots === 2 && inv.comp === 1 && inv.ring === 2, JSON.stringify(inv));
+    await shot('01c_invite'); await auditCheck(page, `[${lang}] 同行の誘い`, '.layer:last-child');
+    check(`[${lang}] 同行の誘いが画面内`, (await offscreen(page, '.pc-slot, .layer:last-child .btn')).length === 0);
+    await tapIf(/^(断る|Decline)$/); await page.waitForTimeout(400);
+    // 同盟の提案（返事待ち）と、断られた時の表示
+    await page.evaluate((K) => { const { G } = window.__fc; G.state.actors[K].rel.hero.trust = -50; }, K);
+    await page.evaluate((K) => { const s = window.__fc.G.state; s.actors[K].goal = undefined; }, K);
+    await page.evaluate(() => window.__fc.ui.peopleFx('x', [{ id: 'hero', state: 'self', label: 'a' }, { id: 'npc_02_kanzaki', state: 'failed', label: 'b' }], 'alliance')); await page.waitForTimeout(500);
+    check(`[${lang}] 断られた時：板の上に顔と「断った」の印`, await page.locator('.pc-fx .st-failed img.pc-st-ic').count() === 1);
+    await shot('01d_ally_refused'); await page.waitForTimeout(1600);
     // 帯のお知らせボタン（ベル）
     check(`[${lang}] 帯のお知らせボタンにベルのアイコン`, await page.locator('.ntc-btn img[src*="notice_hud"]').count() === 1);
     // お知らせ
