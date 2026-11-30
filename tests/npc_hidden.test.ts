@@ -9,7 +9,7 @@ import { joinAlliance, poachVerdict } from '../src/core/bonds';
 import type { CgState } from '../src/matches/cg';
 import { freshState } from './helpers';
 
-const EMILY = 'npc_09_asahina' as NpcId, VICTOR = 'npc_08_dojima' as NpcId, COCO = 'npc_03_kurose' as NpcId, RICHARD = 'npc_04_mido' as NpcId, FELIX = 'npc_10_kujo' as NpcId, MIKE = 'npc_06_kiryu' as NpcId;
+const EMILY = 'npc_09_asahina' as NpcId, ALBERT = 'npc_12_kuze' as NpcId, VICTOR = 'npc_08_dojima' as NpcId, COCO = 'npc_03_kurose' as NpcId, RICHARD = 'npc_04_mido' as NpcId, FELIX = 'npc_10_kujo' as NpcId, MIKE = 'npc_06_kiryu' as NpcId;
 
 describe('裏の性格', () => {
   it('11 人全員に 15 項目があり、1〜10。人格値（0〜100）はここから作る', () => {
@@ -23,7 +23,7 @@ describe('裏の性格', () => {
     }
   });
 
-  it('原則の人（エミリー・ヴィクター）は、初日のクラウン・ゲートで言った門・約束した門を変えない', () => {
+  it('原則の人（エミリー・アルバート）は、初日のクラウン・ゲートで言った門・約束した門を変えない', () => {
     const said = { n: 0, same: 0 }, pr = { n: 0, kept: 0 };
     for (let seed = 1; seed <= 40; seed++) {
       const state = freshState(seed);
@@ -32,7 +32,7 @@ describe('裏の性格', () => {
       const s = slot.state as CgState;
       for (const o of s.offers) {
         const h = s.history[o.round];
-        for (const me of [EMILY, VICTOR]) {
+        for (const me of [EMILY, ALBERT]) {
           if (o.kind === 'ask' && o.to[0] === me && o.answer && o.answer !== 'secret') { said.n++; if (h.picks[me] === o.answer) said.same++; }
           if (o.kind === 'propose' && me in o.terms! && Object.keys(o.terms!).every((x) => x === o.from || o.replies[x] === 'yes')) { pr.n++; if (h.picks[me] === o.terms![me]) pr.kept++; }
         }
@@ -66,6 +66,6 @@ describe('裏の性格', () => {
     adjustRel(t, COCO, EMILY, { trust: -60, like: -50, wary: 60 });
     t.friend![COCO] = 95;
     expect(poachVerdict(t, COCO, 0).accept).toBe(true);
-    void RICHARD;
+    void RICHARD; void VICTOR;
   });
 });
