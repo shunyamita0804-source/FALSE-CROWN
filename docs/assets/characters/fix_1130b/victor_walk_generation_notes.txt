@@ -1,0 +1,16 @@
+制作方法：画像生成による脚の描き直し後、元シートへ部分合成。1・3コマ目は原画を保持。
+
+Primary edit specification:
+Edit the Victor 4x4 game walk sprite sheet. Mike is only a reference for walking leg anatomy; approved Victor standing sprites are the identity reference.
+Return the same 16 sprites in equal 192x256 cells, four rows DOWN, BACK/UP, LEFT, RIGHT.
+Preserve face, herringbone flat cap, grey hair, olive jacket, brown trousers, brown shoes, mature age, proportions and painted line style.
+Redraw only trouser legs and shoes of columns 2 and 4 in all rows as LOW walking passing poses: support leg nearly straight under hip, passing thigh nearly vertical, knee only slightly bent, rear heel modestly raised, passing shoe close to ground. Never raise knee to hip height. Columns 2 and 4 must use opposite support/passing legs.
+Columns 1 and 3 retain the original wide-stride drawings. Head top y16, planted sole y240, center x96.
+True transparent background, no grid, text, or ground shadows.
+
+Corrective edit specification:
+Correct identical leg phases in columns 2 and 4. Column 2 supports on anatomical right leg; column 4 supports on anatomical left leg.
+FRONT: col2 support viewer-left, passing viewer-right; col4 support viewer-right, passing viewer-left.
+BACK: reverse viewer-left/right arrangement.
+LEFT/RIGHT: switch near/far overlap between passing phases, keep passing soles low beside support ankle. No high knee lifts, marching or skipping.
+Preserve the character design and layout.
