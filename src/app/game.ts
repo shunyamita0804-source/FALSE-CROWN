@@ -42,7 +42,8 @@ import { consumePledges, recordBetrayal, settlePlans } from '../npc/negotiation'
 import { loadMeta, saveGame, saveMeta, type Meta } from '../save/save';
 import type { Target } from '../scenes/FieldScene';
 import { activeClue } from '../story/clues';
-import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, toast, topLayer } from '../ui/dom';
+import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toast, topLayer } from '../ui/dom';
+import { peopleRow } from '../ui/peoplecard';
 import { fxPop } from '../ui/art';
 import { canEnter, denyReason } from '../world/access';
 import { ROOMS, type DoorDef } from '../world/maps';
@@ -448,7 +449,7 @@ async function knockAt(d: DoorDef): Promise<void> {
 /** 個室を出る時の確認を済ませた（同じ扉の通過で二度聞かない） */
 let leaveChecked = false;
 
-function onBrainEvent(e: BrainEvent): void {
+export function onBrainEvent(e: BrainEvent): void {
   const s = G.state!;
   if (e.type === 'approach' && e.other === 'hero') {
     if (anyModal() || G.heroBusy) return;
@@ -460,7 +461,7 @@ function onBrainEvent(e: BrainEvent): void {
     const npc = e.npc;
     const name = shortName(s, npc);
     G.heroBusy = true;
-    void choose(t('inviteIn.title', { name }), t('inviteIn.text', { name }), [{ label: t('inviteIn.yes'), value: true, kind: 'primary' }, { label: t('inviteIn.no'), value: false }], { cancel: false, pauses: false }).then((ok) => {
+    void choose(t('inviteIn.title', { name }), h('div', { class: 'col', style: 'gap:8px' }, peopleRow([{ id: npc, state: 'self', label: t('inviteIn.st') }, { id: 'hero' }], 'companion'), h('div', null, t('inviteIn.text', { name }))), [{ label: t('inviteIn.yes'), value: true, kind: 'primary' }, { label: t('inviteIn.no'), value: false }], { cancel: false, pauses: false }).then((ok) => {
       G.heroBusy = false;
       const a = s.actors[npc];
       if (!ok || !a.alive || !addInvite(s, npc, 'hero')) return;

@@ -32,6 +32,7 @@ import { gateLine, isProto, popularity, testTalk } from '../core/day1proto';
 import { BONDS, allianceOf, allianceVerdict, dueText, hasOverdueWith, heroLoans, joinAlliance, leaveAlliance, makeRequest, repayLoan, requestLabel, requestPrice, requestVerdict, requests, sameAlliance, type RequestKind } from '../core/bonds';
 import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
 import { beginPair, endPair, pairWith } from './pairtalk';
+import { peopleFx, peopleRow, type PersonSlot, type SlotState } from './peoplecard';
 
 /** 話題・依頼のアイコン（DAY1〜2 UI 第2便）。押している間は選択の絵（オレンジの縁）に替わる */
 const topicIc = (name: string): HTMLElement | undefined => {
@@ -538,12 +539,16 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
 
     /** 同盟を提案する（生活中の同盟。結んでも協力や約束の履行は強制されない） */
     const allianceOffer = async () => {
-      const ok = await choose(t('ally.proposeTitle'), t('ally.proposeText', { name: def.short }), [
+      // 顔の並び：自分（提案者）—相手（返事待ち）。相手がすでに同盟にいれば、その仲間も並べる
+      const others = (allianceOf(s, npc)?.members ?? []).filter((m) => m !== npc && m !== 'hero');
+      const slots = (st: SlotState): PersonSlot[] => [{ id: 'hero', state: 'self', label: t('ally.st.proposer') }, ...[npc as CharId, ...others].map((m) => ({ id: m, state: st, label: t(`ally.st.${st}`) }))];
+      const ok = await choose(t('ally.proposeTitle'), h('div', { class: 'col', style: 'gap:8px' }, peopleRow(slots('pending'), 'alliance'), h('div', null, t('ally.proposeText', { name: def.short }))), [
         { label: t('ally.proposeOk'), value: true, kind: 'primary' }, { label: t('common.cancel'), value: false },
       ], { cancel: false, pauses: false });
       if (!ok) return;
       const v = allianceVerdict(s, 'hero', npc);
       if (!v.accept) {
+        peopleFx(t('ally.refusedFx'), slots('failed'), 'alliance');
         observeAttitude(s, npc, v.reason === 'hostile' ? -4 : -1);
         return raw(t(`ally.no.${v.reason}`), v.reason === 'hostile' ? 'wary' : 'think');
       }

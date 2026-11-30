@@ -1,6 +1,6 @@
 {
   "name": "false-crown",
-  "version": "0.48.1",
+  "version": "0.49.0",
   "description": "FALSE CROWN",
   "scripts": {
     "dev": "vite --host",
