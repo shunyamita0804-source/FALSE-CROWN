@@ -12,11 +12,12 @@ import type { Actor, Dir } from '../core/types';
 import { ALL_IDS, HERO_PALETTES, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { fitCameraToReference, type LogicalView } from '../display/viewport';
 import { t } from '../i18n/i18n';
+import { dataText } from '../i18n/data';
 import { Input } from '../input/InputState';
 import { anyModal } from '../ui/dom';
 import { ROOMS, isPendingLock, doorApproach, inspectsOf, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
 import { PROPS } from '../world/props';
-import { INDICATOR, LAYER, cubicleLocked, cubiclesOf, doorProgress, heroInToilet, hiddenInCubicle, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
+import { LAYER, indicatorOf, cubicleLocked, cubiclesOf, doorProgress, heroInToilet, hiddenInCubicle, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
 import { furnitureOf, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
@@ -99,6 +100,9 @@ export class FieldScene extends Phaser.Scene {
   private toiletView: { id: string; open: Phaser.GameObjects.Image; closed: Phaser.GameObjects.Image; leaf?: Phaser.GameObjects.Image; leafAt?: { closed: [number, number]; slide: [number, number] }; vacant: Phaser.GameObjects.Image; occupied: Phaser.GameObjects.Image; state: string }[] = [];
   /** 監獄棟の房の格子の扉（開閉の途中の絵を順に見せる。idx は frames の何枚目か） */
   private cellDoors: { prop: FurnitureProp; img: Phaser.GameObjects.Image; shadow?: Phaser.GameObjects.Image; idx: number; at: number }[] = [];
+  /** 旗で開く扉の、いま見えている絵の番号（部屋の描き直しをまたいで開く途中を続ける） */
+  private flagDoorIdx = new Map<string, number>();
+  private flagDoorRoom = '';
   /** 書斎の隠し本棚の可動棚（world/studyshelf.ts） */
   private shelf: { img: Phaser.GameObjects.Image; k: number } | null = null;
   private flagsKey = '';
@@ -252,7 +256,7 @@ export class FieldScene extends Phaser.Scene {
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
       for (const key of keys) this.loading.delete(key);
       const room = G.state ? ROOMS[G.state.actors.hero.pos.room] : null;
-      if (room && this.roomId === room.id && keys.some((k) => k === `asset:${room.image}` || k === `asset:${room.overlay?.image}` || k === `asset:${room.side?.image}` || this.furnitureKeys(room.id).includes(k) || !!room.decals?.some((d) => k === `asset:${d.image}`) || (isCubicleRoom(room.id) && (k.startsWith('asset:props/toilet/') || k.startsWith('asset:props/shower/'))))) this.buildRoom();
+      if (room && this.roomId === room.id && keys.some((k) => k === `asset:${room.image}` || k === `asset:${room.overlay?.image}` || k === `asset:${room.side?.image}` || this.furnitureKeys(room.id).includes(k) || !!room.decals?.some((d) => k === `asset:${d.image}`) || (isCubicleRoom(room.id) && (k.startsWith('asset:props/toilet/') || k.startsWith('asset:props/shower/') || k.startsWith('asset:props/prison_wc/'))))) this.buildRoom();
     });
     this.load.start();
   }
@@ -366,12 +370,16 @@ export class FieldScene extends Phaser.Scene {
       if (p.door) {
         // 格子の扉：いまの状態の絵で置き、開け閉めが変わったら updateCellDoors が途中の角度を順に見せる
         const frames = p.door.frames ?? [p.door.closed, p.door.open];
-        const idx = this.gateOpen(roomId, p) ? frames.length - 1 : 0;
+        // 旗で開く扉（隠し通路）：旗が立つと部屋が描き直されるので、描き直す前に見えていた絵から送り直す
+        if (this.flagDoorRoom !== roomId) { this.flagDoorIdx.clear(); this.flagDoorRoom = roomId; }
+        const prev = p.door.flag ? this.flagDoorIdx.get(`${roomId}:${p.id}`) : undefined;
+        const idx = prev ?? (this.gateOpen(roomId, p) ? frames.length - 1 : 0);
         const img = put(frames[idx], p, p.depth);
         const sh = p.door.shadow;
         const shadow = sh ? this.add.image(sh.x, sh.y, `asset:${sh.frames[idx]}`).setOrigin(0).setDisplaySize(sh.w, sh.h).setDepth(sh.depth) : undefined;
         if (shadow) this.roomObjects.push(shadow);
         this.cellDoors.push({ prop: p, img, shadow, idx, at: 0 });
+        if (p.door.flag) this.flagDoorIdx.set(`${roomId}:${p.id}`, idx);
         continue;
       }
       // 前の絵に、机の縁と、こちらに背を向けて座る椅子（N 向き）が一緒に入っている家具（競技場の大机など）：
@@ -459,9 +467,11 @@ export class FieldScene extends Phaser.Scene {
       const door = d.prop.door!;
       const frames = door.frames ?? [door.closed, door.open];
       const want = this.gateOpen(this.roomId, d.prop) ? frames.length - 1 : 0;
-      if (want === d.idx || now - d.at < FieldScene.CELL_DOOR_MS) continue;
+      // 隠し通路の石板（5 枚）は納品の animation_ms 900 に合わせてゆっくり送る
+      if (want === d.idx || now - d.at < (door.flag ? 225 : FieldScene.CELL_DOOR_MS)) continue;
       d.idx += want > d.idx ? 1 : -1;
       d.at = now;
+      if (door.flag) this.flagDoorIdx.set(`${this.roomId}:${d.prop.id}`, d.idx);
       d.img.setTexture(`asset:${frames[d.idx]}`).setDisplaySize(d.prop.w, d.prop.h);
       const sh = door.shadow;
       if (d.shadow && sh) d.shadow.setTexture(`asset:${sh.frames[d.idx]}`).setDisplaySize(sh.w, sh.h);
@@ -507,6 +517,7 @@ export class FieldScene extends Phaser.Scene {
   private gateOpen(roomId: string, p: FurnitureProp): boolean {
     // 出入口の扉（リビング v3）：人が通って明かりが出ている間だけ開く（updateDoors の doorFx）
     if (p.door?.pass) { const fx = this.doorFx.get(p.door.pass); return !!fx && !fx.closing; }
+    if (p.door?.flag) return !!G.state!.flags[p.door.flag];
     const cell = p.door?.cell ?? p.cell;
     return cell ? gateOpen(G.state!, roomId, cell) : p.door?.initial === 'open';
   }
@@ -708,7 +719,17 @@ export class FieldScene extends Phaser.Scene {
     if (!room.decals?.length) return;
     const need = room.decals.map((d) => `asset:${d.image}`).filter((k) => !this.textures.exists(k));
     if (need.length) { this.requestAssets(need); return; }
-    for (const d of room.decals) this.roomObjects.push(this.add.image(d.x, d.y, `asset:${d.image}`).setOrigin(0).setDisplaySize(d.w, d.h).setDepth(d.depth));
+    for (const d of room.decals) {
+      const im = this.add.image(d.x, d.y, `asset:${d.image}`).setOrigin(0).setDisplaySize(d.w, d.h).setDepth(d.depth);
+      if (d.blend === 'add') im.setBlendMode(Phaser.BlendModes.ADD);
+      this.roomObjects.push(im);
+    }
+    // 案内板の文字（監獄棟の水回り：納品の板は無地で、記号と短い名前はゲームが描く）
+    for (const l of room.signs ?? []) {
+      const tx = this.add.text(l.x, l.y, dataText('rooms', l.text, l.text), { fontFamily: '"Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif', fontSize: '17px', color: '#e9dcc0' }).setOrigin(0.5).setDepth(l.depth);
+      tx.setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
+      this.roomObjects.push(tx);
+    }
     // 下敷き：背景（透明の穴あり）と underlay の前景を、原寸のまま 1 枚に重ねた絵を背景のすぐ上（人より奥）に敷く。
     // 穴と前景の境目は、拡大の補間で両方とも半透明になり、細い暗い線が透けるため（絵は同じ画素を重ねるだけで、加工しない）
     const under = room.decals.filter((d) => d.underlay);
@@ -739,11 +760,13 @@ export class FieldScene extends Phaser.Scene {
   private addToiletView(room: RoomDef): void {
     if (!isCubicleRoom(room.id)) return;
     const cubs = cubiclesOf(room.id);
+    const INDICATOR = indicatorOf(room.id);
     const keys = cubs.flatMap((c) => [c.doorOpen, c.doorClosed, ...(c.leaf ? [c.leaf.image] : [])]).concat([INDICATOR.vacant, INDICATOR.occupied]).map((k) => `asset:${k}`);
     const need = [...new Set(keys)].filter((k) => !this.textures.exists(k));
     if (need.length) { this.requestAssets(need); return; }
     for (const c of cubs) {
-      const full = (k: string) => this.add.image(0, 0, `asset:${k}`).setOrigin(0).setDisplaySize(1280, 720).setDepth(LAYER.door);
+      const [dx, dy, dw, dh] = c.doorRect ?? [0, 0, 1280, 720];
+      const full = (k: string) => this.add.image(dx, dy, `asset:${k}`).setOrigin(0).setDisplaySize(dw, dh).setDepth(LAYER.door);
       const ind = (k: string) => this.add.image(c.indicator[0], c.indicator[1], `asset:${k}`).setOrigin(0).setDisplaySize(INDICATOR.w, INDICATOR.h).setDepth(LAYER.indicator);
       const leaf = c.leaf ? this.add.image(c.leaf.closed[0], c.leaf.closed[1], `asset:${c.leaf.image}`).setOrigin(0).setDisplaySize(c.leaf.w, c.leaf.h).setDepth(LAYER.door).setVisible(false) : undefined;
       const v = { id: c.id, open: full(c.doorOpen), closed: full(c.doorClosed), leaf, leafAt: c.leaf ? { closed: c.leaf.closed, slide: c.leaf.slide } : undefined, vacant: ind(INDICATOR.vacant), occupied: ind(INDICATOR.occupied), state: '' };

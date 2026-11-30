@@ -247,7 +247,7 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   // シャワー（任意の生活行動。1 日 1 回まで。行くかどうかは時々。食事の時間帯には行かず、入浴の時間に少し行きやすい）。
   // タオル棚・個室・返却かごは world/toilet.ts が動かす
   {
-    const sh = showerRoomFor(def.gender);
+    const sh = showerRoomFor(def.gender, a.house === 'prison');
     const skey = `sh:${state.day}:${id}`;
     const ls = state.phase === 'curfew' ? null : lifeSlot(clockMinutes(state));
     if (state.phase !== 'curfew' && ls !== 'breakfast' && ls !== 'dinner' && !state.flags[skey] && canEnter(state, id, sh) && reachable(state, a, sh) !== null) {

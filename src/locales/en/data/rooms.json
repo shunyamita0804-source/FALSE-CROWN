@@ -63,6 +63,12 @@
   "通路": "Passage",
   "地下迷宮": "Underground Labyrinth",
   "迷宮入口": "Labyrinth Entrance",
-  "黒い扉": "Black Door"
+  "黒い扉": "Black Door",
+  "監獄棟 トイレ": "Prison Wing Toilets",
+  "監獄棟 シャワー室": "Prison Wing Showers",
+  "監獄棟 男性用トイレ": "Prison Wing Men's Toilet",
+  "監獄棟 女性用トイレ": "Prison Wing Women's Toilet",
+  "監獄棟 男性用シャワー室": "Prison Wing Men's Shower",
+  "監獄棟 女性用シャワー室": "Prison Wing Women's Shower"
  }
 }

@@ -13179,6 +13179,29 @@
        "depth": 0.35
       }
      }
+    },
+    {
+     "id": "hidden_wall",
+     "img": "props/prison/hidden_wall_closed",
+     "x": 1792,
+     "y": 1504,
+     "w": 256,
+     "h": 256,
+     "depth": 1501,
+     "door": {
+      "open": "props/prison/hidden_wall_open",
+      "closed": "props/prison/hidden_wall_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "frames": [
+       "props/prison/hidden_wall_closed",
+       "props/prison/hidden_wall_open_25",
+       "props/prison/hidden_wall_open_50",
+       "props/prison/hidden_wall_open_75",
+       "props/prison/hidden_wall_open"
+      ],
+      "flag": "h04_open"
+     }
     }
    ],
    "seats": [
@@ -15562,8 +15585,8 @@
      1710
     ],
     "approach": [
-     1910,
-     1630
+     1952,
+     1590
     ],
     "future_opening_rect": [
      1850,
@@ -15572,10 +15595,16 @@
      40
     ],
     "normally_solid": true,
-    "enabled": false,
+    "enabled": true,
     "unlock_conditions": "not_defined",
     "marker_in_background": false,
-    "interior_not_produced": true
+    "interior_not_produced": false,
+    "aperture": [
+     1892,
+     1632,
+     128,
+     128
+    ]
    },
    "services": [
     {
