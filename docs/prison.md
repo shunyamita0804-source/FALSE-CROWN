@@ -1,4 +1,4 @@
-# 監獄棟 完成素材 v6 の取り込み（v0.46.0、2026-11-30）
+# 監獄棟 完成素材 v6 の取り込み（v0.47.0、2026-11-30）
 
 本人納品の `FALSE_CROWN_prison_complete_v6.zip`（全 11 房＋共用部）。採用済みの単室試作 v5（`FALSE_CROWN_prison_cell_trial_v5`）を 11 房へ展開したもの。
 README・placement.json・制作側の検査結果は `docs/assets/prison/` に写した（`README_delivery.md`、`placement.json`、`validation_report_delivery.json`）。

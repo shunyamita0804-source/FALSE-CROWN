@@ -42,7 +42,9 @@ const T = 64;
     return F.children.list.filter((o) => o.type === 'Image' && o.visible).map((o) => o.texture.key);
   });
   const bg = layer.filter((k) => k.includes('maps/'));
-  const props = layer.filter((k) => k.includes('props/living/'));
+  const props = layer.filter((k) => k.includes('props/living/') && !k.endsWith('front_wall_foreground'));
+  // 手前の壁・柱の前景（2026-11-30 建物担当の納品）。1 枚だけ、人物より上
+  check('手前の壁・柱の前景 1 枚（props/living/front_wall_foreground）', layer.filter((k) => k === 'asset:props/living/front_wall_foreground').length === 1, '');
   check('背景はリビングの家具なしの絵 1 枚だけ（旧食堂の絵は描かない）', bg.length === 1 && bg[0] === 'asset:maps/3f/living', JSON.stringify(bg));
   check('家具の絵 36 枚（後ろと前 32、1 枚物 4）', props.length === 36, String(props.length));
   check('家具の全体の絵（後ろ・前と二重になる物）を描かない', !props.some((k) => /(chair_(north|south|east|west)|sofa_north|reading_chair_(east|west))$/.test(k)), '');

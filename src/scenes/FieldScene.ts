@@ -55,6 +55,8 @@ interface ActorView {
   bubble: Phaser.GameObjects.Text;
   /** 座った人の上半身を家具より手前に重ねる時の写し（Seat.over。同じ絵の上だけを切って描く） */
   over?: Phaser.GameObjects.Sprite;
+  /** 同行の印（主人公に同行している相手だけ、名札の横に出す） */
+  comp?: Phaser.GameObjects.Image;
   /** 歩き始めてから進んだ距離（px）。歩行のコマ送りに使う */
   dist: number;
   /** 止まってからの経過時間（ms） */
@@ -316,7 +318,7 @@ export class FieldScene extends Phaser.Scene {
     for (const k of this.roomTextures) if (this.textures.exists(k)) this.textures.remove(k);
     this.roomTextures = [];
     for (const v of this.actors.values()) {
-      v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.bubble.destroy();
+      v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.bubble.destroy(); v.comp?.destroy();
     }
     this.actors.clear();
   }
@@ -891,11 +893,12 @@ export class FieldScene extends Phaser.Scene {
     }
     for (const [id, v] of this.actors) {
       if (!here.has(id)) {
-        v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.bubble.destroy();
+        v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.bubble.destroy(); v.comp?.destroy();
         this.actors.delete(id);
       }
     }
     this.spreadLabels();
+    this.placeCompanionMarks();
     void snap;
   }
 
@@ -903,6 +906,25 @@ export class FieldScene extends Phaser.Scene {
    * 名前の札どうしが重ならないようにする。隣り合って立つと「ヴィクトリアヨウコ」のように文字がつながって読めないため、
    * 手前（画面の下）の人の札はそのままにし、重なる奥の人の札を 1 段ずつ上へずらす。
    */
+  /** 主人公に同行している相手の名札の右に、同行の印（DAY1〜2 UI 納品 companion、48×48）を出す */
+  private placeCompanionMarks(): void {
+    const s = G.state;
+    const ok = this.textures.exists('d12:companion');
+    for (const v of this.actors.values()) {
+      const g = s?.actors[v.id]?.goal;
+      const on = ok && !!g && g.kind === 'follow' && g.target === 'hero' && v.label.visible && !!v.label.text;
+      if (!on) { v.comp?.setVisible(false); continue; }
+      v.comp ??= this.add.image(0, 0, 'd12:companion').setOrigin(0, 1).setDisplaySize(30, 30);
+      v.comp.setPosition(v.label.x + v.label.displayWidth / 2 + 4, v.label.y + 2).setDepth(8700).setVisible(true);
+    }
+  }
+
+  /** 確認用：同行の印の状態 */
+  companionMarkFor(id: string): { visible: boolean; x: number; y: number } | null {
+    const c = this.actors.get(id as CharId)?.comp;
+    return c ? { visible: c.visible, x: Math.round(c.x), y: Math.round(c.y) } : null;
+  }
+
   private spreadLabels(): void {
     const vs = [...this.actors.values()].filter((v) => v.label.text && v.label.visible).sort((a, b) => b.label.y - a.label.y || a.label.x - b.label.x);
     // 上の帯（HUD）に隠れる札は、帯のすぐ下まで下げる（会場の上段の席など。本人の指摘 2026-11-28）

@@ -11,7 +11,7 @@ import { applyGateSocial, gateLine, gateName } from '../../core/day1proto';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { CG_ROUNDS, DEFAULT_GATE, GATES, capOf, durJa, ptsOf, type CgMove, type CgPromise, type CgState, type CgView, type Gate, type RoundConf } from '../../matches/cg';
-import { face } from '../art';
+import { day12, day12Url, face } from '../art';
 import { button, h, toast, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 
@@ -20,7 +20,10 @@ interface Local { reveal?: HTMLElement; revealRound?: number; revealDone?: boole
 /** 門の札（条件） */
 export function gateCard(c: RoundConf, g: Gate, opts: { big?: boolean; picked?: boolean; onPick?: () => void; count?: number; over?: boolean; just?: boolean; mineLabel?: string } = {}): HTMLElement {
   const cap = capOf(c, g);
+  // 門の絵（DAY1〜2 UI 納品）：選ぶ前は閉じた門、選んだ・公開後は開いた門、定員超過（全員 0 点）は × の門。× の門は 3 色とも同じ灰色なので、門の名前は文字で必ず出す
+  const st = opts.over ? 'overcapacity' : opts.picked || opts.count !== undefined ? 'open' : 'closed';
   const kids: Child[] = [
+    day12(`gate_${g}_${st}`, 'cg-art'),
     h('div', { class: 'cg-gname' }, gateName(g)),
     h('div', { class: 'cg-cap' }, h('small', null, t('cg.cap')), h('b', null, cap === Infinity ? '∞' : t('cg.capN', { n: cap }))),
     h('div', { class: 'cg-pts' }, h('small', null, t('cg.each')), h('b', null, `${ptsOf(c, g)}`), h('small', null, t('cg.ptsUnit'))),
@@ -134,6 +137,10 @@ function revealView(v: CgView, ui: MatchUi, L: Local): HTMLElement {
   const finish = () => {
     for (const g of GATES) {
       if (res.over[g]) { cols[g].parentElement!.classList.add('over'); heads[g].append(h('span', { class: 'cg-x' }, t('cg.overAll'))); }
+      // 全員が門へ動いた後：門を開き、定員超過の門だけ × の門にする（公開前には × を出さない）
+      const art = cols[g].parentElement!.querySelector('img.cg-art') as HTMLImageElement | null;
+      const url = day12Url(`gate_${g}_${res.over[g] ? 'overcapacity' : 'open'}`);
+      if (art && url) art.src = url;
     }
     for (const p of v.players) {
       const el = chips.get(p)!;

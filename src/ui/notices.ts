@@ -9,7 +9,7 @@ import { notices, type Notice } from '../core/bonds';
 import { fmtClock } from '../core/clock';
 import { shortName } from '../core/state';
 import { t } from '../i18n/i18n';
-import { face, icon } from './art';
+import { day12, face, icon } from './art';
 import { button, clear, closeLayer, h, openLayer, panel, toast, type Layer } from './dom';
 
 let badge: HTMLElement | null = null;
@@ -48,6 +48,14 @@ export function resetNoticeCount(): void {
   seenCount = -1;
 }
 
+/** お知らせの種類の印（新しい情報・報告・同盟・借り）。受け取りはピースの粒 */
+const KIND_ART: Record<Notice['kind'], string> = { info: 'notice_info', report: 'notice_report', alliance: 'notice_alliance', loan: 'notice_loan', gift: 'piece_particle' };
+const kindMark = (n: Notice): HTMLElement | null => {
+  const el = day12(KIND_ART[n.kind] ?? 'notice_info', 'ntc-kind');
+  if (el) el.dataset.kind = n.kind;
+  return el;
+};
+
 const srcText = (n: Notice): string => {
   const s = G.state!;
   if (!n.from || n.from === 'self') return t('ntc.src.self');
@@ -64,7 +72,7 @@ function detail(n: Notice, back: () => void): void {
     h('div', { class: 'text' }, n.text),
     h('div', { class: 'small dim' }, `${t('ntc.when', { day: n.day, time: n.at !== undefined ? fmtClock(n.at) : '' })}　${srcText(n)}`));
   const close = () => { closeLayer(layer); back(); };
-  layer = openLayer(h('div', { class: 'overlay' }, panel(n.title, body, { cls: 'dialog', footer: [button(t('common.back'), close, { kind: 'primary', cls: 'btn-go mid' })] })), { onCancel: close, name: 'notice', pausesClock: true });
+  layer = openLayer(h('div', { class: 'overlay' }, panel(h('span', { class: 'ntc-title' }, kindMark(n), n.title), body, { cls: 'dialog', footer: [button(t('common.back'), close, { kind: 'primary', cls: 'btn-go mid' })] })), { onCancel: close, name: 'notice', pausesClock: true });
 }
 
 /** お知らせの一覧（新しい順）。押すと中身 */
@@ -80,8 +88,8 @@ export function openNotices(): void {
     if (!list.length) listEl.append(h('div', { class: 'dim' }, t('ntc.none')));
     for (const n of list) {
       listEl.append(h('button', { class: `ntc-row${n.read ? '' : ' unread'}`, type: 'button', onclick: () => { Sound.se('select'); detail(n, () => { render(); updateNoticeBadge(); }); } },
-        n.read ? null : h('i', { class: 'ntc-dot' }),
-        h('b', null, n.title),
+        h('i', { class: `ntc-dot${n.read ? ' off' : ''}` }),
+        h('b', { class: 'ntc-head' }, kindMark(n), h('span', null, n.title)),
         h('span', { class: 'ntc-sum' }, n.text.length > 34 ? `${n.text.slice(0, 34)}…` : n.text),
         h('small', { class: 'dim' }, `DAY${n.day}`)));
     }

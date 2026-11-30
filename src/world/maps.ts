@@ -254,6 +254,9 @@ const ROOMS_SRC: RoomSrc[] = [
     block: [],
     // 食卓の手前の椅子の下（縦 13）と、奥の左端の椅子の背の上（12,7）は、足元が椅子の絵の外なのに家具でふさがっていた（2026-11-29 本人の実機の録画）
     clear: [[12,13,22,13],[12,7,12,7]],
+    // 手前の壁・柱の前景（建物担当の納品 living_v2_front_finish、2026-11-30、docs/living.md）。人物より上、絵は背景の同じ位置と同じ画素。
+    // 納品は 4096×1152 の透過 PNG。上の透明な行（y 0〜942）だけ落として y=943 に置く（見える画素は同じ。テクスチャを小さくするため）
+    decals: [{ image: 'props/living/front_wall_foreground', x: 0, y: 943, w: 4096, h: 209, depth: 1149.5 }],
     doors: [
       D('to_arena','up',3,6,4,'main_arena','to_living','double','ゲームホール'),
       D('from_hall','left',2,7,3,'living_hallway','to_lounge','open','生活棟 廊下'),
@@ -498,6 +501,9 @@ const ROOMS_SRC: RoomSrc[] = [
     walk: [[2,5,61,14],[51,15,56,17]],
     block: [[11,14,18,14],[49,14,50,14],[57,14,57,14],[46,5,49,5]],
     fore: [{ rect: [3136, 896, 3728, 968], depth: 1149 }, { rect: [3136, 968, 3234, 1152], depth: 1149 }, { rect: [3636, 968, 3728, 1152], depth: 1149 }],
+    // 手前の壁・柱・リビング側の扉の前景（建物担当の納品 hall_v1_front_finish、2026-11-30、docs/hall.md）。人物より上、動く鉄格子（depth 1150）より下。
+    // 上の透明な行（y 0〜907）だけ落として y=908 に置く。監獄棟の門の梁の上の方は納品の前景に入っていないので、上の fore も残す（同じ画素）
+    decals: [{ image: 'props/hall/front_wall_foreground', x: 0, y: 908, w: 4096, h: 244, depth: 1149.5 }],
     doors: [
       // リビング（下の壁の左の両開き扉）。3F リビングのゲームホールの扉と往復
       D('to_living','down',13,13,4,'dining','to_arena','double','リビング'),
