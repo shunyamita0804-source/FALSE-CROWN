@@ -381,8 +381,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     notes: (queued = []) => {
       const v = view();
       const lines: string[] = [];
-      const left = (CG.stage(st()).time ?? 60_000) - ui.elapsed();
-      if (!v.myPick && left > URGE_MS) lines.push(t('cg.noteNone'));
+      // 未選択は帯の「あなたの選択：未選択」で分かるので、案内には出さない（2026-11-30 本人の指摘：帯が大きすぎる）
       if (came < MAX_APPROACH) for (const id of npcs) if (toHero(id).length && !queued.includes(id)) lines.push(t('cg.coming', { name: shortName(s, id) }));
       const pr = v.promises.filter((p) => p.round === round);
       if (pr.length) lines.push(t('cg.notePromises', { n: pr.length }));

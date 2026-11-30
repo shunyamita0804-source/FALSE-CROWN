@@ -195,6 +195,7 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       alive = false;
       clearInterval(handTimer);
       clearTimeout(readTimer);
+      clearTimeout(guardTimer);
       cancelAnimationFrame(raf);
       Sound.stopVoice();
       markSeen(matchId);
@@ -220,6 +221,7 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
     /** 字幕を読み終えたか（声の長さとは別に、文字数から読む時間を取る） */
     let readDone = false;
     let readTimer = 0;
+    let guardTimer = 0;
     const heard = () => voiceDone && readDone;
 
     const runCues = (k: number) => {
@@ -240,6 +242,7 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       const a = tutorialVoiceOff() ? { ...a0, parts: [], recorded: false } : a0;
       const text = a.text;
       cancelAnimationFrame(raf);
+      clearTimeout(guardTimer);
       Sound.stopVoice();
       voiceDone = false;
       readDone = false;
@@ -283,10 +286,15 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
         return;
       }
       let started = false;
+      // 見張り：端末の音が途中で止まって終わりの知らせが来なくても、段階が止まったままにならないようにする
+      // （読み込みが遅くて鳴り始めない時は字幕の長さで、鳴った時は声の長さに少し足して終えたことにする）
+      clearTimeout(guardTimer);
+      guardTimer = window.setTimeout(() => { if (!started) { startTick(est); guardTimer = window.setTimeout(finish, est * 1000); } }, 5000);
       Sound.voice(a.parts[0].url, a.parts[0].gain, {
         duck: true,
-        onStart: (sec) => { started = true; startTick(sec); },
+        onStart: (sec) => { started = true; startTick(sec); clearTimeout(guardTimer); guardTimer = window.setTimeout(finish, sec * 1000 + 1500); },
         onEnd: () => {
+          clearTimeout(guardTimer);
           if (started) finish();
           else { startTick(est); setTimeout(finish, est * 1000); }
         },
@@ -295,6 +303,7 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
 
     /** 止める：声を止めて字幕を全部出す */
     const stop = () => {
+      clearTimeout(guardTimer);
       Sound.stopVoice();
       cancelAnimationFrame(raf);
       playing = false;
