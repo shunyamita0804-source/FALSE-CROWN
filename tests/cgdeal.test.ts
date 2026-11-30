@@ -227,6 +227,35 @@ describe('門の依頼（ピース）', () => {
 });
 
 describe('情報・約束の一覧', () => {
+  it('同じ人への提案が 2 つ（返事待ちと承諾済み）と、その人からの依頼があっても 1 枚。返事待ちの提案は門の移り変わりに数えない', () => {
+    const { state, s } = setup(14);
+    const b = NPC[4];
+    CG.submit(s, 'hero', { t: 'offer', kind: 'propose', to: [b], terms: { hero: 'red', [b]: 'red' } });
+    CG.submit(s, 'hero', { t: 'offer', kind: 'propose', to: [b], terms: { hero: 'blue', [b]: 'red' } });
+    CG.submit(s, b, { t: 'reply', offer: s.offers[1].id, yes: true });
+    state.actors[b].pieces = 3;
+    sub(state, s, b, { t: 'offer', kind: 'request', to: 'hero', gate: 'blue', doer: 'hero', pieces: 1 });
+    sub(state, s, 'hero', { t: 'reply', offer: s.offers[2].id, yes: true });
+    const cards = cgInfoCards(CG.view(s, 'hero') as CgView, 0).filter((x) => x.who === b);
+    expect(cards).toHaveLength(1);
+    expect(cards[0].gates!.map((g) => g.gate)).toEqual(['red']);
+    expect(cards[0].parts!.some((p) => p.meDoer && p.gate === 'blue')).toBe(true);
+  });
+  it('約束した人に行き先を聞いて「まだ決めていない」と言われても、2 枚にならず、約束の門のまま（本人の指摘 2026-11-30）', () => {
+    const { s } = setup(13);
+    const b = NPC[2];
+    CG.submit(s, 'hero', { t: 'offer', kind: 'propose', to: [b], terms: { hero: 'red', [b]: 'white' } });
+    CG.submit(s, b, { t: 'reply', offer: s.offers[0].id, yes: true });
+    CG.submit(s, 'hero', { t: 'offer', kind: 'ask', to: b });
+    CG.submit(s, b, { t: 'reply', offer: s.offers[1].id, yes: true, answer: null });
+    const cards = cgInfoCards(CG.view(s, 'hero') as CgView, 0).filter((x) => x.who === b);
+    expect(cards).toHaveLength(1);
+    expect(cards[0].gate).toBe('white');
+    expect(cards[0].gates!.map((g) => g.gate)).toEqual(['white']);
+    expect(cards[0].changed).toBe(false);
+    expect(cards[0].parts!.map((p) => `${p.kind}:${p.status}`)).toEqual(['promise:agreed', 'plan:said']);
+  });
+
   it('本人の予定・約束・伝聞・勧めを分け、言った門が変わると「変更あり」。未公開の選択・他人どうしの話は出ない', () => {
     const { state, s } = setup(12);
     const [b, c, d, e] = NPC;
@@ -247,8 +276,13 @@ describe('情報・約束の一覧', () => {
     const v = CG.view(s, 'hero') as CgView;
     const cards = cgInfoCards(v, 0);
     const kinds = cards.map((x) => `${x.kind}:${x.who}`);
-    expect(kinds).toContain(`plan:${b}`);
-    expect(kinds).toContain(`promise:${b}`);
+    // 同じ人の約束と本人の予定は 1 枚にまとめ、言った順の門（赤 → 青）と話ごとの状態を持つ
+    const mb = cards.filter((x) => x.who === b);
+    expect(mb).toHaveLength(1);
+    expect(mb[0].parts!.map((p) => p.kind)).toEqual(['plan', 'promise']);
+    expect(mb[0].gates!.map((g) => g.gate)).toEqual(['red', 'blue']);
+    expect(mb[0].gate).toBe('blue');
+    expect(mb[0].parts!.map((p) => p.status)).toEqual(['said', 'agreed']);
     expect(kinds).toContain(`rumor:${c}`);
     expect(kinds).toContain(`advice:${c}`);
     expect(cards.some((x) => x.who === d || x.who === e)).toBe(false);
@@ -260,8 +294,8 @@ describe('情報・約束の一覧', () => {
     // 公開の後だけ、履行・違反が付く
     finishRound(s, {});
     const after = cgInfoCards(CG.view(s, 'hero') as CgView, 0);
-    expect(after.find((x) => x.kind === 'promise')!.status).toBe('broken');
-    expect(after.find((x) => x.kind === 'plan')!.status).toBe('mismatched');
+    const ab = after.find((x) => x.who === b)!;
+    expect(ab.parts!.map((p) => p.status)).toEqual(['mismatched', 'broken']);
     expect(after.find((x) => x.kind === 'rumor')!.status).toBe('mismatched');
   });
 });

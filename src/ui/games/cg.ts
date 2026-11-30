@@ -17,7 +17,7 @@ import { CG_ROUNDS, DEFAULT_GATE, GATES, capOf, durText, ptsOf, type CgMove, typ
 import { day12, day12Url, face } from '../art';
 import { button, h, toast, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
-import { infoStrip, openCgInfo } from './cginfo';
+import { infoStrip, myTotalText, openCgInfo } from './cginfo';
 
 interface Local { /** 進行の声を鳴らした場面 */ said?: string; reveal?: HTMLElement; revealRound?: number; revealDone?: boolean; /** 選んだ直後の門（札を一瞬光らせる） */ just?: { gate: Gate; at: number } }
 
@@ -214,6 +214,7 @@ export function renderCg(v: CgView, ui: MatchUi): { main: Child; side: Child } {
   const main = h('div', { class: 'cg-talk' },
     h('div', { class: 'cg-talk-head' }, h('b', null, t('cg.roundN', { n: v.round + 1, max: v.rounds })),
       player ? h('span', { class: `cg-mypick ${v.myPick ? `g-${v.myPick}` : 'none'}` }, t('cg.pickChip', { gate: v.myPick ? gateName(v.myPick) : t('cg.pickNone') })) : null,
+      player ? h('b', { class: 'ci-total' }, myTotalText(v)) : null,
       h('span', { class: 'dim' }, v.myPick ? t('cg.pickedNote') : t('cg.defaultNote', { gate: gateName(DEFAULT_GATE) }))),
     h('div', { class: 'cg-gates' }, GATES.map((g) => gateCard(c, g, { big: true, picked: v.myPick === g, just: just === g, onPick: player ? () => pick(g) : undefined }))),
     // 情報・約束：大事な数枚と、一覧を開くボタン（会場の帯の「情報・約束」と同じ画面。閉じても選んだ門は変わらない）

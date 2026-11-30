@@ -18,7 +18,7 @@ import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { canOffer, CG, CG_DEAL, CG_ROUNDS, GATES, paidDealOf, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
-import { openCgInfo } from './cginfo';
+import { myTotalText, openCgInfo } from './cginfo';
 import { dirTo, moveActor, setPathTo, speedOf } from '../../world/sim';
 import { face, icon, stepButton } from '../art';
 import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } from '../dom';
@@ -482,7 +482,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 
   return {
     // 本人の指示（引き継ぎ書 2026-11-30）：「相談時間」ではなく「開始まで○分○秒」
-    title: () => t('cg.roundN', { n: st().round + 1, max: CG_ROUNDS }),
+    // ラウンドと、あなたの今の合計点・順位（本人の指示 2026-11-30「合計ポイントも常に見れるように」）
+    title: () => `${t('cg.roundN', { n: st().round + 1, max: CG_ROUNDS })}　${myTotalText(view())}`,
     timeText: (left) => {
       const sec = Math.max(0, Math.ceil(left / 1000));
       return t('cg.untilStart', { m: Math.floor(sec / 60), s: String(sec % 60).padStart(2, '0') });

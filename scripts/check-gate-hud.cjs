@@ -16,7 +16,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     page.on('pageerror', (e) => errs.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
     const tapIf = async (re) => { const b = page.getByRole('button', { name: re }); const n = await b.count(); for (let i = 0; i < n; i++) { const v = b.nth(i); if (await v.isVisible() && await v.isEnabled()) { await v.tap(); await page.waitForTimeout(250); return true; } } return false; };
     await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
-    if (lang === 'en') { await page.getByRole('button', { name: /言語/ }).tap(); await page.waitForTimeout(400); }
+    if (lang === 'en') { await page.locator('.title-gear').tap(); await page.waitForTimeout(600); await page.getByRole('button', { name: 'English' }).tap(); await page.waitForTimeout(300); await page.getByRole('button', { name: /Close|閉じる/ }).tap(); await page.waitForTimeout(400); }
     await page.getByRole('button', { name: /開発者メニュー|Developer/ }).tap(); await page.waitForTimeout(400);
     return { ctx, page, tapIf };
   };

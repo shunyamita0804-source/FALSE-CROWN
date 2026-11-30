@@ -3065,3 +3065,29 @@ html[lang="en"] .intro-text.react::after { content: '\201D'; }
 .title-gear .ic { width: 34px; height: 34px; margin: 0; }
 .title-settings-credits { margin-top: 28px; padding-top: 16px; border-top: 1px solid rgba(216,178,90,0.25); }
 .title-settings-credits h4 { margin: 0 0 8px; }
+
+/* 情報・約束：1 人 1 枚にまとめたカードの門の移り変わり（白 → 赤。古い門は薄く打ち消し） */
+.ci-trail { gap: 4px; align-items: center; flex-wrap: nowrap; }
+.ci-step { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; }
+.ci-step.old .ci-gate { opacity: 0.5; transform: scale(0.86); }
+.ci-step.old .ci-gate b { text-decoration: line-through; text-decoration-thickness: 2px; }
+.ci-step.new .ci-gate { box-shadow: 0 0 0 2px rgba(255,192,112,0.55), 0 0 10px rgba(255,192,112,0.35); }
+.ci-arrow { color: #ffc070; font-weight: 700; font-size: 1.1em; }
+.ci-src { font-size: 0.62em; color: #b8c0dc; line-height: 1.1; white-space: nowrap; }
+.ci-step.new .ci-src { color: #ffc070; }
+.ci-total { color: var(--gold2); font-size: 0.95em; padding: 2px 10px; border-radius: 8px; background: rgba(240,216,144,0.1); white-space: nowrap; }
+.ci-tab-rank { border-color: var(--gold2); }
+.ci-ranks { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 10px; }
+.ci-rankrow { display: flex; align-items: center; gap: 8px; padding: 3px 10px; min-height: 44px; border-radius: 10px; background: rgba(10,14,28,0.7); }
+.ci-rankrow .face { width: 34px; height: 34px; }
+.ci-rankrow .no { width: 1.6em; text-align: right; color: var(--gold2); }
+.ci-rankrow .nm { flex: 1 1 auto; }
+.ci-rankrow .pt { color: var(--gold2); }
+.ci-rankrow.me { background: rgba(240,216,144,0.18); border: 1.5px solid var(--gold2); }
+.ci-card:has(.ci-trail) .ci-face { width: 52px; }
+.ci-card:has(.ci-trail) { gap: 5px; padding-left: 6px; padding-right: 6px; }
+.ci-step.old .ci-gate { margin: 0 -4px; padding-right: 6px; }
+.ci-trail .ci-gate { padding-right: 7px; }
+.ci-trail { gap: 2px; }
+/* 門が変わった人のカードは 2 列ぶん使う（英語でも白 → 赤 が切れないように） */
+.ci-grid > .ci-card:has(.ci-step.old) { grid-column: span 2; }

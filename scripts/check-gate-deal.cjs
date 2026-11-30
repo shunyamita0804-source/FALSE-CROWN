@@ -18,7 +18,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const st = () => page.evaluate(() => { const sl = window.__fcSlot; const s = sl?.state; return s && { ph: s.phase, round: s.round, hall: !!window.__fc.G.hall, pick: s.pick?.hero ?? null, offers: s.offers.length, pieces: window.__fc.G.state.actors.hero.pieces }; });
     const fits = async (sel) => { const bad = await offscreen(page, sel); const cut = await page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => e.offsetWidth && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.slice(0, 30)), sel); return { bad, cut }; };
     await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
-    if (lang === 'en') { await page.getByRole('button', { name: /言語/ }).tap(); await page.waitForTimeout(400); }
+    if (lang === 'en') { await page.locator('.title-gear').tap(); await page.waitForTimeout(600); await page.getByRole('button', { name: 'English' }).tap(); await page.waitForTimeout(300); await page.getByRole('button', { name: /Close|閉じる/ }).tap(); await page.waitForTimeout(400); }
     await page.getByRole('button', { name: /開発者メニュー|Developer/ }).tap(); await page.waitForTimeout(400);
     await page.getByRole('button', { name: /DAY1 クラウン・ゲートのルール説明から/ }).tap(); await page.waitForTimeout(2000);
     for (let i = 0; i < 10 && !(await page.locator('.vt').count()); i++) { await tapIf(/^(次へ|OK|閉じる|Next|Close)$/); await page.waitForTimeout(300); }
@@ -68,14 +68,27 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     // ===== 3. 情報・約束の一覧（帯から） =====
     const ask = await page.evaluate((b) => { const s = window.__fcSlot.state; s.offers.push({ id: s.nextId++, round: s.round, from: 'hero', kind: 'ask', to: [b], delivered: true, replies: { [b]: 'yes' }, tone: { [b]: 'ask_say' }, answer: 'blue', rumor: { about: window.__fcSlot.players.filter((p) => p !== 'hero')[3], gate: 'white' } }); return true; }, b);
     void ask;
+    const bar = await page.locator('.hall-bar .strat-slot').innerText().catch(() => '');
+    check(`[${lang}] 帯にあなたの合計点と順位`, /(合計 \d+点・\d+位|Total \d+ pts · #\d+)/.test(bar), bar);
     check(`[${lang}] 帯に「情報・約束」`, await tapIf(/^(情報・約束|Info & Promises)$/));
     await page.waitForTimeout(500);
     await shot('i1_list');
+    await page.locator('.ci-tab-rank').tap(); await page.waitForTimeout(400);
+    await shot('i0_ranks');
+    check(`[${lang}] 一覧の「順位」で全員の順位と合計点`, await page.locator('.ci-rankrow').count() === 12 && await page.locator('.ci-rankrow.me').count() === 1);
+    const f0 = await fits('.ci-panel, .ci-panel .btn, .ci-rankrow');
+    check(`[${lang}] 順位表がセーフエリアの中`, !f0.bad.length, JSON.stringify(f0.bad).slice(0, 200));
+    await page.locator('.ci-tab:not(.ci-tab-rank)').last().tap(); await page.waitForTimeout(400);
+    check(`[${lang}] 一覧の上にあなたの合計点`, /(合計|Total)/.test(await page.locator('.ci-total').innerText().catch(() => '')));
     const cards = await page.locator('.ci-panel .ci-card').count();
-    const kinds = await page.evaluate(() => [...document.querySelectorAll('.ci-panel .ci-card')].map((e) => e.dataset.kind));
-    check(`[${lang}] 一覧に依頼・本人の予定・伝聞のカード`, cards >= 3 && kinds.includes('request') && kinds.includes('plan') && kinds.includes('rumor'), JSON.stringify(kinds));
+    const kinds = await page.evaluate(() => [...document.querySelectorAll('.ci-panel .ci-card')].map((e) => e.dataset.parts));
+    const all = kinds.join(',').split(',');
+    check(`[${lang}] 一覧に依頼・本人の予定・伝聞`, all.includes('request') && all.includes('plan') && all.includes('rumor'), JSON.stringify(kinds));
+    // 同じ人の話は 1 枚（依頼で白・聞いたら青 → 白 → 青 の移り変わりを 1 枚に）
+    const dup = await page.evaluate(() => { const n = [...document.querySelectorAll('.ci-panel .ci-card:not([data-kind="rumor"]):not([data-kind="advice"]) .ci-nm')].map((e) => e.textContent); return n.filter((x, i) => n.indexOf(x) !== i); });
+    check(`[${lang}] 同じ人のカードは 1 枚`, dup.length === 0, JSON.stringify(dup));
+    check(`[${lang}] 変わった門は「古い門 → 新しい門」で出る`, await page.locator('.ci-panel .ci-trail .ci-step.old').count() >= 1 && await page.locator('.ci-panel .ci-trail .ci-step.new').count() >= 1);
     check(`[${lang}] カードに顔・門・種類・状態`, await page.locator('.ci-panel .ci-card .face').count() >= cards && await page.locator('.ci-panel .ci-card .ci-gate').count() >= cards && await page.locator('.ci-panel .ci-card .ci-st').count() >= cards);
-    check(`[${lang}] 変更あり（予定と依頼で違う門）`, await page.locator('.ci-panel .ci-chg').count() >= 1);
     const f2 = await fits('.ci-panel, .ci-panel .btn, .ci-card, .ci-kind, .ci-st, .ci-pc');
     check(`[${lang}] 一覧がセーフエリアの中で文字が切れない`, !f2.bad.length && !f2.cut.length, JSON.stringify(f2).slice(0, 300));
     const minCard = await page.evaluate(() => Math.min(...[...document.querySelectorAll('.ci-panel .ci-card')].map((e) => e.getBoundingClientRect().height)));

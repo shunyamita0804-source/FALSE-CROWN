@@ -47,6 +47,12 @@ export interface InfoCard {
   with?: CharId[];
   changed: boolean;
   details: InfoDetail[];
+  /**
+   * 1 人 1 枚にまとめた時の中身（その人が自分の行き先として言った話：約束・門の依頼・本人の予定。古い順）。
+   * まとめた時だけある。gates はその人が言った門の移り変わり（同じ門が続く所は 1 つ）。
+   */
+  parts?: InfoCard[];
+  gates?: { gate: Gate | null | 'secret'; kind: InfoKind }[];
 }
 
 const RANK: Record<InfoKind, number> = { request: 0, promise: 1, plan: 2, rumor: 3, advice: 4 };
@@ -109,10 +115,10 @@ export function cgInfoCards(v: CgView, round: number): InfoCard[] {
     if (hd.round !== round) continue;
     if (hd.kind === 'terms') continue; // 提案・依頼の中の本人の門は、上の約束・依頼のカードに出ている
     if (hd.kind === 'said') {
-      out.push({ key: `s${hd.from}`, round, who: hd.from, kind: 'plan', gate: hd.gate, status: hd.matched === undefined ? 'said' : hd.matched ? 'matched' : 'mismatched', source: hd.from, changed: false, details: [{ order: orderOfAsk(v, hd.from, round), round, kind: 'plan', from: hd.from, gate: hd.gate }] });
+      out.push({ key: `s${hd.from}`, round, who: hd.from, kind: 'plan', gate: hd.gate, status: hd.matched === undefined ? 'said' : hd.matched ? 'matched' : 'mismatched', source: hd.from, changed: false, details: [{ order: hd.offer ?? orderOfAsk(v, hd.from, round), round, kind: 'plan', from: hd.from, gate: hd.gate }] });
     } else if (hd.kind === 'rumor' && hd.about) {
       const st: InfoStatus = picks && hd.gate && hd.gate !== 'secret' ? (picks[hd.about] === hd.gate ? 'matched' : 'mismatched') : 'unconfirmed';
-      out.push({ key: `u${hd.from}:${hd.about}`, round, who: hd.about, kind: 'rumor', gate: hd.gate, status: st, source: hd.from, changed: false, details: [{ order: orderOfAsk(v, hd.from, round), round, kind: 'rumor', from: hd.from, gate: hd.gate }] });
+      out.push({ key: `u${hd.from}:${hd.about}`, round, who: hd.about, kind: 'rumor', gate: hd.gate, status: st, source: hd.from, changed: false, details: [{ order: hd.offer ?? orderOfAsk(v, hd.from, round), round, kind: 'rumor', from: hd.from, gate: hd.gate }] });
     } else if (hd.kind === 'suggest') {
       out.push({ key: `a${hd.from}`, round, who: hd.from, kind: 'advice', gate: hd.gate, status: 'said', source: hd.from, changed: false, details: [{ order: 0, round, kind: 'advice', from: hd.from, gate: hd.gate }] });
     }
@@ -139,7 +145,46 @@ export function cgInfoCards(v: CgView, round: number): InfoCard[] {
     const all = [...list].sort((a, b) => a.order - b.order);
     for (const c of out) if (c.who === who && c.kind !== 'rumor' && c.kind !== 'advice') { c.changed = true; c.details = dedupe([...all, ...c.details]); }
   }
-  return out.sort((a, b) => RANK[a.kind] - RANK[b.kind] || a.details[0].order - b.details[0].order);
+  return mergeByPerson(out).sort((a, b) => RANK[a.kind] - RANK[b.kind] || a.details[0].order - b.details[0].order);
+}
+
+/**
+ * 同じ人の「自分の行き先」の話（約束・相手が入る門の依頼・本人の予定）を 1 枚にまとめる（本人の指摘 2026-11-30：同じ人が 2 枚あって分かりにくい）。
+ * - 門は言った順に並べ、最後に言った門を大きく出す（白 → 赤）。それぞれの話がどこから来たか（約束・本人の予定）は小さく添える。
+ * - 状態（承諾済み・公開前など）は話ごとに残す。伝聞・勧め・あなたが入る依頼はまとめない（ほかの人の話・あなたの門のため）。
+ */
+function mergeByPerson(cards: InfoCard[]): InfoCard[] {
+  // 同じ人の話はすべて 1 枚に（伝聞・勧めは「ほかの人についての話」なので別）。あなたが入る依頼も相手の 1 枚に入れる（門の移り変わりには数えない）
+  const own = (c: InfoCard) => c.kind === 'plan' || c.kind === 'promise' || c.kind === 'request';
+  // その人が自分の行き先として言った話か（承諾した約束・依頼、自分から言い出した話、聞いて答えた予定）
+  const stated = (c: InfoCard) => !c.meDoer && c.gate && c.gate !== 'secret' && (c.kind === 'plan' || c.source === c.who || !['waiting', 'proposed', 'declined', 'void'].includes(c.status));
+  const groups = new Map<CharId, InfoCard[]>();
+  for (const c of cards) if (own(c)) { const g = groups.get(c.who) ?? []; g.push(c); groups.set(c.who, g); }
+  const out: InfoCard[] = cards.filter((c) => !own(c));
+  for (const [who, list] of groups) {
+    const firstOrder = (c: InfoCard) => Math.min(...c.details.filter((d) => d.kind === c.kind).map((d) => d.order));
+    const parts = [...list].sort((a, b) => firstOrder(a) - firstOrder(b));
+    if (parts.length === 1) { out.push(parts[0]); continue; }
+    const gates: { gate: Gate | null | 'secret'; kind: InfoKind }[] = [];
+    // 「未定」「言えない」は行き先を言ったことにならない（約束の門を打ち消して見せない）。門を言った話だけで移り変わりを作る
+    const named = parts.filter(stated);
+    const base = parts.filter((p) => !p.meDoer);
+    for (const p of named.length ? named : base.length ? base.slice(-1) : []) if (!gates.length || gates[gates.length - 1].gate !== p.gate) gates.push({ gate: p.gate, kind: p.kind });
+    const main = [...parts].sort((a, b) => RANK[a.kind] - RANK[b.kind])[0];
+    const last = named.length ? named[named.length - 1] : base.length ? base[base.length - 1] : parts[parts.length - 1];
+    out.push({
+      ...main,
+      key: `m${who}:${parts.map((p) => p.key).join('+')}`,
+      gate: last.gate,
+      pieces: parts.find((p) => p.pieces)?.pieces,
+      myGate: parts.find((p) => p.myGate)?.myGate,
+      changed: parts.some((p) => p.changed),
+      details: dedupe(parts.flatMap((p) => p.details)).sort((a, b) => a.order - b.order),
+      parts,
+      gates,
+    });
+  }
+  return out;
 }
 
 /** 情報があるラウンド（新しい順） */
