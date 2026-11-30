@@ -66,7 +66,8 @@ describe('談話室・書斎（完成素材 v1）', () => {
       hero.pos = { room: 'dining', x: d.tiles[0].x, y: d.tiles[0].y, dir: d.dir };
       expect(enterDoor(s, hero, d)).toBe(true);
       expect(hero.pos.room).toBe(room);
-      expect(ROOMS[room].doors.length).toBe(1);
+      // 書斎の隠し金庫室への扉は、本棚が開き切っている間だけ（錠 study_shelf_open）。ふつうの出入口はリビングだけ
+      expect(ROOMS[room].doors.filter((x) => !x.lock).length).toBe(1);
       const back = ROOMS[room].doors[0];
       expect(enterDoor(s, hero, back)).toBe(true);
       expect(hero.pos.room).toBe('dining');
@@ -155,10 +156,26 @@ describe('談話室・書斎（完成素材 v1）', () => {
     expect(studyShelfMode(s)).toBe('open');
     expect(s.flags[OPEN_FLAG]).toBe(true);
     expect(passage.some((t) => collisionOf(s, 'study')[t.y][t.x])).toBe(false);
-    const play = inspectsOf(ROOMS.study, s.flags).find((i) => i.id === 'study_passage')!;
-    expect(play.event).toBe(BG_DEFS.living.playEvent);
+    // 通路の奥は隠し金庫室への扉（2026-11-30 建物担当 secret_vault_v1）。開き切っている間だけ通れて、奥の金庫で挑む
+    const toVault = ROOMS.study.doors.find((x) => x.id === 'to_vault')!;
+    expect(toVault.lock).toBe(OPEN_FLAG);
     const g = collisionOf(s, 'study');
-    expect(findPath(g, ROOMS.study.doors[0].tiles[0], play, undefined, 20000)).not.toBeNull();
+    expect(findPath(g, ROOMS.study.doors[0].tiles[0], toVault.tiles[1], undefined, 20000)).not.toBeNull();
+    const play = ROOMS.secret_vault.inspects.find((i) => i.event === BG_DEFS.living.playEvent)!;
+    expect(play.id).toBe('vault_safe');
+    // 金庫室に入っても本棚は開いたまま（戻る時に通路をふさがない）。金庫の前まで歩ける
+    hero.pos = { room: 'study', x: toVault.tiles[1].x, y: toVault.tiles[1].y, dir: 'left' };
+    expect(enterDoor(s, hero, toVault)).toBe(true);
+    expect(hero.pos.room).toBe('secret_vault');
+    s.simTime += 5000;
+    expect(studyShelfMode(s)).toBe('open');
+    const gv = collisionOf(s, 'secret_vault');
+    for (const i of ROOMS.secret_vault.inspects) expect(findPath(gv, { x: hero.pos.x, y: hero.pos.y }, i, undefined, 20000), i.id).not.toBeNull();
+    const backDoor = ROOMS.secret_vault.doors[0];
+    hero.pos = { room: 'secret_vault', x: backDoor.tiles[1].x, y: backDoor.tiles[1].y, dir: 'right' };
+    expect(enterDoor(s, hero, backDoor)).toBe(true);
+    expect(hero.pos.room).toBe('study');
+    expect(collisionOf(s, 'study')[hero.pos.y][hero.pos.x]).toBe(false);
     // 通路に人がいる間は閉めない
     hero.pos = { room: 'study', x: 1, y: 6, dir: 'left' };
     placeIn(s, npcsOf(s)[0], 'study', { x: 1, y: 5 });
@@ -179,9 +196,11 @@ describe('談話室・書斎（完成素材 v1）', () => {
     expect(studyShelfMode(s)).toBe('closed');
   });
 
-  it('隠し通路は扉ではない（館内図・案内の行き先に出ない）。錠の調べる所は書斎、リビングの本棚はふつうの本棚', () => {
+  it('隠し通路の先は隠し区画（館内図は入るまで出さない）。錠の調べる所は書斎、リビングの本棚はふつうの本棚', () => {
     for (const r of Object.values(ROOMS)) for (const d of r.doors) expect(d.label.includes('通路') && r.id === 'study', `${r.id}.${d.id}`).toBe(false);
-    expect(ROOMS.study.doors.map((d) => d.to)).toEqual(['dining']);
+    expect(ROOMS.study.doors.map((d) => d.to)).toEqual(['dining', 'secret_vault']);
+    expect(ROOMS.secret_vault.area).toBe('secret');
+    expect(ROOMS.study.doors[1].kind).toBe('hidden');
     expect(ROOMS.study.inspects.find((i) => i.event === BG_DEFS.living.lockEvent)?.id).toBe('study_hidden_shelf');
     expect(ROOMS.dining.inspects.find((i) => i.id === 'living_bookcase')?.event).toBeUndefined();
     expect(FURNITURE.study.shelf).toBeDefined();
