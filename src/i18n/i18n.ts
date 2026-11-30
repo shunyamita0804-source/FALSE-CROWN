@@ -41,6 +41,15 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   return s;
 }
 
+/**
+ * 話し手の口調に合わせた文言。`key@style` があればそれを、無ければ元のキーを使う（今の言語に無い型は元のキー）。
+ * 型の中の {you} は、話し手が相手を呼ぶ言い方（あなた・君・お前・あんた）に置き換える。
+ */
+export function tStyled(key: string, style: string | undefined, vars?: Record<string, string | number>): string {
+  const k = style ? `${key}@${style}` : key;
+  return t(style && k in DICTS[lang] ? k : key, vars);
+}
+
 export function hasKey(key: string): boolean {
   return key in DICTS.ja;
 }

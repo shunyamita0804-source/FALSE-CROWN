@@ -1,0 +1,46 @@
+/**
+ * NPC の口調の型（録音済みの声 voice.json を基準にした話し方）。
+ * 会話の共通の返事（ui.json の「」の台詞）は、型ごとの言い回し `キー@型` を持てる。無い型は元の文。
+ * - polite：です・ます（ココ、クロエ）
+ * - casual：くだけた話し方（マイク、ダニー、エミリー）
+ * - stern：硬く短い男性の話し方（ユリウス、リチャード、ヴィクター、フェリックス）
+ * - lady：〜わ・〜よ（ロザリー）
+ * - elder：落ち着いた年長者の話し方（アルバート）
+ */
+import { tStyled } from '../i18n/i18n';
+
+export type SpeechStyle = 'polite' | 'casual' | 'stern' | 'lady' | 'elder';
+
+export const SPEECH_STYLE: Record<string, SpeechStyle> = {
+  npc_02_kanzaki: 'stern',
+  npc_03_kurose: 'polite',
+  npc_04_mido: 'stern',
+  npc_05_shiraishi: 'polite',
+  npc_06_kiryu: 'casual',
+  npc_07_tachibana: 'casual',
+  npc_08_dojima: 'stern',
+  npc_09_asahina: 'casual',
+  npc_10_kujo: 'stern',
+  npc_11_kisaragi: 'lady',
+  npc_12_kuze: 'elder',
+};
+
+/** 相手（主人公）の呼び方。台詞（dialogue.json）での使い方に合わせた */
+export const YOU: Record<string, string> = {
+  npc_02_kanzaki: '君',
+  npc_03_kurose: 'あなた',
+  npc_04_mido: '君',
+  npc_05_shiraishi: 'あなた',
+  npc_06_kiryu: 'お前',
+  npc_07_tachibana: 'あんた',
+  npc_08_dojima: '君',
+  npc_09_asahina: 'あなた',
+  npc_10_kujo: 'お前',
+  npc_11_kisaragi: 'あなた',
+  npc_12_kuze: '君',
+};
+
+/** 話し手 npc の口調で文言を引く */
+export function tn(key: string, npc: string, vars?: Record<string, string | number>): string {
+  return tStyled(key, SPEECH_STYLE[npc], { you: YOU[npc] ?? 'あなた', ...vars });
+}

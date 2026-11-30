@@ -100,6 +100,8 @@ export interface RoomDef {
   block: Rect[];
   /** 家具の当たり判定の後で歩けるように戻すマス（足元が家具の絵の外なのに、マスの上の方が家具にかかってふさがっていた所） */
   clear?: Rect[];
+  /** 家具の当たり判定の後でふさぐマス（接地範囲の外でも、立つと椅子の座面に重なって見える所。2026-11-30 夜の点検） */
+  solid?: Rect[];
   doors: DoorDef[];
   /** 仮素材描画用の家具（正式背景では使わない） */
   props: PlacedProp[];
@@ -396,6 +398,8 @@ const ROOMS_SRC: RoomSrc[] = [
     id: 'game_room', name: '遊戯室', floor: '3F', area: 'living', theme: 'living', w: 24, h: 16, image: 'maps/3f/game_room',
     walk: [[1,4,22,14],[11,2,12,3],[11,15,12,15]],
     block: [[3,4,6,5],[1,4,2,4],[17,4,21,5],[22,4,22,4],[3,7,6,9],[17,7,21,9],[4,11,7,12],[5,13,6,13],[10,11,13,12],[17,11,19,12],[2,13,3,13],[1,12,1,13],[20,13,21,13],[22,12,22,13],[9,14,10,14],[13,14,14,14]],
+    // 卓の手前の椅子（北向き）の座面：卓と椅子の背のすき間に立つと、椅子に埋まって見えた
+    solid: [[4,9,5,9],[18,9,18,9]],
     doors: [D('to_hall','down',11,15,2,'dining','to_game','open','リビング')],
     inspects: [{id:'game_obs_closed',x:11,y:3,mark:[768,120],text:'奥の扉は閉ざされている。この先は使われていないようだ。'},{id:'game_sub',x:7,y:8,text:'盤と駒が揃った卓。誰かと対局できそうだ。',event:'sub_games',area:[3,7,6,9],glow:'game_table_l'},{id:'game_sub_r',x:16,y:8,text:'盤と駒が揃った卓。誰かと対局できそうだ。',event:'sub_games',area:[17,7,20,9],glow:'game_table_r'},{id:'game_shelf',x:8,y:4,mark:[500,110],text:'棚には各国のボードゲーム。一つだけ、王冠の刻印がある箱が空だった。',event:'game_box'}],
     spots: S([[12,8],[9,9],[15,9],[8,6],[15,6]]),
@@ -673,7 +677,8 @@ const ROOMS_SRC: RoomSrc[] = [
       { image: 'props/shower/sign_male_shower', x: 400, y: 112, w: 136, h: 51, depth: 20 },
       { image: 'props/shower/sign_female_shower', x: 756, y: 112, w: 136, h: 51, depth: 20 },
     ],
-    inspects: [],
+    // 生活棟の裏ゲームの手掛かり C（旧の浴室の鏡。浴室を外した時に取り残され、手に入らなくなっていた。2026-11-30 夜にここへ移した）
+    inspects: [{id:'shower_tile',x:16,y:5,text:'右の壁の青緑のタイルが、湯気で白く曇っている。指でなぞったような、左右が逆の文字が浮かんでいる。',event:'h03_mirror',area:[15,5,17,5],layout:'two_wing',mark:[1090,240]}],
     // たまり場：トイレ前室と同じ（納品の待機候補 (290,630)・(1050,630) と、待機禁止の範囲の外の 2 点）
     spots: S([[4,9],[16,9],[10,9],[16,6]]),
   },
@@ -1099,6 +1104,7 @@ export function buildCollision(room: RoomDef, _flags?: Record<string, unknown>, 
   const starts = room.doors.flatMap((d) => d.tiles);
   applyFurniture(g, { id: room.id, starts, protect: [...starts, ...room.inspects.map((i) => ({ x: i.x, y: i.y })), ...room.spots] }, gateOpen);
   for (const r of room.clear ?? []) fill(r, false);
+  for (const r of room.solid ?? []) fill(r, true);
   return g;
 }
 

@@ -1010,7 +1010,7 @@
       "id": "npc_04_mido.exit.01",
       "npcId": "npc_04_mido",
       "event": "exit",
-      "text": "次の予定がある。",
+      "text": "また話そう。",
       "condition": {}
     },
     {

@@ -46,7 +46,8 @@ describe('9 日間の同盟の流れ', () => {
     let formedByDay3 = 0;
     let lateTries = 0;
     let lateOk = 0;
-    for (const seed of [1, 2, 3]) {
+    // 主人公が 7 日目より前に脱落すると終盤を測れないので、種を 6 つにした（3 つだと、館の調べる所が 1 つ増えただけで乱数がずれて全部早く脱落した。2026-11-30 夜）
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
       const s = freshState(seed);
       s.phase = 'morning';
       for (let d = 2; d <= 9; d++) {
@@ -64,7 +65,7 @@ describe('9 日間の同盟の流れ', () => {
         }
       }
     }
-    expect(formedByDay3).toBeGreaterThanOrEqual(2);
+    expect(formedByDay3).toBeGreaterThanOrEqual(4);
     expect(lateTries).toBeGreaterThan(0);
     expect(lateOk / lateTries).toBeGreaterThanOrEqual(0.7);
   }, 120_000);
