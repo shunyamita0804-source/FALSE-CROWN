@@ -1,73 +1,86 @@
 {
-  "note": "試合の前のゲームマスターの紹介（2026-11-30 本人の依頼）。「集まった」＋「何日目か」＋「何の試合か」の 3 つの部品を順に流す。競技を別の日へ動かしても、部品の組み合わせだけで言い分けられる。どの部品も 1 文で完結させ、つなぎ目で声の調子が崩れないようにした。音源が無い部品は字幕だけ（ほかの部品の声は流す）。gain は仮（届いたら scripts/level-voices.py でそろえる）。台本は docs/voice/match_intro_lines.md。",
+  "note": "試合の前のゲームマスターの紹介（2026-11-30 本人の依頼）。「集まった」＋「何日目か」＋「何の試合か」の 3 つの部品を順に流す。競技を別の日へ動かしても、部品の組み合わせだけで言い分けられる。どの部品も 1 文で完結させ、つなぎ目で声の調子が崩れないようにした。音源が無い部品は字幕だけ（ほかの部品の声は流す）。2026-11-30 収録（元 resources/voice_original/gm_1130_match_intro.mp3、無音で14本に切り分け）。gain は -19 LUFS にそろえる倍率。台本は docs/voice/match_intro_lines.md。",
   "speaker": "host_observer",
   "gathered": {
     "file": "audio/voice/gm/intro/gathered.mp3",
     "text": "皆様、お揃いになりましたので、始めさせていただきます。",
-    "gain": 0.9
+    "gain": 0.977,
+    "lufs": -18.8
   },
   "day": {
     "1": {
       "file": "audio/voice/gm/intro/day_01.mp3",
       "text": "本日は、大会初日です。",
-      "gain": 0.9
+      "gain": 1.047,
+      "lufs": -19.4
     },
     "2": {
       "file": "audio/voice/gm/intro/day_02.mp3",
       "text": "本日は、大会2日目です。",
-      "gain": 0.9
+      "gain": 1.072,
+      "lufs": -19.6
     },
     "3": {
       "file": "audio/voice/gm/intro/day_03.mp3",
       "text": "本日は、大会3日目です。",
-      "gain": 0.9
+      "gain": 1.072,
+      "lufs": -19.6
     },
     "4": {
       "file": "audio/voice/gm/intro/day_04.mp3",
       "text": "本日は、大会4日目です。",
-      "gain": 0.9
+      "gain": 1.109,
+      "lufs": -19.9
     },
     "5": {
       "file": "audio/voice/gm/intro/day_05.mp3",
       "text": "本日は、大会5日目です。",
-      "gain": 0.9
+      "gain": 1.135,
+      "lufs": -20.1
     },
     "6": {
       "file": "audio/voice/gm/intro/day_06.mp3",
       "text": "本日は、大会6日目です。",
-      "gain": 0.9
+      "gain": 1.202,
+      "lufs": -20.6
     },
     "7": {
       "file": "audio/voice/gm/intro/day_07.mp3",
       "text": "本日は、大会7日目です。",
-      "gain": 0.9
+      "gain": 1.189,
+      "lufs": -20.5
     },
     "8": {
       "file": "audio/voice/gm/intro/day_08.mp3",
       "text": "本日は、大会8日目です。",
-      "gain": 0.9
+      "gain": 1.148,
+      "lufs": -20.2
     },
     "9": {
       "file": "audio/voice/gm/intro/day_09.mp3",
       "text": "本日は、大会9日目です。",
-      "gain": 0.9
+      "gain": 1.216,
+      "lufs": -20.7
     },
     "10": {
       "file": "audio/voice/gm/intro/day_10.mp3",
       "text": "本日は、大会10日目です。",
-      "gain": 0.9
+      "gain": 1.148,
+      "lufs": -20.2
     },
     "final": {
       "file": "audio/voice/gm/intro/day_final.mp3",
       "text": "本日は、大会最終日です。",
-      "gain": 0.9
+      "gain": 0.989,
+      "lufs": -18.9
     }
   },
   "kind": {
     "main": {
       "file": "audio/voice/gm/intro/kind_main.mp3",
       "text": "これより、メインマッチを開始いたします。",
-      "gain": 0.9
+      "gain": 0.804,
+      "lufs": -17.1
     },
     "prison": {
       "file": "audio/voice/host_observer/10_prison_start.mp3",
@@ -77,7 +90,8 @@
     "final": {
       "file": "audio/voice/gm/intro/kind_final.mp3",
       "text": "これより、決勝を開始いたします。",
-      "gain": 0.9
+      "gain": 0.851,
+      "lufs": -17.6
     }
   }
 }

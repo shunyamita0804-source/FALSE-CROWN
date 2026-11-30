@@ -5,7 +5,7 @@
  */
 import { CONFIG } from '../data/config';
 import type { CharId } from '../data/characters';
-import type { RescueState } from './rescue';
+import { medals } from './rescue';
 import type { GameState, Phase } from './types';
 
 export interface PieceEntry {
@@ -60,32 +60,29 @@ export function pieceLedger(state: GameState, id: CharId = 'hero'): PieceLedger 
   };
 }
 
-export type MedalStatus = 'held' | 'used' | 'unused';
+export type MedalStatus = 'held' | 'used' | 'unused' | 'lost';
 
 export interface MedalEntry {
+  /** 手に入れた日 */
   day: number;
   status: MedalStatus;
-  /** 救った人と、代わりに監獄棟へ行った人（使った時だけ） */
+  /** 使った日、救った人、代わりに監獄棟へ行った人（使った時だけ） */
+  usedDay?: number;
   target?: CharId;
   swapped?: CharId;
-  /** 指名したが辞退された人 */
-  declined: CharId[];
 }
 
-/** id の人が得た救いのメダル（新しい順）。その日の結果発表の場で使わなければ、その日のうちに失効する */
+/** id の人が得た救いのメダル（新しい順）。持ち越せる。DAY 9 の結果発表の場で使わなければ失効、脱落すると失う */
 export function medalsOf(state: GameState, id: CharId = 'hero'): MedalEntry[] {
-  const list: { day: number; r: RescueState }[] = state.history.filter((d) => d.rescue).map((d) => ({ day: d.day, r: d.rescue! }));
-  const today = state.today.rescue;
-  if (today && !list.some((x) => x.day === state.day)) list.push({ day: state.day, r: today });
-  return list
-    .filter((x) => x.r.holder === id)
-    .map(({ day, r }) => ({
-      day,
-      // 記録に「保留」のまま残った過去の日の分は、使われずに失効したものとして扱う
-      status: r.status === 'used' ? 'used' : r.status === 'pending' && day === state.day ? 'held' : 'unused',
-      target: r.target,
-      swapped: r.swapped,
-      declined: [...r.declined],
+  const alive = !!state.actors[id]?.alive;
+  return medals(state)
+    .filter((m) => m.holder === id)
+    .map((m) => ({
+      day: m.day,
+      status: m.status === 'used' ? 'used' : m.status === 'expired' ? 'unused' : alive ? 'held' : 'lost',
+      usedDay: m.usedDay,
+      target: m.target,
+      swapped: m.swapped,
     }) as MedalEntry)
     .sort((a, b) => b.day - a.day);
 }

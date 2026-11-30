@@ -86,17 +86,18 @@ describe('1日の進行（自動対戦）', () => {
       const rec = s.history[0];
       const main = rec?.mainRanking ?? s.today.mainRanking!;
       const prisonRank = rec?.prisonRanking ?? s.today.prisonRanking!;
-      const rescue = rec?.rescue ?? s.today.rescue;
+      const rescue = rec?.rescueDay ?? s.today.rescueDay;
       const out = Object.values(s.actors).find((a) => !a.alive)!;
       expect(prisonRank.length).toBe(4);
       expect(prisonRank.at(-1)).toBe(out.id);
       expect(rescue).toBeDefined();
-      expect(rescue!.holder).toBe(main[0]);
+      expect(rescue!.order).toEqual([main[0]]);
       expect(prisonRank).not.toContain(main[0]);
-      if (rescue!.status === 'used') {
+      const u = rescue!.uses[0];
+      if (u) {
         used++;
-        expect(prisonRank).toContain(rescue!.swapped);
-        expect(prisonRank).not.toContain(rescue!.target);
+        expect(prisonRank).toContain(u.swapped);
+        expect(prisonRank).not.toContain(u.target);
       } else expect([...prisonRank].sort()).toEqual([...main.slice(8)].sort());
     }
     console.log('DAY1 自動進行 60 回のうち、救いのメダルが使われた回数', used);

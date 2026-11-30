@@ -19,6 +19,8 @@ const files = new Set(availableAssets());
 const BASE = import.meta.env.BASE_URL;
 /** 声が終わってから閉じるまでの間 */
 const AFTER_MS = 900;
+/** 部品と部品の間（文の区切りの息つぎ） */
+const PART_GAP_MS = 250;
 
 /** 日の呼び名（題の札）：初日、2日目…、最終日 */
 export function dayLabel(day: number): string {
@@ -71,7 +73,7 @@ export function matchIntro(day: number, kind: IntroKind): Promise<void> {
     const chain = (i: number) => {
       if (!alive) return;
       if (i >= voiced.length) { finish(); return; }
-      Sound.voice(voiced[i].url!, voiced[i].gain, { duck: true, onEnd: () => chain(i + 1) });
+      Sound.voice(voiced[i].url!, voiced[i].gain, { duck: true, onEnd: () => { timer = window.setTimeout(() => chain(i + 1), PART_GAP_MS); } });
     };
     // 見張り：端末で音が止まっても、紹介のまま止まらないようにする
     guard = window.setTimeout(close, readMs(text) + 4000 * Math.max(1, voiced.length));
