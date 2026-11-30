@@ -87,9 +87,19 @@ const { chromium, devices } = require('playwright');
   // 全員分を送って、主人公（最後）は声なし
   let heroSeen = false;
   let overlapOk = 0;
-  for (let i = 0; i < 40; i++) {
+  let reacts = 0, reactFit = 0, reactShot = 0;
+  for (let i = 0; i < 90; i++) {
     if (!(await page.locator('.intro-name').count())) break;
-    if (await page.locator('.intro-card.react').count()) { await page.locator('.intro-card.talk').tap(); await page.waitForTimeout(300); continue; }
+    if (await page.locator('.intro-card.react').count()) {
+      // 長めの反応・本人の返しも、台詞の枠からはみ出さない（v0.67.0）
+      reacts++;
+      const [c2, t2] = [await box('.intro-card'), await box('.intro-card .intro-text')];
+      if (t2 && t2.y + t2.height <= c2.y + c2.height + 1 && t2.x + t2.width <= c2.x + c2.width + 1) reactFit++;
+      else check('反応の台詞が枠に収まる', false, (await page.locator('.intro-card .intro-text').innerText()).slice(0, 40));
+      const len = (await page.locator('.intro-card .intro-text').innerText()).length;
+      if (out && len >= 50 && reactShot < 3) await page.screenshot({ path: out + `/intro_2d_react_long${reactShot++}.png` });
+      await page.locator('.intro-card.talk').tap(); await page.waitForTimeout(300); continue;
+    }
     const meta = await page.locator('.intro-meta').innerText();
     { const [p1, c1, s1, n1, m1] = [await box('.intro-profile .intro-bust'), await box('.intro-card'), await box('.intro-top'), await box('.intro-name'), await box('.intro-meta')];
       const t1 = await box('.intro-card .intro-text');
@@ -102,6 +112,7 @@ const { chromium, devices } = require('playwright');
     await page.waitForTimeout(350);
   }
   check('主人公の自己紹介がある', heroSeen);
+  check('反応が何件も出て、どれも枠に収まる', reacts >= 8 && reactFit === reacts, `${reactFit}/${reacts}`);
   check('全員：上段・下段・文字が重ならない', overlapOk >= 8, String(overlapOk));
   // 検査の環境が遅いと、主人公の字幕と解散の演出が測っている間に自動で終わることがある。その時は案内の文を表から確かめる
   const done = (await page.locator('.intro-card.wait').count()) ? (await page.locator('.intro-card.wait').innerText()).replace(/\s+/g, ' ') : null;
