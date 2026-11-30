@@ -1,0 +1,9 @@
+name,purpose,display_max_width_px,display_max_height_px,png_width_px,png_height_px,nine_slice_left_px,nine_slice_top_px,nine_slice_right_px,nine_slice_bottom_px,status,notes
+topic_apology_normal,topic,48,48,96,96,,,,,normal,U08/U09 new
+topic_apology_selected,topic,48,48,96,96,,,,,selected,U08/U09 new
+topic_cheer_normal,topic,48,48,96,96,,,,,normal,U08/U09 new
+topic_cheer_selected,topic,48,48,96,96,,,,,selected,U08/U09 new
+topic_rumor_normal,topic,48,48,96,96,,,,,normal,F5 revision
+topic_rumor_selected,topic,48,48,96,96,,,,,selected,F5 revision
+topic_smalltalk_normal,topic,48,48,96,96,,,,,normal,F5 revision
+topic_smalltalk_selected,topic,48,48,96,96,,,,,selected,F5 revision

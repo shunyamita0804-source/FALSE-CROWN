@@ -71,13 +71,19 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     check(`[${lang}] 同行の相手の頭上に同行の印`, comp && comp.visible, JSON.stringify(comp));
     await shot('01_companion');
     // 話題を選ぶ（話題 4 種のアイコン）
+    // 励ます・謝るの話題も出るように：前日の監獄に相手が入った記録と、相手の強い敵意を仮に置く
+    const saved = await page.evaluate((K) => { const s = window.__fc.G.state; const r = s.actors[K]?.rel?.hero; const keep = { h: s.history.length, host: r ? r.hostility : null }; s.history.push({ day: s.day - 1, prisonRanking: [K], mainRanking: [] }); if (r) r.hostility = 40; return keep; }, K);
     await page.evaluate((K) => window.__fc.G.interact({ kind: 'npc', id: K }), K); await page.waitForTimeout(800);
     await tapIf(/^(話をする|Talk)$/); await page.waitForTimeout(600);
     const tic = await page.evaluate(() => [...document.querySelectorAll('.layer:last-child .ch-icw img.ch-ic.n')].map((e) => e.getAttribute('src').split('/').pop()));
     check(`[${lang}] 話題を選ぶ：雑談・近況・協力の打診・噂のアイコン`, ['topic_smalltalk_normal.png', 'topic_recent_normal.png', 'topic_cooperation_normal.png', 'topic_rumor_normal.png'].every((x) => tic.includes(x)), tic.join(','));
+    check(`[${lang}] 話題を選ぶ：励ます・謝るのアイコン（第3便）`, ['topic_cheer_normal.png', 'topic_apology_normal.png'].every((x) => tic.includes(x)), tic.join(','));
+    const icRows = await page.evaluate(() => [...document.querySelectorAll('.layer:last-child .btn.has-ic')].map((b) => Math.round(b.getBoundingClientRect().height)));
+    check(`[${lang}] 話題の選択肢の高さがそろう`, icRows.length >= 6 && Math.max(...icRows) - Math.min(...icRows) <= 2, icRows.join(','));
     await shot('01b_topics'); await auditCheck(page, `[${lang}] 話題を選ぶ`, '.layer:last-child');
     for (let i = 0; i < 4; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
     for (let i = 0; i < 3; i++) await tapIf(/^(会話を終える|2人の会話を終える|End talk|End private talk)$/);
+    await page.evaluate(({ K, saved }) => { const s = window.__fc.G.state; s.history.length = saved.h; const r = s.actors[K]?.rel?.hero; if (r && saved.host !== null) r.hostility = saved.host; }, { K, saved });
     // NPC からの同行の誘い：誘った人 → 同行の印 → 自分
     await page.evaluate((K) => window.__fc.core.brainEvent({ type: 'invite', npc: K }), K); await page.waitForTimeout(700);
     const inv = await page.evaluate(() => ({ slots: document.querySelectorAll('.layer:last-child .pc-slot').length, comp: document.querySelectorAll('.layer:last-child img.pc-comp').length, ring: document.querySelectorAll('.layer:last-child img.pc-ring').length }));
