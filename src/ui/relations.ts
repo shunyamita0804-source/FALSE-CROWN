@@ -44,7 +44,7 @@ export function renderRelations(s: GameState, rerender: () => void, side: RelSid
   if (side === 'map') return renderMap(s);
   if (side === 'allies') return renderAllies(s);
   const rows = relationRows(s, view.sort, view.filter);
-  const hb = (label: string, on: boolean, fn: () => void, mark: string) => h('button', { class: `rl-hbtn${on ? ' on' : ''}`, type: 'button', 'aria-pressed': String(on), onclick: () => { Sound.se('page'); fn(); rerender(); } }, label, h('i', null, mark));
+  const hb = (label: string, on: boolean, fn: () => void, mark: string) => h('button', { class: `rl-hbtn${on ? ' on' : ''}`, type: 'button', 'aria-pressed': String(on), onclick: () => { Sound.se('page'); fn(); rerender(); } }, label, h('i', null, mark === '▼' ? (day12('sort_desc', 'rl-sort', '▼') ?? mark) : mark));
   const head = h('div', { class: 'rl-row rl-head', role: 'row' },
     hb(t('rel.col.person'), view.sort === 'name', () => (view.sort = 'name'), view.sort === 'name' ? '▼' : ''),
     hb(t('rel.col.step'), view.sort === 'step', () => (view.sort = 'step'), view.sort === 'step' ? '▼' : ''),

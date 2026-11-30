@@ -99,6 +99,7 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   ...Object.fromEntries(['meter_track', 'meter_fill_friend', 'meter_fill_respect'].map((n) => [`v11/day12/${n}`, { path: `ui/v11/day12/${n}`, slice: S(12) }])),
   ...Object.fromEntries(['info_card', 'info_card_changed', 'info_card_done', 'alliance_group_mine', 'alliance_group_other'].map((n) => [`v11/day12/${n}`, { path: `ui/v11/day12/${n}`, slice: S(24) }])),
   ...Object.fromEntries(['rescue_tile', 'rescue_tile_selected', 'rescue_tile_swapped'].map((n) => [`v11/day12/${n}`, { path: `ui/v11/day12/${n}`, slice: S(20) }])),
+  ...Object.fromEntries(['red', 'blue', 'white'].flatMap((g) => ['normal', 'selected'].map((st) => [`v11/day12/gate_pick_${g}_${st}`, { path: `ui/v11/day12/gate_pick_${g}_${st}` }]))),
   ...Object.fromEntries(['minus', 'plus'].flatMap((d) => ['normal', 'pressed', 'disabled'].map((st) => [`v11/day12/stepper_${d}_${st}`, { path: `ui/v11/day12/stepper_${d}_${st}` }]))),
   // v11 追加 60 点（2026-11-28 受領）のうち、CSS から使う物
   'v11/m06/card_face': { path: 'ui/v11/m06/card_face' },
