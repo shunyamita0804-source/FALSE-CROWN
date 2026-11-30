@@ -1,0 +1,61 @@
+Production prompt set (normalized wording of the individual edit instructions)
+Method: built-in image generation, one reference edit per expression.
+
+Edit the corresponding normal reference portrait. Keep the same character, head position and size, face silhouette, nose, hair, ears, outfit, shoulders, framing, colors, line weight and clean youthful anime shading. Change only facial expression. Restrained composed intensity, distinguishable at small display size. Keep iris size and color. No wrinkles, forehead lines, age changes or realistic skin. Exactly one person. Transparent PNG with alpha, 768x1024. No frame, text, shadow or added objects.
+
+hero_m_portrait_smile.png
+Reference: hero_m_portrait_normal.png
+Expression: a natural warm smile, softened eyes, corners of the mouth raised, teeth may show slightly.
+
+hero_m_portrait_anger.png
+Reference: hero_m_portrait_normal.png
+Expression: quietly angry, brows drawn together, sharp narrowed forward-looking eyes, mouth pressed tight, not shouting.
+
+hero_m_portrait_sad.png
+Reference: hero_m_portrait_normal.png
+Expression: sad, inner brows raised, eyes looking down, mouth corners slightly down, no tears.
+
+hero_m_portrait_surprise.png
+Reference: hero_m_portrait_normal.png
+Expression: restrained surprise, wider eyes with normal-size irises, raised brows, mouth slightly open in a small o.
+
+hero_m_portrait_think.png
+Reference: hero_m_portrait_normal.png
+Expression: thinking analytically, gaze downward and slightly aside, brows slightly knitted, mouth closed.
+
+hero_m_portrait_smirk.png
+Reference: hero_m_portrait_normal.png
+Expression: confident scheming smirk, one corner of the closed mouth raised, eyes fixed on opponent.
+
+hero_m_portrait_wary.png
+Reference: hero_m_portrait_normal.png
+Expression: wary and suspicious, narrowed eyes glancing sideways at eye level toward viewer left, brows slightly lowered, mouth closed.
+
+hero_f_portrait_smile.png
+Reference: hero_f_portrait_normal.png
+Expression: a natural warm smile, softened eyes, corners of the mouth raised, teeth may show slightly.
+
+hero_f_portrait_anger.png
+Reference: hero_f_portrait_normal.png
+Expression: quietly angry, brows drawn together, sharp narrowed forward-looking eyes, mouth pressed tight, not shouting.
+
+hero_f_portrait_sad.png
+Reference: hero_f_portrait_normal.png
+Expression: sad, inner brows raised, eyes looking down, mouth corners slightly down, no tears.
+
+hero_f_portrait_surprise.png
+Reference: hero_f_portrait_normal.png
+Expression: restrained surprise, wider eyes with normal-size irises, raised brows, mouth slightly open in a small o.
+
+hero_f_portrait_think.png
+Reference: hero_f_portrait_normal.png
+Expression: thinking analytically, gaze downward and slightly aside, brows slightly knitted, mouth closed.
+
+hero_f_portrait_smirk.png
+Reference: hero_f_portrait_normal.png
+Expression: confident scheming smirk, one corner of the closed mouth raised, eyes fixed on opponent.
+
+hero_f_portrait_wary.png
+Reference: hero_f_portrait_normal.png
+Expression: wary and suspicious, narrowed eyes glancing sideways at eye level toward viewer left, brows slightly lowered, mouth closed.
+
