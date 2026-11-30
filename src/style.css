@@ -2851,3 +2851,4 @@ button.hs-tok.on, .hs-tok.on { background: rgba(120,230,160,0.3); box-shadow: 0 
 .hs-screen-row { display: flex; gap: 28px; align-items: baseline; }
 .hs-screen-row .deliv { color: #ffb070; }
 .hs-screen-log { font-size: 0.7em; } .hs-screen-log .face { width: 34px; height: 34px; }
+.hs-warn { color: #ffb070; }
