@@ -35,10 +35,12 @@ const ROOM_IDS = ['shower_male', 'shower_female'] as const;
 const VEST = 'shower_vestibule';
 
 describe('シャワー前室', () => {
-  it('1280×720 の 1 画面。背景はトイレ前室と同じ絵（納品の背景と同じ画素）、案内板 2 枚は納品の位置に原寸', () => {
+  it('1280×720 の 1 画面。背景はシャワー前室の専用の絵（2026-11-30）で、横長の続きの中央と同じ画素。案内板 2 枚は納品の位置に原寸', () => {
     const r = ROOMS[VEST];
     expect([r.w * T, r.ph]).toEqual(V.map_size);
-    expect(readFileSync(`public/assets/${r.image}.png`).equals(readFileSync('public/assets/maps/3f/toilet_vestibule.png'))).toBe(true);
+    expect(r.image).toBe('maps/3f/shower_vestibule');
+    expect(r.side).toEqual({ image: 'maps/3f/shower_vestibule_wide', margin: 140 });
+    expect(existsSync(`public/assets/${r.image}.png`) && existsSync(`public/assets/${r.side!.image}.png`)).toBe(true);
     const d = Object.fromEntries((r.decals ?? []).map((x) => [x.image.split('/').pop(), [x.x, x.y, x.w, x.h, x.depth]]));
     for (const a of V.assets) {
       expect(d[a.id]).toEqual([...a.position, ...a.size, a.render_order]);

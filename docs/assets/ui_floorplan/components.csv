@@ -1,0 +1,5 @@
+﻿name,purpose,display_size_px,png_size_px,slice_left_px,slice_top_px,slice_right_px,slice_bottom_px,slice_cuts_x_px,slice_cuts_y_px,center,edge_mode
+plan_paper,館内図の下地,1200x560,2400x1120,0,0,0,0,,,opaque,scale whole image
+plan_room_frame,部屋の枠,50x50 to 500x200,192x192,32,32,32,32,32;160,32;160,transparent; do not fill,stretch
+plan_room_frame_here,現在地の部屋の枠,50x50 to 500x200,192x192,32,32,32,32,32;160,32;160,transparent; do not fill,stretch
+plan_room_frame_dashed,入室不可・準備中の部屋の枠,50x50 to 500x200,192x192,32,32,32,32,32;160,32;160,transparent; do not fill,stretch

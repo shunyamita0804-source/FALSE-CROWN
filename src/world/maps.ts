@@ -643,8 +643,9 @@ const ROOMS_SRC: RoomSrc[] = [
   },
   {
     // シャワーの共通前室（リビングの右の下の扉の先）。本人納品のシャワー 完成素材 v1（2026-11-29、docs/shower.md）：
-    // 背景はトイレ共通前室と同じ絵（納品で再利用と明記。画素も同じなので同じファイルを使う）。案内板だけシャワー用。歩ける範囲・扉の位置もトイレ前室と同じ。
-    id: 'shower_vestibule', name: 'シャワー室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/toilet_vestibule', side: { image: 'maps/3f/toilet_vestibule_wide', margin: 140 }, viewAlign: 'right',
+    // 背景は 2026-11-30 のシャワー前室の専用の絵（壁のタオル棚・掛け具・青緑の腰壁。docs/assets/shower_vestibule_1130/）。
+    // 部屋の形・扉の位置はトイレ前室の絵のまま描いてもらったので、歩ける範囲・扉の位置もトイレ前室と同じ。案内板はシャワー用の部品。
+    id: 'shower_vestibule', name: 'シャワー室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/shower_vestibule', side: { image: 'maps/3f/shower_vestibule_wide', margin: 140 }, viewAlign: 'right',
     walk: [[2,5,17,8],[1,9,18,9]],
     block: [],
     doors: [

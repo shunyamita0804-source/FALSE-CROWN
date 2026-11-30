@@ -46,7 +46,8 @@ const { chromium, devices } = require('playwright');
       return { urls, face };
     }, g);
     const folder = `hero_${g}`;
-    check(`${folder}：どの表情でも新しい通常絵（旧デザインの表情を出さない）`, r.urls.every((u) => u.includes(`${folder}/portrait_normal`)), String(new Set(r.urls).size));
+    // 2026-11-30 に表情 7 種が新しい絵で届いた：表情ごとに、その表情の絵を出す（8 種がすべて別の絵）
+    check(`${folder}：表情 8 種がそれぞれの新しい絵`, ['normal', 'smile', 'anger', 'sad', 'surprise', 'think', 'smirk', 'wary'].every((e, i) => r.urls[i].includes(`${folder}/portrait_${e}`)), String(new Set(r.urls).size));
     check(`${folder}：顔アイコンも新しい通常絵から`, r.face.includes(`${folder}/portrait_normal`));
     await page.waitForTimeout(800);
     if (out) await page.screenshot({ path: `${out}/hero-talk-${g}.png` });

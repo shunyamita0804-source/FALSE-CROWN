@@ -90,6 +90,9 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   'v11/m06/card_back': { path: 'ui/v11/m06/card_back' },
   'v11/prison/compact_frame': { path: 'ui/v11/prison/compact_frame', slice: S(96) },
   'v11/hidden/challenge_frame': { path: 'ui/v11/hidden/challenge_frame', slice: S(96) },
+  // 手帳「館内図」の下地と部屋の枠（2026-11-30 納品、docs/assets/ui_floorplan/）。枠は中が透明の 9-slice（角 32px）
+  'v11/floorplan/plan_paper': { path: 'ui/v11/floorplan/plan_paper' },
+  ...Object.fromEntries(['plan_room_frame', 'plan_room_frame_here', 'plan_room_frame_dashed'].map((n) => [`v11/floorplan/${n}`, { path: `ui/v11/floorplan/${n}`, slice: S(32) }])),
   // DAY1〜2 UI 納品（2026-11-30）のうち、CSS の枠として使う物（四隅を伸ばさない 9-slice）
   'v11/day12/promise_card': { path: 'ui/v11/day12/promise_card', slice: S(24) },
   'v11/day12/reveal_plate': { path: 'ui/v11/day12/reveal_plate', slice: S(28) },
