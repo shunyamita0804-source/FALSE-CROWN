@@ -8,7 +8,9 @@
 - 描き順：背景 0 → 光（加算）0.2 → 床の影 0.3 → 扉の影 0.35 → 物と人（納品の sort_y と足元の y）。
   後ろの絵と前の絵に分かれた物（ベンチ・寝台）は rear_sort_y と foreground_sort_y。
 - 歩けるマス（1 マス 64px）：マスの足元（マスの左上から x 32・y 54）が納品の歩行範囲の中にあり、
-  当たり判定（納品の static_colliders と、開いたままにする競技区画の扉の開いた姿）を 8px ふくらませた範囲に入らないマス。
+  壁と扉の当たり判定（納品の static_colliders のうち家具以外と、開いたままにする競技区画の扉の開いた姿）を 8px ふくらませた範囲に入らず、
+  家具（卓・ベンチ・寝台・棚）の当たり判定が人の足（x 18〜46、y 48〜58）を 25% 以上おおわないマス
+  （2026-11-30 本人の指示：当たり判定は物の絵ちょうどかギリギリに）。
   出口の扉の閉じた当たり判定は使わない（出口の扉は人が通る時だけ開いた絵にする。door.pass）。
 - 競技区画の扉（contest_gate）は開けたままにする（区画の中の卓とベンチへ行く道。閉じるのは今のゲームに無い）。
 結果は src/data/furniture.json の prison_arena と cell_zero（どちらも上書き）。部屋の大きさ・扉・調べる物は src/world/maps.ts。
@@ -19,6 +21,10 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 T = 64
 PAD = 8
+# 人の足（家具に当たるかを見る範囲）。家具の当たり判定がこの 25% 以上をおおうマスは歩けない
+FEET = (18, 48, 46, 58)
+FEET_COVER = 0.25
+FURNITURE = ('table', 'bench_', 'bed', 'shelf')
 FACING = {'south': 'S', 'north': 'N', 'east': 'E', 'west': 'W'}
 # 部屋ごとの決めごと：出口の扉が通す maps.ts の扉 id、開けたままにする扉、出口のマス（maps.ts の D と同じ）
 ROOMS = {
@@ -69,7 +75,14 @@ def build(d, room_id):
         sh = o.get('shadow')
         if sh:
             flat(f"{o['id']}_shadow", sh['image'], sh['position'], 0.3)
-    hard = [bbox(c['polygon']) for c in j['static_colliders']]
+    hard = [bbox(c['polygon']) for c in j['static_colliders'] if not c['id'].startswith(FURNITURE)]
+    furn = [bbox(c['polygon']) for c in j['static_colliders'] if c['id'].startswith(FURNITURE)]
+
+    def feet_cover(b, tx, ty):
+        x0, y0, x1, y1 = tx * T + FEET[0], ty * T + FEET[1], tx * T + FEET[2], ty * T + FEET[3]
+        ix = max(0, min(x1, b[2]) - max(x0, b[0]))
+        iy = max(0, min(y1, b[3]) - max(y0, b[1]))
+        return ix * iy / ((x1 - x0) * (y1 - y0))
     for o in j['objects']:
         im = o['images']
         if o['kind'] == 'door':
@@ -107,6 +120,8 @@ def build(d, room_id):
             if not (wx0 <= px <= wx1 and wy0 <= py <= wy1):
                 continue
             if any(b[0] - PAD <= px <= b[2] + PAD and b[1] - PAD <= py <= b[3] + PAD for b in hard):
+                continue
+            if any(feet_cover(b, tx, ty) >= FEET_COVER for b in furn):
                 continue
             ok.add((tx, ty))
     for t in cfg['door_tiles']:

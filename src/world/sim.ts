@@ -280,6 +280,17 @@ export function moveActor(state: GameState, a: Actor, dt: number, speed: number,
     } else if (a.id !== 'hero' && swapIfDeadlocked(state, a, nxt)) {
       a.path.shift();
     } else {
+      // 前のマスにいる人・入ろうとしている人がいる時（NPC どうし）：
+      // - その人がもう別のマスへ歩き出しているなら、すぐ空くので回り道を探さずに待つ
+      // - ID の大きい方は少し（0.8 秒）待ってから回り道を探す。2 人が同時に同じ側へよけて、また同時に戻る行き来を防ぐ
+      if (a.id !== 'hero') {
+        const blocker = Object.values(state.actors).find((o) => o.alive && o.id !== a.id && o.id !== 'hero' && o.pos.room === a.pos.room && ((o.pos.x === nxt.x && o.pos.y === nxt.y) || (o.step?.x === nxt.x && o.step?.y === nxt.y)));
+        if (blocker) {
+          const leaving = blocker.pos.x === nxt.x && blocker.pos.y === nxt.y && blocker.step && !(blocker.step.x === a.pos.x && blocker.step.y === a.pos.y);
+          if (leaving) break;
+          if (a.id > blocker.id && state.simTime - (a.blockedAt ?? state.simTime) < 800) break;
+        }
+      }
       // 塞がれている：少し待って再探索
       const goal = a.path[a.path.length - 1];
       a.path = [];
