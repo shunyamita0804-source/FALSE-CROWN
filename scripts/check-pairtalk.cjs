@@ -85,7 +85,7 @@ const { chromium, devices } = require('playwright');
   check('会話の後に歩ける', x1 !== x0, `${x0}→${x1}`);
   // 監獄棟：人の少ない一角へ
   const M = 'npc_05_shiraishi';
-  await page.evaluate((M) => { const { G, sim } = window.__fc; const s = G.state; const h = s.actors.hero; h.step = undefined; h.path = []; h.route = []; sim.placeIn(s, 'hero', 'prison_cells', { x: 13, y: 15 }); sim.placeIn(s, M, 'prison_cells', { x: 14, y: 15 }); const a = s.actors[M]; a.busyUntil = 0; a.goal = undefined; a.talkCd = {}; const r = a.rel.hero; r.trust = 85; r.like = 60; r.wary = 5; }, M);
+  await page.evaluate((M) => { const { G, sim } = window.__fc; const s = G.state; const h = s.actors.hero; h.step = undefined; h.path = []; h.route = []; sim.placeIn(s, 'hero', 'prison_cells', { x: 10, y: 17 }); sim.placeIn(s, M, 'prison_cells', { x: 11, y: 17 }); const a = s.actors[M]; a.busyUntil = 0; a.goal = undefined; a.talkCd = {}; const r = a.rel.hero; r.trust = 85; r.like = 60; r.wary = 5; }, M);
   await page.waitForTimeout(900);
   await page.evaluate((M) => window.__fc.G.interact({ kind: 'npc', id: M }), M); await page.waitForTimeout(700);
   const pm = await menuText();

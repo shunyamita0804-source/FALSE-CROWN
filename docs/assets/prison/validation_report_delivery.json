@@ -1,0 +1,144 @@
+{
+  "scope": "OFFLINE_ONLY_NOT_GAME_ENGINE",
+  "map_size": [
+    2720,
+    1760
+  ],
+  "character_render_size": [
+    125,
+    166
+  ],
+  "character_scale": 0.65,
+  "foot_diameter_with_margin": 64,
+  "cells": [
+    {
+      "cell_id": "cell_01",
+      "entry_and_exit_clear": true,
+      "route_samples": 280,
+      "closed_blocks": true,
+      "bed_mount_reachable": true,
+      "door_sweep_furniture_clear": true,
+      "minimum_opening_floor_width": 126,
+      "same_leaf_all_7_angles": true
+    },
+    {
+      "cell_id": "cell_02",
+      "entry_and_exit_clear": true,
+      "route_samples": 280,
+      "closed_blocks": true,
+      "bed_mount_reachable": true,
+      "door_sweep_furniture_clear": true,
+      "minimum_opening_floor_width": 126,
+      "same_leaf_all_7_angles": true
+    },
+    {
+      "cell_id": "cell_03",
+      "entry_and_exit_clear": true,
+      "route_samples": 280,
+      "closed_blocks": true,
+      "bed_mount_reachable": true,
+      "door_sweep_furniture_clear": true,
+      "minimum_opening_floor_width": 126,
+      "same_leaf_all_7_angles": true
+    },
+    {
+      "cell_id": "cell_04",
+      "entry_and_exit_clear": true,
+      "route_samples": 280,
+      "closed_blocks": true,
+      "bed_mount_reachable": true,
+      "door_sweep_furniture_clear": true,
+      "minimum_opening_floor_width": 126,
+      "same_leaf_all_7_angles": true
+    },
+    {
+      "cell_id": "cell_05",
+      "entry_and_exit_clear": true,
+      "route_samples": 339,
+      "closed_blocks": true,
+      "bed_mount_reachable": true,
+      "door_sweep_furniture_clear": true,
+      "minimum_opening_floor_width": 126,
+      "same_leaf_all_7_angles": true
+    },
+    {
+      "cell_id": "cell_06",
+      "entry_and_exit_clear": true,
+      "route_samples": 425,
+      "closed_blocks": true,
+      "bed_mount_reachable": true,
+      "door_sweep_furniture_clear": true,
+      "minimum_opening_floor_width": 126,
+      "same_leaf_all_7_angles": true
+    },
+    {
+      "cell_id": "cell_07",
+      "entry_and_exit_clear": true,
+      "route_samples": 425,
+      "closed_blocks": true,
+      "bed_mount_reachable": true,
+      "door_sweep_furniture_clear": true,
+      "minimum_opening_floor_width": 126,
+      "same_leaf_all_7_angles": true
+    },
+    {
+      "cell_id": "cell_08",
+      "entry_and_exit_clear": true,
+      "route_samples": 425,
+      "closed_blocks": true,
+      "bed_mount_reachable": true,
+      "door_sweep_furniture_clear": true,
+      "minimum_opening_floor_width": 126,
+      "same_leaf_all_7_angles": true
+    },
+    {
+      "cell_id": "cell_09",
+      "entry_and_exit_clear": true,
+      "route_samples": 442,
+      "closed_blocks": true,
+      "bed_mount_reachable": true,
+      "door_sweep_furniture_clear": true,
+      "minimum_opening_floor_width": 126,
+      "same_leaf_all_7_angles": true
+    },
+    {
+      "cell_id": "cell_10",
+      "entry_and_exit_clear": true,
+      "route_samples": 442,
+      "closed_blocks": true,
+      "bed_mount_reachable": true,
+      "door_sweep_furniture_clear": true,
+      "minimum_opening_floor_width": 126,
+      "same_leaf_all_7_angles": true
+    },
+    {
+      "cell_id": "cell_11",
+      "entry_and_exit_clear": true,
+      "route_samples": 442,
+      "closed_blocks": true,
+      "bed_mount_reachable": true,
+      "door_sweep_furniture_clear": true,
+      "minimum_opening_floor_width": 126,
+      "same_leaf_all_7_angles": true
+    }
+  ],
+  "bed_seats": 11,
+  "dining_seats": 12,
+  "conversation_seats": 4,
+  "all_27_seat_approach_mount_leave_connected": true,
+  "all_4_exit_approaches_connected": true,
+  "all_follower_reservations_preserve_reachability": true,
+  "geometry_camera_max_error_px": 2.1457672119140625e-05,
+  "timeline_frames_checked": 879,
+  "asset_references_checked": 148,
+  "unverified": [
+    "game_engine_import",
+    "runtime_pathfinding",
+    "runtime_y_sort_and_occlusion",
+    "seat_transition_animation_and_AI",
+    "latest_runtime_character_multiplier",
+    "phone_HUD_and_camera",
+    "destination_bindings",
+    "hidden_route_unlock_logic"
+  ]
+}

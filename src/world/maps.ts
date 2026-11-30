@@ -9,7 +9,7 @@
  */
 import { dataText } from '../i18n/data';
 import { applyFurniture, type GateFn } from './furnitureGrid';
-import { furnitureId } from './furniture';
+import { furnitureId, furnitureOf } from './furniture';
 import freedTable from '../data/furniture_freed.json';
 
 const FREED = (freedTable as unknown as { rooms: Record<string, string[]> }).rooms;
@@ -551,13 +551,29 @@ const ROOMS_SRC: RoomSrc[] = [
     spots: S([[9,5],[18,5],[16,5],[5,6],[22,4]]),
   },
   {
-    id: 'prison_cells', name: '共同牢', floor: 'B1', area: 'prison', theme: 'prison', w: 28, h: 18, image: 'maps/b1/prison_cells',
-    overlay: { image: 'maps/b1/prison_cells_unlocked_overlay', flag: 'h04_open' },
-    walk: [[1,5,26,12],[13,13,14,17]],
-    block: [[1,5,1,5],[1,6,1,8],[1,9,1,11],[2,10,3,11],[26,5,26,6],[25,7,26,8],[26,9,26,12]],
-    doors: [D('to_hall','down',13,17,2,'main_arena','to_prison','iron','ゲームホール'),D('to_arena','up',24,5,2,'prison_arena','to_hall','iron','監獄マッチ会場'),D('secret','up',13,5,2,'cell_zero','from_cells','hidden','第零牢','h04_open')],
-    inspects: [{id:'cells_wash',x:2,y:9,text:'壁際の棚にタオルと水差し、小さな鏡。ここで顔を洗い、身支度を整えるらしい。',event:'bg_prison_c'},{id:'cells_plate',x:15,y:5,text:'奥の壁に、鉄の銘板がはめ込まれている。',event:'bg_prison_lock',layout:'two_wing'},{id:'cells_wall',x:12,y:5,text:'通路脇の石壁に、数字の列が浅く刻まれている。過去の参加者の落書きらしい。',event:'h04_wall'}],
-    spots: S([[8,8],[19,8],[12,9],[5,9],[20,9],[11,8],[16,8]]),
+    // 監獄棟（共同牢）。本人納品の監獄棟 完成素材 v6（2026-11-30、docs/prison.md）：2720 × 1760 の一続きの 1 室に、
+    // 上 5・左 3・右 3 の 11 房（1 人 1 房、内開きの格子の扉）と、食卓・配膳台・会話の一角。房へは画面を切り替えずに歩いて入る。
+    // 家具・席・房・歩けるマスは data/furniture.json の prison_cells（scripts/import-prison.py）。マスは 43 × 28（右の端と下の端の半マスは絵の外の壁）
+    id: 'prison_cells', name: '共同牢', floor: 'B1', area: 'prison', theme: 'prison', w: 43, h: 28, px: [2720, 1760], image: 'maps/b1/prison_v6',
+    walk: [],
+    block: [],
+    doors: [
+      // 下の壁の鉄格子 2 つ（納品の exits）。鉄格子の絵の手前（納品の approach y 1510 に一番近い縦 23）に立ち、下へ進む。
+      // 鉄格子の絵の前の縦 24・25 は歩かない（人が鉄格子の絵に隠れるため。scripts/import-prison.py）
+      { ...D('to_hall','down',15,23,2,'main_arena','to_prison','iron','ゲームホール'), markX: 1040 },
+      { ...D('to_arena','down',25,23,2,'prison_arena','to_hall','iron','監獄マッチ会場'), markX: 1680 },
+      // 下の壁の小さな扉 2 つ（監獄棟のトイレ・シャワー）。**未接続**：中の部屋は未納品。通れない（lock の pending:）
+      { ...D('to_toilet','down',9,25,2,'toilet_vestibule','to_living','door','トイレ','pending:prison_toilet'), markX: 620 },
+      { ...D('to_shower','down',32,25,2,'shower_vestibule','to_living','door','シャワー室','pending:prison_shower'), markX: 2110 },
+      // 第零牢への隠し扉：納品の hidden_route_candidate（下の壁、ふだんは壁）。h04_open の後だけ通れる。開口部の絵はまだ無い
+      { ...D('secret','down',29,25,2,'cell_zero','from_cells','hidden','第零牢','h04_open'), markX: 1910 },
+    ],
+    inspects: [
+      {id:'cells_wash',x:16,y:22,text:'配膳台の端に、タオルと水差しが置いてある。ここで顔を洗い、身支度を整えるらしい。',event:'bg_prison_c',area:[11,20,19,21]},
+      {id:'cells_plate',x:21,y:25,text:'出口と出口の間の壁に、鉄の銘板がはめ込まれている。',event:'bg_prison_lock',layout:'two_wing',area:[20,26,22,26]},
+      {id:'cells_wall',x:4,y:25,text:'通路脇の石壁に、数字の列が浅く刻まれている。過去の参加者の落書きらしい。',event:'h04_wall',area:[3,26,5,26]},
+    ],
+    spots: S([[13,11],[20,11],[24,13],[10,16],[23,17],[30,17],[14,19],[22,23]]),
   },
   {
     id: 'prison_arena', name: '監獄マッチ会場', floor: 'B1', area: 'prison', theme: 'prison', w: 24, h: 18, image: 'maps/b1/prison_arena',
@@ -755,6 +771,8 @@ export function buildCollision(room: RoomDef, _flags?: Record<string, unknown>, 
     for (let y = Math.max(0, r[1]); y <= Math.min(room.h - 1, r[3]); y++) for (let x = Math.max(0, r[0]); x <= Math.min(room.w - 1, r[2]); x++) g[y][x] = v;
   };
   for (const r of room.walk) fill(r, false);
+  // 取り込みで決めた歩けるマス（監獄棟 v6。scripts/import-prison.py）
+  for (const [x0, y, x1] of furnitureOf(room.id)?.tileWalk ?? []) fill([x0, y, x1, y], false);
   for (const r of room.block) fill(r, true);
   // 建物改修で背景から家具が消えたマスは、前の当たり判定（block）を外す（床の範囲の中だけ。新しい家具は下の applyFurniture）
   const freed = FREED[furnitureId(room.id)];
