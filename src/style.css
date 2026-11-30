@@ -2985,3 +2985,11 @@ html[data-ui-assets~="v11/day12/rescue_tile_swapped"] .rs-col .rs-person.fixed, 
 .fp-legend .fp-ic { margin-right: 0; }
 .fp-you img.fp-pin { width: 16px; height: 16px; margin-left: -4px; }
 .nb-help img.nb-help-ic { width: 26px; height: 26px; display: block; margin: 0 auto; }
+/* UI 第4便 直し1：並べ替えの印、門を頼む画面の門の札（左の色の帯をよけて門の名前を出す） */
+.rl-hbtn img.rl-sort { width: 12px; height: 12px; vertical-align: -1px; margin-left: 3px; }
+html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .req-gates .btn.cg-gbtn { min-width: 120px; min-height: 72px; padding: 0 10px 0 30px; border: 0 !important; border-image: none; box-shadow: none; border-radius: 0; background: var(--gp-n) center / 100% 100% no-repeat !important; color: var(--ivory) !important; font-weight: 700; }
+html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .req-gates .btn.cg-gbtn.on { background-image: var(--gp-s) !important; color: var(--gold2) !important; }
+html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .req-gates .btn.cg-gbtn[disabled] { opacity: 0.45; }
+.req-gates .cg-gbtn.g-red { --gp-n: var(--asset-v11-day12-gate-pick-red-normal); --gp-s: var(--asset-v11-day12-gate-pick-red-selected); }
+.req-gates .cg-gbtn.g-blue { --gp-n: var(--asset-v11-day12-gate-pick-blue-normal); --gp-s: var(--asset-v11-day12-gate-pick-blue-selected); }
+.req-gates .cg-gbtn.g-white { --gp-n: var(--asset-v11-day12-gate-pick-white-normal); --gp-s: var(--asset-v11-day12-gate-pick-white-selected); }
