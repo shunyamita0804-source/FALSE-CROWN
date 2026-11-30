@@ -23,17 +23,15 @@ const DO: NpcId = 'npc_08_dojima';
 const AS: NpcId = 'npc_09_asahina';
 
 describe('能力の基準（本人の決定 2026-11-28）', () => {
-  it('通常の NPC は 5 能力の合計 35、運 5。能力と性格の出所は npc_profiles.json だけ', () => {
+  it('能力は 1〜10。出所は npc_profiles.json だけ（2026-12-01 から本人が編集画面で自由に調整する。合計 35・運 5 は目安で、もう縛らない）', () => {
     for (const n of NPCS) {
-      expect(n.tier).toBe('normal');
-      expect(coreTotal(n.stats)).toBe(NORMAL_TOTAL);
-      expect(n.stats.luck).toBe(NORMAL_LUCK);
-      for (const k of [...CORE_ABILITIES, 'acting', 'luck'] as const) expect(n.stats[k]).toBe(PROFILES[n.id].ability[k]);
-      // 全員に得意（8 以上）があり、全部が得意な人はいない
-      const core = CORE_ABILITIES.map((k) => n.stats[k]);
-      expect(Math.max(...core)).toBeGreaterThanOrEqual(8);
-      expect(core.filter((v) => v >= 8).length).toBeLessThanOrEqual(3);
+      for (const k of [...CORE_ABILITIES, 'acting', 'luck'] as const) {
+        expect(n.stats[k]).toBe(PROFILES[n.id].ability[k]);
+        expect(n.stats[k]).toBeGreaterThanOrEqual(1);
+        expect(n.stats[k]).toBeLessThanOrEqual(10);
+      }
     }
+    void coreTotal; void NORMAL_TOTAL; void NORMAL_LUCK;
   });
 
   it('集団行動の 4 項目がある。調整役・支配と主導・自立と忠実の方向', () => {

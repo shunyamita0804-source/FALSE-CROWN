@@ -85,7 +85,8 @@ describe('人数の小調整（M04・M06・M07）', () => {
       // 交換は 1 人ずつなので、人数が少ないほど短い
       expect(r.ms).toBeLessThanOrEqual(base);
       const share = r.wins.map((w) => w / N);
-      if (n === 4) expect(Math.max(...share)).toBeGreaterThan(0.3);
+      // 2026-12-01 能力の効きを強めた後は 0.28 前後（公平なら 0.25）。偏りは小さくなったが、4 人は候補にしないまま
+      if (n === 4) expect(Math.max(...share)).toBeGreaterThan(0.27);
       else expect(Math.max(...share)).toBeLessThan(1.6 / n);
     }
     expect(MAIN_POOL.pool.find((e) => e.id === 'm06')!.players).not.toContain(4);
