@@ -583,6 +583,11 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     return;
   }
   // 競技中の会場の時間：ホールのスクリーンで、競技の操作画面（相場や盤面）を開く
+  // クラウン・ハイスト（試作）：ホールの模型卓・操作卓から盤面（行動の選択）を開く
+  if (event === 'hs_board') {
+    if (G.hall) await G.hall.screen();
+    return;
+  }
   if (event === 'arena_screen' && G.hall) {
     await G.hall.screen();
     return;
