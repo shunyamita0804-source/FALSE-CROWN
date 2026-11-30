@@ -45,10 +45,10 @@ describe('大会の進行の声（オブザーバー）', () => {
     expect(AN.speaker).toBe('host_observer');
     const first = ['opening', 'tournament_open', 'rules', 'game_start', 'game_end', 'time_up', 'results', 'victory', 'prison_transfer', 'prison_start', 'elimination', 'rescue_medal', 'curfew', 'final', 'champion'];
     expect(Object.keys(AN.lines).slice(0, 15)).toEqual(first);
-    expect(Object.keys(AN.lines).length).toBe(38);
+    expect(Object.keys(AN.lines).length).toBe(39);
     for (const [k, c] of Object.entries(AN.lines)) {
       // はじめの 15 本は「番号_出来事.mp3」、2026-11-30 の収録は台本の ID（A01 など）で始まる
-      expect(c.file).toMatch(first.includes(k) ? new RegExp(`^\\d\\d_${k}\\.mp3$`) : /^[AB]\d\d_[a-z0-9_]+\.mp3$/);
+      expect(c.file).toMatch(first.includes(k) ? new RegExp(`^\\d\\d_${k}\\.mp3$`) : /^[AB]\d\d[a-z]?_[a-z0-9_]+\.mp3$/);
       expect(existsSync(`public/assets/${AN.dir}/${c.file}`)).toBe(true);
       expect(c.text.length).toBeGreaterThan(0);
       expect(Math.abs(c.lufs + 20 * Math.log10(c.gain) + 19)).toBeLessThanOrEqual(1);

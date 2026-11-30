@@ -24,10 +24,13 @@ const { chromium } = require('playwright');
     await next.tap(); await page.waitForTimeout(350);
     heard.push(await lv());
   }
-  const hostN = new Set(heard.filter((x) => /A\d\d_cer_h/.test(x))).size + 1;
+  // フェリックスの問いかけの直後は「ただし、」を外した答える形（A08b）。「ただし」版（A08）は鳴らない
+  const ri = heard.findIndex((x) => x.includes('A08b_cer_h5b_reply'));
+  check('フェリックスの問いの直後は、答える形の声（A08b）', ri > 0 && heard[ri - 1].includes('npc_10_kujo/16_ceremony') && !heard.some((x) => x.includes('A08_cer_h5b')), heard.slice(Math.max(0, ri - 1), ri + 1).join(' → '));
+  const hostN = new Set(heard.filter((x) => /A\d\d[a-z]?_cer_h/.test(x))).size + 1;
   const npcN = new Set(heard.filter((x) => /16_ceremony/.test(x))).size;
   check('進行役の 11 行すべてに声', hostN === 11, String(hostN));
-  check('参加者の合いの手の声（7 人分。ヴィクトリア・ヨウコ・ヴィクターはまだ無い）', npcN === 7, String(npcN));
+  check('参加者の合いの手の声（収録のある人の分、7 人以上）', npcN >= 7, String(npcN));
   // 監獄マッチの説明（文字の説明）：P01 を開発者メニューから
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);

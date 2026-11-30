@@ -21,7 +21,8 @@ const bg2 = () => bgUrl('opening_ceremony') ?? bgUrl('opening');
 import { button, clear, closeLayer, h, openLayer, type Child, type Layer } from './dom';
 
 /** voice：進行役の声（announcer.json のキー）。参加者の行は、その人の開会式の声（voice.json の extra.ceremony）があれば鳴らす */
-interface Line { who: 'host' | NpcId; text: string; voice?: string }
+/** answer：直前に参加者の問いかけが出る時は、こちらの言い方に替える（問いに答える形で自然につなぐ） */
+interface Line { who: 'host' | NpcId; text: string; voice?: string; answer?: { text: string; voice: string } }
 interface Stage { title: string; figure: () => Child; lines: Line[] }
 
 const art = (path: string, cls: string): HTMLElement | null => {
@@ -88,7 +89,7 @@ function stages(): Stage[] {
       lines: [
         { who: 'host', text: t('cer.h5'), voice: 'cer_h5' },
         { who: 'npc_10_kujo', text: t('cer.r5a') },
-        { who: 'host', text: t('cer.h5b'), voice: 'cer_h5b' },
+        { who: 'host', text: t('cer.h5b'), voice: 'cer_h5b', answer: { text: t('cer.h5reply'), voice: 'cer_h5b_reply' } },
       ],
     },
     {
@@ -120,6 +121,8 @@ function stages(): Stage[] {
 /** 開会式を再生する。review は手帳からの見返し（進行役の説明だけ）。skippable なら飛ばせる */
 export function ceremonyScreen(opts: { review?: boolean; skippable?: boolean } = {}): Promise<void> {
   const all = stages().map((s) => (opts.review ? { ...s, lines: s.lines.filter((l) => l.who === 'host').slice(0, 1) } : s));
+  // 参加者の問いかけの直後に来る進行役の行は、答える形の言い方に替える
+  for (const s of all) s.lines = s.lines.map((l, i) => (l.answer && i > 0 && s.lines[i - 1].who !== 'host' ? { ...l, ...l.answer } : l));
   return new Promise((resolve) => {
     let layer: Layer;
     let si = 0;
