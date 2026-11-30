@@ -1,0 +1,192 @@
+/**
+ * 生活パートのイベントの流れ（第1弾）。決まりは core/life.ts、台詞は data/life.json。
+ * - 冷蔵庫（リビングの飲料台）：品を選んで「ここで食べる」か「持っていく」
+ * - 差し入れ：会話の「話をする」から（ui/talk.ts が giftMenu を呼ぶ）
+ * - 夜の訪問：消灯後に生活棟の廊下へ出て、扉をノック（app/game.ts の knockAt から nightKnock）
+ * - トイレ・シャワーのハプニング：異性用の扉で「それでも入る」（app/game.ts）と、中で居合わせた時（tick から checkMishap）
+ * イベントの間は画面の層が時計を止める（playStory・choose はどちらも時計を止める層）。
+ */
+import { G } from './game';
+import type { StoryLine } from './game';
+import { t } from '../i18n/i18n';
+import { Sound } from '../audio/audio';
+import { choose, fade, toast } from '../ui/dom';
+import { NPC_BY_ID, fillNames, type NpcId } from '../data/characters';
+import { shortName } from '../core/state';
+import { actorsIn, placeIn } from '../world/sim';
+import { ROOMS } from '../world/maps';
+import { genderOf } from '../world/access';
+import { homeOf, isPrivateRoom } from '../world/rooms';
+import {
+  LIFE, ITEMS, applyMishap, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
+  refuseNight, takeFromFridge, type ItemId,
+} from '../core/life';
+
+type Line = { s: string; t: string; e?: string };
+
+const fillLine = (str: string): string => fillNames(str).replace(/\{player\}/g, G.state?.hero.name ?? '');
+
+function toStory(lines: Line[]): StoryLine[] {
+  return lines.map((l) => ({ speaker: l.s, text: fillLine(l.t), expr: l.e }));
+}
+
+/** 1 人の 1 行だけの台詞（表情つき） */
+const say1 = (npc: NpcId, [text, expr]: [string, string]): StoryLine => ({ speaker: text.startsWith('（') ? 'narrator' : npc, text: fillLine(text), expr });
+
+// ---------------- 冷蔵庫 ----------------
+
+export async function openFridge(): Promise<void> {
+  const s = G.state!;
+  if (s.phase === 'curfew') { await G.ui.showInspect(t('life.fridgeNight')); return; }
+  const f = fridgeOf(s);
+  const l = lifeOf(s);
+  const left = LIFE.fridgePerDay - f.taken;
+  const head = [t('life.fridgeHead', { n: Math.max(0, left), max: LIFE.fridgePerDay }), l.bag.length ? t('life.bagNow', { items: l.bag.map((b) => itemName(b.id)).join('、') }) : ''].filter(Boolean).join('\n');
+  const list = ITEMS.filter((i) => (f.stock[i.id] ?? 0) > 0);
+  if (!list.length) { await G.ui.showInspect(t('life.fridgeEmpty')); return; }
+  Sound.se('doorOpen', { volume: 0.4 });
+  const pick = await choose<ItemId | null>(t('life.fridgeTitle'), head, [
+    ...list.map((i) => {
+      const lovers = knownLovers(s, i.id).map((n) => shortName(s, n));
+      return { label: `${i.name}　×${f.stock[i.id]}`, value: i.id as ItemId | null, disabled: left <= 0, hint: lovers.length ? t('life.loversHint', { names: lovers.join('・') }) : undefined };
+    }),
+    { label: t('common.cancel'), value: null },
+  ], { cancel: null });
+  if (!pick) return;
+  const how = await choose<'eat' | 'keep' | null>(itemName(pick), t('life.howText'), [
+    { label: t('life.eat'), value: 'eat', kind: 'primary' },
+    { label: t('life.keep'), value: 'keep', disabled: l.bag.length >= LIFE.bagMax, hint: l.bag.length >= LIFE.bagMax ? t('life.bagFull', { n: LIFE.bagMax }) : undefined },
+    { label: t('common.cancel'), value: null },
+  ], { cancel: null });
+  if (!how) return;
+  const r = takeFromFridge(s, pick, how === 'keep');
+  if (r !== 'ok') { toast(t(`life.take.${r}`, { n: LIFE.bagMax }), 'info', 2600); return; }
+  Sound.se('confirm');
+  if (how === 'keep') {
+    toast(t('life.kept', { item: itemName(pick) }), 'good', 2600);
+    G.save();
+    return;
+  }
+  // その場で食べる：近くにいる人が大好きなら、ひと言で好みが分かる
+  await G.ui.showInspect(eatText(pick));
+  const here = actorsIn(s, s.actors.hero.pos.room).map((a) => a.id).filter((id): id is NpcId => id !== 'hero' && s.actors[id].alive);
+  const hint = eatHint(s, pick, here);
+  if (hint) await G.ui.playStory([{ speaker: hint.npc, text: fillLine(hint.text), expr: 'smile' }]);
+  G.save();
+}
+
+// ---------------- 差し入れ ----------------
+
+/** 会話の中で差し入れを渡す。返すのは相手の台詞と表情（渡さなかったら null） */
+export async function giftMenu(npc: NpcId): Promise<{ text: string; expr: string } | null> {
+  const s = G.state!;
+  const l = lifeOf(s);
+  if (!l.bag.length) return null;
+  const pick = await choose<ItemId | null>(t('life.giftTitle'), t('life.giftText', { name: shortName(s, npc) }), [
+    ...l.bag.map((b) => ({ label: itemName(b.id), value: b.id as ItemId | null })),
+    { label: t('common.cancel'), value: null },
+  ], { cancel: null, pauses: false });
+  if (!pick) return null;
+  const r = giveItem(s, npc, pick);
+  if (!r) return null;
+  Sound.se(r.taste === 'love' ? 'confirm' : 'select');
+  G.save();
+  return { text: fillLine(r.text), expr: r.expr };
+}
+
+// ---------------- 夜の訪問 ----------------
+
+/** 消灯後に、生活棟の個室の扉を叩いた。入れてくれたら夜の話をして、朝を迎える */
+export async function nightKnock(owner: NpcId, room: string): Promise<void> {
+  const s = G.state!;
+  Sound.knock();
+  await new Promise((r) => setTimeout(r, 900));
+  if (G.state !== s) return;
+  const v = nightVerdict(s, owner);
+  if (!v.ok) {
+    if (v.why === 'done') { toast(t('life.nightDone'), 'info', 2600); return; }
+    if (v.why === 'again') { toast(t('life.nightAgainNo', { name: shortName(s, owner) }), 'info', 2600); return; }
+    await G.ui.playStory([say1(owner, refuseNight(s, owner))]);
+    G.save();
+    return;
+  }
+  const n = nightLines(owner);
+  // 部屋へ入る（扉の前から、相手の部屋の中へ）
+  await fade(true, 260, '');
+  placeIn(s, 'hero', room);
+  await fade(false, 260);
+  const lines: StoryLine[] = [];
+  // 持っている品があれば、最初に渡せる（夜の差し入れ）
+  let fav = v.fav;
+  const bag = lifeOf(s).bag;
+  if (bag.length && !lifeOf(s).gifted[`${s.day}:${owner}`]) {
+    const g = await giftMenu(owner);
+    if (g) {
+      fav = lifeOf(s).gifted[`${s.day}:${owner}`] === 'love';
+      lines.push(fav ? say1(owner, n.fav) : { speaker: owner, text: g.text, expr: g.expr });
+    }
+  } else if (fav) lines.push(say1(owner, n.fav));
+  let pick: { friend?: number; respect?: number } | undefined;
+  if (v.story) {
+    await G.ui.playStory([...lines, ...toStory(v.story.pre)]);
+    const opt = await choose(t('life.nightTitle', { name: shortName(s, owner) }), fillLine(v.story.q), v.story.options.map((o, i) => ({ label: o.label, value: i, kind: 'secondary' as const })), {});
+    const o = v.story.options[opt];
+    pick = { friend: o.friend, respect: o.respect };
+    await G.ui.playStory([...toStory(o.lines), ...toStory(v.story.post)]);
+  } else {
+    await G.ui.playStory([...lines, say1(owner, n.again), { speaker: 'narrator', text: t('life.nightAgainEnd') }]);
+  }
+  finishNight(s, owner, v.story, fav, pick);
+  G.save();
+  // 自分の部屋へ戻って眠る（翌朝）
+  await fade(true, 300, '');
+  placeIn(s, 'hero', homeOf(s, 'hero'));
+  await fade(false, 200);
+  G.skipFree();
+}
+
+/** 消灯後に廊下へ出られるか（生活棟の個室で寝起きしている時だけ。監獄棟は房から出られない） */
+export function nightOutAllowed(): boolean {
+  const s = G.state;
+  if (!s || s.phase !== 'curfew') return false;
+  const home = homeOf(s, 'hero');
+  return isPrivateRoom(home) && ROOMS[home]?.area === 'living' && lifeOf(s).nightDay !== s.day;
+}
+
+// ---------------- トイレ・シャワーのハプニング ----------------
+
+let mishapBusy = false;
+
+/**
+ * 主人公が異性用の部屋にいる時、その性別の人が居合わせたら反応のイベント（1 人ずつ、最大 2 人）。
+ * 終わったら前室へ追い出される。tick から毎フレーム呼ばれる（何もなければすぐ返る）。
+ */
+export function checkMishap(): void {
+  const s = G.state;
+  if (!s || mishapBusy) return;
+  const room = s.actors.hero.pos.room;
+  const def = ROOMS[room];
+  if (!def?.gender || def.gender === genderOf(s, 'hero')) return;
+  const present = actorsIn(s, room).map((a) => a.id).filter((id): id is NpcId => id !== 'hero' && s.actors[id].alive && NPC_BY_ID[id as NpcId]?.gender === def.gender);
+  const who = mishapTargets(s, room, present).slice(0, 2);
+  if (!who.length) return;
+  mishapBusy = true;
+  void (async () => {
+    try {
+      const shower = /shower/.test(room);
+      Sound.se('notice');
+      const lines: StoryLine[] = [];
+      for (const n of who) lines.push(...toStory(applyMishap(s, room, n, shower, present).lines));
+      await G.ui.playStory(lines);
+      // 前室へ出される
+      const out = def.doors[0]?.to;
+      await fade(true, 200, '');
+      if (out) placeIn(s, 'hero', out);
+      await fade(false, 200);
+      toast(t('life.mishapOut'), 'bad', 2600);
+      G.save();
+    } finally {
+      mishapBusy = false;
+    }
+  })();
+}

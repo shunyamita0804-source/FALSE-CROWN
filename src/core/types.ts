@@ -251,6 +251,8 @@ export interface GameState {
   /** トイレの個室の利用（world/toilet.ts。鍵は 部屋:個室）と、NPC のトイレの用事の段階。古いセーブには無い */
   toilets?: Record<string, import('../world/toilet').CubicleUse>;
   toiletVisits?: Partial<Record<CharId, import('../world/toilet').ToiletVisit>>;
+  /** 生活パートのイベント（冷蔵庫・差し入れ・夜の訪問・ハプニング。core/life.ts）。古いセーブには無い */
+  life?: import('./life').LifeState;
   /** プレイヤー向けの通知ログ */
   log: { t: number; day: number; text: string; kind?: string }[];
   /** 席の予約（world/seats.ts。鍵は seatKey(部屋, 席)、値は取っている人）。古いセーブには無い */

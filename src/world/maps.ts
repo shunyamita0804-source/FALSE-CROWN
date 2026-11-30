@@ -490,7 +490,11 @@ const ROOMS_SRC: RoomSrc[] = [
     inspects: [
       // 観戦のスクリーン（背景の 910×233 の画面）。調べると速報の窓（拡大）を開く
       {id:'living_monitor',x:42,y:6,text:'',event:'living_monitor',area:[35,1,49,5]},
-      {id:'dining_buffet',x:13,y:6,text:'配膳台には温かい料理が並ぶ。好きな時間に食べられるようだ。奥は厨房で、台の向こうへは入れない。',event:'dining_meal',area:[9,4,27,5]},
+      // 配膳台（左）と飲料台の冷蔵庫（中）。返却台（右）は配膳台と同じ食事の入口（2026-11-30 冷蔵庫を足して分けた）
+      {id:'dining_buffet',x:13,y:6,text:'配膳台には温かい料理が並ぶ。好きな時間に食べられるようだ。奥は厨房で、台の向こうへは入れない。',event:'dining_meal',area:[9,4,17,5]},
+      {id:'dining_return',x:25,y:6,text:'返却台。食べ終えた食器はここへ戻す。',event:'dining_meal',area:[24,4,27,5]},
+      // 冷蔵庫（飲料台の奥）。品は無料で 1 日 2 つまで（本人の決定 2026-11-30、core/life.ts）。冷蔵庫の絵は依頼中で、今は飲料台に印を出す
+      {id:'living_fridge',x:20,y:6,text:'',event:'fridge',area:[18,4,23,5]},
       // 生活棟の裏ゲームの錠は、談話室・書斎の完成素材（2026-11-29）で書斎の左の壁の隠し本棚へ移した。ここはふつうの本棚
       {id:'living_bookcase',x:31,y:6,mark:[2010,140],text:'壁際の本棚。小説や画集が並んでいる。',area:[30,1,32,5]},
       {id:'living_score',x:56,y:9,text:'読書席の丸机に、短い楽譜が一枚置いてある。',event:'bg_live_b',area:[56,6,57,8],layout:'two_wing'},

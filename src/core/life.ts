@@ -1,0 +1,321 @@
+/**
+ * 生活パートのイベント（第1弾、2026-11-30 本人の依頼。設計書は Claude Doc「FALSE CROWN 生活パートのイベント設計（案）」）。
+ * 画面から独立した決まりだけを置く（画面と流れは app/life.ts）。
+ *
+ * - 冷蔵庫（リビング）：品は無料で 1 日 2 つまで（本人の決定 2026-11-30）。並ぶ品は毎朝入れ替わり、NPC も好物を取っていくので早い者勝ち。
+ *   取った品は「ここで食べる」か「持っていく」（持てるのは 2 つまで。ケーキと果物はその日のうちに傷む）。
+ * - 差し入れ：「話をする」の中で渡す。1 人に 1 日 1 回。好み（大好き・好き・ふつう・苦手）で友好度が変わる。
+ *   ピースを渡しても友好度は上がらない決まり（2026-11-30）とそろえて、仲を深めるのは「相手を知ること」にする。
+ * - 夜の訪問：消灯後、生活棟の廊下までは出られる。友好度が足りる人の扉をノックすると入れてくれて、夜の話になる。1 晩に 1 人。
+ * - トイレ・シャワーのハプニング：異性用に入って、中にその性別の人がいた（後から来た）時。反応は人ごとに違う。
+ * - 生活のイベントで動く友好度は、1 人あたり 1 日 LIFE.dailyCap まで（生活だけで 100 に届かせない。競技の約束や同盟が主）。
+ * 主人公への補正は無い。条件はすべて関係と性格と好みで決まり、脱落した人のイベントは消えるだけ。
+ */
+import lifeJson from '../data/life.json';
+import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
+import { Rng } from './rng';
+import { addRespect, addFriend, friendOf } from './friendship';
+import { allied, aliveNpcs } from './state';
+import { clockMinutes, CLOCK } from './clock';
+import type { GameState } from './types';
+
+/** 調整値（仮の値。設計書の 8 章） */
+export const LIFE = {
+  /** 冷蔵庫から 1 日に取れる数 */
+  fridgePerDay: 2,
+  /** 持ち歩ける数 */
+  bagMax: 2,
+  /** 冷蔵庫に毎朝並ぶ品の種類 */
+  stockKinds: 8,
+  /** 差し入れの友好度：大好き・好き・ふつう・苦手 */
+  gift: { love: 6, like: 3, normal: 1, dislike: 0 },
+  /** 夜の話（初めての話）と、2 回目以降の短い夜の話 */
+  night: { story: 5, again: 2, fav: 3 },
+  /** 夜に入れてくれる友好度（同盟の仲間、その日に大好きな物をもらった、夜更かしの人、情の深い人で下がる） */
+  nightMin: 50,
+  nightAlly: 40,
+  nightFavBonus: 10,
+  nightOwlBonus: 10,
+  nightWarmBonus: 5,
+  /** 生活のイベントで 1 人あたり 1 日に動く友好度の上限（上がる方だけ） */
+  dailyCap: 12,
+  /** シャワーはトイレより重い */
+  showerScale: 1.5,
+  /** 噂を聞いた同性の参加者の友好度 */
+  gossip: -2,
+  /** 謝った時に戻る割合 */
+  sorryBack: 0.5,
+} as const;
+
+export type ItemId = 'beer' | 'wine' | 'whisky' | 'snacks' | 'cake' | 'pudding' | 'chocolate' | 'chips' | 'dorayaki' | 'fruit' | 'coffee' | 'energy';
+export type Taste = 'love' | 'like' | 'normal' | 'dislike';
+type Line = { s: string; t: string; e?: string };
+interface ItemDef { id: ItemId; name: string; alcohol?: boolean; perish?: boolean }
+interface NightStory { id: string; min: number; pre: Line[]; q: string; options: { label: string; friend?: number; respect?: number; lines: Line[] }[]; post: Line[] }
+interface Person {
+  love: ItemId[]; like: ItemId[]; dislike: ItemId[];
+  gift: Record<Taste, [string, string]>;
+  hint: string;
+  night: { owl?: boolean; early?: boolean; refuse: [string, string]; again: [string, string]; fav: [string, string]; stories: NightStory[] };
+}
+interface Mishap { lines: Line[]; friend: number; respect: number; gossip?: boolean; sorry: [string, string] }
+
+const DATA = lifeJson as unknown as { items: ItemDef[]; eatText: Record<ItemId, string>; people: Partial<Record<NpcId, Person>>; mishap: Partial<Record<NpcId, Mishap>> & { note?: string } };
+export const ITEMS: ItemDef[] = DATA.items;
+const ITEM_BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i])) as Record<ItemId, ItemDef>;
+export const itemDef = (id: ItemId): ItemDef => ITEM_BY_ID[id];
+export const itemName = (id: ItemId): string => ITEM_BY_ID[id]?.name ?? id;
+export const eatText = (id: ItemId): string => DATA.eatText[id] ?? '';
+export const personOf = (npc: NpcId): Person | undefined => DATA.people[npc];
+export const mishapOf = (npc: NpcId): Mishap | undefined => DATA.mishap[npc];
+
+export interface LifeState {
+  /** 持っている品（取った日。傷む品はその日のうち） */
+  bag: { id: ItemId; day: number }[];
+  /** 冷蔵庫：その日の在庫と、主人公がその日に取った数 */
+  fridge?: { day: number; stock: Partial<Record<ItemId, number>>; taken: number; npcTook: string[] };
+  /** 主人公が知った好み（人 → 品 → 好み） */
+  known: Partial<Record<NpcId, Partial<Record<ItemId, Taste>>>>;
+  /** 差し入れ（`日:人` → 好み） */
+  gifted: Record<string, Taste>;
+  /** 夜の訪問をした日 */
+  nightDay?: number;
+  /** その夜に断られた人（同じ夜に 2 度叩かない） */
+  nightRefused?: { day: number; ids: NpcId[] };
+  /** ハプニングでまだ謝っていない人（人 → 失った友好度） */
+  mishaps: Partial<Record<NpcId, { lost: number; day: number; count: number }>>;
+  /** ハプニングを起こした回数（謝っても消えない） */
+  mishapCount?: Partial<Record<NpcId, number>>;
+  /** ハプニングのその場の反応を済ませた（`日:部屋:人`） */
+  mishapSeen: string[];
+  /** 1 日に生活で上がった友好度（`日:人` → 量） */
+  gain: Record<string, number>;
+}
+
+export function lifeOf(s: GameState): LifeState {
+  s.life ??= { bag: [], known: {}, gifted: {}, mishaps: {}, mishapSeen: [], gain: {} };
+  const l = s.life;
+  l.bag ??= []; l.known ??= {}; l.gifted ??= {}; l.mishaps ??= {}; l.mishapSeen ??= []; l.gain ??= {};
+  // 傷む品は、取った日を過ぎたら捨てる
+  l.bag = l.bag.filter((b) => !(ITEM_BY_ID[b.id]?.perish && b.day < s.day));
+  return l;
+}
+
+/** 生活のイベントで友好度を動かす（上がる方は 1 日の上限まで）。実際に動いた量 */
+export function lifeFriend(s: GameState, npc: NpcId, delta: number, key?: string): number {
+  if (!delta) return 0;
+  const l = lifeOf(s);
+  const k = `${s.day}:${npc}`;
+  let d = delta;
+  if (d > 0) d = Math.max(0, Math.min(d, LIFE.dailyCap - (l.gain[k] ?? 0)));
+  if (!d) return 0;
+  const moved = addFriend(s, 'hero', npc, d, key);
+  if (moved > 0) l.gain[k] = (l.gain[k] ?? 0) + moved;
+  return moved;
+}
+
+/** その人の、その品の好み */
+export function tasteOf(npc: NpcId, item: ItemId): Taste {
+  const p = DATA.people[npc];
+  if (!p) return 'normal';
+  if (p.love.includes(item)) return 'love';
+  if (p.like.includes(item)) return 'like';
+  if (p.dislike.includes(item)) return 'dislike';
+  return 'normal';
+}
+
+export function learnTaste(s: GameState, npc: NpcId, item: ItemId, taste = tasteOf(npc, item)): void {
+  const l = lifeOf(s);
+  (l.known[npc] ??= {})[item] = taste;
+}
+
+/** 主人公が知っている、その品を大好きな人（冷蔵庫の一覧に出す） */
+export function knownLovers(s: GameState, item: ItemId): NpcId[] {
+  const l = lifeOf(s);
+  return aliveNpcs(s).filter((n) => l.known[n]?.[item] === 'love');
+}
+
+// ---------------- 冷蔵庫 ----------------
+
+/** その日の冷蔵庫（毎朝入れ替わる。乱数は大会の種と日付で決まるので、読み込み直しても同じ） */
+export function fridgeOf(s: GameState): NonNullable<LifeState['fridge']> {
+  const l = lifeOf(s);
+  if (!l.fridge || l.fridge.day !== s.day) {
+    const rng = Rng.derive(s.seed, `fridge:${s.day}`);
+    const ids = rng.shuffle(ITEMS.map((i) => i.id));
+    const stock: Partial<Record<ItemId, number>> = {};
+    for (const id of ids.slice(0, LIFE.stockKinds)) stock[id] = rng.chance(0.4) ? 2 : 1;
+    l.fridge = { day: s.day, stock, taken: 0, npcTook: [] };
+  }
+  npcTakes(s, l.fridge);
+  return l.fridge;
+}
+
+/**
+ * NPC も好物を取っていく：その日の好物（大好き→好き）の 1 品を、決まった時刻（人と日で決まる）を過ぎたら 1 つ減らす。
+ * 夜更かしの人は夜に取る（ヴィクターの晩酌など）。生活棟にいる人だけ。
+ */
+function npcTakes(s: GameState, f: NonNullable<LifeState['fridge']>): void {
+  const now = clockMinutes(s);
+  for (const npc of aliveNpcs(s)) {
+    const key = `${npc}`;
+    if (f.npcTook.includes(key) || s.actors[npc].house === 'prison') continue;
+    const p = DATA.people[npc];
+    if (!p) continue;
+    const rng = Rng.derive(s.seed, `fridge:${s.day}:${npc}`);
+    if (!rng.chance(0.55)) { f.npcTook.push(key); continue; }
+    const at = p.night.owl ? CLOCK.dinner + rng.int(0, 90) : CLOCK.breakfast + rng.int(0, 11 * 60);
+    if (now < at && s.phase !== 'curfew') continue;
+    f.npcTook.push(key);
+    const want = [...p.love, ...p.like].find((id) => (f.stock[id] ?? 0) > 0);
+    if (want) f.stock[want] = (f.stock[want] ?? 0) - 1;
+  }
+}
+
+export type TakeResult = 'ok' | 'empty' | 'limit' | 'full';
+
+/** 冷蔵庫から 1 つ取る（持っていく時は袋に入れる。その場で食べる時は入れない） */
+export function takeFromFridge(s: GameState, id: ItemId, keep: boolean): TakeResult {
+  const f = fridgeOf(s);
+  const l = lifeOf(s);
+  if ((f.stock[id] ?? 0) <= 0) return 'empty';
+  if (f.taken >= LIFE.fridgePerDay) return 'limit';
+  if (keep && l.bag.length >= LIFE.bagMax) return 'full';
+  f.stock[id] = (f.stock[id] ?? 0) - 1;
+  f.taken += 1;
+  if (keep) l.bag.push({ id, day: s.day });
+  return 'ok';
+}
+
+/** その場で食べた：同じ部屋にいて、その品が大好きな人が 1 人いれば、ひと言で好みが分かる */
+export function eatHint(s: GameState, id: ItemId, here: NpcId[]): { npc: NpcId; text: string } | null {
+  const l = lifeOf(s);
+  const who = here.find((n) => tasteOf(n, id) === 'love' && l.known[n]?.[id] !== 'love');
+  if (!who) return null;
+  learnTaste(s, who, id, 'love');
+  return { npc: who, text: DATA.people[who]!.hint.replace('{item}', itemName(id)) };
+}
+
+// ---------------- 差し入れ ----------------
+
+export const giftKey = (s: GameState, npc: NpcId) => `${s.day}:${npc}`;
+export const canGift = (s: GameState, npc: NpcId): boolean => lifeOf(s).bag.length > 0 && !lifeOf(s).gifted[giftKey(s, npc)] && !!DATA.people[npc];
+
+/** 差し入れを渡す。品は袋から出る。返すのは好み・台詞・表情・動いた友好度 */
+export function giveItem(s: GameState, npc: NpcId, id: ItemId): { taste: Taste; text: string; expr: string; delta: number } | null {
+  const l = lifeOf(s);
+  const p = DATA.people[npc];
+  const i = l.bag.findIndex((b) => b.id === id);
+  if (!p || i < 0 || l.gifted[giftKey(s, npc)]) return null;
+  l.bag.splice(i, 1);
+  const taste = tasteOf(npc, id);
+  l.gifted[giftKey(s, npc)] = taste;
+  learnTaste(s, npc, id, taste);
+  const delta = lifeFriend(s, npc, LIFE.gift[taste], `lifeGift:d${s.day}`);
+  const [text, expr] = p.gift[taste];
+  return { taste, text: text.replace('{item}', itemName(id)), expr, delta };
+}
+
+// ---------------- 夜の訪問 ----------------
+
+const warmth = (npc: NpcId): number => {
+  const pe = NPC_BY_ID[npc]?.personality;
+  return pe ? (pe.loyalty + pe.morality) / 2 : 50;
+};
+
+/** 夜に入れてくれるのに要る友好度（性格で上下する。裏の性格が入ったら、情の深さ・疑い深さをここにつなぐ） */
+export function nightNeed(s: GameState, npc: NpcId): number {
+  const p = DATA.people[npc];
+  let need: number = allied(s, 'hero', npc) ? LIFE.nightAlly : LIFE.nightMin;
+  if (lifeOf(s).gifted[giftKey(s, npc)] === 'love') need -= LIFE.nightFavBonus;
+  if (p?.night.owl) need -= LIFE.nightOwlBonus;
+  if (warmth(npc) >= 80) need -= LIFE.nightWarmBonus;
+  return need;
+}
+
+export type NightVerdict = { ok: true; story: NightStory | null; fav: boolean } | { ok: false; why: 'friend' | 'done' | 'again' };
+
+/** 消灯後に、その人の扉を叩いた時の判断 */
+export function nightVerdict(s: GameState, npc: NpcId): NightVerdict {
+  const l = lifeOf(s);
+  if (l.nightDay === s.day) return { ok: false, why: 'done' };
+  if (l.nightRefused?.day === s.day && l.nightRefused.ids.includes(npc)) return { ok: false, why: 'again' };
+  const p = DATA.people[npc];
+  if (!p || friendOf(s, npc) < nightNeed(s, npc)) return { ok: false, why: 'friend' };
+  const f = friendOf(s, npc);
+  const story = p.night.stories.find((x) => !s.seen.includes(x.id) && f >= x.min) ?? null;
+  return { ok: true, story, fav: l.gifted[giftKey(s, npc)] === 'love' };
+}
+
+export function refuseNight(s: GameState, npc: NpcId): [string, string] {
+  const l = lifeOf(s);
+  if (l.nightRefused?.day !== s.day) l.nightRefused = { day: s.day, ids: [] };
+  if (!l.nightRefused.ids.includes(npc)) l.nightRefused.ids.push(npc);
+  return DATA.people[npc]?.night.refuse ?? ['……。', 'normal'];
+}
+
+export const nightLines = (npc: NpcId) => DATA.people[npc]!.night;
+
+/** 夜の話を終えた：友好度と尊敬を動かし、その夜を使い切る */
+export function finishNight(s: GameState, npc: NpcId, story: NightStory | null, fav: boolean, pick?: { friend?: number; respect?: number }): number {
+  const l = lifeOf(s);
+  l.nightDay = s.day;
+  let moved = 0;
+  if (story) {
+    if (!s.seen.includes(story.id)) s.seen.push(story.id);
+    moved += lifeFriend(s, npc, LIFE.night.story + (pick?.friend ?? 0), `night:${story.id}`);
+  } else {
+    moved += lifeFriend(s, npc, LIFE.night.again, `nightAgain:d${s.day}`);
+  }
+  if (fav) moved += lifeFriend(s, npc, LIFE.night.fav, `nightFav:d${s.day}`);
+  if (pick?.respect) addRespect(s, npc, pick.respect, `nightR:${story?.id ?? s.day}`);
+  return moved;
+}
+
+// ---------------- トイレ・シャワーのハプニング ----------------
+
+/** 異性用の部屋に主人公がいて、その性別の人が居合わせた：まだ反応していない人 */
+export function mishapTargets(s: GameState, room: string, present: NpcId[]): NpcId[] {
+  const l = lifeOf(s);
+  return present.filter((n) => DATA.mishap[n] && !l.mishapSeen.includes(`${s.day}:${room}:${n}`));
+}
+
+/**
+ * ハプニングの結果を入れる。同じ人に 2 回目以降は重くなり、謝っても戻らない。
+ * 話し好き（gossip）の人なら、ほかの同性の参加者にも少し広がる（その場にいなかった人）。
+ */
+export function applyMishap(s: GameState, room: string, npc: NpcId, shower: boolean, present: NpcId[]): { lines: Line[]; delta: number; gossipTo: NpcId[] } {
+  const l = lifeOf(s);
+  const m = DATA.mishap[npc]!;
+  l.mishapSeen.push(`${s.day}:${room}:${npc}`);
+  l.mishapCount ??= {};
+  const count = (l.mishapCount[npc] ?? 0) + 1;
+  l.mishapCount[npc] = count;
+  const scale = (shower ? LIFE.showerScale : 1) * (count > 1 ? 1.5 : 1);
+  const delta = addFriend(s, 'hero', npc, Math.round(m.friend * scale), `mishap:${s.day}:${room}`);
+  if (m.respect) addRespect(s, npc, Math.round(m.respect * scale), `mishapR:${s.day}:${room}`);
+  l.mishaps[npc] = { lost: count > 1 ? 0 : -delta, day: s.day, count };
+  const gossipTo: NpcId[] = [];
+  if (m.gossip) {
+    const g = NPC_BY_ID[npc].gender;
+    for (const o of aliveNpcs(s)) {
+      if (o === npc || present.includes(o) || NPC_BY_ID[o].gender !== g) continue;
+      if (addFriend(s, 'hero', o, LIFE.gossip, `mishapG:${s.day}:${npc}`)) gossipTo.push(o);
+    }
+  }
+  return { lines: m.lines, delta, gossipTo };
+}
+
+/** まだ謝っていないハプニングがあるか（会話の「謝る」に出す） */
+export const mishapPending = (s: GameState, npc: CharId): boolean => !!lifeOf(s).mishaps[npc as NpcId];
+
+/** 謝った：1 回目のハプニングなら失った分の半分ほど戻る。2 回目以降は戻らない */
+export function sorryMishap(s: GameState, npc: NpcId): { text: string; expr: string; back: number } {
+  const l = lifeOf(s);
+  const m = DATA.mishap[npc];
+  const rec = l.mishaps[npc];
+  delete l.mishaps[npc];
+  const back = rec?.lost ? addFriend(s, 'hero', npc, Math.round(rec.lost * LIFE.sorryBack), `mishapSorry:${rec.day}`) : 0;
+  const [text, expr] = m?.sorry ?? ['……。', 'normal'];
+  return { text, expr, back };
+}

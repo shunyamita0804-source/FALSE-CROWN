@@ -12,6 +12,8 @@ import { categoryForLine, playVoice, stopVoice, voiceClip } from '../audio/voice
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
 import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
+import { canGift, lifeOf, mishapPending, sorryMishap } from '../core/life';
+import { giftMenu } from '../app/life';
 import { Sound } from '../audio/audio';
 import { buildCtx, engineOf } from '../core/runner';
 import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, nameOf, rel, rngOf, shortName, transfer } from '../core/state';
@@ -418,6 +420,8 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       if (betrayed) return `b:${betrayed.id}`;
       if (s.flags[`gatePromise:${npc}`] === 'broke' || s.flags[`gatePromise:${npc}`] === 'paidBroke') return 'gate';
       if (hasOverdueWith(s, 'hero', npc)) return 'overdue';
+      // トイレ・シャワーのハプニング（core/life.ts）
+      if (mishapPending(s, npc)) return `mishap:${lifeOf(s).mishaps[npc]?.day ?? s.day}`;
       if (rel(s, npc, 'hero').hostility >= 25) return 'cold';
       return null;
     };
@@ -451,6 +455,11 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       // 同じ件で謝れるのは 1 回だけ（何度謝っても関係は戻らない）
       if (s.flags[k]) return raw(t('topic.sorryAgain'), 'wary');
       s.flags[k] = true;
+      if (cause.startsWith('mishap:')) {
+        const r = sorryMishap(s, npc);
+        observeAttitude(s, npc, 1);
+        return raw(r.text, r.expr);
+      }
       const r = rel(s, npc, 'hero');
       const forgive = def.personality.morality / 100 * 30 + r.like / 2 - r.hostility / 2 >= 10;
       if (forgive) { adjustRel(s, npc, 'hero', { hostility: -8, trust: 2 }); observeAttitude(s, npc, 3); addFriend(s, 'hero', npc, FRIEND.gain.sorry, `sorry:${cause}`); raw(t('topic.sorryOk'), 'think'); }
@@ -485,9 +494,16 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         ...(pairMode() && personalState(s, npc).kind === 'ready' ? [{ label: t('talk.personal'), value: 'personal' }] : []),
         // リビングで、まだ食事をしていない時：この人を食事に誘う（配膳台から誘うのと同じ。2026-11-30）
         ...(!inMatch && !G.strategy && canHaveMeal(s) && mealState(s, npc) === 'ok' ? [{ label: t('mealp.talk'), value: 'meal' }] : []),
+        // 冷蔵庫から持ってきた品を渡す（1 人に 1 日 1 回。core/life.ts）
+        ...(!inMatch && !G.strategy && canGift(s, npc) ? [{ label: t('life.giftTalk'), value: 'gift' }] : []),
         { label: t('common.cancel'), value: null },
       ];
       const pick = await choose<string | null>(t('topic.title'), t('topic.text'), opts2, { cancel: null, pauses: false });
+      if (pick === 'gift') {
+        const r = await giftMenu(npc);
+        if (r) raw(r.text, r.expr);
+        return;
+      }
       if (pick === 'chat') await smalltalk();
       else if (pick === 'cheer') await encourage();
       else if (pick === 'sorry') await apologize();

@@ -245,7 +245,7 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       const who = speakerName(s, l.speaker);
       const hasPortrait = l.speaker !== 'narrator' && (l.speaker === 'host_observer' || l.speaker === 'hero' || l.speaker in NPC_BY_ID);
       portrait.style.display = hasPortrait ? '' : 'none';
-      if (hasPortrait) setBust(portrait, l.speaker, opts.expr ?? 'normal');
+      if (hasPortrait) setBust(portrait, l.speaker, l.expr ?? opts.expr ?? 'normal');
       name.style.display = who ? '' : 'none';
       name.textContent = who;
       text.className = `dlg-text${l.speaker === 'narrator' ? ' narration' : ''}`;

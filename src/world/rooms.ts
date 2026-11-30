@@ -121,8 +121,9 @@ export function roomTitle(state: GameState, roomId: string): string {
 
 /** 主人公がその扉を叩けるか（他の参加者に割り当てられた個室で、まだ招かれていない時） */
 export function knockable(state: GameState, roomId: string): boolean {
-  if (state.phase === 'curfew') return false;
   const owner = ownerOfRoom(state, roomId);
+  // 消灯後は、廊下にいる主人公が叩ける（夜の訪問。core/life.ts）
+  if (state.phase === 'curfew') return !!owner && owner !== 'hero' && state.actors.hero.pos.room !== roomId;
   if (!owner || owner === 'hero') return false;
   const inv = (state as GameState & { invites?: { host: CharId; guest: CharId; until: number }[] }).invites;
   return !inv?.some((i) => i.host === owner && i.guest === 'hero' && i.until > state.simTime);
