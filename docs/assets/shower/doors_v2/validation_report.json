@@ -1,0 +1,27 @@
+{
+  "leaf_size": [
+    166,
+    222
+  ],
+  "leaf_fully_opaque": true,
+  "closed_pixels_equal_master": {
+    "1": true,
+    "2": true
+  },
+  "open_hidden_by_existing_wall": {
+    "1": true,
+    "2": true
+  },
+  "closed_vs_moving_endpoint_equal": {
+    "1": true,
+    "2": true
+  },
+  "open_vs_moving_endpoint_equal": {
+    "1": true,
+    "2": true
+  },
+  "source_background_foregrounds_modified": false,
+  "character_preview": "not performed: official sprites not present in request archive",
+  "actual_engine_tested": false,
+  "device_tested": false
+}

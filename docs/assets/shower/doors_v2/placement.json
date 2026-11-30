@@ -1,0 +1,185 @@
+{
+  "schema": "FALSE_CROWN.shower_doors.patch.v2",
+  "room_id": "shower_interior",
+  "size": [
+    1280,
+    720
+  ],
+  "character_scale": 0.65,
+  "applies_to": [
+    "life_shower_male",
+    "life_shower_female"
+  ],
+  "delivery_mode": "door_assets_only_patch",
+  "background": "existing:shower_interior.png",
+  "foreground": [
+    {
+      "image": "existing:cubicle_wall_foreground.png",
+      "position": [
+        0,
+        0
+      ],
+      "render_order": 200
+    },
+    {
+      "image": "existing:exit_wall_foreground.png",
+      "position": [
+        0,
+        0
+      ],
+      "render_order": 500
+    }
+  ],
+  "objects": [
+    {
+      "id": "cubicle_1",
+      "kind": "door",
+      "images": {
+        "closed": "assets/parts/cubicle_1_door_closed.png",
+        "open": "assets/parts/cubicle_1_door_open.png"
+      },
+      "position": [
+        0,
+        0
+      ],
+      "canvas": [
+        1280,
+        720
+      ],
+      "leaf_image": "assets/parts/pocket_door_leaf.png",
+      "leaf_size": [
+        166,
+        222
+      ],
+      "closed_leaf_position": [
+        375,
+        60
+      ],
+      "open_leaf_position": [
+        205,
+        60
+      ],
+      "slide_vector": [
+        -170,
+        0
+      ],
+      "animation_duration_seconds": 0.6,
+      "opening_progress": "0_closed_1_open",
+      "animation_rule": "draw only leaf at closed_leaf_position + progress * slide_vector; do not draw state images simultaneously",
+      "render_order": 150,
+      "required_foreground": "existing:cubicle_wall_foreground.png",
+      "foreground_render_order": 200,
+      "closed_collision_rect": [
+        375,
+        274,
+        166,
+        12
+      ],
+      "collider": [
+        [
+          375,
+          274
+        ],
+        [
+          541,
+          274
+        ],
+        [
+          541,
+          286
+        ],
+        [
+          375,
+          286
+        ]
+      ],
+      "collider_when_open": [],
+      "moving_collision_policy": "reserve_entire_threshold_until_fully_open; no actor crossing_while_moving",
+      "inspect_point": [
+        460,
+        350
+      ],
+      "open_state_contains_hidden_leaf": true
+    },
+    {
+      "id": "cubicle_2",
+      "kind": "door",
+      "images": {
+        "closed": "assets/parts/cubicle_2_door_closed.png",
+        "open": "assets/parts/cubicle_2_door_open.png"
+      },
+      "position": [
+        0,
+        0
+      ],
+      "canvas": [
+        1280,
+        720
+      ],
+      "leaf_image": "assets/parts/pocket_door_leaf.png",
+      "leaf_size": [
+        166,
+        222
+      ],
+      "closed_leaf_position": [
+        740,
+        60
+      ],
+      "open_leaf_position": [
+        570,
+        60
+      ],
+      "slide_vector": [
+        -170,
+        0
+      ],
+      "animation_duration_seconds": 0.6,
+      "opening_progress": "0_closed_1_open",
+      "animation_rule": "draw only leaf at closed_leaf_position + progress * slide_vector; do not draw state images simultaneously",
+      "render_order": 150,
+      "required_foreground": "existing:cubicle_wall_foreground.png",
+      "foreground_render_order": 200,
+      "closed_collision_rect": [
+        740,
+        274,
+        166,
+        12
+      ],
+      "collider": [
+        [
+          740,
+          274
+        ],
+        [
+          906,
+          274
+        ],
+        [
+          906,
+          286
+        ],
+        [
+          740,
+          286
+        ]
+      ],
+      "collider_when_open": [],
+      "moving_collision_policy": "reserve_entire_threshold_until_fully_open; no actor crossing_while_moving",
+      "inspect_point": [
+        825,
+        350
+      ],
+      "open_state_contains_hidden_leaf": true
+    }
+  ],
+  "unchanged": [
+    "background",
+    "foreground_4_images",
+    "navigation",
+    "entrances",
+    "use_flow",
+    "occupancy_indicators"
+  ],
+  "external_reference_prefix": "existing: means reuse the currently adopted image, not an included file",
+  "wide_background_rule": "for 1680-wide view keep current engine world/camera offset; do not resize these assets"
+}
