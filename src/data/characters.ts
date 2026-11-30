@@ -4,6 +4,7 @@
  * 表示名（姓名・呼び名・読み）は npc_names.json に分けてある。内部ID は名前を変えても変えない（docs/npc_rename.md）。
  */
 import profilesJson from './npc_profiles.json';
+import hiddenJson from './npc_hidden.json';
 import namesJson from './npc_names.json';
 import { getLang } from '../i18n/i18n';
 
@@ -52,6 +53,19 @@ export interface Personality {
   initiative: number;
   /** 追従性：信頼や実績のある相手の提案に乗りやすい */
   followership: number;
+  // ---- 裏の性格（2026-11-30、npc_hidden.json の 1〜10 を 0〜100 にしたもの。プレイヤーには見せない）----
+  /** 素直さ：聞かれたら本心を言い、言った通りに動く */
+  honesty: number;
+  /** 腹黒さ：嘘・誘導・偽の噂・裏切りを計算に入れる */
+  scheming: number;
+  /** 合理性：損得で決める（情・仲より得点。迷いの揺れも小さい） */
+  rational: number;
+  /** 情の深さ：友好度に流される度合い */
+  warmth: number;
+  /** 尊敬されたい：強い動きで一目置かれたい */
+  pride: number;
+  /** 疑い深さ：人の話をうのみにしない。仲は行動で深まる */
+  suspicion: number;
 }
 
 export interface Palette {
@@ -229,6 +243,7 @@ interface ProfileJson {
   id: string;
   tier?: 'normal' | 'strong';
   ability: Stats;
+  /** 読み込み時に npc_hidden.json から作る（JSON には書かない） */
   personality: { greed: number; loyalty: number; ambition: number; morality: number; risk: number; exploration: number; dominance: number; independence: number; initiative: number; followership: number };
   basePrices: { ALLIANCE: number; SELL_INFO: number; RECRUIT: number; PLAN: number };
   secretDay: number;
@@ -241,11 +256,36 @@ interface ProfileJson {
 export const PROFILE_VERSION = (profilesJson as { version: number }).version;
 export const PROFILES: Record<string, ProfileJson> = Object.fromEntries((profilesJson as unknown as { profiles: ProfileJson[] }).profiles.map((p) => [p.id, p]));
 
+// ---------------- 裏の性格（1〜10、本人が編集する表） ----------------
+
+export const HIDDEN_KEYS = ['honesty', 'promise', 'scheming', 'rational', 'ambition', 'risk', 'greed', 'suspicion', 'warmth', 'pride', 'initiative', 'dominance', 'independence', 'followership', 'explore'] as const;
+export type HiddenKey = (typeof HIDDEN_KEYS)[number];
+export type Hidden = Record<HiddenKey, number>;
+export const HIDDEN_TRAITS = (hiddenJson as unknown as { traits: { key: HiddenKey; label: string; help: string; group: string }[] }).traits;
+export const HIDDEN: Record<string, Hidden> = (hiddenJson as unknown as { characters: Record<string, Hidden> }).characters;
+
+/** 1〜10 の裏の性格から、判断に使う 0〜100 の人格値を作る。道徳は「素直さ」と「腹黒さの逆」の平均、忠誠は「約束を守る」 */
+export function hiddenToPersonality(h: Hidden): Personality {
+  const c = (v: number) => Math.max(1, Math.min(10, Math.round(v))) * 10;
+  return {
+    greed: c(h.greed), loyalty: c(h.promise), ambition: c(h.ambition), morality: Math.round((c(h.honesty) + (110 - c(h.scheming))) / 2),
+    risk: c(h.risk), explore: c(h.explore), dominance: c(h.dominance), independence: c(h.independence), initiative: c(h.initiative), followership: c(h.followership),
+    honesty: c(h.honesty), scheming: c(h.scheming), rational: c(h.rational), warmth: c(h.warmth), pride: c(h.pride), suspicion: c(h.suspicion),
+  };
+}
+
+/** 主人公の代わりに CPU が動く時・知らない相手の人格（全部まんなか） */
+export const NEUTRAL_PERSONALITY: Personality = hiddenToPersonality(Object.fromEntries(HIDDEN_KEYS.map((k) => [k, 5])) as Hidden);
+
 export const NPCS: CharacterDef[] = BASE.map((b) => {
   const p = PROFILES[b.id];
   if (!p) throw new Error(`npc_profiles.json に ${b.id} がない`);
-  const { exploration, ...per } = p.personality;
-  const def = { ...b, tier: p.tier ?? 'normal', stats: { ...p.ability }, personality: { ...per, explore: exploration } } as CharacterDef;
+  const h = HIDDEN[b.id];
+  if (!h) throw new Error(`npc_hidden.json に ${b.id} がない`);
+  const personality = hiddenToPersonality(h);
+  const { explore, greed, loyalty, ambition, morality, risk, dominance, independence, initiative, followership } = personality;
+  p.personality = { greed, loyalty, ambition, morality, risk, exploration: explore, dominance, independence, initiative, followership };
+  const def = { ...b, tier: p.tier ?? 'normal', stats: { ...p.ability }, personality } as CharacterDef;
   for (const k of ['name', 'short', 'kana'] as const) {
     Object.defineProperty(def, k, { get: () => displayName(b.id)[k], enumerable: true });
   }

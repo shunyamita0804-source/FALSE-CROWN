@@ -35,6 +35,11 @@ export const BONDS = {
   requestPay: { intro: 1, recruit: 2 } as Record<RequestKind, number>,
   /** 成功報酬を払えなかった時の、引き受けた人からの信用の低下（1 回） */
   unpaidTrust: -10,
+  /** 引き抜きで上乗せできるピースの上限（2026-11-30 本人：固い同盟でも大きく払えば崩せる余地を残す） */
+  poachMax: 10,
+  /** 同盟が続いた日数で固くなる分（1 日あたり、上限）。情の深い人ほど固くなる */
+  poachAgePerDay: 0.12,
+  poachAgeMax: 0.9,
 };
 
 // ---------------- 型 ----------------
@@ -233,24 +238,33 @@ export interface PoachVerdict { accept: boolean; reason: 'ok' | 'never' | 'loyal
 
 /**
  * 主人公が、別の同盟にいる人を自分の側へ引き抜けるか（本人の要望 2026-11-30）。
- * 友好度・尊敬・今の仲間との仲・性格（忠誠・自立・欲）・上乗せのピースで決まる。乱数なし。
- * 約束を守る人（keepsContracts）と友人を裏切らない人（refuseBetrayFriends）は、どれだけ積まれても応じない。
+ * 友好度・尊敬・今の仲間との仲・同盟の長さ・裏の性格・上乗せのピース（0〜10）で決まる。乱数なし。
+ * 0% の人は作らない（本人 2026-11-30「組めない人もいるけど可能性 0% じゃない」）：
+ * - 欲の強い人・合理的な人はピースや主人公の強さで動く。長く続いた同盟ほど固く、10 個積んでやっと、という所まで上がる
+ * - 原則の人（素直さ 9 以上かつ約束を守る 8 以上、または仲間を売らない・約束を必ず守る人）にはピースがほとんど効かない。
+ *   代わりの逃げ道は「今の仲間との仲が壊れた時」（仲間に裏切られた・約束を破られた）と「主人公との友好度がとても高い時」
  */
 export function poachVerdict(s: GameState, npc: CharId, pay: number): PoachVerdict {
   const def = NPC_BY_ID[npc as NpcId];
   const cur = allianceOf(s, npc);
   if (!def || !cur || cur.members.includes('hero')) return { accept: false, reason: 'loyal' };
-  if (def.rules.keepsContracts || def.rules.refuseBetrayFriends) return { accept: false, reason: 'never' };
   const r = rel(s, npc, 'hero');
   if (r.hostility >= 40 || r.wary >= 70) return { accept: false, reason: 'hostile' };
   const mates = cur.members.filter((m) => m !== npc);
   const bond = mates.reduce((sum, m) => { const x = rel(s, npc, m); return sum + (x.trust + x.like - x.wary) / 100; }, 0) / Math.max(1, mates.length);
   const per = def.personality;
+  const pct = (x: number) => x / 100;
+  const principled = (per.honesty >= 90 && per.loyalty >= 80) || !!def.rules.keepsContracts || !!def.rules.refuseBetrayFriends;
   const greed = (per.greed - 50) / 100 + (def.rules.profitFirst ? 0.4 : 0);
-  const v = friendWeight(s, npc, 'hero') * 0.9 + respectWeight(s, npc) * 0.5 + (perceivedStrength(s, 'hero') - 0.45) * 1.2
-    - bond * 0.9 - (per.loyalty - 50) / 45 - (per.morality - 50) / 120 + (per.independence - 50) / 120
-    + pay * (0.3 + Math.max(0, greed) * 0.5) - 0.35;
-  return v >= 0 ? { accept: true, reason: 'ok' } : { accept: false, reason: 'loyal' };
+  // 同盟が続いた日数で固くなる（情の深い人ほど）
+  const age = Math.min(BONDS.poachAgeMax, Math.max(0, s.day - cur.day) * BONDS.poachAgePerDay) * (0.5 + pct(per.warmth));
+  const perPiece = principled ? 0.04 : 0.12 + Math.max(0, greed) * 0.35 + pct(per.rational) * 0.08;
+  const v = friendWeight(s, npc, 'hero') * (0.5 + pct(per.warmth) * 0.8) + respectWeight(s, npc) * (0.3 + pct(per.pride) * 0.4)
+    + (perceivedStrength(s, 'hero') - 0.45) * (0.6 + pct(per.rational) * 1.2)
+    - bond * (0.5 + pct(per.warmth) * 0.8) - age - (per.loyalty - 50) / 45 - (per.morality - 50) / 120 + (per.independence - 50) / 120
+    + pay * perPiece - 0.35 - (principled ? 0.6 : 0);
+  if (v >= 0) return { accept: true, reason: 'ok' };
+  return { accept: false, reason: principled ? 'never' : 'loyal' };
 }
 
 /** 引き抜きが決まった：今の同盟を抜けて、主人公の同盟に入る。元の仲間は主人公を少し警戒する */

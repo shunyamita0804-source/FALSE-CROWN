@@ -650,7 +650,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const g = knownOtherAlliance();
       if (!g) return allianceOffer();
       const mates = g.members.filter((m) => m !== npc);
-      const pay = await askNumber(t('ally.poachTitle'), t('ally.poachText', { name: def.short, names: mates.map((m) => shortName(s, m)).join('・') }), 0, Math.min(3, hero.pieces), 0);
+      const pay = await askNumber(t('ally.poachTitle'), t('ally.poachText', { name: def.short, names: mates.map((m) => shortName(s, m)).join('・') }), 0, Math.min(BONDS.poachMax, hero.pieces), 0);
       if (pay === null) return;
       const slots = (st: SlotState): PersonSlot[] => [{ id: 'hero', state: 'self', label: t('ally.st.proposer') }, { id: npc, state: st, label: t(`ally.st.${st}`) }];
       const v = poachVerdict(s, npc, pay);

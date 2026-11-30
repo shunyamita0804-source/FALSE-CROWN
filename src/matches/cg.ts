@@ -297,6 +297,51 @@ export function atMost(ps: number[], k: number): number {
   return sum;
 }
 
+const pct = (v: number) => v / 100;
+
+/** 原則として嘘をつかず、約束を破らない人（素直さ 9 以上かつ 約束を守る 8 以上）。初日でも、友好度に関係なく */
+export const principled = (ctx: AiCtx) => ctx.personality.honesty >= 90 && ctx.personality.loyalty >= 80;
+
+/**
+ * 約束・頼みを守りたい気持ちの強さ（門の点に直した値）。裏の性格で、友好度・尊敬がどれだけ効くかが変わる。
+ * - 約束を守る：土台。合理性が高いほど、情の分は割り引いて損得で比べる（得なら従い、損が大きければ破る）
+ * - 情の深さ：友好度が高い相手ほど強く守る（40 で 0）
+ * - 尊敬されたい：人前の約束を破って評判を落としたくない
+ * - 合理性：腕を認めている相手（尊敬）との約束は、先々を考えて守る
+ * - 腹黒さ×合理性：追い詰められている時（pressure > 0）ほど切り捨てやすい
+ */
+export function honorOf(ctx: AiCtx, partners: CharId[], pressure = 0): number {
+  if (!partners.length) return 0;
+  const P = ctx.personality;
+  const avg = (f: (x: CharId) => number) => partners.reduce((a, x) => a + f(x), 0) / partners.length;
+  const tr = avg((x) => ctx.relation(x).trust);
+  const fr = avg((x) => ((ctx.friendship?.(x) ?? 40) - 40) / 60);
+  const rs = avg((x) => ((ctx.respect?.(x) ?? 40) - 40) / 60);
+  const pledged = partners.some((x) => ctx.pledged?.includes(x)) ? 1 : 0;
+  const heart = pct(P.loyalty) * (0.8 + tr / 100) * 1.6 + pct(P.warmth) * Math.max(0, fr) * 1.2 + pledged * pct(P.loyalty) * 0.4;
+  let v = heart * (1.15 - pct(P.rational) * 0.3) - 0.25 + pct(P.pride) * 0.35 + pct(P.rational) * Math.max(0, rs) * 0.5;
+  v -= pct(P.rational) * pct(P.scheming) * Math.max(0, pressure) * 2.5;
+  if (principled(ctx)) v += 2.5;
+  return Math.max(0, v);
+}
+
+/** このラウンドに自分がもう口にした門（承諾した約束・引き受けた頼み・聞かれて答えた門）。except の申し出は除く */
+function committed(v: CgView, me: CharId, except?: number): Gate[] {
+  const out: Gate[] = [];
+  for (const pr of v.promises) if (pr.round === v.round && pr.offer !== except && me in pr.terms && (pr.from === me || pr.replies[me] === 'yes')) out.push(pr.terms[me]);
+  for (const o of v.requests) if (o.round === v.round && o.id !== except && o.doer === me && o.replies[o.to[0]] === 'yes' && !o.void) out.push(o.gate!);
+  for (const x of v.told) if (x.round === v.round) out.push(x.gate);
+  return out;
+}
+
+/** すでに別の門を口にしているのに、食い違う約束を引き受けるか。素直な人ほど引き受けない（原則の人は必ず断る）。腹黒い人は二股をかける */
+function doubleBooks(v: CgView, ctx: AiCtx, gate: Gate, except?: number): boolean {
+  const c = committed(v, v.self as CharId, except);
+  if (!c.length || c.every((g) => g === gate)) return true;
+  if (principled(ctx)) return false;
+  return !ctx.rng.chance(Math.max(0, pct(ctx.personality.honesty) - pct(ctx.personality.scheming) * 0.5));
+}
+
 /** 誰についても同じ「ふつうの人の選び方」：期待値に応じて選ぶ人を何度か見直した、公開の条件だけからの見込み */
 const baseCache = new Map<string, Record<Gate, number>>();
 export function baseline(c: RoundConf, n: number): Record<Gate, number> {
@@ -334,6 +379,9 @@ function credence(v: CgView, ctx: AiCtx, q: CharId): number {
   let w = Math.max(0, Math.min(1, (r.trust - 15) / 85)) * (0.4 + 0.6 * hist) * (1 - sharp * 0.25);
   if (rec && rec.said && rec.matched < rec.said) w *= 1 - sharp * 0.5;
   if (ctx.allies.includes(q)) w += 0.12;
+  // 疑い深い人ほど話を割り引き、人の良い人ほどうのみにする（裏の性格）
+  w *= 1.2 - pct(ctx.personality.suspicion) * 0.5;
+  if (ctx.pledged?.includes(q)) w += 0.06;
   return Math.max(0, Math.min(0.9, w));
 }
 
@@ -429,13 +477,10 @@ function judge(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: numb
     if (!mine) continue;
     const partners = (Object.keys(pr.terms) as CharId[]).filter((x) => x !== me && (x === pr.from || pr.replies[x] === 'yes'));
     if (!partners.length) continue;
-    const tr = partners.reduce((a, x) => a + ctx.relation(x).trust, 0) / partners.length;
-    // 友好度が高い相手との約束ほど守りたい（40 で 0。必ず守るわけではない）
-    const fr = partners.reduce((a, x) => a + ((ctx.friendship?.(x) ?? 40) - 40) / 60, 0) / partners.length;
-    const honor = (P.loyalty + P.morality) / 200 * (0.8 + tr / 100) * 1.6 - 0.25 + Math.max(0, fr) * 0.5;
+    // 守りたい気持ちは裏の性格と、相手との友好度・尊敬・信頼で決まる（必ず守るわけではない。honorOf）
     // 真同盟の相手との約束は必ず守る（通常の判断より優先）
     if (partners.some((x) => ctx.trueAllies?.includes(x))) u[pr.terms[me]] += 1000;
-    u[pr.terms[me]] += Math.max(0, honor);
+    u[pr.terms[me]] += honorOf(ctx, partners, pressure);
   }
   // 門の依頼を引き受けた：有料は、受けた時に決めた本心（守る・裏切る）に従う。無料は約束と同じ気持ちの強さ
   for (const o of v.requests) {
@@ -443,17 +488,17 @@ function judge(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: numb
     const payer = payerOf(o);
     if (ctx.trueAllies?.includes(payer)) { u[o.gate!] += 1000; continue; }
     if ((o.pieces ?? 0) > 0) { if (v.myResolve[o.id] !== false) u[o.gate!] += 100; continue; }
-    const fr = Math.max(0, ((ctx.friendship?.(payer) ?? 40) - 40) / 60);
-    u[o.gate!] += Math.max(0, (P.loyalty + P.morality) / 200 * (0.8 + ctx.relation(payer).trust / 100) * 1.4 - 0.3 + fr * 0.5);
+    u[o.gate!] += honorOf(ctx, [payer], pressure) * 0.9;
   }
-  // 自分が言った行き先（聞かれて答えた門）：道徳の高い人ほど、言った通りにしたい
-  for (const x of v.told) if (x.round === v.round) u[x.gate] += (P.morality / 100) * 0.45;
+  // 自分が言った行き先（聞かれて答えた門）：素直な人ほど、言った通りにする（素直さ 9 以上はほぼ変えない）
+  for (const x of v.told) if (x.round === v.round) u[x.gate] += 0.1 + pct(P.honesty) * 0.9 + (P.honesty >= 90 ? 1.5 : 0);
   // 勧められた門：信頼できる相手からなら少しだけ傾く
   for (const hd of v.heard) if (hd.round === v.round && hd.kind === 'suggest' && hd.gate && hd.gate !== 'secret') u[hd.gate] += credence(v, ctx, hd.from) * 0.4;
   let best: Gate = 'white';
   let bv = -Infinity;
   for (const g of GATES) {
-    const x = u[g] + (noisy ? ctx.rng.gauss(0, ctx.noise * 0.9 + 0.15) : 0);
+    // 迷いの揺れ：合理的な人ほど小さい
+    const x = u[g] + (noisy ? ctx.rng.gauss(0, (ctx.noise * 0.9 + 0.15) * (1.2 - pct(P.rational) * 0.5)) : 0);
     if (x > bv) { bv = x; best = g; }
   }
   return { best, u, ev };
@@ -478,7 +523,7 @@ function rumorOf(v: CgView, ctx: AiCtx, q: CharId): { about: CharId; gate: Gate 
   if (!pool.length) return undefined;
   const h = pool[ctx.rng.int(0, pool.length - 1)];
   let gate = h.gate as Gate;
-  if (!ctx.trueAllies?.includes(q) && ctx.stats.acting >= 6 && P.morality < 50 && ctx.rng.chance(0.3)) gate = GATES.filter((g) => g !== gate)[ctx.rng.int(0, 1)];
+  if (!ctx.trueAllies?.includes(q) && P.scheming >= 60 && ctx.stats.acting >= 5 && ctx.rng.chance(pct(P.scheming) * 0.4)) gate = GATES.filter((g) => g !== gate)[ctx.rng.int(0, 1)];
   return { about: h.from, gate };
 }
 
@@ -490,14 +535,18 @@ function answerAsk(v: CgView, ctx: AiCtx, q: CharId): { answer: Gate | null | 's
   const truth = intentOf(v, ctx);
   // 真同盟の相手には嘘をつかない（行き先は本心のまま。迷っている時も今の考えを言う）
   if (ctx.trueAllies?.includes(q)) return { answer: truth, tone: 'ask_say' };
-  const close = ctx.allies.includes(q) || r.trust >= 60 || r.like >= 45 || (ctx.friendship?.(q) ?? 0) >= 70;
-  const pTrue = 0.55 + P.morality / 250 + (r.trust - 45) / 160 + (close ? 0.2 : 0) - (rival(v, me, q) ? P.ambition / 500 : 0);
+  const close = ctx.allies.includes(q) || !!ctx.pledged?.includes(q) || r.trust >= 60 || r.like >= 45 || (ctx.friendship?.(q) ?? 0) >= 70;
+  // 裏の性格：素直な人は初日でも本心を言う。腹黒い人・勝ちたい人は、順位の近い相手に本心を隠す。情の深い人は親しい相手に話す
+  const pTrue = 0.3 + pct(P.honesty) * 0.65 - pct(P.scheming) * 0.1 + (r.trust - 45) / 160 + (close ? 0.1 + pct(P.warmth) * 0.15 : 0)
+    - (rival(v, me, q) ? pct(P.ambition) * 0.15 + pct(P.scheming) * 0.3 : 0);
   const pSecret = Math.max(0, (P.independence - 55) / 150) + (r.hostility > 30 ? 0.25 : 0);
   const x = ctx.rng.next();
   if (x < pSecret && !close) return { answer: 'secret', tone: 'ask_secret' };
-  if (x < pSecret + Math.max(0.05, Math.min(0.95, pTrue))) return { answer: truth, tone: 'ask_say' };
-  // 本当のことを言わない：演技のうまい人ほど別の門を言う。そうでない人はぼかす
-  if (ctx.stats.acting >= 6 && P.morality < 70) {
+  // 素直さ 9 以上は嘘をつかない（言いたくなければ「秘密」と言う）
+  if (P.honesty >= 90) return { answer: truth, tone: 'ask_say' };
+  if (x < pSecret + Math.max(0.05, Math.min(0.97, pTrue))) return { answer: truth, tone: 'ask_say' };
+  // 本当のことを言わない：腹黒く演技のできる人は別の門を言う。そうでない人はぼかす
+  if ((P.scheming >= 50 && ctx.stats.acting >= 5) || P.scheming >= 70) {
     const alt = GATES.filter((g) => g !== truth);
     return { answer: alt[ctx.rng.int(0, alt.length - 1)], tone: 'ask_say' };
   }
@@ -514,6 +563,8 @@ function answerPropose(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone:
   if (sworn && sworn.terms[me] !== o.terms![me]) return { yes: false, tone: 'propose_no' };
   const swornNow = ctx.trueAllies?.includes(o.from);
   if (!swornNow && (r.hostility >= 40 || r.wary >= 65)) return { yes: false, tone: 'propose_wary' };
+  // もう別の門を約束・返事している：素直な人は食い違う約束を引き受けない
+  if (!swornNow && !doubleBooks(v, ctx, o.terms![me], o.id)) return { yes: false, tone: 'propose_no' };
   const others = membersOf(o).filter((x) => x !== me);
   const cred = credence(v, ctx, o.from);
   const extra = others.map((x) => ({ who: x, gate: o.terms![x], w: 0.25 + cred * 0.55 }));
@@ -521,12 +572,15 @@ function answerPropose(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone:
   const mine = o.terms![me];
   const loss = Math.max(...GATES.map((g) => withIt.ev[g])) - withIt.ev[mine];
   // 腕を認めている相手の案は、少し割に合わなくても乗りやすい（尊敬）
-  const tol = 0.25 + Math.max(0, ((ctx.friendship?.(o.from) ?? 40) - 40) / 100) + ((ctx.respect?.(o.from) ?? 40) - 40) / 150 + Math.max(0, r.like) / 120 + (r.trust - 40) / 160 + P.loyalty / 300 + (ctx.allies.includes(o.from) ? 0.5 : 0) + (P.followership - 50) / 150;
+  // 友好度の効きは情の深さで、尊敬の効きは合理性・尊敬されたい気持ちで変わる。疑い深い人は信頼の効きが小さい
+  const tol = 0.25 + Math.max(0, ((ctx.friendship?.(o.from) ?? 40) - 40) / 100) * pct(P.warmth) * 2 + ((ctx.respect?.(o.from) ?? 40) - 40) / 150 * (0.5 + pct(P.rational) * 0.7 + pct(P.pride) * 0.3)
+    + Math.max(0, r.like) / 120 + (r.trust - 40) / 160 * (1.3 - pct(P.suspicion) * 0.6) + P.loyalty / 300 + (ctx.allies.includes(o.from) ? 0.5 : 0) + (ctx.pledged?.includes(o.from) ? 0.3 : 0) + (P.followership - 50) / 150;
   if (loss <= tol) return { yes: true, tone: 'propose_yes' };
   // 割に合わない：自分に良い門をあてた別案を出す（交渉の上手い人・主導性の高い人ほど出す）
   const counterP = 0.25 + skill(ctx.stats.negotiation) * 0.4 + (P.initiative - 50) / 200;
   if (ctx.rng.chance(counterP)) {
-    const myBest = GATES.filter((g) => g !== 'white').sort((a, b) => withIt.ev[b] - withIt.ev[a])[0];
+    const said = committed(v, me, o.id)[0];
+    const myBest = said && principled(ctx) ? said : GATES.filter((g) => g !== 'white').sort((a, b) => withIt.ev[b] - withIt.ev[a])[0];
     if (myBest && myBest !== mine) {
       const terms = { ...o.terms! };
       // 入れ替え：自分のあてと、言い出した人のあてを入れ替える（同じなら言い出した人を自分のもとの門へ）
@@ -544,7 +598,9 @@ export function betrayChance(ctx: AiCtx, payer: CharId): number {
   const P = ctx.personality;
   const D = CG_DEAL;
   const fr = ((ctx.friendship?.(payer) ?? 40) - 40) / 60;
-  const p = D.betrayBase + (100 - P.morality) / 100 * D.betrayImmoral + (100 - P.loyalty) / 100 * D.betrayDisloyal - fr * D.betrayFriendCut;
+  // 原則の人もゼロにはしない（ごくまれ）。腹黒さ・約束の軽さで上がり、情の深い人ほど友好度で下がる
+  if (principled(ctx)) return D.betrayMin / 2;
+  const p = D.betrayBase + (100 - P.honesty) / 100 * D.betrayImmoral * 0.4 + pct(P.scheming) * D.betrayImmoral * 0.8 + (100 - P.loyalty) / 100 * D.betrayDisloyal - fr * D.betrayFriendCut * pct(P.warmth) * 2;
   return Math.max(D.betrayMin, Math.min(D.betrayMax, p));
 }
 
@@ -571,11 +627,13 @@ function answerRequest(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone:
   if (swornPr && swornPr.terms[me] !== o.gate) return { yes: false, tone: 'propose_no' };
   if ((o.pieces ?? 0) > 0 && paidDealOf(v.requests, me, v.round, o.id)) return { yes: false, tone: 'req_taken' };
   if (!sworn && (r.hostility >= 40 || r.wary >= 65)) return { yes: false, tone: 'propose_wary' };
+  if (!sworn && !doubleBooks(v, ctx, o.gate!, o.id)) return { yes: false, tone: 'propose_no' };
   const j = judge(v, ctx, undefined, false);
   let loss = Math.max(...GATES.map((g) => j.ev[g])) - j.ev[o.gate!];
   // 先に承諾した約束と食い違う門なら、その分だけ重い
   if (v.promises.some((pr) => pr.round === v.round && me in pr.terms && (pr.from === me || pr.replies[me] === 'yes') && pr.terms[me] !== o.gate)) loss += 0.8;
-  const tol = CG_DEAL.freeTol + Math.max(0, ((ctx.friendship?.(other) ?? 40) - 40) / 100) + ((ctx.respect?.(other) ?? 40) - 40) / 200 + Math.max(0, r.like) / 150 + (r.trust - 40) / 200 + (ctx.allies.includes(other) ? 0.4 : 0) + (sworn ? 2 : 0);
+  const P = ctx.personality;
+  const tol = CG_DEAL.freeTol + Math.max(0, ((ctx.friendship?.(other) ?? 40) - 40) / 100) * pct(P.warmth) * 2 + ((ctx.respect?.(other) ?? 40) - 40) / 200 * (0.5 + pct(P.rational) + pct(P.pride) * 0.3) + Math.max(0, r.like) / 150 + (r.trust - 40) / 200 + (ctx.allies.includes(other) ? 0.4 : 0) + (sworn ? 2 : 0);
   const need = loss - tol;
   const w = worthOf(ctx);
   const n = o.pieces ?? 0;
@@ -607,19 +665,24 @@ function planOf(v: CgView, ctx: AiCtx): { gate: Gate; req: CgReq[] } {
   const j = judge(v, ctx);
   const req: CgReq[] = [];
   const others = v.players.filter((x) => x !== me);
-  const score = (q: CharId) => { const r = ctx.relation(q); return r.like * 0.5 + (r.trust - 40) * 0.6 - r.hostility * 0.8 - r.wary * 0.3 + (ctx.allies.includes(q) ? 25 : 0) + ctx.rng.gauss(0, 8); };
+  const score = (q: CharId) => { const r = ctx.relation(q); return r.like * 0.5 + (r.trust - 40) * 0.6 - r.hostility * 0.8 - r.wary * 0.3 + (ctx.allies.includes(q) ? 25 : 0) + (ctx.pledged?.includes(q) ? 15 : 0) + ctx.rng.gauss(0, 8); };
   const ranked = [...others].sort((a, b) => score(b) - score(a));
   // 聞く：交渉・観察・主導性の高い人ほど、何人かに行き先を聞く
   const nAsk = Math.round(0.3 + skill(ctx.stats.negotiation) * 1.1 + (P.initiative - 50) / 60 + ctx.rng.next() * 0.8);
   for (const q of ranked.slice(0, Math.max(0, Math.min(3, nAsk)))) req.push({ kind: 'ask', to: q });
   // 提案：自分とその相手の門の組み合わせで、自分の見込み＋相手の見込み（忠誠の分だけ）が最も良いもの
-  const wantPropose = ctx.rng.chance(0.25 + (P.initiative - 50) / 120 + (P.loyalty - 50) / 200 + skill(ctx.stats.strategy) * 0.25);
+  // 持ちかけ・尊敬されたい（強い動きをしたい）人ほど、自分から作戦を持ちかける
+  const wantPropose = ctx.rng.chance(0.25 + (P.initiative - 50) / 120 + (P.pride - 50) / 200 + (P.loyalty - 50) / 300 + skill(ctx.stats.strategy) * 0.25);
   if (wantPropose && ranked.length) {
     const partner = ranked.find((q) => !req.some((x) => x.kind === 'propose' && x.to.includes(q))) ?? ranked[0];
-    const coop = P.loyalty / 120;
+    const coop = (P.loyalty + P.warmth) / 240;
+    // もう口にした門がある：素直な人は、それと食い違う作戦を自分からは持ちかけない
+    const said = committed(v, me)[0];
+    const keepWord = said && !doubleBooks(v, ctx, GATES.find((g) => g !== said)!);
     let best: { t: Record<string, Gate>; v: number } | null = null;
     for (const a of GATES) for (const bGate of GATES) {
       if (a === 'white' && bGate === 'white') continue;
+      if (keepWord && a !== said) continue;
       const extra = [{ who: partner, gate: bGate, w: 0.6 }];
       const bel = believe(v, ctx, extra);
       const mineEv = evOf(c, bel, a).ev;
@@ -629,7 +692,7 @@ function planOf(v: CgView, ctx: AiCtx): { gate: Gate; req: CgReq[] } {
       if (!best || val > best.v) best = { t: { [me]: a, [partner]: bGate }, v: val };
     }
     // 支配欲と主導性の高い人は、3 人での割り振りを持ちかけることがある
-    if (best && P.dominance >= 70 && P.initiative >= 60 && ranked.length >= 2 && ctx.rng.chance(0.45)) {
+    if (best && (P.dominance >= 70 || P.pride >= 80) && P.initiative >= 60 && ranked.length >= 2 && ctx.rng.chance(0.45)) {
       const third = ranked.find((q) => q !== partner)!;
       const g = best.t[me] === 'red' ? 'blue' : 'red';
       best.t[third] = c[g as 'red' | 'blue'].cap >= 2 ? g : 'white';
@@ -637,14 +700,14 @@ function planOf(v: CgView, ctx: AiCtx): { gate: Gate; req: CgReq[] } {
     } else if (best && best.v > j.ev[j.best] * 0.9) req.push({ kind: 'propose', to: [partner], terms: best.t });
   }
   // 勧める：道徳が低く野心の高い人は、順位の近い相手を、あふれそうな門へ誘う（あるいは自分の門から外させる）
-  const sabotage = (100 - P.morality) / 100 * (P.ambition / 100) * skill(ctx.stats.acting);
+  const sabotage = P.honesty >= 90 ? 0 : pct(P.scheming) * (0.4 + pct(P.ambition) * 0.6) * skill(ctx.stats.acting);
   // 真同盟の相手は、あふれそうな門へ誘い込まない
   const rivals = others.filter((q) => rival(v, me, q) && !ctx.trueAllies?.includes(q) && !req.some((x) => x.kind !== 'propose' && x.to === q));
   if (rivals.length && ctx.rng.chance(sabotage * 0.9)) {
     const crowded = [...CAPPED].sort((a, b) => evOf(c, believe(v, ctx), a).ev / ptsOf(c, a) - evOf(c, believe(v, ctx), b).ev / ptsOf(c, b))[0];
     const gate: Gate = crowded !== j.best ? crowded : 'white';
     req.push({ kind: 'suggest', to: rivals[0], gate });
-  } else if (P.morality >= 75 && P.loyalty >= 70 && ctx.rng.chance(0.2)) {
+  } else if (P.warmth >= 70 && P.honesty >= 60 && ctx.rng.chance(0.2)) {
     // 善意：下位で困っている親しい人に、空いていそうな門を勧める
     const low = v.rows.filter((r) => r.id !== me && r.rank > v.players.length * 0.6).map((r) => r.id).find((q) => ctx.relation(q).like >= 25);
     if (low) {
