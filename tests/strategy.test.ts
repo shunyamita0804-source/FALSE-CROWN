@@ -4,7 +4,7 @@ import { newSlot } from '../src/core/runner';
 import { Rng } from '../src/core/rng';
 import { aliveIds, rel } from '../src/core/state';
 import { askTip, finishStrategy, groupOf, newStrategy, planSlot, startStrategy, STRATEGY_ROOMS, strategyEnabled, talkRule, tipsOf } from '../src/core/strategy';
-import { phaseDuration } from '../src/core/clock';
+import { morningLeft, phaseDuration } from '../src/core/clock';
 import { startMorning } from '../src/core/tournament';
 import { chooseProposal, fastForward } from '../src/npc/brain';
 import { commit, consumePledges, evaluate } from '../src/npc/negotiation';
@@ -40,7 +40,7 @@ describe('生活中の緩い約束（本人の決定 2026-11-28）', () => {
     const s = freshState(3);
     s.phase = 'morning';
     startMorning(s);
-    s.phaseLeft = phaseDuration('morning');
+    s.phaseLeft = morningLeft();
     fastForward(s, 3 * 60 * 60 * 1000);
     expect(s.deals.some((d) => d.kind === 'pledge')).toBe(true);
     expect(s.deals.some((d) => d.kind === 'alliance' || d.kind === 'nonaggression')).toBe(false);

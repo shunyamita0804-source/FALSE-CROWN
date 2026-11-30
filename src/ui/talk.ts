@@ -18,7 +18,7 @@ import { Sound } from '../audio/audio';
 import { buildCtx, engineOf } from '../core/runner';
 import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, nameOf, rel, rngOf, shortName, transfer } from '../core/state';
 import type { Deal, GameState, Info, MatchSlot, PlanTerm } from '../core/types';
-import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
+import { NPC_BY_ID, PROFILES, fillNames, type CharId, type NpcId } from '../data/characters';
 import { CONFIG } from '../data/config';
 import { getLang, t } from '../i18n/i18n';
 import type { BrainEvent } from '../npc/brain';
@@ -39,6 +39,7 @@ import { knownAlliances } from '../core/relationview';
 import { BONDS, allianceOf, allianceVerdict, poachToHero, poachVerdict, dueText, hasOverdueWith, heroLoans, joinAlliance, leaveAlliance, makeRequest, notices, repayLoan, requestLabel, requestPrice, requestVerdict, requests, sameAlliance, type RequestKind } from '../core/bonds';
 import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
 import { ARC, invitePieceValue } from '../core/allianceArc';
+import { greetLine } from '../core/morning';
 import { beginPair, endPair, pairWith } from './pairtalk';
 import { peopleFx, peopleRow, type PersonSlot, type SlotState } from './peoplecard';
 
@@ -985,7 +986,12 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     if (opts.pair) raw(t(priv() ? 'pair.openLiving' : 'pair.openPrison', { name: def.short }), 'normal');
     // 2 人で話せた（1 日 1 回）
     if (pairMode()) addFriend(s, 'hero', npc, FRIEND.gain.pair, daily(s, 'pair'));
-    else line(r0.wary > 60 || r0.hostility > 40 ? 'greetWary' : 'greeting');
+    else {
+      // 朝、その日に初めて話しかけた時は朝のあいさつ（core/morning.ts）
+      const gm = !opts.event && !inMatch && greetLine(s, npc);
+      if (gm) raw(fillNames(gm).replace(/\{player\}/g, me), 'smile');
+      else line(r0.wary > 60 || r0.hostility > 40 ? 'greetWary' : 'greeting');
+    }
     // ゲートで交わした約束と実際の選択：次に話した時に一度だけ触れる（競技中は触れない）
     const gp = s.flags[`gatePromise:${npc}`];
     if (gp && !s.flags[`gateRemark:${npc}`] && !inMatch && !opts.event) {

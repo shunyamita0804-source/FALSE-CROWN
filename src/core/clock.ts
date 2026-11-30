@@ -31,7 +31,8 @@ export const CLOCK = {
 
 /** 自由行動のフェーズごとの開始時刻と終了時刻（分） */
 export const FREE_WINDOWS: Partial<Record<Phase, { from: number; to: number }>> = {
-  morning: { from: CLOCK.wake, to: CLOCK.main },
+  // 朝はアラームで 6:00 から起きられる（core/morning.ts）。朝の始まりの残り時間は morningLeft で決める
+  morning: { from: 6 * 60, to: CLOCK.main },
   house: { from: CLOCK.houses, to: CLOCK.prison },
   watch: { from: CLOCK.prison, to: CLOCK.merge },
   night: { from: CLOCK.merge, to: CLOCK.curfew },
@@ -60,6 +61,9 @@ export function phaseDuration(phase: Phase): number {
   const w = FREE_WINDOWS[phase];
   return w ? (w.to - w.from) * msPerMinute() : 0;
 }
+
+/** 朝の自由時間の長さ（起きた時刻から 12:00 まで、ミリ秒）。何もしなければ 7:00 から */
+export const morningLeft = (wake: number = CLOCK.wake): number => (CLOCK.main - wake) * msPerMinute();
 
 /** 現在のゲーム内時刻（その日の 0:00 からの分、端数あり） */
 export function clockMinutes(s: Pick<GameState, 'phase' | 'phaseLeft'>): number {

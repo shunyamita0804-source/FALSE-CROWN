@@ -4,6 +4,7 @@
  * 0.38*生存 + 0.22*将来優位 + 0.13*ピース + 0.12*関係 + 0.10*個人目標 + 0.05*探索 - 0.22*危険 - 0.10*時間
  * で評価し、人格ごとの重みを掛ける。プレイヤーも他の NPC と同じ「相手候補」の 1 人として扱う。
  */
+import { asleep } from '../core/morning';
 import { hiddenInCubicle, isCubicleRoom, showerRoomFor, tickToilets, toiletRoomFor } from '../world/toilet';
 import { homeOf, isCell, isPrivateRoom, ownerOfRoom } from '../world/rooms';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
@@ -133,6 +134,11 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   const w = prof(id).utilityWeights;
   const cands: { u: number; run: () => void }[] = [];
   const home = homeOf(state, id);
+  // 朝、起きる時刻の前は個室で眠っている（人ごとにばらばら。core/morning.ts）
+  if (asleep(state, id)) {
+    a.nextThink = state.simTime + 3000;
+    return;
+  }
   // 就寝の支度：消灯の 40 分前からは、割り当てられた個室へ戻って過ごす
   if (bedtime(state, id) && canEnter(state, id, home)) {
     a.goal = { kind: 'rest', room: home, spot: homeSpot(state, id).spot, note: 'bed', until: state.simTime + 900_000 };
@@ -162,7 +168,7 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     if (hiddenInCubicle(state, o)) continue;
     if (isPrivateRoom(b.pos.room)) {
       // 個室にいる相手：本人の部屋に 1 人でいるなら、訪ねて行くことがある（入れてもらえるかは相手しだい）
-      if (state.phase === 'curfew' || bedtime(state) || b.pos.room !== homeOf(state, o) || b.pos.room === a.pos.room || actorsIn(state, b.pos.room).length > 1) continue;
+      if (state.phase === 'curfew' || bedtime(state) || asleep(state, o) || b.pos.room !== homeOf(state, o) || b.pos.room === a.pos.room || actorsIn(state, b.pos.room).length > 1) continue;
       const dc = reachable(state, a, corridorOf(b.pos.room));
       if (dc === null) continue;
       const uv = talkUtility(state, id, o) - 0.1 * (dc * 16) * w.time - 6;
