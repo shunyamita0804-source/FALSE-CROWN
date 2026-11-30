@@ -12,7 +12,10 @@ const path = require('path');
   const table = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'data', 'tutorial_voice.json'), 'utf8'));
   const mv = table.matches[id];
   if (!mv) throw new Error(`tutorial_voice.json に ${id} がありません`);
-  const scripts = Object.values(mv.steps).map((s) => s.text);
+  // 字幕は強調の [[ ]] を外して出る。then の共通の部品は字幕の後ろに続く
+  const plain = (x) => x.replace(/\[\[|\]\]/g, '');
+  const slotText = (t2) => plain(((table.slots[t2.slot] || {})[t2.key] || {}).text || '');
+  const scripts = Object.values(mv.steps).map((s) => [plain(s.text), ...(s.then || []).map(slotText)].join(' '));
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const notch = !!process.env.IPHONE;
   const ctx = await browser.newContext({ viewport: notch ? { width: 932, height: 430 } : { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });

@@ -704,13 +704,13 @@ export function purchaseScreen(afterDay: boolean): Promise<boolean> {
 export function rulesScreen(matchId: string, opts: { prison: boolean }): Promise<void> {
   // v11 の競技は、図と練習で段階的に説明する
   // 音声付きの説明がある競技は、説明の声が最初に名前を言うので重ねない
-  if (!(matchId in VOICED)) announce('rules');
+  const rulesSaid = !(matchId in VOICED) ? announce('rules') : undefined;
   // アセンブルパズルの優先順位を同点に使う競技は、そのことを説明に出す（クラウン・ゲートは説明の本文に入っている）
   const prio = !!G.state && matchId !== 'cg' && usesTiePriority(G.state, matchId, opts.prison ? 'prison' : 'main');
   // 優先順位を使わない競技（監獄マッチ・決勝など）は、そのことをルールの画面で伝える。同点は今までの決め方のまま
   const noPrio = !prio && matchId !== 'cg' && matchId !== 'asm' && !!G.state?.tiePriority?.length;
   const cut = t(opts.prison ? 'rules.prisonCut' : 'rules.mainCut', { n: scheduleFor(G.state?.day ?? 1).prison });
-  if (hasGuide(matchId)) return tutorialScreen(matchId, { cutNote: matchId === 'asm' ? t('asm.prioNote') : prio ? `${cut}　${t('rules.tiePrio')}` : noPrio ? `${cut}　${t('rules.noTiePrio')}` : cut, scene: sceneFor(matchId) });
+  if (hasGuide(matchId)) return tutorialScreen(matchId, { cutNote: matchId === 'asm' ? t('asm.prioNote') : prio ? `${cut}　${t('rules.tiePrio')}` : noPrio ? `${cut}　${t('rules.noTiePrio')}` : cut, scene: sceneFor(matchId), voiceAfter: rulesSaid });
   const eng = MATCHES[matchId];
   const g = GUIDE[matchId];
   return new Promise((resolve) => {
@@ -764,7 +764,7 @@ export function rankingScreen(v: RankingView): Promise<void> {
     // 追加ボイス：1 位の人の勝利の声。持っていなければ、最下位の人の敗北の声（監獄マッチの最下位は、脱落の画面で鳴らす）
     // 進行の声：結果の発表（主人公が 1 位なら勝利の祝い。決勝の優勝は、このあとの戴冠で祝う）。そのあとに参加者の声
     let shown = true;
-    const said = announce(mine === 0 && !v.final ? 'victory' : 'results');
+    const said = announce(v.announce ?? (mine === 0 && !v.final ? 'victory' : 'results'));
     void said.then(() => { if (shown && !playVoice(v.ranking[0], 'victory') && !v.prison && n > 1) playVoice(v.ranking[n - 1], 'defeat'); });
     layer = openLayer(h('div', { class: `overlay solid ${v.prison ? 'prison-bg' : 'result-bg'}` }, panel(v.title, body, { wide: true, footer: button(t('common.next'), done, { kind: 'primary', autofocus: true }) })), { pausesClock: true, name: 'ranking' });
   });

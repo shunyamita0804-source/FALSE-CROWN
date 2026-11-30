@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import table from '../src/data/tutorial_voice.json';
+import jaUi from '../src/locales/ja/ui.json';
 
 const TV = table as unknown as { matches: Record<string, { dir: string; steps: Record<string, { file: string; text: string; gain: number; lufs: number }> }> };
 
@@ -40,14 +41,31 @@ describe('説明の声を、場面に合わせて使い分ける', () => {
 
 describe('大会の進行の声（オブザーバー）', () => {
   const AN = announcer as unknown as { speaker: string; dir: string; lines: Record<string, { file: string; text: string; gain: number; lufs: number }> };
-  it('15 の出来事に、音源と台詞と大きさの倍率がある', () => {
+  it('はじめの 15 の出来事と 2026-11-30 の収録 23 本に、音源と台詞と大きさの倍率がある', () => {
     expect(AN.speaker).toBe('host_observer');
-    expect(Object.keys(AN.lines)).toEqual(['opening', 'tournament_open', 'rules', 'game_start', 'game_end', 'time_up', 'results', 'victory', 'prison_transfer', 'prison_start', 'elimination', 'rescue_medal', 'curfew', 'final', 'champion']);
+    const first = ['opening', 'tournament_open', 'rules', 'game_start', 'game_end', 'time_up', 'results', 'victory', 'prison_transfer', 'prison_start', 'elimination', 'rescue_medal', 'curfew', 'final', 'champion'];
+    expect(Object.keys(AN.lines).slice(0, 15)).toEqual(first);
+    expect(Object.keys(AN.lines).length).toBe(38);
     for (const [k, c] of Object.entries(AN.lines)) {
-      expect(c.file).toMatch(new RegExp(`^\\d\\d_${k}\\.mp3$`));
+      // はじめの 15 本は「番号_出来事.mp3」、2026-11-30 の収録は台本の ID（A01 など）で始まる
+      expect(c.file).toMatch(first.includes(k) ? new RegExp(`^\\d\\d_${k}\\.mp3$`) : /^[AB]\d\d_[a-z0-9_]+\.mp3$/);
       expect(existsSync(`public/assets/${AN.dir}/${c.file}`)).toBe(true);
       expect(c.text.length).toBeGreaterThan(0);
       expect(Math.abs(c.lufs + 20 * Math.log10(c.gain) + 19)).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe('文字の説明に付けた声（監獄マッチ、2026-11-30）', () => {
+  it('声の文が説明の画面の文（ui.json）と同じで、音源がある', () => {
+    const tv = TV as unknown as { matches: Record<string, { dir: string; textGuide?: boolean; steps: Record<string, { file: string; text: string; key?: string }> }> };
+    const guides = Object.entries(tv.matches).filter(([, m]) => m.textGuide);
+    expect(guides.length).toBe(10);
+    for (const [, m] of guides) {
+      for (const st of Object.values(m.steps)) {
+        expect(existsSync(`public/assets/${m.dir}/${st.file}`)).toBe(true);
+        if (st.key) expect((jaUi as Record<string, string>)[st.key]).toBe(st.text);
+      }
     }
   });
 });

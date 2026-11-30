@@ -22,16 +22,17 @@ describe('汎用ボイスの対応表', () => {
     }
   });
 
-  it('追加ボイス（自己紹介、勝利、敗北、脱落、裏切り）は、持っている人だけ。ファイル名と分類が一致し、基本の 10 点と重ならない', () => {
+  it('追加ボイス（自己紹介、勝利、敗北、脱落、裏切り、開会式の合いの手）は、持っている人だけ。ファイル名と分類が一致し、基本の 10 点と重ならない', () => {
     const EXTRA = ['introduction', 'victory', 'defeat', 'elimination', 'betrayal'];
     const withExtra = Object.entries(T.characters).filter(([, c]) => c.extra);
     expect(withExtra.length).toBeGreaterThanOrEqual(2);
     for (const [, c] of withExtra) {
-      expect(Object.keys(c.extra!).sort()).toEqual([...EXTRA].sort());
+      // 15 種はそろえる。開会式の合いの手（16_ceremony）は、開会式で話す人だけ
+      expect(Object.keys(c.extra!).filter((k) => k !== 'ceremony').sort()).toEqual([...EXTRA].sort());
       for (const [cat, clip] of Object.entries(c.extra!)) {
         // 納品物のファイル名のまま収録する（intro、win、lose は別名）
         const ALIAS: Record<string, string> = { introduction: '(introduction|intro)', victory: '(victory|win)', defeat: '(defeat|lose)' };
-        expect(clip.file).toMatch(new RegExp(`^1[1-5]_${ALIAS[cat] ?? cat}\\.mp3$`));
+        expect(clip.file).toMatch(cat === 'ceremony' ? /^16_ceremony\.mp3$/ : new RegExp(`^1[1-5]_${ALIAS[cat] ?? cat}\\.mp3$`));
         expect(Object.values(c.clips).some((x) => x.file === clip.file)).toBe(false);
       }
     }

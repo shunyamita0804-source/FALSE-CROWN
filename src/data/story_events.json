@@ -65,7 +65,8 @@
         },
         {
           "speaker": "host_observer",
-          "text": "昨日の結果は変えられません。今日の選択は皆様のものです。"
+          "text": "昨日の結果は変えられません。今日の選択は、皆様のものです。",
+          "announce": "day2_morning"
         }
       ]
     },
@@ -221,11 +222,17 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。本日の脱落者は{eliminated}です。"
+          "text": "監獄マッチの結果が確定しました。",
+          "announce": "prison_result"
         },
         {
           "speaker": "host_observer",
-          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。"
+          "text": "本日の脱落者は{eliminated}です。"
+        },
+        {
+          "speaker": "host_observer",
+          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。",
+          "announce": "prison_farewell"
         },
         {
           "speaker": "narrator",
@@ -241,11 +248,17 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。本日の脱落者は{eliminated}です。"
+          "text": "監獄マッチの結果が確定しました。",
+          "announce": "prison_result"
         },
         {
           "speaker": "host_observer",
-          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。"
+          "text": "本日の脱落者は{eliminated}です。"
+        },
+        {
+          "speaker": "host_observer",
+          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。",
+          "announce": "prison_farewell"
         },
         {
           "speaker": "narrator",
@@ -261,11 +274,17 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。本日の脱落者は{eliminated}です。"
+          "text": "監獄マッチの結果が確定しました。",
+          "announce": "prison_result"
         },
         {
           "speaker": "host_observer",
-          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。"
+          "text": "本日の脱落者は{eliminated}です。"
+        },
+        {
+          "speaker": "host_observer",
+          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。",
+          "announce": "prison_farewell"
         },
         {
           "speaker": "narrator",
@@ -281,11 +300,17 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。本日の脱落者は{eliminated}です。"
+          "text": "監獄マッチの結果が確定しました。",
+          "announce": "prison_result"
         },
         {
           "speaker": "host_observer",
-          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。"
+          "text": "本日の脱落者は{eliminated}です。"
+        },
+        {
+          "speaker": "host_observer",
+          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。",
+          "announce": "prison_farewell"
         },
         {
           "speaker": "narrator",
@@ -301,11 +326,17 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。本日の脱落者は{eliminated}です。"
+          "text": "監獄マッチの結果が確定しました。",
+          "announce": "prison_result"
         },
         {
           "speaker": "host_observer",
-          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。"
+          "text": "本日の脱落者は{eliminated}です。"
+        },
+        {
+          "speaker": "host_observer",
+          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。",
+          "announce": "prison_farewell"
         },
         {
           "speaker": "narrator",
@@ -321,11 +352,17 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。本日の脱落者は{eliminated}です。"
+          "text": "監獄マッチの結果が確定しました。",
+          "announce": "prison_result"
         },
         {
           "speaker": "host_observer",
-          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。"
+          "text": "本日の脱落者は{eliminated}です。"
+        },
+        {
+          "speaker": "host_observer",
+          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。",
+          "announce": "prison_farewell"
         },
         {
           "speaker": "narrator",
@@ -341,11 +378,17 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。本日の脱落者は{eliminated}です。"
+          "text": "監獄マッチの結果が確定しました。",
+          "announce": "prison_result"
         },
         {
           "speaker": "host_observer",
-          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。"
+          "text": "本日の脱落者は{eliminated}です。"
+        },
+        {
+          "speaker": "host_observer",
+          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。",
+          "announce": "prison_farewell"
         },
         {
           "speaker": "narrator",
@@ -361,11 +404,17 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。本日の脱落者は{eliminated}です。"
+          "text": "監獄マッチの結果が確定しました。",
+          "announce": "prison_result"
         },
         {
           "speaker": "host_observer",
-          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。"
+          "text": "本日の脱落者は{eliminated}です。"
+        },
+        {
+          "speaker": "host_observer",
+          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。",
+          "announce": "prison_farewell"
         },
         {
           "speaker": "narrator",
@@ -381,11 +430,17 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。本日の脱落者は{eliminated}です。"
+          "text": "監獄マッチの結果が確定しました。",
+          "announce": "prison_result"
         },
         {
           "speaker": "host_observer",
-          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。"
+          "text": "本日の脱落者は{eliminated}です。"
+        },
+        {
+          "speaker": "host_observer",
+          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。",
+          "announce": "prison_farewell"
         },
         {
           "speaker": "narrator",
@@ -401,11 +456,17 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。本日の脱落者は{eliminated}です。"
+          "text": "監獄マッチの結果が確定しました。",
+          "announce": "prison_result"
         },
         {
           "speaker": "host_observer",
-          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。"
+          "text": "本日の脱落者は{eliminated}です。"
+        },
+        {
+          "speaker": "host_observer",
+          "text": "脱落された方は、ここで大会を離れます。健闘を称えましょう。",
+          "announce": "prison_farewell"
         },
         {
           "speaker": "narrator",
@@ -421,7 +482,8 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "順位が確定しました。各自の指定された棟へ移動してください。"
+          "text": "順位が確定しました。各自、指定された棟へ移動してください。",
+          "announce": "main_result"
         }
       ],
       "repeat": "daily"

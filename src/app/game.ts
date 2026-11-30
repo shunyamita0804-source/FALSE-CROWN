@@ -10,7 +10,7 @@ import { setMatchFurniture } from '../world/furniture';
 import { cellOf } from '../world/cells';
 import { homeOf, isCell, isPrivateRoom, knockable, ownerOfRoom, roomTitle } from '../world/rooms';
 import { Sound, type BgmId } from '../audio/audio';
-import { announce } from '../audio/announce';
+import { announce, announceClip } from '../audio/announce';
 import { engineOf, newSlot, resolveTies, runToEnd } from '../core/runner';
 import { recordBroadcast, settleBroadcast } from '../core/broadcast';
 import { broadcastShowing } from '../ui/broadcast';
@@ -108,6 +108,8 @@ export interface Screens {
 
 export interface RankingView {
   title: string;
+  /** 進行の声（announcer.json のキー）。無ければ「結果を発表いたします」か勝利の祝い */
+  announce?: string;
   ranking: CharId[];
   scores: Partial<Record<CharId, number>>;
   rewards?: Partial<Record<CharId, number>>;
@@ -738,7 +740,8 @@ async function story(id: string, vars: Record<string, string> = {}, repeat = fal
   s.seen.push(key);
   save();
   const v = { player: s.hero.name, ...vars };
-  await G.ui.playStory(ev.lines.map((l, i) => ({ speaker: fill(l.speaker, v), text: fill(storyText(ev.id, i, l.text), v) })), { bg });
+  // announce：進行役の声（announcer.json のキー）を、その行の声として鳴らす（声の文と字幕は同じ。名前が入る行は声なし）
+  await G.ui.playStory(ev.lines.map((l, i) => ({ speaker: fill(l.speaker, v), text: fill(storyText(ev.id, i, l.text), v), voice: (l as { announce?: string }).announce ? announceClip((l as { announce?: string }).announce!) ?? undefined : undefined })), { bg });
 }
 
 // ---------------- フェーズ ----------------
@@ -830,8 +833,9 @@ async function runAssembly(): Promise<void> {
   asmScreenOff();
   save();
   // 最終順位を全員の一覧で発表してから、交流の自由時間へ（本人の指示 2026-11-29）
-  await G.ui.rankingScreen({ title: t('asm.rankTitle'), ranking: order, scores: engineOf('asm').scores(slot.state), cut: 0, cutLabel: '', notes: [t('asm.prioNote')] });
+  await G.ui.rankingScreen({ announce: 'asm_final', title: t('asm.rankTitle'), ranking: order, scores: engineOf('asm').scores(slot.state), cut: 0, cutLabel: '', notes: [t('asm.prioNote')] });
   Sound.se('gong');
+  void announce('free_time');
   await alertDialog(t('asm.afterTitle'), t('asm.afterText'), t('common.next'), true);
   showField(true);
   setFieldBgm();

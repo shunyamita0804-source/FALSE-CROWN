@@ -24,6 +24,12 @@ export function hasAnnounce(event: string): boolean {
   return !!c && files.has(`${AN.dir}/${c.file}`);
 }
 
+/** 進行の声の音源（置かれていなければ null）。台詞の枠に声を付ける時に使う */
+export function announceClip(event: string): { url: string; gain: number } | null {
+  const c = AN.lines[event];
+  return c && hasAnnounce(event) ? { url: `${BASE}assets/${AN.dir}/${c.file}`, gain: c.gain } : null;
+}
+
 /** 進行の声を鳴らす。鳴らし終えたら（鳴らせない時はすぐ）解決する */
 export function announce(event: string, now = performance.now()): Promise<boolean> {
   const c = AN.lines[event];

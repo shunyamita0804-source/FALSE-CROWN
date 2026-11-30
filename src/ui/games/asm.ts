@@ -8,6 +8,7 @@
  */
 import { countdownSe } from '../../audio/countdown';
 import { Sound } from '../../audio/audio';
+import { announce } from '../../audio/announce';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { ASM, type AsmMove, type AsmResult, type AsmRow, type AsmView } from '../../matches/asm';
@@ -22,6 +23,8 @@ interface Local { counting?: boolean; board?: PolyBoard; acc?: number; last?: nu
 /** 0.1 秒単位の数を「12.3」に（切り捨てた値そのもの） */
 export const sec = (tenths: number) => `${Math.floor(tenths / 10)}.${tenths % 10}`;
 const num = (n: number) => n.toLocaleString('ja-JP');
+/** 途中順位の声を鳴らしたラウンド（同じ結果の画面を描き直しても繰り返さない） */
+let midSaid = '';
 
 function resultChip(r: AsmResult | undefined): Child {
   if (!r) return h('span', { class: 'dim' }, '—');
@@ -103,6 +106,8 @@ export function renderAsm(v: AsmView, ui: MatchUi): { main: Child; side: Child }
 
   if (v.phase === 'result' || v.phase === 'done') {
     const round = v.phase === 'done' ? v.rounds - 1 : v.round;
+    // 進行の声「途中順位を発表いたします」（ラウンドごとに 1 回。最後のラウンドは最終順位の画面で発表する）
+    if (v.phase === 'result' && midSaid !== `${v.lottery.join()}:${round}`) { midSaid = `${v.lottery.join()}:${round}`; void announce('asm_mid'); }
     const mine = v.results[me]?.[round];
     return {
       main: h('div', { class: 'asm-result' },
