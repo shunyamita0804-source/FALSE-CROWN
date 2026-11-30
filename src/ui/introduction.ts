@@ -21,7 +21,7 @@ import { t } from '../i18n/i18n';
 import { canEnter } from '../world/access';
 import { ROOMS } from '../world/maps';
 import { collisionOf, dirTo, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
-import { bust, day12 } from './art';
+import { bust } from './art';
 import { button, clear, closeLayer, h, openLayer, type Layer } from './dom';
 
 const at = (a: Actor, p: { x: number; y: number }) => !a.step && a.pos.x === p.x && a.pos.y === p.y;
@@ -137,7 +137,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
         a.pos.dir = dirTo(a.pos.x, a.pos.y, s.actors[beat.about].pos.x, s.actors[beat.about].pos.y);
         profile.className = 'intro-profile on react';
         profile.append(bust(beat.by, 'normal', 'intro-bust'));
-        tab.append(h('div', { class: 'intro-name' }, h('b', null, NPC_BY_ID[beat.by].name)), h('span', { class: 'intro-meta' }, t('intro.reactMeta')));
+        tab.append(h('div', { class: 'intro-name' }, h('b', null, NPC_BY_ID[beat.by].name)));
         card.classList.add('react');
         card.append(tab, h('div', { class: 'intro-body' }, h('p', { class: 'intro-text react' }, beat.text)), h('div', { class: 'intro-next' }, ' ▼'));
         return;
@@ -151,10 +151,10 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       profile.className = `intro-profile on${l.id === 'hero' ? ' hero' : ''}`;
       // 胸から上の絵は枠を付けず、透過のまま台詞の枠の上に立たせる
       profile.append(bust(l.id, 'normal', 'intro-bust'));
-      // 名前と年齢・職業は 1 行の名札にまとめ、台詞の枠の上の縁にかぶせる。有名・少し有名な人は印を足す
+      // 名前と年齢・職業は 1 行の名札にまとめ、台詞の枠の上の縁にかぶせる。
+      // 有名かどうかの印は出さない（周りの反応で感じ取らせる。本人の指摘 2026-11-30）。肩書きの一行だけ台詞の上に
       const fame = fameTag(l.id);
-      tab.append(h('div', { class: 'intro-name' }, h('b', null, l.name)), h('span', { class: 'intro-meta' }, meta),
-        ...(fame ? [h('span', { class: `intro-fame ${fame.fame}` }, day12(fame.fame === 'famous' ? 'fame_famous' : 'fame_known', 'intro-fame-ic'), t(`intro.fame.${fame.fame}`))] : []));
+      tab.append(h('div', { class: 'intro-name' }, h('b', null, l.name)), h('span', { class: 'intro-meta' }, meta));
       card.append(
         tab,
         // 能力チャートは台詞と同時に、台詞の枠の右上へ（主人公は出さない。腕前はプレイヤー本人）

@@ -286,7 +286,11 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const add = [tone ? t(`chat.${tone}`) : '', rv >= 60 ? t('chat.respect') : rv < 15 ? t('chat.doubt') : ''].filter(Boolean);
       if (add.length) text.textContent = `${text.textContent ?? ''}\n${add.join('\n')}`;
       // 近況（前日の結果）とパズルの話（DAY1 試作の交流時間）も、雑談の中で 1 度に話す（会話コマンドを減らす。本人の要望 2026-11-30）
-      const extra = [...newsLines(), ...(puzzleTime() ? testTalk(s, npc) : [])];
+      // パズルの話は、その人とその日はじめて雑談した時だけ（毎回同じ話が続いてくどい。本人の指摘 2026-11-30）
+      const pk = `puzzleTalk:${s.day}:${npc}`;
+      const puzzle = puzzleTime() && !s.flags[pk] ? testTalk(s, npc).slice(0, 2) : [];
+      if (puzzle.length) s.flags[pk] = true;
+      const extra = [...newsLines(), ...puzzle];
       if (extra.length) text.textContent = `${text.textContent ?? ''}\n${extra.join('\n')}`;
       // 相手からの質問（DAY が進むほど増える。1 日 1 人 1 問）
       const q = !inMatch && !strat ? nextQuestion(s, npc) : null;
