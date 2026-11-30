@@ -103,6 +103,8 @@ export interface LifeState {
   requests?: Partial<Record<NpcId, { item: ItemId; day: number }>>;
   /** 前に見た監獄棟の人（新しく移った人を見分ける） */
   prisonSeen?: NpcId[];
+  /** 頼まれた品を届けた相手（恩。core/allianceArc.ts） */
+  keptFor?: NpcId[];
 }
 
 export function lifeOf(s: GameState): LifeState {
@@ -232,6 +234,7 @@ export function giveItem(s: GameState, npc: NpcId, id: ItemId): { taste: Taste; 
   const kept = !!req && req.item === id;
   if (kept) {
     delete l.requests![npc];
+    if (!(l.keptFor ??= []).includes(npc)) l.keptFor.push(npc);
     delta += lifeFriend(s, npc, LIFE.requestKept, `lifeRequest:${req!.day}`);
   }
   const [text, expr] = p.gift[taste];

@@ -17,6 +17,7 @@ import { perceivedStrength } from '../npc/negotiation';
 import { activeDeals, addInfo, adjustRel, aliveIds, learn, log, rel, shortName, transfer, uid } from './state';
 import type { Deal, GameState } from './types';
 import { clockMinutes } from './clock';
+import { ARC, aliveCount, openingBoost, endgameLoosen, endgameWeight, escapeBoost, pairBond, pickDefector } from './allianceArc';
 import { t } from '../i18n/i18n';
 
 const names = (s: GameState, ids: CharId[]) => ids.map((m) => shortName(s, m)).join(t('bonds.sep'));
@@ -40,6 +41,8 @@ export const BONDS = {
   /** 同盟が続いた日数で固くなる分（1 日あたり、上限）。情の深い人ほど固くなる */
   poachAgePerDay: 0.12,
   poachAgeMax: 0.9,
+  /** 引き抜きの基本の重さ（ただで抜ける人を減らす） */
+  poachBase: 0.6,
 };
 
 // ---------------- 型 ----------------
@@ -162,7 +165,10 @@ export function allianceVerdict(s: GameState, from: CharId, to: CharId, boost = 
   const per = def.personality;
   const strength = perceivedStrength(s, from);
   const size = allianceOf(s, from)?.members.length ?? 1;
-  const v = (r.trust - 45) / 18 + (r.like - 25) / 30 - (r.wary - 30) / 40 + (strength - 0.45) * 1.6 + (per.loyalty - 50) / 80 + (per.followership - 50) / 90 - (per.independence - 50) / 70 - (size >= 4 ? 0.6 : 0) + boost + (from === 'hero' ? friendWeight(s, to, from) * 0.6 + respectWeight(s, to) * 0.6 : 0);
+  // 逃げ道（恩・窮地・孤立。core/allianceArc.ts）と、終盤の「勝てるのは一人」の重み（合理的・欲の強い人ほど新しく組まない）
+  const escape = escapeBoost(s, to, (id) => !!allianceOf(s, id)) + openingBoost(s, to);
+  const late = endgameWeight(s) * ((per.rational + per.greed) / 200);
+  const v = (r.trust - 45) / 18 + (r.like - 25) / 30 - (r.wary - 30) / 40 + (strength - 0.45) * 1.6 + (per.loyalty - 50) / 80 + (per.followership - 50) / 90 - (per.independence - 50) / 70 - (size >= 4 ? 0.6 : 0) + boost + escape - late + (from === 'hero' ? friendWeight(s, to, from) * 0.6 + respectWeight(s, to) * 0.6 : 0);
   if (v >= 0.25) return { accept: true, reason: 'ok' };
   return { accept: false, reason: r.trust < 45 ? 'trust' : 'busy' };
 }
@@ -257,12 +263,16 @@ export function poachVerdict(s: GameState, npc: CharId, pay: number): PoachVerdi
   const principled = (per.honesty >= 90 && per.loyalty >= 80) || !!def.rules.keepsContracts || !!def.rules.refuseBetrayFriends;
   const greed = (per.greed - 50) / 100 + (def.rules.profitFirst ? 0.4 : 0);
   // 同盟が続いた日数で固くなる（情の深い人ほど）
-  const age = Math.min(BONDS.poachAgeMax, Math.max(0, s.day - cur.day) * BONDS.poachAgePerDay) * (0.5 + pct(per.warmth));
-  const perPiece = principled ? 0.04 : 0.12 + Math.max(0, greed) * 0.35 + pct(per.rational) * 0.08;
+  // 終盤は「勝てるのは一人」で、どんな同盟もゆるむ（10 ピースでの挽回が現実的になる。core/allianceArc.ts）
+  const loosen = endgameLoosen(s);
+  const age = Math.min(BONDS.poachAgeMax, Math.max(0, s.day - cur.day) * BONDS.poachAgePerDay) * (0.5 + pct(per.warmth)) * loosen;
+  const escape = escapeBoost(s, npc, (id) => !!allianceOf(s, id));
+  // ピースの効きは、終盤ほど大きい（「勝てるのは一人」なので、手持ちを増やす意味が重くなる）
+  const perPiece = (principled ? 0.04 : 0.12 + Math.max(0, greed) * 0.35 + pct(per.rational) * 0.08) * (1 + endgameWeight(s));
   const v = friendWeight(s, npc, 'hero') * (0.5 + pct(per.warmth) * 0.8) + respectWeight(s, npc) * (0.3 + pct(per.pride) * 0.4)
     + (perceivedStrength(s, 'hero') - 0.45) * (0.6 + pct(per.rational) * 1.2)
-    - bond * (0.5 + pct(per.warmth) * 0.8) - age - (per.loyalty - 50) / 45 - (per.morality - 50) / 120 + (per.independence - 50) / 120
-    + pay * perPiece - 0.35 - (principled ? 0.6 : 0);
+    - bond * (0.5 + pct(per.warmth) * 0.8) * loosen - age - (per.loyalty - 50) / 45 - (per.morality - 50) / 120 + (per.independence - 50) / 120
+    + pay * perPiece + escape - BONDS.poachBase - (principled ? 0.6 : 0);
   if (v >= 0) return { accept: true, reason: 'ok' };
   return { accept: false, reason: principled ? 'never' : 'loyal' };
 }
@@ -285,30 +295,41 @@ export function npcAllianceTick(s: GameState): void {
   const key = `npcAlly:${s.day}`;
   if (s.flags[key]) return;
   s.flags[key] = true;
+  // 終盤：「勝てるのは一人」で、合理的な人・欲の強い人が同盟を抜けることがある（1 晩に 1 人まで。core/allianceArc.ts）
+  const live = alliances(s).filter((a) => a.endedDay === undefined);
+  const defector = pickDefector(s, live);
+  if (defector) {
+    const mates = allyIds(s, defector);
+    leaveAlliance(s, defector, 'leave');
+    if (mates.includes('hero')) notify(s, { kind: 'alliance', title: t('arc.defectTitle'), text: t('arc.defectText', { name: shortName(s, defector), line: t(`arc.defect.${defector}`) }), people: [defector], from: defector });
+  }
+  // NPC どうしの同盟：関係・性格の相性・日数・窮地で決まる（pairBond）。誘うのは主導性のある人か、窮地の人
   const ids = aliveIds(s).filter((x) => x !== 'hero');
   const cands: { a: CharId; b: CharId; v: number }[] = [];
   for (const a of ids) {
     const per = NPC_BY_ID[a as NpcId].personality;
-    if (per.initiative < 45 && per.dominance < 55) continue;
+    if (per.initiative < 40 && per.dominance < 50 && per.followership < 60) continue;
     for (const b of ids) {
-      if (a === b) continue;
-      const r = rel(s, a, b);
-      const v = r.trust + r.like - r.wary;
-      if (v >= 95) cands.push({ a, b, v });
+      if (a === b || sameAlliance(s, a, b) || allianceOf(s, b)) continue;
+      const mine = allianceOf(s, a);
+      if (mine && (mine.members.length >= 4 || mine.members.includes('hero'))) continue;
+      // 加入：今の仲間全員との結びつきの平均で見る
+      const group = mine ? mine.members : [a];
+      const v = group.reduce((sum, m) => sum + pairBond(s, m, b), 0) / group.length;
+      if (v >= ARC.npcThreshold) cands.push({ a, b, v });
     }
   }
   cands.sort((x, y) => y.v - x.v || (x.a + x.b).localeCompare(y.a + y.b));
   let made = 0;
   for (const c of cands) {
-    if (made >= 2) break;
-    if (sameAlliance(s, c.a, c.b)) continue;
+    if (made >= ARC.npcPerNight) break;
+    if (sameAlliance(s, c.a, c.b) || allianceOf(s, c.b) || c.b === defector) continue;
     const mine = allianceOf(s, c.a);
     if (mine && mine.members.length >= 4) continue;
-    if (allianceVerdict(s, c.a, c.b).accept) {
-      joinAlliance(s, c.a, c.b);
-      made++;
-    }
+    joinAlliance(s, c.a, c.b);
+    made++;
   }
+  void aliveCount;
 }
 
 // ---------------- 計略の依頼 ----------------

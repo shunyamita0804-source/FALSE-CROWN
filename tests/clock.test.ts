@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { autoAdvance } from '../src/core/autoplay';
-import { CLOCK, clampPhaseLeft, clockMinutes, crossed, fmtClock, nextSchedule, phaseDuration, scheduleOf } from '../src/core/clock';
+import { morningLeft, CLOCK, clampPhaseLeft, clockMinutes, crossed, fmtClock, nextSchedule, phaseDuration, scheduleOf } from '../src/core/clock';
 import { aliveIds } from '../src/core/state';
 import { startMorning } from '../src/core/tournament';
 import { fastForward } from '../src/npc/brain';
@@ -9,7 +9,8 @@ import { freshState } from './helpers';
 
 describe('ゲーム内時計（v10）', () => {
   it('自由行動は実時間 1 秒 = 1 分。朝は 07:00 から 12:00、棟別は 14:30 から 18:00、夜は 19:00 から 22:00', () => {
-    expect(phaseDuration('morning')).toBe(300_000);
+    expect(morningLeft()).toBe(300_000);
+    expect(phaseDuration('morning')).toBe(360_000); // アラームで 6:00 から起きられる
     expect(phaseDuration('house')).toBe(210_000);
     expect(phaseDuration('night')).toBe(180_000);
     expect(fmtClock(clockMinutes({ phase: 'morning', phaseLeft: 300_000 }))).toBe('07:00');
@@ -22,7 +23,7 @@ describe('ゲーム内時計（v10）', () => {
 
   it('時刻は単調に進み、フレームレートが違っても同じ時刻になる', () => {
     const run = (dts: number[]) => {
-      const s = { phase: 'morning' as const, phaseLeft: phaseDuration('morning') };
+      const s = { phase: 'morning' as const, phaseLeft: morningLeft() };
       let prev = clockMinutes(s);
       let i = 0;
       let total = 0;
@@ -81,7 +82,7 @@ describe('共同生活（v10）', () => {
     const s = freshState(21);
     s.phase = 'morning';
     startMorning(s);
-    s.phaseLeft = phaseDuration('morning');
+    s.phaseLeft = morningLeft();
     for (const id of aliveIds(s)) expect(s.actors[id].pos.room).toBe(`bedroom_${id}`);
     // 09:30 まで進める
     for (let i = 0; i < 150; i++) {
