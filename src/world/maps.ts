@@ -422,10 +422,9 @@ const ROOMS_SRC: RoomSrc[] = [
     id: 'study', name: '書斎', floor: '3F', area: 'living', theme: 'living', w: 20, h: 12, ph: 720, image: 'maps/3f/study',
     walk: [[3,3,18,9],[1,5,2,7]],
     block: [],
-    doors: [D('to_living','up',9,3,2,'dining','to_study','open','リビング')],
+    // 隠し本棚の奥の通路の先は、隠し金庫室（secret_vault。本棚が開き切っている間だけ通れる。錠＝study_shelf_open）
+    doors: [D('to_living','up',9,3,2,'dining','to_study','open','リビング'),D('to_vault','left',1,5,3,'secret_vault','to_study','hidden','隠し金庫室','study_shelf_open')],
     inspects: [
-      // 隠し本棚の奥（開き切っている間だけ出る）。進むと生活棟の裏ゲーム（賢者の金庫）の挑戦へ
-      {id:'study_passage',x:1,y:6,text:'本棚のあった所の奥に、短い通路が続いている。突き当たりに、古い金庫の扉が見える。',event:'bg_live_play',showIf:'study_shelf_open',layout:'two_wing'},
       // 生活棟の裏ゲームの錠：左の壁の本棚の金具（手帳で並べ方が分かっていて、押すと決めた時だけ開く）
       {id:'study_hidden_shelf',x:3,y:6,text:'左の壁の本棚。一段だけ、本の並びが不自然に浅い。',event:'bg_live_lock',area:[0,5,2,7],layout:'two_wing',mark:[112,300]},
       {id:'study_shelf_books',x:4,y:8,text:'壁一面の本棚。大会の記録集や、遊戯の歴史の本が並んでいる。',mark:[62,540]},
@@ -450,6 +449,36 @@ const ROOMS_SRC: RoomSrc[] = [
     doors: [D('to_dining','down',13,17,2,'dining','to_lounge','door','食堂')],
     inspects: [{id:'lounge_staff',x:13,y:1,text:'この先は職員用の通路。奥の扉には鍵がかかっていて進めない。'},{id:'lounge_corner',x:20,y:13,text:'奥の席は柱の陰になっていて、密談にちょうどよい。',event:'lounge_corner'}],
     spots: S([[13,8],[10,11],[17,11],[9,7],[18,7]]),
+  },
+  {
+    // 隠し金庫室（書斎の隠し本棚の奥）。建物担当 FALSE_CROWN_secret_vault_v1（2026-11-30、仮）：1280 × 720 の 1 画面（20 × 12 マス）。
+    // 入口は右の壁の石の通路の口（書斎の to_vault と往復）。奥の壁の金庫で生活棟の裏ゲーム（賢者の金庫）に挑む。主人公だけが入れる（area secret）
+    id: 'secret_vault', name: '隠し金庫室', floor: '3F', area: 'secret', theme: 'living', w: 20, h: 12, ph: 720, image: 'maps/3f/secret_vault', side: { image: 'maps/3f/secret_vault_wide', margin: 200 },
+    walk: [[3,4,16,9],[17,5,19,7]],
+    block: [],
+    doors: [D('to_study','right',19,5,3,'study','to_vault','hidden','書斎')],
+    decals: [
+      { image: 'props/vault/safe_shadow', x: 440, y: 292, w: 400, h: 22, depth: 0.9 },
+      { image: 'props/vault/bookshelf_shadow', x: 265, y: 298, w: 112, h: 19, depth: 0.9 },
+      { image: 'props/vault/bookshelf_shadow', x: 950, y: 298, w: 112, h: 19, depth: 0.9 },
+      { image: 'props/vault/reading_desk_shadow', x: 245, y: 560, w: 300, h: 27, depth: 0.9 },
+      { image: 'props/vault/reading_chair_shadow', x: 335, y: 657, w: 120, h: 20, depth: 0.9 },
+      { image: 'props/vault/wall_lamp_on', x: 397, y: 87, w: 43, h: 82, depth: 1 },
+      { image: 'props/vault/wall_lamp_on', x: 862, y: 87, w: 43, h: 82, depth: 1 },
+      { image: 'props/vault/wall_lamp_glow', x: 299, y: 32, w: 240, h: 275, depth: 1.1, blend: 'add' },
+      { image: 'props/vault/wall_lamp_glow', x: 764, y: 32, w: 240, h: 275, depth: 1.1, blend: 'add' },
+      { image: 'props/vault/desk_lamp_glow', x: 402, y: 379, w: 180, h: 110, depth: 583, blend: 'add' },
+      // 手前の壁と、入口の右の柱（人の上）
+      { image: 'props/vault/front_wall', x: 0, y: 651, w: 1280, h: 69, depth: 1100 },
+      { image: 'props/vault/entrance_right_foreground', x: 1210, y: 160, w: 70, h: 370, depth: 1100 },
+    ],
+    inspects: [
+      // 生活棟の裏ゲーム（賢者の金庫）の挑戦
+      {id:'vault_safe',x:10,y:5,text:'奥の壁の大きな金庫。六つの数字の輪が並んでいる。',event:'bg_live_play',area:[7,2,12,4],layout:'two_wing',mark:[640,160]},
+      {id:'vault_memo',x:8,y:8,text:'机の上のメモの束。数についての走り書きが残っている。',area:[4,7,7,8],mark:[386,455]},
+      {id:'vault_shelf',x:5,y:5,text:'小さな書棚。古い遊戯の記録集が並んでいる。',area:[4,2,5,4],mark:[321,190]},
+    ],
+    spots: S([[10,6],[14,7]]),
   },
   {
     // トイレの共通前室（リビングの右の上の扉の先）。本人納品のトイレ共通前室 完成素材 v1（2026-11-29、docs/toilet.md）：

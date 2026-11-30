@@ -17,7 +17,8 @@ import { bust, emblem, setBust, v11Url } from './art';
 import { append, button, clear, closeLayer, autoFit, h, openLayer, plainText, setRichText, type Child, type Layer } from './dom';
 
 /** fits：この収録が合う場面（競技の順番、組の数、ステージ数など）。合わない時は部品の声と字幕に切り替える */
-interface StepVoice { file: string; text: string; gain: number; fits?: Record<string, number> }
+/** then：この段階の声の後に続けて鳴らす共通の部品（slots の slot・key）。字幕も続けて出す */
+interface StepVoice { file: string; text: string; gain: number; fits?: Record<string, number>; then?: { slot: string; key: string }[] }
 interface Clip { file: string; text: string; gain: number }
 interface MatchVoice { dir: string; steps: Record<string, StepVoice>; /** この競技だけの部品（name：競技名だけの声） */ slots?: Record<string, Clip> }
 /** slots：どの競技でも使う部品の声。order は「第N競技」「決勝」など（キーは番号か final）。dir は置き場所 */
@@ -125,7 +126,16 @@ export function stepAudio(matchId: string, step: VoicedStep): StepAudio {
   const v = m?.steps[step.id];
   if (m && v && fitsScene(v.fits, step.facts)) {
     const url = urlOf(`${m.dir}/${v.file}`);
-    return { parts: url ? [{ url, gain: v.gain }] : [], text: dataText('tutorial', `${matchId}.${step.id}`, v.text), recorded: true };
+    const parts: VoicePart[] = url ? [{ url, gain: v.gain }] : [];
+    let text = dataText('tutorial', `${matchId}.${step.id}`, v.text);
+    for (const t2 of v.then ?? []) {
+      const c = (TV.slots[t2.slot] as Record<string, Clip> | undefined)?.[t2.key];
+      if (!c) continue;
+      const p = slotClip(matchId, t2.slot, t2.key);
+      if (p && parts.length) parts.push(p);
+      text += ' ' + dataText('tutorial', `slots.${t2.slot}.${t2.key}`, c.text);
+    }
+    return { parts, text, recorded: true };
   }
   if (v && step.alt) {
     const a = step.alt();
@@ -385,4 +395,15 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
 export function focus(root: ParentNode, sel: string | null, cls = 'vt-hl'): void {
   root.querySelectorAll(`.${cls}`).forEach((e) => e.classList.remove(cls));
   if (sel) root.querySelectorAll(sel).forEach((e) => e.classList.add(cls));
+}
+
+/**
+ * 文字の説明（tutorial.ts の GUIDES）に付けた声。音声付きの説明（VOICED）が無い競技で、
+ * tutorial_voice.json の textGuide の競技にある段階（title・p1〜p4・practice）の声を返す。無ければ null（字幕だけ）。
+ */
+export function textGuideVoice(matchId: string, step: string): VoicePart | null {
+  const m = TV.matches[matchId] as (MatchVoice & { textGuide?: boolean }) | undefined;
+  const v = m?.textGuide ? m.steps[step] : undefined;
+  const url = v ? urlOf(`${m!.dir}/${v.file}`) : null;
+  return url ? { url, gain: v!.gain } : null;
 }

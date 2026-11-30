@@ -12,7 +12,7 @@ import { findPath, nearestFree, roomRoute } from './path';
 import { cellOf, cellSpots, gateOpen, seatAllowed, type CellRef } from './cells';
 import { gateKey } from './furnitureGrid';
 import { GATE_ROOM, hallGateMode, hallGateTiles } from './hallgate';
-import { SHELF_ROOM, heroLeftStudy, studyShelfMode, studyShelfTiles } from './studyshelf';
+import { SHELF_ROOM, VAULT_ROOM, heroLeftStudy, studyShelfMode, studyShelfTiles } from './studyshelf';
 import { furnitureOf, furnitureVersion, type Seat } from './furniture';
 import { homeOf } from './rooms';
 import { releaseSeat, seatTargetAt, seatTile } from './seats';
@@ -92,7 +92,7 @@ export function enterDoor(state: GameState, a: Actor, door: DoorDef): boolean {
   if (passes.length > 64) passes.splice(0, 32);
   passes.push({ room: a.pos.room, door: door.id, who: a.id, arrive: false }, { room: target.id, door: td.id, who: a.id, arrive: true });
   releaseSeat(state, a.id);
-  if (a.id === 'hero' && a.pos.room === SHELF_ROOM) heroLeftStudy(state);
+  if (a.id === 'hero' && a.pos.room === SHELF_ROOM && target.id !== VAULT_ROOM) heroLeftStudy(state);
   a.pos = { room: target.id, x: spot.x, y: spot.y, dir: facing };
   a.step = undefined;
   a.path = [];

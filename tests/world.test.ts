@@ -92,6 +92,8 @@ describe('施設内の歩行（実際の移動処理で確認）', () => {
     const failed: string[] = [];
     for (const id of ROOM_IDS) {
       if ((isPrivateRoom(id) && id !== 'bedroom_hero') || isRetired(id)) continue;
+      // 書斎の隠し本棚の奥（隠し金庫室）は、本棚を開けてから入る。tests/talkstudy.test.ts で開けてから確かめる
+      if (id === 'secret_vault') continue;
       const room = ROOMS[id];
       // 男性用・女性用の部屋（トイレ・シャワーの内部）は、その性別の主人公で確かめる
       s.hero.gender = room.gender ?? 'm';
@@ -118,6 +120,8 @@ describe('施設内の歩行（実際の移動処理で確認）', () => {
         s.hero.gender = ROOMS[d.to].gender ?? ROOMS[id].gender ?? 'm';
         hero.pos = { room: id, x: d.tiles[0].x, y: d.tiles[0].y, dir: d.dir };
         hero.step = undefined;
+        // 書斎の隠し本棚の奥への扉：本棚を開き切った状態で通る（開け方は tests/talkstudy.test.ts）
+        if (id === 'study' || id === 'secret_vault') { s.studyShelf = { mode: 'open', t: s.simTime, want: true }; s.flags.study_shelf_open = true; }
         if (!enterDoor(s, hero, d)) { bad.push(`${id}.${d.id}: 入れない`); continue; }
         const back = ROOMS[d.to].doors.find((x) => x.id === d.toDoor)!;
         if (hero.pos.room !== d.to || !back.tiles.some((t) => t.x === hero.pos.x && t.y === hero.pos.y)) bad.push(`${id}.${d.id}: 出現位置が扉の前ではない`);

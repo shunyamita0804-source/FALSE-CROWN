@@ -55,7 +55,7 @@ import { PolyBoard } from './polyboard';
 import { HIDDEN_GUIDES } from './hiddenguides';
 import { SUB_GUIDES } from './subguides';
 import { VOICED } from './voiceguides';
-import { voicedTutorial, type TutCtx } from './voicetut';
+import { textGuideVoice, voicedTutorial, type TutCtx } from './voicetut';
 
 export interface GuidePage {
   title: string;
@@ -1155,12 +1155,22 @@ export function reviewVoiced(matchId: string, scene: TutCtx = {}): Promise<void>
 }
 
 /** 段階的な説明と練習。終えるか飛ばすと解決する。開いている間、大会の時計は止まる */
-export function tutorialScreen(matchId: string, opts: { cutNote?: string; scene?: TutCtx } = {}): Promise<void> {
+export function tutorialScreen(matchId: string, opts: { cutNote?: string; scene?: TutCtx; /** 説明の声を、この声（「ルールをご説明いたします」）の後に始める */ voiceAfter?: Promise<unknown> } = {}): Promise<void> {
   if (VOICED[matchId]) return voicedTutorial(matchId, VOICED[matchId](opts.scene), opts);
   const g = GUIDES[matchId]();
   return new Promise((resolve) => {
     let layer: Layer;
     let page = 0;
+    // 文字の説明に付けた声（監獄マッチ、2026-11-30 の収録）。ページの順に p1〜p4、1 ページ目の前に題名、練習は practice
+    let voiceTurn = 0;
+    let gate = opts.voiceAfter;
+    const speak = (keys: string[]) => {
+      const turn = ++voiceTurn;
+      Sound.stopVoice();
+      const parts = keys.map((k) => textGuideVoice(matchId, k)).filter((x): x is { url: string; gain: number } => !!x);
+      const next = (i: number) => { if (turn === voiceTurn && i < parts.length) Sound.voice(parts[i].url, parts[i].gain, { duck: true, onEnd: () => next(i + 1) }); };
+      next(0);
+    };
     let practiced = false;
     const total = g.pages.length + 1;
     const head = h('div', { class: 'tut-head' });
@@ -1168,11 +1178,19 @@ export function tutorialScreen(matchId: string, opts: { cutNote?: string; scene?
     const text = h('div', { class: 'tut-text' });
     const foot = h('div', { class: 'tut-foot' });
     const done = () => {
+      voiceTurn++;
+      Sound.stopVoice();
       closeLayer(layer);
       resolve();
     };
     const render = () => {
       const isPractice = page === g.pages.length;
+      const keys = isPractice ? ['practice'] : page === 0 ? ['title', 'p1'] : [`p${page + 1}`];
+      if (gate) {
+        const turn = ++voiceTurn;
+        void gate.then(() => { if (turn === voiceTurn) speak(keys); });
+        gate = undefined;
+      } else speak(keys);
       clear(head);
       head.append(...[emblem(matchId, 'vt-emblem')].filter((x): x is HTMLImageElement => !!x), h('span', { class: 'tut-id' }, `${matchId.toUpperCase()}　${g.name}`), h('b', { class: 'tut-title' }, isPractice ? t('tut.practice') : g.pages[page].title),
         h('span', { class: 'tut-dots' }, Array.from({ length: total }, (_, i) => h('i', { class: i === page ? 'on' : i < page ? 'past' : '' }))));

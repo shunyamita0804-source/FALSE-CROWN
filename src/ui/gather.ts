@@ -10,6 +10,7 @@
 import { countdownSe } from '../audio/countdown';
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
+import { announce } from '../audio/announce';
 import { shortName } from '../core/state';
 import { arrivedCount, finishGather, GATHER, heroGoes, heroMayEnter, heroNextDoor, npcsArrived, tickGather, type GatherState } from '../core/gather';
 import { gatherLine, gatherMood, MOOD_EXPR } from '../core/gathertalk';
@@ -172,6 +173,9 @@ export function runGather(g: GatherState): Promise<void> {
       if (!g.started) {
         // 集合案内（この間は集合期限を数えない）
         Sound.se('gong');
+        // 進行の声は、収録の文が言う会場（ゲームホール／監獄マッチ会場）の時だけ
+        const said = g.kind === 'prison' ? (g.venue === 'prison_arena' ? 'gather_prison' : null) : g.venue === 'main_arena' ? 'gather_main' : null;
+        if (said) void announce(said);
         await alertDialog(t(g.kind === 'prison' ? 'gather.noticePrisonTitle' : 'gather.noticeTitle'), h('div', { class: 'col', style: 'gap:10px' },
           h('div', { class: 'text' }, t(g.kind === 'prison' ? 'gather.noticePrison' : 'gather.notice', { room: venueName() })),
           h('div', { class: 'text dim' }, t('gather.noticeNote', { sec: Math.round(GATHER.limitMs / 1000) })),

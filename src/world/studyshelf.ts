@@ -12,6 +12,9 @@ import { FURNITURE, type StudyShelfDef } from './furniture';
 import { polyTiles, type Tile } from './furnitureGrid';
 
 export const SHELF_ROOM = 'study';
+/** 隠し本棚の奥の部屋（隠し金庫室）。主人公がここにいる間は、書斎にいるのと同じに扱い、本棚を開けたままにする */
+export const VAULT_ROOM = 'secret_vault';
+const inShelfRooms = (s: GameState): boolean => s.actors.hero.pos.room === SHELF_ROOM || s.actors.hero.pos.room === VAULT_ROOM;
 export type ShelfMode = 'open' | 'closed' | 'opening' | 'closing';
 export const OPEN_FLAG = 'study_shelf_open';
 
@@ -38,14 +41,14 @@ function occupied(s: GameState): boolean {
 }
 
 /** 本棚を開けたいか：主人公が書斎の中で金具を押し、まだ書斎にいる */
-const wanted = (s: GameState): boolean => !!s.studyShelf?.want && s.actors.hero.pos.room === SHELF_ROOM;
+const wanted = (s: GameState): boolean => !!s.studyShelf?.want && inShelfRooms(s);
 
 /** いまの本棚の状態（時刻と決まりに合わせて進めてから返す） */
 export function studyShelfMode(s: GameState): ShelfMode {
   const def = studyShelfDef();
   if (!def) return 'closed';
   const g = (s.studyShelf ??= { mode: 'closed', t: s.simTime, want: false });
-  if (g.want && s.actors.hero.pos.room !== SHELF_ROOM) g.want = false;
+  if (g.want && !inShelfRooms(s)) g.want = false;
   if ((g.mode === 'opening' || g.mode === 'closing') && s.simTime - g.t >= def.ms) g.mode = g.mode === 'opening' ? 'open' : 'closed';
   const want = wanted(s);
   if (want && g.mode === 'closed') { g.mode = 'opening'; g.t = s.simTime; }
@@ -62,7 +65,7 @@ export function requestShelfOpen(s: GameState): void {
   studyShelfMode(s);
 }
 
-/** 主人公が書斎を出た（world/sim.ts の enterDoor）：閉める */
+/** 主人公が書斎を出た（world/sim.ts の enterDoor）：閉める（奥の隠し金庫室へ進んだ時は呼ばない） */
 export function heroLeftStudy(s: GameState): void {
   if (s.studyShelf) s.studyShelf.want = false;
 }
