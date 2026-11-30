@@ -24,3 +24,17 @@
 
 - 開会式の「同点は短い決定戦」→「このあと行うアセンブルパズルの順位で決めます」（新しい DAY1 の決まりと食い違っていた）。
 - DAY2 の仮競技（フラッグ・フラッシュ）の説明の声に英語字幕を付けた（11 本。今の声の中身どおりの訳。録り直しが届いたら差し替える）。
+
+## 2026-11-30 の収録の取り込み（v0.55.2）
+
+- ゲームマスター 87 本：本人が 3 本にまとめて生成（`resources/voice_original/gm_1130_block1〜3.mp3`）。sherpa-onnx の書き起こしを台本と照らし合わせ、全 87 本の区間を決めた（`docs/voice/gm_1130_segments.csv`、切り出しは `python3 -I scripts/split-gm-1130.py`、大きさは `scripts/level-voices.py`）。
+- 鳴る所：
+  - 開会式の進行役 11 行（`announcer.json` の cer_*。始めの「皆様、ようこそ」を言い終えてから 1 行目）。参加者の合いの手は `voice.json` の `extra.ceremony`（16_ceremony.mp3）がある人だけ（7 人。ヴィクターは作り直し待ち、ヴィクトリア・ヨウコは入れ替えで抜ける）。
+  - アセンブルパズルの説明 3〜5 ページ（`tutorial_voice.json` の asm の time・score・priority）、途中順位（asm_mid）、最終順位（asm_final）、自由時間（free_time）。
+  - 集合の知らせ（gather_main はゲームホール、gather_prison は監獄マッチ会場の時だけ）。
+  - クラウン・ゲートの条件の公開（cg_round、最終は cg_last）と締切の一斉公開（cg_close。ゲートでは「制限時間となりました」を鳴らさない）。
+  - 物語：棟分け（S_MAIN_RESULT）、監獄マッチの後（SxxP。名前が入る文は分けて字幕だけ）、DAY2 の朝（S02A）。行の `announce` に announcer のキー。
+  - DAY2 の仮競技（M02）の説明 02・04・09 を録り直しに差し替え、同点の段階の後に共通の 1 本（`slots.common.tie_priority`）を続ける。
+  - 監獄マッチの説明（文字の説明）10 競技：`tutorial_voice.json` の `textGuide` の競技。1 ページ目の前に題名、各ページ p1〜p4、練習 practice。声の文は説明画面の文（`key` の ui.json）と同じ（テストで確かめる）。
+- 確認：`scripts/check-gm-1130.cjs`（開会式と P01）、`scripts/check-voicetut-match.cjs m02`、`scripts/check-asm-intro.cjs`。どれもブラウザの iPhone 横画面相当で、鳴らした音源のファイル名で確かめた。耳での確認と実機は未実施。
+- 新しい 3 人（ユリウス・ココ・ダニー）の声は切り分けて共有フォルダ `voice_1130/new_cast/` に置いた（組み込みは入れ替えの作業で）。

@@ -5,7 +5,8 @@
  */
 import { assetUrl } from '../assets/registry';
 import { Sound } from '../audio/audio';
-import { announce } from '../audio/announce';
+import { announce, announceClip } from '../audio/announce';
+import { voiceClip } from '../audio/voice';
 import { HOST, NPC_BY_ID, type NpcId } from '../data/characters';
 import { CONFIG, FINAL_DAY } from '../data/config';
 import { t } from '../i18n/i18n';
@@ -19,7 +20,8 @@ import { bgUrl, bust, emblemUrl, icon } from './art';
 const bg2 = () => bgUrl('opening_ceremony') ?? bgUrl('opening');
 import { button, clear, closeLayer, h, openLayer, type Child, type Layer } from './dom';
 
-interface Line { who: 'host' | NpcId; text: string }
+/** voice：進行役の声（announcer.json のキー）。参加者の行は、その人の開会式の声（voice.json の extra.ceremony）があれば鳴らす */
+interface Line { who: 'host' | NpcId; text: string; voice?: string }
 interface Stage { title: string; figure: () => Child; lines: Line[] }
 
 const art = (path: string, cls: string): HTMLElement | null => {
@@ -40,7 +42,7 @@ function stages(): Stage[] {
       title: t('cer.t1'),
       figure: () => h('div', { class: 'cer-row' }, big(String(d1.players), t('cer.people')), arrow(), h('img', { class: 'cer-emblem', src: emblemUrl(), alt: '' }), arrow('＝'), big(t('cer.prizeN'), t('cer.prize'), 'gold')),
       lines: [
-        { who: 'host', text: t('cer.h1', { n: d1.players }) },
+        { who: 'host', text: t('cer.h1', { n: d1.players }), voice: 'cer_h1' },
         { who: 'npc_09_asahina', text: t('cer.r1a') },
         { who: 'npc_04_mido', text: t('cer.r1b') },
       ],
@@ -49,7 +51,7 @@ function stages(): Stage[] {
       title: t('cer.t2'),
       figure: () => h('div', { class: 'cer-days' }, days.map((d) => h('div', { class: `cer-day${d.day === FINAL_DAY ? ' final' : ''}` }, h('small', null, `DAY ${d.day}`), h('b', null, String(d.players)), h('i', null, d.day === FINAL_DAY ? t('cer.final') : '−1')))),
       lines: [
-        { who: 'host', text: t('cer.h2', { days: FINAL_DAY, final: fin.players }) },
+        { who: 'host', text: t('cer.h2', { days: FINAL_DAY, final: fin.players }), voice: 'cer_h2' },
         { who: 'npc_06_kiryu', text: t('cer.r2a') },
       ],
     },
@@ -61,9 +63,9 @@ function stages(): Stage[] {
         box('prison', h('small', null, '18:00'), h('b', null, t('cer.prisonMatch')), h('span', null, t('cer.prisonOnly'))), arrow(),
         box('out', icon('eliminated'), h('b', null, t('cer.out1')))),
       lines: [
-        { who: 'host', text: t('cer.h3') },
+        { who: 'host', text: t('cer.h3'), voice: 'cer_h3' },
         { who: 'npc_08_dojima', text: t('cer.r3a') },
-        { who: 'host', text: t('cer.h3b') },
+        { who: 'host', text: t('cer.h3b'), voice: 'cer_h3b' },
       ],
     },
     {
@@ -72,9 +74,9 @@ function stages(): Stage[] {
         h('div', { class: 'cer-row' }, big(String(d1.players), t('cer.day1')), arrow(), big(String(d1.players - d1.prison), t('house.living'), 'living'), h('span', { class: 'cer-plus' }, '＋'), big(String(d1.prison), t('house.prison'), 'prison'), arrow(), big('1', t('cer.outLabel'), 'out')),
         h('div', { class: 'cer-note' }, t('cer.n4'))),
       lines: [
-        { who: 'host', text: t('cer.h4', { living: d1.players - d1.prison, prison: d1.prison }) },
+        { who: 'host', text: t('cer.h4', { living: d1.players - d1.prison, prison: d1.prison }), voice: 'cer_h4' },
         { who: 'npc_03_kurose', text: t('cer.r4a') },
-        { who: 'host', text: t('cer.h4b') },
+        { who: 'host', text: t('cer.h4b'), voice: 'cer_h4b' },
       ],
     },
     {
@@ -84,9 +86,9 @@ function stages(): Stage[] {
           box('ok', h('b', null, t('cer.use1'))), box('ok', h('b', null, t('cer.use2'))), box('ok', h('b', null, t('cer.use3')))),
         h('div', { class: 'cer-row' }, box('ng', h('b', null, `✕ ${t('cer.ban1')}`)), box('ng', h('b', null, `✕ ${t('cer.ban2')}`)), box('ng', h('b', null, `✕ ${t('cer.ban3')}`)))),
       lines: [
-        { who: 'host', text: t('cer.h5') },
+        { who: 'host', text: t('cer.h5'), voice: 'cer_h5' },
         { who: 'npc_10_kujo', text: t('cer.r5a') },
-        { who: 'host', text: t('cer.h5b') },
+        { who: 'host', text: t('cer.h5b'), voice: 'cer_h5b' },
       ],
     },
     {
@@ -95,7 +97,7 @@ function stages(): Stage[] {
         h('div', { class: 'cer-row' }, box('', icon('trophy'), h('b', null, t('cer.first'))), arrow(), box('prison', h('b', null, t('cer.save1'))), arrow('⇄'), box('living', h('b', null, t('cer.swap1')))),
         h('div', { class: 'cer-note' }, t('cer.n6')))),
       lines: [
-        { who: 'host', text: t('cer.h6') },
+        { who: 'host', text: t('cer.h6'), voice: 'cer_h6' },
         { who: 'npc_05_shiraishi', text: t('cer.r6a') },
         { who: 'npc_12_kuze', text: t('cer.r6b') },
       ],
@@ -106,10 +108,10 @@ function stages(): Stage[] {
         h('div', { class: 'cer-time' }, ([['07:00', 'cer.tm1'], ['12:00', 'cer.tm2'], ['14:00', 'cer.tm3'], ['18:00', 'cer.tm4'], ['20:00', 'cer.tm5'], ['21:00', 'cer.tm6'], ['22:00', 'cer.tm7']] as const).map(([tm, k]) => h('div', { class: `cer-tm${k === 'cer.tm2' || k === 'cer.tm4' ? ' hl' : ''}` }, h('b', null, tm), h('span', null, t(k))))),
         h('div', { class: 'cer-row' }, box('', icon('key_gold'), h('span', null, t('cer.life1'))), box('', icon('alliance'), h('span', null, t('cer.life2'))), box('', icon('lock'), h('span', null, t('cer.life3'))))),
       lines: [
-        { who: 'host', text: t('cer.h7') },
+        { who: 'host', text: t('cer.h7'), voice: 'cer_h7' },
         { who: 'npc_07_tachibana', text: t('cer.r7a') },
         { who: 'npc_11_kisaragi', text: t('cer.r7b') },
-        { who: 'host', text: t('cer.h7b') },
+        { who: 'host', text: t('cer.h7b'), voice: 'cer_h7b' },
       ],
     },
   ];
@@ -128,7 +130,20 @@ export function ceremonyScreen(opts: { review?: boolean; skippable?: boolean } =
     const foot = h('div', { class: 'tut-foot' });
     // 進行の声：始めに歓迎、終わりに開幕の宣言（見返しの時は鳴らさない）
     // 説明が終わったら、開会式の曲をゆっくり消す（このあと自己紹介の曲に切り替わる）
-    const done = () => { closeLayer(layer); if (!opts.review) { void announce('tournament_open'); Sound.bgm(null, 3200); } resolve(); };
+    const done = () => { voiceTurn++; Sound.stopVoice(); closeLayer(layer); if (!opts.review) { void announce('tournament_open'); Sound.bgm(null, 3200); } resolve(); };
+    // 声：始めの歓迎（opening）が終わってから 1 行目の声。行を進めたら前の声を止める
+    let opened: Promise<unknown> | null = null;
+    let voiceTurn = 0;
+    const speak = (l: Line) => {
+      const turn = ++voiceTurn;
+      // 始めの歓迎の声の途中なら止めずに、言い終わってから 1 行目を鳴らす
+      if (!opened) Sound.stopVoice();
+      if (opts.review) return;
+      const clip = l.who === 'host' ? (l.voice ? announceClip(l.voice) : null) : voiceClip(l.who, 'ceremony');
+      if (!clip) return;
+      const go = () => { if (turn === voiceTurn) Sound.voice(clip.url, clip.gain, { duck: true }); };
+      if (opened) { const p = opened; opened = null; void p.then(go); } else go();
+    };
     const next = () => {
       const st = all[si];
       if (li < st.lines.length - 1) { li++; Sound.se('page'); drawLine(); return; }
@@ -139,6 +154,7 @@ export function ceremonyScreen(opts: { review?: boolean; skippable?: boolean } =
     const drawLine = () => {
       const l = all[si].lines[li];
       const isHost = l.who === 'host';
+      speak(l);
       clear(say);
       say.className = `cer-say${isHost ? ' host' : ''}`;
       say.append(
@@ -161,8 +177,8 @@ export function ceremonyScreen(opts: { review?: boolean; skippable?: boolean } =
       fig.append(...(Array.isArray(f) ? (f as Node[]) : [f as Node]));
       drawLine();
     };
+    if (!opts.review) opened = announce('opening');
     draw();
-    if (!opts.review) void announce('opening');
     const bg = bgUrl('opening_ceremony') ?? bgUrl('opening');
     layer = openLayer(h('div', { class: 'overlay solid cer-bg', style: bg ? `background-image:url("${bg}")` : '' }, h('div', { class: 'tut cer' }, head, fig, say, foot)), { pausesClock: true, name: 'ceremony' });
   });
