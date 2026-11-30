@@ -26,6 +26,8 @@ export class BootScene extends Phaser.Scene {
     const files = availableAssets();
     // DAY1〜2 UI 納品：同行の印（同行している相手の名札の横に出す）
     if (files.includes('ui/v11/day12/companion.png')) this.load.image('d12:companion', 'assets/ui/v11/day12/companion.png');
+    // UI 第4便：名札の上の同盟の色の丸（ALLY_COLORS と同じ並び）
+    for (let i = 1; i <= 6; i++) if (files.includes(`ui/v11/day12/alliance_dot_${i}.png`)) this.load.image(`d12:alliance_dot_${i}`, `assets/ui/v11/day12/alliance_dot_${i}.png`);
     const has2x = new Set(files.map((f) => f.replace(/\.(png|webp|jpg)$/i, '')).filter((p) => p.endsWith('@2x')));
     // 確認用の切り替え（dev/review.ts）：対象の人物は、確認用の素材だけを読む
     const review = reviewSet();

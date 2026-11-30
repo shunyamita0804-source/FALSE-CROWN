@@ -6,7 +6,7 @@ import { drawEmblem, drawFace, drawPortrait } from '../assets/placeholders';
 import { HERO_PALETTES, NPC_BY_ID, type NpcId } from '../data/characters';
 import { hashString } from '../core/rng';
 import portraitsJson from '../data/portraits.json';
-import { h } from './dom';
+import { button, h } from './dom';
 
 const cache = new Map<string, string>();
 
@@ -18,6 +18,17 @@ export function day12Url(name: string): string | null {
 export function day12(name: string, cls = '', alt = ''): HTMLElement | null {
   const src = day12Url(name);
   return src ? h('img', { class: cls, src, alt, draggable: 'false' }) : null;
+}
+
+/**
+ * 数を増やす・減らすボタン（UI 第4便 stepper_minus / stepper_plus。押した・使えない絵は CSS の :active / :disabled で替える）。
+ * 素材が無ければ文字の「−」「＋」のボタン。
+ */
+export function stepButton(dir: 'minus' | 'plus', onclick: () => void, opts: { disabled?: boolean; cls?: string } = {}): HTMLButtonElement {
+  const has = !!day12Url(`stepper_${dir}_normal`);
+  const b = button(dir === 'minus' ? '−' : '＋', onclick, { small: true, disabled: opts.disabled, cls: `${has ? `stp stp-${dir}` : ''}${opts.cls ? ' ' + opts.cls : ''}`.trim() || undefined });
+  b.setAttribute('aria-label', dir === 'minus' ? '−' : '＋');
+  return b;
 }
 
 /** 立ち絵の描き方（data/portraits.json）。bust は胸から上の新しい絵 */
