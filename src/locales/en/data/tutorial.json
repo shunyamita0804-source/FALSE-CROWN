@@ -11,6 +11,17 @@
   "cg.talk": "Until the match starts, you may talk freely with the other participants. Cooperation and bluffing are both allowed. However, [[promises are not always kept]]. The gate you finally choose is [[yours alone to decide]].",
   "cg.reveal": "You can change your choice until the deadline. At the deadline, everyone's gates are revealed at once.",
   "cg.rounds": "Gate capacities and points change every round. Rankings are by total points over all 5 rounds; ties use the Assemble Puzzle priority.",
-  "cg.practice": "Now, let's try choosing a gate. This is practice for the controls. It doesn't affect your tournament record."
+  "cg.practice": "Now, let's try choosing a gate. This is practice for the controls. It doesn't affect your tournament record.",
+  "m02.title": "Flag Flash. A memory match using national flags.",
+  "m02.basic_rules": "Memorize the flags shown on screen. After they are hidden, you will answer questions about their position, their order, and choosing the same flag.",
+  "m02.questions": "Between 6 and 12 flags are shown at once. Each round has 5 questions.",
+  "m02.format": "The match has 11 rounds. Every participant serves as the question setter once.",
+  "m02.set_selection": "The setter chooses a question set from 3 candidates. The actual order of flags and the answers are not shown when choosing.",
+  "m02.host_answers": "The setter also memorizes the flags and answers the questions, just like everyone else.",
+  "m02.scoring": "Each correct answer is worth 10 points. Answer all 5 in a round correctly for a 10-point bonus.",
+  "m02.tie_break": "If total scores are equal, the one with more correct answers ranks higher. If that is also equal, the one with the shorter total answer time on correct questions ranks higher.",
+  "m02.negotiation": "After each round there is a 15-second break. The setter may share information about the candidate categories they saw in advance — or share false information.",
+  "m02.piece_help": "Spend 1 piece to extend the flag display time by 2 seconds for that round. Up to 2 times per match, and not twice in the same round.",
+  "m02.practice": "Now, let's check how to memorize flags and answer with a practice question."
  }
 }
