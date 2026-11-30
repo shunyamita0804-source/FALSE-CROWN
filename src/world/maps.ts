@@ -135,8 +135,8 @@ export const BEDROOM_OWNERS = [
   'npc_07_tachibana', 'npc_08_dojima', 'npc_09_asahina', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_12_kuze',
 ] as const;
 
-/** 生活棟廊下の個室扉（上の壁に 6、下の壁に 6）の x 座標 */
-const BEDROOM_DOOR_X = [3, 7, 12, 17, 21, 26];
+/** 生活棟廊下の個室扉の左のマス（0〜5 は上の壁、6〜11 は下の壁。個室廊下 v1 の扉の絵の中心に合わせた） */
+const BEDROOM_DOOR_X = [8, 12, 16, 20, 24, 28, 2, 5, 9, 21, 25, 28];
 
 type RoomSrc = Omit<RoomDef, 'props' | 'ambient'> & { props?: PlacedProp[] };
 
@@ -312,12 +312,59 @@ const MEETING_SRC: RoomSrc[] = [
 
 const ROOMS_SRC: RoomSrc[] = [
   {
-    id: 'living_hallway', name: '生活棟 廊下', floor: '3F', area: 'living', theme: 'living', w: 30, h: 12, image: 'maps/3f/living_hallway',
-    walk: [[1,4,28,7]],
+    id: 'living_hallway', name: '生活棟 廊下', floor: '3F', area: 'living', theme: 'living', w: 32, h: 18, image: 'maps/3f/living_hallway',
+    // 個室廊下 v1（建物担当、2026-11-30）。上の壁に 6 室、下の壁に 6 室、リビングへは下の中央の通路から。
+    // 扉・家具・照明・当たり判定は data/furniture.json の living_hallway。下の壁の外側（左右の床）は飾りで歩かない
+    walk: [[1,4,30,9],[13,10,18,17]],
     block: [],
-    doors: [...BEDROOM_OWNERS.map((o, i) => D(`room${i}`, i < 6 ? 'up' : 'down', BEDROOM_DOOR_X[i % 6], i < 6 ? 4 : 7, 2, `bedroom_${o}`, 'out', 'door', '個室')),D('to_lounge','right',28,4,4,'dining','from_hall','open','リビング')],
-    inspects: [{id:'hall_plate',x:5,y:4,text:'各扉に参加者の名札が掛かっている。裏には部屋番号が刻まれている。',event:'nameplates'}],
-    spots: S([[10,5],[15,6],[10,6],[15,5]]),
+    doors: [...BEDROOM_OWNERS.map((o, i) => D(`room${i}`, i < 6 ? 'up' : 'down', BEDROOM_DOOR_X[i], i < 6 ? 4 : 9, 2, `bedroom_${o}`, 'out', 'door', '個室')),D('to_lounge','down',14,17,4,'dining','from_hall','open','リビング')],
+    decals: [
+      {image: 'props/corridor/wall_lamp_on', x: 59, y: 192, w: 28, h: 66, depth: 258},
+      {image: 'props/corridor/wall_lamp_glow', x: -12, y: 145, w: 170, h: 160, depth: 258.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 431, y: 132, w: 28, h: 66, depth: 198},
+      {image: 'props/corridor/wall_lamp_glow', x: 360, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 679, y: 132, w: 28, h: 66, depth: 198},
+      {image: 'props/corridor/wall_lamp_glow', x: 608, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 944, y: 132, w: 28, h: 66, depth: 198},
+      {image: 'props/corridor/wall_lamp_glow', x: 873, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 1202, y: 132, w: 28, h: 66, depth: 198},
+      {image: 'props/corridor/wall_lamp_glow', x: 1131, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 1459, y: 132, w: 28, h: 66, depth: 198},
+      {image: 'props/corridor/wall_lamp_glow', x: 1388, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 1717, y: 132, w: 28, h: 66, depth: 198},
+      {image: 'props/corridor/wall_lamp_glow', x: 1646, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 1958, y: 132, w: 28, h: 66, depth: 198},
+      {image: 'props/corridor/wall_lamp_glow', x: 1887, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 71, y: 763, w: 28, h: 66, depth: 829},
+      {image: 'props/corridor/wall_lamp_glow', x: 0, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 292, y: 763, w: 28, h: 66, depth: 829},
+      {image: 'props/corridor/wall_lamp_glow', x: 221, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 509, y: 763, w: 28, h: 66, depth: 829},
+      {image: 'props/corridor/wall_lamp_glow', x: 438, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 742, y: 776, w: 28, h: 66, depth: 842},
+      {image: 'props/corridor/wall_lamp_glow', x: 671, y: 729, w: 170, h: 160, depth: 842.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 813, y: 776, w: 28, h: 66, depth: 842},
+      {image: 'props/corridor/wall_lamp_glow', x: 742, y: 729, w: 170, h: 160, depth: 842.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 1182, y: 776, w: 28, h: 66, depth: 842},
+      {image: 'props/corridor/wall_lamp_glow', x: 1111, y: 729, w: 170, h: 160, depth: 842.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 1253, y: 776, w: 28, h: 66, depth: 842},
+      {image: 'props/corridor/wall_lamp_glow', x: 1182, y: 729, w: 170, h: 160, depth: 842.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 1508, y: 763, w: 28, h: 66, depth: 829},
+      {image: 'props/corridor/wall_lamp_glow', x: 1437, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 1734, y: 763, w: 28, h: 66, depth: 829},
+      {image: 'props/corridor/wall_lamp_glow', x: 1663, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
+      {image: 'props/corridor/wall_lamp_on', x: 1957, y: 763, w: 28, h: 66, depth: 829},
+      {image: 'props/corridor/wall_lamp_glow', x: 1886, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
+      {image: 'props/corridor/flower_table_shadow', x: 240, y: 501, w: 128, h: 24, depth: 0.9},
+      {image: 'props/corridor/console_table_shadow', x: 151, y: 350, w: 164, h: 20, depth: 0.9},
+      {image: 'props/corridor/potted_plant_shadow', x: 68, y: 376, w: 92, h: 23, depth: 0.9},
+      {image: 'props/corridor/potted_plant_shadow', x: 687, y: 1060, w: 92, h: 23, depth: 0.9},
+      {image: 'props/corridor/potted_plant_shadow', x: 1234, y: 1060, w: 92, h: 23, depth: 0.9},
+      {image: 'props/corridor/living_passage_frame', x: 704, y: 636, w: 642, h: 230, depth: 1100}
+
+    ],
+    inspects: [{id:'hall_plate',x:6,y:4,text:'各扉に参加者の名札が掛かっている。裏には部屋番号が刻まれている。',event:'nameplates'}],
+    spots: S([[11,6],[15,6],[19,7],[23,6]]),
   },
   {
     id: 'library', name: '図書室', floor: '3F', area: 'living', theme: 'living', w: 26, h: 18, image: 'maps/3f/library',
