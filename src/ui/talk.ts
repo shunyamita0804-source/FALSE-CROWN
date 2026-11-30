@@ -446,8 +446,8 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const opts2: { label: string; value: string | null; icon?: HTMLElement }[] = [
         { label: s.flags[met] ? `${t('topic.chat')}${t('topic.doneMark')}` : t('topic.chat'), value: 'chat', icon: topicIc('topic_smalltalk') },
         { label: done('news', t('topic.news')), value: 'news', icon: topicIc('topic_recent') },
-        ...(hadBadDay() ? [{ label: done('cheer', t('topic.cheer')), value: 'cheer' }] : []),
-        ...(cause && !s.flags[`sorry:${npc}:${cause}`] ? [{ label: t('topic.sorry'), value: 'sorry' }] : []),
+        ...(hadBadDay() ? [{ label: done('cheer', t('topic.cheer')), value: 'cheer', icon: topicIc('topic_cheer') }] : []),
+        ...(cause && !s.flags[`sorry:${npc}:${cause}`] ? [{ label: t('topic.sorry'), value: 'sorry', icon: topicIc('topic_apology') }] : []),
         { label: t('topic.coop'), value: 'coop', icon: topicIc('topic_cooperation') },
         { label: t('topic.rumor'), value: 'rumor', icon: topicIc('topic_rumor') },
         ...(isProto(s) && s.day === 1 && s.tiePriority && !s.today.mainRanking ? [{ label: t('talk.testTalk'), value: 'test' }] : []),
