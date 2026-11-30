@@ -7,6 +7,7 @@
  */
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
+import { announce } from '../../audio/announce';
 import { applyGateSocial, gateLine, gateName } from '../../core/day1proto';
 import type { CharId, NpcId } from '../../data/characters';
 import { isTrueAlly } from '../../core/friendship';
@@ -18,7 +19,7 @@ import { button, h, toast, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { infoStrip, openCgInfo } from './cginfo';
 
-interface Local { reveal?: HTMLElement; revealRound?: number; revealDone?: boolean; /** 選んだ直後の門（札を一瞬光らせる） */ just?: { gate: Gate; at: number } }
+interface Local { /** 進行の声を鳴らした場面 */ said?: string; reveal?: HTMLElement; revealRound?: number; revealDone?: boolean; /** 選んだ直後の門（札を一瞬光らせる） */ just?: { gate: Gate; at: number } }
 
 /** 門の札（条件） */
 export function gateCard(c: RoundConf, g: Gate, opts: { big?: boolean; picked?: boolean; onPick?: () => void; count?: number; over?: boolean; just?: boolean; mineLabel?: string } = {}): HTMLElement {
@@ -170,6 +171,12 @@ export function renderCg(v: CgView, ui: MatchUi): { main: Child; side: Child } {
   const me = v.self as CharId;
   const player = v.self !== 'spectator';
   const c = v.conf[v.round];
+  // 進行の声：ラウンドの条件の公開（最終ラウンドは「最終ラウンドです」）と、締切の後の一斉公開。同じ場面の描き直しでは繰り返さない
+  const sayKey = `${ui.slot.id}:${v.round}:${v.phase}`;
+  if ((v.phase === 'brief' || v.phase === 'reveal') && L.said !== sayKey) {
+    L.said = sayKey;
+    void announce(v.phase === 'reveal' ? 'cg_close' : v.round === v.rounds - 1 ? 'cg_last' : 'cg_round');
+  }
 
   if (v.phase === 'brief') {
     return {

@@ -37,6 +37,15 @@ def main():
                 clip['lufs'] = round(lufs, 1)
                 clip['gain'] = round(max(LO, min(HI, 10 ** ((TARGET - lufs) / 20))), 3)
                 n += 1
+        # 共通の部品の声（slots の order・stages・common の下の音源）
+        for grp in tv['slots'].values():
+            if not isinstance(grp, dict): continue
+            for clip in grp.values():
+                if not isinstance(clip, dict) or 'file' not in clip: continue
+                lufs = measure(os.path.join(root, 'public', 'assets', tv['slots']['dir'], clip['file']))
+                clip['lufs'] = round(lufs, 1)
+                clip['gain'] = round(max(LO, min(HI, 10 ** ((TARGET - lufs) / 20))), 3)
+                n += 1
         json.dump(tv, open(tpath, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
     # 大会の進行の声（オブザーバー）も同じ大きさに
     apath = os.path.join(root, 'src', 'data', 'announcer.json')

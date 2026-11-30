@@ -1,6 +1,6 @@
 # 個室廊下 v1（生活棟 廊下、living_hallway）
 
-2026-11-30 建物担当の納品 `FALSE_CROWN_private_corridor_v1` を取り込んだ（v0.55.2）。
+2026-11-30 建物担当の納品 `FALSE_CROWN_private_corridor_v1` を取り込んだ（v0.55.4）。
 
 - 部屋：32×18 マス（2048×1152）。背景は納品の background.png に、通路の上の梁（前景）を重ねて穴を埋めた 1 枚。梁は depth 1100 でもう一度描き、通路を歩く人より手前に出す。
 - 扉：上の壁の 6 室（room0〜5、マス y=4、'up'）、下の壁の 6 室（room6〜11、マス y=9、'down'）。左のマスは maps.ts の BEDROOM_DOOR_X（扉の絵の中心に合わせた）。絵は props/corridor/private_room_NN_closed/open、furniture.json の door.pass で通る時だけ開く。
