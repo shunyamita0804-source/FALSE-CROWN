@@ -2060,28 +2060,8 @@ body.touch .rl-seg { min-height: 76px; }
 /* 結果の順位表：枠の飾り（border-image の太い縁）を含めて画面の高さに収める（iPhone 横で上の縁が 8px はみ出していた） */
 .overlay.result-bg > .panel, .overlay.prison-bg > .panel { box-sizing: border-box; max-height: 100%; }
 
-/* 監獄マッチ速報（生活棟のリビングのモニター。仮表示） */
-.bc-wrap { position: absolute; inset: 0; pointer-events: none; }
-.bc-panel { pointer-events: auto; position: absolute; right: calc(14px + var(--safe-right)); top: calc(84px + var(--safe-top)); width: 470px; max-height: calc(100% - 290px - var(--safe-top) - var(--safe-bottom)); overflow-y: auto; box-sizing: border-box;
-  background: linear-gradient(180deg, rgba(10,18,40,0.95), rgba(6,9,22,0.95)); border: 1px solid #6f8fd0; border-radius: 10px; padding: 12px 16px; box-shadow: 0 6px 22px rgba(0,0,0,0.55), 0 0 18px rgba(80,140,255,0.18); display: flex; flex-direction: column; gap: 8px; }
-.bc-head { display: flex; align-items: center; gap: 10px; font-family: var(--serif); color: var(--gold2); font-size: 1.1em; }
-.bc-live { font-family: system-ui, sans-serif; font-size: 0.7em; font-weight: 700; color: #fff; background: #c8323c; border-radius: 4px; padding: 1px 6px; letter-spacing: 0.08em; animation: bcBlink 1.6s ease-in-out infinite; }
+/* 監獄マッチ速報のLIVE札の点滅（リビングのスクリーン。ui/broadcast.ts） */
 @keyframes bcBlink { 50% { opacity: 0.45; } }
-.bc-tag { margin-left: auto; font-family: system-ui, sans-serif; font-size: 0.68em; color: #9fb1d8; border: 1px solid #4c5f8f; border-radius: 4px; padding: 0 6px; }
-.bc-body { display: flex; flex-direction: column; gap: 6px; }
-.bc-match { font-weight: 700; }
-.bc-stage { color: #cfe2ff; }
-.bc-stage.final { color: var(--gold2); font-weight: 700; }
-.bc-rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.bc-rank li { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.04); border-radius: 6px; padding: 1px 8px; }
-.bc-rank li.last { background: rgba(200,50,60,0.16); }
-.bc-no { width: 1.4em; text-align: center; font-variant-numeric: tabular-nums; color: var(--gold2); }
-.bc-face { width: 30px; height: 30px; }
-.bc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bc-v { font-variant-numeric: tabular-nums; }
-.bc-mark { font-size: 0.8em; color: #ff9aa2; }
-.bc-foot .btn { white-space: nowrap; flex: none; }
-.bc-foot { display: flex; align-items: center; gap: 10px; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 8px; }
 
 /* ---- DAY1 試作：アセンブルパズル（ui/games/asm.ts） ---- */
 .asm-brief, .asm-result, .cg-brief, .cg-final { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 0; }
@@ -2373,31 +2353,54 @@ button.cgv-head:active { transform: scale(0.97); }
 .asmv-plus { font-size: 1.2em; color: #c9d3ea; }
 
 /* ---- 生活棟リビングのスクリーン（ui/broadcast.ts。910×233） ---- */
-.ws-bc { width: 100%; height: 100%; box-sizing: border-box; padding: 14px 26px; display: flex; flex-direction: column; justify-content: center; gap: 10px; background: radial-gradient(ellipse at center, rgba(40,60,130,0.35), rgba(5,8,20,0) 75%); }
-.ws-bc.before { flex-direction: row; align-items: center; justify-content: center; gap: 34px; }
-.ws-emblem { width: 150px; height: 150px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(240,210,140,0.45)); }
+.ws-bc { width: 100%; height: 100%; box-sizing: border-box; padding: 10px 18px 8px; display: flex; flex-direction: column; justify-content: center; gap: 6px; background: radial-gradient(ellipse at center, rgba(40,60,130,0.35), rgba(5,8,20,0) 75%); }
+.ws-bc.before { flex-direction: row; align-items: center; justify-content: center; gap: 30px; }
+.ws-emblem { width: 140px; height: 140px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(240,210,140,0.45)); }
 .ws-emblem.none { display: flex; align-items: center; justify-content: center; font-size: 90px; color: #f1d88a; }
-.ws-bc-text { display: flex; flex-direction: column; gap: 6px; }
-.ws-bc-text small { font-size: 22px; color: #9fb4e0; letter-spacing: 0.12em; }
-.ws-bc-text b { font-family: var(--serif); font-size: 52px; color: #f1d88a; white-space: nowrap; }
-.ws-bc-text span { font-size: 22px; color: #e8eefc; }
-.ws-bc-head { display: flex; align-items: center; gap: 16px; font-size: 26px; white-space: nowrap; }
-.ws-bc-head b { font-family: var(--serif); color: #f1d88a; font-size: 32px; }
-.ws-bc-stage { margin-left: auto; color: #cfe2ff; }
-.ws-live, .ws-done { font-weight: 800; font-size: 20px; letter-spacing: 0.1em; color: #fff; background: #c8323c; border-radius: 6px; padding: 2px 12px; animation: bcBlink 1.6s ease-in-out infinite; }
+.ws-bc-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ws-bc-text small { font-size: 21px; color: #9fb4e0; letter-spacing: 0.12em; }
+.ws-bc-text b { font-family: var(--serif); font-size: 46px; color: #f1d88a; white-space: nowrap; }
+.ws-bc-text span { font-size: 21px; color: #e8eefc; }
+.ws-bc-text .ws-bc-who { font-size: 19px; color: #cfd8ee; max-width: 620px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 1 行目：札・競技名（右上は会話中の「人目あり・所持」の札が重なることがあるので、大事な文字は置かない） */
+.ws-bc-head { display: flex; align-items: center; gap: 14px; font-size: 22px; white-space: nowrap; min-width: 0; flex: none; }
+.ws-bc-head b { font-family: var(--serif); color: #f1d88a; font-size: 30px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ws-bc-stage { color: #cfe2ff; font-weight: 700; font-size: 20px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ws-bc-stage.final { color: #f1d88a; }
+.ws-live, .ws-done { flex: none; font-weight: 800; font-size: 19px; letter-spacing: 0.1em; color: #fff; background: #c8323c; border-radius: 6px; padding: 2px 12px; animation: bcBlink 1.6s ease-in-out infinite; }
 .ws-done { background: #4c5f8f; animation: none; }
-.ws-bc-row { display: flex; justify-content: center; gap: 12px; flex-wrap: nowrap; }
-.ws-bc-p { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; flex: 1 1 0; max-width: 104px; padding: 6px 4px; border-radius: 10px; background: rgba(255,255,255,0.05); }
-.ws-bc-face { width: 64px; height: 64px; }
-.ws-bc-nm { font-size: 17px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ws-bc-p b { font-size: 20px; color: #fff; font-variant-numeric: tabular-nums; }
-.ws-bc-p em { font-style: normal; font-size: 15px; color: #ff9aa2; }
-.ws-bc-no { position: absolute; left: 6px; top: 4px; font-style: normal; font-size: 18px; font-weight: 800; color: #f1d88a; }
-.ws-bc-p.last { background: rgba(200,50,60,0.16); }
-.ws-bc-p.out { background: rgba(200,50,60,0.28); }
+/* 2 段目：出場者全員の札（順位・顔・名前・得点）。6 人までは 1 段、7 人からは 2 段 */
+.ws-bc-row { flex: 1 1 auto; min-height: 0; display: grid; gap: 6px 8px; align-content: center; }
+/* 1 段（6 人まで）：顔の下に名前と得点。順位は左上 */
+.ws-bc-p { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 4px 4px 3px; border-radius: 10px; background: rgba(255,255,255,0.06); }
+.ws-bc-row:not(.two) { justify-content: center; }
+.ws-bc-no { position: absolute; left: 8px; top: 4px; font-style: normal; font-size: 24px; font-weight: 800; color: #f1d88a; font-variant-numeric: tabular-nums; }
+.ws-bc-face { width: 58px; height: 58px; }
+.ws-bc-nm { font-size: 20px; line-height: 1.2; color: #eef2fc; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-bc-p b { font-size: 22px; line-height: 1.15; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 1.15em; }
+.ws-bc-p em { position: absolute; right: 6px; top: 6px; font-style: normal; font-size: 16px; font-weight: 700; color: #ff9aa2; }
+.ws-bc-p.last { background: rgba(200,50,60,0.18); }
+.ws-bc-p.out { background: rgba(200,50,60,0.3); }
 .ws-bc-p.out .ws-bc-face { filter: grayscale(1) brightness(0.7); }
-.bc-emblem { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; margin-right: 6px; }
-.bc-tag2 { font-family: system-ui, sans-serif; font-size: 0.7em; font-weight: 700; color: #fff; background: #4c5f8f; border-radius: 4px; padding: 1px 6px; letter-spacing: 0.08em; }
+/* 2 段（7 人から）：顔（順位は顔の左上に重ねる）の右に、名前と得点 */
+.ws-bc-row.two .ws-bc-p { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 2px 6px 2px 3px; }
+.ws-bc-row.two .ws-bc-face { grid-row: 1 / 3; grid-column: 1; width: 40px; height: 40px; }
+.ws-bc-row.two .ws-bc-no { left: 1px; top: -2px; font-size: 17px; text-shadow: 0 0 4px #000, 0 0 2px #000; z-index: 1; }
+.ws-bc-row.two .ws-bc-nm { grid-column: 2; font-size: 16px; }
+.ws-bc-row.two .ws-bc-p b { grid-column: 2; font-size: 18px; }
+.ws-bc-row.two .ws-bc-p em { top: auto; bottom: 3px; font-size: 14px; }
+/* 3 段（11 人から）：2 段と同じ並びで、顔と文字を少し小さく */
+.ws-bc-row.three { gap: 3px 8px; }
+.ws-bc-row.three .ws-bc-p { grid-template-columns: 36px minmax(0, 1fr); padding: 0 6px 0 2px; }
+.ws-bc-row.three .ws-bc-face { width: 36px; height: 36px; }
+.ws-bc-row.three .ws-bc-no { font-size: 15px; }
+.ws-bc-row.three .ws-bc-nm { font-size: 15px; line-height: 1.1; }
+.ws-bc-row.three .ws-bc-p b { font-size: 16px; line-height: 1.1; }
+.ws-bc-row.three .ws-bc-p em { font-size: 13px; bottom: 2px; }
+/* 3 行目：いまの状況（途中経過・休憩・最終結果）、出場の人数、一緒に見ている人 */
+.ws-bc-foot { flex: none; display: flex; align-items: baseline; gap: 18px; font-size: 18px; color: #b9c6e4; white-space: nowrap; min-width: 0; }
+.ws-bc-foot span { flex: none; }
+.ws-bc-foot .ws-bc-watch { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* 台詞・字幕の大事な所（[[…]]。ui/dom.ts の setRichText） */
 em.hl { font-style: normal; font-weight: 700; color: #ffa63d; }

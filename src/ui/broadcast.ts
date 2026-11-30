@@ -1,13 +1,14 @@
 /**
  * 生活棟のリビングのスクリーン：監獄マッチの観戦（本人の指示 2026-11-28・2026-11-29）。
- * スクリーン（館内の画面。ui/worldscreen.ts）と、スクリーンを調べると開く拡大の窓の 2 つで、同じ内容を出す。
+ * 速報は館内のスクリーン（ui/worldscreen.ts）の中だけに出す（2026-11-30 本人の指示：右に浮かぶ窓が会話のコマンドと重なるため、
+ * 窓をやめて、競技名・状況・全員の順位と得点・出場者と観戦者をスクリーンに収めた）。
  * - 開催前：その日の監獄マッチの名前と紋章、開始の時刻（棟分けが決まってから、試合が始まるまで）。
  * - 開催中（18:00〜19:00、主人公が生活棟の日）：LIVE、出場者の顔、公開されている得点・途中経過。18:50 からは最終の得点順。
  *   最下位の印は出すが、脱落とは書かない（脱落は 19:00 の正式発表で確定する）。
  * - 終了後（19:00 の発表の後、その日のうち）：最終順位と、確定した脱落者。
  * 出すのは公開されている内容だけ（core/broadcast.ts。持ち札や選択などの非公開情報は記録していない）。
  * 見るかどうかで結果は変わらない（試合は 18:00 に先に最後まで進めてある）。参加者へ助言を送る操作はない。
- * 窓は自由時間の操作を止めない（時計は進み、歩ける）。リビングを出るか「見るのをやめる」で閉じる。開き直すと、その時の最新を出す。
+ * スクリーンは自由時間の操作を止めない（時計は進み、歩ける）。リビングに戻ると、その時の最新が映っている。
  */
 import { G } from '../app/game';
 import { broadcastAt, type Broadcast } from '../core/broadcast';
@@ -18,15 +19,13 @@ import { aliveIds, shortName } from '../core/state';
 import { prisonMatchId } from '../core/tournament';
 import type { GameState } from '../core/types';
 import type { CharId } from '../data/characters';
-import { t } from '../i18n/i18n';
+import { getLang, t } from '../i18n/i18n';
 import { emblem, face } from './art';
-import { button, clear, closeLayer, h, openLayer, type Layer } from './dom';
+import { h } from './dom';
 import { Sound } from '../audio/audio';
 import { setScreenProvider } from './worldscreen';
 
-let layer: Layer | null = null;
-let timer: ReturnType<typeof setInterval> | null = null;
-let lastKey = '';
+let lastSoundKey = '';
 
 export type LivingView =
   | { mode: 'before'; match: string; players: CharId[] }
@@ -51,7 +50,7 @@ export function livingView(s: GameState): LivingView | null {
   return null;
 }
 
-const viewKey = (v: LivingView | null) => (!v ? '' : v.mode === 'live' ? `live:${v.match}:${v.at.shown}:${v.at.final}` : v.mode === 'after' ? `after:${v.match}:${v.out ?? '-'}` : `before:${v.match}`);
+const viewKey = (v: LivingView | null) => (!v ? '' : v.mode === 'live' ? `live:${v.match}:${v.at.shown}:${v.at.final}:${v.b.ranking.join(',')}` : v.mode === 'after' ? `after:${v.match}:${v.out ?? '-'}` : `before:${v.match}`);
 
 /** 暫定の順位（同じ点は同じ順位） */
 function ranks(vals: number[]): number[] {
@@ -61,8 +60,34 @@ function ranks(vals: number[]): number[] {
 }
 
 // ---------------- 館内のスクリーン（910×233） ----------------
+// 1 行目：LIVE／結果の札・競技名（右上は、会話中に「人目あり・所持」の札が重なるので空けておく）
+// 2 段目：出場者全員の札（順位・顔・名前・得点）。人数で 1〜3 段に並べ替え、はみ出さない
+// 3 行目：いまの状況（途中経過・休憩・最終結果）、出場の人数、一緒に見ている人
 
-function screenContent(s: GameState, v: LivingView): HTMLElement {
+const names = (s: GameState, ids: CharId[]) => ids.map((p) => shortName(s, p)).join(getLang() === 'ja' ? '、' : ', ');
+
+/**
+ * 競技側の途中経過の文（「ラウンド 2 / 3」「休憩（次はラウンド 2）」など。各競技の stage() が日本語で返す）を、
+ * 日本語以外の時だけスクリーン用に置き換える。知らない言い回しは原文のまま。
+ */
+function stageText(label: string): string {
+  if (getLang() === 'ja') return label;
+  return label
+    .replace(/^(休憩|相談)（次は(.+)）$/, (_, k: string, x: string) => `${k === '相談' ? 'Talk' : 'Break'} (next: ${x.trim()})`)
+    .replace(/第 ?(\d+) ?巡/g, 'Turn $1')
+    .replace(/(\d+) 巡目/g, 'Turn $1')
+    .replace(/第 ?(\d+) ?問/g, 'Q$1')
+    .replace(/ラウンド/g, 'Round').replace(/セット/g, 'Set').replace(/ステージ/g, 'Stage').replace(/ゲーム/g, 'Game')
+    .replace(/記憶と回答/g, 'Memorize & answer').replace(/準備/g, 'Get ready').replace(/^終了$/, 'Finished')
+    .replace(/　/g, ' · ');
+}
+
+/** リビングで速報を見ている人（主人公以外） */
+function watchersOf(s: GameState): CharId[] {
+  return actorsIn(s, 'dining').filter((a) => a.id !== 'hero' && a.goal?.note === 'watching').map((a) => a.id as CharId);
+}
+
+function screenContent(s: GameState, v: LivingView, watchers: CharId[]): HTMLElement {
   const name = engineOf(v.match).name;
   if (v.mode === 'before') {
     return h('div', { class: 'ws-bc before' },
@@ -70,125 +95,76 @@ function screenContent(s: GameState, v: LivingView): HTMLElement {
       h('div', { class: 'ws-bc-text' },
         h('small', null, t('bc.todayPrison')),
         h('b', null, t('bc.match', { name })),
-        h('span', null, t('bc.startsAt', { time: fmtClock(CLOCK.prison) }))));
+        h('span', null, t('bc.startsAt', { time: fmtClock(CLOCK.prison) })),
+        h('span', { class: 'ws-bc-who' }, t('bc.players', { names: names(s, v.players) }))));
   }
   const tile = (id: CharId, no: number | null, val: string | null, tag: string | null, cls = '') =>
-    h('div', { class: `ws-bc-p ${cls}` }, no !== null ? h('i', { class: 'ws-bc-no' }, String(no)) : null, face(id, 'ws-bc-face'), h('span', { class: 'ws-bc-nm' }, shortName(s, id)), val !== null ? h('b', null, val) : null, tag ? h('em', null, tag) : null);
+    h('div', { class: `ws-bc-p ${cls}` },
+      h('i', { class: 'ws-bc-no' }, no !== null ? String(no) : ''),
+      face(id, 'ws-bc-face'),
+      h('span', { class: 'ws-bc-nm' }, shortName(s, id)),
+      h('b', null, val ?? ''),
+      tag ? h('em', null, tag) : null);
+  let head: HTMLElement[];
+  let stageEl: HTMLElement;
+  let row: HTMLElement[];
+  let players: CharId[];
   if (v.mode === 'live') {
     const { b, at } = v;
-    let row: HTMLElement[];
+    players = b.players;
     let stage: string;
+    let final = false;
     if (at.final) {
-      stage = t('bc.final');
+      stage = t('bc.screenFinal');
+      final = true;
       row = b.ranking.map((p, i) => tile(p, i + 1, b.scores[p] !== undefined ? t('bc.points', { n: b.scores[p]! }) : null, i === b.ranking.length - 1 ? t('bc.lowest') : null, i === b.ranking.length - 1 ? 'last' : ''));
     } else if (at.snap?.standings) {
-      stage = at.snap.label;
+      stage = stageText(at.snap.label);
       const st = at.snap.standings;
       const rk = ranks(st.map((r) => r.v));
-      row = st.map((r, i) => tile(r.id, rk[i], t('bc.points', { n: r.v }), null));
+      const listed = new Set(st.map((r) => r.id));
+      row = [...st.map((r, i) => tile(r.id, rk[i], t('bc.points', { n: r.v }), null)), ...b.players.filter((p) => !listed.has(p)).map((p) => tile(p, null, null, null))];
     } else {
-      stage = at.snap ? at.snap.label : t('bc.screenStart');
+      stage = at.snap ? stageText(at.snap.label) : t('bc.screenStart');
       row = b.players.map((p) => tile(p, null, null, null));
+      if (at.snap) stage += `　${t('bc.screenNoScores')}`;
     }
-    return h('div', { class: 'ws-bc live' },
-      h('div', { class: 'ws-bc-head' }, h('span', { class: 'ws-live' }, 'LIVE'), h('b', null, t('bc.match', { name })), h('span', { class: 'ws-bc-stage' }, stage)),
-      h('div', { class: 'ws-bc-row' }, row));
+    head = [h('span', { class: 'ws-live' }, 'LIVE'), h('b', null, t('bc.match', { name }))];
+    stageEl = h('span', { class: `ws-bc-stage${final ? ' final' : ''}` }, stage);
+  } else {
+    players = v.ranking;
+    head = [h('span', { class: 'ws-done' }, t('bc.resultTag')), h('b', null, t('bc.match', { name }))];
+    stageEl = h('span', { class: 'ws-bc-stage final' }, t('bc.afterStage'));
+    row = v.ranking.map((p, i) => tile(p, i + 1, v.scores[p] !== undefined ? t('bc.points', { n: v.scores[p]! }) : null, p === v.out ? t('bc.eliminated') : null, p === v.out ? 'out' : ''));
   }
-  return h('div', { class: 'ws-bc after' },
-    h('div', { class: 'ws-bc-head' }, h('span', { class: 'ws-done' }, t('bc.resultTag')), h('b', null, t('bc.match', { name }))),
-    h('div', { class: 'ws-bc-row' }, v.ranking.map((p, i) => tile(p, i + 1, v.scores[p] !== undefined ? t('bc.points', { n: v.scores[p]! }) : null, p === v.out ? t('bc.eliminated') : null, p === v.out ? 'out' : ''))));
+  const n = row.length;
+  // 6 人までは 1 段、7〜10 人は 2 段、11 人からは 3 段（1 段に並ぶ数を揃える。名前が切れない幅を保つ）
+  const lines = n <= 6 ? 1 : n <= 10 ? 2 : 3;
+  const cols = Math.ceil(n / lines);
+  const foot = h('div', { class: 'ws-bc-foot' },
+    stageEl,
+    h('span', null, t('bc.screenPlayers', { n: players.length })),
+    watchers.length ? h('span', { class: 'ws-bc-watch' }, t('bc.watchers', { names: names(s, watchers) })) : null);
+  return h('div', { class: `ws-bc ${v.mode}` },
+    h('div', { class: 'ws-bc-head' }, head),
+    h('div', { class: `ws-bc-row${lines > 1 ? ' two' : ''}${lines > 2 ? ' three' : ''}`, style: `grid-template-columns: repeat(${cols}, ${lines > 1 ? 'minmax(0, 1fr)' : 'minmax(0, 150px)'})` }, row),
+    foot);
 }
 
 setScreenProvider('dining', () => {
   const s = G.state;
   const v = s ? livingView(s) : null;
-  return v && s ? { key: viewKey(v), build: () => screenContent(s, v) } : null;
+  if (!v || !s) return null;
+  const watchers = v.mode === 'before' ? [] : watchersOf(s);
+  const base = viewKey(v);
+  // 途中経過が更新された時に小さく音を鳴らす（リビングで見ている時だけ。窓の頃と同じ）
+  if (v.mode === 'live' && v.at.shown > 0 && lastSoundKey && lastSoundKey !== base && s.actors.hero.pos.room === 'dining') Sound.se(v.at.final ? 'result' : 'select');
+  lastSoundKey = base;
+  return { key: JSON.stringify([base, watchers, getLang()]), build: () => screenContent(s, v, watchers) };
 });
 
-// ---------------- 拡大の窓 ----------------
-
-/** スクリーンを調べた時：映っている内容があれば拡大の窓を開く（無ければ false） */
-export function broadcastOpen(): boolean {
+/** スクリーンに速報が映っているか（調べた時の一言を変える） */
+export function broadcastShowing(): boolean {
   const s = G.state;
-  if (!s || !livingView(s)) return false;
-  if (layer) return true;
-  const head = h('div', { class: 'bc-head' });
-  const body = h('div', { class: 'bc-body' });
-  const el = h('div', { class: 'bc-wrap' },
-    h('div', { class: 'bc-panel' },
-      head,
-      body,
-      h('div', { class: 'bc-foot' }, h('span', { class: 'small dim' }, t('bc.noAdvice')), button(t('bc.stop'), () => broadcastClose(), { small: true, kind: 'ghost' })),
-    ),
-  );
-  layer = openLayer(el, { modal: false, pausesClock: false, name: 'broadcast' });
-  lastKey = '';
-  render(head, body);
-  timer = setInterval(() => {
-    const st = G.state;
-    // リビングを出た、または映す内容が無くなった：閉じる（途中退出）
-    if (!st || st.actors.hero.pos.room !== 'dining' || !livingView(st)) { broadcastClose(); return; }
-    render(head, body);
-  }, 400);
-  return true;
-}
-
-export function broadcastClose(): void {
-  if (timer) clearInterval(timer);
-  timer = null;
-  if (layer) closeLayer(layer);
-  layer = null;
-}
-
-export function broadcastOpenNow(): boolean {
-  return !!layer;
-}
-
-function render(head: HTMLElement, body: HTMLElement): void {
-  const s = G.state!;
-  const v = livingView(s);
-  if (!v) return;
-  const now = clockMinutes(s);
-  const watchers = actorsIn(s, 'dining').filter((a) => a.id !== 'hero' && a.goal?.note === 'watching').map((a) => shortName(s, a.id));
-  const key = JSON.stringify([viewKey(v), watchers]);
-  if (key === lastKey) return;
-  if (lastKey && v.mode === 'live' && v.at.shown > 0) Sound.se(v.at.final ? 'result' : 'select');
-  lastKey = key;
-  clear(head);
-  head.append(
-    v.mode === 'live' ? h('span', { class: 'bc-live' }, 'LIVE') : h('span', { class: 'bc-tag2' }, t(v.mode === 'before' ? 'bc.beforeTag' : 'bc.resultTag')),
-    h('b', null, t('bc.title')));
-  if (v.mode === 'live') head.append(h('span', { class: 'bc-tag' }, t('bc.provisional')));
-  clear(body);
-  const name = engineOf(v.match).name;
-  body.append(h('div', { class: 'bc-match' }, emblem(v.match, 'bc-emblem'), t('bc.match', { name }), h('span', { class: 'small dim' }, `　${fmtClock(now)}`)));
-  const li = (p: CharId, no: string, val: number | undefined, mark: string | null, cls = '') =>
-    h('li', { class: cls }, h('span', { class: 'bc-no' }, no), face(p, 'bc-face'), h('span', { class: 'bc-name' }, shortName(s, p)), val !== undefined ? h('span', { class: 'bc-v' }, t('bc.points', { n: val })) : null, mark ? h('span', { class: 'bc-mark' }, mark) : null);
-  if (v.mode === 'before') {
-    body.append(
-      h('div', { class: 'bc-stage' }, t('bc.beforeText', { time: fmtClock(CLOCK.prison) })),
-      h('div', { class: 'bc-players small' }, t('bc.players', { names: v.players.map((p) => shortName(s, p)).join('、') })));
-  } else if (v.mode === 'after') {
-    body.append(h('div', { class: 'bc-stage final' }, t('bc.afterStage')));
-    body.append(h('ol', { class: 'bc-rank' }, v.ranking.map((p, i) => li(p, String(i + 1), v.scores[p], p === v.out ? t('bc.eliminated') : null, p === v.out ? 'last' : ''))));
-  } else {
-    const { b, at } = v;
-    body.append(h('div', { class: 'bc-players small' }, t('bc.players', { names: b.players.map((p) => shortName(s, p)).join('、') })));
-    if (at.final) {
-      body.append(h('div', { class: 'bc-stage final' }, t('bc.final')));
-      body.append(h('ol', { class: 'bc-rank' }, b.ranking.map((p, i) => li(p, String(i + 1), b.scores[p], i === b.ranking.length - 1 ? t('bc.lowest') : null, i === b.ranking.length - 1 ? 'last' : ''))));
-      if (b.notes.length) body.append(h('div', { class: 'small dim' }, b.notes.join('　')));
-      body.append(h('div', { class: 'small' }, t('bc.finalNote')));
-    } else if (!at.snap) {
-      body.append(h('div', { class: 'bc-stage' }, t('bc.waiting')));
-    } else {
-      body.append(h('div', { class: 'bc-stage' }, t('bc.progress', { label: at.snap.label })));
-      if (at.snap.standings) {
-        const rk = ranks(at.snap.standings.map((r) => r.v));
-        body.append(h('ol', { class: 'bc-rank' }, at.snap.standings.map((r, i) => li(r.id, String(rk[i]), r.v, null))));
-        body.append(h('div', { class: 'small dim' }, t('bc.provRank')));
-      } else body.append(h('div', { class: 'small dim' }, t('bc.noScores')));
-    }
-  }
-  if (watchers.length) body.append(h('div', { class: 'small dim' }, t('bc.watchers', { names: watchers.join('、') })));
+  return !!s && !!livingView(s);
 }
