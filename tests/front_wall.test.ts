@@ -30,4 +30,18 @@ describe('手前の壁の前景（リビング・ゲームホール）', () => {
     const d = ROOMS.main_arena.decals!.find((x) => x.image === 'props/hall/front_wall_foreground')!;
     expect(g.depth).toBeGreaterThan(d.depth);
   });
+  it('リビング：丸机の楽譜（建物②の途中納品 2026-11-30）は丸机の上、丸机より少し手前の層。当たり判定は足さない', () => {
+    const f = furnitureOf('dining')!;
+    const t = f.props.find((p) => p.id === 'reading_side_table_01')!;
+    const m = f.props.find((p) => p.id === 'reading_music_sheet_01')!;
+    expect(existsSync(`public/assets/${m.img}.png`)).toBe(true);
+    expect([m.x, m.y, m.w, m.h]).toEqual([3640, 391, 40, 40]);
+    expect(m.x >= t.x && m.x + m.w <= t.x + t.w + 40 && m.y >= t.y && m.y + m.h <= t.y + t.h).toBe(true);
+    expect(m.depth).toBeGreaterThan(t.depth);
+    expect(f.colliders.some((c) => c.id.includes('music'))).toBe(false);
+    // 調べる所（living_score）は楽譜の前
+    const ins = ROOMS.dining.inspects.find((i) => i.id === 'living_score')!;
+    expect(Math.floor(m.x / 64)).toBeGreaterThanOrEqual(ins.area![0]);
+    expect(Math.floor(m.x / 64)).toBeLessThanOrEqual(ins.area![2]);
+  });
 });
