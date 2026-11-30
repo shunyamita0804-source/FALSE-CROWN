@@ -54,7 +54,7 @@ export function renderItems(s: GameState): Child[] {
       h('div', { class: 'item-row head' }, h('span', null, t('items.colWhen')), h('span', null, t('items.colWhat')), h('span', null, t('items.colDelta')), h('span', null, t('items.colAfter'))),
       led.entries.map((e) => h('div', { class: `item-row ${e.delta > 0 ? 'in' : 'out'}` },
         h('span', { class: 'small dim' }, `DAY ${e.day}　${phaseName(e.phase)}`),
-        h('span', null, e.reason, e.other ? h('span', { class: 'small dim' }, '　', t(e.delta > 0 ? 'items.from' : 'items.to', { name: nameOf(s, e.other) })) : null),
+        h('span', null, e.reason.startsWith('cg:request:') ? t('cg.ledgerRequest') : e.reason, e.other ? h('span', { class: 'small dim' }, '　', t(e.delta > 0 ? 'items.from' : 'items.to', { name: nameOf(s, e.other) })) : null),
         signed(e.delta),
         piece(e.after)))));
   }

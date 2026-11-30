@@ -633,8 +633,13 @@ export class FieldScene extends Phaser.Scene {
       const lx = cx * TILE + (d.dir === 'left' ? 26 : d.dir === 'right' ? -26 : 0);
       // 名前の札は扉の側（上の扉は扉の上、下の扉は壁の上）に出し、接近点に立つ人の足元に重ねない（2026-11-29 建物全体の点検）
       const ly = cy * TILE + (d.dir === 'up' ? -34 : d.dir === 'down' ? 30 : 0);
-      const lab = this.add.text(lx, ly, name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '17px', color: closed ? '#8f96ad' : plate?.owner === 'hero' ? '#f1d88a' : '#f3ead2', backgroundColor: 'rgba(8,12,28,0.78)', padding: { x: 7, y: 3 } })
-        .setOrigin(d.dir === 'left' ? 0 : d.dir === 'right' ? 1 : 0.5, 0.5).setDepth(8592).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
+      const color = closed ? '#8f96ad' : plate?.owner === 'hero' ? '#f1d88a' : '#f3ead2';
+      // 壁の名札に貼る扉（maps.ts の plate）：絵の真鍮の板の上に、人より奥の深さで描く
+      const lab = d.plate
+        ? this.add.text(d.plate[0], d.plate[1], name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '14px', color, backgroundColor: 'rgba(22,14,6,0.88)', padding: { x: 6, y: 2 } })
+          .setOrigin(0.5, 0.5).setDepth(d.plate[2]).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2))
+        : this.add.text(lx, ly, name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '17px', color, backgroundColor: 'rgba(8,12,28,0.78)', padding: { x: 7, y: 3 } })
+          .setOrigin(d.dir === 'left' ? 0 : d.dir === 'right' ? 1 : 0.5, 0.5).setDepth(8592).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
       this.marks.push(lab);
     }
     // 監獄棟の房：番号と持ち主の名前を、格子の前にプログラムで表示する
@@ -1038,9 +1043,10 @@ export class FieldScene extends Phaser.Scene {
     for (const v of vs) {
       const w = v.label.displayWidth, hgt = v.label.displayHeight;
       const box = () => ({ l: v.label.x - w / 2, r: v.label.x + w / 2, t: v.label.y - hgt, b: v.label.y });
-      for (let k = 0; k < 4; k++) {
+      // 人が固まる会場（12 人が近くに立つ）でも重ならないよう、空く所まで何段でもずらす
+      for (let k = 0; k < 12; k++) {
         const bx = box();
-        const hit = placed.find((p) => bx.l < p.r - 2 && bx.r > p.l + 2 && bx.t < p.b - 2 && bx.b > p.t + 2);
+        const hit = placed.find((p) => bx.l < p.r + 4 && bx.r > p.l - 4 && bx.t < p.b - 2 && bx.b > p.t + 2); // 横は 4px 空ける（隣の名前とつながって読めないため）
         if (!hit) break;
         // 帯の下に下げた札は、さらに上へは逃がせないので下へずらす
         v.label.setY(pinned.has(v) || hit.t - hgt < top ? hit.b + hgt - 1 : hit.t + 1);
@@ -1075,12 +1081,16 @@ export class FieldScene extends Phaser.Scene {
   private hudBottom(): number {
     const cam = this.cameras.main;
     const wv = cam.worldView;
-    const band = document.querySelector('.hud-band');
     const canvas = this.game.canvas.getBoundingClientRect();
-    if (!band || !canvas.height) return wv.y;
-    const r = band.getBoundingClientRect();
-    if (!r.height) return wv.y;
-    return wv.y + ((r.bottom - canvas.top) / canvas.height) * wv.height + 2;
+    if (!canvas.height) return wv.y;
+    // 上の帯と、競技会場の 1 行バー（門を選ぶ・準備完了）の下端のうち低い方（画面の点検 2026-11-30：会場で名札がバーの下に隠れていた）
+    let bottom = 0;
+    for (const el of document.querySelectorAll('.hud-band, .hall-bar, .hall-waits > *')) {
+      const r = el.getBoundingClientRect();
+      if (r.height && r.bottom > bottom) bottom = r.bottom;
+    }
+    if (!bottom) return wv.y;
+    return wv.y + ((bottom - canvas.top) / canvas.height) * wv.height + 2;
   }
 
   /** プレイヤーの正面・周囲にある操作対象 */

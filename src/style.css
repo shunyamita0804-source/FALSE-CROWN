@@ -2503,7 +2503,7 @@ body .hall-panel .btn.hall-ready, body .hall-panel .btn.strat-menu-btn { min-hei
 .rm-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rm-line { stroke: var(--gold2); stroke-width: 5; }
 .rm-line.rumor { stroke: var(--ivory-dim); stroke-width: 3.5; stroke-dasharray: 10 9; }
-.rm-p { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .9em; font-weight: 700; text-shadow: 0 1px 3px #000; }
+.rm-p { position: absolute; transform: translate(-50%, -36px); white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .9em; font-weight: 700; text-shadow: 0 1px 3px #000; }
 .rm-face { width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--gold-dim); background-color: var(--navy2); object-fit: cover; }
 .rm-p.me .rm-face { border-color: var(--gold2); }
 .rm-p.out { opacity: .4; filter: grayscale(1); }
@@ -2999,3 +2999,42 @@ html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .req-gates .btn.cg-gbtn[d
 .req-gates .cg-gbtn.g-red { --gp-n: var(--asset-v11-day12-gate-pick-red-normal); --gp-s: var(--asset-v11-day12-gate-pick-red-selected); }
 .req-gates .cg-gbtn.g-blue { --gp-n: var(--asset-v11-day12-gate-pick-blue-normal); --gp-s: var(--asset-v11-day12-gate-pick-blue-selected); }
 .req-gates .cg-gbtn.g-white { --gp-n: var(--asset-v11-day12-gate-pick-white-normal); --gp-s: var(--asset-v11-day12-gate-pick-white-selected); }
+
+/* ===== 画面の点検（v0.57.2）：文字のはみ出し・重なり ===== */
+/* 短く出る帯（ラウンド開始など）は、下のボタンのタップを奪わない（#ui > * の pointer-events: auto に勝つ） */
+#ui > .fx-pop { pointer-events: none; }
+/* 上部の帯：お知らせの未読の数が欄の上で切れない。ボタンは縮めず、文字を枠の中に収める */
+html[data-ui-assets~="panel/hud"] .hud-band .hud-cell.hud-menu { overflow: visible; gap: 5px; }
+html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn { flex-shrink: 0; padding-left: 9px; padding-right: 9px; font-size: 0.82em; }
+html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.ntc-btn { min-width: 58px; height: 56px; min-height: 0; padding: 0 4px; }
+.btn.ntc-btn { display: inline-flex; align-items: center; justify-content: center; }
+.btn.ntc-btn > img.icon { width: 50px; height: 50px; object-fit: contain; display: block; margin: 0; }
+/* クラウン・ゲートの公開：名前を省略しない（5〜6 文字の名前も全部出す） */
+.cg-chip { width: auto; min-width: 66px; padding: 2px 4px; box-sizing: border-box; }
+.cg-chip .nm { max-width: none; overflow: visible; text-overflow: clip; font-size: 0.68em; letter-spacing: -0.02em; }
+/* 公開の列の門の札：「あなたの選択」の字が点数に重ならない（顔だけを札の角に出す。列の中の自分の札は金の枠） */
+.cg-col .cg-mine small { display: none; }
+.cg-col .cg-gate.picked { padding-right: 34px; }
+/* クラウン・ハイスト：駒の名前を省略しない */
+.hs-tok { width: auto; min-width: 50px; }
+.hs-tok .nm { max-width: none; overflow: visible; text-overflow: clip; font-size: 0.6em; letter-spacing: -0.03em; }
+/* お知らせ一覧：要約を省略せず 2 行まで出す。日付の欄と重ならない */
+.ntc-row { grid-template-columns: 18px 250px minmax(0, 1fr) auto; }
+.ntc-sum { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; font-size: 0.94em; }
+.ntc-row > small, .ntc-row > .dim:last-child { white-space: nowrap; }
+/* クラウン・ゲートの説明の門の札：英語でも「定員・1人あたり・点」が札の中に 1 行で収まる */
+.cgv-nums { gap: 16px; flex-wrap: nowrap; }
+.cgv-nums small { white-space: nowrap; }
+/* 英語の台詞のかぎ括弧は “ ” にする */
+html[lang="en"] .intro-text.react::before { content: '\201C'; }
+html[lang="en"] .intro-text.react::after { content: '\201D'; }
+/* 手帳の同盟：見出しの行（種類と日付）が枠からはみ出さない。狭い時は日付を次の行へ */
+.al-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.al-head { flex-wrap: wrap; white-space: normal; row-gap: 0; }
+.al-head b, .al-head .dim { white-space: nowrap; }
+.hs-tok .hs-b.prot { bottom: auto; top: 26px; }
+/* 順位表の名前を省略しない（フェリックスなど 6 文字まで）。結果の一覧は行間を詰めて多く見せる */
+.cg-rank { min-width: 300px; }
+.cg-rankrow .nm { min-width: 6.4em; overflow: visible; text-overflow: clip; }
+.cg-after .cg-rank { grid-template-columns: repeat(2, minmax(290px, 1fr)); }
+.hs-result { gap: 4px; }

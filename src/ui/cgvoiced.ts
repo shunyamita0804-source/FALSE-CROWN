@@ -12,8 +12,8 @@ import { G } from '../app/game';
 import { Sound } from '../audio/audio';
 import { gateName } from '../core/day1proto';
 import { ALL_IDS } from '../data/characters';
-import { t } from '../i18n/i18n';
-import { CG_CONF, GATES, capOf, durJa, ptsOf, type Gate, type RoundConf } from '../matches/cg';
+import { getLang, t } from '../i18n/i18n';
+import { CG_CONF, GATES, capOf, durText, ptsOf, type Gate, type RoundConf } from '../matches/cg';
 import { face } from './art';
 import { button, h } from './dom';
 import { focus as vtFocus, type TutCtx, type VoicedGuide } from './voicetut';
@@ -145,11 +145,11 @@ export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
   const summary = () => t('vt.cg.summary', { r: ex.red.length, b: ex.blue.length, bp: ptsOf(c0, 'blue'), w: ex.white.length, wp: ptsOf(c0, 'white') });
   const stage = () => new GateStage(c0, ids);
   return {
-    name: 'クラウン・ゲート',
+    get name() { return t('eng.cg.name'); },
     steps: [
       {
         id: 'title', title: t('vt.cg.title'),
-        build: () => ({ el: h('div', { class: 'vt-titlecard' }, h('small', null, 'DAY 1  MAIN MATCH'), h('b', null, 'クラウン・ゲート'), h('span', null, 'CROWN GATE')) }),
+        build: () => ({ el: h('div', { class: 'vt-titlecard' }, h('small', null, 'DAY 1  MAIN MATCH'), h('b', null, t('eng.cg.name')), getLang() === 'ja' ? h('span', null, 'CROWN GATE') : null) }),
       },
       {
         // ① 門を 1 つ選び、得点を競う
@@ -198,7 +198,7 @@ export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
         build: () => {
           const card = (k: string, big: string, small: string) => h('div', { class: 'tg-fact cgv-fact', 'data-f': k }, h('b', null, big), h('small', null, small));
           const el = h('div', { class: 'tg-facts vt-facts cgv-facts' },
-            card('talk', t('vt.cg.startIn', { t: durJa(CG_CONF.consultSec) }), t('vt.cg.fTalk')),
+            card('talk', t('vt.cg.startIn', { t: durText(CG_CONF.consultSec) }), t('vt.cg.fTalk')),
             card('promise', '？', t('vt.cg.fPromise')),
             card('self', '1', t('vt.cg.fSelf')));
           return { el, cues: [{ at: 0.02, run: () => focus(el, '[data-f="talk"]') }, { at: 0.42, run: () => focus(el, '[data-f="promise"]') }, { at: 0.72, run: () => focus(el, '[data-f="self"]') }] };

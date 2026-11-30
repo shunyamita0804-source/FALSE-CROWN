@@ -37,6 +37,8 @@ export interface DoorDef {
   lock?: string;
   /** 矢印と名前の札の横の位置（ピクセル）。省略は接近点の中央。絵の開口部の中央とずれる時に使う */
   markX?: number;
+  /** 名前の札を壁の名札（絵）に貼る位置 [x, y, depth]（ピクセル）。人より奥に描く。省略は扉の手前に浮かせる */
+  plate?: [number, number, number];
 }
 
 export interface PlacedProp {
@@ -137,6 +139,9 @@ export const BEDROOM_OWNERS = [
 
 /** 生活棟廊下の個室扉の左のマス（0〜5 は上の壁、6〜11 は下の壁。個室廊下 v1 の扉の絵の中心に合わせた） */
 const BEDROOM_DOOR_X = [8, 12, 16, 20, 24, 28, 2, 5, 9, 21, 25, 28];
+/** 生活棟廊下の個室扉の名札（扉の上の真鍮の板）の中心と描く深さ（個室廊下 v1 の扉の絵から） */
+const BEDROOM_PLATE: [number, number, number][] = [560, 823, 1084, 1340, 1599, 1854].map((x) => [x, 108, 309] as [number, number, number])
+  .concat([191, 411, 627, 1412, 1637, 1861].map((x) => [x, 735, 925] as [number, number, number]));
 
 type RoomSrc = Omit<RoomDef, 'props' | 'ambient'> & { props?: PlacedProp[] };
 
@@ -315,10 +320,12 @@ const ROOMS_SRC: RoomSrc[] = [
   {
     id: 'living_hallway', name: '生活棟 廊下', floor: '3F', area: 'living', theme: 'living', w: 32, h: 18, image: 'maps/3f/living_hallway',
     // 個室廊下 v1（建物担当、2026-11-30）。上の壁に 6 室、下の壁に 6 室、リビングへは下の中央の通路から。
-    // 扉・家具・照明・当たり判定は data/furniture.json の living_hallway。下の壁の外側（左右の床）は飾りで歩かない
-    walk: [[1,4,30,9],[13,10,18,17]],
+    // 扉・家具・照明・当たり判定は data/furniture.json の living_hallway。上の床 → 中央の通路 → 下の左右の床（下の 6 室）、通路の奥がリビング
+    walk: [[1,4,30,9],[13,10,18,17],[1,14,10,16],[21,14,30,16],[11,16,12,16],[19,16,20,16]],
     block: [],
-    doors: [...BEDROOM_OWNERS.map((o, i) => D(`room${i}`, i < 6 ? 'up' : 'down', BEDROOM_DOOR_X[i], i < 6 ? 4 : 9, 2, `bedroom_${o}`, 'out', 'door', '個室')),D('to_lounge','down',14,17,4,'dining','from_hall','open','リビング')],
+    // 下の 6 室（307〜312）は、扉の絵が向いている下の床（左右の帯）から上へ入る（本人の実機の指摘 2026-11-30：上の床から壁を越えて入るのは不自然）。
+    // 名前の札は扉の上の真鍮の名札に貼る（人が札と扉の間に入らない）
+    doors: [...BEDROOM_OWNERS.map((o, i) => ({ ...D(`room${i}`, 'up', BEDROOM_DOOR_X[i], i < 6 ? 4 : 14, 2, `bedroom_${o}`, 'out', 'door', '個室'), plate: BEDROOM_PLATE[i] })),D('to_lounge','down',14,17,4,'dining','from_hall','open','リビング')],
     decals: [
       {image: 'props/corridor/wall_lamp_on', x: 59, y: 192, w: 28, h: 66, depth: 258},
       {image: 'props/corridor/wall_lamp_glow', x: -12, y: 145, w: 170, h: 160, depth: 258.1, blend: 'add'},
