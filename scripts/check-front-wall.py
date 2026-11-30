@@ -7,7 +7,7 @@ import numpy as np
 
 CASES = [
     ('リビング', 'public/assets/maps/3f/living.png', 'public/assets/props/living/front_wall_foreground.png', 943),
-    ('ゲームホール', 'public/assets/maps/1f/game_hall.png', 'public/assets/props/hall/front_wall_foreground.png', 908),
+    ('ゲームホール', 'public/assets/maps/1f/game_hall.png', 'public/assets/props/hall/front_wall_foreground.png', 896),
 ]
 bad = 0
 for name, bgp, fgp, y0 in CASES:

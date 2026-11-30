@@ -44,10 +44,13 @@ const R = 'main_arena';
     const F = G.field;
     const layer = F.children.list.filter((o) => o.type === 'Image' && o.visible).map((o) => o.texture.key);
     const f = sim.furnitureOf(R);
-    return { layer, seats: f.seats, doors: rooms[R].doors.map((d) => ({ id: d.id, to: d.to, toDoor: d.toDoor, tiles: d.tiles, dir: d.dir })), inspects: rooms[R].inspects, bench: f.props[0], gate: f.gate };
+    return { layer, seats: f.seats, doors: rooms[R].doors.map((d) => ({ id: d.id, to: d.to, toDoor: d.toDoor, tiles: d.tiles, dir: d.dir })), inspects: rooms[R].inspects, bench: f.props.find((p) => p.id === 'bench_01'), gate: f.gate };
   }, [R]);
   const bg = info.layer.filter((k) => k.includes('maps/'));
-  const hall = info.layer.filter((k) => k.includes('props/hall/') && !k.endsWith('front_wall_foreground'));
+  // v2（2026-11-30）の壇・スクリーンの枠・王冠・影・審判台・扉 2 枚は別に数える
+  const V2 = ['stage', 'stage_shadow', 'screen_frame', 'screen_crown', 'referee_podium', 'referee_podium_shadow', 'door_reception_closed', 'door_living_closed'];
+  const hall = info.layer.filter((k) => k.includes('props/hall/') && !k.endsWith('front_wall_foreground') && !V2.some((v) => k.endsWith('/' + v)));
+  check('v2 の部品 8 枚（壇・影 2・スクリーンの枠・王冠・審判台・扉 2）を 1 枚ずつ', V2.every((v) => info.layer.filter((k) => k === 'asset:props/hall/' + v).length === 1), JSON.stringify(info.layer.filter((k) => V2.some((v) => k.endsWith('/' + v)))));
   // 手前の壁・柱・リビング側の扉の前景（2026-11-30 建物担当の納品）。1 枚だけ、人物より上・鉄格子より下
   check('手前の壁・柱の前景 1 枚（props/hall/front_wall_foreground）', info.layer.filter((k) => k === 'asset:props/hall/front_wall_foreground').length === 1, '');
   // 背景の絵は 1 種類だけ。同じ絵の切り出し 3 枚（監獄棟の門の梁と左右の柱の前景、maps.ts の fore）を足して 4 枚
