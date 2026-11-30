@@ -4,7 +4,8 @@ import { aliveIds } from '../src/core/state';
 import { NPC_BY_ID, type NpcId } from '../src/data/characters';
 import { tickNpcs } from '../src/npc/brain';
 import { canEnter, denyReason } from '../src/world/access';
-import { ROOMS, findDoor } from '../src/world/maps';
+import { FURNITURE } from '../src/world/furniture';
+import { ROOMS, buildCollision, findDoor } from '../src/world/maps';
 import { findPath } from '../src/world/path';
 import { collisionOf, enterDoor, placeIn, setRouteTo } from '../src/world/sim';
 import {
@@ -234,6 +235,40 @@ describe('監獄棟のトイレ・シャワー：個室と NPC', () => {
       expect(Object.keys(s.toilets ?? {})).toEqual([]);
       expect(Object.keys(s.toiletVisits ?? {})).toEqual([]);
       for (const id of men) expect(s.actors[id].pos.room).not.toBe(R);
+    }
+  });
+
+  it('直し v2：前室の入口の扉 3 枚は人が通る時だけ開いた絵（中身のある絵）になり、当たり判定は変えない。内部の左の灯りは上の壁', () => {
+    const png = (k: string) => readFileSync(`public/assets/${k}.png`);
+    for (const V of ['prison_toilet', 'prison_shower']) {
+      const f = FURNITURE[V];
+      const j = P[V];
+      expect(f.props.map((q) => q.id)).toEqual(['entry_0', 'entry_1', 'entry_2']);
+      for (const q of f.props) {
+        const o = j.objects.find((x: { id: string }) => x.id === q.id);
+        expect([q.x, q.y, q.w, q.h]).toEqual([...o.position, ...o.canvas]);
+        expect(q.depth).toBeCloseTo(o.phase + o.sort_y / 1000, 6);
+        const d = findDoor(ROOMS[V], q.door!.pass!)!;
+        expect(d.to).toBe(o.leads_to);
+        // 扉の真ん中の x が、扉のマスの間
+        const cx = q.x + q.w / 2;
+        expect(cx).toBeGreaterThanOrEqual(d.tiles[0].x * T);
+        expect(cx).toBeLessThanOrEqual((d.tiles[d.tiles.length - 1].x + 1) * T);
+        expect(q.door!.closedPoly).toEqual([]);
+        // 開いた絵は全面透明ではない（v1 の開いた絵は透明だった）。PNG の大きさは閉じた絵と同じ
+        const b = png(q.door!.open);
+        expect([b.readUInt32BE(16), b.readUInt32BE(20)]).toEqual([184, 230]);
+        expect(b.length).toBeGreaterThan(2000);
+      }
+      // 扉を足しても歩けるマスは同じ
+      const g = buildCollision(ROOMS[V]);
+      for (let y = 4; y <= 9; y++) for (let x = 1; x <= 18; x++) expect(g[y][x], `${V} (${x},${y})`).toBe(false);
+    }
+    for (const R of INNER) {
+      const lamp = ROOMS[R].decals!.find((d) => d.image.endsWith('t_lamp_left_on'))!;
+      expect([lamp.x, lamp.y]).toEqual([144, 148]);
+      expect(lamp.y + lamp.h).toBeLessThan(282);
+      expect(ROOMS[R].decals!.some((d) => d.blend === 'add' && d.x === 60 && d.y === 82)).toBe(true);
     }
   });
 });

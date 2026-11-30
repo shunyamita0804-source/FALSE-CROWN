@@ -275,7 +275,18 @@ export class FieldScene extends Phaser.Scene {
       const t = ROOMS[d.to];
       if (t) near.add(`asset:${t.image}`);
     }
-    if (this.textures.exists(`asset:${room.image}`)) this.requestAssets([...near].filter((k) => !k.includes('_overlay') || (room.overlay && s.flags[room.overlay.flag])));
+    if (this.textures.exists(`asset:${room.image}`)) {
+      this.requestAssets([...near].filter((k) => !k.includes('_overlay') || (room.overlay && s.flags[room.overlay.flag])));
+      // 隣の部屋の出入口の扉の絵（door.pass）も先に読む。入った直後に通った扉が開いて見えるように（監獄の水回りの前室など）。
+      // 小さい絵なので地図の絵の入れ替え（mapCache）には入れない
+      const doorKeys = new Set<string>();
+      for (const d of room.doors) {
+        if (d.lock && !s.flags[d.lock]) continue;
+        for (const p of furnitureOf(d.to)?.props ?? []) if (p.door?.pass) for (const k of p.door.frames ?? [p.door.closed, p.door.open]) doorKeys.add(`asset:${k}`);
+      }
+      const need = [...doorKeys].filter((k) => !this.textures.exists(k));
+      if (need.length) this.requestAssets(need);
+    }
     const keep = 8;
     for (const k of this.mapCache.slice(keep)) if (!near.has(k) && this.textures.exists(k)) this.textures.remove(k);
     this.mapCache = this.mapCache.filter((k) => this.textures.exists(k));
@@ -552,7 +563,12 @@ export class FieldScene extends Phaser.Scene {
         if (room.side) {
           const sk = `asset:${room.side.image}`;
           const m = room.side.margin;
-          if (this.textures.exists(sk)) this.roomObjects.push(this.add.image(-m, 0, sk).setOrigin(0).setDisplaySize(W + 2 * m, H).setDepth(-0.1));
+          if (this.textures.exists(sk)) {
+            this.roomObjects.push(this.add.image(-m, 0, sk).setOrigin(0).setDisplaySize(W + 2 * m, H).setDepth(-0.1));
+            // さらに外側：帯の下に収める部屋は少し引いて写すので、続きの絵の外がまだ少し見える。同じ絵を横にだけ 1.2 倍に伸ばして後ろに敷く（見えるのは画面の端の数十 px の壁だけ）
+            const sw = (W + 2 * m) * 1.2;
+            this.roomObjects.push(this.add.image(W / 2 - sw / 2, 0, sk).setOrigin(0).setDisplaySize(sw, H).setDepth(-0.2));
+          }
         }
         if (ovKey && this.textures.exists(ovKey)) this.roomObjects.push(this.add.image(0, 0, ovKey).setOrigin(0).setDisplaySize(W, H).setDepth(0.6));
         // 前景：手前の梁・柱など、人物がその奥へ入る所を、同じ背景の同じ位置から切り出して人物の上に重ねる（maps.ts の fore）。

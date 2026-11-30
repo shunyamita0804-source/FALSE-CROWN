@@ -74,7 +74,7 @@ const R = 'toilet_vestibule';
   // 背景は完成素材の 1 枚と、その後ろの左右の壁の続き（v0.50.1、建物② 1560×720。中央は背景と同じ画素）
   const main = bg.filter((o) => o.key === 'asset:maps/3f/toilet_vestibule');
   const side = bg.filter((o) => o.key === 'asset:maps/3f/toilet_vestibule_wide');
-  check('背景は完成素材の 1 枚（1280×720）と、後ろの左右の続き 1 枚（−140 から 1560×720）だけ', bg.length === 2 && main.length === 1 && main[0].w === 1280 && main[0].h === 720 && side.length === 1 && side[0].x === -140 && side[0].w === 1560 && side[0].depth < main[0].depth, JSON.stringify(bg));
+  check('背景は完成素材の 1 枚（1280×720）と、後ろの左右の続き（−140 から 1560×720 と、その外の横に伸ばした 1 枚）だけ', bg.length === 3 && main.length === 1 && main[0].w === 1280 && main[0].h === 720 && side.length === 2 && side.some((o) => o.x === -140 && o.w === 1560) && side.every((o) => o.depth < main[0].depth) , JSON.stringify(bg));
   const signs = L.filter((o) => o.key.includes('props/toilet/'));
   const want = { 'asset:props/toilet/sign_male': [412, 112], 'asset:props/toilet/sign_female': [768, 112] };
   check('案内板 2 枚が納品の位置・原寸（112×49）', signs.length === 2 && signs.every((o) => want[o.key] && o.x === want[o.key][0] && o.y === want[o.key][1] && o.w === 112 && o.h === 49), JSON.stringify(signs));
@@ -116,7 +116,7 @@ const R = 'toilet_vestibule';
     check(`${label}用の扉から上へ進むと${label}用トイレに入り、出口の前で上を向く`, p.room === IR && [9, 10].includes(p.x) && p.y === 9 && p.dir === 'up', JSON.stringify(p));
     await W(600);
     const L3 = await layers();
-    check(`${label}用トイレ：背景は透過の共通の絵 1 枚（と後ろの左右の続き）`, L3.filter((o) => o.key.includes('maps/')).map((o) => o.key).sort().join() === 'asset:maps/3f/toilet_interior,asset:maps/3f/toilet_interior_wide', JSON.stringify(L3.filter((o) => o.key.includes('maps/'))));
+    check(`${label}用トイレ：背景は透過の共通の絵 1 枚（と後ろの左右の続き）`, L3.filter((o) => o.key.includes('maps/')).map((o) => o.key).sort().join() === 'asset:maps/3f/toilet_interior,asset:maps/3f/toilet_interior_wide,asset:maps/3f/toilet_interior_wide', JSON.stringify(L3.filter((o) => o.key.includes('maps/'))));
     const v0 = await views();
     const dep = Object.fromEntries(v0.filter((o) => o.depth > 1).map((o) => [o.key, o.depth]));
     const und = (await layers()).filter((o) => o.key.startsWith('under:'));
@@ -164,8 +164,10 @@ const R = 'toilet_vestibule';
     await shot(`12b_${tg}_exiting`);
     await page.evaluate(() => { window.__fc.G.cutscene = null; });
     check(`${label}用トイレ：使い終わると解錠して内開き（開いた絵・空きの表示）`, v5.some((o) => o.key === 'cubicle_1_door_open') && v5.filter((o) => o.key === 'indicator_vacant').length === 2, JSON.stringify(v5.map((o) => o.key)));
-    await W(1400);
-    const u3 = await tstate(); p = await hero();
+    // 扉を閉め終わるまで待つ（決まった時間で待つと、画面の重さで 1 コマの進みが遅い時に閉める途中で見てしまう）
+    let u3 = await tstate();
+    for (let i = 0; i < 24 && u3[`${IR}:cubicle_1`]; i++) { await W(250); u3 = await tstate(); }
+    p = await hero();
     check(`${label}用トイレ：使い終わると開けて出て、扉を閉め、空きに戻る`, !u3[`${IR}:cubicle_1`] && p.x === 7 && p.y === 4, JSON.stringify(u3) + JSON.stringify(p));
     const v3 = await views();
     check(`${label}用トイレ：出た後は閉じた扉と空きの表示`, v3.filter((o) => o.key === 'indicator_vacant').length === 2 && v3.some((o) => o.key === 'cubicle_1_door_closed'), JSON.stringify(v3.map((o) => o.key)));
