@@ -5,8 +5,8 @@ const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
 // [部屋, 行き先のマス, 説明]
 const SPOTS = [
-  ['talk_room', [5, 5], '談話室：左のソファの奥（ひじ掛けの後ろ）'],
-  ['talk_room', [9, 6], '談話室：低い机の奥'],
+  ['talk_room', [5, 6], '談話室：左の 1 人掛け 2 脚の間'],
+  ['talk_room', [9, 5], '談話室：低い机の奥'],
   ['dining', [16, 8], 'リビング：食卓の奥の椅子と椅子の間'],
   ['dining', [35, 10], 'リビング：ソファの奥'],
   ['dining', [55, 6], 'リビング：読書椅子の奥'],
