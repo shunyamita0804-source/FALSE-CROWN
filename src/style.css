@@ -2464,9 +2464,16 @@ body .hall-panel .btn.hall-ready, body .hall-panel .btn.strat-menu-btn { min-hei
 .btn.ntc-btn { position: relative; min-width: 76px; padding-left: 10px; padding-right: 10px; }
 .ntc-badge { position: absolute; top: -8px; right: -8px; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 15px; background: var(--crimson2); color: #fff; font-size: .8em; line-height: 30px; text-align: center; }
 .ntc-panel { min-width: 860px; }
-.ntc-row { display: grid; grid-template-columns: 18px 220px 1fr auto; gap: 12px; align-items: center; min-height: 76px; padding: 8px 14px; text-align: left; background: var(--navy2); color: var(--ivory); border: 1px solid var(--navy3); border-radius: 10px; font: inherit; cursor: pointer; }
+.ntc-row { display: grid; grid-template-columns: 18px 300px 1fr auto; gap: 12px; align-items: center; min-height: 76px; padding: 8px 14px; text-align: left; background: var(--navy2); color: var(--ivory); border: 1px solid var(--navy3); border-radius: 10px; font: inherit; cursor: pointer; }
 .ntc-row.unread { border-color: var(--gold); }
 .ntc-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--crimson2); }
+.ntc-dot.off { visibility: hidden; }
+/* DAY1〜2 UI 納品：お知らせの種類の印（64×64 の透過 PNG を縮めずに 56px で表示） */
+.ntc-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ntc-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+img.ntc-kind { width: 56px; height: 56px; flex: none; }
+.ntc-title { display: inline-flex; align-items: center; gap: 12px; }
+.ntc-title img.ntc-kind { width: 64px; height: 64px; }
 .ntc-sum { color: var(--ivory-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ntc-people { display: flex; gap: 18px; justify-content: center; }
 .ntc-p { display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 700; }
@@ -2485,3 +2492,43 @@ body .hall-panel .btn.hall-ready, body .hall-panel .btn.strat-menu-btn { min-hei
 .tag.dev-ok { background: var(--green); color: #07080f; }
 .tag.dev-temp { background: var(--gold); color: #07080f; }
 .tag.dev-hold { background: var(--navy3); color: var(--ivory-dim); }
+
+/* DAY1〜2 UI 納品（2026-11-30）：約束カードの状態の印・カードの枠 */
+.pc-head { display: flex; align-items: center; gap: 10px; }
+img.pc-status { width: 48px; height: 48px; flex: none; }
+.pcard { position: relative; border: 18px solid transparent; border-image: var(--asset-v11-day12-promise-card) 24 fill / 18px stretch; background: none; padding: 4px 8px 4px 18px; }
+.pcard::before { content: ''; position: absolute; left: -6px; top: 6px; bottom: 6px; width: 6px; border-radius: 3px; background: var(--gold-dim); }
+.pcard.fact::before { background: var(--gold2); }
+.pcard.bad::before { background: var(--crimson2); }
+.pcard.good::before { background: var(--green); }
+/* DAY1〜2 UI 納品：ピースの粒（64×64）と、同盟成立の板・顔の枠・つなぐ線 */
+.pf-track { overflow: visible; }
+img.pf-particle { position: absolute; left: 0; top: 4px; width: 56px; height: 56px; opacity: 0; transform: translateY(var(--dy, 0)); transition: left .65s cubic-bezier(.4, 0, .2, 1), opacity .2s; }
+.pf-fly.go img.pf-particle { left: calc(100% - 56px); opacity: 1; }
+.pf-fly.out img.pf-particle { opacity: 0; }
+.pf-coin b { position: relative; z-index: 1; }
+.pf-fly .pf-coin { left: auto; right: -6px; top: auto; bottom: -38px; transition: none; }
+.pf-fly.go .pf-coin { left: auto; }
+body .btn.pf-pm, body.touch .btn.pf-pm { min-width: 120px; min-height: 84px; }
+/* 操作の決まり（指で押しやすく）：競技の「ルール」ボタンを他の小ボタンより大きく */
+body.touch .btn.mu-rules { min-height: 76px; min-width: 120px; }
+.af-fx.plate { background: none; border: 22px solid transparent; border-image: var(--asset-v11-day12-reveal-plate) 28 fill / 22px stretch; border-radius: 0; padding: 4px 22px; gap: 8px; }
+.af-fx.plate { top: 50%; }
+.af-fw { position: relative; width: 112px; height: 112px; display: grid; place-items: center; }
+/* 顔の枠は中が塗られた円なので、枠を下に敷いて顔を上に重ねる（枠の金の輪が顔の外に見える） */
+img.af-socket { position: absolute; inset: 0; width: 112px; height: 112px; pointer-events: none; z-index: 0; }
+.af-fw .af-face { position: relative; z-index: 1; width: 92px; height: 92px; border: none; }
+img.af-link { width: 120px; height: 21px; object-fit: fill; margin: 0 4px 34px; clip-path: inset(0 100% 0 0); transition: clip-path .45s .2s; }
+.af-fx.go img.af-link { clip-path: inset(0 0 0 0); }
+/* DAY1〜2 UI 納品：門の絵（360×480、縦横比のまま縮めて表示）。門の名前・定員・得点は文字で重ねない（札の下に並べる） */
+img.cg-art { width: 84px; height: 112px; flex: none; margin: -4px 0 -6px; pointer-events: none; }
+.cg-gate.big img.cg-art { width: 96px; height: 128px; }
+.cg-col .cg-gate img.cg-art { width: 54px; height: 72px; margin: 0; }
+/* DAY1〜2 UI 納品：関係図の顔の枠（自分はオレンジの選択枠）と凡例の線。図の線は納品の線（確認済み：金の実線、噂：灰青の点線）にそろえる */
+.rm-fw { position: relative; width: 72px; height: 72px; display: grid; place-items: center; }
+img.rm-socket { position: absolute; inset: 0; width: 72px; height: 72px; z-index: 0; pointer-events: none; }
+.rm-fw .rm-face { position: relative; z-index: 1; width: 58px; height: 58px; border: none; }
+.rm-line { stroke: #c8aa68; stroke-width: 5; }
+.rm-line.rumor { stroke: #9fb0c8; stroke-width: 4; stroke-dasharray: 12 9; }
+img.rm-keyimg { width: 96px; height: 12px; object-fit: fill; }
+body .rl-seg { min-width: 84px; }

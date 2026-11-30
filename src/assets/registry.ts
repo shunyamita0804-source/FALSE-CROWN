@@ -90,6 +90,10 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   'v11/m06/card_back': { path: 'ui/v11/m06/card_back' },
   'v11/prison/compact_frame': { path: 'ui/v11/prison/compact_frame', slice: S(96) },
   'v11/hidden/challenge_frame': { path: 'ui/v11/hidden/challenge_frame', slice: S(96) },
+  // DAY1〜2 UI 納品（2026-11-30）のうち、CSS の枠として使う物（四隅を伸ばさない 9-slice）
+  'v11/day12/promise_card': { path: 'ui/v11/day12/promise_card', slice: S(24) },
+  'v11/day12/reveal_plate': { path: 'ui/v11/day12/reveal_plate', slice: S(28) },
+  'v11/day12/panel': { path: 'ui/v11/day12/panel', slice: S(28) },
   // v11 追加 60 点（2026-11-28 受領）のうち、CSS から使う物
   'v11/m06/card_face': { path: 'ui/v11/m06/card_face' },
   'v11/bg/match_hidden': { path: 'ui/v11/bg/match_hidden' },

@@ -9,7 +9,7 @@ import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { describeDeal } from '../npc/negotiation';
 import { Sound } from '../audio/audio';
-import { face } from './art';
+import { day12, face } from './art';
 import { abilityBlock } from './abilitychart';
 import { button, closeLayer, h, openLayer, panel, type Child, type Layer } from './dom';
 
@@ -115,7 +115,7 @@ export function openRelationDetail(s: GameState, id: NpcId): void {
 
 /**
  * 関係図：参加者の顔を輪に並べ、主人公が知っている関係を線で結ぶ。確かめた同盟は実線、噂・推測は点線。
- * 正式の絵が届くまでの仮の図（線と顔の丸だけ）。
+ * 顔の枠（自分は選択中の枠）と凡例の線は DAY1〜2 UI 納品。図の線は角度が自由なので SVG のまま、納品の線と同じ色・太さ・点線にそろえる。
  */
 function renderMap(s: GameState): Child[] {
   const ids = (['hero', ...Object.keys(NPC_BY_ID)] as CharId[]).filter((id) => s.actors[id]);
@@ -145,9 +145,9 @@ function renderMap(s: GameState): Child[] {
   const people = ids.map((id) => {
     const p = pos.get(id)!;
     const out = !s.actors[id].alive;
-    return h('div', { class: `rm-p${out ? ' out' : ''}${id === 'hero' ? ' me' : ''}`, style: `left:${(p.x / W) * 100}%;top:${(p.y / H) * 100}%` }, face(id, 'rm-face'), h('span', null, id === 'hero' ? t('pf.you') : shortName(s, id)));
+    return h('div', { class: `rm-p${out ? ' out' : ''}${id === 'hero' ? ' me' : ''}`, style: `left:${(p.x / W) * 100}%;top:${(p.y / H) * 100}%` }, h('div', { class: 'rm-fw' }, day12(id === 'hero' ? 'portrait_selected' : 'portrait_socket', 'rm-socket'), face(id, 'rm-face')), h('span', null, id === 'hero' ? t('pf.you') : shortName(s, id)));
   });
-  const legend = h('div', { class: 'rm-legend small' }, h('span', null, h('i', { class: 'rm-key ally' }), t('rel.map.ally')), h('span', null, h('i', { class: 'rm-key rumor' }), t('rel.map.rumor')));
+  const legend = h('div', { class: 'rm-legend small' }, h('span', null, day12('relation_confirmed', 'rm-keyimg') ?? h('i', { class: 'rm-key ally' }), t('rel.map.ally')), h('span', null, day12('relation_rumor', 'rm-keyimg') ?? h('i', { class: 'rm-key rumor' }), t('rel.map.rumor')));
   const list = edges.length
     ? edges.sort((a, b) => b.day - a.day).map((e) => h('div', { class: 'entry small' }, h('span', { class: `tag ${e.kind === 'ally' ? 'fact' : ''}` }, t(e.kind === 'ally' ? 'rel.map.ally' : 'rel.map.rumor')), ` DAY${e.day}　`, e.text))
     : [h('div', { class: 'dim small' }, t('rel.map.none'))];

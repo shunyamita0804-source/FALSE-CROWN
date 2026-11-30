@@ -24,6 +24,8 @@ export class BootScene extends Phaser.Scene {
     // 2 倍の解像度の絵（<名前>@2x.png、1 コマ 192×256）があれば、そちらを優先して読む。
     // 表示の大きさと基準点（足元・腰）は比率で決めているので、コマの画素数が違っても同じ位置・同じ大きさに出る
     const files = availableAssets();
+    // DAY1〜2 UI 納品：同行の印（同行している相手の名札の横に出す）
+    if (files.includes('ui/v11/day12/companion.png')) this.load.image('d12:companion', 'assets/ui/v11/day12/companion.png');
     const has2x = new Set(files.map((f) => f.replace(/\.(png|webp|jpg)$/i, '')).filter((p) => p.endsWith('@2x')));
     // 確認用の切り替え（dev/review.ts）：対象の人物は、確認用の素材だけを読む
     const review = reviewSet();

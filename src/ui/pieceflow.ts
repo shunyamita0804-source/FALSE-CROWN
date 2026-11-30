@@ -3,14 +3,15 @@
  * - 渡す：自分の顔 → 枚数 → 相手の顔。借りる：相手の顔 → 枚数 → 自分の顔（実際に動く向き）。返す：自分 → 相手。
  * - 枚数は −／＋ で選ぶ。借りる時は返済期限も選ぶ。双方の「いま → 成立後」の所持数を並べる。
  * - この画面ではピースを動かさない（相手が承諾してから動かす）。成立した後に pieceFly で動きを見せる。
- * 正式の絵が届くまで、矢印とピースの印は CSS の仮表示。
+ * ピースの粒・同盟の板・顔の枠・つなぐ線は DAY1〜2 UI 納品（2026-11-30、ui/v11/day12）。届いていなければ CSS の仮表示。
+ * 演出の順番と時間は納品の MOTION.md（譲渡：変更前 0.25 → 粒 0.65 → 変更後 0.25 秒、同盟：承諾 0.20 → 線 0.45 → 板 0.35 秒）。
  */
 import { Sound } from '../audio/audio';
 import { G } from '../app/game';
 import { shortName } from '../core/state';
 import type { CharId } from '../data/characters';
 import { t } from '../i18n/i18n';
-import { face, icon } from './art';
+import { day12, face, icon } from './art';
 import { button, closeLayer, h, openLayer, panel, type Layer } from './dom';
 
 export interface PieceAsk {
@@ -56,7 +57,7 @@ export function pieceDialog(o: PieceAsk): Promise<{ n: number; dueDay?: number }
       h('div', { class: 'pf-flow' },
         person(o.from, balFrom),
         h('div', { class: 'pf-mid' },
-          h('div', { class: 'pf-arrow' }, icon('piece_gold', 'pf-piece'), h('i', null, '→')),
+          h('div', { class: 'pf-arrow' }, day12('piece_particle', 'pf-piece') ?? icon('piece_gold', 'pf-piece'), h('i', null, '→')),
           h('div', { class: 'stepper pf-step' }, button('−', () => set(-1), { small: true, cls: 'pf-pm' }), num, button('＋', () => set(1), { small: true, cls: 'pf-pm' })),
           h('small', { class: 'dim' }, t('pf.range', { min: o.min, max: o.max }))),
         person(o.to, balTo)),
@@ -73,8 +74,15 @@ export function pieceFly(from: CharId, to: CharId, n: number, before: { from: nu
   const s = G.state!;
   if (n <= 0) return;
   const col = (id: CharId, a: number, b: number) => h('div', { class: 'pf-person' }, face(id, 'pf-face'), h('span', { class: 'pf-name' }, id === 'hero' ? t('pf.you') : shortName(s, id)), h('span', { class: 'pf-bal big' }, t('pf.bal', { a, b })));
-  const coin = h('div', { class: 'pf-coin' }, icon('piece_gold', 'pf-piece'), h('b', null, `×${n}`));
-  const el = h('div', { class: 'pf-fly' }, col(from, before.from, s.actors[from].pieces), h('div', { class: 'pf-track' }, coin), col(to, before.to, s.actors[to].pieces));
+  // 粒は 3〜5 個（実際の枚数とは別。枚数は ×n の文字で示す）。少しずつずらして元の顔から相手の顔へ
+  const k = Math.max(3, Math.min(5, n));
+  const parts = Array.from({ length: k }, (_, i) => {
+    const p = day12('piece_particle', 'pf-particle');
+    if (p) { p.style.transitionDelay = `${0.25 + i * 0.09}s`; p.style.setProperty('--dy', `${(i % 2 ? -1 : 1) * (6 + i * 3)}px`); }
+    return p;
+  });
+  const coin = h('div', { class: 'pf-coin' }, parts[0] ? null : icon('piece_gold', 'pf-piece'), h('b', null, `×${n}`));
+  const el = h('div', { class: 'pf-fly' }, col(from, before.from, s.actors[from].pieces), h('div', { class: 'pf-track' }, ...parts, coin), col(to, before.to, s.actors[to].pieces));
   document.body.append(el);
   Sound.se('coins');
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('go')));
@@ -82,15 +90,17 @@ export function pieceFly(from: CharId, to: CharId, n: number, before: { from: nu
   setTimeout(() => el.remove(), 1900);
 }
 
-/** 同盟成立の演出：顔を線で結び「同盟成立」（仮表示。正式の絵は明朝の発注） */
+/** 同盟成立の演出：顔を線で結び「同盟成立」（板・顔の枠・線は DAY1〜2 UI 納品） */
 export function allianceFx(members: CharId[], title = t('ally.formed')): void {
   const s = G.state!;
   const row = h('div', { class: 'af-row' });
   members.forEach((m, i) => {
-    if (i) row.append(h('i', { class: 'af-line' }));
-    row.append(h('div', { class: 'af-p' }, face(m, 'af-face'), h('span', null, m === 'hero' ? t('pf.you') : shortName(s, m))));
+    if (i) row.append(day12('alliance_link', 'af-link') ?? h('i', { class: 'af-line' }));
+    const socket = day12('portrait_socket', 'af-socket');
+    row.append(h('div', { class: 'af-p' }, h('div', { class: 'af-fw' }, face(m, 'af-face'), socket), h('span', null, m === 'hero' ? t('pf.you') : shortName(s, m))));
   });
-  const el = h('div', { class: 'af-fx' }, h('div', { class: 'af-title' }, title), row);
+  const plate = !!getComputedStyle(document.documentElement).getPropertyValue('--asset-v11-day12-reveal-plate').trim();
+  const el = h('div', { class: `af-fx${plate ? ' plate' : ''}` }, h('div', { class: 'af-title' }, title), row);
   document.body.append(el);
   Sound.se('result');
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('go')));
