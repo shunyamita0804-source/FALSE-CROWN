@@ -752,7 +752,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       ], { cancel: false, pauses: false });
       if (!ok) return;
       const v = requestVerdict(s, 'hero', npc, kind, target);
-      if (!v.accept) { observeAttitude(s, npc, -1); return raw(t(`req.no.${v.reason}`), 'think'); }
+      if (!v.accept) { observeAttitude(s, npc, -1); return raw(tn(`req.no.${v.reason}`, npc), 'think'); }
       const q = makeRequest(s, 'hero', npc, kind, target, pay);
       if (!q) return raw(t('talk.notEnough'));
       Sound.se('confirm');
