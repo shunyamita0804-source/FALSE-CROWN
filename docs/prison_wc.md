@@ -51,8 +51,6 @@ README と 6 室の `placement.json` は `docs/assets/prison_wc/` に写した�
 - **実機 iPhone は未確認。**
 
 ## 残ること
-- 内部の `lamp_left` の位置（監獄の担当へ確認）。
-- 前室の扉の開いた絵（透明で、開いて見えない。扉は閉じたまま人が通る）。
 - 会場・第零牢の出口の扉の開いた姿が残る当たり判定（納品の collider_when_open）は使っていない（扉は人が通る 0.65 秒だけ開いた絵）。
 
 ## 監獄マッチ会場・第零牢（remaining_rooms_v1、v0.50.2）
@@ -62,3 +60,10 @@ README と 6 室の `placement.json` は `docs/assets/prison_wc/` に写した�
 - 会場：中央の競技区画（卓とベンチ 4 席）は鉄柵で囲まれ、下の柵の扉（`contest_gate`）は開けたまま（開いた扉の細い姿は当たり判定）。区画へは横 11〜13・縦 14 からだけ入れる。出口は下の壁の鉄の扉（横 11〜12・縦 16、`door.pass: to_hall`）。卓は区画の中の縦 12 から「調べる」。待機地点 8 か所（区画の中 4・外 4）。
 - 第零牢：入口は共同牢の隠し通路（横 30〜31・縦 25）→ 第零牢の下の扉（横 8〜9・縦 12、`door.pass: from_cells`）。封筒の束は棚の前（横 8・縦 4）から調べる（h04_game）。「挑戦状」の文字はゲームが封筒の上に描く（`RoomDef.signs` に大きさと色を足した）。寝台の横に座れる。古い読書卓と椅子は外した。
 - 確認：`tests/prison_rooms.test.ts`（6 件）、`scripts/check-prison-rooms.cjs`（25 項目）。
+
+## 直し v2（2026-11-30、v0.50.4）
+- 依頼 `prison_1130/FALSE_CROWN_監獄_直し依頼_1130.zip` への返事 `FALSE_CROWN_prison_water_revision_v2.zip`。
+- 前室の入口の扉 `entry_0〜2`：閉じた絵（水回り v1）と開いた絵（v2、同じ立体を左の蝶番で室内へ 80 度回した絵、184×230）を `props/prison_wc/v_entry_*` に置き、`furniture.json` の `prison_toilet`・`prison_shower` の部品にした（`python3 -I scripts/import-prison-rooms.py --wc-doors`）。トイレとシャワーの絵は同じ。層は 250.282（納品の phase 250＋sort_y 282）。人が通る時だけ開いた絵（`door.pass`）。当たり判定は変えない。
+- 内部 4 室の左の灯り：上の壁 (144,148)、層 300.282、光 (60,82)（加算）。絵は v1 の lamp_left_on（`t_lamp_left_on`）。
+- 隣の部屋の `door.pass` の扉の絵を、背景と一緒に先読みする（`FieldScene.preloadNeighbours`）。最初に入った時も、通った扉が開いて見える。
+- 確認：`tests/prison_wc.test.ts`（9 件）、`check-prison-wc.cjs` 151/151、`check-prison-rooms.cjs` 25/25、`check-living.cjs` 120/120。実機 iPhone は未確認。

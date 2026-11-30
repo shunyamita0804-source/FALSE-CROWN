@@ -160,11 +160,12 @@ function bedroom(owner: string, i: number): RoomSrc {
 
 /**
  * 監獄棟のトイレ・シャワー（本人納品の監獄 水回り v1、2026-11-30、docs/prison_wc.md）。各 1280×720 の 1 画面（20×12 マス）。
- * - 前室：上の壁に扉 3 つ（左＝男性用・中央＝共同牢・右＝女性用）。扉の絵は背景に描いてある（納品の開いた絵は透明なので使わない）。
+ * - 前室：上の壁に扉 3 つ（左＝男性用・中央＝共同牢・右＝女性用）。扉は部品（data/furniture.json の prison_toilet・prison_shower）で、
+ *   人が通る時だけ開いた絵（直し v2 の内開き 80 度）にする（door.pass）。
  * - 内部：男女は同じ絵。背景は不透過で、床・壁だけ。便器・洗面台・棚・かご・仕切り・壁の前景は部品（decals）で、描き順は納品の phase と sort_y。
  *   人の層は world/toilet.ts（個室の中 100＋y、共用部 300＋足元 y）。個室の扉と空き・使用中の表示は FieldScene が状態で描く。
  * - 歩けるマス：足元が納品の walkable の中で、当たり判定（8px ふくらませる）の外。個室の中のマスは歩けない。右の壁ぎわの設備の列（横 17・18）は使う所だけ。
- * - 納品の lamp_left（内部の左の床の上に浮いて見える）は入れていない（監獄の担当へ確認中）。
+ * - 内部の左の灯り lamp_left は、直し v2（2026-11-30）で上の壁 (144,148) に移った位置で入れた。
  */
 function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
   const P = 'props/prison_wc/';
@@ -172,7 +173,8 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
   const vest = `prison_${kind}`;
   const glow = (x: number) => ({ image: `${P}lamp_glow`, x, y: 82, w: 200, h: 200, depth: 0.2, blend: 'add' as const });
   const lamps = [
-    glow(540), glow(900),
+    glow(60), glow(540), glow(900),
+    { image: `${P}t_lamp_left_on`, x: 144, y: 148, w: 32, h: 84, depth: 300.282 },
     { image: `${P}t_lamp_center_on`, x: 624, y: 148, w: 32, h: 84, depth: 300.282 },
     { image: `${P}t_lamp_right_on`, x: 984, y: 148, w: 32, h: 84, depth: 300.282 },
     { image: `${P}t_exit_wall_foreground`, x: 0, y: 632, w: 1280, h: 52, depth: 500 },

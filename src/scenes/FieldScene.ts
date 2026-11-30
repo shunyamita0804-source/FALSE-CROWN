@@ -275,7 +275,18 @@ export class FieldScene extends Phaser.Scene {
       const t = ROOMS[d.to];
       if (t) near.add(`asset:${t.image}`);
     }
-    if (this.textures.exists(`asset:${room.image}`)) this.requestAssets([...near].filter((k) => !k.includes('_overlay') || (room.overlay && s.flags[room.overlay.flag])));
+    if (this.textures.exists(`asset:${room.image}`)) {
+      this.requestAssets([...near].filter((k) => !k.includes('_overlay') || (room.overlay && s.flags[room.overlay.flag])));
+      // 隣の部屋の出入口の扉の絵（door.pass）も先に読む。入った直後に通った扉が開いて見えるように（監獄の水回りの前室など）。
+      // 小さい絵なので地図の絵の入れ替え（mapCache）には入れない
+      const doorKeys = new Set<string>();
+      for (const d of room.doors) {
+        if (d.lock && !s.flags[d.lock]) continue;
+        for (const p of furnitureOf(d.to)?.props ?? []) if (p.door?.pass) for (const k of p.door.frames ?? [p.door.closed, p.door.open]) doorKeys.add(`asset:${k}`);
+      }
+      const need = [...doorKeys].filter((k) => !this.textures.exists(k));
+      if (need.length) this.requestAssets(need);
+    }
     const keep = 8;
     for (const k of this.mapCache.slice(keep)) if (!near.has(k) && this.textures.exists(k)) this.textures.remove(k);
     this.mapCache = this.mapCache.filter((k) => this.textures.exists(k));
