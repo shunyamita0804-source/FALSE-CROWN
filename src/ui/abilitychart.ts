@@ -6,6 +6,8 @@
 import type { GameState } from '../core/types';
 import type { NpcId } from '../data/characters';
 import { abilityRows } from '../core/relationview';
+import { NPC_BY_ID } from '../data/characters';
+import { abilityStep, luckStep, SHOWN_ABILITIES } from '../data/abilities';
 import { t } from '../i18n/i18n';
 import { h } from './dom';
 import { negoParts, selfRows, SELF_RULE } from '../core/selfrecord';
@@ -88,4 +90,16 @@ export function renderSelfRecord(s: GameState): Child[] {
     h('h4', { class: 'gold' }, t('self.howTitle')),
     ...['logic', 'memory', 'observation', 'strategy', 'negotiation', 'luck', 'steps'].map((k) => h('div', { class: 'small self-how' }, h('b', null, t(`self.how.${k}.name`)), '　', t(`self.how.${k}`))),
   ];
+}
+
+/**
+ * 自己紹介の台詞の右上に出す小さな能力チャート（本人の依頼 2026-11-30）。手帳と同じ 5 段階の目安で、数値は出さない。
+ * 自己紹介は「大会資料の公開」なので、まだ会っていない人でも出す（手帳の「未確認」は話す前の状態）。
+ */
+export function introRadar(id: NpcId): HTMLElement {
+  const st = NPC_BY_ID[id].stats;
+  const rows = SHOWN_ABILITIES.map((k) => ({ key: k, step: k === 'luck' ? luckStep(st[k]) : abilityStep(st[k]) }));
+  const chart = h('div', { class: 'ab-chart intro-radar-svg' });
+  chart.innerHTML = radarSvg(rows);
+  return h('div', { class: 'intro-radar' }, h('b', { class: 'intro-radar-title' }, t('ability.title')), chart);
 }

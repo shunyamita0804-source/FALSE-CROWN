@@ -1,0 +1,59 @@
+{
+  "note": "参加者の知名度と、自己紹介の時の周りの反応（本人の依頼 2026-11-30）。fame は famous（有名）・known（少し有名）・none（無名）。tag は名札に出る肩書きの補足（無名は出さない）。reactions は『その人の自己紹介の後に、by の人が言うひと言』。by がその周にいない時は使わない（顔ぶれが変わっても成り立つ）。決まった反応が無い有名人には、その場の誰かが generic の文から 1 つ言う（known は半分の確率）。反応は字幕だけで声は無い。表示だけで、関係の数値や勝敗には使わない。",
+  "rules": { "maxReactions": 2, "knownGenericChance": 0.5 },
+  "people": {
+    "npc_02_kanzaki": { "fame": "none" },
+    "npc_03_kurose": { "fame": "known", "tag": "大きな裁判で名の知れた弁護士" },
+    "npc_04_mido": { "fame": "known", "tag": "経済誌の表紙を飾る経営者" },
+    "npc_05_shiraishi": { "fame": "none" },
+    "npc_06_kiryu": { "fame": "famous", "tag": "世界大会を制したプロゲーマー" },
+    "npc_07_tachibana": { "fame": "none" },
+    "npc_08_dojima": { "fame": "known", "tag": "未解決事件で新聞に載った元刑事" },
+    "npc_09_asahina": { "fame": "none" },
+    "npc_10_kujo": { "fame": "known", "tag": "裏の賭場で名の通った勝負師" },
+    "npc_11_kisaragi": { "fame": "famous", "tag": "ドラマと映画で人気の女優" },
+    "npc_12_kuze": { "fame": "known", "tag": "学界で知られた元教授" }
+  },
+  "reactions": {
+    "npc_06_kiryu": [
+      { "by": "npc_09_asahina", "text": "え、本物！？ 世界大会の配信、見てました！" },
+      { "by": "npc_10_kujo", "text": "世界大会の坊やか。面白くなってきた。" },
+      { "by": "npc_05_shiraishi", "text": "勝つことに慣れた人の目……興味深いですね。" }
+    ],
+    "npc_11_kisaragi": [
+      { "by": "npc_09_asahina", "text": "{short:npc_11_kisaragi}さんだ……！ ドラマ、全部見てます！" },
+      { "by": "npc_04_mido", "text": "先月のパーティー以来ですな。お変わりなく。" },
+      { "by": "npc_06_kiryu", "text": "うわ、テレビで見たまんまだ。" }
+    ],
+    "npc_04_mido": [
+      { "by": "npc_03_kurose", "text": "御社の訴訟、相手側の席から拝見しました。" },
+      { "by": "npc_10_kujo", "text": "金の匂いがする男が来たな。" }
+    ],
+    "npc_03_kurose": [
+      { "by": "npc_04_mido", "text": "あの時の弁護士か……厄介な相手が来たものだ。" }
+    ],
+    "npc_08_dojima": [
+      { "by": "npc_10_kujo", "text": "……刑事さんか。昔、世話になったな。" },
+      { "by": "npc_03_kurose", "text": "あの事件の担当だった方ですね。記事で読みました。" }
+    ],
+    "npc_10_kujo": [
+      { "by": "npc_08_dojima", "text": "その顔、裏の賭場の噂で聞いたことがある。" }
+    ],
+    "npc_12_kuze": [
+      { "by": "npc_02_kanzaki", "text": "先生の論文、学生の頃に読みました。" },
+      { "by": "npc_05_shiraishi", "text": "あの先生が、どうしてこんな所に……？" }
+    ]
+  },
+  "generic": {
+    "famous": [
+      "えっ、本物……？ テレビで見たことある。",
+      "嘘、あの人だ。サインもらえるかな。",
+      "まさか有名人まで出ているとはな。"
+    ],
+    "known": [
+      "名前は聞いたことがあるな。",
+      "ニュースで見た気がする……。",
+      "あの人、どこかで見た顔だ。"
+    ]
+  }
+}

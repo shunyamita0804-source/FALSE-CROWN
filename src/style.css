@@ -1826,6 +1826,20 @@ html[data-ui-assets~="talk/window"] .intro-next { right: -40px; bottom: -14px; }
 .intro-top .btn { min-height: 76px; }
 .intro-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .intro-note .intro-replay { min-height: 76px; }
+/* 自己紹介の能力チャート：台詞の枠の右上に、台詞と同時に出す（本人の指示 2026-11-30） */
+.intro-radar { position: absolute; right: 18px; bottom: calc(100% - 6px); width: 300px; padding: 6px 10px 2px; background: rgba(6, 8, 20, 0.86); border: 1px solid rgba(216, 178, 90, 0.6); border-radius: 12px; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); color: #efe4c8; pointer-events: none; animation: intro-in 260ms ease-out; }
+.intro-radar-title { display: block; font-family: var(--serif); color: var(--gold2); font-size: 0.95em; letter-spacing: 0.1em; }
+.intro-radar .ab-chart { width: 100%; max-width: none; }
+.intro-body { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.intro-fame-tag { color: var(--gold2); font-size: 0.95em; letter-spacing: 0.04em; animation: intro-in 260ms ease-out; }
+.intro-fame { flex: none; padding: 2px 12px; border-radius: 999px; font-size: 0.9em; font-weight: bold; letter-spacing: 0.06em; }
+.intro-fame.famous { background: linear-gradient(180deg, #f3d27a, #c99a3a); color: #2a1d05; }
+.intro-fame.known { border: 1px solid rgba(216, 178, 90, 0.8); color: var(--gold2); }
+.intro-text.react { font-style: normal; color: #f4ecd8; }
+.intro-text.react::before { content: '「'; }
+.intro-text.react::after { content: '」'; }
+.intro-profile.on.react .intro-bust { height: 82%; margin-top: 18%; opacity: 0.95; }
+.overlay.intro { cursor: pointer; }
 @keyframes intro-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* 会話中の「所持」の札は右上へ（2026-11-28 実機の指摘：左の立ち絵の頭と重なっていた） */

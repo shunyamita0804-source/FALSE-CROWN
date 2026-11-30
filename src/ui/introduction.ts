@@ -2,14 +2,18 @@
  * 参加者の自己紹介イベント（DAY 1、開会式の後）。
  * 1. 全員が集合場所（data/introductions.json の venue）に集まり、NPC は輪の自分の位置まで歩く
  * 2. 揃ったら順番に自己紹介。話す人の上半身、名前、年齢、職業、字幕を出し、収録済みの声を鳴らす（主人公は文字だけ）
- * 3. 声が終わると自動で次の人へ。画面を押すと送り、「全員の紹介を飛ばす」で最後まで飛ばせる
- * 4. 終わったら NPC はそれぞれの施設へ歩き出し、自由時間が始まる
- * 開いている間、大会の時計は止まる。能力値や人格値は出さない（名前、年齢、職業、本人の言葉だけ）。
+ * 3. 台詞と同時に、台詞の枠の右上へ能力チャート（5 段階の目安、数値は出さない）を出す。自動では進まず、画面のどこかを押すと次へ
+ *    （本人の指示 2026-11-30）。有名な人・知っている人の紹介の後には、その場の人の反応（data/fame.json）が 1〜2 件入る
+ * 4. 「全員の紹介を飛ばす」で最後まで飛ばせる。終わったら NPC はそれぞれの施設へ歩き出し、自由時間が始まる
+ * 開いている間、大会の時計は止まる。人格値や内部の数値は出さない。
  */
 import { G } from '../app/game';
 import { Sound, type BgmId } from '../audio/audio';
 import { voiceClip } from '../audio/voice';
-import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringSeats, textHoldMs, type IntroLine, type Seat } from '../core/introduction';
+import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringSeats, type IntroLine, type Seat } from '../core/introduction';
+import { fameTag, introReactions } from '../core/fame';
+import { NPC_BY_ID } from '../data/characters';
+import { introRadar } from './abilitychart';
 import { rngOf } from '../core/state';
 import type { Actor } from '../core/types';
 import type { CharId, NpcId } from '../data/characters';
@@ -71,20 +75,28 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     const order = introOrder(seats, s.seed);
     // 声が置かれている人は、その声の台詞を字幕にする
     const lines: IntroLine[] = order.map((id) => introLine(s, id, (who) => voiceClip(who, 'introduction')));
+    // 1 人の紹介のあとに、知っている人・有名人への反応を挟む（その周にいる人だけ）
+    type Beat = { kind: 'self'; line: IntroLine; n: number } | { kind: 'react'; by: NpcId; about: CharId; text: string };
+    const beats: Beat[] = [];
+    lines.forEach((line, n) => {
+      beats.push({ kind: 'self', line, n });
+      for (const r of introReactions(line.id, ids, s.seed)) beats.push({ kind: 'react', by: r.by, about: line.id, text: r.text });
+    });
     const departing: { id: NpcId; at: number; dest: string | null; started: boolean }[] = [];
 
     // 上段：話す人の紹介（胸から上の絵 → 名前 → 年齢・職業を左から横並び）と、進み具合・飛ばす
     // 下段：独立した横長の枠に、自己紹介の台詞だけ（冒頭から全文）
     const head = h('div', { class: 'intro-head' });
     const profile = h('div', { class: 'intro-profile' });
-    const card = h('div', { class: 'intro-card', onclick: () => next(), 'data-focus': '', tabIndex: 0 });
+    const card = h('div', { class: 'intro-card', 'data-focus': '', tabIndex: 0 });
     const skipBtn = button(t('intro.skipAll'), () => finishTalks(), { kind: 'ghost', small: true });
     const top = h('div', { class: 'intro-top' }, head, skipBtn);
     // 本人の配置図（2026-11-28）：会話の枠の上、中央の人物の列の手前に人物紹介、その下に台詞の枠
     // 名札（名前｜年齢 職業を 1 行）は、台詞の枠の上の縁の左寄りに半分かぶせる。ゲーム内の会話と同じ形（本人の指示、2026-11-28）
     const tab = h('div', { class: 'intro-tab' });
     const bottom = h('div', { class: 'intro-bottom' }, profile, card);
-    const root = h('div', { class: 'overlay clear intro' }, top, bottom);
+    // 画面のどこを押しても次へ（ボタンを押した時は除く）
+    const root = h('div', { class: 'overlay clear intro', onclick: (e: Event) => { if (!(e.target as HTMLElement).closest('button')) next(); } }, top, bottom);
 
     const clearTimer = () => { if (timer) { clearTimeout(timer); timer = null; } };
     const faceAll = (who: CharId | null) => {
@@ -112,46 +124,52 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       clearTimer();
       Sound.stopVoice();
       for (const id of ids) s.actors[id].bubble = undefined;
-      const l = lines[idx];
+      const beat = beats[idx];
+      clear(profile);
+      clear(card);
+      clear(tab);
+      tab.className = 'intro-tab on';
+      card.className = 'intro-card talk';
+      if (beat.kind === 'react') {
+        // 周りの反応：反応した人の絵と名前、ひと言（声なし）。話題の人の方を向く
+        const a = s.actors[beat.by];
+        a.bubble = { text: '！', until: s.simTime + 3_600_000 };
+        a.pos.dir = dirTo(a.pos.x, a.pos.y, s.actors[beat.about].pos.x, s.actors[beat.about].pos.y);
+        profile.className = 'intro-profile on react';
+        profile.append(bust(beat.by, 'normal', 'intro-bust'));
+        tab.append(h('div', { class: 'intro-name' }, h('b', null, NPC_BY_ID[beat.by].name)), h('span', { class: 'intro-meta' }, t('intro.reactMeta')));
+        card.classList.add('react');
+        card.append(tab, h('div', { class: 'intro-body' }, h('p', { class: 'intro-text react' }, beat.text)), h('div', { class: 'intro-next' }, ' ▼'));
+        return;
+      }
+      const l = beat.line;
       const a = s.actors[l.id];
       a.bubble = { text: MARK, until: s.simTime + 3_600_000 };
       faceAll(l.id);
-      drawHead(t('intro.count', { i: idx + 1, n: lines.length }));
+      drawHead(t('intro.count', { i: beat.n + 1, n: lines.length }));
       const meta = l.age != null ? `${t('intro.age', { n: l.age })}　${l.job ?? ''}` : t('intro.player');
-      clear(profile);
       profile.className = `intro-profile on${l.id === 'hero' ? ' hero' : ''}`;
       // 胸から上の絵は枠を付けず、透過のまま台詞の枠の上に立たせる
       profile.append(bust(l.id, 'normal', 'intro-bust'));
-      clear(card);
-      card.className = 'intro-card talk';
-      // 名前と年齢・職業は 1 行の名札にまとめ、台詞の枠の上の縁にかぶせる
-      clear(tab);
-      tab.className = 'intro-tab on';
-      tab.append(h('div', { class: 'intro-name' }, h('b', null, l.name)), h('span', { class: 'intro-meta' }, meta));
+      // 名前と年齢・職業は 1 行の名札にまとめ、台詞の枠の上の縁にかぶせる。有名・少し有名な人は印を足す
+      const fame = fameTag(l.id);
+      tab.append(h('div', { class: 'intro-name' }, h('b', null, l.name)), h('span', { class: 'intro-meta' }, meta),
+        ...(fame ? [h('span', { class: `intro-fame ${fame.fame}` }, t(`intro.fame.${fame.fame}`))] : []));
       card.append(
         tab,
-        h('p', { class: 'intro-text' }, l.text), h('div', { class: 'intro-next' }, l.voice ? '♪' : '', ' ▼'));
-      const hold = () => { timer = setTimeout(next, textHoldMs(l.text)); };
-      if (!l.voice) { hold(); return; }
-      let started = false;
-      const mine = idx;
-      Sound.voice(l.voice.url, l.voice.gain, {
-        duck: true,
-        onStart: () => { started = true; },
-        onEnd: () => {
-          if (mine !== idx || mode !== 'talk') return;
-          // 鳴らせなかった時（音量 0、未解錠など）は字幕を読む長さだけ待つ
-          if (!started) hold();
-          else timer = setTimeout(next, INTRO.timing.afterVoiceMs);
-        },
-      });
+        // 能力チャートは台詞と同時に、台詞の枠の右上へ（主人公は出さない。腕前はプレイヤー本人）
+        ...(l.id === 'hero' ? [] : [introRadar(l.id as NpcId)]),
+        h('div', { class: 'intro-body' }, ...(fame ? [h('div', { class: 'intro-fame-tag' }, fame.tag)] : []), h('p', { class: 'intro-text' }, l.text)),
+        h('div', { class: 'intro-next' }, l.voice ? '♪' : '', ' ▼'));
+      // 自動では次へ進まない。声は最後まで鳴らし、押されたら止めて次へ
+      if (l.voice) Sound.voice(l.voice.url, l.voice.gain, { duck: true });
     };
 
     const next = () => {
       if (mode === 'gather') return;
       if (mode === 'depart') { end(); return; }
       Sound.se('click');
-      if (idx >= lines.length - 1) { finishTalks(); return; }
+      if (idx >= beats.length - 1) { finishTalks(); return; }
       idx++;
       speak();
     };

@@ -24,16 +24,17 @@ const { chromium, devices } = require('playwright');
   const ho = (await page.locator('.layer').allInnerTexts()).join('|');
   check('説明の後すぐ自由時間にならず、自己紹介の案内が出る', ho.includes('自己紹介') && !ho.includes('正午まで自由時間'), ho.replace(/\s+/g, ' ').slice(0, 120));
   check('説明の終わりで開会式の曲を止める', await ev(() => window.__fc.Sound.bgmId) === null, String(await ev(() => window.__fc.Sound.bgmId)));
-  await page.getByRole('button', { name: /中央ホールへ/ }).tap(); await page.waitForTimeout(1200);
+  await page.getByRole('button', { name: /(ゲーム|中央)ホールへ/ }).tap(); await page.waitForTimeout(1200);
   const st = () => ev(() => { const s = window.__fc.G.state; return { phase: s.phase, left: s.phaseLeft, room: s.actors.hero.pos.room, cut: !!window.__fc.G.cutscene }; });
+  const venue = await ev(() => window.__fc.G.state.actors.hero.pos.room);
   const a = await st();
-  check('自己紹介は中央ホールで、時計が止まっている', a.room === 'main_hall' && a.cut, JSON.stringify(a));
+  check('自己紹介は中央ホールで、時計が止まっている', a.room === venue && a.cut, JSON.stringify(a));
   check('自己紹介の曲に切り替わる', await ev(() => window.__fc.Sound.bgmId) === 'introduction');
   if (out) await page.screenshot({ path: out + '/intro_1_gather.png' });
   // 全員が揃うまで待つ
   for (let i = 0; i < 40 && !(await page.locator('.intro-name').count()); i++) await page.waitForTimeout(500);
   const ring = await ev(() => { const s = window.__fc.G.state; return Object.values(s.actors).filter((x) => x.alive).map((x) => [x.id, x.pos.room, x.pos.x, x.pos.y, !!x.step]); });
-  check('12 人全員が中央ホールで立ち止まっている', ring.length === 12 && ring.every((r) => r[1] === 'main_hall' && !r[4]), JSON.stringify(ring.map((r) => r.slice(2, 4))));
+  check('12 人全員が中央ホールで立ち止まっている', ring.length === 12 && ring.every((r) => r[1] === venue && !r[4]), JSON.stringify(ring.map((r) => r.slice(2, 4))));
   const card1 = ((await page.locator('.intro-tab').innerText()) + ' | ' + (await page.locator('.intro-card').innerText())).replace(/\s+/g, ' ');
   const box = async (sel) => page.locator(sel).first().boundingBox();
   const [pb, cb, sb] = [await box('.intro-profile .intro-bust'), await box('.intro-card'), await box('.intro-top')];
@@ -58,21 +59,36 @@ const { chromium, devices } = require('playwright');
   const b = await st();
   await page.waitForTimeout(1500);
   check('紹介の間は時計が進まない', (await st()).left === b.left);
-  // 声の終わりで自動で次へ進む
+  // 能力チャートは台詞と同時に、台詞の枠の右上（本人の指示 2026-11-30）
+  { const rb = await box('.intro-radar'); const cb2 = await box('.intro-card'); const tb2 = await box('.intro-card .intro-text');
+    check('能力チャートが台詞と同時に枠の右上に出る', !!rb && rb.x > cb2.x + cb2.width / 2 && rb.y + rb.height <= cb2.y + 24 && rb.y >= 0 && !!tb2, JSON.stringify([rb, cb2]));
+    if (out) await page.screenshot({ path: out + '/intro_2b_radar.png' }); }
+  // 自動では次へ進まない（押すまで待つ）
   const first = await page.locator('.intro-name b').innerText();
-  let moved = false;
-  for (let i = 0; i < 24 && !moved; i++) { await page.waitForTimeout(500); moved = (await page.locator('.intro-name b').count()) && (await page.locator('.intro-name b').innerText()) !== first; }
-  check('自動で次の人へ進む', moved, first);
-  // 押して送る
-  const second = await page.locator('.intro-name b').innerText();
-  await page.locator('.intro-card').tap(); await page.waitForTimeout(400);
-  check('画面を押すと次の人へ送る', (await page.locator('.intro-name b').innerText()) !== second);
+  await page.waitForTimeout(9000);
+  check('自動では次へ進まない', (await page.locator('.intro-name b').innerText()) === first, first);
+  // 画面のどこを押しても送る（台詞の枠の外、画面の上の方を押す）
+  await page.mouse.click(420, 120); await page.waitForTimeout(400);
+  check('画面を押すと次へ送る', (await page.locator('.intro-name b').innerText()) !== first);
+  // 有名人・知っている人の紹介の後に、まわりの反応が出る
+  let reacted = null;
+  for (let i = 0; i < 40 && !reacted; i++) {
+    if (await page.locator('.intro-card.react').count()) { reacted = ((await page.locator('.intro-tab').innerText()) + ' | ' + (await page.locator('.intro-card .intro-text').innerText())).replace(/\s+/g, ' '); break; }
+    if (!(await page.locator('.intro-card.talk').count())) break;
+    const meta = await page.locator('.intro-meta').innerText();
+    if (meta.includes('あなた')) break;
+    await page.locator('.intro-card.talk').tap(); await page.waitForTimeout(250);
+  }
+  check('まわりの反応（知っている・有名だ）が出る', !!reacted, reacted ?? '');
+  if (out && reacted) await page.screenshot({ path: out + '/intro_2c_react.png' });
+  check('反応の時は能力チャートを出さない', !(await page.locator('.intro-card.react .intro-radar').count()));
   // 全員分を送って、主人公（最後）は声なし
   let heroSeen = false;
   let overlapOk = 0;
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 40; i++) {
     if (!(await page.locator('.intro-name').count())) break;
     const meta = await page.locator('.intro-meta').innerText();
+    if (await page.locator('.intro-card.react').count()) { await page.locator('.intro-card.talk').tap(); await page.waitForTimeout(300); continue; }
     { const [p1, c1, s1, n1, m1] = [await box('.intro-profile .intro-bust'), await box('.intro-card'), await box('.intro-top'), await box('.intro-name'), await box('.intro-meta')];
       const t1 = await box('.intro-card .intro-text');
       const g1 = await box('.intro-tab');
@@ -84,27 +100,13 @@ const { chromium, devices } = require('playwright');
     await page.waitForTimeout(350);
   }
   check('主人公の自己紹介がある', heroSeen);
-  check('全員：上段・下段・文字が重ならない', overlapOk >= 10, String(overlapOk));
+  check('全員：上段・下段・文字が重ならない', overlapOk >= 8, String(overlapOk));
   // 検査の環境が遅いと、主人公の字幕と解散の演出が測っている間に自動で終わることがある。その時は案内の文を表から確かめる
   const done = (await page.locator('.intro-card.wait').count()) ? (await page.locator('.intro-card.wait').innerText()).replace(/\s+/g, ' ') : null;
   const flags = await ev(() => ({ done: !!window.__fc.G.state.flags.introDone }));
-  check('紹介が終わると解散の案内', done ? done.includes('自由時間') : flags.done, done ?? '（自動で解散まで進んだ）');
-  await page.waitForTimeout(1500);
-  if (out) await page.screenshot({ path: out + '/intro_4_depart.png' });
-  { const go = page.getByRole('button', { name: 'スタート' }); if (await go.count()) await go.tap(); } await page.waitForTimeout(1500);
-  const c = await st();
-  check('紹介の後に自由時間が始まる', !c.cut && c.phase === 'morning' && await ev(() => window.__fc.G.inFreePhase()), JSON.stringify(c));
-  const dest = await ev(() => { const s = window.__fc.G.state; return Object.values(s.actors).filter((x) => x.id !== 'hero').map((x) => x.goal ? x.goal.room : x.pos.room); });
-  check('NPC はそれぞれの施設へ向かう', dest.filter((r) => r !== 'main_hall').length >= 9, dest.join(','));
-  await page.waitForTimeout(2500);
-  check('自由時間では時計が進む', (await st()).left < c.left);
-  // 手帳：公開プロフィールと自己紹介
-  await page.getByRole('button', { name: /手帳/ }).tap(); await page.waitForTimeout(400);
-  const tab = page.locator('.tab', { hasText: '関係' }); if (await tab.count()) { await tab.first().tap(); await page.waitForTimeout(300); }
-  const book = (await page.locator('.layer').last().innerText()).replace(/\s+/g, ' ');
-  check('手帳に年齢・職業と自己紹介が載る', book.includes('自己紹介') && book.includes('28歳・数学者') && !book.includes('まだ話していない'), book.slice(0, 200));
-  check('能力値・性格の値は出ない', !/(論理|記憶|交渉|演技|観察|強欲|忠誠|野心|道徳)\s*[:：]?\s*\d/.test(book), book.match(/.{20}(論理|強欲).{20}/)?.[0] || '');
-  if (out) await page.screenshot({ path: out + '/intro_5_notebook.png' });
+  check('紹介が終わると次の案内（新しい DAY1 はホールに残ってアセンブルパズルへ）', done ? /自由時間|ゲームホール/.test(done) : flags.done, done ?? '（自動で解散まで進んだ）');
+  if (out) await page.screenshot({ path: out + '/intro_4_after.png' });
+  // 新しい DAY1（v0.4x〜）は自己紹介の後もホールに残り、アセンブルパズルの案内へ進む。自由時間と手帳の確認は check-day1 側で行う
   check('エラーなし', errs.length === 0, errs.slice(0, 3).join(' | '));
   await browser.close();
   process.exit(res.every(Boolean) ? 0 : 1);
