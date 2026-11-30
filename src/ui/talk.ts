@@ -775,6 +775,11 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         const following = A.goal?.kind === 'follow' && A.goal.target === 'hero';
         add(t('talk.talk'), topicMenu, 'help');
         add(following ? t('talk.followStop') : t('talk.pair'), pairInvite, 'alliance');
+        // 同盟の仲間には、人目のある場所でもピースを渡す・借りる（返す）ができる（引き継ぎ書 2026-11-30 §9 の方針）
+        if (sameAlliance(s, 'hero', npc)) {
+          add(t('talk.gift'), giveFlow, 'piece_silver');
+          add(heroLoans(s, npc).length ? t('talk.repayTitle') : t('talk.loan'), borrowFlow, 'piece_silver');
+        }
         if (hasPromises()) add(t('strat.cmdPromise'), promiseCheck, 'contract');
       }
       menu.append(button([icon('back'), t(inMatch || strat ? 'talk.leave' : pairMode() ? 'talk.pairEnd' : 'talk.leave')], () => {

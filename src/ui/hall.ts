@@ -30,6 +30,8 @@ export interface HallCommand { label: string; icon?: string; run: (api: HallTalk
 export interface HallHooks {
   /** 上の帯の題（例：第 2 期　相談） */
   title(): string;
+  /** 残り時間の書き方（無ければ 2:59 の形）。クラウン・ゲートは「開始まで 2分59秒」 */
+  timeText?(left: number): string;
   /** スクリーンのボタンの文字（無ければ共通の文字） */
   screenLabel?: string;
   /** スクリーンのボタンを主なボタンとして大きく出す（クラウン・ゲートの「門を選ぶ」） */
@@ -129,7 +131,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       titleEl.textContent = hooks.title();
       menuBtn.style.display = hooks.reopenRoom && isMeetingRoom(s.actors.hero.pos.room) && topLayer()?.name !== 'hallRoom' ? '' : 'none';
       const left = Math.max(0, opts.left());
-      timeEl.textContent = fmtTime(left);
+      timeEl.textContent = hooks.timeText ? hooks.timeText(left) : fmtTime(left);
       timeEl.classList.toggle('low', left < 10_000);
       countdownSe('hall', left);
       (gauge.firstChild as HTMLElement).style.width = `${opts.total > 0 ? Math.max(0, Math.min(1, left / opts.total)) * 100 : 0}%`;
