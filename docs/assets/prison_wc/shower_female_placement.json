@@ -1,0 +1,1933 @@
+{
+  "room_id": "prison_shower_female",
+  "size": [
+    1280,
+    720
+  ],
+  "character_scale": 0.65,
+  "background": "assets/background.png",
+  "coordinates": {
+    "unit": "map_px",
+    "origin": "top_left",
+    "position": "image_top_left",
+    "grid": 64,
+    "standing_cell_anchor": [
+      96,
+      240
+    ],
+    "seated_cell_anchor": [
+      96,
+      180
+    ]
+  },
+  "objects": [
+    {
+      "id": "cubicle_1_door",
+      "kind": "door",
+      "position": [
+        204,
+        56
+      ],
+      "canvas": [
+        338,
+        230
+      ],
+      "sort_y": 282,
+      "phase": 150,
+      "collider": [
+        [
+          375,
+          274
+        ],
+        [
+          541,
+          274
+        ],
+        [
+          541,
+          286
+        ],
+        [
+          375,
+          286
+        ]
+      ],
+      "images": {
+        "closed": "assets/parts/cubicle_1_door_closed.png",
+        "open": "assets/parts/cubicle_1_door_open.png"
+      },
+      "default_state": "closed",
+      "collider_when_open": [],
+      "motion": "same_leaf_slides_left_inside_opaque_wall_pocket",
+      "slide_vector": [
+        -170,
+        0
+      ],
+      "inspect_point": [
+        460,
+        350
+      ],
+      "collider_closed": [
+        [
+          375,
+          274
+        ],
+        [
+          541,
+          274
+        ],
+        [
+          541,
+          286
+        ],
+        [
+          375,
+          286
+        ]
+      ],
+      "occupancy": "exclusive_lock",
+      "sweep_reservation": [
+        [
+          205,
+          272
+        ],
+        [
+          541,
+          272
+        ],
+        [
+          541,
+          288
+        ],
+        [
+          205,
+          288
+        ]
+      ]
+    },
+    {
+      "id": "shower_fixture_1",
+      "kind": "shower_fixture",
+      "position": [
+        450,
+        0
+      ],
+      "canvas": [
+        16,
+        88
+      ],
+      "sort_y": 160,
+      "phase": 100,
+      "collider": [],
+      "images": {
+        "present": "assets/parts/shower_fixture_1.png"
+      }
+    },
+    {
+      "id": "drain_1",
+      "kind": "drain",
+      "position": [
+        445,
+        172
+      ],
+      "canvas": [
+        26,
+        18
+      ],
+      "sort_y": 182,
+      "phase": 90,
+      "collider": [],
+      "images": {
+        "present": "assets/parts/drain_1.png"
+      }
+    },
+    {
+      "id": "splash_partition_1",
+      "kind": "partition",
+      "position": [
+        524,
+        0
+      ],
+      "canvas": [
+        10,
+        213
+      ],
+      "sort_y": 210,
+      "phase": 100,
+      "collider": [
+        [
+          525,
+          142
+        ],
+        [
+          537,
+          142
+        ],
+        [
+          537,
+          212
+        ],
+        [
+          525,
+          212
+        ]
+      ],
+      "images": {
+        "present": "assets/parts/splash_partition_1.png"
+      },
+      "shadow": {
+        "image": "assets/shadows/splash_partition_1_shadow.png",
+        "position": [
+          514,
+          199
+        ]
+      }
+    },
+    {
+      "id": "changing_bench_1",
+      "kind": "seat",
+      "position": [
+        379,
+        177
+      ],
+      "canvas": [
+        32,
+        88
+      ],
+      "sort_y": 246,
+      "phase": 100,
+      "collider": [
+        [
+          380,
+          220
+        ],
+        [
+          410,
+          220
+        ],
+        [
+          410,
+          272
+        ],
+        [
+          380,
+          272
+        ]
+      ],
+      "shadow": {
+        "image": "assets/shadows/changing_bench_1_shadow.png",
+        "position": [
+          370,
+          259
+        ]
+      },
+      "layers": {
+        "rear": "assets/parts/changing_bench_1_rear.png",
+        "foreground": "assets/parts/changing_bench_1_foreground.png"
+      },
+      "rear_sort_y": 235,
+      "foreground_sort_y": 274
+    },
+    {
+      "id": "cubicle_2_door",
+      "kind": "door",
+      "position": [
+        569,
+        56
+      ],
+      "canvas": [
+        338,
+        230
+      ],
+      "sort_y": 282,
+      "phase": 150,
+      "collider": [
+        [
+          740,
+          274
+        ],
+        [
+          906,
+          274
+        ],
+        [
+          906,
+          286
+        ],
+        [
+          740,
+          286
+        ]
+      ],
+      "images": {
+        "closed": "assets/parts/cubicle_2_door_closed.png",
+        "open": "assets/parts/cubicle_2_door_open.png"
+      },
+      "default_state": "closed",
+      "collider_when_open": [],
+      "motion": "same_leaf_slides_left_inside_opaque_wall_pocket",
+      "slide_vector": [
+        -170,
+        0
+      ],
+      "inspect_point": [
+        825,
+        350
+      ],
+      "collider_closed": [
+        [
+          740,
+          274
+        ],
+        [
+          906,
+          274
+        ],
+        [
+          906,
+          286
+        ],
+        [
+          740,
+          286
+        ]
+      ],
+      "occupancy": "exclusive_lock",
+      "sweep_reservation": [
+        [
+          570,
+          272
+        ],
+        [
+          906,
+          272
+        ],
+        [
+          906,
+          288
+        ],
+        [
+          570,
+          288
+        ]
+      ]
+    },
+    {
+      "id": "shower_fixture_2",
+      "kind": "shower_fixture",
+      "position": [
+        815,
+        0
+      ],
+      "canvas": [
+        16,
+        88
+      ],
+      "sort_y": 160,
+      "phase": 100,
+      "collider": [],
+      "images": {
+        "present": "assets/parts/shower_fixture_2.png"
+      }
+    },
+    {
+      "id": "drain_2",
+      "kind": "drain",
+      "position": [
+        810,
+        172
+      ],
+      "canvas": [
+        26,
+        19
+      ],
+      "sort_y": 182,
+      "phase": 90,
+      "collider": [],
+      "images": {
+        "present": "assets/parts/drain_2.png"
+      }
+    },
+    {
+      "id": "splash_partition_2",
+      "kind": "partition",
+      "position": [
+        889,
+        0
+      ],
+      "canvas": [
+        10,
+        213
+      ],
+      "sort_y": 210,
+      "phase": 100,
+      "collider": [
+        [
+          890,
+          142
+        ],
+        [
+          902,
+          142
+        ],
+        [
+          902,
+          212
+        ],
+        [
+          890,
+          212
+        ]
+      ],
+      "images": {
+        "present": "assets/parts/splash_partition_2.png"
+      },
+      "shadow": {
+        "image": "assets/shadows/splash_partition_2_shadow.png",
+        "position": [
+          879,
+          199
+        ]
+      }
+    },
+    {
+      "id": "changing_bench_2",
+      "kind": "seat",
+      "position": [
+        744,
+        177
+      ],
+      "canvas": [
+        32,
+        88
+      ],
+      "sort_y": 246,
+      "phase": 100,
+      "collider": [
+        [
+          745,
+          220
+        ],
+        [
+          775,
+          220
+        ],
+        [
+          775,
+          272
+        ],
+        [
+          745,
+          272
+        ]
+      ],
+      "shadow": {
+        "image": "assets/shadows/changing_bench_2_shadow.png",
+        "position": [
+          735,
+          259
+        ]
+      },
+      "layers": {
+        "rear": "assets/parts/changing_bench_2_rear.png",
+        "foreground": "assets/parts/changing_bench_2_foreground.png"
+      },
+      "rear_sort_y": 235,
+      "foreground_sort_y": 274
+    },
+    {
+      "id": "indicator_1",
+      "kind": "indicator",
+      "images": {
+        "vacant": "assets/parts/indicator_vacant.png",
+        "occupied": "assets/parts/indicator_occupied.png"
+      },
+      "position": [
+        319,
+        140
+      ],
+      "canvas": [
+        44,
+        22
+      ],
+      "phase": 220,
+      "sort_y": 282,
+      "collider": [],
+      "default_state": "vacant",
+      "bind_cubicle": "cubicle_1"
+    },
+    {
+      "id": "indicator_2",
+      "kind": "indicator",
+      "images": {
+        "vacant": "assets/parts/indicator_vacant.png",
+        "occupied": "assets/parts/indicator_occupied.png"
+      },
+      "position": [
+        684,
+        140
+      ],
+      "canvas": [
+        44,
+        22
+      ],
+      "phase": 220,
+      "sort_y": 282,
+      "collider": [],
+      "default_state": "vacant",
+      "bind_cubicle": "cubicle_2"
+    },
+    {
+      "id": "towel_shelf",
+      "kind": "shelf",
+      "position": [
+        1112,
+        72
+      ],
+      "canvas": [
+        96,
+        289
+      ],
+      "sort_y": 360,
+      "phase": 300,
+      "collider": [
+        [
+          1113,
+          248
+        ],
+        [
+          1207,
+          248
+        ],
+        [
+          1207,
+          360
+        ],
+        [
+          1113,
+          360
+        ]
+      ],
+      "images": {
+        "present": "assets/parts/towel_shelf.png"
+      },
+      "shadow": {
+        "image": "assets/shadows/towel_shelf_shadow.png",
+        "position": [
+          1103,
+          347
+        ]
+      }
+    },
+    {
+      "id": "towel_stack",
+      "kind": "shelf_contents",
+      "position": [
+        1122,
+        115
+      ],
+      "canvas": [
+        66,
+        202
+      ],
+      "sort_y": 361,
+      "phase": 300,
+      "collider": [],
+      "images": {
+        "present": "assets/parts/towel_stack.png"
+      }
+    },
+    {
+      "id": "return_basket",
+      "kind": "basket",
+      "position": [
+        1121,
+        381
+      ],
+      "canvas": [
+        78,
+        122
+      ],
+      "sort_y": 502,
+      "phase": 300,
+      "collider": [
+        [
+          1122,
+          436
+        ],
+        [
+          1198,
+          436
+        ],
+        [
+          1198,
+          502
+        ],
+        [
+          1122,
+          502
+        ]
+      ],
+      "images": {
+        "present": "assets/parts/return_basket.png"
+      },
+      "shadow": {
+        "image": "assets/shadows/return_basket_shadow.png",
+        "position": [
+          1112,
+          489
+        ]
+      }
+    },
+    {
+      "id": "lamp_left",
+      "kind": "light",
+      "position": [
+        134,
+        391
+      ],
+      "canvas": [
+        32,
+        84
+      ],
+      "sort_y": 525,
+      "phase": 300,
+      "collider": [],
+      "images": {
+        "on": "assets/parts/lamp_left_on.png",
+        "off": "assets/parts/lamp_left_off.png"
+      },
+      "default_state": "on",
+      "glow": {
+        "image": "assets/glow/lamp_left_glow.png",
+        "position": [
+          50,
+          325
+        ],
+        "blend": "add",
+        "bound_to": "lamp_left",
+        "state": "on"
+      }
+    },
+    {
+      "id": "lamp_center",
+      "kind": "light",
+      "position": [
+        624,
+        148
+      ],
+      "canvas": [
+        32,
+        84
+      ],
+      "sort_y": 282,
+      "phase": 300,
+      "collider": [],
+      "images": {
+        "on": "assets/parts/lamp_center_on.png",
+        "off": "assets/parts/lamp_center_off.png"
+      },
+      "default_state": "on",
+      "glow": {
+        "image": "assets/glow/lamp_center_glow.png",
+        "position": [
+          540,
+          82
+        ],
+        "blend": "add",
+        "bound_to": "lamp_center",
+        "state": "on"
+      }
+    },
+    {
+      "id": "lamp_right",
+      "kind": "light",
+      "position": [
+        984,
+        148
+      ],
+      "canvas": [
+        32,
+        84
+      ],
+      "sort_y": 282,
+      "phase": 300,
+      "collider": [],
+      "images": {
+        "on": "assets/parts/lamp_right_on.png",
+        "off": "assets/parts/lamp_right_off.png"
+      },
+      "default_state": "on",
+      "glow": {
+        "image": "assets/glow/lamp_right_glow.png",
+        "position": [
+          900,
+          82
+        ],
+        "blend": "add",
+        "bound_to": "lamp_right",
+        "state": "on"
+      }
+    }
+  ],
+  "foreground": [
+    {
+      "id": "cubicle_front_foreground",
+      "kind": "foreground",
+      "position": [
+        0,
+        0
+      ],
+      "canvas": [
+        1280,
+        288
+      ],
+      "sort_y": 282,
+      "phase": 200,
+      "collider": [],
+      "images": {
+        "present": "assets/foreground/cubicle_front_foreground.png"
+      }
+    },
+    {
+      "id": "cubicle_side_foreground",
+      "kind": "foreground",
+      "position": [
+        370,
+        0
+      ],
+      "canvas": [
+        541,
+        283
+      ],
+      "sort_y": 282,
+      "phase": 190,
+      "collider": [],
+      "images": {
+        "present": "assets/foreground/cubicle_side_foreground.png"
+      }
+    },
+    {
+      "id": "exit_wall_foreground",
+      "kind": "foreground",
+      "position": [
+        0,
+        632
+      ],
+      "canvas": [
+        1280,
+        52
+      ],
+      "sort_y": 676,
+      "phase": 500,
+      "collider": [],
+      "images": {
+        "present": "assets/foreground/exit_wall_foreground.png"
+      }
+    }
+  ],
+  "shadows": [
+    {
+      "image": "assets/shadows/splash_partition_1_shadow.png",
+      "position": [
+        514,
+        199
+      ]
+    },
+    {
+      "image": "assets/shadows/changing_bench_1_shadow.png",
+      "position": [
+        370,
+        259
+      ]
+    },
+    {
+      "image": "assets/shadows/splash_partition_2_shadow.png",
+      "position": [
+        879,
+        199
+      ]
+    },
+    {
+      "image": "assets/shadows/changing_bench_2_shadow.png",
+      "position": [
+        735,
+        259
+      ]
+    },
+    {
+      "image": "assets/shadows/towel_shelf_shadow.png",
+      "position": [
+        1103,
+        347
+      ]
+    },
+    {
+      "image": "assets/shadows/return_basket_shadow.png",
+      "position": [
+        1112,
+        489
+      ]
+    }
+  ],
+  "glow": [
+    {
+      "image": "assets/glow/lamp_left_glow.png",
+      "position": [
+        50,
+        325
+      ],
+      "blend": "add",
+      "bound_to": "lamp_left",
+      "state": "on"
+    },
+    {
+      "image": "assets/glow/lamp_center_glow.png",
+      "position": [
+        540,
+        82
+      ],
+      "blend": "add",
+      "bound_to": "lamp_center",
+      "state": "on"
+    },
+    {
+      "image": "assets/glow/lamp_right_glow.png",
+      "position": [
+        900,
+        82
+      ],
+      "blend": "add",
+      "bound_to": "lamp_right",
+      "state": "on"
+    }
+  ],
+  "cubicles": [
+    {
+      "id": "cubicle_1",
+      "opening_rect": [
+        375,
+        60,
+        166,
+        222
+      ],
+      "physical_floor_polygon": [
+        [
+          383,
+          140
+        ],
+        [
+          533,
+          140
+        ],
+        [
+          533,
+          282
+        ],
+        [
+          383,
+          282
+        ]
+      ],
+      "walkable_foot_polygon": [
+        [
+          447,
+          172
+        ],
+        [
+          477,
+          172
+        ],
+        [
+          499,
+          244
+        ],
+        [
+          509,
+          282
+        ],
+        [
+          509,
+          314
+        ],
+        [
+          407,
+          314
+        ],
+        [
+          407,
+          282
+        ],
+        [
+          419,
+          244
+        ]
+      ],
+      "approach_position": [
+        460,
+        350
+      ],
+      "entry_position": [
+        460,
+        299
+      ],
+      "inside_position": [
+        460,
+        265
+      ],
+      "changing_position": [
+        460,
+        240
+      ],
+      "shower_position": [
+        460,
+        174
+      ],
+      "exit_position": [
+        460,
+        350
+      ],
+      "facing_changing": "up",
+      "facing_shower": "up",
+      "dry_zone": {
+        "polygon": [
+          [
+            398,
+            202
+          ],
+          [
+            523,
+            202
+          ],
+          [
+            541,
+            282
+          ],
+          [
+            375,
+            282
+          ]
+        ],
+        "floor": "cream_stone",
+        "wall_storage": "hook_and_towel_on_inner_sidewall",
+        "water_boundary_y": 202
+      },
+      "wet_zone": {
+        "polygon": [
+          [
+            414,
+            140
+          ],
+          [
+            510,
+            140
+          ],
+          [
+            523,
+            202
+          ],
+          [
+            398,
+            202
+          ]
+        ],
+        "floor": "cool_stone_tile",
+        "drain_center": [
+          460,
+          185
+        ],
+        "obstacle": false
+      },
+      "route_in": [
+        [
+          460,
+          350
+        ],
+        [
+          460,
+          299
+        ],
+        [
+          460,
+          265
+        ],
+        [
+          460,
+          240
+        ]
+      ],
+      "route_to_shower": [
+        [
+          460,
+          240
+        ],
+        [
+          460,
+          215
+        ],
+        [
+          460,
+          174
+        ]
+      ],
+      "route_from_shower": [
+        [
+          460,
+          174
+        ],
+        [
+          460,
+          215
+        ],
+        [
+          460,
+          240
+        ]
+      ],
+      "route_out": [
+        [
+          460,
+          240
+        ],
+        [
+          460,
+          265
+        ],
+        [
+          460,
+          299
+        ],
+        [
+          460,
+          350
+        ]
+      ],
+      "door": {
+        "object_id": "cubicle_1_door",
+        "type": "wall_pocket_sliding",
+        "closed_image": "assets/parts/cubicle_1_door_closed.png",
+        "open_image": "assets/parts/cubicle_1_door_open.png",
+        "canvas": [
+          338,
+          230
+        ],
+        "canvas_position": [
+          204,
+          56
+        ],
+        "closed_leaf_position": [
+          375,
+          60
+        ],
+        "open_leaf_position": [
+          205,
+          60
+        ],
+        "slide_vector": [
+          -170,
+          0
+        ],
+        "closed_collision_rect": [
+          375,
+          274,
+          166,
+          12
+        ],
+        "open_collision": null,
+        "render_order": 150,
+        "front_wall_masks_pocket": true,
+        "moving_collision_policy": "reserve_threshold_until_fully_open"
+      },
+      "indicator": {
+        "object_id": "indicator_1",
+        "position": [
+          319,
+          140
+        ],
+        "render_order": 220
+      },
+      "no_wait_rect": [
+        385,
+        292,
+        165,
+        115
+      ],
+      "privacy": {
+        "occupied_requires_door_closed": true,
+        "inside_actor_render_order": 100,
+        "wall_render_order": 200,
+        "only_clothed_reference_sprites": true
+      }
+    },
+    {
+      "id": "cubicle_2",
+      "opening_rect": [
+        740,
+        60,
+        166,
+        222
+      ],
+      "physical_floor_polygon": [
+        [
+          748,
+          140
+        ],
+        [
+          898,
+          140
+        ],
+        [
+          898,
+          282
+        ],
+        [
+          748,
+          282
+        ]
+      ],
+      "walkable_foot_polygon": [
+        [
+          812,
+          172
+        ],
+        [
+          842,
+          172
+        ],
+        [
+          864,
+          244
+        ],
+        [
+          874,
+          282
+        ],
+        [
+          874,
+          314
+        ],
+        [
+          772,
+          314
+        ],
+        [
+          772,
+          282
+        ],
+        [
+          784,
+          244
+        ]
+      ],
+      "approach_position": [
+        825,
+        350
+      ],
+      "entry_position": [
+        825,
+        299
+      ],
+      "inside_position": [
+        825,
+        265
+      ],
+      "changing_position": [
+        825,
+        240
+      ],
+      "shower_position": [
+        825,
+        174
+      ],
+      "exit_position": [
+        825,
+        350
+      ],
+      "facing_changing": "up",
+      "facing_shower": "up",
+      "dry_zone": {
+        "polygon": [
+          [
+            763,
+            202
+          ],
+          [
+            888,
+            202
+          ],
+          [
+            906,
+            282
+          ],
+          [
+            740,
+            282
+          ]
+        ],
+        "floor": "cream_stone",
+        "wall_storage": "hook_and_towel_on_inner_sidewall",
+        "water_boundary_y": 202
+      },
+      "wet_zone": {
+        "polygon": [
+          [
+            779,
+            140
+          ],
+          [
+            875,
+            140
+          ],
+          [
+            888,
+            202
+          ],
+          [
+            763,
+            202
+          ]
+        ],
+        "floor": "cool_stone_tile",
+        "drain_center": [
+          825,
+          185
+        ],
+        "obstacle": false
+      },
+      "route_in": [
+        [
+          825,
+          350
+        ],
+        [
+          825,
+          299
+        ],
+        [
+          825,
+          265
+        ],
+        [
+          825,
+          240
+        ]
+      ],
+      "route_to_shower": [
+        [
+          825,
+          240
+        ],
+        [
+          825,
+          215
+        ],
+        [
+          825,
+          174
+        ]
+      ],
+      "route_from_shower": [
+        [
+          825,
+          174
+        ],
+        [
+          825,
+          215
+        ],
+        [
+          825,
+          240
+        ]
+      ],
+      "route_out": [
+        [
+          825,
+          240
+        ],
+        [
+          825,
+          265
+        ],
+        [
+          825,
+          299
+        ],
+        [
+          825,
+          350
+        ]
+      ],
+      "door": {
+        "object_id": "cubicle_2_door",
+        "type": "wall_pocket_sliding",
+        "closed_image": "assets/parts/cubicle_2_door_closed.png",
+        "open_image": "assets/parts/cubicle_2_door_open.png",
+        "canvas": [
+          338,
+          230
+        ],
+        "canvas_position": [
+          569,
+          56
+        ],
+        "closed_leaf_position": [
+          740,
+          60
+        ],
+        "open_leaf_position": [
+          570,
+          60
+        ],
+        "slide_vector": [
+          -170,
+          0
+        ],
+        "closed_collision_rect": [
+          740,
+          274,
+          166,
+          12
+        ],
+        "open_collision": null,
+        "render_order": 150,
+        "front_wall_masks_pocket": true,
+        "moving_collision_policy": "reserve_threshold_until_fully_open"
+      },
+      "indicator": {
+        "object_id": "indicator_2",
+        "position": [
+          684,
+          140
+        ],
+        "render_order": 220
+      },
+      "no_wait_rect": [
+        750,
+        292,
+        165,
+        115
+      ],
+      "privacy": {
+        "occupied_requires_door_closed": true,
+        "inside_actor_render_order": 100,
+        "wall_render_order": 200,
+        "only_clothed_reference_sprites": true
+      }
+    }
+  ],
+  "seats": [
+    {
+      "id": "dry_bench_1",
+      "furniture": "changing_bench_1",
+      "hip": [
+        395,
+        208
+      ],
+      "approach": [
+        442,
+        240
+      ],
+      "leave": [
+        442,
+        240
+      ],
+      "facing": "east",
+      "sprite_facing_index": 3,
+      "phase": 110,
+      "sort_y": 250,
+      "only_when_reserved": true
+    },
+    {
+      "id": "dry_bench_2",
+      "furniture": "changing_bench_2",
+      "hip": [
+        760,
+        208
+      ],
+      "approach": [
+        807,
+        240
+      ],
+      "leave": [
+        807,
+        240
+      ],
+      "facing": "east",
+      "sprite_facing_index": 3,
+      "phase": 110,
+      "sort_y": 250,
+      "only_when_reserved": true
+    }
+  ],
+  "walkable": [
+    [
+      [
+        64,
+        282
+      ],
+      [
+        1216,
+        282
+      ],
+      [
+        1216,
+        644
+      ],
+      [
+        64,
+        644
+      ]
+    ],
+    [
+      [
+        544,
+        640
+      ],
+      [
+        736,
+        640
+      ],
+      [
+        736,
+        720
+      ],
+      [
+        544,
+        720
+      ]
+    ],
+    [
+      [
+        383,
+        140
+      ],
+      [
+        533,
+        140
+      ],
+      [
+        533,
+        282
+      ],
+      [
+        383,
+        282
+      ]
+    ],
+    [
+      [
+        748,
+        140
+      ],
+      [
+        898,
+        140
+      ],
+      [
+        898,
+        282
+      ],
+      [
+        748,
+        282
+      ]
+    ]
+  ],
+  "static_colliders": [
+    {
+      "id": "splash_partition_1",
+      "polygon": [
+        [
+          525,
+          142
+        ],
+        [
+          537,
+          142
+        ],
+        [
+          537,
+          212
+        ],
+        [
+          525,
+          212
+        ]
+      ]
+    },
+    {
+      "id": "changing_bench_1",
+      "polygon": [
+        [
+          380,
+          220
+        ],
+        [
+          410,
+          220
+        ],
+        [
+          410,
+          272
+        ],
+        [
+          380,
+          272
+        ]
+      ]
+    },
+    {
+      "id": "splash_partition_2",
+      "polygon": [
+        [
+          890,
+          142
+        ],
+        [
+          902,
+          142
+        ],
+        [
+          902,
+          212
+        ],
+        [
+          890,
+          212
+        ]
+      ]
+    },
+    {
+      "id": "changing_bench_2",
+      "polygon": [
+        [
+          745,
+          220
+        ],
+        [
+          775,
+          220
+        ],
+        [
+          775,
+          272
+        ],
+        [
+          745,
+          272
+        ]
+      ]
+    },
+    {
+      "id": "towel_shelf",
+      "polygon": [
+        [
+          1113,
+          248
+        ],
+        [
+          1207,
+          248
+        ],
+        [
+          1207,
+          360
+        ],
+        [
+          1113,
+          360
+        ]
+      ]
+    },
+    {
+      "id": "return_basket",
+      "polygon": [
+        [
+          1122,
+          436
+        ],
+        [
+          1198,
+          436
+        ],
+        [
+          1198,
+          502
+        ],
+        [
+          1122,
+          502
+        ]
+      ]
+    },
+    {
+      "id": "cubicle_wall",
+      "polygon": [
+        [
+          0,
+          274
+        ],
+        [
+          375,
+          274
+        ],
+        [
+          375,
+          290
+        ],
+        [
+          0,
+          290
+        ]
+      ]
+    },
+    {
+      "id": "cubicle_wall",
+      "polygon": [
+        [
+          541,
+          274
+        ],
+        [
+          740,
+          274
+        ],
+        [
+          740,
+          290
+        ],
+        [
+          541,
+          290
+        ]
+      ]
+    },
+    {
+      "id": "cubicle_wall",
+      "polygon": [
+        [
+          906,
+          274
+        ],
+        [
+          1280,
+          274
+        ],
+        [
+          1280,
+          290
+        ],
+        [
+          906,
+          290
+        ]
+      ]
+    },
+    {
+      "id": "cubicle_partition",
+      "polygon": [
+        [
+          371,
+          140
+        ],
+        [
+          379,
+          140
+        ],
+        [
+          379,
+          282
+        ],
+        [
+          371,
+          282
+        ]
+      ]
+    },
+    {
+      "id": "cubicle_partition",
+      "polygon": [
+        [
+          537,
+          140
+        ],
+        [
+          545,
+          140
+        ],
+        [
+          545,
+          282
+        ],
+        [
+          537,
+          282
+        ]
+      ]
+    },
+    {
+      "id": "cubicle_partition",
+      "polygon": [
+        [
+          736,
+          140
+        ],
+        [
+          744,
+          140
+        ],
+        [
+          744,
+          282
+        ],
+        [
+          736,
+          282
+        ]
+      ]
+    },
+    {
+      "id": "cubicle_partition",
+      "polygon": [
+        [
+          902,
+          140
+        ],
+        [
+          910,
+          140
+        ],
+        [
+          910,
+          282
+        ],
+        [
+          902,
+          282
+        ]
+      ]
+    }
+  ],
+  "exits": [
+    {
+      "id": "from_vestibule",
+      "edge": "bottom",
+      "rect": [
+        576,
+        608,
+        128,
+        64
+      ],
+      "approach": [
+        608,
+        566
+      ],
+      "arrival": [
+        608,
+        566
+      ],
+      "leads_to": "prison_shower",
+      "destination_entry_id": "to_female",
+      "interaction_transition": true
+    }
+  ],
+  "no_wait_regions": [
+    {
+      "id": "exit",
+      "rect": [
+        520,
+        552,
+        240,
+        136
+      ]
+    },
+    {
+      "id": "cubicle_1_entry",
+      "rect": [
+        359,
+        282,
+        198,
+        128
+      ]
+    },
+    {
+      "id": "cubicle_2_entry",
+      "rect": [
+        724,
+        282,
+        198,
+        128
+      ]
+    }
+  ],
+  "waiting": {
+    "candidates": [
+      [
+        224,
+        534
+      ],
+      [
+        352,
+        534
+      ]
+    ],
+    "max_waiting": 2,
+    "overflow": "leave_and_retry_no_queue_extension"
+  },
+  "basins": [],
+  "interaction": {
+    "optional": true,
+    "mandatory_tasks": false,
+    "gauges": false,
+    "existing_reservation_and_lock_flow": true
+  },
+  "rendering": {
+    "order": "background; additive glow; shadows; inside actors phase100; door150; opaque walls190_200; indicators220; common objects and actors300 by foot_y; exit foreground500",
+    "privacy": "actual_opaque_pixels_not_hidden_flag",
+    "state_pocket": "same physical leaf translated left, masked by masonry"
+  },
+  "validation": {
+    "game_engine": "unverified",
+    "runtime_character_scale": "0.65 confirmed by implementation request 2026-11-30",
+    "offline": "PASS",
+    "grid_foot_points_connected": true,
+    "privacy_closed_pixel_leaks": 0,
+    "same_canvas_states": true,
+    "not_runtime_verified": true
+  },
+  "grid_reference_points": [
+    {
+      "id": "from_vestibule",
+      "requested": [
+        608,
+        566
+      ],
+      "nearest_free_grid_foot": [
+        608,
+        566
+      ],
+      "connected": true
+    },
+    {
+      "id": "cubicle_1_approach_position",
+      "requested": [
+        460,
+        350
+      ],
+      "nearest_free_grid_foot": [
+        480,
+        374
+      ],
+      "connected": true
+    },
+    {
+      "id": "cubicle_1_entry_position",
+      "requested": [
+        460,
+        299
+      ],
+      "nearest_free_grid_foot": [
+        480,
+        310
+      ],
+      "connected": true
+    },
+    {
+      "id": "cubicle_1_inside_position",
+      "requested": [
+        460,
+        265
+      ],
+      "nearest_free_grid_foot": [
+        480,
+        246
+      ],
+      "connected": true
+    },
+    {
+      "id": "cubicle_1_changing_position",
+      "requested": [
+        460,
+        240
+      ],
+      "nearest_free_grid_foot": [
+        480,
+        246
+      ],
+      "connected": true
+    },
+    {
+      "id": "cubicle_1_shower_position",
+      "requested": [
+        460,
+        174
+      ],
+      "nearest_free_grid_foot": [
+        480,
+        182
+      ],
+      "connected": true
+    },
+    {
+      "id": "cubicle_2_approach_position",
+      "requested": [
+        825,
+        350
+      ],
+      "nearest_free_grid_foot": [
+        800,
+        374
+      ],
+      "connected": true
+    },
+    {
+      "id": "cubicle_2_entry_position",
+      "requested": [
+        825,
+        299
+      ],
+      "nearest_free_grid_foot": [
+        800,
+        310
+      ],
+      "connected": true
+    },
+    {
+      "id": "cubicle_2_inside_position",
+      "requested": [
+        825,
+        265
+      ],
+      "nearest_free_grid_foot": [
+        800,
+        246
+      ],
+      "connected": true
+    },
+    {
+      "id": "cubicle_2_changing_position",
+      "requested": [
+        825,
+        240
+      ],
+      "nearest_free_grid_foot": [
+        800,
+        246
+      ],
+      "connected": true
+    },
+    {
+      "id": "cubicle_2_shower_position",
+      "requested": [
+        825,
+        174
+      ],
+      "nearest_free_grid_foot": [
+        800,
+        182
+      ],
+      "connected": true
+    }
+  ]
+}
