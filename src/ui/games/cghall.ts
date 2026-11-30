@@ -20,7 +20,7 @@ import { t } from '../../i18n/i18n';
 import { canOffer, CG, CG_DEAL, CG_ROUNDS, GATES, paidDealOf, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
 import { openCgInfo } from './cginfo';
 import { dirTo, moveActor, setPathTo, speedOf } from '../../world/sim';
-import { face, icon } from '../art';
+import { face, icon, stepButton } from '../art';
 import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
@@ -80,9 +80,9 @@ function requestEditor(o: { who: CharId; name: string; round: number; have: numb
       body.append(h('div', { class: 'req-lbl' }, o.heroDoer ? t('req.inGate') : t('req.gate', { name: o.name })), h('div', { class: 'req-gates' }, GATES.map((g) => button(gateName(g), () => { if (o.fixedGate) return; gate = g; Sound.se('chip'); draw(); }, { small: true, disabled: o.fixedGate && g !== gate, cls: `cg-gbtn g-${g}${gate === g ? ' on' : ''}` }))));
       body.append(h('div', { class: 'req-lbl' }, t('req.pieces'), h('span', { class: 'dim small' }, `　${t('req.have', { n: o.have })}`)),
         h('div', { class: 'req-step' },
-          button('−', () => { if (n > min) { n--; Sound.se('chip'); draw(); } }, { small: true, disabled: n <= min }),
+          stepButton('minus', () => { if (n > min) { n--; Sound.se('chip'); draw(); } }, { disabled: n <= min }),
           h('b', { class: 'req-n' }, icon('piece_gold', 'ci-ic'), n ? String(n) : t('req.none')),
-          button('＋', () => { if (n < max) { n++; Sound.se('chip'); draw(); } }, { small: true, disabled: n >= max })));
+          stepButton('plus', () => { if (n < max) { n++; Sound.se('chip'); draw(); } }, { disabled: n >= max })));
       // 払う前の確かめ：相手・ラウンド・門・ピース
       body.append(h('div', { class: 'req-sum' },
         h('span', null, h('small', null, t('req.sumWho')), h('b', null, o.name)),
@@ -428,7 +428,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const out: HallCommand[] = [];
     if (toHero(npc).length || view().inbox.some((o) => o.from === npc)) out.push({ label: t('cg.cmdAnswer'), icon: 'contract', run: (api) => answerOffers(npc, api) });
     out.push({
-      label: t('cg.cmdAsk'), icon: 'rumor',
+      label: t('cg.cmdAsk'), icon: 'cmd_gate_ask',
       run: (api) => {
         const prev = offersNow().find((o) => o.from === 'hero' && o.kind === 'ask' && o.to[0] === npc);
         if (prev) { api.say(`${gateLine(npc, 'ask_again', {}, prev.id)}\n${replyLine(prev, npc)}`); return; }
@@ -439,7 +439,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       },
     });
     out.push({
-      label: t('cg.cmdPropose'), icon: 'alliance',
+      label: t('cg.cmdPropose'), icon: 'cmd_gate_coop',
       disabled: !canOffer(st(), 'hero', { kind: 'propose', to: [npc], terms: { hero: 'red', [npc]: 'red' } }),
       run: async (api) => {
         const terms = await proposeEditor(['hero', npc], nearby([npc]), (id) => shortName(s, id));
@@ -461,12 +461,12 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       },
     });
     out.push({
-      label: t('cg.cmdRequest'), icon: 'contract',
+      label: t('cg.cmdRequest'), icon: 'cmd_gate_request',
       disabled: !canOffer(st(), 'hero', { kind: 'request', to: npc, gate: 'white', doer: npc, pieces: 0 }),
       run: (api) => askRequest(npc, api),
     });
     out.push({
-      label: t('cg.cmdSuggest'),
+      label: t('cg.cmdSuggest'), icon: 'cmd_gate_recommend',
       disabled: !canOffer(st(), 'hero', { kind: 'suggest', to: npc, gate: 'white' }),
       run: async (api) => {
         const g = await choose<Gate | null>(t('cg.suggestTitle', { name: shortName(s, npc) }), t('cg.suggestNote'), [...GATES.map((x) => ({ label: gateName(x), value: x as Gate | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });

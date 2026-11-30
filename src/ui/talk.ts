@@ -27,7 +27,7 @@ import { aboutTarget, dismissGuest, personalState, isPrivate, observeAttitude } 
 import { actorsIn, distance } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { bgClueToTell, syncClues } from '../story/backgames';
-import { bust, day12, icon, setBust } from './art';
+import { bust, day12, icon, setBust, stepButton } from './art';
 import { button, choose, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Layer } from './dom';
 import { pieces } from './screens';
 import { storyText } from '../i18n/data';
@@ -43,6 +43,8 @@ const topicIc = (name: string): HTMLElement | undefined => {
   const n = day12(`${name}_normal`, 'ch-ic n'), sel = day12(`${name}_selected`, 'ch-ic s');
   return n ? h('span', { class: 'ch-icw' }, n, sel) : undefined;
 };
+/** 会話コマンドのアイコン（UI 第4便）。cmd_ で始まる名前は第4便の絵、それ以外は旧の共通アイコン */
+const cmdIc = (name: string): HTMLElement | null => (name.startsWith('cmd_') ? day12(name, 'ic') : icon(name));
 const reqIc = (k: string): HTMLElement | undefined => day12(k === 'intro' ? 'request_introduction' : 'request_invitation', 'ch-ic') ?? undefined;
 
 const EXPR: Partial<Record<LineKey, string>> = {
@@ -74,7 +76,7 @@ export function askNumber(title: string, text: string, min: number, max: number,
       closeLayer(layer);
       resolve(r);
     };
-    const body = h('div', { class: 'col', style: 'gap:12px;align-items:center' }, h('div', { class: 'text' }, text), h('div', { class: 'stepper' }, button('−', () => set(-1), { small: true }), out, button('＋', () => set(1), { small: true })), h('div', { class: 'dim small' }, t('talk.range', { min, max })));
+    const body = h('div', { class: 'col', style: 'gap:12px;align-items:center' }, h('div', { class: 'text' }, text), h('div', { class: 'stepper' }, stepButton('minus', () => set(-1)), out, stepButton('plus', () => set(1))), h('div', { class: 'dim small' }, t('talk.range', { min, max })));
     layer = openLayer(h('div', { class: 'overlay' }, panel(title, body, { cls: 'dialog', footer: [button(t('common.cancel'), () => done(null), { kind: 'ghost' }), button(t('common.ok'), () => done(v), { kind: 'primary', autofocus: true })] })), { onCancel: () => done(null), name: 'number' });
   });
 }
@@ -572,9 +574,9 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     const consultMenu = async () => {
       const deep = friendOf(s, npc) >= FRIEND.unlock.consult;
       const pick = await choose<'about' | 'info' | 'scheme' | null>(t('fr.cmdConsult'), t(deep ? 'fr.consultText' : 'fr.consultTextLow', { name: def.short }), [
-        { label: t('ally.info'), value: 'info', kind: 'primary' },
-        ...(deep ? [{ label: t('ally.scheme'), value: 'scheme' as const }] : []),
-        { label: t('ally.about'), value: 'about' },
+        { label: t('ally.info'), value: 'info', kind: 'primary', icon: day12('cmd_consult_info', 'ch-ic') ?? undefined },
+        ...(deep ? [{ label: t('ally.scheme'), value: 'scheme' as const, icon: day12('cmd_consult_scheme', 'ch-ic') ?? undefined }] : []),
+        { label: t('ally.about'), value: 'about', icon: day12('cmd_consult_about', 'ch-ic') ?? undefined },
         { label: t('common.cancel'), value: null },
       ], { cancel: null, pauses: false });
       if (pick === 'info') await allyInfo();
@@ -815,7 +817,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
 
     const buildMenu = () => {
       clear(menu);
-      const add = (label: string, fn: () => void | Promise<void>, ic?: string) => menu.append(button([ic ? icon(ic) : null, label], async () => {
+      const add = (label: string, fn: () => void | Promise<void>, ic?: string) => menu.append(button([ic ? cmdIc(ic) : null, label], async () => {
         await fn();
         if (!closed) buildMenu();
       }, { small: true }));
@@ -823,7 +825,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const gate = inMatch && !hall ? matchGate(inMatch) : null;
       if (hall) {
         for (const c of hall.hooks.talk(npc)) {
-          menu.append(button([c.icon ? icon(c.icon) : null, c.label], async () => {
+          menu.append(button([c.icon ? cmdIc(c.icon) : null, c.label], async () => {
             await c.run(hallApi);
             if (!closed) buildMenu();
           }, { small: true, disabled: c.disabled }));
@@ -838,12 +840,12 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         // 作戦時間に、ほかの人との相談へ向かっている人とは話せない（NPC 同士と同じ：1 枠に 1 組）
         text.textContent = busy;
       } else if (v2) {
-        add(t('strat.cmdCoop'), coopOffer, 'alliance');
+        add(t('strat.cmdCoop'), coopOffer, 'cmd_gate_coop');
         if (strat) add(t('strat.cmdConsult'), consult, 'contract');
         add(t('strat.cmdInfo'), infoV2, 'rumor');
         add(t('strat.cmdTipAsk'), tipAsk, 'help');
         add(t('strat.cmdTeach'), tipTeach);
-        add(t('strat.cmdPromise'), promiseMenu, 'contract');
+        add(t('strat.cmdPromise'), promiseMenu, 'cmd_promise_check');
       } else if (inMatch) {
         // 作戦の約束と「次の手」は、競技側にその部品（約束できる行動、本人の予定の手）がある時だけ出す（v11 の競技はまだ無い）
         const eng = engineOf(inMatch.id);
@@ -852,7 +854,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
           add(t('talk.planOffer'), () => planMenu('hero'));
         }
         if (eng.intent) add(t('talk.intent'), askIntent, 'help');
-        add(t('talk.alliance'), () => proposeTreaty('alliance'), 'alliance');
+        add(t('talk.alliance'), () => proposeTreaty('alliance'), 'cmd_ally_propose');
         add(t('talk.nonaggression'), () => proposeTreaty('nonaggression'), 'contract');
         add(t('talk.gift'), gift);
       } else if (pairMode()) {
@@ -860,20 +862,20 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         //   0〜39：話をする　40〜：ピースのやりとり・同盟に誘う　同盟の仲間：同盟の相談（70〜で計略も）　100：真同盟を結ぶ
         const ally = sameAlliance(s, 'hero', npc);
         const f = friendOf(s, npc);
-        add(t('talk.talk'), topicMenu, 'help');
-        if (f >= FRIEND.unlock.pieces || heroLoans(s, npc).length) add(t('fr.cmdPieces'), piecesMenu, 'piece_silver');
-        if (ally) add(t('fr.cmdConsult'), consultMenu, 'alliance');
-        else if (f >= FRIEND.unlock.pieces) add(knownOtherAlliance() ? t('ally.poach') : t('ally.propose'), knownOtherAlliance() ? poachOffer : allianceOffer, 'alliance');
-        if (canTrueAlly(s, npc)) add(t('ta.cmd'), trueAllyOffer, 'contract');
-        if (hasPromises()) add(t('strat.cmdPromise'), promiseCheck, 'contract');
+        add(t('talk.talk'), topicMenu, 'cmd_talk');
+        if (f >= FRIEND.unlock.pieces || heroLoans(s, npc).length) add(t('fr.cmdPieces'), piecesMenu, 'cmd_pieces');
+        if (ally) add(t('fr.cmdConsult'), consultMenu, 'cmd_ally_consult');
+        else if (f >= FRIEND.unlock.pieces) add(knownOtherAlliance() ? t('ally.poach') : t('ally.propose'), knownOtherAlliance() ? poachOffer : allianceOffer, knownOtherAlliance() ? 'cmd_poach' : 'cmd_ally_propose');
+        if (canTrueAlly(s, npc)) add(t('ta.cmd'), trueAllyOffer, 'cmd_true_ally');
+        if (hasPromises()) add(t('strat.cmdPromise'), promiseCheck, 'cmd_promise_check');
       } else {
         // 通常の会話（人目のある場所）：話をする・2人で話す・会話を終える。約束がある相手には「約束を確かめる」
         const following = A.goal?.kind === 'follow' && A.goal.target === 'hero';
-        add(t('talk.talk'), topicMenu, 'help');
-        add(following ? t('talk.followStop') : t('talk.pair'), pairInvite, 'alliance');
+        add(t('talk.talk'), topicMenu, 'cmd_talk');
+        add(following ? t('talk.followStop') : t('talk.pair'), pairInvite, 'cmd_pair');
         // 同盟の仲間（友好度 40 から）には、人目のある場所でもピースのやりとりができる（引き継ぎ書 2026-11-30 §9 の方針）
-        if (sameAlliance(s, 'hero', npc) && friendOf(s, npc) >= FRIEND.unlock.pieces) add(t('fr.cmdPieces'), piecesMenu, 'piece_silver');
-        if (hasPromises()) add(t('strat.cmdPromise'), promiseCheck, 'contract');
+        if (sameAlliance(s, 'hero', npc) && friendOf(s, npc) >= FRIEND.unlock.pieces) add(t('fr.cmdPieces'), piecesMenu, 'cmd_pieces');
+        if (hasPromises()) add(t('strat.cmdPromise'), promiseCheck, 'cmd_promise_check');
       }
       menu.append(button([icon('back'), t(inMatch || strat ? 'talk.leave' : pairMode() ? 'talk.pairEnd' : 'talk.leave')], () => {
         Sound.se('back');

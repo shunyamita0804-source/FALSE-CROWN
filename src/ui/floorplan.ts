@@ -10,6 +10,7 @@ import type { GameState } from '../core/types';
 import { t } from '../i18n/i18n';
 import { Sound } from '../audio/audio';
 import { h, type Child } from './dom';
+import { day12 } from './art';
 
 type Floor = '3F' | '1F' | 'B1';
 /** 図面の升目：x, y, 幅, 高さ（12 × 5） */
@@ -62,6 +63,10 @@ const DO_KEYS = new Set(['private', 'living_hallway', 'dining', 'talk_room', 'st
 /** 狭い升目の部屋は短い名前（男性・女性）で出す */
 const SHORT: Record<string, string> = { toilet_male: 'fp.male', toilet_female: 'fp.female', shower_male: 'fp.male', shower_female: 'fp.female', prison_toilet_male: 'fp.male', prison_toilet_female: 'fp.female', prison_shower_male: 'fp.male', prison_shower_female: 'fp.female' };
 
+/** 部屋の種類の印（UI 第4便 map_room_*）。凡例と部屋の名前の横に出す */
+const ZONE_IC: Record<string, string> = { social: 'map_room_lounge', rest: 'map_room_bedroom', match: 'map_room_match', talk: 'map_room_strategy', water: 'map_room_wash' };
+const zoneIc = (z: string | undefined): HTMLElement | null => (z && ZONE_IC[z] ? day12(ZONE_IC[z], 'fp-ic') : null);
+
 /** 部屋の種類の色（図面の凡例と同じ） */
 const ZONE: Record<string, string> = {
   private: 'rest', living_hallway: 'path', dining: 'social', talk_room: 'social', study: 'social', game_room: 'social',
@@ -100,7 +105,7 @@ export function renderFloorPlan(s: GameState, rerender: () => void): Child[] {
     const style = `left:${(x / 12) * 100}%;top:${(y / 5) * 100}%;width:${(w / 12) * 100}%;height:${(hh / 5) * 100}%`;
     if (p.kind === 'stairs') {
       const [dir, to] = p.id.split(':');
-      return h('button', { class: 'fp-room fp-stairs', type: 'button', style, onclick: () => { shownFloor = to as Floor; Sound.se('page'); rerender(); } }, h('b', null, `${dir === 'up' ? '▲' : '▼'} ${t(`fp.floor.${to}`)}`), h('small', null, t('fp.stairs')));
+      return h('button', { class: 'fp-room fp-stairs', type: 'button', style, onclick: () => { shownFloor = to as Floor; Sound.se('page'); rerender(); } }, h('b', null, day12('map_stairs', 'fp-ic'), `${dir === 'up' ? '▲' : '▼'} ${t(`fp.floor.${to}`)}`), h('small', null, t('fp.stairs')));
     }
     if (p.kind === 'pending') return h('div', { class: 'fp-room fp-pending', style }, h('b', null, t('fp.entrance')), h('small', null, t('fp.pending')));
     const here = p.kind === 'private' ? isPrivateRoom(heroRoom) : heroRoom === p.id;
@@ -108,10 +113,10 @@ export function renderFloorPlan(s: GameState, rerender: () => void): Child[] {
     const name = p.kind === 'private' ? t('map.private') : SHORT[p.id] ? t(SHORT[p.id]) : ROOMS[p.id].name.replace(/^監獄棟 /, '');
     const others = Object.values(s.actors).filter((a) => a.alive && a.id !== 'hero' && (p.kind === 'private' ? isPrivateRoom(a.pos.room) : a.pos.room === p.id)).length;
     return h('div', { class: `fp-room z-${ZONE[p.id] ?? 'path'}${here ? ' here' : ''}${ok ? '' : ' locked'}`, style },
-      h('b', null, name),
+      h('b', null, zoneIc(ZONE[p.id]), name),
       DO_KEYS.has(p.id) ? h('small', { class: 'fp-do' }, t(`map.do.${p.id}`)) : null,
-      here ? h('span', { class: 'fp-you' }, t('fp.you'), here && others ? h('small', null, t('fp.others', { n: others })) : null) : !ok ? h('small', { class: 'fp-lock' }, t('map.locked')) : null);
+      here ? h('span', { class: 'fp-you' }, day12('map_here_pin', 'fp-pin'), t('fp.you'), here && others ? h('small', null, t('fp.others', { n: others })) : null) : !ok ? h('small', { class: 'fp-lock' }, day12('map_restricted', 'fp-ic'), t('map.locked')) : null);
   });
-  const legend = h('div', { class: 'fp-legend small' }, ...['social', 'rest', 'match', 'talk', 'water'].map((z) => h('span', null, h('i', { class: `z-${z}` }), t(`fp.zone.${z}`))));
+  const legend = h('div', { class: 'fp-legend small' }, ...['social', 'rest', 'match', 'talk', 'water'].map((z) => h('span', null, h('i', { class: `z-${z}` }), zoneIc(z), t(`fp.zone.${z}`))));
   return [h('div', { class: 'fp-bar' }, pills, legend), h('div', { class: 'fp-plan' }, ...cells)];
 }
