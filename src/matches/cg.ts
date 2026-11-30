@@ -542,8 +542,8 @@ function answerAsk(v: CgView, ctx: AiCtx, q: CharId): { answer: Gate | null | 's
   const pSecret = Math.max(0, (P.independence - 55) / 150) + (r.hostility > 30 ? 0.25 : 0);
   const x = ctx.rng.next();
   if (x < pSecret && !close) return { answer: 'secret', tone: 'ask_secret' };
-  // 素直さ 9 以上は嘘をつかない（言いたくなければ「秘密」と言う）
-  if (P.honesty >= 90) return { answer: truth, tone: 'ask_say' };
+  // 素直さ 9 以上は嘘をつかない（言いたくなければ「秘密」と言う）。もう口にした門（自分の持ちかけた作戦を含む）があれば、それを言う
+  if (P.honesty >= 90) return { answer: committed(v, me)[0] ?? truth, tone: 'ask_say' };
   if (x < pSecret + Math.max(0.05, Math.min(0.97, pTrue))) return { answer: truth, tone: 'ask_say' };
   // 本当のことを言わない：腹黒く演技のできる人は別の門を言う。そうでない人はぼかす
   if ((P.scheming >= 50 && ctx.stats.acting >= 5) || P.scheming >= 70) {
