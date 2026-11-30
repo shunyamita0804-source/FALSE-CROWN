@@ -58,6 +58,8 @@ import { gatherDoor, gatherNote, gatherTalk, runGather, type GatherCtx } from '.
 export interface StoryLine {
   speaker: string;
   text: string;
+  /** この台詞の声（url は音源、gain は音量の補正）。ui/screens.ts の playStory を参照 */
+  voice?: { url: string; gain?: number };
 }
 interface StoryEvent {
   id: string;

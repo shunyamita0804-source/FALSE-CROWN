@@ -9,6 +9,7 @@
  *   ほかの競技への適用は、競技ごとの引き分けの決まりとの関係を本人が決めてから。docs/day1_proto.md の「同点処理の洗い出し」）。
  * - テストの成績は「パズルの実績」として全員に公開する。全競技の強さ・信用・交渉力が分かった扱いにはしない。
  */
+import { addFriend, FRIEND, rankToRespect } from './friendship';
 import LINES from '../data/gate_lines.json';
 import LINES_EN from '../locales/en/data/gate_lines.json';
 import type { CharId, NpcId } from '../data/characters';
@@ -55,6 +56,8 @@ export function finishAssembly(s: GameState): CharId[] {
   const order = ASM_ENGINE.ranking(st).flat();
   s.tiePriority = order;
   a.done = true;
+  // パズルの順位で、全員の尊敬と友好度の始まりが変わる（本人の指示 2026-11-30：1 位は友好度 +5 など）
+  rankToRespect(s, order, 'asm');
   const rows = ASM_ENGINE.view(st, 'spectator').rows;
   publish(s, {
     kind: 'result',
@@ -128,7 +131,7 @@ export function useNewDay1(s: GameState): GameState {
 /** その日のメインマッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 export function mainOpts(s: GameState, matchId: string): Record<string, unknown> | undefined {
   // クラウン・ハイスト（DAY2 試作）：同点・取り合いの優先順位と、開発者メニューで選んだ主人公の陣営（検証用。ふだんは乱数）
-  if (matchId === 'hs') return { priority: [...(s.tiePriority ?? [])], heroSide: s.flags.hsHeroSide, trueAllies: [] };
+  if (matchId === 'hs') return { priority: [...(s.tiePriority ?? [])], heroSide: s.flags.hsHeroSide, trueAllies: (s.trueAllies ?? []).map((n) => ['hero', n]) };
   return matchId === 'cg' && s.tiePriority?.length ? { priority: [...s.tiePriority] } : undefined;
 }
 
@@ -201,6 +204,8 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
             const k = !heroKept ? 'broke' : theyKept ? 'kept' : 'theyBroke';
             const prev = state.flags[`gatePromise:${b}`];
             if (prev !== 'broke') state.flags[`gatePromise:${b}`] = k;
+            // 友好度：2 人とも守れば上がり、どちらかが破れば下がる（約束ごとに 1 回）
+            addFriend(state, 'hero', b, k === 'kept' ? FRIEND.gain.kept : FRIEND.gain.betrayal, `gate:${o.id}:${r}`);
             delete state.flags[`gateRemark:${b}`];
           }
           if (picks[b] === o.terms![b]) {

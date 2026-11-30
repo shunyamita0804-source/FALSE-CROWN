@@ -20,10 +20,11 @@ import { t } from '../../i18n/i18n';
 import { canOffer, CG, CG_ROUNDS, GATES, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
 import { dirTo, moveActor, setPathTo, speedOf } from '../../world/sim';
 import { face } from '../art';
-import { button, choose, clear, closeLayer, h, openLayer, type Layer } from '../dom';
+import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
-import { promiseDiagram } from './cg';
+import { promiseDiagram, swornGate } from './cg';
+import { isTrueAlly } from '../../core/friendship';
 
 /** 協力の提案の画面：顔と門のボタンで、各人の門を決める。返り値は各人の門（やめたら null） */
 function proposeEditor(members: CharId[], extra: CharId[], name: (id: CharId) => string, init?: Record<string, Gate>): Promise<Record<string, Gate> | null> {
@@ -125,6 +126,12 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 
   const move = (dt: number) => {
     if (!live()) return;
+    // 真同盟の相手と約束した門：主人公の選択をその門にそろえる（約束と食い違う選択のまま締切にならないように）
+    const sw = swornGate(view());
+    if (sw && view().myPick !== sw.gate && CG.validate(st(), 'hero', { t: 'pick', gate: sw.gate })) {
+      submit({ t: 'pick', gate: sw.gate });
+      toast(t('ta.autoPick', { name: shortName(s, sw.who), gate: gateName(sw.gate) }), 'info', 3000);
+    }
     const hero = s.actors.hero.pos;
     releaseDone();
     redo -= dt;
@@ -144,6 +151,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         const h = s.actors.hero;
         const d = Math.abs(a.pos.x - hero.x) + Math.abs(a.pos.y - hero.y);
         if ((h.step || h.moving) && d <= 4) { if (!a.step) { a.path = []; a.pos.dir = dirTo(a.pos.x, a.pos.y, hero.x, hero.y); } moveActor(s, a, dt, speedOf(id)); continue; }
+        // 2 マス以内まで来たら、そこで待つ（すぐ横に詰めて、通り道や操作卓をふさがない）
+        if (d <= 2) { if (!a.step) { a.path = []; a.pos.dir = dirTo(a.pos.x, a.pos.y, hero.x, hero.y); } moveActor(s, a, dt, speedOf(id)); continue; }
         goal = { x: hero.x + (a.pos.x <= hero.x ? -1 : 1), y: hero.y };
       } else {
         const o = toNpc(id)[0];
@@ -191,16 +200,40 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
   };
 
-  const approach = (): NpcId | null => {
+  const approach = (exclude: NpcId[] = []): NpcId | null => {
     if (!live()) return null;
     // まだ門を選んでいない主人公には、締切の前は話しかけに来ない（選ぶ時間を会話でふさがない。2026-11-29 実機の指摘）
     if (!view().myPick && ui.elapsed() > (CG.stage(st()).time ?? 60_000) - NO_TALK_BEFORE_END) return null;
     if (came >= MAX_APPROACH) return null;
-    for (const id of npcs) if (toHero(id).length && (s.actors[id].busyUntil ?? 0) <= s.simTime && nearHero(id, 2)) { came++; return id; }
+    for (const id of npcs) if (!exclude.includes(id) && toHero(id).length && (s.actors[id].busyUntil ?? 0) <= s.simTime && nearHero(id, 2)) { came++; return id; }
     return null;
   };
 
   const submit = (m: CgMove) => ui.submit(m);
+  /**
+   * 短い作戦の記録：主人公が当事者の協力の提案と、その返事だけ（他人どうしの相談は出さない）。
+   * 「提案した・返事待ち」「承諾された」「公開で約束どおりだったと確かめた」を分ける。約束は確定した未来の行動として書かない。
+   */
+  const cgRecord = (): { who: CharId; text: string; state: string }[] => {
+    const v = view();
+    const kept = new Map(v.promises.map((p) => [p.offer, p.kept]));
+    const nm = (id: CharId) => (id === 'hero' ? t('cg.me') : shortName(s, id));
+    const out: { who: CharId; text: string; state: string; r: number }[] = [];
+    for (const o of st().offers) {
+      if (o.kind !== 'propose' || !o.delivered && o.from !== 'hero') continue;
+      if (o.from !== 'hero' && !o.to.includes('hero')) continue;
+      const terms = Object.keys(o.terms!).map((m) => `${nm(m as CharId)} ${gateName(o.terms![m])}`).join('・');
+      const others = membersOf2(o).filter((m) => m !== 'hero');
+      for (const m of others) {
+        const rep = m === o.from ? o.replies.hero : o.replies[m];
+        const k = kept.get(o.id)?.[m];
+        const state = rep === 'yes' ? (k === undefined ? t('hall.rec.agreed') : k ? t('hall.rec.kept') : t('hall.rec.changed')) : rep === 'no' ? t('hall.rec.declined') : t('hall.rec.pending');
+        out.push({ who: m, r: o.round, text: t(o.from === 'hero' ? 'hall.rec.mine' : 'hall.rec.theirs', { r: o.round + 1, name: nm(m), terms }), state });
+      }
+    }
+    return out.sort((a, b) => b.r - a.r).slice(0, 6).map(({ who, text, state }) => ({ who, text, state }));
+  };
+  const membersOf2 = (o: CgOffer): CharId[] => [o.from, ...o.to.filter((x) => x !== o.from)];
   const offerFrom = (before: number) => st().offers[before];
   const replyLine = (o: CgOffer, who: CharId) => {
     const tone = o.tone[who] ?? (o.replies[who] === 'yes' ? 'propose_yes' : 'propose_no');
@@ -217,8 +250,11 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const answerPropose = async (o: CgOffer, api: HallTalkApi) => {
     api.say(gateLine(o.from, o.counter ? 'propose_counter' : 'propose_q', {}, o.id));
     const fig = h('div', { class: 'cg-propose-fig' }, Object.keys(o.terms!).map((m) => h('div', { class: 'cg-term' }, face(m), h('span', { class: 'nm' }, m === 'hero' ? t('cg.me') : shortName(s, m as CharId)), h('span', { class: 'cg-arrow' }, '→'), h('span', { class: `cg-dot g-${o.terms![m]}` }, gateName(o.terms![m])))));
+    // 真同盟の相手と決めた門と食い違う約束は、引き受けられない（理由を出して、断るは選べる）
+    const sw = swornGate(view());
+    const clash = !!sw && sw.who !== o.from && o.terms!.hero !== sw.gate;
     const ok = await choose(t('cg.proposeIn', { name: shortName(s, o.from) }), h('div', null, fig, h('div', { class: 'dim small' }, t('cg.notForced'))), [
-      { label: t('cg.accept'), value: true, kind: 'primary' },
+      { label: t('cg.accept'), value: true, kind: 'primary', disabled: clash, hint: clash ? t('ta.lockAccept', { name: shortName(s, sw!.who) }) : undefined },
       { label: t('cg.decline'), value: false },
     ], { pauses: false, cancel: false });
     if (!live() || !CG.validate(st(), 'hero', { t: 'reply', offer: o.id, yes: ok })) return;
@@ -234,9 +270,12 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (!live()) return;
       if (o.kind === 'ask') {
         api.say(gateLine(npc, 'ask_q', {}, o.id));
-        const ans = await choose<Gate | null | 'secret'>(t('cg.askIn', { name: shortName(s, npc) }), t('cg.askInNote'), [
-          ...GATES.map((g) => ({ label: t('cg.sayGate', { gate: gateName(g) }), value: g as Gate | null | 'secret', kind: g === view().myPick ? ('primary' as const) : undefined })),
-          { label: t('cg.sayUndecided'), value: null },
+        // 真同盟の相手には嘘をつけない：言えるのは今の門（未選択なら「まだ決めていない」）か「言えない」だけ
+        const sworn = isTrueAlly(s, npc);
+        const mine = view().myPick;
+        const ans = await choose<Gate | null | 'secret'>(t('cg.askIn', { name: shortName(s, npc) }), sworn ? `${t('cg.askInNote')}\n${t('ta.noLie')}` : t('cg.askInNote'), [
+          ...GATES.map((g) => ({ label: t('cg.sayGate', { gate: gateName(g) }), value: g as Gate | null | 'secret', kind: g === mine ? ('primary' as const) : undefined, disabled: sworn && g !== mine })),
+          { label: t('cg.sayUndecided'), value: null, disabled: sworn && !!mine },
           { label: t('cg.saySecret'), value: 'secret' },
         ], { pauses: false, cancel: 'secret' });
         if (!live()) return;
@@ -338,18 +377,19 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (r === 'white') { submit({ t: 'pick', gate: 'white' }); return 'ok'; }
       return r;
     },
-    notes: () => {
+    notes: (queued = []) => {
       const v = view();
       const lines: string[] = [];
-      const left = (CG.stage(st()).time ?? 60_000) - ui.elapsed();
-      if (!v.myPick && left > URGE_MS) lines.push(t('cg.noteNone'));
-      if (came < MAX_APPROACH) for (const id of npcs) if (toHero(id).length) lines.push(t('cg.coming', { name: shortName(s, id) }));
+      // 未選択は帯の「あなたの選択：未選択」で分かるので、案内には出さない（2026-11-30 本人の指摘：帯が大きすぎる）
+      if (came < MAX_APPROACH) for (const id of npcs) if (toHero(id).length && !queued.includes(id)) lines.push(t('cg.coming', { name: shortName(s, id) }));
       const pr = v.promises.filter((p) => p.round === round);
       if (pr.length) lines.push(t('cg.notePromises', { n: pr.length }));
       return lines;
     },
     move,
     approach,
+    wants: (npc) => live() && (toHero(npc).length > 0 || view().inbox.some((o) => o.from === npc)),
+    record: () => cgRecord(),
     talk,
     opening: (npc, api) => answerOffers(npc, api),
     ready: () => submit({ t: 'ready' }),

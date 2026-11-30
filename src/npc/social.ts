@@ -13,6 +13,7 @@ import type { Actor, GameState, Info } from '../core/types';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { ROOMS } from '../world/maps';
 import { followBonus } from './group';
+import { FRIEND, friendOf, isTrueAlly, shareCount } from '../core/friendship';
 import storyJson from '../data/story_events.json';
 import { actorsIn } from '../world/sim';
 
@@ -236,7 +237,8 @@ export function suspectedPairs(state: GameState, viewer: CharId): { a: CharId; b
 }
 
 export interface AboutAnswer {
-  kind: 'refuse' | 'none' | 'tell' | 'price';
+  /** secret：知っているが言えない（真同盟の相手には「知らない」と偽らず、言えないと正直に断る） */
+  kind: 'refuse' | 'none' | 'tell' | 'price' | 'secret';
   infos: Info[];
   price: number;
   /** 作り話を混ぜた（内部のみ） */
@@ -250,15 +252,18 @@ export interface AboutAnswer {
 export function aboutTarget(state: GameState, npc: NpcId, asker: CharId, target: CharId, rng: Rng): AboutAnswer {
   const def = NPC_BY_ID[npc];
   const r = rel(state, npc, asker);
-  if (r.hostility >= 45 || r.trust < 20) return { kind: 'refuse', infos: [], price: 0 };
+  const sworn = isTrueAlly(state, npc, asker);
+  if (!sworn && (r.hostility >= 45 || r.trust < 20) && friendOf(state, npc) < FRIEND.unlock.consult) return { kind: 'refuse', infos: [], price: 0 };
   const A = state.actors[npc];
   const known = Object.keys(A.knows)
     .map((k) => state.infos[k])
     .filter((i): i is Info => !!i && i.about.includes(target) && !i.about.includes(asker) && i.source !== 'public' && i.kind !== 'profile' && i.kind !== 'result');
   // 自分と対象の同盟は、頼まれても明かさない
   const mine = known.filter((i) => !i.about.includes(npc));
-  const friendly = !!allied(state, npc, asker) || r.trust >= 60;
+  const friendly = sworn || !!allied(state, npc, asker) || r.trust >= 60 || (asker === 'hero' && friendOf(state, npc) >= FRIEND.unlock.consult);
   if (!mine.length) {
+    // 真同盟：知っているのに言えない時は、知らないふりをしない
+    if (sworn) return { kind: known.length ? 'secret' : 'none', infos: [], price: 0 };
     if (!friendly && def.stats.acting >= 8 && def.personality.morality <= 45 && !allied(state, npc, target) && rng.chance(0.35)) {
       const fake = addInfo(state, { kind: 'rumor', text: t('tr.fakeRumor', { name: nameOf(state, target) }), truth: false, about: [target], source: npc, value: 1, tags: ['danger', 'accuse'] });
       learn(state, npc, fake.id, 'self', 1);
@@ -266,7 +271,7 @@ export function aboutTarget(state: GameState, npc: NpcId, asker: CharId, target:
     }
     return { kind: 'none', infos: [], price: 0 };
   }
-  const list = mine.sort((x, y) => y.day - x.day || y.value - x.value).slice(0, 2);
+  const list = mine.sort((x, y) => y.day - x.day || y.value - x.value).slice(0, asker === 'hero' ? shareCount(state, npc) : 2);
   if (friendly) return { kind: 'tell', infos: list, price: 0 };
   return { kind: 'price', infos: list, price: def.personality.greed >= 70 ? 2 : 1 };
 }

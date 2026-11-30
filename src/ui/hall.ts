@@ -15,7 +15,9 @@ import type { CharId, NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { moveActor, speedOf } from '../world/sim';
 import { clearMeetingRooms, isMeetingRoom } from '../world/meeting';
-import { button, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, topLayer, type Layer } from './dom';
+import { button, choose, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, topLayer, type Layer } from './dom';
+import { face } from './art';
+import { shortName } from '../core/state';
 
 /** 会話の中で使える部品（talk.ts が渡す） */
 export interface HallTalkApi {
@@ -47,12 +49,16 @@ export interface HallHooks {
   quietGap?: number;
   /** 準備完了の前の確認。'screen' はスクリーンを開く、'cancel' はやめる、'ok' はそのまま準備完了 */
   readyGuard?(): Promise<'ok' | 'screen' | 'cancel'>;
-  /** 帯の下の短い案内（届いた誘いなど）。3 行まで */
-  notes(): string[];
+  /** 帯の下の短い案内（届いた誘いなど）。3 行まで。queued は「話したそう」と出している人（重ねて書かない） */
+  notes(queued?: NpcId[]): string[];
   /** NPC を動かす（毎フレーム） */
   move(dt: number): void;
-  /** NPC が主人公に話しかけに来て、着いたら会話を開く。開いたら true */
-  approach(): NpcId | null;
+  /** 主人公の近くまで来て、話したがっている人（exclude はもう「話したそう」と出している人）。会話は自動では開かない */
+  approach(exclude?: NpcId[]): NpcId | null;
+  /** その人の話がまだ意味を持つか（届け終えた・場面が変わった呼びかけは消す）。無ければ消さない */
+  wants?(npc: NpcId): boolean;
+  /** 短い作戦の記録（主人公が実際に聞いた提案と返事だけ）。無い競技では出さない */
+  record?(): { who: CharId; text: string; state: string }[];
   /** その NPC との会話のコマンド */
   talk(npc: NpcId): HallCommand[];
   /** NPC から話しかけてきた時、会話を開いた直後に出す話（申し出など） */
@@ -125,7 +131,32 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       render();
     }, { kind: hooks.screenPrimary ? undefined : 'primary', small: true, cls: 'hall-ready' });
     const menuBtn = button(t('strat.menu'), () => hooks.reopenRoom?.(), { small: true, cls: 'strat-menu-btn' });
-    const el = h('div', { class: `strat-panel hud-box hall-panel${hooks.screenPrimary ? ' pick-first' : ''}` }, h('div', { class: 'strat-head' }, h('span', null, t('hall.title')), titleEl, timeEl, pickEl, menuBtn, screenBtn, ready), gauge, note);
+    const recBtn = hooks.record ? button(t('hall.rec'), () => void openRecord(), { small: true, kind: 'ghost', cls: 'hall-rec-btn' }) : null;
+    /** 話したそうにしている人（会話を自動では開かない。押すか、自分で近づいて話す。本人承認の仕様 2026-11-30 §5） */
+    const waiting: NpcId[] = [];
+    const waitsEl = h('div', { class: 'hall-waits' });
+    const talkWith = (npc: NpcId) => {
+      if (topLayer() || G.heroBusy || busyScreen || done) return;
+      const i = waiting.indexOf(npc);
+      if (i >= 0) waiting.splice(i, 1);
+      void G.ui.talkTo(npc, { match: slot, hallOpening: true } as never).then(() => render());
+    };
+    const openRecord = async () => {
+      const list = hooks.record?.() ?? [];
+      const body = list.length
+        ? h('div', { class: 'hall-log-list' }, list.map((r) => h('div', { class: 'entry' }, face(r.who), h('div', { class: 'col', style: 'gap:2px' }, h('span', { class: 'small' }, r.text), h('b', { class: 'small gold' }, r.state)))))
+        : h('div', { class: 'dim' }, t('hall.recNone'));
+      await choose(t('hall.rec'), h('div', null, h('div', { class: 'dim small', style: 'margin-bottom:6px' }, t('hall.recNote')), body), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true });
+    };
+    // 上の帯は 1 行の細いバー（本人の指摘 2026-11-30：大きな板がずっとホールを隠していた、「門を選ぶ」が切れていた）。
+    // 時計・自分の選択・主な操作だけを帯に置き、案内は帯の下に小さく出す。届いた案内は数秒の通知にして消す（催促と「話したそう」は残す）
+    const toastEl = h('div', { class: 'hall-toast' });
+    const bar = h('div', { class: 'hud-box hall-bar' }, h('div', { class: 'hall-clock' }, titleEl, timeEl), pickEl, h('div', { class: 'hall-acts' }, menuBtn, recBtn, screenBtn, ready), gauge);
+    const el = h('div', { class: `strat-panel hall-panel${hooks.screenPrimary ? ' pick-first' : ''}` }, bar, h('div', { class: 'hall-under' }, note, toastEl, waitsEl));
+    /** 一度出した案内（同じ文は二度通知しない） */
+    const shown = new Set<string>();
+    const toastQueue: string[] = [];
+    let toastUntil = 0;
 
     const render = () => {
       titleEl.textContent = hooks.title();
@@ -136,7 +167,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       countdownSe('hall', left);
       (gauge.firstChild as HTMLElement).style.width = `${opts.total > 0 ? Math.max(0, Math.min(1, left / opts.total)) * 100 : 0}%`;
       const isReady = !!hooks.isReady?.();
-      (ready.firstChild as HTMLElement).textContent = t(isReady ? 'hall.unready' : 'hall.ready');
+      (ready.firstChild as HTMLElement).textContent = t(isReady ? 'hall.unreadyBar' : 'hall.ready');
       if (!hooks.screenPrimary) {
         ready.classList.toggle('btn-primary', !isReady);
         ready.classList.toggle('btn-secondary', isReady);
@@ -151,7 +182,24 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       clear(note);
       if (urge) note.append(h('div', { class: 'hall-urge' }, urge));
       if (isReady) note.append(h('div', { class: 'hall-wait' }, t('hall.waiting', { n: hooks.waitingFor?.() ?? 0 })));
-      for (const l of hooks.notes().slice(0, (isReady ? 2 : 3) - (urge ? 1 : 0))) note.append(h('div', null, l));
+      for (const l of hooks.notes(waiting)) if (!shown.has(l)) { shown.add(l); toastQueue.push(l); }
+      const now = performance.now();
+      if (now >= toastUntil) {
+        const next = toastQueue.shift();
+        toastEl.textContent = next ?? '';
+        toastEl.classList.toggle('on', !!next);
+        if (next) toastUntil = now + TOAST_MS;
+      }
+      // 意味を失った呼びかけは消す（届け終えた・脱落した）。同じ人は 1 つだけ
+      for (let i = waiting.length - 1; i >= 0; i--) if (!s.actors[waiting[i]]?.alive || (hooks.wants && !hooks.wants(waiting[i]))) waiting.splice(i, 1);
+      // 並びが変わった時だけ作り直す（押している最中に作り直すと、押した指が外れる）
+      const key = waiting.slice(0, 3).join(',');
+      if (waitsEl.dataset.key !== key) {
+        waitsEl.dataset.key = key;
+        clear(waitsEl);
+        for (const id of waiting.slice(0, 3)) waitsEl.append(h('button', { class: 'hall-wait-chip', type: 'button', onclick: () => { Sound.se('select'); talkWith(id); } }, face(id), t('hall.wants', { name: shortName(s, id) })));
+      }
+      if (recBtn) recBtn.style.display = (hooks.record?.().length ?? 0) ? '' : 'none';
     };
 
     const finish = () => {
@@ -188,18 +236,27 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       hooks.move(dt);
       // 話しかけに来た人：主人公が会話や画面を開いていない時だけ（開いている間は、近くで待つ）。
       // 会話を閉じた直後は 4 秒あける（続けて話しかけられて、歩けない・スクリーンを開けない、を防ぐ）
+      // 話しかけに来た人は、会話を開かずに「話したそう」と出して待つ（会話中・画面を開いている間も、割り込まない）。
+      // 次に誰と話すかは主人公が選ぶ。待っている会話を続けて自動で開くことはしない
       const free = !topLayer() && !G.heroBusy && !busyScreen;
-      if (!free) quiet = Math.max(quiet, hooks.quietGap ?? 4000);
-      else if (quiet > 0) quiet -= dt;
-      else {
-        const npc = hooks.approach();
-        if (npc) { quiet = hooks.quietGap ?? 4000; void G.ui.talkTo(npc, { match: slot, hallOpening: true } as never); }
+      if (quiet > 0) quiet -= dt;
+      else if (waiting.length < 3) {
+        const npc = hooks.approach(waiting);
+        if (npc && !waiting.includes(npc)) {
+          waiting.push(npc);
+          quiet = Math.min(hooks.quietGap ?? 4000, 6000);
+          if (free) Sound.se('notice');
+          render();
+        }
       }
       acc += dt;
       if (acc >= 200) { acc = 0; render(); G.ui.hudUpdate(); }
     };
   });
 }
+
+/** 帯の下の案内の通知を出しておく時間 */
+const TOAST_MS = 4500;
 
 /** 主人公から n マス以内か */
 export function nearHero(id: CharId, n = 1): boolean {

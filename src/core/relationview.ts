@@ -12,6 +12,7 @@ import { t } from '../i18n/i18n';
 import { abilityStep, luckStep, SHOWN_ABILITIES } from '../data/abilities';
 import { displayName, NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
 import { attitudeStep } from '../npc/social';
+import { friendOf, isTrueAlly } from './friendship';
 import { shortName } from './state';
 import type { Deal, DealStatus, GameState, Info, Known } from './types';
 
@@ -46,6 +47,10 @@ export interface RelationRow {
   house: 'living' | 'prison' | null;
   /** 0 = 未確認、1〜5 = 推定の段階 */
   step: 0 | 1 | 2 | 3 | 4 | 5;
+  /** 友好度 0〜100（core/friendship.ts。人物画面に出す数字。真同盟なら 100） */
+  friend: number;
+  /** 真同盟の相手 */
+  trueAlly: boolean;
   /** いま有効な協力（同盟・不可侵・作戦） */
   coop: PromiseView[];
   /** いま有効な約束（協力の約束、返済、成功報酬、救済など） */
@@ -126,13 +131,15 @@ export function relationRows(s: GameState, sort: RelSort = 'name', filter: RelFi
       outDay: a.alive ? undefined : a.eliminatedDay,
       house: a.alive ? a.house ?? null : null,
       step: attitudeStep(s, id),
+      friend: friendOf(s, id),
+      trueAlly: isTrueAlly(s, id),
       coop,
       promises,
     };
   }).filter((r) => (!filter.coop || r.coop.length > 0) && (!filter.promise || r.promises.length > 0));
   const byName = (x: RelationRow, y: RelationRow) => x.kana.localeCompare(y.kana, 'ja');
   // 親密度順：推定の高い順。未確認は最後。脱落者は生存者の後ろ
-  if (sort === 'step') rows.sort((x, y) => Number(y.alive) - Number(x.alive) || (y.step || -1) - (x.step || -1) || byName(x, y));
+  if (sort === 'step') rows.sort((x, y) => Number(y.alive) - Number(x.alive) || y.friend - x.friend || byName(x, y));
   else rows.sort((x, y) => Number(y.alive) - Number(x.alive) || byName(x, y));
   return rows;
 }

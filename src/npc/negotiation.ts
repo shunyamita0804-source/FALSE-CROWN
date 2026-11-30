@@ -2,6 +2,7 @@
  * 交渉・約束・裏切りの評価。NPC 同士もプレイヤー相手も同じ関数を使う（プレイヤー専用の補正なし）。
  * 評価は「ピース換算の効用」で行い、受諾/拒否/対案と、その理由（台詞キー）を返す。
  */
+import { addFriend, daily, FRIEND, friendOf, friendWeight, isTrueAlly, respectWeight } from '../core/friendship';
 import { t } from '../i18n/i18n';
 import { testAppeal } from '../core/day1proto';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
@@ -69,7 +70,8 @@ export function perceivedStrength(state: GameState, of: CharId): number {
 
 function affinity(state: GameState, a: CharId, b: CharId): number {
   const r = rel(state, a, b);
-  return r.like / 40 + (r.trust - 40) / 30 - (r.wary - 30) / 50 - r.hostility / 30 + r.debt / 40;
+  // 主人公との間は、友好度も材料にする（高いほど約束や相談に応じやすい。性格や危険の判断はそのまま残る）
+  return r.like / 40 + (r.trust - 40) / 30 - (r.wary - 30) / 50 - r.hostility / 30 + r.debt / 40 + friendWeight(state, a, b) * 0.8;
 }
 
 /**
@@ -130,7 +132,7 @@ export function evaluate(state: GameState, p: Proposal): Verdict {
       // 中身を決めない約束なので、額では動かない。関係、相手の強さの印象、味方の少なさ、律儀さで決める
       const mine = activeDeals(state, me).filter((d) => d.kind === 'pledge').length;
       // DAY1 試作：テストの成績も少しだけ材料にする（パズルの実績。core/day1proto.ts）
-      const v = aff * 0.8 + (strength - 0.4) * 1.5 + (mine === 0 ? 0.4 : -mine * 0.3) + (per.loyalty - 50) / 100 + (def.rules.requireRational ? (strength - 0.5) * 2 : 0) + testAppeal(state, me, p.from);
+      const v = aff * 0.8 + (strength - 0.4) * 1.5 + (mine === 0 ? 0.4 : -mine * 0.3) + (per.loyalty - 50) / 100 + (def.rules.requireRational ? (strength - 0.5) * 2 : 0) + testAppeal(state, me, p.from) + (p.from === 'hero' ? respectWeight(state, me) * 0.5 : 0);
       return v >= -0.2 ? { accept: true, reason: 'accept', score: v } : { accept: false, reason: r.trust < 35 ? 'trust_low' : 'refuse', score: v };
     }
     case 'gift':
@@ -140,7 +142,7 @@ export function evaluate(state: GameState, p: Proposal): Verdict {
       const lend = -p.payNow;
       if (lend <= 0 || p.payOnSuccess > lend) return { accept: false, reason: 'refuse', score: -9 };
       const score = (p.payOnSuccess * clamp(r.trust / 70, 0, 1) - lend) * pv + aff * 0.8 + r.debt / 25 + (per.morality - 50) / 60;
-      if (r.trust < 50) return { accept: false, reason: 'trust_low', score };
+      if (r.trust < 50 && !(p.from === 'hero' && friendOf(state, me) >= FRIEND.unlock.consult)) return { accept: false, reason: 'trust_low', score };
       // 延滞がある間、その貸し手は新しく貸さない（主人公にも NPC にも同じ）
       if (state.deals.some((d) => d.kind === 'loan' && d.from === p.from && d.to === me && d.status === 'overdue')) return { accept: false, reason: 'trust_low', score };
       if (state.actors[me].pieces - lend < 1 && per.morality < 90) return { accept: false, reason: 'reject_price', score };
@@ -198,6 +200,8 @@ export function evaluate(state: GameState, p: Proposal): Verdict {
       const d = allied(state, me, t);
       if (!d) return { accept: false, reason: 'refuse', score: -1 };
       const tr = rel(state, me, t);
+      // 真同盟の相手（主人公）を裏切る話は、いくら積まれても受けない
+      if (isTrueAlly(state, me, t)) return { accept: false, reason: 'reject_principle', score: -99 };
       // 橘：信頼 65 以上の仲間への裏切りは、いくら積まれても拒否
       if (def.rules.refuseBetrayFriends && tr.trust >= 65) return { accept: false, reason: 'reject_principle', score: -99 };
       // 黒瀬：既存の約束と衝突する契約は原則拒否
@@ -278,6 +282,7 @@ export function commit(state: GameState, p: Proposal, witnesses: CharId[] = []):
     const t = Math.max(0, Math.min(Math.min(p.payNow, 3), 6 - used));
     state.flags[key] = used + t;
     adjustRel(state, p.to, p.from, { like: 2, trust: t, debt: Math.min(2 * p.payNow, 10) });
+    if (p.payNow > 0) addFriend(state, p.from, p.to, FRIEND.gain.gift, daily(state, 'gift'));
   } else if (p.kind === 'info_sell') {
     if (p.infoId) absorb(state, p.to, p.infoId, p.from, 0.5 + rel(state, p.to, p.from).trust / 200);
     deal.status = 'fulfilled';
@@ -301,6 +306,7 @@ export function commit(state: GameState, p: Proposal, witnesses: CharId[] = []):
   } else {
     adjustRel(state, p.to, p.from, { like: 2, trust: 1 });
     adjustRel(state, p.from, p.to, { like: 2, trust: 1 });
+    if (p.kind === 'pledge') addFriend(state, p.from, p.to, FRIEND.gain.pledge, daily(state, 'pledge'));
   }
   state.deals.push(deal);
   fact(state, 'deal', [p.from, p.to], `${nameOf(state, p.from)}と${nameOf(state, p.to)}が取引（${dealLabel(deal.kind)}）`, { deal: deal.id });
@@ -379,6 +385,8 @@ export function recordBetrayal(state: GameState, traitor: CharId, victim: CharId
   for (const o of observers) if (state.actors[o]?.alive) absorb(state, o, info.id, 'self', certainty);
   fact(state, 'betrayal', [traitor, victim], text);
   state.flags[`betrayals_${traitor}`] = Number(state.flags[`betrayals_${traitor}`] ?? 0) + 1;
+  // 主人公と相手の間の裏切り・踏み倒しは、友好度を下げる（どちらが破っても。同じ件は 1 回）
+  addFriend(state, traitor, victim, FRIEND.gain.betrayal, `betray:${info.id}`);
   if (tag === 'betrayal') betrayalLog.push({ traitor, victim, aware: observers.includes(victim) });
   if (betrayalLog.length > 20) betrayalLog.shift();
   return info;
@@ -430,6 +438,7 @@ export function settlePlans(
       d.status = res === 'kept' ? 'fulfilled' : 'expired';
       if (res === 'kept') {
         adjustRel(state, other, performer, { like: 3, trust: 8, wary: -5, debt: 3 });
+        addFriend(state, other, performer, FRIEND.gain.kept, `kept:${d.id}`);
         // 成功報酬（支払う側は other とは限らない：from→to）
         if (d.payOnSuccess > 0) {
           const payer = d.from;
@@ -468,10 +477,12 @@ export function willPay(state: GameState, payer: CharId, payee: CharId, amount: 
   if (!def) return true;
   if (state.actors[payer].pieces < amount) return false;
   if (def.rules.keepsContracts) return true;
+  // 真同盟：払えるなら必ず払う（払えない時は上で false。理由は呼び出し側の知らせで伝わる）
+  if (isTrueAlly(state, payer, payee)) return true;
   const r = rel(state, payer, payee);
   // v03 の違反コストと同じ重み。支払額が大きく、強欲で評判を気にしない人物ほど踏み倒す
   const prof = PROFILES[def.id];
-  const cost = 0.28 * def.personality.loyalty + 0.18 * def.personality.morality + 0.15 * r.trust + 0.08 * r.debt + 0.12 * 90 * prof.reputationWeight - 0.08 * def.personality.ambition;
+  const cost = (payee === 'hero' ? friendOf(state, payer) * 0.25 : 0) + 0.28 * def.personality.loyalty + 0.18 * def.personality.morality + 0.15 * r.trust + 0.08 * r.debt + 0.12 * 90 * prof.reputationWeight - 0.08 * def.personality.ambition;
   const gain = amount * 6 * (0.5 + def.personality.greed / 100);
   return gain <= cost;
 }
@@ -494,6 +505,7 @@ export function expireDeals(state: GameState): { text: string }[] {
       if (pays && transfer(state, borrower, lender, d.payOnSuccess, t('bonds.whyRepay'))) {
         d.status = 'fulfilled';
         adjustRel(state, lender, borrower, { trust: 10, like: 3 });
+        addFriend(state, lender, borrower, FRIEND.gain.repaidByThem, `repaid:${d.id}`);
         if (lender === 'hero') notes.push({ text: t('ng.repaid', { name: nameOf(state, borrower), n: d.payOnSuccess }) });
       } else {
         d.status = 'broken';

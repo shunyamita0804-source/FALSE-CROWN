@@ -276,7 +276,8 @@ export function finalView(v: HsView, ui: MatchUi): HTMLElement {
 
 export function renderHs(v: HsView, ui: MatchUi): { main: Child; side: Child } {
   const L = ui.local as Local;
-  if (G.state) applyHeistSocial(G.state, ui.slot.state as HsState);
+  // 練習卓（記録なし）では関係・友好度を動かさない
+  if (G.state && !ui.slot.practice && !G.state.flags.practiceSandbox) applyHeistSocial(G.state, ui.slot.state as HsState);
   if (v.phase === 'done') {
     // 模型卓・操作卓を調べられるのは競技の間だけ
     if (G.state) delete G.state.flags.hsLive;

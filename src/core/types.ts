@@ -275,4 +275,10 @@ export interface GameState {
   alliances?: import('./bonds').LifeAlliance[];
   requests?: import('./bonds').LifeRequest[];
   notices?: import('./bonds').Notice[];
+  /** 主人公との友好度（NPC ごと、0〜100。core/friendship.ts）。古いセーブには無い（読み込み時に今までの関係から作る） */
+  friend?: Partial<Record<import('../data/characters').NpcId, number>>;
+  /** 主人公と真同盟を結んだ人（core/friendship.ts）。古いセーブには無い */
+  trueAllies?: import('../data/characters').NpcId[];
+  /** 主人公への尊敬（NPC ごと、0〜100。core/friendship.ts）。古いセーブには無い（始まりの値で読む） */
+  respect?: Partial<Record<import('../data/characters').NpcId, number>>;
 }

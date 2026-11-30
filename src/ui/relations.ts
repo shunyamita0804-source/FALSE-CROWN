@@ -2,6 +2,7 @@
  * 手帳「関係一覧」タブ。主人公と各参加者の関係を一覧にし、人を選ぶと人物と約束の詳細を開く。
  * 表示だけを担当する（中身は core/relationview.ts。状態を書き換えず、一覧を開くだけで新しい情報は得ない）。
  */
+import { bothMeters } from './friendui';
 import { mapEdges, heroStatus, otherRelations, profileLine, relationRows, rescueWith, dealsWith, type OtherRelation, type PromiseView, type RelationRow, type RelFilter, type RelSort } from '../core/relationview';
 import { shortName } from '../core/state';
 import type { Deal, GameState } from '../core/types';
@@ -45,7 +46,7 @@ export function renderRelations(s: GameState, rerender: () => void): Child[] {
   const head = h('div', { class: 'rl-row rl-head', role: 'row' }, h('span', null, t('rel.col.person')), h('span', null, t('rel.col.step')), h('span', null, t('rel.col.coop')), h('span', null, t('rel.col.promise')), h('span', null, t('rel.col.house')));
   const list = rows.map((r) => h('button', { class: `rl-row${r.alive ? '' : ' rl-out'}`, type: 'button', onclick: () => { Sound.se('page'); openRelationDetail(s, r.id); } },
     h('span', { class: 'rl-who' }, face(r.id), h('b', null, r.name)),
-    stepGauge(r.step),
+    h('div', { class: 'rl-step' }, bothMeters(s, r.id, true)),
     h('span', { class: 'rl-cell' }, pvList(r.coop)),
     h('span', { class: 'rl-cell' }, pvList(r.promises)),
     h('span', { class: 'rl-cell' }, houseTag(r))));
@@ -96,7 +97,7 @@ function detailBody(s: GameState, id: NpcId): HTMLElement {
         prof ? h('div', { class: 'small' }, def.profile) : null)),
     // 能力の目安は、人物を開いてすぐ目に入るように、名前のすぐ下に置く（本人の指摘 2026-11-29：チャートが見当たらない）
     abilityBlock(s, id),
-    h('div', { class: 'note-box' }, h('div', { class: 'row', style: 'gap:12px;align-items:center' }, h('b', null, t('rel.col.step')), stepGauge(r.step)), h('div', { class: 'small dim', style: 'margin-top:4px' }, t('rel.stepNote'))),
+    h('div', { class: 'note-box' }, h('div', { class: 'row', style: 'gap:12px;align-items:center' }, h('b', null, t('rel.col.step')), bothMeters(s, id)), h('div', { class: 'small dim', style: 'margin-top:4px' }, t('fr.note'))),
     h('h4', { class: 'gold' }, t('rel.detail.coop')),
     r.coop.length ? r.coop.map((p) => h('div', { class: 'entry' }, h('span', { class: 'tag fact' }, t('deal.status.active')), dealText(s, p.deal!))) : h('div', { class: 'dim small' }, t('rel.none')),
     h('h4', { class: 'gold' }, t('rel.detail.deals')),

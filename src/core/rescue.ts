@@ -4,6 +4,7 @@
  * 順位報酬は変わらない。自分には使えない。譲渡も持ち越しもできない。指名された本人は辞退でき、入れ替えられる側は拒否できない。
  * 主人公も NPC も同じ関数で判定する（主人公だけが救われやすい、救われにくい、という分岐は置かない）。
  */
+import { addFriend, FRIEND } from './friendship';
 import { t } from '../i18n/i18n';
 import { homeOf } from '../world/rooms';
 import { PROFILES, type CharId, type NpcId } from '../data/characters';
@@ -157,6 +158,9 @@ function settlePromises(state: GameState, holder: CharId, kept: CharId | null): 
   }
 }
 
+/** 主人公がメダルを使った時、代わりに監獄棟へ回される人の、主人公への友好度の変化 */
+export const SWAPPED_FRIEND = -10;
+
 /** メダルを使う。棟を入れ替え、出来事と関係の変化を記録する。入れ替えられた人を返す */
 export function applyRescue(state: GameState, holder: CharId, target: CharId): CharId {
   const err = rescueError(state, holder, target);
@@ -172,6 +176,9 @@ export function applyRescue(state: GameState, holder: CharId, target: CharId): C
   r.target = target;
   r.swapped = swapped;
   adjustRel(state, target, holder, { debt: 35, like: 20, trust: 15 });
+  addFriend(state, target, holder, FRIEND.gain.rescue, `rescue:${state.day}`);
+  // 主人公が使った時、代わりに監獄棟へ回される人は主人公への友好度が下がる（結果の画面で増減を見せる。2026-11-30）
+  if (holder === 'hero') addFriend(state, swapped, holder, SWAPPED_FRIEND, `rescueSwapped:${state.day}`);
   adjustRel(state, holder, target, { like: 6 });
   adjustRel(state, swapped, holder, { hostility: 30, like: -25, wary: 20, trust: -15 });
   adjustRel(state, swapped, target, { like: -8, wary: 6 });
