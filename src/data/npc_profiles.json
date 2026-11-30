@@ -4,14 +4,14 @@
   "profiles": [
     {
       "id": "npc_02_kanzaki",
-      "name": "神崎怜",
+      "name": "ユリウス",
       "ability": {
         "logic": 10,
-        "strategy": 6,
-        "memory": 6,
-        "negotiation": 6,
+        "strategy": 8,
+        "memory": 7,
+        "negotiation": 4,
         "acting": 3,
-        "observation": 7,
+        "observation": 6,
         "luck": 5
       },
       "personality": {
@@ -22,9 +22,9 @@
         "risk": 35,
         "exploration": 80,
         "dominance": 30,
-        "independence": 80,
+        "independence": 85,
         "initiative": 45,
-        "followership": 25
+        "followership": 20
       },
       "basePrices": {
         "ALLIANCE": -1,
@@ -35,7 +35,7 @@
       "secretDay": 6,
       "secretTrust": 75,
       "secretEvidenceKey": "evidence_npc_02_kanzaki",
-      "secret": "数理モデル開発に関与",
+      "secret": "採点の数理モデルを開発",
       "goal": "合理性・生存期待を優先。根拠のない提案を拒む。",
       "utilityWeights": {
         "survival": 1.0,
@@ -52,50 +52,50 @@
     },
     {
       "id": "npc_03_kurose",
-      "name": "黒瀬美琴",
+      "name": "ココ",
       "ability": {
-        "logic": 8,
-        "strategy": 5,
-        "memory": 6,
-        "negotiation": 10,
-        "acting": 7,
-        "observation": 6,
+        "logic": 5,
+        "strategy": 6,
+        "memory": 7,
+        "negotiation": 8,
+        "acting": 5,
+        "observation": 9,
         "luck": 5
       },
       "personality": {
-        "greed": 40,
-        "loyalty": 85,
-        "ambition": 70,
-        "morality": 80,
-        "risk": 35,
-        "exploration": 55,
-        "dominance": 40,
+        "greed": 20,
+        "loyalty": 92,
+        "ambition": 60,
+        "morality": 90,
+        "risk": 40,
+        "exploration": 50,
+        "dominance": 20,
         "independence": 45,
-        "initiative": 85,
-        "followership": 40
+        "initiative": 60,
+        "followership": 55
       },
       "basePrices": {
-        "ALLIANCE": 2,
-        "SELL_INFO": 2,
-        "RECRUIT": 4,
-        "PLAN": 2
+        "ALLIANCE": 0,
+        "SELL_INFO": 1,
+        "RECRUIT": -1,
+        "PLAN": 0
       },
       "secretDay": 5,
-      "secretTrust": 70,
+      "secretTrust": 65,
       "secretEvidenceKey": "evidence_npc_03_kurose",
-      "secret": "過去実験被害者からの依頼",
-      "goal": "条件を明確にし、合意の文言を重視。",
+      "secret": "主催者の出資先の広告モデル",
+      "goal": "仲間を裏切らず、困っている人を助ける。虚偽の告発には乗らない。",
       "utilityWeights": {
         "survival": 1.0,
-        "futureAdvantage": 1.1,
-        "pieceValue": 0.9,
-        "relationship": 1.35,
+        "futureAdvantage": 1.0,
+        "pieceValue": 0.7,
+        "relationship": 1.45,
         "personalGoal": 1.0,
-        "exploration": 1.05,
-        "risk": 1.15,
+        "exploration": 0.9,
+        "risk": 1.2,
         "time": 1.0
       },
-      "reputationWeight": 0.82,
+      "reputationWeight": 0.92,
       "tier": "normal"
     },
     {
@@ -244,50 +244,50 @@
     },
     {
       "id": "npc_07_tachibana",
-      "name": "橘香織",
+      "name": "ダニー",
       "ability": {
-        "logic": 7,
-        "strategy": 5,
-        "memory": 9,
-        "negotiation": 6,
-        "acting": 3,
+        "logic": 5,
+        "strategy": 6,
+        "memory": 6,
+        "negotiation": 10,
+        "acting": 8,
         "observation": 8,
         "luck": 5
       },
       "personality": {
-        "greed": 10,
-        "loyalty": 95,
-        "ambition": 45,
-        "morality": 95,
-        "risk": 25,
-        "exploration": 25,
-        "dominance": 15,
+        "greed": 35,
+        "loyalty": 82,
+        "ambition": 55,
+        "morality": 78,
+        "risk": 50,
+        "exploration": 60,
+        "dominance": 35,
         "independence": 40,
-        "initiative": 55,
-        "followership": 65
+        "initiative": 85,
+        "followership": 45
       },
       "basePrices": {
-        "ALLIANCE": 0,
-        "SELL_INFO": 1,
-        "RECRUIT": -1,
-        "PLAN": 0
+        "ALLIANCE": 2,
+        "SELL_INFO": 2,
+        "RECRUIT": 4,
+        "PLAN": 2
       },
       "secretDay": 5,
-      "secretTrust": 65,
+      "secretTrust": 70,
       "secretEvidenceKey": "evidence_npc_07_tachibana",
-      "secret": "実験被害患者の担当医",
-      "goal": "弱者支援、仲間への裏切りや虚偽告発を拒否。",
+      "secret": "過去の大会で消えた元相方を探す",
+      "goal": "場をまとめ、条件をはっきりさせて合意を取りつける。約束は守る。",
       "utilityWeights": {
         "survival": 1.0,
-        "futureAdvantage": 0.97,
-        "pieceValue": 0.6,
-        "relationship": 1.45,
+        "futureAdvantage": 1.1,
+        "pieceValue": 0.9,
+        "relationship": 1.35,
         "personalGoal": 1.0,
-        "exploration": 0.75,
-        "risk": 1.25,
+        "exploration": 1.05,
+        "risk": 1.1,
         "time": 1.0
       },
-      "reputationWeight": 0.95,
+      "reputationWeight": 0.85,
       "tier": "normal"
     },
     {
