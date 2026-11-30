@@ -5,7 +5,7 @@ import { finishStrategy, newStrategy } from '../src/core/strategy';
 import { aliveIds } from '../src/core/state';
 import { Rng } from '../src/core/rng';
 import { rel } from '../src/core/state';
-import { abilityStep, CORE_ABILITIES, coreTotal, MATCH_ABILITIES, NORMAL_LUCK, NORMAL_TOTAL, SHOWN_ABILITIES } from '../src/data/abilities';
+import { abilityStep, luckStep, CORE_ABILITIES, coreTotal, MATCH_ABILITIES, NORMAL_LUCK, NORMAL_TOTAL, SHOWN_ABILITIES } from '../src/data/abilities';
 import { NPC_BY_ID, NPCS, PROFILES, type CharId, type NpcId } from '../src/data/characters';
 import { MATCHES } from '../src/matches/registry';
 import { answerRole, followBonus, leadDesire, meetingPlace, reliance, takeCounter } from '../src/npc/group';
@@ -159,6 +159,6 @@ describe('手帳の能力表示', () => {
     expect(rows.map((r) => r.key)).not.toContain('acting');
     for (const r of rows) expect(r.step).toBeGreaterThanOrEqual(1);
     expect(rows.find((r) => r.key === 'logic')!.step).toBe(5);
-    expect(rows.find((r) => r.key === 'luck')!.step).toBe(3); // 運 5 は「普通」
+    expect(rows.find((r) => r.key === 'luck')!.step).toBe(luckStep(NPC_BY_ID[K].stats.luck));
   });
 });

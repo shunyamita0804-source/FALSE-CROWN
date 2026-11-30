@@ -32,9 +32,9 @@ function playM06(s: M06State, check: (s: M06State) => void = () => {}, stopAt = 
 const allCards = (s: M06State) => [...s.deck, ...s.discard, ...s.field, ...s.players.flatMap((p) => s.hands[p])];
 
 describe('運（試験導入）の基本', () => {
-  it('運 5〜7 は補正なし、8 で 10%、9 で 20%、10 で 30%。いまの参加者は全員 5', () => {
+  it('運 5〜7 は補正なし、8 で 10%、9 で 20%、10 で 30%。5 未満でも悪い補正はしない（2026-12-01 から本人が能力を編集する）', () => {
     expect([1, 4, 5, 6, 7, 8, 9, 10].map(luckRate)).toEqual([0, 0, 0, 0, 0, 0.1, 0.2, 0.3]);
-    for (const id of ALL_IDS) expect(luckOf(id)).toBe(5);
+    for (const id of ALL_IDS) { expect(luckOf(id)).toBeGreaterThanOrEqual(1); expect(luckOf(id)).toBeLessThanOrEqual(10); }
   });
 
   it('2 つ目の候補が出せない時は、最初の候補のまま「候補なし」と記録する', () => {

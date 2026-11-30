@@ -1,18 +1,18 @@
 {
-  "version": 5,
-  "notes": "secretEvidenceKeyは論理キー。既存の証拠IDにマッピングする。価格-1は額だけで受諾しない。情報販売以外のBUY_INFOは相手の売値を評価。数値暫定。 v4(2026-11-28): ability を能力の唯一の出所に。通常NPC(tier normal)は logic+memory+observation+strategy+negotiation=35、luck=5（強者は上限なし）。acting は非表示の内部値。personality に集団行動4項目（dominance 支配欲, independence 自立志向, initiative 主導性, followership 追従性）。docs/npc_traits.md v5(2026-11-30): personality はここから外し、裏の性格 src/data/npc_hidden.json（1〜10、本人が編集）から作る。docs/npc_hidden.md",
+  "version": 6,
+  "notes": "secretEvidenceKeyは論理キー。既存の証拠IDにマッピングする。価格-1は額だけで受諾しない。情報販売以外のBUY_INFOは相手の売値を評価。数値暫定。 v4(2026-11-28): ability を能力の唯一の出所に。通常NPC(tier normal)は logic+memory+observation+strategy+negotiation=35、luck=5（強者は上限なし）。acting は非表示の内部値。personality に集団行動4項目（dominance 支配欲, independence 自立志向, initiative 主導性, followership 追従性）。docs/npc_traits.md v5(2026-11-30): personality はここから外し、裏の性格 src/data/npc_hidden.json（1〜10、本人が編集）から作る。docs/npc_hidden.md v6(2026-12-01): 本人が編集画面で能力を調整。合計35・運5の縛りは外した。",
   "profiles": [
     {
       "id": "npc_02_kanzaki",
       "name": "ユリウス",
       "ability": {
         "logic": 10,
-        "strategy": 8,
+        "strategy": 7,
         "memory": 7,
-        "negotiation": 4,
-        "acting": 3,
-        "observation": 6,
-        "luck": 5
+        "negotiation": 3,
+        "acting": 5,
+        "observation": 7,
+        "luck": 3
       },
       "basePrices": {
         "ALLIANCE": -1,
@@ -43,9 +43,9 @@
       "name": "ココ",
       "ability": {
         "logic": 5,
-        "strategy": 6,
-        "memory": 7,
-        "negotiation": 8,
+        "strategy": 5,
+        "memory": 5,
+        "negotiation": 5,
         "acting": 5,
         "observation": 9,
         "luck": 5
@@ -78,13 +78,13 @@
       "id": "npc_04_mido",
       "name": "御堂隆臣",
       "ability": {
-        "logic": 6,
+        "logic": 7,
         "strategy": 8,
-        "memory": 5,
+        "memory": 7,
         "negotiation": 9,
         "acting": 8,
         "observation": 7,
-        "luck": 5
+        "luck": 3
       },
       "basePrices": {
         "ALLIANCE": 3,
@@ -114,13 +114,13 @@
       "id": "npc_05_shiraishi",
       "name": "白石紗夜",
       "ability": {
-        "logic": 6,
+        "logic": 5,
         "strategy": 5,
         "memory": 6,
-        "negotiation": 8,
+        "negotiation": 5,
         "acting": 9,
         "observation": 10,
-        "luck": 5
+        "luck": 3
       },
       "basePrices": {
         "ALLIANCE": 2,
@@ -150,13 +150,13 @@
       "id": "npc_06_kiryu",
       "name": "桐生颯",
       "ability": {
-        "logic": 7,
-        "strategy": 10,
+        "logic": 6,
+        "strategy": 6,
         "memory": 6,
-        "negotiation": 5,
-        "acting": 4,
-        "observation": 7,
-        "luck": 5
+        "negotiation": 6,
+        "acting": 3,
+        "observation": 6,
+        "luck": 3
       },
       "basePrices": {
         "ALLIANCE": 1,
@@ -186,12 +186,12 @@
       "id": "npc_07_tachibana",
       "name": "ダニー",
       "ability": {
-        "logic": 5,
-        "strategy": 6,
-        "memory": 6,
+        "logic": 2,
+        "strategy": 2,
+        "memory": 3,
         "negotiation": 10,
         "acting": 8,
-        "observation": 8,
+        "observation": 5,
         "luck": 5
       },
       "basePrices": {
@@ -222,13 +222,13 @@
       "id": "npc_08_dojima",
       "name": "堂島誠司",
       "ability": {
-        "logic": 7,
-        "strategy": 6,
-        "memory": 6,
-        "negotiation": 6,
-        "acting": 5,
+        "logic": 5,
+        "strategy": 5,
+        "memory": 7,
+        "negotiation": 8,
+        "acting": 8,
         "observation": 10,
-        "luck": 5
+        "luck": 3
       },
       "basePrices": {
         "ALLIANCE": 1,
@@ -258,13 +258,13 @@
       "id": "npc_09_asahina",
       "name": "朝比奈ひまり",
       "ability": {
-        "logic": 5,
-        "strategy": 5,
-        "memory": 10,
-        "negotiation": 8,
-        "acting": 5,
-        "observation": 7,
-        "luck": 5
+        "logic": 2,
+        "strategy": 2,
+        "memory": 7,
+        "negotiation": 1,
+        "acting": 1,
+        "observation": 5,
+        "luck": 3
       },
       "basePrices": {
         "ALLIANCE": 0,
@@ -294,13 +294,13 @@
       "id": "npc_10_kujo",
       "name": "九条蓮司",
       "ability": {
-        "logic": 6,
-        "strategy": 8,
+        "logic": 5,
+        "strategy": 7,
         "memory": 8,
-        "negotiation": 6,
+        "negotiation": 8,
         "acting": 10,
         "observation": 7,
-        "luck": 5
+        "luck": 8
       },
       "basePrices": {
         "ALLIANCE": 2,
@@ -330,13 +330,13 @@
       "id": "npc_11_kisaragi",
       "name": "如月麗華",
       "ability": {
-        "logic": 6,
+        "logic": 5,
         "strategy": 5,
-        "memory": 8,
+        "memory": 5,
         "negotiation": 8,
         "acting": 10,
-        "observation": 8,
-        "luck": 5
+        "observation": 5,
+        "luck": 2
       },
       "basePrices": {
         "ALLIANCE": 2,
@@ -367,12 +367,12 @@
       "name": "久世宗一郎",
       "ability": {
         "logic": 9,
-        "strategy": 5,
+        "strategy": 3,
         "memory": 9,
-        "negotiation": 6,
-        "acting": 6,
-        "observation": 6,
-        "luck": 5
+        "negotiation": 2,
+        "acting": 2,
+        "observation": 7,
+        "luck": 2
       },
       "basePrices": {
         "ALLIANCE": -1,
