@@ -52,7 +52,7 @@ export type ItemId = 'beer' | 'wine' | 'whisky' | 'snacks' | 'cake' | 'pudding' 
 export type Taste = 'love' | 'like' | 'normal' | 'dislike';
 type Line = { s: string; t: string; e?: string };
 interface ItemDef { id: ItemId; name: string; alcohol?: boolean; perish?: boolean }
-interface NightStory { id: string; min: number; pre: Line[]; q: string; options: { label: string; friend?: number; respect?: number; lines: Line[] }[]; post: Line[] }
+interface NightStory { id: string; min: number; pre: Line[]; q: string; options: { label: string; friend?: number; respect?: number; lines: Line[] }[]; post: Line[]; romance?: Line[] }
 interface Person {
   love: ItemId[]; like: ItemId[]; dislike: ItemId[];
   gift: Record<Taste, [string, string]>;
@@ -249,6 +249,15 @@ export function refuseNight(s: GameState, npc: NpcId): [string, string] {
   if (l.nightRefused?.day !== s.day) l.nightRefused = { day: s.day, ids: [] };
   if (!l.nightRefused.ids.includes(npc)) l.nightRefused.ids.push(npc);
   return DATA.people[npc]?.night.refuse ?? ['……。', 'normal'];
+}
+
+/**
+ * 夜の話の終わりに足す、少し恋愛っぽい一言（本人の案 2026-11-30）。主人公と異性で、相手が独身の時だけ
+ * （独身かどうかは data/life.json の romance の有無で表す。既婚の人の話には romance を書かない）。
+ */
+export function nightRomance(s: GameState, npc: NpcId, story: NightStory | null): Line[] {
+  if (!story?.romance?.length) return [];
+  return s.hero.gender !== NPC_BY_ID[npc]?.gender ? story.romance : [];
 }
 
 export const nightLines = (npc: NpcId) => DATA.people[npc]!.night;
