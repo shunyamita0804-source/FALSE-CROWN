@@ -44,7 +44,7 @@ export function renderRelations(s: GameState, rerender: () => void, side: RelSid
   if (side === 'map') return renderMap(s);
   if (side === 'allies') return renderAllies(s);
   const rows = relationRows(s, view.sort, view.filter);
-  const hb = (label: string, on: boolean, fn: () => void, mark: string) => h('button', { class: `rl-hbtn${on ? ' on' : ''}`, type: 'button', 'aria-pressed': String(on), onclick: () => { Sound.se('page'); fn(); rerender(); } }, label, h('i', null, mark));
+  const hb = (label: string, on: boolean, fn: () => void, mark: string) => h('button', { class: `rl-hbtn${on ? ' on' : ''}`, type: 'button', 'aria-pressed': String(on), onclick: () => { Sound.se('page'); fn(); rerender(); } }, label, h('i', null, mark === '▼' ? (day12('sort_desc', 'rl-sort', '▼') ?? mark) : mark));
   const head = h('div', { class: 'rl-row rl-head', role: 'row' },
     hb(t('rel.col.person'), view.sort === 'name', () => (view.sort = 'name'), view.sort === 'name' ? '▼' : ''),
     hb(t('rel.col.step'), view.sort === 'step', () => (view.sort = 'step'), view.sort === 'step' ? '▼' : ''),
@@ -68,8 +68,8 @@ function renderAllies(s: GameState): Child[] {
   const groups = knownAlliances(s);
   const card = (g: KnownAlliance) => {
     const col = g.color >= 0 ? ALLY_COLORS[g.color] : '#8a8fa3';
-    return h('div', { class: `al-card${g.sure ? '' : ' rumor'}`, style: `--al:${col}` },
-      h('div', { class: 'al-head' }, h('i', { class: 'al-dot' }), h('b', null, t(g.mine ? 'rel.al.mine' : g.sure ? 'rel.al.sure' : 'rel.al.rumor')), h('span', { class: 'dim small' }, t('rel.al.since', { day: g.day }))),
+    return h('div', { class: `al-card${g.mine ? ' mine' : ''}${g.sure ? '' : ' rumor'}`, style: `--al:${col}` },
+      h('div', { class: 'al-head' }, (g.color >= 0 ? day12(`alliance_dot_${g.color + 1}`, 'al-dot-img') : null) ?? h('i', { class: 'al-dot' }), h('b', null, t(g.mine ? 'rel.al.mine' : g.sure ? 'rel.al.sure' : 'rel.al.rumor')), h('span', { class: 'dim small' }, t('rel.al.since', { day: g.day }))),
       h('div', { class: 'al-people' }, ...g.members.map((m) => h('button', { class: `al-p${s.actors[m]?.alive ? '' : ' out'}`, type: 'button', onclick: () => { if (m === 'hero') return; Sound.se('page'); openRelationDetail(s, m as NpcId); } }, face(m), h('span', null, m === 'hero' ? t('pf.you') : shortName(s, m))))));
   };
   return [

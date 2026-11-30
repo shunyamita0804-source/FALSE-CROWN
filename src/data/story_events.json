@@ -614,7 +614,7 @@
       "lines": [
         {
           "speaker": "npc_02_kanzaki",
-          "text": "私の署名が残っていたか。あのモデルがこんな形で使われるとは思わなかった。"
+          "text": "僕の署名が残っていたか。あのモデルが、こんな形で使われるとは思わなかった。"
         }
       ],
       "requiresActiveSpeaker": true,
@@ -631,7 +631,7 @@
       "lines": [
         {
           "speaker": "npc_03_kurose",
-          "text": "条件を曖昧にした約束は、約束した側にも責任があるわ。"
+          "text": "誰かが不利だからって、見捨てる理由にはならないですよね。"
         }
       ],
       "requiresActiveSpeaker": true,
@@ -647,7 +647,7 @@
       "lines": [
         {
           "speaker": "npc_03_kurose",
-          "text": "依頼人がいるの。ここで何が行われたかを、証拠として持ち帰りたい。"
+          "text": "広告の契約書……私の名前、ありました？ あの会社が主催者とつながってたなんて、知らなかったんです。"
         }
       ],
       "requiresActiveSpeaker": true,
@@ -763,7 +763,7 @@
       "lines": [
         {
           "speaker": "npc_07_tachibana",
-          "text": "誰かが不利だからといって、見捨てる理由にはならないわ。"
+          "text": "条件をあいまいにした約束はさ、あとで必ず揉めるんだよ。"
         }
       ],
       "requiresActiveSpeaker": true,
@@ -779,7 +779,7 @@
       "lines": [
         {
           "speaker": "npc_07_tachibana",
-          "text": "以前担当した患者の記録が、ここにつながっていたの。個人情報は明かせないけれど。"
+          "text": "名簿に、あいつの名前があったんだな。……やっぱり、ここに来てたのか。"
         }
       ],
       "requiresActiveSpeaker": true,

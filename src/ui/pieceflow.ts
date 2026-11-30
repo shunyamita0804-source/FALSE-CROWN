@@ -11,7 +11,7 @@ import { G } from '../app/game';
 import { shortName } from '../core/state';
 import type { CharId } from '../data/characters';
 import { t } from '../i18n/i18n';
-import { day12, face, icon } from './art';
+import { day12, face, icon, stepButton } from './art';
 import { button, closeLayer, h, openLayer, panel, type Layer } from './dom';
 
 export interface PieceAsk {
@@ -58,7 +58,7 @@ export function pieceDialog(o: PieceAsk): Promise<{ n: number; dueDay?: number }
         person(o.from, balFrom),
         h('div', { class: 'pf-mid' },
           h('div', { class: 'pf-arrow' }, day12('piece_particle', 'pf-piece') ?? icon('piece_gold', 'pf-piece'), h('i', null, '→')),
-          h('div', { class: 'stepper pf-step' }, button('−', () => set(-1), { small: true, cls: 'pf-pm' }), num, button('＋', () => set(1), { small: true, cls: 'pf-pm' })),
+          h('div', { class: 'stepper pf-step' }, stepButton('minus', () => set(-1), { cls: 'pf-pm' }), num, stepButton('plus', () => set(1), { cls: 'pf-pm' })),
           h('small', { class: 'dim' }, t('pf.range', { min: o.min, max: o.max }))),
         person(o.to, balTo)),
       o.dueDays?.length ? h('div', { class: 'pf-dueBox' }, h('small', null, t('pf.due')), dueRow) : null,

@@ -2,12 +2,12 @@
   "note": "参加者の知名度と、自己紹介の時の周りの反応（本人の依頼 2026-11-30）。fame は famous（有名）・known（少し有名）・none（無名）。tag は名札に出る肩書きの補足（無名は出さない）。reactions は『その人の自己紹介の後に、by の人が言うひと言』。by がその周にいない時は使わない（顔ぶれが変わっても成り立つ）。決まった反応が無い有名人には、その場の誰かが generic の文から 1 つ言う（known は半分の確率）。反応は字幕だけで声は無い。表示だけで、関係の数値や勝敗には使わない。",
   "rules": { "maxReactions": 2, "knownGenericChance": 0.5 },
   "people": {
-    "npc_02_kanzaki": { "fame": "none" },
-    "npc_03_kurose": { "fame": "known", "tag": "大きな裁判で名の知れた弁護士" },
+    "npc_02_kanzaki": { "fame": "known", "tag": "フィールズ賞候補と噂される数学者" },
+    "npc_03_kurose": { "fame": "famous", "tag": "雑誌の表紙と配信で人気のモデル" },
     "npc_04_mido": { "fame": "known", "tag": "経済誌の表紙を飾る経営者" },
     "npc_05_shiraishi": { "fame": "none" },
     "npc_06_kiryu": { "fame": "famous", "tag": "世界大会を制したプロゲーマー" },
-    "npc_07_tachibana": { "fame": "none" },
+    "npc_07_tachibana": { "fame": "known", "tag": "ひと昔前に一発当てたピン芸人" },
     "npc_08_dojima": { "fame": "known", "tag": "未解決事件で新聞に載った元刑事" },
     "npc_09_asahina": { "fame": "none" },
     "npc_10_kujo": { "fame": "known", "tag": "裏の賭場で名の通った勝負師" },
@@ -26,21 +26,31 @@
       { "by": "npc_06_kiryu", "text": "うわ、テレビで見たまんまだ。" }
     ],
     "npc_04_mido": [
-      { "by": "npc_03_kurose", "text": "御社の訴訟、相手側の席から拝見しました。" },
+      { "by": "npc_07_tachibana", "text": "社長さんだ！ 今度うちの事務所、営業させてくださいよ。" },
       { "by": "npc_10_kujo", "text": "金の匂いがする男が来たな。" }
     ],
     "npc_03_kurose": [
-      { "by": "npc_04_mido", "text": "あの時の弁護士か……厄介な相手が来たものだ。" }
+      { "by": "npc_09_asahina", "text": "えっ、{short:npc_03_kurose}ちゃん！？ 毎日配信見てます！" },
+      { "by": "npc_06_kiryu", "text": "前にコラボ配信したよな。久しぶり。" },
+      { "by": "npc_11_kisaragi", "text": "撮影所で何度か会ったわね。元気そうでよかった。" }
+    ],
+    "npc_07_tachibana": [
+      { "by": "npc_11_kisaragi", "text": "バラエティで一緒になったわね。あの時は見事にすべってたけど。" },
+      { "by": "npc_09_asahina", "text": "あ、あのギャグの人だ！ 小学生の時、みんなまねしてました！" }
+    ],
+    "npc_02_kanzaki": [
+      { "by": "npc_12_kuze", "text": "君の論文は読んだよ。あの証明は見事だった。" },
+      { "by": "npc_05_shiraishi", "text": "天才って、本当に表情が動かないんですね……。" }
     ],
     "npc_08_dojima": [
       { "by": "npc_10_kujo", "text": "……刑事さんか。昔、世話になったな。" },
-      { "by": "npc_03_kurose", "text": "あの事件の担当だった方ですね。記事で読みました。" }
+      { "by": "npc_07_tachibana", "text": "刑事さん！？ ……いや、俺は何もやってないっすよ！" }
     ],
     "npc_10_kujo": [
       { "by": "npc_08_dojima", "text": "その顔、裏の賭場の噂で聞いたことがある。" }
     ],
     "npc_12_kuze": [
-      { "by": "npc_02_kanzaki", "text": "先生の論文、学生の頃に読みました。" },
+      { "by": "npc_02_kanzaki", "text": "先生の論文は、学生の頃に読みました。" },
       { "by": "npc_05_shiraishi", "text": "あの先生が、どうしてこんな所に……？" }
     ]
   },

@@ -151,7 +151,7 @@
       "id": "npc_02_kanzaki.main_win.01",
       "npcId": "npc_02_kanzaki",
       "event": "main_win",
-      "text": "想定した範囲内の結果だ。",
+      "text": "証明終わり。想定の範囲内だ。",
       "condition": {}
     },
     {
@@ -221,7 +221,7 @@
       "id": "npc_02_kanzaki.secret.01",
       "npcId": "npc_02_kanzaki",
       "event": "secret",
-      "text": "この大会の数理モデルに、僕は関わったことがある。目的のすべてを知っていたわけではない。",
+      "text": "この大会の採点の数理モデル。あれを組んだのは、僕だ。何に使われるかまでは、知らされていなかった。",
       "condition": {
         "secretUnlocked": true
       }
@@ -230,7 +230,7 @@
       "id": "npc_02_kanzaki.npc_trade.01",
       "npcId": "npc_02_kanzaki",
       "event": "npc_trade",
-      "text": "条件が一致するなら、あなたとも取引できる。",
+      "text": "条件が一致するなら、君とも取引できる。",
       "condition": {}
     },
     {
@@ -346,133 +346,133 @@
       "id": "npc_03_kurose.greeting.01",
       "npcId": "npc_03_kurose",
       "event": "greeting",
-      "text": "まず条件を確認しましょう。",
+      "text": "おはようございます！ 今日も一日、がんばりましょうね。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.greeting.02",
       "npcId": "npc_03_kurose",
       "event": "greeting",
-      "text": "不明点はそのままにしない方がいいわ。",
+      "text": "あ、来てくれたんですね。えへへ、うれしいです。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.alliance_offer.01",
       "npcId": "npc_03_kurose",
       "event": "alliance_offer",
-      "text": "互いに守る範囲を明確にした同盟なら歓迎よ。",
+      "text": "誰かを置いていかない作戦なら、一緒に組みたいです！",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.alliance_offer.02",
       "npcId": "npc_03_kurose",
       "event": "alliance_offer",
-      "text": "期間を決めて協力しませんか。",
+      "text": "二人なら、きっと心強いですよね。組みませんか？",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.accept.01",
       "npcId": "npc_03_kurose",
       "event": "accept",
-      "text": "その条件で合意します。",
+      "text": "はい、任せてください！ 約束ですよ。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.accept.02",
       "npcId": "npc_03_kurose",
       "event": "accept",
-      "text": "確認したわ。約束は守る。",
+      "text": "その条件なら大丈夫です。一緒にがんばりましょう。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.reject_price.01",
       "npcId": "npc_03_kurose",
       "event": "reject_price",
-      "text": "対価と責任が釣り合っていないわ。",
+      "text": "ごめんなさい、それだと私には少し重すぎます。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.reject_price.02",
       "npcId": "npc_03_kurose",
       "event": "reject_price",
-      "text": "この条件では署名できないわね。",
+      "text": "もう少しだけ、やさしい条件になりませんか？",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.reject_principle.01",
       "npcId": "npc_03_kurose",
       "event": "reject_principle",
-      "text": "先約があるの。曖昧な条件も受けられない。",
+      "text": "仲間を裏切るのは、絶対にいやです。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.reject_principle.02",
       "npcId": "npc_03_kurose",
       "event": "reject_principle",
-      "text": "その依頼は私の原則に反するわ。",
+      "text": "ピースをいくら積まれても、誰かを落とすお手伝いはしません。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.counter.01",
       "npcId": "npc_03_kurose",
       "event": "counter",
-      "text": "成功の定義を具体的にしましょう。",
+      "text": "困っている人も守れるように、条件を変えませんか？",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.counter.02",
       "npcId": "npc_03_kurose",
       "event": "counter",
-      "text": "期限と支払い条件を明記して。",
+      "text": "お礼より、どう協力するかを一緒に決めたいです。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.info_offer.01",
       "npcId": "npc_03_kurose",
       "event": "info_offer",
-      "text": "証言の出所まで含めて伝えられるわ。",
+      "text": "ちょっと気づいたことがあるんです。聞きます？",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.info_offer.02",
       "npcId": "npc_03_kurose",
       "event": "info_offer",
-      "text": "情報にも責任が伴うのよ。",
+      "text": "人の顔色を見るのは得意なんです。役に立つかも。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.trust_high.01",
       "npcId": "npc_03_kurose",
       "event": "trust_high",
-      "text": "あなたなら条件を守ると期待しているわ。",
+      "text": "あなたとなら、なんでも話せる気がします。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.trust_high.02",
       "npcId": "npc_03_kurose",
       "event": "trust_high",
-      "text": "ここだけの話をしてもよさそうね。",
+      "text": "いつも助けてくれて、ありがとうございます。えへへ。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.trust_low.01",
       "npcId": "npc_03_kurose",
       "event": "trust_low",
-      "text": "まずは行動で信用を示して。",
+      "text": "うーん……まだ、ちょっと分からないです。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.trust_low.02",
       "npcId": "npc_03_kurose",
       "event": "trust_low",
-      "text": "口頭の保証だけでは足りないわ。",
+      "text": "もう少し、お話ししてから決めてもいいですか？",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.betrayal_observed.01",
       "npcId": "npc_03_kurose",
       "event": "betrayal_observed",
-      "text": "約束違反を確認しました。釈明を聞くわ。",
+      "text": "……信じてたのに。どうしてですか？",
       "condition": {
         "observedBreach": true
       }
@@ -481,7 +481,7 @@
       "id": "npc_03_kurose.betrayal_observed.02",
       "npcId": "npc_03_kurose",
       "event": "betrayal_observed",
-      "text": "次の交渉では条件を見直させてもらう。",
+      "text": "約束、守ってくれなかったんですね。……忘れませんから。",
       "condition": {
         "observedBreach": true
       }
@@ -490,77 +490,77 @@
       "id": "npc_03_kurose.main_win.01",
       "npcId": "npc_03_kurose",
       "event": "main_win",
-      "text": "合意を守った結果ね。",
+      "text": "えへへ、勝っちゃいました！ みんなは大丈夫かな。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.main_win.02",
       "npcId": "npc_03_kurose",
       "event": "main_win",
-      "text": "結果には納得しているわ。",
+      "text": "協力してくれた人のおかげです。ありがとうございます！",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.main_low.01",
       "npcId": "npc_03_kurose",
       "event": "main_low",
-      "text": "不利な立場でも、選択肢は残っている。",
+      "text": "むぅ……でも、まだ終わってませんから。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.main_low.02",
       "npcId": "npc_03_kurose",
       "event": "main_low",
-      "text": "次の規則を確認しましょう。",
+      "text": "撮影で何十回も撮り直したこと、あるんです。次で取り返します。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.prison_before.01",
       "npcId": "npc_03_kurose",
       "event": "prison_before",
-      "text": "監獄でもルールはルールよ。",
+      "text": "こわいけど……笑顔は崩しません。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.prison_before.02",
       "npcId": "npc_03_kurose",
       "event": "prison_before",
-      "text": "例外の有無をまず確認するわ。",
+      "text": "落ち着いて、一つずつ。大丈夫、大丈夫。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.prison_survive.01",
       "npcId": "npc_03_kurose",
       "event": "prison_survive",
-      "text": "まだ終わりじゃない。",
+      "text": "よかった……まだ、ここにいられます。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.prison_survive.02",
       "npcId": "npc_03_kurose",
       "event": "prison_survive",
-      "text": "生き残った以上、責任も果たすわ。",
+      "text": "私は残れたけど、ほかの人のことが心配です。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.eliminated.01",
       "npcId": "npc_03_kurose",
       "event": "eliminated",
-      "text": "ここで終わるのね。",
+      "text": "ここで終わりなんですね……。でも、最後まで笑顔でいます。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.eliminated.02",
       "npcId": "npc_03_kurose",
       "event": "eliminated",
-      "text": "いい勝負だったわ。あとは任せる。",
+      "text": "最後まで、がんばってくださいね。応援してます！",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.secret.01",
       "npcId": "npc_03_kurose",
       "event": "secret",
-      "text": "私は過去の実験の被害者から依頼を受けているの。ここへ来たのは賞金だけが理由ではないわ。",
+      "text": "実は私、この大会の主催者がお金を出している会社の広告モデルをしていたんです。招待状が届いたのも、たぶんそのせい。……でも、何も知らされていませんでした。本当です。",
       "condition": {
         "secretUnlocked": true
       }
@@ -569,28 +569,28 @@
       "id": "npc_03_kurose.npc_trade.01",
       "npcId": "npc_03_kurose",
       "event": "npc_trade",
-      "text": "条件を言葉にしましょう。認識の違いを防ぎたい。",
+      "text": "お互いに無理のない約束にしましょうね。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.investigate.01",
       "npcId": "npc_03_kurose",
       "event": "investigate",
-      "text": "規則集を読み直してくるわ。",
+      "text": "ちょっと館の中、お散歩してきます！",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.loan_request.01",
       "npcId": "npc_03_kurose",
       "event": "loan_request",
-      "text": "返済期限を明示するなら借りたいわ。",
+      "text": "少しだけ、力を貸してもらえませんか？ ちゃんとお返しします。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.repay_refused.01",
       "npcId": "npc_03_kurose",
       "event": "repay_refused",
-      "text": "期日を過ぎたわ。約束をどうするつもり？",
+      "text": "返してくれる約束でしたよね？ 何かあったんですか？",
       "condition": {
         "paymentOverdueObserved": true
       }
@@ -599,14 +599,14 @@
       "id": "npc_03_kurose.gift_received.01",
       "npcId": "npc_03_kurose",
       "event": "gift_received",
-      "text": "ありがとう。好意として受け取るわ。",
+      "text": "わあ、ありがとうございます！ 大事にしますね。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.promise_fulfilled.01",
       "npcId": "npc_03_kurose",
       "event": "promise_fulfilled",
-      "text": "履行を確認したわ。信用に値する行動ね。",
+      "text": "約束、守ってくれたんですね。うれしいです！",
       "condition": {
         "observedFulfillment": true
       }
@@ -615,70 +615,70 @@
       "id": "npc_03_kurose.report_received.01",
       "npcId": "npc_03_kurose",
       "event": "report_received",
-      "text": "その資料、出所はどこ？",
+      "text": "本人のお話も聞いてから、決めたいです。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.plan_request.01",
       "npcId": "npc_03_kurose",
       "event": "plan_request",
-      "text": "協力の内容を一つずつ確認させて。",
+      "text": "誰も傷つかない方法って、ありますか？",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.success_payment.01",
       "npcId": "npc_03_kurose",
       "event": "success_payment",
-      "text": "条件が満たされたわ。こちらの義務を果たします。",
+      "text": "約束のお礼です。受け取ってください！",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.day_end.01",
       "npcId": "npc_03_kurose",
       "event": "day_end",
-      "text": "今日は契約を整理してから休むわ。",
+      "text": "今日もおつかれさまでした。ちゃんと寝てくださいね。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.final_before.01",
       "npcId": "npc_03_kurose",
       "event": "final_before",
-      "text": "公平な決着を期待するわ。",
+      "text": "最後まで、お互い悔いのないようにしましょうね。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.subgame_invite.01",
       "npcId": "npc_03_kurose",
       "event": "subgame_invite",
-      "text": "短い勝負で気分を変えましょうか。",
+      "text": "ちょっと息抜きしませんか？ 短いゲームでも。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.hidden_invite.01",
       "npcId": "npc_03_kurose",
       "event": "hidden_invite",
-      "text": "入場条件を確認してから進みましょう。",
+      "text": "危なくないなら、一緒に行きます！",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.info_uncertain.01",
       "npcId": "npc_03_kurose",
       "event": "info_uncertain",
-      "text": "裏付けが取れるまでは断定できないわ。",
+      "text": "まだ本当かどうか、分からないんですね。",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.exit.01",
       "npcId": "npc_03_kurose",
       "event": "exit",
-      "text": "失礼するわね。",
+      "text": "またお話ししましょうね！",
       "condition": {}
     },
     {
       "id": "npc_03_kurose.timeout.01",
       "npcId": "npc_03_kurose",
       "event": "timeout",
-      "text": "時間ね。未合意の条件は取り下げましょう。",
+      "text": "あ、時間ですね。行きましょう！",
       "condition": {}
     },
     {
@@ -1702,133 +1702,133 @@
       "id": "npc_07_tachibana.greeting.01",
       "npcId": "npc_07_tachibana",
       "event": "greeting",
-      "text": "具合は大丈夫ですか？",
+      "text": "おはよう！ 今日も一日、よろしく頼むよ！",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.greeting.02",
       "npcId": "npc_07_tachibana",
       "event": "greeting",
-      "text": "無理はしないでくださいね。",
+      "text": "お、いい顔してるね。ネタになりそうな話ある？",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.alliance_offer.01",
       "npcId": "npc_07_tachibana",
       "event": "alliance_offer",
-      "text": "誰かを犠牲にせず協力できるなら、ぜひ。",
+      "text": "お互いに守るところを決めとこう。それなら気持ちよく組める。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.alliance_offer.02",
       "npcId": "npc_07_tachibana",
       "event": "alliance_offer",
-      "text": "助け合える方法を考えませんか。",
+      "text": "期間を決めてコンビ組まない？ 解散の時もきれいにいこう。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.accept.01",
       "npcId": "npc_07_tachibana",
       "event": "accept",
-      "text": "分かりました。協力しますね。",
+      "text": "よし、乗った！ 決まりだ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.accept.02",
       "npcId": "npc_07_tachibana",
       "event": "accept",
-      "text": "その条件なら安心して引き受けられます。",
+      "text": "了解。芸人の約束は、ギャラより重いんだ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.reject_price.01",
       "npcId": "npc_07_tachibana",
       "event": "reject_price",
-      "text": "私には少し負担が大きいようです。",
+      "text": "いやー、その額じゃ割に合わないって。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.reject_price.02",
       "npcId": "npc_07_tachibana",
       "event": "reject_price",
-      "text": "もう少し無理のない条件にできませんか。",
+      "text": "もうひと声！ ……って言いたいところだな。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.reject_principle.01",
       "npcId": "npc_07_tachibana",
       "event": "reject_principle",
-      "text": "仲間を裏切るつもりはありません。",
+      "text": "悪い、先に約束した相手がいるんだ。そっちは裏切れない。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.reject_principle.02",
       "npcId": "npc_07_tachibana",
       "event": "reject_principle",
-      "text": "いくら積まれても、誰かを陥れることはしません。",
+      "text": "それは笑えない話だな。勘弁してくれ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.counter.01",
       "npcId": "npc_07_tachibana",
       "event": "counter",
-      "text": "困っている方も守れる条件にしましょう。",
+      "text": "「成功」ってどこまでのこと？ そこ決めとかないと、あとで揉めるよ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.counter.02",
       "npcId": "npc_07_tachibana",
       "event": "counter",
-      "text": "報酬より、協力の方法を相談したいです。",
+      "text": "ギャラは前払いでどう？ 芸人の鉄則なんだ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.info_offer.01",
       "npcId": "npc_07_tachibana",
       "event": "info_offer",
-      "text": "知っていることならお話しできます。",
+      "text": "ちょっと耳寄りな話があるんだけど、聞く？",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.info_offer.02",
       "npcId": "npc_07_tachibana",
       "event": "info_offer",
-      "text": "役に立つ情報があれば共有しますね。",
+      "text": "楽屋の噂話は得意でね。ここでも色々聞こえてくるよ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.trust_high.01",
       "npcId": "npc_07_tachibana",
       "event": "trust_high",
-      "text": "あなたとなら安心して話せます。",
+      "text": "あんたとなら、いいコンビになれそうだ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.trust_high.02",
       "npcId": "npc_07_tachibana",
       "event": "trust_high",
-      "text": "いつも助けてくださってありがとう。",
+      "text": "ここだけの話、してもいい？",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.trust_low.01",
       "npcId": "npc_07_tachibana",
       "event": "trust_low",
-      "text": "まだ判断するには早いと思います。",
+      "text": "まずは一回、約束守ってみせてよ。話はそれから。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.trust_low.02",
       "npcId": "npc_07_tachibana",
       "event": "trust_low",
-      "text": "もう少しお話を聞かせてください。",
+      "text": "口だけなら、俺の方がうまいんだよなあ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.betrayal_observed.01",
       "npcId": "npc_07_tachibana",
       "event": "betrayal_observed",
-      "text": "信じていたのですが……残念です。",
+      "text": "……そういうオチか。言い訳くらいは聞くよ。",
       "condition": {
         "observedBreach": true
       }
@@ -1837,7 +1837,7 @@
       "id": "npc_07_tachibana.betrayal_observed.02",
       "npcId": "npc_07_tachibana",
       "event": "betrayal_observed",
-      "text": "約束を破った理由を教えてください。",
+      "text": "次の交渉は、条件を見直させてもらうからな。",
       "condition": {
         "observedBreach": true
       }
@@ -1846,77 +1846,77 @@
       "id": "npc_07_tachibana.main_win.01",
       "npcId": "npc_07_tachibana",
       "event": "main_win",
-      "text": "みんな無事だといいのですが。",
+      "text": "見たか！ 今日の主役は俺だ！",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.main_win.02",
       "npcId": "npc_07_tachibana",
       "event": "main_win",
-      "text": "協力してくださった方のおかげです。",
+      "text": "みんなで決めたとおりにやったら、ちゃんとウケたな。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.main_low.01",
       "npcId": "npc_07_tachibana",
       "event": "main_low",
-      "text": "まだ諦める必要はありません。",
+      "text": "すべった時ほど、次のネタは光るんだよ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.main_low.02",
       "npcId": "npc_07_tachibana",
       "event": "main_low",
-      "text": "誰も傷つかずに済めばいいのに。",
+      "text": "次のルール、しっかり聞いとこう。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.prison_before.01",
       "npcId": "npc_07_tachibana",
       "event": "prison_before",
-      "text": "落ち着いて。目の前の問題に集中しましょう。",
+      "text": "監獄でも、ルールはルール。ちゃんと聞いとかないとな。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.prison_before.02",
       "npcId": "npc_07_tachibana",
       "event": "prison_before",
-      "text": "できることを一つずつ考えます。",
+      "text": "ここが正念場だ。……緊張で腹が痛い。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.prison_survive.01",
       "npcId": "npc_07_tachibana",
       "event": "prison_survive",
-      "text": "生き残れたことに感謝します。",
+      "text": "まだ終わってない。ここからが本番だ！",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.prison_survive.02",
       "npcId": "npc_07_tachibana",
       "event": "prison_survive",
-      "text": "他の方のことが心配です。",
+      "text": "残った以上、みんなの分まで笑わせないとな。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.eliminated.01",
       "npcId": "npc_07_tachibana",
       "event": "eliminated",
-      "text": "負けてしまいました。皆さん、頑張ってくださいね。",
+      "text": "ここで退場か……。最後くらい、笑って去らせてもらうよ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.eliminated.02",
       "npcId": "npc_07_tachibana",
       "event": "eliminated",
-      "text": "最後まで、あなたらしくいてください。",
+      "text": "いい舞台だった。あとは任せたよ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.secret.01",
       "npcId": "npc_07_tachibana",
       "event": "secret",
-      "text": "以前、この施設の実験に関係する患者さんを担当しました。あの方が経験したことを忘れられません。",
+      "text": "昔の相方がさ、何年か前の大会に出たまま帰ってこなかったんだ。連絡もない。……俺がここに来たのは、あいつを探すためなんだよ。",
       "condition": {
         "secretUnlocked": true
       }
@@ -1925,28 +1925,28 @@
       "id": "npc_07_tachibana.npc_trade.01",
       "npcId": "npc_07_tachibana",
       "event": "npc_trade",
-      "text": "お互いに無理のない取り決めをしましょう。",
+      "text": "条件は口に出して決めとこう。言った言わないは、もめるからね。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.investigate.01",
       "npcId": "npc_07_tachibana",
       "event": "investigate",
-      "text": "少し館内を歩いてきますね。",
+      "text": "ちょっと館の中、ネタ探しに歩いてくるわ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.loan_request.01",
       "npcId": "npc_07_tachibana",
       "event": "loan_request",
-      "text": "少し力を貸していただけませんか。期限までにお返しします。",
+      "text": "悪い、少し貸してくれない？ 返す日はちゃんと決めるから。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.repay_refused.01",
       "npcId": "npc_07_tachibana",
       "event": "repay_refused",
-      "text": "お返しいただく約束でしたね。何か事情があるのですか？",
+      "text": "約束の日、過ぎてるよ？ どうするつもり？",
       "condition": {
         "paymentOverdueObserved": true
       }
@@ -1955,14 +1955,14 @@
       "id": "npc_07_tachibana.gift_received.01",
       "npcId": "npc_07_tachibana",
       "event": "gift_received",
-      "text": "ありがとうございます。大切に使います。",
+      "text": "いいの！？ ありがとう、恩に着るよ！",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.promise_fulfilled.01",
       "npcId": "npc_07_tachibana",
       "event": "promise_fulfilled",
-      "text": "約束を守ってくださって、安心しました。",
+      "text": "約束どおりだ。あんた、信用できるね。",
       "condition": {
         "observedFulfillment": true
       }
@@ -1971,70 +1971,70 @@
       "id": "npc_07_tachibana.report_received.01",
       "npcId": "npc_07_tachibana",
       "event": "report_received",
-      "text": "本人の話も聞いてから考えたいです。",
+      "text": "その話、どこで聞いたの？ 出どころは大事だよ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.plan_request.01",
       "npcId": "npc_07_tachibana",
       "event": "plan_request",
-      "text": "どなたも危険にさらさない方法はありますか？",
+      "text": "で、誰が何をやる？ 段取りを一個ずつ決めよう。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.success_payment.01",
       "npcId": "npc_07_tachibana",
       "event": "success_payment",
-      "text": "約束していたお礼です。受け取ってください。",
+      "text": "条件どおりだな。約束の分、ちゃんと払うよ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.day_end.01",
       "npcId": "npc_07_tachibana",
       "event": "day_end",
-      "text": "今夜はゆっくり休みましょう。",
+      "text": "今日の取り決め、頭の中で整理してから寝るわ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.final_before.01",
       "npcId": "npc_07_tachibana",
       "event": "final_before",
-      "text": "お互い、悔いのない勝負にしましょうね。",
+      "text": "最後の舞台だ。きれいに決着つけよう。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.subgame_invite.01",
       "npcId": "npc_07_tachibana",
       "event": "subgame_invite",
-      "text": "少し息抜きしませんか？",
+      "text": "気分転換に、ちょっと一勝負しない？",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.hidden_invite.01",
       "npcId": "npc_07_tachibana",
       "event": "hidden_invite",
-      "text": "安全を確認できるなら同行します。",
+      "text": "入っていい条件を確かめてから行こう。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.info_uncertain.01",
       "npcId": "npc_07_tachibana",
       "event": "info_uncertain",
-      "text": "まだ確かなことではないのですね。",
+      "text": "裏が取れるまでは、話半分で聞いとくよ。",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.exit.01",
       "npcId": "npc_07_tachibana",
       "event": "exit",
-      "text": "またお話ししましょう。",
+      "text": "じゃ、また後で！",
       "condition": {}
     },
     {
       "id": "npc_07_tachibana.timeout.01",
       "npcId": "npc_07_tachibana",
       "event": "timeout",
-      "text": "時間ですね。行きましょう。",
+      "text": "時間だ。決まらなかった話は、いったん白紙ね。",
       "condition": {}
     },
     {

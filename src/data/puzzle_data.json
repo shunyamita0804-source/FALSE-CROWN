@@ -333,8 +333,8 @@
       {
         "id": "E02",
         "personId": "npc_02_kanzaki",
-        "subject": "神崎",
-        "text": "意思決定モデルの旧版に神崎怜の署名。",
+        "subject": "ユリウス",
+        "text": "採点の数理モデルの旧版にユリウスの署名。",
         "backupRoom": "maps/b2/records_vault.png",
         "backupDay": 8,
         "backupInteraction": "index_E02",
@@ -344,8 +344,8 @@
       {
         "id": "E03",
         "personId": "npc_03_kurose",
-        "subject": "黒瀬",
-        "text": "実験被害者から黒瀬美琴への調査委任状。",
+        "subject": "ココ",
+        "text": "主催者の出資先の広告契約書にココのサイン。",
         "backupRoom": "maps/b2/records_vault.png",
         "backupDay": 8,
         "backupInteraction": "index_E03",
@@ -388,8 +388,8 @@
       {
         "id": "E07",
         "personId": "npc_07_tachibana",
-        "subject": "橘",
-        "text": "匿名化された診療引継ぎ書に橘香織の担当記録。",
+        "subject": "ダニー",
+        "text": "過去の大会の参加者名簿にダニーの元相方の名前。",
         "backupRoom": "maps/b2/records_vault.png",
         "backupDay": 8,
         "backupInteraction": "index_E07",

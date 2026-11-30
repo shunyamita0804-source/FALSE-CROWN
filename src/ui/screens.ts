@@ -405,7 +405,7 @@ export function openMenu(initial: Tab = 'status'): void {
     // 説明文は「？」を押した時だけ出す（一覧を広く見せる。本人の要望 2026-11-30）
     const notes = [...body.querySelectorAll<HTMLElement>('.nb-note')];
     for (const n of notes) n.classList.toggle('open', helpOpen);
-    if (notes.length) subs.append(h('div', { class: 'spacer' }), h('button', { class: `nb-sub nb-help${helpOpen ? ' on' : ''}`, type: 'button', 'aria-pressed': String(helpOpen), 'aria-label': t('nb.help'), onclick: () => { helpOpen = !helpOpen; Sound.se('page'); render(); } }, '？'));
+    if (notes.length) subs.append(h('div', { class: 'spacer' }), h('button', { class: `nb-sub nb-help${helpOpen ? ' on' : ''}`, type: 'button', 'aria-pressed': String(helpOpen), 'aria-label': t('nb.help'), onclick: () => { helpOpen = !helpOpen; Sound.se('page'); render(); } }, day12('help_button', 'nb-help-ic') ?? '？'));
     subs.style.display = list.length > 1 || notes.length ? '' : 'none';
   };
   let helpOpen = false;
@@ -527,7 +527,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
       if (!d) return [h('div', { class: 'dim' }, t('history.none'))];
       const nm = (id: string) => (id === 'hero' ? t('pf.you') : shortName(s, id as CharId));
       const games = d.games.map((g) => h('div', { class: `hs-game ${g.kind}` },
-        h('div', { class: 'hs-ghead' }, h('span', { class: 'tag' }, t(`history.k.${g.kind}`)), h('b', null, MATCHES[g.id]?.name ?? g.id.toUpperCase()),
+        h('div', { class: 'hs-ghead' }, h('span', { class: `tag hs-kind k-${g.kind}` }, g.kind === 'asm' ? day12('record_kind_puzzle', 'hs-kic') : g.kind === 'main' ? day12('record_kind_main', 'hs-kic') : null, t(`history.k.${g.kind}`)), h('b', null, MATCHES[g.id]?.name ?? g.id.toUpperCase()),
           h('span', { class: 'hs-rank' }, g.rank ? t('history.rank', { n: g.rank, of: g.of }) : t('history.notIn'))),
         h('div', { class: 'hs-list' }, ...g.ranking.map((id, i) => h('span', { class: `hs-p${id === 'hero' ? ' me' : ''}` }, h('i', null, String(i + 1)), face(id as CharId, 'sm'), nm(id), g.scores?.[id] !== undefined ? h('small', { class: 'dim' }, ` ${g.scores[id]}`) : null)))));
       const extra: Child[] = [];

@@ -8,12 +8,12 @@ import { shortName } from '../core/state';
 import type { GameState } from '../core/types';
 import type { CharId } from '../data/characters';
 import { t } from '../i18n/i18n';
-import { icon } from './art';
+import { day12, icon } from './art';
 import { h, toast } from './dom';
 
-/** 真同盟の紋章（正式素材が届くまでの仮：既存の同盟の印を金の枠で囲む） */
+/** 真同盟の紋章（UI 第4便の true_ally_badge。無ければ既存の同盟の印） */
 export function trueAllyBadge(): HTMLElement {
-  return h('span', { class: 'ta-badge', title: t('ta.name') }, icon('alliance', 'ta-crest'), t('ta.name'));
+  return h('span', { class: 'ta-badge', title: t('ta.name') }, day12('true_ally_badge', 'ta-crest') ?? icon('alliance', 'ta-crest'), t('ta.name'));
 }
 
 /** 友好度の表示。compact は会話の上の帯用（短く） */
@@ -22,7 +22,7 @@ export function friendMeter(s: GameState, id: CharId, compact = false): HTMLElem
   const v = friendOf(s, id);
   const band = bandOf(v);
   return h('span', { class: `fr-meter b${band}${compact ? ' compact' : ''}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(v), title: t(`fr.band${band}`) },
-    h('small', null, t('fr.label')),
+    day12('icon_friend', 'fr-ic'), h('small', null, t('fr.label')),
     h('span', { class: 'fr-bar' }, h('i', { style: `width:${v}%` })),
     h('b', null, compact ? String(v) : t('fr.value', { n: v })),
     compact ? null : h('small', { class: 'fr-band' }, t(`fr.band${band}`)));
@@ -33,7 +33,7 @@ export function respectMeter(s: GameState, id: CharId, compact = false): HTMLEle
   const v = respectOf(s, id);
   const band = v >= 70 ? 2 : v >= 40 ? 1 : 0;
   return h('span', { class: `fr-meter rsp b${band}${compact ? ' compact' : ''}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(v), title: t(`rs.band${band}`) },
-    h('small', null, t('rs.label')),
+    day12('icon_respect', 'fr-ic'), h('small', null, t('rs.label')),
     h('span', { class: 'fr-bar' }, h('i', { style: `width:${v}%` })),
     h('b', null, compact ? String(v) : t('fr.value', { n: v })),
     compact ? null : h('small', { class: 'fr-band' }, t(`rs.band${band}`)));

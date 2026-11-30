@@ -14,7 +14,7 @@ import { t } from '../i18n/i18n';
 import { FRIEND, friendOf, isTrueAlly, respectOf } from '../core/friendship';
 import { relationRows } from '../core/relationview';
 import { NPC_IDS } from '../data/characters';
-import { face } from './art';
+import { day12, face } from './art';
 import { friendMeter, respectMeter } from './friendui';
 import { button, choose, closeLayer, h, openLayer, type Child, type Layer } from './dom';
 
@@ -104,7 +104,7 @@ function pick(note: string): Promise<CharId | null> {
       row.replaceChildren(
         h('div', { class: 'rs-col' }, h('small', null, t('rescue.toPrison')), h('div', { class: 'rs-faces' }, cands.map((id) =>
           h('button', { class: `rs-pick${sel === id ? ' on' : ''}${id === 'hero' ? ' me' : ''}`, type: 'button', 'aria-pressed': String(sel === id), onclick: () => { sel = id; Sound.se('select'); (use as HTMLButtonElement).disabled = false; draw(); } }, face(id), h('span', null, shortName(s, id)), meters(id))))),
-        h('div', { class: 'rs-arrow' }, sel ? '⇄' : '？'),
+        h('div', { class: 'rs-arrow' }, sel ? (day12('swap_arrow', 'rs-swap', '⇄') ?? '⇄') : '？'),
         h('div', { class: 'rs-col swap' }, h('small', null, t('rescue.swapWith')), h('div', { class: 'rs-faces' }, lowestLiving ? h('div', { class: 'rs-person fixed' }, face(lowestLiving), h('span', null, shortName(s, lowestLiving)), meters(lowestLiving)) : null)),
       );
       drawInfo();
@@ -134,8 +134,8 @@ function deltas(before: Snap): HTMLElement | null {
     if (!b || (a.f === b.f && a.r === b.r)) return [];
     const df = b.f - a.f, dr = b.r - a.r;
     return [h('div', { class: `rs-delta-row ${df + dr >= 0 ? 'up' : 'down'}` }, face(id as CharId), h('b', null, shortName(s, id as CharId)),
-      df ? h('span', { class: `rs-d ${df > 0 ? 'up' : 'down'}` }, t('rescue.dFriend', { from: a.f, to: b.f, d: sign(df) })) : null,
-      dr ? h('span', { class: `rs-d ${dr > 0 ? 'up' : 'down'}` }, t('rescue.dRespect', { from: a.r, to: b.r, d: sign(dr) })) : null)];
+      df ? h('span', { class: `rs-d ${df > 0 ? 'up' : 'down'}` }, day12(df > 0 ? 'delta_up' : 'delta_down', 'rs-dic'), t('rescue.dFriend', { from: a.f, to: b.f, d: sign(df) })) : null,
+      dr ? h('span', { class: `rs-d ${dr > 0 ? 'up' : 'down'}` }, day12(dr > 0 ? 'delta_up' : 'delta_down', 'rs-dic'), t('rescue.dRespect', { from: a.r, to: b.r, d: sign(dr) })) : null)];
   });
   return rows.length ? h('div', { class: 'rs-delta pop' }, h('small', null, t('rescue.deltaTitle')), ...rows) : null;
 }
@@ -149,7 +149,7 @@ function result(before: Snap): Promise<unknown> {
   return screen((close) => [
     used
       // 入れ替えの演出の右に、関係の変化を並べる（横画面で縦に積むと下の「次へ」が画面の外に出る）
-      ? h('div', { class: 'rs-top' }, h('div', { class: 'rs-effect pop' }, img('ui/v11/common/rescue_effect', 'rs-effect-img'), h('div', { class: 'rs-effect-in' }, person(r.swapped!, 'down'), h('span', { class: 'rs-arrow' }, '⇄'), person(r.target!, 'up'))), deltas(before))
+      ? h('div', { class: 'rs-top' }, h('div', { class: 'rs-effect pop' }, img('ui/v11/common/rescue_effect', 'rs-effect-img'), h('div', { class: 'rs-effect-in' }, person(r.swapped!, 'down'), h('span', { class: 'rs-arrow' }, day12('swap_arrow', 'rs-swap', '⇄') ?? '⇄'), person(r.target!, 'up'))), deltas(before))
       : h('div', { class: 'rs-head' }, img('ui/v11/common/rescue_medal_icon', 'rs-ic dim'), h('b', null, t('rescue.forgone', { name: shortName(s, r.holder) }))),
     used ? h('div', { class: 'rs-title' }, t('rescue.used', { holder: shortName(s, r.holder), target: shortName(s, r.target!), swapped: shortName(s, r.swapped!) })) : null,
     h('div', { class: 'rs-sub' }, t('rescue.final')),

@@ -10,6 +10,7 @@ import { NPC_BY_ID } from '../data/characters';
 import { abilityStep, luckStep, SHOWN_ABILITIES } from '../data/abilities';
 import { t } from '../i18n/i18n';
 import { h } from './dom';
+import { day12Url } from './art';
 import { negoParts, selfRows, SELF_RULE } from '../core/selfrecord';
 import type { Child } from './dom';
 
@@ -27,8 +28,13 @@ function radarSvg(rows: { key: string; step: number }[], luckMode: 'stat' | 'rec
     return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
   };
   const poly = (r: (i: number) => number) => rows.map((_, i) => pt(r(i), i).map((v) => v.toFixed(1)).join(',')).join(' ');
-  const grid = [1, 2, 3, 4, 5].map((k) => `<polygon points="${poly(() => (R * k) / 5)}" class="ab-grid"/>`).join('');
-  const axes = rows.map((r, i) => { const [x, y] = pt(R, i); const cls = r.step === 0 ? 'ab-grid ab-axis-none' : r.key === 'luck' && luckMode === 'record' ? 'ab-grid ab-axis-luck' : 'ab-grid'; return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="${cls}"/>`; }).join('');
+  // 目盛りの台座（UI 第4便 radar_base：6 軸・5 段、外周の半径は 360 px の画像で 160）。届いていれば目盛りと普通の軸は絵に任せる
+  const base = rows.length === 6 ? day12Url('radar_base') : null;
+  const k = R / 160;
+  const grid = base
+    ? `<image href="${base}" x="${(cx - 180 * k).toFixed(1)}" y="${(cy - 180 * k).toFixed(1)}" width="${(360 * k).toFixed(1)}" height="${(360 * k).toFixed(1)}" class="ab-base"/>`
+    : [1, 2, 3, 4, 5].map((k) => `<polygon points="${poly(() => (R * k) / 5)}" class="ab-grid"/>`).join('');
+  const axes = rows.map((r, i) => { const [x, y] = pt(R, i); const cls = r.step === 0 ? 'ab-grid ab-axis-none' : r.key === 'luck' && luckMode === 'record' ? 'ab-grid ab-axis-luck' : 'ab-grid'; if (base && cls === 'ab-grid') return ''; return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="${cls}"/>`; }).join('');
   // 形は評価のある軸だけで結ぶ（未評価の軸は中心を通さず飛ばす）。運〈記録〉は能力の形に入れず、別の印で示す
   const inShape = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.step > 0 && !(r.key === 'luck' && luckMode === 'record'));
   const shape = inShape.length >= 3 ? `<polygon points="${inShape.map(({ r, i }) => pt((R * r.step) / 5, i).map((v) => v.toFixed(1)).join(',')).join(' ')}" class="ab-shape"/>` : '';
