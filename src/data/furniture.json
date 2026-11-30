@@ -16531,7 +16531,7 @@
    "staff": [
     {
      "id": "reception_clerk",
-     "img": "characters/host_observer/stand",
+     "img": "characters/reception_clerk/stand",
      "feet": [
       640,
       340

@@ -2,7 +2,7 @@
 // - 4 室とも 1280×720 の背景 1 枚（縦に伸ばさない）、家具は rear／foreground と円卓・室名札だけ（全体の絵は描かない）
 // - ホールの扉から入り、ホールへ戻る。室名札（A 青・B 青緑・C 紫）
 // - 会議室：主人公が入口から 4 席それぞれへ歩いて座って立つ。NPC 4 人が座り 2 人が立つ（前後の重なり）。NPC 11 人の表示
-// - 受付室：受付係（host_observer の待機の絵）が受付台の rear と foreground の間。営業中／対応中／休止中の表示と操作
+// - 受付室：受付係（専用の待機の絵 reception_clerk）が受付台の rear と foreground の間。営業中／対応中／休止中の表示と操作
 //   待機 3 枠が埋まると主人公は並ばない。主人公が待機枠から順番が来て受付する
 // - 作戦時間（DAY1 M01）：組の会議室の扉を通って入ると相談メニュー。NPC が部屋に入って座る。閉じても部屋に残る。部屋を出ると相談から外れる
 // - HUD・行動ボタン・スティックが画面に収まる（ノッチの再現は IPHONE=1）
@@ -146,12 +146,12 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await page.waitForTimeout(1500);
   check('受付室：ゲームホールの上の扉から入り、下の中央の入口に出る', r1.ok && r1.room === 'reception' && r1.y === 8 && (r1.x === 9 || r1.x === 10), JSON.stringify(r1));
   let L = await layer();
-  const rp = L.filter((x) => x.key.includes('props/meeting/') || x.key.includes('host_observer') || x.key.includes('maps/'));
-  const clerk = L.find((x) => x.key === 'stand:host_observer');
+  const rp = L.filter((x) => x.key.includes('props/meeting/') || x.key.includes('reception_clerk') || x.key.includes('maps/'));
+  const clerk = L.find((x) => x.key === 'stand:reception_clerk');
   const rear = L.find((x) => x.key.endsWith('reception_counter_rear'));
   const fg = L.find((x) => x.key.endsWith('reception_counter_foreground'));
   check('受付室：背景 1 枚（1280×720）、受付台の rear と foreground、受付係（全体の絵は描かない）', rp.length === 4 && L.some((x) => x.key === 'asset:maps/1f/reception' && x.w === 1280 && x.h === 720) && rear && fg && !L.some((x) => x.key.endsWith('_full')), JSON.stringify(rp.map((x) => x.key)));
-  check('受付室：受付係は host_observer の待機の絵で、受付台の rear と foreground の間（足元 640,340）', clerk && clerk.depth > rear.depth && clerk.depth < fg.depth && clerk.x === 640 && clerk.y === 340 && Math.abs(clerk.h - 166) <= 1, JSON.stringify({ clerk, rear: rear?.depth, fg: fg?.depth }));
+  check('受付室：受付係は専用の待機の絵で、受付台の rear と foreground の間（足元 640,340）', clerk && clerk.depth > rear.depth && clerk.depth < fg.depth && clerk.x === 640 && clerk.y === 340 && Math.abs(clerk.h - 166) <= 1, JSON.stringify({ clerk, rear: rear?.depth, fg: fg?.depth }));
   const txt = () => page.evaluate(() => window.__fc.G.field.children.list.filter((o) => o.type === 'Text' && o.visible && o.x > 400 && o.y < 140).map((o) => o.text));
   check('受付室：営業状態の面に「営業中」', (await txt()).includes('営業中'), JSON.stringify(await txt()));
   await shot('r_open');
