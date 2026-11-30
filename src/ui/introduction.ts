@@ -11,7 +11,7 @@ import { G } from '../app/game';
 import { Sound, type BgmId } from '../audio/audio';
 import { voiceClip } from '../audio/voice';
 import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringSeats, type IntroLine, type Seat } from '../core/introduction';
-import { fameTag, introReactions } from '../core/fame';
+import { fameTag, introReactionPlan } from '../core/fame';
 import { NPC_BY_ID } from '../data/characters';
 import { introRadar } from './abilitychart';
 import { rngOf } from '../core/state';
@@ -76,11 +76,16 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     // 声が置かれている人は、その声の台詞を字幕にする
     const lines: IntroLine[] = order.map((id) => introLine(s, id, (who) => voiceClip(who, 'introduction')));
     // 1 人の紹介のあとに、知っている人・有名人への反応を挟む（その周にいる人だけ）
-    type Beat = { kind: 'self'; line: IntroLine; n: number } | { kind: 'react'; by: NpcId; about: CharId; text: string };
+    // 反応した人に本人が返すこともある（返しは by が本人、about が反応した人）。同じ人ばかり反応しないよう、全員分をまとめて決める
+    type Beat = { kind: 'self'; line: IntroLine; n: number } | { kind: 'react'; by: CharId; about: CharId; text: string; expr?: string };
     const beats: Beat[] = [];
+    const plan = introReactionPlan(lines.map((l) => l.id), ids, s.seed, s.hero.name);
     lines.forEach((line, n) => {
       beats.push({ kind: 'self', line, n });
-      for (const r of introReactions(line.id, ids, s.seed)) beats.push({ kind: 'react', by: r.by, about: line.id, text: r.text });
+      for (const r of plan.get(line.id) ?? []) {
+        beats.push({ kind: 'react', by: r.by, about: line.id, text: r.text, expr: r.expr });
+        if (r.reply) beats.push({ kind: 'react', by: line.id, about: r.by, text: r.reply.text, expr: r.reply.expr });
+      }
     });
     const departing: { id: NpcId; at: number; dest: string | null; started: boolean }[] = [];
 
@@ -136,8 +141,8 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
         a.bubble = { text: '！', until: s.simTime + 3_600_000 };
         a.pos.dir = dirTo(a.pos.x, a.pos.y, s.actors[beat.about].pos.x, s.actors[beat.about].pos.y);
         profile.className = 'intro-profile on react';
-        profile.append(bust(beat.by, 'normal', 'intro-bust'));
-        tab.append(h('div', { class: 'intro-name' }, h('b', null, NPC_BY_ID[beat.by].name)));
+        profile.append(bust(beat.by, beat.expr ?? 'normal', 'intro-bust'));
+        tab.append(h('div', { class: 'intro-name' }, h('b', null, beat.by === 'hero' ? s.hero.name : NPC_BY_ID[beat.by as NpcId].name)));
         card.classList.add('react');
         card.append(tab, h('div', { class: 'intro-body' }, h('p', { class: 'intro-text react' }, beat.text)), h('div', { class: 'intro-next' }, ' ▼'));
         return;
