@@ -142,7 +142,7 @@ type RoomSrc = Omit<RoomDef, 'props' | 'ambient'> & { props?: PlacedProp[] };
 
 function bedroom(owner: string, i: number): RoomSrc {
   return {
-    id: `bedroom_${owner}`, name: '個室', floor: '3F', area: 'living', theme: 'living', w: 20, h: 14, image: 'maps/3f/living_bedroom',
+    id: `bedroom_${owner}`, name: '個室', floor: '3F', area: 'living', theme: 'living', w: 20, h: 14, image: 'maps/3f/living_bedroom', side: { image: 'maps/3f/living_bedroom_wide', margin: 200 },
     walk: [[1, 4, 18, 11], [9, 12, 10, 12]],
     // 家具（寝台・長椅子・机・椅子 6 脚・丸机）と、背景に残る小台・植木・棚・衣装棚の当たり判定は、
     // 家具を分けた納品（data/furniture.json の living_bedroom、2026-11-29）が受け持つ。ここでは塞がない
@@ -422,7 +422,48 @@ const ROOMS_SRC: RoomSrc[] = [
     clear: [[12,13,22,13],[12,7,12,7]],
     // 手前の壁・柱の前景（建物担当の納品 living_v2_front_finish、2026-11-30、docs/living.md）。人物より上、絵は背景の同じ位置と同じ画素。
     // 納品は 4096×1152 の透過 PNG。上の透明な行（y 0〜942）だけ落として y=943 に置く（見える画素は同じ。テクスチャを小さくするため）
-    decals: [{ image: 'props/living/front_wall_foreground', x: 0, y: 943, w: 4096, h: 209, depth: 1149.5 }],
+    // 壁の物（額・時計・表示板・スクリーン枠・本棚）と照明 14 灯は建物② living v7（2026-11-30）の部品。背景はそれらを外した絵。
+    // 手前の壁の照明は前景（1149.5）より上。配膳台・飲料台・返却台は furniture.json の props（物ありの絵）
+    decals: [
+      { image: 'props/living/front_wall_foreground', x: 0, y: 943, w: 4096, h: 209, depth: 1149.5 },
+      {image: 'props/living/screen_frame', x: 2257, y: 62, w: 956, h: 274, depth: 1},
+      {image: 'props/living/painting_west', x: 650, y: 70, w: 263, h: 125, depth: 1},
+      {image: 'props/living/wall_display', x: 1028, y: 62, w: 256, h: 135, depth: 1},
+      {image: 'props/living/clock', x: 1366, y: 74, w: 126, h: 110, depth: 1},
+      {image: 'props/living/painting_east', x: 1590, y: 72, w: 187, h: 126, depth: 1},
+      {image: 'props/living/painting_far_east', x: 3696, y: 95, w: 223, h: 122, depth: 1},
+      {image: 'props/living/bookshelf_west_with_books', x: 1875, y: 30, w: 300, h: 340, depth: 1},
+      {image: 'props/living/bookshelf_east_with_books', x: 3240, y: 30, w: 420, h: 340, depth: 1},
+      {image: 'props/living/wall_lamp_top_on', x: 88, y: 130, w: 32, h: 82, depth: 1},
+      {image: 'props/living/wall_lamp_top_glow', x: 24, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
+      {image: 'props/living/wall_lamp_top_on', x: 505, y: 130, w: 32, h: 82, depth: 1},
+      {image: 'props/living/wall_lamp_top_glow', x: 441, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
+      {image: 'props/living/wall_lamp_top_on', x: 1863, y: 130, w: 32, h: 82, depth: 1},
+      {image: 'props/living/wall_lamp_top_glow', x: 1799, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
+      {image: 'props/living/wall_lamp_top_on', x: 2204, y: 130, w: 32, h: 82, depth: 1},
+      {image: 'props/living/wall_lamp_top_glow', x: 2140, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
+      {image: 'props/living/wall_lamp_top_on', x: 3236, y: 130, w: 32, h: 82, depth: 1},
+      {image: 'props/living/wall_lamp_top_glow', x: 3172, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
+      {image: 'props/living/wall_lamp_top_on', x: 4039, y: 130, w: 32, h: 82, depth: 1},
+      {image: 'props/living/wall_lamp_top_glow', x: 3975, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
+      {image: 'props/living/wall_lamp_front_on', x: 506, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 449, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
+      {image: 'props/living/wall_lamp_front_on', x: 772, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 715, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
+      {image: 'props/living/wall_lamp_front_on', x: 1111, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 1054, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
+      {image: 'props/living/wall_lamp_front_on', x: 1368, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 1311, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
+      {image: 'props/living/wall_lamp_front_on', x: 1862, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 1805, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
+      {image: 'props/living/wall_lamp_front_on', x: 2284, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 2227, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
+      {image: 'props/living/wall_lamp_front_on', x: 3022, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 2965, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
+      {image: 'props/living/wall_lamp_front_on', x: 3304, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 3247, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'}
+
+    ],
     doors: [
       D('to_arena','up',3,6,4,'main_arena','to_living','double','ゲームホール'),
       D('from_hall','left',2,7,3,'living_hallway','to_lounge','open','生活棟 廊下'),
@@ -450,7 +491,7 @@ const ROOMS_SRC: RoomSrc[] = [
     // 談話室（リビングの下の扉の先）。本人納品の談話室・書斎 完成素材 v1（2026-11-29、docs/talk_study.md）：
     // 1280 × 720 の 1 画面（20 × 12 マス。最後の段は手前の壁）。ソファ 2・低い机・席 4 は data/furniture.json の talk_room（scripts/import-redesign.py --talkstudy）
     // 歩けるマス＝足元（マスの上から 54px）が納品の歩行範囲の中のマス。入口は上の中央だけ（手前の低い壁は断面の表現で出入口ではない）
-    id: 'talk_room', name: '談話室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/talk_room',
+    id: 'talk_room', name: '談話室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/talk_room', side: { image: 'maps/3f/talk_room_wide', margin: 200 },
     walk: [[2,3,18,9]],
     block: [],
     doors: [D('to_living','up',9,3,2,'dining','to_talk','open','リビング')],
@@ -466,7 +507,7 @@ const ROOMS_SRC: RoomSrc[] = [
     // 書斎（リビングの下の扉の先）。本人納品の談話室・書斎 完成素材 v1（2026-11-29、docs/talk_study.md）：
     // 1280 × 720 の 1 画面（20 × 12 マス）。読書机・椅子 2・席 2・左の壁の隠し本棚は data/furniture.json の study
     // 隠し本棚の奥の通路（横 1〜2・縦 5〜7）は、本棚が開き切った時だけ歩ける（world/studyshelf.ts）
-    id: 'study', name: '書斎', floor: '3F', area: 'living', theme: 'living', w: 20, h: 12, ph: 720, image: 'maps/3f/study',
+    id: 'study', name: '書斎', floor: '3F', area: 'living', theme: 'living', w: 20, h: 12, ph: 720, image: 'maps/3f/study', side: { image: 'maps/3f/study_wide', margin: 200 },
     walk: [[3,3,18,9],[1,5,2,7]],
     block: [],
     // 隠し本棚の奥の通路の先は、隠し金庫室（secret_vault。本棚が開き切っている間だけ通れる。錠＝study_shelf_open）
