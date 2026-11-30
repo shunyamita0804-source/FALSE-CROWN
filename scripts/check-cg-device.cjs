@@ -175,6 +175,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     check(`歩く・話す・選ぶまでに使った時間 ${used.toFixed(1)} 秒（開始までの 180 秒以内）`, used < 180);
     // 締切まで縮める（開始まで 3 分は長いので、確認では残り 5 秒にする）
     await page.evaluate(() => { if (window.__fcSlot.stageLeft > 5000) window.__fcSlot.stageLeft = 5000; });
+    await page.waitForTimeout(400);
+    const tm = await page.locator('.hall-panel .strat-time').innerText();
+    check('残り時間は「開始まで ○分○秒」の形', /^開始まで \d+分\d{2}秒$/.test(tm), tm);
+    await shot('consult_until_start');
     check('帯に「開始まで」と出る（「相談」と書かない）', /開始まで/.test(await page.locator('.hall-panel').innerText()) && !/相談/.test(await page.locator('.hall-panel').innerText()));
     // 締切まで待つ（話しかけに来たら閉じる）
     for (let i = 0; i < 260 && (await st()).ph === 'talk'; i++) { if (await page.locator('.talk-menu, .dialog').count()) { if (!(await tapIf(/^(会話を終える|言わない|聞き流す|断る|閉じる|OK|わかった)$/))) { const d = page.locator('.dialog .choices button'); if (await d.count()) await touch(d.last()); } } await page.waitForTimeout(250); }
