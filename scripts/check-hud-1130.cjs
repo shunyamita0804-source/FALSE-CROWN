@@ -1,10 +1,12 @@
 // 本人の実機（iPhone 852×393、左右 59 の余白）の廊下の写真の再現：主人公の下半身・上の帯の文字切れ・ベルと手帳の重なり
 const { chromium } = require('playwright');
+// 別の機種：VW=932 VH=430 PAD=59（Pro Max）、VW=667 VH=375 PAD=0（SE）
+const PAD = Number(process.env.PAD ?? 59);
 (async () => {
   const out = process.argv[2] || '/tmp';
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 852, height: 393 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
-  await ctx.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#safe-probe{padding:0 59px 21px 59px !important}'; document.head.append(st); setTimeout(() => window.dispatchEvent(new Event('resize')), 50); }); });
+  const ctx = await browser.newContext({ viewport: { width: Number(process.env.VW || 852), height: Number(process.env.VH || 393) }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  await ctx.addInitScript((PAD) => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = `#safe-probe{padding:0 ${PAD}px 21px ${PAD}px !important}`; document.head.append(st); setTimeout(() => window.dispatchEvent(new Event('resize')), 50); }); }, PAD);
   const page = await ctx.newPage();
   const W = (ms) => page.waitForTimeout(ms);
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await W(1500);
