@@ -633,8 +633,13 @@ export class FieldScene extends Phaser.Scene {
       const lx = cx * TILE + (d.dir === 'left' ? 26 : d.dir === 'right' ? -26 : 0);
       // 名前の札は扉の側（上の扉は扉の上、下の扉は壁の上）に出し、接近点に立つ人の足元に重ねない（2026-11-29 建物全体の点検）
       const ly = cy * TILE + (d.dir === 'up' ? -34 : d.dir === 'down' ? 30 : 0);
-      const lab = this.add.text(lx, ly, name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '17px', color: closed ? '#8f96ad' : plate?.owner === 'hero' ? '#f1d88a' : '#f3ead2', backgroundColor: 'rgba(8,12,28,0.78)', padding: { x: 7, y: 3 } })
-        .setOrigin(d.dir === 'left' ? 0 : d.dir === 'right' ? 1 : 0.5, 0.5).setDepth(8592).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
+      const color = closed ? '#8f96ad' : plate?.owner === 'hero' ? '#f1d88a' : '#f3ead2';
+      // 壁の名札に貼る扉（maps.ts の plate）：絵の真鍮の板の上に、人より奥の深さで描く
+      const lab = d.plate
+        ? this.add.text(d.plate[0], d.plate[1], name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '14px', color, backgroundColor: 'rgba(22,14,6,0.88)', padding: { x: 6, y: 2 } })
+          .setOrigin(0.5, 0.5).setDepth(d.plate[2]).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2))
+        : this.add.text(lx, ly, name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '17px', color, backgroundColor: 'rgba(8,12,28,0.78)', padding: { x: 7, y: 3 } })
+          .setOrigin(d.dir === 'left' ? 0 : d.dir === 'right' ? 1 : 0.5, 0.5).setDepth(8592).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
       this.marks.push(lab);
     }
     // 監獄棟の房：番号と持ち主の名前を、格子の前にプログラムで表示する

@@ -44,11 +44,15 @@ const { newPhoneContext } = require('./iphone.cjs');
   check('家具（花台・花瓶・机・本・時計・絵・植木 3）', ['flower_table', 'flower_vase', 'console_table', 'console_books', 'console_clock', 'landscape_art', 'potted_plant'].every((n) => L.some((k) => k.endsWith(n))));
   await shot('corridor_01_center');
 
+  // 名前の札は扉の上の名札に貼る（人より奥）
+  const plates = await page.evaluate(() => window.__fc.G.field.children.list.filter((o) => o.type === 'Text' && /^3\d\d　/.test(o.text)).map((o) => ({ t: o.text, x: Math.round(o.x), y: Math.round(o.y), d: o.depth })));
+  check('12 室の名札が扉の上の名札の位置（人より奥）', plates.length === 12 && plates.every((p) => (p.y === 108 && p.d === 309) || (p.y === 735 && p.d === 925)), JSON.stringify(plates.slice(0, 3)));
   const D = await page.evaluate(() => window.__fc.rooms.living_hallway.doors.map((d) => ({ id: d.id, dir: d.dir, to: d.to, t: d.tiles[0] })));
   for (const d of D.filter((x) => x.id.startsWith('room'))) {
     const p = await walkTo(d.t.x, d.t.y);
     check(`${d.id}：扉の前 (${d.t.x},${d.t.y}) まで歩ける`, p && p.room === 'living_hallway' && p.x === d.t.x && p.y === d.t.y, JSON.stringify(p));
-    if (d.id === 'room0' || d.id === 'room8') await shot(`corridor_02_${d.id}_front`);
+    if (['room0', 'room6', 'room8', 'room11'].includes(d.id)) await shot(`corridor_02_${d.id}_front`);
+    if (d.t.y === 14) check(`${d.id}：下の部屋は下の床から上へ入る`, d.dir === 'up', d.dir);
     await hold(d.dir === 'up' ? 'ArrowUp' : 'ArrowDown', 700); await W(900);
     const q = await hero();
     if (d.to === 'bedroom_hero') check(`${d.id}：方向キーで自分の個室に入れる`, q.room === d.to, JSON.stringify(q));
