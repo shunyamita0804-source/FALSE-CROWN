@@ -46,6 +46,12 @@ export const LIFE = {
   gossip: -2,
   /** 謝った時に戻る割合 */
   sorryBack: 0.5,
+  /** 監獄棟の人への差し入れ（冷蔵庫が無いので効きが大きい） */
+  prisonGift: 1.5,
+  /** 監獄棟へ移る人が品を頼むのに要る友好度 */
+  requestMin: 40,
+  /** 頼まれた品を届けた時に足す友好度 */
+  requestKept: 4,
 } as const;
 
 export type ItemId = 'beer' | 'wine' | 'whisky' | 'snacks' | 'cake' | 'pudding' | 'chocolate' | 'chips' | 'dorayaki' | 'fruit' | 'coffee' | 'energy';
@@ -93,6 +99,10 @@ export interface LifeState {
   gain: Record<string, number>;
   /** 第2弾：困りごとと NPC どうしの出来事（core/lifeScenes.ts） */
   scenes?: import('./lifeScenes').SceneState;
+  /** 監獄棟へ移る人に頼まれた品（人 → 品と頼まれた日）。翌日のメインマッチの集合で届けられる */
+  requests?: Partial<Record<NpcId, { item: ItemId; day: number }>>;
+  /** 前に見た監獄棟の人（新しく移った人を見分ける） */
+  prisonSeen?: NpcId[];
 }
 
 export function lifeOf(s: GameState): LifeState {
@@ -205,7 +215,7 @@ export const giftKey = (s: GameState, npc: NpcId) => `${s.day}:${npc}`;
 export const canGift = (s: GameState, npc: NpcId): boolean => lifeOf(s).bag.length > 0 && !lifeOf(s).gifted[giftKey(s, npc)] && !!DATA.people[npc];
 
 /** 差し入れを渡す。品は袋から出る。返すのは好み・台詞・表情・動いた友好度 */
-export function giveItem(s: GameState, npc: NpcId, id: ItemId): { taste: Taste; text: string; expr: string; delta: number } | null {
+export function giveItem(s: GameState, npc: NpcId, id: ItemId): { taste: Taste; text: string; expr: string; delta: number; kept: boolean } | null {
   const l = lifeOf(s);
   const p = DATA.people[npc];
   const i = l.bag.findIndex((b) => b.id === id);
@@ -214,9 +224,46 @@ export function giveItem(s: GameState, npc: NpcId, id: ItemId): { taste: Taste; 
   const taste = tasteOf(npc, id);
   l.gifted[giftKey(s, npc)] = taste;
   learnTaste(s, npc, id, taste);
-  const delta = lifeFriend(s, npc, LIFE.gift[taste], `lifeGift:d${s.day}`);
+  // 監獄棟の人には冷蔵庫が無いので、差し入れの効きが大きい（本人の案 2026-11-30）
+  const prison = s.actors[npc]?.house === 'prison';
+  let delta = lifeFriend(s, npc, Math.round(LIFE.gift[taste] * (prison ? LIFE.prisonGift : 1)), `lifeGift:d${s.day}`);
+  // 頼まれた品を届けた（約束を守った）
+  const req = l.requests?.[npc];
+  const kept = !!req && req.item === id;
+  if (kept) {
+    delete l.requests![npc];
+    delta += lifeFriend(s, npc, LIFE.requestKept, `lifeRequest:${req!.day}`);
+  }
   const [text, expr] = p.gift[taste];
-  return { taste, text: text.replace('{item}', itemName(id)), expr, delta };
+  return { taste, text: text.replace('{item}', itemName(id)), expr, delta, kept };
+}
+
+// ---------------- 監獄棟の人への頼みごと ----------------
+
+/**
+ * 新しく監獄棟へ移った人のうち、主人公と仲のいい人（LIFE.requestMin 以上）が、大好きな物を頼む（本人の案 2026-11-30）。
+ * 主人公が生活棟にいる時だけ。翌日のメインマッチの集合（生活棟と監獄棟が合流する所）で渡せる。返すのは頼んだ人と品
+ */
+export function makeRequests(s: GameState): { npc: NpcId; item: ItemId }[] {
+  const l = lifeOf(s);
+  const now = aliveNpcs(s).filter((n) => s.actors[n].house === 'prison');
+  const fresh = now.filter((n) => !(l.prisonSeen ?? []).includes(n));
+  l.prisonSeen = now;
+  if (s.actors.hero.house === 'prison') return [];
+  const out: { npc: NpcId; item: ItemId }[] = [];
+  for (const n of fresh) {
+    const p = DATA.people[n];
+    if (!p?.love.length || friendOf(s, n) < LIFE.requestMin) continue;
+    (l.requests ??= {})[n] = { item: p.love[0], day: s.day };
+    out.push({ npc: n, item: p.love[0] });
+  }
+  return out;
+}
+
+/** 頼まれごとの期限：頼まれた翌日のメインマッチの集合が終わったら消す（届けなくても下がりはしない） */
+export function expireRequests(s: GameState): void {
+  const l = lifeOf(s);
+  for (const [n, r] of Object.entries(l.requests ?? {})) if (r && r.day < s.day) delete l.requests![n as NpcId];
 }
 
 // ---------------- 夜の訪問 ----------------

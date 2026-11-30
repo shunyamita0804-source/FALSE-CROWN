@@ -270,3 +270,51 @@ describe('夜の訪問の段階（本人の案 2026-11-30）', () => {
     }
   });
 });
+
+describe('監獄棟の人への差し入れと頼まれごと（本人の案 2026-11-30）', () => {
+  it('監獄棟の人への差し入れは効きが大きい', () => {
+    const a = freshState(30);
+    const b = freshState(30);
+    for (const s of [a, b]) { setFriend(s, C, 30); lifeOf(s).bag.push({ id: 'cake', day: s.day }); }
+    b.actors[C].house = 'prison';
+    const ra = giveItem(a, C, 'cake')!;
+    const rb = giveItem(b, C, 'cake')!;
+    expect(rb.delta).toBeGreaterThan(ra.delta);
+  });
+
+  it('監獄棟へ移る仲のいい人が大好きな物を頼み、届けるとお礼の分が足される。翌日の集合を過ぎると消える', async () => {
+    const { makeRequests, expireRequests } = await import('../src/core/life');
+    const s = freshState(31);
+    for (const id of NPC_IDS) setFriend(s, id, 20);
+    setFriend(s, C, 50);
+    s.actors[C].house = 'prison';
+    s.actors[V].house = 'prison';
+    const asks = makeRequests(s);
+    expect(asks).toEqual([{ npc: C, item: 'cake' }]);
+    expect(makeRequests(s)).toEqual([]);
+    s.day += 1;
+    lifeOf(s).bag.push({ id: 'cake', day: s.day });
+    const r = giveItem(s, C, 'cake')!;
+    expect(r.kept).toBe(true);
+    expect(lifeOf(s).requests?.[C]).toBeUndefined();
+    // 届けなかった頼みごとは、翌日の集合の後に消える
+    s.actors[E].house = 'prison';
+    setFriend(s, E, 60);
+    makeRequests(s);
+    expect(lifeOf(s).requests?.[E]).toBeTruthy();
+    expireRequests(s);
+    expect(lifeOf(s).requests?.[E]).toBeTruthy();
+    s.day += 1;
+    expireRequests(s);
+    expect(lifeOf(s).requests?.[E]).toBeUndefined();
+  });
+
+  it('主人公が監獄棟にいる時は頼まれない', async () => {
+    const { makeRequests } = await import('../src/core/life');
+    const s = freshState(32);
+    setFriend(s, C, 60);
+    s.actors[C].house = 'prison';
+    s.actors.hero.house = 'prison';
+    expect(makeRequests(s)).toEqual([]);
+  });
+});

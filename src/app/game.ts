@@ -48,7 +48,8 @@ import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toa
 import { peopleRow } from '../ui/peoplecard';
 import { fxPop } from '../ui/art';
 import { canEnter, denyReason, genderOf } from '../world/access';
-import { checkMishap, nightKnock, openFridge } from './life';
+import { checkMishap, nightKnock, openFridge, prisonRequests } from './life';
+import { expireRequests } from '../core/life';
 import { lifeSceneTick, troubleScene } from './lifeScenes';
 import { troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
@@ -1051,6 +1052,8 @@ async function step(s: GameState): Promise<boolean> {
       }
       s.flags[`gathered:${s.day}:${prison ? 'prison' : 'main'}`] = true;
       s.gather = undefined;
+      // 監獄棟の人に頼まれた品は、この集合までに渡せなければ消える（下がりはしない）
+      if (!prison) expireRequests(s);
       enter(prison ? 'prison' : 'rules');
       return true;
     }
@@ -1148,6 +1151,8 @@ async function step(s: GameState): Promise<boolean> {
       await settleHeroPayments();
       await story('S_MAIN_RESULT', {}, true);
       if (first()) moveToHouses(s);
+      // 監獄棟へ移る仲のいい人が、翌日の集合で届けてほしい品を頼む（app/life.ts）
+      await prisonRequests();
       enter('house');
       return true;
     }
