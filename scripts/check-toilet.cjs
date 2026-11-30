@@ -157,6 +157,8 @@ const R = 'toilet_vestibule';
     check(`${label}用トイレ：中の人は利用位置 (486,238) で、扉より奥の層（100 台）に描く`, h2.x === 486 && h2.y === 238 && h2.depth >= 100 && h2.depth < 150, JSON.stringify(h2));
     check(`${label}用トイレ：中の人の名札は出さない`, h2.label === false || h2.label === undefined, JSON.stringify(h2));
     await shot(`12_${tg}_occupied`);
+    // 主人公は「出る」を押すまで中にいる（2026-11-30）
+    await page.evaluate(() => window.__fc.toilet.requestLeave(window.__fc.G.state));
     await waitPhase(IR, 'open2');
     await page.evaluate(() => { window.__fc.G.cutscene = () => {}; });
     await W(400);
