@@ -16,6 +16,10 @@ import { addRespect } from './friendship';
 import { aliveNpcs } from './state';
 import { lifeFriend, lifeOf } from './life';
 import type { GameState } from './types';
+import { RETIRED_ROOMS } from '../world/maps';
+
+/** 使わなくなった部屋（生活棟ラウンジ・図書室など）は、今の部屋に置き換える（2026-11-30 夜：噂に廃止した部屋の名前が出た） */
+const liveRoom = (room: string): string => { let r = room; for (let i = 0; i < 4 && RETIRED_ROOMS[r]; i++) r = RETIRED_ROOMS[r]; return r; };
 
 /** 調整値（仮の値。設計書の 5 章・8 章） */
 export const SCENES = {
@@ -92,12 +96,12 @@ export function troubleRoom(t: Trouble, home: string): string {
 /** その日の困りごと（まだ決まっていなければ決める。候補がいなければ undefined） */
 export function todaysTrouble(s: GameState, homeOf: (npc: NpcId) => string): SceneState['trouble'] {
   const c = scenesOf(s);
-  if (c.trouble?.day === s.day) return c.trouble;
+  if (c.trouble?.day === s.day) { c.trouble.room = liveRoom(c.trouble.room); return c.trouble; }
   const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && !c.troubleDone.includes(n));
   if (!cand.length) { c.trouble = undefined; return undefined; }
   const rng = Rng.derive(s.seed, `trouble:${s.day}`);
   const npc = rng.pick(cand.sort());
-  c.trouble = { day: s.day, npc, room: troubleRoom(DATA.troubles[npc]!, homeOf(npc)) };
+  c.trouble = { day: s.day, npc, room: liveRoom(troubleRoom(DATA.troubles[npc]!, homeOf(npc))) };
   return c.trouble;
 }
 
@@ -175,13 +179,13 @@ export function pendingPairs(s: GameState): { scene: PairScene; a: NpcId; b: Npc
 /** その日に集まって話し込む 2 人（困っている人は選ばない） */
 export function todaysPair(s: GameState): SceneState['staged'] {
   const c = scenesOf(s);
-  if (c.staged?.day === s.day) return c.staged;
+  if (c.staged?.day === s.day) { c.staged.room = liveRoom(c.staged.room); return c.staged; }
   const busy = troubledNpc(s);
   const list = pendingPairs(s).filter((p) => p.a !== busy && p.b !== busy);
   if (!list.length) { c.staged = undefined; return undefined; }
   const rng = Rng.derive(s.seed, `stage:${s.day}`);
   const p = rng.pick(list);
-  c.staged = { day: s.day, key: p.key, id: p.scene.id, a: p.a, b: p.b, room: rng.pick(p.scene.rooms) };
+  c.staged = { day: s.day, key: p.key, id: p.scene.id, a: p.a, b: p.b, room: liveRoom(rng.pick(p.scene.rooms)) };
   return c.staged;
 }
 
