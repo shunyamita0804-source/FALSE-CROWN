@@ -21,7 +21,7 @@ import { t } from '../i18n/i18n';
 import { canEnter } from '../world/access';
 import { ROOMS } from '../world/maps';
 import { collisionOf, dirTo, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
-import { bust } from './art';
+import { bust, day12 } from './art';
 import { button, clear, closeLayer, h, openLayer, type Layer } from './dom';
 
 const at = (a: Actor, p: { x: number; y: number }) => !a.step && a.pos.x === p.x && a.pos.y === p.y;
@@ -154,7 +154,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       // 名前と年齢・職業は 1 行の名札にまとめ、台詞の枠の上の縁にかぶせる。有名・少し有名な人は印を足す
       const fame = fameTag(l.id);
       tab.append(h('div', { class: 'intro-name' }, h('b', null, l.name)), h('span', { class: 'intro-meta' }, meta),
-        ...(fame ? [h('span', { class: `intro-fame ${fame.fame}` }, t(`intro.fame.${fame.fame}`))] : []));
+        ...(fame ? [h('span', { class: `intro-fame ${fame.fame}` }, day12(fame.fame === 'famous' ? 'fame_famous' : 'fame_known', 'intro-fame-ic'), t(`intro.fame.${fame.fame}`))] : []));
       card.append(
         tab,
         // 能力チャートは台詞と同時に、台詞の枠の右上へ（主人公は出さない。腕前はプレイヤー本人）

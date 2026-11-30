@@ -61,6 +61,8 @@ interface ActorView {
   comp?: Phaser.GameObjects.Image;
   /** 同盟の色の印（主人公の知っている同盟だけ。名札の左に出す） */
   ally?: Phaser.GameObjects.Arc;
+  /** 同盟の色の丸の正式素材（UI 第4便 alliance_dot_N）。届いていれば円の代わりに出す */
+  allyImg?: Phaser.GameObjects.Image;
   /** 歩き始めてから進んだ距離（px）。歩行のコマ送りに使う */
   dist: number;
   /** 止まってからの経過時間（ms） */
@@ -974,7 +976,7 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
-  private allyCache: { at: number; colors: Map<CharId, string> } = { at: -1, colors: new Map() };
+  private allyCache: { at: number; colors: Map<CharId, string>; idx: Map<CharId, number> } = { at: -1, colors: new Map(), idx: new Map() };
   /** 主人公の知っている同盟の人の名札の上に、同盟の色の丸を出す（手帳の同盟の図と同じ色。本人の要望 2026-11-30） */
   private placeAllyMarks(): void {
     const s = G.state;
@@ -982,14 +984,24 @@ export class FieldScene extends Phaser.Scene {
     const now = this.time.now;
     if (this.allyCache.at < 0 || now - this.allyCache.at > 600) {
       const colors = new Map<CharId, string>();
-      for (const g of knownAlliances(s)) if (g.sure && g.color >= 0) for (const m of g.members) colors.set(m, ALLY_COLORS[g.color]);
-      this.allyCache = { at: now, colors };
+      const idx = new Map<CharId, number>();
+      for (const g of knownAlliances(s)) if (g.sure && g.color >= 0) for (const m of g.members) { colors.set(m, ALLY_COLORS[g.color]); idx.set(m, g.color); }
+      this.allyCache = { at: now, colors, idx };
     }
     for (const v of this.actors.values()) {
       const c = this.allyCache.colors.get(v.id);
       const on = !!c && v.label.visible && !!v.label.text;
-      if (!on) { v.ally?.setVisible(false); continue; }
+      if (!on) { v.ally?.setVisible(false); v.allyImg?.setVisible(false); continue; }
       const col = Phaser.Display.Color.HexStringToColor(c!).color;
+      const tex = `d12:alliance_dot_${(this.allyCache.idx.get(v.id) ?? 0) + 1}`;
+      if (this.textures.exists(tex)) {
+        // 32 px の絵を 16 px で（円の直径 14＋縁と同じくらい）。色の丸の中の形で色の見分けを助ける
+        v.allyImg ??= this.add.image(0, 0, tex).setDisplaySize(16, 16);
+        v.allyImg.setTexture(tex).setDisplaySize(16, 16).setPosition(v.label.x, v.label.y - v.label.displayHeight - 7).setDepth(8700).setVisible(!v.bubble.visible);
+        v.ally ??= this.add.circle(0, 0, 7, col).setVisible(false);
+        v.ally.setFillStyle(col).setVisible(false);
+        continue;
+      }
       v.ally ??= this.add.circle(0, 0, 7, col).setStrokeStyle(2.5, 0x05060c);
       // 名札の真上の中央（左に出すと、隣の人の札と重なる）。吹き出しが出ている間は隠す
       v.ally.setFillStyle(col).setPosition(v.label.x, v.label.y - v.label.displayHeight - 7).setDepth(8700).setVisible(!v.bubble.visible);
@@ -998,7 +1010,9 @@ export class FieldScene extends Phaser.Scene {
 
   /** 確認用：同盟の色の印の状態 */
   allyMarkFor(id: string): { visible: boolean; color: number } | null {
-    const c = this.actors.get(id as CharId)?.ally;
+    const a = this.actors.get(id as CharId);
+    const c = a?.ally;
+    if (a?.allyImg) return { visible: a.allyImg.visible, color: c?.fillColor ?? 0 };
     return c ? { visible: c.visible, color: c.fillColor } : null;
   }
 

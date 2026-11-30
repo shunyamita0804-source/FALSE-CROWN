@@ -265,7 +265,8 @@ export interface KnownAlliance {
 }
 
 /** 同盟の色（図と名札の印でそろえる）。主人公の同盟は金 */
-export const ALLY_COLORS = ['#e3b54a', '#5aa9e6', '#e56b6f', '#7bc67b', '#b58be0', '#f0a35e', '#4fc1b8', '#d97ab8'];
+/** 同盟の色。UI 第4便の alliance_dot_1〜6 と同じ色・同じ並び（0 はあなたの同盟の金） */
+export const ALLY_COLORS = ['#d8b058', '#48c0b0', '#9880d0', '#e080a8', '#88b860', '#e09850'];
 
 /**
  * 主人公が知っている同盟のまとまり。関係図の線（主人公の知っている情報）だけから作る。

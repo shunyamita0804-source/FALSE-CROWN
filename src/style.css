@@ -2936,3 +2936,52 @@ button.hs-tok.on, .hs-tok.on { background: rgba(120,230,160,0.3); box-shadow: 0 
 .hs-screen-row .deliv { color: #ffb070; }
 .hs-screen-log { font-size: 0.7em; } .hs-screen-log .face { width: 34px; height: 34px; }
 .hs-warn { color: #ffb070; }
+
+/* ===== UI 第4便（2026-11-30）：友好度・尊敬の横棒、情報・約束カード、数のボタン、同盟の枠、救いのメダルの札、館内図・記録の印 ===== */
+/* 友好度・尊敬の横棒：溝と中身を 9-slice で（左右の丸い端を伸ばさない） */
+html[data-ui-assets~="v11/day12/meter_track"] .fr-meter .fr-bar { height: 10px; border: 0 solid transparent; border-radius: 0; background: none; border-image: var(--asset-v11-day12-meter-track) 12 fill / 5px stretch; overflow: visible; }
+html[data-ui-assets~="v11/day12/meter_track"] .fr-meter.compact .fr-bar { height: 8px; border-image-width: 4px; }
+html[data-ui-assets~="v11/day12/meter_fill_friend"] .fr-meter .fr-bar i { background: none; border-image: var(--asset-v11-day12-meter-fill-friend) 12 fill / 5px stretch; min-width: 0; }
+html[data-ui-assets~="v11/day12/meter_fill_respect"] .fr-meter.rsp .fr-bar i { background: none; border-image: var(--asset-v11-day12-meter-fill-respect) 12 fill / 5px stretch; }
+html[data-ui-assets~="v11/day12/meter_track"] .fr-meter.compact .fr-bar i { border-image-width: 4px; }
+.fr-meter .fr-ic { width: 16px; height: 16px; flex: none; object-fit: contain; }
+.fr-meter.compact .fr-ic { width: 14px; height: 14px; }
+.ta-badge img.ta-crest { width: 20px; height: 20px; }
+
+/* 情報・約束カード：枠の絵（言うことが変わった・終わったは別の絵）。状態は印と文字で出す */
+html[data-ui-assets~="v11/day12/info_card"] .ci-card { border: 8px solid transparent; border-image: var(--asset-v11-day12-info-card) 24 fill / 8px stretch; background: none; border-radius: 0; padding: 3px 5px; }
+html[data-ui-assets~="v11/day12/info_card_changed"] .ci-card.chg { border-image-source: var(--asset-v11-day12-info-card-changed); }
+html[data-ui-assets~="v11/day12/info_card_done"] .ci-card.t-ng { border-image-source: var(--asset-v11-day12-info-card-done); opacity: 0.9; }
+html[data-ui-assets~="v11/day12/info_card"] .ci-card.compact { padding: 0 4px; border-width: 7px; border-image-width: 7px; }
+.ci-gate .ci-gimg { width: 20px; height: 20px; }
+
+/* 数を増やす・減らすボタン：丸い絵のボタン（画面は縮めて表示されるので、押す所が実際の画面で 40px 前後になる大きさ） */
+html[data-ui-assets] body .btn.stp { min-width: 72px; width: 72px; min-height: 72px; height: 72px; flex: none; padding: 0; border: 0; border-image: none; box-shadow: none; border-radius: 50%; font-size: 0; color: transparent; background: var(--stp-n) center / contain no-repeat; }
+html[data-ui-assets] body .btn.stp:active:not([disabled]) { background-image: var(--stp-p); transform: scale(0.95); }
+html[data-ui-assets] body .btn.stp[disabled] { background-image: var(--stp-d); opacity: 1; filter: none; }
+.btn.stp-minus { --stp-n: var(--asset-v11-day12-stepper-minus-normal); --stp-p: var(--asset-v11-day12-stepper-minus-pressed); --stp-d: var(--asset-v11-day12-stepper-minus-disabled); }
+.btn.stp-plus { --stp-n: var(--asset-v11-day12-stepper-plus-normal); --stp-p: var(--asset-v11-day12-stepper-plus-pressed); --stp-d: var(--asset-v11-day12-stepper-plus-disabled); }
+html[data-ui-assets] body .btn.stp.pf-pm { width: 88px; min-width: 88px; height: 88px; min-height: 88px; }
+
+/* 同盟の図：あなたの同盟は金、ほかの同盟は青の枠。色の丸は絵 */
+html[data-ui-assets~="v11/day12/alliance_group_other"] .al-card { border: 10px solid transparent; border-image: var(--asset-v11-day12-alliance-group-other) 24 fill / 10px stretch; background: none; border-radius: 0; padding: 2px 6px; }
+html[data-ui-assets~="v11/day12/alliance_group_mine"] .al-card.mine { border-image-source: var(--asset-v11-day12-alliance-group-mine); }
+html[data-ui-assets~="v11/day12/alliance_group_other"] .al-card.rumor { opacity: 0.8; border-style: solid; }
+.al-dot-img { width: 18px; height: 18px; flex: none; }
+
+/* 救いのメダル：候補の札（選んだ人・代わりに行く人は別の絵）、入れ替わりの矢印、増減の印 */
+html[data-ui-assets~="v11/day12/rescue_tile"] .rs-pick { border: 8px solid transparent; border-image: var(--asset-v11-day12-rescue-tile) 20 fill / 8px stretch; background: none; border-radius: 0; box-shadow: none; padding: 2px 2px 0; }
+html[data-ui-assets~="v11/day12/rescue_tile_selected"] .rs-pick.on, html[data-ui-assets~="v11/day12/rescue_tile_selected"] .rs-effect .rs-person.up { border: 8px solid transparent; border-image: var(--asset-v11-day12-rescue-tile-selected) 20 fill / 8px stretch; background: none; border-radius: 0; box-shadow: none; }
+html[data-ui-assets~="v11/day12/rescue_tile_swapped"] .rs-col .rs-person.fixed, html[data-ui-assets~="v11/day12/rescue_tile_swapped"] .rs-effect .rs-person.down { border: 8px solid transparent; border-image: var(--asset-v11-day12-rescue-tile-swapped) 20 fill / 8px stretch; background: none; border-radius: 0; padding: 2px 2px 0; }
+.rs-arrow img.rs-swap { width: 48px; height: 48px; display: block; }
+.rs-d img.rs-dic { width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px; }
+
+/* 知名度の印、大会の記録の種類、館内図の印、「？」ボタン */
+.intro-fame { display: inline-flex; align-items: center; gap: 5px; }
+.intro-fame img.intro-fame-ic { width: 22px; height: 22px; margin-left: -6px; }
+.hs-kind { display: inline-flex; align-items: center; gap: 4px; }
+.hs-kind img.hs-kic { width: 18px; height: 18px; }
+.fp-ic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 3px; flex: none; }
+.fp-legend .fp-ic { margin-right: 0; }
+.fp-you img.fp-pin { width: 16px; height: 16px; margin-left: -4px; }
+.nb-help img.nb-help-ic { width: 26px; height: 26px; display: block; margin: 0 auto; }

@@ -15,15 +15,17 @@ import { day12, face, icon } from '../art';
 import { button, clear, closeLayer, h, openLayer, type Child, type Layer } from '../dom';
 import { Sound } from '../../audio/audio';
 
+/** 変更あり（第4便の印、無ければ旧の警告） */
+const changedIc = (): Child => day12('info_status_changed', 'ci-ic') ?? icon('warning', 'ci-ic');
 const KIND_ICON: Record<InfoCard['kind'], () => Child> = {
-  promise: () => icon('contract', 'ci-ic'),
-  request: () => icon('piece_gold', 'ci-ic'),
-  plan: () => icon('recorder', 'ci-ic'),
-  rumor: () => icon('rumor', 'ci-ic'),
-  advice: () => icon('help', 'ci-ic'),
+  promise: () => day12('info_kind_promise', 'ci-ic') ?? icon('contract', 'ci-ic'),
+  request: () => day12('info_kind_request', 'ci-ic') ?? icon('piece_gold', 'ci-ic'),
+  plan: () => day12('info_kind_plan', 'ci-ic') ?? icon('recorder', 'ci-ic'),
+  rumor: () => day12('info_kind_rumor', 'ci-ic') ?? icon('rumor', 'ci-ic'),
+  advice: () => day12('info_kind_advice', 'ci-ic') ?? icon('help', 'ci-ic'),
 };
 const STATUS_ICON: Partial<Record<InfoStatus, () => Child>> = {
-  proposed: () => day12('status_pending', 'ci-ic'), waiting: () => day12('status_pending', 'ci-ic'), agreed: () => icon('confirm', 'ci-ic'),
+  proposed: () => day12('status_pending', 'ci-ic'), waiting: () => day12('status_pending', 'ci-ic'), agreed: () => day12('info_status_agreed', 'ci-ic') ?? icon('confirm', 'ci-ic'),
   declined: () => day12('status_cancelled', 'ci-ic'), void: () => day12('status_failed', 'ci-ic'),
   kept: () => day12('promise_gate_kept', 'ci-ic'), broken: () => day12('promise_gate_changed', 'ci-ic'), matched: () => day12('promise_gate_kept', 'ci-ic'), mismatched: () => day12('promise_gate_changed', 'ci-ic'),
   unconfirmed: () => icon('warning', 'ci-ic'),
@@ -49,7 +51,7 @@ function voidWhy(c: InfoCard): 'funds' | 'taken' | undefined {
 
 function gateChip(g: Gate | null | 'secret'): HTMLElement {
   if (!g || g === 'secret') return h('span', { class: 'ci-gate none' }, t(g === 'secret' ? 'cg.secret' : 'cg.undecided'));
-  return h('span', { class: `ci-gate g-${g}` }, day12(`gate_${g}_closed`, 'ci-gimg'), h('b', null, gateName(g)));
+  return h('span', { class: `ci-gate g-${g}` }, (day12(`gate_chip_${g}`, 'ci-gimg') ?? day12(`gate_${g}_closed`, 'ci-gimg')), h('b', null, gateName(g)));
 }
 
 function piecesText(c: InfoCard): string | null {
@@ -70,15 +72,15 @@ export function infoCardEl(c: InfoCard, me: CharId, name: (id: CharId) => string
       h('div', { class: 'ci-row' },
         h('span', { class: `ci-kind k-${c.kind}` }, KIND_ICON[c.kind](), t(`info.kind.${c.kind}`)),
         h('span', { class: `ci-st t-${TONE[c.status]}` }, st ? st() : null, statusText(c, me)),
-        c.changed ? h('span', { class: 'ci-chg' }, icon('warning', 'ci-ic'), t('info.changed')) : null),
+        c.changed ? h('span', { class: 'ci-chg' }, changedIc(), t('info.changed')) : null),
       pc ? h('div', { class: 'ci-row' }, h('span', { class: `ci-pc${c.pieces!.settled ? ' done' : ''}` }, icon('piece_gold', 'ci-ic'), pc)) : null),
   ];
   if (compact) {
     kids.splice(1, 1, h('div', { class: 'ci-mid' },
-      h('div', { class: 'ci-row' }, gateChip(c.gate), h('span', { class: `ci-kind k-${c.kind}`, title: t(`info.kind.${c.kind}`) }, KIND_ICON[c.kind]()), c.changed ? h('span', { class: 'ci-chg', title: t('info.changed') }, icon('warning', 'ci-ic')) : null),
+      h('div', { class: 'ci-row' }, gateChip(c.gate), h('span', { class: `ci-kind k-${c.kind}`, title: t(`info.kind.${c.kind}`) }, KIND_ICON[c.kind]()), c.changed ? h('span', { class: 'ci-chg', title: t('info.changed') }, changedIc()) : null),
       h('div', { class: 'ci-row' }, h('span', { class: `ci-st t-${TONE[c.status]}` }, st ? st() : null, statusText(c, me)), c.pieces ? h('span', { class: `ci-pc${c.pieces.settled ? ' done' : ''}` }, icon('piece_gold', 'ci-ic'), c.pieces.dir === 'paid' ? `−${c.pieces.n}` : `+${c.pieces.n}`) : null)));
   }
-  const el = h(onOpen ? 'button' : 'div', { class: `ci-card${compact ? ' compact' : ''} t-${TONE[c.status]}`, type: onOpen ? 'button' : undefined, 'data-kind': c.kind, 'data-status': c.status }, kids);
+  const el = h(onOpen ? 'button' : 'div', { class: `ci-card${compact ? ' compact' : ''}${c.changed ? ' chg' : ''} t-${TONE[c.status]}`, type: onOpen ? 'button' : undefined, 'data-kind': c.kind, 'data-status': c.status }, kids);
   if (onOpen) el.addEventListener('click', (e) => { e.stopPropagation(); Sound.se('select'); onOpen(); });
   return el;
 }
