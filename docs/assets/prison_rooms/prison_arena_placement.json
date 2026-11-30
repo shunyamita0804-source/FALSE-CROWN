@@ -1,0 +1,1196 @@
+{
+  "room_id": "prison_arena",
+  "size": [
+    1536,
+    1152
+  ],
+  "character_scale": 0.65,
+  "background": "assets/background.png",
+  "objects": [
+    {
+      "id": "arena_back",
+      "kind": "fixed_grille",
+      "images": {
+        "present": "assets/parts/arena_back.png"
+      },
+      "position": [
+        345,
+        269
+      ],
+      "sort_y": 500,
+      "collider": [
+        [
+          352,
+          495
+        ],
+        [
+          1184,
+          495
+        ],
+        [
+          1184,
+          505
+        ],
+        [
+          352,
+          505
+        ]
+      ],
+      "canvas": [
+        846,
+        238
+      ],
+      "shadow": {
+        "image": "assets/shadows/arena_back_present_shadow.png",
+        "position": [
+          346,
+          492
+        ]
+      }
+    },
+    {
+      "id": "arena_west",
+      "kind": "fixed_grille",
+      "images": {
+        "present": "assets/parts/arena_west.png"
+      },
+      "position": [
+        345,
+        269
+      ],
+      "sort_y": 960,
+      "collider": [
+        [
+          347,
+          500
+        ],
+        [
+          357,
+          500
+        ],
+        [
+          357,
+          960
+        ],
+        [
+          347,
+          960
+        ]
+      ],
+      "canvas": [
+        14,
+        698
+      ],
+      "shadow": {
+        "image": "assets/shadows/arena_west_present_shadow.png",
+        "position": [
+          341,
+          497
+        ]
+      }
+    },
+    {
+      "id": "arena_east",
+      "kind": "fixed_grille",
+      "images": {
+        "present": "assets/parts/arena_east.png"
+      },
+      "position": [
+        1177,
+        269
+      ],
+      "sort_y": 960,
+      "collider": [
+        [
+          1179,
+          500
+        ],
+        [
+          1189,
+          500
+        ],
+        [
+          1189,
+          960
+        ],
+        [
+          1179,
+          960
+        ]
+      ],
+      "canvas": [
+        14,
+        698
+      ],
+      "shadow": {
+        "image": "assets/shadows/arena_east_present_shadow.png",
+        "position": [
+          1173,
+          497
+        ]
+      }
+    },
+    {
+      "id": "arena_front_left",
+      "kind": "fixed_grille",
+      "images": {
+        "present": "assets/parts/arena_front_left.png"
+      },
+      "position": [
+        345,
+        729
+      ],
+      "sort_y": 960,
+      "collider": [
+        [
+          352,
+          955
+        ],
+        [
+          720,
+          955
+        ],
+        [
+          720,
+          965
+        ],
+        [
+          352,
+          965
+        ]
+      ],
+      "canvas": [
+        382,
+        238
+      ],
+      "shadow": {
+        "image": "assets/shadows/arena_front_left_present_shadow.png",
+        "position": [
+          346,
+          952
+        ]
+      }
+    },
+    {
+      "id": "arena_front_right",
+      "kind": "fixed_grille",
+      "images": {
+        "present": "assets/parts/arena_front_right.png"
+      },
+      "position": [
+        905,
+        729
+      ],
+      "sort_y": 960,
+      "collider": [
+        [
+          912,
+          955
+        ],
+        [
+          1184,
+          955
+        ],
+        [
+          1184,
+          965
+        ],
+        [
+          912,
+          965
+        ]
+      ],
+      "canvas": [
+        286,
+        238
+      ],
+      "shadow": {
+        "image": "assets/shadows/arena_front_right_present_shadow.png",
+        "position": [
+          906,
+          952
+        ]
+      }
+    },
+    {
+      "id": "table",
+      "kind": "prop",
+      "images": {
+        "present": "assets/parts/table.png"
+      },
+      "position": [
+        448,
+        620
+      ],
+      "sort_y": 745,
+      "collider": [
+        [
+          448,
+          680
+        ],
+        [
+          1088,
+          680
+        ],
+        [
+          1088,
+          805
+        ],
+        [
+          448,
+          805
+        ]
+      ],
+      "canvas": [
+        640,
+        190
+      ],
+      "shadow": {
+        "image": "assets/shadows/table_shadow.png",
+        "position": [
+          445,
+          617
+        ]
+      }
+    },
+    {
+      "id": "bench_upper",
+      "kind": "seat",
+      "images": {
+        "rear": "assets/parts/bench_upper_rear.png",
+        "foreground": "assets/parts/bench_upper_foreground.png"
+      },
+      "position": [
+        478,
+        620
+      ],
+      "sort_y": 674,
+      "collider": [
+        [
+          478,
+          645
+        ],
+        [
+          1058,
+          645
+        ],
+        [
+          1058,
+          693
+        ],
+        [
+          478,
+          693
+        ]
+      ],
+      "rear_sort_y": 634,
+      "foreground_sort_y": 676,
+      "canvas": [
+        580,
+        82
+      ],
+      "shadow": {
+        "image": "assets/shadows/bench_upper_shadow.png",
+        "position": [
+          475,
+          617
+        ]
+      }
+    },
+    {
+      "id": "bench_lower",
+      "kind": "seat",
+      "images": {
+        "rear": "assets/parts/bench_lower_rear.png",
+        "foreground": "assets/parts/bench_lower_foreground.png"
+      },
+      "position": [
+        478,
+        740
+      ],
+      "sort_y": 794,
+      "collider": [
+        [
+          478,
+          765
+        ],
+        [
+          1058,
+          765
+        ],
+        [
+          1058,
+          813
+        ],
+        [
+          478,
+          813
+        ]
+      ],
+      "rear_sort_y": 754,
+      "foreground_sort_y": 796,
+      "canvas": [
+        580,
+        82
+      ],
+      "shadow": {
+        "image": "assets/shadows/bench_lower_shadow.png",
+        "position": [
+          475,
+          737
+        ]
+      }
+    },
+    {
+      "id": "contest_gate_frame",
+      "kind": "fixed_frame",
+      "images": {
+        "present": "assets/parts/contest_gate_frame.png"
+      },
+      "position": [
+        712,
+        724
+      ],
+      "sort_y": 960,
+      "collider": [],
+      "canvas": [
+        208,
+        248
+      ]
+    },
+    {
+      "id": "contest_gate",
+      "kind": "door",
+      "images": {
+        "closed": "assets/parts/contest_gate_closed.png",
+        "open": "assets/parts/contest_gate_open.png"
+      },
+      "position": [
+        717,
+        602
+      ],
+      "sort_y": 960,
+      "collider": [],
+      "canvas": [
+        199,
+        358
+      ],
+      "default_state": "closed",
+      "collider_closed": [
+        [
+          716,
+          954
+        ],
+        [
+          916,
+          954
+        ],
+        [
+          916,
+          966
+        ],
+        [
+          716,
+          966
+        ]
+      ],
+      "collider_when_open": [
+        [
+          908,
+          824
+        ],
+        [
+          916,
+          824
+        ],
+        [
+          916,
+          960
+        ],
+        [
+          908,
+          960
+        ]
+      ],
+      "hinge": [
+        912,
+        960
+      ],
+      "clear_width": 178,
+      "open_angle": 90,
+      "door_leaf_width": 192,
+      "swing_rect": [
+        716,
+        820,
+        200,
+        148
+      ],
+      "inspect_point": [
+        816,
+        1036
+      ],
+      "same_mesh_both_states": true,
+      "shadow_images": {
+        "closed": "assets/shadows/contest_gate_closed_shadow.png",
+        "open": "assets/shadows/contest_gate_open_shadow.png"
+      },
+      "shadow_position": [
+        710,
+        821
+      ]
+    },
+    {
+      "id": "exit_gate_frame",
+      "kind": "fixed_frame",
+      "images": {
+        "present": "assets/parts/exit_gate_frame.png"
+      },
+      "position": [
+        664,
+        864
+      ],
+      "sort_y": 1100,
+      "collider": [],
+      "canvas": [
+        208,
+        248
+      ]
+    },
+    {
+      "id": "exit_gate",
+      "kind": "door",
+      "images": {
+        "closed": "assets/parts/exit_gate_closed.png",
+        "open": "assets/parts/exit_gate_open.png"
+      },
+      "position": [
+        669,
+        742
+      ],
+      "sort_y": 1100,
+      "collider": [],
+      "canvas": [
+        199,
+        358
+      ],
+      "default_state": "closed",
+      "collider_closed": [
+        [
+          668,
+          1094
+        ],
+        [
+          868,
+          1094
+        ],
+        [
+          868,
+          1106
+        ],
+        [
+          668,
+          1106
+        ]
+      ],
+      "collider_when_open": [
+        [
+          860,
+          964
+        ],
+        [
+          868,
+          964
+        ],
+        [
+          868,
+          1100
+        ],
+        [
+          860,
+          1100
+        ]
+      ],
+      "hinge": [
+        864,
+        1100
+      ],
+      "clear_width": 178,
+      "open_angle": 90,
+      "door_leaf_width": 192,
+      "swing_rect": [
+        668,
+        960,
+        200,
+        148
+      ],
+      "inspect_point": [
+        736,
+        1014
+      ],
+      "same_mesh_both_states": true,
+      "shadow_images": {
+        "closed": "assets/shadows/exit_gate_closed_shadow.png",
+        "open": "assets/shadows/exit_gate_open_shadow.png"
+      },
+      "shadow_position": [
+        662,
+        961
+      ]
+    },
+    {
+      "id": "front_wall_0",
+      "kind": "foreground",
+      "images": {
+        "present": "assets/foreground/front_wall_0.png"
+      },
+      "position": [
+        0,
+        1100
+      ],
+      "sort_y": 1100,
+      "collider": [
+        [
+          0,
+          1096
+        ],
+        [
+          672,
+          1096
+        ],
+        [
+          672,
+          1108
+        ],
+        [
+          0,
+          1108
+        ]
+      ],
+      "canvas": [
+        672,
+        38
+      ]
+    },
+    {
+      "id": "front_wall_1",
+      "kind": "foreground",
+      "images": {
+        "present": "assets/foreground/front_wall_1.png"
+      },
+      "position": [
+        864,
+        1100
+      ],
+      "sort_y": 1100,
+      "collider": [
+        [
+          864,
+          1096
+        ],
+        [
+          1536,
+          1096
+        ],
+        [
+          1536,
+          1108
+        ],
+        [
+          864,
+          1108
+        ]
+      ],
+      "canvas": [
+        672,
+        38
+      ]
+    },
+    {
+      "id": "lamp_0",
+      "kind": "light",
+      "images": {
+        "on": "assets/parts/lamp_0_on.png",
+        "off": "assets/parts/lamp_0_off.png"
+      },
+      "position": [
+        208,
+        212
+      ],
+      "sort_y": 346,
+      "collider": [],
+      "default_state": "on",
+      "canvas": [
+        32,
+        84
+      ],
+      "glow": {
+        "image": "assets/glow/lamp_0_glow.png",
+        "position": [
+          124,
+          146
+        ],
+        "blend": "add",
+        "bound_to": "lamp_0",
+        "state": "on"
+      }
+    },
+    {
+      "id": "lamp_1",
+      "kind": "light",
+      "images": {
+        "on": "assets/parts/lamp_1_on.png",
+        "off": "assets/parts/lamp_1_off.png"
+      },
+      "position": [
+        752,
+        212
+      ],
+      "sort_y": 346,
+      "collider": [],
+      "default_state": "on",
+      "canvas": [
+        32,
+        84
+      ],
+      "glow": {
+        "image": "assets/glow/lamp_1_glow.png",
+        "position": [
+          668,
+          146
+        ],
+        "blend": "add",
+        "bound_to": "lamp_1",
+        "state": "on"
+      }
+    },
+    {
+      "id": "lamp_2",
+      "kind": "light",
+      "images": {
+        "on": "assets/parts/lamp_2_on.png",
+        "off": "assets/parts/lamp_2_off.png"
+      },
+      "position": [
+        1296,
+        212
+      ],
+      "sort_y": 346,
+      "collider": [],
+      "default_state": "on",
+      "canvas": [
+        32,
+        84
+      ],
+      "glow": {
+        "image": "assets/glow/lamp_2_glow.png",
+        "position": [
+          1212,
+          146
+        ],
+        "blend": "add",
+        "bound_to": "lamp_2",
+        "state": "on"
+      }
+    }
+  ],
+  "foreground": [],
+  "shadows": [
+    {
+      "image": "assets/shadows/table_shadow.png",
+      "position": [
+        445,
+        617
+      ]
+    },
+    {
+      "image": "assets/shadows/bench_upper_shadow.png",
+      "position": [
+        475,
+        617
+      ]
+    },
+    {
+      "image": "assets/shadows/bench_lower_shadow.png",
+      "position": [
+        475,
+        737
+      ]
+    },
+    {
+      "image": "assets/shadows/arena_back_present_shadow.png",
+      "position": [
+        346,
+        492
+      ]
+    },
+    {
+      "image": "assets/shadows/arena_west_present_shadow.png",
+      "position": [
+        341,
+        497
+      ]
+    },
+    {
+      "image": "assets/shadows/arena_east_present_shadow.png",
+      "position": [
+        1173,
+        497
+      ]
+    },
+    {
+      "image": "assets/shadows/arena_front_left_present_shadow.png",
+      "position": [
+        346,
+        952
+      ]
+    },
+    {
+      "image": "assets/shadows/arena_front_right_present_shadow.png",
+      "position": [
+        906,
+        952
+      ]
+    }
+  ],
+  "glow": [
+    {
+      "image": "assets/glow/lamp_0_glow.png",
+      "position": [
+        124,
+        146
+      ],
+      "blend": "add",
+      "bound_to": "lamp_0",
+      "state": "on"
+    },
+    {
+      "image": "assets/glow/lamp_1_glow.png",
+      "position": [
+        668,
+        146
+      ],
+      "blend": "add",
+      "bound_to": "lamp_1",
+      "state": "on"
+    },
+    {
+      "image": "assets/glow/lamp_2_glow.png",
+      "position": [
+        1212,
+        146
+      ],
+      "blend": "add",
+      "bound_to": "lamp_2",
+      "state": "on"
+    }
+  ],
+  "seats": [
+    {
+      "id": "bench_upper_1",
+      "furniture": "bench_upper",
+      "hip": [
+        650,
+        635
+      ],
+      "approach": [
+        650,
+        550
+      ],
+      "mount": [
+        650,
+        600
+      ],
+      "leave": [
+        650,
+        550
+      ],
+      "facing": "south",
+      "sprite_facing_index": 0,
+      "sort_y": 655,
+      "reservation": true,
+      "collision_exception": "own_bench_only_during_seat_transition"
+    },
+    {
+      "id": "bench_upper_2",
+      "furniture": "bench_upper",
+      "hip": [
+        886,
+        635
+      ],
+      "approach": [
+        886,
+        550
+      ],
+      "mount": [
+        886,
+        600
+      ],
+      "leave": [
+        886,
+        550
+      ],
+      "facing": "south",
+      "sprite_facing_index": 0,
+      "sort_y": 655,
+      "reservation": true,
+      "collision_exception": "own_bench_only_during_seat_transition"
+    },
+    {
+      "id": "bench_lower_1",
+      "furniture": "bench_lower",
+      "hip": [
+        650,
+        755
+      ],
+      "approach": [
+        650,
+        885
+      ],
+      "mount": [
+        650,
+        850
+      ],
+      "leave": [
+        650,
+        885
+      ],
+      "facing": "north",
+      "sprite_facing_index": 1,
+      "sort_y": 775,
+      "reservation": true,
+      "collision_exception": "own_bench_only_during_seat_transition"
+    },
+    {
+      "id": "bench_lower_2",
+      "furniture": "bench_lower",
+      "hip": [
+        854,
+        755
+      ],
+      "approach": [
+        854,
+        885
+      ],
+      "mount": [
+        854,
+        850
+      ],
+      "leave": [
+        854,
+        885
+      ],
+      "facing": "north",
+      "sprite_facing_index": 1,
+      "sort_y": 775,
+      "reservation": true,
+      "collision_exception": "own_bench_only_during_seat_transition"
+    }
+  ],
+  "inspectables": [],
+  "walkable": [
+    [
+      [
+        64,
+        346
+      ],
+      [
+        1472,
+        346
+      ],
+      [
+        1472,
+        1114
+      ],
+      [
+        64,
+        1114
+      ]
+    ]
+  ],
+  "static_colliders": [
+    {
+      "id": "arena_back",
+      "polygon": [
+        [
+          352,
+          495
+        ],
+        [
+          1184,
+          495
+        ],
+        [
+          1184,
+          505
+        ],
+        [
+          352,
+          505
+        ]
+      ]
+    },
+    {
+      "id": "arena_west",
+      "polygon": [
+        [
+          347,
+          500
+        ],
+        [
+          357,
+          500
+        ],
+        [
+          357,
+          960
+        ],
+        [
+          347,
+          960
+        ]
+      ]
+    },
+    {
+      "id": "arena_east",
+      "polygon": [
+        [
+          1179,
+          500
+        ],
+        [
+          1189,
+          500
+        ],
+        [
+          1189,
+          960
+        ],
+        [
+          1179,
+          960
+        ]
+      ]
+    },
+    {
+      "id": "arena_front_left",
+      "polygon": [
+        [
+          352,
+          955
+        ],
+        [
+          720,
+          955
+        ],
+        [
+          720,
+          965
+        ],
+        [
+          352,
+          965
+        ]
+      ]
+    },
+    {
+      "id": "arena_front_right",
+      "polygon": [
+        [
+          912,
+          955
+        ],
+        [
+          1184,
+          955
+        ],
+        [
+          1184,
+          965
+        ],
+        [
+          912,
+          965
+        ]
+      ]
+    },
+    {
+      "id": "table",
+      "polygon": [
+        [
+          448,
+          680
+        ],
+        [
+          1088,
+          680
+        ],
+        [
+          1088,
+          805
+        ],
+        [
+          448,
+          805
+        ]
+      ]
+    },
+    {
+      "id": "bench_upper",
+      "polygon": [
+        [
+          478,
+          645
+        ],
+        [
+          1058,
+          645
+        ],
+        [
+          1058,
+          693
+        ],
+        [
+          478,
+          693
+        ]
+      ]
+    },
+    {
+      "id": "bench_lower",
+      "polygon": [
+        [
+          478,
+          765
+        ],
+        [
+          1058,
+          765
+        ],
+        [
+          1058,
+          813
+        ],
+        [
+          478,
+          813
+        ]
+      ]
+    },
+    {
+      "id": "front_wall_0",
+      "polygon": [
+        [
+          0,
+          1096
+        ],
+        [
+          672,
+          1096
+        ],
+        [
+          672,
+          1108
+        ],
+        [
+          0,
+          1108
+        ]
+      ]
+    },
+    {
+      "id": "front_wall_1",
+      "polygon": [
+        [
+          864,
+          1096
+        ],
+        [
+          1536,
+          1096
+        ],
+        [
+          1536,
+          1108
+        ],
+        [
+          864,
+          1108
+        ]
+      ]
+    }
+  ],
+  "exits": [
+    {
+      "id": "to_prison_cells",
+      "edge": "bottom",
+      "rect": [
+        704,
+        1040,
+        128,
+        64
+      ],
+      "approach": [
+        736,
+        1014
+      ],
+      "arrival": [
+        736,
+        1014
+      ],
+      "leads_to": "prison_cells",
+      "requires_door_open": "exit_gate"
+    }
+  ],
+  "no_wait_regions": [
+    {
+      "id": "contest_gate_swing",
+      "rect": [
+        716,
+        820,
+        200,
+        148
+      ]
+    },
+    {
+      "id": "exit_gate_swing",
+      "rect": [
+        668,
+        960,
+        200,
+        148
+      ]
+    }
+  ],
+  "camera": {
+    "viewport": [
+      1280,
+      720
+    ],
+    "sample_rect": [
+      128,
+      432,
+      1280,
+      720
+    ],
+    "mode": "follow_xy_clamped_with_black_padding_for_small_width"
+  },
+  "coordinates": {
+    "origin": "top_left",
+    "unit": "map_px",
+    "grid": 64,
+    "standing_anchor": [
+      96,
+      240
+    ],
+    "seated_anchor": [
+      96,
+      180
+    ]
+  },
+  "validation": {
+    "runtime": "unverified",
+    "character_scale": "0.65 confirmed by implementation request",
+    "navigation": "offline_continuous_32px_clearance_PASS",
+    "lettering": "game_rendered"
+  }
+}

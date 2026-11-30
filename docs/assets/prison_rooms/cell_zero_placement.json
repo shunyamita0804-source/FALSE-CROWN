@@ -1,0 +1,597 @@
+{
+  "room_id": "cell_zero",
+  "size": [
+    1152,
+    896
+  ],
+  "character_scale": 0.65,
+  "background": "assets/background.png",
+  "objects": [
+    {
+      "id": "bed",
+      "kind": "seat",
+      "images": {
+        "rear": "assets/parts/bed_rear.png",
+        "foreground": "assets/parts/bed_foreground.png"
+      },
+      "position": [
+        160,
+        380
+      ],
+      "sort_y": 592,
+      "collider": [
+        [
+          164,
+          410
+        ],
+        [
+          267,
+          410
+        ],
+        [
+          267,
+          602
+        ],
+        [
+          164,
+          602
+        ]
+      ],
+      "rear_sort_y": 498,
+      "foreground_sort_y": 592,
+      "canvas": [
+        110,
+        212
+      ],
+      "shadow": {
+        "image": "assets/shadows/bed_shadow.png",
+        "position": [
+          157,
+          377
+        ]
+      }
+    },
+    {
+      "id": "shelf",
+      "kind": "prop",
+      "images": {
+        "present": "assets/parts/shelf.png"
+      },
+      "position": [
+        520,
+        220
+      ],
+      "sort_y": 263,
+      "collider": [
+        [
+          520,
+          239
+        ],
+        [
+          610,
+          239
+        ],
+        [
+          610,
+          264
+        ],
+        [
+          520,
+          264
+        ]
+      ],
+      "canvas": [
+        90,
+        43
+      ],
+      "shadow": {
+        "image": "assets/shadows/shelf_shadow.png",
+        "position": [
+          517,
+          217
+        ]
+      }
+    },
+    {
+      "id": "challenge_envelopes",
+      "kind": "inspectable",
+      "images": {
+        "present": "assets/parts/challenge_envelopes.png"
+      },
+      "position": [
+        538,
+        219
+      ],
+      "sort_y": 264,
+      "collider": [],
+      "canvas": [
+        57,
+        36
+      ]
+    },
+    {
+      "id": "exit_gate_frame",
+      "kind": "fixed_frame",
+      "images": {
+        "present": "assets/parts/exit_gate_frame.png"
+      },
+      "position": [
+        472,
+        604
+      ],
+      "sort_y": 840,
+      "collider": [],
+      "canvas": [
+        208,
+        248
+      ]
+    },
+    {
+      "id": "exit_gate",
+      "kind": "door",
+      "images": {
+        "closed": "assets/parts/exit_gate_closed.png",
+        "open": "assets/parts/exit_gate_open.png"
+      },
+      "position": [
+        477,
+        483
+      ],
+      "sort_y": 840,
+      "collider": [],
+      "canvas": [
+        199,
+        357
+      ],
+      "default_state": "closed",
+      "collider_closed": [
+        [
+          476,
+          834
+        ],
+        [
+          676,
+          834
+        ],
+        [
+          676,
+          846
+        ],
+        [
+          476,
+          846
+        ]
+      ],
+      "collider_when_open": [
+        [
+          668,
+          704
+        ],
+        [
+          676,
+          704
+        ],
+        [
+          676,
+          840
+        ],
+        [
+          668,
+          840
+        ]
+      ],
+      "hinge": [
+        672,
+        840
+      ],
+      "clear_width": 178,
+      "open_angle": 90,
+      "door_leaf_width": 192,
+      "swing_rect": [
+        476,
+        700,
+        200,
+        148
+      ],
+      "inspect_point": [
+        544,
+        758
+      ],
+      "same_mesh_both_states": true,
+      "shadow_images": {
+        "closed": "assets/shadows/exit_gate_closed_shadow.png",
+        "open": "assets/shadows/exit_gate_open_shadow.png"
+      },
+      "shadow_position": [
+        470,
+        701
+      ]
+    },
+    {
+      "id": "front_wall_0",
+      "kind": "foreground",
+      "images": {
+        "present": "assets/foreground/front_wall_0.png"
+      },
+      "position": [
+        0,
+        840
+      ],
+      "sort_y": 840,
+      "collider": [
+        [
+          0,
+          836
+        ],
+        [
+          480,
+          836
+        ],
+        [
+          480,
+          848
+        ],
+        [
+          0,
+          848
+        ]
+      ],
+      "canvas": [
+        480,
+        38
+      ]
+    },
+    {
+      "id": "front_wall_1",
+      "kind": "foreground",
+      "images": {
+        "present": "assets/foreground/front_wall_1.png"
+      },
+      "position": [
+        672,
+        840
+      ],
+      "sort_y": 840,
+      "collider": [
+        [
+          672,
+          836
+        ],
+        [
+          1152,
+          836
+        ],
+        [
+          1152,
+          848
+        ],
+        [
+          672,
+          848
+        ]
+      ],
+      "canvas": [
+        480,
+        38
+      ]
+    },
+    {
+      "id": "lamp_0",
+      "kind": "light",
+      "images": {
+        "on": "assets/parts/lamp_0_on.png",
+        "off": "assets/parts/lamp_0_off.png"
+      },
+      "position": [
+        192,
+        148
+      ],
+      "sort_y": 282,
+      "collider": [],
+      "default_state": "on",
+      "canvas": [
+        32,
+        84
+      ],
+      "glow": {
+        "image": "assets/glow/lamp_0_glow.png",
+        "position": [
+          108,
+          82
+        ],
+        "blend": "add",
+        "bound_to": "lamp_0",
+        "state": "on"
+      }
+    },
+    {
+      "id": "lamp_1",
+      "kind": "light",
+      "images": {
+        "on": "assets/parts/lamp_1_on.png",
+        "off": "assets/parts/lamp_1_off.png"
+      },
+      "position": [
+        928,
+        148
+      ],
+      "sort_y": 282,
+      "collider": [],
+      "default_state": "on",
+      "canvas": [
+        32,
+        84
+      ],
+      "glow": {
+        "image": "assets/glow/lamp_1_glow.png",
+        "position": [
+          844,
+          82
+        ],
+        "blend": "add",
+        "bound_to": "lamp_1",
+        "state": "on"
+      }
+    }
+  ],
+  "foreground": [],
+  "shadows": [
+    {
+      "image": "assets/shadows/bed_shadow.png",
+      "position": [
+        157,
+        377
+      ]
+    },
+    {
+      "image": "assets/shadows/shelf_shadow.png",
+      "position": [
+        517,
+        217
+      ]
+    }
+  ],
+  "glow": [
+    {
+      "image": "assets/glow/lamp_0_glow.png",
+      "position": [
+        108,
+        82
+      ],
+      "blend": "add",
+      "bound_to": "lamp_0",
+      "state": "on"
+    },
+    {
+      "image": "assets/glow/lamp_1_glow.png",
+      "position": [
+        844,
+        82
+      ],
+      "blend": "add",
+      "bound_to": "lamp_1",
+      "state": "on"
+    }
+  ],
+  "seats": [
+    {
+      "id": "bed_side",
+      "furniture": "bed",
+      "hip": [
+        259,
+        499
+      ],
+      "approach": [
+        314,
+        510
+      ],
+      "mount": [
+        309,
+        525
+      ],
+      "leave": [
+        314,
+        510
+      ],
+      "facing": "east",
+      "sprite_facing_index": 3,
+      "sort_y": 535,
+      "reservation": true,
+      "collision_exception": "own_bed_only_during_seat_transition"
+    }
+  ],
+  "inspectables": [
+    {
+      "id": "challenge_letter",
+      "object_id": "challenge_envelopes",
+      "approach": [
+        544,
+        374
+      ],
+      "use": [
+        544,
+        342
+      ],
+      "text_by_game": "挑戦状",
+      "text_anchor": [
+        568,
+        235
+      ],
+      "content": "not_encoded_in_image",
+      "can_hide_object": true
+    }
+  ],
+  "walkable": [
+    [
+      [
+        64,
+        282
+      ],
+      [
+        1088,
+        282
+      ],
+      [
+        1088,
+        872
+      ],
+      [
+        64,
+        872
+      ]
+    ]
+  ],
+  "static_colliders": [
+    {
+      "id": "bed",
+      "polygon": [
+        [
+          164,
+          410
+        ],
+        [
+          267,
+          410
+        ],
+        [
+          267,
+          602
+        ],
+        [
+          164,
+          602
+        ]
+      ]
+    },
+    {
+      "id": "shelf",
+      "polygon": [
+        [
+          520,
+          239
+        ],
+        [
+          610,
+          239
+        ],
+        [
+          610,
+          264
+        ],
+        [
+          520,
+          264
+        ]
+      ]
+    },
+    {
+      "id": "front_wall_0",
+      "polygon": [
+        [
+          0,
+          836
+        ],
+        [
+          480,
+          836
+        ],
+        [
+          480,
+          848
+        ],
+        [
+          0,
+          848
+        ]
+      ]
+    },
+    {
+      "id": "front_wall_1",
+      "polygon": [
+        [
+          672,
+          836
+        ],
+        [
+          1152,
+          836
+        ],
+        [
+          1152,
+          848
+        ],
+        [
+          672,
+          848
+        ]
+      ]
+    }
+  ],
+  "exits": [
+    {
+      "id": "to_prison_cells_hidden",
+      "edge": "bottom",
+      "rect": [
+        512,
+        800,
+        128,
+        64
+      ],
+      "approach": [
+        544,
+        758
+      ],
+      "arrival": [
+        544,
+        758
+      ],
+      "leads_to": "prison_cells",
+      "destination_entry_id": "to_cell_zero",
+      "requires_door_open": "exit_gate",
+      "binding": "hidden_route_coordinate_decision_pending"
+    }
+  ],
+  "no_wait_regions": [
+    {
+      "id": "exit_gate_swing",
+      "rect": [
+        476,
+        700,
+        200,
+        148
+      ]
+    }
+  ],
+  "camera": {
+    "viewport": [
+      1280,
+      720
+    ],
+    "sample_rect": [
+      -64,
+      176,
+      1280,
+      720
+    ],
+    "mode": "follow_xy_clamped_with_black_padding_for_small_width"
+  },
+  "coordinates": {
+    "origin": "top_left",
+    "unit": "map_px",
+    "grid": 64,
+    "standing_anchor": [
+      96,
+      240
+    ],
+    "seated_anchor": [
+      96,
+      180
+    ]
+  },
+  "validation": {
+    "runtime": "unverified",
+    "character_scale": "0.65 confirmed by implementation request",
+    "navigation": "offline_continuous_32px_clearance_PASS",
+    "lettering": "game_rendered"
+  }
+}
