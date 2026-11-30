@@ -1,0 +1,169 @@
+import { existsSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { ALL_IDS } from '../src/data/characters';
+import { CELLS, assignCell, cellAtTile, cellOwner, gateOpen, gateTiles } from '../src/world/cells';
+import { furnitureOf, seatDepth } from '../src/world/furniture';
+import { ROOMS, findDoor, isPendingLock } from '../src/world/maps';
+import { findPath } from '../src/world/path';
+import { seatTile } from '../src/world/seats';
+import { collisionOf, enterDoor } from '../src/world/sim';
+import { freshState } from './helpers';
+
+/**
+ * 監獄棟 完成素材 v6（2026-11-30、docs/prison.md）の取り込みの確認。
+ * 納品の検査（素材の上のピクセルの経路）とは別に、ゲームのマス（64px）の当たり判定で確かめる。
+ */
+const R = 'prison_cells';
+const T = 64;
+const f = furnitureOf(R)!;
+const free = (g: boolean[][], x: number, y: number) => g[y]?.[x] === false;
+const tile = (p: number[]) => ({ x: Math.floor(p[0] / T), y: Math.floor(p[1] / T) });
+const entry = () => findDoor(ROOMS[R], 'to_hall')!.tiles[0];
+const inRect = (r: number[][], x: number, y: number) => {
+  const xs = r.map((p) => p[0]);
+  const ys = r.map((p) => p[1]);
+  return x >= Math.min(...xs) && x <= Math.max(...xs) && y >= Math.min(...ys) && y <= Math.max(...ys);
+};
+
+describe('監獄棟（完成素材 v6）', () => {
+  it('2720 × 1760 の 1 室に 11 房。房の扉は 0〜90 度の 7 枚と影 7 枚。絵はすべて揃っている', () => {
+    expect(ROOMS[R].px).toEqual([2720, 1760]);
+    expect([ROOMS[R].w, ROOMS[R].h]).toEqual([43, 28]);
+    expect(f.cells.map((c) => c.id)).toEqual(Array.from({ length: 11 }, (_, i) => `cell_${String(i + 1).padStart(2, '0')}`));
+    expect(f.cells.map((c) => c.side)).toEqual(['top', 'top', 'top', 'top', 'top', 'left', 'left', 'left', 'right', 'right', 'right']);
+    const doors = f.props.filter((p) => p.door);
+    expect(doors).toHaveLength(11);
+    for (const p of doors) {
+      expect(p.door!.angles).toEqual([0, 15, 30, 45, 60, 75, 90]);
+      expect(p.door!.frames).toHaveLength(7);
+      expect(p.door!.shadow!.frames).toHaveLength(7);
+      expect(p.door!.initial).toBe('open');
+    }
+    const imgs = f.props.flatMap((p) => [p.img, p.fg?.img, ...(p.door?.frames ?? []), ...(p.door?.shadow?.frames ?? [])]).filter((x): x is string => !!x);
+    const missing = [...new Set(imgs)].filter((k) => !existsSync(`public/assets/${k}.png`));
+    expect(missing).toEqual([]);
+    expect(existsSync(`public/assets/${f.bg}.png`)).toBe(true);
+  });
+
+  it('房の中と外が隣り合うマスは、扉のマスだけ（格子・壁を通り抜けられない）', () => {
+    const s = freshState(1);
+    const g = collisionOf(s, R);
+    const regionOf = (x: number, y: number) => cellAtTile(R, x, y)?.cell.id ?? 'out';
+    const gates = new Map(f.cells.map((c) => [c.id, gateTiles(R, c.id).map((t) => `${t.x},${t.y}`)]));
+    const bad: string[] = [];
+    for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) {
+      if (!free(g, x, y)) continue;
+      for (const [dx, dy] of [[1, 0], [0, 1]]) {
+        if (!free(g, x + dx, y + dy)) continue;
+        const a = regionOf(x, y);
+        const b = regionOf(x + dx, y + dy);
+        if (a === b) continue;
+        const cell = a === 'out' ? b : a;
+        const via = gates.get(cell) ?? [];
+        if (!via.includes(`${x},${y}`) && !via.includes(`${x + dx},${y + dy}`)) bad.push(`${x},${y}↔${x + dx},${y + dy}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('扉が開いていれば、ゲームホールの入口から 11 房すべての中・寝台の前へ歩いて行け、戻れる', () => {
+    const s = freshState(1);
+    const g = collisionOf(s, R);
+    const bad: string[] = [];
+    for (const c of f.cells) {
+      const inside = tile(c.inside);
+      const bed = seatTile(f.seats.find((q) => q.cell === c.id)!);
+      if (!findPath(g, entry(), inside)) bad.push(`${c.id}: 中へ行けない`);
+      if (!findPath(g, entry(), bed)) bad.push(`${c.id}: 寝台へ行けない`);
+      if (!findPath(g, bed, entry())) bad.push(`${c.id}: 戻れない`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('消灯で人が入っている房の扉は閉まり、扉のマスがふさがって出入りできない。空いている房は開いたまま', () => {
+    const s = freshState(1);
+    for (const id of ALL_IDS) assignCell(s, id);
+    s.phase = 'curfew';
+    const g = collisionOf(s, R);
+    const bad: string[] = [];
+    for (const c of f.cells) {
+      const owned = !!cellOwner(s, R, c.id);
+      expect(gateOpen(s, R, c.id)).toBe(!owned);
+      const reach = !!findPath(g, entry(), tile(c.inside));
+      if (owned && reach) bad.push(`${c.id}: 閉じているのに入れる`);
+      if (!owned && !reach) bad.push(`${c.id}: 空いているのに入れない`);
+      for (const t of gateTiles(R, c.id)) if (owned !== !free(g, t.x, t.y)) bad.push(`${c.id}: 扉のマス`);
+    }
+    expect(bad).toEqual([]);
+    expect(f.cells.filter((c) => cellOwner(s, R, c.id))).toHaveLength(Math.min(11, ALL_IDS.length));
+  });
+
+  it('27 席（寝台 11・食卓 12・会話のベンチ 4）の立つ位置へ、入口から歩いて行ける。房の寝台はその房の人だけ', () => {
+    const s = freshState(1);
+    const g = collisionOf(s, R);
+    expect(f.seats).toHaveLength(27);
+    expect(f.seats.filter((q) => q.cell)).toHaveLength(11);
+    const bad = f.seats.filter((q) => !findPath(g, entry(), seatTile(q))).map((q) => q.id);
+    expect(bad).toEqual([]);
+    // 立つ位置は納品の接近点（standing_mount_point）から 1 マスより離れない
+    for (const q of f.seats as unknown as { id: string; aSrc: number[]; a: number[] }[]) expect(Math.hypot(q.a[0] - q.aSrc[0], q.a[1] - q.aSrc[1])).toBeLessThan(T);
+  });
+
+  it('描き順：座った人は家具の後ろの絵と前の絵の間。食卓の奥の席は食卓より奥（食卓が膝を隠す）', () => {
+    for (const q of f.seats) {
+      const p = f.props.find((x) => x.id === q.prop)!;
+      const d = seatDepth(R, q);
+      expect(d).toBeGreaterThan(p.depth);
+      expect(d).toBeLessThan(p.fg!.depth);
+    }
+    const table = f.props.find((p) => p.id === 'table')!;
+    for (const q of f.seats.filter((x) => x.id.startsWith('dining_upper'))) expect(seatDepth(R, q)).toBeLessThan(table.depth);
+    for (const q of f.seats.filter((x) => x.id.startsWith('dining_lower'))) expect(seatDepth(R, q)).toBeGreaterThan(table.depth);
+    // 扉は全角度とも門の床の線で前後を決める（納品の door_sort）
+    for (const p of f.props.filter((x) => x.door)) {
+      const c = f.cells.find((x) => x.id === p.door!.cell)!;
+      expect(p.depth).toBe(c.side === 'top' ? 564 : 800 + (c.floor[0][1] - 625));
+    }
+  });
+
+  it('出入口：ゲームホールと監獄マッチ会場は往復。トイレ・シャワーは未接続で通れない。第零牢は h04_open の後だけ', () => {
+    const s = freshState(1);
+    const hero = s.actors.hero;
+    const go = (id: string) => {
+      const d = findDoor(ROOMS[R], id)!;
+      hero.pos = { room: R, x: d.tiles[0].x, y: d.tiles[0].y, dir: d.dir };
+      hero.step = undefined;
+      return enterDoor(s, hero, d);
+    };
+    expect(go('to_hall')).toBe(true);
+    expect(hero.pos.room).toBe('main_arena');
+    expect(go('to_arena')).toBe(true);
+    expect(hero.pos.room).toBe('prison_arena');
+    for (const id of ['to_toilet', 'to_shower']) {
+      expect(isPendingLock(findDoor(ROOMS[R], id)!.lock)).toBe(true);
+      expect(go(id)).toBe(false);
+      expect(hero.pos.room).toBe(R);
+    }
+    expect(go('secret')).toBe(false);
+    s.flags.h04_open = true;
+    expect(go('secret')).toBe(true);
+    expect(hero.pos.room).toBe('cell_zero');
+  });
+
+  it('NPC のたまり場と調べる地点は、歩けるマスで、待機禁止の範囲（入口・扉の可動域・出口の前）の外', () => {
+    const s = freshState(1);
+    const g = collisionOf(s, R);
+    const bad: string[] = [];
+    for (const sp of ROOMS[R].spots) {
+      if (!free(g, sp.x, sp.y)) bad.push(`spot ${sp.x},${sp.y}: 歩けない`);
+      const nw = (f.noWait ?? []).find((q) => inRect(q.poly, sp.x * T + 32, sp.y * T + 54));
+      if (nw) bad.push(`spot ${sp.x},${sp.y}: ${nw.id}`);
+    }
+    for (const i of ROOMS[R].inspects) if (!free(g, i.x, i.y)) bad.push(`${i.id}: 歩けない`);
+    expect(bad).toEqual([]);
+  });
+
+  it('房の番号は B01〜B11 の通し（ほかの部屋に房は無い）', () => {
+    expect(CELLS.map((c) => `${c.room}:${c.no}`)).toEqual(f.cells.map((c, i) => `${R}:B${String(i + 1).padStart(2, '0')}`));
+  });
+});

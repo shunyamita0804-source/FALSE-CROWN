@@ -91,7 +91,9 @@ export function gateProp(roomId: string, cellId: string) {
 
 /** 扉が閉じている時にふさがるマス */
 export function gateTiles(roomId: string, cellId: string): { x: number; y: number }[] {
-  const poly = gateProp(roomId, cellId)?.door?.closedPoly;
+  const door = gateProp(roomId, cellId)?.door;
+  if (door?.tiles?.length) return door.tiles.map(([x, y]) => ({ x, y }));
+  const poly = door?.closedPoly;
   if (!poly?.length) return [];
   const xs = poly.map((p) => p[0]);
   const ys = poly.map((p) => p[1]);
@@ -140,10 +142,10 @@ function inPoly(poly: number[][], px: number, py: number): boolean {
   return inside;
 }
 
-/** そのマス（の中心）が入っている房 */
+/** そのマス（に立つ人の足元。マスの上から 54px）が入っている房 */
 export function cellAtTile(roomId: string, x: number, y: number): CellRef | null {
   const px = x * TILE + TILE / 2;
-  const py = y * TILE + TILE / 2;
+  const py = y * TILE + TILE - 10;
   return cellsIn(roomId).find((c) => inPoly(c.cell.floor, px, py)) ?? null;
 }
 
@@ -156,11 +158,13 @@ export interface CellPlate {
   /** 表示の基準にする位置（扉の外側の立つ位置。マップの原寸ピクセル） */
   x: number;
   y: number;
+  /** 名札の位置が納品で決まっている時（監獄棟 v6 の owner_label_anchor） */
+  label?: [number, number];
 }
 
 /** 房ごとの表示の内容（番号、持ち主、扉の開け閉め）。画面側が扉の脇に出す */
 export function cellPlates(state: GameState, roomId: string): CellPlate[] {
   return cellsIn(roomId).map((c) => ({
-    cell: c.cell.id, no: c.no, owner: cellOwner(state, roomId, c.cell.id), open: gateOpen(state, roomId, c.cell.id), x: c.cell.outside[0], y: c.cell.outside[1],
+    cell: c.cell.id, no: c.no, owner: cellOwner(state, roomId, c.cell.id), open: gateOpen(state, roomId, c.cell.id), x: c.cell.outside[0], y: c.cell.outside[1], label: c.cell.label,
   }));
 }

@@ -53,6 +53,8 @@ interface ActorView {
   sprite: Phaser.GameObjects.Sprite;
   label: Phaser.GameObjects.Text;
   bubble: Phaser.GameObjects.Text;
+  /** 座った人の上半身を家具より手前に重ねる時の写し（Seat.over。同じ絵の上だけを切って描く） */
+  over?: Phaser.GameObjects.Sprite;
   /** 同行の印（主人公に同行している相手だけ、名札の横に出す） */
   comp?: Phaser.GameObjects.Image;
   /** 歩き始めてから進んだ距離（px）。歩行のコマ送りに使う */
@@ -95,6 +97,8 @@ export class FieldScene extends Phaser.Scene {
   private hallGate: { left: Phaser.GameObjects.Image; right: Phaser.GameObjects.Image; step: number } | null = null;
   /** トイレの内部の個室の扉（開・閉）と空き・使用中の表示（world/toilet.ts） */
   private toiletView: { id: string; open: Phaser.GameObjects.Image; closed: Phaser.GameObjects.Image; leaf?: Phaser.GameObjects.Image; leafAt?: { closed: [number, number]; slide: [number, number] }; vacant: Phaser.GameObjects.Image; occupied: Phaser.GameObjects.Image; state: string }[] = [];
+  /** 監獄棟の房の格子の扉（開閉の途中の絵を順に見せる。idx は frames の何枚目か） */
+  private cellDoors: { prop: FurnitureProp; img: Phaser.GameObjects.Image; shadow?: Phaser.GameObjects.Image; idx: number; at: number }[] = [];
   /** 書斎の隠し本棚の可動棚（world/studyshelf.ts） */
   private shelf: { img: Phaser.GameObjects.Image; k: number } | null = null;
   private flagsKey = '';
@@ -304,6 +308,7 @@ export class FieldScene extends Phaser.Scene {
     for (const o of this.roomObjects) o.destroy();
     this.roomObjects = [];
     this.hallGate = null;
+    this.cellDoors = [];
     this.toiletView = [];
     this.shelf = null;
     for (const m of this.marks) m.destroy();
@@ -313,7 +318,7 @@ export class FieldScene extends Phaser.Scene {
     for (const k of this.roomTextures) if (this.textures.exists(k)) this.textures.remove(k);
     this.roomTextures = [];
     for (const v of this.actors.values()) {
-      v.shadow.destroy(); v.sprite.destroy(); v.label.destroy(); v.bubble.destroy(); v.comp?.destroy();
+      v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.bubble.destroy(); v.comp?.destroy();
     }
     this.actors.clear();
   }
@@ -327,9 +332,9 @@ export class FieldScene extends Phaser.Scene {
     if (room.overlay) keys.add(room.overlay.flag);
     // 個室の名札（持ち主、空室、閉鎖中）が変わった時も描き直す
     const plates = room.doors.filter((d) => isPrivateRoom(d.to)).map((d) => { const p = plateOf(s, d.to)!; return `${p.owner ?? ''}/${p.away ?? ''}`; }).join(',');
-    // 監獄棟の房：持ち主と格子の扉の開け閉めが変わった時も描き直す
+    // 監獄棟の房：持ち主が変わった時も描き直す（格子の扉の開け閉めは描き直さず、updateCellDoors で動かす）
     if (isCellRoom(room.id)) refreshHomes(s);
-    const cells = cellPlates(s, room.id).map((c) => `${c.owner ?? ''}${c.open ? 'o' : 'c'}`).join(',');
+    const cells = cellPlates(s, room.id).map((c) => c.owner ?? '').join(',');
     return [...keys].map((k) => (s.flags[k] ? 1 : 0)).join('') + (s.phase === 'night' ? 'n' : 'd') + plates + '|' + cells;
   }
 
@@ -339,7 +344,7 @@ export class FieldScene extends Phaser.Scene {
     if (!f) return [];
     const gate = f.gate ? [f.gate.open.left, f.gate.open.right, f.gate.closed.left, f.gate.closed.right, f.gate.source.left, f.gate.source.right] : [];
     const shelf = f.shelf ? [f.shelf.passage, f.shelf.frame, f.shelf.moving] : [];
-    return [...f.props.flatMap((p) => [p.img, p.fg?.img, p.door?.open, p.door?.closed]), ...gate, ...shelf].filter((x): x is string => !!x).map((x) => `asset:${x}`);
+    return [...f.props.flatMap((p) => [p.img, p.fg?.img, p.door?.open, p.door?.closed, ...(p.door?.frames ?? []), ...(p.door?.shadow?.frames ?? [])]), ...gate, ...shelf].filter((x): x is string => !!x).map((x) => `asset:${x}`);
   }
 
   /**
@@ -358,7 +363,17 @@ export class FieldScene extends Phaser.Scene {
       return img;
     };
     for (const p of f.props) {
-      if (p.door) { put(this.gateOpen(roomId, p) ? p.door.open : p.door.closed, p, p.depth); continue; }
+      if (p.door) {
+        // 格子の扉：いまの状態の絵で置き、開け閉めが変わったら updateCellDoors が途中の角度を順に見せる
+        const frames = p.door.frames ?? [p.door.closed, p.door.open];
+        const idx = this.gateOpen(roomId, p) ? frames.length - 1 : 0;
+        const img = put(frames[idx], p, p.depth);
+        const sh = p.door.shadow;
+        const shadow = sh ? this.add.image(sh.x, sh.y, `asset:${sh.frames[idx]}`).setOrigin(0).setDisplaySize(sh.w, sh.h).setDepth(sh.depth) : undefined;
+        if (shadow) this.roomObjects.push(shadow);
+        this.cellDoors.push({ prop: p, img, shadow, idx, at: 0 });
+        continue;
+      }
       // 前の絵に、机の縁と、こちらに背を向けて座る椅子（N 向き）が一緒に入っている家具（競技場の大机など）：
       // そのままだと、座った人が机の縁ごと前の絵に隠れる。前の絵を表示の時だけ上下に分け、上（机の縁）は人の後ろ、
       // 下（椅子の背もたれ）は人の前に描く。分ける高さは、その椅子の腰の位置から決める（絵は加工しない）
@@ -431,6 +446,26 @@ export class FieldScene extends Phaser.Scene {
     v.last = st;
     v.status.setText(t(`rcp.status.${st}`)).setColor(st === 'open' ? '#9fe0b0' : st === 'busy' ? '#f1d88a' : '#8f96ad');
     v.screen.setText(t(`rcp.screen.${st}`)).setColor(st === 'closed' ? '#6f7fa8' : '#cfe2ff');
+  }
+
+  /** 格子の扉の 1 コマの時間（ms）。7 枚（0〜90 度）で約 0.5 秒 */
+  private static readonly CELL_DOOR_MS = 80;
+
+  /** 房の格子の扉：開け閉めが変わったら、途中の角度の絵を 1 コマずつ送る（当たり判定は world/cells.ts の gateOpen のとおりで、絵だけが遅れて追う） */
+  private updateCellDoors(): void {
+    if (!this.cellDoors.length || !G.state) return;
+    const now = this.time.now;
+    for (const d of this.cellDoors) {
+      const door = d.prop.door!;
+      const frames = door.frames ?? [door.closed, door.open];
+      const want = this.gateOpen(this.roomId, d.prop) ? frames.length - 1 : 0;
+      if (want === d.idx || now - d.at < FieldScene.CELL_DOOR_MS) continue;
+      d.idx += want > d.idx ? 1 : -1;
+      d.at = now;
+      d.img.setTexture(`asset:${frames[d.idx]}`).setDisplaySize(d.prop.w, d.prop.h);
+      const sh = door.shadow;
+      if (d.shadow && sh) d.shadow.setTexture(`asset:${sh.frames[d.idx]}`).setDisplaySize(sh.w, sh.h);
+    }
   }
 
   /** 開き具合の段階（0 = 閉じた絵、GATE_STEPS = 開いた絵。途中は原画を納品の行列で傾けた絵） */
@@ -566,7 +601,8 @@ export class FieldScene extends Phaser.Scene {
       const name = `${c.no}　${c.owner === 'hero' ? t('door.mine') : c.owner ? shortName(s, c.owner) : t('door.vacant')}`;
       // 上の列の房は、廊下より上（房の中の立つ位置が、外の立つ位置より上）。名札は格子の高さに出す
       const upper = c.y > (furnitureOf(room.id)?.cells.find((x) => x.id === c.cell)?.inside[1] ?? 0);
-      const lab = this.add.text(c.x, c.y + (upper ? -56 : 48), name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '15px', color: !c.owner ? '#8f96ad' : c.owner === 'hero' ? '#f1d88a' : '#f3ead2', backgroundColor: 'rgba(8,12,28,0.78)', padding: { x: 6, y: 2 } })
+      const [lx, ly] = c.label ?? [c.x, c.y + (upper ? -56 : 48)];
+      const lab = this.add.text(lx, ly, name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '15px', color: !c.owner ? '#8f96ad' : c.owner === 'hero' ? '#f1d88a' : '#f3ead2', backgroundColor: 'rgba(8,12,28,0.78)', padding: { x: 6, y: 2 } })
         .setOrigin(0.5, 0.5).setDepth(8592).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
       this.marks.push(lab);
     }
@@ -789,6 +825,15 @@ export class FieldScene extends Phaser.Scene {
         }
         v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE);
         v.sprite.setPosition(seat.hip[0], seat.hip[1]).setDepth(seatDepth(this.roomId, seat));
+        if (seat.over) {
+          // 上半身（seat.over.y より上）だけを、家具より手前にもう 1 枚重ねる（絵は加工しない。切り取りの範囲だけ）
+          const o = (v.over ??= this.add.sprite(0, 0, v.sprite.texture.key));
+          o.setTexture(v.sprite.texture.key, v.sprite.frame.name).setOrigin(v.sprite.originX, v.sprite.originY)
+            .setDisplaySize(v.sprite.displayWidth, v.sprite.displayHeight).setPosition(seat.hip[0], seat.hip[1]).setDepth(seat.over.depth).setVisible(true);
+          const top = seat.hip[1] - v.sprite.originY * v.sprite.displayHeight;
+          const rows = Math.max(0, Math.min(v.sprite.frame.height, (seat.over.y - top) / v.sprite.scaleY));
+          o.setCrop(0, 0, v.sprite.frame.width, rows);
+        } else v.over?.setVisible(false);
         v.shadow.setVisible(false);
         v.label.setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y - 8) * CHAR_SCALE).setDepth(8700);
         if (a.bubble && a.bubble.until > s.simTime) v.bubble.setText(a.bubble.text).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE).setDepth(8701).setVisible(true);
@@ -797,6 +842,7 @@ export class FieldScene extends Phaser.Scene {
         continue;
       }
       if (v.sprite.isCropped) v.sprite.setCrop();
+      v.over?.setVisible(false);
       // 座っていた人が立った時は、足元の基準に戻す
       if (v.sprite.originY !== CHAR_FOOT.y / CHAR_H) v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
       v.shadow.setVisible(true);
@@ -847,7 +893,7 @@ export class FieldScene extends Phaser.Scene {
     }
     for (const [id, v] of this.actors) {
       if (!here.has(id)) {
-        v.shadow.destroy(); v.sprite.destroy(); v.label.destroy(); v.bubble.destroy(); v.comp?.destroy();
+        v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.bubble.destroy(); v.comp?.destroy();
         this.actors.delete(id);
       }
     }
@@ -1098,6 +1144,7 @@ export class FieldScene extends Phaser.Scene {
     this.syncActors(dt);
     this.updateToiletView();
     this.updateHallGate();
+    this.updateCellDoors();
     this.updateShelf();
     if (this.monitorText) {
       const st = G.state;
