@@ -40,7 +40,7 @@ describe('汎用ボイスの対応表', () => {
 
   it('台詞の場面キーは実在する場面だけを指し、分類も実在する', () => {
     const events = new Set((dialogue as { entries: { event: string }[] }).entries.map((e) => e.event));
-    for (const extra of ['refuse', 'accuseBelieve']) events.add(extra);
+    for (const extra of ['refuse', 'accuseBelieve', 'info_bought', 'info_free', 'info_counter', 'info_pass', 'loan_ok']) events.add(extra);
     for (const [key, cat] of Object.entries(T.lines)) {
       expect(events.has(key)).toBe(true);
       expect(T.categories).toContain(cat);
