@@ -28,6 +28,8 @@ export interface FurnitureProp {
     shadow?: { frames: string[]; x: number; y: number; w: number; h: number; depth: number };
   };
   cell?: string;
+  /** 加算で重ねる光（監獄マッチ会場・第零牢の照明のにじみ。納品の glow の blend add） */
+  blend?: 'add';
 }
 export interface Seat {
   id: string; prop: string; hip: [number, number]; facing: Facing; a: [number, number];

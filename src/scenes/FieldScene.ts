@@ -363,6 +363,7 @@ export class FieldScene extends Phaser.Scene {
     if (need.length) { this.requestAssets(need); return; }
     const put = (key: string, p: FurnitureProp, depth: number) => {
       const img = this.add.image(p.x, p.y, `asset:${key}`).setOrigin(0).setDisplaySize(p.w, p.h).setDepth(depth);
+      if (p.blend === 'add') img.setBlendMode(Phaser.BlendModes.ADD);
       this.roomObjects.push(img);
       return img;
     };
@@ -716,23 +717,23 @@ export class FieldScene extends Phaser.Scene {
 
   /** 背景の上の小さな絵（トイレ前室の案内板など。maps.ts の decals）。原寸の位置に置き、絵は加工しない */
   private addDecals(room: RoomDef): void {
-    if (!room.decals?.length) return;
-    const need = room.decals.map((d) => `asset:${d.image}`).filter((k) => !this.textures.exists(k));
+    if (!room.decals?.length && !room.signs?.length) return;
+    const need = (room.decals ?? []).map((d) => `asset:${d.image}`).filter((k) => !this.textures.exists(k));
     if (need.length) { this.requestAssets(need); return; }
-    for (const d of room.decals) {
+    for (const d of room.decals ?? []) {
       const im = this.add.image(d.x, d.y, `asset:${d.image}`).setOrigin(0).setDisplaySize(d.w, d.h).setDepth(d.depth);
       if (d.blend === 'add') im.setBlendMode(Phaser.BlendModes.ADD);
       this.roomObjects.push(im);
     }
     // 案内板の文字（監獄棟の水回り：納品の板は無地で、記号と短い名前はゲームが描く）
     for (const l of room.signs ?? []) {
-      const tx = this.add.text(l.x, l.y, dataText('rooms', l.text, l.text), { fontFamily: '"Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif', fontSize: '17px', color: '#e9dcc0' }).setOrigin(0.5).setDepth(l.depth);
+      const tx = this.add.text(l.x, l.y, dataText('rooms', l.text, l.text), { fontFamily: '"Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif', fontSize: `${l.size ?? 17}px`, color: l.color ?? '#e9dcc0' }).setOrigin(0.5).setDepth(l.depth);
       tx.setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
       this.roomObjects.push(tx);
     }
     // 下敷き：背景（透明の穴あり）と underlay の前景を、原寸のまま 1 枚に重ねた絵を背景のすぐ上（人より奥）に敷く。
     // 穴と前景の境目は、拡大の補間で両方とも半透明になり、細い暗い線が透けるため（絵は同じ画素を重ねるだけで、加工しない）
-    const under = room.decals.filter((d) => d.underlay);
+    const under = (room.decals ?? []).filter((d) => d.underlay);
     if (under.length && this.textures.exists(`asset:${room.image}`)) {
       const key = `under:${room.id}`;
       if (!this.textures.exists(key)) {

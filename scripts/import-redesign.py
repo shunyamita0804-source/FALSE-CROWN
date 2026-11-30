@@ -600,6 +600,11 @@ def main():
         part2(sys.argv[2], out, copied)
         for d in sys.argv[3:]:
             part3(d, out, copied)
+        # 監獄の部屋は別の取り込み（scripts/import-prison.py・import-prison-rooms.py）が書く。作り直しで古い絵に戻さない
+        old = json.load(open(path, encoding='utf-8'))['rooms']
+        for k in ('prison_cells', 'prison_arena', 'cell_zero'):
+            if k in old:
+                out[k] = old[k]
     else:
         sys.exit(__doc__)
     data = {

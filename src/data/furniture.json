@@ -224,543 +224,326 @@
    "walkable": []
   },
   "cell_zero": {
-   "bg": "maps/b2/cell_zero",
+   "bg": "maps/b1/cell_zero_v1",
+   "px": [
+    1152,
+    896
+   ],
    "props": [
     {
-     "id": "cell_reading_chair_01",
-     "x": 96,
-     "y": 420,
-     "w": 58,
-     "h": 98,
-     "depth": 514,
-     "img": "props/redesign/cell_chair_e_rear",
-     "fg": {
-      "img": "props/redesign/cell_chair_e_foreground",
-      "depth": 518
-     }
+     "id": "glow_lamp_0",
+     "img": "props/cell_zero/lamp_0_glow",
+     "x": 108,
+     "y": 82,
+     "w": 200,
+     "h": 200,
+     "depth": 0.2,
+     "blend": "add"
     },
     {
-     "id": "cell_reading_chair_02",
-     "x": 96,
-     "y": 511,
-     "w": 58,
-     "h": 98,
-     "depth": 605,
-     "img": "props/redesign/cell_chair_e_rear",
-     "fg": {
-      "img": "props/redesign/cell_chair_e_foreground",
-      "depth": 609
-     }
+     "id": "glow_lamp_1",
+     "img": "props/cell_zero/lamp_1_glow",
+     "x": 844,
+     "y": 82,
+     "w": 200,
+     "h": 200,
+     "depth": 0.2,
+     "blend": "add"
     },
     {
-     "id": "cell_reading_chair_03",
-     "x": 303,
-     "y": 420,
-     "w": 58,
-     "h": 98,
-     "depth": 514,
-     "img": "props/redesign/cell_chair_w_rear",
-     "fg": {
-      "img": "props/redesign/cell_chair_w_foreground",
-      "depth": 518
-     }
+     "id": "bed_shadow",
+     "img": "props/cell_zero/bed_shadow",
+     "x": 157,
+     "y": 377,
+     "w": 132,
+     "h": 234,
+     "depth": 0.3
     },
     {
-     "id": "cell_reading_chair_04",
-     "x": 303,
-     "y": 511,
-     "w": 58,
-     "h": 98,
-     "depth": 605,
-     "img": "props/redesign/cell_chair_w_rear",
-     "fg": {
-      "img": "props/redesign/cell_chair_w_foreground",
-      "depth": 609
-     }
+     "id": "shelf_shadow",
+     "img": "props/cell_zero/shelf_shadow",
+     "x": 517,
+     "y": 217,
+     "w": 112,
+     "h": 65,
+     "depth": 0.3
     },
     {
-     "id": "cell_reading_table",
-     "x": 151,
-     "y": 337,
-     "w": 154,
+     "id": "bed",
+     "img": "props/cell_zero/bed_rear",
+     "x": 160,
+     "y": 380,
+     "w": 110,
+     "h": 212,
+     "depth": 498,
+     "fg": {
+      "img": "props/cell_zero/bed_foreground",
+      "depth": 592
+     },
+     "layered": true
+    },
+    {
+     "id": "shelf",
+     "img": "props/cell_zero/shelf",
+     "x": 520,
+     "y": 220,
+     "w": 90,
+     "h": 43,
+     "depth": 263
+    },
+    {
+     "id": "challenge_envelopes",
+     "img": "props/cell_zero/challenge_envelopes",
+     "x": 538,
+     "y": 219,
+     "w": 57,
+     "h": 36,
+     "depth": 264
+    },
+    {
+     "id": "exit_gate_frame",
+     "img": "props/cell_zero/exit_gate_frame",
+     "x": 472,
+     "y": 604,
+     "w": 208,
      "h": 248,
-     "depth": 582,
-     "img": "props/redesign/cell_reading_table_rear",
-     "fg": {
-      "img": "props/redesign/cell_reading_table_foreground",
-      "depth": 586
+     "depth": 840
+    },
+    {
+     "id": "exit_gate",
+     "img": "props/cell_zero/exit_gate_closed",
+     "x": 477,
+     "y": 483,
+     "w": 199,
+     "h": 357,
+     "depth": 840,
+     "door": {
+      "open": "props/cell_zero/exit_gate_open",
+      "closed": "props/cell_zero/exit_gate_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "from_cells",
+      "frames": [
+       "props/cell_zero/exit_gate_closed",
+       "props/cell_zero/exit_gate_open"
+      ],
+      "shadow": {
+       "frames": [
+        "props/cell_zero/exit_gate_closed_shadow",
+        "props/cell_zero/exit_gate_open_shadow"
+       ],
+       "x": 470,
+       "y": 701,
+       "w": 215,
+       "h": 157,
+       "depth": 0.35
+      }
      }
+    },
+    {
+     "id": "front_wall_0",
+     "img": "props/cell_zero/front_wall_0",
+     "x": 0,
+     "y": 840,
+     "w": 480,
+     "h": 38,
+     "depth": 840
+    },
+    {
+     "id": "front_wall_1",
+     "img": "props/cell_zero/front_wall_1",
+     "x": 672,
+     "y": 840,
+     "w": 480,
+     "h": 38,
+     "depth": 840
+    },
+    {
+     "id": "lamp_0",
+     "img": "props/cell_zero/lamp_0_on",
+     "x": 192,
+     "y": 148,
+     "w": 32,
+     "h": 84,
+     "depth": 282
+    },
+    {
+     "id": "lamp_1",
+     "img": "props/cell_zero/lamp_1_on",
+     "x": 928,
+     "y": 148,
+     "w": 32,
+     "h": 84,
+     "depth": 282
     }
    ],
    "seats": [
     {
-     "id": "C01",
-     "prop": "cell_reading_chair_01",
+     "id": "bed_side",
+     "prop": "bed",
      "hip": [
-      129,
-      473
-     ],
-     "foot": [
-      129,
-      503
+      259,
+      499
      ],
      "facing": "E",
      "a": [
-      76,
-      500
+      288,
+      502
      ],
-     "depth": 513
-    },
-    {
-     "id": "C02",
-     "prop": "cell_reading_chair_02",
-     "hip": [
-      129,
-      564
+     "aSrc": [
+      314,
+      510
      ],
-     "foot": [
-      129,
-      594
-     ],
-     "facing": "E",
-     "a": [
-      76,
-      591
-     ],
-     "depth": 604
-    },
-    {
-     "id": "C03",
-     "prop": "cell_reading_chair_03",
-     "hip": [
-      328,
-      473
-     ],
-     "foot": [
-      328,
-      503
-     ],
-     "facing": "W",
-     "a": [
-      386,
-      500
-     ],
-     "depth": 513
-    },
-    {
-     "id": "C04",
-     "prop": "cell_reading_chair_04",
-     "hip": [
-      328,
-      564
-     ],
-     "foot": [
-      328,
-      594
-     ],
-     "facing": "W",
-     "a": [
-      386,
-      591
-     ],
-     "depth": 604
-    }
-   ],
-   "colliders": [
-    {
-     "id": "cell_reading_chair_01",
-     "poly": [
-      [
-       101.0,
-       486.0
-      ],
-      [
-       149.0,
-       486.0
-      ],
-      [
-       149.0,
-       514.0
-      ],
-      [
-       101.0,
-       514.0
-      ]
-     ]
-    },
-    {
-     "id": "cell_reading_chair_02",
-     "poly": [
-      [
-       101.0,
-       577.0
-      ],
-      [
-       149.0,
-       577.0
-      ],
-      [
-       149.0,
-       605.0
-      ],
-      [
-       101.0,
-       605.0
-      ]
-     ]
-    },
-    {
-     "id": "cell_reading_chair_03",
-     "poly": [
-      [
-       308.0,
-       486.0
-      ],
-      [
-       356.0,
-       486.0
-      ],
-      [
-       356.0,
-       514.0
-      ],
-      [
-       308.0,
-       514.0
-      ]
-     ]
-    },
-    {
-     "id": "cell_reading_chair_04",
-     "poly": [
-      [
-       308.0,
-       577.0
-      ],
-      [
-       356.0,
-       577.0
-      ],
-      [
-       356.0,
-       605.0
-      ],
-      [
-       308.0,
-       605.0
-      ]
-     ]
-    },
-    {
-     "id": "cell_reading_table",
-     "poly": [
-      [
-       158.0,
-       414.0
-      ],
-      [
-       298.0,
-       414.0
-      ],
-      [
-       298.0,
-       582.0
-      ],
-      [
-       158.0,
-       582.0
-      ]
-     ]
-    },
-    {
-     "id": "right_storage",
-     "poly": [
-      [
-       821.0,
-       474.0
-      ],
-      [
-       1055.0,
-       474.0
-      ],
-      [
-       1055.0,
-       584.0
-      ],
-      [
-       821.0,
-       584.0
-      ]
-     ]
-    },
-    {
-     "id": "bottom_cart_and_chest",
-     "poly": [
-      [
-       39.0,
-       704.0
-      ],
-      [
-       207.0,
-       704.0
-      ],
-      [
-       207.0,
-       789.0
-      ],
-      [
-       39.0,
-       789.0
-      ]
-     ]
-    },
-    {
-     "id": "bottom_right_chests",
-     "poly": [
-      [
-       990.0,
-       686.0
-      ],
-      [
-       1134.0,
-       686.0
-      ],
-      [
-       1134.0,
-       791.0
-      ],
-      [
-       990.0,
-       791.0
-      ]
-     ]
-    },
-    {
-     "id": "rolling_ladder",
-     "poly": [
-      [
-       1017.0,
-       290.0
-      ],
-      [
-       1080.0,
-       290.0
-      ],
-      [
-       1080.0,
-       354.0
-      ],
-      [
-       1017.0,
-       354.0
-      ]
-     ]
-    },
-    {
-     "id": "secret_bookcase_leaf",
-     "poly": [
-      [
-       141.0,
-       174.0
-      ],
-      [
-       218.0,
-       226.0
-      ],
-      [
-       218.0,
-       290.0
-      ],
-      [
-       145.0,
-       256.0
-      ]
-     ],
-     "when": "door_open"
-    },
-    {
-     "id": "side_wall_0",
-     "poly": [
-      [
-       0.0,
-       0.0
-      ],
-      [
-       20.0,
-       0.0
-      ],
-      [
-       20.0,
-       896.0
-      ],
-      [
-       0.0,
-       896.0
-      ]
-     ]
-    },
-    {
-     "id": "side_wall_1",
-     "poly": [
-      [
-       1132.0,
-       0.0
-      ],
-      [
-       1152.0,
-       0.0
-      ],
-      [
-       1152.0,
-       896.0
-      ],
-      [
-       1132.0,
-       896.0
-      ]
+     "exit": [
+      314,
+      510
      ]
     }
    ],
+   "colliders": [],
    "cells": [],
    "anchors": [],
    "exits": [
     {
-     "id": "cell_south",
+     "id": "to_prison_cells_hidden",
      "poly": [
       [
-       531.0,
-       783.0
+       512,
+       800
       ],
       [
-       641.0,
-       783.0
+       640,
+       800
       ],
       [
-       641.0,
-       896.0
+       640,
+       864
       ],
       [
-       531.0,
-       896.0
+       512,
+       864
       ]
-     ]
-    },
-    {
-     "id": "cell_rear_gate",
-     "poly": [
-      [
-       574.0,
-       219.0
-      ],
-      [
-       666.0,
-       219.0
-      ],
-      [
-       666.0,
-       272.0
-      ],
-      [
-       574.0,
-       272.0
-      ]
-     ]
-    },
-    {
-     "id": "cell_secret_bookcase",
-     "poly": [
-      [
-       217.0,
-       168.0
-      ],
-      [
-       264.0,
-       168.0
-      ],
-      [
-       264.0,
-       260.0
-      ],
-      [
-       217.0,
-       260.0
-      ]
+     ],
+     "a": [
+      544,
+      758
      ]
     }
    ],
    "walkable": [
     [
      [
-      51.0,
-      282.0
+      64,
+      282
      ],
      [
-      1102.0,
-      282.0
+      1088,
+      282
      ],
      [
-      1102.0,
-      805.0
+      1088,
+      872
      ],
      [
-      51.0,
-      805.0
-     ]
-    ],
-    [
-     [
-      531.0,
-      746.0
-     ],
-     [
-      641.0,
-      746.0
-     ],
-     [
-      641.0,
-      896.0
-     ],
-     [
-      531.0,
-      896.0
-     ]
-    ],
-    [
-     [
-      574.0,
-      235.0
-     ],
-     [
-      666.0,
-      235.0
-     ],
-     [
-      666.0,
-      310.0
-     ],
-     [
-      574.0,
-      310.0
-     ]
-    ],
-    [
-     [
-      217.0,
-      168.0
-     ],
-     [
-      264.0,
-      168.0
-     ],
-     [
-      264.0,
-      310.0
-     ],
-     [
-      217.0,
-      310.0
+      64,
+      872
      ]
     ]
+   ],
+   "tileWalk": [
+    [
+     1,
+     4,
+     16
+    ],
+    [
+     1,
+     5,
+     16
+    ],
+    [
+     1,
+     6,
+     1
+    ],
+    [
+     4,
+     6,
+     16
+    ],
+    [
+     1,
+     7,
+     1
+    ],
+    [
+     4,
+     7,
+     16
+    ],
+    [
+     1,
+     8,
+     1
+    ],
+    [
+     4,
+     8,
+     16
+    ],
+    [
+     1,
+     9,
+     16
+    ],
+    [
+     1,
+     10,
+     16
+    ],
+    [
+     1,
+     11,
+     16
+    ],
+    [
+     1,
+     12,
+     16
+    ]
+   ],
+   "seatedOffPath": true,
+   "noWait": [
+    {
+     "id": "exit_gate_swing",
+     "poly": [
+      [
+       476,
+       700
+      ],
+      [
+       676,
+       700
+      ],
+      [
+       676,
+       848
+      ],
+      [
+       476,
+       848
+      ]
+     ]
+    }
+   ],
+   "explore": [
+    {
+     "id": "challenge_letter",
+     "a": [
+      544,
+      374
+     ]
+    }
    ]
   },
   "common_lounge": {
@@ -9954,6 +9737,618 @@
       1152.0
      ]
     ]
+   ]
+  },
+  "prison_arena": {
+   "bg": "maps/b1/prison_arena_v1",
+   "px": [
+    1536,
+    1152
+   ],
+   "props": [
+    {
+     "id": "glow_lamp_0",
+     "img": "props/prison_arena/lamp_0_glow",
+     "x": 124,
+     "y": 146,
+     "w": 200,
+     "h": 200,
+     "depth": 0.2,
+     "blend": "add"
+    },
+    {
+     "id": "glow_lamp_1",
+     "img": "props/prison_arena/lamp_1_glow",
+     "x": 668,
+     "y": 146,
+     "w": 200,
+     "h": 200,
+     "depth": 0.2,
+     "blend": "add"
+    },
+    {
+     "id": "glow_lamp_2",
+     "img": "props/prison_arena/lamp_2_glow",
+     "x": 1212,
+     "y": 146,
+     "w": 200,
+     "h": 200,
+     "depth": 0.2,
+     "blend": "add"
+    },
+    {
+     "id": "arena_back_shadow",
+     "img": "props/prison_arena/arena_back_present_shadow",
+     "x": 346,
+     "y": 492,
+     "w": 847,
+     "h": 25,
+     "depth": 0.3
+    },
+    {
+     "id": "arena_west_shadow",
+     "img": "props/prison_arena/arena_west_present_shadow",
+     "x": 341,
+     "y": 497,
+     "w": 25,
+     "h": 475,
+     "depth": 0.3
+    },
+    {
+     "id": "arena_east_shadow",
+     "img": "props/prison_arena/arena_east_present_shadow",
+     "x": 1173,
+     "y": 497,
+     "w": 25,
+     "h": 475,
+     "depth": 0.3
+    },
+    {
+     "id": "arena_front_left_shadow",
+     "img": "props/prison_arena/arena_front_left_present_shadow",
+     "x": 346,
+     "y": 952,
+     "w": 383,
+     "h": 25,
+     "depth": 0.3
+    },
+    {
+     "id": "arena_front_right_shadow",
+     "img": "props/prison_arena/arena_front_right_present_shadow",
+     "x": 906,
+     "y": 952,
+     "w": 287,
+     "h": 25,
+     "depth": 0.3
+    },
+    {
+     "id": "table_shadow",
+     "img": "props/prison_arena/table_shadow",
+     "x": 445,
+     "y": 617,
+     "w": 662,
+     "h": 212,
+     "depth": 0.3
+    },
+    {
+     "id": "bench_upper_shadow",
+     "img": "props/prison_arena/bench_upper_shadow",
+     "x": 475,
+     "y": 617,
+     "w": 602,
+     "h": 104,
+     "depth": 0.3
+    },
+    {
+     "id": "bench_lower_shadow",
+     "img": "props/prison_arena/bench_lower_shadow",
+     "x": 475,
+     "y": 737,
+     "w": 602,
+     "h": 104,
+     "depth": 0.3
+    },
+    {
+     "id": "arena_back",
+     "img": "props/prison_arena/arena_back",
+     "x": 345,
+     "y": 269,
+     "w": 846,
+     "h": 238,
+     "depth": 500
+    },
+    {
+     "id": "arena_west",
+     "img": "props/prison_arena/arena_west",
+     "x": 345,
+     "y": 269,
+     "w": 14,
+     "h": 698,
+     "depth": 960
+    },
+    {
+     "id": "arena_east",
+     "img": "props/prison_arena/arena_east",
+     "x": 1177,
+     "y": 269,
+     "w": 14,
+     "h": 698,
+     "depth": 960
+    },
+    {
+     "id": "arena_front_left",
+     "img": "props/prison_arena/arena_front_left",
+     "x": 345,
+     "y": 729,
+     "w": 382,
+     "h": 238,
+     "depth": 960
+    },
+    {
+     "id": "arena_front_right",
+     "img": "props/prison_arena/arena_front_right",
+     "x": 905,
+     "y": 729,
+     "w": 286,
+     "h": 238,
+     "depth": 960
+    },
+    {
+     "id": "table",
+     "img": "props/prison_arena/table",
+     "x": 448,
+     "y": 620,
+     "w": 640,
+     "h": 190,
+     "depth": 745
+    },
+    {
+     "id": "bench_upper",
+     "img": "props/prison_arena/bench_upper_rear",
+     "x": 478,
+     "y": 620,
+     "w": 580,
+     "h": 82,
+     "depth": 634,
+     "fg": {
+      "img": "props/prison_arena/bench_upper_foreground",
+      "depth": 676
+     },
+     "layered": true
+    },
+    {
+     "id": "bench_lower",
+     "img": "props/prison_arena/bench_lower_rear",
+     "x": 478,
+     "y": 740,
+     "w": 580,
+     "h": 82,
+     "depth": 754,
+     "fg": {
+      "img": "props/prison_arena/bench_lower_foreground",
+      "depth": 796
+     },
+     "layered": true
+    },
+    {
+     "id": "contest_gate_frame",
+     "img": "props/prison_arena/contest_gate_frame",
+     "x": 712,
+     "y": 724,
+     "w": 208,
+     "h": 248,
+     "depth": 960
+    },
+    {
+     "id": "contest_gate",
+     "img": "props/prison_arena/contest_gate_open",
+     "x": 717,
+     "y": 602,
+     "w": 199,
+     "h": 358,
+     "depth": 960
+    },
+    {
+     "id": "contest_gate_shadow",
+     "img": "props/prison_arena/contest_gate_open_shadow",
+     "x": 710,
+     "y": 821,
+     "w": 215,
+     "h": 157,
+     "depth": 0.35
+    },
+    {
+     "id": "exit_gate_frame",
+     "img": "props/prison_arena/exit_gate_frame",
+     "x": 664,
+     "y": 864,
+     "w": 208,
+     "h": 248,
+     "depth": 1100
+    },
+    {
+     "id": "exit_gate",
+     "img": "props/prison_arena/exit_gate_closed",
+     "x": 669,
+     "y": 742,
+     "w": 199,
+     "h": 358,
+     "depth": 1100,
+     "door": {
+      "open": "props/prison_arena/exit_gate_open",
+      "closed": "props/prison_arena/exit_gate_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_hall",
+      "frames": [
+       "props/prison_arena/exit_gate_closed",
+       "props/prison_arena/exit_gate_open"
+      ],
+      "shadow": {
+       "frames": [
+        "props/prison_arena/exit_gate_closed_shadow",
+        "props/prison_arena/exit_gate_open_shadow"
+       ],
+       "x": 662,
+       "y": 961,
+       "w": 215,
+       "h": 157,
+       "depth": 0.35
+      }
+     }
+    },
+    {
+     "id": "front_wall_0",
+     "img": "props/prison_arena/front_wall_0",
+     "x": 0,
+     "y": 1100,
+     "w": 672,
+     "h": 38,
+     "depth": 1100
+    },
+    {
+     "id": "front_wall_1",
+     "img": "props/prison_arena/front_wall_1",
+     "x": 864,
+     "y": 1100,
+     "w": 672,
+     "h": 38,
+     "depth": 1100
+    },
+    {
+     "id": "lamp_0",
+     "img": "props/prison_arena/lamp_0_on",
+     "x": 208,
+     "y": 212,
+     "w": 32,
+     "h": 84,
+     "depth": 346
+    },
+    {
+     "id": "lamp_1",
+     "img": "props/prison_arena/lamp_1_on",
+     "x": 752,
+     "y": 212,
+     "w": 32,
+     "h": 84,
+     "depth": 346
+    },
+    {
+     "id": "lamp_2",
+     "img": "props/prison_arena/lamp_2_on",
+     "x": 1296,
+     "y": 212,
+     "w": 32,
+     "h": 84,
+     "depth": 346
+    }
+   ],
+   "seats": [
+    {
+     "id": "bench_upper_1",
+     "prop": "bench_upper",
+     "hip": [
+      650,
+      635
+     ],
+     "facing": "S",
+     "a": [
+      672,
+      566
+     ],
+     "aSrc": [
+      650,
+      550
+     ],
+     "exit": [
+      650,
+      550
+     ]
+    },
+    {
+     "id": "bench_upper_2",
+     "prop": "bench_upper",
+     "hip": [
+      886,
+      635
+     ],
+     "facing": "S",
+     "a": [
+      864,
+      566
+     ],
+     "aSrc": [
+      886,
+      550
+     ],
+     "exit": [
+      886,
+      550
+     ]
+    },
+    {
+     "id": "bench_lower_1",
+     "prop": "bench_lower",
+     "hip": [
+      650,
+      755
+     ],
+     "facing": "N",
+     "a": [
+      672,
+      886
+     ],
+     "aSrc": [
+      650,
+      885
+     ],
+     "exit": [
+      650,
+      885
+     ]
+    },
+    {
+     "id": "bench_lower_2",
+     "prop": "bench_lower",
+     "hip": [
+      854,
+      755
+     ],
+     "facing": "N",
+     "a": [
+      864,
+      886
+     ],
+     "aSrc": [
+      854,
+      885
+     ],
+     "exit": [
+      854,
+      885
+     ]
+    }
+   ],
+   "colliders": [],
+   "cells": [],
+   "anchors": [],
+   "exits": [
+    {
+     "id": "to_prison_cells",
+     "poly": [
+      [
+       704,
+       1040
+      ],
+      [
+       832,
+       1040
+      ],
+      [
+       832,
+       1104
+      ],
+      [
+       704,
+       1104
+      ]
+     ],
+     "a": [
+      736,
+      1014
+     ]
+    }
+   ],
+   "walkable": [
+    [
+     [
+      64,
+      346
+     ],
+     [
+      1472,
+      346
+     ],
+     [
+      1472,
+      1114
+     ],
+     [
+      64,
+      1114
+     ]
+    ]
+   ],
+   "tileWalk": [
+    [
+     1,
+     5,
+     22
+    ],
+    [
+     1,
+     6,
+     22
+    ],
+    [
+     1,
+     7,
+     4
+    ],
+    [
+     19,
+     7,
+     22
+    ],
+    [
+     1,
+     8,
+     4
+    ],
+    [
+     6,
+     8,
+     17
+    ],
+    [
+     19,
+     8,
+     22
+    ],
+    [
+     1,
+     9,
+     4
+    ],
+    [
+     6,
+     9,
+     17
+    ],
+    [
+     19,
+     9,
+     22
+    ],
+    [
+     1,
+     10,
+     4
+    ],
+    [
+     6,
+     10,
+     6
+    ],
+    [
+     17,
+     10,
+     17
+    ],
+    [
+     19,
+     10,
+     22
+    ],
+    [
+     1,
+     11,
+     4
+    ],
+    [
+     6,
+     11,
+     6
+    ],
+    [
+     17,
+     11,
+     17
+    ],
+    [
+     19,
+     11,
+     22
+    ],
+    [
+     1,
+     12,
+     4
+    ],
+    [
+     6,
+     12,
+     17
+    ],
+    [
+     19,
+     12,
+     22
+    ],
+    [
+     1,
+     13,
+     4
+    ],
+    [
+     6,
+     13,
+     17
+    ],
+    [
+     19,
+     13,
+     22
+    ],
+    [
+     1,
+     14,
+     4
+    ],
+    [
+     11,
+     14,
+     13
+    ],
+    [
+     19,
+     14,
+     22
+    ],
+    [
+     1,
+     15,
+     22
+    ],
+    [
+     1,
+     16,
+     22
+    ]
+   ],
+   "seatedOffPath": true,
+   "noWait": [
+    {
+     "id": "exit_gate_swing",
+     "poly": [
+      [
+       668,
+       960
+      ],
+      [
+       868,
+       960
+      ],
+      [
+       868,
+       1108
+      ],
+      [
+       668,
+       1108
+      ]
+     ]
+    }
    ]
   },
   "prison_cells": {

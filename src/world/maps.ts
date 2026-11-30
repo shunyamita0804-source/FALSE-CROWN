@@ -85,7 +85,7 @@ export interface RoomDef {
   /** 背景の上に原寸で置く小さな絵（トイレ前室の案内板など。当たり判定なし。x, y は左上のピクセル） */
   decals?: { image: string; x: number; y: number; w: number; h: number; depth: number; underlay?: true; blend?: 'add' }[];
   /** 案内板の文字（板の中心。文字は rooms の訳を通す。監獄棟の水回りの無地の板） */
-  signs?: { text: string; x: number; y: number; depth: number }[];
+  signs?: { text: string; x: number; y: number; depth: number; size?: number; color?: string }[];
   /** 画面より狭い部屋の置き方（省略は真ん中）。right は画面の右の端に寄せる（左の壁の入口を左下のスティックから離す） */
   viewAlign?: 'right';
   /** 部屋の左右に足す、歩けない壁の続きの絵（横長の画面の左右の帯を埋める）。中央は背景と同じ画素で、左右に margin ずつ広い 1 枚。背景の後ろに置く */
@@ -713,12 +713,14 @@ const ROOMS_SRC: RoomSrc[] = [
     spots: S([[13,11],[20,11],[24,13],[10,16],[23,17],[30,17],[14,19],[22,23]]),
   },
   {
-    id: 'prison_arena', name: '監獄マッチ会場', floor: 'B1', area: 'prison', theme: 'prison', w: 24, h: 18, image: 'maps/b1/prison_arena',
-    walk: [[1,4,22,15],[11,16,12,17]],
-    block: [[9,4,14,4],[7,6,16,6],[7,7,7,12],[16,7,16,12],[8,12,10,12],[13,12,15,12],[2,6,4,7],[2,12,4,13],[19,6,21,7],[20,12,21,13],[9,15,10,15],[13,15,14,15]],
-    doors: [D('to_hall','down',11,17,2,'prison_cells','to_arena','iron','共同牢')],
-    inspects: [{id:'parena_table',x:11,y:11,text:'鉄柵に囲まれた競技区画。ここでの勝負に負けると、大会から脱落となる。',event:'prison_table'}],
-    spots: S([[9,8],[14,8],[9,10],[14,10],[5,9],[18,9],[15,14]]),
+    // 監獄の残りの部屋 v1（2026-11-30）。家具・席・歩けるマスは data/furniture.json の prison_arena（scripts/import-prison-rooms.py）。
+    // 中央の競技区画は鉄柵で囲まれ、下の柵の扉（開けたまま）から入る。出口は下の壁の鉄の扉（人が通る時だけ開いた絵）
+    id: 'prison_arena', name: '監獄マッチ会場', floor: 'B1', area: 'prison', theme: 'prison', w: 24, h: 18, px: [1536, 1152], image: 'maps/b1/prison_arena_v1',
+    walk: [],
+    block: [],
+    doors: [D('to_hall','down',11,16,2,'prison_cells','to_arena','iron','共同牢')],
+    inspects: [{id:'parena_table',x:12,y:12,text:'鉄柵に囲まれた競技区画。ここでの勝負に負けると、大会から脱落となる。',event:'prison_table',area:[7,10,16,11]}],
+    spots: S([[9,8],[14,8],[8,13],[15,13],[3,10],[20,10],[4,15],[19,15]]),
   },
   {
     id: 'old_archive', name: '旧書庫', floor: 'B1', area: 'prison', theme: 'prison', w: 22, h: 16, image: 'maps/b1/old_archive',
@@ -761,12 +763,15 @@ const ROOMS_SRC: RoomSrc[] = [
     spots: S([[12,12],[9,8],[14,8]]),
   },
   {
-    id: 'cell_zero', name: '第零牢', floor: 'B1', area: 'secret', theme: 'prison', w: 18, h: 14, image: 'maps/b2/cell_zero',
-    walk: [[1,4,16,11],[8,12,9,12]],
-    block: [[2,6,4,8],[13,6,16,8],[1,10,1,11],[2,11,3,11],[16,10,16,11],[16,4,16,5]],
+    // 監獄の残りの部屋 v1（2026-11-30）。家具・席・歩けるマスは data/furniture.json の cell_zero（scripts/import-prison-rooms.py）。
+    // 共同牢の隠し通路（下の壁 横 30〜31）から入り、下の壁の鉄の扉から出入りする
+    id: 'cell_zero', name: '第零牢', floor: 'B1', area: 'secret', theme: 'prison', w: 18, h: 14, px: [1152, 896], image: 'maps/b1/cell_zero_v1',
+    walk: [],
+    block: [],
     doors: [D('from_cells','down',8,12,2,'prison_cells','secret','hidden','共同牢')],
-    inspects: [{id:'zero_letters',x:6,y:7,text:'「挑戦状」と書かれた封筒の束。以前の参加者が残したものらしい。',event:'h04_game'}],
-    spots: S([[9,6],[11,9],[11,5]]),
+    inspects: [{id:'zero_letters',x:8,y:4,text:'「挑戦状」と書かれた封筒の束。以前の参加者が残したものらしい。',event:'h04_game',area:[8,3,9,3]}],
+    signs: [{ text: '挑戦状', x: 568, y: 235, depth: 265, size: 11, color: '#3b2b20' }],
+    spots: S([[9,6],[12,9],[13,5]]),
   },
   {
     id: 'maze_entry', name: '地下迷宮の入口', floor: 'B2', area: 'secret', theme: 'secret', w: 24, h: 18, image: 'maps/b2/maze_entry',
