@@ -61,12 +61,12 @@ export const H05_ORDER = { glyphs: ['A', 'B', 'C', 'D'], clues: ['B は A のす
 export interface Evidence { id: string; person: string; subject: string; text: string }
 const EVIDENCE_SRC: Evidence[] = [
   { id: 'E01', person: 'hero', subject: '主人公', text: '黒い招待状の受け取りの記録。本人が研究の関係者だという記載は無い。' },
-  { id: 'E02', person: 'npc_02_kanzaki', subject: '{short:npc_02_kanzaki}', text: '意思決定モデルの旧版に、{name:npc_02_kanzaki}の署名。' },
-  { id: 'E03', person: 'npc_03_kurose', subject: '{short:npc_03_kurose}', text: '過去の大会の参加者から、{name:npc_03_kurose}への調査の委任状。' },
+  { id: 'E02', person: 'npc_02_kanzaki', subject: '{short:npc_02_kanzaki}', text: '採点の数理モデルの旧版に、{name:npc_02_kanzaki}の署名。' },
+  { id: 'E03', person: 'npc_03_kurose', subject: '{short:npc_03_kurose}', text: '大会の主催者が出資する会社の広告の契約書に、{name:npc_03_kurose}のサイン。' },
   { id: 'E04', person: 'npc_04_mido', subject: '{short:npc_04_mido}', text: '研究施設への出資の契約書に、{name:npc_04_mido}の署名。' },
   { id: 'E05', person: 'npc_05_shiraishi', subject: '{short:npc_05_shiraishi}', text: '{name:npc_05_shiraishi}の研究計画書。題は「集団の中での約束と裏切り」。' },
   { id: 'E06', person: 'npc_06_kiryu', subject: '{short:npc_06_kiryu}', text: '{name:npc_06_kiryu}が、過去の競技の記録を受け取った控え。' },
-  { id: 'E07', person: 'npc_07_tachibana', subject: '{short:npc_07_tachibana}', text: '名前を伏せた診療の引き継ぎ書に、{name:npc_07_tachibana}の担当の記録。' },
+  { id: 'E07', person: 'npc_07_tachibana', subject: '{short:npc_07_tachibana}', text: '過去の大会の参加者名簿に、{name:npc_07_tachibana}の元相方の名前。' },
   { id: 'E08', person: 'npc_08_dojima', subject: '{short:npc_08_dojima}', text: '{name:npc_08_dojima}が、過去の参加者の行方を調べたメモ。' },
   { id: 'E09', person: 'npc_09_asahina', subject: '{short:npc_09_asahina}', text: '過去の参加名簿と、{name:npc_09_asahina}の家族を照らし合わせた資料。' },
   { id: 'E10', person: 'npc_10_kujo', subject: '{short:npc_10_kujo}', text: '過去の参加者カードに、{name:npc_10_kujo}の名前。' },
@@ -76,16 +76,16 @@ const EVIDENCE_SRC: Evidence[] = [
 const H07_SRC: Quiz[] = [
   { prompt: '主人公', options: ['行方の調査', '招待状の照合の相手', '研究への出資'], answer: 1, evidence: ['E01'] },
   { prompt: '{short:npc_02_kanzaki}', options: ['過去の参加者の家族', '数理モデルの開発', '約束と裏切りの研究'], answer: 1, evidence: ['E02'] },
-  { prompt: '{short:npc_03_kurose}', options: ['過去の参加者の代理人', '過去の競技の記録を持つ', '過去の参加者'], answer: 0, evidence: ['E03'] },
-  { prompt: '{short:npc_04_mido}', options: ['主催者からの依頼', '参加者の診療の担当', '研究への出資'], answer: 2, evidence: ['E04'] },
+  { prompt: '{short:npc_03_kurose}', options: ['主催者の出資先の広告モデル', '過去の競技の記録を持つ', '過去の参加者'], answer: 0, evidence: ['E03'] },
+  { prompt: '{short:npc_04_mido}', options: ['主催者からの依頼', '消えた元相方を探す', '研究への出資'], answer: 2, evidence: ['E04'] },
   { prompt: '{short:npc_05_shiraishi}', options: ['約束と裏切りの研究', '行方の調査', '計画の創設者'], answer: 0, evidence: ['E05'] },
   { prompt: '{short:npc_06_kiryu}', options: ['過去の競技の記録を持つ', '過去の参加者の家族', '招待状の照合の相手'], answer: 0, evidence: ['E06'] },
-  { prompt: '{short:npc_07_tachibana}', options: ['過去の参加者', '参加者の診療の担当', '数理モデルの開発'], answer: 1, evidence: ['E07'] },
-  { prompt: '{short:npc_08_dojima}', options: ['行方の調査', '主催者からの依頼', '過去の参加者の代理人'], answer: 0, evidence: ['E08'] },
+  { prompt: '{short:npc_07_tachibana}', options: ['過去の参加者', '消えた元相方を探す', '数理モデルの開発'], answer: 1, evidence: ['E07'] },
+  { prompt: '{short:npc_08_dojima}', options: ['行方の調査', '主催者からの依頼', '主催者の出資先の広告モデル'], answer: 0, evidence: ['E08'] },
   { prompt: '{short:npc_09_asahina}', options: ['過去の参加者の家族', '研究への出資', '計画の創設者'], answer: 0, evidence: ['E09'] },
   { prompt: '{short:npc_10_kujo}', options: ['過去の参加者', '約束と裏切りの研究', '招待状の照合の相手'], answer: 0, evidence: ['E10'] },
   { prompt: '{short:npc_11_kisaragi}', options: ['数理モデルの開発', '過去の競技の記録を持つ', '主催者からの依頼'], answer: 2, evidence: ['E11'] },
-  { prompt: '{short:npc_12_kuze}', options: ['過去の参加者の代理人', '参加者の診療の担当', '計画の創設者'], answer: 2, evidence: ['E12'] },
+  { prompt: '{short:npc_12_kuze}', options: ['主催者の出資先の広告モデル', '消えた元相方を探す', '計画の創設者'], answer: 2, evidence: ['E12'] },
 ];
 
 export const EVIDENCE: Evidence[] = EVIDENCE_SRC.map((e) => ({ ...e, subject: fillNames(e.subject), text: fillNames(e.text) }));

@@ -15,7 +15,8 @@ import { abilityRows } from '../src/core/relationview';
 import { freshState } from './helpers';
 
 const K: NpcId = 'npc_02_kanzaki';
-const KU: NpcId = 'npc_03_kurose';
+// 調整役。2026-11-30 の入れ替えで、ヴィクトリア（npc_03）からダニー（npc_07）へ役を移した
+const KU: NpcId = 'npc_07_tachibana';
 const MI: NpcId = 'npc_04_mido';
 const KI: NpcId = 'npc_06_kiryu';
 const DO: NpcId = 'npc_08_dojima';

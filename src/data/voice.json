@@ -38,198 +38,204 @@
       "clips": {
         "greeting": {
           "file": "01_greeting.mp3",
-          "text": "おはようございます。",
-          "gain": 0.556,
-          "lufs": -13.9
+          "text": "おはよう。",
+          "gain": 1.334,
+          "lufs": -21.5
         },
         "hello": {
           "file": "02_hello.mp3",
-          "text": "何か用ですか？",
-          "gain": 0.708,
-          "lufs": -16.0
+          "text": "何か用か。",
+          "gain": 1.318,
+          "lufs": -21.4
         },
         "understand": {
           "file": "03_understand.mp3",
-          "text": "なるほど。",
-          "gain": 2.455,
-          "lufs": -26.8
+          "text": "……なるほど。",
+          "gain": 1.445,
+          "lufs": -22.2
         },
         "accept": {
           "file": "04_accept.mp3",
-          "text": "分かりました。",
-          "gain": 0.933,
-          "lufs": -18.4
+          "text": "合理的だ。乗ろう。",
+          "gain": 1.738,
+          "lufs": -23.8
         },
         "refuse": {
           "file": "05_refuse.mp3",
-          "text": "お断りします。",
-          "gain": 1.216,
-          "lufs": -20.7
+          "text": "その仮定は成り立たない。断る。",
+          "gain": 1.365,
+          "lufs": -21.7
         },
         "thinking": {
           "file": "06_thinking.mp3",
-          "text": "そうですね……。",
-          "gain": 2.541,
-          "lufs": -27.1
+          "text": "少し、計算させてくれ。",
+          "gain": 1.841,
+          "lufs": -24.3
         },
         "surprise": {
           "file": "07_surprise.mp3",
-          "text": "まさか……。",
-          "gain": 1.072,
-          "lufs": -19.6
+          "text": "……想定外だな。",
+          "gain": 1.303,
+          "lufs": -21.3
         },
         "happy": {
           "file": "08_happy.mp3",
-          "text": "悪くないですね。",
-          "gain": 0.881,
-          "lufs": -17.9
+          "text": "悪くない結果だ。",
+          "gain": 1.496,
+          "lufs": -22.5
         },
         "disappointed": {
           "file": "09_disappointed.mp3",
-          "text": "困りましたね。",
-          "gain": 1.429,
-          "lufs": -22.1
+          "text": "誤差では済まないな。",
+          "gain": 2.018,
+          "lufs": -25.1
         },
         "thanks": {
           "file": "10_thanks.mp3",
-          "text": "ありがとうございます。",
-          "gain": 0.575,
-          "lufs": -14.2
+          "text": "礼を言う。",
+          "gain": 0.923,
+          "lufs": -18.3
         }
       },
       "extra": {
         "introduction": {
-          "file": "11_intro.mp3",
-          "text": "レオンです。数学者をしています。感情よりも論理を重視する人間です。よろしくお願いします。",
-          "spokenName": "レオン",
-          "gain": 0.733,
-          "lufs": -16.3
+          "file": "11_introduction.mp3",
+          "text": "ユリウスだ。数学をやっている。根拠のない話には乗らない。以上だ。",
+          "gain": 1.413,
+          "lufs": -22.0,
+          "spokenName": "ユリウス"
         },
         "victory": {
-          "file": "12_win.mp3",
-          "text": "予想どおりの結果ですね。",
-          "gain": 0.891,
-          "lufs": -18.0
+          "file": "12_victory.mp3",
+          "text": "証明終わりだ。",
+          "gain": 1.396,
+          "lufs": -21.9
         },
         "defeat": {
-          "file": "13_lose.mp3",
-          "text": "計算が甘かったようですね。見直す必要があります。",
-          "gain": 1.012,
-          "lufs": -19.1
+          "file": "13_defeat.mp3",
+          "text": "どこかで、前提を誤ったか。検証し直す。",
+          "gain": 2.344,
+          "lufs": -26.4
         },
         "elimination": {
           "file": "14_elimination.mp3",
-          "text": "ここまでですか……。自分の判断の結果です。受け入れましょう。",
-          "gain": 0.902,
-          "lufs": -18.1
+          "text": "ここまでか……。計算どおりには、いかないものだな。",
+          "gain": 2.754,
+          "lufs": -27.8
         },
         "betrayal": {
           "file": "15_betrayal.mp3",
-          "text": "なるほど。あなたを信用したことが、私の誤算でしたね。",
-          "gain": 1.122,
-          "lufs": -20.0
+          "text": "君を信頼した。それが、僕の唯一の誤りだったようだ。",
+          "gain": 1.95,
+          "lufs": -24.8
         }
       },
-      "source": "resources/voice_original/npc_02_kanzaki.mp3（区間は docs/voice/npc_02_kanzaki_lines.csv）"
+      "source": "resources/voice_original/npc_02_kanzaki.mp3（ユリウス、2026-11-30 収録。区間は docs/voice/npc_02_kanzaki_lines.csv）"
     },
     "npc_03_kurose": {
       "dir": "audio/voice/npc_03_kurose",
       "clips": {
         "greeting": {
           "file": "01_greeting.mp3",
-          "text": "おはよう。",
-          "gain": 0.661,
-          "lufs": -15.4
+          "text": "おはようございます！ よく眠れました？",
+          "gain": 1.603,
+          "lufs": -23.1
         },
         "hello": {
           "file": "02_hello.mp3",
-          "text": "何か用かしら？",
-          "gain": 1.047,
-          "lufs": -19.4
+          "text": "はーい、どうしました？",
+          "gain": 1.622,
+          "lufs": -23.2
         },
         "understand": {
           "file": "03_understand.mp3",
-          "text": "なるほどね。",
-          "gain": 2.63,
-          "lufs": -27.4
+          "text": "なるほど～、そういうことなんですね。",
+          "gain": 3.89,
+          "lufs": -30.8
         },
         "accept": {
           "file": "04_accept.mp3",
-          "text": "いいわ、分かった。",
-          "gain": 0.861,
-          "lufs": -17.7
+          "text": "はい、任せてください！",
+          "gain": 1.641,
+          "lufs": -23.3
         },
         "refuse": {
           "file": "05_refuse.mp3",
-          "text": "それはお断りするわ。",
-          "gain": 0.646,
-          "lufs": -15.2
+          "text": "ごめんなさい、それはできません。",
+          "gain": 4.416,
+          "lufs": -31.9
         },
         "thinking": {
           "file": "06_thinking.mp3",
-          "text": "そうね……。",
-          "gain": 4.027,
-          "lufs": -31.1
+          "text": "うーん……ちょっと待ってくださいね。",
+          "gain": 3.715,
+          "lufs": -30.4
         },
         "surprise": {
           "file": "07_surprise.mp3",
-          "text": "そんな……。",
-          "gain": 2.427,
-          "lufs": -26.7
+          "text": "えっ、うそ……！",
+          "gain": 2.371,
+          "lufs": -26.5
         },
         "happy": {
           "file": "08_happy.mp3",
-          "text": "悪くないわね。",
-          "gain": 0.977,
-          "lufs": -18.8
+          "text": "えへへ、やりました！",
+          "gain": 1.778,
+          "lufs": -24.0
         },
         "disappointed": {
           "file": "09_disappointed.mp3",
-          "text": "困ったものね。",
-          "gain": 1.479,
-          "lufs": -22.4
+          "text": "うう……悔しいです。",
+          "gain": 1.189,
+          "lufs": -20.5
         },
         "thanks": {
           "file": "10_thanks.mp3",
-          "text": "ありがとう。助かったわ。",
-          "gain": 0.785,
-          "lufs": -16.9
+          "text": "ありがとうございます！ 本当に助かりました。",
+          "gain": 1.549,
+          "lufs": -22.8
         }
       },
       "extra": {
         "introduction": {
           "file": "11_introduction.mp3",
-          "text": "ヴィクトリアです。弁護士をしています。公平な勝負を期待しています。よろしくお願いします。",
-          "spokenName": "ヴィクトリア",
-          "gain": 0.708,
-          "lufs": -16.0
+          "text": "ココです！ 雑誌のモデルをしています。見た目より根性あるので、よろしくお願いしますね。えへへ。",
+          "gain": 2.042,
+          "lufs": -25.2,
+          "spokenName": "ココ"
         },
         "victory": {
           "file": "12_victory.mp3",
-          "text": "当然の結果です。準備を怠らなかっただけですよ。",
-          "gain": 0.851,
-          "lufs": -17.6
+          "text": "えへへ、勝っちゃいました！",
+          "gain": 1.603,
+          "lufs": -23.1
         },
         "defeat": {
           "file": "13_defeat.mp3",
-          "text": "悔しいですね……。判断を誤ったようです。",
-          "gain": 0.881,
-          "lufs": -17.9
+          "text": "むぅ……次は、負けませんから。",
+          "gain": 1.66,
+          "lufs": -23.4
         },
         "elimination": {
           "file": "14_elimination.mp3",
-          "text": "残念ですが、ここまでですね。皆さんの健闘を祈っています。",
-          "gain": 0.733,
-          "lufs": -16.3
+          "text": "ここで、終わりなんですね……。でも、最後まで笑顔でいます。",
+          "gain": 1.995,
+          "lufs": -25.0
         },
         "betrayal": {
           "file": "15_betrayal.mp3",
-          "text": "約束を破ったのですね。あなたに対する評価を改める必要がありそうです。",
-          "gain": 0.902,
-          "lufs": -18.1
+          "text": "……信じてたのに。ひどいです。",
+          "gain": 1.216,
+          "lufs": -20.7
+        },
+        "ceremony": {
+          "file": "16_ceremony.mp3",
+          "text": "同点の時って、どうやって決めるんですか？",
+          "gain": 2.917,
+          "lufs": -28.3
         }
       },
-      "source": "resources/voice_original/npc_03_kurose.mp3（区間は docs/voice/npc_03_kurose_lines.csv）"
+      "source": "resources/voice_original/npc_03_kurose.mp3（ココ、2026-11-30 収録。区間は docs/voice/npc_03_kurose_lines.csv）"
     },
     "npc_04_mido": {
       "dir": "audio/voice/npc_04_mido",
@@ -548,99 +554,105 @@
       "clips": {
         "greeting": {
           "file": "01_greeting.mp3",
-          "text": "おはよう。よく眠れた？",
-          "gain": 0.733,
-          "lufs": -16.3
+          "text": "おはよう！ 今日も一日、よろしく頼むよ！",
+          "gain": 0.427,
+          "lufs": -11.6
         },
         "hello": {
           "file": "02_hello.mp3",
-          "text": "どうしたの？",
-          "gain": 1.396,
-          "lufs": -21.9
+          "text": "お、どうした？ 話なら聞くよ。",
+          "gain": 1.161,
+          "lufs": -20.3
         },
         "understand": {
           "file": "03_understand.mp3",
-          "text": "そうだったのね。",
-          "gain": 1.514,
-          "lufs": -22.6
-        },
-        "accept": {
-          "file": "04_accept.mp3",
-          "text": "ええ、もちろんよ。",
-          "gain": 0.912,
-          "lufs": -18.2
-        },
-        "refuse": {
-          "file": "05_refuse.mp3",
-          "text": "ごめんなさい、それはできないわ。",
-          "gain": 1.047,
-          "lufs": -19.4
-        },
-        "thinking": {
-          "file": "06_thinking.mp3",
-          "text": "少し考えさせてね。",
-          "gain": 1.084,
-          "lufs": -19.7
-        },
-        "surprise": {
-          "file": "07_surprise.mp3",
-          "text": "まあ、本当に？",
+          "text": "なるほどね、そういうことか。",
           "gain": 1.884,
           "lufs": -24.5
         },
+        "accept": {
+          "file": "04_accept.mp3",
+          "text": "よし、乗った！",
+          "gain": 0.432,
+          "lufs": -11.7
+        },
+        "refuse": {
+          "file": "05_refuse.mp3",
+          "text": "いやー、悪い。それは勘弁してくれ。",
+          "gain": 0.55,
+          "lufs": -13.8
+        },
+        "thinking": {
+          "file": "06_thinking.mp3",
+          "text": "うーん、ちょっと考えさせて。",
+          "gain": 2.512,
+          "lufs": -27.0
+        },
+        "surprise": {
+          "file": "07_surprise.mp3",
+          "text": "えっ、マジで！？",
+          "gain": 0.412,
+          "lufs": -11.3
+        },
         "happy": {
           "file": "08_happy.mp3",
-          "text": "ふふっ、よかったわ。",
-          "gain": 1.012,
-          "lufs": -19.1
+          "text": "よっしゃ！ 今日はウケてるぞ！",
+          "gain": 0.351,
+          "lufs": -9.9
         },
         "disappointed": {
           "file": "09_disappointed.mp3",
-          "text": "そんな……残念ね。",
-          "gain": 2.065,
-          "lufs": -25.3
+          "text": "あちゃー……すべったな。",
+          "gain": 2.57,
+          "lufs": -27.2
         },
         "thanks": {
           "file": "10_thanks.mp3",
-          "text": "ありがとう。本当に助かったわ。",
-          "gain": 0.708,
-          "lufs": -16.0
+          "text": "ありがとう！ 恩に着るよ。",
+          "gain": 0.412,
+          "lufs": -11.3
         }
       },
       "extra": {
         "introduction": {
           "file": "11_introduction.mp3",
-          "text": "ヨウコです。医師をしています。困ったことがあったら、遠慮なく相談してね。",
-          "spokenName": "ヨウコ",
-          "gain": 0.861,
-          "lufs": -17.7
+          "text": "ダニーです！ 芸人やってます。まあ、売れてはないんですけどね。場を和ませるのは得意なんで、よろしく！",
+          "gain": 0.617,
+          "lufs": -14.8,
+          "spokenName": "ダニー"
         },
         "victory": {
           "file": "12_victory.mp3",
-          "text": "ふぅ……なんとか勝てたわね。安心したわ。",
-          "gain": 1.084,
-          "lufs": -19.7
+          "text": "見たか！ 今日の主役は俺だ！",
+          "gain": 0.359,
+          "lufs": -10.1
         },
         "defeat": {
           "file": "13_defeat.mp3",
-          "text": "負けてしまったわね……次はもっと慎重に考えないと。",
-          "gain": 0.989,
-          "lufs": -18.9
+          "text": "いやー、今日は笑えないオチだったな。",
+          "gain": 1.995,
+          "lufs": -25.0
         },
         "elimination": {
           "file": "14_elimination.mp3",
-          "text": "ここまでみたいね……。みんな、どうか無事でいてね。",
-          "gain": 0.813,
-          "lufs": -17.2
+          "text": "ここで退場か……。最後くらい、笑って去らせてもらうよ。",
+          "gain": 0.484,
+          "lufs": -12.7
         },
         "betrayal": {
           "file": "15_betrayal.mp3",
-          "text": "どうして……？ あなたのこと、信じていたのに。",
-          "gain": 1.135,
-          "lufs": -20.1
+          "text": "……そういうオチか。笑えねえな。",
+          "gain": 2.63,
+          "lufs": -27.4
+        },
+        "ceremony": {
+          "file": "16_ceremony.mp3",
+          "text": "食事って、時間が決まってるの？ 早食いなら負けないけど。",
+          "gain": 0.794,
+          "lufs": -17.0
         }
       },
-      "source": "resources/voice_original/npc_07_tachibana.mp3（区間は docs/voice/npc_07_tachibana_lines.csv）"
+      "source": "resources/voice_original/npc_07_tachibana.mp3（ダニー、2026-11-30 収録。区間は docs/voice/npc_07_tachibana_lines.csv）"
     },
     "npc_08_dojima": {
       "dir": "audio/voice/npc_08_dojima",
