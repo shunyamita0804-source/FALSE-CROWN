@@ -24,6 +24,7 @@ import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { commit, evaluate, noteDeal } from '../npc/negotiation';
 import { say } from '../npc/lines';
 import { t } from '../i18n/i18n';
+import { tn } from '../npc/speech';
 import { moveActor, setPathTo, speedOf, dirTo, enterDoor } from '../world/sim';
 import { clearMeetingRooms, distToMeeting, HALL, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, meetingLetter, walkOutOfMeeting, walkToMeeting } from '../world/meeting';
 import { ROOMS } from '../world/maps';
@@ -368,9 +369,9 @@ export async function openStrategyRoom(roomId: string): Promise<void> {
       const out: string[] = [];
       for (const id of here()) {
         const r = rel(s, id, 'hero');
-        if (promised(s, id, 'hero')) out.push(`${shortName(s, id)}「${t('talk.rescueAlready')}」`);
-        else if (r.trust >= 35 || r.like >= 20 || allied(s, 'hero', id)) { promiseRescue(s, id, 'hero'); out.push(`${shortName(s, id)}「${t('talk.rescueYes')}」`); }
-        else out.push(`${shortName(s, id)}「${t('talk.rescueNo')}」`);
+        if (promised(s, id, 'hero')) out.push(`${shortName(s, id)}「${tn('talk.rescueAlready', id)}」`);
+        else if (r.trust >= 35 || r.like >= 20 || allied(s, 'hero', id)) { promiseRescue(s, id, 'hero'); out.push(`${shortName(s, id)}「${tn('talk.rescueYes', id)}」`); }
+        else out.push(`${shortName(s, id)}「${tn('talk.rescueNo', id)}」`);
       }
       say1(out.length ? out : [t('strat.nobody')]);
     };
