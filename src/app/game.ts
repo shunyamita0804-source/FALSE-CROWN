@@ -56,6 +56,7 @@ import { hallGateMode } from '../world/hallgate';
 import { CHANNEL, dayUnlocked } from './entitlement';
 import { heroGoes, newGather, runGatherOffscreen } from '../core/gather';
 import { gatherDoor, gatherNote, gatherTalk, runGather, type GatherCtx } from '../ui/gather';
+import { matchIntro } from '../ui/matchintro';
 
 export interface StoryLine {
   speaker: string;
@@ -1024,6 +1025,8 @@ async function step(s: GameState): Promise<boolean> {
         if (isFinalDay(s.day)) void announce('final');
         await banner(t('banner.gather'));
       }
+      // 全員がそろったら、ゲームマスターが「何日目の何の試合か」を告げてから競技の説明へ（本人の依頼 2026-11-30）
+      await matchIntro(s.day, isFinalDay(s.day) ? 'final' : 'main');
       await G.ui.rulesScreen(mainMatchId(s, s.day), { prison: false });
       // ルール説明の後の作戦時間（試作、まず M01。本人の決定 2026-11-28）
       enter(strategyEnabled(mainMatchId(s, s.day)) && !isFinalDay(s.day) ? 'strategy' : 'main');
@@ -1150,8 +1153,8 @@ async function step(s: GameState): Promise<boolean> {
       showField(true);
       Sound.bgm('match_prison');
       await fade(false);
-      void announce('prison_start');
-      await banner(t('banner.prison'));
+      // 「皆様、お揃いに…」「本日は、大会○日目です」「これより、監獄マッチを開始いたします」（旧 prison_start の声を部品に使う）
+      await matchIntro(s.day, 'prison');
       await G.ui.rulesScreen(id, { prison: true });
       showField(false);
       const slot = s.match;

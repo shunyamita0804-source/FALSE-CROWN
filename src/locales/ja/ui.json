@@ -1,4 +1,5 @@
 {
+  "mi.line.gathered": "皆様、お揃いになりましたので、始めさせていただきます。", "mi.line.day": "本日は、大会{day}です。", "mi.line.main": "これより、メインマッチを開始いたします。", "mi.line.prison": "これより、監獄マッチを開始いたします。", "mi.line.final": "これより、決勝を開始いたします。", "mi.dayFirst": "初日", "mi.dayN": "{n}日目", "mi.dayFinal": "最終日", "mi.kind.main": "メインマッチ", "mi.kind.prison": "監獄マッチ", "mi.kind.final": "決勝",
   "common.back": "戻る", "common.cancel": "やめる", "common.close": "閉じる", "common.confirm": "確定", "common.next": "次へ", "common.ok": "決定", "common.skip": "スキップ", "common.toTitle": "タイトルへ",
   "unit.piece": "ピース", "name.you": "あなた", "name.host": "オブザーバー",
 

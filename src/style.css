@@ -3079,3 +3079,8 @@ html[lang="en"] .intro-text.react::after { content: '\201D'; }
 .rs-order .rs-person { position: relative; }
 .rs-order .rs-person .rs-use-n { position: absolute; top: -6px; left: -6px; }
 .rs-order .rs-person small { color: var(--gold2); }
+/* ---- 試合の前の紹介（matchintro.ts）：日の呼び名と試合の種類 ---- */
+.mi-card .mi-day { font-family: var(--serif); font-size: 2.2em; letter-spacing: 0.3em; color: var(--ivory); }
+.mi-card b { font-size: 4.4em; }
+.mi-prison b { color: #e7a0a0; text-shadow: 0 0 30px rgba(212,90,90,0.45); }
+.mi-line { font-size: 1.45em; }
