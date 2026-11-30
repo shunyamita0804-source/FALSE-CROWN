@@ -1,6 +1,6 @@
 import type { CharId, Personality, Stats } from '../data/characters';
 import type { Rng } from '../core/rng';
-import type { PlanTerm, Relation } from '../core/types';
+import type { GameState, PlanTerm, Relation } from '../core/types';
 
 export type MatchKind = 'main' | 'prison' | 'hidden' | 'sub' | 'final' | 'tiebreak';
 
@@ -61,6 +61,11 @@ export interface MatchEngine<S = any, M = any, V = any> {
   /** 一行要約 */
   summary: string;
   init(players: CharId[], rng: Rng, opts?: Record<string, unknown>): S;
+  /**
+   * 競技の外（所持ピースなど）への反映。手を出すたびに呼ぶ。何度呼んでも同じになるように作る（済んだ印を競技の状態に残す）。
+   * 例：クラウン・ゲートの門の依頼の前払い。
+   */
+  settle?(game: GameState, s: S): void;
   /** 現在、手を出す必要がある参加者 */
   pending(s: S): CharId[];
   stage(s: S): StageInfo;

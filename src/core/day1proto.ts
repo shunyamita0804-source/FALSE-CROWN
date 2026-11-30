@@ -16,7 +16,7 @@ import type { CharId, NpcId } from '../data/characters';
 import { NPC_BY_ID } from '../data/characters';
 import { getLang, t } from '../i18n/i18n';
 import { ASM_ENGINE, type AsmState } from '../matches/asm';
-import { GATES, membersOf, type CgState, type Gate } from '../matches/cg';
+import { CG_DEAL, dealOn, GATES, membersOf, payerOf, type CgState, type Gate } from '../matches/cg';
 import { newSlot } from './runner';
 import { activeDeals, adjustRel, aliveIds, fact, nameOf, publish } from './state';
 import type { GameState, MatchSlot } from './types';
@@ -186,7 +186,13 @@ export function testTalk(s: GameState, npc: NpcId): string[] {
  * - 聞かれて言った門と違う門へ行った：聞いた側の信頼が少し下がる
  * 主人公も NPC も同じ決まり。
  */
-export function applyGateSocial(state: GameState, s: CgState & { socialDone?: number; bonded?: string[] }): void {
+/** ゲートでの約束の結果を、相手が覚える（後の会話で一度だけ触れる）。破った記録は守った記録で上書きしない（重い方を残す） */
+function markGate(state: GameState, npc: NpcId, k: string): void {
+  const weight = (x: string) => ({ paidBroke: 4, broke: 3, paidTheyBroke: 2, theyBroke: 1, kept: 0 } as Record<string, number>)[x] ?? -1;
+  if (weight(k) >= weight(String(state.flags[`gatePromise:${npc}`] ?? ''))) state.flags[`gatePromise:${npc}`] = k;
+}
+
+export function applyGateSocial(state: GameState, s: CgState & { socialDone?: number; bonded?: string[]; brokeDone?: number[] }): void {
   const from = s.socialDone ?? 0;
   const bonded = (s.bonded ??= []);
   const alive = (id: CharId) => !!state.actors[id];
@@ -202,8 +208,7 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
           if (a === 'hero') {
             const heroKept = picks.hero === o.terms!.hero, theyKept = picks[b] === o.terms![b];
             const k = !heroKept ? 'broke' : theyKept ? 'kept' : 'theyBroke';
-            const prev = state.flags[`gatePromise:${b}`];
-            if (prev !== 'broke') state.flags[`gatePromise:${b}`] = k;
+            markGate(state, b as NpcId, k);
             // 友好度：2 人とも守れば上がり、どちらかが破れば下がる（約束ごとに 1 回）
             addFriend(state, 'hero', b, k === 'kept' ? FRIEND.gain.kept : FRIEND.gain.betrayal, `gate:${o.id}:${r}`);
             delete state.flags[`gateRemark:${b}`];
@@ -212,6 +217,29 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
             const key = `kept|${a}|${b}`;
             if (!bonded.includes(key)) { bonded.push(key); adjustRel(state, a, b, { trust: 3, like: 1 }); }
           } else adjustRel(state, a, b, { trust: -7, wary: 5, hostility: 2 });
+        }
+      }
+      if (o.kind === 'request' && dealOn(o)) {
+        // 門の依頼：門に入る人（doer）が依頼の門を選んだか。有料の依頼を破るのは、無料の約束より重い。払ったピースは返さない
+        const payer = payerOf(o);
+        const doer = o.doer!;
+        if (!alive(payer) || !alive(doer)) continue;
+        const kept = picks[doer] === o.gate;
+        const paid = (o.pieces ?? 0) > 0;
+        const D = CG_DEAL;
+        if (payer === 'hero' || doer === 'hero') {
+          const npc = (payer === 'hero' ? doer : payer) as NpcId;
+          const k = kept ? 'kept' : doer === 'hero' ? (paid ? 'paidBroke' : 'broke') : paid ? 'paidTheyBroke' : 'theyBroke';
+          markGate(state, npc, k);
+          addFriend(state, 'hero', npc, kept ? (paid ? D.friendPaidKept : FRIEND.gain.kept) : paid ? D.friendPaidBroke : FRIEND.gain.betrayal, `gate:${o.id}:${r}`);
+          delete state.flags[`gateRemark:${npc}`];
+        }
+        if (kept) {
+          const key = `kept|${payer}|${doer}`;
+          if (!bonded.includes(key)) { bonded.push(key); adjustRel(state, payer, doer, { trust: paid ? 4 : 3, like: 1 }); }
+        } else if (!(s.brokeDone ??= []).includes(o.id)) {
+          s.brokeDone.push(o.id);
+          adjustRel(state, payer, doer, paid ? D.relPaidBroke : { trust: -7, wary: 5, hostility: 2 });
         }
       }
       if (o.kind === 'ask' && o.answer && o.answer !== 'secret' && GATES.includes(o.answer)) {

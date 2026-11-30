@@ -16,6 +16,7 @@ import { CG_ROUNDS, DEFAULT_GATE, GATES, capOf, durJa, ptsOf, type CgMove, type 
 import { day12, day12Url, face } from '../art';
 import { button, h, toast, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
+import { infoStrip, openCgInfo } from './cginfo';
 
 interface Local { reveal?: HTMLElement; revealRound?: number; revealDone?: boolean; /** 選んだ直後の門（札を一瞬光らせる） */ just?: { gate: Gate; at: number } }
 
@@ -74,17 +75,6 @@ export function promiseDiagram(v: CgView, ui: MatchUi, round = v.round): HTMLEle
   };
   return h('div', { class: 'cg-promises' }, h('h4', null, t('cg.promises')), list.map((p) => h('div', { class: 'cg-promise' },
     Object.keys(p.terms).map((m) => h('div', { class: 'cg-term' }, face(m), h('span', { class: 'nm' }, ui.name(m as CharId)), h('span', { class: 'cg-arrow' }, '→'), h('span', { class: `cg-dot g-${p.terms[m]}` }, gateName(p.terms[m])), mark(p, m as CharId))))));
-}
-
-/** このラウンドに聞いた話（顔と門。確かではない） */
-function heardBox(v: CgView, ui: MatchUi): HTMLElement | null {
-  const list = v.heard.filter((x) => x.round === v.round);
-  if (!list.length) return null;
-  return h('div', { class: 'cg-heard' }, h('h4', null, t('cg.heard')), list.map((x) => h('div', { class: 'cg-heardrow' },
-    face(x.from), h('span', { class: 'nm' }, ui.name(x.from)),
-    h('small', { class: 'dim' }, t(`cg.heard.${x.kind}`)),
-    x.gate && x.gate !== 'secret' ? h('span', { class: `cg-dot g-${x.gate}` }, gateName(x.gate)) : h('span', { class: 'dim' }, t(x.gate === 'secret' ? 'cg.secret' : 'cg.undecided')),
-    v.record[x.from] && v.record[x.from].said > v.record[x.from].matched ? h('span', { class: 'cg-warn', title: t('cg.mismatchTip') }, t('cg.mismatch', { n: v.record[x.from].said - v.record[x.from].matched })) : null)), h('div', { class: 'dim small' }, t('cg.heardNote')));
 }
 
 /** 公開の演出：顔が各門へ動く。演出の前に全員の選択は確定している（view.history の最新） */
@@ -219,13 +209,16 @@ export function renderCg(v: CgView, ui: MatchUi): { main: Child; side: Child } {
       player ? h('span', { class: `cg-mypick ${v.myPick ? `g-${v.myPick}` : 'none'}` }, t('cg.pickChip', { gate: v.myPick ? gateName(v.myPick) : t('cg.pickNone') })) : null,
       h('span', { class: 'dim' }, v.myPick ? t('cg.pickedNote') : t('cg.defaultNote', { gate: gateName(DEFAULT_GATE) }))),
     h('div', { class: 'cg-gates' }, GATES.map((g) => gateCard(c, g, { big: true, picked: v.myPick === g, just: just === g, onPick: player ? () => pick(g) : undefined }))),
-    h('div', { class: 'cg-talk-low' }, promiseDiagram(v, ui), heardBox(v, ui)),
-    inbox.length ? h('div', { class: 'cg-inbox' }, inbox.map((o) => h('div', { class: 'row', style: 'gap:8px' }, face(o.from), h('span', null, o.kind === 'ask' ? gateLine(o.from, 'ask_q') : o.kind === 'suggest' ? gateLine(o.from, 'suggest_q', { gate: gateName(o.gate!) }) : gateLine(o.from, 'propose_q')),
+    // 情報・約束：大事な数枚と、一覧を開くボタン（会場の帯の「情報・約束」と同じ画面。閉じても選んだ門は変わらない）
+    inbox.length ? h('div', { class: 'cg-inbox' }, inbox.map((o) => h('div', { class: 'row', style: 'gap:8px' }, face(o.from), h('span', null, o.kind === 'ask' ? gateLine(o.from, 'ask_q') : o.kind === 'suggest' ? gateLine(o.from, 'suggest_q', { gate: gateName(o.gate!) }) : o.kind === 'request' ? gateLine(o.from, 'req_q', { gate: gateName(o.gate!), n: o.pieces ?? 0 }) : gateLine(o.from, 'propose_q')),
       button('✓', () => ui.submit({ t: 'reply', offer: o.id, yes: true, answer: o.kind === 'ask' ? v.myPick : undefined } satisfies CgMove), { small: true }),
       button('✕', () => ui.submit({ t: 'reply', offer: o.id, yes: false, answer: o.kind === 'ask' ? 'secret' : undefined } satisfies CgMove), { small: true })))) : null,
-    ui.hallMode
-      ? h('div', { class: 'row', style: 'justify-content:center' }, button(t('mk.backToHall'), () => ui.hallBack?.(), { kind: 'primary', cls: 'btn-go mid' }))
-      : player && !v.ready[me] ? h('div', { class: 'row', style: 'justify-content:center' }, button(t('cg.readyBtn'), () => ui.submit({ t: 'ready' } satisfies CgMove), { kind: 'primary' })) : null);
+    // 下の段：情報・約束（大事な 2 枚と一覧のボタン）と、会場へ戻る／準備完了を 1 列に（門の札の下に収める）
+    h('div', { class: 'cg-talk-foot' },
+      player ? infoStrip(v, (id) => ui.name(id), () => void openCgInfo(() => ui.engine.view(ui.slot.state, 'hero') as CgView, (id) => ui.name(id)).then(() => ui.rerender()), 2) : null,
+      ui.hallMode
+        ? button(t('mk.backToHall'), () => ui.hallBack?.(), { kind: 'primary', cls: 'btn-go mid' })
+        : player && !v.ready[me] ? button(t('cg.readyBtn'), () => ui.submit({ t: 'ready' } satisfies CgMove), { kind: 'primary' }) : null));
   void (null as unknown as NpcId);
   return { main, side: standings(v, ui) };
 }
