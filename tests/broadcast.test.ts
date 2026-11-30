@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { autoAdvance } from '../src/core/autoplay';
 import { BC_TIME, broadcastAt, publicStandings, recordBroadcast, settleBroadcast, watchLine } from '../src/core/broadcast';
 import { CLOCK, clockMinutes, phaseDuration } from '../src/core/clock';
-import { applyRescue, boardTexts, issueMedal, provisional, swapPrisonName } from '../src/core/rescue';
+import { applyRescue, boardTexts, provisional, startRescueDay, swapPrisonName } from '../src/core/rescue';
 import { engineOf, newSlot, resolveTies, runToEnd } from '../src/core/runner';
 import { aliveIds, nameOf } from '../src/core/state';
 import { applyMainResult, prisonMatchId } from '../src/core/tournament';
@@ -142,10 +142,10 @@ describe('結末画面・掲示板：救いのメダルの入れ替え後の名�
   it('「監獄棟：」の一覧が救済後の顔ぶれになる（古いセーブの記録も表示の時に直す）', () => {
     const s = freshState(4);
     applyMainResult(s, aliveIds(s), {});
-    const r = issueMedal(s)!;
+    const r = startRescueDay(s)!;
     const { prison, lowestLiving } = provisional(s);
     const saved = prison[0];
-    applyRescue(s, r.holder, saved);
+    applyRescue(s, r.order[0], saved);
     const line = s.board.find((b) => b.text.includes('監獄棟：'))!.text;
     expect(line).toContain(nameOf(s, lowestLiving!));
     expect(line.split('監獄棟：')[1].split('、')).not.toContain(nameOf(s, saved));

@@ -53,7 +53,7 @@ const { chromium, devices } = require('playwright');
   await shot('result_rewards');
   await page.getByRole('button', { name: '次へ', exact: true }).last().tap(); await page.waitForTimeout(500);
 
-  // DAY2：もう一度 1 位。メダルは持ったまま（所持中）
+  // DAY2：もう一度 1 位。メダルは持ったまま（所持中・持ち越せる）
   await page.evaluate(() => {
     const { G, core } = window.__fc; const s = G.state;
     core.endDay(s);
@@ -61,10 +61,9 @@ const { chromium, devices } = require('playwright');
     core.applyMainResult(s, ['hero', ...alive.filter((p) => p !== 'hero')], {});
     core.issueMedal(s);
   });
-  const snap = () => page.evaluate(() => { const s = window.__fc.G.state; return JSON.stringify({ r: s.today.rescue, h: s.history.map((x) => x.rescue), p: s.actors.hero.pieces, f: s.facts.length }); });
+  const snap = () => page.evaluate(() => { const s = window.__fc.G.state; return JSON.stringify({ r: s.today.rescueDay, m: s.medals, h: s.history.map((x) => x.rescueDay), p: s.actors.hero.pieces, f: s.facts.length }); });
   const before = await snap();
-  await page.getByRole('button', { name: /手帳/ }).tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: 'アイテム', exact: true }).tap(); await page.waitForTimeout(500);
+  await page.evaluate(() => window.__fc.ui.openMenu('items')); await page.waitForTimeout(600);
   const txt = (await page.locator('.layer').last().innerText()).replace(/\s+/g, ' ');
   const hero = await page.evaluate(() => window.__fc.G.state.actors.hero.pieces);
   check('残高が今の所持数', txt.includes(`残高 ${hero}`), txt.slice(0, 120));
@@ -72,9 +71,9 @@ const { chromium, devices } = require('playwright');
   const ledger = await page.locator('.item-row:not(.head)').count();
   check('履歴の行数', ledger === 4, String(ledger));
   check('メダル：所持中と使用済み', txt.includes('所持中') && txt.includes('使用済み') && txt.includes('所持 1 使用済み 1'));
-  check('メダル：期限', txt.includes('期限：DAY 2 の結果発表の場まで'));
+  check('メダル：持ち越し中と期限', txt.includes('持ち越し中') && txt.includes('DAY 9 の結果発表の場まで'));
   check('メダル：使った相手', txt.includes('を救い、代わりに'));
-  check('メダル：使用条件', ['結果発表の直後だけ', '自分には使えません', '順位報酬は変わりません'].every((x) => txt.includes(x)));
+  check('メダル：使用条件', ['結果発表の直後だけ', '自分には使えず', '順位報酬は変わりません', '順位が高い人から', '持ち越せます'].every((x) => txt.includes(x)));
   check('使うボタンが無い', (await page.locator('.layer').last().getByRole('button', { name: /使う/ }).count()) === 0);
   await shot('items_tab');
   await page.locator('.layer .scroll').last().evaluate((e) => { e.scrollTop = e.scrollHeight; }); await page.waitForTimeout(300);
