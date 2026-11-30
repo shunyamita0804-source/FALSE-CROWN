@@ -2503,7 +2503,7 @@ body .hall-panel .btn.hall-ready, body .hall-panel .btn.strat-menu-btn { min-hei
 .rm-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rm-line { stroke: var(--gold2); stroke-width: 5; }
 .rm-line.rumor { stroke: var(--ivory-dim); stroke-width: 3.5; stroke-dasharray: 10 9; }
-.rm-p { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .9em; font-weight: 700; text-shadow: 0 1px 3px #000; }
+.rm-p { position: absolute; transform: translate(-50%, -36px); white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .9em; font-weight: 700; text-shadow: 0 1px 3px #000; }
 .rm-face { width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--gold-dim); background-color: var(--navy2); object-fit: cover; }
 .rm-p.me .rm-face { border-color: var(--gold2); }
 .rm-p.out { opacity: .4; filter: grayscale(1); }
