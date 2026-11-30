@@ -49,6 +49,8 @@ import { peopleRow } from '../ui/peoplecard';
 import { fxPop } from '../ui/art';
 import { canEnter, denyReason, genderOf } from '../world/access';
 import { checkMishap, nightKnock, openFridge } from './life';
+import { lifeSceneTick, troubleScene } from './lifeScenes';
+import { troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { HALL, hasRoom, isMeetingRoom, meetingLetter } from '../world/meeting';
@@ -224,6 +226,8 @@ export const G = {
       lastStepKey = key;
     }
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
+    // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
+    if (!anyModal()) lifeSceneTick();
     const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s));
     tickToilets(s, dt);
     // 異性用の部屋に入った許可は、その部屋を出たら消す。中で誰かと居合わせたら反応のイベント（app/life.ts）
@@ -267,6 +271,8 @@ export const G = {
       standUp(s, 'hero');
     } else if (target.kind === 'bed') {
       void inspect('cell_bed', t('cell.bedText'), 'rest_bed');
+    } else if (target.kind === 'npc' && !G.hall && troubledNpc(s) === target.id) {
+      void troubleScene(target.id as NpcId);
     } else if (target.kind === 'npc') {
       void G.ui.talkTo(target.id as NpcId, G.hall ? { match: G.hall.slot } : {});
     } else if (target.kind === 'door') {
@@ -473,6 +479,12 @@ async function knockAt(d: DoorDef): Promise<void> {
     const o = s.actors[owner];
     if (o.pos.room !== d.to) {
       toast(t('knock.away', { name }), 'info', 2600);
+      return;
+    }
+    // 困りごとで部屋にこもっている人は、扉ごしに困りごとの場面（app/lifeScenes.ts）
+    if (troubledNpc(s) === owner) {
+      G.heroBusy = false;
+      await troubleScene(owner as NpcId);
       return;
     }
     const v = visitVerdict(s, 'hero', owner as NpcId, rngOf(s));

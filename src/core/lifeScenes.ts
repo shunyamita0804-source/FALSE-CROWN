@@ -1,0 +1,213 @@
+/**
+ * 生活パートの第2弾（2026-11-30 本人の案）：困りごとと、NPC どうしの出来事。画面から独立した決まりだけを置く（流れは app/lifeScenes.ts）。
+ *
+ * - 困りごと：生活棟の自由時間に、1 日 1 人が困っている（場所は個室・リビング・トイレ前・シャワー前など）。
+ *   頭の上に「…」が出る。話しかける（個室ならノックする）と、その人の困りごとの場面になり、答えを選んで解決する。
+ *   同じ部屋に向いている人（能力が高い人）がいるとヒントをくれ、解決するとその人とも仲が深まる。
+ * - NPC どうしの出来事：人が決まっている出来事（pairs）と、遊ぶたびにランダムな 2 人組で起きる型（random）。
+ *   ランダムな 2 人組はその大会の間は同じ（どちらかが脱落・監獄棟へ移ると組み直し）。1 日 1 つ、2 人が決まった部屋に集まって話し込む。
+ *   主人公が近づくと場面が始まり、口を挟むかを選ぶ。1 つの出来事は同じ 2 人で 1 回。
+ * 主人公への補正は無い。どれも任意で、無視しても大会は進む。台詞は data/life_scenes.json。
+ */
+import data from '../data/life_scenes.json';
+import { NPC_BY_ID, type NpcId } from '../data/characters';
+import { Rng } from './rng';
+import { addRespect } from './friendship';
+import { aliveNpcs } from './state';
+import { lifeFriend, lifeOf } from './life';
+import type { GameState } from './types';
+
+/** 調整値（仮の値。設計書の 5 章・8 章） */
+export const SCENES = {
+  /** 困りごとを解決した時の、本人との友好度 */
+  solved: 6,
+  /** 解決できなかったが来てくれた時 */
+  tried: 2,
+  /** ヒントをくれた（同じ部屋にいた向いている人） */
+  helper: 3,
+  /** 向いている人とみなす能力（1〜10） */
+  suitedAbility: 8,
+};
+
+type Line = { s: string; t: string; e?: string };
+type Ability = 'logic' | 'memory' | 'observation' | 'strategy' | 'negotiation' | 'acting';
+export interface Trouble {
+  place: string; rumor: string; pre: Line[]; q: string;
+  options: { label: string; ok: boolean; lines: Line[] }[];
+  hint: string; ok: Line[]; ng: Line[]; suited: Ability[];
+}
+export interface PairOption { label: string; fa?: number; fb?: number; respect?: number; lines: Line[] }
+export interface PairScene { id: string; a?: NpcId; b?: NpcId; rooms: string[]; pre: Line[]; q: string; options: PairOption[]; post?: Line[] }
+type Voice = Record<'argue' | 'thanks' | 'agree' | 'laugh', string>;
+
+const DATA = data as unknown as { troubles: Partial<Record<NpcId, Trouble>>; pairs: PairScene[]; random: PairScene[]; voice: Partial<Record<NpcId, Voice>> };
+export const troubleOf = (npc: NpcId): Trouble | undefined => DATA.troubles[npc];
+export const PAIR_SCENES: readonly PairScene[] = DATA.pairs;
+export const RANDOM_SCENES: readonly PairScene[] = DATA.random;
+
+/** 生活棟で過ごす時間（朝・試合の後・監獄マッチの間・夜）。消灯後と競技の間は起きない */
+const LIFE_PHASES = new Set(['morning', 'house', 'watch', 'night']);
+
+export interface SceneState {
+  /** その日の困りごと（部屋は実際の部屋 ID） */
+  trouble?: { day: number; npc: NpcId; room: string; done?: boolean; told?: boolean };
+  troubleDone: NpcId[];
+  /** その日に集まって話し込む 2 人 */
+  staged?: { day: number; key: string; id: string; a: NpcId; b: NpcId; room: string; done?: boolean; told?: boolean };
+  /** 済んだ出来事（`出来事:人:人`） */
+  pairsDone: string[];
+  /** ランダムな型の 2 人組（型 → 2 人） */
+  rnd: Record<string, [NpcId, NpcId]>;
+  /** 組み直した回数（同じ 2 人に戻らないように乱数を変える） */
+  rndGen: Record<string, number>;
+}
+
+export function scenesOf(s: GameState): SceneState {
+  const l = lifeOf(s);
+  l.scenes ??= { troubleDone: [], pairsDone: [], rnd: {}, rndGen: {} };
+  const c = l.scenes;
+  c.troubleDone ??= []; c.pairsDone ??= []; c.rnd ??= {}; c.rndGen ??= {};
+  return c;
+}
+
+/** 生活棟の時間で、主人公も生活棟にいる時だけ */
+export function sceneTime(s: GameState): boolean {
+  // 初日の朝は開会式と自己紹介があるので、2 日目の朝から
+  if (s.phase === 'morning' && s.day < 2) return false;
+  return LIFE_PHASES.has(s.phase) && s.actors.hero.house !== 'prison';
+}
+
+/** 生活棟で暮らしている、生きている人 */
+export function livingNpcs(s: GameState): NpcId[] {
+  return aliveNpcs(s).filter((id) => s.actors[id].house !== 'prison');
+}
+
+/** 困りごとの部屋。own は、その人の個室（homeOf を渡す） */
+export function troubleRoom(t: Trouble, home: string): string {
+  return t.place === 'own' ? home : t.place;
+}
+
+/** その日の困りごと（まだ決まっていなければ決める。候補がいなければ undefined） */
+export function todaysTrouble(s: GameState, homeOf: (npc: NpcId) => string): SceneState['trouble'] {
+  const c = scenesOf(s);
+  if (c.trouble?.day === s.day) return c.trouble;
+  const cand = livingNpcs(s).filter((n) => DATA.troubles[n] && !c.troubleDone.includes(n));
+  if (!cand.length) { c.trouble = undefined; return undefined; }
+  const rng = Rng.derive(s.seed, `trouble:${s.day}`);
+  const npc = rng.pick(cand.sort());
+  c.trouble = { day: s.day, npc, room: troubleRoom(DATA.troubles[npc]!, homeOf(npc)) };
+  return c.trouble;
+}
+
+/** 今まさに困っている人（解決前） */
+export function troubledNpc(s: GameState): NpcId | null {
+  const t = scenesOf(s).trouble;
+  if (!t || t.day !== s.day || t.done || !s.actors[t.npc]?.alive || s.actors[t.npc].house === 'prison') return null;
+  return t.npc;
+}
+
+/** 同じ部屋にいて、困りごとに向いている人（ヒントをくれる） */
+export function troubleHelpers(s: GameState, npc: NpcId, room: string): NpcId[] {
+  const t = DATA.troubles[npc];
+  if (!t) return [];
+  return aliveNpcs(s).filter((n) => n !== npc && s.actors[n].pos.room === room
+    && t.suited.some((k) => (NPC_BY_ID[n]?.stats?.[k] ?? 0) >= SCENES.suitedAbility));
+}
+
+/** 困りごとの結末：友好度を動かして、その人の困りごとを済ませる */
+export function solveTrouble(s: GameState, npc: NpcId, ok: boolean, helpers: NpcId[]): number {
+  const c = scenesOf(s);
+  if (c.trouble?.npc === npc) c.trouble.done = true;
+  if (!c.troubleDone.includes(npc)) c.troubleDone.push(npc);
+  let moved = lifeFriend(s, npc, ok ? SCENES.solved : SCENES.tried, `trouble:${npc}`);
+  if (ok) for (const h of helpers) moved += lifeFriend(s, h, SCENES.helper, `troubleHelp:${npc}:${h}`);
+  return moved;
+}
+
+const pairKey = (id: string, a: NpcId, b: NpcId) => `${id}:${[a, b].sort().join(':')}`;
+
+/** ランダムな型の 2 人組。その大会の間は同じ。どちらかが生活棟にいなくなったら組み直す */
+export function randomPairs(s: GameState): Record<string, [NpcId, NpcId]> {
+  const c = scenesOf(s);
+  const here = new Set(livingNpcs(s));
+  const used = new Set<string>();
+  for (const sc of DATA.random) {
+    const cur = c.rnd[sc.id];
+    if (cur && here.has(cur[0]) && here.has(cur[1]) && !used.has(cur.join(':'))) { used.add(cur.join(':')); continue; }
+    if (cur) c.rndGen[sc.id] = (c.rndGen[sc.id] ?? 0) + 1;
+    const ids = [...here].sort();
+    if (ids.length < 2) { delete c.rnd[sc.id]; continue; }
+    const rng = Rng.derive(s.seed, `pair:${sc.id}:${c.rndGen[sc.id] ?? 0}`);
+    let pick: [NpcId, NpcId] | null = null;
+    for (let i = 0; i < 12 && !pick; i++) {
+      const [x, y] = rng.shuffle([...ids]).slice(0, 2) as [NpcId, NpcId];
+      if (!used.has([x, y].join(':'))) pick = [x, y];
+    }
+    if (!pick) { delete c.rnd[sc.id]; continue; }
+    used.add(pick.join(':'));
+    c.rnd[sc.id] = pick;
+  }
+  return c.rnd;
+}
+
+/** まだ起きていない出来事（2 人とも生活棟にいるものだけ） */
+export function pendingPairs(s: GameState): { scene: PairScene; a: NpcId; b: NpcId; key: string }[] {
+  const c = scenesOf(s);
+  const here = new Set(livingNpcs(s));
+  const out: { scene: PairScene; a: NpcId; b: NpcId; key: string }[] = [];
+  for (const sc of DATA.pairs) {
+    if (!here.has(sc.a!) || !here.has(sc.b!)) continue;
+    const key = pairKey(sc.id, sc.a!, sc.b!);
+    if (!c.pairsDone.includes(key)) out.push({ scene: sc, a: sc.a!, b: sc.b!, key });
+  }
+  const rnd = randomPairs(s);
+  for (const sc of DATA.random) {
+    const p = rnd[sc.id];
+    if (!p) continue;
+    const key = pairKey(sc.id, p[0], p[1]);
+    if (!c.pairsDone.includes(key)) out.push({ scene: sc, a: p[0], b: p[1], key });
+  }
+  return out;
+}
+
+/** その日に集まって話し込む 2 人（困っている人は選ばない） */
+export function todaysPair(s: GameState): SceneState['staged'] {
+  const c = scenesOf(s);
+  if (c.staged?.day === s.day) return c.staged;
+  const busy = troubledNpc(s);
+  const list = pendingPairs(s).filter((p) => p.a !== busy && p.b !== busy);
+  if (!list.length) { c.staged = undefined; return undefined; }
+  const rng = Rng.derive(s.seed, `stage:${s.day}`);
+  const p = rng.pick(list);
+  c.staged = { day: s.day, key: p.key, id: p.scene.id, a: p.a, b: p.b, room: rng.pick(p.scene.rooms) };
+  return c.staged;
+}
+
+export function sceneById(id: string): PairScene | undefined {
+  return DATA.pairs.find((x) => x.id === id) ?? DATA.random.find((x) => x.id === id);
+}
+
+/** ランダムな型の台詞：@argue などを人ごとの台詞に、話し手 a・b を実際の人に置き換える */
+export function castLines(lines: Line[], a: NpcId, b: NpcId): Line[] {
+  return lines.map((l) => {
+    const who = l.s === 'a' ? a : l.s === 'b' ? b : l.s;
+    let t = l.t;
+    const m = /^@(argue|thanks|agree|laugh)$/.exec(t);
+    if (m) t = DATA.voice[who as NpcId]?.[m[1] as keyof Voice] ?? '……。';
+    t = t.replace(/\{short:a\}/g, `{short:${a}}`).replace(/\{short:b\}/g, `{short:${b}}`);
+    return { ...l, s: who, t };
+  });
+}
+
+/** 口を挟んだ結果を残し、その出来事を済ませる */
+export function finishPair(s: GameState, staged: NonNullable<SceneState['staged']>, opt: PairOption | null): number {
+  const c = scenesOf(s);
+  staged.done = true;
+  if (!c.pairsDone.includes(staged.key)) c.pairsDone.push(staged.key);
+  if (!opt) return 0;
+  let moved = 0;
+  if (opt.fa) moved += lifeFriend(s, staged.a, opt.fa, `pair:${staged.key}:a`);
+  if (opt.fb) moved += lifeFriend(s, staged.b, opt.fb, `pair:${staged.key}:b`);
+  if (opt.respect) { addRespect(s, staged.a, opt.respect, `pairR:${staged.key}:a`); addRespect(s, staged.b, opt.respect, `pairR:${staged.key}:b`); }
+  return moved;
+}
