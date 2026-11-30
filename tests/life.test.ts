@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
 import { friendOf, respectOf } from '../src/core/friendship';
-import { LIFE, ITEMS, applyMishap, finishNight, fridgeOf, giveItem, lifeOf, lifeFriend, mishapPending, nightNeed, nightVerdict, personOf, sorryMishap, takeFromFridge, tasteOf } from '../src/core/life';
+import { LIFE, ITEMS, applyMishap, finishNight, nightRomance, fridgeOf, giveItem, lifeOf, lifeFriend, mishapPending, nightNeed, nightVerdict, personOf, sorryMishap, takeFromFridge, tasteOf } from '../src/core/life';
 import { NPC_IDS, NPC_BY_ID } from '../src/data/characters';
 import { canEnter } from '../src/world/access';
 import { homeOf, knockable, livingRoomOf } from '../src/world/rooms';
@@ -42,7 +42,7 @@ describe('データ', () => {
   it('台詞の話し手は、その人・主人公・地の文だけ', () => {
     for (const id of NPC_IDS) {
       for (const st of personOf(id)!.night.stories) {
-        for (const l of [...st.pre, ...st.post, ...st.options.flatMap((o) => o.lines)]) expect([id, 'hero', 'narrator']).toContain(l.s);
+        for (const l of [...st.pre, ...st.post, ...(st.romance ?? []), ...st.options.flatMap((o) => o.lines)]) expect([id, 'hero', 'narrator']).toContain(l.s);
       }
     }
   });
@@ -185,38 +185,88 @@ describe('トイレ・シャワーのハプニング', () => {
     expect(canEnter(s, 'hero', 'shower_female')).toBe(false);
   });
 
-  it('人によって反応が違う：エミリーは大きく下がって噂が広がる、クロエは少しだけ', () => {
+  it('人によって反応が違う：ロザリーは大きく下がって噂が広がる、クロエも大きく下がる、エミリー・ココは気にしない', () => {
     const s = freshState(13);
     for (const id of NPC_IDS) setFriend(s, id, 50);
-    const e = applyMishap(s, 'toilet_female', E, false, [E]);
-    expect(friendOf(s, E)).toBeLessThanOrEqual(42);
-    expect(e.gossipTo.length).toBeGreaterThan(0);
-    for (const g of e.gossipTo) expect(NPC_BY_ID[g].gender).toBe('f');
-    const r0 = respectOf(s, 'npc_05_shiraishi');
-    applyMishap(s, 'toilet_female', 'npc_05_shiraishi', false, ['npc_05_shiraishi']);
-    expect(friendOf(s, 'npc_05_shiraishi')).toBeGreaterThanOrEqual(46);
-    expect(respectOf(s, 'npc_05_shiraishi')).toBeLessThan(r0);
+    const R = 'npc_11_kisaragi';
+    const r = applyMishap(s, 'toilet_female', R, false, [R]);
+    expect(friendOf(s, R)).toBeLessThanOrEqual(42);
+    expect(r.gossipTo.length).toBeGreaterThan(0);
+    for (const g of r.gossipTo) expect(NPC_BY_ID[g].gender).toBe('f');
+    const Ch = 'npc_05_shiraishi';
+    const r0 = respectOf(s, Ch);
+    const c = applyMishap(s, 'toilet_female', Ch, false, [Ch]);
+    expect(friendOf(s, Ch)).toBeLessThanOrEqual(42);
+    expect(c.gossipTo.length).toBe(0);
+    expect(respectOf(s, Ch)).toBeLessThan(r0);
+    for (const n of [E, C]) {
+      const f0 = friendOf(s, n);
+      applyMishap(s, 'toilet_female', n, false, [n]);
+      expect(friendOf(s, n), n).toBeGreaterThanOrEqual(f0 - 2);
+    }
   });
 
   it('シャワーはトイレより重い。謝ると半分ほど戻り、2 回目は戻らない', () => {
+    const Ch = 'npc_05_shiraishi';
     const t = freshState(14);
-    setFriend(t, C, 50);
-    applyMishap(t, 'toilet_female', C, false, [C]);
+    setFriend(t, Ch, 50);
+    applyMishap(t, 'toilet_female', Ch, false, [Ch]);
     const s = freshState(14);
-    setFriend(s, C, 50);
-    applyMishap(s, 'shower_female', C, true, [C]);
-    const low = friendOf(s, C);
-    expect(low).toBeLessThan(friendOf(t, C));
-    expect(mishapPending(s, C)).toBe(true);
-    sorryMishap(s, C);
-    const back = friendOf(s, C);
+    setFriend(s, Ch, 50);
+    applyMishap(s, 'shower_female', Ch, true, [Ch]);
+    const low = friendOf(s, Ch);
+    expect(low).toBeLessThan(friendOf(t, Ch));
+    expect(mishapPending(s, Ch)).toBe(true);
+    sorryMishap(s, Ch);
+    const back = friendOf(s, Ch);
     expect(back).toBeGreaterThan(low);
     expect(back).toBeLessThan(50);
-    expect(mishapPending(s, C)).toBe(false);
+    expect(mishapPending(s, Ch)).toBe(false);
     s.day += 1;
-    applyMishap(s, 'toilet_female', C, false, [C]);
-    const after = friendOf(s, C);
-    sorryMishap(s, C);
-    expect(friendOf(s, C)).toBe(after);
+    applyMishap(s, 'toilet_female', Ch, false, [Ch]);
+    const after = friendOf(s, Ch);
+    sorryMishap(s, Ch);
+    expect(friendOf(s, Ch)).toBe(after);
+  });
+});
+
+describe('夜の訪問の段階（本人の案 2026-11-30）', () => {
+  it('全員に 50・70（10億円の使い道）・90（身の上の話）の話がある', () => {
+    for (const id of NPC_IDS) expect(personOf(id)!.night.stories.map((x) => x.min), id).toEqual([50, 70, 90]);
+  });
+
+  it('友好度が届くまで次の段の話は出ない。届けば 1 夜に 1 話ずつ進む', () => {
+    const s = freshState(16);
+    s.phase = 'curfew';
+    setFriend(s, C, 72);
+    const a = nightVerdict(s, C);
+    expect(a.ok && a.story?.id).toBe('night_kurose_1');
+    if (a.ok) finishNight(s, C, a.story, false);
+    s.day += 1;
+    setFriend(s, C, 72);
+    const b = nightVerdict(s, C);
+    expect(b.ok && b.story?.id).toBe('night_kurose_2');
+    if (b.ok) finishNight(s, C, b.story, false);
+    s.day += 1;
+    setFriend(s, C, 80);
+    const c = nightVerdict(s, C);
+    expect(c.ok && c.story).toBe(null);
+    setFriend(s, C, 90);
+    const d = nightVerdict(s, C);
+    expect(d.ok && d.story?.id).toBe('night_kurose_3');
+  });
+
+  it('恋愛っぽい一言は異性の時だけ。既婚の人（ダニー・アルバート）と、ヴィクター・リチャードには無い', () => {
+    const s = freshState(17);
+    const st = (id: string, n: number) => personOf(id as 'npc_08_dojima')!.night.stories[n];
+    s.hero.gender = 'm';
+    expect(nightRomance(s, C, st(C, 1)).length).toBeGreaterThan(0);
+    expect(nightRomance(s, 'npc_02_kanzaki', st('npc_02_kanzaki', 1))).toEqual([]);
+    s.hero.gender = 'f';
+    expect(nightRomance(s, C, st(C, 1))).toEqual([]);
+    expect(nightRomance(s, 'npc_02_kanzaki', st('npc_02_kanzaki', 2)).length).toBeGreaterThan(0);
+    for (const id of ['npc_07_tachibana', 'npc_12_kuze', 'npc_08_dojima', 'npc_04_mido']) {
+      for (const x of personOf(id as 'npc_08_dojima')!.night.stories) expect(x.romance, x.id).toBeUndefined();
+    }
   });
 });

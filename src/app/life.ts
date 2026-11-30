@@ -19,7 +19,7 @@ import { genderOf } from '../world/access';
 import { homeOf, isPrivateRoom } from '../world/rooms';
 import {
   LIFE, ITEMS, applyMishap, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
-  refuseNight, takeFromFridge, type ItemId,
+  nightRomance, refuseNight, takeFromFridge, type ItemId,
 } from '../core/life';
 
 type Line = { s: string; t: string; e?: string };
@@ -129,10 +129,10 @@ export async function nightKnock(owner: NpcId, room: string): Promise<void> {
   let pick: { friend?: number; respect?: number } | undefined;
   if (v.story) {
     await G.ui.playStory([...lines, ...toStory(v.story.pre)]);
-    const opt = await choose(t('life.nightTitle', { name: shortName(s, owner) }), fillLine(v.story.q), v.story.options.map((o, i) => ({ label: o.label, value: i, kind: 'secondary' as const })), {});
+    const opt = await choose(t('life.nightTitle', { name: shortName(s, owner) }), fillLine(v.story.q), v.story.options.map((o, i) => ({ label: fillLine(o.label), value: i, kind: 'secondary' as const })), {});
     const o = v.story.options[opt];
     pick = { friend: o.friend, respect: o.respect };
-    await G.ui.playStory([...toStory(o.lines), ...toStory(v.story.post)]);
+    await G.ui.playStory([...toStory(o.lines), ...toStory(v.story.post), ...toStory(nightRomance(s, owner, v.story))]);
   } else {
     await G.ui.playStory([...lines, say1(owner, n.again), { speaker: 'narrator', text: t('life.nightAgainEnd') }]);
   }
