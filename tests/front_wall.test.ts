@@ -44,4 +44,21 @@ describe('手前の壁の前景（リビング・ゲームホール）', () => {
     expect(Math.floor(m.x / 64)).toBeGreaterThanOrEqual(ins.area![0]);
     expect(Math.floor(m.x / 64)).toBeLessThanOrEqual(ins.area![2]);
   });
+  it('リビング v3（建物②、2026-11-30）：出入口の扉 4 枚は部品。行き先の扉があり、人が通った時だけ開く。マスはふさがない', () => {
+    const f = furnitureOf('dining')!;
+    const doors = f.props.filter((p) => p.door?.pass);
+    expect(doors.map((p) => p.id).sort()).toEqual(['door_game_hall', 'door_private_corridor', 'door_shower', 'door_toilet']);
+    for (const p of doors) {
+      const d = p.door!;
+      expect(ROOMS.dining.doors.some((x) => x.id === d.pass)).toBe(true);
+      expect(d.closedPoly).toEqual([]);
+      expect(d.initial).toBe('closed');
+      for (const k of [d.open, d.closed]) expect(existsSync(`public/assets/${k}.png`)).toBe(true);
+    }
+    // 開いた絵がまだ粗い 2 枚（生活棟廊下・シャワー）は、閉じた絵のまま（2026-11-30 の検収）
+    for (const id of ['door_private_corridor', 'door_shower']) {
+      const d = doors.find((p) => p.id === id)!.door!;
+      expect(d.open).toBe(d.closed);
+    }
+  });
 });

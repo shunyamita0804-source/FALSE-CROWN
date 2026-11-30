@@ -1656,6 +1656,70 @@
       "depth": 516
      },
      "layered": true
+    },
+    {
+     "id": "door_game_hall",
+     "x": 170,
+     "y": 125,
+     "w": 300,
+     "h": 255,
+     "img": "props/living/door_game_hall_closed",
+     "depth": 380,
+     "door": {
+      "open": "props/living/door_game_hall_open",
+      "closed": "props/living/door_game_hall_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_arena"
+     }
+    },
+    {
+     "id": "door_private_corridor",
+     "x": 0,
+     "y": 465,
+     "w": 58,
+     "h": 232,
+     "img": "props/living/door_private_corridor_closed",
+     "depth": 697,
+     "door": {
+      "open": "props/living/door_private_corridor_closed",
+      "closed": "props/living/door_private_corridor_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "from_hall"
+     }
+    },
+    {
+     "id": "door_toilet",
+     "x": 4026,
+     "y": 250,
+     "w": 70,
+     "h": 300,
+     "img": "props/living/door_toilet_closed",
+     "depth": 550,
+     "door": {
+      "open": "props/living/door_toilet_open",
+      "closed": "props/living/door_toilet_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_toilet"
+     }
+    },
+    {
+     "id": "door_shower",
+     "x": 4030,
+     "y": 575,
+     "w": 66,
+     "h": 300,
+     "img": "props/living/door_shower_closed",
+     "depth": 875,
+     "door": {
+      "open": "props/living/door_shower_closed",
+      "closed": "props/living/door_shower_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_bath"
+     }
     }
    ],
    "seats": [

@@ -16,6 +16,8 @@ export interface FurnitureProp {
   layered?: boolean;
   door?: {
     cell?: string; open: string; closed: string; initial: 'open' | 'closed'; closedPoly: number[][];
+    /** 部屋の出入口の扉（maps.ts の DoorDef の id）。人が通った時（world/sim.ts の扉の通過）だけ開いた絵にする。当たり判定は変えない（リビング v3） */
+    pass?: string;
     /** 開閉の途中の絵（閉 → 開の順。監獄棟 完成素材 v6 は 0〜90 度の 7 枚。同じ立体の扉を蝶番で回した絵）。あれば開閉を動かして見せる */
     frames?: string[]; angles?: number[];
     /** 閉じている時にふさぐマス（[横, 縦]）。無ければ closedPoly の中心のマス */
