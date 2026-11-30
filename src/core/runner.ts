@@ -91,6 +91,7 @@ function moveOne(state: GameState, slot: MatchSlot, engine: MatchEngine, p: Char
   let move = engine.ai(engine.view(slot.state, p), ctx);
   if (!engine.validate(slot.state, p, move)) move = engine.defaultMove(slot.state, p);
   engine.submit(slot.state, p, move);
+  engine.settle?.(state, slot.state);
 }
 
 /**

@@ -19,6 +19,8 @@ import type { Rng } from '../core/rng';
 import PROTO from '../data/day1_proto.json';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
 import { t } from '../i18n/i18n';
+import { transfer } from '../core/state';
+import type { GameState } from '../core/types';
 
 export type Gate = 'red' | 'blue' | 'white';
 export const GATES: Gate[] = ['red', 'blue', 'white'];
@@ -32,6 +34,8 @@ export const durJa = (sec: number) => (sec >= 60 ? `${Math.floor(sec / 60)}分${
 /** 言語に合わせた時間の長さ（3分・3 min） */
 export const durText = (sec: number) => (sec >= 60 ? (sec % 60 ? t('dur.ms', { m: Math.floor(sec / 60), s: sec % 60 }) : t('dur.m', { m: Math.floor(sec / 60) })) : t('dur.s', { s: sec }));
 export const CONSULT_MS = CG_CONF.consultSec * 1000;
+/** ピースで門を頼む（調整値。day1_proto.json の gate.deal） */
+export const CG_DEAL = PROTO.gate.deal;
 export const DEFAULT_GATE = CG_CONF.defaultGate as Gate;
 
 export const ptsOf = (c: RoundConf, g: Gate) => (g === 'white' ? c.white : c[g].pts);
@@ -43,13 +47,23 @@ export interface CgOffer {
   id: number;
   round: number;
   from: CharId;
-  kind: 'ask' | 'propose' | 'suggest';
-  /** 相手（ask・suggest は 1 人、propose は 1 人以上） */
+  kind: 'ask' | 'propose' | 'suggest' | 'request';
+  /** 相手（ask・suggest・request は 1 人、propose は 1 人以上） */
   to: CharId[];
   /** propose：各人の門（言い出した人も含む） */
   terms?: Record<string, Gate>;
-  /** suggest：相手に勧めた門 */
+  /** suggest：相手に勧めた門。request：doer に入ってもらう門 */
   gate?: Gate;
+  /** request：門に入る人（言い出した人か相手のどちらか）。もう一方がピースを払う */
+  doer?: CharId;
+  /** request：払うピースの数（0 は無料の頼み） */
+  pieces?: number;
+  /** request：成立してピースを渡し終えた（セーブに残るので、開き直し・再開で二重に払わない） */
+  paid?: boolean;
+  /** request：承諾されたが成立しなかった理由（funds＝払う人の所持が足りない、taken＝門に入る人が同じラウンドに別の有料の依頼を受けている） */
+  void?: 'funds' | 'taken';
+  /** ask の答えに添えた、ほかの人から聞いた話（伝聞。確かではない） */
+  rumor?: { about: CharId; gate: Gate };
   /** 相手に届いたか（会場の時間では、言い出した人が相手の所まで歩いて着いた時） */
   delivered: boolean;
   replies: Record<string, Reply>;
@@ -64,7 +78,9 @@ export interface CgOffer {
 export type CgReq =
   | { kind: 'ask'; to: CharId }
   | { kind: 'propose'; to: CharId[]; terms: Record<string, Gate> }
-  | { kind: 'suggest'; to: CharId; gate: Gate };
+  | { kind: 'suggest'; to: CharId; gate: Gate }
+  /** 門を頼む：doer に gate へ入ってもらう代わりに、もう一方が pieces を払う。keep は doer が NPC の時の本心（裏切るか）で、view には本人の分しか出ない */
+  | { kind: 'request'; to: CharId; gate: Gate; doer: CharId; pieces: number; keep?: boolean };
 
 export type CgMove =
   | { t: 'ready' }
@@ -76,7 +92,7 @@ export type CgMove =
   | { t: 'final'; gate: Gate }
   | ({ t: 'offer' } & CgReq)
   | { t: 'deliver'; offer: number }
-  | { t: 'reply'; offer: number; yes: boolean; tone?: string; answer?: Gate | null | 'secret'; counter?: Record<string, Gate> };
+  | { t: 'reply'; offer: number; yes: boolean; tone?: string; answer?: Gate | null | 'secret'; counter?: Record<string, Gate>; price?: number; keep?: boolean; rumor?: { about: CharId; gate: Gate } };
 
 export interface CgRoundResult {
   picks: Record<string, Gate>;
@@ -105,6 +121,8 @@ export interface CgState {
   totals: Record<string, number>;
   /** 同点時の優先順位（アセンブルパズルの最終順位）。空なら共通決定戦 */
   priority: CharId[];
+  /** 有料の依頼を引き受けた NPC の本心（offer id → 守るつもりか）。本人の view にだけ出す。古いセーブには無い */
+  resolve?: Record<string, boolean>;
 }
 
 export interface CgPromise {
@@ -121,8 +139,10 @@ export interface CgPromise {
 export interface CgHeard {
   round: number;
   from: CharId;
-  kind: 'said' | 'suggest' | 'terms';
+  kind: 'said' | 'suggest' | 'terms' | 'rumor';
   gate: Gate | null | 'secret';
+  /** rumor：誰についての話か（from はそれを話した人） */
+  about?: CharId;
   /** 公開後：言った門を本人が選んだか（said・terms だけ） */
   matched?: boolean;
 }
@@ -155,7 +175,19 @@ export interface CgView {
   acted: boolean;
   /** 自分が聞かれて答えた行き先（言ったこと。本心とは限らない） */
   told: { round: number; to: CharId; gate: Gate }[];
+  /** 自分が当事者の門の依頼（全ラウンド） */
+  requests: CgOffer[];
+  /** 自分が引き受けた有料の依頼の、自分の本心（offer id → 守るつもりか） */
+  myResolve: Record<string, boolean>;
 }
+
+/** 門の依頼でピースを払う人 */
+export const payerOf = (o: CgOffer): CharId => (o.doer === o.from ? o.to[0] : o.from);
+/** 門の依頼が成立しているか（承諾され、払い終えた。無料は承諾だけ） */
+export const dealOn = (o: CgOffer): boolean => o.kind === 'request' && o.replies[o.to[0]] === 'yes' && !!o.paid && !o.void;
+/** その人が、そのラウンドに引き受けて成立している有料の依頼 */
+export const paidDealOf = (offers: CgOffer[], doer: CharId, round: number, except?: number): CgOffer | undefined =>
+  offers.find((o) => o.id !== except && o.round === round && o.doer === doer && (o.pieces ?? 0) > 0 && o.replies[o.to[0]] === 'yes' && !o.void);
 
 const confOf = (s: CgState) => s.conf[Math.min(s.round, s.conf.length - 1)];
 
@@ -181,7 +213,13 @@ export function canOffer(s: CgState, from: CharId, r: CgReq): boolean {
     if (!mem.every((m) => GATES.includes(r.terms?.[m] as Gate))) return false;
   }
   if (r.kind === 'suggest' && !GATES.includes(r.gate)) return false;
-  const lim = r.kind === 'propose' ? 2 : 1;
+  if (r.kind === 'request') {
+    if (!GATES.includes(r.gate) || (r.doer !== from && r.doer !== r.to)) return false;
+    if (!Number.isInteger(r.pieces) || r.pieces < 0 || r.pieces > CG_DEAL.maxPieces) return false;
+    // 自分が門に入る側で、すでに有料の依頼を引き受けている（自分のことなので分かる）
+    if (r.doer === from && r.pieces > 0 && paidDealOf(s.offers, from, s.round)) return false;
+  }
+  const lim = r.kind === 'propose' ? 2 : r.kind === 'request' ? CG_DEAL.perPairPerRound : 1;
   for (const x of to) {
     const n = s.offers.filter((o) => o.round === s.round && o.from === from && o.kind === r.kind && o.to.includes(x)).length;
     if (n >= lim) return false;
@@ -198,12 +236,14 @@ function place(s: CgState, from: CharId, r: CgReq, delivered: boolean): CgOffer 
     kind: r.kind,
     to,
     terms: r.kind === 'propose' ? Object.fromEntries([from, ...to].map((m) => [m, r.terms[m]])) : undefined,
-    gate: r.kind === 'suggest' ? r.gate : undefined,
+    gate: r.kind === 'suggest' || r.kind === 'request' ? r.gate : undefined,
+    ...(r.kind === 'request' ? { doer: r.doer, pieces: r.pieces } : {}),
     delivered,
     replies: Object.fromEntries(to.map((x) => [x, 'pending' as Reply])),
     tone: {},
   };
   s.offers.push(o);
+  if (r.kind === 'request' && r.doer === from && r.keep !== undefined) (s.resolve ??= {})[o.id] = r.keep;
   return o;
 }
 
@@ -332,6 +372,13 @@ function believe(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: nu
       if (!agreed) continue;
       d = blend(d, pr.terms[q], 0.25 + credence(v, ctx, q) * 0.55);
     }
+    // 門の依頼：その人が引き受けた（成立した）依頼。払った依頼ほど当てにする
+    for (const o of v.requests) {
+      if (o.round !== v.round || o.doer !== q || !dealOn(o)) continue;
+      d = blend(d, o.gate!, ((o.pieces ?? 0) > 0 ? 0.5 + credence(v, ctx, q) * 0.4 : 0.25 + credence(v, ctx, q) * 0.5));
+    }
+    // 伝聞：ほかの人から聞いた、その人の行き先（話した人の信用で、さらに割り引く）
+    for (const hd of v.heard) if (hd.round === v.round && hd.kind === 'rumor' && hd.about === q && hd.gate && hd.gate !== 'secret') d = blend(d, hd.gate, credence(v, ctx, hd.from) * 0.25);
     for (const e of extra ?? []) if (e.who === q) d = blend(d, e.gate, e.w);
     p[q] = d;
   }
@@ -388,6 +435,15 @@ function judge(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: numb
     if (partners.some((x) => ctx.trueAllies?.includes(x))) u[pr.terms[me]] += 1000;
     u[pr.terms[me]] += Math.max(0, honor);
   }
+  // 門の依頼を引き受けた：有料は、受けた時に決めた本心（守る・裏切る）に従う。無料は約束と同じ気持ちの強さ
+  for (const o of v.requests) {
+    if (o.round !== v.round || o.doer !== me || o.replies[o.to[0]] !== 'yes' || o.void) continue;
+    const payer = payerOf(o);
+    if (ctx.trueAllies?.includes(payer)) { u[o.gate!] += 1000; continue; }
+    if ((o.pieces ?? 0) > 0) { if (v.myResolve[o.id] !== false) u[o.gate!] += 100; continue; }
+    const fr = Math.max(0, ((ctx.friendship?.(payer) ?? 40) - 40) / 60);
+    u[o.gate!] += Math.max(0, (P.loyalty + P.morality) / 200 * (0.8 + ctx.relation(payer).trust / 100) * 1.4 - 0.3 + fr * 0.5);
+  }
   // 自分が言った行き先（聞かれて答えた門）：道徳の高い人ほど、言った通りにしたい
   for (const x of v.told) if (x.round === v.round) u[x.gate] += (P.morality / 100) * 0.45;
   // 勧められた門：信頼できる相手からなら少しだけ傾く
@@ -410,6 +466,19 @@ const rival = (v: CgView, me: CharId, q: CharId) => {
   const rk = new Map(v.rows.map((r) => [r.id, r.rank]));
   return Math.abs((rk.get(me) ?? 0) - (rk.get(q) ?? 0)) <= 3;
 };
+
+/** 尋ねられた時に添える伝聞：ほかの人から自分に言われた行き先（聞いた話そのもの。嘘をつく人は変えて伝えることがある） */
+function rumorOf(v: CgView, ctx: AiCtx, q: CharId): { about: CharId; gate: Gate } | undefined {
+  const P = ctx.personality;
+  const close = ctx.allies.includes(q) || ctx.relation(q).trust >= 55 || (ctx.friendship?.(q) ?? 0) >= 60;
+  if (!ctx.rng.chance(CG_DEAL.rumorRate * (close ? 1 : 0.5))) return undefined;
+  const pool = v.heard.filter((h) => h.round === v.round && h.from !== q && (h.kind === 'said' || h.kind === 'terms') && h.gate && h.gate !== 'secret');
+  if (!pool.length) return undefined;
+  const h = pool[ctx.rng.int(0, pool.length - 1)];
+  let gate = h.gate as Gate;
+  if (!ctx.trueAllies?.includes(q) && ctx.stats.acting >= 6 && P.morality < 50 && ctx.rng.chance(0.3)) gate = GATES.filter((g) => g !== gate)[ctx.rng.int(0, 1)];
+  return { about: h.from, gate };
+}
 
 /** 尋ねられた時の答え（本心とは別。嘘の時も、本当の時と同じ言い方の台詞を使う） */
 function answerAsk(v: CgView, ctx: AiCtx, q: CharId): { answer: Gate | null | 'secret'; tone: string } {
@@ -465,6 +534,55 @@ function answerPropose(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone:
     }
   }
   return { yes: false, tone: loss > 1.5 ? 'propose_loss' : 'propose_no' };
+}
+
+/** 有料の依頼を受けた時、裏切ると決める確率（真同盟の相手からなら 0） */
+export function betrayChance(ctx: AiCtx, payer: CharId): number {
+  if (ctx.trueAllies?.includes(payer)) return 0;
+  const P = ctx.personality;
+  const D = CG_DEAL;
+  const fr = ((ctx.friendship?.(payer) ?? 40) - 40) / 60;
+  const p = D.betrayBase + (100 - P.morality) / 100 * D.betrayImmoral + (100 - P.loyalty) / 100 * D.betrayDisloyal - fr * D.betrayFriendCut;
+  return Math.max(D.betrayMin, Math.min(D.betrayMax, p));
+}
+
+/** ピース 1 枚の重さ（門の点に直して。欲の強い人ほど重い） */
+const worthOf = (ctx: AiCtx) => CG_DEAL.pieceWorth * (0.7 + ctx.personality.greed / 100 * 0.6);
+
+/** 門の依頼への返事。自分が門に入る側（頼まれた）か、払う側（「この値段なら入る」と言われた）か */
+function answerRequest(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone: string; price?: number; keep?: boolean } {
+  const me = v.self as CharId;
+  const other = o.from;
+  const r = ctx.relation(other);
+  const sworn = ctx.trueAllies?.includes(other);
+  if (o.doer !== me) {
+    // 払う側：相手がその門に入ると自分の見込みがどれだけ良くなるか、と値段を比べる
+    if ((o.pieces ?? 0) > ctx.pieces) return { yes: false, tone: 'req_nopay' };
+    const base = judge(v, ctx, undefined, false);
+    const withIt = judge(v, ctx, [{ who: other, gate: o.gate!, w: 0.85 }], false);
+    const gain = Math.max(...GATES.map((g) => withIt.ev[g])) - Math.max(...GATES.map((g) => base.ev[g]));
+    const ok = sworn || gain + 0.2 >= (o.pieces ?? 0) * worthOf(ctx) * 0.8;
+    return { yes: ok, tone: ok ? 'req_pay' : 'req_nopay' };
+  }
+  // 門に入る側
+  const swornPr = v.promises.find((pr) => pr.round === v.round && me in pr.terms && (pr.from === me || pr.replies[me] === 'yes') && (Object.keys(pr.terms) as CharId[]).some((x) => x !== me && ctx.trueAllies?.includes(x) && (x === pr.from || pr.replies[x] === 'yes')));
+  if (swornPr && swornPr.terms[me] !== o.gate) return { yes: false, tone: 'propose_no' };
+  if ((o.pieces ?? 0) > 0 && paidDealOf(v.requests, me, v.round, o.id)) return { yes: false, tone: 'req_taken' };
+  if (!sworn && (r.hostility >= 40 || r.wary >= 65)) return { yes: false, tone: 'propose_wary' };
+  const j = judge(v, ctx, undefined, false);
+  let loss = Math.max(...GATES.map((g) => j.ev[g])) - j.ev[o.gate!];
+  // 先に承諾した約束と食い違う門なら、その分だけ重い
+  if (v.promises.some((pr) => pr.round === v.round && me in pr.terms && (pr.from === me || pr.replies[me] === 'yes') && pr.terms[me] !== o.gate)) loss += 0.8;
+  const tol = CG_DEAL.freeTol + Math.max(0, ((ctx.friendship?.(other) ?? 40) - 40) / 100) + ((ctx.respect?.(other) ?? 40) - 40) / 200 + Math.max(0, r.like) / 150 + (r.trust - 40) / 200 + (ctx.allies.includes(other) ? 0.4 : 0) + (sworn ? 2 : 0);
+  const need = loss - tol;
+  const w = worthOf(ctx);
+  const n = o.pieces ?? 0;
+  const keep = n > 0 ? !ctx.rng.chance(betrayChance(ctx, other)) : undefined;
+  if (n * w >= need) return { yes: true, tone: n > 0 ? 'req_yes' : 'req_free', keep };
+  const price = Math.max(1, Math.ceil(need / w));
+  // 値段を言う：相手が言い出した依頼だけ（こちらが言った値段への出し直しには、もう値段を言わない）
+  if (o.from !== me && price > n && price <= CG_DEAL.maxPieces && !paidDealOf(v.requests, me, v.round, o.id)) return { yes: false, tone: 'req_price', price, keep: !ctx.rng.chance(betrayChance(ctx, other)) };
+  return { yes: false, tone: loss > 1.5 ? 'req_loss' : 'req_no' };
 }
 
 /** 別の門を勧められた時の受け止め */
@@ -532,6 +650,18 @@ function planOf(v: CgView, ctx: AiCtx): { gate: Gate; req: CgReq[] } {
       req.push({ kind: 'suggest', to: low, gate: open });
     }
   }
+  // ピースで頼む：定員の小さい門へ行くつもりの時、その門へ行くと言っていた人（聞いた話）か順位の近い人に、別の門へ入ってもらう
+  const capSmall = j.best !== 'white' && capOf(c, j.best) <= 3;
+  if (capSmall && ctx.pieces >= 1 && !req.some((x) => x.kind === 'request') && ctx.rng.chance(CG_DEAL.npcAsk * (0.4 + P.ambition / 100) * (0.5 + skill(ctx.stats.negotiation)))) {
+    const said = v.heard.filter((hd) => hd.round === v.round && (hd.kind === 'said' || hd.kind === 'terms') && hd.gate === j.best).map((hd) => hd.from);
+    const cand = said.find((q) => !ctx.trueAllies?.includes(q)) ?? ranked.find((q) => rival(v, me, q) && !ctx.trueAllies?.includes(q));
+    if (cand) {
+      const b = believe(v, ctx);
+      const alt = GATES.filter((g) => g !== j.best).sort((x, y) => evOther(c, b, cand, y, j.best) - evOther(c, b, cand, x, j.best))[0];
+      const pieces = Math.min(ctx.pieces, P.greed < 45 && ctx.pieces >= 3 ? 2 : 1);
+      req.push({ kind: 'request', to: cand, gate: alt, doer: cand, pieces });
+    }
+  }
   return { gate: j.best, req };
 }
 
@@ -540,7 +670,8 @@ function cgAi(v: CgView, ctx: AiCtx): CgMove {
   const me = v.self as CharId;
   const o = v.inbox[0];
   if (o) {
-    if (o.kind === 'ask') { const a = answerAsk(v, ctx, o.from); return { t: 'reply', offer: o.id, yes: a.answer !== 'secret', tone: a.tone, answer: a.answer }; }
+    if (o.kind === 'ask') { const a = answerAsk(v, ctx, o.from); const rumor = a.answer !== 'secret' ? rumorOf(v, ctx, o.from) : undefined; return { t: 'reply', offer: o.id, yes: a.answer !== 'secret', tone: a.tone, answer: a.answer, ...(rumor ? { rumor } : {}) }; }
+    if (o.kind === 'request') { const a = answerRequest(v, ctx, o); return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone, ...(a.price ? { price: a.price } : {}), ...(a.keep !== undefined ? { keep: a.keep } : {}) }; }
     if (o.kind === 'propose') { const a = answerPropose(v, ctx, o); return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone, counter: a.counter }; }
     const a = answerSuggest(v, ctx, o);
     return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone };
@@ -569,10 +700,14 @@ function viewOf(s: CgState, p: CharId | 'spectator'): CgView {
       if (o.kind === 'ask' && o.from === me && o.replies[o.to[0]] !== 'pending' && o.answer !== undefined) {
         const q = o.to[0];
         heard.push({ round: o.round, from: q, kind: 'said', gate: o.answer, matched: revealed(o.round) && o.answer && o.answer !== 'secret' ? s.history[o.round].picks[q] === o.answer : undefined });
+        // 答えに添えられた伝聞（話した人は q、話の中身は about の行き先。公開後も「言った通りか」は数えない：本人の言葉ではない）
+        if (o.rumor) heard.push({ round: o.round, from: q, kind: 'rumor', gate: o.rumor.gate, about: o.rumor.about });
       }
       // 自分に向けて言われた門（勧め）と、提案の中で相手が言った自分の門
       if (o.delivered && o.to.includes(me) && o.kind === 'suggest') heard.push({ round: o.round, from: o.from, kind: 'suggest', gate: o.gate ?? null });
       if (o.delivered && o.kind === 'propose' && o.to.includes(me)) heard.push({ round: o.round, from: o.from, kind: 'terms', gate: o.terms![o.from], matched: revealed(o.round) ? s.history[o.round].picks[o.from] === o.terms![o.from] : undefined });
+      // 成立した門の依頼で、相手が入ると言った門（言ったことと実際の行動の記録に入れる）
+      if (o.kind === 'request' && (o.from === me || o.to.includes(me)) && o.doer !== me && dealOn(o)) heard.push({ round: o.round, from: o.doer!, kind: 'terms', gate: o.gate!, matched: revealed(o.round) ? s.history[o.round].picks[o.doer!] === o.gate : undefined });
     }
   }
   const record: Record<string, { said: number; matched: number }> = {};
@@ -603,6 +738,9 @@ function viewOf(s: CgState, p: CharId | 'spectator'): CgView {
     priority: [...s.priority],
     acted: me ? !!s.acted[me] : true,
     told: me ? s.offers.filter((o) => o.kind === 'ask' && o.to[0] === me && o.answer && o.answer !== 'secret').map((o) => ({ round: o.round, to: o.from, gate: o.answer as Gate })) : [],
+    // 門の依頼：自分が言い出したもの（届く前も）と、自分に届いたもの
+    requests: me ? s.offers.filter((o) => o.kind === 'request' && (o.from === me || (o.to.includes(me) && o.delivered))).map((o) => structuredClone(o)) : [],
+    myResolve: me ? Object.fromEntries(s.offers.filter((o) => o.kind === 'request' && o.doer === me && s.resolve?.[o.id] !== undefined).map((o) => [o.id, s.resolve![o.id]])) : {},
   };
 }
 
@@ -680,6 +818,8 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
         const o = s.offers.find((x) => x.id === m.offer);
         if (!o || o.round !== s.round || !o.to.includes(p) || o.replies[p] !== 'pending' || !o.delivered) return false;
         if (m.answer !== undefined && m.answer !== null && m.answer !== 'secret' && !GATES.includes(m.answer)) return false;
+        if (m.price !== undefined && (o.kind !== 'request' || !Number.isInteger(m.price) || m.price < 1 || m.price > CG_DEAL.maxPieces)) return false;
+        if (m.rumor && (o.kind !== 'ask' || !s.players.includes(m.rumor.about) || m.rumor.about === p || !GATES.includes(m.rumor.gate))) return false;
         return true;
       }
       default: return false;
@@ -732,6 +872,19 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
         o.replies[p] = m.yes ? 'yes' : 'no';
         o.tone[p] = m.tone ?? (m.yes ? 'yes' : 'no');
         if (o.kind === 'ask') o.answer = m.answer === undefined ? null : m.answer;
+        if (o.kind === 'ask' && m.rumor) o.rumor = { ...m.rumor };
+        if (o.kind === 'request') {
+          if (m.yes) {
+            // 同じ人は 1 ラウンドに有料の依頼を 1 件まで（矛盾する依頼と二重の受け取りを防ぐ）
+            if ((o.pieces ?? 0) > 0 && paidDealOf(s.offers, o.doer!, s.round, o.id)) o.void = 'taken';
+            if (o.doer === p && m.keep !== undefined) (s.resolve ??= {})[o.id] = m.keep;
+            if ((o.pieces ?? 0) === 0) o.paid = true;
+          } else if (m.price && o.doer === p) {
+            // 値段を言う：この値段なら入る、という新しい依頼（その場で話しているので届いている）
+            const req: CgReq = { kind: 'request', to: o.from, gate: o.gate!, doer: p, pieces: m.price, keep: m.keep };
+            if (canOffer(s, p, req)) o.counter = place(s, p, req, true).id;
+          }
+        }
         if (o.kind === 'propose' && m.counter && !m.yes) {
           // 別案：返事をした人から、言い出した人への新しい提案（その場で話しているので届いている）
           const mem = membersOf(o);
@@ -746,6 +899,7 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
   },
   view: viewOf,
   ai: cgAi,
+  settle: settleCg,
   intent(v, ctx) {
     const g = intentOf(v, ctx);
     return { code: g, label: g };
@@ -762,6 +916,20 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
     return sortGroups(s.players, (p) => s.totals[p]);
   },
 };
+
+/**
+ * 成立した門の依頼のピースを、その場で前払いする（何度呼んでも同じ。払い終えた印 paid はセーブに残る）。
+ * 払う人の所持が足りなければ成立させない（借金にしない）。
+ */
+export function settleCg(game: GameState, s: CgState): void {
+  for (const o of s.offers) {
+    if (o.kind !== 'request' || o.paid || o.void || o.replies[o.to[0]] !== 'yes') continue;
+    const n = o.pieces ?? 0;
+    const payer = payerOf(o);
+    if (n > 0 && (!game.actors[payer] || !game.actors[o.doer!] || !transfer(game, payer, o.doer!, n, `cg:request:${o.id}`))) { o.void = 'funds'; continue; }
+    o.paid = true;
+  }
+}
 
 /** 公開されたラウンドの、約束を守ったか（言い出した人と承諾した人だけ） */
 export function promiseOutcome(s: CgState, o: CgOffer): { member: CharId; agreed: boolean; kept: boolean | null }[] {

@@ -59,6 +59,8 @@ export interface HallHooks {
   wants?(npc: NpcId): boolean;
   /** 短い作戦の記録（主人公が実際に聞いた提案と返事だけ）。無い競技では出さない */
   record?(): { who: CharId; text: string; state: string }[];
+  /** 「情報・約束」の一覧を開く（クラウン・ゲート。あると record の代わりに帯へ出す）。閉じても選択や会話の状態は変えない */
+  info?(): Promise<void>;
   /** その NPC との会話のコマンド */
   talk(npc: NpcId): HallCommand[];
   /** NPC から話しかけてきた時、会話を開いた直後に出す話（申し出など） */
@@ -131,7 +133,15 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       render();
     }, { kind: hooks.screenPrimary ? undefined : 'primary', small: true, cls: 'hall-ready' });
     const menuBtn = button(t('strat.menu'), () => hooks.reopenRoom?.(), { small: true, cls: 'strat-menu-btn' });
-    const recBtn = hooks.record ? button(t('hall.rec'), () => void openRecord(), { small: true, kind: 'ghost', cls: 'hall-rec-btn' }) : null;
+    let busyInfo = false;
+    const openInfo = async () => {
+      if (busyInfo) return;
+      busyInfo = true;
+      try { await hooks.info!(); } finally { busyInfo = false; render(); }
+    };
+    const recBtn = hooks.info
+      ? button(t('hall.info'), () => void openInfo(), { small: true, kind: 'ghost', cls: 'hall-rec-btn hall-info-btn' })
+      : hooks.record ? button(t('hall.rec'), () => void openRecord(), { small: true, kind: 'ghost', cls: 'hall-rec-btn' }) : null;
     /** 話したそうにしている人（会話を自動では開かない。押すか、自分で近づいて話す。本人承認の仕様 2026-11-30 §5） */
     const waiting: NpcId[] = [];
     const waitsEl = h('div', { class: 'hall-waits' });
@@ -199,7 +209,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
         clear(waitsEl);
         for (const id of waiting.slice(0, 3)) waitsEl.append(h('button', { class: 'hall-wait-chip', type: 'button', onclick: () => { Sound.se('select'); talkWith(id); } }, face(id), t('hall.wants', { name: shortName(s, id) })));
       }
-      if (recBtn) recBtn.style.display = (hooks.record?.().length ?? 0) ? '' : 'none';
+      if (recBtn && !hooks.info) recBtn.style.display = (hooks.record?.().length ?? 0) ? '' : 'none';
     };
 
     const finish = () => {

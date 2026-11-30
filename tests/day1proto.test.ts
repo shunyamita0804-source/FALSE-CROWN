@@ -308,7 +308,9 @@ describe('DAY1 試作の通し（CPU だけ）', () => {
       }
       // 報酬は今までの表のまま（生活棟の上位から）。テストの結果ではピースは動かない（自由時間の取引が無い試行で確かめる）
       const rewards = CONFIG.economy.m01Rewards;
-      if (seed > 3) ranking.slice(0, 12 - scheduleFor(1).prison).forEach((p, i) => expect(s.actors[p].pieces - before[p]).toBe(rewards[i] ?? 0));
+      // ゲートの中の門の依頼（前払い）で動いたピースは除いて比べる
+      const gateNet = (p: CharId) => s.facts.filter((f) => f.type === 'transfer' && f.text.startsWith('cg:request:')).reduce((a, f) => a + (f.data!.to === p ? Number(f.data!.amount) : 0) - (f.data!.from === p ? Number(f.data!.amount) : 0), 0);
+      if (seed > 3) ranking.slice(0, 12 - scheduleFor(1).prison).forEach((p, i) => expect(s.actors[p].pieces - before[p] - gateNet(p)).toBe(rewards[i] ?? 0));
       expect(ranking.slice(-scheduleFor(1).prison).every((p) => s.actors[p].house === 'prison')).toBe(true);
       expect(s.flags.tiebreaks ?? 0).toBe(0);
       // その後も大会は続く（DAY2 の朝へ。主人公が監獄マッチで脱落した試行は、そこで終わる）
