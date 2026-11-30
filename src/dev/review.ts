@@ -2,11 +2,10 @@
  * 確認用の切り替え（公開版の見た目は変えない）。
  * URL に ?review=npc-v2 を付けて開くと、この端末に覚え、以後もその素材で表示する。?review=off で元に戻す。
  * 確認用の素材は public/assets/review/<名前>/<人物>/ に置き、ふだんは読まない（BootScene の正規表現に合わない場所）。
- * 2026-11-30：NPC 4 人（リチャード・マイク・エミリー・フェリックス）の歩行・待機・着席 v2 を、採用前に確かめる。
+ * 2026-11-30：NPC 4 人の歩行・待機・着席 v2 をここで確かめ、本人の採用（v0.48.1）で characters/<人物>/ の正式素材にした。
+ * いまは確認用の組は無い（端末に npc-v2 が残っていても、無い組なので使わない）。次に使う時は、組をここに足す。
  */
-export const REVIEW_SETS: Record<string, { ids: string[]; label: string }> = {
-  'npc-v2': { ids: ['npc_04_mido', 'npc_06_kiryu', 'npc_09_asahina', 'npc_10_kujo'], label: '確認用：4人の新しい歩行・待機・着席（v2）' },
-};
+export const REVIEW_SETS: Record<string, { ids: string[]; label: string }> = {};
 const KEY = 'fc.review';
 
 export function reviewSet(): string | null {
