@@ -16019,6 +16019,156 @@
     }
    ]
   },
+  "prison_shower": {
+   "bg": "maps/b1/prison_wc_vestibule",
+   "px": [
+    1280,
+    720
+   ],
+   "props": [
+    {
+     "id": "entry_0",
+     "img": "props/prison_wc/v_entry_0_closed",
+     "x": 304,
+     "y": 56,
+     "w": 184,
+     "h": 230,
+     "depth": 250.282,
+     "door": {
+      "open": "props/prison_wc/v_entry_0_open",
+      "closed": "props/prison_wc/v_entry_0_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_male",
+      "frames": [
+       "props/prison_wc/v_entry_0_closed",
+       "props/prison_wc/v_entry_0_open"
+      ]
+     }
+    },
+    {
+     "id": "entry_1",
+     "img": "props/prison_wc/v_entry_1_closed",
+     "x": 548,
+     "y": 56,
+     "w": 184,
+     "h": 230,
+     "depth": 250.282,
+     "door": {
+      "open": "props/prison_wc/v_entry_1_open",
+      "closed": "props/prison_wc/v_entry_1_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_prison",
+      "frames": [
+       "props/prison_wc/v_entry_1_closed",
+       "props/prison_wc/v_entry_1_open"
+      ]
+     }
+    },
+    {
+     "id": "entry_2",
+     "img": "props/prison_wc/v_entry_2_closed",
+     "x": 792,
+     "y": 56,
+     "w": 184,
+     "h": 230,
+     "depth": 250.282,
+     "door": {
+      "open": "props/prison_wc/v_entry_2_open",
+      "closed": "props/prison_wc/v_entry_2_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_female",
+      "frames": [
+       "props/prison_wc/v_entry_2_closed",
+       "props/prison_wc/v_entry_2_open"
+      ]
+     }
+    }
+   ],
+   "seats": [],
+   "colliders": [],
+   "cells": [],
+   "anchors": [],
+   "exits": [],
+   "walkable": []
+  },
+  "prison_toilet": {
+   "bg": "maps/b1/prison_wc_vestibule",
+   "px": [
+    1280,
+    720
+   ],
+   "props": [
+    {
+     "id": "entry_0",
+     "img": "props/prison_wc/v_entry_0_closed",
+     "x": 304,
+     "y": 56,
+     "w": 184,
+     "h": 230,
+     "depth": 250.282,
+     "door": {
+      "open": "props/prison_wc/v_entry_0_open",
+      "closed": "props/prison_wc/v_entry_0_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_male",
+      "frames": [
+       "props/prison_wc/v_entry_0_closed",
+       "props/prison_wc/v_entry_0_open"
+      ]
+     }
+    },
+    {
+     "id": "entry_1",
+     "img": "props/prison_wc/v_entry_1_closed",
+     "x": 548,
+     "y": 56,
+     "w": 184,
+     "h": 230,
+     "depth": 250.282,
+     "door": {
+      "open": "props/prison_wc/v_entry_1_open",
+      "closed": "props/prison_wc/v_entry_1_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_prison",
+      "frames": [
+       "props/prison_wc/v_entry_1_closed",
+       "props/prison_wc/v_entry_1_open"
+      ]
+     }
+    },
+    {
+     "id": "entry_2",
+     "img": "props/prison_wc/v_entry_2_closed",
+     "x": 792,
+     "y": 56,
+     "w": 184,
+     "h": 230,
+     "depth": 250.282,
+     "door": {
+      "open": "props/prison_wc/v_entry_2_open",
+      "closed": "props/prison_wc/v_entry_2_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_female",
+      "frames": [
+       "props/prison_wc/v_entry_2_closed",
+       "props/prison_wc/v_entry_2_open"
+      ]
+     }
+    }
+   ],
+   "seats": [],
+   "colliders": [],
+   "cells": [],
+   "anchors": [],
+   "exits": [],
+   "walkable": []
+  },
   "reception": {
    "bg": "maps/1f/reception",
    "props": [

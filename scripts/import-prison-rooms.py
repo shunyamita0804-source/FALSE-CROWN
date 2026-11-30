@@ -2,6 +2,7 @@
 監獄の残りの部屋 v1（2026-11-30、「監獄」担当）のうち、監獄マッチ会場（1536×1152）と第零牢（1152×896）を取り込む。
 
     python3 -I scripts/import-prison-rooms.py <FALSE_CROWN_prison_arena_v1 のフォルダ> <FALSE_CROWN_cell_zero_v1 のフォルダ>
+    python3 -I scripts/import-prison-rooms.py --wc-doors   （水回りの前室の入口の扉。下の wc_vestibule）
 
 - 絵は加工しない（納品の部品は物の大きさに切ってある）。背景は public/assets/maps/b1/、部品は public/assets/props/prison_arena/・cell_zero/。
 - 描き順：背景 0 → 光（加算）0.2 → 床の影 0.3 → 扉の影 0.35 → 物と人（納品の sort_y と足元の y）。
@@ -151,7 +152,34 @@ def build(d, room_id):
     return r
 
 
+# 監獄の水回りの前室（トイレ・シャワーは同じ絵）の入口の扉 3 枚。直し v2（2026-11-30）で開いた絵（内開き 80 度）が届いた。
+# 絵は public/assets/props/prison_wc/v_entry_{0,1,2}_{closed,open}.png（閉じた絵は水回り v1、開いた絵は直し v2 の toilet_entry_*_open）。
+# 背景の開口は無地なので、閉じた絵をいつも重ね、人が通る 0.65 秒だけ開いた絵にする（door.pass）。層は納品の phase 250＋sort_y 282/1000
+WC_DOORS = [('entry_0', 304, 'to_male'), ('entry_1', 548, 'to_prison'), ('entry_2', 792, 'to_female')]
+
+
+def wc_vestibule():
+    props = []
+    for pid, x, pas in WC_DOORS:
+        n = pid[-1]
+        kc, ko = f'props/prison_wc/v_entry_{n}_closed', f'props/prison_wc/v_entry_{n}_open'
+        for k in (kc, ko):
+            if Image.open(os.path.join(ROOT, 'public', 'assets', k + '.png')).size != (184, 230):
+                sys.exit(f'前室の扉の絵の大きさが違います: {k}')
+        props.append({'id': pid, 'img': kc, 'x': x, 'y': 56, 'w': 184, 'h': 230, 'depth': 250.282,
+                      'door': {'open': ko, 'closed': kc, 'initial': 'closed', 'closedPoly': [], 'pass': pas, 'frames': [kc, ko]}})
+    return {'bg': 'maps/b1/prison_wc_vestibule', 'px': [1280, 720], 'props': props, 'seats': [], 'colliders': [], 'cells': [], 'anchors': [], 'exits': [], 'walkable': []}
+
+
 def main():
+    if sys.argv[1:] == ['--wc-doors']:
+        path = os.path.join(ROOT, 'src', 'data', 'furniture.json')
+        data = json.load(open(path, encoding='utf-8'))
+        for k in ('prison_toilet', 'prison_shower'):
+            data['rooms'][k] = wc_vestibule()
+        data['rooms'] = dict(sorted(data['rooms'].items()))
+        json.dump(data, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        return
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     path = os.path.join(ROOT, 'src', 'data', 'furniture.json')
