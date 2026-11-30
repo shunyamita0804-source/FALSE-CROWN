@@ -1,8 +1,8 @@
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FURNITURE } from '../src/world/furniture.ts';
+import { FURNITURE, furnitureId } from '../src/world/furniture.ts';
 import { furnitureTiles } from '../src/world/furnitureGrid.ts';
-import { ROOMS, buildCollision } from '../src/world/maps.ts';
+import { ROOMS, buildCollision, isRetired } from '../src/world/maps.ts';
 
 /** 館内マップの点検（2026-11-28）。出入口のまわりと、NPC のたまり場の決まり */
 const rooms = Object.values(ROOMS);
@@ -31,12 +31,13 @@ function reach(room: (typeof rooms)[number]): Set<string> {
 const dumpTo = process.env.DUMP_GRID;
 if (dumpTo) {
   const out: Record<string, unknown> = {};
-  for (const fid of Object.keys(FURNITURE)) {
-    // 個室は 12 室とも同じ表（living_bedroom）。主人公の個室で代表する
-    const id = fid === 'living_bedroom' ? 'bedroom_hero' : fid;
-    const r = ROOMS[id];
-    const ft = furnitureTiles(id);
-    out[fid] = {
+  // 使っている部屋を全部（家具の無い部屋も）。個室は 12 室とも同じ表なので、主人公の個室で代表する
+  for (const r of rooms) {
+    if (isRetired(r.id) || (r.id.startsWith('bedroom_') && r.id !== 'bedroom_hero')) continue;
+    const fid = furnitureId(r.id);
+    const ft = furnitureTiles(r.id);
+    out[r.id] = {
+      fid: FURNITURE[fid] ? fid : undefined, image: r.image, px: r.px ?? [r.w * 64, r.ph ?? r.h * 64], decals: r.decals ?? [],
       grid: buildCollision(r), doors: r.doors.map((d) => ({ id: d.id, dir: d.dir, tiles: d.tiles })), inspects: r.inspects.map((i) => ({ id: i.id, x: i.x, y: i.y })),
       spots: r.spots, approach: ft.approach.map((t) => [t.x, t.y]), gates: Object.fromEntries(ft.gates.map((g) => [g.prop, g.initial === 'open'])), overlay: r.overlay?.image,
     };

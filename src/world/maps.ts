@@ -302,7 +302,8 @@ const MEETING_SRC: RoomSrc[] = [
     id: 'reception', name: '受付室', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image: 'maps/1f/reception', px: [1280, 720],
     // 下の扉の枠は壁より上（y≈561）まで張り出している。接近点は枠の前の床（縦 8）、枠の前の縦 9 は歩けない（2026-11-29 建物全体の点検）
     walk: [[1, 2, 18, 9]],
-    block: [[7, 9, 12, 9]],
+    // 受付台の奥（コの字の内側、縦 4）は受付係の立つ所。家具の当たり判定を絵に合わせた後も、人は入れない（2026-11-30）
+    block: [[7, 9, 12, 9], [6, 4, 13, 4]],
     doors: [D('to_hall', 'down', 9, 8, 2, 'main_arena', 'to_reception', 'double', 'ゲームホール')],
     // 受付台を調べる（受付位置 (10,6) で上を向く）。受付の中身は world/reception.ts と app/game.ts
     inspects: [{ id: 'reception_desk', x: 10, y: 6, text: '', event: 'reception_desk', area: [5, 4, 14, 5] }],

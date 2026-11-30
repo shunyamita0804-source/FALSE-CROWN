@@ -13,14 +13,18 @@ import maskTable from '../data/furniture_mask.json';
 import { furnitureId, furnitureOf, furnitureVersion, hiddenRects, type RoomFurniture } from './furniture';
 
 const T = 64;
-/** マス全体のうち、接地範囲がおおう割合がこれ以上なら歩けない */
-export const COVER_ALL = 0.34;
-/** 足元のうち、接地範囲がおおう割合がこれ以上なら歩けない */
-export const COVER_FOOT = 0.5;
-/** 足元のうち、家具の絵がおおう割合（%）がこれ以上なら歩けない */
+/**
+ * 家具の接地範囲が、人物の足（FEET）をこの割合（25%）以上おおうと歩けない（2026-11-30 本人の指示：当たり判定は物の絵ちょうどかギリギリに）。
+ * 足の上の方（マスの上半分）に家具がかかるだけなら歩ける。人物は家具より奥に描かれ、家具の後ろに立って見える。
+ */
+export const COVER_FEET = 0.25;
+/** 人の足が床に着く範囲（マスの左上からのピクセル）。足はマスの下から 10 ピクセル（y 54）に立ち、絵の足は横 22〜48 */
+export const FEET = { x0: 18, y0: 48, x1: 46, y1: 58 };
+/** 家具の絵から作った接地範囲（furniture_mask.json）が、足をおおう割合（%）がこれ以上なら歩けない */
 export const COVER_MASK = 50;
-/** 足元の範囲（マスの左上からのピクセル）。人物の足はマスの下から 10 ピクセルに立つ */
-const FOOT = { x0: 14, y0: 36, x1: 50, y1: 62 };
+/** 門・隠し本棚など、扉の代わりにふさぐ物の判定（前の広い判定のまま。壁の代わりなので、すき間を作らない） */
+const COVER_ALL = 0.34;
+const FOOT_WIDE = { x0: 14, y0: 36, x1: 50, y1: 62 };
 const MASK = (maskTable as unknown as { rooms: Record<string, Record<string, number>> }).rooms;
 
 export interface Tile { x: number; y: number }
@@ -41,30 +45,41 @@ function inside(poly: number[][], x: number, y: number): boolean {
   return c;
 }
 
-/** 四角 (x0,y0)-(x1,y1) のうち、多角形がおおう割合（4 ピクセルごとの点で数える） */
+/** 四角 (x0,y0)-(x1,y1) のうち、多角形がおおう割合（2 ピクセルごとの点で数える） */
 function cover(poly: number[][], x0: number, y0: number, x1: number, y1: number): number {
   let n = 0;
   let hit = 0;
-  for (let y = y0 + 2; y < y1; y += 4) for (let x = x0 + 2; x < x1; x += 4) { n++; if (inside(poly, x, y)) hit++; }
+  for (let y = y0 + 1; y < y1; y += 2) for (let x = x0 + 1; x < x1; x += 2) { n++; if (inside(poly, x, y)) hit++; }
   return n ? hit / n : 0;
 }
 
-/** 接地範囲の多角形が、そのマスをふさぐか */
+/** 家具の接地範囲の多角形が、そのマスに立つ人の足に当たるか */
 export function polyBlocks(poly: number[][], tx: number, ty: number): boolean {
   const px = tx * T;
   const py = ty * T;
-  return cover(poly, px, py, px + T, py + T) >= COVER_ALL || cover(poly, px + FOOT.x0, py + FOOT.y0, px + FOOT.x1, py + FOOT.y1) >= COVER_FOOT;
+  return cover(poly, px + FEET.x0, py + FEET.y0, px + FEET.x1, py + FEET.y1) >= COVER_FEET;
 }
 
-/** 接地範囲の多角形がふさぐマスの一覧 */
-export function polyTiles(poly: number[][]): Tile[] {
+/** 門・本棚など壁の代わりの多角形が、そのマスをふさぐか（マスを大きくおおうか、広めの足元を半分おおう） */
+function wallBlocks(poly: number[][], tx: number, ty: number): boolean {
+  const px = tx * T;
+  const py = ty * T;
+  return cover(poly, px, py, px + T, py + T) >= COVER_ALL || cover(poly, px + FOOT_WIDE.x0, py + FOOT_WIDE.y0, px + FOOT_WIDE.x1, py + FOOT_WIDE.y1) >= 0.5;
+}
+
+function tilesBy(poly: number[][], hit: (poly: number[][], tx: number, ty: number) => boolean): Tile[] {
   const xs = poly.map((p) => p[0]);
   const ys = poly.map((p) => p[1]);
   const out: Tile[] = [];
   for (let ty = Math.floor(Math.min(...ys) / T); ty <= Math.floor(Math.max(...ys) / T); ty++)
-    for (let tx = Math.floor(Math.min(...xs) / T); tx <= Math.floor(Math.max(...xs) / T); tx++) if (polyBlocks(poly, tx, ty)) out.push({ x: tx, y: ty });
+    for (let tx = Math.floor(Math.min(...xs) / T); tx <= Math.floor(Math.max(...xs) / T); tx++) if (hit(poly, tx, ty)) out.push({ x: tx, y: ty });
   return out;
 }
+
+/** 家具の接地範囲の多角形がふさぐマスの一覧 */
+export const polyTiles = (poly: number[][]): Tile[] => tilesBy(poly, polyBlocks);
+/** 門・隠し本棚（壁の代わり）の多角形がふさぐマスの一覧 */
+export const wallTiles = (poly: number[][]): Tile[] => tilesBy(poly, wallBlocks);
 
 export interface GateTile extends Tile { cell: string; prop: string; initial: 'open' | 'closed' }
 export interface FurnitureTiles {
@@ -167,22 +182,10 @@ function reachFrom(g: boolean[][], starts: Tile[]): Set<string> {
 function fixes(g0: boolean[][], room: RoomHint, ft: FurnitureTiles): FurnitureFix {
   const g = g0.map((r) => [...r]);
   const furn = new Set(ft.blocked.map((t) => key(t.x, t.y)));
-  const keepFree = new Set([...room.protect, ...ft.approach, ...ft.keep, ...ft.cellFloor, ...ft.gates].map((t) => key(t.x, t.y)));
-  // 1. 家具のとなりの、三方をふさがれた行き止まりをふさぐ（椅子と椅子の間など）
+  // 家具のとなりの行き止まり（椅子と椅子の間など）は、前はふさいでいたが、2026-11-30 本人の指示で歩けるままにする
+  // （物に当たっていないのに通れない所を無くす）。pockets は、家具に囲まれて出入口から行けない床だけ（下の最後で決める）
   const pockets: Tile[] = [];
-  for (let changed = true; changed;) {
-    changed = false;
-    for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) {
-      if (g[y][x] || keepFree.has(key(x, y))) continue;
-      const near = NEAR.map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
-      if (near.filter((n) => g[n.y]?.[n.x] !== false).length < 3 || !near.some((n) => furn.has(key(n.x, n.y)))) continue;
-      g[y][x] = true;
-      furn.add(key(x, y));
-      pockets.push({ x, y });
-      changed = true;
-    }
-  }
-  // 2. 出入口から行けない「席の前」へ、家具のおおいが少ないマスを通って道を空ける
+  // 出入口から行けない「席の前」へ、家具のおおいが少ないマスを通って道を空ける
   const mask = MASK[furnitureId(room.id)] ?? {};
   const links: Tile[] = [];
   for (const a of ft.approach) {
@@ -211,6 +214,14 @@ function fixes(g0: boolean[][], room: RoomHint, ft: FurnitureTiles): FurnitureFi
       const [x, y] = k.split(',').map(Number);
       if (g[y][x]) { g[y][x] = false; links.push({ x, y }); }
     }
+  }
+  // 家具に囲まれて、出入口から行けない床はふさぐ（房の中・席の前など、空けておくマスは除く）
+  const keepFree = new Set([...room.protect, ...ft.approach, ...ft.keep, ...ft.cellFloor, ...ft.gates].map((t) => key(t.x, t.y)));
+  const reach = reachFrom(g, room.starts);
+  for (let y = 0; y < g.length; y++) for (let x = 0; x < g[0].length; x++) {
+    if (g[y][x] || reach.has(key(x, y)) || keepFree.has(key(x, y))) continue;
+    if (!NEAR.some(([dx, dy]) => furn.has(key(x + dx, y + dy)))) continue;
+    pockets.push({ x, y });
   }
   return { links, pockets };
 }
