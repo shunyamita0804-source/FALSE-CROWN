@@ -73,7 +73,7 @@ const R = 'shower_vestibule';
   // 背景はトイレ前室と同じ絵 1 枚と、その後ろの左右の壁の続き（v0.50.1、建物② 1560×720）
   const main = bg.filter((o) => o.key === 'asset:maps/3f/toilet_vestibule');
   const side = bg.filter((o) => o.key === 'asset:maps/3f/toilet_vestibule_wide');
-  check('背景は 1 枚（トイレ前室と同じ絵、1280×720）と、後ろの左右の続き 1 枚だけ', bg.length === 2 && main.length === 1 && main[0].w === 1280 && main[0].h === 720 && side.length === 1 && side[0].x === -140 && side[0].w === 1560, JSON.stringify(bg));
+  check('背景は 1 枚（トイレ前室と同じ絵、1280×720）と、後ろの左右の続き（1560×720 と、その外の横に伸ばした 1 枚）だけ', bg.length === 3 && main.length === 1 && main[0].w === 1280 && main[0].h === 720 && side.length === 2 && side.some((o) => o.x === -140 && o.w === 1560) && side.every((o) => o.depth < main[0].depth), JSON.stringify(bg));
   const signs = L.filter((o) => o.key.includes('props/'));
   const want = { 'asset:props/shower/sign_male_shower': [400, 112], 'asset:props/shower/sign_female_shower': [756, 112] };
   check('シャワーの案内板 2 枚が納品の位置・原寸（136×51）、トイレの案内板は出さない', signs.length === 2 && signs.every((o) => want[o.key] && o.x === want[o.key][0] && o.y === want[o.key][1] && o.w === 136 && o.h === 51), JSON.stringify(signs));
@@ -110,7 +110,7 @@ const R = 'shower_vestibule';
     check(`${label}用の扉から上へ進むと${label}用シャワー室に入り、出口の前で上を向く`, p.room === IR && [9, 10].includes(p.x) && p.y === 9 && p.dir === 'up', JSON.stringify(p));
     await W(600);
     const L3 = await layers();
-    check(`${label}用：背景は透過の共通の絵 1 枚`, L3.filter((o) => o.key.includes('maps/')).map((o) => o.key).sort().join() === 'asset:maps/3f/shower_interior,asset:maps/3f/shower_interior_wide', '');
+    check(`${label}用：背景は透過の共通の絵 1 枚`, L3.filter((o) => o.key.includes('maps/')).map((o) => o.key).sort().join() === 'asset:maps/3f/shower_interior,asset:maps/3f/shower_interior_wide,asset:maps/3f/shower_interior_wide', '');
     const und = L3.filter((o) => o.key.startsWith('under:'));
     check(`${label}用：下敷き（背景＋前景を原寸で重ねた 1 枚）を背景のすぐ上に 1 枚`, und.length === 1 && und[0].depth === 0.05 && und[0].w === 1280, JSON.stringify(und));
     const v0 = await views();
