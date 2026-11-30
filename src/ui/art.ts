@@ -10,6 +10,16 @@ import { h } from './dom';
 
 const cache = new Map<string, string>();
 
+/** DAY1〜2 UI 納品（2026-11-30）の部品。public/assets/ui/v11/day12/<名前>.png。文字は入っていない（文言はゲーム側で重ねる） */
+export function day12Url(name: string): string | null {
+  return assetUrl(`ui/v11/day12/${name}`);
+}
+/** 部品の画像（無ければ null：仮表示のまま進める） */
+export function day12(name: string, cls = '', alt = ''): HTMLElement | null {
+  const src = day12Url(name);
+  return src ? h('img', { class: cls, src, alt, draggable: 'false' }) : null;
+}
+
 /** 立ち絵の描き方（data/portraits.json）。bust は胸から上の新しい絵 */
 interface FaceBox { x: number; y: number; size: number; w: number; h: number }
 interface PortraitStyle { style?: 'bust'; normal?: string; exprs?: string[]; face?: FaceBox }

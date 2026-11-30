@@ -40,7 +40,7 @@ import { hasOddNotes, renderOddTab } from './backgames';
 import { isLegacyLayout } from '../story/backgames';
 import { playVoice, resetVoiceHistory, voiceClip } from '../audio/voice';
 import { introLine } from '../core/introduction';
-import { bgUrl, bust, emblemUrl, face, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
+import { bgUrl, bust, day12, emblemUrl, face, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
 import { alertDialog, append, button, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
 
 const GUIDE = Object.fromEntries((guideJson as { id: string; goal: string; practice: string; attention: string }[]).map((g) => [g.id.toLowerCase(), g]));
@@ -405,18 +405,21 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
       const mine = s.deals.filter((d) => d.from === 'hero' || d.to === 'hero');
       const reqs = requests(s).filter((q) => q.client === 'hero');
       if (!mine.length && !reqs.length) return [h('div', { class: 'dim' }, t('deals.none'))];
-      const card = (who: CharId, tag: string, tagCls: string, lines: Child[]) => h('div', { class: `pcard ${tagCls}` }, face(who, 'pcard-face'), h('div', { class: 'col grow', style: 'gap:3px' }, h('div', null, h('span', { class: `tag ${tagCls}` }, tag), ' ', h('b', null, shortName(s, who))), ...lines));
+      // 状態の印（DAY1〜2 UI 納品）：有効・引き受け中＝待ち、延滞、成功・履行、破棄・不成立・期限切れ＝失敗、取消・取りやめ
+      const ST: Record<string, string> = { active: 'pending', pending: 'pending', overdue: 'overdue', fulfilled: 'success', success: 'success', broken: 'failed', failed: 'failed', expired: 'failed', refused: 'cancelled', cancelled: 'cancelled' };
+      const stMark = (st: string) => { const k = ST[st] ?? 'pending'; const el = day12(`status_${k}`, 'pc-status'); if (el) el.dataset.st = k; return el; };
+      const card = (who: CharId, tag: string, tagCls: string, lines: Child[], st: string) => h('div', { class: `pcard ${tagCls}` }, face(who, 'pcard-face'), h('div', { class: 'col grow', style: 'gap:3px' }, h('div', { class: 'pc-head' }, stMark(st), h('span', { class: `tag ${tagCls}` }, tag), h('b', null, shortName(s, who))), ...lines));
       const dealCards = mine.slice().reverse().map((d) => {
         const other = d.from === 'hero' ? d.to : d.from;
         const live = d.status === 'active' || d.status === 'overdue';
         const loan = d.kind === 'loan';
         const lines: Child[] = [h('div', { class: 'small' }, describeDeal(s, d)), h('div', { class: 'small dim' }, `DAY${d.day}`, loan && live ? `　${t('pf.dueLine', { due: dueText(d.untilDay) })}` : '', d.note ? `　${d.note}` : '')];
-        return card(other, t(`deal.status.${d.status}`), d.status === 'overdue' ? 'bad' : live ? 'fact' : '', lines);
+        return card(other, t(`deal.status.${d.status}`), d.status === 'overdue' ? 'bad' : live ? 'fact' : '', lines, d.status);
       });
       const reqCards = reqs.slice().reverse().map((q) => card(q.agent, t(`req.status.${q.status}`), q.status === 'pending' ? 'fact' : q.status === 'success' ? 'good' : '', [
         h('div', { class: 'small' }, t('req.pendingLine', { name: shortName(s, q.agent), target: shortName(s, q.target), what: requestLabel(q.kind) })),
         h('div', { class: 'small dim' }, `DAY${q.day}　${t(q.successFee ? (q.paid !== undefined ? 'req.paidLine' : 'req.feeLine') : 'req.payLine', { n: q.paid ?? q.pay })}`, q.result ? `　${q.result}` : ''),
-      ]));
+      ], q.status));
       return [h('div', { class: 'dim small' }, t('deals.cardNote')), ...reqCards, ...dealCards];
     }
     case 'info': {
