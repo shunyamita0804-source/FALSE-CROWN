@@ -115,3 +115,24 @@ describe('NPC どうしの出来事', () => {
     expect(pendingPairs(s).some((p) => p.key === st.key)).toBe(false);
   });
 });
+
+describe('合流の時間（本人の案 2026-11-30）', () => {
+  it('別の棟の人が話しかけに来る。頼みごとのある人が先、後半は人数が減ったことに触れる', async () => {
+    const { mergeGreeter, mergeOthers } = await import('../src/core/lifeScenes');
+    const s = freshState(40);
+    for (const n of NPC_IDS) (s.friend ??= {})[n] = 40;
+    expect(mergeOthers(s)).toEqual([]);
+    const [p1, p2] = ['npc_03_kurose', 'npc_08_dojima'] as NpcId[];
+    s.actors[p1].house = 'prison'; s.actors[p2].house = 'prison';
+    expect(mergeOthers(s).sort()).toEqual([p1, p2].sort());
+    s.friend![p1] = 60;
+    expect(mergeGreeter(s, (n) => s.friend![n] ?? 0, () => false)!.npc).toBe(p1);
+    expect(mergeGreeter(s, (n) => s.friend![n] ?? 0, (n) => n === p2)!.npc).toBe(p2);
+    const early = mergeGreeter(s, (n) => s.friend![n] ?? 0, () => false)!.text;
+    for (const n of NPC_IDS.slice(0, 7)) if (n !== p1) s.actors[n].alive = false;
+    const late = mergeGreeter(s, (n) => s.friend![n] ?? 0, () => false)!.text;
+    expect(late).not.toBe(early);
+    for (const n of NPC_IDS) s.friend![n] = 10;
+    expect(mergeGreeter(s, (n) => s.friend![n] ?? 0, () => false)).toBe(null);
+  });
+});

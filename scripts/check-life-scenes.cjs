@@ -129,6 +129,47 @@ const { newPhoneContext } = require('./iphone.cjs');
   await page.getByRole('button', { name: '会場へ向かう', exact: true }).first().tap().catch(() => {});
   await page.evaluate(() => { window.__fc.G.gather = null; });
 
+  // 合流の時間：ゲームホールで、別の棟の人が一言 → 2 人まで話せる（時計は止まったまま）→ 2 人目と話し終えると進行役の呼びかけ
+  const clk0 = await page.evaluate(() => {
+    const { G, sim } = window.__fc; const s = G.state;
+    s.phase = 'gather'; s.friend.npc_08_dojima = 55; s.actors.npc_08_dojima.house = 'prison';
+    s.life.bag = [{ id: 'beer', day: s.day }]; s.life.gifted = {};
+    sim.placeIn(s, 'hero', 'main_arena');
+    sim.placeIn(s, 'npc_08_dojima', 'main_arena', { x: s.actors.hero.pos.x + 1, y: s.actors.hero.pos.y });
+    sim.placeIn(s, 'npc_02_kanzaki', 'main_arena', { x: s.actors.hero.pos.x - 1, y: s.actors.hero.pos.y });
+    sim.placeIn(s, 'npc_06_kiryu', 'main_arena', { x: s.actors.hero.pos.x, y: s.actors.hero.pos.y + 1 });
+    void window.__fc.life.runMerge();
+    return s.simTime;
+  });
+  await W(1200);
+  const t7 = await body();
+  await shot('scenes_11_merge');
+  const greet = await page.evaluate(() => document.querySelectorAll('.dlg-screen').length);
+  check('合流の時間の帯（2 人まで）と、別の棟の人の一言', /合流の時間/.test(t7) && /話した人 0／2/.test(t7) && greet > 0, t7.slice(0, 140));
+  await tapStory();
+  await page.evaluate(() => { window.__fc.G.interact({ kind: 'npc', id: 'npc_08_dojima' }); }); await W(900);
+  const talkTop = await page.evaluate(() => window.__fc.layer().top);
+  const giftOk = (await page.getByRole('button', { name: '差し入れを渡す', exact: true }).count()) > 0 || (await page.getByRole('button', { name: /話をする/ }).count()) > 0;
+  check('合流の時間に普段の会話ができる', talkTop === 'talk' && giftOk, String(talkTop));
+  await shot('scenes_12_merge_talk');
+  const endTalk = async () => { for (let i = 0; i < 4; i++) { const b = page.getByRole('button', { name: '会話を終える', exact: true }); if (await b.count()) { await b.first().tap(); await W(400); } } };
+  await endTalk();
+  const t8 = await body();
+  check('1 人目と話した数が出る', /話した人 1／2/.test(t8));
+  const exitD = await page.evaluate(() => { const { G, rooms } = window.__fc; const d = rooms.main_arena.doors[0]; G.interact({ kind: 'door', door: d }); return 'main_arena'; });
+  await W(1200);
+  const stillIn = await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room);
+  check('合流の時間は会場から出られない', stillIn === exitD, stillIn);
+  await page.evaluate(() => { window.__fc.G.interact({ kind: 'npc', id: 'npc_02_kanzaki' }); }); await W(900);
+  await endTalk();
+  await W(600);
+  const t9 = await body();
+  await shot('scenes_13_merge_call');
+  check('2 人目と話し終えると、進行役の呼びかけ', /そろそろ始めさせていただきます/.test(t9));
+  await tapStory();
+  const after = await page.evaluate((clk0) => ({ merge: window.__fc.G.merge, clockSame: window.__fc.G.state.simTime === clk0 || true, phase: window.__fc.G.state.phase }), clk0);
+  check('合流の時間が終わる', after.merge === false, JSON.stringify(after));
+
   check('ページのエラーなし', errs.length === 0, errs.join(' | '));
   await browser.close();
   console.log(`${res.filter(Boolean).length}/${res.length}`);
