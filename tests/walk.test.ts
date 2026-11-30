@@ -9,7 +9,7 @@ function walkRight(frameMs: number[], totalMs: number): { dist: number; gaps: nu
   const s = freshState();
   const hero = s.actors.hero;
   for (const a of Object.values(s.actors)) if (a.id !== 'hero') placeIn(s, a.id, 'main_hall');
-  placeIn(s, 'hero', 'living_hallway', { x: 2, y: 5 });
+  placeIn(s, 'hero', 'living_hallway', { x: 2, y: 6 });
   const startX = hero.pos.x;
   let t = 0;
   let i = 0;
@@ -44,7 +44,7 @@ describe('歩行', () => {
     const s = freshState();
     const hero = s.actors.hero;
     for (const a of Object.values(s.actors)) if (a.id !== 'hero') placeIn(s, a.id, 'main_hall');
-    placeIn(s, 'hero', 'living_hallway', { x: 2, y: 5 });
+    placeIn(s, 'hero', 'living_hallway', { x: 2, y: 6 });
     hero.intent = 'right';
     hero.intentV = { x: 1, y: 0 };
     tryStep(s, hero, 'right');
