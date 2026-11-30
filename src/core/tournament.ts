@@ -3,6 +3,7 @@
  * 棟分けは当日メインマッチの順位だけで決まり、監獄マッチの最下位 1 人だけが脱落する。
  * ピース 0 でも脱落しない。ピースで得点・免除は買えない。
  */
+import { addRespect, rankToRespect, RESPECT } from './friendship';
 import { t } from '../i18n/i18n';
 import { homeOf } from '../world/rooms';
 import { type CharId } from '../data/characters';
@@ -130,6 +131,9 @@ export function endDay(state: GameState): string[] {
     rescue: state.today.rescue,
   };
   state.history.push(rec);
+  // 競技の順位で、主人公への尊敬が動く（メインマッチの上位・監獄マッチを勝ち抜いた）
+  if (rec.mainRanking.length) rankToRespect(state, rec.mainRanking, 'main');
+  if (rec.prisonRanking.length && rec.prisonRanking.includes('hero') && !rec.eliminated.includes('hero')) for (const id of Object.keys(state.actors)) if (id !== 'hero') addRespect(state, id as CharId, RESPECT.prisonWin, `prison:d${state.day}`);
   // 夜：引き受けた計略の依頼を実行し、NPC 同士の同盟が動く。主人公の借金の期限切れは延滞に（core/bonds.ts）
   resolveRequests(state);
   npcAllianceTick(state);

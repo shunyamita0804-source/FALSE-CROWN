@@ -1,0 +1,54 @@
+/**
+ * 友好度の見せ方（数字と横棒）と、コマンドが増えた時の短い知らせ。
+ * 色だけで分けず、数字と状態の文字も出す（承認仕様 2026-11-30 §2）。
+ */
+import { G } from '../app/game';
+import { bandOf, drainFriendUnlocks, friendOf, isTrueAlly, respectOf } from '../core/friendship';
+import { shortName } from '../core/state';
+import type { GameState } from '../core/types';
+import type { CharId } from '../data/characters';
+import { t } from '../i18n/i18n';
+import { icon } from './art';
+import { h, toast } from './dom';
+
+/** 真同盟の紋章（正式素材が届くまでの仮：既存の同盟の印を金の枠で囲む） */
+export function trueAllyBadge(): HTMLElement {
+  return h('span', { class: 'ta-badge', title: t('ta.name') }, icon('alliance', 'ta-crest'), t('ta.name'));
+}
+
+/** 友好度の表示。compact は会話の上の帯用（短く） */
+export function friendMeter(s: GameState, id: CharId, compact = false): HTMLElement {
+  if (isTrueAlly(s, id)) return h('span', { class: `fr-meter ta${compact ? ' compact' : ''}` }, trueAllyBadge());
+  const v = friendOf(s, id);
+  const band = bandOf(v);
+  return h('span', { class: `fr-meter b${band}${compact ? ' compact' : ''}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(v), title: t(`fr.band${band}`) },
+    h('small', null, t('fr.label')),
+    h('span', { class: 'fr-bar' }, h('i', { style: `width:${v}%` })),
+    h('b', null, compact ? String(v) : t('fr.value', { n: v })),
+    compact ? null : h('small', { class: 'fr-band' }, t(`fr.band${band}`)));
+}
+
+/** 尊敬（腕を認めているか）の表示。友好度と同じ形の横棒と数字 */
+export function respectMeter(s: GameState, id: CharId, compact = false): HTMLElement {
+  const v = respectOf(s, id);
+  const band = v >= 70 ? 2 : v >= 40 ? 1 : 0;
+  return h('span', { class: `fr-meter rsp b${band}${compact ? ' compact' : ''}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(v), title: t(`rs.band${band}`) },
+    h('small', null, t('rs.label')),
+    h('span', { class: 'fr-bar' }, h('i', { style: `width:${v}%` })),
+    h('b', null, compact ? String(v) : t('fr.value', { n: v })),
+    compact ? null : h('small', { class: 'fr-band' }, t(`rs.band${band}`)));
+}
+
+/** 友好度と尊敬を縦に並べる（人物の欄） */
+export function bothMeters(s: GameState, id: CharId, compact = false): HTMLElement {
+  return h('span', { class: 'fr-both' }, friendMeter(s, id, compact), respectMeter(s, id, compact));
+}
+
+/** 友好度でコマンドが増えた時、短く知らせる（1 回だけ。会話の終わりと HUD の更新で拾う） */
+export function announceUnlocks(): void {
+  const s = G.state;
+  if (!s) return;
+  for (const c of drainFriendUnlocks()) {
+    for (const u of c.unlocked) toast(t(`fr.unlock.${u}`, { name: shortName(s, c.npc) }), 'good', 3600);
+  }
+}

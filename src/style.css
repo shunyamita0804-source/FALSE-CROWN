@@ -442,6 +442,14 @@ body.touch .dlg-box { min-height: 128px; }
 html[data-ui-assets~="panel/negotiation"] body.talking .overlay > .panel { border-width: 34px; border-image: var(--asset-panel-negotiation) var(--asset-panel-negotiation-slice) fill stretch; }
 html[data-ui-assets~="panel/card"] .card.sm { height: 47.8px; }
 .tab .ic { margin-right: 6px; }
+/* 手帳の欄の中の切り替え（v0.51：4 欄＋歯車にまとめた） */
+.tabs .spacer { flex: 1; }
+.tab.tab-gear { padding: 4px 12px; }
+.tab.tab-gear .ic { margin-right: 0; }
+.nb-subs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: -4px; }
+.nb-sub { min-height: 36px; padding: 2px 14px; font: inherit; font-size: 0.86em; color: var(--ivory-dim); background: rgba(10,14,28,0.5); border: 1px solid #3a4468; border-radius: 999px; cursor: pointer; }
+.nb-sub.on { color: var(--black); background: var(--gold2); border-color: var(--gold2); font-weight: 700; }
+body.touch .nb-sub { min-height: 40px; }
 .prompt .ic { margin-right: 8px; }
 .panel-title .ic { width: 1.6em; height: 1.6em; }
 html[data-ui-assets~="panel/hud"] .hud-band .hud-cell { gap: 7px; padding: 0 6px; }
@@ -475,6 +483,32 @@ html[data-ui-assets~="panel/hud"] .hud-band .hud-timer { font-size: 1.2em; }
 .rel-steps.s3 i.on { background: #b9bdcc; border-color: #b9bdcc; }
 .rel-steps.s4 i.on, .rel-steps.s5 i.on { background: var(--gold2); border-color: var(--gold2); }
 .rel-line { opacity: 0.92; }
+/* ===== 友好度（v0.51）：数字と横棒。色だけで分けず、数字と帯の文字も出す ===== */
+.rel-gauge { width: 150px; }
+.fr-meter { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-variant-numeric: tabular-nums; }
+.fr-meter small { font-size: 0.72em; opacity: 0.85; }
+.fr-meter .fr-bar { position: relative; display: inline-block; width: 64px; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); overflow: hidden; }
+.fr-meter .fr-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #b9bdcc; }
+.fr-meter.b0 .fr-bar i { background: #8f93a6; }
+.fr-meter.b1 .fr-bar i { background: #c9cdd9; }
+.fr-meter.b2 .fr-bar i, .fr-meter.b3 .fr-bar i { background: var(--gold2); }
+.fr-meter b { font-size: 0.9em; }
+.fr-meter .fr-band { flex-basis: 100%; opacity: 0.75; }
+.fr-meter.compact .fr-bar { width: 44px; height: 6px; }
+.fr-meter.compact b { font-size: 0.82em; }
+.ta-badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 3px; border-radius: 999px; border: 1px solid var(--gold); background: linear-gradient(180deg, rgba(216,178,90,0.32), rgba(216,178,90,0.12)); color: var(--gold2); font-weight: 700; font-size: 0.85em; white-space: nowrap; }
+.ta-badge .ta-crest { width: 18px; height: 18px; filter: drop-shadow(0 0 3px rgba(240,216,144,0.7)); }
+.fr-both { display: inline-flex; flex-direction: column; gap: 3px; }
+.fr-meter.rsp .fr-bar i { background: #7fb3e6; }
+.fr-meter.rsp.b2 .fr-bar i { background: #a9d2ff; }
+.ta-terms { white-space: pre-line; line-height: 1.55; }
+/* 競技中の「話したそうにしている人」（押すとその人と話す。操作を奪わない） */
+.hall-waits { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 3px; }
+.hall-wait-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 2px; min-height: 30px; border-radius: 999px; border: 1px solid rgba(240,216,144,0.55); background: rgba(14,20,40,0.82); color: var(--ivory); font: inherit; font-size: 0.82em; cursor: pointer; }
+.hall-wait-chip .face { width: 24px; height: 24px; }
+.hall-wait-chip.urgent { border-color: var(--crimson2); }
+.hall-log-list { display: flex; flex-direction: column; gap: 6px; }
+.hall-log-list .entry { display: flex; gap: 8px; align-items: center; }
 .rel-out { opacity: 0.55; }
 
 /* ===== ウィンドウの重なりと入力の貫通を防ぐ（v0.7.0） ===== */

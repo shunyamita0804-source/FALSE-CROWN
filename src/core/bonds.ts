@@ -11,6 +11,7 @@
  * 判断は主人公と NPC で同じ関数（主人公への補正なし）。内部の好意・信頼は画面に数値で出さない。
  * 手帳の表示は主人公が知っていることだけ（他人の同盟は、知るまで描かない）。コマンドの実行可否は実際の最新状態で決める。
  */
+import { addFriend, FRIEND, friendWeight, respectWeight } from './friendship';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { perceivedStrength } from '../npc/negotiation';
 import { activeDeals, addInfo, adjustRel, aliveIds, learn, log, rel, shortName, transfer, uid } from './state';
@@ -146,7 +147,7 @@ export function allianceVerdict(s: GameState, from: CharId, to: CharId, boost = 
   const per = def.personality;
   const strength = perceivedStrength(s, from);
   const size = allianceOf(s, from)?.members.length ?? 1;
-  const v = (r.trust - 45) / 18 + (r.like - 25) / 30 - (r.wary - 30) / 40 + (strength - 0.45) * 1.6 + (per.loyalty - 50) / 80 + (per.followership - 50) / 90 - (per.independence - 50) / 70 - (size >= 4 ? 0.6 : 0) + boost;
+  const v = (r.trust - 45) / 18 + (r.like - 25) / 30 - (r.wary - 30) / 40 + (strength - 0.45) * 1.6 + (per.loyalty - 50) / 80 + (per.followership - 50) / 90 - (per.independence - 50) / 70 - (size >= 4 ? 0.6 : 0) + boost + (from === 'hero' ? friendWeight(s, to, from) * 0.6 + respectWeight(s, to) * 0.6 : 0);
   if (v >= 0.25) return { accept: true, reason: 'ok' };
   return { accept: false, reason: r.trust < 45 ? 'trust' : 'busy' };
 }
@@ -166,6 +167,8 @@ export function joinAlliance(s: GameState, from: CharId, to: CharId): LifeAllian
     learn(s, m, a.infoId, 'self', 1);
   }
   log(s, t('bonds.logAlly', { names: names(s, a.members) }), 'deal');
+  // 主人公のいる同盟に入った・主人公が入った：仲間との友好度が上がる（同じ同盟の同じ人は 1 回）
+  if (a.members.includes('hero')) for (const m of a.members) if (m !== 'hero' && (m === to || to === 'hero' || from === 'hero')) addFriend(s, 'hero', m, FRIEND.gain.alliance, `ally:${a.id}:${m}`);
   if (a.members.includes('hero')) {
     notify(s, { kind: 'alliance', title: t('ally.formed'), text: t('bonds.allyOf', { names: names(s, a.members) }), people: [...a.members], from: 'self' });
   }
@@ -200,6 +203,7 @@ export function leaveAlliance(s: GameState, id: CharId, why: 'leave' | 'out'): v
   a.members = a.members.filter((m) => m !== id);
   const rest = [...a.members];
   if (why === 'leave') for (const m of rest) adjustRel(s, m, id, { trust: -6, like: -3 });
+  if (why === 'leave') for (const m of rest) addFriend(s, m, id, FRIEND.gain.leave, `leave:${a.id}:${id}`);
   if (rest.length < 2) a.endedDay = s.day;
   // 抜けた・解散したという新しい事実。仲間は直接知る
   const text = why === 'out'
@@ -345,6 +349,7 @@ export function resolveRequests(s: GameState): void {
       ? q.kind === 'intro' ? t('bonds.introOk', { name: shortName(s, q.target) }) : t('bonds.recruitOk', { name: shortName(s, q.target) })
       : q.kind === 'intro' ? t('bonds.introNg') : t('bonds.recruitNg', { name: shortName(s, q.target) });
     if (ok) q.result += payFee(s, q);
+    if (ok) addFriend(s, q.client, q.agent, FRIEND.gain.request, `req:${q.id}`);
     else if (q.pay && q.successFee) q.result += t('bonds.noFee');
     report(s, q);
   }
@@ -358,6 +363,8 @@ export function onEliminated(s: GameState, id: CharId): void {
   for (const q of requests(s)) {
     if (q.status !== 'pending') continue;
     if (q.agent === id || q.target === id) cancel(s, q, t('bonds.cElim', { name: shortName(s, id) }));
+    // 頼んだ人が脱落した依頼も取りやめ（夜を待たずに片づける）
+    else if (q.client === id) { q.status = 'cancelled'; q.doneDay = s.day; }
   }
 }
 
@@ -384,6 +391,7 @@ export function overdueTick(s: GameState): void {
     if (!d.penalized) {
       d.penalized = true;
       adjustRel(s, d.to, 'hero', { trust: BONDS.overdueTrust, like: -3 });
+      addFriend(s, 'hero', d.to, FRIEND.gain.overdue, `overdue:${d.id}`);
     }
     notify(s, { kind: 'loan', title: t('bonds.tOverdue'), text: t('bonds.overdueText', { name: shortName(s, d.to), n: d.payOnSuccess, due: dueText(d.untilDay) }), from: 'self', people: ['hero', d.to] });
   }
@@ -397,6 +405,7 @@ export function repayLoan(s: GameState, d: Deal): boolean {
   d.status = 'fulfilled';
   d.note = late ? t('bonds.paidLate') : t('bonds.paidOnTime');
   adjustRel(s, d.to, 'hero', late ? { trust: BONDS.lateRepayTrust, like: 1 } : { trust: 10, like: 3 });
+  addFriend(s, 'hero', d.to, late ? FRIEND.gain.repayLate : FRIEND.gain.repay, `repay:${d.id}`);
   return true;
 }
 

@@ -175,7 +175,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   for (let i = 0; i < 20 && !(await page.locator('.cgv-confirm').count()); i++) { await tapIf(/^次へ$/); await page.waitForTimeout(400); }
   await page.locator('.cgv-head.g-red').tap(); await page.waitForTimeout(250); await page.locator('.cgv-head.g-blue').tap(); await page.waitForTimeout(250);
   await page.locator('.cgv-confirm').tap(); await page.waitForTimeout(3500);
-  check('cg：説明 8 ページと練習（門を押す → 選び直す → 確定 → 一斉公開）の後に本番へ', await tapIf(/^本番へ$/));
+  // 一斉公開の演出が終わるまで「本番へ」は押せない（遅い環境では 3.5 秒で終わらないことがある）
+  let toMain = false;
+  for (let i = 0; i < 25 && !toMain; i++) { toMain = await tapIf(/^本番へ$/); if (!toMain) await page.waitForTimeout(400); }
+  check('cg：説明 8 ページと練習（門を押す → 選び直す → 確定 → 一斉公開）の後に本番へ', toMain);
   await page.waitForTimeout(600);
   for (let i = 0; i < 30 && !((await slot())?.id === 'cg'); i++) { await tapIf(/^(作戦時間を始める|準備完了|競技を始める|次へ)$/); await page.waitForTimeout(400); }
   g = await gs();
@@ -263,7 +266,19 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         check('スクリーンに約束の図（顔 → 門）が出る', promiseDiag >= 1, String(promiseDiag));
         await tapIf(/^会場へ戻る$/); await page.waitForTimeout(400);
         // 少し会場で待つ（NPC が話しかけてくるか）
-        for (let i = 0; i < 20; i++) { if (await page.locator('.talk-menu').count()) { await shot('cg_npc_approach'); check('NPC が会場で近づいて話しかけてくる', true); await closeTalk(); break; } await page.waitForTimeout(400); }
+        // 話したい人は「〇〇が話したそう」と出して待つ（会話は自動では開かない。本人承認の仕様 2026-11-30）。押すとその人と話す
+        for (let i = 0; i < 90; i++) {
+          if (await page.locator('.match.layer.open').count()) { await tapIf(/^会場へ戻る$/); await page.waitForTimeout(400); continue; }
+          if (await page.locator('.hall-wait-chip').count()) {
+            const opened = await page.locator('.talk-menu').count();
+            await shot('cg_npc_approach');
+            check('NPC が会場で近づいて「話したそう」と待つ（会話は勝手に開かない）', opened === 0, `talk=${opened}`);
+            await page.locator('.hall-wait-chip').first().tap(); await page.waitForTimeout(600);
+            check('「話したそう」を押すと、その人と話せる', (await page.locator('.talk-menu').count()) === 1);
+            await closeTalk(); break;
+          }
+          await page.waitForTimeout(400);
+        }
       }
       if (s.round === 2 && !reloaded) {
         // 途中で保存して再読み込み → つづきから。選んだ門と累計が残る
