@@ -49,6 +49,8 @@ import { mkHall } from './games/mkhall';
 import { renderAsm } from './games/asm';
 import { renderCg } from './games/cg';
 import { cgHall } from './games/cghall';
+import { renderHs } from './games/hs';
+import { hsHall } from './games/hshall';
 import { runHall, type HallHooks } from './hall';
 import { talkTo } from './talk';
 import { baseOf } from '../matches/q';
@@ -82,6 +84,7 @@ export interface MatchUi {
 const HALLS: Record<string, (slot: MatchSlot, ui: MatchUi) => HallHooks> = {
   mk: mkHall,
   cg: cgHall,
+  hs: hsHall,
 };
 
 export type Renderer = (view: never, ui: MatchUi) => { main: Child; side?: Child };
@@ -127,6 +130,7 @@ const RENDERERS: Record<string, Renderer> = {
   mk: renderMk as Renderer,
   asm: renderAsm as Renderer,
   cg: renderCg as Renderer,
+  hs: renderHs as Renderer,
 };
 
 /** 交渉時間の開始時に、NPC 同士が取引を試みる（プレイヤーも相手候補の 1 人として同じ基準で選ばれる） */

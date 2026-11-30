@@ -652,6 +652,9 @@ const ROOMS_SRC: RoomSrc[] = [
       // 審判台は建物 ゲームホール v2（2026-11-30）で壇の左端に部品として置いた（マス 8〜10 × 5 は台でふさがる）。台の前（縦 6）から調べる
       {id:'arena_judge',x:9,y:6,text:'審判台。進行役のオブザーバーがここに立つ。台の裏に小さな鍵穴がある。',event:'arena_judge',area:[8,3,10,5]},
       {id:'hall_gate',x:53,y:13,text:'',event:'hall_gate',area:[51,15,56,17]},
+      // クラウン・ハイスト（試作）の模型卓と操作卓（競技の時だけ置く家具。data/match_furniture.json）。競技中だけ調べられる
+      {id:'hs_model',x:28,y:12,text:'',event:'hs_board',area:[26,9,30,11],showIf:'hsLive'},
+      {id:'hs_console',x:32,y:10,text:'',event:'hs_board',area:[31,8,33,9],showIf:'hsLive'},
     ],
     // たまり場：出入口の前（apron）、集合の左右の迂回路、前の通路（縦 14）、スクリーン前の外（tests/hall.test.ts）
     spots: S([[34,6],[38,6],[42,6],[34,9],[38,9],[42,9],[45,10],[50,9],[54,9],[36,12],[42,12],[46,11]]),

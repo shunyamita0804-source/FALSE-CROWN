@@ -191,6 +191,11 @@
       "main": "strategy",
       "sub": "observation",
       "talk": "行き先を聞く、協力の提案、別の門を勧める（試作）"
+    },
+    "hs": {
+      "main": "strategy",
+      "sub": "observation",
+      "talk": "金庫・通路・囮・狙う相手の短い提案、成功したら 1 点分ける約束（DAY2 試作）"
     }
   }
 }

@@ -6,3 +6,4 @@ ios/App/App/public/
 *.log
 .DS_Store
 .claude/worktrees/
+tests/out/
