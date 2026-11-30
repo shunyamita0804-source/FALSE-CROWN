@@ -1038,9 +1038,10 @@ export class FieldScene extends Phaser.Scene {
     for (const v of vs) {
       const w = v.label.displayWidth, hgt = v.label.displayHeight;
       const box = () => ({ l: v.label.x - w / 2, r: v.label.x + w / 2, t: v.label.y - hgt, b: v.label.y });
-      for (let k = 0; k < 4; k++) {
+      // 人が固まる会場（12 人が近くに立つ）でも重ならないよう、空く所まで何段でもずらす
+      for (let k = 0; k < 12; k++) {
         const bx = box();
-        const hit = placed.find((p) => bx.l < p.r - 2 && bx.r > p.l + 2 && bx.t < p.b - 2 && bx.b > p.t + 2);
+        const hit = placed.find((p) => bx.l < p.r + 4 && bx.r > p.l - 4 && bx.t < p.b - 2 && bx.b > p.t + 2); // 横は 4px 空ける（「クロエヴィクター」のようにつながって読めないため）
         if (!hit) break;
         // 帯の下に下げた札は、さらに上へは逃がせないので下へずらす
         v.label.setY(pinned.has(v) || hit.t - hgt < top ? hit.b + hgt - 1 : hit.t + 1);
@@ -1075,12 +1076,16 @@ export class FieldScene extends Phaser.Scene {
   private hudBottom(): number {
     const cam = this.cameras.main;
     const wv = cam.worldView;
-    const band = document.querySelector('.hud-band');
     const canvas = this.game.canvas.getBoundingClientRect();
-    if (!band || !canvas.height) return wv.y;
-    const r = band.getBoundingClientRect();
-    if (!r.height) return wv.y;
-    return wv.y + ((r.bottom - canvas.top) / canvas.height) * wv.height + 2;
+    if (!canvas.height) return wv.y;
+    // 上の帯と、競技会場の 1 行バー（門を選ぶ・準備完了）の下端のうち低い方（画面の点検 2026-11-30：会場で名札がバーの下に隠れていた）
+    let bottom = 0;
+    for (const el of document.querySelectorAll('.hud-band, .hall-bar')) {
+      const r = el.getBoundingClientRect();
+      if (r.height && r.bottom > bottom) bottom = r.bottom;
+    }
+    if (!bottom) return wv.y;
+    return wv.y + ((bottom - canvas.top) / canvas.height) * wv.height + 2;
   }
 
   /** プレイヤーの正面・周囲にある操作対象 */

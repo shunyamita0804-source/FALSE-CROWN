@@ -474,7 +474,7 @@
   "hs.zone.VW": "西金庫",
   "hs.zone.VC": "中央金庫",
   "hs.zone.VE": "東金庫",
-  "hs.side.guard": "警備",
+  "cg.ledgerRequest": "クラウン・ゲートの依頼の代金", "hs.vs": " 対 ", "hs.side.guard": "警備",
   "hs.side.intruder": "侵入",
   "hs.me": "あなた",
   "hs.act.wait": "待機",
