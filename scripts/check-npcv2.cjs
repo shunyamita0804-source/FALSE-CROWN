@@ -1,4 +1,5 @@
-// NPC 4 人（リチャード・マイク・エミリー・フェリックス）の v2 歩行・待機・着席を、確認用の切り替え（?review=npc-v2）で確かめる。
+// NPC 4 人（リチャード・マイク・エミリー・フェリックス）の v2 歩行・待機・着席（v0.48.1 で正式素材に採用）を確かめる。
+// 採用前は確認用の切り替え（?review=npc-v2）で確かめていた。今はふだんの表示で確かめる（mode は使わない）。
 // iPhone 横画面相当のブラウザ（実機ではない）。npm run build の後：sh scripts/with-preview.sh node scripts/check-npcv2.cjs [保存先] [review|off]
 // - 表示の大きさ：4 人の絵は 2 倍の素材（1 コマ 192×256）だが、画面上の大きさは他の人と同じ（倍にならない）
 // - 並べた大きさ：13 人を 4 方向で並べた写真
@@ -8,7 +9,7 @@ const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
 const fs = require('fs');
 (async () => {
-  const out = process.argv[2] || null; const mode = process.argv[3] || 'review';
+  const out = process.argv[2] || null; const mode = 'off';
   if (out) fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
   const ctx = await newPhoneContext(browser);
@@ -22,14 +23,14 @@ const fs = require('fs');
   for (const n of ['断る', '会話を終える', 'OK', '閉じる']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await page.waitForTimeout(300); } }
   const FOUR = ['npc_04_mido', 'npc_06_kiryu', 'npc_09_asahina', 'npc_10_kujo'];
   const badge = await page.evaluate(() => document.getElementById('review-badge')?.textContent ?? null);
-  check('確認用の表示（画面下の帯）', mode === 'review' ? !!badge : !badge, String(badge));
+  check('確認用の帯は出ない（ふだんの表示）', !badge, String(badge));
   const tex = await page.evaluate((FOUR) => {
     const sc = window.__fc.G.field;
     const o = {};
     for (const id of [...FOUR, 'npc_02_kanzaki', 'npc_05_shiraishi']) for (const k of ['char', 'stand', 'sit']) { const t = sc.textures.get(`${k}:${id}`); o[`${k}:${id}`] = t?.source?.[0]?.width ?? 0; }
     return o;
   }, FOUR);
-  for (const id of FOUR) check(`${id} の素材の幅（確認用は 768、ふだんは 384）`, ['char', 'stand', 'sit'].every((k) => tex[`${k}:${id}`] === (mode === 'review' ? 768 : 384)), JSON.stringify(['char', 'stand', 'sit'].map((k) => tex[`${k}:${id}`])));
+  for (const id of FOUR) check(`${id} の素材の幅（v2 の正式素材、768）`, ['char', 'stand', 'sit'].every((k) => tex[`${k}:${id}`] === 768), JSON.stringify(['char', 'stand', 'sit'].map((k) => tex[`${k}:${id}`])));
   check('クロエは今の素材のまま（768）', tex['char:npc_05_shiraishi'] === 768, '');
   await page.evaluate(() => {
     const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 1e9;
