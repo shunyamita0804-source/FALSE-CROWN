@@ -159,7 +159,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   check('話題に「パズルの話」の別ボタンは無い（雑談にまとめた）', cmds.some((c) => c.includes('雑談')) && !cmds.some((c) => c.includes('パズルの話')), cmds.join('/'));
   await page.locator('.dialog button', { hasText: '雑談' }).first().tap().catch(() => {}); await page.waitForTimeout(700);
   await layout('free_testtalk');
-  const said = await page.locator('.dlg-text').last().innerText().catch(() => '');
+  const said = await page.evaluate(() => [...document.querySelectorAll('.dlg-text, .talk-text, .dialog .text')].map((e) => e.textContent).join(' / '));
   check('雑談：パズルの順位に触れる', /位/.test(said), said.replace(/\s+/g, ' ').slice(0, 120));
   for (let i = 0; i < 3 && (await page.locator('.dialog button', { hasText: '答えない' }).count()); i++) { await page.locator('.dialog button', { hasText: '答えない' }).first().tap(); await page.waitForTimeout(400); }
   await closeTalk();

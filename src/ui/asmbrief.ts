@@ -1,7 +1,7 @@
 /**
  * 新しい DAY1：自己紹介の後、ゲームホールでのアセンブルパズルの導入（本人の指示 2026-11-29）。
  * 1. 壇の後ろの大型スクリーンに「アセンブルパズル」と盤面の見本を映し、カメラをスクリーンへ向ける。
- * 2. 進行役の一言「まず初めに、皆様にはアセンブルパズルに挑戦していただきます。…それでは、ルールをご説明します。」（2026-11-29 本人の収録の声つき）（決まりの説明はここでは読ませない）
+ * 2. 進行役の一言（声の途中でタップすると声を止めて次へ。タップしなければ言い終わって自動で次へ）「まず初めに、皆様にはアセンブルパズルに挑戦していただきます。…それでは、ルールをご説明します。」（2026-11-29 本人の収録の声つき）（決まりの説明はここでは読ませない）
  * 3. スクリーンの位置から画面いっぱいへ広がる演出 → 音声付きの説明（asmvoiced.ts。呼び出し側の rulesScreen）。
  *    説明の間、スクリーンは説明の段階に合わせて切り替わる。閉じるとスクリーンへ縮んで戻り、「始める」→ 3・2・1 → 計測開始。
  * 時計とパズルの計測は止まったまま（計測は各ラウンドの「始める」→ カウントダウンの後）。
@@ -45,11 +45,9 @@ export async function asmBriefing(): Promise<void> {
   asmScreenOn();
   G.camFocus = SCREEN;
   await wait(900);
-  // 進行役の一言（本人の収録の声と一緒に）。言い終わるまで、題名の後の説明を始めない
-  const started = performance.now();
-  voiceEnd = started + 14_000;
-  void introVoice('brief').then((sec) => { voiceEnd = started + sec * 1000; });
-  await playStory([{ speaker: 'host_observer', text: t('asm.brief1') }]);
+  // 進行役の一言（本人の収録の声と一緒に）。声の途中でタップすると声を止めて次へ、タップしなければ言い終わってから自動で次へ。
+  // 声は台詞の画面を閉じる時に必ず止める（題名の演出や説明の画面へ持ち越さない。2026-11-30 本人の指摘）
+  await playStory([{ speaker: 'host_observer', text: t('asm.brief1'), voice: introVoice('brief') }]);
   await wait(400);
   await screenZoom(t('asm.zoomTitle'), 'in');
 }
@@ -62,16 +60,11 @@ export async function asmBriefingEnd(): Promise<void> {
   asmScreenOff();
 }
 
-/** 導入の声（data/day1_proto.json の assembly.introVoice）。ファイルが置かれていれば鳴らして、長さ（秒）を返す。無ければ 0 */
-function introVoice(key: 'brief'): Promise<number> {
+/** 導入の声（data/day1_proto.json の assembly.introVoice）。ファイルが置かれていなければ undefined（字幕だけ） */
+function introVoice(key: 'brief'): { url: string; gain: number } | undefined {
   const v = (PROTO.assembly as unknown as { introVoice?: Record<string, { file: string; gain?: number }> }).introVoice?.[key];
-  if (!v || !assetFiles.has(v.file)) return Promise.resolve(0);
-  return new Promise((res) => {
-    let done = false;
-    const end = (sec: number) => { if (!done) { done = true; res(sec); } };
-    Sound.voice(`${import.meta.env.BASE_URL}assets/${v.file}`, v.gain ?? 1, { onStart: (sec) => end(sec) });
-    setTimeout(() => end(0), 1500);
-  });
+  if (!v || !assetFiles.has(v.file)) return undefined;
+  return { url: `${import.meta.env.BASE_URL}assets/${v.file}`, gain: v.gain ?? 1 };
 }
 const assetFiles = new Set(availableAssets());
 /** 題名の演出の後に残している暗い幕（説明の画面が開いたら消す） */
@@ -98,8 +91,6 @@ export function releaseZoom(): void {
     setTimeout(() => p.shade.remove(), 400);
   }, 50);
 }
-/** 導入の声が言い終わる時刻（performance.now） */
-let voiceEnd = 0;
 
 /**
  * スクリーンと拡大の画面をつなぐ演出（2026-11-29 本人の指示：導入なので、ゆっくり、強調して出す）。
@@ -150,8 +141,8 @@ function screenZoom(title: string, dir: 'in' | 'out'): Promise<void> {
       // ③ 題名を 1 文字ずつ。金の線と光が走る
       frame.classList.add('shown');
       Sound.se('gong');
-      // ④ 見せる（導入の声がまだ続いていれば、言い終わるまで）
-      await wait(Math.max(1900, 600 + letters.length * 90, voiceEnd - performance.now() + 300));
+      // ④ 見せる（導入の声は台詞の画面で終わっているので、題名の長さだけ）
+      await wait(Math.max(1900, 600 + letters.length * 90));
       // 説明の画面へ切り替える：題名だけ消し、暗い幕は説明の画面が開くまで残す（間にフィールドが一瞬見えてちらつかないように。
       // 本人の指摘 2026-11-30「説明への切り替えがやや不安定」）。幕は releaseZoom() が説明の画面が開いたのを見てから消す
       frame.classList.add('leave');

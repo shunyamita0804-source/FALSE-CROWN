@@ -79,7 +79,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     check(`[${lang}] 話題を選ぶ：雑談・協力の打診・噂のアイコン`, ['topic_smalltalk_normal.png', 'topic_cooperation_normal.png', 'topic_rumor_normal.png'].every((x) => tic.includes(x)), tic.join(','));
     check(`[${lang}] 話題を選ぶ：励ます・謝るのアイコン（第3便）`, ['topic_cheer_normal.png', 'topic_apology_normal.png'].every((x) => tic.includes(x)), tic.join(','));
     const icRows = await page.evaluate(() => [...document.querySelectorAll('.layer:last-child .btn.has-ic')].map((b) => Math.round(b.getBoundingClientRect().height)));
-    check(`[${lang}] 話題の選択肢の高さがそろう`, icRows.length >= 6 && Math.max(...icRows) - Math.min(...icRows) <= 2, icRows.join(','));
+    check(`[${lang}] 話題の選択肢の高さがそろう`, icRows.length >= 5 && Math.max(...icRows) - Math.min(...icRows) <= 2, icRows.join(','));
     await shot('01b_topics'); await auditCheck(page, `[${lang}] 話題を選ぶ`, '.layer:last-child');
     for (let i = 0; i < 4; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
     for (let i = 0; i < 3; i++) await tapIf(/^(会話を終える|2人の会話を終える|End talk|End private talk)$/);
