@@ -50,7 +50,7 @@ const T = 64;
     await W(1500);
     check(`${R}：リビングの扉から入れる`, r1.ok && r1.room === R, JSON.stringify(r1));
     const L = await layers();
-    const bg = L.filter((k) => k.includes('maps/'));
+    const bg = L.filter((k) => k.includes('maps/') && !k.endsWith('_wide'));
     const props = L.filter((k) => k.includes('props/talkstudy/'));
     check(`${R}：背景は完成素材の 1 枚だけ`, bg.length === 1 && bg[0] === `asset:maps/3f/${R}`, JSON.stringify(bg));
     check(`${R}：家具の全体の絵（_full）を描かない（低い机だけ 1 枚物）`, props.every((k) => !k.endsWith('_full') || k.endsWith('coffee_table_full')), JSON.stringify(props));

@@ -38,7 +38,11 @@ const { newPhoneContext } = require('./iphone.cjs');
         const { G, sim, rooms } = window.__fc; const s = G.state; const a = s.actors.hero;
         const dd = rooms[room].doors.find((x) => x.id === door);
         if (dd.lock && !dd.lock.startsWith('pending:')) s.flags[dd.lock] = true;
+        // 書斎の隠し本棚は、開き切った状態にしておく（studyshelf.ts。旗だけでは次の更新で閉じる）
+        const shelf = () => { if (room === 'study' || room === 'secret_vault') { s.studyShelf = { mode: 'open', t: s.simTime, want: true }; s.flags.study_shelf_open = true; } };
+        shelf();
         sim.placeIn(s, 'hero', room, t);
+        shelf();
         a.pos.dir = dd.dir;
         G.camFocus = { x: t.x + 0.5, y: t.y };
         return { x: a.pos.x, y: a.pos.y, room: a.pos.room };
