@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { availableAssets, CHAR_H, CHAR_W } from '../assets/registry';
+import { REVIEW_SETS, reviewSet, showReviewBadge } from '../dev/review';
 
 /**
  * 起動シーン。public/assets/ に置かれた正式素材（フィールド用）を読み込む。
@@ -24,10 +25,23 @@ export class BootScene extends Phaser.Scene {
     // 表示の大きさと基準点（足元・腰）は比率で決めているので、コマの画素数が違っても同じ位置・同じ大きさに出る
     const files = availableAssets();
     const has2x = new Set(files.map((f) => f.replace(/\.(png|webp|jpg)$/i, '')).filter((p) => p.endsWith('@2x')));
+    // 確認用の切り替え（dev/review.ts）：対象の人物は、確認用の素材だけを読む
+    const review = reviewSet();
+    const swapped = new Set<string>();
+    if (review) {
+      for (const file of files) {
+        const m = new RegExp(`^review/${review}/([^/]+)/(walk|stand|sit|sit_diag)@2x\\.(png|webp|jpg)$`).exec(file);
+        if (!m || !REVIEW_SETS[review].ids.includes(m[1])) continue;
+        swapped.add(`${m[1]}/${m[2]}`);
+        this.load.spritesheet(`${SHEET_KEY[m[2]]}:${m[1]}`, `assets/${file}`, { frameWidth: CHAR_W * 2, frameHeight: CHAR_H * 2 });
+      }
+      showReviewBadge();
+    }
     for (const file of files) {
       const path = file.replace(/\.(png|webp|jpg)$/i, '');
       const m = /^characters\/([^/]+)\/(walk|stand|sit|sit_diag)(@2x)?$/.exec(path);
       if (!m) continue;
+      if (swapped.has(`${m[1]}/${m[2]}`)) continue;
       const k = m[3] ? 2 : 1;
       if (k === 1 && has2x.has(`${path}@2x`)) continue;
       this.load.spritesheet(`${SHEET_KEY[m[2]]}:${m[1]}`, `assets/${file}`, { frameWidth: CHAR_W * k, frameHeight: CHAR_H * k });
