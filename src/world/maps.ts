@@ -503,7 +503,16 @@ const ROOMS_SRC: RoomSrc[] = [
     fore: [{ rect: [3136, 896, 3728, 968], depth: 1149 }, { rect: [3136, 968, 3234, 1152], depth: 1149 }, { rect: [3636, 968, 3728, 1152], depth: 1149 }],
     // 手前の壁・柱・リビング側の扉の前景（建物担当の納品 hall_v1_front_finish、2026-11-30、docs/hall.md）。人物より上、動く鉄格子（depth 1150）より下。
     // 上の透明な行（y 0〜907）だけ落として y=908 に置く。監獄棟の門の梁の上の方は納品の前景に入っていないので、上の fore も残す（同じ画素）
-    decals: [{ image: 'props/hall/front_wall_foreground', x: 0, y: 908, w: 4096, h: 244, depth: 1149.5 }],
+    // 建物 ゲームホール v2（2026-11-30）：壇・スクリーンの枠・王冠・影は床と壁に付いた部品（人より奥。壇の上は歩ける床なので当たり判定なし）。
+    // 前景は納品の front_wall（y=896、門の上の梁を含む。リビング側の扉は別の部品）。審判台と扉 2 枚は data/furniture.json
+    decals: [
+      { image: 'props/hall/front_wall_foreground', x: 0, y: 896, w: 4096, h: 256, depth: 1149.5 },
+      { image: 'props/hall/screen_frame', x: 633, y: 91, w: 1079, h: 219, depth: 1 },
+      { image: 'props/hall/screen_crown', x: 1095, y: 10, w: 165, h: 82, depth: 1 },
+      { image: 'props/hall/stage_shadow', x: 469, y: 420, w: 1394, h: 20, depth: 0.9 },
+      { image: 'props/hall/stage', x: 469, y: 331, w: 1394, h: 92, depth: 1 },
+      { image: 'props/hall/referee_podium_shadow', x: 515, y: 413, w: 190, h: 35, depth: 0.95 },
+    ],
     doors: [
       // リビング（下の壁の左の両開き扉）。3F リビングのゲームホールの扉と往復
       D('to_living','down',13,13,4,'dining','to_arena','double','リビング'),
@@ -518,7 +527,8 @@ const ROOMS_SRC: RoomSrc[] = [
     ],
     inspects: [
       {id:'arena_screen',x:18,y:5,text:'壇の後ろの大型スクリーン。競技中は、相場や盤面がここに映る。',event:'arena_screen',area:[10,1,26,4]},
-      {id:'arena_judge',x:8,y:5,text:'審判台。進行役のオブザーバーがここに立つ。台の裏に小さな鍵穴がある。',event:'arena_judge'},
+      // 審判台は建物 ゲームホール v2（2026-11-30）で壇の左端に部品として置いた（マス 8〜10 × 5 は台でふさがる）。台の前（縦 6）から調べる
+      {id:'arena_judge',x:9,y:6,text:'審判台。進行役のオブザーバーがここに立つ。台の裏に小さな鍵穴がある。',event:'arena_judge',area:[8,3,10,5]},
       {id:'hall_gate',x:53,y:13,text:'',event:'hall_gate',area:[51,15,56,17]},
     ],
     // たまり場：出入口の前（apron）、集合の左右の迂回路、前の通路（縦 14）、スクリーン前の外（tests/hall.test.ts）

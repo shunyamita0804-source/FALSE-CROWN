@@ -8,7 +8,7 @@ import { ROOMS } from '../src/world/maps';
 describe('手前の壁の前景（リビング・ゲームホール）', () => {
   const cases = [
     { room: 'dining', image: 'props/living/front_wall_foreground', y: 943 },
-    { room: 'main_arena', image: 'props/hall/front_wall_foreground', y: 908 },
+    { room: 'main_arena', image: 'props/hall/front_wall_foreground', y: 896 },
   ];
   for (const c of cases) {
     it(`${c.room}: 前景は原寸・同じ原点で、人物（足元）と席より上に描く`, () => {
@@ -22,7 +22,8 @@ describe('手前の壁の前景（リビング・ゲームホール）', () => {
       const maxFoot = Math.max(...r.walk.map((w) => w[3] * 64 + 54));
       expect(d!.depth).toBeGreaterThan(maxFoot);
       for (const s of seatsOf(c.room)) expect(d!.depth).toBeGreaterThan(s.hip[1]);
-      for (const p of furnitureOf(c.room)?.props ?? []) expect(d!.depth).toBeGreaterThan(Math.max(p.depth, p.fg?.depth ?? 0));
+      // 手前の壁の中の扉（ゲームホールのリビング側の扉。納品の render_after_front_wall）だけは前景の上
+      for (const p of furnitureOf(c.room)?.props ?? []) if (p.id !== 'door_living') expect(d!.depth).toBeGreaterThan(Math.max(p.depth, p.fg?.depth ?? 0));
     });
   }
   it('ゲームホール：動く鉄格子は前景の後（上）に描く', () => {
@@ -59,6 +60,21 @@ describe('手前の壁の前景（リビング・ゲームホール）', () => {
     for (const id of ['door_private_corridor', 'door_shower']) {
       const d = doors.find((p) => p.id === id)!.door!;
       expect(d.open).toBe(d.closed);
+    }
+  });
+  it('ゲームホール v2（建物、2026-11-30）：リビング側の扉は前景の上・鉄格子の下。審判台はマスをふさぎ、調べる位置はその前', () => {
+    const f = furnitureOf('main_arena')!;
+    const d = ROOMS.main_arena.decals!.find((x) => x.image === 'props/hall/front_wall_foreground')!;
+    const door = f.props.find((p) => p.id === 'door_living')!;
+    expect(door.depth).toBeGreaterThan(d.depth);
+    expect(door.depth).toBeLessThan(f.gate!.depth);
+    for (const p of f.props.filter((x) => x.door)) expect(ROOMS.main_arena.doors.some((x) => x.id === p.door!.pass)).toBe(true);
+    const judge = ROOMS.main_arena.inspects.find((i) => i.id === 'arena_judge')!;
+    expect([judge.x, judge.y]).toEqual([9, 6]);
+    for (const im of ['stage', 'screen_frame', 'screen_crown', 'stage_shadow', 'referee_podium_shadow']) {
+      const x = ROOMS.main_arena.decals!.find((q) => q.image === `props/hall/${im}`)!;
+      expect(x.depth).toBeLessThan(2);
+      expect(existsSync(`public/assets/props/hall/${im}.png`)).toBe(true);
     }
   });
 });

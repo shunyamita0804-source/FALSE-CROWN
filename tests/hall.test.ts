@@ -33,11 +33,11 @@ describe('ゲームホール（完成素材 v1）', () => {
   const f = furnitureOf(R)!;
   const ex = f.exits as unknown as Exit[];
 
-  it('1 室 64 × 18 マス（4096 × 1152）。ベンチは後ろと前の 2 枚だけ、鉄格子は左右の扉だけ（全体の絵は使わない）', () => {
+  it('1 室 64 × 18 マス（4096 × 1152）。ベンチは後ろと前の 2 枚だけ、鉄格子は左右の扉だけ（全体の絵は使わない）。v2 の審判台・扉 2 枚', () => {
     expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([4096, 1152]);
     expect(f.bg).toBe('maps/1f/game_hall');
-    expect(f.props.map((p) => p.id)).toEqual(['bench_01']);
-    const b = f.props[0];
+    expect(f.props.map((p) => p.id)).toEqual(['referee_podium', 'door_reception', 'door_living', 'bench_01']);
+    const b = f.props.find((p) => p.id === 'bench_01')!;
     expect([b.x, b.y, b.w, b.h]).toEqual([2330, 850, 280, 80]);
     expect(b.img).toBe('props/hall/bench_rear');
     expect(b.fg!.img).toBe('props/hall/bench_foreground');

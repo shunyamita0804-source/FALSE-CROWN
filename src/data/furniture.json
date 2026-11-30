@@ -6577,6 +6577,47 @@
    "bg": "maps/1f/game_hall",
    "props": [
     {
+     "id": "referee_podium",
+     "x": 515,
+     "y": 230,
+     "w": 190,
+     "h": 185,
+     "img": "props/hall/referee_podium",
+     "depth": 415
+    },
+    {
+     "id": "door_reception",
+     "x": 2931,
+     "y": 112,
+     "w": 256,
+     "h": 213,
+     "img": "props/hall/door_reception_closed",
+     "depth": 325,
+     "door": {
+      "open": "props/hall/door_reception_closed",
+      "closed": "props/hall/door_reception_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_reception"
+     }
+    },
+    {
+     "id": "door_living",
+     "x": 838,
+     "y": 962,
+     "w": 278,
+     "h": 190,
+     "img": "props/hall/door_living_closed",
+     "depth": 1149.6,
+     "door": {
+      "open": "props/hall/door_living_closed",
+      "closed": "props/hall/door_living_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_living"
+     }
+    },
+    {
      "id": "bench_01",
      "x": 2330,
      "y": 850,
