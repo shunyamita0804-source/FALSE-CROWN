@@ -1,0 +1,32 @@
+{
+ "_note": "fame.json の英語（知名度の肩書きと、自己紹介の時の周りの反応）。キーは tag.<id>、react.<自己紹介した人>.<番号>、generic.<famous|known>.<番号>。",
+ "lines": {
+  "tag.npc_03_kurose": "Lawyer known for a landmark trial",
+  "tag.npc_04_mido": "CEO from the business magazine covers",
+  "tag.npc_06_kiryu": "World-champion pro gamer",
+  "tag.npc_08_dojima": "Ex-detective from the cold-case headlines",
+  "tag.npc_10_kujo": "Gambler with a name in the back rooms",
+  "tag.npc_11_kisaragi": "Popular film and TV actress",
+  "tag.npc_12_kuze": "Retired professor, well known in academia",
+  "react.npc_06_kiryu.0": "No way, the real one?! I watched your world finals stream!",
+  "react.npc_06_kiryu.1": "The kid from the world finals. Now this gets interesting.",
+  "react.npc_06_kiryu.2": "The eyes of someone used to winning... fascinating.",
+  "react.npc_11_kisaragi.0": "It's {short:npc_11_kisaragi}...! I've seen all your dramas!",
+  "react.npc_11_kisaragi.1": "Not since last month's party. You look as well as ever.",
+  "react.npc_11_kisaragi.2": "Whoa, she looks exactly like on TV.",
+  "react.npc_04_mido.0": "I watched your company's lawsuit from the other side of the courtroom.",
+  "react.npc_04_mido.1": "Here comes a man who smells of money.",
+  "react.npc_03_kurose.0": "That lawyer... what a troublesome opponent to run into.",
+  "react.npc_08_dojima.0": "...A detective, huh. You did me a favor once.",
+  "react.npc_08_dojima.1": "You were on that case, weren't you? I read the articles.",
+  "react.npc_10_kujo.0": "I've heard about that face in back-room gambling rumors.",
+  "react.npc_12_kuze.0": "I read your papers when I was a student, professor.",
+  "react.npc_12_kuze.1": "Why would that professor be in a place like this...?",
+  "generic.famous.0": "Wait, the real one...? I've seen them on TV.",
+  "generic.famous.1": "No way, it's actually them. Think I can get an autograph?",
+  "generic.famous.2": "Didn't expect celebrities in this tournament.",
+  "generic.known.0": "I've heard that name before.",
+  "generic.known.1": "I think I saw them on the news...",
+  "generic.known.2": "I've seen that face somewhere."
+ }
+}
