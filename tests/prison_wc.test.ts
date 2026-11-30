@@ -1,0 +1,239 @@
+import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { aliveIds } from '../src/core/state';
+import { NPC_BY_ID, type NpcId } from '../src/data/characters';
+import { tickNpcs } from '../src/npc/brain';
+import { canEnter, denyReason } from '../src/world/access';
+import { ROOMS, findDoor } from '../src/world/maps';
+import { findPath } from '../src/world/path';
+import { collisionOf, enterDoor, placeIn, setRouteTo } from '../src/world/sim';
+import {
+  LAYER, PRISON_SHOWER_CUBICLES, PRISON_TOILET_CUBICLES, amenitiesOf, cubicleLocked, cubicleOf, cubicleUse, cubiclesOf, doorProgress, indicatorOf,
+  reserveCubicle, showerRoomFor, tickToilets, toiletDepth, toiletPose, toiletRoomFor,
+} from '../src/world/toilet';
+import { freshState } from './helpers';
+
+/**
+ * 監獄棟のトイレ・シャワー（本人納品の監獄 水回り v1、2026-11-30、docs/prison_wc.md）の取り込みの確認。
+ * 納品の placement.json（docs/assets/prison_wc/）と、ゲームのマス・個室の状態で確かめる。
+ */
+const T = 64;
+const J = (f: string) => JSON.parse(readFileSync(`docs/assets/prison_wc/${f}_placement.json`, 'utf8'));
+const KINDS = ['toilet', 'shower'] as const;
+const P = Object.fromEntries(KINDS.flatMap((k) => [[`prison_${k}`, J(`${k}_vestibule`)], [`prison_${k}_male`, J(`${k}_male`)], [`prison_${k}_female`, J(`${k}_female`)]]));
+const inPoly = (poly: number[][], x: number, y: number) => {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+};
+const inBox = (poly: number[][], x: number, y: number, m: number) => {
+  const xs = poly.map((p) => p[0]);
+  const ys = poly.map((p) => p[1]);
+  return x >= Math.min(...xs) - m && x <= Math.max(...xs) + m && y >= Math.min(...ys) - m && y <= Math.max(...ys) + m;
+};
+const inRect = (r: number[], x: number, y: number) => x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+const foot = (t: { x: number; y: number }) => [t.x * T + T / 2, t.y * T + T - 10] as const;
+const INNER = KINDS.flatMap((k) => [`prison_${k}_male`, `prison_${k}_female`]);
+
+describe('監獄棟のトイレ・シャワー：部屋と絵', () => {
+  it('6 室とも 1280×720 の 1 画面、監獄棟（B1・prison）。絵と部品はすべてある', () => {
+    for (const id of Object.keys(P)) {
+      const r = ROOMS[id];
+      expect(r, id).toBeTruthy();
+      expect([r.w * T, r.ph]).toEqual(P[id].size);
+      expect([r.floor, r.area]).toEqual(['B1', 'prison']);
+      expect(existsSync(`public/assets/${r.image}.png`)).toBe(true);
+      for (const d of r.decals ?? []) expect(existsSync(`public/assets/${d.image}.png`), d.image).toBe(true);
+    }
+    for (const c of [...PRISON_TOILET_CUBICLES, ...PRISON_SHOWER_CUBICLES]) for (const k of [c.doorOpen, c.doorClosed, c.leaf!.image]) expect(existsSync(`public/assets/${k}.png`)).toBe(true);
+    for (const k of Object.values(indicatorOf('prison_toilet_male')).filter((x) => typeof x === 'string')) expect(existsSync(`public/assets/${k}.png`)).toBe(true);
+  });
+
+  it('内部の部品は納品の位置に原寸。描き順は納品の phase（個室の中 100＋sort_y、壁 190・200、共用部 300＋sort_y、出口の壁 500）', () => {
+    for (const id of INNER) {
+      const q = P[id];
+      const d = Object.fromEntries((ROOMS[id].decals ?? []).map((x) => [x.image.split('/').pop()!.slice(2), x]));
+      const parts = [...q.objects, ...q.foreground].filter((o: { kind: string; id: string }) => !['door', 'indicator'].includes(o.kind) && o.id !== 'lamp_left');
+      for (const o of parts) {
+        const imgs = o.layers ? Object.entries(o.layers).map(([k, v]) => [v, k === 'rear' ? o.rear_sort_y : o.foreground_sort_y]) : [[Object.values(o.images)[0], o.sort_y]];
+        for (const [img, sy] of imgs as [string, number][]) {
+          const key = img.split('/').pop()!.replace('.png', '');
+          const x = d[key];
+          expect(x, `${id} ${key}`).toBeTruthy();
+          expect([x.x, x.y]).toEqual(o.position);
+          const want = o.phase === 190 || o.phase === 200 || o.phase === 500 || o.phase === 90 ? o.phase : (o.phase === 300 ? LAYER.common : LAYER.inside) + sy / 1000;
+          expect(x.depth, `${id} ${key}`).toBeCloseTo(want, 6);
+        }
+      }
+      expect(cubiclesOf(id)).toBe(id.includes('shower') ? PRISON_SHOWER_CUBICLES : PRISON_TOILET_CUBICLES);
+    }
+    expect(ROOMS.prison_toilet_male.gender).toBe('m');
+    expect(ROOMS.prison_shower_female.gender).toBe('f');
+  });
+
+  it('個室の扉（開・閉・動く板）と空き・使用中の表示は納品の位置。経路・入口の左右は納品の route_in・開口', () => {
+    for (const id of ['prison_toilet_male', 'prison_shower_male']) {
+      const q = P[id];
+      for (const [i, c] of cubiclesOf(id).entries()) {
+        const k = q.cubicles[i];
+        expect(c.id).toBe(k.id);
+        expect(c.doorRect).toEqual([...k.door.canvas_position, ...k.door.canvas]);
+        expect(c.leaf!.slide).toEqual(k.door.slide_vector);
+        expect(c.indicator).toEqual(k.indicator.position);
+        expect(c.route).toEqual(k.route_in.slice(1));
+        if (c.shower) expect(c.shower).toEqual(k.route_to_shower.slice(1));
+        expect(c.aperture).toEqual([k.opening_rect[0], k.opening_rect[0] + k.opening_rect[2]]);
+        expect(inRect(k.no_wait_rect, ...foot(c.front))).toBe(true);
+        expect(Math.abs(foot(c.front)[0] - k.approach_position[0])).toBeLessThan(32);
+      }
+    }
+  });
+});
+
+describe('監獄棟のトイレ・シャワー：歩けるマスと出入口', () => {
+  it('歩けるマスは、足元が納品の歩ける範囲の中で当たり判定（8px）の外。個室の中は歩けない。壁ぎわの設備の列は使う所だけ', () => {
+    for (const id of Object.keys(P)) {
+      const s = freshState(1);
+      const g = collisionOf(s, id);
+      const q = P[id];
+      const cub = (q.cubicles ?? []).map((c: { physical_floor_polygon: number[][] }) => JSON.stringify(c.physical_floor_polygon));
+      const walk = q.walkable.filter((w: number[][]) => !cub.includes(JSON.stringify(w)));
+      const cols = q.static_colliders.filter((c: { id: string }) => !c.id.startsWith('cubicle')).map((c: { polygon: number[][] }) => c.polygon);
+      for (let y = 0; y < 12; y++) for (let x = 0; x < 20; x++) {
+        if (g[y][x]) continue;
+        const [fx, fy] = foot({ x, y });
+        expect(walk.some((w: number[][]) => inPoly(w, fx, fy)), `${id} ${x},${y}`).toBe(true);
+        expect(cols.some((c: number[][]) => inBox(c, fx, fy, 8)), `${id} ${x},${y}`).toBe(false);
+      }
+      for (const c of cubiclesOf(id)) {
+        expect(g[c.front.y][c.front.x]).toBe(false);
+        expect(g[c.front.y - 1][c.front.x]).toBe(true);
+        expect(findPath(g, { x: 3, y: 8 }, { x: c.front.x, y: c.front.y - 1 })).toBeFalsy();
+      }
+      for (const b of amenitiesOf(id)) expect(g[b.at.y][b.at.x], `${id} ${b.id}`).toBe(false);
+      for (const sp of ROOMS[id].spots) expect(g[sp.y][sp.x], `${id} spot`).toBe(false);
+      for (const i of ROOMS[id].inspects) expect(g[i.y][i.x], `${id} ${i.id}`).toBe(false);
+    }
+  });
+
+  it('共同牢の下の小さな扉 → 前室の上の中央 → 男女の扉 → 内部の下の出口、どれも往復できる', () => {
+    for (const k of KINDS) {
+      for (const g of ['m', 'f'] as const) {
+        const s = freshState(2);
+        s.hero.gender = g;
+        s.actors.hero.house = 'prison';
+        const a = s.actors.hero;
+        const V = `prison_${k}`;
+        const from = findDoor(ROOMS.prison_cells, `to_${k}`)!;
+        a.pos = { room: 'prison_cells', x: from.tiles[0].x, y: from.tiles[0].y, dir: 'down' };
+        expect(enterDoor(s, a, from)).toBe(true);
+        expect(a.pos.room).toBe(V);
+        const mid = findDoor(ROOMS[V], 'to_prison')!;
+        expect(mid.tiles.some((t) => t.x === a.pos.x && t.y === a.pos.y)).toBe(true);
+        // 扉のマスは納品の出口の帯の真下（入口の前の待機禁止の範囲の中）
+        for (const d of ROOMS[V].doors) for (const t of d.tiles) expect(inRect(P[V].no_wait_regions.find((r: { id: string }) => r.id === d.id).rect, ...foot(t)), `${V} ${d.id}`).toBe(true);
+        const inner = `${V}_${g === 'm' ? 'male' : 'female'}`;
+        const go = findDoor(ROOMS[V], g === 'm' ? 'to_male' : 'to_female')!;
+        a.pos = { room: V, x: go.tiles[0].x, y: go.tiles[0].y, dir: 'up' };
+        expect(enterDoor(s, a, go)).toBe(true);
+        expect(a.pos.room).toBe(inner);
+        const back = ROOMS[inner].doors[0];
+        expect(back.tiles.some((t) => t.x === a.pos.x && t.y === a.pos.y)).toBe(true);
+        for (const t of back.tiles) expect(inRect(P[inner].no_wait_regions.find((r: { id: string }) => r.id === 'exit').rect, ...foot(t))).toBe(true);
+        expect(enterDoor(s, a, back)).toBe(true);
+        expect(a.pos.room).toBe(V);
+        expect(go.tiles.some((t) => t.x === a.pos.x && t.y === a.pos.y)).toBe(true);
+        a.pos = { room: V, x: mid.tiles[0].x, y: mid.tiles[0].y, dir: 'up' };
+        expect(enterDoor(s, a, mid)).toBe(true);
+        expect(a.pos.room).toBe('prison_cells');
+        expect(from.tiles.some((t) => t.x === a.pos.x && t.y === a.pos.y)).toBe(true);
+      }
+    }
+  });
+
+  it('男性用は男性だけ、女性用は女性だけ。生活棟の参加者は監獄棟の水回りへ行けない', () => {
+    const s = freshState(3);
+    s.hero.gender = 'f';
+    s.actors.hero.house = 'prison';
+    expect(canEnter(s, 'hero', 'prison_toilet_female')).toBe(true);
+    expect(canEnter(s, 'hero', 'prison_toilet_male')).toBe(false);
+    expect(denyReason(s, 'prison_shower_male')).toBe('こちらは男性用だ。');
+    s.actors.hero.house = 'living';
+    expect(canEnter(s, 'hero', 'prison_toilet')).toBe(false);
+  });
+});
+
+describe('監獄棟のトイレ・シャワー：個室と NPC', () => {
+  it('個室：引き戸が途中を通って開き、中で閉めて使用中、使い終えて出る。使用中は扉の奥（扉・壁より奥の層）', () => {
+    for (const R of ['prison_toilet_male', 'prison_shower_male']) {
+      for (const c of cubiclesOf(R)) {
+        const s = freshState(4);
+        s.actors.hero.house = 'prison';
+        placeIn(s, 'hero', R, c.front);
+        expect(reserveCubicle(s, 'hero', R, c.id, true)).toBe(true);
+        const seen: string[] = [];
+        const progress = new Set<number>();
+        let inside = 0;
+        for (let t = 0; t < 20_000; t += 50) {
+          s.simTime += 50;
+          tickToilets(s, 50);
+          const u = cubicleUse(s, R, c.id);
+          if (!u) break;
+          if (seen[seen.length - 1] !== u.phase) seen.push(u.phase);
+          const k = doorProgress(s, R, c.id);
+          progress.add(Math.round(k * 10) / 10);
+          if (u.phase === 'use') {
+            const pose = toiletPose(s, 'hero')!;
+            expect(k).toBe(0);
+            expect(cubicleLocked(s, R, c.id)).toBe(true);
+            expect(pose.inside).toBe(true);
+            expect(toiletDepth(s, 'hero', pose.y)).toBeLessThan(LAYER.door);
+            inside++;
+          }
+        }
+        expect(seen).toEqual(['open1', 'in', 'close1', 'use', 'open2', 'out', 'close2']);
+        expect([...progress].filter((x) => x > 0 && x < 1).length).toBeGreaterThan(3);
+        expect(inside).toBeGreaterThan(20);
+        expect(cubicleUse(s, R, c.id)).toBeNull();
+      }
+    }
+  });
+
+  it('NPC：監獄棟に移った人は監獄棟のトイレ・シャワーへ。個室と設備を使い、待つのは 2 人まで、前室へ出ていく', () => {
+    for (const k of KINDS) {
+      const s = freshState(6);
+      s.phase = 'free';
+      const R = `prison_${k}_male`;
+      const men = aliveIds(s).filter((x) => x !== 'hero' && NPC_BY_ID[x as NpcId].gender === 'm').slice(0, 4);
+      for (const id of men) s.actors[id].house = 'prison';
+      expect(toiletRoomFor(s, men[0], 'm')).toBe('prison_toilet_male');
+      expect(showerRoomFor('f', true)).toBe('prison_shower_female');
+      expect(toiletRoomFor(s, 'hero', 'm')).toBe('toilet_male');
+      for (const id of aliveIds(s)) if (!men.includes(id)) placeIn(s, id, id === 'hero' ? 'bedroom_hero' : `bedroom_${id}`);
+      men.forEach((id, i) => {
+        placeIn(s, id, 'prison_cells', { x: 18 + i, y: 22 });
+        s.actors[id].goal = { kind: 'goto', room: R, note: k, until: s.simTime + 120_000 };
+        expect(setRouteTo(s, s.actors[id], R), id).toBe(true);
+      });
+      const used = new Set<string>();
+      let waitingMax = 0;
+      for (let t = 0; t < 200_000; t += 100) {
+        s.simTime += 100;
+        tickNpcs(s, 100, false);
+        tickToilets(s, 100);
+        waitingMax = Math.max(waitingMax, Object.values(s.toiletVisits ?? {}).filter((v) => v?.stage === 'wait').length);
+        for (const id of men) { const c = cubicleOf(s, id); if (c && c.use.phase === 'use') used.add(id); }
+      }
+      // 個室 2 つに 4 人がそろって来ると、2 回待っても空かない人は列を延ばさずに出ていく（納品の overflow: leave_and_retry_no_queue_extension）
+      expect(used.size, k).toBeGreaterThanOrEqual(men.length - 1);
+      expect(waitingMax).toBeLessThanOrEqual(2);
+      expect(Object.keys(s.toilets ?? {})).toEqual([]);
+      expect(Object.keys(s.toiletVisits ?? {})).toEqual([]);
+      for (const id of men) expect(s.actors[id].pos.room).not.toBe(R);
+    }
+  });
+});

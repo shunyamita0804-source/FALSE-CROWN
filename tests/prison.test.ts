@@ -31,8 +31,13 @@ describe('監獄棟（完成素材 v6）', () => {
     expect([ROOMS[R].w, ROOMS[R].h]).toEqual([43, 28]);
     expect(f.cells.map((c) => c.id)).toEqual(Array.from({ length: 11 }, (_, i) => `cell_${String(i + 1).padStart(2, '0')}`));
     expect(f.cells.map((c) => c.side)).toEqual(['top', 'top', 'top', 'top', 'top', 'left', 'left', 'left', 'right', 'right', 'right']);
-    const doors = f.props.filter((p) => p.door);
+    const doors = f.props.filter((p) => p.door?.cell);
     expect(doors).toHaveLength(11);
+    // 第零牢への隠し通路の石板（監獄の残りの部屋 v1）：閉・25・50・75%・開の 5 枚、h04_open で開く
+    const hw = f.props.find((p) => p.id === 'hidden_wall')!;
+    expect(hw.door!.frames).toHaveLength(5);
+    expect(hw.door!.flag).toBe('h04_open');
+    expect([hw.x, hw.y, hw.w, hw.h]).toEqual([1792, 1504, 256, 256]);
     for (const p of doors) {
       expect(p.door!.angles).toEqual([0, 15, 30, 45, 60, 75, 90]);
       expect(p.door!.frames).toHaveLength(7);
@@ -120,13 +125,13 @@ describe('監獄棟（完成素材 v6）', () => {
     for (const q of f.seats.filter((x) => x.id.startsWith('dining_upper'))) expect(seatDepth(R, q)).toBeLessThan(table.depth);
     for (const q of f.seats.filter((x) => x.id.startsWith('dining_lower'))) expect(seatDepth(R, q)).toBeGreaterThan(table.depth);
     // 扉は全角度とも門の床の線で前後を決める（納品の door_sort）
-    for (const p of f.props.filter((x) => x.door)) {
+    for (const p of f.props.filter((x) => x.door?.cell)) {
       const c = f.cells.find((x) => x.id === p.door!.cell)!;
       expect(p.depth).toBe(c.side === 'top' ? 564 : 800 + (c.floor[0][1] - 625));
     }
   });
 
-  it('出入口：ゲームホールと監獄マッチ会場は往復。トイレ・シャワーは未接続で通れない。第零牢は h04_open の後だけ', () => {
+  it('出入口：ゲームホールと監獄マッチ会場は往復。トイレ・シャワーは監獄棟の前室へ。第零牢は h04_open の後だけ', () => {
     const s = freshState(1);
     const hero = s.actors.hero;
     const go = (id: string) => {
@@ -139,15 +144,18 @@ describe('監獄棟（完成素材 v6）', () => {
     expect(hero.pos.room).toBe('main_arena');
     expect(go('to_arena')).toBe(true);
     expect(hero.pos.room).toBe('prison_arena');
-    for (const id of ['to_toilet', 'to_shower']) {
-      expect(isPendingLock(findDoor(ROOMS[R], id)!.lock)).toBe(true);
-      expect(go(id)).toBe(false);
-      expect(hero.pos.room).toBe(R);
+    // トイレ・シャワーは監獄棟の前室へ（監獄 水回り v1、tests/prison_wc.test.ts）
+    for (const [id, to] of [['to_toilet', 'prison_toilet'], ['to_shower', 'prison_shower']]) {
+      expect(isPendingLock(findDoor(ROOMS[R], id)!.lock)).toBe(false);
+      expect(go(id)).toBe(true);
+      expect(hero.pos.room).toBe(to);
     }
     expect(go('secret')).toBe(false);
     s.flags.h04_open = true;
     expect(go('secret')).toBe(true);
     expect(hero.pos.room).toBe('cell_zero');
+    // 隠し通路の扉のマスは、石板が下がった開口部（納品の調整案 x 1892〜2020）の中
+    for (const t of findDoor(ROOMS[R], 'secret')!.tiles) { expect(t.x * T + 32).toBeGreaterThan(1892); expect(t.x * T + 32).toBeLessThan(2020); }
   });
 
   it('NPC のたまり場と調べる地点は、歩けるマスで、待機禁止の範囲（入口・扉の可動域・出口の前）の外', () => {

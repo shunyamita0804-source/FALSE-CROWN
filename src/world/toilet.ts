@@ -22,8 +22,10 @@ import { ROOMS } from './maps';
 import { moveActor, occupiedSet, setPathTo, setRouteTo, speedOf } from './sim';
 
 const T = 64;
-export const TOILET_ROOMS = ['toilet_male', 'toilet_female'] as const;
-export const SHOWER_ROOMS = ['shower_male', 'shower_female'] as const;
+export const TOILET_ROOMS = ['toilet_male', 'toilet_female', 'prison_toilet_male', 'prison_toilet_female'] as const;
+export const SHOWER_ROOMS = ['shower_male', 'shower_female', 'prison_shower_male', 'prison_shower_female'] as const;
+/** 監獄棟のトイレ・シャワーの内部（本人納品の監獄 水回り v1、2026-11-30、docs/prison_wc.md） */
+export const isPrisonWcRoom = (roomId: string): boolean => roomId.startsWith('prison_toilet_') || roomId.startsWith('prison_shower_');
 export type FacilityKind = 'toilet' | 'shower';
 export const isToiletRoom = (roomId: string): boolean => (TOILET_ROOMS as readonly string[]).includes(roomId);
 export const isShowerRoom = (roomId: string): boolean => (SHOWER_ROOMS as readonly string[]).includes(roomId);
@@ -32,6 +34,7 @@ export const isCubicleRoom = (roomId: string): boolean => isToiletRoom(roomId) |
 export const kindOfRoom = (roomId: string): FacilityKind | null => (isToiletRoom(roomId) ? 'toilet' : isShowerRoom(roomId) ? 'shower' : null);
 /** 用事を終えた人が出ていく前室 */
 const VESTIBULE: Record<FacilityKind, string> = { toilet: 'toilet_vestibule', shower: 'shower_vestibule' };
+const vestibuleOf = (roomId: string, kind: FacilityKind): string => (isPrisonWcRoom(roomId) ? `prison_${kind}` : VESTIBULE[kind]);
 
 export interface CubicleDef {
   id: string;
@@ -43,6 +46,8 @@ export interface CubicleDef {
   aperture: [number, number];
   doorOpen: string;
   doorClosed: string;
+  /** 扉の絵の置き場所（左上と大きさ）。無ければ 1280×720 の全面の絵 */
+  doorRect?: [number, number, number, number];
   /** 空き・使用中の表示の左上（48×20） */
   indicator: [number, number];
   /** シャワー：着替えの位置から奥のシャワーの位置への経路（使用中に閉めた扉の奥で往復する） */
@@ -71,20 +76,58 @@ export const SHOWER_CUBICLES: CubicleDef[] = [
   { id: 'cubicle_1', front: { x: 7, y: 4 }, route: [[460, 299], [460, 265], [460, 240]], shower: [[460, 215], [460, 174]], aperture: [375, 541], doorOpen: 'props/shower/cubicle_1_door_open', doorClosed: 'props/shower/cubicle_1_door_closed', indicator: [434, 35], leaf: { image: LEAF, closed: [375, 60], slide: [-170, 0], w: 166, h: 222 } },
   { id: 'cubicle_2', front: { x: 12, y: 4 }, route: [[825, 299], [825, 265], [825, 240]], shower: [[825, 215], [825, 174]], aperture: [740, 906], doorOpen: 'props/shower/cubicle_2_door_open', doorClosed: 'props/shower/cubicle_2_door_closed', indicator: [799, 35], leaf: { image: LEAF, closed: [740, 60], slide: [-170, 0], w: 166, h: 222 } },
 ];
+/**
+ * 監獄棟のトイレ・シャワーの個室（本人納品の監獄 水回り v1、2026-11-30、docs/prison_wc.md）。
+ * 経路・入口の左右・扉の前のマスは生活棟と同じ寸法。違いは、扉がどちらも壁の中へ引き込む引き戸で、
+ * 開・閉の絵が物の大きさに切った画布（doorRect）であること。開け閉めの途中は閉じた絵をそのまま横へ動かす（板だけの絵なので）。
+ * 空き・使用中の表示は 44×22（INDICATOR_PRISON）。
+ */
+const PW = 'props/prison_wc/';
+const prisonDoor = (p: string, c: 1 | 2, x: number, w: number, slide: number): Pick<CubicleDef, 'doorOpen' | 'doorClosed' | 'doorRect' | 'leaf'> => ({
+  doorOpen: `${PW}${p}_cubicle_${c}_door_open`, doorClosed: `${PW}${p}_cubicle_${c}_door_closed`, doorRect: [x, 56, w, 230],
+  leaf: { image: `${PW}${p}_cubicle_${c}_door_closed`, closed: [x, 56], slide: [slide, 0], w, h: 230 },
+});
+export const PRISON_TOILET_CUBICLES: CubicleDef[] = [
+  { id: 'cubicle_1', front: { x: 7, y: 4 }, route: [[490, 298], [490, 264], [486, 238]], aperture: [380, 554], indicator: [324, 140], ...prisonDoor('t', 1, 201, 354, -178) },
+  { id: 'cubicle_2', front: { x: 13, y: 4 }, route: [[840, 298], [840, 264], [836, 238]], aperture: [730, 904], indicator: [674, 140], ...prisonDoor('t', 2, 551, 354, -178) },
+];
+export const PRISON_SHOWER_CUBICLES: CubicleDef[] = [
+  { id: 'cubicle_1', front: { x: 7, y: 4 }, route: [[460, 299], [460, 265], [460, 240]], shower: [[460, 215], [460, 174]], aperture: [375, 541], indicator: [319, 140], ...prisonDoor('s', 1, 204, 338, -170) },
+  { id: 'cubicle_2', front: { x: 12, y: 4 }, route: [[825, 299], [825, 265], [825, 240]], shower: [[825, 215], [825, 174]], aperture: [740, 906], indicator: [684, 140], ...prisonDoor('s', 2, 569, 338, -170) },
+];
+/** 監獄棟の洗面台（右の壁の 2 台。前のマスで右を向く。sortY は納品の sort_y） */
+export const PRISON_BASINS: BasinDef[] = [
+  { id: 'p_basin_1', at: { x: 16, y: 5 }, sortY: 396 },
+  { id: 'p_basin_2', at: { x: 16, y: 7 }, sortY: 568 },
+];
+/**
+ * 監獄棟のタオル棚（右上。左隣の 2 マスで右を向く。棚の真下のマスは行き止まりになり、隣に人が立つと出られないので使わない）と
+ * 返却かご（右の中ほど。真下のマスで上を向く・左隣で右を向く）
+ */
+const P_TOWEL: BasinDef[] = [{ id: 'p_towel_shelf', at: { x: 16, y: 5 }, sortY: 360, dir: 'right' }, { id: 'p_towel_shelf_2', at: { x: 16, y: 4 }, sortY: 360, dir: 'right' }];
+const P_BASKET: BasinDef[] = [{ id: 'p_return_basket', at: { x: 17, y: 8 }, sortY: 502, dir: 'up' }, { id: 'p_return_basket_2', at: { x: 16, y: 7 }, sortY: 502, dir: 'right' }];
+
 /** タオル棚（使う前に 1 枚取る。納品の use_position (1035,360) のマスで右を向く）と返却かご（使った後。(1090,470) のマスで上を向く） */
 export const TOWEL_SHELF: BasinDef = { id: 'towel_shelf', at: { x: 16, y: 5 }, sortY: 414, dir: 'right' };
 export const RETURN_BASKET: BasinDef = { id: 'return_basket', at: { x: 17, y: 7 }, sortY: 446, dir: 'up' };
 
 /** その部屋の個室 */
-export const cubiclesOf = (roomId: string): CubicleDef[] => (isShowerRoom(roomId) ? SHOWER_CUBICLES : CUBICLES);
+export const cubiclesOf = (roomId: string): CubicleDef[] =>
+  isPrisonWcRoom(roomId) ? (isShowerRoom(roomId) ? PRISON_SHOWER_CUBICLES : PRISON_TOILET_CUBICLES) : isShowerRoom(roomId) ? SHOWER_CUBICLES : CUBICLES;
 /** 使う前・使った後に寄る共用の設備（トイレ：後に洗面台のどれか。シャワー：前にタオル棚、後に返却かご） */
 /** 2 人がそろって来た時のための、棚・かごの隣の立ち位置（納品の接近位置 (1010,397)・(1060,498) のそば。どちらも右を向く） */
 const TOWEL_SHELF_2: BasinDef = { id: 'towel_shelf_2', at: { x: 16, y: 6 }, sortY: 414, dir: 'right' };
 const RETURN_BASKET_2: BasinDef = { id: 'return_basket_2', at: { x: 16, y: 7 }, sortY: 446, dir: 'right' };
 const BEFORE: Record<FacilityKind, BasinDef[]> = { toilet: [], shower: [TOWEL_SHELF, TOWEL_SHELF_2] };
 const AFTER: Record<FacilityKind, BasinDef[]> = { toilet: BASINS, shower: [RETURN_BASKET, RETURN_BASKET_2] };
-const AMENITIES = [...BASINS, TOWEL_SHELF, TOWEL_SHELF_2, RETURN_BASKET, RETURN_BASKET_2];
+const P_BEFORE: Record<FacilityKind, BasinDef[]> = { toilet: [], shower: P_TOWEL };
+const P_AFTER: Record<FacilityKind, BasinDef[]> = { toilet: PRISON_BASINS, shower: P_BASKET };
+const beforeOf = (room: string, kind: FacilityKind) => (isPrisonWcRoom(room) ? P_BEFORE : BEFORE)[kind];
+const afterOf = (room: string, kind: FacilityKind) => (isPrisonWcRoom(room) ? P_AFTER : AFTER)[kind];
+const AMENITIES = [...BASINS, TOWEL_SHELF, TOWEL_SHELF_2, RETURN_BASKET, RETURN_BASKET_2, ...PRISON_BASINS, ...P_TOWEL, ...P_BASKET];
 export const INDICATOR = { vacant: 'props/toilet/indicator_vacant', occupied: 'props/toilet/indicator_occupied', w: 48, h: 20 };
+export const INDICATOR_PRISON = { vacant: 'props/prison_wc/t_indicator_vacant', occupied: 'props/prison_wc/t_indicator_occupied', w: 44, h: 22 };
+export const indicatorOf = (roomId: string) => (isPrisonWcRoom(roomId) ? INDICATOR_PRISON : INDICATOR);
 /** 扉の線（足元がこれより奥なら個室の中の層） */
 export const DOOR_LINE_Y = 286;
 /** 描き順（README の層） */
@@ -116,7 +159,9 @@ const TOWEL_WAIT_MS = 4000;
 const key = (room: string, c: string) => `${room}:${c}`;
 const footOf = (t: { x: number; y: number }): [number, number] => [t.x * T + T / 2, t.y * T + T - 10];
 const cubicleDef = (room: string, id: string) => cubiclesOf(room).find((c) => c.id === id)!;
-const doorMs = (room: string) => (isShowerRoom(room) ? SLIDE_MS : DOOR_MS);
+/** 引き戸（板を横へ動かす扉）か。生活棟のシャワーと、監獄棟のトイレ・シャワー */
+const sliding = (room: string) => isShowerRoom(room) || isPrisonWcRoom(room);
+const doorMs = (room: string) => (sliding(room) ? SLIDE_MS : DOOR_MS);
 
 function uses(state: GameState): Record<string, CubicleUse> {
   if (!state.toilets) state.toilets = {};
@@ -151,7 +196,7 @@ export function doorOpen(state: GameState, room: string, cubicle: string): boole
 export function doorProgress(state: GameState, room: string, cubicle: string): number {
   const u = cubicleUse(state, room, cubicle);
   if (!u) return 0;
-  if (!isShowerRoom(room)) return doorOpen(state, room, cubicle) ? 1 : 0;
+  if (!sliding(room)) return doorOpen(state, room, cubicle) ? 1 : 0;
   const k = Math.max(0, Math.min(1, (state.simTime - u.t) / SLIDE_MS));
   switch (u.phase) {
     case 'open1': case 'open2': return k;
@@ -296,12 +341,13 @@ function tickCubicles(state: GameState): void {
 
 /** NPC：トイレへ行く用事（brain.ts の生活の予定から任意に選ぶ）。着いたらここが動かす */
 export function toiletRoomFor(state: GameState, who: CharId, gender: 'm' | 'f'): string {
-  void state; void who;
-  return gender === 'f' ? 'toilet_female' : 'toilet_male';
+  const p = state.actors[who]?.house === 'prison' ? 'prison_' : '';
+  return gender === 'f' ? `${p}toilet_female` : `${p}toilet_male`;
 }
-/** NPC：シャワーへ行く用事（brain.ts。goal.note は 'shower'） */
-export function showerRoomFor(gender: 'm' | 'f'): string {
-  return gender === 'f' ? 'shower_female' : 'shower_male';
+/** NPC：シャワーへ行く用事（brain.ts。goal.note は 'shower'）。監獄棟に移った人は監獄棟のシャワー */
+export function showerRoomFor(gender: 'm' | 'f', prison = false): string {
+  const p = prison ? 'prison_' : '';
+  return gender === 'f' ? `${p}shower_female` : `${p}shower_male`;
 }
 
 function visits(state: GameState): Partial<Record<CharId, ToiletVisit>> {
@@ -319,7 +365,7 @@ function leave(state: GameState, who: CharId): void {
   a.goal = undefined;
   // 出口から前室へ出て、そこで次の行動を決める（トイレ・シャワーの中では過ごさない。設備や個室の前に立ち止まらない）
   const kind = kindOfRoom(a.pos.room);
-  const out = kind ? ROOMS[VESTIBULE[kind]] : undefined;
+  const out = kind ? ROOMS[vestibuleOf(a.pos.room, kind)] : undefined;
   if (kind && out) {
     const spot = out.spots[hashOf(`${who}:${state.simTime}`) % out.spots.length];
     a.goal = { kind: 'wander', room: out.id, spot, until: state.simTime + 20_000, seat: '-' };
@@ -345,7 +391,7 @@ function visitAfterCubicle(state: GameState, who: CharId): void {
   if (!v) return;
   // 出たら空いている洗面台で手を洗う・使ったタオルを返却かごへ（ふさがっていればそのまま出る）
   const kind = kindOfRoom(state.actors[who].pos.room) ?? 'toilet';
-  if (!goAmenity(state, who, v, AFTER[kind], 'basin')) leave(state, who);
+  if (!goAmenity(state, who, v, afterOf(state.actors[who].pos.room, kind), 'basin')) leave(state, who);
 }
 
 function tickVisits(state: GameState, dt: number): void {
@@ -367,7 +413,7 @@ function tickVisits(state: GameState, dt: number): void {
     const mine = cubicleOf(state, id);
     // シャワー：個室を探す前に、タオル棚で 1 枚取る。棚の前が 2 人ともふさがっていれば待機候補で少し待つ（待つのは個室と合わせて 2 人まで）。
     // 待てない時は、タオルを取らずに個室へ
-    const before = BEFORE[kindOfRoom(a.pos.room) ?? 'toilet'];
+    const before = beforeOf(a.pos.room, kindOfRoom(a.pos.room) ?? 'toilet');
     if (!mine && v.stage === 'seek' && !v.pre && before.length && !a.step) {
       if (goAmenity(state, id, v, before, 'before')) { moveActor(state, a, dt, speedOf(id)); continue; }
       const occ = occupiedSet(state, a.pos.room, id);
@@ -424,6 +470,7 @@ export function tickToilets(state: GameState, dt: number): void {
 }
 
 /** 洗面台の前（使う位置）のマスか */
-export const basinAt = (x: number, y: number): BasinDef | undefined => BASINS.find((b) => b.at.x === x && b.at.y === y);
+export const basinAt = (x: number, y: number, roomId = 'toilet_male'): BasinDef | undefined => (isPrisonWcRoom(roomId) ? PRISON_BASINS : BASINS).find((b) => b.at.x === x && b.at.y === y);
 /** その部屋の共用の設備（重なりの基準 sortY の確認用） */
-export const amenitiesOf = (roomId: string): BasinDef[] => (isShowerRoom(roomId) ? [TOWEL_SHELF, RETURN_BASKET] : isToiletRoom(roomId) ? BASINS : []);
+export const amenitiesOf = (roomId: string): BasinDef[] =>
+  isPrisonWcRoom(roomId) ? (isShowerRoom(roomId) ? [P_TOWEL[0], P_BASKET[0]] : PRISON_BASINS) : isShowerRoom(roomId) ? [TOWEL_SHELF, RETURN_BASKET] : isToiletRoom(roomId) ? BASINS : [];

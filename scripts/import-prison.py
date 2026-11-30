@@ -1,7 +1,10 @@
 """
 監獄棟 完成素材 v6（FALSE_CROWN_prison_complete_v6、全 11 房＋共用部、2720×1760）を、部屋 prison_cells（共同牢）として取り込む。
 
-    python3 -I scripts/import-prison.py <FALSE_CROWN_prison_complete_v6 のフォルダ>
+    python3 -I scripts/import-prison.py <FALSE_CROWN_prison_complete_v6 のフォルダ> [<FALSE_CROWN_prison_cells_hidden_route_v1 のフォルダ>]
+
+- 2 つ目のフォルダ（監獄の残りの部屋 v1 の隠し通路、2026-11-30）があれば、第零牢への隠し通路が開く絵 5 枚
+  （閉・25%・50%・75%・開、256×256 の同じ画布）を、扉の部品 hidden_wall として足す（h04_open で開く。docs/prison_wc.md）。
 
 - 絵の中身は加工しない。納品の部品は透過の余白が大きい（房の部品は 560×720、案内板などは 2720×1680 の画布）ので、
   透過の外側だけを切り詰め、切った分だけ置く位置をずらす（見た目の位置は納品と同じ。iPhone の画像メモリを抑えるため）。
@@ -67,7 +70,7 @@ def rect_poly(r):
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
     d = sys.argv[1]
     j = json.load(open(os.path.join(d, 'placement.json'), encoding='utf-8'))
@@ -353,6 +356,8 @@ def main():
     r['seatedOffPath'] = True
     r['noWait'] = [{'id': q['id'], 'poly': rect_poly(q['rect'])} for q in j['no_wait_regions']]
     r['hiddenRoute'] = j['hidden_route_candidate']
+    if len(sys.argv) == 3:
+        add_hidden_wall(sys.argv[2], r, pdir)
     r['services'] = j['services']
 
     path = os.path.join(ROOT, 'src', 'data', 'furniture.json')
@@ -369,6 +374,29 @@ def main():
     print('扉のマス', {k: list(v) for k, v in gates.items()})
     print('格子越しの隣り合いでふさいだマス', sorted(blocked_fix))
     print('出入口から行けないので外したマス', sorted(lone))
+
+
+# 隠し通路の絵の描き順：下の壁の前景（WALL_FRONT_DEPTH）より上、下の通路の人（足元 1526 以上）より下。
+# 絵の開口の外は v6 の背景＋外周前景と同じ画素なので、閉じた絵を重ねても見た目は変わらない
+HIDDEN_DEPTH = WALL_FRONT_DEPTH + 1
+
+
+def add_hidden_wall(d, r, pdir):
+    h = json.load(open(os.path.join(d, 'placement.json'), encoding='utf-8'))
+    o = next(x for x in h['objects'] if x['id'] == 'hidden_wall')
+    x, y = o['position']
+    w, hh = o['canvas']
+    frames = []
+    for st in ('closed', 'open_25', 'open_50', 'open_75', 'open'):
+        src = os.path.join(d, o['images'][st])
+        if Image.open(src).size != (w, hh):
+            sys.exit(f'隠し通路の絵の大きさが違います: {st}')
+        shutil.copyfile(src, os.path.join(pdir, f'hidden_wall_{st}.png'))
+        frames.append(f'{PROPS}/hidden_wall_{st}')
+    # 当たり判定は変えない（扉のマスの通行は maps.ts の secret の lock h04_open が決める）。closedPoly は空
+    r['props'].append({'id': 'hidden_wall', 'img': frames[0], 'x': x, 'y': y, 'w': w, 'h': hh, 'depth': HIDDEN_DEPTH,
+                       'door': {'open': frames[-1], 'closed': frames[0], 'initial': 'closed', 'closedPoly': [], 'frames': frames, 'flag': 'h04_open'}})
+    r['hiddenRoute'] = {**r['hiddenRoute'], 'aperture': o['aperture_rect'], 'approach': h['exits'][0]['approach'], 'enabled': True, 'interior_not_produced': False}
 
 
 if __name__ == '__main__':

@@ -1,0 +1,539 @@
+{
+  "room_id": "prison_toilet",
+  "size": [
+    1280,
+    720
+  ],
+  "character_scale": 0.65,
+  "background": "assets/background.png",
+  "coordinates": {
+    "unit": "map_px",
+    "origin": "top_left",
+    "position": "image_top_left",
+    "grid": 64,
+    "standing_cell_anchor": [
+      96,
+      240
+    ],
+    "seated_cell_anchor": [
+      96,
+      180
+    ]
+  },
+  "objects": [
+    {
+      "id": "entry_0",
+      "kind": "portal_door",
+      "position": [
+        304,
+        56
+      ],
+      "canvas": [
+        184,
+        230
+      ],
+      "sort_y": 282,
+      "phase": 250,
+      "collider": [],
+      "images": {
+        "closed": "assets/parts/entry_0_closed.png",
+        "open": "assets/parts/entry_0_open.png"
+      },
+      "collider_closed": [
+        [
+          300,
+          274
+        ],
+        [
+          492,
+          274
+        ],
+        [
+          492,
+          286
+        ],
+        [
+          300,
+          286
+        ]
+      ],
+      "collider_when_open": [],
+      "default_state": "closed",
+      "leads_to": "prison_toilet_male",
+      "inspect_point": [
+        396,
+        374
+      ]
+    },
+    {
+      "id": "entry_1",
+      "kind": "portal_door",
+      "position": [
+        548,
+        56
+      ],
+      "canvas": [
+        184,
+        230
+      ],
+      "sort_y": 282,
+      "phase": 250,
+      "collider": [],
+      "images": {
+        "closed": "assets/parts/entry_1_closed.png",
+        "open": "assets/parts/entry_1_open.png"
+      },
+      "collider_closed": [
+        [
+          544,
+          274
+        ],
+        [
+          736,
+          274
+        ],
+        [
+          736,
+          286
+        ],
+        [
+          544,
+          286
+        ]
+      ],
+      "collider_when_open": [],
+      "default_state": "closed",
+      "leads_to": "prison_cells",
+      "inspect_point": [
+        640,
+        374
+      ]
+    },
+    {
+      "id": "entry_2",
+      "kind": "portal_door",
+      "position": [
+        792,
+        56
+      ],
+      "canvas": [
+        184,
+        230
+      ],
+      "sort_y": 282,
+      "phase": 250,
+      "collider": [],
+      "images": {
+        "closed": "assets/parts/entry_2_closed.png",
+        "open": "assets/parts/entry_2_open.png"
+      },
+      "collider_closed": [
+        [
+          788,
+          274
+        ],
+        [
+          980,
+          274
+        ],
+        [
+          980,
+          286
+        ],
+        [
+          788,
+          286
+        ]
+      ],
+      "collider_when_open": [],
+      "default_state": "closed",
+      "leads_to": "prison_toilet_female",
+      "inspect_point": [
+        884,
+        374
+      ]
+    },
+    {
+      "id": "sign_male",
+      "kind": "sign",
+      "images": {
+        "present": "assets/parts/sign_male_blank.png"
+      },
+      "position": [
+        202,
+        126
+      ],
+      "canvas": [
+        108,
+        36
+      ],
+      "phase": 260,
+      "sort_y": 282,
+      "collider": [],
+      "text_by_game": "男性",
+      "text_anchor": [
+        256,
+        144
+      ],
+      "symbol_by_game": "male",
+      "visibility": "always"
+    },
+    {
+      "id": "sign_female",
+      "kind": "sign",
+      "images": {
+        "present": "assets/parts/sign_female_blank.png"
+      },
+      "position": [
+        1024,
+        126
+      ],
+      "canvas": [
+        108,
+        36
+      ],
+      "phase": 260,
+      "sort_y": 282,
+      "collider": [],
+      "text_by_game": "女性",
+      "text_anchor": [
+        1078,
+        144
+      ],
+      "symbol_by_game": "female",
+      "visibility": "always"
+    },
+    {
+      "id": "sign_service",
+      "kind": "sign",
+      "images": {
+        "present": "assets/parts/sign_service_blank.png"
+      },
+      "position": [
+        586,
+        148
+      ],
+      "canvas": [
+        108,
+        36
+      ],
+      "phase": 260,
+      "sort_y": 282,
+      "collider": [],
+      "text_by_game": "トイレ",
+      "text_anchor": [
+        640,
+        166
+      ],
+      "symbol_by_game": "service",
+      "visibility": "closed_portal_only"
+    },
+    {
+      "id": "lamp_left",
+      "kind": "light",
+      "position": [
+        144,
+        148
+      ],
+      "canvas": [
+        32,
+        84
+      ],
+      "sort_y": 282,
+      "phase": 300,
+      "collider": [],
+      "images": {
+        "on": "assets/parts/lamp_left_on.png",
+        "off": "assets/parts/lamp_left_off.png"
+      },
+      "default_state": "on",
+      "glow": {
+        "image": "assets/glow/lamp_left_glow.png",
+        "position": [
+          60,
+          82
+        ],
+        "blend": "add",
+        "bound_to": "lamp_left",
+        "state": "on"
+      }
+    },
+    {
+      "id": "lamp_right",
+      "kind": "light",
+      "position": [
+        1104,
+        148
+      ],
+      "canvas": [
+        32,
+        84
+      ],
+      "sort_y": 282,
+      "phase": 300,
+      "collider": [],
+      "images": {
+        "on": "assets/parts/lamp_right_on.png",
+        "off": "assets/parts/lamp_right_off.png"
+      },
+      "default_state": "on",
+      "glow": {
+        "image": "assets/glow/lamp_right_glow.png",
+        "position": [
+          1020,
+          82
+        ],
+        "blend": "add",
+        "bound_to": "lamp_right",
+        "state": "on"
+      }
+    }
+  ],
+  "foreground": [],
+  "shadows": [],
+  "glow": [
+    {
+      "image": "assets/glow/lamp_left_glow.png",
+      "position": [
+        60,
+        82
+      ],
+      "blend": "add",
+      "bound_to": "lamp_left",
+      "state": "on"
+    },
+    {
+      "image": "assets/glow/lamp_right_glow.png",
+      "position": [
+        1020,
+        82
+      ],
+      "blend": "add",
+      "bound_to": "lamp_right",
+      "state": "on"
+    }
+  ],
+  "cubicles": [],
+  "seats": [],
+  "walkable": [
+    [
+      [
+        64,
+        282
+      ],
+      [
+        1216,
+        282
+      ],
+      [
+        1216,
+        672
+      ],
+      [
+        64,
+        672
+      ]
+    ]
+  ],
+  "static_colliders": [],
+  "exits": [
+    {
+      "id": "to_male",
+      "edge": "top",
+      "rect": [
+        332,
+        288,
+        128,
+        32
+      ],
+      "approach": [
+        396,
+        374
+      ],
+      "arrival": [
+        396,
+        374
+      ],
+      "arrival_facing": "south",
+      "leads_to": "prison_toilet_male",
+      "destination_entry_id": "from_vestibule",
+      "visual_floor_line": [
+        [
+          300,
+          282
+        ],
+        [
+          492,
+          282
+        ]
+      ],
+      "interaction_transition": true
+    },
+    {
+      "id": "to_prison",
+      "edge": "top",
+      "rect": [
+        576,
+        288,
+        128,
+        32
+      ],
+      "approach": [
+        640,
+        374
+      ],
+      "arrival": [
+        640,
+        374
+      ],
+      "arrival_facing": "south",
+      "leads_to": "prison_cells",
+      "destination_entry_id": "from_toilet",
+      "visual_floor_line": [
+        [
+          544,
+          282
+        ],
+        [
+          736,
+          282
+        ]
+      ],
+      "interaction_transition": true
+    },
+    {
+      "id": "to_female",
+      "edge": "top",
+      "rect": [
+        820,
+        288,
+        128,
+        32
+      ],
+      "approach": [
+        884,
+        374
+      ],
+      "arrival": [
+        884,
+        374
+      ],
+      "arrival_facing": "south",
+      "leads_to": "prison_toilet_female",
+      "destination_entry_id": "from_vestibule",
+      "visual_floor_line": [
+        [
+          788,
+          282
+        ],
+        [
+          980,
+          282
+        ]
+      ],
+      "interaction_transition": true
+    }
+  ],
+  "no_wait_regions": [
+    {
+      "id": "to_male",
+      "rect": [
+        292,
+        282,
+        208,
+        164
+      ]
+    },
+    {
+      "id": "to_prison",
+      "rect": [
+        536,
+        282,
+        208,
+        164
+      ]
+    },
+    {
+      "id": "to_female",
+      "rect": [
+        780,
+        282,
+        208,
+        164
+      ]
+    }
+  ],
+  "waiting": {
+    "candidates": [
+      [
+        224,
+        566
+      ],
+      [
+        1056,
+        566
+      ]
+    ],
+    "max_waiting": 2,
+    "overflow": "leave_and_retry_no_queue_extension"
+  },
+  "basins": [],
+  "interaction": {
+    "optional": true,
+    "mandatory_tasks": false,
+    "gauges": false,
+    "existing_reservation_and_lock_flow": true
+  },
+  "rendering": {
+    "order": "background; additive glow; shadows; inside actors phase100; door150; opaque walls190_200; indicators220; common objects and actors300 by foot_y; exit foreground500",
+    "privacy": "actual_opaque_pixels_not_hidden_flag",
+    "state_pocket": "same physical leaf translated left, masked by masonry"
+  },
+  "validation": {
+    "game_engine": "unverified",
+    "runtime_character_scale": "0.65 confirmed by implementation request 2026-11-30",
+    "offline": "PASS",
+    "grid_foot_points_connected": true,
+    "privacy_closed_pixel_leaks": "not_applicable",
+    "same_canvas_states": true,
+    "not_runtime_verified": true
+  },
+  "grid_reference_points": [
+    {
+      "id": "to_male",
+      "requested": [
+        396,
+        374
+      ],
+      "nearest_free_grid_foot": [
+        416,
+        374
+      ],
+      "connected": true
+    },
+    {
+      "id": "to_prison",
+      "requested": [
+        640,
+        374
+      ],
+      "nearest_free_grid_foot": [
+        608,
+        374
+      ],
+      "connected": true
+    },
+    {
+      "id": "to_female",
+      "requested": [
+        884,
+        374
+      ],
+      "nearest_free_grid_foot": [
+        864,
+        374
+      ],
+      "connected": true
+    }
+  ]
+}

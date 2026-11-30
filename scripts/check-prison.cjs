@@ -2,7 +2,7 @@
 // - ゲームホールの監獄棟の扉から入る → 背景は v6 の 1 枚、旧の共同牢の絵は描かない。人物の大きさ（0.65 倍）
 // - 11 房すべて：扉の外から歩いて入り、寝台に座り、立って外へ出る（画面は切り替わらない）。座った人の描き順
 // - 格子の扉：消灯で持ち主のいる房が閉まる。途中の角度の絵を順に送り、閉じた絵で止まる。閉じている間は入れない。起床で開く
-// - 食卓の奥・手前、会話のベンチに座る。下の出入口：ゲームホール・監獄マッチ会場へ出て戻る。トイレ・シャワーは準備中で通れない
+// - 食卓の奥・手前、会話のベンチに座る。下の出入口：ゲームホール・監獄マッチ会場へ出て戻る。トイレ・シャワーの前室へ出て戻る
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-prison.cjs [写真の保存先]
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
@@ -154,11 +154,14 @@ const R = 'prison_cells';
   await shot('40_exits');
   for (const id of ['to_toilet', 'to_shower']) {
     const r = await door(id, id === 'to_toilet' ? { x: 9, y: 25 } : { x: 32, y: 25 });
-    check(`${id === 'to_toilet' ? 'トイレ' : 'シャワー室'}の扉は準備中で通れない`, !r.ok && r.room === R, JSON.stringify(r));
+    const to = id === 'to_toilet' ? 'prison_toilet' : 'prison_shower';
+    check(`${id === 'to_toilet' ? 'トイレ' : 'シャワー室'}の扉から、監獄棟の${id === 'to_toilet' ? 'トイレ' : 'シャワー'}の前室へ出る（scripts/check-prison-wc.cjs）`, r.ok && r.room === to, JSON.stringify(r));
+    await page.evaluate(([to]) => { const { G, sim, rooms } = window.__fc; const s = G.state; const d = rooms[to].doors.find((x) => x.id === 'to_prison'); s.actors.hero.pos = { room: to, x: d.tiles[0].x, y: d.tiles[0].y, dir: d.dir }; sim.enterDoor(s, s.actors.hero, d); }, [to]);
+    await page.waitForTimeout(1200);
   }
   const h04 = await page.evaluate(() => !!window.__fc.G.state.flags.h04_open);
   const labels = await page.evaluate(() => window.__fc.G.field.marks.filter((m) => m.type === 'Text').map((m) => m.text));
-  check('房の名札 11 と、出入口の名前（トイレ・シャワーは準備中）を出す', labels.filter((t) => /^B\d\d/.test(t)).length === 11 && labels.some((t) => t.includes('トイレ')) && labels.some((t) => t.includes('準備中')) && labels.includes('第零牢') === h04, JSON.stringify(labels) + ` h04_open=${h04}`);
+  check('房の名札 11 と、出入口の名前（トイレ・シャワー）を出す。準備中の扉は無い', labels.filter((t) => /^B\d\d/.test(t)).length === 11 && labels.some((t) => t.includes('トイレ')) && labels.some((t) => t.includes('シャワー')) && !labels.some((t) => t.includes('準備中')) && labels.includes('第零牢') === h04, JSON.stringify(labels) + ` h04_open=${h04}`);
   check('ページのエラーなし', errs.length === 0, errs.join(' / '));
   await browser.close();
   const ng = res.filter((x) => !x).length;
