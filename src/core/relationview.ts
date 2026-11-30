@@ -8,6 +8,7 @@
  * - 他の人どうしの関係は、主人公の知っている情報（actors.hero.knows）から、出所（目撃・本人の発言・噂・公表）と確かさを付けて並べる。
  *   内部の同盟や好意から自動で作らない。
  */
+import { dataText } from '../i18n/data';
 import { t } from '../i18n/i18n';
 import { abilityStep, luckStep, SHOWN_ABILITIES } from '../data/abilities';
 import { displayName, NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
@@ -196,7 +197,7 @@ export function otherRelations(s: GameState, focus?: CharId): OtherRelation[] {
 export function profileLine(s: GameState, id: NpcId): string | null {
   if (!s.flags[`heroMet_${id}`]) return null;
   const def = NPC_BY_ID[id];
-  return t('rv.ageJob', { age: def.age, job: def.job });
+  return t('rv.ageJob', { age: def.age, job: dataText('intro', `job.${def.id}`, def.job) });
 }
 
 /** 表示する段階（会っていなければ null）。画面とテストで共用 */

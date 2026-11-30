@@ -23,6 +23,7 @@ import { CONFIG, scheduleFor, type Difficulty } from '../data/config';
 import { mainOf, prisonOf } from '../core/lineup';
 import guideJson from '../data/match_guide.json';
 import { getLang, LANGS, setLang, t, type Lang } from '../i18n/i18n';
+import { jobText } from '../i18n/data';
 import { CATALOG, isImplemented, MATCHES } from '../matches/registry';
 import { TIEBREAK } from '../matches/tiebreak';
 import { hasGuide, reviewVoiced, tutorialScreen } from './tutorial';
@@ -436,7 +437,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
           h('div', { class: 'col grow', style: 'gap:6px' },
             h('div', { class: 'gold', style: 'font-size:1.2em' }, s.hero.name),
             h('div', null, `DAY ${s.day}　${phaseName(s.phase)}`),
-            h('div', null, t('status.today', { name: main?.name ?? '', n: sch.prison })),
+            h('div', null, t('status.today', { name: MATCHES[mainOf(s, s.day)]?.name || main?.name || '', n: sch.prison })),
             h('div', { class: 'dim small' }, t('status.rule')),
           ),
         ),
@@ -479,7 +480,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
         const lines = (list: typeof about, cls: string, label: string) => list.slice(-3).map((x) => h('div', { class: 'small rel-line' }, h('span', { class: `tag ${cls}` }, label), ' ', x.info.text));
         return h('div', { class: 'entry row', style: 'gap:12px;align-items:flex-start' }, h('div', { class: 'col', style: 'gap:6px;align-items:center' }, face(id), abilityButton(id)), gaugeEl,
           h('div', { class: 'col grow', style: 'gap:2px' },
-            h('div', null, h('b', null, def.name), '　', h('span', { class: 'dim small' }, met ? `${def.age}${t('people.age')}・${def.job}` : t('people.unmet')),
+            h('div', null, h('b', null, def.name), '　', h('span', { class: 'dim small' }, met ? `${def.age}${t('people.age')}・${jobText(def.id, def.job)}` : t('people.unmet')),
               a.alive ? (a.house ? h('span', { class: `tag ${a.house === 'living' ? 'living' : ''}` }, t(a.house === 'prison' ? 'house.prison' : 'house.living')) : null) : h('span', { class: 'tag' }, t('people.out', { day: a.eliminatedDay ?? 0 }))),
             met ? h('div', { class: 'small' }, def.profile) : null,
             s.flags[`introHeard_${id}`] ? introRow(id) : null,
@@ -820,7 +821,7 @@ export function boardScreen(): Promise<void> {
   const sch = scheduleFor(s.day);
   const main = CATALOG.find((c) => c.id === mainOf(s, s.day));
   return alertDialog(t('board.title'), h('div', { class: 'col', style: 'gap:6px' }, [
-    h('div', { class: 'entry' }, t('board.today', { day: s.day, name: main?.name ?? '', n: sch.prison })),
+    h('div', { class: 'entry' }, t('board.today', { day: s.day, name: MATCHES[mainOf(s, s.day)]?.name || main?.name || '', n: sch.prison })),
     h('div', { class: 'entry' }, t('board.alive'), '：', Object.values(s.actors).filter((a) => a.alive).map((a) => shortName(s, a.id)).join('、')),
     ...boardTexts(s).reverse().map((b) => h('div', { class: 'entry small' }, b.text)),
   ]), t('common.close'), false);

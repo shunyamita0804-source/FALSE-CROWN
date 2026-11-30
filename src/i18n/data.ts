@@ -26,3 +26,6 @@ export function dataText(table: string, key: string, ja: string): string {
 
 /** ストーリーの 1 行（出来事の id と行の番号で引く） */
 export const storyText = (eventId: string, i: number, ja: string): string => dataText('story', `${eventId}.${i}`, ja);
+
+/** 人物の職業（自己紹介・会話の名札・人物メモ） */
+export const jobText = (id: string, ja: string): string => dataText('intro', `job.${id}`, ja);

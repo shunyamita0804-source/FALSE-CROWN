@@ -16,8 +16,12 @@ import { placeHome, placeIn } from '../world/sim';
 import { releaseSeat } from '../world/seats';
 import { lineSpot } from '../world/lineup';
 import { mainOf, prisonOf } from './lineup';
+import { MATCHES } from '../matches/registry';
 import { aliveIds, fact, log, nameOf, publish, rel, transfer } from './state';
 import type { DayRecord, GameState } from './types';
+
+/** 記録に書く競技の名前：旧競技は番号（M02 など）、新しい競技（アセンブルパズル・クラウン・ゲートなど）は名前 */
+const matchLabel = (id: string): string => (/^[mph]\d\d$/.test(id) ? id.toUpperCase() : MATCHES[id]?.name ?? id.toUpperCase());
 
 /** その日のメインマッチ（大会の始めに決めた割り当て。古いセーブは日程表のまま） */
 export function mainMatchId(state: GameState, day: number): string {
@@ -66,7 +70,7 @@ export function applyMainResult(state: GameState, ranking: CharId[], scores: Par
     value: 0,
     tags: ['result', 'main'],
   });
-  state.board.push({ day: state.day, text: nPrison ? t('tr.boardMain', { day: state.day, match: mainOf(state, state.day).toUpperCase() }) + t('tr.prisonLabel') + prison.map((id) => nameOf(state, id)).join(t('tr.listSep')) : `DAY${state.day} 決勝「${mainOf(state, state.day).toUpperCase()}」　優勝：${nameOf(state, ranking[0])}` });
+  state.board.push({ day: state.day, text: nPrison ? t('tr.boardMain', { day: state.day, match: matchLabel(mainOf(state, state.day)) }) + t('tr.prisonLabel') + prison.map((id) => nameOf(state, id)).join(t('tr.listSep')) : `DAY${state.day} 決勝「${mainOf(state, state.day).toUpperCase()}」　優勝：${nameOf(state, ranking[0])}` });
   fact(state, 'main_result', ranking, `DAY${state.day} メイン結果`, { ranking, scores });
   return { living, prison, rewards, balances };
 }
