@@ -474,7 +474,11 @@ def meeting(d, out):
     npc = rc['npc']
     if not npc['sprite'].startswith('public/assets/') or not npc['sprite'].endswith('.png'):
         sys.exit('受付係の絵の場所が違う')
-    r['staff'] = [{'id': npc['id'], 'img': npc['sprite'][len('public/assets/'):-4], 'feet': [npc['render_feet']['x'], npc['render_feet']['y']],
+    # 受付係の専用の絵（2026-11-30）が届いたので、納品の sprite（host_observer の流用）の代わりに使う
+    img = npc['sprite'][len('public/assets/'):-4]
+    if os.path.exists('public/assets/characters/reception_clerk/stand@2x.png'):
+        img = 'characters/reception_clerk/stand'
+    r['staff'] = [{'id': npc['id'], 'img': img, 'feet': [npc['render_feet']['x'], npc['render_feet']['y']],
                    'depth': npc['z_override'], 'facing': FACING_EN[npc['facing']]}]
     r['board'] = dict((k, rc['display']['screen'][k]) for k in ('x', 'y', 'width', 'height'))
     r['status'] = dict((k, rc['display']['status'][k]) for k in ('x', 'y', 'width', 'height'))
