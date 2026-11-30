@@ -39,6 +39,7 @@ import { renderItems } from './items';
 import { hasOddNotes, renderOddTab } from './backgames';
 import { isLegacyLayout } from '../story/backgames';
 import { playVoice, resetVoiceHistory, voiceClip } from '../audio/voice';
+import { readMs } from './voicetut';
 import { introLine } from '../core/introduction';
 import { bgUrl, bust, day12, day12Url, emblemUrl, face, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
 import { alertDialog, append, button, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
@@ -149,6 +150,9 @@ export function newGameScreen(): Promise<{ gender: 'm' | 'f'; name: string; diff
 
 // ---------------- 物語・台詞 ----------------
 
+/** 声の付いた台詞：声が終わってから自動で次へ進むまでの間（ミリ秒） */
+const STORY_AFTER_VOICE_MS = 900;
+
 function speakerName(s: GameState | null, sp: string): string {
   if (sp === 'narrator') return '';
   if (sp === 'host_observer' || sp === 'host') return t('name.host');
@@ -157,21 +161,58 @@ function speakerName(s: GameState | null, sp: string): string {
   return sp;
 }
 
-/** 台詞を順に表示する。スキップは演出だけを飛ばす（フラグや結果には影響しない） */
+/**
+ * 台詞を順に表示する。スキップは演出だけを飛ばす（フラグや結果には影響しない）。
+ * 声の付いた台詞（line.voice）の決まり（2026-11-30 本人の指摘「タップしても声が流れ続けて止まる」。自己紹介と同じ）：
+ * - 声はその台詞を出した時に鳴らし始め、次の台詞・スキップ・閉じる時に必ず止める（次の画面へ声を持ち越さない）。
+ * - 声の途中でタップすると、声を止めて次へ進む。
+ * - タップしなければ、声が終わって少し置いてから自動で次へ進む（鳴らせない時は字幕を読む長さだけ待つ）。
+ */
 export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
   return new Promise((resolve) => {
     let layer: Layer;
     let i = 0;
+    let closed = false;
+    let timer = 0;
+    let voiced = false;
     const s = G.state;
     const portrait = h('div', { class: 'bust dlg-portrait right' });
     const name = h('div', { class: 'dlg-name' });
     const text = h('div', { class: 'dlg-text' });
+    const hush = () => {
+      clearTimeout(timer);
+      if (voiced) Sound.stopVoice();
+      voiced = false;
+    };
     const done = () => {
+      if (closed) return;
+      closed = true;
+      hush();
       closeLayer(layer);
       resolve();
     };
+    const speak = (l: StoryLine) => {
+      if (!l.voice) return;
+      const mine = i;
+      const hold = (ms: number) => { timer = window.setTimeout(() => { if (!closed && i === mine) next(true); }, ms); };
+      let started = false;
+      voiced = true;
+      // 見張り：読み込みが遅い、端末の音が途中で止まった時も、台詞のまま止まらないようにする
+      hold(readMs(l.text) + 5000);
+      Sound.voice(l.voice.url, l.voice.gain ?? 1, {
+        duck: true,
+        onStart: (sec) => { started = true; clearTimeout(timer); hold(sec * 1000 + STORY_AFTER_VOICE_MS + 1500); },
+        onEnd: () => {
+          if (closed || i !== mine) return;
+          voiced = false;
+          clearTimeout(timer);
+          hold(started ? STORY_AFTER_VOICE_MS : readMs(l.text));
+        },
+      });
+    };
     const show = () => {
+      hush();
       const l = lines[i];
       const who = speakerName(s, l.speaker);
       const hasPortrait = l.speaker !== 'narrator' && (l.speaker === 'host_observer' || l.speaker === 'hero' || l.speaker in NPC_BY_ID);
@@ -181,18 +222,20 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       name.textContent = who;
       text.className = `dlg-text${l.speaker === 'narrator' ? ' narration' : ''}`;
       setRichText(text, l.text);
+      speak(l);
     };
-    const next = () => {
-      Sound.se('click');
+    const next = (auto = false) => {
+      if (closed) return;
+      if (!auto) Sound.se('click');
       i += 1;
       if (i >= lines.length) done();
       else show();
     };
-    const box = h('div', { class: 'dlg-box', onclick: next, 'data-focus': '', tabIndex: 0 }, name, text, h('div', { class: 'dlg-next' }, '▼'));
+    const box = h('div', { class: 'dlg-box', onclick: () => next(), 'data-focus': '', tabIndex: 0 }, name, text, h('div', { class: 'dlg-next' }, '▼'));
     const bg = opts.bg ? bgUrl(opts.bg) : null;
     const el = h('div', { class: `overlay ${bg ? 'solid story-bg' : G.fieldVisible ? 'clear' : 'solid'} dlg-screen`, style: bg ? `background-image:url("${bg}")` : '' }, portrait, box, lines.length > 1 ? h('div', { class: 'dlg-skip' }, button(t('common.skip'), done, { small: true, kind: 'ghost' })) : null);
     show();
-    layer = openLayer(el, { pausesClock: true, name: 'story', onCancel: next, onKey: (k) => (k === 'a' ? (next(), true) : false) });
+    layer = openLayer(el, { pausesClock: true, name: 'story', onCancel: () => next(), onKey: (k) => (k === 'a' ? (next(), true) : false) });
   });
 }
 
