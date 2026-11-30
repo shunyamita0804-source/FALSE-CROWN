@@ -18573,6 +18573,455 @@
      ]
     ]
    ]
+  },
+  "living_hallway": {
+   "bg": "maps/3f/living_hallway",
+   "props": [
+    {
+     "id": "private_room_01",
+     "x": 487,
+     "y": 136,
+     "w": 146,
+     "h": 168,
+     "img": "props/corridor/private_room_01_closed",
+     "depth": 308,
+     "door": {
+      "open": "props/corridor/private_room_01_open",
+      "closed": "props/corridor/private_room_01_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "room0"
+     }
+    },
+    {
+     "id": "private_room_02",
+     "x": 750,
+     "y": 136,
+     "w": 146,
+     "h": 168,
+     "img": "props/corridor/private_room_02_closed",
+     "depth": 308,
+     "door": {
+      "open": "props/corridor/private_room_02_open",
+      "closed": "props/corridor/private_room_02_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "room1"
+     }
+    },
+    {
+     "id": "private_room_03",
+     "x": 1011,
+     "y": 136,
+     "w": 146,
+     "h": 168,
+     "img": "props/corridor/private_room_03_closed",
+     "depth": 308,
+     "door": {
+      "open": "props/corridor/private_room_03_open",
+      "closed": "props/corridor/private_room_03_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "room2"
+     }
+    },
+    {
+     "id": "private_room_04",
+     "x": 1267,
+     "y": 136,
+     "w": 146,
+     "h": 168,
+     "img": "props/corridor/private_room_04_closed",
+     "depth": 308,
+     "door": {
+      "open": "props/corridor/private_room_04_open",
+      "closed": "props/corridor/private_room_04_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "room3"
+     }
+    },
+    {
+     "id": "private_room_05",
+     "x": 1526,
+     "y": 136,
+     "w": 146,
+     "h": 168,
+     "img": "props/corridor/private_room_05_closed",
+     "depth": 308,
+     "door": {
+      "open": "props/corridor/private_room_05_open",
+      "closed": "props/corridor/private_room_05_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "room4"
+     }
+    },
+    {
+     "id": "private_room_06",
+     "x": 1782,
+     "y": 136,
+     "w": 145,
+     "h": 168,
+     "img": "props/corridor/private_room_06_closed",
+     "depth": 308,
+     "door": {
+      "open": "props/corridor/private_room_06_open",
+      "closed": "props/corridor/private_room_06_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "room5"
+     }
+    },
+    {
+     "id": "private_room_07",
+     "x": 126,
+     "y": 759,
+     "w": 131,
+     "h": 161,
+     "img": "props/corridor/private_room_07_closed",
+     "depth": 924,
+     "door": {
+      "open": "props/corridor/private_room_07_open",
+      "closed": "props/corridor/private_room_07_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "room6"
+     }
+    },
+    {
+     "id": "private_room_08",
+     "x": 346,
+     "y": 759,
+     "w": 130,
+     "h": 161,
+     "img": "props/corridor/private_room_08_closed",
+     "depth": 924,
+     "door": {
+      "open": "props/corridor/private_room_08_open",
+      "closed": "props/corridor/private_room_08_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "room7"
+     }
+    },
+    {
+     "id": "private_room_09",
+     "x": 563,
+     "y": 759,
+     "w": 129,
+     "h": 161,
+     "img": "props/corridor/private_room_09_closed",
+     "depth": 924,
+     "door": {
+      "open": "props/corridor/private_room_09_open",
+      "closed": "props/corridor/private_room_09_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "room8"
+     }
+    },
+    {
+     "id": "private_room_10",
+     "x": 1346,
+     "y": 759,
+     "w": 133,
+     "h": 161,
+     "img": "props/corridor/private_room_10_closed",
+     "depth": 924,
+     "door": {
+      "open": "props/corridor/private_room_10_open",
+      "closed": "props/corridor/private_room_10_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "room9"
+     }
+    },
+    {
+     "id": "private_room_11",
+     "x": 1571,
+     "y": 759,
+     "w": 132,
+     "h": 161,
+     "img": "props/corridor/private_room_11_closed",
+     "depth": 924,
+     "door": {
+      "open": "props/corridor/private_room_11_open",
+      "closed": "props/corridor/private_room_11_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "room10"
+     }
+    },
+    {
+     "id": "private_room_12",
+     "x": 1795,
+     "y": 759,
+     "w": 132,
+     "h": 161,
+     "img": "props/corridor/private_room_12_closed",
+     "depth": 924,
+     "door": {
+      "open": "props/corridor/private_room_12_open",
+      "closed": "props/corridor/private_room_12_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "room11"
+     }
+    },
+    {
+     "id": "flower_table",
+     "x": 240,
+     "y": 413,
+     "w": 128,
+     "h": 103,
+     "img": "props/corridor/flower_table",
+     "depth": 516
+    },
+    {
+     "id": "flower_vase",
+     "x": 258,
+     "y": 366,
+     "w": 84,
+     "h": 90,
+     "img": "props/corridor/flower_vase",
+     "depth": 518
+    },
+    {
+     "id": "console_table",
+     "x": 151,
+     "y": 262,
+     "w": 164,
+     "h": 102,
+     "img": "props/corridor/console_table",
+     "depth": 364
+    },
+    {
+     "id": "landscape_art",
+     "x": 132,
+     "y": 110,
+     "w": 153,
+     "h": 142,
+     "img": "props/corridor/landscape_art",
+     "depth": 252
+    },
+    {
+     "id": "console_books",
+     "x": 173,
+     "y": 267,
+     "w": 44,
+     "h": 33,
+     "img": "props/corridor/console_books",
+     "depth": 365
+    },
+    {
+     "id": "console_clock",
+     "x": 245,
+     "y": 225,
+     "w": 37,
+     "h": 51,
+     "img": "props/corridor/console_clock",
+     "depth": 366
+    },
+    {
+     "id": "plant_left",
+     "x": 68,
+     "y": 225,
+     "w": 92,
+     "h": 163,
+     "img": "props/corridor/potted_plant",
+     "depth": 388
+    },
+    {
+     "id": "plant_portal_left",
+     "x": 687,
+     "y": 909,
+     "w": 92,
+     "h": 163,
+     "img": "props/corridor/potted_plant",
+     "depth": 1072
+    },
+    {
+     "id": "plant_portal_right",
+     "x": 1234,
+     "y": 909,
+     "w": 92,
+     "h": 163,
+     "img": "props/corridor/potted_plant",
+     "depth": 1072
+    }
+   ],
+   "seats": [],
+   "colliders": [
+    {
+     "id": "flower_table",
+     "poly": [
+      [
+       263,
+       478
+      ],
+      [
+       344,
+       478
+      ],
+      [
+       344,
+       518
+      ],
+      [
+       263,
+       518
+      ]
+     ]
+    },
+    {
+     "id": "console_table",
+     "poly": [
+      [
+       161,
+       345
+      ],
+      [
+       305,
+       345
+      ],
+      [
+       305,
+       370
+      ],
+      [
+       161,
+       370
+      ]
+     ]
+    },
+    {
+     "id": "plant_left",
+     "poly": [
+      [
+       91,
+       353
+      ],
+      [
+       138,
+       353
+      ],
+      [
+       138,
+       389
+      ],
+      [
+       91,
+       389
+      ]
+     ]
+    },
+    {
+     "id": "plant_portal_left",
+     "poly": [
+      [
+       710,
+       1037
+      ],
+      [
+       757,
+       1037
+      ],
+      [
+       757,
+       1073
+      ],
+      [
+       710,
+       1073
+      ]
+     ]
+    },
+    {
+     "id": "plant_portal_right",
+     "poly": [
+      [
+       1257,
+       1037
+      ],
+      [
+       1304,
+       1037
+      ],
+      [
+       1304,
+       1073
+      ],
+      [
+       1257,
+       1073
+      ]
+     ]
+    }
+   ],
+   "cells": [],
+   "anchors": [],
+   "exits": [
+    {
+     "id": "to_lounge",
+     "poly": [
+      [
+       817,
+       1035
+      ],
+      [
+       1219,
+       1035
+      ],
+      [
+       1219,
+       1152
+      ],
+      [
+       817,
+       1152
+      ]
+     ]
+    }
+   ],
+   "walkable": [
+    [
+     [
+      80,
+      309
+     ],
+     [
+      1965,
+      309
+     ],
+     [
+      1965,
+      646
+     ],
+     [
+      80,
+      646
+     ]
+    ],
+    [
+     [
+      815,
+      626
+     ],
+     [
+      1220,
+      626
+     ],
+     [
+      1220,
+      1152
+     ],
+     [
+      815,
+      1152
+     ]
+    ]
+   ]
   }
  }
 }
