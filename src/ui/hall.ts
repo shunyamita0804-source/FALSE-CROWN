@@ -148,7 +148,15 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
         : h('div', { class: 'dim' }, t('hall.recNone'));
       await choose(t('hall.rec'), h('div', null, h('div', { class: 'dim small', style: 'margin-bottom:6px' }, t('hall.recNote')), body), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true });
     };
-    const el = h('div', { class: `strat-panel hud-box hall-panel${hooks.screenPrimary ? ' pick-first' : ''}` }, h('div', { class: 'strat-head' }, h('span', null, t('hall.title')), titleEl, timeEl, pickEl, menuBtn, recBtn, screenBtn, ready), gauge, note, waitsEl);
+    // 上の帯は 1 行の細いバー（本人の指摘 2026-11-30：大きな板がずっとホールを隠していた、「門を選ぶ」が切れていた）。
+    // 時計・自分の選択・主な操作だけを帯に置き、案内は帯の下に小さく出す。届いた案内は数秒の通知にして消す（催促と「話したそう」は残す）
+    const toastEl = h('div', { class: 'hall-toast' });
+    const bar = h('div', { class: 'hud-box hall-bar' }, h('div', { class: 'hall-clock' }, titleEl, timeEl), pickEl, h('div', { class: 'hall-acts' }, menuBtn, recBtn, screenBtn, ready), gauge);
+    const el = h('div', { class: `strat-panel hall-panel${hooks.screenPrimary ? ' pick-first' : ''}` }, bar, h('div', { class: 'hall-under' }, note, toastEl, waitsEl));
+    /** 一度出した案内（同じ文は二度通知しない） */
+    const shown = new Set<string>();
+    const toastQueue: string[] = [];
+    let toastUntil = 0;
 
     const render = () => {
       titleEl.textContent = hooks.title();
@@ -159,7 +167,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       countdownSe('hall', left);
       (gauge.firstChild as HTMLElement).style.width = `${opts.total > 0 ? Math.max(0, Math.min(1, left / opts.total)) * 100 : 0}%`;
       const isReady = !!hooks.isReady?.();
-      (ready.firstChild as HTMLElement).textContent = t(isReady ? 'hall.unready' : 'hall.ready');
+      (ready.firstChild as HTMLElement).textContent = t(isReady ? 'hall.unreadyBar' : 'hall.ready');
       if (!hooks.screenPrimary) {
         ready.classList.toggle('btn-primary', !isReady);
         ready.classList.toggle('btn-secondary', isReady);
@@ -174,7 +182,14 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       clear(note);
       if (urge) note.append(h('div', { class: 'hall-urge' }, urge));
       if (isReady) note.append(h('div', { class: 'hall-wait' }, t('hall.waiting', { n: hooks.waitingFor?.() ?? 0 })));
-      for (const l of hooks.notes(waiting).slice(0, (isReady ? 2 : 3) - (urge ? 1 : 0))) note.append(h('div', null, l));
+      for (const l of hooks.notes(waiting)) if (!shown.has(l)) { shown.add(l); toastQueue.push(l); }
+      const now = performance.now();
+      if (now >= toastUntil) {
+        const next = toastQueue.shift();
+        toastEl.textContent = next ?? '';
+        toastEl.classList.toggle('on', !!next);
+        if (next) toastUntil = now + TOAST_MS;
+      }
       // 意味を失った呼びかけは消す（届け終えた・脱落した）。同じ人は 1 つだけ
       for (let i = waiting.length - 1; i >= 0; i--) if (!s.actors[waiting[i]]?.alive || (hooks.wants && !hooks.wants(waiting[i]))) waiting.splice(i, 1);
       // 並びが変わった時だけ作り直す（押している最中に作り直すと、押した指が外れる）
@@ -239,6 +254,9 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     };
   });
 }
+
+/** 帯の下の案内の通知を出しておく時間 */
+const TOAST_MS = 4500;
 
 /** 主人公から n マス以内か */
 export function nearHero(id: CharId, n = 1): boolean {
