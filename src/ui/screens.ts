@@ -15,6 +15,8 @@ import { activeDeals, nameOf, shortName } from '../core/state';
 import { dueText, requestLabel, requests } from '../core/bonds';
 import { noticeButton, updateNoticeBadge } from './notices';
 import { boardTexts } from '../core/rescue';
+import { dayResults } from '../core/selfrecord';
+import { renderFloorPlan, resetFloorPlan } from './floorplan';
 import type { GameState } from '../core/types';
 import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
 import { CONFIG, scheduleFor, type Difficulty } from '../data/config';
@@ -29,9 +31,7 @@ import { VOICED } from './voiceguides';
 import { announce } from '../audio/announce';
 import { describeDeal } from '../npc/negotiation';
 import { deleteSave, exportSave, hasSave, importSave, saveMeta } from '../save/save';
-import { canEnter } from '../world/access';
-import { furnitureOf } from '../world/furniture';
-import { ROOMS, isPendingLock, isRetired } from '../world/maps';
+import { ROOMS } from '../world/maps';
 import { ceremonyScreen } from './ceremony';
 import { openRelationDetail, renderRelations } from './relations';
 import { renderSelfRecord } from './abilitychart';
@@ -303,7 +303,7 @@ export function hudLog(text: string): void {
 
 // ---------------- 手帳（メニュー） ----------------
 
-type Tab = 'status' | 'record' | 'items' | 'relations' | 'people' | 'deals' | 'info' | 'odd' | 'files' | 'history' | 'rules' | 'map' | 'system';
+type Tab = 'status' | 'record' | 'items' | 'relations' | 'allies' | 'relmap' | 'others' | 'people' | 'deals' | 'info' | 'odd' | 'files' | 'history' | 'rules' | 'map' | 'system';
 
 
 /**
@@ -312,14 +312,18 @@ type Tab = 'status' | 'record' | 'items' | 'relations' | 'people' | 'deals' | 'i
  */
 type Group = 'match' | 'people' | 'promise' | 'map' | 'system';
 const GROUP_ICONS: Record<Group, string> = { match: 'rank', people: 'alliance', promise: 'contract', map: 'map', system: 'settings' };
-const groupOf = (tab: Tab): Group => (['status', 'record', 'history', 'rules'].includes(tab) ? 'match' : ['relations', 'people', 'info'].includes(tab) ? 'people' : ['deals', 'items', 'odd', 'files'].includes(tab) ? 'promise' : tab === 'map' ? 'map' : 'system');
+const groupOf = (tab: Tab): Group => (['status', 'record', 'history', 'rules'].includes(tab) ? 'match' : ['relations', 'allies', 'relmap', 'others', 'people', 'info'].includes(tab) ? 'people' : ['deals', 'items', 'odd', 'files'].includes(tab) ? 'promise' : tab === 'map' ? 'map' : 'system');
 /** 欄ごとに最後に開いていた中身（閉じても次に同じ所を開く） */
 const lastSub: Partial<Record<Group, Tab>> = {};
+/** 大会の記録で見ている日（未選択なら今日） */
+let historyDay: number | null = null;
 
 export function openMenu(initial: Tab = 'status'): void {
   const s = G.state;
   if (!s) return;
   Sound.se('bookOpen');
+  historyDay = null;
+  resetFloorPlan();
   let tab: Tab = initial;
   let layer: Layer;
   const body = h('div', { class: 'scroll grow' });
@@ -336,7 +340,7 @@ export function openMenu(initial: Tab = 'status'): void {
     const hasOdd = !isLegacyLayout(s) && hasOddNotes(s);
     switch (g) {
       case 'match': return ['status', 'record', 'history', 'rules'];
-      case 'people': return ['relations', 'people', 'info'];
+      case 'people': return ['relations', 'allies', 'relmap', 'others', 'people', 'info'];
       case 'promise': return ['deals', 'items', ...(hasOdd ? ['odd' as Tab] : []), ...(hasFiles ? ['files' as Tab] : [])];
       case 'map': return ['map'];
       case 'system': return ['system'];
@@ -353,12 +357,20 @@ export function openMenu(initial: Tab = 'status'): void {
     tabs.append(h('div', { class: 'spacer' }), h('button', { class: `tab tab-gear${cur === 'system' ? ' on' : ''}`, type: 'button', 'aria-label': t('menu.system'), title: t('menu.system'), onclick: () => { tab = 'system'; Sound.se('page'); render(); } }, icon(GROUP_ICONS.system)));
     const list = subTabs(cur);
     if (list.length > 1) for (const k of list) subs.append(h('button', { class: `nb-sub${tab === k ? ' on' : ''}`, type: 'button', 'aria-pressed': String(tab === k), onclick: () => { tab = k; Sound.se('page'); render(); } }, t(`menu.${k}`)));
-    subs.style.display = list.length > 1 ? '' : 'none';
     clear(body);
     append(body, renderTab(s, tab, close, render));
+    // 説明文は「？」を押した時だけ出す（一覧を広く見せる。本人の要望 2026-11-30）
+    const notes = [...body.querySelectorAll<HTMLElement>('.nb-note')];
+    for (const n of notes) n.classList.toggle('open', helpOpen);
+    if (notes.length) subs.append(h('div', { class: 'spacer' }), h('button', { class: `nb-sub nb-help${helpOpen ? ' on' : ''}`, type: 'button', 'aria-pressed': String(helpOpen), 'aria-label': t('nb.help'), onclick: () => { helpOpen = !helpOpen; Sound.se('page'); render(); } }, '？'));
+    subs.style.display = list.length > 1 || notes.length ? '' : 'none';
   };
+  let helpOpen = false;
   render();
-  const el = h('div', { class: 'overlay' }, h('div', { class: 'panel book' }, h('div', { class: 'panel-title row' }, icon('notebook'), t('menu.title'), h('div', { class: 'spacer' }), button([icon('close'), t('common.close')], close, { small: true, kind: 'ghost' })), h('div', { class: 'panel-body col', style: 'gap:10px' }, tabs, subs, body)));
+  // 上の段は 1 段（手帳の印・4 つの欄・歯車・閉じる）。題名の段をなくして一覧を広くする
+  const closeBtn = button([icon('close'), t('common.close')], close, { small: true, kind: 'ghost', cls: 'nb-close' });
+  closeBtn.setAttribute('aria-label', t('common.close'));
+  const el = h('div', { class: 'overlay' }, h('div', { class: 'panel book nb-compact' }, h('div', { class: 'panel-body col', style: 'gap:6px' }, h('div', { class: 'nb-top' }, h('span', { class: 'nb-mark', 'aria-hidden': 'true' }, icon('notebook')), tabs, closeBtn), subs, body)));
   layer = openLayer(el, { pausesClock: true, onCancel: close, name: 'menu' });
 }
 
@@ -394,11 +406,17 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
     case 'items':
       return renderItems(s);
     case 'relations':
-      return renderRelations(s, rerender);
+      return renderRelations(s, rerender, 'mine');
+    case 'allies':
+      return renderRelations(s, rerender, 'allies');
+    case 'relmap':
+      return renderRelations(s, rerender, 'map');
+    case 'others':
+      return renderRelations(s, rerender, 'others');
     case 'people': {
       // 人物を選ぶと、能力の目安（チャート）と約束の詳細を開く（関係一覧の人物詳細と同じ画面）
       const abilityButton = (id: NpcId) => button([icon('rank'), t('people.ability')], () => { Sound.se('page'); openRelationDetail(s, id); }, { small: true, cls: 'pp-ability' });
-      return [h('div', { class: 'dim small' }, t('people.note')), ...NPC_IDS.map((id) => {
+      return [h('div', { class: 'dim small nb-note' }, t('people.note')), ...NPC_IDS.map((id) => {
         const a = s.actors[id];
         const def = NPC_BY_ID[id];
         const met = !!s.flags[`heroMet_${id}`];
@@ -453,18 +471,31 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
     case 'info': {
       const list = Object.entries(hero.knows).map(([id, k]) => ({ info: s.infos[id], k })).filter((x) => x.info && x.info.kind !== 'result').sort((a, b) => b.k.day - a.k.day);
       if (!list.length) return [h('div', { class: 'dim' }, t('info.none'))];
-      return [h('div', { class: 'dim small' }, t('info.note')), ...list.map(({ info, k }) => h('div', { class: 'entry' },
+      return [h('div', { class: 'dim small nb-note' }, t('info.note')), ...list.map(({ info, k }) => h('div', { class: 'entry' },
         h('span', { class: `tag ${k.from === 'self' || k.from === 'public' ? 'fact' : ''}` }, k.from === 'self' ? t('info.self') : k.from === 'public' ? t('info.public') : t('info.heard', { name: shortName(s, k.from) })),
         ' ', `DAY${k.day}　`, info.text))];
     }
     case 'history': {
-      const out: Child[] = [];
-      for (const b of boardTexts(s).reverse()) out.push(h('div', { class: 'entry' }, b.text));
-      for (const r of s.history.slice().reverse()) {
-        out.push(h('div', { class: 'entry' }, h('b', { class: 'gold' }, `DAY ${r.day}`), h('div', { class: 'small' }, t('history.main'), '：', r.mainRanking.map((id, i) => `${i + 1}.${shortName(s, id)}(${r.mainScores[id] ?? 0})`).join('　')),
-          r.prisonRanking.length ? h('div', { class: 'small' }, t('history.prison'), '：', r.prisonRanking.map((id, i) => `${i + 1}.${shortName(s, id)}(${r.prisonScores[id] ?? 0})`).join('　')) : null));
-      }
-      return out.length ? out : [h('div', { class: 'dim' }, t('history.none'))];
+      // 大会の記録：日ごとに、出た競技の順位・報酬・その日の記録（本人の要望 2026-11-30：DAY1・DAY2 の成績やログを見たい）
+      const days = dayResults(s);
+      const pick = Math.min(Math.max(1, historyDay ?? s.day), s.day);
+      const pills = h('div', { class: 'hs-days' }, ...days.map((d) => h('button', { class: `nb-sub${d.day === pick ? ' on' : ''}`, type: 'button', 'aria-pressed': String(d.day === pick), onclick: () => { historyDay = d.day; Sound.se('page'); rerender(); } }, `DAY ${d.day}`)));
+      const d = days.find((x) => x.day === pick);
+      if (!d) return [h('div', { class: 'dim' }, t('history.none'))];
+      const nm = (id: string) => (id === 'hero' ? t('pf.you') : shortName(s, id as CharId));
+      const games = d.games.map((g) => h('div', { class: `hs-game ${g.kind}` },
+        h('div', { class: 'hs-ghead' }, h('span', { class: 'tag' }, t(`history.k.${g.kind}`)), h('b', null, MATCHES[g.id]?.name ?? g.id.toUpperCase()),
+          h('span', { class: 'hs-rank' }, g.rank ? t('history.rank', { n: g.rank, of: g.of }) : t('history.notIn'))),
+        h('div', { class: 'hs-list' }, ...g.ranking.map((id, i) => h('span', { class: `hs-p${id === 'hero' ? ' me' : ''}` }, h('i', null, String(i + 1)), face(id as CharId, 'sm'), nm(id), g.scores?.[id] !== undefined ? h('small', { class: 'dim' }, ` ${g.scores[id]}`) : null)))));
+      const extra: Child[] = [];
+      if (d.reward !== null) extra.push(h('div', { class: 'small' }, t('history.reward', { n: d.reward })));
+      if (d.eliminated.length) extra.push(h('div', { class: 'small' }, t('history.out', { names: d.eliminated.map(nm).join('・') })));
+      const board = boardTexts(s).filter((b) => b.day === pick);
+      return [pills,
+        ...(games.length ? games : [h('div', { class: 'dim small' }, t('history.noGames'))]),
+        ...extra,
+        h('h4', { class: 'gold' }, t('history.logTitle')),
+        ...(d.log.length || board.length ? [...board.map((b) => h('div', { class: 'logline' }, b.text)), ...d.log.map((l) => h('div', { class: 'logline' }, l.text))] : [h('div', { class: 'dim small' }, t('history.noLog'))])];
     }
     case 'rules': {
       // 今日の競技を先に、そのあと前の日の競技（いつでも見直せるように）
@@ -488,27 +519,8 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
       const out = [sec(t('files.sec.keys'), keys), sec(t('files.sec.letters'), letters), sec(t('files.sec.evidence'), ev), sec(t('files.sec.docs'), docs)].filter(Boolean) as Child[];
       return out.length ? out : [h('div', { class: 'dim' }, t('files.empty'))];
     }
-    case 'map': {
-      // 立ち入ったことのある部屋と、通常の案内図にある部屋だけを表示する（隠し区画は発見するまで載せない）
-      const floors = ['3F', '2F', '1F', 'B1', 'B2'] as const;
-      return floors.map((f) => {
-        const rooms = Object.values(ROOMS).filter((r) => r.floor === f && !isPrivateRoom(r.id) && !isRetired(r.id) && (r.area !== 'secret' || !!s.flags[`visited_${r.id}`]));
-        if (!rooms.length) return null;
-        return h('div', { class: 'map-floor' }, h('b', null, f), h('div', { class: 'map-rooms' }, rooms.map((r) => {
-          const here = hero.pos.room === r.id;
-          const ok = canEnter(s, 'hero', r.id);
-          const n = Object.values(s.actors).filter((a) => a.alive && a.id !== 'hero' && a.pos.room === r.id && here).length;
-          // つながり：部屋の扉（maps.ts の doors）から作る。個室はまとめて 1 つ、外した部屋と見つけていない隠し部屋は出さない
-          // 未接続の出入口（玄関側など）は「準備中」と添えて出す（どこへもつながっていないことが分かるように）
-          const links = [...new Set(r.doors.filter((d) => isPendingLock(d.lock) || (!isRetired(d.to) && ROOMS[d.to] && (ROOMS[d.to].area !== 'secret' || !!s.flags[`visited_${d.to}`]) && (!d.lock || !!s.flags[d.lock])))
-            .map((d) => (isPendingLock(d.lock) ? t('map.pending', { name: d.label }) : isPrivateRoom(d.to) ? t('map.private') : ROOMS[d.to].name)))];
-          // 会議室 A・B・C は室名札の差し色（青・青緑・紫）を左の線で示す
-          const accent = furnitureOf(r.id)?.accent;
-          return h('div', { class: `map-room${here ? ' here' : ''}${ok ? '' : ' locked'}`, style: accent ? `border-left:4px solid ${accent}` : '' }, r.name, here ? h('small', null, t('map.here', { n })) : !ok ? h('small', null, t('map.locked')) : null,
-            links.length ? h('small', { class: 'map-links' }, t('map.links', { rooms: links.join('・') })) : null);
-        })));
-      });
-    }
+    case 'map':
+      return renderFloorPlan(s, rerender);
     case 'system':
       return [settingsBody(rerender), h('div', { class: 'row', style: 'gap:10px;margin-top:14px;flex-wrap:wrap' },
         button(t('system.save'), () => { G.save(); toast(t('system.saved'), 'good'); }),

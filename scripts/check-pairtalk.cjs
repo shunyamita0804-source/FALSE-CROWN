@@ -29,7 +29,7 @@ const { chromium, devices } = require('playwright');
   await shot('pair_menu');
   await tap('話をする');
   const topics = (await page.locator('.layer').last().innerText()).replace(/\s+/g, ' ');
-  check('話題：雑談・近況・協力の打診・噂', ['雑談', '近況', '協力の打診', '噂'].every((x) => topics.includes(x)), topics.slice(0, 120));
+  check('話題：雑談・協力の打診・噂（近況・パズルの話は雑談にまとめた）', ['雑談', '協力の打診', '噂'].every((x) => topics.includes(x)) && !topics.includes('近況') && !topics.includes('パズルの話'), topics.slice(0, 120));
   await shot('pair_topics');
   await tap('雑談');
   // DAY1 は 1 人につき 1 問、雑談の中で相手から質問が来る（答えると友好度が少し動く）
@@ -61,7 +61,7 @@ const { chromium, devices } = require('playwright');
   await shot('pair_private_low');
   // 友好度 75 にして、話をひとつする（メニューが作り直される）
   await page.evaluate((K) => { window.__fc.G.state.friend[K] = 75; }, K);
-  await tap('話をする'); await tap('近況');
+  await tap('話をする'); await tap('雑談（話した）');
   const m2 = await menuText();
   check('友好度 40 から：ピースのやりとり・同盟を提案する が増える', ['話をする', 'ピース交換', '同盟を提案する', '2人の会話を終える'].every((x) => m2.includes(x)) && !m2.includes('真同盟'), m2);
   await shot('pair_private');
@@ -111,7 +111,7 @@ const { chromium, devices } = require('playwright');
   // 友好度 100：真同盟を結ぶ（100 になっただけでは結ばれない）
   await page.waitForTimeout(1500);
   await page.evaluate((K) => { window.__fc.G.state.friend[K] = 100; }, K);
-  await tap('話をする'); await tap('近況（話した）');
+  await tap('話をする'); await tap('雑談（話した）');
   const m6 = await menuText();
   const notYet = await page.evaluate((K) => !(window.__fc.G.state.trueAllies || []).includes(K), K);
   check('友好度 100 で「真同盟を結ぶ」が出る（まだ結ばれていない）', m6.includes('真同盟を結ぶ') && notYet, m6);

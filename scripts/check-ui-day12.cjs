@@ -76,7 +76,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await page.evaluate((K) => window.__fc.G.interact({ kind: 'npc', id: K }), K); await page.waitForTimeout(800);
     await tapIf(/^(話をする|Talk)$/); await page.waitForTimeout(600);
     const tic = await page.evaluate(() => [...document.querySelectorAll('.layer:last-child .ch-icw img.ch-ic.n')].map((e) => e.getAttribute('src').split('/').pop()));
-    check(`[${lang}] 話題を選ぶ：雑談・近況・協力の打診・噂のアイコン`, ['topic_smalltalk_normal.png', 'topic_recent_normal.png', 'topic_cooperation_normal.png', 'topic_rumor_normal.png'].every((x) => tic.includes(x)), tic.join(','));
+    check(`[${lang}] 話題を選ぶ：雑談・協力の打診・噂のアイコン`, ['topic_smalltalk_normal.png', 'topic_cooperation_normal.png', 'topic_rumor_normal.png'].every((x) => tic.includes(x)), tic.join(','));
     check(`[${lang}] 話題を選ぶ：励ます・謝るのアイコン（第3便）`, ['topic_cheer_normal.png', 'topic_apology_normal.png'].every((x) => tic.includes(x)), tic.join(','));
     const icRows = await page.evaluate(() => [...document.querySelectorAll('.layer:last-child .btn.has-ic')].map((b) => Math.round(b.getBoundingClientRect().height)));
     check(`[${lang}] 話題の選択肢の高さがそろう`, icRows.length >= 6 && Math.max(...icRows) - Math.min(...icRows) <= 2, icRows.join(','));
@@ -119,8 +119,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     check(`[${lang}] 数字の札が画面内`, (await offscreen(page, '.st-plaque')).length === 0);
     await page.keyboard.press('Escape'); await page.waitForTimeout(400);
     // 関係図（顔の枠と凡例の線）
-    await page.evaluate(() => window.__fc.ui.openMenu('relations')); await page.waitForTimeout(500);
-    await page.locator('.rl-group').first().locator('.rl-seg').nth(2).tap(); await page.waitForTimeout(500);
+    await page.evaluate(() => window.__fc.ui.openMenu('relmap')); await page.waitForTimeout(500);
     const rm = await page.evaluate(() => ({ ring: document.querySelectorAll('.rm-wrap img.rm-socket[src*="_ring"]').length, socket: document.querySelectorAll('.rm-wrap img.rm-socket').length, people: document.querySelectorAll('.rm-p').length, sel: document.querySelectorAll('.rm-p.me img.rm-socket[src*="portrait_selected"]').length, key: document.querySelectorAll('img.rm-keyimg').length }));
     check(`[${lang}] 関係図：全員の顔の枠（自分は選択の枠）と凡例の線 2 種`, rm.socket === rm.people && rm.ring === rm.people && rm.people >= 12 && rm.sel === 1 && rm.key === 2, JSON.stringify(rm));
     await shot('03b_relmap'); await auditCheck(page, `[${lang}] 関係図`, '.layer:last-child .scroll');

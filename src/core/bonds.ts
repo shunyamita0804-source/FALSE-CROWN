@@ -166,7 +166,8 @@ export function joinAlliance(s: GameState, from: CharId, to: CharId): LifeAllian
     for (const o of a.members) if (m !== o) adjustRel(s, m, o, { trust: 4, like: 3 });
     learn(s, m, a.infoId, 'self', 1);
   }
-  log(s, t('bonds.logAlly', { names: names(s, a.members) }), 'deal');
+  // 記録（手帳）に残すのは主人公の同盟だけ（ほかの人どうしの同盟は、見聞きしない限り知らない）
+  if (a.members.includes('hero')) log(s, t('bonds.logAlly', { names: names(s, a.members) }), 'deal');
   // 主人公のいる同盟に入った・主人公が入った：仲間との友好度が上がる（同じ同盟の同じ人は 1 回）
   if (a.members.includes('hero')) for (const m of a.members) if (m !== 'hero' && (m === to || to === 'hero' || from === 'hero')) addFriend(s, 'hero', m, FRIEND.gain.alliance, `ally:${a.id}:${m}`);
   if (a.members.includes('hero')) {
@@ -216,6 +217,40 @@ export function leaveAlliance(s: GameState, id: CharId, why: 'leave' | 'out'): v
     for (const m of rest) learn(s, m, a.infoId, 'self', 1);
   }
   if (rest.includes('hero') || id === 'hero') notify(s, { kind: 'alliance', title: rest.length < 2 ? t('bonds.tDissolved') : t('bonds.tChanged'), text, people: [id, ...rest], from: 'self', infoId: info.id });
+}
+
+export interface PoachVerdict { accept: boolean; reason: 'ok' | 'never' | 'loyal' | 'hostile' }
+
+/**
+ * 主人公が、別の同盟にいる人を自分の側へ引き抜けるか（本人の要望 2026-11-30）。
+ * 友好度・尊敬・今の仲間との仲・性格（忠誠・自立・欲）・上乗せのピースで決まる。乱数なし。
+ * 約束を守る人（keepsContracts）と友人を裏切らない人（refuseBetrayFriends）は、どれだけ積まれても応じない。
+ */
+export function poachVerdict(s: GameState, npc: CharId, pay: number): PoachVerdict {
+  const def = NPC_BY_ID[npc as NpcId];
+  const cur = allianceOf(s, npc);
+  if (!def || !cur || cur.members.includes('hero')) return { accept: false, reason: 'loyal' };
+  if (def.rules.keepsContracts || def.rules.refuseBetrayFriends) return { accept: false, reason: 'never' };
+  const r = rel(s, npc, 'hero');
+  if (r.hostility >= 40 || r.wary >= 70) return { accept: false, reason: 'hostile' };
+  const mates = cur.members.filter((m) => m !== npc);
+  const bond = mates.reduce((sum, m) => { const x = rel(s, npc, m); return sum + (x.trust + x.like - x.wary) / 100; }, 0) / Math.max(1, mates.length);
+  const per = def.personality;
+  const greed = (per.greed - 50) / 100 + (def.rules.profitFirst ? 0.4 : 0);
+  const v = friendWeight(s, npc, 'hero') * 0.9 + respectWeight(s, npc) * 0.5 + (perceivedStrength(s, 'hero') - 0.45) * 1.2
+    - bond * 0.9 - (per.loyalty - 50) / 45 - (per.morality - 50) / 120 + (per.independence - 50) / 120
+    + pay * (0.3 + Math.max(0, greed) * 0.5) - 0.35;
+  return v >= 0 ? { accept: true, reason: 'ok' } : { accept: false, reason: 'loyal' };
+}
+
+/** 引き抜きが決まった：今の同盟を抜けて、主人公の同盟に入る。元の仲間は主人公を少し警戒する */
+export function poachToHero(s: GameState, npc: CharId, pay: number): LifeAlliance {
+  const old = allianceOf(s, npc);
+  const mates = (old?.members ?? []).filter((m) => m !== npc);
+  if (pay > 0) transfer(s, 'hero', npc, pay, '引き抜きの礼');
+  leaveAlliance(s, npc, 'leave');
+  for (const m of mates) adjustRel(s, m, 'hero', { trust: -5, wary: 6 });
+  return joinAlliance(s, 'hero', npc);
 }
 
 /**
@@ -286,7 +321,7 @@ export function makeRequest(s: GameState, client: CharId, agent: CharId, kind: R
   const q: LifeRequest = { id: uid(s, 'req'), client, agent, kind, target, pay, successFee: true, day: s.day, dueDay: s.day, status: 'pending' };
   requests(s).push(q);
   adjustRel(s, agent, client, { trust: 2 });
-  log(s, t('bonds.logReq', { agent: shortName(s, agent), target: shortName(s, target), what: t(`bonds.kind.${kind}`) }), 'deal');
+  if (client === 'hero') log(s, t('bonds.logReq', { agent: shortName(s, agent), target: shortName(s, target), what: t(`bonds.kind.${kind}`) }), 'deal');
   return q;
 }
 
