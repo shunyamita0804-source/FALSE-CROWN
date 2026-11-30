@@ -16,7 +16,11 @@ export type DialogueEvent =
   | 'loan_request' | 'repay_refused' | 'gift_received' | 'promise_fulfilled' | 'report_received' | 'plan_request' | 'success_payment'
   | 'day_end' | 'final_before' | 'subgame_invite' | 'hidden_invite' | 'info_uncertain' | 'exit' | 'timeout';
 
-export type ExtraKey = 'smalltalk' | 'propose_nap' | 'pledge_offer' | 'pledge_ok' | 'tip_give' | 'tip_again' | 'tip_refuse' | 'tip_thanks' | 'hint_yes' | 'hint_no' | 'hint_vague' | 'consult_yes' | 'consult_no' | 'stage_good' | 'stage_bad' | 'coop_cancel' | 'greetWary' | 'refuse' | 'accuseBelieve' | 'accuseDoubt' | 'noInfo' | 'busy' | 'toPrison';
+export type ExtraKey = 'smalltalk' | 'propose_nap' | 'pledge_offer' | 'pledge_ok' | 'tip_give' | 'tip_again' | 'tip_refuse' | 'tip_thanks' | 'hint_yes' | 'hint_no' | 'hint_vague' | 'consult_yes' | 'consult_no' | 'stage_good' | 'stage_bad' | 'coop_cancel' | 'greetWary' | 'refuse' | 'accuseBelieve' | 'accuseDoubt' | 'noInfo' | 'busy' | 'toPrison'
+  // 情報を買ってもらった・タダで渡した・買値の対案・買わない、ピースを貸す、遅れた返済を受け取る（2026-11-30。汎用の accept では合わない場面）
+  | 'info_bought' | 'info_free' | 'info_counter' | 'info_pass' | 'loan_ok' | 'repay_late'
+  // 相手から近づいて話しかける時の呼びかけ（ねぇねぇ・あのさ。声の callout と同じ文）
+  | 'callout';
 export type LineKey = DialogueEvent | ExtraKey;
 
 interface Entry { id: string; npcId: string; event: string; text: string; condition: Record<string, unknown> }
@@ -44,6 +48,7 @@ const base: Lines = {
   consult_yes: ['いいよ。相談室で話そう。'], consult_no: ['今はやめておく。', 'ごめん、先に話す相手がいる。'],
   stage_good: ['今のは間に合った。いい流れだ。'], stage_bad: ['今のは間に合わなかった。次で取り返す。'],
   coop_cancel: ['……そう。分かった。'],
+  info_bought: ['その話、買おう。'], info_free: ['教えてくれてありがとう。覚えておく。'], info_counter: ['その話なら、{x}までだ。'], info_pass: ['その値段では買えない。'], loan_ok: ['いいよ。期限までに返して。'], repay_late: ['遅れたけど、確かに受け取った。'], callout: ['ねえ、ちょっといい？'],
 };
 
 const L: Record<NpcId, Partial<Lines>> = {
@@ -55,6 +60,8 @@ const L: Record<NpcId, Partial<Lines>> = {
     propose_nap: ['互いに攻撃しない方が損失が小さい。不可侵を提案する。'],
     noInfo: ['共有に値する情報は持っていない。'], accuseBelieve: ['辻褄は合う。確率を更新しておく。'], accuseDoubt: ['証拠がない。その主張は採用できない。'],
     toPrison: ['……計算外だ。だが、まだ終わっていない。'],
+    info_bought: ['有益なデータだ。代金に見合う。'], info_free: ['無償で、か。……礼を言う。推論に組み込んでおく。'], info_counter: ['その情報の価値は、{x}が妥当だ。'], info_pass: ['その値では割に合わない。今回は見送る。'], loan_ok: ['貸そう。返済期限は守ってくれ。'], repay_late: ['遅延はあったが、返済は確認した。'],
+    callout: ['少しいいか。'],
   },
   npc_03_kurose: {
     pledge_offer: ['次のゲーム、同じ場になったら一緒にがんばりませんか？'],
@@ -64,6 +71,8 @@ const L: Record<NpcId, Partial<Lines>> = {
     propose_nap: ['お互いを傷つけないって、約束しませんか？'],
     noInfo: ['今は、特にないです。ごめんなさい。'], accuseBelieve: ['えっ……そんな。気をつけておきます。'], accuseDoubt: ['人を悪く言うお話は、簡単には信じません。'],
     toPrison: ['……大丈夫。まだ笑えますから。'],
+    info_bought: ['そんなことがあったんですね……。そのお話、買わせてもらいます。'], info_free: ['タダで教えてくれるんですか？ ありがとうございます。この話、ちゃんと胸にしまっておきますね。'], info_counter: ['うーん、{x}なら買いたいです。だめですか？'], info_pass: ['ごめんなさい、その値段だと手が出ないです。'], loan_ok: ['いいですよ。期限までに返してくださいね？'], repay_late: ['ちょっと遅れちゃいましたけど、返してくれてよかったです。'],
+    callout: ['ねぇねぇ、ちょっといいですか？'],
   },
   npc_04_mido: {
     pledge_offer: ['次の勝負、私の側に付く気はないか。中身は後で詰めればいい。'],
@@ -73,6 +82,8 @@ const L: Record<NpcId, Partial<Lines>> = {
     propose_nap: ['互いに潰し合うのは無駄だ。手を出すな、私も出さん。'],
     noInfo: ['タダで教える話はない。'], accuseBelieve: ['ほう……使える話だ。'], accuseDoubt: ['証拠もなしに人を動かせると思うな。'],
     toPrison: ['この私が監獄だと……！ 覚えていろ。'],
+    info_bought: ['使える情報だ。買い取ろう。'], info_free: ['タダで寄越すとはな。借りにしておこう。'], info_counter: ['その情報なら{x}だ。それ以上は出さん。'], info_pass: ['その値は付けられんな。'], loan_ok: ['貸してやろう。期限は守れよ。'], repay_late: ['遅れたな。だが、返したことは覚えておこう。'],
+    callout: ['おい、少し時間をもらおう。'],
   },
   npc_05_shiraishi: {
     pledge_offer: ['ねえ、次のゲームで一緒になったら、協力しようよ。'],
@@ -82,6 +93,8 @@ const L: Record<NpcId, Partial<Lines>> = {
     propose_nap: ['お互い、攻撃しないって約束しません？'],
     noInfo: ['今は内緒です。'], accuseBelieve: ['へえ……興味深いですね。'], accuseDoubt: ['それ、あなたの願望じゃないですか？'],
     toPrison: ['あら、監獄。そちら側も観察してみたかったんです。'],
+    info_bought: ['興味深いお話ですね。買わせてもらいます。'], info_free: ['無料で、ですか。……その話をする時のあなたの顔も、覚えておきますね。'], info_counter: ['{x}なら買います。それ以上の価値は、まだ見えないので。'], info_pass: ['うーん、その値段だと見送りますね。'], loan_ok: ['いいですよ。期限は覚えておいてくださいね。'], repay_late: ['遅れましたね。でも、返してくれたことは覚えておきます。'],
+    callout: ['あの、少しお話しできます？'],
   },
   npc_06_kiryu: {
     pledge_offer: ['次の勝負、同じ卓なら組もうぜ。作戦はルールを見てからだ。'],
@@ -91,6 +104,8 @@ const L: Record<NpcId, Partial<Lines>> = {
     propose_nap: ['お互い攻めない。シンプルにいこう。'],
     noInfo: ['今は特にないな。'], accuseBelieve: ['マジか……覚えとく。'], accuseDoubt: ['証拠もなしに仲間を疑えるかよ。'],
     toPrison: ['くそっ……！ 次は絶対に取り返す。'],
+    info_bought: ['いい情報じゃん。買うよ。'], info_free: ['タダでいいの？ サンキュー、その情報は使えそうだ。'], info_counter: ['{x}なら買う。どう？'], info_pass: ['その値段はちょっと高いな。パスで。'], loan_ok: ['いいぜ、貸すよ。期限までに頼むな。'], repay_late: ['遅かったけど、ちゃんと返してくれたな。'],
+    callout: ['なあ、ちょっといい？'],
   },
   npc_07_tachibana: {
     pledge_offer: ['次のゲーム、同じ場ならコンビ組もうよ。中身はルール聞いてから決めよう。'],
@@ -100,6 +115,8 @@ const L: Record<NpcId, Partial<Lines>> = {
     propose_nap: ['お互い手を出さない。それで丸く収めよう。'],
     noInfo: ['今は持ちネタがないなあ。'], accuseBelieve: ['マジか……。覚えとくよ。'], accuseDoubt: ['又聞きの話は、話半分で聞いとくよ。'],
     toPrison: ['監獄送りか……。まあ、どん底からの方がウケるんだよ。'],
+    info_bought: ['おっ、いいネタだね。買った！'], info_free: ['ノーギャラでいいの？ 恩に着るよ。この話は俺の胸にしまっとく。'], info_counter: ['そのネタなら{x}だな。どう？'], info_pass: ['いやー、その値段じゃ買えないって。'], loan_ok: ['いいよ、貸す。期限だけは口に出して確認しとこう。'], repay_late: ['遅れたけど、返してくれたなら水に流すよ。'],
+    callout: ['ねぇねぇ、ちょっと聞いてよ。'],
   },
   npc_08_dojima: {
     pledge_offer: ['次の競技で一緒になったら、手を貸してくれないか。'],
@@ -109,6 +126,8 @@ const L: Record<NpcId, Partial<Lines>> = {
     propose_nap: ['互いに干渉しない。それでどうだ。'],
     noInfo: ['まだ裏が取れていない。'], accuseBelieve: ['……裏を取ってみる価値はあるな。'], accuseDoubt: ['証拠のない告発は、ただの中傷だ。'],
     toPrison: ['……地下か。調べる手間が省けた。'],
+    info_bought: ['貴重な話だ。買わせてもらう。'], info_free: ['タダでいいのか。……分かった、裏を取っておく。'], info_counter: ['まだ裏の取れていない話だ。{x}なら買おう。'], info_pass: ['その値では買えん。'], loan_ok: ['貸そう。期限は守れ。'], repay_late: ['遅れたな。だが、返したことは確かだ。'],
+    callout: ['ちょっといいか。話がある。'],
   },
   npc_09_asahina: {
     pledge_offer: ['次のゲーム、一緒だったら協力しようね。'],
@@ -118,6 +137,8 @@ const L: Record<NpcId, Partial<Lines>> = {
     propose_nap: ['お互い攻撃しないって、約束しませんか？'],
     noInfo: ['今は新しい話、ないです。'], accuseBelieve: ['えっ、本当ですか……覚えておきます。'], accuseDoubt: ['それ、前に聞いた話と違います。'],
     toPrison: ['う、うそ……監獄……？'],
+    info_bought: ['そうなんだ……。教えてくれてありがとう、その話買うよ！'], info_free: ['タダで教えてくれるの？ ありがとう！ ちゃんと覚えておくね。'], info_counter: ['うーん、{x}なら買えるかも。'], info_pass: ['ごめんね、その値段だと買えないや。'], loan_ok: ['いいよ！ 期限までに返してね。'], repay_late: ['ちょっと遅れたけど、返してくれてありがとう。'],
+    callout: ['ねぇねぇ！ ちょっといい？'],
   },
   npc_10_kujo: {
     pledge_offer: ['次の勝負、同じ場なら一口乗らないか。'],
@@ -127,6 +148,8 @@ const L: Record<NpcId, Partial<Lines>> = {
     propose_nap: ['お互い見逃す。悪くない手だろう。'],
     noInfo: ['今は伏せておく。'], accuseBelieve: ['へえ……面白い札だ。'], accuseDoubt: ['その話、ブラフだろう。'],
     toPrison: ['へっ……裏目に出たか。'],
+    info_bought: ['いいネタだ。買わせてもらうぜ。'], info_free: ['タダでくれるのか。借りができたな。'], info_counter: ['その札なら{x}だな。乗るか？'], info_pass: ['その値じゃ張れねえな。'], loan_ok: ['貸してやる。期限までに返せよ。'], repay_late: ['遅かったな。ま、返したなら文句はねえ。'],
+    callout: ['よう、ちょっと付き合えよ。'],
   },
   npc_11_kisaragi: {
     pledge_offer: ['次の舞台、同じなら共演しましょう？'],
@@ -136,6 +159,8 @@ const L: Record<NpcId, Partial<Lines>> = {
     propose_nap: ['互いの邪魔はしない。大人の約束よ。'],
     noInfo: ['今は秘密。'], accuseBelieve: ['まあ……面白い筋書きね。'], accuseDoubt: ['その話、演技が下手よ。'],
     toPrison: ['……こんな役、聞いていないわ。'],
+    info_bought: ['面白いお話ね。買わせていただくわ。'], info_free: ['あら、無償で？ ありがとう。この台本、大事にしまっておくわ。'], info_counter: ['その話なら{x}ね。それ以上は出せないわ。'], info_pass: ['その値段では、買えないわね。'], loan_ok: ['いいわ、貸してあげる。期限は守ってちょうだいね。'], repay_late: ['遅れたわね。でも、返してくれたことは覚えておくわ。'],
+    callout: ['ねえ、少しよろしくて？'],
   },
   npc_12_kuze: {
     pledge_offer: ['次の競技で一緒になったら、知恵を持ち寄ろうではないか。'],
@@ -145,6 +170,8 @@ const L: Record<NpcId, Partial<Lines>> = {
     propose_nap: ['互いに手を出さぬ、という約束はどうかな。'],
     noInfo: ['今は語るべきことがない。'], accuseBelieve: ['ふむ……心に留めておこう。'], accuseDoubt: ['根拠なき断定は、学問の敵だよ。'],
     toPrison: ['……これも、巡り合わせか。'],
+    info_bought: ['貴重な話をありがとう。対価を払おう。'], info_free: ['無償で教えてくれるとは。ありがとう、心に留めておこう。'], info_counter: ['その知見なら、{x}が相応じゃろう。'], info_pass: ['その値では、少々手が出んな。'], loan_ok: ['よかろう、貸そう。期限は守ってくれたまえ。'], repay_late: ['遅れはしたが、返してくれたことに礼を言おう。'],
+    callout: ['やあ、少しよいかな。'],
   },
 };
 

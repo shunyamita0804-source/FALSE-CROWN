@@ -8,7 +8,7 @@ import { addFriend, canTrueAlly, daily, formTrueAlliance, FRIEND, friendOf, isTr
 import { announceUnlocks, friendMeter } from './friendui';
 import { answerQuestion, nextQuestion, skipQuestion } from '../core/chatq';
 import { clockMinutes } from '../core/clock';
-import { categoryForLine, playVoice, stopVoice } from '../audio/voice';
+import { categoryForLine, playVoice, stopVoice, voiceClip } from '../audio/voice';
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
 import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
@@ -18,7 +18,7 @@ import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, nameOf, 
 import type { Deal, GameState, Info, MatchSlot, PlanTerm } from '../core/types';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
 import { CONFIG } from '../data/config';
-import { t } from '../i18n/i18n';
+import { getLang, t } from '../i18n/i18n';
 import type { BrainEvent } from '../npc/brain';
 import { say, type LineKey } from '../npc/lines';
 import { absorb, accuse, commit, dealLabel, describeDeal, evaluate, noteDeal, type Proposal } from '../npc/negotiation';
@@ -49,7 +49,7 @@ const cmdIc = (name: string): HTMLElement | null => (name.startsWith('cmd_') ? d
 const reqIc = (k: string): HTMLElement | undefined => day12(k === 'intro' ? 'request_introduction' : 'request_invitation', 'ch-ic') ?? undefined;
 
 const EXPR: Partial<Record<LineKey, string>> = {
-  accept: 'smile', gift_received: 'smile', promise_fulfilled: 'smile', trust_high: 'smile',
+  accept: 'smile', gift_received: 'smile', info_bought: 'smile', info_free: 'smile', loan_ok: 'normal', repay_late: 'normal', info_counter: 'think', info_pass: 'wary', promise_fulfilled: 'smile', trust_high: 'smile',
   reject_price: 'wary', reject_principle: 'anger', trust_low: 'wary', refuse: 'wary', accuseDoubt: 'wary',
   counter: 'think', info_offer: 'smirk', alliance_offer: 'normal', loan_request: 'sad', accuseBelieve: 'think', noInfo: 'normal',
   smalltalk: 'normal', greeting: 'normal', greetWary: 'wary', info_uncertain: 'think', plan_request: 'think',
@@ -57,7 +57,7 @@ const EXPR: Partial<Record<LineKey, string>> = {
 
 /** 相手の反応から主人公が読み取れる好意の変化（値、1 日 1 回だけ数えるか）。関係一覧の推定に使う */
 const ATTITUDE: Partial<Record<LineKey, [number, boolean]>> = {
-  accept: [8, false], gift_received: [6, false], trust_high: [6, false], promise_fulfilled: [8, false], alliance_offer: [6, true], smalltalk: [2, true], accuseBelieve: [2, false],
+  accept: [8, false], gift_received: [6, false], info_bought: [3, false], info_free: [5, false], loan_ok: [4, false], info_pass: [-1, false], trust_high: [6, false], promise_fulfilled: [8, false], alliance_offer: [6, true], smalltalk: [2, true], accuseBelieve: [2, false],
   reject_price: [-2, false], reject_principle: [-8, false], trust_low: [-8, true], refuse: [-5, false], greetWary: [-4, true], accuseDoubt: [-3, false],
 };
 
@@ -129,6 +129,9 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     const timer = setInterval(() => {
       if (!closed && (!inMatch || hall)) hold();
     }, 400);
+    /** 相手から近づいて話しかけてきた（生活中）：最初に「ねぇねぇ」などの呼びかけ。声が届くまでは文字だけ（2026-11-30 本人の依頼） */
+    const approached = opts.event?.type === 'approach' && !opts.pair;
+    let calling = false;
     const line = (key: LineKey, vars: { x?: string } = {}, expr?: string) => {
       const seen = ATTITUDE[key];
       if (seen) observeAttitude(s, npc, seen[0], seen[1] ? key : undefined);
@@ -136,6 +139,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       setBust(portrait, npc, expr ?? EXPR[key] ?? 'normal');
       // 汎用ボイス：内容が一致する場面だけ鳴らす（一致しなければ、前の音声を止めるだけ）
       // 初めて話しかけた時の挨拶は、自己紹介の声（持っている人だけ）
+      if (calling) return; // 相手から話しかけてきた最初の一言は、呼びかけの声だけを鳴らす
       const firstMeet = key === 'greeting' && !opts.event && !s.flags[`voice_intro_${npc}`];
       if (firstMeet && playVoice(npc, 'introduction')) s.flags[`voice_intro_${npc}`] = true;
       else if (!playVoice(npc, categoryForLine(key, { hour: Math.floor(clockMinutes(s) / 60), heroStarted: !opts.event }))) stopVoice();
@@ -181,8 +185,10 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     const negotiate = async (p: Proposal): Promise<boolean> => {
       let cur = p;
       let v = evaluate(s, cur);
+      // 情報を売る・ピースを借りる時は、場面に合う台詞を使う（汎用の accept「任せてください！約束ですよ」は合わない。本人の指摘 2026-11-30）
+      const sell = p.kind === 'info_sell' && p.from === 'hero';
       if (!v.accept && v.counter) {
-        line('counter', { x: v.counterText ?? '' });
+        line(sell ? 'info_counter' : 'counter', { x: v.counterText ?? '' });
         const next: Proposal = { ...cur, ...v.counter };
         const affordable = next.payNow <= hero.pieces;
         const ok = await choose(t('talk.counterTitle'), t('talk.counterText', { name: def.short, x: v.counterText ?? '' }), [
@@ -205,14 +211,14 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
           noteDeal(s, d);
           if (cur.payNow !== 0) Sound.se('coins');
           else Sound.se('confirm');
-          line(cur.kind === 'gift' ? 'gift_received' : 'accept');
+          line(cur.kind === 'gift' ? 'gift_received' : sell ? (cur.payNow < 0 ? 'info_bought' : 'info_free') : cur.kind === 'loan' ? 'loan_ok' : 'accept');
           refreshInfo();
           return true;
         }
       }
       Sound.se('back');
       if (p.from === 'hero' && p.kind !== 'gift') noteNegotiation(s, 'refused');
-      line(v.reason === 'counter' ? 'reject_price' : v.reason);
+      line(sell && (v.reason === 'counter' || v.reason === 'reject_price') ? 'info_pass' : v.reason === 'counter' ? 'reject_price' : v.reason);
       return false;
     };
 
@@ -546,7 +552,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const before = { from: hero.pieces, to: A.pieces };
       if (!repayLoan(s, d)) return raw(t('talk.notEnough'));
       pieceFly('hero', npc, d.payOnSuccess, before);
-      line(late ? 'accept' : 'promise_fulfilled');
+      line(late ? 'repay_late' : 'promise_fulfilled');
       refreshInfo();
     };
 
@@ -951,8 +957,20 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     const el = h('div', { class: `overlay ${inMatch && !hall ? '' : 'clear'} dlg-screen` }, portrait, info, menu, box);
     document.body.classList.add('talking');
     layer = openLayer(el, { pausesClock: false, name: 'talk', onCancel: () => close() });
+    if (approached) {
+      calling = true;
+      stopVoice();
+      playVoice(npc, 'callout');
+    }
     if (opts.event?.proposal) void incoming(opts.event.proposal).then(() => !closed && buildMenu());
     else if (hall && opts.hallOpening && hall.hooks.opening) { buildMenu(); void hall.hooks.opening(npc, hallApi).then(() => !closed && buildMenu()); }
     else buildMenu();
+    if (approached) {
+      // 声の台詞と字幕をそろえる（日本語で声がある時は、声の文。無ければ台詞の表から）
+      const clip = voiceClip(npc, 'callout');
+      const call = clip && getLang() === 'ja' ? clip.text : say(s, npc, 'callout');
+      text.textContent = `${call}\n${text.textContent ?? ''}`;
+      calling = false;
+    }
   });
 }

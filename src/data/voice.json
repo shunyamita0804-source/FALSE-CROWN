@@ -15,6 +15,11 @@
   ],
   "lines": {
     "accept": "accept",
+    "info_bought": "understand",
+    "info_free": "thanks",
+    "info_counter": "thinking",
+    "info_pass": "refuse",
+    "loan_ok": "accept",
     "reject_price": "refuse",
     "reject_principle": "refuse",
     "refuse": "refuse",
