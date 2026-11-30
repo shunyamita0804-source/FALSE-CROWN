@@ -192,6 +192,23 @@ const R = 'main_arena';
   check('開いた門を通って、監獄棟の扉の前まで歩ける', p && p.x === 53 && p.y === 17, JSON.stringify(p));
   await shot('15_gate_passed');
 
+  // 扉 2 枚の開いた絵（2026-11-30 建物担当の追加 v3）：人が通った 0.65 秒だけ開き、そのあと閉じた絵に戻る
+  for (const [door, prop, cx, cy] of [['to_reception', 'door_reception', 3059 / 64, 300 / 64], ['to_living', 'door_living', 977 / 64, 1000 / 64]]) {
+    await page.evaluate(([cx, cy]) => { window.__fc.G.camFocus = { x: cx, y: cy }; }, [cx, cy]);
+    await page.waitForTimeout(500);
+    await page.evaluate(([R, door]) => { const F = window.__fc.G.field; F.openDoor(window.__fc.rooms[R].doors.find((d) => d.id === door), 'hero'); }, [R, door]);
+    await page.waitForTimeout(300);
+    const keys = () => page.evaluate(() => window.__fc.G.field.children.list.filter((o) => o.type === 'Image' && o.visible).map((o) => o.texture.key));
+    const k1 = await keys();
+    check(`${prop}：人が通る間は開いた絵`, k1.includes(`asset:props/hall/${prop}_open`) && !k1.includes(`asset:props/hall/${prop}_closed`), JSON.stringify(k1.filter((k) => k.includes(prop))));
+    // 写真を撮る間に閉じないよう、もう一度通す（開いている間に通ると閉じる時刻が延びるだけ）
+    await page.evaluate(([R, door]) => { const F = window.__fc.G.field; F.openDoor(window.__fc.rooms[R].doors.find((d) => d.id === door), 'hero'); }, [R, door]);
+    await shot(`16_${prop}_open`);
+    await page.waitForTimeout(1200);
+    const k2 = await keys();
+    check(`${prop}：通ったあとは閉じた絵に戻る`, k2.includes(`asset:props/hall/${prop}_closed`) && !k2.includes(`asset:props/hall/${prop}_open`), JSON.stringify(k2.filter((k) => k.includes(prop))));
+    await shot(`17_${prop}_closed`);
+  }
   check('ページのエラーなし', errs.length === 0, errs.join(' | '));
   console.log(`${res.filter(Boolean).length}/${res.length}`);
   await browser.close();
