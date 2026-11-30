@@ -24,9 +24,9 @@ import {
 
 type Line = { s: string; t: string; e?: string };
 
-const fillLine = (str: string): string => fillNames(str).replace(/\{player\}/g, G.state?.hero.name ?? '');
+export const fillLine = (str: string): string => fillNames(str).replace(/\{player\}/g, G.state?.hero.name ?? '');
 
-function toStory(lines: Line[]): StoryLine[] {
+export function toStory(lines: Line[]): StoryLine[] {
   return lines.map((l) => ({ speaker: l.s, text: fillLine(l.t), expr: l.e }));
 }
 
