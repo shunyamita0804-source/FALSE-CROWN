@@ -2682,3 +2682,71 @@ body .hall-panel .hall-bar .btn.hall-ready, body .hall-panel .hall-bar .btn.stra
 .hall-panel .hall-waits { flex-wrap: nowrap; }
 .hall-panel .hall-wait-chip { min-height: 52px; padding: 3px 14px 3px 4px; font-size: 0.88em; white-space: nowrap; }
 .hall-panel .hall-wait-chip .face { width: 42px; height: 42px; }
+
+/* クラウン・ゲート「情報・約束」の一覧（ui/games/cginfo.ts）と門の依頼（cghall.ts の requestEditor） */
+.ci-panel { width: min(92vw, 880px); max-height: 92vh; display: flex; flex-direction: column; gap: 8px; }
+.ci-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ci-head .panel-title { margin: 0; }
+.ci-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.ci-tab { min-height: 40px; padding: 4px 14px; border-radius: 10px; border: 1.5px solid #4a5680; background: rgba(16,20,38,0.9); color: #d8dcf0; font: inherit; font-size: 0.85em; white-space: nowrap; cursor: pointer; }
+.ci-tab.on { background: var(--gold2); border-color: var(--gold2); color: #10121e; font-weight: 700; }
+.ci-tab.now::after { content: '●'; font-size: 0.6em; margin-left: 3px; vertical-align: super; }
+.ci-body { overflow-y: auto; min-height: 120px; flex: 1 1 auto; }
+.ci-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.ci-empty { padding: 24px; text-align: center; }
+.ci-foot { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+.ci-foot .btn { white-space: nowrap; flex: 0 0 auto; }
+.ci-note { flex: 1 1 auto; line-height: 1.35; }
+.ci-card { display: flex; align-items: center; gap: 8px; padding: 7px 9px; min-height: 64px; border-radius: 12px; border: 1.5px solid #3a4468; border-left-width: 5px; background: rgba(10,14,28,0.82); color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.ci-card:active { transform: scale(0.98); }
+.ci-card.t-good { border-left-color: #58c47c; } .ci-card.t-bad { border-left-color: var(--crimson2, #e0566a); }
+.ci-card.t-ok { border-left-color: var(--gold2); } .ci-card.t-ask { border-left-color: #f0a040; }
+.ci-card.t-ng { border-left-color: #6a7090; opacity: 0.8; } .ci-card.t-wait { border-left-color: #8aa0d0; }
+.ci-face { display: flex; flex-direction: column; align-items: center; width: 66px; flex: 0 0 auto; }
+.ci-face .face { width: 42px; height: 42px; }
+.ci-nm { font-size: 0.68em; white-space: nowrap; max-width: 66px; overflow: hidden; text-overflow: ellipsis; }
+.ci-mid { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.ci-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.ci-gate { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px 1px 3px; border-radius: 999px; border: 2px solid var(--gc, #6a7090); background: var(--gbg, rgba(80,90,120,0.2)); color: var(--gc, #c8cde0); font-weight: 700; }
+.ci-gate.none { padding: 1px 9px; font-weight: 400; }
+.ci-gimg { width: 22px; height: 22px; object-fit: contain; }
+.ci-ic { width: 18px; height: 18px; object-fit: contain; vertical-align: middle; }
+.ci-kind, .ci-st, .ci-pc, .ci-chg { display: inline-flex; align-items: center; gap: 3px; font-size: 0.76em; padding: 1px 7px; border-radius: 7px; background: rgba(255,255,255,0.06); max-width: 100%; }
+.ci-kind.k-rumor, .ci-kind.k-advice { font-style: italic; color: #b8c0dc; }
+.ci-kind.k-request { color: var(--gold2); }
+.ci-st.t-good { color: #7fe09c; } .ci-st.t-bad { color: #ff8090; } .ci-st.t-ok { color: var(--gold2); } .ci-st.t-ask { color: #ffc070; } .ci-st.t-ng { color: #9aa0b8; } .ci-st.t-wait { color: #a8bce8; }
+.ci-pc { color: var(--gold2); } .ci-pc.done { background: rgba(240,216,144,0.14); }
+.ci-chg { color: #ffc070; background: rgba(255,160,60,0.14); }
+.ci-mine, .ci-medoer { font-size: 0.72em; color: #b8c0dc; }
+.ci-card.compact { min-height: 50px; padding: 3px 7px; max-width: 250px; }
+.ci-card.compact .ci-face { width: 46px; } .ci-card.compact .face { width: 32px; height: 32px; }
+.ci-card.compact .ci-kind, .ci-card.compact .ci-chg { padding: 1px 3px; }
+.ci-strip { display: flex; gap: 6px; align-items: stretch; justify-content: center; flex-wrap: nowrap; min-width: 0; }
+.cg-talk-foot { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: nowrap; }
+.cg-talk-foot > .btn { flex: 0 0 auto; white-space: nowrap; }
+.ci-open { align-self: center; min-height: 44px; }
+.ci-more { margin-left: 4px; color: var(--gold2); }
+.ci-detail { display: flex; flex-direction: column; gap: 8px; }
+.ci-dhead { display: flex; align-items: center; gap: 10px; } .ci-dhead .face { width: 52px; height: 52px; }
+.ci-kvs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 12px; }
+.ci-kv { display: flex; gap: 8px; align-items: center; }
+.ci-chgnote { color: #ffc070; font-size: 0.85em; }
+.ci-lines { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.04); }
+.ci-quote { color: #d8dcf0; padding-left: 8px; border-left: 2px solid #3a4468; }
+.req-panel { width: min(92vw, 560px); max-height: 92vh; overflow-y: auto; }
+.req-edit { display: flex; flex-direction: column; gap: 8px; }
+.req-who { display: flex; align-items: center; gap: 10px; } .req-who .face { width: 44px; height: 44px; }
+.req-lbl { font-size: 0.85em; color: var(--gold2); }
+.req-gates { display: flex; gap: 8px; justify-content: center; }
+.req-step { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.req-step .btn { min-width: 48px; min-height: 44px; font-size: 1.2em; }
+.req-n { display: inline-flex; align-items: center; gap: 5px; font-size: 1.3em; min-width: 3.5em; justify-content: center; }
+.req-sum { display: flex; gap: 6px 14px; flex-wrap: wrap; justify-content: center; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--gold2); background: rgba(240,216,144,0.08); }
+.req-sum span { display: inline-flex; align-items: baseline; gap: 5px; } .req-sum small { color: #b8c0dc; }
+@media (max-height: 500px) {
+  .ci-panel { max-height: 96vh; padding: 8px 12px; gap: 5px; }
+  .ci-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+  .ci-card { min-height: 56px; padding: 5px 7px; }
+  .ci-tab { min-height: 36px; }
+  .req-panel { padding: 8px 12px; } .req-edit { gap: 5px; }
+}

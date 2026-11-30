@@ -253,6 +253,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       return any;
     };
 
+    const heroPiecesEl = h('span', { class: 'piece' }, String(s.actors.hero.pieces));
     const ui: MatchUi = {
       release: (p) => { if (!closed && engine.validate(slot.state, p, { t: 'ready' })) { engine.submit(slot.state, p, { t: 'ready' }); sync(); } },
       slot, state: s, engine, local: {}, finished: false, inbox: [],
@@ -279,6 +280,8 @@ export function playMatch(slot: MatchSlot): Promise<void> {
 
     const render = () => {
       if (closed) return;
+      // 所持ピース（競技の中の取引で動くことがある：クラウン・ゲートの門の依頼）
+      heroPiecesEl.textContent = String(s.actors.hero.pieces);
       const done = engine.done(slot.state);
       const st = engine.stage(slot.state);
       stageEl.textContent = done ? t('match.done') : st.label;
@@ -369,7 +372,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
     // 背景：監獄、裏ゲーム、サブゲーム、決勝（M11）で替える。素材が無ければ本戦と同じ
     const venue = slot.kind === 'prison' ? ' prison' : slot.kind === 'hidden' || /^h\d/.test(slot.id) ? ' venue-hidden' : slot.kind === 'sub' || /^s\d/.test(slot.id) ? ' venue-sub' : slot.id === 'm11' || slot.kind === 'final' ? ' venue-final' : '';
     const el = h('div', { class: `match${venue}` },
-      h('div', { class: 'match-head' }, title, stageEl, inboxEl, h('div', { class: 'spacer' }), heroIn ? h('span', { class: 'row', style: 'gap:6px' }, face('hero'), h('span', { class: 'piece' }, String(s.actors.hero.pieces))) : null, rulesBtn, icon('timer'), gaugeEl, timerEl),
+      h('div', { class: 'match-head' }, title, stageEl, inboxEl, h('div', { class: 'spacer' }), heroIn ? h('span', { class: 'row', style: 'gap:6px' }, face('hero'), heroPiecesEl) : null, rulesBtn, icon('timer'), gaugeEl, timerEl),
       h('div', { class: 'match-body' }, main, side),
     );
     layer = openLayer(el, layerOpts);

@@ -16,15 +16,17 @@ import { button, clear, closeLayer, h, openLayer, type Child, type Layer } from 
 import { Sound } from '../../audio/audio';
 
 const KIND_ICON: Record<InfoCard['kind'], () => Child> = {
-  promise: () => day12('promise_card', 'ci-ic'),
+  promise: () => icon('contract', 'ci-ic'),
   request: () => icon('piece_gold', 'ci-ic'),
-  plan: () => day12('topic_smalltalk_normal', 'ci-ic'),
-  rumor: () => day12('relation_rumor', 'ci-ic'),
-  advice: () => day12('topic_cooperation_normal', 'ci-ic'),
+  plan: () => icon('recorder', 'ci-ic'),
+  rumor: () => icon('rumor', 'ci-ic'),
+  advice: () => icon('help', 'ci-ic'),
 };
-const STATUS_ICON: Partial<Record<InfoStatus, string>> = {
-  proposed: 'status_pending', waiting: 'status_pending', declined: 'status_cancelled', void: 'status_failed',
-  kept: 'promise_gate_kept', broken: 'promise_gate_changed', matched: 'promise_gate_kept', mismatched: 'promise_gate_changed', unconfirmed: 'relation_rumor',
+const STATUS_ICON: Partial<Record<InfoStatus, () => Child>> = {
+  proposed: () => day12('status_pending', 'ci-ic'), waiting: () => day12('status_pending', 'ci-ic'), agreed: () => icon('confirm', 'ci-ic'),
+  declined: () => day12('status_cancelled', 'ci-ic'), void: () => day12('status_failed', 'ci-ic'),
+  kept: () => day12('promise_gate_kept', 'ci-ic'), broken: () => day12('promise_gate_changed', 'ci-ic'), matched: () => day12('promise_gate_kept', 'ci-ic'), mismatched: () => day12('promise_gate_changed', 'ci-ic'),
+  unconfirmed: () => icon('warning', 'ci-ic'),
 };
 /** 状態の色の種類（文字と絵も必ず添える） */
 const TONE: Record<InfoStatus, string> = {
@@ -67,10 +69,15 @@ export function infoCardEl(c: InfoCard, me: CharId, name: (id: CharId) => string
       h('div', { class: 'ci-row' }, gateChip(c.gate), c.meDoer ? h('small', { class: 'ci-medoer' }, t('info.meDoer')) : null, c.myGate ? h('small', { class: 'ci-mine' }, t('info.you', { gate: gateName(c.myGate) })) : null),
       h('div', { class: 'ci-row' },
         h('span', { class: `ci-kind k-${c.kind}` }, KIND_ICON[c.kind](), t(`info.kind.${c.kind}`)),
-        h('span', { class: `ci-st t-${TONE[c.status]}` }, st ? day12(st, 'ci-ic') : null, statusText(c, me)),
-        c.changed ? h('span', { class: 'ci-chg' }, '⚠ ', t('info.changed')) : null),
+        h('span', { class: `ci-st t-${TONE[c.status]}` }, st ? st() : null, statusText(c, me)),
+        c.changed ? h('span', { class: 'ci-chg' }, icon('warning', 'ci-ic'), t('info.changed')) : null),
       pc ? h('div', { class: 'ci-row' }, h('span', { class: `ci-pc${c.pieces!.settled ? ' done' : ''}` }, icon('piece_gold', 'ci-ic'), pc)) : null),
   ];
+  if (compact) {
+    kids.splice(1, 1, h('div', { class: 'ci-mid' },
+      h('div', { class: 'ci-row' }, gateChip(c.gate), h('span', { class: `ci-kind k-${c.kind}`, title: t(`info.kind.${c.kind}`) }, KIND_ICON[c.kind]()), c.changed ? h('span', { class: 'ci-chg', title: t('info.changed') }, icon('warning', 'ci-ic')) : null),
+      h('div', { class: 'ci-row' }, h('span', { class: `ci-st t-${TONE[c.status]}` }, st ? st() : null, statusText(c, me)), c.pieces ? h('span', { class: `ci-pc${c.pieces.settled ? ' done' : ''}` }, icon('piece_gold', 'ci-ic'), c.pieces.dir === 'paid' ? `−${c.pieces.n}` : `+${c.pieces.n}`) : null)));
+  }
   const el = h(onOpen ? 'button' : 'div', { class: `ci-card${compact ? ' compact' : ''} t-${TONE[c.status]}`, type: onOpen ? 'button' : undefined, 'data-kind': c.kind, 'data-status': c.status }, kids);
   if (onOpen) el.addEventListener('click', (e) => { e.stopPropagation(); Sound.se('select'); onOpen(); });
   return el;
@@ -79,12 +86,12 @@ export function infoCardEl(c: InfoCard, me: CharId, name: (id: CharId) => string
 /** カードを押した時の詳しい中身 */
 function detailEl(v: CgView, c: InfoCard, name: (id: CharId) => string): HTMLElement {
   const me = v.self as CharId;
-  const nm = (id: CharId) => (id === me ? t('cg.me') : name(id));
+  const nm = (id: CharId) => (id === me ? t('info.youName') : name(id));
   const rows: Child[] = [];
   const kv = (k: string, val: Child) => rows.push(h('div', { class: 'ci-kv' }, h('small', { class: 'dim' }, k), h('span', null, val)));
   kv(t('info.dKind'), h('span', { class: `ci-kind k-${c.kind}` }, KIND_ICON[c.kind](), t(`info.kind.${c.kind}`)));
   kv(t('info.dState'), h('span', { class: `ci-st t-${TONE[c.status]}` }, statusText(c, me)));
-  kv(t('info.dSource'), c.source === c.who || c.kind === 'promise' || c.kind === 'request' ? (c.source === me ? t('cg.me') : t('info.dSelf')) : t('info.dFrom', { name: nm(c.source) }));
+  kv(t('info.dSource'), c.source === c.who || c.kind === 'promise' || c.kind === 'request' ? (c.source === me ? t('info.dMine') : t('info.dSelf')) : t('info.dFrom', { name: nm(c.source) }));
   kv(t('info.dRound'), t('info.dRoundN', { n: c.round + 1 }));
   const pc = piecesText(c);
   if (pc) kv(t('info.dPieces'), pc);
@@ -108,7 +115,7 @@ function detailEl(v: CgView, c: InfoCard, name: (id: CharId) => string): HTMLEle
     } else lines.push(h('div', null, t('info.dAdvice', { name: nm(d.from), gate: g })));
   }
   return h('div', { class: 'ci-detail' },
-    h('div', { class: 'ci-dhead' }, face(c.who), h('b', null, t('info.dTitle', { name: nm(c.who), n: c.round + 1 })), gateChip(c.gate)),
+    h('div', { class: 'ci-dhead' }, face(c.who), h('b', null, t('info.dTitle', { name: name(c.who), n: c.round + 1 })), gateChip(c.gate)),
     h('div', { class: 'ci-kvs' }, rows),
     c.changed ? h('div', { class: 'ci-chgnote' }, '⚠ ', t('info.dChanged')) : null,
     h('div', { class: 'ci-lines' }, lines),
@@ -140,7 +147,7 @@ export function openCgInfo(view: () => CgView, name: (id: CharId) => string, opt
       key = k;
       clear(tabs);
       const rounds = cgInfoRounds(v);
-      for (const r of [...rounds].reverse()) tabs.append(button(t('cg.roundShort', { n: r + 1 }), () => { round = r; detail = null; draw(true); }, { small: true, cls: `ci-tab${r === round ? ' on' : ''}${r === v.round ? ' now' : ''}` }));
+      for (const r of [...rounds].reverse()) tabs.append(h('button', { type: 'button', class: `ci-tab${r === round ? ' on' : ''}${r === v.round ? ' now' : ''}`, onclick: () => { Sound.se('select'); round = r; detail = null; draw(true); } }, t('info.tab', { n: r + 1 })));
       clear(body);
       clear(foot);
       if (detail) {
@@ -166,5 +173,5 @@ export function infoStrip(v: CgView, name: (id: CharId) => string, open: () => v
   const cards = cgInfoCards(v, v.round);
   return h('div', { class: 'ci-strip' },
     cards.slice(0, max).map((c) => infoCardEl(c, v.self as CharId, name, open, true)),
-    button([day12('promise_card', 'ci-ic'), t('info.more'), cards.length > max ? h('b', { class: 'ci-more' }, `+${cards.length - max}`) : null], open, { small: true, cls: 'ci-open' }));
+    button([icon('notebook', 'ci-ic'), t('info.more'), cards.length > max ? h('b', { class: 'ci-more' }, `+${cards.length - max}`) : null], open, { small: true, cls: 'ci-open' }));
 }
