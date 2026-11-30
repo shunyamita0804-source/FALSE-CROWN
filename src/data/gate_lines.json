@@ -111,13 +111,13 @@
     "propose_no": ["いや、今回はパス。"],
     "propose_counter": ["こっちの分け方の方がよくね？"],
     "suggest_q": ["{gate}にしとけって。"],
-    "suggest_wary": ["は？ なんでオレを動かそうとすんの？"],
+    "suggest_wary": ["は？ なんで俺を動かそうとすんの？"],
     "r_gain": ["よっしゃ、入った！"],
     "r_over": ["うわ、あふれてんじゃん！"],
     "r_broken": ["約束しただろ。なんで違う門なんだよ。"],
     "r_kept": ["約束通りだったな。サンキュー！"],
     "test_high": ["{rank}位とか、やるじゃん！"],
-    "test_mine_low": ["オレ、{rank}位……パズルは苦手なんだよ。"],
+    "test_mine_low": ["俺、{rank}位……パズルは苦手なんだよ。"],
     "test_recruit": ["次の競技、一緒にやろうぜ！"]
   },
   "npc_07_tachibana": {
