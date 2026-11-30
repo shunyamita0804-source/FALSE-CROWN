@@ -18,7 +18,8 @@ import { Input } from '../input/InputState';
 import { anyModal } from '../ui/dom';
 import { ROOMS, isPendingLock, doorApproach, inspectsOf, inspectMark, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
 import { PROPS } from '../world/props';
-import { LAYER, indicatorOf, cubicleLocked, cubiclesOf, doorProgress, heroInToilet, hiddenInCubicle, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
+import { doorGlowRect } from '../world/doorglow';
+import { LAYER, indicatorOf, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
 import { furnitureOf, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
@@ -71,7 +72,7 @@ interface ActorView {
   lastY: number;
 }
 
-export type Target = { kind: 'npc'; id: CharId } | { kind: 'inspect'; ins: InspectDef } | { kind: 'door'; door: DoorDef } | { kind: 'sit'; seat: Seat } | { kind: 'stand' } | { kind: 'bed' } | null;
+export type Target = { kind: 'npc'; id: CharId } | { kind: 'inspect'; ins: InspectDef } | { kind: 'door'; door: DoorDef } | { kind: 'sit'; seat: Seat } | { kind: 'stand' } | { kind: 'bed' } | { kind: 'leave' } | null;
 
 /**
  * フィールド描画レイヤー。UI（DOM）とは別レイヤーで、端末の実解像度で描く。
@@ -164,18 +165,19 @@ export class FieldScene extends Phaser.Scene {
       this.textures.addCanvas('arrow', c);
     }
     if (!this.textures.exists('doorglow')) {
-      // 扉が開いた時に、室内の明かりが床へ漏れる表現（扉の絵そのものは変えない）
+      // 扉が開いた時に、室内の明かりが床へ漏れる表現（扉の絵そのものは変えない）。
+      // 上の辺（敷居）は幅の 3/4、下へ向かって少し広がる。表示の幅は開口部の幅 ÷ 0.75（world/doorglow.ts）
       const c = document.createElement('canvas');
       c.width = c.height = 128;
       const g = c.getContext('2d')!;
-      for (let i = 0; i < 6; i++) {
-        const inset = i * 5;
+      for (let i = 0; i < 5; i++) {
+        const inset = i * 4;
         const grad = g.createLinearGradient(0, 0, 0, 128);
-        grad.addColorStop(0, 'rgba(255,255,255,0.34)');
-        grad.addColorStop(0.4, 'rgba(255,255,255,0.14)');
+        grad.addColorStop(0, 'rgba(255,255,255,0.36)');
+        grad.addColorStop(0.45, 'rgba(255,255,255,0.13)');
         grad.addColorStop(1, 'rgba(255,255,255,0)');
         g.fillStyle = grad;
-        g.beginPath(); g.moveTo(24 + inset, 0); g.lineTo(104 - inset, 0); g.lineTo(128 - inset * 1.6, 128); g.lineTo(inset * 1.6, 128); g.closePath();
+        g.beginPath(); g.moveTo(16 + inset, 0); g.lineTo(112 - inset, 0); g.lineTo(128 - inset * 1.5, 128); g.lineTo(inset * 1.5, 128); g.closePath();
         g.fill();
       }
       this.textures.addCanvas('doorglow', c);
@@ -191,13 +193,14 @@ export class FieldScene extends Phaser.Scene {
     const now = this.time.now;
     const cur = this.doorFx.get(d.id);
     if (cur && !cur.closing) { cur.until = now + 650; return; }
-    const v = DIRS[d.dir];
-    const cx = (d.tiles.reduce((a, tl) => a + tl.x, 0) / d.tiles.length + 0.5 + v.dx * 0.5) * TILE;
-    const cy = (d.tiles.reduce((a, tl) => a + tl.y, 0) / d.tiles.length + 0.5 + v.dy * 0.5) * TILE;
+    // 光は扉の絵の開口部の敷居から、開口部の幅で床へ漏らす（2026-11-30 本人の指摘「光が扉のサイズに合ってない」。world/doorglow.ts）
+    const gr = doorGlowRect(this.roomId, d);
+    const len = Math.max(96, Math.min(200, gr.w * 0.9));
     const iron = d.kind === 'iron' || d.kind === 'black';
-    const img = this.add.image(cx, cy, 'doorglow').setOrigin(0.5, 0).setDisplaySize((d.size + 0.6) * TILE, 2 * TILE)
+    const img = this.add.image(gr.x, gr.y, 'doorglow').setOrigin(0.5, 0).setDisplaySize(gr.w / 0.75, len)
       .setAngle({ up: 0, right: 90, down: 180, left: 270 }[d.dir]).setDepth(0.8).setAlpha(0).setTint(iron ? 0xb8ccff : 0xffd596).setBlendMode(Phaser.BlendModes.ADD);
-    this.tweens.add({ targets: img, alpha: 1, duration: 180, ease: 'Sine.easeOut' });
+    // 広い開口部（ゲームホールの監獄棟の門など）は明るくなりすぎないよう少し抑える
+    this.tweens.add({ targets: img, alpha: gr.w > 250 ? 0.7 : 1, duration: 180, ease: 'Sine.easeOut' });
     this.doorFx.set(d.id, { img, until: now + 650, iron, closing: false });
     if (who !== 'hero') Sound.se(iron ? 'latch' : 'doorOpen', { volume: 0.45 });
   }
@@ -1292,6 +1295,10 @@ export class FieldScene extends Phaser.Scene {
       }
       if (Input.justPressed('start') || Input.justPressed('b')) G.openMenu();
     }
+    // トイレ・シャワーの個室の中：行動ボタンは「出る」だけ（押すまで中にいる。world/toilet.ts requestLeave）
+    const canLeave = G.fieldActive && !anyModal() && !G.heroBusy && heroCanLeave(G.state);
+    // 同じ押下で入った直後に出ないよう、このコマの初めから個室の中だった時だけ（control は個室に入る前の値）
+    if (!control && canLeave && Input.justPressed('a')) { requestLeave(s); Sound.se('click'); }
     if (!control) {
       hero.intent = undefined;
       hero.intentV = undefined;
@@ -1316,7 +1323,7 @@ export class FieldScene extends Phaser.Scene {
       if (this.monitorText.text !== want) this.monitorText.setText(want).setColor(live ? '#ffe9a8' : '#6f7fa8');
     }
     this.updateReceptionView();
-    this.target = control ? this.findTarget() : null;
+    this.target = control ? this.findTarget() : canLeave ? { kind: 'leave' } : null;
     // カメラは主人公に遅れなく付ける（遅れて追う方式は、主人公と背景の動きがずれてガタついて見えるため使わない）
     const hv = this.actors.get('hero');
     if (G.camFocus) {

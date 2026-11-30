@@ -6,7 +6,7 @@
 import { actorsIn } from '../world/sim';
 import { canHaveMeal, haveMeal, names as mealNames } from './meal';
 import { mealPicker } from '../ui/mealpick';
-import { OCCUPIED_TEXT, cubiclesOf, cubicleUse, reserveCubicle, tickToilets } from '../world/toilet';
+import { OCCUPIED_TEXT, cubiclesOf, cubicleUse, heroInToilet, requestLeave, reserveCubicle, tickToilets } from '../world/toilet';
 import { reserveSeat, seatTile, sitDown, standAll, standUp } from '../world/seats';
 import { setMatchFurniture } from '../world/furniture';
 import { cellOf } from '../world/cells';
@@ -220,7 +220,8 @@ export const G = {
       if (lastStepKey && lastStepKey.split(':')[0] === hero.pos.room) Sound.se('step', { gap: 150 });
       lastStepKey = key;
     }
-    const events = tickNpcs(s, dt, G.heroBusy || anyModal());
+    // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
+    const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s));
     tickToilets(s, dt);
     for (const e of events) onBrainEvent(e);
     pairTick();
@@ -362,6 +363,8 @@ export const G = {
           toast(why, 'info', 2200);
         }
       }
+    } else if (target.kind === 'leave') {
+      requestLeave(s);
     } else {
       void inspect(target.ins.id, target.ins.text, target.ins.event);
     }

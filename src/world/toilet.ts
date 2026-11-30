@@ -134,7 +134,7 @@ export const DOOR_LINE_Y = 286;
 export const LAYER = { inside: 100, door: 150, wall: 200, indicator: 220, common: 300, exit: 500 };
 
 export type CubiclePhase = 'walk' | 'open1' | 'in' | 'close1' | 'use' | 'open2' | 'out' | 'close2';
-export interface CubicleUse { who: CharId; phase: CubiclePhase; t: number; useMs: number }
+export interface CubicleUse { who: CharId; phase: CubiclePhase; t: number; useMs: number; /** 主人公が「出る」を押した（主人公は押すまで中にいる） */ exit?: boolean }
 /** NPC の用事の段階。before：使う前の設備（タオル棚）、basin：使った後の設備（洗面台・返却かご）。basin は寄っている設備の id */
 export interface ToiletVisit { stage: 'before' | 'seek' | 'wait' | 'basin'; t: number; tries: number; basin?: string; washFrom?: number; pre?: boolean }
 
@@ -217,6 +217,32 @@ export function heroInToilet(state: GameState | null | undefined): boolean {
   if (!state) return false;
   const c = cubicleOf(state, 'hero');
   return !!c && c.use.phase !== 'walk';
+}
+
+/** 主人公が個室の中で「出る」を押せるか（入っていく途中・閉めた後・使用中。出始めたら押せない） */
+export function heroCanLeave(state: GameState | null | undefined): boolean {
+  if (!state) return false;
+  const c = cubicleOf(state, 'hero');
+  return !!c && !c.use.exit && (c.use.phase === 'open1' || c.use.phase === 'in' || c.use.phase === 'close1' || c.use.phase === 'use');
+}
+
+/**
+ * 主人公が「出る」を押した（2026-11-30 本人「トイレとシャワーの中にいる時に調べるの代わりに出るを入れよう」）。
+ * 主人公は押すまで中にいる。シャワーの奥にいる時は、着替えの位置へ戻ってから扉を開ける
+ */
+export function requestLeave(state: GameState, who: CharId = 'hero'): boolean {
+  const c = cubicleOf(state, who);
+  if (!c || c.use.phase === 'walk' || c.use.exit) return false;
+  c.use.exit = true;
+  return true;
+}
+
+/** シャワーの使用中の段取りの長さ（showerPose と同じ） */
+function showerTimes(def: CubicleDef, useMs: number): { stand: number; walk: number; back: number } {
+  const pts: [number, number][] = [def.route[def.route.length - 1], ...def.shower!];
+  const walk = (routeLen(pts) / POSE_SPEED) * 1000;
+  const stand = useMs * 0.2;
+  return { stand, walk, back: useMs - stand - walk };
 }
 
 /** 個室の出入り・使用中で、話しかけたり目印にしたりしない人 */
@@ -326,9 +352,22 @@ function tickCubicles(state: GameState): void {
     const travel = (routeLen(pathIn(def)) / POSE_SPEED) * 1000;
     const dm = doorMs(room);
     const next = (p: CubiclePhase) => { u.phase = p; u.t = state.simTime; };
-    if (u.phase === 'open1' && el >= dm) next('in');
-    else if (u.phase === 'in' && el >= travel) next('close1');
-    else if (u.phase === 'close1' && el >= dm) next('use');
+    const hero = u.who === 'hero';
+    if (u.phase === 'open1' && el >= dm) next(hero && u.exit ? 'close2' : 'in');
+    else if (u.phase === 'in' && el >= travel) next(hero && u.exit ? 'out' : 'close1');
+    else if (u.phase === 'close1' && el >= dm) next(hero && u.exit ? 'open2' : 'use');
+    else if (u.phase === 'use' && hero) {
+      // 主人公は「出る」を押すまで中にいる（勝手に出ない）。シャワーの奥にいる時は着替えの位置へ戻ってから
+      if (u.exit) {
+        if (!def.shower) next('open2');
+        else {
+          const { stand, walk, back } = showerTimes(def, u.useMs);
+          if (el < stand || el >= back + walk) next('open2');
+          else if (el < stand + walk) u.t = state.simTime - (back + walk - (el - stand));
+          else if (el < back) u.t = state.simTime - back;
+        }
+      }
+    }
     else if (u.phase === 'use' && el >= u.useMs) next('open2');
     else if (u.phase === 'open2' && el >= dm) next('out');
     else if (u.phase === 'out' && el >= travel) { a.pos.dir = 'down'; next('close2'); }

@@ -34,7 +34,7 @@ import { pieces } from './screens';
 import { jobText, storyText } from '../i18n/data';
 import { gateLine, isProto, popularity, testTalk } from '../core/day1proto';
 import { knownAlliances } from '../core/relationview';
-import { BONDS, allianceOf, allianceVerdict, poachToHero, poachVerdict, dueText, hasOverdueWith, heroLoans, joinAlliance, leaveAlliance, makeRequest, repayLoan, requestLabel, requestPrice, requestVerdict, requests, sameAlliance, type RequestKind } from '../core/bonds';
+import { BONDS, allianceOf, allianceVerdict, poachToHero, poachVerdict, dueText, hasOverdueWith, heroLoans, joinAlliance, leaveAlliance, makeRequest, notices, repayLoan, requestLabel, requestPrice, requestVerdict, requests, sameAlliance, type RequestKind } from '../core/bonds';
 import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
 import { beginPair, endPair, pairWith } from './pairtalk';
 import { peopleFx, peopleRow, type PersonSlot, type SlotState } from './peoplecard';
@@ -116,6 +116,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
   return new Promise((resolve) => {
     let layer: Layer;
     let closed = false;
+    const noticesBefore = new Set(notices(s).map((n) => n.id));
     const portrait = bust(npc, 'normal', 'dlg-portrait left');
     const text = h('div', { class: 'dlg-text' });
     const menu = h('div', { class: 'talk-menu' });
@@ -168,6 +169,8 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       stopVoice();
       if (closed) return;
       closed = true;
+      // 会話の中で相手から聞いた情報は、画面で読んだので既読にする（お知らせの未読を増やさない）
+      for (const n of notices(s)) if (!noticesBefore.has(n.id) && n.from === npc && n.kind === 'info') n.read = true;
       clearInterval(timer);
       document.body.classList.remove('talking');
       closeLayer(layer);
@@ -958,7 +961,9 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${jobText(def.id, def.job)}`)), text);
     const el = h('div', { class: `overlay ${inMatch && !hall ? '' : 'clear'} dlg-screen` }, portrait, info, menu, box);
     document.body.classList.add('talking');
-    layer = openLayer(el, { pausesClock: false, name: 'talk', onCancel: () => close() });
+    // 生活の時間の会話中は時計を止める（2026-11-30 本人「会話している時は時間流れないようにしよう」）。
+    // 競技中の会場・作戦時間の会話は、競技の残り時間を止めない（全員同じ条件で進む）
+    layer = openLayer(el, { pausesClock: !inMatch && !G.strategy, name: 'talk', onCancel: () => close() });
     if (approached) {
       calling = true;
       stopVoice();
