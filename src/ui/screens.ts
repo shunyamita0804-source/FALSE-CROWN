@@ -56,6 +56,14 @@ export const pieces = (n: number): HTMLElement => h('span', { class: 'piece' }, 
 
 export type TitleChoice = 'new' | 'continue' | 'dev';
 
+/**
+ * 友達に遊んでもらう間のすっきりしたタイトル（2026-11-30 本人の指示）。
+ * true：中央は「はじめから／つづきから」だけ、左上の歯車で設定（言語＋クレジット）、
+ *       開発者メニューはロゴの長押しで開く（遊び方・完全版について・購入の復元はタイトルから外すだけで機能は残す）。
+ * false にすると元の 9 ボタンのタイトルに戻る。
+ */
+export const FRIEND_TITLE = true;
+
 export function titleScreen(): Promise<TitleChoice> {
   Sound.bgm('title');
   return new Promise((resolve) => {
@@ -65,21 +73,39 @@ export function titleScreen(): Promise<TitleChoice> {
       resolve(c);
     };
     const logo = logoUrl();
-    const root = h('div', { class: `title-screen${logo ? ' has-logo' : ''}` });
+    const root = h('div', { class: `title-screen${logo ? ' has-logo' : ''}${FRIEND_TITLE ? ' title-simple' : ''}` });
+    // 開発者メニューの隠し入口：ロゴ（王冠と題字）を 1.5 秒ほど長押し
+    const hiddenDev = (el: HTMLElement): HTMLElement => {
+      if (!FRIEND_TITLE || CHANNEL !== 'dev') return el;
+      let timer = 0;
+      const stop = () => { window.clearTimeout(timer); timer = 0; };
+      el.addEventListener('pointerdown', () => { stop(); timer = window.setTimeout(() => { timer = 0; Sound.se('confirm'); done('dev'); }, 1500); });
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel'] as const) el.addEventListener(ev, stop);
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+      el.classList.add('title-hold');
+      return el;
+    };
+    // 自動確認（Playwright）では今までどおり開発者メニューのボタンを出す
+    const devButton = CHANNEL === 'dev' && (!FRIEND_TITLE || navigator.webdriver === true);
     const render = () => {
       clear(root);
       const saved = hasSave();
+      const startButtons = [
+        saved ? button(t('title.continue'), () => done('continue'), { kind: 'primary', autofocus: true }) : null,
+        button(t('title.new'), async () => {
+          if (saved && !(await confirmDialog(t('title.newConfirmTitle'), t('title.newConfirm'), { ok: t('title.new'), cancel: t('common.cancel'), danger: true }))) return;
+          done('new');
+        }, { kind: saved ? 'secondary' : 'primary', autofocus: !saved }),
+      ];
       root.append(
         ...(logo
-          ? [h('img', { class: 'title-logo-img', src: logo, alt: 'FALSE CROWN', draggable: false })]
-          : [h('img', { class: 'title-emblem', src: emblemUrl(), alt: '', draggable: false }), h('div', { class: 'title-logo' }, 'FALSE CROWN')]),
+          ? [hiddenDev(h('img', { class: 'title-logo-img', src: logo, alt: 'FALSE CROWN', draggable: false }))]
+          : [hiddenDev(h('img', { class: 'title-emblem', src: emblemUrl(), alt: '', draggable: false })), h('div', { class: 'title-logo' }, 'FALSE CROWN')]),
         h('div', { class: 'title-sub' }, t('title.sub')),
-        h('div', { class: 'title-menu' }, [
-          saved ? button(t('title.continue'), () => done('continue'), { kind: 'primary', autofocus: true }) : null,
-          button(t('title.new'), async () => {
-            if (saved && !(await confirmDialog(t('title.newConfirmTitle'), t('title.newConfirm'), { ok: t('title.new'), cancel: t('common.cancel'), danger: true }))) return;
-            done('new');
-          }, { kind: saved ? 'secondary' : 'primary', autofocus: !saved }),
+        FRIEND_TITLE
+          ? h('div', { class: 'title-menu' }, [...startButtons, devButton ? button(t('title.dev'), () => done('dev'), { kind: 'ghost' }) : null])
+          : h('div', { class: 'title-menu' }, [
+          ...startButtons,
           button(t('title.settings'), () => void settingsScreen().then(render)),
           button(t('title.howto'), () => void howtoScreen()),
           button(t('title.credits'), () => void creditsScreen()),
@@ -93,8 +119,9 @@ export function titleScreen(): Promise<TitleChoice> {
             applyLang(LANGS[(i + 1) % LANGS.length].id);
             render();
           }),
-          CHANNEL === 'dev' ? button(t('title.dev'), () => done('dev'), { kind: 'ghost' }) : null,
+          devButton ? button(t('title.dev'), () => done('dev'), { kind: 'ghost' }) : null,
         ]),
+        ...(FRIEND_TITLE ? [h('button', { class: 'title-gear', type: 'button', 'aria-label': t('title.settings'), title: t('title.settings'), onclick: () => { Sound.se('page'); void titleSettingsScreen().then(render); } }, icon('settings') ?? '⚙')] : []),
         h('div', { class: 'title-foot' }, `${t(CHANNEL === 'dev' ? 'title.devBuild' : 'title.productBuild')}　v${__APP_VERSION__}`),
       );
     };
@@ -659,7 +686,11 @@ function introRow(id: NpcId): HTMLElement {
 }
 
 export function creditsScreen(): Promise<void> {
-  return alertDialog(t('title.credits'), h('div', { class: 'col small', style: 'gap:8px' }, [
+  return alertDialog(t('title.credits'), creditsBody(), t('common.close'));
+}
+
+function creditsBody(): HTMLElement {
+  return h('div', { class: 'col small', style: 'gap:8px' }, [
     h('div', null, h('b', { class: 'gold' }, t('credits.bgm')), ...Object.entries(BGM_CREDITS).map(([key, c]) => { const titles = [...new Set(Object.values(BGM).filter((b) => b.file && b.by === key).map((b) => b.title))]; if (!titles.length) return null;
       // 曲ごとの表記を求める配布元（Kevin MacLeod）は、曲名ごとに決まった形で並べる
       if (c.perTitle) return h('div', { style: 'margin-top:4px' }, ...titles.map((ti) => h('div', null, c.perTitle!.replace('{title}', ti))), ...c.license.split('\n').map((x) => h('div', { class: 'dim' }, x)));
@@ -668,7 +699,31 @@ export function creditsScreen(): Promise<void> {
     h('div', null, h('b', { class: 'gold' }, t('credits.voice')), h('div', null, t('credits.voiceBy')), h('div', { class: 'dim' }, t('credits.voiceNote'))),
     h('div', null, h('b', { class: 'gold' }, t('credits.engine')), h('div', null, 'Phaser 4 (MIT) / Vite / TypeScript')),
     h('div', { class: 'dim' }, t('credits.note')),
-  ]), t('common.close'));
+  ]);
+}
+
+/** タイトルの歯車から開く設定：言語だけ。下へスクロールするとクレジット */
+function titleSettingsScreen(): Promise<void> {
+  return new Promise((resolve) => {
+    let layer: Layer;
+    const body = h('div', { class: 'title-settings' });
+    const render = () => {
+      clear(body);
+      body.append(
+        h('div', { class: 'form-grid' }, [
+          h('label', null, t('title.language')),
+          h('div', { class: 'row', style: 'gap:6px' }, LANGS.map((l) => button(l.name, () => { applyLang(l.id); render(); }, { small: true, cls: getLang() === l.id ? 'selected' : '' }))),
+        ]),
+        h('div', { class: 'title-settings-credits' }, h('h4', { class: 'gold' }, t('title.credits')), creditsBody()),
+      );
+    };
+    const done = () => {
+      closeLayer(layer);
+      resolve();
+    };
+    render();
+    layer = openLayer(h('div', { class: 'overlay' }, panel(t('title.settings'), body, { wide: true, footer: button(t('common.close'), done, { kind: 'primary', autofocus: true }) })), { onCancel: done, name: 'settings' });
+  });
 }
 
 /** 完全版の案内。決済は未実装のため、購入できるようになるまでは案内だけを表示する（価格は未確定） */

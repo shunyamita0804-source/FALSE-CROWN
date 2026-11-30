@@ -3052,3 +3052,16 @@ html[lang="en"] .intro-text.react::after { content: '\201D'; }
 .meal-person.off { background: rgba(14, 16, 26, 0.7); border-color: rgba(120, 120, 140, 0.3); color: #6d7080; cursor: default; }
 .meal-pick .choices { flex-direction: row; justify-content: center; }
 .meal-pick .choices .btn { min-width: 200px; }
+
+/* 友達用のすっきりしたタイトル（FRIEND_TITLE）：中央 2 ボタン・左上の歯車・ロゴ長押しで開発者メニュー */
+.title-screen.title-simple .title-menu { display: flex; justify-content: center; gap: 16px; }
+.title-screen.title-simple .title-menu .btn { width: 260px; }
+.title-screen.title-simple .title-menu .btn { min-height: 60px; font-size: 1.1em; }
+.title-hold { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.title-gear { position: absolute; top: calc(14px + var(--safe-top)); left: calc(16px + var(--safe-left)); width: 60px; height: 60px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; font-size: 30px; color: var(--gold2);
+  background: rgba(10,12,20,0.72); border: 1px solid rgba(216,178,90,0.55); box-shadow: 0 2px 12px rgba(0,0,0,0.5); }
+.title-gear:active { transform: scale(0.94); }
+.title-gear .ic { width: 34px; height: 34px; margin: 0; }
+.title-settings-credits { margin-top: 28px; padding-top: 16px; border-top: 1px solid rgba(216,178,90,0.25); }
+.title-settings-credits h4 { margin: 0 0 8px; }
