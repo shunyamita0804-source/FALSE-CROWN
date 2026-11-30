@@ -31,10 +31,10 @@ const footIn = (poly: number[][], t: { x: number; y: number }) => inPoly(poly, t
 describe('リビング（完成素材 v2）', () => {
   const f = furnitureOf(R)!;
 
-  it('1 室 64 × 18 マス（4096 × 1152）。家具 20 点＋丸机の楽譜 1、席 20（食卓 12 = 長辺 5 ずつ＋両端 1 ずつ、ソファ 6、読書席 2）', () => {
+  it('1 室 64 × 18 マス（4096 × 1152）。家具 20 点＋丸机の楽譜 1＋扉 4、席 20（食卓 12 = 長辺 5 ずつ＋両端 1 ずつ、ソファ 6、読書席 2）', () => {
     expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([4096, 1152]);
     expect(f.bg).toBe('maps/3f/living');
-    expect(f.props.length).toBe(21);
+    expect(f.props.length).toBe(25);
     const seats = seatsOf(R);
     expect(seats.length).toBe(20);
     const meal = seats.filter((q) => isMealSeat(R, q));

@@ -505,6 +505,8 @@ export class FieldScene extends Phaser.Scene {
 
   /** 房の扉が開いているか（房の持ち主の出入りに合わせる。決まりは world/cells.ts） */
   private gateOpen(roomId: string, p: FurnitureProp): boolean {
+    // 出入口の扉（リビング v3）：人が通って明かりが出ている間だけ開く（updateDoors の doorFx）
+    if (p.door?.pass) { const fx = this.doorFx.get(p.door.pass); return !!fx && !fx.closing; }
     const cell = p.door?.cell ?? p.cell;
     return cell ? gateOpen(G.state!, roomId, cell) : p.door?.initial === 'open';
   }

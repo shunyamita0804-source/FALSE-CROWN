@@ -81,3 +81,10 @@
 - 納品の「present_when: music_sheet_present」（楽譜を取り除く切り替え）は使っていない。手掛かりは読むだけで持ち去らないため、いつも置いておく。
 - `scripts/import-redesign.py --living` を動かし直す時は、furniture.json の dining の reading_music_sheet_01 を消さないこと。
 - 確認：tests/front_wall.test.ts、scripts/check-living.cjs（家具の絵 37 枚）。実機 iPhone は未確認。
+
+## 扉 4 か所の部品（2026-11-30 建物② リビング v3、FALSE_CROWN_living_v3.zip）
+- 新しい物は、ゲームホール・生活棟廊下・トイレ・シャワーの扉の「閉」「開」の絵と、扉を外した奥の通路を描いた背景だけ。家具・前景・楽譜は前回と同じファイル。
+- 背景は納品の background.png（手前の壁と扉の所を抜いた絵）に、同じ原点の手前の壁の前景を重ねて穴を埋めた 1 枚にした（拡大の補間で壁の縁に暗い線が出ないように。見える画素は同じ）。新しい背景＋閉じた扉 4 枚＝前の背景と画素完全一致を確かめた（扉の所以外・前景の所以外は 1 画素も変わらない）。扉は背景に残っていない（二重に描かない）。
+- 扉は furniture.json の dining の props（door.pass ＝ maps.ts の出入口 id）。人が通った時（world/sim.ts の扉の通過、明かりと同じ 0.65 秒）だけ開いた絵にする。当たり判定・マスは変えない（closedPoly 空）。
+- **開いた絵を使っているのはゲームホールとトイレの 2 枚だけ**。生活棟廊下（左の壁）の開いた絵は角の立った黒い四角、シャワーの開いた絵は下の床の継ぎ目が見えるので取り込まず、閉じた絵のまま（担当へ直しを依頼）。
+- 確認：tests/front_wall.test.ts（扉 4 枚）、scripts/check-living.cjs（家具の絵 41 枚）。実機 iPhone は未確認。
