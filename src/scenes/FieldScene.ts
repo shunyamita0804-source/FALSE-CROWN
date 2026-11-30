@@ -22,7 +22,7 @@ import { LAYER, indicatorOf, cubicleLocked, cubiclesOf, doorProgress, heroInToil
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
 import { furnitureOf, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
-import { releaseSeat } from '../world/seats';
+import { releaseSeat, seatTile } from '../world/seats';
 import { DIRS, actorsIn, collisionOf, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
 import { face4, keysVector, type Vec } from '../input/stick';
 import { WALK_LINGER_MS, walkFrame } from '../world/walk';
@@ -1146,11 +1146,18 @@ export class FieldScene extends Phaser.Scene {
     if (hero.step) return null;
     const f = facingTile(hero);
     const room = ROOMS[hero.pos.room];
+    // 座っている人は、帳簿上のマス（席の脇の立つ位置）ではなく、絵の腰の位置のマスで話しかける。
+    // 立つ位置で判定すると、見た目では離れた所で「話す」が出て、すぐ前に立っても出なかった（2026-11-30 本人の実機の画像、リビングの食卓）
+    const seatOf = (a: Actor) => (a.seat && !a.step && a.seat.room === room.id ? furnitureOf(room.id)?.seats.find((q) => q.id === a.seat!.id) : undefined);
+    const at = (a: Actor) => {
+      const st = seatOf(a);
+      if (st) return { x: Math.floor(st.hip[0] / TILE), y: Math.floor(st.hip[1] / TILE) };
+      return { x: a.step ? a.step.x : a.pos.x, y: a.step ? a.step.y : a.pos.y };
+    };
     for (const a of actorsIn(s, room.id)) {
       if (a.id === 'hero' || hiddenInCubicle(s, a.id)) continue;
-      const ax = a.step ? a.step.x : a.pos.x;
-      const ay = a.step ? a.step.y : a.pos.y;
-      if ((ax === f.x && ay === f.y) || (a.pos.x === f.x && a.pos.y === f.y)) return { kind: 'npc', id: a.id };
+      const p = at(a);
+      if ((p.x === f.x && p.y === f.y) || (!seatOf(a) && a.pos.x === f.x && a.pos.y === f.y)) return { kind: 'npc', id: a.id };
     }
     for (const ins of inspectsOf(room, s.flags)) {
       const df = Math.abs(ins.x - f.x) + Math.abs(ins.y - f.y);
@@ -1165,15 +1172,18 @@ export class FieldScene extends Phaser.Scene {
     // 隣にいる NPC（向きが合っていなくても話せる）
     for (const a of actorsIn(s, room.id)) {
       if (a.id === 'hero' || hiddenInCubicle(s, a.id)) continue;
-      if (Math.abs(a.pos.x - hero.pos.x) + Math.abs(a.pos.y - hero.pos.y) === 1) return { kind: 'npc', id: a.id };
+      const st = seatOf(a);
+      const p = st ? at(a) : a.pos;
+      if (Math.abs(p.x - hero.pos.x) + Math.abs(p.y - hero.pos.y) === 1) return { kind: 'npc', id: a.id };
+      // 座っている人の席の立つ位置（椅子のすぐ脇）からも話せる
+      if (st) { const t = seatTile(st); if (t.x === hero.pos.x && t.y === hero.pos.y) return { kind: 'npc', id: a.id }; }
     }
     // 向いている方向の 2 マス先にいる NPC にも声を掛けられる（机越しや、歩いている相手を呼び止める時）
     const f2 = { x: f.x + (f.x - hero.pos.x), y: f.y + (f.y - hero.pos.y) };
     for (const a of actorsIn(s, room.id)) {
       if (a.id === 'hero' || hiddenInCubicle(s, a.id)) continue;
-      const ax = a.step ? a.step.x : a.pos.x;
-      const ay = a.step ? a.step.y : a.pos.y;
-      if ((ax === f2.x && ay === f2.y) || (a.pos.x === f2.x && a.pos.y === f2.y)) return { kind: 'npc', id: a.id };
+      const p = at(a);
+      if ((p.x === f2.x && p.y === f2.y) || (!seatOf(a) && a.pos.x === f2.x && a.pos.y === f2.y)) return { kind: 'npc', id: a.id };
     }
     for (const d of room.doors) {
       if (doorDir(d) === hero.pos.dir && doorApproach(room, d).some((t) => t.x === hero.pos.x && t.y === hero.pos.y)) return { kind: 'door', door: d };
