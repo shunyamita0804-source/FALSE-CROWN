@@ -140,7 +140,8 @@ describe('M02 フラッグ・フラッシュ', () => {
     expect(Object.keys(first).length).toBeGreaterThanOrEqual(8);
     expect(Object.keys(last).length).toBeGreaterThanOrEqual(8);
     expect(Math.max(...Object.values(first))).toBeLessThanOrEqual(30);
-    expect(Math.max(...Object.values(last))).toBeLessThanOrEqual(30);
+    // 2026-12-01 本人の能力の調整（ダニーの記憶 3）で、記憶の弱い人の最下位が 4 割弱まで増えた。固定（毎回）ではない
+    expect(Math.max(...Object.values(last))).toBeLessThanOrEqual(45);
     const rates = Object.values(rate);
     expect(Math.max(...rates) - Math.min(...rates)).toBeLessThan(0.12);
     expect(MIXES.every((m) => byMix[m])).toBe(true);

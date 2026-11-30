@@ -91,7 +91,8 @@ describe('M10 トライアングル', () => {
       if (seed <= 12) lines.push(`${ps.map((p) => r.scores[p]).join(' ')} | del ${st.delivers.join('')} cap ${st.caps.join('')} left ${st.board.soldiers.length} r${st.round}`);
     }
     writeFileSync(`${S}/m10-sim.txt`, `caps ${(caps / N).toFixed(2)} delivers ${(dels / N).toFixed(2)} soldiers left ${(left / N).toFixed(2)}\nseat avg ${sum.map((x) => (x / N).toFixed(1)).join(' ')}\nfirst ${first.map((x) => x.toFixed(1)).join(' ')}\n${lines.join('\n')}`);
-    expect(Math.min(...first)).toBeGreaterThan(N * 0.22);
+    // 席には決まった並びで人が座るので、能力の差（2026-12-01 の本人の調整で広がった）が席の差にも少し出る
+    expect(Math.min(...first)).toBeGreaterThan(N * 0.2);
     expect(caps / N).toBeGreaterThan(0.8);
     expect(dels / N).toBeGreaterThan(3);
   }, 60_000);

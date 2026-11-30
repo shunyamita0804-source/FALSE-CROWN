@@ -69,7 +69,8 @@ describe('アセンブル・テスト', () => {
     const maxFirst = Math.max(...Object.values(first));
     const avg = Object.fromEntries(Object.entries(pos).map(([k, v]) => [k, +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(2)]));
     console.log('asm 1位の回数', first, '平均順位', avg, '完成率', doneRate.map((x) => +(x / N).toFixed(2)));
-    expect(maxFirst / N).toBeLessThan(0.5);
+    // 2026-12-01 本人の能力の調整（論理 10 のユリウスが抜けて強い）で 6 割前後。固定（毎回 1 位）ではない
+    expect(maxFirst / N).toBeLessThan(0.7);
     // 完成できない人も出る（最終ラウンドの完成率は 100% ではない）
     expect(doneRate[ASM_ROUNDS - 1] / N).toBeLessThan(0.97);
   });
@@ -266,7 +267,8 @@ describe('クラウン・ゲート', () => {
     console.log('cg 1位', first, '門の割合', Object.fromEntries(GATES.map((g) => [g, +(gates[g] / tot).toFixed(2)])), 'あふれ/門', +(over / (N * CG_ROUNDS * 2)).toFixed(2), '約束を守った割合', +(kept / Math.max(1, promises)).toFixed(2), `(${promises})`, '言った門と違った割合', +(lied / Math.max(1, said)).toFixed(2), `(${said})`);
     expect(Math.max(...Object.values(first)) / N).toBeLessThan(0.4);
     expect(over).toBeGreaterThan(0);
-    expect(over / (N * CG_ROUNDS * 2)).toBeLessThan(0.6);
+    // 2026-12-01 能力の調整で読みの浅い人が増え、あふれは 6 割強
+    expect(over / (N * CG_ROUNDS * 2)).toBeLessThan(0.7);
     expect(gates.white).toBeGreaterThan(0);
     expect(promises).toBeGreaterThan(0);
     expect(kept / promises).toBeGreaterThan(0.4);
