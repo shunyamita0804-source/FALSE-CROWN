@@ -16,7 +16,7 @@ import { t } from '../i18n/i18n';
 import { dataText } from '../i18n/data';
 import { Input } from '../input/InputState';
 import { anyModal } from '../ui/dom';
-import { ROOMS, isPendingLock, doorApproach, inspectsOf, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
+import { ROOMS, isPendingLock, doorApproach, inspectsOf, inspectMark, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
 import { PROPS } from '../world/props';
 import { LAYER, indicatorOf, cubicleLocked, cubiclesOf, doorProgress, heroInToilet, hiddenInCubicle, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
@@ -704,7 +704,7 @@ export class FieldScene extends Phaser.Scene {
     // 調査地点の目印
     for (const ins of inspectsOf(room, s.flags)) {
       if (ins.glow) continue;
-      const [mx, my] = ins.mark ?? [(ins.x + 0.5) * TILE, (ins.y + 0.3) * TILE];
+      const [mx, my] = inspectMark(room, ins);
       const m = this.add.image(mx, my, 'mark').setDisplaySize(30, 30).setDepth(8600).setAlpha(0.8).setBlendMode(Phaser.BlendModes.ADD);
       this.tweens.add({ targets: m, alpha: 0.25, scale: m.scale * 0.7, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.marks.push(m);

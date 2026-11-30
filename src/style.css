@@ -3038,3 +3038,15 @@ html[lang="en"] .intro-text.react::after { content: '\201D'; }
 .cg-rankrow .nm { min-width: 6.4em; overflow: visible; text-overflow: clip; }
 .cg-after .cg-rank { grid-template-columns: repeat(2, minmax(290px, 1fr)); }
 .hs-result { gap: 4px; }
+
+/* 食事に誘う（配膳台。誘える人は明るく、誘えない人は暗く名前だけ。2026-11-30） */
+.meal-pick .meal-note { font-size: 15px; opacity: 0.85; margin-bottom: 10px; }
+.meal-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.meal-person { min-height: 56px; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(214, 183, 110, 0.55); background: rgba(30, 38, 66, 0.92); color: #f3ead2; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
+.meal-person .meal-name { font-size: 17px; font-weight: 600; }
+.meal-person .meal-sub { font-size: 12px; color: #d8c48e; }
+.meal-person.on { background: rgba(176, 138, 58, 0.9); border-color: #f1d88a; color: #1b1408; box-shadow: 0 0 0 2px rgba(241, 216, 138, 0.6); }
+.meal-person.on .meal-sub { color: #3a2a0c; }
+.meal-person.off { background: rgba(14, 16, 26, 0.7); border-color: rgba(120, 120, 140, 0.3); color: #6d7080; cursor: default; }
+.meal-pick .choices { flex-direction: row; justify-content: center; }
+.meal-pick .choices .btn { min-width: 200px; }

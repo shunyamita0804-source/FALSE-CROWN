@@ -4,6 +4,8 @@
  * 主人公専用の分岐は「プレイヤーが操作するか」「プレイヤーが脱落したら終局」だけで、勝敗への補正は一切ない。
  */
 import { actorsIn } from '../world/sim';
+import { canHaveMeal, haveMeal, names as mealNames } from './meal';
+import { mealPicker } from '../ui/mealpick';
 import { OCCUPIED_TEXT, cubiclesOf, cubicleUse, reserveCubicle, tickToilets } from '../world/toilet';
 import { reserveSeat, seatTile, sitDown, standAll, standUp } from '../world/seats';
 import { setMatchFurniture } from '../world/furniture';
@@ -148,6 +150,20 @@ function joinMeal(s: GameState): void {
   shareMeal(s, 'hero');
   hero.bubble = { text: '🍽', until: s.simTime + 4000 };
   toast(t(slot === 'breakfast' ? 'meal.joinBreakfast' : 'meal.joinDinner'), 'info', 2600);
+}
+
+/** 食事をとる（配膳台・話しかけて誘う、の共通）。誘った人が受けるかは相手しだい。受けた人と同じ卓の席に着く */
+export async function eatMeal(invited: CharId[], agreed = false): Promise<void> {
+  const s = G.state;
+  if (!s || !canHaveMeal(s)) return;
+  await fade(true, 250);
+  const r = haveMeal(s, invited, agreed);
+  await fade(false, 250);
+  Sound.se('confirm');
+  const lines = [r.with.length ? t('meal.with', { names: mealNames(s, r.with), more: '' }) : t('meal.alone')];
+  if (r.declined.length) lines.unshift(t('mealp.declined', { names: mealNames(s, r.declined) }));
+  await G.ui.showInspect(lines.join('\n'));
+  log(s, t('meal.log'));
 }
 
 export const G = {
@@ -558,10 +574,6 @@ function clockEvents(s: GameState, before: number, after: number, silent = false
 
 // ---------------- 調査 ----------------
 
-/** 食事で同じ卓を囲める距離（マス）と人数 */
-const MEAL_NEAR = 6;
-const MEAL_MAX = 4;
-const dist = (s: GameState, x: CharId) => { const a = s.actors[x].pos; const b = s.actors.hero.pos; return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); };
 
 async function inspect(id: string, text: string, event?: string): Promise<void> {
   const s = G.state!;
@@ -619,6 +631,14 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     await G.ui.showInspect(m === 'open' ? t('hall.gateOpen') : m === 'closed' ? denyReason(s, 'prison_cells') : t('hall.gateMoving'));
     return;
   }
+  // 配膳台：一緒に食べる人を選んで誘う（勝手に人を集めない。2026-11-30 本人の指摘）。朝の部・夜の部で 1 回ずつ。
+  // 説明の文は一覧の上に出すので、先に文の窓は開かない
+  if (event === 'dining_meal' && freeEnd && s.phase !== 'curfew') {
+    if (!canHaveMeal(s)) { await G.ui.showInspect(t('mealp.done')); return; }
+    const pick = await mealPicker(s);
+    if (pick) await eatMeal(pick);
+    return;
+  }
   // リビングのモニター：監獄マッチのある日は、開催前・開催中（生活棟側の 18:00〜19:00）・終了後をスクリーンの中に映す（別の窓は開かない）
   if (event === 'living_monitor') {
     await G.ui.showInspect(t(freeEnd && broadcastShowing() ? 'bc.monitorLive' : 'bc.monitorIdle'));
@@ -646,27 +666,6 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
       await fade(true);
       G.skipFree();
       await fade(false);
-    }
-  } else if (event === 'dining_meal' && freeEnd) {
-    // 食事：同じ時間帯に 1 回、その場にいる参加者と少し打ち解ける（日常の交流）
-    const key = `meal:${s.day}:${clockMinutes(s) < 15 * 60 ? 'am' : 'pm'}`;
-    if (!s.flags[key]) {
-      const ok = await confirmDialog(t('meal.title'), t('meal.text'), { ok: t('meal.ok'), cancel: t('common.cancel') });
-      if (ok) {
-        s.flags[key] = true;
-        // 同じ卓を囲むのは、近くにいる人だけ（同じ部屋でも入口や反対の端にいる人は数えない）。囲んだ人は主人公の近くの席へ寄せる
-        const near = (x: CharId) => { const p = s.actors[x].pos; return p.room === hero.pos.room && Math.abs(p.x - hero.pos.x) + Math.abs(p.y - hero.pos.y) <= MEAL_NEAR; };
-        const mates = aliveIds(s).filter((x) => x !== 'hero' && near(x)).sort((a, b) => dist(s, a) - dist(s, b)).slice(0, MEAL_MAX);
-        for (const x of mates) placeIn(s, x, hero.pos.room, { x: hero.pos.x, y: hero.pos.y + 1 });
-        for (const x of mates) {
-          adjustRel(s, x, 'hero', { like: 3, trust: 1 });
-          adjustRel(s, 'hero', x, { like: 3, trust: 1 });
-        }
-        s.phaseLeft = Math.max(5000, s.phaseLeft - 15000);
-        Sound.se('confirm');
-        await G.ui.showInspect(mates.length ? t('meal.with', { names: mates.map((x) => shortName(s, x)).join('、'), more: '' }) : t('meal.alone'));
-        log(s, t('meal.log'));
-      }
     }
   } else if (event === 'sub_games' && freeEnd) {
     await subGamesScreen();

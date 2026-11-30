@@ -10,7 +10,8 @@ import { answerQuestion, nextQuestion, skipQuestion } from '../core/chatq';
 import { clockMinutes } from '../core/clock';
 import { categoryForLine, playVoice, stopVoice } from '../audio/voice';
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
-import { G } from '../app/game';
+import { G, eatMeal } from '../app/game';
+import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
 import { Sound } from '../audio/audio';
 import { buildCtx, engineOf } from '../core/runner';
 import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, nameOf, rel, rngOf, shortName, transfer } from '../core/state';
@@ -476,6 +477,8 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         { label: t('topic.rumor'), value: 'rumor', icon: topicIc('topic_rumor') },
         // 身の上話は、話してくれる時だけ出す（出せない時のボタンは置かない）
         ...(pairMode() && personalState(s, npc).kind === 'ready' ? [{ label: t('talk.personal'), value: 'personal' }] : []),
+        // リビングで、まだ食事をしていない時：この人を食事に誘う（配膳台から誘うのと同じ。2026-11-30）
+        ...(!inMatch && !G.strategy && canHaveMeal(s) && mealState(s, npc) === 'ok' ? [{ label: t('mealp.talk'), value: 'meal' }] : []),
         { label: t('common.cancel'), value: null },
       ];
       const pick = await choose<string | null>(t('topic.title'), t('topic.text'), opts2, { cancel: null, pauses: false });
@@ -485,6 +488,12 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       else if (pick === 'coop') await treatyMenu();
       else if (pick === 'rumor') await rumor();
       else if (pick === 'personal') await personal();
+      else if (pick === 'meal') {
+        if (!acceptsMeal(s, npc)) { observeAttitude(s, npc, -1); return raw(t('mealp.talkNo'), 'normal'); }
+        Sound.se('confirm');
+        close();
+        await eatMeal([npc], true);
+      }
     };
 
     /** 2人で話す：承諾されたら同行して、自室（生活棟）か話せる一角（監獄棟）へ歩く */
