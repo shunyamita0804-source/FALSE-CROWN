@@ -240,6 +240,47 @@ export class FieldScene extends Phaser.Scene {
     return key;
   }
 
+  /** 背を向けて座る席（N 向き）の、体を描いてよい下の端（ワールドの y）。前の絵（背もたれ・座面）の幅の広い所の下の縁。
+   *  後ろ向きの着席の絵は腰の下に足まで描いてあるので、そのままだと椅子の脚の間から足がのぞき、体が椅子を突き抜けて見えた
+   *  （2026-11-30 本人の実機の画像、遊戯室）。背もたれの下の縁より下は描かない（絵は加工しない。切り取りの範囲だけ） */
+  private seatClip = new Map<string, number | null>();
+  private seatClipY(roomId: string, seat: Seat): number | null {
+    if (seat.facing !== 'N') return null;
+    const key = `${roomId}:${seat.id}`;
+    if (this.seatClip.has(key)) return this.seatClip.get(key)!;
+    const p = furnitureOf(roomId)?.props.find((q) => q.id === seat.prop);
+    let y: number | null = null;
+    if (p?.fg && !this.textures.exists(`asset:${p.fg.img}`)) return null; // 絵の読み込み前は覚えない
+    const tex = p?.fg ? this.textures.get(`asset:${p.fg.img}`) : undefined;
+    const src = tex?.getSourceImage() as HTMLImageElement | HTMLCanvasElement | undefined;
+    if (p && src && src.width > 0) {
+      const c = document.createElement('canvas');
+      c.width = src.width; c.height = src.height;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      if (g) {
+        g.drawImage(src, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        const kx = c.width / p.w;
+        // 席の腰の左右 ±28px の範囲で、絵の行ごとの埋まり具合を見る（長椅子でも、その席の前だけを見る）
+        const x0 = Math.max(0, Math.round((seat.hip[0] - 28 - p.x) * kx));
+        const x1 = Math.min(c.width, Math.round((seat.hip[0] + 28 - p.x) * kx));
+        const fill: number[] = [];
+        for (let r = 0; r < c.height; r++) {
+          let n = 0;
+          for (let x = x0; x < x1; x++) if (d[(r * c.width + x) * 4 + 3] > 128) n++;
+          fill.push(x1 > x0 ? n / (x1 - x0) : 0);
+        }
+        let last = -1;
+        for (let r = 0; r < fill.length; r++) if (fill[r] >= 0.7) last = r;
+        if (last >= 0) y = p.y + (last + 1) / (c.height / p.h);
+      }
+    }
+    // 腰より上で切ると上半身が欠けるので、腰より下の時だけ使う
+    if (y !== null && y <= seat.hip[1]) y = null;
+    this.seatClip.set(key, y);
+    return y;
+  }
+
   private propTexture(type: string): string {
     const key = `prop:${type}`;
     if (!this.textures.exists(key)) this.textures.addCanvas(key, drawProp(type, TILE * TEX));
@@ -886,6 +927,11 @@ export class FieldScene extends Phaser.Scene {
         }
         v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE);
         v.sprite.setPosition(seat.hip[0], seat.hip[1]).setDepth(seatDepth(this.roomId, seat));
+        const clipY = this.seatClipY(this.roomId, seat);
+        if (clipY !== null) {
+          const top = seat.hip[1] - v.sprite.originY * v.sprite.displayHeight;
+          v.sprite.setCrop(0, 0, v.sprite.frame.width, Math.max(0, Math.min(v.sprite.frame.height, (clipY - top) / v.sprite.scaleY)));
+        }
         if (seat.over) {
           // 上半身（seat.over.y より上）だけを、家具より手前にもう 1 枚重ねる（絵は加工しない。切り取りの範囲だけ）
           const o = (v.over ??= this.add.sprite(0, 0, v.sprite.texture.key));

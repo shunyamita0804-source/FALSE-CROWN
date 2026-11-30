@@ -22,6 +22,14 @@ export const COVER_FEET = 0.25;
 export const FEET = { x0: 18, y0: 48, x1: 46, y1: 58 };
 /** 家具の絵から作った接地範囲（furniture_mask.json）が、足をおおう割合（%）がこれ以上なら歩けない */
 export const COVER_MASK = 50;
+/**
+ * ソファ・肘掛け椅子は背が高く横に広いので、足元だけで見ると、人の体（足より横に広い）が端の肘掛けに重なって
+ * 突き抜けて見えた（2026-11-30 本人の実機の録画、リビングの 2 つのソファの間）。体の幅（BODY）に接地範囲が
+ * 少しでも（COVER_BODY 以上）かかるマスは歩けない。接地範囲は絵の脚の外形のままなので、絵の端ちょうどで止まる。
+ */
+export const SOFA = /sofa|armchair|couch|settee/;
+export const BODY = { x0: 10, y0: 48, x1: 54, y1: 58 };
+export const COVER_BODY = 0.15;
 /** 門・隠し本棚など、扉の代わりにふさぐ物の判定（前の広い判定のまま。壁の代わりなので、すき間を作らない） */
 const COVER_ALL = 0.34;
 const FOOT_WIDE = { x0: 14, y0: 36, x1: 50, y1: 62 };
@@ -58,6 +66,13 @@ export function polyBlocks(poly: number[][], tx: number, ty: number): boolean {
   const px = tx * T;
   const py = ty * T;
   return cover(poly, px + FEET.x0, py + FEET.y0, px + FEET.x1, py + FEET.y1) >= COVER_FEET;
+}
+
+/** ソファの接地範囲が、そのマスに立つ人の足か体の幅に当たるか */
+export function sofaBlocks(poly: number[][], tx: number, ty: number): boolean {
+  const px = tx * T;
+  const py = ty * T;
+  return polyBlocks(poly, tx, ty) || cover(poly, px + BODY.x0, py + BODY.y0, px + BODY.x1, py + BODY.y1) >= COVER_BODY;
 }
 
 /** 門・本棚など壁の代わりの多角形が、そのマスをふさぐか（マスを大きくおおうか、広めの足元を半分おおう） */
@@ -120,7 +135,7 @@ function build(roomId: string, f: RoomFurniture): FurnitureTiles {
   }
   const free = new Set([...approach, ...keep, ...cellFloor, ...gates].map((t) => key(t.x, t.y)));
   const gateProps = new Set(gates.map((g) => g.prop));
-  const byPoly = f.colliders.filter((c) => !c.when && !gateProps.has(c.id)).flatMap((c) => polyTiles(c.poly));
+  const byPoly = f.colliders.filter((c) => !c.when && !gateProps.has(c.id)).flatMap((c) => (SOFA.test(c.id) ? tilesBy(c.poly, sofaBlocks) : polyTiles(c.poly)));
   // 片付けた家具（競技の時だけ置く物）の下のマスは、絵のおおいを数えない
   const gone = hiddenRects(roomId);
   const under = (t: Tile) => gone.some(([x0, y0, x1, y1]) => t.x * T + T > x0 && t.x * T < x1 && t.y * T + T > y0 && t.y * T < y1);
