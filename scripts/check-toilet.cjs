@@ -71,7 +71,7 @@ const R = 'toilet_vestibule';
   await W(800);
   const L = await layers();
   const bg = L.filter((o) => o.key.includes('maps/'));
-  // 背景は完成素材の 1 枚と、その後ろの左右の壁の続き（v0.49.4、建物② 1560×720。中央は背景と同じ画素）
+  // 背景は完成素材の 1 枚と、その後ろの左右の壁の続き（v0.49.5、建物② 1560×720。中央は背景と同じ画素）
   const main = bg.filter((o) => o.key === 'asset:maps/3f/toilet_vestibule');
   const side = bg.filter((o) => o.key === 'asset:maps/3f/toilet_vestibule_wide');
   check('背景は完成素材の 1 枚（1280×720）と、後ろの左右の続き 1 枚（−140 から 1560×720）だけ', bg.length === 2 && main.length === 1 && main[0].w === 1280 && main[0].h === 720 && side.length === 1 && side[0].x === -140 && side[0].w === 1560 && side[0].depth < main[0].depth, JSON.stringify(bg));

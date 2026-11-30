@@ -615,7 +615,7 @@ export class FieldScene extends Phaser.Scene {
       this.marks.push(lab);
     }
     // リビングのスクリーン（背景に描かれた 910×233 の暗い画面。furniture.json の board）。監獄マッチの間だけ「速報 中継中」を映す。
-    // 速報の中身は、スクリーンを調べると開く拡大の窓（ui/broadcast.ts）で読む
+    // 速報の中身は、スクリーンの上に重ねる板（ui/broadcast.ts・ui/worldscreen.ts）に出す
     if (room.id === 'dining' || room.id === 'main_arena') {
       const b = furnitureOf(room.id)?.board;
       const [x0, y0, w, hh] = b ? [b.x, b.y, b.width, b.height] : MONITOR_RECT;

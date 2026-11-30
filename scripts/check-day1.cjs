@@ -98,19 +98,21 @@ const MODE = process.env.MODE || 'win'; // win：M01 を解く（生活棟の日
       continue;
     }
     if (await page.locator('.m01-break').count()) { await inspect('m01_break'); }
-    // 監獄マッチ速報（生活棟の日）：見る → 途中経過 → 途中でやめる → モニターを調べて再開 → 最終結果
-    if (s && s.phase === 'watch' && !bcDone && await page.locator('.bc-panel').count()) {
+    // 監獄マッチ速報（生活棟の日）：見る → スクリーンに途中経過 → 浮いた窓は出ない → 最終結果（2026-11-30：速報はスクリーンの中だけ）
+    const scr = () => page.evaluate(() => { const el = document.getElementById('world-screen'); return el && el.classList.contains('on') && el.querySelector('.ws-bc.live') ? el.querySelector('.ws-inner').innerText : ''; });
+    if (s && s.phase === 'watch' && !bcDone && s.room === 'dining' && await scr()) {
       bcDone = true;
-      const txt = () => page.locator('.bc-panel').innerText();
+      const txt = scr;
       await inspect('bc_open');
-      check('速報：リビング（dining）で、自由時間のまま（時計 18:00 台）', s.room === 'dining' && s.left > 0, JSON.stringify(s));
+      check('速報：リビング（dining）のスクリーンに映り、自由時間のまま（時計 18:00 台）', s.room === 'dining' && s.left > 0, JSON.stringify(s));
+      check('速報：右に浮かぶ窓は出ない（会話のコマンドと重ならない）', !(await page.locator('.bc-panel').count()));
       const clk = (min) => page.evaluate((m) => { window.__fc.G.state.phaseLeft = (19 * 60 - m) * 1000; }, min);
       await clk(18 * 60 + 25); await page.waitForTimeout(900); await inspect('bc_mid');
       const mid = await txt();
-      check('速報：18:25 に途中経過が出て、最終結果はまだ出ない', mid.includes('途中経過') && !mid.includes('最終結果'), mid.replace(/\s+/g, ' ').slice(0, 120));
+      check('速報：18:25 に途中経過が出て、最終結果はまだ出ない', mid.includes('LIVE') && !mid.includes('最終結果'), mid.replace(/\s+/g, ' ').slice(0, 120));
       const alive0 = await page.evaluate(() => Object.values(window.__fc.G.state.actors).filter((a) => a.alive).length);
       check('速報：19:00 の発表まで誰も脱落していない', alive0 === s.n, `${alive0} / ${s.n}`);
-      // NPC の観戦（任意）：40 秒ほど待って、モニターの前に来た人と吹き出しを数える
+      // NPC の観戦（任意）：15 秒ほど待って、モニターの前に来た人と吹き出しを数える
       await page.evaluate(() => { const G = window.__fc.G; G.meta.settings.timeScale = 1; });
       await page.waitForTimeout(15000);
       const npcs = await page.evaluate(() => { const st = window.__fc.G.state; return Object.values(st.actors).filter((a) => a.goal && (a.goal.note === 'watch' || a.goal.note === 'watching')).map((a) => `${a.id}:${a.goal.note}:${a.pos.room}${a.bubble ? ':「' + a.bubble.text + '」' : ''}`); });
@@ -118,16 +120,10 @@ const MODE = process.env.MODE || 'win'; // win：M01 を解く（生活棟の日
       await inspect('bc_npcs');
       // 観戦中に話しかけてきた NPC の提案などは断って閉じる
       for (let k = 0; k < 12 && await page.locator('.overlay.layer.open').count(); k++) {
-        if (!(await tapIf(/^断る$|^OK$|^閉じる$|^次へ$|^話を終える$|^何でもない$/))) { const box = page.locator('.dlg-box:has(.dlg-next)'); if (await box.count()) await box.last().tap().catch(() => {}); else await page.keyboard.press('Escape'); }
+        if (!(await tapIf(/^断る$|^OK$|^閉じる$|^次へ$|^話を終える$|^会話を終える$|^何でもない$/))) { const box = page.locator('.dlg-box:has(.dlg-next)'); if (await box.count()) await box.last().tap().catch(() => {}); else await page.keyboard.press('Escape'); }
         await page.waitForTimeout(400);
       }
-      // 途中でやめる
-      await page.getByRole('button', { name: '見るのをやめる' }).tap(); await page.waitForTimeout(500);
-      check('速報：「見るのをやめる」で閉じる（自由時間はそのまま）', !(await page.locator('.bc-panel').count()) && (await st()).phase === 'watch');
-      // モニターを調べて、もう一度見る
-      await page.evaluate(() => { const { G, rooms } = window.__fc; const ins = rooms.dining.inspects.find((i) => i.id === 'living_monitor'); G.interact({ kind: 'inspect', ins }); });
-      await page.waitForTimeout(700);
-      check('速報：モニターを調べると再び開く', await page.locator('.bc-panel').count() > 0);
+      await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'dining', { x: 39, y: 8 }); G.state.actors.hero.path = []; });
       await clk(18 * 60 + 52); await page.waitForTimeout(900); await inspect('bc_final');
       const fin = await txt();
       check('速報：18:50 以降は最終結果（最下位の印つき）', fin.includes('最終結果') && fin.includes('最下位'), fin.replace(/\s+/g, ' ').slice(0, 160));

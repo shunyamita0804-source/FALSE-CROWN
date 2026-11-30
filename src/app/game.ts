@@ -13,7 +13,7 @@ import { Sound, type BgmId } from '../audio/audio';
 import { announce } from '../audio/announce';
 import { engineOf, newSlot, resolveTies, runToEnd } from '../core/runner';
 import { recordBroadcast, settleBroadcast } from '../core/broadcast';
-import { broadcastClose, broadcastOpen } from '../ui/broadcast';
+import { broadcastShowing } from '../ui/broadcast';
 import { addInfo, adjustRel, aliveIds, learn, log, nameOf, rngOf, shortName, transfer } from '../core/state';
 import { medalIssued, npcRescuePromises } from '../core/rescue';
 import { subGamesScreen } from '../ui/subhub';
@@ -610,9 +610,9 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     await G.ui.showInspect(m === 'open' ? t('hall.gateOpen') : m === 'closed' ? denyReason(s, 'prison_cells') : t('hall.gateMoving'));
     return;
   }
-  // リビングのモニター：監獄マッチのある日は、開催前・開催中（生活棟側の 18:00〜19:00）・終了後をスクリーンに映し、調べると拡大の窓を開く
+  // リビングのモニター：監獄マッチのある日は、開催前・開催中（生活棟側の 18:00〜19:00）・終了後をスクリーンの中に映す（別の窓は開かない）
   if (event === 'living_monitor') {
-    if (!(freeEnd && broadcastOpen())) await G.ui.showInspect(t('bc.monitorIdle'));
+    await G.ui.showInspect(t(freeEnd && broadcastShowing() ? 'bc.monitorLive' : 'bc.monitorIdle'));
     return;
   }
   // 寝台と机の出来事は、自分に割り当てられた個室でだけ起きる（他人の部屋では眺めるだけ）
@@ -705,7 +705,7 @@ function receptionNotices(): void {
   }
 }
 
-/** 速報を見る：リビングのモニターの前へ行き、速報の窓を開く */
+/** 速報を見る：リビングのモニターの前へ行く（速報はスクリーンの中に映っている） */
 const MONITOR_SPOT = { x: 39, y: 8 };
 async function goWatch(): Promise<void> {
   const s = G.state!;
@@ -713,7 +713,6 @@ async function goWatch(): Promise<void> {
   placeIn(s, 'hero', 'dining', MONITOR_SPOT);
   s.actors.hero.pos.dir = 'up';
   s.actors.hero.path = [];
-  broadcastOpen();
 }
 
 // ---------------- 物語 ----------------
@@ -1200,8 +1199,7 @@ async function step(s: GameState): Promise<boolean> {
         ]);
         if (go) await goWatch();
       }
-      if (await freeOrEnd()) { broadcastClose(); return false; }
-      broadcastClose();
+      if (await freeOrEnd()) return false;
       const done = settleBroadcast(s);
       s.flags.lastNotes = JSON.stringify(done?.notes ?? []);
       enter('elimination');
