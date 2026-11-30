@@ -119,7 +119,7 @@ function myPoints(v: HsView, ui: MatchUi): HTMLElement | null {
   const b = v.breakdown[v.self];
   const shares = v.shares.filter((x) => x.state === 'open');
   return h('div', { class: 'hs-mine' }, h('h4', null, t('hs.myPts'), v.phase !== 'done' ? h('small', { class: 'dim' }, t('hs.provisional')) : null),
-    h('div', { class: 'hs-pts' }, (['team', 'unlock', 'deliver', 'recover'] as const).map((k) => h('span', null, h('small', null, t(`hs.col.${k}`)), h('b', null, String(b[k])))), h('span', { class: 'tot' }, h('small', null, t('hs.col.total')), h('b', null, String(b.total)))),
+    h('div', { class: 'hs-pts' }, (v.side[v.self] === 'guard' ? (['team', 'recover', 'capture'] as const) : (['team', 'unlock', 'deliver'] as const)).map((k) => h('span', null, h('small', null, t(`hs.col.${k}`)), h('b', null, String(b[k])))), h('span', { class: 'tot' }, h('small', null, t('hs.col.total')), h('b', null, String(b.total)))),
     shares.length ? h('div', { class: 'hs-shares' }, shares.map((x) => h('div', { class: 'small' }, x.giver === v.self ? t('hs.shareOwe', { name: nameOf(ui, x.taker) }) : t('hs.shareGet', { name: nameOf(ui, x.giver) })))) : null);
 }
 
@@ -188,7 +188,8 @@ function actionPanel(v: HsView, ui: MatchUi, L: Local): { board: HTMLElement; pa
           el.append(h('small', { class: 'where' }, v.pos[q] === here2 ? t('hs.hereNow') : zoneName(v.pos[q])));
           return el;
         }) : h('span', { class: 'dim small' }, t('hs.noneNear'))),
-        h('div', { class: 'dim small' }, t('hs.searchNote')));
+        h('div', { class: 'dim small' }, t('hs.searchNote')),
+        (v.myStreak ?? 0) >= 1 ? h('div', { class: 'small hs-warn' }, t('hs.repeatNote', { pct: Math.round(HS_CONF.repeatSearchCapture * 100) })) : null);
       panel.append(box);
     }
   }
@@ -252,7 +253,7 @@ export function finalView(v: HsView, ui: MatchUi): HTMLElement {
   const win = v.delivered >= HS_CONF.intruderWin ? 'intruder' : 'guard';
   const s = ui.slot.state as HsState;
   const order = ui.engine.ranking(s).flat();
-  const cols = ['team', 'unlock', 'deliver', 'recover', 'share', 'total'] as const;
+  const cols = ['team', 'unlock', 'deliver', 'recover', 'capture', 'share', 'total'] as const;
   const totals = order.map((p) => v.breakdown[p].total);
   return h('div', { class: 'hs-final' },
     h('div', { class: `hs-big ${win}` }, t(`hs.win.${win}`, { n: v.delivered, m: LOOT_TOTAL - v.delivered })),
@@ -267,6 +268,7 @@ export function finalView(v: HsView, ui: MatchUi): HTMLElement {
           h('td', null, t(`hs.side.${v.side[p]}`)),
           h('td', null, String(b.team)), h('td', null, String(b.unlock)), h('td', null, String(b.deliver)),
           h('td', null, String(b.recover), b.recoverVoid ? h('small', { class: 'dim', title: t('hs.voidTip') }, ` (${t('hs.void', { n: b.recoverVoid })})`) : null),
+          h('td', null, String(b.capture ?? 0)),
           h('td', null, b.shareIn || b.shareOut ? `${b.shareIn ? `+${b.shareIn}` : ''}${b.shareOut ? ` −${b.shareOut}` : ''}` : '—'),
           h('td', { class: 'tot' }, String(b.total)),
           h('td', null, String(v.caught[p] ?? 0)), h('td', null, String(v.idle[p] ?? 0)));

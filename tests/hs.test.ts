@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { buildCtx } from '../src/core/runner';
 import { ALL_IDS, type CharId } from '../src/data/characters';
-import { ADJ, breakdown, deliveredCount, dist, exitDist, HS, isExit, LOOT_TOTAL, validAct, type HsAct, type HsState, type HsView, type Zone } from '../src/matches/hs';
+import { ADJ, breakdown, deliveredCount, dist, exitDist, HS, HS_CONF, isExit, LOOT_TOTAL, validAct, type HsAct, type HsState, type HsView, type Zone } from '../src/matches/hs';
 import { freshState } from './helpers';
 
 const P = ALL_IDS.slice(0, 11) as CharId[];
@@ -148,6 +148,52 @@ describe('クラウン・ハイスト：処理ケース（依頼書 03）', () =
     expect(s.log[0].noTake).toEqual([xs[4]]);
     invariant(s);
   });
+  it('同じ区域で続けて捜索すると、2 手目からは捕獲が確率（約 50%）。区域を変えると戻る', () => {
+    let hits = 0;
+    const N = 400;
+    for (let i = 0; i < N; i++) {
+      const s = init(1000 + i);
+      place(s, { [G1]: 'guard', [G2]: 'guard', [G3]: 'guard' }, { [G1]: 'C', [G2]: 'VW', [G3]: 'VE', [A]: 'XW', [B]: 'C' });
+      turn(s, { [G1]: { k: 'search', target: A } }); // 1 手目：外れ（いない）
+      expect(s.streak![G1].n).toBe(1);
+      turn(s, { [G1]: { k: 'search', target: B } }); // 2 手目：同じ区域で続けて
+      expect(s.streak![G1].n).toBe(2);
+      if (s.log[1].captures.length) hits++;
+      else expect(s.log[1].misses[0].why).toBe('alert');
+    }
+    expect(hits / N).toBeGreaterThan(0.4);
+    expect(hits / N).toBeLessThan(0.6);
+    // 区域を変えた後の 1 手目は必ず捕まえる
+    const s = init(7);
+    place(s, { [G1]: 'guard', [G2]: 'guard', [G3]: 'guard' }, { [G1]: 'C', [G2]: 'VW', [G3]: 'VE', [A]: 'XW', [B]: 'W' });
+    turn(s, { [G1]: { k: 'search', target: A } });
+    turn(s, { [G1]: { k: 'move', to: 'W' } });
+    turn(s, { [G1]: { k: 'search', target: B } });
+    expect(s.log[2].captures.map((c) => c.who)).toEqual([B]);
+  });
+  it('運んでいるかは同じ区域の人にしか見えない。取った人も、その場にいた人にだけ分かる。捕獲は警備に 1 点', () => {
+    const s = init();
+    place(s, { [G1]: 'guard', [G2]: 'guard', [G3]: 'guard' }, { [G1]: 'C', [G2]: 'W', [G3]: 'E', [A]: 'VW', [B]: 'VW', [C2]: 'XE' });
+    s.vault.VW = { work: 2, open: true };
+    turn(s, { [A]: { k: 'take' } });
+    expect(s.carry[A]).toBeTruthy();
+    const vb = HS.view(s, B) as HsView; // 同じ金庫にいる
+    const vc = HS.view(s, C2) as HsView; // 離れている
+    const vg = HS.view(s, G1) as HsView;
+    expect(vb.carry[A]).toBeTruthy();
+    expect(vc.carry[A]).toBeNull();
+    expect(vg.carry[A]).toBeNull();
+    expect(vc.log[0].took).toHaveLength(0);
+    expect(vg.loot.some((l) => l.by === A)).toBe(false);
+    // 公開の情報（金庫の残りが減った手に、その金庫で取った）から「運んでいそう」
+    expect(vg.suspect[A]).toBe(true);
+    // 中央へ来たところを捕まえる → 回収 2 点と捕獲 1 点
+    turn(s, { [A]: { k: 'move', to: 'C' }, [G1]: { k: 'search', target: A } });
+    const b = breakdown(s);
+    expect(b[G1].capture).toBe(HS_CONF.points.capture);
+    expect(b[G1].recover).toBe(HS_CONF.points.recover);
+    expect(b[G1].total).toBe(b[G1].team + b[G1].recover + b[G1].capture);
+  });
   it('回収点は 1 個につき最大 2 点、最後の回収者だけ。後で搬出されたら 0 点。分配で点は増えない', () => {
     const s = init();
     place(s, { [G1]: 'guard', [G2]: 'guard', [G3]: 'guard' }, { [G1]: 'VW', [G2]: 'W', [G3]: 'VE', [A]: 'VW', [B]: 'VW' });
@@ -171,7 +217,7 @@ describe('クラウン・ハイスト：処理ケース（依頼書 03）', () =
     turn(s, { [C2]: { k: 'move', to: 'XW' } });
     const b2 = breakdown(s);
     expect(b2[G2].recover).toBe(0);
-    expect(b2[C2].deliver).toBe(2);
+    expect(b2[C2].deliver).toBe(HS_CONF.points.deliver);
     invariant(s);
   });
   it('分配：1 成果に協力者 1 人、1 点だけ。守る・独占する。重複した約束は次の成果へ回る', () => {
@@ -192,12 +238,12 @@ describe('クラウン・ハイスト：処理ケース（依頼書 03）', () =
     expect(HS.pending(s)).toContain(A);
     HS.submit(s, A, { t: 'share', ach: s.ach[0].id, keep: true });
     const b = breakdown(s);
-    expect(b[A].deliver - b[A].shareOut).toBe(1);
+    expect(b[A].deliver - b[A].shareOut).toBe(HS_CONF.points.deliver - 1);
     expect(b[B].shareIn).toBe(1);
     expect(b[C2].shareIn).toBe(0);
     expect(s.shares.find((x) => x.taker === C2)!.state).toBe('open');
     // 1 成果の個人点の合計は 2 のまま
-    expect(b[A].deliver - b[A].shareOut + b[B].shareIn).toBe(2);
+    expect(b[A].deliver - b[A].shareOut + b[B].shareIn).toBe(HS_CONF.points.deliver);
     expect(s.events.some((e) => e.kind === 'shareKept' && e.a === A && e.b === B)).toBe(true);
   });
   it('真同盟の分配は自動で履行。条件の答え・独占は通常の約束だけ', () => {
@@ -363,7 +409,7 @@ describe('クラウン・ハイスト：戦法ごとの結果（記録）', () =
         invariant(s);
         expect(HS.done(s)).toBe(true);
         const d = deliveredCount(s);
-        del += d; if (d >= 5) win++;
+        del += d; if (d >= HS_CONF.intruderWin) win++;
         caps += s.log.reduce((a, l) => a + l.captures.length, 0);
         const b = breakdown(s);
         const tot = s.players.map((p) => b[p].total);

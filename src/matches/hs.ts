@@ -16,7 +16,7 @@
  * 得点はこの競技の中だけ（所持ピースとは別）。
  */
 import type { CharId } from '../data/characters';
-import type { Rng } from '../core/rng';
+import { Rng } from '../core/rng';
 import CONF from '../data/heist_proto.json';
 import { t } from '../i18n/i18n';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
@@ -106,7 +106,7 @@ export interface HsTurnLog {
   held: CharId[];
   captures: { guard: CharId; who: CharId; zone: Zone; loot?: string }[];
   /** 捜索したが捕まえられなかった（指定した相手がいなかった、保護中、他の警備が先に捕まえた） */
-  misses: { guard: CharId; target: CharId; why: 'absent' | 'protected' | 'taken' }[];
+  misses: { guard: CharId; target: CharId; why: 'absent' | 'protected' | 'taken' | 'alert' }[];
   work: { who: CharId; vault: Vault; counted: boolean }[];
   opened: Vault[];
   took: { who: CharId; loot: string }[];
@@ -159,9 +159,13 @@ export interface HsState {
   /** 捕まった回数・動けなかった手数（記録） */
   caught: Record<string, number>;
   idle: Record<string, number>;
+  /** 捕獲の判定の乱数の元（同じ区域で続けて捜索した時の 50%）。古いセーブは 0 */
+  seed?: number;
+  /** 警備が同じ区域で続けて捜索した手数（区域が変わる・捜索しない手で 0 に戻る） */
+  streak?: Record<string, { zone: Zone; n: number }>;
 }
 
-export interface HsBreak { team: number; unlock: number; deliver: number; recover: number; recoverVoid: number; shareOut: number; shareIn: number; total: number }
+export interface HsBreak { team: number; unlock: number; deliver: number; recover: number; recoverVoid: number; capture: number; shareOut: number; shareIn: number; total: number }
 
 export interface HsView {
   self: CharId | 'spectator';
@@ -201,6 +205,10 @@ export interface HsView {
   planned: boolean;
   caught: Record<string, number>;
   idle: Record<string, number>;
+  /** 運んでいるか見えない人のうち、公開の情報（金庫の残りが減った手にその金庫にいた）から運んでいそうな人 */
+  suspect: Record<string, boolean>;
+  /** 自分（警備）が次も今の区域で捜索すると、続けての捜索になる手数（2 以上で捕獲は確率） */
+  myStreak: number;
 }
 
 // ---------------- 基本の処理 ----------------
@@ -329,6 +337,12 @@ function resolve(s: HsState): void {
   }
   // ② 捜索・捕獲（移動の後も指定した相手が同じ区域にいる時だけ。取り合いは優先順位）
   const caughtNow = new Set<CharId>();
+  const streak = (s.streak ??= {});
+  for (const g of teamOf(s, 'guard')) {
+    const st = streak[g];
+    if (acts[g].k === 'search' && !wasHeld.has(g)) streak[g] = { zone: s.pos[g], n: st && st.zone === s.pos[g] ? st.n + 1 : 1 };
+    else delete streak[g];
+  }
   for (const g of byPrio(s, teamOf(s, 'guard'))) {
     const a = acts[g];
     if (a.k !== 'search') continue;
@@ -336,6 +350,8 @@ function resolve(s: HsState): void {
     if (s.pos[tg] !== s.pos[g] || isExit(s.pos[g])) { L.misses.push({ guard: g, target: tg, why: 'absent' }); continue; }
     if (s.protect[tg] && moved.has(tg)) { L.misses.push({ guard: g, target: tg, why: 'protected' }); continue; }
     if (caughtNow.has(tg) || wasHeld.has(tg)) { L.misses.push({ guard: g, target: tg, why: 'taken' }); continue; }
+    // 同じ区域で続けて捜索すると、相手も警戒する：2 手目からは捕獲が確率（既定 50%）
+    if ((s.streak?.[g]?.n ?? 1) >= 2 && Rng.from(`${s.seed ?? 0}:hs:${s.turn}:${g}`).next() >= CONF.repeatSearchCapture) { L.misses.push({ guard: g, target: tg, why: 'alert' }); continue; }
     caughtNow.add(tg);
     const lootId = s.carry[tg];
     const zone = s.pos[g];
@@ -432,11 +448,11 @@ function checkOffers(s: HsState, L: HsTurnLog): void {
 }
 
 /** 個人点の内訳（終わる前は仮。回収点は終了時に未搬出の盗品だけ） */
-export function breakdown(s: Pick<HsState, 'players' | 'side' | 'loot' | 'ach' | 'shares' | 'unlockPts'>): Record<string, HsBreak> {
+export function breakdown(s: Pick<HsState, 'players' | 'side' | 'loot' | 'ach' | 'shares' | 'unlockPts'> & { log?: HsTurnLog[] }): Record<string, HsBreak> {
   const out: Record<string, HsBreak> = {};
   const del = deliveredCount(s);
   for (const p of s.players) {
-    out[p] = { team: s.side[p] === 'intruder' ? del * PTS.intruderTeamPerDelivered : (LOOT_TOTAL - del) * PTS.guardTeamPerUndelivered, unlock: s.unlockPts[p] ?? 0, deliver: 0, recover: 0, recoverVoid: 0, shareOut: 0, shareIn: 0, total: 0 };
+    out[p] = { team: s.side[p] === 'intruder' ? del * PTS.intruderTeamPerDelivered : (LOOT_TOTAL - del) * PTS.guardTeamPerUndelivered, unlock: s.unlockPts[p] ?? 0, deliver: 0, recover: 0, recoverVoid: 0, capture: 0, shareOut: 0, shareIn: 0, total: 0 };
   }
   for (const a of s.ach) {
     const l = s.loot.find((x) => x.id === a.loot)!;
@@ -448,7 +464,8 @@ export function breakdown(s: Pick<HsState, 'players' | 'side' | 'loot' | 'ach' |
     if (a.kind === 'deliver') out[a.who].deliver += pts; else out[a.who].recover += pts;
     if (give && sh) { out[a.who].shareOut += give; out[sh.taker].shareIn += give; }
   }
-  for (const p of s.players) { const b = out[p]; b.total = b.team + b.unlock + b.deliver + b.recover - b.shareOut + b.shareIn; }
+  for (const L of s.log ?? []) for (const c of L.captures) out[c.guard].capture += PTS.capture;
+  for (const p of s.players) { const b = out[p]; b.total = b.team + b.unlock + b.deliver + b.recover + b.capture - b.shareOut + b.shareIn; }
   return out;
 }
 
@@ -564,11 +581,13 @@ function utilities(v: HsView, ctx: AiCtx): { a: HsAct; u: number }[] {
   } else {
     const here = v.pos[me];
     const intr = v.players.filter((q) => v.side[q] === 'intruder' && canAct(v, q));
+    // 運んでいるかは同じ区域の人しか見えない。見えない人は、公開の情報から「運んでいそう」を推し量る
+    const carries = (q: CharId) => !!v.carry[q] || !!v.suspect?.[q];
     /** 侵入者 q が、この手の後に区域 z にいる見込み */
     const presence = (q: CharId, z: Zone): number => {
       const at = v.pos[q];
       if (v.protect[q] && at !== z) return 0;
-      if (v.carry[q]) {
+      if (carries(q)) {
         if (at === z) return exitDist(z) === 0 ? 0 : 0.2;
         if (!ADJ[at].includes(z)) return 0;
         const best = ADJ[at].filter((n) => exitDist(n) < exitDist(at));
@@ -582,7 +601,9 @@ function utilities(v: HsView, ctx: AiCtx): { a: HsAct; u: number }[] {
       if (ADJ[at].includes(z)) return isVault(z) && vaultValue(v, q, z) > 0 ? 0.3 : 0.08;
       return 0;
     };
-    const valOf = (q: CharId) => (v.carry[q] ? 4 : 1.1);
+    const valOf = (q: CharId) => (v.carry[q] ? 4 : v.suspect?.[q] ? 2.6 : 1.1);
+    // 同じ区域で続けて捜索すると、捕まえられるのは確率になる
+    const repeatK = (v.myStreak ?? 0) >= 1 ? CONF.repeatSearchCapture : 1;
     const mates = v.players.filter((g) => g !== me && v.side[g] === 'guard' && canAct(v, g));
     // 同じ区域にいる仲間の警備とは、捕まえたい相手が重ならないように分ける（相手の選択は見えないので、決まった順で譲り合う。
     // 戦略に長けた人ほどこの分担をする。話し合いで狙う相手を決めた時は、その約束の方が強い）
@@ -590,10 +611,23 @@ function utilities(v: HsView, ctx: AiCtx): { a: HsAct; u: number }[] {
     const rankHere = [me, ...here2].sort().indexOf(me);
     const split = skill(ctx.stats.strategy) * 0.7 + 0.25;
     const searchVals = intr.map((q) => ({ q, val: presence(q, here) * valOf(q) })).sort((a, b) => b.val - a.val);
+    // 守りの位置：盗品が残る金庫と、その近くに侵入者がいるほど価値がある（戦略に長けた人ほど重く見る）
+    const left = HS_TURNS - v.turn;
+    const post = (z: Zone): number => {
+      if (!isVault(z)) {
+        // 運んでいそうな人の帰り道
+        return intr.filter((q) => carries(q) && dist(v.pos[q], z) <= 1 && exitDist(z) < exitDist(v.pos[q])).length * 0.35;
+      }
+      const rem = v.loot.filter((l) => l.home === z && l.at === 'vault').length;
+      if (!rem) return 0;
+      const near = intr.filter((q) => !carries(q) && dist(v.pos[q], z) <= 1).length;
+      const others = mates.filter((g) => v.pos[g] === z).length;
+      return (rem / 3) * (0.25 + near * 0.12) * (left > 2 ? 1 : 0.4) * (0.6 + skill(ctx.stats.strategy) * 0.6) / (1 + others * 1.5);
+    };
     for (const a of acts) {
-      let u = 0;
+      let u = a.k === 'move' ? post(a.to) : post(here);
       if (a.k === 'search') {
-        u = presence(a.target, here) * valOf(a.target);
+        u += presence(a.target, here) * valOf(a.target) * repeatK;
         const idx = searchVals.findIndex((x) => x.q === a.target);
         if (here2.length && idx >= 0 && idx < rankHere) u *= 1 - split;
       } else if (a.k === 'move') {
@@ -603,13 +637,13 @@ function utilities(v: HsView, ctx: AiCtx): { a: HsAct; u: number }[] {
           // その侵入者に、自分より近い仲間がいれば任せる
           const mine = dist(here, v.pos[q]) <= Math.min(99, ...mates.map((g) => dist(v.pos[g], v.pos[q])));
           const k = mine ? 1 : 0.35;
-          if (v.carry[q] && dist(v.pos[q], z) <= 2 && exitDist(z) < exitDist(v.pos[q])) w += 1.6 * k;
-          else if (!v.carry[q] && isVault(z) && dist(v.pos[q], z) <= 2 && vaultValue(v, q, z) > 0) w += 0.45 * k;
+          if (carries(q) && dist(v.pos[q], z) <= 2 && exitDist(z) < exitDist(v.pos[q])) w += 1.6 * k;
+          else if (!carries(q) && isVault(z) && dist(v.pos[q], z) <= 2 && vaultValue(v, q, z) > 0) w += 0.45 * k;
         }
         // 仲間がいる区域、仲間も行けそうな区域（同時に動くので見えない）は避ける
         const crowd = mates.filter((g) => v.pos[g] === z).length + mates.filter((g) => ADJ[v.pos[g]].includes(z) && dist(v.pos[g], z) < dist(here, z) + 1).length * 0.45 * split;
-        u = w * 0.45 - crowd * 1.2;
-      } else u = 0.05;
+        u += w * 0.45 - crowd * 1.2;
+      } else u += 0.05;
       out.push({ a, u });
     }
   }
@@ -775,8 +809,27 @@ function pendingShares(s: HsState, p: CharId): HsAch[] {
   return s.ach.filter((a) => a.who === p && a.decision === 'pending');
 }
 
+/** 運んでいるかが p に見えるか：自分、同じ区域の人、競技が終わった後は全員 */
+const seesCarry = (s: HsState, viewer: CharId | null, q: CharId) => s.phase === 'done' || q === viewer || (!!viewer && s.pos[viewer] === s.pos[q]);
+
+/** 公開の情報だけで「運んでいそう」な人（金庫の残りが減った手にその金庫にいて、まだ搬出も捕獲もされていない） */
+function suspects(s: HsState): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  for (const L of s.log) {
+    const fromVault = new Set(L.took.map((x) => s.loot.find((l) => l.id === x.loot)!.home));
+    for (const q of s.players) {
+      if (s.side[q] !== 'intruder') continue;
+      if (L.delivered.some((d) => d.who === q) || L.captures.some((c) => c.who === q) || isExit(L.to[q] ?? s.pos[q])) out[q] = false;
+      if (fromVault.has(L.to[q] as Vault) && L.acts[q]?.k === 'take') out[q] = true;
+    }
+  }
+  return out;
+}
+
 export function viewOf(s: HsState, p: CharId | 'spectator'): HsView {
   const me = p === 'spectator' ? null : p;
+  const vis = (q: CharId) => seesCarry(s, me, q);
+  const sus = suspects(s);
   const mineOffer = (o: HsOffer) => !!me && (o.from === me || (o.to === me && o.delivered));
   return {
     self: p,
@@ -787,14 +840,15 @@ export function viewOf(s: HsState, p: CharId | 'spectator'): HsView {
     phase: s.phase,
     pos: { ...s.pos },
     origin: { ...s.origin },
-    carry: { ...s.carry },
+    carry: Object.fromEntries(s.players.map((q) => [q, vis(q) ? s.carry[q] : null])),
     detained: { ...s.detained },
     escort: { ...s.escort },
     protect: { ...s.protect },
     vault: JSON.parse(JSON.stringify(s.vault)),
-    loot: s.loot.map((l) => ({ ...l })),
+    loot: s.loot.map((l) => (l.at === 'carried' && l.by && !vis(l.by) ? { ...l, by: undefined } : { ...l })),
     delivered: deliveredCount(s),
-    log: s.log,
+    // 取った人は、その時同じ区域にいた人にだけ見える（金庫の残りが減ったことは全員に見える）
+    log: s.phase === 'done' || !me ? (s.phase === 'done' ? s.log : s.log.map((L) => ({ ...L, took: [] }))) : s.log.map((L) => ({ ...L, took: L.took.filter((x) => x.who === me || L.to[me] === L.to[x.who]) })),
     ach: s.ach.map((a) => ({ ...a })),
     myAct: me ? s.act[me] : null,
     ready: me ? !!s.ready[me] : true,
@@ -811,6 +865,8 @@ export function viewOf(s: HsState, p: CharId | 'spectator'): HsView {
     planned: me ? !!s.planned[me] : true,
     caught: { ...s.caught },
     idle: { ...s.idle },
+    suspect: Object.fromEntries(s.players.map((q) => [q, !vis(q) && !!sus[q]])),
+    myStreak: me && s.side[me] === 'guard' ? (s.streak?.[me]?.zone === s.pos[me] ? s.streak[me].n : 0) : 0,
   };
 }
 
@@ -869,6 +925,8 @@ export const HS: MatchEngine<HsState, HsMove, HsView> = {
       trueAllies: ta,
       caught: {},
       idle: {},
+      seed: rng.int(1, 2 ** 30),
+      streak: {},
     };
     reset(s);
     return s;
