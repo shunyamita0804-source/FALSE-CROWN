@@ -1,0 +1,21 @@
+{
+  "note": "クラウン・ハイスト（DAY2 メインマッチ候補の試作）。本人承認の試作値（day2_match_1130 の prototype_config.json）と、試作を動かすために補った仮定。正式確定値ではない（docs/heist_proto.md）。",
+  "status": "prototype_not_final",
+  "players": 11,
+  "guards": 3,
+  "intruders": 8,
+  "turns": 10,
+  "lootPerVault": 3,
+  "intruderWin": 6,
+  "unlockWork": 2,
+  "detainTurns": 1,
+  "escortTurns": 1,
+  "repeatSearchCapture": 0.5,
+  "points": { "intruderTeamPerDelivered": 1, "guardTeamPerUndelivered": 2, "unlock": 1, "deliver": 3, "recover": 2, "capture": 1, "share": 1 },
+  "zones": ["XW", "W", "VW", "C", "VC", "VE", "E", "XE"],
+  "exits": ["XW", "XE"],
+  "vaults": ["VW", "VC", "VE"],
+  "edges": [["XW","W"],["XE","E"],["W","E"],["W","C"],["W","VW"],["E","C"],["E","VE"],["C","VW"],["C","VC"],["C","VE"],["VW","VC"],["VC","VE"]],
+  "guardStart": ["C", "VW", "VE"],
+  "intruderStart": { "XW": 4, "XE": 4 }
+}

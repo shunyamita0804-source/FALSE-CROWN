@@ -38,6 +38,7 @@ import { Q02, Q03, Q05 } from './q';
 import { MK } from './mk';
 import { ASM_ENGINE } from './asm';
 import { CG } from './cg';
+import { HS } from './hs';
 
 /** 実装済みの競技。未実装の競技は IMPLEMENTED に含めない（完成扱いしない）。 */
 export const MATCHES: Record<string, MatchEngine> = {
@@ -83,6 +84,8 @@ export const MATCHES: Record<string, MatchEngine> = {
   // DAY1 試作（docs/day1_proto.md）。日程・抽選・一覧（CATALOG）には入れない。開発者メニューの試作からだけ使う
   asm: ASM_ENGINE,
   cg: CG,
+  // DAY2 メインマッチ候補の試作（docs/heist_proto.md）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
+  hs: HS,
 };
 
 export interface CatalogEntry {

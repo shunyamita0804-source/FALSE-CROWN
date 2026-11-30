@@ -103,6 +103,19 @@ export interface StudyShelfDef {
 }
 
 export const FURNITURE = (table as unknown as { rooms: Record<string, RoomFurniture> }).rooms;
+/**
+ * 競技の時だけ置く家具そのもの（data/match_furniture.json の props・colliders）。furniture.json は取り込みの道具が作り直すので、
+ * 競技用の家具は別に持ち、読み込みの時に部屋の表へ足す（ふだんは片付けてある：MATCH_ONLY）。
+ */
+{
+  const extra = matchTable as unknown as { props?: Record<string, FurnitureProp[]>; colliders?: Record<string, Collider[]> };
+  for (const [room, ps] of Object.entries(extra.props ?? {})) {
+    const f = FURNITURE[room];
+    if (!f) continue;
+    for (const p of ps) if (!f.props.some((q) => q.id === p.id)) f.props.push(p);
+    for (const c of extra.colliders?.[room] ?? []) if (!f.colliders.some((q) => q.id === c.id)) f.colliders.push(c);
+  }
+}
 
 /** 専用の絵が届くまで、ほかの部屋の絵と家具を仮に使う部屋（談話室は 2026-11-29 に完成素材が届いたので、今は無い） */
 const FURNITURE_ALIAS: Record<string, string> = {};
