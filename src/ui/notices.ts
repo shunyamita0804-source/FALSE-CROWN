@@ -5,7 +5,7 @@
  */
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
-import { notices, type Notice } from '../core/bonds';
+import { noticeCounts, noticeMine, notices, type Notice } from '../core/bonds';
 import { fmtClock } from '../core/clock';
 import { shortName } from '../core/state';
 import { t } from '../i18n/i18n';
@@ -25,19 +25,23 @@ export function noticeButton(): HTMLElement {
   return b;
 }
 
-/** 未読の数を HUD に出す。新しいお知らせが届いた時は、短く知らせる */
+/** 未読の数を HUD に出す。新しいお知らせが届いた時は、短く知らせる。
+ * 見かけたことのまとめ（kind 'seen'）は数にも知らせにも入れない（2026-11-30 本人「通知が多くて追いつけない」）。
+ * 同時に何件も届いた時は、1 回だけ「お知らせ 3 件」と出す */
 export function updateNoticeBadge(): void {
   const s = G.state;
   if (!s || !badge) return;
   // 別の大会を読み込んだ：古いお知らせでは知らせない
   if (seenState !== s) { seenState = s; seenCount = -1; }
-  const list = notices(s);
+  const list = notices(s).filter(noticeCounts);
   const unread = list.filter((n) => !n.read).length;
   badge.textContent = String(unread);
   badge.style.display = unread ? '' : 'none';
   if (seenCount >= 0 && list.length > seenCount && G.fieldVisible) {
-    const n = list[list.length - 1];
-    toast(`${t('ntc.new')}：${n.title}`, n.kind === 'loan' ? 'bad' : 'good', 2800);
+    const fresh = list.slice(seenCount);
+    const n = fresh[fresh.length - 1];
+    const text = fresh.length > 1 ? t('ntc.newMany', { n: fresh.length, title: n.title }) : `${t('ntc.new')}：${n.title}`;
+    toast(text, fresh.some((x) => x.kind === 'loan') ? 'bad' : 'good', 2800);
     Sound.se('select');
   }
   seenCount = list.length;
@@ -49,7 +53,7 @@ export function resetNoticeCount(): void {
 }
 
 /** お知らせの種類の印（新しい情報・報告・同盟・借り）。受け取りはピースの粒 */
-const KIND_ART: Record<Notice['kind'], string> = { info: 'notice_info', report: 'notice_report', alliance: 'notice_alliance', loan: 'notice_loan', gift: 'piece_particle' };
+const KIND_ART: Record<Notice['kind'], string> = { info: 'notice_info', report: 'notice_report', alliance: 'notice_alliance', loan: 'notice_loan', gift: 'piece_particle', seen: 'notice_info' };
 const kindMark = (n: Notice): HTMLElement | null => {
   const el = day12(KIND_ART[n.kind] ?? 'notice_info', 'ntc-kind');
   if (el) el.dataset.kind = n.kind;
@@ -69,29 +73,51 @@ function detail(n: Notice, back: () => void): void {
   const s = G.state!;
   const body = h('div', { class: 'col', style: 'gap:10px' },
     n.people?.length ? h('div', { class: 'ntc-people' }, ...n.people.map((p) => h('div', { class: 'ntc-p' }, face(p, 'ntc-face'), h('span', null, p === 'hero' ? t('pf.you') : shortName(s, p))))) : null,
-    h('div', { class: 'text' }, n.text),
+    n.lines?.length
+      ? h('div', { class: 'col ntc-lines' }, ...n.lines.slice().reverse().map((l) => h('div', { class: 'ntc-line' }, h('span', null, l.text), h('small', { class: 'dim' }, `${l.at !== undefined ? fmtClock(l.at) : ''}${l.n > 1 ? `　${t('ntc.times', { n: l.n })}` : ''}`))))
+      : h('div', { class: 'text' }, n.text),
     h('div', { class: 'small dim' }, `${t('ntc.when', { day: n.day, time: n.at !== undefined ? fmtClock(n.at) : '' })}　${srcText(n)}`));
   const close = () => { closeLayer(layer); back(); };
   layer = openLayer(h('div', { class: 'overlay' }, panel(h('span', { class: 'ntc-title' }, kindMark(n), n.title), body, { cls: 'dialog', footer: [button(t('common.back'), close, { kind: 'primary', cls: 'btn-go mid' })] })), { onCancel: close, name: 'notice', pausesClock: true });
 }
 
-/** お知らせの一覧（新しい順）。押すと中身 */
+/**
+ * お知らせの一覧（2026-11-30 本人「みんな動くし追いつけない」）。
+ * 今日の分を「あなたに関わること」「耳にした情報」「見かけたこと（1 日 1 件のまとめ）」に分け、前の日の分は畳んでおく。
+ * どの欄も新しい順。押すと中身
+ */
 export function openNotices(): void {
   const s = G.state;
   if (!s) return;
   Sound.se('page');
   let layer: Layer;
+  let showOld = false;
   const listEl = h('div', { class: 'col ntc-list', style: 'gap:6px' });
+  const row = (n: Notice) => h('button', { class: `ntc-row${n.read ? '' : ' unread'}${n.kind === 'seen' ? ' seen' : ''}`, type: 'button', onclick: () => { Sound.se('select'); detail(n, () => { render(); updateNoticeBadge(); }); } },
+    h('i', { class: `ntc-dot${n.read || n.kind === 'seen' ? ' off' : ''}` }),
+    h('b', { class: 'ntc-head' }, kindMark(n), h('span', null, n.kind === 'seen' ? `${n.title}（${n.lines?.reduce((a, l) => a + l.n, 0) ?? 0}）` : n.title)),
+    h('span', { class: 'ntc-sum' }, n.text.length > 34 ? `${n.text.slice(0, 34)}…` : n.text),
+    h('small', { class: 'dim' }, n.at !== undefined && n.day === s.day ? fmtClock(n.at) : `DAY${n.day}`));
+  const section = (title: string, items: Notice[]) => {
+    if (!items.length) return;
+    listEl.append(h('div', { class: 'ntc-sec' }, title));
+    for (const n of items) listEl.append(row(n));
+  };
   const render = () => {
     clear(listEl);
-    const list = notices(s).slice().reverse();
-    if (!list.length) listEl.append(h('div', { class: 'dim' }, t('ntc.none')));
-    for (const n of list) {
-      listEl.append(h('button', { class: `ntc-row${n.read ? '' : ' unread'}`, type: 'button', onclick: () => { Sound.se('select'); detail(n, () => { render(); updateNoticeBadge(); }); } },
-        h('i', { class: `ntc-dot${n.read ? ' off' : ''}` }),
-        h('b', { class: 'ntc-head' }, kindMark(n), h('span', null, n.title)),
-        h('span', { class: 'ntc-sum' }, n.text.length > 34 ? `${n.text.slice(0, 34)}…` : n.text),
-        h('small', { class: 'dim' }, `DAY${n.day}`)));
+    const all = notices(s).slice().reverse();
+    if (!all.length) { listEl.append(h('div', { class: 'dim' }, t('ntc.none'))); return; }
+    const today = all.filter((n) => n.day === s.day);
+    const old = all.filter((n) => n.day !== s.day);
+    section(t('ntc.secMine'), today.filter(noticeMine));
+    section(t('ntc.secInfo'), today.filter((n) => !noticeMine(n) && n.kind !== 'seen'));
+    section(t('ntc.secSeen'), today.filter((n) => n.kind === 'seen'));
+    if (!today.length) listEl.append(h('div', { class: 'dim' }, t('ntc.noneToday')));
+    if (old.length) {
+      const unreadOld = old.filter((n) => !n.read && noticeCounts(n)).length;
+      listEl.append(h('button', { class: 'ntc-more', type: 'button', onclick: () => { showOld = !showOld; Sound.se('page'); render(); } },
+        t(showOld ? 'ntc.hideOld' : 'ntc.showOld', { n: old.length }) + (unreadOld && !showOld ? t('ntc.oldUnread', { n: unreadOld }) : '')));
+      if (showOld) for (const n of old) listEl.append(row(n));
     }
   };
   render();

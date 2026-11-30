@@ -11,6 +11,7 @@ import { collisionOf, enterDoor, placeIn, setRouteTo } from '../src/world/sim';
 import {
   LAYER, PRISON_SHOWER_CUBICLES, PRISON_TOILET_CUBICLES, amenitiesOf, cubicleLocked, cubicleOf, cubicleUse, cubiclesOf, doorProgress, indicatorOf,
   reserveCubicle, showerRoomFor, tickToilets, toiletDepth, toiletPose, toiletRoomFor,
+  requestLeave,
 } from '../src/world/toilet';
 import { freshState } from './helpers';
 
@@ -185,6 +186,8 @@ describe('監獄棟のトイレ・シャワー：個室と NPC', () => {
           const u = cubicleUse(s, R, c.id);
           if (!u) break;
           if (seen[seen.length - 1] !== u.phase) seen.push(u.phase);
+          // 主人公は「出る」を押すまで中にいる（2026-11-30）。しばらく使ってから押す
+          if (u.phase === 'use' && s.simTime - u.t > 6500) requestLeave(s);
           const k = doorProgress(s, R, c.id);
           progress.add(Math.round(k * 10) / 10);
           if (u.phase === 'use') {

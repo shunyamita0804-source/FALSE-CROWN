@@ -3117,3 +3117,12 @@ html[lang="en"] .intro-text.react::after { content: '\201D'; }
 .ci-rankrow .no { flex: 0 0 auto; }
 .ci-rankrow { gap: 5px; padding: 3px 8px; }
 .ci-rankrow .nm { font-size: 0.86em; letter-spacing: 0; }
+
+/* お知らせの一覧の欄（2026-11-30：今日の分を 3 つに分け、前の日は畳む） */
+.ntc-sec { margin: 8px 2px 0; color: var(--gold); font-weight: 700; font-size: .92em; letter-spacing: .04em; }
+.ntc-sec:first-child { margin-top: 0; }
+.ntc-row.seen { background: rgba(20, 28, 48, .7); }
+.ntc-more { margin-top: 8px; min-height: 64px; padding: 8px 14px; background: transparent; color: var(--ivory-dim); border: 1px dashed var(--navy3); border-radius: 10px; font: inherit; cursor: pointer; }
+.ntc-lines { gap: 6px; max-height: 46vh; overflow-y: auto; }
+.ntc-line { display: flex; justify-content: space-between; gap: 14px; padding: 6px 10px; border-bottom: 1px solid var(--navy3); }
+.ntc-line small { white-space: nowrap; }

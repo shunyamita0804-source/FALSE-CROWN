@@ -178,6 +178,8 @@ const { newPhoneContext } = require('./iphone.cjs');
         for (let i = 0; i < 250 && !at; i++) { const h = await heroView(); if (h.y === 174) at = h; else await W(20); }
         check(`${name}・${label}：閉めた扉の奥でシャワーの位置 (460,174) へ`, at && at.x === 460 && at.depth < 150, JSON.stringify(at));
       }
+      // 主人公は「出る」を押すまで中にいる（2026-11-30）
+      await page.evaluate(() => window.__fc.toilet.requestLeave(window.__fc.G.state));
       await waitPhase(IR, 'out');
       await W(2400);
       p = await hero();
