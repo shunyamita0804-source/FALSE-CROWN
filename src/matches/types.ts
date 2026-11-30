@@ -25,6 +25,8 @@ export interface AiCtx {
   /** その人への尊敬（主人公への尊敬だけ。ほかは 40 の中立） */
   respect?: (other: CharId) => number;
   nonAggression: CharId[];
+  /** 生活中に「次は協力しよう」と緩く約束した相手（中身は決めていない。競技で組む相手に選びやすく、約束を少し重く見る） */
+  pledged?: CharId[];
   /** 自分が約束した作戦 */
   myPlans: { to: CharId; plan: PlanTerm; reward: number }[];
   /** 相手が自分に約束した作戦 */

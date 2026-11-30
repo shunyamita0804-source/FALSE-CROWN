@@ -151,7 +151,8 @@ describe('門の依頼（ピース）', () => {
     const paidRate = paidKept / paidN, freeRate = freeKept / freeN;
     expect(paidRate).toBeGreaterThan(0.75);
     expect(paidRate).toBeLessThan(1);
-    expect(paidRate - freeRate).toBeGreaterThan(0.2);
+    // 素直さ・約束の固い人（裏の性格。2026-11-30）は無料の頼みも守るので、差は前より小さい
+    expect(paidRate - freeRate).toBeGreaterThan(0.1);
     expect(allyKept).toBe(60);
   });
 

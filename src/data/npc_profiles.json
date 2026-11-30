@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "notes": "secretEvidenceKeyは論理キー。既存の証拠IDにマッピングする。価格-1は額だけで受諾しない。情報販売以外のBUY_INFOは相手の売値を評価。数値暫定。 v4(2026-11-28): ability を能力の唯一の出所に。通常NPC(tier normal)は logic+memory+observation+strategy+negotiation=35、luck=5（強者は上限なし）。acting は非表示の内部値。personality に集団行動4項目（dominance 支配欲, independence 自立志向, initiative 主導性, followership 追従性）。docs/npc_traits.md",
+  "version": 5,
+  "notes": "secretEvidenceKeyは論理キー。既存の証拠IDにマッピングする。価格-1は額だけで受諾しない。情報販売以外のBUY_INFOは相手の売値を評価。数値暫定。 v4(2026-11-28): ability を能力の唯一の出所に。通常NPC(tier normal)は logic+memory+observation+strategy+negotiation=35、luck=5（強者は上限なし）。acting は非表示の内部値。personality に集団行動4項目（dominance 支配欲, independence 自立志向, initiative 主導性, followership 追従性）。docs/npc_traits.md v5(2026-11-30): personality はここから外し、裏の性格 src/data/npc_hidden.json（1〜10、本人が編集）から作る。docs/npc_hidden.md",
   "profiles": [
     {
       "id": "npc_02_kanzaki",
@@ -13,18 +13,6 @@
         "acting": 3,
         "observation": 6,
         "luck": 5
-      },
-      "personality": {
-        "greed": 15,
-        "loyalty": 60,
-        "ambition": 75,
-        "morality": 65,
-        "risk": 35,
-        "exploration": 80,
-        "dominance": 30,
-        "independence": 85,
-        "initiative": 45,
-        "followership": 20
       },
       "basePrices": {
         "ALLIANCE": -1,
@@ -62,18 +50,6 @@
         "observation": 9,
         "luck": 5
       },
-      "personality": {
-        "greed": 20,
-        "loyalty": 92,
-        "ambition": 60,
-        "morality": 90,
-        "risk": 40,
-        "exploration": 50,
-        "dominance": 20,
-        "independence": 45,
-        "initiative": 60,
-        "followership": 55
-      },
       "basePrices": {
         "ALLIANCE": 0,
         "SELL_INFO": 1,
@@ -109,18 +85,6 @@
         "acting": 8,
         "observation": 7,
         "luck": 5
-      },
-      "personality": {
-        "greed": 90,
-        "loyalty": 25,
-        "ambition": 95,
-        "morality": 30,
-        "risk": 65,
-        "exploration": 25,
-        "dominance": 95,
-        "independence": 15,
-        "initiative": 90,
-        "followership": 10
       },
       "basePrices": {
         "ALLIANCE": 3,
@@ -158,18 +122,6 @@
         "observation": 10,
         "luck": 5
       },
-      "personality": {
-        "greed": 55,
-        "loyalty": 20,
-        "ambition": 85,
-        "morality": 30,
-        "risk": 65,
-        "exploration": 85,
-        "dominance": 35,
-        "independence": 50,
-        "initiative": 75,
-        "followership": 55
-      },
       "basePrices": {
         "ALLIANCE": 2,
         "SELL_INFO": 2,
@@ -205,18 +157,6 @@
         "acting": 4,
         "observation": 7,
         "luck": 5
-      },
-      "personality": {
-        "greed": 45,
-        "loyalty": 80,
-        "ambition": 85,
-        "morality": 70,
-        "risk": 65,
-        "exploration": 50,
-        "dominance": 60,
-        "independence": 50,
-        "initiative": 65,
-        "followership": 35
       },
       "basePrices": {
         "ALLIANCE": 1,
@@ -254,18 +194,6 @@
         "observation": 8,
         "luck": 5
       },
-      "personality": {
-        "greed": 35,
-        "loyalty": 82,
-        "ambition": 55,
-        "morality": 78,
-        "risk": 50,
-        "exploration": 60,
-        "dominance": 35,
-        "independence": 40,
-        "initiative": 85,
-        "followership": 45
-      },
       "basePrices": {
         "ALLIANCE": 2,
         "SELL_INFO": 2,
@@ -301,18 +229,6 @@
         "acting": 5,
         "observation": 10,
         "luck": 5
-      },
-      "personality": {
-        "greed": 20,
-        "loyalty": 85,
-        "ambition": 55,
-        "morality": 85,
-        "risk": 30,
-        "exploration": 95,
-        "dominance": 20,
-        "independence": 85,
-        "initiative": 30,
-        "followership": 25
       },
       "basePrices": {
         "ALLIANCE": 1,
@@ -350,18 +266,6 @@
         "observation": 7,
         "luck": 5
       },
-      "personality": {
-        "greed": 20,
-        "loyalty": 85,
-        "ambition": 60,
-        "morality": 80,
-        "risk": 35,
-        "exploration": 75,
-        "dominance": 10,
-        "independence": 20,
-        "initiative": 40,
-        "followership": 85
-      },
       "basePrices": {
         "ALLIANCE": 0,
         "SELL_INFO": 1,
@@ -397,18 +301,6 @@
         "acting": 10,
         "observation": 7,
         "luck": 5
-      },
-      "personality": {
-        "greed": 80,
-        "loyalty": 50,
-        "ambition": 90,
-        "morality": 45,
-        "risk": 90,
-        "exploration": 95,
-        "dominance": 45,
-        "independence": 90,
-        "initiative": 55,
-        "followership": 10
       },
       "basePrices": {
         "ALLIANCE": 2,
@@ -446,18 +338,6 @@
         "observation": 8,
         "luck": 5
       },
-      "personality": {
-        "greed": 75,
-        "loyalty": 25,
-        "ambition": 80,
-        "morality": 35,
-        "risk": 55,
-        "exploration": 55,
-        "dominance": 40,
-        "independence": 25,
-        "initiative": 55,
-        "followership": 70
-      },
       "basePrices": {
         "ALLIANCE": 2,
         "SELL_INFO": 3,
@@ -493,18 +373,6 @@
         "acting": 6,
         "observation": 6,
         "luck": 5
-      },
-      "personality": {
-        "greed": 15,
-        "loyalty": 55,
-        "ambition": 60,
-        "morality": 65,
-        "risk": 45,
-        "exploration": 95,
-        "dominance": 30,
-        "independence": 70,
-        "initiative": 40,
-        "followership": 35
       },
       "basePrices": {
         "ALLIANCE": -1,
