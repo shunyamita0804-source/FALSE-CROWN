@@ -76,7 +76,8 @@ export interface LifeRequest {
   doneDay?: number;
 }
 
-export type NoticeKind = 'info' | 'report' | 'alliance' | 'loan' | 'gift';
+/** seen：自分の目で見かけた、自分に関わらない人の動き（1 日 1 件にまとめる。core/state.ts learn） */
+export type NoticeKind = 'info' | 'report' | 'alliance' | 'loan' | 'gift' | 'seen';
 export interface Notice {
   id: string;
   kind: NoticeKind;
@@ -91,7 +92,16 @@ export interface Notice {
   people?: CharId[];
   infoId?: string;
   read: boolean;
+  /** 自分のことが書かれた情報 */
+  mine?: boolean;
+  /** 見かけたことのまとめ（同じ文は回数だけ数える） */
+  lines?: { text: string; n: number; at?: number }[];
 }
+
+/** 自分に関わるお知らせか（同盟・借り・報告・受け取り、または自分が当事者） */
+export const noticeMine = (n: Notice): boolean => n.kind !== 'seen' && (n.kind !== 'info' || !!n.mine);
+/** 未読の数に入れるお知らせ（見かけたことのまとめは入れない） */
+export const noticeCounts = (n: Notice): boolean => n.kind !== 'seen';
 
 // ---------------- 通知 ----------------
 
@@ -107,7 +117,7 @@ export function notify(s: GameState, n: Omit<Notice, 'id' | 'day' | 'read'> & { 
   return item;
 }
 
-export const unreadNotices = (s: GameState) => notices(s).filter((n) => !n.read);
+export const unreadNotices = (s: GameState) => notices(s).filter((n) => !n.read && noticeCounts(n));
 
 // ---------------- 同盟 ----------------
 

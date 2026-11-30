@@ -42,10 +42,10 @@ export const CONFIG = {
     /** 歩行速度（タイル/秒） */
     walkSpeed: 2.1,
     heroWalkSpeed: 4.0,
-    /** 会話の最短間隔（同じ相手） */
-    talkCooldown: 80_000,
+    /** 会話の最短間隔（同じ相手）。2026-11-30 に 80 → 120 秒、主人公へは 90 → 150 秒（動きと話しかけを減らす） */
+    talkCooldown: 120_000,
     /** プレイヤーに話しかける最短間隔 */
-    approachHeroCooldown: 90_000,
+    approachHeroCooldown: 150_000,
     /** 主人公が近づいた時に立ち止まって待つ時間と、次に待つまでの間隔（ミリ秒） */
     waitForHero: 7000,
     waitForHeroCooldown: 12_000,

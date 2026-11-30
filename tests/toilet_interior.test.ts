@@ -8,7 +8,7 @@ import { ROOMS } from '../src/world/maps';
 import { findPath } from '../src/world/path';
 import { collisionOf, enterDoor, placeIn, setRouteTo } from '../src/world/sim';
 import {
-  BASINS, CUBICLES, LAYER, cubicleLocked, cubicleOf, cubicleUse, doorOpen, heroInToilet, reserveCubicle, tickToilets, toiletDepth, toiletPose,
+  BASINS, CUBICLES, LAYER, cubicleLocked, cubicleOf, cubicleUse, doorOpen, heroInToilet, reserveCubicle, tickToilets, toiletDepth, toiletPose, requestLeave, heroCanLeave, hiddenInCubicle,
 } from '../src/world/toilet';
 import { freshState } from './helpers';
 
@@ -129,6 +129,8 @@ describe('男女トイレの内部', () => {
       const u = cubicleUse(s, R, c.id);
       if (!u) break;
       if (seen[seen.length - 1] !== u.phase) seen.push(u.phase);
+      // 主人公は「出る」を押すまで中にいる（2026-11-30）。しばらく使ってから押す
+      if (u.phase === 'use' && s.simTime - u.t > 2500) requestLeave(s);
       const pose = toiletPose(s, 'hero');
       const open = doorOpen(s, R, c.id);
       // 扉が閉じている間（施錠・使用中）は、人は必ず個室の中の層（扉 150 より奥）
@@ -212,5 +214,47 @@ describe('男女トイレの内部', () => {
       expect(behind).toBeGreaterThan(basin);
       expect(behind).toBeLessThan(500);
     }
+  });
+});
+
+describe('個室の中の「出る」（2026-11-30 本人の指摘）', () => {
+  it('主人公は「出る」を押すまで中にいる。押すと開けて出る。入っていく途中に押しても、そのまま出てくる', () => {
+    for (const pressAt of ['use', 'in'] as const) {
+      const s = freshState(3);
+      const R = s.hero.gender === 'f' ? 'toilet_female' : 'toilet_male';
+      const c = CUBICLES[0];
+      placeIn(s, 'hero', R, c.front);
+      expect(reserveCubicle(s, 'hero', R, c.id, true)).toBe(true);
+      expect(heroCanLeave(s)).toBe(true);
+      let pressed = false;
+      for (let t = 0; t < 30_000; t += 50) {
+        s.simTime += 50;
+        tickToilets(s, 50);
+        const u = cubicleUse(s, R, c.id);
+        if (!u) break;
+        if (!pressed && u.phase === pressAt && (pressAt === 'in' || s.simTime - u.t > 20_000)) { expect(requestLeave(s)).toBe(true); pressed = true; expect(heroCanLeave(s)).toBe(false); }
+        if (!pressed) expect(['open1', 'in', 'close1', 'use']).toContain(u.phase);
+      }
+      expect(pressed).toBe(true);
+      expect(cubicleUse(s, R, c.id)).toBeNull();
+      expect(heroInToilet(s)).toBe(false);
+    }
+  });
+  it('個室の中（扉を閉めて使っている間）の主人公に、NPC は話しかけに来ない', () => {
+    const s = freshState(5);
+    const R = s.hero.gender === 'f' ? 'toilet_female' : 'toilet_male';
+    const c = CUBICLES[0];
+    placeIn(s, 'hero', R, c.front);
+    reserveCubicle(s, 'hero', R, c.id, true);
+    const npc = aliveIds(s).find((x) => x !== 'hero' && NPC_BY_ID[x as NpcId].gender === s.hero.gender)! as NpcId;
+    placeIn(s, npc, R, BASINS[0].at);
+    s.actors[npc].talkCd = {};
+    s.actors[npc].goal = { kind: 'talk', target: 'hero', until: s.simTime + 60_000 };
+    for (let t = 0; t < 3000; t += 50) { s.simTime += 50; tickToilets(s, 50); }
+    const ev: unknown[] = [];
+    for (let t = 0; t < 10_000; t += 250) { s.simTime += 250; tickToilets(s, 250); ev.push(...tickNpcs(s, 250, false).filter((e) => (e as { other?: string }).other === 'hero')); }
+    expect(hiddenInCubicle(s, 'hero')).toBe(true);
+    expect(ev).toEqual([]);
+    expect(s.actors[npc].goal?.target).not.toBe('hero');
   });
 });

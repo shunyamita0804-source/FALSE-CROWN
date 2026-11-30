@@ -1,0 +1,66 @@
+/**
+ * 扉の開け閉めの光（FieldScene の doorglow）を、扉の絵の開口部に合わせるための位置（2026-11-30 本人の指摘「光が扉のサイズに合ってない」）。
+ * 値は [開口部の始め, 開口部の終わり, 敷居]（ピクセル）。上下の扉は横の範囲と敷居の縦、左右の扉は縦の範囲と敷居の横。
+ * 背景の絵から測った（scripts/check-door-glow.cjs で写真を撮って確かめる）。無い扉は、マスから求めた控えめな大きさにする。
+ */
+import type { DoorDef } from './maps';
+
+const T = 64;
+
+const GLOW: Record<string, [number, number, number]> = {
+  // 生活棟 廊下（上の段・下の段の個室の扉。背景は開いた扉の絵）
+  'living_hallway:room0': [486, 632, 300], 'living_hallway:room1': [750, 895, 302], 'living_hallway:room2': [1011, 1156, 302],
+  'living_hallway:room3': [1267, 1412, 302], 'living_hallway:room4': [1525, 1671, 301], 'living_hallway:room5': [1781, 1925, 302],
+  'living_hallway:room6': [126, 256, 921], 'living_hallway:room7': [346, 475, 922], 'living_hallway:room8': [563, 690, 922],
+  'living_hallway:room9': [1345, 1478, 919], 'living_hallway:room10': [1570, 1702, 922], 'living_hallway:room11': [1795, 1926, 920],
+  // リビング：ゲームホールへの両開き、右の壁のトイレ・シャワー
+  'dining:to_arena': [168, 463, 381], 'dining:to_toilet': [400, 520, 4028], 'dining:to_bath': [720, 840, 4040],
+  // トイレ・シャワーの前室（同じ扉の絵）
+  'toilet_vestibule:to_male': [384, 544, 286], 'toilet_vestibule:to_female': [738, 906, 286], 'toilet_vestibule:to_living': [384, 512, 100],
+  'shower_vestibule:to_male': [384, 544, 286], 'shower_vestibule:to_female': [738, 906, 286], 'shower_vestibule:to_living': [384, 512, 100],
+  // トイレ・シャワーの内部（下の柱の間）
+  'toilet_male:to_vestibule': [520, 760, 690], 'toilet_female:to_vestibule': [520, 760, 690],
+  'shower_male:to_vestibule': [520, 760, 690], 'shower_female:to_vestibule': [520, 760, 690],
+  // ゲームホール・受付室
+  'main_arena:to_living': [840, 1105, 912], 'main_arena:to_reception': [2898, 3197, 321], 'main_arena:to_prison': [3260, 3610, 1100],
+  'reception:to_hall': [552, 729, 570],
+  // 個室（どの部屋も同じ絵）
+  'bedroom:out': [590, 690, 800],
+  // 監獄棟：水回りの前室（ガラスの引き戸 3 枚）、共同牢の扉と鉄格子、監獄マッチ会場、第零牢
+  'prison_toilet:to_male': [303, 487, 284], 'prison_toilet:to_prison': [546, 736, 284], 'prison_toilet:to_female': [792, 979, 284],
+  'prison_shower:to_male': [303, 487, 284], 'prison_shower:to_prison': [546, 736, 284], 'prison_shower:to_female': [792, 979, 284],
+  // 共同牢の鉄格子の門は、門の絵の上の辺から（敷居の下の段は門の絵に隠れる）
+  'prison_cells:to_hall': [950, 1130, 1536], 'prison_cells:to_arena': [1590, 1770, 1536],
+  'prison_cells:to_toilet': [565, 675, 1570], 'prison_cells:to_shower': [2055, 2165, 1570],
+  'prison_arena:to_hall': [704, 832, 1040], 'cell_zero:from_cells': [512, 640, 800],
+};
+
+export interface GlowRect {
+  /** 光の出どころ（敷居の中央。ピクセル） */
+  x: number;
+  y: number;
+  /** 開口部の幅（ピクセル） */
+  w: number;
+  /** 測った値か（無ければマスから求めた控えめな値） */
+  measured: boolean;
+}
+
+export function doorGlowRect(roomId: string, d: DoorDef): GlowRect {
+  const key = `${roomId.startsWith('bedroom_') ? 'bedroom' : roomId}:${d.id}`;
+  const g = GLOW[key];
+  const vertical = d.dir === 'up' || d.dir === 'down';
+  if (g) {
+    const mid = (g[0] + g[1]) / 2;
+    return vertical ? { x: mid, y: g[2], w: g[1] - g[0], measured: true } : { x: g[2], y: mid, w: g[1] - g[0], measured: true };
+  }
+  // 測っていない扉：扉の手前のマスの外側の辺から、マスの幅より少し狭く
+  const n = d.tiles.length;
+  const cx = (d.tiles.reduce((a, t) => a + t.x, 0) / n + 0.5) * T;
+  const cy = (d.tiles.reduce((a, t) => a + t.y, 0) / n + 0.5) * T;
+  const off = T / 2;
+  const x = cx + (d.dir === 'left' ? -off : d.dir === 'right' ? off : 0);
+  const y = cy + (d.dir === 'up' ? -off : d.dir === 'down' ? off : 0);
+  return { x, y, w: d.size * T * 0.85, measured: false };
+}
+
+export const glowKeys = () => Object.keys(GLOW);

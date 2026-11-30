@@ -275,7 +275,7 @@ export function showInspect(text: string): Promise<void> {
       resolve();
     };
     const box = h('div', { class: 'dlg-box', onclick: done }, h('div', { class: 'dlg-text narration' }, text), h('div', { class: 'dlg-next' }, '▼'));
-    layer = openLayer(h('div', { class: 'overlay clear dlg-screen' }, box), { pausesClock: false, name: 'inspect', onCancel: done, onKey: (k) => (k === 'a' ? (done(), true) : false) });
+    layer = openLayer(h('div', { class: 'overlay clear dlg-screen' }, box), { pausesClock: !G.hall && !G.strategy, name: 'inspect', onCancel: done, onKey: (k) => (k === 'a' ? (done(), true) : false) });
   });
 }
 
@@ -358,7 +358,7 @@ export function hudUpdate(): void {
     if (e.prompt.dataset.label !== label) {
       e.prompt.dataset.label = label;
       clear(e.prompt);
-      append(e.prompt, [icon(tg.kind === 'npc' ? 'rumor' : tg.kind === 'door' ? 'unlock' : 'search'), label]);
+      append(e.prompt, [icon(tg.kind === 'npc' ? 'rumor' : tg.kind === 'door' || tg.kind === 'leave' ? 'unlock' : 'search'), label]);
     }
     e.prompt.style.display = '';
   } else e.prompt.style.display = 'none';

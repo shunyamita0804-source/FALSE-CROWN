@@ -4,6 +4,7 @@ import { CONFIG, type Difficulty } from '../data/config';
 import { drawLineup } from './lineup';
 import { initFriendship } from './friendship';
 import { Rng } from './rng';
+import { clockMinutes } from './clock';
 import type { Actor, Deal, Fact, GameState, Info, Known, Relation } from './types';
 
 export const SAVE_VERSION = 3;
@@ -168,7 +169,27 @@ export function learn(state: GameState, who: CharId, infoId: string, from: Known
     // 「新しい情報」の通知（押すと内容・情報源・入手日。ui/notices.ts）。公表・人物の紹介・結果・自分の同盟の記録は通知しない
     if (info && from !== 'public' && !['profile', 'result'].includes(info.kind) && !info.tags.includes('life')) {
       const list = (state.notices ??= []);
-      list.push({ id: uid(state, 'ntc'), kind: 'info', day: state.day, title: t('ntc.newInfo'), text: info.text, from, infoId, read: false });
+      const at = clockMinutes(state);
+      // 自分の目で見かけた、自分に関わらない人の動き（○○が個室に入った・何か約束していた・相談室に入った）は、
+      // 1 件ずつ知らせず、その日の「見かけたこと」1 件にまとめる（2026-11-30 本人「通知が多くて追いつけない」）
+      const seen = from === 'self' && !info.about.includes('hero') && (info.tags.includes('sighting') || info.kind === 'deal');
+      if (seen) {
+        let dg = list.find((n) => n.kind === 'seen' && n.day === state.day);
+        if (!dg) {
+          dg = { id: uid(state, 'ntc'), kind: 'seen', day: state.day, at, title: t('ntc.seenTitle'), text: '', from: 'self', read: false, lines: [] };
+          list.push(dg);
+        }
+        const ln = dg.lines!.find((x) => x.text === info.text);
+        if (ln) { ln.n++; ln.at = at; } else dg.lines!.push({ text: info.text, n: 1, at });
+        dg.at = at;
+        dg.read = false;
+        dg.text = dg.lines!.slice(-1)[0].text;
+        // 新しく見かけたものが一番上に来るよう、まとめを一覧の最後（最新）へ移す
+        list.splice(list.indexOf(dg), 1);
+        list.push(dg);
+      } else {
+        list.push({ id: uid(state, 'ntc'), kind: 'info', day: state.day, at, title: t('ntc.newInfo'), text: info.text, from, infoId, mine: info.about.includes('hero') || undefined, read: false });
+      }
       if (list.length > 200) list.splice(0, list.length - 200);
     }
   }
