@@ -40,7 +40,7 @@ export interface PairOption { label: string; fa?: number; fb?: number; respect?:
 export interface PairScene { id: string; a?: NpcId; b?: NpcId; rooms: string[]; pre: Line[]; q: string; options: PairOption[]; post?: Line[] }
 type Voice = Record<'argue' | 'thanks' | 'agree' | 'laugh', string>;
 
-const DATA = data as unknown as { troubles: Partial<Record<NpcId, Trouble>>; pairs: PairScene[]; random: PairScene[]; voice: Partial<Record<NpcId, Voice>>; requests: Partial<Record<NpcId, { ask: string; thanks: string }>> };
+const DATA = data as unknown as { troubles: Partial<Record<NpcId, Trouble>>; pairs: PairScene[]; random: PairScene[]; voice: Partial<Record<NpcId, Voice>>; requests: Partial<Record<NpcId, { ask: string; thanks: string }>>; merge: Partial<Record<NpcId, { merge: string; late: string; visit: string }>> };
 /** 監獄棟へ移る人が品を頼む台詞と、届けた時のお礼（core/life.ts makeRequests） */
 export const requestLines = (npc: NpcId) => DATA.requests[npc];
 export const troubleOf = (npc: NpcId): Trouble | undefined => DATA.troubles[npc];
@@ -212,4 +212,29 @@ export function finishPair(s: GameState, staged: NonNullable<SceneState['staged'
   if (opt.fb) moved += lifeFriend(s, staged.b, opt.fb, `pair:${staged.key}:b`);
   if (opt.respect) { addRespect(s, staged.a, opt.respect, `pairR:${staged.key}:a`); addRespect(s, staged.b, opt.respect, `pairR:${staged.key}:b`); }
   return moved;
+}
+
+// ---------------- 合流の時間（メインマッチの集合の後） ----------------
+
+/** 人数が減った後半とみなす残り人数（主人公を含む） */
+export const MERGE_LATE = 6;
+
+/**
+ * 合流の時間があるか：生活棟と監獄棟の両方に人がいる時（決勝の日は除く。呼ぶ側で判断）。
+ * 主人公が生活棟なら監獄棟の人、監獄棟なら生活棟の人が、話しかけに来る相手の候補
+ */
+export function mergeOthers(s: GameState): NpcId[] {
+  const heroPrison = s.actors.hero.house === 'prison';
+  return aliveNpcs(s).filter((n) => (s.actors[n].house === 'prison') !== heroPrison);
+}
+
+/** 合流の時間に話しかけに来る人と、その一言（頼みごとのある人、なければ仲のいい人。友好度 30 未満は来ない） */
+export function mergeGreeter(s: GameState, friendOf: (n: NpcId) => number, requested: (n: NpcId) => boolean): { npc: NpcId; text: string } | null {
+  const others = mergeOthers(s).filter((n) => DATA.merge[n] && friendOf(n) >= 30);
+  if (!others.length) return null;
+  const npc = [...others].sort((a, b) => Number(requested(b)) - Number(requested(a)) || friendOf(b) - friendOf(a) || a.localeCompare(b))[0];
+  const m = DATA.merge[npc]!;
+  const heroPrison = s.actors.hero.house === 'prison';
+  const late = aliveNpcs(s).length + 1 <= MERGE_LATE;
+  return { npc, text: late ? m.late : heroPrison ? m.visit : m.merge };
 }

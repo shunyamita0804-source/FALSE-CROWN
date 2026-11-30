@@ -51,7 +51,8 @@ import { canEnter, denyReason, genderOf } from '../world/access';
 import { checkMishap, nightKnock, openFridge, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
 import { lifeSceneTick, troubleScene } from './lifeScenes';
-import { troubledNpc } from '../core/lifeScenes';
+import { mergeTalk, mergeWanted, runMerge } from './merge';
+import { sceneTime, troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { HALL, hasRoom, isMeetingRoom, meetingLetter } from '../world/meeting';
@@ -191,6 +192,8 @@ export const G = {
   onExit: null as (() => void) | null,
   /** 演出中（自己紹介など）の動き。設定されている間は自由時間の処理の代わりにこれを毎コマ呼ぶ（時計は進めない） */
   cutscene: null as ((dt: number) => void) | null,
+  /** 合流の時間（app/merge.ts）。会場から出られない */
+  merge: false,
   /** 競技の作戦時間（ルール説明の後の相談。ui/strategy.ts）。null なら作戦時間ではない */
   strategy: null as import('../ui/strategy').StrategyCtx | null,
   /** 競技中の会場の時間（新しいメインマッチ。ui/hall.ts）。null なら会場の時間ではない */
@@ -272,13 +275,15 @@ export const G = {
       standUp(s, 'hero');
     } else if (target.kind === 'bed') {
       void inspect('cell_bed', t('cell.bedText'), 'rest_bed');
-    } else if (target.kind === 'npc' && !G.hall && troubledNpc(s) === target.id) {
+    } else if (target.kind === 'npc' && G.merge) {
+      void mergeTalk(target.id as NpcId);
+    } else if (target.kind === 'npc' && !G.hall && sceneTime(s) && troubledNpc(s) === target.id) {
       void troubleScene(target.id as NpcId);
     } else if (target.kind === 'npc') {
       void G.ui.talkTo(target.id as NpcId, G.hall ? { match: G.hall.slot } : {});
     } else if (target.kind === 'door') {
       const d = target.door;
-      if (G.strategy || G.hall) {
+      if (G.strategy || G.hall || G.merge) {
         // 作戦時間・競技中の会場の時間は、会場から出られない（全員同じ）。
         // ただし、相談室を使う場面では、ホールと会議室 A・B・C の間の扉は通れる（相談は会議室の中で行う）
         const here = s.actors.hero.pos.room;
@@ -1046,6 +1051,8 @@ async function step(s: GameState): Promise<boolean> {
         await fade(false);
         if (!prison && isFinalDay(s.day)) void announce('final');
         await runGather(g);
+        // 合流の時間：生活棟と監獄棟の人が顔を合わせて話せる（app/merge.ts。本人の案 2026-11-30）
+        if (!prison && mergeWanted(isFinalDay(s.day))) await runMerge();
       } else {
         // 監獄マッチの日の生活棟：監獄棟の参加者だけが会場へ向かい、生活棟の人はリビングで過ごす（主人公は歩かない）
         runGatherOffscreen(s, g);
