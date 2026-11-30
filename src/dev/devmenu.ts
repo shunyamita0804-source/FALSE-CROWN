@@ -110,6 +110,29 @@ export function devMenu(): Promise<GameState | null> {
       if (!(await autoAdvance(s, 1, phase, { free: true }))) { await alertDialog('開始できません', 'DAY1 の試作を進められませんでした。'); return; }
       done(s);
     };
+    /**
+     * クラウン・ハイスト（DAY2 メインマッチ候補の試作。docs/heist_proto.md）。その大会の DAY2 のメインだけを差し替える（本番の日程・抽選は変えない）。
+     * DAY1 は自動対戦で済ませ、DAY2 のルール説明から始める。主人公の陣営は検証用に指定できる（ふだんは乱数）
+     */
+    const heistAt = async (side: 'guard' | 'intruder' | null) => {
+      const s = useNewDay1(fresh());
+      if (s.lineup) s.lineup.main[1] = 'hs';
+      if (side) s.flags.hsHeroSide = side;
+      s.phase = 'morning';
+      if (!(await autoAdvance(s, 2, 'rules', { free: true }))) { await alertDialog('開始できません', 'DAY2 まで進められませんでした。もう一度試してください。'); return; }
+      done(s);
+    };
+    /** クラウン・ハイストを練習卓で（会場なし・記録なし。優先順位は仮に乱数） */
+    const heistPractice = async (side: 'guard' | 'intruder') => {
+      const s = fresh();
+      G.state = s;
+      const players: CharId[] = ['hero', ...NPC_IDS.slice(0, 10)];
+      await rulesScreen('hs', { prison: false });
+      const slot = newSlot(s, 'hs', players, 'main', { heroSide: side });
+      slot.practice = true;
+      await playMatch(slot);
+      G.state = null;
+    };
     /** 決勝の結末の検証。DAY11 の順位発表から始め、順位と約束の記録を検証用に置き換える */
     const finalCase = async (kind: 'win' | 'lone' | 'bond' | 'lose' | 'true' | 'loseReady') => {
       let s = fresh();
@@ -266,6 +289,9 @@ export function devMenu(): Promise<GameState | null> {
           dayRow(1, true),
         ),
         section('day2', '【DAY2確認】', 'DAY1 を自動対戦で済ませてから。DAY2 の競技構成は未確定のため仮', true,
+          row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・ハイスト（DAY2 メインの試作・3 対 8。その大会の DAY2 だけ差し替え、ルール説明から）'),
+            b('警備で', () => void heistAt('guard')), b('侵入で', () => void heistAt('intruder')), b('陣営は乱数', () => void heistAt(null)),
+            b('練習卓：警備（会場なし・記録なし）', () => void heistPractice('guard')), b('練習卓：侵入（会場なし・記録なし）', () => void heistPractice('intruder'))),
           row(tag('仮')),
           dayRow(2, true),
         ),

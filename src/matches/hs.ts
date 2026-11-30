@@ -1,0 +1,1045 @@
+/**
+ * クラウン・ハイスト（DAY2 メインマッチ候補の試作。仮の名前。docs/heist_proto.md）
+ *
+ * 11 人：警備 3 人 対 侵入 8 人（所属は公開）。8 区域の模型の上で、駒を同時に動かす。10 手。
+ * 侵入側は金庫 3 か所（各 3 個、固有 ID 付き）から盗品を運び出し、10 手の後に 5 個以上搬出なら侵入側の勝ち。
+ * チームの勝敗と全員の個人順位は別。捕まっても大会から脱落しない。
+ *
+ * 各手：全員が秘密に行動を決める（入力の前に会話・会議ができる）→ 全員の確定後に解決。自動の時間切れは無い。
+ * 解決順：① 移動を同時に反映 ② 捜索・捕獲 ③ 開錠作業 ④ 盗品の取得 ⑤ 搬出口にある運搬中の盗品を搬出 ⑥ 結果。
+ *
+ * 公開：全員の現在地、運搬の有無、金庫の開錠の進み、搬出数、拘束・護送・復帰の保護。解決後の各人の行動（結果）。
+ * 秘密：次の行動、捕獲の対象、他人同士の相談（view に入れない。NPC も主人公も同じ）。
+ *
+ * 試作値・補った仮定は data/heist_proto.json と docs/heist_proto.md。正式確定値ではない。
+ * 同じ手の中の取り合い（取得・余分な開錠・同じ相手の捕獲）は、アセンブルパズルの優先順位（opts.priority）で一意に決める（試作の仮定）。
+ * 得点はこの競技の中だけ（所持ピースとは別）。
+ */
+import type { CharId } from '../data/characters';
+import type { Rng } from '../core/rng';
+import CONF from '../data/heist_proto.json';
+import { t } from '../i18n/i18n';
+import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
+
+export type Zone = 'XW' | 'XE' | 'W' | 'E' | 'C' | 'VW' | 'VC' | 'VE';
+export type Vault = 'VW' | 'VC' | 'VE';
+export type Side = 'guard' | 'intruder';
+
+export const HS_CONF = CONF;
+export const ZONES = CONF.zones as Zone[];
+export const EXITS = CONF.exits as Zone[];
+export const VAULTS = CONF.vaults as Vault[];
+export const HS_TURNS = CONF.turns;
+export const LOOT_TOTAL = CONF.lootPerVault * VAULTS.length;
+export const ADJ: Record<Zone, Zone[]> = Object.fromEntries(ZONES.map((z) => [z, [] as Zone[]])) as Record<Zone, Zone[]>;
+for (const [a, b] of CONF.edges as [Zone, Zone][]) { ADJ[a].push(b); ADJ[b].push(a); }
+export const isExit = (z: Zone) => EXITS.includes(z);
+export const isVault = (z: Zone): z is Vault => VAULTS.includes(z as Vault);
+const PTS = CONF.points;
+
+/** 区域間の最短の手数（全区域の表） */
+const DIST: Record<string, number> = {};
+for (const a of ZONES) {
+  const d: Record<string, number> = { [a]: 0 };
+  const q: Zone[] = [a];
+  while (q.length) { const x = q.shift()!; for (const y of ADJ[x]) if (d[y] === undefined) { d[y] = d[x] + 1; q.push(y); } }
+  for (const b of ZONES) DIST[`${a}|${b}`] = d[b];
+}
+export const dist = (a: Zone, b: Zone) => DIST[`${a}|${b}`];
+export const exitDist = (z: Zone) => Math.min(...EXITS.map((x) => dist(z, x)));
+
+export type HsAct =
+  | { k: 'move'; to: Zone }
+  | { k: 'work' }
+  | { k: 'take' }
+  | { k: 'wait' }
+  | { k: 'search'; target: CharId };
+
+/** 会話コマンド（短い提案）。侵入：open together carry other decoy、警備：hold target mine swap */
+export type OfferKind = 'open' | 'together' | 'carry' | 'other' | 'decoy' | 'hold' | 'target' | 'mine' | 'swap';
+export const INTRUDER_KINDS: OfferKind[] = ['open', 'together', 'carry', 'other', 'decoy'];
+export const GUARD_KINDS: OfferKind[] = ['hold', 'target', 'mine', 'swap'];
+/** 返事：承諾、条件（成功したら 1 点分けてくれるなら）、拒否。yesOwe は「今回は引き受ける。次は私が運ぶ」 */
+export type HsReply = 'pending' | 'yes' | 'cond' | 'no' | 'expired';
+
+export interface HsOfferReq { kind: OfferKind; to: CharId; zone?: Zone; target?: CharId; /** 言い出した人が「成功したら 1 点分ける」を添える */ share?: boolean }
+
+export interface HsOffer extends HsOfferReq {
+  id: number;
+  turn: number;
+  from: CharId;
+  /** 相手に届いたか（会場の時間では、言い出した NPC が主人公の所まで歩いて着いた時） */
+  delivered: boolean;
+  reply: HsReply;
+  /** 返事の言い方（台詞の種類）。again＝さっきも私が囮だった、cant＝守れない、owe＝次は私が運ぶ */
+  reason?: string;
+  /** 条件（成功したら 1 点分けて）への、言い出した人の答え */
+  condReply?: 'pending' | 'yes' | 'no';
+  /** 結果の後：相手（と言い出した人）が約束どおりに動いたか。null は確かめられない */
+  kept?: boolean | null;
+  /** できた分配の約束 */
+  shareId?: number;
+}
+
+/** 分配の約束：giver の次の成果（搬出・回収）の 2 点のうち 1 点を taker へ（同陣営、1 成果に 1 人） */
+export interface HsShare { id: number; giver: CharId; taker: CharId; turn: number; offer: number; state: 'open' | 'used' }
+
+export interface HsAch {
+  id: number;
+  turn: number;
+  kind: 'deliver' | 'recover';
+  who: CharId;
+  loot: string;
+  share?: number;
+  /** 分配：pending＝本人が守るか独占するかを決める前、kept・broken、auto＝真同盟で自動履行 */
+  decision?: 'pending' | 'kept' | 'broken' | 'auto';
+}
+
+export interface HsLoot { id: string; home: Vault; at: 'vault' | 'carried' | 'out'; by?: CharId; recoveredBy?: CharId; deliveredBy?: CharId; lastRecovery?: number }
+
+export interface HsTurnLog {
+  turn: number;
+  acts: Record<string, HsAct>;
+  from: Record<string, Zone>;
+  to: Record<string, Zone>;
+  /** 拘束・護送で動けなかった人 */
+  held: CharId[];
+  captures: { guard: CharId; who: CharId; zone: Zone; loot?: string }[];
+  /** 捜索したが捕まえられなかった（指定した相手がいなかった、保護中、他の警備が先に捕まえた） */
+  misses: { guard: CharId; target: CharId; why: 'absent' | 'protected' | 'taken' }[];
+  work: { who: CharId; vault: Vault; counted: boolean }[];
+  opened: Vault[];
+  took: { who: CharId; loot: string }[];
+  /** 取ろうとしたが取れなかった（金庫が閉じている・空・先に取られた・捕まった） */
+  noTake: CharId[];
+  delivered: { who: CharId; loot: string }[];
+}
+
+export interface HsEvent { kind: 'kept' | 'broken' | 'shareKept' | 'shareBroken' | 'refused'; a: CharId; b: CharId; turn: number }
+
+export interface HsState {
+  players: CharId[];
+  side: Record<string, Side>;
+  turn: number;
+  phase: 'act' | 'result' | 'done';
+  pos: Record<string, Zone>;
+  /** 復帰先の搬出口（侵入者ごとに最初の搬出口） */
+  origin: Record<string, Zone>;
+  carry: Record<string, string | null>;
+  /** 残りの拘束（侵入）・護送（警備）の手数。1 の間は、その手は行動できない */
+  detained: Record<string, number>;
+  escort: Record<string, number>;
+  /** 復帰後、最初の移動だけ捕まらない */
+  protect: Record<string, boolean>;
+  vault: Record<Vault, { work: number; open: boolean }>;
+  loot: HsLoot[];
+  act: Record<string, HsAct | null>;
+  ready: Record<string, boolean>;
+  /** NPC：この手の方針（話を持ちかけた）を出したか */
+  planned: Record<string, boolean>;
+  live?: boolean;
+  waiting?: Record<string, boolean>;
+  /** 結果の段階：主人公が「次の手へ」を押したか */
+  seen: Record<string, boolean>;
+  offers: HsOffer[];
+  shares: HsShare[];
+  ach: HsAch[];
+  nextId: number;
+  unlockPts: Record<string, number>;
+  log: HsTurnLog[];
+  events: HsEvent[];
+  /** 囮を引き受けた手（人ごと）。続けて頼まれた時の断る理由 */
+  decoyTurns: Record<string, number[]>;
+  /** 「次は私が運ぶ」：from が to に、次は運ぶ側を譲ると言われた（言い出した人が借りを負う） */
+  owe: { from: CharId; to: CharId; turn: number }[];
+  /** 同点・取り合いの優先順位（アセンブルパズルの最終順位）。無い時は参加順 */
+  priority: CharId[];
+  /** 真同盟の組（友好度・真同盟の仕組みが入るまでは空。init の opts.trueAllies） */
+  trueAllies: [CharId, CharId][];
+  /** 捕まった回数・動けなかった手数（記録） */
+  caught: Record<string, number>;
+  idle: Record<string, number>;
+}
+
+export interface HsBreak { team: number; unlock: number; deliver: number; recover: number; recoverVoid: number; shareOut: number; shareIn: number; total: number }
+
+export interface HsView {
+  self: CharId | 'spectator';
+  players: CharId[];
+  side: Record<string, Side>;
+  turn: number;
+  turns: number;
+  phase: HsState['phase'];
+  pos: Record<string, Zone>;
+  origin: Record<string, Zone>;
+  carry: Record<string, string | null>;
+  detained: Record<string, number>;
+  escort: Record<string, number>;
+  protect: Record<string, boolean>;
+  vault: HsState['vault'];
+  loot: HsLoot[];
+  delivered: number;
+  log: HsTurnLog[];
+  ach: HsAch[];
+  myAct: HsAct | null;
+  ready: boolean;
+  readyCount: number;
+  live: boolean;
+  /** 自分が加わっている話（自分あて・自分から。自分に届いた物だけ） */
+  offers: HsOffer[];
+  /** 自分が加わっている分配の約束 */
+  shares: HsShare[];
+  /** 自分が守るか独占するかを決める成果 */
+  decide: HsAch[];
+  /** 自分が「囮」を引き受けた手と、他の人の公開されていない囮の記録は出さない。自分の分だけ */
+  myDecoy: number[];
+  /** 自分が借りを負う／貸している「次は私が運ぶ」 */
+  owe: HsState['owe'];
+  breakdown: Record<string, HsBreak>;
+  priority: CharId[];
+  trueAllies: CharId[];
+  planned: boolean;
+  caught: Record<string, number>;
+  idle: Record<string, number>;
+}
+
+// ---------------- 基本の処理 ----------------
+
+export const sideOf = (s: { side: Record<string, Side> }, p: CharId) => s.side[p];
+const prio = (s: { priority: CharId[] }, p: CharId) => { const i = s.priority.indexOf(p); return i < 0 ? 999 : i; };
+const byPrio = (s: { priority: CharId[] }, xs: CharId[]) => [...xs].sort((a, b) => prio(s, a) - prio(s, b));
+export const teamOf = (s: { players: CharId[]; side: Record<string, Side> }, side: Side) => s.players.filter((p) => s.side[p] === side);
+export const deliveredCount = (s: { loot: HsLoot[] }) => s.loot.filter((l) => l.at === 'out').length;
+const isTrueAlly = (s: HsState, a: CharId, b: CharId) => s.trueAllies.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+/** その手に行動できるか（拘束・護送中は不可） */
+export const canAct = (s: { detained: Record<string, number>; escort: Record<string, number> }, p: CharId) => !(s.detained[p] > 0) && !(s.escort[p] > 0);
+
+/** その人がいま選べる行動 */
+export function legalActs(s: Pick<HsState, 'side' | 'pos' | 'carry' | 'vault' | 'loot' | 'detained' | 'escort' | 'players'>, p: CharId): HsAct[] {
+  if (!canAct(s, p)) return [{ k: 'wait' }];
+  const z = s.pos[p];
+  const out: HsAct[] = [{ k: 'wait' }];
+  for (const n of ADJ[z]) if (s.side[p] === 'intruder' || !isExit(n)) out.push({ k: 'move', to: n });
+  if (s.side[p] === 'intruder') {
+    if (isVault(z) && !s.vault[z].open) out.push({ k: 'work' });
+    // 取得は金庫が開いている時。まだ閉じていても、同じ手に誰かの開錠で開けば取れる（必ず取れるとは限らない）
+    if (isVault(z) && !s.carry[p] && s.loot.some((l) => l.home === z && l.at === 'vault')) out.push({ k: 'take' });
+  } else {
+    for (const q of s.players) if (s.side[q] === 'intruder') out.push({ k: 'search', target: q });
+  }
+  return out;
+}
+
+export function validAct(s: HsState, p: CharId, a: HsAct | undefined | null): boolean {
+  if (!a || typeof a !== 'object') return false;
+  if (!canAct(s, p)) return a.k === 'wait';
+  const z = s.pos[p];
+  switch (a.k) {
+    case 'wait': return true;
+    case 'move': return ZONES.includes(a.to) && ADJ[z].includes(a.to) && (s.side[p] === 'intruder' || !isExit(a.to));
+    // 開錠・取得は「今いる金庫で」。取得は金庫が開いていて残りがある時（同じ手に開く見込みの時も選べる：開かなければ取れない）
+    case 'work': return s.side[p] === 'intruder' && isVault(z) && !s.vault[z].open;
+    case 'take': return s.side[p] === 'intruder' && isVault(z) && !s.carry[p] && s.loot.some((l) => l.home === z && l.at === 'vault');
+    // 捜索は、捕まえたい侵入者 1 人を入力時に指定する（今いる区域で）
+    case 'search': return s.side[p] === 'guard' && s.side[a.target] === 'intruder' && s.players.includes(a.target);
+    default: return false;
+  }
+}
+
+/** 提案ができるか：同じ陣営の相手、区域・相手がその種類に合う。同じ手に、同じ相手へ同じ種類は 1 回 */
+export function canOffer(s: HsState, from: CharId, r: HsOfferReq): boolean {
+  if (s.phase !== 'act' || !r || !s.players.includes(r.to) || r.to === from) return false;
+  if (s.side[from] !== s.side[r.to]) return false;
+  const kinds = s.side[from] === 'intruder' ? INTRUDER_KINDS : GUARD_KINDS;
+  if (!kinds.includes(r.kind)) return false;
+  if (s.offers.some((o) => o.turn === s.turn && o.from === from && o.to === r.to && o.kind === r.kind)) return false;
+  const zones = offerZones(s, from, r.to, r.kind);
+  if (zones) { if (!r.zone || !zones.includes(r.zone)) return false; } else if (r.zone) return false;
+  if (r.kind === 'target') { if (!r.target || s.side[r.target] !== 'intruder') return false; } else if (r.target) return false;
+  // 分配を添えられるのは、言い出した人が成果を上げうる時（侵入：運ぶ・開ける、警備：捕まえる）。囮・担当の見返りとして
+  if (r.share && !['decoy', 'together', 'other', 'hold', 'target', 'open'].includes(r.kind)) return false;
+  return true;
+}
+
+/** その種類の提案で選べる区域（区域を使わない種類は null）。相手がこの手で行ける所だけ */
+export function offerZones(s: Pick<HsState, 'pos' | 'side'>, from: CharId, to: CharId, kind: OfferKind): Zone[] | null {
+  const reach = (p: CharId) => [s.pos[p], ...ADJ[s.pos[p]]].filter((z) => s.side[p] === 'intruder' || !isExit(z));
+  switch (kind) {
+    case 'open': return reach(to).filter(isVault);
+    case 'together': return reach(to).filter((z) => reach(from).includes(z) && !isExit(z));
+    case 'other': return reach(to).filter((z) => z !== s.pos[to] && !isExit(z));
+    case 'decoy': return reach(to).filter((z) => !isExit(z));
+    case 'hold': return reach(to);
+    case 'mine': return reach(from);
+    case 'carry': return isVault(s.pos[from]) ? [s.pos[from]] : ADJ[s.pos[from]].filter(isVault);
+    default: return null;
+  }
+}
+
+function newOffer(s: HsState, from: CharId, r: HsOfferReq, delivered: boolean): HsOffer {
+  const o: HsOffer = { id: s.nextId++, turn: s.turn, from, kind: r.kind, to: r.to, zone: r.zone, target: r.target, share: r.share || undefined, delivered, reply: 'pending' };
+  s.offers.push(o);
+  return o;
+}
+
+function makeShare(s: HsState, giver: CharId, taker: CharId, offer: number): number {
+  const id = s.nextId++;
+  s.shares.push({ id, giver, taker, turn: s.turn, offer, state: 'open' });
+  return id;
+}
+
+function reset(s: HsState): void {
+  s.act = Object.fromEntries(s.players.map((p) => [p, null]));
+  s.ready = Object.fromEntries(s.players.map((p) => [p, false]));
+  s.planned = {};
+  s.seen = {};
+  if (s.waiting) s.waiting = {};
+}
+
+/** 成果を記録し、分配の約束があれば使う */
+function achieve(s: HsState, kind: HsAch['kind'], who: CharId, loot: string): HsAch {
+  const a: HsAch = { id: s.nextId++, turn: s.turn, kind, who, loot };
+  const sh = s.shares.find((x) => x.giver === who && x.state === 'open' && s.side[x.taker] === s.side[who]);
+  if (sh) {
+    sh.state = 'used';
+    a.share = sh.id;
+    a.decision = isTrueAlly(s, who, sh.taker) ? 'auto' : 'pending';
+    if (a.decision === 'auto') s.events.push({ kind: 'shareKept', a: who, b: sh.taker, turn: s.turn });
+  }
+  s.ach.push(a);
+  return a;
+}
+
+/** 全員の確定後の解決（①移動 ②捜索・捕獲 ③開錠 ④取得 ⑤搬出） */
+function resolve(s: HsState): void {
+  const L: HsTurnLog = { turn: s.turn, acts: {}, from: { ...s.pos }, to: {}, held: [], captures: [], misses: [], work: [], opened: [], took: [], noTake: [], delivered: [] };
+  const acts: Record<string, HsAct> = {};
+  for (const p of s.players) {
+    const a = s.act[p];
+    acts[p] = a && validAct(s, p, a) ? a : { k: 'wait' };
+    if (!canAct(s, p)) { L.held.push(p); s.idle[p] = (s.idle[p] ?? 0) + 1; }
+  }
+  L.acts = acts;
+  const wasHeld = new Set(L.held);
+  const moved = new Set<CharId>();
+  // ① 移動
+  for (const p of s.players) {
+    const a = acts[p];
+    if (a.k === 'move') { s.pos[p] = a.to; moved.add(p); }
+  }
+  // ② 捜索・捕獲（移動の後も指定した相手が同じ区域にいる時だけ。取り合いは優先順位）
+  const caughtNow = new Set<CharId>();
+  for (const g of byPrio(s, teamOf(s, 'guard'))) {
+    const a = acts[g];
+    if (a.k !== 'search') continue;
+    const tg = a.target;
+    if (s.pos[tg] !== s.pos[g] || isExit(s.pos[g])) { L.misses.push({ guard: g, target: tg, why: 'absent' }); continue; }
+    if (s.protect[tg] && moved.has(tg)) { L.misses.push({ guard: g, target: tg, why: 'protected' }); continue; }
+    if (caughtNow.has(tg) || wasHeld.has(tg)) { L.misses.push({ guard: g, target: tg, why: 'taken' }); continue; }
+    caughtNow.add(tg);
+    const lootId = s.carry[tg];
+    const zone = s.pos[g];
+    L.captures.push({ guard: g, who: tg, zone, loot: lootId ?? undefined });
+    if (lootId) {
+      const l = s.loot.find((x) => x.id === lootId)!;
+      l.at = 'vault';
+      l.by = undefined;
+      l.recoveredBy = g;
+      const ac = achieve(s, 'recover', g, lootId);
+      l.lastRecovery = ac.id;
+      s.carry[tg] = null;
+    }
+    s.caught[tg] = (s.caught[tg] ?? 0) + 1;
+    s.escort[g] = CONF.escortTurns + 1;
+    s.detained[tg] = CONF.detainTurns + 1;
+  }
+  // 復帰の保護は、最初の移動で使い終える
+  for (const p of moved) if (s.protect[p]) s.protect[p] = false;
+  // ③ 開錠（捕まっていない人。必要な回数を超えた分は数えない）
+  for (const p of byPrio(s, s.players)) {
+    if (acts[p].k !== 'work' || caughtNow.has(p)) continue;
+    const v = s.pos[p] as Vault;
+    const st = s.vault[v];
+    const counted = !st.open && st.work < CONF.unlockWork;
+    if (counted) {
+      st.work++;
+      s.unlockPts[p] = (s.unlockPts[p] ?? 0) + PTS.unlock;
+      if (st.work >= CONF.unlockWork) { st.open = true; L.opened.push(v); }
+    }
+    L.work.push({ who: p, vault: v, counted });
+  }
+  // ④ 取得（この手に開いた金庫からも取れる。一人 1 個。取り合いは優先順位）
+  for (const p of byPrio(s, s.players)) {
+    if (acts[p].k !== 'take') continue;
+    const v = s.pos[p] as Vault;
+    const l = !caughtNow.has(p) && s.vault[v]?.open && !s.carry[p] ? s.loot.find((x) => x.home === v && x.at === 'vault') : undefined;
+    if (!l) { L.noTake.push(p); continue; }
+    l.at = 'carried';
+    l.by = p;
+    s.carry[p] = l.id;
+    L.took.push({ who: p, loot: l.id });
+  }
+  // ⑤ 搬出（搬出口にいる運搬中の人）
+  for (const p of byPrio(s, s.players)) {
+    const id = s.carry[p];
+    if (!id || !isExit(s.pos[p])) continue;
+    const l = s.loot.find((x) => x.id === id)!;
+    l.at = 'out';
+    l.by = undefined;
+    l.deliveredBy = p;
+    s.carry[p] = null;
+    achieve(s, 'deliver', p, id);
+    L.delivered.push({ who: p, loot: id });
+  }
+  // 捕まった人は、拘束の手の間は復帰先の搬出口で待つ（盤面では「拘束中」）
+  for (const c of L.captures) s.pos[c.who] = s.origin[c.who];
+  // 拘束・護送の手数を進める。拘束が明けた侵入者は、次の最初の移動だけ捕まらない
+  for (const p of s.players) {
+    if (s.detained[p] > 0) { s.detained[p]--; if (s.detained[p] === 0) s.protect[p] = true; }
+    if (s.escort[p] > 0) s.escort[p]--;
+  }
+  for (const p of s.players) L.to[p] = s.pos[p];
+  s.log.push(L);
+  // 約束の確かめ（観測できる結果から）
+  checkOffers(s, L);
+  s.phase = 'result';
+  s.seen = {};
+}
+
+/** 承諾された約束が守られたか（公開された結果から）。関係の出来事に残す */
+function checkOffers(s: HsState, L: HsTurnLog): void {
+  for (const o of s.offers) {
+    if (o.turn !== s.turn || !(o.reply === 'yes' || (o.reply === 'cond' && o.condReply === 'yes'))) continue;
+    const r = o.to;
+    const a = L.acts[r];
+    const held = L.held.includes(r) || L.captures.some((c) => c.who === r);
+    let kept: boolean | null = null;
+    switch (o.kind) {
+      case 'open': kept = held ? null : (a.k === 'work' && L.from[r] === o.zone) || (L.to[r] === o.zone); break;
+      case 'together': case 'other': case 'decoy': case 'hold': kept = held ? null : L.to[r] === o.zone || (L.captures.some((c) => c.who === r && c.zone === o.zone)); break;
+      case 'target': kept = a.k === 'search' && a.target === o.target ? true : L.held.includes(r) ? null : false; break;
+      case 'carry': kept = !L.took.some((x) => x.who === r && L.from[r] === o.zone); break;
+      case 'mine': kept = L.to[o.from] === o.zone; break;
+      case 'swap': kept = held ? null : L.to[r] === L.from[o.from] && L.to[o.from] === L.from[r]; break;
+    }
+    o.kept = kept;
+    if (kept === true) s.events.push({ kind: 'kept', a: o.kind === 'mine' ? o.from : r, b: o.kind === 'mine' ? r : o.from, turn: s.turn });
+    if (kept === false) s.events.push({ kind: 'broken', a: o.kind === 'mine' ? o.from : r, b: o.kind === 'mine' ? r : o.from, turn: s.turn });
+    if (o.kind === 'decoy' && kept !== false) (s.decoyTurns[r] ??= []).push(s.turn);
+  }
+  // 返事待ちのまま締めた話
+  for (const o of s.offers) if (o.turn === s.turn && o.reply === 'pending') o.reply = 'expired';
+}
+
+/** 個人点の内訳（終わる前は仮。回収点は終了時に未搬出の盗品だけ） */
+export function breakdown(s: Pick<HsState, 'players' | 'side' | 'loot' | 'ach' | 'shares' | 'unlockPts'>): Record<string, HsBreak> {
+  const out: Record<string, HsBreak> = {};
+  const del = deliveredCount(s);
+  for (const p of s.players) {
+    out[p] = { team: s.side[p] === 'intruder' ? del * PTS.intruderTeamPerDelivered : (LOOT_TOTAL - del) * PTS.guardTeamPerUndelivered, unlock: s.unlockPts[p] ?? 0, deliver: 0, recover: 0, recoverVoid: 0, shareOut: 0, shareIn: 0, total: 0 };
+  }
+  for (const a of s.ach) {
+    const l = s.loot.find((x) => x.id === a.loot)!;
+    const valid = a.kind === 'deliver' || (l.at !== 'out' && l.lastRecovery === a.id);
+    const pts = a.kind === 'deliver' ? PTS.deliver : PTS.recover;
+    if (!valid) { out[a.who].recoverVoid += 1; continue; }
+    const sh = a.share ? s.shares.find((x) => x.id === a.share) : undefined;
+    const give = sh && (a.decision === 'kept' || a.decision === 'auto') ? PTS.share : 0;
+    if (a.kind === 'deliver') out[a.who].deliver += pts; else out[a.who].recover += pts;
+    if (give && sh) { out[a.who].shareOut += give; out[sh.taker].shareIn += give; }
+  }
+  for (const p of s.players) { const b = out[p]; b.total = b.team + b.unlock + b.deliver + b.recover - b.shareOut + b.shareIn; }
+  return out;
+}
+
+// ---------------- NPC の判断（ゲーム内の判断 AI。公開の盤面と、自分が知る会話だけ） ----------------
+
+const W_CARRY = 3;
+
+/** 侵入者 me が、行動 a の後にいる区域 z で捕まる見込み（その区域に今いる、動ける警備だけが捜索できる） */
+function danger(v: HsView, me: CharId, z: Zone, a: HsAct): number {
+  if (isExit(z)) return 0;
+  if (a.k === 'move' && v.protect[me]) return 0;
+  const guards = v.players.filter((g) => v.side[g] === 'guard' && v.pos[g] === z && canAct(v, g));
+  if (!guards.length) return 0;
+  const myW = v.carry[me] || a.k === 'take' ? W_CARRY : a.k === 'work' ? 1.4 : 1;
+  let others = 0.4;
+  for (const q of v.players) {
+    if (q === me || v.side[q] !== 'intruder' || !canAct(v, q)) continue;
+    if (v.pos[q] === z) others += (v.carry[q] ? W_CARRY : 1) * 0.55;
+    else if (ADJ[v.pos[q]].includes(z) && !v.protect[q]) others += (v.carry[q] ? W_CARRY * 0.3 : 0.5);
+  }
+  let safe = 1;
+  for (let i = 0; i < guards.length; i++) safe *= 1 - 0.75 * Math.min(1, myW / (myW + others));
+  return 1 - safe;
+}
+
+/** 金庫の価値（侵入者 me から見て） */
+function vaultValue(v: HsView, me: CharId, vz: Vault): number {
+  const left = v.loot.filter((l) => l.home === vz && l.at === 'vault').length;
+  if (!left) return 0;
+  const st = v.vault[vz];
+  let val = st.open ? 1.6 + left * 0.25 : 1.2 + (st.work ? 0.4 : 0);
+  // 混み具合：その金庫か隣にいる、運んでいない仲間が多いほど下げる
+  const crowd = v.players.filter((q) => q !== me && v.side[q] === 'intruder' && !v.carry[q] && canAct(v, q) && dist(v.pos[q], vz) <= 1).length;
+  if (crowd >= left + (st.open ? 0 : 2)) val *= 0.55;
+  // 警備がいる・隣にいる金庫は下げる
+  const g = v.players.filter((q) => v.side[q] === 'guard' && canAct(v, q) && dist(v.pos[q], vz) <= 1).length;
+  return val * (1 - g * 0.18);
+}
+
+/** 約束の重み（忠誠・道徳と相手への信頼）。真同盟は必ず守るので大きくする */
+function honor(v: HsView, ctx: AiCtx, other: CharId): number {
+  if (v.trueAllies.includes(other)) return 50;
+  const P = ctx.personality;
+  const tr = ctx.relation(other).trust;
+  return Math.max(0, ((P.loyalty + P.morality) / 200) * (0.6 + tr / 100) * 1.8 - 0.3);
+}
+
+/** 自分が承諾した（または言い出して相手が承諾した）この手の約束 */
+function myCommitments(v: HsView): HsOffer[] {
+  const me = v.self as CharId;
+  return v.offers.filter((o) => o.turn === v.turn && (o.reply === 'yes' || (o.reply === 'cond' && o.condReply === 'yes')) && (o.to === me || (o.from === me && ['carry', 'mine', 'swap'].includes(o.kind))));
+}
+
+/** 行動 a が、約束 o を守る行動か */
+function honors(v: HsView, me: CharId, o: HsOffer, a: HsAct): boolean {
+  const end = a.k === 'move' ? a.to : v.pos[me];
+  switch (o.kind) {
+    case 'open': return (a.k === 'work' && v.pos[me] === o.zone) || end === o.zone;
+    case 'together': case 'other': case 'decoy': case 'hold': return end === o.zone;
+    case 'target': return a.k === 'search' && a.target === o.target;
+    case 'carry': return o.to === me ? a.k !== 'take' : true;
+    case 'mine': return o.from === me ? end === o.zone : true;
+    case 'swap': { const other = o.from === me ? o.to : o.from; return end === v.pos[other]; }
+  }
+  return true;
+}
+
+/** 行動ごとの値（本心）。ノイズなし */
+function utilities(v: HsView, ctx: AiCtx): { a: HsAct; u: number }[] {
+  const me = v.self as CharId;
+  const acts = legalActs(v as unknown as HsState, me);
+  if (!canAct(v, me)) return [{ a: { k: 'wait' }, u: 0 }];
+  const P = ctx.personality;
+  const left = v.turns - v.turn; // この手を含む残り
+  // 残りの手が少ないほど、危険を承知で動く
+  // 観察に長けた人ほど、警備のいる区域の危なさを正しく読む（読み違えて怖がりすぎない）
+  const fear = (1.35 - (P.risk / 100) * 0.7) * (0.45 + 0.55 * left / v.turns) * (1.15 - skill(ctx.stats.observation) * 0.3);
+  const greed = 0.85 + P.greed / 300;
+  const out: { a: HsAct; u: number }[] = [];
+  if (v.side[me] === 'intruder') {
+    const here = v.pos[me];
+    for (const a of acts) {
+      const end = a.k === 'move' ? a.to : here;
+      const d = danger(v, me, end, a);
+      let u = 0;
+      if (v.carry[me]) {
+        const before = exitDist(here);
+        const after = exitDist(end);
+        if (isExit(end)) u = 3.2 * greed;
+        else u = (before - after) * 0.9 - (after >= left ? 1.5 : 0);
+        u -= d * 3.6 * fear;
+        if (a.k === 'wait') u -= 0.3;
+      } else if (a.k === 'take') {
+        const vz = here as Vault;
+        const can = v.vault[vz].open;
+        const rivals = v.players.filter((q) => q !== me && v.side[q] === 'intruder' && v.pos[q] === here && !v.carry[q] && canAct(v, q)).length;
+        const left2 = v.loot.filter((l) => l.home === vz && l.at === 'vault').length;
+        const reach = exitDist(here) < left ? 1 : 0.15;
+        u = (can ? 2.4 : 0.2) * greed * Math.min(1, (left2 + 0.5) / (rivals + 1)) * reach - d * 2.4 * fear;
+      } else if (a.k === 'work') {
+        const st = v.vault[here as Vault];
+        const others = v.players.filter((q) => q !== me && v.side[q] === 'intruder' && v.pos[q] === here && canAct(v, q) && !v.carry[q]).length;
+        const need = 2 - st.work;
+        u = (need > 0 ? 1.5 : 0) * (others >= need ? 0.65 : 1) * (left > exitDist(here) + 1 ? 1 : 0.3) - d * 1.0 * fear;
+      } else {
+        // 移動・待機：一番よい金庫へ近づく
+        let best = 0;
+        for (const vz of VAULTS) best = Math.max(best, vaultValue(v, me, vz) / (dist(end, vz) + 1) * (dist(end, vz) + exitDist(vz) + 1 <= left ? 1 : 0.2));
+        u = best - d * 1.0 * fear - (a.k === 'wait' ? 0.25 : 0);
+      }
+      out.push({ a, u });
+    }
+  } else {
+    const here = v.pos[me];
+    const intr = v.players.filter((q) => v.side[q] === 'intruder' && canAct(v, q));
+    /** 侵入者 q が、この手の後に区域 z にいる見込み */
+    const presence = (q: CharId, z: Zone): number => {
+      const at = v.pos[q];
+      if (v.protect[q] && at !== z) return 0;
+      if (v.carry[q]) {
+        if (at === z) return exitDist(z) === 0 ? 0 : 0.2;
+        if (!ADJ[at].includes(z)) return 0;
+        const best = ADJ[at].filter((n) => exitDist(n) < exitDist(at));
+        return best.includes(z) ? 0.6 / best.length : 0.1;
+      }
+      if (at === z) {
+        if (isVault(z) && !v.vault[z].open) return 0.45;
+        if (isVault(z) && v.vault[z].open && v.loot.some((l) => l.home === z && l.at === 'vault')) return 0.5;
+        return 0.2;
+      }
+      if (ADJ[at].includes(z)) return isVault(z) && vaultValue(v, q, z) > 0 ? 0.3 : 0.08;
+      return 0;
+    };
+    const valOf = (q: CharId) => (v.carry[q] ? 4 : 1.1);
+    const mates = v.players.filter((g) => g !== me && v.side[g] === 'guard' && canAct(v, g));
+    // 同じ区域にいる仲間の警備とは、捕まえたい相手が重ならないように分ける（相手の選択は見えないので、決まった順で譲り合う。
+    // 戦略に長けた人ほどこの分担をする。話し合いで狙う相手を決めた時は、その約束の方が強い）
+    const here2 = mates.filter((g) => v.pos[g] === here);
+    const rankHere = [me, ...here2].sort().indexOf(me);
+    const split = skill(ctx.stats.strategy) * 0.7 + 0.25;
+    const searchVals = intr.map((q) => ({ q, val: presence(q, here) * valOf(q) })).sort((a, b) => b.val - a.val);
+    for (const a of acts) {
+      let u = 0;
+      if (a.k === 'search') {
+        u = presence(a.target, here) * valOf(a.target);
+        const idx = searchVals.findIndex((x) => x.q === a.target);
+        if (here2.length && idx >= 0 && idx < rankHere) u *= 1 - split;
+      } else if (a.k === 'move') {
+        const z = a.to;
+        let w = 0;
+        for (const q of intr) {
+          // その侵入者に、自分より近い仲間がいれば任せる
+          const mine = dist(here, v.pos[q]) <= Math.min(99, ...mates.map((g) => dist(v.pos[g], v.pos[q])));
+          const k = mine ? 1 : 0.35;
+          if (v.carry[q] && dist(v.pos[q], z) <= 2 && exitDist(z) < exitDist(v.pos[q])) w += 1.6 * k;
+          else if (!v.carry[q] && isVault(z) && dist(v.pos[q], z) <= 2 && vaultValue(v, q, z) > 0) w += 0.45 * k;
+        }
+        // 仲間がいる区域、仲間も行けそうな区域（同時に動くので見えない）は避ける
+        const crowd = mates.filter((g) => v.pos[g] === z).length + mates.filter((g) => ADJ[v.pos[g]].includes(z) && dist(v.pos[g], z) < dist(here, z) + 1).length * 0.45 * split;
+        u = w * 0.45 - crowd * 1.2;
+      } else u = 0.05;
+      out.push({ a, u });
+    }
+  }
+  // 約束（自分が承諾した提案）を守りたい気持ち
+  for (const o of myCommitments(v)) {
+    const other = o.to === me ? o.from : o.to;
+    const h = honor(v, ctx, other);
+    for (const x of out) if (honors(v, me, o, x.a)) x.u += h;
+  }
+  return out;
+}
+
+function chooseAct(v: HsView, ctx: AiCtx, noisy = true): HsAct {
+  const us = utilities(v, ctx);
+  let best = us[0];
+  let bv = -Infinity;
+  for (const x of us) {
+    const val = x.u + (noisy ? ctx.rng.gauss(0, ctx.noise * 0.5 + 0.08) : 0);
+    if (val > bv) { bv = val; best = x; }
+  }
+  return best.a;
+}
+
+/** 約束を守ると、自分の一番よい行動からどれだけ損か */
+function costOf(v: HsView, ctx: AiCtx, o: HsOffer): number {
+  const me = v.self as CharId;
+  const us = utilities({ ...v, offers: [] }, ctx);
+  const best = Math.max(...us.map((x) => x.u));
+  const ok = us.filter((x) => honors(v, me, o, x.a));
+  if (!ok.length) return 99;
+  return best - Math.max(...ok.map((x) => x.u));
+}
+
+/** 届いた提案への返事 */
+function replyTo(v: HsView, ctx: AiCtx, o: HsOffer): { r: HsReply; reason?: string } {
+  const me = v.self as CharId;
+  const P = ctx.personality;
+  const rel = ctx.relation(o.from);
+  if (!canAct(v, me)) return { r: 'no', reason: 'cant' };
+  const cost = costOf(v, ctx, o);
+  // 守れない約束は、真同盟でも先に正直に断る
+  if (cost >= 99) return { r: 'no', reason: 'cant' };
+  const ally = v.trueAllies.includes(o.from);
+  if (o.kind === 'decoy') {
+    const mine = v.myDecoy.filter((x) => x >= v.turn - 2).length;
+    const owed = v.owe.some((x) => x.from === o.from && x.to === me);
+    if ((mine >= 1 || owed) && !ally) return { r: 'no', reason: 'again' };
+  }
+  let w = ((rel.trust - 50) / 50) * 0.5 + (rel.like / 100) * 0.5 + (P.loyalty / 100) * 0.4 + (P.followership / 100) * 0.4 - rel.hostility / 60 + (ally ? 0.8 : 0) + (o.share ? 0.45 : 0);
+  if (o.kind === 'decoy') w -= 0.35;
+  const score = w - cost * 0.6 + ctx.rng.gauss(0, 0.2);
+  if (score > 0.25) return { r: 'yes', reason: o.kind === 'decoy' && P.ambition > 55 ? 'owe' : undefined };
+  // 見返りがあれば引き受ける（欲のある人ほど）
+  if (!o.share && score > -0.35 && P.greed >= 40) return { r: 'cond', reason: 'share' };
+  return { r: 'no', reason: o.kind === 'decoy' ? 'decoy' : 'cost' };
+}
+
+/** 言い出した提案に条件（1 点分けて）が付いた時の答え */
+function condAnswer(v: HsView, ctx: AiCtx, o: HsOffer): boolean {
+  const P = ctx.personality;
+  const tr = ctx.relation(o.to).trust;
+  const p = 0.35 + (100 - P.greed) / 250 + P.morality / 400 + (tr - 50) / 200 + (o.kind === 'decoy' && v.carry[v.self as CharId] ? 0.25 : 0);
+  return ctx.rng.next() < p;
+}
+
+/** 成果の分配：守るか独占するか（真同盟なら自動で守る。ここに来るのは通常の約束だけ） */
+function shareKeep(v: HsView, ctx: AiCtx, a: HsAch): boolean {
+  const sh = v.shares.find((x) => x.id === a.share);
+  if (!sh) return true;
+  const P = ctx.personality;
+  const r = ctx.relation(sh.taker);
+  const p = 0.45 + P.morality / 250 + P.loyalty / 400 - P.greed / 300 + (r.trust - 50) / 200 + r.like / 400 - r.hostility / 150;
+  return ctx.rng.next() < p;
+}
+
+/** この手に持ちかける話（多くて 1 件）。相手は公開の盤面から選ぶ。主人公だけを選ぶ・避ける決まりは無い */
+function proposals(v: HsView, ctx: AiCtx, a: HsAct): HsOfferReq[] {
+  const me = v.self as CharId;
+  const P = ctx.personality;
+  if (!canAct(v, me)) return [];
+  if (ctx.rng.next() > 0.22 + P.initiative / 220) return [];
+  const mates = v.players.filter((q) => q !== me && v.side[q] === v.side[me] && canAct(v, q));
+  if (!mates.length) return [];
+  const pickMate = (xs: CharId[]) => {
+    let best: CharId | null = null;
+    let bv = -Infinity;
+    for (const q of xs) { const r = ctx.relation(q); const val = r.trust / 50 + r.like / 60 - r.hostility / 40 + ctx.rng.gauss(0, 0.6); if (val > bv) { bv = val; best = q; } }
+    return best;
+  };
+  const here = v.pos[me];
+  const shareOffer = () => ctx.rng.next() < 0.15 + P.morality / 400 - P.greed / 500;
+  if (v.side[me] === 'intruder') {
+    if (v.carry[me]) {
+      // 運んでいる：次に通る区域に警備がいれば、近くの仲間に囮を頼む
+      const next = ADJ[here].filter((n) => exitDist(n) < exitDist(here));
+      const hot = next.find((n) => !isExit(n) && v.players.some((g) => v.side[g] === 'guard' && v.pos[g] === n && canAct(v, g)));
+      if (hot) {
+        const q = pickMate(mates.filter((x) => !v.carry[x] && (v.pos[x] === hot || ADJ[v.pos[x]].includes(hot))));
+        if (q) return [{ kind: 'decoy', to: q, zone: hot, share: shareOffer() || undefined }];
+      }
+      return [];
+    }
+    if (a.k === 'work' || (a.k === 'move' && isVault(a.to) && !v.vault[a.to].open)) {
+      const vz = (a.k === 'work' ? here : (a as { to: Zone }).to) as Vault;
+      const q = pickMate(mates.filter((x) => !v.carry[x] && dist(v.pos[x], vz) <= 1 && v.pos[x] !== vz));
+      if (q) return [{ kind: 'open', to: q, zone: vz }];
+    }
+    if (a.k === 'take') {
+      const q = pickMate(mates.filter((x) => v.pos[x] === here && !v.carry[x]));
+      if (q) return [{ kind: 'carry', to: q, zone: here }];
+    }
+    if (a.k === 'move') {
+      const q = pickMate(mates.filter((x) => !v.carry[x] && (ADJ[v.pos[x]].includes(a.to) || v.pos[x] === a.to) && !isExit(a.to)));
+      if (q && ctx.rng.next() < 0.5) return [{ kind: 'together', to: q, zone: a.to }];
+      // 同じ金庫に人が集まりすぎ：反対側へ回ってもらう
+      const crowd = mates.filter((x) => !v.carry[x] && v.pos[x] === here);
+      if (crowd.length >= 2) {
+        const q2 = pickMate(crowd);
+        const z = q2 ? ADJ[v.pos[q2]].filter((n) => !isExit(n) && n !== a.to) : [];
+        if (q2 && z.length) return [{ kind: 'other', to: q2, zone: z[Math.floor(ctx.rng.next() * z.length)] }];
+      }
+    }
+    return [];
+  }
+  // 警備：運搬中の侵入者を、その人が入りそうな区域にいる仲間に狙ってもらう
+  const carriers = v.players.filter((q) => v.side[q] === 'intruder' && v.carry[q] && canAct(v, q));
+  for (const c of carriers) {
+    const next = ADJ[v.pos[c]].filter((n) => exitDist(n) < exitDist(v.pos[c]) && !isExit(n));
+    for (const n of next) {
+      const g = mates.find((x) => v.pos[x] === n);
+      if (g) return [{ kind: 'target', to: g, target: c, share: shareOffer() || undefined }];
+    }
+  }
+  if (a.k === 'move' && !isExit(a.to)) {
+    const q = pickMate(mates);
+    if (q && ctx.rng.next() < 0.5) return [{ kind: 'mine', to: q, zone: a.to }];
+    // 空いた通路を守ってもらう
+    const pass = (['W', 'E', 'C'] as Zone[]).filter((z) => !v.players.some((g) => v.side[g] === 'guard' && v.pos[g] === z));
+    const q2 = pickMate(mates.filter((x) => pass.some((z) => ADJ[v.pos[x]].includes(z))));
+    if (q2) { const z = pass.find((x) => ADJ[v.pos[q2]].includes(x))!; return [{ kind: 'hold', to: q2, zone: z }]; }
+  }
+  return [];
+}
+
+// ---------------- エンジン ----------------
+
+export type HsMove =
+  | { t: 'act'; a: HsAct }
+  | { t: 'ready' }
+  | { t: 'unready' }
+  /** NPC：この手の方針（いまの考えの行動と、持ちかける話）。wait は会場の時間で歩き終えるまで待つ印 */
+  | { t: 'plan'; a: HsAct; req: HsOfferReq[]; wait?: boolean }
+  /** NPC：考え直した最終の行動で確定（会場の時間では準備完了は画面側） */
+  | { t: 'final'; a: HsAct }
+  | ({ t: 'offer' } & HsOfferReq)
+  | { t: 'deliver'; offer: number }
+  | { t: 'reply'; offer: number; r: 'yes' | 'cond' | 'no'; reason?: string }
+  | { t: 'cond'; offer: number; yes: boolean }
+  | { t: 'share'; ach: number; keep: boolean }
+  | { t: 'next' };
+
+function pendingShares(s: HsState, p: CharId): HsAch[] {
+  return s.ach.filter((a) => a.who === p && a.decision === 'pending');
+}
+
+export function viewOf(s: HsState, p: CharId | 'spectator'): HsView {
+  const me = p === 'spectator' ? null : p;
+  const mineOffer = (o: HsOffer) => !!me && (o.from === me || (o.to === me && o.delivered));
+  return {
+    self: p,
+    players: [...s.players],
+    side: { ...s.side },
+    turn: s.turn,
+    turns: HS_TURNS,
+    phase: s.phase,
+    pos: { ...s.pos },
+    origin: { ...s.origin },
+    carry: { ...s.carry },
+    detained: { ...s.detained },
+    escort: { ...s.escort },
+    protect: { ...s.protect },
+    vault: JSON.parse(JSON.stringify(s.vault)),
+    loot: s.loot.map((l) => ({ ...l })),
+    delivered: deliveredCount(s),
+    log: s.log,
+    ach: s.ach.map((a) => ({ ...a })),
+    myAct: me ? s.act[me] : null,
+    ready: me ? !!s.ready[me] : true,
+    readyCount: s.players.filter((x) => s.ready[x]).length,
+    live: !!s.live,
+    offers: s.offers.filter(mineOffer).map((o) => ({ ...o })),
+    shares: me ? s.shares.filter((x) => x.giver === me || x.taker === me).map((x) => ({ ...x })) : [],
+    decide: me ? pendingShares(s, me) : [],
+    myDecoy: me ? [...(s.decoyTurns[me] ?? [])] : [],
+    owe: me ? s.owe.filter((x) => x.from === me || x.to === me) : [],
+    breakdown: breakdown(s),
+    priority: [...s.priority],
+    trueAllies: me ? s.trueAllies.filter(([a, b]) => a === me || b === me).map(([a, b]) => (a === me ? b : a)) : [],
+    planned: me ? !!s.planned[me] : true,
+    caught: { ...s.caught },
+    idle: { ...s.idle },
+  };
+}
+
+export const HS: MatchEngine<HsState, HsMove, HsView> = {
+  id: 'hs',
+  get name() { return t('eng.hs.name'); },
+  kind: 'main',
+  minPlayers: CONF.players,
+  maxPlayers: CONF.players,
+  get summary() { return t('eng.hs.summary'); },
+  get rules() { return t('eng.hs.rules', { turns: HS_TURNS, win: CONF.intruderWin, total: LOOT_TOTAL }).split('\n'); },
+  init(players, rng: Rng, opts) {
+    if (players.length !== CONF.players) throw new Error(`hs: ${CONF.players} 人専用の試作です（${players.length} 人では始めない）`);
+    const heroSide = opts?.heroSide === 'guard' || opts?.heroSide === 'intruder' ? (opts.heroSide as Side) : null;
+    // 陣営：主人公の陣営を指定した時（開発者メニュー）だけ、主人公をその陣営に入れる。ほかは乱数（顔や順番の補正なし）
+    const pool = rng.shuffle(players.filter((p) => !(heroSide && p === 'hero')));
+    const guards: CharId[] = heroSide === 'guard' ? ['hero', ...pool.slice(0, CONF.guards - 1)] : pool.slice(0, CONF.guards);
+    const side: Record<string, Side> = Object.fromEntries(players.map((p) => [p, guards.includes(p) ? 'guard' : 'intruder']));
+    const pos: Record<string, Zone> = {};
+    const origin: Record<string, Zone> = {};
+    rng.shuffle(guards).forEach((g, i) => { pos[g] = CONF.guardStart[i] as Zone; });
+    const intr = rng.shuffle(players.filter((p) => side[p] === 'intruder'));
+    let i = 0;
+    for (const [z, n] of Object.entries(CONF.intruderStart)) for (let k = 0; k < n; k++, i++) { pos[intr[i]] = z as Zone; origin[intr[i]] = z as Zone; }
+    const pri = Array.isArray(opts?.priority) ? (opts!.priority as CharId[]).filter((x) => players.includes(x)) : [];
+    // 優先順位に載っていない人は、載っている人の後ろに乱数の順で（試作の仮定）
+    const rest = rng.shuffle(players.filter((x) => !pri.includes(x)));
+    const ta = Array.isArray(opts?.trueAllies) ? (opts!.trueAllies as [CharId, CharId][]).filter(([a, b]) => players.includes(a) && players.includes(b)) : [];
+    const s: HsState = {
+      players: [...players],
+      side,
+      turn: 0,
+      phase: 'act',
+      pos,
+      origin,
+      carry: Object.fromEntries(players.map((p) => [p, null])),
+      detained: Object.fromEntries(players.map((p) => [p, 0])),
+      escort: Object.fromEntries(players.map((p) => [p, 0])),
+      protect: Object.fromEntries(players.map((p) => [p, false])),
+      vault: Object.fromEntries(VAULTS.map((v) => [v, { work: 0, open: false }])) as HsState['vault'],
+      loot: VAULTS.flatMap((v) => Array.from({ length: CONF.lootPerVault }, (_, k) => ({ id: `${v}${k + 1}`, home: v, at: 'vault' as const }))),
+      act: {},
+      ready: {},
+      planned: {},
+      seen: {},
+      offers: [],
+      shares: [],
+      ach: [],
+      nextId: 1,
+      unlockPts: Object.fromEntries(players.map((p) => [p, 0])),
+      log: [],
+      events: [],
+      decoyTurns: {},
+      owe: [],
+      priority: [...pri, ...rest],
+      trueAllies: ta,
+      caught: {},
+      idle: {},
+    };
+    reset(s);
+    return s;
+  },
+  live(s) {
+    s.live = true;
+    s.waiting ??= {};
+  },
+  waiting(s) {
+    return s.phase !== 'act' ? [] : s.players.filter((p) => !s.ready[p] && !!s.waiting?.[p]);
+  },
+  open(s, p) {
+    return !!s.live && s.phase === 'act' && s.players.includes(p);
+  },
+  pending(s) {
+    if (s.phase === 'done') return [];
+    if (s.phase === 'result') {
+      const out = s.players.filter((p) => pendingShares(s, p).length > 0);
+      if (s.players.includes('hero') && !s.seen.hero && !out.includes('hero')) out.push('hero');
+      return out;
+    }
+    // 届いた話に答える人 → 条件に答える人 → 方針をまだ出していない人 → 確定する人
+    const inbox = s.players.filter((p) => s.offers.some((o) => o.turn === s.turn && o.to === p && o.delivered && o.reply === 'pending'));
+    const cond = s.players.filter((p) => s.offers.some((o) => o.turn === s.turn && o.from === p && o.reply === 'cond' && o.condReply === 'pending'));
+    const fresh = s.players.filter((p) => p !== 'hero' && !s.planned[p] && !s.ready[p]);
+    // 主人公が遊ぶ時（会場の時間でない練習卓も）、NPC は主人公の確定の後に確定する（主人公の確認の前に手番を消費しない。
+    // 主人公の入力は見ない：view に入らない）
+    const heroWait = s.players.includes('hero') && !s.ready.hero;
+    const rest = s.players.filter((p) => !s.ready[p] && !s.waiting?.[p] && (p === 'hero' || !heroWait));
+    const out: CharId[] = [];
+    for (const p of [...inbox, ...cond, ...fresh, ...rest]) if (!out.includes(p)) out.push(p);
+    return out;
+  },
+  stage(s) {
+    if (s.phase === 'done') return { label: t('match.done') };
+    if (s.phase === 'result') return { label: t('hs.stResult', { n: s.turn + 1, max: HS_TURNS }) };
+    return { label: t('hs.stAct', { n: s.turn + 1, max: HS_TURNS }), hall: true };
+  },
+  validate(s, p, m) {
+    if (!m || s.phase === 'done' || !s.players.includes(p)) return false;
+    if (s.phase === 'result') {
+      if (m.t === 'share') { const a = s.ach.find((x) => x.id === m.ach); return !!a && a.who === p && a.decision === 'pending'; }
+      if (m.t === 'next') return p === 'hero' && !s.seen.hero && pendingShares(s, p).length === 0;
+      return false;
+    }
+    if (m.t === 'unready') return !!s.live && !!s.ready[p];
+    const late = !!s.ready[p];
+    switch (m.t) {
+      case 'act': return !late && validAct(s, p, m.a);
+      case 'ready': return !s.ready[p];
+      case 'plan': return !s.planned[p] && !late && validAct(s, p, m.a) && Array.isArray(m.req);
+      case 'final': return !late && !s.waiting?.[p] && p !== 'hero' && validAct(s, p, m.a);
+      case 'offer': return !late && canAct(s, p) && canOffer(s, p, m as HsOfferReq);
+      case 'deliver': { const o = s.offers.find((x) => x.id === m.offer); return !!o && o.from === p && o.turn === s.turn && !o.delivered && o.reply === 'pending'; }
+      case 'reply': { const o = s.offers.find((x) => x.id === m.offer); return !!o && o.turn === s.turn && o.to === p && o.delivered && o.reply === 'pending' && ['yes', 'cond', 'no'].includes(m.r) && !(m.r === 'cond' && o.share); }
+      case 'cond': { const o = s.offers.find((x) => x.id === m.offer); return !!o && o.turn === s.turn && o.from === p && o.reply === 'cond' && o.condReply === 'pending'; }
+      default: return false;
+    }
+  },
+  defaultMove(s, p) {
+    if (s.phase === 'result') { const a = pendingShares(s, p)[0]; return a ? { t: 'share', ach: a.id, keep: true } : { t: 'next' }; }
+    const inb = s.offers.find((o) => o.turn === s.turn && o.to === p && o.delivered && o.reply === 'pending');
+    if (inb) return { t: 'reply', offer: inb.id, r: 'no', reason: 'busy' };
+    const c = s.offers.find((o) => o.turn === s.turn && o.from === p && o.reply === 'cond' && o.condReply === 'pending');
+    if (c) return { t: 'cond', offer: c.id, yes: false };
+    if (p !== 'hero' && !s.planned[p]) return { t: 'plan', a: s.act[p] ?? { k: 'wait' }, req: [] };
+    if (p !== 'hero') return { t: 'final', a: s.act[p] && validAct(s, p, s.act[p]) ? s.act[p]! : { k: 'wait' } };
+    return { t: 'ready' };
+  },
+  submit(s, p, m) {
+    if (!this.validate(s, p, m)) throw new Error(`hs: illegal move ${p} ${JSON.stringify(m).slice(0, 120)}`);
+    if (s.phase === 'result') {
+      if (m.t === 'share') {
+        const a = s.ach.find((x) => x.id === m.ach)!;
+        const sh = s.shares.find((x) => x.id === a.share)!;
+        a.decision = m.keep ? 'kept' : 'broken';
+        s.events.push({ kind: m.keep ? 'shareKept' : 'shareBroken', a: p, b: sh.taker, turn: s.turn });
+      } else s.seen[p] = true;
+      if (this.pending(s).length) return;
+      if (s.turn >= HS_TURNS - 1) { s.phase = 'done'; return; }
+      s.turn++;
+      s.phase = 'act';
+      reset(s);
+      return;
+    }
+    switch (m.t) {
+      case 'unready': s.ready[p] = false; return;
+      case 'act': s.act[p] = m.a; return;
+      case 'plan':
+        s.planned[p] = true;
+        s.act[p] = m.a;
+        for (const r of m.req) if (r && canOffer(s, p, r)) newOffer(s, p, r, !s.live || r.to !== 'hero');
+        if (m.wait && s.live) (s.waiting ??= {})[p] = true;
+        return;
+      case 'final':
+        s.act[p] = m.a;
+        s.planned[p] = true;
+        if (s.live && p !== 'hero') { (s.waiting ??= {})[p] = true; return; }
+        s.ready[p] = true;
+        break;
+      case 'offer': {
+        newOffer(s, p, m, true);
+        return;
+      }
+      case 'deliver': { s.offers.find((x) => x.id === m.offer)!.delivered = true; return; }
+      case 'reply': {
+        const o = s.offers.find((x) => x.id === m.offer)!;
+        o.reply = m.r;
+        o.reason = m.reason;
+        if (m.r === 'cond') o.condReply = 'pending';
+        if (m.r === 'yes' && o.share) o.shareId = makeShare(s, o.from, o.to, o.id);
+        if (m.r === 'yes' && m.reason === 'owe') s.owe.push({ from: o.from, to: o.to, turn: s.turn });
+        if (m.r === 'no' && m.reason === 'again') s.events.push({ kind: 'refused', a: p, b: o.from, turn: s.turn });
+        return;
+      }
+      case 'cond': {
+        const o = s.offers.find((x) => x.id === m.offer)!;
+        o.condReply = m.yes ? 'yes' : 'no';
+        if (m.yes) o.shareId = makeShare(s, o.from, o.to, o.id);
+        return;
+      }
+      case 'ready': {
+        if (!s.act[p] || !validAct(s, p, s.act[p])) s.act[p] = { k: 'wait' };
+        s.ready[p] = true;
+        s.planned[p] = true;
+        if (s.waiting) delete s.waiting[p];
+        // 主人公が確定した：主人公あての、まだ届けていない・答えていない話は締める
+        if (p === 'hero') for (const o of s.offers) if (o.turn === s.turn && o.reply === 'pending' && (o.to === 'hero' || o.from === 'hero')) o.reply = 'expired';
+        if (p === 'hero') for (const o of s.offers) if (o.turn === s.turn && o.from === 'hero' && o.reply === 'cond' && o.condReply === 'pending') o.condReply = 'no';
+        break;
+      }
+      default: return;
+    }
+    if (s.players.every((x) => s.ready[x])) resolve(s);
+  },
+  view(s, p) { return viewOf(s, p); },
+  ai(v, ctx) {
+    const me = v.self as CharId;
+    if (v.phase === 'result') {
+      const a = v.decide[0];
+      if (a) return { t: 'share', ach: a.id, keep: shareKeep(v, ctx, a) };
+      return { t: 'next' };
+    }
+    const inb = v.offers.find((o) => o.turn === v.turn && o.to === me && o.reply === 'pending' && o.delivered);
+    if (inb) { const r = replyTo(v, ctx, inb); return { t: 'reply', offer: inb.id, r: r.r as 'yes' | 'cond' | 'no', reason: r.reason }; }
+    const c = v.offers.find((o) => o.turn === v.turn && o.from === me && o.reply === 'cond' && o.condReply === 'pending');
+    if (c) return { t: 'cond', offer: c.id, yes: condAnswer(v, ctx, c) };
+    const a = chooseAct(v, ctx);
+    if (!v.planned) return { t: 'plan', a, req: proposals(v, ctx, a), wait: v.live && me !== 'hero' };
+    if (me === 'hero') return { t: 'ready' };
+    return { t: 'final', a };
+  },
+  intent(v, ctx) {
+    const a = chooseAct(v, ctx, false);
+    return { code: JSON.stringify(a), label: a.k };
+  },
+  done(s) { return s.phase === 'done'; },
+  scores(s) {
+    const b = breakdown(s);
+    return Object.fromEntries(s.players.map((p) => [p, b[p].total]));
+  },
+  ranking(s) {
+    const b = breakdown(s);
+    // 同点はアセンブルパズルの優先順位（init の opts.priority。無い人は後ろ）で分ける。本戦の結果処理の優先順位と同じ並び
+    return sortGroups(s.players, (p) => b[p].total, (p) => -prio(s, p));
+  },
+};
+
+/** 主人公の自動操作の手（開発版の自動確認用）：NPC と同じ考え方で行動を選ぶ */
+export function heroHint(v: HsView, ctx: AiCtx): HsAct { return chooseAct(v, ctx, false); }
+/** 外から使う：行動の値の一覧（開発ログ用。通常の画面には出さない） */
+export const hsUtilities = utilities;
+/** 内部の確認用 */
+export const _hs = { resolve, danger, replyTo, proposals, costOf, skill };
