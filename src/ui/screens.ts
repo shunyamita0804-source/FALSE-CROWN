@@ -40,7 +40,7 @@ import { hasOddNotes, renderOddTab } from './backgames';
 import { isLegacyLayout } from '../story/backgames';
 import { playVoice, resetVoiceHistory, voiceClip } from '../audio/voice';
 import { introLine } from '../core/introduction';
-import { bgUrl, bust, day12, emblemUrl, face, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
+import { bgUrl, bust, day12, day12Url, emblemUrl, face, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
 import { alertDialog, append, button, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
 
 const GUIDE = Object.fromEntries((guideJson as { id: string; goal: string; practice: string; attention: string }[]).map((g) => [g.id.toLowerCase(), g]));
@@ -342,15 +342,18 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
       const sch = scheduleFor(s.day);
       const alive = Object.values(s.actors).filter((a) => a.alive);
       const main = CATALOG.find((c) => c.id === mainOf(s, s.day));
+      // 数字の札（DAY1〜2 UI 第2便 status_number_plaque）：所持ピース・生存人数・所属の棟
+      const plaque = (label: string, value: Child) => h('div', { class: 'st-plaque' }, h('small', null, label), h('b', null, value));
       return [
+        h('div', { class: 'st-plaques' },
+          plaque(t('status.pieces'), String(hero.pieces)),
+          plaque(t('status.aliveLabel'), String(alive.length)),
+          plaque(t('status.house'), t(hero.house === 'prison' ? 'house.prison' : hero.house === 'living' ? 'house.living' : 'house.none'))),
         h('div', { class: 'row', style: 'gap:16px;align-items:flex-start' },
           face('hero', 'lg'),
           h('div', { class: 'col grow', style: 'gap:6px' },
             h('div', { class: 'gold', style: 'font-size:1.2em' }, s.hero.name),
             h('div', null, `DAY ${s.day}　${phaseName(s.phase)}`),
-            h('div', null, t('status.pieces'), '　', pieces(hero.pieces)),
-            h('div', null, t('status.house'), '　', t(hero.house === 'prison' ? 'house.prison' : hero.house === 'living' ? 'house.living' : 'house.none')),
-            h('div', null, t('status.alive', { n: alive.length })),
             h('div', null, t('status.today', { name: main?.name ?? '', n: sch.prison })),
             h('div', { class: 'dim small' }, t('status.rule')),
           ),
@@ -751,3 +754,20 @@ export function initSettings(): void {
 }
 
 export { deleteSave };
+
+/** 翌日へ移る場面（DAY1〜2 UI 第2便の朝の廊下 1920×1080）。黒の暗転の上に重ね、約 2.4 秒、押すと飛ばせる。端末の「動きを減らす」では短いフェードだけ */
+export function dayCard(day: number): Promise<void> {
+  const url = day12Url('morning_corridor');
+  if (!url) return Promise.resolve();
+  return new Promise((resolve) => {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const el = h('div', { class: 'daycard', role: 'status' }, h('div', { class: 'daycard-bg', style: `background-image:url("${url}")` }), h('div', { class: 'daycard-title' }, t('day.card', { day })));
+    let done = false;
+    const finish = () => { if (done) return; done = true; el.classList.remove('on'); setTimeout(() => { el.remove(); resolve(); }, reduce ? 150 : 450); };
+    el.addEventListener('pointerdown', finish);
+    document.body.append(el);
+    Sound.se('page');
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+    setTimeout(finish, reduce ? 1400 : 2400);
+  });
+}

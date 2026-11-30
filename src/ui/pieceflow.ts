@@ -96,7 +96,8 @@ export function allianceFx(members: CharId[], title = t('ally.formed')): void {
   const row = h('div', { class: 'af-row' });
   members.forEach((m, i) => {
     if (i) row.append(day12('alliance_link', 'af-link') ?? h('i', { class: 'af-line' }));
-    const socket = day12('portrait_socket', 'af-socket');
+    // 顔の上に輪だけの枠を重ねる（第2便の portrait_socket_ring）
+    const socket = day12('portrait_socket_ring', 'af-socket');
     row.append(h('div', { class: 'af-p' }, h('div', { class: 'af-fw' }, face(m, 'af-face'), socket), h('span', null, m === 'hero' ? t('pf.you') : shortName(s, m))));
   });
   const plate = !!getComputedStyle(document.documentElement).getPropertyValue('--asset-v11-day12-reveal-plate').trim();

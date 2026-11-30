@@ -8,6 +8,7 @@ import { Sound } from '../audio/audio';
 import { t } from '../i18n/i18n';
 import { canPlace, isComplete, rotated, type Cell, type Placement, type Puzzle } from '../matches/poly';
 import { button, clear, h } from './dom';
+import { day12 } from './art';
 
 const LETTERS = 'ABCDEFGH';
 
@@ -187,9 +188,10 @@ export class PolyBoard {
     });
     clear(this.ctlEl);
     if (!this.opts.readonly) {
-      const rot = button(t('pb.rotate'), () => this.rotate(), { small: true, disabled: this.selected < 0 });
-      const undo = button(t('pb.undo'), () => this.undo(), { small: true, disabled: !this.placed.length });
-      const reset = button(t('pb.reset'), () => this.reset(), { small: true, kind: 'ghost', disabled: !this.placed.length });
+      // 操作案内の手（DAY1〜2 UI 第2便）：回す・戻す
+      const rot = button([day12('hand_rotate', 'pb-hand'), t('pb.rotate')], () => this.rotate(), { small: true, disabled: this.selected < 0, cls: 'pb-btn' });
+      const undo = button([day12('hand_reset', 'pb-hand'), t('pb.undo')], () => this.undo(), { small: true, disabled: !this.placed.length, cls: 'pb-btn' });
+      const reset = button([day12('hand_reset', 'pb-hand'), t('pb.reset')], () => this.reset(), { small: true, kind: 'ghost', disabled: !this.placed.length, cls: 'pb-btn' });
       this.ctlEl.append(rot, undo, reset);
     }
   }

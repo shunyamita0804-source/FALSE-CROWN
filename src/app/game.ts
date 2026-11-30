@@ -83,6 +83,8 @@ export interface Screens {
   endingScreen(id: string): Promise<void>;
   boardScreen(): Promise<void>;
   purchaseScreen(afterDay: boolean): Promise<boolean>;
+  /** 翌日へ移る場面（朝の背景と「DAY n　朝」）。無い環境では出さない */
+  dayCard?(day: number): Promise<void>;
   showInspect(text: string): Promise<void>;
   /** 救いのメダル：発行から確定配属の発表まで（v11） */
   rescueFlow(): Promise<void>;
@@ -1271,6 +1273,8 @@ async function step(s: GameState): Promise<boolean> {
       if (await freeOrEnd()) return false;
       await fade(true);
       const notes = endDay(s);
+      // 翌日へ移る場面：朝の廊下の背景（DAY1〜2 UI 第2便）に「DAY n　朝」。押すと飛ばせる
+      if (G.ui.dayCard) await G.ui.dayCard(s.day);
       enter('morning');
       for (const n of notes) toast(n, 'info', 5000);
       // 07:00 起床の合図。監獄棟では鉄格子が開く

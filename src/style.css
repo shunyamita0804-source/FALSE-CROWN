@@ -2516,8 +2516,8 @@ body.touch .btn.mu-rules { min-height: 76px; min-width: 120px; }
 .af-fx.plate { top: 50%; }
 .af-fw { position: relative; width: 112px; height: 112px; display: grid; place-items: center; }
 /* 顔の枠は中が塗られた円なので、枠を下に敷いて顔を上に重ねる（枠の金の輪が顔の外に見える） */
-img.af-socket { position: absolute; inset: 0; width: 112px; height: 112px; pointer-events: none; z-index: 0; }
-.af-fw .af-face { position: relative; z-index: 1; width: 92px; height: 92px; border: none; }
+img.af-socket { position: absolute; inset: 0; width: 112px; height: 112px; pointer-events: none; z-index: 2; }
+.af-fw .af-face { position: relative; z-index: 1; width: 100px; height: 100px; border: none; }
 img.af-link { width: 120px; height: 21px; object-fit: fill; margin: 0 4px 34px; clip-path: inset(0 100% 0 0); transition: clip-path .45s .2s; }
 .af-fx.go img.af-link { clip-path: inset(0 0 0 0); }
 /* DAY1〜2 UI 納品：門の絵（360×480、縦横比のまま縮めて表示）。門の名前・定員・得点は文字で重ねない（札の下に並べる） */
@@ -2526,9 +2526,38 @@ img.cg-art { width: 84px; height: 112px; flex: none; margin: -4px 0 -6px; pointe
 .cg-col .cg-gate img.cg-art { width: 54px; height: 72px; margin: 0; }
 /* DAY1〜2 UI 納品：関係図の顔の枠（自分はオレンジの選択枠）と凡例の線。図の線は納品の線（確認済み：金の実線、噂：灰青の点線）にそろえる */
 .rm-fw { position: relative; width: 72px; height: 72px; display: grid; place-items: center; }
-img.rm-socket { position: absolute; inset: 0; width: 72px; height: 72px; z-index: 0; pointer-events: none; }
-.rm-fw .rm-face { position: relative; z-index: 1; width: 58px; height: 58px; border: none; }
+img.rm-socket { position: absolute; inset: 0; width: 72px; height: 72px; z-index: 2; pointer-events: none; }
+.rm-fw .rm-face { position: relative; z-index: 1; width: 64px; height: 64px; border: none; }
 .rm-line { stroke: #c8aa68; stroke-width: 5; }
 .rm-line.rumor { stroke: #9fb0c8; stroke-width: 4; stroke-dasharray: 12 9; }
 img.rm-keyimg { width: 96px; height: 12px; object-fit: fill; }
 body .rl-seg { min-width: 84px; }
+
+/* DAY1〜2 UI 第2便（2026-11-30） */
+/* 話題・依頼のアイコン（96×96）：押している間・選んだ時は選択の絵 */
+.btn.has-ic > span { display: inline-flex; align-items: center; gap: 12px; }
+.ch-icw { position: relative; display: inline-block; width: 52px; height: 52px; flex: none; }
+.ch-icw img.ch-ic { position: absolute; inset: 0; width: 52px; height: 52px; }
+img.ch-ic { width: 52px; height: 52px; flex: none; }
+.ch-icw img.ch-ic.s { opacity: 0; }
+.btn:active .ch-icw img.ch-ic.s, .btn:focus-visible .ch-icw img.ch-ic.s { opacity: 1; }
+.req-card { display: flex; gap: 16px; align-items: flex-start; }
+.req-card > img.ch-ic { width: 80px; height: 80px; }
+.req-card-text { white-space: pre-line; }
+/* ゲートの約束の結果の印（64×64） */
+img.cg-pm { width: 30px; height: 30px; vertical-align: middle; margin-right: 4px; }
+/* パズルの操作ボタンの手 */
+.btn.pb-btn > span { display: inline-flex; align-items: center; gap: 6px; }
+img.pb-hand { width: 40px; height: 40px; flex: none; }
+/* 手帳「状況」の数字の札（360×200、四隅 28px の 9-slice） */
+.st-plaques { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+.st-plaque { flex: 1 1 0; min-width: 200px; display: flex; flex-direction: column; gap: 2px; padding: 4px 14px; border: 20px solid transparent; border-image: var(--asset-v11-day12-status-number-plaque) 28 fill / 20px stretch; background: rgba(13, 22, 40, 0.6); }
+.st-plaque small { color: var(--ivory-dim); }
+.st-plaque b { font-size: 1.9em; color: var(--gold2); font-variant-numeric: tabular-nums; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 翌日へ移る場面 */
+.daycard { position: fixed; inset: 0; z-index: 60; opacity: 0; transition: opacity .45s ease; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14vh; background: #000; }
+.daycard.on { opacity: 1; }
+.daycard-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.daycard-title { position: relative; font-family: var(--serif); font-size: max(22px, 7vh); letter-spacing: .22em; color: #f3e2b0; text-shadow: 0 2px 12px #000, 0 0 2px #000; padding: 6px 28px; background: rgba(5, 7, 14, 0.55); border-top: 1px solid rgba(240, 216, 144, .6); border-bottom: 1px solid rgba(240, 216, 144, .6); }
+@media (prefers-reduced-motion: reduce) { .daycard { transition-duration: .15s; } }
+.choices.many .choice-row .btn { flex: 1 1 auto; } /* 同じ行の選択肢の高さをそろえる（アイコンのある話題と無い話題） */

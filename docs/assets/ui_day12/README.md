@@ -19,3 +19,18 @@
 | button_*、panel、lane_*、attack_arrow、defense_shield | 未使用（ボタンとパネルは今の正式素材と役割が重なる。ラスト・ラインは保留） |
 
 確認：`npm run build` の後 `sh scripts/with-preview.sh node scripts/check-ui-day12.cjs [保存先]`（日英、iPhone 横画面相当、84 項目）。
+
+## 第2便（2026-11-30、依頼 U01〜U07・F1〜F4）
+
+原本：共有フォルダ `ui_1130/FALSE_CROWN_UI_order2_DELIVERY.zip`。部品は同じ `public/assets/ui/v11/day12/` に置いた（F1〜F4 は同じ名前で差し替え）。寸法表 `component_manifest_order2.csv`。
+
+| 部品 | 使う所 |
+|---|---|
+| topic_{smalltalk,recent,cooperation,rumor}_{normal,selected} | `ui/talk.ts` 話題を選ぶ（押している間は selected）。励ます・謝る・個人の話題はアイコン無し |
+| request_introduction・request_invitation | `ui/talk.ts` 計略の依頼の種類と確認のカード |
+| promise_gate_kept・promise_gate_changed | `ui/games/cg.ts` 公開後の約束の図 |
+| hand_rotate・hand_reset | `ui/polyboard.ts` 回す・1つ戻す・全部戻す（hand_grab は未使用） |
+| morning_corridor | `ui/screens.ts` の `dayCard`（`app/game.ts` の消灯→翌朝） |
+| status_number_plaque | `ui/screens.ts` 手帳「状況」の数字の札（9-slice 28） |
+| notice_hud | `ui/notices.ts` 帯のお知らせボタン |
+| portrait_socket_ring・portrait_selected_ring | 同盟成立・関係図で顔の上に重ねる |
