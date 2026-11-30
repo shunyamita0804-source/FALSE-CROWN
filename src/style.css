@@ -1922,6 +1922,8 @@ html[data-ui-assets~="v11/bg/match_sub"] .match.venue-sub { background: linear-g
 .bust.bust-art { background-size: contain !important; background-position: 50% 100% !important; }
 /* 顔アイコン：人物ごとの切り抜き（data/portraits.json の face）。大きさと位置は art.ts の faceCropCss が書く */
 .face.face-crop { display: inline-block; flex: none; background-repeat: no-repeat; }
+/* 丸い顔アイコン専用の絵（art.ts faceIconUrl）。縦 42% を中心に 1.2 倍 */
+.face.face-icon { display: inline-block; flex: none; background-repeat: no-repeat; background-size: 120% 120%; background-position: 50% 42%; }
 
 /* ---- 起動時のメーカーロゴ（src/ui/splash.ts） ---- */
 .splash-screen { background: #000; display: flex; align-items: center; justify-content: center; z-index: 900; cursor: pointer; user-select: none; -webkit-user-select: none; }

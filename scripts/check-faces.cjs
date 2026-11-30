@@ -1,6 +1,6 @@
 // 丸い顔アイコンの確認。npm run build の後に sh scripts/with-preview.sh node scripts/check-faces.cjs [写真の保存先]
-// 11 人と主人公の男女を、使っている大きさ（28〜92px）で並べ、全員が portraits.json の face の箱で切り抜かれていること、
-// 枠の大きさに関係なく同じ切り抜き（拡大率と位置が%で同じ）であること、絵が読み込めることを確かめる。顔の収まりは写真で目視する。
+// 11 人と主人公の男女を、使っている大きさ（28〜92px）で並べ、全員が丸い顔アイコン専用の絵（face_icon、v0.57.9〜）で出ていること、
+// 枠の大きさに関係なく同じ拡大率・位置であること、絵が読み込めることを確かめる。顔の収まりは写真で目視する。
 const { chromium, devices } = require('playwright');
 const IDS = ['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_09_asahina', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_12_kuze', 'hero:m', 'hero:f'];
 const SIZES = [28, 34, 44, 68, 92];
@@ -29,14 +29,14 @@ const SIZES = [28, 34, 44, 68, 92];
       const cs = list.map((f) => getComputedStyle(f));
       const url = cs[0].backgroundImage.slice(5, -2);
       const ok = await new Promise((done) => { const i = new Image(); i.onload = () => done(true); i.onerror = () => done(false); i.src = url; });
-      rows[key] = { crop: list.every((f) => f.classList.contains('face-crop')), same: new Set(list.map((f) => f.style.backgroundSize + '|' + f.style.backgroundPosition)).size === 1, round: cs[0].borderRadius, url, ok };
+      rows[key] = { crop: list.every((f) => f.classList.contains('face-icon')), same: new Set(cs.map((c) => c.backgroundSize + '|' + c.backgroundPosition)).size === 1, round: cs[0].borderRadius, url, ok };
     }
     fc.art.setHeroGender('m');
     return rows;
   }, { IDS, SIZES });
   for (const key of IDS) {
     const x = r[key];
-    check(`${key}：顔の切り抜きで表示`, x.crop);
+    check(`${key}：顔アイコン専用の絵で表示`, x.crop);
     check(`${key}：大きさが違っても同じ切り抜き`, x.same);
     check(`${key}：丸い枠`, x.round === '50%', x.round);
     check(`${key}：絵が読み込める`, x.ok, x.url.slice(-40));

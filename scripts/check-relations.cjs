@@ -43,7 +43,7 @@ const { chromium, devices } = require('playwright');
   check('協力と約束の要約', txt.includes('同盟（DAY') && txt.includes('次は協力しよう') && txt.includes('3ピース返す'));
   await shot('rel_list');
   // 顔アイコン：丸枠の中に顔の箱が収まっている（切り抜きの指定がある）
-  const crops = await page.locator('.rl-row .face').evaluateAll((els) => els.map((e) => ({ crop: e.classList.contains('face-crop'), w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height })));
+  const crops = await page.locator('.rl-row .face').evaluateAll((els) => els.map((e) => ({ crop: e.classList.contains('face-crop') || e.classList.contains('face-icon'), w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height })));
   check('顔アイコンは人物ごとの切り抜き', crops.length === 11 && crops.every((c) => c.crop && Math.abs(c.w - c.h) < 1), JSON.stringify(crops.slice(0, 2)));
   // 並べ替え
   await page.getByRole('button', { name: '親密度順', exact: true }).tap(); await page.waitForTimeout(400);

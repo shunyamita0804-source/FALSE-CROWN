@@ -95,14 +95,15 @@ export function faceCropCss(b: FaceBox): string {
   return `background-size:${r((b.w / b.size) * 100)}% auto;background-position:${r(pct(b.x, b.w))}% ${r(pct(b.y, b.h))}%`;
 }
 
-/** 丸い顔アイコン専用の絵（characters/<人>/face_icon、1024 角・背景つき）。届いている人はこれを丸く出す */
+/** 丸い顔アイコン専用の絵（characters/<人>/face_icon、512 角・背景つき。納品 v1 2026-11-30）。届いている人はこれを丸く出す。
+ *  絵は頭と肩まで入っていて小さい丸では顔が小さいので、目の少し上（縦 42%）を中心に 1.2 倍で出す（頭の上・あごは丸に残る） */
 function faceIconUrl(id: string): string | null {
   return assetUrl(`characters/${charFolder(id === 'host' ? 'host_observer' : id, heroGender)}/face_icon`);
 }
 
 export function face(id: string, cls = ''): HTMLElement {
   const icon = faceIconUrl(id);
-  if (icon) return h('img', { class: `face face-icon ${cls}`, src: icon, alt: '', draggable: false });
+  if (icon) return h('span', { class: `face face-icon ${cls}`, style: `background-image:url("${icon}")`, role: 'img' });
   // 専用の絵が無い人で、切り抜きの決まっている人は、顔の部分を丸い枠いっぱいに拡大して見せる（画像は加工しない。枠の大きさに関係なく同じ切り抜き）
   const box = styleOf(id)?.face;
   if (box) return h('span', { class: `face face-crop ${cls}`, style: `background-image:url("${faceUrl(id)}");${faceCropCss(box)}`, role: 'img' });
