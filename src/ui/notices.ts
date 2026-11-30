@@ -19,7 +19,7 @@ let seenState: unknown = null;
 /** HUD の「お知らせ」ボタン（未読の数の印つき） */
 export function noticeButton(): HTMLElement {
   badge = h('b', { class: 'ntc-badge', style: 'display:none' });
-  const b = button([icon('rumor'), badge], () => openNotices(), { small: true, cls: 'ntc-btn' });
+  const b = button([day12('notice_hud', 'icon') ?? icon('rumor'), badge], () => openNotices(), { small: true, cls: 'ntc-btn' });
   b.setAttribute('aria-label', t('ntc.button'));
   b.title = t('ntc.button');
   return b;

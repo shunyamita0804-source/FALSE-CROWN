@@ -70,6 +70,16 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const comp = await page.evaluate((K) => window.__fc.G.field?.companionMarkFor?.(K) ?? null, K);
     check(`[${lang}] 同行の相手の頭上に同行の印`, comp && comp.visible, JSON.stringify(comp));
     await shot('01_companion');
+    // 話題を選ぶ（話題 4 種のアイコン）
+    await page.evaluate((K) => window.__fc.G.interact({ kind: 'npc', id: K }), K); await page.waitForTimeout(800);
+    await tapIf(/^(話をする|Talk)$/); await page.waitForTimeout(600);
+    const tic = await page.evaluate(() => [...document.querySelectorAll('.layer:last-child .ch-icw img.ch-ic.n')].map((e) => e.getAttribute('src').split('/').pop()));
+    check(`[${lang}] 話題を選ぶ：雑談・近況・協力の打診・噂のアイコン`, ['topic_smalltalk_normal.png', 'topic_recent_normal.png', 'topic_cooperation_normal.png', 'topic_rumor_normal.png'].every((x) => tic.includes(x)), tic.join(','));
+    await shot('01b_topics'); await auditCheck(page, `[${lang}] 話題を選ぶ`, '.layer:last-child');
+    for (let i = 0; i < 4; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
+    for (let i = 0; i < 3; i++) await tapIf(/^(会話を終える|2人の会話を終える|End talk|End private talk)$/);
+    // 帯のお知らせボタン（ベル）
+    check(`[${lang}] 帯のお知らせボタンにベルのアイコン`, await page.locator('.ntc-btn img[src*="notice_hud"]').count() === 1);
     // お知らせ
     await page.evaluate(() => window.__fc.ui.openNotices()); await page.waitForTimeout(500);
     const kinds = await page.evaluate(() => [...document.querySelectorAll('.ntc-row .ntc-kind')].map((e) => e.dataset.kind));
@@ -83,11 +93,17 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     check(`[${lang}] 約束カードに状態の印（有効・延滞・成功・失敗・取りやめ）`, ['pending', 'overdue', 'success', 'failed', 'cancelled'].every((k) => st.includes(k)), st.join(','));
     await shot('03_deals'); await auditCheck(page, `[${lang}] 約束カード`, '.layer:last-child .scroll');
     await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+    // 手帳「状況」の数字の札
+    await page.evaluate(() => window.__fc.ui.openMenu('status')); await page.waitForTimeout(500);
+    check(`[${lang}] 手帳「状況」に数字の札 3 枚（所持ピース・生存者・棟）`, await page.locator('.st-plaque').count() === 3);
+    await shot('03a_status'); await auditCheck(page, `[${lang}] 手帳「状況」`, '.layer:last-child .scroll');
+    check(`[${lang}] 数字の札が画面内`, (await offscreen(page, '.st-plaque')).length === 0);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(400);
     // 関係図（顔の枠と凡例の線）
     await page.evaluate(() => window.__fc.ui.openMenu('relations')); await page.waitForTimeout(500);
     await page.locator('.rl-group').first().locator('.rl-seg').nth(2).tap(); await page.waitForTimeout(500);
-    const rm = await page.evaluate(() => ({ socket: document.querySelectorAll('.rm-wrap img.rm-socket').length, people: document.querySelectorAll('.rm-p').length, sel: document.querySelectorAll('.rm-p.me img.rm-socket[src*="portrait_selected"]').length, key: document.querySelectorAll('img.rm-keyimg').length }));
-    check(`[${lang}] 関係図：全員の顔の枠（自分は選択の枠）と凡例の線 2 種`, rm.socket === rm.people && rm.people >= 12 && rm.sel === 1 && rm.key === 2, JSON.stringify(rm));
+    const rm = await page.evaluate(() => ({ ring: document.querySelectorAll('.rm-wrap img.rm-socket[src*="_ring"]').length, socket: document.querySelectorAll('.rm-wrap img.rm-socket').length, people: document.querySelectorAll('.rm-p').length, sel: document.querySelectorAll('.rm-p.me img.rm-socket[src*="portrait_selected"]').length, key: document.querySelectorAll('img.rm-keyimg').length }));
+    check(`[${lang}] 関係図：全員の顔の枠（自分は選択の枠）と凡例の線 2 種`, rm.socket === rm.people && rm.ring === rm.people && rm.people >= 12 && rm.sel === 1 && rm.key === 2, JSON.stringify(rm));
     await shot('03b_relmap'); await auditCheck(page, `[${lang}] 関係図`, '.layer:last-child .scroll');
     await page.keyboard.press('Escape'); await page.waitForTimeout(400);
     // ピースの受け渡し（確認の画面と、成立後の動き）
@@ -105,6 +121,12 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     check(`[${lang}] 同盟成立：板の絵・顔の枠・つなぐ線の絵`, await page.locator('.af-fx.plate').count() === 1 && await page.locator('.af-fx .af-socket').count() === 3 && await page.locator('.af-fx img.af-link').count() === 2);
     check(`[${lang}] 同盟成立が画面内`, (await offscreen(page, '.af-fx, .af-p')).length === 0);
     await page.waitForTimeout(2000);
+    // 翌日へ移る場面
+    const dc = page.evaluate(() => window.__fc.ui.dayCard(2)); await page.waitForTimeout(900);
+    check(`[${lang}] 翌日へ移る場面：朝の背景と「DAY 2」`, await page.locator('.daycard.on .daycard-bg').count() === 1 && /DAY 2/.test(await page.locator('.daycard-title').innerText()));
+    await shot('07_daycard'); check(`[${lang}] 翌日の題が画面内`, (await offscreen(page, '.daycard-title')).length === 0);
+    await page.locator('.daycard').tap(); await dc;
+    check(`[${lang}] 押すと飛ばせて消える`, await page.locator('.daycard').count() === 0);
     check(`[${lang}] 新しい素材の読み込み失敗なし`, failed.length === 0, failed.slice(0, 3).join(' '));
     check(`[${lang}] 画面のエラーなし`, errs.length === 0, errs.slice(0, 2).join(' / '));
     await ctx.close();
@@ -137,6 +159,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await shot('11_cg_picked');
     // 締め切りまで飛ばして一斉公開
     await tapIf(/^(閉じる|Close)$/); await page.waitForTimeout(300);
+    // 約束を 1 つ持たせておく（自分と 2 人：自分は赤、相手は赤と青）。公開後に約束の結果の印が出るか
+    await page.evaluate(() => { const st = window.__fcSlot.state; const ps = window.__fcSlot.players.filter((x) => x !== 'hero'); st.offers.push({ id: 9999, round: st.round, from: 'hero', kind: 'propose', to: [ps[0], ps[1]], terms: { hero: 'red', [ps[0]]: 'red', [ps[1]]: 'blue' }, delivered: true, replies: { [ps[0]]: 'yes', [ps[1]]: 'yes' } }); });
     await page.evaluate(() => { window.__fcSlot.stageLeft = 500; });
     let rev = false;
     for (let i = 0; i < 40 && !rev; i++) { await page.waitForTimeout(400); rev = await page.locator('.cg-col img.cg-art').count() >= 3; }
@@ -145,6 +169,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const arts = await page.evaluate(() => [...document.querySelectorAll('.cg-col img.cg-art')].map((e) => e.getAttribute('src').split('/').pop()));
     const over = await page.evaluate(() => [...document.querySelectorAll('.cg-col.over')].map((e) => e.querySelector('img.cg-art')?.getAttribute('src').split('/').pop()));
     check(`[${lang}] 定員超過の門だけ ×（全員 0 点）の絵`, over.every((x) => /overcapacity/.test(x)) && arts.filter((x) => /overcapacity/.test(x)).length === over.length, `${arts.join(',')} over=${over.join(',')}`);
+    const pm = await page.evaluate(() => [...document.querySelectorAll('img.cg-pm')].map((e) => e.getAttribute('src').split('/').pop()));
+    check(`[${lang}] 公開後の約束に結果の印（約束どおり／違う門）`, pm.length >= 2 && pm.some((x) => /kept/.test(x)), pm.join(','));
     await shot('12_cg_reveal'); await auditCheck(page, `[${lang}] 一斉公開`, '.layer:last-child');
     check(`[${lang}] ゲートの画面のエラーなし`, errs.length === 0, errs.slice(0, 2).join(' / '));
     await ctx.close();

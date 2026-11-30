@@ -64,7 +64,7 @@ export function promiseDiagram(v: CgView, ui: MatchUi, round = v.round): HTMLEle
     if (p.kept) {
       const agreed = m === p.from || p.replies[m] === 'yes';
       if (!agreed) return h('span', { class: 'cg-st no' }, '—');
-      return h('span', { class: `cg-st ${p.kept[m] ? 'kept' : 'broken'}` }, p.kept[m] ? t('cg.kept') : t('cg.broken'));
+      return h('span', { class: `cg-st ${p.kept[m] ? 'kept' : 'broken'}` }, day12(p.kept[m] ? 'promise_gate_kept' : 'promise_gate_changed', 'cg-pm'), p.kept[m] ? t('cg.kept') : t('cg.broken'));
     }
     if (m === p.from) return h('span', { class: 'cg-st from' }, t('cg.proposer'));
     const r = p.replies[m];

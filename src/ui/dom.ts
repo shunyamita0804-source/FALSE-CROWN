@@ -298,14 +298,14 @@ export function alertDialog(title: string, text: Child, ok = '閉じる', pauses
 }
 
 /** 選択肢 */
-export function choose<T>(title: string, text: Child, options: { label: string; value: T; kind?: 'primary' | 'secondary' | 'danger'; hint?: string; disabled?: boolean }[], opts: { pauses?: boolean; cancel?: T } = {}): Promise<T> {
+export function choose<T>(title: string, text: Child, options: { label: string; value: T; kind?: 'primary' | 'secondary' | 'danger'; hint?: string; disabled?: boolean; icon?: Child }[], opts: { pauses?: boolean; cancel?: T } = {}): Promise<T> {
   return new Promise((resolve) => {
     let layer: Layer;
     const done = (v: T) => {
       closeLayer(layer);
       resolve(v);
     };
-    const el = h('div', { class: 'overlay' }, panel(title, [h('div', { class: 'text' }, text), h('div', { class: `choices${options.length >= 4 ? ' many' : ''}` }, options.map((o, i) => h('div', { class: 'choice-row' }, button(o.label, () => done(o.value), { kind: o.kind ?? 'secondary', autofocus: i === 0, disabled: o.disabled }), o.hint ? h('span', { class: 'hint' }, o.hint) : null)))], { cls: 'dialog' }));
+    const el = h('div', { class: 'overlay' }, panel(title, [h('div', { class: 'text' }, text), h('div', { class: `choices${options.length >= 4 ? ' many' : ''}` }, options.map((o, i) => h('div', { class: 'choice-row' }, button(o.icon ? [o.icon, o.label] : o.label, () => done(o.value), { kind: o.kind ?? 'secondary', autofocus: i === 0, disabled: o.disabled, cls: o.icon ? 'has-ic' : undefined }), o.hint ? h('span', { class: 'hint' }, o.hint) : null)))], { cls: 'dialog' }));
     layer = openLayer(el, { onCancel: opts.cancel !== undefined ? () => done(opts.cancel as T) : undefined, pausesClock: opts.pauses ?? true, name: 'choose' });
   });
 }

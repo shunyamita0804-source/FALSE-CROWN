@@ -24,7 +24,7 @@ import { aboutTarget, dismissGuest, personalState, isPrivate, observeAttitude } 
 import { actorsIn, distance } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { bgClueToTell, syncClues } from '../story/backgames';
-import { bust, icon, setBust } from './art';
+import { bust, day12, icon, setBust } from './art';
 import { button, choose, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Layer } from './dom';
 import { pieces } from './screens';
 import { storyText } from '../i18n/data';
@@ -32,6 +32,13 @@ import { gateLine, isProto, popularity, testTalk } from '../core/day1proto';
 import { BONDS, allianceOf, allianceVerdict, dueText, hasOverdueWith, heroLoans, joinAlliance, leaveAlliance, makeRequest, repayLoan, requestLabel, requestPrice, requestVerdict, requests, sameAlliance, type RequestKind } from '../core/bonds';
 import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
 import { beginPair, endPair, pairWith } from './pairtalk';
+
+/** 話題・依頼のアイコン（DAY1〜2 UI 第2便）。押している間は選択の絵（オレンジの縁）に替わる */
+const topicIc = (name: string): HTMLElement | undefined => {
+  const n = day12(`${name}_normal`, 'ch-ic n'), sel = day12(`${name}_selected`, 'ch-ic s');
+  return n ? h('span', { class: 'ch-icw' }, n, sel) : undefined;
+};
+const reqIc = (k: string): HTMLElement | undefined => day12(k === 'intro' ? 'request_introduction' : 'request_invitation', 'ch-ic') ?? undefined;
 
 const EXPR: Partial<Record<LineKey, string>> = {
   accept: 'smile', gift_received: 'smile', promise_fulfilled: 'smile', trust_high: 'smile',
@@ -435,13 +442,13 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const done = (k: string, label: string) => (s.flags[topicKey(k)] ? `${label}${t('topic.doneMark')}` : label);
       const met = `met_${s.day}_${['hero', npc].sort().join('_')}`;
       const cause = apologyCause();
-      const opts2: { label: string; value: string | null }[] = [
-        { label: s.flags[met] ? `${t('topic.chat')}${t('topic.doneMark')}` : t('topic.chat'), value: 'chat' },
-        { label: done('news', t('topic.news')), value: 'news' },
+      const opts2: { label: string; value: string | null; icon?: HTMLElement }[] = [
+        { label: s.flags[met] ? `${t('topic.chat')}${t('topic.doneMark')}` : t('topic.chat'), value: 'chat', icon: topicIc('topic_smalltalk') },
+        { label: done('news', t('topic.news')), value: 'news', icon: topicIc('topic_recent') },
         ...(hadBadDay() ? [{ label: done('cheer', t('topic.cheer')), value: 'cheer' }] : []),
         ...(cause && !s.flags[`sorry:${npc}:${cause}`] ? [{ label: t('topic.sorry'), value: 'sorry' }] : []),
-        { label: t('topic.coop'), value: 'coop' },
-        { label: t('topic.rumor'), value: 'rumor' },
+        { label: t('topic.coop'), value: 'coop', icon: topicIc('topic_cooperation') },
+        { label: t('topic.rumor'), value: 'rumor', icon: topicIc('topic_rumor') },
         ...(isProto(s) && s.day === 1 && s.tiePriority && !s.today.mainRanking ? [{ label: t('talk.testTalk'), value: 'test' }] : []),
         ...(pairMode() ? [{ label: personalState(s, npc).kind === 'done' ? t('talk.personalDoneTag') : t('talk.personal'), value: 'personal' }] : []),
         { label: t('common.cancel'), value: null },
@@ -579,7 +586,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     /** 計略を相談する：紹介（口添え）・勧誘を頼む。頼む前に 相手・目的・必要なピース・期限 を見せる */
     const schemeMenu = async () => {
       const kind = await choose<RequestKind | null>(t('req.title'), t('req.text'), [
-        { label: t('req.intro'), value: 'intro' }, { label: t('req.recruit'), value: 'recruit' }, { label: t('common.cancel'), value: null },
+        { label: t('req.intro'), value: 'intro', icon: reqIc('intro') }, { label: t('req.recruit'), value: 'recruit', icon: reqIc('recruit') }, { label: t('common.cancel'), value: null },
       ], { cancel: null, pauses: false });
       if (!kind) return;
       const targets = aliveIds(s).filter((x) => x !== 'hero' && x !== npc && !(kind === 'recruit' && sameAlliance(s, 'hero', x)));
@@ -587,7 +594,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       if (!target) return;
       const pay = requestPrice(s, npc, 'hero', kind);
       const card = t('req.card', { agent: def.short, target: shortName(s, target), goal: t(`req.goal.${kind}`), n: pay, due: dueText(s.day), cond: t(`req.cond.${kind}`, { target: shortName(s, target) }) });
-      const ok = await choose(t('req.confirm'), card, [
+      const ok = await choose(t('req.confirm'), h('div', { class: 'req-card' }, reqIc(kind) ?? null, h('div', { class: 'req-card-text' }, card)), [
         { label: t('req.ask'), value: true, kind: 'primary' },
         { label: t('common.cancel'), value: false },
       ], { cancel: false, pauses: false });

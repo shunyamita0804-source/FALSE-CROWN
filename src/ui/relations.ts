@@ -145,7 +145,7 @@ function renderMap(s: GameState): Child[] {
   const people = ids.map((id) => {
     const p = pos.get(id)!;
     const out = !s.actors[id].alive;
-    return h('div', { class: `rm-p${out ? ' out' : ''}${id === 'hero' ? ' me' : ''}`, style: `left:${(p.x / W) * 100}%;top:${(p.y / H) * 100}%` }, h('div', { class: 'rm-fw' }, day12(id === 'hero' ? 'portrait_selected' : 'portrait_socket', 'rm-socket'), face(id, 'rm-face')), h('span', null, id === 'hero' ? t('pf.you') : shortName(s, id)));
+    return h('div', { class: `rm-p${out ? ' out' : ''}${id === 'hero' ? ' me' : ''}`, style: `left:${(p.x / W) * 100}%;top:${(p.y / H) * 100}%` }, h('div', { class: 'rm-fw' }, face(id, 'rm-face'), day12(id === 'hero' ? 'portrait_selected_ring' : 'portrait_socket_ring', 'rm-socket')), h('span', null, id === 'hero' ? t('pf.you') : shortName(s, id)));
   });
   const legend = h('div', { class: 'rm-legend small' }, h('span', null, day12('relation_confirmed', 'rm-keyimg') ?? h('i', { class: 'rm-key ally' }), t('rel.map.ally')), h('span', null, day12('relation_rumor', 'rm-keyimg') ?? h('i', { class: 'rm-key rumor' }), t('rel.map.rumor')));
   const list = edges.length

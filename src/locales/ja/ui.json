@@ -41,7 +41,7 @@
   "ending.label": "エンディング", "ending.reached": "到達：DAY {day}", "ending.badNote": "大会はここで終わりです。この周回で見つけた記録は残ります。新しい大会では、展開も結果も変わります。", "ending.note": "大会は終わりました。",
 
   "menu.title": "手帳", "menu.status": "状況", "menu.people": "人物", "menu.deals": "約束", "menu.info": "情報", "menu.history": "記録", "menu.rules": "ルール", "menu.map": "館内図", "menu.system": "設定",
-  "status.pieces": "所持ピース", "status.house": "現在の棟", "status.alive": "生存者 {n} 人", "status.today": "本日のメインマッチ「{name}」　下位 {n} 人が監獄棟へ", "status.rule": "監獄マッチの最下位 1 人が脱落します。ピースが 0 でも脱落しません。ピースで得点や免除は買えません。", "status.log": "最近の出来事",
+  "status.pieces": "所持ピース", "status.house": "現在の棟", "status.alive": "生存者 {n} 人", "status.aliveLabel": "生存者", "day.card": "DAY {day}　朝", "status.today": "本日のメインマッチ「{name}」　下位 {n} 人が監獄棟へ", "status.rule": "監獄マッチの最下位 1 人が脱落します。ピースが 0 でも脱落しません。ピースで得点や免除は買えません。", "status.log": "最近の出来事",
   "people.note": "「能力」を押すと、その人の能力の目安（チャート）と約束の詳細が開きます。ここに載るのは、あなたが見聞きしたことだけです。「推定の好意」は、相手の返事や態度から読み取ったもので、本心とは限りません。同盟や裏切りの意図など、非公開の情報は表示されません。", "people.age": "歳", "people.unmet": "まだ話していない", "people.out": "DAY{day} 脱落", "people.pieces": "所持ピース（公開）",
   "deals.none": "まだ誰とも約束を交わしていない。",
   "deal.status.active": "有効", "deal.status.fulfilled": "履行", "deal.status.broken": "破棄", "deal.status.refused": "不成立", "deal.status.expired": "期限切れ", "deal.status.cancelled": "取消",

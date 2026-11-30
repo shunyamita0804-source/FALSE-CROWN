@@ -94,6 +94,7 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   'v11/day12/promise_card': { path: 'ui/v11/day12/promise_card', slice: S(24) },
   'v11/day12/reveal_plate': { path: 'ui/v11/day12/reveal_plate', slice: S(28) },
   'v11/day12/panel': { path: 'ui/v11/day12/panel', slice: S(28) },
+  'v11/day12/status_number_plaque': { path: 'ui/v11/day12/status_number_plaque', slice: S(28) },
   // v11 追加 60 点（2026-11-28 受領）のうち、CSS から使う物
   'v11/m06/card_face': { path: 'ui/v11/m06/card_face' },
   'v11/bg/match_hidden': { path: 'ui/v11/bg/match_hidden' },
