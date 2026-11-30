@@ -40,7 +40,9 @@ export interface PairOption { label: string; fa?: number; fb?: number; respect?:
 export interface PairScene { id: string; a?: NpcId; b?: NpcId; rooms: string[]; pre: Line[]; q: string; options: PairOption[]; post?: Line[] }
 type Voice = Record<'argue' | 'thanks' | 'agree' | 'laugh', string>;
 
-const DATA = data as unknown as { troubles: Partial<Record<NpcId, Trouble>>; pairs: PairScene[]; random: PairScene[]; voice: Partial<Record<NpcId, Voice>> };
+const DATA = data as unknown as { troubles: Partial<Record<NpcId, Trouble>>; pairs: PairScene[]; random: PairScene[]; voice: Partial<Record<NpcId, Voice>>; requests: Partial<Record<NpcId, { ask: string; thanks: string }>> };
+/** 監獄棟へ移る人が品を頼む台詞と、届けた時のお礼（core/life.ts makeRequests） */
+export const requestLines = (npc: NpcId) => DATA.requests[npc];
 export const troubleOf = (npc: NpcId): Trouble | undefined => DATA.troubles[npc];
 export const PAIR_SCENES: readonly PairScene[] = DATA.pairs;
 export const RANDOM_SCENES: readonly PairScene[] = DATA.random;

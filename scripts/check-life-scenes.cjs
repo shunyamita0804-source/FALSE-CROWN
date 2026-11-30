@@ -98,6 +98,37 @@ const { newPhoneContext } = require('./iphone.cjs');
   const f3 = await page.evaluate((VI) => window.__fc.G.state.friend[VI], VI);
   check('間違えても「来てくれた」で少し上がる', f3 > 30 && f3 <= 34, String(f3));
 
+  // 監獄棟へ移る人の頼みごと → 翌日の集合で渡す
+  await page.evaluate(() => { const { G, sim } = window.__fc; const s = G.state; s.friend.npc_03_kurose = 50; s.actors.npc_03_kurose.house = 'prison'; s.life.prisonSeen = []; sim.placeIn(s, 'hero', 'dining'); });
+  void page.evaluate(() => window.__fc.life.prisonRequests());
+  await W(900);
+  const t5 = await body();
+  await shot('scenes_08_request');
+  check('監獄棟へ移る仲のいい人が品を頼む', /ショートケーキ持ってきてくれない/.test(t5), t5.slice(0, 100));
+  await tapStory();
+  const req = await page.evaluate(() => { const s = window.__fc.G.state; return { r: s.life.requests?.npc_03_kurose?.item, n: s.notices.filter((n) => n.title === '頼まれごと').length }; });
+  check('頼まれごとがお知らせに残る', req.r === 'cake' && req.n === 1, JSON.stringify(req));
+  await page.evaluate(() => {
+    const { G, sim } = window.__fc; const s = G.state;
+    s.day = 3; s.phase = 'gather';
+    s.life.bag = [{ id: 'cake', day: 3 }];
+    sim.placeIn(s, 'hero', 'main_arena'); sim.placeIn(s, 'npc_03_kurose', 'main_arena', { x: s.actors.hero.pos.x + 1, y: s.actors.hero.pos.y });
+    G.gather = { g: { kind: 'main', day: 3, venue: 'main_arena', ids: ['hero', 'npc_03_kurose'], stay: [], stayRoom: 'dining', talked: [], arrived: [] }, next: null };
+    G.interact({ kind: 'npc', id: 'npc_03_kurose' });
+  });
+  await W(700);
+  await shot('scenes_09_gather_talk');
+  const giftB = page.getByRole('button', { name: '差し入れを渡す', exact: true });
+  check('集合中の会話に「差し入れを渡す」', (await giftB.count()) > 0);
+  const f4 = await page.evaluate(() => window.__fc.G.state.friend.npc_03_kurose);
+  if (await giftB.count()) { await giftB.first().tap(); await W(400); await page.getByRole('button', { name: /ショートケーキ/ }).first().tap(); await W(700); }
+  const t6 = await body();
+  await shot('scenes_10_gather_gift');
+  const f5 = await page.evaluate(() => window.__fc.G.state.friend.npc_03_kurose);
+  check('頼まれた品を届けるとお礼、友好度が大きく上がる', /泣きそう/.test(t6) && f5 - f4 >= 10, `${f4}→${f5}`);
+  await page.getByRole('button', { name: '会場へ向かう', exact: true }).first().tap().catch(() => {});
+  await page.evaluate(() => { window.__fc.G.gather = null; });
+
   check('ページのエラーなし', errs.length === 0, errs.join(' | '));
   await browser.close();
   console.log(`${res.filter(Boolean).length}/${res.length}`);

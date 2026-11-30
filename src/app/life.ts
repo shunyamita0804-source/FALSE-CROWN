@@ -7,18 +7,20 @@
  * イベントの間は画面の層が時計を止める（playStory・choose はどちらも時計を止める層）。
  */
 import { G } from './game';
+import { requestLines } from '../core/lifeScenes';
 import type { StoryLine } from './game';
 import { t } from '../i18n/i18n';
 import { Sound } from '../audio/audio';
 import { choose, fade, toast } from '../ui/dom';
 import { NPC_BY_ID, fillNames, type NpcId } from '../data/characters';
 import { shortName } from '../core/state';
+import { notify } from '../core/bonds';
 import { actorsIn, placeIn } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { genderOf } from '../world/access';
 import { homeOf, isPrivateRoom } from '../world/rooms';
 import {
-  LIFE, ITEMS, applyMishap, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
+  LIFE, ITEMS, applyMishap, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
   nightRomance, refuseNight, takeFromFridge, type ItemId,
 } from '../core/life';
 
@@ -89,9 +91,25 @@ export async function giftMenu(npc: NpcId): Promise<{ text: string; expr: string
   if (!pick) return null;
   const r = giveItem(s, npc, pick);
   if (!r) return null;
-  Sound.se(r.taste === 'love' ? 'confirm' : 'select');
+  Sound.se(r.taste === 'love' || r.kept ? 'confirm' : 'select');
   G.save();
+  // 監獄棟へ移る時に頼まれた品を届けた：お礼の台詞
+  const thanks = r.kept ? requestLines(npc)?.thanks : undefined;
+  if (thanks) return { text: fillLine(thanks), expr: 'smile' };
   return { text: fillLine(r.text), expr: r.expr };
+}
+
+// ---------------- 監獄棟の人への頼みごと ----------------
+
+/** 結果発表の後、監獄棟へ移る仲のいい人が、翌日の集合で届けてほしい品を頼む（本人の案 2026-11-30） */
+export async function prisonRequests(): Promise<void> {
+  const s = G.state!;
+  const asks = makeRequests(s);
+  if (!asks.length) return;
+  const lines: StoryLine[] = asks.map((a) => ({ speaker: a.npc, text: fillLine((requestLines(a.npc)?.ask ?? '').replace('{item}', itemName(a.item))), expr: 'normal' }));
+  await G.ui.playStory(lines);
+  for (const a of asks) notify(s, { kind: 'gift', title: t('life.requestTitle'), text: t('life.requestNote', { name: shortName(s, a.npc), item: itemName(a.item) }), from: a.npc, people: [a.npc] });
+  G.save();
 }
 
 // ---------------- 夜の訪問 ----------------
