@@ -317,7 +317,8 @@ describe('会議室・受付室（完成素材 v1）', () => {
       daytime(s);
       let maxQ = 0;
       let stray = 0;
-      for (let ms = 0; ms < 900_000; ms += 100) {
+      // 2026-11-30 から NPC がその場で長く過ごす（予定の切り替えが減った）ので、見る長さを 15 分 → 25 分に
+      for (let ms = 0; ms < 1_500_000; ms += 100) {
         tickNpcs(s, 100, true);
         s.simTime += 100;
         const r = recState(s);

@@ -36,7 +36,8 @@ export const LIFE = {
   nightAlly: 40,
   nightFavBonus: 10,
   nightOwlBonus: 10,
-  nightWarmBonus: 5,
+  /** 裏の性格（情の深さ − 疑い深さ）で動く幅 */
+  nightTrait: 10,
   /** 生活のイベントで 1 人あたり 1 日に動く友好度の上限（上がる方だけ） */
   dailyCap: 12,
   /** シャワーはトイレより重い */
@@ -218,18 +219,14 @@ export function giveItem(s: GameState, npc: NpcId, id: ItemId): { taste: Taste; 
 
 // ---------------- 夜の訪問 ----------------
 
-const warmth = (npc: NpcId): number => {
-  const pe = NPC_BY_ID[npc]?.personality;
-  return pe ? (pe.loyalty + pe.morality) / 2 : 50;
-};
-
-/** 夜に入れてくれるのに要る友好度（性格で上下する。裏の性格が入ったら、情の深さ・疑い深さをここにつなぐ） */
+/** 夜に入れてくれるのに要る友好度。裏の性格（npc_hidden.json）の情の深さで下がり、疑い深さで上がる（それぞれ最大 ±LIFE.nightTrait） */
 export function nightNeed(s: GameState, npc: NpcId): number {
   const p = DATA.people[npc];
+  const pe = NPC_BY_ID[npc]?.personality;
   let need: number = allied(s, 'hero', npc) ? LIFE.nightAlly : LIFE.nightMin;
   if (lifeOf(s).gifted[giftKey(s, npc)] === 'love') need -= LIFE.nightFavBonus;
   if (p?.night.owl) need -= LIFE.nightOwlBonus;
-  if (warmth(npc) >= 80) need -= LIFE.nightWarmBonus;
+  if (pe) need += Math.round(((pe.suspicion ?? 50) - (pe.warmth ?? 50)) / 100 * LIFE.nightTrait);
   return need;
 }
 

@@ -9,8 +9,7 @@ import { findPath } from '../src/world/path';
 import { collisionOf, enterDoor, placeIn, setRouteTo } from '../src/world/sim';
 import {
   LAYER, RETURN_BASKET, SHOWER_CUBICLES, TOWEL_SHELF, cubicleLocked, cubicleOf, cubicleUse, cubiclesOf, doorOpen, doorProgress, heroInToilet,
-  reserveCubicle, tickToilets, toiletDepth, toiletPose,
-} from '../src/world/toilet';
+  reserveCubicle, tickToilets, toiletDepth, toiletPose, requestLeave } from '../src/world/toilet';
 import { freshState } from './helpers';
 
 /**
@@ -207,6 +206,8 @@ describe('男女シャワー室の内部', () => {
         const u = cubicleUse(s, R, c.id);
         if (!u) break;
         if (seen[seen.length - 1] !== u.phase) seen.push(u.phase);
+        // 主人公は「出る」を押すまで中にいる（2026-11-30）。しばらく使ってから押す
+        if (u.phase === 'use' && s.simTime - u.t > 6500) requestLeave(s);
         const k = doorProgress(s, R, c.id);
         progress.add(Math.round(k * 10) / 10);
         const pose = toiletPose(s, 'hero');

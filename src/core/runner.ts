@@ -3,7 +3,7 @@
  * NPC には engine.view(本人) だけを渡し、全体状態は渡さない。
  */
 import { friendOf, isTrueAlly, respectOf, trueAllies } from './friendship';
-import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
+import { NPC_BY_ID, NEUTRAL_PERSONALITY, type CharId, type NpcId } from '../data/characters';
 import { CONFIG } from '../data/config';
 import { mainAbility } from '../data/abilities';
 import { MATCHES } from '../matches/registry';
@@ -24,7 +24,7 @@ export function buildCtx(state: GameState, id: CharId, matchId: string, rng: Rng
   const def = NPC_BY_ID[id as NpcId];
   const diff = CONFIG.difficulty[state.difficulty];
   const stats = def?.stats ?? HERO_STANDIN;
-  const personality = def?.personality ?? { greed: 50, loyalty: 50, ambition: 50, morality: 50, risk: 50, explore: 50, dominance: 50, independence: 50, initiative: 50, followership: 50 };
+  const personality = def?.personality ?? NEUTRAL_PERSONALITY;
   const deals = activeDeals(state, id);
   const partner = (d: { from: CharId; to: CharId }) => (d.from === id ? d.to : d.from);
   return {
@@ -43,6 +43,7 @@ export function buildCtx(state: GameState, id: CharId, matchId: string, rng: Rng
     respect: (o) => (o === 'hero' && id !== 'hero' ? respectOf(state, id) : 40),
     friendship: (o) => (o === 'hero' ? friendOf(state, id) : id === 'hero' ? friendOf(state, o) : 40),
     nonAggression: deals.filter((d) => d.kind === 'nonaggression').map(partner),
+    pledged: deals.filter((d) => d.kind === 'pledge').map(partner),
     myPlans: deals.flatMap((d) => {
       if (d.kind !== 'plan') return [];
       const out: AiCtx['myPlans'] = [];

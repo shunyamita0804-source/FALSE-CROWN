@@ -1,0 +1,285 @@
+{
+  "version": 1,
+  "note": "裏の性格（プレイヤーには見せない）。各 1〜10。本人がスマホの編集画面で調整し、この表に取り込む。ゲームの人格値（0〜100）はここから作る（data/characters.ts hiddenToPersonality）。道徳 morality は 素直さ と 腹黒さ の逆 の平均、忠誠 loyalty は 約束を守る。説明は docs/npc_hidden.md。",
+  "traits": [
+    {
+      "key": "honesty",
+      "label": "素直さ",
+      "help": "聞かれたら本心を言う。言った門・言った話の通りに動く。9以上は初日でも嘘をつかない",
+      "group": "正直・約束"
+    },
+    {
+      "key": "promise",
+      "label": "約束を守る",
+      "help": "交わした約束を、損があっても守る",
+      "group": "正直・約束"
+    },
+    {
+      "key": "scheming",
+      "label": "腹黒さ",
+      "help": "嘘・誘導・偽の噂・裏切りを計算に入れる",
+      "group": "正直・約束"
+    },
+    {
+      "key": "rational",
+      "label": "合理性",
+      "help": "損得で決める。高いと情や仲より得点で動き、得なら約束に従い、損が大きければ破る。迷いの揺れも小さい",
+      "group": "判断"
+    },
+    {
+      "key": "ambition",
+      "label": "勝ちへの執着",
+      "help": "上位を狙う。順位の近い相手には厳しくなる",
+      "group": "判断"
+    },
+    {
+      "key": "risk",
+      "label": "度胸",
+      "help": "危ない門・大きな賭けを選ぶ",
+      "group": "判断"
+    },
+    {
+      "key": "greed",
+      "label": "欲",
+      "help": "ピースを重く見る。ピースで動きやすい",
+      "group": "判断"
+    },
+    {
+      "key": "suspicion",
+      "label": "疑い深さ",
+      "help": "人の話をうのみにしない。仲は会話では深まりにくく、行動（約束を守る・助ける）で深まる",
+      "group": "判断"
+    },
+    {
+      "key": "warmth",
+      "label": "情の深さ",
+      "help": "友好度に流される度合い。仲の良い相手は裏切らず、困っている人を助ける。仲が深まるのも早い",
+      "group": "人との関わり"
+    },
+    {
+      "key": "pride",
+      "label": "尊敬されたい",
+      "help": "強い動きで一目置かれたい。自分から大きな作戦を持ちかけ、人前の約束は守る。腕のある相手の案に乗る",
+      "group": "人との関わり"
+    },
+    {
+      "key": "initiative",
+      "label": "持ちかけ",
+      "help": "自分から話しかけ、提案・勧誘をする",
+      "group": "人との関わり"
+    },
+    {
+      "key": "dominance",
+      "label": "仕切りたい",
+      "help": "自分を中心に集団を作りたがる",
+      "group": "人との関わり"
+    },
+    {
+      "key": "independence",
+      "label": "一人で動く",
+      "help": "集団に頼らず、必要な協力だけ選ぶ",
+      "group": "人との関わり"
+    },
+    {
+      "key": "followership",
+      "label": "人に乗る",
+      "help": "信頼や実績のある人の提案に乗りやすい",
+      "group": "人との関わり"
+    },
+    {
+      "key": "explore",
+      "label": "好奇心",
+      "help": "館の中を調べて回る",
+      "group": "生活"
+    }
+  ],
+  "characters": {
+    "npc_02_kanzaki": {
+      "honesty": 7,
+      "promise": 6,
+      "scheming": 3,
+      "rational": 10,
+      "ambition": 8,
+      "risk": 4,
+      "greed": 2,
+      "suspicion": 8,
+      "warmth": 2,
+      "pride": 6,
+      "initiative": 4,
+      "dominance": 3,
+      "independence": 9,
+      "followership": 2,
+      "explore": 8
+    },
+    "npc_03_kurose": {
+      "honesty": 8,
+      "promise": 9,
+      "scheming": 2,
+      "rational": 4,
+      "ambition": 6,
+      "risk": 4,
+      "greed": 2,
+      "suspicion": 4,
+      "warmth": 8,
+      "pride": 6,
+      "initiative": 6,
+      "dominance": 2,
+      "independence": 4,
+      "followership": 6,
+      "explore": 5
+    },
+    "npc_04_mido": {
+      "honesty": 3,
+      "promise": 3,
+      "scheming": 8,
+      "rational": 7,
+      "ambition": 10,
+      "risk": 6,
+      "greed": 9,
+      "suspicion": 6,
+      "warmth": 2,
+      "pride": 9,
+      "initiative": 9,
+      "dominance": 10,
+      "independence": 2,
+      "followership": 1,
+      "explore": 3
+    },
+    "npc_05_shiraishi": {
+      "honesty": 3,
+      "promise": 2,
+      "scheming": 9,
+      "rational": 7,
+      "ambition": 8,
+      "risk": 6,
+      "greed": 5,
+      "suspicion": 7,
+      "warmth": 4,
+      "pride": 4,
+      "initiative": 8,
+      "dominance": 4,
+      "independence": 5,
+      "followership": 5,
+      "explore": 8
+    },
+    "npc_06_kiryu": {
+      "honesty": 6,
+      "promise": 7,
+      "scheming": 5,
+      "rational": 9,
+      "ambition": 9,
+      "risk": 6,
+      "greed": 4,
+      "suspicion": 6,
+      "warmth": 5,
+      "pride": 9,
+      "initiative": 8,
+      "dominance": 6,
+      "independence": 5,
+      "followership": 3,
+      "explore": 5
+    },
+    "npc_07_tachibana": {
+      "honesty": 6,
+      "promise": 9,
+      "scheming": 3,
+      "rational": 6,
+      "ambition": 5,
+      "risk": 5,
+      "greed": 3,
+      "suspicion": 5,
+      "warmth": 7,
+      "pride": 5,
+      "initiative": 9,
+      "dominance": 3,
+      "independence": 4,
+      "followership": 5,
+      "explore": 6
+    },
+    "npc_08_dojima": {
+      "honesty": 9,
+      "promise": 9,
+      "scheming": 1,
+      "rational": 7,
+      "ambition": 5,
+      "risk": 3,
+      "greed": 2,
+      "suspicion": 9,
+      "warmth": 5,
+      "pride": 3,
+      "initiative": 3,
+      "dominance": 2,
+      "independence": 9,
+      "followership": 2,
+      "explore": 9
+    },
+    "npc_09_asahina": {
+      "honesty": 10,
+      "promise": 9,
+      "scheming": 1,
+      "rational": 3,
+      "ambition": 6,
+      "risk": 3,
+      "greed": 2,
+      "suspicion": 2,
+      "warmth": 9,
+      "pride": 3,
+      "initiative": 4,
+      "dominance": 1,
+      "independence": 2,
+      "followership": 9,
+      "explore": 7
+    },
+    "npc_10_kujo": {
+      "honesty": 3,
+      "promise": 5,
+      "scheming": 7,
+      "rational": 6,
+      "ambition": 9,
+      "risk": 10,
+      "greed": 8,
+      "suspicion": 6,
+      "warmth": 3,
+      "pride": 7,
+      "initiative": 6,
+      "dominance": 4,
+      "independence": 9,
+      "followership": 1,
+      "explore": 9
+    },
+    "npc_11_kisaragi": {
+      "honesty": 2,
+      "promise": 3,
+      "scheming": 8,
+      "rational": 6,
+      "ambition": 8,
+      "risk": 5,
+      "greed": 7,
+      "suspicion": 5,
+      "warmth": 4,
+      "pride": 7,
+      "initiative": 5,
+      "dominance": 4,
+      "independence": 3,
+      "followership": 7,
+      "explore": 5
+    },
+    "npc_12_kuze": {
+      "honesty": 8,
+      "promise": 6,
+      "scheming": 2,
+      "rational": 8,
+      "ambition": 6,
+      "risk": 4,
+      "greed": 2,
+      "suspicion": 6,
+      "warmth": 5,
+      "pride": 4,
+      "initiative": 4,
+      "dominance": 3,
+      "independence": 7,
+      "followership": 3,
+      "explore": 10
+    }
+  }
+}

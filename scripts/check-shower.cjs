@@ -173,6 +173,8 @@ const R = 'shower_vestibule';
     v2 = await views();
     check(`${label}用：閉めた扉の奥でシャワーの位置 (460,174) へ。扉は閉じたまま・使用中、中の人は扉の奥`, atShower && atShower.x === 460 && atShower.depth < 150 && v2.some((o) => o.key === 'cubicle_1_door_closed') && v2.some((o) => o.key === 'indicator_occupied') && (await phaseOf(IR, 'cubicle_1')) === 'use', JSON.stringify(atShower));
     await shot(`15_${tg}_shower_closed`);
+    // 主人公は「出る」を押すまで中にいる（2026-11-30）
+    await page.evaluate(() => window.__fc.toilet.requestLeave(window.__fc.G.state));
     await waitPhase(IR, 'open2');
     h2 = await heroView();
     check(`${label}用：開ける前に着替えの位置へ戻っている（入口に立ったまま開け閉めしない）`, h2.x === 460 && h2.y === 240, JSON.stringify(h2));

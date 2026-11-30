@@ -48,7 +48,8 @@ const clamp = (v: number) => Math.max(0, Math.min(FRIEND.max, Math.round(v)));
 /** 今までの関係の値から、友好度の始まりの値を作る（新しい大会と、友好度の無い古いセーブ）。100 には届かせない */
 export function friendFromRel(r: Relation | undefined, npc: NpcId, est = 0): number {
   const def = NPC_BY_ID[npc];
-  const per = def ? (def.personality.loyalty + def.personality.morality - 100) / 12 : 0;
+  // 裏の性格：情が深く疑わない人は、はじめから少し打ち解けている
+  const per = def ? (def.personality.loyalty + def.personality.morality - 100) / 12 + (def.personality.warmth - def.personality.suspicion) / 12 : 0;
   if (!r) return clamp(15 + per);
   const v = 15 + per + r.like * 0.45 + (r.trust - 40) * 0.35 - r.hostility * 0.4 - (r.wary - 30) * 0.15 + r.debt * 0.1 + est * 0.3;
   return Math.max(0, Math.min(90, Math.round(v)));
@@ -105,7 +106,8 @@ export function addFriend(s: GameState, a: CharId, b: CharId, delta: number, key
     if (s.relEvents.length > 4000) s.relEvents.splice(0, s.relEvents.length - 4000);
   }
   const from = friendOf(s, npc);
-  const to = clamp(from + delta);
+  const scaled = Math.round(delta * friendRate(npc, key, delta));
+  const to = clamp(from + (scaled || Math.sign(delta)));
   store(s)[npc] = to;
   const unlocked: FriendChange['unlocked'] = [];
   if (from < FRIEND.unlock.pieces && to >= FRIEND.unlock.pieces) unlocked.push('pieces');
@@ -118,6 +120,27 @@ export function addFriend(s: GameState, a: CharId, b: CharId, delta: number, key
     else gains.push({ npc, delta: to - from });
   }
   return to - from;
+}
+
+/** 話で深まる出来事（鍵の頭）。ほかは行動（約束を守る・情報・返済・同盟・救い など） */
+const WORD_KEYS = ['talk', 'personal', 'cheer', 'sorry', 'pair', 'pledge', 'chatq'];
+
+/**
+ * 仲の深まり方の倍率（裏の性格。2026-11-30 本人「初日から強い同盟を組める人もいれば、組みにくい人もいる。でも 0% にはしない」）。
+ * - 話で深まる分：情が深く疑わない人は速く（最大 1.4 倍くらい）、情が薄く疑い深い人は遅い（0.7 倍くらい）
+ * - 行動で深まる分：疑い深い人ほど行動を重く見る（約束を守った・助けた、が効く。逃げ道）
+ * - 下がる分：疑い深い人ほど根に持つ
+ */
+export function friendRate(npc: NpcId, key: string | undefined, delta: number): number {
+  const P = NPC_BY_ID[npc]?.personality;
+  if (!P) return 1;
+  const w = P.warmth / 100, su = P.suspicion / 100;
+  const head = (key ?? '').split(':')[0];
+  // 競技の順位で全員から一律に動く分（本人の決定「1 位は友好度 +5」）は性格で変えない
+  if (head === 'asm' || head === 'main') return 1;
+  if (delta < 0) return 0.8 + su * 0.4;
+  if (WORD_KEYS.includes(head)) return 0.5 + w * 0.6 + (1 - su) * 0.4;
+  return 0.8 + su * 0.3 + w * 0.1;
 }
 
 /** 1 日 1 回の出来事の鍵 */

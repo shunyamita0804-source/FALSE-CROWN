@@ -4,7 +4,7 @@
  * 0.38*生存 + 0.22*将来優位 + 0.13*ピース + 0.12*関係 + 0.10*個人目標 + 0.05*探索 - 0.22*危険 - 0.10*時間
  * で評価し、人格ごとの重みを掛ける。プレイヤーも他の NPC と同じ「相手候補」の 1 人として扱う。
  */
-import { isCubicleRoom, showerRoomFor, tickToilets, toiletRoomFor } from '../world/toilet';
+import { hiddenInCubicle, isCubicleRoom, showerRoomFor, tickToilets, toiletRoomFor } from '../world/toilet';
 import { homeOf, isCell, isPrivateRoom, ownerOfRoom } from '../world/rooms';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
 import { CONFIG } from '../data/config';
@@ -39,11 +39,13 @@ export interface BrainEvent {
 const THINK = 3000;
 const TALK_TIME = 12_000;
 /** 用事が済んだ後、次の行動を決めるまでその場で過ごす時間 */
-const PAUSE_MIN = 4000;
-const PAUSE_MAX = 11_000;
+const PAUSE_MIN = 6000;
+const PAUSE_MAX = 14_000;
 /** 着いた場所で過ごす時間 */
-const STAY_MIN = 30_000;
-const STAY_MAX = 80_000;
+// その場で過ごす長さ。2026-11-30 本人「みんなブワーって動いてて追いつけない」：歩く速さは変えず、着いた先で過ごす時間を延ばして
+// 予定の切り替えを減らす（30〜80 秒 → 50〜120 秒。座れる所では座って過ごすので、止まって見えにくい）
+const STAY_MIN = 50_000;
+const STAY_MAX = 120_000;
 const SEARCH_TIME = 6000;
 /** 食事で席に着いている長さ（ゲーム内の分）。食事の時間帯の終わりまでには立つ（本人の指示 2026-11-29：食事時間は着席して過ごす） */
 const MEAL_MIN = 30;
@@ -52,7 +54,7 @@ const MEAL_MAX = 45;
 const GAME_MINUTE_MS = 1000 / CLOCK.minutesPerSecond / CLOCK.realRate;
 const BATH_TIME = 20_000;
 /** その場で過ごす時に、空いた椅子があれば座る割合 */
-const SIT_CHANCE = 0.6;
+const SIT_CHANCE = 0.75;
 
 function prof(id: NpcId) {
   return PROFILES[id];
@@ -156,6 +158,8 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     if (o === id) continue;
     const b = state.actors[o];
     if ((a.talkCd[o] ?? 0) > state.simTime) continue;
+    // トイレ・シャワーの個室の中の人には話しかけに行かない
+    if (hiddenInCubicle(state, o)) continue;
     if (isPrivateRoom(b.pos.room)) {
       // 個室にいる相手：本人の部屋に 1 人でいるなら、訪ねて行くことがある（入れてもらえるかは相手しだい）
       if (state.phase === 'curfew' || bedtime(state) || b.pos.room !== homeOf(state, o) || b.pos.room === a.pos.room || actorsIn(state, b.pos.room).length > 1) continue;
@@ -689,7 +693,7 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
           a.goal = undefined;
           a.path = [];
           a.route = [];
-          a.nextThink = state.simTime + (urgent ? 0 : rng.int(0, 6000));
+          a.nextThink = state.simTime + (urgent ? 0 : rng.int(0, 20_000));
         }
       }
     }
@@ -702,13 +706,16 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
         a.path = [];
         a.route = [];
       }
-      a.nextThink = state.simTime + rng.int(0, 4000);
+      // 食事・入浴の時間になっても、全員が同時に動き出さない（出発を 0〜20 秒ずらす。2026-11-30）
+      a.nextThink = state.simTime + rng.int(0, 20_000);
     }
     if (a.goal?.kind === 'talk' && a.goal.target) {
       const b = state.actors[a.goal.target];
       if (!b.alive) a.goal = undefined;
       // 相手が受付室に入ったら追いかけない（受付室の中で立ち話をしない）
       else if (b.pos.room === RECEPTION && b.id !== 'hero') a.goal = undefined;
+      // 相手がトイレ・シャワーの個室に入った（扉を閉めて使っている間）は話しかけない（2026-11-30 本人：シャワー中にマイクに話しかけられた）
+      else if (hiddenInCubicle(state, b.id)) a.goal = undefined;
       // 相手が寝に戻り始めたら、別の部屋まで追いかけない（同じ部屋なら短く話して終わる）
       else if (b.pos.room !== a.pos.room && b.goal?.note === 'bed') a.goal = undefined;
       else if (!canEnter(state, id, b.pos.room)) {

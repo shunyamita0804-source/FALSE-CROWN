@@ -92,7 +92,9 @@ describe('差し入れ', () => {
     lifeOf(s).bag.push({ id: 'beer', day: s.day }, { id: 'cake', day: s.day });
     const r = giveItem(s, V, 'beer')!;
     expect(r.taste).toBe('love');
-    expect(friendOf(s, V)).toBe(30 + LIFE.gift.love);
+    // 友好度の深まり方は裏の性格で少し変わる（core/friendship.ts friendRate）
+    expect(r.delta).toBeGreaterThanOrEqual(LIFE.gift.love - 1);
+    expect(friendOf(s, V)).toBe(30 + r.delta);
     expect(giveItem(s, V, 'cake')).toBeNull();
     expect(lifeOf(s).known[V]?.beer).toBe('love');
     setFriend(s, E, 30);
@@ -131,7 +133,7 @@ describe('夜の訪問', () => {
     if (!v.ok) return;
     expect(v.story?.id).toBe('night_kurose_1');
     finishNight(s, C, v.story, false, { friend: 1 });
-    expect(friendOf(s, C)).toBe(55 + LIFE.night.story + 1);
+    expect(friendOf(s, C)).toBeGreaterThanOrEqual(55 + LIFE.night.story);
     expect(nightVerdict(s, C)).toEqual({ ok: false, why: 'done' });
     s.day += 1;
     const v2 = nightVerdict(s, C);
@@ -140,10 +142,22 @@ describe('夜の訪問', () => {
 
   it('夜更かしの人（ヴィクター）は少し低い友好度でも入れてくれる。大好きな物をもらった日はさらに下がる', () => {
     const s = freshState(10);
-    const base = nightNeed(s, C);
-    expect(nightNeed(s, V)).toBeLessThan(base);
+    const v0 = nightNeed(s, V);
+    expect(v0).toBeLessThan(LIFE.nightMin);
     lifeOf(s).gifted[`${s.day}:${V}`] = 'love';
-    expect(nightNeed(s, V)).toBeLessThan(base - LIFE.nightOwlBonus);
+    expect(nightNeed(s, V)).toBe(v0 - LIFE.nightFavBonus);
+  });
+
+  it('裏の性格：情の深い人は入れてくれやすく、疑い深い人は入れてくれにくい', () => {
+    const s = freshState(15);
+    const p = NPC_BY_ID[C].personality;
+    const keep = { ...p };
+    p.warmth = 90; p.suspicion = 10;
+    const warm = nightNeed(s, C);
+    p.warmth = 10; p.suspicion = 90;
+    const cold = nightNeed(s, C);
+    Object.assign(p, keep);
+    expect(warm).toBeLessThan(cold);
   });
 
   it('消灯後、生活棟の主人公は廊下へ出られ、個室の扉を叩ける。夜の訪問を終えた夜は出られない', () => {
@@ -175,7 +189,7 @@ describe('トイレ・シャワーのハプニング', () => {
     const s = freshState(13);
     for (const id of NPC_IDS) setFriend(s, id, 50);
     const e = applyMishap(s, 'toilet_female', E, false, [E]);
-    expect(friendOf(s, E)).toBe(40);
+    expect(friendOf(s, E)).toBeLessThanOrEqual(42);
     expect(e.gossipTo.length).toBeGreaterThan(0);
     for (const g of e.gossipTo) expect(NPC_BY_ID[g].gender).toBe('f');
     const r0 = respectOf(s, 'npc_05_shiraishi');
@@ -185,13 +199,19 @@ describe('トイレ・シャワーのハプニング', () => {
   });
 
   it('シャワーはトイレより重い。謝ると半分ほど戻り、2 回目は戻らない', () => {
+    const t = freshState(14);
+    setFriend(t, C, 50);
+    applyMishap(t, 'toilet_female', C, false, [C]);
     const s = freshState(14);
     setFriend(s, C, 50);
     applyMishap(s, 'shower_female', C, true, [C]);
-    expect(friendOf(s, C)).toBe(38);
+    const low = friendOf(s, C);
+    expect(low).toBeLessThan(friendOf(t, C));
     expect(mishapPending(s, C)).toBe(true);
     sorryMishap(s, C);
-    expect(friendOf(s, C)).toBe(44);
+    const back = friendOf(s, C);
+    expect(back).toBeGreaterThan(low);
+    expect(back).toBeLessThan(50);
     expect(mishapPending(s, C)).toBe(false);
     s.day += 1;
     applyMishap(s, 'toilet_female', C, false, [C]);
