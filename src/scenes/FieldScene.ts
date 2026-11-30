@@ -25,9 +25,12 @@ import { DIRS, actorsIn, collisionOf, drainDoorPasses, facingTile, nearbyAction,
 import { face4, keysVector, type Vec } from '../input/stick';
 import { WALK_LINGER_MS, walkFrame } from '../world/walk';
 import standAlign from '../data/stand_align.json';
+import { reviewIds } from '../dev/review';
 import { RECEPTION, receptionStatus, type ReceptionStatus } from '../world/reception';
 
 const STAND_ALIGN = standAlign as Record<string, Record<string, { x: number; y: number; k: number }>>;
+/** 確認用の素材（dev/review.ts）に替えた人物。STAND_ALIGN は旧の待機画像のための補正なので、替えた人には使わない */
+const REVIEW_IDS = reviewIds();
 
 /** 仮素材テクスチャの解像度倍率（論理 64px/タイル に対して） */
 const TEX = 1.5;
@@ -818,7 +821,7 @@ export class FieldScene extends Phaser.Scene {
         v.sprite.setFrame(row);
         // 待機画像は歩行画像と基準位置（頭部の中心、足元）や大きさが少し違うものがある。
         // 画像は変えず、描画の原点と表示倍率だけを合わせて、歩き出しと停止で位置が動かないようにする。
-        const al = STAND_ALIGN[folder]?.[a.pos.dir];
+        const al = REVIEW_IDS.has(folder) ? undefined : STAND_ALIGN[folder]?.[a.pos.dir];
         if (al) {
           v.sprite.setOrigin(al.x / CHAR_W, al.y / CHAR_H);
           v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * al.k, CHAR_H * CHAR_SCALE * al.k);
