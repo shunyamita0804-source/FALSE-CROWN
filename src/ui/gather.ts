@@ -16,6 +16,7 @@ import { arrivedCount, finishGather, GATHER, heroGoes, heroMayEnter, heroNextDoo
 import { gatherLine, gatherMood, MOOD_EXPR } from '../core/gathertalk';
 import { NPC_BY_ID, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
+import { jobText } from '../i18n/data';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { roomTitle } from '../world/rooms';
 import { moveActor, speedOf } from '../world/sim';
@@ -101,7 +102,7 @@ export function gatherTalk(npc: NpcId): Promise<void> {
       resolve();
     };
     G.heroBusy = true;
-    const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${def.job}`)), h('div', { class: 'dlg-text' }, text));
+    const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${jobText(def.id, def.job)}`)), h('div', { class: 'dlg-text' }, text));
     const menu = h('div', { class: 'talk-menu gather-talk-menu' }, button(t('gather.talkEnd'), close, { kind: 'primary', autofocus: true }));
     const el = h('div', { class: 'overlay clear dlg-screen gather-talk' }, bust(npc, MOOD_EXPR[mood], 'dlg-portrait left'), h('div', { class: 'talk-info hud-box' }, h('span', { class: 'tag where' }, t('gather.talkWhere'))), menu, box);
     document.body.classList.add('talking');

@@ -40,14 +40,19 @@ function radarSvg(rows: { key: string; step: number }[], luckMode: 'stat' | 'rec
   const shape = inShape.length >= 3 ? `<polygon points="${inShape.map(({ r, i }) => pt((R * r.step) / 5, i).map((v) => v.toFixed(1)).join(',')).join(' ')}" class="ab-shape"/>` : '';
   const dots = inShape.map(({ r, i }) => { const [x, y] = pt((R * r.step) / 5, i); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" class="ab-dot"/>`; }).join('');
   const luckDot = rows.map((r, i) => (r.key === 'luck' && luckMode === 'record' && r.step > 0 ? (() => { const [x, y] = pt((R * r.step) / 5, i); return `<rect x="${(x - 4).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="8" height="8" class="ab-luckdot" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})"/>`; })() : '')).join('');
+  // 左右の名前が絵の外で切れないよう、いちばん長い名前に合わせて左右の余白を広げる（英語の Negotiation・Observation など）
+  let pad = 40;
   const labels = rows.map((r, i) => {
     const [x, y] = pt(R + 16, i);
     const anchor = Math.abs(x - cx) < 4 ? 'middle' : x > cx ? 'start' : 'end';
     const name = r.key === 'luck' ? t(luckMode === 'record' ? 'self.luckShort' : 'ability.luck') : t(`ability.${r.key}`);
     const cls = r.key === 'luck' && luckMode === 'record' ? 'ab-label ab-label-luck' : r.step === 0 ? 'ab-label ab-label-none' : 'ab-label';
+    const w = [...name].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2e80 ? 15.5 : 9.2), 0);
+    if (anchor === 'end') pad = Math.max(pad, w - x + 4);
+    else if (anchor === 'start') pad = Math.max(pad, x + w - W + 4);
     return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${anchor}" class="${cls}">${name}</text>`;
   }).join('');
-  return `<svg viewBox="-40 0 ${W + 80} 210" class="ab-radar" role="img" aria-label="${t('ability.title')}">${grid}${axes}${shape}${dots}${luckDot}${labels}</svg>`;
+  return `<svg viewBox="${(-pad).toFixed(0)} 0 ${(W + pad * 2).toFixed(0)} 210" class="ab-radar" role="img" aria-label="${t('ability.title')}">${grid}${axes}${shape}${dots}${luckDot}${labels}</svg>`;
 }
 
 export function abilityBlock(s: GameState, id: NpcId): HTMLElement {

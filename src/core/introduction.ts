@@ -103,7 +103,7 @@ export function introLine(s: GameState, id: CharId, voiceOf: (id: string) => { u
   // 英語などでは、声（日本語）の字幕を訳文にする
   const ja = v?.text ?? fillNames(t.entries[id]?.text ?? `{name:${id}}です。よろしくお願いします。`);
   const text = getLang() === 'ja' ? ja : fillNames(dataText('intro', id, ja));
-  return { id, name: def.name, kana: def.kana, age: def.age, job: def.job, text, voice: v ? { url: v.url, gain: v.gain } : null };
+  return { id, name: def.name, kana: def.kana, age: def.age, job: dataText('intro', `job.${id}`, def.job), text, voice: v ? { url: v.url, gain: v.gain } : null };
 }
 
 /** 声が無い時に字幕を出しておく長さ（ミリ秒） */

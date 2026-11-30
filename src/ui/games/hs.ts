@@ -82,7 +82,25 @@ export function heistBoard(v: HsView, ui: MatchUi, opts: { targets?: Zone[]; cho
     if (opts.onZone && tgt) el.addEventListener('click', () => opts.onZone!(z));
     return el;
   });
-  return h('div', { class: `hs-board${opts.compact ? ' compact' : ''}` }, svg, zones);
+  const board = h('div', { class: `hs-board${opts.compact ? ' compact' : ''}` }, svg, zones);
+  // 人が多い区域は札が縦に伸びる。盤の上下からはみ出して上の帯や下の操作欄に重ならないよう、盤の中へ寄せる
+  requestAnimationFrame(() => requestAnimationFrame(() => clampZones(board)));
+  return board;
+}
+
+function clampZones(board: HTMLElement): void {
+  if (!board.isConnected) return;
+  const b = board.getBoundingClientRect();
+  const k = b.height / (board.clientHeight || 1);
+  if (!k) return;
+  const pad = 4 * k;
+  for (const el of board.querySelectorAll<HTMLElement>('.hs-zone')) {
+    const r = el.getBoundingClientRect();
+    let dy = 0;
+    if (r.top < b.top + pad) dy = b.top + pad - r.top;
+    else if (r.bottom > b.bottom - pad) dy = b.bottom - pad - r.bottom;
+    if (dy) el.style.marginTop = `${dy / k}px`;
+  }
 }
 
 /** 上の帯：手数・搬出数・陣営 */
@@ -93,7 +111,7 @@ function topBar(v: HsView, ui: MatchUi): HTMLElement {
     h('span', { class: 'hs-left' }, t('hs.turnsLeft', { n: Math.max(0, v.turns - v.turn - (v.phase === 'act' ? 0 : 1)) })),
     h('span', { class: `hs-deliv${v.delivered >= HS_CONF.intruderWin ? ' win' : ''}` }, t('hs.delivered', { n: v.delivered, need: HS_CONF.intruderWin, total: LOOT_TOTAL })),
     v.self !== 'spectator' ? h('span', { class: `hs-myside ${v.side[me]}` }, face('hero'), t(`hs.side.${v.side[me]}`)) : null,
-    h('span', { class: 'hs-teams' }, h('span', { class: 'guard' }, t('hs.side.guard'), ' ', String(v.players.filter((p) => v.side[p] === 'guard').length)), ' 対 ', h('span', { class: 'intruder' }, t('hs.side.intruder'), ' ', String(v.players.filter((p) => v.side[p] === 'intruder').length))),
+    h('span', { class: 'hs-teams' }, h('span', { class: 'guard' }, t('hs.side.guard'), ' ', String(v.players.filter((p) => v.side[p] === 'guard').length)), t('hs.vs'), h('span', { class: 'intruder' }, t('hs.side.intruder'), ' ', String(v.players.filter((p) => v.side[p] === 'intruder').length))),
     ui.hallMode ? null : null);
 }
 

@@ -61,7 +61,7 @@ const { chromium, devices } = require('playwright');
   check('紹介の間は時計が進まない', (await st()).left === b.left);
   // 能力チャートは台詞と同時に、台詞の枠の右上（本人の指示 2026-11-30）
   { const rb = await box('.intro-radar'); const cb2 = await box('.intro-card'); const tb2 = await box('.intro-card .intro-text');
-    check('能力チャートが台詞と同時に枠の右上に出る', !!rb && rb.x > cb2.x + cb2.width / 2 && rb.y + rb.height <= cb2.y + 24 && rb.y >= 0 && !!tb2, JSON.stringify([rb, cb2]));
+    check('能力チャートが台詞と同時に枠の右上に出る（台詞の枠にかぶらない）', !!rb && rb.x > cb2.x + cb2.width / 2 && rb.y + rb.height <= cb2.y && rb.y >= 0 && !!tb2, JSON.stringify([rb, cb2]));
     if (out) await page.screenshot({ path: out + '/intro_2b_radar.png' }); }
   // 自動では次へ進まない（押すまで待つ）
   const first = await page.locator('.intro-name b').innerText();
@@ -75,20 +75,22 @@ const { chromium, devices } = require('playwright');
   for (let i = 0; i < 40 && !reacted; i++) {
     if (await page.locator('.intro-card.react').count()) { reacted = ((await page.locator('.intro-tab').innerText()) + ' | ' + (await page.locator('.intro-card .intro-text').innerText())).replace(/\s+/g, ' '); break; }
     if (!(await page.locator('.intro-card.talk').count())) break;
-    const meta = await page.locator('.intro-meta').innerText();
+    const meta = (await page.locator('.intro-meta').count()) ? await page.locator('.intro-meta').innerText() : '';
     if (meta.includes('あなた')) break;
     await page.locator('.intro-card.talk').tap(); await page.waitForTimeout(250);
   }
   check('まわりの反応（知っている・有名だ）が出る', !!reacted, reacted ?? '');
   if (out && reacted) await page.screenshot({ path: out + '/intro_2c_react.png' });
   check('反応の時は能力チャートを出さない', !(await page.locator('.intro-card.react .intro-radar').count()));
+  check('反応に見出し（まわりの反応）を出さない', !(await page.locator('.intro-card.react .intro-meta').count()));
+  check('有名・ちょっと有名の印を出さない', !(await page.locator('.intro-fame').count()));
   // 全員分を送って、主人公（最後）は声なし
   let heroSeen = false;
   let overlapOk = 0;
   for (let i = 0; i < 40; i++) {
     if (!(await page.locator('.intro-name').count())) break;
-    const meta = await page.locator('.intro-meta').innerText();
     if (await page.locator('.intro-card.react').count()) { await page.locator('.intro-card.talk').tap(); await page.waitForTimeout(300); continue; }
+    const meta = await page.locator('.intro-meta').innerText();
     { const [p1, c1, s1, n1, m1] = [await box('.intro-profile .intro-bust'), await box('.intro-card'), await box('.intro-top'), await box('.intro-name'), await box('.intro-meta')];
       const t1 = await box('.intro-card .intro-text');
       const g1 = await box('.intro-tab');

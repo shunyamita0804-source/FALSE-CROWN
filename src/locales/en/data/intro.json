@@ -12,6 +12,17 @@
   "npc_09_asahina": "I'm {name:npc_09_asahina}! I'm a university student. I'm a little nervous, but nice to meet you all!",
   "npc_10_kujo": "{name:npc_10_kujo}. Gambler by trade. Since we're at a tournament, I intend to enjoy myself.",
   "npc_11_kisaragi": "I'm {name:npc_11_kisaragi}. I'm an actress. Heh, I hope this won't be a boring tournament.",
-  "npc_12_kuze": "My name is {name:npc_12_kuze}. I used to teach at a university. A truly fascinating tournament."
+  "npc_12_kuze": "My name is {name:npc_12_kuze}. I used to teach at a university. A truly fascinating tournament.",
+  "job.npc_02_kanzaki": "Mathematician",
+  "job.npc_03_kurose": "Model",
+  "job.npc_04_mido": "Executive",
+  "job.npc_05_shiraishi": "Psychology researcher",
+  "job.npc_06_kiryu": "Pro gamer",
+  "job.npc_07_tachibana": "Comedian",
+  "job.npc_08_dojima": "Ex-detective",
+  "job.npc_09_asahina": "University student",
+  "job.npc_10_kujo": "Gambler",
+  "job.npc_11_kisaragi": "Actress",
+  "job.npc_12_kuze": "Former professor"
  }
 }
