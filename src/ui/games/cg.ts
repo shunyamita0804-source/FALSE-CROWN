@@ -9,6 +9,8 @@ import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { applyGateSocial, gateLine, gateName } from '../../core/day1proto';
 import type { CharId, NpcId } from '../../data/characters';
+import { isTrueAlly } from '../../core/friendship';
+import { shortName } from '../../core/state';
 import { t } from '../../i18n/i18n';
 import { CG_ROUNDS, DEFAULT_GATE, GATES, capOf, durJa, ptsOf, type CgMove, type CgPromise, type CgState, type CgView, type Gate, type RoundConf } from '../../matches/cg';
 import { day12, day12Url, face } from '../art';
@@ -203,6 +205,9 @@ export function renderCg(v: CgView, ui: MatchUi): { main: Child; side: Child } {
   // 相談（ホールのスクリーン）：門を選ぶ。選択は締切まで変えられ、画面を閉じても残る
   // 選んだら：音、札が光る、知らせ（登録したことが分かるように。2026-11-29 実機の指摘）
   const pick = (g: Gate) => {
+    // 真同盟の相手と約束した門から変えない（主人公にも同じ義務。理由を短く伝え、操作は止めない）
+    const sw = swornGate(v);
+    if (sw && sw.gate !== g) { Sound.se('error'); toast(t('ta.lockPick', { name: shortName(G.state!, sw.who), gate: gateName(sw.gate) }), 'bad', 2600); return; }
     L.just = { gate: g, at: Date.now() };
     ui.submit({ t: 'pick', gate: g } satisfies CgMove);
     if ((ui.engine.view(ui.slot.state, 'hero') as CgView).myPick === g) { Sound.se('confirm'); toast(t('cg.pickedToast', { gate: gateName(g) }), 'good', 1800); }
@@ -223,4 +228,17 @@ export function renderCg(v: CgView, ui: MatchUi): { main: Child; side: Child } {
       : player && !v.ready[me] ? h('div', { class: 'row', style: 'justify-content:center' }, button(t('cg.readyBtn'), () => ui.submit({ t: 'ready' } satisfies CgMove), { kind: 'primary' })) : null);
   void (null as unknown as NpcId);
   return { main, side: standings(v, ui) };
+}
+
+/** 主人公がこのラウンドに真同盟の相手と約束した門（2 人とも承諾済み）。無ければ null */
+export function swornGate(v: CgView): { gate: Gate; who: CharId } | null {
+  const s = G.state;
+  if (!s || v.self !== 'hero') return null;
+  for (const pr of v.promises) {
+    if (pr.round !== v.round || !('hero' in pr.terms)) continue;
+    if (pr.from !== 'hero' && pr.replies.hero !== 'yes') continue;
+    const who = (Object.keys(pr.terms) as CharId[]).find((x) => x !== 'hero' && isTrueAlly(s, x) && (x === pr.from || pr.replies[x] === 'yes'));
+    if (who) return { gate: pr.terms.hero, who };
+  }
+  return null;
 }

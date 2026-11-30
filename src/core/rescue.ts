@@ -4,6 +4,7 @@
  * 順位報酬は変わらない。自分には使えない。譲渡も持ち越しもできない。指名された本人は辞退でき、入れ替えられる側は拒否できない。
  * 主人公も NPC も同じ関数で判定する（主人公だけが救われやすい、救われにくい、という分岐は置かない）。
  */
+import { addFriend, FRIEND } from './friendship';
 import { t } from '../i18n/i18n';
 import { homeOf } from '../world/rooms';
 import { PROFILES, type CharId, type NpcId } from '../data/characters';
@@ -172,6 +173,7 @@ export function applyRescue(state: GameState, holder: CharId, target: CharId): C
   r.target = target;
   r.swapped = swapped;
   adjustRel(state, target, holder, { debt: 35, like: 20, trust: 15 });
+  addFriend(state, target, holder, FRIEND.gain.rescue, `rescue:${state.day}`);
   adjustRel(state, holder, target, { like: 6 });
   adjustRel(state, swapped, holder, { hostility: 30, like: -25, wary: 20, trust: -15 });
   adjustRel(state, swapped, target, { like: -8, wary: 6 });

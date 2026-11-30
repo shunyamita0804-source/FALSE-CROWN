@@ -18,6 +18,12 @@ export interface AiCtx {
   memoryLoss: number;
   relation: (other: CharId) => Relation;
   allies: CharId[];
+  /** 真同盟の相手（意図的な嘘・裏切りをしない。core/friendship.ts）。古い呼び出しでは無い */
+  trueAllies?: CharId[];
+  /** その人との友好度（主人公との間だけ。NPC どうしは 40 の中立）。古い呼び出しでは無い */
+  friendship?: (other: CharId) => number;
+  /** その人への尊敬（主人公への尊敬だけ。ほかは 40 の中立） */
+  respect?: (other: CharId) => number;
   nonAggression: CharId[];
   /** 自分が約束した作戦 */
   myPlans: { to: CharId; plan: PlanTerm; reward: number }[];

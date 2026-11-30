@@ -24,16 +24,16 @@ describe('手帳「関係一覧」', () => {
     expect(JSON.stringify(s)).toBe(before);
   });
 
-  it('全員が並び、親密度は推定の段階（未確認は 0）だけを使う', () => {
+  it('全員が並び、見せる指標は友好度（0〜100）。内部の関係値を変えても友好度は動かない', () => {
     const s = freshState(3);
     const rows = relationRows(s);
     expect(rows.map((r) => r.id).sort()).toEqual([...NPC_IDS].sort());
-    expect(rows.every((r) => r.step === 0)).toBe(true);
-    // 内部の関係値を変えても、推定は動かない
+    expect(rows.every((r) => r.friend >= 0 && r.friend < 100)).toBe(true);
+    const before = relationRows(s).find((r) => r.id === K)!.friend;
     adjustRel(s, K, 'hero', { like: 60, trust: 60 });
-    expect(relationRows(s).find((r) => r.id === K)!.step).toBe(0);
     observeAttitude(s, K, 30);
-    expect(relationRows(s).find((r) => r.id === K)!.step).toBe(5);
+    expect(relationRows(s).find((r) => r.id === K)!.friend).toBe(before);
+    s.friend![K] = 99;
     const byStep = relationRows(s, 'step');
     expect(byStep[0].id).toBe(K);
   });

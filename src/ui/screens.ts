@@ -3,6 +3,7 @@
  * ここは表示と入力だけを担当し、勝敗や関係の計算はしない。
  * 手帳には「プレイヤーが知っていること」だけを表示する（NPC の内部値や未発見の情報は出さない）。
  */
+import { announceUnlocks, bothMeters } from './friendui';
 import { usesTiePriority } from '../core/day1proto';
 import { CORE01, EVIDENCE, LETTERS } from '../story/hiddendata';
 import { isPrivateRoom, knockable, roomTitle } from '../world/rooms';
@@ -27,7 +28,6 @@ import { sceneFor } from './scene';
 import { VOICED } from './voiceguides';
 import { announce } from '../audio/announce';
 import { describeDeal } from '../npc/negotiation';
-import { attitudeStep } from '../npc/social';
 import { deleteSave, exportSave, hasSave, importSave, saveMeta } from '../save/save';
 import { canEnter } from '../world/access';
 import { furnitureOf } from '../world/furniture';
@@ -257,6 +257,7 @@ export function hudUpdate(): void {
   if (!s || !hudEls) return;
   const e = hudEls;
   updateNoticeBadge();
+  announceUnlocks();
   e.day.textContent = `DAY ${s.day}`;
   const free = G.inFreePhase();
   const curfew = s.phase === 'curfew';
@@ -304,7 +305,16 @@ export function hudLog(text: string): void {
 
 type Tab = 'status' | 'record' | 'items' | 'relations' | 'people' | 'deals' | 'info' | 'odd' | 'files' | 'history' | 'rules' | 'map' | 'system';
 
-const TAB_ICONS: Record<Tab, string> = { status: 'rank', record: 'rank', items: 'inventory', relations: 'alliance', people: 'participant_list', deals: 'contract', info: 'evidence', odd: 'help', files: 'document', history: 'document', rules: 'help', map: 'map', system: 'settings' };
+
+/**
+ * 手帳は 4 つの欄＋設定の歯車にまとめる（本人の指示 2026-11-30：情報量・文字を減らす。設計案 docs/talk_notebook.md の 4 タブ）。
+ * 欄の中で、さらに小さな切り替え（2〜4 個）で中身を選ぶ。
+ */
+type Group = 'match' | 'people' | 'promise' | 'map' | 'system';
+const GROUP_ICONS: Record<Group, string> = { match: 'rank', people: 'alliance', promise: 'contract', map: 'map', system: 'settings' };
+const groupOf = (tab: Tab): Group => (['status', 'record', 'history', 'rules'].includes(tab) ? 'match' : ['relations', 'people', 'info'].includes(tab) ? 'people' : ['deals', 'items', 'odd', 'files'].includes(tab) ? 'promise' : tab === 'map' ? 'map' : 'system');
+/** 欄ごとに最後に開いていた中身（閉じても次に同じ所を開く） */
+const lastSub: Partial<Record<Group, Tab>> = {};
 
 export function openMenu(initial: Tab = 'status'): void {
   const s = G.state;
@@ -314,24 +324,41 @@ export function openMenu(initial: Tab = 'status'): void {
   let layer: Layer;
   const body = h('div', { class: 'scroll grow' });
   const tabs = h('div', { class: 'tabs' });
+  const subs = h('div', { class: 'nb-subs' });
   const close = () => {
     Sound.se('bookClose');
     closeLayer(layer);
   };
-  const render = () => {
-    clear(tabs);
+  const subTabs = (g: Group): Tab[] => {
     // 「資料」の欄は、裏ルートで何か手に入れてから出す（序盤から匂わせない）
     const hasFiles = isLegacyLayout(s) && Object.values(s.actors.hero.items).some((n) => n > 0);
     // 「気になること」の欄は、裏ゲームの手掛かりか錠に気づいてから出す
     const hasOdd = !isLegacyLayout(s) && hasOddNotes(s);
-    for (const k of ['status', 'record', 'items', 'relations', 'people', 'deals', 'info', ...(hasOdd ? ['odd'] : []), ...(hasFiles ? ['files'] : []), 'history', 'rules', 'map', 'system'] as Tab[]) {
-      tabs.append(h('button', { class: `tab${tab === k ? ' on' : ''}`, type: 'button', onclick: () => { tab = k; Sound.se('page'); render(); } }, icon(TAB_ICONS[k]), t(`menu.${k}`)));
+    switch (g) {
+      case 'match': return ['status', 'record', 'history', 'rules'];
+      case 'people': return ['relations', 'people', 'info'];
+      case 'promise': return ['deals', 'items', ...(hasOdd ? ['odd' as Tab] : []), ...(hasFiles ? ['files' as Tab] : [])];
+      case 'map': return ['map'];
+      case 'system': return ['system'];
     }
+  };
+  const render = () => {
+    clear(tabs);
+    clear(subs);
+    const cur = groupOf(tab);
+    lastSub[cur] = tab;
+    for (const g of ['match', 'people', 'promise', 'map'] as Group[]) {
+      tabs.append(h('button', { class: `tab${cur === g ? ' on' : ''}`, type: 'button', onclick: () => { tab = lastSub[g] ?? subTabs(g)[0]; Sound.se('page'); render(); } }, icon(GROUP_ICONS[g]), t(`nb.g.${g}`)));
+    }
+    tabs.append(h('div', { class: 'spacer' }), h('button', { class: `tab tab-gear${cur === 'system' ? ' on' : ''}`, type: 'button', 'aria-label': t('menu.system'), title: t('menu.system'), onclick: () => { tab = 'system'; Sound.se('page'); render(); } }, icon(GROUP_ICONS.system)));
+    const list = subTabs(cur);
+    if (list.length > 1) for (const k of list) subs.append(h('button', { class: `nb-sub${tab === k ? ' on' : ''}`, type: 'button', 'aria-pressed': String(tab === k), onclick: () => { tab = k; Sound.se('page'); render(); } }, t(`menu.${k}`)));
+    subs.style.display = list.length > 1 ? '' : 'none';
     clear(body);
     append(body, renderTab(s, tab, close, render));
   };
   render();
-  const el = h('div', { class: 'overlay' }, h('div', { class: 'panel book' }, h('div', { class: 'panel-title row' }, icon('notebook'), t('menu.title'), h('div', { class: 'spacer' }), button([icon('close'), t('common.close')], close, { small: true, kind: 'ghost' })), h('div', { class: 'panel-body col', style: 'gap:10px' }, tabs, body)));
+  const el = h('div', { class: 'overlay' }, h('div', { class: 'panel book' }, h('div', { class: 'panel-title row' }, icon('notebook'), t('menu.title'), h('div', { class: 'spacer' }), button([icon('close'), t('common.close')], close, { small: true, kind: 'ghost' })), h('div', { class: 'panel-body col', style: 'gap:10px' }, tabs, subs, body)));
   layer = openLayer(el, { pausesClock: true, onCancel: close, name: 'menu' });
 }
 
@@ -381,10 +408,8 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
           return h('div', { class: 'entry row rel-out', style: 'gap:12px;align-items:center' }, face(id), h('b', null, def.name), h('span', { class: 'tag' }, t('people.out', { day: a.eliminatedDay ?? 0 })), h('div', { class: 'spacer' }), abilityButton(id));
         }
         // 推定の好意：主人公が観測した会話と行動だけから動く（本当の値ではない）
-        const step = attitudeStep(s, id);
-        const gaugeEl = h('div', { class: 'rel-gauge', title: t('people.estimate') }, h('small', null, t('people.estimate')),
-          step === 0 ? h('span', { class: 'dim small' }, t('people.unknown')) : h('span', { class: `rel-steps s${step}` }, [1, 2, 3, 4, 5].map((n) => h('i', { class: n <= step ? 'on' : '' }))),
-          step === 0 ? null : h('small', { class: 'dim' }, t(`people.step${step}`)));
+        // 友好度（数字と横棒。真同盟は紋章）
+        const gaugeEl = h('div', { class: 'rel-gauge' }, bothMeters(s, id));
         // この人物について知っていること：自分で確認した事実と、伝聞や推測を分ける
         const about = Object.entries(hero.knows).map(([k, kn]) => ({ info: s.infos[k], kn })).filter((x) => x.info && x.info.about.includes(id) && x.info.kind !== 'profile' && x.info.kind !== 'result' && x.info.kind !== 'clue');
         const facts = about.filter((x) => x.kn.from === 'self' && x.kn.conf >= 0.9 && !x.info.tags.includes('sighting'));

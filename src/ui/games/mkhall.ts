@@ -156,9 +156,9 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
   };
 
-  const approach = (): NpcId | null => {
+  const approach = (exclude: NpcId[] = []): NpcId | null => {
     for (const id of npcs) {
-      if (!toHero(id).length || (s.actors[id].busyUntil ?? 0) > s.simTime) continue;
+      if (exclude.includes(id) || !toHero(id).length || (s.actors[id].busyUntil ?? 0) > s.simTime) continue;
       if (nearHero(id, 2)) return id;
     }
     return null;
@@ -350,16 +350,17 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 
   return {
     title: () => eng.stage(st()).label,
-    notes: () => {
+    notes: (queued = []) => {
       const v = view();
       const lines: string[] = [];
-      for (const id of npcs) if (toHero(id).length) lines.push(t('hall.mk.coming', { name: shortName(s, id) }));
+      for (const id of npcs) if (toHero(id).length && !queued.includes(id)) lines.push(t('hall.mk.coming', { name: shortName(s, id) }));
       if (room) lines.push(t('strat.goRoom', { room: roomById(room.id)?.name ?? '', names: room.members.map((m) => shortName(s, m)).join('・') }));
       if (!lines.length) lines.push(t('hall.mk.lead', { n: v.cards.length }));
       return lines;
     },
     move,
     approach,
+    wants: (npc) => toHero(npc).length > 0,
     talk,
     opening: (npc, api) => answerOffers(npc, api),
     room: openRoom,
