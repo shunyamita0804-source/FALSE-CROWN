@@ -143,6 +143,8 @@ export interface CgHeard {
   gate: Gate | null | 'secret';
   /** rumor：誰についての話か（from はそれを話した人） */
   about?: CharId;
+  /** 聞いた話の番号（時刻の順に並べるため。聞いた行き先・伝聞だけ） */
+  offer?: number;
   /** 公開後：言った門を本人が選んだか（said・terms だけ） */
   matched?: boolean;
 }
@@ -699,9 +701,9 @@ function viewOf(s: CgState, p: CharId | 'spectator'): CgView {
       // 自分が聞いた行き先の答え
       if (o.kind === 'ask' && o.from === me && o.replies[o.to[0]] !== 'pending' && o.answer !== undefined) {
         const q = o.to[0];
-        heard.push({ round: o.round, from: q, kind: 'said', gate: o.answer, matched: revealed(o.round) && o.answer && o.answer !== 'secret' ? s.history[o.round].picks[q] === o.answer : undefined });
+        heard.push({ round: o.round, from: q, kind: 'said', offer: o.id, gate: o.answer, matched: revealed(o.round) && o.answer && o.answer !== 'secret' ? s.history[o.round].picks[q] === o.answer : undefined });
         // 答えに添えられた伝聞（話した人は q、話の中身は about の行き先。公開後も「言った通りか」は数えない：本人の言葉ではない）
-        if (o.rumor) heard.push({ round: o.round, from: q, kind: 'rumor', gate: o.rumor.gate, about: o.rumor.about });
+        if (o.rumor) heard.push({ round: o.round, from: q, kind: 'rumor', offer: o.id, gate: o.rumor.gate, about: o.rumor.about });
       }
       // 自分に向けて言われた門（勧め）と、提案の中で相手が言った自分の門
       if (o.delivered && o.to.includes(me) && o.kind === 'suggest') heard.push({ round: o.round, from: o.from, kind: 'suggest', gate: o.gate ?? null });

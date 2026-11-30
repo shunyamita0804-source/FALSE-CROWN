@@ -61,6 +61,18 @@ function piecesText(c: InfoCard): string | null {
   return t(dir === 'paid' ? 'info.offerPaid' : 'info.offerGot', { n });
 }
 
+/** 1 人にまとめたカードの門の移り変わり（古い門は薄く打ち消し、最後の門を大きく）。label は各門の出どころ（約束・予定） */
+function gateTrail(c: InfoCard, label: boolean): HTMLElement {
+  const list = c.gates!;
+  const kids: Child[] = [];
+  list.forEach((g, i) => {
+    if (i) kids.push(h('span', { class: 'ci-arrow' }, '→'));
+    const chip = gateChip(g.gate);
+    kids.push(h('span', { class: `ci-step${i < list.length - 1 ? ' old' : list.length > 1 ? ' new' : ''}` }, chip, label ? h('small', { class: 'ci-src' }, t(`info.src.${g.kind}`)) : null));
+  });
+  return h('div', { class: 'ci-row ci-trail' }, kids);
+}
+
 /** カード 1 枚（compact は門を選ぶ画面の短い列用） */
 export function infoCardEl(c: InfoCard, me: CharId, name: (id: CharId) => string, onOpen?: () => void, compact = false): HTMLElement {
   const pc = piecesText(c);
@@ -75,12 +87,21 @@ export function infoCardEl(c: InfoCard, me: CharId, name: (id: CharId) => string
         c.changed ? h('span', { class: 'ci-chg' }, changedIc(), t('info.changed')) : null),
       pc ? h('div', { class: 'ci-row' }, h('span', { class: `ci-pc${c.pieces!.settled ? ' done' : ''}` }, icon('piece_gold', 'ci-ic'), pc)) : null),
   ];
+  if (c.parts && !compact) {
+    // 1 人にまとめたカード：門の移り変わり → 話ごとの状態（種類の絵と状態）→ ピース
+    kids.splice(1, 1, h('div', { class: 'ci-mid' },
+      c.gates!.length ? h('div', { class: 'ci-row' }, gateTrail(c, true), c.myGate ? h('small', { class: 'ci-mine' }, t('info.you', { gate: gateName(c.myGate) })) : null) : null,
+      // あなたが入る依頼（相手の行き先ではない）は、あなたの門として小さく
+      ...c.parts.filter((p) => p.meDoer).map((p) => h('div', { class: 'ci-row' }, h('small', { class: 'ci-medoer' }, t('info.meDoer')), gateChip(p.gate))),
+      h('div', { class: 'ci-row' }, c.parts.map((p) => { const ic = STATUS_ICON[p.status]; return h('span', { class: `ci-st t-${TONE[p.status]}`, title: t(`info.kind.${p.kind}`) }, KIND_ICON[p.kind](), ic ? ic() : null, statusText(p, me)); })),
+      pc ? h('div', { class: 'ci-row' }, h('span', { class: `ci-pc${c.pieces!.settled ? ' done' : ''}` }, icon('piece_gold', 'ci-ic'), pc)) : null));
+  }
   if (compact) {
     kids.splice(1, 1, h('div', { class: 'ci-mid' },
-      h('div', { class: 'ci-row' }, gateChip(c.gate), h('span', { class: `ci-kind k-${c.kind}`, title: t(`info.kind.${c.kind}`) }, KIND_ICON[c.kind]()), c.changed ? h('span', { class: 'ci-chg', title: t('info.changed') }, changedIc()) : null),
+      h('div', { class: 'ci-row' }, c.gates && c.gates.length > 1 ? gateTrail(c, false) : gateChip(c.gates && !c.gates.length ? null : c.gate), h('span', { class: `ci-kind k-${c.kind}`, title: t(`info.kind.${c.kind}`) }, KIND_ICON[c.kind]()), c.changed && !(c.gates && c.gates.length > 1) ? h('span', { class: 'ci-chg', title: t('info.changed') }, changedIc()) : null),
       h('div', { class: 'ci-row' }, h('span', { class: `ci-st t-${TONE[c.status]}` }, st ? st() : null, statusText(c, me)), c.pieces ? h('span', { class: `ci-pc${c.pieces.settled ? ' done' : ''}` }, icon('piece_gold', 'ci-ic'), c.pieces.dir === 'paid' ? `−${c.pieces.n}` : `+${c.pieces.n}`) : null)));
   }
-  const el = h(onOpen ? 'button' : 'div', { class: `ci-card${compact ? ' compact' : ''}${c.changed ? ' chg' : ''} t-${TONE[c.status]}`, type: onOpen ? 'button' : undefined, 'data-kind': c.kind, 'data-status': c.status }, kids);
+  const el = h(onOpen ? 'button' : 'div', { class: `ci-card${compact ? ' compact' : ''}${c.changed ? ' chg' : ''} t-${TONE[c.status]}`, type: onOpen ? 'button' : undefined, 'data-kind': c.kind, 'data-status': c.status, 'data-parts': c.parts ? c.parts.map((p) => p.kind).join(',') : c.kind }, kids);
   if (onOpen) el.addEventListener('click', (e) => { e.stopPropagation(); Sound.se('select'); onOpen(); });
   return el;
 }
@@ -92,7 +113,8 @@ function detailEl(v: CgView, c: InfoCard, name: (id: CharId) => string): HTMLEle
   const rows: Child[] = [];
   const kv = (k: string, val: Child) => rows.push(h('div', { class: 'ci-kv' }, h('small', { class: 'dim' }, k), h('span', null, val)));
   kv(t('info.dKind'), h('span', { class: `ci-kind k-${c.kind}` }, KIND_ICON[c.kind](), t(`info.kind.${c.kind}`)));
-  kv(t('info.dState'), h('span', { class: `ci-st t-${TONE[c.status]}` }, statusText(c, me)));
+  if (c.parts) kv(t('info.dState'), h('span', { class: 'ci-row' }, c.parts.map((p) => h('span', { class: `ci-st t-${TONE[p.status]}` }, KIND_ICON[p.kind](), `${t(`info.src.${p.kind}`)}：${statusText(p, me)}`))));
+  else kv(t('info.dState'), h('span', { class: `ci-st t-${TONE[c.status]}` }, statusText(c, me)));
   kv(t('info.dSource'), c.source === c.who || c.kind === 'promise' || c.kind === 'request' ? (c.source === me ? t('info.dMine') : t('info.dSelf')) : t('info.dFrom', { name: nm(c.source) }));
   kv(t('info.dRound'), t('info.dRoundN', { n: c.round + 1 }));
   const pc = piecesText(c);
@@ -117,7 +139,7 @@ function detailEl(v: CgView, c: InfoCard, name: (id: CharId) => string): HTMLEle
     } else lines.push(h('div', null, t('info.dAdvice', { name: nm(d.from), gate: g })));
   }
   return h('div', { class: 'ci-detail' },
-    h('div', { class: 'ci-dhead' }, face(c.who), h('b', null, t('info.dTitle', { name: name(c.who), n: c.round + 1 })), gateChip(c.gate)),
+    h('div', { class: 'ci-dhead' }, face(c.who), h('b', null, t('info.dTitle', { name: name(c.who), n: c.round + 1 })), c.gates && c.gates.length > 1 ? gateTrail(c, true) : gateChip(c.gate)),
     h('div', { class: 'ci-kvs' }, rows),
     c.changed ? h('div', { class: 'ci-chgnote' }, '⚠ ', t('info.dChanged')) : null,
     h('div', { class: 'ci-lines' }, lines),
@@ -128,12 +150,21 @@ function detailEl(v: CgView, c: InfoCard, name: (id: CharId) => string): HTMLEle
  * 一覧を開く。閉じるまで待つ。view は開いている間も新しくする（話が届いたら増える）。
  * 選んだ門・会話・競技の進みには触らない。
  */
-export function openCgInfo(view: () => CgView, name: (id: CharId) => string, opts: { round?: number } = {}): Promise<void> {
+/** あなたの今の合計点と順位（競技の点。所持ピースとは別） */
+export function myTotalText(v: CgView): string {
+  const r = v.rows.find((x) => x.id === v.self);
+  return r ? t('cg.myTotal', { n: r.total, rank: r.rank }) : '';
+}
+
+export function openCgInfo(view: () => CgView, name: (id: CharId) => string, opts: { round?: number; ranks?: boolean } = {}): Promise<void> {
   return new Promise((resolve) => {
     let layer: Layer;
     let round = opts.round ?? view().round;
+    /** 順位表を出している（本人の指示 2026-11-30：会場を歩いている間も順位と合計点を見られるように） */
+    let ranks = !!opts.ranks;
     let detail: InfoCard | null = null;
     const tabs = h('div', { class: 'ci-tabs' });
+    const totalEl = h('b', { class: 'ci-total' });
     const body = h('div', { class: 'ci-body' });
     const foot = h('div', { class: 'ci-foot' });
     let timer = 0;
@@ -142,15 +173,26 @@ export function openCgInfo(view: () => CgView, name: (id: CharId) => string, opt
     const draw = (force = false) => {
       const v = view();
       lastView = v;
+      totalEl.textContent = myTotalText(v);
       if (round > Math.min(v.round, v.rounds - 1)) round = Math.min(v.round, v.rounds - 1);
       const cards = cgInfoCards(v, round);
-      const k = `${round}|${detail?.key ?? ''}|${JSON.stringify(cards)}|${v.round}`;
+      const k = `${ranks}|${round}|${detail?.key ?? ''}|${JSON.stringify(cards)}|${v.round}|${JSON.stringify(v.rows)}`;
       if (!force && k === key) return;
       key = k;
       clear(tabs);
       const rounds = cgInfoRounds(v);
-      for (const r of [...rounds].reverse()) tabs.append(h('button', { type: 'button', class: `ci-tab${r === round ? ' on' : ''}${r === v.round ? ' now' : ''}`, onclick: () => { Sound.se('select'); round = r; detail = null; draw(true); } }, t('info.tab', { n: r + 1 })));
+      for (const r of [...rounds].reverse()) tabs.append(h('button', { type: 'button', class: `ci-tab${!ranks && r === round ? ' on' : ''}${r === v.round ? ' now' : ''}`, onclick: () => { Sound.se('select'); round = r; ranks = false; detail = null; draw(true); } }, t('info.tab', { n: r + 1 })));
+      tabs.append(h('button', { type: 'button', class: `ci-tab ci-tab-rank${ranks ? ' on' : ''}`, onclick: () => { Sound.se('select'); ranks = true; detail = null; draw(true); } }, t('info.ranks')));
       clear(body);
+      if (ranks) {
+        // 今の順位と合計点（競技の点。同点は優先順位の順）
+        body.append(h('div', { class: 'ci-ranks' }, v.rows.map((r) => h('div', { class: `ci-rankrow${r.id === v.self ? ' me' : ''}` },
+          h('b', { class: 'no' }, String(r.rank)), face(r.id), h('span', { class: 'nm' }, r.id === v.self ? t('info.youName') : name(r.id)),
+          h('b', { class: 'pt' }, t('info.pts', { n: r.total }))))));
+        clear(foot);
+        foot.append(h('div', { class: 'dim small ci-note' }, t('info.ranksNote')), button(t('common.close'), close, { kind: 'primary', autofocus: true }));
+        return;
+      }
       clear(foot);
       if (detail) {
         const c = cards.find((x) => x.key === detail!.key) ?? detail;
@@ -162,7 +204,7 @@ export function openCgInfo(view: () => CgView, name: (id: CharId) => string, opt
       else body.append(h('div', { class: 'ci-grid' }, cards.map((c) => infoCardEl(c, v.self as CharId, name, () => { detail = c; draw(true); }))));
       foot.append(h('div', { class: 'dim small ci-note' }, t('info.note')), button(t('common.close'), close, { kind: 'primary', autofocus: true }));
     };
-    const panel = h('div', { class: 'panel dialog ci-panel' }, h('div', { class: 'ci-head' }, h('div', { class: 'panel-title' }, t('info.title')), tabs), body, foot);
+    const panel = h('div', { class: 'panel dialog ci-panel' }, h('div', { class: 'ci-head' }, h('div', { class: 'panel-title' }, t('info.title')), totalEl, tabs), body, foot);
     layer = openLayer(h('div', { class: 'overlay' }, panel), { pausesClock: false, name: 'choose', onCancel: () => { if (detail) { detail = null; draw(true); } else close(); } });
     draw(true);
     timer = window.setInterval(() => { if (layer.el.isConnected) draw(); else window.clearInterval(timer); }, 500);
