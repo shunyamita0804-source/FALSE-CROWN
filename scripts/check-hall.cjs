@@ -47,7 +47,9 @@ const R = 'main_arena';
     return { layer, seats: f.seats, doors: rooms[R].doors.map((d) => ({ id: d.id, to: d.to, toDoor: d.toDoor, tiles: d.tiles, dir: d.dir })), inspects: rooms[R].inspects, bench: f.props[0], gate: f.gate };
   }, [R]);
   const bg = info.layer.filter((k) => k.includes('maps/'));
-  const hall = info.layer.filter((k) => k.includes('props/hall/'));
+  const hall = info.layer.filter((k) => k.includes('props/hall/') && !k.endsWith('front_wall_foreground'));
+  // 手前の壁・柱・リビング側の扉の前景（2026-11-30 建物担当の納品）。1 枚だけ、人物より上・鉄格子より下
+  check('手前の壁・柱の前景 1 枚（props/hall/front_wall_foreground）', info.layer.filter((k) => k === 'asset:props/hall/front_wall_foreground').length === 1, '');
   // 背景の絵は 1 種類だけ。同じ絵の切り出し 3 枚（監獄棟の門の梁と左右の柱の前景、maps.ts の fore）を足して 4 枚
   check('背景はゲームホールの絵 1 種類だけ（旧競技場の絵は描かない。門の梁・柱の前景は同じ絵の切り出し 3 枚）', bg.length === 4 && new Set(bg).size === 1 && bg[0] === 'asset:maps/1f/game_hall', JSON.stringify(bg));
   check('ベンチの後ろと前、鉄格子の左右の扉の 4 枚だけ', hall.length === 4 && hall.includes('asset:props/hall/bench_rear') && hall.includes('asset:props/hall/bench_foreground') && hall.includes('asset:props/hall/gate_left_open') && hall.includes('asset:props/hall/gate_right_open'), JSON.stringify(hall));
