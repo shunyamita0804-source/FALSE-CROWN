@@ -673,7 +673,8 @@ const ROOMS_SRC: RoomSrc[] = [
       { image: 'props/shower/sign_male_shower', x: 400, y: 112, w: 136, h: 51, depth: 20 },
       { image: 'props/shower/sign_female_shower', x: 756, y: 112, w: 136, h: 51, depth: 20 },
     ],
-    inspects: [],
+    // 生活棟の裏ゲームの手掛かり C（旧の浴室の鏡。浴室を外した時に取り残され、手に入らなくなっていた。2026-11-30 夜にここへ移した）
+    inspects: [{id:'shower_tile',x:16,y:5,text:'右の壁の青緑のタイルが、湯気で白く曇っている。指でなぞったような、左右が逆の文字が浮かんでいる。',event:'h03_mirror',area:[15,5,17,5],layout:'two_wing',mark:[1090,240]}],
     // たまり場：トイレ前室と同じ（納品の待機候補 (290,630)・(1050,630) と、待機禁止の範囲の外の 2 点）
     spots: S([[4,9],[16,9],[10,9],[16,6]]),
   },

@@ -174,7 +174,7 @@
       "lines": [
         {
           "speaker": "narrator",
-          "text": "食堂の席にも余裕ができた。残った顔ぶれは、誰もが手強い。"
+          "text": "リビングの席にも余裕ができた。残った顔ぶれは、誰もが手強い。"
         },
         {
           "speaker": "host_observer",
@@ -697,7 +697,7 @@
       "lines": [
         {
           "speaker": "npc_05_shiraishi",
-          "text": "人が約束を破る瞬間って、意外と静かなのよ。"
+          "text": "人が約束を破る瞬間って、意外と静かなんですよ。"
         }
       ],
       "requiresActiveSpeaker": true,
@@ -713,7 +713,7 @@
       "lines": [
         {
           "speaker": "npc_05_shiraishi",
-          "text": "私の研究対象は裏切り。だからといって、私の言葉が全部嘘とは限らないでしょう？"
+          "text": "私の研究対象は裏切りです。だからといって、私の言葉が全部嘘とは限りませんよね？"
         }
       ],
       "requiresActiveSpeaker": true,
