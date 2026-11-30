@@ -300,9 +300,10 @@ export function hudShow(v: boolean): void {
   const pc = h('span', { class: 'piece' });
   const prompt = h('div', { class: 'prompt', style: 'display:none' });
   const logBox = h('div', { class: 'hud-log' });
-  const skip = button(t('hud.skip'), async () => {
+  const skip = button(h('span', { class: 'hud-skip-l' }, t('hud.skipBtn')), async () => {
     if (await confirmDialog(t('hud.skipTitle'), t('hud.skipText'), { ok: t('hud.skipOk'), cancel: t('common.cancel') })) G.skipFree();
-  }, { small: true, kind: 'ghost' });
+  }, { small: true, kind: 'ghost', cls: 'hud-skip' });
+  skip.setAttribute('aria-label', t('hud.skip'));
   // 移動は画面左下の固定式アナログスティック（倒した方向へ歩く。中央の小さな範囲は反応しない）
   const pad = h('div', { class: 'touch-stick', 'data-stick': '1', 'aria-label': t('hud.stick') }, h('div', { class: 'stick-base' }, h('div', { class: 'stick-knob' })));
   const actBtn = h('button', { type: 'button', 'data-key': 'a' }, h('span', { class: 'act-label' }, ''));

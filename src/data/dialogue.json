@@ -1024,133 +1024,133 @@
       "id": "npc_05_shiraishi.greeting.01",
       "npcId": "npc_05_shiraishi",
       "event": "greeting",
-      "text": "ねえ、今どんなことを考えているの？",
+      "text": "今、どんなことを考えているんですか？",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.greeting.02",
       "npcId": "npc_05_shiraishi",
       "event": "greeting",
-      "text": "面白い人が集まったわね。",
+      "text": "面白い人たちが集まりましたね。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.alliance_offer.01",
       "npcId": "npc_05_shiraishi",
       "event": "alliance_offer",
-      "text": "一緒にいると、お互い得しそうじゃない？",
+      "text": "一緒にいると、お互い得をしそうじゃないですか？",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.alliance_offer.02",
       "npcId": "npc_05_shiraishi",
       "event": "alliance_offer",
-      "text": "私と組んでみる？",
+      "text": "私と組んでみませんか？",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.accept.01",
       "npcId": "npc_05_shiraishi",
       "event": "accept",
-      "text": "うん、その条件ならいいわ。",
+      "text": "ええ、その条件ならいいですよ。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.accept.02",
       "npcId": "npc_05_shiraishi",
       "event": "accept",
-      "text": "楽しみね。よろしく。",
+      "text": "楽しみですね。よろしくお願いします。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.reject_price.01",
       "npcId": "npc_05_shiraishi",
       "event": "reject_price",
-      "text": "もう少し私のことも考えてくれない？",
+      "text": "もう少し、私のことも考えてもらえませんか？",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.reject_price.02",
       "npcId": "npc_05_shiraishi",
       "event": "reject_price",
-      "text": "それだけじゃ、ちょっとね。",
+      "text": "それだけだと、ちょっと……。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.reject_principle.01",
       "npcId": "npc_05_shiraishi",
       "event": "reject_principle",
-      "text": "今は別の考えがあるの。",
+      "text": "今は、別の考えがあるんです。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.reject_principle.02",
       "npcId": "npc_05_shiraishi",
       "event": "reject_principle",
-      "text": "ごめんね、その話には乗れないわ。",
+      "text": "ごめんなさい、その話には乗れません。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.counter.01",
       "npcId": "npc_05_shiraishi",
       "event": "counter",
-      "text": "条件を変えたら考えてあげる。",
+      "text": "条件を変えてくれたら、考えてみます。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.counter.02",
       "npcId": "npc_05_shiraishi",
       "event": "counter",
-      "text": "今回は少しだけ、協力するのはどう？",
+      "text": "今回は少しだけ協力する、というのはどうですか？",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.info_offer.01",
       "npcId": "npc_05_shiraishi",
       "event": "info_offer",
-      "text": "気になる話を聞いたの。知りたい？",
+      "text": "気になる話を聞いたんです。知りたいですか？",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.info_offer.02",
       "npcId": "npc_05_shiraishi",
       "event": "info_offer",
-      "text": "情報の交換って、面白いと思わない？",
+      "text": "情報の交換って、面白いと思いませんか？",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.trust_high.01",
       "npcId": "npc_05_shiraishi",
       "event": "trust_high",
-      "text": "あなたには少し本音を話してもいいかも。",
+      "text": "あなたになら、少し本音を話してもいいかもしれません。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.trust_high.02",
       "npcId": "npc_05_shiraishi",
       "event": "trust_high",
-      "text": "意外と気が合うのね。",
+      "text": "意外と、気が合いますね。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.trust_low.01",
       "npcId": "npc_05_shiraishi",
       "event": "trust_low",
-      "text": "言葉だけでは分からないこともあるのよ。",
+      "text": "言葉だけでは、分からないこともあるんです。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.trust_low.02",
       "npcId": "npc_05_shiraishi",
       "event": "trust_low",
-      "text": "もう少しあなたを観察したいな。",
+      "text": "もう少し、あなたを観察させてください。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.betrayal_observed.01",
       "npcId": "npc_05_shiraishi",
       "event": "betrayal_observed",
-      "text": "そういう選択をするんだね。覚えておくわ。",
+      "text": "そういう選択をするんですね。覚えておきます。",
       "condition": {
         "observedBreach": true
       }
@@ -1159,7 +1159,7 @@
       "id": "npc_05_shiraishi.betrayal_observed.02",
       "npcId": "npc_05_shiraishi",
       "event": "betrayal_observed",
-      "text": "約束とは違ったみたいね。",
+      "text": "約束とは、違ったみたいですね。",
       "condition": {
         "observedBreach": true
       }
@@ -1168,77 +1168,77 @@
       "id": "npc_05_shiraishi.main_win.01",
       "npcId": "npc_05_shiraishi",
       "event": "main_win",
-      "text": "ふふ、予想よりうまくいった。",
+      "text": "ふふ、予想よりうまくいきました。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.main_win.02",
       "npcId": "npc_05_shiraishi",
       "event": "main_win",
-      "text": "みんなの反応が興味深いわ。",
+      "text": "皆さんの反応が、興味深いです。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.main_low.01",
       "npcId": "npc_05_shiraishi",
       "event": "main_low",
-      "text": "ちょっと読み違えたみたい。",
+      "text": "少し、読み違えたみたいです。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.main_low.02",
       "npcId": "npc_05_shiraishi",
       "event": "main_low",
-      "text": "追い込まれた人間って、どう動くのかしら。",
+      "text": "追い込まれた人って、どう動くんでしょうね。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.prison_before.01",
       "npcId": "npc_05_shiraishi",
       "event": "prison_before",
-      "text": "ここだと本音が出やすそうね。",
+      "text": "ここだと、本音が出やすそうですね。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.prison_before.02",
       "npcId": "npc_05_shiraishi",
       "event": "prison_before",
-      "text": "さて、誰がどんな選択をするかな。",
+      "text": "さて、誰がどんな選択をするでしょう。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.prison_survive.01",
       "npcId": "npc_05_shiraishi",
       "event": "prison_survive",
-      "text": "まだ観察を続けられるわ。",
+      "text": "まだ観察を続けられます。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.prison_survive.02",
       "npcId": "npc_05_shiraishi",
       "event": "prison_survive",
-      "text": "私の予想も更新しなくちゃ。",
+      "text": "私の予想も、更新しないといけませんね。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.eliminated.01",
       "npcId": "npc_05_shiraishi",
       "event": "eliminated",
-      "text": "あら、私の番だったのね。",
+      "text": "あら……私の番だったんですね。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.eliminated.02",
       "npcId": "npc_05_shiraishi",
       "event": "eliminated",
-      "text": "楽しかったわ。続きは外から見ているわね。",
+      "text": "楽しかったです。続きは外から見ていますね。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.secret.01",
       "npcId": "npc_05_shiraishi",
       "event": "secret",
-      "text": "私の研究テーマは、人がどんな条件で他人を裏切るかということなの。ここで起きていることは、無関係とは思えない。",
+      "text": "私の研究テーマは、人がどんな条件で他人を裏切るか、なんです。ここで起きていることが、無関係とは思えません。",
       "condition": {
         "secretUnlocked": true
       }
@@ -1247,28 +1247,28 @@
       "id": "npc_05_shiraishi.npc_trade.01",
       "npcId": "npc_05_shiraishi",
       "event": "npc_trade",
-      "text": "あなたはどんな条件なら考えを変えるの？",
+      "text": "あなたは、どんな条件なら考えを変えるんですか？",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.investigate.01",
       "npcId": "npc_05_shiraishi",
       "event": "investigate",
-      "text": "館内を散歩してくるわ。面白いものがあるかも。",
+      "text": "館内を散歩してきます。面白いものがあるかもしれないので。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.loan_request.01",
       "npcId": "npc_05_shiraishi",
       "event": "loan_request",
-      "text": "少し貸してくれたら、助かるんだけどな。",
+      "text": "少し貸してもらえたら、助かるんですけど。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.repay_refused.01",
       "npcId": "npc_05_shiraishi",
       "event": "repay_refused",
-      "text": "約束を忘れたの？ それともわざと？",
+      "text": "約束、忘れたんですか？ それとも、わざとですか？",
       "condition": {
         "paymentOverdueObserved": true
       }
@@ -1277,14 +1277,14 @@
       "id": "npc_05_shiraishi.gift_received.01",
       "npcId": "npc_05_shiraishi",
       "event": "gift_received",
-      "text": "ありがとう。優しいのね。",
+      "text": "ありがとうございます。優しいんですね。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.promise_fulfilled.01",
       "npcId": "npc_05_shiraishi",
       "event": "promise_fulfilled",
-      "text": "ちゃんと守ってくれたんだ。嬉しいな。",
+      "text": "ちゃんと守ってくれたんですね。嬉しいです。",
       "condition": {
         "observedFulfillment": true
       }
@@ -1293,70 +1293,70 @@
       "id": "npc_05_shiraishi.report_received.01",
       "npcId": "npc_05_shiraishi",
       "event": "report_received",
-      "text": "その話、誰から聞いたのか気になるわ。",
+      "text": "その話、誰から聞いたのかが気になります。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.plan_request.01",
       "npcId": "npc_05_shiraishi",
       "event": "plan_request",
-      "text": "どんな作戦を考えてるの？",
+      "text": "どんな作戦を考えているんですか？",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.success_payment.01",
       "npcId": "npc_05_shiraishi",
       "event": "success_payment",
-      "text": "約束した分、渡すね。",
+      "text": "約束した分です。どうぞ。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.day_end.01",
       "npcId": "npc_05_shiraishi",
       "event": "day_end",
-      "text": "今日は面白いことがたくさんあったわ。",
+      "text": "今日は、観察したいことがたくさんありました。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.final_before.01",
       "npcId": "npc_05_shiraishi",
       "event": "final_before",
-      "text": "最後にどんな顔を見せてくれるのかな。",
+      "text": "最後に、どんな顔を見せてくれるんでしょう。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.subgame_invite.01",
       "npcId": "npc_05_shiraishi",
       "event": "subgame_invite",
-      "text": "簡単なゲームで遊んでみない？",
+      "text": "簡単なゲームで、遊んでみませんか？",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.hidden_invite.01",
       "npcId": "npc_05_shiraishi",
       "event": "hidden_invite",
-      "text": "秘密の場所って、気にならない？",
+      "text": "秘密の場所って、気になりませんか？",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.info_uncertain.01",
       "npcId": "npc_05_shiraishi",
       "event": "info_uncertain",
-      "text": "本当かどうかは、まだ分からないけどね。",
+      "text": "本当かどうかは、まだ分かりませんけどね。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.exit.01",
       "npcId": "npc_05_shiraishi",
       "event": "exit",
-      "text": "じゃあ、またね。",
+      "text": "では、また。",
       "condition": {}
     },
     {
       "id": "npc_05_shiraishi.timeout.01",
       "npcId": "npc_05_shiraishi",
       "event": "timeout",
-      "text": "もう時間なの？ 続きは今度。",
+      "text": "もう時間なんですね。続きは、また今度。",
       "condition": {}
     },
     {
@@ -3404,7 +3404,7 @@
       "id": "npc_12_kuze.greeting.02",
       "npcId": "npc_12_kuze",
       "event": "greeting",
-      "text": "今日は何を考えておるのかな。",
+      "text": "今日は何を考えているのかな。",
       "condition": {}
     },
     {
@@ -3432,7 +3432,7 @@
       "id": "npc_12_kuze.accept.02",
       "npcId": "npc_12_kuze",
       "event": "accept",
-      "text": "興味深い提案じゃ。",
+      "text": "実に興味深い提案だね。",
       "condition": {}
     },
     {
@@ -3502,7 +3502,7 @@
       "id": "npc_12_kuze.trust_high.02",
       "npcId": "npc_12_kuze",
       "event": "trust_high",
-      "text": "これまでの振る舞いを見ておったよ。",
+      "text": "これまでの振る舞いを見ていたよ。",
       "condition": {}
     },
     {
@@ -3523,7 +3523,7 @@
       "id": "npc_12_kuze.betrayal_observed.01",
       "npcId": "npc_12_kuze",
       "event": "betrayal_observed",
-      "text": "約束が破られる瞬間にも意味はある。だが信用は別じゃ。",
+      "text": "約束が破られる瞬間にも意味はある。だが、信用は別の話だ。",
       "condition": {
         "observedBreach": true
       }
@@ -3555,14 +3555,14 @@
       "id": "npc_12_kuze.main_low.01",
       "npcId": "npc_12_kuze",
       "event": "main_low",
-      "text": "わしも見誤ることはある。",
+      "text": "私も見誤ることはあるものだね。",
       "condition": {}
     },
     {
       "id": "npc_12_kuze.main_low.02",
       "npcId": "npc_12_kuze",
       "event": "main_low",
-      "text": "地下に何があるのか、気になるところじゃ。",
+      "text": "地下に何があるのか、気になるところだね。",
       "condition": {}
     },
     {
@@ -3583,7 +3583,7 @@
       "id": "npc_12_kuze.prison_survive.01",
       "npcId": "npc_12_kuze",
       "event": "prison_survive",
-      "text": "まだ問いを追う時間があるようじゃ。",
+      "text": "まだ問いを追う時間があるようだね。",
       "condition": {}
     },
     {
@@ -3597,21 +3597,21 @@
       "id": "npc_12_kuze.eliminated.01",
       "npcId": "npc_12_kuze",
       "event": "eliminated",
-      "text": "わしはここまでじゃな。よい勝負だった。",
+      "text": "私はここまでのようだ。よい勝負だった。",
       "condition": {}
     },
     {
       "id": "npc_12_kuze.eliminated.02",
       "npcId": "npc_12_kuze",
       "event": "eliminated",
-      "text": "君たちの勝負、楽しみに見ておるよ。",
+      "text": "君たちの勝負、楽しみに見ているよ。",
       "condition": {}
     },
     {
       "id": "npc_12_kuze.secret.01",
       "npcId": "npc_12_kuze",
       "event": "secret",
-      "text": "CROWN計画の立ち上げには、わしも携わった。今の形が当初の目的と同じとは限らん。",
+      "text": "CROWN計画の立ち上げには、私も携わった。今の形が当初の目的と同じとは限らないがね。",
       "condition": {
         "secretUnlocked": true
       }
@@ -3657,7 +3657,7 @@
       "id": "npc_12_kuze.promise_fulfilled.01",
       "npcId": "npc_12_kuze",
       "event": "promise_fulfilled",
-      "text": "言葉と行動が一致する。よいことじゃ。",
+      "text": "言葉と行動が一致している。よいことだ。",
       "condition": {
         "observedFulfillment": true
       }
@@ -3680,7 +3680,7 @@
       "id": "npc_12_kuze.success_payment.01",
       "npcId": "npc_12_kuze",
       "event": "success_payment",
-      "text": "約束は果たすものじゃ。受け取ってくれ。",
+      "text": "約束は果たすものだよ。受け取ってくれたまえ。",
       "condition": {}
     },
     {
@@ -3708,14 +3708,14 @@
       "id": "npc_12_kuze.hidden_invite.01",
       "npcId": "npc_12_kuze",
       "event": "hidden_invite",
-      "text": "隠された問いには、隠された意図があるものじゃ。",
+      "text": "隠された問いには、隠された意図があるものだよ。",
       "condition": {}
     },
     {
       "id": "npc_12_kuze.info_uncertain.01",
       "npcId": "npc_12_kuze",
       "event": "info_uncertain",
-      "text": "まだ仮説として扱うべきじゃろう。",
+      "text": "まだ仮説として扱うべきだろうね。",
       "condition": {}
     },
     {
@@ -3729,7 +3729,7 @@
       "id": "npc_12_kuze.timeout.01",
       "npcId": "npc_12_kuze",
       "event": "timeout",
-      "text": "時間は有限じゃ。続きは後で。",
+      "text": "時間は有限だ。続きは後にしよう。",
       "condition": {}
     }
   ]
