@@ -396,7 +396,7 @@ const ROOMS_SRC: RoomSrc[] = [
     walk: [[1,4,22,14],[11,2,12,3],[11,15,12,15]],
     block: [[3,4,6,5],[1,4,2,4],[17,4,21,5],[22,4,22,4],[3,7,6,9],[17,7,21,9],[4,11,7,12],[5,13,6,13],[10,11,13,12],[17,11,19,12],[2,13,3,13],[1,12,1,13],[20,13,21,13],[22,12,22,13],[9,14,10,14],[13,14,14,14]],
     doors: [D('to_hall','down',11,15,2,'dining','to_game','open','リビング')],
-    inspects: [{id:'game_obs_closed',x:11,y:3,text:'奥の扉は閉ざされている。この先は使われていないようだ。'},{id:'game_sub',x:7,y:8,text:'盤と駒が揃った卓。誰かと対局できそうだ。',event:'sub_games',area:[3,7,6,9],glow:'game_table_l'},{id:'game_sub_r',x:16,y:8,text:'盤と駒が揃った卓。誰かと対局できそうだ。',event:'sub_games',area:[17,7,20,9],glow:'game_table_r'},{id:'game_shelf',x:8,y:4,text:'棚には各国のボードゲーム。一つだけ、王冠の刻印がある箱が空だった。',event:'game_box'}],
+    inspects: [{id:'game_obs_closed',x:11,y:3,mark:[768,120],text:'奥の扉は閉ざされている。この先は使われていないようだ。'},{id:'game_sub',x:7,y:8,text:'盤と駒が揃った卓。誰かと対局できそうだ。',event:'sub_games',area:[3,7,6,9],glow:'game_table_l'},{id:'game_sub_r',x:16,y:8,text:'盤と駒が揃った卓。誰かと対局できそうだ。',event:'sub_games',area:[17,7,20,9],glow:'game_table_r'},{id:'game_shelf',x:8,y:4,mark:[500,110],text:'棚には各国のボードゲーム。一つだけ、王冠の刻印がある箱が空だった。',event:'game_box'}],
     spots: S([[12,8],[9,9],[15,9],[8,6],[15,6]]),
   },
   {
@@ -489,7 +489,7 @@ const ROOMS_SRC: RoomSrc[] = [
       {id:'living_monitor',x:42,y:6,text:'',event:'living_monitor',area:[35,1,49,5]},
       {id:'dining_buffet',x:13,y:6,text:'配膳台には温かい料理が並ぶ。好きな時間に食べられるようだ。奥は厨房で、台の向こうへは入れない。',event:'dining_meal',area:[9,4,27,5]},
       // 生活棟の裏ゲームの錠は、談話室・書斎の完成素材（2026-11-29）で書斎の左の壁の隠し本棚へ移した。ここはふつうの本棚
-      {id:'living_bookcase',x:31,y:6,text:'壁際の本棚。小説や画集が並んでいる。',area:[30,1,32,5]},
+      {id:'living_bookcase',x:31,y:6,mark:[2010,140],text:'壁際の本棚。小説や画集が並んでいる。',area:[30,1,32,5]},
       {id:'living_score',x:56,y:9,text:'読書席の丸机に、短い楽譜が一枚置いてある。',event:'bg_live_b',area:[56,6,57,8],layout:'two_wing'},
     ],
     // たまり場（扉の前・予約通路・入口の前を避ける。納品の reserved_clear_corridors と apron の外）
@@ -774,10 +774,10 @@ const ROOMS_SRC: RoomSrc[] = [
       D('to_prison','down',51,17,5,'prison_cells','to_hall','iron','監獄棟'),
     ],
     inspects: [
-      {id:'arena_screen',x:18,y:5,text:'壇の後ろの大型スクリーン。競技中は、相場や盤面がここに映る。',event:'arena_screen',area:[10,1,26,4]},
+      {id:'arena_screen',x:18,y:5,mark:[1171,200],text:'壇の後ろの大型スクリーン。競技中は、相場や盤面がここに映る。',event:'arena_screen',area:[10,1,26,4]},
       // 審判台は建物 ゲームホール v2（2026-11-30）で壇の左端に部品として置いた（マス 8〜10 × 5 は台でふさがる）。台の前（縦 6）から調べる
       {id:'arena_judge',x:9,y:6,text:'審判台。進行役のオブザーバーがここに立つ。台の裏に小さな鍵穴がある。',event:'arena_judge',area:[8,3,10,5]},
-      {id:'hall_gate',x:53,y:13,text:'',event:'hall_gate',area:[51,15,56,17]},
+      {id:'hall_gate',x:53,y:13,mark:[3420,990],text:'',event:'hall_gate',area:[51,15,56,17]},
       // クラウン・ハイスト（試作）の模型卓と操作卓（競技の時だけ置く家具。data/match_furniture.json）。競技中だけ調べられる
       {id:'hs_model',x:28,y:12,text:'',event:'hs_board',area:[26,9,30,11],showIf:'hsLive'},
       {id:'hs_console',x:32,y:10,text:'',event:'hs_board',area:[31,8,33,9],showIf:'hsLive'},
@@ -838,7 +838,7 @@ const ROOMS_SRC: RoomSrc[] = [
     ],
     inspects: [
       {id:'cells_wash',x:16,y:22,text:'配膳台の端に、タオルと水差しが置いてある。ここで顔を洗い、身支度を整えるらしい。',event:'bg_prison_c',area:[11,20,19,21]},
-      {id:'cells_plate',x:21,y:25,text:'出口と出口の間の壁に、鉄の銘板がはめ込まれている。',event:'bg_prison_lock',layout:'two_wing',area:[20,26,22,26]},
+      {id:'cells_plate',x:21,y:25,mark:[1376,1690],text:'出口と出口の間の壁に、鉄の銘板がはめ込まれている。',event:'bg_prison_lock',layout:'two_wing',area:[20,26,22,26]},
       {id:'cells_wall',x:4,y:25,text:'通路脇の石壁に、数字の列が浅く刻まれている。過去の参加者の落書きらしい。',event:'h04_wall',area:[3,26,5,26]},
     ],
     spots: S([[13,11],[20,11],[24,13],[10,16],[23,17],[30,17],[14,19],[22,23]]),
@@ -971,6 +971,34 @@ const ROOMS_LIST: RoomDef[] = ROOMS_SRC.map((r) => ({ ...r, props: r.props ?? []
 export function inspectsOf(room: RoomDef, flags: Record<string, unknown>): InspectDef[] {
   const legacy = flags.hiddenLayout === 'legacy';
   return room.inspects.filter((i) => (!i.layout || (i.layout === 'legacy') === legacy) && (!i.showIf || !!flags[i.showIf]));
+}
+
+/**
+ * 「調べる」の光る目印の位置（ピクセル）。目印は調べる物の絵に重ねる（2026-11-30 本人の指摘：床に置かれて見えた）。
+ * 1. mark があればそこ
+ * 2. area（家具ごと調べられる範囲）に重なる家具の部品があれば、いちばん大きく重なる部品の上寄りの中央
+ * 3. 部品が無ければ area の中央（壁の物は壁の上）
+ * 4. どれも無ければ、立つマスから奥（上）へ 1 マスの所
+ */
+export function inspectMark(room: RoomDef, ins: InspectDef): [number, number] {
+  if (ins.mark) return ins.mark;
+  if (ins.area) {
+    const [ax0, ay0, ax1, ay1] = ins.area;
+    const r = [ax0 * 64, ay0 * 64, (ax1 + 1) * 64, (ay1 + 1) * 64];
+    let best: { x: number; y: number; w: number; h: number } | null = null;
+    let bestA = 0;
+    for (const p of furnitureOf(room.id)?.props ?? []) {
+      if (p.blend || p.door || /shadow|glow|light|_fg$|foreground|rug|carpet/.test(p.id)) continue;
+      const ow = Math.min(r[2], p.x + p.w) - Math.max(r[0], p.x);
+      const oh = Math.min(r[3], p.y + p.h) - Math.max(r[1], p.y);
+      if (ow <= 0 || oh <= 0) continue;
+      const a = ow * oh;
+      if (a > bestA) { bestA = a; best = p; }
+    }
+    if (best) return [Math.round(best.x + best.w / 2), Math.round(best.y + best.h * 0.35)];
+    return [Math.round((r[0] + r[2]) / 2), Math.round((r[1] + r[3]) / 2)];
+  }
+  return [Math.round((ins.x + 0.5) * 64), Math.round((ins.y - 0.5) * 64)];
 }
 
 // 部屋の名前は言語に合わせて引く（日本語の名前がキー。訳が無ければ日本語）

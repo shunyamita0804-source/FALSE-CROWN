@@ -90,6 +90,7 @@ class AudioManager {
     document.addEventListener('visibilitychange', () => (document.hidden ? this.suspend() : this.resume()));
     window.addEventListener('pagehide', () => this.suspend());
     window.addEventListener('pageshow', () => this.resume());
+    window.setInterval(() => this.kick(), 2000);
   }
 
   private unlock(): void {
@@ -120,6 +121,8 @@ class AudioManager {
       this.voiceGain.connect(lim).connect(this.ctx.destination);
     }
     if (this.ctx.state !== 'running' && !this.suspended) void this.ctx.resume().catch(() => undefined);
+    // 鳴っているはずの曲が止まっていたら（iOS の割り込み・自動再生の拒否など）、触った時に鳴らし直す
+    this.kick();
     if (!this.unlocked) {
       this.unlocked = true;
       const w = this.wanted;
@@ -128,6 +131,18 @@ class AudioManager {
         this.bgm(w);
       }
     }
+  }
+
+  /**
+   * 鳴っているはずの BGM が止まっていたら鳴らし直す（2026-11-30 本人の実機：リビングで曲が鳴っていなかった）。
+   * iOS では、画面収録の開始・通知・電話などの割り込みで、ページが隠れないまま AudioContext が interrupted になったり、
+   * 曲の要素が止まったりする。visibilitychange が来ないので戻らない。触った時と 2 秒ごとに見て、戻す
+   */
+  private kick(): void {
+    if (!this.ctx || this.suspended || document.hidden) return;
+    if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined);
+    const c = this.current;
+    if (c && c.el.paused && !c.el.ended && c.el.src) void c.el.play().catch(() => undefined);
   }
 
   /** アプリ中断：BGM と効果音を止める */
@@ -169,7 +184,11 @@ class AudioManager {
       return;
     }
     this.wanted = id;
-    if (this.current?.id === id && !this.current.el.ended) return;
+    if (this.current?.id === id && !this.current.el.ended) {
+      // 同じ曲のまま止まっていた時は、続きから鳴らし直す
+      this.kick();
+      return;
+    }
     const ctx = this.ctx;
     const now = ctx.currentTime;
     const old = this.current;
