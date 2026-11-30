@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>裏の性格 編集</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;800&family=Zen+Old+Mincho:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 舞台裏の調整卓。静かで、数字がはっきり読める
+   IDEA: 王冠の大会の「参加者ファイル」。一人ずつ綴じた調書に、目盛りを刻む
+   PICTURE: 選んだ人物の調書（名前・職業・性格の要約の札）と、目盛りのバーそのもの
+   COLOUR and TYPE: 夜の深い藍に金の目盛り、警告色に赤。見出しは明朝、本文は Noto Sans JP
+   LAYOUT: 上に人物の札（横スクロール）、下に項目のバー。スマホ一列、広い画面は二列 */
+:root{color-scheme:dark;--bg:#12111a;--card:#1c1a26;--line:#2e2b3d;--ink:#f1ede4;--mute:#a39fb2;--gold:#d8b25a;--gold2:#8a6d2c;--red:#e0645c;--blue:#6ea8e8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+header{padding:20px max(4vw,14px) 8px}
+h1{font:700 28px/1.1 "Zen Old Mincho",serif;margin:0 0 4px;color:var(--gold);text-wrap:balance}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.who{display:flex;gap:8px;overflow-x:auto;padding:12px max(4vw,14px);scroll-snap-type:x mandatory;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+.who button{flex:none;scroll-snap-align:start;min-height:44px;padding:6px 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Noto Sans JP",sans-serif;position:relative}
+.who button[aria-pressed=true]{background:var(--gold);color:#1a1408;border-color:var(--gold)}
+.who button.ch::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red)}
+main{padding:12px max(4vw,14px);max-width:1100px;margin:0 auto}
+.file{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:8px;margin-bottom:14px}
+.file .nm{font:700 26px/1.1 "Zen Old Mincho",serif}
+.file .job{color:var(--mute);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;padding:3px 10px;border-radius:12px;background:#2a2638;color:var(--ink)}
+.tag.g{background:#3a3016;color:#f3d991}.tag.r{background:#3b1f22;color:#f4a9a3}.tag.b{background:#1c2c40;color:#a9cdf4}
+.grp{margin:18px 0 6px;font:700 15px "Noto Sans JP",sans-serif;color:var(--gold)}
+.grid{display:grid;gap:10px}
+@media(min-width:820px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.tr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tr.ch{border-color:var(--gold2)}
+.top{display:flex;align-items:center;gap:10px}
+.lab{font-weight:700;flex:1}
+.def{font-size:13px;color:var(--mute);white-space:nowrap}
+.num{width:64px;height:44px;font:800 20px "Noto Sans JP",sans-serif;text-align:center;background:#12111a;color:var(--gold);border:1px solid var(--line);border-radius:10px}
+.num:focus-visible,button:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.st{width:44px;height:44px;flex:none;border-radius:10px;border:1px solid var(--line);background:#24212f;color:var(--ink);font:700 20px sans-serif}
+input[type=range]{flex:1;height:44px;accent-color:var(--gold);background:transparent}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding:0 52px}
+.help{font-size:13px;color:var(--mute);margin:6px 0 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0d0c13ee;border-top:1px solid var(--line);padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;z-index:9}
+.bar button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#24212f;color:var(--ink);font:700 15px "Noto Sans JP",sans-serif}
+.bar .save{background:var(--gold);color:#1a1408;border-color:var(--gold)}
+.msg{flex:1;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+details{margin:22px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+textarea{width:100%;min-height:160px;background:#12111a;color:var(--ink);border:1px solid var(--line);border-radius:10px;font:13px/1.4 ui-monospace,monospace;padding:10px}
+.dlg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.dlg.on{display:flex}
+.dlg>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:420px;width:100%}
+.dlg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.dlg button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#24212f;color:var(--ink);font:700 15px sans-serif}
+.dlg .ok{background:var(--red);border-color:var(--red)}
+</style>
+</head>
+<body>
+<header>
+  <h1>裏の性格の調整</h1>
+  <p class="sub">プレイヤーには見せない性格です。1〜10 で、スライダー・±・数字の入力のどれでも変えられます。「保存」でClaudeが読めるようになります。</p>
+</header>
+<nav class="who" id="who" aria-label="人物"></nav>
+<main>
+  <section class="file" id="file"></section>
+  <div id="traits"></div>
+  <details>
+    <summary>まとめて見る・JSON（保存できない時の予備）</summary>
+    <p class="help">保存ボタンが使えない時は、下の「コピー」を押して、そのままチャットに貼ってください。貼り付けて「読み込む」こともできます。</p>
+    <textarea id="json" spellcheck="false"></textarea>
+    <div class="row"><button class="st" style="width:auto;padding:0 14px" id="copy">コピー</button><button class="st" style="width:auto;padding:0 14px" id="load">読み込む</button></div>
+  </details>
+</main>
+<div class="bar">
+  <button id="reset">この人を初期値に</button>
+  <span class="msg" id="msg">読み込み中…</span>
+  <button class="save" id="save">保存</button>
+</div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true"><div><p id="dlgText"></p><div class="acts"><button id="dlgNo">やめる</button><button class="ok" id="dlgOk">戻す</button></div></div></div>
+<script>
+{
+const DATA = __DATA__;
+const TR = DATA.traits, PEOPLE = DATA.people, DEF = DATA.defaults;
+const clone = (o) => JSON.parse(JSON.stringify(o));
+let vals = clone(DEF);
+let cur = PEOPLE[0].id;
+let dirty = false, db = null, saving = false;
+const $ = (id) => document.getElementById(id);
+const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const clamp = (v) => Math.max(1, Math.min(10, Math.round(Number(v) || 1)));
+
+function tags(v) {
+  const t = [];
+  if (v.honesty >= 9 && v.promise >= 8) t.push(['g', '原則の人：初日から嘘をつかず、約束を破らない']);
+  else if (v.honesty >= 7) t.push(['g', '基本は正直']);
+  if (v.scheming >= 7) t.push(['r', '嘘・二股・誘導を使う']);
+  if (v.rational >= 8) t.push(['b', '損得で動く：得なら従い、損なら切る']);
+  if (v.warmth >= 8) t.push(['g', '情に厚い：仲が深まると裏切らない・仲良くなるのが早い']);
+  if (v.suspicion >= 8) t.push(['b', '疑い深い：話より行動で信用する']);
+  if (v.pride >= 8) t.push(['b', '一目置かれたい：自分から大きな作戦を持ちかける']);
+  if (v.initiative >= 8) t.push(['b', '自分から話を持ちかける']);
+  if (v.greed >= 8) t.push(['r', 'ピースで動く']);
+  if (v.promise <= 3) t.push(['r', '約束が軽い']);
+  return t;
+}
+
+function renderWho() {
+  $('who').innerHTML = PEOPLE.map((p) => {
+    const ch = TR.some((t) => vals[p.id][t.key] !== DEF[p.id][t.key]);
+    return `<button type="button" data-id="${esc(p.id)}" aria-pressed="${p.id === cur}" class="${ch ? 'ch' : ''}">${esc(p.name)}</button>`;
+  }).join('');
+}
+
+function renderFile() {
+  const p = PEOPLE.find((x) => x.id === cur);
+  $('file').innerHTML = `<div class="nm">${esc(p.name)}</div><div class="job">${esc(p.job)}・${esc(p.profile)}</div><div class="tags">${tags(vals[cur]).map(([c, s]) => `<span class="tag ${c}">${esc(s)}</span>`).join('') || '<span class="tag">目立つ癖はない（ふつう）</span>'}</div>`;
+}
+
+function renderTraits() {
+  const groups = [...new Set(TR.map((t) => t.group))];
+  $('traits').innerHTML = groups.map((g) => `<div class="grp">${esc(g)}</div><div class="grid">${TR.filter((t) => t.group === g).map((t) => {
+    const v = vals[cur][t.key], d = DEF[cur][t.key];
+    return `<div class="tr ${v !== d ? 'ch' : ''}" data-k="${t.key}">
+      <div class="top"><span class="lab">${esc(t.label)}</span><span class="def">${v !== d ? `初期 ${d}` : ''}</span><input class="num" type="number" inputmode="numeric" min="1" max="10" value="${v}" aria-label="${esc(t.label)}"></div>
+      <div class="row"><button type="button" class="st" data-d="-1" aria-label="下げる">−</button><input type="range" min="1" max="10" step="1" value="${v}" aria-label="${esc(t.label)}"><button type="button" class="st" data-d="1" aria-label="上げる">＋</button></div>
+      <p class="help">${esc(t.help)}</p></div>`;
+  }).join('')}</div>`).join('');
+}
+
+function setVal(k, v) {
+  v = clamp(v);
+  if (vals[cur][k] === v) return;
+  vals[cur][k] = v;
+  dirty = true;
+  const box = document.querySelector(`.tr[data-k="${k}"]`);
+  if (box) {
+    box.querySelector('.num').value = v;
+    box.querySelector('input[type=range]').value = v;
+    box.classList.toggle('ch', v !== DEF[cur][k]);
+    box.querySelector('.def').textContent = v !== DEF[cur][k] ? `初期 ${DEF[cur][k]}` : '';
+  }
+  renderFile(); renderWho(); syncJson();
+  msg('未保存の変更があります');
+}
+
+function exportObj() {
+  return { version: 1, editedAt: new Date().toISOString(), characters: vals };
+}
+function syncJson() { $('json').value = JSON.stringify(exportObj(), null, 1); }
+function msg(s) { $('msg').textContent = s; }
+function all() { renderWho(); renderFile(); renderTraits(); syncJson(); }
+
+$('who').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-id]');
+  if (!b) return;
+  cur = b.dataset.id;
+  all();
+  window.scrollTo({ top: 0 });
+});
+$('traits').addEventListener('input', (e) => {
+  const box = e.target.closest('.tr');
+  if (!box) return;
+  if (e.target.type === 'range') setVal(box.dataset.k, e.target.value);
+});
+$('traits').addEventListener('change', (e) => {
+  const box = e.target.closest('.tr');
+  if (box && e.target.classList.contains('num')) setVal(box.dataset.k, e.target.value);
+});
+$('traits').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-d]');
+  if (!b) return;
+  const k = b.closest('.tr').dataset.k;
+  setVal(k, vals[cur][k] + Number(b.dataset.d));
+});
+
+let dlgFn = null;
+function ask(text, fn) { $('dlgText').textContent = text; dlgFn = fn; $('dlg').classList.add('on'); }
+$('dlgNo').onclick = () => $('dlg').classList.remove('on');
+$('dlgOk').onclick = () => { $('dlg').classList.remove('on'); dlgFn && dlgFn(); };
+$('reset').onclick = () => {
+  const p = PEOPLE.find((x) => x.id === cur);
+  ask(`${p.name}の値を初期値に戻しますか？（保存するまで確定しません）`, () => { vals[cur] = clone(DEF[cur]); dirty = true; all(); msg('未保存の変更があります'); });
+};
+$('copy').onclick = async () => {
+  syncJson();
+  try { await navigator.clipboard.writeText($('json').value); msg('コピーしました。チャットに貼ってください'); }
+  catch { $('json').select(); msg('自動でコピーできませんでした。選択した文字をコピーしてください'); }
+};
+$('load').onclick = () => {
+  try {
+    const o = JSON.parse($('json').value);
+    const c = o.characters || o;
+    for (const p of PEOPLE) if (c[p.id]) for (const t of TR) if (c[p.id][t.key] !== undefined) vals[p.id][t.key] = clamp(c[p.id][t.key]);
+    dirty = true; all(); msg('読み込みました（未保存）');
+  } catch { msg('JSON を読めませんでした'); }
+};
+
+async function save() {
+  if (!db) { msg('保存できない環境です。JSON をコピーして送ってください'); return; }
+  if (saving) return;
+  saving = true; msg('保存中…');
+  try {
+    await db.doc('hidden/current').set(exportObj());
+    dirty = false; msg('保存しました。Claude に「保存した」と伝えてください');
+  } catch (e) { msg('保存に失敗しました。JSON をコピーして送ってください'); }
+  saving = false;
+}
+$('save').onclick = save;
+window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+all();
+msg('初期値を表示中');
+(async () => {
+  try {
+    db = await (window.claude && window.claude.use ? window.claude.use('db') : null);
+  } catch { db = null; }
+  if (!db) { msg('保存は使えません（JSON のコピーで送れます）'); return; }
+  const timer = setTimeout(() => msg('保存済みの値を読めませんでした（初期値を表示中）'), 10000);
+  try {
+    const snap = await db.doc('hidden/current').get();
+    clearTimeout(timer);
+    const d = snap && (typeof snap.data === 'function' ? snap.data() : snap.data ?? snap);
+    if (d && d.characters && !dirty) {
+      for (const p of PEOPLE) if (d.characters[p.id]) for (const t of TR) if (d.characters[p.id][t.key] !== undefined) vals[p.id][t.key] = clamp(d.characters[p.id][t.key]);
+      all();
+      msg('保存済みの値を表示中' + (d.editedAt ? `（${new Date(d.editedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}）` : ''));
+    } else if (!dirty) msg('ゲームに入っている初期値を表示中');
+  } catch { clearTimeout(timer); msg('保存済みの値を読めませんでした（初期値を表示中）'); }
+})();
+}
+</script>
+</body>
+</html>

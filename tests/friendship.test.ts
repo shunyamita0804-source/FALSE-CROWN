@@ -2,7 +2,7 @@
  * 友好度・真同盟（本人承認の仕様 2026-11-30）の受入確認のうち、自動で確かめられるもの。
  */
 import { describe, expect, it } from 'vitest';
-import { addFriend, bandOf, canTrueAlly, daily, drainFriendUnlocks, formTrueAlliance, FRIEND, friendOf, initFriendship, isTrueAlly } from '../src/core/friendship';
+import { addFriend, friendRate, bandOf, canTrueAlly, daily, drainFriendUnlocks, formTrueAlliance, FRIEND, friendOf, initFriendship, isTrueAlly } from '../src/core/friendship';
 import { addInfo, adjustRel, learn, rngOf } from '../src/core/state';
 import { buildCtx, newSlot } from '../src/core/runner';
 import { ALL_IDS, NPC_IDS } from '../src/data/characters';
@@ -15,6 +15,8 @@ import { freshState } from './helpers';
 
 const K = 'npc_02_kanzaki';
 const M = 'npc_04_mido';
+/** 裏の性格で倍率のかかった増減（friendRate。2026-11-30） */
+const scaled = (key: string, d: number) => Math.round(d * friendRate(K, key, d)) || Math.sign(d);
 
 function memStore() {
   const m = new Map<string, string>();
@@ -22,6 +24,19 @@ function memStore() {
 }
 
 describe('友好度', () => {
+  it('裏の性格で深まり方が違う：情が深く疑わない人は話で早く、疑い深い人は話で遅く行動で深まる。0 にはならない', () => {
+    const E = 'npc_09_asahina';
+    expect(friendRate(E, 'talk:d1', 2)).toBeGreaterThan(1.2);
+    expect(friendRate(K, 'talk:d1', 2)).toBeLessThan(0.85);
+    expect(friendRate(K, 'talk:d1', 2)).toBeGreaterThan(0.5);
+    expect(friendRate(K, 'kept:x', 6)).toBeGreaterThan(friendRate(K, 'talk:d1', 2));
+    expect(friendRate(K, 'asm:d1', 5)).toBe(1);
+    const s = freshState(9);
+    s.friend![K] = 50;
+    addFriend(s, 'hero', K, 1, 'talk:d1');
+    expect(friendOf(s, K)).toBe(51);
+  });
+
   it('新しい大会では全員 0〜99 で始まり、100 には届かない。範囲外へ出ない', () => {
     const s = freshState(1);
     for (const id of NPC_IDS) {
@@ -43,10 +58,10 @@ describe('友好度', () => {
     const s = freshState(2);
     const v0 = friendOf(s, K);
     for (let i = 0; i < 10; i++) addFriend(s, 'hero', K, FRIEND.gain.talk, daily(s, 'talk'));
-    expect(friendOf(s, K)).toBe(v0 + FRIEND.gain.talk);
+    expect(friendOf(s, K)).toBe(v0 + scaled('talk', FRIEND.gain.talk));
     s.day = 2;
     addFriend(s, 'hero', K, FRIEND.gain.talk, daily(s, 'talk'));
-    expect(friendOf(s, K)).toBe(v0 + FRIEND.gain.talk * 2);
+    expect(friendOf(s, K)).toBe(v0 + scaled('talk', FRIEND.gain.talk) * 2);
   });
 
   it('ピースを渡しても友好度は動かない。裏切りで下がる（同じ件は 1 回）', () => {
@@ -57,7 +72,7 @@ describe('友好度', () => {
     commit(s, { kind: 'gift', from: 'hero', to: K, payNow: 3, payOnSuccess: 0, untilDay: 1 });
     expect(friendOf(s, K)).toBe(v0);
     recordBetrayal(s, K, 'hero', ['hero'], 'x');
-    expect(friendOf(s, K)).toBe(v0 + FRIEND.gain.betrayal);
+    expect(friendOf(s, K)).toBe(v0 + scaled('betray', FRIEND.gain.betrayal));
   });
 
   it('相手の知らない情報を教えると上がる（タダは多め、売ると少し。同じ話は 1 回、価値 0 は数えない）', () => {
@@ -67,11 +82,11 @@ describe('友好度', () => {
     s.actors[K].pieces = 10;
     const v0 = friendOf(s, K);
     commit(s, { kind: 'info_sell', from: 'hero', to: K, payNow: 0, payOnSuccess: 0, infoId: 'i1', untilDay: 1 });
-    expect(friendOf(s, K)).toBe(v0 + FRIEND.gain.infoFree);
+    expect(friendOf(s, K)).toBe(v0 + scaled('info', FRIEND.gain.infoFree));
     commit(s, { kind: 'info_sell', from: 'hero', to: K, payNow: -1, payOnSuccess: 0, infoId: 'i2', untilDay: 1 });
-    expect(friendOf(s, K)).toBe(v0 + FRIEND.gain.infoFree + FRIEND.gain.infoSold);
+    expect(friendOf(s, K)).toBe(v0 + scaled('info', FRIEND.gain.infoFree) + scaled('info', FRIEND.gain.infoSold));
     commit(s, { kind: 'info_sell', from: 'hero', to: K, payNow: 0, payOnSuccess: 0, infoId: 'i0', untilDay: 1 });
-    expect(friendOf(s, K)).toBe(v0 + FRIEND.gain.infoFree + FRIEND.gain.infoSold);
+    expect(friendOf(s, K)).toBe(v0 + scaled('info', FRIEND.gain.infoFree) + scaled('info', FRIEND.gain.infoSold));
   });
 
   it('主人公と組んだ同盟で、仲間との友好度が上がる（同じ同盟で 1 回）', () => {
@@ -79,7 +94,7 @@ describe('友好度', () => {
     const v0 = friendOf(s, K);
     joinAlliance(s, 'hero', K);
     joinAlliance(s, 'hero', K);
-    expect(friendOf(s, K)).toBe(v0 + FRIEND.gain.alliance);
+    expect(friendOf(s, K)).toBe(v0 + scaled('ally', FRIEND.gain.alliance));
   });
 
   it('40・70・100 をまたいだ時だけ、コマンドが増えた知らせが出る', () => {
