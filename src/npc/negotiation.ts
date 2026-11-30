@@ -150,8 +150,8 @@ export function evaluate(state: GameState, p: Proposal): Verdict {
     }
     case 'alliance': {
       if (allied(state, me, p.from)) return { accept: false, reason: 'refuse', score: -1 };
-      // 黒瀬：条件が定義されていない成功報酬は具体化を求める
-      if (def.id === 'npc_03_kurose' && p.payOnSuccess > 0) return { accept: false, reason: 'counter', score: 0, counter: { payOnSuccess: 0, payNow: p.payNow + p.payOnSuccess }, counterText: t('ng.kuroseCounter') };
+      // ダニー：成功報酬ではなく前払いを求める（芸人のギャラは前払い。旧ヴィクトリアの役を引き継ぐ）
+      if (def.id === 'npc_07_tachibana' && p.payOnSuccess > 0) return { accept: false, reason: 'counter', score: 0, counter: { payOnSuccess: 0, payNow: p.payNow + p.payOnSuccess }, counterText: t('ng.kuroseCounter') };
       if (r.hostility > 55 || r.wary > 75) return { accept: false, reason: 'trust_low', score: -5 };
       const benefit = clamp(strength * 55 + aff * 12 + 15, 0, 100);
       const risk = clamp(r.wary * 0.6 + r.threat * 0.3 + myAlliances * (per.loyalty / 4), 0, 100);

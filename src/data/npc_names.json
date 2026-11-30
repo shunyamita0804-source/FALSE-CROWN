@@ -16,35 +16,37 @@
     "npc_02_kanzaki": {
       "status": "renamed",
       "ja": {
-        "name": "レオン",
-        "short": "レオン",
+        "name": "ユリウス",
+        "short": "ユリウス",
         "kana": ""
       },
       "en": {
-        "name": "Leon",
-        "short": "Leon"
+        "name": "Julius",
+        "short": "Julius"
       },
       "previous": {
-        "name": "神崎 怜",
-        "short": "神崎",
-        "kana": "かんざき れい"
+        "name": "レオン",
+        "short": "レオン",
+        "kana": "",
+        "note": "2026-11-30 人物ごと入れ替え。その前は 神崎 怜"
       }
     },
     "npc_03_kurose": {
       "status": "renamed",
       "ja": {
-        "name": "ヴィクトリア",
-        "short": "ヴィクトリア",
+        "name": "ココ",
+        "short": "ココ",
         "kana": ""
       },
       "en": {
-        "name": "Victoria",
-        "short": "Victoria"
+        "name": "Coco",
+        "short": "Coco"
       },
       "previous": {
-        "name": "黒瀬 美琴",
-        "short": "黒瀬",
-        "kana": "くろせ みこと"
+        "name": "ヴィクトリア",
+        "short": "ヴィクトリア",
+        "kana": "",
+        "note": "2026-11-30 人物ごと入れ替え。その前は 黒瀬 美琴"
       }
     },
     "npc_04_mido": {
@@ -101,18 +103,19 @@
     "npc_07_tachibana": {
       "status": "renamed",
       "ja": {
-        "name": "ヨウコ",
-        "short": "ヨウコ",
+        "name": "ダニー",
+        "short": "ダニー",
         "kana": ""
       },
       "en": {
-        "name": "Yoko",
-        "short": "Yoko"
+        "name": "Danny",
+        "short": "Danny"
       },
       "previous": {
-        "name": "橘 香織",
-        "short": "橘",
-        "kana": "たちばな かおり"
+        "name": "ヨウコ",
+        "short": "ヨウコ",
+        "kana": "",
+        "note": "2026-11-30 人物ごと入れ替え。その前は 橘 香織"
       }
     },
     "npc_08_dojima": {
