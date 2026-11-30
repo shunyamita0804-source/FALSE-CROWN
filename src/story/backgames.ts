@@ -56,7 +56,7 @@ export const BG_DEFS: Record<BgWing, BgDef> = {
       A: (o) => idx(o, '♛') !== 0 && idx(o, '♛') !== o.length - 1,
       // リビングの楽譜：月が鳴ったら、すぐ星が続く
       B: (o) => idx(o, '★') === idx(o, '☾') + 1,
-      // 浴室の鏡：太陽は、いちばん最後に昇る
+      // シャワー前室のタイル（旧・浴室の鏡）：太陽は、いちばん最後に昇る
       C: (o) => o[o.length - 1] === '☀',
     },
     minutes: 15, reward: 3,

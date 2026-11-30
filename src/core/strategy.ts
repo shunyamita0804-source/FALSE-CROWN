@@ -16,6 +16,7 @@ import type { GameState, MatchSlot } from './types';
 import { medalIssued, promiseRescue, promised } from './rescue';
 import { answerRole, assignRoles, followBonus, leadDesire, meetingPlace, takeCounter, talkChance, type RoleId } from '../npc/group';
 import { t } from '../i18n/i18n';
+import { tn } from '../npc/speech';
 
 export type TalkWindow = 'pre_only' | 'between' | 'during' | 'none';
 
@@ -462,7 +463,7 @@ export function splitRoles(state: GameState, slot: MatchSlot, st: StrategyState,
   state.flags[k] = true;
   const roles = assignRoles(state, host, mt.members, slot.id, rng);
   state.flags[roleKey(st, host)] = 'lead';
-  lines.push({ id: host, text: t('role.propose') });
+  lines.push({ id: host, text: tn('role.propose', host) });
   let heroRole: RoleId | undefined;
   for (const m of [...mt.members]) {
     if (m === host) continue;
@@ -471,16 +472,16 @@ export function splitRoles(state: GameState, slot: MatchSlot, st: StrategyState,
     const a = answerRole(state, m as NpcId, host, role, slot.id, rng);
     if (a.answer === 'accept') {
       state.flags[roleKey(st, m)] = role;
-      lines.push({ id: m, text: t('role.accept', { role: t(`role.${role}`) }) });
+      lines.push({ id: m, text: tn('role.accept', m, { role: t(`role.${role}`) }) });
     } else if (a.answer === 'counter' && a.counter) {
       const ok = takeCounter(host, rng);
       if (ok) state.flags[roleKey(st, m)] = a.counter;
-      lines.push({ id: m, text: t('role.counter', { role: t(`role.${a.counter}`) }) });
-      lines.push({ id: host, text: t(ok ? 'role.counterOk' : 'role.counterNo') });
+      lines.push({ id: m, text: tn('role.counter', m, { role: t(`role.${a.counter}`) }) });
+      lines.push({ id: host, text: tn(ok ? 'role.counterOk' : 'role.counterNo', host) });
     } else if (a.answer === 'leave') {
       quitGroup(state, st, mt, m);
-      lines.push({ id: m, text: t('role.leave') });
-    } else lines.push({ id: m, text: t('role.refuse') });
+      lines.push({ id: m, text: tn('role.leave', m) });
+    } else lines.push({ id: m, text: tn('role.refuse', m) });
   }
   const done = lines.filter((l) => l.id !== host).length;
   fact(state, 'roles', [...mt.members], `${nameOf(state, host)}が役割の分担を持ちかけた（${done} 人が返事）`);
@@ -503,11 +504,11 @@ export function quitGroup(state: GameState, st: StrategyState, mt: StrategyMeeti
 /** 主人公が、言い出した人から割り振られた役割に答える（NPC と同じ選択肢） */
 export function heroAnswerRole(state: GameState, st: StrategyState, mt: StrategyMeeting, role: RoleId, answer: 'accept' | 'counter' | 'refuse' | 'leave', counter: RoleId | undefined, rng: Rng): string {
   const host = mt.host as NpcId;
-  if (answer === 'accept') { state.flags[roleKey(st, 'hero')] = role; return t('role.counterOk'); }
+  if (answer === 'accept') { state.flags[roleKey(st, 'hero')] = role; return tn('role.counterOk', host); }
   if (answer === 'counter' && counter) {
     const ok = takeCounter(host, rng);
     if (ok) state.flags[roleKey(st, 'hero')] = counter;
-    return t(ok ? 'role.counterOk' : 'role.counterNo');
+    return tn(ok ? 'role.counterOk' : 'role.counterNo', host);
   }
   if (answer === 'leave') { quitGroup(state, st, mt, 'hero'); return t('role.leaveOk'); }
   return t('role.refuseOk');
@@ -522,10 +523,10 @@ export function heroSplitRoles(state: GameState, slot: MatchSlot, st: StrategySt
   for (const [m, role] of Object.entries(assign) as [NpcId, RoleId][]) {
     if (!mt.members.includes(m)) continue;
     const a = answerRole(state, m, 'hero', role, slot.id, rng);
-    if (a.answer === 'accept') { state.flags[roleKey(st, m)] = role; lines.push({ id: m, text: t('role.accept', { role: t(`role.${role}`) }) }); }
-    else if (a.answer === 'counter' && a.counter) { state.flags[roleKey(st, m)] = a.counter; lines.push({ id: m, text: t('role.counter', { role: t(`role.${a.counter}`) }) }); }
-    else if (a.answer === 'leave') { quitGroup(state, st, mt, m); lines.push({ id: m, text: t('role.leave') }); }
-    else lines.push({ id: m, text: t('role.refuse') });
+    if (a.answer === 'accept') { state.flags[roleKey(st, m)] = role; lines.push({ id: m, text: tn('role.accept', m, { role: t(`role.${role}`) }) }); }
+    else if (a.answer === 'counter' && a.counter) { state.flags[roleKey(st, m)] = a.counter; lines.push({ id: m, text: tn('role.counter', m, { role: t(`role.${a.counter}`) }) }); }
+    else if (a.answer === 'leave') { quitGroup(state, st, mt, m); lines.push({ id: m, text: tn('role.leave', m) }); }
+    else lines.push({ id: m, text: tn('role.refuse', m) });
   }
   fact(state, 'roles', [...mt.members], `${nameOf(state, 'hero')}が役割の分担を持ちかけた`);
   return lines;

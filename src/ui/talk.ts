@@ -21,6 +21,7 @@ import type { Deal, GameState, Info, MatchSlot, PlanTerm } from '../core/types';
 import { NPC_BY_ID, PROFILES, fillNames, type CharId, type NpcId } from '../data/characters';
 import { CONFIG } from '../data/config';
 import { getLang, t } from '../i18n/i18n';
+import { tn } from '../npc/speech';
 import type { BrainEvent } from '../npc/brain';
 import { say, type LineKey } from '../npc/lines';
 import { absorb, accuse, commit, dealLabel, describeDeal, evaluate, noteDeal, type Proposal } from '../npc/negotiation';
@@ -297,7 +298,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       // 雑談の中身は、友好度と尊敬で少し変わる（打ち解けた一言・腕を認める一言。低い時は素っ気ない）
       const fv = friendOf(s, npc), rv = respectOf(s, npc);
       const tone = fv >= 70 ? 'warm' : fv < 25 ? 'cool' : null;
-      const add = [tone ? t(`chat.${tone}`) : '', rv >= 60 ? t('chat.respect') : rv < 15 ? t('chat.doubt') : ''].filter(Boolean);
+      const add = [tone ? tn(`chat.${tone}`, npc) : '', rv >= 60 ? tn('chat.respect', npc) : rv < 15 ? tn('chat.doubt', npc) : ''].filter(Boolean);
       if (add.length) text.textContent = `${text.textContent ?? ''}\n${add.join('\n')}`;
       // 近況（前日の結果）とパズルの話（DAY1 試作の交流時間）も、雑談の中で 1 度に話す（会話コマンドを減らす。本人の要望 2026-11-30）
       // パズルの話は、その人とその日はじめて雑談した時だけ（毎回同じ話が続いてくどい。本人の指摘 2026-11-30）
@@ -313,10 +314,10 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
           ...q.answers.map((_, i) => ({ label: t(`chatq.${q.id}.a${i}`), value: i as number | null })),
           { label: t('chatq.skip'), value: null },
         ], { cancel: null, pauses: false });
-        if (pick === null) { skipQuestion(s, npc); raw(t('chatq.skipped'), 'normal'); }
+        if (pick === null) { skipQuestion(s, npc); raw(tn('chatq.skipped', npc), 'normal'); }
         else {
           const r = answerQuestion(s, npc, q.id, pick);
-          raw(t(`chatq.r.${r}`), r === 'good' ? 'smile' : r === 'bad' ? 'wary' : 'normal');
+          raw(tn(`chatq.r.${r}`, npc), r === 'good' ? 'smile' : r === 'bad' ? 'wary' : 'normal');
           refreshInfo();
         }
       }
@@ -362,7 +363,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const ans = aboutTarget(s, npc, 'hero', target, rngOf(s));
       if (ans.kind === 'refuse') return line('trust_low');
       if (ans.kind === 'none') return raw(t('talk.aboutNone', { name: shortName(s, target) }));
-      if (ans.kind === 'secret') return raw(t('ta.cantSay'), 'think');
+      if (ans.kind === 'secret') return raw(tn('ta.cantSay', npc), 'think');
       if (ans.kind === 'price') {
         const ok = await choose(t('talk.about'), t('talk.aboutPrice', { name: def.short, n: ans.price }), [{ label: t('talk.aboutPay', { n: ans.price }), value: true, kind: 'primary', disabled: hero.pieces < ans.price }, { label: t('common.cancel'), value: false }], { cancel: false, pauses: false });
         if (!ok || !transfer(s, 'hero', npc, ans.price, '情報の代金')) return line('exit');
@@ -384,12 +385,12 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       if (pick === 'askRescue') {
         // 救いのメダルの約束（v11）。履行は強制されない
         const r = rel(s, npc, 'hero');
-        if (promised(s, npc, 'hero')) raw(t('talk.rescueAlready'), 'normal');
-        else if (r.trust >= 35 || r.like >= 20 || allied(s, 'hero', npc)) { promiseRescue(s, npc, 'hero'); Sound.se('confirm'); raw(t('talk.rescueYes'), 'normal'); }
-        else raw(t('talk.rescueNo'), 'normal');
+        if (promised(s, npc, 'hero')) raw(tn('talk.rescueAlready', npc), 'normal');
+        else if (r.trust >= 35 || r.like >= 20 || allied(s, 'hero', npc)) { promiseRescue(s, npc, 'hero'); Sound.se('confirm'); raw(tn('talk.rescueYes', npc), 'normal'); }
+        else raw(tn('talk.rescueNo', npc), 'normal');
       } else if (pick === 'offerRescue') {
         if (!promised(s, 'hero', npc)) { promiseRescue(s, 'hero', npc); adjustRel(s, npc, 'hero', { trust: 4, like: 3 }); Sound.se('confirm'); }
-        raw(t('talk.rescueThanks'), 'normal');
+        raw(tn('talk.rescueThanks', npc), 'normal');
       } else if (pick === 'pledge') {
         if (pledged(s, 'hero', npc)) return raw(t('talk.already'));
         // DAY1 の交流時間：声のかかっている人ほど慎重（旧「パズルの話」の誘いをここへ移した）
@@ -437,20 +438,20 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       if (!d) return [];
       const rank = d.mainRanking?.indexOf(npc) ?? -1;
       const parts: string[] = [];
-      if (rank === 0) parts.push(t('topic.newsTop'));
-      else if ((d.prisonRanking ?? []).includes(npc)) parts.push(t('topic.newsPrison'));
-      else if (rank >= 0) parts.push(t('topic.newsMid', { n: rank + 1 }));
-      if (d.eliminated?.length) parts.push(t('topic.newsOut', { name: d.eliminated.map((x) => shortName(s, x)).join('・') }));
+      if (rank === 0) parts.push(tn('topic.newsTop', npc));
+      else if ((d.prisonRanking ?? []).includes(npc)) parts.push(tn('topic.newsPrison', npc));
+      else if (rank >= 0) parts.push(tn('topic.newsMid', npc, { n: rank + 1 }));
+      if (d.eliminated?.length) parts.push(tn('topic.newsOut', npc, { name: d.eliminated.map((x) => shortName(s, x)).join('・') }));
       return parts;
     };
 
     const encourage = async () => {
-      if (!onceToday('cheer')) return raw(t('topic.again'), 'normal');
+      if (!onceToday('cheer')) return raw(tn('topic.again', npc), 'normal');
       const r = rel(s, npc, 'hero');
       // 素直に受け取るかは、相手との仲と性格しだい（自立心の強い人は慰めを嫌う）
       const warm = r.like + r.trust / 2 - r.wary / 2 - (def.personality.independence - 50) / 2 >= 25;
-      if (warm) { adjustRel(s, npc, 'hero', { like: 3, trust: 1 }); observeAttitude(s, npc, 4); addFriend(s, 'hero', npc, FRIEND.gain.cheer, daily(s, 'cheer')); raw(t('topic.cheerOk'), 'smile'); }
-      else { observeAttitude(s, npc, -1); raw(t('topic.cheerCold'), 'wary'); }
+      if (warm) { adjustRel(s, npc, 'hero', { like: 3, trust: 1 }); observeAttitude(s, npc, 4); addFriend(s, 'hero', npc, FRIEND.gain.cheer, daily(s, 'cheer')); raw(tn('topic.cheerOk', npc), 'smile'); }
+      else { observeAttitude(s, npc, -1); raw(tn('topic.cheerCold', npc), 'wary'); }
     };
 
     const apologize = async () => {
@@ -458,7 +459,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       if (!cause) return raw(t('topic.noNeed'), 'normal');
       const k = `sorry:${npc}:${cause}`;
       // 同じ件で謝れるのは 1 回だけ（何度謝っても関係は戻らない）
-      if (s.flags[k]) return raw(t('topic.sorryAgain'), 'wary');
+      if (s.flags[k]) return raw(tn('topic.sorryAgain', npc), 'wary');
       s.flags[k] = true;
       if (cause.startsWith('mishap:')) {
         const r = sorryMishap(s, npc);
@@ -467,8 +468,8 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       }
       const r = rel(s, npc, 'hero');
       const forgive = def.personality.morality / 100 * 30 + r.like / 2 - r.hostility / 2 >= 10;
-      if (forgive) { adjustRel(s, npc, 'hero', { hostility: -8, trust: 2 }); observeAttitude(s, npc, 3); addFriend(s, 'hero', npc, FRIEND.gain.sorry, `sorry:${cause}`); raw(t('topic.sorryOk'), 'think'); }
-      else { adjustRel(s, npc, 'hero', { hostility: -3 }); observeAttitude(s, npc, -1); raw(t('topic.sorryCold'), 'wary'); }
+      if (forgive) { adjustRel(s, npc, 'hero', { hostility: -8, trust: 2 }); observeAttitude(s, npc, 3); addFriend(s, 'hero', npc, FRIEND.gain.sorry, `sorry:${cause}`); raw(tn('topic.sorryOk', npc), 'think'); }
+      else { adjustRel(s, npc, 'hero', { hostility: -3 }); observeAttitude(s, npc, -1); raw(tn('topic.sorryCold', npc), 'wary'); }
     };
 
     const rumor = async () => {
@@ -516,7 +517,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       else if (pick === 'rumor') await rumor();
       else if (pick === 'personal') await personal();
       else if (pick === 'meal') {
-        if (!acceptsMeal(s, npc)) { observeAttitude(s, npc, -1); return raw(t('mealp.talkNo'), 'normal'); }
+        if (!acceptsMeal(s, npc)) { observeAttitude(s, npc, -1); return raw(tn('mealp.talkNo', npc), 'normal'); }
         Sound.se('confirm');
         close();
         await eatMeal([npc], true);
@@ -632,7 +633,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       if (!ok || !formTrueAlliance(s, npc)) return;
       Sound.se('confirm');
       observeAttitude(s, npc, 6);
-      raw(t('ta.yes'), 'smile');
+      raw(tn('ta.yes', npc), 'smile');
       peopleFx(t('ta.formed'), [{ id: 'hero', state: 'self' }, { id: npc, state: 'success' }], 'alliance');
       log(s, t('ta.log', { name: def.name }), 'deal');
       refreshInfo();
@@ -652,7 +653,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       if (!v.accept) {
         peopleFx(t('ally.refusedFx'), slots('failed'), 'alliance');
         observeAttitude(s, npc, v.reason === 'hostile' ? -4 : -1);
-        raw(t(`ally.no.${v.reason}`), v.reason === 'hostile' ? 'wary' : 'think');
+        raw(tn(`ally.no.${v.reason}`, npc), v.reason === 'hostile' ? 'wary' : 'think');
         // 断られた時だけ、ピースを添えてもう一度頼める（1 人 1 日 1 回。受けてもらえた時だけ渡す。core/allianceArc.ts）
         const key = `sweeten:${s.day}:${npc}`;
         if (v.reason === 'hostile' || allianceOf(s, npc) || s.flags[key] || hero.pieces <= 0) return;
@@ -675,7 +676,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       if (paid) toast(t('arc.sweetenDone', { name: def.short, n: paid }), 'info', 2600);
       Sound.se('confirm');
       observeAttitude(s, npc, 6);
-      raw(t('ally.yes'), 'smile');
+      raw(tn('ally.yes', npc), 'smile');
       allianceFx(a.members);
       refreshInfo();
     };
@@ -695,13 +696,13 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         peopleFx(t('ally.poachFail'), slots('failed'), 'alliance');
         observeAttitude(s, npc, v.reason === 'hostile' ? -4 : -1);
         adjustRel(s, npc, 'hero', { wary: 3 });
-        return raw(t(`ally.poachNo.${v.reason}`), v.reason === 'never' || v.reason === 'hostile' ? 'wary' : 'think');
+        return raw(tn(`ally.poachNo.${v.reason}`, npc), v.reason === 'never' || v.reason === 'hostile' ? 'wary' : 'think');
       }
       const a = poachToHero(s, npc, pay);
       Sound.se('confirm');
       if (pay) Sound.se('coins');
       observeAttitude(s, npc, 4);
-      raw(t('ally.poachYes'), 'smile');
+      raw(tn('ally.poachYes', npc), 'smile');
       allianceFx(a.members);
       refreshInfo();
     };
@@ -751,7 +752,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       ], { cancel: false, pauses: false });
       if (!ok) return;
       const v = requestVerdict(s, 'hero', npc, kind, target);
-      if (!v.accept) { observeAttitude(s, npc, -1); return raw(t(`req.no.${v.reason}`), 'think'); }
+      if (!v.accept) { observeAttitude(s, npc, -1); return raw(tn(`req.no.${v.reason}`, npc), 'think'); }
       const q = makeRequest(s, 'hero', npc, kind, target, pay);
       if (!q) return raw(t('talk.notEnough'));
       Sound.se('confirm');
@@ -819,13 +820,13 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       ], { cancel: null, pauses: false });
       if (pick === 'askRescue') {
         const r = rel(s, npc, 'hero');
-        if (r.trust >= 35 || r.like >= 20 || allied(s, 'hero', npc)) { promiseRescue(s, npc, 'hero'); Sound.se('confirm'); raw(t('talk.rescueYes'), 'normal'); }
-        else raw(t('talk.rescueNo'), 'normal');
+        if (r.trust >= 35 || r.like >= 20 || allied(s, 'hero', npc)) { promiseRescue(s, npc, 'hero'); Sound.se('confirm'); raw(tn('talk.rescueYes', npc), 'normal'); }
+        else raw(tn('talk.rescueNo', npc), 'normal');
       } else if (pick === 'offerRescue') {
         promiseRescue(s, 'hero', npc);
         adjustRel(s, npc, 'hero', { trust: 4, like: 3 });
         Sound.se('confirm');
-        raw(t('talk.rescueThanks'), 'normal');
+        raw(tn('talk.rescueThanks', npc), 'normal');
       } else if (pick === 'cancel') {
         if (await confirmDialog(t('strat.cancelCoop'), t('strat.cancelText', { name: def.short }), { ok: t('strat.cancelCoop'), cancel: t('common.cancel'), danger: true, pauses: false })) {
           cancelCooperation(s, 'hero', npc);
@@ -971,7 +972,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
           noteDeal(s, d);
           Sound.se(p.payNow ? 'coins' : 'confirm');
           if (p.kind === 'info_sell' && p.infoId) raw(`「${s.infos[p.infoId].text}」`, 'think');
-          else line(p.kind === 'loan' ? 'gift_received' : p.kind === 'pledge' ? 'pledge_ok' : 'trust_high');
+          else line(p.kind === 'loan' ? 'loan_thanks' : p.kind === 'pledge' ? 'pledge_ok' : 'offer_taken');
           refreshInfo();
         } else line('refuse');
       } else line('exit');
@@ -996,7 +997,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     const gp = s.flags[`gatePromise:${npc}`];
     if (gp && !s.flags[`gateRemark:${npc}`] && !inMatch && !opts.event) {
       s.flags[`gateRemark:${npc}`] = true;
-      raw(t(`gate.remark.${gp}`, { name: shortName(s, 'hero') }), gp === 'kept' ? 'smile' : gp === 'broke' || gp === 'paidBroke' ? 'wary' : 'think');
+      raw(tn(`gate.remark.${gp}`, npc, { name: shortName(s, 'hero') }), gp === 'kept' ? 'smile' : gp === 'broke' || gp === 'paidBroke' ? 'wary' : 'think');
     }
     refreshInfo();
     announceUnlocks();

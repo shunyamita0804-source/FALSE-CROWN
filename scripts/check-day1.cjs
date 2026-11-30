@@ -131,12 +131,14 @@ const MODE = process.env.MODE || 'win'; // win：M01 を解く（生活棟の日
       continue;
     }
     // 優先して押すボタン（進行）
-    const order = [/^リビングで速報を見る$/, /^言わない$/, /^聞き流す$/, /^断る$/, /^大会に参加する$/, /^開会式を終える$/, /^全員の紹介を飛ばす$/, /^説明を飛ばす$/, /^スタート$/, /^会場へ向かう$/, /^作戦時間を始める$/, /^準備完了$/, /^競技を始める$/, /ステージ \d へ/, /ラウンド \d+ へ/, /^断る$/, /^結果/, /^使わない$/, /^眠る$/, /タイトルへ|タイトルに戻る/, /^次へ$/, /^OK$/, /^閉じる$/, /^はい$/, /^進む$/, /へ$/, /^続ける$/, /^始める$/, /^確認$/, /^了解$/];
+    const order = [/^リビングで速報を見る$/, /^言わない$/, /^聞き流す$/, /^断る$/, /^大会に参加する$/, /^開会式を終える$/, /^全員の紹介を飛ばす$/, /^説明を飛ばす$/, /^スタート$/, /^会場へ向かう$/, /^作戦時間を始める$/, /^白を選んで準備完了$/, /^準備完了にする$/, /^準備完了$/, /^会場へ移動$/, /^移動する$/, /^競技を始める$/, /ステージ \d へ/, /ラウンド \d+ へ/, /^断る$/, /^結果/, /^使わない$/, /^眠る$/, /タイトルへ|タイトルに戻る/, /^次へ$/, /^OK$/, /^閉じる$/, /^会話を終える$/, /^話を終える$/, /^はい$/, /^進む$/, /へ$/, /^続ける$/, /^始める$/, /^確認$/, /^了解$/];
     let tapped = false;
     if (bs.length) {
       if (s) await inspect(`${key}_${bs.slice(0, 2).join('+').slice(0, 20)}`);
       for (const re of order) if (await tapIf(re)) { tapped = true; break; }
       if (!tapped) { const pr = page.locator('.btn-primary:visible'); if (await pr.count() && await pr.first().evaluate((e) => { const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && (e === t || e.contains(t)); })) { const t = (await pr.first().innerText()).trim(); await pr.first().tap({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(250); tapped = true; console.log('   (主ボタン)', t); } }
+      // 雑談の問いなど、選択肢だけの層：いちばん上の層の最初の選択肢を押す
+      if (!tapped) { const ov = page.locator('.overlay.layer.open').last(); if (await ov.count()) { const cb = ov.locator('button:visible'); const n = await cb.count(); for (let i = 0; i < n && !tapped; i++) { const t = (await cb.nth(i).innerText()).trim(); if (/手帳|やめる|戻る|取り消/.test(t)) continue; await cb.nth(i).tap({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(250); tapped = true; console.log('   (選択肢)', t); } } }
       if (!tapped && bs.length) { log.push(`未知のボタン ${bs.join(' / ')}`); console.log('   ?', bs.join(' / ')); }
     }
     // 台詞の枠（▼）は枠をタップして送る

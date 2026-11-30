@@ -21,7 +21,7 @@ export const CLUES: ClueDef[] = [
   { id: 'clue_h01_diary', event: 'h01_diary', text: '図書室の詩集に「王は六つの数を愛した」とある。六桁の数字を指す謎かけらしい。', value: 2, tags: ['h01', 'hidden', 'legacy'] },
   { id: 'clue_h02_clock', event: 'h02_clock', text: '展望室の大時計は、夜になると文字盤の奥で仕掛けが動く。', value: 2, tags: ['h02', 'hidden', 'legacy'], nightOnly: true, fromDay: 2 },
   // 裏ゲーム 2 系統の手掛かり（story/backgames.ts）。NPC も同じ所を調べて知り、雑談や情報交換で話す
-  { id: 'bg_live_c', event: 'h03_mirror', text: '浴室の鏡：曇ると左右逆の文字が浮かぶ。読み直すと「太陽は、いちばん最後に昇る」。', value: 1, tags: ['bg', 'bg_living'] },
+  { id: 'bg_live_c', event: 'h03_mirror', text: 'シャワー前室のタイル：湯気で曇ると左右逆の文字が浮かぶ。読み直すと「太陽は、いちばん最後に昇る」。', value: 1, tags: ['bg', 'bg_living'] },
   { id: 'bg_live_b', event: 'bg_live_b', text: 'リビングの楽譜：音符の代わりに印が並ぶ。余白に「月が鳴ったら、すぐ星が続く」。', value: 1, tags: ['bg', 'bg_living'] },
   { id: 'bg_live_lock', event: 'bg_live_lock', text: '書斎の左の壁の本棚：一段だけ、本の代わりに太陽・月・星・王冠の四つの金具が並んでいる。押す順番があるらしい。', value: 1, tags: ['bg', 'bg_living', 'bg_lock'] },
   { id: 'bg_prison_b', event: 'prison_table', text: '監獄マッチ会場の柵：支柱に小さな刻み傷。「● から始めて、▲ で終える」。', value: 1, tags: ['bg', 'bg_prison'] },
