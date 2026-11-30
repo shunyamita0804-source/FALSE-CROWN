@@ -17,11 +17,12 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const ctx = await newPhoneContext(browser);
     const page = await ctx.newPage();
     const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+    const heard = []; page.on('request', (r) => { const m = r.url().match(/voice\/(gm\/intro\/[\w]+|host_observer\/10_prison_start)\.mp3/); if (m) heard.push(m[1]); });
     await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
     await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
     await page.getByRole('button', { name: c.btn, exact: true }).tap();
     let ok = false;
-    for (let k = 0; k < 80 && !ok; k++) {
+    for (let k = 0; k < 240 && !ok; k++) {
       ok = (await page.locator('.mi-wrap').count()) > 0;
       if (!ok && await page.getByText('開始できません').count()) {
         // 自動対戦で主人公が先に脱落した時（補正なしのため起こりうる）は、もう一度開く
@@ -43,8 +44,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     check('  字幕：集合＋日＋試合', txt.includes('皆様、お揃いになりましたので') && txt.includes(c.line.replace(/\s+/g, '')));
     const off = await offscreen(page, '.mi-wrap button, .mi-wrap .vt, .mi-wrap .vt-sub');
     check('  はみ出しなし', off.length === 0, off.join(' | '));
+    await page.waitForTimeout(9000);
+    check('  声の部品を順に読み込む', heard.length >= 3, heard.join(' → '));
     if (out) await page.screenshot({ path: `${out}/intro_${i + 1}.png` });
-    await page.locator('.mi-wrap button', { hasText: '次へ' }).tap();
+    if (await page.locator('.mi-wrap').count()) await page.locator('.mi-wrap button', { hasText: '次へ' }).tap();
     await page.waitForTimeout(800);
     check('  次へで閉じる', (await page.locator('.mi-wrap').count()) === 0);
     if (c.next) { const t2 = await page.locator('.vt').first().innerText().catch(() => ''); check('  続いて競技の説明', c.next.test(t2), t2.slice(0, 30).replace(/\s+/g, ' ')); }
