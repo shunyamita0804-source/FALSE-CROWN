@@ -86,6 +86,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const npcMove = (p: NpcId, mv: CgMove) => {
     if (!live() || !CG.validate(st(), p, mv)) return false;
     CG.submit(st(), p, mv);
+    CG.settle?.(s, st());
     return true;
   };
   const think = (p: NpcId): CgMove => CG.ai(view(p), buildCtx(s, p, 'cg', rngOf(s)));

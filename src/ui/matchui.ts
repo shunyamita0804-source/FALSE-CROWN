@@ -272,6 +272,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
           return;
         }
         engine.submit(slot.state, 'hero', move);
+        engine.settle?.(s, slot.state);
         sync();
       },
     };
