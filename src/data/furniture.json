@@ -6594,7 +6594,7 @@
      "img": "props/hall/door_reception_closed",
      "depth": 325,
      "door": {
-      "open": "props/hall/door_reception_closed",
+      "open": "props/hall/door_reception_open",
       "closed": "props/hall/door_reception_closed",
       "initial": "closed",
       "closedPoly": [],
@@ -6610,7 +6610,7 @@
      "img": "props/hall/door_living_closed",
      "depth": 1149.6,
      "door": {
-      "open": "props/hall/door_living_closed",
+      "open": "props/hall/door_living_open",
       "closed": "props/hall/door_living_closed",
       "initial": "closed",
       "closedPoly": [],

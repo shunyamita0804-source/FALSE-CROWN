@@ -256,7 +256,7 @@ export class FieldScene extends Phaser.Scene {
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
       for (const key of keys) this.loading.delete(key);
       const room = G.state ? ROOMS[G.state.actors.hero.pos.room] : null;
-      if (room && this.roomId === room.id && keys.some((k) => k === `asset:${room.image}` || k === `asset:${room.overlay?.image}` || this.furnitureKeys(room.id).includes(k) || !!room.decals?.some((d) => k === `asset:${d.image}`) || (isCubicleRoom(room.id) && (k.startsWith('asset:props/toilet/') || k.startsWith('asset:props/shower/') || k.startsWith('asset:props/prison_wc/'))))) this.buildRoom();
+      if (room && this.roomId === room.id && keys.some((k) => k === `asset:${room.image}` || k === `asset:${room.overlay?.image}` || k === `asset:${room.side?.image}` || this.furnitureKeys(room.id).includes(k) || !!room.decals?.some((d) => k === `asset:${d.image}`) || (isCubicleRoom(room.id) && (k.startsWith('asset:props/toilet/') || k.startsWith('asset:props/shower/') || k.startsWith('asset:props/prison_wc/'))))) this.buildRoom();
     });
     this.load.start();
   }
@@ -539,7 +539,7 @@ export class FieldScene extends Phaser.Scene {
       // 正式背景（家具込みの一枚絵）。画像は加工せず等倍の縦横比で表示し、衝突・扉・調査地点はデータ側で持つ
       const key = `asset:${room.image}`;
       const ovKey = room.overlay && s.flags[room.overlay.flag] ? `asset:${room.overlay.image}` : null;
-      const need = [key, ovKey].filter((k): k is string => !!k && !this.textures.exists(k));
+      const need = [key, ovKey, room.side ? `asset:${room.side.image}` : null].filter((k): k is string => !!k && !this.textures.exists(k));
       if (need.length) {
         this.requestAssets(need);
         this.cameras.main.setBackgroundColor('#05060c');
@@ -547,6 +547,12 @@ export class FieldScene extends Phaser.Scene {
       if (this.textures.exists(key)) {
         this.touchMap(key);
         this.roomObjects.push(this.add.image(0, 0, key).setOrigin(0).setDisplaySize(W, H).setDepth(0));
+        // 左右の壁の続き（横長の画面で部屋の外が帯にならないように。maps.ts の side。背景と一緒に読み込む）
+        if (room.side) {
+          const sk = `asset:${room.side.image}`;
+          const m = room.side.margin;
+          if (this.textures.exists(sk)) this.roomObjects.push(this.add.image(-m, 0, sk).setOrigin(0).setDisplaySize(W + 2 * m, H).setDepth(-0.1));
+        }
         if (ovKey && this.textures.exists(ovKey)) this.roomObjects.push(this.add.image(0, 0, ovKey).setOrigin(0).setDisplaySize(W, H).setDepth(0.6));
         // 前景：手前の梁・柱など、人物がその奥へ入る所を、同じ背景の同じ位置から切り出して人物の上に重ねる（maps.ts の fore）。
         // 絵は加工せず、ずれなく重ねるので、人がいない時の見た目は背景だけの時と同じ
@@ -702,7 +708,10 @@ export class FieldScene extends Phaser.Scene {
     const bw = Math.max(W, vw / k);
     const bh = Math.max(H, vh / k);
     // 画面より狭い部屋は真ん中に置く。左の壁に入口がある部屋（トイレ前室）は右に寄せ、左下のスティックが入口に重ならないようにする
-    cam.setBounds(room.viewAlign === 'right' ? W - bw : (W - bw) / 2, k < 1 ? H - bh : (H - bh) / 2, bw, bh);
+    // 左右の壁の続き（side）がある部屋：右に寄せる部屋でも、左の余白が続きの幅を超える時は、右の続きも見せて左右に分ける
+    const m = room.side?.margin ?? 0;
+    const right = W - bw + Math.min(m, Math.max(0, bw - W - m));
+    cam.setBounds(room.viewAlign === 'right' ? right : (W - bw) / 2, k < 1 ? H - bh : (H - bh) / 2, bw, bh);
   }
 
   /** 背景の上の小さな絵（トイレ前室の案内板など。maps.ts の decals）。原寸の位置に置き、絵は加工しない */

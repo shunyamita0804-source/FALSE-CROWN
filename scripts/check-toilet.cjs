@@ -71,7 +71,10 @@ const R = 'toilet_vestibule';
   await W(800);
   const L = await layers();
   const bg = L.filter((o) => o.key.includes('maps/'));
-  check('背景は完成素材の 1 枚（1280×720）だけ', bg.length === 1 && bg[0].key === 'asset:maps/3f/toilet_vestibule' && bg[0].w === 1280 && bg[0].h === 720, JSON.stringify(bg));
+  // 背景は完成素材の 1 枚と、その後ろの左右の壁の続き（v0.50.1、建物② 1560×720。中央は背景と同じ画素）
+  const main = bg.filter((o) => o.key === 'asset:maps/3f/toilet_vestibule');
+  const side = bg.filter((o) => o.key === 'asset:maps/3f/toilet_vestibule_wide');
+  check('背景は完成素材の 1 枚（1280×720）と、後ろの左右の続き 1 枚（−140 から 1560×720）だけ', bg.length === 2 && main.length === 1 && main[0].w === 1280 && main[0].h === 720 && side.length === 1 && side[0].x === -140 && side[0].w === 1560 && side[0].depth < main[0].depth, JSON.stringify(bg));
   const signs = L.filter((o) => o.key.includes('props/toilet/'));
   const want = { 'asset:props/toilet/sign_male': [412, 112], 'asset:props/toilet/sign_female': [768, 112] };
   check('案内板 2 枚が納品の位置・原寸（112×49）', signs.length === 2 && signs.every((o) => want[o.key] && o.x === want[o.key][0] && o.y === want[o.key][1] && o.w === 112 && o.h === 49), JSON.stringify(signs));
@@ -84,7 +87,8 @@ const R = 'toilet_vestibule';
   // 2. 1 画面に部屋全体。入口・男女の扉がスティックや帯に隠れない
   const view = await page.evaluate(() => { const c = window.__fc.G.field.cameras.main; return { x: c.worldView.x, y: c.worldView.y, w: c.worldView.width, h: c.worldView.height, zoom: c.zoom }; });
   check('カメラ：部屋全体（1280×720）が 1 画面に入る', view.x <= 0.5 && view.y <= 0.5 && view.x + view.w >= 1279.5 && view.y + view.h >= 719.5, JSON.stringify(view));
-  check('カメラ：部屋は画面の右に寄せる（左の入口をスティックから離す）', Math.abs(view.x + view.w - 1280) < 1, JSON.stringify(view));
+  // 右に寄せる。左の余白が左の続き（140px）を超える時だけ、右の続きも見せて左右に分ける（どちらも続きの絵の中）
+  check('カメラ：部屋は右寄せ、左右の余白は壁の続き（各 140px）の中', view.x + view.w >= 1279.5 && view.x + view.w <= 1420.5 && view.x >= -140.5 && (view.x + view.w - 1280 < 0.5 || view.x <= -139.5), JSON.stringify(view));
   const marks = { 左の入口: [135, 493], 左の入口の前: [190, 493], 男性の扉: [468, 230], 女性の扉: [824, 230], 男性の案内板: [468, 136], 女性の案内板: [824, 136] };
   const scr = await toScreen(Object.values(marks));
   const cov = await covered(scr);
@@ -112,7 +116,7 @@ const R = 'toilet_vestibule';
     check(`${label}用の扉から上へ進むと${label}用トイレに入り、出口の前で上を向く`, p.room === IR && [9, 10].includes(p.x) && p.y === 9 && p.dir === 'up', JSON.stringify(p));
     await W(600);
     const L3 = await layers();
-    check(`${label}用トイレ：背景は透過の共通の絵 1 枚`, L3.filter((o) => o.key.includes('maps/')).map((o) => o.key).join() === 'asset:maps/3f/toilet_interior', JSON.stringify(L3.filter((o) => o.key.includes('maps/'))));
+    check(`${label}用トイレ：背景は透過の共通の絵 1 枚（と後ろの左右の続き）`, L3.filter((o) => o.key.includes('maps/')).map((o) => o.key).sort().join() === 'asset:maps/3f/toilet_interior,asset:maps/3f/toilet_interior_wide', JSON.stringify(L3.filter((o) => o.key.includes('maps/'))));
     const v0 = await views();
     const dep = Object.fromEntries(v0.filter((o) => o.depth > 1).map((o) => [o.key, o.depth]));
     const und = (await layers()).filter((o) => o.key.startsWith('under:'));
