@@ -64,7 +64,7 @@ function stages(): Stage[] {
         box('out', icon('eliminated'), h('b', null, t('cer.out1')))),
       lines: [
         { who: 'host', text: t('cer.h3'), voice: 'cer_h3' },
-        { who: 'npc_08_dojima', text: t('cer.r3a') },
+        // ヴィクターの合いの手（cer.r3a）は声の録り直しを保留中のため出さない（2026-11-30 本人）
         { who: 'host', text: t('cer.h3b'), voice: 'cer_h3b' },
       ],
     },
