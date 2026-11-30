@@ -1,0 +1,105 @@
+// 生活パートの第2弾（2026-11-30）の画面確認。iPhone 横画面相当（Playwright の Chromium）。実機 iPhone ではない。
+// - 困りごと：困っている人が見ていない間に決まった部屋へ移り、頭の上に「…」、噂の知らせ → 話しかけると場面 → 答えを選んで解決
+// - 個室の困りごと：扉をノックすると、扉ごしに困りごとの場面
+// - NPC どうしの出来事：話し込む 2 人に「…」、近づくと場面 → 口を挟む → 友好度
+// npm run build の後、sh scripts/with-preview.sh node scripts/check-life-scenes.cjs [写真の保存先]
+const { chromium } = require('playwright');
+const { newPhoneContext } = require('./iphone.cjs');
+(async () => {
+  const out = process.argv[2] || null;
+  const browser = await chromium.launch();
+  const ctx = await newPhoneContext(browser);
+  const page = await ctx.newPage();
+  const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+  const res = []; const check = (n, ok, d = '') => { res.push(!!ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
+  const shot = async (name) => { if (out) await page.screenshot({ path: `${out}/${name}.png` }); };
+  const W = (ms) => page.waitForTimeout(ms);
+  const tapStory = async (max = 20) => { for (let i = 0; i < max; i++) { const n = await page.evaluate(() => { const b = [...document.querySelectorAll('.dlg-screen .dlg-box')].pop(); if (b) b.click(); return !!b; }); if (!n) break; await W(250); } };
+  const body = () => page.locator('body').textContent();
+  const DA = 'npc_07_tachibana'; const MI = 'npc_06_kiryu'; const FE = 'npc_10_kujo'; const VI = 'npc_08_dojima';
+
+  await page.goto('http://localhost:4173/FALSE-CROWN/'); await W(1500);
+  await page.getByText('開発者メニュー').tap(); await W(400);
+  await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900);
+  for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await W(300); } }
+  await page.evaluate(({ DA, MI, FE }) => {
+    const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 1e9;
+    s.day = 2; s.phase = 'house';
+    for (const a of Object.values(s.actors)) { a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.busyUntil = 1e15; a.nextThink = 1e15; a.talkCd = { hero: 1e15 }; if (a.id !== 'hero') { a.alive = true; a.house = 'living'; } }
+    sim.standAll(s);
+    for (const id of Object.keys(s.actors)) if (id !== 'hero') sim.placeIn(s, id, 'living_lounge');
+    for (const id of Object.keys(s.actors)) if (id !== 'hero') s.friend[id] = 30;
+    const key = `pair_mike_felix:${[MI, FE].sort().join(':')}`;
+    s.life = { bag: [], known: {}, gifted: {}, mishaps: {}, mishapSeen: [], gain: {}, scenes: { trouble: { day: 2, npc: DA, room: 'dining' }, troubleDone: [], pairsDone: [], rnd: {}, rndGen: {}, staged: { day: 2, key, id: 'pair_mike_felix', a: MI, b: FE, room: 'game_room' } } };
+    sim.placeIn(s, 'hero', 'living_hallway', { x: 15, y: 6 });
+  }, { DA, MI, FE });
+  await W(1200);
+  const st0 = await page.evaluate(({ DA, MI, FE }) => { const s = window.__fc.G.state; return { da: s.actors[DA].pos.room, bub: s.actors[DA].bubble?.text, mi: s.actors[MI].pos.room, fe: s.actors[FE].pos.room, fb: s.actors[MI].bubble?.text }; }, { DA, MI, FE });
+  const t0 = await body();
+  await shot('scenes_00_rumor');
+  check('困っている人は見ていない間にリビングへ移り、頭の上に「…」', st0.da === 'dining' && st0.bub === '…', JSON.stringify(st0));
+  check('噂の知らせ（困りごと・話し込み）', /床を這い回っている/.test(t0) || /話し込んでいる/.test(t0), t0.slice(0, 160));
+  check('話し込む 2 人は遊戯室へ、頭の上に「…」', st0.mi === 'game_room' && st0.fe === 'game_room' && st0.fb === '…');
+
+  // 困りごと：リビングで話しかける
+  await page.evaluate((DA) => { const { G, sim } = window.__fc; const s = G.state; sim.placeIn(s, 'hero', 'dining', { x: s.actors[DA].pos.x + 1, y: s.actors[DA].pos.y }); }, DA);
+  await W(800);
+  await shot('scenes_01_trouble_mark');
+  await page.evaluate((DA) => { const { G } = window.__fc; G.interact({ kind: 'npc', id: DA }); }, DA); await W(800);
+  const t1 = await body();
+  await shot('scenes_02_trouble_story');
+  check('話しかけると困りごとの場面', /ソファの下をのぞき込んで/.test(t1));
+  await tapStory();
+  await W(300);
+  await shot('scenes_03_trouble_choice');
+  const ans = page.getByRole('button', { name: /クッションの間/ });
+  check('どこを探すか選ぶ', (await ans.count()) > 0);
+  await ans.first().tap(); await W(600);
+  const t2 = await body();
+  await shot('scenes_04_trouble_solved');
+  check('正しい所を選ぶと見つかる', /すり切れたネタ帳/.test(t2) || /命の恩人/.test(t2));
+  await tapStory();
+  const f1 = await page.evaluate((DA) => { const s = window.__fc.G.state; return { f: s.friend[DA], bub: s.actors[DA].bubble?.text ?? null, done: s.life.scenes.trouble.done }; }, DA);
+  check('解決すると友好度が上がり、「…」が消える', f1.f > 30 && f1.done && !f1.bub, JSON.stringify(f1));
+
+  // 話し込み：遊戯室で近づく
+  await page.evaluate((MI) => { const { G, sim } = window.__fc; const s = G.state; sim.placeIn(s, 'hero', 'game_room', { x: s.actors[MI].pos.x + 1, y: s.actors[MI].pos.y }); }, MI);
+  await W(1200);
+  const t3 = await body();
+  await shot('scenes_05_pair_story');
+  check('近づくと 2 人の場面が始まる', /チェックメイト/.test(t3), t3.slice(0, 120));
+  await tapStory();
+  await W(300);
+  await shot('scenes_06_pair_choice');
+  const fair = page.getByRole('button', { name: /公平に/ });
+  check('口を挟むか選ぶ', (await fair.count()) > 0);
+  await fair.first().tap(); await W(600);
+  await tapStory();
+  const f2 = await page.evaluate(({ MI, FE }) => { const s = window.__fc.G.state; return { mi: s.friend[MI], fe: s.friend[FE], done: s.life.scenes.pairsDone.length }; }, { MI, FE });
+  check('公平な審判で 2 人とも友好度が上がり、出来事は済む', f2.mi > 30 && f2.fe > 30 && f2.done === 1, JSON.stringify(f2));
+
+  // 個室の困りごと：ノック
+  await page.evaluate((VI) => {
+    const { G, sim } = window.__fc; const s = G.state;
+    s.life.scenes.trouble = { day: 2, npc: VI, room: `bedroom_${VI}` };
+    sim.placeIn(s, 'hero', 'living_hallway', { x: 15, y: 6 });
+  }, VI);
+  await W(1000);
+  const vr = await page.evaluate((VI) => window.__fc.G.state.actors[VI].pos.room, VI);
+  await page.evaluate((VI) => { const { G, rooms } = window.__fc; const d = rooms.living_hallway.doors.find((x) => x.to === `bedroom_${VI}`); G.interact({ kind: 'door', door: d }); }, VI);
+  await W(1800);
+  const t4 = await body();
+  await shot('scenes_07_knock_trouble');
+  check('個室で困っている人は、ノックすると扉ごしに困りごと', vr === `bedroom_${VI}` && /床に横になったまま/.test(t4), vr);
+  await tapStory();
+  const wrong = page.getByRole('button', { name: /腕を引っ張って/ });
+  if (await wrong.count()) { await wrong.first().tap(); await W(600); }
+  await tapStory();
+  const f3 = await page.evaluate((VI) => window.__fc.G.state.friend[VI], VI);
+  check('間違えても「来てくれた」で少し上がる', f3 > 30 && f3 <= 34, String(f3));
+
+  check('ページのエラーなし', errs.length === 0, errs.join(' | '));
+  await browser.close();
+  console.log(`${res.filter(Boolean).length}/${res.length}`);
+  process.exit(res.every(Boolean) ? 0 : 1);
+})();

@@ -882,7 +882,8 @@ export class FieldScene extends Phaser.Scene {
     const name = a.id === 'hero' ? '' : NPC_BY_ID[a.id as NpcId].short;
     const style = { fontFamily: '"Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif', fontSize: '15px', color: '#f2ecdc', stroke: '#05060c', strokeThickness: 4 };
     const label = this.add.text(0, 0, name, style).setOrigin(0.5, 1);
-    const bubble = this.add.text(0, 0, '', { ...style, fontSize: '22px' }).setOrigin(0.5, 1).setVisible(false);
+    // 頭の上の吹き出し（「…」など）。困りごと・話し込みに気づきやすいよう、明るい地の吹き出しにする（2026-11-30 本人の案）
+    const bubble = this.add.text(0, 0, '', { ...style, fontSize: '24px', fontStyle: 'bold', color: '#3a2a10', strokeThickness: 0, backgroundColor: '#fff6df', padding: { left: 10, right: 10, top: 0, bottom: 4 } }).setOrigin(0.5, 1).setVisible(false);
     const v: ActorView = { id: a.id, shadow, sprite, label, bubble, dist: 0, idle: 1e9, lastX: NaN, lastY: NaN };
     void s;
     this.setTextRes(v);
@@ -946,7 +947,7 @@ export class FieldScene extends Phaser.Scene {
         } else v.over?.setVisible(false);
         v.shadow.setVisible(false);
         v.label.setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y - 8) * CHAR_SCALE).setDepth(8700);
-        if (a.bubble && a.bubble.until > s.simTime) v.bubble.setText(a.bubble.text).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE).setDepth(8701).setVisible(true);
+        if (a.bubble && a.bubble.until > s.simTime) v.bubble.setText(a.bubble.text).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE - 10).setDepth(8701).setVisible(true);
         else v.bubble.setVisible(false);
         v.lastX = NaN;
         continue;
@@ -998,7 +999,7 @@ export class FieldScene extends Phaser.Scene {
       v.sprite.setDepth(depth);
       v.shadow.setDepth(depth - 0.0005);
       v.label.setPosition(px, py - CHAR_H * CHAR_SCALE + 14).setDepth(8700).setVisible(!pose?.inside);
-      if (a.bubble && a.bubble.until > s.simTime && !pose?.inside) v.bubble.setText(a.bubble.text).setPosition(px, py - CHAR_H * CHAR_SCALE - 4).setDepth(8701).setVisible(true);
+      if (a.bubble && a.bubble.until > s.simTime && !pose?.inside) v.bubble.setText(a.bubble.text).setPosition(px, py - CHAR_H * CHAR_SCALE - 10).setDepth(8701).setVisible(true);
       else v.bubble.setVisible(false);
     }
     for (const [id, v] of this.actors) {

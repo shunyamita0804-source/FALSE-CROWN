@@ -91,6 +91,8 @@ export interface LifeState {
   mishapSeen: string[];
   /** 1 日に生活で上がった友好度（`日:人` → 量） */
   gain: Record<string, number>;
+  /** 第2弾：困りごとと NPC どうしの出来事（core/lifeScenes.ts） */
+  scenes?: import('./lifeScenes').SceneState;
 }
 
 export function lifeOf(s: GameState): LifeState {
