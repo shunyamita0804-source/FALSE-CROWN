@@ -54,6 +54,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await page.evaluate((c) => { const s = window.__fcSlot.state; window.__fc.G.state.actors[c].pieces = Math.max(3, window.__fc.G.state.actors[c].pieces); s.offers.push({ id: s.nextId++, round: s.round, from: c, kind: 'request', to: ['hero'], gate: 'red', doer: 'hero', pieces: 1, delivered: false, replies: { hero: 'pending' }, tone: {} }); }, c);
     await page.evaluate((id) => { void window.__fc.G.ui.talkTo(id, { match: window.__fcSlot }); }, c); await page.waitForTimeout(900);
     await tapIf(/^(持ちかけられた話に答える|Answer.*)$/); await page.waitForTimeout(600);
+    // 相手から先に別の話（行き先を聞く・提案）が来ていれば、先に答えて頼みの画面まで進める
+    for (let i = 0; i < 4 && !(await page.locator('.dialog .req-sum').count()); i++) { if (!(await tapIf(/^(言わない|断る|聞き流す|Don't say|Decline|Ignore)$/))) break; await page.waitForTimeout(500); }
     await shot('r4_incoming');
     const inc = await page.locator('.dialog').last().innerText().catch(() => '');
     check(`[${lang}] 頼まれた時、受ける・条件を変える・断るが出る`, /(受ける|Accept)/.test(inc) && /(条件を変える|Change terms)/.test(inc) && /(断る|Decline)/.test(inc), inc.replace(/\n/g, ' / ').slice(0, 160));
