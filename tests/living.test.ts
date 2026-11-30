@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aliveIds } from '../src/core/state';
-import { CLOCK, phaseDuration } from '../src/core/clock';
+import { morningLeft, CLOCK, phaseDuration } from '../src/core/clock';
 import { WATCH_SPOTS } from '../src/core/broadcast';
 import { isMealSeat, tickNpcs } from '../src/npc/brain';
 import { furnitureOf, seatsOf } from '../src/world/furniture';
@@ -150,7 +150,7 @@ describe('リビング（完成素材 v2）', () => {
     for (const seed of [1, 5, 8]) {
       const s = freshState(seed);
       s.phase = 'morning';
-      s.phaseLeft = phaseDuration('morning') - (CLOCK.breakfast + 5 - CLOCK.wake) * 1000;
+      s.phaseLeft = morningLeft() - (CLOCK.breakfast + 5 - CLOCK.wake) * 1000;
       const npcs = aliveIds(s).filter((id) => id !== 'hero');
       npcs.forEach((id, i) => {
         placeIn(s, id, 'living_hallway', { x: 18 + (i % 8), y: 5 + Math.floor(i / 8) });
@@ -172,7 +172,7 @@ describe('リビング（完成素材 v2）', () => {
   it('食卓が満席の時、食事に来た人は扉の前や通路に立ち止まらない', () => {
     const s = freshState(3);
     s.phase = 'morning';
-    s.phaseLeft = phaseDuration('morning') - (CLOCK.breakfast + 5 - CLOCK.wake) * 1000;
+    s.phaseLeft = morningLeft() - (CLOCK.breakfast + 5 - CLOCK.wake) * 1000;
     // 食卓 12 席を埋めておく（座る人の代わりに、予約だけを主人公と他の人で持つ）
     const npcs = aliveIds(s).filter((id) => id !== 'hero');
     const meal = seatsOf(R).filter((q) => isMealSeat(R, q));

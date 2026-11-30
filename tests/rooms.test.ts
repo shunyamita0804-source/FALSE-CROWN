@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLOCK, phaseDuration } from '../src/core/clock';
+import { morningLeft, CLOCK, phaseDuration } from '../src/core/clock';
 import { Rng } from '../src/core/rng';
 import { adjustRel, aliveIds, aliveNpcs } from '../src/core/state';
 import { startMorning } from '../src/core/tournament';
@@ -21,7 +21,7 @@ function morning(seed: number) {
   const s = freshState(seed);
   s.phase = 'morning';
   startMorning(s);
-  s.phaseLeft = phaseDuration('morning');
+  s.phaseLeft = morningLeft();
   return s;
 }
 

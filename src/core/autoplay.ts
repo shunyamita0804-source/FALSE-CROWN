@@ -6,7 +6,7 @@ import { autoRescue } from './rescue';
 import { isImplemented } from '../matches/registry';
 import { fastForward } from '../npc/brain';
 import { settlePlans } from '../npc/negotiation';
-import { phaseDuration } from './clock';
+import { morningLeft, phaseDuration } from './clock';
 import type { CharId } from '../data/characters';
 import { engineOf, newSlot, resolveTies, runToEnd } from './runner';
 import { aliveIds } from './state';
@@ -53,7 +53,7 @@ export async function autoAdvance(s: GameState, untilDay: number, untilPhase: Ph
         startMorning(s);
         // DAY1 試作：自己紹介の後のアセンブルパズル（CPU だけで進め、最終順位を同点時の優先順位にする）
         if (s.day === 1 && isProto(s) && !s.assembly?.done) { runToEnd(s, assemblySlot(s)); finishAssembly(s); }
-        free(phaseDuration('morning'));
+        free(morningLeft());
         s.phase = 'rules';
         break;
       case 'rules':

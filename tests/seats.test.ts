@@ -8,7 +8,7 @@ import { ROOMS } from '../src/world/maps';
 import { freeSeats, releaseSeat, reserveSeat, seatOf, seatTaker, sitDown, seatTile } from '../src/world/seats';
 import { collisionOf, moveActor, nearbyAction, placeIn, setPathTo } from '../src/world/sim';
 import { freshState } from './helpers';
-import { CLOCK, phaseDuration } from '../src/core/clock';
+import { morningLeft, CLOCK, phaseDuration } from '../src/core/clock';
 
 const K = 'npc_02_kanzaki' as CharId;
 const M = 'npc_04_mido' as CharId;
@@ -87,7 +87,7 @@ describe('席（建物改修の家具）', () => {
     const s = freshState(7);
     s.phase = 'morning';
     // 朝食の時間帯（8:05）。食事の時間帯が終わってから着いた人は食べない（brain.ts の mealOver）
-    s.phaseLeft = phaseDuration('morning') - (CLOCK.breakfast + 5 - CLOCK.wake) * 1000;
+    s.phaseLeft = morningLeft() - (CLOCK.breakfast + 5 - CLOCK.wake) * 1000;
     const npcs = aliveIds(s).filter((id) => id !== 'hero');
     npcs.forEach((id, i) => {
       placeIn(s, id, 'dining', { x: 2 + ((i * 5) % 26), y: 12 + (i % 2) });

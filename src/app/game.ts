@@ -32,7 +32,7 @@ import storyJson from '../data/story_events.json';
 import { storyText } from '../i18n/data';
 import endingsJson from '../data/endings.json';
 import { t } from '../i18n/i18n';
-import { clampPhaseLeft, CLOCK, clockMinutes, crossed, fmtClock, phaseDuration, lifeSlot } from '../core/clock';
+import { clampPhaseLeft, CLOCK, clockMinutes, crossed, fmtClock, morningLeft, phaseDuration, lifeSlot } from '../core/clock';
 import { isImplemented } from '../matches/registry';
 import { addInvite, clearSocial, dismissGuest, endInvite, followersOf, INVITE_TIME, isBedroom, observeAttitude, ownerOf, visitVerdict, witnessEntry } from '../npc/social';
 
@@ -47,10 +47,14 @@ import { activeClue } from '../story/clues';
 import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toast, topLayer } from '../ui/dom';
 import { peopleRow } from '../ui/peoplecard';
 import { fxPop } from '../ui/art';
-import { canEnter, denyReason, genderOf } from '../world/access';
+import { NIGHT_HALL, canEnter, denyReason, genderOf } from '../world/access';
 import { checkMishap, nightKnock, openFridge, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
 import { lifeSceneTick, troubleScene } from './lifeScenes';
+import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
+import { eveScene, farewellScene, missScene, sneakScene } from './lifeLate';
+import { heroWake } from '../core/morning';
+import { sneakAllowed } from '../core/lifeLate';
 import { mergeTalk, mergeWanted, runMerge } from './merge';
 import { sceneTime, troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
@@ -231,7 +235,7 @@ export const G = {
     }
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
-    if (!anyModal()) lifeSceneTick();
+    if (!anyModal()) { lifeSceneTick(); morningTick(); }
     const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s));
     tickToilets(s, dt);
     // 異性用の部屋に入った許可は、その部屋を出たら消す。中で誰かと居合わせたら反応のイベント（app/life.ts）
@@ -383,6 +387,10 @@ export const G = {
           s.flags.trespassAt = s.simTime;
           G.interact({ kind: 'door', door: d }, true);
         })();
+      } else if (!quiet && s.phase === 'curfew' && s.actors.hero.pos.room === NIGHT_HALL && !isPrivateRoom(d.to) && sneakAllowed(s) && !G.heroBusy) {
+        // 消灯後、廊下の先へ：こっそり抜け出す（app/lifeLate.ts）
+        G.heroBusy = true;
+        void sneakScene().finally(() => { G.heroBusy = false; });
       } else {
         // 歩いて扉に触れただけの時は何も出さない（行動ボタンを押した時だけ理由を伝える）
         const why = quiet ? '' : denyReason(s, d.to, d.lock);
@@ -483,6 +491,8 @@ async function knockAt(d: DoorDef): Promise<void> {
     await new Promise((r) => setTimeout(r, 900));
     if (G.state !== s) return;
     const o = s.actors[owner];
+    // 朝、まだ眠っている人（起きてくるか、返事がないか。app/morning.ts）
+    if (await knockSleeper(owner as NpcId)) return;
     if (o.pos.room !== d.to) {
       toast(t('knock.away', { name }), 'info', 2600);
       return;
@@ -707,7 +717,8 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   if (event && freeEnd && s.phase !== 'curfew' && await hiddenInspect(event)) return;
   if (event === 'rest_bed' && freeEnd) {
     const sleep = s.phase === 'curfew';
-    const ok = await confirmDialog(t(sleep ? 'sleep.title' : 'rest.title'), sleep ? t('sleep.text') : t('rest.text', { time: fmtClock(clockMinutes(s) + s.phaseLeft / 1000) }), { ok: t(sleep ? 'sleep.ok' : 'rest.ok'), cancel: t('common.cancel') });
+    // 眠る時はアラームの時刻を選ぶ（app/morning.ts）
+    const ok = sleep ? await chooseAlarm() : await confirmDialog(t(sleep ? 'sleep.title' : 'rest.title'), sleep ? t('sleep.text') : t('rest.text', { time: fmtClock(clockMinutes(s) + s.phaseLeft / 1000) }), { ok: t(sleep ? 'sleep.ok' : 'rest.ok'), cancel: t('common.cancel') });
     if (ok) {
       await fade(true);
       G.skipFree();
@@ -1016,7 +1027,8 @@ async function step(s: GameState): Promise<boolean> {
         startMorning(s);
         // DAY 1 は開会式の直後。全員が自己紹介の集合場所に集まる（そこから輪の位置へ歩く）
         if (s.day === 1) gatherAt(s, INTRO.venue.room);
-        s.phaseLeft = phaseDuration('morning');
+        // 起きる時刻はアラームしだい（1 日目は開会式があるので 7:00。app/morning.ts）
+        s.phaseLeft = morningLeft(s.day > 1 ? heroWake(s) : undefined);
         log(s, t('log.morning', { day: s.day }), 'day');
       }
       showField(true);
@@ -1029,6 +1041,8 @@ async function step(s: GameState): Promise<boolean> {
       // DAY1 試作：自己紹介の後、アセンブルの順位決定テスト（個人 3 ラウンド）→ 最終順位の発表 → 交流の自由時間
       if (s.day === 1 && isProto(s) && !s.assembly?.done) await runAssembly();
       await story(`S${dd(s.day)}A`);
+      // 起きた時刻と、脱落の翌朝の空いた部屋（app/morning.ts、app/lifeLate.ts）
+      if (!s.seen.includes(`wake@${s.day}`)) { s.seen.push(`wake@${s.day}`); wakeToast(); await missScene(); }
       if (await freeOrEnd()) return false;
       enter('gather');
       return true;
@@ -1291,6 +1305,8 @@ async function step(s: GameState): Promise<boolean> {
         return false;
       }
       await story(`S${dd(s.day)}P`, { eliminated: nameOf(s, out) }, false, 'prison_night');
+      // 置き土産（仲のよかった人から。app/lifeLate.ts）
+      await farewellScene(out);
       enter('night');
       return true;
     }
@@ -1305,6 +1321,8 @@ async function step(s: GameState): Promise<boolean> {
       }
       showField(true);
       await fade(false);
+      // 決勝前夜：最後の 2 人で話す（app/lifeLate.ts）
+      await eveScene();
       if (await freeOrEnd()) return false;
       await fade(true);
       enter('curfew');
