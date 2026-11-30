@@ -95,6 +95,10 @@ function build(roomId: string, f: RoomFurniture): FurnitureTiles {
   const gates: GateTile[] = [];
   for (const p of f.props) {
     if (!p.door?.closedPoly?.length) continue;
+    if (p.door.tiles?.length) {
+      for (const [x, y] of p.door.tiles) gates.push({ x, y, cell: p.door.cell ?? p.cell ?? p.id, prop: p.id, initial: p.door.initial });
+      continue;
+    }
     const cx = p.door.closedPoly.reduce((a, q) => a + q[0], 0) / p.door.closedPoly.length;
     const cy = p.door.closedPoly.reduce((a, q) => a + q[1], 0) / p.door.closedPoly.length;
     gates.push({ ...tileOf(cx, cy), cell: p.door.cell ?? p.cell ?? p.id, prop: p.id, initial: p.door.initial });

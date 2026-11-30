@@ -14,7 +14,15 @@ export interface FurnitureProp {
   fg?: { img: string; depth: number };
   /** 後ろの絵と前の絵が、納品どおりに分かれている（前の絵を表示の時に上下へ分け直さない。リビング完成素材） */
   layered?: boolean;
-  door?: { cell?: string; open: string; closed: string; initial: 'open' | 'closed'; closedPoly: number[][] };
+  door?: {
+    cell?: string; open: string; closed: string; initial: 'open' | 'closed'; closedPoly: number[][];
+    /** 開閉の途中の絵（閉 → 開の順。監獄棟 完成素材 v6 は 0〜90 度の 7 枚。同じ立体の扉を蝶番で回した絵）。あれば開閉を動かして見せる */
+    frames?: string[]; angles?: number[];
+    /** 閉じている時にふさぐマス（[横, 縦]）。無ければ closedPoly の中心のマス */
+    tiles?: [number, number][];
+    /** 扉の接地影（frames と同じ数。床の影の層に描く） */
+    shadow?: { frames: string[]; x: number; y: number; w: number; h: number; depth: number };
+  };
   cell?: string;
 }
 export interface Seat {
@@ -22,9 +30,19 @@ export interface Seat {
   depth?: number; foot?: [number, number]; role?: 'player'; cell?: string;
   /** 離席の位置（足元。納品にある時だけ） */
   exit?: [number, number];
+  /** 座った絵のうち y より上（上半身）を、depth で重ねて描く（監獄棟の食卓の奥の席：脚は食卓の奥、上半身は食卓の上に見える。納品の render_preview と同じ分け方） */
+  over?: { y: number; depth: number };
 }
 export interface Collider { id: string; poly: number[][]; when?: string }
-export interface Cell { id: string; row: 'upper' | 'lower'; door: string; enabled: boolean; inside: [number, number]; outside: [number, number]; floor: number[][] }
+export interface Cell {
+  id: string; row: 'upper' | 'lower'; door: string; enabled: boolean; inside: [number, number]; outside: [number, number]; floor: number[][];
+  /** 房の並び（監獄棟 v6：上・左・右） */
+  side?: 'top' | 'left' | 'right';
+  /** 持ち主の名札を出す位置（ピクセル。納品の owner_label_anchor） */
+  label?: [number, number];
+  /** 同行者が待つ位置（足元。入口と扉の可動域の外） */
+  followerWait?: [number, number];
+}
 export interface Anchor { id: string; kind: string; x: number; y: number; ax: number; ay: number; facing?: Facing; cell?: string }
 export interface RoomFurniture {
   bg: string; props: FurnitureProp[]; seats: Seat[]; colliders: Collider[]; cells: Cell[]; anchors: Anchor[];
@@ -52,6 +70,8 @@ export interface RoomFurniture {
   accent?: string;
   /** 背景の原寸（ピクセル） */
   px?: [number, number];
+  /** 歩けるマス（[横の始め, 縦, 横の終わり] の並び。取り込みで納品の歩行範囲・当たり判定・格子から決めた。監獄棟 v6） */
+  tileWalk?: [number, number, number][];
   /** 受付の位置（足元）・向き・退出の道（受付室） */
   service?: { at: [number, number]; facing: Facing; exitVia: number[][]; joinRoute: number[][]; leaveQueueVia: [number, number]; exitCorridor: number[][] };
   /** 動かない係員（受付室の受付係。絵は既存の人物の待機の絵を流用） */

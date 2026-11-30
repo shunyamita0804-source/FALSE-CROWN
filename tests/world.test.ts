@@ -112,6 +112,8 @@ describe('施設内の歩行（実際の移動処理で確認）', () => {
       if ((isPrivateRoom(id) && id !== 'bedroom_hero') || isRetired(id)) continue;
       for (const d of ROOMS[id].doors) {
         if (isPrivateRoom(d.to) && d.to !== 'bedroom_hero') continue;
+        // 行き先の部屋が未納品の出入口（監獄棟のトイレ・シャワー）は、仮の行き先へ往復させない（通れないことは tests/prison.test.ts）
+        if (isPendingLock(d.lock) && ROOMS[d.to].doors.find((x) => x.id === d.toDoor)?.to !== id) continue;
         const hero = s.actors.hero;
         s.hero.gender = ROOMS[d.to].gender ?? ROOMS[id].gender ?? 'm';
         hero.pos = { room: id, x: d.tiles[0].x, y: d.tiles[0].y, dir: d.dir };
