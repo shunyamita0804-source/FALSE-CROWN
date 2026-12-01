@@ -52,7 +52,7 @@ export async function openFridge(): Promise<void> {
   const pick = await choose<ItemId | null>(t('life.fridgeTitle'), head, [
     ...list.map((i) => {
       const lovers = knownLovers(s, i.id).map((n) => shortName(s, n));
-      return { label: `${i.name}　×${f.stock[i.id]}`, value: i.id as ItemId | null, disabled: left <= 0, hint: lovers.length ? t('life.loversHint', { names: lovers.join('・') }) : undefined };
+      return { label: `${i.name}　×${f.stock[i.id]}`, value: i.id as ItemId | null, disabled: left <= 0, hint: lovers.length ? t('life.loversHint', { names: lovers.join(t('eng.listSep')) }) : undefined };
     }),
     { label: t('common.cancel'), value: null },
   ], { cancel: null });

@@ -208,10 +208,10 @@ export function diceTableScreen(): Promise<void> {
       else {
         s.flags[key] = true;
         for (const o of opps) { adjustRel(s, o, 'hero', { like: 2, trust: 1 }); adjustRel(s, 'hero', o, { like: 2, trust: 1 }); }
-        lines.push(t('cells.dice.rw', { names: opps.map((o) => shortName(s, o)).join('・') }));
+        lines.push(t('cells.dice.rw', { names: opps.map((o) => shortName(s, o)).join(t('eng.listSep')) }));
       }
       s.phaseLeft = Math.max(5000, s.phaseLeft - SUB_MINUTES * 1000);
-      log(s, t('subhub.log', { game: eng.name, opp: opps.map((o) => shortName(s, o)).join('・'), res: t(`subhub.res.${heroRank}`) }));
+      log(s, t('subhub.log', { game: eng.name, opp: opps.map((o) => shortName(s, o)).join(t('eng.listSep')), res: t(`subhub.res.${heroRank}`) }));
       await alertDialog(t('subhub.resultTitle', { game: eng.name }), h('div', { class: 'col', style: 'gap:6px' },
         h('b', { class: 'gold' }, t(`subhub.res.${heroRank}`)), ...lines.map((l) => h('div', null, l))), t('common.next'));
     };

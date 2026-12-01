@@ -321,7 +321,7 @@ export const G = {
         } else if (guests.length) {
           G.heroBusy = true;
           void (async () => {
-            const names = guests.map((x) => shortName(s, x.id)).join('・');
+            const names = guests.map((x) => shortName(s, x.id)).join(t('eng.listSep'));
             const pick = await choose<'dismiss' | 'keep' | 'stay'>(t('leaveRoom.title'), t('leaveRoom.text', { names }), [
               { label: t('leaveRoom.dismiss'), value: 'dismiss', kind: 'primary' },
               { label: t('leaveRoom.keep'), value: 'keep' },
@@ -949,7 +949,7 @@ async function playAndRank(slot: MatchSlot): Promise<{ ranking: CharId[]; scores
   const prioSplits = PRIO_INSIDE.includes(slot.id) && usesTiePriority(s, slot.id, slot.kind) ? cgPrioritySplits(engine.ranking(slot.state).flat(), scores) : prio.splits;
   for (const g of prioSplits) notes.push(t('tie.priority', { order: g.map((p) => shortName(s, p)).join(' ＞ ') }));
   const ranking = await resolveTies(s, prio.groups, (tb) => G.ui.playMatch(tb), (e) => {
-    const names = e.players.map((p) => shortName(s, p)).join('・');
+    const names = e.players.map((p) => shortName(s, p)).join(t('eng.listSep'));
     notes.push(e.lottery ? t('tie.lottery', { names }) : t('tie.resolved', { names, order: e.result.map((p) => shortName(s, p)).join(' ＞ ') }));
   });
   return { ranking, scores, notes };
@@ -1253,7 +1253,7 @@ async function step(s: GameState): Promise<boolean> {
         // リビングのモニターに時刻どおり出す。結果は 19:00 の発表まで反映しない
         if (!s.broadcast || s.broadcast.day !== s.day) {
           s.broadcast = await recordBroadcast(s, s.match, (e) => {
-            const names = e.players.map((p) => shortName(s, p)).join('・');
+            const names = e.players.map((p) => shortName(s, p)).join(t('eng.listSep'));
             return e.lottery ? t('tie.lottery', { names }) : t('tie.resolved', { names, order: e.result.map((p) => shortName(s, p)).join(' ＞ ') });
           });
         }

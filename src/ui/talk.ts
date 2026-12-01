@@ -495,7 +495,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (rank === 0) parts.push(tn('topic.newsTop', npc));
       else if ((d.prisonRanking ?? []).includes(npc)) parts.push(tn('topic.newsPrison', npc));
       else if (rank >= 0) parts.push(tn('topic.newsMid', npc, { n: rank + 1 }));
-      if (d.eliminated?.length) parts.push(tn('topic.newsOut', npc, { name: d.eliminated.map((x) => shortName(s, x)).join('・') }));
+      if (d.eliminated?.length) parts.push(tn('topic.newsOut', npc, { name: d.eliminated.map((x) => shortName(s, x)).join(t('eng.listSep')) }));
       return parts;
     };
 
@@ -744,7 +744,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const g = knownOtherAlliance();
       if (!g) return allianceOffer();
       const mates = g.members.filter((m) => m !== npc);
-      const pay = await askNumber(t('ally.poachTitle'), t('ally.poachText', { name: def.short, names: mates.map((m) => shortName(s, m)).join('・') }), 0, Math.min(BONDS.poachMax, hero.pieces), 0);
+      const pay = await askNumber(t('ally.poachTitle'), t('ally.poachText', { name: def.short, names: mates.map((m) => shortName(s, m)).join(t('eng.listSep')) }), 0, Math.min(BONDS.poachMax, hero.pieces), 0);
       if (pay === null) return;
       const slots = (st: SlotState): PersonSlot[] => [{ id: 'hero', state: 'self', label: t('ally.st.proposer') }, { id: npc, state: st, label: t(`ally.st.${st}`) }];
       const v = poachVerdict(s, npc, pay);
@@ -767,7 +767,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const allianceAbout = async () => {
       const a = allianceOf(s, 'hero');
       if (!a) return;
-      const text = `${t('ally.members', { names: a.members.map((m) => (m === 'hero' ? me : shortName(s, m))).join('・') })}\n${t('ally.since', { day: a.day })}\n${t('ally.notForced')}`;
+      const text = `${t('ally.members', { names: a.members.map((m) => (m === 'hero' ? me : shortName(s, m))).join(t('eng.listSep')) })}\n${t('ally.since', { day: a.day })}\n${t('ally.notForced')}`;
       const pick = await choose<string | null>(t('ally.about'), text, [
         { label: t('ally.leave'), value: 'leave', kind: 'danger' }, { label: t('common.close'), value: null },
       ], { cancel: null, pauses: false });

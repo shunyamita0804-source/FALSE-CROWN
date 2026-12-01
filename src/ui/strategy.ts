@@ -131,13 +131,13 @@ export function runStrategy(slot: MatchSlot, st: StrategyState): Promise<void> {
       clear(note);
       const mine = roomOfGroup(slot, 'hero');
       const lines: string[] = [];
-      if (mine) lines.push(t('strat.myRoom', { room: mine.name, mates: groupOf(slot, 'hero').filter((x) => x !== 'hero').map((x) => shortName(s, x)).join('・') }));
+      if (mine) lines.push(t('strat.myRoom', { room: mine.name, mates: groupOf(slot, 'hero').filter((x) => x !== 'hero').map((x) => shortName(s, x)).join(t('eng.listSep')) }));
       for (const iv of st.invites.filter((i) => i.slot === st.slot)) lines.push(t(iv.room ? 'strat.inviteRoom' : 'strat.inviteStand', { name: shortName(s, iv.from), room: roomNameOf(iv.room) }));
       const hm = heroMeeting(st);
       const inRoom = meetingLetter(s.actors.hero.pos.room);
       menuBtn.style.display = inRoom && !ctx.room ? '' : 'none';
       if (inRoom) lines.push(t('strat.inRoom', { room: roomNameOf(inRoom) }));
-      else if (hm?.room) lines.push(t('strat.goRoom', { room: roomNameOf(hm.room), names: hm.members.filter((m) => m !== 'hero').map((m) => shortName(s, m)).join('・') }));
+      else if (hm?.room) lines.push(t('strat.goRoom', { room: roomNameOf(hm.room), names: hm.members.filter((m) => m !== 'hero').map((m) => shortName(s, m)).join(t('eng.listSep')) }));
       for (const l of lines.slice(0, 3)) note.append(h('div', null, l));
     };
 
@@ -162,7 +162,7 @@ export function runStrategy(slot: MatchSlot, st: StrategyState): Promise<void> {
     const begin = async () => {
       if (!st.started) {
         // 説明と操作案内（この間は計時しない）
-        const groups = roomOfGroup(slot, 'hero') ? STRATEGY_ROOMS.slice(0, 3).map((r, i) => `${r.name}：${(slot.state as { groups: CharId[][] }).groups[i]?.map((x) => (x === 'hero' ? t('strat.you') : shortName(s, x))).join('・') ?? ''}`).join('\n') : '';
+        const groups = roomOfGroup(slot, 'hero') ? STRATEGY_ROOMS.slice(0, 3).map((r, i) => `${r.name}：${(slot.state as { groups: CharId[][] }).groups[i]?.map((x) => (x === 'hero' ? t('strat.you') : shortName(s, x))).join(t('eng.listSep')) ?? ''}`).join('\n') : '';
         await alertDialog(t('strat.guideTitle'), h('div', { class: 'col strat-guide', style: 'gap:10px' },
           h('div', { class: 'text' }, t('strat.guide1', { n: st.slots, sec: Math.round(st.slotMs / 1000) })),
           groups ? h('div', { class: 'text strat-groups' }, groups) : null,
@@ -230,7 +230,7 @@ export function canEnterStrategyRoom(roomId: string): boolean {
   // 同じ枠のうちに一度出た部屋へは戻れる
   const back = !!mt.left?.includes('hero');
   if (!invited && !back) {
-    toast(t('strat.roomBusy', { room: room.name, names: mt.members.map((m) => shortName(s, m)).join('・') }), 'info', 2600);
+    toast(t('strat.roomBusy', { room: room.name, names: mt.members.map((m) => shortName(s, m)).join(t('eng.listSep')) }), 'info', 2600);
     return false;
   }
   if (mt.members.length >= MEETING_CAPACITY) {
@@ -314,7 +314,7 @@ export async function openStrategyRoom(roomId: string): Promise<void> {
       clear(people);
       for (const id of here()) people.append(h('div', { class: 'strat-person' }, bust(id, 'normal', 'strat-bust'), h('b', null, shortName(s, id))));
       const c = coming();
-      if (c.length) people.append(h('div', { class: 'strat-coming dim' }, t('strat.coming', { names: c.map((x) => shortName(s, x)).join('・') })));
+      if (c.length) people.append(h('div', { class: 'strat-coming dim' }, t('strat.coming', { names: c.map((x) => shortName(s, x)).join(t('eng.listSep')) })));
       buildMenu();
     };
     // 閉じる：相談メニューを閉じて会議室に残る（相談は続く。帯の「相談メニュー」で開き直す）。
@@ -502,5 +502,5 @@ export function engagedElsewhere(npc: NpcId): string | null {
   // 主人公も誘われている相談なら、その仲間とは話せる（合流の相談ができる）
   if (st.invites.some((i) => i.slot === st.slot && mt.members.includes(i.from))) return null;
   const s = G.state!;
-  return t('strat.busyWith', { name: shortName(s, npc), others: mt.members.filter((m) => m !== npc).map((m) => shortName(s, m)).join('・') || t('strat.someone'), room: roomNameOf(mt.room) });
+  return t('strat.busyWith', { name: shortName(s, npc), others: mt.members.filter((m) => m !== npc).map((m) => shortName(s, m)).join(t('eng.listSep')) || t('strat.someone'), room: roomNameOf(mt.room) });
 }

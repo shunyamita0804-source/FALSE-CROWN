@@ -243,7 +243,7 @@ export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         clear(people); clear(menu);
         for (const id of here) people.append(h('div', { class: `strat-person${speaking === id ? ' speaking' : ''}`, 'data-id': id }, bust(id, 'normal', 'strat-bust'), h('b', null, shortName(s, id)), h('small', { class: 'dim' }, zoneName(st().pos[id]))));
         const coming = room!.members.filter((m) => !here.includes(m));
-        if (coming.length) people.append(h('div', { class: 'strat-coming dim' }, t('strat.coming', { names: coming.map((x) => shortName(s, x)).join('・') })));
+        if (coming.length) people.append(h('div', { class: 'strat-coming dim' }, t('strat.coming', { names: coming.map((x) => shortName(s, x)).join(t('eng.listSep')) })));
         // みんなで相談：誘った人が全員着いて席に座ったら、同じ作戦を全員にまとめて持ちかけられる（2026-12-01 本人）
         if (here.length >= 2) {
           // 席が 4 つなので、5 人目からは立ち位置に着いたら揃ったことにする
@@ -322,8 +322,8 @@ export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       for (const id of npcs) if (talk.inbox(id).length) lines.push(t('hs.waitingAnswer', { name: shortName(s, id) }));
       // 相手の陣営と話した人は皆に見える（中身は見えない。密告の疑い）
       const met = Object.entries(v.contact ?? {}).filter(([q, n]) => n > 0 && q !== 'hero').map(([q]) => shortName(s, q as CharId));
-      if (met.length) lines.push(t('hs.contact', { names: met.join('・') }));
-      if (room) lines.push(t('strat.goRoom', { room: roomById(room.id)?.name ?? '', names: room.members.map((m) => shortName(s, m)).join('・') }));
+      if (met.length) lines.push(t('hs.contact', { names: met.join(t('eng.listSep')) }));
+      if (room) lines.push(t('strat.goRoom', { room: roomById(room.id)?.name ?? '', names: room.members.map((m) => shortName(s, m)).join(t('eng.listSep')) }));
       return lines;
     },
     move,

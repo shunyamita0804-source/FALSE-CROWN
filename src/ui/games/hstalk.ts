@@ -289,7 +289,7 @@ export function heistTalk(slot: MatchSlot, ui: MatchUi, hooks: { onOffer?: (o: H
     const zonesFor = (k: OfferKind) => { const per = mates.map((m) => offerZones(st(), 'hero', m, k)); return per.every((z) => z === null) ? null : [...new Set(per.flatMap((z) => z ?? []))]; };
     const groupKinds = kinds.filter((k) => k !== 'decoy' && k !== 'other' && k !== 'swap' && (zonesFor(k)?.length ?? 1) > 0);
     if (!groupKinds.length) { await choose(t('hs.group.title'), t('hs.group.none'), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true }); return; }
-    const kind = await choose<OfferKind | null>(t('hs.group.title'), t('hs.group.text', { names: mates.map(nm).join('・') }),
+    const kind = await choose<OfferKind | null>(t('hs.group.title'), t('hs.group.text', { names: mates.map(nm).join(t('eng.listSep')) }),
       [...groupKinds.map((k) => ({ label: t(`hs.cmd.${k}`, { zone: '' }), value: k as OfferKind | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
     if (!kind || !live()) return;
     // 区域は、誰か一人にでも言える所を全部並べる（言えない人は「そこは無理」と答える）
