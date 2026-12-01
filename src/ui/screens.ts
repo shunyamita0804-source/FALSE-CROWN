@@ -698,6 +698,8 @@ function creditsBody(): HTMLElement {
     h('div', null, h('b', { class: 'gold' }, t('credits.bgm')), ...Object.entries(BGM_CREDITS).map(([key, c]) => { const titles = [...new Set(Object.values(BGM).filter((b) => b.file && b.by === key).map((b) => b.title))]; if (!titles.length) return null;
       // 曲ごとの表記を求める配布元（Kevin MacLeod）は、曲名ごとに決まった形で並べる
       if (c.perTitle) return h('div', { style: 'margin-top:4px' }, ...titles.map((ti) => h('div', null, c.perTitle!.replace('{title}', ti))), ...c.license.split('\n').map((x) => h('div', { class: 'dim' }, x)));
+      // 曲ごとの出典ページがある配布元（PeriTune）は、曲名と出典の URL を 1 行ずつ
+      if (c.pages) return h('div', { style: 'margin-top:4px' }, h('div', null, `${t('credits.composer')}：${c.name}（${c.url}）`), ...titles.map((ti) => h('div', { class: 'dim credits-line' }, `${ti}　${c.pages?.[ti] ?? ''}`)), ...c.license.split('\n').map((x) => h('div', { class: 'dim credits-line' }, x)));
       return h('div', { style: 'margin-top:4px' }, h('div', null, `${c.name}（${c.url}）`), h('div', { class: 'dim' }, titles.join(' / ')), h('div', { class: 'dim' }, c.license)); })),
     h('div', null, h('b', { class: 'gold' }, t('credits.se')), h('div', null, 'Kenney（https://kenney.nl/）— Casino Audio / Interface Sounds / RPG Audio'), h('div', { class: 'dim' }, t('credits.seLicense'))),
     h('div', null, h('b', { class: 'gold' }, t('credits.voice')), h('div', null, t('credits.voiceBy')), h('div', { class: 'dim' }, t('credits.voiceNote'))),

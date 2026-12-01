@@ -26,29 +26,40 @@
 
 ### PeriTune
 
-Music: PeriTune（https://peritune.com/）
+作曲・制作：PeriTune / むつき醒（Sei Mutsuki）（https://peritune.com/）
 
 - 利用規約：https://peritune.com/about/
 - 規約変更について：https://peritune.com/blog/2026/03/01/terms-update/
-- ライセンス：CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）
-- 2026 年 2 月以前に公開された楽曲には CC BY 4.0 が継続して適用されます。下記の曲はすべて該当します（公開日は制作者が PeriTune 公式サイトで 2026-11-27 に確認）。
-- 加工の有無：音源ファイルは提供された M4A のまま収録しており、編集・再エンコードはしていません。ループ時のクロスフェードと音量調整はゲーム内の再生処理で行っています。
+- ライセンス：上記楽曲はすべて Creative Commons Attribution 4.0 International（CC BY 4.0）に基づき利用しています。https://creativecommons.org/licenses/by/4.0/
+- 2026 年 2 月以前に公開された楽曲には CC BY 4.0 が継続して適用されます。下記の曲はすべて 2026 年 2 月以前の公開です。
+- 音源の変更：取得・納品時点では変更なし。Departure は公式通常版、その他は公式ループ版を使用しています。再エンコード・トリミング・音量加工は行っていません（音量はゲーム内の再生時の倍率だけで合わせています）。
+- これらの音源には、ゲーム本体とは別に CC BY 4.0 が適用されます。
 
-| ID | 曲名 | 公開日 | 楽曲ページ | 使用場面 | ライセンス | 加工 |
-|---|---|---|---|---|---|---|
-| B03 | TaishoRoman_Theme2 | 2020-11-19 | https://peritune.com/blog/2020/11/19/taishoroman_theme2/ | 共用施設・食堂 | CC BY 4.0 | なし |
-| B03_ALT | Coffee_Lounge | 2016-08-17 | https://peritune.com/blog/2016/08/17/coffee_lounge/ | ラウンジ、生活棟の部屋（暫定） | CC BY 4.0 | なし |
-| B04 | Suspense3 | 2015-08-29 | https://peritune.com/blog/2015/08/29/suspense3/ ※ | 監獄棟 | CC BY 4.0 | なし |
-| B05 | Investigation2 | 2016-01-17 | https://peritune.com/blog/2016/01/17/investigation2/ ※ | 交渉・メインマッチ | CC BY 4.0 | なし |
-| B07 | Suspense2 | 2015-06-08 | https://peritune.com/blog/2015/06/08/suspense2/ ※ | 監獄マッチ・地下施設 | CC BY 4.0 | なし |
-| B08 | Investigation | 2015-11-29 | https://peritune.com/investigation/ | 裏ゲーム・隠し部屋 | CC BY 4.0 | なし |
-| B10 | TaishoRoman_Battle | 2021-04-29 | https://peritune.com/blog/2021/04/29/taishoroman_battle/ ※ | 決勝戦 | CC BY 4.0 | なし |
-| B11 | Scene_Tragic | 2021-05-09 | https://peritune.com/blog/2021/05/09/scene_tragic/ ※ | 脱落・ゲームオーバー | CC BY 4.0 | なし |
-| B12 | Piano_Melancholy3 | 2016-12-05 | https://peritune.com/blog/2016/12/05/piano_melancholy3/ ※ | エンディング | CC BY 4.0 | なし |
+| 曲名 | 出典 | 使用場面（BGM 一覧の番号） |
+|---|---|---|
+| Cafe_Seaside | https://peritune.com/blog/2023/07/31/cafe_seaside/ | 自己紹介（01） |
+| Coffee_Lounge | https://peritune.com/blog/2016/08/17/coffee_lounge/ | リビング・ラウンジ（02） |
+| Sparkle | https://peritune.com/blog/2015/08/14/sparkle/ | その他の部屋（03）、ルール説明・作戦（09） |
+| Sunlit_Café | https://peritune.com/blog/2025/03/07/sunlit_cafe/ | ホール・受付・1 階（04） |
+| RainDrop | https://peritune.com/blog/2022/07/11/raindrop/ | 監獄棟（05） |
+| Recollection | https://peritune.com/blog/2022/05/03/recollection/ | 夜・消灯後（06）、脱落（13） |
+| Piano_Refreshing | https://peritune.com/blog/2016/07/13/piano_refreshing/ | 朝・奇数の日（07） |
+| Morning Snowfields | https://peritune.com/blog/2026/01/02/morning_snowfields/ | 朝・偶数の日（07） |
+| Positive | https://peritune.com/blog/2015/08/04/positive/ | 集合・合流（08） |
+| Machinery | https://peritune.com/blog/2016/08/05/machinery/ | メインマッチ（競技ごとの曲が無い時）・監獄マッチ（10・11）、イベントの緊迫・内緒話（17・18） |
+| Rapid | https://peritune.com/blog/2015/11/06/rapid/ | クラウン・ゲート（10） |
+| Rapid2 | https://peritune.com/blog/2016/05/09/rapid2/ | クラウン・ハイスト（10） |
+| Rapid4 | https://peritune.com/blog/2018/11/27/rapid4/ | クラウン・アウトブレイク（10） |
+| Departure | https://peritune.com/blog/2015/06/12/departure/ | 結果発表・救いのメダル（12） |
+| NoWay3 | https://peritune.com/blog/2018/10/06/noway3/ | イベント：コミカル（14） |
+| Gentle_Theme2_Piano / _MusicBox / _Guitar | https://peritune.com/blog/2018/11/21/gentle_theme2/ | イベント：ほのぼの（15） |
+| Memories6（Piano Solo） | https://peritune.com/blog/2021/06/10/memories6/ | イベント：切ない（16） |
+| Memories6 | https://peritune.com/blog/2021/06/10/memories6/ | イベント：感動・決意（19） |
+| Investigation | https://peritune.com/investigation/ | 裏ゲーム・隠し部屋（以前からの曲） |
+| TaishoRoman_Battle | https://peritune.com/blog/2021/04/29/taishoroman_battle/ | 決勝戦（以前からの曲） |
+| Piano_Melancholy3 | https://peritune.com/blog/2016/12/05/piano_melancholy3/ | エンディング（以前からの曲） |
 
-Echoed_Art（旧タイトル曲）と Mystery_Detective（旧生活棟曲）は v0.6.0 で割り当てを外し、収録をやめました。
-
-※ の楽曲ページは、公開日と曲名から PeriTune のブログ URL の形式に合わせて記載したものです。リンク先の実在は未確認のため、公開前に確認してください。
+2026-12-01 に TaishoRoman_Theme2・Suspense3・Investigation2・Suspense2・Scene_Tragic と、旧形式の Coffee_Lounge（M4A）を外しました。
 
 ## 効果音
 

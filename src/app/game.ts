@@ -11,7 +11,7 @@ import { reserveSeat, seatTile, sitDown, standAll, standUp } from '../world/seat
 import { setMatchFurniture } from '../world/furniture';
 import { cellOf } from '../world/cells';
 import { homeOf, isCell, isPrivateRoom, knockable, ownerOfRoom, roomTitle } from '../world/rooms';
-import { Sound, type BgmId } from '../audio/audio';
+import { BGM, Sound, type BgmId } from '../audio/audio';
 import { announce, announceClip } from '../audio/announce';
 import { engineOf, newSlot, resolveTies, runToEnd } from '../core/runner';
 import { recordBroadcast, settleBroadcast } from '../core/broadcast';
@@ -602,6 +602,12 @@ const LIVING_ROOM_BGM = /^(dining|toilet_(vestibule|male|female)|shower_(vestibu
 /** 最後に BGM を合わせた時の主人公の部屋（扉を通らずに移った時も曲を合わせるため） */
 let bgmRoom = '';
 
+/** メインマッチの曲（競技ごとの曲があればそれ。BGM 一覧 10） */
+export function mainBgm(id: string): BgmId {
+  const k = `match_${id}` as BgmId;
+  return BGM[k]?.file ? k : 'match_main';
+}
+
 /** 場所に応じたフィールド BGM */
 export function setFieldBgm(): void {
   const s = G.state;
@@ -611,7 +617,11 @@ export function setFieldBgm(): void {
   let id: BgmId = 'living';
   if (room.area === 'secret') id = 'hidden';
   else if (room.area === 'prison') id = 'prison';
-  else if (s.phase === 'strategy' || s.phase === 'rules' || s.phase === 'gather') id = 'match_main';
+  else if (s.phase === 'main') id = mainBgm(mainMatchId(s, s.day));
+  else if (s.phase === 'strategy' || s.phase === 'rules') id = 'rules';
+  else if (s.phase === 'gather') id = 'gather';
+  else if (s.phase === 'curfew') id = 'night';
+  else if (s.phase === 'morning') id = s.day % 2 === 0 ? 'morning2' : 'morning';
   else if (LIVING_ROOM_BGM.test(room.id)) id = 'living_room';
   else if (isPrivateRoom(room.id) && !isCell(room.id)) id = 'room';
   else if (room.id === 'living_hallway') id = 'corridor';
@@ -1102,7 +1112,7 @@ async function step(s: GameState): Promise<boolean> {
     case 'rules': {
       if (first() && !s.flags[`gathered:${s.day}:main`]) gatherAt(s, 'main_arena');
       showField(true);
-      Sound.bgm('match_main');
+      Sound.bgm('rules');
       await fade(false);
       // 進行の声：決勝の日は「最後の戦い」（集合移動を経た時は、集合案内の時に流している）
       if (!s.flags[`gathered:${s.day}:main`]) {
@@ -1128,7 +1138,7 @@ async function step(s: GameState): Promise<boolean> {
         standAll(s, 'main_arena');
         arrangeGroups(s, s.match, (who, x, y) => placeIn(s, who, 'main_arena', { x, y }));
       }
-      Sound.bgm('match_main');
+      Sound.bgm('rules');
       showField(true);
       await fade(false);
       if (!s.strategy.done) await G.ui.strategy(s.match, s.strategy);
@@ -1139,8 +1149,8 @@ async function step(s: GameState): Promise<boolean> {
     case 'main': {
       showField(false);
       void fade(false);
-      Sound.bgm('match_main');
       const id = mainMatchId(s, s.day);
+      Sound.bgm(mainBgm(id));
       if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
       const slot = s.match;
       // 机や椅子を使う競技だけ、その間だけ会場に置く（data/match_furniture.json）
@@ -1165,6 +1175,7 @@ async function step(s: GameState): Promise<boolean> {
       const ranking = s.today.mainRanking ?? [];
       const nPrison = scheduleFor(s.day).prison;
       Sound.se('result');
+      Sound.bgm('result', 600);
       if (isFinalDay(s.day)) {
         // 決勝：監獄棟も夜もない。優勝者が決まり、その場で結末へ進む（主人公が負ければ、例外なく敗者の結末）
         const champ = ranking[0];

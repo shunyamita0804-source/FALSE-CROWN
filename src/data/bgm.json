@@ -22,13 +22,13 @@
       "gain": 0.832
     },
     "introduction": {
-      "label": "参加者の自己紹介（開会式の後。暫定でラウンジ曲。自己紹介の声の間は自動で音量を下げる）",
-      "file": "B03_alt_coffee_lounge.m4a",
-      "title": "Coffee_Lounge",
+      "label": "参加者の自己紹介（開会式の後。自己紹介の声の間は自動で音量を下げる）。BGM 一覧 01",
+      "file": "pt_cafe_seaside_loop.mp3",
+      "title": "Cafe_Seaside",
       "loop": true,
       "by": "peritune",
-      "lufs": -8.4,
-      "gain": 0.186
+      "lufs": -11.4,
+      "gain": 0.263
     },
     "corridor": {
       "label": "生活棟の廊下",
@@ -53,55 +53,54 @@
       "gain": 0.462
     },
     "living": {
-      "label": "生活棟のその他の部屋（図書室など。暫定でラウンジ曲）",
-      "file": "B03_alt_coffee_lounge.m4a",
-      "title": "Coffee_Lounge",
+      "label": "生活棟のその他の部屋（遊戯室・談話室・書斎・玄関側など）。BGM 一覧 03",
+      "file": "pt_sparkle_loop.mp3",
+      "title": "Sparkle",
       "loop": true,
       "by": "peritune",
       "resume": true,
-      "lufs": -8.4,
-      "gain": 0.186
+      "lufs": -8.7,
+      "gain": 0.193
     },
     "living_room": {
-      "label": "3F リビング（新しい生活棟の中心）と、トイレ・シャワー。本人の指示（2026-11-30）で旧・生活棟ラウンジ（以前の生活棟の中心）の曲。トイレ・シャワーへ移っても同じ曲のまま続けて鳴らす",
-      "file": "B03_alt_coffee_lounge.m4a",
+      "label": "3F リビング（新しい生活棟の中心）と、トイレ・シャワー。本人の指示（2026-11-30）で旧・生活棟ラウンジ（以前の生活棟の中心）の曲。トイレ・シャワーへ移っても同じ曲のまま続けて鳴らす BGM 一覧 02",
+      "file": "pt_coffee_lounge_loop.mp3",
       "title": "Coffee_Lounge",
-      "loop": true,
-      "by": "peritune",
-      "resume": true,
-      "lufs": -8.4,
-      "gain": 0.186
-    },
-    "common": {
-      "label": "共用施設、食堂、1 階",
-      "file": "B03_taishoroman_theme2.m4a",
-      "title": "TaishoRoman_Theme2",
       "loop": true,
       "by": "peritune",
       "resume": true,
       "lufs": -8.6,
       "gain": 0.191
     },
+    "common": {
+      "label": "ゲームホール・受付・会議室など 1 階（競技の無い時間）。BGM 一覧 04",
+      "file": "pt_sunlit_cafe_loop.mp3",
+      "title": "Sunlit_Café",
+      "loop": true,
+      "by": "peritune",
+      "resume": true,
+      "lufs": -13.8,
+      "gain": 0.347
+    },
     "lounge": {
       "label": "ラウンジ",
-      "file": "B03_alt_coffee_lounge.m4a",
+      "file": "pt_coffee_lounge_loop.mp3",
       "title": "Coffee_Lounge",
       "loop": true,
       "by": "peritune",
       "resume": true,
-      "lufs": -8.4,
-      "gain": 0.186
+      "lufs": -8.6,
+      "gain": 0.191
     },
     "prison": {
-      "label": "監獄棟",
-      "file": "B04_suspense3.m4a",
-      "title": "Suspense3",
+      "label": "監獄棟。BGM 一覧 05",
+      "file": "pt_raindrop_loop.mp3",
+      "title": "RainDrop",
       "loop": true,
-      "xfade": true,
       "by": "peritune",
       "resume": true,
-      "lufs": -8.1,
-      "gain": 0.18
+      "lufs": -20.1,
+      "gain": 0.716
     },
     "hidden": {
       "label": "隠し部屋、裏ゲーム",
@@ -115,22 +114,22 @@
       "gain": 0.295
     },
     "match_main": {
-      "label": "競技説明、作戦時間、メインマッチ",
-      "file": "B05_investigation2.m4a",
-      "title": "Investigation2",
+      "label": "メインマッチ（競技ごとの曲が無い時）。BGM 一覧 10",
+      "file": "pt_machinery_loop.mp3",
+      "title": "Machinery",
       "loop": true,
       "by": "peritune",
-      "lufs": -8.5,
-      "gain": 0.188
+      "lufs": -7.7,
+      "gain": 0.172
     },
     "match_prison": {
-      "label": "監獄マッチ",
-      "file": "B07_suspense2.m4a",
-      "title": "Suspense2",
+      "label": "監獄マッチ。BGM 一覧 11",
+      "file": "pt_machinery_loop.mp3",
+      "title": "Machinery",
       "loop": true,
       "by": "peritune",
-      "lufs": -10.2,
-      "gain": 0.229
+      "lufs": -7.7,
+      "gain": 0.172
     },
     "final": {
       "label": "決勝戦",
@@ -142,13 +141,13 @@
       "gain": 0.17
     },
     "elimination": {
-      "label": "脱落、敗退の結末",
-      "file": "B11_scene_tragic.m4a",
-      "title": "Scene_Tragic",
-      "loop": false,
+      "label": "脱落、敗退の結末。BGM 一覧 13",
+      "file": "pt_recollection_loop.mp3",
+      "title": "Recollection",
+      "loop": true,
       "by": "peritune",
-      "lufs": -6.8,
-      "gain": 0.155
+      "lufs": -12.9,
+      "gain": 0.313
     },
     "ending": {
       "label": "エンディング",
@@ -158,13 +157,194 @@
       "by": "peritune",
       "lufs": -9.5,
       "gain": 0.211
+    },
+    "gather": {
+      "label": "集合・合流の時間（ゲームホールに集まって競技の前に話す）。BGM 一覧 08",
+      "file": "pt_positive_loop.mp3",
+      "title": "Positive",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -10.0,
+      "gain": 0.224
+    },
+    "rules": {
+      "label": "ルール説明・作戦時間。BGM 一覧 09",
+      "file": "pt_sparkle_loop.mp3",
+      "title": "Sparkle",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -8.7,
+      "gain": 0.193
+    },
+    "match_cg": {
+      "label": "クラウン・ゲート。BGM 一覧 10",
+      "file": "pt_rapid_loop.mp3",
+      "title": "Rapid",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -8.4,
+      "gain": 0.186
+    },
+    "match_hs": {
+      "label": "クラウン・ハイスト。BGM 一覧 10",
+      "file": "pt_rapid2_loop.mp3",
+      "title": "Rapid2",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -8.1,
+      "gain": 0.18
+    },
+    "match_ob": {
+      "label": "クラウン・アウトブレイク。BGM 一覧 10",
+      "file": "pt_rapid4_loop.mp3",
+      "title": "Rapid4",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -6.8,
+      "gain": 0.155
+    },
+    "result": {
+      "label": "結果発表・救いのメダル（通常版。繰り返さない）。BGM 一覧 12",
+      "file": "pt_departure.mp3",
+      "title": "Departure",
+      "loop": false,
+      "by": "peritune",
+      "lufs": -10.0,
+      "gain": 0.224
+    },
+    "morning": {
+      "label": "朝（奇数の日）。BGM 一覧 07",
+      "file": "pt_piano_refreshing_loop.mp3",
+      "title": "Piano_Refreshing",
+      "loop": true,
+      "by": "peritune",
+      "resume": true,
+      "lufs": -12.0,
+      "gain": 0.282
+    },
+    "morning2": {
+      "label": "朝（偶数の日）。BGM 一覧 07",
+      "file": "pt_morning_snowfields_loop.mp3",
+      "title": "Morning Snowfields",
+      "loop": true,
+      "by": "peritune",
+      "resume": true,
+      "lufs": -12.0,
+      "gain": 0.282
+    },
+    "night": {
+      "label": "夜・消灯後。BGM 一覧 06",
+      "file": "pt_recollection_loop.mp3",
+      "title": "Recollection",
+      "loop": true,
+      "by": "peritune",
+      "resume": true,
+      "lufs": -12.9,
+      "gain": 0.313
+    },
+    "ev_comic": {
+      "label": "イベント：おちゃらけ・コミカル。BGM 一覧 14",
+      "file": "pt_noway3_loop.mp3",
+      "title": "NoWay3",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -13.0,
+      "gain": 0.316
+    },
+    "ev_warm": {
+      "label": "イベント：ほのぼの（ピアノ）。BGM 一覧 15",
+      "file": "pt_gentle_theme2_piano_loop.mp3",
+      "title": "Gentle_Theme2_Piano",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -12.8,
+      "gain": 0.309
+    },
+    "ev_warm2": {
+      "label": "イベント：ほのぼの（オルゴール）。BGM 一覧 15",
+      "file": "pt_gentle_theme2_musicbox_loop.mp3",
+      "title": "Gentle_Theme2_MusicBox",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -13.9,
+      "gain": 0.351
+    },
+    "ev_warm3": {
+      "label": "イベント：ほのぼの（ギター）。BGM 一覧 15",
+      "file": "pt_gentle_theme2_guitar_loop.mp3",
+      "title": "Gentle_Theme2_Guitar",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -13.5,
+      "gain": 0.335
+    },
+    "ev_sad": {
+      "label": "イベント：しんみり・切ない。BGM 一覧 16（RainDrop も候補）",
+      "file": "pt_memories6_piano_loop.mp3",
+      "title": "Memories6（Piano Solo）",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -15.3,
+      "gain": 0.412
+    },
+    "ev_tense": {
+      "label": "イベント：緊迫・対立。BGM 一覧 17",
+      "file": "pt_machinery_loop.mp3",
+      "title": "Machinery",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -7.7,
+      "gain": 0.172
+    },
+    "ev_secret": {
+      "label": "イベント：内緒話・駆け引き。BGM 一覧 18",
+      "file": "pt_machinery_loop.mp3",
+      "title": "Machinery",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -7.7,
+      "gain": 0.172
+    },
+    "ev_resolve": {
+      "label": "イベント：感動・決意。BGM 一覧 19",
+      "file": "pt_memories6_loop.mp3",
+      "title": "Memories6",
+      "loop": true,
+      "by": "peritune",
+      "lufs": -14.0,
+      "gain": 0.355
     }
   },
   "credits": {
     "peritune": {
-      "name": "PeriTune",
+      "name": "PeriTune / むつき醒（Sei Mutsuki）",
       "url": "https://peritune.com/",
-      "license": "CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）。音源は未加工です。"
+      "license": "Creative Commons Attribution 4.0 International（CC BY 4.0）https://creativecommons.org/licenses/by/4.0/\n音源の変更：なし（Departure は公式通常版、その他は公式ループ版。再エンコード・トリミング・音量加工なし。ゲーム内では再生時の音量だけ合わせています）。これらの音源には、ゲーム本体とは別に CC BY 4.0 が適用されます。",
+      "pages": {
+        "Memories6": "https://peritune.com/blog/2021/06/10/memories6/",
+        "Memories6（Piano Solo）": "https://peritune.com/blog/2021/06/10/memories6/",
+        "Coffee_Lounge": "https://peritune.com/blog/2016/08/17/coffee_lounge/",
+        "RainDrop": "https://peritune.com/blog/2022/07/11/raindrop/",
+        "Recollection": "https://peritune.com/blog/2022/05/03/recollection/",
+        "Piano_Refreshing": "https://peritune.com/blog/2016/07/13/piano_refreshing/",
+        "Morning Snowfields": "https://peritune.com/blog/2026/01/02/morning_snowfields/",
+        "Gentle_Theme2_Piano": "https://peritune.com/blog/2018/11/21/gentle_theme2/",
+        "Gentle_Theme2_MusicBox": "https://peritune.com/blog/2018/11/21/gentle_theme2/",
+        "Gentle_Theme2_Guitar": "https://peritune.com/blog/2018/11/21/gentle_theme2/",
+        "Cafe_Seaside": "https://peritune.com/blog/2023/07/31/cafe_seaside/",
+        "Sunlit_Café": "https://peritune.com/blog/2025/03/07/sunlit_cafe/",
+        "Sparkle": "https://peritune.com/blog/2015/08/14/sparkle/",
+        "Positive": "https://peritune.com/blog/2015/08/04/positive/",
+        "Machinery": "https://peritune.com/blog/2016/08/05/machinery/",
+        "Rapid": "https://peritune.com/blog/2015/11/06/rapid/",
+        "Rapid2": "https://peritune.com/blog/2016/05/09/rapid2/",
+        "Rapid4": "https://peritune.com/blog/2018/11/27/rapid4/",
+        "Departure": "https://peritune.com/blog/2015/06/12/departure/",
+        "NoWay3": "https://peritune.com/blog/2018/10/06/noway3/",
+        "Investigation": "https://peritune.com/investigation/",
+        "TaishoRoman_Battle": "https://peritune.com/blog/2021/04/29/taishoroman_battle/",
+        "Piano_Melancholy3": "https://peritune.com/blog/2016/12/05/piano_melancholy3/"
+      }
     },
     "incompetech": {
       "name": "Kevin MacLeod (incompetech.com)",

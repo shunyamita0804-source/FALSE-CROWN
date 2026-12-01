@@ -64,7 +64,7 @@
   "howto.flow.h": "一日の流れ", "howto.flow": "朝の自由時間 → 競技説明 → 作戦時間 → メインマッチ → 棟分け → 自由時間 → 監獄マッチ → 脱落 → 夜。監獄マッチの最下位は、主人公でも例外なく脱落します。",
   "howto.time.h": "時間", "howto.time": "自由時間は実時間で進み、その間 NPC も自分の判断で動きます。アプリを閉じたり別の画面に切り替えている間は止まります。",
 
-  "credits.bgm": "音楽", "credits.bgmLicense": "CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）。音源は未加工です。", "credits.se": "効果音", "credits.seLicense": "CC0 1.0（https://creativecommons.org/publicdomain/zero/1.0/）",
+  "credits.composer": "作曲・制作", "credits.bgm": "音楽", "credits.bgmLicense": "CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）。音源は未加工です。", "credits.se": "効果音", "credits.seLicense": "CC0 1.0（https://creativecommons.org/publicdomain/zero/1.0/）",
   "credits.engine": "ソフトウェア", "credits.note": "音声・画像などの素材は、プログラムのライセンスの対象外です。詳しくはリポジトリの CREDITS.md を参照してください。",
 
   "purchase.title": "完全版について", "purchase.lead": "FALSE CROWN は、初日（DAY 1）を最後まで無料で遊べます。2 日目以降は完全版（買い切り）で解放されます。",

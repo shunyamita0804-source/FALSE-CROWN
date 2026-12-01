@@ -3532,3 +3532,4 @@ html[data-ui-assets~="v11/field/event_title_band"] .choose-dlg > .panel-title { 
 .ob-spot.hsv-hl { position: absolute; box-shadow: none !important; animation: none; border-radius: 0; }
 .ob-spot.hsv-hl .ob-fac { border-radius: 12px; box-shadow: 0 0 0 3px var(--gold2), 0 0 22px rgba(216,178,90,0.75); animation: vtPulse 1.2s ease-in-out infinite; }
 .obv-pick .ob-fac { pointer-events: auto; cursor: pointer; }
+.credits-line { overflow-wrap: anywhere; }
