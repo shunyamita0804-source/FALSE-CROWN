@@ -3620,3 +3620,12 @@ body.talking .strat-room { visibility: hidden; }
 /* 会話の札の「どこ」：区域の名前は折り返さない（ハイスト） */
 .tc-panel .req-gates.tc-where { flex-wrap: wrap; }
 .tc-panel .req-gates .btn.tc-zone { white-space: nowrap; min-width: 5.5em; padding: 0 14px; }
+
+/* P07 相談の札（全競技共通の会話を監獄マッチで） */
+.p07-inbox, .p07-saids { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.p07-in, .p07-said { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; text-align: left; font-size: 0.92em; }
+.p07-in { padding: 6px 8px; border: 1px solid rgba(212, 175, 55, 0.45); border-radius: 8px; background: rgba(20, 22, 36, 0.6); }
+.p07-in .face, .p07-said .face { width: 30px; height: 30px; flex: none; }
+.p07-in .grow { flex: 1 1 160px; }
+.p07-pact { margin: 4px 0; }
+.p07-reacts { margin-top: 8px; }
