@@ -22,7 +22,7 @@ import { t } from '../../i18n/i18n';
 import { HS, HS_CONF, isExit, isVault, LOOT_TOTAL, type HsState, type HsView, type Zone } from '../../matches/hs';
 import { say } from '../../npc/lines';
 import { ROOMS } from '../../world/maps';
-import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
+import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOfMeeting, walkToMeeting, settled as meetingSettled } from '../../world/meeting';
 import { dirTo, enterDoor, moveActor, setPathTo, speedOf } from '../../world/sim';
 import { bust, face } from '../art';
 import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } from '../dom';
@@ -79,7 +79,11 @@ function modelBoard(slot: MatchSlot): HTMLElement {
 }
 
 /** 模型卓（data/match_furniture.json の hs_model、建物担当 heist_props_v1）の天板の位置（ワールド座標）。納品の overlay_top_rect を絵で測り直した */
-const MODEL_TOP = { x: 1704, y: 612, w: 212, h: 66 };
+// 2026-12-01 本人「運ばれてくる机をもっと大きく、存在感がない」で模型卓を元絵の原寸（240×180 → 480×360）にしたので、天板も同じ割合で広げた
+const MODEL_TOP = { x: 1988, y: 574, w: 424, h: 132 };
+/** 模型卓のまわりの立ち位置（マス）。手前の列 7・奥の列 5。用の済んだ NPC はここに集まる */
+const TABLE_RING = [31, 32, 33, 34, 35, 36, 37].map((x) => ({ x, y: 12 })).concat([32, 33, 34, 35, 36].map((x) => ({ x, y: 8 })));
+const TABLE_CENTER = { x: 34, y: 10 };
 
 export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const s = G.state!;
@@ -139,6 +143,12 @@ export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           // 用の無い人も、同じ陣営の誰かの所へ様子を見に行く（1 手に 1 回）
           const mates = npcs.filter((x) => x !== id && st().side[x] === st().side[id]);
           chat.set(id, mates.length && hashOf(id) % 3 !== 0 ? mates[hashOf(id) % mates.length] : null);
+        } else if (chat.get(id) === null) {
+          // 用が済んだら模型卓のまわりに集まって、手を決める（2026-12-01 本人「みんなで机を囲む」）
+          const ring = TABLE_RING[npcs.indexOf(id) % TABLE_RING.length];
+          goal = ring;
+          faceTo = TABLE_CENTER;
+          if (a.pos.x === ring.x && a.pos.y === ring.y) { if (!a.step) a.pos.dir = ring.y < TABLE_CENTER.y ? 'down' : 'up'; moveActor(s, a, dt, speedOf(id)); continue; }
         } else {
           const to = chat.get(id);
           if (to && s.actors[to].pos.room === a.pos.room) {
@@ -217,23 +227,47 @@ export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       let layer: Layer;
       let closed = false;
       const people = h('div', { class: 'strat-room-people' });
+      let speaking: string | null = null;
       const menu = h('div', { class: 'talk-menu strat-room-menu' });
       const text = h('div', { class: 'dlg-text strat-room-text' });
       const close = () => { if (closed) return; closed = true; clearInterval(iv); closeLayer(layer); if (menuClose === close) menuClose = null; G.heroBusy = false; resolve(); };
       menuClose = close;
       reopen = () => { if (!menuClose && s.actors.hero.pos.room === MEETING_MAPS[roomId]) void openRoom(roomId); };
-      const build = () => {
-        clear(people); clear(menu);
+      // 顔ぶれ・着席・相手の位置が変わった時だけ作り直す（1.5 秒ごとに作り直すと、押した瞬間にボタンが差し替わって押せないことがあった）
+      let lastKey = '';
+      const build = (force = true) => {
         const here = arrived();
-        for (const id of here) people.append(h('div', { class: 'strat-person' }, bust(id, 'normal', 'strat-bust'), h('b', null, shortName(s, id)), h('small', { class: 'dim' }, zoneName(st().pos[id]))));
+        const key = [live(), speaking, ...room!.members.map((m) => `${m}:${here.includes(m)}:${meetingSettled(s, m, roomId)}:${st().pos[m]}`)].join('|');
+        if (!force && key === lastKey) return;
+        lastKey = key;
+        clear(people); clear(menu);
+        for (const id of here) people.append(h('div', { class: `strat-person${speaking === id ? ' speaking' : ''}`, 'data-id': id }, bust(id, 'normal', 'strat-bust'), h('b', null, shortName(s, id)), h('small', { class: 'dim' }, zoneName(st().pos[id]))));
         const coming = room!.members.filter((m) => !here.includes(m));
         if (coming.length) people.append(h('div', { class: 'strat-coming dim' }, t('strat.coming', { names: coming.map((x) => shortName(s, x)).join('・') })));
-        menu.append(button(t('hs.consoleBtn'), async () => { await G.hall?.screen(); if (!closed) build(); }, { small: true }));
+        // みんなで相談：誘った人が全員着いて席に座ったら、同じ作戦を全員にまとめて持ちかけられる（2026-12-01 本人）
+        if (here.length >= 2) {
+          // 席が 4 つなので、5 人目からは立ち位置に着いたら揃ったことにする
+          const seated = !coming.length && here.every((m) => meetingSettled(s, m, roomId));
+          const g = button(t('hs.group.btn'), async () => {
+            const said: string[] = [];
+            await talk.groupPropose(here, (who, line) => {
+              said.push(t('hs.group.said', { name: shortName(s, who), line }));
+              text.textContent = said.join('\n');
+              speaking = who;
+              for (const el of people.querySelectorAll('.strat-person')) el.classList.toggle('speaking', el.getAttribute('data-id') === who);
+            });
+            speaking = null;
+            if (!closed) build();
+          }, { small: true, kind: seated ? 'primary' : undefined });
+          g.disabled = !seated || !live();
+          if (!seated) g.title = t('hs.group.wait');
+          menu.append(g);
+        }
         for (const id of here) menu.append(button(t('hall.mk.roomTalk', { name: shortName(s, id) }), async () => { await G.ui.talkTo(id, { match: slot }); if (!closed) build(); }, { small: true }));
         menu.append(button(t('strat.closeMenu'), close, { kind: 'ghost', small: true }));
         menu.append(button(t('strat.leaveRoom'), () => { close(); exitRoom(); }, { kind: 'ghost', small: true }));
       };
-      const iv = setInterval(() => { if (!closed) build(); }, 1500);
+      const iv = setInterval(() => { if (!closed) build(false); }, 1500);
       const elRoom = h('div', { class: 'overlay strat-room dlg-screen' },
         h('div', { class: 'strat-room-title' }, h('b', null, r.name), h('span', { class: 'dim small' }, t('hs.roomNote'))),
         people, menu, h('div', { class: 'dlg-box strat-room-box' }, text));
@@ -261,6 +295,7 @@ export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     timeText: () => t('hs.turnsLeft', { n: HS_CONF.turns - turn }),
     screenLabel: t('hs.consoleBtn'),
     screenPrimary: true,
+    screenAtTable: true,
     quietStart: 6000,
     quietGap: 8000,
     pick: () => {
@@ -270,8 +305,9 @@ export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     readyText: t('hs.readyText'),
     readyGuard: async () => {
       if (view().myAct || !HS.view(st(), 'hero').players) return 'ok';
-      const r = await choose<'screen' | 'wait' | 'cancel'>(t('hs.noActTitle'), t('hs.noActText'), [
-        { label: t('hs.consoleBtn'), value: 'screen', kind: 'primary' },
+      // 手は机（模型卓・操作卓）まで行って決める。ここから盤面は開かない
+      const r = await choose<'screen' | 'wait' | 'cancel'>(t('hs.noActTitle'), t('hs.noActTextTable'), [
+        { label: t('hs.goTable'), value: 'cancel', kind: 'primary' },
         { label: t('hs.waitReady'), value: 'wait' },
         { label: t('common.cancel'), value: 'cancel' },
       ], { pauses: false, cancel: 'cancel' });

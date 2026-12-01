@@ -16,7 +16,7 @@ describe('手前の壁の前景（リビング・ゲームホール）', () => {
       const d = r.decals?.find((x) => x.image === c.image);
       expect(d).toBeTruthy();
       expect(existsSync(`public/assets/${c.image}.png`)).toBe(true);
-      expect([d!.x, d!.y, d!.w, d!.y + d!.h]).toEqual([0, c.y, 4096, 1152]);
+      expect([d!.x, d!.y, d!.w, d!.y + d!.h]).toEqual([0, c.y, r.w * 64, 1152]);
       expect(d!.underlay).toBeUndefined();
       // 一番下の歩けるマスの足元（マスの上から 54px）より上の層
       const maxFoot = Math.max(...r.walk.map((w) => w[3] * 64 + 54));

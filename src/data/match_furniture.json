@@ -17,47 +17,47 @@
       {
         "id": "hs_model_shadow",
         "img": "props/heist/hs_model_table_shadow",
-        "x": 1690,
-        "y": 560,
-        "w": 240,
-        "h": 180,
+        "x": 1960,
+        "y": 470,
+        "w": 480,
+        "h": 360,
         "depth": 0.9
       },
       {
         "id": "hs_model",
         "img": "props/heist/hs_model_table",
-        "x": 1690,
-        "y": 560,
-        "w": 240,
-        "h": 180,
-        "depth": 740
+        "x": 1960,
+        "y": 470,
+        "w": 480,
+        "h": 360,
+        "depth": 800
       },
       {
         "id": "hs_console_shadow",
         "img": "props/heist/hs_console_shadow",
-        "x": 1960,
+        "x": 2600,
         "y": 470,
-        "w": 224,
-        "h": 168,
+        "w": 448,
+        "h": 336,
         "depth": 0.9
       },
       {
         "id": "hs_console",
         "img": "props/heist/hs_console",
-        "x": 1960,
+        "x": 2600,
         "y": 470,
-        "w": 224,
-        "h": 168,
-        "depth": 638
+        "w": 448,
+        "h": 336,
+        "depth": 785
       },
       {
         "id": "hs_console_glow",
         "img": "props/heist/hs_console_screen_glow",
-        "x": 1960,
+        "x": 2600,
         "y": 470,
-        "w": 224,
-        "h": 168,
-        "depth": 639,
+        "w": 448,
+        "h": 336,
+        "depth": 786,
         "blend": "add",
         "pulse": true
       }
@@ -69,20 +69,20 @@
         "id": "hs_model_base",
         "poly": [
           [
-            1700,
-            668
+            1940,
+            590
           ],
           [
-            1920,
-            668
+            2460,
+            590
           ],
           [
-            1920,
-            738
+            2460,
+            800
           ],
           [
-            1700,
-            738
+            1940,
+            800
           ]
         ]
       },
@@ -90,20 +90,20 @@
         "id": "hs_console_base",
         "poly": [
           [
-            1972,
-            592
+            2590,
+            630
           ],
           [
-            2172,
-            592
+            3028,
+            630
           ],
           [
-            2172,
-            636
+            3028,
+            780
           ],
           [
-            1972,
-            636
+            2590,
+            780
           ]
         ]
       }
