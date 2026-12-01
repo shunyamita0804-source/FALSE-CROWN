@@ -29,6 +29,11 @@ export class BootScene extends Phaser.Scene {
     if (files.includes('ui/v11/day12/companion.png')) this.load.image('d12:companion', 'assets/ui/v11/day12/companion.png');
     // UI 第4便：名札の上の同盟の色の丸（ALLY_COLORS と同じ並び）
     for (let i = 1; i <= 6; i++) if (files.includes(`ui/v11/day12/alliance_dot_${i}.png`)) this.load.image(`d12:alliance_dot_${i}`, `assets/ui/v11/day12/alliance_dot_${i}.png`);
+    // UI 第5便（フィールドの札・印、2026-12-01）：名前の札・扉の名札・出口の札と矢印・調べる印。表示の 2 倍の絵
+    for (const f of files) {
+      const m = /^ui\/v11\/field\/((?:person_name|door_name|exit_|inspect_marker|conversation_bubble_light)[a-z_]*)\.png$/.exec(f);
+      if (m) this.load.image(`fld:${m[1]}`, `assets/${f}`);
+    }
     const has2x = new Set(files.map((f) => f.replace(/\.(png|webp|jpg)$/i, '')).filter((p) => p.endsWith('@2x')));
     // 確認用の切り替え（dev/review.ts）：対象の人物は、確認用の素材だけを読む
     const review = reviewSet();

@@ -42,7 +42,7 @@ import { isLegacyLayout } from '../story/backgames';
 import { playVoice, resetVoiceHistory, voiceClip } from '../audio/voice';
 import { readMs } from './voicetut';
 import { introLine } from '../core/introduction';
-import { bgUrl, bust, day12, day12Url, emblemUrl, face, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
+import { bgUrl, bust, day12, day12Url, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
 import { alertDialog, append, button, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
 
 const GUIDE = Object.fromEntries((guideJson as { id: string; goal: string; practice: string; attention: string }[]).map((g) => [g.id.toLowerCase(), g]));
@@ -359,7 +359,10 @@ export function hudUpdate(): void {
     if (e.prompt.dataset.label !== label) {
       e.prompt.dataset.label = label;
       clear(e.prompt);
-      append(e.prompt, [icon(tg.kind === 'npc' ? 'rumor' : tg.kind === 'door' || tg.kind === 'leave' ? 'unlock' : 'search'), label]);
+      // UI 第5便：行動の札の左の丸に、行動のアイコン（話す・ノック・調べる・座る・立つ・出る）。無い物は前の小さなアイコン
+      const fic = ({ npc: 'cmd_chat', door: 'cmd_knock', inspect: 'cmd_inspect', sit: 'cmd_sit', bed: 'cmd_sit', stand: 'cmd_stand', leave: 'cmd_back' } as Record<string, string>)[tg.kind];
+      const art = fic && document.documentElement.dataset.uiAssets?.includes('v11/field/action_caption') ? fieldArt(fic, 'fld-ic') : null;
+      append(e.prompt, [art ?? icon(tg.kind === 'npc' ? 'rumor' : tg.kind === 'door' || tg.kind === 'leave' ? 'unlock' : 'search'), label]);
     }
     e.prompt.style.display = '';
   } else e.prompt.style.display = 'none';

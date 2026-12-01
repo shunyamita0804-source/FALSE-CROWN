@@ -3494,3 +3494,24 @@ html[data-ui-assets~="v11/match/num_tile_used"] .sb-pan .sb-tile:not(.sel) { bac
 .pb2-mark.art.goal:not(.open) image { opacity: 0.55; }
 .pb2-mark.art.goal.open image { filter: drop-shadow(0 0 6px rgba(126,212,138,0.9)); }
 html[data-ui-assets~="v11/match/cg_lane_body_over"] .cg-col-head { position: relative; z-index: 4; }
+/* ===== UI 第5便（フィールドと小さなボタン、2026-12-01 納品 FALSE_CROWN_UI_order5_field_v1、docs/assets/ui_field/） ===== */
+/* 行動ボタンの上の言葉（画面の下の中央）：左の丸にアイコン、仕切りの右に文字 */
+html[data-ui-assets~="v11/field/action_caption"] .prompt { background: none; border: 0 solid transparent; border-width: 11px 16px 11px 52px; border-image: var(--asset-v11-field-action-caption) var(--asset-v11-field-action-caption-slice) fill stretch; border-radius: 0; box-sizing: border-box; min-height: 44px; padding: 0 10px 0 4px; line-height: 22px; }
+.prompt .fld-ic { position: absolute; left: -37px; top: 50%; width: 28px; height: 28px; margin-top: -14px; }
+/* お知らせのトースト：ふつう・良い（緑）・悪い（紅）。左の色の線は絵に入っている */
+html[data-ui-assets~="v11/field/toast_normal"] .toast { background: none; border: 0 solid transparent; border-width: 12px 18px; border-image: var(--asset-v11-field-toast-normal) var(--asset-v11-field-toast-normal-slice) fill stretch; border-radius: 0; padding: 0 4px 0 8px; }
+html[data-ui-assets~="v11/field/toast_good"] .toast.toast-good { border-image-source: var(--asset-v11-field-toast-good); }
+html[data-ui-assets~="v11/field/toast_bad"] .toast.toast-bad { border-image-source: var(--asset-v11-field-toast-bad); }
+/* 枠の薄い補助ボタン（スキップ・閉じる・戻る・やめる など .btn-ghost）：通常・押下・無効 */
+html[data-ui-assets~="v11/field/aux_button_normal"] .btn-ghost { background: none; border: 0 solid transparent; border-width: 12px 14px; border-image: var(--asset-v11-field-aux-button-normal) var(--asset-v11-field-aux-button-normal-slice) fill stretch; border-radius: 0; box-shadow: none; box-sizing: border-box; padding: 0 8px; }
+html[data-ui-assets~="v11/field/aux_button_pressed"] .btn-ghost:active, html[data-ui-assets~="v11/field/aux_button_pressed"] .btn-ghost.pressed { border-image-source: var(--asset-v11-field-aux-button-pressed); filter: none; }
+html[data-ui-assets~="v11/field/aux_button_disabled"] .btn-ghost[disabled] { border-image-source: var(--asset-v11-field-aux-button-disabled); opacity: 0.85; filter: none; color: #9a9fb2; }
+html[data-ui-assets~="v11/field/aux_button_normal"] .hud-band .hud-menu .btn.btn-ghost.hud-skip { border-width: 8px 10px; padding: 0 4px; }
+/* 移動の円（左下のスティック）：台とつまみ。押している間は押下の絵 */
+html[data-ui-assets~="v11/field/move_base_normal"] .stick-base { border: 0; background: var(--asset-v11-field-move-base-normal) center / 100% 100% no-repeat; box-shadow: none; }
+html[data-ui-assets~="v11/field/move_base_normal"] .stick-base::before { display: none; }
+html[data-ui-assets~="v11/field/move_base_pressed"] .touch-stick.pressed .stick-base { background-image: var(--asset-v11-field-move-base-pressed); }
+html[data-ui-assets~="v11/field/move_knob_normal"] .stick-knob { border: 0; background: var(--asset-v11-field-move-knob-normal) center / 100% 100% no-repeat; }
+html[data-ui-assets~="v11/field/move_knob_pressed"] .touch-stick.pressed .stick-knob { background-image: var(--asset-v11-field-move-knob-pressed); }
+/* 出来事の選択肢の窓（choose）の見出しの帯 */
+html[data-ui-assets~="v11/field/event_title_band"] .choose-dlg > .panel-title { border: 0 solid transparent; border-width: 12px 28px; border-image: var(--asset-v11-field-event-title-band) var(--asset-v11-field-event-title-band-slice) fill stretch; padding: 0 4px; margin-bottom: 6px; justify-content: center; }

@@ -126,6 +126,12 @@ export const UI_ASSETS: Record<string, AssetDef> = {
     ['maze_floor', null], ['maze_wall_h', null], ['maze_wall_v', null], ['maze_check', null], ['maze_check_done', null], ['maze_start', null], ['maze_goal', null],
     ['num_card', null], ['num_card_selected', null], ['num_card_disabled', null], ['num_tile', null], ['num_tile_selected', null], ['num_tile_used', null],
   ] as const).map(([n, sl]) => [`v11/match/${n}`, sl ? { path: `ui/v11/match/${n}`, slice: sl } : { path: `ui/v11/match/${n}` }])),
+  // UI 第5便（フィールドと小さなボタン、2026-12-01）。切れ目は表示の 2 倍の絵の画素（components.csv の値 ×2）
+  'v11/field/action_caption': { path: 'ui/v11/field/action_caption', slice: { l: 104, r: 32, t: 22, b: 22 } },
+  ...Object.fromEntries(['toast_normal', 'toast_good', 'toast_bad'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}`, slice: S(28, 40) }])),
+  ...Object.fromEntries(['aux_button_normal', 'aux_button_pressed', 'aux_button_disabled'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}`, slice: S(24, 28) }])),
+  'v11/field/event_title_band': { path: 'ui/v11/field/event_title_band', slice: S(24, 56) },
+  ...Object.fromEntries(['move_base_normal', 'move_base_pressed', 'move_knob_normal', 'move_knob_pressed'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}` }])),
   // v11 追加 60 点（2026-11-28 受領）のうち、CSS から使う物
   'v11/m06/card_face': { path: 'ui/v11/m06/card_face' },
   'v11/bg/match_hidden': { path: 'ui/v11/bg/match_hidden' },
