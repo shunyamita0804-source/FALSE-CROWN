@@ -1,7 +1,7 @@
 /**
  * UI で使う人物画像（顔・立ち絵）。正式素材があればそれを、無ければ仮素材を返す。
  */
-import { assetUrl, charFolder, emblemOf, EXPRESSIONS, FX_ASSETS, iconUrl, type FxName, type GameArt } from '../assets/registry';
+import { assetUrl, charFolder, CONDITION_EXPRESSIONS, emblemOf, EXPRESSIONS, FX_ASSETS, iconUrl, type FxName, type GameArt } from '../assets/registry';
 import { drawEmblem, drawFace, drawPortrait } from '../assets/placeholders';
 import { HERO_PALETTES, NPC_BY_ID, type NpcId } from '../data/characters';
 import { hashString } from '../core/rng';
@@ -217,6 +217,12 @@ function preloadExpressions(id: string): void {
   if (preloaded.has(folder)) return;
   preloaded.add(folder);
   for (const e of EXPRESSIONS) {
+    const img = new Image();
+    img.src = portraitUrl(id, e);
+  }
+  // 困りごとの表情は、その人に絵がある時だけ
+  for (const e of CONDITION_EXPRESSIONS) {
+    if (!assetUrl(`characters/${folder}/portrait_${e}`)) continue;
     const img = new Image();
     img.src = portraitUrl(id, e);
   }
