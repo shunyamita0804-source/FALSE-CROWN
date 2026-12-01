@@ -2837,12 +2837,27 @@ body .hall-panel .hall-bar .btn.hall-ready, body .hall-panel .hall-bar .btn.stra
 .req-n { display: inline-flex; align-items: center; gap: 5px; font-size: 1.3em; min-width: 3.5em; justify-content: center; }
 .req-sum { display: flex; gap: 6px 14px; flex-wrap: wrap; justify-content: center; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--gold2); background: rgba(240,216,144,0.08); }
 .req-sum span { display: inline-flex; align-items: baseline; gap: 5px; } .req-sum small { color: #b8c0dc; }
+/* ---- 全競技共通の会話の札（ui/talkcard.ts）：穴あきの文を組む画面 ---- */
+.tc-panel { width: min(94vw, 640px); max-height: 94vh; overflow-y: auto; }
+.tc-compose { display: flex; flex-direction: column; gap: 8px; }
+.tc-faces { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.tc-face.btn { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 64px; min-height: 64px; padding: 4px 6px; }
+.tc-face .face { width: 38px; height: 38px; }
+.tc-face .nm { font-size: 0.8em; white-space: nowrap; }
+.tc-face.on { border-color: var(--gold2) !important; background: rgba(240,216,144,0.22) !important; outline: 2.5px solid var(--gold2); outline-offset: -3px; }
+.tc-face.on .nm { color: var(--gold2); font-weight: 700; }
+.tc-face.on .face { border-color: var(--gold2); border-width: 2.5px; }
+.tc-sentence { text-align: center; font-size: 1.08em; font-weight: 700; color: var(--ivory, #f3ecd8); padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--gold2); background: rgba(240,216,144,0.08); }
+.tc-note { text-align: center; }
+.tc-heads { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-height: 500px) {
   .ci-panel { max-height: 96vh; padding: 8px 12px; gap: 5px; }
   .ci-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
   .ci-card { min-height: 56px; padding: 5px 7px; }
   .ci-tab { min-height: 36px; }
   .req-panel { padding: 8px 12px; } .req-edit { gap: 5px; }
+  .tc-panel { padding: 8px 12px; } .tc-compose { gap: 5px; }
+  .tc-face.btn { min-width: 56px; min-height: 52px; } .tc-face .face { width: 30px; height: 30px; }
 }
 
 /* ---- クラウン・ハイスト（DAY2 試作 hs）：盤面・駒・行動・結果（設計寸法 約 1560×720） ---- */

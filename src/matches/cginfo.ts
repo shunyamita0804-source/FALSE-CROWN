@@ -10,7 +10,8 @@
 import type { CharId } from '../data/characters';
 import { dealOn, payerOf, type CgOffer, type CgView, type Gate } from './cg';
 
-export type InfoKind = 'promise' | 'request' | 'plan' | 'rumor' | 'advice';
+/** warn＝「［誰］の言うことは当てにならない」と聞いた、plot＝第三者を狙う相談（2 人で誘導・組まないで） */
+export type InfoKind = 'promise' | 'request' | 'plan' | 'rumor' | 'advice' | 'warn' | 'plot';
 export type InfoStatus = 'proposed' | 'waiting' | 'agreed' | 'declined' | 'void' | 'kept' | 'broken' | 'said' | 'matched' | 'mismatched' | 'unconfirmed';
 
 export interface InfoDetail {
@@ -43,8 +44,10 @@ export interface InfoCard {
   meDoer?: boolean;
   /** 門の依頼のピース。paid は払い終えた（paid でない時は申し出の額） */
   pieces?: { n: number; dir: 'paid' | 'got'; settled: boolean };
-  /** 3 人以上の約束の、ほかの顔ぶれ */
+  /** 3 人以上の約束の、ほかの顔ぶれ。plot では相談の相手 */
   with?: CharId[];
+  /** plot：どちらの札か（steer＝2 人で誘導、shun＝組まないで） */
+  plot?: 'steer' | 'shun';
   changed: boolean;
   details: InfoDetail[];
   /**
@@ -55,7 +58,7 @@ export interface InfoCard {
   gates?: { gate: Gate | null | 'secret'; kind: InfoKind }[];
 }
 
-const RANK: Record<InfoKind, number> = { request: 0, promise: 1, plan: 2, rumor: 3, advice: 4 };
+const RANK: Record<InfoKind, number> = { request: 0, promise: 1, plot: 1.5, plan: 2, rumor: 3, advice: 4, warn: 4.5 };
 
 /** そのラウンドの一覧（新しい順ではなく、大事な順：依頼 → 約束 → 本人の予定 → 伝聞 → 勧め） */
 export function cgInfoCards(v: CgView, round: number): InfoCard[] {
@@ -119,15 +122,30 @@ export function cgInfoCards(v: CgView, round: number): InfoCard[] {
     } else if (hd.kind === 'rumor' && hd.about) {
       const st: InfoStatus = picks && hd.gate && hd.gate !== 'secret' ? (picks[hd.about] === hd.gate ? 'matched' : 'mismatched') : 'unconfirmed';
       out.push({ key: `u${hd.from}:${hd.about}`, round, who: hd.about, kind: 'rumor', gate: hd.gate, status: st, source: hd.from, changed: false, details: [{ order: hd.offer ?? orderOfAsk(v, hd.from, round), round, kind: 'rumor', from: hd.from, gate: hd.gate }] });
+    } else if (hd.kind === 'warn' && hd.about) {
+      out.push({ key: `w${hd.from}:${hd.about}`, round, who: hd.about, kind: 'warn', gate: null, status: 'said', source: hd.from, changed: false, details: [{ order: hd.offer ?? 0, round, kind: 'warn', from: hd.from, gate: null, offer: hd.offer }] });
     } else if (hd.kind === 'suggest') {
       out.push({ key: `a${hd.from}`, round, who: hd.from, kind: 'advice', gate: hd.gate, status: 'said', source: hd.from, changed: false, details: [{ order: 0, round, kind: 'advice', from: hd.from, gate: hd.gate }] });
     }
   }
 
+  // 第三者を狙う相談（2 人で誘導する・組まないで）：あなたが当事者のものだけ。公開の後、誘導は狙った人が本当にその門へ行ったか
+  for (const o of v.plots ?? []) {
+    if (o.round !== round) continue;
+    const other = o.from === me ? o.to[0] : o.from;
+    const reply = o.replies[o.to[0]];
+    let st: InfoStatus = reply === 'yes' ? 'agreed' : reply === 'no' ? 'declined' : o.from === me ? 'waiting' : 'proposed';
+    if (st === 'agreed' && o.kind === 'steer' && picks) st = picks[o.about!] === o.gate ? 'matched' : 'mismatched';
+    out.push({
+      key: `x${o.id}`, round, who: o.about!, kind: 'plot', plot: o.kind as 'steer' | 'shun', gate: o.kind === 'steer' ? o.gate! : null, status: st, source: o.from, with: [other], changed: false,
+      details: [{ order: o.id, round, kind: 'plot', from: o.from, gate: o.kind === 'steer' ? o.gate! : null, offer: o.id, tone: o.tone[o.to[0]] }],
+    });
+  }
+
   // 変更あり：同じ人が、このラウンドに自分の行き先として違う門を言った（本人の予定・約束・依頼。伝聞と勧めは数えない）
   const said = new Map<CharId, InfoDetail[]>();
   for (const c of out) {
-    if (c.kind === 'rumor' || c.kind === 'advice') continue;
+    if (c.kind === 'rumor' || c.kind === 'advice' || c.kind === 'warn' || c.kind === 'plot') continue;
     if (c.kind === 'request' && c.meDoer) continue;
     if ((c.kind === 'promise' || c.kind === 'request') && (c.status === 'declined' || c.status === 'void' || c.status === 'waiting' || c.status === 'proposed')) {
       // 承諾していない話は「その人が言った」ことにならない（相手が言い出した提案の中の門だけは、本人の言葉）
@@ -143,7 +161,7 @@ export function cgInfoCards(v: CgView, round: number): InfoCard[] {
     const gates = new Set(list.map((d) => d.gate));
     if (gates.size < 2) continue;
     const all = [...list].sort((a, b) => a.order - b.order);
-    for (const c of out) if (c.who === who && c.kind !== 'rumor' && c.kind !== 'advice') { c.changed = true; c.details = dedupe([...all, ...c.details]); }
+    for (const c of out) if (c.who === who && (c.kind === 'plan' || c.kind === 'promise' || c.kind === 'request')) { c.changed = true; c.details = dedupe([...all, ...c.details]); }
   }
   return mergeByPerson(out).sort((a, b) => RANK[a.kind] - RANK[b.kind] || a.details[0].order - b.details[0].order);
 }

@@ -7,6 +7,7 @@
  * - 制限時間は競技の段階の時間（matchui の計時）。準備完了で短縮できる。時間が来たら会話を切り上げ、操作に集中する段階へ進む。
  * - 練習卓（大会の写し）では使わない（競技の画面だけで遊ぶ）。
  */
+import type { TalkHead } from './talkcard';
 import { countdownSe } from '../audio/countdown';
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
@@ -29,7 +30,11 @@ export interface HallTalkApi {
   close(): void;
 }
 
-export interface HallCommand { label: string; icon?: string; run: (api: HallTalkApi) => void | Promise<void>; disabled?: boolean }
+/**
+ * 会話の札。head があれば、全競技共通の 4 つの見出し（聞く／伝える／頼む・組む／約束）の下にまとめて出す（ui/talkcard.ts）。
+ * head の無い物（「持ちかけられた話に答える」など）は、見出しの前にそのまま出す。hint は使えない理由
+ */
+export interface HallCommand { label: string; icon?: string; run: (api: HallTalkApi) => void | Promise<void>; disabled?: boolean; head?: TalkHead; hint?: string }
 
 export interface HallHooks {
   /** 上の帯の題（例：第 2 期　相談） */

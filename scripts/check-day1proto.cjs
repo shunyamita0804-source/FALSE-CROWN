@@ -223,17 +223,19 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         await page.evaluate((id) => { void window.__fc.G.ui.talkTo(id, { match: window.__fcSlot }); }, near[0]); await page.waitForTimeout(700); await pump();
         const c = await page.locator('.talk-menu button').allInnerTexts().catch(() => []);
         await layout('cg_talk');
-        check('会話のコマンド：行き先を聞く・協力を提案する・別の門を勧める・会話を終える', ['行き先を聞く', '協力を提案する', '別の門を勧める', '会話を終える'].every((x) => c.some((y) => y.includes(x))), c.join('/'));
+        // 全競技共通の会話の札（v0.79）：4 つの見出し。札は見出しを押すと並ぶ
+        check('会話の見出し：聞く・伝える・頼む・組む・約束・会話を終える', ['聞く', '伝える', '頼む・組む', '約束', '会話を終える'].every((x) => c.some((y) => y.includes(x))), c.join('/'));
+        const card = async (head, label) => { await page.locator('.talk-menu button', { hasText: head }).first().tap().catch(() => {}); await page.waitForTimeout(400); const b = page.locator('.dialog button', { hasText: label }); if (!(await b.count())) return false; await b.first().tap(); await page.waitForTimeout(500); return true; };
         const n0 = await page.evaluate(() => window.__fcSlot.state.offers.length);
-        await page.locator('.talk-menu button', { hasText: '行き先を聞く' }).first().tap().catch(() => {}); await page.waitForTimeout(900);
+        await card('聞く', 'あなたはどこへ行く？'); await page.waitForTimeout(400);
         await shot('cg_ask_reply');
         const n1 = await page.evaluate(() => window.__fcSlot.state.offers.length);
         const ask = await page.evaluate(() => { const o = window.__fcSlot.state.offers.at(-1); return o && { kind: o.kind, answer: o.answer }; });
         check('行き先を聞くと、その場で返事（言う・ぼかす・言わない）', n1 > n0 && ask?.kind === 'ask' && ask.answer !== undefined, JSON.stringify(ask));
         await pump();
         // 提案（顔と門のボタン）：自分は白、相手は青、もう 1 人を加えて赤
-        if (await page.locator('.talk-menu button', { hasText: '協力を提案する' }).count()) {
-          await page.locator('.talk-menu button', { hasText: '協力を提案する' }).first().tap(); await page.waitForTimeout(600);
+        if (await card('頼む・組む', '私は［どこ］、あなたは［どこ］')) {
+          await page.waitForTimeout(200);
           await layout('cg_propose_editor');
           const add = page.getByRole('button', { name: '人を加える' });
           if (await add.count()) { await add.first().tap(); await page.waitForTimeout(400); const ch = page.locator('.dialog .choices button'); if (await ch.count()) { await ch.first().tap(); await page.waitForTimeout(400); } }
@@ -249,11 +251,12 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
           check('協力の提案（複数人・各人の門）が届き、一人ずつ返事が出る', pr && Object.keys(pr.terms).length >= 2 && Object.keys(pr.replies).length >= 1, JSON.stringify(pr));
           await pump();
         }
-        if (await page.locator('.talk-menu button', { hasText: '別の門を勧める' }).count()) {
-          await page.locator('.talk-menu button', { hasText: '別の門を勧める' }).first().tap(); await page.waitForTimeout(500);
-          await pump(/白/); await page.waitForTimeout(700);
-          const sg = await page.evaluate(() => window.__fcSlot.state.offers.some((x) => x.kind === 'suggest' && x.from === 'hero'));
-          check('別の門を勧めると届く（従うとは限らない）', sg);
+        // 「別の門を勧める」は「［どこ］へ行ってほしい」（頼む）にまとめた（設計メモ 3.1）
+        if (await card('頼む・組む', '［どこ］へ行ってほしい')) {
+          await page.locator('.req-gates .g-white').tap().catch(() => {}); await page.waitForTimeout(250);
+          await tapIf(/無料で頼む/); await page.waitForTimeout(700);
+          const sg = await page.evaluate(() => window.__fcSlot.state.offers.some((x) => x.kind === 'request' && x.from === 'hero'));
+          check('「［どこ］へ行ってほしい」が届く（従うとは限らない）', sg);
           await pump();
         }
         await closeTalk();
