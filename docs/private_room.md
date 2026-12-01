@@ -40,4 +40,9 @@
 - 共通の机のランプ（desk_lamp_on）は、小物を外した机に焼き込まれていないので、机を差し替えた部屋にだけ足す（belongings.json の replace.bedroom_desk.extras、furnitureOf が足す）。納品の位置だと台座が天板の左の縁に掛かるので、+12,+6 だけ内側へ寄せた（import-belongings.py の LAMP_NUDGE）。消えた絵 desk_lamp_off も写してある（夜の切り替えは未実装）。
 - 置かなかった物：ランプのにじみ desk_lamp_glow（縁の丸がはっきり見えて光の玉に見えた。LAMP_GLOW=False）、ココの bed_plush_coco（小さなベッドごとの絵で、寝台の上にもう 1 台ベッドが載って見えた。SKIP）。どちらも直し依頼中。共通の花・下敷き・小箱は納品が既定で使わない（enabled_by_default false）ので置かない。
 - npc_02_kanzaki の私物は「julius」の名前で届いたが、部屋の持ち主（npc_02）がレオンに替わっても数学者の物（チョーク・ノート・筆箱）なのでそのまま使える。
-- 残り：机の天板の左奥のつなぎ目（下記）、ランプのにじみ・ココの寝台の物の直し、レオン専用・マルタ（npc_13_marta）・ノーラ（npc_14_nora）の私物（依頼中）、脱落者の部屋の私物の扱い。
+- v3（12-01 夕方、依頼 1d の返事）：全部合格。レオン（302 npc_02_kanzaki）・マルタ（npc_13_marta）・ノーラ（npc_14_nora）の一式、ココのうさぎ（v2 の小さなベッドの絵を置き換え）、天板の線を直した机、ランプの光。
+  - 302 はユリウスの一式（*_julius）を外し、絵は resources/second_round/belongings/npc_02_julius/ へ保管（import-belongings.py の RETIRE）。
+  - ランプの位置は v3 からゲームの座標で届く（寄せ直さない）。光は外周が段差の平らな楕円だったので、取り込みでぼかして使う（GLOW_BLUR 7、加算）。
+  - 机の左の縁に残っていた作業用の印（純粋な赤・黄の点）は取り込みで周りの色に埋めた（clean_marks）。
+  - マルタ・ノーラの部屋は参加者の抽選のブランチ（v0.72.0）でできるので、このブランチの check-belongings.cjs では SKIP と出る。
+- 残り：脱落者の部屋の私物の扱い。

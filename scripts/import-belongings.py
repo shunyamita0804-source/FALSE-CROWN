@@ -37,9 +37,23 @@ DESK_SPLIT = 28
 # 共通の机のランプを納品の位置から天板の内側へ寄せる量（v2 納品は台座が左の縁に掛かっていた）
 LAMP_NUDGE = (12, 6)
 # 検収で不合格にした物（置かない。既に置いてあれば外す）。bed_plush_coco はベッドの上にもう 1 台の小さなベッドが載って見える（12-01、直し依頼中）
-SKIP = {'bed_plush_coco'}
+SKIP = {('provisional_v2', 'bed_plush_coco')}
+# 持ち主が入れ替わった部屋：v3 で 302（npc_02_kanzaki）がユリウスからレオンに。前の人の物（id の末尾）を外し、絵は resources/second_round/belongings/ へ保管
+RETIRE = {'npc_02_kanzaki': ('_julius', 'npc_02_julius')}
 # 机のランプのにじみ（desk_lamp_glow）は縁の丸がはっきり見えて光の玉に見えたので置かない（12-01、直し依頼中）。True で置く
-LAMP_GLOW = False
+LAMP_GLOW = True
+# v3 で光は届き直したが、外周が段差の平らな楕円（不透明度 86 一定）のままだったので、取り込みの時にぼかして縁をなめらかに消す（半径 px）
+GLOW_BLUR = 7
+
+def clean_marks(im):
+    # 納品の机（v3）の左の縁に残っていた作業用の印（純粋な赤 255,0,0・黄 255,255,0 の点）を、周りの印でない画素の平均で埋める
+    px = im.load(); W, H = im.size
+    marks = [(x, y) for y in range(H) for x in range(W) if px[x, y][:3] in ((255, 0, 0), (255, 255, 0))]
+    ms = set(marks)
+    for x, y in marks:
+        nb = [px[i, j] for i in range(max(0, x - 2), min(W, x + 3)) for j in range(max(0, y - 2), min(H, y + 3)) if (i, j) not in ms and px[i, j][3] > 0]
+        px[x, y] = tuple(sum(c[k] for c in nb) // len(nb) for k in range(4)) if nb else (0, 0, 0, 0)
+    return len(marks)
 # 家具の上に載せる物の描き順：家具の絵（前の絵があればそれ）の上。長椅子の上の服は、座った人より奥（長椅子の後ろの絵のすぐ上）
 FURN = {p['id']: p for p in json.load(open(os.path.join(ROOT, 'src/data/furniture.json'), encoding='utf-8'))['rooms']['living_bedroom']['props']}
 def on_furniture(pid):
@@ -60,7 +74,7 @@ for src in sys.argv[1:]:
     for o in pl['objects']:
         owner = o['owner']
         name = os.path.splitext(os.path.basename(o.get('image') or o['glow']))[0]
-        if o['id'] in SKIP:
+        if (pl.get('status'), o['id']) in SKIP:
             for v in table['owners'].values():
                 v['props'] = [p for p in v['props'] if p['id'] != o['id']]
                 v['colliders'] = [c for c in v['colliders'] if c['id'] != o['id']]
@@ -76,15 +90,22 @@ for src in sys.argv[1:]:
         if o.get('kind') == 'lamp':
             # 机のランプ（共通）。小物を外した机には焼き込まれていないので、机を差し替えた部屋にだけ足す（replace の extras）。
             # 納品の位置だと台座が天板の左の縁に掛かるので、LAMP_NUDGE だけ天板の内側へ寄せる。机は納品 x 920、ゲーム x 918
-            dx, dy = LAMP_NUDGE[0] - 2, LAMP_NUDGE[1]
-            for rel in (o['images']['on'], o['images']['off']) + ((o['glow'],) if LAMP_GLOW else ()):
+            # v3 からは、こちらが伝えたゲームの座標（寄せた後）で届く
+            dx, dy = (LAMP_NUDGE[0] - 2, LAMP_NUDGE[1]) if pl.get('status') == 'provisional_v2' else (0, 0)
+            for rel in (o['images']['on'], o['images']['off']):
                 shutil.copyfile(os.path.join(src, rel), os.path.join(OUT_IMG, owner, os.path.basename(rel)))
+            if LAMP_GLOW:
+                from PIL import ImageFilter
+                g = Image.open(os.path.join(src, o['glow'])).convert('RGBA')
+                a = g.getchannel('A').filter(ImageFilter.GaussianBlur(GLOW_BLUR))
+                rgb = Image.new('RGBA', g.size, max((c for c in g.getdata() if c[3]), key=lambda c: c[3]))
+                rgb.putalpha(a)
+                rgb.save(os.path.join(OUT_IMG, owner, os.path.basename(o['glow'])))
             stem = lambda rel: f'props/belongings/{owner}/' + os.path.splitext(os.path.basename(rel))[0]
             lamp = Image.open(os.path.join(src, o['images']['on']))
             d = on_furniture('desk_')
             extras = [{'id': 'desk_lamp', 'x': x + dx, 'y': y + dy, 'w': lamp.width, 'h': lamp.height, 'depth': d + 1, 'img': stem(o['images']['on'])}]
             if LAMP_GLOW:
-                g = Image.open(os.path.join(src, o['glow']))
                 gx, gy = o['glow_position']
                 extras.append({'id': 'desk_lamp_glow', 'x': gx + dx, 'y': gy + dy, 'w': g.width, 'h': g.height, 'depth': d + 2, 'img': stem(o['glow']), 'blend': 'add'})
             table.setdefault('replace', {}).setdefault('bedroom_desk', {})['extras'] = extras
@@ -92,6 +113,7 @@ for src in sys.argv[1:]:
         if o.get('kind') == 'furniture':
             # 家具の差し替え（小物を外した机 bedroom_desk_bare）。今の机と同じ画布・同じ位置で、後ろの絵と前の絵の境目（DESK_SPLIT）で 2 枚に分ける
             assert o['id'] == 'bedroom_desk_bare' and im.size == (198, 132), (o['id'], im.size)
+            print('desk marks cleaned', clean_marks(im))
             im.crop((0, 0, 198, DESK_SPLIT)).save(os.path.join(OUT_IMG, owner, name + '_rear_part.png'))
             for part, box in (('rear', (0, 0, 198, DESK_SPLIT)), ('foreground', (0, DESK_SPLIT, 198, 132))):
                 out = Image.new('RGBA', im.size, (0, 0, 0, 0))
@@ -126,6 +148,23 @@ for src in sys.argv[1:]:
         ent['colliders'] = [c for c in ent['colliders'] if c['id'] != o['id']]
         if collider:
             ent['colliders'].append({'id': o['id'], 'poly': collider})
+for owner, (suffix, keep) in RETIRE.items():
+    ent = table['owners'].get(owner)
+    if not ent or not any(p['id'].endswith(suffix.lstrip('_')) and p['id'].endswith(suffix) for p in ent['props']):
+        continue
+    if not any(not p['id'].endswith(suffix) and not p['id'].endswith(suffix + '_shadow') for p in ent['props'] if p['id'].startswith('baggage_')):
+        continue  # 新しい人の一式がまだ無い
+    dst = os.path.join(ROOT, 'resources/second_round/belongings', keep)
+    os.makedirs(dst, exist_ok=True)
+    gone = [p for p in ent['props'] if p['id'].endswith(suffix) or p['id'].endswith(suffix + '_shadow')]
+    for p in gone:
+        f = os.path.join(ROOT, 'public/assets', p['img'] + '.png')
+        if os.path.exists(f):
+            shutil.move(f, os.path.join(dst, os.path.basename(f)))
+    ids = {p['id'] for p in gone}
+    ent['props'] = [p for p in ent['props'] if p['id'] not in ids]
+    ent['colliders'] = [c for c in ent['colliders'] if c['id'] not in ids]
+    print('retired', owner, sorted(ids))
 # 使われなくなった仮の影の絵を消す
 used = {p['img'] for v in table['owners'].values() for p in v['props']}
 for owner in os.listdir(OUT_IMG):

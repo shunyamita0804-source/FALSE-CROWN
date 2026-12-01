@@ -29,6 +29,11 @@ const B = require('../src/data/belongings.json').owners;
     // 主人公の性別は部屋に入る前に決まる（同じ部屋の男女を続けて見るので、いったん廊下へ出す）
     await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'living_hallway'); });
     await page.waitForTimeout(600);
+    // まだ部屋の無い参加者（マルタ npc_13・ノーラ npc_14 は参加者の抽選のブランチで部屋ができる）は飛ばす
+    const hasRoom = await page.evaluate((room) => { try { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', room); return true; } catch { return false; } }, room);
+    if (!hasRoom) { console.log(`SKIP ${owner}：部屋 ${room} がまだ無い`); await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'living_hallway'); }); await page.waitForTimeout(300); continue; }
+    await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'living_hallway'); });
+    await page.waitForTimeout(300);
     const r = await page.evaluate(([room, gender]) => {
       const { G, sim, art } = window.__fc; const s = G.state;
       s.hero.gender = gender; art.setHeroGender(gender);
