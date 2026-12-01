@@ -427,6 +427,10 @@ const ROOMS_SRC: RoomSrc[] = [
     id: 'game_room', name: '遊戯室', floor: '3F', area: 'living', theme: 'living', w: 32, h: 18, image: 'maps/3f/game_room',
     walk: [[1,6,30,14]],
     block: [],
+    // 卓と 4 脚の椅子の絵の中に立てた所をふさぐ（2026-12-01 夜の機械点検 scripts/audit-rooms.cjs：上の椅子に重なって卓に体が隠れる、
+    // 下・左右の椅子の座面の上に立つ、卓の天板の中に足が入る）。席へは、上の椅子は縦 7、下の椅子は縦 14 から座る
+    solid: [[12,8,13,8],[11,9,14,9],[9,10,10,10],[14,10,15,10],[14,11,14,11],[11,12,13,12],[12,13,13,13],
+      [22,8,23,8],[21,9,24,9],[19,10,20,10],[25,10,25,10],[21,12,24,12],[22,13,23,13]],
     // 手前の低い壁と柱（背景の同じ画素を人物より上に重ねる）。以前は y 940 からの長方形で、壁の上の床まで人の足元に重なっていた（2026-12-01）。
     // 壁・柱の天板より上を透明にした絵（scripts/fore-cut.py）
     decals: [{ image: 'props/gameroom/front_wall_foreground', x: 0, y: 900, w: 2048, h: 252, depth: 1100 }],
@@ -614,6 +618,8 @@ const ROOMS_SRC: RoomSrc[] = [
     id: 'secret_vault', name: '隠し金庫室', floor: '3F', area: 'secret', theme: 'living', w: 20, h: 12, ph: 720, image: 'maps/3f/secret_vault', side: { image: 'maps/3f/secret_vault_wide', margin: 200 },
     walk: [[3,4,16,9],[17,5,19,7]],
     block: [],
+    // 机の前の肘掛け椅子の座面の上に立てた（2026-12-01 夜の機械点検）。座る時は椅子の右（7,9）から
+    solid: [[5,9,6,9]],
     doors: [D('to_study','right',19,5,3,'study','to_vault','hidden','書斎')],
     decals: [
       { image: 'props/vault/safe_shadow', x: 440, y: 292, w: 400, h: 22, depth: 0.9 },
@@ -900,6 +906,8 @@ const ROOMS_SRC: RoomSrc[] = [
     walk: [],
     // 下の壁ぎわ（縦 16〜19）は歩かない：下の壁の扉・鉄格子・隠し通路の絵の上に人が乗る所（出入口へは縦 15 から下へ進む）
     block: [[0,16,42,19]],
+    // 右下の面会の長椅子（手前）の座面の上と、食卓の右端に立てた（2026-12-01 夜の機械点検）。長椅子へは縦 15 から座る
+    solid: [[36,14,39,14],[21,13,21,13]],
     doors: [
       // 下の壁の鉄格子 2 つ（納品の exits）。鉄格子の絵の手前（縦 15）に立ち、下へ進む。
       // 鉄格子の絵の前の縦 16〜18 は歩かない（人が鉄格子の絵に隠れるため。scripts/import-prison.py）
@@ -934,8 +942,10 @@ const ROOMS_SRC: RoomSrc[] = [
     id: 'prison_arena', name: '監獄マッチ会場', floor: 'B1', area: 'prison', theme: 'prison', w: 24, h: 18, px: [1536, 1152], image: 'maps/b1/prison_arena_v1',
     walk: [],
     block: [],
+    // 卓の奥と手前の長椅子の上（縦 9・12）に立てた（2026-12-01 夜の機械点検）。座る時は奥が縦 8、手前が縦 13 から。調べる時も卓の手前（縦 13）に立つ
+    solid: [[7,9,16,9],[7,12,16,12]],
     doors: [D('to_hall','down',11,16,2,'prison_cells','to_arena','iron','共同牢')],
-    inspects: [{id:'parena_table',x:12,y:12,text:'鉄柵に囲まれた競技区画。ここでの勝負に負けると、大会から脱落となる。',event:'prison_table',area:[7,10,16,11]}],
+    inspects: [{id:'parena_table',x:12,y:13,text:'鉄柵に囲まれた競技区画。ここでの勝負に負けると、大会から脱落となる。',event:'prison_table',area:[7,10,16,11]}],
     spots: S([[9,8],[14,8],[8,13],[15,13],[3,10],[20,10],[4,15],[19,15]]),
   },
   {
