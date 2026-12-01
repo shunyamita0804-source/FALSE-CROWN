@@ -21,6 +21,7 @@ import CONF from '../data/heist_proto.json';
 import { t } from '../i18n/i18n';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
 import { betrayChance } from './cg';
+import { pickReactions, wordWeight } from './talkcore';
 import type { GameState } from '../core/types';
 import { transfer } from '../core/state';
 
@@ -537,6 +538,14 @@ function checkOffers(s: HsState, L: HsTurnLog): void {
     o.wrong = true;
     s.events.push({ kind: 'lied', a: o.from, b: o.to, turn: s.turn });
   }
+  // 行き先の答え合わせ：言った所にいなかった（捕まった・動けなかった時は数えない）。聞いた人は、その人の話を割り引く
+  for (const o of s.offers) {
+    if (o.turn !== s.turn || o.reply !== 'yes') continue;
+    const who = o.kind === 'tellPlan' ? o.from : o.kind === 'askPlan' ? o.to : null;
+    const z = o.kind === 'tellPlan' ? o.zone : (o.answer as Zone | undefined);
+    if (!who || !z || L.held.includes(who) || L.captures.some((c) => c.who === who)) continue;
+    if (L.to[who] !== z) o.wrong = true;
+  }
   // 返事待ちのまま締めた話
   for (const o of s.offers) if (o.turn === s.turn && (o.reply === 'pending' || o.reply === 'alt')) { if (o.reply === 'alt') o.altReply = 'no'; o.reply = o.reply === 'alt' ? 'no' : 'expired'; }
 }
@@ -568,7 +577,7 @@ export function breakdown(s: Pick<HsState, 'players' | 'side' | 'loot' | 'ach' |
 
 const W_CARRY = 3;
 /** 警備の CPU の調整値（試算で決める。tests/hs_sim.ts） */
-export const HS_AI = { massShare: 0, ambush: 0.25, fear: 1, vaultPost: 1, plan: 2, planCorr: 0.5, planCarry: 8 };
+export const HS_AI = { massShare: 0, ambush: 0.25, fear: 0.75, vaultPost: 1, plan: 2, planCorr: 0.5, planCarry: 8 };
 
 /** q が運んでいると見るか：見えていればそのまま、見えなければ聞いた話（信じた物）、無ければ公開の情報からの推し量り */
 function carriesOf(v: HsView, q: CharId): boolean {
@@ -755,6 +764,9 @@ function utilities(v: HsView, ctx: AiCtx): { a: HsAct; u: number }[] {
         const k = HS_AI.plan * (0.5 + skill(ctx.stats.strategy) * 0.5);
         if (end === mySlot) u += k; else if (dist(end, mySlot) < dist(here, mySlot)) u += k * 0.6;
       }
+      // 密告（信じた物）：その人が行くと言われた区域で待ち構える
+      const endG = a.k === 'move' ? a.to : here;
+      for (const q of intr) if (v.plans?.[q] === endG && !isExit(endG)) u += HS_TALK.tipPull * valOf(q) * (a.k === 'search' && a.target !== q ? 0.3 : 1);
       if (a.k === 'search') {
         u += presence(a.target, here) * valOf(a.target) * repeatK;
         const idx = searchVals.findIndex((x) => x.q === a.target);
@@ -775,6 +787,15 @@ function utilities(v: HsView, ctx: AiCtx): { a: HsAct; u: number }[] {
       } else u += 0.05;
       out.push({ a, u });
     }
+  }
+  // 口にした行き先（自分から伝えた・聞かれて本心で答えた）：言った通りに動きたい気持ち（道徳・忠誠の高い人ほど。
+  // 迷い直して別の所へ行くと、聞いた仲間の読みが外れる。嘘で答えた時は、この気持ちは無い）
+  const word = wordWeight(HS_TALK.word, ctx.personality);
+  for (const o of v.offers) {
+    if (o.turn !== v.turn) continue;
+    const z = o.kind === 'tellPlan' && o.from === me ? o.zone : o.kind === 'askPlan' && o.to === me && o.reply === 'yes' && o.keep ? (o.answer as Zone) : undefined;
+    if (!z) continue;
+    for (const x of out) if ((x.a.k === 'move' ? x.a.to : v.pos[me]) === z) x.u += word;
   }
   // 約束（自分が承諾した提案）を守りたい気持ち
   for (const o of myCommitments(v)) {
@@ -951,6 +972,9 @@ function altAnswer(v: HsView, ctx: AiCtx, o: HsOffer): { yes: boolean; push?: bo
   return { yes: false, push: !o.push && ctx.rng.next() < P.dominance / 300 };
 }
 
+/** その人が自分に言った行き先（伝えた・聞かれて答えた）が、前の手までに外れたことがあるか */
+const missed = (v: HsView, q: CharId) => v.offers.some((x) => x.wrong && x.turn < v.turn && ((x.kind === 'tellPlan' && x.from === q) || (x.kind === 'askPlan' && x.to === q)));
+
 /** 聞く・伝える・第三者・相手の陣営の札への返事 */
 function replyTalk(v: HsView, ctx: AiCtx, o: HsOffer): HsReplyOut {
   const me = v.self as CharId;
@@ -970,26 +994,31 @@ function replyTalk(v: HsView, ctx: AiCtx, o: HsOffer): HsReplyOut {
     }
     case 'askPlan': {
       if (!warm && ctx.rng.next() < 0.5) return { r: 'no', reason: 'secret' };
-      const a = v.myAct;
+      // まだ手を決めていない時は、今の考え（乱れなし）を答える
+      const a = v.myAct ?? (canAct(v, me) ? chooseAct({ ...v, offers: v.offers.filter((x) => x.id !== o.id) }, ctx, false) : null);
       let z: Zone = a && a.k === 'move' ? a.to : v.pos[me];
-      if (ctx.rng.next() < lieP) { const alt = [v.pos[me], ...ADJ[v.pos[me]]].filter((x) => x !== z); if (alt.length) z = alt[Math.floor(ctx.rng.next() * alt.length)]; }
-      return { r: 'yes', answer: z };
+      let sincere = true;
+      if (ctx.rng.next() < lieP) { const alt = [v.pos[me], ...ADJ[v.pos[me]]].filter((x) => x !== z); if (alt.length) { z = alt[Math.floor(ctx.rng.next() * alt.length)]; sincere = false; } }
+      return { r: 'yes', answer: z, keep: sincere };
     }
     case 'tellSeen': {
       const q = o.about as CharId;
       // 自分の目で見ていれば、それと合うかで決める
       if (v.pos[me] === v.pos[q]) return v.carry[q] === null ? (o.seen === 'empty' ? { r: 'yes' } : { r: 'no', reason: 'doubt' }) : (o.seen === 'carry' ? { r: 'yes' } : { r: 'no', reason: 'doubt' });
-      const p = 0.5 + (rel.trust - 50) / 120 + (ally ? 0.4 : 0) - contact - skill(ctx.stats.observation) * 0.1;
+      // 同じ陣営の仲間の話は、まず信じる（嘘をつく得が小さい）。前に外れた話をした人・この手に警備と話していた人は疑う
+      const p = HS_TALK.mateBelief + (rel.trust - 50) / 120 + (ally ? 0.4 : 0) - contact - skill(ctx.stats.observation) * 0.1 - (missed(v, o.from) ? HS_TALK.missCut : 0);
       return ctx.rng.next() < p ? { r: 'yes' } : { r: 'no', reason: 'doubt' };
     }
     case 'tellPlan': {
-      const p = 0.55 + (rel.trust - 50) / 120 + (ally ? 0.4 : 0) - contact;
+      const p = HS_TALK.mateBelief + 0.05 + (rel.trust - 50) / 120 + (ally ? 0.4 : 0) - contact - (missed(v, o.from) ? HS_TALK.missCut : 0);
       return ctx.rng.next() < p ? { r: 'yes' } : { r: 'no', reason: 'doubt' };
     }
     case 'inform': {
       // 警備が侵入者の密告を信じるか。前に外れた密告をした人の話は信じにくい。観察に長けた人ほど疑う
       const wrong = v.offers.some((x) => x.kind === 'inform' && x.from === o.from && x.wrong);
-      let p = HS_TALK.informBase + (rel.trust - 50) / 150 - skill(ctx.stats.observation) * 0.15;
+      // 前の密告が当たっていた人の話は、強く信じる（本物の密告者だと分かる）
+      const right = v.offers.some((x) => x.kind === 'inform' && x.from === o.from && x.to === me && x.reply === 'yes' && x.turn < v.turn && !x.wrong);
+      let p = (right ? HS_TALK.informProven : HS_TALK.informBase) + (rel.trust - 50) / 150 - skill(ctx.stats.observation) * 0.15;
       if (wrong) p *= HS_TALK.wrongCut;
       return ctx.rng.next() < p ? { r: 'yes' } : { r: 'no', reason: 'doubt' };
     }
@@ -1213,11 +1242,13 @@ const seesCarry = (s: HsState, viewer: CharId | null, q: CharId) => s.phase === 
 function suspects(s: HsState): Record<string, boolean> {
   const out: Record<string, boolean> = {};
   for (const L of s.log) {
+    // 公開の情報だけ：その手に残りが減った金庫に、その手の終わりにいた人（誰が取ったかは、その場にいた人にしか見えない）。
+    // 一緒に金庫にいただけの人（開錠していた人・立っていた人）も「運んでいそう」に入る：見分けるには、同じ区域で見るか、見た人に聞く
     const fromVault = new Set(L.took.map((x) => s.loot.find((l) => l.id === x.loot)!.home));
     for (const q of s.players) {
       if (s.side[q] !== 'intruder') continue;
       if (L.delivered.some((d) => d.who === q) || L.captures.some((c) => c.who === q) || isExit(L.to[q] ?? s.pos[q])) out[q] = false;
-      if (fromVault.has(L.to[q] as Vault) && L.acts[q]?.k === 'take') out[q] = true;
+      else if (fromVault.has(L.to[q] as Vault) && !L.held.includes(q)) out[q] = true;
     }
   }
   return out;
@@ -1498,7 +1529,7 @@ export const HS: MatchEngine<HsState, HsMove, HsView> = {
         const o = s.offers.find((x) => x.id === m.offer)!;
         o.reply = m.r;
         o.reason = m.reason;
-        if (m.r === 'yes' && o.pay && p !== 'hero' && typeof m.keep === 'boolean') o.keep = m.keep;
+        if (m.r === 'yes' && (o.pay || o.kind === 'askPlan') && p !== 'hero' && typeof m.keep === 'boolean') o.keep = m.keep;
         if (m.r === 'cond') o.condReply = 'pending';
         if (m.r === 'yes' && o.share) o.shareId = makeShare(s, o.from, o.to, o.id);
         if (m.r === 'yes' && m.reason === 'owe') s.owe.push({ from: o.from, to: o.to, turn: s.turn });
@@ -1590,6 +1621,44 @@ export const HS: MatchEngine<HsState, HsMove, HsView> = {
     return sortGroups(s.players, (p) => b[p].total, (p) => -prio(s, p));
   },
 };
+
+/** 結果の後の一言（誰が、どの場面の台詞を言うか）。その人の view だけから作る */
+export interface HsReaction { who: CharId; key: string; zone?: Zone; about?: CharId }
+
+/**
+ * 結果の後の一言を選ぶ（全競技共通の会話の「結果の手応え」）。
+ * 自分がその手に関わった話（約束・伝えた行き先・密告・見逃し）の結果を、重い順に 1 人 1 言で返す。
+ * 守った・破った・外れた・うまくいった、の台詞がここで決まる。cold は、約束を破った本人が悪びれない人か。
+ */
+export function hsReactions(v: HsView, turn: number, opts: { max?: number; cold?: (q: CharId) => boolean } = {}): HsReaction[] {
+  const me = v.self as CharId;
+  const L = v.log.find((x) => x.turn === turn);
+  if (!L || v.self === 'spectator') return [];
+  const out: (HsReaction & { w: number })[] = [];
+  const add = (w: number, r: HsReaction) => { if (r.who !== me) out.push({ ...r, w }); };
+  const caught = (p: CharId) => L.captures.some((c) => c.who === p);
+  for (const o of v.offers) {
+    if (o.turn !== turn) continue;
+    const on = o.reply === 'yes' || (o.reply === 'cond' && o.condReply === 'yes');
+    const other = o.from === me ? o.to : o.from;
+    if (o.kind === 'inform' && o.from === me && on) {
+      add(9, { who: o.to, key: o.wrong ? 'r_tip_wrong' : o.about && caught(o.about) ? 'r_tip_right' : 'r_tip_miss', about: o.about, zone: o.zone });
+      continue;
+    }
+    if (o.kind === 'spare' && o.from === me && on) { add(8, { who: o.to, key: o.kept === false ? 'r_spare_broke' : 'r_spare_kept' }); continue; }
+    if ((o.kind === 'tellPlan' && o.from === me && on && o.wrong) || (o.kind === 'askPlan' && o.to === me && o.wrong)) { add(7, { who: other, key: 'r_plan_wrong', zone: o.kind === 'tellPlan' ? o.zone : (o.answer as Zone) }); continue; }
+    if (o.kind === 'askPlan' && o.from === me && o.wrong) { add(5, { who: o.to, key: opts.cold?.(o.to) ? 'r_mybreak_cold' : 'r_changed', zone: L.to[o.to] }); continue; }
+    if (!on || o.kept === undefined || o.kept === null) continue;
+    // 約束を負うのは、ふつうは頼まれた側（mine は言い出した側）
+    const doer = o.kind === 'mine' ? o.from : o.to;
+    if (doer === me) add(o.kept ? 4 : 10, { who: other, key: o.kept ? 'r_you_kept' : 'r_you_broke', zone: o.zone });
+    else if (!o.kept) add(9, { who: doer, key: opts.cold?.(doer) ? 'r_mybreak_cold' : 'r_mybreak_sorry', zone: L.to[doer] });
+    else if (o.kind === 'decoy') add(8, { who: doer, key: caught(doer) ? 'r_decoy_caught' : caught(me) ? 'r_decoy_vain' : 'r_decoy_ok', zone: o.zone });
+    else if (o.kind === 'target') add(6, { who: doer, key: o.target && caught(o.target) ? 'r_target_ok' : 'r_target_miss', about: o.target });
+    else add(5, { who: doer, key: 'r_kept', zone: o.zone });
+  }
+  return pickReactions(out, me, { max: opts.max });
+}
 
 /** 主人公の自動操作の手（開発版の自動確認用）：NPC と同じ考え方で行動を選ぶ */
 export function heroHint(v: HsView, ctx: AiCtx): HsAct { return chooseAct(v, ctx, false); }

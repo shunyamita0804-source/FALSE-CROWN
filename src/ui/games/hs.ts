@@ -7,12 +7,13 @@
  * - 終了：チームの結果と、全員の個人点の内訳（共通点・開錠・搬出・回収・分配）。
  * 秘密（他人の次の行動、捕獲の対象、他人同士の相談）は view に無いので出せない。
  */
+import { isCold } from '../../matches/talkcore';
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
-import { applyHeistSocial, zoneName } from '../../core/heist_social';
-import type { CharId, NpcId } from '../../data/characters';
+import { applyHeistSocial, hsLine, zoneName } from '../../core/heist_social';
+import { NPC_BY_ID, type CharId, type NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { ADJ, HS_CONF, HS_TURNS, isExit, isVault, LOOT_TOTAL, canAct, legalActs, type HsAct, type HsMove, type HsOffer, type HsState, type HsTurnLog, type HsView, type Zone } from '../../matches/hs';
+import { ADJ, HS_CONF, HS_TURNS, isExit, isVault, LOOT_TOTAL, canAct, hsReactions, legalActs, type HsAct, type HsMove, type HsOffer, type HsState, type HsTurnLog, type HsView, type Zone } from '../../matches/hs';
 import { face } from '../art';
 import { button, h, toast, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
@@ -42,6 +43,9 @@ export function actLabel(ui: MatchUi, a: HsAct | null | undefined): string {
 function token(v: HsView, ui: MatchUi, p: CharId, opts: { pick?: () => void; small?: boolean } = {}): HTMLElement {
   const badges: Child[] = [];
   if (v.carry[p]) badges.push(h('span', { class: 'hs-b carry', title: t('hs.badge.carry') }, '◆'));
+  // 見えていない人：聞いた話（信じた物）か、公開の情報からの「運んでいそう」（残りが減った金庫に、その手にいた）
+  else if (v.known?.[p]) badges.push(h('span', { class: 'hs-b carry heard', title: t('hs.badge.heard') }, '◇'));
+  else if (v.suspect?.[p] && v.known?.[p] !== false) badges.push(h('span', { class: 'hs-b carry sus', title: t('hs.badge.suspect') }, '?'));
   if (v.detained[p] > 0) badges.push(h('span', { class: 'hs-b held', title: t('hs.badge.detained') }, '⛓'));
   if (v.escort[p] > 0) badges.push(h('span', { class: 'hs-b held', title: t('hs.badge.escort') }, '⛓'));
   if (v.protect[p]) badges.push(h('span', { class: 'hs-b prot', title: t('hs.badge.protect') }, '🛡'));
@@ -88,7 +92,15 @@ export function heistBoard(v: HsView, ui: MatchUi, opts: { targets?: Zone[]; cho
     if (opts.onZone && tgt) el.addEventListener('click', () => opts.onZone!(z));
     return el;
   });
-  const board = h('div', { class: `hs-board${opts.compact ? ' compact' : ''}` }, svg, zones);
+  // 印の説明と、聞いた話（信じた物）。印が出ている時だけ
+  const marks: Child[] = [];
+  const others = v.players.filter((p) => p !== v.self);
+  if (others.some((p) => v.carry[p])) marks.push(h('span', null, h('b', { class: 'c' }, '◆'), t('hs.badge.carry')));
+  if (others.some((p) => !v.carry[p] && v.known?.[p])) marks.push(h('span', null, h('b', { class: 'c' }, '◇'), t('hs.legend.heard')));
+  if (others.some((p) => !v.carry[p] && !v.known?.[p] && v.suspect?.[p] && v.known?.[p] !== false)) marks.push(h('span', null, h('b', { class: 'c' }, '?'), t('hs.legend.suspect')));
+  for (const [q, z] of Object.entries(v.plans ?? {})) marks.push(h('span', { class: 'pl' }, t('hs.legend.plan', { name: nameOf(ui, q as CharId), zone: zoneName(z) })));
+  const legend = marks.length ? h('div', { class: 'hs-legend' }, marks) : null;
+  const board = h('div', { class: `hs-board${opts.compact ? ' compact' : ''}` }, svg, zones, legend);
   // 人が多い区域は札が縦に伸びる。盤の上下からはみ出して上の帯や下の操作欄に重ならないよう、盤の中へ寄せる
   requestAnimationFrame(() => requestAnimationFrame(() => clampZones(board)));
   return board;
@@ -271,6 +283,9 @@ function resultView(v: HsView, ui: MatchUi): HTMLElement {
   const head = h('div', { class: 'hs-result-head' }, h('div', { class: 'hs-big' }, t('hs.resultOf', { n: L.turn + 1 })));
   wrap.append(head);
   const evs = h('div', { class: 'hs-evs' }, turnLines(L, ui));
+  // 結果の後の一言：自分が関わった話の結果を、関わった人が口にする（守った・破った・外れた・うまくいった）
+  const reacts = hsReactions(v, L.turn, { max: 3, cold: (q) => isCold(NPC_BY_ID[q as NpcId]?.personality ?? { scheming: 0 }) });
+  const said = reacts.length ? h('div', { class: 'hs-reacts' }, reacts.map((r) => h('div', { class: 'hs-react' }, face(r.who), h('span', null, `「${hsLine(r.key, { zone: r.zone ? zoneName(r.zone) : '', about: r.about ? nameOf(ui, r.about) : '' })}」`)))) : null;
   const mine = v.offers.filter((o) => o.turn === L.turn && o.kept !== undefined && (o.reply === 'yes' || o.condReply === 'yes'));
   const kept = mine.length ? (h('div', { class: 'hs-kept' }, mine.map((o) => h('div', { class: 'small' }, face(o.to), ' ', offerText(o, (id) => nameOf(ui, id)), ' — ', h('b', { class: o.kept ? 'ok' : o.kept === false ? 'ng' : 'dim' }, o.kept ? t('hs.st.kept') : o.kept === false ? t('hs.st.broken') : t('hs.st.unknown')))))) : null;
   for (const a of v.decide) {
@@ -287,6 +302,7 @@ function resultView(v: HsView, ui: MatchUi): HTMLElement {
     if (!s.seen[me]) head.append(button(v.turn >= HS_TURNS - 1 ? t('hs.toFinal') : t('hs.next', { n: v.turn + 2 }), () => ui.submit({ t: 'next' } satisfies HsMove), { kind: 'primary', autofocus: true }));
     else head.append(h('div', { class: 'dim' }, t('hs.waitOthers')));
   }
+  if (said) wrap.append(said);
   wrap.append(evs);
   if (kept) wrap.append(kept);
   return wrap;
