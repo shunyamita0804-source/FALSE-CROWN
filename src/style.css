@@ -3139,3 +3139,123 @@ html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.ntc-btn > img.icon { 
 html[data-ui-assets~="panel/hud"] .hud-band .hud-cell.hud-menu { gap: 4px; justify-content: flex-end; padding-right: 6px; }
 /* 物語・会話の画面（右上に「スキップ」）が開いている間は、上の帯を出さない（帯のベル・手帳と重なった。2026-11-30 夜） */
 body:has(.dlg-screen) .hud { visibility: hidden; }
+
+/* ==== UI 第6便（2026-12-01）：競技画面の部品（public/assets/ui/v11/match/、検収 docs/assets/ui_match/検収.md） ====
+   文字・数字・顔はゲームが重ねる。素材が無い時は上の CSS の仮デザインのまま。 */
+/* A クラウン・ゲート：門を選ぶ大きな札（240×300）。上の窓に門の絵、下の 1 つ目の枠に名前と定員、2 つ目の枠に一人の得点 */
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big {
+  --cgcard: var(--asset-v11-match-cg-gate-card-red);
+  width: 240px; min-width: 0; height: 300px; min-height: 0; box-sizing: border-box; padding: 0 22px; border: 0; border-radius: 0;
+  background: var(--cgcard) center / 100% 100% no-repeat; box-shadow: none;
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: 12px 102px 23px 63px 15px 64px 1fr; align-items: center; justify-items: center; column-gap: 8px; row-gap: 0;
+}
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big.g-blue { --cgcard: var(--asset-v11-match-cg-gate-card-blue); }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big.g-white { --cgcard: var(--asset-v11-match-cg-gate-card-white); }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big img.cg-art { grid-column: 1 / -1; grid-row: 2; width: 72px; height: 96px; margin: 0; }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big .cg-gname { grid-column: 1; grid-row: 4; font-size: 1.6em; letter-spacing: 0.1em; padding-left: 8px; }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big .cg-cap { grid-column: 2; grid-row: 4; }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big .cg-pts { grid-column: 1 / -1; grid-row: 6; }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big .cg-count { grid-column: 1 / -1; grid-row: 3; font-size: 1em; }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big .cg-tap { grid-column: 1 / -1; grid-row: 7; align-self: start; font-size: 0.72em; line-height: 1.2; white-space: nowrap; }
+html[data-ui-assets~="v11/match/cg_gate_card_selected"] .cg-gate.big.picked { box-shadow: none; }
+html[data-ui-assets~="v11/match/cg_gate_card_selected"] .cg-gate.big.picked::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--asset-v11-match-cg-gate-card-selected) center / 100% 100% no-repeat; filter: drop-shadow(0 0 10px rgba(242,139,60,0.65)); }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big .cg-mine { z-index: 2; }
+
+/* A 公開の列：見出し板（門の札を横長にして載せる）と列の地。定員超過は覆いを重ねる。自分の門の見出しには金の縁 */
+html[data-ui-assets~="v11/match/cg_lane_body_red"] .cg-col {
+  --lane: var(--asset-v11-match-cg-lane-body-red); --lanehead: var(--asset-v11-match-cg-lane-head-red);
+  position: relative; background: none; border: 0; border-radius: 0; padding: 0 0 14px; gap: 4px; isolation: isolate;
+}
+html[data-ui-assets~="v11/match/cg_lane_body_red"] .cg-col.g-blue { --lane: var(--asset-v11-match-cg-lane-body-blue); --lanehead: var(--asset-v11-match-cg-lane-head-blue); }
+html[data-ui-assets~="v11/match/cg_lane_body_red"] .cg-col.g-white { --lane: var(--asset-v11-match-cg-lane-body-white); --lanehead: var(--asset-v11-match-cg-lane-head-white); }
+html[data-ui-assets~="v11/match/cg_lane_body_red"] .cg-col::before { content: ''; position: absolute; left: 0; right: 0; top: 40px; bottom: 0; z-index: -1; border: 32px solid transparent; border-image: var(--lane) 64 fill / 32px stretch; pointer-events: none; }
+html[data-ui-assets~="v11/match/cg_lane_body_over"] .cg-col.over::after { content: ''; position: absolute; left: 0; right: 0; top: 40px; bottom: 0; z-index: 3; background: var(--asset-v11-match-cg-lane-body-over) center / 100% 100% no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/match/cg_lane_body_red"] .cg-col.over { border: 0; }
+html[data-ui-assets~="v11/match/cg_lane_head_red"] .cg-col .cg-gate { height: 64px; box-sizing: border-box; gap: 10px; justify-content: flex-start; background: none; border: 0 solid transparent; border-width: 20px 40px 20px 80px; padding: 0; margin: 0; border-image: var(--lanehead) 40 80 40 160 fill / 20px 40px 20px 80px stretch; border-radius: 0; box-shadow: none; filter: none; }
+html[data-ui-assets~="v11/match/cg_lane_head_red"] .cg-col .cg-gate img.cg-art { position: absolute; left: -66px; top: -11px; width: 34px; height: 46px; }
+html[data-ui-assets~="v11/match/cg_lane_head_red"] .cg-col .cg-gate > :not(.cg-art):not(.cg-mine) { white-space: nowrap; }
+html[data-ui-assets~="v11/match/cg_lane_head_mine"] .cg-col .cg-gate.picked::after { content: ''; position: absolute; inset: -20px -40px -20px -80px; pointer-events: none; border: 0 solid transparent; border-width: 20px 40px 20px 80px; border-image: var(--asset-v11-match-cg-lane-head-mine) 40 80 40 160 / 20px 40px 20px 80px stretch; filter: drop-shadow(0 0 6px rgba(240,216,144,0.6)); }
+html[data-ui-assets~="v11/match/cg_lane_head_red"] .cg-col .cg-gate.picked { padding-right: 0; }
+html[data-ui-assets~="v11/match/cg_lane_head_red"] .cg-col .cg-mine { top: -26px; right: -46px; z-index: 2; }
+html[data-ui-assets~="v11/match/cg_lane_body_red"] .cg-col-head { margin-top: 10px; }
+html[data-ui-assets~="v11/match/cg_lane_body_red"] .cg-col-faces { padding: 0 14px; gap: 4px; }
+
+/* A 人の札（72×112：素材 64×100 を縦横比のまま少し大きく）。上の丸に顔、下の枠に名前、その下に +点 */
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip { width: 72px; min-width: 72px; height: 112px; box-sizing: border-box; padding: 9px 4px 0; gap: 0; border-radius: 0; box-shadow: none; background: var(--asset-v11-match-cg-person-tile) center / 100% 100% no-repeat; justify-content: flex-start; }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip.me { background-image: var(--asset-v11-match-cg-person-tile-me); box-shadow: none; }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip .face { width: 48px; height: 48px; margin: 0 0 9px; }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip .nm { width: 58px; max-width: 58px; height: 24px; line-height: 24px; text-align: center; font-size: 10.5px; letter-spacing: -0.06em; overflow: hidden; white-space: nowrap; }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip .cg-chip-gain { font-size: 0.78em; line-height: 1.2; margin-top: 1px; }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip:not(.zero):has(.cg-chip-gain:not(:empty)) { background-image: var(--asset-v11-match-cg-person-tile-gain); }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip.me:not(.zero):has(.cg-chip-gain:not(:empty)) { background-image: var(--asset-v11-match-cg-person-tile-me); }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip .cg-auto { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); font-size: 0.62em; white-space: nowrap; padding: 0 4px; border-radius: 4px; background: rgba(7,8,15,0.8); }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip { position: relative; }
+/* A 公開の前に顔が並ぶ台（横に伸びる帯。顔の札がその上に並ぶ） */
+html[data-ui-assets~="v11/match/cg_lineup_tray_plain"] .cg-pool { border: 0 solid transparent; border-width: 12px 24px; border-image: var(--asset-v11-match-cg-lineup-tray-plain) 40 80 fill / 20px 40px stretch; padding: 2px 4px; gap: 4px; }
+html[data-ui-assets~="v11/match/cg_lineup_tray_plain"] .cg-pool:empty { border-image: none; min-height: 0; padding: 0; border-width: 0; }
+/* A 紅と金の小札（「全員 0 点」「優先」） */
+html[data-ui-assets~="v11/match/tag_red"] .cg-x { background: none; border: 0 solid transparent; border-width: 0 12px; border-image: var(--asset-v11-match-tag-red) 0 24 fill / 0 12px stretch; border-radius: 0; padding: 1px 4px; color: #fff; display: inline-block; line-height: 1.5; }
+html[data-ui-assets~="v11/match/tag_gold"] .cg-prio, html[data-ui-assets~="v11/match/tag_gold"] .asm-by { background: none; border: 0 solid transparent; border-width: 0 10px; border-image: var(--asset-v11-match-tag-gold) 0 24 fill / 0 10px stretch; border-radius: 0; padding: 0 3px; color: var(--gold2); line-height: 1.6; }
+/* A 条件の小札とラウンドの小札 */
+html[data-ui-assets~="v11/match/cg_rule_key"] .cg-key { background: none; border: 0 solid transparent; border-width: 0 14px 0 28px; border-image: var(--asset-v11-match-cg-rule-key) 0 28 0 56 fill / 0 14px 0 28px stretch; border-radius: 0; padding: 3px 6px; }
+html[data-ui-assets~="v11/match/cg_rule_key"] .cg-key.ok { color: #bfe8cf; } html[data-ui-assets~="v11/match/cg_rule_key"] .cg-key.ng { color: #f2b9b9; }
+html[data-ui-assets~="v11/match/cg_round_chip"] .cg-strip-r { background: none; border: 0 solid transparent; border-width: 0 10px; border-image: var(--asset-v11-match-cg-round-chip) 0 20 fill / 0 10px stretch; border-radius: 0; padding: 3px 4px; }
+html[data-ui-assets~="v11/match/cg_round_chip_now"] .cg-strip-r.now { border-image-source: var(--asset-v11-match-cg-round-chip-now); background: none; }
+
+/* B 数字の札（盤・ピース・制限時間・経過・内訳）。大事な数字は金 */
+html[data-ui-assets~="v11/match/stat_box"] :is(.asm-specbox, .m01-chip, .asm-timebox) { background: none; border: 0 solid transparent; border-width: 14px; border-image: var(--asset-v11-match-stat-box) 48 fill / 24px stretch; border-radius: 0; padding: 0 6px; }
+html[data-ui-assets~="v11/match/stat_box_gold"] :is(.asm-specbox.gold, .m01-chip.total) { border-image-source: var(--asset-v11-match-stat-box-gold); background: none; }
+html[data-ui-assets~="v11/match/stat_box"] :is(.asm-specbox, .m01-chip) small { margin-bottom: 4px; }
+/* B 「あなた N 位」の大札、「一つ上まで あと N 点」、説明の札 */
+html[data-ui-assets~="v11/match/rank_plaque_me"] .asm-myrank { background: none; border: 0 solid transparent; border-width: 14px 30px 14px 60px; border-image: var(--asset-v11-match-rank-plaque-me) 48 96 fill / 24px 48px stretch; border-radius: 0; padding: 2px 6px; }
+html[data-ui-assets~="v11/match/gap_plaque"] .asm-gap { background: none; border: 0 solid transparent; border-width: 10px 24px 10px 80px; border-image: var(--asset-v11-match-gap-plaque) 40 80 fill / 20px 40px stretch; border-radius: 0; padding: 0 4px; position: relative; min-height: 44px; }
+html[data-ui-assets~="v11/match/gap_plaque"] .asm-gap > .face { position: absolute; left: -71px; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; }
+html[data-ui-assets~="v11/match/note_plaque"] .asm-gap.top { border-width: 14px 18px; border-image: var(--asset-v11-match-note-plaque) 48 fill / 24px stretch; }
+html[data-ui-assets~="v11/match/note_plaque"] .asm-prio { background: none; border: 0 solid transparent; border-width: 14px 18px; border-image: var(--asset-v11-match-note-plaque) 48 fill / 24px stretch; border-radius: 0; padding: 0 6px; }
+
+/* C 右の順位表の板（上の枠に見出し）と行（通常・自分・脱落圏） */
+html[data-ui-assets~="v11/match/side_board"] .match-side .box.grow { background: none; border: 0 solid transparent; border-width: 10px 8px 14px; border-image: var(--asset-v11-match-side-board) 128 48 48 fill / 64px 24px 24px stretch; border-radius: 0; padding: 0 0 4px; }
+html[data-ui-assets~="v11/match/side_board"] .match-side .box.grow > h4:first-child { height: 46px; margin: 0 0 14px; display: flex; align-items: center; justify-content: center; font-size: 1em; }
+html[data-ui-assets~="v11/match/rank_row"] :is(.match-side .m01-rankrow, .match-side .p01-row, .cg-rankrow, .asm-row:not(.head)) { background: none; border: 0 solid transparent; border-width: 0 4px; border-image: var(--asset-v11-match-rank-row) 0 32 fill / 0 16px stretch; border-radius: 0; box-shadow: none; padding: 0 4px 0 6px; margin-bottom: 2px; }
+html[data-ui-assets~="v11/match/rank_row_me"] :is(.match-side .m01-rankrow.me, .match-side .p01-row.me, .cg-rankrow.me, .asm-row.me) { border-image-source: var(--asset-v11-match-rank-row-me); background: none; box-shadow: none; }
+html[data-ui-assets~="v11/match/rank_row_danger"] :is(.match-side .p01-row.last, .match-side .m01-rankrow.last) { border-image-source: var(--asset-v11-match-rank-row-danger); box-shadow: none; }
+html[data-ui-assets~="v11/match/rank_row"] .pz-rank .m01-rankrow.now { box-shadow: none; filter: brightness(1.18); }
+/* C 「終了」「ラウンド N まで終了」の結果板（上の枠に見出し） */
+html[data-ui-assets~="v11/match/result_board"] :is(.p01-break, .m02-break) { flex: none; margin: auto; min-width: 460px; max-width: 92%; box-sizing: border-box; background: none; border: 0 solid transparent; border-width: 14px 30px 26px; border-image: var(--asset-v11-match-result-board) 170 80 80 fill / 85px 40px 40px stretch; padding: 0 8px 4px; justify-content: flex-start; }
+html[data-ui-assets~="v11/match/result_board"] :is(.p01-break, .m02-break) > .m01-big:first-child { min-height: 56px; display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+/* C 4 位以下の順位の丸 */
+html[data-ui-assets~="v11/match/rank_no"] .rank-plain { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; background: var(--asset-v11-match-rank-no) center / 100% 100% no-repeat; font-size: 0.85em; color: var(--ivory); font-variant-numeric: tabular-nums; }
+
+/* D1 数字の玉（P01） */
+html[data-ui-assets~="v11/match/num_ball"] .cb-cell b { background: var(--asset-v11-match-num-ball) center / 100% 100% no-repeat; border: 0; color: var(--ivory); }
+html[data-ui-assets~="v11/match/num_ball_selected"] .cb-cell.on b { background: var(--asset-v11-match-num-ball-selected) center / 100% 100% no-repeat; color: var(--gold2); border: 0; }
+html[data-ui-assets~="v11/match/num_ball_selected"] .cb-cell.on.ok b { background: var(--asset-v11-match-num-ball-selected) center / 100% 100% no-repeat; box-shadow: 0 0 0 3px #7ed48a; border-radius: 50%; color: #c9f0d0; }
+/* D2 盤のマス（P02・P04・P09・P10）：通常・隠れた・選んだ・中央の特別なマス */
+html[data-ui-assets~="v11/match/grid_cell"] :is(.mq-cell, .dq-cell, .mb-cell, .pzb-cell) { background: var(--asset-v11-match-grid-cell) center / 100% 100% no-repeat; border-color: transparent; }
+html[data-ui-assets~="v11/match/grid_cell"] :is(.mq-cell, .dq-cell).empty { opacity: 0.45; }
+html[data-ui-assets~="v11/match/grid_cell_hidden"] .mq-cell.back { background: var(--asset-v11-match-grid-cell-hidden) center / 100% 100% no-repeat; }
+html[data-ui-assets~="v11/match/grid_cell_picked"] :is(.mq-cell.asked, .dq-cell.sel) { background: var(--asset-v11-match-grid-cell-picked) center / 100% 100% no-repeat; border-color: transparent; box-shadow: 0 0 10px rgba(242,139,60,0.45); }
+html[data-ui-assets~="v11/match/grid_cell_picked"] .pzb-cell.sel { background: var(--asset-v11-match-grid-cell-picked) center / 100% 100% no-repeat; box-shadow: none; }
+html[data-ui-assets~="v11/match/grid_cell"] .pzb-cell.odd { box-shadow: inset 0 0 0 100px rgba(0,0,0,0.16); }
+html[data-ui-assets~="v11/match/grid_cell"] .mb-cell.src { box-shadow: inset 0 0 0 100px rgba(0,0,0,0.3), inset 0 0 0 1px rgba(255,255,255,0.08); }
+html[data-ui-assets~="v11/match/grid_cell"] .mb-cell.axis { box-shadow: inset 0 0 0 100px rgba(216,178,90,0.16); }
+html[data-ui-assets~="v11/match/grid_cell_center"] .pzb-cell.center { background: var(--asset-v11-match-grid-cell-center) center / 100% 100% no-repeat; box-shadow: none; }
+/* D4 数字カード（P03・P05）：表・選んだ・出せない。裏は既存の m06_card_back */
+html[data-ui-assets~="v11/match/num_card"] :is(.sc-card:not(.back), .p05-card) { background: var(--asset-v11-match-num-card) center / 100% 100% no-repeat; border-color: transparent; }
+html[data-ui-assets~="v11/match/num_card_selected"] :is(.sc-hand .sc-card.ok, .sc-hand .sc-card.sel, .sc-card.pile, .p05-card.sel) { background-image: var(--asset-v11-match-num-card-selected); border-color: transparent; }
+html[data-ui-assets~="v11/match/num_card_selected"] :is(.sc-hand .sc-card.ok, .sc-card.pile) { box-shadow: 0 8px 16px rgba(0,0,0,0.5); }
+html[data-ui-assets~="v11/match/num_card_selected"] .sc-hand .sc-card.sel, html[data-ui-assets~="v11/match/num_card_selected"] .p05-card.sel { box-shadow: 0 0 16px rgba(242,139,60,0.7), 0 14px 22px rgba(0,0,0,0.6); }
+html[data-ui-assets~="v11/match/num_card_disabled"] .p05-card:disabled { background-image: var(--asset-v11-match-num-card-disabled); filter: none; color: var(--ivory-dim); }
+html[data-ui-assets~="v11/match/num_card_disabled"] .p05-card:disabled small { color: var(--ivory-dim); }
+/* D5 数字タイル（P08）：通常・選んだ。皿に乗せたタイルは「使った」（暗い）の地 */
+html[data-ui-assets~="v11/match/num_tile"] .sb-tile { background: var(--asset-v11-match-num-tile) center / 100% 100% no-repeat; border-color: transparent; color: var(--ivory); }
+html[data-ui-assets~="v11/match/num_tile_selected"] .sb-tile.sel { background-image: var(--asset-v11-match-num-tile-selected); outline: none; box-shadow: 0 0 14px rgba(242,139,60,0.7); }
+html[data-ui-assets~="v11/match/num_tile_used"] .sb-pan .sb-tile:not(.sel) { background-image: var(--asset-v11-match-num-tile-used); color: var(--gold2); }
+/* D3 迷路（P06）：床のマスの絵の上に、通った道だけ色を重ねる */
+.pb2 .lb-cell.art { fill: transparent; stroke: none; }
+.pb2 .lb-cell.art.on { fill: rgba(95,184,230,0.28); }
+.pb2-mark.art text { fill: var(--gold2); }
+.pb2-mark.art.check.next image { filter: drop-shadow(0 0 5px rgba(216,178,90,0.9)); }
+.pb2-mark.art.goal:not(.open) image { opacity: 0.55; }
+.pb2-mark.art.goal.open image { filter: drop-shadow(0 0 6px rgba(126,212,138,0.9)); }
+html[data-ui-assets~="v11/match/cg_lane_body_over"] .cg-col-head { position: relative; z-index: 4; }
