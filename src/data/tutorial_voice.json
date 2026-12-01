@@ -1526,7 +1526,7 @@
       }
     },
     "ob": {
-      "dir": "audio/voice/gm/ob",
+      "recorded": false, "dir": "audio/voice/gm/ob",
       "note": "クラウン・アウトブレイクの説明（2026-12-01 台本、ゲームマスターの声は未収録）。変わりうる数（ラウンド数・秒・点・上限）は声で言わず図に出す。収録を audio/voice/gm/ob/ に置けば、そのまま声に合わせて図が動く。台本は docs/voice/ob_lines.md。",
       "steps": {
         "title": {
