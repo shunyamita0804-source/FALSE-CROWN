@@ -11,7 +11,7 @@ const { chromium, devices } = require('playwright');
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   // 開会式：専用の曲
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: '開会式から（本編の始まり）' }).tap(); await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: /^開会式から/ }).tap(); await page.waitForTimeout(1500);
   check('開会式で専用の曲（Stay the Course）が鳴る', await ev(() => window.__fc.Sound.bgmId) === 'opening', await ev(() => window.__fc.Sound.bgmId));
   if (out) await page.screenshot({ path: out + '/intro_0_ceremony.png' });
   // 説明を最後まで送る

@@ -1840,7 +1840,7 @@ html[data-ui-assets~="talk/window"] .intro-next { right: -40px; bottom: -14px; }
 .intro-text.react { font-style: normal; color: #f4ecd8; }
 .intro-text.react::before { content: '「'; }
 .intro-text.react::after { content: '」'; }
-.intro-profile.on.react .intro-bust { height: 82%; margin-top: 18%; opacity: 0.95; }
+/* 周りの反応も基本の絵と同じ大きさ・位置で出す（以前は 82% に縮めていて、表情の絵が小さく見えた。本人の指摘 2026-12-01） */
 .overlay.intro { cursor: pointer; }
 @keyframes intro-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
