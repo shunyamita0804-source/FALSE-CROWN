@@ -36,7 +36,7 @@ describe('ゲームホール（完成素材 v1）', () => {
   it('1 室 64 × 18 マス（4096 × 1152）。ベンチは後ろと前の 2 枚だけ、鉄格子は左右の扉だけ（全体の絵は使わない）。v2 の審判台・扉 2 枚', () => {
     expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([4096, 1152]);
     expect(f.bg).toBe('maps/1f/game_hall');
-    expect(f.props.filter((p) => !p.id.startsWith('lounge_')).map((p) => p.id)).toEqual(['referee_podium', 'door_reception', 'door_living', 'bench_01']);
+    expect(f.props.filter((p) => !p.id.startsWith('lounge_')).map((p) => p.id)).toEqual(['referee_podium', 'door_reception', 'door_living', 'bench_01', 'door_meeting_a', 'door_meeting_b', 'door_meeting_c']);
     // 待合 v1（2026-12-01）：手前向きの肘掛け椅子 4 脚と大きな鉢植え 2（scripts/import-hall-lounge.py）
     expect(f.props.filter((p) => /^lounge_(armchair|plant)_\d$/.test(p.id)).length).toBe(6);
     const b = f.props.find((p) => p.id === 'bench_01')!;
