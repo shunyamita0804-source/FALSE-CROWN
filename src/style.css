@@ -3606,3 +3606,6 @@ body.talking .strat-room { visibility: hidden; }
 .choose-dlg .about-answer { background: rgba(255, 255, 255, 0.06); border-left: 3px solid #c9a75a; padding: 6px 10px; margin-bottom: 6px; white-space: pre-line; max-height: 34vh; overflow-y: auto; }
 .choose-dlg .about-answer > b { display: block; color: #e8cf8e; margin-bottom: 2px; }
 .choose-dlg .about-next { opacity: 0.75; font-size: 0.9em; }
+/* 会話の札の「どこ」：区域の名前は折り返さない（ハイスト） */
+.tc-panel .req-gates.tc-where { flex-wrap: wrap; }
+.tc-panel .req-gates .btn.tc-zone { white-space: nowrap; min-width: 5.5em; padding: 0 14px; }

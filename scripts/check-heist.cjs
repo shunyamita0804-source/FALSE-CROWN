@@ -109,6 +109,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     page.evaluate((id) => window.__fc.G.ui.talkTo(id, { match: window.__fcSlot }), mate).catch(() => {});
     await page.waitForTimeout(900);
     await shot('talk_menu');
+    // 全競技共通の 4 つの見出し：作戦の提案は「頼む・組む」の中
+    await tapIf(/^頼む・組む$/); await page.waitForTimeout(500);
     const hasCmd = await page.getByRole('button', { name: /次の手で一緒に動こう|反対側へ回ってほしい|今回は囮を頼みたい/ }).count();
     check('同じ陣営の仲間との会話に、短い提案のコマンド', hasCmd >= 1);
     if (await tapIf(/今回は囮を頼みたい/)) {
