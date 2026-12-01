@@ -103,6 +103,19 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     // 画面のどこを押しても次へ（ボタンを押した時は除く）
     const root = h('div', { class: 'overlay clear intro', onclick: (e: Event) => { if (!(e.target as HTMLElement).closest('button')) next(); } }, top, bottom);
 
+    // 胸から上の絵は名札の真上に立たせる（名札の名前の中央と絵の中央をそろえる。年齢・職業の分は数えないので、自己紹介と反応で絵の位置が変わらない。本人の指摘 2026-12-01：絵が名札より左にずれていた）
+    const alignBust = () => {
+      if (!profile.classList.contains('on') || !tab.classList.contains('on')) { profile.style.marginLeft = ''; return; }
+      profile.style.marginLeft = '';
+      const pr = profile.getBoundingClientRect(), tr = (tab.querySelector('.intro-name') ?? tab).getBoundingClientRect();
+      if (!pr.width || !tr.width) return;
+      const k = profile.offsetWidth / pr.width || 1; // 画面全体の縮小を戻す
+      const base = parseFloat(getComputedStyle(profile).marginLeft) || 0;
+      profile.style.marginLeft = `${base + ((tr.left + tr.width / 2) - (pr.left + pr.width / 2)) * k}px`;
+    };
+    const onResize = () => alignBust();
+    window.addEventListener('resize', onResize);
+
     const clearTimer = () => { if (timer) { clearTimeout(timer); timer = null; } };
     const faceAll = (who: CharId | null) => {
       for (const id of ids) {
@@ -145,6 +158,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
         tab.append(h('div', { class: 'intro-name' }, h('b', null, beat.by === 'hero' ? s.hero.name : NPC_BY_ID[beat.by as NpcId].name)));
         card.classList.add('react');
         card.append(tab, h('div', { class: 'intro-body' }, h('p', { class: 'intro-text react' }, beat.text)), h('div', { class: 'intro-next' }, ' ▼'));
+        alignBust(); requestAnimationFrame(alignBust);
         return;
       }
       const l = beat.line;
@@ -167,6 +181,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
         h('div', { class: 'intro-body' }, ...(fame ? [h('div', { class: 'intro-fame-tag' }, fame.tag)] : []), h('p', { class: 'intro-text' }, l.text)),
         h('div', { class: 'intro-next' }, l.voice ? '♪' : '', ' ▼'));
       // 自動では次へ進まない。声は最後まで鳴らし、押されたら止めて次へ
+      alignBust(); requestAnimationFrame(alignBust);
       if (l.voice) Sound.voice(l.voice.url, l.voice.gain, { duck: true });
     };
 
@@ -221,6 +236,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     const end = () => {
       if (ended) return;
       ended = true;
+      window.removeEventListener('resize', onResize);
       clearTimer();
       Sound.stopVoice();
       // まだ歩き出していない人にも行き先を渡す（あとは自由時間の行動に任せる）
