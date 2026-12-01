@@ -17,8 +17,9 @@ import { distance, placeIn } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { homeOf, roomTitle } from '../world/rooms';
 import {
-  askCandidates, castLines, finishPair, followable, followTrouble, heroWing, pairTime, SCENES, sceneById, sceneIn, sceneTime, scenesOf, solveTrouble, todaysPair, todaysTrouble, troubleHelpers, troubleOf, troubledNpc,
+  applyPairExtras, askCandidates, castLines, dueEcho, ECHO_NEAR, finishPair, followable, followTrouble, heroWing, pairTime, SCENES, sceneById, sceneIn, sceneTime, scenesOf, solveTrouble, todaysPair, todaysTrouble, troubleHelpers, troubleOf, troubledNpc, visibleOptions,
 } from '../core/lifeScenes';
+import { itemName } from '../core/life';
 import { afterOf, afterPairLines, aLine, finishAfterPair, mournOf, mournRoom } from '../core/aftermath';
 import type { GameState } from '../core/types';
 
@@ -86,6 +87,7 @@ export function lifeSceneTick(): void {
     }
   }
   if (!pairTime(s)) return;
+  echoTick(s);
   const st = todaysPair(s);
   if (st && !st.done) {
     const ids = membersOf(st);
@@ -100,6 +102,17 @@ export function lifeSceneTick(): void {
     const hero = s.actors.hero;
     if (held && hero.pos.room === st.room && !G.heroBusy && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
   }
+}
+
+/** 翌日のひとこと：きのうの出来事の続きを、近くに来た主人公に一言だけ言う（頭の上の吹き出し。場面は始めない） */
+function echoTick(s: GameState): void {
+  if (G.heroBusy) return;
+  const hero = s.actors.hero;
+  const e = dueEcho(s, (n) => {
+    const a = s.actors[n];
+    return distance(hero, a) <= ECHO_NEAR && !(a.bubble && a.bubble.until > s.simTime);
+  });
+  if (e) s.actors[e.npc].bubble = { text: fillLine(e.t), until: s.simTime + 5200 };
 }
 
 function release(s: GameState, ...ids: NpcId[]): void {
@@ -223,11 +236,19 @@ async function pairScene(): Promise<void> {
   try {
     Sound.se('notice', { volume: 0.5 });
     await G.ui.playStory(toStory(castLines(sc.pre, st.a, st.b)));
+    // 持ち物の選択肢は持っている時だけ、関係の選択肢は仲がいい時だけ出る。どちらも、なぜ出ているかを横に書く
     const pick = await choose(namesOf(s, membersOf(st)), fillLine(castLines([{ s: 'narrator', t: sc.q }], st.a, st.b)[0].t),
-      sc.options.map((o, i) => ({ label: fillLine(castLines([{ s: 'narrator', t: o.label }], st.a, st.b)[0].t), value: i, kind: 'secondary' as const })), {});
+      visibleOptions(s, sc.options).map(({ opt: o, index }) => ({
+        label: fillLine(castLines([{ s: 'narrator', t: o.label }], st.a, st.b)[0].t), value: index, kind: 'secondary' as const,
+        hint: [o.need ? t('life.pairNeed', { item: itemName(o.need) }) : '', o.close ? t('life.pairClose', { name: shortName(s, o.close.npc) }) : '', o.min ? t('life.pairMin', { min: o.min }) : ''].filter(Boolean).join('　') || undefined,
+      })), {});
     const o = sc.options[pick];
     await G.ui.playStory(toStory(castLines([...o.lines, ...(sc.post ?? [])], st.a, st.b)));
     finishPair(s, st, o);
+    const ex = applyPairExtras(s, st, sc, o);
+    if (ex.min) spendTime(s, ex.min);
+    if (ex.used) toast(t('life.pairUsed', { item: itemName(ex.used) }), 'info', 2400);
+    for (const k of ex.learned) toast(t(`life.pairLearn.${k.taste}`, { name: shortName(s, k.npc), item: itemName(k.item) }), 'good', 3600);
     release(s, ...membersOf(st));
     G.save();
   } finally {

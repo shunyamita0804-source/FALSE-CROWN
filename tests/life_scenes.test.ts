@@ -5,8 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
 import { friendOf } from '../src/core/friendship';
 import { NPC_IDS, NPC_BY_ID, type NpcId, POOL_IDS } from '../src/data/characters';
+import { ITEMS, lifeOf, tasteOf } from '../src/core/life';
+import { rel } from '../src/core/state';
 import {
-  PAIR_SCENES, RANDOM_SCENES, SCENES, castLines, finishPair, pairTime, pendingPairs, randomPairs, sceneIn, sceneMembers, sceneTime, solveTrouble, todaysPair, todaysTrouble,
+  PAIR_SCENES, RANDOM_SCENES, SCENES, applyPairExtras, castLines, dueEcho, finishPair, sceneById, visibleOptions, pairTime, pendingPairs, randomPairs, sceneIn, sceneMembers, sceneTime, solveTrouble, todaysPair, todaysTrouble,
   troubleHelpers, troubleOf, troubledNpc,
 } from '../src/core/lifeScenes';
 import { ROOMS } from '../src/world/maps';
@@ -47,8 +49,11 @@ describe('データ', () => {
       for (const wing of ['living', 'prison'] as const) {
         if (wing === 'prison' && !sc.prison) continue;
         const v = sceneIn(sc, wing);
-        expect(v.options.length, sc.id).toBeGreaterThanOrEqual(2);
-        expect(v.options.length, sc.id).toBeLessThanOrEqual(3);
+        // いつでも選べる選択肢は 2〜3 個。持ち物・関係で出る選択肢を足しても 4 個まで
+        const base = v.options.filter((o) => !o.need && !o.close);
+        expect(base.length, sc.id).toBeGreaterThanOrEqual(2);
+        expect(base.length, sc.id).toBeLessThanOrEqual(3);
+        expect(v.options.length, sc.id).toBeLessThanOrEqual(4);
         for (const l of [...v.pre, ...v.options.flatMap((o) => o.lines), ...(sc.post ?? [])]) {
           expect(l.s === 'narrator' || l.s === 'hero' || m.includes(l.s as NpcId), `${sc.id}:${l.s}`).toBe(true);
           if (l.e) expect(EXPR, `${sc.id}:${l.e}`).toContain(l.e);
@@ -60,6 +65,28 @@ describe('データ', () => {
         }
       }
     }
+  });
+
+  it('選ぶ以外の要素の書き方：品は実在し、覚える好みは「普通」でなく、相手は出る人、翌日のひとことは 16 字まで、2 人の仲は 2 人組だけ', () => {
+    let need = 0, close = 0, learn = 0, bond = 0, min = 0, echo = 0;
+    for (const sc of PAIR_SCENES) {
+      const m = sceneMembers(sc);
+      for (const wing of ['living', 'prison'] as const) {
+        if (wing === 'prison' && !sc.prison) continue;
+        const v = sceneIn(sc, wing);
+        for (const [npc, item] of v.learn ?? []) { learn++; expect(m, sc.id).toContain(npc); expect(tasteOf(npc, item), `${sc.id}:${npc}:${item}`).not.toBe('normal'); }
+        for (const o of v.options) {
+          if (o.need) { need++; expect(ITEMS.some((x) => x.id === o.need), `${sc.id}:${o.need}`).toBe(true); }
+          if (o.close) { close++; expect(m, sc.id).toContain(o.close.npc); expect(o.close.min).toBeGreaterThanOrEqual(30); expect(o.close.min).toBeLessThanOrEqual(70); }
+          for (const [npc, item] of o.learn ?? []) { learn++; expect(m, sc.id).toContain(npc); expect(tasteOf(npc, item), `${sc.id}:${npc}:${item}`).not.toBe('normal'); }
+          if (o.bond) { bond++; expect(sc.members, sc.id).toBeUndefined(); expect(Math.abs(o.bond), sc.id).toBeLessThanOrEqual(3); }
+          if (o.min) { min++; expect(o.min, sc.id).toBeLessThanOrEqual(30); }
+          if (o.echo) { echo++; expect(m, sc.id).toContain(o.echo.s); expect(o.echo.t.length, `${sc.id}:${o.echo.t}`).toBeLessThanOrEqual(16); expect(o.echo.t).not.toMatch(/\{/); }
+        }
+      }
+    }
+    // どの要素も、少なくともいくつかの出来事で使っている
+    for (const n of [need, close, learn, bond, min, echo]) expect(n).toBeGreaterThanOrEqual(3);
   });
 
   it('ランダムな型の台詞は、人ごとの口調に置き換わる', () => {
@@ -217,5 +244,100 @@ describe('合流の時間（本人の案 2026-11-30）', () => {
     expect(late).not.toBe(early);
     for (const n of NPC_IDS) s.friend![n] = 10;
     expect(mergeGreeter(s, (n) => s.friend![n] ?? 0, () => false)).toBe(null);
+  });
+});
+
+describe('選ぶ以外の要素（持ち物・関係・分かったこと・2 人の仲・時間・翌日のひとこと）', () => {
+  const stage = (id: string) => {
+    const sc = sceneById(id)!;
+    const [a, b] = sceneMembers(sc);
+    return { sc, st: { day: 3, key: `${id}:x`, id, a, b, room: 'dining' } };
+  };
+
+  it('持ち物の選択肢は、その品を持っている時だけ出る。選ぶと 1 つ使う', () => {
+    const s = freshState(31);
+    s.day = 3; s.phase = 'house';
+    const { sc, st } = stage('pair_kanzaki_dojima');
+    const o = sc.options.find((x) => x.need === 'coffee')!;
+    expect(visibleOptions(s, sc.options).map((x) => x.opt)).not.toContain(o);
+    lifeOf(s).bag = [{ id: 'coffee', day: 3 }, { id: 'cake', day: 3 }];
+    const vis = visibleOptions(s, sc.options);
+    expect(vis.map((x) => x.opt)).toContain(o);
+    // 番号は元の並びのまま（画面は番号で選択肢を引く）
+    for (const v of vis) expect(sc.options[v.index]).toBe(v.opt);
+    const ex = applyPairExtras(s, st, sceneIn(sc, 'living'), o);
+    expect(ex.used).toBe('coffee');
+    expect(lifeOf(s).bag.map((b) => b.id)).toEqual(['cake']);
+  });
+
+  it('関係の選択肢は、その人との友好度が足りる時だけ出る', () => {
+    const s = freshState(32);
+    const { sc } = stage('pair_kanzaki_mido');
+    const o = sc.options.find((x) => x.close)!;
+    (s.friend ??= {})[o.close!.npc] = o.close!.min - 1;
+    expect(visibleOptions(s, sc.options).map((x) => x.opt)).not.toContain(o);
+    s.friend![o.close!.npc] = o.close!.min;
+    expect(visibleOptions(s, sc.options).map((x) => x.opt)).toContain(o);
+  });
+
+  it('前置きで見えた好みは、どれを選んでも覚える。同じことは 2 度知らせない。監獄棟は監獄棟の分だけ', () => {
+    const s = freshState(33);
+    const { sc, st } = stage('pair_kurose_dojima');
+    const ex = applyPairExtras(s, st, sceneIn(sc, 'living'), sc.options[0]);
+    expect(ex.learned).toEqual([{ npc: 'npc_08_dojima', item: 'cake', taste: 'dislike' }]);
+    expect(lifeOf(s).known.npc_08_dojima?.cake).toBe('dislike');
+    expect(applyPairExtras(s, st, sceneIn(sc, 'living'), sc.options[0]).learned).toEqual([]);
+    // 監獄棟の版は甘いパンなので、ケーキの好みは覚えない
+    const s2 = freshState(33);
+    expect(applyPairExtras(s2, st, sceneIn(sc, 'prison'), null).learned).toEqual([]);
+  });
+
+  it('2 人の仲：間を取り持つと 2 人の好意が上がり、片方に付くと下がる', () => {
+    const s = freshState(34);
+    const { sc, st } = stage('pair_richard_victor');
+    const [a, b] = [st.a, st.b];
+    const before = rel(s, a, b).like;
+    applyPairExtras(s, st, sceneIn(sc, 'living'), sc.options.find((x) => (x.bond ?? 0) > 0)!);
+    expect(rel(s, a, b).like).toBeGreaterThan(before);
+    expect(rel(s, b, a).like).toBeGreaterThan(-100);
+    const mid = rel(s, a, b).like;
+    applyPairExtras(s, st, sceneIn(sc, 'living'), sc.options.find((x) => (x.bond ?? 0) < 0)!);
+    expect(rel(s, a, b).like).toBeLessThan(mid);
+  });
+
+  it('翌日のひとこと：次の日、同じ棟の同じ部屋で近くにいる時に 1 回だけ。合流の時間・競技の間・違う棟では出ない', () => {
+    const s = freshState(35);
+    s.day = 3; s.phase = 'house';
+    const { sc, st } = stage('pair_mike_felix');
+    const o = sc.options.find((x) => x.echo)!;
+    const npc = o.echo!.s;
+    expect(applyPairExtras(s, st, sceneIn(sc, 'living'), o).echo).toBe(true);
+    s.actors[npc].pos.room = s.actors.hero.pos.room;
+    // 当日は出ない
+    expect(dueEcho(s, () => true)).toBeNull();
+    s.day = 4;
+    // 競技の間は出ない
+    s.phase = 'main';
+    expect(dueEcho(s, () => true)).toBeNull();
+    s.phase = 'house';
+    // 遠い・別の部屋・違う棟では出ない
+    expect(dueEcho(s, () => false)).toBeNull();
+    s.actors[npc].house = 'prison';
+    expect(dueEcho(s, () => true)).toBeNull();
+    s.actors[npc].house = s.actors.hero.house;
+    expect(dueEcho(s, () => true)).toEqual({ npc, t: o.echo!.t });
+    expect(dueEcho(s, () => true)).toBeNull();
+    // 言わないまま日が過ぎた分は捨てる
+    applyPairExtras(s, st, sceneIn(sc, 'living'), o);
+    s.day = 6;
+    expect(dueEcho(s, () => true)).toBeNull();
+    expect(lifeOf(s).scenes!.echo).toEqual([]);
+  });
+
+  it('時間のかかる選択肢は、かかる分を返す（時計は画面の側が進める）', () => {
+    const s = freshState(36);
+    const { sc, st } = stage('pair_shiraishi_kuze');
+    const o = sc.options.find((x) => x.min)!;
+    expect(applyPairExtras(s, st, sceneIn(sc, 'living'), o).min).toBe(15);
   });
 });
