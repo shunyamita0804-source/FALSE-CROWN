@@ -3601,3 +3601,7 @@ body.talking .strat-room { visibility: hidden; }
 /* 新しい版の知らせ（src/ui/updatePill.ts） */
 .title-ver-state { margin-left: 0.6em; }
 .update-pill { position: absolute; top: calc(10px + var(--safe-top)); left: 50%; transform: translateX(-50%); z-index: 60; min-height: 44px; padding: 6px 18px; font: inherit; font-size: 0.9em; color: #1a1408; background: linear-gradient(180deg, #f0d48a, #c9a24e); border: 1px solid #fff1c4; border-radius: 22px; box-shadow: 0 4px 14px rgba(0,0,0,0.55); cursor: pointer; }
+
+/* 会話の札の「どこ」：区域の名前は折り返さない（ハイスト） */
+.tc-panel .req-gates.tc-where { flex-wrap: wrap; }
+.tc-panel .req-gates .btn.tc-zone { white-space: nowrap; min-width: 5.5em; padding: 0 14px; }

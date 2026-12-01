@@ -93,7 +93,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   await page.waitForTimeout(300);
   await shot('group_card');
   await tapIf(/^これで頼む$/); await page.waitForTimeout(1500);
-  for (let i = 0; i < 3; i++) { if (!(await tapIf(/^(のむ|分ける|条件をのむ)/))) break; await page.waitForTimeout(500); }
+  for (let i = 0; i < 6; i++) { if (!(await tapIf(/^(のむ|分ける|条件をのむ|対案に乗る)/))) break; await page.waitForTimeout(500); }
   await shot('group_replies');
   const replies = await page.evaluate(() => { const s = window.__fcSlot.state; return s.offers.filter((o) => o.from === 'hero').length; });
   const said = await page.locator('.strat-room-text').innerText().catch(() => '');
