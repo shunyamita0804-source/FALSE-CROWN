@@ -36,7 +36,9 @@ describe('ゲームホール（完成素材 v1）', () => {
   it('1 室 64 × 18 マス（4096 × 1152）。ベンチは後ろと前の 2 枚だけ、鉄格子は左右の扉だけ（全体の絵は使わない）。v2 の審判台・扉 2 枚', () => {
     expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([4096, 1152]);
     expect(f.bg).toBe('maps/1f/game_hall');
-    expect(f.props.map((p) => p.id)).toEqual(['referee_podium', 'door_reception', 'door_living', 'bench_01']);
+    expect(f.props.filter((p) => !p.id.startsWith('lounge_')).map((p) => p.id)).toEqual(['referee_podium', 'door_reception', 'door_living', 'bench_01']);
+    // 待合 v1（2026-12-01）：手前向きの肘掛け椅子 4 脚と大きな鉢植え 2（scripts/import-hall-lounge.py）
+    expect(f.props.filter((p) => /^lounge_(armchair|plant)_\d$/.test(p.id)).length).toBe(6);
     const b = f.props.find((p) => p.id === 'bench_01')!;
     expect([b.x, b.y, b.w, b.h]).toEqual([2330, 850, 280, 80]);
     expect(b.img).toBe('props/hall/bench_rear');
@@ -124,12 +126,12 @@ describe('ゲームホール（完成素材 v1）', () => {
     expect(y0 * T).toBeLessThanOrEqual(b.y);
   });
 
-  it('ベンチの 2 席に座れて、座った人は通路をふさがない', () => {
+  it('ベンチの 2 席と待合の肘掛け椅子 4 席に座れて、座った人は通路をふさがない', () => {
     const s = freshState(4);
     const seats = seatsOf(R);
-    expect(seats.map((q) => q.id)).toEqual(['bench_1', 'bench_2']);
+    expect(seats.map((q) => q.id)).toEqual(['bench_1', 'bench_2', 'lounge_seat_1', 'lounge_seat_2', 'lounge_seat_3', 'lounge_seat_4']);
     const g = collisionOf(s, R);
-    const ids = ['hero', 'npc_02_kanzaki'] as const;
+    const ids = ['hero', 'npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu'] as const;
     seats.forEach((q, i) => {
       const t = seatTile(q);
       expect(g[t.y][t.x], q.id).toBe(false);
@@ -140,6 +142,7 @@ describe('ゲームホール（完成素材 v1）', () => {
     });
     expect(s.actors.hero.seat?.id).toBe('bench_1');
     expect(s.actors.npc_02_kanzaki.seat?.id).toBe('bench_2');
+    expect(s.actors.npc_06_kiryu.seat?.id).toBe('lounge_seat_4');
   });
 
   it('たまり場は、扉の前（apron）と待機禁止の範囲の外で、歩ける', () => {

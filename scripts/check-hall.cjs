@@ -44,7 +44,7 @@ const R = 'main_arena';
     const F = G.field;
     const layer = F.children.list.filter((o) => o.type === 'Image' && o.visible).map((o) => o.texture.key);
     const f = sim.furnitureOf(R);
-    return { layer, seats: f.seats, doors: rooms[R].doors.map((d) => ({ id: d.id, to: d.to, toDoor: d.toDoor, tiles: d.tiles, dir: d.dir })), inspects: rooms[R].inspects, bench: f.props.find((p) => p.id === 'bench_01'), gate: f.gate };
+    return { layer, seats: f.seats, doors: rooms[R].doors.map((d) => ({ id: d.id, to: d.to, toDoor: d.toDoor, tiles: d.tiles, dir: d.dir })), inspects: rooms[R].inspects, bench: f.props.find((p) => p.id === 'bench_01'), props: f.props, gate: f.gate };
   }, [R]);
   const bg = info.layer.filter((k) => k.includes('maps/'));
   // v2（2026-11-30）の壇・スクリーンの枠・王冠・影・審判台・扉 2 枚は別に数える
@@ -92,8 +92,9 @@ const R = 'main_arena';
   check('スクリーン：調べる位置まで歩けて、上を向くとスクリーンを調べられる', p && p.x === sc.x && p.y === sc.y && a && a.kind === 'inspect' && a.id === 'arena_screen', JSON.stringify(p) + JSON.stringify(a));
   await shot('04_screen');
 
-  // 3. ベンチ：2 席に座って立つ。後ろの絵 < 人 < 前の絵
+  // 3. ベンチ 2 席と待合の肘掛け椅子 4 席（2026-12-01）：座って立つ。後ろの絵 < 人 < 前の絵
   for (const q of info.seats) {
+    const seatProp = info.props.find((x) => x.id === q.prop);
     const tx = Math.floor(q.a[0] / 64), ty = Math.floor(q.a[1] / 64);
     p = await walkTo(tx, ty, null);
     a = await act();
@@ -101,7 +102,7 @@ const R = 'main_arena';
     await page.evaluate(([R, id]) => { const { G, sim } = window.__fc; const seat = sim.furnitureOf(R).seats.find((x) => x.id === id); G.interact({ kind: 'sit', seat }); }, [R, q.id]);
     await page.waitForTimeout(600);
     const sp = await sprite('hero');
-    check(`ベンチ ${q.id}：着席の絵、腰が席の位置、後ろの絵 < 人 < 前の絵`, sp && sp.key.includes('sit') && Math.abs(sp.x - q.hip[0]) <= 1 && Math.abs(sp.y - q.hip[1]) <= 1 && sp.depth > info.bench.depth && sp.depth < info.bench.fg.depth, JSON.stringify(sp));
+    check(`ベンチ ${q.id}：着席の絵、腰が席の位置、後ろの絵 < 人 < 前の絵`, sp && sp.key.includes('sit') && Math.abs(sp.x - q.hip[0]) <= 1 && Math.abs(sp.y - q.hip[1]) <= 1 && sp.depth > seatProp.depth && sp.depth < seatProp.fg.depth, JSON.stringify(sp));
     await shot(`05_bench_${q.id}`);
     await page.evaluate(() => window.__fc.G.interact({ kind: 'stand' }));
     await page.waitForTimeout(400);

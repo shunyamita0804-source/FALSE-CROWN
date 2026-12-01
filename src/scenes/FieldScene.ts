@@ -662,7 +662,7 @@ export class FieldScene extends Phaser.Scene {
       if (d.lock && !s.flags[d.lock] && !pending) continue;
       const v = DIRS[d.dir];
       const cx = (d.markX !== undefined ? d.markX / TILE : d.tiles.reduce((a, t) => a + t.x, 0) / d.tiles.length + 0.5) + v.dx * 0.55;
-      const cy = d.tiles.reduce((a, t) => a + t.y, 0) / d.tiles.length + 0.5 + v.dy * 0.55;
+      const cy = d.markY !== undefined ? d.markY / TILE : d.tiles.reduce((a, t) => a + t.y, 0) / d.tiles.length + 0.5 + v.dy * 0.55;
       if (!pending) {
         const m = this.add.image(cx * TILE, cy * TILE, 'arrow').setDisplaySize(34, 34).setDepth(8590).setAlpha(0.75)
           .setAngle({ up: 0, right: 90, down: 180, left: 270 }[d.dir]);
