@@ -36,6 +36,9 @@ export function onLangChange(fn: () => void): void {
 
 /** 文言を取得する。{name} 形式の変数を置換する */
 export function t(key: string, vars?: Record<string, string | number>): string {
+  // 点検用（scripts/audit-english-run.cjs）：日本語で遊びながら、英語に無い文言の鍵を集める。ふだんは何もしない
+  const miss = (globalThis as { __fcMiss?: Set<string> }).__fcMiss;
+  if (miss && !(key in DICTS.en) && key in DICTS.ja) miss.add(`ui:${key}`);
   let s = DICTS[lang][key] ?? DICTS.ja[key] ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
   return s;
@@ -47,6 +50,9 @@ export function t(key: string, vars?: Record<string, string | number>): string {
  */
 export function tStyled(key: string, style: string | undefined, vars?: Record<string, string | number>): string {
   const k = style ? `${key}@${style}` : key;
+  const miss = (globalThis as { __fcMiss?: Set<string> }).__fcMiss;
+  // 口調つきの鍵は、英語では元の鍵へ落ちる。元の鍵が英語にあれば漏れではない
+  if (miss && style && k in DICTS.ja && !(key in DICTS.en)) { miss.add(`ui:${k}`); return t(k, vars); }
   return t(style && k in DICTS[lang] ? k : key, vars);
 }
 

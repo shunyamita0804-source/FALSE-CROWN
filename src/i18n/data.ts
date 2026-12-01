@@ -19,8 +19,14 @@ const TABLES: Partial<Record<Lang, Record<string, Table>>> = {
   en: { story: enStory as Table, intro: enIntro as Table, announcer: enAnnouncer as Table, tutorial: enTutorial as Table, rooms: enRooms as Table, dialogue: enDialogue as Table, fame: enFame as Table },
 };
 
+const JP = /[\u3040-\u30ff\u4e00-\u9fff]/;
+const noteMiss = (kind: string, key: string, hit: boolean): void => {
+  const miss = (globalThis as { __fcMiss?: Set<string> }).__fcMiss;
+  if (miss && !hit) miss.add(`${kind}:${key}`);
+};
 export function dataText(table: string, key: string, ja: string): string {
   const lang = getLang();
+  noteMiss(`data.${table}`, `${key}\t${ja}`, !JP.test(ja) || !!TABLES.en?.[table]?.lines[key]);
   if (lang === 'ja') return ja;
   return TABLES[lang]?.[table]?.lines[key] ?? ja;
 }
@@ -32,6 +38,7 @@ export function dataText(table: string, key: string, ja: string): string {
 const LINES: Partial<Record<Lang, Record<string, string>>> = { en: (enLines as Table).lines };
 export function lineText(ja: string): string {
   const lang = getLang();
+  noteMiss('line', ja, !JP.test(ja) || ja in (LINES.en ?? {}));
   if (lang === 'ja') return ja;
   return LINES[lang]?.[ja] ?? ja;
 }
