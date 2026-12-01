@@ -7,6 +7,8 @@ import { friendOf } from '../src/core/friendship';
 import { NPC_IDS, type NpcId, POOL_IDS } from '../src/data/characters';
 import lateJson from '../src/data/life_late.json';
 import { freshState } from './helpers';
+import { nightOut } from '../src/world/access';
+import { assignCell } from '../src/world/cells';
 
 describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜の抜け出し）', () => {
   it('台詞が全員分ある。名前を直書きしない', () => {
@@ -98,5 +100,17 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
       const ok = SNEAK_PLACES.find((p) => p !== patrolAt(s3))!;
       expect(sneakOut(s3, ok, null).caught).toBe(false);
     }
+  });
+
+  it('消灯の案内で抜け出しを知らせるのは、2 日目から、生活棟の個室で寝起きしている時だけ', () => {
+    const s = freshState(3);
+    s.phase = 'curfew';
+    s.day = 1;
+    expect(sneakAllowed(s) && nightOut(s)).toBe(false);
+    s.day = 2;
+    expect(sneakAllowed(s) && nightOut(s)).toBe(true);
+    s.actors.hero.house = 'prison';
+    assignCell(s, 'hero');
+    expect(sneakAllowed(s) && nightOut(s)).toBe(false);
   });
 });

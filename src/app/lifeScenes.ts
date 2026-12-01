@@ -247,8 +247,9 @@ async function pairScene(): Promise<void> {
     finishPair(s, st, o);
     const ex = applyPairExtras(s, st, sc, o);
     if (ex.min) spendTime(s, ex.min);
-    if (ex.used) toast(t('life.pairUsed', { item: itemName(ex.used) }), 'info', 2400);
-    for (const k of ex.learned) toast(t(`life.pairLearn.${k.taste}`, { name: shortName(s, k.npc), item: itemName(k.item) }), 'good', 3600);
+    // 使った品と覚えた好みは、場面の最後の地の文で伝える（知らせは 3 つまでしか並ばず、友好度の知らせに押し出されるため）
+    const memo = [ex.used ? t('life.pairUsed', { item: itemName(ex.used) }) : '', ...ex.learned.map((k) => t(`life.pairLearn.${k.taste}`, { name: shortName(s, k.npc), item: itemName(k.item) })), ex.learned.length ? t('life.pairLearnEnd') : ''].join('');
+    if (memo) await G.ui.playStory([{ speaker: 'narrator', text: memo }]);
     release(s, ...membersOf(st));
     G.save();
   } finally {
