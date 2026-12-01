@@ -1,3 +1,4 @@
+import { localizeProps } from '../i18n/data';
 import type { MatchEngine } from './types';
 import { M01 } from './m01';
 import { M02 } from './m02';
@@ -152,6 +153,10 @@ export const CATALOG: CatalogEntry[] = [
 /**
  * 画面の確認が済んでいない競技。確認が済むまで本編の日程には使わない（完成扱いにしない）。
  */
+// 昔からの競技は名前とルールを日本語のまま持っている。読む時に今の言語へ直す（日本語の時は元のまま）
+for (const e of Object.values(MATCHES)) localizeProps(e as { name: string; summary: string; rules: string[] }, ['name', 'summary', 'rules']);
+for (const c of CATALOG) localizeProps(c, ['name']);
+
 export const LEGACY = new Set<string>([]);
 export const isLegacy = (id: string) => LEGACY.has(id) && id in MATCHES;
 

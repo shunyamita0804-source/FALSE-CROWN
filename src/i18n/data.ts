@@ -48,3 +48,38 @@ export const storyText = (eventId: string, i: number, ja: string): string => dat
 
 /** 人物の職業（自己紹介・会話の名札・人物メモ） */
 export const jobText = (id: string, ja: string): string => dataText('intro', `job.${id}`, ja);
+
+/**
+ * 競技の途中経過の文（「ラウンド 2 / 3」「休憩（次はラウンド 2）」など。昔からの競技は stage() が日本語で返す）を、
+ * 日本語以外の時だけ置き換える。知らない言い回しは原文のまま。競技の画面とリビングのスクリーンの両方で使う。
+ */
+export function stageText(label: string): string {
+  if (getLang() === 'ja') return label;
+  return label
+    .replace(/^(休憩|相談)（次は(.+)）$/, (_, k: string, x: string) => `${k === '相談' ? 'Talk' : 'Break'} (next: ${x.trim()})`)
+    .replace(/第 ?(\d+) ?回の答え合わせ/g, 'Round $1 reveal').replace(/第 ?(\d+) ?回/g, 'Round $1')
+    .replace(/第 ?(\d+) ?巡/g, 'Turn $1')
+    .replace(/(\d+) 巡目/g, 'Turn $1')
+    .replace(/(\d+) 手目/g, 'Move $1')
+    .replace(/(\d) 枚目をめくる/g, 'Flip card $1')
+    .replace(/第 ?(\d+) ?問/g, 'Q$1')
+    .replace(/推理/g, 'Guess').replace(/腕立て/g, 'Push-ups').replace(/^結果$/, 'Result')
+    .replace(/ラウンド/g, 'Round').replace(/セット/g, 'Set').replace(/ステージ/g, 'Stage').replace(/ゲーム/g, 'Game')
+    .replace(/記憶と回答/g, 'Memorize & answer').replace(/準備/g, 'Get ready').replace(/^終了$/, 'Finished')
+    .replace(/　/g, ' · ');
+}
+
+/**
+ * 昔からの競技・国旗の表のように、名前や説明を日本語のまま持っている物を、読む時に今の言語へ直す。
+ * 日本語の時は元の文をそのまま返すので、競技の中身・セーブ・テストには影響しない。
+ */
+export function localizeProps<T extends object>(obj: T, keys: (keyof T)[]): T {
+  for (const k of keys) {
+    const d = Object.getOwnPropertyDescriptor(obj, k);
+    if (!d || !('value' in d) || !d.configurable) continue;
+    const v = d.value as unknown;
+    if (typeof v === 'string') Object.defineProperty(obj, k, { get: () => lineText(v), enumerable: true, configurable: true });
+    else if (Array.isArray(v) && v.every((x) => typeof x === 'string')) Object.defineProperty(obj, k, { get: () => (getLang() === 'ja' ? v : (v as string[]).map(lineText)), enumerable: true, configurable: true });
+  }
+  return obj;
+}

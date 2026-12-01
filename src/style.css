@@ -3058,6 +3058,8 @@ html[lang="en"] .intro-text.react::after { content: '\201D'; }
 .cg-rank { min-width: 300px; }
 .cg-rankrow .nm { min-width: 6.4em; overflow: visible; text-overflow: clip; }
 .cg-after .cg-rank { grid-template-columns: repeat(2, minmax(290px, 1fr)); }
+/* 最終順位：12 人を 1 列に並べると横画面の高さに収まらず、見出しと 12 位が切れる。公開の画面と同じ 2 列にする */
+.cg-final .cg-rank { display: grid; grid-template-columns: repeat(2, minmax(290px, 1fr)); column-gap: 10px; }
 .hs-result { gap: 4px; }
 
 /* 食事に誘う（配膳台。誘える人は明るく、誘えない人は暗く名前だけ。2026-11-30） */
