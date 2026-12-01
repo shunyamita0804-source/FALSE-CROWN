@@ -3,6 +3,7 @@
  * 始点か、線の先からなぞると線が伸びる。来た道を戻ると 1 マスずつ消える。線の途中をタップすると、そこまで戻る。
  * 壁、通ったマス、順番の違うチェック点へは進めない。終点に着くと完成。
  */
+import { v11Url } from './art';
 import { Sound } from '../audio/audio';
 import { neighbours } from '../matches/link';
 import { openNeighbours, trace, type Maze } from '../matches/p06';
@@ -182,7 +183,14 @@ export class PathBoard {
     const out: string[] = [];
     const onPath = new Set(this.path);
     const passed = trace(m, this.path).checks;
-    for (let c = 0; c < n * n; c++) out.push(`<rect class="lb-cell${onPath.has(c) ? ' on' : ''}" x="${(c % n) * S + 1}" y="${Math.floor(c / n) * S + 1}" width="${S - 2}" height="${S - 2}" rx="5"/>`);
+    // UI 第6便の迷路の部品（床・壁・印）。無ければ図形のまま
+    const art = (name: string) => v11Url(`match/${name}`);
+    const floor = art('maze_floor');
+    const img = (href: string, x: number, y: number, w: number, hh: number, cls = '') => `<image${cls ? ` class="${cls}"` : ''} href="${href}" x="${x}" y="${y}" width="${w}" height="${hh}" preserveAspectRatio="none"/>`;
+    for (let c = 0; c < n * n; c++) {
+      if (floor) out.push(img(floor, (c % n) * S, Math.floor(c / n) * S, S, S));
+      out.push(`<rect class="lb-cell${onPath.has(c) ? ' on' : ''}${floor ? ' art' : ''}" x="${(c % n) * S + 1}" y="${Math.floor(c / n) * S + 1}" width="${S - 2}" height="${S - 2}" rx="5"/>`);
+    }
     if (this.hint?.cutTo !== undefined) {
       const bad = this.path.slice(this.hint.cutTo);
       for (const c of bad) out.push(`<rect class="pb2-bad" x="${(c % n) * S + 3}" y="${Math.floor(c / n) * S + 3}" width="${S - 6}" height="${S - 6}" rx="5"/>`);
@@ -191,17 +199,32 @@ export class PathBoard {
     const head = this.path[this.path.length - 1];
     if (!this.complete) out.push(`<circle class="pb2-head" cx="${cx(head)}" cy="${cy(head)}" r="${S * 0.2}"/>`);
     if (this.hint?.next !== undefined) out.push(`<circle class="pb2-hint" cx="${cx(this.hint.next)}" cy="${cy(this.hint.next)}" r="${S * 0.24}"/><line class="pb2-hintline" x1="${cx(head)}" y1="${cy(head)}" x2="${cx(this.hint.next)}" y2="${cy(this.hint.next)}" stroke-width="${S * 0.12}"/>`);
-    // 壁
+    // 壁（素材は 48×8 の板。マスの辺の真ん中に重ねる）
+    const wallH = art('maze_wall_h');
+    const wallV = art('maze_wall_v');
+    const th = S / 6;
     for (const w of m.walls) {
       const a = Math.floor(w / 100);
       const b = w % 100;
-      if (b - a === 1) out.push(`<line class="pb2-wall" x1="${((a % n) + 1) * S}" y1="${Math.floor(a / n) * S + 2}" x2="${((a % n) + 1) * S}" y2="${(Math.floor(a / n) + 1) * S - 2}"/>`);
-      else out.push(`<line class="pb2-wall" x1="${(a % n) * S + 2}" y1="${(Math.floor(a / n) + 1) * S}" x2="${((a % n) + 1) * S - 2}" y2="${(Math.floor(a / n) + 1) * S}"/>`);
+      if (b - a === 1) out.push(wallV ? img(wallV, ((a % n) + 1) * S - th / 2, Math.floor(a / n) * S, th, S, 'pb2-wall art') : `<line class="pb2-wall" x1="${((a % n) + 1) * S}" y1="${Math.floor(a / n) * S + 2}" x2="${((a % n) + 1) * S}" y2="${(Math.floor(a / n) + 1) * S - 2}"/>`);
+      else out.push(wallH ? img(wallH, (a % n) * S, (Math.floor(a / n) + 1) * S - th / 2, S, th, 'pb2-wall art') : `<line class="pb2-wall" x1="${(a % n) * S + 2}" y1="${(Math.floor(a / n) + 1) * S}" x2="${((a % n) + 1) * S - 2}" y2="${(Math.floor(a / n) + 1) * S}"/>`);
     }
-    const mark = (c: number, label: string, cls: string) => out.push(`<g class="pb2-mark ${cls}"><circle cx="${cx(c)}" cy="${cy(c)}" r="${S * 0.33}"/><text x="${cx(c)}" y="${cy(c)}" font-size="${S * 0.36}">${label}</text></g>`);
-    mark(m.start, 'S', 'start');
-    mark(m.goal, 'G', `goal${passed === m.checks.length ? ' open' : ''}`);
-    m.checks.forEach((c, i) => mark(c, String(i + 1), `check${i < passed ? ' passed' : i === passed ? ' next' : ''}`));
+    // 印：始点（扉）・終点（王冠）は文字なしの絵、チェック点は丸の絵に番号を重ねる（通過済みは印だけ）
+    const mark = (c: number, label: string, cls: string, href: string | null) => {
+      const r = S * 0.36;
+      out.push(href
+        ? `<g class="pb2-mark art ${cls}">${img(href, cx(c) - r, cy(c) - r, r * 2, r * 2)}${label ? `<text x="${cx(c)}" y="${cy(c)}" font-size="${S * 0.32}">${label}</text>` : ''}</g>`
+        : `<g class="pb2-mark ${cls}"><circle cx="${cx(c)}" cy="${cy(c)}" r="${S * 0.33}"/><text x="${cx(c)}" y="${cy(c)}" font-size="${S * 0.36}">${label}</text></g>`);
+    };
+    const startArt = art('maze_start');
+    mark(m.start, startArt ? '' : 'S', 'start', startArt);
+    const goalArt = art('maze_goal');
+    mark(m.goal, goalArt ? '' : 'G', `goal${passed === m.checks.length ? ' open' : ''}`, goalArt);
+    m.checks.forEach((c, i) => {
+      const done = i < passed;
+      const href = art(done ? 'maze_check_done' : 'maze_check');
+      mark(c, href && done ? '' : String(i + 1), `check${done ? ' passed' : i === passed ? ' next' : ''}`, href);
+    });
     this.box.innerHTML = `<svg viewBox="0 0 ${n * S} ${n * S}" width="${n * S}" height="${n * S}">${out.join('')}</svg>`;
   }
 }
