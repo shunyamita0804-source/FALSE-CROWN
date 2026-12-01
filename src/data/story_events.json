@@ -598,7 +598,7 @@
       "lines": [
         {
           "speaker": "npc_02_kanzaki",
-          "text": "感情を切り捨てれば正解が出るとは限らない。感情もまた、計算に入れるべき変数だ。"
+          "text": "感情を切り捨てれば正解が出る、とは限りません。感情もまた、計算に入れるべき変数です。"
         }
       ],
       "requiresActiveSpeaker": true,
@@ -614,7 +614,7 @@
       "lines": [
         {
           "speaker": "npc_02_kanzaki",
-          "text": "僕の署名が残っていたか。あのモデルが、こんな形で使われるとは思わなかった。"
+          "text": "私の署名が残っていましたか。あのモデルが、こんな形で使われるとは思いませんでした。"
         }
       ],
       "requiresActiveSpeaker": true,
@@ -945,6 +945,72 @@
         {
           "speaker": "npc_12_kuze",
           "text": "CROWN計画の発足に関わった。だが、現在の運営権限は私にはない。"
+        }
+      ],
+      "requiresActiveSpeaker": true,
+      "requiresSameRoom": true,
+      "dayIsMinimum": true,
+      "trigger": "v03_secret_disclosure",
+      "useExistingSecretGate": true
+    },
+    {
+      "id": "C13A",
+      "day": 2,
+      "phase": "inspect",
+      "mandatory": false,
+      "lines": [
+        {
+          "speaker": "npc_13_marta",
+          "text": "一人で決めて、一人で背負わないで。困ったら、まず誰かに言うの。"
+        }
+      ],
+      "requiresActiveSpeaker": true,
+      "requiresSameRoom": true,
+      "dayIsMinimum": true,
+      "trigger": "talk_optional"
+    },
+    {
+      "id": "C13B",
+      "day": 5,
+      "phase": "inspect",
+      "mandatory": false,
+      "lines": [
+        {
+          "speaker": "npc_13_marta",
+          "text": "あの和解書、ここにもあったんだ。……やっぱり、全部つながってたんだね。"
+        }
+      ],
+      "requiresActiveSpeaker": true,
+      "requiresSameRoom": true,
+      "dayIsMinimum": true,
+      "trigger": "v03_secret_disclosure",
+      "useExistingSecretGate": true
+    },
+    {
+      "id": "C14A",
+      "day": 2,
+      "phase": "inspect",
+      "mandatory": false,
+      "lines": [
+        {
+          "speaker": "npc_14_nora",
+          "text": "同じ事実でも、どの順で並べるかで、聞く人の答えが変わるんです。気をつけてくださいね。"
+        }
+      ],
+      "requiresActiveSpeaker": true,
+      "requiresSameRoom": true,
+      "dayIsMinimum": true,
+      "trigger": "talk_optional"
+    },
+    {
+      "id": "C14B",
+      "day": 6,
+      "phase": "inspect",
+      "mandatory": false,
+      "lines": [
+        {
+          "speaker": "npc_14_nora",
+          "text": "あの原稿の写しが、ここにあるなんて……。読まなかった続きを、今度は自分の目で確かめます。"
         }
       ],
       "requiresActiveSpeaker": true,

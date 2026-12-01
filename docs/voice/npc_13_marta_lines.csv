@@ -1,0 +1,17 @@
+key,file,start,end,text
+greeting,01_greeting.mp3,0.000,2.171,おはよう。今日もよろしくね。
+hello,02_hello.mp3,2.171,4.801,どうしたの？ 話なら聞くよ。
+understand,03_understand.mp3,4.801,6.225,うん、分かった。
+accept,04_accept.mp3,6.225,7.851,いいよ。一緒にやろう。
+refuse,05_refuse.mp3,7.851,10.291,ごめん、それは受けられない。
+thinking,06_thinking.mp3,10.291,12.979,ちょっと、みんなのことも考えさせて。
+surprise,07_surprise.mp3,12.979,15.495,……え、本当に？
+happy,08_happy.mp3,15.495,18.169,よかった。みんなで頑張った結果だね。
+disappointed,09_disappointed.mp3,18.169,19.825,……悔しいな。
+thanks,10_thanks.mp3,19.825,22.766,ありがとう。この恩は、ちゃんと返すから。
+introduction,11_introduction.mp3,22.766,30.009,マルタです。労働組合で交渉の担当をしています。一人じゃ言いにくいことがあったら、遠慮なく声をかけて。
+victory,12_victory.mp3,30.009,33.288,ほらね。私たちが組めば、変えられるんだよ。
+defeat,13_defeat.mp3,33.288,36.864,……ごめん。私が、みんなを引っぱりきれなかった。
+elimination,14_elimination.mp3,36.864,40.864,ここまで、か……。でも、あなたたちは一人にならないで。
+betrayal,15_betrayal.mp3,40.864,45.551,……私たちのために動いてきたのに。あなたは、そっちを選ぶんだ。
+callout,17_callout.mp3,45.551,48.039,ねえ、ちょっといい？ 話があるの。

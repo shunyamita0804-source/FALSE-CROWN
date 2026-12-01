@@ -17,6 +17,6 @@ describe('NPC の台詞の英語', () => {
     expect(say(null, 'npc_04_mido', 'smalltalk')).toMatch(/^[\x20-\x7e…]+$/);
     expect(say(null, 'npc_02_kanzaki', 'busy')).toMatch(/^[\x20-\x7e…]+$/);
     setLang('ja');
-    expect(say(null, 'npc_02_kanzaki', 'greeting')).toBe('まずは規則を読もう。感情で動くのはその後だ。');
+    expect(say(null, 'npc_02_kanzaki', 'greeting')).toBe('まずは規則を読みましょう。感情で動くのは、その後です。');
   });
 });

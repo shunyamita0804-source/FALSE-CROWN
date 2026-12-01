@@ -5,7 +5,7 @@
  * 参加者の名前は直接書かず {name:<内部ID>}・{short:<内部ID>} で書く（npc_names.json の表示名に置き換わる）。
  */
 
-import { fillNames } from '../data/characters';
+import { fillNames, inCast, onCastChange } from '../data/characters';
 
 // ---- H01 賢者の金庫 ----
 export const H01_ANSWER = '642135';
@@ -72,6 +72,8 @@ const EVIDENCE_SRC: Evidence[] = [
   { id: 'E10', person: 'npc_10_kujo', subject: '{short:npc_10_kujo}', text: '過去の参加者カードに、{name:npc_10_kujo}の名前。' },
   { id: 'E11', person: 'npc_11_kisaragi', subject: '{short:npc_11_kisaragi}', text: 'オブザーバーから{name:npc_11_kisaragi}への、公開されていない依頼書。中身は別の記録にある。' },
   { id: 'E12', person: 'npc_12_kuze', subject: '{short:npc_12_kuze}', text: 'CROWN 計画の発足の文書に、{name:npc_12_kuze}の署名。' },
+  { id: 'E13', person: 'npc_13_marta', subject: '{short:npc_13_marta}', text: '主催者が出資する会社との労働争議の和解書。組合側の交渉担当の欄に、{name:npc_13_marta}の署名。' },
+  { id: 'E14', person: 'npc_14_nora', subject: '{short:npc_14_nora}', text: '過去の大会の失踪を追う特集の原稿。読み手の欄に{name:npc_14_nora}の名前、放送の記録には「見送り」。' },
 ];
 const H07_SRC: Quiz[] = [
   { prompt: '主人公', options: ['行方の調査', '招待状の照合の相手', '研究への出資'], answer: 1, evidence: ['E01'] },
@@ -86,10 +88,21 @@ const H07_SRC: Quiz[] = [
   { prompt: '{short:npc_10_kujo}', options: ['過去の参加者', '約束と裏切りの研究', '招待状の照合の相手'], answer: 0, evidence: ['E10'] },
   { prompt: '{short:npc_11_kisaragi}', options: ['数理モデルの開発', '過去の競技の記録を持つ', '主催者からの依頼'], answer: 2, evidence: ['E11'] },
   { prompt: '{short:npc_12_kuze}', options: ['主催者の出資先の広告モデル', '消えた元相方を探す', '計画の創設者'], answer: 2, evidence: ['E12'] },
+  { prompt: '{short:npc_13_marta}', options: ['出資先との争議の和解', '過去の競技の記録を持つ', '計画の創設者'], answer: 0, evidence: ['E13'] },
+  { prompt: '{short:npc_14_nora}', options: ['研究への出資', '失踪の特集を見送った', '過去の参加者'], answer: 1, evidence: ['E14'] },
 ];
 
-export const EVIDENCE: Evidence[] = EVIDENCE_SRC.map((e) => ({ ...e, subject: fillNames(e.subject), text: fillNames(e.text) }));
-export const H07_QUESTIONS: Quiz[] = H07_SRC.map((q) => ({ ...q, prompt: fillNames(q.prompt) }));
+/**
+ * 資料と問いは、今回の参加者（主人公＋11 人）の分だけ（参加者は毎回の抽選で変わる。2026-12-01）。
+ * 同じ配列のまま中身を入れ替えるので、読み込んだ側はそのまま使える。EVIDENCE[i] と H07_QUESTIONS[i] は同じ人。
+ */
+export const EVIDENCE: Evidence[] = [];
+export const H07_QUESTIONS: Quiz[] = [];
+onCastChange(() => {
+  const keep = EVIDENCE_SRC.map((_e, i) => i).filter((i) => inCast(EVIDENCE_SRC[i].person));
+  EVIDENCE.splice(0, EVIDENCE.length, ...keep.map((i) => ({ ...EVIDENCE_SRC[i], subject: fillNames(EVIDENCE_SRC[i].subject), text: fillNames(EVIDENCE_SRC[i].text) })));
+  H07_QUESTIONS.splice(0, H07_QUESTIONS.length, ...keep.map((i) => ({ ...H07_SRC[i], prompt: fillNames(H07_SRC[i].prompt) })));
+});
 
 // ---- H08 神の方程式 ----
 export const CORE01 = 'CROWN 計画の最後の試験は、追い詰められた状況での人の決め方と、集団の動きを予測することを目的とする。責任者はオブザーバー。過去の試験で、重大な問題が起きた。';

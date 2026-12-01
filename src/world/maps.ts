@@ -11,6 +11,7 @@ import { dataText } from '../i18n/data';
 import { applyFurniture, type GateFn } from './furnitureGrid';
 import { furnitureId, furnitureOf } from './furniture';
 import freedTable from '../data/furniture_freed.json';
+import { ROOM_SLOTS } from '../data/characters';
 
 const FREED = (freedTable as unknown as { rooms: Record<string, string[]> }).rooms;
 
@@ -136,10 +137,8 @@ function D(id: string, dir: DoorDir, x: number, y: number, n: number, to: string
 
 const S = (pts: number[][]) => pts.map(([x, y]) => ({ x, y }));
 
-export const BEDROOM_OWNERS = [
-  'hero', 'npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu',
-  'npc_07_tachibana', 'npc_08_dojima', 'npc_09_asahina', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_12_kuze',
-] as const;
+/** 個室の部屋 ID に付いている名前（昔の持ち主。場所の名前として残す。いまの持ち主は world/rooms.ts の割り当て） */
+export const BEDROOM_OWNERS = ROOM_SLOTS;
 
 /** 生活棟廊下の個室扉の左のマス（0〜5 は奥の壁の扉、6〜11 は手前の縁の切れ目。個室廊下 v2 の開口部の中心に合わせた。scripts/import-corridor-v2.py） */
 const BEDROOM_DOOR_X = [2, 5, 8, 21, 25, 28, 2, 6, 10, 20, 24, 28];

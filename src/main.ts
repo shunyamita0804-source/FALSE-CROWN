@@ -25,7 +25,7 @@ import { G, onBrainEvent, runGame } from './app/game';
 import { applyUiAssets } from './assets/registry';
 import { Sound } from './audio/audio';
 import { BACKGROUND_COLOR } from './config/display';
-import { learn, newGame, transfer } from './core/state';
+import { adoptCast, learn, newGame, transfer } from './core/state';
 import { requestLeave } from './world/toilet';
 import { useNewDay1 } from './core/day1proto';
 import type { GameState } from './core/types';
@@ -138,7 +138,7 @@ async function boot(): Promise<void> {
       if (!opt) continue;
       deleteSave();
       // DAY1 は新しい流れ（自己紹介 → アセンブルパズル → 交流 → クラウン・ゲート）
-      state = useNewDay1(newGame(opt));
+      state = useNewDay1(newGame({ ...opt, castMode: 'random' }));
     } else if (import.meta.env.VITE_CHANNEL !== 'product') {
       // 製品版ビルドではこの分岐ごと取り除かれ、開発者メニューのコードは含まれない
       const { devMenu } = await import('./dev/devmenu');
@@ -146,6 +146,7 @@ async function boot(): Promise<void> {
       if (!state) continue;
     }
     if (!state) continue;
+    adoptCast(state);
     setHeroGender(state.hero.gender);
     G.state = state;
     await runGame();

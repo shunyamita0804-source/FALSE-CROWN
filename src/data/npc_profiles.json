@@ -4,15 +4,15 @@
   "profiles": [
     {
       "id": "npc_02_kanzaki",
-      "name": "ユリウス",
+      "name": "レオン",
       "ability": {
-        "logic": 10,
-        "strategy": 7,
-        "memory": 7,
-        "negotiation": 3,
-        "acting": 5,
+        "logic": 9,
+        "strategy": 8,
+        "memory": 8,
+        "negotiation": 5,
+        "acting": 3,
         "observation": 7,
-        "luck": 3
+        "luck": 2
       },
       "basePrices": {
         "ALLIANCE": -1,
@@ -48,7 +48,7 @@
         "negotiation": 5,
         "acting": 5,
         "observation": 9,
-        "luck": 5
+        "luck": 3
       },
       "basePrices": {
         "ALLIANCE": 0,
@@ -192,7 +192,7 @@
         "negotiation": 10,
         "acting": 8,
         "observation": 5,
-        "luck": 5
+        "luck": 3
       },
       "basePrices": {
         "ALLIANCE": 2,
@@ -396,6 +396,78 @@
         "time": 1.0
       },
       "reputationWeight": 0.6,
+      "tier": "normal"
+    },
+    {
+      "id": "npc_13_marta",
+      "name": "マルタ",
+      "ability": {
+        "logic": 4,
+        "strategy": 6,
+        "memory": 5,
+        "negotiation": 8,
+        "acting": 4,
+        "observation": 7,
+        "luck": 2
+      },
+      "basePrices": {
+        "ALLIANCE": 2,
+        "SELL_INFO": 3,
+        "RECRUIT": 3,
+        "PLAN": 2
+      },
+      "secretDay": 5,
+      "secretTrust": 70,
+      "secretEvidenceKey": "evidence_npc_13_marta",
+      "secret": "主催者の出資先との労働争議で、和解に応じて仲間を守りきれなかった",
+      "goal": "弱い立場の人に声をかけて仲間を集め、実際に起きた約束破りや不公平を突いて、強い人に対抗する輪を作る。仲間が離れるのは許さない。",
+      "utilityWeights": {
+        "survival": 1.0,
+        "futureAdvantage": 1.05,
+        "pieceValue": 0.85,
+        "relationship": 1.35,
+        "personalGoal": 1.1,
+        "exploration": 0.9,
+        "risk": 1.0,
+        "time": 1.0
+      },
+      "reputationWeight": 1.1,
+      "tier": "normal"
+    },
+    {
+      "id": "npc_14_nora",
+      "name": "ノーラ",
+      "ability": {
+        "logic": 4,
+        "strategy": 5,
+        "memory": 7,
+        "negotiation": 7,
+        "acting": 6,
+        "observation": 8,
+        "luck": 3
+      },
+      "basePrices": {
+        "ALLIANCE": 2,
+        "SELL_INFO": 2,
+        "RECRUIT": 3,
+        "PLAN": 2
+      },
+      "secretDay": 6,
+      "secretTrust": 70,
+      "secretEvidenceKey": "evidence_npc_14_nora",
+      "secret": "過去の大会の失踪を追う特集の原稿を、本番で読まなかった",
+      "goal": "人の話をよく聞いて、誰が何を考えているかを誰より早くつかむ。うそはつかず、伝える順番と言い方で場を動かす。",
+      "utilityWeights": {
+        "survival": 1.0,
+        "futureAdvantage": 1.05,
+        "pieceValue": 0.9,
+        "relationship": 1.2,
+        "personalGoal": 1.0,
+        "exploration": 1.25,
+        "risk": 1.0,
+        "time": 1.0
+      },
+      "reputationWeight": 1.15,
       "tier": "normal"
     }
   ]

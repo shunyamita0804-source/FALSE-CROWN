@@ -7,7 +7,7 @@ import { assetUrl } from '../assets/registry';
 import { Sound } from '../audio/audio';
 import { announce, announceClip } from '../audio/announce';
 import { voiceClip } from '../audio/voice';
-import { HOST, NPC_BY_ID, type NpcId } from '../data/characters';
+import { HOST, NPC_BY_ID, inCast, type NpcId } from '../data/characters';
 import { CONFIG, FINAL_DAY } from '../data/config';
 import { t } from '../i18n/i18n';
 import { INTRO } from '../core/introduction';
@@ -45,6 +45,7 @@ function stages(): Stage[] {
       lines: [
         { who: 'host', text: t('cer.h1', { n: d1.players }), voice: 'cer_h1' },
         { who: 'npc_09_asahina', text: t('cer.r1a') },
+        { who: 'npc_14_nora', text: t('cer.r1c') },
         { who: 'npc_04_mido', text: t('cer.r1b') },
       ],
     },
@@ -100,6 +101,7 @@ function stages(): Stage[] {
       lines: [
         { who: 'host', text: t('cer.h6'), voice: 'cer_h6' },
         { who: 'npc_05_shiraishi', text: t('cer.r6a') },
+        { who: 'npc_13_marta', text: t('cer.r6c') },
         { who: 'npc_12_kuze', text: t('cer.r6b') },
       ],
     },
@@ -120,7 +122,9 @@ function stages(): Stage[] {
 
 /** 開会式を再生する。review は手帳からの見返し（進行役の説明だけ）。skippable なら飛ばせる */
 export function ceremonyScreen(opts: { review?: boolean; skippable?: boolean } = {}): Promise<void> {
-  const all = stages().map((s) => (opts.review ? { ...s, lines: s.lines.filter((l) => l.who === 'host').slice(0, 1) } : s));
+  // 参加者は毎回の抽選で変わる。今回いない人の反応は省く（いる時だけ言う人の行もある）
+  const all = stages().map((s) => ({ ...s, lines: s.lines.filter((l) => l.who === 'host' || inCast(l.who)) }))
+    .map((s) => (opts.review ? { ...s, lines: s.lines.filter((l) => l.who === 'host').slice(0, 1) } : s));
   // 参加者の問いかけの直後に来る進行役の行は、答える形の言い方に替える
   for (const s of all) s.lines = s.lines.map((l, i) => (l.answer && i > 0 && s.lines[i - 1].who !== 'host' ? { ...l, ...l.answer } : l));
   return new Promise((resolve) => {

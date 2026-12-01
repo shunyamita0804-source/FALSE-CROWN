@@ -4,14 +4,14 @@ import { joinAlliance } from '../src/core/bonds';
 import { lifeOf } from '../src/core/life';
 import { eliminate } from '../src/core/tournament';
 import { friendOf } from '../src/core/friendship';
-import { NPC_IDS, type NpcId } from '../src/data/characters';
+import { NPC_IDS, type NpcId, POOL_IDS } from '../src/data/characters';
 import lateJson from '../src/data/life_late.json';
 import { freshState } from './helpers';
 
 describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜の抜け出し）', () => {
   it('台詞が全員分ある。名前を直書きしない', () => {
     const d = lateJson as { people: Record<string, { letter: { lo: string; hi: string }; miss: string; eve: Record<string, string> }> };
-    for (const n of NPC_IDS) {
+    for (const n of POOL_IDS) {
       const p = d.people[n];
       expect(p, n).toBeTruthy();
       for (const x of [p.letter.lo, p.letter.hi, p.miss, ...Object.values(p.eve)]) expect(x.length).toBeGreaterThan(5);

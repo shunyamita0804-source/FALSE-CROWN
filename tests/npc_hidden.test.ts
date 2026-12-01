@@ -2,7 +2,7 @@
  * 裏の性格（2026-11-30、docs/npc_hidden.md）。
  */
 import { describe, expect, it } from 'vitest';
-import { ALL_IDS, HIDDEN, HIDDEN_KEYS, HIDDEN_TRAITS, NPC_BY_ID, NPC_IDS, PROFILES, type NpcId } from '../src/data/characters';
+import { ALL_IDS, HIDDEN, HIDDEN_KEYS, HIDDEN_TRAITS, NPC_BY_ID, NPC_IDS, PROFILES, type NpcId, POOL_IDS } from '../src/data/characters';
 import { newSlot, runToEnd } from '../src/core/runner';
 import { adjustRel } from '../src/core/state';
 import { joinAlliance, poachVerdict } from '../src/core/bonds';
@@ -14,7 +14,7 @@ const EMILY = 'npc_09_asahina' as NpcId, ALBERT = 'npc_12_kuze' as NpcId, VICTOR
 describe('裏の性格', () => {
   it('11 人全員に 15 項目があり、1〜10。人格値（0〜100）はここから作る', () => {
     expect(HIDDEN_TRAITS.map((t) => t.key)).toEqual([...HIDDEN_KEYS]);
-    for (const id of NPC_IDS) {
+    for (const id of POOL_IDS) {
       for (const k of HIDDEN_KEYS) { expect(HIDDEN[id][k]).toBeGreaterThanOrEqual(1); expect(HIDDEN[id][k]).toBeLessThanOrEqual(10); }
       const p = NPC_BY_ID[id].personality;
       expect(p.loyalty).toBe(HIDDEN[id].promise * 10);

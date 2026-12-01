@@ -4,7 +4,7 @@
  * 周回をまたぐ記録（図鑑・エンド・実績・設定）は別データ（meta）。
  */
 import { hashString } from '../core/rng';
-import { SAVE_VERSION } from '../core/state';
+import { SAVE_VERSION, adoptCast } from '../core/state';
 import type { GameState } from '../core/types';
 import { relocateStranded } from '../world/sim';
 import { sweepSeats } from '../world/seats';
@@ -74,6 +74,8 @@ export function validate(raw: string | null): { ok: true; state: GameState; save
 }
 
 function migrate(state: GameState, from: number): GameState {
+  // 参加者は毎回の抽選で変わる。そのセーブの顔ぶれにしてから点検する（古いセーブは actors にいる人）
+  if (state.actors?.hero) adoptCast(state);
   // 将来の形式変更はここで吸収する
   state.lineHist ??= {};
   state.relEvents ??= [];
