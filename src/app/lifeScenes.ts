@@ -17,7 +17,7 @@ import { distance, placeIn } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { homeOf, roomTitle } from '../world/rooms';
 import {
-  askCandidates, castLines, finishPair, followable, followTrouble, SCENES, sceneById, sceneTime, scenesOf, solveTrouble, todaysPair, todaysTrouble, troubleHelpers, troubleOf, troubledNpc,
+  askCandidates, castLines, finishPair, followable, followTrouble, heroWing, pairTime, SCENES, sceneById, sceneIn, sceneTime, scenesOf, solveTrouble, todaysPair, todaysTrouble, troubleHelpers, troubleOf, troubledNpc,
 } from '../core/lifeScenes';
 import { afterOf, afterPairLines, aLine, finishAfterPair, mournOf, mournRoom } from '../core/aftermath';
 import type { GameState } from '../core/types';
@@ -64,30 +64,41 @@ function holdMourner(s: GameState): void {
 }
 
 const inLiving = (s: GameState) => ROOMS[s.actors.hero.pos.room]?.area === 'living';
+/** 主人公が自分の棟の中にいるか（監獄棟の人は監獄棟の部屋、生活棟の人は生活棟の部屋） */
+const inOwnWing = (s: GameState) => (heroWing(s) === 'prison' ? ROOMS[s.actors.hero.pos.room]?.area === 'prison' : inLiving(s));
+/** 出来事に出る人（3 人以上の出来事は全員） */
+const membersOf = (st: { a: NpcId; b: NpcId; members?: NpcId[] }): NpcId[] => st.members ?? [st.a, st.b];
+/** 名前を「A と B」「A・B・C」の形に */
+const namesOf = (s: GameState, ids: NpcId[]) => (ids.length === 2 ? t('life.pairTitle', { a: shortName(s, ids[0]), b: shortName(s, ids[1]) }) : ids.map((n) => shortName(s, n)).join('・'));
 
 export function lifeSceneTick(): void {
   const s = G.state;
-  if (!s || busy || !sceneTime(s)) return;
-  holdMourner(s);
-  const tr = todaysTrouble(s, (n) => homeOf(s, n));
-  if (tr && !tr.done && troubledNpc(s) === tr.npc) {
-    const held = holdIn(s, tr.npc, tr.room);
-    if (held && !tr.told && inLiving(s) && s.actors.hero.pos.room !== tr.room) {
-      tr.told = true;
-      toast(fillLine(troubleOf(tr.npc)!.rumor), 'info', 4200);
+  if (!s || busy) return;
+  if (sceneTime(s)) {
+    holdMourner(s);
+    const tr = todaysTrouble(s, (n) => homeOf(s, n));
+    if (tr && !tr.done && troubledNpc(s) === tr.npc) {
+      const held = holdIn(s, tr.npc, tr.room);
+      if (held && !tr.told && inLiving(s) && s.actors.hero.pos.room !== tr.room) {
+        tr.told = true;
+        toast(fillLine(troubleOf(tr.npc)!.rumor), 'info', 4200);
+      }
     }
   }
+  if (!pairTime(s)) return;
   const st = todaysPair(s);
   if (st && !st.done) {
-    const okA = holdIn(s, st.a, st.room);
-    const okB = holdIn(s, st.b, st.room);
-    if (okA && okB && !st.told && inLiving(s) && s.actors.hero.pos.room !== st.room) {
+    const ids = membersOf(st);
+    // 全員を留める（一人でも留められなければ、その時は始めない）
+    const held = ids.map((n) => holdIn(s, n, st.room)).every(Boolean);
+    if (held && !st.told && inOwnWing(s) && s.actors.hero.pos.room !== st.room) {
       st.told = true;
-      toast(t('life.pairRumor', { a: shortName(s, st.a), b: shortName(s, st.b), room: roomTitle(s, st.room) }), 'info', 4200);
+      toast(ids.length === 2
+        ? t('life.pairRumor', { a: shortName(s, st.a), b: shortName(s, st.b), room: roomTitle(s, st.room) })
+        : t('life.groupRumor', { names: namesOf(s, ids), room: roomTitle(s, st.room) }), 'info', 4200);
     }
     const hero = s.actors.hero;
-    if (okA && okB && hero.pos.room === st.room && !G.heroBusy
-      && (distance(hero, s.actors[st.a]) <= NEAR || distance(hero, s.actors[st.b]) <= NEAR)) void pairScene();
+    if (held && hero.pos.room === st.room && !G.heroBusy && ids.some((n) => distance(hero, s.actors[n]) <= NEAR)) void pairScene();
   }
 }
 
@@ -203,19 +214,21 @@ async function pairScene(): Promise<void> {
     }
     return;
   }
-  const sc = st && sceneById(st.id);
-  if (!st || !sc || st.done || busy) return;
+  const sc0 = st && sceneById(st.id);
+  if (!st || !sc0 || st.done || busy) return;
+  // 監獄棟の出来事は、監獄棟の版（前置き・問い・選択肢）で
+  const sc = { ...sceneIn(sc0, st.wing ?? 'living'), post: sc0.post };
   busy = true;
   G.heroBusy = true;
   try {
     Sound.se('notice', { volume: 0.5 });
     await G.ui.playStory(toStory(castLines(sc.pre, st.a, st.b)));
-    const pick = await choose(t('life.pairTitle', { a: shortName(s, st.a), b: shortName(s, st.b) }), fillLine(castLines([{ s: 'narrator', t: sc.q }], st.a, st.b)[0].t),
+    const pick = await choose(namesOf(s, membersOf(st)), fillLine(castLines([{ s: 'narrator', t: sc.q }], st.a, st.b)[0].t),
       sc.options.map((o, i) => ({ label: fillLine(castLines([{ s: 'narrator', t: o.label }], st.a, st.b)[0].t), value: i, kind: 'secondary' as const })), {});
     const o = sc.options[pick];
     await G.ui.playStory(toStory(castLines([...o.lines, ...(sc.post ?? [])], st.a, st.b)));
     finishPair(s, st, o);
-    release(s, st.a, st.b);
+    release(s, ...membersOf(st));
     G.save();
   } finally {
     busy = false;
