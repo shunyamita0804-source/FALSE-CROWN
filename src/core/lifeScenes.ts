@@ -9,6 +9,7 @@
  *   主人公が近づくと場面が始まり、口を挟むかを選ぶ。1 つの出来事は同じ 2 人で 1 回。
  * 主人公への補正は無い。どれも任意で、無視しても大会は進む。台詞は data/life_scenes.json。
  */
+import { lineText } from '../i18n/data';
 import data from '../data/life_scenes.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
@@ -326,7 +327,7 @@ export function castLines(lines: Line[], a: NpcId, b: NpcId): Line[] {
     let t = l.t;
     const m = /^@(argue|thanks|agree|laugh)$/.exec(t);
     if (m) t = DATA.voice[who as NpcId]?.[m[1] as keyof Voice] ?? '……。';
-    t = t.replace(/\{short:a\}/g, `{short:${a}}`).replace(/\{short:b\}/g, `{short:${b}}`);
+    t = lineText(t).replace(/\{short:a\}/g, `{short:${a}}`).replace(/\{short:b\}/g, `{short:${b}}`);
     return { ...l, s: who, t };
   });
 }

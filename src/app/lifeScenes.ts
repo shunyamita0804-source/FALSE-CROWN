@@ -69,7 +69,7 @@ const inOwnWing = (s: GameState) => (heroWing(s) === 'prison' ? ROOMS[s.actors.h
 /** 出来事に出る人（3 人以上の出来事は全員） */
 const membersOf = (st: { a: NpcId; b: NpcId; members?: NpcId[] }): NpcId[] => st.members ?? [st.a, st.b];
 /** 名前を「A と B」「A・B・C」の形に */
-const namesOf = (s: GameState, ids: NpcId[]) => (ids.length === 2 ? t('life.pairTitle', { a: shortName(s, ids[0]), b: shortName(s, ids[1]) }) : ids.map((n) => shortName(s, n)).join('・'));
+const namesOf = (s: GameState, ids: NpcId[]) => (ids.length === 2 ? t('life.pairTitle', { a: shortName(s, ids[0]), b: shortName(s, ids[1]) }) : ids.map((n) => shortName(s, n)).join(t('eng.listSep')));
 
 export function lifeSceneTick(): void {
   const s = G.state;
@@ -141,7 +141,7 @@ export async function troubleScene(npc: NpcId): Promise<void> {
       // 同じ部屋にいた人が手を貸してくれたら、その人にも少し伝わる
       const helpers = troubleHelpers(s, npc, s.actors.hero.pos.room);
       solveTrouble(s, npc, 'together', helpers);
-      if (helpers.length) toast(t('life.troubleHelped', { names: helpers.map((h) => shortName(s, h)).join('・') }), 'good', 2800);
+      if (helpers.length) toast(t('life.troubleHelped', { names: helpers.map((h) => shortName(s, h)).join(t('eng.listSep')) }), 'good', 2800);
     } else if (how === 'asked' && helper) {
       spendTime(s, SCENES.askMin);
       await G.ui.playStory([

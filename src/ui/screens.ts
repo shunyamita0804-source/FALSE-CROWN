@@ -569,7 +569,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
         h('div', { class: 'hs-list' }, ...g.ranking.map((id, i) => h('span', { class: `hs-p${id === 'hero' ? ' me' : ''}` }, h('i', null, String(i + 1)), face(id as CharId, 'sm'), nm(id), g.scores?.[id] !== undefined ? h('small', { class: 'dim' }, ` ${g.scores[id]}`) : null)))));
       const extra: Child[] = [];
       if (d.reward !== null) extra.push(h('div', { class: 'small' }, t('history.reward', { n: d.reward })));
-      if (d.eliminated.length) extra.push(h('div', { class: 'small' }, t('history.out', { names: d.eliminated.map(nm).join('・') })));
+      if (d.eliminated.length) extra.push(h('div', { class: 'small' }, t('history.out', { names: d.eliminated.map(nm).join(t('eng.listSep')) })));
       const board = boardTexts(s).filter((b) => b.day === pick);
       return [pills,
         ...(games.length ? games : [h('div', { class: 'dim small' }, t('history.noGames'))]),

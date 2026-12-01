@@ -686,6 +686,10 @@ export class FieldScene extends Phaser.Scene {
             this.roomObjects.push(this.add.image(W / 2 - sw / 2, 0, sk).setOrigin(0).setDisplaySize(sw, H).setDepth(-0.2));
           }
         }
+        // 左右の壁の続きの絵が無く、横長の画面より狭い部屋（監獄棟のトイレ・シャワー、第零牢、監獄マッチ会場）：
+        // 絵の外が真っ黒な帯になる（2026-12-01 本人の指摘「マップの外の黒い領域が見える」）。背景の左右の端の列を外へ引き伸ばし、
+        // 外へ行くほど暗く落とした帯を敷く（壁が暗がりへ続いて見える。絵そのものは加工しない。続きの絵が届いたら maps.ts の side に替える）
+        else this.addEdgeFade(room.id, key, W, H);
         // 照明を消した背景：背景のすぐ上に重ね、消している間だけ見せる（updateLights）
         this.lightsOffImg = null;
         if (room.lightsOff && this.textures.exists(`asset:${room.lightsOff}`)) {
@@ -868,6 +872,36 @@ export class FieldScene extends Phaser.Scene {
       this.camRelease = 0;
       this.camTarget.set(hero.sprite.x, hero.sprite.y - 40);
       this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
+    }
+  }
+
+  /** 背景の左右の端を外へ引き伸ばして暗く落とした帯（左右の壁の続きの絵が無い部屋の、黒い帯の代わり）。幅は EDGE_FADE */
+  private static readonly EDGE_FADE = 420;
+  private addEdgeFade(roomId: string, bgKey: string, W: number, H: number): void {
+    const src = this.textures.get(bgKey).getSourceImage() as HTMLImageElement;
+    const M = FieldScene.EDGE_FADE;
+    for (const side of ['L', 'R'] as const) {
+      const key = `edge:${roomId}:${side}`;
+      if (!this.textures.exists(key)) {
+        // 高さは絵の半分で足りる（ぼかした暗がりなので）。端の 4 列を帯の幅いっぱいに伸ばす
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = Math.max(1, Math.round(src.height / 2));
+        const g = c.getContext('2d')!;
+        g.imageSmoothingEnabled = true;
+        g.drawImage(src, side === 'L' ? 0 : src.width - 4, 0, 4, src.height, 0, 0, c.width, c.height);
+        // 部屋に接する側は絵の色のまま、外へ向かって暗くする
+        const grad = g.createLinearGradient(side === 'L' ? c.width : 0, 0, side === 'L' ? 0 : c.width, 0);
+        grad.addColorStop(0, 'rgba(5,6,12,0.42)');
+        grad.addColorStop(0.35, 'rgba(5,6,12,0.8)');
+        grad.addColorStop(1, 'rgba(5,6,12,0.97)');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, c.width, c.height);
+        this.textures.addCanvas(key, c);
+        this.roomTextures.push(key);
+      }
+      // 背景と 1px 重ねて、継ぎ目にすき間を作らない
+      this.roomObjects.push(this.add.image(side === 'L' ? -M + 1 : W - 1, 0, key).setOrigin(0).setDisplaySize(M, H).setDepth(-0.1));
     }
   }
 

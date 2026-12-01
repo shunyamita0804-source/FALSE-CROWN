@@ -2,6 +2,7 @@ import { homeOf, isCell, isPrivateRoom, ownerOfRoom, plateOf } from './rooms';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { shortName } from '../core/state';
 import type { GameState } from '../core/types';
+import { lineText } from '../i18n/data';
 import { ROOMS, isPendingLock, type RoomDef } from './maps';
 
 /**
@@ -72,15 +73,19 @@ export function wingBlocked(state: GameState, roomId: string): 'living' | 'priso
   return null;
 }
 
-/** 入れない理由（プレイヤー向けの説明） */
+/** 入れない理由（プレイヤー向けの説明）。今の言語で返す */
 export function denyReason(state: GameState, roomId: string, lock?: string): string {
+  return lineText(denyReasonJa(state, roomId, lock)).replace('{name}', () => { const p = isPrivateRoom(roomId) && !isCell(roomId) ? plateOf(state, roomId) : null; return p?.away ? shortName(state, p.away) : ''; });
+}
+
+function denyReasonJa(state: GameState, roomId: string, lock?: string): string {
   const room = ROOMS[roomId];
   if (state.phase === 'curfew') return nightOut(state) ? '消灯後は、生活棟の廊下までしか出られない。' : '消灯時間を過ぎている。朝まで個室から出られない。';
   if (isPrivateRoom(roomId)) {
     // 以前の房の部屋（いまは使わない扉）
     if (isCell(roomId)) return '房へは、格子の扉から出入りする。';
     const p = plateOf(state, roomId)!;
-    if (!p.owner) return p.away ? `${shortName(state, p.away)}は監獄棟へ移っている。この部屋は閉鎖されている。` : '空室。鍵がかかっている。';
+    if (!p.owner) return p.away ? '{name}は監獄棟へ移っている。この部屋は閉鎖されている。' : '空室。鍵がかかっている。';
     return '他の参加者の個室には、招かれない限り入れない。';
   }
   // 行き先の部屋がまだ無い出入口（未接続。maps.ts の pending:）

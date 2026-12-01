@@ -3,6 +3,8 @@
  * NPC も同じ地点を調べて同じ手掛かりを得る（プレイヤーは NPC から買う代替経路を持つ）。
  * 文面は「気づいた人だけが解ける謎かけ」として書き、不穏さや事件性は出さない。大会の裏側に触れる手掛かりは後半（fromDay）に回す。
  */
+import { localizeProps } from '../i18n/data';
+
 export interface ClueDef {
   id: string;
   /** 調査地点の event */
@@ -45,6 +47,9 @@ export const CLUES: ClueDef[] = [
   { id: 'clue_lounge_lift', event: 'lounge_corner', text: '共用ラウンジの奥の席で、職員が「保守用の昇降機は案内図の脇にある」と話していたらしい。', value: 2, tags: ['story', 'vault', 'hidden', 'legacy'], fromDay: 7 },
   { id: 'clue_nameplates', event: 'nameplates', text: '個室の名札の裏には、参加者ごとの番号が刻まれている。', value: 1, tags: ['facility', 'h07', 'legacy'] },
 ];
+
+// 手掛かりの文は読む時に今の言語へ直す（日本語の時は元のまま。情報として覚える時の言語で残る）
+for (const c of CLUES) localizeProps(c, ['text']);
 
 export const CLUE_BY_EVENT: Record<string, ClueDef> = Object.fromEntries(CLUES.map((c) => [c.event, c]));
 

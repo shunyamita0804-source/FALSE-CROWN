@@ -3058,6 +3058,8 @@ html[lang="en"] .intro-text.react::after { content: '\201D'; }
 .cg-rank { min-width: 300px; }
 .cg-rankrow .nm { min-width: 6.4em; overflow: visible; text-overflow: clip; }
 .cg-after .cg-rank { grid-template-columns: repeat(2, minmax(290px, 1fr)); }
+/* 最終順位：12 人を 1 列に並べると横画面の高さに収まらず、見出しと 12 位が切れる。公開の画面と同じ 2 列にする */
+.cg-final .cg-rank { display: grid; grid-template-columns: repeat(2, minmax(290px, 1fr)); column-gap: 10px; }
 .hs-result { gap: 4px; }
 
 /* 食事に誘う（配膳台。誘える人は明るく、誘えない人は暗く名前だけ。2026-11-30） */
@@ -3513,6 +3515,8 @@ html[data-ui-assets~="v11/match/num_tile_used"] .sb-pan .sb-tile:not(.sel) { bac
 .pb2-mark.art.goal:not(.open) image { opacity: 0.55; }
 .pb2-mark.art.goal.open image { filter: drop-shadow(0 0 6px rgba(126,212,138,0.9)); }
 html[data-ui-assets~="v11/match/cg_lane_body_over"] .cg-col-head { position: relative; z-index: 4; }
+/* 定員超過の赤い枠（top 40px から）が門の見出し（高さ 64px）の下半分にかぶって「赤 定員 3 人 一人 4 点」が切れていたので、見出しを枠より前に出す（2026-12-01 夜の監査） */
+html[data-ui-assets~="v11/match/cg_lane_body_over"] .cg-col.over .cg-gate { position: relative; z-index: 4; }
 /* ===== UI 第5便（フィールドと小さなボタン、2026-12-01 納品 FALSE_CROWN_UI_order5_field_v1、docs/assets/ui_field/） ===== */
 /* 行動ボタンの上の言葉（画面の下の中央）：左の丸にアイコン、仕切りの右に文字 */
 html[data-ui-assets~="v11/field/action_caption"] .prompt { background: none; border: 0 solid transparent; border-width: 11px 16px 11px 52px; border-image: var(--asset-v11-field-action-caption) var(--asset-v11-field-action-caption-slice) fill stretch; border-radius: 0; box-sizing: border-box; min-height: 44px; padding: 0 10px 0 4px; line-height: 22px; }

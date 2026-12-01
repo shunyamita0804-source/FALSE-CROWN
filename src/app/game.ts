@@ -29,7 +29,7 @@ import type { GameState, MatchSlot, Phase } from '../core/types';
 import { arrangeGroups, newStrategy, strategyEnabled, type StrategyState } from '../core/strategy';
 import type { CharId, NpcId } from '../data/characters';
 import storyJson from '../data/story_events.json';
-import { storyText } from '../i18n/data';
+import { storyText, lineText } from '../i18n/data';
 import endingsJson from '../data/endings.json';
 import { t } from '../i18n/i18n';
 import { clampPhaseLeft, CLOCK, clockMinutes, crossed, fmtClock, morningLeft, phaseDuration, lifeSlot } from '../core/clock';
@@ -321,7 +321,7 @@ export const G = {
         } else if (guests.length) {
           G.heroBusy = true;
           void (async () => {
-            const names = guests.map((x) => shortName(s, x.id)).join('・');
+            const names = guests.map((x) => shortName(s, x.id)).join(t('eng.listSep'));
             const pick = await choose<'dismiss' | 'keep' | 'stay'>(t('leaveRoom.title'), t('leaveRoom.text', { names }), [
               { label: t('leaveRoom.dismiss'), value: 'dismiss', kind: 'primary' },
               { label: t('leaveRoom.keep'), value: 'keep' },
@@ -694,7 +694,7 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     if (!c) return;
     if (cubicleUse(s, room, c.id)) {
       Sound.se('locked');
-      await G.ui.showInspect(OCCUPIED_TEXT);
+      await G.ui.showInspect(lineText(OCCUPIED_TEXT));
       return;
     }
     // 扉の前のマスの隣から調べた時は、扉の前へ寄せてから（椅子に座る時と同じ）
@@ -730,12 +730,12 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   // 共同牢の食卓の嘘つきダイス・運動の一角の腕立て勝負（ui/subhub.ts）：自由時間だけ。消灯後は眺めるだけ
   if (event === 'prison_dice' || event === 'prison_pushup') {
     if (freeEnd && s.phase !== 'curfew') await (event === 'prison_dice' ? diceTableScreen() : pushupScreen());
-    else await G.ui.showInspect(text);
+    else await G.ui.showInspect(lineText(text));
     return;
   }
   // 寝台と机の出来事は、自分に割り当てられた個室でだけ起きる（他人の部屋では眺めるだけ）
   if ((event === 'rest_bed' || event === 'desk_map') && ownerOfRoom(s, hero.pos.room) !== 'hero' && !(id === 'cell_bed' && cellOf(s, 'hero')?.room === hero.pos.room)) event = undefined;
-  await G.ui.showInspect(text);
+  await G.ui.showInspect(lineText(text));
   if (!hero.searched.includes(id)) hero.searched.push(id);
   const clue = activeClue(s.flags, event);
   if (clue && !(clue.fromDay && s.day < clue.fromDay) && !(clue.nightOnly && s.phase !== 'night')) {
@@ -949,7 +949,7 @@ async function playAndRank(slot: MatchSlot): Promise<{ ranking: CharId[]; scores
   const prioSplits = PRIO_INSIDE.includes(slot.id) && usesTiePriority(s, slot.id, slot.kind) ? cgPrioritySplits(engine.ranking(slot.state).flat(), scores) : prio.splits;
   for (const g of prioSplits) notes.push(t('tie.priority', { order: g.map((p) => shortName(s, p)).join(' ＞ ') }));
   const ranking = await resolveTies(s, prio.groups, (tb) => G.ui.playMatch(tb), (e) => {
-    const names = e.players.map((p) => shortName(s, p)).join('・');
+    const names = e.players.map((p) => shortName(s, p)).join(t('eng.listSep'));
     notes.push(e.lottery ? t('tie.lottery', { names }) : t('tie.resolved', { names, order: e.result.map((p) => shortName(s, p)).join(' ＞ ') }));
   });
   return { ranking, scores, notes };
@@ -1253,7 +1253,7 @@ async function step(s: GameState): Promise<boolean> {
         // リビングのモニターに時刻どおり出す。結果は 19:00 の発表まで反映しない
         if (!s.broadcast || s.broadcast.day !== s.day) {
           s.broadcast = await recordBroadcast(s, s.match, (e) => {
-            const names = e.players.map((p) => shortName(s, p)).join('・');
+            const names = e.players.map((p) => shortName(s, p)).join(t('eng.listSep'));
             return e.lottery ? t('tie.lottery', { names }) : t('tie.resolved', { names, order: e.result.map((p) => shortName(s, p)).join(' ＞ ') });
           });
         }

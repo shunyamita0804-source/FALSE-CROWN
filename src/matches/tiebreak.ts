@@ -5,6 +5,7 @@
  */
 import type { CharId } from '../data/characters';
 import { Rng } from '../core/rng';
+import { localizeProps } from '../i18n/data';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
 
 export interface Puzzle {
@@ -217,3 +218,6 @@ export const TIEBREAK: MatchEngine<TbState, TbMove, TbView> = {
     return sortGroups(s.players, (p) => sc[p], (p) => -time(p));
   },
 };
+
+// 名前とルールは読む時に今の言語へ直す（日本語の時は元のまま）
+localizeProps(TIEBREAK as { name: string; summary: string; rules: string[] }, ['name', 'summary', 'rules']);
