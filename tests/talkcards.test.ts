@@ -164,3 +164,25 @@ describe('会話の札：第三者についての話（クラウン・ゲート�
     expect(over / (rounds * 2)).toBeLessThan(0.7);
   });
 });
+
+describe('公開の後の一言（結果の手応え）', () => {
+  it('ばれた嘘・破られた約束・誘導の結果を、関わった人が口にする', async () => {
+    const { cgReactions } = await import('../src/matches/cginfo');
+    const { s } = talkPhase(12);
+    const [a, b, c] = NPCS;
+    // 主人公は a に「青へ行く」と言い、実際は赤へ行く（嘘）
+    CG.submit(s, 'hero', { t: 'offer', kind: 'tell', to: a, about: 'hero', gate: 'blue' });
+    CG.submit(s, a, { t: 'reply', offer: s.offers[0].id, yes: true });
+    // b と「c を白へ誘導」し、c は白へ行く
+    CG.submit(s, 'hero', { t: 'offer', kind: 'steer', to: b, about: c, gate: 'white' });
+    CG.submit(s, b, { t: 'reply', offer: s.offers[1].id, yes: true });
+    CG.submit(s, 'hero', { t: 'pick', gate: 'red' });
+    CG.submit(s, c, { t: 'pick', gate: 'white' });
+    for (const p of s.players) if (!s.ready[p]) CG.submit(s, p, { t: 'ready' });
+    const rs = cgReactions(CG.view(s, 'hero'), 0, { max: 3 });
+    expect(rs.find((r) => r.who === a)?.key).toBe('r_lied');
+    expect(rs.find((r) => r.who === b)).toMatchObject({ key: 'r_steer_ok', about: c, gate: 'white' });
+    // 1 人 1 言
+    expect(new Set(rs.map((r) => r.who)).size).toBe(rs.length);
+  });
+});

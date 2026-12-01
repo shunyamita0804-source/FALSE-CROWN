@@ -9,7 +9,7 @@ import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { announce } from '../../audio/announce';
 import { applyGateSocial, gateLine, gateName } from '../../core/day1proto';
-import type { CharId, NpcId } from '../../data/characters';
+import { NPC_BY_ID, type CharId, type NpcId } from '../../data/characters';
 import { isTrueAlly } from '../../core/friendship';
 import { shortName } from '../../core/state';
 import { t } from '../../i18n/i18n';
@@ -18,6 +18,7 @@ import { day12, day12Url, face } from '../art';
 import { button, h, toast, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { infoStrip, intelLine, myTotalText, openCgInfo } from './cginfo';
+import { cgReactions } from '../../matches/cginfo';
 
 interface Local { /** 進行の声を鳴らした場面 */ said?: string; reveal?: HTMLElement; revealRound?: number; revealDone?: boolean; /** 選んだ直後の門（札を一瞬光らせる） */ just?: { gate: Gate; at: number } }
 
@@ -146,16 +147,9 @@ function revealView(v: CgView, ui: MatchUi, L: Local): HTMLElement {
     // 一言の反応（自分と話した人、約束の相手から最大 3 人）
     const s = G.state!;
     applyGateSocial(s, ui.slot.state as CgState);
-    const talkers = new Set<CharId>();
-    for (const pr of v.promises.filter((x) => x.round === round)) for (const m of Object.keys(pr.terms)) if (m !== me) talkers.add(m as CharId);
-    for (const hd of v.heard.filter((x) => x.round === round)) talkers.add(hd.from);
-    const lines: Child[] = [];
-    for (const q of [...talkers].slice(0, 3)) {
-      const pr = v.promises.find((x) => x.round === round && q in x.terms && me in x.terms);
-      const heroBroke = pr && (pr.from === me || pr.replies[me] === 'yes') && (pr.from === q || pr.replies[q] === 'yes') && res.picks[me] !== pr.terms[me];
-      const key = heroBroke ? 'r_broken' : pr && (pr.from === q || pr.replies[q] === 'yes') && res.picks[me] === pr.terms[me] ? 'r_kept' : res.over[res.picks[q]] ? 'r_over' : res.picks[q] === 'white' ? 'r_white' : 'r_gain';
-      lines.push(h('div', { class: 'cg-react' }, face(q), h('span', null, `「${gateLine(q, key, {}, round)}」`)));
-    }
+    // 公開の後の一言：主人公が関わった話の結果（約束・ばれた嘘・誘導・勧め）を、重い順に 3 人まで（matches/cginfo.ts）
+    const lines: Child[] = cgReactions(v, round, { max: 3, cold: (q) => (NPC_BY_ID[q as NpcId]?.personality.scheming ?? 0) >= 60 }).map((r) =>
+      h('div', { class: 'cg-react' }, face(r.who), h('span', null, `「${gateLine(r.who, r.key, { gate: r.gate ? gateName(r.gate) : '', name: r.about ? ui.name(r.about) : '' }, round)}」`)));
     after.append(h('div', { class: 'cg-after-row' }, h('div', { class: 'cg-reacts' }, lines, promiseDiagram(v, ui, round)), standings({ ...v }, ui, res.gain)));
     L.revealDone = true;
     if (v.self !== 'spectator' && !v.ready[me]) nextSlot.append(h('div', { class: 'row', style: 'justify-content:center' }, button(round >= CG_ROUNDS - 1 ? t('cg.toFinal') : t('cg.next', { n: round + 2 }), () => { nextSlot.replaceChildren(h('div', { class: 'dim small' }, t('cg.waitOthers'))); ui.submit({ t: 'ready' } satisfies CgMove); }, { kind: 'primary', autofocus: true })));

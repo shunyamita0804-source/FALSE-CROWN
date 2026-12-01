@@ -231,3 +231,59 @@ function dedupe(list: InfoDetail[]): InfoDetail[] {
   const seen = new Set<string>();
   return list.filter((d) => { const k = `${d.kind}|${d.offer ?? ''}|${d.from}|${d.gate}`; if (seen.has(k)) return false; seen.add(k); return true; });
 }
+
+/** 公開の後の一言（誰が、どの場面の台詞を言うか）。主人公の view だけから作る */
+export interface CgReaction { who: CharId; key: string; gate?: Gate; about?: CharId }
+
+/**
+ * 公開の後の一言を選ぶ（全競技共通の会話の「結果の手応え」）。
+ * 主人公がそのラウンドに関わった話（約束・伝えた門・誘導・勧め）の結果を、重い順に 1 人 1 言で返す。
+ * 作戦が外れた時・破られた時・嘘がばれた時の台詞も、ここで決まる。cold は、約束を破った本人が悪びれない人か（腹黒さ）。
+ */
+export function cgReactions(v: CgView, round: number, opts: { max?: number; cold?: (q: CharId) => boolean } = {}): CgReaction[] {
+  const me = v.self as CharId;
+  const res = v.history[round];
+  if (!res || v.self === 'spectator') return [];
+  const out: (CgReaction & { w: number })[] = [];
+  const add = (w: number, r: CgReaction) => { if (r.who !== me && v.players.includes(r.who)) out.push({ ...r, w }); };
+  const on = (pr: CgView['promises'][number], q: CharId) => pr.from === q || pr.replies[q] === 'yes';
+  // 約束（協力の提案）
+  for (const pr of v.promises) {
+    if (pr.round !== round || !(me in pr.terms) || !on(pr, me)) continue;
+    const meKept = res.picks[me] === pr.terms[me];
+    for (const q of Object.keys(pr.terms) as CharId[]) {
+      if (q === me || !on(pr, q)) continue;
+      const qKept = res.picks[q] === pr.terms[q];
+      if (!meKept) add(10, { who: q, key: 'r_broken' });
+      else if (!qKept) add(9, { who: q, key: opts.cold?.(q) ? 'r_mybreak_cold' : 'r_mybreak_sorry', gate: res.picks[q] });
+      else if (res.gain[me] > 0 && res.gain[q] > 0) add(6, { who: q, key: 'r_kept' });
+      else add(7, { who: q, key: 'r_kept_over' });
+    }
+  }
+  // 主人公が言った門と、実際の門が違った（嘘がばれた）
+  for (const x of v.told) if (x.round === round && x.gate !== res.picks[me]) add(8, { who: x.to, key: 'r_lied', gate: x.gate });
+  // 2 人で誘導：狙った人がその門へ行ったか
+  for (const o of v.plots ?? []) {
+    if (o.round !== round || o.kind !== 'steer' || !o.about || !o.gate) continue;
+    const partner = o.from === me ? o.to[0] : o.from;
+    if (o.replies[o.to[0]] !== 'yes') continue;
+    const went = res.picks[o.about] === o.gate;
+    add(went ? 7.5 : 5.5, { who: partner, key: went ? (res.over[o.gate] ? 'r_steer_over' : 'r_steer_ok') : 'r_steer_ng', gate: o.gate, about: o.about });
+  }
+  // 主人公が勧めた・頼んだ門へ行った人
+  for (const o of v.sent) {
+    if (o.round !== round || (o.kind !== 'suggest' && o.kind !== 'request') || !o.gate) continue;
+    const q = o.to[0];
+    if (res.picks[q] !== o.gate) continue;
+    add(res.gain[q] > 0 ? 4 : 6.5, { who: q, key: res.gain[q] > 0 ? 'r_thanks' : 'r_tricked', gate: o.gate });
+  }
+  // 相手が主人公に言った門と違った（相手は、気が変わったと言う）
+  for (const hd of v.heard) if (hd.round === round && hd.kind === 'said' && hd.matched === false) add(5, { who: hd.from, key: opts.cold?.(hd.from) ? 'r_mybreak_cold' : 'r_changed', gate: res.picks[hd.from] });
+  // ほかは、話した人の自分の結果
+  for (const hd of v.heard) if (hd.round === round) add(1, { who: hd.from, key: res.over[res.picks[hd.from]] ? 'r_over' : res.picks[hd.from] === 'white' ? 'r_white' : 'r_gain' });
+  out.sort((a, b) => b.w - a.w);
+  const seen = new Set<CharId>();
+  const pick: CgReaction[] = [];
+  for (const r of out) { if (seen.has(r.who)) continue; seen.add(r.who); pick.push({ who: r.who, key: r.key, gate: r.gate, about: r.about }); if (pick.length >= (opts.max ?? 3)) break; }
+  return pick;
+}
