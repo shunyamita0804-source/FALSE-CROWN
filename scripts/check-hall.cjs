@@ -48,9 +48,9 @@ const R = 'main_arena';
   }, [R]);
   const bg = info.layer.filter((k) => k.includes('maps/'));
   // v2（2026-11-30）の壇・スクリーンの枠・王冠・影・審判台・扉 2 枚は別に数える
-  const V2 = ['stage', 'stage_shadow', 'screen_frame', 'screen_crown', 'referee_podium', 'referee_podium_shadow', 'door_reception_closed', 'door_living_closed'];
+  const V2 = ['stage', 'stage_shadow', 'screen_frame', 'screen_crown', 'referee_podium', 'referee_podium_shadow', 'door_reception_closed', 'door_living_closed', 'door_meeting_a_closed', 'door_meeting_b_closed', 'door_meeting_c_closed'];
   const hall = info.layer.filter((k) => k.includes('props/hall/') && !k.endsWith('front_wall_foreground') && !V2.some((v) => k.endsWith('/' + v)));
-  check('v2 の部品 8 枚（壇・影 2・スクリーンの枠・王冠・審判台・扉 2）を 1 枚ずつ', V2.every((v) => info.layer.filter((k) => k === 'asset:props/hall/' + v).length === 1), JSON.stringify(info.layer.filter((k) => V2.some((v) => k.endsWith('/' + v)))));
+  check('v2 の部品 8 枚（壇・影 2・スクリーンの枠・王冠・審判台・扉 2）と会議室の扉 3 枚を 1 枚ずつ', V2.every((v) => info.layer.filter((k) => k === 'asset:props/hall/' + v).length === 1), JSON.stringify(info.layer.filter((k) => V2.some((v) => k.endsWith('/' + v)))));
   // 手前の壁・柱・リビング側の扉の前景（2026-11-30 建物担当の納品）。1 枚だけ、人物より上・鉄格子より下
   check('手前の壁・柱の前景 1 枚（props/hall/front_wall_foreground）', info.layer.filter((k) => k === 'asset:props/hall/front_wall_foreground').length === 1, '');
   // 背景の絵は 1 種類だけ。同じ絵の切り出し 3 枚（監獄棟の門の梁と左右の柱の前景、maps.ts の fore）を足して 4 枚
@@ -196,8 +196,8 @@ const R = 'main_arena';
   check('開いた門を通って、監獄棟の扉の前まで歩ける', p && p.x === 53 && p.y === 17, JSON.stringify(p));
   await shot('15_gate_passed');
 
-  // 扉 2 枚の開いた絵（2026-11-30 建物担当の追加 v3）：人が通った 0.65 秒だけ開き、そのあと閉じた絵に戻る
-  for (const [door, prop, cx, cy] of [['to_reception', 'door_reception', 3059 / 64, 300 / 64], ['to_living', 'door_living', 977 / 64, 1000 / 64]]) {
+  // 扉の開いた絵（受付室・リビング：2026-11-30 建物担当の追加 v3、会議室 A・B・C：12-01 個人用の依頼）：人が通った 0.65 秒だけ開き、そのあと閉じた絵に戻る
+  for (const [door, prop, cx, cy] of [['to_reception', 'door_reception', 3059 / 64, 300 / 64], ['to_living', 'door_living', 977 / 64, 1000 / 64], ['to_meeting_a', 'door_meeting_a', 400 / 64, 450 / 64], ['to_meeting_b', 'door_meeting_b', 3700 / 64, 430 / 64], ['to_meeting_c', 'door_meeting_c', 3700 / 64, 660 / 64]]) {
     await page.evaluate(([cx, cy]) => { window.__fc.G.camFocus = { x: cx, y: cy }; }, [cx, cy]);
     await page.waitForTimeout(500);
     await page.evaluate(([R, door]) => { const F = window.__fc.G.field; F.openDoor(window.__fc.rooms[R].doors.find((d) => d.id === door), 'hero'); }, [R, door]);

@@ -789,10 +789,10 @@ const ROOMS_SRC: RoomSrc[] = [
       D('to_living','down',13,13,4,'dining','to_arena','double','リビング'),
       // 受付室（上の壁の両開き扉）。受付室の完成素材（2026-11-29、docs/meeting.md）の下の入口と往復
       D('to_reception','up',46,6,4,'reception','to_hall','double','受付室'),
-      // 会議室 A（左の壁）・B（右の壁の上）・C（右の壁の下）。会議室の完成素材の入口と往復。作戦時間の相談は部屋の中で（world/meeting.ts）
-      D('to_meeting_a','left',2,5,4,'meeting_a','to_hall','open','会議室 A'),
-      D('to_meeting_b','right',61,5,3,'meeting_b','to_hall','open','会議室 B'),
-      D('to_meeting_c','right',61,9,3,'meeting_c','to_hall','open','会議室 C'),
+      // 会議室 A（左の壁）・B（右の壁の上）・C（右の壁の下）。会議室の完成素材の入口と往復。扉は通る時だけ開いた絵（12-01、furniture.json door_meeting_*）。作戦時間の相談は部屋の中で（world/meeting.ts）
+      D('to_meeting_a','left',2,5,4,'meeting_a','to_hall','door','会議室 A'),
+      D('to_meeting_b','right',61,5,3,'meeting_b','to_hall','door','会議室 B'),
+      D('to_meeting_c','right',61,9,3,'meeting_c','to_hall','door','会議室 C'),
       // 監獄棟へ（下の壁の右の鉄格子の門の先）。門が閉じている間は縦 16 がふさがる（world/hallgate.ts）。**仮**：監獄棟の中は今の共同牢の絵
       D('to_prison','down',51,17,5,'prison_cells','to_hall','iron','監獄棟'),
     ],

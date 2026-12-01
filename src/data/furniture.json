@@ -6714,6 +6714,54 @@
      "h": 220,
      "img": "props/hall/sign_stand",
      "depth": 640
+    },
+    {
+     "id": "door_meeting_a",
+     "x": 2,
+     "y": 332,
+     "w": 88,
+     "h": 248,
+     "img": "props/hall/door_meeting_a_closed",
+     "depth": 2,
+     "door": {
+      "open": "props/hall/door_meeting_a_open",
+      "closed": "props/hall/door_meeting_a_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_meeting_a"
+     }
+    },
+    {
+     "id": "door_meeting_b",
+     "x": 4011,
+     "y": 308,
+     "w": 85,
+     "h": 257,
+     "img": "props/hall/door_meeting_b_closed",
+     "depth": 2.1,
+     "door": {
+      "open": "props/hall/door_meeting_b_open",
+      "closed": "props/hall/door_meeting_b_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_meeting_b"
+     }
+    },
+    {
+     "id": "door_meeting_c",
+     "x": 4042,
+     "y": 530,
+     "w": 54,
+     "h": 269,
+     "img": "props/hall/door_meeting_c_closed",
+     "depth": 2,
+     "door": {
+      "open": "props/hall/door_meeting_c_open",
+      "closed": "props/hall/door_meeting_c_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_meeting_c"
+     }
     }
    ],
    "seats": [
