@@ -7,133 +7,133 @@
       "id": "npc_02_kanzaki.greeting.01",
       "npcId": "npc_02_kanzaki",
       "event": "greeting",
-      "text": "まずは規則を読もう。感情で動くのはその後だ。",
+      "text": "まずは規則を読みましょう。感情で動くのは、その後です。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.greeting.02",
       "npcId": "npc_02_kanzaki",
       "event": "greeting",
-      "text": "君はどこまでルールを理解している？",
+      "text": "あなたは、ルールをどこまで理解していますか？",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.alliance_offer.01",
       "npcId": "npc_02_kanzaki",
       "event": "alliance_offer",
-      "text": "互いの得点期待値を上げられるなら組もう。",
+      "text": "お互いの得点の期待値が上がるなら、組みましょう。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.alliance_offer.02",
       "npcId": "npc_02_kanzaki",
       "event": "alliance_offer",
-      "text": "役割を分ければ無駄な手が減る。",
+      "text": "役割を分ければ、無駄な手が減りますよ。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.accept.01",
       "npcId": "npc_02_kanzaki",
       "event": "accept",
-      "text": "その案なら成立する。実行条件を確認しよう。",
+      "text": "その案なら成立します。実行の条件を確認しましょう。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.accept.02",
       "npcId": "npc_02_kanzaki",
       "event": "accept",
-      "text": "矛盾はない。協力する。",
+      "text": "矛盾はありませんね。協力します。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.reject_price.01",
       "npcId": "npc_02_kanzaki",
       "event": "reject_price",
-      "text": "その対価では危険を補えない。",
+      "text": "その対価では、危険に見合いません。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.reject_price.02",
       "npcId": "npc_02_kanzaki",
       "event": "reject_price",
-      "text": "もう少し条件を詰めたい。",
+      "text": "もう少し、条件を詰めさせてください。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.reject_principle.01",
       "npcId": "npc_02_kanzaki",
       "event": "reject_principle",
-      "text": "ピースは理由にならない。勝算を示してくれ。",
+      "text": "ピースは理由になりません。勝算を示してください。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.reject_principle.02",
       "npcId": "npc_02_kanzaki",
       "event": "reject_principle",
-      "text": "不合理な手を取るつもりはない。",
+      "text": "不合理な手を取るつもりはありません。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.counter.01",
       "npcId": "npc_02_kanzaki",
       "event": "counter",
-      "text": "報酬よりも作戦の変更を提案したい。",
+      "text": "報酬より、作戦の変更を提案させてください。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.counter.02",
       "npcId": "npc_02_kanzaki",
       "event": "counter",
-      "text": "対象とラウンドを限定してはどうだ。",
+      "text": "対象とラウンドを限定してはどうでしょう。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.info_offer.01",
       "npcId": "npc_02_kanzaki",
       "event": "info_offer",
-      "text": "確認済みの情報がある。必要なら交換しよう。",
+      "text": "確認済みの情報があります。必要なら交換しましょう。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.info_offer.02",
       "npcId": "npc_02_kanzaki",
       "event": "info_offer",
-      "text": "推論に使える手掛かりを持っている。",
+      "text": "推論に使える手掛かりを持っています。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.trust_high.01",
       "npcId": "npc_02_kanzaki",
       "event": "trust_high",
-      "text": "君の判断は信用している。根拠も一緒に確認しよう。",
+      "text": "あなたの判断は信用しています。根拠も一緒に確かめましょう。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.trust_high.02",
       "npcId": "npc_02_kanzaki",
       "event": "trust_high",
-      "text": "君となら仮説を共有できる。",
+      "text": "あなたとなら、仮説を共有できます。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.trust_low.01",
       "npcId": "npc_02_kanzaki",
       "event": "trust_low",
-      "text": "発言と行動が一致するか、まだ判断できない。",
+      "text": "発言と行動が一致するか、まだ判断できません。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.trust_low.02",
       "npcId": "npc_02_kanzaki",
       "event": "trust_low",
-      "text": "今は独立して動く。",
+      "text": "今は、一人で動きます。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.betrayal_observed.01",
       "npcId": "npc_02_kanzaki",
       "event": "betrayal_observed",
-      "text": "約束と観測結果が矛盾している。説明してくれ。",
+      "text": "約束と、観測した結果が矛盾しています。説明してもらえますか。",
       "condition": {
         "observedBreach": true
       }
@@ -142,7 +142,7 @@
       "id": "npc_02_kanzaki.betrayal_observed.02",
       "npcId": "npc_02_kanzaki",
       "event": "betrayal_observed",
-      "text": "今後は君の申告を前提に計算しない。",
+      "text": "今後は、あなたの申告を前提に計算しません。",
       "condition": {
         "observedBreach": true
       }
@@ -151,77 +151,77 @@
       "id": "npc_02_kanzaki.main_win.01",
       "npcId": "npc_02_kanzaki",
       "event": "main_win",
-      "text": "証明終わり。想定の範囲内だ。",
+      "text": "証明終わり、ですね。想定の範囲内です。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.main_win.02",
       "npcId": "npc_02_kanzaki",
       "event": "main_win",
-      "text": "改善すべき点はまだある。",
+      "text": "改善すべき点は、まだあります。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.main_low.01",
       "npcId": "npc_02_kanzaki",
       "event": "main_low",
-      "text": "計算の前提が誤っていたようだ。",
+      "text": "計算の前提が誤っていたようです。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.main_low.02",
       "npcId": "npc_02_kanzaki",
       "event": "main_low",
-      "text": "次の試合で修正する。",
+      "text": "次の試合で修正します。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.prison_before.01",
       "npcId": "npc_02_kanzaki",
       "event": "prison_before",
-      "text": "ここでは生存確率を最大化する。",
+      "text": "ここでは、生き残る確率を最大にします。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.prison_before.02",
       "npcId": "npc_02_kanzaki",
       "event": "prison_before",
-      "text": "焦っても候補は増えない。",
+      "text": "焦っても、候補は増えませんよ。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.prison_survive.01",
       "npcId": "npc_02_kanzaki",
       "event": "prison_survive",
-      "text": "まだ仮説を検証できる。",
+      "text": "まだ、仮説を検証する余地はあります。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.prison_survive.02",
       "npcId": "npc_02_kanzaki",
       "event": "prison_survive",
-      "text": "次は同じ誤りを繰り返さない。",
+      "text": "次は、同じ誤りを繰り返しません。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.eliminated.01",
       "npcId": "npc_02_kanzaki",
       "event": "eliminated",
-      "text": "……最後の判断を誤った。",
+      "text": "……最後の判断を誤りました。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.eliminated.02",
       "npcId": "npc_02_kanzaki",
       "event": "eliminated",
-      "text": "君は最後まで根拠を疑ってくれ。",
+      "text": "あなたは最後まで、根拠を疑い続けてください。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.secret.01",
       "npcId": "npc_02_kanzaki",
       "event": "secret",
-      "text": "この大会の採点の数理モデル。あれを組んだのは、僕だ。何に使われるかまでは、知らされていなかった。",
+      "text": "この大会の採点に使われている数理モデル。あれを組んだのは、私です。何に使われるかまでは、知らされていませんでした。",
       "condition": {
         "secretUnlocked": true
       }
@@ -230,28 +230,28 @@
       "id": "npc_02_kanzaki.npc_trade.01",
       "npcId": "npc_02_kanzaki",
       "event": "npc_trade",
-      "text": "条件が一致するなら、君とも取引できる。",
+      "text": "条件が合うなら、あなたとも取引できます。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.investigate.01",
       "npcId": "npc_02_kanzaki",
       "event": "investigate",
-      "text": "空き時間に館内を見て回る。配置を把握しておきたい。",
+      "text": "空き時間に館内を見て回ります。配置を把握しておきたいので。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.loan_request.01",
       "npcId": "npc_02_kanzaki",
       "event": "loan_request",
-      "text": "資金があれば選択肢は増える。返済条件を決めたい。",
+      "text": "資金があれば選択肢が増えます。返済の条件を決めましょう。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.repay_refused.01",
       "npcId": "npc_02_kanzaki",
       "event": "repay_refused",
-      "text": "支払いの約束が履行されていない。理由を聞こう。",
+      "text": "支払いの約束が果たされていません。理由を聞かせてください。",
       "condition": {
         "paymentOverdueObserved": true
       }
@@ -260,14 +260,14 @@
       "id": "npc_02_kanzaki.gift_received.01",
       "npcId": "npc_02_kanzaki",
       "event": "gift_received",
-      "text": "助かった。次に協力できることがあれば提案する。",
+      "text": "助かりました。次に協力できることがあれば、こちらから提案します。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.promise_fulfilled.01",
       "npcId": "npc_02_kanzaki",
       "event": "promise_fulfilled",
-      "text": "約束どおりだった。次もその前提で考えられる。",
+      "text": "約束どおりでしたね。次も、その前提で考えられます。",
       "condition": {
         "observedFulfillment": true
       }
@@ -276,56 +276,56 @@
       "id": "npc_02_kanzaki.report_received.01",
       "npcId": "npc_02_kanzaki",
       "event": "report_received",
-      "text": "証言と事実を分けて整理しよう。",
+      "text": "証言と事実を、分けて整理しましょう。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.plan_request.01",
       "npcId": "npc_02_kanzaki",
       "event": "plan_request",
-      "text": "どういう手順で得点を確保するつもりだ？",
+      "text": "どういう手順で、得点を確保するつもりですか？",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.success_payment.01",
       "npcId": "npc_02_kanzaki",
       "event": "success_payment",
-      "text": "条件達成を確認した。取り決めどおり支払う。",
+      "text": "条件の達成を確認しました。取り決めどおり支払います。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.day_end.01",
       "npcId": "npc_02_kanzaki",
       "event": "day_end",
-      "text": "今日はここまでだ。明日の仮説を整理する。",
+      "text": "今日はここまでですね。明日の仮説を整理しておきます。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.final_before.01",
       "npcId": "npc_02_kanzaki",
       "event": "final_before",
-      "text": "最後は他者の助けに頼れない。論理で決めよう。",
+      "text": "最後は、誰の助けにも頼れません。論理で決めましょう。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.subgame_invite.01",
       "npcId": "npc_02_kanzaki",
       "event": "subgame_invite",
-      "text": "短いパズルで思考の癖を確かめないか。",
+      "text": "短いパズルで、考え方の癖を確かめてみませんか。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.hidden_invite.01",
       "npcId": "npc_02_kanzaki",
       "event": "hidden_invite",
-      "text": "この仕掛け、解く価値はありそうだ。",
+      "text": "この仕掛け、解く価値はありそうですね。",
       "condition": {}
     },
     {
       "id": "npc_02_kanzaki.info_uncertain.01",
       "npcId": "npc_02_kanzaki",
       "event": "info_uncertain",
-      "text": "現段階では推測に過ぎない。",
+      "text": "今の段階では、推測に過ぎません。",
       "condition": {}
     },
     {
@@ -339,7 +339,7 @@
       "id": "npc_02_kanzaki.timeout.01",
       "npcId": "npc_02_kanzaki",
       "event": "timeout",
-      "text": "時間切れだ。続きは次の機会に。",
+      "text": "時間切れですね。続きは、また次の機会に。",
       "condition": {}
     },
     {

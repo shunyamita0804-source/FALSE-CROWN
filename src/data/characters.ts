@@ -106,10 +106,10 @@ type CharacterBase = Omit<CharacterDef, 'name' | 'short' | 'kana' | 'stats' | 'p
 
 const BASE: CharacterBase[] = [
   {
-    id: 'npc_02_kanzaki', gender: 'm', age: 27, job: '数学者',
-    profile: '「フィールズ賞候補」と噂される天才数学者。黒いロングコートで、表情は薄い。根拠のない提案や情に訴える話には乗らない。',
+    id: 'npc_02_kanzaki', gender: 'm', age: 28, job: '数学者',
+    profile: '眼鏡をかけた若き数学者。ていねいな物腰だが、合理性を何より重んじ、買収や情に訴える話には乗らない。パズルや数字に強い。',
     secret: '大会の採点に使う数理モデルを組んだ一人だった。',
-    palette: { hair: '#b9bcc4', skin: '#f0d8c8', coat: '#18181e', accent: '#e8e8ee', pants: '#141418' },
+    palette: { hair: '#b9a07a', skin: '#f0d3bc', coat: '#1f2740', accent: '#b8c6e0', pants: '#3a3836' },
     favoriteRooms: ['study', 'game_room'],
     rules: { requireRational: true },
   },

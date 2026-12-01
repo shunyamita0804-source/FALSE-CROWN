@@ -1,9 +1,9 @@
 /**
  * NPC の口調の型（録音済みの声 voice.json を基準にした話し方）。
  * 会話の共通の返事（ui.json の「」の台詞）は、型ごとの言い回し `キー@型` を持てる。無い型は元の文。
- * - polite：です・ます（ココ、クロエ）
+ * - polite：です・ます（レオン、ココ、クロエ）
  * - casual：くだけた話し方（マイク、ダニー、エミリー）
- * - stern：硬く短い男性の話し方（ユリウス、リチャード、ヴィクター、フェリックス）
+ * - stern：硬く短い男性の話し方（リチャード、ヴィクター、フェリックス）
  * - lady：〜わ・〜よ（ロザリー）
  * - elder：落ち着いた年長者の話し方（アルバート）
  */
@@ -12,7 +12,7 @@ import { tStyled } from '../i18n/i18n';
 export type SpeechStyle = 'polite' | 'casual' | 'stern' | 'lady' | 'elder';
 
 export const SPEECH_STYLE: Record<string, SpeechStyle> = {
-  npc_02_kanzaki: 'stern',
+  npc_02_kanzaki: 'polite',
   npc_03_kurose: 'polite',
   npc_04_mido: 'stern',
   npc_05_shiraishi: 'polite',
@@ -27,7 +27,7 @@ export const SPEECH_STYLE: Record<string, SpeechStyle> = {
 
 /** 相手（主人公）の呼び方。台詞（dialogue.json）での使い方に合わせた */
 export const YOU: Record<string, string> = {
-  npc_02_kanzaki: '君',
+  npc_02_kanzaki: 'あなた',
   npc_03_kurose: 'あなた',
   npc_04_mido: '君',
   npc_05_shiraishi: 'あなた',

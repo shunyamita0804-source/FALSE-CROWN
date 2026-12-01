@@ -4,15 +4,15 @@
   "profiles": [
     {
       "id": "npc_02_kanzaki",
-      "name": "ユリウス",
+      "name": "レオン",
       "ability": {
-        "logic": 10,
-        "strategy": 7,
-        "memory": 7,
-        "negotiation": 3,
-        "acting": 5,
+        "logic": 9,
+        "strategy": 8,
+        "memory": 8,
+        "negotiation": 5,
+        "acting": 3,
         "observation": 7,
-        "luck": 3
+        "luck": 2
       },
       "basePrices": {
         "ALLIANCE": -1,
@@ -48,7 +48,7 @@
         "negotiation": 5,
         "acting": 5,
         "observation": 9,
-        "luck": 5
+        "luck": 3
       },
       "basePrices": {
         "ALLIANCE": 0,
@@ -192,7 +192,7 @@
         "negotiation": 10,
         "acting": 8,
         "observation": 5,
-        "luck": 5
+        "luck": 3
       },
       "basePrices": {
         "ALLIANCE": 2,

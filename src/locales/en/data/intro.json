@@ -2,7 +2,7 @@
  "_note": "introductions.json の英語（自己紹介の字幕）。キーは人物の id。",
  "lines": {
   "hero": "I'm {name}. It's my first tournament like this, but I'll give it my all. Nice to meet you.",
-  "npc_02_kanzaki": "I'm {name:npc_02_kanzaki}. I do mathematics. I don't go along with anything without grounds. That's all.",
+  "npc_02_kanzaki": "I'm {name:npc_02_kanzaki}. I'm a mathematician. I value logic over emotion. Nice to meet you.",
   "npc_03_kurose": "I'm {name:npc_03_kurose}! I'm a magazine model. I've got more guts than I look, so nice to meet you! Hehe.",
   "npc_04_mido": "{name:npc_04_mido}. I run a company. If I'm in a contest, I intend to reach the top.",
   "npc_05_shiraishi": "I'm {name:npc_05_shiraishi}. I study psychology. I'm interested in how people think and act. Nice to meet you.",

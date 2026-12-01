@@ -16,19 +16,19 @@
     "npc_02_kanzaki": {
       "status": "renamed",
       "ja": {
-        "name": "ユリウス",
-        "short": "ユリウス",
+        "name": "レオン",
+        "short": "レオン",
         "kana": ""
       },
       "en": {
-        "name": "Julius",
-        "short": "Julius"
+        "name": "Leon",
+        "short": "Leon"
       },
       "previous": {
-        "name": "レオン",
-        "short": "レオン",
+        "name": "ユリウス",
+        "short": "ユリウス",
         "kana": "",
-        "note": "2026-11-30 人物ごと入れ替え。その前は 神崎 怜"
+        "note": "2026-12-01 1周目はレオン（眼鏡の数学者）に戻した。ユリウスは2周目から参加（素材とデータは resources/second_round/npc_02_julius/）。その前は 2026-11-30 にレオン→ユリウス、さらに前は 神崎 怜"
       }
     },
     "npc_03_kurose": {
