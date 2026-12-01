@@ -17,7 +17,7 @@ import { rngOf, shortName } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { canOffer, CG, CG_DEAL, CG_DESK, CG_ROUNDS, GATES, paidDealOf, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
+import { canOffer, CG, CG_DEAL, CG_DESK, CG_ROUNDS, GATES, paidDealOf, shunsOf, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
 import { RECEPTION, recState, reserveQueue } from '../../world/reception';
 import { intelLine, intelView, myTotalText, openCgInfo } from './cginfo';
 import { dirTo, moveActor, setPathTo, setRouteTo, speedOf } from '../../world/sim';
@@ -26,6 +26,7 @@ import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } fr
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { promiseDiagram, swornGate } from './cg';
+import { composeCard } from '../talkcard';
 import { isTrueAlly } from '../../core/friendship';
 
 /** 協力の提案の画面：顔と門のボタンで、各人の門を決める。返り値は各人の門（やめたら null） */
@@ -296,21 +297,41 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** 近くにいて、提案に加えられる人 */
   const nearby = (except: CharId[]) => npcs.filter((x) => !except.includes(x) && nearHero(x, 4));
 
-  /** 届いた提案（別案を含む）に答える */
-  const answerPropose = async (o: CgOffer, api: HallTalkApi) => {
+  /**
+   * 届いた提案（別案を含む）に答える。origin は、主人公が出した提案への別案の時の元の提案。
+   * その時は「押し返す（最初の案でどうか）」を選べる（1 つの話に 1 回まで。設計メモ 2.2）
+   */
+  const answerPropose = async (o: CgOffer, api: HallTalkApi, origin: CgOffer | undefined = st().offers.find((x) => x.counter === o.id && x.from === 'hero')) => {
     api.say(gateLine(o.from, o.counter ? 'propose_counter' : 'propose_q', {}, o.id));
     const fig = h('div', { class: 'cg-propose-fig' }, Object.keys(o.terms!).map((m) => h('div', { class: 'cg-term' }, face(m), h('span', { class: 'nm' }, m === 'hero' ? t('cg.me') : shortName(s, m as CharId)), h('span', { class: 'cg-arrow' }, '→'), h('span', { class: `cg-dot g-${o.terms![m]}` }, gateName(o.terms![m])))));
     // 真同盟の相手と決めた門と食い違う約束は、引き受けられない（理由を出して、断るは選べる）
     const sw = swornGate(view());
     const clash = !!sw && sw.who !== o.from && o.terms!.hero !== sw.gate;
-    const ok = await choose(t('cg.proposeIn', { name: shortName(s, o.from) }), h('div', null, fig, h('div', { class: 'dim small' }, t('cg.notForced'))), [
-      { label: t('cg.accept'), value: true, kind: 'primary', disabled: clash, hint: clash ? t('ta.lockAccept', { name: shortName(s, sw!.who) }) : undefined },
-      { label: t('cg.decline'), value: false },
-    ], { pauses: false, cancel: false });
+    const shunWarn = shunNote(o.from);
+    const canPush = !!origin && !origin.push && origin.from === 'hero' && canOffer(st(), 'hero', { kind: 'propose', to: origin.to, terms: origin.terms!, push: true });
+    const r = await choose<'yes' | 'push' | 'no'>(t('cg.proposeIn', { name: shortName(s, o.from) }), h('div', null, fig, shunWarn ? h('div', { class: 'cg-warn' }, shunWarn) : null, h('div', { class: 'dim small' }, canPush ? `${t('cg.notForced')}　${t('cg.pushNote')}` : t('cg.notForced'))), [
+      { label: t('cg.accept'), value: 'yes', kind: 'primary', disabled: clash, hint: clash ? t('ta.lockAccept', { name: shortName(s, sw!.who) }) : undefined },
+      ...(canPush ? [{ label: t('cg.push'), value: 'push' as const }] : []),
+      { label: t('cg.decline'), value: 'no' },
+    ], { pauses: false, cancel: 'no' });
+    const ok = r === 'yes';
     if (!live() || !CG.validate(st(), 'hero', { t: 'reply', offer: o.id, yes: ok })) return;
     submit({ t: 'reply', offer: o.id, yes: ok });
     dirty.add(o.from as NpcId);
-    api.say(gateLine(o.from, ok ? 'propose_yes' : 'heard', {}, o.id));
+    if (r !== 'push' || !origin) { api.say(gateLine(o.from, ok ? 'propose_yes' : 'heard', {}, o.id)); return; }
+    // 押し返す：最初の案をもう一度（相手の性格で、飲む・突っぱねる）
+    const before = st().offers.length;
+    submit({ t: 'offer', kind: 'propose', to: origin.to, terms: origin.terms!, push: true });
+    const p = st().offers.find((x) => x.id === offerFrom(before)?.id);
+    if (!p) return;
+    for (const x of p.to) dirty.add(x as NpcId);
+    Sound.se(p.to.every((x) => p.replies[x] === 'yes') ? 'confirm' : 'chip');
+    api.say(p.to.map((x) => `${p.to.length > 1 ? `${shortName(s, x)}「` : ''}${replyLine(p, x)}${p.to.length > 1 ? '」' : ''}`).join('\n'));
+  };
+  /** 「x とは組まない」と主人公が引き受けている時の注意（受けることはできる。約束を破ることになる） */
+  const shunNote = (x: CharId) => {
+    const partners = shunsOf(view(), 'hero', x).filter((p) => p !== x);
+    return partners.length ? t('cg.shunWarn', { partner: shortName(s, partners[0]), name: shortName(s, x) }) : null;
   };
 
   const heroPieces = () => s.actors.hero.pieces;
@@ -452,15 +473,82 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         submit({ t: 'reply', offer: o.id, yes: ok });
         api.say(gateLine(npc, 'heard', {}, o.id));
       } else if (o.kind === 'request') await answerRequest(o, api);
-      else await answerPropose(o, api);
+      else if (o.kind === 'askAbout') {
+        const x = o.about!;
+        api.say(gateLine(npc, 'about_q', { name: shortName(s, x) }, o.id));
+        const sworn = isTrueAlly(s, npc);
+        const known = heardAbout(x)?.gate ?? null;
+        const ans = await choose<Gate | null | 'secret'>(t('cg.aboutIn', { name: shortName(s, npc), x: shortName(s, x) }), sworn ? `${t('cg.askInNote')}\n${t('ta.noLie')}` : t('cg.askInNote'), [
+          ...GATES.map((g) => ({ label: t('cg.sayGate', { gate: gateName(g) }), value: g as Gate | null | 'secret', kind: g === known ? ('primary' as const) : undefined, disabled: sworn && g !== known })),
+          { label: t('cg.sayHeardNone'), value: null, disabled: sworn && !!known },
+          { label: t('cg.saySecret'), value: 'secret' },
+        ], { pauses: false, cancel: 'secret' });
+        if (!live()) return;
+        submit({ t: 'reply', offer: o.id, yes: ans !== 'secret', answer: ans });
+        dirty.add(npc);
+        api.say(gateLine(npc, 'heard', {}, o.id));
+      } else if (o.kind === 'tell' || o.kind === 'warn') {
+        // 伝えられた話：聞くだけ（信じるかどうかは主人公が決める。一覧に残る）
+        const key = o.kind === 'warn' ? 'warn_q' : o.about === npc ? 'tell_self' : 'tell_other';
+        api.say(gateLine(npc, key, { name: o.about ? shortName(s, o.about) : '', gate: o.gate ? gateName(o.gate) : '' }, o.id));
+        submit({ t: 'reply', offer: o.id, yes: true });
+      } else if (o.kind === 'steer' || o.kind === 'shun') {
+        const x = o.about!;
+        const vars = { name: shortName(s, x), gate: o.gate ? gateName(o.gate) : '' };
+        api.say(gateLine(npc, o.kind === 'steer' ? 'steer_q' : 'shun_q', vars, o.id));
+        const ok = await choose(t(o.kind === 'steer' ? 'cg.steerIn' : 'cg.shunIn', { name: shortName(s, npc) }), t(o.kind === 'steer' ? 'cg.steerText' : 'cg.shunText', { x: vars.name, gate: vars.gate }), [
+          { label: t(o.kind === 'steer' ? 'cg.steerOk' : 'cg.shunOk'), value: true, kind: 'primary' },
+          { label: t('cg.decline'), value: false },
+        ], { pauses: false, cancel: false });
+        if (!live()) return;
+        submit({ t: 'reply', offer: o.id, yes: ok });
+        dirty.add(npc);
+        api.say(gateLine(npc, ok ? 'tell_ok' : 'heard', {}, o.id));
+        if (ok && o.kind === 'steer') toast(t('cg.steerHint', { x: vars.name, gate: vars.gate }), 'info', 4500);
+      } else await answerPropose(o, api);
     }
+  };
+
+  // ---- 全競技共通の会話の札（設計メモ 2026-12-01）：4 つの見出し、穴あきの文（ui/talkcard.ts） ----
+  const nm = (id: CharId) => shortName(s, id);
+  const gateOpts = GATES.map((g) => ({ value: g, label: gateName(g), cls: `cg-gbtn g-${g}` }));
+  /** 「誰」の穴に出せる人：この競技の参加者のうち、自分と話している相手以外（近い順） */
+  const whoFor = (npc: NpcId) => st().players.filter((x) => x !== 'hero' && x !== npc).sort((a, b) => {
+    const h0 = s.actors.hero.pos;
+    const d = (x: CharId) => Math.abs(s.actors[x].pos.x - h0.x) + Math.abs(s.actors[x].pos.y - h0.y);
+    return d(a) - d(b);
+  });
+  /** その人について、主人公がこのラウンドに聞いた話（最後のもの） */
+  const heardAbout = (x: CharId) => {
+    const v = view();
+    const own = v.heard.filter((hd) => hd.round === round && hd.from === x && (hd.kind === 'said' || hd.kind === 'terms') && hd.gate && hd.gate !== 'secret');
+    if (own.length) return { gate: own[own.length - 1].gate as Gate, teller: x };
+    const rum = v.heard.filter((hd) => hd.round === round && hd.kind === 'rumor' && hd.about === x && hd.gate && hd.gate !== 'secret');
+    return rum.length ? { gate: rum[rum.length - 1].gate as Gate, teller: rum[rum.length - 1].from } : null;
+  };
+  const slotName = (x: CharId | null) => (x ? nm(x) : t('tc.someone'));
+  const slotGate = (g: Gate | null) => (g ? gateName(g) : t('tc.somewhere'));
+  /** 札を送って、相手の返事の台詞を出す */
+  const sendCard = (npc: NpcId, api: HallTalkApi, req: Parameters<typeof canOffer>[2], vars: Record<string, string> = {}) => {
+    if (!live() || !canOffer(st(), 'hero', req)) { api.say(gateLine(npc, 'ask_again')); return null; }
+    const before = st().offers.length;
+    submit({ t: 'offer', ...req } as CgMove);
+    const o = st().offers.find((x) => x.id === offerFrom(before)?.id);
+    if (!o) return null;
+    dirty.add(npc);
+    const tone = o.tone[npc] ?? (o.replies[npc] === 'yes' ? 'tell_ok' : 'heard');
+    api.say(gateLine(npc, tone, { gate: o.gate ? gateName(o.gate) : (o.answer && o.answer !== 'secret' ? gateName(o.answer) : ''), name: o.about ? nm(o.about) : '', ...vars }, o.id));
+    Sound.se(o.replies[npc] === 'yes' ? 'confirm' : 'chip');
+    return o;
   };
 
   const talk = (npc: NpcId): HallCommand[] => {
     const out: HallCommand[] = [];
     if (toHero(npc).length || view().inbox.some((o) => o.from === npc)) out.push({ label: t('cg.cmdAnswer'), icon: 'contract', run: (api) => answerOffers(npc, api) });
+    const others = whoFor(npc);
+    // 聞く
     out.push({
-      label: t('cg.cmdAsk'), icon: 'cmd_gate_ask',
+      head: 'ask', label: t('cg.card.ask'), icon: 'cmd_gate_ask',
       run: (api) => {
         const prev = offersNow().find((o) => o.from === 'hero' && o.kind === 'ask' && o.to[0] === npc);
         if (prev) { api.say(`${gateLine(npc, 'ask_again', {}, prev.id)}\n${replyLine(prev, npc)}`); return; }
@@ -471,7 +559,48 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       },
     });
     out.push({
-      label: t('cg.cmdPropose'), icon: 'cmd_gate_coop',
+      head: 'ask', label: t('cg.card.askAbout'), disabled: !others.length,
+      run: async (api) => {
+        const r = await composeCard<Gate>({ title: t('cg.card.askAbout'), who: others, name: nm, send: t('tc.sendAsk'),
+          sentence: (w) => t('cg.s.askAbout', { name: slotName(w) }), note: (w) => (w ? t('tc.aboutNote', { name: nm(w) }) : null) });
+        if (!r?.who || !live()) return;
+        sendCard(npc, api, { kind: 'askAbout', to: npc, about: r.who });
+      },
+    });
+    // 伝える（本当か嘘かは、言う門と今の選択の食い違いで決まる。送る前に必ず見せる）
+    out.push({
+      head: 'tell', label: t('cg.card.tellSelf'),
+      run: async (api) => {
+        const mine = view().myPick;
+        const r = await composeCard<Gate>({ title: t('cg.card.tellSelf'), where: gateOpts, name: nm, send: t('tc.sendTell'), init: { where: mine ?? undefined },
+          sentence: (_w, g) => t('cg.s.tellSelf', { gate: slotGate(g) }),
+          note: (_w, g) => (!g ? null : !mine ? t('tc.truthNone') : g === mine ? t('tc.truthTrue') : t('tc.truthLie', { gate: gateName(mine) })) });
+        if (!r?.where || !live()) return;
+        sendCard(npc, api, { kind: 'tell', to: npc, about: 'hero', gate: r.where });
+      },
+    });
+    out.push({
+      head: 'tell', label: t('cg.card.tellOther'), disabled: !others.length,
+      run: async (api) => {
+        const r = await composeCard<Gate>({ title: t('cg.card.tellOther'), who: others, where: gateOpts, name: nm, send: t('tc.sendTell'),
+          sentence: (w, g) => t('cg.s.tellOther', { name: slotName(w), gate: slotGate(g) }),
+          note: (w) => { if (!w) return null; const hd = heardAbout(w); return hd ? t('tc.heardX', { name: nm(w), gate: gateName(hd.gate), teller: hd.teller === w ? t('info.dSelf') : nm(hd.teller) }) : t('tc.heardNone', { name: nm(w) }); } });
+        if (!r?.who || !r.where || !live()) return;
+        sendCard(npc, api, { kind: 'tell', to: npc, about: r.who, gate: r.where });
+      },
+    });
+    out.push({
+      head: 'tell', label: t('cg.card.warn'), disabled: !others.length,
+      run: async (api) => {
+        const r = await composeCard<Gate>({ title: t('cg.card.warn'), who: others, name: nm, send: t('tc.sendTell'),
+          sentence: (w) => t('cg.s.warn', { name: slotName(w) }), note: (w) => (w ? t('tc.warnNote', { name: nm(w) }) : null) });
+        if (!r?.who || !live()) return;
+        sendCard(npc, api, { kind: 'warn', to: npc, about: r.who });
+      },
+    });
+    // 頼む・組む
+    out.push({
+      head: 'deal', label: t('cg.card.propose'), icon: 'cmd_gate_coop',
       disabled: !canOffer(st(), 'hero', { kind: 'propose', to: [npc], terms: { hero: 'red', [npc]: 'red' } }),
       run: async (api) => {
         const terms = await proposeEditor(['hero', npc], nearby([npc]), (id) => shortName(s, id));
@@ -485,30 +614,39 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         for (const x of to) dirty.add(x as NpcId);
         Sound.se(o.to.every((x) => o.replies[x] === 'yes') ? 'confirm' : 'chip');
         api.say(to.map((x) => `${to.length > 1 ? `${shortName(s, x)}「` : ''}${replyLine(o, x)}${to.length > 1 ? '」' : ''}`).join('\n'));
-        // 別案が出たら、その場で答える
+        // 別案が出たら、その場で答える（受ける・押し返す・断る）
         for (const x of to) {
           const c = o.counter ? st().offers.find((y) => y.id === o.counter) : null;
-          if (c && c.from === x && c.replies.hero === 'pending') await answerPropose(c, api);
+          if (c && c.from === x && c.replies.hero === 'pending') await answerPropose(c, api, o);
         }
       },
     });
     out.push({
-      label: t('cg.cmdRequest'), icon: 'cmd_gate_request',
+      head: 'deal', label: t('cg.card.request'), icon: 'cmd_gate_request',
       disabled: !canOffer(st(), 'hero', { kind: 'request', to: npc, gate: 'white', doer: npc, pieces: 0 }),
       run: (api) => askRequest(npc, api),
     });
     out.push({
-      label: t('cg.cmdSuggest'), icon: 'cmd_gate_recommend',
-      disabled: !canOffer(st(), 'hero', { kind: 'suggest', to: npc, gate: 'white' }),
+      head: 'deal', label: t('cg.card.steer'), disabled: !others.length,
       run: async (api) => {
-        const g = await choose<Gate | null>(t('cg.suggestTitle', { name: shortName(s, npc) }), t('cg.suggestNote'), [...GATES.map((x) => ({ label: gateName(x), value: x as Gate | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
-        if (!g || !live()) return;
-        const before = st().offers.length;
-        submit({ t: 'offer', kind: 'suggest', to: npc, gate: g });
-        const o = st().offers.find((x) => x.id === offerFrom(before)?.id);
-        if (o) { dirty.add(npc); api.say(replyLine(o, npc)); }
+        const r = await composeCard<Gate>({ title: t('cg.card.steer'), who: others, where: gateOpts, name: nm, send: t('tc.sendDeal'),
+          sentence: (w, g) => t('cg.s.steer', { name: slotName(w), gate: slotGate(g) }),
+          note: (w, g) => (w && g ? t('tc.steerNote', { name: nm(w), gate: gateName(g) }) : null) });
+        if (!r?.who || !r.where || !live()) return;
+        sendCard(npc, api, { kind: 'steer', to: npc, about: r.who, gate: r.where });
       },
     });
+    out.push({
+      head: 'deal', label: t('cg.card.shun'), disabled: !others.length,
+      run: async (api) => {
+        const r = await composeCard<Gate>({ title: t('cg.card.shun'), who: others, name: nm, send: t('tc.sendDeal'),
+          sentence: (w) => t('cg.s.shun', { name: slotName(w) }), note: (w) => (w ? t('tc.shunNote', { name: nm(w) }) : null) });
+        if (!r?.who || !live()) return;
+        sendCard(npc, api, { kind: 'shun', to: npc, about: r.who });
+      },
+    });
+    // 約束：情報・約束の一覧（約束を確かめる）
+    out.push({ head: 'promise', label: t('cg.card.info'), icon: 'cmd_promise_check', run: () => openCgInfo(() => view(), (id) => shortName(s, id)) });
     return out;
   };
 

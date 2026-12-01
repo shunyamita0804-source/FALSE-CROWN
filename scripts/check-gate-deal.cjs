@@ -31,7 +31,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
 
     // ===== 1. 主人公から頼む =====
     await page.evaluate((id) => { void window.__fc.G.ui.talkTo(id, { match: window.__fcSlot }); }, b); await page.waitForTimeout(900);
-    check(`[${lang}] 会話に「門を頼む」`, await tapIf(/^(門を頼む|Request a gate)$/));
+    // 全競技共通の会話の札（v0.79）：「頼む・組む」の見出しの中の「［どこ］へ行ってほしい」
+    check(`[${lang}] 会話の「頼む・組む」に「［どこ］へ行ってほしい」`, (await tapIf(/^(頼む・組む|Request \/ Team up)$/)) && await tapIf(/^(［どこ］へ行ってほしい|Please go \[where\])$/));
     await page.waitForTimeout(400);
     await page.locator('.req-gates .g-white').tap(); await page.waitForTimeout(250);
     await shot('r1_editor');

@@ -3,6 +3,7 @@
  * 受諾・拒否・対案は npc/negotiation.ts の evaluate が決める（NPC 同士の交渉と同じ関数、プレイヤー専用の補正なし）。
  * ここは提案を組み立て、結果に対応する台詞を表示するだけ。会話中も大会の時計は進む。
  */
+import { HEAD_ICON, TALK_HEADS } from './talkcard';
 import { noteNegotiation } from '../core/selfrecord';
 import { addFriend, canTrueAlly, daily, formTrueAlliance, FRIEND, friendOf, isTrueAlly, respectOf, shareCount } from '../core/friendship';
 import { announceUnlocks, friendMeter } from './friendui';
@@ -939,11 +940,21 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const busy = strat ? engagedElsewhere(npc) : null;
       const gate = inMatch && !hall ? matchGate(inMatch) : null;
       if (hall) {
-        for (const c of hall.hooks.talk(npc)) {
-          menu.append(button([c.icon ? cmdIc(c.icon) : null, c.label], async () => {
-            await c.run(hallApi);
-            if (!closed) buildMenu();
-          }, { small: true, disabled: c.disabled }));
+        const cmds = hall.hooks.talk(npc);
+        const run = async (c: ReturnType<typeof hall.hooks.talk>[number]) => { await c.run(hallApi); if (!closed) buildMenu(); };
+        for (const c of cmds.filter((x) => !x.head)) menu.append(button([c.icon ? cmdIc(c.icon) : null, c.label], () => run(c), { small: true, disabled: c.disabled }));
+        // 全競技共通の 4 つの見出し（聞く／伝える／頼む・組む／約束）。押すと、その見出しの札が並ぶ（設計メモ 2026-12-01）
+        for (const head of TALK_HEADS) {
+          const list = cmds.filter((x) => x.head === head);
+          if (!list.length) continue;
+          menu.append(button([cmdIc(HEAD_ICON[head]), t(`tc.head.${head}`)], async () => {
+            if (list.length === 1) return run(list[0]);
+            const i = await choose<number>(t(`tc.head.${head}`), t('tc.headNote'), [
+              ...list.map((c, k) => ({ label: c.label, value: k, disabled: c.disabled, hint: c.hint })),
+              { label: t('common.cancel'), value: -1 },
+            ], { pauses: false, cancel: -1 });
+            if (i >= 0 && !closed) await run(list[i]);
+          }, { small: true, disabled: list.every((c) => c.disabled) }));
         }
       } else if (gate === 'ownTurn') {
         // 自分の手番の間は話さない（自分の操作を会話で妨げない。本人の補足 2026-11-28）
