@@ -38,7 +38,7 @@ import { renderP10 } from './games/p10';
 import { renderM11 } from './games/m11';
 import { renderDuel } from './games/duel';
 import { renderH01, renderH03, renderH04, renderH05, renderH07, renderH08 } from './games/hidden';
-import { renderS01, renderS02, renderS03, renderS04, renderS05, renderS06 } from './games/subs';
+import { renderS01, renderS02, renderS03, renderS04, renderS05, renderS06, renderS07, renderS08 } from './games/subs';
 import { renderM09 } from './games/m09';
 import { renderM06 } from './games/m06';
 import { renderP06 } from './games/p06';
@@ -107,6 +107,8 @@ const RENDERERS: Record<string, Renderer> = {
   s04: renderS04 as Renderer,
   s05: renderS05 as Renderer,
   s06: renderS06 as Renderer,
+  s07: renderS07 as Renderer,
+  s08: renderS08 as Renderer,
   m07: renderM07 as Renderer,
   p07: renderP07 as Renderer,
   m08: renderM08 as Renderer,
@@ -380,7 +382,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
 
     const rulesBtn = button(t('match.rules'), () => void (reviewVoiced(slot.id, sceneFor(slot.id, slot.players)) ?? alertDialog(engine.name, h('div', { class: 'col', style: 'gap:6px' }, engine.rules.map((r, i) => h('div', { class: 'entry small' }, `${i + 1}. ${r}`))), t('common.close'), true)), { small: true, kind: 'ghost', cls: 'mu-rules' });
     // 背景：監獄、裏ゲーム、サブゲーム、決勝（M11）で替える。素材が無ければ本戦と同じ
-    const venue = slot.kind === 'prison' ? ' prison' : slot.kind === 'hidden' || /^h\d/.test(slot.id) ? ' venue-hidden' : slot.kind === 'sub' || /^s\d/.test(slot.id) ? ' venue-sub' : slot.id === 'm11' || slot.kind === 'final' ? ' venue-final' : '';
+    const venue = slot.kind === 'prison' || slot.id === 's07' || slot.id === 's08' ? ' prison' : slot.kind === 'hidden' || /^h\d/.test(slot.id) ? ' venue-hidden' : slot.kind === 'sub' || /^s\d/.test(slot.id) ? ' venue-sub' : slot.id === 'm11' || slot.kind === 'final' ? ' venue-final' : '';
     const el = h('div', { class: `match${venue}` },
       h('div', { class: 'match-head' }, title, stageEl, inboxEl, h('div', { class: 'spacer' }), heroIn ? h('span', { class: 'row', style: 'gap:6px' }, face('hero'), heroPiecesEl) : null, rulesBtn, icon('timer'), gaugeEl, timerEl),
       h('div', { class: 'match-body' }, main, side),

@@ -161,7 +161,7 @@ const R = 'prison_cells';
   await page.waitForTimeout(1500);
   await shot('40_exits');
   for (const id of ['to_toilet', 'to_shower']) {
-    const r = await door(id, id === 'to_toilet' ? { x: 9, y: 18 } : { x: 32, y: 18 });
+    const r = await door(id, id === 'to_toilet' ? { x: 9, y: 15 } : { x: 32, y: 15 });
     const to = id === 'to_toilet' ? 'prison_toilet' : 'prison_shower';
     check(`${id === 'to_toilet' ? 'トイレ' : 'シャワー室'}の扉から、監獄棟の${id === 'to_toilet' ? 'トイレ' : 'シャワー'}の前室へ出る（scripts/check-prison-wc.cjs）`, r.ok && r.room === to, JSON.stringify(r));
     await page.evaluate(([to]) => { const { G, sim, rooms } = window.__fc; const s = G.state; const d = rooms[to].doors.find((x) => x.id === 'to_prison'); s.actors.hero.pos = { room: to, x: d.tiles[0].x, y: d.tiles[0].y, dir: d.dir }; sim.enterDoor(s, s.actors.hero, d); }, [to]);

@@ -92,8 +92,8 @@ const { newPhoneContext } = require('./iphone.cjs');
 
   // ---- 第零牢 ----
   await page.evaluate(() => { const { G, sim } = window.__fc; for (const id of Object.keys(G.state.actors)) if (id !== 'hero') sim.placeIn(G.state, id, `bedroom_${id}`); });
-  p = await walkTo(30, 18);
-  check('共同牢：隠し通路の扉のマスへ歩ける', p && p.x === 30 && p.y === 18, JSON.stringify(p));
+  p = await walkTo(30, 15);
+  check('共同牢：隠し通路の扉のマスへ歩ける', p && p.x === 30 && p.y === 15, JSON.stringify(p));
   await hold('ArrowDown', 700); await W(1800);
   p = await hero();
   check('下へ進むと第零牢に入る', p.room === 'cell_zero', JSON.stringify(p));

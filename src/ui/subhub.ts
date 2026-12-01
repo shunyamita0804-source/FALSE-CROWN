@@ -6,7 +6,7 @@
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
 import { engineOf, newSlot } from '../core/runner';
-import { addInfo, adjustRel, aliveIds, knows, learn, log, shortName, transfer } from '../core/state';
+import { addInfo, adjustRel, aliveIds, knows, learn, log, rel, shortName, transfer } from '../core/state';
 import type { CharId, NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { saveMeta } from '../save/save';
@@ -17,6 +17,7 @@ import { face } from './art';
 import { alertDialog, append, button, clear, closeLayer, h, openLayer, panel, type Layer } from './dom';
 import { playMatch } from './matchui';
 import { tutorialScreen } from './tutorial';
+import { addRespect } from '../core/friendship';
 import { practiceScreen } from './practice';
 
 export const SUB_IDS = ['s01', 's02', 's03', 's04', 's05', 's06'] as const;
@@ -145,5 +146,133 @@ export function subGamesScreen(): Promise<void> {
     };
     render();
     layer = openLayer(h('div', { class: 'overlay' }, panel(t('subhub.title'), body, { wide: true, footer: button(t('common.close'), close, { autofocus: true }) })), { pausesClock: true, onCancel: close, name: 'subhub' });
+  });
+}
+
+/**
+ * 監獄棟の食卓の「嘘つきダイス」（S07、2026-12-01）。共同牢にいる参加者を 1〜3 人誘って遊ぶ。
+ * 仲の悪い相手（敵意が強い、好意が大きくマイナス）は断る。報酬はピースではなく、1 日 1 回だけ少し打ち解ける（勝ち負けで差を付けない）。
+ */
+export function diceTableScreen(): Promise<void> {
+  const s = G.state!;
+  const ID = 's07';
+  return new Promise((resolve) => {
+    let layer: Layer;
+    const picked = new Set<NpcId>();
+    const body = h('div', { class: 'col subhub', style: 'gap:10px' });
+    const close = () => { closeLayer(layer); resolve(); };
+    const declines = (x: NpcId) => { const r = rel(s, x, 'hero'); return r.hostility > 50 || r.like < -20; };
+    const render = () => {
+      clear(body);
+      const here = aliveIds(s).filter((x): x is NpcId => x !== 'hero' && s.actors[x].pos.room === s.actors.hero.pos.room);
+      append(body, [h('div', null, t('cells.dice.lead', { n: SUB_MINUTES })),
+        here.length ? h('div', { class: 'small dim' }, t('cells.dice.pick')) : h('div', { class: 'note-box' }, t('cells.dice.nobody')),
+        h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, here.map((x) => {
+          const b = h('button', { class: `subhub-opp${picked.has(x) ? ' sel' : ''}`, type: 'button', 'data-opp': x, 'aria-pressed': picked.has(x) ? 'true' : 'false' }, face(x), h('span', null, shortName(s, x)));
+          b.addEventListener('click', () => {
+            if (picked.has(x)) picked.delete(x);
+            else if (declines(x)) { Sound.se('back'); void alertDialog(t('cells.dice.title'), t('cells.dice.decline', { name: shortName(s, x) })); return; }
+            else if (picked.size < 3) picked.add(x);
+            Sound.se('select');
+            render();
+          });
+          return b;
+        })),
+        h('div', { class: 'row' }, button(t('cells.dice.start'), () => {
+          if (!picked.size) return;
+          Sound.se('confirm');
+          closeLayer(layer);
+          void playDice([...picked]).then(resolve);
+        }, { kind: 'primary', disabled: !picked.size, cls: 'dice-start' }))]);
+    };
+    const playDice = async (opps: NpcId[]): Promise<void> => {
+      const eng = engineOf(ID);
+      if (!G.meta.matchesPlayed.includes(ID)) {
+        await tutorialScreen(ID);
+        G.meta.matchesPlayed.push(ID);
+        saveMeta(G.meta);
+      }
+      // 最初に宣言する人は、日ごとに回す（主人公が毎回先にならない）
+      const ring: CharId[] = ['hero', ...opps];
+      const k = s.day % ring.length;
+      const players = [...ring.slice(k), ...ring.slice(0, k)];
+      const slot = newSlot(s, ID, players, 'sub');
+      s.match = slot;
+      await playMatch(slot);
+      s.match = null;
+      const rank = eng.ranking(slot.state);
+      const heroRank: 'win' | 'lose' = rank[0].includes('hero') ? 'win' : 'lose';
+      const lines: string[] = [];
+      const key = rewardKey(ID, s.day);
+      if (s.flags[key]) lines.push(t('cells.dice.noMore'));
+      else {
+        s.flags[key] = true;
+        for (const o of opps) { adjustRel(s, o, 'hero', { like: 2, trust: 1 }); adjustRel(s, 'hero', o, { like: 2, trust: 1 }); }
+        lines.push(t('cells.dice.rw', { names: opps.map((o) => shortName(s, o)).join('・') }));
+      }
+      s.phaseLeft = Math.max(5000, s.phaseLeft - SUB_MINUTES * 1000);
+      log(s, t('subhub.log', { game: eng.name, opp: opps.map((o) => shortName(s, o)).join('・'), res: t(`subhub.res.${heroRank}`) }));
+      await alertDialog(t('subhub.resultTitle', { game: eng.name }), h('div', { class: 'col', style: 'gap:6px' },
+        h('b', { class: 'gold' }, t(`subhub.res.${heroRank}`)), ...lines.map((l) => h('div', null, l))), t('common.next'));
+    };
+    render();
+    layer = openLayer(h('div', { class: 'overlay' }, panel(t('cells.dice.title'), body, { footer: button(t('common.close'), close, { autofocus: true }) })), { pausesClock: true, onCancel: close, name: 'dicetable' });
+  });
+}
+
+/**
+ * 監獄棟の運動の一角の「腕立て勝負」（S08、2026-12-01）。共同牢にいる 1 人を誘う（仲の悪い相手は断る）。
+ * 1 日 1 回：相手と少し打ち解ける。主人公が勝った時だけ、相手の尊敬が少し上がる（NPC が勝った時は、主人公側の数値は無いので何もしない）。
+ */
+export function pushupScreen(): Promise<void> {
+  const s = G.state!;
+  const ID = 's08';
+  return new Promise((resolve) => {
+    let layer: Layer;
+    const body = h('div', { class: 'col subhub', style: 'gap:10px' });
+    const close = () => { closeLayer(layer); resolve(); };
+    const declines = (x: NpcId) => { const r = rel(s, x, 'hero'); return r.hostility > 50 || r.like < -20; };
+    const play = async (opp: NpcId): Promise<void> => {
+      const eng = engineOf(ID);
+      if (!G.meta.matchesPlayed.includes(ID)) {
+        await tutorialScreen(ID);
+        G.meta.matchesPlayed.push(ID);
+        saveMeta(G.meta);
+      }
+      const slot = newSlot(s, ID, ['hero', opp], 'sub');
+      s.match = slot;
+      await playMatch(slot);
+      s.match = null;
+      const rank = eng.ranking(slot.state);
+      const heroRank: 'win' | 'lose' | 'draw' = rank.length === 1 ? 'draw' : rank[0].includes('hero') ? 'win' : 'lose';
+      const lines: string[] = [];
+      const key = rewardKey(ID, s.day);
+      if (s.flags[key]) lines.push(t('cells.dice.noMore'));
+      else {
+        s.flags[key] = true;
+        adjustRel(s, opp, 'hero', { like: 2, trust: 1 });
+        adjustRel(s, 'hero', opp, { like: 2, trust: 1 });
+        lines.push(t('cells.pu.rw', { name: shortName(s, opp) }));
+        if (heroRank === 'win') { addRespect(s, opp, 3, 'pushup'); lines.push(t('cells.pu.rwWin', { name: shortName(s, opp) })); }
+      }
+      s.phaseLeft = Math.max(5000, s.phaseLeft - SUB_MINUTES * 1000);
+      log(s, t('subhub.log', { game: eng.name, opp: shortName(s, opp), res: t(`subhub.res.${heroRank}`) }));
+      await alertDialog(t('subhub.resultTitle', { game: eng.name }), h('div', { class: 'col', style: 'gap:6px' },
+        h('b', { class: 'gold' }, t(`subhub.res.${heroRank}`)), ...lines.map((l) => h('div', null, l))), t('common.next'));
+    };
+    const here = aliveIds(s).filter((x): x is NpcId => x !== 'hero' && s.actors[x].pos.room === s.actors.hero.pos.room);
+    append(body, [h('div', null, t('cells.pu.lead', { n: SUB_MINUTES })),
+      here.length ? h('div', { class: 'small dim' }, t('cells.pu.pick')) : h('div', { class: 'note-box' }, t('cells.dice.nobody')),
+      h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, here.map((x) => {
+        const b = h('button', { class: 'subhub-opp', type: 'button', 'data-opp': x }, face(x), h('span', null, shortName(s, x)));
+        b.addEventListener('click', () => {
+          if (declines(x)) { Sound.se('back'); void alertDialog(t('cells.pu.title'), t('cells.dice.decline', { name: shortName(s, x) })); return; }
+          Sound.se('confirm');
+          closeLayer(layer);
+          void play(x).then(resolve);
+        });
+        return b;
+      }))]);
+    layer = openLayer(h('div', { class: 'overlay' }, panel(t('cells.pu.title'), body, { footer: button(t('common.close'), close, { autofocus: true }) })), { pausesClock: true, onCancel: close, name: 'pushup' });
   });
 }

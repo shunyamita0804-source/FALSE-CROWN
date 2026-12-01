@@ -155,6 +155,13 @@
       "sub": "logic",
       "luck": "振り直しの出目（共通のサイコロは対象外）"
     },
+    "s07": {
+      "main": "logic",
+      "sub": "observation"
+    },
+    "s08": {
+      "main": "observation"
+    },
     "s06": {
       "main": "observation",
       "sub": "logic"

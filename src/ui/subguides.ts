@@ -9,7 +9,7 @@ import { S03_N, flipsOf, legalOf } from '../matches/s03';
 import { holds } from '../matches/s05';
 import { solved } from '../matches/s06';
 import { button, h } from './dom';
-import { codePad, die, guessList, memFace, stone, tileStyle } from './games/subs';
+import { codePad, die, guessList, memFace, pushupGauge, stone, tileStyle } from './games/subs';
 import type { Guide } from './tutorial';
 
 const cap = (el: HTMLElement, text: string) => h('div', { class: 'tg-fig' }, el, h('div', { class: 'tg-cap' }, text));
@@ -265,4 +265,53 @@ function s06Guide(): Guide {
   };
 }
 
-export const SUB_GUIDES: Record<string, () => Guide> = { s01: s01Guide, s02: s02Guide, s03: s03Guide, s04: s04Guide, s05: s05Guide, s06: s06Guide };
+function s07Guide(): Guide {
+  const mine = [6, 2, 3];
+  return {
+    name: '嘘つきダイス',
+    pages: [
+      { title: t('tut.s07.t1'), text: t('tut.s07.p1'), figure: () => h('div', { class: 'tg-row' }, cap(h('div', { class: 'sg-dice sm' }, mine.map((d) => die(d))), t('sub.s07.mine')), cap(h('div', { class: 'ld-cups' }, h('span', { class: 'ld-cup' }), h('span', { class: 'ld-cup' }), h('span', { class: 'ld-cup' })), '？')) },
+      { title: t('tut.s07.t2'), text: t('tut.s07.p2'), figure: () => h('div', { class: 'tg-row' }, h('div', { class: 'ld-bid' }, h('div', { class: 'sg-dice sm' }, die(4)), h('b', null, t('sub.s07.bidText', { n: 2 }))), h('span', { class: 'plus' }, '→'), h('div', { class: 'ld-bid' }, h('div', { class: 'sg-dice sm' }, die(5)), h('b', null, t('sub.s07.bidText', { n: 2 }))), h('span', { class: 'plus' }, '/'), h('div', { class: 'ld-bid' }, h('div', { class: 'sg-dice sm' }, die(2)), h('b', null, t('sub.s07.bidText', { n: 3 })))) },
+      { title: t('tut.s07.t3'), text: t('tut.s07.p3'), figure: () => h('div', { class: 'sg-dice sm' }, [6, 2, 3, 6, 1, 4].map((d) => die(d, d === 6 ? 'hit' : 'miss'))) },
+    ],
+    practice: {
+      text: t('tut.s07.practice'),
+      build: (onDone) => {
+        const box = h('div', { class: 'col', style: 'gap:8px;align-items:center' });
+        let finished = false;
+        const draw = (msg: string) => box.replaceChildren(
+          h('div', { class: 'tg-row' }, h('div', { class: 'ld-bid' }, h('div', { class: 'sg-dice sm' }, die(6)), h('b', null, t('sub.s07.bidText', { n: 4 }))), cap(h('div', { class: 'sg-dice sm' }, (finished ? [6, 2, 3, 6, 1, 4] : mine).map((d) => die(d, finished ? (d === 6 ? 'hit' : 'miss') : ''))), finished ? '' : t('sub.s07.mine'))),
+          h('div', { class: 'small' }, msg),
+          finished ? h('span') : h('div', { class: 'row', style: 'gap:10px' },
+            button(t('sub.s07.bidText', { n: 5 }), () => { Sound.se('click'); draw(t('tut.s07.pracRaise')); }, { cls: 'sg-ok' }),
+            button(t('sub.s07.call'), () => { finished = true; Sound.se('confirm'); onDone(); draw(t('tut.s07.pracDone')); }, { kind: 'primary', cls: 'sg-ok' })));
+        draw(t('tut.s07.pracAsk'));
+        return box;
+      },
+    },
+  };
+}
+
+function s08Guide(): Guide {
+  const still = () => h('div', { class: 'pu' }, h('div', { class: 'pu-col' }, h('div', { class: 'pu-bar', style: 'height:180px' }, h('div', { class: 'pu-zone', style: 'height:48px' }), h('div', { class: 'pu-mark', style: 'top:140px' }))));
+  return {
+    name: '腕立て勝負',
+    pages: [
+      { title: t('tut.s08.t1'), text: t('tut.s08.p1'), figure: still },
+      { title: t('tut.s08.t2'), text: t('tut.s08.p2'), figure: still },
+    ],
+    practice: {
+      text: t('tut.s08.practice'),
+      build: (onDone) => {
+        const box = h('div', { class: 'col', style: 'gap:8px;align-items:center' });
+        const msg = h('div', { class: 'small' }, '');
+        let done = false;
+        const g = pushupGauge(60, (n) => { if (n >= 3 && !done) { done = true; msg.textContent = t('tut.s08.pracDone'); onDone(); } }, () => {});
+        box.append(g.el, msg);
+        return box;
+      },
+    },
+  };
+}
+
+export const SUB_GUIDES: Record<string, () => Guide> = { s08: s08Guide, s01: s01Guide, s02: s02Guide, s03: s03Guide, s04: s04Guide, s05: s05Guide, s06: s06Guide, s07: s07Guide };

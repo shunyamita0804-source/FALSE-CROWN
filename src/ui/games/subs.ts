@@ -12,6 +12,8 @@ import { S03_N, type S03Move, type S03View } from '../../matches/s03';
 import { type S04Move, type S04View } from '../../matches/s04';
 import { S05_ROUNDS, holds, type S05Move, type S05View } from '../../matches/s05';
 import { adjacent, solved, type S06Move, type S06View } from '../../matches/s06';
+import { higher, minN, type S07Bid, type S07Move, type S07View } from '../../matches/s07';
+import { S08_SEC, s08Period, s08Zone, type S08Move, type S08View } from '../../matches/s08';
 import { face } from '../art';
 import { button, h, toast, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
@@ -327,4 +329,169 @@ export function renderS06(v: S06View, ui: MatchUi): Out {
     done ? null : h('div', { class: 'dim small' }, t('sub.s06.count', { n: swaps.length })),
     can ? button(t('sub.s06.giveup'), () => { L.sent = true; Sound.se('back'); ui.submit({ t: 'giveup' } satisfies S06Move); }, { small: true, cls: 'sg-giveup' }) : null);
   return { main: h('div', { class: 'sg sg-board' }, grid, info), side: null };
+}
+
+// ---------------- S07 嘘つきダイス（監獄棟の食卓） ----------------
+
+interface L7 { n?: number; f?: number; key?: string }
+
+/** 宣言の札：「⚄ が 3 個以上」 */
+function bidChip(b: S07Bid | undefined, who?: string): HTMLElement {
+  if (!b) return h('div', { class: 'ld-bid none' }, t('sub.s07.noBid'));
+  return h('div', { class: 'ld-bid' }, h('div', { class: 'sg-dice sm' }, die(b.f)), h('b', null, t('sub.s07.bidText', { n: b.n })), who ? h('span', { class: 'who' }, who) : null);
+}
+
+export function renderS07(v: S07View, ui: MatchUi): Out {
+  const L = ui.local as L7;
+  const me = v.me;
+  const prev = v.bids[v.bids.length - 1];
+  const nm = (i: number) => (i === me ? t('sub.you') : ui.name(v.players[i]));
+  if (L.key !== `${v.round}-${v.bids.length}-${v.phase}`) {
+    L.key = `${v.round}-${v.bids.length}-${v.phase}`;
+    // 選びかけの宣言は、前の宣言のすぐ上（同じ目なら 1 個多く）から始める
+    const f = prev?.f ?? (v.mine.length ? [6, 5, 4, 3, 2, 1].sort((a, b) => v.mine.filter((d) => d === b).length - v.mine.filter((d) => d === a).length)[0] : 1);
+    L.f = f;
+    L.n = minN(prev, f);
+  }
+  const side = [h('div', { class: 'box' }, h('h4', null, t('sub.s07.sideTitle')), v.players.map((p, i) => h('div', { class: `m01-rankrow${i === me ? ' me' : ''}${v.phase === 'bid' && i === v.turn ? ' now' : ''}${v.count[i] ? '' : ' out'}` },
+      face(p), h('span', { class: 'nm' }, nm(i)), h('b', null, v.count[i] ? t('sub.s07.left', { n: v.count[i] }) : t('sub.s07.out'))))),
+    h('div', { class: 'box scroll grow' }, h('h4', null, t('sub.s07.logTitle', { n: v.round + 1 })), v.bids.length
+      ? v.bids.map((b) => h('div', { class: 'ld-log' }, h('span', { class: 'nm' }, nm(b.by)), h('span', { class: 'sg-dice sm' }, die(b.f)), h('b', null, t('sub.s07.bidText', { n: b.n }))))
+      : h('div', { class: 'dim small' }, t('sub.s07.logNone')))];
+  if (v.phase === 'done') {
+    const win = me >= 0 && v.count[me] > 0;
+    return { main: h('div', { class: 'sg center' }, endBanner(me < 0 ? 'draw' : win ? 'win' : 'lose', h('div', null, t('sub.s07.winner', { name: nm(v.count.findIndex((c) => c > 0)) })))), side };
+  }
+  if (v.phase === 'show' && v.reveal) {
+    const r = v.reveal;
+    const truth = r.total >= r.bid.n;
+    return { main: h('div', { class: 'sg sg-s07' },
+      h('div', { class: 'sg-lead' }, t('sub.s07.callLead', { caller: nm(r.caller), who: nm(r.bid.by) })),
+      bidChip(r.bid, nm(r.bid.by)),
+      h('div', { class: 'ld-reveal' }, v.players.map((p, i) => r.dice[i].length || i === r.loser ? h('div', { class: `ld-row${i === r.loser ? ' lost' : ''}` }, h('div', { class: 'who' }, face(p), h('span', null, nm(i))),
+        h('div', { class: 'sg-dice sm' }, r.dice[i].map((d) => die(d, d === r.bid.f ? 'hit' : 'miss')))) : null)),
+      h('div', { class: `ld-verdict ${truth ? 'ok' : 'ng'}` }, t(truth ? 'sub.s07.true' : 'sub.s07.false', { n: r.total }), h('b', null, t('sub.s07.loses', { name: nm(r.loser) }))),
+      me >= 0 ? button(t('sub.s07.next'), () => { Sound.se('click'); ui.submit({ t: 'ok' } satisfies S07Move); }, { kind: 'primary', disabled: v.acked, cls: 'sg-ok' }) : null), side };
+  }
+  const myTurn = me >= 0 && v.turn === me && v.count[me] > 0;
+  const n = L.n ?? 1;
+  const f = L.f ?? 1;
+  const ok = higher(prev, n, f) && n <= v.total;
+  const set = (nn: number, ff: number) => { L.n = Math.max(1, Math.min(v.total, nn)); L.f = ff; Sound.se('select'); ui.rerender(); };
+  const faces = h('div', { class: 'ld-faces' }, [1, 2, 3, 4, 5, 6].map((x) => {
+    const b = h('button', { class: `ld-face${f === x ? ' sel' : ''}`, type: 'button', 'data-face': String(x), disabled: !myTurn }, h('span', { class: 'sg-dice sm' }, die(x)));
+    // 目を替えた時は、その目で上回れる最小の個数に寄せる（今の個数で足りていればそのまま）
+    b.addEventListener('click', () => { if (myTurn) set(higher(prev, n, x) ? n : minN(prev, x), x); });
+    return b;
+  }));
+  const stepper = h('div', { class: 'ld-step' },
+    button('−', () => set(n - 1, f), { small: true, disabled: !myTurn || n <= 1, cls: 'ld-minus' }),
+    h('b', { class: 'ld-n' }, t('sub.s07.bidText', { n })),
+    button('＋', () => set(n + 1, f), { small: true, disabled: !myTurn || n >= v.total, cls: 'ld-plus' }));
+  return { main: h('div', { class: 'sg sg-s07' },
+    h('div', { class: 'sg-lead' }, me < 0 ? '' : myTurn ? t(prev ? 'sub.s07.leadRaise' : 'sub.s07.leadFirst', { total: v.total }) : t('sub.s07.wait', { name: nm(v.turn) })),
+    h('div', { class: 'ld-top' }, h('div', { class: 'col', style: 'gap:4px;align-items:center' }, h('small', { class: 'dim' }, t('sub.s07.now')), bidChip(prev, prev ? nm(prev.by) : undefined)),
+      me >= 0 ? h('div', { class: 'col', style: 'gap:4px;align-items:center' }, h('small', { class: 'dim' }, t('sub.s07.mine')), h('div', { class: 'sg-dice sm' }, v.mine.map((d) => die(d)))) : null,
+      h('div', { class: 'col', style: 'gap:4px;align-items:center' }, h('small', { class: 'dim' }, t('sub.s07.total')), h('b', { class: 'ld-total' }, String(v.total)))),
+    myTurn ? h('div', { class: 'ld-ctrl' }, faces, stepper,
+      h('div', { class: 'row', style: 'gap:12px;justify-content:center' },
+        button(t('sub.s07.bid'), () => { if (!ok) return; Sound.se('confirm'); ui.submit({ t: 'bid', n, f } satisfies S07Move); }, { kind: 'primary', disabled: !ok, cls: 'sg-ok ld-go' }),
+        prev && prev.by !== me ? button(t('sub.s07.call'), () => { Sound.se('confirm'); ui.submit({ t: 'call' } satisfies S07Move); }, { cls: 'sg-ok ld-call' }) : null)) : null), side };
+}
+
+// ---------------- S08 腕立て勝負（監獄棟の運動の一角） ----------------
+
+/**
+ * 腕立ての計器：印が上下に動き、下の枠に入った時に「押す」と 1 回。外すと 0.5 秒ふらつく。
+ * sec 秒たつか、stop を呼ぶと止まる。止まった時に onEnd（回数）
+ */
+export function pushupGauge(sec: number, onRep: (reps: number) => void, onEnd: (reps: number) => void): { el: HTMLElement; stop: () => void } {
+  const H = 230;
+  const mark = h('div', { class: 'pu-mark' });
+  const zone = h('div', { class: 'pu-zone' });
+  const bar = h('div', { class: 'pu-bar', style: `height:${H}px` }, zone, mark);
+  const count = h('b', { class: 'pu-count' }, '0');
+  const left = h('span', { class: 'pu-left' }, `${sec}`);
+  const msg = h('div', { class: 'pu-msg' }, '');
+  let reps = 0;
+  let lockUntil = 0;
+  let t0 = 0;
+  let phase0 = 0;
+  let ended = false;
+  const pos = (now: number) => {
+    // 0（上）→ 1（下）→ 0（上）を、疲れに合わせた周期で
+    const per = s08Period(reps);
+    const x = (((now - phase0) / per) % 1 + 1) % 1;
+    return x < 0.5 ? x * 2 : 2 - x * 2;
+  };
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    btn.disabled = true;
+    onEnd(reps);
+  };
+  const press = () => {
+    if (ended || !t0) return;
+    const now = performance.now();
+    if (now < lockUntil) return;
+    const z = s08Zone(reps);
+    if (pos(now) >= 1 - z) {
+      reps += 1;
+      count.textContent = String(reps);
+      Sound.se('chip');
+      bar.classList.remove('miss'); bar.classList.add('hit'); setTimeout(() => bar.classList.remove('hit'), 160);
+      msg.textContent = '';
+      onRep(reps);
+    } else {
+      lockUntil = now + 500;
+      Sound.se('click');
+      bar.classList.remove('hit'); bar.classList.add('miss'); setTimeout(() => bar.classList.remove('miss'), 500);
+      msg.textContent = t('sub.s08.miss');
+    }
+  };
+  const btn = h('button', { class: 'pu-press', type: 'button' }, t('sub.s08.press')) as HTMLButtonElement;
+  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); press(); });
+  const tick = () => {
+    if (ended || !el.isConnected && t0) { ended = true; return; }
+    const now = performance.now();
+    if (!t0) { t0 = now; phase0 = now; }
+    const p = pos(now);
+    const z = s08Zone(reps);
+    zone.style.height = `${Math.round(z * (H - 24))}px`;
+    mark.style.top = `${Math.round(p * (H - 24))}px`;
+    const rest = Math.max(0, sec - (now - t0) / 1000);
+    left.textContent = rest.toFixed(1);
+    if (rest <= 0) { end(); return; }
+    requestAnimationFrame(tick);
+  };
+  const el = h('div', { class: 'pu' }, h('div', { class: 'pu-col' }, bar), h('div', { class: 'pu-col' }, h('small', { class: 'dim' }, t('sub.s08.count')), count, h('small', { class: 'dim' }, t('sub.s08.left')), left, msg, btn));
+  requestAnimationFrame(tick);
+  return { el, stop: end };
+}
+
+interface L8 { started?: boolean; gauge?: HTMLElement; reps?: number; sent?: boolean }
+
+export function renderS08(v: S08View, ui: MatchUi): Out {
+  const L = ui.local as L8;
+  const me = v.me < 0 ? 0 : v.me;
+  const op = 1 - me;
+  const side = [h('div', { class: 'box' }, h('h4', null, t('sub.s08.sideTitle')), v.players.map((p, i) => h('div', { class: `m01-rankrow${i === v.me ? ' me' : ''}` }, face(p), h('span', { class: 'nm' }, i === v.me ? t('sub.you') : ui.name(p)), h('b', null, v.reps[i] === null ? '…' : t('sub.s08.reps', { n: v.reps[i]! })))))];
+  if (v.phase === 'done' || v.phase === 'show') {
+    const a = v.reps[me] ?? 0;
+    const b = v.reps[op] ?? 0;
+    const key = a === b ? 'draw' : a > b ? 'win' : 'lose';
+    return { main: h('div', { class: 'sg sg-s08 center' }, endBanner(key, h('div', null, `${t('sub.s08.reps', { n: a })} － ${t('sub.s08.reps', { n: b })}`)),
+      v.phase === 'show' && v.me >= 0 ? button(t('sub.s07.next'), () => { Sound.se('click'); ui.submit({ t: 'ok' } satisfies S08Move); }, { kind: 'primary', disabled: v.acked, cls: 'sg-ok' }) : null), side };
+  }
+  if (v.me < 0 || v.submitted || L.sent) return { main: h('div', { class: 'sg sg-s08 center' }, h('div', { class: 'sg-lead' }, t('sub.s08.wait', { n: L.reps ?? v.reps[me] ?? 0 }))), side };
+  if (!L.started) {
+    return { main: h('div', { class: 'sg sg-s08 center' }, h('div', { class: 'sg-lead' }, t('sub.s08.lead', { n: S08_SEC })),
+      button(t('sub.s08.start'), () => { L.started = true; Sound.se('confirm'); ui.rerender(); }, { kind: 'primary', cls: 'sg-ok pu-start' })), side };
+  }
+  if (!L.gauge) {
+    L.gauge = pushupGauge(S08_SEC, (n) => { L.reps = n; }, (n) => { L.reps = n; L.sent = true; ui.submit({ t: 'done', reps: n } satisfies S08Move); }).el;
+  }
+  // 画面の描き直しでも計器は作り直さない（時間と回数を保つ）
+  ui.timeoutMove = () => ({ t: 'done', reps: L.reps ?? 0 });
+  return { main: h('div', { class: 'sg sg-s08' }, h('div', { class: 'sg-lead' }, t('sub.s08.go')), L.gauge), side };
 }
