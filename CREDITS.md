@@ -46,18 +46,25 @@
 | Piano_Refreshing | https://peritune.com/blog/2016/07/13/piano_refreshing/ | 朝・奇数の日（07） |
 | Morning Snowfields | https://peritune.com/blog/2026/01/02/morning_snowfields/ | 朝・偶数の日（07） |
 | Positive | https://peritune.com/blog/2015/08/04/positive/ | 集合・合流（08） |
-| Machinery | https://peritune.com/blog/2016/08/05/machinery/ | メインマッチ（競技ごとの曲が無い時）・監獄マッチ（10・11）、イベントの緊迫・内緒話（17・18） |
-| Rapid | https://peritune.com/blog/2015/11/06/rapid/ | クラウン・ゲート（10） |
+| Machinery | https://peritune.com/blog/2016/08/05/machinery/ | 監獄マッチ（11）専用 |
+| Rapid | https://peritune.com/blog/2015/11/06/rapid/ | クラウン・ゲートと、競技ごとの曲が無いメインマッチ（10） |
 | Rapid2 | https://peritune.com/blog/2016/05/09/rapid2/ | クラウン・ハイスト（10） |
 | Rapid4 | https://peritune.com/blog/2018/11/27/rapid4/ | クラウン・アウトブレイク（10） |
-| Departure | https://peritune.com/blog/2015/06/12/departure/ | 結果発表・救いのメダル（12） |
+| Departure | https://peritune.com/blog/2015/06/12/departure/ | 収録のみ（結果発表は 2026-12-01 に Win&Lose1-3 へ替えた。今は鳴らす場面なし） |
 | NoWay3 | https://peritune.com/blog/2018/10/06/noway3/ | イベント：コミカル（14） |
 | Gentle_Theme2_Piano / _MusicBox / _Guitar | https://peritune.com/blog/2018/11/21/gentle_theme2/ | イベント：ほのぼの（15） |
 | Memories6（Piano Solo） | https://peritune.com/blog/2021/06/10/memories6/ | イベント：切ない（16） |
 | Memories6 | https://peritune.com/blog/2021/06/10/memories6/ | イベント：感動・決意（19） |
-| Investigation | https://peritune.com/investigation/ | 裏ゲーム・隠し部屋（以前からの曲） |
+| Investigation | https://peritune.com/investigation/ | 秘密の取引・同盟・駆け引き（イベントと個室の会話）。裏ゲーム・隠し部屋も以前からこの曲（判断待ち） |
+| Win&Lose1-3（Win1〜3・Lose1〜3） | https://peritune.com/blog/2016/11/12/winlose1-3/ | 結果発表・勝敗・救いのメダル（主人公が監獄棟を免れたら Win、監獄棟へなら Lose） |
+| Piano_Sad2_Str | https://peritune.com/blog/2018/09/06/piano_sad2/ | 敗北・監獄への移送 |
+| Investigation3 | https://peritune.com/blog/2016/08/22/investigation3/ | イベント：緊迫・対立・裏切り発覚（17） |
+| Pale_Warmth | https://peritune.com/blog/2024/12/05/pale_warmth/ | 個室：友好度が深まった相手との会話 |
+| Guitar_Melancholy2 | https://peritune.com/blog/2016/09/11/guitar_melancholy2/ | 個室：さらに親密な相手との会話 |
 | TaishoRoman_Battle | https://peritune.com/blog/2021/04/29/taishoroman_battle/ | 決勝戦（以前からの曲） |
 | Piano_Melancholy3 | https://peritune.com/blog/2016/12/05/piano_melancholy3/ | エンディング（以前からの曲） |
+
+2026-12-01 の追加 6 組（Win&Lose1-3・Piano_Sad2_Str・Investigation3・Pale_Warmth・Guitar_Melancholy2・Investigation）も CC BY 4.0（すべて 2026 年 2 月以前の公開）。加工なし（Investigation は以前から収録している B08_investigation.m4a と同じファイルなので、それを使用）。
 
 2026-12-01 に TaishoRoman_Theme2・Suspense3・Investigation2・Suspense2・Scene_Tragic と、旧形式の Coffee_Lounge（M4A）を外しました。
 

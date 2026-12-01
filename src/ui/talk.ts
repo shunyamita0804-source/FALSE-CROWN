@@ -17,7 +17,7 @@ import { fillLine, giftMenu } from '../app/life';
 import { playReaction } from '../app/aftermath';
 import { followScene } from '../app/lifeScenes';
 import { conditionOf } from '../core/lifeScenes';
-import { Sound } from '../audio/audio';
+import { Sound, type BgmId } from '../audio/audio';
 import { buildCtx, engineOf } from '../core/runner';
 import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, nameOf, rel, rngOf, shortName, transfer } from '../core/state';
 import type { Deal, GameState, Info, MatchSlot, PlanTerm } from '../core/types';
@@ -158,6 +158,19 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const menu = h('div', { class: 'talk-menu' });
     const info = h('div', { class: 'talk-info hud-box' });
     const priv = () => !inMatch && isPrivate(s, 'hero', npc);
+    /**
+     * 個室での会話の BGM（本人の指示 2026-12-01）：ふだんは部屋の曲のまま。友好度が深まった相手は Pale_Warmth、
+     * さらに親密なら Guitar_Melancholy2。秘密の取引・同盟・駆け引きに入ると Investigation。話し終えたらフェードで元の曲へ
+     */
+    const bgmBefore = Sound.bgmId;
+    let bgmChanged = false;
+    const moodBgm = (id: BgmId) => { if (!priv() || Sound.bgmId === id) return; bgmChanged = true; Sound.bgm(id, 1400); };
+    const secretBgm = () => moodBgm('room_secret');
+    if (priv()) {
+      const f = friendOf(s, npc);
+      if (f >= FRIEND.unlock.consult) moodBgm('room_deep');
+      else if (f >= FRIEND.unlock.pieces) moodBgm('room_warm');
+    }
     const hold = () => {
       A.busyUntil = s.simTime + 2500;
       A.path = [];
@@ -208,6 +221,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 会話の中で相手から聞いた情報は、画面で読んだので既読にする（お知らせの未読を増やさない）
       for (const n of notices(s)) if (!noticesBefore.has(n.id) && n.from === npc && n.kind === 'info') n.read = true;
       clearInterval(timer);
+      if (bgmChanged && bgmBefore) Sound.bgm(bgmBefore, 1800);
       document.body.classList.remove('talking');
       closeLayer(layer);
       G.heroBusy = false;
@@ -271,6 +285,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     };
 
     const proposeTreaty = async (kind: 'alliance' | 'nonaggression') => {
+      secretBgm();
       if (allied(s, 'hero', npc, kind === 'alliance' ? ['alliance'] : ['alliance', 'nonaggression'])) return raw(t('talk.already'));
       const pay = competing() ? 0 : await askNumber(t(`talk.${kind}`), t('talk.payAsk', { name: def.short }), 0, hero.pieces, 0);
       if (pay === null) return;
@@ -280,6 +295,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     };
 
     const buyInfo = async () => {
+      secretBgm();
       const r = rel(s, npc, 'hero');
       if (r.hostility >= 50 || r.trust < 20) return line('trust_low');
       const list = Object.keys(A.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !hero.knows[i.id] && i.value >= 1 && !i.about.includes(npc) && !i.about.includes('hero'));
@@ -297,6 +313,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     };
 
     const sellInfo = async () => {
+      secretBgm();
       const list = Object.keys(hero.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !A.knows[i.id] && i.kind !== 'result' && !i.about.includes(npc));
       if (!list.length) return raw(t('talk.nothingToSell'));
       const pick = await choose(t('talk.sellTitle'), t('talk.sellText'), [...list.slice(0, 6).map((i) => ({ label: i.text.length > 34 ? i.text.slice(0, 34) + '…' : i.text, value: i })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
@@ -661,6 +678,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
 
     /** 真同盟を結ぶ：中身を 2 人で確かめてから結ぶ（友好度 100 になっただけでは結ばない） */
     const trueAllyOffer = async () => {
+      secretBgm();
       const ok = await choose(t('ta.title'), h('div', { class: 'col', style: 'gap:8px' }, peopleRow([{ id: 'hero', state: 'self', label: t('ally.st.proposer') }, { id: npc, state: 'pending', label: t('ally.st.pending') }], 'alliance'), h('div', { class: 'ta-terms' }, t('ta.terms'))), [
         { label: t('ta.ok'), value: true, kind: 'primary' }, { label: t('common.cancel'), value: false },
       ], { cancel: false, pauses: false });
@@ -675,6 +693,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
 
     /** 同盟を提案する（生活中の同盟。結んでも協力や約束の履行は強制されない） */
     const allianceOffer = async () => {
+      secretBgm();
       // 顔の並び：自分（提案者）—相手（返事待ち）。相手がすでに同盟にいれば、その仲間も並べる
       const others = (allianceOf(s, npc)?.members ?? []).filter((m) => m !== npc && m !== 'hero');
       const slots = (st: SlotState): PersonSlot[] => [{ id: 'hero', state: 'self', label: t('ally.st.proposer') }, ...[npc as CharId, ...others].map((m) => ({ id: m, state: st, label: t(`ally.st.${st}`) }))];
@@ -771,6 +790,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
 
     /** 計略を相談する：紹介（口添え）・勧誘を頼む。頼む前に 相手・目的・必要なピース・期限 を見せる */
     const schemeMenu = async () => {
+      secretBgm();
       const kind = await choose<RequestKind | null>(t('req.title'), t('req.text'), [
         { label: t('req.intro'), value: 'intro', icon: reqIc('intro') }, { label: t('req.recruit'), value: 'recruit', icon: reqIc('recruit') }, { label: t('common.cancel'), value: null },
       ], { cancel: null, pauses: false });

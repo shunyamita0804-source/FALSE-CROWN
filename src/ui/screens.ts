@@ -695,7 +695,7 @@ export function creditsScreen(): Promise<void> {
 
 function creditsBody(): HTMLElement {
   return h('div', { class: 'col small', style: 'gap:8px' }, [
-    h('div', null, h('b', { class: 'gold' }, t('credits.bgm')), ...Object.entries(BGM_CREDITS).map(([key, c]) => { const titles = [...new Set(Object.values(BGM).filter((b) => b.file && b.by === key).map((b) => b.title))]; if (!titles.length) return null;
+    h('div', null, h('b', { class: 'gold' }, t('credits.bgm')), ...Object.entries(BGM_CREDITS).map(([key, c]) => { const used = Object.values(BGM).filter((b) => b.file && b.by === key).map((b) => b.title); const titles = [...new Set([...used, ...Object.keys(c.pages ?? {})])]; if (!titles.length) return null;
       // 曲ごとの表記を求める配布元（Kevin MacLeod）は、曲名ごとに決まった形で並べる
       if (c.perTitle) return h('div', { style: 'margin-top:4px' }, ...titles.map((ti) => h('div', null, c.perTitle!.replace('{title}', ti))), ...c.license.split('\n').map((x) => h('div', { class: 'dim' }, x)));
       // 曲ごとの出典ページがある配布元（PeriTune）は、曲名と出典の URL を 1 行ずつ

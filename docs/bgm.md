@@ -32,9 +32,11 @@ BGM は「場面」と「音源ファイル」の対応表だけで管理して�
 | `match_main` | メインマッチ（競技ごとの曲が無い時。10） |
 | `match_cg` / `match_hs` / `match_ob` | クラウン・ゲート／ハイスト／アウトブレイク（10）。`match_<競技ID>` を足せば、その競技だけ曲を変えられる |
 | `match_prison` | 監獄マッチ（11） |
-| `result` | メインマッチの結果発表・救いのメダル（12。通常版で繰り返さない） |
+| `result_win1〜3` / `result_lose1〜3` | メインマッチの結果発表（Win&Lose1-3。主人公が監獄棟を免れたら Win、監獄棟へなら Lose、日ごとに 1〜3）。`result`（Departure）は今は使わない |
+| `to_prison` | 負けて監獄棟へ歩いて行く間（Piano_Sad2_Str） |
+| `room_warm` / `room_deep` / `room_secret` | 個室の会話：友好度 40 以上は Pale_Warmth、70 以上は Guitar_Melancholy2、秘密の取引・同盟・駆け引きに入ると Investigation。話し終えたらフェードで元の曲へ（src/ui/talk.ts） |
 | `elimination` | 脱落、敗退の結末（13） |
-| `ev_comic` `ev_warm` `ev_warm2` `ev_warm3` `ev_sad` `ev_tense` `ev_secret` `ev_resolve` | イベント用のカテゴリ（14〜19）。曲は登録済み。生活イベントへの割り当て（どのイベントがどのカテゴリか）はまだ |
+| `ev_comic` `ev_warm` `ev_warm2` `ev_warm3` `ev_sad` `ev_tense` `ev_secret` `ev_resolve` | イベント用のカテゴリ（14〜19）。緊迫は Investigation3、内緒話は Investigation。曲は登録済み。生活イベントへの割り当て（どのイベントがどのカテゴリか）はまだ |
 | `final` | 決勝戦 |
 | `ending` | エンディング |
 
@@ -50,3 +52,7 @@ BGM は「場面」と「音源ファイル」の対応表だけで管理して�
 ## 場面を増やすとき
 
 場面を細かく分けたい場合（例：朝と夜で曲を変える、競技ごとに曲を変える）は、`src/audio/audio.ts` の `BgmId` に名前を足し、`src/app/game.ts` の `fieldBgm` などで場面を選ぶ条件を足す。
+
+## 曲の重複の決まり（本人の指示 2026-12-01）
+
+違う用途で同じ曲を使い回さない。Machinery は監獄マッチ専用、RainDrop は監獄棟専用、メインマッチは Rapid・Rapid2・Rapid4。残る重複（判断待ち）：Sparkle（その他の部屋とルール説明）、Recollection（消灯後と脱落）、Investigation（秘密の取引と隠し部屋）。

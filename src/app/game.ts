@@ -621,6 +621,8 @@ export function setFieldBgm(): void {
   else if (s.phase === 'strategy' || s.phase === 'rules') id = 'rules';
   else if (s.phase === 'gather') id = 'gather';
   else if (s.phase === 'curfew') id = 'night';
+  // 負けて監獄棟へ歩いて行く間（ゲームホールから監獄棟に着くまで）
+  else if (s.phase === 'house' && s.actors.hero.house === 'prison') id = 'to_prison';
   else if (s.phase === 'morning') id = s.day % 2 === 0 ? 'morning2' : 'morning';
   else if (LIVING_ROOM_BGM.test(room.id)) id = 'living_room';
   else if (isPrivateRoom(room.id) && !isCell(room.id)) id = 'room';
@@ -1175,7 +1177,8 @@ async function step(s: GameState): Promise<boolean> {
       const ranking = s.today.mainRanking ?? [];
       const nPrison = scheduleFor(s.day).prison;
       Sound.se('result');
-      Sound.bgm('result', 600);
+      // 結果発表のジングル（Win&Lose1-3、本人の指示 2026-12-01）：主人公が監獄棟を免れたら Win、監獄棟へなら Lose。日ごとに 1〜3 を順に
+      if (!isFinalDay(s.day)) Sound.bgm(`result_${ranking.slice(-nPrison).includes('hero') ? 'lose' : 'win'}${((s.day - 1) % 3) + 1}` as BgmId, 400);
       if (isFinalDay(s.day)) {
         // 決勝：監獄棟も夜もない。優勝者が決まり、その場で結末へ進む（主人公が負ければ、例外なく敗者の結末）
         const champ = ranking[0];

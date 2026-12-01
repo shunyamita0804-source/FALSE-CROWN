@@ -12,7 +12,9 @@ const BASE = import.meta.env.BASE_URL;
 export type BgmId = 'title' | 'opening' | 'introduction' | 'corridor' | 'room' | 'living' | 'living_room' | 'common' | 'lounge' | 'prison' | 'hidden' | 'match_main' | 'match_prison' | 'final' | 'elimination' | 'ending'
   | 'gather' | 'rules' | 'match_cg' | 'match_hs' | 'match_ob' | 'result' | 'morning' | 'morning2' | 'night'
   /** イベント用（個別ではなくカテゴリで使い回す。BGM 一覧 14〜19） */
-  | 'ev_comic' | 'ev_warm' | 'ev_warm2' | 'ev_warm3' | 'ev_sad' | 'ev_tense' | 'ev_secret' | 'ev_resolve';
+  | 'ev_comic' | 'ev_warm' | 'ev_warm2' | 'ev_warm3' | 'ev_sad' | 'ev_tense' | 'ev_secret' | 'ev_resolve'
+  /** 個室の会話（友好度が深い・さらに親密・秘密の取引）と、結果発表の勝ち負け、監獄への移送 */
+  | 'room_warm' | 'room_deep' | 'room_secret' | 'result_win' | 'result_lose' | 'to_prison';
 export interface BgmDef { label: string; file: string; title: string; loop: boolean; xfade?: boolean; resume?: boolean; by: string; /** 曲ごとの音量の倍率（曲の大きさを揃えるため。scripts/level-bgm.py で測って書く） */ gain?: number }
 /** 場面 → 音源の対応は src/data/bgm.json で管理する（差し替え手順は docs/bgm.md） */
 export const BGM = (bgmTable as unknown as { scenes: Record<BgmId, BgmDef> }).scenes;
