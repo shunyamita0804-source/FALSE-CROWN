@@ -63,6 +63,12 @@ async function testMatch(id: string): Promise<void> {
   G.state = null;
 }
 
+/**
+ * 【試遊】の監獄マッチ（2026-12-01 本人「監獄マッチの1日目を２つ、2日目を２つ」）。
+ * DAY1・DAY2 の監獄棟は 4 人なので、4 人で遊べる候補から v11 の並びの順に 2 本ずつ（本番はこの候補を含む全体から抽選）
+ */
+const PLAY_PRISON: Record<1 | 2, string[]> = { 1: ['p01', 'p02'], 2: ['p03', 'p04'] };
+
 /** 開発メニュー。戻り値：本編を開始する状態（null ならタイトルへ戻る） */
 export function devMenu(): Promise<GameState | null> {
   return new Promise((resolve) => {
@@ -140,6 +146,26 @@ export function devMenu(): Promise<GameState | null> {
       if (role) s.flags.obHeroRole = role;
       s.phase = 'morning';
       if (!(await autoAdvance(s, 2, 'rules', { free: true }))) { await alertDialog('開始できません', 'DAY2 まで進められませんでした。もう一度試してください。'); return; }
+      done(s);
+    };
+    /**
+     * 試遊用：その日の監獄マッチを指定の競技にして、主人公を監獄棟に入れて監獄マッチから始める（2026-12-01 本人「実際に遊んでみます」）。
+     * 監獄マッチはふだん人数に合う候補から抽選。ここではその大会の割り当てだけを差し替える（本番の日程・抽選は変えない）
+     */
+    const prisonAt = async (day: number, id: string) => {
+      const base = fresh;
+      // DAY2 のメインは試遊中のアウトブレイクにそろえる
+      const mk = () => { const x = useNewDay1(base(), { main: 'cg' }); if (x.lineup) { x.lineup.prison[day - 1] = id; if (day === 2) x.lineup.main[1] = 'ob'; } return x; };
+      let s = mk();
+      s.phase = 'morning';
+      let ok = await autoAdvance(s, day, 'prison', { free: true });
+      for (let i = 0; !ok && i < 20; i++) { s = mk(); s.phase = 'morning'; ok = await autoAdvance(s, day, 'prison', { free: true }); }
+      if (!ok) { await alertDialog('開始できません', `DAY${day} の監獄マッチまで進められませんでした。もう一度試してください。`); return; }
+      if (s.actors.hero.house !== 'prison') {
+        const ranking = s.today.mainRanking ?? [];
+        const swap = ranking.filter((p) => p !== 'hero' && s.actors[p].house === 'prison')[0];
+        if (swap) { s.actors[swap].house = s.actors.hero.house; s.actors.hero.house = 'prison'; s.flags.devSwap = true; }
+      }
       done(s);
     };
     /** クラウン・ハイストを練習卓で（会場なし・記録なし。優先順位は仮に乱数） */
@@ -301,6 +327,15 @@ export function devMenu(): Promise<GameState | null> {
       const groups: [string, string][] = [['main', 'メインマッチ'], ['prison', '監獄マッチ'], ['hidden', '裏ゲーム'], ['sub', 'サブゲーム']];
       body.append(
         h('div', { class: 'note-box' }, '開発版だけの検証用メニューです。製品版には含まれません。どの開始地点も新しい大会を作り直すので、前の試遊の同盟・得点・同行は残りません。印：', tag('正式'), ' 本人の承認済み ', tag('仮'), ' 検証用（数値や構成が未確定） ', tag('保留'), ' 旧競技・過去の試作'),
+        section('play', '【試遊】いま遊べる競技', 'どれも新しい大会で、その競技のルール説明から始まります（前の日は自動対戦で済ませます）', true,
+          row(tag('正式'), h('small', { class: 'dim' }, 'DAY1 メインマッチ'), b('クラウン・ゲート', () => void protoAt('rules')), b('クラウン・ハイスト', () => void protoAt('rules', 'hs'))),
+          row(tag('仮'), h('small', { class: 'dim' }, 'DAY2 メインマッチ'), b('クラウン・アウトブレイク（簡略版）', () => void outbreakAt(null))),
+          row(tag('仮'), h('small', { class: 'dim' }, 'DAY1 監獄マッチ（主人公は監獄棟）'), ...PLAY_PRISON[1].map((id) => b(`${id.toUpperCase()} ${engineOf(id).name}`, () => void prisonAt(1, id)))),
+          row(tag('仮'), h('small', { class: 'dim' }, 'DAY2 監獄マッチ（主人公は監獄棟）'), ...PLAY_PRISON[2].map((id) => b(`${id.toUpperCase()} ${engineOf(id).name}`, () => void prisonAt(2, id)))),
+          row(tag('正式'), h('small', { class: 'dim' }, '生活パート（メインマッチの後の自由時間から）'),
+            b('DAY1 生活棟', () => void startAt(1, 'house', 'living', undefined, true)), b('DAY1 監獄棟', () => void startAt(1, 'house', 'prison', undefined, true)),
+            b('DAY2 生活棟', () => void startAt(2, 'house', 'living', 'ob', true)), b('DAY2 監獄棟', () => void startAt(2, 'house', 'prison', 'ob', true))),
+        ),
         section('day1', '【DAY1確認】', '開会式 → 自己紹介 → アセンブルパズル → 自由時間 → メインマッチ（クラウン・ゲートかクラウン・ハイストを抽選）→ 棟分け → 監獄マッチ', true,
           row(tag('正式'), b('開会式から（本編の始まり。メインは抽選）', () => { const x = useNewDay1(fresh()); delete x.flags.introDone; done(x); }), b('DAY1 自己紹介から（メインはゲート）', () => done(protoState('intro'))), b('DAY1 自己紹介から（メインはハイスト）', () => done(protoState('intro', 'hs')))),
           row(tag('正式'), h('small', { class: 'dim' }, '数値は仮'), b('DAY1 アセンブルパズルから', () => done(protoState('test'))), b('DAY1 クラウン・ゲートのルール説明から（パズルは CPU で済ませる）', () => void protoAt('rules')), b('クラウン・ゲートを練習卓で（会場なし・記録なし）', () => void testMatch('cg'))),

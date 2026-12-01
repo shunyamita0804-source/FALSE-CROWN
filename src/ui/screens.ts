@@ -85,8 +85,8 @@ export function titleScreen(): Promise<TitleChoice> {
       el.classList.add('title-hold');
       return el;
     };
-    // 自動確認（Playwright）では今までどおり開発者メニューのボタンを出す
-    const devButton = CHANNEL === 'dev' && (!FRIEND_TITLE || navigator.webdriver === true);
+    // 開発版ではタイトルに開発者メニューのボタンを出す（2026-12-01 本人「タイトルに開発メニューを入れて」。製品版には出ない）
+    const devButton = CHANNEL === 'dev';
     const render = () => {
       clear(root);
       const saved = hasSave();
@@ -103,7 +103,7 @@ export function titleScreen(): Promise<TitleChoice> {
           : [hiddenDev(h('img', { class: 'title-emblem', src: emblemUrl(), alt: '', draggable: false })), h('div', { class: 'title-logo' }, 'FALSE CROWN')]),
         h('div', { class: 'title-sub' }, t('title.sub')),
         FRIEND_TITLE
-          ? h('div', { class: 'title-menu' }, [...startButtons, devButton ? button(t('title.dev'), () => done('dev'), { kind: 'ghost' }) : null])
+          ? h('div', { class: 'title-menu-wrap' }, h('div', { class: 'title-menu' }, startButtons), devButton ? h('div', { class: 'title-dev-row' }, button(t('title.dev'), () => done('dev'), { kind: 'ghost' })) : null)
           : h('div', { class: 'title-menu' }, [
           ...startButtons,
           button(t('title.settings'), () => void settingsScreen().then(render)),

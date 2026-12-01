@@ -3059,6 +3059,8 @@ html[lang="en"] .intro-text.react::after { content: '\201D'; }
 .title-screen.title-simple .title-menu { display: flex; justify-content: center; gap: 16px; }
 .title-screen.title-simple .title-menu .btn { width: 260px; }
 .title-screen.title-simple .title-menu .btn { min-height: 60px; font-size: 1.1em; }
+.title-screen.title-simple .title-menu-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.title-screen.title-simple .title-dev-row .btn { min-width: 220px; min-height: 44px; }
 .title-hold { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .title-gear { position: absolute; top: calc(14px + var(--safe-top)); left: calc(16px + var(--safe-left)); width: 60px; height: 60px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; font-size: 30px; color: var(--gold2);
