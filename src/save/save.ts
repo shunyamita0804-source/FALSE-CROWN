@@ -5,6 +5,7 @@
  */
 import { hashString } from '../core/rng';
 import { SAVE_VERSION, adoptCast } from '../core/state';
+import { NPC_IDS, setCast } from '../data/characters';
 import type { GameState } from '../core/types';
 import { relocateStranded } from '../world/sim';
 import { sweepSeats } from '../world/seats';
@@ -58,6 +59,18 @@ function wrap(state: GameState): string {
 }
 
 export function validate(raw: string | null): { ok: true; state: GameState; savedAt: number } | { ok: false; error: string } {
+  // 点検のために一時的にセーブの顔ぶれにするが、終わったら今の顔ぶれへ戻す。
+  // 戻さないと、遊んでいる途中の自動保存（前のセーブの点検）で顔ぶれが前のセーブの人に入れ替わり、
+  // 開発者メニューから始めた競技などで「いない人」を引いて止まる（2026-12-01 本人の報告）。読み込んだ側は adoptCast で顔ぶれを合わせる
+  const keep = NPC_IDS.slice();
+  try {
+    return validateRaw(raw);
+  } finally {
+    if (keep.length) setCast(keep);
+  }
+}
+
+function validateRaw(raw: string | null): { ok: true; state: GameState; savedAt: number } | { ok: false; error: string } {
   if (!raw) return { ok: false, error: 'データがありません' };
   try {
     const env = JSON.parse(raw) as Envelope;
