@@ -109,7 +109,7 @@ function topBar(v: HsView, ui: MatchUi): HTMLElement {
   return h('div', { class: 'hs-top' },
     h('b', { class: 'hs-turn' }, t('hs.turnOf', { n: Math.min(v.turn + 1, v.turns), max: v.turns })),
     h('span', { class: 'hs-left' }, t('hs.turnsLeft', { n: Math.max(0, v.turns - v.turn - (v.phase === 'act' ? 0 : 1)) })),
-    h('span', { class: `hs-deliv${v.delivered >= HS_CONF.intruderWin ? ' win' : ''}` }, t('hs.delivered', { n: v.delivered, need: HS_CONF.intruderWin, total: LOOT_TOTAL })),
+    h('span', { class: `hs-deliv${v.delivered >= v.need ? ' win' : ''}` }, t('hs.delivered', { n: v.delivered, need: v.need, total: LOOT_TOTAL })),
     v.self !== 'spectator' ? h('span', { class: `hs-myside ${v.side[me]}` }, face('hero'), t(`hs.side.${v.side[me]}`)) : null,
     h('span', { class: 'hs-teams' }, h('span', { class: 'guard' }, t('hs.side.guard'), ' ', String(v.players.filter((p) => v.side[p] === 'guard').length)), t('hs.vs'), h('span', { class: 'intruder' }, t('hs.side.intruder'), ' ', String(v.players.filter((p) => v.side[p] === 'intruder').length))),
     ui.hallMode ? null : null);
@@ -268,7 +268,7 @@ function resultView(v: HsView, ui: MatchUi): HTMLElement {
 
 /** 終了：チームの結果と、全員の個人点の内訳 */
 export function finalView(v: HsView, ui: MatchUi): HTMLElement {
-  const win = v.delivered >= HS_CONF.intruderWin ? 'intruder' : 'guard';
+  const win = v.delivered >= v.need ? 'intruder' : 'guard';
   const s = ui.slot.state as HsState;
   const order = ui.engine.ranking(s).flat();
   const cols = ['team', 'unlock', 'deliver', 'recover', 'capture', 'share', 'total'] as const;

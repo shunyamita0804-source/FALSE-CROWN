@@ -425,6 +425,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const betrayed = Object.keys(A.knows).map((k) => s.infos[k]).find((i) => i && i.kind === 'betrayal' && i.about[0] === 'hero' && i.about[1] === npc);
       if (betrayed) return `b:${betrayed.id}`;
       if (s.flags[`gatePromise:${npc}`] === 'broke' || s.flags[`gatePromise:${npc}`] === 'paidBroke') return 'gate';
+      if (s.flags[`heistPromise:${npc}`] === 'broke' || s.flags[`heistPromise:${npc}`] === 'paidBroke') return 'heist';
       if (hasOverdueWith(s, 'hero', npc)) return 'overdue';
       // トイレ・シャワーのハプニング（core/life.ts）
       if (mishapPending(s, npc)) return `mishap:${lifeOf(s).mishaps[npc]?.day ?? s.day}`;
@@ -998,6 +999,12 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     if (gp && !s.flags[`gateRemark:${npc}`] && !inMatch && !opts.event) {
       s.flags[`gateRemark:${npc}`] = true;
       raw(tn(`gate.remark.${gp}`, npc, { name: shortName(s, 'hero') }), gp === 'kept' ? 'smile' : gp === 'broke' || gp === 'paidBroke' ? 'wary' : 'think');
+    }
+    // ハイストの約束も同じ（core/heist_social.ts の heistPromise）
+    const hp = s.flags[`heistPromise:${npc}`];
+    if (hp && !s.flags[`heistRemark:${npc}`] && !inMatch && !opts.event) {
+      s.flags[`heistRemark:${npc}`] = true;
+      raw(tn(`heist.remark.${hp}`, npc, { name: shortName(s, 'hero') }), hp === 'kept' ? 'smile' : hp === 'broke' || hp === 'paidBroke' ? 'wary' : 'think');
     }
     refreshInfo();
     announceUnlocks();

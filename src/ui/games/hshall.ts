@@ -45,7 +45,7 @@ function screenBoard(slot: MatchSlot, ui: MatchUi): HTMLElement {
       h('b', null, t('hs.turnOf', { n: Math.min(v.turn + 1, v.turns), max: v.turns })),
       h('span', { class: 'guard' }, t('hs.side.guard'), ' ', String(v.players.filter((p) => v.side[p] === 'guard').length)),
       h('span', { class: 'intruder' }, t('hs.side.intruder'), ' ', String(v.players.filter((p) => v.side[p] === 'intruder').length)),
-      h('b', { class: 'deliv' }, t('hs.delivered', { n: v.delivered, need: HS_CONF.intruderWin, total: LOOT_TOTAL }))),
+      h('b', { class: 'deliv' }, t('hs.delivered', { n: v.delivered, need: v.need, total: LOOT_TOTAL }))),
     L ? h('div', { class: 'hs-screen-log' }, h('small', null, t('hs.lastTurn', { n: L.turn + 1 })), turnLines(L, ui).slice(0, 4)) : h('div', { class: 'hs-screen-log dim' }, t('hs.screenStart')));
 }
 

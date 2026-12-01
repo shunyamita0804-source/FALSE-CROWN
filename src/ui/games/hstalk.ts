@@ -10,7 +10,7 @@ import { shortName } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { canAct, canOffer, GUARD_KINDS, HS, INTRUDER_KINDS, offerZones, type HsMove, type HsOffer, type HsState, type HsView, type OfferKind, type Zone } from '../../matches/hs';
+import { canAct, canOffer, GUARD_KINDS, HS, HS_DEAL, INTRUDER_KINDS, offerZones, type HsMove, type HsOffer, type HsState, type HsView, type OfferKind, type Zone } from '../../matches/hs';
 import { face } from '../art';
 import { choose } from '../dom';
 import type { HallCommand, HallTalkApi } from '../hall';
@@ -20,15 +20,16 @@ const SHARE_KINDS: OfferKind[] = ['decoy', 'together', 'other', 'hold', 'target'
 
 /** 返事の台詞（言われた側 who の言い方） */
 export function replyLine(o: HsOffer): string {
-  if (o.reply === 'yes') return hsLine(o.reason === 'owe' ? 'yes_owe' : o.share ? 'yes_share' : 'yes');
+  if (o.reply === 'yes' && o.void === 'funds') return hsLine('pay_void');
+  if (o.reply === 'yes') return hsLine(o.reason === 'owe' ? 'yes_owe' : o.pay ? 'yes_pay' : o.share ? 'yes_share' : 'yes', { n: o.pay ?? 0 });
   if (o.reply === 'cond') return o.condReply === 'yes' ? hsLine('cond_done') : o.condReply === 'no' ? hsLine('cond_dropped') : hsLine('cond');
   if (o.reply === 'no') return hsLine(o.reason === 'again' ? 'no_again' : o.reason === 'cant' ? 'no_cant' : o.reason === 'decoy' ? 'no_decoy' : o.reason === 'busy' ? 'no_busy' : 'no_cost');
   return hsLine('wait');
 }
 
 /** 記録・図で使う、提案の短い説明 */
-export function offerText(o: Pick<HsOffer, 'kind' | 'zone' | 'target' | 'share'>, name: (id: CharId) => string): string {
-  return t(`hs.kind.${o.kind}`, { zone: zoneName(o.zone), target: o.target ? name(o.target) : '' }) + (o.share ? t('hs.withShare') : '');
+export function offerText(o: Pick<HsOffer, 'kind' | 'zone' | 'target' | 'share' | 'pay'>, name: (id: CharId) => string): string {
+  return t(`hs.kind.${o.kind}`, { zone: zoneName(o.zone), target: o.target ? name(o.target) : '' }) + (o.share ? t('hs.withShare') : '') + (o.pay ? t('hs.withPay', { n: o.pay }) : '');
 }
 
 export interface HeistTalk {
@@ -80,18 +81,24 @@ export function heistTalk(slot: MatchSlot, ui: MatchUi, hooks: { onOffer?: (o: H
       if (!pick) return;
       target = pick;
     }
+    // 見返り：なし／成功したら 1 点分ける（競技点）／ピースを前払い（所持ピース。返ってこない）
     let share = false;
-    if (SHARE_KINDS.includes(kind)) {
-      const r = await choose<'plain' | 'share' | null>(t('hs.shareTitle'), t('hs.shareNote'), [
+    let pay = 0;
+    const purse = ui.state.actors.hero?.pieces ?? 0;
+    const pays = Array.from({ length: Math.min(HS_DEAL.maxPay, purse) }, (_, i) => i + 1);
+    if (SHARE_KINDS.includes(kind) || pays.length) {
+      const r = await choose<string | null>(t('hs.shareTitle'), t('hs.rewardNote', { n: purse }), [
         { label: t('hs.sendPlain'), value: 'plain', kind: 'primary' },
-        { label: t('hs.sendShare'), value: 'share' },
+        ...(SHARE_KINDS.includes(kind) ? [{ label: t('hs.sendShare'), value: 'share' }] : []),
+        ...pays.map((n) => ({ label: t('hs.sendPay', { n }), value: `pay${n}` })),
         { label: t('common.cancel'), value: null },
       ], { pauses: false, cancel: null });
       if (!r) return;
       share = r === 'share';
+      pay = r.startsWith('pay') ? Number(r.slice(3)) : 0;
     }
     if (!live()) return;
-    const req = { kind, to: npc as CharId, zone, target, share: share || undefined };
+    const req = { kind, to: npc as CharId, zone, target, share: share || undefined, pay: pay || undefined };
     if (!canOffer(st(), 'hero', req)) { api.say(hsLine('again_same')); return; }
     const before = st().offers.length;
     submit({ t: 'offer', ...req });
@@ -123,17 +130,17 @@ export function heistTalk(slot: MatchSlot, ui: MatchUi, hooks: { onOffer?: (o: H
   const answer = async (npc: NpcId, api: HallTalkApi) => {
     for (const o of inbox(npc)) {
       if (!live()) return;
-      api.say(offerLine(o.kind, { zone: o.zone, target: o.target ? nm(o.target) : undefined, share: o.share }));
+      api.say(offerLine(o.kind, { zone: o.zone, target: o.target ? nm(o.target) : undefined, share: o.share, pay: o.pay }));
       const v = view();
       const recent = v.myDecoy.some((x) => x >= v.turn - 2);
       const opts: { label: string; value: { r: 'yes' | 'cond' | 'no'; reason?: string }; kind?: 'primary' }[] = [
-        { label: t('hs.reply.yes'), value: { r: 'yes' }, kind: 'primary' },
+        { label: o.pay ? t('hs.reply.yesPay', { n: o.pay }) : t('hs.reply.yes'), value: { r: 'yes' }, kind: 'primary' },
       ];
-      if (o.kind === 'decoy') opts.push({ label: t('hs.reply.owe'), value: { r: 'yes', reason: 'owe' } });
-      if (!o.share) opts.push({ label: t('hs.reply.cond'), value: { r: 'cond', reason: 'share' } });
+      if (o.kind === 'decoy' && !o.pay) opts.push({ label: t('hs.reply.owe'), value: { r: 'yes', reason: 'owe' } });
+      if (!o.share && !o.pay) opts.push({ label: t('hs.reply.cond'), value: { r: 'cond', reason: 'share' } });
       opts.push({ label: t('hs.reply.no'), value: { r: 'no', reason: 'cost' } });
       if (o.kind === 'decoy' && recent) opts.push({ label: t('hs.reply.noAgain'), value: { r: 'no', reason: 'again' } });
-      const r = await choose(t('hs.answerTitle', { name: nm(npc) }), t('hs.answerNote'), opts, { pauses: false, cancel: { r: 'no' as const, reason: 'cost' } });
+      const r = await choose(t('hs.answerTitle', { name: nm(npc) }), o.pay ? t('hs.answerPayNote', { n: o.pay }) : t('hs.answerNote'), opts, { pauses: false, cancel: { r: 'no' as const, reason: 'cost' } });
       if (!live()) return;
       submit({ t: 'reply', offer: o.id, r: r.r, reason: r.reason });
       const after = st().offers.find((x) => x.id === o.id)!;

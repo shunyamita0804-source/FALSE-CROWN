@@ -4,7 +4,7 @@
  * 手帳には「プレイヤーが知っていること」だけを表示する（NPC の内部値や未発見の情報は出さない）。
  */
 import { announceUnlocks, bothMeters } from './friendui';
-import { usesTiePriority } from '../core/day1proto';
+import { PRIO_INSIDE, usesTiePriority } from '../core/day1proto';
 import { CORE01, EVIDENCE, LETTERS } from '../story/hiddendata';
 import { isPrivateRoom, knockable, roomTitle } from '../world/rooms';
 import { CHANNEL, fullUnlocked, Purchase } from '../app/entitlement';
@@ -763,9 +763,9 @@ export function rulesScreen(matchId: string, opts: { prison: boolean }): Promise
   // 音声付きの説明がある競技は、説明の声が最初に名前を言うので重ねない
   const rulesSaid = !(matchId in VOICED) ? announce('rules') : undefined;
   // アセンブルパズルの優先順位を同点に使う競技は、そのことを説明に出す（クラウン・ゲートは説明の本文に入っている）
-  const prio = !!G.state && matchId !== 'cg' && usesTiePriority(G.state, matchId, opts.prison ? 'prison' : 'main');
+  const prio = !!G.state && !PRIO_INSIDE.includes(matchId) && usesTiePriority(G.state, matchId, opts.prison ? 'prison' : 'main');
   // 優先順位を使わない競技（監獄マッチ・決勝など）は、そのことをルールの画面で伝える。同点は今までの決め方のまま
-  const noPrio = !prio && matchId !== 'cg' && matchId !== 'asm' && !!G.state?.tiePriority?.length;
+  const noPrio = !prio && !PRIO_INSIDE.includes(matchId) && matchId !== 'asm' && !!G.state?.tiePriority?.length;
   const cut = t(opts.prison ? 'rules.prisonCut' : 'rules.mainCut', { n: scheduleFor(G.state?.day ?? 1).prison });
   if (hasGuide(matchId)) return tutorialScreen(matchId, { cutNote: matchId === 'asm' ? t('asm.prioNote') : prio ? `${cut}　${t('rules.tiePrio')}` : noPrio ? `${cut}　${t('rules.noTiePrio')}` : cut, scene: sceneFor(matchId), voiceAfter: rulesSaid });
   const eng = MATCHES[matchId];

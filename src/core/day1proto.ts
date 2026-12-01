@@ -17,6 +17,7 @@ import { NPC_BY_ID } from '../data/characters';
 import { getLang, t } from '../i18n/i18n';
 import { ASM_ENGINE, type AsmState } from '../matches/asm';
 import { CG_DEAL, dealOn, GATES, membersOf, payerOf, type CgState, type Gate } from '../matches/cg';
+import { drawDailyMains } from './lineup';
 import { newSlot } from './runner';
 import { activeDeals, adjustRel, aliveIds, fact, nameOf, publish } from './state';
 import type { GameState, MatchSlot } from './types';
@@ -122,15 +123,24 @@ export function cgPrioritySplits(ranking: CharId[], scores: Partial<Record<CharI
  * 新しい DAY1 にする（本人の指示 2026-11-29「ぜんぶ新しいのにして」）：自己紹介の後にアセンブルパズル、DAY1 のメインはクラウン・ゲート。
  * 「はじめから」の大会だけ。旧セーブ（この印が無い大会）は今までの DAY1（M01）と今までの同点処理のまま。
  */
-export function useNewDay1(s: GameState): GameState {
+export function useNewDay1(s: GameState, opts: { main?: 'cg' | 'hs' } = {}): GameState {
   s.flags.proto = 'day1';
-  if (s.lineup) s.lineup.main[0] = 'cg';
+  if (s.lineup) {
+    // DAY1 のメインはクラウン・ゲートとクラウン・ハイストから抽選（本人の決定 2026-12-01。core/lineup.ts の drawDailyMains）
+    s.lineup.main[0] = 'cg';
+    drawDailyMains(s, [1]);
+    // 開発者メニューで DAY1 のメインを決めて始める時だけ、抽選の結果を上書きする
+    if (opts.main) s.lineup.main[0] = opts.main;
+  }
   return s;
 }
 
+/** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
+export const PRIO_INSIDE = ['cg', 'hs'];
+
 /** その日のメインマッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 export function mainOpts(s: GameState, matchId: string): Record<string, unknown> | undefined {
-  // クラウン・ハイスト（DAY2 試作）：同点・取り合いの優先順位と、開発者メニューで選んだ主人公の陣営（検証用。ふだんは乱数）
+  // クラウン・ハイスト：同点・取り合いの優先順位と、開発者メニューで選んだ主人公の陣営（検証用。ふだんは乱数）
   if (matchId === 'hs') return { priority: [...(s.tiePriority ?? [])], heroSide: s.flags.hsHeroSide, trueAllies: (s.trueAllies ?? []).map((n) => ['hero', n]) };
   return matchId === 'cg' && s.tiePriority?.length ? { priority: [...s.tiePriority] } : undefined;
 }
