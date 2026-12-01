@@ -45,6 +45,11 @@ const SIT_HIP_Y = 90;
 const FG_SPLIT_ABOVE_HIP = 30;
 /** 斜めの着席の絵（sit_diag.png）のコマ：右下・左下・右上・左上 */
 const SIT_DIAG: Partial<Record<Facing, number>> = { SE: 0, SW: 1, NE: 2, NW: 3 };
+/** 斜めに 1 マス進む時の walk_diag@2x / stand_diag@2x の行（コマ）。右下・左下・右上・左上 */
+function diagRow(dx: number, dy: number): number | undefined {
+  if (!dx || !dy) return undefined;
+  return dy > 0 ? (dx > 0 ? 0 : 1) : dx > 0 ? 2 : 3;
+}
 const SEAT_DIR: Record<Facing, Dir> = { N: 'up', S: 'down', E: 'right', W: 'left', NE: 'right', SE: 'right', NW: 'left', SW: 'left' };
 /** 座っている人の名前の札・吹き出しの高さの基準（腰から上へ、セル内の px） */
 const SEAT_HIP_Y = 82;
@@ -70,6 +75,9 @@ interface ActorView {
   idle: number;
   lastX: number;
   lastY: number;
+  /** 斜めに歩いた向き（walk_diag の行：右下 0・左下 1・右上 2・左上 3）と、その時の向き。向きが変わるまで斜めの待機で止まる */
+  diag?: number;
+  diagDir?: Dir;
 }
 
 export type Target = { kind: 'npc'; id: CharId } | { kind: 'inspect'; ins: InspectDef } | { kind: 'door'; door: DoorDef } | { kind: 'sit'; seat: Seat } | { kind: 'stand' } | { kind: 'bed' } | { kind: 'leave' } | null;
@@ -975,7 +983,30 @@ export class FieldScene extends Phaser.Scene {
       const standKey = `stand:${folder}`;
       const walkKey = `char:${folder}`;
       const row = DIR_ROW[pose ? pose.dir : a.pos.dir];
-      if (!walking && this.textures.exists(standKey)) {
+      // 斜めの歩き・待機の絵（walk_diag@2x・stand_diag@2x）がある人：斜めに 1 マス進む間は斜めの歩き、
+      // 止まった後も向きが変わるまでは斜めの待機。縦横に進んだ・向きを変えた（話しかけられた等）ら普通の絵に戻す
+      const dWalkKey = `chard:${folder}`;
+      if (!pose && a.step && this.textures.exists(dWalkKey)) {
+        const d = diagRow(a.step.x - a.pos.x, a.step.y - a.pos.y);
+        v.diag = d;
+        v.diagDir = d === undefined ? undefined : a.pos.dir;
+      }
+      // 縦横だけに押している（壁で進めない時も含む）なら、斜めの待機をやめてその向きの絵にする
+      const iv = a.intentV;
+      const straightPush = !!iv && !(Math.abs(iv.x) > 0.38 && Math.abs(iv.y) > 0.38);
+      if (v.diag !== undefined && (pose || v.diagDir !== a.pos.dir || a.seat || (straightPush && !a.step))) v.diag = undefined;
+      const dStandKey = `standd:${folder}`;
+      if (v.diag !== undefined && walking && this.textures.exists(dWalkKey)) {
+        if (v.sprite.texture.key !== dWalkKey) v.sprite.setTexture(dWalkKey);
+        v.sprite.setFrame(v.diag * 4 + walkFrame(v.dist));
+        v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
+        v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE);
+      } else if (v.diag !== undefined && !walking && this.textures.exists(dStandKey)) {
+        if (v.sprite.texture.key !== dStandKey) v.sprite.setTexture(dStandKey);
+        v.sprite.setFrame(v.diag);
+        v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
+        v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE);
+      } else if (!walking && this.textures.exists(standKey)) {
         if (v.sprite.texture.key !== standKey) v.sprite.setTexture(standKey);
         v.sprite.setFrame(row);
         // 待機画像は歩行画像と基準位置（頭部の中心、足元）や大きさが少し違うものがある。

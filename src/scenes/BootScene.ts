@@ -9,10 +9,11 @@ import { REVIEW_SETS, reviewSet, showReviewBadge } from '../dev/review';
  * - キャラクター静止: `stand:<フォルダ>`（96×128 の 4 コマ。下・上・左・右）
  * - 着席（届いた人だけ）: `sit:<フォルダ>`（96×128 の 4 コマ。正面・後ろ・左・右。腰はマスの (48, 90)）、
  *   斜め `sitd:<フォルダ>`（右下・左下・右上・左上）。無い人は FieldScene が立ち絵で仮に描く
+ * - 斜めの歩き（届いた人だけ）: `chard:<フォルダ>`（4×4、行は 右下・左下・右上・左上）、斜めの待機 `standd:<フォルダ>`（4 コマ、同じ順）
  * どれも 2 倍の解像度（`<名前>@2x.png`、1 コマ 192×256、基準点も 2 倍）を置けば、そちらを使う。
  * UI 用の画像（立ち絵・顔）は DOM 側が URL で直接参照する。
  */
-const SHEET_KEY: Record<string, string> = { walk: 'char', stand: 'stand', sit: 'sit', sit_diag: 'sitd' };
+const SHEET_KEY: Record<string, string> = { walk: 'char', stand: 'stand', sit: 'sit', sit_diag: 'sitd', walk_diag: 'chard', stand_diag: 'standd' };
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -34,7 +35,7 @@ export class BootScene extends Phaser.Scene {
     const swapped = new Set<string>();
     if (review) {
       for (const file of files) {
-        const m = new RegExp(`^review/${review}/([^/]+)/(walk|stand|sit|sit_diag)@2x\\.(png|webp|jpg)$`).exec(file);
+        const m = new RegExp(`^review/${review}/([^/]+)/(walk|stand|sit|sit_diag|walk_diag|stand_diag)@2x\\.(png|webp|jpg)$`).exec(file);
         if (!m || !REVIEW_SETS[review].ids.includes(m[1])) continue;
         swapped.add(`${m[1]}/${m[2]}`);
         this.load.spritesheet(`${SHEET_KEY[m[2]]}:${m[1]}`, `assets/${file}`, { frameWidth: CHAR_W * 2, frameHeight: CHAR_H * 2 });
@@ -43,7 +44,7 @@ export class BootScene extends Phaser.Scene {
     }
     for (const file of files) {
       const path = file.replace(/\.(png|webp|jpg)$/i, '');
-      const m = /^characters\/([^/]+)\/(walk|stand|sit|sit_diag)(@2x)?$/.exec(path);
+      const m = /^characters\/([^/]+)\/(walk|stand|sit|sit_diag|walk_diag|stand_diag)(@2x)?$/.exec(path);
       if (!m) continue;
       if (swapped.has(`${m[1]}/${m[2]}`)) continue;
       const k = m[3] ? 2 : 1;
