@@ -1,6 +1,7 @@
 /**
  * 会話の札の効き目（クラウン・ゲート）：同じ種で、札を使った回と使わなかった回を比べる。
  * 「選んでも何も変わらない札」が無いことの見張り。数は tests/talk_lab.ts の実験で出す。
+ * 時間がかかるので、ふだんの npm test では動かさない。測る時は LAB_N=120 npx vitest run tests/talk_effect.test.ts（LAB_OUT=ファイル で数字を残せる）。
  */
 import { describe, expect, it } from 'vitest';
 import { appendFileSync } from 'node:fs';
@@ -31,7 +32,7 @@ function measure(name: string, g: (seed: number, r: number) => Gate, who: (seed:
 }
 const G3: Gate[] = ['red', 'blue', 'white'];
 
-describe('会話の札の効き目（クラウン・ゲート）', () => {
+describe.skipIf(!process.env.LAB_N)('会話の札の効き目（クラウン・ゲート）', () => {
   it('誘導：2 人で勧めると、狙った人がその門へ行く割合が上がる', () => {
     const r = measure('誘導（b がその門を選ぶ割合）', (seed) => G3[seed % 3], () => 'b', {
       none: () => {},

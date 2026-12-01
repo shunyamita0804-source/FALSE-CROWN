@@ -7,6 +7,7 @@
  * - 終了：チームの結果と、全員の個人点の内訳（共通点・開錠・搬出・回収・分配）。
  * 秘密（他人の次の行動、捕獲の対象、他人同士の相談）は view に無いので出せない。
  */
+import { isCold } from '../../matches/talkcore';
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { applyHeistSocial, hsLine, zoneName } from '../../core/heist_social';
@@ -283,7 +284,7 @@ function resultView(v: HsView, ui: MatchUi): HTMLElement {
   wrap.append(head);
   const evs = h('div', { class: 'hs-evs' }, turnLines(L, ui));
   // 結果の後の一言：自分が関わった話の結果を、関わった人が口にする（守った・破った・外れた・うまくいった）
-  const reacts = hsReactions(v, L.turn, { max: 3, cold: (q) => (NPC_BY_ID[q as NpcId]?.personality.scheming ?? 0) >= 60 });
+  const reacts = hsReactions(v, L.turn, { max: 3, cold: (q) => isCold(NPC_BY_ID[q as NpcId]?.personality ?? { scheming: 0 }) });
   const said = reacts.length ? h('div', { class: 'hs-reacts' }, reacts.map((r) => h('div', { class: 'hs-react' }, face(r.who), h('span', null, `「${hsLine(r.key, { zone: r.zone ? zoneName(r.zone) : '', about: r.about ? nameOf(ui, r.about) : '' })}」`)))) : null;
   const mine = v.offers.filter((o) => o.turn === L.turn && o.kept !== undefined && (o.reply === 'yes' || o.condReply === 'yes'));
   const kept = mine.length ? (h('div', { class: 'hs-kept' }, mine.map((o) => h('div', { class: 'small' }, face(o.to), ' ', offerText(o, (id) => nameOf(ui, id)), ' — ', h('b', { class: o.kept ? 'ok' : o.kept === false ? 'ng' : 'dim' }, o.kept ? t('hs.st.kept') : o.kept === false ? t('hs.st.broken') : t('hs.st.unknown')))))) : null;

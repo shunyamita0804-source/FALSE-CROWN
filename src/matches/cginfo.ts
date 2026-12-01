@@ -9,6 +9,7 @@
  */
 import type { CharId } from '../data/characters';
 import { dealOn, payerOf, type CgOffer, type CgView, type Gate } from './cg';
+import { pickReactions } from './talkcore';
 
 /** warn＝「［誰］の言うことは当てにならない」と聞いた、plot＝第三者を狙う相談（2 人で誘導・組まないで） */
 export type InfoKind = 'promise' | 'request' | 'plan' | 'rumor' | 'advice' | 'warn' | 'plot';
@@ -281,9 +282,5 @@ export function cgReactions(v: CgView, round: number, opts: { max?: number; cold
   for (const hd of v.heard) if (hd.round === round && hd.kind === 'said' && hd.matched === false) add(5, { who: hd.from, key: opts.cold?.(hd.from) ? 'r_mybreak_cold' : 'r_changed', gate: res.picks[hd.from] });
   // ほかは、話した人の自分の結果
   for (const hd of v.heard) if (hd.round === round) add(1, { who: hd.from, key: res.over[res.picks[hd.from]] ? 'r_over' : res.picks[hd.from] === 'white' ? 'r_white' : 'r_gain' });
-  out.sort((a, b) => b.w - a.w);
-  const seen = new Set<CharId>();
-  const pick: CgReaction[] = [];
-  for (const r of out) { if (seen.has(r.who)) continue; seen.add(r.who); pick.push({ who: r.who, key: r.key, gate: r.gate, about: r.about }); if (pick.length >= (opts.max ?? 3)) break; }
-  return pick;
+  return pickReactions(out, me, { max: opts.max });
 }

@@ -5,6 +5,7 @@
  * - 公開：全員の顔が各門へ動き、人数と定員、得点が出る。続けて累計の順位。
  * - 終了：最終順位（同点は優先順位の印）。
  */
+import { isCold } from '../../matches/talkcore';
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { announce } from '../../audio/announce';
@@ -148,7 +149,7 @@ function revealView(v: CgView, ui: MatchUi, L: Local): HTMLElement {
     const s = G.state!;
     applyGateSocial(s, ui.slot.state as CgState);
     // 公開の後の一言：主人公が関わった話の結果（約束・ばれた嘘・誘導・勧め）を、重い順に 3 人まで（matches/cginfo.ts）
-    const lines: Child[] = cgReactions(v, round, { max: 3, cold: (q) => (NPC_BY_ID[q as NpcId]?.personality.scheming ?? 0) >= 60 }).map((r) =>
+    const lines: Child[] = cgReactions(v, round, { max: 3, cold: (q) => isCold(NPC_BY_ID[q as NpcId]?.personality ?? { scheming: 0 }) }).map((r) =>
       h('div', { class: 'cg-react' }, face(r.who), h('span', null, `「${gateLine(r.who, r.key, { gate: r.gate ? gateName(r.gate) : '', name: r.about ? ui.name(r.about) : '' }, round)}」`)));
     after.append(h('div', { class: 'cg-after-row' }, h('div', { class: 'cg-reacts' }, lines, promiseDiagram(v, ui, round)), standings({ ...v }, ui, res.gain)));
     L.revealDone = true;

@@ -21,6 +21,7 @@ import CONF from '../data/heist_proto.json';
 import { t } from '../i18n/i18n';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
 import { betrayChance } from './cg';
+import { pickReactions, wordWeight } from './talkcore';
 import type { GameState } from '../core/types';
 import { transfer } from '../core/state';
 
@@ -789,7 +790,7 @@ function utilities(v: HsView, ctx: AiCtx): { a: HsAct; u: number }[] {
   }
   // 口にした行き先（自分から伝えた・聞かれて本心で答えた）：言った通りに動きたい気持ち（道徳・忠誠の高い人ほど。
   // 迷い直して別の所へ行くと、聞いた仲間の読みが外れる。嘘で答えた時は、この気持ちは無い）
-  const word = HS_TALK.word * (0.4 + (ctx.personality.morality + ctx.personality.loyalty) / 250);
+  const word = wordWeight(HS_TALK.word, ctx.personality);
   for (const o of v.offers) {
     if (o.turn !== v.turn) continue;
     const z = o.kind === 'tellPlan' && o.from === me ? o.zone : o.kind === 'askPlan' && o.to === me && o.reply === 'yes' && o.keep ? (o.answer as Zone) : undefined;
@@ -1656,11 +1657,7 @@ export function hsReactions(v: HsView, turn: number, opts: { max?: number; cold?
     else if (o.kind === 'target') add(6, { who: doer, key: o.target && caught(o.target) ? 'r_target_ok' : 'r_target_miss', about: o.target });
     else add(5, { who: doer, key: 'r_kept', zone: o.zone });
   }
-  out.sort((a, b) => b.w - a.w);
-  const seen = new Set<CharId>();
-  const pick: HsReaction[] = [];
-  for (const r of out) { if (seen.has(r.who)) continue; seen.add(r.who); pick.push({ who: r.who, key: r.key, zone: r.zone, about: r.about }); if (pick.length >= (opts.max ?? 3)) break; }
-  return pick;
+  return pickReactions(out, me, { max: opts.max });
 }
 
 /** 主人公の自動操作の手（開発版の自動確認用）：NPC と同じ考え方で行動を選ぶ */
