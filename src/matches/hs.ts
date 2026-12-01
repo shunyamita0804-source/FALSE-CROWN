@@ -23,6 +23,7 @@ import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
 import { betrayChance } from './cg';
 import type { GameState } from '../core/types';
 import { transfer } from '../core/state';
+import { catchLie, mannerDelta, noteManner, noteTj, pickManner, settleTalkJudge, type Manner, type TjHolder } from '../core/talkjudge';
 
 export type Zone = 'XW' | 'XE' | 'W' | 'E' | 'C' | 'VW' | 'VC' | 'VE';
 export type Vault = 'VW' | 'VC' | 'VE';
@@ -110,9 +111,12 @@ export interface HsOfferReq {
   /** tellSeen：運んでいた／いなかった */ seen?: 'carry' | 'empty';
   /** 会議室で、その場の全員の前で言った（証人）。成り立った約束を破ると、証人からの信頼も下がる */ room?: CharId[];
   /** 2 人で第三者に囮を頼む時の、言い出した人（decoyAbout に乗った人が出す囮の話に付く） */ backer?: CharId;
+  /** 頼む・組む の札の口調（無ければ対等。core/talkjudge.ts） */ manner?: Manner;
 }
 
 export interface HsOffer extends HsOfferReq {
+  /** tellPlan・tellSeen：伝えた中身が嘘（主人公の画面には出さない。NPC は catchLie を通してだけ見る） */
+  lie?: boolean;
   id: number;
   turn: number;
   from: CharId;
@@ -180,7 +184,7 @@ export interface HsTurnLog {
 
 export interface HsEvent { kind: 'kept' | 'broken' | 'shareKept' | 'shareBroken' | 'refused' | 'lied'; a: CharId; b: CharId; turn: number; /** ピースを受け取った約束 */ paid?: number; /** 会議室の証人（破った時、証人からの信頼も半分の重さで下がる） */ wit?: CharId[] }
 
-export interface HsState {
+export interface HsState extends TjHolder {
   players: CharId[];
   side: Record<string, Side>;
   turn: number;
@@ -370,6 +374,10 @@ function newOffer(s: HsState, from: CharId, r: HsOfferReq, delivered: boolean): 
   if (r.seen) o.seen = r.seen;
   if (r.room?.length) o.room = r.room.filter((x) => x !== from && x !== r.to);
   if (r.backer) o.backer = r.backer;
+  if (r.manner && r.manner !== 'equal' && !INFO_KINDS.includes(r.kind)) o.manner = r.manner;
+  // 嘘か：次の行き先は、その時に決めている手と比べる。運んでいた／いなかったは、同じ区域で見ていた時だけ本当が分かる
+  if (r.kind === 'tellPlan' && r.zone) { const a = s.act[from]; if (a) { const z = a.k === 'move' ? a.to : s.pos[from]; if (z !== r.zone) o.lie = true; } }
+  if (r.kind === 'tellSeen' && r.about && s.pos[from] === s.pos[r.about] && (s.carry[r.about] ? 'carry' : 'empty') !== r.seen) o.lie = true;
   s.offers.push(o);
   return o;
 }
@@ -848,7 +856,7 @@ function costOf(v: HsView, ctx: AiCtx, o: HsOffer): number {
 }
 
 /** 届いた提案への返事 */
-export interface HsReplyOut { r: HsReply; reason?: string; keep?: boolean; answer?: Zone | Seen; alt?: HsOffer['alt'] }
+export interface HsReplyOut { r: HsReply; reason?: string; keep?: boolean; answer?: Zone | Seen; alt?: HsOffer['alt']; caught?: boolean }
 function replyTo(v: HsView, ctx: AiCtx, o: HsOffer): HsReplyOut {
   const me = v.self as CharId;
   const P = ctx.personality;
@@ -875,6 +883,8 @@ function replyTo(v: HsView, ctx: AiCtx, o: HsOffer): HsReplyOut {
   if (!ally && (v.contact?.[o.from] ?? 0) > 0) w -= HS_TALK.contactCut;
   // 押し返された（元の案のまま、もう一度頼まれた）：相手を立てる人は乗りやすく、我の強い人はむっとする
   if (o.push) w += (P.followership - P.dominance) / 250 + rel.like / 300;
+  // 口調（設計メモ 2.3）
+  w += mannerDelta(ctx, o.manner, o.from);
   const score = w - cost * 0.6 + ctx.rng.gauss(0, 0.2);
   if (score > 0.25) {
     // 有料の話は、受けた時に一度だけ守るか決める（裏切る率はクラウン・ゲートの門の依頼と同じ決まり。真同盟は 0）
@@ -977,12 +987,15 @@ function replyTalk(v: HsView, ctx: AiCtx, o: HsOffer): HsReplyOut {
     }
     case 'tellSeen': {
       const q = o.about as CharId;
-      // 自分の目で見ていれば、それと合うかで決める
-      if (v.pos[me] === v.pos[q]) return v.carry[q] === null ? (o.seen === 'empty' ? { r: 'yes' } : { r: 'no', reason: 'doubt' }) : (o.seen === 'carry' ? { r: 'yes' } : { r: 'no', reason: 'doubt' });
+      // 自分の目で見ていれば、それと合うかで決める（嘘なら必ず見抜く）
+      if (v.pos[me] === v.pos[q]) { const ok = v.carry[q] === null ? o.seen === 'empty' : o.seen === 'carry'; return ok ? { r: 'yes' } : { r: 'no', reason: 'doubt', caught: !!o.lie }; }
+      // 嘘：疑い深さ・前に見抜かれた回数・関係から見抜くことがある（上限 50%、core/talkjudge.ts）
+      if (catchLie(ctx, o.from, o.lie)) return { r: 'no', reason: 'doubt', caught: true };
       const p = 0.5 + (rel.trust - 50) / 120 + (ally ? 0.4 : 0) - contact - skill(ctx.stats.observation) * 0.1;
       return ctx.rng.next() < p ? { r: 'yes' } : { r: 'no', reason: 'doubt' };
     }
     case 'tellPlan': {
+      if (catchLie(ctx, o.from, o.lie)) return { r: 'no', reason: 'doubt', caught: true };
       const p = 0.55 + (rel.trust - 50) / 120 + (ally ? 0.4 : 0) - contact;
       return ctx.rng.next() < p ? { r: 'yes' } : { r: 'no', reason: 'doubt' };
     }
@@ -1111,7 +1124,8 @@ function proposals(v: HsView, ctx: AiCtx, a: HsAct): HsOfferReq[] {
     if (!['decoy', 'hold', 'other', 'target'].includes(r.kind) || r.share || ctx.pieces < 1) continue;
     if (HS_DEAL.maxPay > 0 && ctx.rng.next() < HS_DEAL.npcPay * (0.5 + P.ambition / 100) * (1.2 - P.greed / 100)) r.pay = Math.min(ctx.pieces, P.greed < 45 && ctx.pieces >= 4 ? 2 : 1);
   }
-  return out;
+  // 頼む・組む の札には、話し手の性格で口調を付ける
+  return out.map((r) => (INFO_KINDS.includes(r.kind) ? r : { ...r, manner: pickManner(ctx) }));
 }
 
 function proposals0(v: HsView, ctx: AiCtx, a: HsAct): HsOfferReq[] {
@@ -1194,7 +1208,7 @@ export type HsMove =
   | { t: 'final'; a: HsAct }
   | ({ t: 'offer' } & HsOfferReq)
   | { t: 'deliver'; offer: number }
-  | { t: 'reply'; offer: number; r: 'yes' | 'cond' | 'no' | 'alt'; reason?: string; /** NPC が有料の話を受けた時の本心（view には本人にしか出ない） */ keep?: boolean;
+  | { t: 'reply'; offer: number; r: 'yes' | 'cond' | 'no' | 'alt'; reason?: string; /** NPC が有料の話を受けた時の本心（view には本人にしか出ない） */ keep?: boolean; /** 嘘を見抜いた（core/talkjudge.ts） */ caught?: boolean;
     /** 聞く札の答え */ answer?: Zone | Seen; /** 対案 */ alt?: HsOffer['alt'] }
   | { t: 'cond'; offer: number; yes: boolean }
   /** 対案への答え：乗る／乗らない（push は元の案のまま押し返す。1 つの話に 1 回） */
@@ -1251,7 +1265,7 @@ export function viewOf(s: HsState, p: CharId | 'spectator'): HsView {
     ready: me ? !!s.ready[me] : true,
     readyCount: s.players.filter((x) => s.ready[x]).length,
     live: !!s.live,
-    offers: s.offers.filter(mineOffer).map((o) => { const c = { ...o }; if (o.to !== me) delete c.keep; return c; }),
+    offers: s.offers.filter(mineOffer).map((o) => { const c = { ...o }; if (o.to !== me) delete c.keep; if (me === 'hero' && o.from !== 'hero') delete c.lie; return c; }),
     shares: me ? s.shares.filter((x) => x.giver === me || x.taker === me).map((x) => ({ ...x })) : [],
     decide: me ? pendingShares(s, me) : [],
     myDecoy: me ? [...(s.decoyTurns[me] ?? [])] : [],
@@ -1300,6 +1314,7 @@ function talkView(s: HsState, me: CharId | null): Pick<HsView, 'known' | 'plans'
  * 払う人の所持が足りなければ成立させない（借金にしない）。
  */
 export function settleHs(game: GameState, s: HsState): void {
+  settleTalkJudge(game, s);
   for (const o of s.offers) {
     if (!o.pay || o.paid || o.void) continue;
     if (!(o.reply === 'yes' || (o.reply === 'cond' && o.condReply === 'yes'))) continue;
@@ -1503,6 +1518,8 @@ export const HS: MatchEngine<HsState, HsMove, HsView> = {
         if (m.r === 'yes' && o.share) o.shareId = makeShare(s, o.from, o.to, o.id);
         if (m.r === 'yes' && m.reason === 'owe') s.owe.push({ from: o.from, to: o.to, turn: s.turn });
         if (m.r === 'no' && m.reason === 'again') s.events.push({ kind: 'refused', a: p, b: o.from, turn: s.turn });
+        if (m.caught && o.lie && m.r === 'no') noteTj(s, { kind: 'caught', a: o.from, b: p });
+        if (!INFO_KINDS.includes(o.kind) && m.r !== 'alt') noteManner(s, o.manner, o.from, p, m.r === 'yes');
         if (m.answer !== undefined) o.answer = m.answer;
         if (m.r === 'alt') { o.alt = { ...m.alt }; o.altReply = 'pending'; }
         // 2 人で第三者に囮を頼む：乗った NPC は、その人に囮を頼みに行く（主人公が乗った時は、自分で頼みに行く）
@@ -1561,7 +1578,7 @@ export const HS: MatchEngine<HsState, HsMove, HsView> = {
     const inb = v.offers.find((o) => o.turn === v.turn && o.to === me && o.reply === 'pending' && o.delivered);
     if (inb) {
       const r = replyTo(v, ctx, inb);
-      const mv: HsMove = { t: 'reply', offer: inb.id, r: r.r as 'yes' | 'cond' | 'no' | 'alt', reason: r.reason, keep: r.keep };
+      const mv: HsMove = { t: 'reply', offer: inb.id, r: r.r as 'yes' | 'cond' | 'no' | 'alt', reason: r.reason, keep: r.keep, ...(r.caught ? { caught: true } : {}) };
       if (r.answer !== undefined) mv.answer = r.answer;
       if (r.alt) mv.alt = r.alt;
       return mv;

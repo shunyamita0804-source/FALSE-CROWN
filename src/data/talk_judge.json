@@ -1,0 +1,16 @@
+{
+  "note": "全競技共通の会話の判定（設計メモ 2026-12-01 の 2.3 口調・2.4 嘘と見抜き、④）。src/core/talkjudge.ts",
+  "lie": {
+    "base": 0.1, "suspicion": 0.18, "sharp": 0.1, "perCaught": 0.07, "caughtMax": 3, "wary": 0.1,
+    "trustCut": 0.15, "friendCut": 0.08, "cap": 0.5, "floor": 0.03,
+    "relCaught": { "trust": -6, "wary": 3 }
+  },
+  "manner": {
+    "polite": { "warmth": 0.25, "shallow": 0.08, "rational": 0.08 },
+    "push": { "follow": 0.3, "behind": 0.2, "pride": 0.4, "base": -0.05 },
+    "owedMax": 0.2, "owedDiv": 150,
+    "relPolite": { "debt": 8 },
+    "relPush": { "like": -3 },
+    "npcPolite": 0.6, "npcPush": 0.6
+  }
+}

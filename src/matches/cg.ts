@@ -18,6 +18,7 @@ import type { CharId } from '../data/characters';
 import type { Rng } from '../core/rng';
 import PROTO from '../data/day1_proto.json';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
+import { catchLie, mannerDelta, noteManner, noteTj, pickManner, settleTalkJudge, type Manner, type TjHolder } from '../core/talkjudge';
 import { t } from '../i18n/i18n';
 import { matchSkill } from '../data/abilities';
 import { transfer } from '../core/state';
@@ -88,9 +89,13 @@ export interface CgOffer {
   about?: CharId;
   /** propose：相手の別案を押し返した提案（1 つの話に 1 回まで） */
   push?: boolean;
+  /** 頼む・組む の札の口調（無ければ対等。core/talkjudge.ts） */
+  manner?: Manner;
+  /** tell（自分のこと）：言った門が、その時の自分の選択と違う（主人公の画面には出さない。NPC は catchLie を通してだけ見る） */
+  lie?: boolean;
 }
 
-export type CgReq =
+export type CgReq = (
   | { kind: 'ask'; to: CharId }
   | { kind: 'propose'; to: CharId[]; terms: Record<string, Gate>; push?: boolean }
   | { kind: 'suggest'; to: CharId; gate: Gate }
@@ -100,7 +105,8 @@ export type CgReq =
   | { kind: 'tell'; to: CharId; about: CharId; gate: Gate }
   | { kind: 'warn'; to: CharId; about: CharId }
   | { kind: 'steer'; to: CharId; about: CharId; gate: Gate }
-  | { kind: 'shun'; to: CharId; about: CharId };
+  | { kind: 'shun'; to: CharId; about: CharId }
+) & { manner?: Manner };
 
 export type CgMove =
   | { t: 'ready' }
@@ -114,7 +120,7 @@ export type CgMove =
   | { t: 'deliver'; offer: number }
   /** 管理人の窓口で混み具合の目安を買う（1 ラウンド 1 回）。left は締切までの残り（記録用、ミリ秒）。skip は行くのをやめた印（NPC。買わない） */
   | { t: 'desk'; left?: number; skip?: boolean }
-  | { t: 'reply'; offer: number; yes: boolean; tone?: string; answer?: Gate | null | 'secret'; counter?: Record<string, Gate>; price?: number; keep?: boolean; rumor?: { about: CharId; gate: Gate } };
+  | { t: 'reply'; offer: number; yes: boolean; tone?: string; answer?: Gate | null | 'secret'; counter?: Record<string, Gate>; price?: number; keep?: boolean; rumor?: { about: CharId; gate: Gate }; caught?: boolean };
 
 export interface CgRoundResult {
   picks: Record<string, Gate>;
@@ -125,7 +131,7 @@ export interface CgRoundResult {
   auto: CharId[];
 }
 
-export interface CgState {
+export interface CgState extends TjHolder {
   players: CharId[];
   round: number;
   phase: 'brief' | 'talk' | 'reveal' | 'done';
@@ -288,6 +294,9 @@ export function canOffer(s: CgState, from: CharId, r: CgReq): boolean {
   return true;
 }
 
+/** 口調を付けられる札（頼む・組む） */
+const MANNER_KINDS = new Set<CgOffer['kind']>(['propose', 'request', 'steer', 'shun']);
+
 function place(s: CgState, from: CharId, r: CgReq, delivered: boolean): CgOffer {
   const to = r.kind === 'propose' ? [...r.to] : [r.to];
   const o: CgOffer = {
@@ -301,6 +310,8 @@ function place(s: CgState, from: CharId, r: CgReq, delivered: boolean): CgOffer 
     ...(r.kind === 'request' ? { doer: r.doer, pieces: r.pieces } : {}),
     ...('about' in r ? { about: r.about } : {}),
     ...(r.kind === 'propose' && r.push ? { push: true } : {}),
+    ...(r.manner && r.manner !== 'equal' && MANNER_KINDS.has(r.kind) ? { manner: r.manner } : {}),
+    ...(r.kind === 'tell' && r.about === from && s.pick[from] && s.pick[from] !== r.gate ? { lie: true } : {}),
     delivered,
     replies: Object.fromEntries(to.map((x) => [x, 'pending' as Reply])),
     tone: {},
@@ -659,7 +670,7 @@ function answerPropose(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone:
   // 腕を認めている相手の案は、少し割に合わなくても乗りやすい（尊敬）
   // 友好度の効きは情の深さで、尊敬の効きは合理性・尊敬されたい気持ちで変わる。疑い深い人は信頼の効きが小さい
   const tol = 0.25 + Math.max(0, ((ctx.friendship?.(o.from) ?? 40) - 40) / 100) * pct(P.warmth) * 2 + ((ctx.respect?.(o.from) ?? 40) - 40) / 150 * (0.5 + pct(P.rational) * 0.7 + pct(P.pride) * 0.3)
-    + Math.max(0, r.like) / 120 + (r.trust - 40) / 160 * (1.3 - pct(P.suspicion) * 0.6) + P.loyalty / 300 + (ctx.allies.includes(o.from) ? 0.5 : 0) + (ctx.pledged?.includes(o.from) ? 0.3 : 0) + (P.followership - 50) / 150;
+    + Math.max(0, r.like) / 120 + (r.trust - 40) / 160 * (1.3 - pct(P.suspicion) * 0.6) + P.loyalty / 300 + (ctx.allies.includes(o.from) ? 0.5 : 0) + (ctx.pledged?.includes(o.from) ? 0.3 : 0) + (P.followership - 50) / 150 + mdOf(v, ctx, o);
   // 押し返された：従う傾向・情の深い人ほど飲み、プライドの高い人ほど突っぱねる（別案はもう出さない）
   if (o.push) {
     const give = CG_TALK.pushTol * (0.5 + (P.followership - 50) / 100 + (P.warmth - 50) / 200 - (P.pride - 50) / 100);
@@ -681,6 +692,12 @@ function answerPropose(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone:
     }
   }
   return { yes: false, tone: loss > 1.5 ? 'propose_loss' : 'propose_no' };
+}
+
+/** 口調の効き（設計メモ 2.3）。下位ほど「強く押す」が効く */
+function mdOf(v: CgView, ctx: AiCtx, o: CgOffer): number {
+  const rank = v.rows.find((x) => x.id === v.self)?.rank ?? 1;
+  return mannerDelta(ctx, o.manner, o.from, Math.max(0, (rank - 1) / Math.max(1, v.players.length - 1) - 0.4) / 0.6);
 }
 
 /** 有料の依頼を受けた時、裏切ると決める確率（真同盟の相手からなら 0） */
@@ -725,7 +742,7 @@ function answerRequest(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone:
   // 先に承諾した約束と食い違う門なら、その分だけ重い
   if (v.promises.some((pr) => pr.round === v.round && me in pr.terms && (pr.from === me || pr.replies[me] === 'yes') && pr.terms[me] !== o.gate)) loss += 0.8;
   const P = ctx.personality;
-  const tol = CG_DEAL.freeTol + Math.max(0, ((ctx.friendship?.(other) ?? 40) - 40) / 100) * pct(P.warmth) * 2 + ((ctx.respect?.(other) ?? 40) - 40) / 200 * (0.5 + pct(P.rational) + pct(P.pride) * 0.3) + Math.max(0, r.like) / 150 + (r.trust - 40) / 200 + (ctx.allies.includes(other) ? 0.4 : 0) + (sworn ? 2 : 0);
+  const tol = CG_DEAL.freeTol + Math.max(0, ((ctx.friendship?.(other) ?? 40) - 40) / 100) * pct(P.warmth) * 2 + ((ctx.respect?.(other) ?? 40) - 40) / 200 * (0.5 + pct(P.rational) + pct(P.pride) * 0.3) + Math.max(0, r.like) / 150 + (r.trust - 40) / 200 + (ctx.allies.includes(other) ? 0.4 : 0) + (sworn ? 2 : 0) + mdOf(v, ctx, o);
   const need = loss - tol;
   const w = worthOf(ctx);
   const n = o.pieces ?? 0;
@@ -793,8 +810,10 @@ function answerAbout(v: CgView, ctx: AiCtx, q: CharId, x: CharId): { answer: Gat
 }
 
 /** 伝えられた話（「私は赤」「x は赤らしい」）を信じるか。自分で直接聞いたことと食い違えば必ず疑う */
-function answerTell(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone: string } {
+function answerTell(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone: string; caught?: boolean } {
   const x = o.about!;
+  // 自分の門についての嘘：疑い深さ・前に見抜かれた回数・関係から見抜くことがある（上限 50%、core/talkjudge.ts）
+  if (x === o.from && catchLie(ctx, o.from, o.lie)) return { yes: false, tone: 'tell_doubt', caught: true };
   if (ctx.trueAllies?.includes(o.from)) return { yes: true, tone: 'tell_ok' };
   if (x !== o.from) {
     const direct = v.heard.filter((h) => h.round === v.round && h.from === x && (h.kind === 'said' || h.kind === 'terms') && h.gate && h.gate !== 'secret');
@@ -828,7 +847,7 @@ function answerSteer(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone: s
   const mine = judge(v, ctx, undefined, false).best;
   // 自分が行く門へ人を呼び込む話には乗らない（自分の門があふれる）
   if (o.gate === mine && mine !== 'white') return { yes: false, tone: 'steer_mine' };
-  const score = 0.1 + (rival(v, me, x) ? 0.35 : 0) + (rx.wary + Math.max(0, rx.hostility)) / 150 + pct(P.scheming) * 0.5
+  const score = mdOf(v, ctx, o) + 0.1 + (rival(v, me, x) ? 0.35 : 0) + (rx.wary + Math.max(0, rx.hostility)) / 150 + pct(P.scheming) * 0.5
     + Math.max(0, r.like) / 120 + (r.trust - 40) / 160 + (ctx.allies.includes(o.from) ? 0.3 : 0) + (sworn ? 2 : 0)
     - pct(P.honesty) * 0.35 - pct(P.warmth) * Math.max(0, rx.like) / 100;
   return score > 0.35 ? { yes: true, tone: 'steer_yes' } : { yes: false, tone: 'steer_no' };
@@ -846,7 +865,7 @@ function answerShun(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone: st
   // もう x と約束している
   if (v.promises.some((pr) => pr.round === v.round && me in pr.terms && x in pr.terms && (pr.from === me || pr.replies[me] === 'yes') && (pr.from === x || pr.replies[x] === 'yes'))) return { yes: false, tone: 'shun_no' };
   if (!sworn && (r.hostility >= 40 || r.wary >= 65)) return { yes: false, tone: 'propose_wary' };
-  const score = 0.15 + Math.max(0, r.like) / 120 + (r.trust - 40) / 160 + (ctx.allies.includes(o.from) ? 0.3 : 0) + (sworn ? 2 : 0)
+  const score = mdOf(v, ctx, o) + 0.15 + Math.max(0, r.like) / 120 + (r.trust - 40) / 160 + (ctx.allies.includes(o.from) ? 0.3 : 0) + (sworn ? 2 : 0)
     + (rx.wary + Math.max(0, rx.hostility)) / 150 + (rival(v, me, x) ? 0.1 : 0) + pct(P.followership) * 0.2 - pct(P.independence) * 0.2;
   return score > 0.35 ? { yes: true, tone: 'shun_yes' } : { yes: false, tone: 'shun_no' };
 }
@@ -946,7 +965,8 @@ function planOf(v: CgView, ctx: AiCtx): { gate: Gate; req: CgReq[] } {
   // 組まないで：警戒している順位の近い人と、親しい人を組ませない（支配欲の強い人ほど）
   const foe = rivals2.find((q) => ctx.relation(q).wary >= 30 || ctx.relation(q).hostility > 10);
   if (friend && foe && ctx.rng.chance(T.npcShun * (0.4 + pct(P.dominance)))) req.push({ kind: 'shun', to: friend, about: foe });
-  return { gate: j.best, req };
+  // 頼む・組む の札には、話し手の性格で口調を付ける
+  return { gate: j.best, req: req.map((x) => (MANNER_KINDS.has(x.kind) ? { ...x, manner: pickManner(ctx) } : x)) };
 }
 
 function cgAi(v: CgView, ctx: AiCtx): CgMove {
@@ -958,7 +978,7 @@ function cgAi(v: CgView, ctx: AiCtx): CgMove {
     if (o.kind === 'request') { const a = answerRequest(v, ctx, o); return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone, ...(a.price ? { price: a.price } : {}), ...(a.keep !== undefined ? { keep: a.keep } : {}) }; }
     if (o.kind === 'propose') { const a = answerPropose(v, ctx, o); return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone, counter: a.counter }; }
     if (o.kind === 'askAbout') { const a = answerAbout(v, ctx, o.from, o.about!); return { t: 'reply', offer: o.id, yes: a.answer !== 'secret', tone: a.tone, answer: a.answer }; }
-    if (o.kind === 'tell') { const a = answerTell(v, ctx, o); return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone }; }
+    if (o.kind === 'tell') { const a = answerTell(v, ctx, o); return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone, ...(a.caught ? { caught: true } : {}) }; }
     if (o.kind === 'warn') { const a = answerWarn(v, ctx, o); return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone }; }
     if (o.kind === 'steer') { const a = answerSteer(v, ctx, o); return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone }; }
     if (o.kind === 'shun') { const a = answerShun(v, ctx, o); return { t: 'reply', offer: o.id, yes: a.yes, tone: a.tone }; }
@@ -1046,7 +1066,7 @@ function viewOf(s: CgState, p: CharId | 'spectator'): CgView {
     totals: { ...s.totals },
     rows: rowsOf(s),
     history: s.history.map((h) => ({ picks: { ...h.picks }, counts: { ...h.counts }, over: { ...h.over }, gain: { ...h.gain }, auto: [...h.auto] })),
-    inbox: me ? s.offers.filter((o) => o.round === s.round && o.delivered && o.to.includes(me) && o.replies[me] === 'pending').map((o) => structuredClone(o)) : [],
+    inbox: me ? s.offers.filter((o) => o.round === s.round && o.delivered && o.to.includes(me) && o.replies[me] === 'pending').map((o) => { const c = structuredClone(o); if (me === 'hero') delete c.lie; return c; }) : [],
     sent: me ? s.offers.filter((o) => o.round === s.round && o.from === me).map((o) => structuredClone(o)) : [],
     promises,
     heard,
@@ -1206,6 +1226,8 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
         const o = s.offers.find((x) => x.id === m.offer)!;
         o.replies[p] = m.yes ? 'yes' : 'no';
         o.tone[p] = m.tone ?? (m.yes ? 'yes' : 'no');
+        if (m.caught && o.lie && !m.yes) noteTj(s, { kind: 'caught', a: o.from, b: p });
+        if (MANNER_KINDS.has(o.kind)) noteManner(s, o.manner, o.from, p, m.yes);
         if (o.kind === 'ask' || o.kind === 'askAbout') o.answer = m.answer === undefined ? null : m.answer;
         if (o.kind === 'ask' && m.rumor) o.rumor = { ...m.rumor };
         if (o.kind === 'request') {
@@ -1262,6 +1284,7 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
  * 払う人の所持が足りなければ成立させない（借金にしない）。
  */
 export function settleCg(game: GameState, s: CgState): void {
+  settleTalkJudge(game, s);
   // 管理人の窓口：目安の代金は管理人（host）へ。個人どうしではない
   for (const [key, rec] of Object.entries(s.desk ?? {})) {
     if (rec.paid || rec.void || rec.skip) continue;

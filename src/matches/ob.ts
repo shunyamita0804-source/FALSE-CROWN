@@ -25,6 +25,7 @@ import { noteCoop } from '../core/aftermath';
 import type { GameState } from '../core/types';
 import { honorOf, principled } from './cg';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
+import { catchLie, mannerDelta, noteManner, noteTj, pickManner, settleTalkJudge, type Manner, type TjHolder } from '../core/talkjudge';
 
 export type Area = 'park' | 'cinema' | 'market' | 'station';
 export const AREAS = CONF.areas as Area[];
@@ -71,6 +72,8 @@ export interface ObReq {
   claim?: { status?: Status; role?: Role };
   /** 第三者の札：誰についての話か */
   about?: CharId;
+  /** 頼む・組む の札の口調（無ければ対等。core/talkjudge.ts） */
+  manner?: Manner;
 }
 
 export type Answer = Status | Role | Area | 'safe' | 'secret' | 'vague' | 'notHealer' | 'unknown' | CharId;
@@ -87,6 +90,8 @@ export interface ObOffer extends ObReq {
   answer?: Answer;
   /** 断った・答えた言い方（台詞の種類） */
   tone?: string;
+  /** tell：口で伝えた中身が嘘（主人公の画面には出さない。NPC は catchLie を通してだけ見る） */
+  lie?: boolean;
 }
 
 /** 記録（手帳）：出所と時点を分ける。said＝本人の発言、seen＝端末で確認、heard＝伝聞、alarm＝管理人の感染警報 */
@@ -102,6 +107,8 @@ export interface ObNote {
   /** alarm：どの施設の、どのラウンドの話か */
   area?: Area;
   of?: number;
+  /** 聞いた人が嘘と見抜いた発言（読みには使わない） */
+  doubted?: boolean;
 }
 
 /** 管理人の窓口の記録（本人だけ）。alarm は前のラウンドのその施設に開始時の感染者がいたか。guard はそのラウンドの防護具 */
@@ -143,7 +150,7 @@ export interface ObPrivate {
   supportLanded?: boolean;
 }
 
-export interface ObState {
+export interface ObState extends TjHolder {
   players: CharId[];
   round: number;
   phase: 'brief' | 'talk' | 'reveal' | 'done';
@@ -253,10 +260,16 @@ export function canOffer(s: ObState, from: CharId, r: ObReq): boolean {
 function place(s: ObState, from: CharId, r: ObReq, delivered: boolean): ObOffer {
   const o: ObOffer = { id: s.nextId++, round: s.round, from, kind: r.kind, to: r.to, area: r.area, claim: r.claim ? { ...r.claim } : undefined, delivered, reply: 'pending' };
   if (r.about) o.about = r.about;
+  if (r.manner && r.manner !== 'equal') o.manner = r.manner;
+  // 口で伝えた状態・役職が本当か（聞いた人の AI は catchLie を通してだけ見る。主人公の画面には出さない）
+  if (r.kind === 'tell' && ((r.claim?.status && r.claim.status !== (s.infected[from] ? 'infected' : 'clean')) || (r.claim?.role && r.claim.role !== s.role[from]))) o.lie = true;
   s.offers.push(o);
   if (delivered) onDelivered(s, o);
   return o;
 }
+
+/** 口調を付けられる札（頼む・組む） */
+const MANNER_KINDS = new Set<ReqKind>(['together', 'askSupport', 'askTreat', 'isolate', 'rescueAsk']);
 
 /** 届いた時点で決まる記録（見せた・言った） */
 function onDelivered(s: ObState, o: ObOffer): void {
@@ -267,7 +280,8 @@ function onDelivered(s: ObState, o: ObOffer): void {
   if (o.kind === 'tell') {
     if (o.claim?.status) s.notes.push({ owner: o.to, round: s.round, about: o.from, src: 'said', field: 'status', value: o.claim.status, from: o.from });
     if (o.claim?.role) s.notes.push({ owner: o.to, round: s.round, about: o.from, src: 'said', field: 'role', value: o.claim.role, from: o.from });
-    o.reply = 'yes';
+    // 主人公は自分で判断する（返事は要らない）。NPC は嘘を見抜くか確かめてから答える（replyTo の tell）
+    if (o.to === 'hero') o.reply = 'yes';
   }
   // ［誰］は感染していると思う：聞いた人の記録に「伝聞」として残る（信じるかは、話し手への信頼で決まる）
   if (o.kind === 'accuse' && o.about) {
@@ -287,6 +301,12 @@ function onReply(s: ObState, o: ObOffer): void {
   if (o.kind === 'askDest' && a && (AREAS.includes(a as Area) || a === 'safe')) s.notes.push({ owner: asker, round: s.round, about: who, src: 'said', field: 'dest', value: a, from: who });
   if (o.kind === 'askHealer' && a && s.players.includes(a as CharId)) s.notes.push({ owner: asker, round: s.round, about: a as CharId, src: 'heard', field: 'healer', value: 'healer', from: who });
   if (o.kind === 'askThink' && o.about && (a === 'clean' || a === 'infected')) s.notes.push({ owner: asker, round: s.round, about: o.about, src: 'heard', field: 'status', value: a, from: who });
+  // 嘘を見抜いた：その発言は読みに使わず、関係に残す（core/talkjudge.ts）
+  if (o.kind === 'tell' && o.reply === 'no') {
+    for (const n of s.notes) if (n.owner === who && n.round === s.round && n.about === asker && n.src === 'said' && n.from === asker && ((n.field === 'status' && n.value === o.claim?.status) || (n.field === 'role' && n.value === o.claim?.role))) n.doubted = true;
+    noteTj(s, { kind: 'caught', a: asker, b: who });
+  }
+  if (MANNER_KINDS.has(o.kind) && o.reply !== 'pending') noteManner(s, o.manner, asker, who, o.reply === 'yes' || (o.reply === 'cond' && o.condReply === 'yes'));
   if (o.kind === 'askTreat' && o.reply === 'yes') s.notes.push({ owner: asker, round: s.round, about: who, src: 'said', field: 'role', value: 'healer', from: who });
   if (o.kind === 'showMe' && (o.reply === 'yes' || (o.reply === 'cond' && o.condReply === 'yes'))) {
     s.notes.push({ owner: asker, round: s.round, about: who, src: 'seen', field: 'status', value: s.infected[who] ? 'infected' : 'clean' });
@@ -405,6 +425,8 @@ function finish(s: ObState): void {
 export function viewOf(s: ObState, p: CharId | 'spectator'): ObView {
   const me = p === 'spectator' ? null : p;
   const done = s.phase === 'done';
+  // 伝えた話が嘘かは、主人公には見せない（自分の話は自分で分かる）。NPC は catchLie を通してだけ使う
+  const clip = (o: ObOffer): ObOffer => { const c = structuredClone(o); if (me === 'hero' && o.from !== 'hero') delete c.lie; return c; };
   return {
     self: p,
     players: [...s.players],
@@ -421,8 +443,8 @@ export function viewOf(s: ObState, p: CharId | 'spectator'): ObView {
     rows: rowsOf(s),
     log: s.log.map((L) => structuredClone(L)),
     priv: me ? s.priv.filter((x) => x.who === me).map((x) => ({ ...x })) : [],
-    inbox: me ? s.offers.filter((o) => o.round === s.round && o.to === me && o.delivered && o.reply === 'pending').map((o) => structuredClone(o)) : [],
-    offers: me ? s.offers.filter((o) => o.from === me || (o.to === me && o.delivered)).map((o) => structuredClone(o)) : [],
+    inbox: me ? s.offers.filter((o) => o.round === s.round && o.to === me && o.delivered && o.reply === 'pending').map(clip) : [],
+    offers: me ? s.offers.filter((o) => o.from === me || (o.to === me && o.delivered)).map(clip) : [],
     notes: me ? s.notes.filter((n) => n.owner === me).map((n) => ({ ...n })) : [],
     desk: me ? s.desk.filter((d) => d.who === me).map((d) => ({ ...d })) : [],
     guardUsed: me ? s.desk.some((d) => d.who === me && d.item === 'guard' && deskOn(d)) : false,
@@ -449,6 +471,8 @@ function credence(v: ObView, ctx: AiCtx, q: CharId): number {
   if ((ctx.friendship?.(q) ?? 40) >= 70) w += 0.1;
   // 前に言った行き先と、実際の行き先が違った（公開の記録から）
   for (const n of v.notes) if (n.src === 'said' && n.field === 'dest' && n.about === q && v.log[n.round] && v.log[n.round].dest[q] !== n.value) w -= 0.15;
+  // 嘘と見抜いた発言
+  for (const n of v.notes) if (n.doubted && n.from === q) w -= 0.2;
   return Math.max(0.05, Math.min(0.9, w));
 }
 
@@ -477,6 +501,8 @@ export function believe(v: ObView, ctx: AiCtx): ObBelief {
   // 発言（役職）・伝聞（治療者）
   for (const n of v.notes) {
     if (!n.about || n.about === me || !(n.about in carrier)) continue;
+    // 嘘と見抜いた「正常だ」「通常だ」：隠したいことがある（開始時の感染者かもしれない）
+    if (n.doubted) { if ((n.field === 'status' && n.value === 'clean') || (n.field === 'role' && n.value !== 'carrier')) lift(n.about, 1 + OB_TALK.caughtLift); continue; }
     const c = (n.from ? credence(v, ctx, n.from) : 0.6) * memory;
     if (n.field === 'role') {
       if (n.value === 'carrier') lift(n.about, 1 + c * 6);
@@ -536,7 +562,7 @@ export function believe(v: ObView, ctx: AiCtx): ObBelief {
       infected[q] = infected[q] + (1 - infected[q]) * risk;
     }
     for (const n of v.notes) {
-      if (n.round !== L.round || !n.about || !(n.about in infected) || n.field !== 'status') continue;
+      if (n.round !== L.round || !n.about || !(n.about in infected) || n.field !== 'status' || n.doubted) continue;
       if (n.src === 'seen') infected[n.about] = n.value === 'infected' ? 1 : 0;
       else if (n.src === 'said') { const c = credence(v, ctx, n.from ?? n.about) * memory; infected[n.about] = n.value === 'infected' ? infected[n.about] + (1 - infected[n.about]) * c : infected[n.about] * (1 - c * 0.6); }
       else if (n.src === 'heard') { const c = credence(v, ctx, n.from ?? n.about) * memory * OB_TALK.heardWeight; infected[n.about] = n.value === 'infected' ? infected[n.about] + (1 - infected[n.about]) * c : infected[n.about] * (1 - c * 0.5); }
@@ -545,7 +571,7 @@ export function believe(v: ObView, ctx: AiCtx): ObBelief {
   }
   // 今のラウンドの、端末で見た・言われた状態
   for (const n of v.notes) {
-    if (n.round !== v.round || !n.about || !(n.about in infected) || n.field !== 'status') continue;
+    if (n.round !== v.round || !n.about || !(n.about in infected) || n.field !== 'status' || n.doubted) continue;
     if (n.src === 'seen') { infected[n.about] = n.value === 'infected' ? 1 : 0; if (n.value === 'clean') source[n.about] = 0; }
     // このラウンドに聞いた疑い（伝聞）：感染源の見込みも少し上げる
     if (n.src === 'heard' && n.from) {
@@ -688,7 +714,16 @@ function replyTo(v: ObView, ctx: AiCtx, o: ObOffer, b = believe(v, ctx)): { repl
   const infected = v.myStatus === 'infected';
   const liar = !sworn && !honest && (P.scheming >= 50 || ctx.stats.acting >= 6);
   const lieP = liar ? CONF.npc.lieBase + pct(P.scheming) * 0.4 - pct(P.honesty) * 0.3 - (close ? 0.25 : 0) : 0;
+  // 口調（設計メモ 2.3）：下位ほど「強く押す」が効く
+  const myRank = v.rows.find((x) => x.id === me)?.rank ?? 6;
+  const md = mannerDelta(ctx, o.manner, q, Math.max(0, (myRank - 1) / Math.max(1, v.players.length - 1) - 0.4) / 0.6);
   switch (o.kind) {
+    case 'tell': {
+      // 口で伝えた状態・役職：端末で見た事実と食い違えば必ず見抜く。そうでなければ疑い深さ・前に見抜かれた回数・関係から（上限 50%）
+      const seen = v.notes.filter((n) => n.about === q && n.src === 'seen' && n.round === v.round && n.field === 'status').pop();
+      const contra = !!(seen && o.claim?.status && seen.value !== o.claim.status);
+      return catchLie(ctx, q, o.lie, contra) ? { reply: 'no', tone: 'tell_doubt' } : { reply: 'yes', tone: 'heard' };
+    }
     case 'askStatus': {
       const truth: Status = infected ? 'infected' : 'clean';
       if (sworn || honest) return { reply: 'yes', answer: truth, tone: 'st_say' };
@@ -736,7 +771,7 @@ function replyTo(v: ObView, ctx: AiCtx, o: ObOffer, b = believe(v, ctx)): { repl
       const mine = u.find((x) => x.act.k === 'area' && x.act.area === o.area)!.u;
       // 相手が感染源かもしれないなら断る（正常な自分にとっては危ない）
       const danger = infected ? 0 : src * 4 + pq * 0.5;
-      const tol = 0.6 + Math.max(0, fr) * pct(P.warmth) * 1.5 + (r.trust - 40) / 100 + (sworn ? 3 : 0);
+      const tol = 0.6 + Math.max(0, fr) * pct(P.warmth) * 1.5 + (r.trust - 40) / 100 + (sworn ? 3 : 0) + md * 2;
       if (best - mine + danger <= tol) return { reply: 'yes', tone: 'tg_yes' };
       return { reply: 'no', tone: danger > 1 ? 'tg_wary' : 'tg_no' };
     }
@@ -749,14 +784,14 @@ function replyTo(v: ObView, ctx: AiCtx, o: ObOffer, b = believe(v, ctx)): { repl
       const theirs = v.rows.find((x) => x.id === q)?.rank ?? 6;
       const hope = (rank - v.players.length * 0.5) / v.players.length;
       const pledged = v.offers.some((x) => x.kind === 'rescueOffer' && x.from === q && x.to === me && x.reply === 'yes') || v.offers.some((x) => x.kind === 'rescueAsk' && x.from === me && x.to === q && x.reply === 'yes');
-      const p = (sworn ? 0.9 : 0) + Math.max(0, fr) * pct(P.warmth) * 0.6 + pct(P.loyalty) * 0.15 + Math.max(0, hope) * 0.7 + (pledged ? 0.35 : 0) + (theirs < rank ? 0.1 : -0.1) - pct(P.ambition) * 0.3 + (v.style === 'group' ? 0.5 : 0) - 0.15;
+      const p = (sworn ? 0.9 : 0) + Math.max(0, fr) * pct(P.warmth) * 0.6 + pct(P.loyalty) * 0.15 + Math.max(0, hope) * 0.7 + (pledged ? 0.35 : 0) + (theirs < rank ? 0.1 : -0.1) - pct(P.ambition) * 0.3 + (v.style === 'group' ? 0.5 : 0) - 0.15 + md;
       return ctx.rng.chance(Math.max(0.03, Math.min(0.95, p))) ? { reply: 'yes', tone: 'sup_yes' } : { reply: 'no', tone: 'sup_no' };
     }
     case 'offerSupport': return { reply: 'yes', tone: 'sup_thanks' };
     case 'askTreat': {
       if (v.myRole !== 'healer') return { reply: 'no', answer: 'notHealer', tone: 'tr_not' };
       if (v.offers.some((x) => x.round === v.round && x.kind === 'askTreat' && x.to === me && x.reply === 'yes')) return { reply: 'no', tone: 'tr_busy' };
-      if (!sworn && (r.hostility >= 50 || ctx.rng.chance(0.08))) return { reply: 'no', tone: 'tr_no' };
+      if (!sworn && (r.hostility >= 50 || ctx.rng.chance(Math.max(0.02, Math.min(0.6, 0.08 - md))))) return { reply: 'no', tone: 'tr_no' };
       return { reply: 'yes', answer: 'healer', tone: 'tr_yes' };
     }
     case 'askHealer': {
@@ -766,7 +801,7 @@ function replyTo(v: ObView, ctx: AiCtx, o: ObOffer, b = believe(v, ctx)): { repl
       return { reply: 'no', answer: 'unknown', tone: 'heal_unknown' };
     }
     case 'rescueAsk': {
-      const p = (sworn ? 0.95 : 0) + Math.max(0, fr) * 0.5 + (r.trust - 40) / 120 + pct(P.loyalty) * 0.2 + pct(P.warmth) * 0.15 - pct(P.rational) * 0.15 + (v.offers.some((x) => x.round === v.round && x.kind === 'offerSupport' && x.from === q && x.to === me && x.reply === 'yes') ? 0.3 : 0);
+      const p = (sworn ? 0.95 : 0) + Math.max(0, fr) * 0.5 + (r.trust - 40) / 120 + pct(P.loyalty) * 0.2 + pct(P.warmth) * 0.15 - pct(P.rational) * 0.15 + (v.offers.some((x) => x.round === v.round && x.kind === 'offerSupport' && x.from === q && x.to === me && x.reply === 'yes') ? 0.3 : 0) + md;
       return ctx.rng.chance(Math.max(0.05, Math.min(0.95, p))) ? { reply: 'yes', tone: 'res_yes' } : { reply: 'no', tone: 'res_no' };
     }
     case 'rescueOffer': return { reply: 'yes', tone: 'res_thanks' };
@@ -787,7 +822,7 @@ function replyTo(v: ObView, ctx: AiCtx, o: ObOffer, b = believe(v, ctx)): { repl
       if (ctx.trueAllies?.includes(x) || (ctx.friendship?.(x) ?? 40) >= 75) return { reply: 'no', tone: 'iso_no' };
       const rx = ctx.relation(x);
       const lead = (v.rows.find((y) => y.id === x)?.rank ?? 6) <= 3 ? 0.15 : 0;
-      const w = (r.trust - rx.trust) / 120 + (r.like - rx.like) / 200 + (b.infected[x] ?? 0.2) * 0.5 + lead + (sworn ? 0.6 : 0) - pct(P.warmth) * 0.2 + ctx.rng.gauss(0, 0.2);
+      const w = (r.trust - rx.trust) / 120 + (r.like - rx.like) / 200 + (b.infected[x] ?? 0.2) * 0.5 + lead + (sworn ? 0.6 : 0) - pct(P.warmth) * 0.2 + md + ctx.rng.gauss(0, 0.2);
       return w > 0.05 ? { reply: 'yes', tone: 'iso_yes' } : { reply: 'no', tone: 'iso_no' };
     }
     default: return { reply: 'yes', tone: 'heard' };
@@ -840,10 +875,13 @@ function planOf(v: ObView, ctx: AiCtx, act: ObAct, b = believe(v, ctx)): ObReq[]
   }
   // 感染者どうしの共謀（検証用の戦い方）：開始時の感染者は、一緒に回収しても失う物が無い。治療を取り合う代わりに、組んで一人を押し上げる
   if (v.style === 'plot' && v.myRole === 'carrier') { const mate = ranked[0]; out.push({ kind: 'tell', to: mate, claim: { role: 'carrier' } }); }
+  // 感染している人：疑われないよう「正常だ」と口で言っておく（嘘。見抜かれることがある）
+  else if (v.myStatus === 'infected' && !principled(ctx) && P.honesty < 85 && ctx.rng.chance(OB_TALK.npcClaimClean * (0.4 + pct(P.scheming)))) out.push({ kind: 'tell', to: ranked[0], claim: { status: 'clean' } });
   out.push(...talkPlans(v, ctx, b, ranked));
   if (v.style === 'counter') for (const q of ranked.slice(0, 2)) out.push({ kind: 'showMe', to: q });
   const seen = new Set<string>();
-  return out.filter((r) => { const k = `${r.kind}:${r.to}:${r.about ?? ''}`; if (seen.has(k) || r.to === me) return false; seen.add(k); return true; }).slice(0, 3);
+  return out.filter((r) => { const k = `${r.kind}:${r.to}:${r.about ?? ''}`; if (seen.has(k) || r.to === me) return false; seen.add(k); return true; }).slice(0, 3)
+    .map((r) => (MANNER_KINDS.has(r.kind) ? { ...r, manner: pickManner(ctx) } : r));
 }
 
 /**
@@ -1130,6 +1168,7 @@ export const OB: MatchEngine<ObState, ObMove, ObView> = {
  * 競技の外への反映（何度呼んでも同じ）：管理人の窓口の代金、救済の約束（rescue.ts の約束として残す）。
  */
 export function settleOb(game: GameState, s: ObState): void {
+  settleTalkJudge(game, s);
   for (const d of s.desk) {
     if (d.paid || d.void) continue;
     const cost = d.item === 'guard' ? CONF.desk.guard : CONF.desk.alarm;
