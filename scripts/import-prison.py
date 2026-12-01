@@ -85,9 +85,20 @@ def main():
         sys.exit(__doc__)
     d = sys.argv[1]
     j = json.load(open(os.path.join(d, 'placement.json'), encoding='utf-8'))
-    if j.get('schema') != 'FALSE_CROWN.prison_complete.v6' or j.get('map_size') != [2720, 1760]:
-        sys.exit('監獄棟 完成素材 v6 の placement.json ではありません')
+    global BG, UPPER_SPLIT_Y, WALL_FRONT_DEPTH, HIDDEN_DEPTH
+    if j.get('schema') == 'FALSE_CROWN.prison_cells.v7' and j.get('map_size') == [2720, 1280]:
+        # 4 房に縮めた版（scripts/compose-prison-v7.py が組み立てた配置。画像は絶対パス）
+        BG = 'maps/b1/prison_v7'
+        UPPER_SPLIT_Y = j['game']['upper_split_y']
+        WALL_FRONT_DEPTH = j['game']['wall_front_depth']
+        HIDDEN_DEPTH = WALL_FRONT_DEPTH + 1
+    elif j.get('schema') != 'FALSE_CROWN.prison_complete.v6' or j.get('map_size') != [2720, 1760]:
+        sys.exit('監獄棟 完成素材 v6 の placement.json（または compose-prison-v7.py の出力）ではありません')
     W, H = j['map_size']
+    for old in ('prison_v6', 'prison_v7'):
+        q = os.path.join(ROOT, 'public', 'assets', 'maps', 'b1', old + '.png')
+        if 'maps/b1/' + old != BG and os.path.exists(q):
+            os.remove(q)
     pdir = os.path.join(ROOT, 'public', 'assets', PROPS)
     if os.path.isdir(pdir):
         shutil.rmtree(pdir)
@@ -312,7 +323,8 @@ def main():
                 changed = True
                 break
     # 出入口のどこからも行けないマス（孤立した 1 マス）は外す
-    start = (16, 23)  # ゲームホールの出口の前
+    hall_exit = next(e for e in j['exits'] if e['id'] == 'to_hall')
+    start = min(region, key=lambda q: (foot_pt(*q)[0] - hall_exit['approach'][0]) ** 2 + (foot_pt(*q)[1] - hall_exit['approach'][1]) ** 2)  # ゲームホールの出口の前
     seen = {start}
     q = [start]
     while q:

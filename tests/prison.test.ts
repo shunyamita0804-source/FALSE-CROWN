@@ -10,7 +10,7 @@ import { collisionOf, enterDoor } from '../src/world/sim';
 import { freshState } from './helpers';
 
 /**
- * 監獄棟 完成素材 v6（2026-11-30、docs/prison.md）の取り込みの確認。
+ * 監獄棟（共同牢）の取り込みの確認。v7（2026-12-01）で 4 房に縮めた（背景と新しい家具は v7 の納品、房・格子・扉・食卓などは v6 の部品。docs/prison.md）。
  * 納品の検査（素材の上のピクセルの経路）とは別に、ゲームのマス（64px）の当たり判定で確かめる。
  */
 const R = 'prison_cells';
@@ -25,19 +25,19 @@ const inRect = (r: number[][], x: number, y: number) => {
   return x >= Math.min(...xs) && x <= Math.max(...xs) && y >= Math.min(...ys) && y <= Math.max(...ys);
 };
 
-describe('監獄棟（完成素材 v6）', () => {
-  it('2720 × 1760 の 1 室に 11 房。房の扉は 0〜90 度の 7 枚と影 7 枚。絵はすべて揃っている', () => {
-    expect(ROOMS[R].px).toEqual([2720, 1760]);
-    expect([ROOMS[R].w, ROOMS[R].h]).toEqual([43, 28]);
-    expect(f.cells.map((c) => c.id)).toEqual(Array.from({ length: 11 }, (_, i) => `cell_${String(i + 1).padStart(2, '0')}`));
-    expect(f.cells.map((c) => c.side)).toEqual(['top', 'top', 'top', 'top', 'top', 'left', 'left', 'left', 'right', 'right', 'right']);
+describe('監獄棟（4 房に縮めた v7）', () => {
+  it('2720 × 1280 の 1 室に 4 房。房の扉は 0〜90 度の 7 枚と影 7 枚。絵はすべて揃っている', () => {
+    expect(ROOMS[R].px).toEqual([2720, 1280]);
+    expect([ROOMS[R].w, ROOMS[R].h]).toEqual([43, 20]);
+    expect(f.cells.map((c) => c.id)).toEqual(Array.from({ length: 4 }, (_, i) => `cell_${String(i + 1).padStart(2, '0')}`));
+    expect(f.cells.map((c) => c.side)).toEqual(['top', 'top', 'top', 'top']);
     const doors = f.props.filter((p) => p.door?.cell);
-    expect(doors).toHaveLength(11);
+    expect(doors).toHaveLength(4);
     // 第零牢への隠し通路の石板（監獄の残りの部屋 v1）：閉・25・50・75%・開の 5 枚、h04_open で開く
     const hw = f.props.find((p) => p.id === 'hidden_wall')!;
     expect(hw.door!.frames).toHaveLength(5);
     expect(hw.door!.flag).toBe('h04_open');
-    expect([hw.x, hw.y, hw.w, hw.h]).toEqual([1792, 1504, 256, 256]);
+    expect([hw.x, hw.y, hw.w, hw.h]).toEqual([1792, 1024, 256, 256]);
     for (const p of doors) {
       expect(p.door!.angles).toEqual([0, 15, 30, 45, 60, 75, 90]);
       expect(p.door!.frames).toHaveLength(7);
@@ -71,7 +71,7 @@ describe('監獄棟（完成素材 v6）', () => {
     expect(bad).toEqual([]);
   });
 
-  it('扉が開いていれば、ゲームホールの入口から 11 房すべての中・寝台の前へ歩いて行け、戻れる', () => {
+  it('扉が開いていれば、ゲームホールの入口から 4 房すべての中・寝台の前へ歩いて行け、戻れる', () => {
     const s = freshState(1);
     const g = collisionOf(s, R);
     const bad: string[] = [];
@@ -100,14 +100,14 @@ describe('監獄棟（完成素材 v6）', () => {
       for (const t of gateTiles(R, c.id)) if (owned !== !free(g, t.x, t.y)) bad.push(`${c.id}: 扉のマス`);
     }
     expect(bad).toEqual([]);
-    expect(f.cells.filter((c) => cellOwner(s, R, c.id))).toHaveLength(Math.min(11, ALL_IDS.length));
+    expect(f.cells.filter((c) => cellOwner(s, R, c.id))).toHaveLength(Math.min(4, ALL_IDS.length));
   });
 
-  it('27 席（寝台 11・食卓 12・会話のベンチ 4）の立つ位置へ、入口から歩いて行ける。房の寝台はその房の人だけ', () => {
+  it('21 席（寝台 4・食卓 12・会話のベンチ 4・運動と読書の一角の腰かけ 1）の立つ位置へ、入口から歩いて行ける。房の寝台はその房の人だけ', () => {
     const s = freshState(1);
     const g = collisionOf(s, R);
-    expect(f.seats).toHaveLength(27);
-    expect(f.seats.filter((q) => q.cell)).toHaveLength(11);
+    expect(f.seats).toHaveLength(21);
+    expect(f.seats.filter((q) => q.cell)).toHaveLength(4);
     const bad = f.seats.filter((q) => !findPath(g, entry(), seatTile(q))).map((q) => q.id);
     expect(bad).toEqual([]);
     // 立つ位置は納品の接近点（standing_mount_point）から 1 マスより離れない
@@ -119,7 +119,8 @@ describe('監獄棟（完成素材 v6）', () => {
       const p = f.props.find((x) => x.id === q.prop)!;
       const d = seatDepth(R, q);
       expect(d).toBeGreaterThan(p.depth);
-      expect(d).toBeLessThan(p.fg!.depth);
+      // 前後に分けていない家具（運動と読書の一角の腰かけ）は、座った人が家具全体より手前
+      if (p.fg) expect(d).toBeLessThan(p.fg.depth);
     }
     const table = f.props.find((p) => p.id === 'table')!;
     for (const q of f.seats.filter((x) => x.id.startsWith('dining_upper'))) expect(seatDepth(R, q)).toBeLessThan(table.depth);
@@ -171,7 +172,7 @@ describe('監獄棟（完成素材 v6）', () => {
     expect(bad).toEqual([]);
   });
 
-  it('房の番号は B01〜B11 の通し（ほかの部屋に房は無い）', () => {
+  it('房の番号は B01〜B04 の通し（ほかの部屋に房は無い）', () => {
     expect(CELLS.map((c) => `${c.room}:${c.no}`)).toEqual(f.cells.map((c, i) => `${R}:B${String(i + 1).padStart(2, '0')}`));
   });
 });
