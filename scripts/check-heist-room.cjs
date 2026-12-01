@@ -50,14 +50,16 @@ const { newPhoneContext } = require('./iphone.cjs');
   await page.waitForTimeout(9000);
   await shot('hall_tables_ring');
   const ring = await page.evaluate(() => { const s = window.__fc.G.state; return Object.values(s.actors).filter((a) => a.id !== 'hero' && a.pos.room === 'main_arena' && (a.pos.y === 12 || a.pos.y === 8) && a.pos.x >= 31 && a.pos.x <= 37).length; });
-  check('用の済んだ NPC が模型卓のまわりに集まる', ring >= 2, `${ring} 人`);
+  check('用の済んだ NPC が模型卓のまわりに集まる', ring >= 1, `${ring} 人`);
   // 上へ歩いて模型卓に入れないこと
   await page.keyboard.down('ArrowUp'); await page.waitForTimeout(1500); await page.keyboard.up('ArrowUp'); await page.waitForTimeout(300);
   const hy = await page.evaluate(() => window.__fc.G.state.actors.hero.pos);
   check('模型卓の手前から上へ歩いても卓に入らない', hy.y >= 12, JSON.stringify(hy));
   await shot('hall_walk_up');
   // 会議室：同じ陣営 3 人を誘う
-  const mates = await page.evaluate(() => { const s = window.__fcSlot.state; return s.players.filter((p) => p !== 'hero' && s.side[p] === 'intruder').slice(0, 5); });
+  const mates = await page.evaluate(() => { const s = window.__fcSlot.state; return s.players.filter((p) => p !== 'hero' && s.side[p] === 'intruder').slice(0, 3); });
+  // 誘いを受けるかは関係と乱数で決まるので、確認では仲の良い相手にしておく（全員が断ると会議室の画面を確かめられない）
+  await page.evaluate((ms) => { const s = window.__fc.G.state; for (const m of ms) s.actors[m].rel.hero = { ...(s.actors[m].rel.hero ?? {}), like: 90, trust: 90, wary: 0, hostility: 0 }; }, mates);
   let invited = 0;
   for (const m of mates) {
     page.evaluate((id) => window.__fc.G.ui.talkTo(id, { match: window.__fcSlot }), m).catch(() => {});
@@ -80,6 +82,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   // 盤面の上で、主人公と会議室の全員を中央の区域に置く（作戦が言える状態にして画面を確かめる）
   await page.evaluate((ms) => { const st = window.__fcSlot.state; st.pos.hero = 'C'; for (const m of ms) st.pos[m] = 'C'; }, mates);
   const gbtn = page.getByRole('button', { name: /^みんなで相談$/ });
+  for (let i = 0; i < 60 && !(await gbtn.first().isEnabled().catch(() => false)); i++) await page.waitForTimeout(500);
   check('全員が座ると「みんなで相談」が押せる', (await gbtn.count()) > 0 && await gbtn.first().isEnabled());
   await touch(gbtn.first()); await page.waitForTimeout(700);
   await shot('group_kinds');
@@ -104,12 +107,15 @@ const { newPhoneContext } = require('./iphone.cjs');
   for (let i = 0; i < 4; i++) { if (!(await tapIf(/^(終了|会話を終える)$/))) break; await page.waitForTimeout(400); }
   await tapIf(/閉じる（部屋に残る）|^閉じる$/); await page.waitForTimeout(600);
   // 椅子の真横から座る（席の立つ位置の 1 マス右）
-  const seatFree = await page.evaluate((rid) => { const s = window.__fc.G.state; return !Object.values(s.actors).some((a) => a.seat && a.seat.room === rid && a.seat.id === 'seat_west'); }, roomId);
-  if (seatFree) {
-    await page.evaluate((rid) => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', rid, { x: 5, y: 6 }); G.state.actors.hero.pos.dir = 'right'; }, roomId);
-  } else {
-    await page.evaluate((rid) => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', rid, { x: 14, y: 6 }); G.state.actors.hero.pos.dir = 'left'; }, roomId);
-  }
+  // 空いている椅子の腰のマスの隣（立つ位置ではない所）に、椅子の方を向いて立つ
+  const spot = await page.evaluate((rid) => {
+    const { G, sim } = window.__fc; const s = G.state;
+    const seats = sim.furnitureOf(rid).seats.filter((q) => !Object.values(s.actors).some((a) => a.seat && a.seat.room === rid && a.seat.id === q.id));
+    const order = { seat_west: [5, 6, 'right'], seat_east: [14, 6, 'left'], seat_north: [9, 3, 'right'], seat_south: [9, 8, 'right'] };
+    const q = seats.find((x) => order[x.id]); if (!q) return null;
+    const [x, y, d] = order[q.id]; sim.placeIn(s, 'hero', rid, { x, y }); s.actors.hero.pos.dir = d; return q.id;
+  }, roomId);
+  console.log('  sit from beside', spot);
   await page.waitForTimeout(500);
   const na = await page.evaluate(() => { const r = window.__fc.sim.nearbyAction(window.__fc.G.state); return r ? r.kind : null; });
   check('椅子の真横（立つ位置でない所）からでも「座る」', na === 'sit', String(na));

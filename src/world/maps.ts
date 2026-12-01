@@ -854,7 +854,7 @@ const ROOMS_SRC: RoomSrc[] = [
       {id:'hs_console',x:44,y:12,text:'',event:'hs_board',area:[40,8,47,11],showIf:'hsLive'},
     ],
     // たまり場：出入口の前（apron）、集合の左右の迂回路、前の通路（縦 14）、スクリーン前の外（tests/hall.test.ts）
-    spots: S([[32,7],[36,8],[42,6],[45,7],[39,8],[33,12],[39,12],[39,10],[35,13],[42,8]]),
+    spots: S([[32,7],[32,13],[42,6],[45,7],[39,8],[33,12],[39,12],[39,10],[35,13],[42,8]]),
   },
   {
     id: 'shop', name: '交換所', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 14, image: 'maps/1f/shop',

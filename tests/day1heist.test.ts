@@ -168,3 +168,17 @@ describe('DAY1 の通し（クラウン・ハイスト、CPU だけ）', () => {
     void ALL_IDS;
   }, 300_000);
 });
+
+describe('監獄マッチの抽選にフラッグ・フラッシュの監獄版（本人 2026-12-01）', () => {
+  it('DAY2 のメインが M02 でなくなったので、Q02 が DAY1〜3 の監獄マッチに出ることがある。メインと同じ系統は重ならない', () => {
+    let q02 = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const s = useNewDay1(freshState(seed));
+      const L = s.lineup!;
+      if (L.prison.slice(0, 3).includes('q02')) q02++;
+      expect(L.main).not.toContain('m02');
+      expect(new Set(L.prison.filter(Boolean)).size).toBe(L.prison.filter(Boolean).length);
+    }
+    expect(q02).toBeGreaterThan(10);
+  });
+});

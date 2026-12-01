@@ -53,8 +53,25 @@ export interface Trouble {
   /** 解決までの間の様子（歩く速さ・低い席に座らない・会話の始めの一言）。新しい絵は使わない */
   condition?: { kind: string; speed: number; noLowSeat?: boolean; line: string };
 }
-export interface PairOption { label: string; fa?: number; fb?: number; respect?: number; lines: Line[] }
-export interface PairScene { id: string; a?: NpcId; b?: NpcId; rooms: string[]; pre: Line[]; q: string; options: PairOption[]; post?: Line[] }
+export interface PairOption { label: string; fa?: number; fb?: number; respect?: number; lines: Line[]; /** 3 人以上の出来事：人ごとの友好度 */ friend?: Partial<Record<NpcId, number>> }
+/**
+ * NPC どうしの出来事。2 人組は a・b、3 人以上は members。
+ * prison があれば、全員と主人公が監獄棟にいる時にも起きる（部屋・前置き・問い・選択肢を差し替えられる。1 組 1 回は両棟で共通）。
+ * night は生活棟の夜（19:00〜22:00）だけ。
+ */
+export interface PairScene {
+  id: string; a?: NpcId; b?: NpcId; members?: NpcId[]; rooms: string[]; pre: Line[]; q: string; options: PairOption[]; post?: Line[];
+  prison?: { rooms: string[]; pre?: Line[]; q?: string; options?: PairOption[] };
+  night?: boolean;
+}
+export type Wing = 'living' | 'prison';
+/** 出来事に出る人（2 人組は a・b） */
+export const sceneMembers = (sc: PairScene): NpcId[] => sc.members ?? [sc.a!, sc.b!];
+/** その棟で使う前置き・問い・選択肢・部屋 */
+export function sceneIn(sc: PairScene, wing: Wing): { rooms: string[]; pre: Line[]; q: string; options: PairOption[] } {
+  const p = wing === 'prison' ? sc.prison : undefined;
+  return { rooms: p?.rooms ?? sc.rooms, pre: p?.pre ?? sc.pre, q: p?.q ?? sc.q, options: p?.options ?? sc.options };
+}
 type Voice = Record<'argue' | 'thanks' | 'agree' | 'laugh', string>;
 
 const DATA = data as unknown as { troubles: Partial<Record<NpcId, Trouble>>; pairs: PairScene[]; random: PairScene[]; voice: Partial<Record<NpcId, Voice>>; requests: Partial<Record<NpcId, { ask: string; thanks: string }>>; merge: Partial<Record<NpcId, { merge: string; late: string; visit: string }>> };
@@ -66,6 +83,8 @@ export const RANDOM_SCENES: readonly PairScene[] = DATA.random;
 
 /** 生活棟で過ごす時間（朝・試合の後・監獄マッチの間・夜）。消灯後と競技の間は起きない */
 const LIFE_PHASES = new Set(['morning', 'house', 'watch', 'night']);
+/** 監獄棟で過ごす時間（朝・試合の後の午後・監獄マッチの後の夜）。監獄マッチの間と消灯後は起きない */
+const PRISON_PHASES = new Set(['morning', 'house', 'night']);
 
 export interface SceneState {
   /** その日の困りごと（部屋は実際の部屋 ID） */
@@ -73,8 +92,8 @@ export interface SceneState {
   troubleDone: NpcId[];
   /** 主人公が正しく解決した困りごとの人（恩。core/allianceArc.ts） */
   troubleSolved?: NpcId[];
-  /** その日に集まって話し込む 2 人 */
-  staged?: { day: number; key: string; id: string; a: NpcId; b: NpcId; room: string; done?: boolean; told?: boolean };
+  /** その日に集まって話し込む 2 人（3 人以上の出来事は members に全員。wing はどちらの棟の出来事か） */
+  staged?: { day: number; key: string; id: string; a: NpcId; b: NpcId; members?: NpcId[]; wing?: Wing; room: string; done?: boolean; told?: boolean };
   /** 済んだ出来事（`出来事:人:人`） */
   pairsDone: string[];
   /** ランダムな型の 2 人組（型 → 2 人） */
@@ -101,6 +120,21 @@ export function sceneTime(s: GameState): boolean {
 /** 生活棟で暮らしている、生きている人 */
 export function livingNpcs(s: GameState): NpcId[] {
   return aliveNpcs(s).filter((id) => s.actors[id].house !== 'prison');
+}
+
+/** 主人公のいる棟 */
+export const heroWing = (s: GameState): Wing => (s.actors.hero.house === 'prison' ? 'prison' : 'living');
+
+/** NPC どうしの出来事が起きる時間か：生活棟は sceneTime と同じ。監獄棟は朝・午後・夜（2026-12-01 本人：両方の棟で起きるように） */
+export function pairTime(s: GameState): boolean {
+  if (s.phase === 'morning' && s.day < 2) return false;
+  return heroWing(s) === 'prison' ? PRISON_PHASES.has(s.phase) : LIFE_PHASES.has(s.phase);
+}
+
+/** 主人公と同じ棟で暮らしている、生きている人 */
+export function wingNpcs(s: GameState): NpcId[] {
+  const prison = heroWing(s) === 'prison';
+  return aliveNpcs(s).filter((id) => (s.actors[id].house === 'prison') === prison);
 }
 
 /** 困りごとの部屋。own は、その人の個室（homeOf を渡す） */
@@ -201,7 +235,7 @@ export const conditionSpeed = (s: GameState, npc: CharId): number => conditionOf
 /** 低い席（ソファ・長椅子）に座らない */
 export const avoidsLowSeat = (s: GameState, npc: CharId): boolean => !!conditionOf(s, npc)?.noLowSeat;
 
-const pairKey = (id: string, a: NpcId, b: NpcId) => `${id}:${[a, b].sort().join(':')}`;
+const pairKey = (id: string, ...ids: NpcId[]) => `${id}:${[...ids].sort().join(':')}`;
 
 /** ランダムな型の 2 人組。その大会の間は同じ。どちらかが生活棟にいなくなったら組み直す */
 export function randomPairs(s: GameState): Record<string, [NpcId, NpcId]> {
@@ -227,22 +261,32 @@ export function randomPairs(s: GameState): Record<string, [NpcId, NpcId]> {
   return c.rnd;
 }
 
-/** まだ起きていない出来事（2 人とも生活棟にいるものだけ） */
-export function pendingPairs(s: GameState): { scene: PairScene; a: NpcId; b: NpcId; key: string }[] {
+/**
+ * まだ起きていない出来事（出る人が全員、主人公と同じ棟にいるものだけ）。
+ * 監獄棟では、監獄棟の版（prison）がある出来事だけ。夜だけの出来事（night）は生活棟の夜だけ。
+ * 1 組 1 回は両棟で共通（どちらかで見たら、もう一方では起きない）
+ */
+export function pendingPairs(s: GameState): { scene: PairScene; a: NpcId; b: NpcId; members: NpcId[]; key: string }[] {
   const c = scenesOf(s);
-  const here = new Set(livingNpcs(s));
-  const out: { scene: PairScene; a: NpcId; b: NpcId; key: string }[] = [];
+  const wing = heroWing(s);
+  const here = new Set(wingNpcs(s));
+  const out: { scene: PairScene; a: NpcId; b: NpcId; members: NpcId[]; key: string }[] = [];
   for (const sc of DATA.pairs) {
-    if (!here.has(sc.a!) || !here.has(sc.b!)) continue;
-    const key = pairKey(sc.id, sc.a!, sc.b!);
-    if (!c.pairsDone.includes(key)) out.push({ scene: sc, a: sc.a!, b: sc.b!, key });
+    if (wing === 'prison' && !sc.prison) continue;
+    if (sc.night && (wing === 'prison' || s.phase !== 'night')) continue;
+    const m = sceneMembers(sc);
+    if (!m.every((n) => here.has(n))) continue;
+    const key = pairKey(sc.id, ...m);
+    if (!c.pairsDone.includes(key)) out.push({ scene: sc, a: m[0], b: m[1], members: m, key });
   }
+  // 誰でも起きる型（プリンの取り合いなど）は、生活棟の部屋に合わせた台本なので生活棟だけ
+  if (wing === 'prison') return out;
   const rnd = randomPairs(s);
   for (const sc of DATA.random) {
     const p = rnd[sc.id];
     if (!p) continue;
     const key = pairKey(sc.id, p[0], p[1]);
-    if (!c.pairsDone.includes(key)) out.push({ scene: sc, a: p[0], b: p[1], key });
+    if (!c.pairsDone.includes(key)) out.push({ scene: sc, a: p[0], b: p[1], members: p, key });
   }
   return out;
 }
@@ -250,20 +294,24 @@ export function pendingPairs(s: GameState): { scene: PairScene; a: NpcId; b: Npc
 /** その日に集まって話し込む 2 人（困っている人は選ばない） */
 export function todaysPair(s: GameState): SceneState['staged'] {
   const c = scenesOf(s);
-  if (c.staged?.day === s.day) { c.staged.room = liveRoom(c.staged.room); return c.staged; }
+  const wing = heroWing(s);
+  // 1 日 1 つ。済んでいればその日はもう起きない。まだで、主人公が別の棟へ移った（メインマッチの後）なら選び直す
+  if (c.staged?.day === s.day && (c.staged.done || (c.staged.wing ?? 'living') === wing)) { c.staged.room = liveRoom(c.staged.room); return c.staged; }
   const busy = troubledNpc(s);
   // 競技の出来事（NPC 同士の約束破り・救いのメダル・協力）があれば、その 2 人が話し込む（core/aftermath.ts）。台本は実際の応じ方から作る
-  const h = afterPairCandidate(s);
+  const h = wing === 'living' ? afterPairCandidate(s) : null;
   if (h && h.a !== busy && h.b !== busy) {
     const rng = Rng.derive(s.seed, `stageAfter:${s.day}`);
-    c.staged = { day: s.day, key: `after:${h.id}`, id: `after:${h.id}`, a: h.a as NpcId, b: h.b as NpcId, room: rng.pick(['dining', 'talk_room', 'game_room']) };
+    c.staged = { day: s.day, key: `after:${h.id}`, id: `after:${h.id}`, a: h.a as NpcId, b: h.b as NpcId, wing, room: rng.pick(['dining', 'talk_room', 'game_room']) };
     return c.staged;
   }
-  const list = pendingPairs(s).filter((p) => p.a !== busy && p.b !== busy);
+  const list = pendingPairs(s).filter((p) => !p.members.includes(busy as NpcId));
   if (!list.length) { c.staged = undefined; return undefined; }
-  const rng = Rng.derive(s.seed, `stage:${s.day}`);
-  const p = rng.pick(list);
-  c.staged = { day: s.day, key: p.key, id: p.scene.id, a: p.a, b: p.b, room: liveRoom(rng.pick(p.scene.rooms)) };
+  const rng = Rng.derive(s.seed, `stage:${s.day}:${wing}`);
+  // 夜だけの出来事は、夜になってから選ぶ（昼に選ばれて夜まで待たせない）。夜にまだ選んでいなければ夜の出来事を先に
+  const night = list.filter((p) => p.scene.night);
+  const p = rng.pick(night.length ? night : list);
+  c.staged = { day: s.day, key: p.key, id: p.scene.id, a: p.a, b: p.b, ...(p.members.length > 2 ? { members: p.members } : {}), wing, room: liveRoom(rng.pick(sceneIn(p.scene, wing).rooms)) };
   return c.staged;
 }
 
@@ -290,6 +338,10 @@ export function finishPair(s: GameState, staged: NonNullable<SceneState['staged'
   if (!c.pairsDone.includes(staged.key)) c.pairsDone.push(staged.key);
   if (!opt) return 0;
   let moved = 0;
+  if (opt.friend) {
+    for (const [n, v] of Object.entries(opt.friend) as [NpcId, number][]) if (v) moved += lifeFriend(s, n, v, `pair:${staged.key}:${n}`);
+    return moved;
+  }
   if (opt.fa) moved += lifeFriend(s, staged.a, opt.fa, `pair:${staged.key}:a`);
   if (opt.fb) moved += lifeFriend(s, staged.b, opt.fb, `pair:${staged.key}:b`);
   if (opt.respect) { addRespect(s, staged.a, opt.respect, `pairR:${staged.key}:a`); addRespect(s, staged.b, opt.respect, `pairR:${staged.key}:b`); }

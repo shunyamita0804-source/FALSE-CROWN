@@ -30,11 +30,16 @@ import { alertDialog, button, choose, clear, closeLayer, h, openLayer, panel, to
 import { playMatch } from '../ui/matchui';
 import { rankingScreen, rulesScreen } from '../ui/screens';
 
-/** 開発者メニューの顔ぶれ。localStorage の fc_dev_cast に内部ID をカンマ区切りで入れるとその顔ぶれ、random なら抽選。無ければ決まった顔ぶれ */
-function devCast(): { cast?: string[]; castMode?: 'random' } {
+/**
+ * 開発者メニューの顔ぶれ。ふだんは本番の「はじめから」と同じく候補から 11 人を毎回抽選（2026-12-01 本人「NPCは11人ランダムにしてね」）。
+ * localStorage の fc_dev_cast に内部ID をカンマ区切りで入れるとその顔ぶれ、default なら決まった顔ぶれ。
+ * 自動確認（Playwright）では結果を比べられるよう、指定がなければ決まった顔ぶれ
+ */
+function devCast(): { cast?: string[]; castMode?: 'random' | 'default' } {
   const v = (() => { try { return localStorage.getItem('fc_dev_cast'); } catch { return null; } })();
-  if (!v) return {};
-  return v === 'random' ? { castMode: 'random' } : { cast: v.split(',').map((x) => x.trim()).filter(Boolean) };
+  if (!v) return { castMode: navigator.webdriver ? 'default' : 'random' };
+  if (v === 'random' || v === 'default') return { castMode: v };
+  return { cast: v.split(',').map((x) => x.trim()).filter(Boolean) };
 }
 
 function fresh(): GameState {
@@ -67,7 +72,8 @@ async function testMatch(id: string): Promise<void> {
  * 【試遊】の監獄マッチ（2026-12-01 本人「監獄マッチの1日目を２つ、2日目を２つ」）。
  * DAY1・DAY2 の監獄棟は 4 人なので、4 人で遊べる候補から v11 の並びの順に 2 本ずつ（本番はこの候補を含む全体から抽選）
  */
-const PLAY_PRISON: Record<1 | 2, string[]> = { 1: ['p01', 'p02'], 2: ['p03', 'p04'] };
+// フラッグ・フラッシュの監獄版 Q02 も DAY2 に（本人 2026-12-01「監獄マッチにフラッシュフラッグも入れて」）
+const PLAY_PRISON: Record<1 | 2, string[]> = { 1: ['p01', 'p02'], 2: ['p03', 'p04', 'q02'] };
 
 /** 開発メニュー。戻り値：本編を開始する状態（null ならタイトルへ戻る） */
 export function devMenu(): Promise<GameState | null> {

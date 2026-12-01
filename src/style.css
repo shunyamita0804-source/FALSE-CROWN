@@ -3578,5 +3578,11 @@ html[data-ui-assets~="v11/s05/die_face"] .sg-die.hit { filter: drop-shadow(0 0 6
 /* 会議室：1 人と話している間は、部屋の顔ぶれの列を隠す（会話の立ち絵が列の絵に重なって、同じ人が 2 人・別の人の髪が透けて見えた。2026-12-01 本人） */
 body.talking .strat-room { visibility: hidden; }
 /* みんなで相談：いま返事をしている人を明るく */
-.strat-room-people .strat-person { transition: filter .2s, opacity .2s; }
+.strat-room-people .strat-person { transition: filter .2s, opacity .2s; flex: 1 1 0; min-width: 0; max-width: 260px; }
+/* 5〜6 人でも右の操作の列に重ならないように、一人分の幅を列の幅で割り、はみ出す絵の左右は切る */
+.strat-room-people .strat-person { overflow: hidden; }
+.strat-room-people .strat-person b, .strat-room-people .strat-person small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .strat-room-people:has(.speaking) .strat-person:not(.speaking) { filter: brightness(0.55); }
+/* 新しい版の知らせ（src/ui/updatePill.ts） */
+.title-ver-state { margin-left: 0.6em; }
+.update-pill { position: absolute; top: calc(10px + var(--safe-top)); left: 50%; transform: translateX(-50%); z-index: 60; min-height: 44px; padding: 6px 18px; font: inherit; font-size: 0.9em; color: #1a1408; background: linear-gradient(180deg, #f0d48a, #c9a24e); border: 1px solid #fff1c4; border-radius: 22px; box-shadow: 0 4px 14px rgba(0,0,0,0.55); cursor: pointer; }

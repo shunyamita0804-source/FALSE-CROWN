@@ -22,7 +22,7 @@ import { t } from '../../i18n/i18n';
 import { HS, HS_CONF, isExit, isVault, LOOT_TOTAL, type HsState, type HsView, type Zone } from '../../matches/hs';
 import { say } from '../../npc/lines';
 import { ROOMS } from '../../world/maps';
-import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
+import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOfMeeting, walkToMeeting, settled as meetingSettled } from '../../world/meeting';
 import { dirTo, enterDoor, moveActor, setPathTo, speedOf } from '../../world/sim';
 import { bust, face } from '../art';
 import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } from '../dom';
@@ -237,7 +237,7 @@ export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       let lastKey = '';
       const build = (force = true) => {
         const here = arrived();
-        const key = [live(), speaking, ...room!.members.map((m) => `${m}:${here.includes(m)}:${!!s.actors[m].seat}:${st().pos[m]}`)].join('|');
+        const key = [live(), speaking, ...room!.members.map((m) => `${m}:${here.includes(m)}:${meetingSettled(s, m, roomId)}:${st().pos[m]}`)].join('|');
         if (!force && key === lastKey) return;
         lastKey = key;
         clear(people); clear(menu);
@@ -246,7 +246,8 @@ export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         if (coming.length) people.append(h('div', { class: 'strat-coming dim' }, t('strat.coming', { names: coming.map((x) => shortName(s, x)).join('・') })));
         // みんなで相談：誘った人が全員着いて席に座ったら、同じ作戦を全員にまとめて持ちかけられる（2026-12-01 本人）
         if (here.length >= 2) {
-          const seated = !coming.length && here.every((m) => s.actors[m].seat?.room === MEETING_MAPS[roomId]);
+          // 席が 4 つなので、5 人目からは立ち位置に着いたら揃ったことにする
+          const seated = !coming.length && here.every((m) => meetingSettled(s, m, roomId));
           const g = button(t('hs.group.btn'), async () => {
             const said: string[] = [];
             await talk.groupPropose(here, (who, line) => {
