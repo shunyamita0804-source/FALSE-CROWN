@@ -65,7 +65,7 @@ export function stageText(label: string): string {
     .replace(/第 ?(\d+) ?問/g, 'Q$1')
     .replace(/推理/g, 'Guess').replace(/腕立て/g, 'Push-ups').replace(/^結果$/, 'Result')
     .replace(/ラウンド/g, 'Round').replace(/セット/g, 'Set').replace(/ステージ/g, 'Stage').replace(/ゲーム/g, 'Game')
-    .replace(/記憶と回答/g, 'Memorize & answer').replace(/準備/g, 'Get ready').replace(/^終了$/, 'Finished')
+    .replace(/出題セットの選択/g, 'Choosing the question set').replace(/目標の選択/g, 'Choosing the target').replace(/出題$/, 'Setting').replace(/手掛かり/g, 'Clue').replace(/記憶と回答/g, 'Memorize & answer').replace(/準備/g, 'Get ready').replace(/^終了$/, 'Finished')
     .replace(/　/g, ' · ');
 }
 

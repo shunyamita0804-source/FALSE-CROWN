@@ -3,6 +3,7 @@
  * 最後に、本番とは別の問題を実際に操作する練習を 1 問行う。いつでも飛ばせる。
  * 全文のルールは、競技中の「ルール」ボタンと手帳で読める。
  */
+import { lineText } from '../i18n/data';
 import { Sound } from '../audio/audio';
 import { t } from '../i18n/i18n';
 import { emblem } from './art';
@@ -1192,7 +1193,7 @@ export function tutorialScreen(matchId: string, opts: { cutNote?: string; scene?
         gate = undefined;
       } else speak(keys);
       clear(head);
-      head.append(...[emblem(matchId, 'vt-emblem')].filter((x): x is HTMLImageElement => !!x), h('span', { class: 'tut-id' }, `${matchId.toUpperCase()}　${g.name}`), h('b', { class: 'tut-title' }, isPractice ? t('tut.practice') : g.pages[page].title),
+      head.append(...[emblem(matchId, 'vt-emblem')].filter((x): x is HTMLImageElement => !!x), h('span', { class: 'tut-id' }, `${matchId.toUpperCase()}　${lineText(g.name)}`), h('b', { class: 'tut-title' }, isPractice ? t('tut.practice') : g.pages[page].title),
         h('span', { class: 'tut-dots' }, Array.from({ length: total }, (_, i) => h('i', { class: i === page ? 'on' : i < page ? 'past' : '' }))));
       clear(fig);
       clear(text);

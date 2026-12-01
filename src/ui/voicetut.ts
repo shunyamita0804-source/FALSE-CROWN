@@ -8,7 +8,7 @@
  * 新しい競技を足す時は、tutorial_voice.json に声を、voiceguides.ts の VOICED に段階を足すだけ。
  */
 import table from '../data/tutorial_voice.json';
-import { dataText } from '../i18n/data';
+import { dataText, lineText } from '../i18n/data';
 import { availableAssets } from '../assets/registry';
 import { Sound } from '../audio/audio';
 import { fitsScene } from '../audio/voicefit';
@@ -327,7 +327,7 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       clear(head);
       append(head, [
         emblem(matchId, 'vt-emblem'),
-        g.plainHead ? null : h('span', { class: 'vt-id' }, `${matchId.toUpperCase()}　${g.name}`),
+        g.plainHead ? null : h('span', { class: 'vt-id' }, `${matchId.toUpperCase()}　${lineText(g.name)}`),
         h('b', { class: 'vt-title' }, g.steps[idx].title),
         h('span', { class: 'tut-dots' }, g.steps.map((_, i) => h('i', { class: i === idx ? 'on' : i < idx ? 'past' : '' }))),
       ]);
