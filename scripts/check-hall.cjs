@@ -53,12 +53,12 @@ const R = 'main_arena';
   check('v2 の部品 8 枚（壇・影 2・スクリーンの枠・王冠・審判台・扉 2）と会議室の扉 3 枚を 1 枚ずつ', V2.every((v) => info.layer.filter((k) => k === 'asset:props/hall/' + v).length === 1), JSON.stringify(info.layer.filter((k) => V2.some((v) => k.endsWith('/' + v)))));
   // 手前の壁・柱・リビング側の扉の前景（2026-11-30 建物担当の納品）。1 枚だけ、人物より上・鉄格子より下
   check('手前の壁・柱の前景 1 枚（props/hall/front_wall_foreground）', info.layer.filter((k) => k === 'asset:props/hall/front_wall_foreground').length === 1, '');
-  // 背景の絵は 1 種類だけ。同じ絵の切り出し 3 枚（監獄棟の門の梁と左右の柱の前景、maps.ts の fore）を足して 4 枚
-  check('背景はゲームホールの絵 1 種類だけ（旧競技場の絵は描かない。門の梁・柱の前景は同じ絵の切り出し 3 枚）', bg.length === 4 && new Set(bg).size === 1 && bg[0] === 'asset:maps/1f/game_hall', JSON.stringify(bg));
-  // 待合 v1（2026-12-01）：肘掛け椅子 4 脚（後ろ・前・影）と鉢植え 2（絵と影）は別に数える
-  const lounge = hall.filter((k) => /lounge_chair_south_|plant_large_0|lounge_table|floor_lamp_|water_station|sign_stand/.test(k));
-  check('待合：肘掛け椅子 4 脚・鉢植え 2（16 枚）と、v2 の机 2・灯り 2・給水台・立て看板（16 枚）', lounge.length === 32, String(lounge.length));
-  check('ベンチの後ろと前、鉄格子の左右の扉の 4 枚だけ（待合のほか）', hall.length - lounge.length === 4 && hall.includes('asset:props/hall/bench_rear') && hall.includes('asset:props/hall/bench_foreground') && hall.includes('asset:props/hall/gate_left_open') && hall.includes('asset:props/hall/gate_right_open'), JSON.stringify(hall));
+  // 背景の絵は 1 枚だけ（監獄棟の門の梁と左右の柱は 2026-12-01 から前景 front_wall_foreground の中。背景の切り出しの fore は無い）
+  check('背景はゲームホールの絵 1 枚だけ（旧競技場の絵は描かない）', bg.length === 1 && bg[0] === 'asset:maps/1f/game_hall', JSON.stringify(bg));
+  // 待合の椅子・机・ベンチは v0.79.0（2026-12-01 本人「ゲームをする部屋なのでいらない」）で外した。残るのは鉢植え 1（絵と影）と灯り 1（灯・光・影）
+  const lounge = hall.filter((k) => /plant_large_0|floor_lamp_/.test(k));
+  check('待合の家具を外し、鉢植え 1・灯り 1（5 枚）だけ', lounge.length === 5 && !hall.some((k) => /lounge_|bench_|lounge_table|water_station|sign_stand/.test(k)), JSON.stringify(lounge));
+  check('鉄格子の左右の扉の 2 枚だけ（待合のほか）', hall.length - lounge.length === 2 && hall.includes('asset:props/hall/gate_left_open') && hall.includes('asset:props/hall/gate_right_open'), JSON.stringify(hall));
   check('旧競技場の家具（props/redesign/main_arena_*）と全体の絵（*_full）を描かない', !info.layer.some((k) => k.includes('main_arena_') || k.endsWith('_full')), '');
   await shot('01_enter_from_living');
   const cam = (x, y) => page.evaluate(([x, y]) => { window.__fc.G.camFocus = { x, y }; }, [x, y]);
@@ -181,7 +181,7 @@ const R = 'main_arena';
   check('閉じた：閉じた扉の絵 2 枚、監獄棟の扉へ歩いて行けない', closed.mode === 'closed' && closed.keys.includes('asset:props/hall/gate_left_closed') && closed.keys.includes('asset:props/hall/gate_right_closed') && !closed.reach, JSON.stringify(closed));
   await shot('13_gate_closed');
   // 門を調べると、入れない理由
-  p = await walkTo(53, 13, null);
+  p = await walkTo(42, 13, null);
   await page.evaluate(() => { window.__fc.G.state.actors.hero.pos.dir = 'down'; });
   await page.waitForTimeout(300);
   a = await act();
@@ -192,12 +192,12 @@ const R = 'main_arena';
   await page.waitForTimeout(900);
   const opened = await page.evaluate(() => { const s = window.__fc.G.state; return s.hallGate && s.hallGate.mode; });
   check('開く：開き切る', opened === 'open', String(opened));
-  p = await walkTo(53, 17, null);
-  check('開いた門を通って、監獄棟の扉の前まで歩ける', p && p.x === 53 && p.y === 17, JSON.stringify(p));
+  p = await walkTo(42, 17, null);
+  check('開いた門を通って、監獄棟の扉の前まで歩ける', p && p.x === 42 && p.y === 17, JSON.stringify(p));
   await shot('15_gate_passed');
 
   // 扉の開いた絵（受付室・リビング：2026-11-30 建物担当の追加 v3、会議室 A・B・C：12-01 個人用の依頼）：人が通った 0.65 秒だけ開き、そのあと閉じた絵に戻る
-  for (const [door, prop, cx, cy] of [['to_reception', 'door_reception', 3059 / 64, 300 / 64], ['to_living', 'door_living', 977 / 64, 1000 / 64], ['to_meeting_a', 'door_meeting_a', 400 / 64, 450 / 64], ['to_meeting_b', 'door_meeting_b', 3700 / 64, 430 / 64], ['to_meeting_c', 'door_meeting_c', 3700 / 64, 660 / 64]]) {
+  for (const [door, prop, cx, cy] of [['to_reception', 'door_reception', 2355 / 64, 300 / 64], ['to_living', 'door_living', 977 / 64, 1000 / 64], ['to_meeting_a', 'door_meeting_a', 400 / 64, 450 / 64], ['to_meeting_b', 'door_meeting_b', 2996 / 64, 430 / 64], ['to_meeting_c', 'door_meeting_c', 2996 / 64, 660 / 64]]) {
     await page.evaluate(([cx, cy]) => { window.__fc.G.camFocus = { x: cx, y: cy }; }, [cx, cy]);
     await page.waitForTimeout(500);
     await page.evaluate(([R, door]) => { const F = window.__fc.G.field; F.openDoor(window.__fc.rooms[R].doors.find((d) => d.id === door), 'hero'); }, [R, door]);

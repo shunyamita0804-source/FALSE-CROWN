@@ -427,8 +427,9 @@ const ROOMS_SRC: RoomSrc[] = [
     id: 'game_room', name: '遊戯室', floor: '3F', area: 'living', theme: 'living', w: 32, h: 18, image: 'maps/3f/game_room',
     walk: [[1,6,30,14]],
     block: [],
-    // 手前の低い壁と柱（背景の同じ画素を人物より上に重ねる）
-    fore: [{ rect: [0, 940, 2048, 1152], depth: 1100 }],
+    // 手前の低い壁と柱（背景の同じ画素を人物より上に重ねる）。以前は y 940 からの長方形で、壁の上の床まで人の足元に重なっていた（2026-12-01）。
+    // 壁・柱の天板より上を透明にした絵（scripts/fore-cut.py）
+    decals: [{ image: 'props/gameroom/front_wall_foreground', x: 0, y: 900, w: 2048, h: 252, depth: 1100 }],
     doors: [D('to_hall','up',3,6,4,'dining','to_game','door','リビング')],
     inspects: [
       {id:'game_sub',x:8,y:11,text:'盤と駒が揃った卓。誰かと対局できそうだ。',event:'sub_games',area:[10,9,14,12],glow:'table_l'},
@@ -443,8 +444,10 @@ const ROOMS_SRC: RoomSrc[] = [
     id: 'entrance_side', name: '玄関ホール', floor: '3F', area: 'living', theme: 'living', w: 32, h: 18, image: 'maps/3f/entrance_side',
     walk: [[1,7,4,14],[5,9,5,14],[6,8,30,14]],
     block: [],
-    // 右の柱（くぼみの入口）と手前の低い壁は人物より上に重ねる
-    fore: [{ rect: [315, 65, 404, 578], depth: 580 }, { rect: [0, 957, 2048, 1152], depth: 1100 }],
+    // 右の柱（くぼみの入口）と手前の低い壁は人物より上に重ねる。柱の長方形は柱の左の床・扉を含まない x 340 から（2026-12-01）。
+    // 手前の低い壁は天板より上を透明にした絵（scripts/fore-cut.py）。以前の y 957 からの長方形は柱の天板（y 904〜）を切っていた
+    fore: [{ rect: [340, 65, 404, 578], depth: 580 }],
+    decals: [{ image: 'props/entrance_side/front_wall_foreground', x: 0, y: 880, w: 2048, h: 272, depth: 1100 }],
     doors: [D('to_living','up',16,8,4,'dining','stairs','double','リビング')],
     inspects: [
       {id:'entrance_side_door',x:3,y:7,text:'正面玄関。大会期間中は施錠されている。表示板には残り日数が出ている。',event:'entrance_lock',area:[1,5,4,6],mark:[185,300]},
@@ -816,12 +819,12 @@ const ROOMS_SRC: RoomSrc[] = [
     id: 'main_arena', name: 'ゲームホール', floor: '1F', area: 'ground', theme: 'arena', w: 53, h: 18, image: 'maps/1f/game_hall',
     // 出入口の接近点は歩ける床の上（2026-11-29 建物全体の点検）。扉の枠・壁の中のマス（左右の壁の横 0〜1・62〜63、受付室の扉の下端の縦 4〜5、リビングの扉の縦 15）は歩けない。
     // 下の壁の扉の枠は壁より上（y≈908）まで張り出しているので、枠の前の縦 14 も歩けない（足元が枠の上に乗って見えるため）。
-    // 監獄棟の門は通路の中を歩く（門の上の梁と左右の柱を背景から切り出して前景にし、通路の中の人を隠す。fore）
+    // 監獄棟の門は通路の中を歩く（左右の柱は前景 front_wall_foreground の中。門の上の梁は 2026-12-01 から人の上に重ねない：門の前の人が腰で切れて見えたため）
     walk: [[2,5,50,14],[40,15,45,17]],
     block: [[11,14,18,14],[38,14,39,14],[46,14,46,14],[35,5,38,5]],
-    fore: [{ rect: [2432, 896, 3024, 968], depth: 1149 }, { rect: [2432, 968, 2530, 1152], depth: 1149 }, { rect: [2932, 968, 3024, 1152], depth: 1149 }],
     // 手前の壁・柱・リビング側の扉の前景（建物担当の納品 hall_v1_front_finish、2026-11-30、docs/hall.md）。人物より上、動く鉄格子（depth 1150）より下。
-    // 上の透明な行（y 0〜907）だけ落として y=908 に置く。監獄棟の門の梁の上の方は納品の前景に入っていないので、上の fore も残す（同じ画素）
+    // 2026-12-01：納品の前景は中央の柱の上の床の四角・門の上の床の帯・柱の脇の床を含んでいて、壁際の人の足元を隠していた。
+    // scripts/fore-cut.py で床を外した。門の梁（以前は床ごとの長方形の fore）は重ねない
     // 建物 ゲームホール v2（2026-11-30）：壇・スクリーンの枠・王冠・影は床と壁に付いた部品（人より奥。壇の上は歩ける床なので当たり判定なし）。
     // 前景は納品の front_wall（y=896、門の上の梁を含む。リビング側の扉は別の部品）。審判台と扉 2 枚は data/furniture.json
     decals: [
