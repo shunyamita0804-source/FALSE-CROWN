@@ -3,10 +3,11 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { FLAGS } from '../src/data/flags';
-import { stageText } from '../src/i18n/data';
+import { Rng } from '../src/core/rng';
+import { quizText, stageText } from '../src/i18n/data';
 import { setLang } from '../src/i18n/i18n';
 import { CATALOG, MATCHES } from '../src/matches/registry';
-import { TIEBREAK } from '../src/matches/tiebreak';
+import { genPuzzle, TIEBREAK } from '../src/matches/tiebreak';
 
 const JP = /[぀-ヿ一-鿿]/;
 afterEach(() => setLang('ja'));
@@ -38,5 +39,13 @@ describe('競技の名前とルールの英語', () => {
     expect(stageText('終了')).toBe('Finished');
     expect(stageText('ラウンド 1 / 8　出題セットの選択')).toBe('Round 1 / 8 · Choosing the question set');
     for (const l of ['セット 1 / 3　2 巡目', 'ステージ 2 / 6', '第 3 巡 / 12', '相談（次は第 4 巡）', '推理 2 / 8', '3 手目', '1 枚目をめくる', '第 2 回の答え合わせ', '腕立て', '結果']) expect(stageText(l), l).not.toMatch(JP);
+  });
+  it('英語の時：共通決定戦の問題文・選択肢・解説に日本語が残らない（300 問）', () => {
+    const rng = new Rng({ s: 20261201 });
+    const ps = Array.from({ length: 300 }, () => genPuzzle(rng));
+    expect(quizText(ps[0].text)).toBe(ps[0].text);
+    setLang('en');
+    for (const p of ps) for (const x of [p.text, p.why, ...p.choices]) expect(quizText(x), x).not.toMatch(JP);
+    expect(stageText('秘密の数を決める')).toBe('Set your secret number');
   });
 });

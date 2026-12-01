@@ -64,10 +64,31 @@ export function stageText(label: string): string {
     .replace(/(\d+) 手目/g, 'Move $1')
     .replace(/(\d) 枚目をめくる/g, 'Flip card $1')
     .replace(/第 ?(\d+) ?問/g, 'Q$1')
-    .replace(/推理/g, 'Guess').replace(/腕立て/g, 'Push-ups').replace(/^結果$/, 'Result')
+    .replace(/秘密の数を決める/g, 'Set your secret number').replace(/推理/g, 'Guess').replace(/腕立て/g, 'Push-ups').replace(/^結果$/, 'Result')
     .replace(/ラウンド/g, 'Round').replace(/セット/g, 'Set').replace(/ステージ/g, 'Stage').replace(/ゲーム/g, 'Game')
     .replace(/記憶と回答/g, 'Memorize & answer').replace(/準備/g, 'Get ready').replace(/^終了$/, 'Finished')
     .replace(/　/g, ' · ');
+}
+
+/** 共通決定戦の問題文と解説（数字と仮の名前を入れて作る文）を今の言語へ直す。日本語の時は元の文のまま */
+const QUIZ_NAMES: Record<string, string> = { アルト: 'Alto', ベル: 'Bell', シオン: 'Sion', デイル: 'Dale', エマ: 'Emma' };
+export function quizText(text: string): string {
+  if (getLang() === 'ja') return text;
+  return text
+    .replace(/(アルト|ベル|シオン|デイル|エマ)/g, (m) => QUIZ_NAMES[m] ?? m)
+    .replace(/次の数列の □ に入る数は？/, 'Which number goes in the □?')
+    .replace(/、/g, ', ')
+    .replace(/4人の得点はすべて異なります。/, 'The 4 players all have different scores.')
+    .replace(/(\S+?)は(\S+?)より得点が高い。/g, '$1 scored higher than $2.')
+    .replace(/(\S+?)は(\S+?)より得点が低い。/g, '$1 scored lower than $2.')
+    .replace(/得点が(\d)番目に高いのは誰？/, (_, n: string) => `Who has the ${['', 'highest', '2nd highest', '3rd highest', '4th highest'][+n]} score?`)
+    .replace(/(\d+) 以上 (\d+) 以下の整数で, (\d+) で割ると (\d+) 余り, (\d+) で割ると (\d+) 余る数は？/, 'Which whole number from $1 to $2 leaves remainder $4 when divided by $3 and remainder $6 when divided by $5?')
+    .replace(/公差(\d+)の等差数列/, 'adds $1 each time')
+    .replace(/公比(\d+)の等比数列/, 'multiplies by $1 each time')
+    .replace(/差が(\d+)ずつ増える階差数列/, 'the gap grows by $1 each time')
+    .replace(/前の2項の和/, 'each number is the sum of the previous two')
+    .replace(/順位は /, 'Order: ')
+    .replace(/(\d+) ÷ (\d+) の余りは (\d+), (\d+) ÷ (\d+) の余りは (\d+)。範囲内で唯一/, '$1 ÷ $2 leaves $3, $4 ÷ $5 leaves $6; the only one in range');
 }
 
 /**
