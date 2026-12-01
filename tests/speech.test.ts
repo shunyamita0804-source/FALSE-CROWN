@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import ja from '../src/locales/ja/ui.json';
 import { SPEECH_STYLE, YOU, tn } from '../src/npc/speech';
-import { NPC_IDS } from '../src/data/characters';
+import { NPC_IDS, POOL_IDS } from '../src/data/characters';
 
 const dict = ja as Record<string, string>;
 const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((v) => v !== 'you').sort();
 
 describe('NPC の口調の型', () => {
   it('11 人全員に型と呼び方がある', () => {
-    for (const id of NPC_IDS) { expect(SPEECH_STYLE[id], id).toBeTruthy(); expect(YOU[id], id).toBeTruthy(); }
+    for (const id of POOL_IDS) { expect(SPEECH_STYLE[id], id).toBeTruthy(); expect(YOU[id], id).toBeTruthy(); }
   });
   it('型ごとの言い回しは元のキーがあり、差し込む値も同じ', () => {
     for (const k of Object.keys(dict).filter((x) => x.includes('@'))) {
@@ -22,6 +22,6 @@ describe('NPC の口調の型', () => {
     expect(tn('ally.no.hostile', 'npc_06_kiryu')).toContain('お前');
     expect(tn('ally.no.hostile', 'npc_07_tachibana')).toContain('あんた');
     expect(tn('ally.yes', 'npc_03_kurose')).toBe('「分かりました。組みましょう」');
-    for (const id of NPC_IDS) for (const k of ['ta.cantSay', 'chat.warm', 'talk.rescueYes', 'gate.remark.paidBroke', 'gate.remark.paidTheyBroke']) expect(tn(k, id, { name: 'X' })).not.toMatch(/\{|gate\.remark/);
+    for (const id of POOL_IDS) for (const k of ['ta.cantSay', 'chat.warm', 'talk.rescueYes', 'gate.remark.paidBroke', 'gate.remark.paidTheyBroke']) expect(tn(k, id, { name: 'X' })).not.toMatch(/\{|gate\.remark/);
   });
 });

@@ -256,7 +256,7 @@ export function renderS05(v: S05View, ui: MatchUi): Out {
 /** 絵に使う施設の画像（表示の時に正方形に切り出して、等倍率で縮める。画像そのものは加工しない） */
 export const S06_ART: { path: string; w: number; h: number }[] = [
   { path: 'maps/3f/library', w: 1664, h: 1152 },
-  { path: 'maps/3f/game_room', w: 1536, h: 1024 },
+  { path: 'maps/3f/game_room', w: 2048, h: 1152 },
   { path: 'maps/3f/observatory', w: 1536, h: 1024 },
   { path: 'maps/3f/living_lounge', w: 1792, h: 1152 },
   { path: 'maps/2f/garden', w: 1792, h: 1280 },

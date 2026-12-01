@@ -6,7 +6,7 @@
  */
 import type { GameState } from '../core/types';
 import { transfer } from '../core/state';
-import type { CharId } from '../data/characters';
+import { onCastChange, type CharId } from '../data/characters';
 import { EVIDENCE, H01_CLUES, LETTERS } from './hiddendata';
 
 export const HIDDEN_IDS = ['h01', 'h02', 'h03', 'h04', 'h05', 'h06', 'h07', 'h08'] as const;
@@ -29,7 +29,9 @@ export const NOTICE_DAY = 7;
 export const LETTER_IDS = LETTERS.map((l) => l.id);
 /** H01 の金庫の条件（書斎の 3 か所で 2 つずつ見つける）。添字は H01_CLUES の順 */
 export const H01_NOTE_IDS = H01_CLUES.map((_, i) => `K${i + 1}`);
-export const EVIDENCE_IDS = EVIDENCE.map((e) => e.id);
+/** 今回の参加者の分の資料の ID（顔ぶれが変わると作り直す） */
+export const EVIDENCE_IDS: string[] = [];
+onCastChange(() => { EVIDENCE_IDS.splice(0, EVIDENCE_IDS.length, ...EVIDENCE.map((e) => e.id)); });
 export const ITEM_IDS = ['KEY_MIRROR', 'KEY_SERVICE', 'DOC_CROWN', 'CORE01', 'RELEASE_AUTH'] as const;
 
 /** 調査の event と裏ゲーム */

@@ -4,7 +4,7 @@
  * 手帳には「プレイヤーが知っていること」だけを表示する（NPC の内部値や未発見の情報は出さない）。
  */
 import { announceUnlocks, bothMeters } from './friendui';
-import { usesTiePriority } from '../core/day1proto';
+import { PRIO_INSIDE, usesTiePriority } from '../core/day1proto';
 import { CORE01, EVIDENCE, LETTERS } from '../story/hiddendata';
 import { isPrivateRoom, knockable, roomTitle } from '../world/rooms';
 import { CHANNEL, fullUnlocked, Purchase } from '../app/entitlement';
@@ -42,7 +42,7 @@ import { isLegacyLayout } from '../story/backgames';
 import { playVoice, resetVoiceHistory, voiceClip } from '../audio/voice';
 import { readMs } from './voicetut';
 import { introLine } from '../core/introduction';
-import { bgUrl, bust, day12, day12Url, emblemUrl, face, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
+import { bgUrl, bust, day12, day12Url, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
 import { alertDialog, append, button, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
 
 const GUIDE = Object.fromEntries((guideJson as { id: string; goal: string; practice: string; attention: string }[]).map((g) => [g.id.toLowerCase(), g]));
@@ -85,8 +85,8 @@ export function titleScreen(): Promise<TitleChoice> {
       el.classList.add('title-hold');
       return el;
     };
-    // 自動確認（Playwright）では今までどおり開発者メニューのボタンを出す
-    const devButton = CHANNEL === 'dev' && (!FRIEND_TITLE || navigator.webdriver === true);
+    // 開発版ではタイトルに開発者メニューのボタンを出す（2026-12-01 本人「タイトルに開発メニューを入れて」。製品版には出ない）
+    const devButton = CHANNEL === 'dev';
     const render = () => {
       clear(root);
       const saved = hasSave();
@@ -103,7 +103,7 @@ export function titleScreen(): Promise<TitleChoice> {
           : [hiddenDev(h('img', { class: 'title-emblem', src: emblemUrl(), alt: '', draggable: false })), h('div', { class: 'title-logo' }, 'FALSE CROWN')]),
         h('div', { class: 'title-sub' }, t('title.sub')),
         FRIEND_TITLE
-          ? h('div', { class: 'title-menu' }, [...startButtons, devButton ? button(t('title.dev'), () => done('dev'), { kind: 'ghost' }) : null])
+          ? h('div', { class: 'title-menu-wrap' }, h('div', { class: 'title-menu' }, startButtons), devButton ? h('div', { class: 'title-dev-row' }, button(t('title.dev'), () => done('dev'), { kind: 'ghost' })) : null)
           : h('div', { class: 'title-menu' }, [
           ...startButtons,
           button(t('title.settings'), () => void settingsScreen().then(render)),
@@ -359,7 +359,10 @@ export function hudUpdate(): void {
     if (e.prompt.dataset.label !== label) {
       e.prompt.dataset.label = label;
       clear(e.prompt);
-      append(e.prompt, [icon(tg.kind === 'npc' ? 'rumor' : tg.kind === 'door' || tg.kind === 'leave' ? 'unlock' : 'search'), label]);
+      // UI 第5便：行動の札の左の丸に、行動のアイコン（話す・ノック・調べる・座る・立つ・出る）。無い物は前の小さなアイコン
+      const fic = ({ npc: 'cmd_chat', door: 'cmd_knock', inspect: 'cmd_inspect', sit: 'cmd_sit', bed: 'cmd_sit', stand: 'cmd_stand', leave: 'cmd_back' } as Record<string, string>)[tg.kind];
+      const art = fic && document.documentElement.dataset.uiAssets?.includes('v11/field/action_caption') ? fieldArt(fic, 'fld-ic') : null;
+      append(e.prompt, [art ?? icon(tg.kind === 'npc' ? 'rumor' : tg.kind === 'door' || tg.kind === 'leave' ? 'unlock' : 'search'), label]);
     }
     e.prompt.style.display = '';
   } else e.prompt.style.display = 'none';
@@ -531,7 +534,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
         const other = d.from === 'hero' ? d.to : d.from;
         const live = d.status === 'active' || d.status === 'overdue';
         const loan = d.kind === 'loan';
-        const lines: Child[] = [h('div', { class: 'small' }, describeDeal(s, d)), h('div', { class: 'small dim' }, `DAY${d.day}`, loan && live ? `　${t('pf.dueLine', { due: dueText(d.untilDay) })}` : '', d.note ? `　${d.note}` : '')];
+        const lines: Child[] = [h('div', { class: 'small' }, describeDeal(s, d)), h('div', { class: 'small dim' }, `DAY${d.day}`, loan && live ? `　${t('pf.dueLine', { due: dueText(d.untilDay) })}` : '', d.note ? `　${d.note}` : ''), ...(d.endReason ? [h('div', { class: 'small bad' }, d.endReason)] : [])];
         return card(other, t(`deal.status.${d.status}`), d.status === 'overdue' ? 'bad' : live ? 'fact' : '', lines, d.status);
       });
       const reqCards = reqs.slice().reverse().map((q) => card(q.agent, t(`req.status.${q.status}`), q.status === 'pending' ? 'fact' : q.status === 'success' ? 'good' : '', [
@@ -692,9 +695,11 @@ export function creditsScreen(): Promise<void> {
 
 function creditsBody(): HTMLElement {
   return h('div', { class: 'col small', style: 'gap:8px' }, [
-    h('div', null, h('b', { class: 'gold' }, t('credits.bgm')), ...Object.entries(BGM_CREDITS).map(([key, c]) => { const titles = [...new Set(Object.values(BGM).filter((b) => b.file && b.by === key).map((b) => b.title))]; if (!titles.length) return null;
+    h('div', null, h('b', { class: 'gold' }, t('credits.bgm')), ...Object.entries(BGM_CREDITS).map(([key, c]) => { const used = Object.values(BGM).filter((b) => b.file && b.by === key).map((b) => b.title); const titles = [...new Set([...used, ...Object.keys(c.pages ?? {})])]; if (!titles.length) return null;
       // 曲ごとの表記を求める配布元（Kevin MacLeod）は、曲名ごとに決まった形で並べる
       if (c.perTitle) return h('div', { style: 'margin-top:4px' }, ...titles.map((ti) => h('div', null, c.perTitle!.replace('{title}', ti))), ...c.license.split('\n').map((x) => h('div', { class: 'dim' }, x)));
+      // 曲ごとの出典ページがある配布元（PeriTune）は、曲名と出典の URL を 1 行ずつ
+      if (c.pages) return h('div', { style: 'margin-top:4px' }, h('div', null, `${t('credits.composer')}：${c.name}（${c.url}）`), ...titles.map((ti) => h('div', { class: 'dim credits-line' }, `${ti}　${c.pages?.[ti] ?? ''}`)), ...c.license.split('\n').map((x) => h('div', { class: 'dim credits-line' }, x)));
       return h('div', { style: 'margin-top:4px' }, h('div', null, `${c.name}（${c.url}）`), h('div', { class: 'dim' }, titles.join(' / ')), h('div', { class: 'dim' }, c.license)); })),
     h('div', null, h('b', { class: 'gold' }, t('credits.se')), h('div', null, 'Kenney（https://kenney.nl/）— Casino Audio / Interface Sounds / RPG Audio'), h('div', { class: 'dim' }, t('credits.seLicense'))),
     h('div', null, h('b', { class: 'gold' }, t('credits.voice')), h('div', null, t('credits.voiceBy')), h('div', { class: 'dim' }, t('credits.voiceNote'))),
@@ -763,9 +768,9 @@ export function rulesScreen(matchId: string, opts: { prison: boolean }): Promise
   // 音声付きの説明がある競技は、説明の声が最初に名前を言うので重ねない
   const rulesSaid = !(matchId in VOICED) ? announce('rules') : undefined;
   // アセンブルパズルの優先順位を同点に使う競技は、そのことを説明に出す（クラウン・ゲートは説明の本文に入っている）
-  const prio = !!G.state && matchId !== 'cg' && usesTiePriority(G.state, matchId, opts.prison ? 'prison' : 'main');
+  const prio = !!G.state && !PRIO_INSIDE.includes(matchId) && usesTiePriority(G.state, matchId, opts.prison ? 'prison' : 'main');
   // 優先順位を使わない競技（監獄マッチ・決勝など）は、そのことをルールの画面で伝える。同点は今までの決め方のまま
-  const noPrio = !prio && matchId !== 'cg' && matchId !== 'asm' && !!G.state?.tiePriority?.length;
+  const noPrio = !prio && !PRIO_INSIDE.includes(matchId) && matchId !== 'asm' && !!G.state?.tiePriority?.length;
   const cut = t(opts.prison ? 'rules.prisonCut' : 'rules.mainCut', { n: scheduleFor(G.state?.day ?? 1).prison });
   if (hasGuide(matchId)) return tutorialScreen(matchId, { cutNote: matchId === 'asm' ? t('asm.prioNote') : prio ? `${cut}　${t('rules.tiePrio')}` : noPrio ? `${cut}　${t('rules.noTiePrio')}` : cut, scene: sceneFor(matchId), voiceAfter: rulesSaid });
   const eng = MATCHES[matchId];

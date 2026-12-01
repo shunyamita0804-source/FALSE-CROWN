@@ -1,0 +1,753 @@
+{
+ "note": "ユリウス（2周目から参加、2026-12-01 本人の決定）の1周目版のデータの写し。内部ID npc_02_kanzaki は1周目のレオンに渡した。2周目の仕組みを作る時に、新しい内部ID（例 npc_13_julius）でここから戻す。職業は「元・国家機関の暗号解読官」に変える予定（自己紹介の録り直し台本は共有フォルダ voice_1201/julius/）。",
+ "characters_ts": "  {\n    id: 'npc_02_kanzaki', gender: 'm', age: 27, job: '数学者',\n    profile: '「フィールズ賞候補」と噂される天才数学者。黒いロングコートで、表情は薄い。根拠のない提案や情に訴える話には乗らない。',\n    secret: '大会の採点に使う数理モデルを組んだ一人だった。',\n    palette: { hair: '#b9bcc4', skin: '#f0d8c8', coat: '#18181e', accent: '#e8e8ee', pants: '#141418' },\n    favoriteRooms: ['study', 'game_room'],\n    rules: { requireRational: true },\n  },",
+ "npc_profiles": {
+  "id": "npc_02_kanzaki",
+  "name": "ユリウス",
+  "ability": {
+   "logic": 10,
+   "strategy": 7,
+   "memory": 7,
+   "negotiation": 3,
+   "acting": 5,
+   "observation": 7,
+   "luck": 3
+  },
+  "basePrices": {
+   "ALLIANCE": -1,
+   "SELL_INFO": 2,
+   "RECRUIT": -1,
+   "PLAN": -1
+  },
+  "secretDay": 6,
+  "secretTrust": 75,
+  "secretEvidenceKey": "evidence_npc_02_kanzaki",
+  "secret": "採点の数理モデルを開発",
+  "goal": "合理性・生存期待を優先。根拠のない提案を拒む。",
+  "utilityWeights": {
+   "survival": 1.0,
+   "futureAdvantage": 1.12,
+   "pieceValue": 0.65,
+   "relationship": 1.1,
+   "personalGoal": 1.0,
+   "exploration": 1.3,
+   "risk": 1.15,
+   "time": 1.0
+  },
+  "reputationWeight": 0.62,
+  "tier": "normal"
+ },
+ "npc_hidden": {
+  "honesty": 8,
+  "promise": 7,
+  "scheming": 3,
+  "rational": 10,
+  "ambition": 10,
+  "risk": 4,
+  "greed": 2,
+  "suspicion": 8,
+  "warmth": 2,
+  "pride": 1,
+  "initiative": 1,
+  "dominance": 1,
+  "independence": 10,
+  "followership": 1,
+  "explore": 5
+ },
+ "npc_names": {
+  "status": "renamed",
+  "ja": {
+   "name": "ユリウス",
+   "short": "ユリウス",
+   "kana": ""
+  },
+  "en": {
+   "name": "Julius",
+   "short": "Julius"
+  },
+  "previous": {
+   "name": "レオン",
+   "short": "レオン",
+   "kana": "",
+   "note": "2026-11-30 人物ごと入れ替え。その前は 神崎 怜"
+  }
+ },
+ "portraits": {
+  "style": "bust",
+  "face": {
+   "x": 395,
+   "y": 440,
+   "size": 470,
+   "w": 768,
+   "h": 1024
+  }
+ },
+ "fame": {
+  "people": {
+   "fame": "known",
+   "tag": "フィールズ賞候補と噂される数学者"
+  },
+  "reactions_to": [
+   {
+    "by": "npc_12_kuze",
+    "e": "smile",
+    "text": "君の論文は読んだよ。私が三十年かけて見えなかった道を、たった十二ページで通していた。",
+    "reply": "……十一ページです。付録を除けば。"
+   },
+   {
+    "by": "npc_05_shiraishi",
+    "e": "think",
+    "text": "表情がほとんど動かないんですね……。でも、名前を呼ばれた時だけ、少し眉が動きました。",
+    "reply": "観察なら勝手にしろ。データは渡さない。",
+    "re": "wary"
+   },
+   {
+    "by": "npc_03_kurose",
+    "e": "smile",
+    "text": "数学者さん！ 私、学生の時は数学だけ本当にだめで……。あとで九九から教えてもらえますか？",
+    "reply": "……九九は数学ではない。暗記だ。"
+   },
+   {
+    "by": "npc_10_kujo",
+    "e": "smirk",
+    "text": "天才数学者か。確率で考える奴は、賭場じゃいいお客さんだったよ。……本物の天才は、どうだかな。",
+    "reply": "賭けはしない。期待値が負の遊びに興味はない。"
+   },
+   {
+    "by": "npc_04_mido",
+    "e": "smirk",
+    "text": "数学者か。君ほどの頭なら、うちの会社に来れば、年収で価値を証明してやれるがね。",
+    "reply": "金額で解ける問題には、興味がない。"
+   }
+  ],
+  "reactions_by": {
+   "npc_06_kiryu": [
+    {
+     "by": "npc_02_kanzaki",
+     "e": "think",
+     "text": "反射神経を競う遊びと、ここの競技は別物だ。……だが、判断の速さは数字に出る。警戒しておこう。",
+     "reply": "おう、警戒しとけ。そっちの方が倒しがいがある。",
+     "re": "smirk"
+    }
+   ],
+   "npc_04_mido": [
+    {
+     "by": "npc_02_kanzaki",
+     "e": "think",
+     "text": "経済誌で見た顔だ。買収の判断は速いが、手を引くのは遅い。……記事の数字からは、そう読めた。",
+     "reply": "……面白い。君のような男が、部下に一人欲しいところだ。",
+     "re": "smirk"
+    }
+   ],
+   "npc_12_kuze": [
+    {
+     "by": "npc_02_kanzaki",
+     "e": "think",
+     "text": "先生の講義録は、学生の頃に読みました。……第三章の誤植も、見つけました。",
+     "reply": "おお、あれに気づいたのは君で三人目だ。やはり、若い目は鋭いね。",
+     "re": "smile"
+    }
+   ],
+   "hero": [
+    {
+     "by": "npc_02_kanzaki",
+     "e": "think",
+     "text": "データのない相手は、計算に入れにくい。……厄介だな。"
+    }
+   ]
+  }
+ },
+ "introductions": {
+  "text": "{name:npc_02_kanzaki}だ。数学をやっている。根拠のない話には乗らない。以上だ。"
+ },
+ "voice_json": {
+  "dir": "audio/voice/npc_02_kanzaki",
+  "clips": {
+   "greeting": {
+    "file": "01_greeting.mp3",
+    "text": "おはよう。",
+    "gain": 1.334,
+    "lufs": -21.5
+   },
+   "hello": {
+    "file": "02_hello.mp3",
+    "text": "何か用か。",
+    "gain": 1.318,
+    "lufs": -21.4
+   },
+   "understand": {
+    "file": "03_understand.mp3",
+    "text": "……なるほど。",
+    "gain": 1.445,
+    "lufs": -22.2
+   },
+   "accept": {
+    "file": "04_accept.mp3",
+    "text": "合理的だ。乗ろう。",
+    "gain": 1.738,
+    "lufs": -23.8
+   },
+   "refuse": {
+    "file": "05_refuse.mp3",
+    "text": "その仮定は成り立たない。断る。",
+    "gain": 1.365,
+    "lufs": -21.7
+   },
+   "thinking": {
+    "file": "06_thinking.mp3",
+    "text": "少し、計算させてくれ。",
+    "gain": 1.841,
+    "lufs": -24.3
+   },
+   "surprise": {
+    "file": "07_surprise.mp3",
+    "text": "……想定外だな。",
+    "gain": 1.303,
+    "lufs": -21.3
+   },
+   "happy": {
+    "file": "08_happy.mp3",
+    "text": "悪くない結果だ。",
+    "gain": 1.496,
+    "lufs": -22.5
+   },
+   "disappointed": {
+    "file": "09_disappointed.mp3",
+    "text": "誤差では済まないな。",
+    "gain": 2.018,
+    "lufs": -25.1
+   },
+   "thanks": {
+    "file": "10_thanks.mp3",
+    "text": "礼を言う。",
+    "gain": 0.923,
+    "lufs": -18.3
+   }
+  },
+  "extra": {
+   "introduction": {
+    "file": "11_introduction.mp3",
+    "text": "ユリウスだ。数学をやっている。根拠のない話には乗らない。以上だ。",
+    "gain": 1.413,
+    "lufs": -22.0,
+    "spokenName": "ユリウス"
+   },
+   "victory": {
+    "file": "12_victory.mp3",
+    "text": "証明終わりだ。",
+    "gain": 1.396,
+    "lufs": -21.9
+   },
+   "defeat": {
+    "file": "13_defeat.mp3",
+    "text": "どこかで、前提を誤ったか。検証し直す。",
+    "gain": 2.344,
+    "lufs": -26.4
+   },
+   "elimination": {
+    "file": "14_elimination.mp3",
+    "text": "ここまでか……。計算どおりには、いかないものだな。",
+    "gain": 2.754,
+    "lufs": -27.8
+   },
+   "betrayal": {
+    "file": "15_betrayal.mp3",
+    "text": "君を信頼した。それが、僕の唯一の誤りだったようだ。",
+    "gain": 1.95,
+    "lufs": -24.8
+   },
+   "callout": {
+    "file": "17_callout.mp3",
+    "text": "少しいいか。",
+    "gain": 1.216,
+    "lufs": -20.7
+   }
+  },
+  "source": "resources/voice_original/npc_02_kanzaki.mp3（ユリウス、2026-11-30 収録。区間は docs/voice/npc_02_kanzaki_lines.csv）"
+ },
+ "dialogue": [
+  {
+   "id": "npc_02_kanzaki.greeting.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "greeting",
+   "text": "まずは規則を読もう。感情で動くのはその後だ。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.greeting.02",
+   "npcId": "npc_02_kanzaki",
+   "event": "greeting",
+   "text": "君はどこまでルールを理解している？",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.alliance_offer.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "alliance_offer",
+   "text": "互いの得点期待値を上げられるなら組もう。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.alliance_offer.02",
+   "npcId": "npc_02_kanzaki",
+   "event": "alliance_offer",
+   "text": "役割を分ければ無駄な手が減る。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.accept.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "accept",
+   "text": "その案なら成立する。実行条件を確認しよう。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.accept.02",
+   "npcId": "npc_02_kanzaki",
+   "event": "accept",
+   "text": "矛盾はない。協力する。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.reject_price.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "reject_price",
+   "text": "その対価では危険を補えない。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.reject_price.02",
+   "npcId": "npc_02_kanzaki",
+   "event": "reject_price",
+   "text": "もう少し条件を詰めたい。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.reject_principle.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "reject_principle",
+   "text": "ピースは理由にならない。勝算を示してくれ。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.reject_principle.02",
+   "npcId": "npc_02_kanzaki",
+   "event": "reject_principle",
+   "text": "不合理な手を取るつもりはない。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.counter.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "counter",
+   "text": "報酬よりも作戦の変更を提案したい。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.counter.02",
+   "npcId": "npc_02_kanzaki",
+   "event": "counter",
+   "text": "対象とラウンドを限定してはどうだ。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.info_offer.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "info_offer",
+   "text": "確認済みの情報がある。必要なら交換しよう。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.info_offer.02",
+   "npcId": "npc_02_kanzaki",
+   "event": "info_offer",
+   "text": "推論に使える手掛かりを持っている。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.trust_high.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "trust_high",
+   "text": "君の判断は信用している。根拠も一緒に確認しよう。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.trust_high.02",
+   "npcId": "npc_02_kanzaki",
+   "event": "trust_high",
+   "text": "君となら仮説を共有できる。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.trust_low.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "trust_low",
+   "text": "発言と行動が一致するか、まだ判断できない。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.trust_low.02",
+   "npcId": "npc_02_kanzaki",
+   "event": "trust_low",
+   "text": "今は独立して動く。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.betrayal_observed.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "betrayal_observed",
+   "text": "約束と観測結果が矛盾している。説明してくれ。",
+   "condition": {
+    "observedBreach": true
+   }
+  },
+  {
+   "id": "npc_02_kanzaki.betrayal_observed.02",
+   "npcId": "npc_02_kanzaki",
+   "event": "betrayal_observed",
+   "text": "今後は君の申告を前提に計算しない。",
+   "condition": {
+    "observedBreach": true
+   }
+  },
+  {
+   "id": "npc_02_kanzaki.main_win.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "main_win",
+   "text": "証明終わり。想定の範囲内だ。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.main_win.02",
+   "npcId": "npc_02_kanzaki",
+   "event": "main_win",
+   "text": "改善すべき点はまだある。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.main_low.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "main_low",
+   "text": "計算の前提が誤っていたようだ。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.main_low.02",
+   "npcId": "npc_02_kanzaki",
+   "event": "main_low",
+   "text": "次の試合で修正する。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.prison_before.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "prison_before",
+   "text": "ここでは生存確率を最大化する。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.prison_before.02",
+   "npcId": "npc_02_kanzaki",
+   "event": "prison_before",
+   "text": "焦っても候補は増えない。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.prison_survive.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "prison_survive",
+   "text": "まだ仮説を検証できる。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.prison_survive.02",
+   "npcId": "npc_02_kanzaki",
+   "event": "prison_survive",
+   "text": "次は同じ誤りを繰り返さない。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.eliminated.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "eliminated",
+   "text": "……最後の判断を誤った。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.eliminated.02",
+   "npcId": "npc_02_kanzaki",
+   "event": "eliminated",
+   "text": "君は最後まで根拠を疑ってくれ。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.secret.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "secret",
+   "text": "この大会の採点の数理モデル。あれを組んだのは、僕だ。何に使われるかまでは、知らされていなかった。",
+   "condition": {
+    "secretUnlocked": true
+   }
+  },
+  {
+   "id": "npc_02_kanzaki.npc_trade.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "npc_trade",
+   "text": "条件が一致するなら、君とも取引できる。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.investigate.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "investigate",
+   "text": "空き時間に館内を見て回る。配置を把握しておきたい。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.loan_request.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "loan_request",
+   "text": "資金があれば選択肢は増える。返済条件を決めたい。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.repay_refused.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "repay_refused",
+   "text": "支払いの約束が履行されていない。理由を聞こう。",
+   "condition": {
+    "paymentOverdueObserved": true
+   }
+  },
+  {
+   "id": "npc_02_kanzaki.gift_received.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "gift_received",
+   "text": "助かった。次に協力できることがあれば提案する。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.promise_fulfilled.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "promise_fulfilled",
+   "text": "約束どおりだった。次もその前提で考えられる。",
+   "condition": {
+    "observedFulfillment": true
+   }
+  },
+  {
+   "id": "npc_02_kanzaki.report_received.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "report_received",
+   "text": "証言と事実を分けて整理しよう。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.plan_request.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "plan_request",
+   "text": "どういう手順で得点を確保するつもりだ？",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.success_payment.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "success_payment",
+   "text": "条件達成を確認した。取り決めどおり支払う。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.day_end.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "day_end",
+   "text": "今日はここまでだ。明日の仮説を整理する。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.final_before.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "final_before",
+   "text": "最後は他者の助けに頼れない。論理で決めよう。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.subgame_invite.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "subgame_invite",
+   "text": "短いパズルで思考の癖を確かめないか。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.hidden_invite.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "hidden_invite",
+   "text": "この仕掛け、解く価値はありそうだ。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.info_uncertain.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "info_uncertain",
+   "text": "現段階では推測に過ぎない。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.exit.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "exit",
+   "text": "では、また。",
+   "condition": {}
+  },
+  {
+   "id": "npc_02_kanzaki.timeout.01",
+   "npcId": "npc_02_kanzaki",
+   "event": "timeout",
+   "text": "時間切れだ。続きは次の機会に。",
+   "condition": {}
+  }
+ ],
+ "gate_lines": {
+  "ask_say": [
+   "{gate}だ。今の条件なら、それが合理的だ。"
+  ],
+  "ask_vague": [
+   "まだ計算中だ。結論は締切の前に出す。"
+  ],
+  "ask_secret": [
+   "行き先を話す合理的な理由がない。"
+  ],
+  "propose_yes": [
+   "合理的な分け方だ。乗ろう。"
+  ],
+  "propose_no": [
+   "その分け方では期待値が下がる。断る。"
+  ],
+  "propose_counter": [
+   "こちらの分け方の方が、二人とも期待値が高い。"
+  ],
+  "suggest_wary": [
+   "その勧めで得をするのは、君の方では？"
+  ],
+  "r_over": [
+   "定員超過か。読みが甘かった。"
+  ],
+  "r_broken": [
+   "約束の門に来なかったな。次からは数に入れない。"
+  ],
+  "r_kept": [
+   "約束どおりだ。君は計算に入れられる。"
+  ],
+  "test_high": [
+   "パズル{rank}位。処理が速いのは確かだ。"
+  ],
+  "test_caveat": [
+   "パズルの速さは、門の読みとは別の能力だ。"
+  ],
+  "test_recruit": [
+   "次の競技で協力しないか。条件は合理的に決めよう。"
+  ]
+ },
+ "gather_talk": {
+  "nervous": [
+   "脈が少し速い。数字にすると、緊張しているらしい。"
+  ],
+  "confident": [
+   "ルールが出れば、あとは考えるだけだ。"
+  ],
+  "observe": [
+   "歩く速さで、だいたいの心理状態は読める。皆、少し早足だ。"
+  ],
+  "joke": [
+   "集合時刻の誤差は、僕の計算では許容範囲内だ。……急ごう。"
+  ],
+  "lastGood": [
+   "前回の結果は、偶然ではなかったと証明したい。"
+  ],
+  "lastBad": [
+   "前回は読み違えた。同じ誤差は二度出さない。"
+  ],
+  "pledge": [
+   "約束は覚えている。協力が合理的な勝負なら、組もう。"
+  ],
+  "close": [
+   "君と話していると、考えがまとまる。不思議だ。"
+  ],
+  "wary": [
+   "今、君と話す理由は見当たらない。"
+  ],
+  "prison": [
+   "最下位を避けるだけなら、条件は単純だ。……単純なはずだ。"
+  ],
+  "again": [
+   "その話はさっきした。会場へ行こう。"
+  ]
+ },
+ "market_lines": {
+  "invite_swap": [
+   "予報を一枚ずつ交換しないか。互いの見込みが正確になる。"
+  ],
+  "swap_yes": [
+   "合理的な提案だ。見せ合おう。"
+  ],
+  "swap_no": [
+   "その交換では僕の得が小さい。断る。"
+  ],
+  "ask_refuse": [
+   "根拠のない相手に札の中身は話せない。"
+  ],
+  "react_lie": [
+   "前の期、君の話は要因と合わなかった。"
+  ],
+  "react_honest": [
+   "君の話は正確だった。次も信用する。"
+  ]
+ },
+ "life_morning": {
+  "wake": [
+   450,
+   510
+  ],
+  "deep": false,
+  "sleepy": [
+   "……まだ起床予定時刻の前だ。……五分待て。",
+   "wary"
+  ],
+  "greet": [
+   "……おはよう。朝は計算が遅い。話は手短に。",
+   "朝食のコーヒーは、三杯目からが本番だ。",
+   "昨夜、寝る前に一問解いた。気分は悪くない。"
+  ],
+  "chat": [
+   "……眠い",
+   "コーヒー……",
+   "式が一つ足りない"
+  ]
+ },
+ "life_late": {
+  "letter": {
+   "lo": "{player}へ。計算上、僕がここで落ちる確率は 31% だった。外れの側を引いただけだ。残りの式は、君が解け。",
+   "hi": "{player}へ。君と話した時間は、計算に入れていなかった。誤差にしては大きすぎる。缶コーヒーを一本置いていく。……五分を、十分にしてくれた礼だ。"
+  },
+  "miss": "……{gone}の席が空いた。計算は合っている。合っているのに、落ち着かない。",
+  "eve": {
+   "lo": "……最後の二人か。確率で言えば、どちらが勝ってもおかしくない。",
+   "hi": "最後の二人か。……君でよかった、と言うのは、計算の外の話だ。",
+   "shake": "……握手か。非合理だが、悪くない。",
+   "rival": "それでいい。手加減された勝ちに、意味はない。"
+  }
+ },
+ "lines_ts": "  npc_02_kanzaki: {\n    pledge_offer: ['次の競技で同じ場になったら、組む価値があるか検討しよう。'],\n    greetWary: ['君と話す期待値は低い。手短に。'],\n    smalltalk: ['この大会の報酬設計は興味深い。協力と裏切りの均衡点が毎日ずれる。', '12人から毎日1人。単純な減算だが、人の判断はそう単純じゃない。', '朝は書斎が静かでいい。考えごとに向いている。', '指先のチョークは落ちない。もう諦めた。', '君は直感派か、計算派か。組む相手の型は知っておきたい。'],\n    refuse: ['非合理だ。断る。'],\n    propose_nap: ['互いに攻撃しない方が損失が小さい。不可侵を提案する。'],\n    noInfo: ['共有に値する情報は持っていない。'], accuseBelieve: ['辻褄は合う。確率を更新しておく。'], accuseDoubt: ['証拠がない。その主張は採用できない。'],\n    toPrison: ['……計算外だ。だが、まだ終わっていない。'],\n    info_bought: ['有益なデータだ。代金に見合う。'], info_free: ['無償で、か。……礼を言う。推論に組み込んでおく。'], info_counter: ['その情報の価値は、{x}が妥当だ。'], info_pass: ['その値では割に合わない。今回は見送る。'], loan_ok: ['貸そう。返済期限は守ってくれ。'], repay_late: ['遅延はあったが、返済は確認した。'], loan_thanks: ['感謝する。返済計画は立ててある。期限までに返す。'], offer_taken: ['合理的な判断だ。よろしく頼む。'],\n    callout: ['少しいいか。'],\n  },",
+ "speech": {
+  "style": "stern",
+  "you": "君"
+ },
+ "ui_ja": {
+  "arc.defect.npc_02_kanzaki": "残りの人数で計算し直した。この組み方では、最後に勝てる見込みが立たない。"
+ },
+ "see_git": [
+  "life.json",
+  "life_scenes.json",
+  "story_events.json"
+ ],
+ "git_ref": "この写しを作った時点の main は fb431da。life.json・life_scenes.json・story_events.json のユリウスの台詞は git の fb431da を参照。英語は src/locales/en/data/*.json の同じキー。"
+}

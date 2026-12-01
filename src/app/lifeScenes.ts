@@ -17,8 +17,9 @@ import { distance, placeIn } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { homeOf, roomTitle } from '../world/rooms';
 import {
-  castLines, finishPair, sceneById, sceneTime, scenesOf, solveTrouble, todaysPair, todaysTrouble, troubleHelpers, troubleOf, troubledNpc,
+  askCandidates, castLines, finishPair, followable, followTrouble, SCENES, sceneById, sceneTime, scenesOf, solveTrouble, todaysPair, todaysTrouble, troubleHelpers, troubleOf, troubledNpc,
 } from '../core/lifeScenes';
+import { afterOf, afterPairLines, aLine, finishAfterPair, mournOf, mournRoom } from '../core/aftermath';
 import type { GameState } from '../core/types';
 
 const HOLD = 3000;
@@ -43,11 +44,31 @@ function holdIn(s: GameState, npc: NpcId, room: string): boolean {
   return true;
 }
 
+/** 親しい人を亡くした翌日、いつもと違う部屋で静かに過ごす（吹き出しなし。話しかければ応じる） */
+function holdMourner(s: GameState): void {
+  if (s.phase === 'night') return;
+  const m = mournOf(s);
+  if (!m) return;
+  const a = s.actors[m.npc];
+  const room = mournRoom(m.npc);
+  if (!a?.alive || a.goal?.target === 'hero') return;
+  if (a.pos.room !== room) {
+    const hero = s.actors.hero;
+    if (hero.pos.room === a.pos.room || hero.pos.room === room) return;
+    placeIn(s, m.npc, room);
+  }
+  a.busyUntil = Math.max(a.busyUntil ?? 0, s.simTime + HOLD);
+  a.goal = undefined;
+  a.path = [];
+  a.route = [];
+}
+
 const inLiving = (s: GameState) => ROOMS[s.actors.hero.pos.room]?.area === 'living';
 
 export function lifeSceneTick(): void {
   const s = G.state;
   if (!s || busy || !sceneTime(s)) return;
+  holdMourner(s);
   const tr = todaysTrouble(s, (n) => homeOf(s, n));
   if (tr && !tr.done && troubledNpc(s) === tr.npc) {
     const held = holdIn(s, tr.npc, tr.room);
@@ -79,7 +100,13 @@ function release(s: GameState, ...ids: NpcId[]): void {
   }
 }
 
-/** 困っている人に話しかけた（または個室の扉を叩いた） */
+/** 時間を使った（一緒に取り組む・人に聞く）。時計を進めて、知らせる */
+function spendTime(s: GameState, min: number): void {
+  s.phaseLeft = Math.max(5000, s.phaseLeft - min * 1000);
+  toast(t('life.troubleTime', { min }), 'info', 2400);
+}
+
+/** 困っている人に話しかけた（または個室の扉を叩いた）。助け方を選ぶ：一緒に取り組む／見かけた人に聞く／今は断る */
 export async function troubleScene(npc: NpcId): Promise<void> {
   const s = G.state!;
   const tr = troubleOf(npc);
@@ -89,14 +116,36 @@ export async function troubleScene(npc: NpcId): Promise<void> {
   try {
     Sound.se('notice');
     await G.ui.playStory(toStory(tr.pre));
-    const helpers = troubleHelpers(s, npc, s.actors.hero.pos.room);
-    if (helpers.length) await G.ui.playStory([{ speaker: helpers[0], text: fillLine(tr.hint), expr: 'think' }]);
-    const pick = await choose(t('life.troubleTitle', { name: shortName(s, npc) }), fillLine(tr.q),
-      tr.options.map((o, i) => ({ label: fillLine(o.label), value: i, kind: 'secondary' as const })), {});
-    const o = tr.options[pick];
-    await G.ui.playStory([...toStory(o.lines), ...toStory(o.ok ? tr.ok : tr.ng)]);
-    solveTrouble(s, npc, o.ok, helpers);
-    if (o.ok && helpers.length) toast(t('life.troubleHelped', { names: helpers.map((h) => shortName(s, h)).join('・') }), 'good', 2800);
+    const asks = askCandidates(s, npc);
+    const helper = asks[0];
+    const opts = [
+      { label: fillLine(tr.together.label), value: 'together' as const, kind: 'secondary' as const },
+      ...(helper ? [{ label: t('life.troubleAsk', { name: shortName(s, helper), min: SCENES.askMin }), value: 'asked' as const, kind: 'secondary' as const }] : []),
+      { label: t('life.troubleDecline'), value: 'declined' as const, kind: 'secondary' as const },
+    ];
+    const how = await choose(t('life.troubleTitle', { name: shortName(s, npc) }), t('life.troubleQ'), opts, {});
+    if (how === 'together') {
+      spendTime(s, tr.together.min);
+      await G.ui.playStory([...toStory(tr.together.talk), ...toStory(tr.found), ...toStory(tr.ok)]);
+      // 同じ部屋にいた人が手を貸してくれたら、その人にも少し伝わる
+      const helpers = troubleHelpers(s, npc, s.actors.hero.pos.room);
+      solveTrouble(s, npc, 'together', helpers);
+      if (helpers.length) toast(t('life.troubleHelped', { names: helpers.map((h) => shortName(s, h)).join('・') }), 'good', 2800);
+    } else if (how === 'asked' && helper) {
+      spendTime(s, SCENES.askMin);
+      await G.ui.playStory([
+        { speaker: 'narrator', text: t('life.troubleAskNarr', { name: shortName(s, helper) }) },
+        { speaker: helper, text: fillLine(aLine('tr.askHelper', helper, { owner: shortName(s, npc) })), expr: 'think' },
+        { speaker: helper, text: fillLine(tr.hint), expr: 'normal' },
+        ...toStory(tr.found), ...toStory(tr.ok),
+        { speaker: npc, text: fillLine(aLine('tr.askThanks', npc, { helper: shortName(s, helper) })), expr: 'smile' },
+      ]);
+      solveTrouble(s, npc, 'asked', [helper]);
+    } else {
+      await G.ui.playStory([{ speaker: 'narrator', text: t('life.troubleDeclineNarr') }, ...toStory(tr.decline)]);
+      solveTrouble(s, npc, 'declined', []);
+      toast(t('life.troubleLater', { name: shortName(s, npc) }), 'info', 3200);
+    }
     release(s, npc);
     G.save();
   } finally {
@@ -105,10 +154,55 @@ export async function troubleScene(npc: NpcId): Promise<void> {
   }
 }
 
+/** 断った困りごとを、後で気にかける（話しかけた時。ui/talk.ts から） */
+export async function followScene(npc: NpcId): Promise<boolean> {
+  const s = G.state!;
+  const tr = troubleOf(npc);
+  if (!tr || busy || !followable(s, npc)) return false;
+  const yes = await choose(shortName(s, npc), t('life.followQ'), [
+    { label: t('life.followYes'), value: true, kind: 'primary' as const },
+    { label: t('life.followNo'), value: false, kind: 'secondary' as const },
+  ], {});
+  if (!yes) return false;
+  await G.ui.playStory(toStory(tr.follow));
+  followTrouble(s, npc);
+  G.save();
+  return true;
+}
+
+/** 競技の出来事について 2 人が話している（台本は実際の応じ方から。core/aftermath.ts） */
+async function afterPairScene(st: NonNullable<ReturnType<typeof todaysPair>>): Promise<void> {
+  const s = G.state!;
+  const h = afterOf(s).haps.find((x) => `after:${x.id}` === st.id);
+  if (!h) { st.done = true; return; }
+  Sound.se('notice', { volume: 0.5 });
+  await G.ui.playStory(toStory(afterPairLines(s, h)));
+  const pick = await choose(t('life.pairTitle', { a: shortName(s, st.a), b: shortName(s, st.b) }), t('after.pairQ'), [
+    { label: t('after.pairWatch'), value: 'watch' as const, kind: 'secondary' as const },
+    { label: t('after.pairStep'), value: 'step' as const, kind: 'secondary' as const },
+  ], {});
+  if (pick === 'step') await G.ui.playStory([{ speaker: 'narrator', text: t('after.pairStepped', { a: shortName(s, st.a), b: shortName(s, st.b) }) }]);
+  finishAfterPair(s, h, pick);
+  st.done = true;
+}
+
 /** 話し込んでいる 2 人に近づいた */
 async function pairScene(): Promise<void> {
   const s = G.state!;
   const st = scenesOf(s).staged;
+  if (st?.id.startsWith('after:') && !st.done && !busy) {
+    busy = true;
+    G.heroBusy = true;
+    try {
+      await afterPairScene(st);
+      release(s, st.a, st.b);
+      G.save();
+    } finally {
+      busy = false;
+      G.heroBusy = false;
+    }
+    return;
+  }
   const sc = st && sceneById(st.id);
   if (!st || !sc || st.done || busy) return;
   busy = true;

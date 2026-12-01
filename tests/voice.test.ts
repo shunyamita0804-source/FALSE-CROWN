@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import table from '../src/data/voice.json';
 import dialogue from '../src/data/dialogue.json';
 import { categoryForLine } from '../src/audio/voicemap';
-import { NPC_IDS } from '../src/data/characters';
+import { POOL_IDS } from '../src/data/characters';
 
 const T = table as unknown as { categories: string[]; lines: Record<string, string>; characters: Record<string, { dir: string; clips: Record<string, { file: string; text: string; gain: number }>; extra?: Record<string, { file: string; text: string; gain: number }> }> };
 
@@ -10,7 +10,7 @@ describe('汎用ボイスの対応表', () => {
   it('登録済みのキャラクターは 10 分類すべてを持ち、ファイル名と分類が一致する', () => {
     expect(Object.keys(T.characters).length).toBeGreaterThanOrEqual(4);
     for (const [id, c] of Object.entries(T.characters)) {
-      expect(NPC_IDS).toContain(id);
+      expect(POOL_IDS).toContain(id);
       expect(c.dir).toBe(`audio/voice/${id}`);
       expect(Object.keys(c.clips).sort()).toEqual([...T.categories].sort());
       for (const [cat, clip] of Object.entries(c.clips)) {

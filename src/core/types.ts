@@ -157,6 +157,10 @@ export interface Deal {
   paidLater?: boolean;
   /** 延滞で信用を下げた（1 回だけ。core/bonds.ts） */
   penalized?: boolean;
+  /** 緩い約束を使い始める日（結果発表の後に結んだ約束は、その日の監獄マッチでは使い終えない。core/aftermath.ts） */
+  startsDay?: number;
+  /** 約束が終わった理由（相手の脱落など。手帳に出す） */
+  endReason?: string;
 }
 
 export interface Info {
@@ -214,6 +218,8 @@ export interface MatchSlot {
 export interface GameState {
   version: number;
   seed: number;
+  /** 今回の参加者（主人公以外の 11 人。ゲームを始めた時に候補から抽選。古いセーブには無い） */
+  cast?: import('../data/characters').NpcId[];
   rng: RngState;
   difficulty: Difficulty;
   hero: { gender: 'm' | 'f'; name: string };

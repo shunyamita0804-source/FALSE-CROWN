@@ -3,7 +3,8 @@
  * URL に ?review=npc-v2 を付けて開くと、この端末に覚え、以後もその素材で表示する。?review=off で元に戻す。
  * 確認用の素材は public/assets/review/<名前>/<人物>/ に置き、ふだんは読まない（BootScene の正規表現に合わない場所）。
  * 2026-11-30：NPC 4 人の歩行・待機・着席 v2 をここで確かめ、本人の採用（v0.48.1）で characters/<人物>/ の正式素材にした。
- * いまは確認用の組は無い（端末に npc-v2 が残っていても、無い組なので使わない）。次に使う時は、組をここに足す。
+ * 2026-12-01：主人公の斜めの歩き・待機を ?review=hero-diag で確かめた後、正式素材にした（characters/hero_m・hero_f の walk_diag@2x・stand_diag@2x）。
+ * いまは確認用の組は無い（端末に古い組の名前が残っていても、無い組なので使わない）。次に使う時は、組をここに足す。
  */
 export const REVIEW_SETS: Record<string, { ids: string[]; label: string }> = {};
 const KEY = 'fc.review';

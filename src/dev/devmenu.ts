@@ -30,8 +30,15 @@ import { alertDialog, button, choose, clear, closeLayer, h, openLayer, panel, to
 import { playMatch } from '../ui/matchui';
 import { rankingScreen, rulesScreen } from '../ui/screens';
 
+/** 開発者メニューの顔ぶれ。localStorage の fc_dev_cast に内部ID をカンマ区切りで入れるとその顔ぶれ、random なら抽選。無ければ決まった顔ぶれ */
+function devCast(): { cast?: string[]; castMode?: 'random' } {
+  const v = (() => { try { return localStorage.getItem('fc_dev_cast'); } catch { return null; } })();
+  if (!v) return {};
+  return v === 'random' ? { castMode: 'random' } : { cast: v.split(',').map((x) => x.trim()).filter(Boolean) };
+}
+
 function fresh(): GameState {
-  const s = newGame({ gender: 'm', name: DEFAULT_HERO_NAMES.m, difficulty: G.meta.settings.difficulty });
+  const s = newGame({ gender: 'm', name: DEFAULT_HERO_NAMES.m, difficulty: G.meta.settings.difficulty, ...devCast() });
   setHeroGender('m');
   // 途中から始める検証では、DAY 1 の自己紹介は済んだことにする（自己紹介は専用のボタンから）
   s.flags.introDone = true;
@@ -55,6 +62,12 @@ async function testMatch(id: string): Promise<void> {
   await rankingScreen({ title: `${id.toUpperCase()} ${eng.name}（テスト）`, ranking, scores: engineOf(id).scores(slot.state), cut: eng.kind === 'prison' ? 1 : 4, cutLabel: eng.kind === 'prison' ? t('rank.eliminated') : t('rank.toPrison'), notes, prison: eng.kind === 'prison' });
   G.state = null;
 }
+
+/**
+ * 【試遊】の監獄マッチ（2026-12-01 本人「監獄マッチの1日目を２つ、2日目を２つ」）。
+ * DAY1・DAY2 の監獄棟は 4 人なので、4 人で遊べる候補から v11 の並びの順に 2 本ずつ（本番はこの候補を含む全体から抽選）
+ */
+const PLAY_PRISON: Record<1 | 2, string[]> = { 1: ['p01', 'p02'], 2: ['p03', 'p04'] };
 
 /** 開発メニュー。戻り値：本編を開始する状態（null ならタイトルへ戻る） */
 export function devMenu(): Promise<GameState | null> {
@@ -99,14 +112,15 @@ export function devMenu(): Promise<GameState | null> {
       done(s);
     };
     /** DAY1 試作の大会（DAY1 のメインをクラウン・ゲートに差し替え、自己紹介の後にアセンブルパズル）。本番の日程・抽選は変えない */
-    const protoState = (from: 'intro' | 'test'): GameState => {
-      const s = useNewDay1(fresh());
+    const protoState = (from: 'intro' | 'test', main: 'cg' | 'hs' = 'cg'): GameState => {
+      const s = useNewDay1(fresh(), { main });
       s.phase = 'morning';
       if (from === 'intro') delete s.flags.introDone;
       return s;
     };
-    const protoAt = async (phase: Phase) => {
-      const s = protoState('test');
+    const protoAt = async (phase: Phase, main: 'cg' | 'hs' = 'cg', side: 'guard' | 'intruder' | null = null) => {
+      const s = protoState('test', main);
+      if (side) s.flags.hsHeroSide = side;
       if (!(await autoAdvance(s, 1, phase, { free: true }))) { await alertDialog('開始できません', 'DAY1 の試作を進められませんでした。'); return; }
       done(s);
     };
@@ -115,18 +129,50 @@ export function devMenu(): Promise<GameState | null> {
      * DAY1 は自動対戦で済ませ、DAY2 のルール説明から始める。主人公の陣営は検証用に指定できる（ふだんは乱数）
      */
     const heistAt = async (side: 'guard' | 'intruder' | null) => {
-      const s = useNewDay1(fresh());
+      const s = useNewDay1(fresh(), { main: 'cg' });
       if (s.lineup) s.lineup.main[1] = 'hs';
       if (side) s.flags.hsHeroSide = side;
       s.phase = 'morning';
       if (!(await autoAdvance(s, 2, 'rules', { free: true }))) { await alertDialog('開始できません', 'DAY2 まで進められませんでした。もう一度試してください。'); return; }
       done(s);
     };
+    /**
+     * クラウン・アウトブレイク（DAY2 メインマッチ候補の試作・簡略版。docs/outbreak_proto.md）。その大会の DAY2 のメインだけを差し替える（本番の日程・抽選は変えない）。
+     * DAY1 は自動対戦で済ませ、DAY2 のルール説明から始める。主人公の開始役職は検証用に指定できる（ふだんは乱数）
+     */
+    const outbreakAt = async (role: 'normal' | 'carrier' | 'healer' | null) => {
+      const s = useNewDay1(fresh());
+      if (s.lineup) s.lineup.main[1] = 'ob';
+      if (role) s.flags.obHeroRole = role;
+      s.phase = 'morning';
+      if (!(await autoAdvance(s, 2, 'rules', { free: true }))) { await alertDialog('開始できません', 'DAY2 まで進められませんでした。もう一度試してください。'); return; }
+      done(s);
+    };
+    /**
+     * 試遊用：その日の監獄マッチを指定の競技にして、主人公を監獄棟に入れて監獄マッチから始める（2026-12-01 本人「実際に遊んでみます」）。
+     * 監獄マッチはふだん人数に合う候補から抽選。ここではその大会の割り当てだけを差し替える（本番の日程・抽選は変えない）
+     */
+    const prisonAt = async (day: number, id: string) => {
+      const base = fresh;
+      // DAY2 のメインは試遊中のアウトブレイクにそろえる
+      const mk = () => { const x = useNewDay1(base(), { main: 'cg' }); if (x.lineup) { x.lineup.prison[day - 1] = id; if (day === 2) x.lineup.main[1] = 'ob'; } return x; };
+      let s = mk();
+      s.phase = 'morning';
+      let ok = await autoAdvance(s, day, 'prison', { free: true });
+      for (let i = 0; !ok && i < 20; i++) { s = mk(); s.phase = 'morning'; ok = await autoAdvance(s, day, 'prison', { free: true }); }
+      if (!ok) { await alertDialog('開始できません', `DAY${day} の監獄マッチまで進められませんでした。もう一度試してください。`); return; }
+      if (s.actors.hero.house !== 'prison') {
+        const ranking = s.today.mainRanking ?? [];
+        const swap = ranking.filter((p) => p !== 'hero' && s.actors[p].house === 'prison')[0];
+        if (swap) { s.actors[swap].house = s.actors.hero.house; s.actors.hero.house = 'prison'; s.flags.devSwap = true; }
+      }
+      done(s);
+    };
     /** クラウン・ハイストを練習卓で（会場なし・記録なし。優先順位は仮に乱数） */
     const heistPractice = async (side: 'guard' | 'intruder') => {
       const s = fresh();
       G.state = s;
-      const players: CharId[] = ['hero', ...NPC_IDS.slice(0, 10)];
+      const players: CharId[] = ['hero', ...NPC_IDS.slice(0, 11)];
       await rulesScreen('hs', { prison: false });
       const slot = newSlot(s, 'hs', players, 'main', { heroSide: side });
       slot.practice = true;
@@ -281,22 +327,35 @@ export function devMenu(): Promise<GameState | null> {
       const groups: [string, string][] = [['main', 'メインマッチ'], ['prison', '監獄マッチ'], ['hidden', '裏ゲーム'], ['sub', 'サブゲーム']];
       body.append(
         h('div', { class: 'note-box' }, '開発版だけの検証用メニューです。製品版には含まれません。どの開始地点も新しい大会を作り直すので、前の試遊の同盟・得点・同行は残りません。印：', tag('正式'), ' 本人の承認済み ', tag('仮'), ' 検証用（数値や構成が未確定） ', tag('保留'), ' 旧競技・過去の試作'),
-        section('day1', '【DAY1確認】', '開会式 → 自己紹介 → アセンブルパズル → 自由時間 → クラウン・ゲート → 棟分け → 監獄マッチ', true,
-          row(tag('正式'), b('開会式から（本編の始まり）', () => { const x = useNewDay1(fresh()); delete x.flags.introDone; done(x); }), b('DAY1 自己紹介から', () => done(protoState('intro')))),
+        section('play', '【試遊】いま遊べる競技', 'どれも新しい大会で、その競技のルール説明から始まります（前の日は自動対戦で済ませます）', true,
+          row(tag('正式'), h('small', { class: 'dim' }, 'DAY1 メインマッチ'), b('クラウン・ゲート', () => void protoAt('rules')), b('クラウン・ハイスト', () => void protoAt('rules', 'hs'))),
+          row(tag('正式'), h('small', { class: 'dim' }, 'DAY2 メインマッチ'), b('クラウン・アウトブレイク（簡略版）', () => void outbreakAt(null))),
+          row(tag('仮'), h('small', { class: 'dim' }, 'DAY1 監獄マッチ（主人公は監獄棟）'), ...PLAY_PRISON[1].map((id) => b(`${id.toUpperCase()} ${engineOf(id).name}`, () => void prisonAt(1, id)))),
+          row(tag('仮'), h('small', { class: 'dim' }, 'DAY2 監獄マッチ（主人公は監獄棟）'), ...PLAY_PRISON[2].map((id) => b(`${id.toUpperCase()} ${engineOf(id).name}`, () => void prisonAt(2, id)))),
+          row(tag('正式'), h('small', { class: 'dim' }, '生活パート（メインマッチの後の自由時間から）'),
+            b('DAY1 生活棟', () => void startAt(1, 'house', 'living', undefined, true)), b('DAY1 監獄棟', () => void startAt(1, 'house', 'prison', undefined, true)),
+            b('DAY2 生活棟', () => void startAt(2, 'house', 'living', 'ob', true)), b('DAY2 監獄棟', () => void startAt(2, 'house', 'prison', 'ob', true))),
+        ),
+        section('day1', '【DAY1確認】', '開会式 → 自己紹介 → アセンブルパズル → 自由時間 → メインマッチ（クラウン・ゲートかクラウン・ハイストを抽選）→ 棟分け → 監獄マッチ', true,
+          row(tag('正式'), b('開会式から（本編の始まり。メインは抽選）', () => { const x = useNewDay1(fresh()); delete x.flags.introDone; done(x); }), b('DAY1 自己紹介から（メインはゲート）', () => done(protoState('intro'))), b('DAY1 自己紹介から（メインはハイスト）', () => done(protoState('intro', 'hs')))),
           row(tag('正式'), h('small', { class: 'dim' }, '数値は仮'), b('DAY1 アセンブルパズルから', () => done(protoState('test'))), b('DAY1 クラウン・ゲートのルール説明から（パズルは CPU で済ませる）', () => void protoAt('rules')), b('クラウン・ゲートを練習卓で（会場なし・記録なし）', () => void testMatch('cg'))),
+          row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・ハイスト（12 人・警備 4 対侵入 8。数値は CPU 対戦で調整）'), b('DAY1 クラウン・ハイストのルール説明から（陣営は乱数）', () => void protoAt('rules', 'hs')), b('ハイスト：警備で', () => void protoAt('rules', 'hs', 'guard')), b('ハイスト：侵入で', () => void protoAt('rules', 'hs', 'intruder')),
+            b('練習卓：警備（会場なし・記録なし）', () => void heistPractice('guard')), b('練習卓：侵入（会場なし・記録なし）', () => void heistPractice('intruder'))),
           row(tag('正式'), h('small', { class: 'dim' }, '棟分けと救いのメダル（順位発表から。順位は検証用に並べ替え）'), b('主人公が 1 位（選んで使う）', () => void medalCase('heroFirst')), b('NPC が主人公を救おうとする', () => void medalCase('heroRescued')), b('主人公が入れ替えで監獄棟へ', () => void medalCase('heroSwapped')), b('NPC 同士の救済', () => void medalCase('npcOnly'))),
           row(tag('仮'), h('small', { class: 'dim' }, '棟分けの後（監獄マッチの競技は仮）')),
           dayRow(1, true),
         ),
         section('day2', '【DAY2確認】', 'DAY1 を自動対戦で済ませてから。DAY2 の競技構成は未確定のため仮', true,
-          row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・ハイスト（DAY2 メインの試作・3 対 8。その大会の DAY2 だけ差し替え、ルール説明から）'),
-            b('警備で', () => void heistAt('guard')), b('侵入で', () => void heistAt('intruder')), b('陣営は乱数', () => void heistAt(null)),
-            b('練習卓：警備（会場なし・記録なし）', () => void heistPractice('guard')), b('練習卓：侵入（会場なし・記録なし）', () => void heistPractice('intruder'))),
+          row(tag('保留'), h('small', { class: 'dim' }, 'クラウン・ハイストの 11 人版（3 対 8。DAY1 へ移した。その大会の DAY2 だけ差し替え、ルール説明から）'),
+            b('警備で', () => void heistAt('guard')), b('侵入で', () => void heistAt('intruder')), b('陣営は乱数', () => void heistAt(null))),
+          row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・アウトブレイク（DAY2 のメイン・簡略版・11 人個人戦。ルール説明から）'),
+            b('役職は乱数', () => void outbreakAt(null)), b('通常で', () => void outbreakAt('normal')), b('感染者で', () => void outbreakAt('carrier')), b('治療者で', () => void outbreakAt('healer')),
+            b('練習卓（会場なし・記録なし）', () => void testMatch('ob'))),
           row(tag('仮')),
           dayRow(2, true),
         ),
         section('world', '【建物・会話確認】', 'マップ移動・着席・関係・約束・情報更新', true,
-          row(tag('正式'), h('small', { class: 'dim' }, '会話'), b('2人で話す：生活棟廊下（信頼のある相手が隣に）', () => talkCase('living_hallway', { x: 6, y: 5 })), b('2人で話す：監獄棟 共同牢', () => talkCase('prison_cells', { x: 10, y: 17 })), b('同盟・借り（今日が期限）・依頼・噂がある DAY2 朝', () => void bondsCase())),
+          row(tag('正式'), h('small', { class: 'dim' }, '会話'), b('2人で話す：生活棟廊下（信頼のある相手が隣に）', () => talkCase('living_hallway', { x: 6, y: 5 })), b('2人で話す：監獄棟 共同牢', () => talkCase('prison_cells', { x: 5, y: 15 })), b('同盟・借り（今日が期限）・依頼・噂がある DAY2 朝', () => void bondsCase())),
           h('div', { class: 'dim small' }, '任意の施設から開始（DAY1 朝、検証用に全ての鍵を解錠）'),
           ...(['3F', '2F', '1F', 'B1', 'B2'] as const).map((f) => row(h('b', { class: 'gold', style: 'width:36px' }, f),
             ...ROOM_IDS.filter((id) => ROOMS[id].floor === f && !isRetired(id) && (!isPrivateRoom(id) || id === 'bedroom_hero' || id === 'cell_p01')).map((id) => b(ROOMS[id].name, () => startIn(id))))),

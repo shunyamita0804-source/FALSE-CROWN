@@ -17,9 +17,11 @@ import { NPC_BY_ID } from '../data/characters';
 import { getLang, t } from '../i18n/i18n';
 import { ASM_ENGINE, type AsmState } from '../matches/asm';
 import { CG_DEAL, dealOn, GATES, membersOf, payerOf, type CgState, type Gate } from '../matches/cg';
+import { drawDailyMains } from './lineup';
 import { newSlot } from './runner';
 import { activeDeals, adjustRel, aliveIds, fact, nameOf, publish } from './state';
 import type { GameState, MatchSlot } from './types';
+import { noteCoop, noteHeroGate } from './aftermath';
 
 type LineKey = keyof (typeof LINES)['generic'];
 const TABLE = LINES as unknown as Record<string, Partial<Record<LineKey, string[]>>>;
@@ -122,15 +124,26 @@ export function cgPrioritySplits(ranking: CharId[], scores: Partial<Record<CharI
  * 新しい DAY1 にする（本人の指示 2026-11-29「ぜんぶ新しいのにして」）：自己紹介の後にアセンブルパズル、DAY1 のメインはクラウン・ゲート。
  * 「はじめから」の大会だけ。旧セーブ（この印が無い大会）は今までの DAY1（M01）と今までの同点処理のまま。
  */
-export function useNewDay1(s: GameState): GameState {
+export function useNewDay1(s: GameState, opts: { main?: 'cg' | 'hs' } = {}): GameState {
   s.flags.proto = 'day1';
-  if (s.lineup) s.lineup.main[0] = 'cg';
+  if (s.lineup) {
+    // DAY1 のメインはクラウン・ゲートとクラウン・ハイストから抽選、DAY2 はクラウン・アウトブレイク（本人の決定 2026-12-01。core/lineup.ts の drawDailyMains）
+    s.lineup.main[0] = 'cg';
+    drawDailyMains(s, [1, 2]);
+    // 開発者メニューで DAY1 のメインを決めて始める時だけ、抽選の結果を上書きする
+    if (opts.main) s.lineup.main[0] = opts.main;
+  }
   return s;
 }
 
+/** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
+export const PRIO_INSIDE = ['cg', 'hs', 'ob'];
+
 /** その日のメインマッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 export function mainOpts(s: GameState, matchId: string): Record<string, unknown> | undefined {
-  // クラウン・ハイスト（DAY2 試作）：同点・取り合いの優先順位と、開発者メニューで選んだ主人公の陣営（検証用。ふだんは乱数）
+  // クラウン・ハイスト：同点・取り合いの優先順位と、開発者メニューで選んだ主人公の陣営（検証用。ふだんは乱数）
+  // クラウン・アウトブレイク（DAY2 試作）：同点の優先順位と、開発者メニューで選んだ主人公の開始役職（検証用。ふだんは乱数）
+  if (matchId === 'ob') return { priority: [...(s.tiePriority ?? [])], heroRole: s.flags.obHeroRole };
   if (matchId === 'hs') return { priority: [...(s.tiePriority ?? [])], heroSide: s.flags.hsHeroSide, trueAllies: (s.trueAllies ?? []).map((n) => ['hero', n]) };
   return matchId === 'cg' && s.tiePriority?.length ? { priority: [...s.tiePriority] } : undefined;
 }
@@ -198,10 +211,19 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
   const alive = (id: CharId) => !!state.actors[id];
   for (let r = from; r < s.history.length; r++) {
     const picks = s.history[r].picks;
+    // 主人公が選んだ門（監獄棟の練習で相手に見える「癖」は、実際の選び方から作る。core/aftermath.ts）
+    if (picks.hero) noteHeroGate(state, picks.hero);
     for (const o of s.offers.filter((x) => x.round === r)) {
       if (o.kind === 'propose') {
         const agreed = membersOf(o).filter((m) => m === o.from || o.replies[m] === 'yes');
         if (agreed.length < 2) continue;
+        // 競技の後の生活につなげる記録（2 人ずつ。守り合った・どちらかが破った。core/aftermath.ts）
+        for (const a of agreed) for (const b of agreed) {
+          if (a >= b || !alive(a) || !alive(b)) continue;
+          const ka = picks[a] === o.terms![a], kb = picks[b] === o.terms![b];
+          if (ka && kb) noteCoop(state, { key: `${o.id}:${a}:${b}`, match: '', a, b, kind: 'kept', paid: 0 });
+          else if (ka !== kb) noteCoop(state, { key: `${o.id}:${a}:${b}`, match: '', a, b, kind: 'broke', breaker: ka ? b : a, paid: 0 });
+        }
         for (const a of agreed) for (const b of agreed) {
           if (a === b || !alive(a) || !alive(b)) continue;
           // 主人公との約束：相手が覚えていて、後の会話で触れる（数値ではなく台詞で伝える。言うのは 1 回だけ）
@@ -226,6 +248,7 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
         if (!alive(payer) || !alive(doer)) continue;
         const kept = picks[doer] === o.gate;
         const paid = (o.pieces ?? 0) > 0;
+        noteCoop(state, { key: `${o.id}:req`, match: '', a: payer, b: doer, kind: kept ? 'kept' : 'broke', breaker: kept ? undefined : doer, paid: o.pieces ?? 0 });
         const D = CG_DEAL;
         if (payer === 'hero' || doer === 'hero') {
           const npc = (payer === 'hero' ? doer : payer) as NpcId;

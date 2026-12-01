@@ -5,7 +5,9 @@ import { chooseAlarm } from './app/morning';
 import { eveScene, farewellScene, missScene } from './app/lifeLate';
 import { morningLeft } from './core/clock';
 import { enterDoor, nearbyAction, placeHome, placeIn, setPathTo, setRouteTo } from './world/sim';
-import { applyMainResult, eliminate, endDay, gatherAt } from './core/tournament';
+import { applyMainResult, eliminate, endDay, gatherAt, moveToHouses } from './core/tournament';
+import { afterOf, noteCoop, recordMainAftermath, recordPrisonAftermath } from './core/aftermath';
+import { mealAftermath, wingWalk } from './app/aftermath';
 import { applyRescue, forgoRescue, issueMedal, provisional } from './core/rescue';
 import { seatActor, standAll } from './world/seats';
 import { furnitureOf } from './world/furniture';
@@ -25,7 +27,7 @@ import { G, onBrainEvent, runGame } from './app/game';
 import { applyUiAssets } from './assets/registry';
 import { Sound } from './audio/audio';
 import { BACKGROUND_COLOR } from './config/display';
-import { learn, newGame, transfer } from './core/state';
+import { adoptCast, learn, newGame, transfer } from './core/state';
 import { requestLeave } from './world/toilet';
 import { useNewDay1 } from './core/day1proto';
 import type { GameState } from './core/types';
@@ -138,7 +140,7 @@ async function boot(): Promise<void> {
       if (!opt) continue;
       deleteSave();
       // DAY1 は新しい流れ（自己紹介 → アセンブルパズル → 交流 → クラウン・ゲート）
-      state = useNewDay1(newGame(opt));
+      state = useNewDay1(newGame({ ...opt, castMode: 'random' }));
     } else if (import.meta.env.VITE_CHANNEL !== 'product') {
       // 製品版ビルドではこの分岐ごと取り除かれ、開発者メニューのコードは含まれない
       const { devMenu } = await import('./dev/devmenu');
@@ -146,6 +148,7 @@ async function boot(): Promise<void> {
       if (!state) continue;
     }
     if (!state) continue;
+    adoptCast(state);
     setHeroGender(state.hero.gender);
     G.state = state;
     await runGame();
@@ -164,7 +167,7 @@ document.addEventListener('visibilitychange', () => {
     toast(t('update.available'), 'info', 6000);
   });
 });
-if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, field: () => game.scene.getScene('Field'), Input, Sound, layer: () => ({ top: topLayer()?.name ?? null, modal: anyModal() }), sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor }, rooms: ROOMS, marks: { inspectMark, inspectsOf }, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer, notify, brainEvent: onBrainEvent }, bonds: { joinAlliance }, learn, toilet: { requestLeave }, life: { prisonRequests, runMerge, chooseAlarm, eveScene, farewellScene, missScene, morningLeft, eliminate }, ui: { openNotices, openMenu: screens.openMenu, pieceFly, pieceDialog, allianceFx, dayCard: screens.dayCard, peopleFx } };
+if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, field: () => game.scene.getScene('Field'), Input, Sound, layer: () => ({ top: topLayer()?.name ?? null, modal: anyModal() }), sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor }, rooms: ROOMS, marks: { inspectMark, inspectsOf }, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer, notify, brainEvent: onBrainEvent }, bonds: { joinAlliance }, learn, after: { afterOf, noteCoop, recordMainAftermath, recordPrisonAftermath, moveToHouses, wingWalk, mealAftermath }, toilet: { requestLeave }, life: { prisonRequests, runMerge, chooseAlarm, eveScene, farewellScene, missScene, morningLeft, eliminate }, ui: { openNotices, openMenu: screens.openMenu, pieceFly, pieceDialog, allianceFx, dayCard: screens.dayCard, peopleFx } };
 void boot();
 
 if (!isNative && 'serviceWorker' in navigator) registerSW({ immediate: true });

@@ -5,6 +5,8 @@
  */
 import { asmVoiced } from './asmvoiced';
 import { cgVoiced } from './cgvoiced';
+import { hsVoiced } from './hsvoiced';
+import { obVoiced } from './obvoiced';
 import { t } from '../i18n/i18n';
 import { BREAK_MS, GROUP_SIZE, HINT_COST, L4, M01_DEMO, M01_PRACTICE, STAGES, STAGE_MS, makeGroups, regroup } from '../matches/m01';
 import { solve } from '../matches/poly';
@@ -1333,4 +1335,4 @@ function m10Voiced(ctx: TutCtx = {}): VoicedGuide {
 }
 
 /** 競技 ID → 説明。ctx はその場の順番と参加者（無ければ収録どおりの場面とみなす） */
-export const VOICED: Record<string, (ctx?: TutCtx) => VoicedGuide> = { asm: asmVoiced, cg: cgVoiced, m01: m01Voiced, m02: m02Voiced, m03: m03Voiced, m04: m04Voiced, m05: m05Voiced, m06: m06Voiced, m07: m07Voiced, m08: m08Voiced, m09: m09Voiced, m10: m10Voiced };
+export const VOICED: Record<string, (ctx?: TutCtx) => VoicedGuide> = { asm: asmVoiced, cg: cgVoiced, hs: hsVoiced, ob: obVoiced, m01: m01Voiced, m02: m02Voiced, m03: m03Voiced, m04: m04Voiced, m05: m05Voiced, m06: m06Voiced, m07: m07Voiced, m08: m08Voiced, m09: m09Voiced, m10: m10Voiced };

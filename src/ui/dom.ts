@@ -305,7 +305,7 @@ export function choose<T>(title: string, text: Child, options: { label: string; 
       closeLayer(layer);
       resolve(v);
     };
-    const el = h('div', { class: 'overlay' }, panel(title, [h('div', { class: 'text' }, text), h('div', { class: `choices${options.length >= 4 ? ' many' : ''}` }, options.map((o, i) => h('div', { class: 'choice-row' }, button(o.icon ? [o.icon, o.label] : o.label, () => done(o.value), { kind: o.kind ?? 'secondary', autofocus: i === 0, disabled: o.disabled, cls: o.icon ? 'has-ic' : undefined }), o.hint ? h('span', { class: 'hint' }, o.hint) : null)))], { cls: 'dialog' }));
+    const el = h('div', { class: 'overlay' }, panel(title, [h('div', { class: 'text' }, text), h('div', { class: `choices${options.length >= 4 ? ' many' : ''}` }, options.map((o, i) => h('div', { class: 'choice-row' }, button(o.icon ? [o.icon, o.label] : o.label, () => done(o.value), { kind: o.kind ?? 'secondary', autofocus: i === 0, disabled: o.disabled, cls: o.icon ? 'has-ic' : undefined }), o.hint ? h('span', { class: 'hint' }, o.hint) : null)))], { cls: 'dialog choose-dlg' }));
     layer = openLayer(el, { onCancel: opts.cancel !== undefined ? () => done(opts.cancel as T) : undefined, pausesClock: opts.pauses ?? true, name: 'choose' });
   });
 }

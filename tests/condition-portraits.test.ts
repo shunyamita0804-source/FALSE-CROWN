@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
+import SCENES from '../src/data/life_scenes.json';
+
+// assets/registry.ts の EXPRESSIONS・CONDITION_EXPRESSIONS と同じ（registry はビルド時の一覧を読むのでテストから読めない）
+const EXPRESSIONS = ['normal', 'smile', 'anger', 'sad', 'wary', 'smirk', 'surprise', 'think'];
+const CONDITION_EXPRESSIONS = ['back', 'noglasses', 'sleepy'];
+
+/** 困りごとの間の表情（12-01 人物担当の納品）：台詞で指定した表情の絵が、その人のフォルダに必ずある */
+describe('困りごとの表情', () => {
+  const known = new Set<string>([...EXPRESSIONS, ...CONDITION_EXPRESSIONS]);
+  const lines = Object.values(SCENES.troubles as Record<string, { pre: unknown[]; ok: unknown[]; found?: unknown[]; together?: { talk: unknown[] }; decline?: unknown[]; follow?: unknown[] }>)
+    .flatMap((t) => [...t.pre, ...t.ok, ...(t.found ?? []), ...(t.together?.talk ?? []), ...(t.decline ?? []), ...(t.follow ?? [])]) as { s: string; e?: string }[];
+
+  it('表情の名前が正しい', () => {
+    for (const l of lines) if (l.e) expect(known.has(l.e), `${l.s} ${l.e}`).toBe(true);
+  });
+
+  it('困りごとの表情は、その人の絵がある', () => {
+    for (const l of lines) {
+      if (!l.e || !CONDITION_EXPRESSIONS.includes(l.e)) continue;
+      expect(existsSync(`public/assets/characters/${l.s}/portrait_${l.e}.png`), `${l.s} ${l.e}`).toBe(true);
+    }
+  });
+
+  it('3 人とも使っている', () => {
+    const used = new Set(lines.map((l) => `${l.s}:${l.e}`));
+    for (const k of ['npc_08_dojima:back', 'npc_12_kuze:noglasses', 'npc_09_asahina:sleepy']) expect(used.has(k), k).toBe(true);
+  });
+});

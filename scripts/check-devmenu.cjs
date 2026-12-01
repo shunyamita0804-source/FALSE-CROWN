@@ -11,7 +11,7 @@ const { chromium, devices } = require('playwright');
   const openDev = async () => { await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500); await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(500); };
   await openDev();
   const heads = await page.locator('.dev-sec > summary b').allInnerTexts();
-  check('4 区分', JSON.stringify(heads) === JSON.stringify(['【DAY1確認】', '【DAY2確認】', '【建物・会話確認】', '【保留中の競技】']), JSON.stringify(heads));
+  check('5 区分', JSON.stringify(heads) === JSON.stringify(['【試遊】いま遊べる競技', '【DAY1確認】', '【DAY2確認】', '【建物・会話確認】', '【保留中の競技】']), JSON.stringify(heads));
   if (out) await page.screenshot({ path: `${out}/devmenu.png` });
   await page.getByRole('button', { name: '同盟・借り（今日が期限）・依頼・噂がある DAY2 朝' }).tap();
   let st = null;

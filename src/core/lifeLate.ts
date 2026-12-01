@@ -12,7 +12,8 @@ import lateJson from '../data/life_late.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
 import { friendOf, addRespect } from './friendship';
-import { aliveIds, learn, transfer } from './state';
+import { addInfo, aliveIds, learn, shortName, transfer } from './state';
+import { t } from '../i18n/i18n';
 import { alliances } from './bonds';
 import { learnTaste, lifeFriend, lifeOf, LIFE, personOf, type ItemId } from './life';
 import type { GameState } from './types';
@@ -69,13 +70,19 @@ export function leaveFarewell(s: GameState, out: CharId): Farewell | null {
     l.bag.push({ id: love, day: s.day });
     item = love;
   }
-  // その人が知っていて、主人公がまだ知らない同盟（今も続いているもの）
+  // その人が脱落の時点で知っていて、主人公がまだ知らない同盟（2026-12-01 本人の依頼：本人が知っていた内容だけ。
+  // 書いた日と本人の確かさを添え、今も続いているかは分からない書き方にする。今の同盟を確実に暴く情報にしない）
   let allianceInfo: string | null = null;
-  const a = alliances(s).find((x) => x.endedDay === undefined && x.infoId && !x.members.includes('hero') && !x.members.includes(npc)
-    && s.actors[npc].knows[x.infoId] && !s.actors.hero.knows[x.infoId] && x.members.every((m) => s.actors[m]?.alive));
-  if (a?.infoId) {
-    learn(s, 'hero', a.infoId, npc, 0.85);
-    allianceInfo = s.infos[a.infoId]?.text ?? null;
+  const known = Object.entries(s.actors[npc].knows)
+    .map(([id, k]) => ({ id, k, info: s.infos[id] }))
+    .filter((x) => x.info && x.info.tags.includes('alliance') && !s.actors.hero.knows[x.id] && x.info.text && !x.info.about.includes('hero') && !x.info.about.includes(npc))
+    .sort((a, b) => b.k.day - a.k.day)[0];
+  if (known) {
+    const sure = known.k.conf >= 0.8 && known.k.from === 'self';
+    // 手紙の写し（書いた時点・本人の確かさつき）を手帳の情報に残す。主人公の確かさは、手紙の確かさより低い
+    const letter = addInfo(s, { kind: 'rumor', text: t(sure ? 'late.letterAllySure' : 'late.letterAllyGuess', { day: s.day, name: shortName(s, npc), info: known.info.text }), truth: known.info.truth, about: known.info.about, source: npc, value: 1, tags: ['alliance', 'letter'] });
+    learn(s, 'hero', letter.id, npc, Math.min(0.6, known.k.conf * 0.7));
+    allianceInfo = letter.text;
   }
   return { npc, text: hi ? p.letter.hi : p.letter.lo, item, allianceInfo };
 }

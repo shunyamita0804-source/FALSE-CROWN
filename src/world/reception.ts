@@ -8,6 +8,8 @@
  * - 受付係（reception_clerk）は受付台の奥に立つ係員。参加者でも進行役でもない別の役（絵は受付係の専用の待機の絵 characters/reception_clerk、2026-11-30。
  *   FieldScene が furniture.json の staff から描く。歩かない・当たり判定を持たない）。
  * - 受付でできることは、いまある機能だけ（大会の掲示を見る）。未設計のお題選択・交換のルールは足さない（docs/meeting.md）。
+ * - 競技の会場の時間に、その競技が窓口を使う時（ui/hall.ts の HallHooks.desk）は「管理人の窓口」として開く（setDeskSession。
+ *   本人の決定 2026-12-01：ピースは管理人に払ってヒント・少しの有利を受ける。core/desk.ts）。営業の時間の外でも開き、受付係は管理人として応じる。
  * DOM にも Phaser にも依存しない。
  */
 import type { CharId } from '../data/characters';
@@ -15,7 +17,9 @@ import type { Actor, GameState } from '../core/types';
 import { clockMinutes, CLOCK } from '../core/clock';
 import { furnitureOf } from './furniture';
 import { footTile, HALL } from './meeting';
-import { moveActor, setPathTo, setRouteTo, speedOf } from './sim';
+import { collisionOf, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from './sim';
+import { ROOMS } from './maps';
+import { nearestFree } from './path';
 
 export const RECEPTION = 'reception';
 export type ReceptionStatus = 'open' | 'busy' | 'closed';
@@ -57,7 +61,13 @@ export function recState(state: GameState): ReceptionState {
 }
 
 /** 営業の時間か（休止中でなければ true） */
+/** 競技の会場の時間に、管理人の窓口として開いているか（保存しない。会場の時間が始まる度に画面側が入れる） */
+let deskSession = false;
+export function setDeskSession(on: boolean): void { deskSession = on; }
+export const deskSessionOn = (): boolean => deskSession;
+
 export function receptionOpen(state: GameState): boolean {
+  if (deskSession) return true;
   if (!OPEN_PHASES.has(state.phase)) return false;
   const m = clockMinutes(state);
   return m >= OPEN_FROM && m < OPEN_TO;
@@ -234,5 +244,26 @@ export function tickReception(state: GameState, dt: number): void {
     }
     if (!a.step && (!a.path.length || a.path[a.path.length - 1].x !== goal.x || a.path[a.path.length - 1].y !== goal.y)) setPathTo(state, a, goal.x, goal.y);
     moveActor(state, a, dt, speedOf(a.id));
+  }
+}
+
+/**
+ * 窓口の時間の終わり：受付室にいる人をホールの入口の前へ出し、待機枠・受付中・用事を消す（会場の時間の後に、受付室に取り残さない）
+ */
+export function clearReception(state: GameState): void {
+  const r = recState(state);
+  r.queue = Array(QUEUE_CAPACITY).fill(null);
+  r.serving = null;
+  r.until = 0;
+  r.leaving = {};
+  const door = ROOMS[HALL].doors.find((d) => d.to === RECEPTION);
+  const g = collisionOf(state, HALL);
+  for (const a of Object.values(state.actors)) {
+    if (!a.alive) continue;
+    const note = a.goal?.note;
+    if (note === 'reception' || note === 'reception_done') { a.goal = undefined; a.path = []; a.route = []; }
+    if (a.pos.room !== RECEPTION) continue;
+    const near = door ? nearestFree(g, { x: door.tiles[0].x, y: door.tiles[0].y + 2 }) : undefined;
+    placeIn(state, a.id, HALL, near);
   }
 }

@@ -76,3 +76,64 @@ export function syncWorldScreen(roomId: string, r: { left: number; top: number; 
   inner!.style.transform = `translate(${r.left}px, ${r.top}px) scale(${k})`;
   root!.classList.add('on');
 }
+
+// ---------------- 会場の机の上の板（模型卓など） ----------------
+
+/**
+ * 部屋の机の上に重ねる DOM の板（大型スクリーンとは別。競技設計の原則 7「会場そのものを使う」）。
+ * rect は机の天板のワールド座標（px）、base は板の中身の大きさ（CSS px）。get が null を返す間は出さない。
+ * 天板に寝かせて見えるよう、少し奥へ倒して描く（tilt：度）。
+ */
+export interface WorldPanel {
+  room: string;
+  rect: { x: number; y: number; w: number; h: number };
+  base: { w: number; h: number };
+  tilt?: number;
+  get: () => { key: string; build: () => HTMLElement } | null;
+}
+const panels = new Map<string, { def: WorldPanel; root: HTMLElement; inner: HTMLElement; key: string; lastEval: number }>();
+let panelSync = 0;
+let panelWatch = 0;
+
+export function setWorldPanel(id: string, def: WorldPanel | null): void {
+  const cur = panels.get(id);
+  if (cur) { cur.root.remove(); panels.delete(id); }
+  if (!def) return;
+  const inner = h('div', { class: 'wp-inner' });
+  const root = h('div', { class: 'world-panel', 'aria-hidden': 'true', 'data-panel': id }, inner);
+  document.body.appendChild(root);
+  panels.set(id, { def, root, inner, key: '', lastEval: 0 });
+  // フィールドが止まって位置合わせが来なくなったら隠す（説明や試合の画面に切り替わった時など）
+  panelWatch ||= window.setInterval(() => { if (performance.now() - panelSync > 300) for (const q of panels.values()) q.root.classList.remove('on'); }, 250);
+}
+
+/**
+ * フィールドから毎コマ呼ぶ。toScreen はワールドの点を画面の CSS px へ移す。部屋が違う・フィールドが出ていない時は隠す。
+ */
+export function syncWorldPanels(roomId: string, toScreen: ((x: number, y: number) => [number, number]) | null): void {
+  const now = performance.now();
+  panelSync = now;
+  for (const p of panels.values()) {
+    if (!toScreen || p.def.room !== roomId) { p.root.classList.remove('on'); continue; }
+    if (now - p.lastEval > 250) {
+      p.lastEval = now;
+      const c = p.def.get();
+      const key = c?.key ?? '';
+      if (key !== p.key) {
+        p.key = key;
+        p.inner.replaceChildren(...(c ? [c.build()] : []));
+        p.inner.style.width = `${p.def.base.w}px`;
+        p.inner.style.height = `${p.def.base.h}px`;
+      }
+    }
+    if (!p.key) { p.root.classList.remove('on'); continue; }
+    const r = p.def.rect;
+    const [l, t0] = toScreen(r.x, r.y);
+    const [r2, b] = toScreen(r.x + r.w, r.y + r.h);
+    const kx = (r2 - l) / p.def.base.w;
+    const ky = (b - t0) / p.def.base.h;
+    p.inner.style.transform = `translate(${l}px, ${t0}px) scale(${kx}, ${ky})`;
+    p.inner.style.setProperty('--wp-tilt', `${p.def.tilt ?? 0}deg`);
+    p.root.classList.add('on');
+  }
+}

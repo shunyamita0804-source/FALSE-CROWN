@@ -14,6 +14,7 @@ import { applyMainResult, applyPrisonResult, endDay, gatherAt, isFinalDay, mainM
 import type { GameState, Phase } from './types';
 import { placeHome } from '../world/sim';
 import { settleBroadcast } from './broadcast';
+import { recordMainAftermath, recordPrisonAftermath } from './aftermath';
 import { assemblySlot, finishAssembly, isProto, mainOpts, splitByPriority } from './day1proto';
 
 export interface AutoOpts {
@@ -74,6 +75,7 @@ export async function autoAdvance(s: GameState, untilDay: number, untilPhase: Ph
         if (isFinalDay(s.day)) return false;
         autoRescue(s);
         moveToHouses(s);
+        recordMainAftermath(s);
         s.phase = 'house';
         break;
       case 'house':
@@ -86,7 +88,7 @@ export async function autoAdvance(s: GameState, untilDay: number, untilPhase: Ph
         if (id && prisoners.length >= 2) {
           if (!isImplemented(id)) return false;
           const r = await rank(s, id, prisoners, 'prison');
-          applyPrisonResult(s, r.ranking, r.scores);
+          recordPrisonAftermath(s, applyPrisonResult(s, r.ranking, r.scores));
         }
         s.phase = 'elimination';
         break;
@@ -101,7 +103,7 @@ export async function autoAdvance(s: GameState, untilDay: number, untilPhase: Ph
         s.phase = 'night';
         break;
       case 'night':
-        for (const id of aliveIds(s)) s.actors[id].house = null;
+        // 夜も棟は分かれたまま（2026-12-01 本人の決定。翌日のメインマッチで棟が決め直される）
         free(phaseDuration('night'));
         s.phase = 'curfew';
         break;

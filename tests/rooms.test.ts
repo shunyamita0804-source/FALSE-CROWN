@@ -26,9 +26,9 @@ function morning(seed: number) {
 }
 
 describe('個室の割り当て', () => {
-  it('部屋の表：生活棟は参加者と同じ数、監獄棟の房は 11 室（家具の表から数える）。どの個室もマップにあり、通路の扉と行き来できる', () => {
+  it('部屋の表：生活棟は参加者と同じ数、監獄棟の房は 4 室（家具の表から数える）。どの個室もマップにあり、通路の扉と行き来できる', () => {
     expect(LIVING_ROOMS.length).toBe(ALL_IDS.length);
-    expect(CELLS.length).toBe(11);
+    expect(CELLS.length).toBe(4);
     expect(new Set(CELLS.map((c) => c.no)).size).toBe(CELLS.length);
     expect(PRIVATE_ROOMS.every((r) => r.wing === 'living')).toBe(true);
     for (const r of PRIVATE_ROOMS) {

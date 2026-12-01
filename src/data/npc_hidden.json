@@ -280,6 +280,40 @@
       "independence": 9,
       "followership": 5,
       "explore": 9
+    },
+    "npc_13_marta": {
+      "honesty": 6,
+      "promise": 7,
+      "scheming": 5,
+      "rational": 4,
+      "ambition": 6,
+      "risk": 6,
+      "greed": 3,
+      "suspicion": 7,
+      "warmth": 8,
+      "pride": 8,
+      "initiative": 10,
+      "dominance": 8,
+      "independence": 2,
+      "followership": 2,
+      "explore": 4
+    },
+    "npc_14_nora": {
+      "honesty": 9,
+      "promise": 6,
+      "scheming": 5,
+      "rational": 6,
+      "ambition": 6,
+      "risk": 5,
+      "greed": 3,
+      "suspicion": 5,
+      "warmth": 6,
+      "pride": 7,
+      "initiative": 6,
+      "dominance": 4,
+      "independence": 5,
+      "followership": 4,
+      "explore": 9
     }
   }
 }

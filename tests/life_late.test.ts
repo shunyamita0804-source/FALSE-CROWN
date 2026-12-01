@@ -4,14 +4,14 @@ import { joinAlliance } from '../src/core/bonds';
 import { lifeOf } from '../src/core/life';
 import { eliminate } from '../src/core/tournament';
 import { friendOf } from '../src/core/friendship';
-import { NPC_IDS, type NpcId } from '../src/data/characters';
+import { NPC_IDS, type NpcId, POOL_IDS } from '../src/data/characters';
 import lateJson from '../src/data/life_late.json';
 import { freshState } from './helpers';
 
 describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜の抜け出し）', () => {
   it('台詞が全員分ある。名前を直書きしない', () => {
     const d = lateJson as { people: Record<string, { letter: { lo: string; hi: string }; miss: string; eve: Record<string, string> }> };
-    for (const n of NPC_IDS) {
+    for (const n of POOL_IDS) {
       const p = d.people[n];
       expect(p, n).toBeTruthy();
       for (const x of [p.letter.lo, p.letter.hi, p.miss, ...Object.values(p.eve)]) expect(x.length).toBeGreaterThan(5);
@@ -33,7 +33,13 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
     const f = leaveFarewell(s2, out)!;
     expect(f.item).toBe('cake');
     expect(f.allianceInfo).toBeTruthy();
-    expect(s2.actors.hero.knows[a.infoId!]).toBeTruthy();
+    // 元の同盟の情報そのものではなく、書いた日と確かさつきの手紙の写しを知る（今の同盟を確実に暴かない）
+    expect(s2.actors.hero.knows[a.infoId!]).toBeFalsy();
+    const copy = Object.entries(s2.actors.hero.knows).map(([id, k]) => ({ k, info: s2.infos[id] })).find((x) => x.info?.tags.includes('letter'))!;
+    expect(copy).toBeTruthy();
+    expect(copy.k.conf).toBeLessThanOrEqual(0.6);
+    expect(copy.info.text).toContain(`DAY ${s2.day}`);
+    expect(f.allianceInfo).toContain('確か');
     expect(leaveFarewell(s2, out)).toBeNull();
   });
 

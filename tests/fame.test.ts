@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { FAME, fameOf, fameTag, introReactionPlan, introReactions } from '../src/core/fame';
-import { NPC_IDS, type CharId } from '../src/data/characters';
+import { NPC_IDS, type CharId, POOL_IDS } from '../src/data/characters';
 import en from '../src/locales/en/data/fame.json';
 
 describe('知名度と自己紹介の反応', () => {
   const all = ['hero', ...NPC_IDS] as CharId[];
 
   it('全員に知名度があり、有名・少し有名の人には肩書きがある。主人公は無名', () => {
-    for (const id of NPC_IDS) {
+    for (const id of POOL_IDS) {
       const p = FAME.people[id];
       expect(p, id).toBeTruthy();
       if (p.fame !== 'none') expect(fameTag(id)?.tag, id).toBeTruthy();

@@ -26,29 +26,47 @@
 
 ### PeriTune
 
-Music: PeriTune（https://peritune.com/）
+作曲・制作：PeriTune / むつき醒（Sei Mutsuki）（https://peritune.com/）
 
 - 利用規約：https://peritune.com/about/
 - 規約変更について：https://peritune.com/blog/2026/03/01/terms-update/
-- ライセンス：CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）
-- 2026 年 2 月以前に公開された楽曲には CC BY 4.0 が継続して適用されます。下記の曲はすべて該当します（公開日は制作者が PeriTune 公式サイトで 2026-11-27 に確認）。
-- 加工の有無：音源ファイルは提供された M4A のまま収録しており、編集・再エンコードはしていません。ループ時のクロスフェードと音量調整はゲーム内の再生処理で行っています。
+- ライセンス：上記楽曲はすべて Creative Commons Attribution 4.0 International（CC BY 4.0）に基づき利用しています。https://creativecommons.org/licenses/by/4.0/
+- 2026 年 2 月以前に公開された楽曲には CC BY 4.0 が継続して適用されます。下記の曲はすべて 2026 年 2 月以前の公開です。
+- 音源の変更：取得・納品時点では変更なし。Departure は公式通常版、その他は公式ループ版を使用しています。再エンコード・トリミング・音量加工は行っていません（音量はゲーム内の再生時の倍率だけで合わせています）。
+- これらの音源には、ゲーム本体とは別に CC BY 4.0 が適用されます。
 
-| ID | 曲名 | 公開日 | 楽曲ページ | 使用場面 | ライセンス | 加工 |
-|---|---|---|---|---|---|---|
-| B03 | TaishoRoman_Theme2 | 2020-11-19 | https://peritune.com/blog/2020/11/19/taishoroman_theme2/ | 共用施設・食堂 | CC BY 4.0 | なし |
-| B03_ALT | Coffee_Lounge | 2016-08-17 | https://peritune.com/blog/2016/08/17/coffee_lounge/ | ラウンジ、生活棟の部屋（暫定） | CC BY 4.0 | なし |
-| B04 | Suspense3 | 2015-08-29 | https://peritune.com/blog/2015/08/29/suspense3/ ※ | 監獄棟 | CC BY 4.0 | なし |
-| B05 | Investigation2 | 2016-01-17 | https://peritune.com/blog/2016/01/17/investigation2/ ※ | 交渉・メインマッチ | CC BY 4.0 | なし |
-| B07 | Suspense2 | 2015-06-08 | https://peritune.com/blog/2015/06/08/suspense2/ ※ | 監獄マッチ・地下施設 | CC BY 4.0 | なし |
-| B08 | Investigation | 2015-11-29 | https://peritune.com/investigation/ | 裏ゲーム・隠し部屋 | CC BY 4.0 | なし |
-| B10 | TaishoRoman_Battle | 2021-04-29 | https://peritune.com/blog/2021/04/29/taishoroman_battle/ ※ | 決勝戦 | CC BY 4.0 | なし |
-| B11 | Scene_Tragic | 2021-05-09 | https://peritune.com/blog/2021/05/09/scene_tragic/ ※ | 脱落・ゲームオーバー | CC BY 4.0 | なし |
-| B12 | Piano_Melancholy3 | 2016-12-05 | https://peritune.com/blog/2016/12/05/piano_melancholy3/ ※ | エンディング | CC BY 4.0 | なし |
+| 曲名 | 出典 | 使用場面（BGM 一覧の番号） |
+|---|---|---|
+| Cafe_Seaside | https://peritune.com/blog/2023/07/31/cafe_seaside/ | 自己紹介（01） |
+| Coffee_Lounge | https://peritune.com/blog/2016/08/17/coffee_lounge/ | リビング・ラウンジ（02） |
+| Sparkle | https://peritune.com/blog/2015/08/14/sparkle/ | その他の部屋（03）、ルール説明・作戦（09） |
+| Sunlit_Café | https://peritune.com/blog/2025/03/07/sunlit_cafe/ | ホール・受付・1 階（04） |
+| RainDrop | https://peritune.com/blog/2022/07/11/raindrop/ | 監獄棟（05） |
+| Recollection | https://peritune.com/blog/2022/05/03/recollection/ | 夜・消灯後（06）、脱落（13） |
+| Piano_Refreshing | https://peritune.com/blog/2016/07/13/piano_refreshing/ | 朝・奇数の日（07） |
+| Morning Snowfields | https://peritune.com/blog/2026/01/02/morning_snowfields/ | 朝・偶数の日（07） |
+| Positive | https://peritune.com/blog/2015/08/04/positive/ | 集合・合流（08） |
+| Machinery | https://peritune.com/blog/2016/08/05/machinery/ | 監獄マッチ（11）専用 |
+| Rapid | https://peritune.com/blog/2015/11/06/rapid/ | クラウン・ゲートと、競技ごとの曲が無いメインマッチ（10） |
+| Rapid2 | https://peritune.com/blog/2016/05/09/rapid2/ | クラウン・ハイスト（10） |
+| Rapid4 | https://peritune.com/blog/2018/11/27/rapid4/ | クラウン・アウトブレイク（10） |
+| Departure | https://peritune.com/blog/2015/06/12/departure/ | 収録のみ（結果発表は 2026-12-01 に Win&Lose1-3 へ替えた。今は鳴らす場面なし） |
+| NoWay3 | https://peritune.com/blog/2018/10/06/noway3/ | イベント：コミカル（14） |
+| Gentle_Theme2_Piano / _MusicBox / _Guitar | https://peritune.com/blog/2018/11/21/gentle_theme2/ | イベント：ほのぼの（15） |
+| Memories6（Piano Solo） | https://peritune.com/blog/2021/06/10/memories6/ | イベント：切ない（16） |
+| Memories6 | https://peritune.com/blog/2021/06/10/memories6/ | イベント：感動・決意（19） |
+| Investigation | https://peritune.com/investigation/ | 秘密の取引・同盟・駆け引き（イベントと個室の会話）。裏ゲーム・隠し部屋も以前からこの曲（判断待ち） |
+| Win&Lose1-3（Win1〜3・Lose1〜3） | https://peritune.com/blog/2016/11/12/winlose1-3/ | 結果発表・勝敗・救いのメダル（主人公が監獄棟を免れたら Win、監獄棟へなら Lose） |
+| Piano_Sad2_Str | https://peritune.com/blog/2018/09/06/piano_sad2/ | 敗北・監獄への移送 |
+| Investigation3 | https://peritune.com/blog/2016/08/22/investigation3/ | イベント：緊迫・対立・裏切り発覚（17） |
+| Pale_Warmth | https://peritune.com/blog/2024/12/05/pale_warmth/ | 個室：友好度が深まった相手との会話 |
+| Guitar_Melancholy2 | https://peritune.com/blog/2016/09/11/guitar_melancholy2/ | 個室：さらに親密な相手との会話 |
+| TaishoRoman_Battle | https://peritune.com/blog/2021/04/29/taishoroman_battle/ | 決勝戦（以前からの曲） |
+| Piano_Melancholy3 | https://peritune.com/blog/2016/12/05/piano_melancholy3/ | エンディング（以前からの曲） |
 
-Echoed_Art（旧タイトル曲）と Mystery_Detective（旧生活棟曲）は v0.6.0 で割り当てを外し、収録をやめました。
+2026-12-01 の追加 6 組（Win&Lose1-3・Piano_Sad2_Str・Investigation3・Pale_Warmth・Guitar_Melancholy2・Investigation）も CC BY 4.0（すべて 2026 年 2 月以前の公開）。加工なし（Investigation は以前から収録している B08_investigation.m4a と同じファイルなので、それを使用）。
 
-※ の楽曲ページは、公開日と曲名から PeriTune のブログ URL の形式に合わせて記載したものです。リンク先の実在は未確認のため、公開前に確認してください。
+2026-12-01 に TaishoRoman_Theme2・Suspense3・Investigation2・Suspense2・Scene_Tragic と、旧形式の Coffee_Lounge（M4A）を外しました。
 
 ## 効果音
 
@@ -63,6 +81,11 @@ Kenney（https://kenney.nl/）— Casino Audio / Interface Sounds / RPG Audio
 - ファイル：`public/assets/audio/se/alarm_clock_ring.mp3`。使用箇所：07:00 の起床の合図
 - 流用元：制作者の別作品「ミストラルモンスターズ バトルカード」（`mistral-bc-online/assets/audio/se/alarm_clock_ring.mp3`、2026-11-27 に複写。流用元のリポジトリは読み取りのみ）
 - 加工：流用元の作品で、3.4 秒への切り出し、高域の減衰、前後のフェード、音量調整が行われている（流用元の `docs/audio-credits.md` の記載）。FALSE CROWN では手を加えていない
+
+### 管理人の窓口の効果音（2026-12-01）
+
+- ファイル：`public/assets/audio/se/desk_bell.(ogg|m4a)`（払った時の呼び鈴）、`desk_effect.(ogg|m4a)`（効き目が出た時の上り 3 音ときらめき）
+- 制作：FALSE CROWN 用に数式で合成した自作の音（`tools/se/desk_se.py`。外部の素材は使っていない）
 
 ## メーカーロゴ（スリーライス）
 

@@ -20,7 +20,9 @@ export type NpcId =
   | 'npc_09_asahina'
   | 'npc_10_kujo'
   | 'npc_11_kisaragi'
-  | 'npc_12_kuze';
+  | 'npc_12_kuze'
+  | 'npc_13_marta'
+  | 'npc_14_nora';
 export type CharId = HeroId | NpcId;
 
 /**
@@ -106,10 +108,10 @@ type CharacterBase = Omit<CharacterDef, 'name' | 'short' | 'kana' | 'stats' | 'p
 
 const BASE: CharacterBase[] = [
   {
-    id: 'npc_02_kanzaki', gender: 'm', age: 27, job: '数学者',
-    profile: '「フィールズ賞候補」と噂される天才数学者。黒いロングコートで、表情は薄い。根拠のない提案や情に訴える話には乗らない。',
+    id: 'npc_02_kanzaki', gender: 'm', age: 28, job: '数学者',
+    profile: '眼鏡をかけた若き数学者。ていねいな物腰だが、合理性を何より重んじ、買収や情に訴える話には乗らない。パズルや数字に強い。',
     secret: '大会の採点に使う数理モデルを組んだ一人だった。',
-    palette: { hair: '#b9bcc4', skin: '#f0d8c8', coat: '#18181e', accent: '#e8e8ee', pants: '#141418' },
+    palette: { hair: '#b9a07a', skin: '#f0d3bc', coat: '#1f2740', accent: '#b8c6e0', pants: '#3a3836' },
     favoriteRooms: ['study', 'game_room'],
     rules: { requireRational: true },
   },
@@ -191,6 +193,22 @@ const BASE: CharacterBase[] = [
     secret: 'CROWN計画の創設者の一人。',
     palette: { hair: '#d8d4cc', skin: '#e8ccb0', coat: '#3a3a30', accent: '#b8a878', pants: '#2a2a24' },
     favoriteRooms: ['study', 'main_arena'],
+    rules: {},
+  },
+  {
+    id: 'npc_13_marta', gender: 'f', age: 37, job: '労働組合の交渉担当',
+    profile: '労働組合で交渉を担当してきた女性。弱い立場の人に声をかけて仲間を集め、実際に起きた約束破りや不公平を突いて対抗する輪を作る。仲間が離れていくのは許せない。',
+    secret: '主催者が出資する会社との労働争議で、和解に応じ、仲間を守りきれなかった。',
+    palette: { hair: '#e2cf9a', skin: '#f2d6c0', coat: '#5a3a8c', accent: '#c8ccd4', pants: '#2c2a30' },
+    favoriteRooms: ['dining', 'talk_room'],
+    rules: {},
+  },
+  {
+    id: 'npc_14_nora', gender: 'f', age: 29, job: 'アナウンサー',
+    profile: '人気ニュース番組のアナウンサー。聞き上手で、気づけば噂の真ん中にいる。自分ではうそをつかないが、何をどの順で伝えるかで人を動かす。',
+    secret: '過去の大会の失踪を追う特集の原稿を受け取りながら、本番で読まなかった。',
+    palette: { hair: '#17161b', skin: '#f6dccb', coat: '#2a5bd0', accent: '#f4ecd8', pants: '#1e2c5a' },
+    favoriteRooms: ['dining', 'main_arena', 'talk_room'],
     rules: {},
   },
 ];
@@ -277,7 +295,8 @@ export function hiddenToPersonality(h: Hidden): Personality {
 /** 主人公の代わりに CPU が動く時・知らない相手の人格（全部まんなか） */
 export const NEUTRAL_PERSONALITY: Personality = hiddenToPersonality(Object.fromEntries(HIDDEN_KEYS.map((k) => [k, 5])) as Hidden);
 
-export const NPCS: CharacterDef[] = BASE.map((b) => {
+/** 候補の全員（参加者の抽選の元。ユリウスなど 2 周目の人は入れない） */
+export const POOL_NPCS: CharacterDef[] = BASE.map((b) => {
   const p = PROFILES[b.id];
   if (!p) throw new Error(`npc_profiles.json に ${b.id} がない`);
   const h = HIDDEN[b.id];
@@ -291,10 +310,69 @@ export const NPCS: CharacterDef[] = BASE.map((b) => {
   }
   return def;
 });
+export const POOL_IDS: NpcId[] = POOL_NPCS.map((n) => n.id);
 
-export const NPC_BY_ID: Record<NpcId, CharacterDef> = Object.fromEntries(NPCS.map((n) => [n.id, n])) as Record<NpcId, CharacterDef>;
-export const NPC_IDS = NPCS.map((n) => n.id);
-export const ALL_IDS: CharId[] = ['hero', ...NPC_IDS];
+/** 候補全員の定義（今回の参加者でない人も引ける） */
+export const NPC_BY_ID: Record<NpcId, CharacterDef> = Object.fromEntries(POOL_NPCS.map((n) => [n.id, n])) as Record<NpcId, CharacterDef>;
+
+/** 1 回のゲームに出る NPC の人数（主人公を入れて 12 人） */
+export const CAST_SIZE = 11;
+/** 抽選しない時の顔ぶれ（テスト・開発者メニュー・古いセーブ）。マルタが入る前の 11 人 */
+export const DEFAULT_CAST: NpcId[] = POOL_IDS.filter((id) => id !== 'npc_13_marta').slice(0, CAST_SIZE);
+
+/**
+ * 今回のゲームの参加者（2026-12-01 本人：ゲームを始めるたびに候補から 12 人が決まる）。
+ * NPCS・NPC_IDS・ALL_IDS は「今回の顔ぶれ」で、setCast で中身を入れ替える（同じ配列のまま中身だけ変えるので、読み込んだ側はそのまま使える）。
+ * 並びは候補の表の順（部屋の割り当て・名簿の順に使う）。
+ */
+export const NPCS: CharacterDef[] = [];
+export const NPC_IDS: NpcId[] = [];
+export const ALL_IDS: CharId[] = [];
+
+/** 今回の顔ぶれを決める。候補にない ID は捨て、候補の表の順に並べる */
+export function setCast(ids: readonly string[]): NpcId[] {
+  const want = new Set(ids);
+  const cast = POOL_IDS.filter((id) => want.has(id));
+  NPCS.splice(0, NPCS.length, ...cast.map((id) => NPC_BY_ID[id]));
+  NPC_IDS.splice(0, NPC_IDS.length, ...cast);
+  ALL_IDS.splice(0, ALL_IDS.length, 'hero', ...cast);
+  for (const fn of castListeners) fn();
+  return cast.slice();
+}
+const castListeners: (() => void)[] = [];
+/** 顔ぶれが変わった時に作り直す表（裏ゲームの資料など）。登録した時にも 1 回呼ぶ */
+export function onCastChange(fn: () => void): void {
+  castListeners.push(fn);
+  fn();
+}
+setCast(DEFAULT_CAST);
+
+/** 今回の参加者か（候補にいても今回出ていない人は false） */
+export const inCast = (id: string): boolean => id === 'hero' || (NPC_IDS as string[]).includes(id);
+
+/** 候補から CAST_SIZE 人を抽選する（シードで決まる。並びは候補の表の順） */
+export function drawCast(seed: number): NpcId[] {
+  let x = (seed ^ 0x9e3779b9) >>> 0;
+  const next = () => { x = (Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) + 0x297a2d39) >>> 0; x = (x ^ (x >>> 12)) >>> 0; return x / 4294967296; };
+  const pool = POOL_IDS.slice();
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const pick = new Set(pool.slice(0, CAST_SIZE));
+  return POOL_IDS.filter((id) => pick.has(id));
+}
+
+/**
+ * 生活棟の個室の場所（扉の位置）。部屋の ID は昔の持ち主の名前のまま（セーブの互換のため）で、
+ * 今回の参加者の並び順に 1 室ずつ割り当てる（主人公は 301 号室のまま）。
+ */
+export const ROOM_SLOTS: readonly string[] = [
+  'hero', 'npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu',
+  'npc_07_tachibana', 'npc_08_dojima', 'npc_09_asahina', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_12_kuze',
+];
+/** その人の生活棟の部屋（今回の参加者の並び順で決まる） */
+export function slotRoomOf(id: string): string {
+  const i = ALL_IDS.indexOf(id as CharId);
+  return `bedroom_${ROOM_SLOTS[i >= 0 ? i : 0]}`;
+}
 
 export const HOST = {
   id: 'host_observer',

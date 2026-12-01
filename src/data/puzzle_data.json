@@ -333,8 +333,8 @@
       {
         "id": "E02",
         "personId": "npc_02_kanzaki",
-        "subject": "ユリウス",
-        "text": "採点の数理モデルの旧版にユリウスの署名。",
+        "subject": "レオン",
+        "text": "採点の数理モデルの旧版にレオンの署名。",
         "backupRoom": "maps/b2/records_vault.png",
         "backupDay": 8,
         "backupInteraction": "index_E02",

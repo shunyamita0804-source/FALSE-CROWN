@@ -107,7 +107,7 @@ function detailBody(s: GameState, id: NpcId): HTMLElement {
   const deals = dealsWith(s, id);
   const dealRows = deals.map((d) => {
     const st = heroStatus(s, d);
-    return h('div', { class: 'entry' }, h('span', { class: `tag ${st === 'active' ? 'fact' : ''}` }, t(`deal.status.${st}`)), h('span', { class: 'dim small' }, `DAY${d.day}　`), dealText(s, d));
+    return h('div', { class: 'entry' }, h('span', { class: `tag ${st === 'active' ? 'fact' : ''}` }, t(`deal.status.${st}`)), h('span', { class: 'dim small' }, `DAY${d.day}　`), dealText(s, d), d.endReason ? h('span', { class: 'dim small' }, `（${d.endReason}）`) : null);
   });
   const rescue = rescueWith(s, id).map((p) => h('div', { class: 'entry' }, h('span', { class: 'tag fact' }, t('deal.status.active')), p.short));
   const others = otherRelations(s, id);

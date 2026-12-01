@@ -13,8 +13,11 @@ import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
 import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
 import { canGift, lifeOf, mishapPending, sorryMishap } from '../core/life';
-import { giftMenu } from '../app/life';
-import { Sound } from '../audio/audio';
+import { fillLine, giftMenu } from '../app/life';
+import { playReaction } from '../app/aftermath';
+import { followScene } from '../app/lifeScenes';
+import { conditionOf } from '../core/lifeScenes';
+import { Sound, type BgmId } from '../audio/audio';
 import { buildCtx, engineOf } from '../core/runner';
 import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, nameOf, rel, rngOf, shortName, transfer } from '../core/state';
 import type { Deal, GameState, Info, MatchSlot, PlanTerm } from '../core/types';
@@ -31,7 +34,7 @@ import { aboutTarget, dismissGuest, personalState, isPrivate, observeAttitude } 
 import { actorsIn, distance } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { bgClueToTell, syncClues } from '../story/backgames';
-import { bust, day12, icon, setBust, stepButton } from './art';
+import { bust, day12, fieldArt, icon, setBust, stepButton } from './art';
 import { button, choose, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Layer } from './dom';
 import { pieces } from './screens';
 import { jobText, storyText } from '../i18n/data';
@@ -50,7 +53,9 @@ const topicIc = (name: string): HTMLElement | undefined => {
   return n ? h('span', { class: 'ch-icw' }, n, sel) : undefined;
 };
 /** 会話コマンドのアイコン（UI 第4便）。cmd_ で始まる名前は第4便の絵、それ以外は旧の共通アイコン */
-const cmdIc = (name: string): HTMLElement | null => (name.startsWith('cmd_') ? day12(name, 'ic') : icon(name));
+const cmdIc = (name: string): HTMLElement | null => (name.startsWith('cmd_') ? day12(name, 'ic') ?? fieldArt(name, 'ic') : icon(name));
+/** 選択肢の窓のアイコン（UI 第5便 v2 の会話コマンド 22 点。choose の icon に渡す） */
+const fIc = (name: string): HTMLElement | undefined => fieldArt(name, 'ch-ic') ?? undefined;
 const reqIc = (k: string): HTMLElement | undefined => day12(k === 'intro' ? 'request_introduction' : 'request_invitation', 'ch-ic') ?? undefined;
 
 const EXPR: Partial<Record<LineKey, string>> = {
@@ -109,7 +114,33 @@ function matchGate(slot: MatchSlot): 'none' | 'ownTurn' | 'ok' {
   return 'ownTurn';
 }
 
-export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; pair?: boolean } = {}): Promise<void> {
+type TalkOpts = { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; pair?: boolean };
+
+/**
+ * 話しかける。生活の時間（合流の時間を含む）は、いつもの会話の前に、その人の競技の出来事への反応を一度だけ流す
+ * （約束を破った・救った・生き残った など。app/aftermath.ts）。競技中・作戦時間・2 人で話す時は流さない
+ */
+export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
+  if (!opts.match && !G.hall && !G.strategy && !opts.pair && !opts.hallOpening) {
+    const was = G.heroBusy;
+    G.heroBusy = true;
+    try {
+      await playReaction(npc);
+      // 断った困りごとを、後で気にかける（断った日と翌日に 1 回）
+      if (await followScene(npc)) return;
+      // 困りごとが片付くまでの間は、会話の始めに一言（腰・眼鏡・寝不足）
+      const st = G.state!;
+      const cond = conditionOf(st, npc);
+      if (cond && !st.flags[`condLine:${st.day}:${npc}`]) {
+        st.flags[`condLine:${st.day}:${npc}`] = true;
+        await G.ui.playStory([{ speaker: npc, text: fillLine(cond.line), expr: 'sad' }]);
+      }
+    } finally { G.heroBusy = was; }
+  }
+  return talkInner(npc, opts);
+}
+
+function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
   const s = G.state!;
   const def = NPC_BY_ID[npc];
   const A = s.actors[npc];
@@ -127,6 +158,19 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     const menu = h('div', { class: 'talk-menu' });
     const info = h('div', { class: 'talk-info hud-box' });
     const priv = () => !inMatch && isPrivate(s, 'hero', npc);
+    /**
+     * 個室での会話の BGM（本人の指示 2026-12-01）：ふだんは部屋の曲のまま。友好度が深まった相手は Pale_Warmth、
+     * さらに親密なら Guitar_Melancholy2。秘密の取引・同盟・駆け引きに入ると Investigation。話し終えたらフェードで元の曲へ
+     */
+    const bgmBefore = Sound.bgmId;
+    let bgmChanged = false;
+    const moodBgm = (id: BgmId) => { if (!priv() || Sound.bgmId === id) return; bgmChanged = true; Sound.bgm(id, 1400); };
+    const secretBgm = () => moodBgm('room_secret');
+    if (priv()) {
+      const f = friendOf(s, npc);
+      if (f >= FRIEND.unlock.consult) moodBgm('room_deep');
+      else if (f >= FRIEND.unlock.pieces) moodBgm('room_warm');
+    }
     const hold = () => {
       A.busyUntil = s.simTime + 2500;
       A.path = [];
@@ -177,6 +221,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       // 会話の中で相手から聞いた情報は、画面で読んだので既読にする（お知らせの未読を増やさない）
       for (const n of notices(s)) if (!noticesBefore.has(n.id) && n.from === npc && n.kind === 'info') n.read = true;
       clearInterval(timer);
+      if (bgmChanged && bgmBefore) Sound.bgm(bgmBefore, 1800);
       document.body.classList.remove('talking');
       closeLayer(layer);
       G.heroBusy = false;
@@ -190,11 +235,20 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     };
 
     /** 提案を評価させ、結果を反映する */
+    /** 競技中か（競技の会場・休憩、ルール説明の後の作戦時間）。この間は個人間のピースのやり取りをしない */
+    const competing = () => !!inMatch || !!G.strategy;
     const negotiate = async (p: Proposal): Promise<boolean> => {
       let cur = p;
       let v = evaluate(s, cur);
       // 情報を売る・ピースを借りる時は、場面に合う台詞を使う（汎用の accept「任せてください！約束ですよ」は合わない。本人の指摘 2026-11-30）
       const sell = p.kind === 'info_sell' && p.from === 'hero';
+      // 競技中（作戦時間を含む）は個人間のピースのやり取り無し（本人の決定 2026-12-01）：ピースを求める対案は出さず、断りとして扱う
+      if (!v.accept && v.counter && competing() && ((v.counter.payNow ?? cur.payNow) !== 0 || (v.counter.payOnSuccess ?? cur.payOnSuccess) !== 0)) {
+        Sound.se('back');
+        if (p.from === 'hero' && p.kind !== 'gift') noteNegotiation(s, 'refused');
+        line('reject_price');
+        return false;
+      }
       if (!v.accept && v.counter) {
         line(sell ? 'info_counter' : 'counter', { x: v.counterText ?? '' });
         const next: Proposal = { ...cur, ...v.counter };
@@ -231,8 +285,9 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     };
 
     const proposeTreaty = async (kind: 'alliance' | 'nonaggression') => {
+      secretBgm();
       if (allied(s, 'hero', npc, kind === 'alliance' ? ['alliance'] : ['alliance', 'nonaggression'])) return raw(t('talk.already'));
-      const pay = await askNumber(t(`talk.${kind}`), t('talk.payAsk', { name: def.short }), 0, hero.pieces, 0);
+      const pay = competing() ? 0 : await askNumber(t(`talk.${kind}`), t('talk.payAsk', { name: def.short }), 0, hero.pieces, 0);
       if (pay === null) return;
       let until = s.day;
       if (kind === 'alliance') until = await choose(t('talk.alliance'), t('talk.untilAsk'), [{ label: t('talk.untilToday'), value: s.day }, { label: t('talk.untilTomorrow'), value: s.day + 1 }], { cancel: s.day, pauses: false });
@@ -240,6 +295,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     };
 
     const buyInfo = async () => {
+      secretBgm();
       const r = rel(s, npc, 'hero');
       if (r.hostility >= 50 || r.trust < 20) return line('trust_low');
       const list = Object.keys(A.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !hero.knows[i.id] && i.value >= 1 && !i.about.includes(npc) && !i.about.includes('hero'));
@@ -257,6 +313,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     };
 
     const sellInfo = async () => {
+      secretBgm();
       const list = Object.keys(hero.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !A.knows[i.id] && i.kind !== 'result' && !i.about.includes(npc));
       if (!list.length) return raw(t('talk.nothingToSell'));
       const pick = await choose(t('talk.sellTitle'), t('talk.sellText'), [...list.slice(0, 6).map((i) => ({ label: i.text.length > 34 ? i.text.slice(0, 34) + '…' : i.text, value: i })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
@@ -264,13 +321,6 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const price = await askNumber(t('talk.sellTitle'), t('talk.priceAsk'), 0, 5, 1);
       if (price === null) return;
       await negotiate({ kind: 'info_sell', from: 'hero', to: npc, payNow: -price, payOnSuccess: 0, infoId: pick.id, untilDay: s.day });
-    };
-
-    const gift = async () => {
-      if (hero.pieces < 1) return raw(t('talk.noPieces'));
-      const n = await askNumber(t('talk.gift'), t('talk.giftAsk', { name: def.short }), 1, hero.pieces, 1);
-      if (n === null) return;
-      await negotiate({ kind: 'gift', from: 'hero', to: npc, payNow: n, payOnSuccess: 0, untilDay: s.day });
     };
 
     const doAccuse = async () => {
@@ -379,7 +429,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       // 生活中は「次は協力しよう」という緩い約束まで。支払いや具体的な条件の付いた協力は、競技のルール説明の後（本人の決定 2026-11-28）
       const pick = await choose<'pledge' | 'askRescue' | 'offerRescue' | null>(t('talk.treaty'), `${t('talk.pledgeNote')}\n${t(priv() ? 'talk.treatyPrivate' : 'talk.treatyPublic')}`, [
         { label: t('talk.pledge'), value: 'pledge', kind: 'primary' },
-        ...(medal ? [{ label: t('talk.rescueAsk'), value: 'askRescue' as const }, { label: t('talk.rescueOffer'), value: 'offerRescue' as const }] : []),
+        ...(medal ? [{ label: t('talk.rescueAsk'), value: 'askRescue' as const, icon: fIc('cmd_medal_promise') }, { label: t('talk.rescueOffer'), value: 'offerRescue' as const, icon: fIc('cmd_medal_promise') }] : []),
         { label: t('common.cancel'), value: null },
       ], { cancel: null, pauses: false });
       if (pick === 'askRescue') {
@@ -425,6 +475,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const betrayed = Object.keys(A.knows).map((k) => s.infos[k]).find((i) => i && i.kind === 'betrayal' && i.about[0] === 'hero' && i.about[1] === npc);
       if (betrayed) return `b:${betrayed.id}`;
       if (s.flags[`gatePromise:${npc}`] === 'broke' || s.flags[`gatePromise:${npc}`] === 'paidBroke') return 'gate';
+      if (s.flags[`heistPromise:${npc}`] === 'broke' || s.flags[`heistPromise:${npc}`] === 'paidBroke') return 'heist';
       if (hasOverdueWith(s, 'hero', npc)) return 'overdue';
       // トイレ・シャワーのハプニング（core/life.ts）
       if (mishapPending(s, npc)) return `mishap:${lifeOf(s).mishaps[npc]?.day ?? s.day}`;
@@ -474,8 +525,8 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
 
     const rumor = async () => {
       const pick = await choose<string | null>(t('topic.rumor'), pairMode() ? t('talk.infoPrivateText') : t('talk.infoPublicText'), [
-        { label: t('talk.pubAsk'), value: 'pub' }, { label: t('topic.tellRumor'), value: 'accuse' },
-        ...(pairMode() ? [{ label: t('talk.about'), value: 'about' }, { label: t('talk.secretInfo'), value: 'buy' }, { label: t('talk.secretSell'), value: 'sell' }] : []),
+        { label: t('talk.pubAsk'), value: 'pub', icon: fIc('cmd_ask_info') }, { label: t('topic.tellRumor'), value: 'accuse', icon: fIc('cmd_rumor') },
+        ...(pairMode() ? [{ label: t('talk.about'), value: 'about', icon: fIc('cmd_topic') }, { label: t('talk.secretInfo'), value: 'buy', icon: fIc('cmd_trade_info') }, { label: t('talk.secretSell'), value: 'sell', icon: fIc('cmd_trade_info') }] : []),
         { label: t('common.cancel'), value: null },
       ], { cancel: null, pauses: false });
       if (pick === 'pub') await publicInfo();
@@ -497,7 +548,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         { label: t('topic.coop'), value: 'coop', icon: topicIc('topic_cooperation') },
         { label: t('topic.rumor'), value: 'rumor', icon: topicIc('topic_rumor') },
         // 身の上話は、話してくれる時だけ出す（出せない時のボタンは置かない）
-        ...(pairMode() && personalState(s, npc).kind === 'ready' ? [{ label: t('talk.personal'), value: 'personal' }] : []),
+        ...(pairMode() && personalState(s, npc).kind === 'ready' ? [{ label: t('talk.personal'), value: 'personal', icon: fIc('cmd_chat') }] : []),
         // リビングで、まだ食事をしていない時：この人を食事に誘う（配膳台から誘うのと同じ。2026-11-30）
         ...(!inMatch && !G.strategy && canHaveMeal(s) && mealState(s, npc) === 'ok' ? [{ label: t('mealp.talk'), value: 'meal' }] : []),
         // 冷蔵庫から持ってきた品を渡す（1 人に 1 日 1 回。core/life.ts）
@@ -601,9 +652,9 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const owed = heroLoans(s, npc)[0];
       const canLend = friendOf(s, npc) >= FRIEND.unlock.pieces;
       const pick = await choose<'give' | 'borrow' | 'repay' | null>(t('fr.cmdPieces'), t('fr.piecesText', { name: def.short }), [
-        ...(owed ? [{ label: t('talk.repayTitle'), value: 'repay' as const, kind: 'primary' as const }] : []),
-        ...(canLend ? [{ label: t('talk.gift'), value: 'give' as const }] : []),
-        ...(canLend && !owed ? [{ label: t('talk.loan'), value: 'borrow' as const }] : []),
+        ...(owed ? [{ label: t('talk.repayTitle'), value: 'repay' as const, kind: 'primary' as const, icon: fIc('cmd_return_piece') }] : []),
+        ...(canLend ? [{ label: t('talk.gift'), value: 'give' as const, icon: fIc('cmd_give_piece') }] : []),
+        ...(canLend && !owed ? [{ label: t('talk.loan'), value: 'borrow' as const, icon: fIc('cmd_borrow_piece') }] : []),
         { label: t('common.cancel'), value: null },
       ], { cancel: null, pauses: false });
       if (pick === 'give') await giveFlow();
@@ -627,6 +678,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
 
     /** 真同盟を結ぶ：中身を 2 人で確かめてから結ぶ（友好度 100 になっただけでは結ばない） */
     const trueAllyOffer = async () => {
+      secretBgm();
       const ok = await choose(t('ta.title'), h('div', { class: 'col', style: 'gap:8px' }, peopleRow([{ id: 'hero', state: 'self', label: t('ally.st.proposer') }, { id: npc, state: 'pending', label: t('ally.st.pending') }], 'alliance'), h('div', { class: 'ta-terms' }, t('ta.terms'))), [
         { label: t('ta.ok'), value: true, kind: 'primary' }, { label: t('common.cancel'), value: false },
       ], { cancel: false, pauses: false });
@@ -641,6 +693,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
 
     /** 同盟を提案する（生活中の同盟。結んでも協力や約束の履行は強制されない） */
     const allianceOffer = async () => {
+      secretBgm();
       // 顔の並び：自分（提案者）—相手（返事待ち）。相手がすでに同盟にいれば、その仲間も並べる
       const others = (allianceOf(s, npc)?.members ?? []).filter((m) => m !== npc && m !== 'hero');
       const slots = (st: SlotState): PersonSlot[] => [{ id: 'hero', state: 'self', label: t('ally.st.proposer') }, ...[npc as CharId, ...others].map((m) => ({ id: m, state: st, label: t(`ally.st.${st}`) }))];
@@ -737,6 +790,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
 
     /** 計略を相談する：紹介（口添え）・勧誘を頼む。頼む前に 相手・目的・必要なピース・期限 を見せる */
     const schemeMenu = async () => {
+      secretBgm();
       const kind = await choose<RequestKind | null>(t('req.title'), t('req.text'), [
         { label: t('req.intro'), value: 'intro', icon: reqIc('intro') }, { label: t('req.recruit'), value: 'recruit', icon: reqIc('recruit') }, { label: t('common.cancel'), value: null },
       ], { cancel: null, pauses: false });
@@ -769,9 +823,8 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
 
     const coopOffer = async () => {
       if (allied(s, 'hero', npc)) return raw(t('talk.already'));
-      const pay = await askNumber(t('strat.cmdCoop'), t('strat.coopAsk', { name: def.short }), 0, hero.pieces, 0);
-      if (pay === null) return;
-      await negotiate({ kind: 'alliance', from: 'hero', to: npc, payNow: pay, payOnSuccess: 0, untilDay: s.day });
+      // 競技中はピースを渡さない（2026-12-01）：協力の提案は言葉だけ
+      await negotiate({ kind: 'alliance', from: 'hero', to: npc, payNow: 0, payOnSuccess: 0, untilDay: s.day });
     };
     const consult = () => {
       const r = inviteToRoom(npc);
@@ -813,8 +866,8 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const lines = [...deals.map((d) => describeDeal(s, d)), rescueMine ? t('strat.rescueMine') : '', rescueTheirs ? t('strat.rescueTheirs') : ''].filter(Boolean);
       const medal = medalIssued(s.day) && !s.today.mainRanking;
       const pick = await choose<string | null>(t('strat.cmdPromise'), lines.length ? lines.join('\n') : t('strat.noPromise'), [
-        ...(medal && !rescueTheirs ? [{ label: t('talk.rescueAsk'), value: 'askRescue' }] : []),
-        ...(medal && !rescueMine ? [{ label: t('talk.rescueOffer'), value: 'offerRescue' }] : []),
+        ...(medal && !rescueTheirs ? [{ label: t('talk.rescueAsk'), value: 'askRescue', icon: fIc('cmd_medal_promise') }] : []),
+        ...(medal && !rescueMine ? [{ label: t('talk.rescueOffer'), value: 'offerRescue', icon: fIc('cmd_medal_promise') }] : []),
         ...(allied(s, 'hero', npc) ? [{ label: t('strat.cancelCoop'), value: 'cancel', kind: 'danger' as const }] : []),
         { label: t('common.close'), value: null },
       ], { cancel: null, pauses: false });
@@ -848,10 +901,9 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         await negotiate({ kind: 'plan', from: 'hero', to: npc, performer: 'hero', plan, payNow: 0, payOnSuccess: 0, untilDay: s.day });
         return;
       }
-      const pay = await askNumber(t('talk.planAsk'), t('talk.planPay'), 0, hero.pieces, 0);
-      if (pay === null) return;
-      const later = await askNumber(t('talk.planAsk'), t('talk.planLater'), 0, Math.max(0, hero.pieces - pay), 0);
-      if (later === null) return;
+      // 競技中はピースを渡さない（2026-12-01）：作戦の頼みに代金・成功報酬は付けない
+      const pay = 0;
+      const later = 0;
       const ctx = buildCtx(s, npc, slot.id, rngOf(s));
       const cost = eng.planCost?.(eng.view(slot.state, npc), ctx, plan) ?? 1;
       line('plan_request');
@@ -896,7 +948,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         text.textContent = t('talk.rule.ownTurn');
       } else if (gate === 'none') {
         // 相談できない競技：休憩に話せるのは雑談だけ
-        add(t('talk.smalltalk'), smalltalk);
+        add(t('talk.smalltalk'), smalltalk, 'cmd_chat');
       } else if (busy) {
         // 作戦時間に、ほかの人との相談へ向かっている人とは話せない（NPC 同士と同じ：1 枠に 1 組）
         text.textContent = busy;
@@ -905,7 +957,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         if (strat) add(t('strat.cmdConsult'), consult, 'contract');
         add(t('strat.cmdInfo'), infoV2, 'rumor');
         add(t('strat.cmdTipAsk'), tipAsk, 'help');
-        add(t('strat.cmdTeach'), tipTeach);
+        add(t('strat.cmdTeach'), tipTeach, 'cmd_topic');
         add(t('strat.cmdPromise'), promiseMenu, 'cmd_promise_check');
       } else if (inMatch) {
         // 作戦の約束と「次の手」は、競技側にその部品（約束できる行動、本人の予定の手）がある時だけ出す（v11 の競技はまだ無い）
@@ -917,7 +969,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         if (eng.intent) add(t('talk.intent'), askIntent, 'help');
         add(t('talk.alliance'), () => proposeTreaty('alliance'), 'cmd_ally_propose');
         add(t('talk.nonaggression'), () => proposeTreaty('nonaggression'), 'contract');
-        add(t('talk.gift'), gift);
+        // 競技中の贈り物（ピース）は無し（2026-12-01）
       } else if (pairMode()) {
         // 2 人で話す（自室に 2 人きり／監獄棟の一角）。コマンドは友好度で増える（本人の指示 2026-11-30。使えないものは並べない）
         //   0〜39：話をする　40〜：ピースのやりとり・同盟に誘う　同盟の仲間：同盟の相談（70〜で計略も）　100：真同盟を結ぶ
@@ -933,7 +985,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         // 通常の会話（人目のある場所）：話をする・2人で話す・会話を終える。約束がある相手には「約束を確かめる」
         const following = A.goal?.kind === 'follow' && A.goal.target === 'hero';
         add(t('talk.talk'), topicMenu, 'cmd_talk');
-        add(following ? t('talk.followStop') : t('talk.pair'), pairInvite, 'cmd_pair');
+        add(following ? t('talk.followStop') : t('talk.pair'), pairInvite, following ? 'cmd_end_follow' : 'cmd_pair');
         // 同盟の仲間（友好度 40 から）には、人目のある場所でもピースのやりとりができる（引き継ぎ書 2026-11-30 §9 の方針）
         if (sameAlliance(s, 'hero', npc) && friendOf(s, npc) >= FRIEND.unlock.pieces) add(t('fr.cmdPieces'), piecesMenu, 'cmd_pieces');
         if (hasPromises()) add(t('strat.cmdPromise'), promiseCheck, 'cmd_promise_check');
@@ -978,7 +1030,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       } else line('exit');
     };
 
-    const hallApi = { say: (str: string, expr = 'normal') => raw(str, expr), close: () => close() };
+    const hallApi = { say: (str: string, expr = 'normal') => { refreshInfo(); raw(str, expr); }, close: () => close() };
     G.heroBusy = true;
     hold();
     s.flags[`heroMet_${npc}`] = true;
@@ -998,6 +1050,12 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     if (gp && !s.flags[`gateRemark:${npc}`] && !inMatch && !opts.event) {
       s.flags[`gateRemark:${npc}`] = true;
       raw(tn(`gate.remark.${gp}`, npc, { name: shortName(s, 'hero') }), gp === 'kept' ? 'smile' : gp === 'broke' || gp === 'paidBroke' ? 'wary' : 'think');
+    }
+    // ハイストの約束も同じ（core/heist_social.ts の heistPromise）
+    const hp = s.flags[`heistPromise:${npc}`];
+    if (hp && !s.flags[`heistRemark:${npc}`] && !inMatch && !opts.event) {
+      s.flags[`heistRemark:${npc}`] = true;
+      raw(tn(`heist.remark.${hp}`, npc, { name: shortName(s, 'hero') }), hp === 'kept' ? 'smile' : hp === 'broke' || hp === 'paidBroke' ? 'wary' : 'think');
     }
     refreshInfo();
     announceUnlocks();

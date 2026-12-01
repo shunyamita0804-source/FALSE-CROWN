@@ -235,6 +235,11 @@ describe('監獄棟のトイレ・シャワー：個室と NPC', () => {
       // 個室 2 つに 4 人がそろって来ると、2 回待っても空かない人は列を延ばさずに出ていく（納品の overflow: leave_and_retry_no_queue_extension）
       expect(used.size, k).toBeGreaterThanOrEqual(men.length - 1);
       expect(waitingMax).toBeLessThanOrEqual(2);
+      // 200 秒の終わりぎわに、用を済ませた人が自分からもう一度来ていることがある（乱数の並びしだい。2026-12-01 玄関ホールを足して並びが変わった）。
+      // その人が済ませて部屋を出ていくまで、最大 60 秒だけ進める（新しく来るのは止めない。「最後は個室も前室も空く」ことを確かめる）
+      for (let t = 0; t < 60_000 && (Object.keys(s.toilets ?? {}).length || Object.keys(s.toiletVisits ?? {}).length || men.some((id) => s.actors[id].pos.room === R)); t += 100) {
+        s.simTime += 100; tickNpcs(s, 100, false); tickToilets(s, 100);
+      }
       expect(Object.keys(s.toilets ?? {})).toEqual([]);
       expect(Object.keys(s.toiletVisits ?? {})).toEqual([]);
       for (const id of men) expect(s.actors[id].pos.room).not.toBe(R);

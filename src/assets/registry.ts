@@ -47,12 +47,17 @@ export function charFolder(id: string, gender: 'm' | 'f'): string {
 
 export const EXPRESSIONS = ['normal', 'smile', 'anger', 'sad', 'wary', 'smirk', 'surprise', 'think'] as const;
 export type Expression = (typeof EXPRESSIONS)[number];
+/** 困りごとの間だけの表情（その人にだけある絵。12-01 人物担当の納品）：ヴィクターの腰・アルバートの眼鏡なし・エミリーの寝不足。
+ *  台詞（data/life_scenes.json の e）で名前を指定する。絵が無い人は通常絵になる */
+export const CONDITION_EXPRESSIONS = ['back', 'noglasses', 'sleepy'] as const;
 
 /**
  * 正式 UI 素材。slice は元画像のピクセル単位での 9-slice 余白（四隅の装飾を伸ばさずに保つための値）。
  * 画像そのものは加工せず、CSS の border-image と background で表示する。
  */
 const S = (v: number, h = v) => ({ l: h, r: h, t: v, b: v });
+/** 公開の列の見出し板：左の門の窓と仕切り線（表示 80px）と右の矢印を伸ばさない */
+const HEAD = { l: 160, r: 80, t: 40, b: 40 };
 const BUTTON_KINDS = ['primary', 'secondary', 'danger'] as const;
 const BUTTON_STATES = ['normal', 'pressed', 'disabled'] as const;
 export const UI_ASSETS: Record<string, AssetDef> = {
@@ -104,6 +109,29 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   ...Object.fromEntries(['rescue_tile', 'rescue_tile_selected', 'rescue_tile_swapped'].map((n) => [`v11/day12/${n}`, { path: `ui/v11/day12/${n}`, slice: S(20) }])),
   ...Object.fromEntries(['red', 'blue', 'white'].flatMap((g) => ['normal', 'selected'].map((st) => [`v11/day12/gate_pick_${g}_${st}`, { path: `ui/v11/day12/gate_pick_${g}_${st}` }]))),
   ...Object.fromEntries(['minus', 'plus'].flatMap((d) => ['normal', 'pressed', 'disabled'].map((st) => [`v11/day12/stepper_${d}_${st}`, { path: `ui/v11/day12/stepper_${d}_${st}` }]))),
+  // DAY1〜2 の選んでいるボタン（第4便）。ハイストの提案カードの選んだ欄に使う
+  'v11/day12/button_selected': { path: 'ui/v11/day12/button_selected' },
+  // UI 第7便（2026-12-01）クラウン・ハイストの盤面と演出。9-slice の切れ目は CSS 側（style.css の「クラウン・ハイスト 第7便」）
+  ...Object.fromEntries(['hs_board_bg', 'hs_zone_vault', 'hs_zone_vault_open', 'hs_zone_exit', 'hs_zone_corridor', 'hs_zone_target', 'hs_zone_chosen', 'hs_piece_ring_guard', 'hs_piece_ring_intruder', 'hs_piece_ring_me', 'hs_mark_carry', 'hs_mark_captured', 'hs_loot', 'hs_loot_empty', 'hs_lock_pip', 'hs_lock_pip_done', 'hs_fx_capture', 'hs_fx_unlock', 'hs_fx_deliver', 'hs_result_head_guard', 'hs_result_head_intruder', 'hs_side_badge_guard', 'hs_side_badge_intruder', 'hs_offer_frame', 'hs_offer_row', 'hs_offer_head', 'hs_icon_pay', 'hs_icon_share', 'hs_promise_kept', 'hs_promise_broken'].map((n) => [`v11/heist/${n}`, { path: `ui/v11/heist/${n}` }])),
+  // UI 第6便（2026-12-01）：競技画面の部品。public/assets/ui/v11/match/。slice は PNG（表示の 2 倍）の px。文字・数字・顔はゲームが重ねる
+  ...Object.fromEntries(([
+    ['cg_gate_card_red', S(80)], ['cg_gate_card_blue', S(80)], ['cg_gate_card_white', S(80)], ['cg_gate_card_selected', S(80)],
+    ['cg_lane_head_red', HEAD], ['cg_lane_head_blue', HEAD], ['cg_lane_head_white', HEAD], ['cg_lane_head_mine', HEAD],
+    ['cg_lane_body_red', S(64)], ['cg_lane_body_blue', S(64)], ['cg_lane_body_white', S(64)], ['cg_lane_body_over', S(64)],
+    ['cg_person_tile', null], ['cg_person_tile_me', null], ['cg_person_tile_gain', null],
+    ['tag_red', S(0, 24)], ['tag_gold', S(0, 24)], ['cg_rule_key', S(0, 28)], ['cg_round_chip', S(0, 20)], ['cg_round_chip_now', S(0, 20)], ['cg_lineup_tray_plain', S(40, 80)],
+    ['stat_box', S(48)], ['stat_box_gold', S(48)], ['rank_plaque_me', S(48, 96)], ['gap_plaque', S(40, 80)], ['note_plaque', S(48)],
+    ['side_board', { l: 48, r: 48, t: 128, b: 48 }], ['rank_row', S(0, 32)], ['rank_row_me', S(0, 32)], ['rank_row_danger', S(0, 32)], ['result_board', { l: 80, r: 80, t: 170, b: 80 }], ['rank_no', null],
+    ['num_ball', null], ['num_ball_selected', null], ['grid_cell', null], ['grid_cell_hidden', null], ['grid_cell_picked', null], ['grid_cell_center', null],
+    ['maze_floor', null], ['maze_wall_h', null], ['maze_wall_v', null], ['maze_check', null], ['maze_check_done', null], ['maze_start', null], ['maze_goal', null],
+    ['num_card', null], ['num_card_selected', null], ['num_card_disabled', null], ['num_tile', null], ['num_tile_selected', null], ['num_tile_used', null],
+  ] as const).map(([n, sl]) => [`v11/match/${n}`, sl ? { path: `ui/v11/match/${n}`, slice: sl } : { path: `ui/v11/match/${n}` }])),
+  // UI 第5便（フィールドと小さなボタン、2026-12-01）。切れ目は表示の 2 倍の絵の画素（components.csv の値 ×2）
+  'v11/field/action_caption': { path: 'ui/v11/field/action_caption', slice: { l: 104, r: 32, t: 22, b: 22 } },
+  ...Object.fromEntries(['toast_normal', 'toast_good', 'toast_bad'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}`, slice: S(28, 40) }])),
+  ...Object.fromEntries(['aux_button_normal', 'aux_button_pressed', 'aux_button_disabled'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}`, slice: S(24, 28) }])),
+  'v11/field/event_title_band': { path: 'ui/v11/field/event_title_band', slice: S(24, 56) },
+  ...Object.fromEntries(['move_base_normal', 'move_base_pressed', 'move_knob_normal', 'move_knob_pressed'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}` }])),
   // v11 追加 60 点（2026-11-28 受領）のうち、CSS から使う物
   'v11/m06/card_face': { path: 'ui/v11/m06/card_face' },
   'v11/bg/match_hidden': { path: 'ui/v11/bg/match_hidden' },

@@ -17,6 +17,7 @@ import { furnitureOf, furnitureVersion, type Seat } from './furniture';
 import { homeOf } from './rooms';
 import { releaseSeat, seatTargetAt, seatTile } from './seats';
 import { face4, octant, type Vec } from '../input/stick';
+import { avoidsLowSeat } from '../core/lifeScenes';
 
 const gridCache = new Map<string, { key: string; grid: boolean[][] }>();
 
@@ -366,11 +367,14 @@ export function placeIn(state: GameState, id: CharId, roomId: string, near?: { x
 }
 
 /** その部屋で、その人が使える席かどうかの判定（立つ位置へ歩いて行ける席で、房の中の椅子は本人の房だけ） */
+/** 低い席（ソファ・長椅子）。腰を痛めている間は座らない（core/lifeScenes.ts avoidsLowSeat） */
+const LOW_SEAT = /sofa|bench|couch/;
+
 export function seatUsable(state: GameState, who: CharId, roomId: string): (seat: Seat) => boolean {
   const grid = collisionOf(state, roomId);
   return (seat) => {
     const t = seatTile(seat);
-    return grid[t.y]?.[t.x] === false && seatAllowed(state, who, roomId, seat);
+    return grid[t.y]?.[t.x] === false && seatAllowed(state, who, roomId, seat) && !(LOW_SEAT.test(seat.prop) && avoidsLowSeat(state, who));
   };
 }
 

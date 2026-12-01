@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import names from '../src/data/npc_names.json';
 import voice from '../src/data/voice.json';
-import { NPC_BY_ID, NPC_IDS, NAMED_IDS, displayName, fillNames, saysCurrentName } from '../src/data/characters';
+import { NPC_BY_ID, POOL_IDS as NPC_IDS, NAMED_IDS, displayName, fillNames, saysCurrentName } from '../src/data/characters';
 import { EVIDENCE, H07_QUESTIONS } from '../src/story/hiddendata';
 
 type Entry = { status: string; ja: { name: string; short: string; kana: string } };

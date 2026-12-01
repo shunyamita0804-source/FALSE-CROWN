@@ -1,5 +1,5 @@
 import { describe, expect, it, afterEach } from 'vitest';
-import { NPCS } from '../src/data/characters';
+import { NPCS, POOL_NPCS } from '../src/data/characters';
 import { setLang } from '../src/i18n/i18n';
 import { say, type LineKey } from '../src/npc/lines';
 import { categoryForLine } from '../src/audio/voicemap';
@@ -10,7 +10,7 @@ const KEYS: LineKey[] = ['info_bought', 'info_free', 'info_counter', 'info_pass'
 describe('取引の場面ごとの台詞', () => {
   afterEach(() => setLang('ja'));
   it('全員が日本語・英語の専用の台詞を持ち、汎用の受諾の台詞（約束ですよ 等）を使わない', () => {
-    for (const n of NPCS) {
+    for (const n of POOL_NPCS) {
       for (const k of KEYS) {
         setLang('ja');
         const ja = say(null, n.id, k, { x: '2ピース' });

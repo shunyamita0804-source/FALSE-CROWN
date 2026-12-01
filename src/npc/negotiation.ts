@@ -534,6 +534,7 @@ export function noteDeal(state: GameState, d: Deal): void {
 export function consumePledges(state: GameState, players: CharId[]): void {
   for (const d of state.deals) {
     if (d.status !== 'active' || d.kind !== 'pledge') continue;
+    if ((d.startsDay ?? 0) > state.day) continue;
     if (players.includes(d.from) && players.includes(d.to)) {
       d.status = 'expired';
       d.note = t('ng.sameMatch', { day: state.day });

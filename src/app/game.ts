@@ -11,7 +11,7 @@ import { reserveSeat, seatTile, sitDown, standAll, standUp } from '../world/seat
 import { setMatchFurniture } from '../world/furniture';
 import { cellOf } from '../world/cells';
 import { homeOf, isCell, isPrivateRoom, knockable, ownerOfRoom, roomTitle } from '../world/rooms';
-import { Sound, type BgmId } from '../audio/audio';
+import { BGM, Sound, type BgmId } from '../audio/audio';
 import { announce, announceClip } from '../audio/announce';
 import { engineOf, newSlot, resolveTies, runToEnd } from '../core/runner';
 import { recordBroadcast, settleBroadcast } from '../core/broadcast';
@@ -24,7 +24,7 @@ import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, i
 import { scheduleFor } from '../data/config';
 import { INTRO } from '../core/introduction';
 import { asmBriefing, asmBriefingEnd, asmScreenOff, releaseZoom } from '../ui/asmbrief';
-import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, splitByPriority, usesTiePriority } from '../core/day1proto';
+import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, PRIO_INSIDE, splitByPriority, usesTiePriority } from '../core/day1proto';
 import type { GameState, MatchSlot, Phase } from '../core/types';
 import { arrangeGroups, newStrategy, strategyEnabled, type StrategyState } from '../core/strategy';
 import type { CharId, NpcId } from '../data/characters';
@@ -47,12 +47,14 @@ import { activeClue } from '../story/clues';
 import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toast, topLayer } from '../ui/dom';
 import { peopleRow } from '../ui/peoplecard';
 import { fxPop } from '../ui/art';
-import { NIGHT_HALL, canEnter, denyReason, genderOf } from '../world/access';
+import { NIGHT_HALL, canEnter, denyReason, genderOf, wingBlocked } from '../world/access';
 import { checkMishap, nightKnock, openFridge, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
 import { lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
 import { eveScene, farewellScene, missScene, sneakScene } from './lifeLate';
+import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
+import { recordMainAftermath, recordPrisonAftermath } from '../core/aftermath';
 import { heroWake } from '../core/morning';
 import { sneakAllowed } from '../core/lifeLate';
 import { mergeTalk, mergeWanted, runMerge } from './merge';
@@ -60,6 +62,7 @@ import { sceneTime, troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { HALL, hasRoom, isMeetingRoom, meetingLetter } from '../world/meeting';
+import { openDesk } from '../ui/desk';
 import { drainReceptionEvents, finishHeroService, QUEUE_TILES, queueIndex, RECEPTION, receptionStatus, releaseReception, reserveQueue, serveHeroNow, SERVICE_TILE } from '../world/reception';
 import { hallGateMode } from '../world/hallgate';
 import { CHANNEL, dayUnlocked } from './entitlement';
@@ -176,6 +179,8 @@ export async function eatMeal(invited: CharId[], agreed = false): Promise<void> 
   if (r.declined.length) lines.unshift(t('mealp.declined', { names: mealNames(s, r.declined) }));
   await G.ui.showInspect(lines.join('\n'));
   log(s, t('meal.log'));
+  // 卓を囲んだ人とのその日の話題・空いた席（app/aftermath.ts）
+  await mealAftermath(r.with as NpcId[]);
 }
 
 export const G = {
@@ -235,7 +240,7 @@ export const G = {
     }
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
-    if (!anyModal()) { lifeSceneTick(); morningTick(); }
+    if (!anyModal()) { lifeSceneTick(); morningTick(); aftermathTick(); }
     const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s));
     tickToilets(s, dt);
     // 異性用の部屋に入った許可は、その部屋を出たら消す。中で誰かと居合わせたら反応のイベント（app/life.ts）
@@ -293,7 +298,9 @@ export const G = {
         const here = s.actors.hero.pos.room;
         const roomUse = !!G.strategy || !!G.hall?.hooks.room;
         const meetingDoor = (here === HALL && isMeetingRoom(d.to)) || (isMeetingRoom(here) && d.to === HALL);
-        if (!roomUse || !meetingDoor) {
+        // 管理人の窓口を開く競技では、ホールと受付室の間の扉も通れる（core/desk.ts）
+        const deskDoor = !!G.hall?.hooks.desk && ((here === HALL && d.to === RECEPTION) || (here === RECEPTION && d.to === HALL));
+        if (!deskDoor && (!roomUse || !meetingDoor)) {
           if (!quiet) toast(t('strat.noExit'), 'info', 2200);
           return;
         }
@@ -392,6 +399,14 @@ export const G = {
         G.heroBusy = true;
         void sneakScene().finally(() => { G.heroBusy = false; });
       } else {
+        // 今日の割り当てでない棟へ入ろうとした：1 日 1 回、管理人に注意される（2026-12-01 本人の決定。歩いて触れただけでも）
+        const wing = wingBlocked(s, d.to);
+        if (wing && !s.flags[`wingWarn:${s.day}`] && !G.heroBusy) {
+          s.flags[`wingWarn:${s.day}`] = true;
+          Sound.se('locked');
+          void G.ui.playStory([{ speaker: 'host_observer', text: t(wing === 'prison' ? 'wing.warnPrison' : 'wing.warnLiving', { name: shortName(s, 'hero') }) }]);
+          return;
+        }
         // 歩いて扉に触れただけの時は何も出さない（行動ボタンを押した時だけ理由を伝える）
         const why = quiet ? '' : denyReason(s, d.to, d.lock);
         if (why) {
@@ -587,6 +602,12 @@ const LIVING_ROOM_BGM = /^(dining|toilet_(vestibule|male|female)|shower_(vestibu
 /** 最後に BGM を合わせた時の主人公の部屋（扉を通らずに移った時も曲を合わせるため） */
 let bgmRoom = '';
 
+/** メインマッチの曲（競技ごとの曲があればそれ。BGM 一覧 10） */
+export function mainBgm(id: string): BgmId {
+  const k = `match_${id}` as BgmId;
+  return BGM[k]?.file ? k : 'match_main';
+}
+
 /** 場所に応じたフィールド BGM */
 export function setFieldBgm(): void {
   const s = G.state;
@@ -596,7 +617,13 @@ export function setFieldBgm(): void {
   let id: BgmId = 'living';
   if (room.area === 'secret') id = 'hidden';
   else if (room.area === 'prison') id = 'prison';
-  else if (s.phase === 'strategy' || s.phase === 'rules' || s.phase === 'gather') id = 'match_main';
+  else if (s.phase === 'main') id = mainBgm(mainMatchId(s, s.day));
+  else if (s.phase === 'strategy' || s.phase === 'rules') id = 'rules';
+  else if (s.phase === 'gather') id = 'gather';
+  else if (s.phase === 'curfew') id = 'night';
+  // 負けて監獄棟へ歩いて行く間（ゲームホールから監獄棟に着くまで）
+  else if (s.phase === 'house' && s.actors.hero.house === 'prison') id = 'to_prison';
+  else if (s.phase === 'morning') id = s.day % 2 === 0 ? 'morning2' : 'morning';
   else if (LIVING_ROOM_BGM.test(room.id)) id = 'living_room';
   else if (isPrivateRoom(room.id) && !isCell(room.id)) id = 'room';
   else if (room.id === 'living_hallway') id = 'corridor';
@@ -753,6 +780,12 @@ async function receptionDesk(): Promise<void> {
     return;
   }
   hero.pos.dir = 'up';
+  // 競技の会場の時間：管理人の窓口（その競技が売るもの）
+  const desk = G.hall?.hooks.desk;
+  if (desk) {
+    try { await openDesk(desk, () => hero.pieces); } finally { finishHeroService(s); G.ui.hudUpdate(); }
+    return;
+  }
   const pick = await choose<'board' | 'bye'>(t('rcp.title'), t('rcp.hello'), [
     { label: t('rcp.board'), value: 'board', kind: 'primary' },
     { label: t('rcp.bye'), value: 'bye' },
@@ -906,7 +939,7 @@ async function playAndRank(slot: MatchSlot): Promise<{ ranking: CharId[]; scores
   // 同点：競技の主得点 → 既存の副得点（ここまでが engine.ranking）→ アセンブルパズルの優先順位（使える競技だけ）→ 今までの決定戦
   const prio = splitByPriority(s, slot.id, slot.kind, engine.ranking(slot.state));
   const scores = engine.scores(slot.state);
-  const prioSplits = slot.id === 'cg' && usesTiePriority(s, slot.id, slot.kind) ? cgPrioritySplits(engine.ranking(slot.state).flat(), scores) : prio.splits;
+  const prioSplits = PRIO_INSIDE.includes(slot.id) && usesTiePriority(s, slot.id, slot.kind) ? cgPrioritySplits(engine.ranking(slot.state).flat(), scores) : prio.splits;
   for (const g of prioSplits) notes.push(t('tie.priority', { order: g.map((p) => shortName(s, p)).join(' ＞ ') }));
   const ranking = await resolveTies(s, prio.groups, (tb) => G.ui.playMatch(tb), (e) => {
     const names = e.players.map((p) => shortName(s, p)).join('・');
@@ -1081,7 +1114,7 @@ async function step(s: GameState): Promise<boolean> {
     case 'rules': {
       if (first() && !s.flags[`gathered:${s.day}:main`]) gatherAt(s, 'main_arena');
       showField(true);
-      Sound.bgm('match_main');
+      Sound.bgm('rules');
       await fade(false);
       // 進行の声：決勝の日は「最後の戦い」（集合移動を経た時は、集合案内の時に流している）
       if (!s.flags[`gathered:${s.day}:main`]) {
@@ -1107,7 +1140,7 @@ async function step(s: GameState): Promise<boolean> {
         standAll(s, 'main_arena');
         arrangeGroups(s, s.match, (who, x, y) => placeIn(s, who, 'main_arena', { x, y }));
       }
-      Sound.bgm('match_main');
+      Sound.bgm('rules');
       showField(true);
       await fade(false);
       if (!s.strategy.done) await G.ui.strategy(s.match, s.strategy);
@@ -1118,8 +1151,8 @@ async function step(s: GameState): Promise<boolean> {
     case 'main': {
       showField(false);
       void fade(false);
-      Sound.bgm('match_main');
       const id = mainMatchId(s, s.day);
+      Sound.bgm(mainBgm(id));
       if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
       const slot = s.match;
       // 机や椅子を使う競技だけ、その間だけ会場に置く（data/match_furniture.json）
@@ -1144,6 +1177,8 @@ async function step(s: GameState): Promise<boolean> {
       const ranking = s.today.mainRanking ?? [];
       const nPrison = scheduleFor(s.day).prison;
       Sound.se('result');
+      // 結果発表のジングル（Win&Lose1-3、本人の指示 2026-12-01）：主人公が監獄棟を免れたら Win、監獄棟へなら Lose。日ごとに 1〜3 を順に
+      if (!isFinalDay(s.day)) Sound.bgm(`result_${ranking.slice(-nPrison).includes('hero') ? 'lose' : 'win'}${((s.day - 1) % 3) + 1}` as BgmId, 400);
       if (isFinalDay(s.day)) {
         // 決勝：監獄棟も夜もない。優勝者が決まり、その場で結末へ進む（主人公が負ければ、例外なく敗者の結末）
         const champ = ranking[0];
@@ -1171,7 +1206,10 @@ async function step(s: GameState): Promise<boolean> {
       if (nPrison > 0) void announce('prison_transfer');
       await settleHeroPayments();
       await story('S_MAIN_RESULT', {}, true);
-      if (first()) moveToHouses(s);
+      // 棟分けの後は、全員がゲームホールから各棟へ歩いて行く（つぶやきながら。app/aftermath.ts）
+      if (first()) wingWalk(moveToHouses(s, true));
+      // 競技の結果から生まれる出来事を記録する（約束破り・協力・救いのメダル。core/aftermath.ts）
+      recordMainAftermath(s, engineOf(mainMatchId(s, s.day)).name);
       // 監獄棟へ移る仲のいい人が、翌日の集合で届けてほしい品を頼む（app/life.ts）
       await prisonRequests();
       enter('house');
@@ -1305,6 +1343,8 @@ async function step(s: GameState): Promise<boolean> {
         return false;
       }
       await story(`S${dd(s.day)}P`, { eliminated: nameOf(s, out) }, false, 'prison_night');
+      // 生き残った人を記録する（翌日以降の会話・食事・夜の訪問につながる。core/aftermath.ts）
+      recordPrisonAftermath(s, out);
       // 置き土産（仲のよかった人から。app/lifeLate.ts）
       await farewellScene(out);
       enter('night');
@@ -1312,10 +1352,12 @@ async function step(s: GameState): Promise<boolean> {
     }
     case 'night': {
       if (first()) {
+        // 夜も棟は分かれたまま（2026-12-01 本人の決定）。監獄棟の人は監獄棟で夜を過ごす
         for (const id of aliveIds(s)) {
-          s.actors[id].house = null;
-          s.actors[id].goal = undefined;
-          placeIn(s, id, id === 'hero' ? 'living_hallway' : 'dining');
+          const a = s.actors[id];
+          a.goal = undefined;
+          if (a.house === 'prison') placeIn(s, id, 'prison_cells');
+          else placeIn(s, id, id === 'hero' ? 'living_hallway' : 'dining');
         }
         s.phaseLeft = phaseDuration('night');
       }
@@ -1333,7 +1375,6 @@ async function step(s: GameState): Promise<boolean> {
       if (first()) {
         for (const id of aliveIds(s)) {
           const a = s.actors[id];
-          a.house = null;
           a.goal = undefined;
           a.path = [];
           a.route = [];

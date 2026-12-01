@@ -9,7 +9,7 @@
  * 以前は房ごとに別の部屋（cell_p01〜）があった。いまは使わない（誰も入れない。古いセーブでそこにいた人は房へ移す）。
  */
 import { t } from '../i18n/i18n';
-import { ALL_IDS, type CharId } from '../data/characters';
+import { ALL_IDS, ROOM_SLOTS, slotRoomOf, type CharId } from '../data/characters';
 import { shortName } from '../core/state';
 import type { GameState } from '../core/types';
 import { ROOMS } from './maps';
@@ -29,15 +29,18 @@ export interface PrivateRoom {
 
 const two = (n: number) => String(n).padStart(2, '0');
 
-/** 生活棟の個室。参加者の並び順（ALL_IDS）に 301 号室から割り当てる */
-export const LIVING_ROOMS: PrivateRoom[] = ALL_IDS.map((id, i) => ({ code: `L${two(i + 1)}`, no: `3${two(i + 1)}`, wing: 'living', room: `bedroom_${id}` }));
+/**
+ * 生活棟の個室（場所は固定 12 室）。部屋の ID は昔の持ち主の名前のまま（ROOM_SLOTS）。
+ * 誰が入るかは今回の参加者の並び順で決まる（slotRoomOf。参加者は毎回の抽選で変わる）
+ */
+export const LIVING_ROOMS: PrivateRoom[] = ROOM_SLOTS.map((id, i) => ({ code: `L${two(i + 1)}`, no: `3${two(i + 1)}`, wing: 'living', room: `bedroom_${id}` }));
 /** 以前の「房ごとの別の部屋」（cell_p01〜）。マップに残っている分だけ。いまは誰にも割り当てない */
 export const LEGACY_CELL_ROOMS: PrivateRoom[] = Object.keys(ROOMS).filter((id) => /^cell_p\d+$/.test(id)).sort().map((id) => ({ code: `P${id.slice(6)}`, no: `B${id.slice(6)}`, wing: 'prison', room: id }));
 export const PRIVATE_ROOMS: PrivateRoom[] = [...LIVING_ROOMS, ...LEGACY_CELL_ROOMS];
 const BY_ROOM: Record<string, PrivateRoom> = Object.fromEntries(PRIVATE_ROOMS.map((r) => [r.room, r]));
 
-/** 開始時の割り当て（人物 → 生活棟の部屋） */
-const DEFAULT_ROOM: Record<string, string> = Object.fromEntries(ALL_IDS.map((id, i) => [id, LIVING_ROOMS[i].room]));
+/** 開始時の割り当て（人物 → 生活棟の部屋）。今回の顔ぶれで決まる */
+const DEFAULT_ROOM = new Proxy({} as Record<string, string>, { get: (_t, id: string) => slotRoomOf(id) });
 
 export const isPrivateRoom = (roomId: string): boolean => roomId in BY_ROOM;
 export const privateRoom = (roomId: string): PrivateRoom | undefined => BY_ROOM[roomId];

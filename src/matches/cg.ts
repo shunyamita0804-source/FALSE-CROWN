@@ -22,6 +22,7 @@ import { t } from '../i18n/i18n';
 import { matchSkill } from '../data/abilities';
 import { transfer } from '../core/state';
 import type { GameState } from '../core/types';
+import { CROWD_FIT, deskPay, type CrowdLevel, crowdLevel } from '../core/desk';
 
 export type Gate = 'red' | 'blue' | 'white';
 export const GATES: Gate[] = ['red', 'blue', 'white'];
@@ -35,7 +36,9 @@ export const durJa = (sec: number) => (sec >= 60 ? `${Math.floor(sec / 60)}分${
 /** 言語に合わせた時間の長さ（3分・3 min） */
 export const durText = (sec: number) => (sec >= 60 ? (sec % 60 ? t('dur.ms', { m: Math.floor(sec / 60), s: sec % 60 }) : t('dur.m', { m: Math.floor(sec / 60) })) : t('dur.s', { s: sec }));
 export const CONSULT_MS = CG_CONF.consultSec * 1000;
-/** ピースで門を頼む（調整値。day1_proto.json の gate.deal） */
+/** 管理人の窓口（受付室）で買える「混み具合の目安」（調整値。day1_proto.json の gate.desk） */
+export const CG_DESK = PROTO.gate.desk;
+/** 門を頼む（調整値。day1_proto.json の gate.deal）。maxPieces は 0：競技中の個人間のピースのやり取りは無し（2026-12-01） */
 export const CG_DEAL = PROTO.gate.deal;
 export const DEFAULT_GATE = CG_CONF.defaultGate as Gate;
 
@@ -93,6 +96,8 @@ export type CgMove =
   | { t: 'final'; gate: Gate }
   | ({ t: 'offer' } & CgReq)
   | { t: 'deliver'; offer: number }
+  /** 管理人の窓口で混み具合の目安を買う（1 ラウンド 1 回）。left は締切までの残り（記録用、ミリ秒）。skip は行くのをやめた印（NPC。買わない） */
+  | { t: 'desk'; left?: number; skip?: boolean }
   | { t: 'reply'; offer: number; yes: boolean; tone?: string; answer?: Gate | null | 'secret'; counter?: Record<string, Gate>; price?: number; keep?: boolean; rumor?: { about: CharId; gate: Gate } };
 
 export interface CgRoundResult {
@@ -122,9 +127,25 @@ export interface CgState {
   totals: Record<string, number>;
   /** 同点時の優先順位（アセンブルパズルの最終順位）。空なら共通決定戦 */
   priority: CharId[];
+  /** 管理人の窓口で買った混み具合の目安（「ラウンド:人」→ 記録）。本人の view にだけ出す。古いセーブには無い */
+  desk?: Record<string, CgIntel>;
   /** 有料の依頼を引き受けた NPC の本心（offer id → 守るつもりか）。本人の view にだけ出す。古いセーブには無い */
   resolve?: Record<string, boolean>;
 }
+
+/** 管理人から聞いた混み具合の目安（買った時点の、赤・青の登録人数と定員の比べ。人の名前は含まない） */
+export interface CgIntel {
+  round: number;
+  /** 締切までの残り（ミリ秒。会場の時間で買った時だけ） */
+  left?: number;
+  levels?: Record<'red' | 'blue', CrowdLevel>;
+  /** 払い終えた（その時に目安が見える）。void は所持が足りなかった、skip は行くのをやめた */
+  paid?: boolean;
+  void?: boolean;
+  skip?: boolean;
+}
+
+export const deskKey = (round: number, p: CharId) => `${round}:${p}`;
 
 export interface CgPromise {
   offer: number;
@@ -182,6 +203,8 @@ export interface CgView {
   requests: CgOffer[];
   /** 自分が引き受けた有料の依頼の、自分の本心（offer id → 守るつもりか） */
   myResolve: Record<string, boolean>;
+  /** 自分が管理人の窓口で買った混み具合の目安（全ラウンド。払い終えたものと、試みた印） */
+  intel: CgIntel[];
 }
 
 /** 門の依頼でピースを払う人 */
@@ -470,8 +493,15 @@ function judge(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: numb
   const ev = {} as Record<Gate, number>;
   // 読みの浅い人（戦略・観察が低い）は、混み具合を読み切れず、点の大きい門を実際より良く見る（大きい門に人が集まってあふれやすい）
   const naive = (1 - matchSkill('cg', ctx.stats)) * 0.25;
+  // 管理人から買った混み具合の目安（このラウンド）：買った時点の様子なので、今の見込みと混ぜて使う
+  const intel = v.intel?.find((x) => x.round === v.round && x.paid && x.levels);
   for (const g of GATES) {
-    const e = evOf(c, b, g);
+    let e = evOf(c, b, g);
+    if (intel?.levels && g !== 'white') {
+      const pts = ptsOf(c, g);
+      const fit = (pts ? e.ev / pts : 0) * (1 - CG_DESK.trust) + CROWD_FIT[intel.levels[g]] * CG_DESK.trust;
+      e = { ev: pts * fit, sd: pts * Math.sqrt(fit * (1 - fit)) };
+    }
     ev[g] = e.ev;
     const seen = g === 'white' ? e.ev : e.ev * (1 - naive) + ptsOf(c, g) * 0.75 * naive;
     u[g] = seen + lam * e.sd;
@@ -721,15 +751,16 @@ function planOf(v: CgView, ctx: AiCtx): { gate: Gate; req: CgReq[] } {
       req.push({ kind: 'suggest', to: low, gate: open });
     }
   }
-  // ピースで頼む：定員の小さい門へ行くつもりの時、その門へ行くと言っていた人（聞いた話）か順位の近い人に、別の門へ入ってもらう
+  // 門を頼む：定員の小さい門へ行くつもりの時、その門へ行くと言っていた人（聞いた話）か順位の近い人に、別の門へ入ってもらう。
+  // 競技中の個人間のピースのやり取りは無し（本人の決定 2026-12-01）なので、maxPieces が 0 の間は無料の頼みだけ
   const capSmall = j.best !== 'white' && capOf(c, j.best) <= 3;
-  if (capSmall && ctx.pieces >= 1 && !req.some((x) => x.kind === 'request') && ctx.rng.chance(CG_DEAL.npcAsk * (0.4 + P.ambition / 100) * (0.5 + skill(ctx.stats.negotiation)))) {
+  if (capSmall && !req.some((x) => x.kind === 'request') && ctx.rng.chance(CG_DEAL.npcAsk * (0.4 + P.ambition / 100) * (0.5 + skill(ctx.stats.negotiation)))) {
     const said = v.heard.filter((hd) => hd.round === v.round && (hd.kind === 'said' || hd.kind === 'terms') && hd.gate === j.best).map((hd) => hd.from);
     const cand = said.find((q) => !ctx.trueAllies?.includes(q)) ?? ranked.find((q) => rival(v, me, q) && !ctx.trueAllies?.includes(q));
     if (cand) {
       const b = believe(v, ctx);
       const alt = GATES.filter((g) => g !== j.best).sort((x, y) => evOther(c, b, cand, y, j.best) - evOther(c, b, cand, x, j.best))[0];
-      const pieces = Math.min(ctx.pieces, P.greed < 45 && ctx.pieces >= 3 ? 2 : 1);
+      const pieces = Math.min(CG_DEAL.maxPieces, ctx.pieces, P.greed < 45 && ctx.pieces >= 3 ? 2 : 1);
       req.push({ kind: 'request', to: cand, gate: alt, doer: cand, pieces });
     }
   }
@@ -751,7 +782,26 @@ function cgAi(v: CgView, ctx: AiCtx): CgMove {
     const p = planOf(v, ctx);
     return { t: 'plan', gate: p.gate, req: p.req, ...(v.live && me !== 'hero' ? { wait: true } : {}) };
   }
+  if (wantDesk(v, ctx)) return { t: 'desk' };
   return { t: 'final', gate: judge(v, ctx).best };
+}
+
+/**
+ * 管理人の窓口へ混み具合の目安を買いに行くか（決める前に 1 ラウンド 1 回まで）。
+ * 定員のある門で迷っている時ほど、観察・合理の高い人ほど行く。ピースを使い切る人は少ない（欲の強い人は手元に残す）
+ */
+function wantDesk(v: CgView, ctx: AiCtx): boolean {
+  if (v.phase !== 'talk' || v.intel?.some((x) => x.round === v.round)) return false;
+  const P = ctx.personality;
+  const keep = P.greed >= 60 ? 2 : 1;
+  if (ctx.pieces < CG_DESK.cost + keep) return false;
+  const j = judge(v, ctx, undefined, false);
+  const sorted = GATES.map((g) => j.ev[g]).sort((a, b) => b - a);
+  const close = Math.max(0, 1 - (sorted[0] - sorted[1]) / 2);
+  const capped = j.best !== 'white' || CAPPED.some((g) => j.ev[g] >= j.ev.white);
+  if (!capped) return false;
+  const chance = CG_DESK.npcBase * close * (0.4 + skill(ctx.stats.observation) * 0.4 + pct(P.rational) * 0.4);
+  return ctx.rng.chance(Math.min(0.8, chance));
 }
 
 // ---------------- view ----------------
@@ -811,6 +861,7 @@ function viewOf(s: CgState, p: CharId | 'spectator'): CgView {
     told: me ? s.offers.filter((o) => o.kind === 'ask' && o.to[0] === me && o.answer && o.answer !== 'secret').map((o) => ({ round: o.round, to: o.from, gate: o.answer as Gate })) : [],
     // 門の依頼：自分が言い出したもの（届く前も）と、自分に届いたもの
     requests: me ? s.offers.filter((o) => o.kind === 'request' && (o.from === me || (o.to.includes(me) && o.delivered))).map((o) => structuredClone(o)) : [],
+    intel: me ? Object.entries(s.desk ?? {}).filter(([k, r]) => k === deskKey(r.round, me) && (r.paid || r.skip || r.void)).map(([, r]) => structuredClone(r)) : [],
     myResolve: me ? Object.fromEntries(s.offers.filter((o) => o.kind === 'request' && o.doer === me && s.resolve?.[o.id] !== undefined).map((o) => [o.id, s.resolve![o.id]])) : {},
   };
 }
@@ -885,6 +936,7 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
       case 'final': return !s.ready[p] && GATES.includes(m.gate);
       case 'offer': return !late && canOffer(s, p, m as CgReq);
       case 'deliver': { const o = s.offers.find((x) => x.id === m.offer); return !!o && o.from === p && o.round === s.round && !o.delivered; }
+      case 'desk': return !late && !s.desk?.[deskKey(s.round, p)] && (m.left === undefined || (Number.isFinite(m.left) && m.left >= 0));
       case 'reply': {
         const o = s.offers.find((x) => x.id === m.offer);
         if (!o || o.round !== s.round || !o.to.includes(p) || o.replies[p] !== 'pending' || !o.delivered) return false;
@@ -938,6 +990,18 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
         return;
       }
       case 'deliver': s.offers.find((x) => x.id === m.offer)!.delivered = true; return;
+      case 'desk': {
+        // 買った時点の登録（未選択の人は数えない）。払いは settle で（所持が足りなければ目安は渡さない）
+        const rec: CgIntel = { round: s.round, ...(m.left !== undefined ? { left: m.left } : {}) };
+        if (m.skip) rec.skip = true;
+        else {
+          const c = confOf(s);
+          const n = (g: Gate) => s.players.filter((x) => s.pick[x] === g).length;
+          rec.levels = { red: crowdLevel(n('red'), c.red.cap), blue: crowdLevel(n('blue'), c.blue.cap) };
+        }
+        (s.desk ??= {})[deskKey(s.round, p)] = rec;
+        return;
+      }
       case 'reply': {
         const o = s.offers.find((x) => x.id === m.offer)!;
         o.replies[p] = m.yes ? 'yes' : 'no';
@@ -993,6 +1057,13 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
  * 払う人の所持が足りなければ成立させない（借金にしない）。
  */
 export function settleCg(game: GameState, s: CgState): void {
+  // 管理人の窓口：目安の代金は管理人（host）へ。個人どうしではない
+  for (const [key, rec] of Object.entries(s.desk ?? {})) {
+    if (rec.paid || rec.void || rec.skip) continue;
+    const who = key.slice(key.indexOf(':') + 1) as CharId;
+    if (game.actors[who] && deskPay(game, who, CG_DESK.cost, `cg:desk:${key}`)) rec.paid = true;
+    else { rec.void = true; delete rec.levels; }
+  }
   for (const o of s.offers) {
     if (o.kind !== 'request' || o.paid || o.void || o.replies[o.to[0]] !== 'yes') continue;
     const n = o.pieces ?? 0;

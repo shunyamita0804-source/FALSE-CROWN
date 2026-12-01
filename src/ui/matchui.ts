@@ -50,6 +50,8 @@ import { renderAsm } from './games/asm';
 import { renderCg } from './games/cg';
 import { cgHall } from './games/cghall';
 import { renderHs } from './games/hs';
+import { renderOb } from './games/ob';
+import { obHall } from './games/obhall';
 import { hsHall } from './games/hshall';
 import { runHall, type HallHooks } from './hall';
 import { talkTo } from './talk';
@@ -85,6 +87,7 @@ const HALLS: Record<string, (slot: MatchSlot, ui: MatchUi) => HallHooks> = {
   mk: mkHall,
   cg: cgHall,
   hs: hsHall,
+  ob: obHall,
 };
 
 export type Renderer = (view: never, ui: MatchUi) => { main: Child; side?: Child };
@@ -131,6 +134,7 @@ const RENDERERS: Record<string, Renderer> = {
   asm: renderAsm as Renderer,
   cg: renderCg as Renderer,
   hs: renderHs as Renderer,
+  ob: renderOb as Renderer,
 };
 
 /** 交渉時間の開始時に、NPC 同士が取引を試みる（プレイヤーも相手候補の 1 人として同じ基準で選ばれる） */
@@ -154,7 +158,8 @@ function npcNegotiate(s: GameState, slot: MatchSlot, inbox: BrainEvent[]): void 
     let v = evaluate(s, cur);
     if (!v.accept && v.counter) {
       const next = { ...cur, ...v.counter };
-      if (next.payNow - cur.payNow <= 1 && s.actors[a].pieces >= Math.max(0, next.payNow)) {
+      // 競技中は個人間のピースのやり取り無し（2026-12-01）：ピースの動く対案は飲まない
+      if (next.payNow === 0 && next.payOnSuccess === 0) {
         cur = next;
         v = evaluate(s, cur);
       }

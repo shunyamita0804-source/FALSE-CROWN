@@ -9,7 +9,7 @@
 import { gateLine, gateName } from '../../core/day1proto';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import type { CgView, Gate } from '../../matches/cg';
+import { durText, type CgIntel, type CgView, type Gate } from '../../matches/cg';
 import { cgInfoCards, cgInfoRounds, type InfoCard, type InfoStatus } from '../../matches/cginfo';
 import { day12, face, icon } from '../art';
 import { button, clear, closeLayer, h, openLayer, type Child, type Layer } from '../dom';
@@ -218,4 +218,19 @@ export function infoStrip(v: CgView, name: (id: CharId) => string, open: () => v
   return h('div', { class: 'ci-strip' },
     cards.slice(0, max).map((c) => infoCardEl(c, v.self as CharId, name, open, true)),
     button([icon('notebook', 'ci-ic'), t('info.more'), cards.length > max ? h('b', { class: 'ci-more' }, `+${cards.length - max}`) : null], open, { small: true, cls: 'ci-open' }));
+}
+
+/** 管理人の目安を 1 行で（帯の下の知らせ・門を選ぶ画面） */
+export function intelLine(x: CgIntel): string {
+  const lv = (g: 'red' | 'blue') => `${gateName(g)} ${t(`desk.lv.${x.levels![g]}`)}`;
+  return t('desk.cg.line', { red: lv('red'), blue: lv('blue'), at: x.left !== undefined ? t('desk.cg.at', { t: durText(Math.ceil(x.left / 1000)) }) : '' });
+}
+
+/** 管理人から聞いた目安の画面の中身 */
+export function intelView(x: CgIntel): HTMLElement {
+  return h('div', { class: 'desk-intel' },
+    h('div', null, t('desk.cg.said')),
+    h('div', { class: 'desk-lv-row' }, (['red', 'blue'] as const).map((g) => h('div', { class: `desk-lv lv-${x.levels![g]}` }, h('span', { class: `cg-dot g-${g}` }, gateName(g)), h('b', null, t(`desk.lv.${x.levels![g]}`))))),
+    x.left !== undefined ? h('div', { class: 'dim small' }, t('desk.cg.at', { t: durText(Math.ceil(x.left / 1000)) })) : null,
+    h('div', { class: 'dim small' }, t('desk.cg.caveat')));
 }
