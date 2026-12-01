@@ -21,7 +21,9 @@ const { chromium, devices } = require('playwright');
     void M;
   }, { K, M });
   await page.getByRole('button', { name: /手帳/ }).tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: '関係一覧', exact: true }).tap(); await page.waitForTimeout(500);
+  // 手帳は 4 つの欄に分かれた（人物 → 関係一覧）
+  await page.locator('.tabs .tab', { hasText: '人物' }).first().tap(); await page.waitForTimeout(400);
+  { const r = page.getByRole('button', { name: '関係一覧', exact: true }); if (await r.count()) { await r.first().tap(); await page.waitForTimeout(500); } }
   await page.locator('.rl-row', { hasText: 'レオン' }).tap(); await page.waitForTimeout(500);
   const det = (await page.locator('.rl-dialog').innerText()).replace(/\s+/g, ' ');
   check('能力の目安と注意書き', det.includes('能力の目安') && det.includes('本番の出来は日によって変わります'), det.slice(0, 160));

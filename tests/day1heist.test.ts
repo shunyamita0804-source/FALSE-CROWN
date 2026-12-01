@@ -1,5 +1,5 @@
 /**
- * DAY1 のメインマッチの抽選（クラウン・ゲートとクラウン・ハイスト、本人の決定 2026-12-01）と、
+ * DAY1 のメインマッチの抽選（いまはクラウン・ゲートだけ。ハイストは一時的に外した、2026-12-01）と、
  * クラウン・ハイストを DAY1（12 人）で通した時の確認。
  */
 import { describe, expect, it } from 'vitest';
@@ -16,23 +16,18 @@ import { freshState } from './helpers';
 import { playersOf, playWith, strategyTable } from './hs_sim';
 
 describe('メインマッチの日ごとの抽選', () => {
-  it('DAY1 の候補はクラウン・ゲートとクラウン・ハイスト。大会ごとにどちらか（偏りなし）、同じ大会では変わらない', () => {
-    expect(dailyCandidates(1)).toEqual(['cg', 'hs']);
-    let hs = 0;
-    for (let seed = 1; seed <= 400; seed++) {
+  it('DAY1 はいまクラウン・ゲートだけ（本人の指示 2026-12-01、ハイストは作り込みの途中なので一時的に抽選から外す）', () => {
+    expect(dailyCandidates(1)).toEqual(['cg']);
+    for (let seed = 1; seed <= 200; seed++) {
       const s = useNewDay1(freshState(seed));
-      expect(['cg', 'hs']).toContain(s.lineup!.main[0]);
-      if (s.lineup!.main[0] === 'hs') hs++;
-      // 同じ種なら同じ結果。保存して読み直しても、もう一度抽選しても変わらない
-      expect(useNewDay1(freshState(seed)).lineup!.main[0]).toBe(s.lineup!.main[0]);
+      expect(s.lineup!.main[0]).toBe('cg');
+      expect(s.lineup!.daily?.['1']).toEqual(['cg']);
+      // 抽選済みの日は引き直さない（書き換えた値のまま）
       const copy = JSON.parse(JSON.stringify(s));
-      const before = copy.lineup.main[0];
-      copy.lineup.main[0] = before === 'cg' ? 'hs' : 'cg';
+      copy.lineup.main[0] = 'hs';
       drawDailyMains(copy, [1]);
-      expect(copy.lineup.main[0]).not.toBe(before); // 抽選済みの日は引き直さない（書き換えた値のまま）
+      expect(copy.lineup.main[0]).toBe('hs');
     }
-    expect(hs / 400).toBeGreaterThan(0.4);
-    expect(hs / 400).toBeLessThan(0.6);
   });
   it('開発者メニューから決めて始められる。DAY3 以降の割り当ては変えない', () => {
     const a = freshState(5);
