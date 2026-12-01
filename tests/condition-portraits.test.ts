@@ -9,8 +9,8 @@ const CONDITION_EXPRESSIONS = ['back', 'noglasses', 'sleepy'];
 /** 困りごとの間の表情（12-01 人物担当の納品）：台詞で指定した表情の絵が、その人のフォルダに必ずある */
 describe('困りごとの表情', () => {
   const known = new Set<string>([...EXPRESSIONS, ...CONDITION_EXPRESSIONS]);
-  const lines = Object.values(SCENES.troubles as Record<string, { pre: unknown[]; options: { lines: unknown[] }[]; ok: unknown[]; ng: unknown[] }>)
-    .flatMap((t) => [...t.pre, ...t.options.flatMap((o) => o.lines), ...t.ok, ...t.ng]) as { s: string; e?: string }[];
+  const lines = Object.values(SCENES.troubles as Record<string, { pre: unknown[]; ok: unknown[]; found?: unknown[]; together?: { talk: unknown[] }; decline?: unknown[]; follow?: unknown[] }>)
+    .flatMap((t) => [...t.pre, ...t.ok, ...(t.found ?? []), ...(t.together?.talk ?? []), ...(t.decline ?? []), ...(t.follow ?? [])]) as { s: string; e?: string }[];
 
   it('表情の名前が正しい', () => {
     for (const l of lines) if (l.e) expect(known.has(l.e), `${l.s} ${l.e}`).toBe(true);
