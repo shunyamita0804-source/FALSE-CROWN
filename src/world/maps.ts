@@ -395,14 +395,34 @@ const ROOMS_SRC: RoomSrc[] = [
     spots: S([[13,8],[10,10],[17,7],[9,13],[18,13],[13,12]]),
   },
   {
-    id: 'game_room', name: '遊戯室', floor: '3F', area: 'living', theme: 'living', w: 24, h: 16, image: 'maps/3f/game_room',
-    walk: [[1,4,22,14],[11,2,12,3],[11,15,12,15]],
-    block: [[3,4,6,5],[1,4,2,4],[17,4,21,5],[22,4,22,4],[3,7,6,9],[17,7,21,9],[4,11,7,12],[5,13,6,13],[10,11,13,12],[17,11,19,12],[2,13,3,13],[1,12,1,13],[20,13,21,13],[22,12,22,13],[9,14,10,14],[13,14,14,14]],
-    // 卓の手前の椅子（北向き）の座面：卓と椅子の背のすき間に立つと、椅子に埋まって見えた
-    solid: [[4,9,5,9],[18,9,18,9]],
-    doors: [D('to_hall','down',11,15,2,'dining','to_game','open','リビング')],
-    inspects: [{id:'game_obs_closed',x:11,y:3,mark:[768,120],text:'奥の扉は閉ざされている。この先は使われていないようだ。'},{id:'game_sub',x:7,y:8,text:'盤と駒が揃った卓。誰かと対局できそうだ。',event:'sub_games',area:[3,7,6,9],glow:'game_table_l'},{id:'game_sub_r',x:16,y:8,text:'盤と駒が揃った卓。誰かと対局できそうだ。',event:'sub_games',area:[17,7,20,9],glow:'game_table_r'},{id:'game_shelf',x:8,y:4,mark:[500,110],text:'棚には各国のボードゲーム。一つだけ、王冠の刻印がある箱が空だった。',event:'game_box'}],
-    spots: S([[12,8],[9,9],[15,9],[8,6],[15,6]]),
+    // 遊戯室 v1（2026-12-01、docs/game_room.md）。配置ラフ v3（2048×1152）から作った背景と部品（scripts/import-gameroom-v1.py）。
+    // 32 × 18 マス。出入口は左上の両開きの扉 1 つ（リビングの下の開口部から来る）。家具・席・当たり判定・扉は data/furniture.json の game_room
+    id: 'game_room', name: '遊戯室', floor: '3F', area: 'living', theme: 'living', w: 32, h: 18, image: 'maps/3f/game_room',
+    walk: [[1,6,30,14]],
+    block: [],
+    // 手前の低い壁と柱（背景の同じ画素を人物より上に重ねる）
+    fore: [{ rect: [0, 940, 2048, 1152], depth: 1100 }],
+    doors: [D('to_hall','up',3,6,4,'dining','to_game','door','リビング')],
+    inspects: [
+      {id:'game_sub',x:8,y:11,text:'盤と駒が揃った卓。誰かと対局できそうだ。',event:'sub_games',area:[10,9,14,12],glow:'table_l'},
+      {id:'game_sub_r',x:27,y:11,text:'盤と駒が揃った卓。誰かと対局できそうだ。',event:'sub_games',area:[20,9,25,12],glow:'table_r'},
+      {id:'game_shelf',x:19,y:6,mark:[1278,250],text:'棚には各国のボードゲーム。一つだけ、王冠の刻印がある箱が空だった。',event:'game_box',area:[16,1,23,5]},
+    ],
+    spots: S([[2,10],[5,13],[17,8],[17,13],[29,8],[29,13]]),
+  },
+  {
+    // 玄関側 v1（2026-12-01、docs/entrance_side.md）。リビングの下の開口部から下りてくる部屋（scripts/import-entrance-side-v1.py）。
+    // 32 × 18 マス。上の両開きの扉がリビングからの入口（プレイヤーは上から入る）。左のくぼみの正面玄関は大会の間は閉まっていて、調べるだけ
+    id: 'entrance_side', name: '玄関ホール', floor: '3F', area: 'living', theme: 'living', w: 32, h: 18, image: 'maps/3f/entrance_side',
+    walk: [[1,7,4,14],[5,9,5,14],[6,8,30,14]],
+    block: [],
+    // 右の柱（くぼみの入口）と手前の低い壁は人物より上に重ねる
+    fore: [{ rect: [315, 65, 404, 578], depth: 580 }, { rect: [0, 957, 2048, 1152], depth: 1100 }],
+    doors: [D('to_living','up',16,8,4,'dining','stairs','double','リビング')],
+    inspects: [
+      {id:'entrance_side_door',x:3,y:7,text:'正面玄関。大会期間中は施錠されている。表示板には残り日数が出ている。',event:'entrance_lock',area:[1,5,4,6],mark:[185,300]},
+    ],
+    spots: S([[9,10],[24,10],[13,13],[27,13]]),
   },
   {
     id: 'observatory', name: '展望室', floor: '3F', area: 'living', theme: 'living', w: 24, h: 16, image: 'maps/3f/observatory',
@@ -484,8 +504,8 @@ const ROOMS_SRC: RoomSrc[] = [
       D('from_hall','left',2,7,3,'living_hallway','to_lounge','open','生活棟 廊下'),
       D('to_talk','down',9,15,2,'talk_room','to_living','open','談話室'),
       D('to_study','down',19,15,2,'study','to_living','open','書斎'),
-      // 玄関側（下の中央）。**未接続**：玄関側の新しい部屋は未納品。旧の中央ホールへはつながない（2026-11-29 本人指示）。通れない（lock の pending:）
-      D('stairs','down',31,15,3,'entrance','to_hall','stairs_down','玄関側','pending:entrance'),
+      // 玄関側（下の中央）。玄関ホール v1（2026-12-01）へ。旧の中央ホールへはつながない（2026-11-29 本人指示）
+      D('stairs','down',31,15,3,'entrance_side','to_living','open','玄関側'),
       // 名前の札と矢印は、絵の柱の間の開口部（x 3080〜3265）の中央に出す（2026-11-29 本人の指摘）
       { ...D('to_game','down',48,15,2,'game_room','to_hall','open','遊戯室'), markX: 3172 },
       // 出てくる時は最初のマスに立つ：納品の接近点の高さ（トイレ y=490、シャワー y=760）に近いマス
