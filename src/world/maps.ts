@@ -840,30 +840,31 @@ const ROOMS_SRC: RoomSrc[] = [
     spots: S([[9,5],[18,5],[16,5],[5,6],[22,4]]),
   },
   {
-    // 監獄棟（共同牢）。本人納品の監獄棟 完成素材 v6（2026-11-30、docs/prison.md）：2720 × 1760 の一続きの 1 室に、
-    // 上 5・左 3・右 3 の 11 房（1 人 1 房、内開きの格子の扉）と、食卓・配膳台・会話の一角。房へは画面を切り替えずに歩いて入る。
-    // 家具・席・房・歩けるマスは data/furniture.json の prison_cells（scripts/import-prison.py）。マスは 43 × 28（右の端と下の端の半マスは絵の外の壁）
-    id: 'prison_cells', name: '共同牢', floor: 'B1', area: 'prison', theme: 'prison', w: 43, h: 28, px: [2720, 1760], image: 'maps/b1/prison_v6',
+    // 監獄棟（共同牢）。監獄棟に入るのは 1 日に最大 4 人（DAY1〜3:4、4〜7:3、8〜10:2）なので、v7（2026-12-01、docs/prison.md）で 4 房に縮めた：
+    // 2720 × 1280 の 1 室に、上の 4 房（1 人 1 房、内開きの格子の扉）と看守の詰所、食卓・配膳台・会話の一角、運動と読書の一角。
+    // 背景と新しい家具は監獄の担当の納品 v7、房・格子・扉・食卓などは v6 の部品を並べ直した（scripts/compose-prison-v7.py → import-prison.py）。
+    // 家具・席・房・歩けるマスは data/furniture.json の prison_cells。マスは 43 × 20（右の端の半マスは絵の外の壁）
+    id: 'prison_cells', name: '共同牢', floor: 'B1', area: 'prison', theme: 'prison', w: 43, h: 20, px: [2720, 1280], image: 'maps/b1/prison_v7',
     walk: [],
     block: [],
     doors: [
-      // 下の壁の鉄格子 2 つ（納品の exits）。鉄格子の絵の手前（納品の approach y 1510 に一番近い縦 23）に立ち、下へ進む。
-      // 鉄格子の絵の前の縦 24・25 は歩かない（人が鉄格子の絵に隠れるため。scripts/import-prison.py）
-      { ...D('to_hall','down',15,23,2,'main_arena','to_prison','iron','ゲームホール'), markX: 1040 },
-      { ...D('to_arena','down',25,23,2,'prison_arena','to_hall','iron','監獄マッチ会場'), markX: 1680 },
+      // 下の壁の鉄格子 2 つ（納品の exits）。鉄格子の絵の手前（縦 15）に立ち、下へ進む。
+      // 鉄格子の絵の前の縦 16〜18 は歩かない（人が鉄格子の絵に隠れるため。scripts/import-prison.py）
+      { ...D('to_hall','down',15,15,2,'main_arena','to_prison','iron','ゲームホール'), markX: 1040 },
+      { ...D('to_arena','down',25,15,2,'prison_arena','to_hall','iron','監獄マッチ会場'), markX: 1680 },
       // 下の壁の小さな扉 2 つ（監獄棟のトイレ・シャワー）→ 前室の上の中央の扉と往復（監獄 水回り v1、docs/prison_wc.md）
-      { ...D('to_toilet','down',9,25,2,'prison_toilet','to_prison','door','トイレ'), markX: 620 },
-      { ...D('to_shower','down',32,25,2,'prison_shower','to_prison','door','シャワー室'), markX: 2110 },
+      { ...D('to_toilet','down',9,18,2,'prison_toilet','to_prison','door','トイレ'), markX: 620 },
+      { ...D('to_shower','down',32,18,2,'prison_shower','to_prison','door','シャワー室'), markX: 2110 },
       // 第零牢への隠し扉：監獄の残りの部屋 v1 の隠し通路（下の壁、ふだんは壁）。h04_open の後だけ通れ、壁の石板が下がって下り階段が見える
-      // （furniture.json の hidden_wall、5 枚の絵を送る）。開口部は納品の調整案 x 1892〜2020 で、その中の横 30・31 から下へ進む
-      { ...D('secret','down',30,25,2,'cell_zero','from_cells','hidden','第零牢','h04_open'), markX: 1956 },
+      // （furniture.json の hidden_wall、5 枚の絵を送る）。開口部は x 1892〜2020 で、その中の横 30・31 から下へ進む
+      { ...D('secret','down',30,18,2,'cell_zero','from_cells','hidden','第零牢','h04_open'), markX: 1956 },
     ],
     inspects: [
-      {id:'cells_wash',x:16,y:22,text:'配膳台の端に、タオルと水差しが置いてある。ここで顔を洗い、身支度を整えるらしい。',event:'bg_prison_c',area:[11,20,19,21]},
-      {id:'cells_plate',x:21,y:25,mark:[1376,1690],text:'出口と出口の間の壁に、鉄の銘板がはめ込まれている。',event:'bg_prison_lock',layout:'two_wing',area:[20,26,22,26]},
-      {id:'cells_wall',x:4,y:25,text:'通路脇の石壁に、数字の列が浅く刻まれている。過去の参加者の落書きらしい。',event:'h04_wall',area:[3,26,5,26]},
+      {id:'cells_wash',x:28,y:14,text:'配膳台の端に、タオルと水差しが置いてある。ここで顔を洗い、身支度を整えるらしい。',event:'bg_prison_c',area:[23,14,31,14]},
+      {id:'cells_plate',x:21,y:18,mark:[1376,1210],text:'出口と出口の間の壁に、鉄の銘板がはめ込まれている。',event:'bg_prison_lock',layout:'two_wing',area:[20,18,22,18]},
+      {id:'cells_wall',x:4,y:18,text:'通路脇の石壁に、数字の列が浅く刻まれている。過去の参加者の落書きらしい。',event:'h04_wall',area:[3,18,5,18]},
     ],
-    spots: S([[13,11],[20,11],[24,13],[10,16],[23,17],[30,17],[14,19],[22,23]]),
+    spots: S([[4,9],[12,9],[19,10],[33,9],[3,15],[21,16],[36,12],[38,17]]),
   },
   {
     // 監獄の残りの部屋 v1（2026-11-30）。家具・席・歩けるマスは data/furniture.json の prison_arena（scripts/import-prison-rooms.py）。

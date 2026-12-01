@@ -71,11 +71,11 @@ const { newPhoneContext } = require('./iphone.cjs');
     const V = `prison_${kind}`;
     const name = kind === 'toilet' ? 'トイレ' : 'シャワー';
     // 1. 共同牢の下の小さな扉まで歩いて、下へ進む
-    await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'prison_cells', { x: 20, y: 23 }); });
+    await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'prison_cells', { x: 20, y: 15 }); });
     await W(1500);
     const dx = kind === 'toilet' ? 9 : 32;
-    let p = await walkTo(dx, 25);
-    check(`共同牢：${name}の扉の前へ歩ける`, p && p.room === 'prison_cells' && p.x === dx && p.y === 25, JSON.stringify(p));
+    let p = await walkTo(dx, 18);
+    check(`共同牢：${name}の扉の前へ歩ける`, p && p.room === 'prison_cells' && p.x === dx && p.y === 18, JSON.stringify(p));
     await shot(`${kind}_00_cells_door`);
     // 直し v2：前室に入った時、通った中央の扉が開いた絵になる（0.65 秒）
     let doorOpen = false;
@@ -269,15 +269,15 @@ const { newPhoneContext } = require('./iphone.cjs');
     await walkTo(9, 4);
     await hold('ArrowUp', 700); await W(1500);
     p = await hero();
-    check(`${name}前室：上の中央の扉から上へ進むと、共同牢の${name}の扉の前に戻る`, p.room === 'prison_cells' && (p.x === dx || p.x === dx + 1) && p.y === 25, JSON.stringify(p));
+    check(`${name}前室：上の中央の扉から上へ進むと、共同牢の${name}の扉の前に戻る`, p.room === 'prison_cells' && (p.x === dx || p.x === dx + 1) && p.y === 18, JSON.stringify(p));
   }
 
   // 隠し通路
   await walkTo(30, 24);
   await W(800);
   let hw = (await imgs()).filter((o) => o.key.includes('hidden_wall'));
-  check('隠し通路：ふだんは閉じた壁の絵（256×256、下の壁の前景より上の層）', hw.length === 1 && hw[0].key.endsWith('hidden_wall_closed') && hw[0].x === 1792 && hw[0].y === 1504 && hw[0].depth === 1501, JSON.stringify(hw));
-  await walkTo(30, 25);
+  check('隠し通路：ふだんは閉じた壁の絵（256×256、下の壁の前景より上の層）', hw.length === 1 && hw[0].key.endsWith('hidden_wall_closed') && hw[0].x === 1792 && hw[0].y === 1024 && hw[0].depth === 1021, JSON.stringify(hw));
+  await walkTo(30, 18);
   await hold('ArrowDown', 500); await W(800);
   let p = await hero();
   check('隠し通路：h04_open の前は下へ進んでも第零牢へ行けない', p.room === 'prison_cells', JSON.stringify(p));

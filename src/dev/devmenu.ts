@@ -320,7 +320,7 @@ export function devMenu(): Promise<GameState | null> {
           dayRow(2, true),
         ),
         section('world', '【建物・会話確認】', 'マップ移動・着席・関係・約束・情報更新', true,
-          row(tag('正式'), h('small', { class: 'dim' }, '会話'), b('2人で話す：生活棟廊下（信頼のある相手が隣に）', () => talkCase('living_hallway', { x: 6, y: 5 })), b('2人で話す：監獄棟 共同牢', () => talkCase('prison_cells', { x: 10, y: 17 })), b('同盟・借り（今日が期限）・依頼・噂がある DAY2 朝', () => void bondsCase())),
+          row(tag('正式'), h('small', { class: 'dim' }, '会話'), b('2人で話す：生活棟廊下（信頼のある相手が隣に）', () => talkCase('living_hallway', { x: 6, y: 5 })), b('2人で話す：監獄棟 共同牢', () => talkCase('prison_cells', { x: 5, y: 15 })), b('同盟・借り（今日が期限）・依頼・噂がある DAY2 朝', () => void bondsCase())),
           h('div', { class: 'dim small' }, '任意の施設から開始（DAY1 朝、検証用に全ての鍵を解錠）'),
           ...(['3F', '2F', '1F', 'B1', 'B2'] as const).map((f) => row(h('b', { class: 'gold', style: 'width:36px' }, f),
             ...ROOM_IDS.filter((id) => ROOMS[id].floor === f && !isRetired(id) && (!isPrivateRoom(id) || id === 'bedroom_hero' || id === 'cell_p01')).map((id) => b(ROOMS[id].name, () => startIn(id))))),

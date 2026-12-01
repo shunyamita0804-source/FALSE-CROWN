@@ -14,7 +14,7 @@ const SPOTS = [
   ['bedroom_hero', [3, 4], '個室：寝台の奥'],
   ['meeting_a', [7, 6], '会議室 A：左の椅子と机の間'],
   ['reception', [9, 5], '受付室：受付台の前（台の手前ぎりぎり）'],
-  ['prison_cells', [15, 13], '共同牢：食卓の奥の長椅子の後ろ'],
+  ['prison_cells', [15, 10], '共同牢：食卓の奥の長椅子の後ろ'],
 ];
 (async () => {
   const out = process.argv[2] || null;
