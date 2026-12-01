@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import table from '../src/data/tutorial_voice.json';
 import jaUi from '../src/locales/ja/ui.json';
 
-const TV = table as unknown as { matches: Record<string, { dir: string; steps: Record<string, { file: string; text: string; gain: number; lufs: number }> }> };
+const TV = table as unknown as { matches: Record<string, { dir: string; recorded?: boolean; steps: Record<string, { file: string; text: string; gain: number; lufs: number }> }> };
 
 describe('音声付きの競技説明', () => {
   it('M01 は収録の 8 本がそろい、台本の順に並ぶ', () => {
@@ -11,6 +11,8 @@ describe('音声付きの競技説明', () => {
   });
   it('音源が置かれ、字幕の文と大きさの倍率がある', () => {
     for (const m of Object.values(TV.matches)) {
+      // 台本だけ先に入れた競技（recorded: false。クラウン・ハイスト）は、字幕の文だけ確かめる
+      if (m.recorded === false) { for (const s of Object.values(m.steps)) expect(s.text.length).toBeGreaterThan(0); continue; }
       for (const s of Object.values(m.steps)) {
         expect(existsSync(`public/assets/${m.dir}/${s.file}`)).toBe(true);
         expect(s.text.length).toBeGreaterThan(0);

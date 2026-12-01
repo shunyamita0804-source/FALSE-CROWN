@@ -24,7 +24,7 @@ import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, i
 import { scheduleFor } from '../data/config';
 import { INTRO } from '../core/introduction';
 import { asmBriefing, asmBriefingEnd, asmScreenOff, releaseZoom } from '../ui/asmbrief';
-import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, splitByPriority, usesTiePriority } from '../core/day1proto';
+import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, PRIO_INSIDE, splitByPriority, usesTiePriority } from '../core/day1proto';
 import type { GameState, MatchSlot, Phase } from '../core/types';
 import { arrangeGroups, newStrategy, strategyEnabled, type StrategyState } from '../core/strategy';
 import type { CharId, NpcId } from '../data/characters';
@@ -915,7 +915,7 @@ async function playAndRank(slot: MatchSlot): Promise<{ ranking: CharId[]; scores
   // 同点：競技の主得点 → 既存の副得点（ここまでが engine.ranking）→ アセンブルパズルの優先順位（使える競技だけ）→ 今までの決定戦
   const prio = splitByPriority(s, slot.id, slot.kind, engine.ranking(slot.state));
   const scores = engine.scores(slot.state);
-  const prioSplits = slot.id === 'cg' && usesTiePriority(s, slot.id, slot.kind) ? cgPrioritySplits(engine.ranking(slot.state).flat(), scores) : prio.splits;
+  const prioSplits = PRIO_INSIDE.includes(slot.id) && usesTiePriority(s, slot.id, slot.kind) ? cgPrioritySplits(engine.ranking(slot.state).flat(), scores) : prio.splits;
   for (const g of prioSplits) notes.push(t('tie.priority', { order: g.map((p) => shortName(s, p)).join(' ＞ ') }));
   const ranking = await resolveTies(s, prio.groups, (tb) => G.ui.playMatch(tb), (e) => {
     const names = e.players.map((p) => shortName(s, p)).join('・');

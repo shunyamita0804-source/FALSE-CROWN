@@ -1,9 +1,7 @@
 {
   "note": "クラウン・ハイスト（DAY2 メインマッチ候補の試作）。本人承認の試作値（day2_match_1130 の prototype_config.json）と、試作を動かすために補った仮定。正式確定値ではない（docs/heist_proto.md）。",
   "status": "prototype_not_final",
-  "players": 11,
-  "guards": 3,
-  "intruders": 8,
+  "players": [11, 12],
   "turns": 10,
   "lootPerVault": 3,
   "intruderWin": 6,
@@ -11,11 +9,40 @@
   "detainTurns": 1,
   "escortTurns": 1,
   "repeatSearchCapture": 0.5,
-  "points": { "intruderTeamPerDelivered": 1, "guardTeamPerUndelivered": 2, "unlock": 1, "deliver": 3, "recover": 2, "capture": 1, "share": 1 },
+  "points": {
+    "intruderTeamPerDelivered": 1,
+    "guardTeamPerUndelivered": 2,
+    "unlock": 1,
+    "deliver": 3,
+    "recover": 2,
+    "capture": 1,
+    "share": 1
+  },
+  "deal": {
+    "note": "2026-12-01 本人の決定で、競技中の個人間のピースのやり取りは無し（ピースはゲーム管理者へ払って使う物）。maxPay・npcPay を 0 にして、前払いの仕組みは眠らせてある。以下は前払いを入れた時の値。ピースの前払い（2026-12-01）。損な役を頼む時に 0〜maxPay 枚を前払いできる。承諾でその場で渡し、返さない。受けた NPC は一度だけ守るか決める（裏切る率はクラウン・ゲートの門の依頼と同じ式 betrayChance）。pieceWorth はピース 1 枚を競技点に直した重さ。npcPay は NPC が損な役を頼む時に払う率の素。friend*・relPaidBroke は約束の結果の関係の動き。",
+    "maxPay": 0,
+    "pieceWorth": 0.9,
+    "npcPay": 0,
+    "friendPaidKept": 8,
+    "friendPaidBroke": -25,
+    "relPaidBroke": { "trust": -14, "wary": 10, "hostility": 4 }
+  },
   "zones": ["XW", "W", "VW", "C", "VC", "VE", "E", "XE"],
   "exits": ["XW", "XE"],
   "vaults": ["VW", "VC", "VE"],
-  "edges": [["XW","W"],["XE","E"],["W","E"],["W","C"],["W","VW"],["E","C"],["E","VE"],["C","VW"],["C","VC"],["C","VE"],["VW","VC"],["VC","VE"]],
-  "guardStart": ["C", "VW", "VE"],
-  "intruderStart": { "XW": 4, "XE": 4 }
+  "edges": [["XW", "W"], ["XE", "E"], ["W", "E"], ["W", "C"], ["W", "VW"], ["E", "C"], ["E", "VE"], ["C", "VW"], ["C", "VC"], ["C", "VE"], ["VW", "VC"], ["VC", "VE"]],
+  "sizes": {
+    "11": {
+      "guards": 3,
+      "guardStart": ["C", "VW", "VE"],
+      "intruderStart": { "XW": 4, "XE": 4 }
+    },
+    "12": {
+      "guards": 4,
+      "guardStart": ["C", "VW", "VE", "VC"],
+      "intruderStart": { "XW": 4, "XE": 4 },
+      "intruderWin": 5,
+      "points": { "intruderTeamPerDelivered": 2, "deliver": 2, "capture": 1 }
+    }
+  }
 }

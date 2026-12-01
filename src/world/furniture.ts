@@ -30,6 +30,8 @@ export interface FurnitureProp {
   cell?: string;
   /** 加算で重ねる光（監獄マッチ会場・第零牢の照明のにじみ。納品の glow の blend add） */
   blend?: 'add';
+  /** ゆっくり明滅させる（クラウン・ハイストの操作卓の画面の光：調べられる間だけ置かれる） */
+  pulse?: boolean;
 }
 export interface Seat {
   id: string; prop: string; hip: [number, number]; facing: Facing; a: [number, number];
@@ -161,7 +163,7 @@ export const furnitureOf = (roomId: string): RoomFurniture | undefined => {
   if (!hid.length) return raw;
   const c = views.get(fid);
   if (c && c.v === version) return c.f;
-  const f: RoomFurniture = { ...raw, props: raw.props.filter((p) => !hid.includes(p.id)), seats: raw.seats.filter((q) => !hid.includes(q.prop)), colliders: raw.colliders.filter((q) => !partOf(q.id, hid)) };
+  const f: RoomFurniture = { ...raw, props: raw.props.filter((p) => !partOf(p.id, hid)), seats: raw.seats.filter((q) => !hid.includes(q.prop)), colliders: raw.colliders.filter((q) => !partOf(q.id, hid)) };
   views.set(fid, { v: version, f });
   return f;
 };

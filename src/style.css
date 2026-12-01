@@ -3250,3 +3250,133 @@ body:has(.dlg-screen) .hud { visibility: hidden; }
 .ob-screen .ob-mapwrap { max-width: 300px; }
 .ob-screen .ob-strip { display: none; }
 .ob-screen .ob-place-head small { display: none; }
+/* 会場の机の上の板（模型卓など。ui/worldscreen.ts の setWorldPanel） */
+.world-panel { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; display: none; }
+.world-panel.on { display: block; }
+.wp-inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.wp-inner > * { transform: perspective(900px) rotateX(var(--wp-tilt, 0deg)); transform-origin: 50% 100%; }
+/* クラウン・ハイストの模型（公開の情報だけ：駒の位置・金庫の開き具合・残りの盗品） */
+.hsm { position: relative; width: 100%; height: 100%; border-radius: 14px; background: radial-gradient(ellipse at 50% 35%, rgba(46,58,92,0.92), rgba(14,18,34,0.96)); border: 3px solid rgba(216,178,90,0.75); box-shadow: inset 0 0 30px rgba(0,0,0,0.6), 0 4px 0 rgba(90,64,24,0.9); overflow: hidden; }
+.hsm svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hsm svg path { stroke: rgba(216,178,90,0.55); stroke-width: 1.4; fill: none; vector-effect: non-scaling-stroke; }
+.hsm-z { position: absolute; transform: translate(-50%, -50%); min-width: 92px; padding: 3px 6px 4px; border-radius: 10px; background: rgba(20,26,46,0.95); border: 2px solid rgba(160,170,200,0.55); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.hsm-z.vault { border-color: rgba(230,190,90,0.95); background: rgba(52,40,18,0.95); }
+.hsm-z.vault.open { box-shadow: 0 0 12px rgba(255,210,120,0.8); }
+.hsm-z.exit { border-color: rgba(240,150,80,0.9); background: rgba(56,32,18,0.95); }
+.hsm-loot { color: #f4cf6a; font-size: 15px; letter-spacing: 1px; line-height: 1; }
+.hsm-loot i { font-style: normal; }
+.hsm-loot i.gone { opacity: 0.2; }
+.hsm-ppl { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 132px; }
+.hsm-p { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; }
+.hsm-p.guard { background: #4f8fe8; border-color: #cfe2ff; }
+.hsm-p.intruder { background: #e8923f; border-color: #ffe1c2; }
+.hsm-p.me { box-shadow: 0 0 0 2px #fff, 0 0 8px #fff; }
+.hsm-p.held { opacity: 0.45; }
+.hsm-out { position: absolute; right: 10px; top: 6px; color: #f4cf6a; font-size: 16px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+/* クラウン・ハイストの説明（ui/hsvoiced.ts）。盤面は本番の部品を決まった大きさで置き、狭い画面では全体を縮める */
+.hsv-stage { position: relative; flex: none; width: 1040px; height: 470px; }
+.hsv-stage .hs-board { height: 410px; min-height: 410px; }
+.hsv-banner { position: absolute; left: 160px; right: 160px; bottom: 0; height: 50px; display: flex; align-items: center; justify-content: center; font-size: 23px; font-weight: 700; color: var(--gold2); background: rgba(0,0,0,0.6); border: 1px solid rgba(216,178,90,0.5); border-radius: 12px; opacity: 0; transition: opacity .3s; z-index: 3; pointer-events: none; }
+.hsv-banner.on { opacity: 1; }
+.hsv-hl { position: relative; z-index: 2; box-shadow: 0 0 0 4px var(--gold2), 0 0 26px rgba(216,178,90,0.75) !important; border-radius: 10px; animation: vtPulse 1.2s ease-in-out infinite; }
+.hs-zone.hsv-hl { position: absolute; z-index: 4; }
+.hs-lines.hsv-hl { box-shadow: none !important; filter: drop-shadow(0 0 6px rgba(244,207,106,0.95)); animation: none; }
+.hs-lines.hsv-hl path { stroke: #f4cf6a; stroke-width: 3; }
+.hs-tok.hsv-hl { border-radius: 50%; }
+.hsv-facts .tg-fact { max-width: 300px; }
+.hsv-facts.wide .tg-fact { max-width: 220px; }
+.hsv-flowfig, .hsv-scorefig { gap: 18px; align-items: center; }
+.hsv-practice { gap: 10px; align-items: center; }
+.hsv-practice .hsv-stage { height: 420px; }
+.hsv-practice .hsv-stage .hs-board { height: 400px; min-height: 400px; }
+.hsv-bar { gap: 14px; justify-content: center; }
+.hsv-bar .btn { min-width: 200px; min-height: 64px; font-size: 22px; }
+/* ───── クラウン・ハイスト 第7便（UI 担当の納品 2026-12-01、public/assets/ui/v11/heist/）。部品が無ければ上の仮の CSS のまま ─────
+   PNG は表示の 2 倍。9-slice の切れ目は PNG の px（納品の components.csv の表示 px × 2）。
+   進行担当の直し（docs/heist_ui_order7.md）：駒の枠の紋章を右下へ・内側の細い輪を外す、搬出口と通路の中の矢印を外す、金庫の中の 2 本線を外す、提案カードを枠と欄に分ける */
+.hs-fw { position: relative; display: inline-block; line-height: 0; }
+.hs-halo, .hs-ring, .hs-cap { display: none; }
+.hs-fx { display: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-board { background: var(--asset-v11-heist-hs-board-bg) center / 100% 100% no-repeat; border: none; border-radius: 0; box-shadow: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-lines path { stroke: #d8b25a; stroke-width: 4px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-lines path.u { stroke: #3a2e1a; stroke-width: 9px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-lines path.hl { stroke: #f0d890; stroke-width: 1.2px; opacity: 0.85; }
+.hs-lines path.u, .hs-lines path.hl { display: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-lines path.u, html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-lines path.hl { display: inline; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone { border: 0; border-radius: 0; background: none; box-shadow: none; border-image: var(--asset-v11-heist-hs-zone-corridor) 40 fill / 16px stretch; padding: 6px 12px 8px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.vault { border-image: var(--asset-v11-heist-hs-zone-vault) 120 48 48 72 fill / 44px 18px 18px 27px stretch; padding: 6px 12px 8px 32px; min-height: 92px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.vault.open { border-image-source: var(--asset-v11-heist-hs-zone-vault-open); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.exit { border-image: var(--asset-v11-heist-hs-zone-exit) 48 fill / 18px stretch; padding: 8px 14px 10px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.here { filter: drop-shadow(0 0 6px rgba(242,236,220,0.45)); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.target, html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.chosen { animation: none; box-shadow: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.target::after, html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.chosen::after { content: ''; position: absolute; inset: -5px; pointer-events: none; border-image: var(--asset-v11-heist-hs-zone-target) 48 / 18px stretch; animation: hsTgt 1.4s ease-in-out infinite; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.chosen::after { border-image-source: var(--asset-v11-heist-hs-zone-chosen); animation: none; filter: drop-shadow(0 0 8px rgba(255,190,90,0.8)); }
+@keyframes hsTgt { 50% { opacity: 0.45; } }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zname { text-shadow: 0 1px 2px #000; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-lock i { width: 13px; height: 13px; border: 0; border-radius: 0; background: var(--asset-v11-heist-hs-lock-pip) center / contain no-repeat; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-lock i.on { background-image: var(--asset-v11-heist-hs-lock-pip-done); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-loot i, html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-loot i, html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-out i { display: inline-block; width: 15px; height: 15px; font-size: 0; color: transparent; background: var(--asset-v11-heist-hs-loot) center / contain no-repeat; vertical-align: -2px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-loot i.l-carried { background-image: var(--asset-v11-heist-hs-loot-empty); filter: drop-shadow(0 0 3px #ffb070); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-loot i.l-out, html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-loot i.gone { background-image: var(--asset-v11-heist-hs-loot-empty); opacity: 0.55; }
+/* 駒：顔の上に枠（陣営の紋章つき）。自分は金の二重の輪を後ろに */
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok .face { border: 0; box-shadow: none !important; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok .hs-ring { display: block; position: absolute; left: 50%; top: 50%; width: 130%; height: 130%; transform: translate(-50%, -50%); background: var(--asset-v11-heist-hs-piece-ring-intruder) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok.guard .hs-ring { background-image: var(--asset-v11-heist-hs-piece-ring-guard); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok.me .hs-halo { display: block; position: absolute; left: 50%; top: 50%; width: 158%; height: 158%; transform: translate(-50%, -50%); background: var(--asset-v11-heist-hs-piece-ring-me) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok .hs-cap { display: block; position: absolute; inset: 8%; background: var(--asset-v11-heist-hs-mark-captured) center / contain no-repeat; opacity: 0.92; pointer-events: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok.held .hs-b.held { display: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok .nm { margin-top: 7px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-b.carry { right: -2px; top: 22px; width: 20px; height: 20px; font-size: 0; color: transparent; background: var(--asset-v11-heist-hs-mark-carry) center / contain no-repeat; text-shadow: none; filter: drop-shadow(0 0 2px #000); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok.sm .hs-b.carry { top: 16px; width: 16px; height: 16px; }
+/* 一瞬の効果（0.6 秒） */
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-fx { display: block; position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; pointer-events: none; z-index: 5; background: center / contain no-repeat; opacity: 0; animation: hsFx 0.6s ease-out forwards; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-fx.capture { background-image: var(--asset-v11-heist-hs-fx-capture); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-fx.unlock { background-image: var(--asset-v11-heist-hs-fx-unlock); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-fx.deliver { background-image: var(--asset-v11-heist-hs-fx-deliver); }
+@keyframes hsFx { 0% { opacity: 0; transform: scale(0.6); } 25% { opacity: 1; transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15); } }
+/* 上の帯の陣営の小札 */
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-myside { border-radius: 0; background: none !important; border: 0; border-image: var(--asset-v11-heist-hs-side-badge-intruder) 0 24 0 56 fill / 0 12px 0 28px stretch; padding: 0 12px 0 28px; height: 32px; box-sizing: border-box; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-myside.guard { border-image-source: var(--asset-v11-heist-hs-side-badge-guard); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-myside .face { width: 24px; height: 24px; }
+/* 作戦記録の小札（約束を守った・破った） */
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-st.kept, html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-st.broken, html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-kept b.ok, html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-kept b.ng { display: inline-flex; align-items: center; height: 24px; box-sizing: border-box; border-radius: 0; background: none; border: 0; border-image: var(--asset-v11-heist-hs-promise-kept) 0 20 0 48 fill / 0 10px 0 24px stretch; padding: 0 9px 0 31px; color: #dff5e6; white-space: nowrap; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-st.broken, html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-kept b.ng { border-image-source: var(--asset-v11-heist-hs-promise-broken); color: #ffd9dd; }
+/* 終了の見出しの飾り */
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-big.hs-win { border-image: var(--asset-v11-heist-hs-result-head-guard) 0 32 0 200 fill / 0 16px 0 100px stretch; min-height: 80px; box-sizing: border-box; padding: 0 24px 0 110px; display: flex; align-items: center; justify-content: center; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-big.hs-win.intruder { border-image-source: var(--asset-v11-heist-hs-result-head-intruder); }
+/* 模型卓の上の模型：同じ部品を小さく */
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm { background: var(--asset-v11-heist-hs-board-bg) center / 100% 100% no-repeat; border: 0; border-radius: 0; box-shadow: 0 4px 0 rgba(90,64,24,0.9); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm svg path { stroke: #d8b25a; stroke-width: 3px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm svg path.u { stroke: #3a2e1a; stroke-width: 7px; }
+.hsm svg path.u { display: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm svg path.u { display: inline; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-z { border: 0; border-radius: 0; background: none; border-image: var(--asset-v11-heist-hs-zone-corridor) 40 fill / 12px stretch; padding: 5px 9px 6px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-z.vault { border-image: var(--asset-v11-heist-hs-zone-vault) 120 48 48 72 fill / 30px 12px 12px 18px stretch; padding: 6px 9px 6px 22px; min-height: 56px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-z.vault.open { border-image-source: var(--asset-v11-heist-hs-zone-vault-open); box-shadow: none; filter: drop-shadow(0 0 8px rgba(255,210,120,0.8)); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-z.exit { border-image: var(--asset-v11-heist-hs-zone-exit) 48 fill / 12px stretch; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-p { width: 18px; height: 18px; border: 0; background: radial-gradient(circle, #e8923f 0 52%, transparent 54%), var(--asset-v11-heist-hs-piece-ring-intruder) center / contain no-repeat; background-blend-mode: normal; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-p.guard { background: var(--asset-v11-heist-hs-piece-ring-guard) center / contain no-repeat, radial-gradient(circle, #4f8fe8 0 52%, transparent 54%); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-p.intruder { background: var(--asset-v11-heist-hs-piece-ring-intruder) center / contain no-repeat, radial-gradient(circle, #e8923f 0 52%, transparent 54%); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-p.me { box-shadow: 0 0 0 2px #f0d890, 0 0 8px #fff; border-radius: 50%; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-out i { width: 18px; height: 18px; }
+/* 相談の提案カード（4 欄） */
+.hs-offer { width: min(680px, calc(100% - 24px)); max-height: calc(100% - 20px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px 18px; box-sizing: border-box; background: #18203c; border: 2px solid #d8b25a; border-radius: 10px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-offer { background: none; border: 0; border-radius: 0; border-image: var(--asset-v11-heist-hs-offer-frame) 60 fill / 30px stretch; padding: 16px 22px; }
+.hs-oc-head { display: flex; align-items: center; gap: 10px; padding: 4px 10px; min-height: 40px; box-sizing: border-box; background: #18203c; border: 1px solid #8a7040; border-radius: 5px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-oc-head { background: none; border: 0; border-radius: 0; border-image: var(--asset-v11-heist-hs-offer-head) 12 fill / 6px stretch; }
+.hs-oc-head .face { width: 32px; height: 32px; }
+.hs-oc-head b { color: var(--gold2); font-size: 1.05em; flex: 1; }
+.hs-oc-rows { display: flex; flex-direction: column; gap: 6px; }
+.hs-oc-row { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 4px 10px; box-sizing: border-box; background: #0e1428; border: 1px solid #8a7040; border-radius: 4px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-oc-row { background: none; border: 0; border-radius: 0; border-image: var(--asset-v11-heist-hs-offer-row) 10 fill / 5px stretch; }
+.hs-oc-k { flex: none; width: 5.5em; color: var(--gold2); font-size: 0.86em; }
+.hs-oc-v { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.hs-oc-v .hs-oc-chip { min-height: 44px; min-width: 0; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px; }
+.hs-oc-chip .face { width: 26px; height: 26px; }
+.hs-oc-v .hs-oc-chip.on { color: #fff3cf; filter: drop-shadow(0 0 6px rgba(240,192,96,0.85)); }
+html[data-ui-assets~="v11/day12/button_selected"] .hs-oc-v .hs-oc-chip.on { border-image-source: var(--asset-v11-day12-button-selected); }
+.hs-oc-ic { width: 22px; height: 22px; }
+.hs-oc-who { display: inline-flex; align-items: center; gap: 6px; }
+.hs-oc-who .face { width: 28px; height: 28px; }
+.hs-oc-note { line-height: 1.4; }
+.hs-oc-foot { display: flex; justify-content: flex-end; gap: 10px; }
