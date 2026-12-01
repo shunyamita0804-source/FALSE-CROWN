@@ -11,6 +11,7 @@ import { requestLines } from '../core/lifeScenes';
 import { aLine, nextFrag, nightMood } from '../core/aftermath';
 import type { StoryLine } from './game';
 import { t } from '../i18n/i18n';
+import { lineText } from '../i18n/data';
 import { Sound } from '../audio/audio';
 import { choose, fade, toast } from '../ui/dom';
 import { NPC_BY_ID, fillNames, type NpcId } from '../data/characters';
@@ -27,7 +28,7 @@ import {
 
 type Line = { s: string; t: string; e?: string };
 
-export const fillLine = (str: string): string => fillNames(str).replace(/\{player\}/g, G.state?.hero.name ?? '');
+export const fillLine = (str: string): string => fillNames(lineText(str)).replace(/\{player\}/g, G.state?.hero.name ?? '');
 
 export function toStory(lines: Line[]): StoryLine[] {
   return lines.map((l) => ({ speaker: l.s, text: fillLine(l.t), expr: l.e }));
@@ -107,7 +108,7 @@ export async function prisonRequests(): Promise<void> {
   const s = G.state!;
   const asks = makeRequests(s);
   if (!asks.length) return;
-  const lines: StoryLine[] = asks.map((a) => ({ speaker: a.npc, text: fillLine((requestLines(a.npc)?.ask ?? '').replace('{item}', itemName(a.item))), expr: 'normal' }));
+  const lines: StoryLine[] = asks.map((a) => ({ speaker: a.npc, text: fillLine(lineText(requestLines(a.npc)?.ask ?? '').replace('{item}', itemName(a.item))), expr: 'normal' }));
   await G.ui.playStory(lines);
   for (const a of asks) notify(s, { kind: 'gift', title: t('life.requestTitle'), text: t('life.requestNote', { name: shortName(s, a.npc), item: itemName(a.item) }), from: a.npc, people: [a.npc] });
   G.save();

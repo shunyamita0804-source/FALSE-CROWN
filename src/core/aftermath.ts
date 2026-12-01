@@ -12,6 +12,7 @@
  * 主人公への補正は無い。乱数は日と人で決まる派生乱数だけ（読み込み直しても同じ）。
  */
 import afterJson from '../data/life_after.json';
+import { lineText } from '../i18n/data';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
 import { Rng } from './rng';
@@ -61,7 +62,7 @@ const STYLE_INDEX: Record<string, number> = { casual: 0, polite: 1, stern: 2, la
 export function aLine(key: string, npc: CharId, vars: Record<string, string | number> = {}): string {
   const row = DATA.lines[key];
   if (!row) return key;
-  let s = row[STYLE_INDEX[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0];
+  let s = lineText(row[STYLE_INDEX[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0]);
   const all: Record<string, string | number> = { you: YOU[npc] ?? 'あなた', ...vars };
   for (const [k, v] of Object.entries(all)) s = s.split(`{${k}}`).join(String(v));
   return s;
@@ -386,7 +387,7 @@ export function reactionOpen(s: GameState, r: Reaction): Line[] {
     }
     case 'heroBack': return [say('hv.back', 'smile')];
     case 'pact': return [say('pa.kept', 'smile')];
-    case 'recall': return [say('rc.line', 'sad')].map((l) => ({ ...l, t: l.t.replace('{quote}', afterPerson(r.gone as NpcId)?.quote ?? '') }));
+    case 'recall': return [say('rc.line', 'sad')].map((l) => ({ ...l, t: lineText(l.t).replace('{quote}', lineText(afterPerson(r.gone as NpcId)?.quote ?? '')) }));
     case 'mourn': return [say('mourn.line', 'sad')];
   }
 }
@@ -890,7 +891,7 @@ export function endReasonFor(s: GameState, out: CharId): string {
 export function walkLine(s: GameState, npc: NpcId): string | null {
   const w = afterPerson(npc)?.walk;
   if (!w) return null;
-  if (s.actors[npc].house !== 'prison') return w.living;
+  if (s.actors[npc].house !== 'prison') return lineText(w.living);
   const before = s.history.some((d) => d.prisonRanking?.includes(npc));
-  return before ? w.again : w.prison;
+  return lineText(before ? w.again : w.prison);
 }

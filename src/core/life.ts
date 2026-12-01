@@ -12,6 +12,7 @@
  * 主人公への補正は無い。条件はすべて関係と性格と好みで決まり、脱落した人のイベントは消えるだけ。
  */
 import lifeJson from '../data/life.json';
+import { lineText } from '../i18n/data';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
 import { addRespect, addFriend, friendOf } from './friendship';
@@ -72,8 +73,8 @@ const DATA = lifeJson as unknown as { items: ItemDef[]; eatText: Record<ItemId, 
 export const ITEMS: ItemDef[] = DATA.items;
 const ITEM_BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i])) as Record<ItemId, ItemDef>;
 export const itemDef = (id: ItemId): ItemDef => ITEM_BY_ID[id];
-export const itemName = (id: ItemId): string => ITEM_BY_ID[id]?.name ?? id;
-export const eatText = (id: ItemId): string => DATA.eatText[id] ?? '';
+export const itemName = (id: ItemId): string => lineText(ITEM_BY_ID[id]?.name ?? id);
+export const eatText = (id: ItemId): string => lineText(DATA.eatText[id] ?? '');
 export const personOf = (npc: NpcId): Person | undefined => DATA.people[npc];
 export const mishapOf = (npc: NpcId): Mishap | undefined => DATA.mishap[npc];
 
@@ -209,7 +210,7 @@ export function eatHint(s: GameState, id: ItemId, here: NpcId[]): { npc: NpcId; 
   const who = here.find((n) => tasteOf(n, id) === 'love' && l.known[n]?.[id] !== 'love');
   if (!who) return null;
   learnTaste(s, who, id, 'love');
-  return { npc: who, text: DATA.people[who]!.hint.replace('{item}', itemName(id)) };
+  return { npc: who, text: lineText(DATA.people[who]!.hint).replace('{item}', itemName(id)) };
 }
 
 // ---------------- 差し入れ ----------------
@@ -244,7 +245,7 @@ export function giveItem(s: GameState, npc: NpcId, id: ItemId): { taste: Taste; 
   let [text, expr] = p.gift[taste];
   if (taste !== 'dislike' && ctx.why === 'down') [text, expr] = [aLine('gift.down', npc), 'smile'];
   else if (taste !== 'dislike' && ctx.why === 'again' && ctx.scale < 1) [text, expr] = [aLine('gift.again', npc, { item: itemName(id) }), 'normal'];
-  return { taste, text: text.replace('{item}', itemName(id)), expr, delta, kept };
+  return { taste, text: lineText(text).replace('{item}', itemName(id)), expr, delta, kept };
 }
 
 // ---------------- 監獄棟の人への頼みごと ----------------

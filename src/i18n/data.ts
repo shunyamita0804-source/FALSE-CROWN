@@ -12,6 +12,7 @@ import enTutorial from '../locales/en/data/tutorial.json';
 import enRooms from '../locales/en/data/rooms.json';
 import enDialogue from '../locales/en/data/dialogue.json';
 import enFame from '../locales/en/data/fame.json';
+import enLines from '../locales/en/data/lines.json';
 
 type Table = { lines: Record<string, string> };
 const TABLES: Partial<Record<Lang, Record<string, Table>>> = {
@@ -22,6 +23,17 @@ export function dataText(table: string, key: string, ja: string): string {
   const lang = getLang();
   if (lang === 'ja') return ja;
   return TABLES[lang]?.[table]?.lines[key] ?? ja;
+}
+
+/**
+ * 原文そのものを鍵にした訳（生活の台詞など、置き場所がばらばらの文）。{player} や {short:…} を埋める前の文で引く。
+ * 訳が無ければ原文を返す。日本語の時は何もしない。
+ */
+const LINES: Partial<Record<Lang, Record<string, string>>> = { en: (enLines as Table).lines };
+export function lineText(ja: string): string {
+  const lang = getLang();
+  if (lang === 'ja') return ja;
+  return LINES[lang]?.[ja] ?? ja;
 }
 
 /** ストーリーの 1 行（出来事の id と行の番号で引く） */
