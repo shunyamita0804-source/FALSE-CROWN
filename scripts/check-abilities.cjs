@@ -30,6 +30,8 @@ const { chromium, devices } = require('playwright');
   check('運の説明', det.includes('カードなどの引きに影響'));
   check('内部の値は出ない', !/演技|信頼度|警戒|裏切り確率|支配欲|追従性/.test(det));
   check('チャートが描かれている', (await page.locator('.ab-radar .ab-shape').count()) === 1);
+  const luckPos = await page.evaluate(() => { const ts = [...document.querySelectorAll('.ab-radar text')]; const l = ts.find((x) => x.textContent === '運'); const ys = ts.map((x) => +x.getAttribute('y')); return l ? { y: +l.getAttribute('y'), max: Math.max(...ys), anchor: l.getAttribute('text-anchor'), order: ts.map((x) => x.textContent).join(',') } : null; });
+  check('運の軸が真下', !!luckPos && luckPos.y === luckPos.max && luckPos.anchor === 'middle', JSON.stringify(luckPos));
   const box = await page.locator('.ab-box').boundingBox();
   check('横画面で読める大きさ', !!box && box.width > 400, JSON.stringify(box));
   if (out) { await page.locator('.ab-box').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${out}/ability_detail.png` }); }

@@ -18,7 +18,11 @@ import type { Child } from './dom';
  * レーダーチャート。step 0 は「未評価」（線を中心に寄せず、その軸を点線にして印をつけない）。
  * luckMode：'stat' は NPC の運〈能力値〉、'record' は自分の成績の引き〈記録〉（別の色と点線の軸で、能力と区別する）。
  */
-function radarSvg(rows: { key: string; step: number }[], luckMode: 'stat' | 'record' = 'stat'): string {
+function radarSvg(rowsIn: { key: string; step: number }[], luckMode: 'stat' | 'record' = 'stat'): string {
+  // 運の軸は真下に置く（2026-12-01 本人の指示）。6 軸は上から時計回りなので真下は 4 番目。ほかの軸は元の順のまま詰める
+  const luckRow = rowsIn.find((r) => r.key === 'luck');
+  const others = rowsIn.filter((r) => r.key !== 'luck');
+  const rows = luckRow && rowsIn.length % 2 === 0 ? [...others.slice(0, rowsIn.length / 2), luckRow, ...others.slice(rowsIn.length / 2)] : rowsIn;
   const W = 220;
   const cx = W / 2;
   const cy = 104;
