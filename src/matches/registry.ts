@@ -34,6 +34,8 @@ import { S03 } from './s03';
 import { S04 } from './s04';
 import { S05 } from './s05';
 import { S06 } from './s06';
+import { S07 } from './s07';
+import { S08 } from './s08';
 import { Q02, Q03, Q05 } from './q';
 import { MK } from './mk';
 import { ASM_ENGINE } from './asm';
@@ -78,6 +80,8 @@ export const MATCHES: Record<string, MatchEngine> = {
   s04: S04,
   s05: S05,
   s06: S06,
+  s07: S07,
+  s08: S08,
   q02: Q02,
   q03: Q03,
   q05: Q05,
@@ -134,6 +138,9 @@ export const CATALOG: CatalogEntry[] = [
   { id: 's04', name: '記憶カード', group: 'sub', players: '2人' },
   { id: 's05', name: 'ダイスパズル', group: 'sub', players: '2人' },
   { id: 's06', name: 'ミニジグソー', group: 'sub', players: '1〜2人' },
+  // 監獄棟の食卓の遊び（2026-12-01）
+  { id: 's07', name: '嘘つきダイス', group: 'sub', players: '2〜4人' },
+  { id: 's08', name: '腕立て勝負', group: 'sub', players: '2人' },
   // v11 の 35 競技の後に足した物（docs/lineup.md）。監獄版は元の競技と同じ大会には出ない
   { id: 'q02', name: 'フラッグ・フラッシュ（監獄版）', group: 'prison', players: '2〜4人' },
   { id: 'q03', name: 'ツイン・リンク（監獄版）', group: 'prison', players: '3〜4人' },

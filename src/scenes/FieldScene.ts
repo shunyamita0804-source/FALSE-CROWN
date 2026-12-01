@@ -13,14 +13,14 @@ import { shortName } from '../core/state';
 import type { Actor, Dir } from '../core/types';
 import { ALL_IDS, HERO_PALETTES, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { fitCameraToReference, type LogicalView } from '../display/viewport';
-import { t } from '../i18n/i18n';
+import { getLang, t } from '../i18n/i18n';
 import { dataText } from '../i18n/data';
 import { Input } from '../input/InputState';
 import { anyModal } from '../ui/dom';
 import { ROOMS, isPendingLock, doorApproach, inspectsOf, inspectMark, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
 import { PROPS } from '../world/props';
 import { doorGlowRect } from '../world/doorglow';
-import { LAYER, indicatorOf, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
+import { LAYER, indicatorOf, isPrisonWcRoom, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
 import { furnitureOf, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
@@ -745,6 +745,8 @@ export class FieldScene extends Phaser.Scene {
         this.tweens.add({ targets: m, alpha: 0.3, x: m.x + v.dx * 6, y: m.y + v.dy * 6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         this.marks.push(m);
       }
+      // 絵の案内板に行き先が書いてある出入口（日本語）は、名前の札を重ねない
+      if (!pending && (d.noPlate || (d.signArt && getLang() === 'ja'))) continue;
       // 行き先の名前を出入口に表示する（他の参加者の個室は持ち主の名前）
       // 個室の扉：部屋番号と持ち主の名前を、扉の脇にプログラムで表示する（背景画像には書き込まない）
       const plate = plateOf(s, d.to);
@@ -962,7 +964,8 @@ export class FieldScene extends Phaser.Scene {
       v.leaf?.setVisible(moving);
       v.open.setVisible(open && !moving);
       v.closed.setVisible(!open && !moving);
-      v.vacant.setVisible(!locked);
+      // 監獄棟の水回りは「空き」の印を出さず、施錠中だけ表示する（2026-12-01 本人の指摘「チェックマークは仮の UI」）
+      v.vacant.setVisible(!locked && !isPrisonWcRoom(this.roomId));
       v.occupied.setVisible(locked);
     }
   }

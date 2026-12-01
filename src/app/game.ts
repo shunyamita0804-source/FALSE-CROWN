@@ -18,7 +18,7 @@ import { recordBroadcast, settleBroadcast } from '../core/broadcast';
 import { broadcastShowing } from '../ui/broadcast';
 import { addInfo, adjustRel, aliveIds, learn, log, nameOf, rngOf, shortName, transfer } from '../core/state';
 import { medalIssued, npcRescuePromises } from '../core/rescue';
-import { subGamesScreen } from '../ui/subhub';
+import { diceTableScreen, pushupScreen, subGamesScreen } from '../ui/subhub';
 import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, startMorning } from '../core/tournament';
 import { scheduleFor } from '../data/config';
@@ -727,6 +727,12 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   }
   // 冷蔵庫（リビングの飲料台）：品を選んで、ここで食べるか持っていく（app/life.ts）
   if (event === 'fridge') { await openFridge(); return; }
+  // 共同牢の食卓の嘘つきダイス・運動の一角の腕立て勝負（ui/subhub.ts）：自由時間だけ。消灯後は眺めるだけ
+  if (event === 'prison_dice' || event === 'prison_pushup') {
+    if (freeEnd && s.phase !== 'curfew') await (event === 'prison_dice' ? diceTableScreen() : pushupScreen());
+    else await G.ui.showInspect(text);
+    return;
+  }
   // 寝台と机の出来事は、自分に割り当てられた個室でだけ起きる（他人の部屋では眺めるだけ）
   if ((event === 'rest_bed' || event === 'desk_map') && ownerOfRoom(s, hero.pos.room) !== 'hero' && !(id === 'cell_bed' && cellOf(s, 'hero')?.room === hero.pos.room)) event = undefined;
   await G.ui.showInspect(text);
@@ -753,6 +759,7 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     }
   } else if (event === 'sub_games' && freeEnd) {
     await subGamesScreen();
+
   } else if (event === 'shop') {
     toast(t('toast.notYet'), 'info');
   }

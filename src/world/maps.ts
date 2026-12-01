@@ -49,6 +49,10 @@ export interface DoorDef {
   markY?: number;
   /** 名前の札を壁の名札（絵）に貼る位置 [x, y, depth]（ピクセル）。人より奥に描く。省略は扉の手前に浮かせる */
   plate?: [number, number, number];
+  /** 絵の案内板に行き先が日本語で書いてある出入口。日本語の時は名前の札を重ねない（監獄の出口の鉄格子、2026-12-01 本人の指摘「名札が二重」） */
+  signArt?: boolean;
+  /** 横の案内板にゲームが行き先を書く出入口（どの言語でも）。名前の札を重ねない */
+  noPlate?: boolean;
 }
 
 export interface PlacedProp {
@@ -246,16 +250,17 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
       block: [],
       doors: [D('to_vestibule','down',9,9,2,vest,door,'door',kind === 'toilet' ? 'トイレ前室' : 'シャワー前室')],
       decals: kind === 'toilet' ? toiletDecals : showerDecals,
+      // 調べる印は物の上に出す（mark。2026-12-01 本人の指摘「印は物に被せて。床についてる」）
       inspects: kind === 'toilet' ? [
-        {id:`${pre}_cubicle_1`,x:7,y:4,text:'個室。',event:'toilet_cubicle_1',area:[7,3,7,3]},
-        {id:`${pre}_cubicle_2`,x:13,y:4,text:'個室。',event:'toilet_cubicle_2',area:[13,3,13,3]},
-        {id:`${pre}_basin_1`,x:16,y:5,text:'手を洗った。',event:'toilet_basin',area:[17,4,18,5]},
-        {id:`${pre}_basin_2`,x:16,y:7,text:'手を洗った。',event:'toilet_basin',area:[17,6,18,8]},
+        {id:`${pre}_cubicle_1`,x:7,y:4,mark:[490,110],text:'個室。',event:'toilet_cubicle_1',area:[7,3,7,3]},
+        {id:`${pre}_cubicle_2`,x:13,y:4,mark:[840,110],text:'個室。',event:'toilet_cubicle_2',area:[13,3,13,3]},
+        {id:`${pre}_basin_1`,x:16,y:5,mark:[1140,252],text:'手を洗った。',event:'toilet_basin',area:[17,4,18,5]},
+        {id:`${pre}_basin_2`,x:16,y:7,mark:[1176,424],text:'手を洗った。',event:'toilet_basin',area:[17,6,18,8]},
       ] : [
-        {id:`${pre}_cubicle_1`,x:7,y:4,text:'シャワーの個室。',event:'shower_cubicle_1',area:[7,3,7,3]},
-        {id:`${pre}_cubicle_2`,x:12,y:4,text:'シャワーの個室。',event:'shower_cubicle_2',area:[12,3,12,3]},
-        {id:`${pre}_towel`,x:16,y:5,text:'棚から乾いたタオルを一枚取った。',event:'shower_towel',area:[17,3,18,5]},
-        {id:`${pre}_basket`,x:17,y:8,text:'使ったタオルを返却かごに入れた。',event:'shower_basket',area:[17,6,18,7]},
+        {id:`${pre}_cubicle_1`,x:7,y:4,mark:[460,110],text:'シャワーの個室。',event:'shower_cubicle_1',area:[7,3,7,3]},
+        {id:`${pre}_cubicle_2`,x:12,y:4,mark:[825,110],text:'シャワーの個室。',event:'shower_cubicle_2',area:[12,3,12,3]},
+        {id:`${pre}_towel`,x:16,y:5,mark:[1155,150],text:'棚から乾いたタオルを一枚取った。',event:'shower_towel',area:[17,3,18,5]},
+        {id:`${pre}_basket`,x:17,y:8,mark:[1160,410],text:'使ったタオルを返却かごに入れた。',event:'shower_basket',area:[17,6,18,7]},
       ],
       // 待機：納品の待機候補 (224,534)・(352,534) に近い 2 点だけ（満員なら列を延ばさない＝world/toilet.ts）
       spots: S([[3,8],[5,8]]),
@@ -267,9 +272,10 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
       walk: [[1,4,18,9]],
       block: [],
       doors: [
-        D('to_male','up',5,4,2,`${vest}_male`,'to_vestibule','door','男性用'),
+        // 男女の扉は横の案内板（signs）に「男性用」「女性用」と書くので、扉の上に名札を重ねない（2026-12-01 本人の指摘「名札が二重」）
+        { ...D('to_male','up',5,4,2,`${vest}_male`,'to_vestibule','door','男性用'), noPlate: true },
         D('to_prison','up',9,4,2,'prison_cells',`to_${kind}`,'door','共同牢'),
-        D('to_female','up',13,4,2,`${vest}_female`,'to_vestibule','door','女性用'),
+        { ...D('to_female','up',13,4,2,`${vest}_female`,'to_vestibule','door','女性用'), noPlate: true },
       ],
       decals: [
         glow(60), glow(1020),
@@ -886,25 +892,35 @@ const ROOMS_SRC: RoomSrc[] = [
     // 家具・席・房・歩けるマスは data/furniture.json の prison_cells。マスは 43 × 20（右の端の半マスは絵の外の壁）
     id: 'prison_cells', name: '共同牢', floor: 'B1', area: 'prison', theme: 'prison', w: 43, h: 20, px: [2720, 1280], image: 'maps/b1/prison_v7',
     walk: [],
-    block: [],
+    // 下の壁ぎわ（縦 16〜19）は歩かない：下の壁の扉・鉄格子・隠し通路の絵の上に人が乗る所（出入口へは縦 15 から下へ進む）
+    block: [[0,16,42,19]],
     doors: [
       // 下の壁の鉄格子 2 つ（納品の exits）。鉄格子の絵の手前（縦 15）に立ち、下へ進む。
       // 鉄格子の絵の前の縦 16〜18 は歩かない（人が鉄格子の絵に隠れるため。scripts/import-prison.py）
-      { ...D('to_hall','down',15,15,2,'main_arena','to_prison','iron','ゲームホール'), markX: 1040 },
-      { ...D('to_arena','down',25,15,2,'prison_arena','to_hall','iron','監獄マッチ会場'), markX: 1680 },
-      // 下の壁の小さな扉 2 つ（監獄棟のトイレ・シャワー）→ 前室の上の中央の扉と往復（監獄 水回り v1、docs/prison_wc.md）
-      { ...D('to_toilet','down',9,18,2,'prison_toilet','to_prison','door','トイレ'), markX: 620 },
-      { ...D('to_shower','down',32,18,2,'prison_shower','to_prison','door','シャワー室'), markX: 2110 },
+      { ...D('to_hall','down',15,15,2,'main_arena','to_prison','iron','ゲームホール'), markX: 1040, markY: 1150, signArt: true },
+      { ...D('to_arena','down',25,15,2,'prison_arena','to_hall','iron','監獄マッチ会場'), markX: 1680, markY: 1150, signArt: true },
+      // 下の壁の小さな扉 2 つ（監獄棟のトイレ・シャワー）→ 前室の上の中央の扉と往復（監獄 水回り v1、docs/prison_wc.md）。
+      // 扉の絵は下の壁から上へ立ち上がって描いてあるので、扉の絵の上に人が乗らないよう、鉄格子と同じ縦 15（扉の絵の上の床）から下へ進む
+      //（2026-12-01 本人の指摘「ドアの上にプレイヤーが乗ってしまっている」）。矢印と名札は扉の下（前の位置）のまま
+      { ...D('to_toilet','down',9,15,2,'prison_toilet','to_prison','door','トイレ'), markX: 620, markY: 1219 },
+      { ...D('to_shower','down',32,15,2,'prison_shower','to_prison','door','シャワー室'), markX: 2110, markY: 1219 },
       // 第零牢への隠し扉：監獄の残りの部屋 v1 の隠し通路（下の壁、ふだんは壁）。h04_open の後だけ通れ、壁の石板が下がって下り階段が見える
-      // （furniture.json の hidden_wall、5 枚の絵を送る）。開口部は x 1892〜2020 で、その中の横 30・31 から下へ進む
-      { ...D('secret','down',30,18,2,'cell_zero','from_cells','hidden','第零牢','h04_open'), markX: 1956 },
+      // （furniture.json の hidden_wall、5 枚の絵を送る）。開口部は x 1892〜2020 で、その上の床（横 30・31、縦 15）から下へ進む
+      { ...D('secret','down',30,15,2,'cell_zero','from_cells','hidden','第零牢','h04_open'), markX: 1956, markY: 1219 },
     ],
     inspects: [
-      {id:'cells_wash',x:28,y:14,text:'配膳台の端に、タオルと水差しが置いてある。ここで顔を洗い、身支度を整えるらしい。',event:'bg_prison_c',area:[23,14,31,14]},
-      {id:'cells_plate',x:21,y:18,mark:[1376,1210],text:'出口と出口の間の壁に、鉄の銘板がはめ込まれている。',event:'bg_prison_lock',layout:'two_wing',area:[20,18,22,18]},
-      {id:'cells_wall',x:4,y:18,text:'通路脇の石壁に、数字の列が浅く刻まれている。過去の参加者の落書きらしい。',event:'h04_wall',area:[3,18,5,18]},
+      // 調べる印は物の上に出す（mark。2026-12-01 本人の指摘「印は物に被せて。床についてる」）
+      {id:'cells_wash',x:28,y:14,mark:[1910,690],text:'配膳台の端に、タオルと水差しが置いてある。ここで顔を洗い、身支度を整えるらしい。',event:'bg_prison_c',area:[23,14,31,14]},
+      // 銘板：前は出口と出口の間の壁（絵に銘板が無く、印が何も無い所を指していた）。看守の詰所の鍵掛けへ移した
+      {id:'cells_plate',x:33,y:9,mark:[2209,196],text:'看守の詰所の鍵掛けに、鉄の銘板が打ち付けてある。',event:'bg_prison_lock',layout:'two_wing',area:[31,9,35,9]},
+      // 落書き：前は下の壁ぎわの床（縦 18、今は歩かない）。左の石壁（本棚の上）へ
+      // 食卓の右端の木のカップとサイコロ：嘘つきダイス（S07、ui/subhub.ts の diceTableScreen）。席の立つ位置（横 13〜19）とは重ならない
+      {id:'cells_dice',x:22,y:12,mark:[1350,712],text:'食卓の端に、木のカップとサイコロが置いてある。',event:'prison_dice'},
+      // 運動用のマット：腕立て勝負（S08、ui/subhub.ts の pushupScreen）。腰かけの立つ位置（横 5・縦 12）とは重ならない
+      {id:'cells_pushup',x:2,y:14,mark:[222,890],text:'床に運動用のマットが敷いてある。',event:'prison_pushup'},
+      {id:'cells_wall',x:1,y:9,mark:[58,560],text:'通路脇の石壁に、数字の列が浅く刻まれている。過去の参加者の落書きらしい。',event:'h04_wall',area:[1,8,1,10]},
     ],
-    spots: S([[4,9],[12,9],[19,10],[33,9],[3,15],[21,16],[36,12],[38,17]]),
+    spots: S([[4,9],[12,9],[19,10],[33,10],[3,15],[21,15],[36,12],[38,15]]),
   },
   {
     // 監獄の残りの部屋 v1（2026-11-30）。家具・席・歩けるマスは data/furniture.json の prison_arena（scripts/import-prison-rooms.py）。

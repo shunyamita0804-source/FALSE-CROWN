@@ -16,7 +16,7 @@
 - 食卓と長椅子 2 本：縦 −170（房の前に 1 マス半の通り道を残す）
 - 配膳台：食卓の右（横 +736、縦 −546）
 - 会話の一角（長椅子 2 本と仕切り）：右の壁ぎわ（横 +506、縦 −323）
-- 新しい家具：納品の位置のまま（鍵掛けだけ、詰所の右の仕切りの内に入るよう左へ 46px）
+- 新しい家具：納品の位置のまま（腰かけは本棚の右脇へ STOOL_SHIFT。鍵掛けだけ、詰所の右の仕切りの内に入るよう左へ 46px）
 """
 import copy, json, os, sys
 from PIL import Image
@@ -32,6 +32,23 @@ KEEP_CELLS = ('cell_01', 'cell_02', 'cell_03', 'cell_04')
 # cell_05 の区画（看守の詰所）に残す部品
 GUARD_KEEP = ('wall_back', 'plinth_left', 'fixed_left', 'plinth_right', 'fixed_right', 'post_A', 'post_D', 'post_E', 'post_F')
 KEYBOARD_X = 2134
+# 腰かけ：納品の位置（405,785）は本棚から離れて床の真ん中にぽつんと見えた（2026-12-01 本人の指摘）。本棚の右脇に寄せる
+STOOL_SHIFT = (-73, -85)
+
+
+def moved(o, d):
+    """納品の家具を、絵・影・席・当たり判定ごと d だけ動かした写し"""
+    o = copy.deepcopy(o)
+    mv = lambda p: [p[0] + d[0], p[1] + d[1]]
+    o['position'] = mv(o['position'])
+    if 'shadow_position' in o:
+        o['shadow_position'] = mv(o['shadow_position'])
+    o['sort_y'] = o['sort_y'] + d[1]
+    o['collider'] = [mv(q) for q in o.get('collider', [])]
+    for q in o.get('seats', []):
+        for k in ('hip', 'approach', 'leave'):
+            q[k] = mv(q[k])
+    return o
 # 足元がこの高さより下の人は、下の壁より手前（下の壁の前景・案内板・隠し通路はその後ろに描く）
 WALL_FRONT_DEPTH = 1500 - CUT
 
@@ -139,7 +156,7 @@ def main():
     # 運動・読書の一角：低い本棚、マット（床に敷く。人が上に乗る）、腰かけ（席）
     bs = by['bookshelf_low']
     objs.append({'id': 'bookshelf_low_image', 'image': a7(bs['image']), 'position': bs['position'], 'sort_y': bs['sort_y']})
-    st = by['stool']
+    st = moved(by['stool'], STOOL_SHIFT)
     # 腰かけ：正面を向いて座る人は、腰かけ全体より手前（前後に分けると、前の絵＝座面の縁と脚が太ももに重なる）。
     # 納品の後ろの絵と前の絵（同じ画布）を 1 枚に重ねて使う（絵の中身は変えない）
     im = Image.open(a7(st['layers']['rear'])).convert('RGBA')
@@ -157,7 +174,7 @@ def main():
         w, h = im.size
         return [x, y + round(h * (1 - frac)), w, round(h * frac)]
     walk_colliders.append({'id': 'bookshelf_low_image', 'rect': foot_rect(bs, 0.35)})
-    walk_colliders.append({'id': 'stool_image', 'rect': [st['position'][0] + 6, 858, 84, 26]})
+    walk_colliders.append({'id': 'stool_image', 'rect': [st['position'][0] + 6, st['position'][1] + 73, 84, 26]})
     # 机の前の 1 列（房の前と同じ縦 8）は、人が机の前板に重なるので立たない（机の下の縁 552 から 20px）
     walk_colliders.append({'id': 'guard_desk_rear_image', 'rect': [gd['position'][0], 470, 316, 572 - 470]})
     r['objects'] = objs

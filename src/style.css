@@ -3533,3 +3533,42 @@ html[data-ui-assets~="v11/field/event_title_band"] .choose-dlg > .panel-title { 
 .ob-spot.hsv-hl .ob-fac { border-radius: 12px; box-shadow: 0 0 0 3px var(--gold2), 0 0 22px rgba(216,178,90,0.75); animation: vtPulse 1.2s ease-in-out infinite; }
 .obv-pick .ob-fac { pointer-events: auto; cursor: pointer; }
 .credits-line { overflow-wrap: anywhere; }
+/* S07 嘘つきダイス（監獄棟の食卓） */
+.sg-s07 { flex-direction: column; align-items: center; gap: 12px; }
+.ld-top { display: flex; gap: 34px; align-items: flex-end; justify-content: center; }
+.ld-bid { display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 10px; background: rgba(255,255,255,0.06); border: 2px solid rgba(216,178,90,0.45); min-height: 76px; }
+.ld-bid.none { color: var(--ivory-dim); font-size: 0.9em; border-style: dashed; }
+.ld-bid b { font-size: 1.25em; color: var(--ivory); } .ld-bid .who { color: var(--gold2); font-size: 0.85em; }
+.ld-total { font-size: 1.8em; color: var(--gold2); }
+.ld-ctrl { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ld-faces { display: flex; gap: 8px; }
+.ld-face { padding: 4px; border-radius: 12px; border: 3px solid transparent; background: rgba(255,255,255,0.04); min-width: 72px; min-height: 72px; }
+.ld-face.sel { border-color: var(--gold2); background: rgba(216,178,90,0.22); }
+.ld-face .sg-die { width: 54px; height: 54px; }
+.ld-step { display: flex; align-items: center; gap: 14px; }
+.ld-step button { min-width: 64px; min-height: 52px; font-size: 1.4em; }
+.ld-n { min-width: 140px; text-align: center; font-size: 1.3em; }
+.ld-reveal { display: flex; flex-direction: column; gap: 6px; }
+.ld-row { display: flex; align-items: center; gap: 16px; padding: 4px 14px; border-radius: 10px; background: rgba(255,255,255,0.05); }
+.ld-row.lost { box-shadow: inset 0 0 0 2px #ff8f84; }
+.ld-row .who { display: flex; align-items: center; gap: 8px; min-width: 170px; }
+.sg-die.hit { box-shadow: 0 0 0 4px #7fe095; } .sg-die.miss { opacity: 0.45; }
+.ld-verdict { display: flex; flex-direction: column; align-items: center; gap: 2px; } .ld-verdict.ok b { color: #ff8f84; } .ld-verdict.ng b { color: #ff8f84; }
+.ld-log { display: flex; align-items: center; gap: 8px; } .ld-log .nm { min-width: 90px; } .ld-log .sg-die { width: 34px; height: 34px; padding: 4px; } .ld-log .sg-die i { width: 6px; height: 6px; }
+.m01-rankrow.out { opacity: 0.45; }
+.ld-cups { display: flex; gap: 10px; } .ld-cup { width: 54px; height: 62px; border-radius: 10px 10px 4px 4px; background: linear-gradient(#6b4a2b, #3d2815); box-shadow: 0 3px 6px rgba(0,0,0,0.45); }
+.subhub-opp.sel { border: 3px solid var(--gold2); background: rgba(216,178,90,0.25); }
+.ld-top small { margin-bottom: 4px; }
+html[data-ui-assets~="v11/s05/die_face"] .sg-die.hit { filter: drop-shadow(0 0 6px #7fe095) drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
+/* S08 腕立て勝負 */
+.sg-s08 { flex-direction: column; align-items: center; gap: 12px; }
+.pu { display: flex; gap: 40px; align-items: center; justify-content: center; }
+.pu-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pu-bar { position: relative; width: 70px; border-radius: 14px; background: linear-gradient(#232a45, #141a2e); border: 2px solid rgba(216,178,90,0.5); overflow: hidden; }
+.pu-zone { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(127,224,149,0.35); border-top: 2px solid #7fe095; }
+.pu-mark { position: absolute; left: 6px; right: 6px; height: 24px; border-radius: 8px; background: #f1d88a; box-shadow: 0 0 10px rgba(241,216,138,0.7); }
+.pu-bar.hit { box-shadow: 0 0 0 4px #7fe095; } .pu-bar.miss { box-shadow: 0 0 0 4px #ff8f84; }
+.pu-count { font-size: 2.6em; color: var(--gold2); line-height: 1; } .pu-left { font-size: 1.3em; color: var(--ivory); }
+.pu-msg { min-height: 1.4em; color: #ff8f84; }
+.pu-press { margin-top: 8px; min-width: 200px; min-height: 96px; font-size: 1.5em; border-radius: 18px; border: 2px solid var(--gold2); background: rgba(216,178,90,0.25); color: var(--ivory); touch-action: manipulation; }
+.pu-press:active { background: rgba(216,178,90,0.5); }
