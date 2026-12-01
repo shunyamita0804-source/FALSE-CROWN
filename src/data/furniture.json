@@ -1461,11 +1461,11 @@
      "x": 0,
      "y": 465,
      "w": 58,
-     "h": 232,
+     "h": 254,
      "img": "props/living/door_private_corridor_closed",
      "depth": 697,
      "door": {
-      "open": "props/living/door_private_corridor_closed",
+      "open": "props/living/door_private_corridor_open",
       "closed": "props/living/door_private_corridor_closed",
       "initial": "closed",
       "closedPoly": [],
@@ -1493,11 +1493,11 @@
      "x": 4030,
      "y": 575,
      "w": 66,
-     "h": 300,
+     "h": 327,
      "img": "props/living/door_shower_closed",
      "depth": 875,
      "door": {
-      "open": "props/living/door_shower_closed",
+      "open": "props/living/door_shower_open",
       "closed": "props/living/door_shower_closed",
       "initial": "closed",
       "closedPoly": [],
@@ -1742,7 +1742,8 @@
      "prop": "sofa_1",
      "hip": [
       2100,
-      752],
+      752
+     ],
      "facing": "N",
      "a": [
       2100,
@@ -1758,7 +1759,8 @@
      "prop": "sofa_1",
      "hip": [
       2280,
-      752],
+      752
+     ],
      "facing": "N",
      "a": [
       2280,
@@ -1774,7 +1776,8 @@
      "prop": "sofa_1",
      "hip": [
       2460,
-      752],
+      752
+     ],
      "facing": "N",
      "a": [
       2460,
@@ -1790,7 +1793,8 @@
      "prop": "sofa_2",
      "hip": [
       2830,
-      752],
+      752
+     ],
      "facing": "N",
      "a": [
       2830,
@@ -1806,7 +1810,8 @@
      "prop": "sofa_2",
      "hip": [
       3010,
-      752],
+      752
+     ],
      "facing": "N",
      "a": [
       3010,
@@ -1822,7 +1827,8 @@
      "prop": "sofa_2",
      "hip": [
       3190,
-      752],
+      752
+     ],
      "facing": "N",
      "a": [
       3190,

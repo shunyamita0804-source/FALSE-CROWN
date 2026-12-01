@@ -13,8 +13,8 @@ const GLOW: Record<string, [number, number, number]> = {
   'living_hallway:room3': [1267, 1412, 302], 'living_hallway:room4': [1525, 1671, 301], 'living_hallway:room5': [1781, 1925, 302],
   'living_hallway:room6': [126, 256, 921], 'living_hallway:room7': [346, 475, 922], 'living_hallway:room8': [563, 690, 922],
   'living_hallway:room9': [1345, 1478, 919], 'living_hallway:room10': [1570, 1702, 922], 'living_hallway:room11': [1795, 1926, 920],
-  // リビング：ゲームホールへの両開き、右の壁のトイレ・シャワー
-  'dining:to_arena': [168, 463, 381], 'dining:to_toilet': [400, 520, 4028], 'dining:to_bath': [720, 840, 4040],
+  // リビング：左の壁の廊下の扉（個人用 1 で開いた絵、12-01）、ゲームホールへの両開き、右の壁のトイレ・シャワー
+  'dining:from_hall': [535, 700, 40], 'dining:to_arena': [168, 463, 381], 'dining:to_toilet': [400, 520, 4028], 'dining:to_bath': [720, 840, 4040],
   // トイレ・シャワーの前室（同じ扉の絵）
   'toilet_vestibule:to_male': [384, 544, 286], 'toilet_vestibule:to_female': [738, 906, 286], 'toilet_vestibule:to_living': [384, 512, 100],
   'shower_vestibule:to_male': [384, 544, 286], 'shower_vestibule:to_female': [738, 906, 286], 'shower_vestibule:to_living': [384, 512, 100],

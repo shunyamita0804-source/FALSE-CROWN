@@ -481,7 +481,7 @@ const ROOMS_SRC: RoomSrc[] = [
     ],
     doors: [
       D('to_arena','up',3,6,4,'main_arena','to_living','double','ゲームホール'),
-      D('from_hall','left',2,7,3,'living_hallway','to_lounge','open','生活棟 廊下'),
+      D('from_hall','left',2,7,3,'living_hallway','to_lounge','door','生活棟 廊下'),
       D('to_talk','down',9,15,2,'talk_room','to_living','open','談話室'),
       D('to_study','down',19,15,2,'study','to_living','open','書斎'),
       // 玄関側（下の中央）。**未接続**：玄関側の新しい部屋は未納品。旧の中央ホールへはつながない（2026-11-29 本人指示）。通れない（lock の pending:）
