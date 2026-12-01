@@ -127,16 +127,14 @@ describe('出入口の接近点と当たり判定', () => {
     expect(d.tiles.every((t) => t.y === 13 && !g[13][t.x])).toBe(true);
   });
 
-  it('ゲームホール：監獄棟の門の梁と左右の柱は前景（背景の切り出し）で、通路の中の人より上に描く', () => {
-    const fore = ROOMS.main_arena.fore ?? [];
-    expect(fore.length).toBe(3);
+  it('ゲームホール：監獄棟の門の左右の柱は前景 front_wall_foreground の中で、通路の中の人より上に描く（2026-12-01 床ごとの切り出しと梁の重ねをやめた）', () => {
+    expect(ROOMS.main_arena.fore ?? []).toEqual([]);
+    const fg = ROOMS.main_arena.decals!.find((x) => x.image === 'props/hall/front_wall_foreground')!;
     const gate = furnitureOf('main_arena')!.gate!;
     const d = ROOMS.main_arena.doors.find((x) => x.id === 'to_prison')!;
-    for (const f of fore) {
-      // 通路の中（縦 14〜17）の人の足元より前（depth が大きい）、門の扉の絵より後ろ
-      expect(f.depth).toBeGreaterThan(Math.max(...d.tiles.map((t) => FOOT(t).y)));
-      expect(f.depth).toBeLessThan(gate.depth);
-    }
+    // 通路の中（縦 14〜17）の人の足元より前（depth が大きい）、門の扉の絵より後ろ
+    expect(fg.depth).toBeGreaterThan(Math.max(...d.tiles.map((t) => FOOT(t).y)));
+    expect(fg.depth).toBeLessThan(gate.depth);
   });
 
   it('左右の壁の扉は、壁の中ではなく床の端に立つ（リビング・ゲームホール・会議室・廊下）', () => {
