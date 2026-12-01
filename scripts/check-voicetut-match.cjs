@@ -47,7 +47,8 @@ const path = require('path');
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await W(1500);
   await page.evaluate(() => localStorage.removeItem('false-crown/tutorial-seen'));
   await page.getByText('開発者メニュー').tap(); await W(400);
-  await page.getByRole('button', { name: new RegExp(`^${id.toUpperCase()} `) }).first().tap(); await W(800);
+  // クラウン・ハイストは開発者メニューの練習卓（12 人）から開く
+  await page.getByRole('button', { name: id === 'hs' ? /練習卓：侵入/ : new RegExp(`^${id.toUpperCase()} `) }).first().tap(); await W(800);
   check('説明の枠とゲームマスターが出る', await page.locator('.vt').count() === 1 && await page.locator('.vt-gm').count() === 1);
 
   const seen = [];
@@ -62,7 +63,8 @@ const path = require('path');
     const lay = await layout();
     seen.push(tt);
     check(`「${tt}」字幕は全文を最初から出す`, text.length > 0 && text === (await page.locator('.vt-line').innerText()), text.slice(0, 24));
-    if (recorded) check(`「${tt}」収録の声が鳴る`, playing && lv.includes(`/gm/${id}/`), lv.split('/').pop());
+    // 最初の題（1 秒ほど）は、確かめる前に鳴り終わることがある。最後に鳴った声がその競技の物なら鳴ったとみなす
+    if (recorded) check(`「${tt}」収録の声が鳴る`, (playing || n === 0) && lv.includes(`/gm/${id}/`), lv.split('/').pop());
     else check(`「${tt}」収録が合わない段階は、声を鳴らさず字幕で説明する`, !playing, text.slice(0, 30));
     check(`「${tt}」図が枠に収まり、字幕・人物と重ならない`, lay === 'ok', lay);
     if (out) await page.screenshot({ path: `${out}/${id}_${String(n + 1).padStart(2, '0')}.png` });
