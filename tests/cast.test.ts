@@ -56,6 +56,20 @@ describe('参加者の抽選', () => {
     expect(NPC_IDS).toEqual(DEFAULT_CAST);
   });
 
+  it('別の顔ぶれのセーブがある時に保存しても、いまの顔ぶれが入れ替わらない（開発者メニューの途中開始で止まった件）', () => {
+    // 前のセーブ：顔ぶれ A（ふつうの「はじめから」）
+    let seed = 1;
+    while (drawCast(seed).join() === DEFAULT_CAST.join()) seed++;
+    const old = newGame({ gender: 'm', name: 'テスト', seed, castMode: 'random' });
+    expect(saveGame(old)).toBe(true);
+    // いま遊ぶゲーム：決まった顔ぶれ B（開発者メニュー）。自動保存で前のセーブを点検しても B のまま
+    const now = newGame({ gender: 'm', name: 'テスト', seed: 7 });
+    expect(saveGame(now)).toBe(true);
+    expect(NPC_IDS).toEqual(DEFAULT_CAST);
+    expect(() => aliveIds(now)).not.toThrow();
+    expect(aliveIds(now).length).toBe(12);
+  });
+
   // 候補の誰が抜けても（マルタ・ノーラが入る回も含めて）、自由時間の NPC 行動を入れた大会が最後まで進む
   POOL_IDS.forEach((out, k) => {
     const out2 = POOL_IDS[(k + 1) % POOL_IDS.length];

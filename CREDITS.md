@@ -47,9 +47,10 @@
 | Morning Snowfields | https://peritune.com/blog/2026/01/02/morning_snowfields/ | 朝・偶数の日（07） |
 | Positive | https://peritune.com/blog/2015/08/04/positive/ | 集合・合流（08） |
 | Machinery | https://peritune.com/blog/2016/08/05/machinery/ | 監獄マッチ（11）専用 |
-| Rapid | https://peritune.com/blog/2015/11/06/rapid/ | クラウン・ゲートと、競技ごとの曲が無いメインマッチ（10） |
-| Rapid2 | https://peritune.com/blog/2016/05/09/rapid2/ | クラウン・ハイスト（10） |
-| Rapid4 | https://peritune.com/blog/2018/11/27/rapid4/ | クラウン・アウトブレイク（10） |
+| Investigation2 | https://peritune.com/blog/2016/01/17/investigation2/ | メインマッチ（クラウン・ゲート・ハイスト・アウトブレイクと、競技ごとの曲が無いメインマッチ）。2026-12-01 本人の指示で元に戻した |
+| Rapid | https://peritune.com/blog/2015/11/06/rapid/ | 収録のみ（2026-12-01 にメインマッチを Investigation2 へ戻した。今は鳴らす場面なし） |
+| Rapid2 | https://peritune.com/blog/2016/05/09/rapid2/ | 収録のみ（同上） |
+| Rapid4 | https://peritune.com/blog/2018/11/27/rapid4/ | 収録のみ（同上） |
 | Departure | https://peritune.com/blog/2015/06/12/departure/ | 収録のみ（結果発表は 2026-12-01 に Win&Lose1-3 へ替えた。今は鳴らす場面なし） |
 | NoWay3 | https://peritune.com/blog/2018/10/06/noway3/ | イベント：コミカル（14） |
 | Gentle_Theme2_Piano / _MusicBox / _Guitar | https://peritune.com/blog/2018/11/21/gentle_theme2/ | イベント：ほのぼの（15） |
@@ -66,7 +67,7 @@
 
 2026-12-01 の追加 6 組（Win&Lose1-3・Piano_Sad2_Str・Investigation3・Pale_Warmth・Guitar_Melancholy2・Investigation）も CC BY 4.0（すべて 2026 年 2 月以前の公開）。加工なし（Investigation は以前から収録している B08_investigation.m4a と同じファイルなので、それを使用）。
 
-2026-12-01 に TaishoRoman_Theme2・Suspense3・Investigation2・Suspense2・Scene_Tragic と、旧形式の Coffee_Lounge（M4A）を外しました。
+2026-12-01 に TaishoRoman_Theme2・Suspense3・Investigation2・Suspense2・Scene_Tragic と、旧形式の Coffee_Lounge（M4A）を外しました。Investigation2（B05_investigation2.m4a、加工なし）は同じ日に本人の指示でメインマッチの曲として戻しました。
 
 ## 効果音
 

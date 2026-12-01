@@ -114,13 +114,13 @@
       "gain": 0.295
     },
     "match_main": {
-      "label": "メインマッチ（競技ごとの曲が無い時。Machinery は監獄マッチ専用。本人の指示 2026-12-01）",
-      "file": "pt_rapid_loop.mp3",
-      "title": "Rapid",
+      "label": "メインマッチ（競技ごとの曲が無い時。Machinery は監獄マッチ専用）。本人の指示 2026-12-01 で元の Investigation2 に戻した",
+      "file": "B05_investigation2.m4a",
+      "title": "Investigation2",
       "loop": true,
       "by": "peritune",
-      "lufs": -8.4,
-      "gain": 0.186
+      "lufs": -8.5,
+      "gain": 0.188
     },
     "match_prison": {
       "label": "監獄マッチ（Machinery はここだけ。本人の指示 2026-12-01）",
@@ -177,31 +177,31 @@
       "gain": 0.193
     },
     "match_cg": {
-      "label": "クラウン・ゲート。BGM 一覧 10",
-      "file": "pt_rapid_loop.mp3",
-      "title": "Rapid",
+      "label": "クラウン・ゲート。本人の指示 2026-12-01 で元の Investigation2 に戻した",
+      "file": "B05_investigation2.m4a",
+      "title": "Investigation2",
       "loop": true,
       "by": "peritune",
-      "lufs": -8.4,
-      "gain": 0.186
+      "lufs": -8.5,
+      "gain": 0.188
     },
     "match_hs": {
-      "label": "クラウン・ハイスト。BGM 一覧 10",
-      "file": "pt_rapid2_loop.mp3",
-      "title": "Rapid2",
+      "label": "クラウン・ハイスト。本人の指示 2026-12-01 で元の Investigation2 に戻した",
+      "file": "B05_investigation2.m4a",
+      "title": "Investigation2",
       "loop": true,
       "by": "peritune",
-      "lufs": -8.1,
-      "gain": 0.18
+      "lufs": -8.5,
+      "gain": 0.188
     },
     "match_ob": {
-      "label": "クラウン・アウトブレイク。BGM 一覧 10",
-      "file": "pt_rapid4_loop.mp3",
-      "title": "Rapid4",
+      "label": "クラウン・アウトブレイク。本人の指示 2026-12-01 で元の Investigation2 に戻した",
+      "file": "B05_investigation2.m4a",
+      "title": "Investigation2",
       "loop": true,
       "by": "peritune",
-      "lufs": -6.8,
-      "gain": 0.155
+      "lufs": -8.5,
+      "gain": 0.188
     },
     "result": {
       "label": "（使っていない）以前の結果発表。結果発表は Win&Lose1-3 に替えた（本人の指示 2026-12-01）",
