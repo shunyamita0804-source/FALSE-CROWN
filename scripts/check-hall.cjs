@@ -44,18 +44,21 @@ const R = 'main_arena';
     const F = G.field;
     const layer = F.children.list.filter((o) => o.type === 'Image' && o.visible).map((o) => o.texture.key);
     const f = sim.furnitureOf(R);
-    return { layer, seats: f.seats, doors: rooms[R].doors.map((d) => ({ id: d.id, to: d.to, toDoor: d.toDoor, tiles: d.tiles, dir: d.dir })), inspects: rooms[R].inspects, bench: f.props.find((p) => p.id === 'bench_01'), gate: f.gate };
+    return { layer, seats: f.seats, doors: rooms[R].doors.map((d) => ({ id: d.id, to: d.to, toDoor: d.toDoor, tiles: d.tiles, dir: d.dir })), inspects: rooms[R].inspects, bench: f.props.find((p) => p.id === 'bench_01'), props: f.props, gate: f.gate };
   }, [R]);
   const bg = info.layer.filter((k) => k.includes('maps/'));
   // v2（2026-11-30）の壇・スクリーンの枠・王冠・影・審判台・扉 2 枚は別に数える
-  const V2 = ['stage', 'stage_shadow', 'screen_frame', 'screen_crown', 'referee_podium', 'referee_podium_shadow', 'door_reception_closed', 'door_living_closed'];
+  const V2 = ['stage', 'stage_shadow', 'screen_frame', 'screen_crown', 'referee_podium', 'referee_podium_shadow', 'door_reception_closed', 'door_living_closed', 'door_meeting_a_closed', 'door_meeting_b_closed', 'door_meeting_c_closed'];
   const hall = info.layer.filter((k) => k.includes('props/hall/') && !k.endsWith('front_wall_foreground') && !V2.some((v) => k.endsWith('/' + v)));
-  check('v2 の部品 8 枚（壇・影 2・スクリーンの枠・王冠・審判台・扉 2）を 1 枚ずつ', V2.every((v) => info.layer.filter((k) => k === 'asset:props/hall/' + v).length === 1), JSON.stringify(info.layer.filter((k) => V2.some((v) => k.endsWith('/' + v)))));
+  check('v2 の部品 8 枚（壇・影 2・スクリーンの枠・王冠・審判台・扉 2）と会議室の扉 3 枚を 1 枚ずつ', V2.every((v) => info.layer.filter((k) => k === 'asset:props/hall/' + v).length === 1), JSON.stringify(info.layer.filter((k) => V2.some((v) => k.endsWith('/' + v)))));
   // 手前の壁・柱・リビング側の扉の前景（2026-11-30 建物担当の納品）。1 枚だけ、人物より上・鉄格子より下
   check('手前の壁・柱の前景 1 枚（props/hall/front_wall_foreground）', info.layer.filter((k) => k === 'asset:props/hall/front_wall_foreground').length === 1, '');
   // 背景の絵は 1 種類だけ。同じ絵の切り出し 3 枚（監獄棟の門の梁と左右の柱の前景、maps.ts の fore）を足して 4 枚
   check('背景はゲームホールの絵 1 種類だけ（旧競技場の絵は描かない。門の梁・柱の前景は同じ絵の切り出し 3 枚）', bg.length === 4 && new Set(bg).size === 1 && bg[0] === 'asset:maps/1f/game_hall', JSON.stringify(bg));
-  check('ベンチの後ろと前、鉄格子の左右の扉の 4 枚だけ', hall.length === 4 && hall.includes('asset:props/hall/bench_rear') && hall.includes('asset:props/hall/bench_foreground') && hall.includes('asset:props/hall/gate_left_open') && hall.includes('asset:props/hall/gate_right_open'), JSON.stringify(hall));
+  // 待合 v1（2026-12-01）：肘掛け椅子 4 脚（後ろ・前・影）と鉢植え 2（絵と影）は別に数える
+  const lounge = hall.filter((k) => /lounge_chair_south_|plant_large_0|lounge_table|floor_lamp_|water_station|sign_stand/.test(k));
+  check('待合：肘掛け椅子 4 脚・鉢植え 2（16 枚）と、v2 の机 2・灯り 2・給水台・立て看板（16 枚）', lounge.length === 32, String(lounge.length));
+  check('ベンチの後ろと前、鉄格子の左右の扉の 4 枚だけ（待合のほか）', hall.length - lounge.length === 4 && hall.includes('asset:props/hall/bench_rear') && hall.includes('asset:props/hall/bench_foreground') && hall.includes('asset:props/hall/gate_left_open') && hall.includes('asset:props/hall/gate_right_open'), JSON.stringify(hall));
   check('旧競技場の家具（props/redesign/main_arena_*）と全体の絵（*_full）を描かない', !info.layer.some((k) => k.includes('main_arena_') || k.endsWith('_full')), '');
   await shot('01_enter_from_living');
   const cam = (x, y) => page.evaluate(([x, y]) => { window.__fc.G.camFocus = { x, y }; }, [x, y]);
@@ -92,8 +95,9 @@ const R = 'main_arena';
   check('スクリーン：調べる位置まで歩けて、上を向くとスクリーンを調べられる', p && p.x === sc.x && p.y === sc.y && a && a.kind === 'inspect' && a.id === 'arena_screen', JSON.stringify(p) + JSON.stringify(a));
   await shot('04_screen');
 
-  // 3. ベンチ：2 席に座って立つ。後ろの絵 < 人 < 前の絵
+  // 3. ベンチ 2 席と待合の肘掛け椅子 4 席（2026-12-01）：座って立つ。後ろの絵 < 人 < 前の絵
   for (const q of info.seats) {
+    const seatProp = info.props.find((x) => x.id === q.prop);
     const tx = Math.floor(q.a[0] / 64), ty = Math.floor(q.a[1] / 64);
     p = await walkTo(tx, ty, null);
     a = await act();
@@ -101,7 +105,7 @@ const R = 'main_arena';
     await page.evaluate(([R, id]) => { const { G, sim } = window.__fc; const seat = sim.furnitureOf(R).seats.find((x) => x.id === id); G.interact({ kind: 'sit', seat }); }, [R, q.id]);
     await page.waitForTimeout(600);
     const sp = await sprite('hero');
-    check(`ベンチ ${q.id}：着席の絵、腰が席の位置、後ろの絵 < 人 < 前の絵`, sp && sp.key.includes('sit') && Math.abs(sp.x - q.hip[0]) <= 1 && Math.abs(sp.y - q.hip[1]) <= 1 && sp.depth > info.bench.depth && sp.depth < info.bench.fg.depth, JSON.stringify(sp));
+    check(`ベンチ ${q.id}：着席の絵、腰が席の位置、後ろの絵 < 人 < 前の絵`, sp && sp.key.includes('sit') && Math.abs(sp.x - q.hip[0]) <= 1 && Math.abs(sp.y - q.hip[1]) <= 1 && sp.depth > seatProp.depth && sp.depth < seatProp.fg.depth, JSON.stringify(sp));
     await shot(`05_bench_${q.id}`);
     await page.evaluate(() => window.__fc.G.interact({ kind: 'stand' }));
     await page.waitForTimeout(400);
@@ -192,8 +196,8 @@ const R = 'main_arena';
   check('開いた門を通って、監獄棟の扉の前まで歩ける', p && p.x === 53 && p.y === 17, JSON.stringify(p));
   await shot('15_gate_passed');
 
-  // 扉 2 枚の開いた絵（2026-11-30 建物担当の追加 v3）：人が通った 0.65 秒だけ開き、そのあと閉じた絵に戻る
-  for (const [door, prop, cx, cy] of [['to_reception', 'door_reception', 3059 / 64, 300 / 64], ['to_living', 'door_living', 977 / 64, 1000 / 64]]) {
+  // 扉の開いた絵（受付室・リビング：2026-11-30 建物担当の追加 v3、会議室 A・B・C：12-01 個人用の依頼）：人が通った 0.65 秒だけ開き、そのあと閉じた絵に戻る
+  for (const [door, prop, cx, cy] of [['to_reception', 'door_reception', 3059 / 64, 300 / 64], ['to_living', 'door_living', 977 / 64, 1000 / 64], ['to_meeting_a', 'door_meeting_a', 400 / 64, 450 / 64], ['to_meeting_b', 'door_meeting_b', 3700 / 64, 430 / 64], ['to_meeting_c', 'door_meeting_c', 3700 / 64, 660 / 64]]) {
     await page.evaluate(([cx, cy]) => { window.__fc.G.camFocus = { x: cx, y: cy }; }, [cx, cy]);
     await page.waitForTimeout(500);
     await page.evaluate(([R, door]) => { const F = window.__fc.G.field; F.openDoor(window.__fc.rooms[R].doors.find((d) => d.id === door), 'hero'); }, [R, door]);

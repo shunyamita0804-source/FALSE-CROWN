@@ -37,6 +37,8 @@ export interface DoorDef {
   lock?: string;
   /** 矢印と名前の札の横の位置（ピクセル）。省略は接近点の中央。絵の開口部の中央とずれる時に使う */
   markX?: number;
+  /** 出入口の矢印の縦の位置（ピクセル。省略はマスから。個室廊下の手前の切れ目は、上枠の名札に重ねず縁の下の暗がりに出す） */
+  markY?: number;
   /** 名前の札を壁の名札（絵）に貼る位置 [x, y, depth]（ピクセル）。人より奥に描く。省略は扉の手前に浮かせる */
   plate?: [number, number, number];
 }
@@ -139,11 +141,11 @@ export const BEDROOM_OWNERS = [
   'npc_07_tachibana', 'npc_08_dojima', 'npc_09_asahina', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_12_kuze',
 ] as const;
 
-/** 生活棟廊下の個室扉の左のマス（0〜5 は上の壁、6〜11 は下の壁。個室廊下 v1 の扉の絵の中心に合わせた） */
-const BEDROOM_DOOR_X = [8, 12, 16, 20, 24, 28, 2, 5, 9, 21, 25, 28];
+/** 生活棟廊下の個室扉の左のマス（0〜5 は奥の壁の扉、6〜11 は手前の縁の切れ目。個室廊下 v2 の開口部の中心に合わせた。scripts/import-corridor-v2.py） */
+const BEDROOM_DOOR_X = [2, 5, 8, 21, 25, 28, 2, 6, 10, 20, 24, 28];
 /** 生活棟廊下の個室扉の名札（扉の上の真鍮の板）の中心と描く深さ（個室廊下 v1 の扉の絵から） */
-const BEDROOM_PLATE: [number, number, number][] = [560, 823, 1084, 1340, 1599, 1854].map((x) => [x, 108, 309] as [number, number, number])
-  .concat([191, 411, 627, 1412, 1637, 1861].map((x) => [x, 735, 925] as [number, number, number]));
+const BEDROOM_PLATE: [number, number, number][] = [160, 385, 608, 1439, 1664, 1888].map((x) => [x, 81, 331] as [number, number, number])
+  .concat([173, 425, 674, 1373, 1622, 1874].map((x) => [x, 708, 1101] as [number, number, number]));
 
 type RoomSrc = Omit<RoomDef, 'props' | 'ambient'> & { props?: PlacedProp[] };
 
@@ -290,7 +292,8 @@ function meetingRoom(id: 'meeting_a' | 'meeting_b' | 'meeting_c', name: string, 
   // 入口の接近点は壁の扉の前の床（横 18・1）。壁の中のマス（横 19・0）は歩けない（2026-11-29 建物全体の点検）
   const x = side === 'right' ? 18 : 1;
   return {
-    id, name, floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image, px: [1280, 720],
+    // 横長の画面の左右の続き（建物担当 v3、2026-12-01。中央 1280 は今の背景と同じ画素）
+    id, name, floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image, px: [1280, 720], side: { image: `${image}_wide`, margin: 200 },
     walk: [[1, 2, 18, 9]],
     block: [],
     doors: [D('to_hall', side, x, 5, 2, 'main_arena', hallDoor, 'open', 'ゲームホール')],
@@ -306,7 +309,7 @@ const MEETING_SRC: RoomSrc[] = [
   meetingRoom('meeting_c', '会議室 C', 'maps/1f/meeting_bc', 'left', 'to_meeting_c'),
   {
     // 受付室（ゲームホールの上の壁の先）。下の中央の入口。受付台の奥に受付係（world/reception.ts）。左に待機 3 枠、中央に受付位置、右から退出
-    id: 'reception', name: '受付室', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image: 'maps/1f/reception', px: [1280, 720],
+    id: 'reception', name: '受付室', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image: 'maps/1f/reception', px: [1280, 720], side: { image: 'maps/1f/reception_wide', margin: 200 },
     // 下の扉の枠は壁より上（y≈561）まで張り出している。接近点は枠の前の床（縦 8）、枠の前の縦 9 は歩けない（2026-11-29 建物全体の点検）
     walk: [[1, 2, 18, 9]],
     // 受付台の奥（コの字の内側、縦 4）は受付係の立つ所。家具の当たり判定を絵に合わせた後も、人は入れない（2026-11-30）
@@ -320,62 +323,69 @@ const MEETING_SRC: RoomSrc[] = [
 
 const ROOMS_SRC: RoomSrc[] = [
   {
-    id: 'living_hallway', name: '生活棟 廊下', floor: '3F', area: 'living', theme: 'living', w: 32, h: 18, image: 'maps/3f/living_hallway',
-    // 個室廊下 v1（建物担当、2026-11-30）。上の壁に 6 室、下の壁に 6 室、リビングへは下の中央の通路から。
-    // 扉・家具・照明・当たり判定は data/furniture.json の living_hallway。上の床 → 中央の通路 → 下の左右の床（下の 6 室）、通路の奥がリビング
-    walk: [[1,4,30,9],[13,10,18,17],[1,14,10,16],[21,14,30,16],[11,16,12,16],[19,16,20,16]],
-    // 左上の壁ぎわの机と植木は壁に付いているので、その奥（壁との間）には立てない（2026-11-30 夜の点検：人が机に埋まって見えた）
-    block: [[1,4,4,4]],
-    // 下の 6 室（307〜312）は、扉の絵が向いている下の床（左右の帯）から上へ入る（本人の実機の指摘 2026-11-30：上の床から壁を越えて入るのは不自然）。
-    // 名前の札は扉の上の真鍮の名札に貼る（人が札と扉の間に入らない）
-    doors: [...BEDROOM_OWNERS.map((o, i) => ({ ...D(`room${i}`, 'up', BEDROOM_DOOR_X[i], i < 6 ? 4 : 14, 2, `bedroom_${o}`, 'out', 'door', '個室'), plate: BEDROOM_PLATE[i] })),D('to_lounge','down',14,17,4,'dining','from_hall','open','リビング')],
+    id: 'living_hallway', name: '生活棟 廊下', floor: '3F', area: 'living', theme: 'living', w: 32, h: 12, image: 'maps/3f/living_hallway', belowHud: true,
+    // 個室廊下 v2（建物担当、2026-12-01、docs/corridor.md）。奥の壁に 301〜306（正面向きの扉、上へ入る）、
+    // 手前は高さのない薄い縁で、307〜312 は縁の切れ目（上枠＋マット、下へ入る）。リビングへは手前の真ん中の大きな切れ目。
+    // 扉・家具・当たり判定は data/furniture.json の living_hallway（scripts/import-corridor-v2.py）
+    walk: [[0,5,31,10]],
+    block: [],
+    // 名前の札は奥の扉の上の真鍮の板（人より奥）、手前の個室は上枠の板（人より手前）に貼る
+    doors: [...BEDROOM_OWNERS.map((o, i) => ({ ...D(`room${i}`, i < 6 ? 'up' : 'down', BEDROOM_DOOR_X[i], i < 6 ? 5 : 10, 2, `bedroom_${o}`, 'out', 'door', '個室'), plate: BEDROOM_PLATE[i], markX: BEDROOM_PLATE[i][0], ...(i < 6 ? {} : { markY: 742 }) })),D('to_lounge','down',14,10,4,'dining','from_hall','open','リビング')],
+    // 壁の照明 12 灯（点いた絵）と光のにじみ、名札の板、手前の切れ目のマット（床）と上枠（人より手前）、花台・植木の影
     decals: [
-      {image: 'props/corridor/wall_lamp_on', x: 59, y: 192, w: 28, h: 66, depth: 258},
-      {image: 'props/corridor/wall_lamp_glow', x: -12, y: 145, w: 170, h: 160, depth: 258.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 431, y: 132, w: 28, h: 66, depth: 198},
-      {image: 'props/corridor/wall_lamp_glow', x: 360, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 679, y: 132, w: 28, h: 66, depth: 198},
-      {image: 'props/corridor/wall_lamp_glow', x: 608, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 944, y: 132, w: 28, h: 66, depth: 198},
-      {image: 'props/corridor/wall_lamp_glow', x: 873, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1202, y: 132, w: 28, h: 66, depth: 198},
-      {image: 'props/corridor/wall_lamp_glow', x: 1131, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1459, y: 132, w: 28, h: 66, depth: 198},
-      {image: 'props/corridor/wall_lamp_glow', x: 1388, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1717, y: 132, w: 28, h: 66, depth: 198},
-      {image: 'props/corridor/wall_lamp_glow', x: 1646, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1958, y: 132, w: 28, h: 66, depth: 198},
-      {image: 'props/corridor/wall_lamp_glow', x: 1887, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 71, y: 763, w: 28, h: 66, depth: 829},
-      {image: 'props/corridor/wall_lamp_glow', x: 0, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 292, y: 763, w: 28, h: 66, depth: 829},
-      {image: 'props/corridor/wall_lamp_glow', x: 221, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 509, y: 763, w: 28, h: 66, depth: 829},
-      {image: 'props/corridor/wall_lamp_glow', x: 438, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 742, y: 776, w: 28, h: 66, depth: 842},
-      {image: 'props/corridor/wall_lamp_glow', x: 671, y: 729, w: 170, h: 160, depth: 842.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 813, y: 776, w: 28, h: 66, depth: 842},
-      {image: 'props/corridor/wall_lamp_glow', x: 742, y: 729, w: 170, h: 160, depth: 842.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1182, y: 776, w: 28, h: 66, depth: 842},
-      {image: 'props/corridor/wall_lamp_glow', x: 1111, y: 729, w: 170, h: 160, depth: 842.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1253, y: 776, w: 28, h: 66, depth: 842},
-      {image: 'props/corridor/wall_lamp_glow', x: 1182, y: 729, w: 170, h: 160, depth: 842.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1508, y: 763, w: 28, h: 66, depth: 829},
-      {image: 'props/corridor/wall_lamp_glow', x: 1437, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1734, y: 763, w: 28, h: 66, depth: 829},
-      {image: 'props/corridor/wall_lamp_glow', x: 1663, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1957, y: 763, w: 28, h: 66, depth: 829},
-      {image: 'props/corridor/wall_lamp_glow', x: 1886, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
-      {image: 'props/corridor/flower_table_shadow', x: 240, y: 501, w: 128, h: 24, depth: 0.9},
-      {image: 'props/corridor/console_table_shadow', x: 151, y: 350, w: 164, h: 20, depth: 0.9},
-      {image: 'props/corridor/potted_plant_shadow', x: 68, y: 376, w: 92, h: 23, depth: 0.9},
-      {image: 'props/corridor/potted_plant_shadow', x: 687, y: 1060, w: 92, h: 23, depth: 0.9},
-      {image: 'props/corridor/potted_plant_shadow', x: 1234, y: 1060, w: 92, h: 23, depth: 0.9},
-      {image: 'props/corridor/living_passage_frame', x: 704, y: 636, w: 642, h: 230, depth: 1100}
-
+      {image: 'props/corridor2/wall_lamp_on', x: 48, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: -23, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 246, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 175, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 274, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 203, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 475, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 404, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 502, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 431, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 738, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 667, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 1281, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 1210, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 1517, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 1446, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 1544, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 1473, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 1745, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 1674, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 1773, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 1702, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 1971, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 1900, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/nameplate_back', x: 112, y: 69, w: 96, h: 24, depth: 330.5},
+      {image: 'props/corridor2/nameplate_back', x: 337, y: 69, w: 96, h: 24, depth: 330.5},
+      {image: 'props/corridor2/nameplate_back', x: 560, y: 69, w: 96, h: 24, depth: 330.5},
+      {image: 'props/corridor2/nameplate_back', x: 1391, y: 69, w: 96, h: 24, depth: 330.5},
+      {image: 'props/corridor2/nameplate_back', x: 1616, y: 69, w: 96, h: 24, depth: 330.5},
+      {image: 'props/corridor2/nameplate_back', x: 1840, y: 69, w: 96, h: 24, depth: 330.5},
+      {image: 'props/corridor2/front_mat', x: 101, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 95, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 353, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 347, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 602, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 596, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 1301, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 1295, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 1550, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 1544, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 1802, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 1796, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/living_mat', x: 919, y: 640, w: 210, h: 56, depth: 0.95},
+      {image: 'props/corridor2/living_lintel', x: 904, y: 694, w: 240, h: 40, depth: 1100},
+      // 奥の壁の真ん中の額絵（建物担当 個室廊下 v3、正面向き）。飾り台・時計より奥
+      {image: 'props/corridor2/art_center', x: 924, y: 75, w: 200, h: 130, depth: 299},
+      {image: 'props/corridor2/flower_stand_shadow', x: 10, y: 425, w: 128, h: 24, depth: 0.9},
+      {image: 'props/corridor2/flower_stand_shadow', x: 1910, y: 425, w: 128, h: 24, depth: 0.9},
+      {image: 'props/corridor2/potted_plant_shadow', x: 14, y: 615, w: 92, h: 23, depth: 0.9},
+      {image: 'props/corridor2/potted_plant_shadow', x: 1942, y: 615, w: 92, h: 23, depth: 0.9},
     ],
-    inspects: [{id:'hall_plate',x:6,y:4,text:'各扉に参加者の名札が掛かっている。裏には部屋番号が刻まれている。',event:'nameplates'}],
-    spots: S([[11,6],[15,6],[19,7],[23,6]]),
+    inspects: [{id:'hall_plate',x:15,y:5,text:'各扉に参加者の名札が掛かっている。裏には部屋番号が刻まれている。',event:'nameplates'}],
+    spots: S([[12,7],[13,8],[18,8],[19,7]]),
   },
   {
     id: 'library', name: '図書室', floor: '3F', area: 'living', theme: 'living', w: 26, h: 18, image: 'maps/3f/library',
@@ -779,10 +789,10 @@ const ROOMS_SRC: RoomSrc[] = [
       D('to_living','down',13,13,4,'dining','to_arena','double','リビング'),
       // 受付室（上の壁の両開き扉）。受付室の完成素材（2026-11-29、docs/meeting.md）の下の入口と往復
       D('to_reception','up',46,6,4,'reception','to_hall','double','受付室'),
-      // 会議室 A（左の壁）・B（右の壁の上）・C（右の壁の下）。会議室の完成素材の入口と往復。作戦時間の相談は部屋の中で（world/meeting.ts）
-      D('to_meeting_a','left',2,5,4,'meeting_a','to_hall','open','会議室 A'),
-      D('to_meeting_b','right',61,5,3,'meeting_b','to_hall','open','会議室 B'),
-      D('to_meeting_c','right',61,9,3,'meeting_c','to_hall','open','会議室 C'),
+      // 会議室 A（左の壁）・B（右の壁の上）・C（右の壁の下）。会議室の完成素材の入口と往復。扉は通る時だけ開いた絵（12-01、furniture.json door_meeting_*）。作戦時間の相談は部屋の中で（world/meeting.ts）
+      D('to_meeting_a','left',2,5,4,'meeting_a','to_hall','door','会議室 A'),
+      D('to_meeting_b','right',61,5,3,'meeting_b','to_hall','door','会議室 B'),
+      D('to_meeting_c','right',61,9,3,'meeting_c','to_hall','door','会議室 C'),
       // 監獄棟へ（下の壁の右の鉄格子の門の先）。門が閉じている間は縦 16 がふさがる（world/hallgate.ts）。**仮**：監獄棟の中は今の共同牢の絵
       D('to_prison','down',51,17,5,'prison_cells','to_hall','iron','監獄棟'),
     ],
