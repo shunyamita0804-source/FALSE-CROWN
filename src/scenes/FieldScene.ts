@@ -1,5 +1,6 @@
-import { hideWorldScreen, screenShowing, syncWorldScreen } from '../ui/worldscreen';
+import { hideWorldScreen, screenShowing, syncWorldPanels, syncWorldScreen } from '../ui/worldscreen';
 import { ALLY_COLORS, knownAlliances } from '../core/relationview';
+import { allyIds } from '../core/bonds';
 import { Sound } from '../audio/audio';
 import { isPrivateRoom, plateOf, refreshHomes } from '../world/rooms';
 import { cellPlates, gateOpen, isCellRoom } from '../world/cells';
@@ -12,24 +13,25 @@ import { shortName } from '../core/state';
 import type { Actor, Dir } from '../core/types';
 import { ALL_IDS, HERO_PALETTES, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { fitCameraToReference, type LogicalView } from '../display/viewport';
-import { t } from '../i18n/i18n';
+import { getLang, t } from '../i18n/i18n';
 import { dataText } from '../i18n/data';
 import { Input } from '../input/InputState';
 import { anyModal } from '../ui/dom';
 import { ROOMS, isPendingLock, doorApproach, inspectsOf, inspectMark, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
 import { PROPS } from '../world/props';
 import { doorGlowRect } from '../world/doorglow';
-import { LAYER, indicatorOf, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
+import { LAYER, indicatorOf, isPrisonWcRoom, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
-import { furnitureOf, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
+import { furnitureOf, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
+import { CLOCK, clockMinutes } from '../core/clock';
 import { releaseSeat, seatTile } from '../world/seats';
 import { DIRS, actorsIn, collisionOf, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
 import { face4, keysVector, type Vec } from '../input/stick';
 import { WALK_LINGER_MS, walkFrame } from '../world/walk';
 import standAlign from '../data/stand_align.json';
 import { reviewIds } from '../dev/review';
-import { RECEPTION, receptionStatus, type ReceptionStatus } from '../world/reception';
+import { RECEPTION, deskSessionOn, receptionStatus } from '../world/reception';
 
 const STAND_ALIGN = standAlign as Record<string, Record<string, { x: number; y: number; k: number }>>;
 /** 確認用の素材（dev/review.ts）に替えた人物。STAND_ALIGN は旧の待機画像のための補正なので、替えた人には使わない */
@@ -45,6 +47,11 @@ const SIT_HIP_Y = 90;
 const FG_SPLIT_ABOVE_HIP = 30;
 /** 斜めの着席の絵（sit_diag.png）のコマ：右下・左下・右上・左上 */
 const SIT_DIAG: Partial<Record<Facing, number>> = { SE: 0, SW: 1, NE: 2, NW: 3 };
+/** 斜めに 1 マス進む時の walk_diag@2x / stand_diag@2x の行（コマ）。右下・左下・右上・左上 */
+function diagRow(dx: number, dy: number): number | undefined {
+  if (!dx || !dy) return undefined;
+  return dy > 0 ? (dx > 0 ? 0 : 1) : dx > 0 ? 2 : 3;
+}
 const SEAT_DIR: Record<Facing, Dir> = { N: 'up', S: 'down', E: 'right', W: 'left', NE: 'right', SE: 'right', NW: 'left', SW: 'left' };
 /** 座っている人の名前の札・吹き出しの高さの基準（腰から上へ、セル内の px） */
 const SEAT_HIP_Y = 82;
@@ -64,12 +71,19 @@ interface ActorView {
   ally?: Phaser.GameObjects.Arc;
   /** 同盟の色の丸の正式素材（UI 第4便 alliance_dot_N）。届いていれば円の代わりに出す */
   allyImg?: Phaser.GameObjects.Image;
+  /** 名前の札の下地（UI 第5便 person_name_normal / ally。9-slice） */
+  plate?: Phaser.GameObjects.NineSlice;
+  /** 「…」の吹き出しの正式素材（UI 第5便 v2 conversation_bubble_light）。文字の吹き出しの代わりに出す */
+  bubbleImg?: Phaser.GameObjects.Image;
   /** 歩き始めてから進んだ距離（px）。歩行のコマ送りに使う */
   dist: number;
   /** 止まってからの経過時間（ms） */
   idle: number;
   lastX: number;
   lastY: number;
+  /** 斜めに歩いた向き（walk_diag の行：右下 0・左下 1・右上 2・左上 3）と、その時の向き。向きが変わるまで斜めの待機で止まる */
+  diag?: number;
+  diagDir?: Dir;
 }
 
 export type Target = { kind: 'npc'; id: CharId } | { kind: 'inspect'; ins: InspectDef } | { kind: 'door'; door: DoorDef } | { kind: 'sit'; seat: Seat } | { kind: 'stand' } | { kind: 'bed' } | { kind: 'leave' } | null;
@@ -91,11 +105,13 @@ export class FieldScene extends Phaser.Scene {
   private loading = new Set<string>();
   private actors = new Map<CharId, ActorView>();
   private lastFrameAt = 0;
-  private marks: (Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Graphics)[] = [];
+  private marks: (Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Graphics | Phaser.GameObjects.NineSlice)[] = [];
+  /** 調べる印（UI 第5便 inspect_marker）。近づいて行動ボタンの対象になると光る絵に替える */
+  private inspectMarks = new Map<string, Phaser.GameObjects.Image>();
   /** リビングのモニターの文字（仮表示） */
   private monitorText: Phaser.GameObjects.Text | null = null;
   /** 受付室の大画面と営業状態の表示（背景の暗い無地の面に重ねる文字） */
-  private receptionView: { screen: Phaser.GameObjects.Text; status: Phaser.GameObjects.Text; last: ReceptionStatus | '' } | null = null;
+  private receptionView: { screen: Phaser.GameObjects.Text; status: Phaser.GameObjects.Text; last: string } | null = null;
   /** 館内スクリーンの画面の範囲（ワールドの px）。中身は ui/worldscreen.ts の DOM の板 */
   private screenBoard: { x: number; y: number; w: number; h: number } | null = null;
   /** 館内スクリーンを見せるため、カメラを主人公より上へ寄せている量（ワールドの px。なめらかに変える） */
@@ -373,16 +389,18 @@ export class FieldScene extends Phaser.Scene {
     this.roomObjects = [];
     this.hallGate = null;
     this.cellDoors = [];
+    this.mealProps = [];
     this.toiletView = [];
     this.shelf = null;
     for (const m of this.marks) m.destroy();
     this.marks = [];
+    this.inspectMarks.clear();
     for (const fx of this.doorFx.values()) { this.tweens.killTweensOf(fx.img); fx.img.destroy(); }
     this.doorFx.clear();
     for (const k of this.roomTextures) if (this.textures.exists(k)) this.textures.remove(k);
     this.roomTextures = [];
     for (const v of this.actors.values()) {
-      v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy();
+      v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.plate?.destroy(); v.bubbleImg?.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy(); v.allyImg?.destroy();
     }
     this.actors.clear();
   }
@@ -408,7 +426,7 @@ export class FieldScene extends Phaser.Scene {
     if (!f) return [];
     const gate = f.gate ? [f.gate.open.left, f.gate.open.right, f.gate.closed.left, f.gate.closed.right, f.gate.source.left, f.gate.source.right] : [];
     const shelf = f.shelf ? [f.shelf.passage, f.shelf.frame, f.shelf.moving] : [];
-    return [...f.props.flatMap((p) => [p.img, p.fg?.img, p.door?.open, p.door?.closed, ...(p.door?.frames ?? []), ...(p.door?.shadow?.frames ?? [])]), ...gate, ...shelf].filter((x): x is string => !!x).map((x) => `asset:${x}`);
+    return [...f.props.flatMap((p) => [p.img, ...Object.values(p.meal ?? {}), p.fg?.img, p.door?.open, p.door?.closed, ...(p.door?.frames ?? []), ...(p.door?.shadow?.frames ?? [])]), ...gate, ...shelf].filter((x): x is string => !!x).map((x) => `asset:${x}`);
   }
 
   /**
@@ -424,6 +442,7 @@ export class FieldScene extends Phaser.Scene {
     const put = (key: string, p: FurnitureProp, depth: number) => {
       const img = this.add.image(p.x, p.y, `asset:${key}`).setOrigin(0).setDisplaySize(p.w, p.h).setDepth(depth);
       if (p.blend === 'add') img.setBlendMode(Phaser.BlendModes.ADD);
+      if (p.pulse) this.tweens.add({ targets: img, alpha: 0.35, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.roomObjects.push(img);
       return img;
     };
@@ -457,7 +476,11 @@ export class FieldScene extends Phaser.Scene {
         put(p.fg.img, p, p.fg.depth).setCrop(0, cut, tex.width, tex.height - cut);
         continue;
       }
-      put(p.img, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth);
+      if (p.meal) {
+        // 食事の時間で絵を替える家具（リビングの食卓・配膳台）：いまの時刻の版で置き、updateMealArt が時刻に合わせて替える
+        const key = mealImage(p, this.mealNow());
+        this.mealProps.push({ prop: p, img: put(key, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth), key });
+      } else put(p.img, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth);
       if (p.fg) put(p.fg.img, p, p.fg.depth);
     }
     // 受付係など、動かない係員（受付台の rear と foreground の間＝depth に立つ。待機の絵の正面 1 コマ。絵は加工しない）
@@ -488,6 +511,23 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /** 食事の時間で絵を替える家具（部屋を描き直すと空にする） */
+  private mealProps: { prop: FurnitureProp; img: Phaser.GameObjects.Image; key: string }[] = [];
+
+  private mealNow() { return G.state ? mealArt(clockMinutes(G.state), CLOCK) : null; }
+
+  /** 食卓・配膳台の絵を、いまの時刻の食事の版に合わせる（朝食・夕食・食べ終わった皿・ふだん） */
+  private updateMealArt(): void {
+    if (!this.mealProps.length) return;
+    const art = this.mealNow();
+    for (const m of this.mealProps) {
+      const key = mealImage(m.prop, art);
+      if (key === m.key || !this.textures.exists(`asset:${key}`)) continue;
+      m.key = key;
+      m.img.setTexture(`asset:${key}`).setDisplaySize(m.prop.w, m.prop.h);
+    }
+  }
+
   /** 隠し本棚の可動棚を、いまの開き具合の位置へ（マップの上の端より上は切って描かない） */
   private updateShelf(): void {
     const f = furnitureOf(this.roomId);
@@ -506,15 +546,39 @@ export class FieldScene extends Phaser.Scene {
     sh.img.setCrop(0, cut, tex.width, tex.height - cut);
   }
 
+  /** 照明を消した背景（maps.ts の lightsOff）。null は消す絵の無い部屋 */
+  private lightsOffImg: Phaser.GameObjects.Image | null = null;
+
+  /** その部屋の照明を、いま消すか（受付室：受付が休止中の間） */
+  private lightsOffNow(roomId: string): boolean {
+    if (!G.state) return false;
+    if (roomId === 'reception') return receptionStatus(G.state) === 'closed';
+    return false;
+  }
+
+  /** 照明の点け消し：変わった時に 0.4 秒かけて消した背景を出し入れする */
+  private updateLights(): void {
+    const img = this.lightsOffImg;
+    if (!img || !img.active) return;
+    const want = this.lightsOffNow(this.roomId) ? 1 : 0;
+    if (img.getData('want') === want) return;
+    img.setData('want', want);
+    this.tweens.killTweensOf(img);
+    this.tweens.add({ targets: img, alpha: want, duration: 400, ease: 'Sine.easeInOut' });
+  }
+
   /** 受付室の表示：営業中／対応中／休止中（world/reception.ts の receptionStatus と同じ） */
   private updateReceptionView(): void {
     const v = this.receptionView;
     if (!v || !G.state) return;
     const st = receptionStatus(G.state);
-    if (st === v.last) return;
-    v.last = st;
+    // 競技の会場の時間は「管理人の窓口」（core/desk.ts）
+    const desk = deskSessionOn();
+    const key = `${st}${desk ? ':desk' : ''}`;
+    if (key === v.last) return;
+    v.last = key;
     v.status.setText(t(`rcp.status.${st}`)).setColor(st === 'open' ? '#9fe0b0' : st === 'busy' ? '#f1d88a' : '#8f96ad');
-    v.screen.setText(t(`rcp.screen.${st}`)).setColor(st === 'closed' ? '#6f7fa8' : '#cfe2ff');
+    v.screen.setText(t(desk ? 'rcp.screen.desk' : `rcp.screen.${st}`)).setColor(st === 'closed' ? '#6f7fa8' : '#cfe2ff');
   }
 
   /** 格子の扉の 1 コマの時間（ms）。7 枚（0〜90 度）で約 0.5 秒 */
@@ -600,7 +664,7 @@ export class FieldScene extends Phaser.Scene {
       // 正式背景（家具込みの一枚絵）。画像は加工せず等倍の縦横比で表示し、衝突・扉・調査地点はデータ側で持つ
       const key = `asset:${room.image}`;
       const ovKey = room.overlay && s.flags[room.overlay.flag] ? `asset:${room.overlay.image}` : null;
-      const need = [key, ovKey, room.side ? `asset:${room.side.image}` : null].filter((k): k is string => !!k && !this.textures.exists(k));
+      const need = [key, ovKey, room.side ? `asset:${room.side.image}` : null, room.lightsOff ? `asset:${room.lightsOff}` : null].filter((k): k is string => !!k && !this.textures.exists(k));
       if (need.length) {
         this.requestAssets(need);
         this.cameras.main.setBackgroundColor('#05060c');
@@ -618,6 +682,12 @@ export class FieldScene extends Phaser.Scene {
             const sw = (W + 2 * m) * 1.2;
             this.roomObjects.push(this.add.image(W / 2 - sw / 2, 0, sk).setOrigin(0).setDisplaySize(sw, H).setDepth(-0.2));
           }
+        }
+        // 照明を消した背景：背景のすぐ上に重ね、消している間だけ見せる（updateLights）
+        this.lightsOffImg = null;
+        if (room.lightsOff && this.textures.exists(`asset:${room.lightsOff}`)) {
+          this.lightsOffImg = this.add.image(0, 0, `asset:${room.lightsOff}`).setOrigin(0).setDisplaySize(W, H).setDepth(0.05).setAlpha(this.lightsOffNow(room.id) ? 1 : 0);
+          this.roomObjects.push(this.lightsOffImg);
         }
         if (ovKey && this.textures.exists(ovKey)) this.roomObjects.push(this.add.image(0, 0, ovKey).setOrigin(0).setDisplaySize(W, H).setDepth(0.6));
         // 前景：手前の梁・柱など、人物がその奥へ入る所を、同じ背景の同じ位置から切り出して人物の上に重ねる（maps.ts の fore）。
@@ -662,13 +732,21 @@ export class FieldScene extends Phaser.Scene {
       if (d.lock && !s.flags[d.lock] && !pending) continue;
       const v = DIRS[d.dir];
       const cx = (d.markX !== undefined ? d.markX / TILE : d.tiles.reduce((a, t) => a + t.x, 0) / d.tiles.length + 0.5) + v.dx * 0.55;
-      const cy = d.tiles.reduce((a, t) => a + t.y, 0) / d.tiles.length + 0.5 + v.dy * 0.55;
-      if (!pending) {
+      const cy = d.markY !== undefined ? d.markY / TILE : d.tiles.reduce((a, t) => a + t.y, 0) / d.tiles.length + 0.5 + v.dy * 0.55;
+      const exitArrow = `fld:exit_arrow_${({ up: 'north', right: 'east', down: 'south', left: 'west' } as const)[d.dir]}`;
+      if (!pending && this.textures.exists(exitArrow)) {
+        // UI 第5便の出口の矢印（向きごとの絵。回さない）
+        const m = this.add.image(cx * TILE, cy * TILE, exitArrow).setDisplaySize(30, 30).setDepth(8590).setAlpha(0.95);
+        this.tweens.add({ targets: m, alpha: 0.5, x: m.x + v.dx * 6, y: m.y + v.dy * 6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.marks.push(m);
+      } else if (!pending) {
         const m = this.add.image(cx * TILE, cy * TILE, 'arrow').setDisplaySize(34, 34).setDepth(8590).setAlpha(0.75)
           .setAngle({ up: 0, right: 90, down: 180, left: 270 }[d.dir]);
         this.tweens.add({ targets: m, alpha: 0.3, x: m.x + v.dx * 6, y: m.y + v.dy * 6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         this.marks.push(m);
       }
+      // 絵の案内板に行き先が書いてある出入口（日本語）は、名前の札を重ねない
+      if (!pending && (d.noPlate || (d.signArt && getLang() === 'ja'))) continue;
       // 行き先の名前を出入口に表示する（他の参加者の個室は持ち主の名前）
       // 個室の扉：部屋番号と持ち主の名前を、扉の脇にプログラムで表示する（背景画像には書き込まない）
       const plate = plateOf(s, d.to);
@@ -679,11 +757,16 @@ export class FieldScene extends Phaser.Scene {
       const ly = cy * TILE + (d.dir === 'up' ? -34 : d.dir === 'down' ? 30 : 0);
       const color = closed ? '#8f96ad' : plate?.owner === 'hero' ? '#f1d88a' : '#f3ead2';
       // 壁の名札に貼る扉（maps.ts の plate）：絵の真鍮の板の上に、人より奥の深さで描く
+      // UI 第5便：個室の扉は扉の名札（自分の部屋・空室・それ以外の 3 種）、ほかの出入口は出口の札。絵が無ければ前の黒い箱
+      const plateKey = plate ? `door_name_${plate.owner === 'hero' ? 'self' : closed ? 'vacant' : 'away'}` : 'exit_sign';
+      const art = this.textures.exists(`fld:${plateKey}`);
       const lab = d.plate
-        ? this.add.text(d.plate[0], d.plate[1], name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '14px', color, backgroundColor: 'rgba(22,14,6,0.88)', padding: { x: 6, y: 2 } })
+        ? this.add.text(d.plate[0], d.plate[1], name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '14px', color, ...(art ? { padding: { x: 14, y: 2 } } : { backgroundColor: 'rgba(22,14,6,0.88)', padding: { x: 6, y: 2 } }) })
           .setOrigin(0.5, 0.5).setDepth(d.plate[2]).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2))
-        : this.add.text(lx, ly, name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '17px', color, backgroundColor: 'rgba(8,12,28,0.78)', padding: { x: 7, y: 3 } })
+        : this.add.text(lx, ly, name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: plate ? '15px' : '17px', color, ...(art ? { padding: { x: plate ? 14 : 18, y: 3 } } : { backgroundColor: 'rgba(8,12,28,0.78)', padding: { x: 7, y: 3 } }) })
           .setOrigin(d.dir === 'left' ? 0 : d.dir === 'right' ? 1 : 0.5, 0.5).setDepth(8592).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
+      const back = art ? this.fieldPlate(lab, plateKey) : null;
+      if (back) this.marks.push(back);
       this.marks.push(lab);
     }
     // 監獄棟の房：番号と持ち主の名前を、格子の前にプログラムで表示する
@@ -692,8 +775,12 @@ export class FieldScene extends Phaser.Scene {
       // 上の列の房は、廊下より上（房の中の立つ位置が、外の立つ位置より上）。名札は格子の高さに出す
       const upper = c.y > (furnitureOf(room.id)?.cells.find((x) => x.id === c.cell)?.inside[1] ?? 0);
       const [lx, ly] = c.label ?? [c.x, c.y + (upper ? -56 : 48)];
-      const lab = this.add.text(lx, ly, name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '15px', color: !c.owner ? '#8f96ad' : c.owner === 'hero' ? '#f1d88a' : '#f3ead2', backgroundColor: 'rgba(8,12,28,0.78)', padding: { x: 6, y: 2 } })
+      const plateKey = `door_name_${c.owner === 'hero' ? 'self' : !c.owner ? 'vacant' : 'away'}`;
+      const art = this.textures.exists(`fld:${plateKey}`);
+      const lab = this.add.text(lx, ly, name, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '15px', color: !c.owner ? '#8f96ad' : c.owner === 'hero' ? '#f1d88a' : '#f3ead2', ...(art ? { padding: { x: 14, y: 3 } } : { backgroundColor: 'rgba(8,12,28,0.78)', padding: { x: 6, y: 2 } }) })
         .setOrigin(0.5, 0.5).setDepth(8592).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
+      const back = art ? this.fieldPlate(lab, plateKey) : null;
+      if (back) this.marks.push(back);
       this.marks.push(lab);
     }
     // リビングのスクリーン（背景に描かれた 910×233 の暗い画面。furniture.json の board）。監獄マッチの間だけ「速報 中継中」を映す。
@@ -749,6 +836,14 @@ export class FieldScene extends Phaser.Scene {
     for (const ins of inspectsOf(room, s.flags)) {
       if (ins.glow) continue;
       const [mx, my] = inspectMark(room, ins);
+      if (this.textures.exists('fld:inspect_marker_normal')) {
+        // UI 第5便の調べる印（▽）。ゆっくり上下させ、近づくと光る絵（inspect_marker_near）に替える
+        const m = this.add.image(mx, my, 'fld:inspect_marker_normal').setDisplaySize(28, 28).setDepth(8600).setAlpha(0.95);
+        this.tweens.add({ targets: m, y: my - 5, alpha: 0.7, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.inspectMarks.set(ins.id, m);
+        this.marks.push(m);
+        continue;
+      }
       const m = this.add.image(mx, my, 'mark').setDisplaySize(30, 30).setDepth(8600).setAlpha(0.8).setBlendMode(Phaser.BlendModes.ADD);
       this.tweens.add({ targets: m, alpha: 0.25, scale: m.scale * 0.7, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.marks.push(m);
@@ -869,7 +964,8 @@ export class FieldScene extends Phaser.Scene {
       v.leaf?.setVisible(moving);
       v.open.setVisible(open && !moving);
       v.closed.setVisible(!open && !moving);
-      v.vacant.setVisible(!locked);
+      // 監獄棟の水回りは「空き」の印を出さず、施錠中だけ表示する（2026-12-01 本人の指摘「チェックマークは仮の UI」）
+      v.vacant.setVisible(!locked && !isPrisonWcRoom(this.roomId));
       v.occupied.setVisible(locked);
     }
   }
@@ -881,7 +977,9 @@ export class FieldScene extends Phaser.Scene {
     const sprite = this.add.sprite(0, 0, key, 0).setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H).setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE);
     const name = a.id === 'hero' ? '' : NPC_BY_ID[a.id as NpcId].short;
     const style = { fontFamily: '"Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif', fontSize: '15px', color: '#f2ecdc', stroke: '#05060c', strokeThickness: 4 };
-    const label = this.add.text(0, 0, name, style).setOrigin(0.5, 1);
+    // UI 第5便の名前の札（person_name）があれば、文字の縁取りを細くして札の上に載せる（札は syncNamePlates で文字に合わせる）
+    const plated = this.textures.exists('fld:person_name_normal');
+    const label = this.add.text(0, 0, name, plated ? { ...style, strokeThickness: 2, padding: { x: 12, y: 3 } } : style).setOrigin(0.5, 1);
     // 頭の上の吹き出し（「…」など）。困りごと・話し込みに気づきやすいよう、明るい地の吹き出しにする（2026-11-30 本人の案）
     const bubble = this.add.text(0, 0, '', { ...style, fontSize: '24px', fontStyle: 'bold', color: '#3a2a10', strokeThickness: 0, backgroundColor: '#fff6df', padding: { left: 10, right: 10, top: 0, bottom: 4 } }).setOrigin(0.5, 1).setVisible(false);
     const v: ActorView = { id: a.id, shadow, sprite, label, bubble, dist: 0, idle: 1e9, lastX: NaN, lastY: NaN };
@@ -975,7 +1073,30 @@ export class FieldScene extends Phaser.Scene {
       const standKey = `stand:${folder}`;
       const walkKey = `char:${folder}`;
       const row = DIR_ROW[pose ? pose.dir : a.pos.dir];
-      if (!walking && this.textures.exists(standKey)) {
+      // 斜めの歩き・待機の絵（walk_diag@2x・stand_diag@2x）がある人：斜めに 1 マス進む間は斜めの歩き、
+      // 止まった後も向きが変わるまでは斜めの待機。縦横に進んだ・向きを変えた（話しかけられた等）ら普通の絵に戻す
+      const dWalkKey = `chard:${folder}`;
+      if (!pose && a.step && this.textures.exists(dWalkKey)) {
+        const d = diagRow(a.step.x - a.pos.x, a.step.y - a.pos.y);
+        v.diag = d;
+        v.diagDir = d === undefined ? undefined : a.pos.dir;
+      }
+      // 縦横だけに押している（壁で進めない時も含む）なら、斜めの待機をやめてその向きの絵にする
+      const iv = a.intentV;
+      const straightPush = !!iv && !(Math.abs(iv.x) > 0.38 && Math.abs(iv.y) > 0.38);
+      if (v.diag !== undefined && (pose || v.diagDir !== a.pos.dir || a.seat || (straightPush && !a.step))) v.diag = undefined;
+      const dStandKey = `standd:${folder}`;
+      if (v.diag !== undefined && walking && this.textures.exists(dWalkKey)) {
+        if (v.sprite.texture.key !== dWalkKey) v.sprite.setTexture(dWalkKey);
+        v.sprite.setFrame(v.diag * 4 + walkFrame(v.dist));
+        v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
+        v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE);
+      } else if (v.diag !== undefined && !walking && this.textures.exists(dStandKey)) {
+        if (v.sprite.texture.key !== dStandKey) v.sprite.setTexture(dStandKey);
+        v.sprite.setFrame(v.diag);
+        v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
+        v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE);
+      } else if (!walking && this.textures.exists(standKey)) {
         if (v.sprite.texture.key !== standKey) v.sprite.setTexture(standKey);
         v.sprite.setFrame(row);
         // 待機画像は歩行画像と基準位置（頭部の中心、足元）や大きさが少し違うものがある。
@@ -1004,13 +1125,16 @@ export class FieldScene extends Phaser.Scene {
     }
     for (const [id, v] of this.actors) {
       if (!here.has(id)) {
-        v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy();
+        v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.plate?.destroy(); v.bubbleImg?.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy(); v.allyImg?.destroy();
         this.actors.delete(id);
       }
     }
     this.spreadLabels();
     this.placeCompanionMarks();
     this.placeAllyMarks();
+    this.syncNamePlates();
+    this.syncInspectMarks();
+    this.syncBubbleArt();
     void snap;
   }
 
@@ -1063,6 +1187,62 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * 文字の札の下地（UI 第5便の 9-slice）。絵は表示の 2 倍なので、2 倍の大きさで作って 0.5 倍で出す。
+   * 高さは札ごとに決まった値（名前 26・扉 24・出口 30）、横は文字（余白込み）に合わせて伸ばす。
+   */
+  private fieldPlate(txt: Phaser.GameObjects.Text, key: string, ns?: Phaser.GameObjects.NineSlice): Phaser.GameObjects.NineSlice | null {
+    const tex = `fld:${key}`;
+    if (!this.textures.exists(tex)) return null;
+    const [side, cap, hgt] = key.startsWith('person') ? [24, 8, 26] : key.startsWith('door') ? [18, 7, 24] : [18, 9, 30];
+    const b = txt.getBounds();
+    const w = Math.round(Math.max(b.width, side * 2 + 8));
+    if (!ns || ns.texture.key !== tex) {
+      ns?.destroy();
+      ns = this.add.nineslice(0, 0, tex, undefined, w * 2, hgt * 2, side * 2, side * 2, cap * 2, cap * 2).setScale(0.5);
+    } else if (Math.abs(ns.width - w * 2) > 0.5) ns.setSize(w * 2, hgt * 2);
+    return ns.setPosition(b.centerX, b.centerY).setDepth(txt.depth - 0.01).setVisible(txt.visible && !!txt.text);
+  }
+
+  /** 人の名前の札の下地を、名札の文字の位置に合わせる（同じ同盟の仲間は金の縁の札） */
+  private syncNamePlates(): void {
+    const s = G.state;
+    if (!s || !this.textures.exists('fld:person_name_normal')) return;
+    const mine = new Set<CharId>(allyIds(s, 'hero'));
+    for (const v of this.actors.values()) {
+      if (!v.label.text || !v.label.visible) { v.plate?.setVisible(false); continue; }
+      const ally = mine.has(v.id);
+      const key = ally && this.textures.exists('fld:person_name_ally') ? 'person_name_ally' : 'person_name_normal';
+      // 仲間の札は左端に印があるので、文字を少し右へ寄せる
+      const padL = key === 'person_name_ally' ? 26 : 12;
+      if (v.label.padding.left !== padL) v.label.setPadding(padL, 3, 12, 3);
+      v.plate = this.fieldPlate(v.label, key, v.plate) ?? undefined;
+    }
+  }
+
+  /** 「…」の吹き出しは正式の絵（明るい地に濃い点、表示 44×36）で出す。ほかの文字（！や 🍽）は今までの文字の吹き出し */
+  private syncBubbleArt(): void {
+    const tex = 'fld:conversation_bubble_light';
+    if (!this.textures.exists(tex)) return;
+    for (const v of this.actors.values()) {
+      const dots = v.bubble.visible && v.bubble.text === '…';
+      v.bubble.setAlpha(dots ? 0 : 1);
+      if (!dots) { v.bubbleImg?.setVisible(false); continue; }
+      v.bubbleImg ??= this.add.image(0, 0, tex).setOrigin(0.5, 1).setDisplaySize(44, 36);
+      v.bubbleImg.setPosition(v.bubble.x, v.bubble.y + 4).setDepth(v.bubble.depth).setVisible(true);
+    }
+  }
+
+  /** 調べる印：行動ボタンの対象になっている所だけ光る絵にする */
+  private syncInspectMarks(): void {
+    if (!this.inspectMarks.size) return;
+    const near = this.target?.kind === 'inspect' ? this.target.ins.id : null;
+    for (const [id, m] of this.inspectMarks) {
+      const key = id === near && this.textures.exists('fld:inspect_marker_near') ? 'fld:inspect_marker_near' : 'fld:inspect_marker_normal';
+      if (m.texture.key !== key) m.setTexture(key).setDisplaySize(28, 28);
+    }
+  }
+
   /** 確認用：同盟の色の印の状態 */
   allyMarkFor(id: string): { visible: boolean; color: number } | null {
     const a = this.actors.get(id as CharId);
@@ -1107,6 +1287,14 @@ export class FieldScene extends Phaser.Scene {
 
   /** 館内スクリーンの DOM の板を、背景の画面の位置に合わせる（カメラの後で呼ぶ。映す物が無ければ Phaser の文字を出す） */
   private syncScreen(): void {
+    // 机の上の板（模型卓など。ui/worldscreen.ts の setWorldPanel）
+    {
+      const wv = this.cameras.main.worldView;
+      const cr = this.game.canvas.getBoundingClientRect();
+      const kx = cr.width / (wv.width || 1);
+      const ky = cr.height / (wv.height || 1);
+      syncWorldPanels(this.roomId, G.fieldVisible && this.roomId ? (x, y) => [cr.left + (x - wv.x) * kx, cr.top + (y - wv.y) * ky] : null);
+    }
     const b = G.fieldVisible && this.roomId ? this.screenBoard : null;
     if (!b) { syncWorldScreen(this.roomId, null, { w: 1, h: 1 }); return; }
     const wv = this.cameras.main.worldView;
@@ -1316,6 +1504,7 @@ export class FieldScene extends Phaser.Scene {
     this.updateToiletView();
     this.updateHallGate();
     this.updateCellDoors();
+    this.updateMealArt();
     this.updateShelf();
     if (this.monitorText) {
       const st = G.state;
@@ -1323,6 +1512,7 @@ export class FieldScene extends Phaser.Scene {
       const want = live ? t('bc.screenLive') : t('bc.screenIdle');
       if (this.monitorText.text !== want) this.monitorText.setText(want).setColor(live ? '#ffe9a8' : '#6f7fa8');
     }
+    this.updateLights();
     this.updateReceptionView();
     this.target = control ? this.findTarget() : canLeave ? { kind: 'leave' } : null;
     // カメラは主人公に遅れなく付ける（遅れて追う方式は、主人公と背景の動きがずれてガタついて見えるため使わない）

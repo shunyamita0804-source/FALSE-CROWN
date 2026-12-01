@@ -26,7 +26,7 @@ const PLAN: Record<Floor, PlanRoom[]> = {
     { id: 'talk_room', at: [8, 0, 2, 1] },
     { id: 'study', at: [10, 0, 2, 1] },
     { id: 'game_room', at: [8, 1, 4, 1] },
-    { id: 'entrance', at: [8, 2, 4, 1], kind: 'pending' },
+    { id: 'entrance_side', at: [8, 2, 4, 1] },
     { id: 'toilet_vestibule', at: [3, 3, 2, 1] },
     { id: 'toilet_male', at: [3, 4, 1, 1] },
     { id: 'toilet_female', at: [4, 4, 1, 1] },

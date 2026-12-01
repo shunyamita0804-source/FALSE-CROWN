@@ -21,6 +21,13 @@ export type DoorDir = 'up' | 'down' | 'left' | 'right';
 export type Area = 'living' | 'common' | 'ground' | 'prison' | 'secret';
 export type Rect = [number, number, number, number];
 
+/** トイレ前室・シャワー前室に共通の家具：男女の扉の間の奥の壁の 2 人掛けの長椅子と、男女の扉の前の足ふきマット（個人用 2、2026-12-01） */
+const VESTIBULE_COMMON = [
+  { image: 'props/lifeprops/bench_2seat', x: 562, y: 256, w: 156, h: 116, depth: 372 },
+  { image: 'props/lifeprops/doormat', x: 388, y: 330, w: 120, h: 47, depth: 1, underlay: true as const },
+  { image: 'props/lifeprops/doormat', x: 772, y: 330, w: 120, h: 47, depth: 1, underlay: true as const },
+];
+
 export interface DoorDef {
   id: string;
   dir: DoorDir;
@@ -38,8 +45,14 @@ export interface DoorDef {
   lock?: string;
   /** 矢印と名前の札の横の位置（ピクセル）。省略は接近点の中央。絵の開口部の中央とずれる時に使う */
   markX?: number;
+  /** 出入口の矢印の縦の位置（ピクセル。省略はマスから。個室廊下の手前の切れ目は、上枠の名札に重ねず縁の下の暗がりに出す） */
+  markY?: number;
   /** 名前の札を壁の名札（絵）に貼る位置 [x, y, depth]（ピクセル）。人より奥に描く。省略は扉の手前に浮かせる */
   plate?: [number, number, number];
+  /** 絵の案内板に行き先が日本語で書いてある出入口。日本語の時は名前の札を重ねない（監獄の出口の鉄格子、2026-12-01 本人の指摘「名札が二重」） */
+  signArt?: boolean;
+  /** 横の案内板にゲームが行き先を書く出入口（どの言語でも）。名前の札を重ねない */
+  noPlate?: boolean;
 }
 
 export interface PlacedProp {
@@ -85,6 +98,8 @@ export interface RoomDef {
   image: string;
   /** 解錠差分オーバーレイ */
   overlay?: { image: string; flag: string };
+  /** 照明を消した背景（背景と同じ大きさ。照明の器具とにじみだけが違う。個人用 3、2026-12-01）。いつ消すかは FieldScene の lightsOffNow */
+  lightsOff?: string;
   /** 背景の上に原寸で置く小さな絵（トイレ前室の案内板など。当たり判定なし。x, y は左上のピクセル） */
   decals?: { image: string; x: number; y: number; w: number; h: number; depth: number; underlay?: true; blend?: 'add' }[];
   /** 案内板の文字（板の中心。文字は rooms の訳を通す。監獄棟の水回りの無地の板） */
@@ -138,11 +153,11 @@ const S = (pts: number[][]) => pts.map(([x, y]) => ({ x, y }));
 /** 個室の部屋 ID に付いている名前（昔の持ち主。場所の名前として残す。いまの持ち主は world/rooms.ts の割り当て） */
 export const BEDROOM_OWNERS = ROOM_SLOTS;
 
-/** 生活棟廊下の個室扉の左のマス（0〜5 は上の壁、6〜11 は下の壁。個室廊下 v1 の扉の絵の中心に合わせた） */
-const BEDROOM_DOOR_X = [8, 12, 16, 20, 24, 28, 2, 5, 9, 21, 25, 28];
+/** 生活棟廊下の個室扉の左のマス（0〜5 は奥の壁の扉、6〜11 は手前の縁の切れ目。個室廊下 v2 の開口部の中心に合わせた。scripts/import-corridor-v2.py） */
+const BEDROOM_DOOR_X = [2, 5, 8, 21, 25, 28, 2, 6, 10, 20, 24, 28];
 /** 生活棟廊下の個室扉の名札（扉の上の真鍮の板）の中心と描く深さ（個室廊下 v1 の扉の絵から） */
-const BEDROOM_PLATE: [number, number, number][] = [560, 823, 1084, 1340, 1599, 1854].map((x) => [x, 108, 309] as [number, number, number])
-  .concat([191, 411, 627, 1412, 1637, 1861].map((x) => [x, 735, 925] as [number, number, number]));
+const BEDROOM_PLATE: [number, number, number][] = [160, 385, 608, 1439, 1664, 1888].map((x) => [x, 81, 331] as [number, number, number])
+  .concat([173, 425, 674, 1373, 1622, 1874].map((x) => [x, 708, 1101] as [number, number, number]));
 
 type RoomSrc = Omit<RoomDef, 'props' | 'ambient'> & { props?: PlacedProp[] };
 
@@ -235,16 +250,17 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
       block: [],
       doors: [D('to_vestibule','down',9,9,2,vest,door,'door',kind === 'toilet' ? 'トイレ前室' : 'シャワー前室')],
       decals: kind === 'toilet' ? toiletDecals : showerDecals,
+      // 調べる印は物の上に出す（mark。2026-12-01 本人の指摘「印は物に被せて。床についてる」）
       inspects: kind === 'toilet' ? [
-        {id:`${pre}_cubicle_1`,x:7,y:4,text:'個室。',event:'toilet_cubicle_1',area:[7,3,7,3]},
-        {id:`${pre}_cubicle_2`,x:13,y:4,text:'個室。',event:'toilet_cubicle_2',area:[13,3,13,3]},
-        {id:`${pre}_basin_1`,x:16,y:5,text:'手を洗った。',event:'toilet_basin',area:[17,4,18,5]},
-        {id:`${pre}_basin_2`,x:16,y:7,text:'手を洗った。',event:'toilet_basin',area:[17,6,18,8]},
+        {id:`${pre}_cubicle_1`,x:7,y:4,mark:[490,110],text:'個室。',event:'toilet_cubicle_1',area:[7,3,7,3]},
+        {id:`${pre}_cubicle_2`,x:13,y:4,mark:[840,110],text:'個室。',event:'toilet_cubicle_2',area:[13,3,13,3]},
+        {id:`${pre}_basin_1`,x:16,y:5,mark:[1140,252],text:'手を洗った。',event:'toilet_basin',area:[17,4,18,5]},
+        {id:`${pre}_basin_2`,x:16,y:7,mark:[1176,424],text:'手を洗った。',event:'toilet_basin',area:[17,6,18,8]},
       ] : [
-        {id:`${pre}_cubicle_1`,x:7,y:4,text:'シャワーの個室。',event:'shower_cubicle_1',area:[7,3,7,3]},
-        {id:`${pre}_cubicle_2`,x:12,y:4,text:'シャワーの個室。',event:'shower_cubicle_2',area:[12,3,12,3]},
-        {id:`${pre}_towel`,x:16,y:5,text:'棚から乾いたタオルを一枚取った。',event:'shower_towel',area:[17,3,18,5]},
-        {id:`${pre}_basket`,x:17,y:8,text:'使ったタオルを返却かごに入れた。',event:'shower_basket',area:[17,6,18,7]},
+        {id:`${pre}_cubicle_1`,x:7,y:4,mark:[460,110],text:'シャワーの個室。',event:'shower_cubicle_1',area:[7,3,7,3]},
+        {id:`${pre}_cubicle_2`,x:12,y:4,mark:[825,110],text:'シャワーの個室。',event:'shower_cubicle_2',area:[12,3,12,3]},
+        {id:`${pre}_towel`,x:16,y:5,mark:[1155,150],text:'棚から乾いたタオルを一枚取った。',event:'shower_towel',area:[17,3,18,5]},
+        {id:`${pre}_basket`,x:17,y:8,mark:[1160,410],text:'使ったタオルを返却かごに入れた。',event:'shower_basket',area:[17,6,18,7]},
       ],
       // 待機：納品の待機候補 (224,534)・(352,534) に近い 2 点だけ（満員なら列を延ばさない＝world/toilet.ts）
       spots: S([[3,8],[5,8]]),
@@ -256,9 +272,10 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
       walk: [[1,4,18,9]],
       block: [],
       doors: [
-        D('to_male','up',5,4,2,`${vest}_male`,'to_vestibule','door','男性用'),
+        // 男女の扉は横の案内板（signs）に「男性用」「女性用」と書くので、扉の上に名札を重ねない（2026-12-01 本人の指摘「名札が二重」）
+        { ...D('to_male','up',5,4,2,`${vest}_male`,'to_vestibule','door','男性用'), noPlate: true },
         D('to_prison','up',9,4,2,'prison_cells',`to_${kind}`,'door','共同牢'),
-        D('to_female','up',13,4,2,`${vest}_female`,'to_vestibule','door','女性用'),
+        { ...D('to_female','up',13,4,2,`${vest}_female`,'to_vestibule','door','女性用'), noPlate: true },
       ],
       decals: [
         glow(60), glow(1020),
@@ -289,7 +306,8 @@ function meetingRoom(id: 'meeting_a' | 'meeting_b' | 'meeting_c', name: string, 
   // 入口の接近点は壁の扉の前の床（横 18・1）。壁の中のマス（横 19・0）は歩けない（2026-11-29 建物全体の点検）
   const x = side === 'right' ? 18 : 1;
   return {
-    id, name, floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image, px: [1280, 720],
+    // 横長の画面の左右の続き（建物担当 v3、2026-12-01。中央 1280 は今の背景と同じ画素）
+    id, name, floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image, px: [1280, 720], side: { image: `${image}_wide`, margin: 200 },
     walk: [[1, 2, 18, 9]],
     block: [],
     doors: [D('to_hall', side, x, 5, 2, 'main_arena', hallDoor, 'open', 'ゲームホール')],
@@ -305,7 +323,9 @@ const MEETING_SRC: RoomSrc[] = [
   meetingRoom('meeting_c', '会議室 C', 'maps/1f/meeting_bc', 'left', 'to_meeting_c'),
   {
     // 受付室（ゲームホールの上の壁の先）。下の中央の入口。受付台の奥に受付係（world/reception.ts）。左に待機 3 枠、中央に受付位置、右から退出
-    id: 'reception', name: '受付室', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image: 'maps/1f/reception', px: [1280, 720],
+    id: 'reception', name: '受付室', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image: 'maps/1f/reception', px: [1280, 720], side: { image: 'maps/1f/reception_wide', margin: 200 },
+    // 受付が休止中の間は照明を消す（床の光の筋は残る。会議室の消した絵 meeting_a_off・meeting_bc_off も素材だけある）
+    lightsOff: 'maps/1f/reception_off',
     // 下の扉の枠は壁より上（y≈561）まで張り出している。接近点は枠の前の床（縦 8）、枠の前の縦 9 は歩けない（2026-11-29 建物全体の点検）
     walk: [[1, 2, 18, 9]],
     // 受付台の奥（コの字の内側、縦 4）は受付係の立つ所。家具の当たり判定を絵に合わせた後も、人は入れない（2026-11-30）
@@ -319,62 +339,69 @@ const MEETING_SRC: RoomSrc[] = [
 
 const ROOMS_SRC: RoomSrc[] = [
   {
-    id: 'living_hallway', name: '生活棟 廊下', floor: '3F', area: 'living', theme: 'living', w: 32, h: 18, image: 'maps/3f/living_hallway',
-    // 個室廊下 v1（建物担当、2026-11-30）。上の壁に 6 室、下の壁に 6 室、リビングへは下の中央の通路から。
-    // 扉・家具・照明・当たり判定は data/furniture.json の living_hallway。上の床 → 中央の通路 → 下の左右の床（下の 6 室）、通路の奥がリビング
-    walk: [[1,4,30,9],[13,10,18,17],[1,14,10,16],[21,14,30,16],[11,16,12,16],[19,16,20,16]],
-    // 左上の壁ぎわの机と植木は壁に付いているので、その奥（壁との間）には立てない（2026-11-30 夜の点検：人が机に埋まって見えた）
-    block: [[1,4,4,4]],
-    // 下の 6 室（307〜312）は、扉の絵が向いている下の床（左右の帯）から上へ入る（本人の実機の指摘 2026-11-30：上の床から壁を越えて入るのは不自然）。
-    // 名前の札は扉の上の真鍮の名札に貼る（人が札と扉の間に入らない）
-    doors: [...BEDROOM_OWNERS.map((o, i) => ({ ...D(`room${i}`, 'up', BEDROOM_DOOR_X[i], i < 6 ? 4 : 14, 2, `bedroom_${o}`, 'out', 'door', '個室'), plate: BEDROOM_PLATE[i] })),D('to_lounge','down',14,17,4,'dining','from_hall','open','リビング')],
+    id: 'living_hallway', name: '生活棟 廊下', floor: '3F', area: 'living', theme: 'living', w: 32, h: 12, image: 'maps/3f/living_hallway', belowHud: true,
+    // 個室廊下 v2（建物担当、2026-12-01、docs/corridor.md）。奥の壁に 301〜306（正面向きの扉、上へ入る）、
+    // 手前は高さのない薄い縁で、307〜312 は縁の切れ目（上枠＋マット、下へ入る）。リビングへは手前の真ん中の大きな切れ目。
+    // 扉・家具・当たり判定は data/furniture.json の living_hallway（scripts/import-corridor-v2.py）
+    walk: [[0,5,31,10]],
+    block: [],
+    // 名前の札は奥の扉の上の真鍮の板（人より奥）、手前の個室は上枠の板（人より手前）に貼る
+    doors: [...BEDROOM_OWNERS.map((o, i) => ({ ...D(`room${i}`, i < 6 ? 'up' : 'down', BEDROOM_DOOR_X[i], i < 6 ? 5 : 10, 2, `bedroom_${o}`, 'out', 'door', '個室'), plate: BEDROOM_PLATE[i], markX: BEDROOM_PLATE[i][0], ...(i < 6 ? {} : { markY: 742 }) })),D('to_lounge','down',14,10,4,'dining','from_hall','open','リビング')],
+    // 壁の照明 12 灯（点いた絵）と光のにじみ、名札の板、手前の切れ目のマット（床）と上枠（人より手前）、花台・植木の影
     decals: [
-      {image: 'props/corridor/wall_lamp_on', x: 59, y: 192, w: 28, h: 66, depth: 258},
-      {image: 'props/corridor/wall_lamp_glow', x: -12, y: 145, w: 170, h: 160, depth: 258.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 431, y: 132, w: 28, h: 66, depth: 198},
-      {image: 'props/corridor/wall_lamp_glow', x: 360, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 679, y: 132, w: 28, h: 66, depth: 198},
-      {image: 'props/corridor/wall_lamp_glow', x: 608, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 944, y: 132, w: 28, h: 66, depth: 198},
-      {image: 'props/corridor/wall_lamp_glow', x: 873, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1202, y: 132, w: 28, h: 66, depth: 198},
-      {image: 'props/corridor/wall_lamp_glow', x: 1131, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1459, y: 132, w: 28, h: 66, depth: 198},
-      {image: 'props/corridor/wall_lamp_glow', x: 1388, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1717, y: 132, w: 28, h: 66, depth: 198},
-      {image: 'props/corridor/wall_lamp_glow', x: 1646, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1958, y: 132, w: 28, h: 66, depth: 198},
-      {image: 'props/corridor/wall_lamp_glow', x: 1887, y: 85, w: 170, h: 160, depth: 198.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 71, y: 763, w: 28, h: 66, depth: 829},
-      {image: 'props/corridor/wall_lamp_glow', x: 0, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 292, y: 763, w: 28, h: 66, depth: 829},
-      {image: 'props/corridor/wall_lamp_glow', x: 221, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 509, y: 763, w: 28, h: 66, depth: 829},
-      {image: 'props/corridor/wall_lamp_glow', x: 438, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 742, y: 776, w: 28, h: 66, depth: 842},
-      {image: 'props/corridor/wall_lamp_glow', x: 671, y: 729, w: 170, h: 160, depth: 842.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 813, y: 776, w: 28, h: 66, depth: 842},
-      {image: 'props/corridor/wall_lamp_glow', x: 742, y: 729, w: 170, h: 160, depth: 842.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1182, y: 776, w: 28, h: 66, depth: 842},
-      {image: 'props/corridor/wall_lamp_glow', x: 1111, y: 729, w: 170, h: 160, depth: 842.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1253, y: 776, w: 28, h: 66, depth: 842},
-      {image: 'props/corridor/wall_lamp_glow', x: 1182, y: 729, w: 170, h: 160, depth: 842.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1508, y: 763, w: 28, h: 66, depth: 829},
-      {image: 'props/corridor/wall_lamp_glow', x: 1437, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1734, y: 763, w: 28, h: 66, depth: 829},
-      {image: 'props/corridor/wall_lamp_glow', x: 1663, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
-      {image: 'props/corridor/wall_lamp_on', x: 1957, y: 763, w: 28, h: 66, depth: 829},
-      {image: 'props/corridor/wall_lamp_glow', x: 1886, y: 716, w: 170, h: 160, depth: 829.1, blend: 'add'},
-      {image: 'props/corridor/flower_table_shadow', x: 240, y: 501, w: 128, h: 24, depth: 0.9},
-      {image: 'props/corridor/console_table_shadow', x: 151, y: 350, w: 164, h: 20, depth: 0.9},
-      {image: 'props/corridor/potted_plant_shadow', x: 68, y: 376, w: 92, h: 23, depth: 0.9},
-      {image: 'props/corridor/potted_plant_shadow', x: 687, y: 1060, w: 92, h: 23, depth: 0.9},
-      {image: 'props/corridor/potted_plant_shadow', x: 1234, y: 1060, w: 92, h: 23, depth: 0.9},
-      {image: 'props/corridor/living_passage_frame', x: 704, y: 636, w: 642, h: 230, depth: 1100}
-
+      {image: 'props/corridor2/wall_lamp_on', x: 48, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: -23, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 246, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 175, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 274, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 203, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 475, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 404, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 502, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 431, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 738, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 667, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 1281, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 1210, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 1517, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 1446, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 1544, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 1473, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 1745, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 1674, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 1773, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 1702, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/wall_lamp_on', x: 1971, y: 145, w: 28, h: 66, depth: 300},
+      {image: 'props/corridor2/wall_lamp_glow', x: 1900, y: 98, w: 170, h: 160, depth: 300.1, blend: 'add'},
+      {image: 'props/corridor2/nameplate_back', x: 112, y: 69, w: 96, h: 24, depth: 330.5},
+      {image: 'props/corridor2/nameplate_back', x: 337, y: 69, w: 96, h: 24, depth: 330.5},
+      {image: 'props/corridor2/nameplate_back', x: 560, y: 69, w: 96, h: 24, depth: 330.5},
+      {image: 'props/corridor2/nameplate_back', x: 1391, y: 69, w: 96, h: 24, depth: 330.5},
+      {image: 'props/corridor2/nameplate_back', x: 1616, y: 69, w: 96, h: 24, depth: 330.5},
+      {image: 'props/corridor2/nameplate_back', x: 1840, y: 69, w: 96, h: 24, depth: 330.5},
+      {image: 'props/corridor2/front_mat', x: 101, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 95, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 353, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 347, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 602, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 596, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 1301, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 1295, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 1550, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 1544, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 1802, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 1796, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/living_mat', x: 919, y: 640, w: 210, h: 56, depth: 0.95},
+      {image: 'props/corridor2/living_lintel', x: 904, y: 694, w: 240, h: 40, depth: 1100},
+      // 奥の壁の真ん中の額絵（建物担当 個室廊下 v3、正面向き）。飾り台・時計より奥
+      {image: 'props/corridor2/art_center', x: 924, y: 75, w: 200, h: 130, depth: 299},
+      {image: 'props/corridor2/flower_stand_shadow', x: 10, y: 425, w: 128, h: 24, depth: 0.9},
+      {image: 'props/corridor2/flower_stand_shadow', x: 1910, y: 425, w: 128, h: 24, depth: 0.9},
+      {image: 'props/corridor2/potted_plant_shadow', x: 14, y: 615, w: 92, h: 23, depth: 0.9},
+      {image: 'props/corridor2/potted_plant_shadow', x: 1942, y: 615, w: 92, h: 23, depth: 0.9},
     ],
-    inspects: [{id:'hall_plate',x:6,y:4,text:'各扉に参加者の名札が掛かっている。裏には部屋番号が刻まれている。',event:'nameplates'}],
-    spots: S([[11,6],[15,6],[19,7],[23,6]]),
+    inspects: [{id:'hall_plate',x:15,y:5,text:'各扉に参加者の名札が掛かっている。裏には部屋番号が刻まれている。',event:'nameplates'}],
+    spots: S([[12,7],[13,8],[18,8],[19,7]]),
   },
   {
     id: 'library', name: '図書室', floor: '3F', area: 'living', theme: 'living', w: 26, h: 18, image: 'maps/3f/library',
@@ -394,14 +421,34 @@ const ROOMS_SRC: RoomSrc[] = [
     spots: S([[13,8],[10,10],[17,7],[9,13],[18,13],[13,12]]),
   },
   {
-    id: 'game_room', name: '遊戯室', floor: '3F', area: 'living', theme: 'living', w: 24, h: 16, image: 'maps/3f/game_room',
-    walk: [[1,4,22,14],[11,2,12,3],[11,15,12,15]],
-    block: [[3,4,6,5],[1,4,2,4],[17,4,21,5],[22,4,22,4],[3,7,6,9],[17,7,21,9],[4,11,7,12],[5,13,6,13],[10,11,13,12],[17,11,19,12],[2,13,3,13],[1,12,1,13],[20,13,21,13],[22,12,22,13],[9,14,10,14],[13,14,14,14]],
-    // 卓の手前の椅子（北向き）の座面：卓と椅子の背のすき間に立つと、椅子に埋まって見えた
-    solid: [[4,9,5,9],[18,9,18,9]],
-    doors: [D('to_hall','down',11,15,2,'dining','to_game','open','リビング')],
-    inspects: [{id:'game_obs_closed',x:11,y:3,mark:[768,120],text:'奥の扉は閉ざされている。この先は使われていないようだ。'},{id:'game_sub',x:7,y:8,text:'盤と駒が揃った卓。誰かと対局できそうだ。',event:'sub_games',area:[3,7,6,9],glow:'game_table_l'},{id:'game_sub_r',x:16,y:8,text:'盤と駒が揃った卓。誰かと対局できそうだ。',event:'sub_games',area:[17,7,20,9],glow:'game_table_r'},{id:'game_shelf',x:8,y:4,mark:[500,110],text:'棚には各国のボードゲーム。一つだけ、王冠の刻印がある箱が空だった。',event:'game_box'}],
-    spots: S([[12,8],[9,9],[15,9],[8,6],[15,6]]),
+    // 遊戯室 v1（2026-12-01、docs/game_room.md）。配置ラフ v3（2048×1152）から作った背景と部品（scripts/import-gameroom-v1.py）。
+    // 32 × 18 マス。出入口は左上の両開きの扉 1 つ（リビングの下の開口部から来る）。家具・席・当たり判定・扉は data/furniture.json の game_room
+    id: 'game_room', name: '遊戯室', floor: '3F', area: 'living', theme: 'living', w: 32, h: 18, image: 'maps/3f/game_room',
+    walk: [[1,6,30,14]],
+    block: [],
+    // 手前の低い壁と柱（背景の同じ画素を人物より上に重ねる）
+    fore: [{ rect: [0, 940, 2048, 1152], depth: 1100 }],
+    doors: [D('to_hall','up',3,6,4,'dining','to_game','door','リビング')],
+    inspects: [
+      {id:'game_sub',x:8,y:11,text:'盤と駒が揃った卓。誰かと対局できそうだ。',event:'sub_games',area:[10,9,14,12],glow:'table_l'},
+      {id:'game_sub_r',x:27,y:11,text:'盤と駒が揃った卓。誰かと対局できそうだ。',event:'sub_games',area:[20,9,25,12],glow:'table_r'},
+      {id:'game_shelf',x:19,y:6,mark:[1278,250],text:'棚には各国のボードゲーム。一つだけ、王冠の刻印がある箱が空だった。',event:'game_box',area:[16,1,23,5]},
+    ],
+    spots: S([[2,10],[5,13],[17,8],[17,13],[29,8],[29,13]]),
+  },
+  {
+    // 玄関側 v1（2026-12-01、docs/entrance_side.md）。リビングの下の開口部から下りてくる部屋（scripts/import-entrance-side-v1.py）。
+    // 32 × 18 マス。上の両開きの扉がリビングからの入口（プレイヤーは上から入る）。左のくぼみの正面玄関は大会の間は閉まっていて、調べるだけ
+    id: 'entrance_side', name: '玄関ホール', floor: '3F', area: 'living', theme: 'living', w: 32, h: 18, image: 'maps/3f/entrance_side',
+    walk: [[1,7,4,14],[5,9,5,14],[6,8,30,14]],
+    block: [],
+    // 右の柱（くぼみの入口）と手前の低い壁は人物より上に重ねる
+    fore: [{ rect: [315, 65, 404, 578], depth: 580 }, { rect: [0, 957, 2048, 1152], depth: 1100 }],
+    doors: [D('to_living','up',16,8,4,'dining','stairs','double','リビング')],
+    inspects: [
+      {id:'entrance_side_door',x:3,y:7,text:'正面玄関。大会期間中は施錠されている。表示板には残り日数が出ている。',event:'entrance_lock',area:[1,5,4,6],mark:[185,300]},
+    ],
+    spots: S([[9,10],[24,10],[13,13],[27,13]]),
   },
   {
     id: 'observatory', name: '展望室', floor: '3F', area: 'living', theme: 'living', w: 24, h: 16, image: 'maps/3f/observatory',
@@ -480,11 +527,11 @@ const ROOMS_SRC: RoomSrc[] = [
     ],
     doors: [
       D('to_arena','up',3,6,4,'main_arena','to_living','double','ゲームホール'),
-      D('from_hall','left',2,7,3,'living_hallway','to_lounge','open','生活棟 廊下'),
+      D('from_hall','left',2,7,3,'living_hallway','to_lounge','door','生活棟 廊下'),
       D('to_talk','down',9,15,2,'talk_room','to_living','open','談話室'),
       D('to_study','down',19,15,2,'study','to_living','open','書斎'),
-      // 玄関側（下の中央）。**未接続**：玄関側の新しい部屋は未納品。旧の中央ホールへはつながない（2026-11-29 本人指示）。通れない（lock の pending:）
-      D('stairs','down',31,15,3,'entrance','to_hall','stairs_down','玄関側','pending:entrance'),
+      // 玄関側（下の中央）。玄関ホール v1（2026-12-01）へ。旧の中央ホールへはつながない（2026-11-29 本人指示）
+      D('stairs','down',31,15,3,'entrance_side','to_living','open','玄関側'),
       // 名前の札と矢印は、絵の柱の間の開口部（x 3080〜3265）の中央に出す（2026-11-29 本人の指摘）
       { ...D('to_game','down',48,15,2,'game_room','to_hall','open','遊戯室'), markX: 3172 },
       // 出てくる時は最初のマスに立つ：納品の接近点の高さ（トイレ y=490、シャワー y=760）に近いマス
@@ -593,15 +640,20 @@ const ROOMS_SRC: RoomSrc[] = [
     // 出入口：左の壁のリビングの扉と、上の男性用・女性用の扉（男女トイレの内部 完成素材 v1、2026-11-29。それぞれ下の中央の出口と往復）
     id: 'toilet_vestibule', name: 'トイレ', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/toilet_vestibule', side: { image: 'maps/3f/toilet_vestibule_wide', margin: 140 }, viewAlign: 'right',
     walk: [[2,5,17,8],[1,9,18,9]],
-    block: [],
     doors: [
       D('to_living','left',2,6,2,'dining','to_toilet','door','リビング'),
       D('to_male','up',6,5,2,'toilet_male','to_vestibule','door','男性用'),
       D('to_female','up',12,5,2,'toilet_female','to_vestibule','door','女性用'),
     ],
+    // 家具と小物（個人用 2、2026-12-01）：男女の扉の間の奥の壁に長椅子、その左に小さな鉢植え、右の奥に大きな鉢植え、扉の前に足ふきマット。
+    // depth は足元の y（人物と同じ並び）。扉の前・扉の間の通り道・左下の移動の円の所はふさがない
+    block: [[8,5,10,5],[17,5,17,5]],
     decals: [
       { image: 'props/toilet/sign_male', x: 412, y: 112, w: 112, h: 49, depth: 20 },
       { image: 'props/toilet/sign_female', x: 768, y: 112, w: 112, h: 49, depth: 20 },
+      ...VESTIBULE_COMMON,
+      { image: 'props/lifeprops/plant_small', x: 497, y: 272, w: 70, h: 100, depth: 372 },
+      { image: 'props/lifeprops/plant_large_02', x: 1095, y: 252, w: 90, h: 120, depth: 372 },
     ],
     inspects: [],
     // たまり場：納品の待機候補 optional_wait_positions の 2 点（左下・右下）＋ 待機禁止の範囲 npc_no_wait_regions（扉の前・入口の前・部屋を横切る道）の外に 2 点。
@@ -666,15 +718,19 @@ const ROOMS_SRC: RoomSrc[] = [
     // 部屋の形・扉の位置はトイレ前室の絵のまま描いてもらったので、歩ける範囲・扉の位置もトイレ前室と同じ。案内板はシャワー用の部品。
     id: 'shower_vestibule', name: 'シャワー室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/shower_vestibule', side: { image: 'maps/3f/shower_vestibule_wide', margin: 140 }, viewAlign: 'right',
     walk: [[2,5,17,8],[1,9,18,9]],
-    block: [],
     doors: [
       D('to_living','left',2,6,2,'dining','to_bath','door','リビング'),
       D('to_male','up',6,5,2,'shower_male','to_vestibule','door','男性用'),
       D('to_female','up',12,5,2,'shower_female','to_vestibule','door','女性用'),
     ],
+    // 家具と小物（個人用 2、2026-12-01）：トイレ前室と同じ長椅子と足ふきマット、長椅子の左に洗面かご、右の奥にタオルのワゴン
+    block: [[8,5,10,5],[17,5,17,5]],
     decals: [
       { image: 'props/shower/sign_male_shower', x: 400, y: 112, w: 136, h: 51, depth: 20 },
       { image: 'props/shower/sign_female_shower', x: 756, y: 112, w: 136, h: 51, depth: 20 },
+      ...VESTIBULE_COMMON,
+      { image: 'props/lifeprops/laundry_basket', x: 503, y: 322, w: 58, h: 50, depth: 372 },
+      { image: 'props/lifeprops/towel_wagon', x: 1090, y: 245, w: 100, h: 127, depth: 372 },
     ],
     // 生活棟の裏ゲームの手掛かり C（旧の浴室の鏡。浴室を外した時に取り残され、手に入らなくなっていた。2026-11-30 夜にここへ移した）
     inspects: [{id:'shower_tile',x:16,y:5,text:'右の壁の青緑のタイルが、湯気で白く曇っている。指でなぞったような、左右が逆の文字が浮かんでいる。',event:'h03_mirror',area:[15,5,17,5],layout:'two_wing',mark:[1090,240]}],
@@ -778,10 +834,10 @@ const ROOMS_SRC: RoomSrc[] = [
       D('to_living','down',13,13,4,'dining','to_arena','double','リビング'),
       // 受付室（上の壁の両開き扉）。受付室の完成素材（2026-11-29、docs/meeting.md）の下の入口と往復
       D('to_reception','up',46,6,4,'reception','to_hall','double','受付室'),
-      // 会議室 A（左の壁）・B（右の壁の上）・C（右の壁の下）。会議室の完成素材の入口と往復。作戦時間の相談は部屋の中で（world/meeting.ts）
-      D('to_meeting_a','left',2,5,4,'meeting_a','to_hall','open','会議室 A'),
-      D('to_meeting_b','right',61,5,3,'meeting_b','to_hall','open','会議室 B'),
-      D('to_meeting_c','right',61,9,3,'meeting_c','to_hall','open','会議室 C'),
+      // 会議室 A（左の壁）・B（右の壁の上）・C（右の壁の下）。会議室の完成素材の入口と往復。扉は通る時だけ開いた絵（12-01、furniture.json door_meeting_*）。作戦時間の相談は部屋の中で（world/meeting.ts）
+      D('to_meeting_a','left',2,5,4,'meeting_a','to_hall','door','会議室 A'),
+      D('to_meeting_b','right',61,5,3,'meeting_b','to_hall','door','会議室 B'),
+      D('to_meeting_c','right',61,9,3,'meeting_c','to_hall','door','会議室 C'),
       // 監獄棟へ（下の壁の右の鉄格子の門の先）。門が閉じている間は縦 16 がふさがる（world/hallgate.ts）。**仮**：監獄棟の中は今の共同牢の絵
       D('to_prison','down',51,17,5,'prison_cells','to_hall','iron','監獄棟'),
     ],
@@ -830,30 +886,41 @@ const ROOMS_SRC: RoomSrc[] = [
     spots: S([[9,5],[18,5],[16,5],[5,6],[22,4]]),
   },
   {
-    // 監獄棟（共同牢）。本人納品の監獄棟 完成素材 v6（2026-11-30、docs/prison.md）：2720 × 1760 の一続きの 1 室に、
-    // 上 5・左 3・右 3 の 11 房（1 人 1 房、内開きの格子の扉）と、食卓・配膳台・会話の一角。房へは画面を切り替えずに歩いて入る。
-    // 家具・席・房・歩けるマスは data/furniture.json の prison_cells（scripts/import-prison.py）。マスは 43 × 28（右の端と下の端の半マスは絵の外の壁）
-    id: 'prison_cells', name: '共同牢', floor: 'B1', area: 'prison', theme: 'prison', w: 43, h: 28, px: [2720, 1760], image: 'maps/b1/prison_v6',
+    // 監獄棟（共同牢）。監獄棟に入るのは 1 日に最大 4 人（DAY1〜3:4、4〜7:3、8〜10:2）なので、v7（2026-12-01、docs/prison.md）で 4 房に縮めた：
+    // 2720 × 1280 の 1 室に、上の 4 房（1 人 1 房、内開きの格子の扉）と看守の詰所、食卓・配膳台・会話の一角、運動と読書の一角。
+    // 背景と新しい家具は監獄の担当の納品 v7、房・格子・扉・食卓などは v6 の部品を並べ直した（scripts/compose-prison-v7.py → import-prison.py）。
+    // 家具・席・房・歩けるマスは data/furniture.json の prison_cells。マスは 43 × 20（右の端の半マスは絵の外の壁）
+    id: 'prison_cells', name: '共同牢', floor: 'B1', area: 'prison', theme: 'prison', w: 43, h: 20, px: [2720, 1280], image: 'maps/b1/prison_v7',
     walk: [],
-    block: [],
+    // 下の壁ぎわ（縦 16〜19）は歩かない：下の壁の扉・鉄格子・隠し通路の絵の上に人が乗る所（出入口へは縦 15 から下へ進む）
+    block: [[0,16,42,19]],
     doors: [
-      // 下の壁の鉄格子 2 つ（納品の exits）。鉄格子の絵の手前（納品の approach y 1510 に一番近い縦 23）に立ち、下へ進む。
-      // 鉄格子の絵の前の縦 24・25 は歩かない（人が鉄格子の絵に隠れるため。scripts/import-prison.py）
-      { ...D('to_hall','down',15,23,2,'main_arena','to_prison','iron','ゲームホール'), markX: 1040 },
-      { ...D('to_arena','down',25,23,2,'prison_arena','to_hall','iron','監獄マッチ会場'), markX: 1680 },
-      // 下の壁の小さな扉 2 つ（監獄棟のトイレ・シャワー）→ 前室の上の中央の扉と往復（監獄 水回り v1、docs/prison_wc.md）
-      { ...D('to_toilet','down',9,25,2,'prison_toilet','to_prison','door','トイレ'), markX: 620 },
-      { ...D('to_shower','down',32,25,2,'prison_shower','to_prison','door','シャワー室'), markX: 2110 },
+      // 下の壁の鉄格子 2 つ（納品の exits）。鉄格子の絵の手前（縦 15）に立ち、下へ進む。
+      // 鉄格子の絵の前の縦 16〜18 は歩かない（人が鉄格子の絵に隠れるため。scripts/import-prison.py）
+      { ...D('to_hall','down',15,15,2,'main_arena','to_prison','iron','ゲームホール'), markX: 1040, markY: 1150, signArt: true },
+      { ...D('to_arena','down',25,15,2,'prison_arena','to_hall','iron','監獄マッチ会場'), markX: 1680, markY: 1150, signArt: true },
+      // 下の壁の小さな扉 2 つ（監獄棟のトイレ・シャワー）→ 前室の上の中央の扉と往復（監獄 水回り v1、docs/prison_wc.md）。
+      // 扉の絵は下の壁から上へ立ち上がって描いてあるので、扉の絵の上に人が乗らないよう、鉄格子と同じ縦 15（扉の絵の上の床）から下へ進む
+      //（2026-12-01 本人の指摘「ドアの上にプレイヤーが乗ってしまっている」）。矢印と名札は扉の下（前の位置）のまま
+      { ...D('to_toilet','down',9,15,2,'prison_toilet','to_prison','door','トイレ'), markX: 620, markY: 1219 },
+      { ...D('to_shower','down',32,15,2,'prison_shower','to_prison','door','シャワー室'), markX: 2110, markY: 1219 },
       // 第零牢への隠し扉：監獄の残りの部屋 v1 の隠し通路（下の壁、ふだんは壁）。h04_open の後だけ通れ、壁の石板が下がって下り階段が見える
-      // （furniture.json の hidden_wall、5 枚の絵を送る）。開口部は納品の調整案 x 1892〜2020 で、その中の横 30・31 から下へ進む
-      { ...D('secret','down',30,25,2,'cell_zero','from_cells','hidden','第零牢','h04_open'), markX: 1956 },
+      // （furniture.json の hidden_wall、5 枚の絵を送る）。開口部は x 1892〜2020 で、その上の床（横 30・31、縦 15）から下へ進む
+      { ...D('secret','down',30,15,2,'cell_zero','from_cells','hidden','第零牢','h04_open'), markX: 1956, markY: 1219 },
     ],
     inspects: [
-      {id:'cells_wash',x:16,y:22,text:'配膳台の端に、タオルと水差しが置いてある。ここで顔を洗い、身支度を整えるらしい。',event:'bg_prison_c',area:[11,20,19,21]},
-      {id:'cells_plate',x:21,y:25,mark:[1376,1690],text:'出口と出口の間の壁に、鉄の銘板がはめ込まれている。',event:'bg_prison_lock',layout:'two_wing',area:[20,26,22,26]},
-      {id:'cells_wall',x:4,y:25,text:'通路脇の石壁に、数字の列が浅く刻まれている。過去の参加者の落書きらしい。',event:'h04_wall',area:[3,26,5,26]},
+      // 調べる印は物の上に出す（mark。2026-12-01 本人の指摘「印は物に被せて。床についてる」）
+      {id:'cells_wash',x:28,y:14,mark:[1910,690],text:'配膳台の端に、タオルと水差しが置いてある。ここで顔を洗い、身支度を整えるらしい。',event:'bg_prison_c',area:[23,14,31,14]},
+      // 銘板：前は出口と出口の間の壁（絵に銘板が無く、印が何も無い所を指していた）。看守の詰所の鍵掛けへ移した
+      {id:'cells_plate',x:33,y:9,mark:[2209,196],text:'看守の詰所の鍵掛けに、鉄の銘板が打ち付けてある。',event:'bg_prison_lock',layout:'two_wing',area:[31,9,35,9]},
+      // 落書き：前は下の壁ぎわの床（縦 18、今は歩かない）。左の石壁（本棚の上）へ
+      // 食卓の右端の木のカップとサイコロ：嘘つきダイス（S07、ui/subhub.ts の diceTableScreen）。席の立つ位置（横 13〜19）とは重ならない
+      {id:'cells_dice',x:22,y:12,mark:[1350,712],text:'食卓の端に、木のカップとサイコロが置いてある。',event:'prison_dice'},
+      // 運動用のマット：腕立て勝負（S08、ui/subhub.ts の pushupScreen）。腰かけの立つ位置（横 5・縦 12）とは重ならない
+      {id:'cells_pushup',x:2,y:14,mark:[222,890],text:'床に運動用のマットが敷いてある。',event:'prison_pushup'},
+      {id:'cells_wall',x:1,y:9,mark:[58,560],text:'通路脇の石壁に、数字の列が浅く刻まれている。過去の参加者の落書きらしい。',event:'h04_wall',area:[1,8,1,10]},
     ],
-    spots: S([[13,11],[20,11],[24,13],[10,16],[23,17],[30,17],[14,19],[22,23]]),
+    spots: S([[4,9],[12,9],[19,10],[33,10],[3,15],[21,15],[36,12],[38,15]]),
   },
   {
     // 監獄の残りの部屋 v1（2026-11-30）。家具・席・歩けるマスは data/furniture.json の prison_arena（scripts/import-prison-rooms.py）。

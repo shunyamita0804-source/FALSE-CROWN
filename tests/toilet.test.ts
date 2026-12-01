@@ -29,6 +29,9 @@ const inRect = (r: number[], x: number, y: number) => x >= r[0] && x <= r[0] + r
 const foot = (t: { x: number; y: number }) => [t.x * T + T / 2, t.y * T + T - 10] as const;
 const entrance = (id: string) => P.entrances.find((e: { id: string }) => e.id === id);
 
+/** 家具でふさいだマス（maps.ts の block。個人用 2 の長椅子・鉢植えなど） */
+const inBlock = (b: [number, number, number, number][], x: number, y: number) => b.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+
 describe('トイレ共通前室', () => {
   const room = ROOMS[R];
 
@@ -43,8 +46,8 @@ describe('トイレ共通前室', () => {
       expect([d.x, d.y, d.w, d.h, d.depth]).toEqual([...a.position, ...a.size, a.render_order]);
       expect(existsSync(`public/assets/${d.image}.png`)).toBe(true);
     }
-    // 家具・席は無い
-    expect(room.block).toEqual([]);
+    // 席は無い。家具（個人用 2、2026-12-01）は男女の扉の間の長椅子と鉢植え、右の奥の鉢植えだけがマスをふさぐ
+    expect(room.block).toEqual([[8, 5, 10, 5], [17, 5, 17, 5]]);
   });
 
   it('歩けるマスは、足元が納品の歩行範囲の中。歩行範囲の中に足元が入るマスは全部歩ける', () => {
@@ -53,7 +56,7 @@ describe('トイレ共通前室', () => {
     const bad: string[] = [];
     for (let y = 0; y < room.h; y++) for (let x = 0; x < room.w; x++) {
       const [fx, fy] = foot({ x, y });
-      const inside = inPoly(P.navigation.walkable_foot_center_polygon, fx, fy);
+      const inside = inPoly(P.navigation.walkable_foot_center_polygon, fx, fy) && !inBlock(room.block, x, y);
       if (inside !== (g[y][x] === false)) bad.push(`${x},${y}:${inside ? '範囲内なのに歩けない' : '範囲外なのに歩ける'}`);
     }
     expect(bad).toEqual([]);

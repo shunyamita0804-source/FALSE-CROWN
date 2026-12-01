@@ -1,5 +1,5 @@
 {
-  "note": "競技の時だけ置く家具（本人の指示 2026-11-29：集合・ルール説明中は全員が立つ。旧参加者卓と 12 席への自動着席は外し、机や椅子はそれを使う競技の時だけ置く）。rooms は部屋ごとの対象の家具、matches は競技 ID ごとに置く家具。いまの競技はどれも画面の上で遊ぶので、会場の机を使う競技は無い。 props・colliders は、競技の時だけ置く家具そのもの（furniture.json は取り込みで作り直されるので、ここに分けて持つ）。クラウン・ハイスト（試作 hs）の模型卓と操作卓は既存の家具の絵（props/game_table・props/control_console）を仮に使う。",
+  "note": "競技の時だけ置く家具（本人の指示 2026-11-29：集合・ルール説明中は全員が立つ。旧参加者卓と 12 席への自動着席は外し、机や椅子はそれを使う競技の時だけ置く）。rooms は部屋ごとの対象の家具、matches は競技 ID ごとに置く家具。いまの競技はどれも画面の上で遊ぶので、会場の机を使う競技は無い。 props・colliders は、競技の時だけ置く家具そのもの（furniture.json は取り込みで作り直されるので、ここに分けて持つ）。クラウン・ハイスト（hs）の模型卓と操作卓は建物担当の納品 heist_props_v1（2026-12-01、props/heist/。絵は 2 倍の元絵を表示の大きさに縮めて置く）。影は床（depth 0.9）、操作卓の画面の光は加算でゆっくり明滅（pulse）。",
   "rooms": {
     "main_arena": [
       "hs_model",
@@ -15,8 +15,17 @@
   "props": {
     "main_arena": [
       {
+        "id": "hs_model_shadow",
+        "img": "props/heist/hs_model_table_shadow",
+        "x": 1690,
+        "y": 560,
+        "w": 240,
+        "h": 180,
+        "depth": 0.9
+      },
+      {
         "id": "hs_model",
-        "img": "props/game_table",
+        "img": "props/heist/hs_model_table",
         "x": 1690,
         "y": 560,
         "w": 240,
@@ -24,13 +33,33 @@
         "depth": 740
       },
       {
+        "id": "hs_console_shadow",
+        "img": "props/heist/hs_console_shadow",
+        "x": 1960,
+        "y": 470,
+        "w": 224,
+        "h": 168,
+        "depth": 0.9
+      },
+      {
         "id": "hs_console",
-        "img": "props/control_console",
+        "img": "props/heist/hs_console",
         "x": 1960,
         "y": 470,
         "w": 224,
         "h": 168,
         "depth": 638
+      },
+      {
+        "id": "hs_console_glow",
+        "img": "props/heist/hs_console_screen_glow",
+        "x": 1960,
+        "y": 470,
+        "w": 224,
+        "h": 168,
+        "depth": 639,
+        "blend": "add",
+        "pulse": true
       }
     ]
   },
@@ -40,20 +69,20 @@
         "id": "hs_model_base",
         "poly": [
           [
-            1705,
-            650
+            1700,
+            668
           ],
           [
-            1915,
-            650
+            1920,
+            668
           ],
           [
-            1915,
-            730
+            1920,
+            738
           ],
           [
-            1705,
-            730
+            1700,
+            738
           ]
         ]
       },
@@ -61,20 +90,20 @@
         "id": "hs_console_base",
         "poly": [
           [
-            1975,
-            560
+            1972,
+            592
           ],
           [
-            2170,
-            560
+            2172,
+            592
           ],
           [
-            2170,
-            630
+            2172,
+            636
           ],
           [
-            1975,
-            630
+            1972,
+            636
           ]
         ]
       }

@@ -14,7 +14,7 @@ import { ROOMS } from '../src/world/maps';
 const home = (n: NpcId) => `room_${n}`;
 
 describe('データ', () => {
-  it('候補 13 人全員に困りごとがあり、助け方（一緒に・断る・後で気にかける）の台詞がそろう。場所は生活棟の部屋か個室', () => {
+  it('11 人全員に困りごとがあり、助け方（一緒に・断る・後で気にかける）の台詞がそろう。場所は生活棟の部屋か個室', () => {
     for (const id of POOL_IDS) {
       const t = troubleOf(id)!;
       expect(t, id).toBeTruthy();

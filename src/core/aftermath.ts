@@ -245,6 +245,10 @@ export function npcResolve(s: GameState): void {
       else if (paysBack(s, h.a, style) && (h.paid ?? 0) > 0) {
         transfer(s, h.a, h.b, Math.min(h.paid ?? 0, s.actors[h.a].pieces), '約束の補償');
         adjustRel(s, h.b, h.a, { hostility: -4, trust: 3 });
+      } else if (paysBack(s, h.a, style)) {
+        // ピースの無い約束：次の競技での埋め合わせを約束する
+        makePledge(s, h.a, h.b, '埋め合わせ');
+        adjustRel(s, h.b, h.a, { hostility: -3, trust: 2 });
       } else adjustRel(s, h.b, h.a, { hostility: 8, like: -4 });
       A.picks[h.id] = `${style}/${resp}`;
     } else if (h.kind === 'coopSplit') {
@@ -280,7 +284,8 @@ export function reactionFor(s: GameState, npc: NpcId): Reaction | null {
   for (const h of A.haps) {
     if (!recent(s, h)) continue;
     const k = `${h.id}:${npc}`;
-    if (h.kind === 'broke' && (h.paid ?? 0) > 0) {
+    // 約束を破った：前払いのピースが無くても起きる（2026-12-01 から競技中の個人間のピースは無い。ゲート・ハイスト・アウトブレイクの約束）
+    if (h.kind === 'broke') {
       if (h.a === npc && h.b === 'hero') add({ role: 'theyBroke', key: k, hap: h, prio: 10 });
       if (h.a === 'hero' && h.b === npc) add({ role: 'heroBroke', key: k, hap: h, prio: 9 });
     }
@@ -357,12 +362,14 @@ export function reactionOpen(s: GameState, r: Reaction): Line[] {
   const say = (key: string, e = 'normal'): Line => ({ s: n, t: aLine(key, n, v), e });
   switch (r.role) {
     case 'theyBroke': {
-      const st = brokeStyle(s, n, 'hero', r.hap!.paid ?? 0);
-      return [say(`tb.open.${st}`, st === 'defiant' ? 'smirk' : 'sad')];
+      const paid = r.hap!.paid ?? 0;
+      const st = brokeStyle(s, n, 'hero', paid);
+      // ピースの無い約束（0 で終わる版）は、競技名 {match} で話す
+      return [say(`tb.open.${st}${paid > 0 ? '' : '0'}`, st === 'defiant' ? 'smirk' : 'sad')];
     }
     case 'heroBroke': {
       const st = (p?.pride ?? 0) >= 60 || rel(s, n, 'hero').hostility >= 25 ? 'angry' : (p?.warmth ?? 0) >= 60 ? 'hurt' : 'cold';
-      return [say(`hb.open.${st}`, st === 'angry' ? 'anger' : st === 'hurt' ? 'sad' : 'wary')];
+      return [say(`hb.open.${st}${(r.hap!.paid ?? 0) > 0 ? '' : '0'}`, st === 'angry' ? 'anger' : st === 'hurt' ? 'sad' : 'wary')];
     }
     case 'helpedBy': return [say('cs.open', 'smile')];
     case 'helpedHero': return [say('cs2.open', 'normal')];
@@ -388,8 +395,11 @@ export function reactionOpen(s: GameState, r: Reaction): Line[] {
 export function reactionChoices(s: GameState, r: Reaction, tr: (k: string, v?: Record<string, string | number>) => string): Choice[] {
   const c = (id: string, v?: Record<string, string | number>): Choice => ({ id, label: tr(`after.c.${r.role}.${id}`, v) });
   switch (r.role) {
-    case 'theyBroke': return [c('forgive'), c('compensate', { n: r.hap!.paid ?? 0 }), c('distance')];
-    case 'heroBroke': return [c('sorry'), ...(s.actors.hero.pieces >= 1 ? [c('refund', { n: Math.min(r.hap!.paid ?? 0, s.actors.hero.pieces) })] : []), c('retort')];
+    // ピースの無い約束：補償の代わりに「次の競技で埋め合わせを求める」、返金の代わりに「次は守ると約束する」
+    case 'theyBroke': return (r.hap!.paid ?? 0) > 0 ? [c('forgive'), c('compensate', { n: r.hap!.paid ?? 0 }), c('distance')] : [c('forgive'), c('makeup'), c('distance')];
+    case 'heroBroke': return (r.hap!.paid ?? 0) > 0
+      ? [c('sorry'), ...(s.actors.hero.pieces >= 1 ? [c('refund', { n: Math.min(r.hap!.paid ?? 0, s.actors.hero.pieces) })] : []), c('retort')]
+      : [c('sorry'), c('promise'), c('retort')];
     case 'helpedBy': return [c('trust'), c('cond')];
     case 'helpedHero': return [c('thanks'), c('promise')];
     case 'savedByHero': return [c('nomind'), c('next')];
@@ -423,6 +433,17 @@ export function applyReaction(s: GameState, r: Reaction, choice: string | null):
         adjustRel(s, 'hero', n, { trust: 3 });
         return { lines: [say('tb.r.forgive', 'smile')] };
       }
+      if (choice === 'makeup') {
+        // 次の競技で埋め合わせる（緩い約束として手帳に残る）。応じるかは補償と同じ決まり（性格と出方）
+        if (paysBack(s, n, st)) {
+          makePledge(s, n, 'hero', '埋め合わせ');
+          adjustRel(s, 'hero', n, { trust: 2 });
+          return { lines: [say('tb.r.makeupOk', 'normal')], note: { key: 'after.note.pledge', vars: { name: shortName(s, n) } } };
+        }
+        addFriend(s, 'hero', n, st === 'defiant' ? -4 : -2, `after:${k}`);
+        adjustRel(s, n, 'hero', { hostility: st === 'defiant' ? 8 : 4 });
+        return { lines: [say('tb.r.makeupNo', st === 'defiant' ? 'smirk' : 'sad')] };
+      }
       if (choice === 'compensate') {
         if (paysBack(s, n, st) && paid > 0 && s.actors[n].pieces > 0) {
           const m = Math.min(paid, s.actors[n].pieces);
@@ -445,6 +466,13 @@ export function applyReaction(s: GameState, r: Reaction, choice: string | null):
       // 「謝る」の理由（gate）も、この場で済ませる
       if (s.flags[`gatePromise:${n}`] === 'paidBroke' || s.flags[`gatePromise:${n}`] === 'broke') s.flags[`gatePromise:${n}`] = 'settled';
       if (choice === 'sorry') { lifeFriend(s, n, 3, `after:${k}`); adjustRel(s, n, 'hero', { hostility: -5 }); return { lines: [say('hb.r.sorry', 'normal')] }; }
+      if (choice === 'promise') {
+        // 次は守ると約束する（緩い約束として手帳に残る）
+        lifeFriend(s, n, 4, `after:${k}`);
+        adjustRel(s, n, 'hero', { hostility: -6, trust: 3 });
+        makePledge(s, 'hero', n, '次は守る');
+        return { lines: [say('hb.r.promise', 'normal')], note: { key: 'after.note.pledge', vars: { name: shortName(s, n) } } };
+      }
       if (choice === 'refund') {
         const m = Math.min(paid, s.actors.hero.pieces);
         if (m > 0) transfer(s, 'hero', n, m, '約束の返金');
@@ -656,10 +684,12 @@ export function afterPairLines(s: GameState, h: Hap): Line[] {
   const [style, resp] = (A.picks[h.id] ?? 'excuse/compensate').split('/');
   const v = { match: h.match ?? '', target: h.c ? shortName(s, h.c) : '', n: h.paid ?? 0 };
   if (h.kind === 'broke') {
-    const out: Line[] = [{ s: h.a, t: aLine(`tb.open.${style}`, h.a, v), e: style === 'defiant' ? 'smirk' : 'sad' }];
-    out.push({ s: h.b, t: aLine(`npc.v.${resp}`, h.b, v), e: resp === 'forgive' ? 'normal' : 'wary' });
+    // ピースの無い約束は、競技名で話す版（0）と、補償の代わりに埋め合わせ（makeup）
+    const z = (h.paid ?? 0) > 0 ? '' : '0';
+    const out: Line[] = [{ s: h.a, t: aLine(`tb.open.${style}${z}`, h.a, v), e: style === 'defiant' ? 'smirk' : 'sad' }];
+    out.push({ s: h.b, t: aLine(`npc.v.${resp}${resp === 'compensate' ? z : ''}`, h.b, v), e: resp === 'forgive' ? 'normal' : 'wary' });
     if (resp === 'forgive') out.push({ s: h.a, t: aLine('tb.r.forgive', h.a, v), e: 'smile' });
-    else if (resp === 'compensate') out.push({ s: h.a, t: aLine(paysBack(s, h.a, style) && (h.paid ?? 0) > 0 ? 'tb.r.paid' : 'tb.r.refuse', h.a, v), e: 'normal' });
+    else if (resp === 'compensate') out.push({ s: h.a, t: aLine(z ? (paysBack(s, h.a, style) ? 'tb.r.makeupOk' : 'tb.r.makeupNo') : paysBack(s, h.a, style) ? 'tb.r.paid' : 'tb.r.refuse', h.a, { ...v, you: shortName(s, h.b) }), e: 'normal' });
     else out.push({ s: h.a, t: aLine('tb.r.distance', h.a, v), e: 'sad' });
     return out;
   }

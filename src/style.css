@@ -1840,7 +1840,7 @@ html[data-ui-assets~="talk/window"] .intro-next { right: -40px; bottom: -14px; }
 .intro-text.react { font-style: normal; color: #f4ecd8; }
 .intro-text.react::before { content: '「'; }
 .intro-text.react::after { content: '」'; }
-.intro-profile.on.react .intro-bust { height: 82%; margin-top: 18%; opacity: 0.95; }
+/* 周りの反応も基本の絵と同じ大きさ・位置で出す（以前は 82% に縮めていて、表情の絵が小さく見えた。本人の指摘 2026-12-01） */
 .overlay.intro { cursor: pointer; }
 @keyframes intro-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
@@ -3059,6 +3059,8 @@ html[lang="en"] .intro-text.react::after { content: '\201D'; }
 .title-screen.title-simple .title-menu { display: flex; justify-content: center; gap: 16px; }
 .title-screen.title-simple .title-menu .btn { width: 260px; }
 .title-screen.title-simple .title-menu .btn { min-height: 60px; font-size: 1.1em; }
+.title-screen.title-simple .title-menu-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.title-screen.title-simple .title-dev-row .btn { min-width: 220px; min-height: 44px; }
 .title-hold { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .title-gear { position: absolute; top: calc(14px + var(--safe-top)); left: calc(16px + var(--safe-left)); width: 60px; height: 60px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; font-size: 30px; color: var(--gold2);
@@ -3139,3 +3141,434 @@ html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.ntc-btn > img.icon { 
 html[data-ui-assets~="panel/hud"] .hud-band .hud-cell.hud-menu { gap: 4px; justify-content: flex-end; padding-right: 6px; }
 /* 物語・会話の画面（右上に「スキップ」）が開いている間は、上の帯を出さない（帯のベル・手帳と重なった。2026-11-30 夜） */
 body:has(.dlg-screen) .hud { visibility: hidden; }
+
+/* 管理人の窓口（ui/desk.ts、2026-12-01） */
+.desk-head { display: flex; gap: 14px; align-items: flex-start; text-align: left; }
+.desk-face { flex: none; object-fit: cover; object-position: 50% 12%; border-radius: 12px; border: 1.5px solid var(--gold2); background: #1a1d2c; }
+.desk-result { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.desk-intel { display: flex; flex-direction: column; gap: 8px; }
+.desk-lv-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.desk-lv { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.05); font-size: 1.05em; animation: desk-pop 0.45s ease-out both; }
+.desk-lv + .desk-lv { animation-delay: 0.12s; }
+.desk-lv b { font-size: 1.15em; letter-spacing: 0.04em; }
+.desk-lv.lv-room b { color: #9fe0b0; }
+.desk-lv.lv-tight b { color: #f1d88a; }
+.desk-lv.lv-over b { color: #ff8f8f; }
+.desk-lv.lv-over { border-color: rgba(255,120,120,0.55); }
+@keyframes desk-pop { 0% { transform: scale(0.85); opacity: 0; box-shadow: 0 0 0 rgba(240,216,144,0); } 60% { transform: scale(1.04); opacity: 1; box-shadow: 0 0 18px rgba(240,216,144,0.55); } 100% { transform: scale(1); box-shadow: 0 0 0 rgba(240,216,144,0); } }
+.cg-intel-line { align-self: center; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--gold2); background: rgba(240,216,144,0.08); font-size: 0.92em; }
+@media (max-height: 500px) { .desk-face { width: 64px; height: 64px; } .desk-lv { padding: 5px 10px; } }
+
+/* ===== DAY2 候補 クラウン・アウトブレイク（試作。UI 納品 FALSE_CROWN_UI_outbreak_v1） ===== */
+.ob-mapwrap { width: 100%; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; container-type: inline-size; }
+.ob-mapwrap.small { max-width: 640px; }
+.ob-map.art { position: relative; width: 100%; aspect-ratio: 2200 / 920; background-size: 100% 100%; border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,0.5); }
+.ob-spot { position: absolute; inset: 0; pointer-events: none; }
+.ob-fac { position: absolute; }
+.ob-fac-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ob-spot.mine .ob-fac-img { filter: drop-shadow(0 0 10px rgba(240,216,144,0.9)); }
+.ob-spot-label { position: absolute; transform: translate(-50%, 0); pointer-events: auto; white-space: nowrap; }
+.ob-place-head { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 8px; background: rgba(10,14,28,0.82); color: var(--ivory); font-size: clamp(10px, 1.5cqi, 15px); }
+.ob-place-head b { font-family: var(--serif); letter-spacing: 0.06em; }
+.ob-place-head small { color: var(--ivory-dim); }
+.ob-count { margin-left: 4px; padding: 0 6px; border-radius: 6px; background: var(--gold2); color: #1a1408; font-weight: bold; font-variant-numeric: tabular-nums; }
+.ob-faces-at { position: absolute; pointer-events: auto; display: flex; }
+.ob-faces { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; align-content: flex-start; min-height: 30px; width: 100%; }
+.ob-faces .cg-chip, .ob-strip .cg-chip { width: 30px; min-width: 0; padding: 0; background: none; gap: 0; }
+.ob-faces .cg-chip .face, .ob-strip .cg-chip .face { width: 28px; height: 28px; min-width: 0; }
+.ob-faces .cg-chip .nm, .ob-strip .cg-chip .nm { display: none; }
+.ob-faces .cg-chip.me .face, .ob-strip .cg-chip.me .face { box-shadow: 0 0 0 2px var(--gold2); }
+.ob-faces .cg-chip .cg-chip-gain, .ob-strip .cg-chip .cg-chip-gain { font-size: clamp(9px, 1.2cqi, 12px); line-height: 1.1; text-shadow: 0 1px 2px #000; }
+.ob-faces .cg-chip .cg-auto { display: none; }
+.ob-chip { position: relative; }
+.ob-chip .ob-to { font-size: 0.62em; color: var(--gold2); white-space: nowrap; }
+.ob-strip { display: flex; gap: 8px; }
+.ob-place { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 4px 6px; border-radius: 10px; background: rgba(10,14,28,0.6); border: 1px solid rgba(240,216,144,0.25); }
+.ob-place.mine { border-color: var(--gold2); box-shadow: 0 0 10px rgba(240,216,144,0.45); }
+.ob-map.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ob-map.grid .ob-place { min-height: 110px; }
+.ob-ic { width: 1.6em; height: 1.6em; object-fit: contain; vertical-align: middle; flex: none; }
+.ob-mark { font-size: 1.1em; }
+/* 札：左 48px に印が入った 240×72 の絵を 9-slice で伸ばす */
+.ob-tag { display: inline-flex; align-items: center; min-height: 30px; border-style: solid; border-width: 6px 12px 6px 22px; border-image-slice: 12 24 12 48 fill; border-image-width: 6px 12px 6px 22px; border-image-repeat: stretch; color: #fff; font-weight: bold; font-size: 0.85em; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.8); padding-left: 4px; }
+.ob-badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 12px; background: rgba(255,255,255,0.12); font-weight: bold; font-size: 0.85em; white-space: nowrap; }
+.ob-badge.role-carrier, .ob-badge.st-infected { background: rgba(170,40,50,0.75); }
+.ob-badge.role-healer { background: rgba(40,130,110,0.75); }
+.ob-badge.st-clean { background: rgba(60,110,170,0.6); }
+.ob-pts { display: inline-flex; align-items: baseline; gap: 4px; font-variant-numeric: tabular-nums; }
+.ob-pts small { color: var(--ivory-dim); }
+.ob-pts b { font-size: 1.25em; color: var(--gold2); }
+.ob-pts b.pend { color: #e79a9a; }
+/* 端末 */
+.ob-device { position: relative; width: min(100%, 760px); margin: 0 auto; display: flex; flex-direction: column; gap: 10px; padding: 8px 10px; border-style: solid; border-width: 22px; border-image-slice: 80 fill; border-image-width: 22px; border-image-repeat: stretch; background: rgba(10,14,28,0.92); overflow-y: auto; max-height: 100%; }
+.ob-dev-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ob-dev-head > b { font-family: var(--serif); font-size: 1.15em; color: var(--gold2); letter-spacing: 0.1em; }
+.ob-dev-line { display: inline-flex; align-items: center; gap: 4px; }
+.ob-dev-line small { color: var(--ivory-dim); }
+.ob-acts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 4px; }
+.ob-act { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 58px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(240,216,144,0.35); background: linear-gradient(180deg, rgba(36,44,70,0.95), rgba(14,18,32,0.95)); color: var(--ivory); font: inherit; text-align: left; cursor: pointer; }
+.ob-act:hover:not(:disabled), .ob-act:focus-visible { border-color: var(--gold2); box-shadow: 0 0 10px rgba(240,216,144,0.35); }
+.ob-act:disabled { opacity: 0.45; cursor: default; }
+.ob-act.healer { border-color: rgba(80,200,170,0.6); }
+.ob-act-l { display: flex; align-items: center; gap: 4px; font-weight: bold; font-size: 1.05em; }
+.ob-act small { font-size: 0.75em; line-height: 1.3; }
+.ob-reg-done { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; border-radius: 10px; background: rgba(216,178,90,0.14); }
+.ob-confirm-act { font-size: 1.15em; font-weight: bold; text-align: center; }
+.ob-lastpriv { padding: 6px 10px; border-radius: 8px; background: rgba(0,0,0,0.3); }
+.ob-regs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ob-reg-face { position: relative; opacity: 0.4; }
+.ob-reg-face.on { opacity: 1; }
+.ob-reg-face .face { width: 30px; height: 30px; }
+.ob-reg-face i { position: absolute; right: -2px; bottom: -2px; font-style: normal; font-size: 0.7em; background: var(--gold2); color: #1a1408; border-radius: 50%; width: 14px; height: 14px; display: grid; place-items: center; }
+.ob-role-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 12px; background: rgba(10,14,28,0.7); max-width: 460px; text-align: center; }
+/* 公開・結果 */
+.ob-privcard { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 10px; background: rgba(10,14,28,0.85); border: 1px solid rgba(240,216,144,0.3); min-width: 260px; max-width: 420px; }
+.ob-privcard h4 { margin: 0; color: var(--gold2); }
+.ob-fx { position: absolute; left: 50%; top: 40%; width: 140%; transform: translate(-50%, -50%) scale(0.6); pointer-events: none; animation: ob-fx 0.7s ease-out forwards; z-index: 3; }
+@keyframes ob-fx { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } 30% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .ob-fx { animation-duration: 0.01s; } }
+.ob-final-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ob-final { overflow-y: auto; justify-content: flex-start !important; padding-bottom: 64px; }
+.ob-final-table th, .ob-final-table td { padding: 1px 8px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.08); white-space: nowrap; }
+.ob-final-table .ob-tag { min-height: 24px; font-size: 0.75em; }
+.ob-final-table td .face { width: 24px; height: 24px; vertical-align: middle; }
+.ob-final-table tr.me { background: rgba(216,178,90,0.2); }
+/* 記録 */
+.ob-info { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow-y: auto; text-align: left; }
+.ob-info h4 { margin: 6px 0 2px; color: var(--gold2); }
+.ob-info-person { padding: 4px 6px; border-radius: 8px; background: rgba(255,255,255,0.04); }
+.ob-info-person .face { width: 28px; height: 28px; }
+.ob-note { font-size: 0.85em; padding-left: 4px; }
+.ob-src { display: inline-block; min-width: 6.5em; margin-right: 6px; color: var(--ivory-dim); font-size: 0.9em; }
+.ob-note.src-seen .ob-src { color: #9fd6b0; }
+.ob-note.src-alarm .ob-src { color: var(--gold2); }
+.ob-note.src-heard .ob-src { color: #c9a8e0; }
+/* ホールの大画面 */
+.ob-screen { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+.ob-mini { display: inline-flex; flex-direction: column; align-items: center; width: 42px; }
+.ob-mini .face { width: 30px; height: 30px; }
+.ob-mini small { font-size: 0.6em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ob-inbox, .ob-talk { display: flex; flex-direction: column; gap: 6px; }
+.ob-screen .ob-mapwrap { max-width: 300px; }
+.ob-screen .ob-strip { display: none; }
+.ob-screen .ob-place-head small { display: none; }
+/* 会場の机の上の板（模型卓など。ui/worldscreen.ts の setWorldPanel） */
+.world-panel { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; display: none; }
+.world-panel.on { display: block; }
+.wp-inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.wp-inner > * { transform: perspective(900px) rotateX(var(--wp-tilt, 0deg)); transform-origin: 50% 100%; }
+/* クラウン・ハイストの模型（公開の情報だけ：駒の位置・金庫の開き具合・残りの盗品） */
+.hsm { position: relative; width: 100%; height: 100%; border-radius: 14px; background: radial-gradient(ellipse at 50% 35%, rgba(46,58,92,0.92), rgba(14,18,34,0.96)); border: 3px solid rgba(216,178,90,0.75); box-shadow: inset 0 0 30px rgba(0,0,0,0.6), 0 4px 0 rgba(90,64,24,0.9); overflow: hidden; }
+.hsm svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hsm svg path { stroke: rgba(216,178,90,0.55); stroke-width: 1.4; fill: none; vector-effect: non-scaling-stroke; }
+.hsm-z { position: absolute; transform: translate(-50%, -50%); min-width: 92px; padding: 3px 6px 4px; border-radius: 10px; background: rgba(20,26,46,0.95); border: 2px solid rgba(160,170,200,0.55); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.hsm-z.vault { border-color: rgba(230,190,90,0.95); background: rgba(52,40,18,0.95); }
+.hsm-z.vault.open { box-shadow: 0 0 12px rgba(255,210,120,0.8); }
+.hsm-z.exit { border-color: rgba(240,150,80,0.9); background: rgba(56,32,18,0.95); }
+.hsm-loot { color: #f4cf6a; font-size: 15px; letter-spacing: 1px; line-height: 1; }
+.hsm-loot i { font-style: normal; }
+.hsm-loot i.gone { opacity: 0.2; }
+.hsm-ppl { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 132px; }
+.hsm-p { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; }
+.hsm-p.guard { background: #4f8fe8; border-color: #cfe2ff; }
+.hsm-p.intruder { background: #e8923f; border-color: #ffe1c2; }
+.hsm-p.me { box-shadow: 0 0 0 2px #fff, 0 0 8px #fff; }
+.hsm-p.held { opacity: 0.45; }
+.hsm-out { position: absolute; right: 10px; top: 6px; color: #f4cf6a; font-size: 16px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+/* クラウン・ハイストの説明（ui/hsvoiced.ts）。盤面は本番の部品を決まった大きさで置き、狭い画面では全体を縮める */
+.hsv-stage { position: relative; flex: none; width: 1040px; height: 470px; }
+.hsv-stage .hs-board { height: 410px; min-height: 410px; }
+.hsv-banner { position: absolute; left: 160px; right: 160px; bottom: 0; height: 50px; display: flex; align-items: center; justify-content: center; font-size: 23px; font-weight: 700; color: var(--gold2); background: rgba(0,0,0,0.6); border: 1px solid rgba(216,178,90,0.5); border-radius: 12px; opacity: 0; transition: opacity .3s; z-index: 3; pointer-events: none; }
+.hsv-banner.on { opacity: 1; }
+.hsv-hl { position: relative; z-index: 2; box-shadow: 0 0 0 4px var(--gold2), 0 0 26px rgba(216,178,90,0.75) !important; border-radius: 10px; animation: vtPulse 1.2s ease-in-out infinite; }
+.hs-zone.hsv-hl { position: absolute; z-index: 4; }
+.hs-lines.hsv-hl { box-shadow: none !important; filter: drop-shadow(0 0 6px rgba(244,207,106,0.95)); animation: none; }
+.hs-lines.hsv-hl path { stroke: #f4cf6a; stroke-width: 3; }
+.hs-tok.hsv-hl { border-radius: 50%; }
+.hsv-facts .tg-fact { max-width: 300px; }
+.hsv-facts.wide .tg-fact { max-width: 220px; }
+.hsv-flowfig, .hsv-scorefig { gap: 18px; align-items: center; }
+.hsv-practice { gap: 10px; align-items: center; }
+.hsv-practice .hsv-stage { height: 420px; }
+.hsv-practice .hsv-stage .hs-board { height: 400px; min-height: 400px; }
+.hsv-bar { gap: 14px; justify-content: center; }
+.hsv-bar .btn { min-width: 200px; min-height: 64px; font-size: 22px; }
+/* ───── クラウン・ハイスト 第7便（UI 担当の納品 2026-12-01、public/assets/ui/v11/heist/）。部品が無ければ上の仮の CSS のまま ─────
+   PNG は表示の 2 倍。9-slice の切れ目は PNG の px（納品の components.csv の表示 px × 2）。
+   進行担当の直し（docs/heist_ui_order7.md）：駒の枠の紋章を右下へ・内側の細い輪を外す、搬出口と通路の中の矢印を外す、金庫の中の 2 本線を外す、提案カードを枠と欄に分ける */
+.hs-fw { position: relative; display: inline-block; line-height: 0; }
+.hs-halo, .hs-ring, .hs-cap { display: none; }
+.hs-fx { display: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-board { background: var(--asset-v11-heist-hs-board-bg) center / 100% 100% no-repeat; border: none; border-radius: 0; box-shadow: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-lines path { stroke: #d8b25a; stroke-width: 4px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-lines path.u { stroke: #3a2e1a; stroke-width: 9px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-lines path.hl { stroke: #f0d890; stroke-width: 1.2px; opacity: 0.85; }
+.hs-lines path.u, .hs-lines path.hl { display: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-lines path.u, html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-lines path.hl { display: inline; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone { border: 0; border-radius: 0; background: none; box-shadow: none; border-image: var(--asset-v11-heist-hs-zone-corridor) 40 fill / 16px stretch; padding: 6px 12px 8px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.vault { border-image: var(--asset-v11-heist-hs-zone-vault) 120 48 48 72 fill / 44px 18px 18px 27px stretch; padding: 6px 12px 8px 32px; min-height: 92px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.vault.open { border-image-source: var(--asset-v11-heist-hs-zone-vault-open); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.exit { border-image: var(--asset-v11-heist-hs-zone-exit) 48 fill / 18px stretch; padding: 8px 14px 10px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.here { filter: drop-shadow(0 0 6px rgba(242,236,220,0.45)); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.target, html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.chosen { animation: none; box-shadow: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.target::after, html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.chosen::after { content: ''; position: absolute; inset: -5px; pointer-events: none; border-image: var(--asset-v11-heist-hs-zone-target) 48 / 18px stretch; animation: hsTgt 1.4s ease-in-out infinite; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zone.chosen::after { border-image-source: var(--asset-v11-heist-hs-zone-chosen); animation: none; filter: drop-shadow(0 0 8px rgba(255,190,90,0.8)); }
+@keyframes hsTgt { 50% { opacity: 0.45; } }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-zname { text-shadow: 0 1px 2px #000; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-lock i { width: 13px; height: 13px; border: 0; border-radius: 0; background: var(--asset-v11-heist-hs-lock-pip) center / contain no-repeat; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-lock i.on { background-image: var(--asset-v11-heist-hs-lock-pip-done); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-loot i, html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-loot i, html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-out i { display: inline-block; width: 15px; height: 15px; font-size: 0; color: transparent; background: var(--asset-v11-heist-hs-loot) center / contain no-repeat; vertical-align: -2px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-loot i.l-carried { background-image: var(--asset-v11-heist-hs-loot-empty); filter: drop-shadow(0 0 3px #ffb070); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-loot i.l-out, html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-loot i.gone { background-image: var(--asset-v11-heist-hs-loot-empty); opacity: 0.55; }
+/* 駒：顔の上に枠（陣営の紋章つき）。自分は金の二重の輪を後ろに */
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok .face { border: 0; box-shadow: none !important; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok .hs-ring { display: block; position: absolute; left: 50%; top: 50%; width: 130%; height: 130%; transform: translate(-50%, -50%); background: var(--asset-v11-heist-hs-piece-ring-intruder) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok.guard .hs-ring { background-image: var(--asset-v11-heist-hs-piece-ring-guard); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok.me .hs-halo { display: block; position: absolute; left: 50%; top: 50%; width: 158%; height: 158%; transform: translate(-50%, -50%); background: var(--asset-v11-heist-hs-piece-ring-me) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok .hs-cap { display: block; position: absolute; inset: 8%; background: var(--asset-v11-heist-hs-mark-captured) center / contain no-repeat; opacity: 0.92; pointer-events: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok.held .hs-b.held { display: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok .nm { margin-top: 7px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-b.carry { right: -2px; top: 22px; width: 20px; height: 20px; font-size: 0; color: transparent; background: var(--asset-v11-heist-hs-mark-carry) center / contain no-repeat; text-shadow: none; filter: drop-shadow(0 0 2px #000); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-tok.sm .hs-b.carry { top: 16px; width: 16px; height: 16px; }
+/* 一瞬の効果（0.6 秒） */
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-fx { display: block; position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; pointer-events: none; z-index: 5; background: center / contain no-repeat; opacity: 0; animation: hsFx 0.6s ease-out forwards; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-fx.capture { background-image: var(--asset-v11-heist-hs-fx-capture); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-fx.unlock { background-image: var(--asset-v11-heist-hs-fx-unlock); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-fx.deliver { background-image: var(--asset-v11-heist-hs-fx-deliver); }
+@keyframes hsFx { 0% { opacity: 0; transform: scale(0.6); } 25% { opacity: 1; transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15); } }
+/* 上の帯の陣営の小札 */
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-myside { border-radius: 0; background: none !important; border: 0; border-image: var(--asset-v11-heist-hs-side-badge-intruder) 0 24 0 56 fill / 0 12px 0 28px stretch; padding: 0 12px 0 28px; height: 32px; box-sizing: border-box; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-myside.guard { border-image-source: var(--asset-v11-heist-hs-side-badge-guard); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-myside .face { width: 24px; height: 24px; }
+/* 作戦記録の小札（約束を守った・破った） */
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-st.kept, html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-st.broken, html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-kept b.ok, html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-kept b.ng { display: inline-flex; align-items: center; height: 24px; box-sizing: border-box; border-radius: 0; background: none; border: 0; border-image: var(--asset-v11-heist-hs-promise-kept) 0 20 0 48 fill / 0 10px 0 24px stretch; padding: 0 9px 0 31px; color: #dff5e6; white-space: nowrap; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-st.broken, html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-kept b.ng { border-image-source: var(--asset-v11-heist-hs-promise-broken); color: #ffd9dd; }
+/* 終了の見出しの飾り */
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-big.hs-win { border-image: var(--asset-v11-heist-hs-result-head-guard) 0 32 0 200 fill / 0 16px 0 100px stretch; min-height: 80px; box-sizing: border-box; padding: 0 24px 0 110px; display: flex; align-items: center; justify-content: center; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-big.hs-win.intruder { border-image-source: var(--asset-v11-heist-hs-result-head-intruder); }
+/* 模型卓の上の模型：同じ部品を小さく */
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm { background: var(--asset-v11-heist-hs-board-bg) center / 100% 100% no-repeat; border: 0; border-radius: 0; box-shadow: 0 4px 0 rgba(90,64,24,0.9); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm svg path { stroke: #d8b25a; stroke-width: 3px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm svg path.u { stroke: #3a2e1a; stroke-width: 7px; }
+.hsm svg path.u { display: none; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm svg path.u { display: inline; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-z { border: 0; border-radius: 0; background: none; border-image: var(--asset-v11-heist-hs-zone-corridor) 40 fill / 12px stretch; padding: 5px 9px 6px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-z.vault { border-image: var(--asset-v11-heist-hs-zone-vault) 120 48 48 72 fill / 30px 12px 12px 18px stretch; padding: 6px 9px 6px 22px; min-height: 56px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-z.vault.open { border-image-source: var(--asset-v11-heist-hs-zone-vault-open); box-shadow: none; filter: drop-shadow(0 0 8px rgba(255,210,120,0.8)); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-z.exit { border-image: var(--asset-v11-heist-hs-zone-exit) 48 fill / 12px stretch; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-p { width: 18px; height: 18px; border: 0; background: radial-gradient(circle, #e8923f 0 52%, transparent 54%), var(--asset-v11-heist-hs-piece-ring-intruder) center / contain no-repeat; background-blend-mode: normal; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-p.guard { background: var(--asset-v11-heist-hs-piece-ring-guard) center / contain no-repeat, radial-gradient(circle, #4f8fe8 0 52%, transparent 54%); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-p.intruder { background: var(--asset-v11-heist-hs-piece-ring-intruder) center / contain no-repeat, radial-gradient(circle, #e8923f 0 52%, transparent 54%); }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-p.me { box-shadow: 0 0 0 2px #f0d890, 0 0 8px #fff; border-radius: 50%; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hsm-out i { width: 18px; height: 18px; }
+/* 相談の提案カード（4 欄） */
+.hs-offer { width: min(680px, calc(100% - 24px)); max-height: calc(100% - 20px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px 18px; box-sizing: border-box; background: #18203c; border: 2px solid #d8b25a; border-radius: 10px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-offer { background: none; border: 0; border-radius: 0; border-image: var(--asset-v11-heist-hs-offer-frame) 60 fill / 30px stretch; padding: 16px 22px; }
+.hs-oc-head { display: flex; align-items: center; gap: 10px; padding: 4px 10px; min-height: 40px; box-sizing: border-box; background: #18203c; border: 1px solid #8a7040; border-radius: 5px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-oc-head { background: none; border: 0; border-radius: 0; border-image: var(--asset-v11-heist-hs-offer-head) 12 fill / 6px stretch; }
+.hs-oc-head .face { width: 32px; height: 32px; }
+.hs-oc-head b { color: var(--gold2); font-size: 1.05em; flex: 1; }
+.hs-oc-rows { display: flex; flex-direction: column; gap: 6px; }
+.hs-oc-row { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 4px 10px; box-sizing: border-box; background: #0e1428; border: 1px solid #8a7040; border-radius: 4px; }
+html[data-ui-assets~="v11/heist/hs_board_bg"] .hs-oc-row { background: none; border: 0; border-radius: 0; border-image: var(--asset-v11-heist-hs-offer-row) 10 fill / 5px stretch; }
+.hs-oc-k { flex: none; width: 5.5em; color: var(--gold2); font-size: 0.86em; }
+.hs-oc-v { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.hs-oc-v .hs-oc-chip { min-height: 44px; min-width: 0; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px; }
+.hs-oc-chip .face { width: 26px; height: 26px; }
+.hs-oc-v .hs-oc-chip.on { color: #fff3cf; filter: drop-shadow(0 0 6px rgba(240,192,96,0.85)); }
+html[data-ui-assets~="v11/day12/button_selected"] .hs-oc-v .hs-oc-chip.on { border-image-source: var(--asset-v11-day12-button-selected); }
+.hs-oc-ic { width: 22px; height: 22px; }
+.hs-oc-who { display: inline-flex; align-items: center; gap: 6px; }
+.hs-oc-who .face { width: 28px; height: 28px; }
+.hs-oc-note { line-height: 1.4; }
+.hs-oc-foot { display: flex; justify-content: flex-end; gap: 10px; }
+/* ==== UI 第6便（2026-12-01）：競技画面の部品（public/assets/ui/v11/match/、検収 docs/assets/ui_match/検収.md） ====
+   文字・数字・顔はゲームが重ねる。素材が無い時は上の CSS の仮デザインのまま。 */
+/* A クラウン・ゲート：門を選ぶ大きな札（240×300）。上の窓に門の絵、下の 1 つ目の枠に名前と定員、2 つ目の枠に一人の得点 */
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big {
+  --cgcard: var(--asset-v11-match-cg-gate-card-red);
+  width: 240px; min-width: 0; height: 300px; min-height: 0; box-sizing: border-box; padding: 0 22px; border: 0; border-radius: 0;
+  background: var(--cgcard) center / 100% 100% no-repeat; box-shadow: none;
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: 12px 102px 23px 63px 15px 64px 1fr; align-items: center; justify-items: center; column-gap: 8px; row-gap: 0;
+}
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big.g-blue { --cgcard: var(--asset-v11-match-cg-gate-card-blue); }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big.g-white { --cgcard: var(--asset-v11-match-cg-gate-card-white); }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big img.cg-art { grid-column: 1 / -1; grid-row: 2; width: 72px; height: 96px; margin: 0; }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big .cg-gname { grid-column: 1; grid-row: 4; font-size: 1.6em; letter-spacing: 0.1em; padding-left: 8px; }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big .cg-cap { grid-column: 2; grid-row: 4; }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big .cg-pts { grid-column: 1 / -1; grid-row: 6; }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big .cg-count { grid-column: 1 / -1; grid-row: 3; font-size: 1em; }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big .cg-tap { grid-column: 1 / -1; grid-row: 7; align-self: start; font-size: 0.72em; line-height: 1.2; white-space: nowrap; }
+html[data-ui-assets~="v11/match/cg_gate_card_selected"] .cg-gate.big.picked { box-shadow: none; }
+html[data-ui-assets~="v11/match/cg_gate_card_selected"] .cg-gate.big.picked::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--asset-v11-match-cg-gate-card-selected) center / 100% 100% no-repeat; filter: drop-shadow(0 0 10px rgba(242,139,60,0.65)); }
+html[data-ui-assets~="v11/match/cg_gate_card_red"] .cg-gate.big .cg-mine { z-index: 2; }
+/* A 公開の列：見出し板（門の札を横長にして載せる）と列の地。定員超過は覆いを重ねる。自分の門の見出しには金の縁 */
+html[data-ui-assets~="v11/match/cg_lane_body_red"] .cg-col {
+  --lane: var(--asset-v11-match-cg-lane-body-red); --lanehead: var(--asset-v11-match-cg-lane-head-red);
+  position: relative; background: none; border: 0; border-radius: 0; padding: 0 0 14px; gap: 4px; isolation: isolate;
+}
+html[data-ui-assets~="v11/match/cg_lane_body_red"] .cg-col.g-blue { --lane: var(--asset-v11-match-cg-lane-body-blue); --lanehead: var(--asset-v11-match-cg-lane-head-blue); }
+html[data-ui-assets~="v11/match/cg_lane_body_red"] .cg-col.g-white { --lane: var(--asset-v11-match-cg-lane-body-white); --lanehead: var(--asset-v11-match-cg-lane-head-white); }
+html[data-ui-assets~="v11/match/cg_lane_body_red"] .cg-col::before { content: ''; position: absolute; left: 0; right: 0; top: 40px; bottom: 0; z-index: -1; border: 32px solid transparent; border-image: var(--lane) 64 fill / 32px stretch; pointer-events: none; }
+html[data-ui-assets~="v11/match/cg_lane_body_over"] .cg-col.over::after { content: ''; position: absolute; left: 0; right: 0; top: 40px; bottom: 0; z-index: 3; background: var(--asset-v11-match-cg-lane-body-over) center / 100% 100% no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/match/cg_lane_body_red"] .cg-col.over { border: 0; }
+html[data-ui-assets~="v11/match/cg_lane_head_red"] .cg-col .cg-gate { height: 64px; box-sizing: border-box; gap: 10px; justify-content: flex-start; background: none; border: 0 solid transparent; border-width: 20px 40px 20px 80px; padding: 0; margin: 0; border-image: var(--lanehead) 40 80 40 160 fill / 20px 40px 20px 80px stretch; border-radius: 0; box-shadow: none; filter: none; }
+html[data-ui-assets~="v11/match/cg_lane_head_red"] .cg-col .cg-gate img.cg-art { position: absolute; left: -66px; top: -11px; width: 34px; height: 46px; }
+html[data-ui-assets~="v11/match/cg_lane_head_red"] .cg-col .cg-gate > :not(.cg-art):not(.cg-mine) { white-space: nowrap; }
+html[data-ui-assets~="v11/match/cg_lane_head_mine"] .cg-col .cg-gate.picked::after { content: ''; position: absolute; inset: -20px -40px -20px -80px; pointer-events: none; border: 0 solid transparent; border-width: 20px 40px 20px 80px; border-image: var(--asset-v11-match-cg-lane-head-mine) 40 80 40 160 / 20px 40px 20px 80px stretch; filter: drop-shadow(0 0 6px rgba(240,216,144,0.6)); }
+html[data-ui-assets~="v11/match/cg_lane_head_red"] .cg-col .cg-gate.picked { padding-right: 0; }
+html[data-ui-assets~="v11/match/cg_lane_head_red"] .cg-col .cg-mine { top: -26px; right: -46px; z-index: 2; }
+html[data-ui-assets~="v11/match/cg_lane_body_red"] .cg-col-head { margin-top: 10px; }
+html[data-ui-assets~="v11/match/cg_lane_body_red"] .cg-col-faces { padding: 0 14px; gap: 4px; }
+/* A 人の札（72×112：素材 64×100 を縦横比のまま少し大きく）。上の丸に顔、下の枠に名前、その下に +点 */
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip { width: 72px; min-width: 72px; height: 112px; box-sizing: border-box; padding: 9px 4px 0; gap: 0; border-radius: 0; box-shadow: none; background: var(--asset-v11-match-cg-person-tile) center / 100% 100% no-repeat; justify-content: flex-start; }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip.me { background-image: var(--asset-v11-match-cg-person-tile-me); box-shadow: none; }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip .face { width: 48px; height: 48px; margin: 0 0 9px; }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip .nm { width: 58px; max-width: 58px; height: 24px; line-height: 24px; text-align: center; font-size: 10.5px; letter-spacing: -0.06em; overflow: hidden; white-space: nowrap; }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip .cg-chip-gain { font-size: 0.78em; line-height: 1.2; margin-top: 1px; }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip:not(.zero):has(.cg-chip-gain:not(:empty)) { background-image: var(--asset-v11-match-cg-person-tile-gain); }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip.me:not(.zero):has(.cg-chip-gain:not(:empty)) { background-image: var(--asset-v11-match-cg-person-tile-me); }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip .cg-auto { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); font-size: 0.62em; white-space: nowrap; padding: 0 4px; border-radius: 4px; background: rgba(7,8,15,0.8); }
+html[data-ui-assets~="v11/match/cg_person_tile"] .cg-chip { position: relative; }
+/* A 公開の前に顔が並ぶ台（横に伸びる帯。顔の札がその上に並ぶ） */
+html[data-ui-assets~="v11/match/cg_lineup_tray_plain"] .cg-pool { border: 0 solid transparent; border-width: 12px 24px; border-image: var(--asset-v11-match-cg-lineup-tray-plain) 40 80 fill / 20px 40px stretch; padding: 2px 4px; gap: 4px; }
+html[data-ui-assets~="v11/match/cg_lineup_tray_plain"] .cg-pool:empty { border-image: none; min-height: 0; padding: 0; border-width: 0; }
+/* A 紅と金の小札（「全員 0 点」「優先」） */
+html[data-ui-assets~="v11/match/tag_red"] .cg-x { background: none; border: 0 solid transparent; border-width: 0 12px; border-image: var(--asset-v11-match-tag-red) 0 24 fill / 0 12px stretch; border-radius: 0; padding: 1px 4px; color: #fff; display: inline-block; line-height: 1.5; }
+html[data-ui-assets~="v11/match/tag_gold"] .cg-prio, html[data-ui-assets~="v11/match/tag_gold"] .asm-by { background: none; border: 0 solid transparent; border-width: 0 10px; border-image: var(--asset-v11-match-tag-gold) 0 24 fill / 0 10px stretch; border-radius: 0; padding: 0 3px; color: var(--gold2); line-height: 1.6; }
+/* A 条件の小札とラウンドの小札 */
+html[data-ui-assets~="v11/match/cg_rule_key"] .cg-key { background: none; border: 0 solid transparent; border-width: 0 14px 0 28px; border-image: var(--asset-v11-match-cg-rule-key) 0 28 0 56 fill / 0 14px 0 28px stretch; border-radius: 0; padding: 3px 6px; }
+html[data-ui-assets~="v11/match/cg_rule_key"] .cg-key.ok { color: #bfe8cf; } html[data-ui-assets~="v11/match/cg_rule_key"] .cg-key.ng { color: #f2b9b9; }
+html[data-ui-assets~="v11/match/cg_round_chip"] .cg-strip-r { background: none; border: 0 solid transparent; border-width: 0 10px; border-image: var(--asset-v11-match-cg-round-chip) 0 20 fill / 0 10px stretch; border-radius: 0; padding: 3px 4px; }
+html[data-ui-assets~="v11/match/cg_round_chip_now"] .cg-strip-r.now { border-image-source: var(--asset-v11-match-cg-round-chip-now); background: none; }
+/* B 数字の札（盤・ピース・制限時間・経過・内訳）。大事な数字は金 */
+html[data-ui-assets~="v11/match/stat_box"] :is(.asm-specbox, .m01-chip, .asm-timebox) { background: none; border: 0 solid transparent; border-width: 14px; border-image: var(--asset-v11-match-stat-box) 48 fill / 24px stretch; border-radius: 0; padding: 0 6px; }
+html[data-ui-assets~="v11/match/stat_box_gold"] :is(.asm-specbox.gold, .m01-chip.total) { border-image-source: var(--asset-v11-match-stat-box-gold); background: none; }
+html[data-ui-assets~="v11/match/stat_box"] :is(.asm-specbox, .m01-chip) small { margin-bottom: 4px; }
+/* B 「あなた N 位」の大札、「一つ上まで あと N 点」、説明の札 */
+html[data-ui-assets~="v11/match/rank_plaque_me"] .asm-myrank { background: none; border: 0 solid transparent; border-width: 14px 30px 14px 60px; border-image: var(--asset-v11-match-rank-plaque-me) 48 96 fill / 24px 48px stretch; border-radius: 0; padding: 2px 6px; }
+html[data-ui-assets~="v11/match/gap_plaque"] .asm-gap { background: none; border: 0 solid transparent; border-width: 10px 24px 10px 80px; border-image: var(--asset-v11-match-gap-plaque) 40 80 fill / 20px 40px stretch; border-radius: 0; padding: 0 4px; position: relative; min-height: 44px; }
+html[data-ui-assets~="v11/match/gap_plaque"] .asm-gap > .face { position: absolute; left: -71px; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; }
+html[data-ui-assets~="v11/match/note_plaque"] .asm-gap.top { border-width: 14px 18px; border-image: var(--asset-v11-match-note-plaque) 48 fill / 24px stretch; }
+html[data-ui-assets~="v11/match/note_plaque"] .asm-prio { background: none; border: 0 solid transparent; border-width: 14px 18px; border-image: var(--asset-v11-match-note-plaque) 48 fill / 24px stretch; border-radius: 0; padding: 0 6px; }
+/* C 右の順位表の板（上の枠に見出し）と行（通常・自分・脱落圏） */
+html[data-ui-assets~="v11/match/side_board"] .match-side .box.grow { background: none; border: 0 solid transparent; border-width: 10px 8px 14px; border-image: var(--asset-v11-match-side-board) 128 48 48 fill / 64px 24px 24px stretch; border-radius: 0; padding: 0 0 4px; }
+html[data-ui-assets~="v11/match/side_board"] .match-side .box.grow > h4:first-child { height: 46px; margin: 0 0 14px; display: flex; align-items: center; justify-content: center; font-size: 1em; }
+html[data-ui-assets~="v11/match/rank_row"] :is(.match-side .m01-rankrow, .match-side .p01-row, .cg-rankrow, .asm-row:not(.head)) { background: none; border: 0 solid transparent; border-width: 0 4px; border-image: var(--asset-v11-match-rank-row) 0 32 fill / 0 16px stretch; border-radius: 0; box-shadow: none; padding: 0 4px 0 6px; margin-bottom: 2px; }
+html[data-ui-assets~="v11/match/rank_row_me"] :is(.match-side .m01-rankrow.me, .match-side .p01-row.me, .cg-rankrow.me, .asm-row.me) { border-image-source: var(--asset-v11-match-rank-row-me); background: none; box-shadow: none; }
+html[data-ui-assets~="v11/match/rank_row_danger"] :is(.match-side .p01-row.last, .match-side .m01-rankrow.last) { border-image-source: var(--asset-v11-match-rank-row-danger); box-shadow: none; }
+html[data-ui-assets~="v11/match/rank_row"] .pz-rank .m01-rankrow.now { box-shadow: none; filter: brightness(1.18); }
+/* C 「終了」「ラウンド N まで終了」の結果板（上の枠に見出し） */
+html[data-ui-assets~="v11/match/result_board"] :is(.p01-break, .m02-break) { flex: none; margin: auto; min-width: 460px; max-width: 92%; box-sizing: border-box; background: none; border: 0 solid transparent; border-width: 14px 30px 26px; border-image: var(--asset-v11-match-result-board) 170 80 80 fill / 85px 40px 40px stretch; padding: 0 8px 4px; justify-content: flex-start; }
+html[data-ui-assets~="v11/match/result_board"] :is(.p01-break, .m02-break) > .m01-big:first-child { min-height: 56px; display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+/* C 4 位以下の順位の丸 */
+html[data-ui-assets~="v11/match/rank_no"] .rank-plain { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; background: var(--asset-v11-match-rank-no) center / 100% 100% no-repeat; font-size: 0.85em; color: var(--ivory); font-variant-numeric: tabular-nums; }
+/* D1 数字の玉（P01） */
+html[data-ui-assets~="v11/match/num_ball"] .cb-cell b { background: var(--asset-v11-match-num-ball) center / 100% 100% no-repeat; border: 0; color: var(--ivory); }
+html[data-ui-assets~="v11/match/num_ball_selected"] .cb-cell.on b { background: var(--asset-v11-match-num-ball-selected) center / 100% 100% no-repeat; color: var(--gold2); border: 0; }
+html[data-ui-assets~="v11/match/num_ball_selected"] .cb-cell.on.ok b { background: var(--asset-v11-match-num-ball-selected) center / 100% 100% no-repeat; box-shadow: 0 0 0 3px #7ed48a; border-radius: 50%; color: #c9f0d0; }
+/* D2 盤のマス（P02・P04・P09・P10）：通常・隠れた・選んだ・中央の特別なマス */
+html[data-ui-assets~="v11/match/grid_cell"] :is(.mq-cell, .dq-cell, .mb-cell, .pzb-cell) { background: var(--asset-v11-match-grid-cell) center / 100% 100% no-repeat; border-color: transparent; }
+html[data-ui-assets~="v11/match/grid_cell"] :is(.mq-cell, .dq-cell).empty { opacity: 0.45; }
+html[data-ui-assets~="v11/match/grid_cell_hidden"] .mq-cell.back { background: var(--asset-v11-match-grid-cell-hidden) center / 100% 100% no-repeat; }
+html[data-ui-assets~="v11/match/grid_cell_picked"] :is(.mq-cell.asked, .dq-cell.sel) { background: var(--asset-v11-match-grid-cell-picked) center / 100% 100% no-repeat; border-color: transparent; box-shadow: 0 0 10px rgba(242,139,60,0.45); }
+html[data-ui-assets~="v11/match/grid_cell_picked"] .pzb-cell.sel { background: var(--asset-v11-match-grid-cell-picked) center / 100% 100% no-repeat; box-shadow: none; }
+html[data-ui-assets~="v11/match/grid_cell"] .pzb-cell.odd { box-shadow: inset 0 0 0 100px rgba(0,0,0,0.16); }
+html[data-ui-assets~="v11/match/grid_cell"] .mb-cell.src { box-shadow: inset 0 0 0 100px rgba(0,0,0,0.3), inset 0 0 0 1px rgba(255,255,255,0.08); }
+html[data-ui-assets~="v11/match/grid_cell"] .mb-cell.axis { box-shadow: inset 0 0 0 100px rgba(216,178,90,0.16); }
+html[data-ui-assets~="v11/match/grid_cell_center"] .pzb-cell.center { background: var(--asset-v11-match-grid-cell-center) center / 100% 100% no-repeat; box-shadow: none; }
+/* D4 数字カード（P03・P05）：表・選んだ・出せない。裏は既存の m06_card_back */
+html[data-ui-assets~="v11/match/num_card"] :is(.sc-card:not(.back), .p05-card) { background: var(--asset-v11-match-num-card) center / 100% 100% no-repeat; border-color: transparent; }
+html[data-ui-assets~="v11/match/num_card_selected"] :is(.sc-hand .sc-card.ok, .sc-hand .sc-card.sel, .sc-card.pile, .p05-card.sel) { background-image: var(--asset-v11-match-num-card-selected); border-color: transparent; }
+html[data-ui-assets~="v11/match/num_card_selected"] :is(.sc-hand .sc-card.ok, .sc-card.pile) { box-shadow: 0 8px 16px rgba(0,0,0,0.5); }
+html[data-ui-assets~="v11/match/num_card_selected"] .sc-hand .sc-card.sel, html[data-ui-assets~="v11/match/num_card_selected"] .p05-card.sel { box-shadow: 0 0 16px rgba(242,139,60,0.7), 0 14px 22px rgba(0,0,0,0.6); }
+html[data-ui-assets~="v11/match/num_card_disabled"] .p05-card:disabled { background-image: var(--asset-v11-match-num-card-disabled); filter: none; color: var(--ivory-dim); }
+html[data-ui-assets~="v11/match/num_card_disabled"] .p05-card:disabled small { color: var(--ivory-dim); }
+/* D5 数字タイル（P08）：通常・選んだ。皿に乗せたタイルは「使った」（暗い）の地 */
+html[data-ui-assets~="v11/match/num_tile"] .sb-tile { background: var(--asset-v11-match-num-tile) center / 100% 100% no-repeat; border-color: transparent; color: var(--ivory); }
+html[data-ui-assets~="v11/match/num_tile_selected"] .sb-tile.sel { background-image: var(--asset-v11-match-num-tile-selected); outline: none; box-shadow: 0 0 14px rgba(242,139,60,0.7); }
+html[data-ui-assets~="v11/match/num_tile_used"] .sb-pan .sb-tile:not(.sel) { background-image: var(--asset-v11-match-num-tile-used); color: var(--gold2); }
+/* D3 迷路（P06）：床のマスの絵の上に、通った道だけ色を重ねる */
+.pb2 .lb-cell.art { fill: transparent; stroke: none; }
+.pb2 .lb-cell.art.on { fill: rgba(95,184,230,0.28); }
+.pb2-mark.art text { fill: var(--gold2); }
+.pb2-mark.art.check.next image { filter: drop-shadow(0 0 5px rgba(216,178,90,0.9)); }
+.pb2-mark.art.goal:not(.open) image { opacity: 0.55; }
+.pb2-mark.art.goal.open image { filter: drop-shadow(0 0 6px rgba(126,212,138,0.9)); }
+html[data-ui-assets~="v11/match/cg_lane_body_over"] .cg-col-head { position: relative; z-index: 4; }
+/* ===== UI 第5便（フィールドと小さなボタン、2026-12-01 納品 FALSE_CROWN_UI_order5_field_v1、docs/assets/ui_field/） ===== */
+/* 行動ボタンの上の言葉（画面の下の中央）：左の丸にアイコン、仕切りの右に文字 */
+html[data-ui-assets~="v11/field/action_caption"] .prompt { background: none; border: 0 solid transparent; border-width: 11px 16px 11px 52px; border-image: var(--asset-v11-field-action-caption) var(--asset-v11-field-action-caption-slice) fill stretch; border-radius: 0; box-sizing: border-box; min-height: 44px; padding: 0 10px 0 4px; line-height: 22px; }
+.prompt .fld-ic { position: absolute; left: -37px; top: 50%; width: 28px; height: 28px; margin-top: -14px; }
+/* お知らせのトースト：ふつう・良い（緑）・悪い（紅）。左の色の線は絵に入っている */
+html[data-ui-assets~="v11/field/toast_normal"] .toast { background: none; border: 0 solid transparent; border-width: 12px 18px; border-image: var(--asset-v11-field-toast-normal) var(--asset-v11-field-toast-normal-slice) fill stretch; border-radius: 0; padding: 0 4px 0 8px; }
+html[data-ui-assets~="v11/field/toast_good"] .toast.toast-good { border-image-source: var(--asset-v11-field-toast-good); }
+html[data-ui-assets~="v11/field/toast_bad"] .toast.toast-bad { border-image-source: var(--asset-v11-field-toast-bad); }
+/* 枠の薄い補助ボタン（スキップ・閉じる・戻る・やめる など .btn-ghost）：通常・押下・無効 */
+html[data-ui-assets~="v11/field/aux_button_normal"] .btn-ghost { background: none; border: 0 solid transparent; border-width: 12px 14px; border-image: var(--asset-v11-field-aux-button-normal) var(--asset-v11-field-aux-button-normal-slice) fill stretch; border-radius: 0; box-shadow: none; box-sizing: border-box; padding: 0 8px; }
+html[data-ui-assets~="v11/field/aux_button_pressed"] .btn-ghost:active, html[data-ui-assets~="v11/field/aux_button_pressed"] .btn-ghost.pressed { border-image-source: var(--asset-v11-field-aux-button-pressed); filter: none; }
+html[data-ui-assets~="v11/field/aux_button_disabled"] .btn-ghost[disabled] { border-image-source: var(--asset-v11-field-aux-button-disabled); opacity: 0.85; filter: none; color: #9a9fb2; }
+html[data-ui-assets~="v11/field/aux_button_normal"] .hud-band .hud-menu .btn.btn-ghost.hud-skip { border-width: 8px 10px; padding: 0 4px; }
+/* 移動の円（左下のスティック）：台とつまみ。押している間は押下の絵 */
+html[data-ui-assets~="v11/field/move_base_normal"] .stick-base { border: 0; background: var(--asset-v11-field-move-base-normal) center / 100% 100% no-repeat; box-shadow: none; }
+html[data-ui-assets~="v11/field/move_base_normal"] .stick-base::before { display: none; }
+html[data-ui-assets~="v11/field/move_base_pressed"] .touch-stick.pressed .stick-base { background-image: var(--asset-v11-field-move-base-pressed); }
+html[data-ui-assets~="v11/field/move_knob_normal"] .stick-knob { border: 0; background: var(--asset-v11-field-move-knob-normal) center / 100% 100% no-repeat; }
+html[data-ui-assets~="v11/field/move_knob_pressed"] .touch-stick.pressed .stick-knob { background-image: var(--asset-v11-field-move-knob-pressed); }
+/* 出来事の選択肢の窓（choose）の見出しの帯 */
+html[data-ui-assets~="v11/field/event_title_band"] .choose-dlg > .panel-title { border: 0 solid transparent; border-width: 12px 28px; border-image: var(--asset-v11-field-event-title-band) var(--asset-v11-field-event-title-band-slice) fill stretch; padding: 0 4px; margin-bottom: 6px; justify-content: center; }
+
+/* クラウン・アウトブレイクの説明（ui/obvoiced.ts）：町の地図を説明の枠に収める。練習は施設を押して選ぶ */
+.obv-col { display: flex; flex-direction: column; gap: 10px; align-items: center; position: relative; }
+.obv-stage { position: relative; flex: none; width: 980px; }
+.obv-stage .ob-mapwrap { max-width: 980px; margin: 0 auto; }
+.obv-stage .ob-strip { display: none; }
+.obv-practice { min-height: 420px; }
+.obv-pick { cursor: pointer; }
+.obv-pick .ob-fac, .obv-pick.ob-place { outline: 3px dashed rgba(216,178,90,0.75); outline-offset: 2px; border-radius: 12px; }
+.obv-practice .hsv-banner { bottom: 6px; }
+.tg-fact .ob-ic.big { width: 56px; height: 56px; object-fit: contain; }
+/* 説明の強調：施設の札は地図いっぱいの層なので、層ではなく施設の絵を光らせる */
+.ob-spot.hsv-hl { position: absolute; box-shadow: none !important; animation: none; border-radius: 0; }
+.ob-spot.hsv-hl .ob-fac { border-radius: 12px; box-shadow: 0 0 0 3px var(--gold2), 0 0 22px rgba(216,178,90,0.75); animation: vtPulse 1.2s ease-in-out infinite; }
+.obv-pick .ob-fac { pointer-events: auto; cursor: pointer; }
+.credits-line { overflow-wrap: anywhere; }
+/* S07 嘘つきダイス（監獄棟の食卓） */
+.sg-s07 { flex-direction: column; align-items: center; gap: 12px; }
+.ld-top { display: flex; gap: 34px; align-items: flex-end; justify-content: center; }
+.ld-bid { display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-radius: 10px; background: rgba(255,255,255,0.06); border: 2px solid rgba(216,178,90,0.45); min-height: 76px; }
+.ld-bid.none { color: var(--ivory-dim); font-size: 0.9em; border-style: dashed; }
+.ld-bid b { font-size: 1.25em; color: var(--ivory); } .ld-bid .who { color: var(--gold2); font-size: 0.85em; }
+.ld-total { font-size: 1.8em; color: var(--gold2); }
+.ld-ctrl { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ld-faces { display: flex; gap: 8px; }
+.ld-face { padding: 4px; border-radius: 12px; border: 3px solid transparent; background: rgba(255,255,255,0.04); min-width: 72px; min-height: 72px; }
+.ld-face.sel { border-color: var(--gold2); background: rgba(216,178,90,0.22); }
+.ld-face .sg-die { width: 54px; height: 54px; }
+.ld-step { display: flex; align-items: center; gap: 14px; }
+.ld-step button { min-width: 64px; min-height: 52px; font-size: 1.4em; }
+.ld-n { min-width: 140px; text-align: center; font-size: 1.3em; }
+.ld-reveal { display: flex; flex-direction: column; gap: 6px; }
+.ld-row { display: flex; align-items: center; gap: 16px; padding: 4px 14px; border-radius: 10px; background: rgba(255,255,255,0.05); }
+.ld-row.lost { box-shadow: inset 0 0 0 2px #ff8f84; }
+.ld-row .who { display: flex; align-items: center; gap: 8px; min-width: 170px; }
+.sg-die.hit { box-shadow: 0 0 0 4px #7fe095; } .sg-die.miss { opacity: 0.45; }
+.ld-verdict { display: flex; flex-direction: column; align-items: center; gap: 2px; } .ld-verdict.ok b { color: #ff8f84; } .ld-verdict.ng b { color: #ff8f84; }
+.ld-log { display: flex; align-items: center; gap: 8px; } .ld-log .nm { min-width: 90px; } .ld-log .sg-die { width: 34px; height: 34px; padding: 4px; } .ld-log .sg-die i { width: 6px; height: 6px; }
+.m01-rankrow.out { opacity: 0.45; }
+.ld-cups { display: flex; gap: 10px; } .ld-cup { width: 54px; height: 62px; border-radius: 10px 10px 4px 4px; background: linear-gradient(#6b4a2b, #3d2815); box-shadow: 0 3px 6px rgba(0,0,0,0.45); }
+.subhub-opp.sel { border: 3px solid var(--gold2); background: rgba(216,178,90,0.25); }
+.ld-top small { margin-bottom: 4px; }
+html[data-ui-assets~="v11/s05/die_face"] .sg-die.hit { filter: drop-shadow(0 0 6px #7fe095) drop-shadow(0 3px 4px rgba(0,0,0,0.45)); }
+/* S08 腕立て勝負 */
+.sg-s08 { flex-direction: column; align-items: center; gap: 12px; }
+.pu { display: flex; gap: 40px; align-items: center; justify-content: center; }
+.pu-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pu-bar { position: relative; width: 70px; border-radius: 14px; background: linear-gradient(#232a45, #141a2e); border: 2px solid rgba(216,178,90,0.5); overflow: hidden; }
+.pu-zone { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(127,224,149,0.35); border-top: 2px solid #7fe095; }
+.pu-mark { position: absolute; left: 6px; right: 6px; height: 24px; border-radius: 8px; background: #f1d88a; box-shadow: 0 0 10px rgba(241,216,138,0.7); }
+.pu-bar.hit { box-shadow: 0 0 0 4px #7fe095; } .pu-bar.miss { box-shadow: 0 0 0 4px #ff8f84; }
+.pu-count { font-size: 2.6em; color: var(--gold2); line-height: 1; } .pu-left { font-size: 1.3em; color: var(--ivory); }
+.pu-msg { min-height: 1.4em; color: #ff8f84; }
+.pu-press { margin-top: 8px; min-width: 200px; min-height: 96px; font-size: 1.5em; border-radius: 18px; border: 2px solid var(--gold2); background: rgba(216,178,90,0.25); color: var(--ivory); touch-action: manipulation; }
+.pu-press:active { background: rgba(216,178,90,0.5); }

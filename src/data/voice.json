@@ -134,6 +134,12 @@
           "gain": 2.455,
           "lufs": -26.8
         },
+        "ceremony": {
+          "file": "16_ceremony.mp3",
+          "text": "最初のパズルの順位が、最後まで効いてくるわけですね。",
+          "lufs": -24.4,
+          "gain": 1.862
+        },
         "callout": {
           "file": "17_callout.mp3",
           "text": "少し、よろしいですか。",
@@ -791,6 +797,12 @@
           "gain": 1.365,
           "lufs": -21.7
         },
+        "ceremony": {
+          "file": "16_ceremony.mp3",
+          "text": "脱落するのは、監獄マッチの最下位だけなんだな。",
+          "lufs": -18.2,
+          "gain": 0.912
+        },
         "callout": {
           "file": "17_callout.mp3",
           "text": "ちょっといいか。",
@@ -1335,6 +1347,12 @@
           "text": "……私たちのために動いてきたのに。あなたは、そっちを選ぶんだ。",
           "lufs": -23.0,
           "gain": 1.585
+        },
+        "ceremony": {
+          "file": "16_ceremony.mp3",
+          "text": "救う人と、下ろされる人。どちらにも、あとで話を聞きに行かないとね。",
+          "lufs": -21.2,
+          "gain": 1.288
         },
         "callout": {
           "file": "17_callout.mp3",

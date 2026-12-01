@@ -1,11 +1,13 @@
 /**
  * クラウン・ゲートの門の依頼（ピース）と「情報・約束」一覧（本人の依頼 2026-11-30、docs/day1_proto.md）。
+ * 2026-12-01 本人の決定で、競技中の個人間のピースのやり取りは無し（gate.deal.maxPieces = 0、無料の頼みだけ）。
+ * 有料の依頼の仕組みは止めてあるだけなので、下の 2 つの describe は上限を一時的に 3 に戻して確かめる。
  */
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ALL_IDS, NPC_IDS, type CharId, type NpcId } from '../src/data/characters';
 import { buildCtx, newSlot, runToEnd } from '../src/core/runner';
 import { rngOf } from '../src/core/state';
-import { betrayChance, CG, CG_DEAL, dealOn, type CgMove, type CgState, type CgView } from '../src/matches/cg';
+import { betrayChance, CG, CG_DEAL, CG_DESK, dealOn, type CgMove, type CgState, type CgView } from '../src/matches/cg';
 import { cgInfoCards } from '../src/matches/cginfo';
 import { applyGateSocial } from '../src/core/day1proto';
 import { formTrueAlliance, friendOf } from '../src/core/friendship';
@@ -22,12 +24,46 @@ function setup(seed: number) {
   return { state, slot, s };
 }
 const sub = (state: GameState, s: CgState, p: CharId, m: CgMove) => { CG.submit(s, p, m); CG.settle!(state, s); };
+/** 有料の依頼の仕組みを確かめる間だけ、上限を元の 3 に戻す */
+const withPaid = () => { let keep = 0; beforeAll(() => { keep = CG_DEAL.maxPieces; CG_DEAL.maxPieces = 3; }); afterAll(() => { CG_DEAL.maxPieces = keep; }); };
 const finishRound = (s: CgState, picks: Partial<Record<CharId, 'red' | 'blue' | 'white'>>) => {
   for (const [p, g] of Object.entries(picks)) CG.submit(s, p as CharId, { t: 'pick', gate: g! });
   for (const p of s.players) if (!s.ready[p]) CG.submit(s, p, { t: 'ready' });
 };
 
-describe('門の依頼（ピース）', () => {
+describe('競技中の個人間のピースのやり取り無し（既定、2026-12-01）', () => {
+  it('ピースを付けた頼みは出せない。無料の頼みは出せて、成立してもピースは動かない', () => {
+    expect(CG_DEAL.maxPieces).toBe(0);
+    const { state, s } = setup(3);
+    const b = NPC[0];
+    state.actors.hero.pieces = 5;
+    expect(CG.validate(s, 'hero', { t: 'offer', kind: 'request', to: b, gate: 'white', doer: b, pieces: 1 })).toBe(false);
+    sub(state, s, 'hero', { t: 'offer', kind: 'request', to: b, gate: 'white', doer: b, pieces: 0 });
+    sub(state, s, b, { t: 'reply', offer: s.offers[0].id, yes: true });
+    expect(dealOn(s.offers[0])).toBe(true);
+    expect(state.actors.hero.pieces).toBe(5);
+    // 値段を言い返すこともできない
+    expect(CG.validate(s, b, { t: 'reply', offer: s.offers[0].id, yes: false, price: 1 })).toBe(false);
+  });
+  it('CPU だけで最後まで：NPC も頼むが無料だけ。誰の所持ピースも動かない', () => {
+    let asks = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const state = freshState(seed);
+      const before = Object.fromEntries(ALL_IDS.map((p) => [p, state.actors[p].pieces]));
+      const slot = newSlot(state, 'cg', ALL_IDS, 'free');
+      runToEnd(state, slot);
+      const s = slot.state as CgState;
+      asks += s.offers.filter((o) => o.kind === 'request').length;
+      expect(s.offers.every((o) => (o.pieces ?? 0) === 0)).toBe(true);
+      // 動くのは管理人の窓口への代金だけ（参加者どうしでは動かない）
+      for (const p of ALL_IDS) expect(state.actors[p].pieces).toBe(before[p] - Object.entries(s.desk ?? {}).filter(([k, r]) => r.paid && k.endsWith(`:${p}`)).length * CG_DESK.cost);
+    }
+    expect(asks).toBeGreaterThan(0);
+  });
+});
+
+describe('門の依頼（ピース。いまは止めてある仕組み）', () => {
+  withPaid();
   it('主人公から頼む：承諾でその場で前払い。何度反映しても、保存して読み直しても二重に払わない', () => {
     const { state, s } = setup(1);
     const b = NPC[0];
@@ -219,7 +255,8 @@ describe('門の依頼（ピース）', () => {
       const s = slot.state as CgState;
       deals += s.offers.filter((o) => dealOn(o) && (o.pieces ?? 0) > 0).length;
       expect(ALL_IDS.every((p) => state.actors[p].pieces >= 0)).toBe(true);
-      expect(ALL_IDS.reduce((a, p) => a + state.actors[p].pieces, 0)).toBe(total);
+      // 参加者どうしの依頼では合計は変わらない（管理人の窓口への代金の分だけ減る）
+      expect(ALL_IDS.reduce((a, p) => a + state.actors[p].pieces, 0)).toBe(total - Object.values(s.desk ?? {}).filter((r) => r.paid).length * CG_DESK.cost);
       // 1 人 1 ラウンド 1 件まで
       for (let r = 0; r < 5; r++) for (const p of ALL_IDS) expect(s.offers.filter((o) => o.round === r && o.doer === p && dealOn(o) && (o.pieces ?? 0) > 0).length).toBeLessThanOrEqual(1);
     }
@@ -228,6 +265,7 @@ describe('門の依頼（ピース）', () => {
 });
 
 describe('情報・約束の一覧', () => {
+  withPaid();
   it('同じ人への提案が 2 つ（返事待ちと承諾済み）と、その人からの依頼があっても 1 枚。返事待ちの提案は門の移り変わりに数えない', () => {
     const { state, s } = setup(14);
     const b = NPC[4];

@@ -42,10 +42,10 @@ const { newPhoneContext } = require('./iphone.cjs');
   const gateKey = async (prefix) => (await imgs()).find((i) => i.key.startsWith(prefix) && /exit_gate_(open|closed)$/.test(i.key));
 
   // ---- 監獄マッチ会場 ----
-  await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'prison_cells', { x: 22, y: 23 }); });
+  await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'prison_cells', { x: 22, y: 15 }); });
   await W(1500);
-  let p = await walkTo(25, 23);
-  check('共同牢：会場の扉の前へ歩ける', p && p.room === 'prison_cells' && p.x === 25 && p.y === 23, JSON.stringify(p));
+  let p = await walkTo(25, 15);
+  check('共同牢：会場の扉の前へ歩ける', p && p.room === 'prison_cells' && p.x === 25 && p.y === 15, JSON.stringify(p));
   await hold('ArrowDown', 700); await W(1800);
   p = await hero();
   check('下へ進むと監獄マッチ会場に入る', p.room === 'prison_arena', JSON.stringify(p));
@@ -81,7 +81,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   // NPC が出口から共同牢へ出て行く間、扉が開いた絵になる（主人公は会場に残って見る）
   await page.evaluate(() => window.__fc.sim.standAll(window.__fc.G.state, 'prison_arena'));
   await walkTo(15, 15);
-  await page.evaluate(([id]) => { const { G, sim } = window.__fc; const a = G.state.actors[id]; a.busyUntil = 0; sim.placeIn(G.state, id, 'prison_arena', { x: 6, y: 16 }); sim.setRouteTo(G.state, a, 'prison_cells', { x: 22, y: 23 }); }, [npcs[0]]);
+  await page.evaluate(([id]) => { const { G, sim } = window.__fc; const a = G.state.actors[id]; a.busyUntil = 0; sim.placeIn(G.state, id, 'prison_arena', { x: 6, y: 16 }); sim.setRouteTo(G.state, a, 'prison_cells', { x: 22, y: 15 }); }, [npcs[0]]);
   let opened = false;
   for (let i = 0; i < 160; i++) { await W(40); const g = await gateKey('props/prison_arena/'); if (g && g.key.endsWith('exit_gate_open')) { opened = true; await shot('arena_04_exit_open'); break; } }
   await walkTo(11, 16);
@@ -92,8 +92,8 @@ const { newPhoneContext } = require('./iphone.cjs');
 
   // ---- 第零牢 ----
   await page.evaluate(() => { const { G, sim } = window.__fc; for (const id of Object.keys(G.state.actors)) if (id !== 'hero') sim.placeIn(G.state, id, `bedroom_${id}`); });
-  p = await walkTo(30, 25);
-  check('共同牢：隠し通路の扉のマスへ歩ける', p && p.x === 30 && p.y === 25, JSON.stringify(p));
+  p = await walkTo(30, 15);
+  check('共同牢：隠し通路の扉のマスへ歩ける', p && p.x === 30 && p.y === 15, JSON.stringify(p));
   await hold('ArrowDown', 700); await W(1800);
   p = await hero();
   check('下へ進むと第零牢に入る', p.room === 'cell_zero', JSON.stringify(p));

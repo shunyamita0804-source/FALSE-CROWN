@@ -38,7 +38,7 @@ import { renderP10 } from './games/p10';
 import { renderM11 } from './games/m11';
 import { renderDuel } from './games/duel';
 import { renderH01, renderH03, renderH04, renderH05, renderH07, renderH08 } from './games/hidden';
-import { renderS01, renderS02, renderS03, renderS04, renderS05, renderS06 } from './games/subs';
+import { renderS01, renderS02, renderS03, renderS04, renderS05, renderS06, renderS07, renderS08 } from './games/subs';
 import { renderM09 } from './games/m09';
 import { renderM06 } from './games/m06';
 import { renderP06 } from './games/p06';
@@ -50,6 +50,8 @@ import { renderAsm } from './games/asm';
 import { renderCg } from './games/cg';
 import { cgHall } from './games/cghall';
 import { renderHs } from './games/hs';
+import { renderOb } from './games/ob';
+import { obHall } from './games/obhall';
 import { hsHall } from './games/hshall';
 import { runHall, type HallHooks } from './hall';
 import { talkTo } from './talk';
@@ -85,6 +87,7 @@ const HALLS: Record<string, (slot: MatchSlot, ui: MatchUi) => HallHooks> = {
   mk: mkHall,
   cg: cgHall,
   hs: hsHall,
+  ob: obHall,
 };
 
 export type Renderer = (view: never, ui: MatchUi) => { main: Child; side?: Child };
@@ -104,6 +107,8 @@ const RENDERERS: Record<string, Renderer> = {
   s04: renderS04 as Renderer,
   s05: renderS05 as Renderer,
   s06: renderS06 as Renderer,
+  s07: renderS07 as Renderer,
+  s08: renderS08 as Renderer,
   m07: renderM07 as Renderer,
   p07: renderP07 as Renderer,
   m08: renderM08 as Renderer,
@@ -131,6 +136,7 @@ const RENDERERS: Record<string, Renderer> = {
   asm: renderAsm as Renderer,
   cg: renderCg as Renderer,
   hs: renderHs as Renderer,
+  ob: renderOb as Renderer,
 };
 
 /** 交渉時間の開始時に、NPC 同士が取引を試みる（プレイヤーも相手候補の 1 人として同じ基準で選ばれる） */
@@ -154,7 +160,8 @@ function npcNegotiate(s: GameState, slot: MatchSlot, inbox: BrainEvent[]): void 
     let v = evaluate(s, cur);
     if (!v.accept && v.counter) {
       const next = { ...cur, ...v.counter };
-      if (next.payNow - cur.payNow <= 1 && s.actors[a].pieces >= Math.max(0, next.payNow)) {
+      // 競技中は個人間のピースのやり取り無し（2026-12-01）：ピースの動く対案は飲まない
+      if (next.payNow === 0 && next.payOnSuccess === 0) {
         cur = next;
         v = evaluate(s, cur);
       }
@@ -375,7 +382,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
 
     const rulesBtn = button(t('match.rules'), () => void (reviewVoiced(slot.id, sceneFor(slot.id, slot.players)) ?? alertDialog(engine.name, h('div', { class: 'col', style: 'gap:6px' }, engine.rules.map((r, i) => h('div', { class: 'entry small' }, `${i + 1}. ${r}`))), t('common.close'), true)), { small: true, kind: 'ghost', cls: 'mu-rules' });
     // 背景：監獄、裏ゲーム、サブゲーム、決勝（M11）で替える。素材が無ければ本戦と同じ
-    const venue = slot.kind === 'prison' ? ' prison' : slot.kind === 'hidden' || /^h\d/.test(slot.id) ? ' venue-hidden' : slot.kind === 'sub' || /^s\d/.test(slot.id) ? ' venue-sub' : slot.id === 'm11' || slot.kind === 'final' ? ' venue-final' : '';
+    const venue = slot.kind === 'prison' || slot.id === 's07' || slot.id === 's08' ? ' prison' : slot.kind === 'hidden' || /^h\d/.test(slot.id) ? ' venue-hidden' : slot.kind === 'sub' || /^s\d/.test(slot.id) ? ' venue-sub' : slot.id === 'm11' || slot.kind === 'final' ? ' venue-final' : '';
     const el = h('div', { class: `match${venue}` },
       h('div', { class: 'match-head' }, title, stageEl, inboxEl, h('div', { class: 'spacer' }), heroIn ? h('span', { class: 'row', style: 'gap:6px' }, face('hero'), heroPiecesEl) : null, rulesBtn, icon('timer'), gaugeEl, timerEl),
       h('div', { class: 'match-body' }, main, side),

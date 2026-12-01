@@ -71,11 +71,11 @@ const { newPhoneContext } = require('./iphone.cjs');
     const V = `prison_${kind}`;
     const name = kind === 'toilet' ? 'トイレ' : 'シャワー';
     // 1. 共同牢の下の小さな扉まで歩いて、下へ進む
-    await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'prison_cells', { x: 20, y: 23 }); });
+    await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'prison_cells', { x: 20, y: 15 }); });
     await W(1500);
     const dx = kind === 'toilet' ? 9 : 32;
-    let p = await walkTo(dx, 25);
-    check(`共同牢：${name}の扉の前へ歩ける`, p && p.room === 'prison_cells' && p.x === dx && p.y === 25, JSON.stringify(p));
+    let p = await walkTo(dx, 15);
+    check(`共同牢：${name}の扉の前へ歩ける`, p && p.room === 'prison_cells' && p.x === dx && p.y === 15, JSON.stringify(p));
     await shot(`${kind}_00_cells_door`);
     // 直し v2：前室に入った時、通った中央の扉が開いた絵になる（0.65 秒）
     let doorOpen = false;
@@ -128,7 +128,8 @@ const { newPhoneContext } = require('./iphone.cjs');
       check(`${name}・${label}：扉は 2 枚とも閉じた絵（層 150、納品の画布の位置）`, doors.length === 2 && doors.every((o) => o.key.includes('closed') && o.depth === 150 && o.y === 56), JSON.stringify(doors));
       const ind = L2.filter((o) => o.key.includes('indicator')).map((o) => [o.key.split('_').pop(), o.x, o.y, o.depth]).sort((a, b) => a[1] - b[1]);
       const want = kind === 'toilet' ? [[324, 140], [674, 140]] : [[319, 140], [684, 140]];
-      check(`${name}・${label}：空き・使用中の表示は空き 2 つ、納品の位置`, ind.length === 2 && ind.every((x, i) => x[0] === 'vacant' && x[1] === want[i][0] && x[2] === want[i][1] && x[3] === 220), JSON.stringify(ind));
+      void want;
+      check(`${name}・${label}：空きの時は印を出さない（使用中だけ札を出す。2026-12-01）`, ind.length === 0, JSON.stringify(ind));
       const hs = await heroView();
       check(`${name}・${label}：人物は 0.65 倍、共用部の層（300 台）`, Math.abs(hs.h - 166.4) < 0.5 && hs.depth > 300 && hs.depth < 301, JSON.stringify(hs));
       await shot(`${tg}_10_enter`);
@@ -184,7 +185,7 @@ const { newPhoneContext } = require('./iphone.cjs');
       await W(2400);
       p = await hero();
       const v3 = await imgs();
-      check(`${name}・${label}：出て扉を閉め、空きに戻る`, !(await phaseOf(IR, 'cubicle_1')) && p.x === 7 && p.y === 4 && v3.filter((o) => o.key.endsWith('indicator_vacant')).length === 2, JSON.stringify(p));
+      check(`${name}・${label}：出て扉を閉め、空きに戻る（空きの印は出さない。施錠中の印も消える）`, !(await phaseOf(IR, 'cubicle_1')) && p.x === 7 && p.y === 4 && v3.filter((o) => o.key.endsWith('indicator_vacant')).length === 0 && v3.filter((o) => o.key.endsWith('indicator_occupied')).length === 0, JSON.stringify(p));
 
       // 個室 2 を NPC が使用中
       const nid = await page.evaluate(([IR, g, kind]) => {
@@ -269,15 +270,15 @@ const { newPhoneContext } = require('./iphone.cjs');
     await walkTo(9, 4);
     await hold('ArrowUp', 700); await W(1500);
     p = await hero();
-    check(`${name}前室：上の中央の扉から上へ進むと、共同牢の${name}の扉の前に戻る`, p.room === 'prison_cells' && (p.x === dx || p.x === dx + 1) && p.y === 25, JSON.stringify(p));
+    check(`${name}前室：上の中央の扉から上へ進むと、共同牢の${name}の扉の前に戻る`, p.room === 'prison_cells' && (p.x === dx || p.x === dx + 1) && p.y === 15, JSON.stringify(p));
   }
 
   // 隠し通路
   await walkTo(30, 24);
   await W(800);
   let hw = (await imgs()).filter((o) => o.key.includes('hidden_wall'));
-  check('隠し通路：ふだんは閉じた壁の絵（256×256、下の壁の前景より上の層）', hw.length === 1 && hw[0].key.endsWith('hidden_wall_closed') && hw[0].x === 1792 && hw[0].y === 1504 && hw[0].depth === 1501, JSON.stringify(hw));
-  await walkTo(30, 25);
+  check('隠し通路：ふだんは閉じた壁の絵（256×256、下の壁の前景より上の層）', hw.length === 1 && hw[0].key.endsWith('hidden_wall_closed') && hw[0].x === 1792 && hw[0].y === 1024 && hw[0].depth === 1021, JSON.stringify(hw));
+  await walkTo(30, 15);
   await hold('ArrowDown', 500); await W(800);
   let p = await hero();
   check('隠し通路：h04_open の前は下へ進んでも第零牢へ行けない', p.room === 'prison_cells', JSON.stringify(p));

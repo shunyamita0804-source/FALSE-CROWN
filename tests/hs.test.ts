@@ -7,8 +7,9 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { buildCtx } from '../src/core/runner';
 import { ALL_IDS, type CharId } from '../src/data/characters';
-import { ADJ, breakdown, deliveredCount, dist, exitDist, HS, HS_CONF, isExit, LOOT_TOTAL, validAct, type HsAct, type HsState, type HsView, type Zone } from '../src/matches/hs';
+import { ADJ, breakdown, deliveredCount, dist, exitDist, HS, HS_CONF, LOOT_TOTAL, validAct, type HsAct, type HsState, type HsView, type Zone } from '../src/matches/hs';
 import { freshState } from './helpers';
+import { playWith, strategyTable } from './hs_sim';
 
 const P = ALL_IDS.slice(0, 11) as CharId[];
 const init = (seed = 1, opts: Record<string, unknown> = {}) => HS.init(P, Rng.from(seed), { priority: P, ...opts }) as HsState;
@@ -308,128 +309,17 @@ describe('クラウン・ハイスト：処理ケース（依頼書 03）', () =
   });
 });
 
-// ---------------- 戦法の確認（依頼書 03 の最優先） ----------------
+// ---------------- 戦法の確認（依頼書 03 の最優先。決まった戦法は tests/hs_sim.ts） ----------------
 
-type Policy = (s: HsState, p: CharId) => HsAct;
-const step = (from: Zone, to: Zone, side: 'guard' | 'intruder'): Zone => {
-  if (from === to) return from;
-  const ns = ADJ[from].filter((n) => side === 'intruder' || !isExit(n));
-  return ns.sort((a, b) => dist(a, to) - dist(b, to))[0];
-};
-const carriersIn = (s: HsState, z: Zone) => s.players.filter((q) => s.side[q] === 'intruder' && s.pos[q] === z && s.detained[q] === 0);
-/** 区域にいる・隣から入りそうな人のうち、運搬中を優先して捜索 */
-const bestTarget = (s: HsState, g: CharId): HsAct => {
-  const z = s.pos[g];
-  const here = carriersIn(s, z);
-  const near = s.players.filter((q) => s.side[q] === 'intruder' && s.detained[q] === 0 && ADJ[s.pos[q]].includes(z) && !s.protect[q]);
-  const pool = [...here.filter((q) => s.carry[q]), ...near.filter((q) => s.carry[q] && exitDist(z) < exitDist(s.pos[q])), ...here, ...near];
-  return pool.length ? { k: 'search', target: pool[0] } : { k: 'wait' };
-};
-const guardPolicies: Record<string, Policy> = {
-  // 西通路・東通路・中央で待って捜索するだけ
-  camp: (s, g) => {
-    const posts: Zone[] = ['W', 'E', 'C'];
-    const i = s.players.filter((p) => s.side[p] === 'guard').indexOf(g);
-    const post = posts[i];
-    return s.pos[g] !== post ? { k: 'move', to: step(s.pos[g], post, 'guard') } : bestTarget(s, g);
-  },
-  // 金庫に張り付く
-  vaults: (s, g) => {
-    const posts: Zone[] = ['VW', 'VC', 'VE'];
-    const i = s.players.filter((p) => s.side[p] === 'guard').indexOf(g);
-    return s.pos[g] !== posts[i] ? { k: 'move', to: step(s.pos[g], posts[i], 'guard') } : bestTarget(s, g);
-  },
-  // 巡回：2 手ごとに隣の区域へ
-  patrol: (s, g) => {
-    const route: Zone[] = ['W', 'VW', 'C', 'VC', 'VE', 'E'];
-    if (s.turn % 2 === 1) return bestTarget(s, g);
-    const i = (route.indexOf(s.pos[g]) + 1) % route.length;
-    return { k: 'move', to: step(s.pos[g], route[i < 0 ? 0 : i], 'guard') };
-  },
-};
-const intruderPolicies: Record<string, Policy> = {
-  // 全員で同じ金庫へ（西金庫）、取ったら最短で西搬出口へ
-  rush: (s, p) => {
-    if (s.carry[p]) return { k: 'move', to: step(s.pos[p], 'XW', 'intruder') };
-    const z = s.pos[p];
-    if (z === 'VW') return s.vault.VW.open ? (s.loot.some((l) => l.home === 'VW' && l.at === 'vault') ? { k: 'take' } : { k: 'move', to: 'VC' }) : { k: 'work' };
-    if (z === 'VC') return s.vault.VC.open ? { k: 'take' } : { k: 'work' };
-    return { k: 'move', to: step(z, s.loot.some((l) => l.home === 'VW' && l.at === 'vault') ? 'VW' : 'VC', 'intruder') };
-  },
-  // 左右に分かれる：西の 4 人は西金庫、東の 4 人は東金庫
-  split: (s, p) => {
-    const home: Zone = s.origin[p] === 'XW' ? 'VW' : 'VE';
-    const exit: Zone = s.origin[p];
-    if (s.carry[p]) return { k: 'move', to: step(s.pos[p], exit, 'intruder') };
-    const z = s.pos[p];
-    const v = z === home ? z : null;
-    if (v) return s.vault[home as 'VW'].open ? (s.loot.some((l) => l.home === home && l.at === 'vault') ? { k: 'take' } : { k: 'move', to: step(z, 'VC', 'intruder') }) : { k: 'work' };
-    if (z === 'VC') return s.vault.VC.open ? { k: 'take' } : { k: 'work' };
-    return { k: 'move', to: step(z, s.loot.some((l) => l.home === home && l.at === 'vault') ? home : 'VC', 'intruder') };
-  },
-};
-
-function playWith(seed: number, gp?: Policy, ip?: Policy, heroSide?: 'guard' | 'intruder') {
-  const st = freshState(seed);
-  const s = HS.init(P, Rng.from(seed), { priority: P, heroSide }) as HsState;
-  for (let guard = 0; guard < 20000 && !HS.done(s); guard++) {
-    if (s.phase === 'act') {
-      for (const p of s.players) {
-        const pol = s.side[p] === 'guard' ? gp : ip;
-        if (pol && !s.ready[p]) {
-          const a = pol(s, p);
-          HS.submit(s, p, { t: 'act', a: validAct(s, p, a) ? a : { k: 'wait' } } as never);
-          s.planned[p] = true;
-          HS.submit(s, p, { t: 'ready' });
-          if (s.phase !== 'act') break;
-        }
-      }
-      if (s.phase !== 'act') continue;
-    }
-    const p = HS.pending(s)[0];
-    if (!p) break;
-    let mv = HS.ai(HS.view(s, p), buildCtx(st, p, 'hs', Rng.from(`${seed}:${guard}`)));
-    if (!HS.validate(s, p, mv)) mv = HS.defaultMove(s, p);
-    HS.submit(s, p, mv);
-  }
-  return s;
-}
-
-describe('クラウン・ハイスト：戦法ごとの結果（記録）', () => {
+describe('クラウン・ハイスト：戦法ごとの結果（記録、11 人）', () => {
   it('両陣営の戦法の組み合わせで最後まで進み、結果を記録する', () => {
     const N = 120;
-    const out: Record<string, unknown> = {};
-    const gs: [string, Policy | undefined][] = [['CPU', undefined], ...Object.entries(guardPolicies)];
-    const is: [string, Policy | undefined][] = [['CPU', undefined], ...Object.entries(intruderPolicies)];
-    for (const [gn, gp] of gs) for (const [inm, ip] of is) {
-      let win = 0; let del = 0; let caps = 0; let ties = 0; let idle = 0;
-      const byRole = { guard: 0, intruder: 0, n: 0 };
-      for (let seed = 1; seed <= N; seed++) {
-        const s = playWith(seed, gp, ip);
-        invariant(s);
-        expect(HS.done(s)).toBe(true);
-        const d = deliveredCount(s);
-        del += d; if (d >= HS_CONF.intruderWin) win++;
-        caps += s.log.reduce((a, l) => a + l.captures.length, 0);
-        const b = breakdown(s);
-        const tot = s.players.map((p) => b[p].total);
-        ties += tot.length - new Set(tot).size;
-        idle += Object.values(s.idle).reduce((a, x) => a + x, 0);
-        const order = HS.ranking(s).flat();
-        for (const p of s.players) byRole[s.side[p]] += order.indexOf(p) + 1;
-        byRole.n++;
-      }
-      out[`guard:${gn} × intruder:${inm}`] = {
-        intruderWin: +(win / N).toFixed(2), deliveredAvg: +(del / N).toFixed(2), capturesAvg: +(caps / N).toFixed(2),
-        tiedPeopleAvg: +(ties / N).toFixed(2), stuckTurnsAvg: +(idle / N).toFixed(2),
-        avgRankGuard: +(byRole.guard / (byRole.n * 3)).toFixed(2), avgRankIntruder: +(byRole.intruder / (byRole.n * 8)).toFixed(2),
-      };
-    }
+    const out: Record<string, unknown> = strategyTable(P, N);
     // 主人公の陣営を指定しても、CPU 同士の結果の傾向が変わらない（主人公への補正なし）
     const heroRank: Record<string, number> = {};
     for (const side of ['guard', 'intruder'] as const) {
       let r = 0;
-      for (let seed = 1; seed <= N; seed++) { const s = playWith(seed, undefined, undefined, side); r += HS.ranking(s).flat().indexOf('hero') + 1; }
+      for (let seed = 1; seed <= N; seed++) { const s = playWith(P, seed, undefined, undefined, side); invariant(s); r += HS.ranking(s).flat().indexOf('hero') + 1; }
       heroRank[side] = +(r / N).toFixed(2);
     }
     out.heroAvgRankWhenCpu = heroRank;

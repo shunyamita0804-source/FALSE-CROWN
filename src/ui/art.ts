@@ -1,12 +1,13 @@
 /**
  * UI で使う人物画像（顔・立ち絵）。正式素材があればそれを、無ければ仮素材を返す。
  */
-import { assetUrl, charFolder, emblemOf, EXPRESSIONS, FX_ASSETS, iconUrl, type FxName, type GameArt } from '../assets/registry';
+import { assetUrl, charFolder, CONDITION_EXPRESSIONS, emblemOf, EXPRESSIONS, FX_ASSETS, iconUrl, type FxName, type GameArt } from '../assets/registry';
 import { drawEmblem, drawFace, drawPortrait } from '../assets/placeholders';
 import { HERO_PALETTES, NPC_BY_ID, type NpcId } from '../data/characters';
 import { hashString } from '../core/rng';
 import portraitsJson from '../data/portraits.json';
 import { button, h } from './dom';
+import { setBedroomHero } from '../world/furniture';
 
 const cache = new Map<string, string>();
 
@@ -14,10 +15,21 @@ const cache = new Map<string, string>();
 export function day12Url(name: string): string | null {
   return assetUrl(`ui/v11/day12/${name}`);
 }
+/** UI 第7便（2026-12-01）クラウン・ハイストの盤面と演出の部品。public/assets/ui/v11/heist/<名前>.png */
+export function heistUrl(name: string): string | null {
+  return assetUrl(`ui/v11/heist/${name}`);
+}
 /** 部品の画像（無ければ null：仮表示のまま進める） */
 export function day12(name: string, cls = '', alt = ''): HTMLElement | null {
   const src = day12Url(name);
   return src ? h('img', { class: cls, src, alt, draggable: 'false' }) : null;
+}
+
+/** UI 第5便（フィールドと会話コマンド、2026-12-01）の部品。public/assets/ui/v11/field/<名前>.png。文字は入っていない */
+export function fieldArt(name: string, cls = ''): HTMLElement | null {
+  const src = assetUrl(`ui/v11/field/${name}`);
+  if (!src) return null;
+  return h('img', { src, class: cls, alt: '', draggable: 'false' });
 }
 
 /**
@@ -42,6 +54,8 @@ let heroGender: 'm' | 'f' = 'm';
 
 export function setHeroGender(g: 'm' | 'f'): void {
   heroGender = g;
+  // 主人公の個室の私物（男女で別）も合わせる
+  setBedroomHero(g);
 }
 
 function palette(id: string) {
@@ -217,6 +231,12 @@ function preloadExpressions(id: string): void {
   if (preloaded.has(folder)) return;
   preloaded.add(folder);
   for (const e of EXPRESSIONS) {
+    const img = new Image();
+    img.src = portraitUrl(id, e);
+  }
+  // 困りごとの表情は、その人に絵がある時だけ
+  for (const e of CONDITION_EXPRESSIONS) {
+    if (!assetUrl(`characters/${folder}/portrait_${e}`)) continue;
     const img = new Image();
     img.src = portraitUrl(id, e);
   }

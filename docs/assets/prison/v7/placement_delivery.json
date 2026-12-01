@@ -1,0 +1,1027 @@
+{
+  "room_id": "prison_cells",
+  "size": [
+    2720,
+    1280
+  ],
+  "character_scale": 0.65,
+  "background": "assets/background.png",
+  "objects": [
+    {
+      "id": "bed_1",
+      "kind": "bed",
+      "position": [
+        480,
+        236
+      ],
+      "sort_y": 448,
+      "collider": [
+        [
+          485,
+          423
+        ],
+        [
+          585,
+          423
+        ],
+        [
+          585,
+          447
+        ],
+        [
+          485,
+          447
+        ]
+      ],
+      "layers": {
+        "rear": "assets/parts/bed_rear.png",
+        "foreground": "assets/parts/bed_foreground.png"
+      }
+    },
+    {
+      "id": "shelf_1",
+      "kind": "wall",
+      "position": [
+        650,
+        232
+      ],
+      "sort_y": 275,
+      "collider": [],
+      "image": "assets/parts/shelf.png"
+    },
+    {
+      "id": "lamp_1",
+      "kind": "wall",
+      "position": [
+        600,
+        180
+      ],
+      "sort_y": 242,
+      "collider": [],
+      "image": "assets/parts/lamp.png"
+    },
+    {
+      "id": "bed_2",
+      "kind": "bed",
+      "position": [
+        850,
+        236
+      ],
+      "sort_y": 448,
+      "collider": [
+        [
+          855,
+          423
+        ],
+        [
+          955,
+          423
+        ],
+        [
+          955,
+          447
+        ],
+        [
+          855,
+          447
+        ]
+      ],
+      "layers": {
+        "rear": "assets/parts/bed_rear.png",
+        "foreground": "assets/parts/bed_foreground.png"
+      }
+    },
+    {
+      "id": "shelf_2",
+      "kind": "wall",
+      "position": [
+        1020,
+        232
+      ],
+      "sort_y": 275,
+      "collider": [],
+      "image": "assets/parts/shelf.png"
+    },
+    {
+      "id": "lamp_2",
+      "kind": "wall",
+      "position": [
+        970,
+        180
+      ],
+      "sort_y": 242,
+      "collider": [],
+      "image": "assets/parts/lamp.png"
+    },
+    {
+      "id": "bed_3",
+      "kind": "bed",
+      "position": [
+        1220,
+        236
+      ],
+      "sort_y": 448,
+      "collider": [
+        [
+          1225,
+          423
+        ],
+        [
+          1325,
+          423
+        ],
+        [
+          1325,
+          447
+        ],
+        [
+          1225,
+          447
+        ]
+      ],
+      "layers": {
+        "rear": "assets/parts/bed_rear.png",
+        "foreground": "assets/parts/bed_foreground.png"
+      }
+    },
+    {
+      "id": "shelf_3",
+      "kind": "wall",
+      "position": [
+        1390,
+        232
+      ],
+      "sort_y": 275,
+      "collider": [],
+      "image": "assets/parts/shelf.png"
+    },
+    {
+      "id": "lamp_3",
+      "kind": "wall",
+      "position": [
+        1340,
+        180
+      ],
+      "sort_y": 242,
+      "collider": [],
+      "image": "assets/parts/lamp.png"
+    },
+    {
+      "id": "bed_4",
+      "kind": "bed",
+      "position": [
+        1590,
+        236
+      ],
+      "sort_y": 448,
+      "collider": [
+        [
+          1595,
+          423
+        ],
+        [
+          1695,
+          423
+        ],
+        [
+          1695,
+          447
+        ],
+        [
+          1595,
+          447
+        ]
+      ],
+      "layers": {
+        "rear": "assets/parts/bed_rear.png",
+        "foreground": "assets/parts/bed_foreground.png"
+      }
+    },
+    {
+      "id": "shelf_4",
+      "kind": "wall",
+      "position": [
+        1760,
+        232
+      ],
+      "sort_y": 275,
+      "collider": [],
+      "image": "assets/parts/shelf.png"
+    },
+    {
+      "id": "lamp_4",
+      "kind": "wall",
+      "position": [
+        1710,
+        180
+      ],
+      "sort_y": 242,
+      "collider": [],
+      "image": "assets/parts/lamp.png"
+    },
+    {
+      "id": "table",
+      "kind": "furniture",
+      "position": [
+        754,
+        650
+      ],
+      "sort_y": 840,
+      "collider": [
+        [
+          759,
+          815
+        ],
+        [
+          1389,
+          815
+        ],
+        [
+          1389,
+          839
+        ],
+        [
+          759,
+          839
+        ]
+      ],
+      "image": "assets/parts/table.png"
+    },
+    {
+      "id": "service_counter",
+      "kind": "furniture",
+      "position": [
+        1332,
+        660
+      ],
+      "sort_y": 834,
+      "collider": [
+        [
+          1337,
+          809
+        ],
+        [
+          1857,
+          809
+        ],
+        [
+          1857,
+          833
+        ],
+        [
+          1337,
+          833
+        ]
+      ],
+      "image": "assets/parts/service_counter_743_1159.png"
+    },
+    {
+      "id": "bench_table",
+      "kind": "seat",
+      "position": [
+        786,
+        770
+      ],
+      "sort_y": 852,
+      "collider": [
+        [
+          791,
+          827
+        ],
+        [
+          1361,
+          827
+        ],
+        [
+          1361,
+          851
+        ],
+        [
+          791,
+          851
+        ]
+      ],
+      "layers": {
+        "rear": "assets/parts/bench_upper_rear.png",
+        "foreground": "assets/parts/bench_upper_foreground.png"
+      },
+      "seats": [
+        {
+          "hip": [
+            1070,
+            790
+          ],
+          "approach": [
+            1070,
+            897
+          ],
+          "leave": [
+            1070,
+            897
+          ],
+          "facing": "south"
+        }
+      ]
+    },
+    {
+      "id": "guard_chair",
+      "kind": "seat",
+      "position": [
+        2050,
+        272
+      ],
+      "sort_y": 417,
+      "collider": [
+        [
+          2055,
+          392
+        ],
+        [
+          2137,
+          392
+        ],
+        [
+          2137,
+          416
+        ],
+        [
+          2055,
+          416
+        ]
+      ],
+      "layers": {
+        "rear": "assets/parts/guard_chair_rear.png",
+        "foreground": "assets/parts/guard_chair_foreground.png"
+      },
+      "seats": [
+        {
+          "hip": [
+            2096,
+            360
+          ],
+          "approach": [
+            2096,
+            462
+          ],
+          "leave": [
+            2096,
+            462
+          ],
+          "facing": "south"
+        }
+      ],
+      "shadow": "assets/shadows/guard_chair_shadow.png",
+      "shadow_position": [
+        2040,
+        392
+      ]
+    },
+    {
+      "id": "guard_desk",
+      "kind": "furniture",
+      "position": [
+        1940,
+        367
+      ],
+      "sort_y": 552,
+      "collider": [
+        [
+          1945,
+          527
+        ],
+        [
+          2251,
+          527
+        ],
+        [
+          2251,
+          551
+        ],
+        [
+          1945,
+          551
+        ]
+      ],
+      "layers": {
+        "rear": "assets/parts/guard_desk_rear.png",
+        "foreground": "assets/parts/guard_desk_foreground.png"
+      },
+      "shadow": "assets/shadows/guard_desk_shadow.png",
+      "shadow_position": [
+        1930,
+        527
+      ]
+    },
+    {
+      "id": "guard_key_board",
+      "kind": "wall",
+      "position": [
+        2180,
+        205
+      ],
+      "sort_y": 310,
+      "collider": [],
+      "image": "assets/parts/guard_key_board.png"
+    },
+    {
+      "id": "guard_desk_items",
+      "kind": "furniture",
+      "position": [
+        2070,
+        382
+      ],
+      "sort_y": 553,
+      "collider": [],
+      "image": "assets/parts/guard_desk_items.png"
+    },
+    {
+      "id": "bookshelf_low",
+      "kind": "furniture",
+      "position": [
+        100,
+        650
+      ],
+      "sort_y": 795,
+      "collider": [
+        [
+          105,
+          770
+        ],
+        [
+          320,
+          770
+        ],
+        [
+          320,
+          794
+        ],
+        [
+          105,
+          794
+        ]
+      ],
+      "image": "assets/parts/bookshelf_low.png",
+      "shadow": "assets/shadows/bookshelf_low_shadow.png",
+      "shadow_position": [
+        90,
+        770
+      ]
+    },
+    {
+      "id": "exercise_mat",
+      "kind": "furniture",
+      "position": [
+        105,
+        865
+      ],
+      "sort_y": 970,
+      "collider": [],
+      "image": "assets/parts/exercise_mat.png"
+    },
+    {
+      "id": "stool",
+      "kind": "seat",
+      "position": [
+        405,
+        785
+      ],
+      "sort_y": 885,
+      "collider": [
+        [
+          410,
+          860
+        ],
+        [
+          496,
+          860
+        ],
+        [
+          496,
+          884
+        ],
+        [
+          410,
+          884
+        ]
+      ],
+      "layers": {
+        "rear": "assets/parts/stool_rear.png",
+        "foreground": "assets/parts/stool_foreground.png"
+      },
+      "seats": [
+        {
+          "hip": [
+            453,
+            820
+          ],
+          "approach": [
+            453,
+            930
+          ],
+          "leave": [
+            453,
+            930
+          ],
+          "facing": "south"
+        }
+      ],
+      "shadow": "assets/shadows/stool_shadow.png",
+      "shadow_position": [
+        395,
+        860
+      ]
+    }
+  ],
+  "existing_parts_positions": [
+    {
+      "id": "cell_1_left_partition",
+      "kind": "existing_part",
+      "position": [
+        434,
+        20
+      ],
+      "rect": [
+        434,
+        20,
+        12,
+        368
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_1_right_partition",
+      "kind": "existing_part",
+      "position": [
+        774,
+        20
+      ],
+      "rect": [
+        774,
+        20,
+        12,
+        368
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_1_rear_wall",
+      "kind": "existing_part",
+      "position": [
+        446,
+        150
+      ],
+      "rect": [
+        446,
+        150,
+        328,
+        45
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_1_front_left",
+      "kind": "existing_part",
+      "position": [
+        434,
+        380
+      ],
+      "rect": [
+        434,
+        380,
+        132,
+        190
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_1_gate",
+      "kind": "existing_part",
+      "position": [
+        566,
+        380
+      ],
+      "rect": [
+        566,
+        380,
+        130,
+        190
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_1_front_right",
+      "kind": "existing_part",
+      "position": [
+        696,
+        380
+      ],
+      "rect": [
+        696,
+        380,
+        90,
+        190
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_2_left_partition",
+      "kind": "existing_part",
+      "position": [
+        804,
+        20
+      ],
+      "rect": [
+        804,
+        20,
+        12,
+        368
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_2_right_partition",
+      "kind": "existing_part",
+      "position": [
+        1144,
+        20
+      ],
+      "rect": [
+        1144,
+        20,
+        12,
+        368
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_2_rear_wall",
+      "kind": "existing_part",
+      "position": [
+        816,
+        150
+      ],
+      "rect": [
+        816,
+        150,
+        328,
+        45
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_2_front_left",
+      "kind": "existing_part",
+      "position": [
+        804,
+        380
+      ],
+      "rect": [
+        804,
+        380,
+        132,
+        190
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_2_gate",
+      "kind": "existing_part",
+      "position": [
+        936,
+        380
+      ],
+      "rect": [
+        936,
+        380,
+        130,
+        190
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_2_front_right",
+      "kind": "existing_part",
+      "position": [
+        1066,
+        380
+      ],
+      "rect": [
+        1066,
+        380,
+        90,
+        190
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_3_left_partition",
+      "kind": "existing_part",
+      "position": [
+        1174,
+        20
+      ],
+      "rect": [
+        1174,
+        20,
+        12,
+        368
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_3_right_partition",
+      "kind": "existing_part",
+      "position": [
+        1514,
+        20
+      ],
+      "rect": [
+        1514,
+        20,
+        12,
+        368
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_3_rear_wall",
+      "kind": "existing_part",
+      "position": [
+        1186,
+        150
+      ],
+      "rect": [
+        1186,
+        150,
+        328,
+        45
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_3_front_left",
+      "kind": "existing_part",
+      "position": [
+        1174,
+        380
+      ],
+      "rect": [
+        1174,
+        380,
+        132,
+        190
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_3_gate",
+      "kind": "existing_part",
+      "position": [
+        1306,
+        380
+      ],
+      "rect": [
+        1306,
+        380,
+        130,
+        190
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_3_front_right",
+      "kind": "existing_part",
+      "position": [
+        1436,
+        380
+      ],
+      "rect": [
+        1436,
+        380,
+        90,
+        190
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_4_left_partition",
+      "kind": "existing_part",
+      "position": [
+        1544,
+        20
+      ],
+      "rect": [
+        1544,
+        20,
+        12,
+        368
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_4_right_partition",
+      "kind": "existing_part",
+      "position": [
+        1884,
+        20
+      ],
+      "rect": [
+        1884,
+        20,
+        12,
+        368
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_4_rear_wall",
+      "kind": "existing_part",
+      "position": [
+        1556,
+        150
+      ],
+      "rect": [
+        1556,
+        150,
+        328,
+        45
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_4_front_left",
+      "kind": "existing_part",
+      "position": [
+        1544,
+        380
+      ],
+      "rect": [
+        1544,
+        380,
+        132,
+        190
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_4_gate",
+      "kind": "existing_part",
+      "position": [
+        1676,
+        380
+      ],
+      "rect": [
+        1676,
+        380,
+        130,
+        190
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "cell_4_front_right",
+      "kind": "existing_part",
+      "position": [
+        1806,
+        380
+      ],
+      "rect": [
+        1806,
+        380,
+        90,
+        190
+      ],
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "side_bench_1",
+      "kind": "existing_part",
+      "position": [
+        1990,
+        700
+      ],
+      "rect": [
+        1990,
+        700,
+        286,
+        84
+      ]
+    },
+    {
+      "id": "side_bench_2",
+      "kind": "existing_part",
+      "position": [
+        2006,
+        880
+      ],
+      "rect": [
+        2006,
+        880,
+        286,
+        92
+      ]
+    },
+    {
+      "id": "privacy_partition",
+      "kind": "existing_part",
+      "position": [
+        1892,
+        700
+      ],
+      "rect": [
+        1892,
+        700,
+        100,
+        290
+      ]
+    }
+  ],
+  "exits": [
+    {
+      "id": "left_door",
+      "edge": "bottom",
+      "position": [
+        546,
+        1036
+      ],
+      "rect": [
+        546,
+        1036,
+        140,
+        210
+      ],
+      "leads_to": null,
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "game_hall_gate",
+      "edge": "bottom",
+      "position": [
+        824,
+        1036
+      ],
+      "rect": [
+        824,
+        1036,
+        424,
+        210
+      ],
+      "leads_to": "game_hall",
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "prison_arena_gate",
+      "edge": "bottom",
+      "position": [
+        1464,
+        1036
+      ],
+      "rect": [
+        1464,
+        1036,
+        424,
+        210
+      ],
+      "leads_to": "prison_arena",
+      "asset_status": "reuse_existing_not_in_zip"
+    },
+    {
+      "id": "right_door",
+      "edge": "bottom",
+      "position": [
+        2032,
+        1036
+      ],
+      "rect": [
+        2032,
+        1036,
+        146,
+        210
+      ],
+      "leads_to": null,
+      "asset_status": "reuse_existing_not_in_zip"
+    }
+  ],
+  "walkable": [
+    [
+      [
+        83,
+        195
+      ],
+      [
+        2643,
+        195
+      ],
+      [
+        2643,
+        1060
+      ],
+      [
+        83,
+        1060
+      ]
+    ]
+  ],
+  "walkable_status": "provisional; subtract existing partitions and colliders in game",
+  "foreground": []
+}

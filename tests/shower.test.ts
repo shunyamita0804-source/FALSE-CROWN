@@ -33,6 +33,9 @@ const foot = (t: { x: number; y: number }) => [t.x * T + T / 2, t.y * T + T - 10
 const ROOM_IDS = ['shower_male', 'shower_female'] as const;
 const VEST = 'shower_vestibule';
 
+/** 家具でふさいだマス（maps.ts の block。個人用 2 の長椅子・鉢植えなど） */
+const inBlock = (b: [number, number, number, number][], x: number, y: number) => b.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+
 describe('シャワー前室', () => {
   it('1280×720 の 1 画面。背景はシャワー前室の専用の絵（2026-11-30）で、横長の続きの中央と同じ画素。案内板 2 枚は納品の位置に原寸', () => {
     const r = ROOMS[VEST];
@@ -53,7 +56,8 @@ describe('シャワー前室', () => {
     const bad: string[] = [];
     for (let y = 0; y < 12; y++) for (let x = 0; x < 20; x++) {
       const [fx, fy] = foot({ x, y });
-      if (inPoly(V.navigation.walkable_foot_center_polygon, fx, fy) !== (g[y][x] === false)) bad.push(`${x},${y}`);
+      const inside = inPoly(V.navigation.walkable_foot_center_polygon, fx, fy) && !inBlock(ROOMS[VEST].block, x, y);
+      if (inside !== (g[y][x] === false)) bad.push(`${x},${y}`);
     }
     expect(bad).toEqual([]);
     const doors = Object.fromEntries(ROOMS[VEST].doors.map((d) => [d.id, [d.to, d.toDoor]]));

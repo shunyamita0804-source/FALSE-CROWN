@@ -17,9 +17,10 @@ import { rngOf, shortName } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { canOffer, CG, CG_DEAL, CG_ROUNDS, GATES, paidDealOf, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
-import { myTotalText, openCgInfo } from './cginfo';
-import { dirTo, moveActor, setPathTo, speedOf } from '../../world/sim';
+import { canOffer, CG, CG_DEAL, CG_DESK, CG_ROUNDS, GATES, paidDealOf, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
+import { RECEPTION, recState, reserveQueue } from '../../world/reception';
+import { intelLine, intelView, myTotalText, openCgInfo } from './cginfo';
+import { dirTo, moveActor, setPathTo, setRouteTo, speedOf } from '../../world/sim';
 import { face, icon, stepButton } from '../art';
 import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
@@ -78,7 +79,8 @@ function requestEditor(o: { who: CharId; name: string; round: number; have: numb
       clear(body);
       body.append(h('div', { class: 'req-who' }, face(o.who), h('b', null, o.name), h('span', { class: 'dim small' }, t('cg.roundN', { n: o.round + 1, max: CG_ROUNDS }))));
       body.append(h('div', { class: 'req-lbl' }, o.heroDoer ? t('req.inGate') : t('req.gate', { name: o.name })), h('div', { class: 'req-gates' }, GATES.map((g) => button(gateName(g), () => { if (o.fixedGate) return; gate = g; Sound.se('chip'); draw(); }, { small: true, disabled: o.fixedGate && g !== gate, cls: `cg-gbtn g-${g}${gate === g ? ' on' : ''}` }))));
-      body.append(h('div', { class: 'req-lbl' }, t('req.pieces'), h('span', { class: 'dim small' }, `　${t('req.have', { n: o.have })}`)),
+      // 競技中の個人間のピースのやり取りは無し（2026-12-01）：上限が 0 の間はピースの段を出さない
+      if (CG_DEAL.maxPieces > 0) body.append(h('div', { class: 'req-lbl' }, t('req.pieces'), h('span', { class: 'dim small' }, `　${t('req.have', { n: o.have })}`)),
         h('div', { class: 'req-step' },
           stepButton('minus', () => { if (n > min) { n--; Sound.se('chip'); draw(); } }, { disabled: n <= min }),
           h('b', { class: 'req-n' }, icon('piece_gold', 'ci-ic'), n ? String(n) : t('req.none')),
@@ -88,8 +90,8 @@ function requestEditor(o: { who: CharId; name: string; round: number; have: numb
         h('span', null, h('small', null, t('req.sumWho')), h('b', null, o.name)),
         h('span', null, h('small', null, t('req.sumRound')), h('b', null, String(o.round + 1))),
         h('span', null, h('small', null, t('req.sumGate')), gate ? h('b', { class: `cg-dot g-${gate}` }, gateName(gate)) : h('b', null, '—')),
-        h('span', null, h('small', null, t('req.sumPieces')), h('b', null, n ? t('req.prepaid', { n }) : t('req.free')))));
-      body.append(h('div', { class: 'dim small' }, t('req.note')));
+        CG_DEAL.maxPieces > 0 ? h('span', null, h('small', null, t('req.sumPieces')), h('b', null, n ? t('req.prepaid', { n }) : t('req.free'))) : null));
+      body.append(h('div', { class: 'dim small' }, t(CG_DEAL.maxPieces > 0 ? 'req.note' : 'req.noteFree')));
       const label = o.heroDoer ? t('req.askBtn', { n }) : n ? t('req.sendPaid', { n }) : t('req.sendFree');
       body.append(h('div', { class: 'row', style: 'gap:8px;justify-content:center;flex-wrap:wrap' },
         button(t('common.cancel'), () => done(null), { kind: 'ghost' }),
@@ -121,6 +123,19 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   let redo = 0;
   const hashOf = (id: string) => { let x = round + 11; for (const c of id) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
   const chat = new Map<NpcId, NpcId | null>();
+  /** 管理人の窓口へ混み具合の目安を買いに行っている NPC（受付が済んだ時点の様子を聞く） */
+  const trips = new Set<NpcId>();
+  const total = () => CG.stage(st()).time ?? 60_000;
+  const leftMs = () => Math.max(0, total() - ui.elapsed());
+  const inHall = (id: CharId) => s.actors[id]?.pos.room === 'main_arena';
+  /** 窓口へ向かわせる。間に合わない・列が満員なら行かない（行かなかった印を残す） */
+  const startTrip = (id: NpcId) => {
+    const a = s.actors[id];
+    if (leftMs() < CG_DESK.npcMinLeftSec * 1000 || !inHall(id) || typeof reserveQueue(s, id) !== 'number') { npcMove(id, { t: 'desk', skip: true }); return; }
+    a.goal = { kind: 'goto', room: RECEPTION, note: 'reception', until: s.simTime + total() };
+    if (!setRouteTo(s, a, RECEPTION)) { a.goal = undefined; recState(s).queue = recState(s).queue.map((x) => (x === id ? null : x)); npcMove(id, { t: 'desk', skip: true }); return; }
+    trips.add(id);
+  };
   const goals = new Map<NpcId, { x: number; y: number }>();
 
   /** NPC の手を、本人の view だけで決めて出す（runner と同じ手順） */
@@ -158,7 +173,9 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (el < min) continue;
       if (el < min + 12_000 * k && (toNpc(id).length || toHero(id).length)) continue;
       // 準備完了の前に、聞いた話と約束を材料に考え直して確定する
+      if (trips.has(id)) continue;
       const mv = think(id);
+      if (mv.t === 'desk') { startTrip(id); continue; }
       if (mv.t === 'final') npcMove(id, mv);
       else ui.release(id);
       dirty.delete(id);
@@ -183,11 +200,25 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
     for (const id of npcs) {
       const a = s.actors[id];
+      // 管理人の窓口への行き帰り（受付室の中は world/reception.ts の tickReception が歩かせる）
+      const note = a.goal?.note;
+      if (trips.has(id) || note === 'reception' || note === 'reception_done') {
+        if (trips.has(id) && (recState(s).leaving[id] !== undefined || note === 'reception_done')) {
+          // 受付が済んだ：この時点の様子を聞いた（代金は管理人へ）
+          trips.delete(id);
+          delete s.flags[`rcp:${s.day}:${id}`];
+          npcMove(id, { t: 'desk', left: leftMs() });
+          dirty.add(id);
+        }
+        if (note === 'reception_done' && inHall(id) && !a.step && !a.path.length && !a.route.length) { a.goal = undefined; continue; }
+        if (a.pos.room !== RECEPTION || note === 'reception_done') moveActor(s, a, dt, speedOf(id));
+        continue;
+      }
       if (a.pos.room !== 'main_arena') continue;
       if ((a.busyUntil ?? 0) > s.simTime) { if (a.step) moveActor(s, a, dt, speedOf(id)); continue; }
       let goal: { x: number; y: number } | null = null;
       let faceTo: { x: number; y: number } | null = null;
-      if (toHero(id).length && came < MAX_APPROACH) {
+      if (toHero(id).length && came < MAX_APPROACH && inHall('hero')) {
         faceTo = hero;
         // 主人公が歩いている間は、近くでは追いかけない（前に回り込んで道をふさがない）。止まったら、横へ来る
         const h = s.actors.hero;
@@ -197,7 +228,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         if (d <= 2) { if (!a.step) { a.path = []; a.pos.dir = dirTo(a.pos.x, a.pos.y, hero.x, hero.y); } moveActor(s, a, dt, speedOf(id)); continue; }
         goal = { x: hero.x + (a.pos.x <= hero.x ? -1 : 1), y: hero.y };
       } else {
-        const o = toNpc(id)[0];
+        const o = toNpc(id).find((x) => inHall(x.to[0]));
         if (o) {
           const b = s.actors[o.to[0]].pos;
           goal = { x: b.x + (a.pos.x <= b.x ? -1 : 1), y: b.y };
@@ -216,7 +247,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           chat.set(id, others.length && hashOf(id) % 3 !== 0 ? others[hashOf(id) % others.length] : null);
         } else {
           const to = chat.get(id);
-          if (to) {
+          if (to && !inHall(to)) chat.set(id, null);
+          else if (to) {
             const b = s.actors[to].pos;
             goal = { x: b.x + (a.pos.x <= b.x ? -1 : 1), y: b.y };
             faceTo = b;
@@ -368,11 +400,11 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       h('span', null, h('small', null, t('req.sumWho')), h('b', null, shortName(s, npc))),
       h('span', null, h('small', null, t('req.sumRound')), h('b', null, String(round + 1))),
       h('span', null, h('small', null, t('req.inGate')), h('b', { class: `cg-dot g-${o.gate}` }, gateName(o.gate!))),
-      h('span', null, h('small', null, t('req.sumPieces')), h('b', null, n ? t('req.prepaid', { n }) : t('req.free'))));
+      CG_DEAL.maxPieces > 0 ? h('span', null, h('small', null, t('req.sumPieces')), h('b', null, n ? t('req.prepaid', { n }) : t('req.free'))) : null);
     const warn = clash ? h('div', { class: 'cg-warn' }, t('req.clash', { name: shortName(s, (Object.keys(clash.terms).find((m) => m !== 'hero') ?? npc) as CharId), gate: gateName(clash.terms.hero) })) : null;
-    const r = await choose<'yes' | 'change' | 'no'>(t('req.in', { name: shortName(s, npc) }), h('div', null, fig, warn, h('div', { class: 'dim small' }, t('req.note'))), [
+    const r = await choose<'yes' | 'change' | 'no'>(t('req.in', { name: shortName(s, npc) }), h('div', null, fig, warn, h('div', { class: 'dim small' }, t(CG_DEAL.maxPieces > 0 ? 'req.note' : 'req.noteFree'))), [
       { label: n ? t('req.accept', { n }) : t('req.acceptFree'), value: 'yes', kind: 'primary', disabled: taken || swClash, hint: taken ? t('req.takenMe') : swClash ? t('ta.lockAccept', { name: shortName(s, sw!.who) }) : undefined },
-      { label: t('req.change'), value: 'change', disabled: n >= CG_DEAL.maxPieces || taken || swClash },
+      ...(CG_DEAL.maxPieces > 0 ? [{ label: t('req.change'), value: 'change' as const, disabled: n >= CG_DEAL.maxPieces || taken || swClash }] : []),
       { label: t('req.decline'), value: 'no' },
     ], { pauses: false, cancel: 'no' });
     if (!live() || !CG.validate(st(), 'hero', { t: 'reply', offer: o.id, yes: r === 'yes' })) return;
@@ -518,6 +550,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     notes: (queued = []) => {
       const v = view();
       const lines: string[] = [];
+      const intel = v.intel.find((x) => x.round === round && x.levels);
+      if (intel) lines.push(intelLine(intel));
       // 未選択は帯の「あなたの選択：未選択」で分かるので、案内には出さない（2026-11-30 本人の指摘：帯が大きすぎる）
       if (came < MAX_APPROACH) for (const id of npcs) if (toHero(id).length && !queued.includes(id)) lines.push(t('cg.coming', { name: shortName(s, id) }));
       const pr = v.promises.filter((p) => p.round === round);
@@ -526,6 +560,23 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     },
     move,
     approach,
+    // 管理人の窓口（受付室）：混み具合の目安（本人の選択 2026-12-01。core/desk.ts・ui/desk.ts）
+    desk: {
+      items: () => {
+        const mine = view().intel.find((x) => x.round === round && !x.skip);
+        const have = s.actors.hero.pieces;
+        return [{
+          id: 'crowd', label: t('desk.cg.crowd'), detail: t('desk.cg.crowdDetail'), cost: CG_DESK.cost,
+          disabled: !live() ? t('desk.cg.closed') : mine ? t('desk.cg.bought') : have < CG_DESK.cost ? t('desk.short', { n: have }) : undefined,
+        }];
+      },
+      buy: (id) => {
+        if (id !== 'crowd' || !live() || s.actors.hero.pieces < CG_DESK.cost || !CG.validate(st(), 'hero', { t: 'desk' })) return null;
+        submit({ t: 'desk', left: leftMs() });
+        const rec = view().intel.find((x) => x.round === round);
+        return rec?.paid && rec.levels ? intelView(rec) : null;
+      },
+    },
     wants: (npc) => live() && (toHero(npc).length > 0 || view().inbox.some((o) => o.from === npc)),
     // 作戦の記録の代わりに「情報・約束」（同じ競技の状態から作る。別の記録は持たない）
     info: () => openCgInfo(() => view(), (id) => shortName(s, id)),

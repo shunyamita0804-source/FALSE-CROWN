@@ -2,7 +2,7 @@
  * クラウン・ハイスト（試作）の「会場の時間」（ui/hall.ts の競技ごとの部品）。毎手、行動を決めるまでホールを歩ける。
  *
  * - 自動の時間切れは無い（本人承認の試作仕様）。主人公が「準備完了」を押すまで手は進まない。NPC も主人公の確定の前に手番を消費しない。
- * - ホールに模型卓と操作卓が競技の時だけ置かれる（data/match_furniture.json、既存の家具の絵を仮に使う）。調べると盤面（行動の選択）が開く。
+ * - ホールに模型卓と操作卓が競技の時だけ置かれる（data/match_furniture.json、建物担当の納品 heist_props_v1）。調べると盤面（行動の選択）が開く。
  *   帯の「操作卓（盤面）」からも開ける（毎手ホールを歩くことを強制しない）。
  * - 会話：同じ陣営の人に、区域・顔を押して短い提案（hstalk.ts）。会議室へ誘えば、部屋で何人かと順に話せる。
  * - NPC は方針（誰に何を持ちかけるか）を決めた後、相手の所へ歩いて話す。主人公への話は主人公の所へ来て話しかける（1 手に 2 回まで）。
@@ -19,7 +19,7 @@ import { consultScore, roomById, STRATEGY_ROOMS, type StrategyRoom } from '../..
 import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { HS, HS_CONF, LOOT_TOTAL, type HsState, type HsView } from '../../matches/hs';
+import { HS, HS_CONF, isExit, isVault, LOOT_TOTAL, type HsState, type HsView, type Zone } from '../../matches/hs';
 import { say } from '../../npc/lines';
 import { ROOMS } from '../../world/maps';
 import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
@@ -28,8 +28,8 @@ import { bust, face } from '../art';
 import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } from '../dom';
 import { nearHero, type HallCommand, type HallHooks } from '../hall';
 import type { MatchUi } from '../matchui';
-import { setScreenProvider } from '../worldscreen';
-import { actLabel, turnLines } from './hs';
+import { setScreenProvider, setWorldPanel } from '../worldscreen';
+import { actLabel, POS, turnLines } from './hs';
 import { heistTalk } from './hstalk';
 
 /** 1 手に NPC が主人公へ話しかけに来る回数の上限（ほかの話は、こちらから話しかければ「答える」で聞ける） */
@@ -45,9 +45,41 @@ function screenBoard(slot: MatchSlot, ui: MatchUi): HTMLElement {
       h('b', null, t('hs.turnOf', { n: Math.min(v.turn + 1, v.turns), max: v.turns })),
       h('span', { class: 'guard' }, t('hs.side.guard'), ' ', String(v.players.filter((p) => v.side[p] === 'guard').length)),
       h('span', { class: 'intruder' }, t('hs.side.intruder'), ' ', String(v.players.filter((p) => v.side[p] === 'intruder').length)),
-      h('b', { class: 'deliv' }, t('hs.delivered', { n: v.delivered, need: HS_CONF.intruderWin, total: LOOT_TOTAL }))),
+      h('b', { class: 'deliv' }, t('hs.delivered', { n: v.delivered, need: v.need, total: LOOT_TOTAL }))),
     L ? h('div', { class: 'hs-screen-log' }, h('small', null, t('hs.lastTurn', { n: L.turn + 1 })), turnLines(L, ui).slice(0, 4)) : h('div', { class: 'hs-screen-log dim' }, t('hs.screenStart')));
 }
+
+/**
+ * 模型卓の上の模型（公開の情報だけ：駒の位置・金庫の開き具合・残りの盗品・搬出数）。誰が運んでいるかは出さない。
+ * 主人公の駒だけ白く光らせる。顔の判別は操作卓（盤面）で。
+ */
+function modelBoard(slot: MatchSlot): HTMLElement {
+  const v = HS.view(slot.state as HsState, 'spectator') as HsView;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  for (const [a, b] of HS_CONF.edges as [Zone, Zone][]) {
+    const [x1, y1] = POS[a];
+    const [x2, y2] = POS[b];
+    for (const cls of ['u', '']) {
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', (a === 'W' && b === 'E') || (a === 'E' && b === 'W') ? `M${x1},${y1} Q50,98 ${x2},${y2}` : `M${x1},${y1} L${x2},${y2}`);
+      if (cls) path.setAttribute('class', cls);
+      svg.append(path);
+    }
+  }
+  const zones = (Object.keys(POS) as Zone[]).map((z) => {
+    const ppl = v.players.filter((p) => v.pos[p] === z);
+    const kids: HTMLElement[] = [];
+    if (isVault(z)) kids.push(h('div', { class: 'hsm-loot' }, v.loot.filter((l) => l.home === z).map((l) => h('i', { class: l.at === 'vault' ? '' : 'gone' }, '◆'))));
+    kids.push(h('div', { class: 'hsm-ppl' }, ppl.map((p) => h('i', { class: `hsm-p ${v.side[p]}${p === 'hero' ? ' me' : ''}${v.detained[p] > 0 || v.escort[p] > 0 ? ' held' : ''}` }))));
+    return h('div', { class: `hsm-z${isVault(z) ? ' vault' : isExit(z) ? ' exit' : ' corr'}${isVault(z) && v.vault[z].open ? ' open' : ''}`, style: `left:${POS[z][0]}%;top:${POS[z][1]}%` }, kids);
+  });
+  return h('div', { class: 'hsm' }, svg, zones, h('b', { class: 'hsm-out' }, h('i', null, '◆'), ` ${v.delivered}/${v.need}`));
+}
+
+/** 模型卓（data/match_furniture.json の hs_model、建物担当 heist_props_v1）の天板の位置（ワールド座標）。納品の overlay_top_rect を絵で測り直した */
+const MODEL_TOP = { x: 1704, y: 612, w: 212, h: 66 };
 
 export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const s = G.state!;
@@ -59,6 +91,8 @@ export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** 模型卓・操作卓を調べられるようにする（競技の間だけ）。スクリーンに公開の情報を映す */
   s.flags.hsLive = true;
   setScreenProvider('main_arena', () => (G.hall?.slot === slot ? { key: `hs:${st().turn}:${st().phase}:${st().log.length}`, build: () => screenBoard(slot, ui) } : null));
+  // 模型卓の上に、本物の模型のように駒を並べる（競技の間だけ）
+  setWorldPanel('hs_model', { room: 'main_arena', rect: MODEL_TOP, base: { w: 600, h: 230 }, tilt: 28, get: () => (G.hall?.slot === slot || (slot.state as HsState).phase !== 'done' && s.flags.hsLive ? { key: `hsm:${st().turn}:${st().phase}:${st().log.length}`, build: () => modelBoard(slot) } : null) });
   let came = 0;
   const talk = heistTalk(slot, ui, { alive: live });
   /** NPC から主人公への、まだ届けていない話 */

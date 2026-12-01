@@ -34,7 +34,8 @@ describe('リビング（完成素材 v2）', () => {
   it('1 室 64 × 18 マス（4096 × 1152）。家具 20 点＋丸机の楽譜 1＋扉 4＋台 3（v7）、席 20（食卓 12 = 長辺 5 ずつ＋両端 1 ずつ、ソファ 6、読書席 2）', () => {
     expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([4096, 1152]);
     expect(f.bg).toBe('maps/3f/living');
-    expect(f.props.length).toBe(28);
+    // 28 点＋小物の取り込み（個人用 2、2026-12-01）の額絵 2・飾り棚・鉢植え
+    expect(f.props.length).toBe(32);
     const seats = seatsOf(R);
     expect(seats.length).toBe(20);
     const meal = seats.filter((q) => isMealSeat(R, q));
@@ -59,7 +60,7 @@ describe('リビング（完成素材 v2）', () => {
     const doors = Object.fromEntries(ROOMS[R].doors.map((d) => [d.id, d.to]));
     expect(doors).toEqual({
       to_arena: 'main_arena', from_hall: 'living_hallway', to_talk: 'talk_room', to_study: 'study',
-      stairs: 'entrance', to_game: 'game_room', to_toilet: 'toilet_vestibule', to_bath: 'shower_vestibule',
+      stairs: 'entrance_side', to_game: 'game_room', to_toilet: 'toilet_vestibule', to_bath: 'shower_vestibule',
     });
     // 扉は納品の出入口（trigger と apron）の位置に合う：扉の手前のマスの足元が、その出入口の apron か trigger の中
     const byExit: Record<string, string> = { to_arena: 'game_hall', from_hall: 'private_corridor', to_talk: 'talk_room', to_study: 'study', stairs: 'entrance', to_game: 'games_room', to_toilet: 'toilet', to_bath: 'shower' };
@@ -129,15 +130,13 @@ describe('リビング（完成素材 v2）', () => {
     expect(seatTile(s4)).toEqual({ x: 17, y: 14 });
   });
 
-  it('扉を通って出入りできる（玄関側は未接続で通れない）', () => {
+  it('扉を通って出入りできる（玄関側は玄関ホールへ）', () => {
     const s = freshState(2);
     for (const a of Object.values(s.actors)) if (a.id !== 'hero') placeIn(s, a.id, `bedroom_${a.id}`);
     const hero = s.actors.hero;
     for (const d of ROOMS[R].doors) {
       hero.pos = { room: R, x: d.tiles[0].x, y: d.tiles[0].y, dir: d.dir };
       hero.step = undefined;
-      // 玄関側は未接続（行き先の部屋が未納品）。通れず、旧の中央ホールへもつながない
-      if (d.id === 'stairs') { expect(enterDoor(s, hero, d), d.id).toBe(false); expect(hero.pos.room).toBe(R); continue; }
       expect(enterDoor(s, hero, d), d.id).toBe(true);
       expect(hero.pos.room).toBe(d.to);
       const back = ROOMS[d.to].doors.find((x) => x.id === d.toDoor)!;

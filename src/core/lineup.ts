@@ -13,7 +13,33 @@ import type { GameState } from './types';
 
 export interface PoolEntry { id: string; players: number[]; family: string }
 export interface Pool { mode: 'fixed' | 'draw'; pool: PoolEntry[] }
-export interface Lineup { main: string[]; prison: (string | null)[] }
+export interface Lineup {
+  main: string[];
+  prison: (string | null)[];
+  /** 日ごとの候補から抽選した日の、候補の一覧（data/lineup.json の daily。表示と確認のため。古いセーブには無い） */
+  daily?: Record<string, string[]>;
+}
+
+/** その日のメインマッチの候補（data/lineup.json の daily。書いていない日は空） */
+export const dailyCandidates = (day: number): string[] => ((LINEUP as unknown as { daily?: Record<string, unknown> }).daily?.[String(day)] as string[] | undefined) ?? [];
+
+/**
+ * 日ごとのメインマッチを候補から抽選する（本人の決定 2026-12-01）。候補が 1 本の日はその競技に決める（DAY2 のアウトブレイク。2 本目は考え中）。
+ * 大会の種（seed）と日から決まるので、同じ大会では何度呼んでも同じ。結果は state.lineup.main に書き、セーブに残る。
+ * すでに抽選した日（lineup.daily にある日）は引き直さない。
+ */
+export function drawDailyMains(state: GameState, days: number[] = CONFIG.schedule.map((d) => d.day)): void {
+  const L = state.lineup;
+  if (!L) return;
+  L.daily ??= {};
+  for (const day of days) {
+    const cands = dailyCandidates(day);
+    if (!cands.length || L.daily[String(day)]) continue;
+    const pick = Rng.derive(state.seed, `daily:${day}`).pick(cands);
+    L.main[dayIndex(day)] = pick;
+    L.daily[String(day)] = [...cands];
+  }
+}
 
 export const MAIN_POOL = LINEUP.main as Pool;
 export const PRISON_POOL = LINEUP.prison as Pool;

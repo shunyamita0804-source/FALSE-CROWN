@@ -7,6 +7,7 @@
  */
 import table from '../data/furniture.json';
 import matchTable from '../data/match_furniture.json';
+import belongingsTable from '../data/belongings.json';
 
 export type Facing = 'N' | 'S' | 'E' | 'W' | 'NE' | 'NW' | 'SE' | 'SW';
 export interface FurnitureProp {
@@ -30,6 +31,23 @@ export interface FurnitureProp {
   cell?: string;
   /** 加算で重ねる光（監獄マッチ会場・第零牢の照明のにじみ。納品の glow の blend add） */
   blend?: 'add';
+  /** ゆっくり明滅させる（クラウン・ハイストの操作卓の画面の光：調べられる間だけ置かれる） */
+  pulse?: boolean;
+  /** 食事の時間で替える絵（リビングの食卓・配膳台。個人用 2、2026-12-01）。無い時間は img。時間の決め方は mealArt */
+  meal?: Partial<Record<MealArt, string>>;
+}
+/** 食事の絵の版：朝食・夕食の時間の料理、食べ終わった後の 1 時間の皿 */
+export type MealArt = 'breakfast' | 'dinner' | 'used';
+/** いまの時刻（分）で見せる食事の絵の版。朝食 8:00〜9:00、夕食 20:00〜21:00、それぞれ後の 1 時間は食べ終わった皿 */
+export function mealArt(min: number, c: { breakfast: number; free: number; dinner: number; bath: number }): MealArt | null {
+  if (min >= c.breakfast && min < c.free) return 'breakfast';
+  if (min >= c.dinner && min < c.bath) return 'dinner';
+  if ((min >= c.free && min < c.free + 60) || (min >= c.bath && min < c.bath + 60)) return 'used';
+  return null;
+}
+/** 食事の絵の版から、置く絵のキー（無ければふだんの絵） */
+export function mealImage(p: Pick<FurnitureProp, 'img' | 'meal'>, art: MealArt | null): string {
+  return (art && p.meal?.[art]) || p.img;
 }
 export interface Seat {
   id: string; prop: string; hip: [number, number]; facing: Facing; a: [number, number];
@@ -153,7 +171,46 @@ export function hiddenRects(roomId: string): [number, number, number, number][] 
   const hid = hiddenProps(roomId);
   return raw ? raw.props.filter((p) => hid.includes(p.id)).map((p) => [p.x, p.y, p.x + p.w, p.y + p.h]) : [];
 }
+/**
+ * 個室の私物（建物②の納品 private_room_belongings。data/belongings.json、scripts/import-belongings.py が作る）。
+ * 12 室は同じ家具の表（living_bedroom）を使い、持ち主の私物（スーツケースなど）だけを部屋ごとに足す。
+ * 主人公の部屋（bedroom_hero）は男女で別の私物（hero_m・hero_f）。性別は ui/art.ts の setHeroGender から届く。
+ */
+const BELONGINGS = (belongingsTable as unknown as { owners: Record<string, { props: FurnitureProp[]; colliders: Collider[] }> }).owners;
+/**
+ * 家具の絵の差し替え（小物を外した机など）。when で始まる私物（机の上の物 desk_）がある部屋だけ差し替える。
+ * 私物のまだ無い部屋は、今の机（ランプ・花などが焼き込まれた絵）のまま
+ */
+const REPLACE = ((belongingsTable as unknown as { replace?: Record<string, { img: string; fg?: string; when: string; extras?: FurnitureProp[] }> }).replace) ?? {};
+let bedroomHero: 'm' | 'f' = 'm';
+export function setBedroomHero(g: 'm' | 'f'): void {
+  if (g === bedroomHero) return;
+  bedroomHero = g;
+  version++;
+}
+/** 個室の持ち主（私物の表の名前）。個室でなければ null */
+export const bedroomOwner = (roomId: string): string | null => (!roomId.startsWith('bedroom_') ? null : roomId === 'bedroom_hero' ? `hero_${bedroomHero}` : roomId.slice('bedroom_'.length));
+const withBelongings = new Map<string, { v: number; f: RoomFurniture }>();
 export const furnitureOf = (roomId: string): RoomFurniture | undefined => {
+  const base = furnitureBase(roomId);
+  const owner = base && bedroomOwner(roomId);
+  const own = owner ? BELONGINGS[owner] : undefined;
+  if (!base || !own) return base;
+  const c = withBelongings.get(roomId);
+  if (c && c.v === version && c.f.bg === base.bg) return c.f;
+  // 差し替えた家具に焼き込まれていた物（机のランプとそのにじみ）は extras で足し直す
+  const extras: FurnitureProp[] = [];
+  const props = base.props.map((p) => {
+    const r = REPLACE[p.id];
+    if (!r || !own.props.some((q) => q.id.startsWith(r.when))) return p;
+    if (r.extras) extras.push(...r.extras);
+    return { ...p, img: r.img, fg: p.fg && r.fg ? { ...p.fg, img: r.fg } : p.fg };
+  });
+  const f: RoomFurniture = { ...base, props: [...props, ...extras, ...own.props], colliders: [...base.colliders, ...own.colliders] };
+  withBelongings.set(roomId, { v: version, f });
+  return f;
+};
+const furnitureBase = (roomId: string): RoomFurniture | undefined => {
   const fid = furnitureId(roomId);
   const raw = FURNITURE[fid];
   if (!raw) return raw;
@@ -161,7 +218,7 @@ export const furnitureOf = (roomId: string): RoomFurniture | undefined => {
   if (!hid.length) return raw;
   const c = views.get(fid);
   if (c && c.v === version) return c.f;
-  const f: RoomFurniture = { ...raw, props: raw.props.filter((p) => !hid.includes(p.id)), seats: raw.seats.filter((q) => !hid.includes(q.prop)), colliders: raw.colliders.filter((q) => !partOf(q.id, hid)) };
+  const f: RoomFurniture = { ...raw, props: raw.props.filter((p) => !partOf(p.id, hid)), seats: raw.seats.filter((q) => !hid.includes(q.prop)), colliders: raw.colliders.filter((q) => !partOf(q.id, hid)) };
   views.set(fid, { v: version, f });
   return f;
 };

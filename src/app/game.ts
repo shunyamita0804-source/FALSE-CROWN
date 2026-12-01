@@ -11,20 +11,20 @@ import { reserveSeat, seatTile, sitDown, standAll, standUp } from '../world/seat
 import { setMatchFurniture } from '../world/furniture';
 import { cellOf } from '../world/cells';
 import { homeOf, isCell, isPrivateRoom, knockable, ownerOfRoom, roomTitle } from '../world/rooms';
-import { Sound, type BgmId } from '../audio/audio';
+import { BGM, Sound, type BgmId } from '../audio/audio';
 import { announce, announceClip } from '../audio/announce';
 import { engineOf, newSlot, resolveTies, runToEnd } from '../core/runner';
 import { recordBroadcast, settleBroadcast } from '../core/broadcast';
 import { broadcastShowing } from '../ui/broadcast';
 import { addInfo, adjustRel, aliveIds, learn, log, nameOf, rngOf, shortName, transfer } from '../core/state';
 import { medalIssued, npcRescuePromises } from '../core/rescue';
-import { subGamesScreen } from '../ui/subhub';
+import { diceTableScreen, pushupScreen, subGamesScreen } from '../ui/subhub';
 import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
 import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, startMorning } from '../core/tournament';
 import { scheduleFor } from '../data/config';
 import { INTRO } from '../core/introduction';
 import { asmBriefing, asmBriefingEnd, asmScreenOff, releaseZoom } from '../ui/asmbrief';
-import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, splitByPriority, usesTiePriority } from '../core/day1proto';
+import { assemblySlot, cgPrioritySplits, finishAssembly, isProto, mainOpts, PRIO_INSIDE, splitByPriority, usesTiePriority } from '../core/day1proto';
 import type { GameState, MatchSlot, Phase } from '../core/types';
 import { arrangeGroups, newStrategy, strategyEnabled, type StrategyState } from '../core/strategy';
 import type { CharId, NpcId } from '../data/characters';
@@ -62,6 +62,7 @@ import { sceneTime, troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { HALL, hasRoom, isMeetingRoom, meetingLetter } from '../world/meeting';
+import { openDesk } from '../ui/desk';
 import { drainReceptionEvents, finishHeroService, QUEUE_TILES, queueIndex, RECEPTION, receptionStatus, releaseReception, reserveQueue, serveHeroNow, SERVICE_TILE } from '../world/reception';
 import { hallGateMode } from '../world/hallgate';
 import { CHANNEL, dayUnlocked } from './entitlement';
@@ -297,7 +298,9 @@ export const G = {
         const here = s.actors.hero.pos.room;
         const roomUse = !!G.strategy || !!G.hall?.hooks.room;
         const meetingDoor = (here === HALL && isMeetingRoom(d.to)) || (isMeetingRoom(here) && d.to === HALL);
-        if (!roomUse || !meetingDoor) {
+        // 管理人の窓口を開く競技では、ホールと受付室の間の扉も通れる（core/desk.ts）
+        const deskDoor = !!G.hall?.hooks.desk && ((here === HALL && d.to === RECEPTION) || (here === RECEPTION && d.to === HALL));
+        if (!deskDoor && (!roomUse || !meetingDoor)) {
           if (!quiet) toast(t('strat.noExit'), 'info', 2200);
           return;
         }
@@ -599,6 +602,12 @@ const LIVING_ROOM_BGM = /^(dining|toilet_(vestibule|male|female)|shower_(vestibu
 /** 最後に BGM を合わせた時の主人公の部屋（扉を通らずに移った時も曲を合わせるため） */
 let bgmRoom = '';
 
+/** メインマッチの曲（競技ごとの曲があればそれ。BGM 一覧 10） */
+export function mainBgm(id: string): BgmId {
+  const k = `match_${id}` as BgmId;
+  return BGM[k]?.file ? k : 'match_main';
+}
+
 /** 場所に応じたフィールド BGM */
 export function setFieldBgm(): void {
   const s = G.state;
@@ -608,7 +617,13 @@ export function setFieldBgm(): void {
   let id: BgmId = 'living';
   if (room.area === 'secret') id = 'hidden';
   else if (room.area === 'prison') id = 'prison';
-  else if (s.phase === 'strategy' || s.phase === 'rules' || s.phase === 'gather') id = 'match_main';
+  else if (s.phase === 'main') id = mainBgm(mainMatchId(s, s.day));
+  else if (s.phase === 'strategy' || s.phase === 'rules') id = 'rules';
+  else if (s.phase === 'gather') id = 'gather';
+  else if (s.phase === 'curfew') id = 'night';
+  // 負けて監獄棟へ歩いて行く間（ゲームホールから監獄棟に着くまで）
+  else if (s.phase === 'house' && s.actors.hero.house === 'prison') id = 'to_prison';
+  else if (s.phase === 'morning') id = s.day % 2 === 0 ? 'morning2' : 'morning';
   else if (LIVING_ROOM_BGM.test(room.id)) id = 'living_room';
   else if (isPrivateRoom(room.id) && !isCell(room.id)) id = 'room';
   else if (room.id === 'living_hallway') id = 'corridor';
@@ -712,6 +727,12 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   }
   // 冷蔵庫（リビングの飲料台）：品を選んで、ここで食べるか持っていく（app/life.ts）
   if (event === 'fridge') { await openFridge(); return; }
+  // 共同牢の食卓の嘘つきダイス・運動の一角の腕立て勝負（ui/subhub.ts）：自由時間だけ。消灯後は眺めるだけ
+  if (event === 'prison_dice' || event === 'prison_pushup') {
+    if (freeEnd && s.phase !== 'curfew') await (event === 'prison_dice' ? diceTableScreen() : pushupScreen());
+    else await G.ui.showInspect(text);
+    return;
+  }
   // 寝台と机の出来事は、自分に割り当てられた個室でだけ起きる（他人の部屋では眺めるだけ）
   if ((event === 'rest_bed' || event === 'desk_map') && ownerOfRoom(s, hero.pos.room) !== 'hero' && !(id === 'cell_bed' && cellOf(s, 'hero')?.room === hero.pos.room)) event = undefined;
   await G.ui.showInspect(text);
@@ -738,6 +759,7 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     }
   } else if (event === 'sub_games' && freeEnd) {
     await subGamesScreen();
+
   } else if (event === 'shop') {
     toast(t('toast.notYet'), 'info');
   }
@@ -765,6 +787,12 @@ async function receptionDesk(): Promise<void> {
     return;
   }
   hero.pos.dir = 'up';
+  // 競技の会場の時間：管理人の窓口（その競技が売るもの）
+  const desk = G.hall?.hooks.desk;
+  if (desk) {
+    try { await openDesk(desk, () => hero.pieces); } finally { finishHeroService(s); G.ui.hudUpdate(); }
+    return;
+  }
   const pick = await choose<'board' | 'bye'>(t('rcp.title'), t('rcp.hello'), [
     { label: t('rcp.board'), value: 'board', kind: 'primary' },
     { label: t('rcp.bye'), value: 'bye' },
@@ -918,7 +946,7 @@ async function playAndRank(slot: MatchSlot): Promise<{ ranking: CharId[]; scores
   // 同点：競技の主得点 → 既存の副得点（ここまでが engine.ranking）→ アセンブルパズルの優先順位（使える競技だけ）→ 今までの決定戦
   const prio = splitByPriority(s, slot.id, slot.kind, engine.ranking(slot.state));
   const scores = engine.scores(slot.state);
-  const prioSplits = slot.id === 'cg' && usesTiePriority(s, slot.id, slot.kind) ? cgPrioritySplits(engine.ranking(slot.state).flat(), scores) : prio.splits;
+  const prioSplits = PRIO_INSIDE.includes(slot.id) && usesTiePriority(s, slot.id, slot.kind) ? cgPrioritySplits(engine.ranking(slot.state).flat(), scores) : prio.splits;
   for (const g of prioSplits) notes.push(t('tie.priority', { order: g.map((p) => shortName(s, p)).join(' ＞ ') }));
   const ranking = await resolveTies(s, prio.groups, (tb) => G.ui.playMatch(tb), (e) => {
     const names = e.players.map((p) => shortName(s, p)).join('・');
@@ -1093,7 +1121,7 @@ async function step(s: GameState): Promise<boolean> {
     case 'rules': {
       if (first() && !s.flags[`gathered:${s.day}:main`]) gatherAt(s, 'main_arena');
       showField(true);
-      Sound.bgm('match_main');
+      Sound.bgm('rules');
       await fade(false);
       // 進行の声：決勝の日は「最後の戦い」（集合移動を経た時は、集合案内の時に流している）
       if (!s.flags[`gathered:${s.day}:main`]) {
@@ -1119,7 +1147,7 @@ async function step(s: GameState): Promise<boolean> {
         standAll(s, 'main_arena');
         arrangeGroups(s, s.match, (who, x, y) => placeIn(s, who, 'main_arena', { x, y }));
       }
-      Sound.bgm('match_main');
+      Sound.bgm('rules');
       showField(true);
       await fade(false);
       if (!s.strategy.done) await G.ui.strategy(s.match, s.strategy);
@@ -1130,8 +1158,8 @@ async function step(s: GameState): Promise<boolean> {
     case 'main': {
       showField(false);
       void fade(false);
-      Sound.bgm('match_main');
       const id = mainMatchId(s, s.day);
+      Sound.bgm(mainBgm(id));
       if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
       const slot = s.match;
       // 机や椅子を使う競技だけ、その間だけ会場に置く（data/match_furniture.json）
@@ -1156,6 +1184,8 @@ async function step(s: GameState): Promise<boolean> {
       const ranking = s.today.mainRanking ?? [];
       const nPrison = scheduleFor(s.day).prison;
       Sound.se('result');
+      // 結果発表のジングル（Win&Lose1-3、本人の指示 2026-12-01）：主人公が監獄棟を免れたら Win、監獄棟へなら Lose。日ごとに 1〜3 を順に
+      if (!isFinalDay(s.day)) Sound.bgm(`result_${ranking.slice(-nPrison).includes('hero') ? 'lose' : 'win'}${((s.day - 1) % 3) + 1}` as BgmId, 400);
       if (isFinalDay(s.day)) {
         // 決勝：監獄棟も夜もない。優勝者が決まり、その場で結末へ進む（主人公が負ければ、例外なく敗者の結末）
         const champ = ranking[0];

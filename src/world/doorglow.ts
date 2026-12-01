@@ -8,13 +8,13 @@ import type { DoorDef } from './maps';
 const T = 64;
 
 const GLOW: Record<string, [number, number, number]> = {
-  // 生活棟 廊下（上の段・下の段の個室の扉。背景は開いた扉の絵）
-  'living_hallway:room0': [486, 632, 300], 'living_hallway:room1': [750, 895, 302], 'living_hallway:room2': [1011, 1156, 302],
-  'living_hallway:room3': [1267, 1412, 302], 'living_hallway:room4': [1525, 1671, 301], 'living_hallway:room5': [1781, 1925, 302],
-  'living_hallway:room6': [126, 256, 921], 'living_hallway:room7': [346, 475, 922], 'living_hallway:room8': [563, 690, 922],
-  'living_hallway:room9': [1345, 1478, 919], 'living_hallway:room10': [1570, 1702, 922], 'living_hallway:room11': [1795, 1926, 920],
-  // リビング：ゲームホールへの両開き、右の壁のトイレ・シャワー
-  'dining:to_arena': [168, 463, 381], 'dining:to_toilet': [400, 520, 4028], 'dining:to_bath': [720, 840, 4040],
+  // 生活棟 廊下 v2：奥の扉 6 枚（戸口の下の端）と、手前の縁の切れ目 6 か所（縁の下の端から上へ漏れる）
+  'living_hallway:room0': [98, 223, 328], 'living_hallway:room1': [323, 447, 328], 'living_hallway:room2': [546, 670, 328],
+  'living_hallway:room3': [1377, 1501, 328], 'living_hallway:room4': [1602, 1725, 328], 'living_hallway:room5': [1825, 1950, 328],
+  'living_hallway:room6': [105, 241, 707], 'living_hallway:room7': [356, 494, 707], 'living_hallway:room8': [607, 742, 707],
+  'living_hallway:room9': [1306, 1440, 707], 'living_hallway:room10': [1553, 1691, 707], 'living_hallway:room11': [1806, 1942, 707],
+  // リビング：左の壁の廊下の扉（個人用 1 で開いた絵、12-01）、ゲームホールへの両開き、右の壁のトイレ・シャワー
+  'dining:from_hall': [535, 700, 40], 'dining:to_arena': [168, 463, 381], 'dining:to_toilet': [400, 520, 4028], 'dining:to_bath': [720, 840, 4040],
   // トイレ・シャワーの前室（同じ扉の絵）
   'toilet_vestibule:to_male': [384, 544, 286], 'toilet_vestibule:to_female': [738, 906, 286], 'toilet_vestibule:to_living': [384, 512, 100],
   'shower_vestibule:to_male': [384, 544, 286], 'shower_vestibule:to_female': [738, 906, 286], 'shower_vestibule:to_living': [384, 512, 100],
@@ -30,8 +30,8 @@ const GLOW: Record<string, [number, number, number]> = {
   'prison_toilet:to_male': [303, 487, 284], 'prison_toilet:to_prison': [546, 736, 284], 'prison_toilet:to_female': [792, 979, 284],
   'prison_shower:to_male': [303, 487, 284], 'prison_shower:to_prison': [546, 736, 284], 'prison_shower:to_female': [792, 979, 284],
   // 共同牢の鉄格子の門は、門の絵の上の辺から（敷居の下の段は門の絵に隠れる）
-  'prison_cells:to_hall': [950, 1130, 1536], 'prison_cells:to_arena': [1590, 1770, 1536],
-  'prison_cells:to_toilet': [565, 675, 1570], 'prison_cells:to_shower': [2055, 2165, 1570],
+  'prison_cells:to_hall': [950, 1130, 1056], 'prison_cells:to_arena': [1590, 1770, 1056],
+  'prison_cells:to_toilet': [565, 675, 1090], 'prison_cells:to_shower': [2055, 2165, 1090],
   'prison_arena:to_hall': [704, 832, 1040], 'cell_zero:from_cells': [512, 640, 800],
 };
 
