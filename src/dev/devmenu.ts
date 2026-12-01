@@ -5,6 +5,7 @@
  * - 監獄マッチ・脱落の検証（開発用の配置変更であることを明示）
  * ここでの操作は検証専用で、通常のプレイには影響しない。
  */
+import { TALK_PROTO } from './talkproto';
 import { strategyEnabled } from '../core/strategy';
 import { introParticipants, markIntroduced } from '../core/introduction';
 import { isPrivateRoom } from '../world/rooms';
@@ -352,7 +353,7 @@ export function devMenu(): Promise<GameState | null> {
         ),
         section('day1', '【DAY1確認】', '開会式 → 自己紹介 → アセンブルパズル → 自由時間 → メインマッチ（いまはクラウン・ゲートだけ。ハイストは作り込み中で抽選から外した）→ 棟分け → 監獄マッチ', true,
           row(tag('正式'), b('開会式から（本編の始まり。メインはゲート）', () => { const x = unIntroduce(useNewDay1(fresh())); done(x); }), b('DAY1 自己紹介から（メインはゲート）', () => done(protoState('intro'))), b('DAY1 自己紹介から（メインはハイスト）', () => done(protoState('intro', 'hs')))),
-          row(tag('正式'), h('small', { class: 'dim' }, '数値は仮'), b('DAY1 アセンブルパズルから', () => done(protoState('test'))), b('DAY1 クラウン・ゲートのルール説明から（パズルは CPU で済ませる）', () => void protoAt('rules')), b('クラウン・ゲートを練習卓で（会場なし・記録なし）', () => void testMatch('cg'))),
+          row(tag('正式'), h('small', { class: 'dim' }, '数値は仮'), b('DAY1 アセンブルパズルから', () => done(protoState('test'))), b('DAY1 クラウン・ゲートのルール説明から（パズルは CPU で済ませる）', () => void protoAt('rules')), b('試作：作戦ボードとひとりごと（ゲート）', () => { TALK_PROTO.on = true; void protoAt('rules'); }), b('クラウン・ゲートを練習卓で（会場なし・記録なし）', () => void testMatch('cg'))),
           row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・ハイスト（本編の抽選から一時的に外し中。12 人・警備 4 対侵入 8。数値は CPU 対戦で調整）'), b('DAY1 クラウン・ハイストのルール説明から（陣営は乱数）', () => void protoAt('rules', 'hs')), b('ハイスト：警備で', () => void protoAt('rules', 'hs', 'guard')), b('ハイスト：侵入で', () => void protoAt('rules', 'hs', 'intruder')),
             b('練習卓：警備（会場なし・記録なし）', () => void heistPractice('guard')), b('練習卓：侵入（会場なし・記録なし）', () => void heistPractice('intruder'))),
           row(tag('正式'), h('small', { class: 'dim' }, '棟分けと救いのメダル（順位発表から。順位は検証用に並べ替え）'), b('主人公が 1 位（選んで使う）', () => void medalCase('heroFirst')), b('NPC が主人公を救おうとする', () => void medalCase('heroRescued')), b('主人公が入れ替えで監獄棟へ', () => void medalCase('heroSwapped')), b('NPC 同士の救済', () => void medalCase('npcOnly'))),

@@ -66,3 +66,30 @@ export function trackTrust(matched: number, missed: number, k: { up: number; cut
 
 /** 約束を破った時に悪びれない人か（腹黒さ 60 以上）。結果の手応えの台詞の出し分けに使う */
 export const isCold = (personality: { scheming: number }): boolean => personality.scheming >= 60;
+
+/** ひとりごと（雑談）の気分。競技は、その人の公開されている結果からこれを出すだけ（台詞は全競技共通の murmur.〇〇） */
+export type TalkMood = 'start' | 'missed' | 'got' | 'hard' | 'hot' | 'betrayed' | 'danger' | 'lead';
+
+/**
+ * その人の今の気分。重い出来事を先に見る：約束を破られた → 下位で後が無い → 続けて外した → 続けて取れた → 上位 → 直前の結果。
+ * gains は、これまでのラウンドの得点（古い順）。rank は 0 が首位、n は人数。danger は、下位 dangerN 人（無ければ 3 人）に入っている時。
+ */
+export function moodOf(x: { gains: number[]; betrayed?: boolean; rank: number; n: number; dangerN?: number }): TalkMood {
+  const g = x.gains;
+  if (!g.length) return 'start';
+  if (x.betrayed) return 'betrayed';
+  const last = g[g.length - 1];
+  const prev = g.length >= 2 ? g[g.length - 2] : null;
+  if (g.length >= 2 && x.rank >= x.n - (x.dangerN ?? 3)) return 'danger';
+  if (prev !== null && last <= 0 && prev <= 0) return 'hard';
+  if (prev !== null && last > 0 && prev > 0) return 'hot';
+  if (g.length >= 2 && x.rank <= 1) return 'lead';
+  return last > 0 ? 'got' : 'missed';
+}
+
+/** ひとりごとの台詞の鍵（1 つの気分に 3 通り。同じ人・同じ場面では同じ台詞） */
+export function murmurKey(mood: TalkMood, who: string, salt: number): string {
+  let x = salt >>> 0;
+  for (const c of who) x = (x * 31 + c.charCodeAt(0)) >>> 0;
+  return `murmur.${mood}.${(x % 3) + 1}`;
+}

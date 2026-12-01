@@ -88,11 +88,13 @@ export interface CgOffer {
   about?: CharId;
   /** propose：相手の別案を押し返した提案（1 つの話に 1 回まで） */
   push?: boolean;
+  /** propose：会議室の作戦ボードでまとまった案（試作。返事は boardVerdict と同じ判断） */
+  board?: boolean;
 }
 
 export type CgReq =
   | { kind: 'ask'; to: CharId }
-  | { kind: 'propose'; to: CharId[]; terms: Record<string, Gate>; push?: boolean }
+  | { kind: 'propose'; to: CharId[]; terms: Record<string, Gate>; push?: boolean; board?: boolean }
   | { kind: 'suggest'; to: CharId; gate: Gate }
   /** 門を頼む：doer に gate へ入ってもらう代わりに、もう一方が pieces を払う。keep は doer が NPC の時の本心（裏切るか）で、view には本人の分しか出ない */
   | { kind: 'request'; to: CharId; gate: Gate; doer: CharId; pieces: number; keep?: boolean }
@@ -253,6 +255,87 @@ function rowsOf(s: Pick<CgState, 'players' | 'totals' | 'priority'>): CgRow[] {
   });
 }
 
+/** 会議室の作戦ボード（試作）：卓の案への言い分。NPC の実際の判断から決まる（飾りの理由を作らない） */
+export type BoardReason =
+  /** もう別の門を約束している */ | 'booked'
+  /** 言い出した人を警戒している */ | 'wary'
+  /** 組むなと頼まれている */ | 'shun'
+  /** 卓の誰か（about）を信用していない */ | 'distrust'
+  /** 自分のあての門（gate）が混みすぎる */ | 'crowd'
+  /** 言い出した人だけが得をする */ | 'share'
+  /** 割に合わない */ | 'loss';
+export interface BoardVerdict {
+  /** 乗る／ここを変えたい（alt）／降りる */
+  verdict: 'yes' | 'alt' | 'out';
+  reason?: BoardReason;
+  about?: CharId;
+  gate?: Gate;
+  /** 変えたい案（1 か所だけ変えた物。人を外す案は、その人が terms に無い） */
+  alt?: Record<string, Gate>;
+  /** 乗るが、案の弱点に気づいた（戦略の高い人だけ）：その門は卓の人数だけで定員を超える */
+  flaw?: Gate;
+}
+
+/**
+ * 会議室の作戦ボード（試作）：卓の案（terms）に、v の人がどう答えるか。乱数は使わない（同じ案には同じ答え）。
+ * - 卓の人それぞれの「言った通りに来る」見込みを、その人への信用で重み付けして、自分のあての門の得を読む（judge）。
+ * - 割に合わなければ、1 か所だけ変えた案を探す。探す広さは戦略の能力で変わる（低い人は自分の門だけ、高い人はほかの人の門も）。
+ * - 信用できない人がいて、その人を外せば乗れるなら、「外してくれ」と言う。
+ */
+export function boardVerdict(v: CgView, ctx: AiCtx, from: CharId, terms: Record<string, Gate>, offerId = -1): BoardVerdict {
+  const me = v.self as CharId;
+  const P = ctx.personality;
+  const r = ctx.relation(from);
+  const members = Object.keys(terms) as CharId[];
+  const mine = terms[me];
+  const swornNow = !!ctx.trueAllies?.includes(from);
+  if (!swornNow && (r.hostility >= 40 || r.wary >= 65)) return { verdict: 'out', reason: 'wary' };
+  if (!swornNow && keepsShun(v, ctx, from)) return { verdict: 'out', reason: 'shun' };
+  // もう別の門を約束している：素直な人は、その門なら乗ると言う
+  const said = committed(v, me, offerId)[0];
+  if (!swornNow && said && said !== mine && !doubleBooks(v, ctx, mine, offerId)) return { verdict: 'alt', reason: 'booked', gate: said, alt: { ...terms, [me]: said } };
+  const evOf = (t: Record<string, Gate>) => {
+    const extra = (Object.keys(t) as CharId[]).filter((x) => x !== me).map((x) => ({ who: x, gate: t[x], w: 0.25 + credence(v, ctx, x) * 0.55 }));
+    return judge(v, ctx, extra, false).ev;
+  };
+  const lossOf = (t: Record<string, Gate>) => { const ev = evOf(t); return Math.max(...GATES.map((g) => ev[g])) - ev[t[me]]; };
+  const tol = 0.25 + Math.max(0, ((ctx.friendship?.(from) ?? 40) - 40) / 100) * pct(P.warmth) * 2 + ((ctx.respect?.(from) ?? 40) - 40) / 150 * (0.5 + pct(P.rational) * 0.7 + pct(P.pride) * 0.3)
+    + Math.max(0, r.like) / 120 + (r.trust - 40) / 160 * (1.3 - pct(P.suspicion) * 0.6) + P.loyalty / 300 + (ctx.allies.includes(from) ? 0.5 : 0) + (ctx.pledged?.includes(from) ? 0.3 : 0) + (P.followership - 50) / 150;
+  const st = skill(ctx.stats.strategy);
+  const c = v.conf[Math.min(v.round, v.conf.length - 1)];
+  const capOf = (g: Gate) => (g === 'white' ? Infinity : c[g].cap);
+  const countOn = (t: Record<string, Gate>, g: Gate) => (Object.keys(t) as CharId[]).filter((x) => t[x] === g).length;
+  const ev = evOf(terms);
+  const loss = Math.max(...GATES.map((g) => ev[g])) - ev[mine];
+  if (loss <= tol) {
+    // 乗る。戦略の高い人は、卓の人数だけで定員を超える門に気づく
+    const flaw = st >= 0.5 ? GATES.find((g) => countOn(terms, g) > capOf(g)) : undefined;
+    return flaw ? { verdict: 'yes', flaw } : { verdict: 'yes' };
+  }
+  // なぜ割に合わないか（いちばん引っかかっている点）
+  const low = members.filter((x) => x !== me && x !== from).map((x) => ({ x, c: credence(v, ctx, x) })).sort((a, b) => a.c - b.c)[0];
+  const crowded = mine !== 'white' && (countOn(terms, mine) > capOf(mine) || ev.white >= ev[mine]);
+  const reason: BoardReason = crowded ? 'crowd' : ev[terms[from]] > ev[mine] + 0.3 ? 'share' : 'loss';
+  // 信用できない人を外せば乗れる
+  if (low && low.c < 0.4 && members.length > 2) {
+    const t = Object.fromEntries(members.filter((x) => x !== low.x).map((x) => [x, terms[x]])) as Record<string, Gate>;
+    if (lossOf(t) <= tol) return { verdict: 'alt', reason: 'distrust', about: low.x, alt: t };
+  }
+  // 1 か所だけ変えた案：自分の門を変える（戦略の高い人は、ほかの人の門を変える案も考える）
+  const cands: Record<string, Gate>[] = [];
+  for (const g of GATES) if (g !== mine) cands.push({ ...terms, [me]: g });
+  if (st >= 0.5) for (const x of members) if (x !== me) for (const g of GATES) if (g !== terms[x]) cands.push({ ...terms, [x]: g });
+  let best: Record<string, Gate> | null = null;
+  let bestLoss = Infinity;
+  for (const t of cands) {
+    const e = evOf(t);
+    const l = Math.max(...GATES.map((g) => e[g])) - e[t[me]] - e[t[me]] * 0.05; // 同じなら、自分の得が大きい案
+    if (l < bestLoss) { bestLoss = l; best = t; }
+  }
+  if (best && lossOf(best) <= tol) return { verdict: 'alt', reason, gate: mine, alt: best };
+  return { verdict: 'out', reason, gate: mine };
+}
+
 export const membersOf = (o: CgOffer): CharId[] => [o.from, ...o.to];
 
 /** 同じラウンドに、同じ相手へ出せる話の数（聞く・勧めるは 1 回、提案は別案を含めて 2 回） */
@@ -303,6 +386,7 @@ function place(s: CgState, from: CharId, r: CgReq, delivered: boolean): CgOffer 
     ...(r.kind === 'request' ? { doer: r.doer, pieces: r.pieces } : {}),
     ...('about' in r ? { about: r.about } : {}),
     ...(r.kind === 'propose' && r.push ? { push: true } : {}),
+    ...(r.kind === 'propose' && r.board ? { board: true } : {}),
     delivered,
     replies: Object.fromEntries(to.map((x) => [x, 'pending' as Reply])),
     tone: {},
@@ -651,6 +735,9 @@ function answerPropose(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone:
   const me = v.self as CharId;
   const P = ctx.personality;
   const r = ctx.relation(o.from);
+  // 会議室の作戦ボードでまとまった案：卓で全員が「乗る」と言った後に出す物なので、言った通りに引き受ける
+  // （卓での判断は boardVerdict。守るかどうかは、ほかの約束と同じで本人次第）
+  if (o.board) return { yes: true, tone: 'propose_yes' };
   // 真同盟の相手と決めた門と食い違う約束は引き受けない（守れない約束をしない）
   const sworn = v.promises.find((pr) => pr.round === v.round && pr.offer !== o.id && me in pr.terms && (pr.from === me || pr.replies[me] === 'yes') && (Object.keys(pr.terms) as CharId[]).some((x) => x !== me && ctx.trueAllies?.includes(x) && (x === pr.from || pr.replies[x] === 'yes')));
   if (sworn && sworn.terms[me] !== o.terms![me]) return { yes: false, tone: 'propose_no' };

@@ -88,3 +88,26 @@
 
 - ゲート（`day1_proto.json` の `gate.talk`）：`trackUp` 0.1（当たり 1 つの信じやすさ）、`chorus` 1.2（2 人以上から同じ門を勧められた時の傾き）。
 - ハイスト（`heist_proto.json` の `talk`）：`word` 1.2、`tipPull` 0.9、`mateBelief` 0.75、`missCut` 0.35、`informProven` 0.85。`HS_AI.fear` は 0.75。
+
+## 監獄マッチ：ブラック＆ホワイト（P07）の相談（v0.82.0）
+
+相談の時間（3 巡ごと、30 秒）を共通の札に置き換えた（前は生活の会話が開くだけで、対戦に効かなかった）。
+
+| 見出し | 札 | 中身（src/matches/p07.ts） |
+|---|---|---|
+| 聞く | 誰を狙うつもり？ | `ask` → 相手は `answer`（本心・別の名前・言わない）。終わりに、言った人より別の人の駒を多く返していたら `wrong` |
+| 頼む・組む | 2人で［誰］を狙おう | `pact` → `reply`。乗った 2 人は終わりまで、狙う人の駒を優先して返し、互いの駒は返しにくい。効くのは終盤（空きマス `PACT_LATE` 以下）。守るつもりか（`will`）は本人にしか見えない |
+
+- 乗り換え：別の誘いに乗ると、前の約束の `will` は false になる（相手には見えない）。破った人の誘いには乗らない。
+- 答え合わせ（`settleTalk`）：終盤に返した駒を数え、相手の駒が狙う人の駒より 2 個以上多ければ「破った」。結果の一言は `p07Reactions`（共通の `pickReactions`）。
+- 主人公が準備完了を押すまで NPC の手は止まっているので、画面（ui/games/p07.ts の `npcTalk`）が、あての話への返事と NPC からの誘いを本番と同じ判断で進める。
+- 調整値：`PACT_AIM` 3、`PACT_SPARE` 3、`PACT_DENY` 1.2、`PACT_LATE` 12。同じ種の比較（800 局）で、狙われた人が最下位になる割合 31% → 38%。
+- 確認：`tests/p07_talk.test.ts`（5 件）、`IPHONE=1 sh scripts/with-preview.sh node scripts/check-p07-talk.cjs [保存先]`（日英 21 項目）。
+
+## 試作：会議の卓の作戦ボードと、ひとりごと（開発者メニューからだけ）
+
+本人が案を選ぶための見本。`src/dev/talkproto.ts` の `TALK_PROTO.on` が true の時だけ動く（開発者メニュー「試作：作戦ボードとひとりごと（ゲート）」）。別の案が選ばれたら、この切り替えと、使っている所（hall.ts の `murmur`、cghall.ts の `openBoard` と `murmur`、cg.ts の `boardVerdict` と `board`）を外す。
+
+- **作戦ボード**：卓に 1 枚の作戦（誰が・どの門）。NPC は 乗る／変えたい（1 か所だけ直した案）／降りる を、言い分つきで答える（`boardVerdict`。乱数なし。言い分は booked・wary・shun・distrust・crowd・share・loss）。直す広さは戦略の能力で変わる。全員が乗れば `propose`（`board: true`）として約束に残る。3 巡でまとまらなければ流れる。
+- **ひとりごと**：会場で近くの 1 人が、頭の上に短く一言（5〜9 秒に 1 人、3.4 秒）。気分は公開されている結果から `moodOf`（start・missed・got・hard・hot・betrayed・danger・lead）、台詞は `murmur.〇〇.1〜3`。主人公が会話や画面を開いている間と、締切の 20 秒前からは出さない。
+- 確認：`tests/cg_board.test.ts`、`IPHONE=1 sh scripts/with-preview.sh node scripts/check-talk-proto.cjs [保存先]`（日英 23 項目）。

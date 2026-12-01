@@ -3629,3 +3629,17 @@ body.talking .strat-room { visibility: hidden; }
 .p07-in .grow { flex: 1 1 160px; }
 .p07-pact { margin: 4px 0; }
 .p07-reacts { margin-top: 8px; }
+
+/* 作戦ボード（試作：会議室の議論型） */
+.cgb-panel { max-height: 96vh; overflow-y: auto; }
+.cgb { gap: 6px; }
+.cgb-item { padding: 4px 6px; border-radius: 8px; border: 1px solid transparent; }
+.cgb-item.v-yes { border-color: rgba(120, 200, 140, 0.5); }
+.cgb-item.v-alt { border-color: rgba(212, 175, 55, 0.6); }
+.cgb-item.v-out { border-color: rgba(220, 110, 110, 0.55); }
+.cgb-say { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 2px 56px; font-size: 0.9em; text-align: left; }
+.cgb-tag { padding: 1px 8px; border-radius: 10px; font-weight: 700; font-size: 0.85em; white-space: nowrap; }
+.cgb-tag.v-yes { background: rgba(120, 200, 140, 0.25); color: #a9e6b8; }
+.cgb-tag.v-alt { background: rgba(212, 175, 55, 0.25); color: var(--gold2); }
+.cgb-tag.v-out { background: rgba(220, 110, 110, 0.25); color: #f0a8a8; }
+.cgb-line { flex: 1 1 220px; }
