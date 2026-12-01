@@ -230,6 +230,9 @@ export const seatKey = (roomId: string, seatId: string) => `${roomId}:${seatId}`
 export function seatDepth(roomId: string, seat: Seat): number {
   const p = furnitureOf(roomId)?.props.find((q) => q.id === seat.prop);
   // 同じ家具に並んで座る人（談話室の 2 人掛けソファなど）は、腰が手前（y が大きい）の人を上に描く（前の絵より奥のまま）
+  // 正面を向いて座る席（S 向き）は、膝と足が座面の前に出る。前の絵（肘掛け・座面の縁）より手前に描かないと、足が切れて見えた
+  // （2026-12-01 本人：リビングの読書椅子のココ）
+  if (p?.fg && seat.facing === 'S' && /reading_chair|armchair/.test(p.id)) return p.fg.depth + 0.1 + Math.max(0, Math.min(0.8, (seat.hip[1] - p.y) / 2000));
   if (p?.fg) return p.fg.depth - 1 + Math.max(0, Math.min(0.9, (seat.hip[1] - p.y) / 2000));
   return seat.depth ?? (p ? p.depth + 1 : seat.hip[1]);
 }

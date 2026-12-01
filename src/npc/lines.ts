@@ -17,7 +17,7 @@ export type DialogueEvent =
   | 'loan_request' | 'repay_refused' | 'gift_received' | 'promise_fulfilled' | 'report_received' | 'plan_request' | 'success_payment'
   | 'day_end' | 'final_before' | 'subgame_invite' | 'hidden_invite' | 'info_uncertain' | 'exit' | 'timeout';
 
-export type ExtraKey = 'smalltalk' | 'propose_nap' | 'pledge_offer' | 'pledge_ok' | 'tip_give' | 'tip_again' | 'tip_refuse' | 'tip_thanks' | 'hint_yes' | 'hint_no' | 'hint_vague' | 'consult_yes' | 'consult_no' | 'stage_good' | 'stage_bad' | 'coop_cancel' | 'greetWary' | 'refuse' | 'accuseBelieve' | 'accuseDoubt' | 'noInfo' | 'busy' | 'toPrison'
+export type ExtraKey = 'smalltalk' | 'propose_nap' | 'pledge_offer' | 'pledge_ok' | 'tip_give' | 'tip_again' | 'tip_refuse' | 'tip_thanks' | 'hint_yes' | 'hint_no' | 'hint_vague' | 'consult_yes' | 'consult_no' | 'stage_good' | 'stage_bad' | 'coop_cancel' | 'greetWary' | 'refuse' | 'accuseBelieve' | 'accuseDoubt' | 'noInfo' | 'busy' | 'toPrison' | 'greetAgain'
   // 情報を買ってもらった・タダで渡した・買値の対案・買わない、ピースを貸す、遅れた返済を受け取る（2026-11-30。汎用の accept では合わない場面）
   | 'info_bought' | 'info_free' | 'info_counter' | 'info_pass' | 'loan_ok' | 'repay_late'
   // 主人公がピースを貸した時のお礼、NPC からの同盟・不可侵の持ちかけを受けてもらえた時（2026-11-30 夜。gift_received・trust_high では場面に合わない）
@@ -38,7 +38,7 @@ export const DIALOGUE_COUNT = ENTRIES.length;
 
 type Lines = Record<ExtraKey, string[]>;
 const base: Lines = {
-  smalltalk: ['今日の競技、どう思う？'], propose_nap: ['互いに手を出さない。それだけ約束しないか。'], greetWary: ['……何の用？'],
+  smalltalk: ['今日の競技、どう思う？'], propose_nap: ['互いに手を出さない。それだけ約束しないか。'], greetWary: ['……何の用？'], greetAgain: ['また会ったね。', 'さっきぶり。'],
   refuse: ['それは断る。'], accuseBelieve: ['……覚えておく。'], accuseDoubt: ['根拠のない話は信じない。'], noInfo: ['今、話せることはない。'],
   busy: ['今は手が離せない。'], toPrison: ['……監獄か。'],
   // 生活中の緩い約束（2026-11-28）
@@ -56,6 +56,7 @@ const base: Lines = {
 
 const L: Record<NpcId, Partial<Lines>> = {
   npc_02_kanzaki: {
+    greetAgain: ['また会いましたね。続きの話ですか？', '先ほどの話の続きでしょうか。'],
     pledge_offer: ['次の競技で同じ場になったら、組む価値があるか検討しましょう。'],
     greetWary: ['あなたと話す期待値は低いですね。手短にお願いします。'],
     smalltalk: ['この大会の報酬の設計は興味深いですね。協力と裏切りの釣り合う点が、毎日ずれていく。', '毎日一人ずつ減る。単純な引き算ですが、人の判断はそう単純ではありません。', '朝の書斎は静かでいいですね。考えごとに向いています。', '眼鏡にチョークの粉がつくんです。もう、諦めました。', 'あなたは直感派ですか、計算派ですか。組む相手の型は、知っておきたいので。'],
@@ -67,6 +68,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['少し、よろしいですか。'],
   },
   npc_03_kurose: {
+    greetAgain: ['あ、また会いましたね。えへへ。', 'さっきぶりですね。どうかしました？'],
     pledge_offer: ['次のゲーム、同じ場になったら一緒にがんばりませんか？'],
     greetWary: ['……あなたのやり方、ちょっとこわいです。'],
     smalltalk: ['撮影の時って、何時間も笑顔なんですよ。だから、笑顔には自信あります。えへへ。', 'リビングのケーキ、見ました？ 写真撮りたくなっちゃいました。', '人って、困ってる時ほど笑うんですよね。私、そういうのすぐ分かっちゃうんです。', '見た目で甘く見られがちなんですけど、根性はあるんですよ？', 'ちゃんと食べて、ちゃんと寝る。肌にも勝負にも大事なんです。'],
@@ -78,6 +80,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ねぇねぇ、ちょっといい？'],
   },
   npc_04_mido: {
+    greetAgain: ['また君か。用件を聞こう。', 'さっきの続きかね。手短に頼む。'],
     pledge_offer: ['次の勝負、私の側に付く気はないか。中身は後で詰めればいい。'],
     greetWary: ['お前のような奴に貸す耳はないが……金次第だな。'],
     smalltalk: ['ピースを持つ者が場を支配する。大会も経営も同じだ。', '人は恩ではなく利益で動く。覚えておけ。', 'ここの食事は悪くない。料理人の腕は確かだ。', '十億か。使い道はもう決めてある。お前はどうだ。', '若いのに度胸があるな。うちの会社に欲しいくらいだ。'],
@@ -89,6 +92,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['おい、少し時間をもらおう。'],
   },
   npc_05_shiraishi: {
+    greetAgain: ['また会いましたね。何か思いついたんですか？', 'さっきぶりですね。'],
     pledge_offer: ['次のゲームで一緒になったら、協力しませんか？'],
     greetWary: ['……あなた、嘘をつくとき瞬きが増えますよね。'],
     smalltalk: ['人が裏切る瞬間って、表情が少しだけ穏やかになるんですよ。知ってました？', 'みんな緊張してますね。私は……わくわくしてます。', '談話室、もう行きました？ 人間観察にちょうどいいソファがあるんです。', 'あなた、嘘をつくとき左を見る癖がありますね。……冗談です。', '甘いもの、好きですか？ 食堂の焼き菓子がおいしいんですよ。'],
@@ -100,6 +104,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['あの、少しお話しできます？'],
   },
   npc_06_kiryu: {
+    greetAgain: ['お、また来たのか。', 'さっきぶり。どうした？'],
     pledge_offer: ['次の勝負、同じ卓なら組もうぜ。作戦はルールを見てからだ。'],
     greetWary: ['……お前、信用できねえんだよな。'],
     smalltalk: ['どんなゲームにも定石がある。見つけた奴が勝つ。', '負けるのが一番嫌いなんだ。だから勝つまでやる。', '遊戯室、見た？ あとで一局やろうぜ。', '昨日ほとんど寝てない。ルールを考えてたら朝だった。', '大会って、始まる前のこの感じが一番好きなんだよな。'],
@@ -111,6 +116,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['なあ、ちょっといい？'],
   },
   npc_07_tachibana: {
+    greetAgain: ['お、また会ったね！', 'さっきぶり！ 何か面白い話でもあった？'],
     pledge_offer: ['次のゲーム、同じ場ならコンビ組もうよ。中身はルール聞いてから決めよう。'],
     greetWary: ['……あんたの話は、一回メモしてから聞きたいね。'],
     smalltalk: ['一発屋って言われるけどさ、一発当てた奴しか一発屋にはなれないんだよ。', '場が凍ったら俺を呼んでよ。すべって溶かすのは得意だから。', 'ここの飯、うまいなあ。楽屋弁当とは大違いだ。', '約束は口に出しておく。言った言わないで揉めるのが一番つまらない。', '人の話は最後まで聞く。オチは最後に来るからね。'],
@@ -122,6 +128,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ねぇねぇ、ちょっと聞いてよ。'],
   },
   npc_08_dojima: {
+    greetAgain: ['また来たか。何だ。', 'さっきの続きか。'],
     pledge_offer: ['次の競技で一緒になったら、手を貸してくれないか。'],
     greetWary: ['お前の動きは見ている。妙な真似はするな。'],
     smalltalk: ['人の話は最後まで聞く。癖みたいなもんだ。', '相手の言葉より、手元を見ろ。嘘はだいたいそこに出る。', '朝は走らんと調子が出ない。廊下を何往復かしてきた。', 'ここの飯はうまい。張り込みの弁当とは大違いだ。', '組むなら、裏切らん奴がいい。お前はどうだ。'],
@@ -133,6 +140,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ちょっといいか。'],
   },
   npc_09_asahina: {
+    greetAgain: ['あ、また会ったね！', 'さっきぶり！ どうしたの？'],
     pledge_offer: ['次のゲーム、一緒だったら協力しようね。'],
     greetWary: ['……あのね、この前の話、私ぜんぶ覚えてるからね。'],
     smalltalk: ['リビングのごはん、昨日と一品だけ違うんだよ。気づいた？', 'みんなの名前と顔、もう全部覚えたよ！', '遊戯室のボードゲーム、あとで一緒にやらない？', '十億円あったら何する？ わたしはまず学費かなあ。', '緊張するけど、ちょっと修学旅行みたいで楽しい！'],
@@ -144,6 +152,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ねぇねぇ！ ちょっといい？'],
   },
   npc_10_kujo: {
+    greetAgain: ['おう、またお前か。', 'さっきの続きか？'],
     pledge_offer: ['次の勝負、同じ場なら一口乗らないか。'],
     greetWary: ['……お前の手は読めてる。'],
     smalltalk: ['勝負は配られた札じゃない。相手にどう見せるかだ。', '運は平等だ。違うのは、張り方と降り方だけさ。', '遊戯室の卓、なかなかいい造りだ。あとで一勝負どうだ。', 'リビングの酒はうまいが、勝負の前は飲まねえ。それが流儀でな。', 'お前、顔に出るタイプだな。直しておけよ。'],
@@ -155,6 +164,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['よう、ちょっと付き合えよ。'],
   },
   npc_11_kisaragi: {
+    greetAgain: ['あら、また会ったわね。', 'さっきぶりね。何かご用？'],
     pledge_offer: ['次の舞台、同じなら共演しましょう？'],
     greetWary: ['……あなた、舞台に上がる資格があるのかしら。'],
     smalltalk: ['ここは舞台よ。誰もが役を演じている。あなたの役は何？', '本当の顔なんて、誰にも見せるものじゃないわ。', '談話室の照明、顔がきれいに見えるの。気に入ったわ。', '台本のない芝居って、こんなに楽しいのね。', '観客がいると思って振る舞うの。そうすると背筋が伸びるでしょう？'],
@@ -166,6 +176,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ねえ、少しよろしくて？'],
   },
   npc_12_kuze: {
+    greetAgain: ['おや、また会ったね。', 'さっきの話の続きかね。'],
     pledge_offer: ['次の競技で一緒になったら、知恵を持ち寄ろうではないか。'],
     greetWary: ['……君の振る舞いは、少々危ういな。'],
     smalltalk: ['この館の様式は三つの時代が混ざっている。建て増しを重ねた証拠だよ。', '若い人と卓を囲むのは久しぶりでね。楽しませてもらっているよ。', '書斎の蔵書はなかなかのものだ。古い棋譜まで揃っている。', '勝ち負けも大事だが、よい勝負をしたいものだね。', 'お茶でもどうかな。考えごとには休憩が要る。'],
@@ -177,6 +188,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['やあ、少しよいかな。'],
   },
   npc_13_marta: {
+    greetAgain: ['あら、また会ったね。', 'さっきぶり。何かあった？'],
     pledge_offer: ['次の競技、同じ場になったら組みましょう。中身はルールを聞いてから、一緒に決めればいい。'],
     greetWary: ['……あなたのやり方、ちゃんと見てるからね。'],
     smalltalk: ['困ってる人ほど、困ってるって言わないのよ。だから先にこっちから声をかけるの。', '交渉で一番大事なのは、相手が何を守りたいか知ること。お金の話は、その後でいい。', 'ここの食事、ちゃんと温かいのがいいね。冷めた弁当で夜中まで団体交渉、なんて日もあったから。', '約束は、守られなかった時にどうするかまで決めておくの。そうしないと、弱い方が泣き寝入りになる。', '一人で抱えてること、ない？ 話すだけでも、少しは軽くなるよ。'],
@@ -188,6 +200,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ねえ、ちょっといい？ 話があるの。'],
   },
   npc_14_nora: {
+    greetAgain: ['あ、また会いましたね。', '先ほどぶりです。どうかしましたか？'],
     pledge_offer: ['次の競技、同じ場になったら組みませんか？ 中身はルールを聞いてから、ちゃんと相談しましょう。'],
     greetWary: ['……あなたのこと、いろんな人から聞いてますよ。いい話ばかりじゃなく。'],
     smalltalk: ['原稿って、同じ事実でも並べる順番で、聞こえ方がまるで変わるんです。', 'ここに来てから、毎晩だれかの打ち明け話を聞いてる気がします。職業病ですね。', '本番前は、口の中で早口言葉を三回。それだけは、ここでも続けてます。', '私、うそはつきませんよ。言わないことは、ありますけど。', 'あなたから見て、今いちばん話題の人って誰です？ 私の取材メモと比べたくて。'],

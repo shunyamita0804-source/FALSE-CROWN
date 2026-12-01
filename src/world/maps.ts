@@ -552,7 +552,7 @@ const ROOMS_SRC: RoomSrc[] = [
       {id:'living_fridge',x:20,y:6,text:'',event:'fridge',area:[18,4,23,5]},
       // 生活棟の裏ゲームの錠は、談話室・書斎の完成素材（2026-11-29）で書斎の左の壁の隠し本棚へ移した。ここはふつうの本棚
       {id:'living_bookcase',x:31,y:6,mark:[2010,140],text:'壁際の本棚。小説や画集が並んでいる。',area:[30,1,32,5]},
-      {id:'living_score',x:56,y:9,text:'読書席の丸机に、短い楽譜が一枚置いてある。',event:'bg_live_b',area:[56,6,57,8],layout:'two_wing'},
+      {id:'living_score',x:55,y:9,text:'読書席の丸机に、短い楽譜が一枚置いてある。',event:'bg_live_b',area:[55,6,56,8],layout:'two_wing'},
     ],
     // たまり場（扉の前・予約通路・入口の前を避ける。納品の reserved_clear_corridors と apron の外）
     spots: S([[6,12],[3,13],[16,6],[22,7],[30,8],[39,7],[43,8],[51,8],[52,11],[56,13],[24,13],[55,11]]),
@@ -590,7 +590,7 @@ const ROOMS_SRC: RoomSrc[] = [
       {id:'study_desk_clock',x:14,y:9,text:'机の置時計と、蓋の閉まった小箱。小箱には鍵がかかっていない。中は空だ。',area:[11,5,16,6],mark:[893,336]},
     ],
     // たまり場（入口の前・隠し本棚の前・机の手前の帯を避ける。納品の npc_no_waiting の外）
-    spots: S([[5,3],[15,3],[17,4],[6,8],[8,6],[5,9]]),
+    spots: S([[5,3],[18,3],[17,5],[6,8],[8,6],[5,9]]),
   },
   {
     id: 'garden', name: '屋内庭園', floor: '2F', area: 'common', theme: 'garden', w: 28, h: 20, image: 'maps/2f/garden',

@@ -39,7 +39,7 @@ describe('手前の壁の前景（リビング・ゲームホール）', () => {
     const t = f.props.find((p) => p.id === 'reading_side_table_01')!;
     const m = f.props.find((p) => p.id === 'reading_music_sheet_01')!;
     expect(existsSync(`public/assets/${m.img}.png`)).toBe(true);
-    expect([m.x, m.y, m.w, m.h]).toEqual([3640, 391, 40, 40]);
+    expect([m.x, m.y, m.w, m.h]).toEqual([3576, 391, 40, 40]);
     expect(m.x >= t.x && m.x + m.w <= t.x + t.w + 40 && m.y >= t.y && m.y + m.h <= t.y + t.h).toBe(true);
     expect(m.depth).toBeGreaterThan(t.depth);
     expect(f.colliders.some((c) => c.id.includes('music'))).toBe(false);

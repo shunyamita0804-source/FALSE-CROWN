@@ -142,7 +142,17 @@ export function pairTick(): void {
   const close = A.pos.room === p.dest && Math.max(Math.abs(A.pos.x - hero.pos.x), Math.abs(A.pos.y - hero.pos.y)) <= 3;
   if (!close) return;
   // 生活棟：自室に 2 人きりになってから。監獄棟：決めた一角（ほかの人が来ても話せるが、秘密は保証しない）
-  if (p.area === 'living' && actorsIn(s, p.dest).some((x) => x.id !== 'hero' && x.id !== p.npc)) return;
+  if (p.area === 'living') {
+    const extra = actorsIn(s, p.dest).filter((x) => x.id !== 'hero' && x.id !== p.npc);
+    if (extra.length) {
+      // 先に部屋に残っていた人（前に話した相手など）には出ていってもらう。主人公に話しかけて 3 人目にならないようにする（2026-12-01 本人）
+      for (const x of extra) {
+        if (x.goal?.kind !== 'goto' || x.goal.room === p.dest) dismissGuest(s, x.id);
+        x.talkCd.hero = Math.max(x.talkCd.hero ?? 0, s.simTime + 30_000);
+      }
+      return;
+    }
+  }
   p.mode = 'talk';
   hero.path = [];
   hero.route = [];

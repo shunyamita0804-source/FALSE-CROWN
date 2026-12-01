@@ -3601,3 +3601,8 @@ body.talking .strat-room { visibility: hidden; }
 /* 新しい版の知らせ（src/ui/updatePill.ts） */
 .title-ver-state { margin-left: 0.6em; }
 .update-pill { position: absolute; top: calc(10px + var(--safe-top)); left: 50%; transform: translateX(-50%); z-index: 60; min-height: 44px; padding: 6px 18px; font: inherit; font-size: 0.9em; color: #1a1408; background: linear-gradient(180deg, #f0d48a, #c9a24e); border: 1px solid #fff1c4; border-radius: 22px; box-shadow: 0 4px 14px rgba(0,0,0,0.55); cursor: pointer; }
+
+/* 「他の参加者の動向を聞く」：聞いた答えを人を選ぶ画面の上に出し、続けて聞けるようにする（2026-12-01） */
+.choose-dlg .about-answer { background: rgba(255, 255, 255, 0.06); border-left: 3px solid #c9a75a; padding: 6px 10px; margin-bottom: 6px; white-space: pre-line; max-height: 34vh; overflow-y: auto; }
+.choose-dlg .about-answer > b { display: block; color: #e8cf8e; margin-bottom: 2px; }
+.choose-dlg .about-next { opacity: 0.75; font-size: 0.9em; }

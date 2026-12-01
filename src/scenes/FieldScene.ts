@@ -108,6 +108,8 @@ export class FieldScene extends Phaser.Scene {
   private marks: (Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Graphics | Phaser.GameObjects.NineSlice)[] = [];
   /** 調べる印（UI 第5便 inspect_marker）。近づいて行動ボタンの対象になると光る絵に替える */
   private inspectMarks = new Map<string, Phaser.GameObjects.Image>();
+  /** 扉・房の名札（人と重なったら薄くして、人の体を貫通して見えないようにする。2026-12-01 本人の指摘） */
+  private plates: { lab: Phaser.GameObjects.Text; back: Phaser.GameObjects.NineSlice | null; a: number }[] = [];
   /** リビングのモニターの文字（仮表示） */
   private monitorText: Phaser.GameObjects.Text | null = null;
   /** 受付室の大画面と営業状態の表示（背景の暗い無地の面に重ねる文字） */
@@ -394,6 +396,7 @@ export class FieldScene extends Phaser.Scene {
     this.shelf = null;
     for (const m of this.marks) m.destroy();
     this.marks = [];
+    this.plates = [];
     this.inspectMarks.clear();
     for (const fx of this.doorFx.values()) { this.tweens.killTweensOf(fx.img); fx.img.destroy(); }
     this.doorFx.clear();
@@ -768,6 +771,7 @@ export class FieldScene extends Phaser.Scene {
       const back = art ? this.fieldPlate(lab, plateKey) : null;
       if (back) this.marks.push(back);
       this.marks.push(lab);
+      this.plates.push({ lab, back, a: 1 });
     }
     // 監獄棟の房：番号と持ち主の名前を、格子の前にプログラムで表示する
     for (const c of cellPlates(s, room.id)) {
@@ -782,6 +786,7 @@ export class FieldScene extends Phaser.Scene {
       const back = art ? this.fieldPlate(lab, plateKey) : null;
       if (back) this.marks.push(back);
       this.marks.push(lab);
+      this.plates.push({ lab, back, a: 1 });
     }
     // リビングのスクリーン（背景に描かれた 910×233 の暗い画面。furniture.json の board）。監獄マッチの間だけ「速報 中継中」を映す。
     // 速報の中身は、スクリーンの上に重ねる板（ui/broadcast.ts・ui/worldscreen.ts）に出す
@@ -836,6 +841,14 @@ export class FieldScene extends Phaser.Scene {
     for (const ins of inspectsOf(room, s.flags)) {
       if (ins.glow) continue;
       const [mx, my] = inspectMark(room, ins);
+      if (ins.event === 'fridge') {
+        // 冷蔵庫：ほかの「調べる」と見分けがつくよう、控えめな雪の結晶の印（2026-12-01 本人の要望。うるさくしない）
+        const m = this.add.image(mx, my, this.fridgeMarker(false)).setDisplaySize(30, 30).setDepth(8600).setAlpha(0.9);
+        this.tweens.add({ targets: m, y: my - 4, alpha: 0.7, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.inspectMarks.set(ins.id, m);
+        this.marks.push(m);
+        continue;
+      }
       if (this.textures.exists('fld:inspect_marker_normal')) {
         // UI 第5便の調べる印（▽）。ゆっくり上下させ、近づくと光る絵（inspect_marker_near）に替える
         const m = this.add.image(mx, my, 'fld:inspect_marker_normal').setDisplaySize(28, 28).setDepth(8600).setAlpha(0.95);
@@ -1172,25 +1185,54 @@ export class FieldScene extends Phaser.Scene {
       const on = !!c && v.label.visible && !!v.label.text;
       if (!on) { v.ally?.setVisible(false); v.allyImg?.setVisible(false); continue; }
       const col = Phaser.Display.Color.HexStringToColor(c!).color;
-      const tex = `d12:alliance_dot_${(this.allyCache.idx.get(v.id) ?? 0) + 1}`;
-      if (this.textures.exists(tex)) {
-        // 32 px の絵を 16 px で（円の直径 14＋縁と同じくらい）。色の丸の中の形で色の見分けを助ける
-        v.allyImg ??= this.add.image(0, 0, tex).setDisplaySize(16, 16);
-        v.allyImg.setTexture(tex).setDisplaySize(16, 16).setPosition(v.label.x, v.label.y - v.label.displayHeight - 7).setDepth(8700).setVisible(!v.bubble.visible);
-        v.ally ??= this.add.circle(0, 0, 7, col).setVisible(false);
-        v.ally.setFillStyle(col).setVisible(false);
-        continue;
-      }
-      v.ally ??= this.add.circle(0, 0, 7, col).setStrokeStyle(2.5, 0x05060c);
-      // 名札の真上の中央（左に出すと、隣の人の札と重なる）。吹き出しが出ている間は隠す
-      v.ally.setFillStyle(col).setPosition(v.label.x, v.label.y - v.label.displayHeight - 7).setDepth(8700).setVisible(!v.bubble.visible);
+      // 頭の上に、同盟の色の丸に握手の印（2026-12-01 本人の要望：色の小さな丸だけでは分かりにくい）
+      const tex = this.allyBadge(this.allyCache.idx.get(v.id) ?? 0, c!);
+      v.allyImg ??= this.add.image(0, 0, tex);
+      v.allyImg.setTexture(tex).setDisplaySize(30, 30).setPosition(v.label.x, v.label.y - v.label.displayHeight - 15).setDepth(8700).setVisible(!v.bubble.visible);
+      v.ally ??= this.add.circle(0, 0, 7, col).setVisible(false);
+      v.ally.setFillStyle(col).setVisible(false);
     }
+  }
+
+  /** 同盟の印の絵（同盟の色の丸に握手。色ごとに 1 枚作って使い回す） */
+  private allyBadge(idx: number, color: string): string {
+    const key = `ally_badge_${idx}`;
+    if (this.textures.exists(key)) return key;
+    const S = 64;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    const g = cv.getContext('2d')!;
+    g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 3, 0, Math.PI * 2);
+    g.fillStyle = color; g.fill();
+    g.lineWidth = 4; g.strokeStyle = '#0b0f1e'; g.stroke();
+    g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 8, 0, Math.PI * 2);
+    g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,0.75)'; g.stroke();
+    g.font = '34px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('🤝', S / 2, S / 2 + 2);
+    this.textures.addCanvas(key, cv);
+    return key;
   }
 
   /**
    * 文字の札の下地（UI 第5便の 9-slice）。絵は表示の 2 倍なので、2 倍の大きさで作って 0.5 倍で出す。
    * 高さは札ごとに決まった値（名前 26・扉 24・出口 30）、横は文字（余白込み）に合わせて伸ばす。
    */
+  /** 扉・房の名札に人が重なっている間は、名札を薄くする（名札が人の体の上に乗って、貫通して見えるのを防ぐ） */
+  private updatePlates(dt: number): void {
+    if (!this.plates.length) return;
+    const bodies: Phaser.Geom.Rectangle[] = [];
+    for (const v of this.actors.values()) if (v.sprite.visible && v.sprite.alpha > 0.1) bodies.push(v.sprite.getBounds());
+    for (const p of this.plates) {
+      const r = (p.back ?? p.lab).getBounds();
+      const hit = bodies.some((b) => Phaser.Geom.Rectangle.Overlaps(r, b));
+      const goal = hit ? 0.18 : 1;
+      p.a += (goal - p.a) * Math.min(1, dt / 120);
+      p.lab.setAlpha(p.a);
+      p.back?.setAlpha(p.a);
+    }
+  }
+
   private fieldPlate(txt: Phaser.GameObjects.Text, key: string, ns?: Phaser.GameObjects.NineSlice): Phaser.GameObjects.NineSlice | null {
     const tex = `fld:${key}`;
     if (!this.textures.exists(tex)) return null;
@@ -1233,11 +1275,43 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /** 冷蔵庫の印（紺の丸に薄い水色の雪の結晶。近づくと金の縁で光る）。絵の素材が届くまでのプログラムの絵 */
+  private fridgeMarker(near: boolean): string {
+    const key = near ? 'fridge_marker_near' : 'fridge_marker';
+    if (this.textures.exists(key)) return key;
+    const S = 64;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d')!;
+    g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 4, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(14,22,44,0.82)'; g.fill();
+    g.lineWidth = near ? 4 : 2.5; g.strokeStyle = near ? '#f1d88a' : 'rgba(201,167,90,0.85)'; g.stroke();
+    g.strokeStyle = near ? '#e9f6ff' : '#bfe0f5'; g.lineCap = 'round'; g.lineWidth = 3.2;
+    const R = 17;
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i - Math.PI / 2;
+      const ex = S / 2 + Math.cos(a) * R, ey = S / 2 + Math.sin(a) * R;
+      g.beginPath(); g.moveTo(S / 2, S / 2); g.lineTo(ex, ey); g.stroke();
+      // 枝
+      const bx = S / 2 + Math.cos(a) * R * 0.6, by = S / 2 + Math.sin(a) * R * 0.6;
+      for (const d of [-0.6, 0.6]) {
+        g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + Math.cos(a + d) * 6, by + Math.sin(a + d) * 6); g.stroke();
+      }
+    }
+    this.textures.addCanvas(key, c);
+    return key;
+  }
+
   /** 調べる印：行動ボタンの対象になっている所だけ光る絵にする */
   private syncInspectMarks(): void {
     if (!this.inspectMarks.size) return;
     const near = this.target?.kind === 'inspect' ? this.target.ins.id : null;
     for (const [id, m] of this.inspectMarks) {
+      if (m.texture.key.startsWith('fridge_marker')) {
+        const fk = this.fridgeMarker(id === near);
+        if (m.texture.key !== fk) m.setTexture(fk).setDisplaySize(30, 30);
+        continue;
+      }
       const key = id === near && this.textures.exists('fld:inspect_marker_near') ? 'fld:inspect_marker_near' : 'fld:inspect_marker_normal';
       if (m.texture.key !== key) m.setTexture(key).setDisplaySize(28, 28);
     }
@@ -1354,12 +1428,15 @@ export class FieldScene extends Phaser.Scene {
     for (const ins of inspectsOf(room, s.flags)) {
       const df = Math.abs(ins.x - f.x) + Math.abs(ins.y - f.y);
       const dh = Math.abs(ins.x - hero.pos.x) + Math.abs(ins.y - hero.pos.y);
-      if (df <= 1 || dh <= 1) return { kind: 'inspect', ins };
-      // 卓などの家具ごと調べられる所：家具に向いている時
+      // 卓などの家具ごと調べられる所：家具に向いている時か、決めた立つ位置に立っている時だけ。
+      // 立つ位置（家具の手前のマス）から 1 マス離れても出すと、家具から 2〜3 マス離れた何もない床で調べる文が出た
+      // （2026-12-01 本人：リビングのソファの右で、読書席の楽譜の文が出た）
       if (ins.area) {
         const [x0, y0, x1, y1] = ins.area;
-        if (f.x >= x0 && f.x <= x1 && f.y >= y0 && f.y <= y1) return { kind: 'inspect', ins };
+        if ((f.x >= x0 && f.x <= x1 && f.y >= y0 && f.y <= y1) || dh === 0) return { kind: 'inspect', ins };
+        continue;
       }
+      if (df <= 1 || dh <= 1) return { kind: 'inspect', ins };
     }
     // 隣にいる NPC（向きが合っていなくても話せる）
     for (const a of actorsIn(s, room.id)) {
@@ -1501,6 +1578,7 @@ export class FieldScene extends Phaser.Scene {
     this.updateDoors();
     this.updateGuide();
     this.syncActors(dt);
+    this.updatePlates(dt);
     this.updateToiletView();
     this.updateHallGate();
     this.updateCellDoors();

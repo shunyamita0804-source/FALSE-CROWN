@@ -27,7 +27,7 @@ export const COVER_MASK = 50;
  * 突き抜けて見えた（2026-11-30 本人の実機の録画、リビングの 2 つのソファの間）。体の幅（BODY）に接地範囲が
  * 少しでも（COVER_BODY 以上）かかるマスは歩けない。接地範囲は絵の脚の外形のままなので、絵の端ちょうどで止まる。
  */
-export const SOFA = /sofa|armchair|couch|settee/;
+export const SOFA = /sofa|armchair|couch|settee|reading_chair/;
 export const BODY = { x0: 10, y0: 48, x1: 54, y1: 58 };
 export const COVER_BODY = 0.15;
 /** 門・隠し本棚など、扉の代わりにふさぐ物の判定（前の広い判定のまま。壁の代わりなので、すき間を作らない） */

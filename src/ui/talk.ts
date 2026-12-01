@@ -408,23 +408,35 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       raw(parts.join('\n') + '\n' + t('talk.pubHint'));
     };
 
-    /** 他者の動向（私的な場所だけ）：相手が実際に知っていることだけを聞ける */
+    /** 他者の動向（私的な場所だけ）：相手が実際に知っていることだけを聞ける。
+     * 人を選ぶ画面を開いたまま、続けて何人でも聞ける（答えは画面の上に出る）。「やめる」で話題の選択に戻る（2026-12-01 本人の依頼） */
     const askAbout = async () => {
       const targets = aliveIds(s).filter((x) => x !== 'hero' && x !== npc);
-      const target = await choose<CharId | null>(t('talk.about'), t('talk.aboutAsk'), [...targets.map((x) => ({ label: nameOf(s, x), value: x as CharId | null })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
-      if (!target) return;
-      const ans = aboutTarget(s, npc, 'hero', target, rngOf(s));
-      if (ans.kind === 'refuse') return line('trust_low');
-      if (ans.kind === 'none') return raw(t('talk.aboutNone', { name: shortName(s, target) }));
-      if (ans.kind === 'secret') return raw(tn('ta.cantSay', npc), 'think');
-      if (ans.kind === 'price') {
-        const ok = await choose(t('talk.about'), t('talk.aboutPrice', { name: def.short, n: ans.price }), [{ label: t('talk.aboutPay', { n: ans.price }), value: true, kind: 'primary', disabled: hero.pieces < ans.price }, { label: t('common.cancel'), value: false }], { cancel: false, pauses: false });
-        if (!ok || !transfer(s, 'hero', npc, ans.price, '情報の代金')) return line('exit');
-        Sound.se('coins');
-        refreshInfo();
+      const asked = new Set<CharId>();
+      let last: { who: CharId; text: string } | null = null;
+      for (;;) {
+        const body: HTMLElement | string = last
+          ? h('div', null, h('div', { class: 'about-answer' }, h('b', null, nameOf(s, last.who)), h('div', null, last.text)), h('div', { class: 'about-next' }, t('talk.aboutNext')))
+          : t('talk.aboutAsk');
+        const target: CharId | null = await choose<CharId | null>(t('talk.about'), body, [...targets.map((x) => ({ label: asked.has(x) ? `${nameOf(s, x)}${t('topic.doneMark')}` : nameOf(s, x), value: x as CharId | null })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
+        if (!target) return;
+        asked.add(target);
+        const ans = aboutTarget(s, npc, 'hero', target, rngOf(s));
+        if (ans.kind === 'refuse') return line('trust_low');
+        if (ans.kind === 'none') raw(t('talk.aboutNone', { name: shortName(s, target) }));
+        else if (ans.kind === 'secret') raw(tn('ta.cantSay', npc), 'think');
+        else {
+          if (ans.kind === 'price') {
+            const ok = await choose(t('talk.about'), t('talk.aboutPrice', { name: def.short, n: ans.price }), [{ label: t('talk.aboutPay', { n: ans.price }), value: true, kind: 'primary', disabled: hero.pieces < ans.price }, { label: t('common.cancel'), value: false }], { cancel: false, pauses: false });
+            if (!ok || !transfer(s, 'hero', npc, ans.price, '情報の代金')) { asked.delete(target); last = null; line('exit'); continue; }
+            Sound.se('coins');
+            refreshInfo();
+          }
+          for (const i of ans.infos) absorb(s, 'hero', i.id, npc, Math.min(0.85, (A.knows[i.id]?.conf ?? 0.6) * 0.9));
+          raw(ans.infos.map((i) => `「${i.text}」`).join('\n'), 'think');
+        }
+        last = { who: target, text: text.textContent ?? '' };
       }
-      for (const i of ans.infos) absorb(s, 'hero', i.id, npc, Math.min(0.85, (A.knows[i.id]?.conf ?? 0.6) * 0.9));
-      raw(ans.infos.map((i) => `「${i.text}」`).join('\n'), 'think');
     };
 
     const treatyMenu = async () => {
@@ -1022,7 +1034,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       else if (p.kind === 'nonaggression') line('propose_nap');
       else if (p.kind === 'info_sell') line('info_offer', { x: String(priceIn) });
       else if (p.kind === 'loan') line('loan_request', { x: String(priceIn) });
-      else line('greeting');
+      else line(talkedToday ? 'greetAgain' : 'greeting');
       const terms = [
         t(`offer.${p.kind}`, { name: def.short, day: p.untilDay, n: priceIn, back: p.payOnSuccess, info: p.infoId && s.infos[p.infoId] ? infoLabel(s.infos[p.infoId]) : '' }),
         offerOut ? t('offer.theyPay', { n: offerOut }) : '', priceIn && p.kind !== 'loan' ? t('offer.youPay', { n: priceIn }) : '',
@@ -1047,6 +1059,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     G.heroBusy = true;
     hold();
     s.flags[`heroMet_${npc}`] = true;
+    const todayKey = `heroTalk:${s.day}:${npc}`;
+    const talkedToday = !!s.flags[todayKey] || !!s.flags[`greet:${s.day}:${npc}`];
+    s.flags[todayKey] = true;
     learn(s, 'hero', `profile_${npc}`, 'self', 1);
     const r0 = rel(s, npc, 'hero');
     if (opts.pair) raw(t(priv() ? 'pair.openLiving' : 'pair.openPrison', { name: def.short }), 'normal');
@@ -1056,7 +1071,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 朝、その日に初めて話しかけた時は朝のあいさつ（core/morning.ts）
       const gm = !opts.event && !inMatch && greetLine(s, npc);
       if (gm) raw(fillNames(gm).replace(/\{player\}/g, me), 'smile');
-      else line(r0.wary > 60 || r0.hostility > 40 ? 'greetWary' : 'greeting');
+      else if (r0.wary > 60 || r0.hostility > 40) line('greetWary');
+      // 同じ日の 2 回目からは「おはようございます」などの最初のあいさつではなく、再会のあいさつ（2026-12-01 本人の指摘）
+      else line(talkedToday ? 'greetAgain' : 'greeting');
     }
     // ゲートで交わした約束と実際の選択：次に話した時に一度だけ触れる（競技中は触れない）
     const gp = s.flags[`gatePromise:${npc}`];

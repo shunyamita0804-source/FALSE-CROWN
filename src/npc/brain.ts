@@ -721,6 +721,9 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
       // 食事・入浴の時間になっても、全員が同時に動き出さない（出発を 0〜20 秒ずらす。2026-11-30）
       a.nextThink = state.simTime + rng.int(0, 20_000);
     }
+    // 行き先だけ決めて道を引いていない用事（話を終えて客が部屋を出る時など）：その場に立ち尽くさず、すぐ歩き出す
+    // （2026-12-01 本人：2人で話した後、ココが主人公の個室に 20 秒ほど残り、次の 2 人の話に 3 人目として居合わせた）
+    if (a.goal?.kind === 'goto' && a.goal.room && a.pos.room !== a.goal.room && !a.step && !a.path.length && !a.route.length && !halt) startGoal(state, a);
     if (a.goal?.kind === 'talk' && a.goal.target) {
       const b = state.actors[a.goal.target];
       if (!b.alive) a.goal = undefined;
