@@ -2844,6 +2844,8 @@ body .hall-panel .hall-bar .btn.hall-ready, body .hall-panel .hall-bar .btn.stra
 .tc-compose { display: flex; flex-direction: column; gap: 8px; }
 .tc-where .btn.has-sub { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.15; }
 .tc-where .btn .tc-ws { font-size: 0.68em; opacity: 0.85; font-weight: 400; white-space: nowrap; }
+.tc-where .btn.has-sub > span { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.tc-where .btn.cg-gbtn.has-sub > span { align-items: flex-start; }
 .tc-faces { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .tc-face.btn { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 64px; min-height: 64px; padding: 4px 6px; }
 .tc-face .face { width: 38px; height: 38px; }
@@ -3027,6 +3029,9 @@ html[data-ui-assets~="v11/day12/rescue_tile_swapped"] .rs-col .rs-person.fixed, 
 html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .req-gates .btn.cg-gbtn { min-width: 120px; min-height: 72px; padding: 0 10px 0 30px; border: 0 !important; border-image: none; box-shadow: none; border-radius: 0; background: var(--gp-n) center / 100% 100% no-repeat !important; color: var(--ivory) !important; font-weight: 700; }
 html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .req-gates .btn.cg-gbtn.on { background-image: var(--gp-s) !important; color: var(--gold2) !important; }
 html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .req-gates .btn.cg-gbtn[disabled] { opacity: 0.45; }
+/* 定員と点を添えた門のボタン（会話の札）：色の帯に文字が重ならないよう、左を広く取って 2 段に */
+html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .req-gates.tc-where .btn.cg-gbtn.has-sub { min-width: 150px; padding: 4px 14px 4px 62px !important; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; line-height: 1.15; }
+.tc-where .btn.cg-gbtn.has-sub .tc-wl { font-size: 1.05em; }
 .req-gates .cg-gbtn.g-red { --gp-n: var(--asset-v11-day12-gate-pick-red-normal); --gp-s: var(--asset-v11-day12-gate-pick-red-selected); }
 .req-gates .cg-gbtn.g-blue { --gp-n: var(--asset-v11-day12-gate-pick-blue-normal); --gp-s: var(--asset-v11-day12-gate-pick-blue-selected); }
 .req-gates .cg-gbtn.g-white { --gp-n: var(--asset-v11-day12-gate-pick-white-normal); --gp-s: var(--asset-v11-day12-gate-pick-white-selected); }
