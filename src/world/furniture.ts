@@ -7,6 +7,7 @@
  */
 import table from '../data/furniture.json';
 import matchTable from '../data/match_furniture.json';
+import belongingsTable from '../data/belongings.json';
 
 export type Facing = 'N' | 'S' | 'E' | 'W' | 'NE' | 'NW' | 'SE' | 'SW';
 export interface FurnitureProp {
@@ -155,7 +156,46 @@ export function hiddenRects(roomId: string): [number, number, number, number][] 
   const hid = hiddenProps(roomId);
   return raw ? raw.props.filter((p) => hid.includes(p.id)).map((p) => [p.x, p.y, p.x + p.w, p.y + p.h]) : [];
 }
+/**
+ * 個室の私物（建物②の納品 private_room_belongings。data/belongings.json、scripts/import-belongings.py が作る）。
+ * 12 室は同じ家具の表（living_bedroom）を使い、持ち主の私物（スーツケースなど）だけを部屋ごとに足す。
+ * 主人公の部屋（bedroom_hero）は男女で別の私物（hero_m・hero_f）。性別は ui/art.ts の setHeroGender から届く。
+ */
+const BELONGINGS = (belongingsTable as unknown as { owners: Record<string, { props: FurnitureProp[]; colliders: Collider[] }> }).owners;
+/**
+ * 家具の絵の差し替え（小物を外した机など）。when で始まる私物（机の上の物 desk_）がある部屋だけ差し替える。
+ * 私物のまだ無い部屋は、今の机（ランプ・花などが焼き込まれた絵）のまま
+ */
+const REPLACE = ((belongingsTable as unknown as { replace?: Record<string, { img: string; fg?: string; when: string; extras?: FurnitureProp[] }> }).replace) ?? {};
+let bedroomHero: 'm' | 'f' = 'm';
+export function setBedroomHero(g: 'm' | 'f'): void {
+  if (g === bedroomHero) return;
+  bedroomHero = g;
+  version++;
+}
+/** 個室の持ち主（私物の表の名前）。個室でなければ null */
+export const bedroomOwner = (roomId: string): string | null => (!roomId.startsWith('bedroom_') ? null : roomId === 'bedroom_hero' ? `hero_${bedroomHero}` : roomId.slice('bedroom_'.length));
+const withBelongings = new Map<string, { v: number; f: RoomFurniture }>();
 export const furnitureOf = (roomId: string): RoomFurniture | undefined => {
+  const base = furnitureBase(roomId);
+  const owner = base && bedroomOwner(roomId);
+  const own = owner ? BELONGINGS[owner] : undefined;
+  if (!base || !own) return base;
+  const c = withBelongings.get(roomId);
+  if (c && c.v === version && c.f.bg === base.bg) return c.f;
+  // 差し替えた家具に焼き込まれていた物（机のランプとそのにじみ）は extras で足し直す
+  const extras: FurnitureProp[] = [];
+  const props = base.props.map((p) => {
+    const r = REPLACE[p.id];
+    if (!r || !own.props.some((q) => q.id.startsWith(r.when))) return p;
+    if (r.extras) extras.push(...r.extras);
+    return { ...p, img: r.img, fg: p.fg && r.fg ? { ...p.fg, img: r.fg } : p.fg };
+  });
+  const f: RoomFurniture = { ...base, props: [...props, ...extras, ...own.props], colliders: [...base.colliders, ...own.colliders] };
+  withBelongings.set(roomId, { v: version, f });
+  return f;
+};
+const furnitureBase = (roomId: string): RoomFurniture | undefined => {
   const fid = furnitureId(roomId);
   const raw = FURNITURE[fid];
   if (!raw) return raw;

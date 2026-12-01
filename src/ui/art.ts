@@ -7,6 +7,7 @@ import { HERO_PALETTES, NPC_BY_ID, type NpcId } from '../data/characters';
 import { hashString } from '../core/rng';
 import portraitsJson from '../data/portraits.json';
 import { button, h } from './dom';
+import { setBedroomHero } from '../world/furniture';
 
 const cache = new Map<string, string>();
 
@@ -46,6 +47,8 @@ let heroGender: 'm' | 'f' = 'm';
 
 export function setHeroGender(g: 'm' | 'f'): void {
   heroGender = g;
+  // 主人公の個室の私物（男女で別）も合わせる
+  setBedroomHero(g);
 }
 
 function palette(id: string) {
