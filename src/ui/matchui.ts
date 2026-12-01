@@ -154,7 +154,8 @@ function npcNegotiate(s: GameState, slot: MatchSlot, inbox: BrainEvent[]): void 
     let v = evaluate(s, cur);
     if (!v.accept && v.counter) {
       const next = { ...cur, ...v.counter };
-      if (next.payNow - cur.payNow <= 1 && s.actors[a].pieces >= Math.max(0, next.payNow)) {
+      // 競技中は個人間のピースのやり取り無し（2026-12-01）：ピースの動く対案は飲まない
+      if (next.payNow === 0 && next.payOnSuccess === 0) {
         cur = next;
         v = evaluate(s, cur);
       }

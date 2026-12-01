@@ -49,6 +49,9 @@ export const SE = {
   chipsHit: ['chips-collide-1'],
   // 持ち主の他作品（ミストラルモンスターズ バトルカード）から複写した音。拡張子つきの名前は、その形式のまま読み込む
   alarm: ['alarm_clock_ring.mp3'],
+  // 管理人の窓口（core/desk.ts）：払った時の呼び鈴と、効き目が出た時の音。tools/se/desk_se.py で作った自作の音（2026-12-01）
+  deskBell: ['desk_bell'],
+  deskEffect: ['desk_effect'],
 } as const;
 export type SeName = keyof typeof SE;
 

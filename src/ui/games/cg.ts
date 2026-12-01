@@ -17,7 +17,7 @@ import { CG_ROUNDS, DEFAULT_GATE, GATES, capOf, durText, ptsOf, type CgMove, typ
 import { day12, day12Url, face } from '../art';
 import { button, h, toast, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
-import { infoStrip, myTotalText, openCgInfo } from './cginfo';
+import { infoStrip, intelLine, myTotalText, openCgInfo } from './cginfo';
 
 interface Local { /** 進行の声を鳴らした場面 */ said?: string; reveal?: HTMLElement; revealRound?: number; revealDone?: boolean; /** 選んだ直後の門（札を一瞬光らせる） */ just?: { gate: Gate; at: number } }
 
@@ -216,6 +216,8 @@ export function renderCg(v: CgView, ui: MatchUi): { main: Child; side: Child } {
       player ? h('span', { class: `cg-mypick ${v.myPick ? `g-${v.myPick}` : 'none'}` }, t('cg.pickChip', { gate: v.myPick ? gateName(v.myPick) : t('cg.pickNone') })) : null,
       player ? h('b', { class: 'ci-total' }, myTotalText(v)) : null,
       h('span', { class: 'dim' }, v.myPick ? t('cg.pickedNote') : t('cg.defaultNote', { gate: gateName(DEFAULT_GATE) }))),
+    // 管理人の窓口で聞いた混み具合の目安（このラウンド。買った時点の様子）
+    player && v.intel.some((x) => x.round === v.round && x.levels) ? h('div', { class: 'cg-intel-line' }, intelLine(v.intel.find((x) => x.round === v.round && x.levels)!)) : null,
     h('div', { class: 'cg-gates' }, GATES.map((g) => gateCard(c, g, { big: true, picked: v.myPick === g, just: just === g, onPick: player ? () => pick(g) : undefined }))),
     // 情報・約束：大事な数枚と、一覧を開くボタン（会場の帯の「情報・約束」と同じ画面。閉じても選んだ門は変わらない）
     inbox.length ? h('div', { class: 'cg-inbox' }, inbox.map((o) => h('div', { class: 'row', style: 'gap:8px' }, face(o.from), h('span', null, o.kind === 'ask' ? gateLine(o.from, 'ask_q') : o.kind === 'suggest' ? gateLine(o.from, 'suggest_q', { gate: gateName(o.gate!) }) : o.kind === 'request' ? gateLine(o.from, 'req_q', { gate: gateName(o.gate!), n: o.pieces ?? 0 }) : gateLine(o.from, 'propose_q')),

@@ -3139,3 +3139,20 @@ html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.ntc-btn > img.icon { 
 html[data-ui-assets~="panel/hud"] .hud-band .hud-cell.hud-menu { gap: 4px; justify-content: flex-end; padding-right: 6px; }
 /* 物語・会話の画面（右上に「スキップ」）が開いている間は、上の帯を出さない（帯のベル・手帳と重なった。2026-11-30 夜） */
 body:has(.dlg-screen) .hud { visibility: hidden; }
+
+/* 管理人の窓口（ui/desk.ts、2026-12-01） */
+.desk-head { display: flex; gap: 14px; align-items: flex-start; text-align: left; }
+.desk-face { flex: none; object-fit: cover; object-position: 50% 12%; border-radius: 12px; border: 1.5px solid var(--gold2); background: #1a1d2c; }
+.desk-result { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.desk-intel { display: flex; flex-direction: column; gap: 8px; }
+.desk-lv-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.desk-lv { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.05); font-size: 1.05em; animation: desk-pop 0.45s ease-out both; }
+.desk-lv + .desk-lv { animation-delay: 0.12s; }
+.desk-lv b { font-size: 1.15em; letter-spacing: 0.04em; }
+.desk-lv.lv-room b { color: #9fe0b0; }
+.desk-lv.lv-tight b { color: #f1d88a; }
+.desk-lv.lv-over b { color: #ff8f8f; }
+.desk-lv.lv-over { border-color: rgba(255,120,120,0.55); }
+@keyframes desk-pop { 0% { transform: scale(0.85); opacity: 0; box-shadow: 0 0 0 rgba(240,216,144,0); } 60% { transform: scale(1.04); opacity: 1; box-shadow: 0 0 18px rgba(240,216,144,0.55); } 100% { transform: scale(1); box-shadow: 0 0 0 rgba(240,216,144,0); } }
+.cg-intel-line { align-self: center; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--gold2); background: rgba(240,216,144,0.08); font-size: 0.92em; }
+@media (max-height: 500px) { .desk-face { width: 64px; height: 64px; } .desk-lv { padding: 5px 10px; } }

@@ -18,6 +18,8 @@ import { clearMeetingRooms, isMeetingRoom } from '../world/meeting';
 import { button, choose, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, topLayer, type Layer } from './dom';
 import { face } from './art';
 import { shortName } from '../core/state';
+import { clearReception, setDeskSession, tickReception } from '../world/reception';
+import type { DeskHooks } from './desk';
 
 /** 会話の中で使える部品（talk.ts が渡す） */
 export interface HallTalkApi {
@@ -73,6 +75,8 @@ export interface HallHooks {
   leaveRoom?(roomId: string): void;
   /** 会議室にいる時に、相談メニューを開き直す（帯の「相談メニュー」） */
   reopenRoom?(): void;
+  /** 管理人の窓口（受付室）を開く競技は、売るものを渡す（ui/desk.ts）。あると、ホールと受付室の間の扉を通れる */
+  desk?: DeskHooks;
   /** 準備完了（この段階の自分の操作を終える） */
   ready(): void;
   /** 準備完了にしているか（締切の前なら取り消して続けられる） */
@@ -218,6 +222,8 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       closeTalkLayers();
       // 会議室に残っている人（主人公も）は、ホールの入口の前へ
       clearMeetingRooms(s);
+      // 管理人の窓口を閉じ、受付室にいる人もホールへ
+      if (hooks.desk) { setDeskSession(false); clearReception(s); }
       G.cutscene = null;
       G.hall = null;
       G.fieldActive = false;
@@ -229,6 +235,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     };
 
     G.hall = ctx;
+    if (hooks.desk) setDeskSession(true);
     G.fieldVisible = true;
     G.fieldActive = true;
     G.ui.hudShow(true);
@@ -243,6 +250,8 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       if (clockPaused()) return;
       const hero = s.actors.hero;
       moveActor(s, hero, dt, speedOf('hero'));
+      // 管理人の窓口：受付室の待機列と受付の進行（中にいる NPC はここで歩く）
+      if (hooks.desk) tickReception(s, dt);
       hooks.move(dt);
       // 話しかけに来た人：主人公が会話や画面を開いていない時だけ（開いている間は、近くで待つ）。
       // 会話を閉じた直後は 4 秒あける（続けて話しかけられて、歩けない・スクリーンを開けない、を防ぐ）

@@ -60,6 +60,7 @@ import { sceneTime, troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { HALL, hasRoom, isMeetingRoom, meetingLetter } from '../world/meeting';
+import { openDesk } from '../ui/desk';
 import { drainReceptionEvents, finishHeroService, QUEUE_TILES, queueIndex, RECEPTION, receptionStatus, releaseReception, reserveQueue, serveHeroNow, SERVICE_TILE } from '../world/reception';
 import { hallGateMode } from '../world/hallgate';
 import { CHANNEL, dayUnlocked } from './entitlement';
@@ -293,7 +294,9 @@ export const G = {
         const here = s.actors.hero.pos.room;
         const roomUse = !!G.strategy || !!G.hall?.hooks.room;
         const meetingDoor = (here === HALL && isMeetingRoom(d.to)) || (isMeetingRoom(here) && d.to === HALL);
-        if (!roomUse || !meetingDoor) {
+        // 管理人の窓口を開く競技では、ホールと受付室の間の扉も通れる（core/desk.ts）
+        const deskDoor = !!G.hall?.hooks.desk && ((here === HALL && d.to === RECEPTION) || (here === RECEPTION && d.to === HALL));
+        if (!deskDoor && (!roomUse || !meetingDoor)) {
           if (!quiet) toast(t('strat.noExit'), 'info', 2200);
           return;
         }
@@ -753,6 +756,12 @@ async function receptionDesk(): Promise<void> {
     return;
   }
   hero.pos.dir = 'up';
+  // 競技の会場の時間：管理人の窓口（その競技が売るもの）
+  const desk = G.hall?.hooks.desk;
+  if (desk) {
+    try { await openDesk(desk, () => hero.pieces); } finally { finishHeroService(s); G.ui.hudUpdate(); }
+    return;
+  }
   const pick = await choose<'board' | 'bye'>(t('rcp.title'), t('rcp.hello'), [
     { label: t('rcp.board'), value: 'board', kind: 'primary' },
     { label: t('rcp.bye'), value: 'bye' },

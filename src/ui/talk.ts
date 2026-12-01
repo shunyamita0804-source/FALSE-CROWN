@@ -190,11 +190,20 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
     };
 
     /** 提案を評価させ、結果を反映する */
+    /** 競技中か（競技の会場・休憩、ルール説明の後の作戦時間）。この間は個人間のピースのやり取りをしない */
+    const competing = () => !!inMatch || !!G.strategy;
     const negotiate = async (p: Proposal): Promise<boolean> => {
       let cur = p;
       let v = evaluate(s, cur);
       // 情報を売る・ピースを借りる時は、場面に合う台詞を使う（汎用の accept「任せてください！約束ですよ」は合わない。本人の指摘 2026-11-30）
       const sell = p.kind === 'info_sell' && p.from === 'hero';
+      // 競技中（作戦時間を含む）は個人間のピースのやり取り無し（本人の決定 2026-12-01）：ピースを求める対案は出さず、断りとして扱う
+      if (!v.accept && v.counter && competing() && ((v.counter.payNow ?? cur.payNow) !== 0 || (v.counter.payOnSuccess ?? cur.payOnSuccess) !== 0)) {
+        Sound.se('back');
+        if (p.from === 'hero' && p.kind !== 'gift') noteNegotiation(s, 'refused');
+        line('reject_price');
+        return false;
+      }
       if (!v.accept && v.counter) {
         line(sell ? 'info_counter' : 'counter', { x: v.counterText ?? '' });
         const next: Proposal = { ...cur, ...v.counter };
@@ -232,7 +241,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
 
     const proposeTreaty = async (kind: 'alliance' | 'nonaggression') => {
       if (allied(s, 'hero', npc, kind === 'alliance' ? ['alliance'] : ['alliance', 'nonaggression'])) return raw(t('talk.already'));
-      const pay = await askNumber(t(`talk.${kind}`), t('talk.payAsk', { name: def.short }), 0, hero.pieces, 0);
+      const pay = competing() ? 0 : await askNumber(t(`talk.${kind}`), t('talk.payAsk', { name: def.short }), 0, hero.pieces, 0);
       if (pay === null) return;
       let until = s.day;
       if (kind === 'alliance') until = await choose(t('talk.alliance'), t('talk.untilAsk'), [{ label: t('talk.untilToday'), value: s.day }, { label: t('talk.untilTomorrow'), value: s.day + 1 }], { cancel: s.day, pauses: false });
@@ -264,13 +273,6 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       const price = await askNumber(t('talk.sellTitle'), t('talk.priceAsk'), 0, 5, 1);
       if (price === null) return;
       await negotiate({ kind: 'info_sell', from: 'hero', to: npc, payNow: -price, payOnSuccess: 0, infoId: pick.id, untilDay: s.day });
-    };
-
-    const gift = async () => {
-      if (hero.pieces < 1) return raw(t('talk.noPieces'));
-      const n = await askNumber(t('talk.gift'), t('talk.giftAsk', { name: def.short }), 1, hero.pieces, 1);
-      if (n === null) return;
-      await negotiate({ kind: 'gift', from: 'hero', to: npc, payNow: n, payOnSuccess: 0, untilDay: s.day });
     };
 
     const doAccuse = async () => {
@@ -769,9 +771,8 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
 
     const coopOffer = async () => {
       if (allied(s, 'hero', npc)) return raw(t('talk.already'));
-      const pay = await askNumber(t('strat.cmdCoop'), t('strat.coopAsk', { name: def.short }), 0, hero.pieces, 0);
-      if (pay === null) return;
-      await negotiate({ kind: 'alliance', from: 'hero', to: npc, payNow: pay, payOnSuccess: 0, untilDay: s.day });
+      // 競技中はピースを渡さない（2026-12-01）：協力の提案は言葉だけ
+      await negotiate({ kind: 'alliance', from: 'hero', to: npc, payNow: 0, payOnSuccess: 0, untilDay: s.day });
     };
     const consult = () => {
       const r = inviteToRoom(npc);
@@ -848,10 +849,9 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         await negotiate({ kind: 'plan', from: 'hero', to: npc, performer: 'hero', plan, payNow: 0, payOnSuccess: 0, untilDay: s.day });
         return;
       }
-      const pay = await askNumber(t('talk.planAsk'), t('talk.planPay'), 0, hero.pieces, 0);
-      if (pay === null) return;
-      const later = await askNumber(t('talk.planAsk'), t('talk.planLater'), 0, Math.max(0, hero.pieces - pay), 0);
-      if (later === null) return;
+      // 競技中はピースを渡さない（2026-12-01）：作戦の頼みに代金・成功報酬は付けない
+      const pay = 0;
+      const later = 0;
       const ctx = buildCtx(s, npc, slot.id, rngOf(s));
       const cost = eng.planCost?.(eng.view(slot.state, npc), ctx, plan) ?? 1;
       line('plan_request');
@@ -917,7 +917,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
         if (eng.intent) add(t('talk.intent'), askIntent, 'help');
         add(t('talk.alliance'), () => proposeTreaty('alliance'), 'cmd_ally_propose');
         add(t('talk.nonaggression'), () => proposeTreaty('nonaggression'), 'contract');
-        add(t('talk.gift'), gift);
+        // 競技中の贈り物（ピース）は無し（2026-12-01）
       } else if (pairMode()) {
         // 2 人で話す（自室に 2 人きり／監獄棟の一角）。コマンドは友好度で増える（本人の指示 2026-11-30。使えないものは並べない）
         //   0〜39：話をする　40〜：ピースのやりとり・同盟に誘う　同盟の仲間：同盟の相談（70〜で計略も）　100：真同盟を結ぶ

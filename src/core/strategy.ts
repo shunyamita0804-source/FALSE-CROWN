@@ -275,7 +275,8 @@ export function resolveMeeting(state: GameState, slot: MatchSlot, st: StrategySt
       const [from, to] = consultScore(state, slot, a, b) >= consultScore(state, slot, b, a) ? [a, b] : [b, a];
       let p: Proposal = { kind: 'alliance', from, to, payNow: 0, payOnSuccess: 0, untilDay: state.day };
       let v = evaluate(state, p);
-      if (!v.accept && v.counter && (v.counter.payNow ?? 0) <= 1 && state.actors[from].pieces >= (v.counter.payNow ?? 0) + 2) {
+      // 作戦時間も競技中：ピースの動く対案は飲まない（個人間のピースのやり取り無し、2026-12-01）
+      if (!v.accept && v.counter && (v.counter.payNow ?? 0) === 0 && (v.counter.payOnSuccess ?? 0) === 0) {
         p = { ...p, ...v.counter };
         v = evaluate(state, p);
       }

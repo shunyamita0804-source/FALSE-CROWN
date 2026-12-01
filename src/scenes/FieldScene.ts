@@ -29,7 +29,7 @@ import { face4, keysVector, type Vec } from '../input/stick';
 import { WALK_LINGER_MS, walkFrame } from '../world/walk';
 import standAlign from '../data/stand_align.json';
 import { reviewIds } from '../dev/review';
-import { RECEPTION, receptionStatus, type ReceptionStatus } from '../world/reception';
+import { RECEPTION, deskSessionOn, receptionStatus } from '../world/reception';
 
 const STAND_ALIGN = standAlign as Record<string, Record<string, { x: number; y: number; k: number }>>;
 /** 確認用の素材（dev/review.ts）に替えた人物。STAND_ALIGN は旧の待機画像のための補正なので、替えた人には使わない */
@@ -95,7 +95,7 @@ export class FieldScene extends Phaser.Scene {
   /** リビングのモニターの文字（仮表示） */
   private monitorText: Phaser.GameObjects.Text | null = null;
   /** 受付室の大画面と営業状態の表示（背景の暗い無地の面に重ねる文字） */
-  private receptionView: { screen: Phaser.GameObjects.Text; status: Phaser.GameObjects.Text; last: ReceptionStatus | '' } | null = null;
+  private receptionView: { screen: Phaser.GameObjects.Text; status: Phaser.GameObjects.Text; last: string } | null = null;
   /** 館内スクリーンの画面の範囲（ワールドの px）。中身は ui/worldscreen.ts の DOM の板 */
   private screenBoard: { x: number; y: number; w: number; h: number } | null = null;
   /** 館内スクリーンを見せるため、カメラを主人公より上へ寄せている量（ワールドの px。なめらかに変える） */
@@ -511,10 +511,13 @@ export class FieldScene extends Phaser.Scene {
     const v = this.receptionView;
     if (!v || !G.state) return;
     const st = receptionStatus(G.state);
-    if (st === v.last) return;
-    v.last = st;
+    // 競技の会場の時間は「管理人の窓口」（core/desk.ts）
+    const desk = deskSessionOn();
+    const key = `${st}${desk ? ':desk' : ''}`;
+    if (key === v.last) return;
+    v.last = key;
     v.status.setText(t(`rcp.status.${st}`)).setColor(st === 'open' ? '#9fe0b0' : st === 'busy' ? '#f1d88a' : '#8f96ad');
-    v.screen.setText(t(`rcp.screen.${st}`)).setColor(st === 'closed' ? '#6f7fa8' : '#cfe2ff');
+    v.screen.setText(t(desk ? 'rcp.screen.desk' : `rcp.screen.${st}`)).setColor(st === 'closed' ? '#6f7fa8' : '#cfe2ff');
   }
 
   /** 格子の扉の 1 コマの時間（ms）。7 枚（0〜90 度）で約 0.5 秒 */

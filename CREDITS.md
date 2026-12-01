@@ -64,6 +64,11 @@ Kenney（https://kenney.nl/）— Casino Audio / Interface Sounds / RPG Audio
 - 流用元：制作者の別作品「ミストラルモンスターズ バトルカード」（`mistral-bc-online/assets/audio/se/alarm_clock_ring.mp3`、2026-11-27 に複写。流用元のリポジトリは読み取りのみ）
 - 加工：流用元の作品で、3.4 秒への切り出し、高域の減衰、前後のフェード、音量調整が行われている（流用元の `docs/audio-credits.md` の記載）。FALSE CROWN では手を加えていない
 
+### 管理人の窓口の効果音（2026-12-01）
+
+- ファイル：`public/assets/audio/se/desk_bell.(ogg|m4a)`（払った時の呼び鈴）、`desk_effect.(ogg|m4a)`（効き目が出た時の上り 3 音ときらめき）
+- 制作：FALSE CROWN 用に数式で合成した自作の音（`tools/se/desk_se.py`。外部の素材は使っていない）
+
 ## メーカーロゴ（スリーライス）
 
 - ファイル：`public/assets/ui/logo/maker_logo.png`、`maker_glow.png`（起動時のロゴ画面、`src/ui/splash.ts`）
