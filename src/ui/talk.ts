@@ -190,7 +190,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 汎用ボイス：内容が一致する場面だけ鳴らす（一致しなければ、前の音声を止めるだけ）
       // 初めて話しかけた時の挨拶は、自己紹介の声（持っている人だけ）
       if (calling) return; // 相手から話しかけてきた最初の一言は、呼びかけの声だけを鳴らす
-      const firstMeet = key === 'greeting' && !opts.event && !s.flags[`voice_intro_${npc}`];
+      // 自己紹介イベントが済んだ（聞いた・飛ばした・途中から始めた）後は、自己紹介の声を鳴らさない（2026-12-01 本人の指摘）
+      const firstMeet = key === 'greeting' && !opts.event && !s.flags.introDone && !s.flags[`introHeard_${npc}`] && !s.flags[`voice_intro_${npc}`];
       if (firstMeet && playVoice(npc, 'introduction')) s.flags[`voice_intro_${npc}`] = true;
       else if (!playVoice(npc, categoryForLine(key, { hour: Math.floor(clockMinutes(s) / 60), heroStarted: !opts.event }))) stopVoice();
     };
