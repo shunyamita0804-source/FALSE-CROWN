@@ -19,7 +19,8 @@ import Phaser from 'phaser';
 import { registerSW } from 'virtual:pwa-register';
 import './style.css';
 import { CHANNEL } from './app/entitlement';
-import { applyUpdateIfAny, pokeServiceWorker, updateAvailable } from './app/update';
+import { applyUpdateIfAny, purgeOldCaches } from './app/update';
+import { onServiceWorkerUpdated, watchUpdates } from './ui/updatePill';
 import { rescueFlow } from './ui/rescue';
 import { ceremonyScreen, handoutScreen } from './ui/ceremony';
 import { introductionEvent } from './ui/introduction';
@@ -37,7 +38,7 @@ import { deleteSave, loadGame } from './save/save';
 import { BootScene } from './scenes/BootScene';
 import { FieldScene } from './scenes/FieldScene';
 import { bust, face, setBust, setHeroGender } from './ui/art';
-import { alertDialog, anyModal, initStage, installErrorScreen, toast, topLayer, uiKey } from './ui/dom';
+import { alertDialog, anyModal, initStage, installErrorScreen, topLayer, uiKey } from './ui/dom';
 import { playMatch } from './ui/matchui';
 import { playVoice, voiceClip } from './audio/voice';
 import { drainBetrayals } from './npc/negotiation';
@@ -156,18 +157,11 @@ async function boot(): Promise<void> {
 }
 // オフライン用 Service Worker（Capacitor アプリ内では不要なので登録しない）
 const isNative = !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
-let updateNoticed = false;
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden || isNative) return;
-  pokeServiceWorker();
-  if (!G.state) void applyUpdateIfAny();
-  else if (!updateNoticed) void updateAvailable().then((yes) => {
-    if (!yes || updateNoticed) return;
-    updateNoticed = true;
-    toast(t('update.available'), 'info', 6000);
-  });
-});
+if (!isNative) {
+  void purgeOldCaches();
+  watchUpdates();
+}
 if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, field: () => game.scene.getScene('Field'), Input, Sound, layer: () => ({ top: topLayer()?.name ?? null, modal: anyModal() }), sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor }, rooms: ROOMS, marks: { inspectMark, inspectsOf }, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer, notify, brainEvent: onBrainEvent }, bonds: { joinAlliance }, learn, after: { afterOf, noteCoop, recordMainAftermath, recordPrisonAftermath, moveToHouses, wingWalk, mealAftermath }, toilet: { requestLeave }, life: { prisonRequests, runMerge, chooseAlarm, eveScene, farewellScene, missScene, morningLeft, eliminate }, ui: { openNotices, openMenu: screens.openMenu, pieceFly, pieceDialog, allianceFx, dayCard: screens.dayCard, peopleFx } };
 void boot();
 
-if (!isNative && 'serviceWorker' in navigator) registerSW({ immediate: true });
+if (!isNative && 'serviceWorker' in navigator) registerSW({ immediate: true, onNeedReload: onServiceWorkerUpdated });
