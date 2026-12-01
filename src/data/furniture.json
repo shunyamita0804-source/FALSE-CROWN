@@ -6568,6 +6568,152 @@
      "h": 230,
      "img": "props/hall/plant_large_02",
      "depth": 595
+    },
+    {
+     "id": "lounge_table_1_shadow",
+     "x": 2390,
+     "y": 730,
+     "w": 182,
+     "h": 25,
+     "img": "props/hall/lounge_table_shadow",
+     "depth": 0.9
+    },
+    {
+     "id": "lounge_table_1",
+     "x": 2390,
+     "y": 645,
+     "w": 182,
+     "h": 105,
+     "img": "props/hall/lounge_table",
+     "depth": 750
+    },
+    {
+     "id": "lounge_table_1_top",
+     "x": 2390,
+     "y": 645,
+     "w": 182,
+     "h": 105,
+     "img": "props/hall/lounge_table_glasses",
+     "depth": 751
+    },
+    {
+     "id": "lounge_table_2_shadow",
+     "x": 3420,
+     "y": 730,
+     "w": 182,
+     "h": 25,
+     "img": "props/hall/lounge_table_shadow",
+     "depth": 0.9
+    },
+    {
+     "id": "lounge_table_2",
+     "x": 3420,
+     "y": 645,
+     "w": 182,
+     "h": 105,
+     "img": "props/hall/lounge_table",
+     "depth": 750
+    },
+    {
+     "id": "lounge_table_2_top",
+     "x": 3420,
+     "y": 645,
+     "w": 182,
+     "h": 105,
+     "img": "props/hall/lounge_table_glasses",
+     "depth": 751
+    },
+    {
+     "id": "lounge_lamp_1_shadow",
+     "x": 2180,
+     "y": 809,
+     "w": 82,
+     "h": 23,
+     "img": "props/hall/floor_lamp_shadow",
+     "depth": 0.9
+    },
+    {
+     "id": "lounge_lamp_1",
+     "x": 2180,
+     "y": 650,
+     "w": 82,
+     "h": 177,
+     "img": "props/hall/floor_lamp_on",
+     "depth": 827
+    },
+    {
+     "id": "lounge_lamp_1_glow",
+     "x": 2096,
+     "y": 610,
+     "w": 250,
+     "h": 250,
+     "img": "props/hall/floor_lamp_glow",
+     "depth": 829,
+     "blend": "add"
+    },
+    {
+     "id": "lounge_lamp_2_shadow",
+     "x": 3250,
+     "y": 809,
+     "w": 82,
+     "h": 23,
+     "img": "props/hall/floor_lamp_shadow",
+     "depth": 0.9
+    },
+    {
+     "id": "lounge_lamp_2",
+     "x": 3250,
+     "y": 650,
+     "w": 82,
+     "h": 177,
+     "img": "props/hall/floor_lamp_on",
+     "depth": 827
+    },
+    {
+     "id": "lounge_lamp_2_glow",
+     "x": 3166,
+     "y": 610,
+     "w": 250,
+     "h": 250,
+     "img": "props/hall/floor_lamp_glow",
+     "depth": 829,
+     "blend": "add"
+    },
+    {
+     "id": "lounge_water_shadow",
+     "x": 3290,
+     "y": 435,
+     "w": 230,
+     "h": 20,
+     "img": "props/hall/water_station_shadow",
+     "depth": 0.9
+    },
+    {
+     "id": "lounge_water",
+     "x": 3290,
+     "y": 290,
+     "w": 230,
+     "h": 160,
+     "img": "props/hall/water_station",
+     "depth": 450
+    },
+    {
+     "id": "lounge_water_top",
+     "x": 3290,
+     "y": 290,
+     "w": 230,
+     "h": 160,
+     "img": "props/hall/water_station_items",
+     "depth": 451
+    },
+    {
+     "id": "lounge_sign",
+     "x": 1950,
+     "y": 420,
+     "w": 230,
+     "h": 220,
+     "img": "props/hall/sign_stand",
+     "depth": 640
     }
    ],
    "seats": [
@@ -6843,6 +6989,132 @@
       [
        2730,
        595
+      ]
+     ]
+    },
+    {
+     "id": "lounge_table_1",
+     "poly": [
+      [
+       2400,
+       726
+      ],
+      [
+       2562,
+       726
+      ],
+      [
+       2562,
+       750
+      ],
+      [
+       2400,
+       750
+      ]
+     ]
+    },
+    {
+     "id": "lounge_table_2",
+     "poly": [
+      [
+       3430,
+       726
+      ],
+      [
+       3592,
+       726
+      ],
+      [
+       3592,
+       750
+      ],
+      [
+       3430,
+       750
+      ]
+     ]
+    },
+    {
+     "id": "lounge_lamp_1",
+     "poly": [
+      [
+       2190,
+       803
+      ],
+      [
+       2252,
+       803
+      ],
+      [
+       2252,
+       827
+      ],
+      [
+       2190,
+       827
+      ]
+     ]
+    },
+    {
+     "id": "lounge_lamp_2",
+     "poly": [
+      [
+       3260,
+       803
+      ],
+      [
+       3322,
+       803
+      ],
+      [
+       3322,
+       827
+      ],
+      [
+       3260,
+       827
+      ]
+     ]
+    },
+    {
+     "id": "lounge_water",
+     "poly": [
+      [
+       3300,
+       426
+      ],
+      [
+       3510,
+       426
+      ],
+      [
+       3510,
+       450
+      ],
+      [
+       3300,
+       450
+      ]
+     ]
+    },
+    {
+     "id": "lounge_sign",
+     "poly": [
+      [
+       1960,
+       616
+      ],
+      [
+       2170,
+       616
+      ],
+      [
+       2170,
+       640
+      ],
+      [
+       1960,
+       640
       ]
      ]
     }

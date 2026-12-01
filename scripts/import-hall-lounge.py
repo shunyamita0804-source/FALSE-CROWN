@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""ゲームホールの待合 v1（建物担当の納品 FALSE_CROWN_game_hall_lounge_v1、2026-12-01）のうち、合格した部品だけを取り込む。
-使い方: python3 -I scripts/import-hall-lounge.py <FALSE_CROWN_game_hall_lounge_v1 のフォルダ>
+"""ゲームホールの待合（建物担当の納品 FALSE_CROWN_game_hall_lounge_v1・v2、2026-12-01）のうち、合格した部品だけを取り込む。
+使い方: python3 -I scripts/import-hall-lounge.py <FALSE_CROWN_game_hall_lounge_v2 のフォルダ>（v1 のフォルダなら椅子と鉢植えだけ）
+- v2（直し 1）で合格：低い机と上の物・床置きの灯り（点いた絵とにじみ）・給水台と上の物・立て看板・奥向きの肘掛け椅子（素材だけ。置き場所は未定）
+  置き場所：机と灯りは納品の案のまま。給水台は受付室の扉の前を避けて右上の壁ぎわ（3290, 290）、立て看板は待合の左の入口（1950, 420）。
+  納品の案（給水台 2960,650・看板 2650,660）は集合の位置（maps.ts spots の (46,11)・(42,12)）と受付室の扉の真下に掛かっていた
 - 使う：手前向きの肘掛け椅子（lounge_chair_south_rear/foreground と影）、大きな鉢植え 01・02
 - 使わない（直し依頼）：低い机と上の物・床置きの灯り・立て看板・給水台・ベルトのポール（平板な絵）、奥向きの椅子（正面から見た椅子の絵だった）
 - 配置は納品の案を元に、会議室 B・C の扉の前（右の壁ぎわ）と受付室の扉の前をあけて並べ直す。2 脚ずつ横に並べる（机は直しが届いたら間に置く）
@@ -18,6 +21,17 @@ CHAIRS = [2290, 2500, 3320, 3520]
 CHAIR_Y = 445
 # 鉢植え（id, 絵, x, y）。納品の plant_03 は会議室 C の扉の前だったので置かない
 PLANTS = [('lounge_plant_1', 'plant_large_01', 185, 610), ('lounge_plant_2', 'plant_large_02', 2700, 365)]
+# v2 の家具（id, 絵, x, y, 上に載る物, 影, 当たり判定の高さ）
+ITEMS = [('lounge_table_1', 'lounge_table', 2390, 645, 'lounge_table_glasses', 'lounge_table_shadow', 24),
+         ('lounge_table_2', 'lounge_table', 3420, 645, 'lounge_table_glasses', 'lounge_table_shadow', 24),
+         ('lounge_lamp_1', 'floor_lamp_on', 2180, 650, None, 'floor_lamp_shadow', 24),
+         ('lounge_lamp_2', 'floor_lamp_on', 3250, 650, None, 'floor_lamp_shadow', 24),
+         ('lounge_water', 'water_station', 3290, 290, 'water_station_items', 'water_station_shadow', 24),
+         ('lounge_sign', 'sign_stand', 1950, 420, None, None, 24)]
+V2_FILES = [('parts', 'lounge_table'), ('parts', 'lounge_table_glasses'), ('shadows', 'lounge_table_shadow'),
+            ('parts', 'floor_lamp_on'), ('parts', 'floor_lamp_off'), ('glow', 'floor_lamp_glow'), ('shadows', 'floor_lamp_shadow'),
+            ('parts', 'water_station'), ('parts', 'water_station_items'), ('shadows', 'water_station_shadow'), ('parts', 'sign_stand'),
+            ('parts', 'lounge_chair_north_rear'), ('parts', 'lounge_chair_north_foreground'), ('shadows', 'lounge_chair_north_shadow')]
 
 
 def main():
@@ -46,6 +60,23 @@ def main():
         props.append({'id': f'{pid}_shadow', 'x': x, 'y': y + h - 15, 'w': w, 'h': 24, 'img': P(img + '_shadow'), 'depth': 0.9})
         props.append({'id': pid, 'x': x, 'y': y, 'w': w, 'h': h, 'img': P(img), 'depth': y + h})
         cols.append({'id': pid, 'poly': [[x + 30, y + h - 28], [x + w - 30, y + h - 28], [x + w - 30, y + h], [x + 30, y + h]]})
+
+    if os.path.exists(os.path.join(a, 'parts', 'water_station.png')):
+        from PIL import Image
+        for sub, f in V2_FILES:
+            shutil.copyfile(os.path.join(a, sub, f + '.png'), os.path.join(pdir, f + '.png'))
+        for pid, img, x, y, top, shadow, ch in ITEMS:
+            w, h = Image.open(os.path.join(a, 'parts', img + '.png')).size
+            by = y + h
+            if shadow:
+                sw, sh = Image.open(os.path.join(a, 'shadows', shadow + '.png')).size
+                props.append({'id': f'{pid}_shadow', 'x': x, 'y': by - sh + 5, 'w': sw, 'h': sh, 'img': P(shadow), 'depth': 0.9})
+            props.append({'id': pid, 'x': x, 'y': y, 'w': w, 'h': h, 'img': P(img), 'depth': by})
+            if top:
+                props.append({'id': f'{pid}_top', 'x': x, 'y': y, 'w': w, 'h': h, 'img': P(top), 'depth': by + 1})
+            if img == 'floor_lamp_on':
+                props.append({'id': f'{pid}_glow', 'x': x - 84, 'y': y - 40, 'w': 250, 'h': 250, 'img': P('floor_lamp_glow'), 'depth': by + 2, 'blend': 'add'})
+            cols.append({'id': pid, 'poly': [[x + 10, by - ch], [x + w - 10, by - ch], [x + w - 10, by], [x + 10, by]]})
 
     path = os.path.join(ROOT, 'src', 'data', 'furniture.json')
     furn = json.load(open(path, encoding='utf-8'))

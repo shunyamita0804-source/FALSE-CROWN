@@ -44,7 +44,7 @@ def main():
     os.makedirs(pdir, exist_ok=True)
     for sub in ['parts', 'glow', 'foreground', 'shadows']:
         for f in os.listdir(os.path.join(d, 'assets', sub)):
-            if f.endswith('.png') and f != 'art_center.png':  # 額絵は斜めにゆがんでいて使わない（直し依頼）
+            if f.endswith('.png'):  # v3（直し 1）で上枠・マット・額絵を描き直した。v2 のフォルダなら額絵は使わない（斜めにゆがんでいる）
                 shutil.copyfile(os.path.join(d, 'assets', sub, f), os.path.join(pdir, f))
     # 花台の上の花びんは v1 の部品（同じ画風）
     shutil.copyfile(os.path.join(ROOT, 'public', 'assets', 'props', 'corridor', 'flower_vase.png'), os.path.join(pdir, 'flower_vase.png'))
@@ -92,11 +92,12 @@ def main():
     living = gaps[3]
     for x0, x1 in fronts:
         c = round((x0 + x1 + 1) / 2)
-        dec.append(f"{{image: '{P('front_mat')}', x: {c - 72}, y: 650, w: 144, h: 43, depth: 0.95}}")
-        dec.append(f"{{image: '{P('front_lintel')}', x: {c - 76}, y: 694, w: 152, h: 28, depth: 1100}}")
+        dec.append(f"{{image: '{P('front_mat')}', x: {c - 72}, y: 650, w: 144, h: 44, depth: 0.95}}")
+        dec.append(f"{{image: '{P('front_lintel')}', x: {c - 78}, y: 694, w: 156, h: 30, depth: 1100}}")
     c = round((living[0] + living[1] + 1) / 2)
-    dec.append(f"{{image: '{P('living_mat')}', x: {c - 104}, y: 640, w: 208, h: 54, depth: 0.95}}")
-    dec.append(f"{{image: '{P('living_lintel')}', x: {c - 112}, y: 690, w: 224, h: 40, depth: 1100}}")
+    dec.append(f"{{image: '{P('living_mat')}', x: {c - 105}, y: 640, w: 210, h: 56, depth: 0.95}}")
+    dec.append(f"{{image: '{P('living_lintel')}', x: {c - 120}, y: 694, w: 240, h: 40, depth: 1100}}")
+    dec.append(f"{{image: '{P('art_center')}', x: 924, y: 75, w: 200, h: 130, depth: 299}}")
     dec.append(f"{{image: '{P('flower_stand_shadow')}', x: 10, y: 425, w: 128, h: 24, depth: 0.9}}")
     dec.append(f"{{image: '{P('flower_stand_shadow')}', x: 1910, y: 425, w: 128, h: 24, depth: 0.9}}")
     dec.append(f"{{image: '{P('potted_plant_shadow')}', x: 14, y: 615, w: 92, h: 23, depth: 0.9}}")

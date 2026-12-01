@@ -292,7 +292,8 @@ function meetingRoom(id: 'meeting_a' | 'meeting_b' | 'meeting_c', name: string, 
   // 入口の接近点は壁の扉の前の床（横 18・1）。壁の中のマス（横 19・0）は歩けない（2026-11-29 建物全体の点検）
   const x = side === 'right' ? 18 : 1;
   return {
-    id, name, floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image, px: [1280, 720],
+    // 横長の画面の左右の続き（建物担当 v3、2026-12-01。中央 1280 は今の背景と同じ画素）
+    id, name, floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image, px: [1280, 720], side: { image: `${image}_wide`, margin: 200 },
     walk: [[1, 2, 18, 9]],
     block: [],
     doors: [D('to_hall', side, x, 5, 2, 'main_arena', hallDoor, 'open', 'ゲームホール')],
@@ -308,7 +309,7 @@ const MEETING_SRC: RoomSrc[] = [
   meetingRoom('meeting_c', '会議室 C', 'maps/1f/meeting_bc', 'left', 'to_meeting_c'),
   {
     // 受付室（ゲームホールの上の壁の先）。下の中央の入口。受付台の奥に受付係（world/reception.ts）。左に待機 3 枠、中央に受付位置、右から退出
-    id: 'reception', name: '受付室', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image: 'maps/1f/reception', px: [1280, 720],
+    id: 'reception', name: '受付室', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image: 'maps/1f/reception', px: [1280, 720], side: { image: 'maps/1f/reception_wide', margin: 200 },
     // 下の扉の枠は壁より上（y≈561）まで張り出している。接近点は枠の前の床（縦 8）、枠の前の縦 9 は歩けない（2026-11-29 建物全体の点検）
     walk: [[1, 2, 18, 9]],
     // 受付台の奥（コの字の内側、縦 4）は受付係の立つ所。家具の当たり判定を絵に合わせた後も、人は入れない（2026-11-30）
@@ -362,20 +363,22 @@ const ROOMS_SRC: RoomSrc[] = [
       {image: 'props/corridor2/nameplate_back', x: 1391, y: 69, w: 96, h: 24, depth: 330.5},
       {image: 'props/corridor2/nameplate_back', x: 1616, y: 69, w: 96, h: 24, depth: 330.5},
       {image: 'props/corridor2/nameplate_back', x: 1840, y: 69, w: 96, h: 24, depth: 330.5},
-      {image: 'props/corridor2/front_mat', x: 101, y: 650, w: 144, h: 43, depth: 0.95},
-      {image: 'props/corridor2/front_lintel', x: 97, y: 694, w: 152, h: 28, depth: 1100},
-      {image: 'props/corridor2/front_mat', x: 353, y: 650, w: 144, h: 43, depth: 0.95},
-      {image: 'props/corridor2/front_lintel', x: 349, y: 694, w: 152, h: 28, depth: 1100},
-      {image: 'props/corridor2/front_mat', x: 602, y: 650, w: 144, h: 43, depth: 0.95},
-      {image: 'props/corridor2/front_lintel', x: 598, y: 694, w: 152, h: 28, depth: 1100},
-      {image: 'props/corridor2/front_mat', x: 1301, y: 650, w: 144, h: 43, depth: 0.95},
-      {image: 'props/corridor2/front_lintel', x: 1297, y: 694, w: 152, h: 28, depth: 1100},
-      {image: 'props/corridor2/front_mat', x: 1550, y: 650, w: 144, h: 43, depth: 0.95},
-      {image: 'props/corridor2/front_lintel', x: 1546, y: 694, w: 152, h: 28, depth: 1100},
-      {image: 'props/corridor2/front_mat', x: 1802, y: 650, w: 144, h: 43, depth: 0.95},
-      {image: 'props/corridor2/front_lintel', x: 1798, y: 694, w: 152, h: 28, depth: 1100},
-      {image: 'props/corridor2/living_mat', x: 920, y: 640, w: 208, h: 54, depth: 0.95},
-      {image: 'props/corridor2/living_lintel', x: 912, y: 690, w: 224, h: 40, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 101, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 95, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 353, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 347, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 602, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 596, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 1301, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 1295, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 1550, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 1544, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/front_mat', x: 1802, y: 650, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_lintel', x: 1796, y: 694, w: 156, h: 30, depth: 1100},
+      {image: 'props/corridor2/living_mat', x: 919, y: 640, w: 210, h: 56, depth: 0.95},
+      {image: 'props/corridor2/living_lintel', x: 904, y: 694, w: 240, h: 40, depth: 1100},
+      // 奥の壁の真ん中の額絵（建物担当 個室廊下 v3、正面向き）。飾り台・時計より奥
+      {image: 'props/corridor2/art_center', x: 924, y: 75, w: 200, h: 130, depth: 299},
       {image: 'props/corridor2/flower_stand_shadow', x: 10, y: 425, w: 128, h: 24, depth: 0.9},
       {image: 'props/corridor2/flower_stand_shadow', x: 1910, y: 425, w: 128, h: 24, depth: 0.9},
       {image: 'props/corridor2/potted_plant_shadow', x: 14, y: 615, w: 92, h: 23, depth: 0.9},
