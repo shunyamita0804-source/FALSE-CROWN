@@ -9,6 +9,9 @@ describe('手前の壁の前景（リビング・ゲームホール）', () => {
   const cases = [
     { room: 'dining', image: 'props/living/front_wall_foreground', y: 943 },
     { room: 'main_arena', image: 'props/hall/front_wall_foreground', y: 896 },
+    // 2026-12-01：遊戯室・玄関側の手前の壁も、床を外した前景の絵（以前は床ごとの長方形の fore）
+    { room: 'game_room', image: 'props/gameroom/front_wall_foreground', y: 900 },
+    { room: 'entrance_side', image: 'props/entrance_side/front_wall_foreground', y: 880 },
   ];
   for (const c of cases) {
     it(`${c.room}: 前景は原寸・同じ原点で、人物（足元）と席より上に描く`, () => {
