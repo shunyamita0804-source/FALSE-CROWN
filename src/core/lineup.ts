@@ -32,13 +32,28 @@ export function drawDailyMains(state: GameState, days: number[] = CONFIG.schedul
   const L = state.lineup;
   if (!L) return;
   L.daily ??= {};
+  let changed = false;
   for (const day of days) {
     const cands = dailyCandidates(day);
     if (!cands.length || L.daily[String(day)]) continue;
     const pick = Rng.derive(state.seed, `daily:${day}`).pick(cands);
     L.main[dayIndex(day)] = pick;
     L.daily[String(day)] = [...cands];
+    changed = true;
   }
+  // メインが変わったら、監獄マッチを今のメインに合わせて引き直す（日程表のメインの系統で外れていた監獄版が候補に戻る。
+  // 例：DAY2 のメインがフラッグ・フラッシュ M02 でなくなったので、監獄版 Q02 も抽選に入る。本人 2026-12-01）
+  if (changed) redrawPrisons(state);
+}
+
+/** 監獄マッチの割り当てを、今のメインの並びに合わせて引き直す（同じ系統はメインと監獄で 1 回だけ） */
+export function redrawPrisons(state: GameState, prison: Pool = PRISON_POOL): void {
+  const L = state.lineup;
+  if (!L || prison.mode === 'fixed') return;
+  const pre = dayCounts().filter((d) => d.prison > 0);
+  const fam = new Set(L.main.map((id) => [...MAIN_POOL.pool, ...prison.pool].find((e) => e.id === id)?.family).filter((f): f is string => !!f));
+  const draw = drawPool(pre.map((d) => d.prison), prison.pool, Rng.derive(state.seed, 'lineup:prison'), fam);
+  L.prison = dayCounts().map((d) => (d.prison > 0 ? draw[pre.findIndex((x) => x.day === d.day)] : null));
 }
 
 export const MAIN_POOL = LINEUP.main as Pool;

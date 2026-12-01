@@ -72,7 +72,8 @@ async function testMatch(id: string): Promise<void> {
  * 【試遊】の監獄マッチ（2026-12-01 本人「監獄マッチの1日目を２つ、2日目を２つ」）。
  * DAY1・DAY2 の監獄棟は 4 人なので、4 人で遊べる候補から v11 の並びの順に 2 本ずつ（本番はこの候補を含む全体から抽選）
  */
-const PLAY_PRISON: Record<1 | 2, string[]> = { 1: ['p01', 'p02'], 2: ['p03', 'p04'] };
+// フラッグ・フラッシュの監獄版 Q02 も DAY2 に（本人 2026-12-01「監獄マッチにフラッシュフラッグも入れて」）
+const PLAY_PRISON: Record<1 | 2, string[]> = { 1: ['p01', 'p02'], 2: ['p03', 'p04', 'q02'] };
 
 /** 開発メニュー。戻り値：本編を開始する状態（null ならタイトルへ戻る） */
 export function devMenu(): Promise<GameState | null> {
