@@ -3731,6 +3731,684 @@
       "event": "timeout",
       "text": "時間は有限だ。続きは後にしよう。",
       "condition": {}
+    },
+    {
+      "id": "npc_13_marta.greeting.01",
+      "npcId": "npc_13_marta",
+      "event": "greeting",
+      "text": "おはよう。今日もよろしくね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.greeting.02",
+      "npcId": "npc_13_marta",
+      "event": "greeting",
+      "text": "おはよう。眠れた？ 顔色、ちゃんと見せて。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.alliance_offer.01",
+      "npcId": "npc_13_marta",
+      "event": "alliance_offer",
+      "text": "一人で戦うより、まとまった方が強い。私たちと組まない？",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.alliance_offer.02",
+      "npcId": "npc_13_marta",
+      "event": "alliance_offer",
+      "text": "約束を守る人だけで輪を作りたいの。あなたも入って。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.accept.01",
+      "npcId": "npc_13_marta",
+      "event": "accept",
+      "text": "いいよ。一緒にやろう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.accept.02",
+      "npcId": "npc_13_marta",
+      "event": "accept",
+      "text": "決まりね。今日からあなたも仲間だよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.reject_price.01",
+      "npcId": "npc_13_marta",
+      "event": "reject_price",
+      "text": "その額じゃ、仲間に説明がつかない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.reject_price.02",
+      "npcId": "npc_13_marta",
+      "event": "reject_price",
+      "text": "安く買いたたくのは、交渉じゃなくて搾取だよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.reject_principle.01",
+      "npcId": "npc_13_marta",
+      "event": "reject_principle",
+      "text": "仲間を売る話には乗らない。それだけは決めてるの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.reject_principle.02",
+      "npcId": "npc_13_marta",
+      "event": "reject_principle",
+      "text": "ごめん、それは受けられない。私の後ろには、ほかの人もいるから。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.counter.01",
+      "npcId": "npc_13_marta",
+      "event": "counter",
+      "text": "条件は悪くない。でも、守られなかった時どうするか、そこまで決めよう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.counter.02",
+      "npcId": "npc_13_marta",
+      "event": "counter",
+      "text": "払うのは半分を先に、残りは結果を見てから。それなら呑める。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.info_offer.01",
+      "npcId": "npc_13_marta",
+      "event": "info_offer",
+      "text": "みんなから聞いた話があるの。あなたにも知っておいてほしい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.info_offer.02",
+      "npcId": "npc_13_marta",
+      "event": "info_offer",
+      "text": "誰が約束を破ったか、私はちゃんと覚えてる。聞く？",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.trust_high.01",
+      "npcId": "npc_13_marta",
+      "event": "trust_high",
+      "text": "あなたは、仲間を置いていかない人だね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.trust_high.02",
+      "npcId": "npc_13_marta",
+      "event": "trust_high",
+      "text": "困ったら、真っ先に私に言って。必ず力になるから。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.trust_low.01",
+      "npcId": "npc_13_marta",
+      "event": "trust_low",
+      "text": "言葉より、まず一つ約束を守ってみせて。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.trust_low.02",
+      "npcId": "npc_13_marta",
+      "event": "trust_low",
+      "text": "口のうまい人は、たくさん見てきたからね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.betrayal_observed.01",
+      "npcId": "npc_13_marta",
+      "event": "betrayal_observed",
+      "text": "……私たちのために動いてきたのに。あなたは、そっちを選ぶんだ。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_13_marta.betrayal_observed.02",
+      "npcId": "npc_13_marta",
+      "event": "betrayal_observed",
+      "text": "約束を破ったこと、みんなにも伝えさせてもらうよ。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_13_marta.main_win.01",
+      "npcId": "npc_13_marta",
+      "event": "main_win",
+      "text": "ほらね。私たちが組めば、変えられるんだよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.main_win.02",
+      "npcId": "npc_13_marta",
+      "event": "main_win",
+      "text": "勝ったのは私だけじゃない。手を貸してくれた人の分だよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.main_low.01",
+      "npcId": "npc_13_marta",
+      "event": "main_low",
+      "text": "……ごめん。私が、みんなを引っぱりきれなかった。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.main_low.02",
+      "npcId": "npc_13_marta",
+      "event": "main_low",
+      "text": "負けた時ほど、まとまらないとね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.prison_before.01",
+      "npcId": "npc_13_marta",
+      "event": "prison_before",
+      "text": "監獄でも、ルールはルール。まずは全部聞いてから。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.prison_before.02",
+      "npcId": "npc_13_marta",
+      "event": "prison_before",
+      "text": "ここにも、声を上げられない人がいる。私は黙らないよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.prison_survive.01",
+      "npcId": "npc_13_marta",
+      "event": "prison_survive",
+      "text": "残った。……一緒に来た人の分まで、まだ戦える。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.prison_survive.02",
+      "npcId": "npc_13_marta",
+      "event": "prison_survive",
+      "text": "崖っぷちから戻るのは、慣れてるの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.eliminated.01",
+      "npcId": "npc_13_marta",
+      "event": "eliminated",
+      "text": "ここまで、か……。でも、あなたたちは一人にならないで。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.eliminated.02",
+      "npcId": "npc_13_marta",
+      "event": "eliminated",
+      "text": "私の代わりに、約束を守る人たちをまとめてあげて。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.secret.01",
+      "npcId": "npc_13_marta",
+      "event": "secret",
+      "text": "前に、主催者がお金を出してる会社と争議になったの。最後は和解を呑んだ。……その時、守りきれなかった人たちがいる。私がここに来たのは、その答えを探すためかもしれない。",
+      "condition": {
+        "secretUnlocked": true
+      }
+    },
+    {
+      "id": "npc_13_marta.npc_trade.01",
+      "npcId": "npc_13_marta",
+      "event": "npc_trade",
+      "text": "条件は紙に書くつもりで、はっきり決めよう。あとで泣く人が出ないように。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.investigate.01",
+      "npcId": "npc_13_marta",
+      "event": "investigate",
+      "text": "館の中、少し見て回ってくる。困ってる人がいないかも見ておきたいし。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.loan_request.01",
+      "npcId": "npc_13_marta",
+      "event": "loan_request",
+      "text": "悪いけど、少し貸してくれない？ 返す日は今ここで決めよう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.repay_refused.01",
+      "npcId": "npc_13_marta",
+      "event": "repay_refused",
+      "text": "約束の日、過ぎてるよ。事情があるなら、まず話して。",
+      "condition": {
+        "paymentOverdueObserved": true
+      }
+    },
+    {
+      "id": "npc_13_marta.gift_received.01",
+      "npcId": "npc_13_marta",
+      "event": "gift_received",
+      "text": "え、私に？ ……ありがとう。大事にいただくね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.promise_fulfilled.01",
+      "npcId": "npc_13_marta",
+      "event": "promise_fulfilled",
+      "text": "約束どおりだね。あなたのこと、みんなにも話しておく。",
+      "condition": {
+        "observedFulfillment": true
+      }
+    },
+    {
+      "id": "npc_13_marta.report_received.01",
+      "npcId": "npc_13_marta",
+      "event": "report_received",
+      "text": "その話、ほかに知ってる人は？ 一人の話だけじゃ動けないから。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.plan_request.01",
+      "npcId": "npc_13_marta",
+      "event": "plan_request",
+      "text": "誰が何をするか、一つずつ決めよう。役割があいまいだと、弱い人にしわ寄せがいく。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.success_payment.01",
+      "npcId": "npc_13_marta",
+      "event": "success_payment",
+      "text": "約束どおり、払うよ。こういうのは、きっちりしないとね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.day_end.01",
+      "npcId": "npc_13_marta",
+      "event": "day_end",
+      "text": "今日誰が何を約束したか、寝る前に書き出しておくの。昔からの癖でね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.final_before.01",
+      "npcId": "npc_13_marta",
+      "event": "final_before",
+      "text": "最後だね。どっちが勝っても、恨みは残さないでいこう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.subgame_invite.01",
+      "npcId": "npc_13_marta",
+      "event": "subgame_invite",
+      "text": "少し頭を休めない？ 軽く一勝負しよう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.hidden_invite.01",
+      "npcId": "npc_13_marta",
+      "event": "hidden_invite",
+      "text": "入っていい場所かどうか、先に確かめてから行こう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.info_uncertain.01",
+      "npcId": "npc_13_marta",
+      "event": "info_uncertain",
+      "text": "裏が取れるまでは、話半分にしておくね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.exit.01",
+      "npcId": "npc_13_marta",
+      "event": "exit",
+      "text": "じゃあ、またあとでね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_13_marta.timeout.01",
+      "npcId": "npc_13_marta",
+      "event": "timeout",
+      "text": "時間切れだね。決まらなかった話は、いったん持ち帰ろう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.greeting.01",
+      "npcId": "npc_14_nora",
+      "event": "greeting",
+      "text": "おはようございます。今日もよろしくお願いしますね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.greeting.02",
+      "npcId": "npc_14_nora",
+      "event": "greeting",
+      "text": "おはようございます。朝のニュース、ここでは私が読みましょうか？",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.alliance_offer.01",
+      "npcId": "npc_14_nora",
+      "event": "alliance_offer",
+      "text": "私、情報は集められます。あなたは動ける。組みませんか？",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.alliance_offer.02",
+      "npcId": "npc_14_nora",
+      "event": "alliance_offer",
+      "text": "まずは期間を決めて、お試しで組みませんか。合わなければ、きれいに解散で。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.accept.01",
+      "npcId": "npc_14_nora",
+      "event": "accept",
+      "text": "分かりました。その条件でお受けします。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.accept.02",
+      "npcId": "npc_14_nora",
+      "event": "accept",
+      "text": "決まりですね。……今の、ちゃんと記録しておきます。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.reject_price.01",
+      "npcId": "npc_14_nora",
+      "event": "reject_price",
+      "text": "その額だと、正直、割に合いません。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.reject_price.02",
+      "npcId": "npc_14_nora",
+      "event": "reject_price",
+      "text": "もう少し上げていただけたら、考えます。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.reject_principle.01",
+      "npcId": "npc_14_nora",
+      "event": "reject_principle",
+      "text": "ごめんなさい。先にお約束した方がいるので、裏切れません。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.reject_principle.02",
+      "npcId": "npc_14_nora",
+      "event": "reject_principle",
+      "text": "人をだます役は、お受けできません。私、うそはつかないことにしてるんです。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.counter.01",
+      "npcId": "npc_14_nora",
+      "event": "counter",
+      "text": "「成功」がどこまでか、先にはっきりさせましょう。あとで解釈が割れないように。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.counter.02",
+      "npcId": "npc_14_nora",
+      "event": "counter",
+      "text": "半分を先に、残りは結果が出てから。それなら、お受けします。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.info_offer.01",
+      "npcId": "npc_14_nora",
+      "event": "info_offer",
+      "text": "面白い話を聞いたんです。お伝えしましょうか？",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.info_offer.02",
+      "npcId": "npc_14_nora",
+      "event": "info_offer",
+      "text": "ここだけの話……と言っても、私が聞いた事実だけですよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.trust_high.01",
+      "npcId": "npc_14_nora",
+      "event": "trust_high",
+      "text": "あなたの話は、いつも裏が取れます。信頼してますよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.trust_high.02",
+      "npcId": "npc_14_nora",
+      "event": "trust_high",
+      "text": "ここだけの話、してもいいですか？",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.trust_low.01",
+      "npcId": "npc_14_nora",
+      "event": "trust_low",
+      "text": "前に聞いた話と、少し違いますね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.trust_low.02",
+      "npcId": "npc_14_nora",
+      "event": "trust_low",
+      "text": "言葉より、何をしたかで判断させてください。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.betrayal_observed.01",
+      "npcId": "npc_14_nora",
+      "event": "betrayal_observed",
+      "text": "……そういうことですか。あなたの言葉、もう信じません。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_14_nora.betrayal_observed.02",
+      "npcId": "npc_14_nora",
+      "event": "betrayal_observed",
+      "text": "約束を破ったこと、聞かれたら事実としてお伝えしますね。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_14_nora.main_win.01",
+      "npcId": "npc_14_nora",
+      "event": "main_win",
+      "text": "結果をお伝えします。……今日の一位は、私です。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.main_win.02",
+      "npcId": "npc_14_nora",
+      "event": "main_win",
+      "text": "やった。今日はいい一日になりそうです。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.main_low.01",
+      "npcId": "npc_14_nora",
+      "event": "main_low",
+      "text": "……悔しいです。でも、事実は事実として受け止めます。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.main_low.02",
+      "npcId": "npc_14_nora",
+      "event": "main_low",
+      "text": "今日の反省点、あとで原稿にまとめておきます。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.prison_before.01",
+      "npcId": "npc_14_nora",
+      "event": "prison_before",
+      "text": "監獄でも、ルールの読み合わせから。聞き漏らさないようにしないと。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.prison_before.02",
+      "npcId": "npc_14_nora",
+      "event": "prison_before",
+      "text": "生放送の一分前と同じ。……深呼吸、深呼吸。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.prison_survive.01",
+      "npcId": "npc_14_nora",
+      "event": "prison_survive",
+      "text": "残りました。……放送事故は、なんとか回避です。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.prison_survive.02",
+      "npcId": "npc_14_nora",
+      "event": "prison_survive",
+      "text": "まだ伝えたいことがあるので、降りるわけにはいきません。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.eliminated.01",
+      "npcId": "npc_14_nora",
+      "event": "eliminated",
+      "text": "ここで降板、ですね。最後まで見届けられないのは、少し残念です。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.eliminated.02",
+      "npcId": "npc_14_nora",
+      "event": "eliminated",
+      "text": "続きは、皆さんで伝えてください。……今まで、ありがとうございました。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.secret.01",
+      "npcId": "npc_14_nora",
+      "event": "secret",
+      "text": "前に、過去の大会で人が消えたっていう特集の原稿を受け取ったんです。本番で、私はそれを読みませんでした。……読まなかった理由を、ずっと誰にも言えずにいます。ここに来たのは、たぶん、その続きを自分の目で確かめたかったから。",
+      "condition": {
+        "secretUnlocked": true
+      }
+    },
+    {
+      "id": "npc_14_nora.npc_trade.01",
+      "npcId": "npc_14_nora",
+      "event": "npc_trade",
+      "text": "条件は、誰が聞いても同じ意味になる言葉で決めましょう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.investigate.01",
+      "npcId": "npc_14_nora",
+      "event": "investigate",
+      "text": "少し館の中を取材してきますね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.loan_request.01",
+      "npcId": "npc_14_nora",
+      "event": "loan_request",
+      "text": "少しお借りできませんか。返す日は、今ここで決めましょう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.repay_refused.01",
+      "npcId": "npc_14_nora",
+      "event": "repay_refused",
+      "text": "約束の日、過ぎてますよね。事情があるなら、先に聞かせてください。",
+      "condition": {
+        "paymentOverdueObserved": true
+      }
+    },
+    {
+      "id": "npc_14_nora.gift_received.01",
+      "npcId": "npc_14_nora",
+      "event": "gift_received",
+      "text": "えっ、いただいていいんですか？ ありがとうございます。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.promise_fulfilled.01",
+      "npcId": "npc_14_nora",
+      "event": "promise_fulfilled",
+      "text": "約束どおりですね。あなたのこと、信頼できる人ってお伝えしておきます。",
+      "condition": {
+        "observedFulfillment": true
+      }
+    },
+    {
+      "id": "npc_14_nora.report_received.01",
+      "npcId": "npc_14_nora",
+      "event": "report_received",
+      "text": "その話、出どころはどこですか？ 裏を取ってから動きます。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.plan_request.01",
+      "npcId": "npc_14_nora",
+      "event": "plan_request",
+      "text": "段取りを順番に確認させてください。誰が、いつ、何をするか。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.success_payment.01",
+      "npcId": "npc_14_nora",
+      "event": "success_payment",
+      "text": "条件どおりです。お約束の分、お支払いしますね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.day_end.01",
+      "npcId": "npc_14_nora",
+      "event": "day_end",
+      "text": "今日聞いたこと、寝る前に全部書き出しておきます。メモは裏切りませんから。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.final_before.01",
+      "npcId": "npc_14_nora",
+      "event": "final_before",
+      "text": "最後の中継ですね。……きれいに締めましょう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.subgame_invite.01",
+      "npcId": "npc_14_nora",
+      "event": "subgame_invite",
+      "text": "気分転換に、一勝負しませんか？ 負けた方が、今日のニュースを一本読むってことで。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.hidden_invite.01",
+      "npcId": "npc_14_nora",
+      "event": "hidden_invite",
+      "text": "入っていい場所か、先に確かめてから行きましょう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.info_uncertain.01",
+      "npcId": "npc_14_nora",
+      "event": "info_uncertain",
+      "text": "その話、まだ裏が取れてないので、ここでは「らしい」にしておきますね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.exit.01",
+      "npcId": "npc_14_nora",
+      "event": "exit",
+      "text": "では、またあとで。",
+      "condition": {}
+    },
+    {
+      "id": "npc_14_nora.timeout.01",
+      "npcId": "npc_14_nora",
+      "event": "timeout",
+      "text": "お時間です。決まらなかったお話は、いったん持ち帰りましょう。",
+      "condition": {}
     }
   ]
 }

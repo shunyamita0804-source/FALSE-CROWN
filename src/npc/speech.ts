@@ -1,8 +1,8 @@
 /**
  * NPC の口調の型（録音済みの声 voice.json を基準にした話し方）。
  * 会話の共通の返事（ui.json の「」の台詞）は、型ごとの言い回し `キー@型` を持てる。無い型は元の文。
- * - polite：です・ます（レオン、ココ、クロエ）
- * - casual：くだけた話し方（マイク、ダニー、エミリー）
+ * - polite：です・ます（レオン、ココ、クロエ、ノーラ）
+ * - casual：くだけた話し方（マイク、ダニー、エミリー、マルタ）
  * - stern：硬く短い男性の話し方（リチャード、ヴィクター、フェリックス）
  * - lady：〜わ・〜よ（ロザリー）
  * - elder：落ち着いた年長者の話し方（アルバート）
@@ -23,6 +23,8 @@ export const SPEECH_STYLE: Record<string, SpeechStyle> = {
   npc_10_kujo: 'stern',
   npc_11_kisaragi: 'lady',
   npc_12_kuze: 'elder',
+  npc_13_marta: 'casual',
+  npc_14_nora: 'polite',
 };
 
 /** 相手（主人公）の呼び方。台詞（dialogue.json）での使い方に合わせた */
@@ -38,6 +40,8 @@ export const YOU: Record<string, string> = {
   npc_10_kujo: 'お前',
   npc_11_kisaragi: 'あなた',
   npc_12_kuze: '君',
+  npc_13_marta: 'あなた',
+  npc_14_nora: 'あなた',
 };
 
 /** 話し手 npc の口調で文言を引く */

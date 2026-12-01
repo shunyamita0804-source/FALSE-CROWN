@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
 import { friendOf, respectOf } from '../src/core/friendship';
 import { LIFE, ITEMS, applyMishap, finishNight, nightRomance, fridgeOf, giveItem, lifeOf, lifeFriend, mishapPending, nightNeed, nightVerdict, personOf, sorryMishap, takeFromFridge, tasteOf } from '../src/core/life';
-import { NPC_IDS, NPC_BY_ID } from '../src/data/characters';
+import { NPC_IDS, NPC_BY_ID, POOL_IDS } from '../src/data/characters';
 import { canEnter } from '../src/world/access';
 import { homeOf, knockable, livingRoomOf } from '../src/world/rooms';
 import lifeJson from '../src/data/life.json';
@@ -22,7 +22,7 @@ function setFriend(s: GameState, npc: string, v: number) {
 describe('データ', () => {
   it('11 人全員に好物・差し入れの台詞・夜の第1話・断り方があり、品の ID は表にある', () => {
     const ids = new Set(ITEMS.map((i) => i.id));
-    for (const id of NPC_IDS) {
+    for (const id of POOL_IDS) {
       const p = personOf(id)!;
       expect(p, id).toBeTruthy();
       for (const x of [...p.love, ...p.like, ...p.dislike]) expect(ids.has(x), `${id}:${x}`).toBe(true);
@@ -36,11 +36,11 @@ describe('データ', () => {
 
   it('ハプニングの反応は全員分ある（女性 3 人＋男性 7 人、ほかはロザリー）', () => {
     const m = (lifeJson as { mishap: Record<string, unknown> }).mishap;
-    for (const id of NPC_IDS) expect(m[id], id).toBeTruthy();
+    for (const id of POOL_IDS) expect(m[id], id).toBeTruthy();
   });
 
   it('台詞の話し手は、その人・主人公・地の文だけ', () => {
-    for (const id of NPC_IDS) {
+    for (const id of POOL_IDS) {
       for (const st of personOf(id)!.night.stories) {
         for (const l of [...st.pre, ...st.post, ...(st.romance ?? []), ...st.options.flatMap((o) => o.lines)]) expect([id, 'hero', 'narrator']).toContain(l.s);
       }
@@ -232,7 +232,7 @@ describe('トイレ・シャワーのハプニング', () => {
 
 describe('夜の訪問の段階（本人の案 2026-11-30）', () => {
   it('全員に 50・70（10億円の使い道）・90（身の上の話）の話がある', () => {
-    for (const id of NPC_IDS) expect(personOf(id)!.night.stories.map((x) => x.min), id).toEqual([50, 70, 90]);
+    for (const id of POOL_IDS) expect(personOf(id)!.night.stories.map((x) => x.min), id).toEqual([50, 70, 90]);
   });
 
   it('友好度が届くまで次の段の話は出ない。届けば 1 夜に 1 話ずつ進む', () => {

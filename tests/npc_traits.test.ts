@@ -6,7 +6,7 @@ import { aliveIds } from '../src/core/state';
 import { Rng } from '../src/core/rng';
 import { rel } from '../src/core/state';
 import { abilityStep, luckStep, CORE_ABILITIES, coreTotal, MATCH_ABILITIES, NORMAL_LUCK, NORMAL_TOTAL, SHOWN_ABILITIES } from '../src/data/abilities';
-import { NPC_BY_ID, NPCS, PROFILES, type CharId, type NpcId } from '../src/data/characters';
+import { NPC_BY_ID, NPCS, PROFILES, type CharId, type NpcId, POOL_NPCS } from '../src/data/characters';
 import { MATCHES } from '../src/matches/registry';
 import { answerRole, followBonus, leadDesire, meetingPlace, reliance, takeCounter } from '../src/npc/group';
 import { evaluate } from '../src/npc/negotiation';
@@ -24,7 +24,7 @@ const AS: NpcId = 'npc_09_asahina';
 
 describe('能力の基準（本人の決定 2026-11-28）', () => {
   it('能力は 1〜10。出所は npc_profiles.json だけ（2026-12-01 から本人が編集画面で自由に調整する。合計 35・運 5 は目安で、もう縛らない）', () => {
-    for (const n of NPCS) {
+    for (const n of POOL_NPCS) {
       for (const k of [...CORE_ABILITIES, 'acting', 'luck'] as const) {
         expect(n.stats[k]).toBe(PROFILES[n.id].ability[k]);
         expect(n.stats[k]).toBeGreaterThanOrEqual(1);
@@ -36,7 +36,7 @@ describe('能力の基準（本人の決定 2026-11-28）', () => {
 
   it('集団行動の 4 項目がある。調整役・支配と主導・自立と忠実の方向', () => {
     const p = (id: NpcId) => NPC_BY_ID[id].personality;
-    for (const n of NPCS) for (const k of ['dominance', 'independence', 'initiative', 'followership'] as const) expect(n.personality[k]).toBeGreaterThanOrEqual(0);
+    for (const n of POOL_NPCS) for (const k of ['dominance', 'independence', 'initiative', 'followership'] as const) expect(n.personality[k]).toBeGreaterThanOrEqual(0);
     expect(p(KU).initiative).toBeGreaterThanOrEqual(80);
     expect(p(KU).dominance).toBeLessThan(60);
     expect(p(MI).dominance).toBeGreaterThanOrEqual(90);

@@ -214,6 +214,8 @@ export interface MatchSlot {
 export interface GameState {
   version: number;
   seed: number;
+  /** 今回の参加者（主人公以外の 11 人。ゲームを始めた時に候補から抽選。古いセーブには無い） */
+  cast?: import('../data/characters').NpcId[];
   rng: RngState;
   difficulty: Difficulty;
   hero: { gender: 'm' | 'f'; name: string };

@@ -1,4 +1,4 @@
-import { ALL_IDS, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
+import { ALL_IDS, DEFAULT_CAST, NPC_BY_ID, drawCast, setCast, slotRoomOf, type CharId, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { CONFIG, type Difficulty } from '../data/config';
 import { drawLineup } from './lineup';
@@ -14,7 +14,7 @@ export function defaultRelation(): Relation {
 }
 
 function makeActor(id: CharId): Actor {
-  const room = `bedroom_${id}`;
+  const room = slotRoomOf(id);
   return {
     id,
     alive: true,
@@ -34,8 +34,13 @@ function makeActor(id: CharId): Actor {
   };
 }
 
-export function newGame(opts: { gender: 'm' | 'f'; name: string; seed?: number; difficulty?: Difficulty }): GameState {
+/**
+ * 新しいゲーム。castMode 'random' なら候補から参加者を抽選する（本番の「はじめから」）。
+ * 指定がなければ決まった顔ぶれ（DEFAULT_CAST。テスト・開発者メニュー）。cast で直接指定もできる。
+ */
+export function newGame(opts: { gender: 'm' | 'f'; name: string; seed?: number; difficulty?: Difficulty; cast?: readonly string[]; castMode?: 'random' | 'default' }): GameState {
   const seed = opts.seed ?? (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
+  const cast = setCast(opts.cast ?? (opts.castMode === 'random' ? drawCast(seed) : DEFAULT_CAST));
   const rng = Rng.derive(seed, 'init');
   const actors = Object.fromEntries(ALL_IDS.map((id) => [id, makeActor(id)])) as Record<CharId, Actor>;
   // 初期関係：全員同じ基準値。プレイヤー専用の補正はしない
@@ -54,6 +59,7 @@ export function newGame(opts: { gender: 'm' | 'f'; name: string; seed?: number; 
   const state: GameState = {
     version: SAVE_VERSION,
     seed,
+    cast,
     rng: { s: Rng.derive(seed, 'main').state.s },
     difficulty: opts.difficulty ?? 'normal',
     hero: { gender: opts.gender, name: opts.name },
@@ -80,6 +86,12 @@ export function newGame(opts: { gender: 'm' | 'f'; name: string; seed?: number; 
   };
   initFriendship(state);
   return state;
+}
+
+/** そのゲームの参加者を、いまの顔ぶれにする（続きから・読み込みの時）。古いセーブは actors にいる人から作る */
+export function adoptCast(state: GameState): void {
+  state.cast ??= Object.keys(state.actors).filter((id) => id !== 'hero' && id in NPC_BY_ID) as NpcId[];
+  setCast(state.cast);
 }
 
 export function rngOf(state: GameState): Rng {

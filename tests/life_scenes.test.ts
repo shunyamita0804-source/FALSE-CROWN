@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
 import { friendOf } from '../src/core/friendship';
-import { NPC_IDS, NPC_BY_ID, type NpcId } from '../src/data/characters';
+import { NPC_IDS, NPC_BY_ID, type NpcId, POOL_IDS } from '../src/data/characters';
 import {
   PAIR_SCENES, RANDOM_SCENES, SCENES, castLines, finishPair, pendingPairs, randomPairs, sceneTime, solveTrouble, todaysPair, todaysTrouble,
   troubleHelpers, troubleOf, troubledNpc,
@@ -15,7 +15,7 @@ const home = (n: NpcId) => `room_${n}`;
 
 describe('データ', () => {
   it('11 人全員に困りごとがあり、正解はちょうど 1 つ。場所は生活棟の部屋か個室', () => {
-    for (const id of NPC_IDS) {
+    for (const id of POOL_IDS) {
       const t = troubleOf(id)!;
       expect(t, id).toBeTruthy();
       expect(t.options.filter((o) => o.ok).length, id).toBe(1);

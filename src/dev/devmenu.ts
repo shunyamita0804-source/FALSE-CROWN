@@ -30,8 +30,15 @@ import { alertDialog, button, choose, clear, closeLayer, h, openLayer, panel, to
 import { playMatch } from '../ui/matchui';
 import { rankingScreen, rulesScreen } from '../ui/screens';
 
+/** 開発者メニューの顔ぶれ。localStorage の fc_dev_cast に内部ID をカンマ区切りで入れるとその顔ぶれ、random なら抽選。無ければ決まった顔ぶれ */
+function devCast(): { cast?: string[]; castMode?: 'random' } {
+  const v = (() => { try { return localStorage.getItem('fc_dev_cast'); } catch { return null; } })();
+  if (!v) return {};
+  return v === 'random' ? { castMode: 'random' } : { cast: v.split(',').map((x) => x.trim()).filter(Boolean) };
+}
+
 function fresh(): GameState {
-  const s = newGame({ gender: 'm', name: DEFAULT_HERO_NAMES.m, difficulty: G.meta.settings.difficulty });
+  const s = newGame({ gender: 'm', name: DEFAULT_HERO_NAMES.m, difficulty: G.meta.settings.difficulty, ...devCast() });
   setHeroGender('m');
   // 途中から始める検証では、DAY 1 の自己紹介は済んだことにする（自己紹介は専用のボタンから）
   s.flags.introDone = true;
