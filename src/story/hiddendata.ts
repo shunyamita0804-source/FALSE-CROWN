@@ -6,6 +6,7 @@
  */
 
 import { fillNames, inCast, onCastChange } from '../data/characters';
+import { localizeProps } from '../i18n/data';
 
 // ---- H01 賢者の金庫 ----
 export const H01_ANSWER = '642135';
@@ -17,6 +18,7 @@ export const H01_CLUES: { text: string; ok: (d: number[]) => boolean }[] = [
   { text: '5 桁目は、4 桁目より 2 大きい。', ok: (d) => d[4] === d[3] + 2 },
   { text: '6 桁目は、5 桁目より 2 大きい。', ok: (d) => d[5] === d[4] + 2 },
 ];
+for (const c of H01_CLUES) localizeProps(c, ['text']);
 
 // ---- H03 鏡の迷宮 ----
 export interface MirrorStage { boards: [string[], string[]]; start: [[number, number], [number, number]]; goal: [[number, number], [number, number]]; maxMoves: number }

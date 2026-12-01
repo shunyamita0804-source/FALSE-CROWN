@@ -6,7 +6,7 @@
 const fs = require('fs');
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
-const URL = 'http://localhost:4173/FALSE-CROWN/';
+const URL = process.env.AUDIT_URL || 'http://localhost:4173/FALSE-CROWN/';
 const STEPS = Number(process.env.STEPS || 8);
 const scan = () => {
   const JP = /[぀-ヿ一-鿿]/; const out = new Set();

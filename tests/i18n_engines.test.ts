@@ -21,7 +21,7 @@ describe('競技の名前とルールの英語', () => {
   });
   it('英語の時：監獄マッチ・遊戯室の遊び・共通決定戦の名前、説明、ルールに日本語が残らない', () => {
     setLang('en');
-    const ids = Object.keys(MATCHES).filter((id) => /^(p\d\d|q\d\d|s\d\d)$/.test(id));
+    const ids = Object.keys(MATCHES).filter((id) => /^(p\d\d|q\d\d|s\d\d|h0[12])$/.test(id));
     expect(ids.length).toBeGreaterThan(18);
     for (const e of [...ids.map((id) => MATCHES[id]), TIEBREAK]) {
       expect(e.name, e.id).not.toMatch(JP);

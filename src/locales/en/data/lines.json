@@ -3684,6 +3684,25 @@
 "こちらは女性用だ。": "This one is for women.",
 "今日の割り当ては生活棟だ。監獄棟へは下りられない。": "Today you are assigned to the living wing. You cannot go down to the prison wing.",
 "今日の割り当ては監獄棟だ。鉄扉の外へは出られない。": "Today you are assigned to the prison wing. You cannot go out past the iron door.",
-"今は入れない。": "You cannot enter right now."
+"今は入れない。": "You cannot enter right now.",
+"6 つの条件から、金庫の 6 桁の数を割り出す。": "Work out the vault's 6-digit number from six conditions.",
+"金庫を開ける 6 桁の数を、6 つの条件から割り出します。": "Work out the 6-digit number that opens the vault from six conditions.",
+"数字は 1 から 6 を 1 回ずつ使います。": "The digits 1 to 6 are each used once.",
+"入力は 5 回まで。制限時間は 3 分です。全部の桁が合えば開きます。": "You get up to 5 tries and 3 minutes. The vault opens when every digit is right.",
+"違っていた時、どの桁が違うかは分かりません。条件を読み直してください。": "When a try is wrong, you are not told which digits are off. Reread the conditions.",
+"時間切れ、または 5 回とも違った時は失敗です。時間をおいて、もう一度挑めます。": "Running out of time, or missing all 5 tries, is a failure. You can try again later.",
+"1 から 6 を 1 回ずつ使う。": "Use each of 1 to 6 once.",
+"2 桁目は、3 桁目の 2 倍。": "The 2nd digit is twice the 3rd.",
+"1 桁目は、2 桁目より 2 大きい。": "The 1st digit is 2 more than the 2nd.",
+"4 桁目は 1。": "The 4th digit is 1.",
+"5 桁目は、4 桁目より 2 大きい。": "The 5th digit is 2 more than the 4th.",
+"6 桁目は、5 桁目より 2 大きい。": "The 6th digit is 2 more than the 5th.",
+"仮面のディーラーと、1 から 5 のカードで勝負する。目標の数に近いカードを同時に出す。": "Face the masked dealer with cards 1 to 5. Both play a card at once, aiming closest to the target.",
+"始める前に、賭けるピース（1 から 3）を決めます。ディーラーも同じ数を出します。": "Before starting, decide how many pieces to stake (1 to 3). The dealer stakes the same.",
+"2 人とも、1 から 5 のカードを 1 枚ずつ持ちます。全 5 ラウンドです。": "Both players hold one each of cards 1 to 5. There are 5 rounds.",
+"ラウンドごとに目標の数が公開されます。目標は 1 から 5 が 1 回ずつで、順番はくじです。": "A target number is revealed each round. Targets are 1 to 5, once each, in random order.",
+"2 人が同時にカードを 1 枚出し、目標との差が小さい方が 1 勝。差が同じ時は 0.5 勝ずつです。": "Both play one card at once; the card closer to the target wins the round. If equally close, each gets half a win.",
+"勝ち数の多い方が、賭けたピースを全部受け取ります。同じ勝ち数なら、賭けたピースは戻ります。": "Whoever has more wins takes all the staked pieces. With equal wins, the stakes are returned.",
+"時間切れの場合：手札の一番小さいカードが出ます。": "On a timeout: the smallest card in your hand is played."
 }
 }
