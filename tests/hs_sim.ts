@@ -39,6 +39,11 @@ export const guardPolicies: Record<string, Policy> = {
     const post = posts[guardIdx(s, g) % posts.length];
     return s.pos[g] !== post ? { k: 'move', to: step(s.pos[g], post, 'guard') } : bestTarget(s, g);
   },
+  read: (s, g) => {
+    const post = readSlots(s)[g] ?? s.pos[g];
+    if (s.pos[g] !== post) return { k: 'move', to: step(s.pos[g], post, 'guard') };
+    return bestTarget(s, g);
+  },
   // 巡回：2 手ごとに隣の区域へ
   patrol: (s, g) => {
     const route: Zone[] = ['W', 'VW', 'C', 'VC', 'VE', 'E'];
@@ -47,6 +52,34 @@ export const guardPolicies: Record<string, Policy> = {
     return { k: 'move', to: step(s.pos[g], route[i < 0 ? 0 : i], 'guard') };
   },
 };
+/** 読み：侵入者の集まり具合に合わせて、警備を金庫へ割り振る（試し） */
+export function readSlots(s: HsState): Record<string, Zone> {
+  const guards = s.players.filter((g) => s.side[g] === 'guard' && s.detained[g] === 0).sort();
+  const intr = s.players.filter((q) => s.side[q] === 'intruder' && s.detained[q] === 0);
+  const V: Zone[] = ['VW', 'VC', 'VE'];
+  const COR: Record<string, Zone> = { VW: 'W', VE: 'E', VC: 'C' };
+  const pres: { z: Zone; p: number }[] = [];
+  for (const z of V) {
+    const p = s.loot.some((l) => l.home === z && l.at === 'vault') ? intr.filter((q) => !s.carry[q] && dist(s.pos[q], z) <= 2).length : 0;
+    const hot = s.vault[z as 'VW'].open || s.vault[z as 'VW'].work > 0;
+    const k = hot ? 0.5 : 0;
+    pres.push({ z, p: p * (1 - k) }); if (k) pres.push({ z: COR[z], p: p * k });
+  }
+  for (const q of intr) if (s.carry[q]) { const nx = ADJ[s.pos[q]].filter((n) => exitDist(n) < exitDist(s.pos[q]) && !isExit(n))[0]; if (nx) pres.push({ z: nx, p: 2 }); }
+  const tot = pres.reduce((a, x) => a + x.p, 0);
+  const slots: Zone[] = [];
+  if (!tot) slots.push('VW', 'VE', 'VC', 'C');
+  else {
+    const want = pres.map((x) => ({ z: x.z, n: (x.p / tot) * guards.length })).filter((w) => w.n > 0);
+    for (const w of want) for (let i = 0; i < Math.floor(w.n); i++) slots.push(w.z);
+    want.sort((a, b) => (b.n % 1) - (a.n % 1));
+    for (const w of want) if (slots.length < guards.length && w.n > 0) slots.push(w.z);
+    while (slots.length < guards.length) slots.push('C');
+  }
+  const free = [...guards]; const got: Record<string, Zone> = {};
+  for (const z of slots.slice(0, guards.length)) { free.sort((a, b) => dist(s.pos[a], z) - dist(s.pos[b], z) || (a < b ? -1 : 1)); got[free.shift() as string] = z; }
+  return got;
+}
 export const intruderPolicies: Record<string, Policy> = {
   // 全員で同じ金庫へ（西金庫）、取ったら最短で西搬出口へ
   rush: (s, p) => {

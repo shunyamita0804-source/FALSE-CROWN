@@ -113,7 +113,10 @@ describe('クラウン・ハイスト：12 人（DAY1）', () => {
     expect(cc.intruderWin).toBeGreaterThan(0.3);
     expect(cc.intruderWin).toBeLessThan(0.65);
     expect(Math.abs(cc.avgRankGuard - cc.avgRankIntruder)).toBeLessThan(1.5);
-    for (const [k, v] of Object.entries(t)) if (k.startsWith('guard:CPU')) expect(v.avgRankGuard, k).toBeLessThan(9);
+    for (const [k, v] of Object.entries(t)) if (k.startsWith('guard:CPU')) expect(v.avgRankGuard, k).toBeLessThan(8);
+    // 侵入側が決め打ちの作戦（左右に分かれる・全員で一か所）を取っても、CPU の警備は侵入の集まり方を読んで持ち場を変える
+    expect(t['guard:CPU × intruder:split'].intruderWin).toBeLessThan(0.75);
+    expect(t['guard:CPU × intruder:rush'].intruderWin).toBeLessThan(0.8);
   }, 300_000);
 });
 

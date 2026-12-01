@@ -42,7 +42,7 @@
       "guardStart": ["C", "VW", "VE", "VC"],
       "intruderStart": { "XW": 4, "XE": 4 },
       "intruderWin": 5,
-      "points": { "intruderTeamPerDelivered": 2, "deliver": 2, "capture": 2 }
+      "points": { "intruderTeamPerDelivered": 2, "deliver": 2, "capture": 1 }
     }
   }
 }

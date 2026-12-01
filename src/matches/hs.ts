@@ -502,7 +502,7 @@ export function breakdown(s: Pick<HsState, 'players' | 'side' | 'loot' | 'ach' |
 
 const W_CARRY = 3;
 /** 警備の CPU の調整値（試算で決める。tests/hs_sim.ts） */
-export const HS_AI = { massShare: 0, ambush: 0.25, fear: 1, vaultPost: 1 };
+export const HS_AI = { massShare: 0, ambush: 0.25, fear: 1, vaultPost: 1, plan: 2, planCorr: 0.5, planCarry: 8 };
 
 /** 侵入者 me が、行動 a の後にいる区域 z で捕まる見込み（その区域に今いる、動ける警備だけが捜索できる） */
 function danger(v: HsView, me: CharId, z: Zone, a: HsAct): number {
@@ -663,8 +663,16 @@ function utilities(v: HsView, ctx: AiCtx): { a: HsAct; u: number }[] {
       // 侵入者が多く集まる金庫には、警備が 2 人で張ってもよい（二手に分かれた侵入に、片方へ 2 人で備える）
       return HS_AI.vaultPost * (rem / 3) * (0.25 + near * 0.12) * (left > 2 ? 1 : 0.4) * (0.6 + skill(ctx.stats.strategy) * 0.6) / (1 + others * 1.5 / (1 + Math.max(0, near - 2) * HS_AI.massShare));
     };
+    // 警備の持ち場の読み：侵入者がどの金庫へ集まっているか（公開の位置）から、警備全員で同じ割り振りを考える。
+    // 集まりの大きい金庫から順に「金庫に 1 人」、大勢なら「その帰り道（通路）にも 1 人」。左右に分かれた侵入にも二手で備える
+    const mySlot = HS_AI.plan > 0 ? guardSlot(v, me) : null;
     for (const a of acts) {
       let u = a.k === 'move' ? post(a.to) : post(here);
+      if (mySlot) {
+        const end = a.k === 'move' ? a.to : here;
+        const k = HS_AI.plan * (0.5 + skill(ctx.stats.strategy) * 0.5);
+        if (end === mySlot) u += k; else if (dist(end, mySlot) < dist(here, mySlot)) u += k * 0.6;
+      }
       if (a.k === 'search') {
         u += presence(a.target, here) * valOf(a.target) * repeatK;
         const idx = searchVals.findIndex((x) => x.q === a.target);
@@ -693,6 +701,45 @@ function utilities(v: HsView, ctx: AiCtx): { a: HsAct; u: number }[] {
     for (const x of out) if (honors(v, me, o, x.a)) x.u += h;
   }
   return out;
+}
+
+/** 警備の持ち場の割り振り（公開の情報と自分に見えた運搬だけから、警備全員がほぼ同じ答えを出す）。
+ * 侵入者が集まる金庫ほど多くの警備を回す（左右に分かれれば二手に、一か所に集まれば全員で）。開きかけ・開いた金庫は、
+ * 割り当ての半分をその帰り道（西金庫→西通路、東金庫→東通路、中央金庫→中央）へ回し、運んでいそうな人の次の区域にも回す */
+export function guardSlot(v: HsView, me: CharId): Zone | null {
+  const guards = v.players.filter((g) => v.side[g] === 'guard' && canAct(v, g)).sort();
+  if (!guards.includes(me)) return null;
+  const intr = v.players.filter((q) => v.side[q] === 'intruder' && canAct(v, q));
+  const carries = (q: CharId) => !!v.carry[q] || !!v.suspect?.[q];
+  const corridor: Record<Vault, Zone> = { VW: 'W', VE: 'E', VC: 'C' } as Record<Vault, Zone>;
+  const pres: { z: Zone; p: number }[] = [];
+  for (const z of VAULTS) {
+    const p = v.loot.some((l) => l.home === z && l.at === 'vault') ? intr.filter((q) => !carries(q) && dist(v.pos[q], z) <= 2).length : 0;
+    const k = v.vault[z].open || v.vault[z].work > 0 ? HS_AI.planCorr : 0;
+    if (p) { pres.push({ z, p: p * (1 - k) }); if (k) pres.push({ z: corridor[z], p: p * k }); }
+  }
+  for (const q of intr) if (carries(q)) {
+    const nx = ADJ[v.pos[q]].find((n) => exitDist(n) < exitDist(v.pos[q]) && !isExit(n));
+    if (nx) pres.push({ z: nx, p: HS_AI.planCarry });
+  }
+  const tot = pres.reduce((x, y) => x + y.p, 0);
+  const slots: Zone[] = [];
+  if (!tot) slots.push('VW', 'VE', 'VC', 'C');
+  else {
+    const want = pres.filter((w) => w.p > 0).map((w) => ({ z: w.z, n: (w.p / tot) * guards.length }));
+    for (const w of want) for (let i = 0; i < Math.floor(w.n); i++) slots.push(w.z);
+    want.sort((x, y) => (y.n % 1) - (x.n % 1) || (x.z < y.z ? -1 : 1));
+    for (const w of want) if (slots.length < guards.length) slots.push(w.z);
+    while (slots.length < guards.length) slots.push('C');
+  }
+  // 近い順に割り振る（決まった順で、同時に考えても重ならない）
+  const free = [...guards];
+  const got: Record<string, Zone> = {};
+  for (const z of slots.slice(0, guards.length)) {
+    free.sort((x, y) => dist(v.pos[x], z) - dist(v.pos[y], z) || (x < y ? -1 : 1));
+    got[free.shift() as string] = z;
+  }
+  return got[me] ?? null;
 }
 
 function chooseAct(v: HsView, ctx: AiCtx, noisy = true): HsAct {
