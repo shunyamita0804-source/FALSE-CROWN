@@ -160,6 +160,11 @@ export function hiddenRects(roomId: string): [number, number, number, number][] 
  * 主人公の部屋（bedroom_hero）は男女で別の私物（hero_m・hero_f）。性別は ui/art.ts の setHeroGender から届く。
  */
 const BELONGINGS = (belongingsTable as unknown as { owners: Record<string, { props: FurnitureProp[]; colliders: Collider[] }> }).owners;
+/**
+ * 家具の絵の差し替え（小物を外した机など）。when で始まる私物（机の上の物 desk_）がある部屋だけ差し替える。
+ * 私物のまだ無い部屋は、今の机（ランプ・花などが焼き込まれた絵）のまま
+ */
+const REPLACE = ((belongingsTable as unknown as { replace?: Record<string, { img: string; fg?: string; when: string }> }).replace) ?? {};
 let bedroomHero: 'm' | 'f' = 'm';
 export function setBedroomHero(g: 'm' | 'f'): void {
   if (g === bedroomHero) return;
@@ -176,7 +181,12 @@ export const furnitureOf = (roomId: string): RoomFurniture | undefined => {
   if (!base || !own) return base;
   const c = withBelongings.get(roomId);
   if (c && c.v === version && c.f.bg === base.bg) return c.f;
-  const f: RoomFurniture = { ...base, props: [...base.props, ...own.props], colliders: [...base.colliders, ...own.colliders] };
+  const props = base.props.map((p) => {
+    const r = REPLACE[p.id];
+    if (!r || !own.props.some((q) => q.id.startsWith(r.when))) return p;
+    return { ...p, img: r.img, fg: p.fg && r.fg ? { ...p.fg, img: r.fg } : p.fg };
+  });
+  const f: RoomFurniture = { ...base, props: [...props, ...own.props], colliders: [...base.colliders, ...own.colliders] };
   withBelongings.set(roomId, { v: version, f });
   return f;
 };

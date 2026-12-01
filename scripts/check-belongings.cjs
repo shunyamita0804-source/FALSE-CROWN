@@ -45,7 +45,23 @@ const B = require('../src/data/belongings.json').owners;
     const mine = B[owner].props.map((p) => p.img);
     check(`${owner}：自分の私物だけが置かれる`, mine.every((k) => shown.includes(`asset:${k}`)) && all.filter((k) => !mine.includes(k)).every((k) => !shown.includes(`asset:${k}`)), mine.join(','));
     check(`${owner}：入口から 6 席へ歩ける`, r.reach.length === 6 && r.reach.every(Boolean), JSON.stringify(r.reach));
+    // 机の上の物がある部屋だけ、小物を外した机に替わる
+    const hasDesk = B[owner].props.some((p) => p.id.startsWith('desk_'));
+    const bare = shown.some((k) => k.includes('bedroom_desk_bare'));
+    const oldDesk = shown.some((k) => k.endsWith('redesign/bedroom_desk_rear'));
+    check(`${owner}：机は${hasDesk ? '小物を外した机' : '今の机'}`, hasDesk ? bare && !oldDesk : oldDesk && !bare);
     if (out) await page.screenshot({ path: `${out}/${owner}.png` });
+    if (owner === 'hero_m' && out) {
+      // 机の椅子と長椅子に座った人と、私物の前後の重なり（ユリウスを机、クロエを長椅子、主人公は机の向こう）
+      await page.evaluate(() => {
+        const { G, sim } = window.__fc; const s = G.state;
+        for (const [id, seat] of [['npc_02_kanzaki', 'BR_DESK'], ['npc_05_shiraishi', 'BR_BENCH']]) { sim.placeIn(s, id, 'bedroom_hero'); sim.seatActor(s, id, 'bedroom_hero', seat); }
+        s.actors.hero.pos = { room: 'bedroom_hero', x: 17, y: 4, dir: 'down' };
+      });
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: `${out}/hero_m_seated.png` });
+      await page.evaluate(() => { const { G, sim } = window.__fc; const s = G.state; sim.standAll(s, 'bedroom_hero'); for (const id of ['npc_02_kanzaki', 'npc_05_shiraishi']) sim.placeIn(s, id, 'living_hallway'); });
+    }
   }
   check('エラーなし', errs.length === 0, errs.join(' / '));
   await browser.close();
