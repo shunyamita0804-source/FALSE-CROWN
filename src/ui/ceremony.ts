@@ -66,7 +66,7 @@ function stages(): Stage[] {
         box('out', icon('eliminated'), h('b', null, t('cer.out1')))),
       lines: [
         { who: 'host', text: t('cer.h3'), voice: 'cer_h3' },
-        // ヴィクターの合いの手（cer.r3a）は声の録り直しを保留中のため出さない（2026-11-30 本人）
+        { who: 'npc_08_dojima', text: t('cer.r3a') },
         { who: 'host', text: t('cer.h3b'), voice: 'cer_h3b' },
       ],
     },
@@ -79,6 +79,8 @@ function stages(): Stage[] {
         { who: 'host', text: t('cer.h4', { living: d1.players - d1.prison, prison: d1.prison }), voice: 'cer_h4' },
         { who: 'npc_03_kurose', text: t('cer.r4a') },
         { who: 'host', text: t('cer.h4b'), voice: 'cer_h4b' },
+        // レオンの合いの手（2026-12-01 本人の録音。ユリウスと入れ替えた時に台本から抜けていた）
+        { who: 'npc_02_kanzaki', text: t('cer.r4b') },
       ],
     },
     {
