@@ -1,0 +1,16 @@
+{
+  "note": "クラウン・アウトブレイク（DAY2 メインマッチ候補の試作）。本人が選んだ簡略版（2026-12-01）：6 ラウンド・相談 90 秒、感染源は開始時の感染者だけ、自力除染なし、支援の上限は 1 ラウンド +2 だけ、会話は 4 つの見出し、端末を見せるのは今の状態の 1 ページ、区画は町の 4 施設。数値はすべて試作値（調整完了ではない）。docs/outbreak_proto.md",
+  "status": "prototype_not_final",
+  "players": [8, 9, 10, 11, 12],
+  "rounds": 6,
+  "consultSec": 90,
+  "roles": { "carrier": 2, "healer": 1 },
+  "areas": ["park", "cinema", "market", "station"],
+  "pts": { "solo": 4, "shared": 3, "safe": 2, "support": 1, "supportRoundCap": 2, "treat": 2, "carrierBonus": 2 },
+  "desk": { "alarm": 1, "guard": 2, "npcKeep": 1 },
+  "npc": {
+    "futureCost": 0.9,
+    "lieBase": 0.25,
+    "showBase": 0.45
+  }
+}

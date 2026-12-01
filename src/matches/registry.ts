@@ -39,6 +39,7 @@ import { MK } from './mk';
 import { ASM_ENGINE } from './asm';
 import { CG } from './cg';
 import { HS } from './hs';
+import { OB } from './ob';
 
 /** 実装済みの競技。未実装の競技は IMPLEMENTED に含めない（完成扱いしない）。 */
 export const MATCHES: Record<string, MatchEngine> = {
@@ -86,6 +87,7 @@ export const MATCHES: Record<string, MatchEngine> = {
   cg: CG,
   // DAY2 メインマッチ候補の試作（docs/heist_proto.md）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
   hs: HS,
+  ob: OB,
 };
 
 export interface CatalogEntry {

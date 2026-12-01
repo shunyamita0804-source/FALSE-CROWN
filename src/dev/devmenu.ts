@@ -122,6 +122,18 @@ export function devMenu(): Promise<GameState | null> {
       if (!(await autoAdvance(s, 2, 'rules', { free: true }))) { await alertDialog('開始できません', 'DAY2 まで進められませんでした。もう一度試してください。'); return; }
       done(s);
     };
+    /**
+     * クラウン・アウトブレイク（DAY2 メインマッチ候補の試作・簡略版。docs/outbreak_proto.md）。その大会の DAY2 のメインだけを差し替える（本番の日程・抽選は変えない）。
+     * DAY1 は自動対戦で済ませ、DAY2 のルール説明から始める。主人公の開始役職は検証用に指定できる（ふだんは乱数）
+     */
+    const outbreakAt = async (role: 'normal' | 'carrier' | 'healer' | null) => {
+      const s = useNewDay1(fresh());
+      if (s.lineup) s.lineup.main[1] = 'ob';
+      if (role) s.flags.obHeroRole = role;
+      s.phase = 'morning';
+      if (!(await autoAdvance(s, 2, 'rules', { free: true }))) { await alertDialog('開始できません', 'DAY2 まで進められませんでした。もう一度試してください。'); return; }
+      done(s);
+    };
     /** クラウン・ハイストを練習卓で（会場なし・記録なし。優先順位は仮に乱数） */
     const heistPractice = async (side: 'guard' | 'intruder') => {
       const s = fresh();
@@ -292,6 +304,9 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・ハイスト（DAY2 メインの試作・3 対 8。その大会の DAY2 だけ差し替え、ルール説明から）'),
             b('警備で', () => void heistAt('guard')), b('侵入で', () => void heistAt('intruder')), b('陣営は乱数', () => void heistAt(null)),
             b('練習卓：警備（会場なし・記録なし）', () => void heistPractice('guard')), b('練習卓：侵入（会場なし・記録なし）', () => void heistPractice('intruder'))),
+          row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・アウトブレイク（DAY2 メインの試作・簡略版・11 人個人戦。その大会の DAY2 だけ差し替え、ルール説明から）'),
+            b('役職は乱数', () => void outbreakAt(null)), b('通常で', () => void outbreakAt('normal')), b('感染者で', () => void outbreakAt('carrier')), b('治療者で', () => void outbreakAt('healer')),
+            b('練習卓（会場なし・記録なし）', () => void testMatch('ob'))),
           row(tag('仮')),
           dayRow(2, true),
         ),

@@ -196,6 +196,11 @@
       "main": "strategy",
       "sub": "observation",
       "talk": "金庫・通路・囮・狙う相手の短い提案、成功したら 1 点分ける約束（DAY2 試作）"
+    },
+    "ob": {
+      "main": "observation",
+      "sub": "strategy",
+      "talk": "状態・役職を聞く、端末を見せ合う、一緒に回収・支援・治療・救済の約束（DAY2 試作）"
     }
   }
 }
