@@ -299,15 +299,25 @@ function resolveRound(s: ObState): void {
   const priv: Record<string, ObPrivate> = Object.fromEntries(s.players.map((p) => [p, { round: r, who: p, banked: 0, pending: 0, supportIn: 0 }]));
   // 感染：同じ施設に、ラウンドの始めに感染している開始時の感染者（自分以外）がいれば感染。防護具のラウンドは防ぐ
   const counts = Object.fromEntries(AREAS.map((x) => [x, 0])) as Record<Area, number>;
-  for (const area of AREAS) {
+  // 町全体で 1 ラウンドにうつる人数の上限（perRound、0 は無制限）。どの施設から数えるかはラウンドごとにずらす
+  let roundLeft = CONF.infect?.perRound || Infinity;
+  for (const area of AREAS.map((_, i) => AREAS[(i + r) % AREAS.length])) {
     const mem = s.players.filter((p) => acts[p].k === 'area' && (acts[p] as { area: Area }).area === area);
     counts[area] = mem.length;
     const src = mem.filter((p) => s.role[p] === 'carrier' && inf0[p]);
-    for (const p of mem) {
-      if (inf0[p] || !src.some((c) => c !== p)) continue;
-      if (guardOn(s, p, r)) { priv[p].guarded = true; continue; }
+    if (!src.length) continue;
+    // うつる相手：上限（感染者 1 人あたり perCarrier 人、0 は無制限）があれば、大会の優先順位をラウンドごとにずらした順で選ぶ
+    const exposed = mem.filter((p) => !inf0[p]).sort((a, b) => prio(s, a) - prio(s, b));
+    const cap = CONF.infect?.perCarrier ? CONF.infect.perCarrier * src.length : exposed.length;
+    const order = exposed.map((_, i) => exposed[(i + r) % exposed.length]);
+    let n = 0;
+    for (const p of order) {
+      if (n >= cap || roundLeft <= 0) break;
+      roundLeft--;
+      if (guardOn(s, p, r)) { priv[p].guarded = true; n++; continue; }
       s.infected[p] = true;
       priv[p].infected = true;
+      n++;
     }
   }
   // 支援：相手が回収している時だけ。受け取りは 1 ラウンド +2 まで（優先順位の順に数え、あふれた分は不発）
@@ -580,7 +590,11 @@ function utilities(v: ObView, ctx: AiCtx, b = believe(v, ctx)): { act: ObAct; u:
       clean *= 1 - pq * b.source[q] * skillRead;
     }
     const pts = PTS.shared + alone * (PTS.solo - PTS.shared) + supportIn;
-    const risk = guard || infected ? 0 : 1 - clean;
+    // うつる人数に上限がある時は、居合わせる人が多いほど自分に当たりにくい
+    const crowd = others.reduce((a, q) => a + where[q][area], 0);
+    const lim = CONF.infect?.perRound || CONF.infect?.perCarrier || 0;
+    const share = lim ? Math.min(1, lim / Math.max(1, crowd)) : 1;
+    const risk = guard || infected ? 0 : (1 - clean) * share;
     // 感染したら：この回の分は仮、残りのラウンドの回収も仮になる
     const value = infected ? pts * keep : pts * (1 - risk) + risk * pts * keep - risk * left * CONF.npc.futureCost * (1 - healerKnown * 0.5);
     let u = value + lam * (alone - 0.5);

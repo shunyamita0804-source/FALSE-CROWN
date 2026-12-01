@@ -168,3 +168,16 @@ describe('CPU だけで最後まで', () => {
     expect(seen).toBeGreaterThan(0);
   });
 });
+
+describe('感染の上限（2026-12-01 調整：町全体で 1 ラウンド 1 人まで）', () => {
+  it('感染者 2 人と同じ施設に何人いても、うつるのは 1 人だけ', () => {
+    expect(OB_CONF.infect.perRound).toBe(1);
+    const { s } = setup(23);
+    const [c1, c2] = carriers(s);
+    const ns = normals(s);
+    const acts: Partial<Record<CharId, ObAct>> = { [c1]: { k: 'area', area: 'park' }, [c2]: { k: 'area', area: 'cinema' } };
+    ns.forEach((p, i) => { acts[p] = { k: 'area', area: i % 2 ? 'park' : 'cinema' }; });
+    play(s, acts);
+    expect(ns.filter((p) => s.infected[p])).toHaveLength(1);
+  });
+});
