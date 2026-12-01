@@ -33,6 +33,21 @@ export interface FurnitureProp {
   blend?: 'add';
   /** ゆっくり明滅させる（クラウン・ハイストの操作卓の画面の光：調べられる間だけ置かれる） */
   pulse?: boolean;
+  /** 食事の時間で替える絵（リビングの食卓・配膳台。個人用 2、2026-12-01）。無い時間は img。時間の決め方は mealArt */
+  meal?: Partial<Record<MealArt, string>>;
+}
+/** 食事の絵の版：朝食・夕食の時間の料理、食べ終わった後の 1 時間の皿 */
+export type MealArt = 'breakfast' | 'dinner' | 'used';
+/** いまの時刻（分）で見せる食事の絵の版。朝食 8:00〜9:00、夕食 20:00〜21:00、それぞれ後の 1 時間は食べ終わった皿 */
+export function mealArt(min: number, c: { breakfast: number; free: number; dinner: number; bath: number }): MealArt | null {
+  if (min >= c.breakfast && min < c.free) return 'breakfast';
+  if (min >= c.dinner && min < c.bath) return 'dinner';
+  if ((min >= c.free && min < c.free + 60) || (min >= c.bath && min < c.bath + 60)) return 'used';
+  return null;
+}
+/** 食事の絵の版から、置く絵のキー（無ければふだんの絵） */
+export function mealImage(p: Pick<FurnitureProp, 'img' | 'meal'>, art: MealArt | null): string {
+  return (art && p.meal?.[art]) || p.img;
 }
 export interface Seat {
   id: string; prop: string; hip: [number, number]; facing: Facing; a: [number, number];

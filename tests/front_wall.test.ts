@@ -56,11 +56,10 @@ describe('手前の壁の前景（リビング・ゲームホール）', () => {
       expect(d.initial).toBe('closed');
       for (const k of [d.open, d.closed]) expect(existsSync(`public/assets/${k}.png`)).toBe(true);
     }
-    // 開いた絵がまだ粗い 2 枚（生活棟廊下・シャワー）は、閉じた絵のまま（2026-11-30 の検収）
-    for (const id of ['door_private_corridor', 'door_shower']) {
-      const d = doors.find((p) => p.id === id)!.door!;
-      expect(d.open).toBe(d.closed);
-    }
+    // 4 枚とも開いた絵がある（生活棟廊下・シャワーは 2026-12-01 の個人用 1 で開いた絵になった）。開いた絵と閉じた絵は同じ画布
+    for (const p of doors) expect(p.door!.open).not.toBe(p.door!.closed);
+    // 生活棟廊下の扉は、通る時に開く扉（以前は開口のまま）
+    expect(ROOMS.dining.doors.find((x) => x.id === 'from_hall')!.kind).toBe('door');
   });
   it('ゲームホール v2（建物、2026-11-30）：リビング側の扉は前景の上・鉄格子の下。審判台はマスをふさぎ、調べる位置はその前', () => {
     const f = furnitureOf('main_arena')!;

@@ -23,7 +23,8 @@ import { doorGlowRect } from '../world/doorglow';
 import { LAYER, indicatorOf, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
-import { furnitureOf, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
+import { furnitureOf, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
+import { CLOCK, clockMinutes } from '../core/clock';
 import { releaseSeat, seatTile } from '../world/seats';
 import { DIRS, actorsIn, collisionOf, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
 import { face4, keysVector, type Vec } from '../input/stick';
@@ -388,6 +389,7 @@ export class FieldScene extends Phaser.Scene {
     this.roomObjects = [];
     this.hallGate = null;
     this.cellDoors = [];
+    this.mealProps = [];
     this.toiletView = [];
     this.shelf = null;
     for (const m of this.marks) m.destroy();
@@ -424,7 +426,7 @@ export class FieldScene extends Phaser.Scene {
     if (!f) return [];
     const gate = f.gate ? [f.gate.open.left, f.gate.open.right, f.gate.closed.left, f.gate.closed.right, f.gate.source.left, f.gate.source.right] : [];
     const shelf = f.shelf ? [f.shelf.passage, f.shelf.frame, f.shelf.moving] : [];
-    return [...f.props.flatMap((p) => [p.img, p.fg?.img, p.door?.open, p.door?.closed, ...(p.door?.frames ?? []), ...(p.door?.shadow?.frames ?? [])]), ...gate, ...shelf].filter((x): x is string => !!x).map((x) => `asset:${x}`);
+    return [...f.props.flatMap((p) => [p.img, ...Object.values(p.meal ?? {}), p.fg?.img, p.door?.open, p.door?.closed, ...(p.door?.frames ?? []), ...(p.door?.shadow?.frames ?? [])]), ...gate, ...shelf].filter((x): x is string => !!x).map((x) => `asset:${x}`);
   }
 
   /**
@@ -474,7 +476,11 @@ export class FieldScene extends Phaser.Scene {
         put(p.fg.img, p, p.fg.depth).setCrop(0, cut, tex.width, tex.height - cut);
         continue;
       }
-      put(p.img, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth);
+      if (p.meal) {
+        // 食事の時間で絵を替える家具（リビングの食卓・配膳台）：いまの時刻の版で置き、updateMealArt が時刻に合わせて替える
+        const key = mealImage(p, this.mealNow());
+        this.mealProps.push({ prop: p, img: put(key, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth), key });
+      } else put(p.img, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth);
       if (p.fg) put(p.fg.img, p, p.fg.depth);
     }
     // 受付係など、動かない係員（受付台の rear と foreground の間＝depth に立つ。待機の絵の正面 1 コマ。絵は加工しない）
@@ -505,6 +511,23 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /** 食事の時間で絵を替える家具（部屋を描き直すと空にする） */
+  private mealProps: { prop: FurnitureProp; img: Phaser.GameObjects.Image; key: string }[] = [];
+
+  private mealNow() { return G.state ? mealArt(clockMinutes(G.state), CLOCK) : null; }
+
+  /** 食卓・配膳台の絵を、いまの時刻の食事の版に合わせる（朝食・夕食・食べ終わった皿・ふだん） */
+  private updateMealArt(): void {
+    if (!this.mealProps.length) return;
+    const art = this.mealNow();
+    for (const m of this.mealProps) {
+      const key = mealImage(m.prop, art);
+      if (key === m.key || !this.textures.exists(`asset:${key}`)) continue;
+      m.key = key;
+      m.img.setTexture(`asset:${key}`).setDisplaySize(m.prop.w, m.prop.h);
+    }
+  }
+
   /** 隠し本棚の可動棚を、いまの開き具合の位置へ（マップの上の端より上は切って描かない） */
   private updateShelf(): void {
     const f = furnitureOf(this.roomId);
@@ -521,6 +544,27 @@ export class FieldScene extends Phaser.Scene {
     const scale = tex.height / f.shelf.h;
     const cut = Math.max(0, Math.round(-y * scale));
     sh.img.setCrop(0, cut, tex.width, tex.height - cut);
+  }
+
+  /** 照明を消した背景（maps.ts の lightsOff）。null は消す絵の無い部屋 */
+  private lightsOffImg: Phaser.GameObjects.Image | null = null;
+
+  /** その部屋の照明を、いま消すか（受付室：受付が休止中の間） */
+  private lightsOffNow(roomId: string): boolean {
+    if (!G.state) return false;
+    if (roomId === 'reception') return receptionStatus(G.state) === 'closed';
+    return false;
+  }
+
+  /** 照明の点け消し：変わった時に 0.4 秒かけて消した背景を出し入れする */
+  private updateLights(): void {
+    const img = this.lightsOffImg;
+    if (!img || !img.active) return;
+    const want = this.lightsOffNow(this.roomId) ? 1 : 0;
+    if (img.getData('want') === want) return;
+    img.setData('want', want);
+    this.tweens.killTweensOf(img);
+    this.tweens.add({ targets: img, alpha: want, duration: 400, ease: 'Sine.easeInOut' });
   }
 
   /** 受付室の表示：営業中／対応中／休止中（world/reception.ts の receptionStatus と同じ） */
@@ -620,7 +664,7 @@ export class FieldScene extends Phaser.Scene {
       // 正式背景（家具込みの一枚絵）。画像は加工せず等倍の縦横比で表示し、衝突・扉・調査地点はデータ側で持つ
       const key = `asset:${room.image}`;
       const ovKey = room.overlay && s.flags[room.overlay.flag] ? `asset:${room.overlay.image}` : null;
-      const need = [key, ovKey, room.side ? `asset:${room.side.image}` : null].filter((k): k is string => !!k && !this.textures.exists(k));
+      const need = [key, ovKey, room.side ? `asset:${room.side.image}` : null, room.lightsOff ? `asset:${room.lightsOff}` : null].filter((k): k is string => !!k && !this.textures.exists(k));
       if (need.length) {
         this.requestAssets(need);
         this.cameras.main.setBackgroundColor('#05060c');
@@ -638,6 +682,12 @@ export class FieldScene extends Phaser.Scene {
             const sw = (W + 2 * m) * 1.2;
             this.roomObjects.push(this.add.image(W / 2 - sw / 2, 0, sk).setOrigin(0).setDisplaySize(sw, H).setDepth(-0.2));
           }
+        }
+        // 照明を消した背景：背景のすぐ上に重ね、消している間だけ見せる（updateLights）
+        this.lightsOffImg = null;
+        if (room.lightsOff && this.textures.exists(`asset:${room.lightsOff}`)) {
+          this.lightsOffImg = this.add.image(0, 0, `asset:${room.lightsOff}`).setOrigin(0).setDisplaySize(W, H).setDepth(0.05).setAlpha(this.lightsOffNow(room.id) ? 1 : 0);
+          this.roomObjects.push(this.lightsOffImg);
         }
         if (ovKey && this.textures.exists(ovKey)) this.roomObjects.push(this.add.image(0, 0, ovKey).setOrigin(0).setDisplaySize(W, H).setDepth(0.6));
         // 前景：手前の梁・柱など、人物がその奥へ入る所を、同じ背景の同じ位置から切り出して人物の上に重ねる（maps.ts の fore）。
@@ -1451,6 +1501,7 @@ export class FieldScene extends Phaser.Scene {
     this.updateToiletView();
     this.updateHallGate();
     this.updateCellDoors();
+    this.updateMealArt();
     this.updateShelf();
     if (this.monitorText) {
       const st = G.state;
@@ -1458,6 +1509,7 @@ export class FieldScene extends Phaser.Scene {
       const want = live ? t('bc.screenLive') : t('bc.screenIdle');
       if (this.monitorText.text !== want) this.monitorText.setText(want).setColor(live ? '#ffe9a8' : '#6f7fa8');
     }
+    this.updateLights();
     this.updateReceptionView();
     this.target = control ? this.findTarget() : canLeave ? { kind: 'leave' } : null;
     // カメラは主人公に遅れなく付ける（遅れて追う方式は、主人公と背景の動きがずれてガタついて見えるため使わない）

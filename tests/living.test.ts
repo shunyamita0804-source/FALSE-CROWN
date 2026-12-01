@@ -34,7 +34,8 @@ describe('リビング（完成素材 v2）', () => {
   it('1 室 64 × 18 マス（4096 × 1152）。家具 20 点＋丸机の楽譜 1＋扉 4＋台 3（v7）、席 20（食卓 12 = 長辺 5 ずつ＋両端 1 ずつ、ソファ 6、読書席 2）', () => {
     expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([4096, 1152]);
     expect(f.bg).toBe('maps/3f/living');
-    expect(f.props.length).toBe(28);
+    // 28 点＋小物の取り込み（個人用 2、2026-12-01）の額絵 2・飾り棚・鉢植え
+    expect(f.props.length).toBe(32);
     const seats = seatsOf(R);
     expect(seats.length).toBe(20);
     const meal = seats.filter((q) => isMealSeat(R, q));

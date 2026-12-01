@@ -1375,7 +1375,12 @@
      "w": 840,
      "h": 255,
      "img": "props/living/dining_table",
-     "depth": 735
+     "depth": 735,
+     "meal": {
+      "breakfast": "props/lifeprops/dining_table_breakfast",
+      "dinner": "props/lifeprops/dining_table_dinner",
+      "used": "props/lifeprops/dining_table_used"
+     }
     },
     {
      "id": "dining_north_1",
@@ -1565,7 +1570,7 @@
      "y": 445,
      "w": 350,
      "h": 135,
-     "img": "props/living/coffee_table",
+     "img": "props/lifeprops/living_coffee_table_tea",
      "depth": 570
     },
     {
@@ -1588,7 +1593,7 @@
      "y": 445,
      "w": 350,
      "h": 135,
-     "img": "props/living/coffee_table",
+     "img": "props/lifeprops/living_coffee_table_chess",
      "depth": 570
     },
     {
@@ -1658,11 +1663,11 @@
      "x": 0,
      "y": 465,
      "w": 58,
-     "h": 232,
+     "h": 254,
      "img": "props/living/door_private_corridor_closed",
      "depth": 697,
      "door": {
-      "open": "props/living/door_private_corridor_closed",
+      "open": "props/living/door_private_corridor_open",
       "closed": "props/living/door_private_corridor_closed",
       "initial": "closed",
       "closedPoly": [],
@@ -1690,11 +1695,11 @@
      "x": 4030,
      "y": 575,
      "w": 66,
-     "h": 300,
+     "h": 327,
      "img": "props/living/door_shower_closed",
      "depth": 875,
      "door": {
-      "open": "props/living/door_shower_closed",
+      "open": "props/living/door_shower_open",
       "closed": "props/living/door_shower_closed",
       "initial": "closed",
       "closedPoly": [],
@@ -1704,11 +1709,15 @@
     {
      "id": "serving_counter",
      "x": 690,
-     "y": 245,
+     "y": 205,
      "w": 430,
-     "h": 170,
-     "img": "props/living/serving_counter_with_items",
-     "depth": 415
+     "h": 210,
+     "img": "props/lifeprops/serving_counter_empty_tall",
+     "depth": 415,
+     "meal": {
+      "breakfast": "props/lifeprops/serving_counter_breakfast",
+      "dinner": "props/lifeprops/serving_counter_dinner"
+     }
     },
     {
      "id": "drink_counter",
@@ -1727,6 +1736,42 @@
      "h": 170,
      "img": "props/living/return_counter_with_items",
      "depth": 415
+    },
+    {
+     "id": "painting_back_01",
+     "x": 713,
+     "y": 70,
+     "w": 133,
+     "h": 110,
+     "img": "props/lifeprops/painting_landscape",
+     "depth": 10
+    },
+    {
+     "id": "painting_back_02",
+     "x": 1110,
+     "y": 75,
+     "w": 100,
+     "h": 102,
+     "img": "props/lifeprops/painting_still_life",
+     "depth": 10
+    },
+    {
+     "id": "display_cabinet_01",
+     "x": 3110,
+     "y": 270,
+     "w": 141,
+     "h": 140,
+     "img": "props/lifeprops/display_cabinet",
+     "depth": 410
+    },
+    {
+     "id": "plant_large_01",
+     "x": 3300,
+     "y": 275,
+     "w": 90,
+     "h": 125,
+     "img": "props/lifeprops/plant_large_01",
+     "depth": 400
     }
    ],
    "seats": [
@@ -2531,6 +2576,48 @@
       [
        3732.0,
        530.0
+      ]
+     ]
+    },
+    {
+     "id": "display_cabinet_01",
+     "poly": [
+      [
+       3115,
+       370
+      ],
+      [
+       3246,
+       370
+      ],
+      [
+       3246,
+       410
+      ],
+      [
+       3115,
+       410
+      ]
+     ]
+    },
+    {
+     "id": "plant_large_01",
+     "poly": [
+      [
+       3315,
+       370
+      ],
+      [
+       3375,
+       370
+      ],
+      [
+       3375,
+       400
+      ],
+      [
+       3315,
+       400
       ]
      ]
     }
@@ -15316,7 +15403,7 @@
      "y": 300,
      "w": 430,
      "h": 185,
-     "img": "props/talkstudy/reading_desk_rear",
+     "img": "props/lifeprops/study_desk_rear_items",
      "depth": 469,
      "fg": {
       "img": "props/talkstudy/reading_desk_foreground",
@@ -15847,7 +15934,7 @@
      "y": 390,
      "w": 260,
      "h": 100,
-     "img": "props/talkstudy/coffee_table_full",
+     "img": "props/lifeprops/talk_coffee_table_tea",
      "depth": 490
     }
    ],

@@ -37,7 +37,8 @@ describe('談話室・書斎（完成素材 v1）', () => {
       const f = furnitureOf(r)!;
       // 談話室は 1 人掛け 4 脚＋低い机（建物② talk_room v1、2026-11-30）、書斎は机・椅子 2
       expect(f.props.length).toBe(r === 'talk_room' ? 5 : 3);
-      for (const p of f.props) expect(p.img.endsWith('_full'), p.img).toBe(p.id === 'coffee_table');
+      // 低いテーブルは、天板を空にした絵に紅茶とトランプを載せた版（個人用 2、2026-12-01）。ほかは前後の層
+      for (const p of f.props) expect(p.img.endsWith('_full') || p.img.endsWith('_tea'), p.img).toBe(p.id === 'coffee_table');
     }
     expect(seatsOf('talk_room').map((q) => q.id)).toEqual(['talk_L1', 'talk_L2', 'talk_R1', 'talk_R2']);
     expect(seatsOf('study').map((q) => q.id)).toEqual(['reading_1', 'reading_2']);
