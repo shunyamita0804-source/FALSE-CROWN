@@ -979,7 +979,7 @@ export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot
       } else line('exit');
     };
 
-    const hallApi = { say: (str: string, expr = 'normal') => raw(str, expr), close: () => close() };
+    const hallApi = { say: (str: string, expr = 'normal') => { refreshInfo(); raw(str, expr); }, close: () => close() };
     G.heroBusy = true;
     hold();
     s.flags[`heroMet_${npc}`] = true;

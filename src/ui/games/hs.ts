@@ -19,7 +19,7 @@ import type { MatchUi } from '../matchui';
 import { heistTalk, offerText, replyLine } from './hstalk';
 
 /** 盤面の区域の位置（盤の幅・高さに対する %） */
-const POS: Record<Zone, [number, number]> = {
+export const POS: Record<Zone, [number, number]> = {
   VW: [30, 19], VC: [50, 14], VE: [70, 19],
   W: [27, 66], C: [50, 50], E: [73, 66],
   XW: [9, 66], XE: [91, 66],

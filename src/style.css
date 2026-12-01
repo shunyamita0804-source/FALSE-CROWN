@@ -3139,3 +3139,46 @@ html[data-ui-assets~="panel/hud"] .hud-band .hud-menu .btn.ntc-btn > img.icon { 
 html[data-ui-assets~="panel/hud"] .hud-band .hud-cell.hud-menu { gap: 4px; justify-content: flex-end; padding-right: 6px; }
 /* 物語・会話の画面（右上に「スキップ」）が開いている間は、上の帯を出さない（帯のベル・手帳と重なった。2026-11-30 夜） */
 body:has(.dlg-screen) .hud { visibility: hidden; }
+
+/* 会場の机の上の板（模型卓など。ui/worldscreen.ts の setWorldPanel） */
+.world-panel { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; display: none; }
+.world-panel.on { display: block; }
+.wp-inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.wp-inner > * { transform: perspective(900px) rotateX(var(--wp-tilt, 0deg)); transform-origin: 50% 100%; }
+/* クラウン・ハイストの模型（公開の情報だけ：駒の位置・金庫の開き具合・残りの盗品） */
+.hsm { position: relative; width: 100%; height: 100%; border-radius: 14px; background: radial-gradient(ellipse at 50% 35%, rgba(46,58,92,0.92), rgba(14,18,34,0.96)); border: 3px solid rgba(216,178,90,0.75); box-shadow: inset 0 0 30px rgba(0,0,0,0.6), 0 4px 0 rgba(90,64,24,0.9); overflow: hidden; }
+.hsm svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hsm svg path { stroke: rgba(216,178,90,0.55); stroke-width: 1.4; fill: none; vector-effect: non-scaling-stroke; }
+.hsm-z { position: absolute; transform: translate(-50%, -50%); min-width: 92px; padding: 3px 6px 4px; border-radius: 10px; background: rgba(20,26,46,0.95); border: 2px solid rgba(160,170,200,0.55); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.hsm-z.vault { border-color: rgba(230,190,90,0.95); background: rgba(52,40,18,0.95); }
+.hsm-z.vault.open { box-shadow: 0 0 12px rgba(255,210,120,0.8); }
+.hsm-z.exit { border-color: rgba(240,150,80,0.9); background: rgba(56,32,18,0.95); }
+.hsm-loot { color: #f4cf6a; font-size: 15px; letter-spacing: 1px; line-height: 1; }
+.hsm-loot i { font-style: normal; }
+.hsm-loot i.gone { opacity: 0.2; }
+.hsm-ppl { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 132px; }
+.hsm-p { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; }
+.hsm-p.guard { background: #4f8fe8; border-color: #cfe2ff; }
+.hsm-p.intruder { background: #e8923f; border-color: #ffe1c2; }
+.hsm-p.me { box-shadow: 0 0 0 2px #fff, 0 0 8px #fff; }
+.hsm-p.held { opacity: 0.45; }
+.hsm-out { position: absolute; right: 10px; top: 6px; color: #f4cf6a; font-size: 16px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+
+/* クラウン・ハイストの説明（ui/hsvoiced.ts）。盤面は本番の部品を決まった大きさで置き、狭い画面では全体を縮める */
+.hsv-stage { position: relative; flex: none; width: 1040px; height: 470px; }
+.hsv-stage .hs-board { height: 410px; min-height: 410px; }
+.hsv-banner { position: absolute; left: 160px; right: 160px; bottom: 0; height: 50px; display: flex; align-items: center; justify-content: center; font-size: 23px; font-weight: 700; color: var(--gold2); background: rgba(0,0,0,0.6); border: 1px solid rgba(216,178,90,0.5); border-radius: 12px; opacity: 0; transition: opacity .3s; z-index: 3; pointer-events: none; }
+.hsv-banner.on { opacity: 1; }
+.hsv-hl { position: relative; z-index: 2; box-shadow: 0 0 0 4px var(--gold2), 0 0 26px rgba(216,178,90,0.75) !important; border-radius: 10px; animation: vtPulse 1.2s ease-in-out infinite; }
+.hs-zone.hsv-hl { position: absolute; z-index: 4; }
+.hs-lines.hsv-hl { box-shadow: none !important; filter: drop-shadow(0 0 6px rgba(244,207,106,0.95)); animation: none; }
+.hs-lines.hsv-hl path { stroke: #f4cf6a; stroke-width: 3; }
+.hs-tok.hsv-hl { border-radius: 50%; }
+.hsv-facts .tg-fact { max-width: 300px; }
+.hsv-facts.wide .tg-fact { max-width: 220px; }
+.hsv-flowfig, .hsv-scorefig { gap: 18px; align-items: center; }
+.hsv-practice { gap: 10px; align-items: center; }
+.hsv-practice .hsv-stage { height: 420px; }
+.hsv-practice .hsv-stage .hs-board { height: 400px; min-height: 400px; }
+.hsv-bar { gap: 14px; justify-content: center; }
+.hsv-bar .btn { min-width: 200px; min-height: 64px; font-size: 22px; }

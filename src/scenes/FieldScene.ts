@@ -1,4 +1,4 @@
-import { hideWorldScreen, screenShowing, syncWorldScreen } from '../ui/worldscreen';
+import { hideWorldScreen, screenShowing, syncWorldPanels, syncWorldScreen } from '../ui/worldscreen';
 import { ALLY_COLORS, knownAlliances } from '../core/relationview';
 import { Sound } from '../audio/audio';
 import { isPrivateRoom, plateOf, refreshHomes } from '../world/rooms';
@@ -1107,6 +1107,14 @@ export class FieldScene extends Phaser.Scene {
 
   /** 館内スクリーンの DOM の板を、背景の画面の位置に合わせる（カメラの後で呼ぶ。映す物が無ければ Phaser の文字を出す） */
   private syncScreen(): void {
+    // 机の上の板（模型卓など。ui/worldscreen.ts の setWorldPanel）
+    {
+      const wv = this.cameras.main.worldView;
+      const cr = this.game.canvas.getBoundingClientRect();
+      const kx = cr.width / (wv.width || 1);
+      const ky = cr.height / (wv.height || 1);
+      syncWorldPanels(this.roomId, G.fieldVisible && this.roomId ? (x, y) => [cr.left + (x - wv.x) * kx, cr.top + (y - wv.y) * ky] : null);
+    }
     const b = G.fieldVisible && this.roomId ? this.screenBoard : null;
     if (!b) { syncWorldScreen(this.roomId, null, { w: 1, h: 1 }); return; }
     const wv = this.cameras.main.worldView;

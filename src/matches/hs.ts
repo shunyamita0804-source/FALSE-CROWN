@@ -948,7 +948,14 @@ export const HS: MatchEngine<HsState, HsMove, HsView> = {
   minPlayers: Math.min(...HS_PLAYERS),
   maxPlayers: Math.max(...HS_PLAYERS),
   get summary() { return t('eng.hs.summary'); },
-  get rules() { return t('eng.hs.rules', { turns: HS_TURNS, win: CONF.intruderWin, total: LOOT_TOTAL }).split('\n'); },
+  // ルールの文は DAY1 の 12 人の値（ほかの人数の時の数は、説明の画面 ui/hsvoiced.ts が人数から作る）
+  get rules() {
+    const n = 12;
+    const z = sizeOf(n)!;
+    const R = rulesFor(n);
+    const P = R.pts;
+    return t('eng.hs.rules', { n, guards: z.guards, intruders: n - z.guards, turns: HS_TURNS, win: R.win, total: LOOT_TOTAL, pi: P.intruderTeamPerDelivered, pg: P.guardTeamPerUndelivered, pu: P.unlock, pd: P.deliver, pc: P.capture, pr: P.recover, maxPay: HS_DEAL.maxPay }).split('\n');
+  },
   init(players, rng: Rng, opts) {
     const size = sizeOf(players.length);
     if (!size) throw new Error(`hs: ${HS_PLAYERS.join('・')} 人で遊ぶ競技です（${players.length} 人では始めない）`);
