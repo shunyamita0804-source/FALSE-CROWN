@@ -9,6 +9,7 @@
   "pts": { "solo": 4, "shared": 3, "safe": 2, "support": 1, "supportRoundCap": 2, "treat": 3, "carrierBonus": 4 },
   "infect": { "perRound": 1, "perCarrier": 0 },
   "desk": { "alarm": 1, "guard": 2, "npcKeep": 1 },
+  "talk": { "note": "全競技共通の会話の札（設計メモ 2026-12-01 の 3.3）。heardWeight は伝聞の疑いの重さ（本人の発言を 1 として）、heardLift は伝聞で開始時の感染者の見込みを上げる強さ、npc* は NPC が札を出す率の素、isolateHonor は「支援しないで」を引き受けた人が、その人を支援しない気持ちの強さ。", "heardWeight": 0.5, "heardLift": 2, "npcThink": 0.25, "npcAccuse": 0.35, "npcFrame": 0.25, "npcIsolate": 0.2, "isolateHonor": 1.5 },
   "npc": {
     "futureCost": 0.9,
     "lieBase": 0.25,

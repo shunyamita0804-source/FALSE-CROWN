@@ -49,8 +49,18 @@ export const destOf = (a: ObAct): Dest => (a.k === 'area' ? a.area : a.k === 'sa
 const collects = (a: ObAct | undefined) => !!a && (a.k === 'area' || a.k === 'safe');
 
 /** 会話のコマンド（4 つの見出しの下）。状態：askStatus askRole showMe show tell　行き先：askDest together　協力：askSupport offerSupport askTreat askHealer　約束：rescueAsk rescueOffer */
-export type ReqKind = 'askStatus' | 'askRole' | 'showMe' | 'show' | 'tell' | 'askDest' | 'together' | 'askSupport' | 'offerSupport' | 'askTreat' | 'askHealer' | 'rescueAsk' | 'rescueOffer';
-export const REQ_KINDS: ReqKind[] = ['askStatus', 'askRole', 'showMe', 'show', 'tell', 'askDest', 'together', 'askSupport', 'offerSupport', 'askTreat', 'askHealer', 'rescueAsk', 'rescueOffer'];
+/**
+ * 会話の札。全競技共通の会話の札（設計メモ 2026-12-01 の 3.3）で、第三者（about）についての札を 3 つ足した：
+ * askThink（［誰］をどう思う？：相手の疑いを聞く）・accuse（［誰］は感染していると思う：疑いを広げる）・
+ * isolate（［誰］を支援しないで：2 対 1 で第三者を孤立させる）。
+ */
+export type ReqKind = 'askStatus' | 'askRole' | 'showMe' | 'show' | 'tell' | 'askDest' | 'together' | 'askSupport' | 'offerSupport' | 'askTreat' | 'askHealer' | 'rescueAsk' | 'rescueOffer'
+  | 'askThink' | 'accuse' | 'isolate';
+export const REQ_KINDS: ReqKind[] = ['askStatus', 'askRole', 'showMe', 'show', 'tell', 'askDest', 'together', 'askSupport', 'offerSupport', 'askTreat', 'askHealer', 'rescueAsk', 'rescueOffer', 'askThink', 'accuse', 'isolate'];
+/** 第三者（about）についての札 */
+export const OB_ABOUT_KINDS: ReqKind[] = ['askThink', 'accuse', 'isolate'];
+/** 会話の札の調整値 */
+export const OB_TALK = CONF.talk;
 
 export interface ObReq {
   kind: ReqKind;
@@ -59,6 +69,8 @@ export interface ObReq {
   area?: Area;
   /** tell：口で言った自分の状態・役職（本当とは限らない） */
   claim?: { status?: Status; role?: Role };
+  /** 第三者の札：誰についての話か */
+  about?: CharId;
 }
 
 export type Answer = Status | Role | Area | 'safe' | 'secret' | 'vague' | 'notHealer' | 'unknown' | CharId;
@@ -234,11 +246,13 @@ export function canOffer(s: ObState, from: CharId, r: ObReq): boolean {
   if (r.kind === 'tell' && (!r.claim || (!r.claim.status && !r.claim.role))) return false;
   if (r.kind === 'tell' && r.claim?.status && !['clean', 'infected'].includes(r.claim.status)) return false;
   if (r.kind === 'tell' && r.claim?.role && !['normal', 'carrier', 'healer'].includes(r.claim.role)) return false;
-  return !s.offers.some((o) => o.round === s.round && o.from === from && o.to === r.to && o.kind === r.kind);
+  if (OB_ABOUT_KINDS.includes(r.kind)) { if (!r.about || !s.players.includes(r.about) || r.about === from || r.about === r.to) return false; } else if (r.about) return false;
+  return !s.offers.some((o) => o.round === s.round && o.from === from && o.to === r.to && o.kind === r.kind && o.about === r.about);
 }
 
 function place(s: ObState, from: CharId, r: ObReq, delivered: boolean): ObOffer {
   const o: ObOffer = { id: s.nextId++, round: s.round, from, kind: r.kind, to: r.to, area: r.area, claim: r.claim ? { ...r.claim } : undefined, delivered, reply: 'pending' };
+  if (r.about) o.about = r.about;
   s.offers.push(o);
   if (delivered) onDelivered(s, o);
   return o;
@@ -255,6 +269,12 @@ function onDelivered(s: ObState, o: ObOffer): void {
     if (o.claim?.role) s.notes.push({ owner: o.to, round: s.round, about: o.from, src: 'said', field: 'role', value: o.claim.role, from: o.from });
     o.reply = 'yes';
   }
+  // ［誰］は感染していると思う：聞いた人の記録に「伝聞」として残る（信じるかは、話し手への信頼で決まる）
+  if (o.kind === 'accuse' && o.about) {
+    s.notes.push({ owner: o.to, round: s.round, about: o.about, src: 'heard', field: 'status', value: 'infected', from: o.from });
+    o.reply = 'yes';
+    o.tone = 'acc_heard';
+  }
 }
 
 /** 返事で決まる記録 */
@@ -266,6 +286,7 @@ function onReply(s: ObState, o: ObOffer): void {
   if (o.kind === 'askRole' && (a === 'normal' || a === 'carrier' || a === 'healer')) s.notes.push({ owner: asker, round: s.round, about: who, src: 'said', field: 'role', value: a, from: who });
   if (o.kind === 'askDest' && a && (AREAS.includes(a as Area) || a === 'safe')) s.notes.push({ owner: asker, round: s.round, about: who, src: 'said', field: 'dest', value: a, from: who });
   if (o.kind === 'askHealer' && a && s.players.includes(a as CharId)) s.notes.push({ owner: asker, round: s.round, about: a as CharId, src: 'heard', field: 'healer', value: 'healer', from: who });
+  if (o.kind === 'askThink' && o.about && (a === 'clean' || a === 'infected')) s.notes.push({ owner: asker, round: s.round, about: o.about, src: 'heard', field: 'status', value: a, from: who });
   if (o.kind === 'askTreat' && o.reply === 'yes') s.notes.push({ owner: asker, round: s.round, about: who, src: 'said', field: 'role', value: 'healer', from: who });
   if (o.kind === 'showMe' && (o.reply === 'yes' || (o.reply === 'cond' && o.condReply === 'yes'))) {
     s.notes.push({ owner: asker, round: s.round, about: who, src: 'seen', field: 'status', value: s.infected[who] ? 'infected' : 'clean' });
@@ -462,6 +483,8 @@ export function believe(v: ObView, ctx: AiCtx): ObBelief {
       else { lift(n.about, 1 - c * 0.7); if (n.value === 'healer') healer[n.about] = Math.max(healer[n.about], 0.3 + c * 0.6); }
     }
     if (n.field === 'healer') healer[n.about] = Math.max(healer[n.about], 0.2 + c * 0.5);
+    // 伝聞の「感染していると思う」：開始時の感染者かもしれない（本人の発言より弱く見る）
+    if (n.field === 'status' && n.src === 'heard') lift(n.about, n.value === 'infected' ? 1 + c * OB_TALK.heardLift : 1 - c * 0.4);
   }
   // 管理人の感染警報：前のラウンドのその施設に開始時の感染者がいたか（確か）
   for (const d of v.desk) {
@@ -516,6 +539,7 @@ export function believe(v: ObView, ctx: AiCtx): ObBelief {
       if (n.round !== L.round || !n.about || !(n.about in infected) || n.field !== 'status') continue;
       if (n.src === 'seen') infected[n.about] = n.value === 'infected' ? 1 : 0;
       else if (n.src === 'said') { const c = credence(v, ctx, n.from ?? n.about) * memory; infected[n.about] = n.value === 'infected' ? infected[n.about] + (1 - infected[n.about]) * c : infected[n.about] * (1 - c * 0.6); }
+      else if (n.src === 'heard') { const c = credence(v, ctx, n.from ?? n.about) * memory * OB_TALK.heardWeight; infected[n.about] = n.value === 'infected' ? infected[n.about] + (1 - infected[n.about]) * c : infected[n.about] * (1 - c * 0.5); }
       if (n.src === 'seen' && n.value === 'clean') source[n.about] = 0;
     }
   }
@@ -523,6 +547,12 @@ export function believe(v: ObView, ctx: AiCtx): ObBelief {
   for (const n of v.notes) {
     if (n.round !== v.round || !n.about || !(n.about in infected) || n.field !== 'status') continue;
     if (n.src === 'seen') { infected[n.about] = n.value === 'infected' ? 1 : 0; if (n.value === 'clean') source[n.about] = 0; }
+    // このラウンドに聞いた疑い（伝聞）：感染源の見込みも少し上げる
+    if (n.src === 'heard' && n.from) {
+      const c = credence(v, ctx, n.from) * memory * OB_TALK.heardWeight;
+      if (n.value === 'infected') { infected[n.about] += (1 - infected[n.about]) * c; source[n.about] = Math.min(0.97, source[n.about] + (1 - source[n.about]) * c * 0.5); }
+      else { infected[n.about] *= 1 - c * 0.5; source[n.about] *= 1 - c * 0.3; }
+    }
   }
   return { carrier, infected, healer, source };
 }
@@ -557,7 +587,9 @@ function deals(v: ObView) {
   const treatMe = mine.find((o) => o.kind === 'askTreat' && o.from === me)?.to ?? null;
   const treatFor = mine.filter((o) => o.kind === 'askTreat' && o.to === me).map((o) => o.from);
   const together = mine.filter((o) => o.kind === 'together' && (o.from === me || o.to === me));
-  return { supportFor, supportBy, treatMe, treatFor, together };
+  /** 「［誰］を支援しないで」を引き受けた相手（誰を支援しないか → 頼んだ人） */
+  const shun = mine.filter((o) => o.kind === 'isolate' && o.to === me && o.about).map((o) => ({ about: o.about as CharId, by: o.from }));
+  return { supportFor, supportBy, treatMe, treatFor, together, shun };
 }
 
 /** 行動ごとの値（自分の見込み。honor は約束を守る気持ち） */
@@ -623,7 +655,10 @@ function utilities(v: ObView, ctx: AiCtx, b = believe(v, ctx)): { act: ObAct; u:
   // 支援：約束した相手（守る気持ちの強さ）。グループで一人を押し上げる戦い方
   for (const q of d.supportFor) {
     const sworn = ctx.trueAllies?.includes(q) ? 50 : 0;
-    out.push({ act: { k: 'support', to: q }, u: sworn + honorOf(ctx, [q], pressure) * 1.2 + (st === 'group' ? 2.2 : 0) + Math.max(0, pressure) * 1.5 - 0.6 });
+    // 「支援しないで」を引き受けた相手は、支援しにくい（頼んだ人との約束の重さ）
+    const shunned = d.shun.filter((x) => x.about === q).map((x) => x.by);
+    const no = shunned.length ? honorOf(ctx, shunned, pressure) * OB_TALK.isolateHonor : 0;
+    out.push({ act: { k: 'support', to: q }, u: sworn + honorOf(ctx, [q], pressure) * 1.2 + (st === 'group' ? 2.2 : 0) + Math.max(0, pressure) * 1.5 - 0.6 - no });
   }
   return out;
 }
@@ -706,6 +741,9 @@ function replyTo(v: ObView, ctx: AiCtx, o: ObOffer, b = believe(v, ctx)): { repl
       return { reply: 'no', tone: danger > 1 ? 'tg_wary' : 'tg_no' };
     }
     case 'askSupport': {
+      // 「支援しないで」と頼まれて引き受けた相手からの頼みは、断りやすい（必ずではない）
+      const shun = v.offers.filter((x) => x.round === v.round && x.kind === 'isolate' && x.to === me && x.about === q && x.reply === 'yes').map((x) => x.from);
+      if (!sworn && shun.length && ctx.rng.chance(Math.min(0.9, 0.3 + honorOf(ctx, shun, 0) * 0.3))) return { reply: 'no', tone: 'iso_refuse' };
       // 自分の回収を捨てて相手を押し上げる。真同盟・親しい人、自分の見込みが薄い時、救済の約束がある時
       const rank = v.rows.find((x) => x.id === me)?.rank ?? 6;
       const theirs = v.rows.find((x) => x.id === q)?.rank ?? 6;
@@ -732,6 +770,26 @@ function replyTo(v: ObView, ctx: AiCtx, o: ObOffer, b = believe(v, ctx)): { repl
       return ctx.rng.chance(Math.max(0.05, Math.min(0.95, p))) ? { reply: 'yes', tone: 'res_yes' } : { reply: 'no', tone: 'res_no' };
     }
     case 'rescueOffer': return { reply: 'yes', tone: 'res_thanks' };
+    case 'askThink': {
+      // ［誰］をどう思う？：自分の見立て（感染していそうか）を言う。真同盟には本心、親しくない人には言わないことも。
+      // 開始時の感染者は、疑いを他人へ向けたい（嘘で「感染していると思う」と言うことがある）
+      const x = o.about as CharId;
+      const p = x === me ? 0 : b.infected[x] ?? 0.2;
+      const view: Answer = p >= 0.5 ? 'infected' : p <= 0.15 ? 'clean' : 'unknown';
+      if (sworn || honest) return { reply: 'yes', answer: view, tone: `think_${view}` };
+      if (!close && ctx.rng.chance(0.35 + pct(P.suspicion) * 0.2)) return { reply: 'no', answer: 'secret', tone: 'think_secret' };
+      if (v.myRole === 'carrier' && ctx.rng.chance(Math.max(0, lieP))) return { reply: 'yes', answer: 'infected', tone: 'think_infected' };
+      return { reply: 'yes', answer: view, tone: `think_${view}` };
+    }
+    case 'isolate': {
+      // ［誰］を支援しないで：頼んだ人と、その人のどちらを取るか。真同盟の相手を外す話には乗らない。感染していそうな人・上位の人は外したい
+      const x = o.about as CharId;
+      if (ctx.trueAllies?.includes(x) || (ctx.friendship?.(x) ?? 40) >= 75) return { reply: 'no', tone: 'iso_no' };
+      const rx = ctx.relation(x);
+      const lead = (v.rows.find((y) => y.id === x)?.rank ?? 6) <= 3 ? 0.15 : 0;
+      const w = (r.trust - rx.trust) / 120 + (r.like - rx.like) / 200 + (b.infected[x] ?? 0.2) * 0.5 + lead + (sworn ? 0.6 : 0) - pct(P.warmth) * 0.2 + ctx.rng.gauss(0, 0.2);
+      return w > 0.05 ? { reply: 'yes', tone: 'iso_yes' } : { reply: 'no', tone: 'iso_no' };
+    }
     default: return { reply: 'yes', tone: 'heard' };
   }
 }
@@ -782,9 +840,43 @@ function planOf(v: ObView, ctx: AiCtx, act: ObAct, b = believe(v, ctx)): ObReq[]
   }
   // 感染者どうしの共謀（検証用の戦い方）：開始時の感染者は、一緒に回収しても失う物が無い。治療を取り合う代わりに、組んで一人を押し上げる
   if (v.style === 'plot' && v.myRole === 'carrier') { const mate = ranked[0]; out.push({ kind: 'tell', to: mate, claim: { role: 'carrier' } }); }
+  out.push(...talkPlans(v, ctx, b, ranked));
   if (v.style === 'counter') for (const q of ranked.slice(0, 2)) out.push({ kind: 'showMe', to: q });
   const seen = new Set<string>();
-  return out.filter((r) => { const k = `${r.kind}:${r.to}`; if (seen.has(k) || r.to === me) return false; seen.add(k); return true; }).slice(0, 3);
+  return out.filter((r) => { const k = `${r.kind}:${r.to}:${r.about ?? ''}`; if (seen.has(k) || r.to === me) return false; seen.add(k); return true; }).slice(0, 3);
+}
+
+/**
+ * 第三者についての札（設計メモ 3.3）。多くて 1 件。
+ * - 感染していそうだと見た人を、親しい人に知らせる（accuse）。開始時の感染者は、疑いを他人へ向けることがある（嘘）。
+ * - 誰かを疑い始めた時、親しい人にその人をどう思うか聞く（askThink）。
+ * - 上位で親しくない人、感染していそうな人を、親しい人に支援させないよう頼む（isolate。2 対 1）。
+ */
+function talkPlans(v: ObView, ctx: AiCtx, b: ObBelief, ranked: CharId[]): ObReq[] {
+  const me = v.self as CharId;
+  const P = ctx.personality;
+  const T = OB_TALK;
+  const friend = ranked[0];
+  if (!friend) return [];
+  const others = v.players.filter((q) => q !== me && q !== friend);
+  const talky = 0.4 + skill(ctx.stats.negotiation) * 0.4 + (P.initiative - 50) / 150;
+  const close = (q: CharId) => ctx.trueAllies?.includes(q) || (ctx.friendship?.(q) ?? 40) >= 65;
+  const sus = others.filter((q) => !close(q)).sort((a, c) => (b.infected[c] ?? 0) - (b.infected[a] ?? 0));
+  const top = sus[0];
+  // 疑いを他人へ向ける（開始時の感染者・企む人）
+  if (v.myRole === 'carrier' && !principled(ctx) && ctx.rng.chance(T.npcFrame * (0.5 + pct(P.scheming)))) {
+    const scape = others.filter((q) => !close(q))[ctx.rng.int(0, Math.max(0, others.length - 1))];
+    if (scape) return [{ kind: 'accuse', to: friend, about: scape }];
+  }
+  if (top && (b.infected[top] ?? 0) >= 0.55 && ctx.rng.chance(T.npcAccuse * talky)) return [{ kind: 'accuse', to: friend, about: top }];
+  if (top && (b.infected[top] ?? 0) >= 0.25 && ctx.rng.chance(T.npcThink * talky)) return [{ kind: 'askThink', to: friend, about: top }];
+  // 上位の、親しくない人を孤立させる（後半ほど）
+  if (v.round >= 1 && ctx.rng.chance(T.npcIsolate * (0.5 + pct(P.dominance)))) {
+    const lead = v.rows.filter((x) => x.id !== me && x.id !== friend && x.rank <= 3 && !close(x.id) && ctx.relation(x.id).like < 30)[0];
+    const x = lead?.id ?? ((b.infected[top] ?? 0) >= 0.5 ? top : null);
+    if (x) return [{ kind: 'isolate', to: friend, about: x }];
+  }
+  return [];
 }
 
 /** 管理人の窓口：防護具（正常で、混んだ施設へ行く時）・感染警報（迷っている時）。ピースは少し手元に残す */
@@ -1069,6 +1161,9 @@ export function settleOb(game: GameState, s: ObState): void {
       const giver = o.kind === 'askSupport' ? o.to : o.from;
       const taker = giver === o.from ? o.to : o.from;
       rec(L.supportTo[giver] === taker ? 'kept' : 'broke', L.supportTo[giver] === taker ? undefined : giver);
+    } else if (o.kind === 'isolate' && o.about) {
+      // 支援しないと引き受けた人が、その人を支援したら約束破り（支援しなかったのは記録しない：いつもの事なので）
+      if (L.supportTo[o.to] === o.about) rec('broke', o.to);
     } else continue;
     s.applied[`coop:${o.id}`] = true;
   }

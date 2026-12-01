@@ -24,6 +24,7 @@ import { face } from '../art';
 import { choose, h } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
+import { composeCard, type TalkHead } from '../talkcard';
 import { setScreenProvider } from '../worldscreen';
 import { actLabel, destName, OB_DEVICE_FLAG, openObInfo, receiveDevice, roleCard, roleName, screenBoard, statusName } from './ob';
 
@@ -212,7 +213,7 @@ export function obHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       return `${obLine('show_yes')}\n${t('ob.seen', { name: nm(npc), st: statusName((seen?.value ?? 'clean') as Status) })}`;
     }
     if (o.kind === 'showMe' && o.reply === 'no' && a === 'clean') return obLine('show_noSay');
-    return obLine(tone);
+    return obLine(tone, { name: o.about ? nm(o.about) : '' });
   };
 
   /** 自分の状態・役職を口で伝える（真同盟の相手には嘘を言えない） */
@@ -232,24 +233,13 @@ export function obHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** 施設を選ぶ */
   const pickArea = async (title: string): Promise<Area | null> => choose<Area | null>(title, t('ob.pickArea'), [...AREAS.map((a) => ({ label: destName(a), value: a as Area | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
 
-  /** 見出しの中のコマンド */
-  const sub = async (npc: NpcId, _api: HallTalkApi, items: { kind: ReqKind | 'tell_status' | 'tell_role' | 'promises'; run: () => Promise<unknown> | void }[], title: string) => {
-    const used = (k: string) => offersNow().some((o) => o.from === 'hero' && o.to === npc && o.kind === k);
-    const pick = await choose<string | null>(title, t('ob.subNote', { name: nm(npc) }), [
-      ...items.map((x) => ({ label: t(`ob.cmd.${x.kind}`), value: x.kind as string | null, disabled: !live() || (REQ_KINDS_SET.has(x.kind) && used(x.kind)) })),
-      { label: t('common.cancel'), value: null },
-    ], { pauses: false, cancel: null });
-    const it = items.find((x) => x.kind === pick);
-    if (it) await it.run();
-  };
-
   /** NPC から主人公への話に答える */
   const answerOffers = async (npc: NpcId, api: HallTalkApi) => {
     for (const o of toHero(npc)) deliver(o);
     for (const o of view().inbox.filter((x) => x.from === npc)) {
       if (!live()) return;
       const v = view();
-      api.say(t(`ob.ask.${o.kind}`, { dest: o.area ? destName(o.area) : '' }));
+      api.say(t(`ob.ask.${o.kind}`, { dest: o.area ? destName(o.area) : '', name: o.about ? nm(o.about) : '' }));
       const lock = sworn(npc);
       if (o.kind === 'askStatus' || o.kind === 'askRole') {
         const truth = o.kind === 'askStatus' ? v.myStatus! : v.myRole!;
@@ -276,6 +266,17 @@ export function obHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         if (r === 'cond') settle();
         const x = st().offers.find((y) => y.id === o.id)!;
         api.say(r === 'cond' ? (x.condReply === 'yes' ? `${obLine('show_yes')}\n${t('ob.seen', { name: nm(npc), st: statusName(findLast(st().notes, (n) => n.owner === 'hero' && n.about === npc && n.src === 'seen')?.value as Status) })}` : obLine('cond_ng')) : obLine('heard'));
+      } else if (o.kind === 'askThink') {
+        // ［誰］をどう思う？：自分の見立てを言う（本当でも嘘でも、言わなくてもいい）
+        const ans = await choose<string>(t('ob.answerTitle', { name: nm(npc) }), t('ob.thinkNote', { name: nm(o.about!) }), [
+          { label: t('ob.think.infected'), value: 'infected' }, { label: t('ob.think.clean'), value: 'clean' }, { label: t('ob.think.unknown'), value: 'unknown' }, { label: t('ob.saySecret'), value: 'secret' },
+        ], { pauses: false, cancel: 'secret' });
+        if (!live()) return;
+        submit({ t: 'reply', offer: o.id, reply: ans === 'secret' ? 'no' : 'yes', answer: ans === 'secret' ? 'secret' : (ans as Status | 'unknown') });
+        api.say(obLine('heard'));
+      } else if (o.kind === 'accuse') {
+        // 届いた時点で記録済み（伝聞）
+        api.say(t('ob.heardAccuse', { name: nm(npc), who: nm(o.about!) }));
       } else if (o.kind === 'show' || o.kind === 'tell') {
         // 届いた時点で記録済み
         api.say(o.kind === 'show' ? t('ob.seen', { name: nm(npc), st: statusName(findLast(st().notes, (n) => n.owner === 'hero' && n.about === npc && n.src === 'seen')?.value as Status) }) : t('ob.toldYou', { name: nm(npc) }));
@@ -289,33 +290,53 @@ export function obHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
   };
 
+  /** 第三者の札（［誰］をどう思う？／［誰］は感染していると思う／［誰］を支援しないで）：穴あきの文で「誰」を選ぶ */
+  const aboutCard = async (npc: NpcId, kind: 'askThink' | 'accuse' | 'isolate', api: HallTalkApi) => {
+    const v = view();
+    // 自分の記録（端末で見た・言われた・聞いた）が多い人、疑いのある人から先に
+    const known = (q: CharId) => v.notes.filter((n) => n.about === q && n.field === 'status').length;
+    const who = v.players.filter((q) => q !== 'hero' && q !== npc).sort((a, b) => known(b) - known(a));
+    const r = await composeCard<'x'>({
+      title: t(`ob.card.${kind}`), who, name: nm, send: t(kind === 'askThink' ? 'tc.sendAsk' : kind === 'accuse' ? 'tc.sendTell' : 'tc.sendDeal'),
+      sentence: (x) => t(`ob.s.${kind}`, { name: x ? nm(x) : t('tc.someone') }),
+      note: (x) => {
+        if (!x) return null;
+        const last = [...v.notes].reverse().find((n) => n.about === x && n.field === 'status');
+        const mine = last ? t('ob.cardMine', { st: statusName(last.value as Status), src: t(`ob.src.${last.src}`) }) : t('ob.cardNone');
+        return `${t(`ob.cardNote.${kind}`, { name: nm(x) })} ${mine}`;
+      },
+    });
+    if (r?.who) await ask(npc, { kind, to: npc, about: r.who }, api);
+  };
+
   const talk = (npc: NpcId): HallCommand[] => {
     if (!live()) return [];
     const out: HallCommand[] = [];
     if (toHero(npc).length || view().inbox.some((o) => o.from === npc)) out.push({ label: t('ob.cmdAnswer'), icon: 'contract', run: (api) => answerOffers(npc, api) });
-    out.push({ label: t('ob.head.status'), icon: 'cmd_gate_ask', run: (api) => sub(npc, api, [
-      { kind: 'askStatus', run: () => ask(npc, { kind: 'askStatus', to: npc }, api) },
-      { kind: 'askRole', run: () => ask(npc, { kind: 'askRole', to: npc }, api) },
-      { kind: 'showMe', run: () => ask(npc, { kind: 'showMe', to: npc }, api) },
-      { kind: 'show', run: () => ask(npc, { kind: 'show', to: npc }, api).then((o) => { if (o) api.say(obLine('seen_ok')); }) },
-      { kind: 'tell_status', run: () => tell(npc, api, 'status') },
-      { kind: 'tell_role', run: () => tell(npc, api, 'role') },
-    ], t('ob.head.status')) });
-    out.push({ label: t('ob.head.dest'), icon: 'cmd_gate_coop', run: (api) => sub(npc, api, [
-      { kind: 'askDest', run: () => ask(npc, { kind: 'askDest', to: npc }, api) },
-      { kind: 'together', run: async () => { const a = await pickArea(t('ob.cmd.together')); if (a) await ask(npc, { kind: 'together', to: npc, area: a }, api); } },
-    ], t('ob.head.dest')) });
-    out.push({ label: t('ob.head.coop'), icon: 'alliance', run: (api) => sub(npc, api, [
-      { kind: 'askSupport', run: () => ask(npc, { kind: 'askSupport', to: npc }, api) },
-      { kind: 'offerSupport', run: () => ask(npc, { kind: 'offerSupport', to: npc }, api) },
-      { kind: 'askTreat', run: () => ask(npc, { kind: 'askTreat', to: npc }, api) },
-      { kind: 'askHealer', run: () => ask(npc, { kind: 'askHealer', to: npc }, api) },
-    ], t('ob.head.coop')) });
-    out.push({ label: t('ob.head.promise'), icon: 'contract', run: (api) => sub(npc, api, [
-      { kind: 'rescueAsk', run: () => ask(npc, { kind: 'rescueAsk', to: npc }, api) },
-      { kind: 'rescueOffer', run: () => ask(npc, { kind: 'rescueOffer', to: npc }, api) },
-      { kind: 'promises', run: () => openObInfo(() => view(), nm) },
-    ], t('ob.head.promise')) });
+    // 全競技共通の 4 つの見出し（聞く／伝える／頼む・組む／約束。設計メモ 2026-12-01）
+    const used = (k: ReqKind) => offersNow().some((o) => o.from === 'hero' && o.to === npc && o.kind === k && !o.about);
+    const card = (head: TalkHead, kind: ReqKind | 'tell_status' | 'tell_role' | 'promises', run: (api: HallTalkApi) => Promise<unknown> | void): HallCommand =>
+      ({ head, label: t(`ob.cmd.${kind}`), disabled: REQ_KINDS_SET.has(kind) && used(kind as ReqKind), run: async (api) => { await run(api); } });
+    out.push(
+      card('ask', 'askStatus', (api) => ask(npc, { kind: 'askStatus', to: npc }, api)),
+      card('ask', 'askRole', (api) => ask(npc, { kind: 'askRole', to: npc }, api)),
+      card('ask', 'askDest', (api) => ask(npc, { kind: 'askDest', to: npc }, api)),
+      card('ask', 'askHealer', (api) => ask(npc, { kind: 'askHealer', to: npc }, api)),
+      card('ask', 'askThink', (api) => aboutCard(npc, 'askThink', api)),
+      card('tell', 'showMe', (api) => ask(npc, { kind: 'showMe', to: npc }, api)),
+      card('tell', 'show', (api) => ask(npc, { kind: 'show', to: npc }, api).then((o) => { if (o) api.say(obLine('seen_ok')); })),
+      card('tell', 'tell_status', (api) => tell(npc, api, 'status')),
+      card('tell', 'tell_role', (api) => tell(npc, api, 'role')),
+      card('tell', 'accuse', (api) => aboutCard(npc, 'accuse', api)),
+      card('deal', 'together', async (api) => { const a = await pickArea(t('ob.cmd.together')); if (a) await ask(npc, { kind: 'together', to: npc, area: a }, api); }),
+      card('deal', 'askSupport', (api) => ask(npc, { kind: 'askSupport', to: npc }, api)),
+      card('deal', 'offerSupport', (api) => ask(npc, { kind: 'offerSupport', to: npc }, api)),
+      card('deal', 'askTreat', (api) => ask(npc, { kind: 'askTreat', to: npc }, api)),
+      card('deal', 'isolate', (api) => aboutCard(npc, 'isolate', api)),
+      card('promise', 'rescueAsk', (api) => ask(npc, { kind: 'rescueAsk', to: npc }, api)),
+      card('promise', 'rescueOffer', (api) => ask(npc, { kind: 'rescueOffer', to: npc }, api)),
+      card('promise', 'promises', () => openObInfo(() => view(), nm)),
+    );
     return out;
   };
 
