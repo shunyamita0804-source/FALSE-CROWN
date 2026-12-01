@@ -55,7 +55,10 @@ const R = 'main_arena';
   check('手前の壁・柱の前景 1 枚（props/hall/front_wall_foreground）', info.layer.filter((k) => k === 'asset:props/hall/front_wall_foreground').length === 1, '');
   // 背景の絵は 1 種類だけ。同じ絵の切り出し 3 枚（監獄棟の門の梁と左右の柱の前景、maps.ts の fore）を足して 4 枚
   check('背景はゲームホールの絵 1 種類だけ（旧競技場の絵は描かない。門の梁・柱の前景は同じ絵の切り出し 3 枚）', bg.length === 4 && new Set(bg).size === 1 && bg[0] === 'asset:maps/1f/game_hall', JSON.stringify(bg));
-  check('ベンチの後ろと前、鉄格子の左右の扉の 4 枚だけ', hall.length === 4 && hall.includes('asset:props/hall/bench_rear') && hall.includes('asset:props/hall/bench_foreground') && hall.includes('asset:props/hall/gate_left_open') && hall.includes('asset:props/hall/gate_right_open'), JSON.stringify(hall));
+  // 待合 v1（2026-12-01）：肘掛け椅子 4 脚（後ろ・前・影）と鉢植え 2（絵と影）は別に数える
+  const lounge = hall.filter((k) => /lounge_chair_south_|plant_large_0/.test(k));
+  check('待合：肘掛け椅子 4 脚の後ろ・前・影と、鉢植え 2 の絵と影', lounge.length === 16, String(lounge.length));
+  check('ベンチの後ろと前、鉄格子の左右の扉の 4 枚だけ（待合のほか）', hall.length - lounge.length === 4 && hall.includes('asset:props/hall/bench_rear') && hall.includes('asset:props/hall/bench_foreground') && hall.includes('asset:props/hall/gate_left_open') && hall.includes('asset:props/hall/gate_right_open'), JSON.stringify(hall));
   check('旧競技場の家具（props/redesign/main_arena_*）と全体の絵（*_full）を描かない', !info.layer.some((k) => k.includes('main_arena_') || k.endsWith('_full')), '');
   await shot('01_enter_from_living');
   const cam = (x, y) => page.evaluate(([x, y]) => { window.__fc.G.camFocus = { x, y }; }, [x, y]);
