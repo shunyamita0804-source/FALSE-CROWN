@@ -120,7 +120,7 @@
       }
     },
     "talk": {
-      "note": "全競技共通の会話の札（設計メモ /mnt/project-files/talk_system_1201/、2026-12-01 本人の了承）のクラウン・ゲート分の調整値。warnCut＝「当てにならない」と聞いた時の割り引き（言った人の信用×この値）、chorus＝2 人以上から同じ門を勧められた時の上乗せ、pushTol＝押し返した時に相手が飲む余地（従う傾向・情の深さで増え、プライドで減る）、npcSteer・npcShun・npcWarn・npcTell・npcAbout＝NPC が相談の始めにその札を使う確率の土台",
+      "note": "全競技共通の会話の札（設計メモ /mnt/project-files/talk_system_1201/、2026-12-01 本人の了承）のクラウン・ゲート分の調整値。warnCut＝「当てにならない」と聞いた時の割り引き（言った人の信用×この値）、chorus＝2 人以上から同じ門を勧められた時の上乗せ、pushTol＝押し返した時に相手が飲む余地（従う傾向・情の深さで増え、プライドで減る）、trackUp＝この競技の中で言った通りに動いた 1 回ごとに、その人の話を当てにする分（3 回まで。一度でも食い違えば無くなる）、npcSteer・npcShun・npcWarn・npcTell・npcAbout＝NPC が相談の始めにその札を使う確率の土台",
       "warnCut": 0.45,
       "chorus": 0.5,
       "pushTol": 0.6,
@@ -128,7 +128,8 @@
       "npcShun": 0.2,
       "npcWarn": 0.5,
       "npcTell": 0.25,
-      "npcAbout": 0.3
+      "npcAbout": 0.3,
+      "trackUp": 0.1
     }
   }
 }

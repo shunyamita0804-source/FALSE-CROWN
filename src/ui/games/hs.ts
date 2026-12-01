@@ -42,6 +42,9 @@ export function actLabel(ui: MatchUi, a: HsAct | null | undefined): string {
 function token(v: HsView, ui: MatchUi, p: CharId, opts: { pick?: () => void; small?: boolean } = {}): HTMLElement {
   const badges: Child[] = [];
   if (v.carry[p]) badges.push(h('span', { class: 'hs-b carry', title: t('hs.badge.carry') }, '◆'));
+  // 見えていない人：聞いた話（信じた物）か、公開の情報からの「運んでいそう」（残りが減った金庫に、その手にいた）
+  else if (v.known?.[p]) badges.push(h('span', { class: 'hs-b carry heard', title: t('hs.badge.heard') }, '◇'));
+  else if (v.suspect?.[p] && v.known?.[p] !== false) badges.push(h('span', { class: 'hs-b carry sus', title: t('hs.badge.suspect') }, '?'));
   if (v.detained[p] > 0) badges.push(h('span', { class: 'hs-b held', title: t('hs.badge.detained') }, '⛓'));
   if (v.escort[p] > 0) badges.push(h('span', { class: 'hs-b held', title: t('hs.badge.escort') }, '⛓'));
   if (v.protect[p]) badges.push(h('span', { class: 'hs-b prot', title: t('hs.badge.protect') }, '🛡'));
@@ -88,7 +91,15 @@ export function heistBoard(v: HsView, ui: MatchUi, opts: { targets?: Zone[]; cho
     if (opts.onZone && tgt) el.addEventListener('click', () => opts.onZone!(z));
     return el;
   });
-  const board = h('div', { class: `hs-board${opts.compact ? ' compact' : ''}` }, svg, zones);
+  // 印の説明と、聞いた話（信じた物）。印が出ている時だけ
+  const marks: Child[] = [];
+  const others = v.players.filter((p) => p !== v.self);
+  if (others.some((p) => v.carry[p])) marks.push(h('span', null, h('b', { class: 'c' }, '◆'), t('hs.badge.carry')));
+  if (others.some((p) => !v.carry[p] && v.known?.[p])) marks.push(h('span', null, h('b', { class: 'c' }, '◇'), t('hs.legend.heard')));
+  if (others.some((p) => !v.carry[p] && !v.known?.[p] && v.suspect?.[p] && v.known?.[p] !== false)) marks.push(h('span', null, h('b', { class: 'c' }, '?'), t('hs.legend.suspect')));
+  for (const [q, z] of Object.entries(v.plans ?? {})) marks.push(h('span', { class: 'pl' }, t('hs.legend.plan', { name: nameOf(ui, q as CharId), zone: zoneName(z) })));
+  const legend = marks.length ? h('div', { class: 'hs-legend' }, marks) : null;
+  const board = h('div', { class: `hs-board${opts.compact ? ' compact' : ''}` }, svg, zones, legend);
   // 人が多い区域は札が縦に伸びる。盤の上下からはみ出して上の帯や下の操作欄に重ならないよう、盤の中へ寄せる
   requestAnimationFrame(() => requestAnimationFrame(() => clampZones(board)));
   return board;

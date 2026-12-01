@@ -186,6 +186,8 @@ export interface CgHeard {
   offer?: number;
   /** 公開後：言った門を本人が選んだか（said・terms だけ） */
   matched?: boolean;
+  /** suggest：勧められた時の受け止め（1＝素直に聞いた、0.5＝聞き流した、0＝狙いを疑った）。古い view には無い（1 と同じ） */
+  taken?: number;
 }
 
 export interface CgRow { id: CharId; rank: number; total: number; gap: number; byPriority: boolean }
@@ -439,6 +441,9 @@ function credence(v: CgView, ctx: AiCtx, q: CharId, depth = 0): number {
   const sharp = skill(ctx.stats.negotiation);
   let w = Math.max(0, Math.min(1, (r.trust - 15) / 85)) * (0.4 + 0.6 * hist) * (1 - sharp * 0.25);
   if (rec && rec.said && rec.matched < rec.said) w *= 1 - sharp * 0.5;
+  // この競技の中で、言った通りに動いてきた人の話は当てにする（1 回ごとに上がり、一度でも食い違えば無くなる）。
+  // 正直に話して信用を作るのも、作った信用で最後に嘘をつくのも、同じ決まりの上でできる
+  if (rec && rec.said && rec.matched === rec.said) w += CG_TALK.trackUp * Math.min(3, rec.matched);
   if (ctx.allies.includes(q)) w += 0.12;
   // 疑い深い人ほど話を割り引き、人の良い人ほどうのみにする（裏の性格）
   w *= 1.2 - pct(ctx.personality.suspicion) * 0.5;
@@ -446,7 +451,9 @@ function credence(v: CgView, ctx: AiCtx, q: CharId, depth = 0): number {
   // 「q の言うことは当てにならない」と聞いた（受け入れた話だけ heard に入る）。言った人の信用の分だけ割り引く。真同盟の相手は割り引かない
   if (!depth && !ctx.trueAllies?.includes(q)) {
     const warns = v.heard.filter((h) => h.kind === 'warn' && h.about === q);
-    for (const h of warns.slice(0, 2)) w *= 1 - credence(v, ctx, h.from, 1) * CG_TALK.warnCut;
+    // 自分の記録でも食い違っていた人についての注意は、強く効く
+    const proof = rec && rec.said && rec.matched < rec.said ? 1.5 : 1;
+    for (const h of warns.slice(0, 2)) w *= 1 - Math.min(0.85, (0.5 + credence(v, ctx, h.from, 1)) * CG_TALK.warnCut * proof);
   }
   return Math.max(0, Math.min(0.9, w));
 }
@@ -572,10 +579,12 @@ function judge(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: numb
   for (const x of v.told) if (x.round === v.round) u[x.gate] += 0.1 + pct(P.honesty) * 0.9 + (P.honesty >= 90 ? 1.5 : 0);
   // 勧められた門：信頼できる相手からなら少しだけ傾く
   // 2 人以上から同じ門を勧められると、さらに傾く（「みんなそう言っている」。2 人で誘導する札の効き目）
+  // 「私を動かしたいだけでは」と疑った勧めには傾かない（言ったことと動きを合わせる）。ただし 2 人以上に同じ門を言われた時は、疑った分も半分だけ数える
   const sugg = new Map<Gate, number>();
   for (const hd of v.heard) if (hd.round === v.round && hd.kind === 'suggest' && hd.gate && hd.gate !== 'secret') {
-    u[hd.gate] += credence(v, ctx, hd.from) * 0.4;
-    sugg.set(hd.gate, (sugg.get(hd.gate) ?? 0) + credence(v, ctx, hd.from));
+    const k = hd.taken ?? 1;
+    u[hd.gate] += credence(v, ctx, hd.from) * 0.4 * k;
+    sugg.set(hd.gate, (sugg.get(hd.gate) ?? 0) + credence(v, ctx, hd.from) * Math.max(0.5, k));
   }
   for (const [g, c] of sugg) if (v.heard.filter((hd) => hd.round === v.round && hd.kind === 'suggest' && hd.gate === g).length >= 2) u[g] += c * CG_TALK.chorus * (1.2 - pct(P.independence) * 0.6);
   let best: Gate = 'white';
@@ -801,7 +810,16 @@ function answerTell(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone: st
     if (direct.length && direct[direct.length - 1].gate !== o.gate) return { yes: false, tone: 'tell_doubt' };
   }
   const c = credence(v, ctx, o.from);
-  return c >= T_BELIEVE || ctx.allies.includes(o.from) ? { yes: true, tone: 'tell_ok' } : { yes: false, tone: 'tell_doubt' };
+  if (!(c >= T_BELIEVE || ctx.allies.includes(o.from))) return { yes: false, tone: 'tell_doubt' };
+  // 信じた話で自分の行き先が変わるなら、そう口にする（どの門へ変えるかは言わない）。話した人に、札が効いたことが分かる
+  const use = 0.3 + matchSkill('cg', ctx.stats) * 0.7;
+  const before = judge(v, ctx, undefined, false).best;
+  const after = judge(v, ctx, [{ who: x, gate: o.gate!, w: x === o.from ? c * 0.7 * use : c * 0.25 }], false).best;
+  if (before !== after) return { yes: true, tone: 'tell_shift' };
+  // 同じ門を狙っていて譲る気が無い時、素直な人は口に出す（腹黒い人・順位の近い相手には黙っている）
+  const P = ctx.personality;
+  const frank = P.honesty >= 60 && !(rival(v, v.self as CharId, o.from) && P.scheming >= 50);
+  return { yes: true, tone: x === o.from && before === o.gate && o.gate !== 'white' && frank ? 'tell_firm' : 'tell_ok' };
 }
 
 /** 「x の言うことは当てにならない」を受け入れるか（自分の記録で x が食い違っていれば、すぐ信じる） */
@@ -1020,7 +1038,7 @@ function viewOf(s: CgState, p: CharId | 'spectator'): CgView {
       }
       if (o.kind === 'warn' && o.delivered && o.to.includes(me) && (o.replies[me] === 'yes' || me === 'hero')) heard.push({ round: o.round, from: o.from, kind: 'warn', offer: o.id, gate: null, about: o.about });
       // 自分に向けて言われた門（勧め）と、提案の中で相手が言った自分の門
-      if (o.delivered && o.to.includes(me) && o.kind === 'suggest') heard.push({ round: o.round, from: o.from, kind: 'suggest', gate: o.gate ?? null });
+      if (o.delivered && o.to.includes(me) && o.kind === 'suggest') heard.push({ round: o.round, from: o.from, kind: 'suggest', gate: o.gate ?? null, taken: o.tone[me] === 'suggest_wary' ? 0 : o.tone[me] === 'suggest_meh' ? 0.5 : 1 });
       if (o.delivered && o.kind === 'propose' && o.to.includes(me)) heard.push({ round: o.round, from: o.from, kind: 'terms', gate: o.terms![o.from], matched: revealed(o.round) ? s.history[o.round].picks[o.from] === o.terms![o.from] : undefined });
       // 成立した門の依頼で、相手が入ると言った門（言ったことと実際の行動の記録に入れる）
       if (o.kind === 'request' && (o.from === me || o.to.includes(me)) && o.doer !== me && dealOn(o)) heard.push({ round: o.round, from: o.doer!, kind: 'terms', gate: o.gate!, matched: revealed(o.round) ? s.history[o.round].picks[o.doer!] === o.gate : undefined });

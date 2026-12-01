@@ -195,9 +195,9 @@ export function heistTalk(slot: MatchSlot, ui: MatchUi, hooks: { onOffer?: (o: H
       const used = s.offers.some((o) => o.turn === s.turn && o.from === 'hero' && o.to === npc && o.kind === k && !ABOUT_KINDS.includes(k));
       if (INTRUDER_KINDS.includes(k) || GUARD_KINDS.includes(k)) {
         const zs = offerZones(s, 'hero', npc, k);
-        out.push({ head: 'deal', label: t(`hs.cmd.${k}`, { zone: '' }), icon: k === 'decoy' || k === 'target' ? 'alliance' : undefined, disabled: used || !canAct(s, 'hero') || (zs !== null && !zs.length), run: (api) => propose(npc, k, api) });
+        out.push({ head: 'deal', label: t(`hs.cmd.${k}`, { zone: '' }), hint: t(`hs.hint.${k}`), icon: k === 'decoy' || k === 'target' ? 'alliance' : undefined, disabled: used || !canAct(s, 'hero') || (zs !== null && !zs.length), run: (api) => propose(npc, k, api) });
       } else {
-        out.push({ head: HEAD_OF[k] ?? 'deal', label: t(`hs.card.${k}`), hint: cross ? t('hs.card.enemyNote') : undefined, disabled: used || !canAct(s, 'hero'), run: (api) => card(npc, k, api) });
+        out.push({ head: HEAD_OF[k] ?? 'deal', label: t(`hs.card.${k}`), hint: t(`hs.hint.${k}`), disabled: used || !canAct(s, 'hero'), run: (api) => card(npc, k, api) });
       }
     }
     return out;
