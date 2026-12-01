@@ -348,7 +348,7 @@ export function renderHs(v: HsView, ui: MatchUi): { main: Child; side: Child } {
     main: h('div', { class: 'hs-wrap' }, topBar(v, ui), board, panel,
       inbox.length ? h('div', { class: 'hs-inbox' }, inbox.map((o) => h('div', { class: 'row', style: 'gap:8px' }, face(o.from), h('span', null, offerText(o, (id) => nameOf(ui, id))),
         button(t('hs.reply.yes'), () => ui.submit({ t: 'reply', offer: o.id, r: 'yes' } satisfies HsMove), { small: true }),
-        o.share ? null : button(t('hs.reply.condShort'), () => ui.submit({ t: 'reply', offer: o.id, r: 'cond', reason: 'share' } satisfies HsMove), { small: true }),
+        o.share || !['open', 'together', 'carry', 'other', 'decoy', 'hold', 'target', 'mine', 'swap'].includes(o.kind) ? null : button(t('hs.reply.condShort'), () => ui.submit({ t: 'reply', offer: o.id, r: 'cond', reason: 'share' } satisfies HsMove), { small: true }),
         button(t('hs.reply.no'), () => ui.submit({ t: 'reply', offer: o.id, r: 'no', reason: 'cost' } satisfies HsMove), { small: true })))) : null,
       foot),
     side,

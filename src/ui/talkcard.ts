@@ -25,14 +25,16 @@ export interface CardSpec<W extends string> {
   title: string;
   /** 「誰」の穴：選べる人（自分と相手は入れない） */
   who?: CharId[];
-  /** 「どこ」の穴 */
-  where?: WhereOpt<W>[];
+  /** 「どこ」の穴（選んだ「誰」で変わる時は関数で渡す。例：その人が次の手で行ける区域） */
+  where?: WhereOpt<W>[] | ((who: CharId | null) => WhereOpt<W>[]);
   /** 名前の書き方 */
   name: (id: CharId) => string;
   /** 埋まった所までの文（送る前に見せる 1 行）。穴が空いている所は［誰］［どこ］のまま */
   sentence: (who: CharId | null, where: W | null) => string;
   /** 文の下の小さな注意（本当か嘘か、聞いた話の有無、相手が乗った時に起きること） */
   note?: (who: CharId | null, where: W | null) => Child;
+  /** 「どこ」の穴の見出し（無ければ「どの門」） */
+  whereLabel?: string;
   /** 送るボタンの文字 */
   send: string;
   /** 初めから選んでおく値 */
@@ -57,8 +59,10 @@ export function composeCard<W extends string>(spec: CardSpec<W>): Promise<{ who:
         body.append(h('div', { class: 'req-lbl' }, t('tc.who')), h('div', { class: 'tc-faces' }, spec.who.map((id) =>
           button([face(id), h('span', { class: 'nm' }, spec.name(id))], () => { who = id; Sound.se('chip'); draw(); }, { small: true, cls: `tc-face${who === id ? ' on' : ''}` }))));
       }
-      if (spec.where) {
-        body.append(h('div', { class: 'req-lbl' }, t('tc.where')), h('div', { class: 'req-gates' }, spec.where.map((o) =>
+      const opts = typeof spec.where === 'function' ? spec.where(who) : spec.where;
+      if (opts && where && !opts.some((o) => o.value === where)) where = null;
+      if (opts) {
+        body.append(h('div', { class: 'req-lbl' }, spec.whereLabel ?? t('tc.where')), h('div', { class: 'req-gates tc-where' }, opts.map((o) =>
           button(o.label, () => { where = o.value; Sound.se('chip'); draw(); }, { small: true, cls: `${o.cls ?? ''}${where === o.value ? ' on' : ''}` }))));
       }
       body.append(h('div', { class: 'tc-sentence' }, `「${spec.sentence(who, where)}」`));

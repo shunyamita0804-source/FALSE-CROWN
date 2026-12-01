@@ -6,7 +6,7 @@
  */
 import type { CharId } from '../data/characters';
 import { t } from '../i18n/i18n';
-import { HS_DEAL, type HsState, type OfferKind, type Zone } from '../matches/hs';
+import { HS_DEAL, HS_TALK, type HsState, type OfferKind, type Zone } from '../matches/hs';
 import { noteCoop } from './aftermath';
 import { addFriend, FRIEND } from './friendship';
 import { adjustRel } from './state';
@@ -20,8 +20,9 @@ export function hsLine(key: string, vars: Record<string, string | number> = {}):
 }
 
 /** 提案の文（言い出した人の台詞として） */
-export function offerLine(kind: OfferKind, vars: { zone?: Zone; target?: string; share?: boolean; pay?: number }): string {
-  const base = hsLine(`q_${kind}`, { zone: zoneName(vars.zone), target: vars.target ?? '' });
+export function offerLine(kind: OfferKind, vars: { zone?: Zone; target?: string; share?: boolean; pay?: number; about?: string; seen?: 'carry' | 'empty' }): string {
+  const key = kind === 'tellSeen' ? `q_tellSeen_${vars.seen ?? 'carry'}` : `q_${kind}`;
+  const base = hsLine(key, { zone: zoneName(vars.zone), target: vars.target ?? '', about: vars.about ?? '' });
   return `${base}${vars.share ? hsLine('q_share') : ''}${vars.pay ? hsLine('q_pay', { n: vars.pay }) : ''}`;
 }
 
@@ -61,6 +62,12 @@ export function applyHeistSocial(state: GameState, s: HsState & { socialDone?: n
         else if (e.b === 'hero') markHeist(state, e.a, e.paid ? 'paidTheyBroke' : 'theyBroke');
         // 破った記録は生活へ（次に会った時の「約束を破った」の場面。core/aftermath.ts）
         noteCoop(state, { key: `hs:${state.day}:${i}`, match: '', a: e.a, b: e.b, kind: 'broke', breaker: e.a, paid: e.paid ?? 0 });
+        // 会議室で皆の前で決めた約束：証人からの信頼も、半分の重さで下がる（設計メモ 5.3）
+        for (const w of e.wit ?? []) if (alive(w) && w !== e.a && w !== e.b) adjustRel(state, w, e.a, { trust: HS_TALK.witnessTrust });
+        break;
+      case 'lied':
+        // 外れた密告：信じた警備（b）は、言った人（a）を信じにくくなる
+        adjustRel(state, e.b, e.a, { trust: -4, wary: 3 });
         break;
       case 'shareKept':
         if (once(`share|${e.b}|${e.a}`)) { adjustRel(state, e.b, e.a, { trust: 4, like: 2 }); addFriend(state, e.a, e.b, FRIEND.gain.kept, `hs:share:${state.day}:${e.a}:${e.b}`); }

@@ -320,6 +320,9 @@ export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (!v.myAct) lines.push(t('hs.noteLead'));
       if (came < MAX_APPROACH) for (const id of npcs) if (toHero(id).length) lines.push(t('hs.coming', { name: shortName(s, id) }));
       for (const id of npcs) if (talk.inbox(id).length) lines.push(t('hs.waitingAnswer', { name: shortName(s, id) }));
+      // 相手の陣営と話した人は皆に見える（中身は見えない。密告の疑い）
+      const met = Object.entries(v.contact ?? {}).filter(([q, n]) => n > 0 && q !== 'hero').map(([q]) => shortName(s, q as CharId));
+      if (met.length) lines.push(t('hs.contact', { names: met.join('・') }));
       if (room) lines.push(t('strat.goRoom', { room: roomById(room.id)?.name ?? '', names: room.members.map((m) => shortName(s, m)).join('・') }));
       return lines;
     },

@@ -105,6 +105,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await page.waitForTimeout(900);
     await shot('talk_menu');
     let paid = null;
+    // 全競技共通の 4 つの見出し：作戦の提案は「頼む・組む」の中
+    await tapIf(/^頼む・組む$/); await page.waitForTimeout(500);
     if (await tapIf(/今回は囮を頼みたい/)) {
       await page.waitForTimeout(400);
       // 提案カード（場所・担当・タイミング・見返りの 4 欄を 1 枚で。UI 第7便）
