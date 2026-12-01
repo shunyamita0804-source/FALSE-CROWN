@@ -9,15 +9,16 @@ import { homeOf } from '../world/rooms';
 import { type CharId } from '../data/characters';
 import { CONFIG, FINAL_DAY, scheduleFor } from '../data/config';
 import { expireDeals } from '../npc/negotiation';
-import { npcAllianceTick, onEliminated, overdueTick, resolveRequests } from './bonds';
+import { notify, npcAllianceTick, onEliminated, overdueTick, resolveRequests } from './bonds';
 import { dailyDecay } from '../npc/brain';
 import { ROOMS } from '../world/maps';
 import { placeHome, placeIn } from '../world/sim';
 import { releaseSeat } from '../world/seats';
 import { lineSpot } from '../world/lineup';
 import { mainOf, prisonOf } from './lineup';
+import { endReasonFor } from './aftermath';
 import { MATCHES } from '../matches/registry';
-import { aliveIds, fact, log, nameOf, publish, rel, transfer } from './state';
+import { aliveIds, fact, log, nameOf, publish, rel, shortName, transfer } from './state';
 import type { DayRecord, GameState } from './types';
 
 /** 記録に書く競技の名前：旧競技は番号（M02 など）、新しい競技（アセンブルパズル・クラウン・ゲートなど）は名前 */
@@ -75,15 +76,31 @@ export function applyMainResult(state: GameState, ranking: CharId[], scores: Par
   return { living, prison, rewards, balances };
 }
 
-/** 棟別の初期位置へ移動 */
-export function moveToHouses(state: GameState): void {
+/**
+ * 棟分けの後：全員がゲームホールから、それぞれの棟へ歩いて行く（2026-12-01 本人の決定。会場から各棟への動線を使う）。
+ * 主人公は会場に残り、自分で歩いて棟へ向かう（違う棟へは入れない。world/access.ts）。
+ * walk=false（自動の試行・古い流れ）は、今までどおり棟の初期位置へ置く。返すのは歩き出した NPC
+ */
+export function moveToHouses(state: GameState, walk = false): CharId[] {
+  const walkers: CharId[] = [];
   for (const id of aliveIds(state)) {
     const a = state.actors[id];
+    a.goal = undefined;
+    a.path = [];
+    a.route = [];
+    if (walk) {
+      if (a.pos.room !== 'main_arena') placeIn(state, id, 'main_arena');
+      if (id === 'hero') continue;
+      a.goal = { kind: 'goto', room: a.house === 'prison' ? homeOf(state, id) : 'dining', until: state.simTime + 180_000, note: 'toWing' };
+      a.nextThink = state.simTime + 200 + walkers.length * 350;
+      walkers.push(id);
+      continue;
+    }
     // 監獄棟へ送られた人は、割り当てられた房の前から始める
     if (a.house === 'prison') placeHome(state, id);
     else placeIn(state, id, 'dining');
-    a.goal = undefined;
   }
+  return walkers;
 }
 
 /** 監獄マッチの結果から脱落者（最下位 1 人）を確定する */
@@ -109,8 +126,17 @@ export function eliminate(state: GameState, id: CharId): void {
   const p = a.pieces;
   a.pieces = 0;
   fact(state, 'eliminated', [id], `${nameOf(state, id)}が脱落（ピース${p}は主催者が回収）`, { pieces: p });
-  // 脱落者との約束は無効
-  for (const d of state.deals) if (d.status === 'active' && (d.from === id || d.to === id)) d.status = 'expired';
+  // 脱落者との約束は無効。終わった理由を残す（手帳の約束に「〇〇の脱落で終了」と出る。core/aftermath.ts）
+  let heroEnded = 0;
+  for (const d of state.deals) if ((d.status === 'active' || d.status === 'overdue') && (d.from === id || d.to === id)) {
+    d.status = 'expired';
+    d.endReason = endReasonFor(state, id);
+    if (d.from === 'hero' || d.to === 'hero') heroEnded += 1;
+  }
+  // 監獄棟の人に頼まれていた品も、届け先がいなくなった
+  const req = state.life?.requests?.[id as never];
+  if (req) { delete state.life!.requests![id as never]; heroEnded += 1; }
+  if (heroEnded && id !== 'hero') notify(state, { kind: 'report', title: t('after.endedTitle'), text: t('after.endedText', { name: shortName(state, id), n: heroEnded }), from: 'self', people: [id] });
   publish(state, { kind: 'result', text: t('tr.elimInfo', { day: state.day, name: nameOf(state, id) }), truth: true, about: [id], value: 0, tags: ['result', 'eliminated'] });
   state.board.push({ day: state.day, text: t('tr.elimBoard', { day: state.day, name: nameOf(state, id) }) });
   // 残された記録：脱落者が知っていた手掛かりは旧書庫の記録棚から回収できる
@@ -147,12 +173,12 @@ export function endDay(state: GameState): string[] {
   dailyDecay(state);
   state.day += 1;
   state.today = {};
+  // 棟は翌日のメインマッチの集合まで分かれたまま（2026-12-01 本人の決定。監獄棟の人は朝も監獄棟で過ごす）
   for (const id of aliveIds(state)) {
     const a = state.actors[id];
-    a.house = null;
     a.goal = undefined;
     a.talkCd = {};
-    if (id === 'hero') placeHome(state, id);
+    if (id === 'hero' || a.house === 'prison') placeHome(state, id);
     else placeIn(state, id, 'dining');
   }
   log(state, t('tr.morning', { day: state.day }), 'day');
@@ -163,7 +189,7 @@ export function endDay(state: GameState): string[] {
 export function startMorning(state: GameState): void {
   for (const id of aliveIds(state)) {
     const a = state.actors[id];
-    a.house = null;
+    // 棟の割り当ては翌日のメインマッチの集合まで残す（監獄棟の人は朝も監獄棟。2026-12-01 本人の決定）
     // 07:00 起床：全員が自分の個室から 1 日を始める（v10）
     a.goal = undefined;
     a.path = [];

@@ -8,6 +8,7 @@
  */
 import { G } from './game';
 import { requestLines } from '../core/lifeScenes';
+import { aLine, nextFrag, nightMood } from '../core/aftermath';
 import type { StoryLine } from './game';
 import { t } from '../i18n/i18n';
 import { Sound } from '../audio/audio';
@@ -20,7 +21,7 @@ import { ROOMS } from '../world/maps';
 import { genderOf } from '../world/access';
 import { homeOf, isPrivateRoom } from '../world/rooms';
 import {
-  LIFE, ITEMS, applyMishap, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
+  LIFE, ITEMS, applyMishap, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
   nightRomance, refuseNight, takeFromFridge, type ItemId,
 } from '../core/life';
 
@@ -128,12 +129,26 @@ export async function nightKnock(owner: NpcId, room: string): Promise<void> {
     G.save();
     return;
   }
+  // その日の出来事で、応対が変わる（core/aftermath.ts）。親しかった人が脱落した夜は「一人でいたい」と断られることもある
+  const mood = nightMood(s, owner);
+  if (mood?.kind === 'grief') {
+    refuseNight(s, owner);
+    await G.ui.playStory([{ speaker: owner, text: aLine('nv.grief', owner), expr: 'sad' }]);
+    G.save();
+    return;
+  }
   const n = nightLines(owner);
   // 部屋へ入る（扉の前から、相手の部屋の中へ）
   await fade(true, 260, '');
   placeIn(s, 'hero', room);
   await fade(false, 260);
   const lines: StoryLine[] = [];
+  // 出来事に応じた入り方：助けてもらった夜は礼を、約束を破られた夜は理由を聞く。身の上は出来事をきっかけに少しずつ
+  // 身の上のかけら：礼・問いただしの夜、または残りが少なくなって不安な夜だけ（毎晩は明かさない）。いつもの夜の話の後に
+  const deep = !!mood && (mood.kind !== 'anxious' || Object.values(s.actors).filter((a) => a.alive).length <= 6);
+  const frag = deep ? nextFrag(s, owner) : null;
+  if (mood?.kind === 'thanks') { lines.push({ speaker: owner, text: fillLine(aLine('nv.thanks', owner)), expr: 'smile' }); lifeFriend(s, owner, 2, `nightThanks:d${s.day}`); }
+  if (mood?.kind === 'askWhy') lines.push({ speaker: 'narrator', text: t('after.night.askWhy', { name: shortName(s, owner) }) }, { speaker: owner, text: aLine('nv.askWhy', owner), expr: 'sad' });
   // 持っている品があれば、最初に渡せる（夜の差し入れ）
   let fav = v.fav;
   const bag = lifeOf(s).bag;
@@ -154,6 +169,11 @@ export async function nightKnock(owner: NpcId, room: string): Promise<void> {
   } else {
     await G.ui.playStory([...lines, say1(owner, n.again), { speaker: 'narrator', text: t('life.nightAgainEnd') }]);
   }
+  const tail: StoryLine[] = [];
+  if (frag) tail.push({ speaker: owner, text: fillLine(frag), expr: 'think' });
+  // 翌日の再会が不安な夜：また話したいと伝えてくる
+  if (mood?.kind === 'anxious') tail.push({ speaker: owner, text: aLine('nv.anxious', owner), expr: 'smile' });
+  if (tail.length) await G.ui.playStory(tail);
   finishNight(s, owner, v.story, fav, pick);
   G.save();
   // 自分の部屋へ戻って眠る（翌朝）

@@ -83,6 +83,8 @@ const { newPhoneContext } = require('./iphone.cjs');
   const night = await page.evaluate((V) => {
     const { G, sim, rooms } = window.__fc; const s = G.state;
     s.friend[V] = 55; s.friend.npc_03_kurose = 10;
+    // 消灯後に NPC が訪ねてくる場面（core/aftermath.ts visitCandidate）は、この確認では起こさない
+    s.flags[`visitTried:${s.day}`] = true;
     // 監獄棟へ行っている人は生活棟の部屋にいない。確かめる 2 人は生活棟の部屋に戻しておく
     for (const id of [V, 'npc_03_kurose']) { s.actors[id].alive = true; s.actors[id].house = 'living'; sim.placeIn(s, id, `bedroom_${id}`); }
     const ok = !!rooms.bedroom_hero.doors.find((x) => x.to === 'living_hallway');
@@ -97,12 +99,12 @@ const { newPhoneContext } = require('./iphone.cjs');
   await knock('npc_03_kurose'); await W(1500);
   const t6 = await body();
   await shot('life_08_night_refuse');
-  check('仲の足りない人は断る（人ごとの断り方）', /もうパジャマ/.test(t6));
+  check("仲の足りない人は断る（人ごとの断り方）", /もうパジャマ/.test(t6), t6.slice(0, 300));
   await tapStory();
   await knock(V); await W(2200);
   const t7 = await body();
   await shot('life_09_night_story');
-  check('ヴィクターの部屋で夜の話が始まる', /麦の香り/.test(t7));
+  check("ヴィクターの部屋で夜の話が始まる", /麦の香り/.test(t7), t7.slice(0, 300));
   await tapStory();
   await W(300);
   await shot('life_10_night_choice');

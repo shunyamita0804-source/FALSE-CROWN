@@ -1,5 +1,5 @@
 // 生活パートの第2弾（2026-11-30）の画面確認。iPhone 横画面相当（Playwright の Chromium）。実機 iPhone ではない。
-// - 困りごと：困っている人が見ていない間に決まった部屋へ移り、頭の上に「…」、噂の知らせ → 話しかけると場面 → 答えを選んで解決
+// - 困りごと：困っている人が見ていない間に決まった部屋へ移り、頭の上に「…」、噂の知らせ → 話しかけると場面 → 助け方を選ぶ（一緒に・人に聞く・今は断る、2026-12-01）→ 後で気にかける
 // - 個室の困りごと：扉をノックすると、扉ごしに困りごとの場面
 // - NPC どうしの出来事：話し込む 2 人に「…」、近づくと場面 → 口を挟む → 友好度
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-life-scenes.cjs [写真の保存先]
@@ -52,12 +52,16 @@ const { newPhoneContext } = require('./iphone.cjs');
   await tapStory();
   await W(300);
   await shot('scenes_03_trouble_choice');
-  const ans = page.getByRole('button', { name: /クッションの間/ });
-  check('どこを探すか選ぶ', (await ans.count()) > 0);
+  const tChoice = await body();
+  check('助け方を 3 つから選ぶ（一緒に探す／人に聞く／今は断る）', /一緒に探す（30分）/.test(tChoice) && /に聞いてみる（10分）/.test(tChoice) && /今は断る/.test(tChoice), tChoice.slice(0, 200));
+  const left0 = await page.evaluate(() => window.__fc.G.state.phaseLeft);
+  const ans = page.getByRole('button', { name: /一緒に探す/ });
   await ans.first().tap(); await W(600);
-  const t2 = await body();
-  await shot('scenes_04_trouble_solved');
-  check('正しい所を選ぶと見つかる', /すり切れたネタ帳/.test(t2) || /命の恩人/.test(t2));
+  const left1 = await page.evaluate(() => window.__fc.G.state.phaseLeft);
+  check('一緒に探すと時計が 30 分進む', left0 - left1 >= 29000, `${left0 - left1}`);
+  let t2 = '';
+  for (let i = 0; i < 8; i++) { t2 += await body(); if (/すり切れたネタ帳/.test(t2)) await shot('scenes_04_trouble_solved'); await tapStory(1); }
+  check('一緒に探すと見つかる', /すり切れたネタ帳/.test(t2) || /命の恩人/.test(t2) || /いっしょ|一緒/.test(t2));
   await tapStory();
   const f1 = await page.evaluate((DA) => { const s = window.__fc.G.state; return { f: s.friend[DA], bub: s.actors[DA].bubble?.text ?? null, done: s.life.scenes.trouble.done }; }, DA);
   check('解決すると友好度が上がり、「…」が消える', f1.f > 30 && f1.done && !f1.bub, JSON.stringify(f1));
@@ -92,11 +96,24 @@ const { newPhoneContext } = require('./iphone.cjs');
   await shot('scenes_07_knock_trouble');
   check('個室で困っている人は、ノックすると扉ごしに困りごと', vr === `bedroom_${VI}` && /床に横になったまま/.test(t4), vr);
   await tapStory();
-  const wrong = page.getByRole('button', { name: /腕を引っ張って/ });
-  if (await wrong.count()) { await wrong.first().tap(); await W(600); }
+  const dec = page.getByRole('button', { name: '今は断る', exact: true });
+  if (await dec.count()) { await dec.first().tap(); await W(600); }
   await tapStory();
-  const f3 = await page.evaluate((VI) => window.__fc.G.state.friend[VI], VI);
-  check('間違えても「来てくれた」で少し上がる', f3 > 30 && f3 <= 34, String(f3));
+  const f3 = await page.evaluate((VI) => { const { G, scenes } = window.__fc; const s = G.state; return { f: s.friend[VI], how: s.life.after?.trouble?.[VI]?.how }; }, VI);
+  check('今は断る：減点はなく、断ったことが残る', f3.f === 30 && f3.how === 'declined', JSON.stringify(f3));
+  // 後で気にかける：部屋の外で会って話しかけると「その後どうなったか聞く」
+  await page.evaluate((VI) => { const { G, sim } = window.__fc; const s = G.state; sim.placeIn(s, VI, 'living_hallway', { x: 15, y: 6 }); sim.placeIn(s, 'hero', 'living_hallway', { x: 14, y: 6 }); s.actors[VI].busyUntil = 0; }, VI);
+  await W(500);
+  void page.evaluate((VI) => window.__fc.G.interact({ kind: 'npc', id: VI }), VI); await W(900);
+  await tapStory(4);
+  const fq = page.getByRole('button', { name: 'その後どうなったか聞く', exact: true });
+  const hasF = (await fq.count()) > 0;
+  await shot('scenes_07b_follow');
+  check('断った困りごとを、後で気にかけられる', hasF);
+  if (hasF) { await fq.first().tap(); await W(500); await tapStory(); }
+  const fF = await page.evaluate((VI) => { const s = window.__fc.G.state; return { f: s.friend[VI], how: s.life.after?.trouble?.[VI]?.how }; }, VI);
+  check("気にかけたことが伝わる", fF.f > 30 && fF.how === "followed", JSON.stringify(fF));
+  for (let i = 0; i < 3; i++) { const b = page.getByRole('button', { name: '会話を終える', exact: true }); if (await b.count()) { await b.first().tap(); await W(400); } }
 
   // 監獄棟へ移る人の頼みごと → 翌日の集合で渡す
   await page.evaluate(() => { const { G, sim } = window.__fc; const s = G.state; s.friend.npc_03_kurose = 50; s.actors.npc_03_kurose.house = 'prison'; s.life.prisonSeen = []; sim.placeIn(s, 'hero', 'dining'); });
