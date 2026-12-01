@@ -1742,7 +1742,8 @@ body .btn.hd-reset, body .btn.hd-pause { min-height: 76px; }
 
 /* ---- 音声付きの競技説明（voicetut.ts）。設計寸法 約 1560×720 ---- */
 .vt-wrap { display: flex; align-items: stretch; }
-.vt-wrap .bust.vt-gm { aspect-ratio: auto; position: absolute; left: calc(0px + var(--safe-left)); bottom: 0; top: calc(40px + var(--safe-top)); width: 400px; height: auto; background-size: 118% auto; background-position: 50% 4%; background-repeat: no-repeat;
+/* オブザーバーの絵は頭の上の余白が 9px しか無いので、上を切らない（2026-12-01 本人「頭が少し切れている」） */
+.vt-wrap .bust.vt-gm { aspect-ratio: auto; position: absolute; left: calc(0px + var(--safe-left)); bottom: 0; top: calc(40px + var(--safe-top)); width: 400px; height: auto; background-size: 118% auto; background-position: 50% 0; background-repeat: no-repeat;
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10%, #000 86%, transparent 100%), linear-gradient(#000 78%, transparent); -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to right, transparent 0, #000 10%, #000 86%, transparent 100%), linear-gradient(#000 78%, transparent); mask-composite: intersect; pointer-events: none; }
 .vt { position: absolute; top: calc(10px + var(--safe-top)); bottom: calc(10px + var(--safe-bottom)); right: calc(16px + var(--safe-right)); left: calc(370px + var(--safe-left)); display: flex; flex-direction: column; gap: 8px;
@@ -1904,7 +1905,8 @@ html[data-ui-assets~="v11/s05/die_face"] .sg-die { background: var(--asset-v11-s
 .xc-card.small .xc-suit.art { width: 30px; height: 30px; }
 .xc-card.tiny .xc-suit.art { width: 18px; height: 18px; }
 /* 説明のゲームマスター：胸から上のアップ（2026-11-28 本人の指示）。枠を胸の高さまでにして、絵は等倍率で拡大するだけ */
-.vt-wrap .bust.vt-gm { top: auto; height: 520px; background-size: 184% auto; background-position: 50% 3%; }
+/* 枠の上が画面より上へ出ると頭が切れるので、高さは画面の中に収め、絵の上端（頭の上の余白 9px）から描く（2026-12-01 本人「頭が少し切れている」） */
+.vt-wrap .bust.vt-gm { top: auto; height: min(520px, calc(100% - 10px - var(--safe-top))); background-size: 184% auto; background-position: 50% 0; }
 /* 裏ゲーム・サブゲームの背景は家具の描き込みが多いので、文字の読みやすさのため表示の時だけ暗い幕を重ねる（絵は加工しない） */
 html[data-ui-assets~="v11/bg/match_hidden"] .match.venue-hidden { background: linear-gradient(rgba(5,6,12,0.5), rgba(5,6,12,0.5)), #05060c var(--asset-v11-bg-match-hidden) center / cover no-repeat; }
 html[data-ui-assets~="v11/bg/match_sub"] .match.venue-sub { background: linear-gradient(rgba(5,6,12,0.42), rgba(5,6,12,0.42)), #05060c var(--asset-v11-bg-match-sub) center / cover no-repeat; }
@@ -3588,6 +3590,14 @@ html[data-ui-assets~="v11/s05/die_face"] .sg-die.hit { filter: drop-shadow(0 0 6
 .pu-press { margin-top: 8px; min-width: 200px; min-height: 96px; font-size: 1.5em; border-radius: 18px; border: 2px solid var(--gold2); background: rgba(216,178,90,0.25); color: var(--ivory); touch-action: manipulation; }
 .pu-press:active { background: rgba(216,178,90,0.5); }
 
+/* 会議室：1 人と話している間は、部屋の顔ぶれの列を隠す（会話の立ち絵が列の絵に重なって、同じ人が 2 人・別の人の髪が透けて見えた。2026-12-01 本人） */
+body.talking .strat-room { visibility: hidden; }
+/* みんなで相談：いま返事をしている人を明るく */
+.strat-room-people .strat-person { transition: filter .2s, opacity .2s; flex: 1 1 0; min-width: 0; max-width: 260px; }
+/* 5〜6 人でも右の操作の列に重ならないように、一人分の幅を列の幅で割り、はみ出す絵の左右は切る */
+.strat-room-people .strat-person { overflow: hidden; }
+.strat-room-people .strat-person b, .strat-room-people .strat-person small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.strat-room-people:has(.speaking) .strat-person:not(.speaking) { filter: brightness(0.55); }
 /* 新しい版の知らせ（src/ui/updatePill.ts） */
 .title-ver-state { margin-left: 0.6em; }
 .update-pill { position: absolute; top: calc(10px + var(--safe-top)); left: 50%; transform: translateX(-50%); z-index: 60; min-height: 44px; padding: 6px 18px; font: inherit; font-size: 0.9em; color: #1a1408; background: linear-gradient(180deg, #f0d48a, #c9a24e); border: 1px solid #fff1c4; border-radius: 22px; box-shadow: 0 4px 14px rgba(0,0,0,0.55); cursor: pointer; }

@@ -257,5 +257,26 @@ export function seatTargetAt(state: GameState, room: string, tile: Tile, dir: Di
     const h = seatHipTile(s);
     const t = seatTile(s);
     return h.x === f.x && h.y === f.y && Math.abs(t.x - tile.x) + Math.abs(t.y - tile.y) <= 1;
-  }) ?? null;
+  }) ?? nearSeat(seats, tile, dir);
+}
+
+/**
+ * 椅子のすぐ脇（腰のマスと縦・横・斜めに隣り合うマス）に立って、椅子の方を向いていれば座れる（2026-12-01 本人「自分だけ椅子に座れない」）。
+ * 会議室の横向きの椅子は、立つ位置が椅子から 2 マス離れているので、椅子の真横に立っても座れなかった。いちばん近い椅子を選ぶ
+ */
+function nearSeat(seats: Seat[], tile: Tile, dir: Dir): Seat | null {
+  const dx = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
+  const dy = dir === 'up' ? -1 : dir === 'down' ? 1 : 0;
+  let best: Seat | null = null;
+  let bestD = Infinity;
+  for (const s of seats) {
+    const h = seatHipTile(s);
+    const ox = h.x - tile.x, oy = h.y - tile.y;
+    if (Math.max(Math.abs(ox), Math.abs(oy)) !== 1) continue;
+    // 背中側（向きと逆）の椅子には座らない
+    if (ox * dx + oy * dy <= 0) continue;
+    const d = Math.abs(ox) + Math.abs(oy);
+    if (d < bestD) { best = s; bestD = d; }
+  }
+  return best;
 }

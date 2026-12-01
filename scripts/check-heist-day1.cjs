@@ -83,13 +83,15 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const st = await hsState(page);
     check('12 人・警備 4、主人公は侵入', st && st.n === 12 && st.guards === 4 && st.side === 'intruder', JSON.stringify(st));
     await page.waitForTimeout(1500);
-    await page.evaluate(() => { const s = window.__fc.G.state; const m = s.actors.hero.pos; m.x = 28; m.y = 13; });
+    await page.evaluate(() => { const s = window.__fc.G.state; const m = s.actors.hero.pos; m.x = 34; m.y = 13; });
     await page.waitForTimeout(1200);
     await shot('hall_model');
     const panel = await page.evaluate(() => { const p = document.querySelector('.world-panel[data-panel="hs_model"]'); return p ? { on: p.classList.contains('on'), z: p.querySelectorAll('.hsm-z').length, ppl: p.querySelectorAll('.hsm-p').length } : null; });
     check('模型卓の上に模型（8 区域・12 個の駒）', panel && panel.on && panel.z === 8 && panel.ppl === 12, JSON.stringify(panel));
     // 操作卓（盤面）を開いて移動先を押し、会場へ戻る
-    await tapIf(/操作卓（盤面）/); await page.waitForTimeout(700);
+    check('帯に操作卓（盤面）のボタンは出ない（机まで行って決める）', !(await page.getByRole('button', { name: /操作卓（盤面）/ }).first().isVisible().catch(() => false)));
+    await page.evaluate(() => { const s = window.__fc.G.state; const m = s.actors.hero.pos; m.x = 44; m.y = 12; m.dir = 'up'; }); await page.waitForTimeout(600);
+    page.evaluate(() => { const { G, rooms } = window.__fc; const ins = rooms.main_arena.inspects.find((i) => i.id === 'hs_console'); G.interact({ kind: 'inspect', ins }); }).catch(() => {}); await page.waitForTimeout(900);
     check('操作卓から盤面が開く', (await page.locator('.hs-board').count()) === 1);
     await touch(page.locator('.hs-zone.target').first());
     const s1 = await hsState(page);

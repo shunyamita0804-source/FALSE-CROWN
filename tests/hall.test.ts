@@ -33,19 +33,14 @@ describe('ゲームホール（完成素材 v1）', () => {
   const f = furnitureOf(R)!;
   const ex = f.exits as unknown as Exit[];
 
-  it('1 室 64 × 18 マス（4096 × 1152）。ベンチは後ろと前の 2 枚だけ、鉄格子は左右の扉だけ（全体の絵は使わない）。v2 の審判台・扉 2 枚', () => {
-    expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([4096, 1152]);
+  it('1 室 53 × 18 マス（3392 × 1152。納品の 4096 から中央の床を 704px 詰めた）。鉄格子は左右の扉だけ（全体の絵は使わない）。v2 の審判台・扉 2 枚', () => {
+    expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([3392, 1152]);
     expect(f.bg).toBe('maps/1f/game_hall');
-    expect(f.props.filter((p) => !p.id.startsWith('lounge_')).map((p) => p.id)).toEqual(['referee_podium', 'door_reception', 'door_living', 'bench_01', 'door_meeting_a', 'door_meeting_b', 'door_meeting_c']);
-    // 待合 v1（2026-12-01）：手前向きの肘掛け椅子 4 脚と大きな鉢植え 2（scripts/import-hall-lounge.py）
-    expect(f.props.filter((p) => /^lounge_(armchair|plant)_\d$/.test(p.id)).length).toBe(6);
-    const b = f.props.find((p) => p.id === 'bench_01')!;
-    expect([b.x, b.y, b.w, b.h]).toEqual([2330, 850, 280, 80]);
-    expect(b.img).toBe('props/hall/bench_rear');
-    expect(b.fg!.img).toBe('props/hall/bench_foreground');
-    expect([b.depth, b.fg!.depth]).toEqual([914, 916]);
+    expect(f.props.filter((p) => !p.id.startsWith('lounge_')).map((p) => p.id)).toEqual(['referee_podium', 'door_reception', 'door_living', 'door_meeting_a', 'door_meeting_b', 'door_meeting_c']);
+    // 待合 v1（2026-12-01）の椅子・ソファ・テーブル・水の台とベンチは外した（2026-12-01 本人「ゲームをする部屋なのでいらない」）。鉢植え 1・照明 1 だけ残す
+    expect(f.props.filter((p) => p.id.startsWith('lounge_') && !p.id.endsWith('_shadow') && !p.id.endsWith('_glow')).map((p) => p.id)).toEqual(['lounge_plant_1', 'lounge_lamp_2']);
     const g = f.gate!;
-    expect([g.x, g.y, g.w, g.h, g.initial]).toEqual([3238, 880, 400, 272, 'open']);
+    expect([g.x, g.y, g.w, g.h, g.initial]).toEqual([2534, 880, 400, 272, 'open']);
     expect(JSON.stringify(g)).not.toContain('_full');
   });
 
@@ -126,23 +121,9 @@ describe('ゲームホール（完成素材 v1）', () => {
     expect(y0 * T).toBeLessThanOrEqual(b.y);
   });
 
-  it('ベンチの 2 席と待合の肘掛け椅子 4 席に座れて、座った人は通路をふさがない', () => {
-    const s = freshState(4);
-    const seats = seatsOf(R);
-    expect(seats.map((q) => q.id)).toEqual(['bench_1', 'bench_2', 'lounge_seat_1', 'lounge_seat_2', 'lounge_seat_3', 'lounge_seat_4']);
-    const g = collisionOf(s, R);
-    const ids = ['hero', 'npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu'] as const;
-    seats.forEach((q, i) => {
-      const t = seatTile(q);
-      expect(g[t.y][t.x], q.id).toBe(false);
-      expect(findPath(g, ROOMS[R].doors[0].tiles[0], t, undefined, 20000), q.id).not.toBeNull();
-      placeIn(s, ids[i], R, t);
-      expect(reserveSeat(s, ids[i], R, q.id)).not.toBeNull();
-      expect(sitDown(s, ids[i])).toBe(true);
-    });
-    expect(s.actors.hero.seat?.id).toBe('bench_1');
-    expect(s.actors.npc_02_kanzaki.seat?.id).toBe('bench_2');
-    expect(s.actors.npc_06_kiryu.seat?.id).toBe('lounge_seat_4');
+  it('席（椅子・ソファ・ベンチ）は置かない。家具の当たり判定は鉢植え・照明・審判台だけ', () => {
+    expect(seatsOf(R)).toEqual([]);
+    expect(f.colliders.map((c) => c.id).filter((id) => !id.startsWith('hs_')).sort()).toEqual(['lounge_lamp_2', 'lounge_plant_1']);
   });
 
   it('たまり場は、扉の前（apron）と待機禁止の範囲の外で、歩ける', () => {
@@ -160,19 +141,19 @@ describe('ゲームホール（完成素材 v1）', () => {
   it('鉄格子：棟分けの前は開いていて監獄棟へ通れる。閉じると通れない。開け閉めの途中は全幅をふさぐ。門の中に人がいる間は閉めない', () => {
     const s = freshState(5);
     const door = ROOMS[R].doors.find((d) => d.id === 'to_prison')!;
-    const from = { x: 53, y: 13 };
+    const from = { x: 42, y: 13 };
     expect(gateWanted(s)).toBe(true);
     expect(hallGateMode(s)).toBe('open');
     expect(findPath(collisionOf(s, R), from, door.tiles[0], undefined, 20000)).not.toBeNull();
     // 開いている時は、中央の 5 マス（扉の分の端は除く）が通れる
     const g0 = collisionOf(s, R);
-    expect([51, 52, 53, 54, 55].every((x) => g0[16][x] === false)).toBe(true);
+    expect([40, 41, 42, 43, 44].every((x) => g0[16][x] === false)).toBe(true);
     // 生活棟の参加者になると閉まる（立入制限で監獄棟へ入れない）
     s.actors.hero.house = 'living';
     expect(gateWanted(s)).toBe(false);
     expect(hallGateMode(s)).toBe('closing');
     const mid = collisionOf(s, R);
-    expect([51, 52, 53, 54, 55, 56].every((x) => mid[16][x])).toBe(true);
+    expect([40, 41, 42, 43, 44, 45].every((x) => mid[16][x])).toBe(true);
     s.simTime += 700;
     expect(hallGateMode(s)).toBe('closed');
     expect(findPath(collisionOf(s, R), from, door.tiles[0], undefined, 20000)).toBeNull();
@@ -185,11 +166,11 @@ describe('ゲームホール（完成素材 v1）', () => {
     expect(hallGateMode(s)).toBe('open');
     expect(findPath(collisionOf(s, R), from, door.tiles[0], undefined, 20000)).not.toBeNull();
     // 門の中に人がいる間は閉めない
-    placeIn(s, 'npc_03_kurose', R, { x: 53, y: 16 });
-    expect(portalTiles().some((t) => t.x === 53 && t.y === 16)).toBe(true);
+    placeIn(s, 'npc_03_kurose', R, { x: 42, y: 16 });
+    expect(portalTiles().some((t) => t.x === 42 && t.y === 16)).toBe(true);
     s.actors.hero.house = 'living';
     expect(hallGateMode(s)).toBe('open');
-    placeIn(s, 'npc_03_kurose', R, { x: 40, y: 10 });
+    placeIn(s, 'npc_03_kurose', R, { x: 30, y: 10 });
     expect(hallGateMode(s)).toBe('closing');
   });
 

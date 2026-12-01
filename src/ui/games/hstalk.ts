@@ -37,6 +37,8 @@ export interface HeistTalk {
   answer(npc: NpcId, api: HallTalkApi): Promise<void>;
   /** その人から主人公への、答えていない話（届いた物） */
   inbox(npc: CharId): HsOffer[];
+  /** 会議室で、座っている全員に同じ作戦をまとめて持ちかける（2026-12-01 本人「みんな座ったらまとめてグループ会話」）。返事は 1 人ずつ say に届く */
+  groupPropose(members: NpcId[], say: (who: NpcId, line: string) => void): Promise<void>;
 }
 
 export function heistTalk(slot: MatchSlot, ui: MatchUi, hooks: { onOffer?: (o: HsOffer) => void; alive?: () => boolean } = {}): HeistTalk {
@@ -131,14 +133,51 @@ export function heistTalk(slot: MatchSlot, ui: MatchUi, hooks: { onOffer?: (o: H
     }
   };
 
-  return { commands, answer, inbox };
+  const groupPropose = async (members: NpcId[], say: (who: NpcId, line: string) => void) => {
+    const s = st();
+    if (!live() || !canAct(s, 'hero')) return;
+    const mates = members.filter((m) => s.side[m] === s.side.hero);
+    if (!mates.length) return;
+    const kinds = s.side.hero === 'intruder' ? INTRUDER_KINDS : GUARD_KINDS;
+    // 全員に言える作戦だけ（相手を一人に決める「囮」「反対側へ」は外す。1 人とは今までどおり個別に話す）
+    // 区域を決める作戦は、誰か一人にでも言える区域がある時だけ
+    const zonesFor = (k: OfferKind) => { const per = mates.map((m) => offerZones(st(), 'hero', m, k)); return per.every((z) => z === null) ? null : [...new Set(per.flatMap((z) => z ?? []))]; };
+    const groupKinds = kinds.filter((k) => k !== 'decoy' && k !== 'other' && k !== 'swap' && (zonesFor(k)?.length ?? 1) > 0);
+    if (!groupKinds.length) { await choose(t('hs.group.title'), t('hs.group.none'), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true }); return; }
+    const kind = await choose<OfferKind | null>(t('hs.group.title'), t('hs.group.text', { names: mates.map(nm).join('・') }),
+      [...groupKinds.map((k) => ({ label: t(`hs.cmd.${k}`, { zone: '' }), value: k as OfferKind | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
+    if (!kind || !live()) return;
+    // 区域は、誰か一人にでも言える所を全部並べる（言えない人は「そこは無理」と答える）
+    const zones = zonesFor(kind);
+    let targets: CharId[] | null = null;
+    if (kind === 'target') targets = view().players.filter((q) => view().side[q] === 'intruder');
+    const picked = await offerCard({ npc: mates[0], group: mates, kind, zones, targets, canShare: SHARE_KINDS.includes(kind), pays: [], purse: 0, turn: st().turn, name: nm, view: view() });
+    if (!picked || !live()) return;
+    for (const m of mates) {
+      if (!live()) return;
+      const zs = offerZones(st(), 'hero', m, kind);
+      const req = { kind, to: m as CharId, zone: zs ? picked.zone : undefined, target: picked.target, share: picked.share || undefined };
+      if (zs && (!picked.zone || !zs.includes(picked.zone))) { say(m, hsLine('no_cant')); continue; }
+      if (!canOffer(st(), 'hero', req)) { say(m, hsLine('again_same')); continue; }
+      const before = st().offers.length;
+      submit({ t: 'offer', ...req });
+      const o = st().offers[before];
+      if (!o) continue;
+      hooks.onOffer?.(o);
+      Sound.se(o.reply === 'yes' ? 'confirm' : 'chip');
+      say(m, replyLine(o));
+      await settleCond(o, { say: (line: string) => say(m, line), close: () => {} });
+    }
+  };
+
+  return { commands, answer, inbox, groupPropose };
 }
 
 /**
  * 相談の提案カード（UI 第7便 hs_offer_frame・hs_offer_row）。場所・担当・タイミング・見返りの 4 欄を 1 枚で選んで送る
  * （前は 区域 → 相手 → 見返り と 3 回の選択肢の画面だった）。欄が要らない作戦は「—」を出す。
  */
-function offerCard(o: { npc: NpcId; kind: OfferKind; zones: Zone[] | null; targets: CharId[] | null; canShare: boolean; pays: number[]; purse: number; turn: number; name: (id: CharId) => string; view: HsView }): Promise<{ zone?: Zone; target?: CharId; share: boolean; pay: number } | null> {
+function offerCard(o: { npc: NpcId; group?: NpcId[]; kind: OfferKind; zones: Zone[] | null; targets: CharId[] | null; canShare: boolean; pays: number[]; purse: number; turn: number; name: (id: CharId) => string; view: HsView }): Promise<{ zone?: Zone; target?: CharId; share: boolean; pay: number } | null> {
   return new Promise((resolve) => {
     let layer: Layer;
     let zone: Zone | undefined = o.zones?.length === 1 ? o.zones[0] : undefined;
@@ -160,7 +199,7 @@ function offerCard(o: { npc: NpcId; kind: OfferKind; zones: Zone[] | null; targe
         row(t('hs.oc.zone'), o.zones ? o.zones.map((z) => chip(zoneName(z), zone === z, () => { zone = z; })) : h('span', { class: 'dim' }, '—')),
         row(t('hs.oc.role'), o.targets
           ? o.targets.map((q) => chip([face(q), o.name(q), o.view.carry[q] ? h('small', { class: 'dim' }, `・${t('hs.badge.carry')}`) : null], target === q, () => { target = q; }))
-          : h('span', { class: 'hs-oc-who' }, face(heroRole ? 'hero' : o.npc), heroRole ? t('hs.me') : o.name(o.npc))),
+          : h('span', { class: 'hs-oc-who' }, ...(heroRole ? ['hero' as CharId] : o.group ?? [o.npc]).map((q) => face(q)), heroRole ? t('hs.me') : o.group ? t('hs.group.all') : o.name(o.npc))),
         row(t('hs.oc.when'), h('span', null, t('hs.oc.thisTurn', { n: o.turn + 1 }))),
         row(t('hs.oc.reward'), [
           chip(t('hs.oc.none'), reward === 'plain', () => { reward = 'plain'; }),
@@ -172,7 +211,7 @@ function offerCard(o: { npc: NpcId; kind: OfferKind; zones: Zone[] | null; targe
     };
     draw();
     const card = h('div', { class: 'hs-offer' },
-      h('div', { class: 'hs-oc-head' }, face(o.npc), h('b', null, t(`hs.cmd.${o.kind}`, { zone: '' })), o.pays.length ? h('small', { class: 'dim' }, t('hs.oc.purse', { n: o.purse })) : null),
+      h('div', { class: 'hs-oc-head' }, ...(o.group ?? [o.npc]).map((q) => face(q)), h('b', null, t(`hs.cmd.${o.kind}`, { zone: '' })), o.pays.length ? h('small', { class: 'dim' }, t('hs.oc.purse', { n: o.purse })) : null),
       body,
       h('div', { class: 'dim small hs-oc-note' }, t('hs.rewardNote', { n: o.purse })),
       h('div', { class: 'hs-oc-foot' }, button(t('common.cancel'), () => done(null)), send));
