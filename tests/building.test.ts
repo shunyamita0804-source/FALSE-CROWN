@@ -25,12 +25,13 @@ const inPoly = (poly: number[][], x: number, y: number) => {
 describe('建物全体の接続', () => {
   it('採用した構造：リビング・ゲームホール・監獄棟・書斎のつながり', () => {
     const links = (id: string) => ROOMS[id].doors.filter((d) => !isPendingLock(d.lock)).map((d) => d.to).sort();
-    expect(links('dining')).toEqual(['game_room', 'living_hallway', 'main_arena', 'shower_vestibule', 'study', 'talk_room', 'toilet_vestibule'].sort());
+    expect(links('dining')).toEqual(['entrance_side', 'game_room', 'living_hallway', 'main_arena', 'shower_vestibule', 'study', 'talk_room', 'toilet_vestibule'].sort());
     expect(links('main_arena')).toEqual(['dining', 'meeting_a', 'meeting_b', 'meeting_c', 'prison_cells', 'reception'].sort());
-    // 玄関側は未接続
+    // 玄関側は玄関ホール v1（2026-12-01）へ。旧の中央ホールへはつながない
     const ent = ROOMS.dining.doors.find((d) => d.id === 'stairs')!;
-    expect(isPendingLock(ent.lock)).toBe(true);
-    expect(ent.to).not.toBe('main_hall');
+    expect(isPendingLock(ent.lock)).toBe(false);
+    expect(ent.to).toBe('entrance_side');
+    expect(links('entrance_side')).toEqual(['dining']);
   });
 
   it('旧の中央ホールは通常の動線から外した：どの使い続ける部屋の扉からも行けない', () => {
@@ -49,13 +50,15 @@ describe('建物全体の接続', () => {
     expect(s.actors.hero.pos.room).toBe('living_hallway');
   });
 
-  it('玄関側（未接続）は誰も通れず、道順にも使わない。通ろうとすると「準備中」', () => {
+  it('玄関側は玄関ホールへ通れて往復できる。旧の中央ホール・旧の玄関へは行けない', () => {
     const s = freshState(1);
     const d = ROOMS.dining.doors.find((x) => x.id === 'stairs')!;
-    expect(canEnter(s, 'hero', d.to, d.lock)).toBe(false);
-    expect(denyReason(s, d.to, d.lock)).toContain('準備中');
+    expect(canEnter(s, 'hero', d.to, d.lock)).toBe(true);
     placeIn(s, 'hero', 'dining', d.tiles[0]);
-    expect(enterDoor(s, s.actors.hero, d)).toBe(false);
+    expect(enterDoor(s, s.actors.hero, d)).toBe(true);
+    expect(s.actors.hero.pos.room).toBe('entrance_side');
+    const back = ROOMS.entrance_side.doors.find((x) => x.id === d.toDoor)!;
+    expect(enterDoor(s, s.actors.hero, back)).toBe(true);
     expect(s.actors.hero.pos.room).toBe('dining');
     for (const to of ['main_hall', 'entrance']) expect(roomRoute('dining', to, passFn(s, 'hero'))).toBeNull();
   });

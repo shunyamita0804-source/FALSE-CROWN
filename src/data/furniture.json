@@ -1,6 +1,203 @@
 {
  "note": "建物改修の家具、席、当たり判定（scripts/import-redesign.py が作る。手で直さない）。座標はマップの原寸ピクセル。hip は席の腰の位置、a は立つ位置（足元）。",
  "rooms": {
+  "entrance_side": {
+   "bg": "maps/3f/entrance_side",
+   "px": [
+    2048,
+    1152
+   ],
+   "props": [
+    {
+     "id": "door_living",
+     "x": 948,
+     "y": 155,
+     "w": 350,
+     "h": 340,
+     "depth": 500,
+     "img": "props/entrance_side/door_living_closed",
+     "door": {
+      "open": "props/entrance_side/door_living_open",
+      "closed": "props/entrance_side/door_living_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_living"
+     }
+    }
+   ],
+   "seats": [],
+   "colliders": [
+    {
+     "id": "console_table",
+     "poly": [
+      [
+       1507.0,
+       497.0
+      ],
+      [
+       1793.0,
+       497.0
+      ],
+      [
+       1793.0,
+       523.0
+      ],
+      [
+       1507.0,
+       523.0
+      ]
+     ]
+    },
+    {
+     "id": "potted_plant",
+     "poly": [
+      [
+       1800.0,
+       480.0
+      ],
+      [
+       1885.0,
+       480.0
+      ],
+      [
+       1885.0,
+       520.0
+      ],
+      [
+       1800.0,
+       520.0
+      ]
+     ]
+    },
+    {
+     "id": "front_door",
+     "poly": [
+      [
+       40.0,
+       395.0
+      ],
+      [
+       330.0,
+       395.0
+      ],
+      [
+       330.0,
+       418.0
+      ],
+      [
+       40.0,
+       418.0
+      ]
+     ]
+    }
+   ],
+   "cells": [],
+   "anchors": [],
+   "exits": [
+    {
+     "id": "to_living",
+     "poly": [
+      [
+       950.0,
+       155.0
+      ],
+      [
+       1296.0,
+       155.0
+      ],
+      [
+       1296.0,
+       500.0
+      ],
+      [
+       950.0,
+       500.0
+      ]
+     ],
+     "a": [
+      1120,
+      566
+     ]
+    }
+   ],
+   "walkable": [
+    [
+     [
+      35,
+      415
+     ],
+     [
+      340,
+      415
+     ],
+     [
+      340,
+      941
+     ],
+     [
+      2000,
+      941
+     ],
+     [
+      2000,
+      515
+     ],
+     [
+      400,
+      515
+     ],
+     [
+      400,
+      382
+     ],
+     [
+      35,
+      382
+     ]
+    ],
+    [
+     [
+      900.0,
+      490.0
+     ],
+     [
+      1350.0,
+      490.0
+     ],
+     [
+      1350.0,
+      950.0
+     ],
+     [
+      900.0,
+      950.0
+     ]
+    ]
+   ],
+   "noWait": [
+    {
+     "id": "entrance_nowait_door",
+     "poly": [
+      [
+       900.0,
+       500.0
+      ],
+      [
+       1350.0,
+       500.0
+      ],
+      [
+       1350.0,
+       640.0
+      ],
+      [
+       900.0,
+       640.0
+      ]
+     ]
+    }
+   ]
+  },
   "bathroom": {
    "bg": "maps/2f/bathroom",
    "props": [
@@ -3654,392 +3851,504 @@
   },
   "game_room": {
    "bg": "maps/3f/game_room",
+   "px": [
+    2048,
+    1152
+   ],
    "props": [
     {
-     "id": "game_table_l",
-     "x": 215,
-     "y": 470,
-     "w": 260,
-     "h": 145,
-     "depth": 615,
-     "img": "props/redesign/game_table_base",
-     "fg": {
-      "img": "props/redesign/game_table_foreground",
-      "depth": 618
-     }
+     "id": "plant",
+     "x": 573,
+     "y": 184,
+     "w": 150,
+     "h": 234,
+     "depth": 408,
+     "img": "props/gameroom/plant"
     },
     {
-     "id": "gl1",
-     "x": 298,
-     "y": 398,
-     "w": 84,
-     "h": 100,
-     "depth": 498,
-     "img": "props/redesign/chair_south_base",
-     "fg": {
-      "img": "props/redesign/chair_south_foreground",
-      "depth": 506
-     }
+     "id": "console_l",
+     "x": 723,
+     "y": 246,
+     "w": 313,
+     "h": 169,
+     "depth": 405,
+     "img": "props/gameroom/console_l"
     },
     {
-     "id": "gl2",
-     "x": 298,
-     "y": 592,
-     "w": 84,
-     "h": 100,
-     "depth": 692,
-     "img": "props/redesign/chair_north_base",
-     "fg": {
-      "img": "props/redesign/chair_north_foreground",
-      "depth": 700
-     }
+     "id": "shelf",
+     "x": 1065,
+     "y": 93,
+     "w": 426,
+     "h": 327,
+     "depth": 410,
+     "img": "props/gameroom/shelf"
     },
     {
-     "id": "game_table_r",
-     "x": 1061,
-     "y": 470,
-     "w": 260,
-     "h": 145,
-     "depth": 615,
-     "img": "props/redesign/game_table_base",
-     "fg": {
-      "img": "props/redesign/game_table_foreground",
-      "depth": 618
-     }
+     "id": "console_r",
+     "x": 1520,
+     "y": 210,
+     "w": 352,
+     "h": 205,
+     "depth": 405,
+     "img": "props/gameroom/console_r"
     },
     {
-     "id": "gr1",
-     "x": 1144,
-     "y": 398,
-     "w": 84,
-     "h": 100,
-     "depth": 498,
-     "img": "props/redesign/chair_south_base",
-     "fg": {
-      "img": "props/redesign/chair_south_foreground",
-      "depth": 506
-     }
+     "id": "chair_n_l",
+     "x": 749,
+     "y": 463,
+     "w": 125,
+     "h": 88,
+     "depth": 545,
+     "img": "props/gameroom/chair_n_l"
     },
     {
-     "id": "gr2",
-     "x": 1144,
-     "y": 592,
-     "w": 84,
-     "h": 100,
-     "depth": 692,
-     "img": "props/redesign/chair_north_base",
-     "fg": {
-      "img": "props/redesign/chair_north_foreground",
-      "depth": 700
-     }
+     "id": "table_l",
+     "x": 669,
+     "y": 551,
+     "w": 273,
+     "h": 268,
+     "depth": 819,
+     "img": "props/gameroom/table_l"
     },
     {
-     "id": "sofa_l",
-     "x": 180,
-     "y": 225,
-     "w": 220,
-     "h": 130,
-     "depth": 355,
-     "img": "props/redesign/sofa_south_base",
-     "fg": {
-      "img": "props/redesign/sofa_south_foreground",
-      "depth": 361
-     }
+     "id": "chair_w_l",
+     "x": 569,
+     "y": 576,
+     "w": 111,
+     "h": 202,
+     "depth": 765,
+     "img": "props/gameroom/chair_w_l"
     },
     {
-     "id": "sofa_r",
-     "x": 1136,
-     "y": 225,
-     "w": 220,
-     "h": 130,
-     "depth": 355,
-     "img": "props/redesign/sofa_south_base",
-     "fg": {
-      "img": "props/redesign/sofa_south_foreground",
-      "depth": 361
+     "id": "chair_e_l",
+     "x": 932,
+     "y": 573,
+     "w": 109,
+     "h": 205,
+     "depth": 765,
+     "img": "props/gameroom/chair_e_l"
+    },
+    {
+     "id": "chair_s_l",
+     "x": 740,
+     "y": 712,
+     "w": 133,
+     "h": 172,
+     "depth": 884,
+     "img": "props/gameroom/chair_s_l"
+    },
+    {
+     "id": "chair_n_r",
+     "x": 1396,
+     "y": 463,
+     "w": 127,
+     "h": 88,
+     "depth": 545,
+     "img": "props/gameroom/chair_n_r"
+    },
+    {
+     "id": "table_r",
+     "x": 1327,
+     "y": 551,
+     "w": 283,
+     "h": 268,
+     "depth": 819,
+     "img": "props/gameroom/table_r"
+    },
+    {
+     "id": "chair_w_r",
+     "x": 1232,
+     "y": 573,
+     "w": 111,
+     "h": 205,
+     "depth": 765,
+     "img": "props/gameroom/chair_w_r"
+    },
+    {
+     "id": "chair_e_r",
+     "x": 1595,
+     "y": 576,
+     "w": 108,
+     "h": 202,
+     "depth": 765,
+     "img": "props/gameroom/chair_e_r"
+    },
+    {
+     "id": "chair_s_r",
+     "x": 1407,
+     "y": 712,
+     "w": 136,
+     "h": 171,
+     "depth": 883,
+     "img": "props/gameroom/chair_s_r"
+    },
+    {
+     "id": "door_living",
+     "x": 150,
+     "y": 108,
+     "w": 320,
+     "h": 272,
+     "depth": 381,
+     "img": "props/gameroom/door_living_closed",
+     "door": {
+      "open": "props/gameroom/door_living_open",
+      "closed": "props/gameroom/door_living_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "pass": "to_hall"
      }
     }
    ],
    "seats": [
     {
      "id": "GL1",
-     "prop": "gl1",
+     "prop": "chair_n_l",
      "hip": [
-      340.0,
-      453.0
+      811,
+      540
      ],
      "facing": "S",
      "a": [
-      175,
-      453
+      811,
+      438
      ],
-     "depth": 490
+     "depth": 600
     },
     {
      "id": "GL2",
-     "prop": "gl2",
+     "prop": "chair_s_l",
      "hip": [
-      340.0,
-      647.0
+      806,
+      770
      ],
      "facing": "N",
      "a": [
-      340.0,
-      727
+      806,
+      950
      ],
-     "depth": 684
+     "depth": 880
     },
     {
      "id": "GR1",
-     "prop": "gr1",
+     "prop": "chair_n_r",
      "hip": [
-      1186.0,
-      453.0
+      1459,
+      540
      ],
      "facing": "S",
      "a": [
-      1361,
-      453
+      1459,
+      438
      ],
-     "depth": 490
+     "depth": 600
     },
     {
      "id": "GR2",
-     "prop": "gr2",
+     "prop": "chair_s_r",
      "hip": [
-      1186.0,
-      647.0
+      1475,
+      770
      ],
      "facing": "N",
      "a": [
-      1186.0,
-      727
+      1475,
+      950
      ],
-     "depth": 684
-    },
-    {
-     "id": "GSL1",
-     "prop": "sofa_l",
-     "hip": [
-      247,
-      292
-     ],
-     "facing": "S",
-     "a": [
-      247,
-      393
-     ],
-     "depth": 340
-    },
-    {
-     "id": "GSL2",
-     "prop": "sofa_l",
-     "hip": [
-      333,
-      292
-     ],
-     "facing": "S",
-     "a": [
-      333,
-      393
-     ],
-     "depth": 340
-    },
-    {
-     "id": "GSR1",
-     "prop": "sofa_r",
-     "hip": [
-      1203,
-      292
-     ],
-     "facing": "S",
-     "a": [
-      1203,
-      393
-     ],
-     "depth": 340
-    },
-    {
-     "id": "GSR2",
-     "prop": "sofa_r",
-     "hip": [
-      1289,
-      292
-     ],
-     "facing": "S",
-     "a": [
-      1289,
-      393
-     ],
-     "depth": 340
+     "depth": 880
     }
    ],
    "colliders": [
     {
-     "id": "game_table_l",
+     "id": "plant",
      "poly": [
       [
-       223.0,
-       478.0
+       581.0,
+       386.0
       ],
       [
-       467.0,
-       478.0
+       715.0,
+       386.0
       ],
       [
-       467.0,
-       600.0
+       715.0,
+       414.0
       ],
       [
-       223.0,
-       600.0
+       581.0,
+       414.0
       ]
      ]
     },
     {
-     "id": "gl1",
+     "id": "console_l",
      "poly": [
       [
-       310.0,
-       463.0
+       731.0,
+       386.0
       ],
       [
-       370.0,
-       463.0
+       1028.0,
+       386.0
       ],
       [
-       370.0,
-       491.0
+       1028.0,
+       414.0
       ],
       [
-       310.0,
-       491.0
+       731.0,
+       414.0
       ]
      ]
     },
     {
-     "id": "gl2",
+     "id": "shelf",
      "poly": [
       [
-       310.0,
-       657.0
+       1073.0,
+       386.0
       ],
       [
-       370.0,
-       657.0
+       1483.0,
+       386.0
       ],
       [
-       370.0,
-       685.0
+       1483.0,
+       414.0
       ],
       [
-       310.0,
-       685.0
+       1073.0,
+       414.0
       ]
      ]
     },
     {
-     "id": "game_table_r",
+     "id": "console_r",
      "poly": [
       [
-       1069.0,
-       478.0
+       1528.0,
+       386.0
       ],
       [
-       1313.0,
-       478.0
+       1864.0,
+       386.0
       ],
       [
-       1313.0,
-       600.0
+       1864.0,
+       414.0
       ],
       [
-       1069.0,
-       600.0
+       1528.0,
+       414.0
       ]
      ]
     },
     {
-     "id": "gr1",
+     "id": "table_l",
      "poly": [
       [
-       1156.0,
-       463.0
+       691.0,
+       655.0
       ],
       [
-       1216.0,
-       463.0
+       920.0,
+       655.0
       ],
       [
-       1216.0,
-       491.0
+       920.0,
+       813.0
       ],
       [
-       1156.0,
-       491.0
+       691.0,
+       813.0
       ]
      ]
     },
     {
-     "id": "gr2",
+     "id": "chair_n_l",
      "poly": [
       [
-       1156.0,
-       657.0
+       761.0,
+       515.0
       ],
       [
-       1216.0,
-       657.0
+       862.0,
+       515.0
       ],
       [
-       1216.0,
-       685.0
+       862.0,
+       560.0
       ],
       [
-       1156.0,
-       685.0
+       761.0,
+       560.0
       ]
      ]
     },
     {
-     "id": "sofa_l",
+     "id": "chair_s_l",
      "poly": [
       [
-       188.0,
-       263.0
+       752.0,
+       840.0
       ],
       [
-       392.0,
-       263.0
+       861.0,
+       840.0
       ],
       [
-       392.0,
-       351.0
+       861.0,
+       880.0
       ],
       [
-       188.0,
-       351.0
+       752.0,
+       880.0
       ]
      ]
     },
     {
-     "id": "sofa_r",
+     "id": "chair_w_l",
      "poly": [
       [
-       1144.0,
-       263.0
+       577.0,
+       718.0
       ],
       [
-       1348.0,
-       263.0
+       672.0,
+       718.0
       ],
       [
-       1348.0,
-       351.0
+       672.0,
+       774.0
       ],
       [
-       1144.0,
-       351.0
+       577.0,
+       774.0
+      ]
+     ]
+    },
+    {
+     "id": "chair_e_l",
+     "poly": [
+      [
+       940.0,
+       718.0
+      ],
+      [
+       1033.0,
+       718.0
+      ],
+      [
+       1033.0,
+       774.0
+      ],
+      [
+       940.0,
+       774.0
+      ]
+     ]
+    },
+    {
+     "id": "table_r",
+     "poly": [
+      [
+       1349.0,
+       655.0
+      ],
+      [
+       1588.0,
+       655.0
+      ],
+      [
+       1588.0,
+       813.0
+      ],
+      [
+       1349.0,
+       813.0
+      ]
+     ]
+    },
+    {
+     "id": "chair_n_r",
+     "poly": [
+      [
+       1408.0,
+       515.0
+      ],
+      [
+       1511.0,
+       515.0
+      ],
+      [
+       1511.0,
+       560.0
+      ],
+      [
+       1408.0,
+       560.0
+      ]
+     ]
+    },
+    {
+     "id": "chair_s_r",
+     "poly": [
+      [
+       1419.0,
+       839.0
+      ],
+      [
+       1531.0,
+       839.0
+      ],
+      [
+       1531.0,
+       879.0
+      ],
+      [
+       1419.0,
+       879.0
+      ]
+     ]
+    },
+    {
+     "id": "chair_w_r",
+     "poly": [
+      [
+       1240.0,
+       718.0
+      ],
+      [
+       1335.0,
+       718.0
+      ],
+      [
+       1335.0,
+       774.0
+      ],
+      [
+       1240.0,
+       774.0
+      ]
+     ]
+    },
+    {
+     "id": "chair_e_r",
+     "poly": [
+      [
+       1603.0,
+       718.0
+      ],
+      [
+       1695.0,
+       718.0
+      ],
+      [
+       1695.0,
+       774.0
+      ],
+      [
+       1603.0,
+       774.0
       ]
      ]
     }
@@ -4048,57 +4357,75 @@
    "anchors": [],
    "exits": [
     {
-     "id": "north",
+     "id": "to_hall",
      "poly": [
       [
-       665.0,
-       0.0
+       150.0,
+       108.0
       ],
       [
-       870.0,
-       0.0
+       470.0,
+       108.0
       ],
       [
-       870.0,
-       235.0
+       470.0,
+       386.0
       ],
       [
-       665.0,
-       235.0
+       150.0,
+       386.0
       ]
      ],
      "a": [
-      768,
-      325
-     ]
-    },
-    {
-     "id": "south",
-     "poly": [
-      [
-       710.0,
-       880.0
-      ],
-      [
-       825.0,
-       880.0
-      ],
-      [
-       825.0,
-       1024.0
-      ],
-      [
-       710.0,
-       1024.0
-      ]
-     ],
-     "a": [
-      768,
-      800
+      310,
+      438
      ]
     }
    ],
-   "walkable": []
+   "walkable": [
+    [
+     [
+      64.0,
+      390.0
+     ],
+     [
+      1984.0,
+      390.0
+     ],
+     [
+      1984.0,
+      960.0
+     ],
+     [
+      64.0,
+      960.0
+     ]
+    ]
+   ],
+   "seatedOffPath": true,
+   "noWait": [
+    {
+     "id": "game_nowait_door",
+     "poly": [
+      [
+       130.0,
+       386.0
+      ],
+      [
+       500.0,
+       386.0
+      ],
+      [
+       500.0,
+       520.0
+      ],
+      [
+       130.0,
+       520.0
+      ]
+     ]
+    }
+   ]
   },
   "garden": {
    "bg": "maps/2f/garden",
