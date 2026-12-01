@@ -7,6 +7,7 @@
 import type { CharId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { HS_DEAL, type HsState, type OfferKind, type Zone } from '../matches/hs';
+import { noteCoop } from './aftermath';
 import { addFriend, FRIEND } from './friendship';
 import { adjustRel } from './state';
 import type { GameState } from './types';
@@ -49,6 +50,8 @@ export function applyHeistSocial(state: GameState, s: HsState & { socialDone?: n
         if (once(`kept|${e.b}|${e.a}`)) { adjustRel(state, e.b, e.a, { trust: e.paid ? 4 : 2, like: 1 }); addFriend(state, e.a, e.b, e.paid ? HS_DEAL.friendPaidKept : FRIEND.gain.kept, `hs:kept:${state.day}:${e.a}:${e.b}`); }
         if (e.a === 'hero') markHeist(state, e.b, 'kept');
         else if (e.b === 'hero') markHeist(state, e.a, 'kept');
+        // 競技の後の生活につなげる記録（守り合ったのに別の棟になった、など。core/aftermath.ts）
+        noteCoop(state, { key: `hs:${state.day}:${i}`, match: '', a: e.a, b: e.b, kind: 'kept', paid: e.paid ?? 0 });
         break;
       case 'broken':
         // ピースを受け取って破った：返さない。関係の傷は大きい
@@ -56,6 +59,8 @@ export function applyHeistSocial(state: GameState, s: HsState & { socialDone?: n
         addFriend(state, e.a, e.b, e.paid ? HS_DEAL.friendPaidBroke : FRIEND.gain.betrayal, `hs:broken:${state.day}:${i}`);
         if (e.a === 'hero') markHeist(state, e.b, e.paid ? 'paidBroke' : 'broke');
         else if (e.b === 'hero') markHeist(state, e.a, e.paid ? 'paidTheyBroke' : 'theyBroke');
+        // 破った記録は生活へ（次に会った時の「約束を破った」の場面。core/aftermath.ts）
+        noteCoop(state, { key: `hs:${state.day}:${i}`, match: '', a: e.a, b: e.b, kind: 'broke', breaker: e.a, paid: e.paid ?? 0 });
         break;
       case 'shareKept':
         if (once(`share|${e.b}|${e.a}`)) { adjustRel(state, e.b, e.a, { trust: 4, like: 2 }); addFriend(state, e.a, e.b, FRIEND.gain.kept, `hs:share:${state.day}:${e.a}:${e.b}`); }
@@ -63,6 +68,7 @@ export function applyHeistSocial(state: GameState, s: HsState & { socialDone?: n
       case 'shareBroken':
         adjustRel(state, e.b, e.a, { trust: -8, hostility: 4, wary: 3 });
         addFriend(state, e.a, e.b, FRIEND.gain.betrayal, `hs:shareBroken:${state.day}:${i}`);
+        noteCoop(state, { key: `hs:${state.day}:${i}`, match: '', a: e.a, b: e.b, kind: 'broke', breaker: e.a, paid: 0 });
         break;
       case 'refused':
         // 続けて囮を頼まれて断った：頼んだ側（b）への不満が少し出る

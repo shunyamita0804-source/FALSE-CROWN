@@ -21,6 +21,7 @@ import { t } from '../i18n/i18n';
 import { matchSkill } from '../data/abilities';
 import { deskPay } from '../core/desk';
 import { promiseRescue } from '../core/rescue';
+import { noteCoop } from '../core/aftermath';
 import type { GameState } from '../core/types';
 import { honorOf, principled } from './cg';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
@@ -1050,6 +1051,26 @@ export function settleOb(game: GameState, s: ObState): void {
     else if (o.kind === 'rescueOffer') promiseRescue(game, o.from, o.to);
     else continue;
     s.applied[`res:${o.id}`] = true;
+  }
+  // 行き先と支援の約束が守られたかを、競技の後の生活へ残す（core/aftermath.ts。公開されたラウンドだけ・同じ約束は 1 回）。
+  // 一緒に回収（together）：二人とも約束の施設へ行ったか。支援（askSupport・offerSupport）：支援する側が約束の相手を支援したか。
+  // 治療の約束は、治療者が誰を選んだかが公開されないので記録しない
+  for (const o of s.offers) {
+    if (o.reply !== 'yes' || s.applied[`coop:${o.id}`]) continue;
+    const L = s.log.find((x) => x.round === o.round);
+    if (!L) continue;
+    const day = game.day;
+    const rec = (kind: 'kept' | 'broke', breaker?: CharId) => noteCoop(game, { key: `ob:${day}:${o.id}`, match: '', a: o.from, b: o.to, kind, breaker, paid: 0 });
+    if (o.kind === 'together' && o.area) {
+      const ka = L.dest[o.from] === o.area, kb = L.dest[o.to] === o.area;
+      if (ka && kb) rec('kept');
+      else if (ka !== kb) rec('broke', ka ? o.to : o.from);
+    } else if (o.kind === 'askSupport' || o.kind === 'offerSupport') {
+      const giver = o.kind === 'askSupport' ? o.to : o.from;
+      const taker = giver === o.from ? o.to : o.from;
+      rec(L.supportTo[giver] === taker ? 'kept' : 'broke', L.supportTo[giver] === taker ? undefined : giver);
+    } else continue;
+    s.applied[`coop:${o.id}`] = true;
   }
 }
 
