@@ -20,7 +20,7 @@ describe('開発メニューの開始地点：新しい DAY1 から DAY2 まで�
 });
 
 describe('DAY1 → DAY2 の通し（自動対戦）：脱落・翌日への移行', () => {
-  it('DAY2 の朝には DAY1 の脱落者がいて、生存者は棟の割り当てが解かれ、同盟から脱落者が外れている', async () => {
+  it('DAY2 の朝には DAY1 の脱落者がいて、生存者は翌日のメインマッチまで棟の割り当てが続き、同盟から脱落者が外れている', async () => {
     const { joinAlliance, allianceOf } = await import('../src/core/bonds');
     const { rel } = await import('../src/core/state');
     for (let seed = 1; seed < 10; seed++) {
@@ -35,7 +35,8 @@ describe('DAY1 → DAY2 の通し（自動対戦）：脱落・翌日への移�
       const out = Object.values(s.actors).filter((a) => !a.alive);
       expect(out.length).toBeGreaterThanOrEqual(1);
       for (const a of out) expect(allianceOf(s, a.id)).toBeUndefined();
-      for (const a of Object.values(s.actors).filter((x) => x.alive)) expect(a.house).toBeNull();
+      // 負けた人は監獄棟のまま翌日のメインマッチまで過ごす（2026-12-01 本人の決定。棟は混ざらない）
+      for (const a of Object.values(s.actors).filter((x) => x.alive)) expect(['living', 'prison']).toContain(a.house);
       expect(s.history[0].eliminated.length).toBe(out.length);
       return;
     }

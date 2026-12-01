@@ -18,6 +18,7 @@ import { addRespect, addFriend, friendOf } from './friendship';
 import { allied, aliveNpcs } from './state';
 import { clockMinutes, CLOCK } from './clock';
 import type { GameState } from './types';
+import { aLine, giftContext } from './aftermath';
 
 /** 調整値（仮の値。設計書の 8 章） */
 export const LIFE = {
@@ -228,7 +229,10 @@ export function giveItem(s: GameState, npc: NpcId, id: ItemId): { taste: Taste; 
   learnTaste(s, npc, id, taste);
   // 監獄棟の人には冷蔵庫が無いので、差し入れの効きが大きい（本人の案 2026-11-30）
   const prison = s.actors[npc]?.house === 'prison';
-  let delta = lifeFriend(s, npc, Math.round(LIFE.gift[taste] * (prison ? LIFE.prisonGift : 1)), `lifeGift:d${s.day}`);
+  // 同じ品を同じ人に何度も渡すと効きが落ちる（作業にしない）。落ち込んでいる日に届けると少し足す（core/aftermath.ts）
+  const ctx = giftContext(s, npc, id);
+  let delta = lifeFriend(s, npc, Math.round(LIFE.gift[taste] * (prison ? LIFE.prisonGift : 1) * ctx.scale), `lifeGift:d${s.day}`);
+  if (ctx.bonus && taste !== 'dislike') delta += lifeFriend(s, npc, ctx.bonus, `giftDown:d${s.day}`);
   // 頼まれた品を届けた（約束を守った）
   const req = l.requests?.[npc];
   const kept = !!req && req.item === id;
@@ -237,7 +241,9 @@ export function giveItem(s: GameState, npc: NpcId, id: ItemId): { taste: Taste; 
     if (!(l.keptFor ??= []).includes(npc)) l.keptFor.push(npc);
     delta += lifeFriend(s, npc, LIFE.requestKept, `lifeRequest:${req!.day}`);
   }
-  const [text, expr] = p.gift[taste];
+  let [text, expr] = p.gift[taste];
+  if (taste !== 'dislike' && ctx.why === 'down') [text, expr] = [aLine('gift.down', npc), 'smile'];
+  else if (taste !== 'dislike' && ctx.why === 'again' && ctx.scale < 1) [text, expr] = [aLine('gift.again', npc, { item: itemName(id) }), 'normal'];
   return { taste, text: text.replace('{item}', itemName(id)), expr, delta, kept };
 }
 

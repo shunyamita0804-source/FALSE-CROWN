@@ -13,7 +13,10 @@ import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
 import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
 import { canGift, lifeOf, mishapPending, sorryMishap } from '../core/life';
-import { giftMenu } from '../app/life';
+import { fillLine, giftMenu } from '../app/life';
+import { playReaction } from '../app/aftermath';
+import { followScene } from '../app/lifeScenes';
+import { conditionOf } from '../core/lifeScenes';
 import { Sound } from '../audio/audio';
 import { buildCtx, engineOf } from '../core/runner';
 import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, nameOf, rel, rngOf, shortName, transfer } from '../core/state';
@@ -109,7 +112,33 @@ function matchGate(slot: MatchSlot): 'none' | 'ownTurn' | 'ok' {
   return 'ownTurn';
 }
 
-export function talkTo(npc: NpcId, opts: { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; pair?: boolean } = {}): Promise<void> {
+type TalkOpts = { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; pair?: boolean };
+
+/**
+ * 話しかける。生活の時間（合流の時間を含む）は、いつもの会話の前に、その人の競技の出来事への反応を一度だけ流す
+ * （約束を破った・救った・生き残った など。app/aftermath.ts）。競技中・作戦時間・2 人で話す時は流さない
+ */
+export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
+  if (!opts.match && !G.hall && !G.strategy && !opts.pair && !opts.hallOpening) {
+    const was = G.heroBusy;
+    G.heroBusy = true;
+    try {
+      await playReaction(npc);
+      // 断った困りごとを、後で気にかける（断った日と翌日に 1 回）
+      if (await followScene(npc)) return;
+      // 困りごとが片付くまでの間は、会話の始めに一言（腰・眼鏡・寝不足）
+      const st = G.state!;
+      const cond = conditionOf(st, npc);
+      if (cond && !st.flags[`condLine:${st.day}:${npc}`]) {
+        st.flags[`condLine:${st.day}:${npc}`] = true;
+        await G.ui.playStory([{ speaker: npc, text: fillLine(cond.line), expr: 'sad' }]);
+      }
+    } finally { G.heroBusy = was; }
+  }
+  return talkInner(npc, opts);
+}
+
+function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
   const s = G.state!;
   const def = NPC_BY_ID[npc];
   const A = s.actors[npc];

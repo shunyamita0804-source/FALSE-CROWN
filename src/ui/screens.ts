@@ -531,7 +531,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
         const other = d.from === 'hero' ? d.to : d.from;
         const live = d.status === 'active' || d.status === 'overdue';
         const loan = d.kind === 'loan';
-        const lines: Child[] = [h('div', { class: 'small' }, describeDeal(s, d)), h('div', { class: 'small dim' }, `DAY${d.day}`, loan && live ? `　${t('pf.dueLine', { due: dueText(d.untilDay) })}` : '', d.note ? `　${d.note}` : '')];
+        const lines: Child[] = [h('div', { class: 'small' }, describeDeal(s, d)), h('div', { class: 'small dim' }, `DAY${d.day}`, loan && live ? `　${t('pf.dueLine', { due: dueText(d.untilDay) })}` : '', d.note ? `　${d.note}` : ''), ...(d.endReason ? [h('div', { class: 'small bad' }, d.endReason)] : [])];
         return card(other, t(`deal.status.${d.status}`), d.status === 'overdue' ? 'bad' : live ? 'fact' : '', lines, d.status);
       });
       const reqCards = reqs.slice().reverse().map((q) => card(q.agent, t(`req.status.${q.status}`), q.status === 'pending' ? 'fact' : q.status === 'success' ? 'good' : '', [
