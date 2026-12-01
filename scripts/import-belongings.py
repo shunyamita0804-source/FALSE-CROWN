@@ -34,6 +34,12 @@ SCALE = {'baggage': 0.6}
 FOOT = {'baggage': (1080, 270)}
 # 小物を外した机の、後ろの絵と前の絵の境目（今の bedroom_desk_rear は y 3〜27、_foreground は y 28〜）
 DESK_SPLIT = 28
+# 共通の机のランプを納品の位置から天板の内側へ寄せる量（v2 納品は台座が左の縁に掛かっていた）
+LAMP_NUDGE = (12, 6)
+# 検収で不合格にした物（置かない。既に置いてあれば外す）。bed_plush_coco はベッドの上にもう 1 台の小さなベッドが載って見える（12-01、直し依頼中）
+SKIP = {'bed_plush_coco'}
+# 机のランプのにじみ（desk_lamp_glow）は縁の丸がはっきり見えて光の玉に見えたので置かない（12-01、直し依頼中）。True で置く
+LAMP_GLOW = False
 # 家具の上に載せる物の描き順：家具の絵（前の絵があればそれ）の上。長椅子の上の服は、座った人より奥（長椅子の後ろの絵のすぐ上）
 FURN = {p['id']: p for p in json.load(open(os.path.join(ROOT, 'src/data/furniture.json'), encoding='utf-8'))['rooms']['living_bedroom']['props']}
 def on_furniture(pid):
@@ -53,11 +59,36 @@ for src in sys.argv[1:]:
     v1 = pl.get('status') == 'partial_baggage_only'
     for o in pl['objects']:
         owner = o['owner']
-        name = os.path.splitext(os.path.basename(o['image']))[0]
-        im = Image.open(os.path.join(src, o['image']))
-        assert im.mode == 'RGBA', (o['image'], im.mode)
+        name = os.path.splitext(os.path.basename(o.get('image') or o['glow']))[0]
+        if o['id'] in SKIP:
+            for v in table['owners'].values():
+                v['props'] = [p for p in v['props'] if p['id'] != o['id']]
+                v['colliders'] = [c for c in v['colliders'] if c['id'] != o['id']]
+            continue
+        if owner == 'common' and o.get('kind') == 'prop':
+            # 共通の机の小物（花・下敷き・小箱）は enabled_by_default false。置かない（絵も写さない）
+            continue
         os.makedirs(os.path.join(OUT_IMG, owner), exist_ok=True)
+        if o.get('kind') != 'lamp':
+            im = Image.open(os.path.join(src, o['image']))
+            assert im.mode == 'RGBA', (o['image'], im.mode)
         x, y = o['position']
+        if o.get('kind') == 'lamp':
+            # 机のランプ（共通）。小物を外した机には焼き込まれていないので、机を差し替えた部屋にだけ足す（replace の extras）。
+            # 納品の位置だと台座が天板の左の縁に掛かるので、LAMP_NUDGE だけ天板の内側へ寄せる。机は納品 x 920、ゲーム x 918
+            dx, dy = LAMP_NUDGE[0] - 2, LAMP_NUDGE[1]
+            for rel in (o['images']['on'], o['images']['off']) + ((o['glow'],) if LAMP_GLOW else ()):
+                shutil.copyfile(os.path.join(src, rel), os.path.join(OUT_IMG, owner, os.path.basename(rel)))
+            stem = lambda rel: f'props/belongings/{owner}/' + os.path.splitext(os.path.basename(rel))[0]
+            lamp = Image.open(os.path.join(src, o['images']['on']))
+            d = on_furniture('desk_')
+            extras = [{'id': 'desk_lamp', 'x': x + dx, 'y': y + dy, 'w': lamp.width, 'h': lamp.height, 'depth': d + 1, 'img': stem(o['images']['on'])}]
+            if LAMP_GLOW:
+                g = Image.open(os.path.join(src, o['glow']))
+                gx, gy = o['glow_position']
+                extras.append({'id': 'desk_lamp_glow', 'x': gx + dx, 'y': gy + dy, 'w': g.width, 'h': g.height, 'depth': d + 2, 'img': stem(o['glow']), 'blend': 'add'})
+            table.setdefault('replace', {}).setdefault('bedroom_desk', {})['extras'] = extras
+            continue
         if o.get('kind') == 'furniture':
             # 家具の差し替え（小物を外した机 bedroom_desk_bare）。今の机と同じ画布・同じ位置で、後ろの絵と前の絵の境目（DESK_SPLIT）で 2 枚に分ける
             assert o['id'] == 'bedroom_desk_bare' and im.size == (198, 132), (o['id'], im.size)
@@ -67,7 +98,7 @@ for src in sys.argv[1:]:
                 out.paste(im.crop(box), box[:2])
                 out.save(os.path.join(OUT_IMG, owner, f'{name}_{part}.png'))
             os.remove(os.path.join(OUT_IMG, owner, name + '_rear_part.png'))
-            table.setdefault('replace', {})['bedroom_desk'] = {'img': f'props/belongings/{owner}/{name}_rear', 'fg': f'props/belongings/{owner}/{name}_foreground', 'when': 'desk_'}
+            table.setdefault('replace', {}).setdefault('bedroom_desk', {}).update({'img': f'props/belongings/{owner}/{name}_rear', 'fg': f'props/belongings/{owner}/{name}_foreground', 'when': 'desk_'})
             continue
         shutil.copyfile(os.path.join(src, o['image']), os.path.join(OUT_IMG, owner, name + '.png'))
         w, h = im.width, im.height

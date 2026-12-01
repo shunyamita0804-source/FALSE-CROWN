@@ -19,6 +19,42 @@
      "h": 18,
      "depth": 10,
      "img": "props/belongings/hero_f/baggage_emma_shadow"
+    },
+    {
+     "id": "desk_notebook_emma",
+     "x": 971,
+     "y": 544,
+     "w": 28,
+     "h": 30,
+     "depth": 635,
+     "img": "props/belongings/hero_f/desk_notebook_emma"
+    },
+    {
+     "id": "desk_pouch_emma",
+     "x": 1014,
+     "y": 548,
+     "w": 32,
+     "h": 21,
+     "depth": 635,
+     "img": "props/belongings/hero_f/desk_pouch_emma"
+    },
+    {
+     "id": "desk_cream_emma",
+     "x": 1055,
+     "y": 545,
+     "w": 22,
+     "h": 19,
+     "depth": 635,
+     "img": "props/belongings/hero_f/desk_cream_emma"
+    },
+    {
+     "id": "bed_cardigan_emma",
+     "x": 180,
+     "y": 391,
+     "w": 72,
+     "h": 56,
+     "depth": 585,
+     "img": "props/belongings/hero_f/bed_cardigan_emma"
     }
    ],
    "colliders": [
@@ -145,6 +181,42 @@
      "h": 18,
      "depth": 10,
      "img": "props/belongings/npc_02_kanzaki/baggage_julius_shadow"
+    },
+    {
+     "id": "desk_notebooks_julius",
+     "x": 971,
+     "y": 544,
+     "w": 32,
+     "h": 30,
+     "depth": 635,
+     "img": "props/belongings/npc_02_kanzaki/desk_notebooks_julius"
+    },
+    {
+     "id": "desk_chalk_julius",
+     "x": 1014,
+     "y": 548,
+     "w": 24,
+     "h": 26,
+     "depth": 635,
+     "img": "props/belongings/npc_02_kanzaki/desk_chalk_julius"
+    },
+    {
+     "id": "desk_pencils_julius",
+     "x": 1055,
+     "y": 545,
+     "w": 34,
+     "h": 21,
+     "depth": 635,
+     "img": "props/belongings/npc_02_kanzaki/desk_pencils_julius"
+    },
+    {
+     "id": "bed_coat_julius",
+     "x": 180,
+     "y": 391,
+     "w": 58,
+     "h": 58,
+     "depth": 585,
+     "img": "props/belongings/npc_02_kanzaki/bed_coat_julius"
     }
    ],
    "colliders": [
@@ -190,6 +262,33 @@
      "h": 18,
      "depth": 10,
      "img": "props/belongings/npc_03_kurose/baggage_coco_shadow"
+    },
+    {
+     "id": "desk_makeup_coco",
+     "x": 971,
+     "y": 544,
+     "w": 27,
+     "h": 30,
+     "depth": 635,
+     "img": "props/belongings/npc_03_kurose/desk_makeup_coco"
+    },
+    {
+     "id": "desk_mirror_coco",
+     "x": 1014,
+     "y": 548,
+     "w": 22,
+     "h": 30,
+     "depth": 635,
+     "img": "props/belongings/npc_03_kurose/desk_mirror_coco"
+    },
+    {
+     "id": "desk_perfume_coco",
+     "x": 1055,
+     "y": 545,
+     "w": 21,
+     "h": 30,
+     "depth": 635,
+     "img": "props/belongings/npc_03_kurose/desk_perfume_coco"
     }
    ],
    "colliders": [
@@ -235,6 +334,42 @@
      "h": 18,
      "depth": 10,
      "img": "props/belongings/npc_04_mido/baggage_richard_shadow"
+    },
+    {
+     "id": "desk_laptop_richard",
+     "x": 971,
+     "y": 544,
+     "w": 41,
+     "h": 34,
+     "depth": 635,
+     "img": "props/belongings/npc_04_mido/desk_laptop_richard"
+    },
+    {
+     "id": "desk_papers_richard",
+     "x": 1014,
+     "y": 548,
+     "w": 30,
+     "h": 25,
+     "depth": 635,
+     "img": "props/belongings/npc_04_mido/desk_papers_richard"
+    },
+    {
+     "id": "desk_pen_richard",
+     "x": 1055,
+     "y": 545,
+     "w": 26,
+     "h": 10,
+     "depth": 635,
+     "img": "props/belongings/npc_04_mido/desk_pen_richard"
+    },
+    {
+     "id": "bed_jacket_richard",
+     "x": 180,
+     "y": 391,
+     "w": 71,
+     "h": 58,
+     "depth": 585,
+     "img": "props/belongings/npc_04_mido/bed_jacket_richard"
     }
    ],
    "colliders": [
@@ -280,6 +415,42 @@
      "h": 46,
      "depth": 270,
      "img": "props/belongings/npc_05_shiraishi/baggage_chloe_closed"
+    },
+    {
+     "id": "desk_books_chloe",
+     "x": 971,
+     "y": 544,
+     "w": 35,
+     "h": 30,
+     "depth": 635,
+     "img": "props/belongings/npc_05_shiraishi/desk_books_chloe"
+    },
+    {
+     "id": "desk_notebook_chloe",
+     "x": 1014,
+     "y": 548,
+     "w": 26,
+     "h": 28,
+     "depth": 635,
+     "img": "props/belongings/npc_05_shiraishi/desk_notebook_chloe"
+    },
+    {
+     "id": "desk_tea_chloe",
+     "x": 1055,
+     "y": 545,
+     "w": 25,
+     "h": 21,
+     "depth": 635,
+     "img": "props/belongings/npc_05_shiraishi/desk_tea_chloe"
+    },
+    {
+     "id": "bed_stole_chloe",
+     "x": 180,
+     "y": 391,
+     "w": 72,
+     "h": 41,
+     "depth": 585,
+     "img": "props/belongings/npc_05_shiraishi/bed_stole_chloe"
     }
    ],
    "colliders": [
@@ -325,6 +496,42 @@
      "h": 18,
      "depth": 10,
      "img": "props/belongings/npc_06_kiryu/baggage_mike_shadow"
+    },
+    {
+     "id": "desk_console_mike",
+     "x": 971,
+     "y": 544,
+     "w": 36,
+     "h": 19,
+     "depth": 635,
+     "img": "props/belongings/npc_06_kiryu/desk_console_mike"
+    },
+    {
+     "id": "desk_headphones_mike",
+     "x": 1014,
+     "y": 548,
+     "w": 32,
+     "h": 29,
+     "depth": 635,
+     "img": "props/belongings/npc_06_kiryu/desk_headphones_mike"
+    },
+    {
+     "id": "desk_drink_mike",
+     "x": 1055,
+     "y": 545,
+     "w": 12,
+     "h": 30,
+     "depth": 635,
+     "img": "props/belongings/npc_06_kiryu/desk_drink_mike"
+    },
+    {
+     "id": "bed_hoodie_mike",
+     "x": 180,
+     "y": 391,
+     "w": 72,
+     "h": 57,
+     "depth": 585,
+     "img": "props/belongings/npc_06_kiryu/bed_hoodie_mike"
     }
    ],
    "colliders": [
@@ -370,6 +577,42 @@
      "h": 18,
      "depth": 10,
      "img": "props/belongings/npc_07_tachibana/baggage_danny_shadow"
+    },
+    {
+     "id": "desk_notes_danny",
+     "x": 971,
+     "y": 544,
+     "w": 25,
+     "h": 29,
+     "depth": 635,
+     "img": "props/belongings/npc_07_tachibana/desk_notes_danny"
+    },
+    {
+     "id": "desk_glasses_danny",
+     "x": 1014,
+     "y": 548,
+     "w": 28,
+     "h": 19,
+     "depth": 635,
+     "img": "props/belongings/npc_07_tachibana/desk_glasses_danny"
+    },
+    {
+     "id": "desk_fan_danny",
+     "x": 1055,
+     "y": 545,
+     "w": 30,
+     "h": 20,
+     "depth": 635,
+     "img": "props/belongings/npc_07_tachibana/desk_fan_danny"
+    },
+    {
+     "id": "bed_jacket_danny",
+     "x": 180,
+     "y": 391,
+     "w": 59,
+     "h": 58,
+     "depth": 585,
+     "img": "props/belongings/npc_07_tachibana/bed_jacket_danny"
     }
    ],
    "colliders": [
@@ -415,6 +658,42 @@
      "h": 18,
      "depth": 10,
      "img": "props/belongings/npc_08_dojima/baggage_victor_shadow"
+    },
+    {
+     "id": "desk_notebook_victor",
+     "x": 971,
+     "y": 544,
+     "w": 28,
+     "h": 29,
+     "depth": 635,
+     "img": "props/belongings/npc_08_dojima/desk_notebook_victor"
+    },
+    {
+     "id": "desk_magnifier_victor",
+     "x": 1014,
+     "y": 548,
+     "w": 28,
+     "h": 21,
+     "depth": 635,
+     "img": "props/belongings/npc_08_dojima/desk_magnifier_victor"
+    },
+    {
+     "id": "desk_coffee_victor",
+     "x": 1055,
+     "y": 545,
+     "w": 16,
+     "h": 30,
+     "depth": 635,
+     "img": "props/belongings/npc_08_dojima/desk_coffee_victor"
+    },
+    {
+     "id": "bed_coat_victor",
+     "x": 180,
+     "y": 391,
+     "w": 64,
+     "h": 58,
+     "depth": 585,
+     "img": "props/belongings/npc_08_dojima/bed_coat_victor"
     }
    ],
    "colliders": [
@@ -460,6 +739,42 @@
      "h": 18,
      "depth": 10,
      "img": "props/belongings/npc_09_asahina/baggage_emily_shadow"
+    },
+    {
+     "id": "desk_textbook_emily",
+     "x": 971,
+     "y": 544,
+     "w": 33,
+     "h": 30,
+     "depth": 635,
+     "img": "props/belongings/npc_09_asahina/desk_textbook_emily"
+    },
+    {
+     "id": "desk_snack_emily",
+     "x": 1014,
+     "y": 548,
+     "w": 30,
+     "h": 20,
+     "depth": 635,
+     "img": "props/belongings/npc_09_asahina/desk_snack_emily"
+    },
+    {
+     "id": "desk_phone_emily",
+     "x": 1055,
+     "y": 545,
+     "w": 25,
+     "h": 24,
+     "depth": 635,
+     "img": "props/belongings/npc_09_asahina/desk_phone_emily"
+    },
+    {
+     "id": "bed_plush_emily",
+     "x": 180,
+     "y": 391,
+     "w": 43,
+     "h": 58,
+     "depth": 585,
+     "img": "props/belongings/npc_09_asahina/bed_plush_emily"
     }
    ],
    "colliders": [
@@ -505,6 +820,42 @@
      "h": 18,
      "depth": 10,
      "img": "props/belongings/npc_10_kujo/baggage_felix_shadow"
+    },
+    {
+     "id": "desk_cards_felix",
+     "x": 971,
+     "y": 544,
+     "w": 31,
+     "h": 28,
+     "depth": 635,
+     "img": "props/belongings/npc_10_kujo/desk_cards_felix"
+    },
+    {
+     "id": "desk_chips_felix",
+     "x": 1014,
+     "y": 548,
+     "w": 25,
+     "h": 28,
+     "depth": 635,
+     "img": "props/belongings/npc_10_kujo/desk_chips_felix"
+    },
+    {
+     "id": "desk_dice_felix",
+     "x": 1055,
+     "y": 545,
+     "w": 25,
+     "h": 18,
+     "depth": 635,
+     "img": "props/belongings/npc_10_kujo/desk_dice_felix"
+    },
+    {
+     "id": "bed_vest_felix",
+     "x": 180,
+     "y": 391,
+     "w": 62,
+     "h": 58,
+     "depth": 585,
+     "img": "props/belongings/npc_10_kujo/bed_vest_felix"
     }
    ],
    "colliders": [
@@ -550,6 +901,42 @@
      "h": 18,
      "depth": 10,
      "img": "props/belongings/npc_11_kisaragi/baggage_rosalie_shadow"
+    },
+    {
+     "id": "desk_scripts_rosalie",
+     "x": 971,
+     "y": 544,
+     "w": 36,
+     "h": 26,
+     "depth": 635,
+     "img": "props/belongings/npc_11_kisaragi/desk_scripts_rosalie"
+    },
+    {
+     "id": "desk_perfume_rosalie",
+     "x": 1014,
+     "y": 548,
+     "w": 19,
+     "h": 29,
+     "depth": 635,
+     "img": "props/belongings/npc_11_kisaragi/desk_perfume_rosalie"
+    },
+    {
+     "id": "desk_jewelry_rosalie",
+     "x": 1055,
+     "y": 545,
+     "w": 28,
+     "h": 27,
+     "depth": 635,
+     "img": "props/belongings/npc_11_kisaragi/desk_jewelry_rosalie"
+    },
+    {
+     "id": "bed_shawl_rosalie",
+     "x": 180,
+     "y": 391,
+     "w": 72,
+     "h": 47,
+     "depth": 585,
+     "img": "props/belongings/npc_11_kisaragi/bed_shawl_rosalie"
     }
    ],
    "colliders": [
@@ -595,6 +982,42 @@
      "h": 18,
      "depth": 10,
      "img": "props/belongings/npc_12_kuze/baggage_albert_shadow"
+    },
+    {
+     "id": "desk_books_albert",
+     "x": 971,
+     "y": 544,
+     "w": 36,
+     "h": 29,
+     "depth": 635,
+     "img": "props/belongings/npc_12_kuze/desk_books_albert"
+    },
+    {
+     "id": "desk_glasses_albert",
+     "x": 1014,
+     "y": 548,
+     "w": 29,
+     "h": 15,
+     "depth": 635,
+     "img": "props/belongings/npc_12_kuze/desk_glasses_albert"
+    },
+    {
+     "id": "desk_tea_albert",
+     "x": 1055,
+     "y": 545,
+     "w": 30,
+     "h": 20,
+     "depth": 635,
+     "img": "props/belongings/npc_12_kuze/desk_tea_albert"
+    },
+    {
+     "id": "bed_jacket_albert",
+     "x": 180,
+     "y": 391,
+     "w": 68,
+     "h": 58,
+     "depth": 585,
+     "img": "props/belongings/npc_12_kuze/bed_jacket_albert"
     }
    ],
    "colliders": [
@@ -626,7 +1049,18 @@
   "bedroom_desk": {
    "img": "props/belongings/common/bedroom_desk_bare_rear",
    "fg": "props/belongings/common/bedroom_desk_bare_foreground",
-   "when": "desk_"
+   "when": "desk_",
+   "extras": [
+    {
+     "id": "desk_lamp",
+     "x": 933,
+     "y": 522,
+     "w": 30,
+     "h": 44,
+     "depth": 636,
+     "img": "props/belongings/common/desk_lamp_on"
+    }
+   ]
   }
  }
 }
