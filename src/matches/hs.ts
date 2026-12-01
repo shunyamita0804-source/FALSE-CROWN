@@ -1621,6 +1621,48 @@ export const HS: MatchEngine<HsState, HsMove, HsView> = {
   },
 };
 
+/** 結果の後の一言（誰が、どの場面の台詞を言うか）。その人の view だけから作る */
+export interface HsReaction { who: CharId; key: string; zone?: Zone; about?: CharId }
+
+/**
+ * 結果の後の一言を選ぶ（全競技共通の会話の「結果の手応え」）。
+ * 自分がその手に関わった話（約束・伝えた行き先・密告・見逃し）の結果を、重い順に 1 人 1 言で返す。
+ * 守った・破った・外れた・うまくいった、の台詞がここで決まる。cold は、約束を破った本人が悪びれない人か。
+ */
+export function hsReactions(v: HsView, turn: number, opts: { max?: number; cold?: (q: CharId) => boolean } = {}): HsReaction[] {
+  const me = v.self as CharId;
+  const L = v.log.find((x) => x.turn === turn);
+  if (!L || v.self === 'spectator') return [];
+  const out: (HsReaction & { w: number })[] = [];
+  const add = (w: number, r: HsReaction) => { if (r.who !== me) out.push({ ...r, w }); };
+  const caught = (p: CharId) => L.captures.some((c) => c.who === p);
+  for (const o of v.offers) {
+    if (o.turn !== turn) continue;
+    const on = o.reply === 'yes' || (o.reply === 'cond' && o.condReply === 'yes');
+    const other = o.from === me ? o.to : o.from;
+    if (o.kind === 'inform' && o.from === me && on) {
+      add(9, { who: o.to, key: o.wrong ? 'r_tip_wrong' : o.about && caught(o.about) ? 'r_tip_right' : 'r_tip_miss', about: o.about, zone: o.zone });
+      continue;
+    }
+    if (o.kind === 'spare' && o.from === me && on) { add(8, { who: o.to, key: o.kept === false ? 'r_spare_broke' : 'r_spare_kept' }); continue; }
+    if ((o.kind === 'tellPlan' && o.from === me && on && o.wrong) || (o.kind === 'askPlan' && o.to === me && o.wrong)) { add(7, { who: other, key: 'r_plan_wrong', zone: o.kind === 'tellPlan' ? o.zone : (o.answer as Zone) }); continue; }
+    if (o.kind === 'askPlan' && o.from === me && o.wrong) { add(5, { who: o.to, key: opts.cold?.(o.to) ? 'r_mybreak_cold' : 'r_changed', zone: L.to[o.to] }); continue; }
+    if (!on || o.kept === undefined || o.kept === null) continue;
+    // 約束を負うのは、ふつうは頼まれた側（mine は言い出した側）
+    const doer = o.kind === 'mine' ? o.from : o.to;
+    if (doer === me) add(o.kept ? 4 : 10, { who: other, key: o.kept ? 'r_you_kept' : 'r_you_broke', zone: o.zone });
+    else if (!o.kept) add(9, { who: doer, key: opts.cold?.(doer) ? 'r_mybreak_cold' : 'r_mybreak_sorry', zone: L.to[doer] });
+    else if (o.kind === 'decoy') add(8, { who: doer, key: caught(doer) ? 'r_decoy_caught' : caught(me) ? 'r_decoy_vain' : 'r_decoy_ok', zone: o.zone });
+    else if (o.kind === 'target') add(6, { who: doer, key: o.target && caught(o.target) ? 'r_target_ok' : 'r_target_miss', about: o.target });
+    else add(5, { who: doer, key: 'r_kept', zone: o.zone });
+  }
+  out.sort((a, b) => b.w - a.w);
+  const seen = new Set<CharId>();
+  const pick: HsReaction[] = [];
+  for (const r of out) { if (seen.has(r.who)) continue; seen.add(r.who); pick.push({ who: r.who, key: r.key, zone: r.zone, about: r.about }); if (pick.length >= (opts.max ?? 3)) break; }
+  return pick;
+}
+
 /** 主人公の自動操作の手（開発版の自動確認用）：NPC と同じ考え方で行動を選ぶ */
 export function heroHint(v: HsView, ctx: AiCtx): HsAct { return chooseAct(v, ctx, false); }
 /** 外から使う：行動の値の一覧（開発ログ用。通常の画面には出さない） */

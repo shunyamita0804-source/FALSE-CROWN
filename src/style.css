@@ -2915,6 +2915,9 @@ body .hall-panel .hall-bar .btn.hall-ready, body .hall-panel .hall-bar .btn.stra
 .hs-legend { position: absolute; left: 8px; bottom: 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; max-width: 62%; font-size: 12px; color: #d9d2bd; pointer-events: none; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .hs-legend .c { color: var(--gold2); margin-right: 3px; }
 .hs-legend .pl { color: #bfe0ff; }
+.hs-reacts { display: flex; flex-direction: column; gap: 6px; margin: 4px auto 8px; max-width: 720px; }
+.hs-react { display: flex; align-items: center; gap: 8px; text-align: left; }
+.hs-react .face { width: 36px; height: 36px; flex: none; }
 .hs-b.prot { left: 2px; bottom: 12px; }
 button.hs-tok { cursor: pointer; padding: 4px; border-radius: 10px; min-height: 64px; }
 button.hs-tok.on, .hs-tok.on { background: rgba(120,230,160,0.3); box-shadow: 0 0 0 2px #8fe0a8; border-radius: 10px; }
