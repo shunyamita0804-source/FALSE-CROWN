@@ -48,7 +48,7 @@ import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toa
 import { peopleRow } from '../ui/peoplecard';
 import { fxPop } from '../ui/art';
 import { NIGHT_HALL, canEnter, denyReason, genderOf, wingBlocked } from '../world/access';
-import { checkMishap, nightKnock, openFridge, prisonRequests } from './life';
+import { checkMishap, nightKnock, nightOutAllowed, openFridge, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
 import { lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
@@ -56,7 +56,7 @@ import { eveScene, farewellScene, missScene, sneakScene } from './lifeLate';
 import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
 import { recordMainAftermath, recordPrisonAftermath } from '../core/aftermath';
 import { heroWake } from '../core/morning';
-import { sneakAllowed } from '../core/lifeLate';
+import { LATE, sneakAllowed } from '../core/lifeLate';
 import { mergeTalk, mergeWanted, runMerge } from './merge';
 import { sceneTime, troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
@@ -1397,7 +1397,8 @@ async function step(s: GameState): Promise<boolean> {
         void announce('curfew');
         // 施錠の音：監獄棟は鉄格子、生活棟は扉
         Sound.se(isCell(homeOf(s, 'hero')) ? 'locked' : 'doorClose');
-        await alertDialog(t('curfew.title'), t('curfew.text'), t('common.next'));
+        // 2 日目から：生活棟の個室で寝起きしていれば、廊下の先から抜け出せることも知らせる（前は自分で扉に触れた人しか気づかなかった）
+        await alertDialog(t('curfew.title'), sneakAllowed(s) && nightOutAllowed() ? `${t('curfew.text')}\n${t('curfew.sneakHint', { n: LATE.sneakFine })}` : t('curfew.text'), t('common.next'));
       }
       if (await freeOrEnd()) return false;
       await fade(true);
