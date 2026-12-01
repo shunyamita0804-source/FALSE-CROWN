@@ -47,6 +47,9 @@ export function charFolder(id: string, gender: 'm' | 'f'): string {
 
 export const EXPRESSIONS = ['normal', 'smile', 'anger', 'sad', 'wary', 'smirk', 'surprise', 'think'] as const;
 export type Expression = (typeof EXPRESSIONS)[number];
+/** 困りごとの間だけの表情（その人にだけある絵。12-01 人物担当の納品）：ヴィクターの腰・アルバートの眼鏡なし・エミリーの寝不足。
+ *  台詞（data/life_scenes.json の e）で名前を指定する。絵が無い人は通常絵になる */
+export const CONDITION_EXPRESSIONS = ['back', 'noglasses', 'sleepy'] as const;
 
 /**
  * 正式 UI 素材。slice は元画像のピクセル単位での 9-slice 余白（四隅の装飾を伸ばさずに保つための値）。
