@@ -21,7 +21,9 @@ const { chromium, devices } = require('playwright');
     void M;
   }, { K, M });
   await page.getByRole('button', { name: /手帳/ }).tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: '関係一覧', exact: true }).tap(); await page.waitForTimeout(500);
+  // 手帳は 4 つの欄に分かれた（人物 → 関係一覧）
+  await page.locator('.tabs .tab', { hasText: '人物' }).first().tap(); await page.waitForTimeout(400);
+  { const r = page.getByRole('button', { name: '関係一覧', exact: true }); if (await r.count()) { await r.first().tap(); await page.waitForTimeout(500); } }
   await page.locator('.rl-row', { hasText: 'レオン' }).tap(); await page.waitForTimeout(500);
   const det = (await page.locator('.rl-dialog').innerText()).replace(/\s+/g, ' ');
   check('能力の目安と注意書き', det.includes('能力の目安') && det.includes('本番の出来は日によって変わります'), det.slice(0, 160));
@@ -30,6 +32,8 @@ const { chromium, devices } = require('playwright');
   check('運の説明', det.includes('カードなどの引きに影響'));
   check('内部の値は出ない', !/演技|信頼度|警戒|裏切り確率|支配欲|追従性/.test(det));
   check('チャートが描かれている', (await page.locator('.ab-radar .ab-shape').count()) === 1);
+  const luckPos = await page.evaluate(() => { const ts = [...document.querySelectorAll('.ab-radar text')]; const l = ts.find((x) => x.textContent === '運'); const ys = ts.map((x) => +x.getAttribute('y')); return l ? { y: +l.getAttribute('y'), max: Math.max(...ys), anchor: l.getAttribute('text-anchor'), order: ts.map((x) => x.textContent).join(',') } : null; });
+  check('運の軸が真下', !!luckPos && luckPos.y === luckPos.max && luckPos.anchor === 'middle', JSON.stringify(luckPos));
   const box = await page.locator('.ab-box').boundingBox();
   check('横画面で読める大きさ', !!box && box.width > 400, JSON.stringify(box));
   if (out) { await page.locator('.ab-box').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${out}/ability_detail.png` }); }

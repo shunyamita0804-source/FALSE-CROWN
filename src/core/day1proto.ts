@@ -127,7 +127,7 @@ export function cgPrioritySplits(ranking: CharId[], scores: Partial<Record<CharI
 export function useNewDay1(s: GameState, opts: { main?: 'cg' | 'hs' } = {}): GameState {
   s.flags.proto = 'day1';
   if (s.lineup) {
-    // DAY1 のメインはクラウン・ゲートとクラウン・ハイストから抽選、DAY2 はクラウン・アウトブレイク（本人の決定 2026-12-01。core/lineup.ts の drawDailyMains）
+    // DAY1 のメインはいまクラウン・ゲートだけ（ハイストは作り込みの途中なので lineup.json の dailyPaused へ一時的に外した。本人 2026-12-01）、DAY2 はクラウン・アウトブレイク（本人の決定 2026-12-01。core/lineup.ts の drawDailyMains）
     s.lineup.main[0] = 'cg';
     drawDailyMains(s, [1, 2]);
     // 開発者メニューで DAY1 のメインを決めて始める時だけ、抽選の結果を上書きする
