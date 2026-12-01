@@ -271,6 +271,7 @@ export async function openObInfo(view: () => ObView, name: (id: CharId) => strin
   const me = v.self as CharId;
   const src = (n: ObNote) => t(`ob.src.${n.src}`);
   const noteText = (n: ObNote) => {
+    if (n.field === 'status' && n.src === 'heard') return t('ob.note.heardStatus', { st: statusName(n.value as Status), from: n.from ? name(n.from) : '' });
     if (n.field === 'status') return n.src === 'seen' ? t('ob.note.seenStatus', { st: statusName(n.value as Status) }) : t('ob.note.saidStatus', { st: statusName(n.value as Status) });
     if (n.field === 'role') return t('ob.note.saidRole', { role: roleName(n.value as Role) });
     if (n.field === 'healer') return t('ob.note.heardHealer', { from: name(n.from!) });
@@ -285,7 +286,7 @@ export async function openObInfo(view: () => ObView, name: (id: CharId) => strin
       list.length ? list.map((n) => h('div', { class: `ob-note src-${n.src}` }, h('span', { class: 'ob-src' }, t('ob.roundShort', { n: n.round + 1 }), ' ', src(n), n.from && n.src !== 'seen' && n.from !== q ? `（${name(n.from)}）` : ''), noteText(n))) : h('div', { class: 'dim small' }, t('ob.note.none')));
   });
   const alarms = v.desk.filter((d) => d.item === 'alarm' && !d.void && d.area && d.answer !== undefined).map((d) => h('div', { class: 'ob-note src-alarm' }, h('span', { class: 'ob-src' }, t('ob.roundShort', { n: d.round + 1 }), ' ', t('ob.src.alarm')), t(d.answer ? 'ob.note.alarmYes' : 'ob.note.alarmNo', { n: d.round, dest: destName(d.area!) })));
-  const promises = v.offers.filter((o) => o.reply === 'yes' && ['together', 'askSupport', 'offerSupport', 'askTreat', 'rescueAsk', 'rescueOffer'].includes(o.kind)).map((o) => h('div', { class: 'ob-note' }, h('span', { class: 'ob-src' }, t('ob.roundShort', { n: o.round + 1 })), t(`ob.prom.${o.kind}`, { from: o.from === me ? t('ob.me') : name(o.from), to: o.to === me ? t('ob.me') : name(o.to), dest: o.area ? destName(o.area) : '' })));
+  const promises = v.offers.filter((o) => o.reply === 'yes' && ['together', 'askSupport', 'offerSupport', 'askTreat', 'rescueAsk', 'rescueOffer', 'isolate'].includes(o.kind)).map((o) => h('div', { class: 'ob-note' }, h('span', { class: 'ob-src' }, t('ob.roundShort', { n: o.round + 1 })), t(`ob.prom.${o.kind}`, { from: o.from === me ? t('ob.me') : name(o.from), to: o.to === me ? t('ob.me') : name(o.to), dest: o.area ? destName(o.area) : '', about: o.about ? (o.about === me ? t('ob.me') : name(o.about)) : '' })));
   await choose(t('ob.infoTitle'), h('div', { class: 'ob-info' },
     h('div', { class: 'dim small' }, t('ob.infoNote')),
     promises.length ? h('div', null, h('h4', null, t('ob.infoPromises')), promises) : null,
@@ -344,7 +345,7 @@ export function renderOb(v: ObView, ui: MatchUi): { main: Child; side: Child } {
     return { main: h('div', { class: 'ob-talk col', style: 'gap:12px;align-items:center' }, h('div', { class: 'note-box' }, t('ob.noDevice')), button(t('mk.backToHall'), () => ui.hallBack?.(), { kind: 'primary' })), side: standings(v, ui) };
   }
   const main = h('div', { class: 'ob-talk' }, deviceView(v, ui),
-    !ui.hallMode && player ? h('div', { class: 'ob-inbox' }, v.inbox.map((o) => h('div', { class: 'row', style: 'gap:8px' }, face(o.from), h('span', null, t(`ob.ask.${o.kind}`, { dest: o.area ? destName(o.area) : '' })),
+    !ui.hallMode && player ? h('div', { class: 'ob-inbox' }, v.inbox.map((o) => h('div', { class: 'row', style: 'gap:8px' }, face(o.from), h('span', null, t(`ob.ask.${o.kind}`, { dest: o.area ? destName(o.area) : '', name: o.about ? ui.name(o.about) : '' })),
       button('✓', () => ui.submit({ t: 'reply', offer: o.id, reply: 'yes', answer: o.kind === 'askStatus' ? v.myStatus! : o.kind === 'askRole' ? v.myRole! : undefined } satisfies ObMove), { small: true }),
       button('✕', () => ui.submit({ t: 'reply', offer: o.id, reply: 'no', answer: 'secret' } satisfies ObMove), { small: true })))) : null,
     !ui.hallMode && player && !v.ready ? button(t('ob.readyRest'), () => ui.submit({ t: 'ready' } satisfies ObMove), { kind: 'ghost', small: true }) : null);

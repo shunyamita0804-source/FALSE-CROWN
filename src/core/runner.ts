@@ -2,6 +2,7 @@
  * 競技の実行。プレイヤーの有無に関わらず同じルールエンジンを使う。
  * NPC には engine.view(本人) だけを渡し、全体状態は渡さない。
  */
+import { liesCaughtOf } from './talkjudge';
 import { friendOf, isTrueAlly, respectOf, trueAllies } from './friendship';
 import { NPC_BY_ID, NEUTRAL_PERSONALITY, type CharId, type NpcId } from '../data/characters';
 import { CONFIG } from '../data/config';
@@ -41,6 +42,7 @@ export function buildCtx(state: GameState, id: CharId, matchId: string, rng: Rng
     relation: (o) => (state.actors[id] ? rel(state, id, o) : { like: 0, trust: 50, wary: 0, debt: 0, hostility: 0, threat: 0 }),
     allies: deals.filter((d) => d.kind === 'alliance').map(partner),
     trueAllies: id === 'hero' ? [...trueAllies(state)] : isTrueAlly(state, id) ? ['hero'] : [],
+    liesCaught: (o) => liesCaughtOf(state, o),
     respect: (o) => (o === 'hero' && id !== 'hero' ? respectOf(state, id) : 40),
     friendship: (o) => (o === 'hero' ? friendOf(state, id) : id === 'hero' ? friendOf(state, o) : 40),
     nonAggression: deals.filter((d) => d.kind === 'nonaggression').map(partner),
