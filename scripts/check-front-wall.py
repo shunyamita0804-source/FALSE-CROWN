@@ -8,6 +8,9 @@ import numpy as np
 CASES = [
     ('リビング', 'public/assets/maps/3f/living.png', 'public/assets/props/living/front_wall_foreground.png', 943),
     ('ゲームホール', 'public/assets/maps/1f/game_hall.png', 'public/assets/props/hall/front_wall_foreground.png', 896),
+    # 2026-12-01 scripts/fore-cut.py で作った前景（床を外した）
+    ('遊戯室', 'public/assets/maps/3f/game_room.png', 'public/assets/props/gameroom/front_wall_foreground.png', 900),
+    ('玄関側', 'public/assets/maps/3f/entrance_side.png', 'public/assets/props/entrance_side/front_wall_foreground.png', 880),
 ]
 bad = 0
 for name, bgp, fgp, y0 in CASES:
