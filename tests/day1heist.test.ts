@@ -34,12 +34,21 @@ describe('メインマッチの日ごとの抽選', () => {
     expect(hs / 400).toBeGreaterThan(0.4);
     expect(hs / 400).toBeLessThan(0.6);
   });
-  it('開発者メニューから決めて始められる。DAY2 以降の割り当ては変えない', () => {
+  it('開発者メニューから決めて始められる。DAY3 以降の割り当ては変えない', () => {
     const a = freshState(5);
-    const day2 = a.lineup!.main.slice(1);
+    const day3 = a.lineup!.main.slice(2);
     expect(useNewDay1(a, { main: 'hs' }).lineup!.main[0]).toBe('hs');
-    expect(a.lineup!.main.slice(1)).toEqual(day2);
+    expect(a.lineup!.main.slice(2)).toEqual(day3);
     expect(useNewDay1(freshState(5), { main: 'cg' }).lineup!.main[0]).toBe('cg');
+  });
+  it('DAY2 はクラウン・アウトブレイクだけ（本人の決定 2026-12-01。2 本目は考え中）。旧いセーブ（印なし）の DAY2 は変えない', () => {
+    expect(dailyCandidates(2)).toEqual(['ob']);
+    for (let seed = 1; seed <= 50; seed++) {
+      const s = useNewDay1(freshState(seed));
+      expect(s.lineup!.main[1]).toBe('ob');
+      expect(s.lineup!.daily?.['2']).toEqual(['ob']);
+    }
+    expect(freshState(7).lineup!.main[1]).toBe(scheduleFor(2).main);
   });
 });
 

@@ -127,9 +127,9 @@ export function cgPrioritySplits(ranking: CharId[], scores: Partial<Record<CharI
 export function useNewDay1(s: GameState, opts: { main?: 'cg' | 'hs' } = {}): GameState {
   s.flags.proto = 'day1';
   if (s.lineup) {
-    // DAY1 のメインはクラウン・ゲートとクラウン・ハイストから抽選（本人の決定 2026-12-01。core/lineup.ts の drawDailyMains）
+    // DAY1 のメインはクラウン・ゲートとクラウン・ハイストから抽選、DAY2 はクラウン・アウトブレイク（本人の決定 2026-12-01。core/lineup.ts の drawDailyMains）
     s.lineup.main[0] = 'cg';
-    drawDailyMains(s, [1]);
+    drawDailyMains(s, [1, 2]);
     // 開発者メニューで DAY1 のメインを決めて始める時だけ、抽選の結果を上書きする
     if (opts.main) s.lineup.main[0] = opts.main;
   }
@@ -137,7 +137,7 @@ export function useNewDay1(s: GameState, opts: { main?: 'cg' | 'hs' } = {}): Gam
 }
 
 /** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
-export const PRIO_INSIDE = ['cg', 'hs'];
+export const PRIO_INSIDE = ['cg', 'hs', 'ob'];
 
 /** その日のメインマッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 export function mainOpts(s: GameState, matchId: string): Record<string, unknown> | undefined {

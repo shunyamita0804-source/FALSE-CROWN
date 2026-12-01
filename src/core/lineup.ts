@@ -24,7 +24,7 @@ export interface Lineup {
 export const dailyCandidates = (day: number): string[] => ((LINEUP as unknown as { daily?: Record<string, unknown> }).daily?.[String(day)] as string[] | undefined) ?? [];
 
 /**
- * 日ごとのメインマッチを候補から抽選する（本人の決定 2026-12-01）。候補が 2 本以上の日だけ。
+ * 日ごとのメインマッチを候補から抽選する（本人の決定 2026-12-01）。候補が 1 本の日はその競技に決める（DAY2 のアウトブレイク。2 本目は考え中）。
  * 大会の種（seed）と日から決まるので、同じ大会では何度呼んでも同じ。結果は state.lineup.main に書き、セーブに残る。
  * すでに抽選した日（lineup.daily にある日）は引き直さない。
  */
@@ -34,7 +34,7 @@ export function drawDailyMains(state: GameState, days: number[] = CONFIG.schedul
   L.daily ??= {};
   for (const day of days) {
     const cands = dailyCandidates(day);
-    if (cands.length < 2 || L.daily[String(day)]) continue;
+    if (!cands.length || L.daily[String(day)]) continue;
     const pick = Rng.derive(state.seed, `daily:${day}`).pick(cands);
     L.main[dayIndex(day)] = pick;
     L.daily[String(day)] = [...cands];
