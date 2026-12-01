@@ -36,6 +36,7 @@ describe('競技の名前とルールの英語', () => {
     expect(stageText('休憩（次はラウンド 3）')).toBe('Break (next: Round 3)');
     expect(stageText('ラウンド 1 / 8　記憶と回答')).toBe('Round 1 / 8 · Memorize & answer');
     expect(stageText('終了')).toBe('Finished');
+    expect(stageText('ラウンド 1 / 8　出題セットの選択')).toBe('Round 1 / 8 · Choosing the question set');
     for (const l of ['セット 1 / 3　2 巡目', 'ステージ 2 / 6', '第 3 巡 / 12', '相談（次は第 4 巡）', '推理 2 / 8', '3 手目', '1 枚目をめくる', '第 2 回の答え合わせ', '腕立て', '結果']) expect(stageText(l), l).not.toMatch(JP);
   });
 });

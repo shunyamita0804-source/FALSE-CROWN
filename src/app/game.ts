@@ -29,7 +29,7 @@ import type { GameState, MatchSlot, Phase } from '../core/types';
 import { arrangeGroups, newStrategy, strategyEnabled, type StrategyState } from '../core/strategy';
 import type { CharId, NpcId } from '../data/characters';
 import storyJson from '../data/story_events.json';
-import { storyText } from '../i18n/data';
+import { storyText, lineText } from '../i18n/data';
 import endingsJson from '../data/endings.json';
 import { t } from '../i18n/i18n';
 import { clampPhaseLeft, CLOCK, clockMinutes, crossed, fmtClock, morningLeft, phaseDuration, lifeSlot } from '../core/clock';
@@ -694,7 +694,7 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     if (!c) return;
     if (cubicleUse(s, room, c.id)) {
       Sound.se('locked');
-      await G.ui.showInspect(OCCUPIED_TEXT);
+      await G.ui.showInspect(lineText(OCCUPIED_TEXT));
       return;
     }
     // 扉の前のマスの隣から調べた時は、扉の前へ寄せてから（椅子に座る時と同じ）
@@ -730,12 +730,12 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   // 共同牢の食卓の嘘つきダイス・運動の一角の腕立て勝負（ui/subhub.ts）：自由時間だけ。消灯後は眺めるだけ
   if (event === 'prison_dice' || event === 'prison_pushup') {
     if (freeEnd && s.phase !== 'curfew') await (event === 'prison_dice' ? diceTableScreen() : pushupScreen());
-    else await G.ui.showInspect(text);
+    else await G.ui.showInspect(lineText(text));
     return;
   }
   // 寝台と机の出来事は、自分に割り当てられた個室でだけ起きる（他人の部屋では眺めるだけ）
   if ((event === 'rest_bed' || event === 'desk_map') && ownerOfRoom(s, hero.pos.room) !== 'hero' && !(id === 'cell_bed' && cellOf(s, 'hero')?.room === hero.pos.room)) event = undefined;
-  await G.ui.showInspect(text);
+  await G.ui.showInspect(lineText(text));
   if (!hero.searched.includes(id)) hero.searched.push(id);
   const clue = activeClue(s.flags, event);
   if (clue && !(clue.fromDay && s.day < clue.fromDay) && !(clue.nightOnly && s.phase !== 'night')) {
