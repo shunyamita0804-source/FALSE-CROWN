@@ -818,7 +818,7 @@ function proposals(v: HsView, ctx: AiCtx, a: HsAct): HsOfferReq[] {
   const P = ctx.personality;
   for (const r of out) {
     if (!['decoy', 'hold', 'other', 'target'].includes(r.kind) || r.share || ctx.pieces < 1) continue;
-    if (ctx.rng.next() < HS_DEAL.npcPay * (0.5 + P.ambition / 100) * (1.2 - P.greed / 100)) r.pay = Math.min(ctx.pieces, P.greed < 45 && ctx.pieces >= 4 ? 2 : 1);
+    if (HS_DEAL.maxPay > 0 && ctx.rng.next() < HS_DEAL.npcPay * (0.5 + P.ambition / 100) * (1.2 - P.greed / 100)) r.pay = Math.min(ctx.pieces, P.greed < 45 && ctx.pieces >= 4 ? 2 : 1);
   }
   return out;
 }

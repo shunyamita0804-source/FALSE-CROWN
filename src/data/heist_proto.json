@@ -19,10 +19,10 @@
     "share": 1
   },
   "deal": {
-    "note": "ピースの前払い（2026-12-01）。損な役を頼む時に 0〜maxPay 枚を前払いできる。承諾でその場で渡し、返さない。受けた NPC は一度だけ守るか決める（裏切る率はクラウン・ゲートの門の依頼と同じ式 betrayChance）。pieceWorth はピース 1 枚を競技点に直した重さ。npcPay は NPC が損な役を頼む時に払う率の素。friend*・relPaidBroke は約束の結果の関係の動き。",
-    "maxPay": 2,
+    "note": "2026-12-01 本人の決定で、競技中の個人間のピースのやり取りは無し（ピースはゲーム管理者へ払って使う物）。maxPay・npcPay を 0 にして、前払いの仕組みは眠らせてある。以下は前払いを入れた時の値。ピースの前払い（2026-12-01）。損な役を頼む時に 0〜maxPay 枚を前払いできる。承諾でその場で渡し、返さない。受けた NPC は一度だけ守るか決める（裏切る率はクラウン・ゲートの門の依頼と同じ式 betrayChance）。pieceWorth はピース 1 枚を競技点に直した重さ。npcPay は NPC が損な役を頼む時に払う率の素。friend*・relPaidBroke は約束の結果の関係の動き。",
+    "maxPay": 0,
     "pieceWorth": 0.9,
-    "npcPay": 0.35,
+    "npcPay": 0,
     "friendPaidKept": 8,
     "friendPaidBroke": -25,
     "relPaidBroke": { "trust": -14, "wary": 10, "hostility": 4 }
