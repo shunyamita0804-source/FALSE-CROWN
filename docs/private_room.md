@@ -26,3 +26,11 @@
 
 ## 気づいた点
 - 窓辺の椅子：座面が斜めで、人物は真横向きのため、膝から下が肘掛けの外へ出て見える。破綻はないが、斜めの着席の絵（`sit_diag.png`）が届けば自然になる（届いた人から自動で使う）。
+
+## 私物（v0.68.2、建物②の納品 private_room_belongings v1＝スーツケースだけの途中版）
+- 12 室は同じ家具の表（furniture.json の living_bedroom）を使い、持ち主の私物だけを部屋ごとに足す（`world/furniture.ts` の `furnitureOf`、表は `src/data/belongings.json`）。
+- 持ち主：`bedroom_<npc_xx>` はその人、`bedroom_hero` は主人公の性別で `hero_m`／`hero_f`（`ui/art.ts` の `setHeroGender` が `setBedroomHero` を呼ぶ）。
+- 取り込み：`python3 -I scripts/import-belongings.py <納品フォルダ>...`（同じ id は置き換え）。絵は `public/assets/props/belongings/<owner>/`。
+- v1 のスーツケースは人物と比べて大きすぎた（人の胸〜頭の高さ）。描き直しが届くまで、表示だけ 0.6 倍にして衣装棚の前の床（足元の中心 (1080,270)）に置く。当たり判定は足元の幅 8 割×14px。接地影は仮（`*_shadow_tmp.png`、絵の形をつぶしてぼかした物）。
+- 確認：`sh scripts/with-preview.sh node scripts/check-belongings.cjs [写真]`（13 組それぞれ自分の私物だけ、入口から 6 席へ歩ける）。
+- 残り：机の小物を外した机・ランプ・机の上の物・服など（依頼の残り）、正式な影、クロエとアルバートのトランクが似すぎ、脱落者の部屋の私物の扱い。

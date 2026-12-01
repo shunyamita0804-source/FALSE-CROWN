@@ -1,0 +1,589 @@
+{
+ "owners": {
+  "hero_f": {
+   "props": [
+    {
+     "id": "baggage_emma_shadow",
+     "x": 1035,
+     "y": 251,
+     "w": 91,
+     "h": 34,
+     "depth": 10,
+     "img": "props/belongings/hero_f/baggage_emma_open_shadow_tmp"
+    },
+    {
+     "id": "baggage_emma",
+     "x": 1048,
+     "y": 195,
+     "w": 65,
+     "h": 75,
+     "depth": 270,
+     "img": "props/belongings/hero_f/baggage_emma_open"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_emma",
+     "poly": [
+      [
+       1054,
+       256
+      ],
+      [
+       1106,
+       256
+      ],
+      [
+       1106,
+       270
+      ],
+      [
+       1054,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "hero_m": {
+   "props": [
+    {
+     "id": "baggage_alex_shadow",
+     "x": 1039,
+     "y": 252,
+     "w": 82,
+     "h": 32,
+     "depth": 10,
+     "img": "props/belongings/hero_m/baggage_alex_closed_shadow_tmp"
+    },
+    {
+     "id": "baggage_alex",
+     "x": 1052,
+     "y": 180,
+     "w": 57,
+     "h": 90,
+     "depth": 270,
+     "img": "props/belongings/hero_m/baggage_alex_closed"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_alex",
+     "poly": [
+      [
+       1057,
+       256
+      ],
+      [
+       1103,
+       256
+      ],
+      [
+       1103,
+       270
+      ],
+      [
+       1057,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_02_kanzaki": {
+   "props": [
+    {
+     "id": "baggage_julius_shadow",
+     "x": 1047,
+     "y": 254,
+     "w": 66,
+     "h": 29,
+     "depth": 10,
+     "img": "props/belongings/npc_02_kanzaki/baggage_julius_closed_shadow_tmp"
+    },
+    {
+     "id": "baggage_julius",
+     "x": 1059,
+     "y": 180,
+     "w": 42,
+     "h": 90,
+     "depth": 270,
+     "img": "props/belongings/npc_02_kanzaki/baggage_julius_closed"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_julius",
+     "poly": [
+      [
+       1063,
+       256
+      ],
+      [
+       1097,
+       256
+      ],
+      [
+       1097,
+       270
+      ],
+      [
+       1063,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_03_kurose": {
+   "props": [
+    {
+     "id": "baggage_coco_shadow",
+     "x": 1021,
+     "y": 249,
+     "w": 119,
+     "h": 39,
+     "depth": 10,
+     "img": "props/belongings/npc_03_kurose/baggage_coco_open_shadow_tmp"
+    },
+    {
+     "id": "baggage_coco",
+     "x": 1035,
+     "y": 193,
+     "w": 90,
+     "h": 77,
+     "depth": 270,
+     "img": "props/belongings/npc_03_kurose/baggage_coco_open"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_coco",
+     "poly": [
+      [
+       1044,
+       256
+      ],
+      [
+       1116,
+       256
+      ],
+      [
+       1116,
+       270
+      ],
+      [
+       1044,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_04_mido": {
+   "props": [
+    {
+     "id": "baggage_richard_shadow",
+     "x": 1031,
+     "y": 251,
+     "w": 99,
+     "h": 35,
+     "depth": 10,
+     "img": "props/belongings/npc_04_mido/baggage_richard_closed_shadow_tmp"
+    },
+    {
+     "id": "baggage_richard",
+     "x": 1044,
+     "y": 205,
+     "w": 72,
+     "h": 65,
+     "depth": 270,
+     "img": "props/belongings/npc_04_mido/baggage_richard_closed"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_richard",
+     "poly": [
+      [
+       1051,
+       256
+      ],
+      [
+       1109,
+       256
+      ],
+      [
+       1109,
+       270
+      ],
+      [
+       1051,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_05_shiraishi": {
+   "props": [
+    {
+     "id": "baggage_chloe_shadow",
+     "x": 1031,
+     "y": 251,
+     "w": 99,
+     "h": 35,
+     "depth": 10,
+     "img": "props/belongings/npc_05_shiraishi/baggage_chloe_closed_shadow_tmp"
+    },
+    {
+     "id": "baggage_chloe",
+     "x": 1044,
+     "y": 222,
+     "w": 72,
+     "h": 48,
+     "depth": 270,
+     "img": "props/belongings/npc_05_shiraishi/baggage_chloe_closed"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_chloe",
+     "poly": [
+      [
+       1051,
+       256
+      ],
+      [
+       1109,
+       256
+      ],
+      [
+       1109,
+       270
+      ],
+      [
+       1051,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_06_kiryu": {
+   "props": [
+    {
+     "id": "baggage_mike_shadow",
+     "x": 1031,
+     "y": 251,
+     "w": 99,
+     "h": 35,
+     "depth": 10,
+     "img": "props/belongings/npc_06_kiryu/baggage_mike_present_shadow_tmp"
+    },
+    {
+     "id": "baggage_mike",
+     "x": 1044,
+     "y": 187,
+     "w": 72,
+     "h": 83,
+     "depth": 270,
+     "img": "props/belongings/npc_06_kiryu/baggage_mike_present"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_mike",
+     "poly": [
+      [
+       1051,
+       256
+      ],
+      [
+       1109,
+       256
+      ],
+      [
+       1109,
+       270
+      ],
+      [
+       1051,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_07_tachibana": {
+   "props": [
+    {
+     "id": "baggage_danny_shadow",
+     "x": 1024,
+     "y": 249,
+     "w": 112,
+     "h": 38,
+     "depth": 10,
+     "img": "props/belongings/npc_07_tachibana/baggage_danny_open_shadow_tmp"
+    },
+    {
+     "id": "baggage_danny",
+     "x": 1038,
+     "y": 192,
+     "w": 84,
+     "h": 78,
+     "depth": 270,
+     "img": "props/belongings/npc_07_tachibana/baggage_danny_open"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_danny",
+     "poly": [
+      [
+       1046,
+       256
+      ],
+      [
+       1114,
+       256
+      ],
+      [
+       1114,
+       270
+      ],
+      [
+       1046,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_08_dojima": {
+   "props": [
+    {
+     "id": "baggage_victor_shadow",
+     "x": 1030,
+     "y": 250,
+     "w": 101,
+     "h": 36,
+     "depth": 10,
+     "img": "props/belongings/npc_08_dojima/baggage_victor_present_shadow_tmp"
+    },
+    {
+     "id": "baggage_victor",
+     "x": 1043,
+     "y": 213,
+     "w": 74,
+     "h": 57,
+     "depth": 270,
+     "img": "props/belongings/npc_08_dojima/baggage_victor_present"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_victor",
+     "poly": [
+      [
+       1050,
+       256
+      ],
+      [
+       1110,
+       256
+      ],
+      [
+       1110,
+       270
+      ],
+      [
+       1050,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_09_asahina": {
+   "props": [
+    {
+     "id": "baggage_emily_shadow",
+     "x": 1030,
+     "y": 250,
+     "w": 100,
+     "h": 36,
+     "depth": 10,
+     "img": "props/belongings/npc_09_asahina/baggage_emily_open_shadow_tmp"
+    },
+    {
+     "id": "baggage_emily",
+     "x": 1044,
+     "y": 192,
+     "w": 73,
+     "h": 78,
+     "depth": 270,
+     "img": "props/belongings/npc_09_asahina/baggage_emily_open"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_emily",
+     "poly": [
+      [
+       1051,
+       256
+      ],
+      [
+       1109,
+       256
+      ],
+      [
+       1109,
+       270
+      ],
+      [
+       1051,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_10_kujo": {
+   "props": [
+    {
+     "id": "baggage_felix_shadow",
+     "x": 1031,
+     "y": 251,
+     "w": 99,
+     "h": 35,
+     "depth": 10,
+     "img": "props/belongings/npc_10_kujo/baggage_felix_closed_shadow_tmp"
+    },
+    {
+     "id": "baggage_felix",
+     "x": 1044,
+     "y": 218,
+     "w": 72,
+     "h": 52,
+     "depth": 270,
+     "img": "props/belongings/npc_10_kujo/baggage_felix_closed"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_felix",
+     "poly": [
+      [
+       1051,
+       256
+      ],
+      [
+       1109,
+       256
+      ],
+      [
+       1109,
+       270
+      ],
+      [
+       1051,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_11_kisaragi": {
+   "props": [
+    {
+     "id": "baggage_rosalie_shadow",
+     "x": 1023,
+     "y": 249,
+     "w": 115,
+     "h": 39,
+     "depth": 10,
+     "img": "props/belongings/npc_11_kisaragi/baggage_rosalie_closed_shadow_tmp"
+    },
+    {
+     "id": "baggage_rosalie",
+     "x": 1037,
+     "y": 199,
+     "w": 87,
+     "h": 71,
+     "depth": 270,
+     "img": "props/belongings/npc_11_kisaragi/baggage_rosalie_closed"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_rosalie",
+     "poly": [
+      [
+       1045,
+       256
+      ],
+      [
+       1115,
+       256
+      ],
+      [
+       1115,
+       270
+      ],
+      [
+       1045,
+       270
+      ]
+     ]
+    }
+   ]
+  },
+  "npc_12_kuze": {
+   "props": [
+    {
+     "id": "baggage_albert_shadow",
+     "x": 1031,
+     "y": 251,
+     "w": 99,
+     "h": 35,
+     "depth": 10,
+     "img": "props/belongings/npc_12_kuze/baggage_albert_closed_shadow_tmp"
+    },
+    {
+     "id": "baggage_albert",
+     "x": 1044,
+     "y": 220,
+     "w": 72,
+     "h": 50,
+     "depth": 270,
+     "img": "props/belongings/npc_12_kuze/baggage_albert_closed"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_albert",
+     "poly": [
+      [
+       1051,
+       256
+      ],
+      [
+       1109,
+       256
+      ],
+      [
+       1109,
+       270
+      ],
+      [
+       1051,
+       270
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}
