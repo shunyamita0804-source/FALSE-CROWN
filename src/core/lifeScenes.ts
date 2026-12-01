@@ -10,9 +10,11 @@
  * 主人公への補正は無い。どれも任意で、無視しても大会は進む。台詞は data/life_scenes.json。
  */
 import data from '../data/life_scenes.json';
-import { NPC_BY_ID, type NpcId } from '../data/characters';
+import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
 import { addRespect } from './friendship';
+import { adjustRel } from './state';
+import { afterOf, afterPairCandidate } from './aftermath';
 import { aliveNpcs } from './state';
 import { lifeFriend, lifeOf } from './life';
 import type { GameState } from './types';
@@ -23,12 +25,15 @@ const liveRoom = (room: string): string => { let r = room; for (let i = 0; i < 4
 
 /** 調整値（仮の値。設計書の 5 章・8 章） */
 export const SCENES = {
-  /** 困りごとを解決した時の、本人との友好度 */
+  /** 困りごと（2026-12-01 から「助け方を選ぶ」形式。正解は無い）：一緒に取り組んだ・人に聞いて解決した時の、本人との友好度 */
   solved: 6,
-  /** 解決できなかったが来てくれた時 */
-  tried: 2,
-  /** ヒントをくれた（同じ部屋にいた向いている人） */
+  asked: 4,
+  /** 断った後で気にかけた時 */
+  followed: 2,
+  /** 相談に乗ってくれた人（本人との友好度と、困っていた人との仲） */
   helper: 3,
+  /** 人に聞くのにかかる時間（分） */
+  askMin: 10,
   /** 向いている人とみなす能力（1〜10） */
   suitedAbility: 8,
 };
@@ -36,9 +41,17 @@ export const SCENES = {
 type Line = { s: string; t: string; e?: string };
 type Ability = 'logic' | 'memory' | 'observation' | 'strategy' | 'negotiation' | 'acting';
 export interface Trouble {
-  place: string; rumor: string; pre: Line[]; q: string;
-  options: { label: string; ok: boolean; lines: Line[] }[];
-  hint: string; ok: Line[]; ng: Line[]; suited: Ability[];
+  place: string; rumor: string; pre: Line[];
+  /** 解決した時の地の文と、本人のお礼 */
+  found: Line[]; ok: Line[];
+  /** 人に相談した時、相談された人が言う手がかり */
+  hint: string; suited: Ability[];
+  /** 一緒に取り組む（所要時間 min 分。その間の会話 talk） */
+  together: { label: string; min: number; talk: Line[] };
+  /** 今は断った時の返事と、後で気にかけた時の一言 */
+  decline: Line[]; follow: Line[];
+  /** 解決までの間の様子（歩く速さ・低い席に座らない・会話の始めの一言）。新しい絵は使わない */
+  condition?: { kind: string; speed: number; noLowSeat?: boolean; line: string };
 }
 export interface PairOption { label: string; fa?: number; fb?: number; respect?: number; lines: Line[] }
 export interface PairScene { id: string; a?: NpcId; b?: NpcId; rooms: string[]; pre: Line[]; q: string; options: PairOption[]; post?: Line[] }
@@ -122,16 +135,71 @@ export function troubleHelpers(s: GameState, npc: NpcId, room: string): NpcId[] 
     && t.suited.some((k) => (NPC_BY_ID[n]?.stats?.[k] ?? 0) >= SCENES.suitedAbility));
 }
 
-/** 困りごとの結末：友好度を動かして、その人の困りごとを済ませる */
-export function solveTrouble(s: GameState, npc: NpcId, ok: boolean, helpers: NpcId[]): number {
+/**
+ * 困りごとの結末：どう関わったかを記録し、友好度を動かす（2026-12-01 本人の依頼：助けたかどうかだけでなく、どう関わったか）。
+ * - together：一緒に取り組んだ（時間を使う。呼ぶ側が時計を進める）
+ * - asked：見かけた人に聞いた（その人と困っていた人の間にも接点ができる）
+ * - declined：今は断った（減点しない。後で気にかけられる）
+ * 呼ぶ側の helpers は、同じ部屋でヒントをくれた人、または相談した相手
+ */
+export function solveTrouble(s: GameState, npc: NpcId, how: 'together' | 'asked' | 'declined', helpers: NpcId[]): number {
   const c = scenesOf(s);
   if (c.trouble?.npc === npc) c.trouble.done = true;
   if (!c.troubleDone.includes(npc)) c.troubleDone.push(npc);
-  if (ok && !(c.troubleSolved ??= []).includes(npc)) c.troubleSolved.push(npc);
-  let moved = lifeFriend(s, npc, ok ? SCENES.solved : SCENES.tried, `trouble:${npc}`);
-  if (ok) for (const h of helpers) moved += lifeFriend(s, h, SCENES.helper, `troubleHelp:${npc}:${h}`);
+  const A = afterOf(s);
+  (A.trouble ??= {})[npc] = { day: s.day, how, helper: helpers[0] };
+  if (how === 'declined') return 0;
+  if (!(c.troubleSolved ??= []).includes(npc)) c.troubleSolved.push(npc);
+  let moved = lifeFriend(s, npc, how === 'together' ? SCENES.solved : SCENES.asked, `trouble:${npc}`);
+  for (const h of helpers) {
+    moved += lifeFriend(s, h, SCENES.helper, `troubleHelp:${npc}:${h}`);
+    // 相談された人と困っていた人の間に、接点ができる
+    if (how === 'asked') { adjustRel(s, npc, h, { like: 4, trust: 2 }); adjustRel(s, h, npc, { like: 3 }); }
+  }
   return moved;
 }
+
+/** 断った困りごとを、後で気にかけられるか（断った日と翌日。1 回だけ） */
+export function followable(s: GameState, npc: NpcId): boolean {
+  const t = afterOf(s).trouble?.[npc];
+  return !!t && t.how === 'declined' && s.day - t.day <= 1 && !!DATA.troubles[npc];
+}
+
+/** 後で気にかけた：減点の埋め合わせではなく、気にかけたこと自体が少し伝わる */
+export function followTrouble(s: GameState, npc: NpcId): number {
+  const A = afterOf(s);
+  const t = A.trouble?.[npc];
+  if (!t) return 0;
+  t.how = 'followed';
+  if (!(scenesOf(s).troubleSolved ??= []).includes(npc)) scenesOf(s).troubleSolved!.push(npc);
+  return lifeFriend(s, npc, SCENES.followed, `troubleFollow:${npc}`);
+}
+
+/** 相談できる「見かけた人」：生活棟にいて起きている人（困っている本人以外）。向いている人を先に */
+export function askCandidates(s: GameState, npc: NpcId): NpcId[] {
+  const t = DATA.troubles[npc];
+  if (!t) return [];
+  const score = (n: NpcId) => Math.max(...t.suited.map((k) => NPC_BY_ID[n]?.stats?.[k] ?? 0));
+  return livingNpcs(s).filter((n) => n !== npc).sort((a, b) => score(b) - score(a) || a.localeCompare(b));
+}
+
+/** 困りごとが解決するまでの間の様子（断った・まだ来ていない人。その日の夜まで。解決したら消える） */
+export function conditionOf(s: GameState, npc: CharId): Trouble['condition'] | null {
+  const t = DATA.troubles[npc as NpcId];
+  if (!t?.condition) return null;
+  const c = scenesOf(s);
+  if (c.trouble?.day !== s.day || c.trouble.npc !== npc) return null;
+  if (s.phase === 'night' || s.phase === 'curfew') return null;
+  const how = afterOf(s).trouble?.[npc as NpcId];
+  if (how && how.day === s.day && (how.how === 'together' || how.how === 'asked')) return null;
+  return t.condition;
+}
+
+/** 歩く速さの倍率（腰を痛めている人はゆっくり歩く） */
+export const conditionSpeed = (s: GameState, npc: CharId): number => conditionOf(s, npc)?.speed ?? 1;
+
+/** 低い席（ソファ・長椅子）に座らない */
+export const avoidsLowSeat = (s: GameState, npc: CharId): boolean => !!conditionOf(s, npc)?.noLowSeat;
 
 const pairKey = (id: string, a: NpcId, b: NpcId) => `${id}:${[a, b].sort().join(':')}`;
 
@@ -184,6 +252,13 @@ export function todaysPair(s: GameState): SceneState['staged'] {
   const c = scenesOf(s);
   if (c.staged?.day === s.day) { c.staged.room = liveRoom(c.staged.room); return c.staged; }
   const busy = troubledNpc(s);
+  // 競技の出来事（NPC 同士の約束破り・救いのメダル・協力）があれば、その 2 人が話し込む（core/aftermath.ts）。台本は実際の応じ方から作る
+  const h = afterPairCandidate(s);
+  if (h && h.a !== busy && h.b !== busy) {
+    const rng = Rng.derive(s.seed, `stageAfter:${s.day}`);
+    c.staged = { day: s.day, key: `after:${h.id}`, id: `after:${h.id}`, a: h.a as NpcId, b: h.b as NpcId, room: rng.pick(['dining', 'talk_room', 'game_room']) };
+    return c.staged;
+  }
   const list = pendingPairs(s).filter((p) => p.a !== busy && p.b !== busy);
   if (!list.length) { c.staged = undefined; return undefined; }
   const rng = Rng.derive(s.seed, `stage:${s.day}`);

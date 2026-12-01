@@ -157,6 +157,10 @@ export interface Deal {
   paidLater?: boolean;
   /** 延滞で信用を下げた（1 回だけ。core/bonds.ts） */
   penalized?: boolean;
+  /** 緩い約束を使い始める日（結果発表の後に結んだ約束は、その日の監獄マッチでは使い終えない。core/aftermath.ts） */
+  startsDay?: number;
+  /** 約束が終わった理由（相手の脱落など。手帳に出す） */
+  endReason?: string;
 }
 
 export interface Info {

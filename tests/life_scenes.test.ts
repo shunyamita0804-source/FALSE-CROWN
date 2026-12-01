@@ -14,11 +14,12 @@ import { ROOMS } from '../src/world/maps';
 const home = (n: NpcId) => `room_${n}`;
 
 describe('データ', () => {
-  it('11 人全員に困りごとがあり、正解はちょうど 1 つ。場所は生活棟の部屋か個室', () => {
+  it('候補 13 人全員に困りごとがあり、助け方（一緒に・断る・後で気にかける）の台詞がそろう。場所は生活棟の部屋か個室', () => {
     for (const id of POOL_IDS) {
       const t = troubleOf(id)!;
       expect(t, id).toBeTruthy();
-      expect(t.options.filter((o) => o.ok).length, id).toBe(1);
+      expect(t.together.min, id).toBeGreaterThan(0);
+      expect(t.together.label && t.found.length && t.ok.length && t.decline.length && t.follow.length && t.hint, id).toBeTruthy();
       expect(t.place === 'own' || ROOMS[t.place]?.area === 'living', `${id}:${t.place}`).toBe(true);
     }
   });
@@ -44,13 +45,13 @@ describe('困りごと', () => {
     expect(todaysTrouble(s, home)!.npc).toBe(a.npc);
     expect(troubledNpc(s)).toBe(a.npc);
     for (const n of NPC_IDS) (s.friend ??= {})[n] = 30;
-    solveTrouble(s, a.npc, true, []);
+    solveTrouble(s, a.npc, 'together', []);
     expect(friendOf(s, a.npc)).toBeGreaterThan(30);
     expect(troubledNpc(s)).toBe(null);
     for (let d = 3; d < 14; d++) {
       s.day = d;
       const x = todaysTrouble(s, home);
-      if (x) { expect(x.npc).not.toBe(a.npc); solveTrouble(s, x.npc, false, []); }
+      if (x) { expect(x.npc).not.toBe(a.npc); solveTrouble(s, x.npc, 'declined', []); }
     }
   });
 
@@ -71,7 +72,7 @@ describe('困りごと', () => {
     expect(troubleHelpers(s, npc, 'dining')).toContain(h);
     expect(troubleHelpers(s, npc, 'study')).not.toContain(h);
     for (const n of NPC_IDS) (s.friend ??= {})[n] = 30;
-    solveTrouble(s, npc, true, [h]);
+    solveTrouble(s, npc, 'together', [h]);
     expect(friendOf(s, h)).toBeGreaterThan(30);
   });
 

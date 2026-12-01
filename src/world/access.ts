@@ -48,13 +48,28 @@ export function canEnter(state: GameState, who: CharId, roomId: string, lock?: s
   }
   const a = state.actors[who];
   if (room.area === 'secret') return who === 'hero';
+  // 棟は翌日のメインマッチの集合まで分かれたまま（2026-12-01 本人の決定）。監獄棟の人が棟の外（1F の会場）へ出られるのは、
+  // 競技の集合から結果発表の後に棟へ歩いて戻るまでの間だけ。生活棟の人は監獄棟へは入れない
   if (a.house === 'living') return room.area !== 'prison';
-  if (a.house === 'prison') return room.area === 'prison';
+  if (a.house === 'prison') return room.area === 'prison' || (room.area === 'ground' && MATCH_PHASES.has(state.phase));
   return true;
 }
 
+/** 監獄棟の人も会場（1F）を通れる時間：集合・ルール説明・作戦・競技・結果発表と、監獄マッチ */
+const MATCH_PHASES = new Set(['gather', 'rules', 'strategy', 'main', 'reward', 'gatherPrison', 'prison', 'elimination', 'final']);
+
 export function passFn(state: GameState, who: CharId) {
   return (room: RoomDef, lock?: string) => canEnter(state, who, room.id, lock);
+}
+
+/** 主人公が、今日の割り当てでない棟へ入ろうとしているか（管理人に注意される。app/game.ts） */
+export function wingBlocked(state: GameState, roomId: string): 'living' | 'prison' | null {
+  const room = ROOMS[roomId];
+  const h = state.actors.hero.house;
+  if (!room || state.phase === 'curfew') return null;
+  if (h === 'living' && room.area === 'prison') return 'living';
+  if (h === 'prison' && room.area !== 'prison' && !canEnter(state, 'hero', roomId)) return 'prison';
+  return null;
 }
 
 /** 入れない理由（プレイヤー向けの説明） */
@@ -73,7 +88,7 @@ export function denyReason(state: GameState, roomId: string, lock?: string): str
   if (lock && !state.flags[lock]) return room.area === 'secret' ? '' : '鍵がかかっている。';
   if (room.gender && genderOf(state, 'hero') !== room.gender) return room.gender === 'm' ? 'こちらは男性用だ。' : 'こちらは女性用だ。';
   const h = state.actors.hero.house;
-  if (h === 'living' && room.area === 'prison') return '生活棟の参加者は、いま監獄棟へ下りられない。';
-  if (h === 'prison' && room.area !== 'prison') return '監獄棟の鉄扉は固く閉ざされている。';
+  if (h === 'living' && room.area === 'prison') return '今日の割り当ては生活棟だ。監獄棟へは下りられない。';
+  if (h === 'prison' && room.area !== 'prison') return '今日の割り当ては監獄棟だ。鉄扉の外へは出られない。';
   return '今は入れない。';
 }

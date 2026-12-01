@@ -20,7 +20,9 @@ import { canEnter, passFn } from '../world/access';
 import { isRetired } from '../world/maps';
 import { ROOMS, inspectsOf } from '../world/maps';
 import { nearestFree, roomRoute } from '../world/path';
+import { noteApproach, wantsApproach } from '../core/aftermath';
 import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
+import { conditionSpeed } from '../core/lifeScenes';
 import { reserveSeat, seatOf, seatTile, sitDown, standUp, sweepSeats, freeSeats } from '../world/seats';
 import { testAppeal } from '../core/day1proto';
 import type { Seat } from '../world/furniture';
@@ -183,7 +185,9 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     // 遠くの相手をわざわざ追いかけない（近くにいる相手と話す）
     // 主導性の高い人は自分から話しかけに行く。自立志向の高い人は用がなければ行かない
     const u = talkUtility(state, id, o) - 0.1 * (dist * 16) * w.time - (b.pos.room === a.pos.room ? 0 : 3) + (def.personality.initiative - 50) / 12 - Math.max(0, def.personality.independence - 60) / 15;
-    cands.push({ u, run: () => { a.goal = { kind: 'talk', target: o, until: state.simTime + 60_000 }; } });
+    // 競技の出来事で、主人公に謝りたい・礼を言いたい・抗議したい人は、話しかけに行きたくなる（core/aftermath.ts。1 日の回数に上限）
+    const urge = o === 'hero' && wantsApproach(state, id) ? 8 : 0;
+    cands.push({ u: u + urge, run: () => { a.goal = { kind: 'talk', target: o, until: state.simTime + 60_000 }; } });
   }
   // 密談（v10）：人目のある場所で同盟を持ちかけたい相手を、自分の個室へ誘う。応じるかは相手しだい
   if (state.phase !== 'curfew' && !isBedroom(a.pos.room) && isPrivateRoom(homeOf(state, id)) && canEnter(state, id, homeOf(state, id)) && reachable(state, a, homeOf(state, id)) !== null && allianceNeed(state, id) > 0.25) {
@@ -664,7 +668,7 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
     // 目当ての部屋に着いたら、空いた席を取ってそこへ向かう（食事、その場で過ごす時）
     takeSeat(state, a, rng);
     // 同行中は、相手に置いていかれないよう相手と同じ速さで歩く
-    moveActor(state, a, dt, a.goal?.kind === 'follow' && a.goal.target ? Math.max(speedOf(id), speedOf(a.goal.target)) : speedOf(id), halt);
+    moveActor(state, a, dt, a.goal?.kind === 'follow' && a.goal.target ? Math.max(speedOf(id), speedOf(a.goal.target)) : speedOf(id) * conditionSpeed(state, id), halt);
     // 扉をくぐって目当ての部屋に入ったら、入口で止まらずに席か部屋の中の地点へ向かう
     if (!halt) {
       takeSeat(state, a, rng);
@@ -775,6 +779,11 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
               } else if (p) {
                 a.busyUntil = state.simTime + 1500;
                 events.push({ type: 'approach', npc: id, other: 'hero', proposal: p });
+              } else if (wantsApproach(state, id)) {
+                // 提案は無いが、競技の出来事について話したい（反応は talkTo の始めに流れる）
+                noteApproach(state);
+                a.busyUntil = state.simTime + 1500;
+                events.push({ type: 'approach', npc: id, other: 'hero' });
               }
             }
           } else if ((b.busyUntil ?? 0) <= state.simTime && !a.step && !b.step) {

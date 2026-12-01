@@ -47,12 +47,14 @@ import { activeClue } from '../story/clues';
 import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toast, topLayer } from '../ui/dom';
 import { peopleRow } from '../ui/peoplecard';
 import { fxPop } from '../ui/art';
-import { NIGHT_HALL, canEnter, denyReason, genderOf } from '../world/access';
+import { NIGHT_HALL, canEnter, denyReason, genderOf, wingBlocked } from '../world/access';
 import { checkMishap, nightKnock, openFridge, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
 import { lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
 import { eveScene, farewellScene, missScene, sneakScene } from './lifeLate';
+import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
+import { recordMainAftermath, recordPrisonAftermath } from '../core/aftermath';
 import { heroWake } from '../core/morning';
 import { sneakAllowed } from '../core/lifeLate';
 import { mergeTalk, mergeWanted, runMerge } from './merge';
@@ -176,6 +178,8 @@ export async function eatMeal(invited: CharId[], agreed = false): Promise<void> 
   if (r.declined.length) lines.unshift(t('mealp.declined', { names: mealNames(s, r.declined) }));
   await G.ui.showInspect(lines.join('\n'));
   log(s, t('meal.log'));
+  // 卓を囲んだ人とのその日の話題・空いた席（app/aftermath.ts）
+  await mealAftermath(r.with as NpcId[]);
 }
 
 export const G = {
@@ -235,7 +239,7 @@ export const G = {
     }
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
-    if (!anyModal()) { lifeSceneTick(); morningTick(); }
+    if (!anyModal()) { lifeSceneTick(); morningTick(); aftermathTick(); }
     const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s));
     tickToilets(s, dt);
     // 異性用の部屋に入った許可は、その部屋を出たら消す。中で誰かと居合わせたら反応のイベント（app/life.ts）
@@ -392,6 +396,14 @@ export const G = {
         G.heroBusy = true;
         void sneakScene().finally(() => { G.heroBusy = false; });
       } else {
+        // 今日の割り当てでない棟へ入ろうとした：1 日 1 回、管理人に注意される（2026-12-01 本人の決定。歩いて触れただけでも）
+        const wing = wingBlocked(s, d.to);
+        if (wing && !s.flags[`wingWarn:${s.day}`] && !G.heroBusy) {
+          s.flags[`wingWarn:${s.day}`] = true;
+          Sound.se('locked');
+          void G.ui.playStory([{ speaker: 'host_observer', text: t(wing === 'prison' ? 'wing.warnPrison' : 'wing.warnLiving', { name: shortName(s, 'hero') }) }]);
+          return;
+        }
         // 歩いて扉に触れただけの時は何も出さない（行動ボタンを押した時だけ理由を伝える）
         const why = quiet ? '' : denyReason(s, d.to, d.lock);
         if (why) {
@@ -1171,7 +1183,10 @@ async function step(s: GameState): Promise<boolean> {
       if (nPrison > 0) void announce('prison_transfer');
       await settleHeroPayments();
       await story('S_MAIN_RESULT', {}, true);
-      if (first()) moveToHouses(s);
+      // 棟分けの後は、全員がゲームホールから各棟へ歩いて行く（つぶやきながら。app/aftermath.ts）
+      if (first()) wingWalk(moveToHouses(s, true));
+      // 競技の結果から生まれる出来事を記録する（約束破り・協力・救いのメダル。core/aftermath.ts）
+      recordMainAftermath(s, engineOf(mainMatchId(s, s.day)).name);
       // 監獄棟へ移る仲のいい人が、翌日の集合で届けてほしい品を頼む（app/life.ts）
       await prisonRequests();
       enter('house');
@@ -1305,6 +1320,8 @@ async function step(s: GameState): Promise<boolean> {
         return false;
       }
       await story(`S${dd(s.day)}P`, { eliminated: nameOf(s, out) }, false, 'prison_night');
+      // 生き残った人を記録する（翌日以降の会話・食事・夜の訪問につながる。core/aftermath.ts）
+      recordPrisonAftermath(s, out);
       // 置き土産（仲のよかった人から。app/lifeLate.ts）
       await farewellScene(out);
       enter('night');
@@ -1312,10 +1329,12 @@ async function step(s: GameState): Promise<boolean> {
     }
     case 'night': {
       if (first()) {
+        // 夜も棟は分かれたまま（2026-12-01 本人の決定）。監獄棟の人は監獄棟で夜を過ごす
         for (const id of aliveIds(s)) {
-          s.actors[id].house = null;
-          s.actors[id].goal = undefined;
-          placeIn(s, id, id === 'hero' ? 'living_hallway' : 'dining');
+          const a = s.actors[id];
+          a.goal = undefined;
+          if (a.house === 'prison') placeIn(s, id, 'prison_cells');
+          else placeIn(s, id, id === 'hero' ? 'living_hallway' : 'dining');
         }
         s.phaseLeft = phaseDuration('night');
       }
@@ -1333,7 +1352,6 @@ async function step(s: GameState): Promise<boolean> {
       if (first()) {
         for (const id of aliveIds(s)) {
           const a = s.actors[id];
-          a.house = null;
           a.goal = undefined;
           a.path = [];
           a.route = [];
