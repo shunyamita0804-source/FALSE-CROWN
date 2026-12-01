@@ -91,6 +91,8 @@ export interface RoomDef {
   image: string;
   /** 解錠差分オーバーレイ */
   overlay?: { image: string; flag: string };
+  /** 照明を消した背景（背景と同じ大きさ。照明の器具とにじみだけが違う。個人用 3、2026-12-01）。いつ消すかは FieldScene の lightsOffNow */
+  lightsOff?: string;
   /** 背景の上に原寸で置く小さな絵（トイレ前室の案内板など。当たり判定なし。x, y は左上のピクセル） */
   decals?: { image: string; x: number; y: number; w: number; h: number; depth: number; underlay?: true; blend?: 'add' }[];
   /** 案内板の文字（板の中心。文字は rooms の訳を通す。監獄棟の水回りの無地の板） */
@@ -314,6 +316,8 @@ const MEETING_SRC: RoomSrc[] = [
   {
     // 受付室（ゲームホールの上の壁の先）。下の中央の入口。受付台の奥に受付係（world/reception.ts）。左に待機 3 枠、中央に受付位置、右から退出
     id: 'reception', name: '受付室', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image: 'maps/1f/reception', px: [1280, 720],
+    // 受付が休止中の間は照明を消す（床の光の筋は残る。会議室の消した絵 meeting_a_off・meeting_bc_off も素材だけある）
+    lightsOff: 'maps/1f/reception_off',
     // 下の扉の枠は壁より上（y≈561）まで張り出している。接近点は枠の前の床（縦 8）、枠の前の縦 9 は歩けない（2026-11-29 建物全体の点検）
     walk: [[1, 2, 18, 9]],
     // 受付台の奥（コの字の内側、縦 4）は受付係の立つ所。家具の当たり判定を絵に合わせた後も、人は入れない（2026-11-30）

@@ -529,6 +529,27 @@ export class FieldScene extends Phaser.Scene {
     sh.img.setCrop(0, cut, tex.width, tex.height - cut);
   }
 
+  /** 照明を消した背景（maps.ts の lightsOff）。null は消す絵の無い部屋 */
+  private lightsOffImg: Phaser.GameObjects.Image | null = null;
+
+  /** その部屋の照明を、いま消すか（受付室：受付が休止中の間） */
+  private lightsOffNow(roomId: string): boolean {
+    if (!G.state) return false;
+    if (roomId === 'reception') return receptionStatus(G.state) === 'closed';
+    return false;
+  }
+
+  /** 照明の点け消し：変わった時に 0.4 秒かけて消した背景を出し入れする */
+  private updateLights(): void {
+    const img = this.lightsOffImg;
+    if (!img || !img.active) return;
+    const want = this.lightsOffNow(this.roomId) ? 1 : 0;
+    if (img.getData('want') === want) return;
+    img.setData('want', want);
+    this.tweens.killTweensOf(img);
+    this.tweens.add({ targets: img, alpha: want, duration: 400, ease: 'Sine.easeInOut' });
+  }
+
   /** 受付室の表示：営業中／対応中／休止中（world/reception.ts の receptionStatus と同じ） */
   private updateReceptionView(): void {
     const v = this.receptionView;
@@ -623,7 +644,7 @@ export class FieldScene extends Phaser.Scene {
       // 正式背景（家具込みの一枚絵）。画像は加工せず等倍の縦横比で表示し、衝突・扉・調査地点はデータ側で持つ
       const key = `asset:${room.image}`;
       const ovKey = room.overlay && s.flags[room.overlay.flag] ? `asset:${room.overlay.image}` : null;
-      const need = [key, ovKey, room.side ? `asset:${room.side.image}` : null].filter((k): k is string => !!k && !this.textures.exists(k));
+      const need = [key, ovKey, room.side ? `asset:${room.side.image}` : null, room.lightsOff ? `asset:${room.lightsOff}` : null].filter((k): k is string => !!k && !this.textures.exists(k));
       if (need.length) {
         this.requestAssets(need);
         this.cameras.main.setBackgroundColor('#05060c');
@@ -641,6 +662,12 @@ export class FieldScene extends Phaser.Scene {
             const sw = (W + 2 * m) * 1.2;
             this.roomObjects.push(this.add.image(W / 2 - sw / 2, 0, sk).setOrigin(0).setDisplaySize(sw, H).setDepth(-0.2));
           }
+        }
+        // 照明を消した背景：背景のすぐ上に重ね、消している間だけ見せる（updateLights）
+        this.lightsOffImg = null;
+        if (room.lightsOff && this.textures.exists(`asset:${room.lightsOff}`)) {
+          this.lightsOffImg = this.add.image(0, 0, `asset:${room.lightsOff}`).setOrigin(0).setDisplaySize(W, H).setDepth(0.05).setAlpha(this.lightsOffNow(room.id) ? 1 : 0);
+          this.roomObjects.push(this.lightsOffImg);
         }
         if (ovKey && this.textures.exists(ovKey)) this.roomObjects.push(this.add.image(0, 0, ovKey).setOrigin(0).setDisplaySize(W, H).setDepth(0.6));
         // 前景：手前の梁・柱など、人物がその奥へ入る所を、同じ背景の同じ位置から切り出して人物の上に重ねる（maps.ts の fore）。
@@ -1347,6 +1374,7 @@ export class FieldScene extends Phaser.Scene {
       const want = live ? t('bc.screenLive') : t('bc.screenIdle');
       if (this.monitorText.text !== want) this.monitorText.setText(want).setColor(live ? '#ffe9a8' : '#6f7fa8');
     }
+    this.updateLights();
     this.updateReceptionView();
     this.target = control ? this.findTarget() : canLeave ? { kind: 'leave' } : null;
     // カメラは主人公に遅れなく付ける（遅れて追う方式は、主人公と背景の動きがずれてガタついて見えるため使わない）
