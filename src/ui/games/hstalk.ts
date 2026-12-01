@@ -172,7 +172,7 @@ function offerCard(o: { npc: NpcId; kind: OfferKind; zones: Zone[] | null; targe
     };
     draw();
     const card = h('div', { class: 'hs-offer' },
-      h('div', { class: 'hs-oc-head' }, face(o.npc), h('b', null, t(`hs.cmd.${o.kind}`, { zone: '' })), h('small', { class: 'dim' }, t('hs.oc.purse', { n: o.purse }))),
+      h('div', { class: 'hs-oc-head' }, face(o.npc), h('b', null, t(`hs.cmd.${o.kind}`, { zone: '' })), o.pays.length ? h('small', { class: 'dim' }, t('hs.oc.purse', { n: o.purse })) : null),
       body,
       h('div', { class: 'dim small hs-oc-note' }, t('hs.rewardNote', { n: o.purse })),
       h('div', { class: 'hs-oc-foot' }, button(t('common.cancel'), () => done(null)), send));

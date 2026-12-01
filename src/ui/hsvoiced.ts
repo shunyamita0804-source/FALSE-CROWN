@@ -226,21 +226,19 @@ export function hsVoiced(ctx: TutCtx = {}): VoicedGuide {
         },
       },
       {
-        // 仲間との相談：場所・役・見返り（1 点を分ける／ピースを先に渡す）。約束は守られるとは限らない
+        // 仲間との相談：場所・役・見返り（1 点を分ける）。約束は守られるとは限らない。競技中の個人間のピースのやり取りは無い（2026-12-01 本人）
         id: 'talk', title: t('vt.hs.tTalk'),
         build: () => {
           const el = h('div', { class: 'tg-facts vt-facts hsv-facts wide' },
             fact('where', t('vt.hs.fWhereBig'), t('vt.hs.fWhere')),
             fact('role', t('vt.hs.fRoleBig'), t('vt.hs.fRole')),
             fact('share', '+1', t('vt.hs.fShare')),
-            fact('pay', t('vt.hs.fPayBig'), t('vt.hs.fPay')),
             fact('promise', '？', t('vt.hs.fPromise')));
           return {
             el,
             cues: [
               { at: 0.02, run: () => focus(el, '[data-f="where"], [data-f="role"]') },
-              { at: 0.4, run: () => focus(el, '[data-f="share"]') },
-              { at: 0.58, run: () => focus(el, '[data-f="pay"]') },
+              { at: 0.62, run: () => focus(el, '[data-f="share"]') },
               { at: 0.8, run: () => focus(el, '[data-f="promise"]') },
             ],
           };

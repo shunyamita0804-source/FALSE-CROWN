@@ -10,7 +10,7 @@
   "hs.intruder": "Intruders open a vault with [[2 unlock works]] in total. Take 1 treasure from an open vault and carry it to an exit. If they carry out [[5]] or more within 10 turns, the intruders win.",
   "hs.guard": "Guards [[search]] the zone they are in. Pick one person to catch; if that person is still in the same zone after everyone moves, they are caught. Their treasure returns to its vault, and they sit out the next turn and restart from their exit.",
   "hs.secret": "Each turn, everyone chooses an action [[at the same time, in secret]], and all move together once everyone is ready. Whether someone is carrying a treasure is [[seen only by people in the same zone]].",
-  "hs.talk": "Before choosing, you can walk the hall and talk with your side. Where to go, who will be the decoy. In return, you can [[share 1 point]] or [[pay pieces up front]]. But promises are not always kept.",
+  "hs.talk": "Before choosing, you can walk the hall and talk with your side. Where to go, who will be the decoy. Or whether to [[share 1 point]] in return. But promises are not always kept.",
   "hs.score": "Ranking is by each person's total. On top of the side's points, there are personal points for unlocking, carrying out, catching and more. Even on the winning side, a low total means a low rank. Ties are broken by the [[Assemble Puzzle priority]].",
   "hs.practice": "Now, practice. As an intruder, open the vault and carry one treasure out.",
   "cg.title": "Crown Gate.",

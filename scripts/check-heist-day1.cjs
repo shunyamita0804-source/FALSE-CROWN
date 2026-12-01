@@ -1,6 +1,6 @@
 // クラウン・ハイストを DAY1 のメインマッチにした時の画面確認。iPhone 横画面相当（IPHONE=1 で 932×430・左右 59 の余白）。実機ではない。
 //   A. 説明（音声付きの形・9 段階）：題 → 陣営 → 模型 → 侵入の手 → 警備の手 → 同時に秘密に → 相談 → 点 → 練習（開錠 → 取る → 搬出口へ）
-//   B. 大会の DAY1・侵入：ルール説明 → 会場（模型卓の上に模型・操作卓）→ 操作卓で移動 → 仲間にピースを前払いして頼む
+//   B. 大会の DAY1・侵入：ルール説明 → 会場（模型卓の上に模型・操作卓）→ 操作卓で移動 → 仲間に見返りなしで囮を頼む
 //      → 準備完了 → …… 10 手 → 本戦の順位発表（12 人）
 // npm run build の後、IPHONE=1 sh scripts/with-preview.sh node scripts/check-heist-day1.cjs [保存先]
 const { chromium } = require('playwright');
@@ -113,14 +113,13 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       await tapIf(/^(東通路|西通路|中央|.*金庫)$/);
       await page.waitForTimeout(300);
       const hasPay = await page.getByRole('button', { name: /ピース前払い/ }).count();
-      check('見返りの欄に「ピース前払い」がある', hasPay >= 1 || before < 1, `所持 ${before}`);
-      await tapIf(/^1ピース前払い$/); await page.waitForTimeout(300);
+      check('見返りの欄にピースは無い（競技中の個人間のやり取りは無し）', hasPay === 0);
       await shot('talk_reward');
       check('場所を選ぶまで「これで頼む」は押せない（候補が 1 つなら選ばれている）', sendOff, `候補 ${zoneChips}`);
       await tapIf(/^これで頼む$/); await page.waitForTimeout(800);
       await shot('talk_reply');
-      paid = await page.evaluate(() => { const o = window.__fcSlot.state.offers.find((x) => x.from === 'hero'); return o ? { reply: o.reply, pay: o.pay, paid: o.paid, void: o.void, pieces: window.__fc.G.state.actors.hero.pieces } : null; });
-      check('提案に相手がその場で返事。承諾ならその場でピースが渡る', paid && paid.reply !== 'pending' && (paid.reply !== 'yes' || (paid.paid && paid.pieces === before - 1)), JSON.stringify(paid));
+      paid = await page.evaluate(() => { const o = window.__fcSlot.state.offers.find((x) => x.from === 'hero'); return o ? { reply: o.reply, pay: o.pay ?? 0, pieces: window.__fc.G.state.actors.hero.pieces } : null; });
+      check('提案に相手がその場で返事し、ピースは動かない', paid && paid.reply !== 'pending' && paid.pay === 0 && paid.pieces === before, JSON.stringify(paid));
     } else check('囮を頼むコマンド', false);
     for (let i = 0; i < 5; i++) { if (!(await tapIf(/^(終了|会話を終える)$/))) break; await page.waitForTimeout(300); }
     await page.waitForTimeout(500);

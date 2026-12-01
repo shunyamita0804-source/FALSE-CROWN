@@ -11,9 +11,9 @@ import { friendOf } from '../src/core/friendship';
 import { Rng } from '../src/core/rng';
 import { scheduleFor } from '../src/data/config';
 import { ALL_IDS, type CharId } from '../src/data/characters';
-import { HS, settleHs, validAct, type HsState } from '../src/matches/hs';
+import { HS, HS_DEAL, settleHs, validAct, type HsState } from '../src/matches/hs';
 import { freshState } from './helpers';
-import { playersOf, strategyTable } from './hs_sim';
+import { playersOf, playWith, strategyTable } from './hs_sim';
 
 describe('メインマッチの日ごとの抽選', () => {
   it('DAY1 の候補はクラウン・ゲートとクラウン・ハイスト。大会ごとにどちらか（偏りなし）、同じ大会では変わらない', () => {
@@ -58,7 +58,22 @@ describe('クラウン・ハイスト：12 人（DAY1）', () => {
     expect(g / 2000).toBeLessThan(0.38);
   });
 
-  it('ピースの前払い：承諾でその場で渡す（二度払わない）。足りなければ不成立。受けた人の本心は本人にしか見えない', () => {
+  it('競技中の個人間のピースのやり取りは無し（2026-12-01 本人）：前払いの付いた頼みは出せず、NPC も払わない', () => {
+    expect(HS_DEAL.maxPay).toBe(0);
+    const s = HS.init(P, Rng.from(8), { priority: P }) as HsState;
+    const [a, b] = s.players.filter((p) => s.side[p] === 'intruder');
+    expect(HS.validate(s, a, { t: 'offer', kind: 'decoy', to: b, zone: s.pos[b] === 'XW' ? 'W' : 'E', pay: 1 })).toBe(false);
+    expect(HS.validate(s, a, { t: 'offer', kind: 'decoy', to: b, zone: s.pos[b] === 'XW' ? 'W' : 'E' })).toBe(true);
+    for (let seed = 1; seed <= 20; seed++) {
+      const g = playWith(P, seed);
+      expect(g.offers.every((o) => !o.pay)).toBe(true);
+    }
+  });
+
+  // 以下の 2 つは、眠らせてある前払いの仕組み（maxPay を 1 以上にした時）の確認
+  const withPay = (fn: () => void) => () => { const keep = HS_DEAL.maxPay; HS_DEAL.maxPay = 2; try { fn(); } finally { HS_DEAL.maxPay = keep; } };
+
+  it('ピースの前払い：承諾でその場で渡す（二度払わない）。足りなければ不成立。受けた人の本心は本人にしか見えない', withPay(() => {
     const game = freshState(8);
     const s = HS.init(P, Rng.from(8), { priority: P }) as HsState;
     const intr = P.filter((p) => s.side[p] === 'intruder');
@@ -85,9 +100,9 @@ describe('クラウン・ハイスト：12 人（DAY1）', () => {
     settleHs(game, s);
     expect(o.void).toBe('funds');
     expect(game.actors[c].pieces).toBe(0);
-  });
+  }));
 
-  it('ピースを受け取って破った約束は、関係が大きく傷つく。主人公が相手なら後の会話で触れる印が残る', () => {
+  it('ピースを受け取って破った約束は、関係が大きく傷つく。主人公が相手なら後の会話で触れる印が残る', withPay(() => {
     const game = freshState(9);
     const s = HS.init(P, Rng.from(9), { priority: P, heroSide: 'intruder' }) as HsState;
     const npc = P.find((p) => p !== 'hero' && s.side[p] === 'intruder') as CharId;
@@ -105,7 +120,7 @@ describe('クラウン・ハイスト：12 人（DAY1）', () => {
     expect(friendOf(game, npc as never)).toBeLessThan(f0 - 15);
     expect(game.flags[`heistPromise:${npc}`]).toBe('paidTheyBroke');
     void validAct;
-  });
+  }));
 
   it('CPU 同士の試算（12 人）：陣営の平均順位が真ん中に近く、決まった作戦が CPU にいつも勝つことはない', () => {
     const t = strategyTable(P, 60) as Record<string, { intruderWin: number; avgRankGuard: number; avgRankIntruder: number }>;
