@@ -102,12 +102,13 @@ export default defineConfig({
             // マップ背景とストーリー背景は容量が大きいので、表示した時にキャッシュする
             urlPattern: /\/assets\/(maps|backgrounds|ui\/background|ui\/games)\/.*\.png$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'fc-maps', expiration: { maxEntries: 60 } },
+            // 保存先の名前に版を含める：同じファイル名で絵が差し替わっても、新しい版では必ず取り直す（古い版の保存は起動時に消す。src/app/update.ts）
+            options: { cacheName: `fc-maps-${buildId}`, expiration: { maxEntries: 60 }, fetchOptions: { cache: 'no-cache' } },
           },
           {
             urlPattern: /\/assets\/characters\/.*\.png$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'fc-characters', expiration: { maxEntries: 200 } },
+            options: { cacheName: `fc-characters-${buildId}`, expiration: { maxEntries: 200 }, fetchOptions: { cache: 'no-cache' } },
           },
         ],
       },

@@ -33,6 +33,7 @@ import { announce } from '../audio/announce';
 import { describeDeal } from '../npc/negotiation';
 import { deleteSave, exportSave, hasSave, importSave, saveMeta } from '../save/save';
 import { ROOMS } from '../world/maps';
+import { fillVersionState, setOnTitle } from './updatePill';
 import { ceremonyScreen } from './ceremony';
 import { openRelationDetail, renderRelations } from './relations';
 import { renderSelfRecord } from './abilitychart';
@@ -69,9 +70,11 @@ export function titleScreen(): Promise<TitleChoice> {
   return new Promise((resolve) => {
     let layer: Layer;
     const done = (c: TitleChoice) => {
+      setOnTitle(false);
       closeLayer(layer);
       resolve(c);
     };
+    setOnTitle(true);
     const logo = logoUrl();
     const root = h('div', { class: `title-screen${logo ? ' has-logo' : ''}${FRIEND_TITLE ? ' title-simple' : ''}` });
     // 開発者メニューの隠し入口：ロゴ（王冠と題字）を 1.5 秒ほど長押し
@@ -87,6 +90,7 @@ export function titleScreen(): Promise<TitleChoice> {
     };
     // 開発版ではタイトルに開発者メニューのボタンを出す（2026-12-01 本人「タイトルに開発メニューを入れて」。製品版には出ない）
     const devButton = CHANNEL === 'dev';
+    const verState = h('span', { class: 'title-ver-state' });
     const render = () => {
       clear(root);
       const saved = hasSave();
@@ -122,8 +126,9 @@ export function titleScreen(): Promise<TitleChoice> {
           devButton ? button(t('title.dev'), () => done('dev'), { kind: 'ghost' }) : null,
         ]),
         ...(FRIEND_TITLE ? [h('button', { class: 'title-gear', type: 'button', 'aria-label': t('title.settings'), title: t('title.settings'), onclick: () => { Sound.se('page'); void titleSettingsScreen().then(render); } }, icon('settings') ?? '⚙')] : []),
-        h('div', { class: 'title-foot' }, `${t(CHANNEL === 'dev' ? 'title.devBuild' : 'title.productBuild')}　v${__APP_VERSION__}`),
+        h('div', { class: 'title-foot' }, `${t(CHANNEL === 'dev' ? 'title.devBuild' : 'title.productBuild')}　v${__APP_VERSION__}`, verState),
       );
+      fillVersionState(verState);
     };
     render();
     layer = openLayer(root, { name: 'title' });

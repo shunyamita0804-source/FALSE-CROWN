@@ -3572,3 +3572,7 @@ html[data-ui-assets~="v11/s05/die_face"] .sg-die.hit { filter: drop-shadow(0 0 6
 .pu-msg { min-height: 1.4em; color: #ff8f84; }
 .pu-press { margin-top: 8px; min-width: 200px; min-height: 96px; font-size: 1.5em; border-radius: 18px; border: 2px solid var(--gold2); background: rgba(216,178,90,0.25); color: var(--ivory); touch-action: manipulation; }
 .pu-press:active { background: rgba(216,178,90,0.5); }
+
+/* 新しい版の知らせ（src/ui/updatePill.ts） */
+.title-ver-state { margin-left: 0.6em; }
+.update-pill { position: absolute; top: calc(10px + var(--safe-top)); left: 50%; transform: translateX(-50%); z-index: 60; min-height: 44px; padding: 6px 18px; font: inherit; font-size: 0.9em; color: #1a1408; background: linear-gradient(180deg, #f0d48a, #c9a24e); border: 1px solid #fff1c4; border-radius: 22px; box-shadow: 0 4px 14px rgba(0,0,0,0.55); cursor: pointer; }
