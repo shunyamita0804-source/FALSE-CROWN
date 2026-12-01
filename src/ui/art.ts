@@ -20,6 +20,13 @@ export function day12(name: string, cls = '', alt = ''): HTMLElement | null {
   return src ? h('img', { class: cls, src, alt, draggable: 'false' }) : null;
 }
 
+/** UI 第5便（フィールドと会話コマンド、2026-12-01）の部品。public/assets/ui/v11/field/<名前>.png。文字は入っていない */
+export function fieldArt(name: string, cls = ''): HTMLElement | null {
+  const src = assetUrl(`ui/v11/field/${name}`);
+  if (!src) return null;
+  return h('img', { src, class: cls, alt: '', draggable: 'false' });
+}
+
 /**
  * 数を増やす・減らすボタン（UI 第4便 stepper_minus / stepper_plus。押した・使えない絵は CSS の :active / :disabled で替える）。
  * 素材が無ければ文字の「−」「＋」のボタン。

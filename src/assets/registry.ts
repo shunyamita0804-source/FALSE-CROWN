@@ -104,6 +104,12 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   ...Object.fromEntries(['rescue_tile', 'rescue_tile_selected', 'rescue_tile_swapped'].map((n) => [`v11/day12/${n}`, { path: `ui/v11/day12/${n}`, slice: S(20) }])),
   ...Object.fromEntries(['red', 'blue', 'white'].flatMap((g) => ['normal', 'selected'].map((st) => [`v11/day12/gate_pick_${g}_${st}`, { path: `ui/v11/day12/gate_pick_${g}_${st}` }]))),
   ...Object.fromEntries(['minus', 'plus'].flatMap((d) => ['normal', 'pressed', 'disabled'].map((st) => [`v11/day12/stepper_${d}_${st}`, { path: `ui/v11/day12/stepper_${d}_${st}` }]))),
+  // UI 第5便（フィールドと小さなボタン、2026-12-01）。切れ目は表示の 2 倍の絵の画素（components.csv の値 ×2）
+  'v11/field/action_caption': { path: 'ui/v11/field/action_caption', slice: { l: 104, r: 32, t: 22, b: 22 } },
+  ...Object.fromEntries(['toast_normal', 'toast_good', 'toast_bad'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}`, slice: S(28, 40) }])),
+  ...Object.fromEntries(['aux_button_normal', 'aux_button_pressed', 'aux_button_disabled'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}`, slice: S(24, 28) }])),
+  'v11/field/event_title_band': { path: 'ui/v11/field/event_title_band', slice: S(24, 56) },
+  ...Object.fromEntries(['move_base_normal', 'move_base_pressed', 'move_knob_normal', 'move_knob_pressed'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}` }])),
   // v11 追加 60 点（2026-11-28 受領）のうち、CSS から使う物
   'v11/m06/card_face': { path: 'ui/v11/m06/card_face' },
   'v11/bg/match_hidden': { path: 'ui/v11/bg/match_hidden' },
