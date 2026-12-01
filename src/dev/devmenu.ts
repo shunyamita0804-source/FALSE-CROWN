@@ -6,6 +6,7 @@
  * ここでの操作は検証専用で、通常のプレイには影響しない。
  */
 import { strategyEnabled } from '../core/strategy';
+import { introParticipants, markIntroduced } from '../core/introduction';
 import { isPrivateRoom } from '../world/rooms';
 import { G } from '../app/game';
 import { autoAdvance } from '../core/autoplay';
@@ -46,7 +47,14 @@ function fresh(): GameState {
   const s = newGame({ gender: 'm', name: DEFAULT_HERO_NAMES.m, difficulty: G.meta.settings.difficulty, ...devCast() });
   setHeroGender('m');
   // 途中から始める検証では、DAY 1 の自己紹介は済んだことにする（自己紹介は専用のボタンから）
-  s.flags.introDone = true;
+  // 全員を「紹介を聞いた」扱いにして、最初に話しかけた時に自己紹介を始めないようにする
+  markIntroduced(s, introParticipants(s));
+  return s;
+}
+
+/** 自己紹介を最初から見る検証用：済んだ印を外す */
+function unIntroduce(s: GameState): GameState {
+  for (const k of Object.keys(s.flags)) if (k === 'introDone' || /^(heroMet|introHeard|voice_intro)_/.test(k)) delete s.flags[k];
   return s;
 }
 
@@ -121,7 +129,7 @@ export function devMenu(): Promise<GameState | null> {
     const protoState = (from: 'intro' | 'test', main: 'cg' | 'hs' = 'cg'): GameState => {
       const s = useNewDay1(fresh(), { main });
       s.phase = 'morning';
-      if (from === 'intro') delete s.flags.introDone;
+      if (from === 'intro') unIntroduce(s);
       return s;
     };
     const protoAt = async (phase: Phase, main: 'cg' | 'hs' = 'cg', side: 'guard' | 'intruder' | null = null) => {
@@ -343,7 +351,7 @@ export function devMenu(): Promise<GameState | null> {
             b('DAY2 生活棟', () => void startAt(2, 'house', 'living', 'ob', true)), b('DAY2 監獄棟', () => void startAt(2, 'house', 'prison', 'ob', true))),
         ),
         section('day1', '【DAY1確認】', '開会式 → 自己紹介 → アセンブルパズル → 自由時間 → メインマッチ（クラウン・ゲートかクラウン・ハイストを抽選）→ 棟分け → 監獄マッチ', true,
-          row(tag('正式'), b('開会式から（本編の始まり。メインは抽選）', () => { const x = useNewDay1(fresh()); delete x.flags.introDone; done(x); }), b('DAY1 自己紹介から（メインはゲート）', () => done(protoState('intro'))), b('DAY1 自己紹介から（メインはハイスト）', () => done(protoState('intro', 'hs')))),
+          row(tag('正式'), b('開会式から（本編の始まり。メインは抽選）', () => { const x = unIntroduce(useNewDay1(fresh())); done(x); }), b('DAY1 自己紹介から（メインはゲート）', () => done(protoState('intro'))), b('DAY1 自己紹介から（メインはハイスト）', () => done(protoState('intro', 'hs')))),
           row(tag('正式'), h('small', { class: 'dim' }, '数値は仮'), b('DAY1 アセンブルパズルから', () => done(protoState('test'))), b('DAY1 クラウン・ゲートのルール説明から（パズルは CPU で済ませる）', () => void protoAt('rules')), b('クラウン・ゲートを練習卓で（会場なし・記録なし）', () => void testMatch('cg'))),
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・ハイスト（12 人・警備 4 対侵入 8。数値は CPU 対戦で調整）'), b('DAY1 クラウン・ハイストのルール説明から（陣営は乱数）', () => void protoAt('rules', 'hs')), b('ハイスト：警備で', () => void protoAt('rules', 'hs', 'guard')), b('ハイスト：侵入で', () => void protoAt('rules', 'hs', 'intruder')),
             b('練習卓：警備（会場なし・記録なし）', () => void heistPractice('guard')), b('練習卓：侵入（会場なし・記録なし）', () => void heistPractice('intruder'))),
