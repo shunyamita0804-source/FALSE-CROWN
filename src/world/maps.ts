@@ -20,6 +20,13 @@ export type DoorDir = 'up' | 'down' | 'left' | 'right';
 export type Area = 'living' | 'common' | 'ground' | 'prison' | 'secret';
 export type Rect = [number, number, number, number];
 
+/** トイレ前室・シャワー前室に共通の家具：男女の扉の間の奥の壁の 2 人掛けの長椅子と、男女の扉の前の足ふきマット（個人用 2、2026-12-01） */
+const VESTIBULE_COMMON = [
+  { image: 'props/lifeprops/bench_2seat', x: 562, y: 256, w: 156, h: 116, depth: 372 },
+  { image: 'props/lifeprops/doormat', x: 388, y: 330, w: 120, h: 47, depth: 1, underlay: true as const },
+  { image: 'props/lifeprops/doormat', x: 772, y: 330, w: 120, h: 47, depth: 1, underlay: true as const },
+];
+
 export interface DoorDef {
   id: string;
   dir: DoorDir;
@@ -594,15 +601,20 @@ const ROOMS_SRC: RoomSrc[] = [
     // 出入口：左の壁のリビングの扉と、上の男性用・女性用の扉（男女トイレの内部 完成素材 v1、2026-11-29。それぞれ下の中央の出口と往復）
     id: 'toilet_vestibule', name: 'トイレ', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/toilet_vestibule', side: { image: 'maps/3f/toilet_vestibule_wide', margin: 140 }, viewAlign: 'right',
     walk: [[2,5,17,8],[1,9,18,9]],
-    block: [],
     doors: [
       D('to_living','left',2,6,2,'dining','to_toilet','door','リビング'),
       D('to_male','up',6,5,2,'toilet_male','to_vestibule','door','男性用'),
       D('to_female','up',12,5,2,'toilet_female','to_vestibule','door','女性用'),
     ],
+    // 家具と小物（個人用 2、2026-12-01）：男女の扉の間の奥の壁に長椅子、その左に小さな鉢植え、右の奥に大きな鉢植え、扉の前に足ふきマット。
+    // depth は足元の y（人物と同じ並び）。扉の前・扉の間の通り道・左下の移動の円の所はふさがない
+    block: [[8,5,10,5],[17,5,17,5]],
     decals: [
       { image: 'props/toilet/sign_male', x: 412, y: 112, w: 112, h: 49, depth: 20 },
       { image: 'props/toilet/sign_female', x: 768, y: 112, w: 112, h: 49, depth: 20 },
+      ...VESTIBULE_COMMON,
+      { image: 'props/lifeprops/plant_small', x: 497, y: 272, w: 70, h: 100, depth: 372 },
+      { image: 'props/lifeprops/plant_large_02', x: 1095, y: 252, w: 90, h: 120, depth: 372 },
     ],
     inspects: [],
     // たまり場：納品の待機候補 optional_wait_positions の 2 点（左下・右下）＋ 待機禁止の範囲 npc_no_wait_regions（扉の前・入口の前・部屋を横切る道）の外に 2 点。
@@ -667,15 +679,19 @@ const ROOMS_SRC: RoomSrc[] = [
     // 部屋の形・扉の位置はトイレ前室の絵のまま描いてもらったので、歩ける範囲・扉の位置もトイレ前室と同じ。案内板はシャワー用の部品。
     id: 'shower_vestibule', name: 'シャワー室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/shower_vestibule', side: { image: 'maps/3f/shower_vestibule_wide', margin: 140 }, viewAlign: 'right',
     walk: [[2,5,17,8],[1,9,18,9]],
-    block: [],
     doors: [
       D('to_living','left',2,6,2,'dining','to_bath','door','リビング'),
       D('to_male','up',6,5,2,'shower_male','to_vestibule','door','男性用'),
       D('to_female','up',12,5,2,'shower_female','to_vestibule','door','女性用'),
     ],
+    // 家具と小物（個人用 2、2026-12-01）：トイレ前室と同じ長椅子と足ふきマット、長椅子の左に洗面かご、右の奥にタオルのワゴン
+    block: [[8,5,10,5],[17,5,17,5]],
     decals: [
       { image: 'props/shower/sign_male_shower', x: 400, y: 112, w: 136, h: 51, depth: 20 },
       { image: 'props/shower/sign_female_shower', x: 756, y: 112, w: 136, h: 51, depth: 20 },
+      ...VESTIBULE_COMMON,
+      { image: 'props/lifeprops/laundry_basket', x: 503, y: 322, w: 58, h: 50, depth: 372 },
+      { image: 'props/lifeprops/towel_wagon', x: 1090, y: 245, w: 100, h: 127, depth: 372 },
     ],
     // 生活棟の裏ゲームの手掛かり C（旧の浴室の鏡。浴室を外した時に取り残され、手に入らなくなっていた。2026-11-30 夜にここへ移した）
     inspects: [{id:'shower_tile',x:16,y:5,text:'右の壁の青緑のタイルが、湯気で白く曇っている。指でなぞったような、左右が逆の文字が浮かんでいる。',event:'h03_mirror',area:[15,5,17,5],layout:'two_wing',mark:[1090,240]}],

@@ -22,7 +22,8 @@ import { doorGlowRect } from '../world/doorglow';
 import { LAYER, indicatorOf, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
-import { furnitureOf, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
+import { furnitureOf, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
+import { CLOCK, clockMinutes } from '../core/clock';
 import { releaseSeat, seatTile } from '../world/seats';
 import { DIRS, actorsIn, collisionOf, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
 import { face4, keysVector, type Vec } from '../input/stick';
@@ -373,6 +374,7 @@ export class FieldScene extends Phaser.Scene {
     this.roomObjects = [];
     this.hallGate = null;
     this.cellDoors = [];
+    this.mealProps = [];
     this.toiletView = [];
     this.shelf = null;
     for (const m of this.marks) m.destroy();
@@ -408,7 +410,7 @@ export class FieldScene extends Phaser.Scene {
     if (!f) return [];
     const gate = f.gate ? [f.gate.open.left, f.gate.open.right, f.gate.closed.left, f.gate.closed.right, f.gate.source.left, f.gate.source.right] : [];
     const shelf = f.shelf ? [f.shelf.passage, f.shelf.frame, f.shelf.moving] : [];
-    return [...f.props.flatMap((p) => [p.img, p.fg?.img, p.door?.open, p.door?.closed, ...(p.door?.frames ?? []), ...(p.door?.shadow?.frames ?? [])]), ...gate, ...shelf].filter((x): x is string => !!x).map((x) => `asset:${x}`);
+    return [...f.props.flatMap((p) => [p.img, ...Object.values(p.meal ?? {}), p.fg?.img, p.door?.open, p.door?.closed, ...(p.door?.frames ?? []), ...(p.door?.shadow?.frames ?? [])]), ...gate, ...shelf].filter((x): x is string => !!x).map((x) => `asset:${x}`);
   }
 
   /**
@@ -457,7 +459,11 @@ export class FieldScene extends Phaser.Scene {
         put(p.fg.img, p, p.fg.depth).setCrop(0, cut, tex.width, tex.height - cut);
         continue;
       }
-      put(p.img, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth);
+      if (p.meal) {
+        // 食事の時間で絵を替える家具（リビングの食卓・配膳台）：いまの時刻の版で置き、updateMealArt が時刻に合わせて替える
+        const key = mealImage(p, this.mealNow());
+        this.mealProps.push({ prop: p, img: put(key, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth), key });
+      } else put(p.img, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth);
       if (p.fg) put(p.fg.img, p, p.fg.depth);
     }
     // 受付係など、動かない係員（受付台の rear と foreground の間＝depth に立つ。待機の絵の正面 1 コマ。絵は加工しない）
@@ -485,6 +491,23 @@ export class FieldScene extends Phaser.Scene {
       add(sh.frame, 0.3);
       this.shelf = { img: add(sh.moving, 0.4), k: -1 };
       this.updateShelf();
+    }
+  }
+
+  /** 食事の時間で絵を替える家具（部屋を描き直すと空にする） */
+  private mealProps: { prop: FurnitureProp; img: Phaser.GameObjects.Image; key: string }[] = [];
+
+  private mealNow() { return G.state ? mealArt(clockMinutes(G.state), CLOCK) : null; }
+
+  /** 食卓・配膳台の絵を、いまの時刻の食事の版に合わせる（朝食・夕食・食べ終わった皿・ふだん） */
+  private updateMealArt(): void {
+    if (!this.mealProps.length) return;
+    const art = this.mealNow();
+    for (const m of this.mealProps) {
+      const key = mealImage(m.prop, art);
+      if (key === m.key || !this.textures.exists(`asset:${key}`)) continue;
+      m.key = key;
+      m.img.setTexture(`asset:${key}`).setDisplaySize(m.prop.w, m.prop.h);
     }
   }
 
@@ -1316,6 +1339,7 @@ export class FieldScene extends Phaser.Scene {
     this.updateToiletView();
     this.updateHallGate();
     this.updateCellDoors();
+    this.updateMealArt();
     this.updateShelf();
     if (this.monitorText) {
       const st = G.state;
