@@ -15,10 +15,11 @@ const { newPhoneContext } = require('./iphone.cjs');
   const tag = en ? '_en' : '_ja';
   const shot = async (name) => { if (out) await page.screenshot({ path: `${out}/${name}${tag}.png` }); };
   const W = (ms) => page.waitForTimeout(ms);
-  if (en) await page.addInitScript(() => { try { const k = 'fc_settings'; const v = JSON.parse(localStorage.getItem(k) || '{}'); v.lang = 'en'; localStorage.setItem(k, JSON.stringify(v)); } catch {} });
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await W(1500);
-  await page.getByText(en ? /Developer menu|開発者メニュー/ : '開発者メニュー').first().tap(); await W(400);
-  await page.getByRole('button', { name: en ? /Living wing corridor|生活棟 廊下/ : '生活棟 廊下' }).first().tap(); await W(900);
+  if (en) { await page.evaluate(() => { const m = window.__fc.G.meta; m.settings.lang = 'en'; localStorage.setItem('fc.meta', JSON.stringify(m)); }); await page.reload(); await W(1500); check('英語に切り替わる', (await page.evaluate(() => document.documentElement.lang)) === 'en'); }
+  if (en) await page.getByRole('button', { name: /Developer|開発者/ }).first().tap(); else await page.getByText('開発者メニュー').first().tap();
+  await W(400);
+  await page.getByRole('button', { name: en ? /Living Wing Hallway|生活棟 廊下/ : '生活棟 廊下' }).first().tap(); await W(900);
   for (const n of ['断る', '会話を終える', 'OK', 'Decline', 'End conversation']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await W(300); } }
   const assets = await page.evaluate(() => document.documentElement.dataset.uiAssets || '');
   check('CSS の部品が読み込まれている（行動の札・トースト・補助ボタン・移動の円・見出しの帯）', ['action_caption', 'toast_normal', 'aux_button_normal', 'move_base_normal', 'move_knob_normal', 'event_title_band'].every((n) => assets.includes(`v11/field/${n}`)));
@@ -55,6 +56,13 @@ const { newPhoneContext } = require('./iphone.cjs');
   check('個室の扉の名札（自分の部屋・ほか）', r1.doors.includes('fld:door_name_self') && r1.doors.some((k) => /door_name_(away|vacant)/.test(k)), [...new Set(r1.doors)].join(','));
   check('出口の札と向きの矢印', r1.doors.includes('fld:exit_sign') && r1.arrows >= 1, `矢印 ${r1.arrows}`);
   await shot('field_corridor');
+  // 「…」の吹き出しは明るい正式の絵（UI 第5便 v2）
+  await page.evaluate(() => { const s = window.__fc.G.state; const id = Object.keys(s.actors).find((k) => k !== 'hero' && s.actors[k].pos.room === 'living_hallway'); s.actors[id].bubble = { text: '…', until: s.simTime + 1e9 }; window.__bubbleId = id; });
+  await W(500);
+  const bub = await page.evaluate(() => { const v = window.__fc.field().actors.get(window.__bubbleId); return { img: !!v.bubbleImg?.visible, tex: v.bubbleImg?.texture.key, textAlpha: v.bubble.alpha }; });
+  check('「…」の吹き出しが明るい正式の絵', bub.img && bub.tex === 'fld:conversation_bubble_light' && bub.textAlpha === 0, JSON.stringify(bub));
+  await shot('bubble');
+  await page.evaluate(() => { window.__fc.G.state.actors[window.__bubbleId].bubble = undefined; });
 
   // 2. 移動の円を押している間の絵
   const base = await page.locator('.touch-stick .stick-base').boundingBox();
@@ -121,6 +129,19 @@ const { newPhoneContext } = require('./iphone.cjs');
   check('選択肢の窓の見出しに帯', !!band && /event_title_band/.test(band.src), JSON.stringify(band && { h: band.h, text: band.text }));
   await shot('choose_band');
 
+  { const c = page.locator('.choose-dlg .btn').last(); if (await c.count()) { await c.tap(); await W(500); } }
+  // 会話：ふつうの会話のコマンドと、話題 → 噂の選択肢にアイコン
+  await page.evaluate(() => { const s = window.__fc.G.state; const id = window.__bubbleId; window.__fc.G.ui.talkTo(id); });
+  await W(1500);
+  for (let k = 0; k < 6 && !(await page.getByRole('button', { name: en ? /^Talk/ : /^話をする/ }).count()); k++) { const box = page.locator('.dlg-box'); if (await box.count()) await box.first().tap(); await W(400); }
+  await shot('talk_menu');
+  const talkBtn = page.getByRole('button', { name: en ? /^Talk/ : /^話をする/ }).first();
+  if (await talkBtn.count()) { await talkBtn.tap(); await W(600); }
+  const rumorBtn = page.getByRole('button', { name: en ? /Rumor/i : /噂/ }).first();
+  if (await rumorBtn.count()) { await rumorBtn.tap(); await W(600); }
+  const icons = await page.evaluate(() => [...document.querySelectorAll('.choose-dlg img.ch-ic')].map((i) => i.getAttribute('src').split('/').pop()));
+  check('噂の選択肢に会話コマンドのアイコン（情報を聞く・噂を話す）', icons.includes('cmd_ask_info.png') && icons.includes('cmd_rumor.png'), icons.join(','));
+  await shot('talk_rumor');
   check('ページのエラーなし', errs.length === 0, errs.slice(0, 3).join(' | '));
   const ok = res.filter(Boolean).length;
   console.log(`\n${ok}/${res.length} OK`);

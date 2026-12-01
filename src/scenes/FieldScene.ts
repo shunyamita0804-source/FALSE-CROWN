@@ -67,6 +67,8 @@ interface ActorView {
   allyImg?: Phaser.GameObjects.Image;
   /** 名前の札の下地（UI 第5便 person_name_normal / ally。9-slice） */
   plate?: Phaser.GameObjects.NineSlice;
+  /** 「…」の吹き出しの正式素材（UI 第5便 v2 conversation_bubble_light）。文字の吹き出しの代わりに出す */
+  bubbleImg?: Phaser.GameObjects.Image;
   /** 歩き始めてから進んだ距離（px）。歩行のコマ送りに使う */
   dist: number;
   /** 止まってからの経過時間（ms） */
@@ -388,7 +390,7 @@ export class FieldScene extends Phaser.Scene {
     for (const k of this.roomTextures) if (this.textures.exists(k)) this.textures.remove(k);
     this.roomTextures = [];
     for (const v of this.actors.values()) {
-      v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.plate?.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy(); v.allyImg?.destroy();
+      v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.plate?.destroy(); v.bubbleImg?.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy(); v.allyImg?.destroy();
     }
     this.actors.clear();
   }
@@ -1035,7 +1037,7 @@ export class FieldScene extends Phaser.Scene {
     }
     for (const [id, v] of this.actors) {
       if (!here.has(id)) {
-        v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.plate?.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy(); v.allyImg?.destroy();
+        v.shadow.destroy(); v.sprite.destroy(); v.over?.destroy(); v.label.destroy(); v.plate?.destroy(); v.bubbleImg?.destroy(); v.bubble.destroy(); v.comp?.destroy(); v.ally?.destroy(); v.allyImg?.destroy();
         this.actors.delete(id);
       }
     }
@@ -1044,6 +1046,7 @@ export class FieldScene extends Phaser.Scene {
     this.placeAllyMarks();
     this.syncNamePlates();
     this.syncInspectMarks();
+    this.syncBubbleArt();
     void snap;
   }
 
@@ -1126,6 +1129,19 @@ export class FieldScene extends Phaser.Scene {
       const padL = key === 'person_name_ally' ? 26 : 12;
       if (v.label.padding.left !== padL) v.label.setPadding(padL, 3, 12, 3);
       v.plate = this.fieldPlate(v.label, key, v.plate) ?? undefined;
+    }
+  }
+
+  /** 「…」の吹き出しは正式の絵（明るい地に濃い点、表示 44×36）で出す。ほかの文字（！や 🍽）は今までの文字の吹き出し */
+  private syncBubbleArt(): void {
+    const tex = 'fld:conversation_bubble_light';
+    if (!this.textures.exists(tex)) return;
+    for (const v of this.actors.values()) {
+      const dots = v.bubble.visible && v.bubble.text === '…';
+      v.bubble.setAlpha(dots ? 0 : 1);
+      if (!dots) { v.bubbleImg?.setVisible(false); continue; }
+      v.bubbleImg ??= this.add.image(0, 0, tex).setOrigin(0.5, 1).setDisplaySize(44, 36);
+      v.bubbleImg.setPosition(v.bubble.x, v.bubble.y + 4).setDepth(v.bubble.depth).setVisible(true);
     }
   }
 
