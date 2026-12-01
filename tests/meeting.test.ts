@@ -210,7 +210,7 @@ describe('会議室・受付室（完成素材 v1）', () => {
     clearMeetingRooms(s);
     expect(s.actors.hero.pos.room).toBe('main_arena');
     expect(s.actors[NPCS[2]].pos.room).toBe('main_arena');
-    expect(s.actors.hero.pos.x).toBeGreaterThan(55);
+    expect(s.actors.hero.pos.x).toBeGreaterThan(44);
     expect(s.actors[NPCS[2]].pos.x).toBeLessThan(8);
   });
 

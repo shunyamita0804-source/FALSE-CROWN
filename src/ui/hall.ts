@@ -40,6 +40,8 @@ export interface HallHooks {
   screenLabel?: string;
   /** スクリーンのボタンを主なボタンとして大きく出す（クラウン・ゲートの「門を選ぶ」） */
   screenPrimary?: boolean;
+  /** 帯にスクリーン（盤面）のボタンを出さない。手は会場の机まで歩いて行って決める（クラウン・ハイスト、2026-12-01 本人「相談→机に行き実行」） */
+  screenAtTable?: boolean;
   /** 帯に出す今の自分の選択（例：あなたの選択：赤）。cls は色の印 */
   pick?(): { label: string; cls: string } | null;
   /** 締切が近いのに手を決めていない時の催促（帯の一行目に出し、スクリーンのボタンを光らせる） */
@@ -124,6 +126,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       try { await opts.screen(); } finally { busyScreen = false; render(); }
     };
     const screenBtn = button(hooks.screenLabel ?? t('hall.screen'), () => void openScreen(), { small: !hooks.screenPrimary, kind: hooks.screenPrimary ? 'primary' : undefined, cls: `hall-screen-btn${hooks.screenPrimary ? ' main' : ''}` });
+    if (hooks.screenAtTable) screenBtn.style.display = 'none';
     const pickEl = hooks.pick ? h('span', { class: 'hall-pick' }) : null;
     const ready = button(t('hall.ready'), async () => {
       if (hooks.isReady?.()) { hooks.unready?.(); render(); return; }

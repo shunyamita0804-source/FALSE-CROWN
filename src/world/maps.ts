@@ -309,7 +309,8 @@ function meetingRoom(id: 'meeting_a' | 'meeting_b' | 'meeting_c', name: string, 
     // 横長の画面の左右の続き（建物担当 v3、2026-12-01。中央 1280 は今の背景と同じ画素）
     id, name, floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image, px: [1280, 720], side: { image: `${image}_wide`, margin: 200 },
     walk: [[1, 2, 18, 9]],
-    block: [],
+    // 円卓の左右の端と横の椅子の間（縦 5・6）。足元は卓の縁の外だが、立つと体が卓の天板に重なって見えた（2026-12-01 本人「机を貫通する」）
+    block: [[7, 5, 7, 6], [12, 5, 12, 6]],
     doors: [D('to_hall', side, x, 5, 2, 'main_arena', hallDoor, 'open', 'ゲームホール')],
     inspects: [],
     // たまり場は立ち位置 2 つだけ（納品の standing_positions (260,270)・(1020,270) のマス。入口の前・椅子の後ろ・通路を避ける）
@@ -808,21 +809,23 @@ const ROOMS_SRC: RoomSrc[] = [
   },
   {
     // ゲームホール（部屋 id は main_arena のまま）。本人納品のゲームホール完成素材 v1（2026-11-29、docs/hall.md）：
-    // 横 4096 × 縦 1152 の一続きの 1 室（64 × 18 マス）。ベンチ・鉄格子・当たり判定は data/furniture.json の main_arena（scripts/import-redesign.py --hall）。
+    // 横 3392 × 縦 1152 の一続きの 1 室（53 × 18 マス）。納品は 4096 幅だったが、2026-12-01 本人「ここまで横に広くなくていい、会議室 B・C まで遠い」で、
+    // 王冠の絨毯と受付室の扉の間の床を 704px（11 マス）切り詰めた（x 2130〜2834 を抜いた。docs/hall.md「横幅を詰めた」）。待合の椅子・ソファ・テーブル・ベンチも外した。
+    // 鉄格子・当たり判定は data/furniture.json の main_arena（import-redesign.py --hall で取り込み直すと 4096 幅に戻るので、その後に切り詰めをやり直す）。
     // 歩けるマス＝足元（マスの上から 54px）が納品の歩行範囲の中のマス。出入口 6：下 = リビング・監獄棟（鉄格子）、上 = 受付室、左 = 会議室 A、右 = 会議室 B・C
-    id: 'main_arena', name: 'ゲームホール', floor: '1F', area: 'ground', theme: 'arena', w: 64, h: 18, image: 'maps/1f/game_hall',
+    id: 'main_arena', name: 'ゲームホール', floor: '1F', area: 'ground', theme: 'arena', w: 53, h: 18, image: 'maps/1f/game_hall',
     // 出入口の接近点は歩ける床の上（2026-11-29 建物全体の点検）。扉の枠・壁の中のマス（左右の壁の横 0〜1・62〜63、受付室の扉の下端の縦 4〜5、リビングの扉の縦 15）は歩けない。
     // 下の壁の扉の枠は壁より上（y≈908）まで張り出しているので、枠の前の縦 14 も歩けない（足元が枠の上に乗って見えるため）。
     // 監獄棟の門は通路の中を歩く（門の上の梁と左右の柱を背景から切り出して前景にし、通路の中の人を隠す。fore）
-    walk: [[2,5,61,14],[51,15,56,17]],
-    block: [[11,14,18,14],[49,14,50,14],[57,14,57,14],[46,5,49,5]],
-    fore: [{ rect: [3136, 896, 3728, 968], depth: 1149 }, { rect: [3136, 968, 3234, 1152], depth: 1149 }, { rect: [3636, 968, 3728, 1152], depth: 1149 }],
+    walk: [[2,5,50,14],[40,15,45,17]],
+    block: [[11,14,18,14],[38,14,39,14],[46,14,46,14],[35,5,38,5]],
+    fore: [{ rect: [2432, 896, 3024, 968], depth: 1149 }, { rect: [2432, 968, 2530, 1152], depth: 1149 }, { rect: [2932, 968, 3024, 1152], depth: 1149 }],
     // 手前の壁・柱・リビング側の扉の前景（建物担当の納品 hall_v1_front_finish、2026-11-30、docs/hall.md）。人物より上、動く鉄格子（depth 1150）より下。
     // 上の透明な行（y 0〜907）だけ落として y=908 に置く。監獄棟の門の梁の上の方は納品の前景に入っていないので、上の fore も残す（同じ画素）
     // 建物 ゲームホール v2（2026-11-30）：壇・スクリーンの枠・王冠・影は床と壁に付いた部品（人より奥。壇の上は歩ける床なので当たり判定なし）。
     // 前景は納品の front_wall（y=896、門の上の梁を含む。リビング側の扉は別の部品）。審判台と扉 2 枚は data/furniture.json
     decals: [
-      { image: 'props/hall/front_wall_foreground', x: 0, y: 896, w: 4096, h: 256, depth: 1149.5 },
+      { image: 'props/hall/front_wall_foreground', x: 0, y: 896, w: 3392, h: 256, depth: 1149.5 },
       { image: 'props/hall/screen_frame', x: 633, y: 91, w: 1079, h: 219, depth: 1 },
       { image: 'props/hall/screen_crown', x: 1095, y: 10, w: 165, h: 82, depth: 1 },
       { image: 'props/hall/stage_shadow', x: 469, y: 420, w: 1394, h: 20, depth: 0.9 },
@@ -833,25 +836,25 @@ const ROOMS_SRC: RoomSrc[] = [
       // リビング（下の壁の左の両開き扉）。3F リビングのゲームホールの扉と往復
       D('to_living','down',13,13,4,'dining','to_arena','double','リビング'),
       // 受付室（上の壁の両開き扉）。受付室の完成素材（2026-11-29、docs/meeting.md）の下の入口と往復
-      D('to_reception','up',46,6,4,'reception','to_hall','double','受付室'),
+      D('to_reception','up',35,6,4,'reception','to_hall','double','受付室'),
       // 会議室 A（左の壁）・B（右の壁の上）・C（右の壁の下）。会議室の完成素材の入口と往復。扉は通る時だけ開いた絵（12-01、furniture.json door_meeting_*）。作戦時間の相談は部屋の中で（world/meeting.ts）
       D('to_meeting_a','left',2,5,4,'meeting_a','to_hall','door','会議室 A'),
-      D('to_meeting_b','right',61,5,3,'meeting_b','to_hall','door','会議室 B'),
-      D('to_meeting_c','right',61,9,3,'meeting_c','to_hall','door','会議室 C'),
+      D('to_meeting_b','right',50,5,3,'meeting_b','to_hall','door','会議室 B'),
+      D('to_meeting_c','right',50,9,3,'meeting_c','to_hall','door','会議室 C'),
       // 監獄棟へ（下の壁の右の鉄格子の門の先）。門が閉じている間は縦 16 がふさがる（world/hallgate.ts）。**仮**：監獄棟の中は今の共同牢の絵
-      D('to_prison','down',51,17,5,'prison_cells','to_hall','iron','監獄棟'),
+      D('to_prison','down',40,17,5,'prison_cells','to_hall','iron','監獄棟'),
     ],
     inspects: [
       {id:'arena_screen',x:18,y:5,mark:[1171,200],text:'壇の後ろの大型スクリーン。競技中は、相場や盤面がここに映る。',event:'arena_screen',area:[10,1,26,4]},
       // 審判台は建物 ゲームホール v2（2026-11-30）で壇の左端に部品として置いた（マス 8〜10 × 5 は台でふさがる）。台の前（縦 6）から調べる
       {id:'arena_judge',x:9,y:6,text:'審判台。進行役のオブザーバーがここに立つ。台の裏に小さな鍵穴がある。',event:'arena_judge',area:[8,3,10,5]},
-      {id:'hall_gate',x:53,y:13,mark:[3420,990],text:'',event:'hall_gate',area:[51,15,56,17]},
+      {id:'hall_gate',x:42,y:13,mark:[2716,990],text:'',event:'hall_gate',area:[40,15,45,17]},
       // クラウン・ハイスト（試作）の模型卓と操作卓（競技の時だけ置く家具。data/match_furniture.json）。競技中だけ調べられる
-      {id:'hs_model',x:28,y:12,text:'',event:'hs_board',area:[26,9,30,11],showIf:'hsLive'},
-      {id:'hs_console',x:32,y:10,text:'',event:'hs_board',area:[31,8,33,9],showIf:'hsLive'},
+      {id:'hs_model',x:34,y:12,text:'',event:'hs_board',area:[30,8,38,11],showIf:'hsLive'},
+      {id:'hs_console',x:44,y:12,text:'',event:'hs_board',area:[40,8,47,11],showIf:'hsLive'},
     ],
     // たまり場：出入口の前（apron）、集合の左右の迂回路、前の通路（縦 14）、スクリーン前の外（tests/hall.test.ts）
-    spots: S([[34,6],[38,6],[42,6],[34,9],[38,9],[42,9],[45,10],[50,9],[54,9],[36,12],[42,12],[46,11]]),
+    spots: S([[32,7],[36,8],[42,6],[45,7],[39,8],[33,12],[39,12],[39,10],[35,13],[42,8]]),
   },
   {
     id: 'shop', name: '交換所', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 14, image: 'maps/1f/shop',
