@@ -3517,3 +3517,18 @@ html[data-ui-assets~="v11/field/move_knob_normal"] .stick-knob { border: 0; back
 html[data-ui-assets~="v11/field/move_knob_pressed"] .touch-stick.pressed .stick-knob { background-image: var(--asset-v11-field-move-knob-pressed); }
 /* 出来事の選択肢の窓（choose）の見出しの帯 */
 html[data-ui-assets~="v11/field/event_title_band"] .choose-dlg > .panel-title { border: 0 solid transparent; border-width: 12px 28px; border-image: var(--asset-v11-field-event-title-band) var(--asset-v11-field-event-title-band-slice) fill stretch; padding: 0 4px; margin-bottom: 6px; justify-content: center; }
+
+/* クラウン・アウトブレイクの説明（ui/obvoiced.ts）：町の地図を説明の枠に収める。練習は施設を押して選ぶ */
+.obv-col { display: flex; flex-direction: column; gap: 10px; align-items: center; position: relative; }
+.obv-stage { position: relative; flex: none; width: 980px; }
+.obv-stage .ob-mapwrap { max-width: 980px; margin: 0 auto; }
+.obv-stage .ob-strip { display: none; }
+.obv-practice { min-height: 420px; }
+.obv-pick { cursor: pointer; }
+.obv-pick .ob-fac, .obv-pick.ob-place { outline: 3px dashed rgba(216,178,90,0.75); outline-offset: 2px; border-radius: 12px; }
+.obv-practice .hsv-banner { bottom: 6px; }
+.tg-fact .ob-ic.big { width: 56px; height: 56px; object-fit: contain; }
+/* 説明の強調：施設の札は地図いっぱいの層なので、層ではなく施設の絵を光らせる */
+.ob-spot.hsv-hl { position: absolute; box-shadow: none !important; animation: none; border-radius: 0; }
+.ob-spot.hsv-hl .ob-fac { border-radius: 12px; box-shadow: 0 0 0 3px var(--gold2), 0 0 22px rgba(216,178,90,0.75); animation: vtPulse 1.2s ease-in-out infinite; }
+.obv-pick .ob-fac { pointer-events: auto; cursor: pointer; }

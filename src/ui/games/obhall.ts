@@ -25,7 +25,7 @@ import { choose, h } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { setScreenProvider } from '../worldscreen';
-import { actLabel, destName, openObInfo, roleName, screenBoard, statusName } from './ob';
+import { actLabel, destName, OB_DEVICE_FLAG, openObInfo, receiveDevice, roleCard, roleName, screenBoard, statusName } from './ob';
 
 const MAX_APPROACH = 3;
 const URGE_MS = 15_000;
@@ -319,8 +319,16 @@ export function obHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     return out;
   };
 
+  /** 主人公が端末を受け取ったか（大会の日ごと。受付室の管理人から受け取る） */
+  const hasDevice = () => !!s.flags[OB_DEVICE_FLAG(s.day)];
+  const giveDevice = () => { s.flags[OB_DEVICE_FLAG(s.day)] = true; };
+  /** 締切が近いのに受け取りに来なかった時は、管理人が端末を届けに来る（登録できないまま休みにならないように） */
+  const DELIVER_LEFT_MS = 30_000;
+  let delivering = false;
+
   const deskItems = () => {
     const v = view();
+    if (!hasDevice()) return [{ id: 'device', label: t('ob.desk.device'), detail: t('ob.desk.deviceDetail'), cost: 0, free: true }];
     const have = s.actors.hero.pieces;
     const why = (b: string | null, cost: number) => (!live() ? t('ob.desk.closed') : b ? t(`ob.desk.no.${b}`) : have < cost ? t('desk.short', { n: have }) : undefined);
     const items = AREAS.map((a) => {
@@ -358,14 +366,23 @@ export function obHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     },
     notes: (queued = []) => {
       const lines: string[] = [];
+      if (!hasDevice()) lines.push(t('ob.hall.getDevice'));
       if (came < MAX_APPROACH) for (const id of npcs) if (toHero(id).length && !queued.includes(id)) lines.push(t('ob.coming', { name: shortName(s, id) }));
       return lines;
     },
-    move,
+    move: (dt) => {
+      if (!hasDevice() && !delivering && live() && leftMs() < DELIVER_LEFT_MS) {
+        delivering = true;
+        giveDevice();
+        void receiveDevice(view(), t('ob.deviceBrought'));
+      }
+      move(dt);
+    },
     approach,
     desk: {
       items: deskItems,
       buy: (id) => {
+        if (id === 'device') { giveDevice(); return roleCard(view()); }
         if (!live()) return null;
         const [item, area] = id.split(':') as ['alarm' | 'guard', Area | undefined];
         const free = item === 'alarm' && area && alarmBought(st(), 'hero', round, area);

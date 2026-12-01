@@ -293,12 +293,17 @@ export async function openObInfo(view: () => ObView, name: (id: CharId) => strin
     h('h4', null, t('ob.infoPeople')), byPerson), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true });
 }
 
-/** 受付で端末を受け取る（主人公だけの演出。NPC は同時に受け取った扱い）。開始役職は本人だけに見せる */
-export async function receiveDevice(v: ObView): Promise<void> {
+/** 端末に出る開始役職の札（受け取った時に本人だけに見せる） */
+export const roleCard = (v: ObView) => h('div', { class: 'ob-role-card' }, h('small', null, t('ob.startRole')), roleBadge(v.myRole), h('div', { class: 'small' }, t(`ob.roleText.${v.myRole}`, { bonus: PTS.carrierBonus, n: PTS.treat })));
+
+/** 大会の本番で、主人公が端末を受け取ったか（受付室の管理人から。ui/games/obhall.ts） */
+export const OB_DEVICE_FLAG = (day: number) => `obDevice:${day}`;
+
+/** 端末を受け取る（練習卓、または締切が近いのに受付へ来なかった時に管理人が届ける）。開始役職は本人だけに見せる */
+export async function receiveDevice(v: ObView, lead = t('ob.receiveText')): Promise<void> {
   const clerk = h('img', { class: 'face lg desk-face', src: portraitUrl('reception_clerk'), alt: '' });
   await choose(t('ob.receiveTitle'), h('div', { class: 'col', style: 'gap:8px;align-items:center' },
-    h('div', { class: 'desk-head' }, clerk, h('div', null, t('ob.receiveText'))),
-    h('div', { class: 'ob-role-card' }, h('small', null, t('ob.startRole')), roleBadge(v.myRole), h('div', { class: 'small' }, t(`ob.roleText.${v.myRole}`, { bonus: PTS.carrierBonus, n: PTS.treat })))), [{ label: t('ob.receiveOk'), value: true, kind: 'primary' }], { pauses: false, cancel: true });
+    h('div', { class: 'desk-head' }, clerk, h('div', null, lead)), roleCard(v)), [{ label: t('ob.receiveOk'), value: true, kind: 'primary' }], { pauses: false, cancel: true });
 }
 
 export function renderOb(v: ObView, ui: MatchUi): { main: Child; side: Child } {
@@ -308,7 +313,8 @@ export function renderOb(v: ObView, ui: MatchUi): { main: Child; side: Child } {
   if (v.phase === 'brief') {
     const first = v.round === 0;
     const go = async () => {
-      if (first && player && !L.gotDevice) { L.gotDevice = true; await receiveDevice(v); }
+      // 大会の本番（会場の時間がある時）は、相談が始まってから受付室の管理人から受け取る。練習卓はここで受け取る
+      if (first && player && !L.gotDevice && !ui.hallMode) { L.gotDevice = true; await receiveDevice(v); }
       ui.submit({ t: 'ready' } satisfies ObMove);
     };
     return {
@@ -316,8 +322,9 @@ export function renderOb(v: ObView, ui: MatchUi): { main: Child; side: Child } {
         h('div', { class: 'cg-big' }, t('ob.roundN', { n: v.round + 1, max: v.rounds })),
         townMap({ small: true }).el,
         h('div', { class: 'dim small' }, t('ob.briefNote', { sec: OB_CONF.consultSec })),
+        first && player && ui.hallMode ? h('div', { class: 'note-box small' }, t('ob.briefHall')) : null,
         player && v.round > 0 ? h('div', { class: 'row', style: 'gap:6px;justify-content:center' }, roleBadge(v.myRole), statusBadge(v.myStatus), myPoints(v)) : null,
-        player && !v.ready ? button(first ? t('ob.toDevice') : t('ob.toTalk', { sec: OB_CONF.consultSec }), () => void go(), { kind: 'primary', autofocus: true }) : h('div', { class: 'dim' }, t('ob.waitOthers'))),
+        player && !v.ready ? button(first && !ui.hallMode ? t('ob.toDevice') : t('ob.toTalk', { sec: OB_CONF.consultSec }), () => void go(), { kind: 'primary', autofocus: true }) : h('div', { class: 'dim' }, t('ob.waitOthers'))),
       side: standings(v, ui),
     };
   }
@@ -332,7 +339,10 @@ export function renderOb(v: ObView, ui: MatchUi): { main: Child; side: Child } {
       side: null,
     };
   }
-  // 相談の間（ホールの「端末を開く」、または練習卓）：端末
+  // 相談の間（ホールの「端末を開く」、または練習卓）：端末。本番でまだ受け取っていなければ、受付室へ案内する
+  if (ui.hallMode && player && G.state && !G.state.flags[OB_DEVICE_FLAG(G.state.day)]) {
+    return { main: h('div', { class: 'ob-talk col', style: 'gap:12px;align-items:center' }, h('div', { class: 'note-box' }, t('ob.noDevice')), button(t('mk.backToHall'), () => ui.hallBack?.(), { kind: 'primary' })), side: standings(v, ui) };
+  }
   const main = h('div', { class: 'ob-talk' }, deviceView(v, ui),
     !ui.hallMode && player ? h('div', { class: 'ob-inbox' }, v.inbox.map((o) => h('div', { class: 'row', style: 'gap:8px' }, face(o.from), h('span', null, t(`ob.ask.${o.kind}`, { dest: o.area ? destName(o.area) : '' })),
       button('✓', () => ui.submit({ t: 'reply', offer: o.id, reply: 'yes', answer: o.kind === 'askStatus' ? v.myStatus! : o.kind === 'askRole' ? v.myRole! : undefined } satisfies ObMove), { small: true }),

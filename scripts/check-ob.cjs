@@ -1,6 +1,6 @@
 // クラウン・アウトブレイク簡略版（DAY2 メインマッチ候補の試作）の画面確認。iPhone 横画面相当（IPHONE=1 で 932×430）。実機ではない。
 //   A. 練習卓：ルール → 受付で端末 → 端末で行動を登録 → 公開（町の地図に顔が動く）→ …… 6 ラウンド → 最終結果の表
-//   B. 大会の DAY2（感染者で）：ルール → 会場の帯 → 端末を開く → 登録 → 会場へ戻る → 準備完了 → 公開
+//   B. 大会の DAY2（感染者で）：ルール → 会場の帯 → 受け取る前は受付室へ案内 → 端末を開く → 登録 → 会場へ戻る → 準備完了 → 公開
 // npm run build の後、IPHONE=1 sh scripts/with-preview.sh node scripts/check-ob.cjs [保存先]
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -36,8 +36,23 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const { page, touch, tapIf, shot, ctx } = await open();
     await tapIf(/練習卓（会場なし・記録なし）/); await page.waitForTimeout(1500);
     // DAY2 行の練習卓（同じ文字の別ボタンがあれば、ob の行のもの）
-    if (!(await obState(page))) { const b = page.locator('button', { hasText: '練習卓（会場なし・記録なし）' }); const n = await b.count(); for (let i = 0; i < n && !(await obState(page)); i++) { await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1200); await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400); await touch(b.nth(n - 1 - i)); await page.waitForTimeout(1500); } }
-    await shot('rules');
+    if (!(await obState(page)) && !(await page.locator('.vt').count())) { const b = page.locator('button', { hasText: '練習卓（会場なし・記録なし）' }); const n = await b.count(); for (let i = 0; i < n && !(await obState(page)); i++) { await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1200); await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400); await touch(b.nth(n - 1 - i)); await page.waitForTimeout(1500); } }
+    // 声つきの説明（題・町・役職・流れ・回収・感染・支援・窓口・点・練習）
+    const titles = [];
+    for (let i = 0; i < 14; i++) {
+      await page.waitForTimeout(i === 0 ? 1500 : 3000);
+      titles.push((await page.locator('.vt-head').innerText().catch(() => '')).replace(/\s+/g, ' '));
+      await shot(`tut_${i + 1}`);
+      const bad = await offscreen(page, '.vt-sub, .vt-foot .btn');
+      if (bad.length) check(`説明 ${i + 1} の字幕とボタンがセーフエリアの中`, false, bad.slice(0, 3).join(' | '));
+      if (await page.locator('.obv-practice').count()) break;
+      await tapIf(/^(次へ|練習へ)$/);
+    }
+    check('説明は 10 段階', titles.length === 10, titles.map((x) => x.slice(0, 14)).join(' / '));
+    await touch(page.locator('.obv-pick .ob-fac').first()); await page.waitForTimeout(2500);
+    await shot('practice_done');
+    check('練習：施設を選ぶと「本番へ」', (await page.getByRole('button', { name: /^本番へ$/ }).count()) >= 1);
+    await tapIf(/^本番へ$/); await page.waitForTimeout(1200);
     await tapIf(/ルールを確認した/); await page.waitForTimeout(1000);
     let st = await obState(page);
     check('練習卓でアウトブレイクが始まる', !!st, JSON.stringify(st));
@@ -77,14 +92,16 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
 
   // ================= B. 大会の DAY2（感染者で） =================
   {
-    const { page, tapIf, shot, ctx } = await open();
+    const { page, tapIf, touch, shot, ctx } = await open();
     await tapIf(/^感染者で$/);
-    for (let i = 0; i < 40 && !(await page.getByRole('button', { name: /ルールを確認した/ }).count()); i++) { await page.waitForTimeout(500); await tapIf(/^(次へ|OK|閉じる|決定)$/); }
+    for (let i = 0; i < 80 && !(await obState(page)) && !(await page.getByRole('button', { name: /ルールを確認した/ }).count()); i++) { await page.waitForTimeout(500); if (await page.locator('.obv-pick').count()) { await touch(page.locator('.obv-pick .ob-fac').first()); await page.waitForTimeout(2200); } await tapIf(/^(次へ|練習へ|本番へ|OK|閉じる|決定)$/); }
     await shot('day2_rules');
     await tapIf(/ルールを確認した/);
     for (let i = 0; i < 30 && !(await obState(page)); i++) await page.waitForTimeout(500);
     await page.waitForTimeout(800);
     await shot('day2_brief');
+    check('会場では説明の後に受付室へ行く案内', (await page.locator('.note-box', { hasText: '受付室の管理人' }).count()) >= 1);
+    await tapIf(/^相談へ/);
     if (await tapIf(/受付で端末を受け取る/)) { await page.waitForTimeout(700); await shot('day2_receive'); await tapIf(/端末を持ってホールへ戻る/); }
     for (let i = 0; i < 30 && !(await page.locator('.hall-panel').count()); i++) await page.waitForTimeout(500);
     const st = await obState(page);
@@ -94,6 +111,14 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await shot('day2_hall');
     let bad = await offscreen(page, '.hall-panel .btn');
     check('帯のボタンがセーフエリアの中', bad.length === 0, bad.slice(0, 3).join(' | '));
+    // 本番では、端末は受付室の管理人から受け取る（受け取る前に開くと、受付室へ案内される）
+    check('会場の帯に「受付室で端末を受け取る」の案内', (await page.locator('.hall-panel', { hasText: '端末を受け取る' }).count()) === 1);
+    await tapIf(/端末を開く/); await page.waitForTimeout(800);
+    await shot('day2_nodevice');
+    check('受け取る前は端末の代わりに受付室への案内', (await page.locator('.ob-talk .note-box', { hasText: '受付室' }).count()) === 1 && (await page.locator('.ob-device').count()) === 0);
+    await tapIf(/会場へ戻る/); await page.waitForTimeout(600);
+    // 受付室まで歩く代わりに、受け取った印を付ける（窓口の受け取りは tests で確かめる）
+    await page.evaluate(() => { const G = window.__fc.G; G.state.flags[`obDevice:${G.state.day}`] = true; });
     await tapIf(/端末を開く/); await page.waitForTimeout(800);
     await shot('day2_device');
     check('会場から端末が開く', (await page.locator('.ob-device').count()) === 1);

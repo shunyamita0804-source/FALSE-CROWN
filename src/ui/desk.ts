@@ -19,6 +19,8 @@ export interface DeskItem {
   cost: number;
   /** 買えない理由（あれば押せない） */
   disabled?: string;
+  /** 代金の無い受け取り（アウトブレイクの端末など）。値段を出さず、払う音も鳴らさない */
+  free?: boolean;
 }
 
 export interface DeskHooks {
@@ -40,13 +42,13 @@ export async function openDesk(d: DeskHooks, have: () => number): Promise<void> 
       h('div', { class: 'dim small' }, t('desk.have', { n: have() })),
       h('div', { class: 'dim small' }, t('desk.note'))));
     const pick = await choose<string | null>(t('desk.title'), head, [
-      ...items.map((it) => ({ label: t('desk.itemLabel', { label: it.label, n: it.cost }), value: it.id as string | null, kind: 'primary' as const, disabled: !!it.disabled, hint: it.disabled ?? it.detail })),
+      ...items.map((it) => ({ label: it.free ? it.label : t('desk.itemLabel', { label: it.label, n: it.cost }), value: it.id as string | null, kind: 'primary' as const, disabled: !!it.disabled, hint: it.disabled ?? it.detail })),
       { label: t('desk.bye'), value: null },
     ], { pauses: false, cancel: null });
     if (!pick) return;
     const it = items.find((x) => x.id === pick);
     if (!it) return;
-    Sound.se('coins');
+    if (!it.free) Sound.se('coins');
     const res = d.buy(pick);
     if (res === null) { Sound.se('error'); await choose(t('desk.title'), t('desk.failed'), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true }); continue; }
     Sound.se('deskBell');
