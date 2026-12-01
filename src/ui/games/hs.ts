@@ -25,7 +25,7 @@ export const POS: Record<Zone, [number, number]> = {
   XW: [9, 66], XE: [91, 66],
 };
 
-interface Local { mode?: 'search' | null }
+interface Local { mode?: 'search' | null; fxSeen?: number }
 
 const nameOf = (ui: MatchUi, id: CharId) => (id === 'hero' ? t('hs.me') : ui.name(id));
 
@@ -45,7 +45,9 @@ function token(v: HsView, ui: MatchUi, p: CharId, opts: { pick?: () => void; sma
   if (v.detained[p] > 0) badges.push(h('span', { class: 'hs-b held', title: t('hs.badge.detained') }, '⛓'));
   if (v.escort[p] > 0) badges.push(h('span', { class: 'hs-b held', title: t('hs.badge.escort') }, '⛓'));
   if (v.protect[p]) badges.push(h('span', { class: 'hs-b prot', title: t('hs.badge.protect') }, '🛡'));
-  const el = h(opts.pick ? 'button' : 'div', { class: `hs-tok ${v.side[p]}${p === v.self ? ' me' : ''}${opts.small ? ' sm' : ''}`, type: opts.pick ? 'button' : undefined, title: nameOf(ui, p) }, face(p), h('span', { class: 'nm' }, nameOf(ui, p)), badges);
+  // 駒の枠（UI 第7便）は顔の上に重ねる。自分の駒は金の二重の輪を後ろに敷く。捕まった・動けない人は封蝋の印を顔に重ねる
+  const held = v.detained[p] > 0 || v.escort[p] > 0;
+  const el = h(opts.pick ? 'button' : 'div', { class: `hs-tok ${v.side[p]}${p === v.self ? ' me' : ''}${opts.small ? ' sm' : ''}${held ? ' held' : ''}`, type: opts.pick ? 'button' : undefined, title: nameOf(ui, p) }, h('span', { class: 'hs-fw' }, h('i', { class: 'hs-halo' }), face(p), h('i', { class: 'hs-ring' }), held ? h('i', { class: 'hs-cap' }) : null), h('span', { class: 'nm' }, nameOf(ui, p)), badges);
   if (opts.pick) el.addEventListener('click', opts.pick);
   return el;
 }
@@ -59,11 +61,15 @@ export function heistBoard(v: HsView, ui: MatchUi, opts: { targets?: Zone[]; cho
   for (const [a, b] of HS_CONF.edges as [Zone, Zone][]) {
     const [x1, y1] = POS[a];
     const [x2, y2] = POS[b];
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     // 西通路と東通路を直接つなぐ線は、中央の下を回る
     const d = (a === 'W' && b === 'E') || (a === 'E' && b === 'W') ? `M${x1},${y1} Q50,98 ${x2},${y2}` : `M${x1},${y1} L${x2},${y2}`;
-    path.setAttribute('d', d);
-    svg.append(path);
+    // 廊下らしく 3 重の線（暗い縁・金・明るい芯。UI 第7便 hs_link の色）
+    for (const cls of ['u', '', 'hl']) {
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      if (cls) path.setAttribute('class', cls);
+      svg.append(path);
+    }
   }
   const zones = (Object.keys(POS) as Zone[]).map((z) => {
     const people = v.players.filter((p) => v.pos[p] === z);
@@ -78,7 +84,7 @@ export function heistBoard(v: HsView, ui: MatchUi, opts: { targets?: Zone[]; cho
     }
     if (isExit(z)) kids.push(h('div', { class: 'hs-safe' }, t('hs.safe')));
     kids.push(h('div', { class: 'hs-people' }, people.map((p) => token(v, ui, p, { small: people.length > 4 }))));
-    const el = h(opts.onZone && tgt ? 'button' : 'div', { class: `hs-zone${isVault(z) ? ' vault' : ''}${isExit(z) ? ' exit' : ''}${tgt ? ' target' : ''}${opts.chosen === z ? ' chosen' : ''}${z === v.pos[v.self as CharId] ? ' here' : ''}`, style: `left:${POS[z][0]}%;top:${POS[z][1]}%`, type: opts.onZone && tgt ? 'button' : undefined, 'data-zone': z }, kids);
+    const el = h(opts.onZone && tgt ? 'button' : 'div', { class: `hs-zone${isVault(z) ? ` vault${v.vault[z].open ? ' open' : ''}` : isExit(z) ? ' exit' : ' corr'}${tgt ? ' target' : ''}${opts.chosen === z ? ' chosen' : ''}${z === v.pos[v.self as CharId] ? ' here' : ''}`, style: `left:${POS[z][0]}%;top:${POS[z][1]}%`, type: opts.onZone && tgt ? 'button' : undefined, 'data-zone': z }, kids);
     if (opts.onZone && tgt) el.addEventListener('click', () => opts.onZone!(z));
     return el;
   });
@@ -86,6 +92,26 @@ export function heistBoard(v: HsView, ui: MatchUi, opts: { targets?: Zone[]; cho
   // 人が多い区域は札が縦に伸びる。盤の上下からはみ出して上の帯や下の操作欄に重ならないよう、盤の中へ寄せる
   requestAnimationFrame(() => requestAnimationFrame(() => clampZones(board)));
   return board;
+}
+
+/**
+ * その手の出来事の一瞬の効果（UI 第7便 hs_fx_capture・hs_fx_unlock・hs_fx_deliver）。区域の札の上に 0.6 秒だけ出す。
+ * 結果の画面を開いた最初の 1 回だけ（描き直しのたびに出さない）。
+ */
+export function boardFx(board: HTMLElement, L: HsTurnLog, v: HsView): void {
+  const at: [Zone, 'capture' | 'unlock' | 'deliver'][] = [
+    ...L.captures.map((c) => [c.zone, 'capture'] as [Zone, 'capture']),
+    ...L.opened.map((z) => [z, 'unlock'] as [Zone, 'unlock']),
+    ...L.delivered.map((x) => [L.to[x.who] ?? v.pos[x.who], 'deliver'] as [Zone, 'deliver']).filter(([z]) => !!z && isExit(z)),
+  ];
+  const seen = new Set<string>();
+  at.forEach(([z, k], i) => {
+    if (seen.has(`${z}:${k}`)) return;
+    seen.add(`${z}:${k}`);
+    const fx = h('i', { class: `hs-fx ${k}`, style: `left:${POS[z][0]}%;top:${POS[z][1]}%;animation-delay:${i * 0.15}s` });
+    board.append(fx);
+    setTimeout(() => fx.remove(), 900 + i * 150);
+  });
 }
 
 function clampZones(board: HTMLElement): void {
@@ -274,7 +300,7 @@ export function finalView(v: HsView, ui: MatchUi): HTMLElement {
   const cols = ['team', 'unlock', 'deliver', 'recover', 'capture', 'share', 'total'] as const;
   const totals = order.map((p) => v.breakdown[p].total);
   return h('div', { class: 'hs-final' },
-    h('div', { class: `hs-big ${win}` }, t(`hs.win.${win}`, { n: v.delivered, m: LOOT_TOTAL - v.delivered })),
+    h('div', { class: `hs-big hs-win ${win}` }, t(`hs.win.${win}`, { n: v.delivered, m: LOOT_TOTAL - v.delivered })),
     h('table', { class: 'hs-table' },
       h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, ''), h('th', null, t('hs.col.side')), cols.map((c) => h('th', null, t(`hs.col.${c}`))), h('th', null, t('hs.col.caught')), h('th', null, t('hs.col.idle')))),
       h('tbody', null, order.map((p, i) => {
@@ -305,7 +331,11 @@ export function renderHs(v: HsView, ui: MatchUi): { main: Child; side: Child } {
   }
   const side = h('div', { class: 'hs-side' }, myPoints(v, ui), planRecord(v, ui), practiceTalk(v, ui),
     v.log.length && v.phase === 'act' ? h('div', { class: 'hs-last' }, h('h4', null, t('hs.lastTurn', { n: v.log.length })), turnLines(v.log[v.log.length - 1], ui)) : null);
-  if (v.phase === 'result') return { main: h('div', { class: 'hs-wrap' }, topBar(v, ui), heistBoard(v, ui, { compact: true }), resultView(v, ui)), side };
+  if (v.phase === 'result') {
+    const board = heistBoard(v, ui, { compact: true });
+    if (L.fxSeen !== v.log.length && v.log.length) { L.fxSeen = v.log.length; boardFx(board, v.log[v.log.length - 1], v); }
+    return { main: h('div', { class: 'hs-wrap' }, topBar(v, ui), board, resultView(v, ui)), side };
+  }
   const me = v.self as CharId;
   if (v.self === 'spectator') return { main: h('div', { class: 'hs-wrap' }, topBar(v, ui), heistBoard(v, ui)), side };
   const { board, panel } = actionPanel(v, ui, L);

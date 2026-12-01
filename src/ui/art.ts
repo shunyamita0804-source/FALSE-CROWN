@@ -14,6 +14,10 @@ const cache = new Map<string, string>();
 export function day12Url(name: string): string | null {
   return assetUrl(`ui/v11/day12/${name}`);
 }
+/** UI 第7便（2026-12-01）クラウン・ハイストの盤面と演出の部品。public/assets/ui/v11/heist/<名前>.png */
+export function heistUrl(name: string): string | null {
+  return assetUrl(`ui/v11/heist/${name}`);
+}
 /** 部品の画像（無ければ null：仮表示のまま進める） */
 export function day12(name: string, cls = '', alt = ''): HTMLElement | null {
   const src = day12Url(name);

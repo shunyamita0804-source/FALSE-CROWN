@@ -4,8 +4,8 @@
 
 依頼の形にした物（12/1）：
 - 声：共有フォルダ `voice_1201_heist/`（貼り付け用 1 ファイル・台本 CSV）。**12/1 に届いて組み込み済み**（v0.70.2、元の音声は resources/voice_original/hs.mp3、区間は docs/voice/hs_segments.csv）
-- 模型卓・操作卓：`design_1201/FALSE_CROWN_建物_1201_4_ハイストの模型卓と操作卓.zip`（建物の担当）
-- 盤面・演出・相談のカード：`design_1201/FALSE_CROWN_UI_1201_3_ハイストの盤面と演出.zip`（UI の担当、28 点）
+- 模型卓・操作卓：`design_1201/FALSE_CROWN_建物_1201_4_ハイストの模型卓と操作卓.zip`（建物の担当）。**12/1 に届いて組み込み済み**（v0.70.3、heist_props_v1、`public/assets/props/heist/`）
+- 盤面・演出・相談のカード：`design_1201/FALSE_CROWN_UI_1201_3_ハイストの盤面と演出.zip`（UI の担当、28 点）。**12/1 に届いて組み込み済み**（v0.70.3、第7便 order7_heist_v1、`public/assets/ui/v11/heist/`。直した所は `docs/heist_ui_order7.md`）
 
 ## 声（録音は本人）
 

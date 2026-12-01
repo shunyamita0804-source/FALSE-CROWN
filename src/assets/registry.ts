@@ -104,6 +104,10 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   ...Object.fromEntries(['rescue_tile', 'rescue_tile_selected', 'rescue_tile_swapped'].map((n) => [`v11/day12/${n}`, { path: `ui/v11/day12/${n}`, slice: S(20) }])),
   ...Object.fromEntries(['red', 'blue', 'white'].flatMap((g) => ['normal', 'selected'].map((st) => [`v11/day12/gate_pick_${g}_${st}`, { path: `ui/v11/day12/gate_pick_${g}_${st}` }]))),
   ...Object.fromEntries(['minus', 'plus'].flatMap((d) => ['normal', 'pressed', 'disabled'].map((st) => [`v11/day12/stepper_${d}_${st}`, { path: `ui/v11/day12/stepper_${d}_${st}` }]))),
+  // DAY1〜2 の選んでいるボタン（第4便）。ハイストの提案カードの選んだ欄に使う
+  'v11/day12/button_selected': { path: 'ui/v11/day12/button_selected' },
+  // UI 第7便（2026-12-01）クラウン・ハイストの盤面と演出。9-slice の切れ目は CSS 側（style.css の「クラウン・ハイスト 第7便」）
+  ...Object.fromEntries(['hs_board_bg', 'hs_zone_vault', 'hs_zone_vault_open', 'hs_zone_exit', 'hs_zone_corridor', 'hs_zone_target', 'hs_zone_chosen', 'hs_piece_ring_guard', 'hs_piece_ring_intruder', 'hs_piece_ring_me', 'hs_mark_carry', 'hs_mark_captured', 'hs_loot', 'hs_loot_empty', 'hs_lock_pip', 'hs_lock_pip_done', 'hs_fx_capture', 'hs_fx_unlock', 'hs_fx_deliver', 'hs_result_head_guard', 'hs_result_head_intruder', 'hs_side_badge_guard', 'hs_side_badge_intruder', 'hs_offer_frame', 'hs_offer_row', 'hs_offer_head', 'hs_icon_pay', 'hs_icon_share', 'hs_promise_kept', 'hs_promise_broken'].map((n) => [`v11/heist/${n}`, { path: `ui/v11/heist/${n}` }])),
   // v11 追加 60 点（2026-11-28 受領）のうち、CSS から使う物
   'v11/m06/card_face': { path: 'ui/v11/m06/card_face' },
   'v11/bg/match_hidden': { path: 'ui/v11/bg/match_hidden' },

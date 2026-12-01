@@ -2,7 +2,7 @@
  * クラウン・ハイスト（試作）の「会場の時間」（ui/hall.ts の競技ごとの部品）。毎手、行動を決めるまでホールを歩ける。
  *
  * - 自動の時間切れは無い（本人承認の試作仕様）。主人公が「準備完了」を押すまで手は進まない。NPC も主人公の確定の前に手番を消費しない。
- * - ホールに模型卓と操作卓が競技の時だけ置かれる（data/match_furniture.json、既存の家具の絵を仮に使う）。調べると盤面（行動の選択）が開く。
+ * - ホールに模型卓と操作卓が競技の時だけ置かれる（data/match_furniture.json、建物担当の納品 heist_props_v1）。調べると盤面（行動の選択）が開く。
  *   帯の「操作卓（盤面）」からも開ける（毎手ホールを歩くことを強制しない）。
  * - 会話：同じ陣営の人に、区域・顔を押して短い提案（hstalk.ts）。会議室へ誘えば、部屋で何人かと順に話せる。
  * - NPC は方針（誰に何を持ちかけるか）を決めた後、相手の所へ歩いて話す。主人公への話は主人公の所へ来て話しかける（1 手に 2 回まで）。
@@ -61,22 +61,25 @@ function modelBoard(slot: MatchSlot): HTMLElement {
   for (const [a, b] of HS_CONF.edges as [Zone, Zone][]) {
     const [x1, y1] = POS[a];
     const [x2, y2] = POS[b];
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', (a === 'W' && b === 'E') || (a === 'E' && b === 'W') ? `M${x1},${y1} Q50,98 ${x2},${y2}` : `M${x1},${y1} L${x2},${y2}`);
-    svg.append(path);
+    for (const cls of ['u', '']) {
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', (a === 'W' && b === 'E') || (a === 'E' && b === 'W') ? `M${x1},${y1} Q50,98 ${x2},${y2}` : `M${x1},${y1} L${x2},${y2}`);
+      if (cls) path.setAttribute('class', cls);
+      svg.append(path);
+    }
   }
   const zones = (Object.keys(POS) as Zone[]).map((z) => {
     const ppl = v.players.filter((p) => v.pos[p] === z);
     const kids: HTMLElement[] = [];
     if (isVault(z)) kids.push(h('div', { class: 'hsm-loot' }, v.loot.filter((l) => l.home === z).map((l) => h('i', { class: l.at === 'vault' ? '' : 'gone' }, '◆'))));
     kids.push(h('div', { class: 'hsm-ppl' }, ppl.map((p) => h('i', { class: `hsm-p ${v.side[p]}${p === 'hero' ? ' me' : ''}${v.detained[p] > 0 || v.escort[p] > 0 ? ' held' : ''}` }))));
-    return h('div', { class: `hsm-z${isVault(z) ? ' vault' : ''}${isVault(z) && v.vault[z].open ? ' open' : ''}${isExit(z) ? ' exit' : ''}`, style: `left:${POS[z][0]}%;top:${POS[z][1]}%` }, kids);
+    return h('div', { class: `hsm-z${isVault(z) ? ' vault' : isExit(z) ? ' exit' : ' corr'}${isVault(z) && v.vault[z].open ? ' open' : ''}`, style: `left:${POS[z][0]}%;top:${POS[z][1]}%` }, kids);
   });
-  return h('div', { class: 'hsm' }, svg, zones, h('b', { class: 'hsm-out' }, `◆ ${v.delivered}/${v.need}`));
+  return h('div', { class: 'hsm' }, svg, zones, h('b', { class: 'hsm-out' }, h('i', null, '◆'), ` ${v.delivered}/${v.need}`));
 }
 
-/** 模型卓（data/match_furniture.json の hs_model）の天板の位置（ワールド座標）。絵が正式素材に変わったら合わせ直す */
-const MODEL_TOP = { x: 1716, y: 626, w: 188, h: 64 };
+/** 模型卓（data/match_furniture.json の hs_model、建物担当 heist_props_v1）の天板の位置（ワールド座標）。納品の overlay_top_rect を絵で測り直した */
+const MODEL_TOP = { x: 1704, y: 612, w: 212, h: 66 };
 
 export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const s = G.state!;

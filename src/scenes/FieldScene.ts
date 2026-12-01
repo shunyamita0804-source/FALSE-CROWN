@@ -424,6 +424,7 @@ export class FieldScene extends Phaser.Scene {
     const put = (key: string, p: FurnitureProp, depth: number) => {
       const img = this.add.image(p.x, p.y, `asset:${key}`).setOrigin(0).setDisplaySize(p.w, p.h).setDepth(depth);
       if (p.blend === 'add') img.setBlendMode(Phaser.BlendModes.ADD);
+      if (p.pulse) this.tweens.add({ targets: img, alpha: 0.35, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.roomObjects.push(img);
       return img;
     };

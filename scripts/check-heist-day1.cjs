@@ -105,11 +105,19 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     let paid = null;
     if (await tapIf(/今回は囮を頼みたい/)) {
       await page.waitForTimeout(400);
+      // 提案カード（場所・担当・タイミング・見返りの 4 欄を 1 枚で。UI 第7便）
+      check('提案カードが 4 欄で開く', (await page.locator('.hs-offer .hs-oc-row').count()) === 4);
+      // 場所の候補が 1 つだけの時は、はじめから選ばれている
+      const zoneChips = await page.locator('.hs-offer .hs-oc-row').first().locator('button').count();
+      const sendOff = zoneChips === 1 || await page.getByRole('button', { name: /^これで頼む$/ }).isDisabled();
       await tapIf(/^(東通路|西通路|中央|.*金庫)$/);
-      await page.waitForTimeout(400); await shot('talk_reward');
-      const hasPay = await page.getByRole('button', { name: /ピース前払いして頼む/ }).count();
-      check('見返りの選択に「ピース前払い」がある', hasPay >= 1 || before < 1, `所持 ${before}`);
-      await tapIf(/^1 ピース前払いして頼む$/); await page.waitForTimeout(800);
+      await page.waitForTimeout(300);
+      const hasPay = await page.getByRole('button', { name: /ピース前払い/ }).count();
+      check('見返りの欄に「ピース前払い」がある', hasPay >= 1 || before < 1, `所持 ${before}`);
+      await tapIf(/^1ピース前払い$/); await page.waitForTimeout(300);
+      await shot('talk_reward');
+      check('場所を選ぶまで「これで頼む」は押せない（候補が 1 つなら選ばれている）', sendOff, `候補 ${zoneChips}`);
+      await tapIf(/^これで頼む$/); await page.waitForTimeout(800);
       await shot('talk_reply');
       paid = await page.evaluate(() => { const o = window.__fcSlot.state.offers.find((x) => x.from === 'hero'); return o ? { reply: o.reply, pay: o.pay, paid: o.paid, void: o.void, pieces: window.__fc.G.state.actors.hero.pieces } : null; });
       check('提案に相手がその場で返事。承諾ならその場でピースが渡る', paid && paid.reply !== 'pending' && (paid.reply !== 'yes' || (paid.paid && paid.pieces === before - 1)), JSON.stringify(paid));
