@@ -7,5 +7,5 @@
   "revealRatio": [0.2, 0.4, 0.6, 0.8],
   "purchase": { "cost": 1, "perQuestion": 1, "matchLimit": 3, "firstStage": 1 },
   "timers": { "answerSeconds": 45 },
-  "npc": { "solve": [0.1, 0.28, 0.5, 0.75], "diffScale": [1.2, 1.0, 0.75], "hintBonus": 0.2, "tipShare": 0.7, "tipAdopt": 0.6, "lie": 0.25, "buyChance": 0.2 }
+  "npc": { "solve": [0.1, 0.28, 0.5, 0.75], "diffScale": [1.2, 1.0, 0.75], "hintBonus": 0.2, "tipShare": 0.7, "tipAdopt": 0.6, "lie": 0.25, "buyChance": 0.06 }
 }

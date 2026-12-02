@@ -31,6 +31,7 @@ describe('クラウン・インサイト', () => {
       const s = slot.state as CiState;
       expect(s.phase).toBe('done');
       expect(s.qs.length).toBe(10);
+      expect(new Set(s.qs).size).toBe(10);
       for (const p of P10) {
         const want = Object.values(s.solved).reduce((a, r) => a + (r[p] ? [10, 8, 6, 4][r[p] - 1] : 0), 0);
         expect(s.pts[p]).toBe(want);
@@ -88,7 +89,7 @@ describe('クラウン・シグナル', () => {
     }
     // 出題者は少人数に当てさせようとする：全員正解・全員不正解ばかりにはならない
     const mid = spread.filter((n) => n >= 1 && n <= 4).length / spread.length;
-    expect(mid).toBeGreaterThan(0.3);
+    expect(mid).toBeGreaterThan(0.5);
   });
 
   it('お題は出題者にだけ見え、相談の予想は回答の時に届く', () => {
