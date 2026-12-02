@@ -166,3 +166,13 @@
 - **作戦ボード**：卓に 1 枚の作戦（誰が・どの門）。NPC は 乗る／変えたい（1 か所だけ直した案）／降りる を、言い分つきで答える（`boardVerdict`。乱数なし。言い分は booked・wary・shun・distrust・crowd・share・loss）。直す広さは戦略の能力で変わる。全員が乗れば `propose`（`board: true`）として約束に残る。3 巡でまとまらなければ流れる。
 - **ひとりごと**：会場で近くの 1 人が、頭の上に短く一言（5〜9 秒に 1 人、3.4 秒）。気分は公開されている結果から `moodOf`（start・missed・got・hard・hot・betrayed・danger・lead）、台詞は `murmur.〇〇.1〜3`。主人公が会話や画面を開いている間と、締切の 20 秒前からは出さない。
 - 確認：`tests/cg_board.test.ts`、`IPHONE=1 sh scripts/with-preview.sh node scripts/check-talk-proto.cjs [保存先]`（日英 23 項目）。
+
+## クラウン・ゲートの会議室と作戦ボード（v0.86.0、本番）
+
+本人の指摘（2026-12-02「会議室入れないよ」）。ゲートには会議室の入口（`HallHooks.room`）が無く、扉が「出られません」のままだった。
+
+- 誘う：話しかけて「頼む・組む」→「会議室で作戦を立てよう」（`cg.card.room`）。断るのは主人公を警戒している人・嫌っている人で、たいていは来る。乗った人は会議室へ歩く（`walkToMeeting`）。同じ部屋に 3 人まで誘える。
+- 入る：主人公も扉を通ると、卓の作戦ボードが開く（`openRoom` → `openBoard`）。着いた人から卓に着く。閉じた後は帯の「相談メニュー」で開き直せる。「部屋を出る」で主人公も誘った人もホールへ戻る。
+- 誰も誘っていない時も扉は通れる（案内が出る）。
+- ホールで立ったまま開く形と、ひとりごとは、まだ試作のまま（開発者メニューからだけ）。
+- 確認：`IPHONE=1 sh scripts/with-preview.sh node scripts/check-gate-room.cjs [保存先]`（日英 35 項目）。
