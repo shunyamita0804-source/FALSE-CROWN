@@ -5,19 +5,57 @@ names={k:v['ja']['name'] for k,v in json.load(open(R+'npc_names.json'))['charact
 POOL=['npc_02_kanzaki','npc_03_kurose','npc_04_mido','npc_05_shiraishi','npc_06_kiryu','npc_07_tachibana','npc_08_dojima','npc_09_asahina','npc_10_kujo','npc_11_kisaragi','npc_12_kuze','npc_15_helena']
 voice=json.load(open(R+'voice.json'))['characters']
 have={cid:set(c['text'] for g in ('clips','extra') for c in voice.get(cid,{}).get(g,{}).values()) for cid in POOL}
+# 名前（{who}）を抜くと文が崩れる台詞は、読み上げ文を決めておく（字幕には名前が出る）
+READING = {
+    '{who}さんですね。お名前くらいは、私でも存じています。': 'お名前くらいは、私でも存じています。',
+    'わ、{who}さんだ！ 本物……！': 'わ、本物……！',
+    'ほう、{who}か。顔が売れている人間は、それだけで資産だ。': 'ほう。顔が売れている人間は、それだけで資産だ。',
+    'うお、{who}じゃん。マジで本物？': 'うお、マジで本物？',
+    'えっ、{who}さん!? サイン……いや、今は我慢だ俺！': 'えっ!? サイン……いや、今は我慢だ俺！',
+    '{who}か。俺でも知っている顔だ。': '俺でも知っている顔だ。',
+    'えっ、{who}さん!? 本物だ……！': 'えっ!? 本物だ……！',
+    '{who}か。有名人まで呼ぶとは、大会も本気だね。': '有名人まで呼ぶとは、大会も本気だね。',
+    'ほう、{who}さんか。私でも知っているよ。': 'ほう。私でも知っているよ。',
+}
+# ElevenLabs が読み間違えた語・読み間違えそうな語（字幕はそのまま、貼り付け用の文だけ）
+KANA=[
+  ('九九','クク'),            # くくー と伸ばした（12-02 レオン）
+  ('五分を、十分に','ごふんを、じゅっぷんに'),  # じゅうぶん と読んだ（12-02 レオン）
+  # 以下は読み間違えそうな語（12-02、ココ以降の貼り付けから）
+  ('10億','じゅうおく'), ('十億','じゅうおく'),
+  ('1 回','いっかい'), ('2 回','にかい'), ('3 回','さんかい'), ('2 秒','にびょう'), ('1 時間','いちじかん'),
+  ('3 つ','みっつ'), ('12 年','じゅうにねん'), ('20 年','にじゅうねん'),
+  ('二十歳','はたち'), ('十九','じゅうきゅう'), ('19だよ','じゅうきゅうだよ'), ('十五で','じゅうごで'),
+  ('一日','いちにち'), ('三日','みっか'), ('四日目','よっかめ'), ('一号','いちごう'),
+  ('一、奨学金','いち、奨学金'), ('四から','よんから'), ('四番目','よんばんめ'),
+  ('上手く','うまく'), ('下手','へた'), ('一本で十分','一本でじゅうぶん'),
+  ('賭場','とば'), ('験担ぎ','げんかつぎ'), ('文言','もんごん'), ('粗忽者','そこつ者'), ('淹れ','いれ'),
+  ('沁みる','しみる'), ('旨い','うまい'), ('札を数え','さつを数え'),
+  ('eスポーツ','イースポーツ'), ('GG','ジージー'), ('HP','エイチピー'), ('CROWN計画','クラウン計画'),
+]
 def reading(t):
+    if t in READING: return READING[t]
     t=re.sub(r'\{(?:short|name):(\w+)\}', lambda m: names.get(m.group(1),''), t)
+    t=re.sub(r'\{player\}(?:さん|くん|ちゃん)?(?=[っはがのにをもとかみやへ])', 'あなた', t)  # 文の途中の名前は「あなた」と読む
     t=re.sub(r'\{player\}(さん|くん|ちゃん)?[、。]?', '', t)
     t=t.replace('{who}さん','').replace('{who}','')
-    t=re.sub(r'\{\$\w+\}','',t)
+    t=re.sub(r'\{\$\w+\}(さん|くん|ちゃん)?','',t)
+    t=t.replace('、。','。').replace('、、','、').replace('、！','！').replace('、？','？')
+    t=re.sub(r'（[^）]*）','',t)  # ト書き（扉の向こうから など）は読まない
+    t=re.sub(r'^[、。]+','',t)
     t=t.replace('{item}','それ').replace('{gone}さん','あの人').replace('{gone}','あの人').replace('{x}','その額')
-    return t.strip()
+    t=t.strip()
+    t=re.sub(r'([？！])\s*。$', r'\1', t)
+    t=re.sub(r'、$', '。', t)
+    for a,b in KANA: t=t.replace(a,b)  # 読み間違えやすい語はかなに開く（貼り付け用の文だけ）
+    return t
 rows={c:[] for c in POOL}   # (group, id, where, text, reading)
 seen={c:set() for c in POOL}
 HELD=('npc_13_marta','npc_14_nora')
 def add(c, grp, where, text):
     if c not in rows or not text: return
     if not re.search(r'[ぁ-んァ-ン一-龥A-Za-z0-9]', text): return
+    if not re.search(r'[ぁ-んァ-ン一-龥A-Za-z0-9]', reading(text)): return  # ト書きだけの行
     if text in ('normal','smile','anger','sad','surprise','think','wary','smirk'): return
     if grp=='B' and '鉢合わせ' in where: grp='D'
     if any(h in text for h in HELD): return

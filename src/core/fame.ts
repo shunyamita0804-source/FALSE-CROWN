@@ -46,7 +46,9 @@ export interface Reaction {
   /** 言う人の表情（無ければ通常） */
   expr?: string;
   /** 言われた本人の返し（主人公への反応には無い） */
-  reply?: { text: string; expr?: string };
+  reply?: { text: string; expr?: string; src?: string };
+  /** 元の文（日本語、差し込み前）。台詞ごとの声を引く */
+  src?: string;
   /** 声（voice.json の extra のキー）。決まった掛け合いで録ってある台詞だけ */
   voice?: string;
   /** 誰の方を向いて言うか（無ければ自己紹介した本人） */
@@ -98,7 +100,7 @@ function sceneReactions(subject: CharId, here: Set<CharId>, rng: Rng, heroName: 
       return p ? fillNames(`{short:${p}}`) : all;
     });
     const to = st.to ? (who.get(st.to) as CharId | undefined) : undefined;
-    out.push({ by: id as NpcId, text, expr: l.e, voice: l.v, to, scene: true });
+    out.push({ by: id as NpcId, text, expr: l.e, voice: l.v, to, scene: true, src: l.text });
   }
   return out;
 }
@@ -138,8 +140,8 @@ export function introReactions(subject: CharId, present: CharId[], seed: number,
   if (picked.length) {
     return [...scene, ...picked.sort((a, b) => a.i - b.i).map((r) => {
       bump(r.by);
-      const out: Reaction = { by: r.by as NpcId, text: fill(dataText('fame', `react.${subject}.${r.i}`, r.text), heroName), expr: r.e };
-      if (r.reply && subject !== 'hero') out.reply = { text: fill(dataText('fame', `reply.${subject}.${r.i}`, r.reply), heroName), expr: r.re };
+      const out: Reaction = { by: r.by as NpcId, text: fill(dataText('fame', `react.${subject}.${r.i}`, r.text), heroName), expr: r.e, src: r.text };
+      if (r.reply && subject !== 'hero') out.reply = { text: fill(dataText('fame', `reply.${subject}.${r.i}`, r.reply), heroName), expr: r.re, src: r.reply };
       return out;
     })];
   }
@@ -153,7 +155,7 @@ export function introReactions(subject: CharId, present: CharId[], seed: number,
   const by = rng.pick(cands.filter((id) => count(id) === least)) as NpcId;
   bump(by);
   const who = `{short:${subject}}`;
-  return [{ by, text: fill(dataText('fame', `generic.${fame}.${by}`, pool[by]).replace(/\{who\}/g, who), heroName) }];
+  return [{ by, text: fill(dataText('fame', `generic.${fame}.${by}`, pool[by]).replace(/\{who\}/g, who), heroName), src: pool[by] }];
 }
 
 /** 自己紹介の順に、全員分の反応を決める（同じ人が言いすぎないよう、回数を数えながら） */

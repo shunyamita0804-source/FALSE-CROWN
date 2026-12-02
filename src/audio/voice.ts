@@ -5,6 +5,7 @@
  */
 import { availableAssets } from '../assets/registry';
 import table from '../data/voice.json';
+import lineTable from '../data/voice_lines.json';
 import { saysCurrentName } from '../data/characters';
 import { Sound } from './audio';
 import type { ExtraVoice, VoiceCategory } from './voicemap';
@@ -58,4 +59,60 @@ export const stopVoice = () => Sound.stopVoice();
 export function resetVoiceHistory(): void {
   last.clear();
   lastAny = -1e9;
+}
+
+// ---------------- 台詞ごとの声（イベント・自己紹介の反応） ----------------
+
+interface LineClip { file: string; gain: number }
+interface CharLines { dir: string; lines?: Record<string, LineClip>; expr?: Record<string, LineClip> }
+const LINE_CHARS = (lineTable as unknown as { characters: Record<string, CharLines> }).characters;
+
+/** 表示した文 → 元の文（日本語、差し込み前）。台詞の声を、訳や名前の差し込みの後でも引けるように */
+const sources = new Map<string, string>();
+export function noteSource(shown: string, src: string): void {
+  if (sources.size > 400) sources.clear();
+  sources.set(shown, src);
+}
+export const sourceOf = (shown: string): string | undefined => sources.get(shown);
+
+const clipUrl = (c: CharLines, clip: LineClip | undefined) => {
+  if (!clip) return null;
+  const path = `${c.dir}/${clip.file}`;
+  return files.has(path) ? { url: `${BASE}assets/${path}`, gain: clip.gain } : null;
+};
+
+/** その人のその台詞（元の文）の声。無ければ null */
+export function lineClip(charId: string, src: string | undefined): { url: string; gain: number } | null {
+  const c = LINE_CHARS[charId];
+  if (!c || !src || !c.lines) return null;
+  const hit = c.lines[src];
+  if (hit) return clipUrl(c, hit);
+  // 名前や品物が差し込まれた後の文でも引けるように、差し込み口のある台詞は型で照らす
+  for (const [re, clip] of templates(charId, c)) if (re.test(src)) return clipUrl(c, clip);
+  return null;
+}
+
+const tplCache = new Map<string, [RegExp, LineClip][]>();
+function templates(charId: string, c: CharLines): [RegExp, LineClip][] {
+  let t = tplCache.get(charId);
+  if (!t) {
+    const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    t = Object.entries(c.lines ?? {}).filter(([k]) => k.includes('{')).map(([k, clip]) => [new RegExp(`^${k.split(/\{[^}]*\}/).map(esc).join('.*?')}$`), clip] as [RegExp, LineClip]);
+    tplCache.set(charId, t);
+  }
+  return t;
+}
+
+/** 台詞に声が無い時に、表情に合わせて頭に鳴らす短い声。同じ人の同じ声は続けない */
+export function playExprVoice(charId: string, expr: string | undefined, now = performance.now()): boolean {
+  const c = LINE_CHARS[charId];
+  if (!c) return false;
+  const clip = clipUrl(c, c.expr?.[expr ?? 'normal'] ?? c.expr?.normal);
+  if (!clip) return false;
+  const k = `${charId}:expr:${expr}`;
+  if (now - (last.get(k) ?? -1e9) < REPEAT_GAP || now - lastAny < MIN_GAP) return false;
+  last.set(k, now);
+  lastAny = now;
+  Sound.voice(clip.url, clip.gain, { duck: true });
+  return true;
 }

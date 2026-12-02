@@ -40,7 +40,7 @@ import { renderSelfRecord } from './abilitychart';
 import { renderItems } from './items';
 import { hasOddNotes, renderOddTab } from './backgames';
 import { isLegacyLayout } from '../story/backgames';
-import { playVoice, resetVoiceHistory, voiceClip } from '../audio/voice';
+import { lineClip, playExprVoice, playVoice, resetVoiceHistory, sourceOf, voiceClip } from '../audio/voice';
 import { readMs } from './voicetut';
 import { introLine } from '../core/introduction';
 import { bgUrl, bust, day12, day12Url, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
@@ -235,8 +235,14 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       closeLayer(layer);
       resolve();
     };
-    const speak = (l: StoryLine) => {
-      if (!l.voice) return;
+    const speak = (l0: StoryLine) => {
+      // 台詞ごとの声（イベント）。無ければ、表情に合わせた短い声を頭に鳴らすだけ（自動では進めない）
+      const own = !l0.voice && l0.speaker in NPC_BY_ID ? lineClip(l0.speaker, sourceOf(l0.text) ?? l0.text) : null;
+      const l = own ? { ...l0, voice: own } : l0;
+      if (!l.voice) {
+        if (l0.speaker in NPC_BY_ID && playExprVoice(l0.speaker, l0.expr)) voiced = true;
+        return;
+      }
       const mine = i;
       const hold = (ms: number) => { timer = window.setTimeout(() => { if (!closed && i === mine) next(true); }, ms); };
       let started = false;
