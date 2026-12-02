@@ -13,7 +13,7 @@ import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { ASM, type AsmMove, type AsmResult, type AsmRow, type AsmView } from '../../matches/asm';
 import { freeCount } from '../../matches/poly';
-import { day12, face } from '../art';
+import { day12, face, icon } from '../art';
 import { autoFit, button, clockPaused, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { PolyBoard } from '../polyboard';
@@ -59,7 +59,7 @@ function myStanding(v: AsmView, ui: MatchUi): Child {
   const row = v.rows[i];
   const up = i > 0 ? v.rows[i - 1] : null;
   return h('div', { class: 'asm-mine' },
-    h('div', { class: 'asm-myrank' }, h('small', null, t('asm.myRank')), h('b', null, t('asm.rankN', { n: row.rank })), h('small', null, `/ ${v.rows.length}`)),
+    h('div', { class: 'asm-myrank' }, icon('rank'), h('small', null, t('asm.myRank')), h('b', null, t('asm.rankN', { n: row.rank })), h('small', null, `/ ${v.rows.length}`)),
     up ? h('div', { class: 'asm-gap' }, face(up.id), h('div', null, h('small', null, t('asm.gapTo', { name: ui.name(up.id) })), h('b', null, row.gap > 0 ? t('asm.gapPts', { n: num(row.gap) }) : t('asm.gapSame')), byTag(row))) : h('div', { class: 'asm-gap top' }, h('b', null, t('asm.top'))));
 }
 
