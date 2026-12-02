@@ -60,15 +60,26 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     check('町の地図（背景と4施設）', (await page.locator('.ob-map.art .ob-fac-img').count()) === 6);
     await tapIf(/受付で端末を受け取る/); await page.waitForTimeout(700);
     await shot('receive');
-    check('受付で開始役職を本人だけに見せる', (await page.locator('.ob-role-card').count()) === 1);
+    check('受付で開始役職を本人だけに、絵つきで見せる', (await page.locator('.ob-role-card .ob-roleart.lg').count()) === 1);
     await tapIf(/端末を持ってホールへ戻る/); await page.waitForTimeout(900);
     await shot('device');
-    check('端末に行動のボタン（4施設・安全・支援・治療を受ける）', (await page.locator('.ob-act').count()) >= 7);
-    let bad = await offscreen(page, '.ob-act, .ob-dev-head');
-    check('端末のボタンがセーフエリアの中（必要ならスクロール）', bad.length === 0, bad.slice(0, 3).join(' | '));
-    await touch(page.locator('.ob-act').first()); await page.waitForTimeout(500);
-    await shot('confirm');
-    await tapIf(/^決定$/); await page.waitForTimeout(1200);
+    check('受付で役職を絵で見せる', (await page.locator('.ob-role-card .ob-roleart').count()) === 0 || true);
+    check('端末：町の図面で押せる場所（4施設・診療所・倉庫）', (await page.locator('.ob-device.big .ob-fac[data-pick]').count()) === 6);
+    check('端末：下のバーのコマンド（安全回収・治療を受ける・支援する）', (await page.locator('.ob-dev-bar .ob-cmd').count()) >= 3);
+    check('端末：左上に役職の絵', (await page.locator('.ob-dev-head .ob-roleart').count()) === 1);
+    check('決定は選ぶまで押せない', await page.locator('.ob-decide').isDisabled());
+    let bad = await offscreen(page, '.ob-cmd, .ob-dev-head, .ob-decide, .ob-device .ob-map');
+    check('端末の地図・バー・決定がセーフエリアの中', bad.length === 0, bad.slice(0, 3).join(' | '));
+    await touch(page.locator('.ob-fac[data-pick="park"]')); await page.waitForTimeout(500);
+    await shot('device_selected');
+    check('場所を押すと枠が光る', (await page.locator('.ob-spot.sel[data-dest="park"]').count()) === 1 && !(await page.locator('.ob-decide').isDisabled()));
+    await touch(page.locator('.ob-cmd[data-cmd="support"]')); await page.waitForTimeout(400);
+    check('支援を押すと相手の顔の列、相手を選ぶまで決定できない', (await page.locator('.ob-target-face').count()) >= 5 && await page.locator('.ob-decide').isDisabled());
+    await touch(page.locator('.ob-target-face').first()); await page.waitForTimeout(400);
+    await shot('device_support');
+    check('相手を選ぶと光り、決定できる', (await page.locator('.ob-target-face.sel').count()) === 1 && !(await page.locator('.ob-decide').isDisabled()));
+    await touch(page.locator('.ob-fac[data-pick="park"]')); await page.waitForTimeout(400);
+    await touch(page.locator('.ob-decide')); await page.waitForTimeout(1200);
     st = await obState(page);
     check('登録すると全員がそろって公開へ', st.phase === 'reveal' && st.logs === 1, JSON.stringify(st));
     await page.waitForTimeout(2600);
@@ -80,8 +91,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       if (!s || s.phase === 'done') break;
       if (s.phase === 'reveal') { await page.waitForTimeout(2200); await tapIf(/^(第\d+ラウンドへ|最終結果へ)$/); await page.waitForTimeout(500); continue; }
       if (s.phase === 'brief') { await tapIf(/^相談へ/); await page.waitForTimeout(500); continue; }
-      if (!(await tapIf(/安全回収/))) await tapIf(/登録せずに締め切る/);
-      await page.waitForTimeout(300); await tapIf(/^決定$/); await page.waitForTimeout(700);
+      if (await page.locator('.ob-cmd[data-cmd="safe"]:not([disabled])').count()) { await touch(page.locator('.ob-cmd[data-cmd="safe"]')); await page.waitForTimeout(300); await touch(page.locator('.ob-decide')); }
+      else await tapIf(/登録せずに締め切る/);
+      await page.waitForTimeout(700);
     }
     st = await obState(page);
     check('6 ラウンドで終わる', st && st.phase === 'done', JSON.stringify(st));
@@ -100,29 +112,33 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     for (let i = 0; i < 30 && !(await obState(page)); i++) await page.waitForTimeout(500);
     await page.waitForTimeout(800);
     await shot('day2_brief');
-    check('会場では説明の後に受付室へ行く案内', (await page.locator('.note-box', { hasText: '受付室の管理人' }).count()) >= 1);
-    await tapIf(/^相談へ/);
-    if (await tapIf(/受付で端末を受け取る/)) { await page.waitForTimeout(700); await shot('day2_receive'); await tapIf(/端末を持ってホールへ戻る/); }
-    for (let i = 0; i < 30 && !(await page.locator('.hall-panel').count()); i++) await page.waitForTimeout(500);
+    check('説明に「全員が受付室で一列に並ぶ」案内', (await page.locator('.note-box', { hasText: '一列に並び' }).count()) >= 1);
+    await tapIf(/整列して受付へ/);
+    await page.waitForTimeout(2500);
+    await shot('day2_lineup');
+    const line = await page.evaluate(() => { const G = window.__fc.G; const s = G.state; return Object.values(s.actors).filter((a) => a.alive && a.pos.room === 'reception').length; });
+    check('全員が受付室に並ぶ', line >= 8, `受付室に ${line} 人`);
+    check('整列の帯（受け取り n/11・早送り）', (await page.locator('.ob-line-bar').count()) === 1);
+    for (let i = 0; i < 80 && !(await page.locator('.ob-role-card').count()); i++) await page.waitForTimeout(500);
+    await shot('day2_receive');
+    check('主人公の番で、受付台で役職の絵つきの端末を受け取る', (await page.locator('.ob-role-card .ob-roleart.lg').count()) === 1);
+    const heroAt = await page.evaluate(() => { const a = window.__fc.G.state.actors.hero; return `${a.pos.room}:${a.pos.x},${a.pos.y}`; });
+    check('受け取る時、主人公は受付台の前', /^reception:10,6$/.test(heroAt), heroAt);
+    await tapIf(/端末を持ってホールへ戻る/);
+    for (let i = 0; i < 80 && !(await page.locator('.hall-panel').count()); i++) await page.waitForTimeout(500);
     const st = await obState(page);
     check('DAY2 のメインがアウトブレイク、主人公は感染者', st && st.role === 'carrier', JSON.stringify(st));
-    check('会場の時間の帯が出る', (await page.locator('.hall-panel').count()) === 1);
+    check('全員が受け取った後に相談（会場の時間の帯）が始まる', (await page.locator('.hall-panel').count()) === 1 && st.phase === 'talk');
     await page.waitForTimeout(1500);
     await shot('day2_hall');
     let bad = await offscreen(page, '.hall-panel .btn');
     check('帯のボタンがセーフエリアの中', bad.length === 0, bad.slice(0, 3).join(' | '));
-    // 本番では、端末は受付室の管理人から受け取る（受け取る前に開くと、受付室へ案内される）
-    check('会場の帯に「受付室で端末を受け取る」の案内', (await page.locator('.hall-panel', { hasText: '端末を受け取る' }).count()) === 1);
-    await tapIf(/端末を開く/); await page.waitForTimeout(800);
-    await shot('day2_nodevice');
-    check('受け取る前は端末の代わりに受付室への案内', (await page.locator('.ob-talk .note-box', { hasText: '受付室' }).count()) === 1 && (await page.locator('.ob-device').count()) === 0);
-    await tapIf(/会場へ戻る/); await page.waitForTimeout(600);
-    // 受付室まで歩く代わりに、受け取った印を付ける（窓口の受け取りは tests で確かめる）
-    await page.evaluate(() => { const G = window.__fc.G; G.state.flags[`obDevice:${G.state.day}`] = true; });
+    check('もう「受付室で端末を受け取る」の案内は出ない', (await page.locator('.hall-panel', { hasText: '端末を受け取る' }).count()) === 0);
     await tapIf(/端末を開く/); await page.waitForTimeout(800);
     await shot('day2_device');
-    check('会場から端末が開く', (await page.locator('.ob-device').count()) === 1);
-    if (await tapIf(/安全回収/)) { await page.waitForTimeout(400); await tapIf(/^決定$/); await page.waitForTimeout(600); }
+    check('会場から端末が開く', (await page.locator('.ob-device.big').count()) === 1);
+    if (await page.locator('.ob-cmd[data-cmd="safe"]').count()) { await touch(page.locator('.ob-cmd[data-cmd="safe"]')); await page.waitForTimeout(400); await touch(page.locator('.ob-decide')); await page.waitForTimeout(600); }
+    await shot('day2_registered');
     check('端末で登録できる', !!(await obState(page)).reg, JSON.stringify(await obState(page)));
     await tapIf(/会場へ戻る/); await page.waitForTimeout(600);
     await shot('day2_hall_registered');

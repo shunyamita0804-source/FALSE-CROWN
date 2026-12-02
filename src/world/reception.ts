@@ -127,7 +127,8 @@ export function serveHeroNow(state: GameState): boolean {
   if (!receptionOpen(state)) return false;
   if (r.serving === 'hero') return true;
   if (r.serving) return false;
-  const ahead = r.queue.filter((x) => x && x !== 'hero');
+  // 先に待っている人：受付室の中に着いている人だけ数える（ホールから向かっている途中の人は、着いたら後ろに並ぶ）
+  const ahead = r.queue.filter((x) => x && x !== 'hero' && state.actors[x]?.pos.room === RECEPTION);
   if (ahead.length) return false;
   releaseReception(state, 'hero');
   r.serving = 'hero';
