@@ -218,6 +218,9 @@ function leaveOther(st: StrategyState, keep: StrategyMeeting | null): void {
  * 作戦時間に、会議室の扉を通ってよいか。ほかの人が相談中で招かれていない・定員（6）の時は、理由を出して false。
  * 作戦時間でなければ true（ふだんの会議室は誰でも入れる）
  */
+/** 会議室の卓に座った時：閉じていた相談メニューを開き直す */
+export function reopenStrategyMenu(): void { reopenMenu?.(); }
+
 export function canEnterStrategyRoom(roomId: string): boolean {
   const ctx = G.strategy;
   const s = G.state!;

@@ -48,7 +48,7 @@ import { openNotices } from './ui/notices';
 import { allianceFx, pieceDialog, pieceFly } from './ui/pieceflow';
 import { peopleFx } from './ui/peoplecard';
 import { joinAlliance, notify } from './core/bonds';
-import { canEnterStrategyRoom, heroLeftStrategyRoom, openStrategyRoom, runStrategy } from './ui/strategy';
+import { canEnterStrategyRoom, heroLeftStrategyRoom, openStrategyRoom, reopenStrategyMenu, runStrategy } from './ui/strategy';
 import { makerSplash } from './ui/splash';
 
 if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
@@ -88,6 +88,7 @@ G.ui = {
   strategyRoom: openStrategyRoom,
   canEnterStrategyRoom,
   heroLeftStrategyRoom,
+  reopenStrategyMenu,
 };
 
 // UI の操作音（ボタンの種類で音を変える）
