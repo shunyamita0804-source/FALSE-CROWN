@@ -1,0 +1,87 @@
+/**
+ * 監獄棟の出来事（団結）と、翌日の対抗心の一言。決まりは core/wing.ts、台詞は data/wing.json。
+ * - 監獄棟にいる主人公が共同牢にいると、その時間帯（午後・夜・翌朝）の出来事が始まる。選んだ一言で団結と対抗心が動く。
+ * - 主人公が生活棟にいる時は、同じ時間帯に裏で起きる（友好度は動かない）。
+ * - 翌日の集合で、対抗心の強い監獄棟の人が生活棟の人（主人公）を見かけると、頭の上に一言。
+ */
+import { G } from './game';
+import { fillLine, toStory } from './life';
+import { t } from '../i18n/i18n';
+import { Sound } from '../audio/audio';
+import { choose, toast } from '../ui/dom';
+import { distance } from '../world/sim';
+import { aliveNpcs } from '../core/state';
+import { rivalBubble, wingOf } from '../core/wing';
+import { resolveWing, wingLines, wingPending } from '../core/wingEvents';
+
+/** 共同牢に入ってから出来事が始まるまで（ms、ゲーム内の時間） */
+const DELAY = 2500;
+/** 一言を出す近さ（マス） */
+const NEAR = 5;
+let busy = false;
+let armed: { key: string; at: number } | null = null;
+
+export function wingTick(): void {
+  const s = G.state;
+  if (!s || busy) return;
+  bubbleTick();
+  const st = wingPending(s);
+  if (!st) { armed = null; return; }
+  const hero = s.actors.hero;
+  if (hero.house !== 'prison') {
+    // 生活棟にいる：裏で起きる
+    resolveWing(s, st, null);
+    return;
+  }
+  if (hero.pos.room !== 'prison_cells' || G.heroBusy) { armed = null; return; }
+  if (!armed || armed.key !== st.key) { armed = { key: st.key, at: s.simTime }; return; }
+  if (s.simTime - armed.at < DELAY) return;
+  armed = null;
+  void play();
+}
+
+async function play(): Promise<void> {
+  const s = G.state!;
+  const st = wingPending(s);
+  if (!st || busy) return;
+  busy = true;
+  G.heroBusy = true;
+  try {
+    Sound.se('notice', { volume: 0.5 });
+    const sc = st.scene;
+    await G.ui.playStory(toStory(wingLines(sc.pre, st)));
+    const pick = await choose(t('wing.title'), fillLine(wingLines([{ s: 'narrator', t: sc.q }], st)[0].t),
+      sc.options.map((o, i) => ({
+        label: fillLine(wingLines([{ s: 'narrator', t: o.label }], st)[0].t), value: i, kind: 'secondary' as const,
+        hint: o.min ? t('life.pairMin', { min: o.min }) : undefined,
+      })), {});
+    const o = sc.options[pick];
+    await G.ui.playStory(toStory(wingLines(o.lines, st)));
+    resolveWing(s, st, pick);
+    if (o.min) {
+      s.phaseLeft = Math.max(5000, s.phaseLeft - o.min * 1000);
+      toast(t('life.troubleTime', { min: o.min }), 'info', 2400);
+    }
+    G.save();
+  } finally {
+    busy = false;
+    G.heroBusy = false;
+  }
+}
+
+/** 翌日、監獄棟の人が生活棟の主人公を見かけた時の一言 */
+function bubbleTick(): void {
+  const s = G.state!;
+  const w = wingOf(s);
+  if (!w || s.day !== w.day + 1 || G.heroBusy) return;
+  if (!['morning', 'gather'].includes(s.phase)) return;
+  const hero = s.actors.hero;
+  if (hero.house === 'prison') return;
+  for (const n of aliveNpcs(s)) {
+    const a = s.actors[n];
+    if (a.house !== 'prison' || a.pos.room !== hero.pos.room || distance(hero, a) > NEAR) continue;
+    if (a.bubble && a.bubble.until > s.simTime) continue;
+    const line = rivalBubble(s, n, 'hero');
+    if (line) { a.bubble = { text: fillLine(line), until: s.simTime + 5200 }; return; }
+  }
+}

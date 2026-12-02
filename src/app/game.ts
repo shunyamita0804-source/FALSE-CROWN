@@ -50,6 +50,7 @@ import { fxPop } from '../ui/art';
 import { NIGHT_HALL, canEnter, denyReason, genderOf, wingBlocked } from '../world/access';
 import { checkMishap, nightKnock, nightOutAllowed, openFridge, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
+import { wingTick } from './wingScenes';
 import { lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
 import { eveScene, farewellScene, missScene, sneakScene, sneakTick } from './lifeLate';
@@ -91,7 +92,9 @@ export const ENDINGS = (endingsJson as { endings: { id: string; title: string; l
 
 /** 画面側（ui/）が実装する機能。循環参照を避けるため起動時に登録する */
 export interface Screens {
-  playStory(lines: StoryLine[], opts?: { bg?: string }): Promise<void>;
+  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean }): Promise<void>;
+  /** 一枚絵を会話の後ろに出す。返す関数で消す（ui/screens.ts の showCg） */
+  showCg(url: string): () => void;
   hudShow(v: boolean): void;
   hudUpdate(): void;
   hudLog(text: string): void;
@@ -255,7 +258,7 @@ export const G = {
     }
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
-    if (!anyModal()) { lifeSceneTick(); morningTick(); aftermathTick(); }
+    if (!anyModal()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); }
     sneakTick(dt);
     const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s));
     tickToilets(s, dt);

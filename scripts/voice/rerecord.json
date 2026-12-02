@@ -1,0 +1,6 @@
+{
+  "note": "ゲームに入っている声（src/data/voice.json）のうち、台詞の文を変えたので録り直す声。build_rows.py が台本の A に「録り直し」として入れる。録り直して組み込んだら、ここから外す。",
+  "clips": {
+    "npc_03_kurose": ["introduction"]
+  }
+}

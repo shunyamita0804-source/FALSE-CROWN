@@ -907,7 +907,7 @@ const ROOMS_SRC: RoomSrc[] = [
     // 2720 × 1280 の 1 室に、上の 4 房（1 人 1 房、内開きの格子の扉）と看守の詰所、食卓・配膳台・会話の一角、運動と読書の一角。
     // 背景と新しい家具は監獄の担当の納品 v7、房・格子・扉・食卓などは v6 の部品を並べ直した（scripts/compose-prison-v7.py → import-prison.py）。
     // 家具・席・房・歩けるマスは data/furniture.json の prison_cells。マスは 43 × 20（右の端の半マスは絵の外の壁）
-    id: 'prison_cells', name: '共同牢', floor: 'B1', area: 'prison', theme: 'prison', w: 43, h: 20, px: [2720, 1280], image: 'maps/b1/prison_v8',
+    id: 'prison_cells', name: '共同牢', floor: 'B1', area: 'prison', theme: 'prison', w: 43, h: 20, px: [2720, 1280], image: 'maps/b1/prison_v9',
     walk: [],
     // 下の壁ぎわ（縦 16〜19）は歩かない：下の壁の扉・鉄格子・隠し通路の絵の上に人が乗る所（出入口へは縦 15 から下へ進む）
     // 看守（詰所の右の柱の前に立つ係員。furniture.json の staff、2026-12-02）の足元のマスは通れない

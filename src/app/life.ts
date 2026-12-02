@@ -7,6 +7,7 @@
  * イベントの間は画面の層が時計を止める（playStory・choose はどちらも時計を止める層）。
  */
 import { G } from './game';
+import { assetUrl } from '../assets/registry';
 import { requestLines } from '../core/lifeScenes';
 import { aLine, nextFrag, nightMood } from '../core/aftermath';
 import type { StoryLine } from './game';
@@ -160,6 +161,10 @@ export async function nightKnock(owner: NpcId, room: string): Promise<void> {
     return;
   }
   const n = nightLines(owner);
+  // 扉の前のやり取り（「扉が開いて…」「入って」まで）は、廊下にいるうちに見せる。部屋へ入るのはその後
+  // （前は先に部屋へ入ってから「扉が少しだけ開いて」と出ていた。2026-12-02 本人の指摘）
+  const door = v.story ? Math.min(v.story.door ?? 0, v.story.pre.length) : 0;
+  if (v.story && door) await G.ui.playStory(toStory(v.story.pre.slice(0, door)));
   // 部屋へ入る（扉の前から、相手の部屋の中へ）
   await fade(true, 260, '');
   placeIn(s, 'hero', room);
@@ -183,11 +188,21 @@ export async function nightKnock(owner: NpcId, room: string): Promise<void> {
   } else if (fav) lines.push(say1(owner, n.fav));
   let pick: { friend?: number; respect?: number } | undefined;
   if (v.story) {
-    await G.ui.playStory([...lines, ...toStory(v.story.pre)]);
-    const opt = await choose(t('life.nightTitle', { name: shortName(s, owner) }), fillLine(v.story.q), v.story.options.map((o, i) => ({ label: fillLine(o.label), value: i, kind: 'secondary' as const })), {});
-    const o = v.story.options[opt];
-    pick = { friend: o.friend, respect: o.respect };
-    await G.ui.playStory([...toStory(o.lines), ...toStory(v.story.post), ...toStory(nightRomance(s, owner, v.story))]);
+    // 一番深い夜の話（家族や過去の打ち明け話）は、立ち絵ではなく一枚絵で見せる（2026-12-02 本人「作る」、人物担当の納品）。
+    // 扉の前のやり取りは廊下で済んでいるので、一枚絵は部屋に入った後の話から
+    const cg = cgFor(owner, v.story);
+    if (lines.length) await G.ui.playStory(lines);
+    const hideCg = cg ? G.ui.showCg(cg) : null;
+    try {
+      const pre = toStory(v.story.pre.slice(door));
+      if (pre.length) await G.ui.playStory(pre, { cg: !!cg });
+      const opt = await choose(t('life.nightTitle', { name: shortName(s, owner) }), fillLine(v.story.q), v.story.options.map((o, i) => ({ label: fillLine(o.label), value: i, kind: 'secondary' as const })), {});
+      const o = v.story.options[opt];
+      pick = { friend: o.friend, respect: o.respect };
+      await G.ui.playStory([...toStory(o.lines), ...toStory(v.story.post), ...toStory(nightRomance(s, owner, v.story))], { cg: !!cg });
+    } finally {
+      hideCg?.();
+    }
   } else {
     await G.ui.playStory([...lines, say1(owner, n.again), { speaker: 'narrator', text: t('life.nightAgainEnd') }]);
   }
@@ -203,6 +218,12 @@ export async function nightKnock(owner: NpcId, room: string): Promise<void> {
   placeIn(s, 'hero', homeOf(s, 'hero'));
   await fade(false, 200);
   G.skipFree();
+}
+
+/** 夜の話の一枚絵（その人の最後の話だけ。public/assets/cg/night/<id>）。絵が無ければ null */
+export function cgFor(npc: NpcId, story: { id: string }): string | null {
+  const all = nightLines(npc).stories;
+  return all[all.length - 1]?.id === story.id ? assetUrl(`cg/night/${npc}`) : null;
 }
 
 /** 消灯後に廊下へ出られるか（生活棟の個室で寝起きしている時だけ。監獄棟は房から出られない） */
