@@ -4,14 +4,103 @@
  * 行き先が次に取られる位置の時は、確定の前に知らせる。相手の手と、巡の終わりの中央の点は順に見せる。
  */
 import { Sound } from '../../audio/audio';
-import type { CharId, NpcId } from '../../data/characters';
+import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { CAP_PTS, CENTER_PTS, applyStep, stepsOf, type P10Log, type P10Move, type P10View, type Piece } from '../../matches/p10';
+import { buildCtx } from '../../core/runner';
+import { rngOf } from '../../core/state';
+import { CAP_PTS, CENTER_PTS, TELL_SPAN, TRUCE_SPANS, activeTruce, applyStep, stepsOf, type P10Claim, type P10Log, type P10Move, type P10View, type Piece } from '../../matches/p10';
 import { face } from '../art';
-import { button, h, type Child } from '../dom';
+import { button, choose, h, type Child } from '../dom';
 import { HEX_COLORS } from '../hexboard';
 import type { MatchUi } from '../matchui';
 import { duelKind, pieceBoard } from '../pieceboard';
+import { composeCard } from '../talkcard';
+
+/**
+ * 休憩の NPC の話を進める（主人公が「再開する」を押すまで NPC の手は止まっているので、画面がここで進める）。
+ * あての話への返事と、NPC からの話（1 回の休憩で 1 回）を、本番と同じ判断で出す。
+ */
+function npcTalk(v: P10View, ui: MatchUi): boolean {
+  const eng = ui.engine;
+  const st = ui.slot.state as { phase: string; players: CharId[] };
+  if (st.phase !== 'break') return false;
+  const opened = (ui.local[`p10open:${v.game}:${v.round}`] ??= {}) as Record<string, boolean>;
+  let any = false;
+  for (let k = 0; k < 4; k++) {
+    let moved = false;
+    for (const p of st.players) {
+      if (p === 'hero') continue;
+      const view = eng.view(ui.slot.state, p) as P10View;
+      if (!view.inbox.length && opened[p]) continue;
+      if (!view.inbox.length) opened[p] = true;
+      const mv = eng.ai(view, buildCtx(ui.state, p, ui.slot.id, rngOf(ui.state))) as P10Move;
+      if (mv.t === 'ready' || !eng.validate(ui.slot.state, p, mv)) continue;
+      eng.submit(ui.slot.state, p, mv);
+      moved = true; any = true;
+    }
+    if (!moved) break;
+  }
+  return any;
+}
+
+/** 休憩の会話（全競技共通の札 2 枚）：伝える「中央を取りに行く／行かない」、組む「［回数］巡は取り合わない」 */
+function breakTalk(v: P10View, ui: MatchUi): Child[] {
+  const me = v.self as CharId;
+  const opp = v.players.find((p) => p !== me)!;
+  const now = (x: { game: number; start: number }) => x.game === v.game && x.start === v.round;
+  const sent = (kind: 'tell' | 'pact') => v.words.some((x) => now(x) && x.kind === kind && (x.from === me || (kind === 'pact' && x.to === me)));
+  const claimText = (c: P10Claim | undefined) => t(c === 'hold' ? 'p10.s.hold' : 'p10.s.center');
+  const talk = async () => {
+    const pick = await choose<'tell' | 'pact' | null>(t('p05.talk.title', { name: ui.name(opp) }), t('p10.talk.text'), [
+      { label: `${t('tc.head.tell')}：${t('p10.card.tell')}`, value: 'tell', hint: t('p10.hint.tell'), disabled: sent('tell') },
+      { label: `${t('tc.head.deal')}：${t('p10.card.pact')}`, value: 'pact', hint: t('p10.hint.pact'), disabled: sent('pact') },
+      { label: t('common.cancel'), value: null },
+    ], { cancel: null, pauses: false });
+    if (pick === 'tell') {
+      const r = await composeCard<P10Claim>({ title: t('p10.card.tell'), name: ui.name, send: t('tc.sendTell'), whereLabel: t('p10.whichWay'),
+        where: (['center', 'hold'] as P10Claim[]).map((c) => ({ value: c, label: t(`p10.way.${c}`), cls: 'tc-zone' })),
+        sentence: (_w, c) => (c ? claimText(c) : t('p10.card.tell')), note: () => t('p10.note.tell') });
+      if (r?.where) ui.submit({ t: 'tell', to: opp, claim: r.where } satisfies P10Move);
+    }
+    if (pick === 'pact') {
+      const r = await composeCard<string>({ title: t('p10.card.pact'), name: ui.name, send: t('tc.sendDeal'), manner: true, whereLabel: t('p10.howLong'),
+        where: TRUCE_SPANS.map((n) => ({ value: String(n), label: t('p10.rounds', { n }), cls: 'tc-zone' })),
+        sentence: (_w, n) => t('p10.s.pact', { n: n ?? t('p10.nBlank') }), note: () => t('p10.hint.pact') });
+      if (r?.where) ui.submit({ t: 'pact', to: opp, n: Number(r.where), ...(r.manner && r.manner !== 'equal' ? { manner: r.manner } : {}) } satisfies P10Move);
+    }
+  };
+  const lines: Child[] = [];
+  for (const x of v.words) {
+    if (!now(x)) continue;
+    if (x.from === me) {
+      const what = x.kind === 'tell' ? claimText(x.claim) : t('p10.s.pact', { n: x.n ?? '' });
+      const ans = x.reply === null ? t('p05.line.wait') : x.kind === 'tell' ? t(x.reply === 'yes' ? 'p05.line.tellYes' : 'p05.line.tellNo') : t(x.reply === 'yes' ? 'p10.line.pactYes' : 'p05.line.pactNo');
+      lines.push(h('div', { class: 'p07-said' }, h('span', { class: 'dim' }, t('tc.q', { s: what })), face(x.to), h('span', null, ans)));
+    } else if (x.reply !== null) {
+      const what = x.kind === 'tell' ? claimText(x.claim) : t('p10.s.pact', { n: x.n ?? '' });
+      lines.push(h('div', { class: 'p07-said' }, face(x.from), h('span', null, h('b', null, ui.name(x.from)), ' ', t('tc.q', { s: what }), x.kind === 'pact' ? h('span', { class: 'dim' }, ` ${t(x.reply === 'yes' ? 'p10.line.youYes' : 'p10.line.youNo')}`) : null)));
+    }
+  }
+  const inbox = v.inbox.map((x) => h('div', { class: 'p07-in' }, face(x.from), h('span', { class: 'grow' }, h('b', null, ui.name(x.from)), ' ', t('tc.q', { s: t('p10.s.pact', { n: x.n ?? '' }) })),
+    button(t('p07.talk.accept'), () => ui.submit({ t: 'reply', id: x.id, yes: true } satisfies P10Move), { small: true, kind: 'primary' }),
+    button(t('p07.talk.decline'), () => ui.submit({ t: 'reply', id: x.id, yes: false } satisfies P10Move), { small: true })));
+  return [
+    inbox.length ? h('div', { class: 'p07-inbox' }, inbox) : null,
+    !v.ready[me] ? h('div', { class: 'row mq-talk', style: 'gap:6px;flex-wrap:wrap;align-items:center' }, h('span', { class: 'small dim' }, t('p05.talk.lead')), button([face(opp), ui.name(opp)], () => void talk(), { small: true })) : null,
+    lines.length ? h('div', { class: 'p07-saids' }, lines) : null,
+  ];
+}
+
+/** 対戦中に効いている話（約束の残りの巡、言った・聞いた中央の話） */
+function talkNow(v: P10View, ui: MatchUi): Child {
+  if (v.self === 'spectator' || v.phase !== 'play') return null;
+  const tr = activeTruce(v);
+  const tell = v.words.find((x) => x.kind === 'tell' && x.reply !== null && x.game === v.game && v.round >= x.start && v.round < x.start + TELL_SPAN && (x.from === v.self || x.reply === 'yes'));
+  const out: Child[] = [];
+  if (tr) out.push(h('div', { class: 'small gold' }, t('p10.truceNow', { n: tr.start + (tr.n ?? 0) - v.round })));
+  if (tell) out.push(h('div', { class: 'small dim' }, tell.from === v.self ? t('p10.saidNow', { s: t(tell.claim === 'hold' ? 'p10.s.hold' : 'p10.s.center') }) : t('p10.heardNow', { name: ui.name(tell.from), s: t(tell.claim === 'hold' ? 'p10.s.hold' : 'p10.s.center') })));
+  return out.length ? h('div', { class: 'p10-talknow' }, out) : null;
+}
 
 interface Seen { n: number; timer?: ReturnType<typeof setTimeout>; from?: number; to?: number; key?: string }
 const SEEN = new WeakMap<object, Seen>();
@@ -29,6 +118,7 @@ export function renderP10(v: P10View, ui: MatchUi): { main: Child; side: Child }
     SEEN.set(ui.slot, S);
   }
   const St = S;
+  if (!watching && v.phase === 'break' && !v.ready[me] && npcTalk(v, ui)) queueMicrotask(() => ui.rerender());
   if (St.n > v.log.length) St.n = v.log.length;
   const replaying = St.n < v.log.length;
   if (replaying && !St.timer) {
@@ -119,7 +209,7 @@ export function renderP10(v: P10View, ui: MatchUi): { main: Child; side: Child }
     head = h('div', { class: 'm01-big' }, v.round === 0 ? t('p10.breakGame', { n: v.game + 1 }) : t('m07.breakTitle', { n: v.round + 1 }));
     body = [
       h('div', { class: 'small dim' }, v.round === 0 ? t('p10.breakGameNote', { name: ui.name(v.players[v.first]) }) : t('p10.breakNote')),
-      !watching ? h('div', { class: 'row mq-talk', style: 'gap:6px;flex-wrap:wrap' }, v.players.filter((p) => p !== me).map((p) => button([face(p), ui.name(p)], () => ui.talk(p as NpcId), { small: true }))) : null,
+      !watching && v.games > 1 ? breakTalk(v, ui) : null,
       !watching && !v.ready[me] ? button(t('m07.resume'), () => ui.submit({ t: 'ready' } satisfies P10Move), { kind: 'primary', autofocus: true }) : null,
     ];
   } else {
@@ -144,6 +234,6 @@ export function renderP10(v: P10View, ui: MatchUi): { main: Child; side: Child }
     }
   }
   const main = h('div', { class: `hx7 pz7${v.games === 1 ? ' h06' : ''}` }, h('div', { class: 'hx7-left' }, board),
-    h('div', { class: 'hx7-panel' }, head, body, h('div', { class: 'small fb-note pz-note' }, note), h('div', { class: 'hx7-foot' }, foot), done ? null : h('div', { class: 'small dim' }, t(K('p10.legend')))));
+    h('div', { class: 'hx7-panel' }, head, body, talkNow(v, ui), h('div', { class: 'small fb-note pz-note' }, note), h('div', { class: 'hx7-foot' }, foot), done ? null : h('div', { class: 'small dim' }, t(K('p10.legend')))));
   return { main, side };
 }

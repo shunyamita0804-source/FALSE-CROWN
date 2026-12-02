@@ -2,15 +2,92 @@
  * M02 フラッグ・フラッシュの画面。国旗の盤面を中央に大きく置き、文字は最小限にする。
  * 出題者の時は候補のカードを選び、誰に何を伝えるかを顔のボタンで決める。
  */
-import { rel } from '../../core/state';
+import { rel, rngOf } from '../../core/state';
+import { buildCtx } from '../../core/runner';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { BOOST_COST, BOOST_MAX, QUESTIONS, type Cand, type M02Move, type M02View } from '../../matches/m02';
 import { face } from '../art';
-import { button, h, type Child } from '../dom';
+import { button, choose, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { MemQuiz } from '../memquiz';
-import { boostButton, memTable, reviewEl, talkRow } from './memcommon';
+import { composeCard } from '../talkcard';
+import { boostButton, memTable, reviewEl } from './memcommon';
+
+/** 休憩の NPC の話を進める（主人公が次へ進むまで NPC の手は止まっているので、画面がここで進める） */
+function npcTalk(ui: MatchUi): boolean {
+  const eng = ui.engine;
+  const st = ui.slot.state as { phase: string; players: CharId[]; round: number };
+  if (st.phase !== 'break') return false;
+  const opened = (ui.local[`m02open:${st.round}`] ??= {}) as Record<string, boolean>;
+  let any = false;
+  for (let k = 0; k < 6; k++) {
+    let moved = false;
+    for (const p of st.players) {
+      if (p === 'hero') continue;
+      const view = eng.view(ui.slot.state, p) as M02View;
+      if (!view.inbox.length && opened[p]) continue;
+      if (!view.inbox.length) opened[p] = true;
+      const mv = eng.ai(view, buildCtx(ui.state, p, ui.slot.id, rngOf(ui.state))) as M02Move;
+      if (mv.t === 'ready' || !eng.validate(ui.slot.state, p, mv)) continue;
+      eng.submit(ui.slot.state, p, mv);
+      moved = true; any = true;
+    }
+    if (!moved) break;
+  }
+  return any;
+}
+
+/** 休憩の会話（全競技共通の札 2 枚）：次の出題者に聞く／次の出題者が伝える */
+function breakTalk(v: M02View, ui: MatchUi): Child[] {
+  const me = v.self as CharId;
+  const next = v.nextSetter;
+  if (!next) return [];
+  const cards = v.nextCands;
+  const n = 3;
+  const no = (i: number) => t('m02.candNo', { n: i + 1 });
+  const label = (i: number) => (cards ? `${no(i)}「${t(`m02.mix.${cards[i].mix}`)}」` : no(i));
+  const now = v.words.filter((x) => x.round === v.round + 1);
+  const sent = (to: CharId, kind: 'ask' | 'tell') => now.some((x) => x.from === me && x.to === to && x.kind === kind);
+  const talk = async (p: CharId) => {
+    const iAmNext = next === me;
+    const pick = await choose<'ask' | 'tell' | null>(t('p05.talk.title', { name: ui.name(p) }), t('m02.talk.text'), [
+      iAmNext
+        ? { label: `${t('tc.head.tell')}：${t('m02.card.tell')}`, value: 'tell' as const, hint: t('m02.hint.tell'), disabled: sent(p, 'tell') }
+        : { label: `${t('tc.head.ask')}：${t('m02.card.ask')}`, value: 'ask' as const, hint: t('m02.hint.ask'), disabled: sent(p, 'ask') },
+      { label: t('common.cancel'), value: null },
+    ], { cancel: null, pauses: false });
+    if (pick === 'ask') ui.submit({ t: 'ask', to: p } satisfies M02Move);
+    if (pick === 'tell') {
+      const r = await composeCard<string>({ title: t('m02.card.tell'), name: ui.name, send: t('tc.sendTell'), whereLabel: t('m02.whichCand'),
+        where: Array.from({ length: n }, (_, i) => ({ value: String(i), label: label(i), cls: 'tc-zone' })),
+        sentence: (_w, i) => t('m02.s.tell', { c: i != null ? no(Number(i)) : t('m02.blank') }), note: () => t('m02.note.tell') });
+      if (r?.where != null) ui.submit({ t: 'tell', to: p, card: Number(r.where) } satisfies M02Move);
+    }
+  };
+  const lines: Child[] = [];
+  for (const x of now) {
+    if (x.from === me) {
+      const what = x.kind === 'ask' ? t('m02.card.ask') : t('m02.s.tell', { c: no(x.card ?? 0) });
+      const ans = x.reply === null ? t('p05.line.wait') : x.kind === 'ask' ? (typeof x.card === 'number' ? t('m02.line.ans', { c: no(x.card) }) : t('p05.line.ansNone')) : t(x.reply === 'yes' ? 'p05.line.tellYes' : 'p05.line.tellNo');
+      lines.push(h('div', { class: 'p07-said' }, h('span', { class: 'dim' }, t('tc.q', { s: what })), face(x.to), h('span', null, ans)));
+    } else if (x.kind === 'tell' && typeof x.card === 'number') {
+      lines.push(h('div', { class: 'p07-said' }, face(x.from), h('span', null, h('b', null, ui.name(x.from)), ' ', t('tc.q', { s: t('m02.s.tell', { c: no(x.card) }) }))));
+    } else if (x.kind === 'ask' && x.reply !== null) {
+      lines.push(h('div', { class: 'p07-said' }, face(x.from), h('span', null, h('b', null, ui.name(x.from)), ' ', t('tc.q', { s: t('m02.card.ask') }), h('span', { class: 'dim' }, ` ${typeof x.card === 'number' ? t('m02.line.youSaid', { c: no(x.card) }) : t('m02.line.youNone')}`))));
+    }
+  }
+  const inbox = v.inbox.filter((x) => x.kind === 'ask').map((x) => h('div', { class: 'p07-in' }, face(x.from), h('span', { class: 'grow' }, h('b', null, ui.name(x.from)), ' ', t('tc.q', { s: t('m02.card.ask') })),
+    h('span', { class: 'p05-anscards' }, Array.from({ length: n }, (_, i) => button(no(i), () => ui.submit({ t: 'answer', id: x.id, card: i } satisfies M02Move), { small: true }))),
+    button(t('p05.talk.sayNone'), () => ui.submit({ t: 'answer', id: x.id, card: null } satisfies M02Move), { small: true, kind: 'ghost' })));
+  const targets = next === me ? v.players.filter((p) => p !== me) : [next];
+  return [
+    inbox.length ? h('div', { class: 'p07-inbox' }, inbox) : null,
+    !v.ready[me] ? h('div', { class: 'row mq-talk', style: 'gap:8px;justify-content:center;flex-wrap:wrap;align-items:center' }, h('span', { class: 'small dim' }, t(next === me ? 'm02.talk.leadSetter' : 'm02.talk.lead', { name: ui.name(next) })),
+      targets.map((p) => button(v.players.length > 7 ? [face(p)] : [face(p), ui.name(p)], () => void talk(p), { small: true, title: ui.name(p) }))) : null,
+    lines.length ? h('div', { class: 'p07-saids' }, lines) : null,
+  ];
+}
 
 interface Local { quiz?: MemQuiz; pick?: number; tell?: Record<string, number> }
 
@@ -27,11 +104,14 @@ export function renderM02(v: M02View, ui: MatchUi): { main: Child; side: Child }
   const L = ui.local as Local;
   const spectator = v.self === 'spectator';
   const side = [h('div', { class: 'box scroll grow' }, h('h4', null, t('p01.rank')), memTable(v.players, v.totals, v.last?.results ?? null, QUESTIONS, v.self, ui, { setter: v.phase === 'done' ? undefined : v.setter }))];
+  if (!spectator && v.phase === 'break' && !v.ready[me] && npcTalk(ui)) queueMicrotask(() => ui.rerender());
   const setterLine = h('div', { class: 'm02-setter' }, face(v.setter), h('span', null, t(v.setter === me ? 'm02.setterMe' : 'm02.setter', { name: ui.name(v.setter) })));
 
   if (v.phase === 'pick' && me === v.setter) {
     const pick = L.pick ?? -1;
     const tell = (L.tell ??= {});
+    // 休憩で言った候補（聞かれて答えた・伝えて信じてもらった）
+    const said = v.words.filter((x) => x.round === v.round && typeof x.card === 'number' && (x.kind === 'ask' || x.reply === 'yes'));
     const cycle = (p: CharId) => {
       tell[p] = ((tell[p] ?? 0) + 1) % 3;
       ui.rerender();
@@ -39,6 +119,7 @@ export function renderM02(v: M02View, ui: MatchUi): { main: Child; side: Child }
     const main = h('div', { class: 'm02-pick' },
       h('div', { class: 'm01-big' }, t('m02.pickTitle')),
       h('div', { class: 'm02-cands' }, v.cands.map((c, i) => candCard(c, i, { cls: pick === i ? 'sel' : '', onclick: () => { L.pick = i; ui.rerender(); } }))),
+      said.length ? h('div', { class: 'small gold' }, t('m02.saidBefore', { list: said.map((x) => `${ui.name(x.kind === 'ask' ? x.from : x.to)}：${t('m02.candNo', { n: (x.card as number) + 1 })}`).join(t('eng.listSep')) })) : null,
       h('div', { class: 'm02-tell' }, h('div', { class: 'small dim' }, t('m02.tellNote')),
         h('div', { class: 'm02-tellrow' }, v.players.filter((p) => p !== me).map((p) => {
           const st = tell[p] ?? 0;
@@ -91,7 +172,7 @@ export function renderM02(v: M02View, ui: MatchUi): { main: Child; side: Child }
       mine ? h('b', { class: 'gold' }, t('m02.myPts', { c: mine.correct, max: QUESTIONS, p: mine.points })) : null) : null,
     last ? reviewEl(last.set, mine, 84) : null,
     v.phase === 'break' && v.nextCands ? h('div', { class: 'm02-next' }, h('div', { class: 'small gold' }, t('m02.nextMine')), h('div', { class: 'm02-cands small' }, v.nextCands.map((c, i) => candCard(c, i)))) : null,
-    v.phase === 'break' && !spectator ? talkRow(v.players, me, ui) : null,
+    v.phase === 'break' && !spectator ? breakTalk(v, ui) : null,
     v.phase === 'break' && !spectator && !v.ready[me] ? button(t('p01.next', { n: v.round + 2 }), () => ui.submit({ t: 'ready' } satisfies M02Move), { kind: 'primary', autofocus: true }) : null);
   return { main, side };
 }

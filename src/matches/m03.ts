@@ -5,9 +5,17 @@
  * 1 問 20 点。組の 2 人がどちらも 3 問以上を完成させると、2 人に +15。順位は個人の合計点で決まる。
  * ラウンド前の 20 秒：組の相手の問題について、自分にだけ見えている手掛かり（ある経路が通るマス 1 つ）を教えるかどうかを決める。
  * 2 ピースで、1 本の経路の出だし 2 辺を 1 回だけ見られる。
+ *
+ * 準備の会話（全競技共通の札、2 枚。監獄版 Q03 の設計）：組の相手に
+ * - 頼む「手掛かりを教えて」：乗った相手は、教えると約束したことになる。
+ * - 組む「お互い教え合おう」：乗れば、2 人とも教える約束。
+ * 守るかどうかは本人次第。解く段階に入る時、約束した人が本当に教えたかで答え合わせし、相手からの信頼に返す。
  */
 import type { CharId } from '../data/characters';
 import type { Rng } from '../core/rng';
+import type { GameState } from '../core/types';
+import { mannerDelta, noteManner, noteTj, settleTalkJudge, type Manner, type TjHolder } from '../core/talkjudge';
+import { wordWeight } from './talkcore';
 import { generateLink, linkComplete, linked, solveLink, type LinkPuzzle, type LinkSol } from './link';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
 
@@ -34,6 +42,11 @@ export interface Aid { round: number; puzzle: number; color: number; cells: numb
 
 export type M03Move =
   | { t: 'ready'; share: boolean }
+  /** 準備：組の相手に「手掛かりを教えて」 */
+  | { t: 'ask'; to: CharId; manner?: Manner }
+  /** 準備：組の相手に「お互い教え合おう」 */
+  | { t: 'pact'; to: CharId; will?: boolean; manner?: Manner }
+  | { t: 'reply'; id: number; yes: boolean; will?: boolean }
   | { t: 'aid'; puzzle: number }
   | { t: 'solve'; sols: LinkSol[]; ms: number[] };
 
@@ -51,7 +64,25 @@ export interface M03Result {
   got: boolean;
 }
 
-export interface M03State {
+/** 準備で交わした、手掛かりの約束 */
+export interface M03Word {
+  id: number;
+  round: number;
+  kind: 'ask' | 'pact';
+  from: CharId;
+  to: CharId;
+  reply: 'yes' | 'no' | null;
+  /** 約束した人の本心（教えるつもりか） */
+  will?: Partial<Record<CharId, boolean>>;
+  manner?: Manner;
+  /** 答え合わせ：約束した人が本当に教えたか */
+  kept?: Partial<Record<CharId, boolean>>;
+}
+
+/** その約束で、教えると言った人 */
+export const promisersOf = (x: M03Word): CharId[] => (x.reply !== 'yes' ? [] : x.kind === 'ask' ? [x.to] : [x.from, x.to]);
+
+export interface M03State extends TjHolder {
   players: CharId[];
   round: number;
   rounds: number;
@@ -66,6 +97,9 @@ export interface M03State {
   aid: Record<string, Aid | undefined>;
   current: Record<string, { sols: LinkSol[]; ms: number[] } | undefined>;
   results: Record<string, M03Result[]>;
+  words?: M03Word[];
+  acted?: Record<string, boolean>;
+  nextId?: number;
 }
 
 export interface M03View {
@@ -95,6 +129,11 @@ export interface M03View {
   nextPartner: CharId | null;
   /** 相手の今のラウンドの進み具合（人が見る画面だけ。CPU には渡さない） */
   mate: { times: number[] } | null;
+  /** 自分が関わる、準備の話（他人の本心は除く） */
+  words: M03Word[];
+  /** 返事を待っている、自分あての話 */
+  inbox: M03Word[];
+  acted: boolean;
 }
 
 /** 総当たりの組み合わせ（円卓法）。先頭から rounds 回ぶんを使う。同じ相手とは 2 度組まない */
@@ -132,6 +171,29 @@ function clueFor(s: M03State, r: number, p: CharId): Clue {
   let color = 0;
   sol.forEach((path, i) => { if (path.length > sol[color].length) color = i; });
   return { puzzle, color, cell: sol[color][Math.floor(sol[color].length / 2)] };
+}
+
+/** 返事を待っている、p あての話 */
+function inboxOf(s: M03State, p: CharId): M03Word[] {
+  if (s.phase !== 'prep') return [];
+  return (s.words ?? []).filter((x) => x.to === p && x.reply === null && x.round === s.round);
+}
+
+/** 全員が準備完了で、返事待ちの話も無ければ解く段階へ。約束した人が本当に教えたかを答え合わせする */
+function startSolve(s: M03State): void {
+  if (s.phase !== 'prep' || !s.players.every((x) => s.ready[x] && !inboxOf(s, x).length)) return;
+  for (const x of s.words ?? []) {
+    if (x.round !== s.round || x.kept) continue;
+    const ps = promisersOf(x);
+    if (!ps.length) continue;
+    x.kept = {};
+    for (const m of ps) {
+      x.kept[m] = !!s.share[m];
+      noteTj(s, { kind: x.kept[m] ? 'kept' : 'broke', a: m, b: m === x.from ? x.to : x.from });
+    }
+  }
+  s.acted = {};
+  s.phase = 'solve';
 }
 
 const total = (r: M03Result[]) => r.reduce((n, x) => n + x.points + x.bonus, 0);
@@ -172,15 +234,52 @@ function resolve(s: M03State): void {
  * CPU：端点の位置だけを見て経路を探す。所要時間は、読む時間、線を引く時間、探索の量から決めた仮の時間（計算にかかった時間ではない）。
  * 手掛かりを教えるかどうかは、組の相手との関係と性格で決める。
  */
-function m03Ai(v: M03View, ctx: AiCtx): M03Move {
-  if (v.phase === 'prep') {
-    if (!v.partner) return { t: 'ready', share: false };
-    const r = ctx.relation(v.partner);
-    let pr = 0.4 + (r.trust - 40) / 90 + (ctx.personality.loyalty - 50) / 180 + (ctx.allies.includes(v.partner) ? 0.35 : 0) - r.hostility / 80;
-    // 2 人とも 3 問以上で加点なので、教える方が自分の得にもなる
-    pr += 0.15;
-    return { t: 'ready', share: ctx.rng.chance(Math.max(0.05, Math.min(0.97, pr))) };
+/** 教える気持ち（関係と性格）。2 人とも 3 問以上で加点なので、教える方が自分の得にもなる */
+function sharePr(ctx: AiCtx, partner: CharId): number {
+  const r = ctx.relation(partner);
+  return 0.4 + (r.trust - 40) / 90 + (ctx.personality.loyalty - 50) / 180 + (ctx.allies.includes(partner) ? 0.35 : 0) - r.hostility / 80 + 0.15;
+}
+
+/** 約束を守るつもりか：道徳と忠誠の高い人ほど守る */
+function willKeep(ctx: AiCtx, partner: CharId): boolean {
+  if (ctx.allies.includes(partner)) return true;
+  const P = ctx.personality as AiCtx['personality'] & { scheming?: number };
+  return ctx.rng.chance(Math.max(0.1, Math.min(0.97, 0.6 + wordWeight(0.45, P) - (P.scheming ?? 40) / 400)));
+}
+
+/** 準備の NPC：あての話に答える → 自分から 1 回だけ札を出す → 教えるかを決めて準備完了 */
+function prepAi(v: M03View, ctx: AiCtx): M03Move {
+  const partner = v.partner;
+  if (!partner) return { t: 'ready', share: false };
+  const me = ctx.self;
+  const P = ctx.personality as AiCtx['personality'] & { initiative?: number };
+  const pr = sharePr(ctx, partner);
+  const inb = v.inbox[0];
+  if (inb) {
+    // 組む（お互い）は、自分も教わるので乗りやすい
+    const sc = pr - 0.45 + (inb.kind === 'pact' ? 0.2 : 0) + mannerDelta(ctx, inb.manner, inb.from) + ctx.rng.gauss(0, 0.3);
+    if (sc <= 0) return { t: 'reply', id: inb.id, yes: false };
+    return { t: 'reply', id: inb.id, yes: true, will: willKeep(ctx, inb.from) };
   }
+  // 2 人の約束がもう決まっていれば、札は出さない
+  const settled = v.words.some((x) => x.round === v.round && x.kind === 'pact' && x.reply === 'yes');
+  if (!v.acted && !settled) {
+    const r = ctx.relation(partner);
+    if (ctx.rng.chance(0.15 + (P.initiative ?? 50) / 300 + (r.trust - 50) / 200)) {
+      return ctx.rng.chance(0.55) ? { t: 'pact', to: partner, will: willKeep(ctx, partner) } : { t: 'ask', to: partner };
+    }
+  }
+  // 約束があれば本心どおり。相手が教えると約束してくれていれば、こちらも教えたくなる
+  const mine = v.words.filter((x) => x.round === v.round && promisersOf(x).includes(me));
+  if (mine.length) return { t: 'ready', share: mine.every((x) => x.will?.[me] !== false) };
+  const theirs = v.words.some((x) => x.round === v.round && promisersOf(x).includes(partner));
+  // 頼まれて断った相手には、教えにくい
+  const refused = v.words.some((x) => x.round === v.round && x.to === me && x.reply === 'no');
+  return { t: 'ready', share: ctx.rng.chance(Math.max(0.05, Math.min(0.97, (pr + (theirs ? 0.2 : 0)) * (refused ? 0.5 : 1)))) };
+}
+
+function m03Ai(v: M03View, ctx: AiCtx): M03Move {
+  if (v.phase === 'prep') return prepAi(v, ctx);
   if (v.phase !== 'solve') return { t: 'ready', share: false };
   const logic = skill(ctx.stats.logic);
   const obs = skill(ctx.stats.observation);
@@ -227,7 +326,7 @@ export const M03: MatchEngine<M03State, M03Move, M03View> = {
     '同じ記号の端点 2 つを、縦と横につながる 1 本の経路で結びます。経路どうしは交差できず、同じマスも通れません。他の記号の端点も通れません。',
     'すべての記号を結ぶと、その問題は完成です。全マスを埋める必要はありません。結び方が何通りかある時は、どれでも正解です。',
     '1 問完成で 20 点。組の 2 人がどちらも 3 問以上を完成させると、2 人に +15 点。順位は個人の合計点で決まります。',
-    'ラウンド前の 20 秒：組の相手の 4 問目について、「ある経路が通るマス 1 つ」があなたにだけ見えています。教えるかどうかを決めます。教わった手掛かりは、解く時に盤面へ表示されます。',
+    'ラウンド前の 20 秒：組の相手の 4 問目について、「ある経路が通るマス 1 つ」があなたにだけ見えています。教えるかどうかを決めます。教わった手掛かりは、解く時に盤面へ表示されます。この間、組の相手に札で「手掛かりを教えて」と頼むか、「お互い教え合おう」と持ちかけられます。守るかどうかは本人次第で、解く時に分かります。',
     '解いている間は、自分の盤面だけが見えます。会話はできません。',
     `ピースを ${AID_COST} 個支払うと、いま開いている問題の 1 本の経路の、出だし 2 辺が表示されます（この競技で 1 回だけ。条件は全員同じです）。`,
     '合計点が同じ時は、完成した問題の数、完成にかかった時間の順で決めます。それでも同じなら共通決定戦です。',
@@ -260,7 +359,7 @@ export const M03: MatchEngine<M03State, M03Move, M03View> = {
   },
   pending(s) {
     if (s.phase === 'done') return [];
-    if (s.phase === 'prep') return s.players.filter((p) => !s.ready[p]);
+    if (s.phase === 'prep') { const inb = s.players.filter((p) => inboxOf(s, p).length); return inb.length ? inb : s.players.filter((p) => !s.ready[p]); }
     return s.players.filter((p) => !s.current[p]);
   },
   stage(s) {
@@ -271,7 +370,16 @@ export const M03: MatchEngine<M03State, M03Move, M03View> = {
   },
   validate(s, p, m) {
     if (!m || s.phase === 'done' || !s.players.includes(p)) return false;
-    if (s.phase === 'prep') return m.t === 'ready' && !s.ready[p] && typeof m.share === 'boolean';
+    if (s.phase === 'prep') {
+      if (m.t === 'ready') return !s.ready[p] && typeof m.share === 'boolean';
+      if (m.t === 'reply') return inboxOf(s, p).some((x) => x.id === m.id);
+      if (m.t !== 'ask' && m.t !== 'pact') return false;
+      // 札は組の相手にだけ。同じ札は 1 ラウンドに 1 回、約束は組で 1 つ
+      if (s.ready[p] || m.to !== partnerOf(s, s.round, p) || (m.to === 'hero' && s.ready.hero)) return false;
+      const words = (s.words ?? []).filter((x) => x.round === s.round && (x.from === p || x.to === p));
+      if (words.some((x) => x.from === p && x.kind === m.t)) return false;
+      return m.t === 'ask' || !words.some((x) => x.kind === 'pact');
+    }
     if (s.current[p]) return false;
     if (m.t === 'aid') return !s.aid[p] && Number.isInteger(m.puzzle) && m.puzzle >= 0 && m.puzzle < PUZZLES;
     if (m.t !== 'solve' || !Array.isArray(m.sols) || !Array.isArray(m.ms) || m.sols.length !== PUZZLES || m.ms.length !== PUZZLES) return false;
@@ -283,10 +391,28 @@ export const M03: MatchEngine<M03State, M03Move, M03View> = {
   },
   submit(s, p, m) {
     if (!this.validate(s, p, m)) throw new Error(`m03: illegal move ${JSON.stringify(m).slice(0, 80)}`);
+    if (m.t === 'ask' || m.t === 'pact') {
+      const x: M03Word = { id: (s.nextId = (s.nextId ?? 1) + 1) - 1, round: s.round, kind: m.t, from: p, to: m.to, reply: null };
+      if (m.t === 'pact') x.will = { [p]: m.will ?? true };
+      if (m.manner && m.manner !== 'equal') x.manner = m.manner;
+      (s.words ??= []).push(x);
+      (s.acted ??= {})[p] = true;
+      return;
+    }
+    if (m.t === 'reply') {
+      const x = (s.words ?? []).find((y) => y.id === m.id)!;
+      x.reply = m.yes ? 'yes' : 'no';
+      if (m.yes) (x.will ??= {})[p] = m.will ?? true;
+      noteManner(s, x.manner, x.from, p, m.yes);
+      startSolve(s);
+      return;
+    }
     if (m.t === 'ready') {
       s.ready[p] = true;
       s.share[p] = m.share && !!partnerOf(s, s.round, p);
-      if (s.players.every((x) => s.ready[x])) s.phase = 'solve';
+      // 準備完了の主人公あての、返事の無い話は断ったことになる
+      if (p === 'hero') for (const x of inboxOf(s, p)) x.reply = 'no';
+      startSolve(s);
       return;
     }
     if (m.t === 'aid') {
@@ -329,9 +455,13 @@ export const M03: MatchEngine<M03State, M03Move, M03View> = {
       totals: Object.fromEntries(s.players.map((x) => [x, total(s.results[x])])),
       nextPartner: me && s.phase === 'prep' ? partner : null,
       mate: human && partner && mateCur ? { times: gradeRound(s.puzzles[partner][r], mateCur).times } : null,
+      words: me ? (s.words ?? []).filter((x) => x.from === me || x.to === me).map((x) => ({ ...x, will: x.will && x.will[me] !== undefined ? { [me]: x.will[me] } : undefined })) : [],
+      inbox: me ? inboxOf(s, me).map((x) => ({ ...x, will: undefined })) : [],
+      acted: !!me && !!s.acted?.[me],
     };
   },
   ai: m03Ai,
+  settle(game: GameState, s: M03State) { settleTalkJudge(game, s); },
   done(s) {
     return s.phase === 'done';
   },
