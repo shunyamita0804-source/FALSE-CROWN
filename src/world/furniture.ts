@@ -108,7 +108,8 @@ export interface RoomFurniture {
   /** 受付の位置（足元）・向き・退出の道（受付室） */
   service?: { at: [number, number]; facing: Facing; exitVia: number[][]; joinRoute: number[][]; leaveQueueVia: [number, number]; exitCorridor: number[][] };
   /** 動かない係員（受付室の受付係。絵は既存の人物の待機の絵を流用） */
-  staff?: { id: string; img: string; feet: [number, number]; depth: number; facing: Facing }[];
+  /** 動かない係員。pose 'sit' は着席の絵で、feet を腰の位置として座らせる（監獄棟の詰所の看守、2026-12-02） */
+  staff?: { id: string; img: string; feet: [number, number]; depth: number; facing: Facing; pose?: 'sit' }[];
   /** 営業状態の表示面（受付室） */
   status?: { x: number; y: number; width: number; height: number };
 }

@@ -490,10 +490,11 @@ export class FieldScene extends Phaser.Scene {
     // 受付係など、動かない係員（受付台の rear と foreground の間＝depth に立つ。待機の絵の正面 1 コマ。絵は加工しない）
     for (const st of f.staff ?? []) {
       const folder = st.img.split('/')[1];
-      const key = `stand:${folder}`;
+      const sit = st.pose === 'sit';
+      const key = `${sit ? 'sit' : 'stand'}:${folder}`;
       if (!this.textures.exists(key)) continue;
       const img = this.add.image(st.feet[0], st.feet[1], key, DIR_ROW[SEAT_DIR[st.facing] ?? 'down'])
-        .setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H).setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE).setDepth(st.depth);
+        .setOrigin(sit ? 0.5 : CHAR_FOOT.x / CHAR_W, (sit ? SIT_HIP_Y : CHAR_FOOT.y) / CHAR_H).setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE).setDepth(st.depth);
       this.roomObjects.push(img);
     }
     // ゲームホールの鉄格子の門：左右 2 枚の扉だけを描く（状態別の全体の絵とは同時に描かない。固定の枠は背景に描かれている）

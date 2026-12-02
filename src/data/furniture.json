@@ -12992,6 +12992,18 @@
       914
      ]
     }
+   ],
+   "staff": [
+    {
+     "id": "guard",
+     "img": "characters/guard/stand",
+     "feet": [
+      2330,
+      598
+     ],
+     "depth": 598,
+     "facing": "S"
+    }
    ]
   },
   "prison_shower": {

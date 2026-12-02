@@ -10,6 +10,8 @@ import { button, h } from './dom';
 import { setBedroomHero } from '../world/furniture';
 
 const cache = new Map<string, string>();
+/** イベント用の表情と夜の部屋着（届いた人だけ絵がある。無い人は portraitUrl が通常絵にする） */
+export const EVENT_EXPRESSIONS = ['cry', 'pale', 'laugh', 'blush', 'resolve', 'tired', 'night', 'night_smile'] as const;
 
 /** DAY1〜2 UI 納品（2026-11-30）の部品。public/assets/ui/v11/day12/<名前>.png。文字は入っていない（文言はゲーム側で重ねる） */
 export function day12Url(name: string): string | null {
@@ -234,8 +236,8 @@ function preloadExpressions(id: string): void {
     const img = new Image();
     img.src = portraitUrl(id, e);
   }
-  // 困りごとの表情は、その人に絵がある時だけ
-  for (const e of CONDITION_EXPRESSIONS) {
+  // 困りごとの表情・イベント用の表情・夜の部屋着は、その人に絵がある時だけ（イベント用は 2026-12-02 人物担当、主人公から届いた）
+  for (const e of [...CONDITION_EXPRESSIONS, ...EVENT_EXPRESSIONS]) {
     if (!assetUrl(`characters/${folder}/portrait_${e}`)) continue;
     const img = new Image();
     img.src = portraitUrl(id, e);
