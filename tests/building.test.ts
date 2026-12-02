@@ -138,7 +138,7 @@ describe('出入口の接近点と当たり判定', () => {
   });
 
   it('左右の壁の扉は、壁の中ではなく床の端に立つ（リビング・ゲームホール・会議室・廊下）', () => {
-    const want: [string, string, number][] = [['dining', 'from_hall', 2], ['dining', 'to_toilet', 62], ['dining', 'to_bath', 62], ['main_arena', 'to_meeting_a', 2], ['main_arena', 'to_meeting_b', 50], ['main_arena', 'to_meeting_c', 50],
+    const want: [string, string, number][] = [['dining', 'from_hall', 2], ['dining', 'to_toilet', 61], ['dining', 'to_bath', 61], ['main_arena', 'to_meeting_a', 2], ['main_arena', 'to_meeting_b', 50], ['main_arena', 'to_meeting_c', 50],
       ['meeting_a', 'to_hall', 18], ['meeting_b', 'to_hall', 1], ['meeting_c', 'to_hall', 1]];
     for (const [room, door, x] of want) {
       const d = ROOMS[room].doors.find((q) => q.id === door)!;

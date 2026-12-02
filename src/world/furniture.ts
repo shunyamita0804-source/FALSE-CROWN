@@ -129,6 +129,10 @@ export interface StudyShelfDef {
   closed: [number, number]; open: [number, number];
   closedColliders: number[][][]; floor: number[][]; opening: number[][];
   approach: [number, number]; threshold: [number, number]; ms: number;
+  /** 固定の枠を人物と並べて描く深さ（足元の y。通路に入った人は枠の奥）。無い時は背景の層 */
+  frameDepth?: number;
+  /** 開いた可動棚を隠す左の壁の前景（原点 (0,0)、幅 foreW、高さ h）。可動棚より後に描く */
+  fore?: string; foreW?: number;
 }
 
 export const FURNITURE = (table as unknown as { rooms: Record<string, RoomFurniture> }).rooms;
