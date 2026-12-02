@@ -98,6 +98,8 @@ type Voice = Record<'argue' | 'thanks' | 'agree' | 'laugh', string>;
 const DATA = data as unknown as { troubles: Partial<Record<NpcId, Trouble>>; pairs: PairScene[]; random: PairScene[]; voice: Partial<Record<NpcId, Voice>>; requests: Partial<Record<NpcId, { ask: string; thanks: string }>>; merge: Partial<Record<NpcId, { merge: string; late: string; visit: string }>> };
 /** 監獄棟へ移る人が品を頼む台詞と、届けた時のお礼（core/life.ts makeRequests） */
 export const requestLines = (npc: NpcId) => DATA.requests[npc];
+/** 人ごとの短い声（argue・thanks・agree・laugh。監獄棟の出来事 core/wing.ts でも使う） */
+export const voiceOf = (npc: NpcId, k: keyof Voice): string | undefined => DATA.voice[npc]?.[k];
 export const troubleOf = (npc: NpcId): Trouble | undefined => DATA.troubles[npc];
 export const PAIR_SCENES: readonly PairScene[] = DATA.pairs;
 export const RANDOM_SCENES: readonly PairScene[] = DATA.random;
