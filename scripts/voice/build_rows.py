@@ -5,7 +5,20 @@ names={k:v['ja']['name'] for k,v in json.load(open(R+'npc_names.json'))['charact
 POOL=['npc_02_kanzaki','npc_03_kurose','npc_04_mido','npc_05_shiraishi','npc_06_kiryu','npc_07_tachibana','npc_08_dojima','npc_09_asahina','npc_10_kujo','npc_11_kisaragi','npc_12_kuze','npc_15_helena']
 voice=json.load(open(R+'voice.json'))['characters']
 have={cid:set(c['text'] for g in ('clips','extra') for c in voice.get(cid,{}).get(g,{}).values()) for cid in POOL}
+# 名前（{who}）を抜くと文が崩れる台詞は、読み上げ文を決めておく（字幕には名前が出る）
+READING = {
+    '{who}さんですね。お名前くらいは、私でも存じています。': 'お名前くらいは、私でも存じています。',
+    'わ、{who}さんだ！ 本物……！': 'わ、本物……！',
+    'ほう、{who}か。顔が売れている人間は、それだけで資産だ。': 'ほう。顔が売れている人間は、それだけで資産だ。',
+    'うお、{who}じゃん。マジで本物？': 'うお、マジで本物？',
+    'えっ、{who}さん!? サイン……いや、今は我慢だ俺！': 'えっ!? サイン……いや、今は我慢だ俺！',
+    '{who}か。俺でも知っている顔だ。': '俺でも知っている顔だ。',
+    'えっ、{who}さん!? 本物だ……！': 'えっ!? 本物だ……！',
+    '{who}か。有名人まで呼ぶとは、大会も本気だね。': '有名人まで呼ぶとは、大会も本気だね。',
+    'ほう、{who}さんか。私でも知っているよ。': 'ほう。私でも知っているよ。',
+}
 def reading(t):
+    if t in READING: return READING[t]
     t=re.sub(r'\{(?:short|name):(\w+)\}', lambda m: names.get(m.group(1),''), t)
     t=re.sub(r'\{player\}(さん|くん|ちゃん)?[、。]?', '', t)
     t=t.replace('{who}さん','').replace('{who}','')

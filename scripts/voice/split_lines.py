@@ -11,17 +11,23 @@
 import csv, difflib, json, os, re, shutil, subprocess, sys, wave
 import numpy as np
 
-cid, src_audio, script_dir = sys.argv[1], sys.argv[2], sys.argv[3]
-model_dir = sys.argv[4] if len(sys.argv) > 4 else '/tmp/claude-0/asr/sherpa-onnx-zipformer-ja-reazonspeech-2024-08-01'
+PATCH = '--patch' in sys.argv  # 一部の行だけ録り直した音声（台本フォルダの 01_台本.csv のうち、--only の番号の行）
+argv = [a for a in sys.argv if not a.startswith('--')]
+ONLY = [int(x) for x in next((a.split('=')[1] for a in sys.argv if a.startswith('--only=')), '').split(',') if x]
+cid, src_audio, script_dir = argv[1], argv[2], argv[3]
+model_dir = argv[4] if len(argv) > 4 else '/tmp/claude-0/asr/sherpa-onnx-zipformer-ja-reazonspeech-2024-08-01'
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 TARGET, LO, HI = -19.0, 0.25, 4.5
 EXPR = ['normal', 'smile', 'anger', 'sad', 'surprise', 'think', 'wary', 'smirk']
 
 rows = list(csv.DictReader(open(os.path.join(script_dir, '01_台本.csv'), encoding='utf-8-sig')))
+NUMS = list(range(1, len(rows) + 1))
+if PATCH:
+    NUMS = ONLY; rows = [rows[n - 1] for n in ONLY]
 READ = '読み上げ文（ElevenLabs に貼る）'
 SUB = '画面の字幕（ゲームの文）'
 
-orig = os.path.join(root, 'resources', 'voice_original', f'{cid}_lines' + os.path.splitext(src_audio)[1])
+orig = os.path.join(root, 'resources', 'voice_original', f'{cid}_lines' + ('_patch' + '_'.join(map(str, ONLY)) if PATCH else '') + os.path.splitext(src_audio)[1])
 os.makedirs(os.path.dirname(orig), exist_ok=True)
 if os.path.abspath(src_audio) != os.path.abspath(orig): shutil.copy(src_audio, orig)
 wav = f'/tmp/claude-0/{cid}_16k.wav'
@@ -81,22 +87,25 @@ for j in range(L, 0, -1):
 span.reverse()
 
 out_dir = os.path.join(root, 'public', 'assets', 'audio', 'voice', cid, 'lines')
-shutil.rmtree(out_dir, ignore_errors=True); os.makedirs(out_dir)
+if not PATCH: shutil.rmtree(out_dir, ignore_errors=True)
+os.makedirs(out_dir, exist_ok=True)
 lufs = float(re.findall(r'I:\s+(-?[\d.]+) LUFS', subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', orig, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr)[-1])
 gain = round(max(LO, min(HI, 10 ** ((TARGET - lufs) / 20))), 3)
 vl_path = os.path.join(root, 'src', 'data', 'voice_lines.json'); VL = json.load(open(vl_path, encoding='utf-8'))
-ent = VL['characters'][cid] = {'dir': f'audio/voice/{cid}/lines', 'source': f'resources/voice_original/{os.path.basename(orig)}', 'lines': {}, 'expr': {}}
+ent = VL['characters'][cid] if PATCH else {'dir': f'audio/voice/{cid}/lines', 'source': f'resources/voice_original/{os.path.basename(orig)}', 'lines': {}, 'expr': {}}
+VL['characters'][cid] = ent
 voice_path = os.path.join(root, 'src', 'data', 'voice.json'); VJ = json.load(open(voice_path, encoding='utf-8'))
 check = []
 total = len(pcm) / SR
-for idx, (r, (k, i)) in enumerate(zip(rows, span), 1):
+for pos, (r, (k, i)) in enumerate(zip(rows, span)):
+    idx = NUMS[pos]
     s0 = segs[k][0]; e0 = segs[i - 1][1]
     prev_end = segs[k - 1][1] if k > 0 else 0
     next_start = segs[i][0] if i < S else total
     a = max(0, (prev_end + s0) / 2, s0 - 0.25); b = min(total, (e0 + next_start) / 2, e0 + 0.35)
     fn = f'{idx:03d}.mp3'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{a:.3f}', '-to', f'{b:.3f}', '-i', orig, '-ac', '1', '-b:a', '96k', os.path.join(out_dir, fn)], check=True)
-    heard = ''.join(texts[k:i]); sc = sim(norm(heard), lines[idx - 1])
+    heard = ''.join(texts[k:i]); sc = sim(norm(heard), lines[pos])
     check.append({'n': idx, 'ID': r['ID'], 'start': round(a, 2), 'end': round(b, 2), 'sim': round(sc, 2), 'script': r[READ], 'heard': heard})
     g = r['ID'][0]
     if g == 'C':
@@ -111,10 +120,11 @@ for idx, (r, (k, i)) in enumerate(zip(rows, span), 1):
                 c[grp][key]['text'] = r[SUB]; c[grp][key]['gain'] = gain
     else:
         ent['lines'][r[SUB]] = {'file': fn, 'gain': gain}
+        if r[SUB] in ent.get('missing', []): ent['missing'].remove(r[SUB])
 json.dump(VL, open(vl_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 json.dump(VJ, open(voice_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
 os.makedirs(os.path.join(root, 'docs', 'voice'), exist_ok=True)
-with open(os.path.join(root, 'docs', 'voice', f'{cid}_lines_check.csv'), 'w', encoding='utf-8', newline='') as f:
+with open(os.path.join(root, 'docs', 'voice', f'{cid}_lines_check' + ('_patch' if PATCH else '') + '.csv'), 'w', encoding='utf-8', newline='') as f:
     w = csv.DictWriter(f, fieldnames=list(check[0].keys())); w.writeheader(); w.writerows(check)
 low = [c for c in check if c['sim'] < 0.6]
 print(f'{cid}: {len(check)} 本（区間 {S}）、一致度の平均 {np.mean([c["sim"] for c in check]):.2f}、0.6 未満 {len(low)} 本、gain {gain}（{lufs:.1f} LUFS）')
