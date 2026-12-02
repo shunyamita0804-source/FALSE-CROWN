@@ -1,5 +1,5 @@
 // 監獄棟（共同牢）v7（2026-12-01、4 房に縮めた版）の画面確認。iPhone 横画面相当（Playwright）。実機 iPhone ではない。
-// - ゲームホールの監獄棟の扉から入る → 背景は v7 の 1 枚。人物の大きさ（0.65 倍）
+// - ゲームホールの監獄棟の扉から入る → 背景は v8（1201b）の 1 枚。人物の大きさ（0.65 倍）
 // - 4 房すべて：扉の外から歩いて入り、寝台に座り、立って外へ出る（画面は切り替わらない）。座った人の描き順
 // - 格子の扉：消灯で持ち主のいる房が閉まる。途中の角度の絵を順に送り、閉じた絵で止まる。閉じている間は入れない。起床で開く
 // - 食卓の奥・手前、会話のベンチ、運動と読書の一角の腰かけに座る。看守の詰所の机の奥へは入れない。下の出入口：ゲームホール・監獄マッチ会場へ出て戻る。トイレ・シャワーの前室へ出て戻る
@@ -45,7 +45,7 @@ const R = 'prison_cells';
     return { keys: imgs.map((o) => o.texture.key), props: f.props.length, cells: f.cells, seats: f.seats.map((q) => ({ id: q.id, cell: q.cell, a: q.a, hip: q.hip, prop: q.prop })), doors: f.props.filter((p) => p.door).map((p) => ({ id: p.id, cell: p.door.cell, frames: p.door.frames, depth: p.depth })), cam: { w: F.cameras.main.worldView.width, h: F.cameras.main.worldView.height } };
   }, [R]);
   const bg = info.keys.filter((k) => k.includes('maps/'));
-  check('背景は v7 の 1 枚だけ', bg.length === 1 && bg[0] === 'asset:maps/b1/prison_v7', JSON.stringify(bg));
+  check('背景は v8（1201b）の 1 枚だけ', bg.length === 1 && bg[0] === 'asset:maps/b1/prison_v8', JSON.stringify(bg));
   check('旧の房の家具（props/redesign/prison_*）を描かない', !info.keys.some((k) => k.includes('props/redesign/prison')), '');
   check('部品を描く（v6 の房・格子・柱・扉・食卓と、v7 の詰所・運動と読書の一角。影・光）', info.keys.filter((k) => k.includes('props/prison/')).length >= info.props - 2, `${info.keys.filter((k) => k.includes('props/prison/')).length} / ${info.props}`);
   check('カメラは全体を縮めない（見えている範囲の高さ 720 前後）', info.cam.h >= 700 && info.cam.h <= 740, JSON.stringify(info.cam));
@@ -99,12 +99,12 @@ const R = 'prison_cells';
   await shot('20_cell04_open_inside');
   const doorKey = () => page.evaluate(([R, id]) => { const F = window.__fc.G.field; const d = F.cellDoors.find((x) => x.prop.id === id); return d ? { key: d.img.texture.key, idx: d.idx, shadow: d.shadow?.texture.key } : null; }, [R, d4.id]);
   const k0 = await doorKey();
-  check('cell_04：昼は開いた絵（90 度）', k0 && k0.idx === 6 && k0.key === `asset:${d4.frames[6]}`, JSON.stringify(k0));
+  check('cell_04：昼は開いた絵（左へ滑った引き戸）', k0 && k0.idx === 6 && k0.key === `asset:${d4.frames[6]}`, JSON.stringify(k0));
   await page.evaluate(() => { const s = window.__fc.G.state; s.phase = 'curfew'; });
   const seen = new Set();
   for (let i = 0; i < 20; i++) { const k = await doorKey(); seen.add(k.idx); if (i === 3) await shot('21_cell04_closing'); await page.waitForTimeout(60); }
   const k1 = await doorKey();
-  check('cell_04：消灯で閉まる。途中の角度の絵を順に送り、閉じた絵（0 度）で止まる', k1.idx === 0 && k1.key === `asset:${d4.frames[0]}` && [...seen].filter((x) => x > 0 && x < 6).length >= 3, JSON.stringify([...seen]) + JSON.stringify(k1));
+  check('cell_04：消灯で閉まる。途中の位置の絵を順に送り、閉じた絵で止まる', k1.idx === 0 && k1.key === `asset:${d4.frames[0]}` && [...seen].filter((x) => x > 0 && x < 6).length >= 3, JSON.stringify([...seen]) + JSON.stringify(k1));
   await shot('22_cell04_closed_inside');
   const blocked = await page.evaluate(([R, c]) => { const { G } = window.__fc; const s = G.state; const a = s.actors.hero; const x = Math.floor(c.outside[0] / 64); const y = Math.floor(c.outside[1] / 64) + 1;
     window.__fc.sim.setPathTo(s, a, x, y); return (a.path || []).length; }, [R, c4]);

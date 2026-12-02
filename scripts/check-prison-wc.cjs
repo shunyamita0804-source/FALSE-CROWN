@@ -133,7 +133,7 @@ const { newPhoneContext } = require('./iphone.cjs');
       const hs = await heroView();
       check(`${name}・${label}：人物は 0.65 倍、共用部の層（300 台）`, Math.abs(hs.h - 166.4) < 0.5 && hs.depth > 300 && hs.depth < 301, JSON.stringify(hs));
       await shot(`${tg}_10_enter`);
-      const m3 = kind === 'toilet' ? { 出口: [640, 660], 個室1の扉: [467, 170], 個室2の扉: [817, 170], 表示1: [346, 151], 表示2: [696, 151], 洗面台1: [1140, 300], 洗面台2: [1176, 470] } : { 出口: [640, 660], 個室1の扉: [458, 170], 個室2の扉: [823, 170], 表示1: [341, 151], 表示2: [706, 151], タオル棚: [1160, 250], 返却かご: [1160, 440] };
+      const m3 = kind === 'toilet' ? { 出口: [640, 660], 個室1の扉: [467, 170], 個室2の扉: [817, 170], 表示1: [346, 151], 表示2: [696, 151], 洗面台1: [1085, 250], 洗面台2: [1190, 250] } : { 出口: [640, 660], 個室1の扉: [458, 170], 個室2の扉: [823, 170], 表示1: [341, 151], 表示2: [706, 151], タオル棚: [1160, 250], 返却かご: [1160, 440] };
       const cov3 = await covered(await toScreen(Object.values(m3)));
       Object.keys(m3).forEach((k, i) => check(`${name}・${label}：${k}が操作の部品に隠れない`, !cov3[i].inStick && (!cov3[i].ui || cov3[i].ui === 'stick'), JSON.stringify(cov3[i])));
 
@@ -208,14 +208,15 @@ const { newPhoneContext } = require('./iphone.cjs');
 
       // 使った後の設備（トイレ：洗面台 2 台、シャワー：返却かご）
       if (kind === 'toilet') {
-        for (const [y, sy] of [[5, 396], [7, 568]]) {
-          p = await walkTo(16, y);
-          const t = await inspectHere('right');
-          check(`${name}・${label}：洗面台（縦 ${y}）の前で調べると「手を洗った。」`, p && p.x === 16 && p.y === y && t && /basin_\d$/.test(t.id) && (await page.locator('body').innerText()).includes('手を洗った。'), JSON.stringify(p) + JSON.stringify(t));
-          if (y === 7) await shot(`${tg}_16_basin`);
+        // 監獄 1201b：洗面台は奥の壁の右寄りに 2 台（横 16・18、縦 4 で上を向く）
+        for (const [x, sy] of [[16, 290], [18, 290]]) {
+          p = await walkTo(x, 4);
+          const t = await inspectHere('up');
+          check(`${name}・${label}：洗面台（横 ${x}）の前で調べると「手を洗った。」`, p && p.x === x && p.y === 4 && t && /basin_\d$/.test(t.id) && (await page.locator('body').innerText()).includes('手を洗った。'), JSON.stringify(p) + JSON.stringify(t));
+          if (x === 18) await shot(`${tg}_16_basin`);
           await closeText();
           const d = (await heroView()).depth;
-          check(`${name}・${label}：洗面台の前の人は洗面台（sort_y ${sy}）より奥（洗面台が体の端に重なる。納品の sort_y のとおり）`, d > 300 && d < 300 + sy / 1000, String(d));
+          check(`${name}・${label}：洗面台の前の人は洗面台（下の端 ${sy}）より手前`, d > 300 + sy / 1000 && d < 500, String(d));
         }
       } else {
         p = await walkTo(17, 8);

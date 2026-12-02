@@ -10851,7 +10851,7 @@
    ]
   },
   "prison_cells": {
-   "bg": "maps/b1/prison_v7",
+   "bg": "maps/b1/prison_v8",
    "px": [
     2720,
     1280
@@ -10861,7 +10861,7 @@
      "id": "light_01",
      "img": "props/prison/lamp_light",
      "x": 510,
-     "y": 110,
+     "y": 75,
      "w": 220,
      "h": 200,
      "depth": 0.2
@@ -10870,7 +10870,7 @@
      "id": "light_02",
      "img": "props/prison/lamp_light",
      "x": 880,
-     "y": 110,
+     "y": 75,
      "w": 220,
      "h": 200,
      "depth": 0.2
@@ -10879,7 +10879,7 @@
      "id": "light_03",
      "img": "props/prison/lamp_light",
      "x": 1250,
-     "y": 110,
+     "y": 75,
      "w": 220,
      "h": 200,
      "depth": 0.2
@@ -10888,7 +10888,7 @@
      "id": "light_04",
      "img": "props/prison/lamp_light",
      "x": 1620,
-     "y": 110,
+     "y": 75,
      "w": 220,
      "h": 200,
      "depth": 0.2
@@ -10903,39 +10903,12 @@
      "depth": 0.3
     },
     {
-     "id": "shadow_structure",
-     "img": "props/prison/structure_contact_shadow_v7_422_198",
-     "x": 422,
-     "y": 198,
-     "w": 1899,
-     "h": 392,
-     "depth": 0.3
-    },
-    {
      "id": "shadow_cell_01_bed",
      "img": "props/prison/bed_shadow_0_1",
      "x": 473,
      "y": 233,
      "w": 122,
      "h": 226,
-     "depth": 0.3
-    },
-    {
-     "id": "shadow_cell_01_shelf",
-     "img": "props/prison/shelf_shadow_0_1",
-     "x": 647,
-     "y": 231,
-     "w": 102,
-     "h": 57,
-     "depth": 0.3
-    },
-    {
-     "id": "shadow_cell_01_lamp",
-     "img": "props/prison/lamp_shadow_0_1",
-     "x": 599,
-     "y": 173,
-     "w": 48,
-     "h": 76,
      "depth": 0.3
     },
     {
@@ -10948,24 +10921,6 @@
      "depth": 0.3
     },
     {
-     "id": "shadow_cell_02_shelf",
-     "img": "props/prison/shelf_shadow_0_1",
-     "x": 1017,
-     "y": 231,
-     "w": 102,
-     "h": 57,
-     "depth": 0.3
-    },
-    {
-     "id": "shadow_cell_02_lamp",
-     "img": "props/prison/lamp_shadow_0_1",
-     "x": 969,
-     "y": 173,
-     "w": 48,
-     "h": 76,
-     "depth": 0.3
-    },
-    {
      "id": "shadow_cell_03_bed",
      "img": "props/prison/bed_shadow_0_1",
      "x": 1213,
@@ -10975,48 +10930,12 @@
      "depth": 0.3
     },
     {
-     "id": "shadow_cell_03_shelf",
-     "img": "props/prison/shelf_shadow_0_1",
-     "x": 1387,
-     "y": 231,
-     "w": 102,
-     "h": 57,
-     "depth": 0.3
-    },
-    {
-     "id": "shadow_cell_03_lamp",
-     "img": "props/prison/lamp_shadow_0_1",
-     "x": 1339,
-     "y": 173,
-     "w": 48,
-     "h": 76,
-     "depth": 0.3
-    },
-    {
      "id": "shadow_cell_04_bed",
      "img": "props/prison/bed_shadow_0_1",
      "x": 1583,
      "y": 233,
      "w": 122,
      "h": 226,
-     "depth": 0.3
-    },
-    {
-     "id": "shadow_cell_04_shelf",
-     "img": "props/prison/shelf_shadow_0_1",
-     "x": 1757,
-     "y": 231,
-     "w": 102,
-     "h": 57,
-     "depth": 0.3
-    },
-    {
-     "id": "shadow_cell_04_lamp",
-     "img": "props/prison/lamp_shadow_0_1",
-     "x": 1709,
-     "y": 173,
-     "w": 48,
-     "h": 76,
      "depth": 0.3
     },
     {
@@ -11067,8 +10986,8 @@
     {
      "id": "shadow_bookshelf_low",
      "img": "props/prison/bookshelf_low_shadow",
-     "x": 90,
-     "y": 770,
+     "x": 72,
+     "y": 352,
      "w": 245,
      "h": 48,
      "depth": 0.3
@@ -11076,151 +10995,11 @@
     {
      "id": "shadow_stool",
      "img": "props/prison/stool_shadow",
-     "x": 322,
-     "y": 775,
+     "x": 158,
+     "y": 455,
      "w": 116,
      "h": 48,
      "depth": 0.3
-    },
-    {
-     "id": "cell_01_wall_back",
-     "img": "props/prison/cell_01_stone_back",
-     "x": 436,
-     "y": 150,
-     "w": 350,
-     "h": 49,
-     "depth": 205,
-     "cell": "cell_01"
-    },
-    {
-     "id": "cell_01_plinth_left",
-     "img": "props/prison/top_plinth_left_42_193",
-     "x": 434,
-     "y": 168,
-     "w": 16,
-     "h": 398,
-     "depth": 564,
-     "cell": "cell_01"
-    },
-    {
-     "id": "cell_01_fixed_left",
-     "img": "props/prison/top_fixed_left_46_52",
-     "x": 438,
-     "y": 27,
-     "w": 8,
-     "h": 504,
-     "depth": 564,
-     "cell": "cell_01"
-    },
-    {
-     "id": "cell_01_plinth_right",
-     "img": "props/prison/top_plinth_right_380_193",
-     "x": 772,
-     "y": 168,
-     "w": 16,
-     "h": 398,
-     "depth": 564,
-     "cell": "cell_01"
-    },
-    {
-     "id": "cell_01_fixed_right",
-     "img": "props/prison/top_fixed_right_384_52",
-     "x": 776,
-     "y": 27,
-     "w": 8,
-     "h": 504,
-     "depth": 564,
-     "cell": "cell_01"
-    },
-    {
-     "id": "cell_01_fixed_front_left",
-     "img": "props/prison/top_fixed_front_left_48_409",
-     "x": 440,
-     "y": 384,
-     "w": 122,
-     "h": 149,
-     "depth": 564,
-     "cell": "cell_01"
-    },
-    {
-     "id": "cell_01_fixed_front_right",
-     "img": "props/prison/top_fixed_front_right_306_409",
-     "x": 698,
-     "y": 384,
-     "w": 84,
-     "h": 149,
-     "depth": 564,
-     "cell": "cell_01"
-    },
-    {
-     "id": "cell_01_header",
-     "img": "props/prison/top_header_166_406",
-     "x": 558,
-     "y": 381,
-     "w": 144,
-     "h": 12,
-     "depth": 564,
-     "cell": "cell_01"
-    },
-    {
-     "id": "cell_01_post_A",
-     "img": "props/prison/top_post_A_41_399",
-     "x": 433,
-     "y": 374,
-     "w": 18,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_01"
-    },
-    {
-     "id": "cell_01_post_B",
-     "img": "props/prison/top_post_B_159_399",
-     "x": 551,
-     "y": 374,
-     "w": 18,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_01"
-    },
-    {
-     "id": "cell_01_post_C",
-     "img": "props/prison/top_post_C_295_399",
-     "x": 687,
-     "y": 374,
-     "w": 22,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_01"
-    },
-    {
-     "id": "cell_01_post_D",
-     "img": "props/prison/top_post_D_379_399",
-     "x": 771,
-     "y": 374,
-     "w": 18,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_01"
-    },
-    {
-     "id": "cell_01_post_E",
-     "img": "props/prison/top_post_E_41_40",
-     "x": 433,
-     "y": 15,
-     "w": 18,
-     "h": 199,
-     "depth": 205,
-     "cell": "cell_01"
-    },
-    {
-     "id": "cell_01_post_F",
-     "img": "props/prison/top_post_F_379_40",
-     "x": 771,
-     "y": 15,
-     "w": 18,
-     "h": 199,
-     "depth": 205,
-     "cell": "cell_01"
     },
     {
      "id": "cell_01_bed",
@@ -11241,161 +11020,21 @@
      "id": "cell_01_shelf",
      "img": "props/prison/shelf",
      "x": 650,
-     "y": 233,
+     "y": 180,
      "w": 90,
      "h": 43,
-     "depth": 276,
+     "depth": 229,
      "cell": "cell_01"
     },
     {
      "id": "cell_01_lamp",
      "img": "props/prison/lamp",
      "x": 602,
-     "y": 175,
+     "y": 140,
      "w": 36,
      "h": 62,
-     "depth": 240,
+     "depth": 229,
      "cell": "cell_01"
-    },
-    {
-     "id": "cell_02_wall_back",
-     "img": "props/prison/cell_02_stone_back",
-     "x": 806,
-     "y": 150,
-     "w": 350,
-     "h": 49,
-     "depth": 205,
-     "cell": "cell_02"
-    },
-    {
-     "id": "cell_02_plinth_left",
-     "img": "props/prison/top_plinth_left_42_193",
-     "x": 804,
-     "y": 168,
-     "w": 16,
-     "h": 398,
-     "depth": 564,
-     "cell": "cell_02"
-    },
-    {
-     "id": "cell_02_fixed_left",
-     "img": "props/prison/top_fixed_left_46_52",
-     "x": 808,
-     "y": 27,
-     "w": 8,
-     "h": 504,
-     "depth": 564,
-     "cell": "cell_02"
-    },
-    {
-     "id": "cell_02_plinth_right",
-     "img": "props/prison/top_plinth_right_380_193",
-     "x": 1142,
-     "y": 168,
-     "w": 16,
-     "h": 398,
-     "depth": 564,
-     "cell": "cell_02"
-    },
-    {
-     "id": "cell_02_fixed_right",
-     "img": "props/prison/top_fixed_right_384_52",
-     "x": 1146,
-     "y": 27,
-     "w": 8,
-     "h": 504,
-     "depth": 564,
-     "cell": "cell_02"
-    },
-    {
-     "id": "cell_02_fixed_front_left",
-     "img": "props/prison/top_fixed_front_left_48_409",
-     "x": 810,
-     "y": 384,
-     "w": 122,
-     "h": 149,
-     "depth": 564,
-     "cell": "cell_02"
-    },
-    {
-     "id": "cell_02_fixed_front_right",
-     "img": "props/prison/top_fixed_front_right_306_409",
-     "x": 1068,
-     "y": 384,
-     "w": 84,
-     "h": 149,
-     "depth": 564,
-     "cell": "cell_02"
-    },
-    {
-     "id": "cell_02_header",
-     "img": "props/prison/top_header_166_406",
-     "x": 928,
-     "y": 381,
-     "w": 144,
-     "h": 12,
-     "depth": 564,
-     "cell": "cell_02"
-    },
-    {
-     "id": "cell_02_post_A",
-     "img": "props/prison/top_post_A_41_399",
-     "x": 803,
-     "y": 374,
-     "w": 18,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_02"
-    },
-    {
-     "id": "cell_02_post_B",
-     "img": "props/prison/top_post_B_159_399",
-     "x": 921,
-     "y": 374,
-     "w": 18,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_02"
-    },
-    {
-     "id": "cell_02_post_C",
-     "img": "props/prison/top_post_C_295_399",
-     "x": 1057,
-     "y": 374,
-     "w": 22,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_02"
-    },
-    {
-     "id": "cell_02_post_D",
-     "img": "props/prison/top_post_D_379_399",
-     "x": 1141,
-     "y": 374,
-     "w": 18,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_02"
-    },
-    {
-     "id": "cell_02_post_E",
-     "img": "props/prison/top_post_E_41_40",
-     "x": 803,
-     "y": 15,
-     "w": 18,
-     "h": 199,
-     "depth": 205,
-     "cell": "cell_02"
-    },
-    {
-     "id": "cell_02_post_F",
-     "img": "props/prison/top_post_F_379_40",
-     "x": 1141,
-     "y": 15,
-     "w": 18,
-     "h": 199,
-     "depth": 205,
-     "cell": "cell_02"
     },
     {
      "id": "cell_02_bed",
@@ -11416,161 +11055,21 @@
      "id": "cell_02_shelf",
      "img": "props/prison/shelf",
      "x": 1020,
-     "y": 233,
+     "y": 180,
      "w": 90,
      "h": 43,
-     "depth": 276,
+     "depth": 229,
      "cell": "cell_02"
     },
     {
      "id": "cell_02_lamp",
      "img": "props/prison/lamp",
      "x": 972,
-     "y": 175,
+     "y": 140,
      "w": 36,
      "h": 62,
-     "depth": 240,
+     "depth": 229,
      "cell": "cell_02"
-    },
-    {
-     "id": "cell_03_wall_back",
-     "img": "props/prison/cell_03_stone_back",
-     "x": 1176,
-     "y": 150,
-     "w": 350,
-     "h": 49,
-     "depth": 205,
-     "cell": "cell_03"
-    },
-    {
-     "id": "cell_03_plinth_left",
-     "img": "props/prison/top_plinth_left_42_193",
-     "x": 1174,
-     "y": 168,
-     "w": 16,
-     "h": 398,
-     "depth": 564,
-     "cell": "cell_03"
-    },
-    {
-     "id": "cell_03_fixed_left",
-     "img": "props/prison/top_fixed_left_46_52",
-     "x": 1178,
-     "y": 27,
-     "w": 8,
-     "h": 504,
-     "depth": 564,
-     "cell": "cell_03"
-    },
-    {
-     "id": "cell_03_plinth_right",
-     "img": "props/prison/top_plinth_right_380_193",
-     "x": 1512,
-     "y": 168,
-     "w": 16,
-     "h": 398,
-     "depth": 564,
-     "cell": "cell_03"
-    },
-    {
-     "id": "cell_03_fixed_right",
-     "img": "props/prison/top_fixed_right_384_52",
-     "x": 1516,
-     "y": 27,
-     "w": 8,
-     "h": 504,
-     "depth": 564,
-     "cell": "cell_03"
-    },
-    {
-     "id": "cell_03_fixed_front_left",
-     "img": "props/prison/top_fixed_front_left_48_409",
-     "x": 1180,
-     "y": 384,
-     "w": 122,
-     "h": 149,
-     "depth": 564,
-     "cell": "cell_03"
-    },
-    {
-     "id": "cell_03_fixed_front_right",
-     "img": "props/prison/top_fixed_front_right_306_409",
-     "x": 1438,
-     "y": 384,
-     "w": 84,
-     "h": 149,
-     "depth": 564,
-     "cell": "cell_03"
-    },
-    {
-     "id": "cell_03_header",
-     "img": "props/prison/top_header_166_406",
-     "x": 1298,
-     "y": 381,
-     "w": 144,
-     "h": 12,
-     "depth": 564,
-     "cell": "cell_03"
-    },
-    {
-     "id": "cell_03_post_A",
-     "img": "props/prison/top_post_A_41_399",
-     "x": 1173,
-     "y": 374,
-     "w": 18,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_03"
-    },
-    {
-     "id": "cell_03_post_B",
-     "img": "props/prison/top_post_B_159_399",
-     "x": 1291,
-     "y": 374,
-     "w": 18,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_03"
-    },
-    {
-     "id": "cell_03_post_C",
-     "img": "props/prison/top_post_C_295_399",
-     "x": 1427,
-     "y": 374,
-     "w": 22,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_03"
-    },
-    {
-     "id": "cell_03_post_D",
-     "img": "props/prison/top_post_D_379_399",
-     "x": 1511,
-     "y": 374,
-     "w": 18,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_03"
-    },
-    {
-     "id": "cell_03_post_E",
-     "img": "props/prison/top_post_E_41_40",
-     "x": 1173,
-     "y": 15,
-     "w": 18,
-     "h": 199,
-     "depth": 205,
-     "cell": "cell_03"
-    },
-    {
-     "id": "cell_03_post_F",
-     "img": "props/prison/top_post_F_379_40",
-     "x": 1511,
-     "y": 15,
-     "w": 18,
-     "h": 199,
-     "depth": 205,
-     "cell": "cell_03"
     },
     {
      "id": "cell_03_bed",
@@ -11591,161 +11090,21 @@
      "id": "cell_03_shelf",
      "img": "props/prison/shelf",
      "x": 1390,
-     "y": 233,
+     "y": 180,
      "w": 90,
      "h": 43,
-     "depth": 276,
+     "depth": 229,
      "cell": "cell_03"
     },
     {
      "id": "cell_03_lamp",
      "img": "props/prison/lamp",
      "x": 1342,
-     "y": 175,
+     "y": 140,
      "w": 36,
      "h": 62,
-     "depth": 240,
+     "depth": 229,
      "cell": "cell_03"
-    },
-    {
-     "id": "cell_04_wall_back",
-     "img": "props/prison/cell_04_stone_back",
-     "x": 1546,
-     "y": 150,
-     "w": 350,
-     "h": 49,
-     "depth": 205,
-     "cell": "cell_04"
-    },
-    {
-     "id": "cell_04_plinth_left",
-     "img": "props/prison/top_plinth_left_42_193",
-     "x": 1544,
-     "y": 168,
-     "w": 16,
-     "h": 398,
-     "depth": 564,
-     "cell": "cell_04"
-    },
-    {
-     "id": "cell_04_fixed_left",
-     "img": "props/prison/top_fixed_left_46_52",
-     "x": 1548,
-     "y": 27,
-     "w": 8,
-     "h": 504,
-     "depth": 564,
-     "cell": "cell_04"
-    },
-    {
-     "id": "cell_04_plinth_right",
-     "img": "props/prison/top_plinth_right_380_193",
-     "x": 1882,
-     "y": 168,
-     "w": 16,
-     "h": 398,
-     "depth": 564,
-     "cell": "cell_04"
-    },
-    {
-     "id": "cell_04_fixed_right",
-     "img": "props/prison/top_fixed_right_384_52",
-     "x": 1886,
-     "y": 27,
-     "w": 8,
-     "h": 504,
-     "depth": 564,
-     "cell": "cell_04"
-    },
-    {
-     "id": "cell_04_fixed_front_left",
-     "img": "props/prison/top_fixed_front_left_48_409",
-     "x": 1550,
-     "y": 384,
-     "w": 122,
-     "h": 149,
-     "depth": 564,
-     "cell": "cell_04"
-    },
-    {
-     "id": "cell_04_fixed_front_right",
-     "img": "props/prison/top_fixed_front_right_306_409",
-     "x": 1808,
-     "y": 384,
-     "w": 84,
-     "h": 149,
-     "depth": 564,
-     "cell": "cell_04"
-    },
-    {
-     "id": "cell_04_header",
-     "img": "props/prison/top_header_166_406",
-     "x": 1668,
-     "y": 381,
-     "w": 144,
-     "h": 12,
-     "depth": 564,
-     "cell": "cell_04"
-    },
-    {
-     "id": "cell_04_post_A",
-     "img": "props/prison/top_post_A_41_399",
-     "x": 1543,
-     "y": 374,
-     "w": 18,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_04"
-    },
-    {
-     "id": "cell_04_post_B",
-     "img": "props/prison/top_post_B_159_399",
-     "x": 1661,
-     "y": 374,
-     "w": 18,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_04"
-    },
-    {
-     "id": "cell_04_post_C",
-     "img": "props/prison/top_post_C_295_399",
-     "x": 1797,
-     "y": 374,
-     "w": 22,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_04"
-    },
-    {
-     "id": "cell_04_post_D",
-     "img": "props/prison/top_post_D_379_399",
-     "x": 1881,
-     "y": 374,
-     "w": 18,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_04"
-    },
-    {
-     "id": "cell_04_post_E",
-     "img": "props/prison/top_post_E_41_40",
-     "x": 1543,
-     "y": 15,
-     "w": 18,
-     "h": 199,
-     "depth": 205,
-     "cell": "cell_04"
-    },
-    {
-     "id": "cell_04_post_F",
-     "img": "props/prison/top_post_F_379_40",
-     "x": 1881,
-     "y": 15,
-     "w": 18,
-     "h": 199,
-     "depth": 205,
-     "cell": "cell_04"
     },
     {
      "id": "cell_04_bed",
@@ -11766,111 +11125,21 @@
      "id": "cell_04_shelf",
      "img": "props/prison/shelf",
      "x": 1760,
-     "y": 233,
+     "y": 180,
      "w": 90,
      "h": 43,
-     "depth": 276,
+     "depth": 229,
      "cell": "cell_04"
     },
     {
      "id": "cell_04_lamp",
      "img": "props/prison/lamp",
      "x": 1712,
-     "y": 175,
+     "y": 140,
      "w": 36,
      "h": 62,
-     "depth": 240,
+     "depth": 229,
      "cell": "cell_04"
-    },
-    {
-     "id": "cell_05_wall_back",
-     "img": "props/prison/cell_05_stone_back",
-     "x": 1924,
-     "y": 150,
-     "w": 380,
-     "h": 49,
-     "depth": 205,
-     "cell": "cell_05"
-    },
-    {
-     "id": "cell_05_plinth_left",
-     "img": "props/prison/top_left_hinge_plinth_left_42_193",
-     "x": 1922,
-     "y": 168,
-     "w": 16,
-     "h": 398,
-     "depth": 564,
-     "cell": "cell_05"
-    },
-    {
-     "id": "cell_05_fixed_left",
-     "img": "props/prison/top_left_hinge_fixed_left_46_52",
-     "x": 1926,
-     "y": 27,
-     "w": 8,
-     "h": 504,
-     "depth": 564,
-     "cell": "cell_05"
-    },
-    {
-     "id": "cell_05_plinth_right",
-     "img": "props/prison/top_left_hinge_plinth_right_410_193",
-     "x": 2290,
-     "y": 168,
-     "w": 16,
-     "h": 398,
-     "depth": 564,
-     "cell": "cell_05"
-    },
-    {
-     "id": "cell_05_fixed_right",
-     "img": "props/prison/top_left_hinge_fixed_right_414_52",
-     "x": 2294,
-     "y": 27,
-     "w": 8,
-     "h": 504,
-     "depth": 564,
-     "cell": "cell_05"
-    },
-    {
-     "id": "cell_05_post_A",
-     "img": "props/prison/top_left_hinge_post_A_41_399",
-     "x": 1921,
-     "y": 374,
-     "w": 18,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_05"
-    },
-    {
-     "id": "cell_05_post_D",
-     "img": "props/prison/top_left_hinge_post_D_409_399",
-     "x": 2289,
-     "y": 374,
-     "w": 18,
-     "h": 199,
-     "depth": 564,
-     "cell": "cell_05"
-    },
-    {
-     "id": "cell_05_post_E",
-     "img": "props/prison/top_left_hinge_post_E_41_40",
-     "x": 1921,
-     "y": 15,
-     "w": 18,
-     "h": 199,
-     "depth": 205,
-     "cell": "cell_05"
-    },
-    {
-     "id": "cell_05_post_F",
-     "img": "props/prison/top_left_hinge_post_F_409_40",
-     "x": 2289,
-     "y": 15,
-     "w": 18,
-     "h": 199,
-     "depth": 205,
-     "cell": "cell_05"
     },
     {
      "id": "table",
@@ -12014,28 +11283,28 @@
      "id": "guard_key_board",
      "img": "props/prison/guard_key_board",
      "x": 2134,
-     "y": 205,
+     "y": 100,
      "w": 150,
      "h": 105,
-     "depth": 310
+     "depth": 229
     },
     {
      "id": "bookshelf_low",
      "img": "props/prison/bookshelf_low",
-     "x": 100,
-     "y": 650,
+     "x": 82,
+     "y": 232,
      "w": 225,
      "h": 145,
-     "depth": 795
+     "depth": 377
     },
     {
      "id": "stool",
      "img": "props/prison/stool",
-     "x": 332,
-     "y": 700,
+     "x": 168,
+     "y": 380,
      "w": 96,
      "h": 100,
-     "depth": 800
+     "depth": 480
     },
     {
      "id": "exterior_foreground",
@@ -12066,17 +11335,17 @@
     },
     {
      "id": "cell_01_gate",
-     "img": "props/prison/top_door_090_171_326",
-     "x": 563,
-     "y": 301,
-     "w": 134,
-     "h": 263,
-     "depth": 564,
+     "img": "props/prison/cell_door_slide_6",
+     "x": 450,
+     "y": 397,
+     "w": 244,
+     "h": 170,
+     "depth": 563,
      "cell": "cell_01",
      "door": {
       "cell": "cell_01",
-      "open": "props/prison/top_door_090_171_326",
-      "closed": "props/prison/top_door_000_171_326",
+      "open": "props/prison/cell_door_slide_6",
+      "closed": "props/prison/cell_door_slide_0",
       "initial": "open",
       "closedPoly": [
        [
@@ -12097,60 +11366,35 @@
        ]
       ],
       "frames": [
-       "props/prison/top_door_000_171_326",
-       "props/prison/top_door_015_171_326",
-       "props/prison/top_door_030_171_326",
-       "props/prison/top_door_045_171_326",
-       "props/prison/top_door_060_171_326",
-       "props/prison/top_door_075_171_326",
-       "props/prison/top_door_090_171_326"
-      ],
-      "angles": [
-       0,
-       15,
-       30,
-       45,
-       60,
-       75,
-       90
+       "props/prison/cell_door_slide_0",
+       "props/prison/cell_door_slide_1",
+       "props/prison/cell_door_slide_2",
+       "props/prison/cell_door_slide_3",
+       "props/prison/cell_door_slide_4",
+       "props/prison/cell_door_slide_5",
+       "props/prison/cell_door_slide_6"
       ],
       "tiles": [
        [
         9,
         8
        ]
-      ],
-      "shadow": {
-       "frames": [
-        "props/prison/top_door_shadow_000_167_496",
-        "props/prison/top_door_shadow_015_167_496",
-        "props/prison/top_door_shadow_030_167_496",
-        "props/prison/top_door_shadow_045_167_496",
-        "props/prison/top_door_shadow_060_167_496",
-        "props/prison/top_door_shadow_075_167_496",
-        "props/prison/top_door_shadow_090_167_496"
-       ],
-       "x": 559,
-       "y": 471,
-       "w": 146,
-       "h": 107,
-       "depth": 0.35
-      }
+      ]
      }
     },
     {
      "id": "cell_02_gate",
-     "img": "props/prison/top_door_090_171_326",
-     "x": 933,
-     "y": 301,
-     "w": 134,
-     "h": 263,
-     "depth": 564,
+     "img": "props/prison/cell_door_slide_6",
+     "x": 820,
+     "y": 397,
+     "w": 244,
+     "h": 170,
+     "depth": 563,
      "cell": "cell_02",
      "door": {
       "cell": "cell_02",
-      "open": "props/prison/top_door_090_171_326",
-      "closed": "props/prison/top_door_000_171_326",
+      "open": "props/prison/cell_door_slide_6",
+      "closed": "props/prison/cell_door_slide_0",
       "initial": "open",
       "closedPoly": [
        [
@@ -12171,60 +11415,35 @@
        ]
       ],
       "frames": [
-       "props/prison/top_door_000_171_326",
-       "props/prison/top_door_015_171_326",
-       "props/prison/top_door_030_171_326",
-       "props/prison/top_door_045_171_326",
-       "props/prison/top_door_060_171_326",
-       "props/prison/top_door_075_171_326",
-       "props/prison/top_door_090_171_326"
-      ],
-      "angles": [
-       0,
-       15,
-       30,
-       45,
-       60,
-       75,
-       90
+       "props/prison/cell_door_slide_0",
+       "props/prison/cell_door_slide_1",
+       "props/prison/cell_door_slide_2",
+       "props/prison/cell_door_slide_3",
+       "props/prison/cell_door_slide_4",
+       "props/prison/cell_door_slide_5",
+       "props/prison/cell_door_slide_6"
       ],
       "tiles": [
        [
         15,
         8
        ]
-      ],
-      "shadow": {
-       "frames": [
-        "props/prison/top_door_shadow_000_167_496",
-        "props/prison/top_door_shadow_015_167_496",
-        "props/prison/top_door_shadow_030_167_496",
-        "props/prison/top_door_shadow_045_167_496",
-        "props/prison/top_door_shadow_060_167_496",
-        "props/prison/top_door_shadow_075_167_496",
-        "props/prison/top_door_shadow_090_167_496"
-       ],
-       "x": 929,
-       "y": 471,
-       "w": 146,
-       "h": 107,
-       "depth": 0.35
-      }
+      ]
      }
     },
     {
      "id": "cell_03_gate",
-     "img": "props/prison/top_door_090_171_326",
-     "x": 1303,
-     "y": 301,
-     "w": 134,
-     "h": 263,
-     "depth": 564,
+     "img": "props/prison/cell_door_slide_6",
+     "x": 1190,
+     "y": 397,
+     "w": 244,
+     "h": 170,
+     "depth": 563,
      "cell": "cell_03",
      "door": {
       "cell": "cell_03",
-      "open": "props/prison/top_door_090_171_326",
-      "closed": "props/prison/top_door_000_171_326",
+      "open": "props/prison/cell_door_slide_6",
+      "closed": "props/prison/cell_door_slide_0",
       "initial": "open",
       "closedPoly": [
        [
@@ -12245,60 +11464,35 @@
        ]
       ],
       "frames": [
-       "props/prison/top_door_000_171_326",
-       "props/prison/top_door_015_171_326",
-       "props/prison/top_door_030_171_326",
-       "props/prison/top_door_045_171_326",
-       "props/prison/top_door_060_171_326",
-       "props/prison/top_door_075_171_326",
-       "props/prison/top_door_090_171_326"
-      ],
-      "angles": [
-       0,
-       15,
-       30,
-       45,
-       60,
-       75,
-       90
+       "props/prison/cell_door_slide_0",
+       "props/prison/cell_door_slide_1",
+       "props/prison/cell_door_slide_2",
+       "props/prison/cell_door_slide_3",
+       "props/prison/cell_door_slide_4",
+       "props/prison/cell_door_slide_5",
+       "props/prison/cell_door_slide_6"
       ],
       "tiles": [
        [
         21,
         8
        ]
-      ],
-      "shadow": {
-       "frames": [
-        "props/prison/top_door_shadow_000_167_496",
-        "props/prison/top_door_shadow_015_167_496",
-        "props/prison/top_door_shadow_030_167_496",
-        "props/prison/top_door_shadow_045_167_496",
-        "props/prison/top_door_shadow_060_167_496",
-        "props/prison/top_door_shadow_075_167_496",
-        "props/prison/top_door_shadow_090_167_496"
-       ],
-       "x": 1299,
-       "y": 471,
-       "w": 146,
-       "h": 107,
-       "depth": 0.35
-      }
+      ]
      }
     },
     {
      "id": "cell_04_gate",
-     "img": "props/prison/top_door_090_171_326",
-     "x": 1673,
-     "y": 301,
-     "w": 134,
-     "h": 263,
-     "depth": 564,
+     "img": "props/prison/cell_door_slide_6",
+     "x": 1560,
+     "y": 397,
+     "w": 244,
+     "h": 170,
+     "depth": 563,
      "cell": "cell_04",
      "door": {
       "cell": "cell_04",
-      "open": "props/prison/top_door_090_171_326",
-      "closed": "props/prison/top_door_000_171_326",
+      "open": "props/prison/cell_door_slide_6",
+      "closed": "props/prison/cell_door_slide_0",
       "initial": "open",
       "closedPoly": [
        [
@@ -12319,45 +11513,20 @@
        ]
       ],
       "frames": [
-       "props/prison/top_door_000_171_326",
-       "props/prison/top_door_015_171_326",
-       "props/prison/top_door_030_171_326",
-       "props/prison/top_door_045_171_326",
-       "props/prison/top_door_060_171_326",
-       "props/prison/top_door_075_171_326",
-       "props/prison/top_door_090_171_326"
-      ],
-      "angles": [
-       0,
-       15,
-       30,
-       45,
-       60,
-       75,
-       90
+       "props/prison/cell_door_slide_0",
+       "props/prison/cell_door_slide_1",
+       "props/prison/cell_door_slide_2",
+       "props/prison/cell_door_slide_3",
+       "props/prison/cell_door_slide_4",
+       "props/prison/cell_door_slide_5",
+       "props/prison/cell_door_slide_6"
       ],
       "tiles": [
        [
         27,
         8
        ]
-      ],
-      "shadow": {
-       "frames": [
-        "props/prison/top_door_shadow_000_167_496",
-        "props/prison/top_door_shadow_015_167_496",
-        "props/prison/top_door_shadow_030_167_496",
-        "props/prison/top_door_shadow_045_167_496",
-        "props/prison/top_door_shadow_060_167_496",
-        "props/prison/top_door_shadow_075_167_496",
-        "props/prison/top_door_shadow_090_167_496"
-       ],
-       "x": 1669,
-       "y": 471,
-       "w": 146,
-       "h": 107,
-       "depth": 0.35
-      }
+      ]
      }
     },
     {
@@ -12382,6 +11551,64 @@
       ],
       "flag": "h04_open"
      }
+    },
+    {
+     "id": "cell_01_front",
+     "img": "props/prison/cell_front",
+     "x": 434,
+     "y": 380,
+     "w": 370,
+     "h": 190,
+     "depth": 564,
+     "cell": "cell_01"
+    },
+    {
+     "id": "cell_02_front",
+     "img": "props/prison/cell_front",
+     "x": 804,
+     "y": 380,
+     "w": 370,
+     "h": 190,
+     "depth": 564,
+     "cell": "cell_02"
+    },
+    {
+     "id": "cell_03_front",
+     "img": "props/prison/cell_front",
+     "x": 1174,
+     "y": 380,
+     "w": 370,
+     "h": 190,
+     "depth": 564,
+     "cell": "cell_03"
+    },
+    {
+     "id": "cell_04_front",
+     "img": "props/prison/cell_front",
+     "x": 1544,
+     "y": 380,
+     "w": 370,
+     "h": 190,
+     "depth": 564,
+     "cell": "cell_04"
+    },
+    {
+     "id": "guard_front",
+     "img": "props/prison/guard_front",
+     "x": 1922,
+     "y": 380,
+     "w": 372,
+     "h": 190,
+     "depth": 564
+    },
+    {
+     "id": "dice_cup",
+     "img": "props/prison/dice_cup",
+     "x": 1245,
+     "y": 705,
+     "w": 140,
+     "h": 90,
+     "depth": 822
     }
    ],
    "seats": [
@@ -12837,21 +12064,21 @@
      "id": "stool_1",
      "prop": "stool",
      "hip": [
-      380,
-      735
+      216,
+      415
      ],
      "facing": "S",
      "a": [
-      352,
-      822
+      224,
+      502
      ],
      "aSrc": [
-      380,
-      845
+      216,
+      525
      ],
      "exit": [
-      380,
-      845
+      216,
+      525
      ]
     }
    ],
@@ -13214,6 +12441,11 @@
      28
     ],
     [
+     38,
+     4,
+     40
+    ],
+    [
      9,
      5,
      11
@@ -13239,6 +12471,16 @@
      28
     ],
     [
+     38,
+     5,
+     40
+    ],
+    [
+     1,
+     6,
+     1
+    ],
+    [
      9,
      6,
      11
@@ -13262,6 +12504,16 @@
      27,
      6,
      28
+    ],
+    [
+     38,
+     6,
+     40
+    ],
+    [
+     1,
+     7,
+     4
     ],
     [
      7,
@@ -13282,6 +12534,11 @@
      24,
      7,
      28
+    ],
+    [
+     38,
+     7,
+     40
     ],
     [
      1,
