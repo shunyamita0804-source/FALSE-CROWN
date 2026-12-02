@@ -218,6 +218,16 @@
       "main": "observation",
       "sub": "strategy",
       "talk": "班・相方への予定の申告、内通者の秘密通信（DAY2 ②の試作。会話の札はまだ）"
+    },
+    "crown_insight": {
+      "main": "logic",
+      "sub": "observation",
+      "talk": "「答えはこれだと思う」を 1 人に伝える（嘘もある）（DAY3 ①の試作。会話の札はまだ）"
+    },
+    "crown_signal": {
+      "main": "observation",
+      "sub": "strategy",
+      "talk": "回答者どうしで「これだと思う」を伝える（嘘もある）（DAY3 ②の試作。会話の札はまだ）"
     }
   }
 }

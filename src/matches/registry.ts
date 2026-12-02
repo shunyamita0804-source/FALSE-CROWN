@@ -46,6 +46,8 @@ import { OB } from './ob';
 import { CT } from './ct';
 
 import { CONTRABAND } from './contraband';
+import { INSIGHT } from './insight';
+import { SIGNAL } from './signal';
 
 /** 実装済みの競技。未実装の競技は IMPLEMENTED に含めない（完成扱いしない）。 */
 export const MATCHES: Record<string, MatchEngine> = {
@@ -100,6 +102,9 @@ export const MATCHES: Record<string, MatchEngine> = {
 
   // DAY2 メインマッチ②の候補（docs/contraband_proto.md、仮 ID）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
   crown_contraband: CONTRABAND,
+  // DAY3 メインマッチの試作（docs/day3_proto.md、仮 ID）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
+  crown_insight: INSIGHT,
+  crown_signal: SIGNAL,
 };
 
 export interface CatalogEntry {
