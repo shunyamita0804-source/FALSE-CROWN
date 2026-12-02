@@ -4,12 +4,14 @@
  * 解く段階：完成した問題は固定され、次の未完成の問題へ移る。4 問とも完成した瞬間に自動で提出する。時間切れの時は、その時点の経路で採点する。
  */
 import { Sound } from '../../audio/audio';
-import { transfer } from '../../core/state';
-import type { CharId, NpcId } from '../../data/characters';
+import { rngOf, transfer } from '../../core/state';
+import { buildCtx } from '../../core/runner';
+import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { AID_COST, PAIR_BONUS, PAIR_NEED, POINTS, PUZZLES, ROUND_MS, type M03Move, type M03Result, type M03View } from '../../matches/m03';
+import { AID_COST, PAIR_BONUS, PAIR_NEED, POINTS, PUZZLES, ROUND_MS, promisersOf, type M03Move, type M03Result, type M03View } from '../../matches/m03';
 import { face } from '../art';
-import { button, confirmDialog, h, type Child } from '../dom';
+import { button, choose as chooseDialog, confirmDialog, h, type Child } from '../dom';
+import { composeCard } from '../talkcard';
 import { LinkBoard } from '../linkboard';
 import type { MatchUi } from '../matchui';
 
@@ -21,6 +23,72 @@ interface Local {
   mate?: HTMLElement;
   share?: boolean;
   sent?: boolean;
+}
+
+/** 準備の NPC の話を進める（主人公が決めるまで NPC の手は止まっているので、画面がここで進める） */
+function npcTalk(ui: MatchUi): boolean {
+  const eng = ui.engine;
+  const st = ui.slot.state as { phase: string; players: CharId[]; round: number };
+  if (st.phase !== 'prep') return false;
+  const opened = (ui.local[`m03open:${st.round}`] ??= {}) as Record<string, boolean>;
+  let any = false;
+  for (let k = 0; k < 4; k++) {
+    let moved = false;
+    for (const p of st.players) {
+      if (p === 'hero') continue;
+      const view = eng.view(ui.slot.state, p) as M03View;
+      // 主人公の組の相手だけを先に動かす（ほかの組の準備は、いつもどおり CPU の番で進む）
+      if (view.partner !== 'hero') continue;
+      if (!view.inbox.length && opened[p]) continue;
+      if (!view.inbox.length) opened[p] = true;
+      const mv = eng.ai(view, buildCtx(ui.state, p, ui.slot.id, rngOf(ui.state))) as M03Move;
+      if (mv.t === 'ready' || !eng.validate(ui.slot.state, p, mv)) continue;
+      eng.submit(ui.slot.state, p, mv);
+      moved = true; any = true;
+    }
+    if (!moved) break;
+  }
+  return any;
+}
+
+/** 準備の会話（全競技共通の札 2 枚）：頼む「手掛かりを教えて」、組む「お互い教え合おう」 */
+function prepTalk(v: M03View, ui: MatchUi): Child[] {
+  const me = v.self as CharId;
+  const mate = v.partner;
+  if (!mate) return [];
+  const now = v.words.filter((x) => x.round === v.round);
+  const sent = (kind: 'ask' | 'pact') => now.some((x) => x.from === me && x.kind === kind);
+  const hasPact = now.some((x) => x.kind === 'pact');
+  const talk = async () => {
+    const pick = await chooseDialog<'ask' | 'pact' | null>(t('p05.talk.title', { name: ui.name(mate) }), t('m03.talk.text'), [
+      { label: `${t('tc.head.deal')}：${t('m03.card.ask')}`, value: 'ask', hint: t('m03.hint.ask'), disabled: sent('ask') },
+      { label: `${t('tc.head.deal')}：${t('m03.card.pact')}`, value: 'pact', hint: t('m03.hint.pact'), disabled: sent('pact') || hasPact },
+      { label: t('common.cancel'), value: null },
+    ], { cancel: null, pauses: false });
+    if (!pick) return;
+    const title = t(pick === 'ask' ? 'm03.card.ask' : 'm03.card.pact');
+    const r = await composeCard<string>({ title, name: ui.name, send: t(pick === 'ask' ? 'tc.sendAsk' : 'tc.sendDeal'), manner: true,
+      sentence: () => title, note: () => t(pick === 'ask' ? 'm03.hint.ask' : 'm03.hint.pact') });
+    if (r) ui.submit({ t: pick, to: mate, ...(r.manner && r.manner !== 'equal' ? { manner: r.manner } : {}) } satisfies M03Move);
+  };
+  const lines: Child[] = now.filter((x) => x.reply !== null).map((x) => {
+    const what = t(x.kind === 'ask' ? 'm03.card.ask' : 'm03.card.pact');
+    if (x.from === me) return h('div', { class: 'p07-said' }, h('span', { class: 'dim' }, t('tc.q', { s: what })), face(x.to), h('span', null, t(x.reply === 'yes' ? (x.kind === 'ask' ? 'm03.line.askYes' : 'm03.line.pactYes') : 'p05.line.pactNo')));
+    return h('div', { class: 'p07-said' }, face(x.from), h('span', null, h('b', null, ui.name(x.from)), ' ', t('tc.q', { s: what }), h('span', { class: 'dim' }, ` ${t(x.reply === 'yes' ? 'p10.line.youYes' : 'p10.line.youNo')}`)));
+  });
+  const inbox = v.inbox.map((x) => h('div', { class: 'p07-in' }, face(x.from), h('span', { class: 'grow' }, h('b', null, ui.name(x.from)), ' ', t('tc.q', { s: t(x.kind === 'ask' ? 'm03.card.ask' : 'm03.card.pact') })),
+    button(t('p07.talk.accept'), () => ui.submit({ t: 'reply', id: x.id, yes: true } satisfies M03Move), { small: true, kind: 'primary' }),
+    button(t('p07.talk.decline'), () => ui.submit({ t: 'reply', id: x.id, yes: false } satisfies M03Move), { small: true })));
+  // 約束の様子（自分が教えると言った・相手が教えると言った）
+  const iPromised = now.some((x) => promisersOf(x).includes(me));
+  const theyPromised = now.some((x) => promisersOf(x).includes(mate));
+  const promise = iPromised || theyPromised ? h('div', { class: 'small gold' }, t(iPromised && theyPromised ? 'm03.promise.both' : iPromised ? 'm03.promise.me' : 'm03.promise.them', { name: ui.name(mate) })) : null;
+  return [
+    inbox.length ? h('div', { class: 'p07-inbox' }, inbox) : null,
+    !v.ready[me] ? button([face(mate), t('m03.talk.btn')], () => void talk(), { small: true, cls: 'm03-talkbtn' }) : null,
+    lines.length ? h('div', { class: 'p07-saids' }, lines) : null,
+    promise,
+  ];
 }
 
 function standings(v: M03View, ui: MatchUi, limit = 12): HTMLElement {
@@ -62,6 +130,7 @@ export function renderM03(v: M03View, ui: MatchUi): { main: Child; side: Child }
   }
 
   if (v.phase === 'prep') {
+    if (!v.ready[me] && npcTalk(ui)) queueMicrotask(() => ui.rerender());
     const prev = v.round > 0 ? v.results[me]?.[v.round - 1] : undefined;
     const waiting = !!v.ready[me];
     const hold = v.holding && v.holdingBoard ? new LinkBoard(v.holdingBoard, { readonly: true, cell: Math.floor(210 / v.holdingBoard.size) }) : null;
@@ -76,11 +145,11 @@ export function renderM03(v: M03View, ui: MatchUi): { main: Child; side: Child }
         h('div', { class: 'm03-next' },
           h('div', { class: 'm01-big' }, t('m03.roundTitle', { n: v.round + 1, max: v.rounds })),
           v.partner
-            ? h('div', { class: 'm03-partner' }, face(v.partner), h('div', { class: 'col' }, h('small', { class: 'dim' }, t('m03.partner')), h('b', null, ui.name(v.partner))),
-              waiting ? null : button(t('m01.talk'), () => ui.talk(v.partner as NpcId), { small: true }))
+            ? h('div', { class: 'm03-partner' }, face(v.partner), h('div', { class: 'col' }, h('small', { class: 'dim' }, t('m03.partner')), h('b', null, ui.name(v.partner))))
             : h('div', { class: 'dim' }, t('m03.noPartner')),
           hold ? h('div', { class: 'm03-hold' }, hold.el, h('div', { class: 'col', style: 'gap:8px' },
             h('div', { class: 'small' }, t('m03.holdText', { name: ui.name(v.partner!) })),
+            h('div', { class: 'col m03-talk', style: 'gap:6px' }, prepTalk(v, ui)),
             waiting
               ? h('div', { class: 'gold' }, t(L.share ?? v.sharing ? 'm03.choseShare' : 'm03.choseKeep'))
               : h('div', { class: 'row', style: 'gap:10px' }, button(t('m03.share'), () => choose(true), { kind: 'primary' }), button(t('m03.keep'), () => choose(false))),
