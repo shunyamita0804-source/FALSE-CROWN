@@ -70,3 +70,10 @@
 - 机の奥（後ろの本棚との間）を通れなかった：納品の接地範囲 y220〜470 を、絵の脚が床に着く y390〜478 にした（import-redesign.py の TS_COLLIDER）。縦 4・5 のマスを机の後ろに歩ける。
 - 机の上の地球儀と灯りの上が切れていた：小物を重ねた絵 study_desk_rear_items の画布が天板の奥の縁で終わっていた。上に 40px 足し（import-life-props.py の compose pad）、机は y260・高さ 225、前の層も同じ画布の study_desk_foreground_tall に。
 - 左右の斜めの壁と外の続きの黒い隙間は絵の問題なので、建物②へ依頼（共有フォルダ buildings_1130/FALSE_CROWN_建物②_斜めの壁_直し依頼_1202.zip。リビングの右の壁も同じ ZIP）。
+
+## 斜めの壁の直し v1（v0.97.7、2026-12-02 建物②）
+- 書斎の背景（study / study_wide）を左右の壁が縦にまっすぐな版に。床は x 180〜1200（前と同じ）。
+- 隠し本棚を奥の壁の左寄りへ：通路 → 可動棚 → 左の壁の前景（left_wall_foreground、180×720）→ 固定枠。固定枠は足元 y218 の深さで人物と並べる（furniture.json shelf.frameDepth）。開くと可動棚が (-220,0) へずれる。通路は横 4〜6・縦 1〜2、扉 to_vault は上向き（横 4〜6・縦 1）。調べる所は (5,3)。
+- 右奥の本棚の「壁一面の本棚」は (16,3) に移した（左の壁の本棚が無くなったため）。
+- リビング：living.png の x 3072〜4096 を living_right_v1 に差し替え、扉 4 枚と右の壁の照明 2 灯（wall_lamp_right_*）を入れ替え。出入りは横 61。手前の壁の前景（front_wall_foreground）は x 3798 から右を新しい背景の画素に合わせた。
+- 確認：自動テスト（talkstudy・building・living ほか）、ブラウザ（Playwright、iPhone 横画面相当）で閉じた本棚は通れず、開くと通路の奥まで歩けて「隠し金庫室へ」が出る。scripts/check-talkstudy.cjs は旧の左の壁の座標のまま（未更新）。実機は未確認。
