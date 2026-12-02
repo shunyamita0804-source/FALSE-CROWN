@@ -30,7 +30,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   const by = Object.fromEntries(h.map((x) => [x.k.split(':')[1], x.h]));
   console.log(JSON.stringify(by));
   check('ココ（npc_03_kurose）は 0.9 倍', by.npc_03_kurose === Math.round(128 * 1.3 * 0.9), String(by.npc_03_kurose));
-  check('ロザリー（npc_11_kisaragi）は 1.06 倍', by.npc_11_kisaragi === Math.round(128 * 1.3 * 1.06), String(by.npc_11_kisaragi));
+  check('ロザリー（npc_11_kisaragi）は等倍（12-02 描き直し後）', by.npc_11_kisaragi === Math.round(128 * 1.3), String(by.npc_11_kisaragi));
   if (out) await page.screenshot({ path: `${out}/body_scale_hallway.png` });
   check('ページのエラーなし', errs.length === 0, errs.join(' | '));
   await browser.close();
