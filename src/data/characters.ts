@@ -117,8 +117,8 @@ const BASE: CharacterBase[] = [
     rules: { requireRational: true },
   },
   {
-    id: 'npc_03_kurose', gender: 'f', age: 21, job: 'モデル',
-    profile: '雑誌の表紙と配信で人気のモデル。見た目より根性があり、仲間を売る取引は大金でも断る。人の顔色をよく見る。',
+    id: 'npc_03_kurose', gender: 'f', age: 21, job: 'インフルエンサー',
+    profile: '元は雑誌のモデルで、いまは SNS と配信で人気のインフルエンサー。見た目より根性があり、仲間を売る取引は大金でも断る。人の顔色をよく見る。',
     secret: '大会の主催者が出資する会社の広告モデルをしていた。',
     palette: { hair: '#e8c4b4', skin: '#f8e2d6', coat: '#f2a6bc', accent: '#ffffff', pants: '#f6c6d4' },
     favoriteRooms: ['dining', 'main_arena'],
