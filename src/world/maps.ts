@@ -490,7 +490,7 @@ const ROOMS_SRC: RoomSrc[] = [
     // 右の壁のトイレ・シャワーの扉は、扉の開口部の真ん前（横 62。トイレは縦 6〜7、シャワーは縦 11〜12）で出入りする。
     // 横 61 で出入りすると、扉から 1 マス半離れた「矢印の所」で消えて、出てくる時も扉からずれて見えた（2026-11-30 本人の実機の録画）
     // 下の 4 つは扉ではなく柱の間の開口部（通路が手前へ続く絵）なので、開口部の中（縦 15）に立つ。柱・梁に人が重ならないことは絵で確かめた
-    walk: [[2,6,61,14],[62,6,62,7],[62,11,62,12],[9,15,10,15],[19,15,20,15],[31,15,33,15],[48,15,49,15]],
+    walk: [[2,6,61,14],[9,15,10,15],[19,15,20,15],[31,15,33,15],[48,15,49,15]],
     block: [],
     // 食卓の手前の椅子の下（縦 13）と、奥の左端の椅子の背の上（12,7）は、足元が椅子の絵の外なのに家具でふさがっていた（2026-11-29 本人の実機の録画）
     clear: [[12,13,22,13],[12,7,12,7]],
@@ -518,8 +518,11 @@ const ROOMS_SRC: RoomSrc[] = [
       {image: 'props/living/wall_lamp_top_glow', x: 2140, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
       {image: 'props/living/wall_lamp_top_on', x: 3236, y: 130, w: 32, h: 82, depth: 1},
       {image: 'props/living/wall_lamp_top_glow', x: 3172, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
-      {image: 'props/living/wall_lamp_top_on', x: 4039, y: 130, w: 32, h: 82, depth: 1},
-      {image: 'props/living/wall_lamp_top_glow', x: 3975, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
+      // 右の壁（トイレ・シャワーの扉の壁）の照明 2 灯：建物② 斜めの壁の直し v1（2026-12-02）。下の灯りは手前の壁の前景にかかるので前景より上
+      {image: 'props/living/wall_lamp_right_on', x: 4036, y: 200, w: 28, h: 70, depth: 1},
+      {image: 'props/living/wall_lamp_right_glow', x: 3960, y: 135, w: 180, h: 200, depth: 1.1, blend: 'add'},
+      {image: 'props/living/wall_lamp_right_on', x: 4036, y: 894, w: 28, h: 70, depth: 1149.6},
+      {image: 'props/living/wall_lamp_right_glow', x: 3960, y: 829, w: 180, h: 200, depth: 1149.7, blend: 'add'},
       {image: 'props/living/wall_lamp_front_on', x: 506, y: 989, w: 30, h: 68, depth: 1149.6},
       {image: 'props/living/wall_lamp_front_glow', x: 449, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
       {image: 'props/living/wall_lamp_front_on', x: 772, y: 989, w: 30, h: 68, depth: 1149.6},
@@ -548,8 +551,9 @@ const ROOMS_SRC: RoomSrc[] = [
       // 名前の札と矢印は、絵の柱の間の開口部（x 3080〜3265）の中央に出す（2026-11-29 本人の指摘）
       { ...D('to_game','down',48,15,2,'game_room','to_hall','open','遊戯室'), markX: 3172 },
       // 出てくる時は最初のマスに立つ：納品の接近点の高さ（トイレ y=490、シャワー y=760）に近いマス
-      { ...D('to_toilet','right',62,6,2,'toilet_vestibule','to_living','door','トイレ'), tiles: [{ x: 62, y: 7 }, { x: 62, y: 6 }] },
-      D('to_bath','right',62,11,2,'shower_vestibule','to_living','door','シャワー室'),
+      // 右の壁が縦にまっすぐになり（建物② 斜めの壁の直し v1、2026-12-02）戸口が x 3994 から始まるので、出入りは戸口の真ん前の横 61
+      { ...D('to_toilet','right',61,6,2,'toilet_vestibule','to_living','door','トイレ'), tiles: [{ x: 61, y: 7 }, { x: 61, y: 6 }] },
+      D('to_bath','right',61,11,2,'shower_vestibule','to_living','door','シャワー室'),
     ],
     inspects: [
       // 観戦のスクリーン（背景の 910×233 の画面）。調べると速報の窓（拡大）を開く
@@ -583,23 +587,23 @@ const ROOMS_SRC: RoomSrc[] = [
     spots: S([[3,4],[17,4],[3,8],[17,8],[10,8],[5,3]]),
   },
   {
-    // 書斎（リビングの下の扉の先）。本人納品の談話室・書斎 完成素材 v1（2026-11-29、docs/talk_study.md）：
-    // 1280 × 720 の 1 画面（20 × 12 マス）。読書机・椅子 2・席 2・左の壁の隠し本棚は data/furniture.json の study
-    // 隠し本棚の奥の通路（横 1〜2・縦 5〜7）は、本棚が開き切った時だけ歩ける（world/studyshelf.ts）
+    // 書斎（リビングの下の扉の先）。本人納品の談話室・書斎 完成素材 v1（2026-11-29、docs/talk_study.md）、
+    // 左右の壁は建物② 斜めの壁の直し v1（2026-12-02）で縦にまっすぐ。1280 × 720 の 1 画面（20 × 12 マス）。読書机・椅子 2・席 2・隠し本棚は data/furniture.json の study
+    // 隠し本棚は奥の壁の左寄り（x 242〜440）。奥の通路（横 4〜6・縦 1〜2）は、本棚が開き切った時だけ歩ける（world/studyshelf.ts）
     id: 'study', name: '書斎', floor: '3F', area: 'living', theme: 'living', w: 20, h: 12, ph: 720, image: 'maps/3f/study', side: { image: 'maps/3f/study_wide', margin: 200 },
-    walk: [[3,3,18,9],[1,5,2,7]],
+    walk: [[3,3,18,9],[4,1,6,2]],
     block: [],
     // 隠し本棚の奥の通路の先は、隠し金庫室（secret_vault。本棚が開き切っている間だけ通れる。錠＝study_shelf_open）
-    doors: [D('to_living','up',9,3,2,'dining','to_study','open','リビング'),D('to_vault','left',1,5,3,'secret_vault','to_study','hidden','隠し金庫室','study_shelf_open')],
+    doors: [D('to_living','up',9,3,2,'dining','to_study','open','リビング'),D('to_vault','up',4,1,3,'secret_vault','to_study','hidden','隠し金庫室','study_shelf_open')],
     inspects: [
-      // 生活棟の裏ゲームの錠：左の壁の本棚の金具（手帳で並べ方が分かっていて、押すと決めた時だけ開く）
-      {id:'study_hidden_shelf',x:3,y:6,text:'左の壁の本棚。一段だけ、本の並びが不自然に浅い。',event:'bg_live_lock',area:[0,5,2,7],layout:'two_wing',mark:[112,300]},
-      {id:'study_shelf_books',x:4,y:8,text:'壁一面の本棚。大会の記録集や、遊戯の歴史の本が並んでいる。',mark:[62,540]},
+      // 生活棟の裏ゲームの錠：奥の壁の左の本棚の金具（手帳で並べ方が分かっていて、押すと決めた時だけ開く）
+      {id:'study_hidden_shelf',x:5,y:3,text:'奥の壁の左の本棚。一段だけ、本の並びが不自然に浅い。',event:'bg_live_lock',area:[4,3,6,3],layout:'two_wing',mark:[340,120]},
+      {id:'study_shelf_books',x:16,y:3,text:'壁一面の本棚。大会の記録集や、遊戯の歴史の本が並んでいる。',mark:[1000,120]},
       {id:'study_desk_books',x:13,y:9,text:'机の上の本。どちらも盤上遊戯の定石集で、ところどころに付箋が挟まっている。',area:[11,5,16,6],mark:[837,380]},
       {id:'study_desk_clock',x:14,y:9,text:'机の置時計と、蓋の閉まった小箱。小箱には鍵がかかっていない。中は空だ。',area:[11,5,16,6],mark:[893,336]},
     ],
     // たまり場（入口の前・隠し本棚の前・机の手前の帯を避ける。納品の npc_no_waiting の外）
-    spots: S([[5,3],[18,3],[17,5],[6,8],[8,6],[5,9]]),
+    spots: S([[4,7],[18,3],[17,5],[6,8],[8,6],[5,9]]),
   },
   {
     id: 'garden', name: '屋内庭園', floor: '2F', area: 'common', theme: 'garden', w: 28, h: 20, image: 'maps/2f/garden',

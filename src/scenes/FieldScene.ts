@@ -435,7 +435,7 @@ export class FieldScene extends Phaser.Scene {
     const f = furnitureOf(roomId);
     if (!f) return [];
     const gate = f.gate ? [f.gate.open.left, f.gate.open.right, f.gate.closed.left, f.gate.closed.right, f.gate.source.left, f.gate.source.right] : [];
-    const shelf = f.shelf ? [f.shelf.passage, f.shelf.frame, f.shelf.moving] : [];
+    const shelf = f.shelf ? [f.shelf.passage, f.shelf.frame, f.shelf.moving, f.shelf.fore] : [];
     return [...f.props.flatMap((p) => [p.img, ...Object.values(p.meal ?? {}), ...Object.values(p.fridge ?? {}), p.fg?.img, p.door?.open, p.door?.closed, ...(p.door?.frames ?? []), ...(p.door?.shadow?.frames ?? [])]), ...gate, ...shelf].filter((x): x is string => !!x).map((x) => `asset:${x}`);
   }
 
@@ -511,14 +511,16 @@ export class FieldScene extends Phaser.Scene {
       this.hallGate = { left: mk(), right: mk(), step: -1 };
       this.updateHallGate();
     }
-    // 書斎の隠し本棚（納品 README の順）：背景 → 通路 → 固定棚・枠 → 可動棚 → 家具と人物。3 枚とも 1280×720 の画布で原点 (0,0)。
-    // 可動棚は同じ絵を閉じた位置 (0,0) から開いた位置 (95,-175) へ壁沿いに動かす（マップの外は描かない＝上へはみ出す分は切る）
+    // 書斎の隠し本棚（斜めの壁の直し v1、2026-12-02：奥の壁の左寄り）。納品 README の順：背景 → 通路 → 可動棚 → 左の壁の前景 → 固定枠。
+    // 3 枚とも 1280×720 の画布で原点 (0,0)。可動棚は閉じた位置 (0,0) から開いた位置 (-220,0) へ横に動き、左の壁の前景の裏に隠れる。
+    // 固定枠は足元 y=frameDepth の深さで人物と並べる（通路に入った人は枠の奥に見える）
     if (f.shelf) {
       const sh = f.shelf;
-      const add = (key: string, depth: number) => { const img = this.add.image(0, 0, `asset:${key}`).setOrigin(0).setDisplaySize(sh.w, sh.h).setDepth(depth); this.roomObjects.push(img); return img; };
+      const add = (key: string, depth: number, w = sh.w) => { const img = this.add.image(0, 0, `asset:${key}`).setOrigin(0).setDisplaySize(w, sh.h).setDepth(depth); this.roomObjects.push(img); return img; };
       add(sh.passage, 0.2);
-      add(sh.frame, 0.3);
-      this.shelf = { img: add(sh.moving, 0.4), k: -1 };
+      this.shelf = { img: add(sh.moving, 0.3), k: -1 };
+      if (sh.fore) add(sh.fore, 0.4, sh.foreW ?? sh.w);
+      add(sh.frame, sh.frameDepth ?? 0.45);
       this.updateShelf();
     }
   }

@@ -127,9 +127,9 @@ describe('談話室・書斎（完成素材 v1）', () => {
     for (const a of Object.values(s.actors)) if (a.id !== 'hero') placeIn(s, a.id, `bedroom_${a.id}`);
     const def = studyShelfDef()!;
     expect(def.closed).toEqual([0, 0]);
-    expect(def.open).toEqual([95, -175]);
+    expect(def.open).toEqual([-220, 0]);
     const passage = passageTiles();
-    expect(passage.map((t) => `${t.x},${t.y}`).sort()).toEqual(['1,5', '1,6', '1,7', '2,5', '2,6', '2,7']);
+    expect(passage.map((t) => `${t.x},${t.y}`).sort()).toEqual(['4,1', '4,2', '5,1', '5,2', '6,1', '6,2']);
     const blocked = () => passage.every((t) => collisionOf(s, 'study')[t.y][t.x]);
     // 入室しただけ
     const hero = s.actors.hero;
@@ -177,8 +177,8 @@ describe('談話室・書斎（完成素材 v1）', () => {
     expect(hero.pos.room).toBe('study');
     expect(collisionOf(s, 'study')[hero.pos.y][hero.pos.x]).toBe(false);
     // 通路に人がいる間は閉めない
-    hero.pos = { room: 'study', x: 1, y: 6, dir: 'left' };
-    placeIn(s, npcsOf(s)[0], 'study', { x: 1, y: 5 });
+    hero.pos = { room: 'study', x: 5, y: 2, dir: 'up' };
+    placeIn(s, npcsOf(s)[0], 'study', { x: 4, y: 1 });
     hero.pos = { room: 'dining', x: 20, y: 14, dir: 'down' };
     s.simTime += 100;
     expect(studyShelfMode(s)).toBe('open');
