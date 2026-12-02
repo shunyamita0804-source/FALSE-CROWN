@@ -1,0 +1,55 @@
+{
+  "_note": "クラウン・シグナルの試作用のお題（日英、3 分類 × 6）。回答者には同じ分類の 6 つが選択肢として出る。hints は出題者が選べるヒント候補 9 つ（分類の中で重なりを作ってある）",
+  "ja": [
+    { "cat": "tool", "topics": [
+      { "id": "hourglass", "name": "砂時計", "hints": ["時間", "砂", "落下", "反転", "ガラス", "計測", "昔", "透明", "道具"] },
+      { "id": "clock", "name": "時計", "hints": ["時間", "針", "計測", "壁", "音", "数字", "朝", "丸", "道具"] },
+      { "id": "mirror", "name": "鏡", "hints": ["ガラス", "反転", "顔", "映る", "光", "朝", "壁", "割れる", "道具"] },
+      { "id": "umbrella", "name": "傘", "hints": ["雨", "開く", "骨", "持ち手", "忘れ物", "布", "透明", "影", "道具"] },
+      { "id": "key", "name": "鍵", "hints": ["開く", "金属", "穴", "回す", "秘密", "忘れ物", "小さい", "扉", "道具"] },
+      { "id": "candle", "name": "ろうそく", "hints": ["光", "火", "溶ける", "時間", "昔", "誕生日", "影", "細い", "道具"] }
+    ] },
+    { "cat": "place", "topics": [
+      { "id": "library", "name": "図書館", "hints": ["本", "静か", "借りる", "机", "返す", "期限", "勉強", "カード", "建物"] },
+      { "id": "station", "name": "駅", "hints": ["電車", "切符", "待つ", "ホーム", "時刻", "改札", "人混み", "旅", "建物"] },
+      { "id": "hospital", "name": "病院", "hints": ["白", "待つ", "薬", "静か", "名前", "夜", "ベッド", "受付", "建物"] },
+      { "id": "airport", "name": "空港", "hints": ["旅", "飛ぶ", "荷物", "時刻", "待つ", "受付", "窓", "人混み", "建物"] },
+      { "id": "cinema", "name": "映画館", "hints": ["暗い", "静か", "画面", "席", "切符", "予告", "音", "夜", "建物"] },
+      { "id": "museum", "name": "美術館", "hints": ["静か", "絵", "額", "見る", "白", "壁", "彫刻", "昔", "建物"] }
+    ] },
+    { "cat": "animal", "topics": [
+      { "id": "penguin", "name": "ペンギン", "hints": ["鳥", "飛べない", "泳ぐ", "白黒", "氷", "群れ", "歩く", "魚", "寒い"] },
+      { "id": "owl", "name": "フクロウ", "hints": ["鳥", "夜", "首", "森", "目", "静か", "知恵", "羽", "狩り"] },
+      { "id": "dolphin", "name": "イルカ", "hints": ["泳ぐ", "海", "賢い", "群れ", "跳ぶ", "音", "魚", "笑顔", "背びれ"] },
+      { "id": "turtle", "name": "カメ", "hints": ["遅い", "甲羅", "長生き", "泳ぐ", "海", "歩く", "卵", "昔話", "硬い"] },
+      { "id": "bat", "name": "コウモリ", "hints": ["夜", "飛ぶ", "逆さま", "洞窟", "音", "羽", "黒", "群れ", "暗い"] },
+      { "id": "cat", "name": "ネコ", "hints": ["夜", "目", "気まぐれ", "歩く", "静か", "魚", "ひげ", "狩り", "柔らかい"] }
+    ] }
+  ],
+  "en": [
+    { "cat": "tool", "topics": [
+      { "id": "hourglass", "name": "Hourglass", "hints": ["time", "sand", "falling", "flip", "glass", "measure", "old", "clear", "tool"] },
+      { "id": "clock", "name": "Clock", "hints": ["time", "hands", "measure", "wall", "ticking", "numbers", "morning", "round", "tool"] },
+      { "id": "mirror", "name": "Mirror", "hints": ["glass", "flip", "face", "reflect", "light", "morning", "wall", "crack", "tool"] },
+      { "id": "umbrella", "name": "Umbrella", "hints": ["rain", "open", "ribs", "handle", "forgotten", "cloth", "clear", "shade", "tool"] },
+      { "id": "key", "name": "Key", "hints": ["open", "metal", "hole", "turn", "secret", "forgotten", "small", "door", "tool"] },
+      { "id": "candle", "name": "Candle", "hints": ["light", "fire", "melt", "time", "old", "birthday", "shade", "thin", "tool"] }
+    ] },
+    { "cat": "place", "topics": [
+      { "id": "library", "name": "Library", "hints": ["books", "quiet", "borrow", "desk", "return", "due date", "study", "card", "building"] },
+      { "id": "station", "name": "Station", "hints": ["trains", "ticket", "waiting", "platform", "timetable", "gate", "crowd", "travel", "building"] },
+      { "id": "hospital", "name": "Hospital", "hints": ["white", "waiting", "medicine", "quiet", "name", "night", "bed", "front desk", "building"] },
+      { "id": "airport", "name": "Airport", "hints": ["travel", "flying", "luggage", "timetable", "waiting", "front desk", "window", "crowd", "building"] },
+      { "id": "cinema", "name": "Cinema", "hints": ["dark", "quiet", "screen", "seat", "ticket", "trailer", "sound", "night", "building"] },
+      { "id": "museum", "name": "Art museum", "hints": ["quiet", "paintings", "frame", "looking", "white", "wall", "sculpture", "old", "building"] }
+    ] },
+    { "cat": "animal", "topics": [
+      { "id": "penguin", "name": "Penguin", "hints": ["bird", "can't fly", "swim", "black and white", "ice", "flock", "waddle", "fish", "cold"] },
+      { "id": "owl", "name": "Owl", "hints": ["bird", "night", "neck", "forest", "eyes", "quiet", "wisdom", "feathers", "hunting"] },
+      { "id": "dolphin", "name": "Dolphin", "hints": ["swim", "sea", "clever", "flock", "jump", "sound", "fish", "smile", "fin"] },
+      { "id": "turtle", "name": "Turtle", "hints": ["slow", "shell", "long life", "swim", "sea", "waddle", "eggs", "folk tale", "hard"] },
+      { "id": "bat", "name": "Bat", "hints": ["night", "flying", "upside down", "cave", "sound", "feathers", "black", "flock", "dark"] },
+      { "id": "cat", "name": "Cat", "hints": ["night", "eyes", "moody", "waddle", "quiet", "fish", "whiskers", "hunting", "soft"] }
+    ] }
+  ]
+}

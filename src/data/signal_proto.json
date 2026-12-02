@@ -1,0 +1,9 @@
+{
+  "_note": "クラウン・シグナル（DAY3 メインマッチ②の試作）。本人の企画（2026-12-02）の試作値のまま。数値は相談・検証で決める",
+  "players": 10,
+  "hintsToPick": 3,
+  "setterPoints": [0, 6, 8, 6, 4, 3, 2, 1, 1, 0, 0, 0],
+  "answerPoints": 4,
+  "timers": { "pickSeconds": 40, "talkSeconds": 25, "answerSeconds": 30 },
+  "npc": { "noise": 0.6, "tipShare": 0.5, "tipAdopt": 0.55, "lie": 0.2, "spoil": 0.15, "sims": 24, "assoc": 0.14 }
+}

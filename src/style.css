@@ -4113,3 +4113,17 @@ html[data-ui-assets~="v11/day12/info_card"] .tg-fact { border: 10px solid transp
 @media (prefers-reduced-motion: reduce) { .ob-device.glowart .ob-spot.sel .ob-fac::after { animation: none; } }
 
 
+
+/* クラウン・インサイト／シグナル（DAY3 試作。仮の見た目） */
+.ci-board { padding: 16px; border-radius: 14px; background: linear-gradient(180deg, rgba(24,32,60,0.92), rgba(14,20,40,0.92)); border: 1px solid rgba(216,178,90,0.45); }
+.ci-tiles { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.ci-tile { width: 48px; height: 56px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.6em; font-weight: 700; border-radius: 8px; background: #2a3150; border: 2px solid #55629a; color: transparent; }
+.ci-tile.open { background: var(--ivory); color: #0b0f20; border-color: var(--gold); }
+.ci-gap { width: 18px; }
+.ci-input { width: 100%; box-sizing: border-box; margin-top: 4px; }
+.cs-cards { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
+.cs-card { padding: 8px 14px; border-radius: 10px; background: #2a3150; border: 2px solid #55629a; font-weight: 700; }
+.cs-card.on { background: var(--ivory); color: #0b0f20; border-color: var(--gold); }
+.cs-topic { font-size: 1.6em; font-weight: 700; color: var(--gold2); padding: 4px 0; }
+.ci .cb-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.cb.ci { height: auto; min-height: 100%; flex: none; align-items: flex-start; } .ci .cb-panel { overflow: visible; } .ci .cb-body { overflow: visible; }

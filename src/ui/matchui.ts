@@ -53,6 +53,8 @@ import { cgHall } from './games/cghall';
 import { renderHs } from './games/hs';
 import { renderOb } from './games/ob';
 import { renderCb } from './games/contraband';
+import { renderCi } from './games/insight';
+import { renderCs } from './games/signal';
 import { obHall } from './games/obhall';
 import { renderCt } from './games/ct';
 import { ctHall } from './games/cthall';
@@ -145,6 +147,8 @@ const RENDERERS: Record<string, Renderer> = {
   ct: renderCt as Renderer,
 
   crown_contraband: renderCb as Renderer,
+  crown_insight: renderCi as Renderer,
+  crown_signal: renderCs as Renderer,
 };
 
 /** 交渉時間の開始時に、NPC 同士が取引を試みる（プレイヤーも相手候補の 1 人として同じ基準で選ばれる） */

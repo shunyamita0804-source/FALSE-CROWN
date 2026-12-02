@@ -3,16 +3,15 @@
 const { chromium, devices } = require('playwright');
 const CASES = [
   ['クラウン・ゲート', (s) => s.day === 1 && s.phase === 'rules' && s.main === 'cg'],
-  ['クラウン・ハイスト', (s) => s.day === 1 && s.phase === 'rules' && s.main === 'hs'],
+  ['クラウン・テリトリー', (s) => s.day === 1 && s.phase === 'rules' && s.main === 'ct'],
   ['クラウン・アウトブレイク（簡略版）', (s) => s.day === 2 && s.phase === 'rules' && s.main === 'ob'],
   ['P01 ', (s) => s.day === 1 && s.phase === 'prison' && s.prison === 'p01' && s.house === 'prison', 1],
   ['P02 ', (s) => s.day === 1 && s.phase === 'prison' && s.prison === 'p02' && s.house === 'prison', 1],
   ['P03 ', (s) => s.day === 2 && s.main === 'ob' && s.phase === 'prison' && s.prison === 'p03' && s.house === 'prison', 2],
   ['P04 ', (s) => s.day === 2 && s.main === 'ob' && s.phase === 'prison' && s.prison === 'p04' && s.house === 'prison', 2],
-  ['DAY1 生活棟', (s) => s.day === 1 && s.phase === 'house' && s.house === 'living'],
-  ['DAY1 監獄棟', (s) => s.day === 1 && s.phase === 'house' && s.house === 'prison'],
-  ['DAY2 生活棟', (s) => s.day === 2 && s.main === 'ob' && s.phase === 'house' && s.house === 'living'],
-  ['DAY2 監獄棟', (s) => s.day === 2 && s.main === 'ob' && s.phase === 'house' && s.house === 'prison'],
+  ['Q02 ', (s) => s.day === 2 && s.phase === 'prison' && s.prison === 'q02' && s.house === 'prison', 2],
+  ['Q03 ', (s) => s.day === 3 && s.phase === 'prison' && s.prison === 'q03' && s.house === 'prison', 3],
+  ['Q05 ', (s) => s.day === 3 && s.phase === 'prison' && s.prison === 'q05' && s.house === 'prison', 3],
 ];
 (async () => {
   const out = process.argv[2] || null;
@@ -27,7 +26,7 @@ const CASES = [
     await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1200);
     await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
     if (out && name === 'クラウン・ゲート') await page.screenshot({ path: `${out}/devmenu.png` });
-    await page.locator('details.dev-sec').first().getByRole('button', { name }).first().tap();
+    await page.locator('details.dev-sec').getByRole('button', { name }).first().tap();
     let st = null;
     for (let i = 0; i < 240; i++) {
       await page.waitForTimeout(500);
