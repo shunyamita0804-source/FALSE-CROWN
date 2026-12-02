@@ -139,6 +139,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     check('会場から端末が開く', (await page.locator('.ob-device.big').count()) === 1);
     if (await page.locator('.ob-cmd[data-cmd="safe"]').count()) { await touch(page.locator('.ob-cmd[data-cmd="safe"]')); await page.waitForTimeout(400); await touch(page.locator('.ob-decide')); await page.waitForTimeout(600); }
     await shot('day2_registered');
+    check('登録の後も端末に支援・休みの帯が重ならない', (await page.locator('.ob-device .ob-strip').count()) === 0);
     check('端末で登録できる', !!(await obState(page)).reg, JSON.stringify(await obState(page)));
     await tapIf(/会場へ戻る/); await page.waitForTimeout(600);
     await shot('day2_hall_registered');

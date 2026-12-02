@@ -4024,3 +4024,15 @@ html[data-ui-assets~="v11/day12/info_card"] .tg-fact { border: 10px solid transp
 .ob-decide.art:active:not(:disabled) { background-image: var(--dp); }
 .ob-decide.art:disabled { background-image: var(--dd); filter: none; }
 .ob-line-skip { white-space: nowrap; flex: none; }
+/* UI 納品 outbreak_v2（2026-12-02）：横長の端末の枠・役職の絵・バーの札・光る枠 */
+.ob-device.big.wide { border-width: 26px; border-image-slice: 96 fill; border-image-width: 26px; background: none; }
+.ob-roleart.real { border: 0; background: none; box-shadow: none; border-radius: 0; }
+.ob-roleart.real .ob-roleart-img { object-fit: contain; }
+.ob-roleart.real .ob-roleart-name { bottom: 7%; }
+.ob-roleart.sm.real .ob-roleart-name { bottom: 6%; font-size: 0.7em; }
+.ob-device.plates .ob-cmd { background: none; border-style: solid; border-color: transparent; border-width: 14px; border-image: var(--ob-cmd) 28 fill / 14px stretch; border-radius: 0; padding: 0 6px; min-height: 56px; }
+.ob-device.plates .ob-cmd.sel { border-image-source: var(--ob-cmd-sel); box-shadow: none; background: none; }
+.ob-device.glowart .ob-spot.sel .ob-fac { box-shadow: none; animation: none; }
+.ob-device.glowart .ob-spot.sel .ob-fac::after { content: ''; position: absolute; left: -5%; top: -6.7%; width: 110%; height: 113.3%; background: var(--ob-glow) center / 100% 100% no-repeat; mix-blend-mode: screen; pointer-events: none; animation: ob-glowart 1.2s ease-in-out infinite; }
+@keyframes ob-glowart { 50% { opacity: 0.7; } }
+@media (prefers-reduced-motion: reduce) { .ob-device.glowart .ob-spot.sel .ob-fac::after { animation: none; } }

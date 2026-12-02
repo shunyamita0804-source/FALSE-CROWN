@@ -140,3 +140,5 @@
 - **受付の不具合**：受付台の真ん中の 1 マス以外から調べると、誰もいなくても待機列へ並ばされていた。誰も受付中でなく、受付室の中で先に並んでいる人もいなければ、その場で受け付ける（ホールから向かっている途中の NPC は先に数えない）。`tests/reception_serve.test.ts`。
 - **仮の絵**：役職の絵は今の効果の輪と札の印を重ねた仮。決定ボタンは CSS の赤い丸。端末の枠は縦長の枠を横に伸ばしている。依頼 `design_1202/FALSE_CROWN_UI_1202_8_アウトブレイクの端末と役職の絵.zip`（10 点）。`ob_roleart_<役職>`・`ob_decide_*`・`ob_device_frame_wide` が届けば、置くだけで差し替わる。
 - 確認：`IPHONE=1 sh scripts/with-preview.sh node scripts/check-ob.cjs [保存先]`（32 項目）。
+
+- **v0.93.1**：UI 納品 `FALSE_CROWN_UI_outbreak_v2`（10 点）を検収、全部合格（名前・寸法・透過・9-slice の切れ目が依頼どおり）。`public/assets/ui/games/ob/` に置き、仮の絵と差し替えた。役職名は絵の下の暗い帯に重ねる。バーの札と横長の枠は 9-slice、光る枠は加算に近い screen で重ねる。
