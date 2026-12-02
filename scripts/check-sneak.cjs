@@ -66,7 +66,9 @@ const { newPhoneContext } = require('./iphone.cjs');
   check('クロエが巡回の道筋を読む', /道筋は読めました/.test(await body()));
   await tapStory();
   await W(1500);
+  // 部屋の絵と夜の灯りの絵の読み込みを待つ（最初の 1 回は読み込みで少し遅れることがある）
   let a = await st();
+  for (let i = 0; i < 10 && !(a.room === 'dining' && a.fx); i++) { await W(500); a = await st(); }
   check('そのまま扉を通って、暗いリビングを自分で歩く（ロボットと印が出る）', a.room === 'dining' && a.fx && a.sneak && a.sneak.buddy === 'npc_05_shiraishi', JSON.stringify(a));
   await W(600);
   await shot('sneak_03_enter');

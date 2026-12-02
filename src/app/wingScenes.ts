@@ -5,6 +5,7 @@
  * - 翌日の集合で、対抗心の強い監獄棟の人が生活棟の人（主人公）を見かけると、頭の上に一言。
  */
 import { G } from './game';
+import { assetUrl } from '../assets/registry';
 import { fillLine, toStory } from './life';
 import { t } from '../i18n/i18n';
 import { Sound } from '../audio/audio';
@@ -46,9 +47,14 @@ async function play(): Promise<void> {
   if (!st || busy) return;
   busy = true;
   G.heroBusy = true;
+  let hideCg: (() => void) | null = null;
   try {
     Sound.se('notice', { volume: 0.5 });
     const sc = st.scene;
+    // 出来事の場面絵（人物担当の納品 2026-12-02、public/assets/cg/wing/<出来事の id>）。会話の窓・立ち絵・選択肢の後ろに出す。
+    // 参加者の顔は描いていない絵なので、立ち絵はふだんどおり重ねる
+    const cg = assetUrl(`cg/wing/${sc.id}`);
+    hideCg = cg ? G.ui.showCg(cg) : null;
     await G.ui.playStory(toStory(wingLines(sc.pre, st)));
     const pick = await choose(t('wing.title'), fillLine(wingLines([{ s: 'narrator', t: sc.q }], st)[0].t),
       sc.options.map((o, i) => ({
@@ -64,6 +70,7 @@ async function play(): Promise<void> {
     }
     G.save();
   } finally {
+    hideCg?.();
     busy = false;
     G.heroBusy = false;
   }

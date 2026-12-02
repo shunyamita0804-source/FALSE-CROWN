@@ -67,7 +67,7 @@ const pc = (v: number, of: number) => `${(v / of) * 100}%`;
 
 /** 町の地図：場所ごとの箱。中に顔を入れる。counts は施設の人数（公開後）。
  *  pick があれば、施設・診療所・安全な倉庫を押して選べる（端末。押すと枠が光り、右下の「決定」で登録。本人の指摘 2026-12-02） */
-export function townMap(opts: { slots?: Partial<Record<Dest, HTMLElement>>; counts?: Partial<Record<Area, number>>; mine?: Dest | null; small?: boolean; pick?: (d: Dest) => void; sel?: Dest | null } = {}): { el: HTMLElement; slots: Record<Dest, HTMLElement> } {
+export function townMap(opts: { slots?: Partial<Record<Dest, HTMLElement>>; counts?: Partial<Record<Area, number>>; mine?: Dest | null; small?: boolean; pick?: (d: Dest) => void; sel?: Dest | null; noStrip?: boolean } = {}): { el: HTMLElement; slots: Record<Dest, HTMLElement> } {
   const slots = {} as Record<Dest, HTMLElement>;
   const label = (d: Dest) => {
     const area = AREAS.includes(d as Area);
@@ -82,7 +82,7 @@ export function townMap(opts: { slots?: Partial<Record<Dest, HTMLElement>>; coun
   const cls = (d: Dest) => `${opts.mine === d ? ' mine' : ''}${opts.sel === d ? ' sel' : ''}${pickable(d) ? ' pickable' : ''}`;
   const onPick = (d: Dest) => (pickable(d) ? { onclick: () => { Sound.se('select'); opts.pick!(d); }, role: 'button', 'aria-label': destName(d), 'aria-pressed': String(opts.sel === d), 'data-pick': d } : {});
   // 支援・休みは地図の外の帯（町のどこにも行かない）。端末では下のバーに出すので、帯は出さない
-  const strip = opts.pick ? null : h('div', { class: 'ob-strip' }, (['support', 'rest'] as Dest[]).map((d) => h('div', { class: `ob-place p-${d}${opts.mine === d ? ' mine' : ''}`, 'data-dest': d }, h('div', { class: 'ob-place-head' }, destIcon(d), h('b', null, destName(d))), facesOf(d))));
+  const strip = opts.pick || opts.noStrip ? null : h('div', { class: 'ob-strip' }, (['support', 'rest'] as Dest[]).map((d) => h('div', { class: `ob-place p-${d}${opts.mine === d ? ' mine' : ''}`, 'data-dest': d }, h('div', { class: 'ob-place-head' }, destIcon(d), h('b', null, destName(d))), facesOf(d))));
   if (!bg) {
     const order: Dest[] = ['park', 'cinema', 'safe', 'clinic', 'market', 'station'];
     const cells = order.map((d) => h('div', { class: `ob-place p-${d}${AREAS.includes(d as Area) ? ' facility' : ''}${cls(d)}`, 'data-dest': d, ...onPick(d) }, h('div', { class: 'row', style: 'gap:4px' }, destIcon(d), label(d)), facesOf(d)));
@@ -260,7 +260,7 @@ export function deviceView(v: ObView, ui: MatchUi): HTMLElement {
     else if (d === 'clinic') choose_({ k: 'treated' });
   };
   const mine = v.myReg ? (v.myReg.k === 'area' ? v.myReg.area : v.myReg.k === 'safe' ? 'safe' : v.myReg.k === 'treated' || v.myReg.k === 'treat' ? 'clinic' : v.myReg.k === 'support' ? 'support' : 'rest') : null;
-  const map = townMap({ pick: open ? pickDest : undefined, sel: selDest(sel), mine: mine as Dest | null });
+  const map = townMap({ pick: open ? pickDest : undefined, sel: selDest(sel), mine: mine as Dest | null, noStrip: true });
   // 下のバーのコマンド（地図の外の行動）。押すと枠が光る
   const cmd = (k: Sel['k'], icon: Dest, label: string, sub: string, extra = '') => {
     const on = sel?.k === k;
@@ -304,10 +304,13 @@ export function deviceView(v: ObView, ui: MatchUi): HTMLElement {
       : null;
   const last = v.priv.find((x) => x.round === v.round - 1);
   const regs = v.players.filter((q) => v.registered[q]);
-  const frame = obUrl('ob_device_frame_wide') ?? obUrl('ob_device_frame');
+  const wide = obUrl('ob_device_frame_wide');
+  const frame = wide ?? obUrl('ob_device_frame');
+  // バーの札と、施設を選んだ時の光る枠（UI 納品 outbreak_v2）。CSS の変数で渡す
+  const vars = [['--ob-cmd', obUrl('ob_cmd_plate')], ['--ob-cmd-sel', obUrl('ob_cmd_plate_selected')], ['--ob-glow', obUrl('ob_pick_glow')]].filter(([, u]) => u).map(([k, u]) => `${k}:url("${u}")`).join(';');
   const roleBtn = h('button', { class: 'ob-dev-role', type: 'button', 'aria-label': t('ob.startRole') }, roleArt(v.myRole, 'sm'));
   roleBtn.addEventListener('click', () => void showRole(v));
-  return h('div', { class: 'ob-device big', style: frame ? `border-image-source:url("${frame}")` : '' },
+  return h('div', { class: `ob-device big${wide ? ' wide' : ''}${vars.includes('--ob-cmd:') ? ' plates' : ''}${vars.includes('--ob-glow') ? ' glowart' : ''}`, style: `${frame ? `border-image-source:url("${frame}");` : ''}${vars}` },
     h('div', { class: 'ob-dev-head' },
       roleBtn,
       h('div', { class: 'ob-dev-meta' },

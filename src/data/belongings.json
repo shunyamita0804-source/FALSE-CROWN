@@ -1214,6 +1214,87 @@
      ]
     }
    ]
+  },
+  "npc_15_helena": {
+   "props": [
+    {
+     "id": "baggage_helena_shadow",
+     "x": 1044,
+     "y": 262,
+     "w": 72,
+     "h": 16,
+     "depth": 10,
+     "img": "props/belongings/npc_15_helena/baggage_helena_shadow"
+    },
+    {
+     "id": "baggage_helena",
+     "x": 1040,
+     "y": 185,
+     "w": 80,
+     "h": 88,
+     "depth": 270,
+     "img": "props/belongings/npc_15_helena/baggage_helena_closed"
+    },
+    {
+     "id": "desk_notebook_helena",
+     "x": 951,
+     "y": 529,
+     "w": 40,
+     "h": 30,
+     "depth": 635,
+     "img": "props/belongings/npc_15_helena/desk_notebook_helena"
+    },
+    {
+     "id": "desk_specimens_helena",
+     "x": 995,
+     "y": 534,
+     "w": 38,
+     "h": 28,
+     "depth": 635,
+     "img": "props/belongings/npc_15_helena/desk_specimens_helena"
+    },
+    {
+     "id": "desk_papers_helena",
+     "x": 1036,
+     "y": 531,
+     "w": 38,
+     "h": 28,
+     "depth": 635,
+     "img": "props/belongings/npc_15_helena/desk_papers_helena"
+    },
+    {
+     "id": "bed_labcoat_helena",
+     "x": 144,
+     "y": 366,
+     "w": 72,
+     "h": 50,
+     "depth": 585,
+     "img": "props/belongings/npc_15_helena/bed_labcoat_helena"
+    }
+   ],
+   "colliders": [
+    {
+     "id": "baggage_helena",
+     "poly": [
+      [
+       1048,
+       259
+      ],
+      [
+       1112,
+       259
+      ],
+      [
+       1112,
+       270
+      ],
+      [
+       1048,
+       270
+      ]
+     ]
+    }
+   ]
   }
  },
  "replace": {

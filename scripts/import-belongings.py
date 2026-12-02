@@ -72,7 +72,7 @@ for src in sys.argv[1:]:
     assert pl.get('size') == [1280, 896], pl.get('size')
     v1 = pl.get('status') == 'partial_baggage_only'
     for o in pl['objects']:
-        owner = o['owner']
+        owner = o.get('owner') or pl['owner']  # 1 人分の納品（ヘレナ 12-02）は上の owner だけ
         name = os.path.splitext(os.path.basename(o.get('image') or o['glow']))[0]
         if (pl.get('status'), o['id']) in SKIP:
             for v in table['owners'].values():

@@ -134,6 +134,15 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   'v11/life/fridge_shelf': { path: 'ui/v11/life/fridge_shelf', slice: S(0, 24) },
   ...Object.fromEntries(['normal', 'selected', 'disabled'].map((st) => [`v11/life/item_slot_${st}`, { path: `ui/v11/life/item_slot_${st}`, slice: S(16) }])),
   'v11/life/count_badge': { path: 'ui/v11/life/count_badge' },
+  // UI 第12便（2026-12-02）：会議室の作戦ボード（クラウン・ゲート）。public/assets/ui/v11/meeting/。切れ目は納品 PNG の画素
+  'v11/meeting/cgb_board': { path: 'ui/v11/meeting/cgb_board', slice: S(96) },
+  'v11/meeting/cgb_title': { path: 'ui/v11/meeting/cgb_title', slice: S(0, 120) },
+  ...Object.fromEntries(['cgb_row', 'cgb_row_yes', 'cgb_row_alt', 'cgb_row_out'].map((n) => [`v11/meeting/${n}`, { path: `ui/v11/meeting/${n}`, slice: S(0, 48) }])),
+  ...Object.fromEntries(['cgb_tag_yes', 'cgb_tag_alt', 'cgb_tag_out'].map((n) => [`v11/meeting/${n}`, { path: `ui/v11/meeting/${n}`, slice: S(0, 24) }])),
+  // UI 第13便（2026-12-02）：競技説明の要点の札（.tg-fact）の左上のアイコン 20 点。public/assets/ui/v11/fact/
+  ...Object.fromEntries(['rounds', 'time', 'break', 'prep', 'points', 'sum', 'tie', 'capacity', 'promise', 'secret', 'public', 'role', 'place', 'solo', 'team', 'share', 'piece', 'nopiece', 'alarm', 'question'].map((n) => [`v11/fact/fact_${n}`, { path: `ui/v11/fact/fact_${n}` }])),
+  'v11/meeting/cgb_seat': { path: 'ui/v11/meeting/cgb_seat' },
+  'v11/meeting/cgb_divider': { path: 'ui/v11/meeting/cgb_divider' },
   // UI 第5便（フィールドと小さなボタン、2026-12-01）。切れ目は表示の 2 倍の絵の画素（components.csv の値 ×2）
   'v11/field/action_caption': { path: 'ui/v11/field/action_caption', slice: { l: 104, r: 32, t: 22, b: 22 } },
   ...Object.fromEntries(['toast_normal', 'toast_good', 'toast_bad'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}`, slice: S(28, 40) }])),

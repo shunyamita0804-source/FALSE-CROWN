@@ -38,6 +38,9 @@ const { newPhoneContext } = require('./iphone.cjs');
   await W(4500);
   const t1 = await body();
   await shot('01_story');
+  // 出来事の場面絵（人物担当の納品 2026-12-02）が会話の窓の後ろに出る
+  const cgBg = await page.evaluate(() => { const c = document.querySelector('.cg-back'); return c ? getComputedStyle(c).backgroundImage : ''; });
+  check('出来事の場面絵が会話の後ろに出る', /cg\/wing\/wing_/.test(cgBg), cgBg.slice(-60));
   check('監獄棟の夜、共同牢にいると出来事（消灯前の作戦）が始まる', /格子のそばに、自然と全員が集まっていた/.test(t1), t1.slice(0, 160));
   await tapStory();
   await W(300);
@@ -47,7 +50,8 @@ const { newPhoneContext } = require('./iphone.cjs');
   const before = await page.evaluate(() => { const s = window.__fc.G.state; return { u: s.wing.unity, r: s.wing.rivalry.npc_04_mido }; });
   await page.getByRole('button', { name: /ここの全員で組もう/ }).first().tap(); await W(600);
   await shot('03_after');
-  await tapStory();
+  await tapStory(); await W(300);
+  check('出来事が終わると場面絵は消える', !(await page.locator('.cg-back').count()));
   const after = await page.evaluate(() => { const s = window.__fc.G.state; return { u: s.wing.unity, r: s.wing.rivalry.npc_04_mido, slots: s.wing.slots, seen: s.wing.seen }; });
   check('選ぶと団結と対抗心が上がり、その夜の出来事は済む', after.u > before.u && after.r > before.r && after.slots.includes('2:night') && after.seen.includes('wing_plan'), JSON.stringify({ before, after }));
 
