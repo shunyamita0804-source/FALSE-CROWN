@@ -3379,7 +3379,7 @@
 "巡（2 人が 1 手ずつ）の終わりに、中央の 5 マス（十字）にいる駒 1 個につき 1 点が入ります。": "At the end of each turn (one move each), you get 1 point for each of your stones on the 5 center squares (the cross).",
 "1 ゲームは 20 巡、またはどちらかの駒が無くなるまで。先手と後手を入れ替えて、2 ゲーム行います。": "A game is 20 turns, or until one side has no stones. Two games are played, swapping who goes first.",
 "1 手 15 秒。パスは、動かせる手が無い時と、時間切れの時だけです。": "15 seconds per move. You pass only when you have no legal move, or on a timeout.",
-"5 巡ごとに 15 秒の休憩があり、話せます。勝ち負けを約束させる取引はできません。": "There is a 15-second break every 5 turns, and you can talk. Deals that promise a win or a loss are not allowed.",
+"5 巡ごとに 20 秒の休憩があり、札で話せます。「次の 5 巡、中央を取りに行く／行かない」を伝える（はったりも可）か、「［回数］巡は取り合わない」と持ちかけます。守るかどうかは本人次第で、後で盤面と見比べられます。": "There is a 20-second break every 5 turns, and you can talk with cards: tell them \"for the next 5 turns I go for / stay out of the center\" (bluffing is allowed), or offer \"no captures for [N] turns\". Keeping your word is up to you, and the board shows it later.",
 "ピースで買える補助はありません。": "There are no assists to buy with Pieces.",
 "2 ゲームの合計点の低い人が脱落します。同点は、2 ゲームの終了時に残った駒の合計で決めます。それでも同じなら共通決定戦です。": "The player with the lower total over 2 games is eliminated. Ties are broken by the total stones remaining at the end of the 2 games. If still tied, a common tiebreak match is held.",
 "人数の 2 倍のラウンドを行い、全員が 2 回ずつ出題者になります。": "Twice as many rounds as players are held, and everyone is the setter twice.",

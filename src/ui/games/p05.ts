@@ -79,16 +79,16 @@ function breakTalk(v: P05View, ui: MatchUi): Child[] {
       : x.kind === 'tell' ? (x.reply === null ? t('p05.line.wait') : x.reply === 'yes' ? t('p05.line.tellYes') : t('p05.line.tellNo'))
         : x.reply === null ? t('p05.line.wait') : x.reply === 'yes' ? t('p05.line.pactYes', { name: nm(x.target) }) : t('p05.line.pactNo');
     const what = x.kind === 'ask' ? t('p05.card.ask') : x.kind === 'tell' ? t('p05.s.tell', { c: x.card ?? '' }) : t('p05.s.pact', { name: nm(x.target) });
-    said.push(h('div', { class: 'p07-said' }, h('span', { class: 'dim' }, `「${what}」`), face(x.to), h('span', null, ans)));
+    said.push(h('div', { class: 'p07-said' }, h('span', { class: 'dim' }, t('tc.q', { s: what })), face(x.to), h('span', null, ans)));
   }
   // 自分あての話（返事を待っている）
   const inbox = v.inbox.map((x) => h('div', { class: 'p07-in' }, face(x.from), h('span', { class: 'grow' }, h('b', null, ui.name(x.from)), ' ',
-    x.kind === 'pact' ? `「${t('p05.s.pact', { name: nm(x.target) })}」` : `「${t('p05.card.ask')}」`),
+    x.kind === 'pact' ? t('tc.q', { s: t('p05.s.pact', { name: nm(x.target) }) }) : t('tc.q', { s: t('p05.card.ask') })),
   x.kind === 'pact'
     ? [button(t('p07.talk.accept'), () => ui.submit({ t: 'reply', id: x.id, yes: true } satisfies P05Move), { small: true, kind: 'primary' }), button(t('p07.talk.decline'), () => ui.submit({ t: 'reply', id: x.id, yes: false } satisfies P05Move), { small: true })]
     : [h('span', { class: 'p05-anscards' }, CARDS.map((c) => button(String(c), () => ui.submit({ t: 'answer', id: x.id, card: c } satisfies P05Move), { small: true }))), button(t('p05.talk.sayNone'), () => ui.submit({ t: 'answer', id: x.id, card: null } satisfies P05Move), { small: true, kind: 'ghost' })]));
   // 伝えられた話（聞いただけ）
-  const heard = v.words.filter((x) => x.set === v.set && x.kind === 'tell' && x.to === me).map((x) => h('div', { class: 'p07-said' }, face(x.from), h('span', null, h('b', null, ui.name(x.from)), ' ', `「${t('p05.s.tell', { c: x.card ?? '' })}」`)));
+  const heard = v.words.filter((x) => x.set === v.set && x.kind === 'tell' && x.to === me).map((x) => h('div', { class: 'p07-said' }, face(x.from), h('span', null, h('b', null, ui.name(x.from)), ' ', t('tc.q', { s: t('p05.s.tell', { c: x.card ?? '' }) }))));
   return [
     pact ? h('div', { class: 'small gold p07-pact' }, t('p05.pactNow', { name: nm(pact.from === me ? pact.to : pact.from), target: nm(pact.target) })) : null,
     inbox.length ? h('div', { class: 'p07-inbox' }, inbox) : null,
