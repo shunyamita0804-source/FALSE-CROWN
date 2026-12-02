@@ -2855,6 +2855,8 @@ body .hall-panel .hall-bar .btn.hall-ready, body .hall-panel .hall-bar .btn.stra
 .tc-face.on .face { border-color: var(--gold2); border-width: 2.5px; }
 .tc-sentence { text-align: center; font-size: 1.08em; font-weight: 700; color: var(--ivory, #f3ecd8); padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--gold2); background: rgba(240,216,144,0.08); }
 .tc-note { text-align: center; }
+.tc-manner { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.tc-mnote { text-align: center; min-height: 2.4em; }
 .tc-heads { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-height: 500px) {
   .ci-panel { max-height: 96vh; padding: 8px 12px; gap: 5px; }
@@ -3272,6 +3274,7 @@ body:has(.dlg-screen) .hud { visibility: hidden; }
 .ob-info h4 { margin: 6px 0 2px; color: var(--gold2); }
 .ob-info-person { padding: 4px 6px; border-radius: 8px; background: rgba(255,255,255,0.04); }
 .ob-info-person .face { width: 28px; height: 28px; }
+.ob-info-person .ob-differ { color: #e8a07a; margin-left: auto; white-space: nowrap; }
 .ob-note { font-size: 0.85em; padding-left: 4px; }
 .ob-src { display: inline-block; min-width: 6.5em; margin-right: 6px; color: var(--ivory-dim); font-size: 0.9em; }
 .ob-note.src-seen .ob-src { color: #9fd6b0; }
@@ -3628,6 +3631,7 @@ body.talking .strat-room { visibility: hidden; }
 /* 会話の札の「どこ」：区域の名前は折り返さない（ハイスト） */
 .tc-panel .req-gates.tc-where { flex-wrap: wrap; }
 .tc-panel .req-gates .btn.tc-zone { white-space: nowrap; min-width: 5.5em; padding: 0 14px; }
+.tc-panel .req-gates .btn.tc-zone.on, .tc-manner .btn.on { border-color: var(--gold2); background: rgba(240,216,144,0.2); color: var(--gold2); box-shadow: 0 0 0 1.5px var(--gold2) inset; }
 
 /* P07 相談の札（全競技共通の会話を監獄マッチで） */
 .p07-inbox, .p07-saids { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
