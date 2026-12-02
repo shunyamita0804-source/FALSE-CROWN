@@ -9,11 +9,25 @@ import { Rng } from './rng';
 
 export type Fame = 'famous' | 'known' | 'none';
 interface ReactEntry { by: string; text: string; e?: string; reply?: string; re?: string }
+/** 自己紹介の直後に必ず入る決まった掛け合いの 1 段（data/fame.json の scenes） */
+interface SceneStep {
+  id: string;
+  /** 言う人の候補（並べた順）。'$subject' は自己紹介した本人、'$<段の id>' はその段を言った人 */
+  by: string[] | string;
+  /** first＝候補の先頭からいる人、random＝いる人から乱数 */
+  mode?: 'first' | 'random';
+  /** この段が成り立つのに要る段（どれかが欠けたら、この段も出さない） */
+  need?: string[];
+  /** 誰の方を向いて言うか（段の id）。無ければ自己紹介した本人 */
+  to?: string;
+  lines: Record<string, { text: string; e?: string; v?: string }>;
+}
 interface FameTable {
   rules: { maxByFame: Record<Fame, number>; knownSecondChance: number; noneChance: number; maxPerReactor: number; knownGenericChance: number };
   people: Record<string, { fame: Fame; tag?: string }>;
   reactions: Record<string, ReactEntry[]>;
   generic: Record<'famous' | 'known', Record<string, string>>;
+  scenes?: Record<string, { after?: number; steps: SceneStep[] }>;
 }
 export const FAME = table as unknown as FameTable;
 
@@ -33,6 +47,60 @@ export interface Reaction {
   expr?: string;
   /** 言われた本人の返し（主人公への反応には無い） */
   reply?: { text: string; expr?: string };
+  /** 声（voice.json の extra のキー）。決まった掛け合いで録ってある台詞だけ */
+  voice?: string;
+  /** 誰の方を向いて言うか（無ければ自己紹介した本人） */
+  to?: CharId;
+  /** 決まった掛け合い（scenes）の段。件数の上限（maxByFame・maxPerReactor）は数えない */
+  scene?: true;
+}
+
+/**
+ * 決まった掛け合い（scenes）。その場にいる人だけで組み立てる。
+ * 言う人は first の段から先に決め（問いかけ役・答え役を、乱数の段に取られないように）、そのあと random の段。1 人が言うのは 1 段だけ（本人の段は除く）。
+ * need の段が欠けた段は出さない（欠けると、それを need にしている段も順に出なくなる）。
+ */
+function sceneReactions(subject: CharId, here: Set<CharId>, rng: Rng, heroName: string): Reaction[] {
+  const sc = FAME.scenes?.[subject];
+  if (!sc) return [];
+  const who = new Map<string, string>();
+  const taken = new Set<string>();
+  const resolve = (st: SceneStep) => {
+    if (typeof st.by === 'string') return;
+    const cands = st.by.filter((id) => here.has(id as CharId) && !taken.has(id) && st.lines[id]);
+    if (!cands.length) return;
+    const id = st.mode === 'random' ? rng.pick(cands) : cands[0];
+    who.set(st.id, id);
+    taken.add(id);
+  };
+  for (const st of sc.steps) if (st.mode !== 'random') resolve(st);
+  for (const st of sc.steps) if (st.mode === 'random') resolve(st);
+  for (const st of sc.steps) {
+    if (typeof st.by !== 'string') continue;
+    const id = st.by === '$subject' ? subject : who.get(st.by.slice(1));
+    if (id) who.set(st.id, id);
+  }
+  // need の欠けた段を、変わらなくなるまで落とす
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const st of sc.steps) if (who.has(st.id) && (st.need ?? []).some((n) => !who.has(n))) { who.delete(st.id); changed = true; }
+  }
+  const out: Reaction[] = [];
+  for (const st of sc.steps) {
+    const id = who.get(st.id);
+    if (!id) continue;
+    const key = id === subject && st.lines.$subject ? '$subject' : id;
+    const l = st.lines[key];
+    if (!l) continue;
+    const text = fill(dataText('fame', `scene.${subject}.${st.id}.${key}`, l.text), heroName).replace(/\{\$([a-z0-9_]+)\}/g, (all, sid: string) => {
+      const p = who.get(sid);
+      return p ? fillNames(`{short:${p}}`) : all;
+    });
+    const to = st.to ? (who.get(st.to) as CharId | undefined) : undefined;
+    out.push({ by: id as NpcId, text, expr: l.e, voice: l.v, to, scene: true });
+  }
+  return out;
 }
 
 const fill = (s: string, heroName: string) => fillNames(s).replace(/\{player\}/g, heroName);
@@ -56,18 +124,26 @@ export function introReactions(subject: CharId, present: CharId[], seed: number,
   if (fame === 'known' && n > 1 && !rng.chance(R.knownSecondChance)) n = 1;
   // 無名の人への第一印象は毎回ではない（主人公には必ず）
   if (fame === 'none' && subject !== 'hero' && !rng.chance(R.noneChance)) n = 0;
-  const list = (FAME.reactions[subject] ?? []).map((r, i) => ({ ...r, i })).filter((r) => here.has(r.by as CharId) && ok(r.by));
+  // 決まった掛け合いのある人は、それを先に出し、通常の反応は after 件まで（掛け合いで言った人は外す）
+  const scene = sceneReactions(subject, here, rng, heroName);
+  const sceneBy = new Set(scene.map((r) => r.by as string));
+  for (const r of scene) if (r.by !== subject) used?.set(r.by, count(r.by) + 1);
+  const after = FAME.scenes?.[subject]?.after;
+  if (after != null) n = Math.min(n, after);
+  if (FAME.scenes?.[subject] && n === 0) return scene;
+  const list = (FAME.reactions[subject] ?? []).map((r, i) => ({ ...r, i })).filter((r) => here.has(r.by as CharId) && ok(r.by) && !sceneBy.has(r.by));
   // 乱数で混ぜてから、言った回数の少ない人を先に（同じ回数なら乱数の順）
   const picked = rng.shuffle(list).map((r, k) => ({ r, k })).sort((a, b) => count(a.r.by) - count(b.r.by) || a.k - b.k).map((x) => x.r).slice(0, n);
   const bump = (id: string) => used?.set(id, count(id) + 1);
   if (picked.length) {
-    return picked.sort((a, b) => a.i - b.i).map((r) => {
+    return [...scene, ...picked.sort((a, b) => a.i - b.i).map((r) => {
       bump(r.by);
       const out: Reaction = { by: r.by as NpcId, text: fill(dataText('fame', `react.${subject}.${r.i}`, r.text), heroName), expr: r.e };
       if (r.reply && subject !== 'hero') out.reply = { text: fill(dataText('fame', `reply.${subject}.${r.i}`, r.reply), heroName), expr: r.re };
       return out;
-    });
+    })];
   }
+  if (scene.length) return scene;
   if (fame === 'none' || !here.size) return [];
   if (fame === 'known' && !rng.chance(R.knownGenericChance)) return [];
   const pool = FAME.generic[fame];

@@ -11,7 +11,7 @@
   "npc_08_dojima": "{name:npc_08_dojima}. I used to be a detective. Well, nice to meet you.",
   "npc_09_asahina": "I'm {name:npc_09_asahina}! I'm a university student. I'm a little nervous, but nice to meet you all!",
   "npc_10_kujo": "{name:npc_10_kujo}. Gambler by trade. Since we're at a tournament, I intend to enjoy myself.",
-  "npc_11_kisaragi": "I'm {name:npc_11_kisaragi}. I'm an actress. Heh, I hope this won't be a boring tournament.",
+  "npc_11_kisaragi": "I'm {name:npc_11_kisaragi}. I act and model. …Fufu, if you stare like that, you'll make me blush.",
   "npc_12_kuze": "My name is {name:npc_12_kuze}. I used to teach at a university. A truly fascinating tournament.",
   "job.npc_02_kanzaki": "Mathematician",
   "job.npc_03_kurose": "Model",
@@ -22,11 +22,13 @@
   "job.npc_08_dojima": "Ex-detective",
   "job.npc_09_asahina": "University student",
   "job.npc_10_kujo": "Gambler",
-  "job.npc_11_kisaragi": "Actress",
+  "job.npc_11_kisaragi": "Actress and model",
   "job.npc_12_kuze": "Former professor",
   "npc_13_marta": "I'm {name:npc_13_marta}. I handle negotiations for a labor union. If there's something that's hard to say on your own, just come talk to me.",
   "job.npc_13_marta": "Union negotiator",
   "npc_14_nora": "I'm {name:npc_14_nora}. Usually, I read the news on a TV program. Today I'm not the one reporting, I'm taking part. Nice to meet you all.",
-  "job.npc_14_nora": "News anchor"
+  "job.npc_14_nora": "News anchor",
+  "npc_15_helena": "{name:npc_15_helena}. I teach science. ...Men, don't talk to me unless you have a reason.",
+  "job.npc_15_helena": "Science teacher"
  }
 }

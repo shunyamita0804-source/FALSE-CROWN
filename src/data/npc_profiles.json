@@ -469,6 +469,42 @@
       },
       "reputationWeight": 1.15,
       "tier": "normal"
+    },
+    {
+      "id": "npc_15_helena",
+      "name": "ヘレナ",
+      "ability": {
+        "logic": 9,
+        "strategy": 7,
+        "memory": 7,
+        "negotiation": 4,
+        "acting": 3,
+        "observation": 8,
+        "luck": 2
+      },
+      "basePrices": {
+        "ALLIANCE": 3,
+        "SELL_INFO": 3,
+        "RECRUIT": 3,
+        "PLAN": 3
+      },
+      "secretDay": 5,
+      "secretTrust": 75,
+      "secretEvidenceKey": "evidence_npc_15_helena",
+      "secret": "元は研究者。男性の上司に研究の成果を自分のものにされ、研究の道を離れた",
+      "goal": "根拠と数字で判断し、感情論や男性の甘い話には乗らない。女性、とくに年下の参加者は、口は冷たくても見捨てない。",
+      "utilityWeights": {
+        "survival": 1.0,
+        "futureAdvantage": 1.15,
+        "pieceValue": 0.9,
+        "relationship": 0.8,
+        "personalGoal": 1.05,
+        "exploration": 0.9,
+        "risk": 0.85,
+        "time": 1.0
+      },
+      "reputationWeight": 0.95,
+      "tier": "normal"
     }
   ]
 }

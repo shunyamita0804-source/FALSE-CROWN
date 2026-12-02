@@ -67,7 +67,8 @@ interface Person {
   hint: string;
   night: { owl?: boolean; early?: boolean; refuse: [string, string]; again: [string, string]; fav: [string, string]; stories: NightStory[] };
 }
-interface Mishap { lines: Line[]; friend: number; respect: number; gossip?: boolean; sorry: [string, string] }
+/** showerLines があれば、シャワーの時だけその台詞にする（2026-12-02 ロザリーの「一緒に浴びる？」） */
+interface Mishap { lines: Line[]; showerLines?: Line[]; friend: number; respect: number; gossip?: boolean; sorry: [string, string] }
 
 const DATA = lifeJson as unknown as { items: ItemDef[]; eatText: Record<ItemId, string>; people: Partial<Record<NpcId, Person>>; mishap: Partial<Record<NpcId, Mishap>> & { note?: string } };
 export const ITEMS: ItemDef[] = DATA.items;
@@ -368,7 +369,7 @@ export function applyMishap(s: GameState, room: string, npc: NpcId, shower: bool
       if (addFriend(s, 'hero', o, LIFE.gossip, `mishapG:${s.day}:${npc}`)) gossipTo.push(o);
     }
   }
-  return { lines: m.lines, delta, gossipTo };
+  return { lines: shower && m.showerLines ? m.showerLines : m.lines, delta, gossipTo };
 }
 
 /** まだ謝っていないハプニングがあるか（会話の「謝る」に出す） */

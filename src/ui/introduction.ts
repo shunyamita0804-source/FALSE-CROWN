@@ -9,7 +9,7 @@
  */
 import { G } from '../app/game';
 import { Sound, type BgmId } from '../audio/audio';
-import { voiceClip } from '../audio/voice';
+import { voiceClip, type ExtraVoice } from '../audio/voice';
 import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringSeats, type IntroLine, type Seat } from '../core/introduction';
 import { fameTag, introReactionPlan } from '../core/fame';
 import { NPC_BY_ID } from '../data/characters';
@@ -21,7 +21,7 @@ import { t } from '../i18n/i18n';
 import { canEnter } from '../world/access';
 import { ROOMS } from '../world/maps';
 import { collisionOf, dirTo, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
-import { bust } from './art';
+import { bust, portraitUrl, setBust } from './art';
 import { button, clear, closeLayer, h, openLayer, type Layer } from './dom';
 
 const at = (a: Actor, p: { x: number; y: number }) => !a.step && a.pos.x === p.x && a.pos.y === p.y;
@@ -75,15 +75,18 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     const order = introOrder(seats, s.seed);
     // 声が置かれている人は、その声の台詞を字幕にする
     const lines: IntroLine[] = order.map((id) => introLine(s, id, (who) => voiceClip(who, 'introduction')));
+    // 登場の演出に使う絵は先に読み込んでおく（替わる瞬間に絵が欠けないように）
+    for (const l of lines) { const rv = l.id === 'hero' ? undefined : INTRO.entries[l.id]?.reveal; if (rv) { const img = new Image(); img.src = portraitUrl(l.id, rv.from); } }
     // 1 人の紹介のあとに、知っている人・有名人への反応を挟む（その周にいる人だけ）
     // 反応した人に本人が返すこともある（返しは by が本人、about が反応した人）。同じ人ばかり反応しないよう、全員分をまとめて決める
-    type Beat = { kind: 'self'; line: IntroLine; n: number } | { kind: 'react'; by: CharId; about: CharId; text: string; expr?: string };
+    type Beat = { kind: 'self'; line: IntroLine; n: number } | { kind: 'react'; by: CharId; about: CharId; text: string; expr?: string; voice?: string };
     const beats: Beat[] = [];
     const plan = introReactionPlan(lines.map((l) => l.id), ids, s.seed, s.hero.name);
     lines.forEach((line, n) => {
       beats.push({ kind: 'self', line, n });
       for (const r of plan.get(line.id) ?? []) {
-        beats.push({ kind: 'react', by: r.by, about: line.id, text: r.text, expr: r.expr });
+        // 決まった掛け合いは、言う相手（to）の方を向き、録ってある声があれば鳴らす
+        beats.push({ kind: 'react', by: r.by, about: r.to ?? line.id, text: r.text, expr: r.expr, voice: r.voice });
         if (r.reply) beats.push({ kind: 'react', by: line.id, about: r.by, text: r.reply.text, expr: r.reply.expr });
       }
     });
@@ -157,8 +160,10 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
         profile.append(bust(beat.by, beat.expr ?? 'normal', 'intro-bust'));
         tab.append(h('div', { class: 'intro-name' }, h('b', null, beat.by === 'hero' ? s.hero.name : NPC_BY_ID[beat.by as NpcId].name)));
         card.classList.add('react');
-        card.append(tab, h('div', { class: 'intro-body' }, h('p', { class: 'intro-text react' }, beat.text)), h('div', { class: 'intro-next' }, ' ▼'));
+        const vc = beat.voice ? voiceClip(beat.by, beat.voice as ExtraVoice) : null;
+        card.append(tab, h('div', { class: 'intro-body' }, h('p', { class: 'intro-text react' }, beat.text)), h('div', { class: 'intro-next' }, vc ? '♪' : '', ' ▼'));
         alignBust(); requestAnimationFrame(alignBust);
+        if (vc) Sound.voice(vc.url, vc.gain, { duck: true });
         return;
       }
       const l = beat.line;
@@ -169,7 +174,10 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       const meta = l.age != null ? `${t('intro.age', { n: l.age })}　${l.job ?? ''}` : t('intro.player');
       profile.className = `intro-profile on${l.id === 'hero' ? ' hero' : ''}`;
       // 胸から上の絵は枠を付けず、透過のまま台詞の枠の上に立たせる
-      profile.append(bust(l.id, 'normal', 'intro-bust'));
+      // 登場の演出（introductions.json の reveal）：はじめは別の絵（サングラスなど）で出て、少し置いてからパッと外す。声は外したあと
+      const reveal = l.id === 'hero' ? undefined : INTRO.entries[l.id]?.reveal;
+      const b = bust(l.id, reveal ? reveal.from : 'normal', 'intro-bust');
+      profile.append(b);
       // 名前と年齢・職業は 1 行の名札にまとめ、台詞の枠の上の縁にかぶせる。
       // 有名かどうかの印は出さない（周りの反応で感じ取らせる。本人の指摘 2026-11-30）。肩書きの一行だけ台詞の上に
       const fame = fameTag(l.id);
@@ -182,7 +190,18 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
         h('div', { class: 'intro-next' }, l.voice ? '♪' : '', ' ▼'));
       // 自動では次へ進まない。声は最後まで鳴らし、押されたら止めて次へ
       alignBust(); requestAnimationFrame(alignBust);
-      if (l.voice) Sound.voice(l.voice.url, l.voice.gain, { duck: true });
+      const play = () => { if (l.voice) Sound.voice(l.voice.url, l.voice.gain, { duck: true }); };
+      if (reveal) {
+        timer = setTimeout(() => {
+          timer = null;
+          setBust(b, l.id, 'normal');
+          b.classList.remove('intro-reveal');
+          void b.offsetWidth;
+          b.classList.add('intro-reveal');
+          Sound.se('click');
+          play();
+        }, reveal.ms);
+      } else play();
     };
 
     const next = () => {

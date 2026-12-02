@@ -4,7 +4,7 @@
  * - polite：です・ます（レオン、ココ、クロエ、ノーラ）
  * - casual：くだけた話し方（マイク、ダニー、エミリー、マルタ）
  * - stern：硬く短い男性の話し方（リチャード、ヴィクター、フェリックス）
- * - lady：〜わ・〜よ（ロザリー）
+ * - lady：〜わ・〜よ（ロザリー、ヘレナ）
  * - elder：落ち着いた年長者の話し方（アルバート）
  */
 import { tStyled } from '../i18n/i18n';
@@ -25,6 +25,7 @@ export const SPEECH_STYLE: Record<string, SpeechStyle> = {
   npc_12_kuze: 'elder',
   npc_13_marta: 'casual',
   npc_14_nora: 'polite',
+  npc_15_helena: 'lady',
 };
 
 /** 相手（主人公）の呼び方。台詞（dialogue.json）での使い方に合わせた */
@@ -42,6 +43,7 @@ export const YOU: Record<string, string> = {
   npc_12_kuze: '君',
   npc_13_marta: 'あなた',
   npc_14_nora: 'あなた',
+  npc_15_helena: 'あなた',
 };
 
 /** 話し手 npc の口調で文言を引く */

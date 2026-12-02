@@ -85,8 +85,8 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
       s2.phase = 'curfew';
       const r2 = sneakOut(s2, patrolAt(s2), 'npc_11_kisaragi');
       expect(r2.saved).toBe(true);
-      // 見回りを言いくるめる台詞がある人（マルタ、ノーラ）も見逃してもらえる。クロエは見逃してもらえない（代わりに安全な場所を教える）
-      for (const [buddy, saved] of [['npc_13_marta', true], ['npc_14_nora', true], ['npc_05_shiraishi', false]] as const) {
+      // クロエは見逃してもらえない（代わりに安全な場所を教える）。マルタ・ノーラは 2026-12-02 から候補の外（生活イベントの写しは resources/held_cast/）
+      for (const [buddy, saved] of [['npc_05_shiraishi', false]] as const) {
         const s4 = freshState(day);
         s4.day = day;
         s4.phase = 'curfew';

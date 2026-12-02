@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "裏の性格（プレイヤーには見せない）。各 1〜10。本人がスマホの編集画面で調整し、この表に取り込む。ゲームの人格値（0〜100）はここから作る（data/characters.ts hiddenToPersonality）。道徳 morality は 素直さ と 腹黒さ の逆 の平均、忠誠 loyalty は 約束を守る。説明は docs/npc_hidden.md。 2026-11-30 23:58 JST 本人が編集画面で調整した値を取り込み（v0.63.1）。 2026-12-01 00:03 JST 本人が再調整。",
+  "note": "裏の性格（プレイヤーには見せない）。各 1〜10。本人がスマホの編集画面で調整し、この表に取り込む。ゲームの人格値（0〜100）はここから作る（data/characters.ts hiddenToPersonality）。道徳 morality は 素直さ と 腹黒さ の逆 の平均、忠誠 loyalty は 約束を守る。説明は docs/npc_hidden.md。 2026-11-30 23:58 JST 本人が編集画面で調整した値を取り込み（v0.63.1）。 2026-12-01 00:03 JST 本人が再調整。 2026-12-02 09:53 JST 本人が編集画面で調整した npc_03_kurose・npc_11_kisaragi の値を取り込み。npc_15_helena の初期値を追加（本人が編集画面で調整する前提の仮の値。絵が届くまでは参加者の候補に入らない）。",
   "traits": [
     {
       "key": "honesty",
@@ -112,21 +112,21 @@
       "explore": 5
     },
     "npc_03_kurose": {
-      "honesty": 8,
-      "promise": 9,
-      "scheming": 1,
+      "honesty": 7,
+      "promise": 7,
+      "scheming": 6,
       "rational": 3,
-      "ambition": 5,
+      "ambition": 3,
       "risk": 5,
       "greed": 1,
-      "suspicion": 3,
-      "warmth": 9,
-      "pride": 6,
+      "suspicion": 5,
+      "warmth": 7,
+      "pride": 7,
       "initiative": 6,
       "dominance": 2,
       "independence": 3,
-      "followership": 6,
-      "explore": 5
+      "followership": 7,
+      "explore": 7
     },
     "npc_04_mido": {
       "honesty": 3,
@@ -248,18 +248,18 @@
       "explore": 9
     },
     "npc_11_kisaragi": {
-      "honesty": 4,
-      "promise": 6,
-      "scheming": 6,
+      "honesty": 7,
+      "promise": 7,
+      "scheming": 7,
       "rational": 6,
-      "ambition": 8,
-      "risk": 6,
-      "greed": 5,
-      "suspicion": 5,
+      "ambition": 3,
+      "risk": 7,
+      "greed": 7,
+      "suspicion": 7,
       "warmth": 5,
       "pride": 7,
       "initiative": 5,
-      "dominance": 2,
+      "dominance": 1,
       "independence": 5,
       "followership": 7,
       "explore": 5
@@ -314,6 +314,23 @@
       "independence": 5,
       "followership": 4,
       "explore": 9
+    },
+    "npc_15_helena": {
+      "honesty": 8,
+      "promise": 8,
+      "scheming": 2,
+      "rational": 9,
+      "ambition": 6,
+      "risk": 3,
+      "greed": 3,
+      "suspicion": 9,
+      "warmth": 4,
+      "pride": 6,
+      "initiative": 3,
+      "dominance": 3,
+      "independence": 8,
+      "followership": 2,
+      "explore": 4
     }
   }
 }

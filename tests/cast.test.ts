@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { autoAdvance } from '../src/core/autoplay';
 import { adoptCast, aliveIds, newGame } from '../src/core/state';
-import { ALL_IDS, CAST_SIZE, DEFAULT_CAST, NPC_IDS, POOL_IDS, drawCast, setCast } from '../src/data/characters';
+import { ALL_IDS, CAST_SIZE, DEFAULT_CAST, HELD_IDS, NPC_BY_ID, NPC_IDS, POOL_IDS, drawCast, setCast, type NpcId } from '../src/data/characters';
 import { CONFIG } from '../src/data/config';
 import { loadGame, saveGame, setStorage } from '../src/save/save';
 import { homeOf } from '../src/world/rooms';
@@ -18,19 +18,28 @@ const LAST = CONFIG.schedule[CONFIG.schedule.length - 1].day;
 afterEach(() => { setCast(DEFAULT_CAST); });
 
 describe('参加者の抽選', () => {
-  it('候補にマルタがいて、抽選は主人公＋11 人・シードで決まる・いろいろな顔ぶれになる', () => {
-    expect(POOL_IDS).toContain('npc_13_marta');
+  it('マルタ・ノーラは一旦候補の外、ヘレナが候補に入る（2026-12-02）。抽選は主人公＋11 人・シードで決まり、誰もが抜けることがある', () => {
+    expect(POOL_IDS).not.toContain('npc_13_marta');
+    expect(POOL_IDS).not.toContain('npc_14_nora');
     expect(POOL_IDS).not.toContain('npc_02_julius');
+    for (const id of HELD_IDS) expect(NPC_BY_ID[id as NpcId], id).toBeTruthy();
+    expect(POOL_IDS).toContain('npc_15_helena');
     const seen = new Set<string>();
     for (let seed = 1; seed <= 200; seed++) {
       const c = drawCast(seed);
       expect(c.length).toBe(CAST_SIZE);
-      expect(new Set(c).size).toBe(CAST_SIZE);
+      expect(new Set(c).size).toBe(c.length);
       expect(drawCast(seed)).toEqual(c);
+      for (const id of c) expect(POOL_IDS).toContain(id);
       for (const id of POOL_IDS) if (!c.includes(id)) seen.add(id);
     }
     // 候補の誰もが抜けることがある
     expect([...seen].sort()).toEqual([...POOL_IDS].sort());
+  });
+
+  it('一旦外した人がいる古いセーブも、その顔ぶれのまま読める', () => {
+    const keep = [...DEFAULT_CAST.slice(0, 10), 'npc_13_marta'];
+    expect(setCast(keep)).toContain('npc_13_marta');
   });
 
   it('新しいゲーム（抽選あり）は、その顔ぶれで人物・部屋・関係を作り、保存・再開しても同じ', () => {
@@ -70,11 +79,11 @@ describe('参加者の抽選', () => {
     expect(aliveIds(now).length).toBe(12);
   });
 
-  // 候補の誰が抜けても（マルタ・ノーラが入る回も含めて）、自由時間の NPC 行動を入れた大会が最後まで進む
-  POOL_IDS.forEach((out, k) => {
-    const out2 = POOL_IDS[(k + 1) % POOL_IDS.length];
-    it(`${out} と ${out2} が抜けた顔ぶれで、大会が最後まで進む`, async () => {
-      const cast = POOL_IDS.filter((id) => id !== out && id !== out2);
+  // 候補の誰が抜けても（ヘレナが入る回も含めて）、自由時間の NPC 行動を入れた大会が最後まで進む。
+  // 候補は 12 人（2026-12-02 マルタ・ノーラを外し、ヘレナを足した）なので、毎回ちょうど 1 人が抜ける
+  POOL_IDS.forEach((out) => {
+    it(`${out} が抜けた顔ぶれで、大会が最後まで進む`, async () => {
+      const cast = POOL_IDS.filter((id) => id !== out);
       expect(cast.length).toBe(CAST_SIZE);
       for (const seed of [11, 29]) {
         let s = newGame({ gender: 'm', name: 'テスト', seed, cast });
