@@ -59,7 +59,9 @@ describe('監獄棟のトイレ・シャワー：部屋と絵', () => {
     for (const id of INNER) {
       const q = P[id];
       const d = Object.fromEntries((ROOMS[id].decals ?? []).map((x) => [x.image.split('/').pop()!.slice(2), x]));
-      const parts = [...q.objects, ...q.foreground].filter((o: { kind: string; id: string }) => !['door', 'indicator'].includes(o.kind) && o.id !== 'lamp_left');
+      // 洗面台・鏡・タオル棚・タオル・返却かごは監獄 1201b の描き直し（p_washstand・p_towel_shelf・p_return_basket）に置き換えた
+      const redrawn = /^(basin|mirror|towel_shelf|towel_stack|return_basket)/;
+      const parts = [...q.objects, ...q.foreground].filter((o: { kind: string; id: string }) => !['door', 'indicator'].includes(o.kind) && o.id !== 'lamp_left' && !redrawn.test(o.id));
       for (const o of parts) {
         const imgs = o.layers ? Object.entries(o.layers).map(([k, v]) => [v, k === 'rear' ? o.rear_sort_y : o.foreground_sort_y]) : [[Object.values(o.images)[0], o.sort_y]];
         for (const [img, sy] of imgs as [string, number][]) {
@@ -104,7 +106,8 @@ describe('監獄棟のトイレ・シャワー：歩けるマスと出入口', (
       const q = P[id];
       const cub = (q.cubicles ?? []).map((c: { physical_floor_polygon: number[][] }) => JSON.stringify(c.physical_floor_polygon));
       const walk = q.walkable.filter((w: number[][]) => !cub.includes(JSON.stringify(w)));
-      const cols = q.static_colliders.filter((c: { id: string }) => !c.id.startsWith('cubicle')).map((c: { polygon: number[][] }) => c.polygon);
+      // 洗面台・鏡の当たり判定は監獄 1201b で外した（洗面台は奥の壁へ移した。maps.ts の prisonWc）
+      const cols = q.static_colliders.filter((c: { id: string }) => !c.id.startsWith('cubicle') && !/^(basin|mirror)/.test(c.id)).map((c: { polygon: number[][] }) => c.polygon);
       for (let y = 0; y < 12; y++) for (let x = 0; x < 20; x++) {
         if (g[y][x]) continue;
         const [fx, fy] = foot({ x, y });

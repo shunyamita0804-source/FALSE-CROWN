@@ -200,19 +200,20 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     { image: `${P}t_lamp_right_on`, x: 984, y: 148, w: 32, h: 84, depth: 300.282 },
     { image: `${P}t_exit_wall_foreground`, x: 0, y: 632, w: 1280, h: 52, depth: 500 },
   ];
+  // 引き戸の上のレール（監獄 1201b）：入口の上から左の壁の戸袋まで。閉じた板の左上から (−174, −10)。個室の前の壁（200）より手前
+  const rails = (...xs: number[]) => xs.map((x) => ({ image: `${P}cubicle_door_rail`, x: x - 174, y: 46, w: 350, h: 24, depth: 205 }));
   const toiletDecals = [
     { image: `${P}t_toilet_1_shadow`, x: 433, y: 186, w: 70, h: 28, depth: 0.3 },
     { image: `${P}t_toilet_2_shadow`, x: 783, y: 186, w: 70, h: 28, depth: 0.3 },
-    { image: `${P}t_basin_1_shadow`, x: 1083, y: 383, w: 116, h: 28, depth: 0.3 },
-    { image: `${P}t_basin_2_shadow`, x: 1119, y: 555, w: 116, h: 28, depth: 0.3 },
     { image: `${P}t_toilet_1`, x: 439, y: 78, w: 55, h: 111, depth: 100.205 },
     { image: `${P}t_toilet_2`, x: 789, y: 78, w: 56, h: 111, depth: 100.205 },
     { image: `${P}t_cubicle_side_foreground`, x: 375, y: 0, w: 534, h: 283, depth: 190 },
     { image: `${P}t_cubicle_front_foreground`, x: 0, y: 0, w: 1280, h: 288, depth: 200 },
-    { image: `${P}t_basin_1`, x: 1091, y: 216, w: 98, h: 169, depth: 300.396 },
-    { image: `${P}t_mirror_1`, x: 1226, y: 115, w: 10, h: 174, depth: 300.396 },
-    { image: `${P}t_basin_2`, x: 1127, y: 388, w: 98, h: 169, depth: 300.568 },
-    { image: `${P}t_mirror_2`, x: 1226, y: 287, w: 10, h: 174, depth: 300.568 },
+    // 洗面台（監獄 1201b：正面から見た壁付きの流しと小さな鏡が 1 枚）。正面向きの絵なので、右の壁ぎわでなく奥の壁の右寄りに 2 台並べる
+    //（右の壁ぎわに置くと床の真ん中に立って見えた）。前のマス（横 16・18、縦 4）で上を向いて使う
+    { image: `${P}p_washstand`, x: 1035, y: 121, w: 100, h: 170, depth: 300.29 },
+    { image: `${P}p_washstand`, x: 1140, y: 121, w: 100, h: 170, depth: 300.29 },
+    ...rails(379, 729),
     ...lamps,
   ];
   const showerDecals = [
@@ -234,9 +235,10 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     { image: `${P}s_changing_bench_2_foreground`, x: 744, y: 177, w: 32, h: 88, depth: 100.274 },
     { image: `${P}s_cubicle_side_foreground`, x: 370, y: 0, w: 541, h: 283, depth: 190 },
     { image: `${P}s_cubicle_front_foreground`, x: 0, y: 0, w: 1280, h: 288, depth: 200 },
-    { image: `${P}s_towel_shelf`, x: 1112, y: 72, w: 96, h: 289, depth: 300.36 },
-    { image: `${P}s_towel_stack`, x: 1122, y: 115, w: 66, h: 202, depth: 300.361 },
-    { image: `${P}s_return_basket`, x: 1121, y: 381, w: 78, h: 122, depth: 300.502 },
+    // タオル棚（タオル込み 1 枚）と返却かご（監獄 1201b）
+    { image: `${P}p_towel_shelf`, x: 1112, y: 71, w: 96, h: 290, depth: 300.36 },
+    { image: `${P}p_return_basket`, x: 1120, y: 382, w: 80, h: 120, depth: 300.502 },
+    ...rails(374, 739),
     ...lamps,
   ];
   const inner = (g: 'm' | 'f'): RoomSrc => {
@@ -246,7 +248,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     return {
       id, name: `監獄棟 ${g === 'm' ? '男性用' : '女性用'}${kind === 'toilet' ? 'トイレ' : 'シャワー室'}`, floor: 'B1', area: 'prison', theme: 'prison', w: 20, h: 12, ph: 720,
       image: `maps/b1/prison_${kind}_interior`, gender: g,
-      walk: kind === 'toilet' ? [[1,4,16,8],[1,9,18,9]] : [[1,4,16,7],[1,8,18,9]],
+      walk: kind === 'toilet' ? [[1,4,18,9]] : [[1,4,16,7],[1,8,18,9]],
       block: [],
       doors: [D('to_vestibule','down',9,9,2,vest,door,'door',kind === 'toilet' ? 'トイレ前室' : 'シャワー前室')],
       decals: kind === 'toilet' ? toiletDecals : showerDecals,
@@ -254,8 +256,8 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
       inspects: kind === 'toilet' ? [
         {id:`${pre}_cubicle_1`,x:7,y:4,mark:[490,110],text:'個室。',event:'toilet_cubicle_1',area:[7,3,7,3]},
         {id:`${pre}_cubicle_2`,x:13,y:4,mark:[840,110],text:'個室。',event:'toilet_cubicle_2',area:[13,3,13,3]},
-        {id:`${pre}_basin_1`,x:16,y:5,mark:[1140,252],text:'手を洗った。',event:'toilet_basin',area:[17,4,18,5]},
-        {id:`${pre}_basin_2`,x:16,y:7,mark:[1176,424],text:'手を洗った。',event:'toilet_basin',area:[17,6,18,8]},
+        {id:`${pre}_basin_1`,x:16,y:4,mark:[1085,150],text:'手を洗った。',event:'toilet_basin',area:[16,3,16,3]},
+        {id:`${pre}_basin_2`,x:18,y:4,mark:[1190,150],text:'手を洗った。',event:'toilet_basin',area:[18,3,18,3]},
       ] : [
         {id:`${pre}_cubicle_1`,x:7,y:4,mark:[460,110],text:'シャワーの個室。',event:'shower_cubicle_1',area:[7,3,7,3]},
         {id:`${pre}_cubicle_2`,x:12,y:4,mark:[825,110],text:'シャワーの個室。',event:'shower_cubicle_2',area:[12,3,12,3]},
@@ -902,7 +904,7 @@ const ROOMS_SRC: RoomSrc[] = [
     // 2720 × 1280 の 1 室に、上の 4 房（1 人 1 房、内開きの格子の扉）と看守の詰所、食卓・配膳台・会話の一角、運動と読書の一角。
     // 背景と新しい家具は監獄の担当の納品 v7、房・格子・扉・食卓などは v6 の部品を並べ直した（scripts/compose-prison-v7.py → import-prison.py）。
     // 家具・席・房・歩けるマスは data/furniture.json の prison_cells。マスは 43 × 20（右の端の半マスは絵の外の壁）
-    id: 'prison_cells', name: '共同牢', floor: 'B1', area: 'prison', theme: 'prison', w: 43, h: 20, px: [2720, 1280], image: 'maps/b1/prison_v7',
+    id: 'prison_cells', name: '共同牢', floor: 'B1', area: 'prison', theme: 'prison', w: 43, h: 20, px: [2720, 1280], image: 'maps/b1/prison_v8',
     walk: [],
     // 下の壁ぎわ（縦 16〜19）は歩かない：下の壁の扉・鉄格子・隠し通路の絵の上に人が乗る所（出入口へは縦 15 から下へ進む）
     block: [[0,16,42,19]],
@@ -926,7 +928,7 @@ const ROOMS_SRC: RoomSrc[] = [
       // 調べる印は物の上に出す（mark。2026-12-01 本人の指摘「印は物に被せて。床についてる」）
       {id:'cells_wash',x:28,y:14,mark:[1910,690],text:'配膳台の端に、タオルと水差しが置いてある。ここで顔を洗い、身支度を整えるらしい。',event:'bg_prison_c',area:[23,14,31,14]},
       // 銘板：前は出口と出口の間の壁（絵に銘板が無く、印が何も無い所を指していた）。看守の詰所の鍵掛けへ移した
-      {id:'cells_plate',x:33,y:9,mark:[2209,196],text:'看守の詰所の鍵掛けに、鉄の銘板が打ち付けてある。',event:'bg_prison_lock',layout:'two_wing',area:[31,9,35,9]},
+      {id:'cells_plate',x:33,y:9,mark:[2209,91],text:'看守の詰所の鍵掛けに、鉄の銘板が打ち付けてある。',event:'bg_prison_lock',layout:'two_wing',area:[31,9,35,9]},
       // 落書き：前は下の壁ぎわの床（縦 18、今は歩かない）。左の石壁（本棚の上）へ
       // 食卓の右端の木のカップとサイコロ：嘘つきダイス（S07、ui/subhub.ts の diceTableScreen）。席の立つ位置（横 13〜19）とは重ならない
       {id:'cells_dice',x:22,y:12,mark:[1350,712],text:'食卓の端に、木のカップとサイコロが置いてある。',event:'prison_dice'},

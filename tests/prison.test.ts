@@ -26,7 +26,7 @@ const inRect = (r: number[][], x: number, y: number) => {
 };
 
 describe('監獄棟（4 房に縮めた v7）', () => {
-  it('2720 × 1280 の 1 室に 4 房。房の扉は 0〜90 度の 7 枚と影 7 枚。絵はすべて揃っている', () => {
+  it('2720 × 1280 の 1 室に 4 房。房の扉は横に動く格子戸の 7 枚。絵はすべて揃っている', () => {
     expect(ROOMS[R].px).toEqual([2720, 1280]);
     expect([ROOMS[R].w, ROOMS[R].h]).toEqual([43, 20]);
     expect(f.cells.map((c) => c.id)).toEqual(Array.from({ length: 4 }, (_, i) => `cell_${String(i + 1).padStart(2, '0')}`));
@@ -39,9 +39,10 @@ describe('監獄棟（4 房に縮めた v7）', () => {
     expect(hw.door!.flag).toBe('h04_open');
     expect([hw.x, hw.y, hw.w, hw.h]).toEqual([1792, 1024, 256, 256]);
     for (const p of doors) {
-      expect(p.door!.angles).toEqual([0, 15, 30, 45, 60, 75, 90]);
+      // 横に動く格子戸（監獄 1201b）：閉（右端）から開（左へ 110px）まで 7 枚。開き戸の影は無い
       expect(p.door!.frames).toHaveLength(7);
-      expect(p.door!.shadow!.frames).toHaveLength(7);
+      expect(p.door!.frames![0]).toBe('props/prison/cell_door_slide_0');
+      expect(p.door!.shadow).toBeUndefined();
       expect(p.door!.initial).toBe('open');
     }
     const imgs = f.props.flatMap((p) => [p.img, p.fg?.img, ...(p.door?.frames ?? []), ...(p.door?.shadow?.frames ?? [])]).filter((x): x is string => !!x);
@@ -128,7 +129,7 @@ describe('監獄棟（4 房に縮めた v7）', () => {
     // 扉は全角度とも門の床の線で前後を決める（納品の door_sort）
     for (const p of f.props.filter((x) => x.door?.cell)) {
       const c = f.cells.find((x) => x.id === p.door!.cell)!;
-      expect(p.depth).toBe(c.side === 'top' ? 564 : 800 + (c.floor[0][1] - 625));
+      expect(p.depth).toBe(c.side === 'top' ? 563 : 800 + (c.floor[0][1] - 625));
     }
   });
 
