@@ -22,12 +22,11 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const lastOffer = () => page.evaluate(() => { const s = window.__fcSlot.state; return s.offers.filter((o) => o.from === 'hero').pop(); });
     const endTalk = async () => { for (let i = 0; i < 6 && await page.locator('.talk-menu').count(); i++) { if (!(await tapIf(/^(会話を終える|End.*)$/))) break; } await page.waitForTimeout(400); };
     const talkTo = async (id) => { await page.evaluate((id) => { void window.__fc.G.ui.talkTo(id, { match: window.__fcSlot }); }, id); await page.waitForTimeout(900); };
-    const openCard = async (head, card) => (await tapIf(head)) && (await tapIf(card));
 
     await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
     if (!ja) { await page.locator('.title-gear').tap(); await page.waitForTimeout(600); await page.getByRole('button', { name: 'English' }).tap(); await page.waitForTimeout(300); await page.getByRole('button', { name: /Close|閉じる/ }).tap(); await page.waitForTimeout(400); }
     await page.getByRole('button', { name: /開発者メニュー|Developer/ }).tap(); await page.waitForTimeout(400);
-    await page.getByRole('button', { name: /DAY1 クラウン・ゲートのルール説明から/ }).tap(); await page.waitForTimeout(2000);
+    await page.getByRole('button', { name: /^クラウン・ゲート$/ }).tap(); await page.waitForTimeout(2000);
     for (let i = 0; i < 10 && !(await page.locator('.vt:not(.mi-wrap .vt)').count()); i++) { await tapIf(/^(次へ|OK|閉じる|Next|Close)$/); await page.waitForTimeout(300); }
     await tapIf(/^(説明を飛ばす|Skip.*)$/); await page.waitForTimeout(600);
     for (let i = 0; i < 60; i++) { const s = await st(); if (s?.hall && s.ph === 'talk') break; await tapIf(/^(次へ|OK|閉じる|説明を飛ばす|Skip.*|作戦時間を始める|競技を始める|ホールへ.*|Next|Close|To the hall.*)$/); await page.waitForTimeout(300); }
@@ -55,14 +54,14 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       await page.evaluate((id) => { const A = window.__fc.G.state.actors; const h = A.hero.pos; if (A[id].pos.room === h.room) { A[id].pos.x = h.x + 1; A[id].pos.y = h.y; A[id].path = []; } }, id);
       await talkTo(id);
       if (!mates.length) {
-        const h1 = await tapIf(ja ? /^頼む・組む$/ : /^Request \/ Team up$/);
+        const h1 = true; // 2026-12-02 見出しをやめ、会話に直に並ぶ
         // 試作の「会議の卓で作戦を立てる（試作）」は外した（2026-12-02 本人：2 つ並んで意味が分からない）
         const proto = await page.getByRole('button', { name: /試作|会議の卓|\(prototype\)/i }).count();
-        check(`[${lang}] 「頼む・組む」に試作の札が無く、会議室の札は 1 枚だけ`, h1 && proto === 0, String(proto));
+        check(`[${lang}] 試作の札が無く、会議室の札は 1 枚だけ`, h1 && proto === 0, String(proto));
         const ok = await tapIf(ja ? /^会議室で作戦を立てよう$/ : /^Let's plan in a meeting room$/);
-        check(`[${lang}] 「頼む・組む」に「会議室で作戦を立てよう」がある`, ok);
+        check(`[${lang}] 会話に「会議室で作戦を立てよう」がある`, ok);
       }
-      else await openCard(ja ? /^頼む・組む$/ : /^Request \/ Team up$/, ja ? /^会議室で作戦を立てよう$/ : /^Let's plan in a meeting room$/);
+      else await tapIf(ja ? /^会議室で作戦を立てよう$/ : /^Let's plan in a meeting room$/);
       await page.waitForTimeout(500);
       await endTalk();
       // 乗ったかどうかは、帯の下の案内「会議室で作戦を立てる：（名前）」に名前が増えたかで見る（歩き出しの判定は揺れる）

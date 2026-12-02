@@ -32,7 +32,7 @@ import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } fr
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { promiseDiagram, swornGate } from './cg';
-import { composeCard, mannerRow } from '../talkcard';
+import { mannerRow } from '../talkcard';
 import type { Manner } from '../../core/talkjudge';
 import { isTrueAlly } from '../../core/friendship';
 
@@ -674,17 +674,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
   };
 
-  // ---- 全競技共通の会話の札（設計メモ 2026-12-01）：4 つの見出し、穴あきの文（ui/talkcard.ts） ----
-  const nm = (id: CharId) => shortName(s, id);
-  /** 門のボタン：このラウンドの定員と点を小さく添える（札を組む時に、条件を見に戻らなくて済むように） */
-  const gateSub = (g: Gate) => { const c = st().conf[Math.min(round, st().conf.length - 1)]; return g === 'white' ? t('cg.gateSubWhite', { pts: c.white }) : t('cg.gateSub', { cap: c[g].cap, pts: c[g].pts }); };
-  const gateOpts = GATES.map((g) => ({ value: g, label: gateName(g), cls: `cg-gbtn g-${g}`, sub: gateSub(g) }));
-  /** 「誰」の穴に出せる人：この競技の参加者のうち、自分と話している相手以外（近い順） */
-  const whoFor = (npc: NpcId) => st().players.filter((x) => x !== 'hero' && x !== npc).sort((a, b) => {
-    const h0 = s.actors.hero.pos;
-    const d = (x: CharId) => Math.abs(s.actors[x].pos.x - h0.x) + Math.abs(s.actors[x].pos.y - h0.y);
-    return d(a) - d(b);
-  });
+  // ---- 会話（2026-12-02 前の形に戻した。札の部品 ui/talkcard.ts はほかの競技で使う） ----
   /** その人について、主人公がこのラウンドに聞いた話（最後のもの） */
   const heardAbout = (x: CharId) => {
     const v = view();
@@ -693,29 +683,14 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const rum = v.heard.filter((hd) => hd.round === round && hd.kind === 'rumor' && hd.about === x && hd.gate && hd.gate !== 'secret');
     return rum.length ? { gate: rum[rum.length - 1].gate as Gate, teller: rum[rum.length - 1].from } : null;
   };
-  const slotName = (x: CharId | null) => (x ? nm(x) : t('tc.someone'));
-  const slotGate = (g: Gate | null) => (g ? gateName(g) : t('tc.somewhere'));
-  /** 札を送って、相手の返事の台詞を出す */
-  const sendCard = (npc: NpcId, api: HallTalkApi, req: Parameters<typeof canOffer>[2], vars: Record<string, string> = {}) => {
-    if (!live() || !canOffer(st(), 'hero', req)) { api.say(gateLine(npc, 'ask_again')); return null; }
-    const before = st().offers.length;
-    submit({ t: 'offer', ...req } as CgMove);
-    const o = st().offers.find((x) => x.id === offerFrom(before)?.id);
-    if (!o) return null;
-    dirty.add(npc);
-    const tone = o.tone[npc] ?? (o.replies[npc] === 'yes' ? 'tell_ok' : 'heard');
-    api.say(gateLine(npc, tone, { gate: o.gate ? gateName(o.gate) : (o.answer && o.answer !== 'secret' ? gateName(o.answer) : ''), name: o.about ? nm(o.about) : '', ...vars }, o.id));
-    Sound.se(o.replies[npc] === 'yes' ? 'confirm' : 'chip');
-    return o;
-  };
 
+  // 2026-12-02 本人：「誰に・何を」の札は難しい → 前の形に戻す。行き先を聞く／協力を提案する（各人の門を赤・青・白で選ぶ）だけ。
+  // 4 つの見出しは使わず、ボタンを直に並べる。NPC から来る話（聞く・伝える・勧める等）は「持ちかけられた話に答える」で受ける。
   const talk = (npc: NpcId): HallCommand[] => {
     const out: HallCommand[] = [];
     if (toHero(npc).length || view().inbox.some((o) => o.from === npc)) out.push({ label: t('cg.cmdAnswer'), icon: 'contract', run: (api) => answerOffers(npc, api) });
-    const others = whoFor(npc);
-    // 聞く
     out.push({
-      head: 'ask', label: t('cg.card.ask'), hint: t('cg.hint.ask'), icon: 'cmd_gate_ask',
+      label: t('cg.cmdAsk'), icon: 'cmd_gate_ask',
       run: (api) => {
         const prev = offersNow().find((o) => o.from === 'hero' && o.kind === 'ask' && o.to[0] === npc);
         if (prev) { api.say(`${gateLine(npc, 'ask_again', {}, prev.id)}\n${replyLine(prev, npc)}`); return; }
@@ -726,69 +701,15 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       },
     });
     out.push({
-      head: 'ask', label: t('cg.card.askAbout'), hint: t('cg.hint.askAbout'), disabled: !others.length,
-      run: async (api) => {
-        const r = await composeCard<Gate>({ title: t('cg.card.askAbout'), who: others, name: nm, send: t('tc.sendAsk'),
-          sentence: (w) => t('cg.s.askAbout', { name: slotName(w) }), note: (w) => (w ? t('tc.aboutNote', { name: nm(w) }) : null) });
-        if (!r?.who || !live()) return;
-        sendCard(npc, api, { kind: 'askAbout', to: npc, about: r.who });
-      },
-    });
-    // 伝える（本当か嘘かは、言う門と今の選択の食い違いで決まる。送る前に必ず見せる）
-    out.push({
-      head: 'tell', label: t('cg.card.tellSelf'), hint: t('cg.hint.tellSelf'),
-      run: async (api) => {
-        const mine = view().myPick;
-        const r = await composeCard<Gate>({ title: t('cg.card.tellSelf'), where: gateOpts, name: nm, send: t('tc.sendTell'), init: { where: mine ?? undefined },
-          sentence: (_w, g) => t('cg.s.tellSelf', { gate: slotGate(g) }),
-          note: (_w, g) => (!g ? null : !mine ? t('tc.truthNone') : g === mine ? t('tc.truthTrue') : t('tc.truthLie', { gate: gateName(mine) })) });
-        if (!r?.where || !live()) return;
-        sendCard(npc, api, { kind: 'tell', to: npc, about: 'hero', gate: r.where });
-      },
-    });
-    out.push({
-      head: 'tell', label: t('cg.card.tellOther'), hint: t('cg.hint.tellOther'), disabled: !others.length,
-      run: async (api) => {
-        const r = await composeCard<Gate>({ title: t('cg.card.tellOther'), who: others, where: gateOpts, name: nm, send: t('tc.sendTell'),
-          sentence: (w, g) => t('cg.s.tellOther', { name: slotName(w), gate: slotGate(g) }),
-          note: (w) => { if (!w) return null; const hd = heardAbout(w); return hd ? t('tc.heardX', { name: nm(w), gate: gateName(hd.gate), teller: hd.teller === w ? t('info.dSelf') : nm(hd.teller) }) : t('tc.heardNone', { name: nm(w) }); } });
-        if (!r?.who || !r.where || !live()) return;
-        sendCard(npc, api, { kind: 'tell', to: npc, about: r.who, gate: r.where });
-      },
-    });
-    out.push({
-      head: 'tell', label: t('cg.card.warn'), hint: t('cg.hint.warn'), disabled: !others.length,
-      run: async (api) => {
-        const r = await composeCard<Gate>({ title: t('cg.card.warn'), who: others, name: nm, send: t('tc.sendTell'),
-          sentence: (w) => t('cg.s.warn', { name: slotName(w) }), note: (w) => (w ? t('tc.warnNote', { name: nm(w) }) : null) });
-        if (!r?.who || !live()) return;
-        sendCard(npc, api, { kind: 'warn', to: npc, about: r.who });
-      },
-    });
-    // 会議室へ誘う：乗った人は会議室へ歩いて行く。主人公も入ると、卓で作戦を立てられる（作戦ボード）。
-    // 何人でも続けて誘える（卓は主人公を入れて 4 人まで）。会議室の卓からも「人を呼ぶ」で呼べる
-    // （2026-12-02 本人：試作の「会議の卓で作戦を立てる」と 2 つ並んで分かりにくい → この 1 枚にまとめた）
-    out.push({
-      head: 'deal', label: t('cg.card.room'), hint: t('cg.hint.room'), icon: 'contract', disabled: !live() || !!room?.members.includes(npc),
-      run: (api) => {
-        const r = inviteToRoom(npc);
-        if (r === 'full') { api.say(t('strat.full')); return; }
-        if (r === 'no') { api.say(say(s, npc, 'consult_no')); return; }
-        api.say(`${say(s, npc, 'consult_yes')}\n${t('strat.walkThere', { room: r.name, where: t(`strat.where.${r.id}`) })}`);
-      },
-    });
-    // 頼む・組む
-    out.push({
-      head: 'deal', label: t('cg.card.propose'), hint: t('cg.hint.propose'), icon: 'cmd_gate_coop',
+      label: t('cg.cmdPropose'), icon: 'cmd_gate_coop',
       disabled: !canOffer(st(), 'hero', { kind: 'propose', to: [npc], terms: { hero: 'red', [npc]: 'red' } }),
       run: async (api) => {
-        const mb = { m: 'equal' as Manner };
-        const terms = await proposeEditor(['hero', npc], nearby([npc]), (id) => shortName(s, id), undefined, mb);
+        const terms = await proposeEditor(['hero', npc], nearby([npc]), (id) => shortName(s, id));
         if (!terms || !live()) return;
         const to = Object.keys(terms).filter((x) => x !== 'hero') as CharId[];
         if (!canOffer(st(), 'hero', { kind: 'propose', to, terms })) { api.say(gateLine(npc, 'ask_again')); return; }
         const before = st().offers.length;
-        submit({ t: 'offer', kind: 'propose', to, terms, ...(mb.m !== 'equal' ? { manner: mb.m } : {}) });
+        submit({ t: 'offer', kind: 'propose', to, terms });
         const o = st().offers.find((x) => x.id === offerFrom(before)?.id);
         if (!o) return;
         for (const x of to) dirty.add(x as NpcId);
@@ -801,32 +722,16 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         }
       },
     });
+    // 会議室へ誘う（使い道は本人と相談中。今は残す）
     out.push({
-      head: 'deal', label: t('cg.card.request'), hint: t('cg.hint.request'), icon: 'cmd_gate_request',
-      disabled: !canOffer(st(), 'hero', { kind: 'request', to: npc, gate: 'white', doer: npc, pieces: 0 }),
-      run: (api) => askRequest(npc, api),
-    });
-    out.push({
-      head: 'deal', label: t('cg.card.steer'), hint: t('cg.hint.steer'), disabled: !others.length,
-      run: async (api) => {
-        const r = await composeCard<Gate>({ title: t('cg.card.steer'), who: others, where: gateOpts, name: nm, send: t('tc.sendDeal'), manner: true,
-          sentence: (w, g) => t('cg.s.steer', { name: slotName(w), gate: slotGate(g) }),
-          note: (w, g) => (w && g ? t('tc.steerNote', { name: nm(w), gate: gateName(g) }) : null) });
-        if (!r?.who || !r.where || !live()) return;
-        sendCard(npc, api, { kind: 'steer', to: npc, about: r.who, gate: r.where, ...(r.manner && r.manner !== 'equal' ? { manner: r.manner } : {}) });
+      label: t('cg.card.room'), icon: 'contract', disabled: !live() || !!room?.members.includes(npc),
+      run: (api) => {
+        const r = inviteToRoom(npc);
+        if (r === 'full') { api.say(t('strat.full')); return; }
+        if (r === 'no') { api.say(say(s, npc, 'consult_no')); return; }
+        api.say(`${say(s, npc, 'consult_yes')}\n${t('strat.walkThere', { room: r.name, where: t(`strat.where.${r.id}`) })}`);
       },
     });
-    out.push({
-      head: 'deal', label: t('cg.card.shun'), hint: t('cg.hint.shun'), disabled: !others.length,
-      run: async (api) => {
-        const r = await composeCard<Gate>({ title: t('cg.card.shun'), who: others, name: nm, send: t('tc.sendDeal'), manner: true,
-          sentence: (w) => t('cg.s.shun', { name: slotName(w) }), note: (w) => (w ? t('tc.shunNote', { name: nm(w) }) : null) });
-        if (!r?.who || !live()) return;
-        sendCard(npc, api, { kind: 'shun', to: npc, about: r.who, ...(r.manner && r.manner !== 'equal' ? { manner: r.manner } : {}) });
-      },
-    });
-    // 約束：情報・約束の一覧（約束を確かめる）
-    out.push({ head: 'promise', label: t('cg.card.info'), icon: 'cmd_promise_check', run: () => openCgInfo(() => view(), (id) => shortName(s, id)) });
     return out;
   };
 
