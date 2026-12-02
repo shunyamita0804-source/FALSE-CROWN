@@ -4409,6 +4409,345 @@
       "event": "timeout",
       "text": "お時間です。決まらなかったお話は、いったん持ち帰りましょう。",
       "condition": {}
+    },
+    {
+      "id": "npc_15_helena.greeting.01",
+      "npcId": "npc_15_helena",
+      "event": "greeting",
+      "text": "おはよう。時間は守って。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.greeting.02",
+      "npcId": "npc_15_helena",
+      "event": "greeting",
+      "text": "おはよう。……寝不足の顔ね。判断が鈍るわよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.alliance_offer.01",
+      "npcId": "npc_15_helena",
+      "event": "alliance_offer",
+      "text": "組むなら、根拠のある相手がいいの。あなたのやり方、数字で見せてくれる？",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.alliance_offer.02",
+      "npcId": "npc_15_helena",
+      "event": "alliance_offer",
+      "text": "一人で計算するより、検算する人がいた方が誤差は減るわ。組みましょう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.accept.01",
+      "npcId": "npc_15_helena",
+      "event": "accept",
+      "text": "いいわ。根拠があるなら乗る。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.accept.02",
+      "npcId": "npc_15_helena",
+      "event": "accept",
+      "text": "合理的ね。その条件で組むわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.reject_price.01",
+      "npcId": "npc_15_helena",
+      "event": "reject_price",
+      "text": "その額は見合わない。計算し直して。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.reject_price.02",
+      "npcId": "npc_15_helena",
+      "event": "reject_price",
+      "text": "相場から外れすぎてるわ。話にならない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.reject_principle.01",
+      "npcId": "npc_15_helena",
+      "event": "reject_principle",
+      "text": "人を陥れる話には乗らない。後で計算が合わなくなるもの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.reject_principle.02",
+      "npcId": "npc_15_helena",
+      "event": "reject_principle",
+      "text": "お断り。根拠が足りないわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.counter.01",
+      "npcId": "npc_15_helena",
+      "event": "counter",
+      "text": "条件は悪くない。でも、半分は結果を見てから払うわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.counter.02",
+      "npcId": "npc_15_helena",
+      "event": "counter",
+      "text": "その数字、少し盛ってるわね。もう少し下げたら考える。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.info_offer.01",
+      "npcId": "npc_15_helena",
+      "event": "info_offer",
+      "text": "観察したデータがあるの。あなたの判断材料にはなるはずよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.info_offer.02",
+      "npcId": "npc_15_helena",
+      "event": "info_offer",
+      "text": "誰が何回うそをついたか、記録してあるわ。聞く？",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.trust_high.01",
+      "npcId": "npc_15_helena",
+      "event": "trust_high",
+      "text": "あなたの言うことは、今のところ全部裏が取れてる。……信用するわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.trust_high.02",
+      "npcId": "npc_15_helena",
+      "event": "trust_high",
+      "text": "困ったら言いなさい。計算くらいなら、いつでも手伝うわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.trust_low.01",
+      "npcId": "npc_15_helena",
+      "event": "trust_low",
+      "text": "言葉はいらない。結果で示して。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.trust_low.02",
+      "npcId": "npc_15_helena",
+      "event": "trust_low",
+      "text": "あなたの話は、まだ再現性がないわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.betrayal_observed.01",
+      "npcId": "npc_15_helena",
+      "event": "betrayal_observed",
+      "text": "……そう。約束を破ったのね。記録しておくわ。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_15_helena.betrayal_observed.02",
+      "npcId": "npc_15_helena",
+      "event": "betrayal_observed",
+      "text": "信じた私が非合理的だった。二度目はないわ。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_15_helena.main_win.01",
+      "npcId": "npc_15_helena",
+      "event": "main_win",
+      "text": "当然よ。データ通りの結果だわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.main_win.02",
+      "npcId": "npc_15_helena",
+      "event": "main_win",
+      "text": "仮説どおり。……悪くない一日ね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.main_low.01",
+      "npcId": "npc_15_helena",
+      "event": "main_low",
+      "text": "……どこで計算を誤ったのかしら。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.main_low.02",
+      "npcId": "npc_15_helena",
+      "event": "main_low",
+      "text": "失敗は記録して、次に使う。それだけよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.prison_before.01",
+      "npcId": "npc_15_helena",
+      "event": "prison_before",
+      "text": "監獄でも条件は同じ。ルールを全部聞いてから決めるわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.prison_before.02",
+      "npcId": "npc_15_helena",
+      "event": "prison_before",
+      "text": "焦ると計算を間違える。……落ち着いて。私もね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.prison_survive.01",
+      "npcId": "npc_15_helena",
+      "event": "prison_survive",
+      "text": "残ったわ。確率は低かったけど、ゼロじゃなかった。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.prison_survive.02",
+      "npcId": "npc_15_helena",
+      "event": "prison_survive",
+      "text": "……生き残った。次は、ここに来ない計算をするわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.eliminated.01",
+      "npcId": "npc_15_helena",
+      "event": "eliminated",
+      "text": "ここまでね。……結果は、受け入れるわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.eliminated.02",
+      "npcId": "npc_15_helena",
+      "event": "eliminated",
+      "text": "私のデータは置いていく。……女の子たちを、お願いね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.secret.01",
+      "npcId": "npc_15_helena",
+      "event": "secret",
+      "text": "前は、研究者だったの。何年もかけた成果を、男の上司が自分の名前で発表した。誰も私の話を信じなかったわ。……だから今は、根拠のない話は聞かないことにしてるの。",
+      "condition": {
+        "secretUnlocked": true
+      }
+    },
+    {
+      "id": "npc_15_helena.npc_trade.01",
+      "npcId": "npc_15_helena",
+      "event": "npc_trade",
+      "text": "条件は数字で決めましょう。あいまいな約束は、後で必ずもめるわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.investigate.01",
+      "npcId": "npc_15_helena",
+      "event": "investigate",
+      "text": "館の中を少し測ってくる。部屋の寸法が、図面と合わないの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.loan_request.01",
+      "npcId": "npc_15_helena",
+      "event": "loan_request",
+      "text": "少し貸してくれる？ 返す日は、今ここで決めるわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.repay_refused.01",
+      "npcId": "npc_15_helena",
+      "event": "repay_refused",
+      "text": "期限、過ぎてるわよ。理由があるなら、説明して。",
+      "condition": {
+        "paymentOverdueObserved": true
+      }
+    },
+    {
+      "id": "npc_15_helena.gift_received.01",
+      "npcId": "npc_15_helena",
+      "event": "gift_received",
+      "text": "……私に？ ありがとう。借りは返すわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.promise_fulfilled.01",
+      "npcId": "npc_15_helena",
+      "event": "promise_fulfilled",
+      "text": "約束どおりね。あなたの記録、一つ上方修正しておくわ。",
+      "condition": {
+        "observedFulfillment": true
+      }
+    },
+    {
+      "id": "npc_15_helena.report_received.01",
+      "npcId": "npc_15_helena",
+      "event": "report_received",
+      "text": "その話、ほかに見た人は？ 一人の証言だけじゃ足りないわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.plan_request.01",
+      "npcId": "npc_15_helena",
+      "event": "plan_request",
+      "text": "手順を決めましょう。誰が、いつ、何をするか。全部書き出して。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.success_payment.01",
+      "npcId": "npc_15_helena",
+      "event": "success_payment",
+      "text": "約束どおり払うわ。取引は正確じゃないとね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.day_end.01",
+      "npcId": "npc_15_helena",
+      "event": "day_end",
+      "text": "今日の結果は、寝る前にまとめておくの。データは、その日のうちにね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.final_before.01",
+      "npcId": "npc_15_helena",
+      "event": "final_before",
+      "text": "最後ね。どっちが勝っても、結果は結果よ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.subgame_invite.01",
+      "npcId": "npc_15_helena",
+      "event": "subgame_invite",
+      "text": "頭を冷やしたいの。軽く一勝負、付き合って。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.hidden_invite.01",
+      "npcId": "npc_15_helena",
+      "event": "hidden_invite",
+      "text": "気になる場所があるの。入っていいか、先に確かめてから行くわよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.info_uncertain.01",
+      "npcId": "npc_15_helena",
+      "event": "info_uncertain",
+      "text": "裏が取れるまで、仮説として置いておくわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.exit.01",
+      "npcId": "npc_15_helena",
+      "event": "exit",
+      "text": "じゃあ。用があったら、また。",
+      "condition": {}
+    },
+    {
+      "id": "npc_15_helena.timeout.01",
+      "npcId": "npc_15_helena",
+      "event": "timeout",
+      "text": "時間切れ。決まらなかった話は、なかったことにするわ。",
+      "condition": {}
     }
   ]
 }

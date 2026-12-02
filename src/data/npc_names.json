@@ -226,6 +226,18 @@
         "name": "Nora",
         "short": "Nora"
       }
+    },
+    "npc_15_helena": {
+      "status": "renamed",
+      "ja": {
+        "name": "ヘレナ",
+        "short": "ヘレナ",
+        "kana": ""
+      },
+      "en": {
+        "name": "Helena",
+        "short": "Helena"
+      }
     }
   }
 }

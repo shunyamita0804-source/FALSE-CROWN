@@ -16,7 +16,8 @@ const TABLE = (names as unknown as { characters: Record<string, Entry> }).charac
 
 describe('表示名の表', () => {
   it('参加者全員の表示名があり、表に余分な人がいない', () => {
-    expect([...NAMED_IDS].sort()).toEqual([...NPC_IDS].sort());
+    // 一旦外している人（HELD_IDS）も定義と名前は残している
+    expect([...NAMED_IDS].sort()).toEqual(Object.keys(NPC_BY_ID).sort());
     for (const id of NPC_IDS) {
       const e = TABLE[id];
       expect(e.ja.name, id).toBeTruthy();

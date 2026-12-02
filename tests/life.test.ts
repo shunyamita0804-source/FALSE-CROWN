@@ -185,14 +185,16 @@ describe('トイレ・シャワーのハプニング', () => {
     expect(canEnter(s, 'hero', 'shower_female')).toBe(false);
   });
 
-  it('人によって反応が違う：ロザリーは大きく下がって噂が広がる、クロエも大きく下がる、エミリー・ココは気にしない', () => {
+  it('人によって反応が違う：ロザリーは思わせぶりに流す（シャワーでは「一緒に浴びる？」）、クロエは大きく下がる、エミリー・ココは気にしない', () => {
     const s = freshState(13);
     for (const id of NPC_IDS) setFriend(s, id, 50);
     const R = 'npc_11_kisaragi';
     const r = applyMishap(s, 'toilet_female', R, false, [R]);
-    expect(friendOf(s, R)).toBeLessThanOrEqual(42);
-    expect(r.gossipTo.length).toBeGreaterThan(0);
-    for (const g of r.gossipTo) expect(NPC_BY_ID[g].gender).toBe('f');
+    expect(friendOf(s, R)).toBeGreaterThanOrEqual(46);
+    expect(r.gossipTo.length).toBe(0);
+    const sh = applyMishap(s, 'shower_female', R, true, [R]);
+    expect(sh.lines[0].t).toContain('一緒に浴びる');
+    expect(r.lines[0].t).not.toContain('一緒に浴びる');
     const Ch = 'npc_05_shiraishi';
     const r0 = respectOf(s, Ch);
     const c = applyMishap(s, 'toilet_female', Ch, false, [Ch]);

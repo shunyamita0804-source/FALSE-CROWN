@@ -18,8 +18,11 @@ describe('知名度と自己紹介の反応', () => {
 
   it('反応はその場にいる人だけが言い、本人と主人公は言わない。知名度ごとの最大件数を守る', () => {
     for (let seed = 1; seed < 40; seed++) for (const id of all) {
-      const rs = introReactions(id, all, seed, { heroName: 'アレックス' });
+      const got = introReactions(id, all, seed, { heroName: 'アレックス' });
+      // 決まった掛け合い（scenes）は件数に数えず、本人も話す
+      const rs = got.filter((r) => !r.scene);
       expect(rs.length).toBeLessThanOrEqual(FAME.rules.maxByFame[fameOf(id)]);
+      for (const r of got) expect(r.text).not.toMatch(/\{(name|short|kana|player|who|\$)/);
       for (const r of rs) {
         expect(r.by).not.toBe(id);
         expect(r.by).not.toBe('hero');
@@ -39,12 +42,52 @@ describe('知名度と自己紹介の反応', () => {
   });
 
   it('決まった反応の人がいない周でも、有名人には誰かが反応する。誰もいなければ何も出ない', () => {
-    const few = ['hero', 'npc_11_kisaragi', 'npc_05_shiraishi'] as CharId[];
-    const r = introReactions('npc_11_kisaragi', few, 5);
+    const few = ['hero', 'npc_06_kiryu', 'npc_08_dojima'] as CharId[];
+    const r = introReactions('npc_06_kiryu', few, 5);
     expect(r).toHaveLength(1);
-    expect(r[0].by).toBe('npc_05_shiraishi');
-    expect(r[0].text).toContain('ロザリー');
+    expect(r[0].by).toBe('npc_08_dojima');
+    expect(r[0].text).toContain('マイク');
+    expect(introReactions('npc_06_kiryu', ['hero', 'npc_06_kiryu'] as CharId[], 5)).toEqual([]);
     expect(introReactions('npc_11_kisaragi', ['hero', 'npc_11_kisaragi'] as CharId[], 5)).toEqual([]);
+  });
+
+  it('決まった掛け合い：ロザリーはサングラスの後に見惚れる一言 2 つ→エミリーの問いかけ→本人（声）→ヘレナ「知らないわ」（声）。いない人は代わりの人', () => {
+    const who = (rs: { by: string }[]) => rs.map((r) => r.by);
+    const pool = ['hero', ...POOL_IDS] as CharId[];
+    for (let seed = 1; seed < 30; seed++) {
+      const r = introReactions('npc_11_kisaragi', pool, seed);
+      expect(r).toHaveLength(6);
+      expect(r.every((x) => x.scene)).toBe(true);
+      expect(who(r).slice(2)).toEqual(['npc_09_asahina', 'npc_11_kisaragi', 'npc_09_asahina', 'npc_15_helena']);
+      expect(r[3].voice).toBe('intro_reply');
+      expect(r[5].voice).toBe('intro_reply2');
+      expect(r[4].text).toContain('ヘレナ');
+      expect(r[5].text).toBe('知らないわ。');
+      expect(new Set(who(r)).size).toBe(5);
+    }
+    // 見惚れる一言は顔ぶれと乱数で変わる
+    expect(new Set(Array.from({ length: 30 }, (_, k) => introReactions('npc_11_kisaragi', pool, k + 1)[0].by)).size).toBeGreaterThan(1);
+    // ヘレナがいない周はクロエが答える。エミリーがいない周はココが問いかける
+    const noH = pool.filter((x) => x !== 'npc_15_helena');
+    expect(introReactions('npc_11_kisaragi', noH, 3).slice(-1)[0].by).toBe('npc_05_shiraishi');
+    const noE = pool.filter((x) => x !== 'npc_09_asahina');
+    const r2 = introReactions('npc_11_kisaragi', noE, 3);
+    expect(who(r2)).toContain('npc_03_kurose');
+    expect(r2.filter((x) => x.by === 'npc_03_kurose')).toHaveLength(2);
+    // 問いかける人が誰もいなければ、見惚れる一言だけ
+    const none = pool.filter((x) => x !== 'npc_09_asahina' && x !== 'npc_03_kurose');
+    expect(introReactions('npc_11_kisaragi', none, 3)).toHaveLength(2);
+  });
+
+  it('決まった掛け合い：ヘレナの後はダニー（いなければマイク）の「怖っ」→本人「なに、あなた。」（声）', () => {
+    const pool = ['hero', ...POOL_IDS] as CharId[];
+    const r = introReactions('npc_15_helena', pool, 4).filter((x) => x.scene);
+    expect(r.map((x) => x.by)).toEqual(['npc_07_tachibana', 'npc_15_helena']);
+    expect(r[1].text).toBe('なに、あなた。');
+    expect(r[1].voice).toBe('intro_reply');
+    expect(r[1].to).toBe('npc_07_tachibana');
+    const r2 = introReactions('npc_15_helena', pool.filter((x) => x !== 'npc_07_tachibana'), 4).filter((x) => x.scene);
+    expect(r2.map((x) => x.by)).toEqual(['npc_06_kiryu', 'npc_15_helena']);
   });
 
   it('同じ周なら同じ反応（乱数の種で決まる）', () => {
@@ -57,12 +100,12 @@ describe('知名度と自己紹介の反応', () => {
     for (let seed = 1; seed < 200; seed++) {
       const plan = introReactionPlan(order, all, seed, 'アレックス');
       const n = new Map<string, number>();
-      for (const rs of plan.values()) for (const r of rs) n.set(r.by, (n.get(r.by) ?? 0) + 1);
+      for (const rs of plan.values()) for (const r of rs) if (!r.scene) n.set(r.by, (n.get(r.by) ?? 0) + 1);
       for (const [by, c] of n) expect(c, `${seed} ${by}`).toBeLessThanOrEqual(FAME.rules.maxPerReactor);
       expect(n.size, `seed ${seed}`).toBeGreaterThanOrEqual(8);
       emily.push(n.get('npc_09_asahina') ?? 0);
-      // 女優への反応はエミリーの台詞に無い（本人の指摘 2026-11-30）
-      expect((plan.get('npc_11_kisaragi') ?? []).some((r) => r.by === 'npc_09_asahina')).toBe(false);
+      // 女優へのファンの反応はエミリーの台詞に無い（本人の指摘 2026-11-30）。エミリーが話すのは決まった掛け合いの問いかけだけ（2026-12-02 本人）
+      expect((plan.get('npc_11_kisaragi') ?? []).some((r) => r.by === 'npc_09_asahina' && !r.scene)).toBe(false);
     }
     expect(emily.reduce((a, b) => a + b, 0) / emily.length).toBeLessThanOrEqual(2);
   });
@@ -75,6 +118,7 @@ describe('知名度と自己紹介の反応', () => {
       if (r.reply) expect(L[`reply.${id}.${i}`], `reply ${id}.${i}`).toBeTruthy();
     });
     for (const k of ['famous', 'known'] as const) for (const id of Object.keys(FAME.generic[k])) expect(L[`generic.${k}.${id}`]).toBeTruthy();
+    for (const [id, sc] of Object.entries(FAME.scenes ?? {})) for (const st of sc.steps) for (const sp of Object.keys(st.lines)) expect(L[`scene.${id}.${st.id}.${sp}`], `scene ${id}.${st.id}.${sp}`).toBeTruthy();
   });
 
   it('反応の台詞は表情の名前が正しい', () => {

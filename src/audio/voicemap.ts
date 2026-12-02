@@ -2,7 +2,8 @@
 import table from '../data/voice.json';
 
 /** 場面専用の追加ボイス（持っているキャラクターだけ）。自己紹介、勝利、敗北、脱落の確定、裏切りに気づいた時、開会式の合いの手、相手から話しかける時の呼びかけ（callout） */
-export type ExtraVoice = 'introduction' | 'victory' | 'defeat' | 'elimination' | 'betrayal' | 'ceremony' | 'callout';
+// intro_reply・intro_reply2：自己紹介の後の決まった掛け合い（data/fame.json の scenes の v。2026-12-02 ロザリー・ヘレナ）
+export type ExtraVoice = 'introduction' | 'victory' | 'defeat' | 'elimination' | 'betrayal' | 'ceremony' | 'callout' | 'intro_reply' | 'intro_reply2';
 export type VoiceCategory = 'greeting' | 'hello' | 'understand' | 'accept' | 'refuse' | 'thinking' | 'surprise' | 'happy' | 'disappointed' | 'thanks';
 const LINES = (table as unknown as { lines: Record<string, VoiceCategory> }).lines;
 

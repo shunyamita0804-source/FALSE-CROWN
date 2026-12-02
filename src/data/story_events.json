@@ -1018,6 +1018,39 @@
       "dayIsMinimum": true,
       "trigger": "v03_secret_disclosure",
       "useExistingSecretGate": true
+    },
+    {
+      "id": "C15A",
+      "day": 2,
+      "phase": "inspect",
+      "mandatory": false,
+      "lines": [
+        {
+          "speaker": "npc_15_helena",
+          "text": "人の話は、一度は疑いなさい。疑って残ったものだけが、使える情報よ。"
+        }
+      ],
+      "requiresActiveSpeaker": true,
+      "requiresSameRoom": true,
+      "dayIsMinimum": true,
+      "trigger": "talk_optional"
+    },
+    {
+      "id": "C15B",
+      "day": 5,
+      "phase": "inspect",
+      "mandatory": false,
+      "lines": [
+        {
+          "speaker": "npc_15_helena",
+          "text": "あの論文の写しが、ここに……。私の実験の記録よ。筆跡を見れば分かるわ。"
+        }
+      ],
+      "requiresActiveSpeaker": true,
+      "requiresSameRoom": true,
+      "dayIsMinimum": true,
+      "trigger": "v03_secret_disclosure",
+      "useExistingSecretGate": true
     }
   ]
 }

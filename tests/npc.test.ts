@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NPC_IDS, PROFILES, type NpcId, POOL_IDS } from '../src/data/characters';
+import { NPC_BY_ID, NPC_IDS, PROFILES, type NpcId, POOL_IDS } from '../src/data/characters';
 import dialogue from '../src/data/dialogue.json';
 import { tickNpcs } from '../src/npc/brain';
 import { commit, evaluate, type Proposal } from '../src/npc/negotiation';
@@ -16,8 +16,10 @@ function totalPieces(s: ReturnType<typeof freshState>) {
 describe('NPC データ', () => {
   it('プロフィールと台詞が仕様どおり揃っている', () => {
     const entries = (dialogue as { entries: { id: string; npcId: string; event: string }[] }).entries;
-    expect(entries.length).toBe(47 * POOL_IDS.length);
-    expect(new Set(entries.map((e) => e.id)).size).toBe(47 * POOL_IDS.length);
+    // 台詞は一旦外している人（HELD_IDS）の分も残している
+    const all = Object.keys(NPC_BY_ID).length;
+    expect(entries.length).toBe(47 * all);
+    expect(new Set(entries.map((e) => e.id)).size).toBe(47 * all);
     for (const id of POOL_IDS) {
       expect(PROFILES[id]).toBeTruthy();
       expect(new Set(entries.filter((e) => e.npcId === id).map((e) => e.event)).size).toBe(32);

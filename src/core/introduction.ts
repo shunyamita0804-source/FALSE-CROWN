@@ -17,7 +17,8 @@ export interface IntroTable {
   order: { mode: 'ring' | 'roster' | 'random'; hero: 'first' | 'last' | 'inline'; first?: string[] };
   bgm: string;
   timing: { gatherTimeoutMs: number; settleMs: number; afterVoiceMs: number; textMsPerChar: number; minTextMs: number; maxTextMs: number; departStaggerMs: number; departShowMs: number };
-  entries: Record<string, { text: string }>;
+  /** reveal：登場の演出。はじめは from の絵（サングラスなど）で出て、ms ミリ秒後に通常の絵へ替わる（声はそのあと） */
+  entries: Record<string, { text: string; reveal?: { from: string; ms: number } }>;
 }
 export const INTRO = table as unknown as IntroTable;
 

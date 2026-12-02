@@ -26,7 +26,7 @@ describe('データ', () => {
     }
   });
 
-  it('出来事の部屋は生活棟（監獄棟の版は監獄棟）。出る人は全員別人で、候補 13 人の中から', () => {
+  it('出来事の部屋は生活棟（監獄棟の版は監獄棟）。出る人は全員別人で、候補の中から', () => {
     for (const sc of [...PAIR_SCENES, ...RANDOM_SCENES]) for (const r of sc.rooms) expect(ROOMS[r]?.area, `${sc.id}:${r}`).toBe('living');
     for (const sc of PAIR_SCENES) {
       const m = sceneMembers(sc);
@@ -36,10 +36,11 @@ describe('データ', () => {
     }
   });
 
-  it('候補 13 人の 2 人組 78 通りすべてに出来事がある。3 人以上は 22 組', () => {
+  it('候補 12 人の 2 人組 66 通りすべてに出来事がある。3 人以上は 14 組（2026-12-02 マルタ・ノーラの出来事を外し、ヘレナの 11 組・3 人組 3 つを足した）', () => {
     const pairs = new Set(PAIR_SCENES.filter((sc) => !sc.members).map((sc) => [sc.a, sc.b].sort().join(':')));
     for (let i = 0; i < POOL_IDS.length; i++) for (let j = i + 1; j < POOL_IDS.length; j++) expect(pairs.has([POOL_IDS[i], POOL_IDS[j]].sort().join(':')), `${POOL_IDS[i]}:${POOL_IDS[j]}`).toBe(true);
-    expect(PAIR_SCENES.filter((sc) => sc.members).length).toBe(22);
+    expect(PAIR_SCENES.filter((sc) => sc.members).length).toBe(14);
+    expect(POOL_IDS.length).toBe(12);
   });
 
   it('台本の形：話し手は出る人か地の文、表情は 8 種、選択肢は 2〜3 個、友好度は -3〜+3 で出る人だけ', () => {
