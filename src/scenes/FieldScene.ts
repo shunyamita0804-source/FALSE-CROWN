@@ -8,7 +8,7 @@ import { cellPlates, gateOpen, isCellRoom } from '../world/cells';
 import Phaser from 'phaser';
 import { G } from '../app/game';
 import { isMeetingRoom } from '../world/meeting';
-import { assetFile, CHAR_FOOT, CHAR_H, CHAR_SCALE, CHAR_W, charFolder, TILE } from '../assets/registry';
+import { assetFile, bodyScale, CHAR_FOOT, CHAR_H, CHAR_SCALE, CHAR_W, charFolder, TILE } from '../assets/registry';
 import { drawCharSheet, drawLightmap, drawProp, drawRoom, drawShadow } from '../assets/placeholders';
 import { hashString } from '../core/rng';
 import { shortName } from '../core/state';
@@ -1211,6 +1211,8 @@ export class FieldScene extends Phaser.Scene {
       const pose = isCubicleRoom(this.roomId) ? toiletPose(s, a.id) : null;
       const px = pose ? pose.x : (tx + 0.5) * TILE;
       const py = pose ? pose.y : (ty + 1) * TILE - 10;
+      // 人ごとの表示倍率（頭の大きさをそろえる。絵は加工しない。registry の BODY_SCALE）
+      const bk = bodyScale(charFolder(a.id, s.hero.gender));
       // 座っている人：正式の着席の絵で、席の腰の位置に、席の向きで描く
       const seat = a.seat && a.seat.room === this.roomId ? furnitureOf(this.roomId)?.seats.find((q) => q.id === a.seat!.id) : undefined;
       // 着席の絵が無い人（進行役など）は、座らせずに席の脇に立った姿で描く（体を切って座ったように見せる仮処理はやめた。本人の指示 2026-11-29）
@@ -1230,7 +1232,7 @@ export class FieldScene extends Phaser.Scene {
           v.sprite.setFrame(DIR_ROW[SEAT_DIR[seat.facing] ?? 'down']).setOrigin(0.5, SIT_HIP_Y / CHAR_H);
           if (v.sprite.isCropped) v.sprite.setCrop();
         }
-        v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE);
+        v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * bk, CHAR_H * CHAR_SCALE * bk);
         v.sprite.setPosition(seat.hip[0], seat.hip[1]).setDepth(seatDepth(this.roomId, seat));
         const clipY = this.seatClipY(this.roomId, seat);
         if (clipY !== null) {
@@ -1247,8 +1249,8 @@ export class FieldScene extends Phaser.Scene {
           o.setCrop(0, 0, v.sprite.frame.width, rows);
         } else v.over?.setVisible(false);
         v.shadow.setVisible(false);
-        v.label.setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y - 8) * CHAR_SCALE).setDepth(8700);
-        if (a.bubble && a.bubble.until > s.simTime) v.bubble.setText(a.bubble.text).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE - 10).setDepth(8701).setVisible(true);
+        v.label.setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y - 8) * CHAR_SCALE * bk).setDepth(8700);
+        if (a.bubble && a.bubble.until > s.simTime) v.bubble.setText(a.bubble.text).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
         else v.bubble.setVisible(false);
         v.lastX = NaN;
         continue;
@@ -1293,12 +1295,12 @@ export class FieldScene extends Phaser.Scene {
         if (v.sprite.texture.key !== dWalkKey) v.sprite.setTexture(dWalkKey);
         v.sprite.setFrame(v.diag * 4 + walkFrame(v.dist));
         v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
-        v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE);
+        v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * bk, CHAR_H * CHAR_SCALE * bk);
       } else if (v.diag !== undefined && !walking && this.textures.exists(dStandKey)) {
         if (v.sprite.texture.key !== dStandKey) v.sprite.setTexture(dStandKey);
         v.sprite.setFrame(v.diag);
         v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
-        v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE);
+        v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * bk, CHAR_H * CHAR_SCALE * bk);
       } else if (!walking && this.textures.exists(standKey)) {
         if (v.sprite.texture.key !== standKey) v.sprite.setTexture(standKey);
         v.sprite.setFrame(row);
@@ -1307,23 +1309,23 @@ export class FieldScene extends Phaser.Scene {
         const al = REVIEW_IDS.has(folder) ? undefined : STAND_ALIGN[folder]?.[a.pos.dir];
         if (al) {
           v.sprite.setOrigin(al.x / CHAR_W, al.y / CHAR_H);
-          v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * al.k, CHAR_H * CHAR_SCALE * al.k);
+          v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * al.k * bk, CHAR_H * CHAR_SCALE * al.k * bk);
         } else {
           v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
-          v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE);
+          v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * bk, CHAR_H * CHAR_SCALE * bk);
         }
       } else {
         if (v.sprite.texture.key !== walkKey) v.sprite.setTexture(walkKey);
         v.sprite.setFrame(row * 4 + (walking ? walkFrame(v.dist) : 1));
         v.sprite.setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H);
-        v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE);
+        v.sprite.setDisplaySize(CHAR_W * CHAR_SCALE * bk, CHAR_H * CHAR_SCALE * bk);
       }
       // トイレの内部：README の層（個室の中 100、共用部 300 の中で足元の順）。個室の中の人の名札と吹き出しは出さない
       const depth = isCubicleRoom(this.roomId) ? toiletDepth(s, a.id, py) : py;
       v.sprite.setDepth(depth);
       v.shadow.setDepth(depth - 0.0005);
-      v.label.setPosition(px, py - CHAR_H * CHAR_SCALE + 14).setDepth(8700).setVisible(!pose?.inside);
-      if (a.bubble && a.bubble.until > s.simTime && !pose?.inside) v.bubble.setText(a.bubble.text).setPosition(px, py - CHAR_H * CHAR_SCALE - 10).setDepth(8701).setVisible(true);
+      v.label.setPosition(px, py - CHAR_H * CHAR_SCALE * bk + 14).setDepth(8700).setVisible(!pose?.inside);
+      if (a.bubble && a.bubble.until > s.simTime && !pose?.inside) v.bubble.setText(a.bubble.text).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
       else v.bubble.setVisible(false);
     }
     for (const [id, v] of this.actors) {

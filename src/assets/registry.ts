@@ -15,6 +15,16 @@ export const CHAR_H = 128;
 export const CHAR_FOOT = { x: 48, y: 120 };
 /** フィールド上の表示倍率（素材は加工せず、表示だけを拡大。足元の位置は変えない） */
 export const CHAR_SCALE = 1.3;
+/**
+ * 人ごとの表示倍率（フィールドの歩き・待機・着席）。絵ごとに頭の大きさ・頭身に差があるので、表示だけで頭の大きさを近づける。
+ * 足元（着席は腰）の位置は変えない。2026-12-02 本人の指摘（ココの頭が大きく、ロザリーの頭が小さい）。
+ * ココは頭が約 15% 大きい → 0.9（小柄に見える）。ロザリーは頭が約 15% 小さい → 1.06（背が少し高く見える。モデルなので許容）。
+ * 絵を描き直して頭の大きさがそろったら、ここから外す。
+ */
+export const BODY_SCALE: Readonly<Record<string, number>> = { npc_03_kurose: 0.9, npc_11_kisaragi: 1.06 };
+export function bodyScale(folder: string): number {
+  return BODY_SCALE[folder] ?? 1;
+}
 
 export interface AssetDef {
   /** public/assets/ からの相対パス（拡張子なし） */
