@@ -3736,3 +3736,31 @@ html[data-ui-assets~="v11/asm/tray_slot_used"] .pb-slot.used { border-image-sour
 /* 監獄マッチの図柄（UI order11、160×160 の七宝焼きのバッジ。形は画布の 8 割なので SVG より少し大きく置く） */
 .mq-item .sym-img { width: 106%; height: auto; margin: -3%; display: block; pointer-events: none; }
 .dq-fig .dq-img { width: 106%; height: auto; margin: -3%; display: block; }
+
+/* ==== UI 第12便（2026-12-02）：会議室の作戦ボード（public/assets/ui/v11/meeting/、src/ui/games/cghall.ts）====
+   天板・見出し・行（答えで縁の色が変わる）・答えの札・顔の座金・区切り線。門のボタンは第4便の gate_pick を小さくして使う。
+   文字はゲームが乗せる。部品が無ければ上の仮の CSS のまま。 */
+.cgb-divider { display: none; }
+html[data-ui-assets~="v11/meeting/cgb_board"] .cgb-panel { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 26px 34px 22px;
+  border-image: var(--asset-v11-meeting-cgb-board) 96 fill / 44px stretch; }
+html[data-ui-assets~="v11/meeting/cgb_board"] .cgb-panel::before { display: none; }
+html[data-ui-assets~="v11/meeting/cgb_title"] .cgb-panel > .panel-title { align-self: flex-start; min-width: 300px; margin: 0 0 4px; padding: 8px 64px 8px; border: 0; font-size: 1.1em; justify-content: center;
+  border-image: var(--asset-v11-meeting-cgb-title) 0 120 fill / 0 60px stretch; }
+html[data-ui-assets~="v11/meeting/cgb_row"] .cgb-item { border: 0; border-radius: 0; padding: 6px 22px; border-image: var(--asset-v11-meeting-cgb-row) 0 48 fill / 0 24px stretch; }
+html[data-ui-assets~="v11/meeting/cgb_row_yes"] .cgb-item.v-yes { border-image-source: var(--asset-v11-meeting-cgb-row-yes); }
+html[data-ui-assets~="v11/meeting/cgb_row_alt"] .cgb-item.v-alt { border-image-source: var(--asset-v11-meeting-cgb-row-alt); }
+html[data-ui-assets~="v11/meeting/cgb_row_out"] .cgb-item.v-out { border-image-source: var(--asset-v11-meeting-cgb-row-out); }
+html[data-ui-assets~="v11/meeting/cgb_tag_yes"] .cgb-tag { border-radius: 0; padding: 2px 16px; border: 0; border-image: 0 24 fill / 0 12px stretch; }
+html[data-ui-assets~="v11/meeting/cgb_tag_yes"] .cgb-tag.v-yes { background: none; border-image-source: var(--asset-v11-meeting-cgb-tag-yes); color: #c9f2d2; }
+html[data-ui-assets~="v11/meeting/cgb_tag_alt"] .cgb-tag.v-alt { background: none; border-image-source: var(--asset-v11-meeting-cgb-tag-alt); color: var(--gold2); }
+html[data-ui-assets~="v11/meeting/cgb_tag_out"] .cgb-tag.v-out { background: none; border-image-source: var(--asset-v11-meeting-cgb-tag-out); color: #f6c0c0; }
+.cgb-seat { display: inline-grid; place-items: center; flex: none; }
+html[data-ui-assets~="v11/meeting/cgb_seat"] .cgb-seat { width: 58px; height: 58px; background: var(--asset-v11-meeting-cgb-seat) center / 100% 100% no-repeat; }
+html[data-ui-assets~="v11/meeting/cgb_divider"] .cgb-divider { display: block; height: 8px; margin: 2px 8%; background: var(--asset-v11-meeting-cgb-divider) center / 100% 100% no-repeat; }
+html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .cgb-item .btn.cg-gbtn { width: 100px; min-width: 100px; min-height: 44px; padding: 0 4px 0 26px; white-space: nowrap; border: 0 !important; border-image: none; box-shadow: none; border-radius: 0;
+  background: var(--gp-n) center / 100% 100% no-repeat !important; color: var(--ivory) !important; font-weight: 700; }
+html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .cgb-item .btn.cg-gbtn.on { background-image: var(--gp-s) !important; color: var(--gold2) !important; }
+html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .cgb-item .btn.cg-gbtn[disabled] { opacity: 0.55; }
+.cgb-item .cg-gbtn.g-red { --gp-n: var(--asset-v11-day12-gate-pick-red-normal); --gp-s: var(--asset-v11-day12-gate-pick-red-selected); }
+.cgb-item .cg-gbtn.g-blue { --gp-n: var(--asset-v11-day12-gate-pick-blue-normal); --gp-s: var(--asset-v11-day12-gate-pick-blue-selected); }
+.cgb-item .cg-gbtn.g-white { --gp-n: var(--asset-v11-day12-gate-pick-white-normal); --gp-s: var(--asset-v11-day12-gate-pick-white-selected); }

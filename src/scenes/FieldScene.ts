@@ -133,7 +133,7 @@ export class FieldScene extends Phaser.Scene {
   /** 書斎の隠し本棚の可動棚（world/studyshelf.ts） */
   private shelf: { img: Phaser.GameObjects.Image; k: number } | null = null;
   /** 夜の抜け出しの絵（暗がり、見回りロボット、カメラの光、行き先の印。core/sneak.ts） */
-  private sneakFx: { dark: Phaser.GameObjects.Rectangle; g: Phaser.GameObjects.Graphics; bot: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics; labels: Phaser.GameObjects.Text[] } | null = null;
+  private sneakFx: { dark: Phaser.GameObjects.Rectangle; night: Phaser.GameObjects.Image[]; g: Phaser.GameObjects.Graphics; bot: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics; labels: Phaser.GameObjects.Text[] } | null = null;
   private flagsKey = '';
   private camTarget = new Phaser.Math.Vector2();
   /** 演出の注目（camFocus）が外れた直後、主人公へなめらかに戻す残り時間（ms）。急に振れないように */
@@ -593,6 +593,7 @@ export class FieldScene extends Phaser.Scene {
     const fx = this.sneakFx;
     if (!fx) return;
     fx.dark.destroy(); fx.g.destroy(); fx.bot.destroy(); fx.top.destroy();
+    for (const n of fx.night) n.destroy();
     for (const l of fx.labels) l.destroy();
     this.sneakFx = null;
   }
@@ -626,7 +627,19 @@ export class FieldScene extends Phaser.Scene {
       const top = this.add.graphics().setDepth(8420);
       const labels = SNEAK_PLACES.map((p) => this.add.text((SNEAK_GOALS[p].mark.x + 0.5) * TILE, (SNEAK_GOALS[p].mark.y + 0.5) * TILE - 34, t(`late.goal.${p}`), { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '18px', color: '#ffe9a8', stroke: '#0a0f24', strokeThickness: 4 })
         .setOrigin(0.5, 1).setDepth(8600).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2)));
-      this.sneakFx = { dark, g, bot, top, labels };
+      this.sneakFx = { dark, night: [], g, bot, top, labels };
+    }
+    // 夜の影（乗算）と灯り（加算）の絵（建物②の納品 2026-12-02、部屋の左上 (0,0) に原寸で重ねる）。届くまでは一様に暗くする
+    const fx0 = this.sneakFx;
+    if (!fx0.night.length && room.night) {
+      const keys = [`asset:${room.night.shade}`, `asset:${room.night.glow}`];
+      if (keys.every((k) => this.textures.exists(k))) {
+        fx0.night = [
+          this.add.image(0, 0, keys[0]).setOrigin(0).setDisplaySize(W, H).setDepth(8400).setBlendMode(Phaser.BlendModes.MULTIPLY),
+          this.add.image(0, 0, keys[1]).setOrigin(0).setDisplaySize(W, H).setDepth(8401).setBlendMode(Phaser.BlendModes.ADD),
+        ];
+        fx0.dark.setVisible(false);
+      } else this.requestAssets(keys);
     }
     const { g, bot, top, labels } = this.sneakFx;
     g.clear(); bot.clear(); top.clear();
