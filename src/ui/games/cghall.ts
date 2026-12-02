@@ -13,7 +13,7 @@ import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { gateLine, gateName } from '../../core/day1proto';
 import { buildCtx, stepNpcs } from '../../core/runner';
-import { rngOf, shortName } from '../../core/state';
+import { rel, rngOf, shortName } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
@@ -21,8 +21,12 @@ import { boardVerdict, canOffer, CG, CG_DEAL, CG_DESK, CG_ROUNDS, GATES, paidDea
 import { moodOf, murmurKey } from '../../matches/talkcore';
 import { TALK_PROTO } from '../../dev/talkproto';
 import { RECEPTION, recState, reserveQueue } from '../../world/reception';
+import { consultScore, roomById, STRATEGY_ROOMS, type StrategyRoom } from '../../core/strategy';
+import { say } from '../../npc/lines';
+import { ROOMS } from '../../world/maps';
+import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
 import { intelLine, intelView, myTotalText, openCgInfo } from './cginfo';
-import { dirTo, moveActor, setPathTo, setRouteTo, speedOf } from '../../world/sim';
+import { dirTo, enterDoor, moveActor, setPathTo, setRouteTo, speedOf } from '../../world/sim';
 import { face, icon, stepButton } from '../art';
 import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
@@ -123,6 +127,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const toNpc = (npc: CharId) => offersNow().filter((o) => o.from === npc && !o.to.includes('hero') && !o.delivered);
   /** 考え直しが要る人（話を聞いた・約束した） */
   const dirty = new Set<NpcId>();
+  /** 会議室：主人公が誘った人（会議室へ歩いて行き、卓で作戦を立てる） */
+  let room: { id: string; members: NpcId[] } | null = null;
   let redo = 0;
   const hashOf = (id: string) => { let x = round + 11; for (const c of id) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
   const chat = new Map<NpcId, NpcId | null>();
@@ -217,6 +223,9 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         if (a.pos.room !== RECEPTION || note === 'reception_done') moveActor(s, a, dt, speedOf(id));
         continue;
       }
+      // 会議室：誘われた人は会議室へ。話が済んだ人・誘われていない人は、ホールへ戻る
+      if (room?.members.includes(id)) { if ((a.busyUntil ?? 0) <= s.simTime) walkToMeeting(s, a, room.id, dt); continue; }
+      if (isMeetingRoom(a.pos.room)) { walkOutOfMeeting(s, a, dt); continue; }
       if (a.pos.room !== 'main_arena') continue;
       if ((a.busyUntil ?? 0) > s.simTime) { if (a.step) moveActor(s, a, dt, speedOf(id)); continue; }
       let goal: { x: number; y: number } | null = null;
@@ -299,22 +308,53 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** 近くにいて、提案に加えられる人 */
   const nearby = (except: CharId[]) => npcs.filter((x) => !except.includes(x) && nearHero(x, 4));
 
+  /** 誘う部屋：もう使っている部屋があればそこ。無ければ、2 人の歩く距離が短い部屋 */
+  const roomFor = (npc: NpcId): StrategyRoom | null => {
+    if (room) return room.members.length >= Math.min(3, MEETING_CAPACITY - 1) ? null : roomById(room.id) ?? null;
+    const d = (id: CharId, r: StrategyRoom) => distToMeeting(s, id, r.id);
+    return [...STRATEGY_ROOMS].sort((a, b) => d('hero', a) + d(npc, a) - d('hero', b) - d(npc, b))[0] ?? null;
+  };
+  let menuClose: (() => void) | null = null;
+  let reopen: (() => void) | null = null;
+  const exitRoom = () => {
+    const hero = s.actors.hero;
+    const door = ROOMS[hero.pos.room]?.doors.find((d) => d.to === 'main_arena');
+    if (!door) return;
+    Sound.se('doorOpen');
+    enterDoor(s, hero, door);
+    reopen = null;
+    room = null;
+  };
+  /** 会議室に入った：誘った人が着いたら、卓で作戦を立てる（作戦ボード） */
+  const openRoom = async (roomId: string) => {
+    const r = roomById(roomId);
+    if (!r || !room || room.id !== roomId) { toast(t('cg.roomEmpty', { room: r?.name ?? '' }), 'info', 3600); return; }
+    const arrived = () => (room?.members ?? []).filter((m) => s.actors[m].pos.room === MEETING_MAPS[roomId]);
+    const coming = () => (room?.members ?? []).filter((m) => s.actors[m].pos.room !== MEETING_MAPS[roomId]);
+    reopen = () => { if (!menuClose && s.actors.hero.pos.room === MEETING_MAPS[roomId]) void openRoom(roomId); };
+    const res = await openBoard(arrived(), { name: r.name, arrived, coming, leave: exitRoom, onOpen: (c) => { menuClose = c; } });
+    menuClose = null;
+    if (res === 'done') toast(t('cg.board.sayDone'), 'good', 2600); else if (res === 'fail') toast(t('cg.board.sayFail'), 'info', 2600);
+  };
+
   /**
-   * 作戦ボード（試作）：卓に 1 枚の作戦（誰が・どの門）を置き、全員が「乗る」と言えば成立。
+   * 作戦ボード：卓に 1 枚の作戦（誰が・どの門）を置き、全員が「乗る」と言えば成立。
    * NPC は、乗る／ここを変えたい（1 か所だけ直した案）／降りる、を理由つきで答える（判断は matches/cg.ts の boardVerdict）。
    * 3 巡でまとまらなければ流れる。成立した案は、ふつうの協力の約束として残る。
    */
   const BOARD_ROUNDS = 3;
-  const openBoard = (first: NpcId): Promise<'done' | 'fail' | 'cancel'> => new Promise((resolve) => {
+  const openBoard = (first: NpcId[], inRoom?: { name: string; arrived: () => NpcId[]; coming: () => NpcId[]; leave: () => void; onOpen: (close: () => void) => void }): Promise<'done' | 'fail' | 'cancel'> => new Promise((resolve) => {
     let layer: Layer;
-    let members: CharId[] = ['hero', first];
+    let members: CharId[] = ['hero', ...first];
     let terms: Record<string, Gate> = {};
     let verdicts: Record<string, BoardVerdict> | null = null;
     let round = 0;
     let phase: 'edit' | 'asked' | 'done' | 'fail' = 'edit';
     const nm = (id: CharId) => (id === 'hero' ? t('cg.me') : shortName(s, id));
     const body = h('div', { class: 'cg-edit cgb' });
-    const close = (r: 'done' | 'fail' | 'cancel') => { closeLayer(layer); resolve(r); };
+    let closed = false;
+    let iv: ReturnType<typeof setInterval> | undefined;
+    const close = (r: 'done' | 'fail' | 'cancel') => { if (closed) return; closed = true; if (iv) clearInterval(iv); closeLayer(layer); if (inRoom) G.heroBusy = false; resolve(r); };
     const ask = () => {
       if (!live()) { close('cancel'); return; }
       round++;
@@ -355,18 +395,39 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           x ? h('div', { class: 'cgb-say' }, h('span', { class: `cgb-tag v-${x.verdict}` }, t(`cg.board.tag.${x.verdict}`)), h('span', { class: 'cgb-line' }, lineOf(x)),
             x.verdict === 'alt' && x.alt && phase === 'asked' ? [h('small', { class: 'gold' }, changeOf(x)), button(t('cg.board.adopt'), () => { terms = { ...x.alt! }; members = members.filter((y) => y in terms); ask(); }, { small: true, kind: 'primary' })] : null) : null));
       }
-      const addable = nearby(members).filter((x) => !members.includes(x));
-      const ready = members.every((m) => terms[m]);
+      // 会議室では、着いた人が卓に着く。ホールでは、近くの人を加えられる
+      const addable = (inRoom ? inRoom.arrived() : nearby(members)).filter((x) => !members.includes(x));
+      const coming = inRoom?.coming() ?? [];
+      if (coming.length) body.append(h('div', { class: 'strat-coming dim small' }, t('strat.coming', { names: coming.map((x) => shortName(s, x)).join(t('eng.listSep')) })));
+      if (inRoom && members.length < 2) body.append(h('div', { class: 'dim small' }, t('strat.roomWait')));
+      const ready = members.length >= 2 && members.every((m) => terms[m]);
       body.append(h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;justify-content:center' },
         !locked && addable.length && members.length < 4 ? button(t('cg.addPerson'), async () => {
           const who = await choose<CharId | null>(t('cg.addPerson'), t('cg.addNote'), [...addable.map((x) => ({ label: nm(x), value: x as CharId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
           if (who) { members.push(who); verdicts = null; phase = 'edit'; draw(); }
         }, { small: true }) : null,
-        locked ? button(t('common.close'), () => close(phase === 'done' ? 'done' : 'fail'), { kind: 'primary' }) : button(t('common.cancel'), () => close('cancel'), { kind: 'ghost' }),
+        locked ? button(t('common.close'), () => close(phase === 'done' ? 'done' : 'fail'), { kind: 'primary' }) : button(inRoom ? t('strat.closeMenu') : t('common.cancel'), () => close('cancel'), { kind: 'ghost' }),
+        inRoom ? button(t('strat.leaveRoom'), () => { close(phase === 'done' ? 'done' : phase === 'fail' ? 'fail' : 'cancel'); inRoom.leave(); }, { kind: 'ghost' }) : null,
         !locked ? button(t('cg.board.ask'), ask, { kind: 'primary', disabled: !ready || phase === 'asked' }) : null));
     };
     draw();
-    layer = openLayer(h('div', { class: 'overlay' }, h('div', { class: 'panel dialog cg-edit-panel cgb-panel' }, h('div', { class: 'panel-title' }, t('cg.board.title')), body)), { pausesClock: false, name: 'choose', onCancel: () => close(phase === 'done' ? 'done' : phase === 'fail' ? 'fail' : 'cancel') });
+    const onCancel = () => close(phase === 'done' ? 'done' : phase === 'fail' ? 'fail' : 'cancel');
+    layer = openLayer(h('div', { class: 'overlay' }, h('div', { class: 'panel dialog cg-edit-panel cgb-panel' }, h('div', { class: 'panel-title' }, inRoom ? `${inRoom.name}　${t('cg.board.title')}` : t('cg.board.title')), body)), { pausesClock: false, name: inRoom ? 'hallRoom' : 'choose', onCancel });
+    if (inRoom) {
+      G.heroBusy = true;
+      inRoom.onOpen(onCancel);
+      // 着いた人は卓に着く（案を出す前だけ。出した後は顔ぶれを変えない）
+      let key = '';
+      iv = setInterval(() => {
+        if (closed) return;
+        if (!live()) { onCancel(); return; }
+        const k = `${inRoom.arrived().join(',')}|${inRoom.coming().join(',')}`;
+        if (k === key) return;
+        key = k;
+        if (phase === 'edit' && !verdicts) { for (const x of inRoom.arrived()) if (!members.includes(x) && members.length < 4) members.push(x); }
+        if (phase === 'edit') draw();
+      }, 700);
+    }
   });
 
   /**
@@ -672,12 +733,26 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         sendCard(npc, api, { kind: 'warn', to: npc, about: r.who });
       },
     });
-    // 会議の卓で作戦を立てる（試作：作戦ボード＋NPC の言い分）
+    // 会議室へ誘う：乗った人は会議室へ歩いて行く。主人公も入ると、卓で作戦を立てられる（作戦ボード）
+    out.push({
+      head: 'deal', label: t('cg.card.room'), hint: t('cg.hint.room'), icon: 'contract', disabled: !live() || !!room?.members.includes(npc),
+      run: (api) => {
+        const r = roomFor(npc);
+        if (!r) { api.say(t('strat.full')); return; }
+        // 話を聞くだけなら損は無いので、たいていは来る。断るのは、主人公を警戒している人・嫌っている人
+        const rl = rel(s, npc, 'hero');
+        if (rl.hostility >= 40 || rl.wary >= 65 || consultScore(s, slot, npc, 'hero') + rngOf(s).gauss(0, 4) < -2) { api.say(say(s, npc, 'consult_no')); return; }
+        room ??= { id: r.id, members: [] };
+        room.members.push(npc);
+        api.say(`${say(s, npc, 'consult_yes')}\n${t('strat.walkThere', { room: r.name, where: t(`strat.where.${r.id}`) })}`);
+      },
+    });
+    // 会議の卓で作戦を立てる（試作：ホールで立ったまま開く形。開発者メニューからだけ）
     if (TALK_PROTO.on) out.push({
       head: 'deal', label: t('cg.board.cmd'), hint: t('cg.board.hint'), icon: 'cmd_gate_coop',
       disabled: !canOffer(st(), 'hero', { kind: 'propose', to: [npc], terms: { hero: 'red', [npc]: 'red' } }),
       run: async (api) => {
-        const r = await openBoard(npc);
+        const r = await openBoard([npc]);
         if (r === 'done') { Sound.se('confirm'); api.say(t('cg.board.sayDone')); } else if (r === 'fail') api.say(t('cg.board.sayFail'));
       },
     });
@@ -789,10 +864,14 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (came < MAX_APPROACH) for (const id of npcs) if (toHero(id).length && !queued.includes(id)) lines.push(t('cg.coming', { name: shortName(s, id) }));
       const pr = v.promises.filter((p) => p.round === round);
       if (pr.length) lines.push(t('cg.notePromises', { n: pr.length }));
+      if (room) lines.push(t('cg.noteRoom', { room: roomById(room.id)?.name ?? '', names: room.members.map((m) => shortName(s, m)).join(t('eng.listSep')) }));
       return lines;
     },
     move,
     approach,
+    room: openRoom,
+    leaveRoom: () => { menuClose?.(); reopen = null; room = null; },
+    reopenRoom: () => reopen?.(),
     // 管理人の窓口（受付室）：混み具合の目安（本人の選択 2026-12-01。core/desk.ts・ui/desk.ts）
     desk: {
       items: () => {
