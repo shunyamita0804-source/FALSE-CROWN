@@ -34,7 +34,7 @@ KANA=[
 def reading(t):
     if t in READING: return READING[t]
     t=re.sub(r'\{(?:short|name):(\w+)\}', lambda m: names.get(m.group(1),''), t)
-    t=re.sub(r'\{player\}(?:さん|くん|ちゃん)?(?=[っはがのにをもと])', 'あなた', t)  # 文の途中の名前は「あなた」と読む
+    t=re.sub(r'\{player\}(?:さん|くん|ちゃん)?(?=[っはがのにをもとかみやへ])', 'あなた', t)  # 文の途中の名前は「あなた」と読む
     t=re.sub(r'\{player\}(さん|くん|ちゃん)?[、。]?', '', t)
     t=t.replace('{who}さん','').replace('{who}','')
     t=re.sub(r'\{\$\w+\}(さん|くん|ちゃん)?','',t)
