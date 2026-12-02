@@ -2,7 +2,7 @@
  * 友好度・真同盟（本人承認の仕様 2026-11-30）の受入確認のうち、自動で確かめられるもの。
  */
 import { describe, expect, it } from 'vitest';
-import { addFriend, friendRate, bandOf, canTrueAlly, daily, drainFriendUnlocks, formTrueAlliance, FRIEND, friendOf, initFriendship, isTrueAlly } from '../src/core/friendship';
+import { addFriend, friendRate, bandOf, canTrueAlly, daily, drainFriendUnlocks, formTrueAlliance, FRIEND, friendOf, initFriendship, isTrueAlly, stageRate } from '../src/core/friendship';
 import { addInfo, adjustRel, learn, rngOf } from '../src/core/state';
 import { buildCtx, newSlot } from '../src/core/runner';
 import { ALL_IDS, NPC_IDS } from '../src/data/characters';
@@ -75,7 +75,7 @@ describe('友好度', () => {
     expect(friendOf(s, K)).toBe(v0 + scaled('betray', FRIEND.gain.betrayal));
   });
 
-  it('相手の知らない情報を教えると上がる（タダは多め、売ると少し。同じ話は 1 回、価値 0 は数えない）', () => {
+  it('相手の知らない情報を教えると少し上がる（タダでも売っても同じ。同じ話は 1 回、価値 0 は数えない）', () => {
     const s = freshState(3);
     const mk = (id: string, value: number) => { s.infos[id] = { id, kind: 'rumor', text: id, truth: true, about: ['npc_04_mido'], source: 'hero', value, tags: [] } as never; s.actors.hero.knows[id] = { conf: 1, from: 'self', day: 1 } as never; };
     mk('i1', 2); mk('i2', 2); mk('i0', 0);
@@ -247,5 +247,38 @@ describe('尊敬と雑談の質問', () => {
     const d = friendOf(s, K) - v0;
     expect(d).toBeGreaterThanOrEqual(-2);
     expect(d).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('仲の段階で効くものが変わる（本人の決定 2026-12-02。1 日の上限は無い）', () => {
+  const N = 'npc_03_kurose' as const;
+  const at = (v: number) => { const s = freshState(5); (s.friend ??= {})[N] = v; return s; };
+  it('40 未満は会話も全部効く。40 から会話は半分。70 からは会話と差し入れでは上がらない', () => {
+    expect(stageRate(39, 'talk:d1')).toBe(1);
+    expect(stageRate(40, 'pair:d1')).toBe(0.5);
+    expect(stageRate(69, 'lifeGift:d1')).toBe(1);
+    expect(stageRate(70, 'chatq:q1')).toBe(0);
+    expect(stageRate(70, 'lifeGift:d1')).toBe(0);
+    const lo = at(20), mid = at(50), hi = at(80);
+    const a = addFriend(lo, 'hero', N, FRIEND.gain.pair, 'pair:d1');
+    const b = addFriend(mid, 'hero', N, FRIEND.gain.pair, 'pair:d1');
+    expect(a).toBeGreaterThan(b);
+    expect(b).toBeGreaterThan(0);
+    expect(addFriend(hi, 'hero', N, FRIEND.gain.pair, 'pair:d1')).toBe(0);
+    // 効かなかった出来事は使い切らない（下がった後に、もう一度効く）
+    hi.friend![N] = 30;
+    expect(addFriend(hi, 'hero', N, FRIEND.gain.pair, 'pair:d1')).toBeGreaterThan(0);
+  });
+  it('70 からでも、行動（約束を守る・同盟・返済・救い）は効く。下がる分は段階に関係ない', () => {
+    const s = at(80);
+    expect(addFriend(s, 'hero', N, FRIEND.gain.kept, 'kept:x')).toBeGreaterThan(0);
+    expect(addFriend(s, 'hero', N, FRIEND.gain.alliance, 'ally:x')).toBeGreaterThan(0);
+    expect(addFriend(s, 'hero', N, -4, 'chatq:bad')).toBeLessThan(0);
+  });
+  it('1 日で 15 より多く上がる（日の上限は無い）', () => {
+    const s = at(20);
+    let n = 0;
+    for (let i = 0; i < 5; i++) n += addFriend(s, 'hero', N, FRIEND.gain.kept, `kept:${i}`);
+    expect(n).toBeGreaterThan(15);
   });
 });

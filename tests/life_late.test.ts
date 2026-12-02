@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { LATE, eveRival, finishEve, leaveFarewell, missOf, patrolAt, safePlace, sneakAllowed, sneakOut, SNEAK_PLACES } from '../src/core/lifeLate';
+import { LATE, eveRival, finishEve, leaveFarewell, missOf, sneakAllowed, sneakFine, sneakReward, SNEAK_PLACES } from '../src/core/lifeLate';
+import { SNEAK, SNEAK_GOALS, endSneak, goalAt, robotAt, robotSpeed, seenBy, sneakOf, sneakRoute, sneakStep, startSneak } from '../src/core/sneak';
+import { collisionOf } from '../src/world/sim';
+import { canEnter } from '../src/world/access';
 import { joinAlliance } from '../src/core/bonds';
 import { lifeOf } from '../src/core/life';
 import { eliminate } from '../src/core/tournament';
@@ -68,39 +71,106 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
     expect(eveRival(s, 11)).toBeNull();
   });
 
-  it('夜の抜け出し：見回りに当たると罰（ロザリーがいれば見逃される）。クロエの教える場所は見回りがいない', () => {
-    for (let day = 2; day < 9; day++) {
-      const s = freshState(day);
-      s.day = day;
+  it('夜の抜け出し（歩く版）：カメラに映り続けると見つかる。家具の陰と背中側は映らない。行き先に着くと手に入り、ロボットが速くなる', () => {
+    const mk = (buddy: NpcId | null = null) => {
+      const s = freshState(3);
+      s.day = 3;
       s.phase = 'curfew';
       s.actors.hero.pieces = 5;
       expect(sneakAllowed(s)).toBe(true);
-      expect(safePlace(s)).not.toBe(patrolAt(s));
-      const r = sneakOut(s, patrolAt(s), null);
-      expect(r.caught).toBe(true);
-      expect(s.actors.hero.pieces).toBe(5 - LATE.sneakFine);
+      const st = startSneak(s, buddy);
+      const grid = collisionOf(s, SNEAK.room);
+      const route = sneakRoute(grid, st.loop);
+      return { s, st, grid, route };
+    };
+    // 道筋は床の上だけを通る、隣り合うマスの輪
+    for (const loop of [0, 1]) {
+      const { grid } = mk();
+      const route = sneakRoute(grid, loop);
+      expect(route.length).toBeGreaterThan(30);
+      route.forEach((p, i) => {
+        expect(grid[p.y][p.x], `${p.x},${p.y}`).toBe(false);
+        const q = route[(i + 1) % route.length];
+        expect(Math.abs(p.x - q.x) + Math.abs(p.y - q.y)).toBe(1);
+      });
+    }
+    // 抜け出しの途中は、廊下とリビングだけ行き来できる。始めると、もう一度は始められない
+    {
+      const { s } = mk();
+      expect(canEnter(s, 'hero', SNEAK.room)).toBe(true);
+      expect(canEnter(s, 'hero', 'study')).toBe(false);
       expect(sneakAllowed(s)).toBe(false);
-      const s2 = freshState(day);
-      s2.day = day;
-      s2.phase = 'curfew';
-      const r2 = sneakOut(s2, patrolAt(s2), 'npc_11_kisaragi');
-      expect(r2.saved).toBe(true);
-      // クロエは見逃してもらえない（代わりに安全な場所を教える）。マルタ・ノーラは 2026-12-02 から候補の外（生活イベントの写しは resources/held_cast/）
-      for (const [buddy, saved] of [['npc_05_shiraishi', false]] as const) {
-        const s4 = freshState(day);
-        s4.day = day;
-        s4.phase = 'curfew';
-        s4.actors.hero.pieces = 5;
-        const r4 = sneakOut(s4, patrolAt(s4), buddy);
-        expect(r4.saved, buddy).toBe(saved);
-        expect(s4.actors.hero.pieces, buddy).toBe(saved ? 5 : 5 - LATE.sneakFine);
-      }
-      const s3 = freshState(day);
-      s3.day = day;
-      const ok = SNEAK_PLACES.find((p) => p !== patrolAt(s3))!;
-      expect(sneakOut(s3, ok, null).caught).toBe(false);
+    }
+    // 正面に立ち続けると見つかる（罰はピース 1 枚）。背中側と、食卓の向こうは映らない
+    {
+      const { s, st, grid, route } = mk();
+      st.u = 5; st.dir = 1; st.t = 5000;
+      const r = robotAt(st, route);
+      st.a = r.heading;
+      const rad = (r.heading * Math.PI) / 180;
+      const front = { x: r.x + Math.cos(rad) * 3, y: r.y + Math.sin(rad) * 3 };
+      const back = { x: r.x - Math.cos(rad) * 3, y: r.y - Math.sin(rad) * 3 };
+      expect(seenBy(st, route, grid, front)).toBe(true);
+      expect(seenBy(st, route, grid, back)).toBe(false);
+      // ロボットを止めたまま（足止め中と同じ）正面に立つ：0.35〜0.9 秒で見つかる
+      let ev = null, ms = 0;
+      while (!ev && ms < 3000) { st.u = 5; ev = sneakStep(s, 50, grid, front, true); ms += 50; }
+      expect(ev).toEqual({ kind: 'caught' });
+      expect(ms).toBeLessThanOrEqual(1000);
+      expect(sneakFine(s)).toBe(LATE.sneakFine);
+      expect(s.actors.hero.pieces).toBe(4);
+      endSneak(s);
+      expect(sneakOf(s)).toBeUndefined();
+      expect(sneakAllowed(s)).toBe(false);
+      expect(nightOut(s)).toBe(false);
+    }
+    {
+      // 食卓（横 11〜23、縦 8〜12）をはさんだ向こうは、距離が近くても映らない
+      const { st, grid, route } = mk();
+      st.loop = 0;
+      const rt = sneakRoute(grid, 0);
+      st.u = rt.findIndex((p) => p.x === 17 && p.y === 7);
+      st.a = 90;
+      expect(seenBy(st, rt, grid, { x: 17, y: 13 })).toBe(false);
+      expect(seenBy(st, rt, grid, { x: 17, y: 7.9 })).toBe(true);
+      void route;
+    }
+    // ロザリーは 1 回だけ足止めする。2 回目は見つかる
+    {
+      const { s, st, grid, route } = mk('npc_11_kisaragi');
+      st.u = 5; st.t = 5000;
+      const r = robotAt(st, route);
+      st.a = r.heading;
+      const rad = (r.heading * Math.PI) / 180;
+      const front = { x: r.x + Math.cos(rad) * 2, y: r.y + Math.sin(rad) * 2 };
+      const run = () => { let ev = null, n = 0; while (!ev && n++ < 400) { if (st.stun <= 0) st.u = 5; ev = sneakStep(s, 50, grid, front, false); } return ev; };
+      expect(run()).toEqual({ kind: 'saved' });
+      expect(st.stun).toBe(SNEAK.stun);
+      expect(run()).toEqual({ kind: 'caught' });
+    }
+    // 行き先に立ち止まると手に入る（同じ所は 1 回）。取るたびに速くなる。ヘレナが一緒だと遅い
+    {
+      const { s, st, grid } = mk();
+      st.u = 30; st.t = 5000; st.stun = 99999;
+      const v0 = robotSpeed(st);
+      expect(sneakStep(s, 16, grid, { x: 20, y: 6 }, false)).toBeNull();
+      expect(sneakStep(s, 16, grid, { x: 20, y: 6 }, true)).toEqual({ kind: 'found', place: 'living' });
+      expect(sneakStep(s, 16, grid, { x: 20, y: 6 }, true)).toBeNull();
+      expect(robotSpeed(st)).toBeGreaterThan(v0);
+      const bag = lifeOf(s).bag.length;
+      expect(sneakReward(s, 'living').item).toBeTruthy();
+      expect(lifeOf(s).bag.length).toBe(bag + 1);
+      expect(goalAt(st, { x: 19, y: 15 })).toBe('study');
+      expect(goalAt(st, { x: 32, y: 14 })).toBe('stairs');
+      expect(robotSpeed(mk('npc_15_helena').st)).toBeCloseTo(v0 * SNEAK.slow);
+    }
+    // 行き先の印のマスは、どれも歩ける床
+    {
+      const { grid } = mk();
+      for (const p of SNEAK_PLACES) { const [x0, y0, x1, y1] = SNEAK_GOALS[p].tiles; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) expect(grid[y][x], `${p} ${x},${y}`).toBe(false); }
     }
   });
+
 
   it('消灯の案内で抜け出しを知らせるのは、2 日目から、生活棟の個室で寝起きしている時だけ', () => {
     const s = freshState(3);

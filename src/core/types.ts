@@ -291,6 +291,8 @@ export interface GameState {
   friend?: Partial<Record<import('../data/characters').NpcId, number>>;
   /** 主人公と真同盟を結んだ人（core/friendship.ts）。古いセーブには無い */
   trueAllies?: import('../data/characters').NpcId[];
+  /** 夜の抜け出しの途中（core/sneak.ts。その晩だけ） */
+  sneak?: import('./sneak').SneakState;
   /** 主人公への尊敬（NPC ごと、0〜100。core/friendship.ts）。古いセーブには無い（始まりの値で読む） */
   respect?: Partial<Record<import('../data/characters').NpcId, number>>;
 }
