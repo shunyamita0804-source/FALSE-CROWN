@@ -17,6 +17,12 @@ export const FRIEND = {
   max: 100,
   /** コマンドが増える境目 */
   unlock: { pieces: 40, consult: 70, trueAlly: 100 },
+  /**
+   * 仲の段階で、効くものが変わる（本人の決定 2026-12-02。1 日の上限は付けない。雑談だけでは 100 に届かず、
+   * 行動を重ねれば DAY 2 でも届く）。talk は会話で上がる分、gift は差し入れ。
+   * 40 から talk は半分、70 からは talk と gift では上がらない（約束を守る・同盟・返済・困りごと・頼まれた品・救い だけ）。
+   */
+  stage: { half: 40, action: 70, talk: ['talk', 'pair', 'chatq', 'cheer', 'nightAgain', 'nightFav', 'nightThanks'], gift: ['lifeGift', 'giftDown'] },
   /** 出来事ごとの増減（仮の値）。daily は 1 日 1 回、once は 1 回だけ */
   gain: {
     talk: 2, // その日はじめて話した（daily）
@@ -26,8 +32,8 @@ export const FRIEND = {
     personal: 6, // 身の上の話を聞いた（話ごとに once）
     pledge: 4, // 「次は協力しよう」が成立（daily）
     gift: 0, // ピースを渡しても友好度は動かない（本人の決定 2026-11-30。ピースで仲を買えないように。隠れた好意・信頼・恩義は動く）
-    infoFree: 4, // 相手の知らない情報をタダで教えた（情報ごとに once。探索で見つけた話が仲を深める。本人の決定 2026-11-30）
-    infoSold: 2, // 相手の知らない情報を売った（情報ごとに once）
+    infoFree: 1, // 相手の知らない情報をタダで教えた（情報ごとに once。2026-12-02 本人の決定で 4 → 1：毎日 5 件渡すだけで 4〜5 日目に 100 へ届いていた。探索で見つけた話が仲を深める。本人の決定 2026-11-30）
+    infoSold: 1, // 相手の知らない情報を売った（情報ごとに once。タダと同じ。2026-12-02）
     repay: 8, // 借りを期限内に返した（貸し借りごとに once）
     repayLate: 3, // 延滞のあと返した
     repaidByThem: 4, // 相手が期限に返してくれた
@@ -98,6 +104,10 @@ export function addFriend(s: GameState, a: CharId, b: CharId, delta: number, key
   const npc = (a === 'hero' ? b : b === 'hero' ? a : null) as NpcId | null;
   if (!npc || npc === ('hero' as NpcId) || !s.actors[npc]) return 0;
   if (isTrueAlly(s, npc) || !delta) return 0;
+  const from = friendOf(s, npc);
+  const stage = delta > 0 ? stageRate(from, key) : 1;
+  // 段階で効かなくなった出来事は、使い切らない（鍵を残さない）
+  if (!stage) return 0;
   if (key) {
     const k = `fr:${npc}:${key}`;
     s.relEvents ??= [];
@@ -105,8 +115,7 @@ export function addFriend(s: GameState, a: CharId, b: CharId, delta: number, key
     s.relEvents.push(k);
     if (s.relEvents.length > 4000) s.relEvents.splice(0, s.relEvents.length - 4000);
   }
-  const from = friendOf(s, npc);
-  const scaled = Math.round(delta * friendRate(npc, key, delta));
+  const scaled = Math.round(delta * friendRate(npc, key, delta) * stage);
   const to = clamp(from + (scaled || Math.sign(delta)));
   store(s)[npc] = to;
   const unlocked: FriendChange['unlocked'] = [];
@@ -120,6 +129,16 @@ export function addFriend(s: GameState, a: CharId, b: CharId, delta: number, key
     else gains.push({ npc, delta: to - from });
   }
   return to - from;
+}
+
+/** 仲の段階での効き方（1・0.5・0）。v は今の友好度 */
+export function stageRate(v: number, key: string | undefined): number {
+  const head = (key ?? '').split(':')[0];
+  const talk = (FRIEND.stage.talk as readonly string[]).includes(head);
+  const gift = (FRIEND.stage.gift as readonly string[]).includes(head);
+  if (v >= FRIEND.stage.action && (talk || gift)) return 0;
+  if (v >= FRIEND.stage.half && talk) return 0.5;
+  return 1;
 }
 
 /** 話で深まる出来事（鍵の頭）。ほかは行動（約束を守る・情報・返済・同盟・救い など） */

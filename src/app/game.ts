@@ -52,7 +52,8 @@ import { checkMishap, nightKnock, nightOutAllowed, openFridge, prisonRequests } 
 import { expireRequests } from '../core/life';
 import { lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
-import { eveScene, farewellScene, missScene, sneakScene } from './lifeLate';
+import { eveScene, farewellScene, missScene, sneakScene, sneakTick } from './lifeLate';
+import { SNEAK, sneakOf } from '../core/sneak';
 import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
 import { recordMainAftermath, recordPrisonAftermath } from '../core/aftermath';
 import { heroWake } from '../core/morning';
@@ -241,6 +242,7 @@ export const G = {
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
     if (!anyModal()) { lifeSceneTick(); morningTick(); aftermathTick(); }
+    sneakTick(dt);
     const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s));
     tickToilets(s, dt);
     // 異性用の部屋に入った許可は、その部屋を出たら消す。中で誰かと居合わせたら反応のイベント（app/life.ts）
@@ -271,6 +273,8 @@ export const G = {
       if (target.kind !== 'door') { if (!quiet) gatherNote(); return; }
       if (!gatherDoor(target.door)) return;
     }
+    // 夜の抜け出しの途中（リビング）：物には触れない・座れない。扉だけ（core/sneak.ts）
+    if (sneakOf(s) && s.actors.hero.pos.room === SNEAK.room && target.kind !== 'door') return;
     if (target.kind === 'sit') {
       // 椅子に座る（立つ位置へ寄せてから座る。歩き出すと立つ）
       const hero = s.actors.hero;
@@ -394,10 +398,10 @@ export const G = {
           s.flags.trespassAt = s.simTime;
           G.interact({ kind: 'door', door: d }, true);
         })();
-      } else if (!quiet && s.phase === 'curfew' && s.actors.hero.pos.room === NIGHT_HALL && !isPrivateRoom(d.to) && sneakAllowed(s) && !G.heroBusy) {
-        // 消灯後、廊下の先へ：こっそり抜け出す（app/lifeLate.ts）
+      } else if (!quiet && s.phase === 'curfew' && s.actors.hero.pos.room === NIGHT_HALL && d.to === SNEAK.room && sneakAllowed(s) && !G.heroBusy) {
+        // 消灯後、廊下からリビングへ：こっそり抜け出す（決まりを伝えたら、そのまま扉を通って自分で歩く。app/lifeLate.ts）
         G.heroBusy = true;
-        void sneakScene().finally(() => { G.heroBusy = false; });
+        void sneakScene().then((go) => { G.heroBusy = false; if (go && G.state === s) G.interact({ kind: 'door', door: d }, true); }, () => { G.heroBusy = false; });
       } else {
         // 今日の割り当てでない棟へ入ろうとした：1 日 1 回、管理人に注意される（2026-12-01 本人の決定。歩いて触れただけでも）
         const wing = wingBlocked(s, d.to);

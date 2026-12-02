@@ -24,8 +24,8 @@ import { ROOMS } from '../world/maps';
 import { genderOf } from '../world/access';
 import { homeOf, isPrivateRoom } from '../world/rooms';
 import {
-  LIFE, ITEMS, applyMishap, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
-  nightRomance, refuseNight, takeFromFridge, type ItemId,
+  LIFE, ITEMS, mishapAnswer, mishapGather, mishapOpen, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
+  nightRomance, refuseNight, takeFromFridge, type GatherKind, type ItemId, type MishapPick,
 } from '../core/life';
 
 type Line = { s: string; t: string; e?: string };
@@ -235,15 +235,32 @@ export function checkMishap(): void {
     try {
       const shower = /shower/.test(room);
       Sound.se('notice');
-      const lines: StoryLine[] = [];
-      for (const n of who) lines.push(...toStory(applyMishap(s, room, n, shower, present).lines));
-      await G.ui.playStory(lines);
+      let gather: { by: NpcId; kind: GatherKind } | null = null;
+      for (const n of who) {
+        // 相手の最初の一言 → 主人公の 3 択 → 選んだものに合った返事（本人の依頼 2026-12-02：一方的に話されるだけにしない）
+        const o = mishapOpen(s, room, n, shower);
+        await G.ui.playStory(toStory(o.lines));
+        const pick = await choose<MishapPick>(shortName(s, n), t('life.mishapAsk'), [
+          { label: t('life.mishapPick.sorry'), value: 'sorry' },
+          { label: t('life.mishapPick.excuse'), value: 'excuse' },
+          { label: t('life.mishapPick.joke'), value: 'joke' },
+        ], { cancel: 'excuse' });
+        const r = mishapAnswer(s, room, n, o.scene, present, pick);
+        await G.ui.playStory(toStory(r.lines));
+        if (r.gather) gather = { by: n, kind: r.gather };
+      }
       // 前室へ出される
       const out = def.doors[0]?.to;
       await fade(true, 200, '');
       if (out) placeIn(s, 'hero', out);
       await fade(false, 200);
       toast(t('life.mishapOut'), 'bad', 2600);
+      // 集合の説教：同じ棟の男性が並ばされる（立ち絵の会話）
+      if (gather) {
+        const g = mishapGather(s, gather.by, gather.kind);
+        await G.ui.playStory([{ speaker: 'narrator', text: t(g.lined.length ? 'life.gatherIntro' : 'life.gatherAlone', { name: shortName(s, gather.by) }) }, ...toStory(g.lines)]);
+        if (g.lined.length) toast(t('life.gatherBlame'), 'bad', 2600);
+      }
       G.save();
     } finally {
       mishapBusy = false;

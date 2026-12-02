@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
 import { friendOf, respectOf } from '../src/core/friendship';
-import { LIFE, ITEMS, applyMishap, finishNight, nightRomance, fridgeOf, giveItem, lifeOf, lifeFriend, mishapPending, nightNeed, nightVerdict, personOf, sorryMishap, takeFromFridge, tasteOf } from '../src/core/life';
+import { LIFE, ITEMS, applyMishap, mishapAnswer, mishapGather, mishapOpen, finishNight, nightRomance, fridgeOf, giveItem, lifeOf, lifeFriend, mishapPending, nightNeed, nightVerdict, personOf, sorryMishap, takeFromFridge, tasteOf } from '../src/core/life';
 import { NPC_IDS, NPC_BY_ID, POOL_IDS } from '../src/data/characters';
 import { canEnter } from '../src/world/access';
 import { homeOf, knockable, livingRoomOf } from '../src/world/rooms';
@@ -185,22 +185,21 @@ describe('トイレ・シャワーのハプニング', () => {
     expect(canEnter(s, 'hero', 'shower_female')).toBe(false);
   });
 
-  it('人によって反応が違う：ロザリーは思わせぶりに流す（シャワーでは「一緒に浴びる？」）、クロエは大きく下がる、エミリー・ココは気にしない', () => {
+  it('人によって反応が違う：ロザリーは思わせぶりに流す（シャワーでは「一緒に浴びる？」）、ヘレナは大きく下がる、エミリー・ココは気にしない', () => {
     const s = freshState(13);
     for (const id of NPC_IDS) setFriend(s, id, 50);
     const R = 'npc_11_kisaragi';
     const r = applyMishap(s, 'toilet_female', R, false, [R]);
     expect(friendOf(s, R)).toBeGreaterThanOrEqual(46);
     expect(r.gossipTo.length).toBe(0);
-    const sh = applyMishap(s, 'shower_female', R, true, [R]);
+    const s2 = freshState(13);
+    const sh = applyMishap(s2, 'shower_female', R, true, [R]);
     expect(sh.lines[0].t).toContain('一緒に浴びる');
     expect(r.lines[0].t).not.toContain('一緒に浴びる');
     const Ch = 'npc_05_shiraishi';
-    const r0 = respectOf(s, Ch);
-    const c = applyMishap(s, 'toilet_female', Ch, false, [Ch]);
-    expect(friendOf(s, Ch)).toBeLessThanOrEqual(42);
-    expect(c.gossipTo.length).toBe(0);
-    expect(respectOf(s, Ch)).toBeLessThan(r0);
+    applyMishap(s, 'toilet_female', Ch, false, [Ch]);
+    expect(friendOf(s, Ch)).toBeGreaterThanOrEqual(46);
+    expect(friendOf(s, Ch)).toBeLessThan(50);
     for (const n of [E, C]) {
       const f0 = friendOf(s, n);
       applyMishap(s, 'toilet_female', n, false, [n]);
@@ -208,8 +207,59 @@ describe('トイレ・シャワーのハプニング', () => {
     }
   });
 
+  it('台詞はトイレとシャワー、1 回目と 2 回目からで違う。全員分ある', () => {
+    const m = (lifeJson as unknown as { mishap: Record<string, { scenes: Record<string, { r: { t: string }[]; x: { t: string } }>; now: Record<string, { t: string }[]> }> }).mishap;
+    for (const id of POOL_IDS) {
+      const seen = new Set<string>();
+      for (const k of ['t1', 't2', 's1', 's2']) {
+        expect(m[id].scenes[k].r.length, `${id} ${k}`).toBeGreaterThan(0);
+        seen.add(m[id].scenes[k].r[0].t + m[id].scenes[k].x.t);
+      }
+      expect(seen.size, id).toBe(4);
+      for (const k of ['sorry', 'joke']) { expect(m[id].now[k].length).toBe(2); expect(m[id].now[k][0].t).not.toBe(m[id].now[k][1].t); }
+    }
+    const s = freshState(15);
+    const o1 = mishapOpen(s, 'toilet_female', E, false);
+    expect(o1.scene).toBe('t1');
+    s.day += 1;
+    expect(mishapOpen(s, 'shower_female', E, true).scene).toBe('s2');
+  });
+
+  it('主人公の 3 択で返事と下がり方が変わる：すぐ謝ると半分、軽口は相手しだい（ロザリーは下がらず、ヘレナは 2 倍）', () => {
+    const H = 'npc_15_helena';
+    const R = 'npc_11_kisaragi';
+    const run = (npc: typeof H | typeof R | 'npc_04_mido', pick: 'sorry' | 'excuse' | 'joke') => {
+      const s = freshState(16);
+      setFriend(s, npc, 60);
+      const o = mishapOpen(s, 'shower_female', npc, true);
+      const r = mishapAnswer(s, 'shower_female', npc, o.scene, [npc], pick);
+      return { s, lost: 60 - friendOf(s, npc), text: r.lines[0].t, gather: r.gather };
+    };
+    const M = 'npc_04_mido';
+    const ex = run(M, 'excuse'), so = run(M, 'sorry'), jo = run(M, 'joke');
+    expect(so.lost).toBeLessThan(ex.lost);
+    expect(jo.lost).toBeGreaterThan(ex.lost);
+    expect(new Set([ex.text, so.text, jo.text]).size).toBe(3);
+    expect(run(R, 'joke').lost).toBe(0);
+    expect(run(R, 'excuse').lost).toBeGreaterThan(0);
+    // その場で謝ったら、後から謝る件は残らない
+    expect(mishapPending(so.s, M)).toBe(false);
+    expect(mishapPending(ex.s, M)).toBe(true);
+    // ヘレナ：シャワーは 1 回目から集合の説教。同じ棟の男性が並ばされて、少し下がる。トイレの 1 回目は説教なし
+    expect(run(H, 'excuse').gather).toBe('B');
+    expect(ex.gather).toBeUndefined();
+    const s = freshState(17);
+    expect(applyMishap(s, 'toilet_female', H, false, [H]).gather).toBeUndefined();
+    const men = NPC_IDS.filter((n) => s.actors[n]?.alive && NPC_BY_ID[n].gender === 'm');
+    for (const n of men) { setFriend(s, n, 50); s.actors[n].house = s.actors.hero.house; }
+    const g = mishapGather(s, H, 'A');
+    expect(g.lined.sort()).toEqual([...men].sort());
+    expect(g.lines.length).toBeGreaterThanOrEqual(3 + Math.min(2, men.length));
+    for (const n of men) expect(friendOf(s, n), n).toBeLessThan(50);
+  });
+
   it('シャワーはトイレより重い。謝ると半分ほど戻り、2 回目は戻らない', () => {
-    const Ch = 'npc_05_shiraishi';
+    const Ch = 'npc_04_mido';
     const t = freshState(14);
     setFriend(t, Ch, 50);
     applyMishap(t, 'toilet_female', Ch, false, [Ch]);

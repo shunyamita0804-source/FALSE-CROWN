@@ -15,7 +15,11 @@ import { shortName } from '../core/state';
 import { notify } from '../core/bonds';
 import { itemName } from '../core/life';
 import { FINAL_DAY } from '../data/config';
-import { LATE, SNEAK_PLACES, buddyOk, eveRival, finishEve, latePerson, leaveFarewell, missOf, safePlace, sneakAllowed, sneakBuddyLines, sneakCandidates, sneakOut, type SneakPlace } from '../core/lifeLate';
+import { LATE, buddyOk, eveRival, finishEve, latePerson, leaveFarewell, missOf, sneakAllowed, sneakBuddyLines, sneakCandidates, sneakFine, sneakReward, sneakWith, type SneakPlace } from '../core/lifeLate';
+import { SNEAK, endSneak, sneakOf, sneakStep, startSneak } from '../core/sneak';
+import { NIGHT_HALL } from '../world/access';
+import { collisionOf } from '../world/sim';
+import { anyModal } from '../ui/dom';
 import { friendOf } from '../core/friendship';
 import { placeIn } from '../world/sim';
 import { homeOf } from '../world/rooms';
@@ -74,13 +78,16 @@ export async function eveScene(): Promise<void> {
   G.save();
 }
 
-/** 夜の抜け出し：消灯後、廊下の先へ。誰かを誘うか、どこへ行くかを選ぶ。終わったら部屋へ戻って眠る */
+/**
+ * 夜の抜け出し（歩く版。core/sneak.ts）：消灯後、廊下からリビングへの扉に触れた時。
+ * 決まりを伝えて、誰かを誘うか選んだら、あとは自分で歩く。true を返したら、そのまま扉を通る。
+ */
 export async function sneakScene(): Promise<boolean> {
   const s = G.state!;
   if (!sneakAllowed(s)) return false;
   const go = await confirmDialog(t('late.sneakTitle'), t('late.sneakText', { n: LATE.sneakFine }), { ok: t('late.sneakGo'), cancel: t('late.sneakNo') });
-  if (!go || G.state !== s) return true;
-  // 誘う人（ロザリー、クロエ。生活棟に残っている人だけ）
+  if (!go || G.state !== s) return false;
+  // 誘う人（生活棟に残っている人だけ）
   let buddy: NpcId | null = null;
   const cands = sneakCandidates(s);
   if (cands.length) {
@@ -92,41 +99,91 @@ export async function sneakScene(): Promise<boolean> {
       const l = sneakBuddyLines(who)!;
       if (buddyOk(s, who)) {
         buddy = who;
-        await G.ui.playStory([{ speaker: who, text: fillLine(l.invite), expr: 'smirk' }]);
+        const lines: StoryLine[] = [{ speaker: who, text: fillLine(l.invite), expr: 'smirk' }];
+        // クロエは巡回の道筋を読む、ヘレナは周期を計る
+        if (l.safe) lines.push({ speaker: who, text: fillLine(l.safe), expr: 'think' });
+        if (l.slow) lines.push({ speaker: who, text: fillLine(l.slow), expr: 'think' });
+        await G.ui.playStory(lines);
       } else {
         await G.ui.playStory([{ speaker: who, text: fillLine(l.refuse), expr: 'normal' }]);
       }
     }
   }
-  const bl = buddy ? sneakBuddyLines(buddy) : undefined;
-  // クロエは、見回りが来ない場所を一つ教えてくれる
-  if (bl?.safe) await G.ui.playStory([{ speaker: 'narrator', text: fillLine(bl.safe.replace('{place}', t(`late.place.${safePlace(s)}`))) }]);
-  const place = await choose<SneakPlace>(t('late.sneakTitle'), t('late.sneakWhere'), SNEAK_PLACES.map((p) => ({ label: t(`late.place.${p}`), value: p })), { cancel: 'living' });
-  await fade(true, 260, '');
-  const r = sneakOut(s, place, buddy);
-  await fade(false, 200);
-  const lines: StoryLine[] = [];
-  if (r.caught) {
-    Sound.se('notice');
-    lines.push({ speaker: 'narrator', text: t('late.caught') });
-    if (r.saved && bl?.act) lines.push({ speaker: 'narrator', text: fillLine(bl.act) });
-    else lines.push({ speaker: 'narrator', text: r.fine ? t('late.caughtFine', { n: r.fine }) : t('late.caughtNone') });
-  } else if (place === 'living') {
-    lines.push({ speaker: 'narrator', text: r.item ? t('late.found.item', { item: itemName(r.item) }) : t('late.found.full') });
-  } else if (place === 'study') {
-    lines.push({ speaker: 'narrator', text: r.allianceInfo ? t('late.found.ally', { info: r.allianceInfo }) : t('late.found.study') });
-  } else {
-    lines.push({ speaker: 'narrator', text: r.taste ? t('late.found.taste', { name: shortName(s, r.taste.npc), item: itemName(r.taste.item) }) : t('late.found.stairs') });
-  }
-  if (buddy && bl) lines.push({ speaker: buddy, text: fillLine(bl.end), expr: 'smile' });
-  lines.push({ speaker: 'narrator', text: t('late.back') });
-  await G.ui.playStory(lines);
-  if (r.fine) toast(t('late.caughtFine', { n: r.fine }), 'bad', 2600);
+  if (G.state !== s) return false;
+  startSneak(s, buddy);
+  if (buddy) sneakWith(s, buddy);
+  toast(t('late.sneakHow'), 'info', 4200);
   G.save();
-  // 自分の部屋へ戻って眠る（翌朝）
+  return true;
+}
+
+/** 部屋へ戻して、抜け出しを終える */
+async function sneakHome(s: NonNullable<typeof G.state>): Promise<void> {
+  endSneak(s);
+  G.save();
   await fade(true, 300, '');
   placeIn(s, 'hero', homeOf(s, 'hero'));
   await fade(false, 200);
-  G.skipFree();
-  return true;
+}
+
+let sneakBusy = false;
+/** 抜け出しの途中の毎コマ（app/game.ts の tick から。会話の画面が出ている間は進めない） */
+export function sneakTick(dt: number): void {
+  const s = G.state;
+  const st = s && sneakOf(s);
+  if (!s || !st || sneakBusy || anyModal() || G.heroBusy) return;
+  const hero = s.actors.hero;
+  if (hero.pos.room === NIGHT_HALL) {
+    // リビングから廊下へ戻った：おしまい（自分の部屋へ歩いて戻って眠る）
+    if (st.t > 0) {
+      const bl = st.buddy ? sneakBuddyLines(st.buddy) : undefined;
+      const buddy = st.buddy;
+      const n = st.found.length;
+      endSneak(s);
+      G.save();
+      sneakBusy = true;
+      void G.ui.playStory([
+        ...(buddy && bl?.end ? [{ speaker: buddy, text: fillLine(bl.end), expr: 'smile' } as StoryLine] : []),
+        { speaker: 'narrator', text: t(n ? 'late.backGot' : 'late.backNone') },
+      ]).finally(() => { sneakBusy = false; });
+    }
+    return;
+  }
+  if (hero.pos.room !== SNEAK.room) return;
+  const p = hero.step ? { x: hero.pos.x + (hero.step.x - hero.pos.x) * hero.step.p, y: hero.pos.y + (hero.step.y - hero.pos.y) * hero.step.p } : { x: hero.pos.x, y: hero.pos.y };
+  const ev = sneakStep(s, dt, collisionOf(s, SNEAK.room), p, !hero.step);
+  if (!ev) return;
+  sneakBusy = true;
+  hero.intent = undefined; hero.intentV = undefined; hero.path = [];
+  void (async () => {
+    try {
+      if (ev.kind === 'found') await sneakFound(s, ev.place);
+      else if (ev.kind === 'saved') {
+        Sound.se('notice');
+        const bl = sneakBuddyLines(st.buddy!)!;
+        await G.ui.playStory([{ speaker: 'narrator', text: t('late.robotSpot') }, { speaker: 'narrator', text: fillLine(bl.act!) }]);
+      } else {
+        Sound.se('notice');
+        const fine = sneakFine(s);
+        await G.ui.playStory([
+          { speaker: 'narrator', text: t('late.robotSpot') },
+          { speaker: 'narrator', text: t('late.robotVoice') },
+          { speaker: 'narrator', text: fine ? t('late.caughtFine', { n: fine }) : t('late.caughtNone') },
+        ]);
+        if (fine) toast(t('late.finedToast', { n: fine }), 'bad', 2600);
+        await sneakHome(s);
+      }
+    } finally { sneakBusy = false; }
+  })();
+}
+
+async function sneakFound(s: NonNullable<typeof G.state>, place: SneakPlace): Promise<void> {
+  const r = sneakReward(s, place);
+  Sound.se('bookOpen');
+  const text = place === 'living' ? (r.item ? t('late.found.item', { item: itemName(r.item) }) : t('late.found.full'))
+    : place === 'study' ? (r.allianceInfo ? t('late.found.ally', { info: r.allianceInfo }) : t('late.found.study'))
+    : r.taste ? t('late.found.taste', { name: shortName(s, r.taste.npc), item: itemName(r.taste.item) }) : t('late.found.stairs');
+  const left = 3 - (sneakOf(s)?.found.length ?? 3);
+  await G.ui.playStory([{ speaker: 'narrator', text }, { speaker: 'narrator', text: t(left ? 'late.faster' : 'late.fasterLast') }]);
+  G.save();
 }

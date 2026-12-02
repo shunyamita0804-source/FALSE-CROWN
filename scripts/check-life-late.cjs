@@ -2,7 +2,6 @@
 // - 眠る時のアラーム（6:00 から 30 分ごと）→ 6:00 に起きると時計が 6:00
 // - 朝、眠っている人の扉を叩く：浅い人は起きて一言、深い人は返事がない
 // - 朝のあいさつ（その日に初めて話しかけた時）
-// - 夜の抜け出し：廊下の先の扉 → 誘う → 行き先 → 結果
 // - 置き土産の手紙、空いた部屋のつぶやき、決勝前夜
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-life-late.cjs [写真の保存先]
 const { chromium } = require('playwright');
@@ -76,37 +75,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   check('その日に初めて話しかけると朝のあいさつ', /今日の髪|朝の光|寝ぐせ/.test(tG));
   await tap('会話を終える');
 
-  // 4. 夜の抜け出し（クロエを誘う → 見回りの来ない所へ）
-  await reset({ day: 4, phase: 'curfew' });
-  await page.evaluate(() => { const { G, sim, rooms } = window.__fc; const s = G.state; s.friend.npc_05_shiraishi = 60; const d = rooms.living_hallway.doors.find((x) => x.to === 'dining'); sim.placeIn(s, 'hero', 'living_hallway', d.tiles[0]); G.interact({ kind: 'door', door: d }); });
-  await W(700);
-  await shot('late_05_sneak_confirm');
-  check('消灯後、廊下の先の扉で「こっそり抜け出す」', /抜け出す？/.test(await body()));
-  await tap('抜け出す');
-  await shot('late_06_sneak_who');
-  const who = page.getByRole('button', { name: /の扉を叩く/ });
-  check('誘える人（女優・心理学の人）', (await who.count()) === 2);
-  await page.getByRole('button', { name: /クロエの扉を叩く/ }).tap(); await W(500);
-  const tS = await body();
-  check('クロエはついて来る（心理への興味）', /心理/.test(tS));
-  await page.evaluate(() => { const b = [...document.querySelectorAll('.dlg-screen .dlg-box')].pop(); if (b) b.click(); });
-  await W(400);
-  const tSafe = await body();
-  const safe = (tSafe.match(/見回りは(リビング|書斎|階段の下)の方/) || [])[1];
-  check('クロエが見回りの来ない場所を教える', !!safe, safe);
-  await tapStory();
-  await shot('late_07_sneak_where');
-  if (safe) await page.getByRole('button', { name: safe, exact: true }).tap();
-  await W(1200);
-  const tR = await body();
-  await shot('late_08_sneak_result');
-  check('見回りに見つからずに何かを見つける', !/懐中電灯/.test(tR), tR.slice(0, 100));
-  await tapStory();
-  await W(1200);
-  const after = await page.evaluate(() => { const s = window.__fc.G.state; return { pieces: s.actors.hero.pieces, room: s.actors.hero.pos.room, sneak: !!s.flags['sneak:4'], night: s.life.nightDay }; });
-  check('抜け出した後は自分の部屋へ戻る（ピースは取られない。その夜はもう抜け出せない）', after.pieces === 5 && after.room !== 'living_hallway' && after.sneak && after.night === 4, JSON.stringify(after));
-  await tapStory();
-  for (const n of ['OK', '次へ']) await tap(n);
+  // 4. 夜の抜け出しは、歩く版になった（2026-12-02）。確認は scripts/check-sneak.cjs
 
   // 5. 置き土産
   await reset({ day: 5, phase: 'night' });

@@ -48,6 +48,9 @@ export const LIFE = {
   gossip: -2,
   /** 謝った時に戻る割合 */
   sorryBack: 0.5,
+  /** 鉢合わせのその場で「すぐ謝る」を選んだ時の下がり方の倍率、集合の説教で並ばされた人の巻き添え */
+  sorryNow: 0.5,
+  gatherBlame: -1,
   /** 監獄棟の人への差し入れ（冷蔵庫が無いので効きが大きい） */
   prisonGift: 1.5,
   /** 監獄棟へ移る人が品を頼むのに要る友好度 */
@@ -67,10 +70,24 @@ interface Person {
   hint: string;
   night: { owl?: boolean; early?: boolean; refuse: [string, string]; again: [string, string]; fav: [string, string]; stories: NightStory[] };
 }
-/** showerLines があれば、シャワーの時だけその台詞にする（2026-12-02 ロザリーの「一緒に浴びる？」） */
-interface Mishap { lines: Line[]; showerLines?: Line[]; friend: number; respect: number; gossip?: boolean; sorry: [string, string] }
+export type MishapScene = 't1' | 't2' | 's1' | 's2';
+export type MishapPick = 'sorry' | 'excuse' | 'joke';
+export type GatherKind = 'A' | 'B' | 'C';
+interface Mishap {
+  /** 場面ごと（トイレ・シャワー × 1 回目・2 回目から）：最初の反応 r と、「言い訳する」への返事 x */
+  scenes: Record<MishapScene, { r: Line[]; x: Line }>;
+  /** その場で「すぐ謝る」「軽口を言う」への返事（1 回目・2 回目から） */
+  now: { sorry: [Line, Line]; joke: [Line, Line] };
+  friend: number; respect: number;
+  /** 軽口を言った時の下がり方の倍率（0 は下がらない） */
+  joke: number;
+  gossip?: boolean;
+  /** その後に、同じ棟の異性を集めて叱る（場面ごとの説教の種類） */
+  gather?: Partial<Record<MishapScene, GatherKind>>;
+  sorry: [string, string];
+}
 
-const DATA = lifeJson as unknown as { items: ItemDef[]; eatText: Record<ItemId, string>; people: Partial<Record<NpcId, Person>>; mishap: Partial<Record<NpcId, Mishap>> & { note?: string } };
+const DATA = lifeJson as unknown as { items: ItemDef[]; eatText: Record<ItemId, string>; people: Partial<Record<NpcId, Person>>; mishap: Partial<Record<NpcId, Mishap>> & { note?: string }; mishapGather: Record<GatherKind, Line[]> & { men: Partial<Record<NpcId, Line>> } };
 export const ITEMS: ItemDef[] = DATA.items;
 const ITEM_BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i])) as Record<ItemId, ItemDef>;
 export const itemDef = (id: ItemId): ItemDef => ITEM_BY_ID[id];
@@ -346,21 +363,38 @@ export function mishapTargets(s: GameState, room: string, present: NpcId[]): Npc
   return present.filter((n) => DATA.mishap[n] && !l.mishapSeen.includes(`${s.day}:${room}:${n}`));
 }
 
+/** その場の 3 択での、下がり方の倍率（すぐ謝ると半分、言い訳はそのまま、軽口は相手しだい） */
+const pickRate = (m: Mishap, pick: MishapPick): number => (pick === 'sorry' ? LIFE.sorryNow : pick === 'joke' ? m.joke : 1);
+
 /**
- * ハプニングの結果を入れる。同じ人に 2 回目以降は重くなり、謝っても戻らない。
- * 話し好き（gossip）の人なら、ほかの同性の参加者にも少し広がる（その場にいなかった人）。
+ * 鉢合わせの始まり：回数を数えて、最初の反応を返す（この後、主人公が 3 択を選ぶ → mishapAnswer）。
+ * 台詞はトイレとシャワー、1 回目と 2 回目からで違う（本人の依頼 2026-12-02）。
  */
-export function applyMishap(s: GameState, room: string, npc: NpcId, shower: boolean, present: NpcId[]): { lines: Line[]; delta: number; gossipTo: NpcId[] } {
+export function mishapOpen(s: GameState, room: string, npc: NpcId, shower: boolean): { scene: MishapScene; lines: Line[] } {
   const l = lifeOf(s);
   const m = DATA.mishap[npc]!;
   l.mishapSeen.push(`${s.day}:${room}:${npc}`);
   l.mishapCount ??= {};
   const count = (l.mishapCount[npc] ?? 0) + 1;
   l.mishapCount[npc] = count;
-  const scale = (shower ? LIFE.showerScale : 1) * (count > 1 ? 1.5 : 1);
+  const scene = `${shower ? 's' : 't'}${count > 1 ? 2 : 1}` as MishapScene;
+  return { scene, lines: m.scenes[scene].r };
+}
+
+/**
+ * 主人公の答え（すぐ謝る・言い訳する・軽口を言う）で、相手の返事と友好度の動きが決まる。
+ * 同じ人に 2 回目からは重くなり、後から謝っても戻らない。その場で謝った時は、後から謝る件は残らない。
+ * 話し好き（gossip）の人なら、ほかの同性の参加者にも少し広がる（その場にいなかった人）。
+ */
+export function mishapAnswer(s: GameState, room: string, npc: NpcId, scene: MishapScene, present: NpcId[], pick: MishapPick): { lines: Line[]; delta: number; gossipTo: NpcId[]; gather?: GatherKind } {
+  const l = lifeOf(s);
+  const m = DATA.mishap[npc]!;
+  const again = scene.endsWith('2');
+  const scale = (scene.startsWith('s') ? LIFE.showerScale : 1) * (again ? 1.5 : 1) * pickRate(m, pick);
   const delta = addFriend(s, 'hero', npc, Math.round(m.friend * scale), `mishap:${s.day}:${room}`);
   if (m.respect) addRespect(s, npc, Math.round(m.respect * scale), `mishapR:${s.day}:${room}`);
-  l.mishaps[npc] = { lost: count > 1 ? 0 : -delta, day: s.day, count };
+  if (pick === 'sorry') delete l.mishaps[npc];
+  else l.mishaps[npc] = { lost: again ? 0 : -delta, day: s.day, count: l.mishapCount?.[npc] ?? 1 };
   const gossipTo: NpcId[] = [];
   if (m.gossip) {
     const g = NPC_BY_ID[npc].gender;
@@ -369,7 +403,28 @@ export function applyMishap(s: GameState, room: string, npc: NpcId, shower: bool
       if (addFriend(s, 'hero', o, LIFE.gossip, `mishapG:${s.day}:${npc}`)) gossipTo.push(o);
     }
   }
-  return { lines: shower && m.showerLines ? m.showerLines : m.lines, delta, gossipTo };
+  const reply = pick === 'excuse' ? m.scenes[scene].x : m.now[pick][again ? 1 : 0];
+  return { lines: [reply], delta, gossipTo, gather: m.gather?.[scene] };
+}
+
+/** 鉢合わせを 1 回ぶん通す（始まり＋答え。確認用と、答えを選ばせない所用） */
+export function applyMishap(s: GameState, room: string, npc: NpcId, shower: boolean, present: NpcId[], pick: MishapPick = 'excuse'): { lines: Line[]; delta: number; gossipTo: NpcId[]; gather?: GatherKind } {
+  const o = mishapOpen(s, room, npc, shower);
+  const r = mishapAnswer(s, room, npc, o.scene, present, pick);
+  return { ...r, lines: [...o.lines, ...r.lines] };
+}
+
+/**
+ * 集合の説教（ヘレナ）：同じ棟にいる、叱る人と違う性別の人が並ばされる。巻き添えで、その人たちの主人公への友好度が少し下がる。
+ * 並ばされた人から 2 人が一言。誰もいなければ、主人公ひとりが叱られる。
+ */
+export function mishapGather(s: GameState, by: NpcId, kind: GatherKind): { lines: Line[]; lined: NpcId[] } {
+  const g = NPC_BY_ID[by].gender;
+  const house = s.actors.hero.house;
+  const lined = aliveNpcs(s).filter((o) => NPC_BY_ID[o].gender !== g && s.actors[o].house === house);
+  for (const o of lined) addFriend(s, 'hero', o, LIFE.gatherBlame, `mishapGather:${s.day}:${o}`);
+  const said = lined.filter((o) => DATA.mishapGather.men[o]).slice(0, 2).map((o) => DATA.mishapGather.men[o]!);
+  return { lines: [...DATA.mishapGather[kind], ...said], lined };
 }
 
 /** まだ謝っていないハプニングがあるか（会話の「謝る」に出す） */
