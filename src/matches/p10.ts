@@ -5,9 +5,17 @@
  * 巡（2 人が 1 手ずつ）の終わりに、中央の 5 マス（十字）にいる駒 1 個につき 1 点。
  * 1 ゲームは 20 巡、またはどちらかの駒が無くなるまで。先手と後手を入れ替えて 2 ゲーム行い、合計点で決める。
  * 同点は、2 ゲームの終了時に残った駒の合計、それでも同じなら共通決定戦。1 手 15 秒。パスは、動かせる手が無い時と時間切れの時だけ。
- * 5 巡ごとに 15 秒の休憩。補助はない。
+ * 5 巡ごとに 20 秒の休憩。補助はない。
+ *
+ * 休憩の会話（全競技共通の札、2 枚）：
+ * - 伝える「次の 5 巡、中央を取りに行く／中央には行かない」。本当でもはったりでも言える。信じた相手は、行くと聞けば中央を譲り気味に、
+ *   行かないと聞けば中央を取りに来る。5 巡の後に、中央にいた駒の数で答え合わせ（違えば、信じた相手からの信頼が下がる）。
+ * - 組む「［回数］巡は取り合わない」。乗った相手と、その巡のあいだ駒を取らない。取ったら破った。守るかどうかは本人次第。
  */
 import type { CharId } from '../data/characters';
+import type { GameState } from '../core/types';
+import { catchLie, mannerDelta, noteManner, noteTj, settleTalkJudge, type Manner, type TjHolder } from '../core/talkjudge';
+import { wordWeight } from './talkcore';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
 
 export const N = 5;
@@ -16,7 +24,19 @@ export const GAMES = 2;
 export const CAP_PTS = 3;
 export const CENTER_PTS = 1;
 export const MOVE_MS = 15_000;
-export const BREAK_MS = 15_000;
+export const BREAK_MS = 20_000;
+/** 伝える札の効く巡の数（次の休憩まで） */
+export const TELL_SPAN = 5;
+/** 取り合わない約束の巡の数の候補 */
+export const TRUCE_SPANS = [2, 3, 5];
+/** 信じた話で、CPU の中央への寄り方を何倍にするか（行くと聞いた・行かないと聞いた） */
+export const YIELD_W = 0.3;
+export const PRESS_W = 1.6;
+/** 答え合わせ：中央にいた駒の 1 巡あたりの平均が、CENTER_SAID 未満なら「行く」は外れ、HOLD_SAID 以上（居座った）なら「行かない」は外れ */
+export const CENTER_SAID = 0.6;
+export const HOLD_SAID = 1.0;
+/** 「行かない」と本心で言った人の、中央への寄り方 */
+const HOLD_SELF_W = 0.1;
 
 const at = (x: number, y: number) => y * N + x;
 const xy = (c: number): [number, number] => [c % N, Math.floor(c / N)];
@@ -59,10 +79,39 @@ export const applyStep = (pieces: Piece[], seat: number, s: Step): Piece[] =>
 
 export const centerCount = (pieces: Piece[], seat: number) => pieces.reduce((n, p) => n + (p.seat === seat && IS_CENTER[p.pos] ? 1 : 0), 0);
 
-export type P10Move = { t: 'move'; from: number; to: number } | { t: 'pass' } | { t: 'ready' };
+export type P10Claim = 'center' | 'hold';
+export type P10Move =
+  | { t: 'move'; from: number; to: number } | { t: 'pass' } | { t: 'ready' }
+  /** 伝える：次の 5 巡、中央へ行く／行かない（sincere=false ははったり） */
+  | { t: 'tell'; to: CharId; claim: P10Claim; sincere?: boolean }
+  /** 組む：n 巡は取り合わない */
+  | { t: 'pact'; to: CharId; n: number; will?: boolean; manner?: Manner }
+  | { t: 'reply'; id: number; yes: boolean; will?: boolean; caught?: boolean };
+
+/** 休憩で交わした話。game と start は、話が効き始める巡 */
+export interface P10Word {
+  id: number;
+  game: number;
+  start: number;
+  kind: 'tell' | 'pact';
+  from: CharId;
+  to: CharId;
+  claim?: P10Claim;
+  n?: number;
+  reply: 'yes' | 'no' | null;
+  /** 本心（言った人・乗った人ごと） */
+  will?: Partial<Record<CharId, boolean>>;
+  /** tell：はったり（聞いた人の AI は catchLie を通してだけ見る。主人公の画面には出さない） */
+  lie?: boolean;
+  manner?: Manner;
+  /** 答え合わせ：言ったことと違った（tell） */
+  wrong?: boolean;
+  /** 答え合わせ：守ったか（pact） */
+  kept?: Partial<Record<CharId, boolean>>;
+}
 export interface P10Log { game: number; round: number; seat: number; kind: 'move' | 'pass' | 'score'; from?: number; to?: number; cap?: number; gain?: number[]; pieces: Piece[]; points: number[] }
 
-export interface P10State {
+export interface P10State extends TjHolder {
   players: CharId[];
   game: number;
   round: number;
@@ -80,6 +129,10 @@ export interface P10State {
   ready: Record<string, boolean>;
   log: P10Log[];
   stage: string;
+  words?: P10Word[];
+  /** この休憩で、自分から札を出したか */
+  acted?: Record<string, boolean>;
+  nextId?: number;
 }
 
 export interface P10View {
@@ -105,10 +158,83 @@ export interface P10View {
   endBonus: number;
   /** 最初の配置（手の再生に使う） */
   start: Piece[];
+  /** 自分が関わる話（他人の本心は除く） */
+  words: P10Word[];
+  /** 返事を待っている、自分あての話 */
+  inbox: P10Word[];
+  acted: boolean;
 }
 
 /** ゲーム game の、巡の k 手目に動く席 */
 export const seatAt = (game: number, k: number) => (game + k) % 2;
+
+/** 話が効いている巡か */
+const spanOf = (x: P10Word) => (x.kind === 'tell' ? TELL_SPAN : x.n ?? 0);
+const live = (x: P10Word, game: number, round: number) => x.reply === 'yes' && x.game === game && round >= x.start && round < x.start + spanOf(x);
+/** 今効いている、取り合わない約束 */
+export function activeTruce(v: Pick<P10View, 'words' | 'game' | 'round'>): P10Word | undefined {
+  return v.words.find((x) => x.kind === 'pact' && live(x, v.game, v.round));
+}
+/** 相手の言ったことで、今効いている物（信じた物だけ） */
+export function heardClaim(v: Pick<P10View, 'words' | 'game' | 'round' | 'self'>): P10Claim | undefined {
+  return v.words.find((x) => x.kind === 'tell' && x.to === v.self && live(x, v.game, v.round))?.claim;
+}
+/** 自分の言ったことから決めた、この 5 巡の動き（はったりなら逆） */
+function myPlan(v: P10View): P10Claim | undefined {
+  const me = v.self as CharId;
+  const x = v.words.find((w) => w.kind === 'tell' && w.from === me && w.game === v.game && v.round >= w.start && v.round < w.start + TELL_SPAN);
+  if (!x?.claim) return undefined;
+  return x.will?.[me] === false ? (x.claim === 'center' ? 'hold' : 'center') : x.claim;
+}
+const brokeWithMe = (v: P10View, q: CharId) => v.words.some((x) => x.kind === 'pact' && x.kept?.[q] === false);
+
+/** 守るつもりか：道徳と忠誠の高い人ほど守る。点で負けている時は、破りたくなる */
+function willKeep(v: P10View, ctx: AiCtx, partner: CharId): boolean {
+  if (ctx.trueAllies?.includes(partner)) return true;
+  const P = ctx.personality as AiCtx['personality'] & { scheming?: number };
+  const behind = v.points[v.me] < v.points[1 - v.me];
+  const keep = 0.4 + wordWeight(0.45, P) - (P.scheming ?? 40) / 400 - (behind ? 0.15 : 0);
+  return ctx.rng.next() < Math.max(0.1, Math.min(0.97, keep));
+}
+
+/** 休憩の NPC：あての話に答える → 自分から 1 回だけ札を出す → 準備完了 */
+function breakAi(v: P10View, ctx: AiCtx): P10Move {
+  const me = v.self as CharId;
+  const opp = v.players.find((p) => p !== me)!;
+  const P = ctx.personality as AiCtx['personality'] & { scheming?: number; honesty?: number; initiative?: number; suspicion?: number };
+  const lead = v.points[v.me] - v.points[1 - v.me];
+  const inb = v.inbox[0];
+  if (inb?.kind === 'pact') {
+    if (brokeWithMe(v, inb.from)) return { t: 'reply', id: inb.id, yes: false };
+    const rel = ctx.relation(inb.from);
+    // 点で勝っている人ほど、取り合わない方が得
+    const sc = 0.15 + lead * 0.03 + (rel.trust - 50) / 60 - rel.hostility / 80 + mannerDelta(ctx, inb.manner, inb.from, lead < 0 ? 0.5 : 0) + ctx.rng.gauss(0, 0.45);
+    if (sc <= 0) return { t: 'reply', id: inb.id, yes: false };
+    return { t: 'reply', id: inb.id, yes: true, will: willKeep(v, ctx, inb.from) };
+  }
+  if (inb?.kind === 'tell') {
+    if (catchLie(ctx, inb.from, inb.lie)) return { t: 'reply', id: inb.id, yes: false, caught: true };
+    const r = ctx.relation(inb.from);
+    return { t: 'reply', id: inb.id, yes: !!ctx.trueAllies?.includes(inb.from) || ctx.rng.next() < 0.35 + (r.trust - 40) / 100 + (1 - (P.suspicion ?? 50) / 100) * 0.3 };
+  }
+  if (!v.acted && v.phase === 'break') {
+    // 組む：点で勝っている時、取り合いを避けたい
+    const asked = v.words.some((x) => x.kind === 'pact' && x.from === me && x.reply === 'no' && x.game === v.game);
+    if (lead >= 3 && !asked && !brokeWithMe(v, opp) && ctx.rng.next() < 0.2 + lead * 0.04 + (P.initiative ?? 50) / 300) {
+      const n = TRUCE_SPANS[Math.min(TRUCE_SPANS.length - 1, Math.floor(lead / 4))];
+      return { t: 'pact', to: opp, n, will: willKeep(v, ctx, opp) };
+    }
+    // 伝える：正直な人は本当の動きを、腹黒い人ははったりを
+    if (ctx.rng.next() < 0.3 + (P.initiative ?? 50) / 300) {
+      // 今中央にいる駒が多いほど「行く」
+      const mine = v.pieces.filter((p) => p.seat === v.me && v.centers.includes(p.pos)).length;
+      const plan: P10Claim = ctx.rng.next() < 0.45 + mine * 0.2 ? 'center' : 'hold';
+      const bluff = (P.scheming ?? 40) >= 55 && !ctx.trueAllies?.includes(opp) && ctx.rng.next() < 0.3 + ((P.scheming ?? 40) - 55) / 100;
+      return { t: 'tell', to: opp, claim: bluff ? (plan === 'center' ? 'hold' : 'center') : plan, sincere: !bluff };
+    }
+  }
+  return { t: 'ready' };
+}
 
 export interface P10Cfg {
   id: string;
@@ -136,6 +262,10 @@ export function makeP10(cfg: P10Cfg): MatchEngine<P10State, P10Move, P10View> {
   // ---- CPU ----
 
   interface Sim { pieces: Piece[]; diff: number; round: number; k: number; game: number }
+  /** 会話で変わる読み：席ごとの、駒を取らない巡の終わり（この巡より前は取らない）と、中央への寄り方の倍率 */
+  interface Mod { noCap: [number, number]; cw: [number, number] }
+  const NO_MOD: Mod = { noCap: [0, 0], cw: [1, 1] };
+  let mod: Mod = NO_MOD;
 
   /** 席 0 から見た評価（得点の差、駒の数の差、中央に近い駒） */
   function evalSim(s: Sim): number {
@@ -144,7 +274,7 @@ export function makeP10(cfg: P10Cfg): MatchEngine<P10State, P10Move, P10View> {
     for (const p of s.pieces) {
       const [x, y] = xy(p.pos);
       const d = cfg.aiTargets ? Math.min(...cfg.aiTargets.map((c) => { const [a, b] = xy(c); return Math.abs(x - a) + Math.abs(y - b); })) : Math.abs(x - 2) + Math.abs(y - 2);
-      const w = 2.0 + (d <= 1 ? Math.min(left, 4) * 0.55 : d === 2 ? 0.35 : 0);
+      const w = 2.0 + (d <= 1 ? Math.min(left, 4) * 0.55 : d === 2 ? 0.35 : 0) * mod.cw[p.seat];
       v += p.seat === 0 ? w : -w;
     }
     return v;
@@ -155,14 +285,15 @@ export function makeP10(cfg: P10Cfg): MatchEngine<P10State, P10Move, P10View> {
     if (s.round >= cfg.rounds || n0 === 0 || n0 === s.pieces.length) return s.diff + (n0 - (s.pieces.length - n0)) * (0.01 + cfg.endBonus);
     if (depth <= 0) return evalSim(s);
     const seat = seatAt(s.game, s.k);
-    const steps = stepsOf(s.pieces, seat);
+    let steps = stepsOf(s.pieces, seat);
+    if (s.round < mod.noCap[seat]) { const quiet = steps.filter((x) => x.cap === undefined); if (quiet.length) steps = quiet; }
     const next = (pieces: Piece[], gain: number): Sim => {
       let diff = s.diff + (seat === 0 ? gain : -gain);
       let round = s.round;
       let k = s.k + 1;
-      if (k >= 2) { k = 0; round += 1; diff += (cc(pieces, 0) - cc(pieces, 1)) * CENTER_PTS; }
-
-  return {
+      // 中央の点は、会話で変わる寄り方の倍率を掛けて読む（譲るつもりの人は、中央の点を軽く見る）
+      if (k >= 2) { k = 0; round += 1; diff += (cc(pieces, 0) * mod.cw[0] - cc(pieces, 1) * mod.cw[1]) * CENTER_PTS; }
+      return {
   pieces, diff, round, k, game: s.game };
     };
     if (!steps.length) return search(next(s.pieces, 0), depth - 1, alpha, beta);
@@ -188,10 +319,31 @@ export function makeP10(cfg: P10Cfg): MatchEngine<P10State, P10Move, P10View> {
 
   /** CPU：相手の応手まで数手先を読む（読む深さは能力で変わる）。中央、取る手、取られない位置を評価する */
   function p10Ai(v: P10View, ctx: AiCtx): P10Move {
+    if (v.phase === 'break') return breakAi(v, ctx);
     if (v.phase !== 'play') return { t: 'ready' };
     const seat = v.me;
-    const steps = stepsOf(v.pieces, seat);
+    let steps = stepsOf(v.pieces, seat);
     if (!steps.length) return { t: 'pass' };
+    // 会話の効き目：取り合わない約束（守るつもりなら取らない。相手を信じていれば、相手も取らない前提で読む）、聞いた話と自分の言った話
+    const me = v.self as CharId;
+    const opp = v.players[1 - seat];
+    const m: Mod = { noCap: [0, 0], cw: [1, 1] };
+    const tr = activeTruce(v);
+    if (tr) {
+      const end = tr.start + (tr.n ?? 0);
+      if (tr.will?.[me] !== false) m.noCap[seat] = end;
+      if (ctx.trueAllies?.includes(opp) || ctx.relation(opp).trust >= 45) m.noCap[1 - seat] = end;
+    }
+    const heard = heardClaim(v);
+    if (heard) m.cw[seat] *= heard === 'center' ? YIELD_W : PRESS_W;
+    const plan = myPlan(v);
+    if (plan) m.cw[seat] *= plan === 'center' ? PRESS_W : HOLD_SELF_W;
+    if (m.noCap[seat] > v.round) { const quiet = steps.filter((x) => x.cap === undefined); if (quiet.length) steps = quiet; }
+    mod = m;
+    try { return pickStep(v, ctx, steps, seat); } finally { mod = NO_MOD; }
+  }
+
+  function pickStep(v: P10View, ctx: AiCtx, steps: Step[], seat: number): P10Move {
     const st = skill(ctx.stats.strategy);
     const lg = skill(ctx.stats.observation); // 副：盤面の脅威（観察）
     const depth = Math.max(1, Math.min(5, Math.round(1.6 + st * 2.2 + lg * 1.0 + ctx.rng.gauss(0, 0.4))));
@@ -205,14 +357,40 @@ export function makeP10(cfg: P10Cfg): MatchEngine<P10State, P10Move, P10View> {
       let diff = (v.points[0] - v.points[1]) + sign * (s.cap !== undefined ? CAP_PTS : 0);
       let round = v.round;
       let kk = k + 1;
-      if (kk >= 2) { kk = 0; round += 1; diff += (cc(pieces, 0) - cc(pieces, 1)) * CENTER_PTS; }
+      if (kk >= 2) { kk = 0; round += 1; diff += (cc(pieces, 0) * mod.cw[0] - cc(pieces, 1) * mod.cw[1]) * CENTER_PTS; }
       const val = sign * search({ pieces, diff, round, k: kk, game: v.game }, depth - 1, -Infinity, Infinity) + ctx.rng.gauss(0, sd);
       if (val > bestVal) { bestVal = val; best = s; }
     }
     return { t: 'move', from: best.from, to: best.to };
   }
 
+  /** 答え合わせ：効く巡の終わった話を、記録と比べる（upto より前の巡まで） */
+  function settleTalk(s: P10State, game: number, upto: number): void {
+    for (const x of s.words ?? []) {
+      if (x.game !== game || x.reply === null) continue;
+      const end = Math.min(upto, x.start + spanOf(x));
+      if (x.kind === 'tell' && x.wrong === undefined) {
+        const seat = s.players.indexOf(x.from);
+        const rows = s.log.filter((l) => l.game === game && l.kind === 'score' && l.round >= x.start && l.round < end);
+        if (!rows.length) continue;
+        const avg = rows.reduce((a, l) => a + (l.gain?.[seat] ?? 0), 0) / rows.length / CENTER_PTS;
+        x.wrong = x.claim === 'center' ? avg < CENTER_SAID : avg >= HOLD_SAID;
+        // 皆に見える盤面で違いが分かった：信じた人からの信頼が下がる（見抜かれなかったはったりも）
+        if (x.wrong && x.reply === 'yes') noteTj(s, { kind: 'caught', a: x.from, b: x.to });
+      }
+      if (x.kind === 'pact' && x.reply === 'yes' && !x.kept) {
+        x.kept = {};
+        for (const p of [x.from, x.to]) {
+          const seat = s.players.indexOf(p);
+          x.kept[p] = !s.log.some((l) => l.game === game && l.seat === seat && l.cap !== undefined && l.round >= x.start && l.round < end);
+          noteTj(s, { kind: x.kept[p] ? 'kept' : 'broke', a: p, b: p === x.from ? x.to : x.from });
+        }
+      }
+    }
+  }
+
   function endGame(s: P10State): void {
+    settleTalk(s, s.game, Infinity);
     for (const seat of [0, 1]) {
       const left = s.pieces.filter((p) => p.seat === seat).length;
       s.remain[seat] += left;
@@ -226,8 +404,14 @@ export function makeP10(cfg: P10Cfg): MatchEngine<P10State, P10Move, P10View> {
     s.pieces = cfg.start();
     s.phase = 'break';
     s.ready = Object.fromEntries(s.players.map((x) => [x, false]));
+    s.acted = {};
     s.stage = `g${s.game}-break`;
   }
+
+  const inboxOf = (s: P10State, p: CharId) => (s.phase === 'break' ? (s.words ?? []).filter((x) => x.to === p && x.reply === null && x.game === s.game && x.start === s.round) : []);
+  const maybeStart = (s: P10State) => {
+    if (s.phase === 'break' && s.players.every((x) => s.ready[x] && !inboxOf(s, x).length)) { s.phase = 'play'; s.stage = `g${s.game}-${s.round}-0`; }
+  };
 
     return {
     id: cfg.id,
@@ -241,12 +425,15 @@ export function makeP10(cfg: P10Cfg): MatchEngine<P10State, P10Move, P10View> {
       return {
         players: [...players], game: 0, round: 0, k: 0, phase: 'play', pieces: cfg.start(),
         points: [0, 0], gamePts: [[0, 0], [0, 0]], remain: [0, 0], caps: [0, 0],
-        ready: Object.fromEntries(players.map((p) => [p, false])), log: [], stage: 'g0-0',
+        ready: Object.fromEntries(players.map((p) => [p, false])), log: [], stage: 'g0-0', words: [], acted: {}, nextId: 1,
       };
     },
     pending(s) {
       if (s.phase === 'done') return [];
-      if (s.phase === 'break') return s.players.filter((p) => !s.ready[p]);
+      if (s.phase === 'break') {
+        const inb = s.players.filter((p) => inboxOf(s, p).length);
+        return inb.length ? inb : s.players.filter((p) => !s.ready[p]);
+      }
       return [s.players[seatAt(s.game, s.k)]];
     },
     stage(s) {
@@ -256,7 +443,16 @@ export function makeP10(cfg: P10Cfg): MatchEngine<P10State, P10Move, P10View> {
     },
     validate(s, p, m) {
       if (!m || s.phase === 'done' || !s.players.includes(p)) return false;
-      if (s.phase === 'break') return m.t === 'ready' && !s.ready[p];
+      if (s.phase === 'break') {
+        if (m.t === 'ready') return !s.ready[p];
+        if (m.t === 'reply') return inboxOf(s, p).some((x) => x.id === m.id);
+        if (m.t !== 'tell' && m.t !== 'pact') return false;
+        // 休憩ごとの札は、使える休憩（breakEvery のある競技）だけ。同じ札は 1 回の休憩で 1 回
+        if (!cfg.breakEvery || s.ready[p] || m.to === p || !s.players.includes(m.to) || (m.to === 'hero' && s.ready.hero)) return false;
+        if ((s.words ?? []).some((x) => x.game === s.game && x.start === s.round && x.kind === m.t && (x.from === p || (m.t === 'pact' && x.to === p)))) return false;
+        if (m.t === 'tell') return m.claim === 'center' || m.claim === 'hold';
+        return TRUCE_SPANS.includes(m.n);
+      }
       const seat = seatAt(s.game, s.k);
       if (s.players[seat] !== p) return false;
       if (m.t === 'pass') return true;
@@ -267,9 +463,29 @@ export function makeP10(cfg: P10Cfg): MatchEngine<P10State, P10Move, P10View> {
     },
     submit(s, p, m) {
       if (!this.validate(s, p, m)) throw new Error(`p10: illegal move ${JSON.stringify(m)}`);
+      const words = (s.words ??= []);
+      if (m.t === 'tell' || m.t === 'pact') {
+        const x: P10Word = { id: (s.nextId = (s.nextId ?? 1) + 1) - 1, game: s.game, start: s.round, kind: m.t, from: p, to: m.to, reply: null };
+        if (m.t === 'tell') { x.claim = m.claim; x.will = { [p]: m.sincere ?? true }; if (m.sincere === false) x.lie = true; if (m.to === 'hero') x.reply = 'yes'; }
+        else { x.n = m.n; x.will = { [p]: m.will ?? true }; if (m.manner && m.manner !== 'equal') x.manner = m.manner; }
+        words.push(x);
+        (s.acted ??= {})[p] = true;
+        return;
+      }
+      if (m.t === 'reply') {
+        const x = words.find((y) => y.id === m.id)!;
+        x.reply = m.yes ? 'yes' : 'no';
+        if (x.kind === 'pact') { if (m.yes) (x.will ??= {})[p] = m.will ?? true; noteManner(s, x.manner, x.from, p, m.yes); }
+        if (x.kind === 'tell' && m.caught && x.lie && !m.yes) noteTj(s, { kind: 'caught', a: x.from, b: p });
+        maybeStart(s);
+        return;
+      }
       if (m.t === 'ready') {
         s.ready[p] = true;
-        if (s.players.every((x) => s.ready[x])) { s.phase = 'play'; s.stage = `g${s.game}-${s.round}-0`; }
+        (s.acted ??= {})[p] = true;
+        // 準備完了の主人公あての、返事の無い話は流れる
+        if (p === 'hero') for (const x of inboxOf(s, p)) x.reply = 'no';
+        maybeStart(s);
         return;
       }
       const seat = s.players.indexOf(p);
@@ -297,8 +513,10 @@ export function makeP10(cfg: P10Cfg): MatchEngine<P10State, P10Move, P10View> {
       const n0 = s.pieces.filter((x) => x.seat === 0).length;
       if (s.round >= cfg.rounds || n0 === 0 || n0 === s.pieces.length) { endGame(s); return; }
       if (cfg.breakEvery > 0 && s.round % cfg.breakEvery === 0) {
+        settleTalk(s, g, s.round);
         s.phase = 'break';
         s.ready = Object.fromEntries(s.players.map((x) => [x, false]));
+        s.acted = {};
         s.stage = `g${g}-${s.round}-break`;
       }
     },
@@ -308,9 +526,18 @@ export function makeP10(cfg: P10Cfg): MatchEngine<P10State, P10Move, P10View> {
         toMove: s.phase === 'play' ? s.players[seatAt(s.game, s.k)] : null, first: seatAt(s.game, 0),
         pieces: s.pieces, points: [...s.points], gamePts: s.gamePts.map((x) => [...x]), caps: [...s.caps], ready: { ...s.ready }, log: s.log,
         centers: cfg.centers, endBonus: cfg.endBonus, start: cfg.start(),
+        // 自分が関わる話だけ。他人の本心と、主人公にははったりの印を見せない
+        words: (s.words ?? []).filter((x) => x.from === p || x.to === p).map((x) => {
+          const c: P10Word = { ...x, will: x.will && x.will[p as CharId] !== undefined ? { [p]: x.will[p as CharId] } : undefined };
+          if (p === 'hero' && x.from !== 'hero') delete c.lie;
+          return c;
+        }),
+        inbox: p === 'spectator' ? [] : inboxOf(s, p).map((x) => { const c = { ...x, will: undefined }; if (p === 'hero') delete c.lie; return c; }),
+        acted: p !== 'spectator' && !!s.acted?.[p],
       };
     },
     ai: p10Ai,
+    settle(game: GameState, s: P10State) { settleTalkJudge(game, s); },
     done(s) {
       return s.phase === 'done';
     },
@@ -333,7 +560,7 @@ export const P10 = makeP10({
     `巡（2 人が 1 手ずつ）の終わりに、中央の 5 マス（十字）にいる駒 1 個につき ${CENTER_PTS} 点が入ります。`,
     `1 ゲームは ${ROUNDS} 巡、またはどちらかの駒が無くなるまで。先手と後手を入れ替えて、2 ゲーム行います。`,
     '1 手 15 秒。パスは、動かせる手が無い時と、時間切れの時だけです。',
-    '5 巡ごとに 15 秒の休憩があり、話せます。勝ち負けを約束させる取引はできません。',
+    '5 巡ごとに 20 秒の休憩があり、札で話せます。「次の 5 巡、中央を取りに行く／行かない」を伝える（はったりも可）か、「［回数］巡は取り合わない」と持ちかけます。守るかどうかは本人次第で、後で盤面と見比べられます。',
     'ピースで買える補助はありません。',
     '2 ゲームの合計点の低い人が脱落します。同点は、2 ゲームの終了時に残った駒の合計で決めます。それでも同じなら共通決定戦です。',
   ],

@@ -11,6 +11,7 @@ import type { CharId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { face } from './art';
 import { button, clear, closeLayer, h, openLayer, type Child, type Layer } from './dom';
+import { MANNERS, type Manner } from '../core/talkjudge';
 
 /** 札の見出し（全競技で同じ 4 つ） */
 export type TalkHead = 'ask' | 'tell' | 'deal' | 'promise';
@@ -39,19 +40,39 @@ export interface CardSpec<W extends string> {
   send: string;
   /** 初めから選んでおく値 */
   init?: { who?: CharId; where?: W };
+  /** 頼む・組む の札：口調の 3 択を出す（初めは「対等」。設計メモ 2.3） */
+  manner?: boolean;
+}
+
+/**
+ * 口調の 3 択（丁寧に頼む／対等に持ちかける／強く押す）。初めは「対等」。下に選んだ口調の得と代わりを 1 行で出す。
+ * 札の画面（composeCard）にも、競技ごとの専用の画面（ゲートの協力の提案など）にも同じ物を置く。
+ */
+export function mannerRow(get: () => Manner, set: (m: Manner) => void): HTMLElement {
+  const box = h('div', { class: 'tc-manner' });
+  const draw = () => {
+    clear(box);
+    const cur = get();
+    box.append(h('div', { class: 'req-lbl' }, t('tc.manner')),
+      h('div', { class: 'req-gates tc-where' }, MANNERS.map((m) => button(t(`tc.manner.${m}`), () => { set(m); Sound.se('chip'); draw(); }, { small: true, cls: `tc-zone${cur === m ? ' on' : ''}` }))),
+      h('div', { class: 'dim small tc-mnote' }, t(`tc.mannerNote.${cur}`)));
+  };
+  draw();
+  return box;
 }
 
 /**
  * 穴あきの文を組む画面。返り値は埋めた値（やめたら null）。
  * 顔の列 → 門などのボタン → 出来上がった文の 1 行 → 送る、の順に並べる（最大 2 つの穴）。
  */
-export function composeCard<W extends string>(spec: CardSpec<W>): Promise<{ who: CharId | null; where: W | null } | null> {
+export function composeCard<W extends string>(spec: CardSpec<W>): Promise<{ who: CharId | null; where: W | null; manner?: Manner } | null> {
   return new Promise((resolve) => {
     let layer: Layer;
     let who: CharId | null = spec.init?.who ?? (spec.who && spec.who.length === 1 ? spec.who[0] : null);
     let where: W | null = spec.init?.where ?? null;
+    let manner: Manner = 'equal';
     const body = h('div', { class: 'tc-compose' });
-    const done = (v: { who: CharId | null; where: W | null } | null) => { closeLayer(layer); resolve(v); };
+    const done = (v: { who: CharId | null; where: W | null; manner?: Manner } | null) => { closeLayer(layer); resolve(v); };
     const ready = () => (!spec.who || !!who) && (!spec.where || !!where);
     const draw = () => {
       clear(body);
@@ -68,9 +89,10 @@ export function composeCard<W extends string>(spec: CardSpec<W>): Promise<{ who:
       body.append(h('div', { class: 'tc-sentence' }, `「${spec.sentence(who, where)}」`));
       const note = spec.note?.(who, where);
       if (note) body.append(h('div', { class: 'dim small tc-note' }, note));
+      if (spec.manner) body.append(mannerRow(() => manner, (m) => { manner = m; }));
       body.append(h('div', { class: 'row', style: 'gap:8px;justify-content:center;flex-wrap:wrap' },
         button(t('common.cancel'), () => done(null), { kind: 'ghost' }),
-        button(spec.send, () => ready() && done({ who, where }), { kind: 'primary', disabled: !ready() })));
+        button(spec.send, () => ready() && done({ who, where, ...(spec.manner ? { manner } : {}) }), { kind: 'primary', disabled: !ready() })));
     };
     draw();
     layer = openLayer(h('div', { class: 'overlay' }, h('div', { class: 'panel dialog tc-panel' }, h('div', { class: 'panel-title' }, spec.title), body)), { pausesClock: false, name: 'choose', onCancel: () => done(null) });

@@ -3,9 +3,16 @@
  * 人数と同じ数のラウンドを行い、全員が 1 回ずつ出題者になる。出題者は公開された候補 3 枚から出題セットを 1 枚選ぶ
  * （どれを選んだかは、そのラウンドが終わるまで出題者だけが知っている）。
  * 4×3 の枠に国旗 6〜12 枚を短時間表示して隠し、位置、旗、有無を問う 5 問に答える。出題者も同じ表示を見て答える。
- * 1 問 10 点、全問正解 +10。各ラウンド後に 15 秒の休憩。ピース 1 個で、1 ラウンドだけ表示を 2 秒延ばせる（大会 2 回まで）。
+ * 1 問 10 点、全問正解 +10。各ラウンド後に 20 秒の休憩。ピース 1 個で、1 ラウンドだけ表示を 2 秒延ばせる（大会 2 回まで）。
+ *
+ * 休憩の会話（全競技共通の札、2 枚。監獄版 Q02 の設計）：
+ * - 聞く「次の出題、どの札にする？」：次の出題者に聞く。答えは本当とは限らない。
+ * - 伝える「［候補］を選ぶつもり」：次の出題者だけが出せる。本当でも嘘でも言える。
+ * 聞いた・信じた答えは、そのラウンドの「出題者から届いた情報」になる。ラウンドの終わりに、選ばれた候補と見比べて答え合わせする。
  */
 import type { CharId } from '../data/characters';
+import type { GameState } from '../core/types';
+import { catchLie, noteTj, settleTalkJudge, type TjHolder } from '../core/talkjudge';
 import { FLAGS } from '../data/flags';
 import type { Rng } from '../core/rng';
 import { answerOf, cpuAnswer, emptyAnswer, grade, sample, validAnswer, type MemAnswer, type MemQ, type MemSet } from './memory';
@@ -17,7 +24,7 @@ export const QUESTIONS = 5;
 export const Q_MS = 8_000;
 export const PICK_MS = 25_000;
 export const PREP_MS = 15_000;
-export const BREAK_MS = 15_000;
+export const BREAK_MS = 20_000;
 export const BOOST_MS = 2_000;
 export const BOOST_COST = 1;
 export const BOOST_MAX = 2;
@@ -43,7 +50,33 @@ export type M02Move =
   | { t: 'pick'; i: number; tell?: Record<string, number> }
   | { t: 'boost' }
   | { t: 'ready' }
-  | { t: 'answers'; a: MemAnswer };
+  | { t: 'answers'; a: MemAnswer }
+  /** 休憩：次の出題者に聞く */
+  | { t: 'ask'; to: CharId }
+  /** 休憩：次の出題者が伝える（sincere=false は嘘） */
+  | { t: 'tell'; to: CharId; card: number; sincere?: boolean }
+  /** 聞かれた出題者の答え（null は言わない） */
+  | { t: 'answer'; id: number; card: number | null; sincere?: boolean }
+  /** 伝えられた話を信じるか */
+  | { t: 'reply'; id: number; yes: boolean; caught?: boolean };
+
+/** 休憩で交わした、次のラウンドの出題の話 */
+export interface M02Word {
+  id: number;
+  /** 話の対象のラウンド */
+  round: number;
+  kind: 'ask' | 'tell';
+  from: CharId;
+  to: CharId;
+  /** 出題者が言った候補の番号（null は言わない） */
+  card?: number | null;
+  reply: 'yes' | 'no' | null;
+  /** 出題者の本心（言った候補を選ぶつもりか） */
+  will?: Partial<Record<CharId, boolean>>;
+  lie?: boolean;
+  /** 答え合わせ：言った候補と、選ばれた候補が違った */
+  wrong?: boolean;
+}
 
 export interface M02Result {
   correct: number;
@@ -53,7 +86,7 @@ export interface M02Result {
   picks: number[];
 }
 
-export interface M02State {
+export interface M02State extends TjHolder {
   players: CharId[];
   /** 出題者の順番 */
   order: CharId[];
@@ -69,6 +102,10 @@ export interface M02State {
   ready: Record<string, boolean>;
   current: Record<string, MemAnswer | undefined>;
   results: Record<string, M02Result[]>;
+  words?: M02Word[];
+  /** 休憩で自分から札を出したか */
+  acted?: Record<string, boolean>;
+  nextId?: number;
 }
 
 export interface M02Last {
@@ -108,6 +145,13 @@ export interface M02View {
   /** 休憩中、次の出題者だけが先に見られる候補 */
   nextCands: Cand[] | null;
   nextSetter: CharId | null;
+  /** 自分が関わる休憩の話（他人の本心と、主人公には嘘の印を除く） */
+  words: M02Word[];
+  /** 返事を待っている、自分あての話 */
+  inbox: M02Word[];
+  acted: boolean;
+  /** CPU 用：自分が出題者の時、先に決めた候補（主人公には渡さない） */
+  intent?: number;
 }
 
 export const showMsOf = (mix: Mix, n: number) => Math.round((1500 + n * 600) * (mix === 'present' ? 0.65 : 1));
@@ -135,13 +179,49 @@ export function makeSet(rng: Rng, mix: Mix, n: number): MemSet {
   return { board: { w: W, h: H, cells }, showMs: showMsOf(mix, n), qMs: Q_MS, questions };
 }
 
+/**
+ * CPU の出題者の候補。休憩の話でも、選ぶ時でも同じ物を使うので、状態から決まる値にする（候補の中身は乱数で作られている）。
+ */
+function intentOf(s: M02State, p: CharId): number | undefined {
+  const r = s.phase === 'break' ? s.round + 1 : s.round;
+  if (s.phase === 'done' || (s.phase !== 'pick' && s.phase !== 'break') || s.order[r] !== p) return undefined;
+  const cs = s.cands[r];
+  return (cs[0].n * 5 + cs[1].n * 3 + cs[2].n + s.players.indexOf(p)) % cs.length;
+}
+
+/** 返事を待っている、p あての話 */
+function inboxOf(s: M02State, p: CharId): M02Word[] {
+  if (s.phase !== 'break') return [];
+  return (s.words ?? []).filter((x) => x.to === p && x.reply === null && x.round === s.round + 1);
+}
+
+/** 休憩：全員が準備完了で、返事待ちの話も無ければ、次のラウンドの選択へ */
+function startIfReady(s: M02State): void {
+  if (s.phase !== 'break' || !s.players.every((x) => s.ready[x] && !inboxOf(s, x).length)) return;
+  s.round += 1;
+  s.phase = 'pick';
+  s.acted = {};
+}
+
 const totalOf = (r: M02Result[]) => r.reduce((n, x) => n + x.points, 0);
 const setterOf = (s: M02State, round = s.round) => s.order[Math.min(round, s.order.length - 1)];
 const curSet = (s: M02State) => s.sets[s.round][s.chosen[s.round]];
 /** 回答の段階の制限時間（表示＋延長＋全問の回答時間＋余裕） */
 export const quizMs = (set: MemSet) => set.showMs + BOOST_MS + set.questions.length * set.qMs + SLACK_MS;
 
+/** 出題者が休憩で、その人に言った候補（聞いて答えてもらった・伝えられて信じた物） */
+function saidTo(s: M02State, round: number, p: CharId): M02Word | undefined {
+  return [...(s.words ?? [])].reverse().find((x) => x.round === round && typeof x.card === 'number' && ((x.kind === 'ask' && x.from === p) || (x.kind === 'tell' && x.to === p && x.reply === 'yes')));
+}
+
 function resolve(s: M02State): void {
+  // 答え合わせ：休憩で言った候補と、選ばれた候補を見比べる。違えば、聞いた人からの信頼が下がる
+  for (const x of s.words ?? []) {
+    if (x.round !== s.round || typeof x.card !== 'number' || x.wrong !== undefined) continue;
+    if (x.kind === 'tell' && x.reply !== 'yes') continue;
+    x.wrong = x.card !== s.chosen[s.round];
+    if (x.wrong) noteTj(s, { kind: 'caught', a: setterOf(s), b: x.kind === 'ask' ? x.from : x.to });
+  }
   const set = curSet(s);
   for (const p of s.players) {
     const a = s.current[p] ?? emptyAnswer(set);
@@ -162,13 +242,52 @@ function resolve(s: M02State): void {
  * CPU。出題者の時は候補を選び、相手との関係に応じて「何を選んだか」を伝える（本当のことも、嘘も、黙ることもある）。
  * 回答は、表示を見た時の記憶を能力（記憶力）から確率で作って答える。伝えられた情報を信じるかは相手への信頼で決める。
  */
+/** 休憩の NPC：あての話に答える → 自分から 1 回だけ札を出す → 準備完了 */
+function breakAi(v: M02View, ctx: AiCtx): M02Move {
+  const me = ctx.self;
+  const P = ctx.personality as AiCtx['personality'] & { scheming?: number; honesty?: number; initiative?: number; suspicion?: number };
+  const n = v.nextCands?.length ?? 3;
+  const intent = v.intent ?? 0;
+  const lieOf = (i: number) => (i + 1 + ctx.rng.int(0, n - 2)) % n;
+  const inb = v.inbox[0];
+  if (inb?.kind === 'ask') {
+    const r = ctx.relation(inb.from);
+    const friendly = ctx.allies.includes(inb.from) || r.like >= 35 || r.debt >= 40 || r.trust >= 55;
+    if (friendly && ctx.rng.chance(0.5 + ctx.personality.loyalty / 200)) return { t: 'answer', id: inb.id, card: intent, sincere: true };
+    if ((r.hostility >= 40 || r.threat >= 60 || (P.scheming ?? 40) >= 60) && ctx.rng.chance(0.3 + (100 - ctx.personality.morality) / 250)) return { t: 'answer', id: inb.id, card: lieOf(intent), sincere: false };
+    if (ctx.rng.chance(0.35 + (P.honesty ?? 50) / 250)) return { t: 'answer', id: inb.id, card: intent, sincere: true };
+    return { t: 'answer', id: inb.id, card: null };
+  }
+  if (inb?.kind === 'tell') {
+    if (catchLie(ctx, inb.from, inb.lie)) return { t: 'reply', id: inb.id, yes: false, caught: true };
+    const r = ctx.relation(inb.from);
+    return { t: 'reply', id: inb.id, yes: ctx.allies.includes(inb.from) || ctx.rng.chance(0.35 + (r.trust - 40) / 100 + (1 - (P.suspicion ?? 50) / 100) * 0.3) };
+  }
+  if (!v.acted && v.nextSetter) {
+    const others = v.players.filter((p) => p !== me);
+    if (v.nextSetter === me) {
+      // 次の出題者：親しい人に本当を、敵には嘘を伝えることがある
+      const friend = others.filter((o) => !v.words.some((x) => x.to === o || x.from === o)).sort((a, b) => ctx.relation(b).like - ctx.relation(a).like)[0];
+      if (friend) {
+        const r = ctx.relation(friend);
+        if ((ctx.allies.includes(friend) || r.like >= 40) && ctx.rng.chance(0.3 + ctx.personality.loyalty / 300)) return { t: 'tell', to: friend, card: intent, sincere: true };
+        const foe = others.find((o) => ctx.relation(o).hostility >= 50);
+        if (foe && (P.scheming ?? 40) >= 55 && ctx.rng.chance(0.3)) return { t: 'tell', to: foe, card: lieOf(intent), sincere: false };
+      }
+    } else if (ctx.rng.chance(0.25 + (P.initiative ?? 50) / 300)) return { t: 'ask', to: v.nextSetter };
+  }
+  return { t: 'ready' };
+}
+
 function m02Ai(v: M02View, ctx: AiCtx): M02Move {
   const me = ctx.self;
+  if (v.phase === 'break') return breakAi(v, ctx);
   if (v.phase === 'pick') {
-    const i = ctx.rng.int(0, v.cands.length - 1);
+    // 休憩で候補を言っていれば、それを本心とする（嘘を言った相手には違う候補になる）
+    const i = v.intent ?? ctx.rng.int(0, v.cands.length - 1);
     const tell: Record<string, number> = {};
     for (const o of v.players) {
-      if (o === me) continue;
+      if (o === me || v.words.some((x) => x.round === v.round && typeof x.card === 'number' && (x.from === o || x.to === o))) continue;
       const r = ctx.relation(o);
       const friendly = ctx.allies.includes(o) || r.like >= 35 || r.debt >= 40;
       if (friendly && ctx.rng.chance(0.45 + ctx.personality.loyalty / 200)) tell[o] = i;
@@ -213,7 +332,7 @@ export const M02: MatchEngine<M02State, M02Move, M02View> = {
     '問題は 3 種類です。「位置」＝示された旗があったマスを選ぶ。「旗」＝示されたマスにあった旗を 4 枚から選ぶ。「有無」＝4 枚のうち表示されていた 1 枚を選ぶ。',
     '旗には国名が添えられます。色だけでなく、模様と国名でも見分けられます。',
     '1 問正解で 10 点、5 問すべて正解するとさらに +10 点。未回答と時間切れは 0 点です。',
-    '各ラウンドの後に 15 秒の休憩があります。次の出題者は、休憩の間に自分の候補を先に見られます。',
+    '各ラウンドの後に 20 秒の休憩があります。次の出題者は、休憩の間に自分の候補を先に見られます。休憩では札で話せます。次の出題者に「どの札にする？」と聞け、次の出題者は「［候補］を選ぶつもり」と伝えられます（どちらも本当とは限りません）。',
     `ピースを ${BOOST_COST} 個支払うと、そのラウンドだけ表示時間が 2 秒延びます（この競技で ${BOOST_MAX} 回まで。同じラウンドに重ねては使えません）。`,
     '順位は合計点で決まります。同点は、正解した数、正解にかかった時間の合計が短い順で決めます。それでも同じなら共通決定戦です。',
   ],
@@ -253,6 +372,7 @@ export const M02: MatchEngine<M02State, M02Move, M02View> = {
     if (s.phase === 'done') return [];
     if (s.phase === 'pick') return [setterOf(s)];
     if (s.phase === 'quiz') return s.players.filter((p) => !s.current[p]);
+    if (s.phase === 'break') { const inb = s.players.filter((p) => inboxOf(s, p).length); if (inb.length) return inb; }
     return s.players.filter((p) => !s.ready[p]);
   },
   stage(s) {
@@ -277,7 +397,19 @@ export const M02: MatchEngine<M02State, M02Move, M02View> = {
       if (m.t === 'boost') return !s.boostOn[p] && s.boostUsed[p] < BOOST_MAX;
       return m.t === 'ready';
     }
-    if (s.phase === 'break') return m.t === 'ready' && !s.ready[p];
+    if (s.phase === 'break') {
+      const words = s.words ?? [];
+      const next = s.order[s.round + 1];
+      const mine = (id: number) => words.find((x) => x.id === id && x.to === p && x.reply === null && x.round === s.round + 1);
+      if (m.t === 'ready') return !s.ready[p];
+      if (m.t === 'answer') { const x = mine(m.id); return !!x && x.kind === 'ask' && (m.card === null || (Number.isInteger(m.card) && m.card >= 0 && m.card < s.cands[s.round + 1].length)); }
+      if (m.t === 'reply') { const x = mine(m.id); return !!x && x.kind === 'tell'; }
+      if (s.ready[p] || !next || (m.t !== 'ask' && m.t !== 'tell')) return false;
+      if (!s.players.includes(m.to) || m.to === p || (m.to === 'hero' && s.ready.hero)) return false;
+      if (words.some((x) => x.round === s.round + 1 && x.from === p && x.to === m.to && x.kind === m.t)) return false;
+      if (m.t === 'ask') return p !== next && m.to === next;
+      return p === next && Number.isInteger(m.card) && m.card >= 0 && m.card < s.cands[s.round + 1].length;
+    }
     return m.t === 'answers' && !s.current[p] && validAnswer(curSet(s), m.a);
   },
   defaultMove(s) {
@@ -287,9 +419,26 @@ export const M02: MatchEngine<M02State, M02Move, M02View> = {
   },
   submit(s, p, m) {
     if (!this.validate(s, p, m)) throw new Error(`m02: illegal move ${JSON.stringify(m)}`);
+    if (m.t === 'ask' || m.t === 'tell') {
+      const x: M02Word = { id: (s.nextId = (s.nextId ?? 1) + 1) - 1, round: s.round + 1, kind: m.t, from: p, to: m.to, reply: null };
+      if (m.t === 'tell') { x.card = m.card; x.will = { [p]: m.sincere ?? true }; if (m.sincere === false) x.lie = true; if (m.to === 'hero') x.reply = 'yes'; }
+      (s.words ??= []).push(x);
+      (s.acted ??= {})[p] = true;
+      return;
+    }
+    if (m.t === 'answer' || m.t === 'reply') {
+      const x = (s.words ?? []).find((y) => y.id === m.id)!;
+      if (m.t === 'answer') { x.reply = 'yes'; x.card = m.card; if (m.card !== null) { x.will = { [p]: m.sincere ?? true }; if (m.sincere === false) x.lie = true; } }
+      else { x.reply = m.yes ? 'yes' : 'no'; if (m.caught && x.lie && !m.yes) noteTj(s, { kind: 'caught', a: x.from, b: p }); }
+      startIfReady(s);
+      return;
+    }
     if (m.t === 'pick') {
       s.chosen[s.round] = m.i;
-      s.tips[s.round] = { ...(m.tell ?? {}) };
+      // 休憩で言った候補（聞いて答えてもらった・信じた物）が、そのまま「出題者から届いた情報」になる。選ぶ時に伝え直した人は上書き
+      const fromWords: Record<string, number> = {};
+      for (const o of s.players) { const w = saidTo(s, s.round, o); if (w && o !== p) fromWords[o] = w.card as number; }
+      s.tips[s.round] = { ...fromWords, ...(m.tell ?? {}) };
       s.phase = 'prep';
       s.ready = Object.fromEntries(s.players.map((x) => [x, false]));
       return;
@@ -301,12 +450,15 @@ export const M02: MatchEngine<M02State, M02Move, M02View> = {
     }
     if (m.t === 'ready') {
       s.ready[p] = true;
-      if (!s.players.every((x) => s.ready[x])) return;
-      if (s.phase === 'prep') s.phase = 'quiz';
-      else {
-        s.round += 1;
-        s.phase = 'pick';
+      if (s.phase === 'break') {
+        (s.acted ??= {})[p] = true;
+        // 準備完了の主人公あての、返事の無い話は流れる
+        if (p === 'hero') for (const x of inboxOf(s, p)) { x.reply = x.kind === 'ask' ? 'yes' : 'no'; if (x.kind === 'ask') x.card = null; }
+        startIfReady(s);
+        return;
       }
+      if (!s.players.every((x) => s.ready[x])) return;
+      s.phase = 'quiz';
       return;
     }
     s.current[p] = { picks: [...m.a.picks], ms: [...m.a.ms] };
@@ -354,9 +506,19 @@ export const M02: MatchEngine<M02State, M02Move, M02View> = {
       last,
       nextCands: nextSetter && me === nextSetter ? s.cands[s.round + 1] : null,
       nextSetter,
+      words: (s.words ?? []).filter((x) => x.from === p || x.to === p).map((x) => {
+        const c: M02Word = { ...x, will: x.will && me && x.will[me] !== undefined ? { [me]: x.will[me] } : undefined };
+        if (p === 'hero' && x.from !== 'hero' && x.kind === 'tell') delete c.lie;
+        if (p === 'hero' && x.kind === 'ask') delete c.lie;
+        return c;
+      }),
+      inbox: me ? inboxOf(s, me).map((x) => { const c = { ...x, will: undefined }; if (p === 'hero') delete c.lie; return c; }) : [],
+      acted: !!me && !!s.acted?.[me],
+      intent: me && me !== 'hero' ? intentOf(s, me) : undefined,
     };
   },
   ai: m02Ai,
+  settle(game: GameState, s: M02State) { settleTalkJudge(game, s); },
   done(s) {
     return s.phase === 'done';
   },

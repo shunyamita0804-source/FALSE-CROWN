@@ -230,8 +230,6 @@ export function obHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     await ask(npc, { kind: 'tell', to: npc, claim: field === 'status' ? { status: pick as Status } : { role: pick as Role } }, api);
   };
 
-  /** 施設を選ぶ */
-  const pickArea = async (title: string): Promise<Area | null> => choose<Area | null>(title, t('ob.pickArea'), [...AREAS.map((a) => ({ label: destName(a), value: a as Area | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
 
   /** NPC から主人公への話に答える */
   const answerOffers = async (npc: NpcId, api: HallTalkApi) => {
@@ -297,7 +295,7 @@ export function obHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const known = (q: CharId) => v.notes.filter((n) => n.about === q && n.field === 'status').length;
     const who = v.players.filter((q) => q !== 'hero' && q !== npc).sort((a, b) => known(b) - known(a));
     const r = await composeCard<'x'>({
-      title: t(`ob.card.${kind}`), who, name: nm, send: t(kind === 'askThink' ? 'tc.sendAsk' : kind === 'accuse' ? 'tc.sendTell' : 'tc.sendDeal'),
+      title: t(`ob.card.${kind}`), who, name: nm, manner: kind === 'isolate', send: t(kind === 'askThink' ? 'tc.sendAsk' : kind === 'accuse' ? 'tc.sendTell' : 'tc.sendDeal'),
       sentence: (x) => t(`ob.s.${kind}`, { name: x ? nm(x) : t('tc.someone') }),
       note: (x) => {
         if (!x) return null;
@@ -306,7 +304,18 @@ export function obHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         return `${t(`ob.cardNote.${kind}`, { name: nm(x) })} ${mine}`;
       },
     });
-    if (r?.who) await ask(npc, { kind, to: npc, about: r.who }, api);
+    if (r?.who) await ask(npc, { kind, to: npc, about: r.who, ...(r.manner && r.manner !== 'equal' ? { manner: r.manner } : {}) }, api);
+  };
+
+  /** 頼む・組む の札（口調の 3 択つき。一緒に回収は施設も選ぶ） */
+  const dealCard = async (npc: NpcId, kind: 'together' | 'askSupport' | 'askTreat' | 'rescueAsk', api: HallTalkApi) => {
+    const r = await composeCard<Area>({
+      title: t(`ob.cmd.${kind}`), name: nm, manner: true, send: t('tc.sendDeal'),
+      ...(kind === 'together' ? { where: AREAS.map((a) => ({ value: a, label: destName(a), cls: 'tc-zone' })), whereLabel: t('ob.pickArea') } : {}),
+      sentence: (_w, a) => t(`ob.ask.${kind}`, { dest: a ? destName(a) : t('tc.somewhere') }).replace(/^「|」$|^“|”$/g, ''),
+    });
+    if (!r) return;
+    await ask(npc, { kind, to: npc, ...(r.where ? { area: r.where } : {}), ...(r.manner && r.manner !== 'equal' ? { manner: r.manner } : {}) }, api);
   };
 
   const talk = (npc: NpcId): HallCommand[] => {
@@ -328,12 +337,12 @@ export function obHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       card('tell', 'tell_status', (api) => tell(npc, api, 'status')),
       card('tell', 'tell_role', (api) => tell(npc, api, 'role')),
       card('tell', 'accuse', (api) => aboutCard(npc, 'accuse', api)),
-      card('deal', 'together', async (api) => { const a = await pickArea(t('ob.cmd.together')); if (a) await ask(npc, { kind: 'together', to: npc, area: a }, api); }),
-      card('deal', 'askSupport', (api) => ask(npc, { kind: 'askSupport', to: npc }, api)),
+      card('deal', 'together', (api) => dealCard(npc, 'together', api)),
+      card('deal', 'askSupport', (api) => dealCard(npc, 'askSupport', api)),
       card('deal', 'offerSupport', (api) => ask(npc, { kind: 'offerSupport', to: npc }, api)),
-      card('deal', 'askTreat', (api) => ask(npc, { kind: 'askTreat', to: npc }, api)),
+      card('deal', 'askTreat', (api) => dealCard(npc, 'askTreat', api)),
       card('deal', 'isolate', (api) => aboutCard(npc, 'isolate', api)),
-      card('promise', 'rescueAsk', (api) => ask(npc, { kind: 'rescueAsk', to: npc }, api)),
+      card('promise', 'rescueAsk', (api) => dealCard(npc, 'rescueAsk', api)),
       card('promise', 'rescueOffer', (api) => ask(npc, { kind: 'rescueOffer', to: npc }, api)),
       card('promise', 'promises', () => openObInfo(() => view(), nm)),
     );

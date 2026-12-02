@@ -70,7 +70,8 @@ export function pickManner(ctx: AiCtx): Manner {
 }
 
 /** 会話の後始末（a＝話し手・頼んだ人、b＝聞いた人） */
-export interface TjEvent { kind: 'caught' | 'polite' | 'push'; a: CharId; b: CharId }
+/** caught＝嘘を見抜いた・公開で分かった、polite・push＝口調、kept・broke＝約束を守った・破った（a が守った人、b が相手） */
+export interface TjEvent { kind: 'caught' | 'polite' | 'push' | 'kept' | 'broke'; a: CharId; b: CharId }
 export interface TjHolder { tj?: TjEvent[]; tjDone?: number }
 
 export const noteTj = (s: TjHolder, e: TjEvent) => { (s.tj ??= []).push(e); };
@@ -93,6 +94,8 @@ export function settleTalkJudge(state: GameState, s: TjHolder): void {
     }
     if (e.kind === 'polite') adjustRel(state, e.a, e.b, J.manner.relPolite);
     if (e.kind === 'push') adjustRel(state, e.b, e.a, J.manner.relPush);
+    if (e.kind === 'kept') adjustRel(state, e.b, e.a, J.promise.relKept);
+    if (e.kind === 'broke') adjustRel(state, e.b, e.a, J.promise.relBroke);
   }
   s.tjDone = list.length;
 }

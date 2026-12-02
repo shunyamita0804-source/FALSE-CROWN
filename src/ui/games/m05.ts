@@ -4,16 +4,81 @@
  * 準備の段階：直前の結果と解答例、次のラウンドの組、担当から教わった内容（教わった時だけ）を見せる。
  */
 import { Sound } from '../../audio/audio';
-import { transfer } from '../../core/state';
-import type { CharId, NpcId } from '../../data/characters';
+import { rngOf, transfer } from '../../core/state';
+import { buildCtx } from '../../core/runner';
+import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { EXTRA_COST, EXTRA_MAX, SOLVE_MS, TEAM_BONUS, TIME_MAX, type M05Move, type M05Result, type M05View } from '../../matches/m05';
+import { EXTRA_COST, EXTRA_MAX, SOLVE_MS, TEAM_BONUS, TIME_MAX, activePact, type M05Move, type M05Result, type M05View } from '../../matches/m05';
 import { face } from '../art';
-import { button, confirmDialog, h, type Child } from '../dom';
+import { button, choose, confirmDialog, h, type Child } from '../dom';
+import { composeCard } from '../talkcard';
 import { ExprPad, exprEl } from '../exprpad';
 import type { MatchUi } from '../matchui';
 
 interface Local { pad?: ExprPad; pick?: number; tell?: boolean; timer?: ReturnType<typeof setInterval> }
+
+/** 準備の NPC の話を進める（主人公の組の人だけ。主人公が決めるまで NPC の手は止まっているので、画面がここで進める） */
+function npcTalk(v: M05View, ui: MatchUi): boolean {
+  const eng = ui.engine;
+  const st = ui.slot.state as { phase: string; round: number };
+  if (st.phase !== 'prep') return false;
+  const opened = (ui.local[`m05open:${st.round}`] ??= {}) as Record<string, boolean>;
+  let any = false;
+  for (let k = 0; k < 4; k++) {
+    let moved = false;
+    for (const p of v.teams[v.team] ?? []) {
+      if (p === 'hero') continue;
+      const view = eng.view(ui.slot.state, p) as M05View;
+      if (!view.inbox.length && opened[p]) continue;
+      if (!view.inbox.length) opened[p] = true;
+      const mv = eng.ai(view, buildCtx(ui.state, p, ui.slot.id, rngOf(ui.state))) as M05Move;
+      if ((mv.t !== 'ask' && mv.t !== 'pact' && mv.t !== 'reply') || !eng.validate(ui.slot.state, p, mv)) continue;
+      eng.submit(ui.slot.state, p, mv);
+      moved = true; any = true;
+    }
+    if (!moved) break;
+  }
+  return any;
+}
+
+/** 準備の会話（全競技共通の札 2 枚）：頼む「先に見たカードを教えて」、組む「組の全員で正解を狙おう」 */
+function prepTalk(v: M05View, ui: MatchUi): Child[] {
+  const me = v.self as CharId;
+  const mates = (v.teams[v.team] ?? []).filter((p) => p !== me);
+  if (!mates.length) return [];
+  const now = v.words.filter((x) => x.round === v.round);
+  const pact = activePact(v);
+  const lateHalf = v.round % 4 >= 3;
+  const talk = async (p: CharId) => {
+    const canAsk = p === v.setter && !v.told && !now.some((x) => x.from === me && x.kind === 'ask');
+    const canPact = !pact && !lateHalf && !now.some((x) => x.from === me && x.kind === 'pact') && !v.words.some((x) => x.kind === 'pact' && x.reply === null && x.half === (v.round < 4 ? 0 : 1));
+    const pick = await choose<'ask' | 'pact' | null>(t('p05.talk.title', { name: ui.name(p) }), t('m03.talk.text'), [
+      { label: `${t('tc.head.deal')}：${t('m05.card.ask')}`, value: 'ask', hint: t(p === v.setter ? 'm05.hint.ask' : 'm05.hint.askNot'), disabled: !canAsk },
+      { label: `${t('tc.head.deal')}：${t('m05.card.pact')}`, value: 'pact', hint: t(lateHalf ? 'm05.hint.pactLate' : 'm05.hint.pact'), disabled: !canPact },
+      { label: t('common.cancel'), value: null },
+    ], { cancel: null, pauses: false });
+    if (!pick) return;
+    const title = t(pick === 'ask' ? 'm05.card.ask' : 'm05.card.pact');
+    const r = await composeCard<string>({ title, name: ui.name, send: t(pick === 'ask' ? 'tc.sendAsk' : 'tc.sendDeal'), manner: true,
+      sentence: () => title, note: () => t(pick === 'ask' ? 'm05.hint.ask' : 'm05.hint.pact') });
+    if (r) ui.submit({ t: pick, to: p, ...(r.manner && r.manner !== 'equal' ? { manner: r.manner } : {}) } satisfies M05Move);
+  };
+  const lines: Child[] = now.filter((x) => x.reply !== null).map((x) => {
+    const what = t(x.kind === 'ask' ? 'm05.card.ask' : 'm05.card.pact');
+    if (x.from === me) return h('div', { class: 'p07-said' }, h('span', { class: 'dim' }, t('tc.q', { s: what })), face(x.to), h('span', null, t(x.reply === 'yes' ? (x.kind === 'ask' ? 'm05.line.askYes' : 'm05.line.pactYes') : 'p05.line.pactNo')));
+    return h('div', { class: 'p07-said' }, face(x.from), h('span', null, h('b', null, ui.name(x.from)), ' ', t('tc.q', { s: what }), h('span', { class: 'dim' }, ` ${t(x.reply === 'yes' ? 'p10.line.youYes' : 'p10.line.youNo')}`)));
+  });
+  const inbox = v.inbox.map((x) => h('div', { class: 'p07-in' }, face(x.from), h('span', { class: 'grow' }, h('b', null, ui.name(x.from)), ' ', t('tc.q', { s: t(x.kind === 'ask' ? 'm05.card.ask' : 'm05.card.pact') })),
+    button(t('p07.talk.accept'), () => ui.submit({ t: 'reply', id: x.id, yes: true } satisfies M05Move), { small: true, kind: 'primary' }),
+    button(t('p07.talk.decline'), () => ui.submit({ t: 'reply', id: x.id, yes: false } satisfies M05Move), { small: true })));
+  return [
+    inbox.length ? h('div', { class: 'p07-inbox' }, inbox) : null,
+    !v.ready[me] ? h('div', { class: 'row mq-talk', style: 'gap:8px;justify-content:center;flex-wrap:wrap;align-items:center' }, h('span', { class: 'small dim' }, t('p05.talk.lead')),
+      mates.map((p) => button([face(p), ui.name(p)], () => void talk(p), { small: true }))) : null,
+    lines.length ? h('div', { class: 'p07-saids' }, lines) : null,
+    pact ? h('div', { class: 'small gold' }, t('m05.pactNow', { name: ui.name(pact.from === me ? pact.to : pact.from) })) : null,
+  ];
+}
 
 function standings(v: M05View, ui: MatchUi, limit = 8): HTMLElement {
   const order = [...v.players].sort((a, b) => v.totals[b] - v.totals[a]);
@@ -24,11 +89,10 @@ function standings(v: M05View, ui: MatchUi, limit = 8): HTMLElement {
 
 const numCards = (cards: number[], extra: number | null) => h('div', { class: 'm05-nums' }, cards.map((c, i) => h('b', { class: `xp-card mini${extra !== null && i === cards.length - 1 ? ' extra' : ''}` }, String(c))));
 
-function teamRow(v: M05View, ui: MatchUi, talk: boolean): HTMLElement {
+function teamRow(v: M05View, ui: MatchUi): HTMLElement {
   const me = v.self as CharId;
   return h('div', { class: 'm05-team' }, (v.teams[v.team] ?? []).map((p) => {
-    const el = h(talk && p !== me ? 'button' : 'div', { class: `m05-mate${p === v.setter ? ' setter' : ''}${p === me ? ' me' : ''}`, type: 'button', title: ui.name(p) }, face(p), h('span', { class: 'nm' }, ui.name(p)), p === v.setter ? h('i', { class: 'tag' }, t('m05.setterTag')) : null);
-    if (talk && p !== me) el.addEventListener('click', () => ui.talk(p as NpcId));
+    const el = h('div', { class: `m05-mate${p === v.setter ? ' setter' : ''}${p === me ? ' me' : ''}`, type: 'button', title: ui.name(p) }, face(p), h('span', { class: 'nm' }, ui.name(p)), p === v.setter ? h('i', { class: 'tag' }, t('m05.setterTag')) : null);
     return el;
   }));
 }
@@ -81,10 +145,11 @@ export function renderM05(v: M05View, ui: MatchUi): { main: Child; side: Child }
       h('div', { class: 'small dim' }, t('m05.tellNote', { b: TEAM_BONUS })),
       button(t('m05.pickOk', { n: v.cands[pick] }), () => ui.submit({ t: 'set', pick, tell } satisfies M05Move), { kind: 'primary', autofocus: true }));
     ui.timeoutMove = () => ({ t: 'set', pick: L.pick ?? 0, tell: L.tell ?? true } satisfies M05Move);
-    return { main, side: [h('div', { class: 'box fin-hide' }, h('h4', null, t('m05.team')), teamRow(v, ui, false)), rank] };
+    return { main, side: [h('div', { class: 'box fin-hide' }, h('h4', null, t('m05.team')), teamRow(v, ui)), rank] };
   }
 
   if (v.phase === 'prep') {
+    if (!v.ready[me] && npcTalk(v, ui)) queueMicrotask(() => ui.rerender());
     const waiting = !!v.ready[me];
     const hero = ui.state.actors.hero;
     const extraBtn = v.hasExtra ? h('span', { class: 'gold small' }, t('m05.extraOn')) : button(t('m05.extra', { n: EXTRA_COST }), async () => {
@@ -104,8 +169,9 @@ export function renderM05(v: M05View, ui: MatchUi): { main: Child; side: Child }
       h('div', { class: 'm03-next' },
         h('div', { class: 'm01-big' }, t('m03.roundTitle', { n: v.round + 1, max: v.rounds })),
         v.nextRegroup ? h('div', { class: 'small gold' }, t('m05.regroup')) : null,
-        teamRow(v, ui, !waiting),
+        teamRow(v, ui),
         info,
+        prepTalk(v, ui),
         h('div', { class: 'row', style: 'gap:12px;align-items:center;justify-content:center' }, extraBtn,
           waiting ? h('span', { class: 'dim' }, t('m05.readyWait')) : button(t('m03.start'), () => ui.submit({ t: 'ready' } satisfies M05Move), { kind: 'primary', autofocus: true }))));
     return { main, side: [rank] };
@@ -135,7 +201,7 @@ export function renderM05(v: M05View, ui: MatchUi): { main: Child; side: Child }
     }, 500);
   }
   const side = [
-    h('div', { class: 'box fin-hide' }, h('h4', null, t('m05.team')), teamRow(v, ui, false), h('div', { class: 'small dim', style: 'margin-top:4px' }, t('m05.teamNote', { b: TEAM_BONUS }))),
+    h('div', { class: 'box fin-hide' }, h('h4', null, t('m05.team')), teamRow(v, ui), h('div', { class: 'small dim', style: 'margin-top:4px' }, t('m05.teamNote', { b: TEAM_BONUS }))),
     h('div', { class: 'box scroll grow' }, h('h4', null, t('m01.rank')), standings(v, ui, 8)),
   ];
   return { main: [h('div', { class: 'm05-play' }, L.pad.el)], side };
