@@ -9,7 +9,7 @@
  */
 import { G } from '../app/game';
 import { Sound, type BgmId } from '../audio/audio';
-import { voiceClip, type ExtraVoice } from '../audio/voice';
+import { lineClip, voiceClip, type ExtraVoice } from '../audio/voice';
 import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringSeats, type IntroLine, type Seat } from '../core/introduction';
 import { fameTag, introReactionPlan } from '../core/fame';
 import { NPC_BY_ID } from '../data/characters';
@@ -79,15 +79,15 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     for (const l of lines) { const rv = l.id === 'hero' ? undefined : INTRO.entries[l.id]?.reveal; if (rv) { const img = new Image(); img.src = portraitUrl(l.id, rv.from); } }
     // 1 人の紹介のあとに、知っている人・有名人への反応を挟む（その周にいる人だけ）
     // 反応した人に本人が返すこともある（返しは by が本人、about が反応した人）。同じ人ばかり反応しないよう、全員分をまとめて決める
-    type Beat = { kind: 'self'; line: IntroLine; n: number } | { kind: 'react'; by: CharId; about: CharId; text: string; expr?: string; voice?: string };
+    type Beat = { kind: 'self'; line: IntroLine; n: number } | { kind: 'react'; by: CharId; about: CharId; text: string; expr?: string; voice?: string; src?: string };
     const beats: Beat[] = [];
     const plan = introReactionPlan(lines.map((l) => l.id), ids, s.seed, s.hero.name);
     lines.forEach((line, n) => {
       beats.push({ kind: 'self', line, n });
       for (const r of plan.get(line.id) ?? []) {
         // 決まった掛け合いは、言う相手（to）の方を向き、録ってある声があれば鳴らす
-        beats.push({ kind: 'react', by: r.by, about: r.to ?? line.id, text: r.text, expr: r.expr, voice: r.voice });
-        if (r.reply) beats.push({ kind: 'react', by: line.id, about: r.by, text: r.reply.text, expr: r.reply.expr });
+        beats.push({ kind: 'react', by: r.by, about: r.to ?? line.id, text: r.text, expr: r.expr, voice: r.voice, src: r.src });
+        if (r.reply) beats.push({ kind: 'react', by: line.id, about: r.by, text: r.reply.text, expr: r.reply.expr, src: r.reply.src });
       }
     });
     const departing: { id: NpcId; at: number; dest: string | null; started: boolean }[] = [];
@@ -152,7 +152,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       tab.className = 'intro-tab on';
       card.className = 'intro-card talk';
       if (beat.kind === 'react') {
-        // 周りの反応：反応した人の絵と名前、ひと言（声なし）。話題の人の方を向く
+        // 周りの反応：反応した人の絵と名前、ひと言（録ってあれば台詞ごとの声）。話題の人の方を向く
         const a = s.actors[beat.by];
         a.bubble = { text: '！', until: s.simTime + 3_600_000 };
         a.pos.dir = dirTo(a.pos.x, a.pos.y, s.actors[beat.about].pos.x, s.actors[beat.about].pos.y);
@@ -160,7 +160,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
         profile.append(bust(beat.by, beat.expr ?? 'normal', 'intro-bust'));
         tab.append(h('div', { class: 'intro-name' }, h('b', null, beat.by === 'hero' ? s.hero.name : NPC_BY_ID[beat.by as NpcId].name)));
         card.classList.add('react');
-        const vc = beat.voice ? voiceClip(beat.by, beat.voice as ExtraVoice) : null;
+        const vc = beat.voice ? voiceClip(beat.by, beat.voice as ExtraVoice) : beat.by !== 'hero' ? lineClip(beat.by, beat.src ?? beat.text) : null;
         card.append(tab, h('div', { class: 'intro-body' }, h('p', { class: 'intro-text react' }, beat.text)), h('div', { class: 'intro-next' }, vc ? '♪' : '', ' ▼'));
         alignBust(); requestAnimationFrame(alignBust);
         if (vc) Sound.voice(vc.url, vc.gain, { duck: true });
