@@ -250,6 +250,8 @@ export const dealOn = (o: CgOffer): boolean => o.kind === 'request' && o.replies
 export const paidDealOf = (offers: CgOffer[], doer: CharId, round: number, except?: number): CgOffer | undefined =>
   offers.find((o) => o.id !== except && o.round === round && o.doer === doer && (o.pieces ?? 0) > 0 && o.replies[o.to[0]] === 'yes' && !o.void);
 
+/** 12 人用の定員を人数に合わせる（12 人ならそのまま。10 人なら 3→3・5→4・2→2・6→5・4→3） */
+export const capFor = (cap: number, n: number) => Math.max(1, Math.round((cap * n) / 12));
 const confOf = (s: CgState) => s.conf[Math.min(s.round, s.conf.length - 1)];
 
 function rowsOf(s: Pick<CgState, 'players' | 'totals' | 'priority'>): CgRow[] {
@@ -1207,7 +1209,8 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
       players: [...players],
       round: 0,
       phase: 'brief',
-      conf: CG_CONF.rounds.map((c) => ({ red: { ...c.red }, blue: { ...c.blue }, white: c.white })),
+      // 定員は 12 人用の数値。人数が違う日（DAY3 の 10 人など、2026-12-02 夕の日程の入れ替え）は人数に比例して丸める（最低 1）
+      conf: CG_CONF.rounds.map((c) => ({ red: { ...c.red, cap: capFor(c.red.cap, players.length) }, blue: { ...c.blue, cap: capFor(c.blue.cap, players.length) }, white: c.white })),
       pick: {},
       ready: {},
       acted: {},

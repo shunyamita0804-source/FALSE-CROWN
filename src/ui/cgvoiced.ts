@@ -13,7 +13,7 @@ import { Sound } from '../audio/audio';
 import { gateName } from '../core/day1proto';
 import { ALL_IDS } from '../data/characters';
 import { getLang, t } from '../i18n/i18n';
-import { CG_CONF, GATES, capOf, durText, ptsOf, type Gate, type RoundConf } from '../matches/cg';
+import { CG_CONF, GATES, capFor, capOf, durText, ptsOf, type Gate, type RoundConf } from '../matches/cg';
 import { face } from './art';
 import { button, h } from './dom';
 import { focus as vtFocus, type TutCtx, type VoicedGuide } from './voicetut';
@@ -232,7 +232,9 @@ export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
         // ⑤ ラウンドごとに定員と得点が変わる ⑥ 5 ラウンドの合計で順位、同点はアセンブルの優先順位
         id: 'rounds', title: t('vt.cg.tRounds'),
         build: () => {
-          const rows = CG_CONF.rounds as RoundConf[];
+          // 表はその日の人数に合わせた定員（matches/cg.ts の capFor。DAY3 の 10 人など）
+          const n = G.state ? Object.values(G.state.actors).filter((a) => a.alive).length : 12;
+          const rows = (CG_CONF.rounds as RoundConf[]).map((r) => ({ red: { ...r.red, cap: capFor(r.red.cap, n) }, blue: { ...r.blue, cap: capFor(r.blue.cap, n) }, white: r.white }));
           const table = h('table', { class: 'cgv-table', 'data-f': 'table' },
             h('tr', null, h('th', null, ''), rows.map((_, i) => h('th', null, t('vt.cg.roundN', { n: i + 1 })))),
             GATES.map((g) => h('tr', { class: `g-${g}` }, h('th', null, t('vt.cg.gateName', { gate: gateName(g) })),

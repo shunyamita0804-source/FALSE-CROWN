@@ -32,7 +32,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const obState = (page) => page.evaluate(() => { const s = window.__fcSlot?.state; return s && s.role ? { round: s.round, phase: s.phase, role: s.role.hero, reg: s.reg.hero, ready: s.ready.hero, logs: s.log.length } : null; });
 
   // ================= A. 練習卓 =================
-  {
+  if (!process.env.ONLY_B) {
     const { page, touch, tapIf, shot, ctx } = await open();
     await tapIf(/練習卓（会場なし・記録なし）/); await page.waitForTimeout(1500);
     // DAY2 行の練習卓（同じ文字の別ボタンがあれば、ob の行のもの）
@@ -105,7 +105,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   // ================= B. 大会の DAY2（感染者で） =================
   {
     const { page, tapIf, touch, shot, ctx } = await open();
-    await tapIf(/^感染者で$/);
+    // 2026-12-02 夕から DAY1 のメイン候補（開発者メニュー【DAY1】の「クラウン・アウトブレイク」。役職は乱数）
+    await page.getByRole('button', { name: 'クラウン・アウトブレイク', exact: true }).tap();
     for (let i = 0; i < 80 && !(await obState(page)) && !(await page.getByRole('button', { name: /ルールを確認した/ }).count()); i++) { await page.waitForTimeout(500); if (await page.locator('.obv-pick').count()) { await touch(page.locator('.obv-pick .ob-fac').first()); await page.waitForTimeout(2200); } await tapIf(/^(次へ|練習へ|本番へ|OK|閉じる|決定)$/); }
     await shot('day2_rules');
     await tapIf(/ルールを確認した/);
