@@ -167,7 +167,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   // ================= 後半：クラウン・ゲート =================
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-  await page.getByRole('button', { name: /DAY1 クラウン・ゲートのルール説明から/ }).tap(); await page.waitForTimeout(2500);
+  await page.getByRole('button', { name: /^クラウン・ゲート$/ }).tap(); await page.waitForTimeout(2500);
   for (let i = 0; i < 10 && !(await page.locator('.vt').count()); i++) { await tapIf(/^(次へ|OK|閉じる)$/); await page.waitForTimeout(400); }
   // 説明は音声付きの作り（8 ページ。ページごとの確かめは scripts/check-cg-device.cjs）。ここでは練習まで進めて本番へ
   for (let i = 0; i < 20 && !(await page.locator('.cgv-confirm').count()); i++) { await tapIf(/^次へ$/); await page.waitForTimeout(400); }
@@ -223,18 +223,18 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         await page.evaluate((id) => { void window.__fc.G.ui.talkTo(id, { match: window.__fcSlot }); }, near[0]); await page.waitForTimeout(700); await pump();
         const c = await page.locator('.talk-menu button').allInnerTexts().catch(() => []);
         await layout('cg_talk');
-        // 全競技共通の会話の札（v0.79）：4 つの見出し。札は見出しを押すと並ぶ
-        check('会話の見出し：聞く・伝える・頼む・組む・約束・会話を終える', ['聞く', '伝える', '頼む・組む', '約束', '会話を終える'].every((x) => c.some((y) => y.includes(x))), c.join('/'));
-        const card = async (head, label) => { await page.locator('.talk-menu button', { hasText: head }).first().tap().catch(() => {}); await page.waitForTimeout(400); const b = page.locator('.dialog button', { hasText: label }); if (!(await b.count())) return false; await b.first().tap(); await page.waitForTimeout(500); return true; };
+        // 2026-12-02 前の形に戻した：見出しなしで「行き先を聞く／協力を提案する／会議室で作戦を立てよう」が直に並ぶ
+        check('会話：行き先を聞く・協力を提案する・会議室・会話を終えるだけ（見出し・札なし）', ['行き先を聞く', '協力を提案する', '会議室で作戦を立てよう', '会話を終える'].every((x) => c.some((y) => y.includes(x))) && !c.some((y) => /^(聞く|伝える|頼む・組む|約束)$/.test(y.trim())), c.join('/'));
+        const card = async (_head, label) => { const b = page.locator('.talk-menu button', { hasText: label }); if (!(await b.count())) return false; await b.first().tap(); await page.waitForTimeout(500); return true; };
         const n0 = await page.evaluate(() => window.__fcSlot.state.offers.length);
-        await card('聞く', 'あなたはどこへ行く？'); await page.waitForTimeout(400);
+        await card('', '行き先を聞く'); await page.waitForTimeout(400);
         await shot('cg_ask_reply');
         const n1 = await page.evaluate(() => window.__fcSlot.state.offers.length);
         const ask = await page.evaluate(() => { const o = window.__fcSlot.state.offers.at(-1); return o && { kind: o.kind, answer: o.answer }; });
         check('行き先を聞くと、その場で返事（言う・ぼかす・言わない）', n1 > n0 && ask?.kind === 'ask' && ask.answer !== undefined, JSON.stringify(ask));
         await pump();
         // 提案（顔と門のボタン）：自分は白、相手は青、もう 1 人を加えて赤
-        if (await card('頼む・組む', '私は［どこ］、あなたは［どこ］')) {
+        if (await card('', '協力を提案する')) {
           await page.waitForTimeout(200);
           await layout('cg_propose_editor');
           const add = page.getByRole('button', { name: '人を加える' });
@@ -249,14 +249,6 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
           await tapIf(/^提案する$/); await page.waitForTimeout(1200);
           const pr = await page.evaluate(() => { const o = window.__fcSlot.state.offers.filter((x) => x.kind === 'propose' && x.from === 'hero').at(-1); return o && { to: o.to, terms: o.terms, replies: o.replies }; });
           check('協力の提案（複数人・各人の門）が届き、一人ずつ返事が出る', pr && Object.keys(pr.terms).length >= 2 && Object.keys(pr.replies).length >= 1, JSON.stringify(pr));
-          await pump();
-        }
-        // 「別の門を勧める」は「［どこ］へ行ってほしい」（頼む）にまとめた（設計メモ 3.1）
-        if (await card('頼む・組む', '［どこ］へ行ってほしい')) {
-          await page.locator('.req-gates .g-white').tap().catch(() => {}); await page.waitForTimeout(250);
-          await tapIf(/無料で頼む/); await page.waitForTimeout(700);
-          const sg = await page.evaluate(() => window.__fcSlot.state.offers.some((x) => x.kind === 'request' && x.from === 'hero'));
-          check('「［どこ］へ行ってほしい」が届く（従うとは限らない）', sg);
           await pump();
         }
         await closeTalk();
