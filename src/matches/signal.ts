@@ -251,7 +251,7 @@ export const SIGNAL: MatchEngine<CsState, CsMove, CsView> = {
   maxPlayers: 12,
   get summary() { return t('eng.cs.summary'); },
   get rules() {
-    return t('eng.cs.rules', { pick: PICK, a: CONF.answerPoints, table: CONF.setterPoints.slice(0, 10).map((x, i) => `${i}:${x}`).join(' ') }).split('\n');
+    return t('eng.cs.rules', { pick: PICK, a: CONF.answerPoints, table: CONF.setterPoints.slice(0, 11).map((x, i) => `${i}:${x}`).join(' ') }).split('\n');
   },
   init(players, rg: Rng) {
     const lang: Lang = getLang() === 'en' ? 'en' : 'ja';
