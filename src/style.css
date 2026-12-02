@@ -2139,6 +2139,7 @@ body.touch .rl-seg { min-height: 76px; }
 .asm-mychip { display: flex; align-items: center; gap: 14px; font-size: 1.25em; }
 .asm-mine { display: flex; flex-direction: column; gap: 10px; align-items: stretch; width: 100%; }
 .asm-myrank { display: flex; align-items: baseline; justify-content: center; gap: 10px; padding: 8px; border-radius: 12px; background: rgba(216,178,90,0.16); border: 2px solid var(--gold); }
+.asm-myrank > .ic { width: 44px; height: 44px; align-self: center; }
 .asm-myrank b { font-size: 2.6em; color: var(--gold2); font-variant-numeric: tabular-nums; }
 .asm-gap { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid #3a4468; background: rgba(10,14,28,0.7); }
 .asm-gap .face { width: 52px; height: 52px; }
@@ -3486,9 +3487,10 @@ html[data-ui-assets~="v11/match/stat_box"] :is(.asm-specbox, .m01-chip, .asm-tim
 html[data-ui-assets~="v11/match/stat_box_gold"] :is(.asm-specbox.gold, .m01-chip.total) { border-image-source: var(--asset-v11-match-stat-box-gold); background: none; }
 html[data-ui-assets~="v11/match/stat_box"] :is(.asm-specbox, .m01-chip) small { margin-bottom: 4px; }
 /* B 「あなた N 位」の大札、「一つ上まで あと N 点」、説明の札 */
-html[data-ui-assets~="v11/match/rank_plaque_me"] .asm-myrank { background: none; border: 0 solid transparent; border-width: 14px 30px 14px 60px; border-image: var(--asset-v11-match-rank-plaque-me) 48 96 fill / 24px 48px stretch; border-radius: 0; padding: 2px 6px; }
-html[data-ui-assets~="v11/match/gap_plaque"] .asm-gap { background: none; border: 0 solid transparent; border-width: 10px 24px 10px 80px; border-image: var(--asset-v11-match-gap-plaque) 40 80 fill / 20px 40px stretch; border-radius: 0; padding: 0 4px; position: relative; min-height: 44px; }
-html[data-ui-assets~="v11/match/gap_plaque"] .asm-gap > .face { position: absolute; left: -71px; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; }
+/* 自分の順位：仮の王冠が描かれた rank_plaque_me はやめ、無地の note_plaque ＋正式の順位アイコン（icons/rank.png）にする（2026-12-02 本人の指摘） */
+html[data-ui-assets~="v11/match/note_plaque"] .asm-myrank { background: none; border: 0 solid transparent; border-width: 14px 24px; border-image: var(--asset-v11-match-note-plaque) 48 fill / 24px stretch; border-radius: 0; padding: 2px 6px; }
+/* 一つ上との点差：gap_plaque の丸枠が横に伸びて顔とずれるので、無地の note_plaque に顔を並べる（2026-12-02 本人の指摘） */
+html[data-ui-assets~="v11/match/note_plaque"] .asm-gap { background: none; border: 0 solid transparent; border-width: 12px 20px; border-image: var(--asset-v11-match-note-plaque) 48 fill / 24px stretch; border-radius: 0; padding: 14px 4px 10px; }
 html[data-ui-assets~="v11/match/note_plaque"] .asm-gap.top { border-width: 14px 18px; border-image: var(--asset-v11-match-note-plaque) 48 fill / 24px stretch; }
 html[data-ui-assets~="v11/match/note_plaque"] .asm-prio { background: none; border: 0 solid transparent; border-width: 14px 18px; border-image: var(--asset-v11-match-note-plaque) 48 fill / 24px stretch; border-radius: 0; padding: 0 6px; }
 /* C 右の順位表の板（上の枠に見出し）と行（通常・自分・脱落圏） */
@@ -4158,3 +4160,12 @@ html[data-ui-assets~="v11/cb/cb_node"] .cb-node.mine { box-shadow: 0 0 0 3px var
 html[data-ui-assets~="v11/cb/cb_icon_parcel"] .cb-legend { display: none; }
 html[data-ui-assets~="v11/d3/ci_hint"] .ci-hint { color: #1a1408; font-weight: 700; }
 html[data-ui-assets~="v11/d3/cs_hint"] .cs-card { display: inline-flex; align-items: center; justify-content: center; min-width: 120px; }
+
+/* 開会式後の支給品の受け取り（2026-12-02）：ピースと鍵を一つずつ大きく出す */
+.ho-items { display: flex; gap: 22px; justify-content: center; min-height: 210px; align-items: center; }
+.ho-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 26px; min-width: 170px; border-radius: 14px; border: 2px solid var(--gold2); background: rgba(10,14,28,0.88); box-shadow: 0 0 28px rgba(230,190,90,0.45); animation: rs-pop 0.7s cubic-bezier(.2,1.4,.4,1) both; }
+.ho-item > .ic { width: 72px; height: 72px; }
+.ho-item b { font-size: 1.3em; color: var(--gold2); } .ho-item .cer-piece b { font-size: 2.2em; }
+.ho-item span { color: var(--ivory-dim); font-size: 0.92em; }
+.ho-got { font-style: normal; margin-top: 4px; padding: 2px 12px; border-radius: 99px; background: rgba(90,168,106,0.25); border: 1px solid #5aa86a; color: #bfe8c8; font-size: 0.85em; animation: rs-pop 0.5s 0.35s cubic-bezier(.2,1.4,.4,1) both; }
+@media (prefers-reduced-motion: reduce) { .ho-item, .ho-got { animation: none; } }
