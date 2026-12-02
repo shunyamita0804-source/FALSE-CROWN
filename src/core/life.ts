@@ -63,7 +63,8 @@ export type ItemId = 'beer' | 'wine' | 'whisky' | 'snacks' | 'cake' | 'pudding' 
 export type Taste = 'love' | 'like' | 'normal' | 'dislike';
 type Line = { s: string; t: string; e?: string };
 interface ItemDef { id: ItemId; name: string; alcohol?: boolean; perish?: boolean }
-interface NightStory { id: string; min: number; pre: Line[]; q: string; options: { label: string; friend?: number; respect?: number; lines: Line[] }[]; post: Line[]; romance?: Line[] }
+/** door：pre のうち、扉の前で交わす行の数（部屋へ入る前。初めての訪問の「扉が開いて…」「入って」まで） */
+interface NightStory { id: string; min: number; door?: number; pre: Line[]; q: string; options: { label: string; friend?: number; respect?: number; lines: Line[] }[]; post: Line[]; romance?: Line[] }
 interface Person {
   love: ItemId[]; like: ItemId[]; dislike: ItemId[];
   gift: Record<Taste, [string, string]>;

@@ -160,6 +160,10 @@ export async function nightKnock(owner: NpcId, room: string): Promise<void> {
     return;
   }
   const n = nightLines(owner);
+  // 扉の前のやり取り（「扉が開いて…」「入って」まで）は、廊下にいるうちに見せる。部屋へ入るのはその後
+  // （前は先に部屋へ入ってから「扉が少しだけ開いて」と出ていた。2026-12-02 本人の指摘）
+  const door = v.story ? Math.min(v.story.door ?? 0, v.story.pre.length) : 0;
+  if (v.story && door) await G.ui.playStory(toStory(v.story.pre.slice(0, door)));
   // 部屋へ入る（扉の前から、相手の部屋の中へ）
   await fade(true, 260, '');
   placeIn(s, 'hero', room);
@@ -183,7 +187,8 @@ export async function nightKnock(owner: NpcId, room: string): Promise<void> {
   } else if (fav) lines.push(say1(owner, n.fav));
   let pick: { friend?: number; respect?: number } | undefined;
   if (v.story) {
-    await G.ui.playStory([...lines, ...toStory(v.story.pre)]);
+    const rest = [...lines, ...toStory(v.story.pre.slice(door))];
+    if (rest.length) await G.ui.playStory(rest);
     const opt = await choose(t('life.nightTitle', { name: shortName(s, owner) }), fillLine(v.story.q), v.story.options.map((o, i) => ({ label: fillLine(o.label), value: i, kind: 'secondary' as const })), {});
     const o = v.story.options[opt];
     pick = { friend: o.friend, respect: o.respect };
