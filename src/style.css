@@ -3665,3 +3665,40 @@ body.talking .strat-room { visibility: hidden; }
 .m03-talk .p07-in .grow { flex: 1 1 90px; }
 .m03-talk .p07-said { font-size: 0.86em; }
 .m03-hold:has(.m03-talk .p07-said) .small.dim { display: none; }
+
+/* ==== UI 第8便（2026-12-02）：冷蔵庫の窓（public/assets/ui/v11/life/、src/ui/fridge.ts、検収 docs/assets/ui_life/）====
+   札は 112×132（中の金の線は高さの 69% にあるので、名前はその下）。画面は --ui-scale で縮むので、高さは vh でなく px で決める。
+   品の名前・数・好物の人の名前はゲームの文字。 */
+.fridge-dlg { position: relative; width: 720px; max-height: 680px; box-sizing: border-box; display: flex; flex-direction: column;
+  padding: 12px 22px 10px; background: #0e1428; border: 2px solid var(--gold); border-radius: 12px; }
+html[data-ui-assets~="v11/life/fridge_panel"] .fridge-dlg { background: none; border: 22px solid transparent; border-radius: 0; padding: 0 8px 2px;
+  border-image: var(--asset-v11-life-fridge-panel) 48 fill / 22px stretch; }
+.fr-top { display: flex; align-items: center; }
+.fr-title { flex: 1; justify-content: center; border-bottom: 0; padding: 0 0 2px 70px; font-size: 1.2em; }
+.fr-cancel { flex: 0 0 auto; }
+.fr-head { display: flex; align-items: center; gap: 8px; font-size: 0.86em; color: var(--ivory); flex-wrap: wrap; }
+.fr-takes { display: inline-flex; gap: 3px; }
+.fr-take { width: 22px; height: 22px; }
+.fr-bag { font-size: 0.9em; color: var(--ivory-dim); margin-left: 6px; }
+.fr-loves { display: flex; align-items: center; gap: 4px; font-size: 0.74em; color: var(--gold2); margin-top: 2px; }
+.fr-love-ic { width: 18px; height: 18px; }
+.fr-shelves { display: flex; flex-direction: column; margin-top: 6px; overflow-y: auto; min-height: 0; }
+.fr-row { display: flex; gap: 18px; justify-content: center; padding: 6px 6px 0; }
+.fr-shelf { height: 18px; margin: 0 0 2px; }
+html[data-ui-assets~="v11/life/fridge_shelf"] .fr-shelf { border: 0 solid transparent; border-width: 0 12px; border-image: var(--asset-v11-life-fridge-shelf) 0 24 fill / 0 12px stretch; }
+.fr-slot { position: relative; width: 112px; height: 132px; flex: 0 0 auto; padding: 0; box-sizing: border-box; display: block;
+  background: #18203c; border: 1px solid var(--gold); border-radius: 8px; color: var(--ivory); cursor: pointer; font: inherit; }
+html[data-ui-assets~="v11/life/item_slot_normal"] .fr-slot { background: var(--asset-v11-life-item-slot-normal) center / 100% 100% no-repeat; border: 0; border-radius: 0; }
+html[data-ui-assets~="v11/life/item_slot_selected"] .fr-slot:not([disabled]):active, html[data-ui-assets~="v11/life/item_slot_selected"] .fr-slot:focus-visible { background-image: var(--asset-v11-life-item-slot-selected); }
+html[data-ui-assets~="v11/life/item_slot_disabled"] .fr-slot[disabled] { background-image: var(--asset-v11-life-item-slot-disabled); }
+@media (hover: hover) { html[data-ui-assets~="v11/life/item_slot_selected"] .fr-slot:not([disabled]):hover { background-image: var(--asset-v11-life-item-slot-selected); } }
+.fr-slot[disabled] { cursor: default; }
+.fr-slot[disabled] .fr-item { filter: grayscale(0.7) brightness(0.7); }
+.fr-item { position: absolute; left: 50%; top: 10px; width: 74px; height: 74px; transform: translateX(-50%); pointer-events: none; }
+.fr-name { position: absolute; left: 8px; right: 8px; top: 96px; bottom: 9px; display: flex; align-items: center; justify-content: center;
+  font-size: 0.7em; line-height: 1.15; text-align: center; overflow: hidden; }
+.fr-count { position: absolute; top: -6px; right: -6px; width: 30px; height: 30px; display: grid; place-items: center; font-size: 0.76em; font-weight: 700; color: #fff;
+  background: #b8293d; border: 1px solid var(--gold); border-radius: 50%; box-sizing: border-box; }
+html[data-ui-assets~="v11/life/count_badge"] .fr-count { background: var(--asset-v11-life-count-badge) center / 100% 100% no-repeat; border: 0; }
+.fr-taste { position: absolute; top: 5px; left: 5px; width: 24px; height: 24px; }
+.btn.has-ic .item-ic { width: 40px; height: 40px; margin: -6px 0; }

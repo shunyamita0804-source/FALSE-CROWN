@@ -35,6 +35,15 @@ export interface FurnitureProp {
   pulse?: boolean;
   /** 食事の時間で替える絵（リビングの食卓・配膳台。個人用 2、2026-12-01）。無い時間は img。時間の決め方は mealArt */
   meal?: Partial<Record<MealArt, string>>;
+  /** リビングの冷蔵庫（建物② 1202_1）：開けている間は open、その日の品が無くなったら empty、ふだんは img。決め方は fridgeImage */
+  fridge?: { open: string; empty: string };
+}
+/** 冷蔵庫の窓を開いている間 true（app/life.ts の openFridge が立てる。FieldScene が見て扉を開いた絵にする） */
+export const fridgeView = { open: false, empty: false };
+/** 冷蔵庫の絵：開いている → open、品切れ → empty、ほか → img */
+export function fridgeImage(p: Pick<FurnitureProp, 'img' | 'fridge'>, v: { open: boolean; empty: boolean }): string {
+  if (!p.fridge) return p.img;
+  return v.open ? p.fridge.open : v.empty ? p.fridge.empty : p.img;
 }
 /** 食事の絵の版：朝食・夕食の時間の料理、食べ終わった後の 1 時間の皿 */
 export type MealArt = 'breakfast' | 'dinner' | 'used';

@@ -1720,6 +1720,19 @@
      }
     },
     {
+     "id": "living_fridge",
+     "x": 1905,
+     "y": 70,
+     "w": 228,
+     "h": 300,
+     "img": "props/living/fridge_closed",
+     "depth": 1.05,
+     "fridge": {
+      "open": "props/living/fridge_open",
+      "empty": "props/living/fridge_empty"
+     }
+    },
+    {
      "id": "drink_counter",
      "x": 1130,
      "y": 235,

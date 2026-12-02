@@ -37,7 +37,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   // 冷蔵庫：ビールをここで飲む → ヴィクターのひと言
   await fridge(); await W(600);
   const t1 = await body();
-  check('冷蔵庫の一覧（あと 2 つ取れる・品と数）', /あと 2 つ取れる/.test(t1) && /缶ビール　×2/.test(t1), t1.slice(0, 120));
+  check('冷蔵庫の一覧（あと 2 つ取れる・品と数）', /あと 2 つ取れる/.test(t1) && (/缶ビール　×2/.test(t1) || /缶ビール2/.test(t1)), t1.slice(0, 120));
   await shot('life_01_fridge_list');
   await page.getByRole('button', { name: /缶ビール/ }).first().tap(); await W(400);
   await shot('life_02_fridge_how');
@@ -50,7 +50,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   // 2 つ目：おつまみを持っていく。一覧に「ヴィクターの好物」
   await fridge(); await W(600);
   const t3 = await body();
-  check('一覧に好物の印（分かった人だけ）', /ヴィクターの好物/.test(t3));
+  check('一覧に好物の印（分かった人だけ）', /ヴィクターの好物/.test(t3) || /缶ビール（ヴィクター）/.test(t3));  // UI 第8便の窓は「缶ビール（ヴィクター）」の行
   await page.getByRole('button', { name: /おつまみ/ }).first().tap(); await W(300);
   await page.getByRole('button', { name: '持っていく', exact: true }).tap(); await W(600);
   const bag = await page.evaluate(() => window.__fc.G.state.life.bag.map((b) => b.id));

@@ -14,6 +14,8 @@ import { t } from '../i18n/i18n';
 import { lineText } from '../i18n/data';
 import { Sound } from '../audio/audio';
 import { choose, fade, toast } from '../ui/dom';
+import { fridgeWindow, hasFridgeArt, itemIcon } from '../ui/fridge';
+import { fridgeView } from '../world/furniture';
 import { NPC_BY_ID, fillNames, type NpcId } from '../data/characters';
 import { shortName } from '../core/state';
 import { notify } from '../core/bonds';
@@ -49,20 +51,39 @@ export async function openFridge(): Promise<void> {
   const list = ITEMS.filter((i) => (f.stock[i.id] ?? 0) > 0);
   if (!list.length) { await G.ui.showInspect(t('life.fridgeEmpty')); return; }
   Sound.se('doorOpen', { volume: 0.4 });
-  const pick = await choose<ItemId | null>(t('life.fridgeTitle'), head, [
-    ...list.map((i) => {
-      const lovers = knownLovers(s, i.id).map((n) => shortName(s, n));
-      return { label: `${i.name}　×${f.stock[i.id]}`, value: i.id as ItemId | null, disabled: left <= 0, hint: lovers.length ? t('life.loversHint', { names: lovers.join(t('eng.listSep')) }) : undefined };
-    }),
-    { label: t('common.cancel'), value: null },
-  ], { cancel: null });
-  if (!pick) return;
-  const how = await choose<'eat' | 'keep' | null>(itemName(pick), t('life.howText'), [
-    { label: t('life.eat'), value: 'eat', kind: 'primary' },
-    { label: t('life.keep'), value: 'keep', disabled: l.bag.length >= LIFE.bagMax, hint: l.bag.length >= LIFE.bagMax ? t('life.bagFull', { n: LIFE.bagMax }) : undefined },
-    { label: t('common.cancel'), value: null },
-  ], { cancel: null });
-  if (!how) return;
+  // 窓を開いている間は、リビングの冷蔵庫の扉を開いた絵にする（FieldScene が fridgeView を見る）
+  fridgeView.open = true;
+  let pick: ItemId | null;
+  let how: 'eat' | 'keep' | null = null;
+  try {
+    if (hasFridgeArt()) {
+      // UI 第8便：扉を開けて棚を見る窓（品の絵・数・大好きな人の印）
+      pick = await fridgeWindow({
+        title: t('life.fridgeTitle'), head: t('life.fridgeHead', { n: Math.max(0, left), max: LIFE.fridgePerDay }),
+        bag: l.bag.length ? t('life.bagNow', { items: l.bag.map((b) => itemName(b.id)).join('、') }) : '',
+        left: Math.max(0, left), max: LIFE.fridgePerDay,
+        slots: list.map((i) => ({ id: i.id, name: itemName(i.id), count: f.stock[i.id] ?? 0, lovers: knownLovers(s, i.id).map((n) => shortName(s, n)) })),
+      }) as ItemId | null;
+    } else {
+      pick = await choose<ItemId | null>(t('life.fridgeTitle'), head, [
+        ...list.map((i) => {
+          const lovers = knownLovers(s, i.id).map((n) => shortName(s, n));
+          return { label: `${i.name}　×${f.stock[i.id]}`, value: i.id as ItemId | null, disabled: left <= 0, hint: lovers.length ? t('life.loversHint', { names: lovers.join(t('eng.listSep')) }) : undefined };
+        }),
+        { label: t('common.cancel'), value: null },
+      ], { cancel: null });
+    }
+    if (pick) {
+      how = await choose<'eat' | 'keep' | null>(itemName(pick), t('life.howText'), [
+        { label: t('life.eat'), value: 'eat', kind: 'primary' },
+        { label: t('life.keep'), value: 'keep', disabled: l.bag.length >= LIFE.bagMax, hint: l.bag.length >= LIFE.bagMax ? t('life.bagFull', { n: LIFE.bagMax }) : undefined },
+        { label: t('common.cancel'), value: null },
+      ], { cancel: null });
+    }
+  } finally {
+    fridgeView.open = false;
+  }
+  if (!pick || !how) return;
   const r = takeFromFridge(s, pick, how === 'keep');
   if (r !== 'ok') { toast(t(`life.take.${r}`, { n: LIFE.bagMax }), 'info', 2600); return; }
   Sound.se('confirm');
@@ -87,7 +108,7 @@ export async function giftMenu(npc: NpcId): Promise<{ text: string; expr: string
   const l = lifeOf(s);
   if (!l.bag.length) return null;
   const pick = await choose<ItemId | null>(t('life.giftTitle'), t('life.giftText', { name: shortName(s, npc) }), [
-    ...l.bag.map((b) => ({ label: itemName(b.id), value: b.id as ItemId | null })),
+    ...l.bag.map((b) => ({ label: itemName(b.id), value: b.id as ItemId | null, icon: itemIcon(b.id) ?? undefined })),
     { label: t('common.cancel'), value: null },
   ], { cancel: null, pauses: false });
   if (!pick) return null;

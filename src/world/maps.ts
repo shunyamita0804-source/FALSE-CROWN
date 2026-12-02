@@ -503,7 +503,7 @@ const ROOMS_SRC: RoomSrc[] = [
       {image: 'props/living/clock', x: 1366, y: 74, w: 126, h: 110, depth: 1},
       {image: 'props/living/painting_east', x: 1590, y: 72, w: 187, h: 126, depth: 1},
       {image: 'props/living/painting_far_east', x: 3696, y: 95, w: 223, h: 122, depth: 1},
-      {image: 'props/living/bookshelf_west_with_books', x: 1875, y: 30, w: 300, h: 340, depth: 1},
+      // 西の本棚（bookshelf_west_with_books, 1875,30）は外して、同じくぼみに冷蔵庫を置いた（建物② 1202_1、furniture.json の living_fridge）
       {image: 'props/living/bookshelf_east_with_books', x: 3240, y: 30, w: 420, h: 340, depth: 1},
       {image: 'props/living/wall_lamp_top_on', x: 88, y: 130, w: 32, h: 82, depth: 1},
       {image: 'props/living/wall_lamp_top_glow', x: 24, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
@@ -554,10 +554,10 @@ const ROOMS_SRC: RoomSrc[] = [
       // 配膳台（左）と飲料台の冷蔵庫（中）。返却台（右）は配膳台と同じ食事の入口（2026-11-30 冷蔵庫を足して分けた）
       {id:'dining_buffet',x:13,y:6,text:'配膳台には温かい料理が並ぶ。好きな時間に食べられるようだ。奥は厨房で、台の向こうへは入れない。',event:'dining_meal',area:[9,4,17,5]},
       {id:'dining_return',x:25,y:6,text:'返却台。食べ終えた食器はここへ戻す。',event:'dining_meal',area:[24,4,27,5]},
-      // 冷蔵庫（飲料台の奥）。品は無料で 1 日 2 つまで（本人の決定 2026-11-30、core/life.ts）。冷蔵庫の絵は依頼中で、今は飲料台に印を出す
-      {id:'living_fridge',x:20,y:6,text:'',event:'fridge',area:[18,4,23,5]},
+      // 冷蔵庫（返却台の右、柱の間のくぼみの造り付け。建物② 1202_1 の絵、2026-12-02）。品は無料で 1 日 2 つまで（本人の決定 2026-11-30、core/life.ts）
+      {id:'living_fridge',x:31,y:6,mark:[2019,170],text:'',event:'fridge',area:[30,4,33,5]},
       // 生活棟の裏ゲームの錠は、談話室・書斎の完成素材（2026-11-29）で書斎の左の壁の隠し本棚へ移した。ここはふつうの本棚
-      {id:'living_bookcase',x:31,y:6,mark:[2010,140],text:'壁際の本棚。小説や画集が並んでいる。',area:[30,1,32,5]},
+      {id:'living_bookcase',x:51,y:6,mark:[3450,140],text:'壁際の本棚。小説や画集が並んでいる。',area:[50,1,57,5]},
       {id:'living_score',x:55,y:9,text:'読書席の丸机に、短い楽譜が一枚置いてある。',event:'bg_live_b',area:[55,6,56,8],layout:'two_wing'},
     ],
     // たまり場（扉の前・予約通路・入口の前を避ける。納品の reserved_clear_corridors と apron の外）
