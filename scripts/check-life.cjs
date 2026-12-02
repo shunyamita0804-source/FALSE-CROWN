@@ -104,7 +104,13 @@ const { newPhoneContext } = require('./iphone.cjs');
   await knock(V); await W(2200);
   const t7 = await body();
   await shot('life_09_night_story');
-  check("ヴィクターの部屋で夜の話が始まる", /麦の香り/.test(t7), t7.slice(0, 300));
+  const at7 = await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room);
+  check("ヴィクターの扉の前で夜の話が始まる（扉のやり取りは廊下にいるうちに）", /麦の香り/.test(t7) && at7 === 'living_hallway', at7 + ' ' + t7.slice(0, 200));
+  await tapStory();
+  // 扉の前のやり取りの後、部屋へ入って続き
+  await W(1200);
+  const in7 = await page.evaluate(() => window.__fc.G.state.actors.hero.pos.room);
+  check('その後で部屋へ入る', /^bedroom_/.test(in7), in7);
   await tapStory();
   await W(300);
   await shot('life_10_night_choice');
