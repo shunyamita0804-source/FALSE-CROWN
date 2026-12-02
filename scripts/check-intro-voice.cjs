@@ -24,14 +24,15 @@ const names = require('../src/data/npc_names.json');
   const toIntro = async () => {
     await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
     await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-    await page.getByRole('button', { name: '開会式から（本編の始まり）' }).tap(); await page.waitForTimeout(1200);
+    await page.getByRole('button', { name: '開会式から（メインは抽選）' }).tap(); await page.waitForTimeout(1200);
     for (let i = 0; i < 40; i++) {
       const end = page.getByRole('button', { name: '開会式を終える' });
       if (await end.count()) { await end.tap(); break; }
       await page.getByRole('button', { name: '次へ' }).first().tap(); await page.waitForTimeout(120);
     }
     await page.waitForTimeout(600);
-    await page.getByRole('button', { name: /中央ホールへ/ }).tap(); await page.waitForTimeout(1200);
+    await page.waitForTimeout(1600); await page.getByRole('button', { name: '次へ' }).tap(); await page.waitForTimeout(500);
+    await page.getByRole('button', { name: /ゲームホールへ/ }).tap(); await page.waitForTimeout(1200);
     for (let i = 0; i < 40 && !(await page.locator('.intro-name').count()); i++) await page.waitForTimeout(500);
   };
   const card = async () => {
