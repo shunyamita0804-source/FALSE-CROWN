@@ -193,16 +193,36 @@ export function ceremonyScreen(opts: { review?: boolean; skippable?: boolean } =
   });
 }
 
-/** 開会式の後：初期ピースと個室の割り当てを 1 画面で伝える */
+/**
+ * 開会式の後：2 画面で進む（2026-12-02 本人の指示）。
+ * 1 画面目「支給品の受け取り」：初期ピース×3 と個室の鍵を一つずつ大きく出し、受け取りの音を鳴らす。
+ * 2 画面目：今から自己紹介を行うことを伝え、ゲームホールへ。
+ */
 export function handoutScreen(): Promise<void> {
   return new Promise((resolve) => {
     let layer: Layer;
-    const done = () => { closeLayer(layer); resolve(); };
-    Sound.se('coins');
-    layer = openLayer(h('div', { class: 'overlay solid cer-bg', style: bg2() ? `background-image:url("${bg2()}")` : '' }, h('div', { class: 'rs' },
-      h('div', { class: 'cer-row pop' }, box('', h('div', { class: 'cer-piece' }, icon('piece_gold'), h('b', null, '× 3')), h('span', null, t('cer.give1'))), box('', icon('key_gold'), h('b', null, t('cer.give2t')), h('span', null, t('cer.give2')))),
-      h('div', { class: 'rs-title' }, t('cer.next')),
-      h('div', { class: 'rs-text' }, t('cer.nextText', { place: introPlace() })),
-      h('div', { class: 'rs-foot' }, button(t('cer.toIntro', { place: introPlace() }), done, { kind: 'primary', autofocus: true })))), { pausesClock: true, name: 'handout' });
+    const timers: number[] = [];
+    const later = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
+    const done = () => { timers.forEach(clearTimeout); closeLayer(layer); resolve(); };
+    const panel = h('div', { class: 'rs ho' });
+    const item = (art: Child, name: string, sub: string) => h('div', { class: 'ho-item' }, art, h('b', null, name), h('span', null, sub), h('i', { class: 'ho-got' }, t('cer.got')));
+    const toIntro = () => {
+      timers.forEach(clearTimeout);
+      clear(panel);
+      Sound.se('page');
+      panel.append(
+        h('div', { class: 'rs-title pop' }, t('cer.next')),
+        h('div', { class: 'rs-text' }, t('cer.nextText', { place: introPlace() })),
+        h('div', { class: 'rs-foot' }, button(t('cer.toIntro', { place: introPlace() }), done, { kind: 'primary', autofocus: true })));
+    };
+    const piece = item(h('div', { class: 'cer-piece' }, icon('piece_gold'), h('b', null, '× 3')), t('cer.give1'), t('cer.give1s'));
+    const key = item(icon('key_gold'), t('cer.give2t'), t('cer.give2'));
+    const row = h('div', { class: 'ho-items' });
+    const foot = h('div', { class: 'rs-foot' });
+    panel.append(h('div', { class: 'rs-title' }, t('cer.giveTitle')), row, foot);
+    later(350, () => { row.append(piece); Sound.se('coins'); });
+    later(1250, () => { row.append(key); Sound.se('latch'); });
+    later(1900, () => foot.append(button(t('common.next'), toIntro, { kind: 'primary', autofocus: true })));
+    layer = openLayer(h('div', { class: 'overlay solid cer-bg', style: bg2() ? `background-image:url("${bg2()}")` : '' }, panel), { pausesClock: true, name: 'handout' });
   });
 }
