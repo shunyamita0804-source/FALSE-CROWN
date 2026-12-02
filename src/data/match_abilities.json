@@ -213,6 +213,11 @@
       "main": "logic",
       "sub": "strategy",
       "talk": "取る番号を聞く・伝える（嘘もある）、番号と置き場所と石の作戦、締め出しの相談（DAY1）"
+    },
+    "crown_contraband": {
+      "main": "observation",
+      "sub": "strategy",
+      "talk": "班・相方への予定の申告、内通者の秘密通信（DAY2 ②の試作。会話の札はまだ）"
     }
   }
 }

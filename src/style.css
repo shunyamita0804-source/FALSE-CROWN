@@ -3850,6 +3850,62 @@ body .ct-pb-board .btn { min-height: 44px; min-width: 0; padding: 2px 8px; font-
 .ct-plate { min-width: 64px; text-align: center; box-sizing: border-box; }
 .ct-plate[style*="border-image"] { background: none; border: 16px solid transparent; padding: 0 8px; margin: -8px 0; line-height: 1.1; }
 
+/* クラウン・コントラバンド（試作。盤と印はコードで描く。docs/contraband_proto.md） */
+.cb { display: flex; gap: 14px; height: 100%; min-height: 0; }
+.cb-left { flex: 1.35; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.cb-board { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: linear-gradient(180deg, rgba(24,32,60,0.92), rgba(14,20,40,0.92)); border: 1px solid rgba(216,178,90,0.45); position: relative; }
+.cb-node { position: relative; min-height: 118px; padding: 4px 6px; border-radius: 10px; background: rgba(7,8,15,0.55); border: 2px solid rgba(242,236,220,0.18); display: flex; flex-direction: column; gap: 3px; cursor: default; }
+.cb-node::after { content: ""; position: absolute; right: -12px; top: 50%; width: 12px; height: 3px; background: rgba(242,236,220,0.25); }
+.cb-node::before { content: ""; position: absolute; bottom: -12px; left: 50%; width: 3px; height: 12px; background: rgba(242,236,220,0.25); }
+.cb-node:nth-child(6n)::after { display: none; }
+.cb-node:nth-child(n+13)::before { display: none; }
+.cb-node.pickup { border-color: rgba(90,192,138,0.7); }
+.cb-node.exit { border-color: rgba(224,72,92,0.8); background: rgba(60,12,20,0.5); }
+.cb-node.mine { box-shadow: 0 0 0 2px var(--gold) inset; }
+.cb-node.path { background: rgba(216,178,90,0.22); }
+.cb-node.end { background: rgba(216,178,90,0.4); border-color: var(--gold2); }
+.cb-node.can { cursor: pointer; border-style: dashed; border-color: var(--gold2); animation: cbPulse 1.2s ease-in-out infinite; }
+@keyframes cbPulse { 50% { background: rgba(240,216,144,0.18); } }
+.cb-node-head { display: flex; align-items: center; gap: 4px; font-size: 0.95em; }
+.cb-node-head b { font-family: var(--serif); color: var(--gold2); font-size: 1.15em; margin-right: auto; }
+.cb-tag { font-size: 0.82em; padding: 0 4px; border-radius: 6px; background: rgba(0,0,0,0.45); white-space: nowrap; }
+.cb-tag.st, .cb-tag.ca { background: var(--crimson); color: #fff; }
+.cb-faces { display: flex; flex-wrap: wrap; gap: 2px; }
+.cb-pc { position: relative; display: inline-block; }
+.cb-pc .face { width: 34px; height: 34px; }
+.cb-faces.many .cb-pc .face { width: 26px; height: 26px; }
+.cb-pc.me .face { outline: 2px solid var(--gold2); border-radius: 50%; }
+.cb-pc.cour .face { outline: 2px dashed var(--crimson2); border-radius: 50%; }
+.cb-sq { position: absolute; right: -4px; bottom: -4px; font-style: normal; font-size: 0.68em; background: var(--navy); border: 1px solid var(--gold-dim); border-radius: 6px; padding: 0 2px; }
+.cb-sq.c { color: var(--crimson2); }
+.cb-hold { position: absolute; left: -4px; top: -6px; font-style: normal; font-size: 0.8em; }
+.cb-more { font-size: 0.8em; align-self: center; }
+.cb-ev { display: flex; gap: 3px; flex-wrap: wrap; font-size: 0.75em; color: var(--gold2); }
+.cb-legend { line-height: 1.4; }
+.cb-panel { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 14px; background: rgba(14,20,40,0.92); border: 1px solid rgba(216,178,90,0.45); overflow: hidden; }
+.cb-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cb-role { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--gold); font-weight: 700; }
+.cb-role.r-courier { border-color: var(--crimson2); color: #ffd0d6; }
+.cb-role.r-mole { border-color: #a07ad0; color: #e4d4ff; }
+.cb-squad, .cb-pts { font-size: 0.9em; }
+.cb-pts { margin-left: auto; color: var(--gold2); }
+.cb-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.cb-card { padding: 8px 10px; border-radius: 10px; background: rgba(216,178,90,0.1); border: 1px solid rgba(216,178,90,0.4); display: flex; flex-direction: column; gap: 4px; }
+.cb-route { display: flex; gap: 8px; align-items: center; }
+.cb-route b { font-family: var(--serif); color: var(--gold2); font-size: 1.1em; }
+.cb-acts .btn small { display: block; font-size: 0.72em; opacity: 0.8; }
+.cb-warn { color: #ffb0ba; }
+.cb-box { padding: 6px 8px; border-radius: 10px; background: rgba(7,8,15,0.45); border: 1px solid rgba(242,236,220,0.15); }
+.cb-box h4 { margin: 0 0 4px; font-size: 0.92em; color: var(--gold2); }
+.cb-box.secret { border-color: rgba(160,122,208,0.6); background: rgba(40,20,60,0.45); }
+.cb-sel { background: var(--navy2); color: var(--ivory); border: 1px solid var(--gold-dim); border-radius: 6px; padding: 4px; font-size: 0.9em; }
+.cb-votes { display: flex; flex-wrap: wrap; gap: 6px; }
+.cb-votes .face, .cb-mini .face, .cb-final .face, .cb-box .face { width: 26px; height: 26px; vertical-align: middle; }
+.cb-mini { display: inline-flex; align-items: center; gap: 2px; margin-right: 4px; }
+.cb-mini.me { color: var(--gold2); }
+.cb-final { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+.cb-final th, .cb-final td { padding: 3px 4px; border-bottom: 1px solid rgba(242,236,220,0.12); text-align: left; }
+.cb-final tr.me td { color: var(--gold2); }
 /* 個室の夜の一枚絵（2026-12-02）：16:9 の絵を画面いっぱいに。横長の端末では上下が少し切れるので、上の端を合わせる（下は会話の窓に隠れる所） */
 .overlay.cg-back { background-size: cover; background-position: center top; }
 .dlg-screen.on-cg { background: linear-gradient(to top, rgba(3, 5, 14, 0.55), rgba(3, 5, 14, 0) 34%); }
