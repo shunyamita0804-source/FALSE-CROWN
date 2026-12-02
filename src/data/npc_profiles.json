@@ -1,6 +1,6 @@
 {
   "version": 6,
-  "notes": "secretEvidenceKeyは論理キー。既存の証拠IDにマッピングする。価格-1は額だけで受諾しない。情報販売以外のBUY_INFOは相手の売値を評価。数値暫定。 v4(2026-11-28): ability を能力の唯一の出所に。通常NPC(tier normal)は logic+memory+observation+strategy+negotiation=35、luck=5（強者は上限なし）。acting は非表示の内部値。personality に集団行動4項目（dominance 支配欲, independence 自立志向, initiative 主導性, followership 追従性）。docs/npc_traits.md v5(2026-11-30): personality はここから外し、裏の性格 src/data/npc_hidden.json（1〜10、本人が編集）から作る。docs/npc_hidden.md v6(2026-12-01): 本人が編集画面で能力を調整。合計35・運5の縛りは外した。",
+  "notes": "secretEvidenceKeyは論理キー。既存の証拠IDにマッピングする。価格-1は額だけで受諾しない。情報販売以外のBUY_INFOは相手の売値を評価。数値暫定。 v4(2026-11-28): ability を能力の唯一の出所に。通常NPC(tier normal)は logic+memory+observation+strategy+negotiation=35、luck=5（強者は上限なし）。acting は非表示の内部値。personality に集団行動4項目（dominance 支配欲, independence 自立志向, initiative 主導性, followership 追従性）。docs/npc_traits.md v5(2026-11-30): personality はここから外し、裏の性格 src/data/npc_hidden.json（1〜10、本人が編集）から作る。docs/npc_hidden.md v6(2026-12-01): 本人が編集画面で能力を調整。合計35・運5の縛りは外した。 2026-12-02 12:36 JST 本人が編集画面で調整した能力を取り込み（ダニー・エミリー・ヘレナ）。",
   "profiles": [
     {
       "id": "npc_02_kanzaki",
@@ -186,9 +186,9 @@
       "id": "npc_07_tachibana",
       "name": "ダニー",
       "ability": {
-        "logic": 2,
-        "strategy": 2,
-        "memory": 3,
+        "logic": 3,
+        "strategy": 3,
+        "memory": 4,
         "negotiation": 10,
         "acting": 8,
         "observation": 5,
@@ -258,10 +258,10 @@
       "id": "npc_09_asahina",
       "name": "朝比奈ひまり",
       "ability": {
-        "logic": 2,
-        "strategy": 2,
+        "logic": 3,
+        "strategy": 3,
         "memory": 7,
-        "negotiation": 1,
+        "negotiation": 2,
         "acting": 1,
         "observation": 5,
         "luck": 3
@@ -474,12 +474,12 @@
       "id": "npc_15_helena",
       "name": "ヘレナ",
       "ability": {
-        "logic": 9,
-        "strategy": 7,
+        "logic": 8,
+        "strategy": 5,
         "memory": 7,
         "negotiation": 4,
         "acting": 3,
-        "observation": 8,
+        "observation": 7,
         "luck": 2
       },
       "basePrices": {

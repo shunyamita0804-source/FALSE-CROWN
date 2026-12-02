@@ -11,6 +11,7 @@ import { relocateStranded } from '../world/sim';
 import { sweepSeats } from '../world/seats';
 import { backGames } from '../story/backgames';
 import { initFriendship } from '../core/friendship';
+import { applyOldTies } from '../core/wing';
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -101,6 +102,7 @@ function migrate(state: GameState, from: number): GameState {
     // 裏ゲーム 2 系統の記録（手掛かり・解放・報酬）。版 3 より前のセーブは、今までの旗から作る（旧の報酬を 2 度もらわない）
     backGames(state, from < 3);
     // 友好度（v0.51）：無ければ今までの好意・信頼などから作る（全員同じ値にしない。過去の行動を消さない）
+    applyOldTies(state);
     initFriendship(state);
   }
   state.version = SAVE_VERSION;

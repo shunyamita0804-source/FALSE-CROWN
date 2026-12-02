@@ -316,6 +316,21 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const d = (id: CharId, r: StrategyRoom) => distToMeeting(s, id, r.id);
     return [...STRATEGY_ROOMS].sort((a, b) => d('hero', a) + d(npc, a) - d('hero', b) - d(npc, b))[0] ?? null;
   };
+  /**
+   * 会議室へ誘う（ホールで話しかけた時と、会議室の卓の「人を呼ぶ」で同じ判断）。
+   * 話を聞くだけなら損は無いので、たいていは来る。断るのは、主人公を警戒している人・嫌っている人
+   */
+  const inviteToRoom = (npc: NpcId): StrategyRoom | 'full' | 'no' => {
+    const r = roomFor(npc);
+    if (!r) return 'full';
+    const rl = rel(s, npc, 'hero');
+    if (rl.hostility >= 40 || rl.wary >= 65 || consultScore(s, slot, npc, 'hero') + rngOf(s).gauss(0, 4) < -2) return 'no';
+    room ??= { id: r.id, members: [] };
+    room.members.push(npc);
+    return r;
+  };
+  /** 卓へ呼べる人：ホールにいて、まだ誘っていない人 */
+  const callable = () => npcs.filter((x) => !room?.members.includes(x) && inHall(x) && !trips.has(x));
   let menuClose: (() => void) | null = null;
   let reopen: (() => void) | null = null;
   const exitRoom = () => {
@@ -352,6 +367,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     let verdicts: Record<string, BoardVerdict> | null = null;
     let round = 0;
     let phase: 'edit' | 'asked' | 'done' | 'fail' = 'edit';
+    let callMsg = '';
     const nm = (id: CharId) => (id === 'hero' ? t('cg.me') : shortName(s, id));
     const body = h('div', { class: 'cg-edit cgb' });
     let closed = false;
@@ -403,7 +419,19 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (coming.length) body.append(h('div', { class: 'strat-coming dim small' }, t('strat.coming', { names: coming.map((x) => shortName(s, x)).join(t('eng.listSep')) })));
       if (inRoom && members.length < 2) body.append(h('div', { class: 'dim small' }, t('strat.roomWait')));
       const ready = members.length >= 2 && members.every((m) => terms[m]);
+      if (callMsg) body.append(h('div', { class: 'gold small' }, callMsg));
+      // 会議室の卓から、ホールにいる人を呼ぶ（2026-12-02 本人：「3 人で会話できないの？」。卓は主人公を入れて 4 人まで）
+      const canCall = !!inRoom && !locked && !verdicts && (room?.members.length ?? 0) < Math.min(3, MEETING_CAPACITY - 1) && callable().length > 0;
       body.append(h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;justify-content:center' },
+        canCall ? button(t('strat.cmdCall'), async () => {
+          const who = await choose<NpcId | null>(t('strat.callTitle'), t('cg.callText'), [...callable().map((x) => ({ label: nm(x), value: x as NpcId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
+          if (!who || closed || !live()) return;
+          const r = inviteToRoom(who);
+          if (r === 'full') callMsg = t('strat.full');
+          else if (r === 'no') { callMsg = t('strat.callNo', { name: shortName(s, who) }); Sound.se('chip'); }
+          else { callMsg = t('strat.callYes', { name: shortName(s, who) }); Sound.se('confirm'); }
+          draw();
+        }, { small: true }) : null,
         !locked && addable.length && members.length < 4 ? button(t('cg.addPerson'), async () => {
           const who = await choose<CharId | null>(t('cg.addPerson'), t('cg.addNote'), [...addable.map((x) => ({ label: nm(x), value: x as CharId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
           if (who) { members.push(who); verdicts = null; phase = 'edit'; draw(); }
@@ -736,27 +764,16 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         sendCard(npc, api, { kind: 'warn', to: npc, about: r.who });
       },
     });
-    // 会議室へ誘う：乗った人は会議室へ歩いて行く。主人公も入ると、卓で作戦を立てられる（作戦ボード）
+    // 会議室へ誘う：乗った人は会議室へ歩いて行く。主人公も入ると、卓で作戦を立てられる（作戦ボード）。
+    // 何人でも続けて誘える（卓は主人公を入れて 4 人まで）。会議室の卓からも「人を呼ぶ」で呼べる
+    // （2026-12-02 本人：試作の「会議の卓で作戦を立てる」と 2 つ並んで分かりにくい → この 1 枚にまとめた）
     out.push({
       head: 'deal', label: t('cg.card.room'), hint: t('cg.hint.room'), icon: 'contract', disabled: !live() || !!room?.members.includes(npc),
       run: (api) => {
-        const r = roomFor(npc);
-        if (!r) { api.say(t('strat.full')); return; }
-        // 話を聞くだけなら損は無いので、たいていは来る。断るのは、主人公を警戒している人・嫌っている人
-        const rl = rel(s, npc, 'hero');
-        if (rl.hostility >= 40 || rl.wary >= 65 || consultScore(s, slot, npc, 'hero') + rngOf(s).gauss(0, 4) < -2) { api.say(say(s, npc, 'consult_no')); return; }
-        room ??= { id: r.id, members: [] };
-        room.members.push(npc);
+        const r = inviteToRoom(npc);
+        if (r === 'full') { api.say(t('strat.full')); return; }
+        if (r === 'no') { api.say(say(s, npc, 'consult_no')); return; }
         api.say(`${say(s, npc, 'consult_yes')}\n${t('strat.walkThere', { room: r.name, where: t(`strat.where.${r.id}`) })}`);
-      },
-    });
-    // 会議の卓で作戦を立てる（試作：ホールで立ったまま開く形。開発者メニューからだけ）
-    if (TALK_PROTO.on) out.push({
-      head: 'deal', label: t('cg.board.cmd'), hint: t('cg.board.hint'), icon: 'cmd_gate_coop',
-      disabled: !canOffer(st(), 'hero', { kind: 'propose', to: [npc], terms: { hero: 'red', [npc]: 'red' } }),
-      run: async (api) => {
-        const r = await openBoard([npc]);
-        if (r === 'done') { Sound.se('confirm'); api.say(t('cg.board.sayDone')); } else if (r === 'fail') api.say(t('cg.board.sayFail'));
       },
     });
     // 頼む・組む

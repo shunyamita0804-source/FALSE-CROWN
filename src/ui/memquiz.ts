@@ -4,6 +4,7 @@
  * 時間は競技の時計（opts.elapsed）で測るので、ルール表示などで時計が止まっている間は進まない。
  */
 import { Sound } from '../audio/audio';
+import { assetUrl } from '../assets/registry';
 import { FLAG_BY_ID, flagSvg } from '../data/flags';
 import { t } from '../i18n/i18n';
 import { answerOf, type Item, type MemAnswer, type MemBoard, type MemQ, type MemSet } from '../matches/memory';
@@ -52,7 +53,13 @@ export function itemEl(item: Item, cls = ''): HTMLElement {
     const pic = h('span', { class: 'mq-pic' });
     pic.innerHTML = flagSvg(item);
     el.append(pic, h('span', { class: `mq-name${(FLAG_BY_ID[item]?.name.length ?? 0) >= 7 ? ' long' : ''}` }, FLAG_BY_ID[item]?.name ?? item));
-  } else el.innerHTML = symbolSvg(item);
+  } else {
+    // 正式な図柄（UI order11、七宝焼きのバッジ。色ごとの塗り方の決まりは SVG と同じ）。絵が無い形は SVG で描く
+    const [shape, color] = item.split(':');
+    const url = assetUrl(`ui/v11/symbols/p02_${shape}_${color}`);
+    if (url) el.append(h('img', { class: 'sym-img', src: url, alt: `${COLOR_NAME[color]}の${SHAPE_NAME[shape]}`, draggable: 'false' }));
+    else el.innerHTML = symbolSvg(item);
+  }
   return el;
 }
 

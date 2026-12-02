@@ -17,6 +17,7 @@ import { medalIssued, promiseRescue, promised } from './rescue';
 import { answerRole, assignRoles, followBonus, leadDesire, meetingPlace, takeCounter, talkChance, type RoleId } from '../npc/group';
 import { t } from '../i18n/i18n';
 import { tn } from '../npc/speech';
+import { matchRel } from './wing';
 
 export type TalkWindow = 'pre_only' | 'between' | 'during' | 'none';
 
@@ -139,7 +140,8 @@ export const roomById = (id: string | null | undefined) => STRATEGY_ROOMS.find((
  * 主人公への補正はない。
  */
 export function consultScore(state: GameState, slot: MatchSlot | null, a: CharId, b: CharId): number {
-  const r = rel(state, a, b);
+  // 翌日のメインマッチでは、前の夜の棟の気持ち（監獄棟の団結・生活棟への対抗心）も入る（core/wing.ts）
+  const r = matchRel(state, a, b);
   const per = a === 'hero' ? null : NPC_BY_ID[a as NpcId].personality;
   const mate = groupOf(slot, a).includes(b) ? 12 : 0;
   const match = slot?.id ?? '';
@@ -154,7 +156,7 @@ export function consultScore(state: GameState, slot: MatchSlot | null, a: CharId
 /** guest（NPC）が host の「相談しよう」に応じるか */
 export function consultVerdict(state: GameState, slot: MatchSlot | null, st: StrategyState, guest: NpcId, host: CharId, rng: Rng): boolean {
   if (st.engaged[guest] === st.slot) return false;
-  const r = rel(state, guest, host);
+  const r = matchRel(state, guest, host);
   if (r.hostility >= 50 || r.wary >= 80) return false;
   // 誘いに乗るか：相手と話したい度合い＋追従性（頼れそうな相手の集まりに乗る）。相手が主人公でも同じ
   const follow = followBonus(state, guest, host, slot?.id ?? st.match) * 0.5;

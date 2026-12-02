@@ -1,7 +1,7 @@
 # クラウン・コントラバンド（DAY2 メインマッチ②の候補・試作）
 
 - 仕様：`FALSE_CROWN_Contraband_CC_v01.zip`（2026-12-02 本人送付。「入れるだけ入れておいてください」）。写しは `/mnt/project-files/day2_contraband_1202/`。
-- 版：v0.91.0。仮 ID `crown_contraband`。数値は `src/data/contraband_proto.json`（仕様の config.json をそのまま写した。未検証の試作値。変えていない）。
+- 版：v0.92.0。仮 ID `crown_contraband`。数値は `src/data/contraband_proto.json`（仕様の config.json をそのまま写した。未検証の試作値。変えていない）。
 - 本番の日程・抽選には入れていない。DAY2 のメインは今のまま。既存の競技は変えていない。
 - 起動：開発者メニュー【DAY2確認】の「クラウン・コントラバンド」の行（役職は乱数／捜査員で／内通者で／運び屋で）。練習卓（会場なし・記録なし）。
 

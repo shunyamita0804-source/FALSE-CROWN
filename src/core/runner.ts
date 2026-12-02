@@ -11,7 +11,8 @@ import { MATCHES } from '../matches/registry';
 import { TIEBREAK } from '../matches/tiebreak';
 import { skill, type AiCtx, type MatchEngine } from '../matches/types';
 import { Rng } from './rng';
-import { activeDeals, nameOf, rel, rngOf, transfer } from './state';
+import { activeDeals, nameOf, rngOf, transfer } from './state';
+import { matchRel } from './wing';
 import type { GameState, MatchSlot } from './types';
 
 export function engineOf(id: string): MatchEngine {
@@ -39,7 +40,7 @@ export function buildCtx(state: GameState, id: CharId, matchId: string, rng: Rng
     depth: Math.max(0, Math.round(diff.depth + skill(stats.strategy) * ABILITY_IMPACT.depth - 1.5)),
     memoryLoss: diff.memoryLoss * (1.5 - skill(stats.memory)),
     // 参加者ではない相手（仮面のディーラーなど）には、関係の記録が無い
-    relation: (o) => (state.actors[id] ? rel(state, id, o) : { like: 0, trust: 50, wary: 0, debt: 0, hostility: 0, threat: 0 }),
+    relation: (o) => (state.actors[id] ? matchRel(state, id, o) : { like: 0, trust: 50, wary: 0, debt: 0, hostility: 0, threat: 0 }),
     allies: deals.filter((d) => d.kind === 'alliance').map(partner),
     trueAllies: id === 'hero' ? [...trueAllies(state)] : isTrueAlly(state, id) ? ['hero'] : [],
     liesCaught: (o) => liesCaughtOf(state, o),

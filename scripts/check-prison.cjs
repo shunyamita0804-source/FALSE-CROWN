@@ -36,7 +36,9 @@ const R = 'prison_cells';
     return { ok, room: a.pos.room, x: a.pos.x, y: a.pos.y };
   });
   check('ゲームホールの監獄棟の扉から、共同牢の下の「ゲームホール」の鉄格子の前に出る', enter.ok && enter.room === R && enter.y === 15 && (enter.x === 15 || enter.x === 16), JSON.stringify(enter));
-  await page.waitForTimeout(2500);
+  // 背景と部品の読み込みを待つ（背景が大きいので、部品が出るまで最大 12 秒）
+  await page.waitForFunction(() => window.__fc.G.field.children.list.filter((o) => o.type === 'Image' && o.visible && o.texture.key.includes('props/prison/')).length > 20, null, { timeout: 12000 }).catch(() => {});
+  await page.waitForTimeout(500);
   const info = await page.evaluate(([R]) => {
     const { G, sim } = window.__fc;
     const F = G.field;
@@ -45,7 +47,7 @@ const R = 'prison_cells';
     return { keys: imgs.map((o) => o.texture.key), props: f.props.length, cells: f.cells, seats: f.seats.map((q) => ({ id: q.id, cell: q.cell, a: q.a, hip: q.hip, prop: q.prop })), doors: f.props.filter((p) => p.door).map((p) => ({ id: p.id, cell: p.door.cell, frames: p.door.frames, depth: p.depth })), cam: { w: F.cameras.main.worldView.width, h: F.cameras.main.worldView.height } };
   }, [R]);
   const bg = info.keys.filter((k) => k.includes('maps/'));
-  check('背景は v8（1201b）の 1 枚だけ', bg.length === 1 && bg[0] === 'asset:maps/b1/prison_v8', JSON.stringify(bg));
+  check('背景は v9（1202 の床）の 1 枚だけ', bg.length === 1 && bg[0] === 'asset:maps/b1/prison_v9', JSON.stringify(bg));
   check('旧の房の家具（props/redesign/prison_*）を描かない', !info.keys.some((k) => k.includes('props/redesign/prison')), '');
   check('部品を描く（v6 の房・格子・柱・扉・食卓と、v7 の詰所・運動と読書の一角。影・光）', info.keys.filter((k) => k.includes('props/prison/')).length >= info.props - 2, `${info.keys.filter((k) => k.includes('props/prison/')).length} / ${info.props}`);
   check('カメラは全体を縮めない（見えている範囲の高さ 720 前後）', info.cam.h >= 700 && info.cam.h <= 740, JSON.stringify(info.cam));
