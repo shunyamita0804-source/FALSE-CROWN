@@ -1,4 +1,4 @@
-// 試作の画面確認：会議の卓の作戦ボード（NPC の言い分）と、ひとりごと（クラウン・ゲート）。
+// 試作の画面確認：ひとりごと（クラウン・ゲート）。会議の卓の作戦ボードは会議室だけになったので scripts/check-gate-room.cjs で見る。
 // 日本語と英語、iPhone 横画面相当（IPHONE=1 で 932×430・左右 59 の余白）。実機ではない。
 // npm run build の後、IPHONE=1 sh scripts/with-preview.sh node scripts/check-talk-proto.cjs [保存先]
 const { chromium } = require('playwright');
@@ -47,50 +47,16 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await page.waitForTimeout(4200);
     check(`[${lang}] ひとりごとは数秒で消える`, (await bubbles()).length === 0);
 
-    // ===== 2. 作戦ボード =====
+    // ===== 2. 試作の「会議の卓で作戦を立てる（試作）」の札は外した（2026-12-02 本人：会議室へ誘う札と 2 つ並んで分かりにくい）。
+    // 作戦ボードは会議室の卓だけ（scripts/check-gate-room.cjs で確かめる）
     await page.evaluate((ids) => { const A = window.__fc.G.state.actors; const h = A.hero.pos; ids.forEach((id, i) => { A[id].pos.x = h.x + 1 + i; A[id].pos.y = h.y; A[id].pos.room = h.room; A[id].path = []; }); }, [b, c, d]);
     await talkTo(b);
-    check(`[${lang}] 「頼む・組む」に作戦ボードの札がある`, await openCard(ja ? /^頼む・組む$/ : /^Request \/ Team up$/, ja ? /会議の卓で作戦を立てる/ : /Plan at the table/));
-    await page.waitForTimeout(400);
-    const rows = page.locator('.cgb-item');
-    check(`[${lang}] 卓には自分と相手の 2 人`, await rows.count() === 2, String(await rows.count()));
-    // 人を足す（3 人に）
-    if (await tapIf(ja ? /人を加える|人を足す|加える/ : /Add/)) { await page.waitForTimeout(300); await page.locator('.choices .btn').first().tap(); await page.waitForTimeout(300); }
-    const n = await rows.count();
-    check(`[${lang}] 近くの人を卓に加えられる`, n === 3, String(n));
-    // 全員を赤に（定員 3 に 3 人。割に合わない人が出やすい）
-    for (let i = 0; i < n; i++) { await rows.nth(i).locator('.cg-gbtn.g-red').tap(); await page.waitForTimeout(80); }
-    await shot('2_board');
-    await tapIf(ja ? /^この案でどうだ$/ : /^How about this\?$/); await page.waitForTimeout(400);
-    const says = await page.locator('.cgb-say').count();
-    check(`[${lang}] 全員が、乗る・変えたい・降りるを答える`, says === n - 1, String(says));
-    const txt = await page.locator('.cgb').innerText();
-    check(`[${lang}] 答えに言い分（台詞）が付く`, /「|"/.test(txt), txt.replace(/\n/g, ' / ').slice(0, 160));
-    await shot('3_verdicts');
-    const fb = await fits('.cgb .btn');
-    check(`[${lang}] 卓のボタンがセーフエリアの中で文字が切れない`, !fb.bad.length && !fb.cut.length, JSON.stringify(fb));
-    // 3 巡まで：変えたい案があれば受け、降りる人は外す
-    let end = '';
-    for (let k = 0; k < 4; k++) {
-      const t2 = await page.locator('.cgb').innerText();
-      if (/成立：|Settled:/.test(t2)) { end = 'done'; break; }
-      if (/まとまりませんでした|Not settled/.test(t2)) { end = 'fail'; break; }
-      const adopt = page.locator('.cgb-say .btn');
-      if (await adopt.count()) { await adopt.first().tap(); await page.waitForTimeout(400); continue; }
-      const drop = page.locator('.cgb-item.v-out .btn-ghost');
-      if (await drop.count()) { await drop.first().tap(); await page.waitForTimeout(200); }
-      else { await page.locator('.cgb-item.v-out .cg-gbtn.g-white').first().tap(); await page.waitForTimeout(200); } // 外せない時は、降りる人の門を直す
-      if (!(await tapIf(ja ? /^この案でどうだ$/ : /^How about this\?$/))) break;
-      await page.waitForTimeout(400);
-    }
-    await shot('4_end');
-    check(`[${lang}] 3 巡までに、成立か不成立で終わる`, end === 'done' || end === 'fail', end);
-    const off = await lastOffer();
-    check(`[${lang}] 成立した案は約束として残る（不成立なら残らない）`, end === 'done' ? !!off && off.board === true && off.to.every((x) => off.replies[x] === 'yes') : !off || !off.board, JSON.stringify(off && { board: off.board, replies: off.replies, to: off.to }) + ' ' + (await page.locator('.cgb').innerText()).replace(/\n/g, ' / ').slice(0, 300));
-    await tapIf(/^(閉じる|Close)$/); await page.waitForTimeout(400);
-    const said = await page.locator('.talk-text, .talk-line, .dlg-text').first().innerText().catch(() => '');
-    await shot('5_after');
-    void said;
+    await tapIf(ja ? /^頼む・組む$/ : /^Request \/ Team up$/);
+    const proto = await page.getByRole('button', { name: ja ? /会議の卓で作戦を立てる/ : /Plan at the table/ }).count();
+    const roomCard = await page.getByRole('button', { name: ja ? /^会議室で作戦を立てよう$/ : /^Let's plan in a meeting room$/ }).count();
+    check(`[${lang}] 「頼む・組む」は会議室の札 1 枚だけ（試作の札は無い）`, proto === 0 && roomCard === 1, `${proto} ${roomCard}`);
+    await shot('2_cards');
+    await tapIf(/^(戻る|Back)$/);
     await endTalk();
     await ctx.close();
   }
