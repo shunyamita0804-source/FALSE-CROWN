@@ -3736,3 +3736,5 @@ html[data-ui-assets~="v11/asm/tray_slot_used"] .pb-slot.used { border-image-sour
 /* 監獄マッチの図柄（UI order11、160×160 の七宝焼きのバッジ。形は画布の 8 割なので SVG より少し大きく置く） */
 .mq-item .sym-img { width: 106%; height: auto; margin: -3%; display: block; pointer-events: none; }
 .dq-fig .dq-img { width: 106%; height: auto; margin: -3%; display: block; }
+/* 説明の要点の札（tg-fact）も正式な札の板に（2026-12-02。前は紺の角丸の線だけ） */
+html[data-ui-assets~="v11/day12/info_card"] .tg-fact { border: 10px solid transparent; border-image: var(--asset-v11-day12-info-card) 24 fill / 10px stretch; background: none; border-radius: 0; padding: 2px 10px; }
