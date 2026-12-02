@@ -98,6 +98,8 @@ export interface RoomDef {
   image: string;
   /** 解錠差分オーバーレイ */
   overlay?: { image: string; flag: string };
+  /** 消灯後（夜の抜け出し）に重ねる夜の影（乗算）と灯り（加算）の絵。部屋の左上 (0,0) に原寸で重ねる */
+  night?: { shade: string; glow: string };
   /** 照明を消した背景（背景と同じ大きさ。照明の器具とにじみだけが違う。個人用 3、2026-12-01）。いつ消すかは FieldScene の lightsOffNow */
   lightsOff?: string;
   /** 背景の上に原寸で置く小さな絵（トイレ前室の案内板など。当たり判定なし。x, y は左上のピクセル） */
@@ -482,6 +484,7 @@ const ROOMS_SRC: RoomSrc[] = [
     // 横 4096 × 縦 1152 の一続きの 1 室（64 × 18 マス）。家具・席・当たり判定は data/furniture.json の dining（scripts/import-redesign.py --living）。
     // 出入口 8：上 = ゲームホール、左 = 生活棟廊下、下 = 談話室・書斎・エントランス（階段で 1F 中央ホール）・遊戯室、右 = トイレ（共通前室）・シャワー（今は浴室の絵）
     id: 'dining', name: 'リビング', floor: '3F', area: 'living', theme: 'common', w: 64, h: 18, image: 'maps/3f/living',
+    night: { shade: 'maps/3f/living_night_shade', glow: 'maps/3f/living_night_glow' },
     // 出入口の接近点は歩ける床の上で、納品の出入口（扉の絵の範囲 exits.poly）の外（2026-11-29 建物全体の点検）：
     // 左の壁の扉は横 2（納品の接近点 x=190）、上の扉は床の縦 6。左の壁の扉の前の列（横 1）は歩かない。
     // 右の壁のトイレ・シャワーの扉は、扉の開口部の真ん前（横 62。トイレは縦 6〜7、シャワーは縦 11〜12）で出入りする。

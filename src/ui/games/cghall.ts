@@ -407,7 +407,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       for (const m of members) {
         const x = verdicts?.[m];
         body.append(h('div', { class: `cgb-item${x ? ` v-${x.verdict}` : ''}` },
-          h('div', { class: 'cg-edit-row' }, face(m), h('b', { class: 'nm' }, nm(m)),
+          h('div', { class: 'cg-edit-row' }, h('span', { class: 'cgb-seat' }, face(m)), h('b', { class: 'nm' }, nm(m)),
             GATES.map((g) => button(gateName(g), () => { if (locked) return; terms[m] = g; verdicts = null; phase = 'edit'; Sound.se('chip'); draw(); }, { small: true, disabled: locked, cls: `cg-gbtn g-${g}${terms[m] === g ? ' on' : ''}` })),
             m !== 'hero' && members.length > 2 && !locked ? button(t('cg.board.drop'), () => { members = members.filter((y) => y !== m); delete terms[m]; verdicts = null; phase = 'edit'; draw(); }, { small: true, kind: 'ghost' }) : null),
           x ? h('div', { class: 'cgb-say' }, h('span', { class: `cgb-tag v-${x.verdict}` }, t(`cg.board.tag.${x.verdict}`)), h('span', { class: 'cgb-line' }, lineOf(x)),
@@ -419,6 +419,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (coming.length) body.append(h('div', { class: 'strat-coming dim small' }, t('strat.coming', { names: coming.map((x) => shortName(s, x)).join(t('eng.listSep')) })));
       if (inRoom && members.length < 2) body.append(h('div', { class: 'dim small' }, t('strat.roomWait')));
       const ready = members.length >= 2 && members.every((m) => terms[m]);
+      body.append(h('div', { class: 'cgb-divider' }));
       if (callMsg) body.append(h('div', { class: 'gold small' }, callMsg));
       // 会議室の卓から、ホールにいる人を呼ぶ（2026-12-02 本人：「3 人で会話できないの？」。卓は主人公を入れて 4 人まで）
       const canCall = !!inRoom && !locked && !verdicts && (room?.members.length ?? 0) < Math.min(3, MEETING_CAPACITY - 1) && callable().length > 0;
