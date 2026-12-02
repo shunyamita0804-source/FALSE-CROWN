@@ -15,6 +15,7 @@ for n, t in moves.items():
 out = f'public/assets/audio/voice/{cid}/lines'
 for n in sorted(touched):
     r = by[n]
+    if float(r['start']) >= float(r['end']): continue  # 声が無い行（録り直し待ち）は切らない
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', r['start'], '-to', r['end'], '-i', orig, '-ac', '1', '-b:a', '96k', os.path.join(out, f'{n:03d}.mp3')], check=True)
     r['heard'] = r['heard'].split('（')[0] + '（境目を手で直した）'
 w = csv.DictWriter(open(p, 'w', newline='', encoding='utf-8'), fieldnames=rows[0].keys()); w.writeheader(); w.writerows(rows)
