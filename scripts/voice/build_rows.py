@@ -10,6 +10,8 @@ def reading(t):
     t=re.sub(r'\{player\}(さん|くん|ちゃん)?[、。]?', '', t)
     t=t.replace('{who}さん','').replace('{who}','')
     t=re.sub(r'\{\$\w+\}','',t)
+    t=t.replace('、。','。').replace('、、','、').replace('、！','！').replace('、？','？')
+    t=re.sub(r'^[、。]+','',t)
     t=t.replace('{item}','それ').replace('{gone}さん','あの人').replace('{gone}','あの人').replace('{x}','その額')
     return t.strip()
 rows={c:[] for c in POOL}   # (group, id, where, text, reading)
