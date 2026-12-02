@@ -5,9 +5,17 @@
  * 正解 40 点、使ったカード 1 枚 2 点（最大 12）、残り時間で最大 8 点、組の全員が正解なら全員に +10。
  * 出題担当は準備の間に先にカードを見られる。見た内容を組の人に先に教えるかどうかは担当が決める。
  * 4 ラウンドの後に組替え。順位は個人の合計点、正解数、解答時間の合計の順。
+ *
+ * 準備の会話（全競技共通の札、2 枚。監獄版 Q05 の設計）：組の人に
+ * - 頼む「先に見たカードを教えて」：出題担当に。乗れば、その場で組の全員に教える。
+ * - 組む「組の全員で正解を狙おう」：乗れば、この組のあいだ（組替えまで）、出題担当になった方が先に教える約束。
+ *   守るかどうかは本人次第。次に出題担当になった時に教えたかで答え合わせし、相手からの信頼に返す。
  */
 import type { CharId } from '../data/characters';
 import type { Rng } from '../core/rng';
+import type { GameState } from '../core/types';
+import { mannerDelta, noteManner, noteTj, settleTalkJudge, type Manner, type TjHolder } from '../core/talkjudge';
+import { wordWeight } from './talkcore';
 import { skill, sortGroups, type AiCtx, type MatchEngine } from './types';
 
 export const ROUNDS = 8;
@@ -218,6 +226,11 @@ export function makeRound(rng: Rng): M05Round {
 
 export type M05Move =
   | { t: 'set'; pick: number; tell: boolean }
+  /** 準備：出題担当に「先に見たカードを教えて」 */
+  | { t: 'ask'; to: CharId; manner?: Manner }
+  /** 準備：組の人に「組の全員で正解を狙おう」（出題担当になったら先に教える約束） */
+  | { t: 'pact'; to: CharId; will?: boolean; manner?: Manner }
+  | { t: 'reply'; id: number; yes: boolean; will?: boolean }
   | { t: 'extra' }
   | { t: 'ready' }
   | { t: 'answer'; toks: Tok[]; ms: number };
@@ -235,7 +248,25 @@ export interface M05Result {
   bonus: number;
 }
 
-export interface M05State {
+/** 準備で交わした話 */
+export interface M05Word {
+  id: number;
+  round: number;
+  /** 前半（0）か後半（1）の組か */
+  half: number;
+  kind: 'ask' | 'pact';
+  from: CharId;
+  to: CharId;
+  reply: 'yes' | 'no' | null;
+  will?: Partial<Record<CharId, boolean>>;
+  manner?: Manner;
+  /** 答え合わせ：約束の後、初めて出題担当になった時に教えたか */
+  kept?: Partial<Record<CharId, boolean>>;
+}
+
+const halfOf = (round: number) => (round < ROUNDS / 2 ? 0 : 1);
+
+export interface M05State extends TjHolder {
   players: CharId[];
   /** 前半と後半の組 */
   halves: CharId[][][];
@@ -252,6 +283,9 @@ export interface M05State {
   extra: Record<string, number[]>;
   current: Record<string, { toks: Tok[]; ms: number } | undefined>;
   results: Record<string, M05Result[]>;
+  words?: M05Word[];
+  acted?: Record<string, boolean>;
+  nextId?: number;
 }
 
 export interface M05View {
@@ -285,6 +319,10 @@ export interface M05View {
   /** 直前のラウンドの解答例（使う枚数の多い順に 2 つまで） */
   lastExample: { target: number; cards: number[]; sols: Tok[][] } | null;
   nextRegroup: boolean;
+  /** 自分が関わる準備の話（他人の本心は除く） */
+  words: M05Word[];
+  inbox: M05Word[];
+  acted: boolean;
 }
 
 const totalOf = (r: M05Result[]) => r.reduce((n, x) => n + x.points + x.bonus, 0);
@@ -292,6 +330,57 @@ const teamsOf = (s: M05State, round = s.round) => s.halves[Math.min(round, ROUND
 const teamIdx = (s: M05State, p: CharId, round = s.round) => teamsOf(s, round).findIndex((tm) => tm.includes(p));
 const setterOf = (s: M05State, team: number, round = s.round): CharId => { const tm = teamsOf(s, round)[team]; return tm[(round % (ROUNDS / 2)) % tm.length]; };
 const handOf = (s: M05State, p: CharId, round = s.round): number[] => { const r = s.rounds[round]; return s.extra[p].includes(round) ? [...r.cards, r.extra] : r.cards; };
+
+/** 今の組で効いている「組の全員で正解を狙おう」（自分が入っている物） */
+export function activePact(v: Pick<M05View, 'words' | 'round' | 'self'>): M05Word | undefined {
+  return v.words.find((x) => x.kind === 'pact' && x.reply === 'yes' && x.half === halfOf(v.round) && (x.from === v.self || x.to === v.self));
+}
+
+/** 先に教える気持ち（組の人との関係と性格） */
+function tellPr(v: M05View, ctx: AiCtx): number {
+  const mates = v.teams[v.team].filter((p) => p !== ctx.self);
+  const trust = mates.reduce((n, p) => n + ctx.relation(p).trust - ctx.relation(p).hostility, 0) / Math.max(1, mates.length);
+  return 0.45 + (ctx.personality.loyalty - 50) / 170 + (trust - 35) / 110 + (mates.some((p) => ctx.allies.includes(p)) ? 0.2 : 0) - (ctx.personality.ambition - 50) / 300;
+}
+
+function willKeep(ctx: AiCtx, partner: CharId): boolean {
+  if (ctx.allies.includes(partner)) return true;
+  const P = ctx.personality as AiCtx['personality'] & { scheming?: number };
+  return ctx.rng.chance(Math.max(0.1, Math.min(0.97, 0.6 + wordWeight(0.45, P) - (P.scheming ?? 40) / 400)));
+}
+
+/** 準備の NPC：あての話に答える → 自分から 1 回だけ札を出す（話は、組の人が 2 人以上の時だけ） */
+function prepTalkAi(v: M05View, ctx: AiCtx): M05Move | null {
+  const me = ctx.self;
+  const P = ctx.personality as AiCtx['personality'] & { initiative?: number };
+  const inb = v.inbox[0];
+  if (inb) {
+    const sc = (inb.kind === 'ask' ? tellPr(v, ctx) - 0.35 : 0.25 + (ctx.relation(inb.from).trust - 50) / 60 - ctx.relation(inb.from).hostility / 80)
+      + mannerDelta(ctx, inb.manner, inb.from) + ctx.rng.gauss(0, 0.3);
+    if (sc <= 0) return { t: 'reply', id: inb.id, yes: false };
+    return { t: 'reply', id: inb.id, yes: true, will: inb.kind === 'pact' ? willKeep(ctx, inb.from) : undefined };
+  }
+  const mates = v.teams[v.team].filter((p) => p !== me);
+  if (v.acted || !mates.length) return null;
+  // 頼む：担当が教えてくれていなければ
+  if (!v.isSetter && !v.told && v.setter && ctx.rng.chance(0.35 + (P.initiative ?? 50) / 300)) return { t: 'ask', to: v.setter };
+  // 組む：この組のあいだに、まだ担当の回が残っていれば
+  const mate = [...mates].sort((a, b) => ctx.relation(b).trust - ctx.relation(a).trust)[0];
+  if (!activePact(v) && v.round % (ROUNDS / 2) < ROUNDS / 2 - 1 && ctx.rng.chance(0.15 + (ctx.relation(mate).trust - 40) / 150 + (P.initiative ?? 50) / 400)) {
+    return { t: 'pact', to: mate, will: willKeep(ctx, mate) };
+  }
+  return null;
+}
+
+/** 返事を待っている、p あての話 */
+function inboxOf(s: M05State, p: CharId): M05Word[] {
+  if (s.phase !== 'prep') return [];
+  return (s.words ?? []).filter((x) => x.to === p && x.reply === null && x.round === s.round);
+}
+
+function startSolve(s: M05State): void {
+  if (s.phase === 'prep' && s.players.every((x) => s.ready[x] && !inboxOf(s, x).length)) s.phase = 'solve';
+}
 
 function m05Ai(v: M05View, ctx: AiCtx): M05Move {
   const logic = skill(ctx.stats.logic);
@@ -307,14 +396,16 @@ function m05Ai(v: M05View, ctx: AiCtx): M05Move {
         const size = Math.max(0, ...Object.keys(sols).map(Number).filter((k) => k <= cap)) + ctx.rng.gauss(0, 0.6);
         if (size > best) { best = size; pick = i; }
       });
-      const mates = v.teams[v.team].filter((p) => p !== ctx.self);
-      const trust = mates.reduce((n, p) => n + ctx.relation(p).trust - ctx.relation(p).hostility, 0) / Math.max(1, mates.length);
-      const pr = 0.45 + (ctx.personality.loyalty - 50) / 170 + (trust - 35) / 110 + (mates.some((p) => ctx.allies.includes(p)) ? 0.2 : 0) - (ctx.personality.ambition - 50) / 300;
-      return { t: 'set', pick, tell: ctx.rng.chance(Math.max(0.08, Math.min(0.95, pr))) };
+      // 「組の全員で正解を狙おう」に乗っていれば、本心どおりに教える（破るつもりなら教えない）
+      const pact = activePact(v);
+      if (pact && pact.will?.[ctx.self] !== undefined) return { t: 'set', pick, tell: pact.will[ctx.self] !== false };
+      return { t: 'set', pick, tell: ctx.rng.chance(Math.max(0.08, Math.min(0.95, tellPr(v, ctx)))) };
     }
     return { t: 'set', pick: 0, tell: false };
   }
   if (v.phase === 'prep') {
+    const talk = prepTalkAi(v, ctx);
+    if (talk) return talk;
     if (!v.hasExtra && v.extraUsed < EXTRA_MAX && v.round >= 3 && ctx.pieces >= EXTRA_COST + 3 && ctx.rng.chance(0.06 + ctx.personality.risk / 900) && ctx.spend(EXTRA_COST, 'M05 追加カード')) return { t: 'extra' };
     return { t: 'ready' };
   }
@@ -349,7 +440,7 @@ export const M05: MatchEngine<M05State, M05Move, M05View> = {
     '制限時間は 90 秒。正解 40 点、使ったカード 1 枚につき 2 点（最大 12 点）、残り時間に応じて最大 8 点。',
     '組の全員が正解すると、その組の全員に +10 点。',
     '出題担当は、準備の 20 秒の間にカードを先に見られます。見た内容（カードと選んだ目標）を組の人へ先に教えるかどうかは、担当が決めます。',
-    'ラウンドの間の 20 秒は話せます。解いている間は話せません。',
+    'ラウンドの間の 20 秒は話せます。組の人に札で、出題担当へ「先に見たカードを教えて」と頼むか、「組の全員で正解を狙おう」（担当になった方が先に教える約束）と持ちかけられます。解いている間は話せません。',
     `ピース ${EXTRA_COST} 個で、そのラウンドだけ追加の数字カード 1 枚を使えます（1 ラウンド 1 回、全体で ${EXTRA_MAX} 回まで。追加の数は全員同じ）。`,
     '同点は、正解の数、解答時間の合計が短い順で決めます。それでも同じなら共通決定戦です。',
     '時間切れの場合：その時点の式が目標と一致していれば正解、していなければ 0 点です。',
@@ -382,7 +473,7 @@ export const M05: MatchEngine<M05State, M05Move, M05View> = {
   pending(s) {
     if (s.phase === 'done') return [];
     if (s.phase === 'pick') return [0, 1].filter((ti) => !s.set[ti] && teamsOf(s)[ti].length).map((ti) => setterOf(s, ti));
-    if (s.phase === 'prep') return s.players.filter((p) => !s.ready[p]);
+    if (s.phase === 'prep') { const inb = s.players.filter((p) => inboxOf(s, p).length); return inb.length ? inb : s.players.filter((p) => !s.ready[p]); }
     return s.players.filter((p) => !s.current[p]);
   },
   stage(s) {
@@ -398,8 +489,19 @@ export const M05: MatchEngine<M05State, M05Move, M05View> = {
       return m.t === 'set' && setterOf(s, tm) === p && !s.set[tm] && Number.isInteger(m.pick) && m.pick >= 0 && m.pick < 3 && typeof m.tell === 'boolean';
     }
     if (s.phase === 'prep') {
+      if (m.t === 'reply') return inboxOf(s, p).some((x) => x.id === m.id);
       if (s.ready[p]) return false;
       if (m.t === 'ready') return true;
+      if (m.t === 'ask' || m.t === 'pact') {
+        // 札は同じ組の人にだけ。同じ札は 1 ラウンドに 1 回
+        const tm = teamIdx(s, p);
+        if (m.to === p || teamIdx(s, m.to) !== tm || (m.to === 'hero' && s.ready.hero)) return false;
+        const words = s.words ?? [];
+        if (words.some((x) => x.round === s.round && x.from === p && x.kind === m.t)) return false;
+        if (m.t === 'ask') return m.to === setterOf(s, tm) && !s.tell[tm];
+        // 組む：この組のあいだに担当の回が残っていて、2 人の約束がまだ無い時
+        return s.round % (ROUNDS / 2) < ROUNDS / 2 - 1 && !words.some((x) => x.kind === 'pact' && x.reply !== 'no' && x.half === halfOf(s.round) && [x.from, x.to].includes(p) && [x.from, x.to].includes(m.to));
+      }
       return m.t === 'extra' && !s.extra[p].includes(s.round) && s.extra[p].length < EXTRA_MAX;
     }
     if (s.current[p] || m.t !== 'answer' || !Array.isArray(m.toks) || m.toks.length > 40) return false;
@@ -417,17 +519,43 @@ export const M05: MatchEngine<M05State, M05Move, M05View> = {
       s.extra[p].push(s.round);
       return;
     }
+    if (m.t === 'ask' || m.t === 'pact') {
+      const x: M05Word = { id: (s.nextId = (s.nextId ?? 1) + 1) - 1, round: s.round, half: halfOf(s.round), kind: m.t, from: p, to: m.to, reply: null };
+      if (m.t === 'pact') x.will = { [p]: m.will ?? true };
+      if (m.manner && m.manner !== 'equal') x.manner = m.manner;
+      (s.words ??= []).push(x);
+      (s.acted ??= {})[p] = true;
+      return;
+    }
+    if (m.t === 'reply') {
+      const x = (s.words ?? []).find((y) => y.id === m.id)!;
+      x.reply = m.yes ? 'yes' : 'no';
+      noteManner(s, x.manner, x.from, p, m.yes);
+      // 頼まれて乗った担当は、その場で組の全員に教える
+      if (x.kind === 'ask' && m.yes) s.tell[teamIdx(s, p)] = true;
+      if (x.kind === 'pact' && m.yes) (x.will ??= {})[p] = m.will ?? true;
+      startSolve(s);
+      return;
+    }
     if (m.t === 'set') {
       const tm = teamIdx(s, p);
       s.pick[tm] = m.pick;
       s.tell[tm] = m.tell;
       s.set[tm] = true;
+      // 答え合わせ：約束の後、初めて担当になった時に教えたか
+      for (const x of s.words ?? []) {
+        if (x.kind !== 'pact' || x.reply !== 'yes' || x.half !== halfOf(s.round) || x.round >= s.round || ![x.from, x.to].includes(p) || x.kept?.[p] !== undefined) continue;
+        (x.kept ??= {})[p] = m.tell;
+        noteTj(s, { kind: m.tell ? 'kept' : 'broke', a: p, b: p === x.from ? x.to : x.from });
+      }
       if ([0, 1].every((ti) => s.set[ti] || !teamsOf(s)[ti].length)) s.phase = 'prep';
       return;
     }
     if (m.t === 'ready') {
       s.ready[p] = true;
-      if (s.players.every((x) => s.ready[x])) s.phase = 'solve';
+      // 準備完了の主人公あての、返事の無い話は断ったことになる
+      if (p === 'hero') for (const x of inboxOf(s, p)) x.reply = 'no';
+      startSolve(s);
       return;
     }
     s.current[p] = { toks: [...m.toks], ms: Math.min(SOLVE_MS, m.ms) };
@@ -451,6 +579,7 @@ export const M05: MatchEngine<M05State, M05Move, M05View> = {
     }
     s.round += 1;
     s.phase = 'pick';
+    s.acted = {};
     s.pick = [0, 0];
     s.tell = [false, false];
     s.set = [false, false];
@@ -502,9 +631,13 @@ export const M05: MatchEngine<M05State, M05Move, M05View> = {
       totals: Object.fromEntries(s.players.map((x) => [x, totalOf(s.results[x])])),
       lastExample,
       nextRegroup: before && s.round === ROUNDS / 2,
+      words: me ? (s.words ?? []).filter((x) => x.from === me || x.to === me).map((x) => ({ ...x, will: x.will && x.will[me] !== undefined ? { [me]: x.will[me] } : undefined })) : [],
+      inbox: me ? inboxOf(s, me).map((x) => ({ ...x, will: undefined })) : [],
+      acted: !!me && !!s.acted?.[me],
     };
   },
   ai: m05Ai,
+  settle(game: GameState, s: M05State) { settleTalkJudge(game, s); },
   done(s) {
     return s.phase === 'done';
   },

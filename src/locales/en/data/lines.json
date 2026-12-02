@@ -3408,7 +3408,7 @@
 "制限時間は 90 秒。正解 40 点、使ったカード 1 枚につき 2 点（最大 12 点）、残り時間に応じて最大 8 点。": "The time limit is 90 seconds. 40 points for a correct answer, 2 points per card used (up to 12), and up to 8 for time left.",
 "組の全員が正解すると、その組の全員に +10 点。": "If everyone on a team is correct, everyone on that team gets +10.",
 "出題担当は、準備の 20 秒の間にカードを先に見られます。見た内容（カードと選んだ目標）を組の人へ先に教えるかどうかは、担当が決めます。": "The setter can see the cards early during the 20 seconds of preparation. Whether to tell teammates what they saw (the cards and the chosen target) is up to the setter.",
-"ラウンドの間の 20 秒は話せます。解いている間は話せません。": "You can talk during the 20 seconds between rounds. You cannot talk while solving.",
+"ラウンドの間の 20 秒は話せます。組の人に札で、出題担当へ「先に見たカードを教えて」と頼むか、「組の全員で正解を狙おう」（担当になった方が先に教える約束）と持ちかけられます。解いている間は話せません。": "You can talk during the 20 seconds between rounds. With cards you can ask your setter \"Show me the cards you saw first\", or offer your teammate \"Let's all get it right\" (whoever sets shares first). You cannot talk while solving.",
 "ピース 1 個で、そのラウンドだけ追加の数字カード 1 枚を使えます（1 ラウンド 1 回、全体で 2 回まで。追加の数は全員同じ）。": "1 Piece lets you use 1 extra number card for that round only (once per round, up to 2 times in all; the extra number is the same for everyone).",
 "同点は、正解の数、解答時間の合計が短い順で決めます。それでも同じなら共通決定戦です。最下位の 1 人が脱落します。": "Ties are broken by number of correct answers, then by the shorter total answer time. If still tied, a common tiebreak match is held. The 1 player in last place is eliminated.",
 "時間切れの場合：その時点の式が目標と一致していれば正解、していなければ 0 点です。": "On a timeout: if the expression at that moment equals the target it is correct; otherwise 0 points.",
