@@ -42,7 +42,7 @@ export function renderCs(v: CsView, ui: MatchUi): { main: Child; side: Child } {
         L.picked = on ? picked.filter((x) => x !== i) : [...picked, i];
         Sound.se('select');
         ui.rerender();
-      }, { kind: picked.includes(i) ? 'primary' : 'secondary' }))));
+      }, { kind: picked.includes(i) ? 'primary' : 'secondary', cls: `cs-pick${picked.includes(i) ? ' on' : ''}` }))));
       body.push(h('div', { class: 'small dim' }, t('cs.optionsAre'), v.options.map((o) => o.name).join('・')));
       body.push(h('div', { class: 'small dim' }, t('cs.pointTable'), CS_CONF.setterPoints.slice(0, v.players.length).map((x, i) => `${i}${t('cs.people')}:${x}`).join('　')));
       ui.timeoutMove = () => ({ t: 'pick', hints: picked.length === CS_CONF.hintsToPick ? picked : [0, 1, 2] } satisfies CsMove);
@@ -80,7 +80,7 @@ export function renderCs(v: CsView, ui: MatchUi): { main: Child; side: Child } {
       if (v.tipsIn.length) body.push(h('div', { class: 'cb-box secret' }, h('h4', null, t('cs.tipsIn')), v.tipsIn.map((x) => h('div', { class: 'small row', style: 'gap:6px;align-items:center' }, face(x.from), t('cs.tipLine', { name: ui.name(x.from), topic: nameOf(x.topic) })))));
       if (v.myAnswer === undefined && !watching) {
         body.push(h('div', { class: 'small' }, t('cs.answerLead')));
-        body.push(h('div', { class: 'cs-cards' }, v.options.map((o) => button(o.name, () => { Sound.se('select'); ui.submit({ t: 'answer', topic: o.id } satisfies CsMove); }, { kind: 'secondary' }))));
+        body.push(h('div', { class: 'cs-cards' }, v.options.map((o) => button(o.name, () => { Sound.se('select'); ui.submit({ t: 'answer', topic: o.id } satisfies CsMove); }, { kind: 'secondary', cls: 'cs-opt' }))));
         ui.timeoutMove = () => ({ t: 'answer', topic: null } satisfies CsMove);
       } else body.push(h('div', { class: 'small dim' }, v.myAnswer !== undefined ? t('cs.myAnswer', { topic: nameOf(v.myAnswer) }) : t('cs.waitAnswer')));
     }

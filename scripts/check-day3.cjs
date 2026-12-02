@@ -14,10 +14,10 @@ const { chromium, devices } = require('playwright');
     await page.screenshot({ path: `${out}/devmenu.png` });
     await page.locator('details.dev-sec').getByRole('button', { name }).first().tap(); await page.waitForTimeout(800);
     // ルール説明（図解の案内があればそのまま進める）
-    for (let i = 0; i < 6; i++) { const b = page.getByRole('button', { name: /ルールを確認した|わかった|始める|はじめる|閉じる|次へ/ }).first(); if (await b.count()) { await b.tap().catch(() => {}); await page.waitForTimeout(500); } }
+    for (let i = 0; i < 6; i++) { const b = page.getByRole('button', { name: /説明を飛ばす|ルールを確認した|わかった|始める|はじめる|閉じる|次へ/ }).first(); if (await b.count()) { await b.tap().catch(() => {}); await page.waitForTimeout(500); } }
   };
   // ---- インサイト ----
-  await open('クラウン・インサイト');
+  await open('インサイトを練習卓で');
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${out}/ci_stage1.png` });
   const hasTiles = await page.locator('.ci-tile').count();
@@ -30,7 +30,7 @@ const { chromium, devices } = require('playwright');
   const st = await page.locator('.cb-role').first().textContent().catch(() => '');
   check('インサイト：確定すると次の段階か結果へ進む', /第2段階|正解/.test(st || '') || (await page.getByText('正解：').count()) > 0, st);
   // ---- シグナル ----
-  await open('クラウン・シグナル');
+  await open('シグナルを練習卓で');
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${out}/cs_first.png` });
   // 自分が出題者なら 3 つ選ぶ
