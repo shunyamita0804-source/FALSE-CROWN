@@ -91,7 +91,9 @@ export const ENDINGS = (endingsJson as { endings: { id: string; title: string; l
 
 /** 画面側（ui/）が実装する機能。循環参照を避けるため起動時に登録する */
 export interface Screens {
-  playStory(lines: StoryLine[], opts?: { bg?: string }): Promise<void>;
+  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean }): Promise<void>;
+  /** 一枚絵を会話の後ろに出す。返す関数で消す（ui/screens.ts の showCg） */
+  showCg(url: string): () => void;
   hudShow(v: boolean): void;
   hudUpdate(): void;
   hudLog(text: string): void;

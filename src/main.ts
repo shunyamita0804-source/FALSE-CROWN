@@ -66,6 +66,7 @@ setInterval(() => {
 
 G.ui = {
   playStory: screens.playStory,
+  showCg: screens.showCg,
   hudShow: screens.hudShow,
   hudUpdate: screens.hudUpdate,
   hudLog: screens.hudLog,

@@ -3702,3 +3702,7 @@ html[data-ui-assets~="v11/life/item_slot_disabled"] .fr-slot[disabled] { backgro
 html[data-ui-assets~="v11/life/count_badge"] .fr-count { background: var(--asset-v11-life-count-badge) center / 100% 100% no-repeat; border: 0; }
 .fr-taste { position: absolute; top: 5px; left: 5px; width: 24px; height: 24px; }
 .btn.has-ic .item-ic { width: 40px; height: 40px; margin: -6px 0; }
+
+/* 個室の夜の一枚絵（2026-12-02）：16:9 の絵を画面いっぱいに。横長の端末では上下が少し切れるので、上の端を合わせる（下は会話の窓に隠れる所） */
+.overlay.cg-back { background-size: cover; background-position: center top; }
+.dlg-screen.on-cg { background: linear-gradient(to top, rgba(3, 5, 14, 0.55), rgba(3, 5, 14, 0) 34%); }
