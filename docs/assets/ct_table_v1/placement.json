@@ -1,0 +1,116 @@
+{
+  "walkable": [
+    [
+      128,
+      360
+    ],
+    [
+      3968,
+      360
+    ],
+    [
+      3968,
+      960
+    ],
+    [
+      128,
+      960
+    ]
+  ],
+  "size": [
+    4096,
+    1152
+  ],
+  "character_scale": 0.65,
+  "objects": [
+    {
+      "kind": "table",
+      "render_scale": 0.5,
+      "position": [
+        2220,
+        535
+      ],
+      "collider": [
+        [
+          2238,
+          657
+        ],
+        [
+          2442,
+          657
+        ],
+        [
+          2442,
+          705
+        ],
+        [
+          2238,
+          705
+        ]
+      ],
+      "inspect_point": [
+        2340,
+        755
+      ],
+      "image": "assets/parts/cm_table.png",
+      "glow": "assets/glow/cm_table_glow.png",
+      "display_size": [
+        240,
+        170
+      ],
+      "sort_y": 705,
+      "glow_states": [
+        "off",
+        "on"
+      ],
+      "id": "cm_table_1",
+      "shadow": "assets/shadows/cm_table_shadow.png"
+    },
+    {
+      "kind": "table",
+      "render_scale": 0.5,
+      "position": [
+        3290,
+        535
+      ],
+      "collider": [
+        [
+          3308,
+          657
+        ],
+        [
+          3512,
+          657
+        ],
+        [
+          3512,
+          705
+        ],
+        [
+          3308,
+          705
+        ]
+      ],
+      "inspect_point": [
+        3410,
+        755
+      ],
+      "image": "assets/parts/cm_table.png",
+      "glow": "assets/glow/cm_table_glow.png",
+      "display_size": [
+        240,
+        170
+      ],
+      "sort_y": 705,
+      "glow_states": [
+        "off",
+        "on"
+      ],
+      "id": "cm_table_2",
+      "shadow": "assets/shadows/cm_table_shadow.png"
+    }
+  ],
+  "background": "assets/background.png",
+  "room_id": "game_hall",
+  "note": "The source table and its glow/shadow are 2x and render at 0.5 scale. Use either object alone on low-participant days."
+}

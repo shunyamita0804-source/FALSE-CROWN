@@ -1,4 +1,5 @@
 import { hideWorldScreen, screenShowing, syncWorldPanels, syncWorldScreen } from '../ui/worldscreen';
+import { canvasImageVer, worldCanvasDefs } from '../ui/worldcanvas';
 import { ALLY_COLORS, knownAlliances } from '../core/relationview';
 import { allyIds } from '../core/bonds';
 import { Sound } from '../audio/audio';
@@ -1548,8 +1549,52 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /** 机の上に描く絵（ui/worldcanvas.ts）。家具と同じ奥行きで描くので、手前に立つ人に覆われる */
+  private worldCanvases = new Map<string, { img: Phaser.GameObjects.Image; tex: Phaser.Textures.CanvasTexture; key: string; room: string; at: number }>();
+  private syncWorldCanvases(): void {
+    const now = performance.now();
+    const defs = worldCanvasDefs();
+    for (const [id, c] of this.worldCanvases) {
+      const def = defs.get(id);
+      if (!def || def.room !== this.roomId || c.room !== this.roomId) { c.img.destroy(); this.worldCanvases.delete(id); }
+    }
+    for (const [id, def] of defs) {
+      if (def.room !== this.roomId) continue;
+      let c = this.worldCanvases.get(id);
+      if (c && now - c.at < 200) continue;
+      const content = def.get();
+      if (!content) { if (c) { c.img.destroy(); this.worldCanvases.delete(id); } continue; }
+      const key = `${content.key}|${canvasImageVer()}`;
+      if (!c) {
+        const texKey = `wcanvas:${id}`;
+        const RES = 2;
+        let tex = this.textures.exists(texKey) ? (this.textures.get(texKey) as Phaser.Textures.CanvasTexture) : null;
+        if (!tex || tex.width !== def.base.w * RES || tex.height !== def.base.h * RES) {
+          if (tex) this.textures.remove(texKey);
+          tex = this.textures.createCanvas(texKey, def.base.w * RES, def.base.h * RES)!;
+        }
+        const img = this.add.image(def.rect.x, def.rect.y, texKey).setOrigin(0).setDisplaySize(def.rect.w, def.rect.h).setDepth(def.depth);
+        c = { img, tex, key: '', room: this.roomId, at: 0 };
+        this.worldCanvases.set(id, c);
+      }
+      c.at = now;
+      c.img.setPosition(def.rect.x, def.rect.y).setDisplaySize(def.rect.w, def.rect.h).setDepth(def.depth);
+      if (c.key === key) continue;
+      c.key = key;
+      const g = c.tex.getContext();
+      const RES = c.tex.width / def.base.w;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, c.tex.width, c.tex.height);
+      g.setTransform(RES, 0, 0, RES, 0, 0);
+      content.draw(g, def.base.w, def.base.h);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      c.tex.refresh();
+    }
+  }
+
   /** 館内スクリーンの DOM の板を、背景の画面の位置に合わせる（カメラの後で呼ぶ。映す物が無ければ Phaser の文字を出す） */
   private syncScreen(): void {
+    this.syncWorldCanvases();
     // 机の上の板（模型卓など。ui/worldscreen.ts の setWorldPanel）
     {
       const wv = this.cameras.main.worldView;

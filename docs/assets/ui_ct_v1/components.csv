@@ -1,0 +1,21 @@
+﻿ファイル名,納品の大きさ(px),SVG,9-slice切れ目(左/上/右/下・PNG px)
+cm_num_badge_bronze.png,160x160,不要,なし
+cm_num_badge_silver.png,160x160,不要,なし
+cm_num_badge_gold.png,160x160,不要,なし
+cm_stone.png,256x256,不要,なし
+cm_stone_plan.png,256x256,不要,なし
+cm_stone_drop.png,512x512,不要,なし
+cm_plan_cell.png,256x256,不要,なし
+cm_fail_mark.png,256x256,不要,なし
+cm_score_burst.png,512x512,不要,なし
+cm_lottery_slip_back.png,240x336,不要,なし
+cm_lottery_slip_front.png,240x336,不要,なし
+cm_lottery_box.png,512x512,不要,なし
+cm_order_chip.png,176x112,要,"24,24,24,24"
+cm_order_chip_now.png,176x112,要,"24,24,24,24"
+cm_order_chip_done.png,176x112,要,"24,24,24,24"
+cm_shelf_panel.png,640x800,要,"48,48,48,48"
+cm_table_plate.png,320x112,要,"32,32,32,32"
+cm_table_top.jpg,2560x1440,不要,なし
+cm_title_emblem.png,512x512,不要,なし
+cm_hole_edge.png,256x256,不要,なし

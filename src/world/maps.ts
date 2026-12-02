@@ -866,6 +866,9 @@ const ROOMS_SRC: RoomSrc[] = [
       // クラウン・ハイスト（試作）の模型卓と操作卓（競技の時だけ置く家具。data/match_furniture.json）。競技中だけ調べられる
       {id:'hs_model',x:34,y:12,text:'',event:'hs_board',area:[30,8,38,11],showIf:'hsLive'},
       {id:'hs_console',x:44,y:12,text:'',event:'hs_board',area:[40,8,47,11],showIf:'hsLive'},
+      // クラウン・テリトリーの卓 A・B（競技の時だけ置く家具。data/match_furniture.json）。調べると盤と棚の画面が開く
+      {id:'ct_table_a',x:34,y:13,text:'',event:'hs_board',area:[31,8,37,12],showIf:'ctLive'},
+      {id:'ct_table_b',x:44,y:13,text:'',event:'hs_board',area:[41,8,47,12],showIf:'ctLiveB'},
     ],
     // たまり場：出入口の前（apron）、集合の左右の迂回路、前の通路（縦 14）、スクリーン前の外（tests/hall.test.ts）
     spots: S([[32,7],[32,13],[42,6],[45,7],[39,8],[33,12],[39,12],[39,10],[35,13],[42,8]]),

@@ -208,6 +208,16 @@
       "main": "observation",
       "sub": "strategy",
       "talk": "状態・役職を聞く、端末を見せ合う、一緒に回収・支援・治療・救済の約束（DAY2 試作）"
+    },
+    "ct": {
+      "main": "logic",
+      "sub": "strategy",
+      "talk": "取る番号を聞く・伝える（嘘もある）、番号と置き場所と石の作戦、締め出しの相談（DAY1）"
+    },
+    "crown_contraband": {
+      "main": "observation",
+      "sub": "strategy",
+      "talk": "班・相方への予定の申告、内通者の秘密通信（DAY2 ②の試作。会話の札はまだ）"
     }
   }
 }

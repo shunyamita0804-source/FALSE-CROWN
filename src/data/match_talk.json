@@ -8,6 +8,7 @@
   ],
   "matches": {
     "m01": { "window": "between", "pre": { "slots": 4, "slotMs": 30000 }, "breakTalk": true, "groupRooms": true, "topics": ["coop", "consult", "info", "tips", "rescue", "promises"] },
+    "ct": { "window": "between", "pre": { "slots": 0 }, "seek": 4, "note": "クラウン・テリトリー：作戦を立てるのが競技の中心なので、会議室の誘いに乗りやすい（嫌っている相手・警戒している相手は断る）" },
     "m02": { "window": "between", "pre": { "slots": 0 }, "procedure": "出題室" },
     "m03": { "window": "between", "pre": { "slots": 0 } },
     "m04": { "window": "during", "pre": { "slots": 0 }, "procedure": "任務室" },

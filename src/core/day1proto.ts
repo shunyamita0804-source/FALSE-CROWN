@@ -124,10 +124,10 @@ export function cgPrioritySplits(ranking: CharId[], scores: Partial<Record<CharI
  * 新しい DAY1 にする（本人の指示 2026-11-29「ぜんぶ新しいのにして」）：自己紹介の後にアセンブルパズル、DAY1 のメインはクラウン・ゲート。
  * 「はじめから」の大会だけ。旧セーブ（この印が無い大会）は今までの DAY1（M01）と今までの同点処理のまま。
  */
-export function useNewDay1(s: GameState, opts: { main?: 'cg' | 'hs' } = {}): GameState {
+export function useNewDay1(s: GameState, opts: { main?: 'cg' | 'hs' | 'ct' } = {}): GameState {
   s.flags.proto = 'day1';
   if (s.lineup) {
-    // DAY1 のメインはいまクラウン・ゲートだけ（ハイストは作り込みの途中なので lineup.json の dailyPaused へ一時的に外した。本人 2026-12-01）、DAY2 はクラウン・アウトブレイク（本人の決定 2026-12-01。core/lineup.ts の drawDailyMains）
+    // DAY1 のメインはクラウン・ゲートかクラウン・テリトリーを抽選で 1 つ（本人 2026-12-02。ハイストは lineup.json の dailyPaused）、DAY2 はクラウン・アウトブレイク（本人の決定 2026-12-01。core/lineup.ts の drawDailyMains）
     s.lineup.main[0] = 'cg';
     drawDailyMains(s, [1, 2]);
     // 開発者メニューで DAY1 のメインを決めて始める時だけ、抽選の結果を上書きする
@@ -137,7 +137,7 @@ export function useNewDay1(s: GameState, opts: { main?: 'cg' | 'hs' } = {}): Gam
 }
 
 /** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
-export const PRIO_INSIDE = ['cg', 'hs', 'ob'];
+export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct'];
 
 /** その日のメインマッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 export function mainOpts(s: GameState, matchId: string): Record<string, unknown> | undefined {
@@ -145,6 +145,8 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
   // クラウン・アウトブレイク（DAY2 試作）：同点の優先順位と、開発者メニューで選んだ主人公の開始役職（検証用。ふだんは乱数）
   if (matchId === 'ob') return { priority: [...(s.tiePriority ?? [])], heroRole: s.flags.obHeroRole };
   if (matchId === 'hs') return { priority: [...(s.tiePriority ?? [])], heroSide: s.flags.hsHeroSide, trueAllies: (s.trueAllies ?? []).map((n) => ['hero', n]) };
+  // クラウン・テリトリー：同点の優先順位
+  if (matchId === 'ct') return { priority: [...(s.tiePriority ?? [])] };
   return matchId === 'cg' && s.tiePriority?.length ? { priority: [...s.tiePriority] } : undefined;
 }
 

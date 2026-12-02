@@ -99,6 +99,11 @@ for c,p in M['people'].items():
 E=json.load(open(R+'story_events.json'))['events']
 for e in E:
     for l in e.get('lines',[]): add(l.get('speaker'),'B',f'秘密のイベント（{e["id"]}）',l.get('text'))
+# ---- E. 棟の対立（本人確認済み 2026-12-02、台本の末尾に続けて録る）----
+WG=json.load(open(R+'wing.json'))
+WHERE={'rally':'監獄棟の出来事（明日の決意）','grumble':'監獄棟の出来事・翌日の集合で生活棟の人を見かけた時'}
+for c,v in WG.get('voice',{}).items():
+    for k,t in v.items(): add(c,'E',WHERE.get(k,f'棟の対立：{k}'),t)
 # ---- C. 汎用で代用（数だけ数える）----
 gen={c:0 for c in POOL}
 for p in S['pairs']:
