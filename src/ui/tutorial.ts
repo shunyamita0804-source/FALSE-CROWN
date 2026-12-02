@@ -55,6 +55,7 @@ import { boardFigure, COLOR_NAME, itemEl, MemQuiz, SHAPE_NAME } from './memquiz'
 import { PolyBoard } from './polyboard';
 import { HIDDEN_GUIDES } from './hiddenguides';
 import { SUB_GUIDES } from './subguides';
+import { DAY3_GUIDES } from './day3guides';
 import { VOICED } from './voiceguides';
 import { textGuideVoice, voicedTutorial, type TutCtx } from './voicetut';
 
@@ -1144,7 +1145,7 @@ const q03Guide = qGuide(m03Guide, 'ツイン・リンク（監獄版）', {
 });
 const q05Guide = qGuide(m05Guide, 'ナンバー・リレー（監獄版）', { title: t('tut.m05.t4'), text: t('tut.q05.p4'), figure: () => facts([['8', t('tut.m05.f3')], ['90', t('tut.m05.f1')], ['3', t('tut.q05.cands')]]) });
 
-const GUIDES: Record<string, () => Guide> = { m04: m04Guide, m01: m01Guide, p01: p01Guide, m02: m02Guide, p02: p02Guide, m03: m03Guide, p03: p03Guide, p04: p04Guide, m05: m05Guide, p05: p05Guide, m06: m06Guide, p06: p06Guide, m07: m07Guide, p07: p07Guide, m08: m08Guide, p08: p08Guide, m09: m09Guide, p09: p09Guide, m10: m10Guide, p10: p10Guide, m11: m11Guide, q02: q02Guide, q03: q03Guide, q05: q05Guide, mk: mkGuide, h06: () => p10Guide(true), ...SUB_GUIDES, ...HIDDEN_GUIDES };
+const GUIDES: Record<string, () => Guide> = { m04: m04Guide, m01: m01Guide, p01: p01Guide, m02: m02Guide, p02: p02Guide, m03: m03Guide, p03: p03Guide, p04: p04Guide, m05: m05Guide, p05: p05Guide, m06: m06Guide, p06: p06Guide, m07: m07Guide, p07: p07Guide, m08: m08Guide, p08: p08Guide, m09: m09Guide, p09: p09Guide, m10: m10Guide, p10: p10Guide, m11: m11Guide, q02: q02Guide, q03: q03Guide, q05: q05Guide, mk: mkGuide, h06: () => p10Guide(true), ...SUB_GUIDES, ...HIDDEN_GUIDES, ...DAY3_GUIDES };
 
 export const hasGuide = (id: string) => id in GUIDES || id in VOICED;
 /** 今までの説明の練習（音声付きの説明の最後の段階で使い回す。声は無く字幕だけ） */

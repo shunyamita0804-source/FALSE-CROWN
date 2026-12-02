@@ -38,7 +38,11 @@ export function renderCi(v: CiView, ui: MatchUi): { main: Child; side: Child } {
   // ---------- 右：端末 ----------
   const body: Child[] = [];
   const foot: Child[] = [];
-  if (v.phase === 'answer' && !watching) {
+  const pactBox = v.pacts.length ? h('div', { class: 'cb-box' }, h('h4', null, t('d3.pactsTitle')), h('div', { class: 'small' }, v.pacts.map((x) => ui.name(x)).join(t('eng.listSep')))) : null;
+  if (v.phase === 'meet') {
+    body.push(h('div', { class: 'cb-box' }, h('h4', null, t('d3.meetTitle')), h('div', { class: 'small' }, t('d3.meetCi'))), pactBox);
+  } else if (v.phase === 'answer' && !watching) {
+    if (v.live) body.push(pactBox);
     if (v.mySolved !== null) body.push(h('div', { class: 'cb-box secret' }, h('h4', null, t('ci.solvedTitle')), h('div', { class: 'small' }, t('ci.solved', { st: v.mySolved, ans: v.myTries.find((x) => x.ok)?.text ?? '' }))));
     if (v.myTries.length) body.push(h('div', { class: 'cb-box' }, h('h4', null, t('ci.myTries')), v.myTries.map((x) => h('div', { class: 'small' }, t(x.ok ? 'ci.tryOk' : 'ci.tryNg', { st: x.stage, text: x.text })))));
     if (v.tipsIn.length) body.push(h('div', { class: 'cb-box secret' }, h('h4', null, t('ci.tipsIn')), v.tipsIn.map((x) => h('div', { class: 'small row', style: 'gap:6px;align-items:center' }, face(x.from), t('ci.tipLine', { name: ui.name(x.from), text: x.text, st: x.stage })))));
@@ -56,7 +60,8 @@ export function renderCi(v: CiView, ui: MatchUi): { main: Child; side: Child } {
       body.push(h('div', { class: 'cb-box' }, h('h4', null, t('ci.tellTitle')), h('div', { class: 'small dim' }, t('ci.tellNote')),
         h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap;align-items:center' }, sel, input(L.tellText ?? '', t('ci.tellPh'), (x) => { L.tellText = x; }))));
       // 補助ヒント
-      if (v.mySolved === null && !v.boughtThisQ) body.push(h('div', { class: 'cb-box' }, h('h4', null, t('ci.buyTitle', { n: CI_CONF.purchase.cost, left: v.buysLeft })), h('div', { class: 'small dim' }, t('ci.buyNote')),
+      if (v.live) body.push(h('div', { class: 'small dim' }, t('d3.buyAtDesk')));
+      else if (v.mySolved === null && !v.boughtThisQ) body.push(h('div', { class: 'cb-box' }, h('h4', null, t('ci.buyTitle', { n: CI_CONF.purchase.cost, left: v.buysLeft })), h('div', { class: 'small dim' }, t('ci.buyNote')),
         button(t('ci.buyDo'), () => ui.submit({ t: 'buy' } satisfies CiMove), { small: true, disabled: v.buysLeft <= 0 })));
       const move = (): CiMove => {
         const to = L.tellTo || null;
@@ -65,7 +70,7 @@ export function renderCi(v: CiView, ui: MatchUi): { main: Child; side: Child } {
       };
       ui.timeoutMove = move;
       foot.push(button(t(v.mySolved === null ? 'ci.submit' : 'ci.submitSolved'), () => { Sound.se('select'); const m = move(); L.text = ''; L.tellText = ''; L.tellTo = ''; ui.submit(m); }, { kind: 'primary' }));
-    } else body.push(h('div', { class: 'small dim' }, t('ci.wait')));
+    } else body.push(h('div', { class: 'small dim' }, t(v.live ? 'd3.answeredLive' : 'ci.wait')));
   } else if (v.phase === 'result' && v.result) {
     const R = v.result;
     const order = [...v.players].sort((a, b) => (R.solved[a] ?? 9) - (R.solved[b] ?? 9));

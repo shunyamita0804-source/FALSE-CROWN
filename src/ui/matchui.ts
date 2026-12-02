@@ -55,6 +55,7 @@ import { renderOb } from './games/ob';
 import { renderCb } from './games/contraband';
 import { renderCi } from './games/insight';
 import { renderCs } from './games/signal';
+import { ciHall, csHall } from './games/day3hall';
 import { obHall } from './games/obhall';
 import { renderCt } from './games/ct';
 import { ctHall } from './games/cthall';
@@ -95,6 +96,8 @@ const HALLS: Record<string, (slot: MatchSlot, ui: MatchUi) => HallHooks> = {
   hs: hsHall,
   ob: obHall,
   ct: ctHall,
+  crown_insight: ciHall,
+  crown_signal: csHall,
 };
 
 export type Renderer = (view: never, ui: MatchUi) => { main: Child; side?: Child };

@@ -44,7 +44,7 @@ export interface CiState {
   qs: string[];
   qi: number;
   stage: number;
-  phase: 'brief' | 'answer' | 'result' | 'done';
+  phase: 'brief' | 'meet' | 'answer' | 'result' | 'done';
   /** 各問題で正解した段階（q 番号 → 人 → 段階） */
   solved: Record<number, Record<string, number>>;
   /** この段階で手を出した人 */
@@ -58,12 +58,21 @@ export interface CiState {
   ready: Record<string, boolean>;
   /** 伏せた文字が開く順（マスの番号） */
   order: number[];
+  /** 「正解したら教え合う」約束（2 人ずつ。作戦会議で結ぶ） */
+  pacts?: [CharId, CharId][];
+  /** 会場の時間で遊ぶ（本番の画面の主人公がいる時。ui/games/day3hall.ts）。作戦会議が入り、段階は全員の準備完了で進む */
+  live?: boolean;
+  /** 手は出したが、まだ準備完了でない人（live の時） */
+  waiting?: Record<string, boolean>;
 }
 
 export type CiMove =
   | { t: 'ready' }
+  | { t: 'unready' }
   | { t: 'buy' }
-  | { t: 'answer'; text: string | null; tellTo?: CharId | null; tellText?: string };
+  | { t: 'pact'; with: CharId[]; wait?: boolean }
+  | { t: 'tell'; to: CharId; text: string }
+  | { t: 'answer'; text: string | null; tellTo?: CharId | null; tellText?: string; wait?: boolean };
 
 export interface CiView {
   self: CharId | 'spectator';
@@ -88,6 +97,12 @@ export interface CiView {
   tipsIn: CiTip[];
   myTips: CiTip[];
   pts: Record<string, number>;
+  live: boolean;
+  ready: boolean;
+  /** 「正解したら教え合う」約束の相手 */
+  pacts: CharId[];
+  /** この段階で、もう誰かに伝えたか */
+  toldNow: boolean;
   /** 問題の終わり：正解と、誰がどの段階で正解したか */
   result: { answer: string; solved: Record<string, number>; gained: Record<string, number> } | null;
 }
@@ -108,7 +123,18 @@ function shownTiles(s: CiState, stage: number): (string | null)[] {
   return chars.map((c, i) => (isGap(c) ? ' ' : open.has(i) ? c : null));
 }
 
+const meetBefore = (s: CiState) => !!s.live && s.qi % CONF.meetEvery === 0;
+export const pactsOf = (s: Pick<CiState, 'pacts'>, p: CharId): CharId[] => (s.pacts ?? []).filter((x) => x.includes(p)).map((x) => (x[0] === p ? x[1] : x[0]));
+
+function startMeet(s: CiState): void {
+  s.phase = 'meet';
+  s.acted = {};
+  s.ready = {};
+  if (s.waiting) s.waiting = {};
+}
+
 function startQuestion(s: CiState): void {
+  if (s.waiting) s.waiting = {};
   s.stage = 1;
   s.phase = 'answer';
   s.acted = {};
@@ -127,11 +153,15 @@ function endStage(s: CiState): void {
   }
   s.stage++;
   s.acted = {};
+  if (s.live) s.ready = {};
+  if (s.waiting) s.waiting = {};
 }
+const hallPhase = (s: CiState) => !!s.live && (s.phase === 'meet' || s.phase === 'answer');
+const toldNow = (s: CiState, p: CharId) => s.tips.some((x) => x.from === p && x.q === s.qi && x.stage === s.stage);
 
 const buysUsed = (s: CiState, p: CharId) => s.buys.filter((b) => b.who === p && !b.void).length;
 function buyBlock(s: CiState, p: CharId): string | null {
-  if (s.phase !== 'answer' || s.acted[p]) return 'phase';
+  if (s.phase !== 'answer' || (s.acted[p] && !s.live)) return 'phase';
   if (s.stage < CONF.purchase.firstStage) return 'first';
   if (s.solved[s.qi][p] !== undefined) return 'solved';
   if (s.buys.filter((b) => b.who === p && b.q === s.qi).length >= CONF.purchase.perQuestion) return 'question';
@@ -166,6 +196,10 @@ function viewOf(s: CiState, p: CharId | 'spectator'): CiView {
     tipsIn: me ? s.tips.filter((x) => x.to === me && x.q === s.qi && (over || x.stage < s.stage)) : [],
     myTips: me ? s.tips.filter((x) => x.from === me && x.q === s.qi) : [],
     pts: s.phase === 'answer' ? { ...s.base } : { ...s.pts },
+    live: !!s.live,
+    ready: !!(me && s.ready[me]),
+    pacts: me ? pactsOf(s, me) : [],
+    toldNow: !!(me && toldNow(s, me)),
     result: s.phase === 'result' ? {
       answer: q.answers[0],
       solved: { ...solvedNow },
@@ -184,6 +218,13 @@ function viewOf(s: CiState, p: CharId | 'spectator'): CiView {
 export function ciAi(v: CiView, ctx: AiCtx): CiMove {
   if (v.phase === 'brief' || v.phase === 'result') return { t: 'ready' };
   const me = ctx.self;
+  const wait = v.live ? { wait: true } : {};
+  if (v.phase === 'meet') {
+    // 作戦会議：仲間（同盟・信頼 60 以上）と「正解したら教え合う」約束を結ぶ（相手の受け方は相手の信頼しだい。ここでは結べた扱い）
+    const want = v.players.filter((x) => x !== me && x !== 'hero' && !v.pacts.includes(x) && (ctx.allies.includes(x) || ctx.relation(x).trust >= 60));
+    return { t: 'pact', with: want.slice(0, 2), ...wait };
+  }
+  if (v.live && v.acted) return { t: 'ready' };
   const q = ciQuestion(v.lang, v.qid);
   const N = CONF.npc;
   const sk = matchSkill(CI_ID, ctx.stats);
@@ -192,7 +233,7 @@ export function ciAi(v: CiView, ctx: AiCtx): CiMove {
   if (v.mySolved === null && !v.boughtThisQ && v.buysLeft > 0 && ctx.pieces >= CONF.purchase.cost && v.stage >= 2 && ctx.rng.chance(N.buyChance * (1 - ctx.personality.greed / 200))) return { t: 'buy' };
   // 伝える相手と中身
   const others = v.players.filter((x) => x !== me);
-  const friends = others.filter((x) => ctx.allies.includes(x) || ctx.relation(x).trust >= 60);
+  const friends = [...v.pacts.filter((x) => !v.myTips.some((y) => y.to === x)), ...others.filter((x) => !v.pacts.includes(x) && (ctx.allies.includes(x) || ctx.relation(x).trust >= 60))];
   let tellTo: CharId | null = null;
   let tellText: string | undefined;
   let answer: string | null = null;
@@ -200,12 +241,14 @@ export function ciAi(v: CiView, ctx: AiCtx): CiMove {
     // 正解済み：仲間に正解を教える（気前の良さ・忠誠しだい）。そうでない相手に嘘を教えることもある
     const known = v.myTries.find((x) => x.ok)?.text ?? q.answers[0];
     const target = friends.find((f) => !v.myTips.some((x) => x.to === f));
-    if (target && ctx.rng.chance(N.tipShare * (0.5 + ctx.personality.loyalty / 200))) { tellTo = target; tellText = known; }
+    // 約束の相手には守りやすい（真同盟は必ず）。守るかどうかは本人しだい
+    const keep = target && v.pacts.includes(target) ? (ctx.trueAllies?.includes(target) ? 1 : 0.55 + ctx.personality.loyalty / 250) : N.tipShare * (0.5 + ctx.personality.loyalty / 200);
+    if (target && !v.toldNow && ctx.rng.chance(keep)) { tellTo = target; tellText = known; }
     else if (!ctx.trueAllies?.length && ctx.personality.morality < 45 && ctx.rng.chance(N.lie)) {
       const foe = ctx.rng.pick(others);
       if (!ctx.allies.includes(foe)) { tellTo = foe; tellText = ctx.rng.pick(q.decoys); }
     }
-    return { t: 'answer', text: null, tellTo, tellText };
+    return { t: 'answer', text: null, tellTo, tellText, ...wait };
   }
   const tried = new Set(v.myTries.map((x) => normAnswer(x.text)));
   const diff = N.diffScale[Math.max(0, Math.min(2, q.diff - 1))] ?? 1;
@@ -214,7 +257,7 @@ export function ciAi(v: CiView, ctx: AiCtx): CiMove {
   else {
     // 届いた答えを採るか（送り主への信頼しだい）
     const tip = [...v.tipsIn].reverse().find((x) => !tried.has(normAnswer(x.text)));
-    if (tip && ctx.rng.chance(N.tipAdopt * (ctx.relation(tip.from).trust / 70))) answer = tip.text;
+    if (tip && ctx.rng.chance(N.tipAdopt * (ctx.relation(tip.from).trust / 70) * (v.pacts.includes(tip.from) ? 1.4 : 1))) answer = tip.text;
     else {
       const left = q.decoys.filter((d) => !tried.has(normAnswer(d)));
       answer = left.length ? ctx.rng.pick(left) : null;
@@ -222,8 +265,8 @@ export function ciAi(v: CiView, ctx: AiCtx): CiMove {
   }
   // 自分の予想を仲間に伝える（当たっているかは分からないまま）
   const target = friends.find((f) => !v.myTips.some((x) => x.to === f));
-  if (answer && target && ctx.rng.chance(0.3 * (0.5 + ctx.personality.loyalty / 200))) { tellTo = target; tellText = answer; }
-  return { t: 'answer', text: answer, tellTo, tellText };
+  if (answer && target && !v.toldNow && ctx.rng.chance(0.3 * (0.5 + ctx.personality.loyalty / 200))) { tellTo = target; tellText = answer; }
+  return { t: 'answer', text: answer, tellTo, tellText, ...wait };
 }
 
 // ---------------- エンジン ----------------
@@ -247,9 +290,13 @@ export const INSIGHT: MatchEngine<CiState, CiMove, CiView> = {
     };
     return s;
   },
+  live(s) { s.live = true; s.waiting ??= {}; },
+  waiting(s) { return hallPhase(s) ? s.players.filter((p) => !s.ready[p] && !!s.waiting?.[p]) : []; },
+  open(s, p) { return hallPhase(s) && s.players.includes(p); },
   pending(s) {
     if (s.phase === 'done') return [];
     if (s.phase === 'brief' || s.phase === 'result') return s.players.filter((p) => !s.ready[p]);
+    if (hallPhase(s)) return s.players.filter((p) => !s.ready[p] && !s.waiting?.[p]);
     return s.players.filter((p) => !s.acted[p]);
   },
   stage(s) {
@@ -257,33 +304,53 @@ export const INSIGHT: MatchEngine<CiState, CiMove, CiView> = {
     if (s.phase === 'done') return { label: t('match.done') };
     if (s.phase === 'brief') return { label: t('ci.stBrief') };
     if (s.phase === 'result') return { label: t('ci.stResult', { n }) };
-    return { label: t('ci.stAnswer', { n, st: s.stage, max: STAGES }), time: CONF.timers.answerSeconds * 1000 };
+    if (s.phase === 'meet') return { label: t('ci.stMeet', { n }), time: CONF.timers.meetSeconds * 1000, hall: true };
+    return { label: t('ci.stAnswer', { n, st: s.stage, max: STAGES }), time: CONF.timers.answerSeconds * 1000, hall: !!s.live };
   },
   validate(s, p, m) {
     if (!m || !s.players.includes(p) || s.phase === 'done') return false;
     if (s.phase === 'brief' || s.phase === 'result') return m.t === 'ready' && !s.ready[p];
+    if (hallPhase(s)) {
+      if (m.t === 'ready') return !s.ready[p];
+      if (m.t === 'unready') return !!s.ready[p];
+    }
+    if (s.phase === 'meet') return m.t === 'pact' && Array.isArray(m.with) && m.with.every((x) => s.players.includes(x) && x !== p);
     if (m.t === 'buy') return buyBlock(s, p) === null;
+    if (m.t === 'tell') return !toldNow(s, p) && s.players.includes(m.to) && m.to !== p && typeof m.text === 'string' && !!m.text.trim() && m.text.length <= 40;
     if (m.t !== 'answer' || s.acted[p]) return false;
+    if (m.tellTo != null && toldNow(s, p)) return false;
     if (m.text != null && (typeof m.text !== 'string' || m.text.length > 40)) return false;
     if (m.tellTo != null && (!s.players.includes(m.tellTo) || m.tellTo === p || typeof m.tellText !== 'string' || !m.tellText.trim() || m.tellText.length > 40)) return false;
     return true;
   },
   defaultMove(s) {
-    if (s.phase === 'brief' || s.phase === 'result') return { t: 'ready' };
+    if (s.phase === 'brief' || s.phase === 'result' || hallPhase(s)) return { t: 'ready' };
     return { t: 'answer', text: null };
   },
   submit(s, p, m) {
     if (!this.validate(s, p, m)) throw new Error(`${CI_ID}: illegal move ${p} ${JSON.stringify(m).slice(0, 160)}`);
+    if (m.t === 'unready') { s.ready[p] = false; return; }
     if (m.t === 'ready') {
       s.ready[p] = true;
+      if (s.waiting) delete s.waiting[p];
+      if (s.phase === 'answer') s.acted[p] = true;
       if (!s.players.every((x) => s.ready[x])) return;
+      if (s.phase === 'answer') { endStage(s); return; }
       if (s.phase === 'result') {
         s.qi++;
         if (s.qi >= s.qs.length) { s.phase = 'done'; return; }
       }
+      if (s.phase !== 'meet' && meetBefore(s)) { startMeet(s); return; }
       startQuestion(s);
       return;
     }
+    if (m.t === 'pact') {
+      s.pacts ??= [];
+      for (const x of m.with) if (!pactsOf(s, p).includes(x)) s.pacts.push([p, x]);
+      if (m.wait && s.live) (s.waiting ??= {})[p] = true;
+      return;
+    }
+    if (m.t === 'tell') { s.tips.push({ q: s.qi, stage: s.stage, from: p, to: m.to, text: m.text.trim() }); return; }
     if (m.t === 'buy') { s.buys.push({ who: p, q: s.qi, stage: s.stage }); return; }
     const q = ciQuestion(s.lang, s.qs[s.qi]);
     const text = m.text?.trim();
@@ -294,6 +361,7 @@ export const INSIGHT: MatchEngine<CiState, CiMove, CiView> = {
     }
     if (m.tellTo && m.tellText) s.tips.push({ q: s.qi, stage: s.stage, from: p, to: m.tellTo, text: m.tellText.trim() });
     s.acted[p] = true;
+    if (s.live) { if (m.wait) (s.waiting ??= {})[p] = true; return; }
     if (s.players.every((x) => s.acted[x])) endStage(s);
   },
   view(s, p) { return viewOf(s, p); },

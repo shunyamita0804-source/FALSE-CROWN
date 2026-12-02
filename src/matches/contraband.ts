@@ -3,6 +3,7 @@
  *
  * 仕様：FALSE_CROWN_Contraband_CC_v01（2026-12-02 本人送付、「入れるだけ入れておく」）。数値は src/data/contraband_proto.json。
  * - 11 人の個人戦・10 ラウンド。役職は均等抽選（主人公補正なし）：通常捜査員 8・内通者 1・運び屋 2。
+ *   12 人の時（DAY1）は通常捜査員が 9 人（内通者 1・運び屋 2 のまま）、班は 4・3・3 人。
  * - 捜査側 9 人はランダムに 3 人ずつ 3 班。運び屋 2 人の身元と班編成は全員に公開。内通者の身元は本人と運び屋だけ。
  * - 盤は 3 行 6 列（A〜R、縦横だけ隣接）。受取 A/J/M、搬出 F/R。運び屋ごとに各受取地点に専用の荷物 1 個。
  * - 1 ラウンド：相談（talk：班・相方への予定の申告）→ 入力（input：経路と行動を秘密に確定。内通者の秘密通信・追加分析の購入もここ）
@@ -714,7 +715,7 @@ export const CONTRABAND: MatchEngine<CbState, CbMove, CbView> = {
   get name() { return t('eng.cb.name'); },
   kind: 'main',
   minPlayers: CONF.players,
-  maxPlayers: CONF.players,
+  maxPlayers: CONF.players + 1,
   get summary() { return t('eng.cb.summary'); },
   get rules() {
     return t('eng.cb.rules', { rounds: CB_ROUNDS, trace: SC.trace, traceMax: CONF.trace.scoreLimit, solo: SC.soloArrest, joint: SC.jointArrest, seize: SC.sharedSeizure, vote: SC.correctVote, pickup: SC.pickup, delivery: SC.delivery, stealth: SC.stealth, stealthMax: SC.stealthLimit, secret: SC.secret, secretMax: SC.secretLimit, stakes: CONF.intercept.limit, exitMax: CONF.intercept.exitRoundLimitPerExit, voteMin: CONF.vote.minimum, cost: CONF.purchase.cost, buyMax: CONF.purchase.matchLimit }).split('\n');
@@ -730,7 +731,8 @@ export const CONTRABAND: MatchEngine<CbState, CbMove, CbView> = {
     for (const p of pool) { if (nC > 0) { role[p] = 'courier'; nC--; } else if (nM > 0) { role[p] = 'mole'; nM--; } }
     const invs = rg.shuffle(players.filter((p) => role[p] !== 'courier'));
     const squad: Record<string, number> = Object.fromEntries(players.map((p) => [p, -1]));
-    invs.forEach((p, i) => { squad[p] = Math.floor(i / 3); });
+    // 3 班。12 人（捜査側 10 人）の時は 4・3・3 人（2026-12-02 日程の入れ替えで DAY1＝12 人にも出る）
+    invs.forEach((p, i) => { squad[p] = i % 3; });
     const starts = rg.shuffle([...CONF.board.investigatorStarts]);
     const pos: Record<string, Node> = {};
     invs.forEach((p, i) => { pos[p] = starts[i % starts.length]; });

@@ -1,55 +1,767 @@
 {
-  "_note": "クラウン・シグナルの試作用のお題（日英、3 分類 × 6）。回答者には同じ分類の 6 つが選択肢として出る。hints は出題者が選べるヒント候補 9 つ（分類の中で重なりを作ってある）",
-  "ja": [
-    { "cat": "tool", "topics": [
-      { "id": "hourglass", "name": "砂時計", "hints": ["時間", "砂", "落下", "反転", "ガラス", "計測", "昔", "透明", "道具"] },
-      { "id": "clock", "name": "時計", "hints": ["時間", "針", "計測", "壁", "音", "数字", "朝", "丸", "道具"] },
-      { "id": "mirror", "name": "鏡", "hints": ["ガラス", "反転", "顔", "映る", "光", "朝", "壁", "割れる", "道具"] },
-      { "id": "umbrella", "name": "傘", "hints": ["雨", "開く", "骨", "持ち手", "忘れ物", "布", "透明", "影", "道具"] },
-      { "id": "key", "name": "鍵", "hints": ["開く", "金属", "穴", "回す", "秘密", "忘れ物", "小さい", "扉", "道具"] },
-      { "id": "candle", "name": "ろうそく", "hints": ["光", "火", "溶ける", "時間", "昔", "誕生日", "影", "細い", "道具"] }
-    ] },
-    { "cat": "place", "topics": [
-      { "id": "library", "name": "図書館", "hints": ["本", "静か", "借りる", "机", "返す", "期限", "勉強", "カード", "建物"] },
-      { "id": "station", "name": "駅", "hints": ["電車", "切符", "待つ", "ホーム", "時刻", "改札", "人混み", "旅", "建物"] },
-      { "id": "hospital", "name": "病院", "hints": ["白", "待つ", "薬", "静か", "名前", "夜", "ベッド", "受付", "建物"] },
-      { "id": "airport", "name": "空港", "hints": ["旅", "飛ぶ", "荷物", "時刻", "待つ", "受付", "窓", "人混み", "建物"] },
-      { "id": "cinema", "name": "映画館", "hints": ["暗い", "静か", "画面", "席", "切符", "予告", "音", "夜", "建物"] },
-      { "id": "museum", "name": "美術館", "hints": ["静か", "絵", "額", "見る", "白", "壁", "彫刻", "昔", "建物"] }
-    ] },
-    { "cat": "animal", "topics": [
-      { "id": "penguin", "name": "ペンギン", "hints": ["鳥", "飛べない", "泳ぐ", "白黒", "氷", "群れ", "歩く", "魚", "寒い"] },
-      { "id": "owl", "name": "フクロウ", "hints": ["鳥", "夜", "首", "森", "目", "静か", "知恵", "羽", "狩り"] },
-      { "id": "dolphin", "name": "イルカ", "hints": ["泳ぐ", "海", "賢い", "群れ", "跳ぶ", "音", "魚", "笑顔", "背びれ"] },
-      { "id": "turtle", "name": "カメ", "hints": ["遅い", "甲羅", "長生き", "泳ぐ", "海", "歩く", "卵", "昔話", "硬い"] },
-      { "id": "bat", "name": "コウモリ", "hints": ["夜", "飛ぶ", "逆さま", "洞窟", "音", "羽", "黒", "群れ", "暗い"] },
-      { "id": "cat", "name": "ネコ", "hints": ["夜", "目", "気まぐれ", "歩く", "静か", "魚", "ひげ", "狩り", "柔らかい"] }
-    ] }
-  ],
-  "en": [
-    { "cat": "tool", "topics": [
-      { "id": "hourglass", "name": "Hourglass", "hints": ["time", "sand", "falling", "flip", "glass", "measure", "old", "clear", "tool"] },
-      { "id": "clock", "name": "Clock", "hints": ["time", "hands", "measure", "wall", "ticking", "numbers", "morning", "round", "tool"] },
-      { "id": "mirror", "name": "Mirror", "hints": ["glass", "flip", "face", "reflect", "light", "morning", "wall", "crack", "tool"] },
-      { "id": "umbrella", "name": "Umbrella", "hints": ["rain", "open", "ribs", "handle", "forgotten", "cloth", "clear", "shade", "tool"] },
-      { "id": "key", "name": "Key", "hints": ["open", "metal", "hole", "turn", "secret", "forgotten", "small", "door", "tool"] },
-      { "id": "candle", "name": "Candle", "hints": ["light", "fire", "melt", "time", "old", "birthday", "shade", "thin", "tool"] }
-    ] },
-    { "cat": "place", "topics": [
-      { "id": "library", "name": "Library", "hints": ["books", "quiet", "borrow", "desk", "return", "due date", "study", "card", "building"] },
-      { "id": "station", "name": "Station", "hints": ["trains", "ticket", "waiting", "platform", "timetable", "gate", "crowd", "travel", "building"] },
-      { "id": "hospital", "name": "Hospital", "hints": ["white", "waiting", "medicine", "quiet", "name", "night", "bed", "front desk", "building"] },
-      { "id": "airport", "name": "Airport", "hints": ["travel", "flying", "luggage", "timetable", "waiting", "front desk", "window", "crowd", "building"] },
-      { "id": "cinema", "name": "Cinema", "hints": ["dark", "quiet", "screen", "seat", "ticket", "trailer", "sound", "night", "building"] },
-      { "id": "museum", "name": "Art museum", "hints": ["quiet", "paintings", "frame", "looking", "white", "wall", "sculpture", "old", "building"] }
-    ] },
-    { "cat": "animal", "topics": [
-      { "id": "penguin", "name": "Penguin", "hints": ["bird", "can't fly", "swim", "black and white", "ice", "flock", "waddle", "fish", "cold"] },
-      { "id": "owl", "name": "Owl", "hints": ["bird", "night", "neck", "forest", "eyes", "quiet", "wisdom", "feathers", "hunting"] },
-      { "id": "dolphin", "name": "Dolphin", "hints": ["swim", "sea", "clever", "flock", "jump", "sound", "fish", "smile", "fin"] },
-      { "id": "turtle", "name": "Turtle", "hints": ["slow", "shell", "long life", "swim", "sea", "waddle", "eggs", "folk tale", "hard"] },
-      { "id": "bat", "name": "Bat", "hints": ["night", "flying", "upside down", "cave", "sound", "feathers", "black", "flock", "dark"] },
-      { "id": "cat", "name": "Cat", "hints": ["night", "eyes", "moody", "waddle", "quiet", "fish", "whiskers", "hunting", "soft"] }
-    ] }
-  ]
+ "_note": "クラウン・シグナルの試作用のお題（日英、4 分類 × 6 = 24 題）。回答者には同じ分類の 6 つが選択肢として出る。hints は出題者が選べるヒント候補 9 つ。作り方（2026-12-02 本人採用）：各分類に「全部の題に当てはまるヒント」2 つ、「2〜3 題に当てはまるヒント」を多く、「その題だけのヒント」は 1〜3 つ。ヒント 3 つで少人数だけに伝わる組み合わせを作れるようにする",
+ "ja": [
+  {
+   "cat": "tool",
+   "topics": [
+    {
+     "id": "hourglass",
+     "name": "砂時計",
+     "hints": [
+      "道具",
+      "家にある",
+      "時間",
+      "ガラス",
+      "反転",
+      "昔",
+      "小さい",
+      "砂",
+      "落ちる"
+     ]
+    },
+    {
+     "id": "clock",
+     "name": "時計",
+     "hints": [
+      "道具",
+      "家にある",
+      "時間",
+      "ガラス",
+      "回す",
+      "壁",
+      "朝",
+      "針",
+      "音"
+     ]
+    },
+    {
+     "id": "mirror",
+     "name": "鏡",
+     "hints": [
+      "道具",
+      "家にある",
+      "ガラス",
+      "反転",
+      "光",
+      "壁",
+      "朝",
+      "顔",
+      "映る"
+     ]
+    },
+    {
+     "id": "umbrella",
+     "name": "傘",
+     "hints": [
+      "道具",
+      "家にある",
+      "開く",
+      "忘れ物",
+      "影",
+      "細長い",
+      "持ち歩く",
+      "雨",
+      "骨"
+     ]
+    },
+    {
+     "id": "key",
+     "name": "鍵",
+     "hints": [
+      "道具",
+      "家にある",
+      "回す",
+      "開く",
+      "忘れ物",
+      "小さい",
+      "持ち歩く",
+      "穴",
+      "秘密"
+     ]
+    },
+    {
+     "id": "candle",
+     "name": "ろうそく",
+     "hints": [
+      "道具",
+      "家にある",
+      "時間",
+      "光",
+      "影",
+      "昔",
+      "細長い",
+      "火",
+      "誕生日"
+     ]
+    }
+   ]
+  },
+  {
+   "cat": "place",
+   "topics": [
+    {
+     "id": "library",
+     "name": "図書館",
+     "hints": [
+      "建物",
+      "人が集まる",
+      "静か",
+      "席",
+      "受付",
+      "カード",
+      "勉強",
+      "本",
+      "借りる"
+     ]
+    },
+    {
+     "id": "station",
+     "name": "駅",
+     "hints": [
+      "建物",
+      "人が集まる",
+      "待つ",
+      "切符",
+      "時刻表",
+      "旅",
+      "カード",
+      "電車",
+      "ホーム"
+     ]
+    },
+    {
+     "id": "hospital",
+     "name": "病院",
+     "hints": [
+      "建物",
+      "人が集まる",
+      "静か",
+      "待つ",
+      "白い",
+      "夜",
+      "受付",
+      "薬",
+      "ベッド"
+     ]
+    },
+    {
+     "id": "airport",
+     "name": "空港",
+     "hints": [
+      "建物",
+      "人が集まる",
+      "待つ",
+      "時刻表",
+      "旅",
+      "受付",
+      "広い",
+      "飛行機",
+      "荷物"
+     ]
+    },
+    {
+     "id": "cinema",
+     "name": "映画館",
+     "hints": [
+      "建物",
+      "人が集まる",
+      "切符",
+      "席",
+      "夜",
+      "見る",
+      "暗い",
+      "スクリーン",
+      "ポップコーン"
+     ]
+    },
+    {
+     "id": "museum",
+     "name": "美術館",
+     "hints": [
+      "建物",
+      "人が集まる",
+      "静か",
+      "切符",
+      "白い",
+      "見る",
+      "勉強",
+      "広い",
+      "絵"
+     ]
+    }
+   ]
+  },
+  {
+   "cat": "animal",
+   "topics": [
+    {
+     "id": "penguin",
+     "name": "ペンギン",
+     "hints": [
+      "生き物",
+      "絵本に出てくる",
+      "鳥",
+      "泳ぐ",
+      "群れ",
+      "魚",
+      "海",
+      "歩く",
+      "飛べない"
+     ]
+    },
+    {
+     "id": "owl",
+     "name": "フクロウ",
+     "hints": [
+      "生き物",
+      "絵本に出てくる",
+      "鳥",
+      "夜",
+      "羽",
+      "静か",
+      "狩り",
+      "賢い",
+      "長生き"
+     ]
+    },
+    {
+     "id": "dolphin",
+     "name": "イルカ",
+     "hints": [
+      "生き物",
+      "絵本に出てくる",
+      "泳ぐ",
+      "群れ",
+      "魚",
+      "海",
+      "音",
+      "賢い",
+      "跳ねる"
+     ]
+    },
+    {
+     "id": "turtle",
+     "name": "カメ",
+     "hints": [
+      "生き物",
+      "絵本に出てくる",
+      "泳ぐ",
+      "海",
+      "歩く",
+      "長生き",
+      "甲羅",
+      "遅い",
+      "卵"
+     ]
+    },
+    {
+     "id": "bat",
+     "name": "コウモリ",
+     "hints": [
+      "生き物",
+      "絵本に出てくる",
+      "夜",
+      "群れ",
+      "羽",
+      "音",
+      "逆さま",
+      "洞窟",
+      "飛ぶ"
+     ]
+    },
+    {
+     "id": "cat",
+     "name": "ネコ",
+     "hints": [
+      "生き物",
+      "絵本に出てくる",
+      "夜",
+      "魚",
+      "静か",
+      "歩く",
+      "狩り",
+      "ひげ",
+      "気まぐれ"
+     ]
+    }
+   ]
+  },
+  {
+   "cat": "food",
+   "topics": [
+    {
+     "id": "curry",
+     "name": "カレー",
+     "hints": [
+      "食べ物",
+      "お店で買える",
+      "米",
+      "温かい",
+      "スプーン",
+      "辛い",
+      "スパイス",
+      "鍋",
+      "インド"
+     ]
+    },
+    {
+     "id": "sushi",
+     "name": "すし",
+     "hints": [
+      "食べ物",
+      "お店で買える",
+      "米",
+      "手で食べる",
+      "海苔",
+      "行列",
+      "日本",
+      "魚",
+      "わさび"
+     ]
+    },
+    {
+     "id": "ramen",
+     "name": "ラーメン",
+     "hints": [
+      "食べ物",
+      "お店で買える",
+      "温かい",
+      "海苔",
+      "行列",
+      "日本",
+      "辛い",
+      "小麦",
+      "スープ"
+     ]
+    },
+    {
+     "id": "cake",
+     "name": "ケーキ",
+     "hints": [
+      "食べ物",
+      "お店で買える",
+      "甘い",
+      "スプーン",
+      "行列",
+      "小麦",
+      "白い",
+      "誕生日",
+      "いちご"
+     ]
+    },
+    {
+     "id": "onigiri",
+     "name": "おにぎり",
+     "hints": [
+      "食べ物",
+      "お店で買える",
+      "米",
+      "手で食べる",
+      "海苔",
+      "朝ごはん",
+      "日本",
+      "白い",
+      "三角"
+     ]
+    },
+    {
+     "id": "bread",
+     "name": "パン",
+     "hints": [
+      "食べ物",
+      "お店で買える",
+      "温かい",
+      "甘い",
+      "手で食べる",
+      "朝ごはん",
+      "小麦",
+      "焼く",
+      "バター"
+     ]
+    }
+   ]
+  }
+ ],
+ "en": [
+  {
+   "cat": "tool",
+   "topics": [
+    {
+     "id": "hourglass",
+     "name": "Hourglass",
+     "hints": [
+      "tool",
+      "at home",
+      "time",
+      "glass",
+      "flip",
+      "old days",
+      "small",
+      "sand",
+      "falling"
+     ]
+    },
+    {
+     "id": "clock",
+     "name": "Clock",
+     "hints": [
+      "tool",
+      "at home",
+      "time",
+      "glass",
+      "turn",
+      "wall",
+      "morning",
+      "hands",
+      "sound"
+     ]
+    },
+    {
+     "id": "mirror",
+     "name": "Mirror",
+     "hints": [
+      "tool",
+      "at home",
+      "glass",
+      "flip",
+      "light",
+      "wall",
+      "morning",
+      "face",
+      "reflect"
+     ]
+    },
+    {
+     "id": "umbrella",
+     "name": "Umbrella",
+     "hints": [
+      "tool",
+      "at home",
+      "open",
+      "left behind",
+      "shadow",
+      "long and thin",
+      "carry",
+      "rain",
+      "ribs"
+     ]
+    },
+    {
+     "id": "key",
+     "name": "Key",
+     "hints": [
+      "tool",
+      "at home",
+      "turn",
+      "open",
+      "left behind",
+      "small",
+      "carry",
+      "hole",
+      "secret"
+     ]
+    },
+    {
+     "id": "candle",
+     "name": "Candle",
+     "hints": [
+      "tool",
+      "at home",
+      "time",
+      "light",
+      "shadow",
+      "old days",
+      "long and thin",
+      "fire",
+      "birthday"
+     ]
+    }
+   ]
+  },
+  {
+   "cat": "place",
+   "topics": [
+    {
+     "id": "library",
+     "name": "Library",
+     "hints": [
+      "building",
+      "people gather",
+      "quiet",
+      "seat",
+      "front desk",
+      "card",
+      "study",
+      "books",
+      "borrow"
+     ]
+    },
+    {
+     "id": "station",
+     "name": "Station",
+     "hints": [
+      "building",
+      "people gather",
+      "waiting",
+      "ticket",
+      "timetable",
+      "travel",
+      "card",
+      "trains",
+      "platform"
+     ]
+    },
+    {
+     "id": "hospital",
+     "name": "Hospital",
+     "hints": [
+      "building",
+      "people gather",
+      "quiet",
+      "waiting",
+      "white",
+      "night",
+      "front desk",
+      "medicine",
+      "bed"
+     ]
+    },
+    {
+     "id": "airport",
+     "name": "Airport",
+     "hints": [
+      "building",
+      "people gather",
+      "waiting",
+      "timetable",
+      "travel",
+      "front desk",
+      "spacious",
+      "planes",
+      "luggage"
+     ]
+    },
+    {
+     "id": "cinema",
+     "name": "Cinema",
+     "hints": [
+      "building",
+      "people gather",
+      "ticket",
+      "seat",
+      "night",
+      "watching",
+      "dark",
+      "screen",
+      "popcorn"
+     ]
+    },
+    {
+     "id": "museum",
+     "name": "Art museum",
+     "hints": [
+      "building",
+      "people gather",
+      "quiet",
+      "ticket",
+      "white",
+      "watching",
+      "study",
+      "spacious",
+      "paintings"
+     ]
+    }
+   ]
+  },
+  {
+   "cat": "animal",
+   "topics": [
+    {
+     "id": "penguin",
+     "name": "Penguin",
+     "hints": [
+      "animal",
+      "in picture books",
+      "bird",
+      "swim",
+      "group",
+      "fish",
+      "sea",
+      "walk",
+      "can't fly"
+     ]
+    },
+    {
+     "id": "owl",
+     "name": "Owl",
+     "hints": [
+      "animal",
+      "in picture books",
+      "bird",
+      "night",
+      "wings",
+      "quiet",
+      "hunting",
+      "clever",
+      "long life"
+     ]
+    },
+    {
+     "id": "dolphin",
+     "name": "Dolphin",
+     "hints": [
+      "animal",
+      "in picture books",
+      "swim",
+      "group",
+      "fish",
+      "sea",
+      "sound",
+      "clever",
+      "leap"
+     ]
+    },
+    {
+     "id": "turtle",
+     "name": "Turtle",
+     "hints": [
+      "animal",
+      "in picture books",
+      "swim",
+      "sea",
+      "walk",
+      "long life",
+      "shell",
+      "slow",
+      "eggs"
+     ]
+    },
+    {
+     "id": "bat",
+     "name": "Bat",
+     "hints": [
+      "animal",
+      "in picture books",
+      "night",
+      "group",
+      "wings",
+      "sound",
+      "upside down",
+      "cave",
+      "fly"
+     ]
+    },
+    {
+     "id": "cat",
+     "name": "Cat",
+     "hints": [
+      "animal",
+      "in picture books",
+      "night",
+      "fish",
+      "quiet",
+      "walk",
+      "hunting",
+      "whiskers",
+      "moody"
+     ]
+    }
+   ]
+  },
+  {
+   "cat": "food",
+   "topics": [
+    {
+     "id": "curry",
+     "name": "Curry",
+     "hints": [
+      "food",
+      "sold in shops",
+      "rice",
+      "warm",
+      "spoon",
+      "spicy",
+      "spices",
+      "pot",
+      "India"
+     ]
+    },
+    {
+     "id": "sushi",
+     "name": "Sushi",
+     "hints": [
+      "food",
+      "sold in shops",
+      "rice",
+      "eaten by hand",
+      "seaweed",
+      "queue",
+      "Japan",
+      "fish",
+      "wasabi"
+     ]
+    },
+    {
+     "id": "ramen",
+     "name": "Ramen",
+     "hints": [
+      "food",
+      "sold in shops",
+      "warm",
+      "seaweed",
+      "queue",
+      "Japan",
+      "spicy",
+      "wheat",
+      "soup"
+     ]
+    },
+    {
+     "id": "cake",
+     "name": "Cake",
+     "hints": [
+      "food",
+      "sold in shops",
+      "sweet",
+      "spoon",
+      "queue",
+      "wheat",
+      "white",
+      "birthday",
+      "strawberry"
+     ]
+    },
+    {
+     "id": "onigiri",
+     "name": "Rice ball",
+     "hints": [
+      "food",
+      "sold in shops",
+      "rice",
+      "eaten by hand",
+      "seaweed",
+      "breakfast",
+      "Japan",
+      "white",
+      "triangle"
+     ]
+    },
+    {
+     "id": "bread",
+     "name": "Bread",
+     "hints": [
+      "food",
+      "sold in shops",
+      "warm",
+      "sweet",
+      "eaten by hand",
+      "breakfast",
+      "wheat",
+      "baked",
+      "butter"
+     ]
+    }
+   ]
+  }
+ ]
 }

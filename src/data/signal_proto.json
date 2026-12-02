@@ -4,6 +4,6 @@
   "hintsToPick": 3,
   "setterPoints": [0, 6, 8, 6, 4, 3, 2, 1, 1, 0, 0, 0],
   "answerPoints": 4,
-  "timers": { "pickSeconds": 40, "talkSeconds": 25, "answerSeconds": 30 },
+  "timers": { "pickSeconds": 40, "talkSeconds": 25, "answerSeconds": 30, "meetSeconds": 40, "liveTalkSeconds": 50 },
   "npc": { "noise": 0.6, "tipShare": 0.5, "tipAdopt": 0.55, "lie": 0.2, "spoil": 0.15, "sims": 24, "assoc": 0.14 }
 }

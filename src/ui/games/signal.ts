@@ -48,6 +48,17 @@ export function renderCs(v: CsView, ui: MatchUi): { main: Child; side: Child } {
       ui.timeoutMove = () => ({ t: 'pick', hints: picked.length === CS_CONF.hintsToPick ? picked : [0, 1, 2] } satisfies CsMove);
       foot.push(button(t('cs.pickDo'), () => { ui.submit({ t: 'pick', hints: picked } satisfies CsMove); L.picked = []; }, { kind: 'primary', disabled: picked.length !== CS_CONF.hintsToPick }));
     } else body.push(h('div', { class: 'small dim' }, t('cs.waitPick', { name: ui.name(v.setter) })));
+  } else if (v.phase === 'meet') {
+    body.push(h('div', { class: 'cb-box' }, h('h4', null, t('d3.meetTitle')), h('div', { class: 'small' }, t('d3.meetCs', { name: ui.name(v.setter) }))));
+    if (v.pacts.length) body.push(h('div', { class: 'cb-box' }, h('h4', null, t('d3.pactsTitle')), h('div', { class: 'small' }, v.pacts.map((x) => ui.name(x)).join(t('eng.listSep')))));
+  } else if (v.live && v.phase === 'talk') {
+    body.push(h('div', { class: 'cb-box' }, h('h4', null, t('cs.shown')), h('div', { class: 'cs-cards' }, v.shown.map((x) => card(x, 'on')))));
+    if (v.amSetter) body.push(h('div', { class: 'cb-box secret' }, h('h4', null, t('cs.topicSecret')), h('div', { class: 'cs-topic' }, nameOf(v.topic)), h('div', { class: 'small dim' }, t('cs.setterQuiet'))));
+    else {
+      body.push(h('div', { class: 'small dim' }, t('cs.optionsAre'), v.options.map((o) => o.name).join('・')));
+      if (v.tipsIn.length) body.push(h('div', { class: 'cb-box secret' }, h('h4', null, t('cs.tipsIn')), v.tipsIn.map((x) => h('div', { class: 'small row', style: 'gap:6px;align-items:center' }, face(x.from), t('cs.tipLine', { name: ui.name(x.from), topic: nameOf(x.topic) })))));
+      body.push(h('div', { class: 'small' }, v.myAnswer !== undefined ? t('cs.myAnswer', { topic: nameOf(v.myAnswer) }) : t('d3.answerAtDesk')));
+    }
   } else if (v.phase === 'talk' || v.phase === 'answer') {
     body.push(h('div', { class: 'cb-box' }, h('h4', null, t('cs.shown')), h('div', { class: 'cs-cards' }, v.shown.map((x) => card(x, 'on')))));
     if (v.amSetter) body.push(h('div', { class: 'cb-box secret' }, h('h4', null, t('cs.topicSecret')), h('div', { class: 'cs-topic' }, nameOf(v.topic)), h('div', { class: 'small dim' }, t('cs.setterQuiet'))));

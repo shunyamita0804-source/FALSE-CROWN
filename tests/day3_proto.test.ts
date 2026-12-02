@@ -3,8 +3,8 @@
  * CPU だけで最後まで進むこと、漏らしてはいけない情報が見えないこと、点の付け方が企画の暫定値どおりであること。
  */
 import { describe, expect, it } from 'vitest';
-import { newGame } from '../src/core/state';
-import { engineOf, newSlot, runToEnd } from '../src/core/runner';
+import { newGame, rel } from '../src/core/state';
+import { engineOf, newSlot, runToEnd, stepNpcs } from '../src/core/runner';
 import { NPC_IDS, type CharId } from '../src/data/characters';
 import { INSIGHT, ciQuestion, isCorrect, normAnswer, type CiState } from '../src/matches/insight';
 import { SIGNAL, setterGain, type CsState } from '../src/matches/signal';
@@ -31,6 +31,7 @@ describe('クラウン・インサイト', () => {
       const s = slot.state as CiState;
       expect(s.phase).toBe('done');
       expect(s.qs.length).toBe(10);
+      expect(new Set(s.qs).size).toBe(10);
       for (const p of P10) {
         const want = Object.values(s.solved).reduce((a, r) => a + (r[p] ? [10, 8, 6, 4][r[p] - 1] : 0), 0);
         expect(s.pts[p]).toBe(want);
@@ -88,7 +89,7 @@ describe('クラウン・シグナル', () => {
     }
     // 出題者は少人数に当てさせようとする：全員正解・全員不正解ばかりにはならない
     const mid = spread.filter((n) => n >= 1 && n <= 4).length / spread.length;
-    expect(mid).toBeGreaterThan(0.3);
+    expect(mid).toBeGreaterThan(0.5);
   });
 
   it('お題は出題者にだけ見え、相談の予想は回答の時に届く', () => {
@@ -112,5 +113,51 @@ describe('クラウン・シグナル', () => {
   it('どちらも開発者メニューの試作として登録されている', () => {
     expect(MATCHES.crown_insight.name).toBeTruthy();
     expect(MATCHES.crown_signal.name).toBeTruthy();
+  });
+});
+
+/** 会場の時間（live）：NPC は手を出したら待ち、会場が準備完了にする。主人公も CPU で動かす */
+function runLive(id: string, seed: number) {
+  const st = newGame({ gender: 'm', name: '試験', seed, castMode: 'default' });
+  // DAY3 には関係ができている：何組かは信頼し合っている
+  for (const [a, b] of [[1, 2], [3, 4], [5, 6]]) { rel(st, P10[a], P10[b]).trust = 80; rel(st, P10[b], P10[a]).trust = 80; }
+  const slot = newSlot(st, id, P10, 'free');
+  const eng = engineOf(id);
+  eng.live!(slot.state);
+  let phases = new Set<string>();
+  for (let g = 0; g < 20000 && !eng.done(slot.state); g++) {
+    phases.add((slot.state as { phase: string }).phase);
+    if (stepNpcs(st, slot, { includeHero: true })) continue;
+    const w = eng.waiting!(slot.state);
+    if (!w.length) throw new Error(`止まった ${JSON.stringify(eng.stage(slot.state))}`);
+    for (const p of w) if (eng.validate(slot.state, p, { t: 'ready' })) eng.submit(slot.state, p, { t: 'ready' });
+  }
+  return { slot, phases };
+}
+
+describe('会場の時間（作戦会議・ホール・受付室）', () => {
+  it('インサイト：3 問ごとに作戦会議が入り、約束した相手に正解を教える人が出る', () => {
+    let pactTips = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const { slot, phases } = runLive('crown_insight', seed);
+      const s = slot.state as CiState;
+      expect(s.phase).toBe('done');
+      expect(phases.has('meet')).toBe(true);
+      expect(engineOf('crown_insight').stage({ ...s, phase: 'meet' } as CiState).hall).toBe(true);
+      const pals = (s.pacts ?? []).map((x) => x.join());
+      pactTips += s.tips.filter((x) => pals.includes(`${x.from},${x.to}`) || pals.includes(`${x.to},${x.from}`)).length;
+    }
+    expect(pactTips).toBeGreaterThan(0);
+  });
+
+  it('シグナル：毎ラウンド作戦会議 → 出題 → 相談と回答（1 つの会場の時間）で終わる', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const { slot, phases } = runLive('crown_signal', seed);
+      const s = slot.state as CsState;
+      expect(s.phase).toBe('done');
+      expect(s.log.length).toBe(10);
+      expect(phases.has('meet')).toBe(true);
+      expect(phases.has('answer')).toBe(false);
+    }
   });
 });

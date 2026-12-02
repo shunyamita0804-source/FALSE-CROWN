@@ -124,12 +124,12 @@ export function cgPrioritySplits(ranking: CharId[], scores: Partial<Record<CharI
  * 新しい DAY1 にする（本人の指示 2026-11-29「ぜんぶ新しいのにして」）：自己紹介の後にアセンブルパズル、DAY1 のメインはクラウン・ゲート。
  * 「はじめから」の大会だけ。旧セーブ（この印が無い大会）は今までの DAY1（M01）と今までの同点処理のまま。
  */
-export function useNewDay1(s: GameState, opts: { main?: 'cg' | 'hs' | 'ct' } = {}): GameState {
+export function useNewDay1(s: GameState, opts: { main?: string } = {}): GameState {
   s.flags.proto = 'day1';
   if (s.lineup) {
-    // DAY1 のメインはクラウン・ゲートかクラウン・テリトリーを抽選で 1 つ（本人 2026-12-02。ハイストは lineup.json の dailyPaused）、DAY2 はクラウン・アウトブレイク（本人の決定 2026-12-01。core/lineup.ts の drawDailyMains）
-    s.lineup.main[0] = 'cg';
-    drawDailyMains(s, [1, 2]);
+    // DAY1〜3 のメインは日ごとの候補 2 本から抽選で 1 つ（data/lineup.json の daily。本人の決定 2026-12-02 夕：
+    // DAY1＝アウトブレイク／コントラバンド、DAY2＝インサイト／シグナル、DAY3＝ゲート／テリトリー。core/lineup.ts の drawDailyMains）
+    drawDailyMains(s, [1, 2, 3]);
     // 開発者メニューで DAY1 のメインを決めて始める時だけ、抽選の結果を上書きする
     if (opts.main) s.lineup.main[0] = opts.main;
   }

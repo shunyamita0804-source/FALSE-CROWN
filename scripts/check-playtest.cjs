@@ -2,13 +2,17 @@
 // npm run build の後に：sh scripts/with-preview.sh node scripts/check-playtest.cjs [保存先]
 const { chromium, devices } = require('playwright');
 const CASES = [
-  ['クラウン・ゲート', (s) => s.day === 1 && s.phase === 'rules' && s.main === 'cg'],
-  ['クラウン・テリトリー', (s) => s.day === 1 && s.phase === 'rules' && s.main === 'ct'],
-  ['クラウン・アウトブレイク（簡略版）', (s) => s.day === 2 && s.phase === 'rules' && s.main === 'ob'],
+  // 2026-12-02 夕の日の並び：DAY1＝アウトブレイク／コントラバンド、DAY2＝インサイト／シグナル、DAY3＝ゲート／テリトリー
+  ['クラウン・アウトブレイク', (s) => s.day === 1 && s.phase === 'rules' && s.main === 'ob'],
+  ['クラウン・コントラバンド', (s) => s.day === 1 && s.phase === 'rules' && s.main === 'crown_contraband'],
+  ['クラウン・インサイト', (s) => s.day === 2 && s.phase === 'rules' && s.main === 'crown_insight'],
+  ['クラウン・シグナル', (s) => s.day === 2 && s.phase === 'rules' && s.main === 'crown_signal'],
+  ['クラウン・ゲート', (s) => s.day === 3 && s.phase === 'rules' && s.main === 'cg'],
+  ['クラウン・テリトリー', (s) => s.day === 3 && s.phase === 'rules' && s.main === 'ct'],
   ['P01 ', (s) => s.day === 1 && s.phase === 'prison' && s.prison === 'p01' && s.house === 'prison', 1],
   ['P02 ', (s) => s.day === 1 && s.phase === 'prison' && s.prison === 'p02' && s.house === 'prison', 1],
-  ['P03 ', (s) => s.day === 2 && s.main === 'ob' && s.phase === 'prison' && s.prison === 'p03' && s.house === 'prison', 2],
-  ['P04 ', (s) => s.day === 2 && s.main === 'ob' && s.phase === 'prison' && s.prison === 'p04' && s.house === 'prison', 2],
+  ['P03 ', (s) => s.day === 2 && s.phase === 'prison' && s.prison === 'p03' && s.house === 'prison', 2],
+  ['P04 ', (s) => s.day === 2 && s.phase === 'prison' && s.prison === 'p04' && s.house === 'prison', 2],
   ['Q02 ', (s) => s.day === 2 && s.phase === 'prison' && s.prison === 'q02' && s.house === 'prison', 2],
   ['Q03 ', (s) => s.day === 3 && s.phase === 'prison' && s.prison === 'q03' && s.house === 'prison', 3],
   ['Q05 ', (s) => s.day === 3 && s.phase === 'prison' && s.prison === 'q05' && s.house === 'prison', 3],
@@ -25,7 +29,7 @@ const CASES = [
   for (const [name, ok] of CASES.filter(([n]) => !process.env.ONLY || process.env.ONLY.split(',').some((o) => n.includes(o)))) {
     await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1200);
     await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
-    if (out && name === 'クラウン・ゲート') await page.screenshot({ path: `${out}/devmenu.png` });
+    if (out && name === 'クラウン・アウトブレイク') await page.screenshot({ path: `${out}/devmenu.png` });
     await page.locator('details.dev-sec').getByRole('button', { name }).first().tap();
     let st = null;
     for (let i = 0; i < 240; i++) {
