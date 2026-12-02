@@ -118,7 +118,10 @@ for pos, (r, (k, i)) in enumerate(zip(rows, span)):
             if key in c.get(grp, {}):
                 dst = os.path.join(root, 'public', 'assets', c['dir'], c[grp][key]['file'])
                 shutil.copy(os.path.join(out_dir, fn), dst)
-                c[grp][key]['text'] = r[SUB]; c[grp][key]['gain'] = gain
+                c[grp][key]['text'] = r[SUB]
+                # 汎用の声は 1 本ごとに大きさを測って揃える（tests/voice.test.ts）
+                cl = float(re.findall(r'I:\s+(-?[\d.]+) LUFS', subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', dst, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr)[-1])
+                c[grp][key]['lufs'] = cl; c[grp][key]['gain'] = round(10 ** ((VJ['loudness']['target'] - cl) / 20), 3)
     else:
         ent['lines'][r[SUB]] = {'file': fn, 'gain': gain}
         if r[SUB] in ent.get('missing', []): ent['missing'].remove(r[SUB])
