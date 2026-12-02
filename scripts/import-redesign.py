@@ -492,6 +492,9 @@ TS_BG = {'talk': ('talk_room', 'maps/3f/talk_room'), 'study': ('study', 'maps/3f
 # 納品の腰の位置を直す席（docs/talk_study.md）。
 # 談話室の手前の 2 席：腰 y=515 だとソファの前の縁（前の絵の y=540 から下）に脚と靴が隠れる。手前のクッションの上の y=480 へ
 # 書斎の 2 席：腰 y=490 だと背もたれ（前の絵）に肩まで隠れ、頭だけが机の前に浮いて見える。y=470 へ（背もたれの上に肩が出る）
+# 書斎の机の接地範囲：納品は y220〜470 で机の奥（後ろの本棚との間）まで通れなかった（2026-12-02 本人の指摘）。
+# 絵の天板の奥の縁は y332、脚の床の位置は y400〜485 なので、床に着く所だけにする
+TS_COLLIDER = {'desk': (690, 390, 1100, 478)}
 TS_HIP = {'talk_L2': (390, 480), 'talk_R2': (890, 480), 'reading_1': (800, 470), 'reading_2': (1010, 470)}
 
 
@@ -540,6 +543,10 @@ def talkstudy(d, out):
                 e['depth'] = sy
             r['props'].append(e)
             for i, sh in enumerate(f['collision']):
+                if i == 0 and key == 'study' and f['id'] in TS_COLLIDER:
+                    x0, y0, x1, y1 = TS_COLLIDER[f['id']]
+                    r['colliders'].append({'id': f['id'], 'poly': [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]})
+                    continue
                 r['colliders'].append({'id': f['id'] if i == 0 else f'{f["id"]}_{i}', 'poly': poly(rect_poly(sh))})
         for s in src['seats']:
             ax, ay = s['approach']['x'], s['approach']['y']

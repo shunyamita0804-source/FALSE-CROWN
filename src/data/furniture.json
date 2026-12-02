@@ -14077,13 +14077,13 @@
     {
      "id": "desk",
      "x": 680,
-     "y": 300,
+     "y": 260,
      "w": 430,
-     "h": 185,
+     "h": 225,
      "img": "props/lifeprops/study_desk_rear_items",
      "depth": 469,
      "fg": {
-      "img": "props/talkstudy/reading_desk_foreground",
+      "img": "props/lifeprops/study_desk_foreground_tall",
       "depth": 471
      },
      "layered": true
@@ -14175,19 +14175,19 @@
      "poly": [
       [
        690.0,
-       220.0
+       390.0
       ],
       [
        1100.0,
-       220.0
+       390.0
       ],
       [
        1100.0,
-       470.0
+       478.0
       ],
       [
        690.0,
-       470.0
+       478.0
       ]
      ]
     },
