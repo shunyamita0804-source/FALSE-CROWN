@@ -793,7 +793,7 @@ export function rulesScreen(matchId: string, opts: { prison: boolean }): Promise
       h('div', { class: 'note-box' }, t(opts.prison ? 'rules.prisonCut' : 'rules.mainCut', { n: scheduleFor(G.state?.day ?? 1).prison })),
       h('div', { class: 'note-box' }, t(prio ? 'rules.tiePrio' : 'rules.tie'), noPrio ? [h('br'), t('rules.noTiePrio')] : null),
     ]);
-    layer = openLayer(h('div', { class: `overlay ${G.fieldVisible ? '' : 'solid'}` }, panel(`${matchId.toUpperCase()}　${eng.name}`, body, { wide: true, footer: button(t('rules.ok'), done, { kind: 'primary', autofocus: true }) })), { onCancel: undefined, pausesClock: true, name: 'rules' });
+    layer = openLayer(h('div', { class: `overlay ${G.fieldVisible ? '' : 'solid'}` }, panel(`${matchId.includes('_') ? '' : matchId.toUpperCase() + '　'}${eng.name}`, body, { wide: true, footer: button(t('rules.ok'), done, { kind: 'primary', autofocus: true }) })), { onCancel: undefined, pausesClock: true, name: 'rules' });
   });
 }
 

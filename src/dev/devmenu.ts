@@ -194,6 +194,24 @@ export function devMenu(): Promise<GameState | null> {
       await playMatch(slot);
       G.state = null;
     };
+    /**
+     * クラウン・コントラバンド（DAY2 メインマッチ②の候補・試作。docs/contraband_proto.md）を練習卓で（会場なし・記録なし）。
+     * 本番の日程・抽選には入れていない。主人公の役職は検証用に指定できる（ふだんは乱数）。同点は共通の決定戦
+     */
+    const contrabandPractice = async (role: 'inv' | 'mole' | 'courier' | null) => {
+      const s = fresh();
+      G.state = s;
+      const players: CharId[] = ['hero', ...NPC_IDS.slice(0, 10)];
+      await rulesScreen('crown_contraband', { prison: false });
+      const slot = newSlot(s, 'crown_contraband', players, 'main', role ? { heroRole: role } : undefined);
+      slot.practice = true;
+      await playMatch(slot);
+      const notes: string[] = [];
+      const eng = engineOf('crown_contraband');
+      const ranking = await resolveTies(s, eng.ranking(slot.state), (tb) => playMatch(tb), (e) => notes.push(e.lottery ? '抽選順位を使用' : `決定戦：${e.result.join(' > ')}`));
+      await rankingScreen({ title: `${eng.name}（練習卓）`, ranking, scores: eng.scores(slot.state), cut: 4, cutLabel: t('rank.toPrison'), notes, prison: false });
+      G.state = null;
+    };
     /** 決勝の結末の検証。DAY11 の順位発表から始め、順位と約束の記録を検証用に置き換える */
     const finalCase = async (kind: 'win' | 'lone' | 'bond' | 'lose' | 'true' | 'loseReady') => {
       let s = fresh();
@@ -366,6 +384,8 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・アウトブレイク（DAY2 のメイン・簡略版・11 人個人戦。ルール説明から）'),
             b('役職は乱数', () => void outbreakAt(null)), b('通常で', () => void outbreakAt('normal')), b('感染者で', () => void outbreakAt('carrier')), b('治療者で', () => void outbreakAt('healer')),
             b('練習卓（会場なし・記録なし）', () => void testMatch('ob'))),
+          row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・コントラバンド（DAY2 メインマッチ②の候補・試作。11 人個人戦・捜査員 8／内通者 1／運び屋 2。練習卓だけ・本番の日程には未接続）'),
+            b('役職は乱数', () => void contrabandPractice(null)), b('捜査員で', () => void contrabandPractice('inv')), b('内通者で', () => void contrabandPractice('mole')), b('運び屋で', () => void contrabandPractice('courier'))),
           row(tag('仮')),
           dayRow(2, true),
         ),
