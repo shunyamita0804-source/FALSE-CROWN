@@ -38,7 +38,7 @@ export interface CsState {
   /** ラウンドごとのお題 */
   topics: string[];
   round: number;
-  phase: 'brief' | 'pick' | 'talk' | 'answer' | 'result' | 'done';
+  phase: 'brief' | 'meet' | 'pick' | 'talk' | 'answer' | 'result' | 'done';
   picked: number[];
   talked: Record<string, boolean>;
   answers: Record<string, string | null>;
@@ -46,13 +46,20 @@ export interface CsState {
   log: CsRoundLog[];
   pts: Record<string, number>;
   ready: Record<string, boolean>;
+  /** 「予想を教え合う」約束（2 人ずつ。作戦会議で結ぶ） */
+  pacts?: [CharId, CharId][];
+  /** 会場の時間で遊ぶ（ui/games/day3hall.ts）。毎ラウンドの出題の前に作戦会議、相談と回答は 1 つの会場の時間（回答は受付室） */
+  live?: boolean;
+  waiting?: Record<string, boolean>;
 }
 
 export type CsMove =
   | { t: 'ready' }
+  | { t: 'unready' }
+  | { t: 'pact'; with: CharId[]; wait?: boolean }
   | { t: 'pick'; hints: number[] }
   | { t: 'tell'; to: CharId | null; topic?: string }
-  | { t: 'answer'; topic: string | null };
+  | { t: 'answer'; topic: string | null; wait?: boolean };
 
 export interface CsView {
   self: CharId | 'spectator';
@@ -76,15 +83,22 @@ export interface CsView {
   told: boolean;
   tipsIn: CsTip[];
   pts: Record<string, number>;
+  live: boolean;
+  ready: boolean;
+  pacts: CharId[];
   last: CsRoundLog | null;
   log: CsRoundLog[];
 }
 
 const answerers = (s: CsState) => s.players.filter((p) => p !== s.setters[s.round - 1]);
 
+export const csPactsOf = (s: Pick<CsState, 'pacts'>, p: CharId): CharId[] => (s.pacts ?? []).filter((x) => x.includes(p)).map((x) => (x[0] === p ? x[1] : x[0]));
+const hallPhase = (s: CsState) => !!s.live && (s.phase === 'meet' || s.phase === 'talk');
+
 function startRound(s: CsState): void {
   s.round++;
-  s.phase = 'pick';
+  s.phase = s.live ? 'meet' : 'pick';
+  if (s.waiting) s.waiting = {};
   s.picked = [];
   s.talked = {};
   s.answers = {};
@@ -112,6 +126,7 @@ function viewOf(s: CsState, p: CharId | 'spectator'): CsView {
   const amSetter = me === setter;
   const after = s.phase === 'result' || s.phase === 'done';
   const shownOK = s.phase === 'talk' || s.phase === 'answer' || after;
+  const tipsOK = s.phase === 'answer' || after || (s.live && s.phase === 'talk');
   return {
     self: p,
     players: [...s.players],
@@ -128,8 +143,11 @@ function viewOf(s: CsState, p: CharId | 'spectator'): CsView {
     myAnswer: me ? s.answers[me] : undefined,
     myTip: me ? s.tips.find((x) => x.round === s.round && x.from === me) ?? null : null,
     told: !!(me && s.talked[me]),
-    tipsIn: me && (s.phase === 'answer' || after) ? s.tips.filter((x) => x.round === s.round && x.to === me) : [],
+    tipsIn: me && tipsOK ? s.tips.filter((x) => x.round === s.round && x.to === me) : [],
     pts: { ...s.pts },
+    live: !!s.live,
+    ready: !!(me && s.ready[me]),
+    pacts: me ? csPactsOf(s, me) : [],
     last: s.log[s.log.length - 1] ?? null,
     log: [...s.log],
   };
@@ -178,18 +196,36 @@ function setterChoose(v: CsView, ctx: AiCtx): number[] {
   return bestC.slice(0, PICK);
 }
 
+/** その人の今の予想（会場で主人公に聞かれた時。公開されたヒントから、その人の読み方で選ぶ。正解は使わない） */
+export function csGuess(st: CsState, who: CharId, ctx: AiCtx): string {
+  const tp = st.topics[st.round - 1];
+  const opts = catOf(st.lang, tp).topics.map((o) => o.id);
+  const shown = st.picked.map((i) => topicOf(st.lang, tp).hints[i]);
+  const sk = matchSkill(CS_ID, ctx.stats);
+  const sc = readScores(st.lang, opts, shown, Rng.derive(st.seed, `cs:guess:${st.round}:${who}`), CONF.npc.noise * (1.4 - sk * 0.9));
+  return best(sc);
+}
+
 export function csAi(v: CsView, ctx: AiCtx): CsMove {
   if (v.phase === 'brief' || v.phase === 'result') return { t: 'ready' };
   if (v.phase === 'pick') return { t: 'pick', hints: setterChoose(v, ctx) };
   const me = ctx.self;
+  const wait = v.live ? { wait: true } : {};
+  if (v.phase === 'meet') {
+    const want = v.players.filter((x) => x !== me && x !== 'hero' && !v.pacts.includes(x) && (ctx.allies.includes(x) || ctx.relation(x).trust >= 60));
+    return { t: 'pact', with: want.slice(0, 2), ...wait };
+  }
   const sk = matchSkill(CS_ID, ctx.stats);
   const noise = CONF.npc.noise * (1.4 - sk * 0.9 - (ctx.stats.observation - 5) * 0.02);
   const opts = v.options.map((o) => o.id);
   const sc = readScores(v.lang, opts, v.shown, ctx.rng, noise);
   const guess = best(sc);
-  if (v.phase === 'talk') {
+  if (v.phase === 'talk' && !v.told) {
     const others = v.players.filter((x) => x !== me && x !== v.setter);
     const friends = others.filter((x) => ctx.allies.includes(x) || ctx.relation(x).trust >= 60);
+    // 約束の相手には本当の予想を教える（守るかどうかは本人しだい。真同盟は必ず）
+    const pal = v.pacts.filter((x) => others.includes(x));
+    if (pal.length) { const to = ctx.rng.pick(pal); if (ctx.trueAllies?.includes(to) || ctx.rng.chance(0.55 + ctx.personality.loyalty / 250)) return { t: 'tell', to, topic: guess }; }
     if (friends.length && ctx.rng.chance(CONF.npc.tipShare * (0.5 + ctx.personality.loyalty / 200))) return { t: 'tell', to: ctx.rng.pick(friends), topic: guess };
     // 出題者を嫌っていれば、予想を広めて出題者の点を下げようとする
     if (ctx.relation(v.setter).hostility > 50 && others.length && ctx.rng.chance(CONF.npc.spoil * 3)) return { t: 'tell', to: ctx.rng.pick(others), topic: guess };
@@ -201,8 +237,8 @@ export function csAi(v: CsView, ctx: AiCtx): CsMove {
     return { t: 'tell', to: null };
   }
   // 回答：届いた予想を、送り主への信頼の分だけ足す
-  for (const tip of v.tipsIn) sc[tip.topic] = (sc[tip.topic] ?? 0) + CONF.npc.tipAdopt * 1.5 * (ctx.relation(tip.from).trust / 70);
-  return { t: 'answer', topic: best(sc) };
+  for (const tip of v.tipsIn) sc[tip.topic] = (sc[tip.topic] ?? 0) + CONF.npc.tipAdopt * 1.5 * (ctx.relation(tip.from).trust / 70) * (v.pacts.includes(tip.from) ? 1.4 : 1);
+  return { t: 'answer', topic: best(sc), ...wait };
 }
 
 // ---------------- エンジン ----------------
@@ -227,9 +263,14 @@ export const SIGNAL: MatchEngine<CsState, CsMove, CsView> = {
       round: 0, phase: 'brief', picked: [], talked: {}, answers: {}, tips: [], log: [], pts: Object.fromEntries(players.map((p) => [p, 0])), ready: {},
     } satisfies CsState;
   },
+  live(s) { s.live = true; s.waiting ??= {}; },
+  waiting(s) { return hallPhase(s) ? s.players.filter((p) => !s.ready[p] && !!s.waiting?.[p]) : []; },
+  open(s, p) { return hallPhase(s) && s.players.includes(p); },
   pending(s) {
+    if (hallPhase(s)) return s.players.filter((p) => !s.ready[p] && !s.waiting?.[p]);
     switch (s.phase) {
       case 'done': return [];
+      case 'meet': return [];
       case 'brief': case 'result': return s.players.filter((p) => !s.ready[p]);
       case 'pick': return [s.setters[s.round - 1]];
       case 'talk': return answerers(s).filter((p) => !s.talked[p]);
@@ -243,14 +284,26 @@ export const SIGNAL: MatchEngine<CsState, CsMove, CsView> = {
       case 'brief': return { label: t('cs.stBrief') };
       case 'result': return { label: t('cs.stResult', { n }) };
       case 'pick': return { label: t('cs.stPick', { n }), time: CONF.timers.pickSeconds * 1000 };
-      case 'talk': return { label: t('cs.stTalk', { n }), time: CONF.timers.talkSeconds * 1000 };
+      case 'meet': return { label: t('cs.stMeet', { n }), time: CONF.timers.meetSeconds * 1000, hall: true };
+      case 'talk': return s.live ? { label: t('cs.stTalkLive', { n }), time: CONF.timers.liveTalkSeconds * 1000, hall: true } : { label: t('cs.stTalk', { n }), time: CONF.timers.talkSeconds * 1000 };
       case 'answer': return { label: t('cs.stAnswer', { n }), time: CONF.timers.answerSeconds * 1000 };
     }
   },
   validate(s, p, m) {
     if (!m || !s.players.includes(p) || s.phase === 'done') return false;
     const setter = s.setters[s.round - 1];
+    const opt = (x: string | null | undefined) => x === null || catOf(s.lang, s.topics[s.round - 1]).topics.some((o) => o.id === x);
+    if (hallPhase(s)) {
+      if (m.t === 'ready') return !s.ready[p];
+      if (m.t === 'unready') return !!s.ready[p] && !(s.phase === 'talk' && p === setter);
+      if (s.phase === 'meet') return m.t === 'pact' && Array.isArray(m.with) && m.with.every((x) => s.players.includes(x) && x !== p);
+      if (p === setter) return false;
+      if (m.t === 'tell') return !s.talked[p] && (m.to === null || (m.to !== p && m.to !== setter && s.players.includes(m.to) && !!m.topic && opt(m.topic)));
+      if (m.t === 'answer') return s.answers[p] === undefined && opt(m.topic);
+      return false;
+    }
     switch (s.phase) {
+      case 'meet': return false;
       case 'brief': case 'result': return m.t === 'ready' && !s.ready[p];
       case 'pick': return m.t === 'pick' && p === setter && Array.isArray(m.hints) && m.hints.length === PICK && new Set(m.hints).size === PICK && m.hints.every((i) => Number.isInteger(i) && i >= 0 && i < 9);
       case 'talk': return m.t === 'tell' && p !== setter && !s.talked[p] && (m.to === null || (m.to !== p && m.to !== setter && s.players.includes(m.to) && !!m.topic && catOf(s.lang, s.topics[s.round - 1]).topics.some((x) => x.id === m.topic)));
@@ -258,6 +311,7 @@ export const SIGNAL: MatchEngine<CsState, CsMove, CsView> = {
     }
   },
   defaultMove(s, p) {
+    if (hallPhase(s)) return { t: 'ready' };
     switch (s.phase) {
       case 'pick': return { t: 'pick', hints: [0, 1, 2] };
       case 'talk': return { t: 'tell', to: null };
@@ -268,23 +322,37 @@ export const SIGNAL: MatchEngine<CsState, CsMove, CsView> = {
   submit(s, p, m) {
     if (!this.validate(s, p, m)) throw new Error(`${CS_ID}: illegal move ${p} ${JSON.stringify(m).slice(0, 160)}`);
     switch (m.t) {
+      case 'unready': s.ready[p] = false; return;
+      case 'pact':
+        s.pacts ??= [];
+        for (const x of m.with) if (!csPactsOf(s, p).includes(x)) s.pacts.push([p, x]);
+        if (m.wait && s.live) (s.waiting ??= {})[p] = true;
+        return;
       case 'ready':
         s.ready[p] = true;
+        if (s.waiting) delete s.waiting[p];
+        if (s.phase === 'talk' && s.live && s.answers[p] === undefined && p !== s.setters[s.round - 1]) s.answers[p] = null;
         if (!s.players.every((x) => s.ready[x])) return;
+        if (s.phase === 'meet') { s.phase = 'pick'; s.ready = {}; if (s.waiting) s.waiting = {}; return; }
+        if (s.phase === 'talk') { resolve(s); return; }
         if (s.phase === 'result' && s.round >= s.setters.length) { s.phase = 'done'; return; }
         startRound(s);
         return;
       case 'pick':
         s.picked = [...m.hints].sort((a, b) => a - b);
         s.phase = 'talk';
+        // 会場の時間：出題者は相談にも回答にも加わらない（準備完了の扱い）
+        if (s.live) { s.ready = { [p]: true }; if (s.waiting) s.waiting = {}; }
         return;
       case 'tell':
         s.talked[p] = true;
         if (m.to && m.topic) s.tips.push({ round: s.round, from: p, to: m.to, topic: m.topic });
+        if (s.live) return;
         if (answerers(s).every((x) => s.talked[x])) s.phase = 'answer';
         return;
       case 'answer':
         s.answers[p] = m.topic;
+        if (s.live) { if (m.wait) (s.waiting ??= {})[p] = true; return; }
         if (answerers(s).every((x) => s.answers[x] !== undefined)) resolve(s);
         return;
     }

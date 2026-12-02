@@ -351,6 +351,19 @@ export function devMenu(): Promise<GameState | null> {
       await rankingScreen({ title: `${eng.name}（練習卓）`, ranking, scores: eng.scores(slot.state), cut: 4, cutLabel: t('rank.toPrison'), notes, prison: false });
       G.state = null;
     };
+    /**
+     * DAY3 の試作を会場つきで（作戦会議・ホール・受付室。docs/day3_proto.md）。その大会の DAY3 のメインだけを差し替え、DAY1・2 は自動対戦で済ませる。
+     * 本番の日程・抽選は変えない（どの日に置くかは本人と相談中、2026-12-02）
+     */
+    const day3Live = async (id: 'crown_insight' | 'crown_signal') => {
+      for (let i = 0; i < 20; i++) {
+        const s = useNewDay1(fresh());
+        if (s.lineup) s.lineup.main[2] = id;
+        s.phase = 'morning';
+        if (await autoAdvance(s, 3, 'rules', { free: true })) { done(s); return; }
+      }
+      await alertDialog('開始できません', 'DAY3 まで進められませんでした（主人公が自動対戦で脱落しました）。もう一度試してください。');
+    };
     // 2026-12-02 本人「DAY1・2・3 のメインマッチと監獄マッチが試遊できればいい」でメニューから外した検証用。必要になったら render に戻す
     void [startAt, heistPractice, heistAt, finalCase, medalCase, startIn, legacyCase, giveBgClues, talkCase, bondsCase, testMatch, unIntroduce, protoState, isPrivateRoom, isRetired, ROOM_IDS, CATALOG, isImplemented, saveMeta, TALK_PROTO, strategyEnabled, recOf, openLock, runToEnd, choose, toast];
     const tag = (kind: '正式' | '仮') => h('span', { class: `tag dev-${kind === '正式' ? 'ok' : 'temp'}` }, kind);
@@ -372,6 +385,7 @@ export function devMenu(): Promise<GameState | null> {
           prisonRow(2)),
         sec('【DAY3】', '10 人',
           row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ（練習卓・会場なし・記録なし）'), b('クラウン・インサイト', () => void day3Practice('crown_insight')), b('クラウン・シグナル', () => void day3Practice('crown_signal'))),
+          row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ（会場つき：作戦会議・ホール・受付室。試遊のため、その大会の DAY3 に差し替え）'), b('インサイトを会場で', () => void day3Live('crown_insight')), b('シグナルを会場で', () => void day3Live('crown_signal'))),
           prisonRow(3)),
       );
     };
