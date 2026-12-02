@@ -83,7 +83,9 @@ const T = 64;
     await page.waitForTimeout(500);
     const sp = await sprite('hero');
     const pd = propDepth(q.prop);
-    const between = pd.fg === null ? true : sp && sp.depth > pd.depth && sp.depth < pd.fg;
+    // 正面向きの読書椅子は、足が切れないよう前の絵より少し手前に描く（v0.81.1 の直し。FieldScene の seatDepth）
+    const frontLegs = /reading_chair|armchair/.test(q.prop) && q.facing === 'S';
+    const between = pd.fg === null ? true : sp && sp.depth > pd.depth && (frontLegs ? sp.depth > pd.fg && sp.depth < pd.fg + 1 : sp.depth < pd.fg);
     check(`主人公 ${q.id}：着席の絵、腰が席の位置、後ろの絵 < 人 < 前の絵`, sp && sp.key.includes('sit') && Math.abs(sp.x - q.hip[0]) <= 1 && Math.abs(sp.y - q.hip[1]) <= 1 && between, JSON.stringify(sp) + ` prop ${pd.depth}/${pd.fg}`);
     if (['dining_N3', 'dining_S3', 'dining_S4', 'dining_W', 'dining_E', 'sofa_1_2', 'reading_left'].includes(q.id)) await shot(`02_hero_sit_${q.id}`);
     await page.evaluate(() => window.__fc.G.interact({ kind: 'stand' }));
