@@ -65,3 +65,8 @@
 - 談話室：2 人掛けソファ 2 台を 1 人掛け 4 脚に（本人の決定）。chair_w_north/south（右向き、talk_L1/L2）、chair_e_north/south（左向き、talk_R1/R2）。腰は納品の seat_point から背もたれ側へ 15px（360/920）。机は coffee_table（新しい絵、y=390）。
 - 横長：talk_room_wide・study_wide（納品の study_backfill_1680）・living_bedroom_wide（1680×896）を maps.ts の side（margin 200）に。左右の続きは部屋の外の床と壁で、歩かない。
 - 個室の部品（額・カーテン・棚・植木・照明・小机）は近似の描き足しなので使っていない（今の背景のまま）。
+
+## 書斎の机の直し（v0.97.6、2026-12-02 本人の指摘）
+- 机の奥（後ろの本棚との間）を通れなかった：納品の接地範囲 y220〜470 を、絵の脚が床に着く y390〜478 にした（import-redesign.py の TS_COLLIDER）。縦 4・5 のマスを机の後ろに歩ける。
+- 机の上の地球儀と灯りの上が切れていた：小物を重ねた絵 study_desk_rear_items の画布が天板の奥の縁で終わっていた。上に 40px 足し（import-life-props.py の compose pad）、机は y260・高さ 225、前の層も同じ画布の study_desk_foreground_tall に。
+- 左右の斜めの壁と外の続きの黒い隙間は絵の問題なので、建物②へ依頼（共有フォルダ buildings_1130/FALSE_CROWN_建物②_斜めの壁_直し依頼_1202.zip。リビングの右の壁も同じ ZIP）。

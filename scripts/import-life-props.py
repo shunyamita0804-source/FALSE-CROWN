@@ -139,12 +139,15 @@ def glow(name, w, h):
 glow('lamp_glow', 160, 120)
 
 # 低いテーブル・書斎の机：空にした天板に、シートの小物を載せた絵（置く所は天板の奥行きの中ほど。足元＝物の下の端）
-def compose(base, items, name):
-    b = load(OUT / f'{base}.png')
+# pad：上に足す透明の高さ。書斎の机は地球儀（高さ 75）と灯り（60）が天板の奥の縁（y52）から上へはみ出して切れていた（2026-12-02 本人の指摘）。
+# 上に 40px 足し、furniture.json の机は y260・高さ 225（前の層 study_desk_foreground_tall も同じ画布）
+def compose(base, items, name, pad=0):
+    b0 = load(OUT / f'{base}.png'); b = Image.new('RGBA', (b0.width, b0.height + pad), (0, 0, 0, 0)); b.alpha_composite(b0, (0, pad))
     for it, cx, by in items:
-        im = load(OUT / f'{it}.png'); b.alpha_composite(im, (round(cx - im.width / 2), round(by - im.height)))
+        im = load(OUT / f'{it}.png'); b.alpha_composite(im, (round(cx - im.width / 2), round(by + pad - im.height)))
     b.save(OUT / f'{name}.png'); print(name, b.size)
 compose('living_coffee_table_bare', [('magazines', 95, 62), ('tea_set', 235, 66)], 'living_coffee_table_tea')
 compose('living_coffee_table_bare', [('chess_board', 120, 64), ('book_stack', 255, 60)], 'living_coffee_table_chess')
 compose('talk_coffee_table_bare', [('tea_set', 80, 50), ('playing_cards', 185, 48)], 'talk_coffee_table_tea')
-compose('study_desk_bare_rear', [('desk_lamp_on', 100, 52), ('globe', 215, 52), ('desk_lamp_on', 330, 52), ('open_book', 160, 80), ('pen_paper', 265, 78), ('book_stack', 385, 74)], 'study_desk_rear_items')
+compose('study_desk_bare_rear', [('desk_lamp_on', 100, 52), ('globe', 215, 52), ('desk_lamp_on', 330, 52), ('open_book', 160, 80), ('pen_paper', 265, 78), ('book_stack', 385, 74)], 'study_desk_rear_items', pad=40)
+f = load(ROOT / 'public/assets/props/talkstudy/reading_desk_foreground.png'); c = Image.new('RGBA', (f.width, f.height + 40), (0, 0, 0, 0)); c.alpha_composite(f, (0, 40)); c.save(OUT / 'study_desk_foreground_tall.png')
