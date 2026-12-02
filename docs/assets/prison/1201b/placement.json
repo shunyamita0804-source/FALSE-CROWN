@@ -1,0 +1,174 @@
+{
+  "room_id": "prison_cells",
+  "water_rooms": {
+    "prison_shower": {
+      "return_basket": [
+        1140,
+        405
+      ],
+      "towel_shelf": [
+        1125,
+        80
+      ],
+      "background": "source_originals/shower_background.png",
+      "doors": [
+        [
+          375,
+          50
+        ],
+        [
+          740,
+          50
+        ]
+      ]
+    },
+    "prison_toilet": {
+      "washstands": [
+        [
+          1140,
+          115
+        ],
+        [
+          1140,
+          300
+        ]
+      ],
+      "background": "source_originals/toilet_background.png",
+      "doors": [
+        [
+          375,
+          50
+        ],
+        [
+          740,
+          50
+        ]
+      ]
+    }
+  },
+  "background": "assets/background.png",
+  "door_rail_offset": [
+    -174,
+    -10
+  ],
+  "character_scale": 0.65,
+  "occupied_plaque_offset": [
+    -55,
+    105
+  ],
+  "size": [
+    2720,
+    1280
+  ],
+  "objects": [
+    {
+      "id": "cell_front_434",
+      "position": [
+        434,
+        380
+      ],
+      "kind": "foreground",
+      "image": "assets/parts/cell_front.png",
+      "sort_y": 570
+    },
+    {
+      "kind": "sliding_door",
+      "image": "assets/parts/cell_door.png",
+      "position": [
+        560,
+        397
+      ],
+      "sort_y": 568,
+      "open_x": 450,
+      "closed_x": 560,
+      "id": "cell_door_434"
+    },
+    {
+      "id": "cell_front_804",
+      "position": [
+        804,
+        380
+      ],
+      "kind": "foreground",
+      "image": "assets/parts/cell_front.png",
+      "sort_y": 570
+    },
+    {
+      "kind": "sliding_door",
+      "image": "assets/parts/cell_door.png",
+      "position": [
+        930,
+        397
+      ],
+      "sort_y": 568,
+      "open_x": 820,
+      "closed_x": 930,
+      "id": "cell_door_804"
+    },
+    {
+      "id": "cell_front_1174",
+      "position": [
+        1174,
+        380
+      ],
+      "kind": "foreground",
+      "image": "assets/parts/cell_front.png",
+      "sort_y": 570
+    },
+    {
+      "kind": "sliding_door",
+      "image": "assets/parts/cell_door.png",
+      "position": [
+        1300,
+        397
+      ],
+      "sort_y": 568,
+      "open_x": 1190,
+      "closed_x": 1300,
+      "id": "cell_door_1174"
+    },
+    {
+      "id": "cell_front_1544",
+      "position": [
+        1544,
+        380
+      ],
+      "kind": "foreground",
+      "image": "assets/parts/cell_front.png",
+      "sort_y": 570
+    },
+    {
+      "kind": "sliding_door",
+      "image": "assets/parts/cell_door.png",
+      "position": [
+        1670,
+        397
+      ],
+      "sort_y": 568,
+      "open_x": 1560,
+      "closed_x": 1670,
+      "id": "cell_door_1544"
+    },
+    {
+      "id": "guard_front",
+      "position": [
+        1922,
+        380
+      ],
+      "kind": "foreground",
+      "image": "assets/parts/guard_front.png",
+      "sort_y": 570
+    },
+    {
+      "id": "dice_cup",
+      "position": [
+        1220,
+        700
+      ],
+      "kind": "prop",
+      "image": "assets/parts/dice_cup.png",
+      "sort_y": 790
+    }
+  ],
+  "cubicle_door_slide_x": -170
+}

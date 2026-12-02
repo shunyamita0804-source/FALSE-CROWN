@@ -95,10 +95,10 @@ export const PRISON_SHOWER_CUBICLES: CubicleDef[] = [
   { id: 'cubicle_1', front: { x: 7, y: 4 }, route: [[460, 299], [460, 265], [460, 240]], shower: [[460, 215], [460, 174]], aperture: [375, 541], indicator: [319, 140], ...prisonDoor('s', 1, 204, 338, -170) },
   { id: 'cubicle_2', front: { x: 12, y: 4 }, route: [[825, 299], [825, 265], [825, 240]], shower: [[825, 215], [825, 174]], aperture: [740, 906], indicator: [684, 140], ...prisonDoor('s', 2, 569, 338, -170) },
 ];
-/** 監獄棟の洗面台（右の壁の 2 台。前のマスで右を向く。sortY は納品の sort_y） */
+/** 監獄棟の洗面台（監獄 1201b で奥の壁の右寄りに 2 台。前のマスで上を向く。sortY は絵の下の端） */
 export const PRISON_BASINS: BasinDef[] = [
-  { id: 'p_basin_1', at: { x: 16, y: 5 }, sortY: 396 },
-  { id: 'p_basin_2', at: { x: 16, y: 7 }, sortY: 568 },
+  { id: 'p_basin_1', at: { x: 16, y: 4 }, sortY: 290, dir: 'up' },
+  { id: 'p_basin_2', at: { x: 18, y: 4 }, sortY: 290, dir: 'up' },
 ];
 /**
  * 監獄棟のタオル棚（右上。左隣の 2 マスで右を向く。棚の真下のマスは行き止まりになり、隣に人が立つと出られないので使わない）と
