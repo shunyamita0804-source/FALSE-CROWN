@@ -82,9 +82,13 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await tapIf(/を支援しないで/); await page.waitForTimeout(600);
   await pickWho();
   check('支援しないでの文と注意', /を支援しないで/.test(await page.locator('.tc-sentence').innerText()) && /断りやすく/.test(await page.locator('.tc-note').innerText()));
+  check('頼む札に口調の 3 択（初めは「対等」）', (await page.locator('.tc-manner button').count()) === 3 && /何も足しません/.test(await page.locator('.tc-mnote').innerText()));
+  await tapIf(/^丁寧に頼む$/); await page.waitForTimeout(300);
+  check('口調を選ぶと得と代わりの説明が変わる', /借り/.test(await page.locator('.tc-mnote').innerText()));
   await shot('isolate_card');
   await tapIf(/^持ちかける$/); await page.waitForTimeout(900);
   const iso = await lastHero('isolate');
+  check('選んだ口調が話に付く', iso?.manner === 'polite', iso?.manner);
   check('支援しないでの頼みに、引き受けるか断るかで答える', iso && (iso.reply === 'yes' || iso.reply === 'no'), `${iso?.reply} / ${(await said()).replace(/\n/g, ' ')}`);
   // 5. 約束：記録・約束の画面に「支援しない」が並ぶ
   if (iso?.reply === 'yes') {
@@ -99,6 +103,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await page.evaluate(([m, x]) => { const s = window.__fcSlot.state; s.offers.push({ id: s.nextId++, round: s.round, from: m, to: 'hero', kind: 'askThink', about: x, delivered: true, reply: 'pending' }); }, [b, a]);
   await talk(b);
   await tapIf(/持ちかけられた話に答える/); await page.waitForTimeout(700);
+  // 先に別の話（行き先など）が来ていれば、先に「言えない」「断る」で答えておく
+  for (let i = 0; i < 5 && !(await page.getByRole('button', { name: /^感染していると思う$/ }).count()); i++) { if (!(await tapIf(/^(言えない|断る|見せない|やめておく)$/))) break; await page.waitForTimeout(700); }
   await shot('answer_opts');
   check('答えに「感染していると思う／正常だと思う／分からない／言えない」', (await page.getByRole('button', { name: /^感染していると思う$/ }).count()) > 0 && (await page.getByRole('button', { name: /^分からない$/ }).count()) > 0);
   await tapIf(/^感染していると思う$/); await page.waitForTimeout(800);

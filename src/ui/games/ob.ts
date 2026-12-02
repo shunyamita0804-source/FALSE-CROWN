@@ -282,7 +282,9 @@ export async function openObInfo(view: () => ObView, name: (id: CharId) => strin
   const byPerson = people.map((q) => {
     const list = v.notes.filter((n) => n.about === q).sort((a, b) => a.round - b.round);
     const past = v.log.map((L) => `${L.round + 1}:${DEST_MARK[L.dest[q]]}`).join(' ');
-    return h('div', { class: 'ob-info-person' }, h('div', { class: 'row', style: 'gap:6px' }, face(q), h('b', null, name(q)), h('small', { class: 'dim' }, past)),
+    // 前に言った行き先と、公開された行き先が違った回数（全競技共通の「前に言った話と違った ×N」。設計メモ 2.4）
+    const differ = v.notes.filter((n) => n.src === 'said' && n.field === 'dest' && n.about === q && n.from === q && v.log[n.round] && v.log[n.round].dest[q] !== n.value).length;
+    return h('div', { class: 'ob-info-person' }, h('div', { class: 'row', style: 'gap:6px' }, face(q), h('b', null, name(q)), h('small', { class: 'dim' }, past), differ ? h('small', { class: 'ob-differ' }, t('ob.info.differ', { n: differ })) : null),
       list.length ? list.map((n) => h('div', { class: `ob-note src-${n.src}` }, h('span', { class: 'ob-src' }, t('ob.roundShort', { n: n.round + 1 }), ' ', src(n), n.from && n.src !== 'seen' && n.from !== q ? `（${name(n.from)}）` : ''), noteText(n))) : h('div', { class: 'dim small' }, t('ob.note.none')));
   });
   const alarms = v.desk.filter((d) => d.item === 'alarm' && !d.void && d.area && d.answer !== undefined).map((d) => h('div', { class: 'ob-note src-alarm' }, h('span', { class: 'ob-src' }, t('ob.roundShort', { n: d.round + 1 }), ' ', t('ob.src.alarm')), t(d.answer ? 'ob.note.alarmYes' : 'ob.note.alarmNo', { n: d.round, dest: destName(d.area!) })));

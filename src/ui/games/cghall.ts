@@ -28,11 +28,12 @@ import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } fr
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { promiseDiagram, swornGate } from './cg';
-import { composeCard } from '../talkcard';
+import { composeCard, mannerRow } from '../talkcard';
+import type { Manner } from '../../core/talkjudge';
 import { isTrueAlly } from '../../core/friendship';
 
 /** 協力の提案の画面：顔と門のボタンで、各人の門を決める。返り値は各人の門（やめたら null） */
-function proposeEditor(members: CharId[], extra: CharId[], name: (id: CharId) => string, init?: Record<string, Gate>): Promise<Record<string, Gate> | null> {
+function proposeEditor(members: CharId[], extra: CharId[], name: (id: CharId) => string, init?: Record<string, Gate>, mb?: { m: Manner }): Promise<Record<string, Gate> | null> {
   return new Promise((resolve) => {
     let layer: Layer;
     const terms: Record<string, Gate> = { ...(init ?? {}) };
@@ -57,7 +58,7 @@ function proposeEditor(members: CharId[], extra: CharId[], name: (id: CharId) =>
         }, { small: true }) : null,
         button(t('common.cancel'), () => done(null), { kind: 'ghost' }),
         button(t('cg.send'), () => done(Object.fromEntries(list.map((m) => [m, terms[m]]))), { kind: 'primary', disabled: !list.every((m) => terms[m]) }));
-      body.append(h('div', { class: 'dim small' }, t('cg.editNote')), foot);
+      body.append(h('div', { class: 'dim small' }, t('cg.editNote')), ...(mb ? [mannerRow(() => mb.m, (m) => { mb.m = m; })] : []), foot);
     };
     draw();
     layer = openLayer(h('div', { class: 'overlay' }, h('div', { class: 'panel dialog cg-edit-panel' }, h('div', { class: 'panel-title' }, t('cg.proposeTitle')), body)), { pausesClock: false, name: 'choose', onCancel: () => done(null) });
@@ -68,7 +69,7 @@ function proposeEditor(members: CharId[], extra: CharId[], name: (id: CharId) =>
  * 門の依頼の画面：相手・ラウンド・門・ピース数を、払う前に全部見せる。返り値は門とピース数（やめたら null）。
  * fixedGate は門を変えられない時（頼まれた側が値段だけ言い直す）、minPieces は最低の数。
  */
-function requestEditor(o: { who: CharId; name: string; round: number; have: number; gate?: Gate; pieces?: number; fixedGate?: boolean; minPieces?: number; heroDoer?: boolean }): Promise<{ gate: Gate; pieces: number } | null> {
+function requestEditor(o: { who: CharId; name: string; round: number; have: number; gate?: Gate; pieces?: number; fixedGate?: boolean; minPieces?: number; heroDoer?: boolean; mb?: { m: Manner } }): Promise<{ gate: Gate; pieces: number } | null> {
   return new Promise((resolve) => {
     let layer: Layer;
     let gate: Gate | undefined = o.gate;
@@ -95,6 +96,7 @@ function requestEditor(o: { who: CharId; name: string; round: number; have: numb
         h('span', null, h('small', null, t('req.sumGate')), gate ? h('b', { class: `cg-dot g-${gate}` }, gateName(gate)) : h('b', null, '—')),
         CG_DEAL.maxPieces > 0 ? h('span', null, h('small', null, t('req.sumPieces')), h('b', null, n ? t('req.prepaid', { n }) : t('req.free'))) : null));
       body.append(h('div', { class: 'dim small' }, t(CG_DEAL.maxPieces > 0 ? 'req.note' : 'req.noteFree')));
+      if (o.mb) body.append(mannerRow(() => o.mb!.m, (m) => { o.mb!.m = m; }));
       const label = o.heroDoer ? t('req.askBtn', { n }) : n ? t('req.sendPaid', { n }) : t('req.sendFree');
       body.append(h('div', { class: 'row', style: 'gap:8px;justify-content:center;flex-wrap:wrap' },
         button(t('common.cancel'), () => done(null), { kind: 'ghost' }),
@@ -468,9 +470,10 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 
   /** 主人公から頼む：門とピースを決めて出す */
   const askRequest = async (npc: NpcId, api: HallTalkApi, init: { gate?: Gate; pieces?: number } = {}) => {
-    const pick = await requestEditor({ who: npc, name: shortName(s, npc), round, have: heroPieces(), gate: init.gate, pieces: init.pieces });
+    const mb = { m: 'equal' as Manner };
+    const pick = await requestEditor({ who: npc, name: shortName(s, npc), round, have: heroPieces(), gate: init.gate, pieces: init.pieces, mb });
     if (!pick || !live()) return;
-    const req = { kind: 'request' as const, to: npc as CharId, gate: pick.gate, doer: npc as CharId, pieces: pick.pieces };
+    const req = { kind: 'request' as const, to: npc as CharId, gate: pick.gate, doer: npc as CharId, pieces: pick.pieces, ...(mb.m !== 'equal' ? { manner: mb.m } : {}) };
     if (!canOffer(st(), 'hero', req) || pick.pieces > heroPieces()) { toast(t('req.limit'), 'bad'); return; }
     const before = st().offers.length;
     submit({ t: 'offer', ...req });
@@ -686,12 +689,13 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       head: 'deal', label: t('cg.card.propose'), hint: t('cg.hint.propose'), icon: 'cmd_gate_coop',
       disabled: !canOffer(st(), 'hero', { kind: 'propose', to: [npc], terms: { hero: 'red', [npc]: 'red' } }),
       run: async (api) => {
-        const terms = await proposeEditor(['hero', npc], nearby([npc]), (id) => shortName(s, id));
+        const mb = { m: 'equal' as Manner };
+        const terms = await proposeEditor(['hero', npc], nearby([npc]), (id) => shortName(s, id), undefined, mb);
         if (!terms || !live()) return;
         const to = Object.keys(terms).filter((x) => x !== 'hero') as CharId[];
         if (!canOffer(st(), 'hero', { kind: 'propose', to, terms })) { api.say(gateLine(npc, 'ask_again')); return; }
         const before = st().offers.length;
-        submit({ t: 'offer', kind: 'propose', to, terms });
+        submit({ t: 'offer', kind: 'propose', to, terms, ...(mb.m !== 'equal' ? { manner: mb.m } : {}) });
         const o = st().offers.find((x) => x.id === offerFrom(before)?.id);
         if (!o) return;
         for (const x of to) dirty.add(x as NpcId);
@@ -712,20 +716,20 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     out.push({
       head: 'deal', label: t('cg.card.steer'), hint: t('cg.hint.steer'), disabled: !others.length,
       run: async (api) => {
-        const r = await composeCard<Gate>({ title: t('cg.card.steer'), who: others, where: gateOpts, name: nm, send: t('tc.sendDeal'),
+        const r = await composeCard<Gate>({ title: t('cg.card.steer'), who: others, where: gateOpts, name: nm, send: t('tc.sendDeal'), manner: true,
           sentence: (w, g) => t('cg.s.steer', { name: slotName(w), gate: slotGate(g) }),
           note: (w, g) => (w && g ? t('tc.steerNote', { name: nm(w), gate: gateName(g) }) : null) });
         if (!r?.who || !r.where || !live()) return;
-        sendCard(npc, api, { kind: 'steer', to: npc, about: r.who, gate: r.where });
+        sendCard(npc, api, { kind: 'steer', to: npc, about: r.who, gate: r.where, ...(r.manner && r.manner !== 'equal' ? { manner: r.manner } : {}) });
       },
     });
     out.push({
       head: 'deal', label: t('cg.card.shun'), hint: t('cg.hint.shun'), disabled: !others.length,
       run: async (api) => {
-        const r = await composeCard<Gate>({ title: t('cg.card.shun'), who: others, name: nm, send: t('tc.sendDeal'),
+        const r = await composeCard<Gate>({ title: t('cg.card.shun'), who: others, name: nm, send: t('tc.sendDeal'), manner: true,
           sentence: (w) => t('cg.s.shun', { name: slotName(w) }), note: (w) => (w ? t('tc.shunNote', { name: nm(w) }) : null) });
         if (!r?.who || !live()) return;
-        sendCard(npc, api, { kind: 'shun', to: npc, about: r.who });
+        sendCard(npc, api, { kind: 'shun', to: npc, about: r.who, ...(r.manner && r.manner !== 'equal' ? { manner: r.manner } : {}) });
       },
     });
     // 約束：情報・約束の一覧（約束を確かめる）

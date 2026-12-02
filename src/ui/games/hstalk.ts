@@ -15,7 +15,8 @@ import { face, heistUrl } from '../art';
 import { button, choose, closeLayer, h, openLayer, toast, type Child, type Layer } from '../dom';
 import type { HallCommand, HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
-import { composeCard, type TalkHead, type WhereOpt } from '../talkcard';
+import { composeCard, mannerRow, type TalkHead, type WhereOpt } from '../talkcard';
+import type { Manner } from '../../core/talkjudge';
 
 const SHARE_KINDS: OfferKind[] = ['decoy', 'together', 'other', 'hold', 'target', 'open'];
 /** 条件（成功したら 1 点分けて）を付けて返せる話 */
@@ -139,8 +140,8 @@ export function heistTalk(slot: MatchSlot, ui: MatchUi, hooks: { onOffer?: (o: H
     const pays = Array.from({ length: Math.min(HS_DEAL.maxPay, purse) }, (_, i) => i + 1);
     const picked = await offerCard({ npc, kind, zones: zs, targets, canShare: SHARE_KINDS.includes(kind), pays, purse, turn: s.turn, name: nm, view: view() });
     if (!picked) return;
-    const { zone, target, share, pay } = picked;
-    await send({ kind, to: npc as CharId, zone, target, share: share || undefined, pay: pay || undefined }, api);
+    const { zone, target, share, pay, manner } = picked;
+    await send({ kind, to: npc as CharId, zone, target, share: share || undefined, pay: pay || undefined, manner }, api);
   };
 
   /** 聞く・伝える・第三者・相手の陣営の札（穴あきの文を組んで送る） */
@@ -303,7 +304,7 @@ export function heistTalk(slot: MatchSlot, ui: MatchUi, hooks: { onOffer?: (o: H
     for (const m of mates) {
       if (!live()) return;
       const zs = offerZones(st(), 'hero', m, kind);
-      const req: HsOfferReq = { kind, to: m as CharId, zone: zs ? picked.zone : undefined, target: picked.target, share: picked.share || undefined, room };
+      const req: HsOfferReq = { kind, to: m as CharId, zone: zs ? picked.zone : undefined, target: picked.target, share: picked.share || undefined, room, manner: picked.manner };
       if (zs && (!picked.zone || !zs.includes(picked.zone))) { say(m, hsLine('no_cant')); continue; }
       await send(req, { say: (line: string) => say(m, line), close: () => {} });
     }
@@ -316,7 +317,7 @@ export function heistTalk(slot: MatchSlot, ui: MatchUi, hooks: { onOffer?: (o: H
  * 相談の提案カード（UI 第7便 hs_offer_frame・hs_offer_row）。場所・担当・タイミング・見返りの 4 欄を 1 枚で選んで送る
  * （前は 区域 → 相手 → 見返り と 3 回の選択肢の画面だった）。欄が要らない作戦は「—」を出す。
  */
-function offerCard(o: { npc: NpcId; group?: NpcId[]; kind: OfferKind; zones: Zone[] | null; targets: CharId[] | null; canShare: boolean; pays: number[]; purse: number; turn: number; name: (id: CharId) => string; view: HsView }): Promise<{ zone?: Zone; target?: CharId; share: boolean; pay: number } | null> {
+function offerCard(o: { npc: NpcId; group?: NpcId[]; kind: OfferKind; zones: Zone[] | null; targets: CharId[] | null; canShare: boolean; pays: number[]; purse: number; turn: number; name: (id: CharId) => string; view: HsView }): Promise<{ zone?: Zone; target?: CharId; share: boolean; pay: number; manner?: Manner } | null> {
   return new Promise((resolve) => {
     let layer: Layer;
     let zone: Zone | undefined = o.zones?.length === 1 ? o.zones[0] : undefined;
@@ -324,7 +325,8 @@ function offerCard(o: { npc: NpcId; group?: NpcId[]; kind: OfferKind; zones: Zon
     let reward = 'plain';
     const done = (v: Parameters<typeof resolve>[0]) => { closeLayer(layer); resolve(v); };
     const body = h('div', { class: 'hs-oc-rows' });
-    const send = button(t('hs.oc.send'), () => done({ zone, target, share: reward === 'share', pay: reward.startsWith('pay') ? Number(reward.slice(3)) : 0 }), { kind: 'primary' });
+    const mb = { m: 'equal' as Manner };
+    const send = button(t('hs.oc.send'), () => done({ zone, target, share: reward === 'share', pay: reward.startsWith('pay') ? Number(reward.slice(3)) : 0, ...(mb.m !== 'equal' ? { manner: mb.m } : {}) }), { kind: 'primary' });
     const icon = (n: string) => { const u = heistUrl(n); return u ? h('img', { class: 'hs-oc-ic', src: u, alt: '', draggable: 'false' }) : null; };
     const chip = (label: Child, on: boolean, pick: () => void) => {
       const b = button(label, () => { pick(); draw(); }, { small: true, cls: `hs-oc-chip${on ? ' on selected' : ''}` });
@@ -352,6 +354,7 @@ function offerCard(o: { npc: NpcId; group?: NpcId[]; kind: OfferKind; zones: Zon
     const card = h('div', { class: 'hs-offer' },
       h('div', { class: 'hs-oc-head' }, ...(o.group ?? [o.npc]).map((q) => face(q)), h('b', null, t(`hs.cmd.${o.kind}`, { zone: '' })), o.pays.length ? h('small', { class: 'dim' }, t('hs.oc.purse', { n: o.purse })) : null),
       body,
+      mannerRow(() => mb.m, (m) => { mb.m = m; }),
       h('div', { class: 'dim small hs-oc-note' }, t('hs.rewardNote', { n: o.purse })),
       h('div', { class: 'hs-oc-foot' }, button(t('common.cancel'), () => done(null)), send));
     layer = openLayer(h('div', { class: 'overlay' }, card), { onCancel: () => done(null), pausesClock: false, name: 'hsoffer' });
