@@ -139,6 +139,8 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   'v11/meeting/cgb_title': { path: 'ui/v11/meeting/cgb_title', slice: S(0, 120) },
   ...Object.fromEntries(['cgb_row', 'cgb_row_yes', 'cgb_row_alt', 'cgb_row_out'].map((n) => [`v11/meeting/${n}`, { path: `ui/v11/meeting/${n}`, slice: S(0, 48) }])),
   ...Object.fromEntries(['cgb_tag_yes', 'cgb_tag_alt', 'cgb_tag_out'].map((n) => [`v11/meeting/${n}`, { path: `ui/v11/meeting/${n}`, slice: S(0, 24) }])),
+  // UI 第13便（2026-12-02）：競技説明の要点の札（.tg-fact）の左上のアイコン 20 点。public/assets/ui/v11/fact/
+  ...Object.fromEntries(['rounds', 'time', 'break', 'prep', 'points', 'sum', 'tie', 'capacity', 'promise', 'secret', 'public', 'role', 'place', 'solo', 'team', 'share', 'piece', 'nopiece', 'alarm', 'question'].map((n) => [`v11/fact/fact_${n}`, { path: `ui/v11/fact/fact_${n}` }])),
   'v11/meeting/cgb_seat': { path: 'ui/v11/meeting/cgb_seat' },
   'v11/meeting/cgb_divider': { path: 'ui/v11/meeting/cgb_divider' },
   // UI 第5便（フィールドと小さなボタン、2026-12-01）。切れ目は表示の 2 倍の絵の画素（components.csv の値 ×2）

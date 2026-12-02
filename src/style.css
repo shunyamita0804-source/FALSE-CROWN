@@ -3764,3 +3764,50 @@ html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .cgb-item .btn.cg-gbtn[di
 .cgb-item .cg-gbtn.g-red { --gp-n: var(--asset-v11-day12-gate-pick-red-normal); --gp-s: var(--asset-v11-day12-gate-pick-red-selected); }
 .cgb-item .cg-gbtn.g-blue { --gp-n: var(--asset-v11-day12-gate-pick-blue-normal); --gp-s: var(--asset-v11-day12-gate-pick-blue-selected); }
 .cgb-item .cg-gbtn.g-white { --gp-n: var(--asset-v11-day12-gate-pick-white-normal); --gp-s: var(--asset-v11-day12-gate-pick-white-selected); }
+
+/* ==== UI 第13便（2026-12-02）：競技説明の要点の札の左上のアイコン（public/assets/ui/v11/fact/）。札の種類は data-f。絵の無い札は今までどおり ==== */
+.tg-fact { position: relative; }
+html[data-ui-assets~="v11/fact/fact_rounds"] .tg-fact[data-f="rounds"] { --fact-ic: var(--asset-v11-fact-fact-rounds); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_rounds"] .tg-fact[data-f="rounds"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_rounds"] .tg-fact[data-f="stages"] { --fact-ic: var(--asset-v11-fact-fact-rounds); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_rounds"] .tg-fact[data-f="stages"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_break"] .tg-fact[data-f="break"] { --fact-ic: var(--asset-v11-fact-fact-break); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_break"] .tg-fact[data-f="break"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_break"] .tg-fact[data-f="talk"] { --fact-ic: var(--asset-v11-fact-fact-break); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_break"] .tg-fact[data-f="talk"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_time"] .tg-fact[data-f="time"] { --fact-ic: var(--asset-v11-fact-fact-time); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_time"] .tg-fact[data-f="time"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_time"] .tg-fact[data-f="sec"] { --fact-ic: var(--asset-v11-fact-fact-time); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_time"] .tg-fact[data-f="sec"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_prep"] .tg-fact[data-f="prep"] { --fact-ic: var(--asset-v11-fact-fact-prep); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_prep"] .tg-fact[data-f="prep"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_tie"] .tg-fact[data-f="tie"] { --fact-ic: var(--asset-v11-fact-fact-tie); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_tie"] .tg-fact[data-f="tie"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_sum"] .tg-fact[data-f="sum"] { --fact-ic: var(--asset-v11-fact-fact-sum); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_sum"] .tg-fact[data-f="sum"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_team"] .tg-fact[data-f="team"] { --fact-ic: var(--asset-v11-fact-fact-team); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_team"] .tg-fact[data-f="team"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_solo"] .tg-fact[data-f="solo"] { --fact-ic: var(--asset-v11-fact-fact-solo); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_solo"] .tg-fact[data-f="solo"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_share"] .tg-fact[data-f="share"] { --fact-ic: var(--asset-v11-fact-fact-share); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_share"] .tg-fact[data-f="share"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_share"] .tg-fact[data-f="shared"] { --fact-ic: var(--asset-v11-fact-fact-share); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_share"] .tg-fact[data-f="shared"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_secret"] .tg-fact[data-f="secret"] { --fact-ic: var(--asset-v11-fact-fact-secret); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_secret"] .tg-fact[data-f="secret"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_public"] .tg-fact[data-f="open"] { --fact-ic: var(--asset-v11-fact-fact-public); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_public"] .tg-fact[data-f="open"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_public"] .tg-fact[data-f="see"] { --fact-ic: var(--asset-v11-fact-fact-public); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_public"] .tg-fact[data-f="see"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_role"] .tg-fact[data-f="role"] { --fact-ic: var(--asset-v11-fact-fact-role); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_role"] .tg-fact[data-f="role"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_promise"] .tg-fact[data-f="promise"] { --fact-ic: var(--asset-v11-fact-fact-promise); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_promise"] .tg-fact[data-f="promise"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_nopiece"] .tg-fact[data-f="nopiece"] { --fact-ic: var(--asset-v11-fact-fact-nopiece); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_nopiece"] .tg-fact[data-f="nopiece"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_alarm"] .tg-fact[data-f="alarm"] { --fact-ic: var(--asset-v11-fact-fact-alarm); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_alarm"] .tg-fact[data-f="alarm"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_place"] .tg-fact[data-f="where"] { --fact-ic: var(--asset-v11-fact-fact-place); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_place"] .tg-fact[data-f="where"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/fact/fact_points"] .tg-fact[data-f="bonus"] { --fact-ic: var(--asset-v11-fact-fact-points); padding-left: 42px; }
+html[data-ui-assets~="v11/fact/fact_points"] .tg-fact[data-f="bonus"]::before { content: ""; position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; background: var(--fact-ic) center / contain no-repeat; pointer-events: none; }

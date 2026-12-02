@@ -8,6 +8,7 @@
 import table from '../data/furniture.json';
 import matchTable from '../data/match_furniture.json';
 import belongingsTable from '../data/belongings.json';
+import { ALL_IDS, ROOM_SLOTS } from '../data/characters';
 
 export type Facing = 'N' | 'S' | 'E' | 'W' | 'NE' | 'NW' | 'SE' | 'SW';
 export interface FurnitureProp {
@@ -199,15 +200,22 @@ export function setBedroomHero(g: 'm' | 'f'): void {
   version++;
 }
 /** 個室の持ち主（私物の表の名前）。個室でなければ null */
-export const bedroomOwner = (roomId: string): string | null => (!roomId.startsWith('bedroom_') ? null : roomId === 'bedroom_hero' ? `hero_${bedroomHero}` : roomId.slice('bedroom_'.length));
-const withBelongings = new Map<string, { v: number; f: RoomFurniture }>();
+// 部屋の ID は昔の持ち主の名前のまま（ROOM_SLOTS）で、今回そこに入る人は参加者の並び順で決まる（data/characters.ts の slotRoomOf）。
+// 私物は今その部屋で寝起きする人の物を出す（ヘレナ・マルタ・ノーラが入った回も、その人の私物になるように。2026-12-02）
+export const bedroomOwner = (roomId: string): string | null => {
+  if (!roomId.startsWith('bedroom_')) return null;
+  if (roomId === 'bedroom_hero') return `hero_${bedroomHero}`;
+  const slot = roomId.slice('bedroom_'.length);
+  return ALL_IDS[ROOM_SLOTS.indexOf(slot)] ?? slot;
+};
+const withBelongings = new Map<string, { v: number; owner: string; f: RoomFurniture }>();
 export const furnitureOf = (roomId: string): RoomFurniture | undefined => {
   const base = furnitureBase(roomId);
   const owner = base && bedroomOwner(roomId);
   const own = owner ? BELONGINGS[owner] : undefined;
   if (!base || !own) return base;
   const c = withBelongings.get(roomId);
-  if (c && c.v === version && c.f.bg === base.bg) return c.f;
+  if (c && c.v === version && c.owner === owner && c.f.bg === base.bg) return c.f;
   // 差し替えた家具に焼き込まれていた物（机のランプとそのにじみ）は extras で足し直す
   const extras: FurnitureProp[] = [];
   const props = base.props.map((p) => {
@@ -217,7 +225,7 @@ export const furnitureOf = (roomId: string): RoomFurniture | undefined => {
     return { ...p, img: r.img, fg: p.fg && r.fg ? { ...p.fg, img: r.fg } : p.fg };
   });
   const f: RoomFurniture = { ...base, props: [...props, ...extras, ...own.props], colliders: [...base.colliders, ...own.colliders] };
-  withBelongings.set(roomId, { v: version, f });
+  withBelongings.set(roomId, { v: version, owner: owner!, f });
   return f;
 };
 const furnitureBase = (roomId: string): RoomFurniture | undefined => {
