@@ -1185,9 +1185,12 @@ async function step(s: GameState): Promise<boolean> {
       if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
       const slot = s.match;
       // 机や椅子を使う競技だけ、その間だけ会場に置く（data/match_furniture.json）
-      setMatchFurniture(id);
+      // クラウン・テリトリーは卓の数だけ置く（1 卓の日は A だけ）
+      setMatchFurniture(id === 'ct' && (slot.state as { tables?: unknown[] }).tables?.length === 1 ? 'ct1' : id);
       const { ranking, scores, notes } = await playAndRank(slot);
       setMatchFurniture(null);
+      delete s.flags.ctLive;
+      delete s.flags.ctLiveB;
       const engine = engineOf(id);
       settlePlans(s, id, (plan, actor, obs) => engine.checkPlan?.(slot.state, plan, actor, obs) ?? 'unknown');
       // 緩い約束は、2 人とも出た競技が終われば使い終える（約束破りにはしない）
