@@ -1,0 +1,4 @@
+{
+  "note": "イベントの台詞ごとの声（2026-12-02 の確定台本 voice_1202/台本_確定_1202/）。lines は台詞の元の文（日本語、名前などの差し込み前）→ 音源。expr は台詞に声が無い時、表情ごとに頭に鳴らす短い声（C 汎用の声）。切り出しは scripts/voice/split_lines.py、大きさは scripts/level-voices.py と同じ考え方で gain。",
+  "characters": {}
+}

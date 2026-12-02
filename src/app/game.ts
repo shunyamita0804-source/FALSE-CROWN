@@ -3,6 +3,7 @@
  * 競技の勝敗、棟分け、脱落はすべて core/ のルールで決まり、ここは結果に従って画面と物語を進めるだけ。
  * 主人公専用の分岐は「プレイヤーが操作するか」「プレイヤーが脱落したら終局」だけで、勝敗への補正は一切ない。
  */
+import { noteSource } from '../audio/voice';
 import { actorsIn } from '../world/sim';
 import { canHaveMeal, haveMeal, names as mealNames } from './meal';
 import { mealPicker } from '../ui/mealpick';
@@ -71,6 +72,9 @@ import { CHANNEL, dayUnlocked } from './entitlement';
 import { heroGoes, newGather, runGatherOffscreen } from '../core/gather';
 import { gatherDoor, gatherNote, gatherTalk, runGather, type GatherCtx } from '../ui/gather';
 import { matchIntro } from '../ui/matchintro';
+
+/** 表示する文に元の文を覚えさせる（台詞ごとの声を引くため） */
+const noted = (shown: string, src: string): string => { noteSource(shown, src); return shown; };
 
 export interface StoryLine {
   speaker: string;
@@ -864,7 +868,7 @@ async function story(id: string, vars: Record<string, string> = {}, repeat = fal
   save();
   const v = { player: s.hero.name, ...vars };
   // announce：進行役の声（announcer.json のキー）を、その行の声として鳴らす（声の文と字幕は同じ。名前が入る行は声なし）
-  await G.ui.playStory(ev.lines.map((l, i) => ({ speaker: fill(l.speaker, v), text: fill(storyText(ev.id, i, l.text), v), voice: (l as { announce?: string }).announce ? announceClip((l as { announce?: string }).announce!) ?? undefined : undefined })), { bg });
+  await G.ui.playStory(ev.lines.map((l, i) => ({ speaker: fill(l.speaker, v), text: noted(fill(storyText(ev.id, i, l.text), v), l.text), voice: (l as { announce?: string }).announce ? announceClip((l as { announce?: string }).announce!) ?? undefined : undefined })), { bg });
 }
 
 // ---------------- フェーズ ----------------

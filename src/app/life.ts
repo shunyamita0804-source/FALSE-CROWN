@@ -23,6 +23,7 @@ import { notify } from '../core/bonds';
 import { actorsIn, placeIn } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { genderOf } from '../world/access';
+import { noteSource } from '../audio/voice';
 import { homeOf, isPrivateRoom } from '../world/rooms';
 import {
   LIFE, ITEMS, mishapAnswer, mishapGather, mishapOpen, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
@@ -31,7 +32,11 @@ import {
 
 type Line = { s: string; t: string; e?: string };
 
-export const fillLine = (str: string): string => fillNames(lineText(str)).replace(/\{player\}/g, G.state?.hero.name ?? '');
+export const fillLine = (str: string): string => {
+  const out = fillNames(lineText(str)).replace(/\{player\}/g, G.state?.hero.name ?? '');
+  noteSource(out, str);
+  return out;
+};
 
 export function toStory(lines: Line[]): StoryLine[] {
   return lines.map((l) => ({ speaker: l.s, text: fillLine(l.t), expr: l.e }));
