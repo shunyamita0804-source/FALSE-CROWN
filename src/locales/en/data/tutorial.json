@@ -29,7 +29,7 @@
   "m02.host_answers": "The setter also memorizes the flags and answers the questions, just like everyone else.",
   "m02.scoring": "Each correct answer is worth 10 points. Answer all 5 in a round correctly for a 10-point bonus.",
   "m02.tie_break": "If total scores are equal, the one with more correct answers ranks higher. If that is also equal, the one with the shorter total answer time on correct questions ranks higher.",
-  "m02.negotiation": "After each round there is a 15-second break. The next setter can preview the candidates during it. You may also tell others which candidate you chose — [[true or false, either is fine]].",
+  "m02.negotiation": "After each round there is a 20-second break. The next setter can preview the candidates during it. You may also tell others which candidate you chose — [[true or false, either is fine]].",
   "m02.piece_help": "Spend 1 piece to extend the flag display time by 2 seconds for that round. Up to 2 times per match, and not twice in the same round.",
   "m02.practice": "Now, let's check how to memorize flags and answer with a practice question.",
   "asm.time": "[[3 rounds]] in all. The time limit for each round is shown on screen. Press \"Start\": after 3, 2, 1 the board appears and timing begins.",
