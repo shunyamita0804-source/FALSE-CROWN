@@ -23,7 +23,7 @@ import { doorGlowRect } from '../world/doorglow';
 import { LAYER, indicatorOf, isPrisonWcRoom, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
-import { furnitureOf, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
+import { furnitureOf, fridgeImage, fridgeView, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
 import { CLOCK, clockMinutes } from '../core/clock';
 import { releaseSeat, seatTile } from '../world/seats';
 import { DIRS, actorsIn, collisionOf, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
@@ -32,6 +32,8 @@ import { WALK_LINGER_MS, walkFrame } from '../world/walk';
 import standAlign from '../data/stand_align.json';
 import { reviewIds } from '../dev/review';
 import { RECEPTION, deskSessionOn, receptionStatus } from '../world/reception';
+import { SNEAK, SNEAK_GOALS, robotAt, sneakOf, sneakRoute } from '../core/sneak';
+import { SNEAK_PLACES, sneakBuddyLines } from '../core/lifeLate';
 
 const STAND_ALIGN = standAlign as Record<string, Record<string, { x: number; y: number; k: number }>>;
 /** 確認用の素材（dev/review.ts）に替えた人物。STAND_ALIGN は旧の待機画像のための補正なので、替えた人には使わない */
@@ -129,6 +131,8 @@ export class FieldScene extends Phaser.Scene {
   private flagDoorRoom = '';
   /** 書斎の隠し本棚の可動棚（world/studyshelf.ts） */
   private shelf: { img: Phaser.GameObjects.Image; k: number } | null = null;
+  /** 夜の抜け出しの絵（暗がり、見回りロボット、カメラの光、行き先の印。core/sneak.ts） */
+  private sneakFx: { dark: Phaser.GameObjects.Rectangle; g: Phaser.GameObjects.Graphics; bot: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics; labels: Phaser.GameObjects.Text[] } | null = null;
   private flagsKey = '';
   private camTarget = new Phaser.Math.Vector2();
   /** 演出の注目（camFocus）が外れた直後、主人公へなめらかに戻す残り時間（ms）。急に振れないように */
@@ -394,6 +398,7 @@ export class FieldScene extends Phaser.Scene {
     this.mealProps = [];
     this.toiletView = [];
     this.shelf = null;
+    this.dropSneakFx();
     for (const m of this.marks) m.destroy();
     this.marks = [];
     this.plates = [];
@@ -429,7 +434,7 @@ export class FieldScene extends Phaser.Scene {
     if (!f) return [];
     const gate = f.gate ? [f.gate.open.left, f.gate.open.right, f.gate.closed.left, f.gate.closed.right, f.gate.source.left, f.gate.source.right] : [];
     const shelf = f.shelf ? [f.shelf.passage, f.shelf.frame, f.shelf.moving] : [];
-    return [...f.props.flatMap((p) => [p.img, ...Object.values(p.meal ?? {}), p.fg?.img, p.door?.open, p.door?.closed, ...(p.door?.frames ?? []), ...(p.door?.shadow?.frames ?? [])]), ...gate, ...shelf].filter((x): x is string => !!x).map((x) => `asset:${x}`);
+    return [...f.props.flatMap((p) => [p.img, ...Object.values(p.meal ?? {}), ...Object.values(p.fridge ?? {}), p.fg?.img, p.door?.open, p.door?.closed, ...(p.door?.frames ?? []), ...(p.door?.shadow?.frames ?? [])]), ...gate, ...shelf].filter((x): x is string => !!x).map((x) => `asset:${x}`);
   }
 
   /**
@@ -479,9 +484,10 @@ export class FieldScene extends Phaser.Scene {
         put(p.fg.img, p, p.fg.depth).setCrop(0, cut, tex.width, tex.height - cut);
         continue;
       }
-      if (p.meal) {
+      if (p.meal || p.fridge) {
         // 食事の時間で絵を替える家具（リビングの食卓・配膳台）：いまの時刻の版で置き、updateMealArt が時刻に合わせて替える
-        const key = mealImage(p, this.mealNow());
+        // 冷蔵庫も同じ仕組みで、開いている間・品切れの絵に替える
+        const key = this.propArt(p);
         this.mealProps.push({ prop: p, img: put(key, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth), key });
       } else put(p.img, p, p.fg ? Math.min(p.depth, p.fg.depth - 2) : p.depth);
       if (p.fg) put(p.fg.img, p, p.fg.depth);
@@ -489,10 +495,11 @@ export class FieldScene extends Phaser.Scene {
     // 受付係など、動かない係員（受付台の rear と foreground の間＝depth に立つ。待機の絵の正面 1 コマ。絵は加工しない）
     for (const st of f.staff ?? []) {
       const folder = st.img.split('/')[1];
-      const key = `stand:${folder}`;
+      const sit = st.pose === 'sit';
+      const key = `${sit ? 'sit' : 'stand'}:${folder}`;
       if (!this.textures.exists(key)) continue;
       const img = this.add.image(st.feet[0], st.feet[1], key, DIR_ROW[SEAT_DIR[st.facing] ?? 'down'])
-        .setOrigin(CHAR_FOOT.x / CHAR_W, CHAR_FOOT.y / CHAR_H).setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE).setDepth(st.depth);
+        .setOrigin(sit ? 0.5 : CHAR_FOOT.x / CHAR_W, (sit ? SIT_HIP_Y : CHAR_FOOT.y) / CHAR_H).setDisplaySize(CHAR_W * CHAR_SCALE, CHAR_H * CHAR_SCALE).setDepth(st.depth);
       this.roomObjects.push(img);
     }
     // ゲームホールの鉄格子の門：左右 2 枚の扉だけを描く（状態別の全体の絵とは同時に描かない。固定の枠は背景に描かれている）
@@ -520,11 +527,22 @@ export class FieldScene extends Phaser.Scene {
   private mealNow() { return G.state ? mealArt(clockMinutes(G.state), CLOCK) : null; }
 
   /** 食卓・配膳台の絵を、いまの時刻の食事の版に合わせる（朝食・夕食・食べ終わった皿・ふだん） */
+  /** 時刻・状態で替わる家具の、いま置く絵 */
+  private propArt(p: FurnitureProp): string {
+    return p.fridge ? fridgeImage(p, this.fridgeState()) : mealImage(p, this.mealNow());
+  }
+
+  /** 冷蔵庫の状態：窓を開いている間は開いた絵、その日の在庫が全部無くなったら空の棚 */
+  private fridgeState() {
+    const f = G.state?.life?.fridge;
+    const empty = !!f && f.day === G.state!.day && !Object.values(f.stock).some((n) => (n ?? 0) > 0);
+    return { open: fridgeView.open, empty };
+  }
+
   private updateMealArt(): void {
     if (!this.mealProps.length) return;
-    const art = this.mealNow();
     for (const m of this.mealProps) {
-      const key = mealImage(m.prop, art);
+      const key = this.propArt(m.prop);
       if (key === m.key || !this.textures.exists(`asset:${key}`)) continue;
       m.key = key;
       m.img.setTexture(`asset:${key}`).setDisplaySize(m.prop.w, m.prop.h);
@@ -568,6 +586,129 @@ export class FieldScene extends Phaser.Scene {
     img.setData('want', want);
     this.tweens.killTweensOf(img);
     this.tweens.add({ targets: img, alpha: want, duration: 400, ease: 'Sine.easeInOut' });
+  }
+
+  private dropSneakFx(): void {
+    const fx = this.sneakFx;
+    if (!fx) return;
+    fx.dark.destroy(); fx.g.destroy(); fx.bot.destroy(); fx.top.destroy();
+    for (const l of fx.labels) l.destroy();
+    this.sneakFx = null;
+  }
+
+  /** 確認用：夜の抜け出しの絵が出ているか */
+  sneakFxOn(): boolean { return !!this.sneakFx; }
+  /** 確認用：見回りロボットの位置（マス）・向き（度）・見つかりかけの度合い */
+  sneakProbe(): { x: number; y: number; a: number; meter: number; stun: number } | null {
+    const s = G.state;
+    const st = s ? sneakOf(s) : undefined;
+    if (!s || !st || st.u < 0) return null;
+    const r = robotAt(st, sneakRoute(collisionOf(s, SNEAK.room), st.loop));
+    return { x: r.x, y: r.y, a: st.a, meter: st.meter, stun: st.stun };
+  }
+
+  /**
+   * 夜の抜け出し（core/sneak.ts）：リビングを暗くして、見回りロボットとカメラの光、行き先の印、見つかりかけの印を描く。
+   * 絵は図形で描く（素材が届いたら差し替える）。カメラの光は家具・壁で切れる（陰に入れば映らないのが見て分かるように）。
+   */
+  private updateSneak(): void {
+    const s = G.state;
+    const st = s ? sneakOf(s) : undefined;
+    if (!s || !st || this.roomId !== SNEAK.room) { this.dropSneakFx(); return; }
+    const room = ROOMS[this.roomId];
+    const W = room.w * TILE, H = room.ph ?? room.h * TILE;
+    if (!this.sneakFx) {
+      const dark = this.add.rectangle(-W, -H, W * 3, H * 3, 0x030614, 0.7).setOrigin(0).setDepth(8400);
+      // ロボット本体は人と同じく足元の順で重ねる（ソファの後ろを通る時は、ソファに隠れる）
+      const bot = this.add.graphics();
+      const g = this.add.graphics().setDepth(8410);
+      const top = this.add.graphics().setDepth(8420);
+      const labels = SNEAK_PLACES.map((p) => this.add.text((SNEAK_GOALS[p].mark.x + 0.5) * TILE, (SNEAK_GOALS[p].mark.y + 0.5) * TILE - 34, t(`late.goal.${p}`), { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '18px', color: '#ffe9a8', stroke: '#0a0f24', strokeThickness: 4 })
+        .setOrigin(0.5, 1).setDepth(8600).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2)));
+      this.sneakFx = { dark, g, bot, top, labels };
+    }
+    const { g, bot, top, labels } = this.sneakFx;
+    g.clear(); bot.clear(); top.clear();
+    const now = this.time.now;
+    const cx = (x: number) => (x + 0.5) * TILE, cy = (y: number) => (y + 0.7) * TILE;
+    const grid = collisionOf(s, this.roomId);
+    const route = sneakRoute(grid, st.loop);
+    // 行き先の印（まだ取っていない所だけ。ゆっくり明滅する輪）
+    SNEAK_PLACES.forEach((p, i) => {
+      const done = st.found.includes(p);
+      labels[i].setVisible(!done);
+      if (done) return;
+      const m = SNEAK_GOALS[p].mark;
+      const k = 0.5 + 0.5 * Math.sin(now / 420 + i);
+      g.lineStyle(4, 0xffe08a, 0.55 + 0.4 * k);
+      g.strokeCircle(cx(m.x), cy(m.y), 20 + 6 * k);
+      g.fillStyle(0xffe08a, 0.18 + 0.12 * k);
+      g.fillCircle(cx(m.x), cy(m.y), 18);
+    });
+    // 巡回の道筋（道筋を読める人が一緒の時だけ）
+    if (st.buddy && sneakBuddyLines(st.buddy)?.safe) {
+      g.fillStyle(0x8fd8ff, 0.5);
+      for (const p of route) g.fillCircle(cx(p.x), cy(p.y), 4);
+    }
+    if (st.u < 0 || !route.length) return;
+    const r = robotAt(st, route);
+    const rx = cx(r.x), ry = cy(r.y);
+    const rad = (d: number) => (d * Math.PI) / 180;
+    // カメラの光：扇形を細かい線に分けて、家具・壁に当たった所で切る
+    const stunned = st.stun > 0;
+    if (!stunned) {
+      const pts: Phaser.Math.Vector2[] = [new Phaser.Math.Vector2(rx, ry)];
+      const N = 22;
+      for (let i = 0; i <= N; i++) {
+        const a = rad(st.a - SNEAK.half + (2 * SNEAK.half * i) / N);
+        let d = 0;
+        while (d < SNEAK.range) {
+          const nx = Math.round(r.x + Math.cos(a) * (d + 0.2)), ny = Math.round(r.y + Math.sin(a) * (d + 0.2));
+          if (grid[ny]?.[nx] !== false) break;
+          d += 0.2;
+        }
+        pts.push(new Phaser.Math.Vector2(rx + Math.cos(a) * d * TILE, ry + Math.sin(a) * d * TILE));
+      }
+      const hot = Math.min(1, st.meter * 1.3);
+      const col = Phaser.Display.Color.GetColor(255, Math.round(242 - 170 * hot), Math.round(176 - 130 * hot));
+      g.fillStyle(col, 0.26 + 0.2 * hot);
+      g.fillPoints(pts, true);
+      g.lineStyle(2, col, 0.5);
+      g.strokePoints(pts, true);
+    }
+    // ロボット本体（丸い掃除ロボットに、前を向いたカメラ）
+    bot.setDepth((r.y + 1) * TILE - 10);
+    bot.fillStyle(0x000000, 0.35);
+    bot.fillEllipse(rx, ry + 9, 64, 24);
+    bot.fillStyle(0x2b3140, 1);
+    bot.fillCircle(rx, ry, 26);
+    bot.lineStyle(3, 0x8a94a8, 1);
+    bot.strokeCircle(rx, ry, 26);
+    bot.fillStyle(0x4a5368, 1);
+    bot.fillCircle(rx, ry, 15);
+    const la = rad(st.a);
+    bot.fillStyle(0x10141e, 1);
+    bot.fillCircle(rx + Math.cos(la) * 17, ry + Math.sin(la) * 17, 9);
+    // カメラの灯り（暗がりの上に出す。緑＝巡回中、赤＝映っている、桃色の点滅＝足止め中）
+    const led = stunned ? (Math.floor(now / 160) % 2 ? 0xff7ad0 : 0x70304f) : st.meter > 0.05 ? 0xff4038 : 0x5cff9a;
+    top.fillStyle(led, 0.35);
+    top.fillCircle(rx + Math.cos(la) * 17, ry + Math.sin(la) * 17, 11);
+    top.fillStyle(led, 1);
+    top.fillCircle(rx + Math.cos(la) * 17, ry + Math.sin(la) * 17, 5);
+    // 見つかりかけの印（主人公の頭の上。輪が一周すると見つかる）
+    const hv = this.actors.get('hero');
+    if (hv && st.meter > 0.02) {
+      const hx = hv.sprite.x, hy = hv.sprite.y - CHAR_H * CHAR_SCALE - 26;
+      top.fillStyle(0x0a0f24, 0.85);
+      top.fillCircle(hx, hy, 17);
+      top.lineStyle(5, 0xff4038, 1);
+      top.beginPath();
+      top.arc(hx, hy, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, st.meter), false);
+      top.strokePath();
+      top.fillStyle(0xffffff, 1);
+      top.fillRect(hx - 2, hy - 8, 4, 10);
+      top.fillRect(hx - 2, hy + 4, 4, 4);
+    }
   }
 
   /** 受付室の表示：営業中／対応中／休止中（world/reception.ts の receptionStatus と同じ） */
@@ -1618,6 +1759,7 @@ export class FieldScene extends Phaser.Scene {
     this.updateCellDoors();
     this.updateMealArt();
     this.updateShelf();
+    this.updateSneak();
     if (this.monitorText) {
       const st = G.state;
       const live = this.roomId === 'dining' && st?.phase === 'watch' && !!st.broadcast;

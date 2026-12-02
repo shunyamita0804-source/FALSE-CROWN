@@ -35,6 +35,15 @@ export interface FurnitureProp {
   pulse?: boolean;
   /** 食事の時間で替える絵（リビングの食卓・配膳台。個人用 2、2026-12-01）。無い時間は img。時間の決め方は mealArt */
   meal?: Partial<Record<MealArt, string>>;
+  /** リビングの冷蔵庫（建物② 1202_1）：開けている間は open、その日の品が無くなったら empty、ふだんは img。決め方は fridgeImage */
+  fridge?: { open: string; empty: string };
+}
+/** 冷蔵庫の窓を開いている間 true（app/life.ts の openFridge が立てる。FieldScene が見て扉を開いた絵にする） */
+export const fridgeView = { open: false, empty: false };
+/** 冷蔵庫の絵：開いている → open、品切れ → empty、ほか → img */
+export function fridgeImage(p: Pick<FurnitureProp, 'img' | 'fridge'>, v: { open: boolean; empty: boolean }): string {
+  if (!p.fridge) return p.img;
+  return v.open ? p.fridge.open : v.empty ? p.fridge.empty : p.img;
 }
 /** 食事の絵の版：朝食・夕食の時間の料理、食べ終わった後の 1 時間の皿 */
 export type MealArt = 'breakfast' | 'dinner' | 'used';
@@ -99,7 +108,8 @@ export interface RoomFurniture {
   /** 受付の位置（足元）・向き・退出の道（受付室） */
   service?: { at: [number, number]; facing: Facing; exitVia: number[][]; joinRoute: number[][]; leaveQueueVia: [number, number]; exitCorridor: number[][] };
   /** 動かない係員（受付室の受付係。絵は既存の人物の待機の絵を流用） */
-  staff?: { id: string; img: string; feet: [number, number]; depth: number; facing: Facing }[];
+  /** 動かない係員。pose 'sit' は着席の絵で、feet を腰の位置として座らせる（監獄棟の詰所の看守、2026-12-02） */
+  staff?: { id: string; img: string; feet: [number, number]; depth: number; facing: Facing; pose?: 'sit' }[];
   /** 営業状態の表示面（受付室） */
   status?: { x: number; y: number; width: number; height: number };
 }

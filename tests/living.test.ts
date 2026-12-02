@@ -35,7 +35,8 @@ describe('リビング（完成素材 v2）', () => {
     expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([4096, 1152]);
     expect(f.bg).toBe('maps/3f/living');
     // 28 点＋小物の取り込み（個人用 2、2026-12-01）の額絵 2・飾り棚・鉢植え
-    expect(f.props.length).toBe(32);
+    // ＋冷蔵庫（建物② 1202_1、2026-12-02）
+    expect(f.props.length).toBe(33);
     const seats = seatsOf(R);
     expect(seats.length).toBe(20);
     const meal = seats.filter((q) => isMealSeat(R, q));

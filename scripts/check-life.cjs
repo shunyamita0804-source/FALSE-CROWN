@@ -37,7 +37,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   // 冷蔵庫：ビールをここで飲む → ヴィクターのひと言
   await fridge(); await W(600);
   const t1 = await body();
-  check('冷蔵庫の一覧（あと 2 つ取れる・品と数）', /あと 2 つ取れる/.test(t1) && /缶ビール　×2/.test(t1), t1.slice(0, 120));
+  check('冷蔵庫の一覧（あと 2 つ取れる・品と数）', /あと 2 つ取れる/.test(t1) && (/缶ビール　×2/.test(t1) || /缶ビール2/.test(t1)), t1.slice(0, 120));
   await shot('life_01_fridge_list');
   await page.getByRole('button', { name: /缶ビール/ }).first().tap(); await W(400);
   await shot('life_02_fridge_how');
@@ -50,7 +50,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   // 2 つ目：おつまみを持っていく。一覧に「ヴィクターの好物」
   await fridge(); await W(600);
   const t3 = await body();
-  check('一覧に好物の印（分かった人だけ）', /ヴィクターの好物/.test(t3));
+  check('一覧に好物の印（分かった人だけ）', /ヴィクターの好物/.test(t3) || /缶ビール（ヴィクター）/.test(t3));  // UI 第8便の窓は「缶ビール（ヴィクター）」の行
   await page.getByRole('button', { name: /おつまみ/ }).first().tap(); await W(300);
   await page.getByRole('button', { name: '持っていく', exact: true }).tap(); await W(600);
   const bag = await page.evaluate(() => window.__fc.G.state.life.bag.map((b) => b.id));
@@ -144,9 +144,18 @@ const { newPhoneContext } = require('./iphone.cjs');
   const t9 = await body();
   await shot('life_14_mishap');
   check('中にいたクロエの反応', /女性用ですよ/.test(t9));
+  await tapStory(); await W(500);
+  // 主人公の 3 択（言う一言がそのまま出る）→ 選んだものに合った返事
+  const picks = await page.getByRole('button', { name: /ごめん、すぐ出る|表示を見間違えて|いい所で会ったね/ }).count();
+  await shot('life_14b_mishap_pick');
+  check('主人公の 3 択が出る', picks === 3, String(picks));
+  await page.getByRole('button', { name: /表示を見間違えて/ }).first().tap(); await W(700);
+  const t9b = await body();
+  await shot('life_14c_mishap_reply');
+  check('選んだものに合った返事', /見落とす/.test(t9b), t9b.slice(-80));
   await tapStory(); await W(900);
   const m = await page.evaluate(() => { const s = window.__fc.G.state; return { room: s.actors.hero.pos.room, f: s.friend.npc_05_shiraishi }; });
-  check('前室へ出され、友好度が下がる', m.room !== 'toilet_female' && m.f <= 42, JSON.stringify(m));
+  check('前室へ出され、友好度が少し下がる', m.room !== 'toilet_female' && m.f < 50 && m.f >= 46, JSON.stringify(m));
   await shot('life_15_out');
   await page.evaluate(() => { const { G, sim } = window.__fc; const s = G.state; sim.placeIn(s, 'npc_05_shiraishi', s.actors.hero.pos.room); void G.ui.talkTo('npc_05_shiraishi'); }); await W(700);
   await page.getByRole('button', { name: /話をする/ }).first().tap(); await W(500);

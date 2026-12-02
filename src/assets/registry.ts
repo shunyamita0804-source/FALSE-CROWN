@@ -126,6 +126,11 @@ export const UI_ASSETS: Record<string, AssetDef> = {
     ['maze_floor', null], ['maze_wall_h', null], ['maze_wall_v', null], ['maze_check', null], ['maze_check_done', null], ['maze_start', null], ['maze_goal', null],
     ['num_card', null], ['num_card_selected', null], ['num_card_disabled', null], ['num_tile', null], ['num_tile_selected', null], ['num_tile_used', null],
   ] as const).map(([n, sl]) => [`v11/match/${n}`, sl ? { path: `ui/v11/match/${n}`, slice: sl } : { path: `ui/v11/match/${n}` }])),
+  // UI 第8便（2026-12-02）：冷蔵庫の窓・品・館内紹介・生活のアイコン。public/assets/ui/v11/life/（検収 docs/assets/ui_life/）
+  'v11/life/fridge_panel': { path: 'ui/v11/life/fridge_panel', slice: S(48) },
+  'v11/life/fridge_shelf': { path: 'ui/v11/life/fridge_shelf', slice: S(0, 24) },
+  ...Object.fromEntries(['normal', 'selected', 'disabled'].map((st) => [`v11/life/item_slot_${st}`, { path: `ui/v11/life/item_slot_${st}`, slice: S(16) }])),
+  'v11/life/count_badge': { path: 'ui/v11/life/count_badge' },
   // UI 第5便（フィールドと小さなボタン、2026-12-01）。切れ目は表示の 2 倍の絵の画素（components.csv の値 ×2）
   'v11/field/action_caption': { path: 'ui/v11/field/action_caption', slice: { l: 104, r: 32, t: 22, b: 22 } },
   ...Object.fromEntries(['toast_normal', 'toast_good', 'toast_bad'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}`, slice: S(28, 40) }])),

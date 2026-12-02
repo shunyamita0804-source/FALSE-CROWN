@@ -4,8 +4,8 @@
  *   その人が知っていて主人公が知らない同盟があれば、手紙に書いてある（後半の同盟の読み合いの手がかり）。
  * - 空いた部屋：脱落の翌朝、脱落した人と仲のよかった人が一言つぶやく。
  * - 決勝前夜：最後の 2 人になった夜、相手と話す。握手を求めるか、「明日は手加減しない」と言うか。
- * - 夜の抜け出し：消灯後、廊下の先へこっそり抜け出す。見回りは毎晩 1 か所（日で決まる）。見つかるとピース 1 枚の罰。
- *   ロザリーは演技の稽古として、クロエは心理への興味でついて来る（友好度 40 以上）。
+ * - 夜の抜け出し：消灯後、暗いリビングを歩いて、見回りロボットのカメラに映らないように行き先へ行く（core/sneak.ts）。
+ *   ここは、ついて来る人と、行き先で手に入る物。見つかるとピース 1 枚の罰。
  * 主人公への補正は無い。乱数は日で決まる派生乱数だけ。
  */
 import lateJson from '../data/life_late.json';
@@ -36,7 +36,8 @@ export const LATE = {
 
 type Pair = { lo: string; hi: string };
 interface LatePerson { letter: Pair; miss: string; eve: Pair & { shake: string; rival: string } }
-interface SneakBuddy { invite: string; refuse: string; act?: string; safe?: string; end: string }
+/** act：1 回だけロボットを足止めする。safe：巡回の道筋が見える。slow：ロボットが遅くなる（どれも、その時の台詞） */
+interface SneakBuddy { invite: string; refuse: string; act?: string; safe?: string; slow?: string; end: string }
 const DATA = lateJson as unknown as { people: Partial<Record<NpcId, LatePerson>>; sneak: Partial<Record<NpcId, SneakBuddy>> };
 
 export const latePerson = (npc: NpcId): LatePerson | undefined => DATA.people[npc];
@@ -128,11 +129,6 @@ export function finishEve(s: GameState, npc: NpcId, pick: 'shake' | 'rival'): vo
 
 // ---------------- 夜の抜け出し ----------------
 
-/** その晩、見回りがいる場所（日で決まる） */
-export function patrolAt(s: GameState): SneakPlace {
-  return Rng.derive(s.seed, `patrol:${s.day}`).pick([...SNEAK_PLACES]);
-}
-
 /** ついて来てくれるか（生活棟にいて、友好度 40 以上） */
 export function buddyOk(s: GameState, npc: NpcId): boolean {
   const a = s.actors[npc];
@@ -142,63 +138,55 @@ export function buddyOk(s: GameState, npc: NpcId): boolean {
 /** 誘える候補（生活棟に残っている人だけ） */
 export const sneakCandidates = (s: GameState): NpcId[] => SNEAK_BUDDIES.filter((n) => s.actors[n]?.alive && s.actors[n].house !== 'prison');
 
-/** クロエが教えてくれる「見回りが来ない場所」（見回りの場所以外の 1 つ。日で決まる） */
-export function safePlace(s: GameState): SneakPlace {
-  const p = patrolAt(s);
-  return Rng.derive(s.seed, `safe:${s.day}`).pick(SNEAK_PLACES.filter((x) => x !== p));
-}
-
 export interface SneakResult {
-  caught: boolean;
-  /** 見つかったが、ロザリーの演技で見逃してもらった */
-  saved: boolean;
-  fine: number;
   /** 見つけた物：夜食の品、知った同盟、知った好物（人と品） */
   item?: ItemId;
   allianceInfo?: string;
   taste?: { npc: NpcId; item: ItemId };
 }
 
-/** 抜け出した結果（1 晩に 1 回。抜け出した晩は夜の訪問もできない） */
-export function sneakOut(s: GameState, place: SneakPlace, buddy: NpcId | null): SneakResult {
+/** 見つかった時の罰（ピース。持っている分まで） */
+export function sneakFine(s: GameState): number {
+  const fine = Math.min(LATE.sneakFine, s.actors.hero.pieces);
+  if (fine) transfer(s, 'hero', 'host', fine, '消灯後の外出');
+  return fine;
+}
+
+/** 一緒に来た人との友好度（1 晩に 1 回） */
+export function sneakWith(s: GameState, buddy: NpcId): void {
+  lifeFriend(s, buddy, LATE.sneakBuddy, `sneak:${s.day}:${buddy}`);
+}
+
+/** 行き先に着いて手に入る物（行き先ごとに 1 晩 1 回。core/sneak.ts が着いた時に呼ぶ） */
+export function sneakReward(s: GameState, place: SneakPlace): SneakResult {
   const l = lifeOf(s);
-  l.nightDay = s.day;
-  s.flags[`sneak:${s.day}`] = true;
-  if (buddy) lifeFriend(s, buddy, LATE.sneakBuddy, `sneak:${s.day}:${buddy}`);
-  if (patrolAt(s) === place) {
-    // 見回りを言いくるめられる人（台詞 act がある人：ロザリーの演技、マルタの交渉、ノーラの取材）。前はロザリーだけで、2 人の台詞が出なかった
-    const saved = !!buddy && !!DATA.sneak[buddy]?.act;
-    const fine = saved ? 0 : Math.min(LATE.sneakFine, s.actors.hero.pieces);
-    if (fine) transfer(s, 'hero', 'host', fine, '消灯後の外出');
-    return { caught: true, saved, fine };
-  }
   const rng = Rng.derive(s.seed, `sneakFind:${s.day}:${place}`);
   if (place === 'living') {
     // 冷蔵庫の夜食（1 日の数には数えない。持てる数に空きがあれば）
     const pick = rng.pick(['chocolate', 'pudding', 'chips', 'coffee', 'dorayaki'] as ItemId[]);
-    if (l.bag.length < LIFE.bagMax) { l.bag.push({ id: pick, day: s.day }); return { caught: false, saved: false, fine: 0, item: pick }; }
-    return { caught: false, saved: false, fine: 0 };
+    if (l.bag.length < LIFE.bagMax) { l.bag.push({ id: pick, day: s.day }); return { item: pick }; }
+    return {};
   }
   if (place === 'study') {
-    // 書斎の暗がりで、話し声を聞く：主人公がまだ知らない同盟
+    // 書斎の入口で、中の話し声を聞く：主人公がまだ知らない同盟
     const a = alliances(s).find((x) => x.endedDay === undefined && x.infoId && !x.members.includes('hero') && !s.actors.hero.knows[x.infoId] && x.members.every((m) => s.actors[m]?.alive));
-    if (a?.infoId) { learn(s, 'hero', a.infoId, a.members[0], 0.7); return { caught: false, saved: false, fine: 0, allianceInfo: s.infos[a.infoId]?.text }; }
-    return { caught: false, saved: false, fine: 0 };
+    if (a?.infoId) { learn(s, 'hero', a.infoId, a.members[0], 0.7); return { allianceInfo: s.infos[a.infoId]?.text }; }
+    return {};
   }
-  // 階段の下：誰かのひとりごとで、好物を知る（まだ知らない人の大好きな品）
+  // 階段の上：誰かのひとりごとで、好物を知る（まだ知らない人の大好きな品）
   const who = aliveIds(s).filter((x): x is NpcId => x !== 'hero' && !!personOf(x as NpcId)?.love[0] && l.known[x as NpcId]?.[personOf(x as NpcId)!.love[0]] !== 'love');
   if (who.length) {
     const npc = rng.pick(who);
     const item = personOf(npc)!.love[0];
     learnTaste(s, npc, item, 'love');
-    return { caught: false, saved: false, fine: 0, taste: { npc, item } };
+    return { taste: { npc, item } };
   }
-  return { caught: false, saved: false, fine: 0 };
+  return {};
 }
 
 /** その晩、抜け出せるか（生活棟の個室で寝起きしていて、まだ夜の訪問も抜け出しもしていない。2 日目から） */
 export function sneakAllowed(s: GameState): boolean {
-  return s.phase === 'curfew' && s.day >= 2 && lifeOf(s).nightDay !== s.day && !s.flags[`sneak:${s.day}`];
+  return s.phase === 'curfew' && s.day >= 2 && lifeOf(s).nightDay !== s.day && !s.flags[`sneak:${s.day}`] && s.sneak?.day !== s.day;
 }
 
 export const npcGender = (id: CharId) => NPC_BY_ID[id as NpcId]?.gender;
