@@ -31,7 +31,7 @@ export function renderCi(v: CiView, ui: MatchUi): { main: Child; side: Child } {
 
   // ---------- 左：伏せたマスとヒント ----------
   const tiles = h('div', { class: 'ci-tiles' }, v.tiles.map((c) => c === ' ' ? h('span', { class: 'ci-gap' }) : h('span', { class: `ci-tile${c === null ? '' : ' open'}` }, c ?? '')));
-  const hints = h('div', { class: 'cb-box' }, h('h4', null, t('ci.hints')), v.hints.map((x, i) => h('div', { class: 'small' }, `${i + 1}. ${x}`)));
+  const hints = h('div', { class: 'cb-box' }, h('h4', null, t('ci.hints')), v.hints.map((x, i) => h('div', { class: 'small ci-hint' }, `${i + 1}. ${x}`)));
   const extra = v.extra ? h('div', { class: 'cb-box secret' }, h('h4', null, t('ci.extraTitle')), h('div', { class: 'small' }, v.extra)) : v.buyVoid ? h('div', { class: 'cb-box small' }, t('ci.buyVoid')) : null;
   const left = h('div', { class: 'cb-left' }, h('div', { class: 'ci-board' }, tiles), hints, extra);
 

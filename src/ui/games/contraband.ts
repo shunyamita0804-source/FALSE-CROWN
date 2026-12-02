@@ -14,11 +14,17 @@ import {
   type Act, type CbMove, type CbPlan, type CbPrivate, type CbView, type Node, type Role,
 } from '../../matches/contraband';
 import { face } from '../art';
+import { assetUrl } from '../../assets/registry';
 import { button, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 
 const SC = CB_CONF.score;
 const SQUAD_MARK = ['Ⅰ', 'Ⅱ', 'Ⅲ'];
+/** UI order15（2026-12-02）の印。届いていなければ今までの文字・絵文字 */
+const cbArt = (n: string) => assetUrl(`ui/v11/cb/cb_${n}`);
+const ic = (n: string, alt: string, cls = 'cb-ic') => { const u = cbArt(`icon_${n}`); return u ? h('img', { class: cls, src: u, alt: '', draggable: 'false' }) : alt; };
+const sqMark = (i: number) => { const u = cbArt(`squad_${i + 1}`); return u ? h('img', { class: 'cb-sq-ic', src: u, alt: SQUAD_MARK[i], draggable: 'false' }) : SQUAD_MARK[i]; };
+const roleIc = (r: Role) => { const u = cbArt(`role_${r}`); return u ? h('img', { class: 'cb-role-ic', src: u, alt: '', draggable: 'false' }) : null; };
 export const roleName = (r: Role) => t(`cb.role.${r}`);
 const actName = (a: Act) => t(`cb.act.${a}`);
 
@@ -76,16 +82,16 @@ export function renderCb(v: CbView, ui: MatchUi): { main: Child; side: Child } {
     const people = [...invHere, ...cHere];
     return h('div', { class: cls.join(' '), onclick: () => tap(n), 'data-node': n },
       h('div', { class: 'cb-node-head' }, h('b', null, n),
-        PICKUPS.includes(n) ? h('span', { class: 'cb-tag pk', title: t('cb.pickup') }, '📦', String(v.cargoLeft[n] ?? 0)) : null,
-        EXITS.includes(n) ? h('span', { class: 'cb-tag ex', title: t('cb.exitLeft') }, '🚪', String(v.exitLeft[n] ?? 0)) : null,
-        staked ? h('span', { class: 'cb-tag st', title: t('cb.staked') }, '⛔') : null,
-        caught ? h('span', { class: 'cb-tag ca', title: t('cb.caughtHere') }, '✖') : null),
+        PICKUPS.includes(n) ? h('span', { class: 'cb-tag pk', title: t('cb.pickup') }, ic('parcel', '📦'), String(v.cargoLeft[n] ?? 0)) : null,
+        EXITS.includes(n) ? h('span', { class: 'cb-tag ex', title: t('cb.exitLeft') }, ic('exit', '🚪'), String(v.exitLeft[n] ?? 0)) : null,
+        staked ? h('span', { class: 'cb-tag st', title: t('cb.staked') }, ic('stake', '⛔')) : null,
+        caught ? h('span', { class: 'cb-tag ca', title: t('cb.caughtHere') }, ic('arrest', '✖')) : null),
       h('div', { class: `cb-faces${people.length > 4 ? ' many' : ''}` },
         people.slice(0, 6).map((q) => h('span', { class: `cb-pc${v.couriers.includes(q) ? ' cour' : ''}${q === me ? ' me' : ''}`, title: ui.name(q) }, face(q),
-          v.squad[q] !== undefined ? h('i', { class: 'cb-sq' }, SQUAD_MARK[v.squad[q]]) : h('i', { class: 'cb-sq c' }, '◆'),
-          v.courierHolding[q] ? h('i', { class: 'cb-hold' }, '📦') : null)),
+          v.squad[q] !== undefined ? h('i', { class: 'cb-sq' }, sqMark(v.squad[q])) : h('i', { class: 'cb-sq c' }, '◆'),
+          v.courierHolding[q] ? h('i', { class: 'cb-hold' }, ic('parcel', '📦')) : null)),
         people.length > 6 ? h('span', { class: 'cb-more' }, `+${people.length - 6}`) : null),
-      ev.length ? h('div', { class: 'cb-ev' }, ev.slice(-3).map((e) => h('span', { title: `${ui.name(e.courier)} R${e.fpRound}` }, `👣R${e.fpRound}`))) : null);
+      ev.length ? h('div', { class: 'cb-ev' }, ev.slice(-3).map((e) => h('span', { title: `${ui.name(e.courier)} R${e.fpRound}` }, [ic('footprint', '👣'), `R${e.fpRound}`]))) : null);
   });
   const board = h('div', { class: 'cb-board', style: `grid-template-columns:repeat(${CB_CONF.board.cols},1fr)` }, cells);
   const legend = h('div', { class: 'small dim cb-legend' }, t('cb.legend'));
@@ -93,7 +99,7 @@ export function renderCb(v: CbView, ui: MatchUi): { main: Child; side: Child } {
   // ---------- 右の端末 ----------
   const head = h('div', { class: 'cb-head' },
     h('b', { class: 'gold' }, t('cb.roundN', { n: Math.max(1, v.round), max: v.rounds })),
-    role ? h('span', { class: `cb-role r-${role}` }, roleName(role)) : null,
+    role ? h('span', { class: `cb-role r-${role}` }, roleIc(role), roleName(role)) : null,
     role && role !== 'courier' && v.squad[me] !== undefined ? h('span', { class: 'cb-squad' }, t('cb.squadN', { n: SQUAD_MARK[v.squad[me]] })) : null,
     role && role !== 'courier' ? h('span', { class: 'small dim' }, t('cb.stakesLeft', { n: v.stakesLeft })) : null,
     v.myPts ? h('span', { class: 'cb-pts' }, t('cb.myTotal', { n: sumPts(v.myPts) })) : null);
@@ -103,7 +109,7 @@ export function renderCb(v: CbView, ui: MatchUi): { main: Child; side: Child } {
   const planText = (pl: CbPlan | null | undefined, from?: Node) => (!pl ? t('cb.saidNothing') : t('cb.planText', { route: [from ?? '', ...pl.path].filter(Boolean).join('→') || '-', act: courier ? '' : actName(pl.act) }));
 
   if (v.phase === 'brief') {
-    body.push(h('div', { class: 'cb-card' }, h('b', null, role ? roleName(role) : ''), h('div', { class: 'small' }, role ? t(`cb.roleText.${role}`, { secret: SC.secret }) : '')));
+    body.push(h('div', { class: 'cb-card' }, h('b', { class: 'row', style: 'gap:8px;align-items:center' }, role ? roleIc(role) : null, role ? roleName(role) : ''), h('div', { class: 'small' }, role ? t(`cb.roleText.${role}`, { secret: SC.secret }) : '')));
     if (role === 'courier') body.push(h('div', { class: 'small' }, t('cb.partnerIs', { name: ui.name(v.couriers.find((c) => c !== me)!) }), '　', v.mole ? t('cb.moleIs', { name: ui.name(v.mole) }) : ''));
     if (role === 'mole') body.push(h('div', { class: 'small' }, t('cb.couriersAre', { a: ui.name(v.couriers[0]), b: ui.name(v.couriers[1]) })));
     if (!watching && !v.ready) foot.push(button(t('cb.start'), () => ui.submit({ t: 'ready' } satisfies CbMove), { kind: 'primary', autofocus: true }));
@@ -128,7 +134,7 @@ export function renderCb(v: CbView, ui: MatchUi): { main: Child; side: Child } {
         };
         body.push(h('div', { class: 'row cb-acts', style: 'gap:6px;flex-wrap:wrap' }, (['trace', 'stake', 'wait'] as Act[]).map((a) => {
           const no = v.phase === 'input' ? blocks(a) : null;
-          return button([actName(a), h('small', null, t(`cb.actSub.${a}`))], () => { L.act = a; ui.rerender(); }, { small: true, kind: act === a ? 'primary' : 'secondary', disabled: !!no, title: no ?? undefined });
+          return button([ic(a, '', 'cb-act-ic'), actName(a), h('small', null, t(`cb.actSub.${a}`))], () => { L.act = a; ui.rerender(); }, { small: true, kind: act === a ? 'primary' : 'secondary', disabled: !!no, title: no ?? undefined });
         })));
         const no = v.phase === 'input' ? blocks(act) : null;
         if (no) body.push(h('div', { class: 'cb-warn' }, no));
@@ -267,7 +273,7 @@ function finalBox(v: CbView, ui: MatchUi): Child {
 
 function sideOf(v: CbView, ui: MatchUi): Child {
   const me = v.self as CharId;
-  const squads = [0, 1, 2].map((i) => h('div', { class: 'small row', style: 'gap:4px;align-items:center;flex-wrap:wrap' }, h('b', { class: 'gold' }, SQUAD_MARK[i]), Object.keys(v.squad).filter((q) => v.squad[q] === i).map((q) => h('span', { class: `cb-mini${q === me ? ' me' : ''}` }, face(q), ui.name(q as CharId)))));
+  const squads = [0, 1, 2].map((i) => h('div', { class: 'small row', style: 'gap:4px;align-items:center;flex-wrap:wrap' }, h('b', { class: 'gold' }, sqMark(i)), Object.keys(v.squad).filter((q) => v.squad[q] === i).map((q) => h('span', { class: `cb-mini${q === me ? ' me' : ''}` }, face(q), ui.name(q as CharId)))));
   const p = v.myPts;
   const latest = v.boards[v.boards.length - 1];
   return [
