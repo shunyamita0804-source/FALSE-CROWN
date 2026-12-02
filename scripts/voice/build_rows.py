@@ -11,6 +11,7 @@ def reading(t):
     t=t.replace('{who}さん','').replace('{who}','')
     t=re.sub(r'\{\$\w+\}','',t)
     t=t.replace('、。','。').replace('、、','、').replace('、！','！').replace('、？','？')
+    t=re.sub(r'（[^）]*）','',t)  # ト書き（扉の向こうから など）は読まない
     t=re.sub(r'^[、。]+','',t)
     t=t.replace('{item}','それ').replace('{gone}さん','あの人').replace('{gone}','あの人').replace('{x}','その額')
     return t.strip()
@@ -20,6 +21,7 @@ HELD=('npc_13_marta','npc_14_nora')
 def add(c, grp, where, text):
     if c not in rows or not text: return
     if not re.search(r'[ぁ-んァ-ン一-龥A-Za-z0-9]', text): return
+    if not re.search(r'[ぁ-んァ-ン一-龥A-Za-z0-9]', reading(text)): return  # ト書きだけの行
     if text in ('normal','smile','anger','sad','surprise','think','wary','smirk'): return
     if grp=='B' and '鉢合わせ' in where: grp='D'
     if any(h in text for h in HELD): return
