@@ -6,6 +6,7 @@
  * - 朝の間、その日に初めて話しかけた時は朝のあいさつ。起きている人の頭の上に、ときどき朝の独り言・立ち話が出る。
  * 主人公への補正は無い。乱数は日と人で決まる派生乱数だけ。
  */
+import { lineText } from '../i18n/data';
 import morningJson from '../data/life_morning.json';
 import type { CharId, NpcId } from '../data/characters';
 import { Rng } from './rng';
@@ -78,12 +79,12 @@ export function greetLine(s: GameState, npc: NpcId): string | null {
   const k = `greet:${s.day}:${npc}`;
   if (s.flags[k]) return null;
   s.flags[k] = true;
-  return Rng.derive(s.seed, k).pick(p.greet);
+  return lineText(Rng.derive(s.seed, k).pick(p.greet));
 }
 
 /** 朝の独り言・立ち話（日と人と回数で決まる） */
 export function chatLine(s: GameState, npc: NpcId, n: number): string | null {
   const p = morningOf(npc);
   if (!p?.chat.length) return null;
-  return Rng.derive(s.seed, `mchat:${s.day}:${npc}:${n}`).pick(p.chat);
+  return lineText(Rng.derive(s.seed, `mchat:${s.day}:${npc}:${n}`).pick(p.chat));
 }

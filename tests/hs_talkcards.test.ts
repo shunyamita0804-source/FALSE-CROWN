@@ -8,7 +8,7 @@ import { Rng } from '../src/core/rng';
 import { buildCtx } from '../src/core/runner';
 import { rngOf } from '../src/core/state';
 import { ALL_IDS, type CharId } from '../src/data/characters';
-import { _hs, ADJ, altCandidates, canOffer, deliveredCount, HS, rulesFor, type HsOffer, type HsState, type HsView, type Zone } from '../src/matches/hs';
+import { _hs, ADJ, altCandidates, canOffer, deliveredCount, HS, hsReactions, rulesFor, type HsOffer, type HsState, type HsView, type Zone } from '../src/matches/hs';
 import { freshState } from './helpers';
 import { playWith, playersOf } from './hs_sim';
 
@@ -223,6 +223,60 @@ describe('会話の札：クラウン・ハイスト', () => {
     expect(e?.wit).toEqual([i3]);
   });
 
+  it('言った行き先どおりに動く：伝えた・聞かれて本心で答えた NPC は、ほぼその区域へ行く', () => {
+    let told = 0; let kept = 0; let asked = 0; let askKept = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = playWith(playersOf(12), seed);
+      for (const o of s.offers) {
+        const L = s.log[o.turn];
+        if (!L) continue;
+        if (o.kind === 'tellPlan' && !L.held.includes(o.from) && !L.captures.some((c) => c.who === o.from)) { told++; if (L.to[o.from] === o.zone) kept++; }
+        if (o.kind === 'askPlan' && o.reply === 'yes' && o.keep && !L.held.includes(o.to) && !L.captures.some((c) => c.who === o.to)) { asked++; if (L.to[o.to] === o.answer) askKept++; }
+      }
+    }
+    expect(told).toBeGreaterThan(50);
+    expect(kept / told).toBeGreaterThan(0.85);
+    expect(asked).toBeGreaterThan(50);
+    expect(askKept / asked).toBeGreaterThan(0.8);
+  }, 120000);
+
+  it('「運んでいそう」は公開の情報だけ：残りが減った金庫にその手にいた人は、取っていなくても入る', () => {
+    const s = init(21);
+    const [i1, i2] = sideOf(s, 'intruder');
+    for (const g of sideOf(s, 'guard')) s.pos[g] = 'E';
+    if (s.side.hero === 'guard') s.pos.hero = 'E';
+    s.pos[i1] = 'VW'; s.pos[i2] = 'VW';
+    s.vault.VW.open = true;
+    for (const p of s.players) if (!s.ready[p]) { HS.submit(s, p, { t: 'act', a: p === i1 ? { k: 'take' } : { k: 'wait' } }); HS.submit(s, p, { t: 'ready' }); }
+    expect(s.carry[i1]).toBeTruthy();
+    expect(s.carry[i2]).toBeNull();
+    const g = sideOf(s, 'guard')[0];
+    const v = HS.view(s, g) as HsView;
+    expect(v.suspect[i1]).toBe(true);
+    expect(v.suspect[i2]).toBe(true);
+    // 同じ区域にいる人には、運んでいるかがそのまま見える（推し量りは出ない）
+    const w = HS.view(s, i2) as HsView;
+    expect(w.carry[i1]).toBeTruthy();
+    expect(w.suspect[i1]).toBe(false);
+  });
+
+  it('結果の後の一言：外れた密告・守られなかった約束・言った所と違う行き先を、関わった人が口にする', () => {
+    const s = init(22);
+    const hero = 'hero' as CharId;
+    s.side[hero] = 'intruder';
+    const g = sideOf(s, 'guard')[0];
+    const [i1, i2] = sideOf(s, 'intruder');
+    s.pos[hero] = 'W'; s.pos[i1] = 'W'; s.pos[i2] = 'W';
+    HS.submit(s, hero, { t: 'offer', kind: 'inform', to: g, about: i2, zone: 'VW' });
+    HS.submit(s, g, { t: 'reply', offer: s.offers[0].id, r: 'yes' });
+    HS.submit(s, hero, { t: 'offer', kind: 'together', to: i1, zone: 'VW' });
+    HS.submit(s, i1, { t: 'reply', offer: s.offers[1].id, r: 'yes' });
+    for (const p of s.players) if (!s.ready[p]) { HS.submit(s, p, { t: 'act', a: { k: 'wait' } }); HS.submit(s, p, { t: 'ready' }); }
+    const rs = hsReactions(HS.view(s, hero) as HsView, 0, { max: 3, cold: () => false });
+    expect(rs.find((r) => r.who === g)).toMatchObject({ key: 'r_tip_wrong', about: i2, zone: 'VW' });
+    expect(rs.find((r) => r.who === i1)?.key).toBe('r_mybreak_sorry');
+  });
+
   it('CPU だけの 120 局：新しい札を使い、侵入の勝ちは今までと大きく変わらない', () => {
     const N = 120;
     const kinds: Record<string, number> = {};
@@ -236,8 +290,8 @@ describe('会話の札：クラウン・ハイスト', () => {
     console.log('侵入の勝ち', +(win / N).toFixed(2), '札の数', kinds, '対案', alt);
     for (const k of ['askPlan', 'askSeen', 'tellPlan', 'tellSeen', 'decoyAbout', 'inform', 'spare']) expect(kinds[k] ?? 0).toBeGreaterThan(0);
     expect(alt).toBeGreaterThan(0);
-    // 札を入れる前の同じ 120 局は 0.41（v0.80.0 の main）
-    expect(win / N).toBeGreaterThan(0.33);
+    // 設計メモの目安は 45〜60%（600 局では 0.50。120 局では上下に 0.05 ほど揺れる）
+    expect(win / N).toBeGreaterThan(0.4);
     expect(win / N).toBeLessThan(0.6);
   }, 120000);
 });

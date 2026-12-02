@@ -317,7 +317,7 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         const here = arrived();
         for (const id of here) people.append(h('div', { class: 'strat-person' }, bust(id, 'normal', 'strat-bust'), h('b', null, shortName(s, id))));
         const coming = room!.members.filter((m) => !here.includes(m));
-        if (coming.length) people.append(h('div', { class: 'strat-coming dim' }, t('strat.coming', { names: coming.map((x) => shortName(s, x)).join('・') })));
+        if (coming.length) people.append(h('div', { class: 'strat-coming dim' }, t('strat.coming', { names: coming.map((x) => shortName(s, x)).join(t('eng.listSep')) })));
         menu.append(button(t('hall.mk.roomSwapAll'), async () => {
           const v = view();
           const pick = await choose<number | null>(t('hall.mk.roomSwapAll'), t('hall.mk.swapText'), [...v.cards.map((c, i) => ({ label: t('hall.mk.showCard', { good: gname(c.good), v: sgn(c.value) }), value: i as number | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
@@ -354,7 +354,7 @@ export function mkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const v = view();
       const lines: string[] = [];
       for (const id of npcs) if (toHero(id).length && !queued.includes(id)) lines.push(t('hall.mk.coming', { name: shortName(s, id) }));
-      if (room) lines.push(t('strat.goRoom', { room: roomById(room.id)?.name ?? '', names: room.members.map((m) => shortName(s, m)).join('・') }));
+      if (room) lines.push(t('strat.goRoom', { room: roomById(room.id)?.name ?? '', names: room.members.map((m) => shortName(s, m)).join(t('eng.listSep')) }));
       if (!lines.length) lines.push(t('hall.mk.lead', { n: v.cards.length }));
       return lines;
     },

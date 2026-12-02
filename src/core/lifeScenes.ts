@@ -9,14 +9,15 @@
  *   主人公が近づくと場面が始まり、口を挟むかを選ぶ。1 つの出来事は同じ 2 人で 1 回。
  * 主人公への補正は無い。どれも任意で、無視しても大会は進む。台詞は data/life_scenes.json。
  */
+import { lineText } from '../i18n/data';
 import data from '../data/life_scenes.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
-import { addRespect } from './friendship';
+import { addRespect, friendOf } from './friendship';
 import { adjustRel } from './state';
 import { afterOf, afterPairCandidate } from './aftermath';
 import { aliveNpcs } from './state';
-import { lifeFriend, lifeOf } from './life';
+import { learnTaste, lifeFriend, lifeOf, tasteOf, type ItemId, type Taste } from './life';
 import type { GameState } from './types';
 import { RETIRED_ROOMS } from '../world/maps';
 
@@ -53,7 +54,24 @@ export interface Trouble {
   /** 解決までの間の様子（歩く速さ・低い席に座らない・会話の始めの一言）。新しい絵は使わない */
   condition?: { kind: string; speed: number; noLowSeat?: boolean; line: string };
 }
-export interface PairOption { label: string; fa?: number; fb?: number; respect?: number; lines: Line[]; /** 3 人以上の出来事：人ごとの友好度 */ friend?: Partial<Record<NpcId, number>> }
+export interface PairOption {
+  label: string; fa?: number; fb?: number; respect?: number; lines: Line[];
+  /** 3 人以上の出来事：人ごとの友好度 */
+  friend?: Partial<Record<NpcId, number>>;
+  // ---- 選ぶ以外の要素（2026-12-02）。どれも書いてある出来事だけで働く ----
+  /** 持ち物：この品を持っている時だけ出る選択肢。選ぶと 1 つ使う */
+  need?: ItemId;
+  /** 相手との関係：この人との友好度が min 以上の時だけ出る選択肢 */
+  close?: { npc: NpcId; min: number };
+  /** 分かったこと：その場で見えた好み（人と品）を覚える。冷蔵庫の一覧と差し入れで役に立つ */
+  learn?: [NpcId, ItemId][];
+  /** 2 人の仲（NPC どうしの好意）：＋は打ち解ける、−は気まずくなる。2 人組だけ */
+  bond?: number;
+  /** 時間：この選択肢は時計が進む（分） */
+  min?: number;
+  /** 翌日のひとこと：次の日、その人が主人公を見かけた時に頭の上に出す短い言葉 */
+  echo?: { s: NpcId; t: string };
+}
 /**
  * NPC どうしの出来事。2 人組は a・b、3 人以上は members。
  * prison があれば、全員と主人公が監獄棟にいる時にも起きる（部屋・前置き・問い・選択肢を差し替えられる。1 組 1 回は両棟で共通）。
@@ -61,16 +79,19 @@ export interface PairOption { label: string; fa?: number; fb?: number; respect?:
  */
 export interface PairScene {
   id: string; a?: NpcId; b?: NpcId; members?: NpcId[]; rooms: string[]; pre: Line[]; q: string; options: PairOption[]; post?: Line[];
-  prison?: { rooms: string[]; pre?: Line[]; q?: string; options?: PairOption[] };
+  prison?: { rooms: string[]; pre?: Line[]; q?: string; options?: PairOption[]; learn?: [NpcId, ItemId][] };
   night?: boolean;
+  /** 前置きの中で見えた好み（どれを選んでも覚える） */
+  learn?: [NpcId, ItemId][];
 }
 export type Wing = 'living' | 'prison';
 /** 出来事に出る人（2 人組は a・b） */
 export const sceneMembers = (sc: PairScene): NpcId[] => sc.members ?? [sc.a!, sc.b!];
 /** その棟で使う前置き・問い・選択肢・部屋 */
-export function sceneIn(sc: PairScene, wing: Wing): { rooms: string[]; pre: Line[]; q: string; options: PairOption[] } {
+export function sceneIn(sc: PairScene, wing: Wing): { rooms: string[]; pre: Line[]; q: string; options: PairOption[]; learn?: [NpcId, ItemId][] } {
   const p = wing === 'prison' ? sc.prison : undefined;
-  return { rooms: p?.rooms ?? sc.rooms, pre: p?.pre ?? sc.pre, q: p?.q ?? sc.q, options: p?.options ?? sc.options };
+  // 前置きで見えた好みは、棟ごとに書く（監獄棟は配給の品に替わるので、生活棟の分は引き継がない）
+  return { rooms: p?.rooms ?? sc.rooms, pre: p?.pre ?? sc.pre, q: p?.q ?? sc.q, options: p?.options ?? sc.options, learn: wing === 'prison' ? p?.learn : sc.learn };
 }
 type Voice = Record<'argue' | 'thanks' | 'agree' | 'laugh', string>;
 
@@ -100,6 +121,8 @@ export interface SceneState {
   rnd: Record<string, [NpcId, NpcId]>;
   /** 組み直した回数（同じ 2 人に戻らないように乱数を変える） */
   rndGen: Record<string, number>;
+  /** 翌日のひとこと（出す日・人・言葉。出したら said） */
+  echo?: { day: number; npc: NpcId; t: string; said?: boolean }[];
 }
 
 export function scenesOf(s: GameState): SceneState {
@@ -326,7 +349,7 @@ export function castLines(lines: Line[], a: NpcId, b: NpcId): Line[] {
     let t = l.t;
     const m = /^@(argue|thanks|agree|laugh)$/.exec(t);
     if (m) t = DATA.voice[who as NpcId]?.[m[1] as keyof Voice] ?? '……。';
-    t = t.replace(/\{short:a\}/g, `{short:${a}}`).replace(/\{short:b\}/g, `{short:${b}}`);
+    t = lineText(t).replace(/\{short:a\}/g, `{short:${a}}`).replace(/\{short:b\}/g, `{short:${b}}`);
     return { ...l, s: who, t };
   });
 }
@@ -346,6 +369,84 @@ export function finishPair(s: GameState, staged: NonNullable<SceneState['staged'
   if (opt.fb) moved += lifeFriend(s, staged.b, opt.fb, `pair:${staged.key}:b`);
   if (opt.respect) { addRespect(s, staged.a, opt.respect, `pairR:${staged.key}:a`); addRespect(s, staged.b, opt.respect, `pairR:${staged.key}:b`); }
   return moved;
+}
+
+// ---------------- 選ぶ以外の要素（持ち物・相手との関係・分かったこと・2 人の仲・時間・翌日のひとこと） ----------------
+
+/** 翌日のひとことを出せる近さ（マス） */
+export const ECHO_NEAR = 4;
+
+/** いま選べる選択肢（元の並びの番号つき）。持ち物の選択肢は持っている時だけ、関係の選択肢は仲がいい時だけ出る */
+export function visibleOptions(s: GameState, options: PairOption[]): { opt: PairOption; index: number }[] {
+  const bag = lifeOf(s).bag;
+  return options.map((opt, index) => ({ opt, index })).filter(({ opt }) => {
+    if (opt.need && !bag.some((b) => b.id === opt.need)) return false;
+    if (opt.close && friendOf(s, opt.close.npc) < opt.close.min) return false;
+    return true;
+  });
+}
+
+export interface PairExtras {
+  /** 使った持ち物 */
+  used?: ItemId;
+  /** 新しく覚えた好み */
+  learned: { npc: NpcId; item: ItemId; taste: Taste }[];
+  /** 進んだ時間（分。時計は呼ぶ側が進める） */
+  min: number;
+  /** 翌日のひとことを残した */
+  echo: boolean;
+}
+
+/**
+ * 友好度のほかに残るもの。finishPair の後に呼ぶ。
+ * - 持ち物を 1 つ使う／見えた好みを覚える／2 人の仲が動く／翌日のひとことを残す。時間は量だけ返す
+ */
+export function applyPairExtras(s: GameState, staged: NonNullable<SceneState['staged']>, scene: Pick<PairScene, 'learn'> | undefined, opt: PairOption | null): PairExtras {
+  const out: PairExtras = { learned: [], min: 0, echo: false };
+  const l = lifeOf(s);
+  const learn = [...(scene?.learn ?? []), ...(opt?.learn ?? [])];
+  for (const [npc, item] of learn) {
+    const taste = tasteOf(npc, item);
+    if (l.known[npc]?.[item] === taste) continue;
+    learnTaste(s, npc, item, taste);
+    out.learned.push({ npc, item, taste });
+  }
+  if (!opt) return out;
+  if (opt.need) {
+    const i = l.bag.findIndex((b) => b.id === opt.need);
+    if (i >= 0) { l.bag.splice(i, 1); out.used = opt.need; }
+  }
+  if (opt.bond && !staged.members) {
+    adjustRel(s, staged.a, staged.b, { like: opt.bond });
+    adjustRel(s, staged.b, staged.a, { like: opt.bond });
+  }
+  if (opt.min) out.min = opt.min;
+  if (opt.echo) {
+    const c = scenesOf(s);
+    (c.echo ??= []).push({ day: s.day + 1, npc: opt.echo.s, t: opt.echo.t });
+    out.echo = true;
+  }
+  return out;
+}
+
+/**
+ * 翌日のひとこと：きょう出す分のうち、主人公と同じ部屋で近くにいる人のもの。済んだ日の分は捨てる。
+ * 出来事と同じく、同じ棟で過ごす時間だけ（合流の時間・競技の間・消灯後は出さない）
+ */
+export function dueEcho(s: GameState, near: (npc: NpcId) => boolean): { npc: NpcId; t: string } | null {
+  const c = scenesOf(s);
+  if (!c.echo?.length) return null;
+  c.echo = c.echo.filter((e) => e.day >= s.day && !e.said);
+  if (!pairTime(s)) return null;
+  const prison = heroWing(s) === 'prison';
+  for (const e of c.echo) {
+    if (e.day !== s.day) continue;
+    const a = s.actors[e.npc];
+    if (!a?.alive || (a.house === 'prison') !== prison || a.pos.room !== s.actors.hero.pos.room || !near(e.npc)) continue;
+    e.said = true;
+    return { npc: e.npc, t: e.t };
+  }
+  return null;
 }
 
 // ---------------- 合流の時間（メインマッチの集合の後） ----------------

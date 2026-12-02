@@ -53,6 +53,8 @@ export interface HallHooks {
   urge?(left: number): string | null;
   /** 準備完了の確認の文（無ければ共通の文） */
   readyText?: string;
+  /** ひとりごと（試作）：その人が今つぶやく台詞（無ければ null）。会場が、近くの 1 人ずつ、間をあけて頭の上に出す */
+  murmur?(id: NpcId): string | null;
   /** NPC が話しかけに来るのを待つ時間（ミリ秒）。quietStart は段階の始め、quietGap は会話の後（無ければ 1.5 秒・4 秒） */
   quietStart?: number;
   quietGap?: number;
@@ -228,6 +230,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       if (done) return;
       done = true;
       closeTalkLayers();
+      for (const m of murmurs) { const a = s.actors[m.id]; if (a) a.bubble = undefined; }
       // 会議室に残っている人（主人公も）は、ホールの入口の前へ
       clearMeetingRooms(s);
       // 管理人の窓口を閉じ、受付室にいる人もホールへ
@@ -252,6 +255,38 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     let acc = 0;
     /** 次に NPC が話しかけてよいまでの時間 */
     let quiet = hooks.quietStart ?? 1500;
+    // ひとりごと（試作）：主人公が会話や画面を開いていない時だけ、近くの 1 人が短くつぶやく。締切の前は出さない
+    let murmurIn = 2500;
+    const murmurs: { id: NpcId; left: number }[] = [];
+    const murmured = new Map<NpcId, number>();
+    const murmurTick = (dt: number, free: boolean) => {
+      for (let i = murmurs.length - 1; i >= 0; i--) {
+        murmurs[i].left -= dt;
+        if (murmurs[i].left > 0) continue;
+        const a = s.actors[murmurs[i].id];
+        if (a) a.bubble = undefined;
+        murmurs.splice(i, 1);
+      }
+      for (const [id, left] of murmured) { if (left - dt <= 0) murmured.delete(id); else murmured.set(id, left - dt); }
+      murmurIn -= dt;
+      if (murmurIn > 0) return;
+      murmurIn = 5200 + Math.random() * 3600;
+      if (!free || opts.left() < 20_000 || murmurs.length) return;
+      const hero = s.actors.hero.pos;
+      const near = (Object.keys(s.actors) as NpcId[])
+        .filter((id) => (id as string) !== 'hero' && s.actors[id]?.alive && s.actors[id].pos.room === hero.room && !waiting.includes(id) && !murmured.has(id))
+        .map((id) => ({ id, d: Math.abs(s.actors[id].pos.x - hero.x) + Math.abs(s.actors[id].pos.y - hero.y) }))
+        .filter((x) => x.d <= 12)
+        .sort((a, b) => a.d - b.d)
+        .slice(0, 5);
+      if (!near.length) return;
+      const pick = near[Math.floor(Math.random() * near.length)].id;
+      const text = hooks.murmur!(pick);
+      murmured.set(pick, 30_000);
+      if (!text) return;
+      s.actors[pick].bubble = { text, until: s.simTime + 3600_000 };
+      murmurs.push({ id: pick, left: 3400 });
+    };
     G.cutscene = (dt: number) => {
       if (done) return;
       if (opts.over()) { finish(); return; }
@@ -276,6 +311,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
           render();
         }
       }
+      if (hooks.murmur) murmurTick(dt, free);
       acc += dt;
       if (acc >= 200) { acc = 0; render(); G.ui.hudUpdate(); }
     };

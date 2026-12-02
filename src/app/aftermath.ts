@@ -184,7 +184,7 @@ function run(f: () => Promise<void>): void {
 async function rationScene(s: GameState, mates: NpcId[]): Promise<void> {
   markPrison(s, 'ration');
   Sound.se('notice', { volume: 0.5 });
-  const names = mates.map((n) => shortName(s, n)).join('・');
+  const names = mates.map((n) => shortName(s, n)).join(t('eng.listSep'));
   await G.ui.playStory([{ speaker: 'narrator', text: t('after.ration', { names }) }]);
   const pick = await choose<NpcId | 'prep'>(t('after.rationTitle'), t('after.rationQ'), [
     ...mates.slice(0, 3).map((n) => ({ label: t('after.rationTalk', { name: shortName(s, n) }), value: n as NpcId | 'prep' })),

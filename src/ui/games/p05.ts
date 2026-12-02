@@ -35,7 +35,7 @@ function table(v: P05View, ui: MatchUi, scores: Record<string, number>): HTMLEle
   const order = [...v.players].sort((a, b) => scores[b] - scores[a]);
   return h('div', { class: 'p01-table' }, order.map((p, i) => h('div', { class: `p01-row${p === v.self ? ' me' : ''}${i === order.length - 1 ? ' last' : ''}` },
     h('span', { class: 'no' }, String(i + 1)), face(p), h('span', { class: 'nm' }, ui.name(p)),
-    h('span', { class: 'p01-ans' }, `${v.hits[p]}・${v.busts[p]}`), h('b', { class: 'tot' }, String(scores[p])))));
+    h('span', { class: 'p01-ans' }, `${v.hits[p]}${t('eng.listSep')}${v.busts[p]}`), h('b', { class: 'tot' }, String(scores[p])))));
 }
 
 const mini = (hand: number[]) => h('div', { class: 'p05-mini' }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map((c) => h('i', { class: hand.includes(c) ? '' : 'gone' }, String(c))));

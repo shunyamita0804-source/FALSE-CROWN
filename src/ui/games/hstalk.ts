@@ -195,9 +195,9 @@ export function heistTalk(slot: MatchSlot, ui: MatchUi, hooks: { onOffer?: (o: H
       const used = s.offers.some((o) => o.turn === s.turn && o.from === 'hero' && o.to === npc && o.kind === k && !ABOUT_KINDS.includes(k));
       if (INTRUDER_KINDS.includes(k) || GUARD_KINDS.includes(k)) {
         const zs = offerZones(s, 'hero', npc, k);
-        out.push({ head: 'deal', label: t(`hs.cmd.${k}`, { zone: '' }), icon: k === 'decoy' || k === 'target' ? 'alliance' : undefined, disabled: used || !canAct(s, 'hero') || (zs !== null && !zs.length), run: (api) => propose(npc, k, api) });
+        out.push({ head: 'deal', label: t(`hs.cmd.${k}`, { zone: '' }), hint: t(`hs.hint.${k}`), icon: k === 'decoy' || k === 'target' ? 'alliance' : undefined, disabled: used || !canAct(s, 'hero') || (zs !== null && !zs.length), run: (api) => propose(npc, k, api) });
       } else {
-        out.push({ head: HEAD_OF[k] ?? 'deal', label: t(`hs.card.${k}`), hint: cross ? t('hs.card.enemyNote') : undefined, disabled: used || !canAct(s, 'hero'), run: (api) => card(npc, k, api) });
+        out.push({ head: HEAD_OF[k] ?? 'deal', label: t(`hs.card.${k}`), hint: t(`hs.hint.${k}`), disabled: used || !canAct(s, 'hero'), run: (api) => card(npc, k, api) });
       }
     }
     return out;
@@ -289,7 +289,7 @@ export function heistTalk(slot: MatchSlot, ui: MatchUi, hooks: { onOffer?: (o: H
     const zonesFor = (k: OfferKind) => { const per = mates.map((m) => offerZones(st(), 'hero', m, k)); return per.every((z) => z === null) ? null : [...new Set(per.flatMap((z) => z ?? []))]; };
     const groupKinds = kinds.filter((k) => k !== 'decoy' && k !== 'other' && k !== 'swap' && (zonesFor(k)?.length ?? 1) > 0);
     if (!groupKinds.length) { await choose(t('hs.group.title'), t('hs.group.none'), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true }); return; }
-    const kind = await choose<OfferKind | null>(t('hs.group.title'), t('hs.group.text', { names: mates.map(nm).join('・') }),
+    const kind = await choose<OfferKind | null>(t('hs.group.title'), t('hs.group.text', { names: mates.map(nm).join(t('eng.listSep')) }),
       [...groupKinds.map((k) => ({ label: t(`hs.cmd.${k}`, { zone: '' }), value: k as OfferKind | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
     if (!kind || !live()) return;
     // 区域は、誰か一人にでも言える所を全部並べる（言えない人は「そこは無理」と答える）

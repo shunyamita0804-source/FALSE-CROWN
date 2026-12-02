@@ -18,7 +18,7 @@ export const TALK_HEADS: TalkHead[] = ['ask', 'tell', 'deal', 'promise'];
 /** 見出しのアイコン（既存の会話アイコンを流用） */
 export const HEAD_ICON: Record<TalkHead, string> = { ask: 'cmd_gate_ask', tell: 'rumor', deal: 'cmd_gate_coop', promise: 'cmd_promise_check' };
 
-export interface WhereOpt<W extends string> { value: W; label: string; cls?: string }
+export interface WhereOpt<W extends string> { value: W; label: string; cls?: string; /** ボタンの下の小さな説明（例：定員 3・4 点） */ sub?: string }
 
 export interface CardSpec<W extends string> {
   /** 札の名前（穴あきの文。例：「［誰］は［どこ］へ行くらしい」） */
@@ -63,7 +63,7 @@ export function composeCard<W extends string>(spec: CardSpec<W>): Promise<{ who:
       if (opts && where && !opts.some((o) => o.value === where)) where = null;
       if (opts) {
         body.append(h('div', { class: 'req-lbl' }, spec.whereLabel ?? t('tc.where')), h('div', { class: 'req-gates tc-where' }, opts.map((o) =>
-          button(o.label, () => { where = o.value; Sound.se('chip'); draw(); }, { small: true, cls: `${o.cls ?? ''}${where === o.value ? ' on' : ''}` }))));
+          button(o.sub ? [h('span', { class: 'tc-wl' }, o.label), h('small', { class: 'tc-ws' }, o.sub)] : o.label, () => { where = o.value; Sound.se('chip'); draw(); }, { small: true, cls: `${o.cls ?? ''}${o.sub ? ' has-sub' : ''}${where === o.value ? ' on' : ''}` }))));
       }
       body.append(h('div', { class: 'tc-sentence' }, `「${spec.sentence(who, where)}」`));
       const note = spec.note?.(who, where);

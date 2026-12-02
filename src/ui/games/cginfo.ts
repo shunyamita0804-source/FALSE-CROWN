@@ -133,7 +133,7 @@ function detailEl(v: CgView, c: InfoCard, name: (id: CharId) => string): HTMLEle
     const g = d.gate && d.gate !== 'secret' ? gateName(d.gate) : t(d.gate === 'secret' ? 'cg.secret' : 'cg.undecided');
     if (d.kind === 'promise') {
       const p = v.promises.find((x) => x.offer === d.offer);
-      if (p) lines.push(h('div', null, t('info.dTerms', { terms: Object.keys(p.terms).map((m) => `${nm(m as CharId)} ${gateName(p.terms[m])}`).join('・') })));
+      if (p) lines.push(h('div', null, t('info.dTerms', { terms: Object.keys(p.terms).map((m) => `${nm(m as CharId)} ${gateName(p.terms[m])}`).join(t('eng.listSep')) })));
     } else if (d.kind === 'request') {
       const o = v.requests.find((x) => x.id === d.offer);
       if (!o) continue;

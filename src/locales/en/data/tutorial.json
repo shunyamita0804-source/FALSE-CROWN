@@ -92,6 +92,16 @@
   "q05.p2": "Each card can be used only once. You don't have to use them all, but using more scores higher. Parentheses are allowed.",
   "q05.p3": "40 points for a correct answer, 2 per card used, up to 8 for time left. If everyone in the group is correct, all get +10. Rankings are individual.",
   "q05.p4": "With 4 players, groups of 2; with 2 players, each is a group of one. The setter sees the cards first, and everyone in a group takes the role equally. The lowest one is eliminated.",
-  "q05.practice": "Practice: tap cards and symbols to make 45, then press \"Confirm this expression\". Example: (8 − 3) × 9"
+  "q05.practice": "Practice: tap cards and symbols to make 45, then press \"Confirm this expression\". Example: (8 − 3) × 9",
+  "ob.title": "Crown Outbreak.",
+  "ob.town": "The stage is this town. You collect points at four facilities: the [[amusement park]], the [[cinema]], the [[market]] and the [[station]]. There is also a [[safe warehouse]] where you meet nobody, and a [[clinic]] for treatment.",
+  "ob.roles": "First, each of you picks up a [[device]] at Reception. It shows your [[starting role]]. Most players are normal, but [[starting carriers]] and a [[healer]] are hidden among you. Only you can see your own role.",
+  "ob.flow": "Every round begins with talk in the hall and the meeting rooms. Then you register [[one action, in secret]] on your device. Once decided, it cannot be changed. When everyone is ready, all destinations are [[revealed at once]] on the screen.",
+  "ob.collect": "Collecting at a facility earns points: [[more if you are alone]], a little less if someone else is there. The safe warehouse never infects you, but it pays less.",
+  "ob.infect": "If you collect at the same facility as a starting carrier, you may be [[infected]]. There is a town-wide limit on how many can catch it. Only you are told about your infection, and points collected while infected become [[provisional points]]. If you end the match infected, only [[half]] of them remain.",
+  "ob.help": "Infection is cleared when the healer treats you, and your provisional points are confirmed. Treatment works [[only when you and the healer choose each other]]. You can also [[support]] someone else’s collection to add to their points.",
+  "ob.desk": "From the manager at Reception, you can buy an [[infection alarm]] and [[protective gear]] with pieces. No pieces change hands between participants.",
+  "ob.score": "Ranking is by final score. Starting carriers receive compensation points at the end. Ties are broken by the [[Assemble Puzzle priority]].",
+  "ob.practice": "Now, practice. Pick a facility with nobody in it and collect."
  }
 }

@@ -7,6 +7,8 @@ import { friendOf } from '../src/core/friendship';
 import { NPC_IDS, type NpcId, POOL_IDS } from '../src/data/characters';
 import lateJson from '../src/data/life_late.json';
 import { freshState } from './helpers';
+import { nightOut } from '../src/world/access';
+import { assignCell } from '../src/world/cells';
 
 describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜の抜け出し）', () => {
   it('台詞が全員分ある。名前を直書きしない', () => {
@@ -83,10 +85,32 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
       s2.phase = 'curfew';
       const r2 = sneakOut(s2, patrolAt(s2), 'npc_11_kisaragi');
       expect(r2.saved).toBe(true);
+      // 見回りを言いくるめる台詞がある人（マルタ、ノーラ）も見逃してもらえる。クロエは見逃してもらえない（代わりに安全な場所を教える）
+      for (const [buddy, saved] of [['npc_13_marta', true], ['npc_14_nora', true], ['npc_05_shiraishi', false]] as const) {
+        const s4 = freshState(day);
+        s4.day = day;
+        s4.phase = 'curfew';
+        s4.actors.hero.pieces = 5;
+        const r4 = sneakOut(s4, patrolAt(s4), buddy);
+        expect(r4.saved, buddy).toBe(saved);
+        expect(s4.actors.hero.pieces, buddy).toBe(saved ? 5 : 5 - LATE.sneakFine);
+      }
       const s3 = freshState(day);
       s3.day = day;
       const ok = SNEAK_PLACES.find((p) => p !== patrolAt(s3))!;
       expect(sneakOut(s3, ok, null).caught).toBe(false);
     }
+  });
+
+  it('消灯の案内で抜け出しを知らせるのは、2 日目から、生活棟の個室で寝起きしている時だけ', () => {
+    const s = freshState(3);
+    s.phase = 'curfew';
+    s.day = 1;
+    expect(sneakAllowed(s) && nightOut(s)).toBe(false);
+    s.day = 2;
+    expect(sneakAllowed(s) && nightOut(s)).toBe(true);
+    s.actors.hero.house = 'prison';
+    assignCell(s, 'hero');
+    expect(sneakAllowed(s) && nightOut(s)).toBe(false);
   });
 });

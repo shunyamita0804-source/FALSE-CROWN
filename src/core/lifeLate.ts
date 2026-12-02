@@ -166,7 +166,8 @@ export function sneakOut(s: GameState, place: SneakPlace, buddy: NpcId | null): 
   s.flags[`sneak:${s.day}`] = true;
   if (buddy) lifeFriend(s, buddy, LATE.sneakBuddy, `sneak:${s.day}:${buddy}`);
   if (patrolAt(s) === place) {
-    const saved = buddy === 'npc_11_kisaragi';
+    // 見回りを言いくるめられる人（台詞 act がある人：ロザリーの演技、マルタの交渉、ノーラの取材）。前はロザリーだけで、2 人の台詞が出なかった
+    const saved = !!buddy && !!DATA.sneak[buddy]?.act;
     const fine = saved ? 0 : Math.min(LATE.sneakFine, s.actors.hero.pieces);
     if (fine) transfer(s, 'hero', 'host', fine, '消灯後の外出');
     return { caught: true, saved, fine };

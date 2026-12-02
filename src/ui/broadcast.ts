@@ -19,6 +19,7 @@ import { aliveIds, shortName } from '../core/state';
 import { prisonMatchId } from '../core/tournament';
 import type { GameState } from '../core/types';
 import type { CharId } from '../data/characters';
+import { stageText } from '../i18n/data';
 import { getLang, t } from '../i18n/i18n';
 import { emblem, face } from './art';
 import { h } from './dom';
@@ -65,22 +66,6 @@ function ranks(vals: number[]): number[] {
 // 3 行目：いまの状況（途中経過・休憩・最終結果）、出場の人数、一緒に見ている人
 
 const names = (s: GameState, ids: CharId[]) => ids.map((p) => shortName(s, p)).join(getLang() === 'ja' ? '、' : ', ');
-
-/**
- * 競技側の途中経過の文（「ラウンド 2 / 3」「休憩（次はラウンド 2）」など。各競技の stage() が日本語で返す）を、
- * 日本語以外の時だけスクリーン用に置き換える。知らない言い回しは原文のまま。
- */
-function stageText(label: string): string {
-  if (getLang() === 'ja') return label;
-  return label
-    .replace(/^(休憩|相談)（次は(.+)）$/, (_, k: string, x: string) => `${k === '相談' ? 'Talk' : 'Break'} (next: ${x.trim()})`)
-    .replace(/第 ?(\d+) ?巡/g, 'Turn $1')
-    .replace(/(\d+) 巡目/g, 'Turn $1')
-    .replace(/第 ?(\d+) ?問/g, 'Q$1')
-    .replace(/ラウンド/g, 'Round').replace(/セット/g, 'Set').replace(/ステージ/g, 'Stage').replace(/ゲーム/g, 'Game')
-    .replace(/記憶と回答/g, 'Memorize & answer').replace(/準備/g, 'Get ready').replace(/^終了$/, 'Finished')
-    .replace(/　/g, ' · ');
-}
 
 /** リビングで速報を見ている人（主人公以外） */
 function watchersOf(s: GameState): CharId[] {

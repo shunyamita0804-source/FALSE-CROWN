@@ -4,6 +4,8 @@
  * 紋章の入る旗は採用していない。色は公表されている色の近似値。帰属に争いのある地域の旗は入れていない。
  */
 
+import { localizeProps } from '../i18n/data';
+
 type Op =
   | { t: 'h'; c: string[]; w?: number[] } // 横じま（上から）
   | { t: 'v'; c: string[]; w?: number[] } // 縦じま（左から）
@@ -75,6 +77,9 @@ export const FLAGS: FlagDef[] = [
   { id: 'cz', name: 'チェコ', ops: [H(['#ffffff', '#d7141a']), { t: 'p', pts: '0,0 15,10 0,20', c: '#11457e' }] },
   { id: 'cl', name: 'チリ', ops: [H(['#ffffff', '#d52b1e']), R(0, 0, 10, 10, '#0039a6'), ST(5, 5.3, 3.2, '#ffffff')] },
 ];
+
+// 国名は読む時に今の言語へ直す（日本語の時は元のまま）
+for (const f of FLAGS) localizeProps(f, ['name']);
 
 export const FLAG_BY_ID: Record<string, FlagDef> = Object.fromEntries(FLAGS.map((f) => [f.id, f]));
 

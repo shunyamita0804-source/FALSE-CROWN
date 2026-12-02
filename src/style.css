@@ -2842,6 +2842,10 @@ body .hall-panel .hall-bar .btn.hall-ready, body .hall-panel .hall-bar .btn.stra
 /* ---- 全競技共通の会話の札（ui/talkcard.ts）：穴あきの文を組む画面 ---- */
 .tc-panel { width: min(94vw, 640px); max-height: 94vh; overflow-y: auto; }
 .tc-compose { display: flex; flex-direction: column; gap: 8px; }
+.tc-where .btn.has-sub { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.15; }
+.tc-where .btn .tc-ws { font-size: 0.68em; opacity: 0.85; font-weight: 400; white-space: nowrap; }
+.tc-where .btn.has-sub > span { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.tc-where .btn.cg-gbtn.has-sub > span { align-items: flex-start; }
 .tc-faces { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .tc-face.btn { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 64px; min-height: 64px; padding: 4px 6px; }
 .tc-face .face { width: 38px; height: 38px; }
@@ -2908,6 +2912,14 @@ body .hall-panel .hall-bar .btn.hall-ready, body .hall-panel .hall-bar .btn.stra
 .hs-b { position: absolute; font-size: 14px; line-height: 1; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .hs-b.carry { right: 2px; top: -2px; color: var(--gold2); font-size: 18px; }
 .hs-b.held { left: 2px; top: -2px; }
+.hs-b.carry.heard { color: #ffe9a8; }
+.hs-b.carry.sus { color: #ffb070; font-size: 15px; font-weight: 700; }
+.hs-legend { position: absolute; left: 8px; bottom: 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; max-width: 62%; font-size: 12px; color: #d9d2bd; pointer-events: none; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.hs-legend .c { color: var(--gold2); margin-right: 3px; }
+.hs-legend .pl { color: #bfe0ff; }
+.hs-reacts { display: flex; flex-direction: column; gap: 6px; margin: 4px auto 8px; max-width: 720px; }
+.hs-react { display: flex; align-items: center; gap: 8px; text-align: left; }
+.hs-react .face { width: 36px; height: 36px; flex: none; }
 .hs-b.prot { left: 2px; bottom: 12px; }
 button.hs-tok { cursor: pointer; padding: 4px; border-radius: 10px; min-height: 64px; }
 button.hs-tok.on, .hs-tok.on { background: rgba(120,230,160,0.3); box-shadow: 0 0 0 2px #8fe0a8; border-radius: 10px; }
@@ -3017,6 +3029,9 @@ html[data-ui-assets~="v11/day12/rescue_tile_swapped"] .rs-col .rs-person.fixed, 
 html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .req-gates .btn.cg-gbtn { min-width: 120px; min-height: 72px; padding: 0 10px 0 30px; border: 0 !important; border-image: none; box-shadow: none; border-radius: 0; background: var(--gp-n) center / 100% 100% no-repeat !important; color: var(--ivory) !important; font-weight: 700; }
 html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .req-gates .btn.cg-gbtn.on { background-image: var(--gp-s) !important; color: var(--gold2) !important; }
 html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .req-gates .btn.cg-gbtn[disabled] { opacity: 0.45; }
+/* 定員と点を添えた門のボタン（会話の札）：色の帯に文字が重ならないよう、左を広く取って 2 段に */
+html[data-ui-assets~="v11/day12/gate_pick_red_normal"] .req-gates.tc-where .btn.cg-gbtn.has-sub { min-width: 150px; padding: 4px 14px 4px 62px !important; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; line-height: 1.15; }
+.tc-where .btn.cg-gbtn.has-sub .tc-wl { font-size: 1.05em; }
 .req-gates .cg-gbtn.g-red { --gp-n: var(--asset-v11-day12-gate-pick-red-normal); --gp-s: var(--asset-v11-day12-gate-pick-red-selected); }
 .req-gates .cg-gbtn.g-blue { --gp-n: var(--asset-v11-day12-gate-pick-blue-normal); --gp-s: var(--asset-v11-day12-gate-pick-blue-selected); }
 .req-gates .cg-gbtn.g-white { --gp-n: var(--asset-v11-day12-gate-pick-white-normal); --gp-s: var(--asset-v11-day12-gate-pick-white-selected); }
@@ -3058,6 +3073,8 @@ html[lang="en"] .intro-text.react::after { content: '\201D'; }
 .cg-rank { min-width: 300px; }
 .cg-rankrow .nm { min-width: 6.4em; overflow: visible; text-overflow: clip; }
 .cg-after .cg-rank { grid-template-columns: repeat(2, minmax(290px, 1fr)); }
+/* 最終順位：12 人を 1 列に並べると横画面の高さに収まらず、見出しと 12 位が切れる。公開の画面と同じ 2 列にする */
+.cg-final .cg-rank { display: grid; grid-template-columns: repeat(2, minmax(290px, 1fr)); column-gap: 10px; }
 .hs-result { gap: 4px; }
 
 /* 食事に誘う（配膳台。誘える人は明るく、誘えない人は暗く名前だけ。2026-11-30） */
@@ -3513,6 +3530,8 @@ html[data-ui-assets~="v11/match/num_tile_used"] .sb-pan .sb-tile:not(.sel) { bac
 .pb2-mark.art.goal:not(.open) image { opacity: 0.55; }
 .pb2-mark.art.goal.open image { filter: drop-shadow(0 0 6px rgba(126,212,138,0.9)); }
 html[data-ui-assets~="v11/match/cg_lane_body_over"] .cg-col-head { position: relative; z-index: 4; }
+/* 定員超過の赤い枠（top 40px から）が門の見出し（高さ 64px）の下半分にかぶって「赤 定員 3 人 一人 4 点」が切れていたので、見出しを枠より前に出す（2026-12-01 夜の監査） */
+html[data-ui-assets~="v11/match/cg_lane_body_over"] .cg-col.over .cg-gate { position: relative; z-index: 4; }
 /* ===== UI 第5便（フィールドと小さなボタン、2026-12-01 納品 FALSE_CROWN_UI_order5_field_v1、docs/assets/ui_field/） ===== */
 /* 行動ボタンの上の言葉（画面の下の中央）：左の丸にアイコン、仕切りの右に文字 */
 html[data-ui-assets~="v11/field/action_caption"] .prompt { background: none; border: 0 solid transparent; border-width: 11px 16px 11px 52px; border-image: var(--asset-v11-field-action-caption) var(--asset-v11-field-action-caption-slice) fill stretch; border-radius: 0; box-sizing: border-box; min-height: 44px; padding: 0 10px 0 4px; line-height: 22px; }
@@ -3602,6 +3621,33 @@ body.talking .strat-room { visibility: hidden; }
 .title-ver-state { margin-left: 0.6em; }
 .update-pill { position: absolute; top: calc(10px + var(--safe-top)); left: 50%; transform: translateX(-50%); z-index: 60; min-height: 44px; padding: 6px 18px; font: inherit; font-size: 0.9em; color: #1a1408; background: linear-gradient(180deg, #f0d48a, #c9a24e); border: 1px solid #fff1c4; border-radius: 22px; box-shadow: 0 4px 14px rgba(0,0,0,0.55); cursor: pointer; }
 
+/* 「他の参加者の動向を聞く」：聞いた答えを人を選ぶ画面の上に出し、続けて聞けるようにする（2026-12-01） */
+.choose-dlg .about-answer { background: rgba(255, 255, 255, 0.06); border-left: 3px solid #c9a75a; padding: 6px 10px; margin-bottom: 6px; white-space: pre-line; max-height: 34vh; overflow-y: auto; }
+.choose-dlg .about-answer > b { display: block; color: #e8cf8e; margin-bottom: 2px; }
+.choose-dlg .about-next { opacity: 0.75; font-size: 0.9em; }
 /* 会話の札の「どこ」：区域の名前は折り返さない（ハイスト） */
 .tc-panel .req-gates.tc-where { flex-wrap: wrap; }
 .tc-panel .req-gates .btn.tc-zone { white-space: nowrap; min-width: 5.5em; padding: 0 14px; }
+
+/* P07 相談の札（全競技共通の会話を監獄マッチで） */
+.p07-inbox, .p07-saids { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.p07-in, .p07-said { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; text-align: left; font-size: 0.92em; }
+.p07-in { padding: 6px 8px; border: 1px solid rgba(212, 175, 55, 0.45); border-radius: 8px; background: rgba(20, 22, 36, 0.6); }
+.p07-in .face, .p07-said .face { width: 30px; height: 30px; flex: none; }
+.p07-in .grow { flex: 1 1 160px; }
+.p07-pact { margin: 4px 0; }
+.p07-reacts { margin-top: 8px; }
+
+/* 作戦ボード（試作：会議室の議論型） */
+.cgb-panel { max-height: 96vh; overflow-y: auto; }
+.cgb { gap: 6px; }
+.cgb-item { padding: 4px 6px; border-radius: 8px; border: 1px solid transparent; }
+.cgb-item.v-yes { border-color: rgba(120, 200, 140, 0.5); }
+.cgb-item.v-alt { border-color: rgba(212, 175, 55, 0.6); }
+.cgb-item.v-out { border-color: rgba(220, 110, 110, 0.55); }
+.cgb-say { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 2px 56px; font-size: 0.9em; text-align: left; }
+.cgb-tag { padding: 1px 8px; border-radius: 10px; font-weight: 700; font-size: 0.85em; white-space: nowrap; }
+.cgb-tag.v-yes { background: rgba(120, 200, 140, 0.25); color: #a9e6b8; }
+.cgb-tag.v-alt { background: rgba(212, 175, 55, 0.25); color: var(--gold2); }
+.cgb-tag.v-out { background: rgba(220, 110, 110, 0.25); color: #f0a8a8; }
+.cgb-line { flex: 1 1 220px; }

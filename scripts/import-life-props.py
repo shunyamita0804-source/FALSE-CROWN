@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter
+from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = Path(sys.argv[1])
@@ -104,13 +105,21 @@ for n in ['serving_counter_empty', 'serving_counter_with_items']:
 # 6〜8：シート
 def sheet(fname, cols, rows, items):
     im = load(SRC / fname); cw, rh = im.width / cols, im.height / rows
+    A = np.asarray(im.split()[3]) > 16
     for k, (name, box_w, box_h) in enumerate(items):
         if not name: continue
         x, y = int((k % cols) * cw), int((k // cols) * rh)
-        cell = im.crop((x, y, int(x + cw), int(y + rh)))
-        a = np.asarray(cell.split()[3]) > 16
-        ys, xs = np.nonzero(a)
-        part = cell.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+        # 枠で切ると、隣の枠にはみ出した絵（飾り棚の右端）が欠け、隣の枠に切れ端が入る（2026-12-01 本人の指摘）。
+        # 中心がこの枠にある塊（つながった不透明な所）だけを、枠をはみ出してもまるごと切り出す
+        lab, n = ndimage.label(A)
+        keep = np.zeros_like(A)
+        for i in range(1, n + 1):
+            ys, xs = np.nonzero(lab == i)
+            if len(xs) < 40: continue
+            if x <= xs.mean() < x + cw and y <= ys.mean() < y + rh: keep |= lab == i
+        ys, xs = np.nonzero(keep)
+        arr = np.asarray(im).copy(); arr[..., 3] = np.where(keep, arr[..., 3], 0)
+        part = Image.fromarray(arr, 'RGBA').crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
         s = min(box_w / part.width, box_h / part.height)
         part = part.resize((max(1, round(part.width * s)), max(1, round(part.height * s))), Image.LANCZOS)
         part.save(OUT / f'{name}.png'); print(f'{name}: {part.size}')
