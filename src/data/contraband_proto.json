@@ -1,0 +1,93 @@
+{
+  "note": "クラウン・コントラバンド（DAY2 メインマッチ②の候補・試作）。仕様 FALSE_CROWN_Contraband_CC_v01（2026-12-02）の config.json をそのまま写した。数値はすべて未検証の試作値。docs/contraband_proto.md",
+  "npcBuy": false,
+  "status": "prototype_unvalidated",
+  "players": 11,
+  "roles": {
+    "investigator": 8,
+    "informant": 1,
+    "courier": 2
+  },
+  "rounds": 10,
+  "board": {
+    "rows": 3,
+    "cols": 6,
+    "pickup": [
+      "A",
+      "J",
+      "M"
+    ],
+    "exit": [
+      "F",
+      "R"
+    ],
+    "investigatorStarts": [
+      "B",
+      "C",
+      "D",
+      "H",
+      "I",
+      "K",
+      "N",
+      "O",
+      "P"
+    ],
+    "courierStarts": [
+      "A",
+      "M"
+    ]
+  },
+  "move": {
+    "investigator": 1,
+    "courier": 2
+  },
+  "cargoPerCourier": 3,
+  "intercept": {
+    "limit": 3,
+    "noConsecutiveSameNode": true,
+    "recoveryRounds": 1,
+    "exitRoundLimitPerExit": 3
+  },
+  "trace": {
+    "lookback": 2,
+    "radius": 1,
+    "scoreLimit": 3
+  },
+  "score": {
+    "trace": 2,
+    "soloArrest": 3,
+    "jointArrest": 1,
+    "sharedSeizure": 1,
+    "correctVote": 1,
+    "pickup": 1,
+    "delivery": 5,
+    "stealth": 1,
+    "stealthLimit": 4,
+    "secret": 2,
+    "secretLimit": 4
+  },
+  "vote": {
+    "minimum": 3,
+    "uniquePlurality": true
+  },
+  "timers": {
+    "longRounds": [
+      1,
+      4,
+      7
+    ],
+    "longConsultSeconds": 120,
+    "shortConsultSeconds": 35,
+    "inputSeconds": 25
+  },
+  "purchase": {
+    "cost": 1,
+    "matchLimit": 2,
+    "roundLimit": 1,
+    "firstRound": 2
+  },
+  "day2": {
+    "living": 7,
+    "prison": 4
+  }
+}

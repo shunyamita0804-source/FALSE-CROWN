@@ -798,8 +798,9 @@ async function receptionDesk(): Promise<void> {
   const s = G.state!;
   const hero = s.actors.hero;
   if (receptionStatus(s) === 'closed') { await G.ui.showInspect(t('rcp.closed')); return; }
-  const atDesk = hero.pos.x === SERVICE_TILE.x && hero.pos.y === SERVICE_TILE.y;
-  if (!(atDesk && serveHeroNow(s))) {
+  // 誰も受付中でなく、受付室の中で先に待っている人もいなければ、立っている場所に関係なくすぐ受け付ける
+  // （本人の指摘 2026-12-02：受付に誰もいないのに「待機列の 1 番目でお待ちください」と言われた。受付台の真ん中の 1 マス以外から調べると並ばされていた）
+  if (!serveHeroNow(s)) {
     const i = queueIndex(s, 'hero');
     if (i >= 0) { await G.ui.showInspect(t('rcp.waiting', { n: i + 1 })); return; }
     const r = reserveQueue(s, 'hero');
@@ -811,6 +812,7 @@ async function receptionDesk(): Promise<void> {
     await G.ui.showInspect(t('rcp.queued', { n: r + 1 }));
     return;
   }
+  if (hero.pos.x !== SERVICE_TILE.x || hero.pos.y !== SERVICE_TILE.y) setPathTo(s, hero, SERVICE_TILE.x, SERVICE_TILE.y);
   hero.pos.dir = 'up';
   // 競技の会場の時間：管理人の窓口（その競技が売るもの）
   const desk = G.hall?.hooks.desk;
@@ -1188,9 +1190,12 @@ async function step(s: GameState): Promise<boolean> {
       if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
       const slot = s.match;
       // 机や椅子を使う競技だけ、その間だけ会場に置く（data/match_furniture.json）
-      setMatchFurniture(id);
+      // クラウン・テリトリーは卓の数だけ置く（1 卓の日は A だけ）
+      setMatchFurniture(id === 'ct' && (slot.state as { tables?: unknown[] }).tables?.length === 1 ? 'ct1' : id);
       const { ranking, scores, notes } = await playAndRank(slot);
       setMatchFurniture(null);
+      delete s.flags.ctLive;
+      delete s.flags.ctLiveB;
       const engine = engineOf(id);
       settlePlans(s, id, (plan, actor, obs) => engine.checkPlan?.(slot.state, plan, actor, obs) ?? 'unknown');
       // 緩い約束は、2 人とも出た競技が終われば使い終える（約束破りにはしない）

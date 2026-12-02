@@ -127,13 +127,13 @@ export function devMenu(): Promise<GameState | null> {
       done(s);
     };
     /** DAY1 試作の大会（DAY1 のメインをクラウン・ゲートに差し替え、自己紹介の後にアセンブルパズル）。本番の日程・抽選は変えない */
-    const protoState = (from: 'intro' | 'test', main: 'cg' | 'hs' = 'cg'): GameState => {
+    const protoState = (from: 'intro' | 'test', main: 'cg' | 'hs' | 'ct' = 'cg'): GameState => {
       const s = useNewDay1(fresh(), { main });
       s.phase = 'morning';
       if (from === 'intro') unIntroduce(s);
       return s;
     };
-    const protoAt = async (phase: Phase, main: 'cg' | 'hs' = 'cg', side: 'guard' | 'intruder' | null = null) => {
+    const protoAt = async (phase: Phase, main: 'cg' | 'hs' | 'ct' = 'cg', side: 'guard' | 'intruder' | null = null) => {
       const s = protoState('test', main);
       if (side) s.flags.hsHeroSide = side;
       if (!(await autoAdvance(s, 1, phase, { free: true }))) { await alertDialog('開始できません', 'DAY1 の試作を進められませんでした。'); return; }
@@ -192,6 +192,24 @@ export function devMenu(): Promise<GameState | null> {
       const slot = newSlot(s, 'hs', players, 'main', { heroSide: side });
       slot.practice = true;
       await playMatch(slot);
+      G.state = null;
+    };
+    /**
+     * クラウン・コントラバンド（DAY2 メインマッチ②の候補・試作。docs/contraband_proto.md）を練習卓で（会場なし・記録なし）。
+     * 本番の日程・抽選には入れていない。主人公の役職は検証用に指定できる（ふだんは乱数）。同点は共通の決定戦
+     */
+    const contrabandPractice = async (role: 'inv' | 'mole' | 'courier' | null) => {
+      const s = fresh();
+      G.state = s;
+      const players: CharId[] = ['hero', ...NPC_IDS.slice(0, 10)];
+      await rulesScreen('crown_contraband', { prison: false });
+      const slot = newSlot(s, 'crown_contraband', players, 'main', role ? { heroRole: role } : undefined);
+      slot.practice = true;
+      await playMatch(slot);
+      const notes: string[] = [];
+      const eng = engineOf('crown_contraband');
+      const ranking = await resolveTies(s, eng.ranking(slot.state), (tb) => playMatch(tb), (e) => notes.push(e.lottery ? '抽選順位を使用' : `決定戦：${e.result.join(' > ')}`));
+      await rankingScreen({ title: `${eng.name}（練習卓）`, ranking, scores: eng.scores(slot.state), cut: 4, cutLabel: t('rank.toPrison'), notes, prison: false });
       G.state = null;
     };
     /** 決勝の結末の検証。DAY11 の順位発表から始め、順位と約束の記録を検証用に置き換える */
@@ -343,7 +361,7 @@ export function devMenu(): Promise<GameState | null> {
       body.append(
         h('div', { class: 'note-box' }, '開発版だけの検証用メニューです。製品版には含まれません。どの開始地点も新しい大会を作り直すので、前の試遊の同盟・得点・同行は残りません。印：', tag('正式'), ' 本人の承認済み ', tag('仮'), ' 検証用（数値や構成が未確定） ', tag('保留'), ' 旧競技・過去の試作'),
         section('play', '【試遊】いま遊べる競技', 'どれも新しい大会で、その競技のルール説明から始まります（前の日は自動対戦で済ませます）', true,
-          row(tag('正式'), h('small', { class: 'dim' }, 'DAY1 メインマッチ'), b('クラウン・ゲート', () => void protoAt('rules')), b('クラウン・ハイスト', () => void protoAt('rules', 'hs'))),
+          row(tag('正式'), h('small', { class: 'dim' }, 'DAY1 メインマッチ'), b('クラウン・ゲート', () => void protoAt('rules')), b('クラウン・テリトリー', () => void protoAt('rules', 'ct')), b('クラウン・ハイスト（日程から外し中）', () => void protoAt('rules', 'hs'))),
           row(tag('正式'), h('small', { class: 'dim' }, 'DAY2 メインマッチ'), b('クラウン・アウトブレイク（簡略版）', () => void outbreakAt(null))),
           row(tag('仮'), h('small', { class: 'dim' }, 'DAY1 監獄マッチ（主人公は監獄棟）'), ...PLAY_PRISON[1].map((id) => b(`${id.toUpperCase()} ${engineOf(id).name}`, () => void prisonAt(1, id)))),
           row(tag('仮'), h('small', { class: 'dim' }, 'DAY2 監獄マッチ（主人公は監獄棟）'), ...PLAY_PRISON[2].map((id) => b(`${id.toUpperCase()} ${engineOf(id).name}`, () => void prisonAt(2, id)))),
@@ -351,8 +369,9 @@ export function devMenu(): Promise<GameState | null> {
             b('DAY1 生活棟', () => void startAt(1, 'house', 'living', undefined, true)), b('DAY1 監獄棟', () => void startAt(1, 'house', 'prison', undefined, true)),
             b('DAY2 生活棟', () => void startAt(2, 'house', 'living', 'ob', true)), b('DAY2 監獄棟', () => void startAt(2, 'house', 'prison', 'ob', true))),
         ),
-        section('day1', '【DAY1確認】', '開会式 → 自己紹介 → アセンブルパズル → 自由時間 → メインマッチ（いまはクラウン・ゲートだけ。ハイストは作り込み中で抽選から外した）→ 棟分け → 監獄マッチ', true,
-          row(tag('正式'), b('開会式から（本編の始まり。メインはゲート）', () => { const x = unIntroduce(useNewDay1(fresh())); done(x); }), b('DAY1 自己紹介から（メインはゲート）', () => done(protoState('intro'))), b('DAY1 自己紹介から（メインはハイスト）', () => done(protoState('intro', 'hs')))),
+        section('day1', '【DAY1確認】', '開会式 → 自己紹介 → アセンブルパズル → 自由時間 → メインマッチ（クラウン・ゲートかクラウン・テリトリーを抽選。ハイストは日程から外した）→ 棟分け → 監獄マッチ', true,
+          row(tag('正式'), b('開会式から（本編の始まり。メインは抽選）', () => { const x = unIntroduce(useNewDay1(fresh())); done(x); }), b('DAY1 自己紹介から（メインはゲート）', () => done(protoState('intro'))), b('DAY1 自己紹介から（メインはテリトリー）', () => done(protoState('intro', 'ct')))),
+          row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・テリトリー（数値は CPU 対戦で調整。docs/ct.md）'), b('DAY1 クラウン・テリトリーのルール説明から', () => void protoAt('rules', 'ct')), b('クラウン・テリトリーを練習卓で（会場なし・記録なし）', () => void testMatch('ct'))),
           row(tag('正式'), h('small', { class: 'dim' }, '数値は仮'), b('DAY1 アセンブルパズルから', () => done(protoState('test'))), b('DAY1 クラウン・ゲートのルール説明から（パズルは CPU で済ませる）', () => void protoAt('rules')), b('試作：作戦ボードとひとりごと（ゲート）', () => { TALK_PROTO.on = true; void protoAt('rules'); }), b('クラウン・ゲートを練習卓で（会場なし・記録なし）', () => void testMatch('cg'))),
           row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・ハイスト（本編の抽選から一時的に外し中。12 人・警備 4 対侵入 8。数値は CPU 対戦で調整）'), b('DAY1 クラウン・ハイストのルール説明から（陣営は乱数）', () => void protoAt('rules', 'hs')), b('ハイスト：警備で', () => void protoAt('rules', 'hs', 'guard')), b('ハイスト：侵入で', () => void protoAt('rules', 'hs', 'intruder')),
             b('練習卓：警備（会場なし・記録なし）', () => void heistPractice('guard')), b('練習卓：侵入（会場なし・記録なし）', () => void heistPractice('intruder'))),
@@ -366,6 +385,8 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・アウトブレイク（DAY2 のメイン・簡略版・11 人個人戦。ルール説明から）'),
             b('役職は乱数', () => void outbreakAt(null)), b('通常で', () => void outbreakAt('normal')), b('感染者で', () => void outbreakAt('carrier')), b('治療者で', () => void outbreakAt('healer')),
             b('練習卓（会場なし・記録なし）', () => void testMatch('ob'))),
+          row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・コントラバンド（DAY2 メインマッチ②の候補・試作。11 人個人戦・捜査員 8／内通者 1／運び屋 2。練習卓だけ・本番の日程には未接続）'),
+            b('役職は乱数', () => void contrabandPractice(null)), b('捜査員で', () => void contrabandPractice('inv')), b('内通者で', () => void contrabandPractice('mole')), b('運び屋で', () => void contrabandPractice('courier'))),
           row(tag('仮')),
           dayRow(2, true),
         ),

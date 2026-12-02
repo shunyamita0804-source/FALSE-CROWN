@@ -30,7 +30,7 @@ summary=[]; sizes=[]; LIMIT=int(os.environ.get('LIMIT','2400'))
 for c,nm in names.items():
     d=os.path.join(OUT,nm); os.makedirs(d,exist_ok=True)
     R=rows[c]
-    groups=[('A','A_自己紹介の反応_フルボイス',[r for r in R if r[0]=='A']),('B','B_イベント_フルボイス',[r for r in R if r[0]=='B']),('D','D_鉢合わせ_フルボイス',[r for r in R if r[0]=='D']),('C','C_イベント_汎用の声',[('C',f'表情「{EXJ[e]}」の台詞の頭に鳴らす',t,t) for e,t in zip(EXPR,G[c])])]
+    groups=[('A','A_自己紹介の反応_フルボイス',[r for r in R if r[0]=='A']),('B','B_イベント_フルボイス',[r for r in R if r[0]=='B']),('D','D_鉢合わせ_フルボイス',[r for r in R if r[0]=='D']),('C','C_イベント_汎用の声',[('C',f'表情「{EXJ[e]}」の台詞の頭に鳴らす',t,t) for e,t in zip(EXPR,G[c])]),('E','E_棟の対立_フルボイス',[r for r in R if r[0]=='E'])]
     # 1 人分を種類の順（A→B→D→C）に並べ、約 5 分（LIMIT 字以内）の塊に均等に分ける
     allr=[(label,r) for g,label,lst in groups for r in lst]
     total=sum(len(r[3])+2 for _,r in allr)
@@ -52,9 +52,10 @@ for c,nm in names.items():
         open(os.path.join(d,f'貼り付け_{ci}of{n}.txt'),'w',encoding='utf-8').write('\n\n'.join(texts)+'\n')
     sizes.append((nm,n,[len(open(os.path.join(d,f'貼り付け_{ci}of{n}.txt'),encoding='utf-8').read()) for ci in range(1,n+1)]))
     a,b,dd=len(groups[0][2]),len(groups[1][2]),len(groups[2][2])
-    summary.append([nm,a,b,dd,len(G[c]),gen[c],a+b+dd+len(G[c])])
+    ee=len(groups[4][2])
+    summary.append([nm,a,b,dd,len(G[c]),ee,gen[c],a+b+dd+len(G[c])+ee])
 with open(os.path.join(OUT,'00_一覧.csv'),'w',encoding='utf-8-sig',newline='') as f:
-    w=csv.writer(f); w.writerow(['人物','A 自己紹介の反応（フル）','B イベント（フル）','D 鉢合わせ（フル）','C 汎用の声','汎用で代用するイベントの台詞数','録る本数の合計'])
+    w=csv.writer(f); w.writerow(['人物','A 自己紹介の反応（フル）','B イベント（フル）','D 鉢合わせ（フル）','C 汎用の声','E 棟の対立（フル）','汎用で代用するイベントの台詞数','録る本数の合計'])
     for s in summary: w.writerow(s)
-    w.writerow(['合計']+[sum(s[i] for s in summary) for i in range(1,7)])
-print(sizes); print(summary, [sum(s[i] for s in summary) for i in range(1,7)])
+    w.writerow(['合計']+[sum(s[i] for s in summary) for i in range(1,8)])
+print(sizes); print(summary, [sum(s[i] for s in summary) for i in range(1,8)])
