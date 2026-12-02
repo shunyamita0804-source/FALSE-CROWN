@@ -110,6 +110,7 @@ for pos, (r, (k, i)) in enumerate(zip(rows, span)):
     g = r['ID'][0]
     if g == 'C':
         ent['expr'][EXPR[int(r['ID'][1:]) - 1]] = {'file': fn, 'gain': gain}
+        if r[SUB] in ent.get('missing', []): ent['missing'].remove(r[SUB])
     elif '録り直し' in r.get('鳴る所', ''):
         key = re.search(r'録り直し：(\w+)', r['鳴る所']).group(1)
         c = VJ['characters'][cid]
@@ -121,6 +122,8 @@ for pos, (r, (k, i)) in enumerate(zip(rows, span)):
     else:
         ent['lines'][r[SUB]] = {'file': fn, 'gain': gain}
         if r[SUB] in ent.get('missing', []): ent['missing'].remove(r[SUB])
+for e in VL['characters'].values():
+    if 'missing' in e and not e['missing']: del e['missing']
 json.dump(VL, open(vl_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 json.dump(VJ, open(voice_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
 os.makedirs(os.path.join(root, 'docs', 'voice'), exist_ok=True)
