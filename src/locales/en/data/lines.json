@@ -3334,6 +3334,7 @@
 "先手は、巡ごと、セットごとに交代します。": "The first player alternates every turn and every set.",
 "全員の残りの手札は、いつでも見られます。次の人にちょうど 21 を作られない合計を残すのが要点です。": "Everyone's remaining cards can be seen at any time. The key is to leave a total from which the next player cannot make exactly 21.",
 "セットの間に 20 秒の休憩があり、話せます。ピースで買える補助はありません。": "There is a 20-second break between sets, and you can talk. There are no assists to buy with Pieces.",
+"セットの間に 20 秒の休憩があり、会話の札で話せます。「次のセット、最初に何を出す？」と聞く、「私は最初に［数］を出す」と伝える（本当でも嘘でも）、3 人の時は「2人で［誰］に21を作らせないようにしよう」と組むことができます。ピースで買える補助はありません。": "There is a 20-second break between sets, and you can talk with talk cards: ask \"What will you play first next set?\", tell \"I'll play [number] first\" (true or a bluff), and with three players, team up: \"Let's keep [who] from making 21\". There are no piece-bought aids.",
 "合計点の最下位が脱落します。同点は、21 を作った回数、超過の少なさの順で決めます。それでも同じなら共通決定戦です。": "The lowest total is eliminated. Ties are broken by number of 21s made, then by fewer overshoots. If still tied, a common tiebreak match is held.",
 "時間切れの場合：手札の一番小さいカードが自動で出ます。": "On a timeout: the smallest card in your hand is played automatically.",
 "全 6 ステージ（5×5 から 7×7 へ大きくなります）。全員が同じ問題を同時に解きます。": "6 stages (growing from 5×5 to 7×7). Everyone solves the same puzzle at the same time.",
