@@ -3351,6 +3351,7 @@
 "返せる場所が無い時は、自分の駒の隣の空きマスに置けます。それも無ければパスです。": "When nowhere flips, you may place on an empty cell next to one of your stones. If there is none of those either, you pass.",
 "全 12 巡。盤面が埋まった時、全員が続けてパスした時は、その時点で終わります。先手は巡ごとに交代します。": "12 turns. The game ends at once when the board is full or when everyone passes in a row. The first player alternates each turn.",
 "3 巡ごとに 15 秒の相談時間があります。誰を狙うかの相談はできますが、守るかどうかは本人次第です。ピースで買える補助はありません。": "There is a 15-second talk time every 3 turns. You can discuss whom to target, but keeping to it is up to each person. There are no assists to buy with Pieces.",
+  "3 巡ごとに 30 秒の相談時間があります。「誰を狙うつもり？」と聞くことと、「2 人で〇〇を狙おう」と組むことができます。組んだ約束は対戦の終わりまで続き、盤面が埋まってくる終盤に効きます。守るかどうかは本人次第です。ピースで買える補助はありません。": "There is a 30-second talk time every 3 turns. You can ask \"Who are you going after?\" or team up with \"Let's both go after ...\". A pact lasts until the end of the game and pays off late, as the board fills up. Whether it is kept is up to each player. There are no assists to buy with Pieces.",
 "駒の数の最下位が脱落します。同数は、穴を囲む 6 マスにある自分の駒の数で決めます。それでも同じなら共通決定戦です。": "The player with the fewest stones is eliminated. Ties are broken by the number of your stones on the 6 cells around the hole. If still tied, a common tiebreak match is held.",
 "時間切れの場合：置ける場所のうち、返せる数が一番少ない場所に自動で置きます。": "On a timeout: a stone is placed automatically where the fewest stones are flipped.",
 "全 7 ラウンド。全員が同じ問題を同時に解きます。": "7 rounds. Everyone solves the same puzzle at the same time.",
