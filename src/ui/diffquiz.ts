@@ -3,6 +3,7 @@
  * 最初の盤面を表示時間だけ見せ、変わった後の盤面に切り替える。変わったと思うマスを直接タップして選び、確定する。
  * 時間は競技の時計（opts.elapsed）で測るので、ルール表示などで時計が止まっている間は進まない。
  */
+import { assetUrl } from '../assets/registry';
 import { Sound } from '../audio/audio';
 import { t } from '../i18n/i18n';
 import { changedCells, SIZE, type DiffSet, type Fig } from '../matches/p04';
@@ -29,7 +30,11 @@ export function figSvg(f: string): string {
 
 export function figEl(f: string): HTMLElement {
   const el = h('span', { class: 'dq-fig' });
-  el.innerHTML = figSvg(f);
+  // 正式な図柄（UI order11、上向きで描いた絵を 90 度ずつ回す）。絵が無い形は SVG で描く
+  const [shape, rot] = f.split(':');
+  const url = assetUrl(`ui/v11/symbols/p04_${shape}`);
+  if (url) el.append(h('img', { class: 'dq-img', src: url, alt: `${FIG_NAME[shape]}（${DIR_NAME[Number(rot)]}向き）`, draggable: 'false', style: `transform:rotate(${Number(rot) * 90}deg)` }));
+  else el.innerHTML = figSvg(f);
   return el;
 }
 
