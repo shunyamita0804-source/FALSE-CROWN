@@ -50,6 +50,7 @@ import { fxPop } from '../ui/art';
 import { NIGHT_HALL, canEnter, denyReason, genderOf, wingBlocked } from '../world/access';
 import { checkMishap, nightKnock, nightOutAllowed, openFridge, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
+import { wingTick } from './wingScenes';
 import { lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
 import { eveScene, farewellScene, missScene, sneakScene, sneakTick } from './lifeLate';
@@ -91,7 +92,9 @@ export const ENDINGS = (endingsJson as { endings: { id: string; title: string; l
 
 /** 画面側（ui/）が実装する機能。循環参照を避けるため起動時に登録する */
 export interface Screens {
-  playStory(lines: StoryLine[], opts?: { bg?: string }): Promise<void>;
+  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean }): Promise<void>;
+  /** 一枚絵を会話の後ろに出す。返す関数で消す（ui/screens.ts の showCg） */
+  showCg(url: string): () => void;
   hudShow(v: boolean): void;
   hudUpdate(): void;
   hudLog(text: string): void;
@@ -122,6 +125,8 @@ export interface Screens {
   canEnterStrategyRoom(roomId: string): boolean;
   /** 作戦時間：主人公が会議室から出た */
   heroLeftStrategyRoom(roomId: string): void;
+  /** 作戦時間：会議室の卓に座った（閉じていた相談メニューを開き直す） */
+  reopenStrategyMenu(): void;
 }
 
 export interface RankingView {
@@ -157,6 +162,18 @@ let running = false;
  * 主人公がリビングの食卓に座った時：食事の時間帯なら一緒に食べる（参加は任意。NPC と同じ決まりで、同じ食卓の相手と少し打ち解ける）。
  * 立てばいつでも離れられる。時計は止めない。
  */
+/**
+ * 会議室の卓：作戦時間は相談メニュー、競技の会場の時間は会場ごとの会議室の画面（ゲートは作戦ボード）を開く。
+ * 扉から入った時に開く画面と同じ。閉じた後に座り直す・「卓で話す」を押すと、もう一度開く
+ */
+function openMeetingTable(): void {
+  const s = G.state;
+  const letter = meetingLetter(s?.actors.hero.pos.room);
+  if (!s || !letter || anyModal()) return;
+  if (G.strategy) G.ui.reopenStrategyMenu();
+  else if (G.hall?.hooks.room) void G.hall.hooks.room(letter);
+}
+
 function joinMeal(s: GameState): void {
   const hero = s.actors.hero;
   if (hero.pos.room !== 'dining' || s.phase === 'curfew') return;
@@ -241,7 +258,7 @@ export const G = {
     }
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
-    if (!anyModal()) { lifeSceneTick(); morningTick(); aftermathTick(); }
+    if (!anyModal()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); }
     sneakTick(dt);
     const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s));
     tickToilets(s, dt);
@@ -282,8 +299,12 @@ export const G = {
       if (reserveSeat(s, 'hero', hero.pos.room, target.seat.id)) {
         hero.pos = { ...hero.pos, x: t0.x, y: t0.y };
         if (!sitDown(s, 'hero')) standUp(s, 'hero');
+        // 会議室の卓に着いたら、そのまま相談・作戦ボードを開く（座ると卓の操作が開く。2026-12-02 本人「座ると何もできない」）
+        else if (isMeetingRoom(hero.pos.room)) openMeetingTable();
         else if (isMealSeat(hero.pos.room, target.seat)) joinMeal(s);
       }
+    } else if (target.kind === 'table') {
+      openMeetingTable();
     } else if (target.kind === 'stand') {
       standUp(s, 'hero');
     } else if (target.kind === 'bed') {

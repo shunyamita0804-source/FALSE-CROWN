@@ -16,6 +16,7 @@ import { placeHome, placeIn } from '../world/sim';
 import { releaseSeat } from '../world/seats';
 import { lineSpot } from '../world/lineup';
 import { mainOf, prisonOf } from './lineup';
+import { startWingNight } from './wing';
 import { endReasonFor } from './aftermath';
 import { MATCHES } from '../matches/registry';
 import { aliveIds, fact, log, nameOf, publish, rel, shortName, transfer } from './state';
@@ -61,6 +62,8 @@ export function applyMainResult(state: GameState, ranking: CharId[], scores: Par
   for (const id of prison) state.actors[id].house = 'prison';
   // 棟分けに合わせて個室を割り当て直す（監獄棟は順位の良い順に空き部屋へ。生活棟へ戻った人は元の部屋）
   for (const id of [...living, ...prison]) homeOf(state, id);
+  // 監獄棟の夜の団結と、生活棟への対抗心を作り直す（core/wing.ts）
+  if (nPrison) startWingNight(state);
   state.today.mainRanking = ranking;
   state.today.mainScores = scores;
   publish(state, {

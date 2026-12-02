@@ -3702,3 +3702,37 @@ html[data-ui-assets~="v11/life/item_slot_disabled"] .fr-slot[disabled] { backgro
 html[data-ui-assets~="v11/life/count_badge"] .fr-count { background: var(--asset-v11-life-count-badge) center / 100% 100% no-repeat; border: 0; }
 .fr-taste { position: absolute; top: 5px; left: 5px; width: 24px; height: 24px; }
 .btn.has-ic .item-ic { width: 40px; height: 40px; margin: -6px 0; }
+
+/* 個室の夜の一枚絵（2026-12-02）：16:9 の絵を画面いっぱいに。横長の端末では上下が少し切れるので、上の端を合わせる（下は会話の窓に隠れる所） */
+.overlay.cg-back { background-size: cover; background-position: center top; }
+.dlg-screen.on-cg { background: linear-gradient(to top, rgba(3, 5, 14, 0.55), rgba(3, 5, 14, 0) 34%); }
+
+/* アセンブルパズルの駒・盤のマス・入れ物（UI order10、2026-12-02）。絵が届いている時だけ切り替え、無ければ上の仮デザイン */
+html[data-ui-assets~="v11/asm/block_gold"] .pb-pc, html[data-ui-assets~="v11/asm/block_gold"] .tg-cell[class*="pc"] {
+  background: var(--asm-block) center / 100% 100% no-repeat; background-blend-mode: normal; border: 0; border-radius: 0; box-shadow: none;
+  color: #10142a; text-shadow: 0 1px 0 rgba(255,255,255,0.45);
+}
+.pc0 { --asm-block: var(--asset-v11-asm-block-gold); } .pc1 { --asm-block: var(--asset-v11-asm-block-sky); }
+.pc2 { --asm-block: var(--asset-v11-asm-block-coral); } .pc3 { --asm-block: var(--asset-v11-asm-block-green); }
+.pc4 { --asm-block: var(--asset-v11-asm-block-violet); } .pc5 { --asm-block: var(--asset-v11-asm-block-orange); }
+.pc6 { --asm-block: var(--asset-v11-asm-block-teal); } .pc7 { --asm-block: var(--asset-v11-asm-block-rose); }
+html[data-ui-assets~="v11/asm/cell"] .pb-cell, html[data-ui-assets~="v11/asm/cell"] .tg-cell:not([class*="pc"]):not(.hole):not(.clash) { background: var(--asset-v11-asm-cell) center / 100% 100% no-repeat; border: 0; }
+html[data-ui-assets~="v11/asm/cell_hole"] .pb-cell.hole, html[data-ui-assets~="v11/asm/cell_hole"] .tg-cell.hole { background: var(--asset-v11-asm-cell-hole) center / 100% 100% no-repeat; border: 0; }
+/* 「ヒント」の置き場所の印と、持っている駒が置ける／置けない時の印 */
+html[data-ui-assets~="v11/asm/cell_hint"] .pb-hint { background: var(--asset-v11-asm-cell-hint) center / 100% 100% no-repeat; border: 0; text-shadow: 0 1px 3px #000; }
+html[data-ui-assets~="v11/asm/cell_hint"] .pb-piece.ghost.ok .pb-pc::after,
+html[data-ui-assets~="v11/asm/cell_ng"] .pb-piece.ghost.ng .pb-pc::after { content: ''; position: absolute; inset: -4%; background: var(--asm-mark) center / 100% 100% no-repeat; pointer-events: none; }
+.pb-piece.ghost.ok .pb-pc { --asm-mark: var(--asset-v11-asm-cell-hint); }
+.pb-piece.ghost.ng .pb-pc { --asm-mark: var(--asset-v11-asm-cell-ng); }
+html[data-ui-assets~="v11/asm/cell_ng"] .pb-piece.ghost.ng .pb-pc { border: 0; }
+/* はめた瞬間の金の光（1 マスごと） */
+html[data-ui-assets~="v11/asm/place_flash"] .pb-drop .pb-pc::before { content: ''; position: absolute; left: 50%; top: 50%; width: 200%; height: 200%; transform: translate(-50%, -50%); background: var(--asset-v11-asm-place-flash) center / contain no-repeat; mix-blend-mode: screen; pointer-events: none; animation: pbFlash 0.6s ease-out both; z-index: 1; }
+@keyframes pbFlash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .pb-drop .pb-pc::before { animation: none; display: none; } }
+/* 右の駒の入れ物（9-slice、角 32px → 表示 16px） */
+html[data-ui-assets~="v11/asm/tray_slot"] .pb-slot { background: none; border: 16px solid transparent; border-image: var(--asset-v11-asm-tray-slot) var(--asset-v11-asm-tray-slot-slice) fill stretch; border-image-width: 16px; box-shadow: none; padding: 0; border-radius: 0; }
+html[data-ui-assets~="v11/asm/tray_slot_selected"] .pb-slot.sel { border-image-source: var(--asset-v11-asm-tray-slot-selected); box-shadow: none; background: none; }
+html[data-ui-assets~="v11/asm/tray_slot_used"] .pb-slot.used { border-image-source: var(--asset-v11-asm-tray-slot-used); border-style: solid; opacity: 1; }
+/* 監獄マッチの図柄（UI order11、160×160 の七宝焼きのバッジ。形は画布の 8 割なので SVG より少し大きく置く） */
+.mq-item .sym-img { width: 106%; height: auto; margin: -3%; display: block; pointer-events: none; }
+.dq-fig .dq-img { width: 106%; height: auto; margin: -3%; display: block; }

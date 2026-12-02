@@ -289,6 +289,8 @@ export interface GameState {
   notices?: import('./bonds').Notice[];
   /** 主人公との友好度（NPC ごと、0〜100。core/friendship.ts）。古いセーブには無い（読み込み時に今までの関係から作る） */
   friend?: Partial<Record<import('../data/characters').NpcId, number>>;
+  /** 監獄棟の団結と生活棟への対抗心（core/wing.ts。画面には出さない）。古いセーブには無い */
+  wing?: import('./wing').WingState;
   /** 主人公と真同盟を結んだ人（core/friendship.ts）。古いセーブには無い */
   trueAllies?: import('../data/characters').NpcId[];
   /** 夜の抜け出しの途中（core/sneak.ts。その晩だけ） */

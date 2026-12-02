@@ -88,6 +88,9 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   'v11/m01/puzzle_frame': { path: 'ui/v11/m01/puzzle_frame', slice: S(96) },
   'v11/m01/tile_surface': { path: 'ui/v11/m01/tile_surface' },
   'v11/m01/completion_glow': { path: 'ui/v11/m01/completion_glow' },
+  // アセンブルパズルの駒・盤のマス・入れ物（UI order10、2026-12-02、docs/assets/ui_order10_11/）。入れ物は 9-slice（角 32px）
+  ...Object.fromEntries(['block_gold', 'block_sky', 'block_coral', 'block_green', 'block_violet', 'block_orange', 'block_teal', 'block_rose', 'cell', 'cell_hole', 'cell_hint', 'cell_ng', 'place_flash'].map((n) => [`v11/asm/${n}`, { path: `ui/v11/asm/${n}` }])),
+  ...Object.fromEntries(['tray_slot', 'tray_slot_selected', 'tray_slot_used'].map((n) => [`v11/asm/${n}`, { path: `ui/v11/asm/${n}`, slice: S(32) }])),
   'v11/m02/flash_frame': { path: 'ui/v11/m02/flash_frame', slice: S(60) },
   'v11/m03/pair_plate': { path: 'ui/v11/m03/pair_plate' },
   'v11/m04/rail_resource': { path: 'ui/v11/m04/rail_resource' },

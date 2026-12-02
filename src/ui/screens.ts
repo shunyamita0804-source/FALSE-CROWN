@@ -201,7 +201,17 @@ function speakerName(s: GameState | null, sp: string): string {
  * - 声の途中でタップすると、声を止めて次へ進む。
  * - タップしなければ、声が終わって少し置いてから自動で次へ進む（鳴らせない時は字幕を読む長さだけ待つ）。
  */
-export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string } = {}): Promise<void> {
+/**
+ * 一枚絵（イベント CG）を、会話の窓や選択肢の後ろに出し続ける（2026-12-02 個室の夜の一枚絵）。
+ * 返す関数を呼ぶと消える。会話の窓は playStory の opts.cg で、立ち絵を出さずに重ねる。
+ */
+export function showCg(url: string): () => void {
+  const el = h('div', { class: 'overlay solid story-bg cg-back', style: `background-image:url("${url}")` });
+  const layer = openLayer(el, { modal: false, name: 'cg' });
+  return () => closeLayer(layer);
+}
+
+export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
   return new Promise((resolve) => {
     let layer: Layer;
@@ -248,7 +258,7 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       hush();
       const l = lines[i];
       const who = speakerName(s, l.speaker);
-      const hasPortrait = l.speaker !== 'narrator' && (l.speaker === 'host_observer' || l.speaker === 'hero' || l.speaker in NPC_BY_ID);
+      const hasPortrait = !opts.cg && l.speaker !== 'narrator' && (l.speaker === 'host_observer' || l.speaker === 'hero' || l.speaker in NPC_BY_ID);
       portrait.style.display = hasPortrait ? '' : 'none';
       if (hasPortrait) setBust(portrait, l.speaker, l.expr ?? opts.expr ?? 'normal');
       name.style.display = who ? '' : 'none';
@@ -266,7 +276,7 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
     };
     const box = h('div', { class: 'dlg-box', onclick: () => next(), 'data-focus': '', tabIndex: 0 }, name, text, h('div', { class: 'dlg-next' }, '▼'));
     const bg = opts.bg ? bgUrl(opts.bg) : null;
-    const el = h('div', { class: `overlay ${bg ? 'solid story-bg' : G.fieldVisible ? 'clear' : 'solid'} dlg-screen`, style: bg ? `background-image:url("${bg}")` : '' }, portrait, box, lines.length > 1 ? h('div', { class: 'dlg-skip' }, button(t('common.skip'), done, { small: true, kind: 'ghost' })) : null);
+    const el = h('div', { class: `overlay ${bg ? 'solid story-bg' : G.fieldVisible || opts.cg ? 'clear' : 'solid'}${opts.cg ? ' on-cg' : ''} dlg-screen`, style: bg ? `background-image:url("${bg}")` : '' }, portrait, box, lines.length > 1 ? h('div', { class: 'dlg-skip' }, button(t('common.skip'), done, { small: true, kind: 'ghost' })) : null);
     show();
     layer = openLayer(el, { pausesClock: true, name: 'story', onCancel: () => next(), onKey: (k) => (k === 'a' ? (next(), true) : false) });
   });
@@ -365,7 +375,7 @@ export function hudUpdate(): void {
       e.prompt.dataset.label = label;
       clear(e.prompt);
       // UI 第5便：行動の札の左の丸に、行動のアイコン（話す・ノック・調べる・座る・立つ・出る）。無い物は前の小さなアイコン
-      const fic = ({ npc: 'cmd_chat', door: 'cmd_knock', inspect: 'cmd_inspect', sit: 'cmd_sit', bed: 'cmd_sit', stand: 'cmd_stand', leave: 'cmd_back' } as Record<string, string>)[tg.kind];
+      const fic = ({ npc: 'cmd_chat', door: 'cmd_knock', inspect: 'cmd_inspect', sit: 'cmd_sit', bed: 'cmd_sit', stand: 'cmd_stand', table: 'cmd_chat', leave: 'cmd_back' } as Record<string, string>)[tg.kind];
       const art = fic && document.documentElement.dataset.uiAssets?.includes('v11/field/action_caption') ? fieldArt(fic, 'fld-ic') : null;
       append(e.prompt, [art ?? icon(tg.kind === 'npc' ? 'rumor' : tg.kind === 'door' || tg.kind === 'leave' ? 'unlock' : 'search'), label]);
     }

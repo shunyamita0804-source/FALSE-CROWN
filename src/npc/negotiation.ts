@@ -9,6 +9,7 @@ import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters
 import { activeDeals, addInfo, adjustRel, allied, pledged, fact, learn, log, nameOf, rel, shortName, transfer, uid } from '../core/state';
 import type { Deal, DealKind, GameState, Info, PlanTerm } from '../core/types';
 import type { LineKey } from './lines';
+import { matchRel } from '../core/wing';
 
 export interface Proposal {
   kind: DealKind | 'accuse';
@@ -69,7 +70,7 @@ export function perceivedStrength(state: GameState, of: CharId): number {
 }
 
 function affinity(state: GameState, a: CharId, b: CharId): number {
-  const r = rel(state, a, b);
+  const r = matchRel(state, a, b);
   // 主人公との間は、友好度も材料にする（高いほど約束や相談に応じやすい。性格や危険の判断はそのまま残る）
   return r.like / 40 + (r.trust - 40) / 30 - (r.wary - 30) / 50 - r.hostility / 30 + r.debt / 40 + friendWeight(state, a, b) * 0.8;
 }
@@ -111,7 +112,8 @@ export function evaluate(state: GameState, p: Proposal): Verdict {
   }
   const per = def.personality;
   const prof = PROFILES[def.id];
-  const r = rel(state, me, p.from);
+  // 翌日のメインマッチでは、前の夜の棟の気持ちも入る（core/wing.ts。それ以外の時は記録の値そのもの）
+  const r = matchRel(state, me, p.from);
   const pv = pieceValue(state, me);
   const aff = affinity(state, me, p.from);
   const pay = offered(state, p);

@@ -49,18 +49,28 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
 
     // ===== 2. 会議室へ誘う =====
     let mates = [];
+    const roomNote = () => page.evaluate(() => (window.__fc.G.hall.hooks.notes([]) || []).find((l) => /作戦を立てる：|Planning in/.test(l)) || '');
+    let noteBefore = await roomNote();
     for (const id of [b, c, d]) {
       await page.evaluate((id) => { const A = window.__fc.G.state.actors; const h = A.hero.pos; if (A[id].pos.room === h.room) { A[id].pos.x = h.x + 1; A[id].pos.y = h.y; A[id].path = []; } }, id);
       await talkTo(id);
-      if (!mates.length) { const ok = await openCard(ja ? /^頼む・組む$/ : /^Request \/ Team up$/, ja ? /^会議室で作戦を立てよう$/ : /^Let's plan in a meeting room$/); check(`[${lang}] 「頼む・組む」に「会議室で作戦を立てよう」がある`, ok); }
+      if (!mates.length) {
+        const h1 = await tapIf(ja ? /^頼む・組む$/ : /^Request \/ Team up$/);
+        // 試作の「会議の卓で作戦を立てる（試作）」は外した（2026-12-02 本人：2 つ並んで意味が分からない）
+        const proto = await page.getByRole('button', { name: /試作|会議の卓|\(prototype\)/i }).count();
+        check(`[${lang}] 「頼む・組む」に試作の札が無く、会議室の札は 1 枚だけ`, h1 && proto === 0, String(proto));
+        const ok = await tapIf(ja ? /^会議室で作戦を立てよう$/ : /^Let's plan in a meeting room$/);
+        check(`[${lang}] 「頼む・組む」に「会議室で作戦を立てよう」がある`, ok);
+      }
       else await openCard(ja ? /^頼む・組む$/ : /^Request \/ Team up$/, ja ? /^会議室で作戦を立てよう$/ : /^Let's plan in a meeting room$/);
       await page.waitForTimeout(500);
       await endTalk();
-      const going = await page.evaluate((id) => { const a = window.__fc.G.state.actors[id]; return a.pos.room.startsWith('meeting_') || (a.route && a.route.length > 0) || (a.path && a.path.length > 0); }, id);
-      await page.waitForTimeout(600);
-      const going2 = await page.evaluate((id) => { const a = window.__fc.G.state.actors[id]; return a.pos.room.startsWith('meeting_') || (a.route && a.route.length > 0); }, id);
-      if (going || going2) mates.push(id);
-      if (mates.length >= 2) break;
+      // 乗ったかどうかは、帯の下の案内「会議室で作戦を立てる：（名前）」に名前が増えたかで見る（歩き出しの判定は揺れる）
+      const noteNow = await roomNote();
+      if (noteNow !== noteBefore) mates.push(id);
+      noteBefore = noteNow;
+      // 本人の場面と同じく、ホールで誘うのは 1 人だけ。3 人目は会議室の卓から呼ぶ（4 で確かめる）
+      if (mates.length >= 1) break;
     }
     check(`[${lang}] 誘いに乗った人が、会議室へ歩き出す`, mates.length >= 1, JSON.stringify(mates));
     await page.evaluate(() => { window.__fcSlot.stageLeft = 170000; });
@@ -103,6 +113,42 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const off = await lastOffer();
     check(`[${lang}] 成立した案は約束として残る（不成立なら残らない）`, end === 'done' ? !!off && off.board === true && off.to.every((x) => off.replies[x] === 'yes') : !off || !off.board, JSON.stringify(off && { board: off.board, replies: off.replies }));
     await tapIf(/^(閉じる|Close)$/); await page.waitForTimeout(500);
+
+    // ===== 4. 椅子に座ると、卓の作戦ボードが開く（2026-12-02 本人「椅子に座ると何もできない」） =====
+    const seatId = await page.evaluate(() => { const { G, sim } = window.__fc; const s = G.state; const room = s.actors.hero.pos.room; const taken = new Set(Object.values(s.actors).filter((a) => a.seat?.room === room).map((a) => a.seat.id)); const seat = sim.furnitureOf(room).seats.find((q) => !taken.has(q.id)); if (!seat) return null; G.interact({ kind: 'sit', seat }, true); return seat.id; });
+    await page.waitForTimeout(800);
+    const seated = await page.evaluate(() => !!window.__fc.G.state.actors.hero.seat);
+    check(`[${lang}] 会議室の椅子に座れる`, !!seatId && seated, String(seatId));
+    check(`[${lang}] 座ると、卓の作戦ボードが開く`, await page.locator('.cgb-panel').count() === 1);
+    await shot('5_sit_board');
+    // 卓から人を呼ぶ（3〜4 人で話すため）
+    const callBtn = page.getByRole('button', { name: ja ? /^人を呼ぶ$/ : /^Call someone$/ });
+    const canCall = await callBtn.isVisible().catch(() => false);
+    check(`[${lang}] 卓に「人を呼ぶ」がある（誘ったのが 3 人未満の時）`, canCall || mates.length >= 3, `${canCall} mates=${mates.length}`);
+    if (canCall) {
+      await callBtn.tap(); await page.waitForTimeout(400);
+      const opts = page.locator('.overlay').last().locator('.btn').filter({ hasNotText: /^(キャンセル|Cancel)$/ });
+      await shot('6a_call_list');
+      await opts.first().tap(); await page.waitForTimeout(500);
+      const msg = await page.locator('.cgb .gold.small').innerText().catch(() => '');
+      check(`[${lang}] 呼ぶと、来る／断られたが卓に出る`, /来てくれる|断られた|agreed|declined/i.test(msg), msg);
+      await shot('6_call');
+      var callOk = /来てくれる|agreed/.test(msg);
+    }
+    await tapIf(ja ? /^閉じる（部屋に残る）$/ : /^Close.*stay.*$/i); await page.waitForTimeout(500);
+    const tgt = await page.evaluate(() => window.__fc.G.field?.target?.kind ?? null);
+    check(`[${lang}] 座ったまま閉じると、行動ボタンが「作戦」（卓で話す）になる`, tgt === 'table', String(tgt));
+    await shot('7_seated_button');
+    await page.evaluate(() => window.__fc.G.interact({ kind: 'table' }, true)); await page.waitForTimeout(700);
+    check(`[${lang}] 「作戦」で卓の作戦ボードがもう一度開く`, await page.locator('.cgb-panel').count() === 1);
+    if (canCall) {
+      // 呼んだ人が来れば、3 人以上で卓に着く
+      let rowsN = 0;
+      for (let i = 0; i < 60; i++) { rowsN = await page.locator('.cgb-item').count(); if (rowsN >= 3) break; await page.waitForTimeout(500); }
+      check(`[${lang}] 呼んで来てくれた人も卓に着き、3 人で話せる`, callOk ? rowsN >= mates.length + 2 : true, `${rowsN} called=${callOk}`);
+      await shot('8_three');
+    }
+    await tapIf(ja ? /^閉じる（部屋に残る）$/ : /^Close.*stay.*$/i); await page.waitForTimeout(500);
     // 帯の「相談メニュー」で開き直せる → 部屋を出る
     const menuBtn = page.locator('.strat-menu-btn');
     check(`[${lang}] 閉じた後、帯のボタンで開き直せる`, await menuBtn.isVisible().catch(() => false));

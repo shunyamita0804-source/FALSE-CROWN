@@ -6,6 +6,7 @@ import { isPrivateRoom, plateOf, refreshHomes } from '../world/rooms';
 import { cellPlates, gateOpen, isCellRoom } from '../world/cells';
 import Phaser from 'phaser';
 import { G } from '../app/game';
+import { isMeetingRoom } from '../world/meeting';
 import { assetFile, CHAR_FOOT, CHAR_H, CHAR_SCALE, CHAR_W, charFolder, TILE } from '../assets/registry';
 import { drawCharSheet, drawLightmap, drawProp, drawRoom, drawShadow } from '../assets/placeholders';
 import { hashString } from '../core/rng';
@@ -88,7 +89,7 @@ interface ActorView {
   diagDir?: Dir;
 }
 
-export type Target = { kind: 'npc'; id: CharId } | { kind: 'inspect'; ins: InspectDef } | { kind: 'door'; door: DoorDef } | { kind: 'sit'; seat: Seat } | { kind: 'stand' } | { kind: 'bed' } | { kind: 'leave' } | null;
+export type Target = { kind: 'npc'; id: CharId } | { kind: 'inspect'; ins: InspectDef } | { kind: 'door'; door: DoorDef } | { kind: 'sit'; seat: Seat } | { kind: 'stand' } | { kind: 'table' } | { kind: 'bed' } | { kind: 'leave' } | null;
 
 /**
  * フィールド描画レイヤー。UI（DOM）とは別レイヤーで、端末の実解像度で描く。
@@ -1587,6 +1588,9 @@ export class FieldScene extends Phaser.Scene {
     if (hero.step) return null;
     const f = facingTile(hero);
     const room = ROOMS[hero.pos.room];
+    // 会議室の卓に座っている時（作戦時間・競技の会場の時間）：行動ボタンは「卓で話す」＝相談・作戦ボードを開く。
+    // 前は座ると「立つ」しか出ず、何もできなかった（2026-12-02 本人）。立つのは歩き出せばよい
+    if (hero.seat && isMeetingRoom(room.id) && (G.strategy || G.hall?.hooks.room)) return { kind: 'table' };
     // 座っている人は、帳簿上のマス（席の脇の立つ位置）ではなく、絵の腰の位置のマスで話しかける。
     // 立つ位置で判定すると、見た目では離れた所で「話す」が出て、すぐ前に立っても出なかった（2026-11-30 本人の実機の画像、リビングの食卓）
     const seatOf = (a: Actor) => (a.seat && !a.step && a.seat.room === room.id ? furnitureOf(room.id)?.seats.find((q) => q.id === a.seat!.id) : undefined);
