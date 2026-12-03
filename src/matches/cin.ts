@@ -64,7 +64,7 @@ export interface CinTeam {
   /** 問題ごとのチームの獲得点 */
   gained: number[];
 }
-export type CinLogKind = 'propose' | 'support' | 'object' | 'report' | 'buy' | 'vote' | 'pass';
+export type CinLogKind = 'propose' | 'support' | 'object' | 'report' | 'buy' | 'ask' | 'vote' | 'pass';
 export interface CinLog { q: number; stage: number; team: TeamId; who: CharId; kind: CinLogKind; cid?: number; text?: string; conf?: number; reason?: string }
 export interface CinReport { q: number; stage: number; who: CharId; team: TeamId; text: string; truth: boolean | null }
 export interface CinTip { q: number; stage: number; from: CharId; to: CharId; text: string }
@@ -107,6 +107,8 @@ export interface CinState {
   splits: { q: number; team: TeamId; stage: number; how: 'agreed' | 'fallback'; alloc: Record<string, number>; by: CharId | null }[];
   /** 密約の結果（問題ごと）：from が先に解いた時、to へ受付室で答えを伝えたか（kept：正しく伝えた、lied：違う答え、missed：伝えなかった） */
   dealOut?: CinDealOut[];
+  /** ヒントの買い物の頼み（その段階だけ） */
+  asks?: { q: number; stage: number; from: CharId; to: CharId }[];
   /** 試合の後の関係への反映を済ませた（core/cin_social.ts） */
   socialDone?: boolean;
   live?: boolean;
@@ -124,6 +126,8 @@ export type CinMove =
   | { t: 'support'; cid: number; conf: number }
   | { t: 'object'; cid: number; reason: string }
   | { t: 'buy' }
+  /** 同じチームの仲間に、受付でヒントを買ってきてもらう（手番を使わない。頼まれた人は自分のピースで買い、報告する。嘘もある。2026-12-03 本人） */
+  | { t: 'askbuy'; to: CharId }
   | { t: 'visit' }
   | { t: 'report'; text: string }
   | { t: 'xtell'; to: CharId; text: string }
@@ -362,6 +366,10 @@ export interface CinView {
   /** 自分が買った、次の段階のヒント（本人だけ） */
   bought: string | null;
   canBuy: boolean;
+  /** この段階でヒントを買ってきてと頼んできた人（自分あて） */
+  askedBy: CharId | null;
+  /** この段階で自分が頼んだ相手 */
+  askedTo: CharId | null;
   myTeam: TeamId | null;
   drawn: boolean;
   mates: CharId[];
@@ -432,6 +440,8 @@ function viewOf(s: CinState, p: CharId | 'spectator'): CinView {
     hints: !inQ ? [] : qq.stages.slice(0, over ? STAGES : s.stage).map((x) => x.hint),
     bought: me && inQ && !over ? boughtHint(s, me) : null,
     canBuy: !!me && buyBlock(s, me) === null,
+    askedBy: me ? (s.asks ?? []).find((x) => x.q === s.qi && x.stage === s.stage && x.to === me)?.from ?? null : null,
+    askedTo: me ? (s.asks ?? []).find((x) => x.q === s.qi && x.stage === s.stage && x.from === me)?.to ?? null : null,
     myTeam: tm?.id ?? null,
     drawn: !!(me && s.team[me]),
     mates: tm ? tm.members.filter((m) => m !== me) : [],
@@ -564,11 +574,13 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
   const sk = matchSkill(CIN_ID, ctx.stats);
   const sharp = N.sharpBase + sk * N.sharpSkill;
   // ヒントを買う（1 巡目、ピースがあれば。欲張りな人は控える）
+  // 仲間に頼まれた（引き受けた）人は、受付で買ってくる
+  if (v.askedBy && v.canBuy && ctx.pieces >= A.hintCost) return { t: 'buy' };
   if (v.round === 1 && v.canBuy && ctx.pieces >= A.hintCost && ctx.rng.chance(N.buyChance * (1.2 - ctx.personality.greed / 150))) return { t: 'buy' };
   const b = cpuBelief(v, ctx);
   const bad = sabotaging(v, ctx);
   // 報告：買った人はチームに伝える（嘘をつく人は、自分の候補でない物に合う同じ分類の言葉を選ぶ）
-  if (v.bought && v.reportChoices.length && !v.reports.some((r) => r.who === me && r.stage === v.stage) && ctx.rng.chance(N.reportChance)) {
+  if (v.bought && v.reportChoices.length && !v.reports.some((r) => r.who === me && r.stage === v.stage) && (!!v.askedBy || ctx.rng.chance(N.reportChance))) {
     // 抜け駆け：欲が強い人は、仲間には違うヒントを伝え、自分が正しい答えの提案者になろうとする（時間切れの分配で提案者は多めにもらえる）
     const selfish = ctx.personality.greed > 60 && ctx.personality.morality < 55 && ctx.rng.chance(N.lieChance);
     const lie = bad || selfish || (ctx.personality.morality < 35 && ctx.rng.chance(N.lieChance * 0.4));
@@ -801,6 +813,11 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
           if (m.t !== 'vote' || tm.status !== 'solving' || tm.votes[p] !== undefined) return false;
           return m.cid === null || tm.cands.some((c) => c.id === m.cid);
         }
+        if (m.t === 'askbuy') return tm.status === 'solving' && m.to !== p && tm.members.includes(m.to) && buyBlock(s, m.to) === null && !(s.asks ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.from === p);
+        // 仲間に頼まれた人は、手番の外でも受付で買って報告できる（頼まれてすぐ行く）
+        const asked = (s.asks ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.to === p);
+        if (asked && tm.status === 'solving' && m.t === 'buy') return buyBlock(s, p) === null;
+        if (asked && tm.status === 'solving' && m.t === 'report') return !reportedNow(s, p) && s.stage < STAGES && typeof m.text === 'string' && !!m.text.trim() && m.text.length <= 30;
         if (!talkers(s).includes(p) || (s.acts[p] ?? 0) >= s.round) return false;
         if (m.t === 'pass') return true;
         if (m.t === 'visit') return O.crossTalk === 'desk' && !visitedNow(s, p);
@@ -886,8 +903,13 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'object', cid: m.cid, reason: m.reason });
       } else if (m.t === 'buy') {
         s.buys.push({ who: p, q: s.qi, stage: s.stage });
+        s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'buy' });
         if (!visitedNow(s, p)) s.visits.push({ q: s.qi, stage: s.stage, who: p });
         // 買うのは手番を使わない（受付へ行って戻る。続けて話せる）
+        return;
+      } else if (m.t === 'askbuy') {
+        (s.asks ??= []).push({ q: s.qi, stage: s.stage, from: p, to: m.to });
+        s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'ask', text: m.to });
         return;
       } else if (m.t === 'visit') {
         s.visits.push({ q: s.qi, stage: s.stage, who: p });
@@ -899,6 +921,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       } else if (m.t === 'xtell') {
         s.tips.push({ q: s.qi, stage: s.stage, from: p, to: m.to, text: m.text.trim() });
       }
+      if (m.t === 'pass' && tm.status === 'solving') s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'pass' });
       bumpTalk(s, p);
       return;
     }

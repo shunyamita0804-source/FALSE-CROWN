@@ -14,7 +14,7 @@ const { chromium, devices } = require('playwright');
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: '新クラウン・インサイト（受付のくじから）' }).tap();
-  let last = ''; const seen = new Set(); let drawnSeen = 0; let hallShots = 0; let blockedChecked = false; let blockedOk = false; let npcInRoom = 0; let roomScreen = false; let wallSeen = false; let backChecked = false; let backOk = false; let roomBack = false; let noAutoOpen = false; let sitOpened = false;
+  let last = ''; const seen = new Set(); let drawnSeen = 0; let hallShots = 0; let blockedChecked = false; let blockedOk = false; let npcInRoom = 0; let roomScreen = false; let wallSeen = false; let backChecked = false; let backOk = false; let roomBack = false; let noAutoOpen = false; let sitOpened = false; let rankChecked = false; let rankOk = false;
   for (let i = 0; i < 300; i++) {
     await page.waitForTimeout(400);
     const s = await slot();
@@ -68,6 +68,10 @@ const { chromium, devices } = require('playwright');
         if (!(await page.locator('.cin-chat').isVisible().catch(() => false))) { await tapIf(/^(相談する|スクリーン)/); await page.waitForTimeout(300); }
         if (await page.locator('.cin-chat').isVisible().catch(() => false)) { roomScreen = true; roomBack = roomBack || await page.getByRole('button', { name: /^会議室へ戻る$/ }).isVisible().catch(() => false); }
         await shot(`cin_q${s.qi}_s${s.stage}_${s.sub}_room`);
+        if (!rankChecked && roomScreen) {
+          rankChecked = true;
+          if (await tapIf(/^全体の順位$/)) { await page.waitForTimeout(400); rankOk = await page.locator('.cin-srow.mine').count() >= 2; await shot('cin_ranking'); await tapIf(/^閉じる$/); }
+        }
         await page.evaluate(() => window.__fcAuto && window.__fcAuto());
       } else if (s.phase === 'verdict') {
         await page.waitForTimeout(600);
@@ -98,6 +102,7 @@ const { chromium, devices } = require('playwright');
   check('判定が会議室の大画面に出る', wallSeen);
   check('部屋に入っただけでは相談の画面が開かない', noAutoOpen);
   check('席に座ると相談の画面が開く', sitOpened);
+  check('全体の順位で同じチームが光る', rankOk);
   check('準備のスクリーンから会場へ戻れる', backChecked && backOk);
   check('相談の画面に「会議室へ戻る」がある', roomBack);
   check('エラーなし', errs.length === 0, errs.slice(0, 3).join(' | '));
