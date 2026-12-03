@@ -358,7 +358,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
           stageTime = st.time ?? 0;
           // 制限時間のある解答（1 分以上）が始まる時だけ、開始の帯を短く出す（手番ごとの短い時間では出さない）
           // アセンブルパズルは盤面が出た瞬間から計るので、盤面を隠す帯は出さない（ラウンドは説明の画面で出している）
-          if (!first && stageTime >= 60_000 && slot.id !== 'asm' && engine.pending(slot.state).includes('hero')) fxPop('round_start', stageText(st.label), 1400);
+          if (!first && stageTime >= 60_000 && slot.id !== 'asm' && !(slot.id === 'cin' && (slot.state as { live?: boolean }).live) && engine.pending(slot.state).includes('hero')) fxPop('round_start', stageText(st.label), 1400);
           if (!(first && slot.stageLeft > 0 && slot.stageLeft <= stageTime)) slot.stageLeft = stageTime;
           ui.local = {};
           ui.timeoutMove = undefined;
@@ -419,6 +419,8 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       // 開発版のみ：CPU と同じ考え方で選んだ主人公の手を返す（出さない）。画面の自動確認が、その手を指の操作で入力するために使う
       w.__fcHint = () => (closed || engine.done(slot.state) || !engine.pending(slot.state).includes('hero') ? null : engine.ai(engine.view(slot.state, 'hero'), buildCtx(s, 'hero', slot.id, rngOf(s))));
       w.__fcSlot = slot;
+      // 開発版のみ：状態を直接いじった確認のあとで画面を描き直す
+      (window as unknown as { __fcRender?: () => void }).__fcRender = () => render();
       // 開発版のみ：画面の自動確認から主人公の手を出す（会場の時間の受付など、指で歩かせにくい所の確認用）
       (window as unknown as { __fcSubmit?: (m: unknown) => void }).__fcSubmit = (m) => ui.submit(m);
       // 開発版のみ：主人公の手を CPU と同じ考え方で 1 手進める（長い競技の自動確認用）

@@ -1093,6 +1093,13 @@ export class FieldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     // 上の帯（時刻・場所）の下に部屋全体を収める部屋（トイレの内部：奥の壁の上の空き・使用中の表示が帯に隠れないように）。
     // 帯の高さの分だけ少し引いて写す（人物と部屋の大きさの比は変わらない）
+    if (room.closeUp && vw > W) {
+      const kc = vw / W;
+      if (cam.zoom !== this.view.zoom * kc) cam.setZoom(this.view.zoom * kc);
+      const top = this.hudBandRatio() * (vh / kc);
+      cam.setBounds(0, -top, W, Math.max(H + top, vh / kc));
+      return;
+    }
     const band = room.belowHud ? this.hudBandRatio() : 0;
     const k = band > 0 && band < 0.4 ? 1 - band : 1;
     if (cam.zoom !== this.view.zoom * k) cam.setZoom(this.view.zoom * k);

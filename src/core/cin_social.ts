@@ -19,7 +19,7 @@ import { addFriend, FRIEND } from './friendship';
 import { lifeOf } from './life';
 import { promiseRescue } from './rescue';
 import { adjustRel, shortName, uid } from './state';
-import type { Deal, GameState } from './types';
+import type { Deal, GameState, Relation } from './types';
 
 /** 支払いの約束（貸し借りの仕組みを使う。表示の文だけ変える） */
 export const CIN_PAY_NOTE = 'cin:pay';
@@ -34,23 +34,27 @@ export const CIN_SOCIAL = {
   /** 自分の取り分を多くした分配案が通った（均等の 1.5 倍以上）／少なめにした */
   greedy: { like: -2, trust: -1 },
   fair: { like: 2 },
+  /** 別チームの人から 1 文字もらった（もらった側から教えた側へ） */
+  gift: { like: 4, trust: 3, debt: 8 },
   /** 話題にするのは、その日と翌日まで */
   window: 1,
 };
 
-type RemarkKind =
+export type RemarkKind =
   | 'theyLied' | 'heroLied' | 'heroMissed' | 'theyMissed' | 'heroKept' | 'theyKept'
-  | 'mateFalse' | 'mateGreedy' | 'mateFair' | 'mateStar' | 'mateWin' | 'mateLose' | 'mateMid' | 'rivalWin';
+  | 'mateFalse' | 'mateGreedy' | 'mateFair' | 'mateStar' | 'mateWin' | 'mateLose' | 'mateMid' | 'rivalWin' | 'theyGifted' | 'heroGifted';
 const PRIO: Record<RemarkKind, number> = {
   theyLied: 10, heroLied: 9, heroMissed: 8, theyMissed: 7, mateFalse: 7, mateGreedy: 6, heroKept: 6, theyKept: 5,
-  mateStar: 5, mateFair: 4, mateWin: 3, mateLose: 3, mateMid: 1, rivalWin: 2,
+  mateStar: 5, mateFair: 4, mateWin: 3, mateLose: 3, mateMid: 1, rivalWin: 2, theyGifted: 8, heroGifted: 8,
 };
+/** 試合の後、自分から主人公の所へ来て話す出来事（小さなイベント。2026-12-03 本人「密約は成功しても失敗しても小さいイベントに」） */
+const STRONG_CIN: RemarkKind[] = ['theyLied', 'heroLied', 'theyKept', 'heroKept', 'theyGifted', 'heroGifted', 'heroMissed', 'theyMissed'];
 const MOOD: Record<RemarkKind, string> = {
   theyLied: 'think', heroLied: 'wary', heroMissed: 'wary', theyMissed: 'think', heroKept: 'smile', theyKept: 'smile',
-  mateFalse: 'wary', mateGreedy: 'wary', mateFair: 'smile', mateStar: 'smile', mateWin: 'smile', mateLose: 'think', mateMid: 'normal', rivalWin: 'smile',
+  mateFalse: 'wary', mateGreedy: 'wary', mateFair: 'smile', mateStar: 'smile', mateWin: 'smile', mateLose: 'think', mateMid: 'normal', rivalWin: 'smile', theyGifted: 'smile', heroGifted: 'smile',
 };
 
-type ChatKind = 'thanks' | 'falseRep' | 'greedy' | 'win' | 'lose' | 'dealLied';
+type ChatKind = 'thanks' | 'falseRep' | 'greedy' | 'win' | 'lose' | 'dealLied' | 'gift';
 /** 元チームなどの 2 人の短いやり取り（a が先に話す） */
 export interface CinChat { day: number; a: NpcId; b: NpcId; kind: ChatKind; about: CharId; said?: boolean }
 
@@ -110,6 +114,16 @@ export function applyCinSocial(game: GameState, s: CinState): void {
       if (to === 'hero') remark(from, 'theyKept');
       else if (from === 'hero') remark(to, 'heroKept');
     }
+  }
+
+  // ---- 1 文字のおすそ分け（別チームの人を助けた。借りとして残る） ----
+  for (const g of s.gifts ?? []) {
+    if (!alive(g.from) || !alive(g.to)) continue;
+    adjustRel(game, g.to, g.from, CIN_SOCIAL.gift);
+    addFriend(game, g.to, g.from, FRIEND.gain.kept, `cin:gift:${game.day}:${g.from}:${g.to}`);
+    if (g.to === 'hero') remark(g.from, 'theyGifted');
+    else if (g.from === 'hero') remark(g.to, 'heroGifted');
+    else chat(g.to, g.from, 'gift', g.from);
   }
 
   // ---- 見返りの支払い（相手が正しく伝えた時だけ） ----
@@ -203,13 +217,36 @@ export function applyCinSocial(game: GameState, s: CinState): void {
 }
 
 /** 主人公と話した時の、インサイトの話題（一度だけ。その日と翌日まで）。出したら済みにする */
-export function takeCinRemark(game: GameState, npc: NpcId): { text: string; mood: string } | null {
+export function takeCinRemark(game: GameState, npc: NpcId): { text: string; mood: string; kind: RemarkKind; replies: CinReply[] } | null {
   const v = game.flags[`cinRemark:${npc}`];
   if (typeof v !== 'string' || game.flags[`cinRemarkDone:${npc}`]) return null;
   const [day, k] = v.split('|');
   if (Number(day) < game.day - CIN_SOCIAL.window) return null;
   game.flags[`cinRemarkDone:${npc}`] = true;
-  return { text: tn(`cin.rm.${k}`, npc, { name: shortName(game, 'hero') }), mood: MOOD[k as RemarkKind] ?? 'normal' };
+  const kind = k as RemarkKind;
+  return { text: tn(`cin.rm.${k}`, npc, { name: shortName(game, 'hero') }), mood: MOOD[kind] ?? 'normal', kind, replies: REPLIES[kind] ?? [] };
+}
+
+/**
+ * 密約・1 文字の話題には、主人公が 2 つの返事から選ぶ（小さな出来事。2026-12-03 本人「密約は成功しても失敗しても小さいイベントに」）。
+ * 返事で相手（NPC）から主人公への気持ちが少し動く。どちらも正解・不正解ではない
+ */
+export interface CinReply { id: string; d: Partial<Pick<Relation, 'like' | 'trust' | 'wary' | 'hostility' | 'debt'>>; mood: string }
+const REPLIES: Partial<Record<RemarkKind, CinReply[]>> = {
+  theyLied: [{ id: 'blame', d: { wary: 5, like: -2 }, mood: 'wary' }, { id: 'forgive', d: { like: 3, debt: 6, hostility: -3 }, mood: 'think' }],
+  heroLied: [{ id: 'sorry', d: { hostility: -4, trust: 2 }, mood: 'think' }, { id: 'game', d: { wary: 3, hostility: 2 }, mood: 'wary' }],
+  heroMissed: [{ id: 'sorry', d: { hostility: -3, trust: 1 }, mood: 'normal' }, { id: 'late', d: { trust: -1 }, mood: 'wary' }],
+  theyMissed: [{ id: 'fine', d: { like: 3, debt: 4 }, mood: 'smile' }, { id: 'next', d: { debt: 6 }, mood: 'normal' }],
+  theyKept: [{ id: 'thanks', d: { like: 3 }, mood: 'smile' }, { id: 'again', d: { trust: 2 }, mood: 'smile' }],
+  heroKept: [{ id: 'promise', d: { trust: 2 }, mood: 'smile' }, { id: 'yourTurn', d: { debt: 4 }, mood: 'normal' }],
+  theyGifted: [{ id: 'thanks', d: { like: 2, trust: 1 }, mood: 'smile' }, { id: 'cold', d: { like: -3 }, mood: 'wary' }],
+  heroGifted: [{ id: 'mutual', d: { like: 3 }, mood: 'smile' }, { id: 'owe', d: { debt: 5 }, mood: 'normal' }],
+};
+
+/** 主人公の返事を反映して、NPC の返しの台詞を返す */
+export function answerCinRemark(game: GameState, npc: NpcId, kind: RemarkKind, r: CinReply): string {
+  adjustRel(game, npc, 'hero', r.d);
+  return tn(`cin.rp.${kind}.${r.id}.re`, npc, { name: shortName(game, 'hero') });
 }
 
 /**
@@ -230,4 +267,12 @@ export function dueCinChat(game: GameState, near: (npc: NpcId) => boolean): { a:
     return { a: c.a, b: c.b, lineA: tn(`cin.ch.${c.kind}.a`, c.a, { name, other }), lineB: tn(`cin.ch.${c.kind}.b`, c.b, { name: shortName(game, c.a), other }) };
   }
   return null;
+}
+
+/** 試合の後、その人が自分から主人公の所へ来て話したい出来事があるか（密約の結果・1 文字のおすそ分け） */
+export function cinWantsApproach(game: GameState, npc: NpcId): boolean {
+  const v = game.flags[`cinRemark:${npc}`];
+  if (typeof v !== 'string' || game.flags[`cinRemarkDone:${npc}`]) return false;
+  const [day, k] = v.split('|');
+  return Number(day) >= game.day - CIN_SOCIAL.window && STRONG_CIN.includes(k as RemarkKind);
 }

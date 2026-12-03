@@ -4,7 +4,7 @@
  * ここは提案を組み立て、結果に対応する台詞を表示するだけ。会話中も大会の時計は進む。
  */
 import { hallWaiting } from '../core/hallwait';
-import { takeCinRemark } from '../core/cin_social';
+import { answerCinRemark, takeCinRemark } from '../core/cin_social';
 import { HEAD_ICON, TALK_HEADS } from './talkcard';
 import { noteNegotiation } from '../core/selfrecord';
 import { addFriend, canTrueAlly, daily, formTrueAlliance, FRIEND, friendOf, isTrueAlly, respectOf, shareCount } from '../core/friendship';
@@ -1111,6 +1111,15 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     if (opts.event?.proposal) void incoming(opts.event.proposal).then(() => !closed && buildMenu());
     else if (hall && opts.hallOpening && hall.hooks.opening) { buildMenu(); void hall.hooks.opening(npc, hallApi).then(() => !closed && buildMenu()); }
     else buildMenu();
+    // 密約・1 文字の話題は、返事を選ぶ小さな出来事（core/cin_social.ts の answerCinRemark）
+    if (cr && cr.replies.length) {
+      const body = cr.text;
+      void choose(t('cin.rpTitle'), body, [...cr.replies.map((r) => ({ label: t(`cin.rp.${cr.kind}.${r.id}`), value: r }))], { cancel: cr.replies[0], pauses: false }).then((r) => {
+        if (closed || !r) return;
+        raw(answerCinRemark(s, npc, cr.kind, r), r.mood);
+        refreshInfo();
+      });
+    }
     if (approached) {
       // 声の台詞と字幕をそろえる（日本語で声がある時は、声の文。無ければ台詞の表から）
       const clip = voiceClip(npc, 'callout');

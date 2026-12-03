@@ -7,6 +7,7 @@ import { hashString } from '../core/rng';
 import { SAVE_VERSION, adoptCast } from '../core/state';
 import { NPC_IDS, setCast } from '../data/characters';
 import type { GameState } from '../core/types';
+import { CONFIG, type Difficulty } from '../data/config';
 import { relocateStranded } from '../world/sim';
 import { sweepSeats } from '../world/seats';
 import { backGames } from '../story/backgames';
@@ -92,6 +93,8 @@ function migrate(state: GameState, from: number): GameState {
   if (state.actors?.hero) adoptCast(state);
   // 将来の形式変更はここで吸収する
   state.lineHist ??= {};
+  // 難易度は 3 段（2026-12-03 本人）。以前の「達人」は「むずかしい」に
+  if (!(state.difficulty in CONFIG.difficulty)) state.difficulty = 'hard';
   state.relEvents ??= [];
   // 以前の房の部屋（cell_p01〜）にいた人は、共同牢の中の自分の房へ移す。席の表も点検する
   if (state.actors?.hero) {
@@ -174,7 +177,7 @@ export interface Meta {
   openingSeen?: boolean;
   /** 前の周回までに出たクラウン・クエストの問題の印（matches/quest_gen の questSig。新しい 10 件。次の周回で同じ問題を避ける） */
   questPast?: string[];
-  settings: { bgm: number; se: number; voice: number; textScale: number; timeScale: number; difficulty: 'easy' | 'normal' | 'hard' | 'expert'; lang?: 'ja' | 'en' };
+  settings: { bgm: number; se: number; voice: number; textScale: number; timeScale: number; difficulty: Difficulty; lang?: 'ja' | 'en' };
 }
 
 const defaultMeta = (): Meta => ({
@@ -191,7 +194,9 @@ export function loadMeta(): Meta {
     if (!raw) return defaultMeta();
     const m = JSON.parse(raw) as Meta;
     const d = defaultMeta();
-    return { ...d, ...m, settings: { ...d.settings, ...m.settings } };
+    const settings = { ...d.settings, ...m.settings };
+    if (!(settings.difficulty in CONFIG.difficulty)) settings.difficulty = 'hard';
+    return { ...d, ...m, settings };
   } catch {
     return defaultMeta();
   }
