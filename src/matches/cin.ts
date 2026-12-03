@@ -475,7 +475,8 @@ function cpuBelief(v: CinView, ctx: AiCtx): Map<string, number> {
   // 思いつけた候補だけを比べる（人ごと・段階ごとに決まる。能力が高いほど多く思いつく）。チームで出た候補は誰でも比べられる
   const sk = matchSkill(CIN_ID, ctx.stats);
   const rg = Rng.derive(hashKey(`${ctx.self}:${v.qid}:${v.qIndex}`), `cin:recall:${v.stage}`);
-  const r = (N.recall[Math.min(STAGES, v.stage) - 1] ?? 0.7) + sk * N.recallSkill;
+  // 思いつく力は観察（伏せ字の形）と論理（ヒントのつながり）から
+  const r = (N.recall[Math.min(STAGES, v.stage) - 1] ?? 0.7) + sk * N.recallSkill + (ctx.stats.observation - 6) * 0.004 + (ctx.stats.logic - 6) * 0.002;
   for (const k of [...b.keys()]) if (!rg.chance(r) && !v.cands.some((c) => norm(c.text) === norm(k)) && k !== v.bought) b.delete(k);
   // 他チームから届いた答え（約束の相手からは信じやすい）
   for (const tp of v.tipsIn.filter((x) => x.stage <= v.stage)) {
