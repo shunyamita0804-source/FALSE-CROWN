@@ -79,6 +79,12 @@ export function drainDoorPasses(): DoorPass[] {
   return passes.splice(0);
 }
 
+/** 人を動かさずに、扉の開く演出だけを出す（オープニングの到着で、主人公が扉の前に着いた所で暗転する時） */
+export function showDoorPass(room: string, door: string, who: CharId): void {
+  if (passes.length > 64) passes.splice(0, 32);
+  passes.push({ room, door, who, arrive: false });
+}
+
 /** 扉を通って隣の部屋へ移動する */
 export function enterDoor(state: GameState, a: Actor, door: DoorDef): boolean {
   if (!canEnter(state, a.id, door.to, door.lock)) return false;
