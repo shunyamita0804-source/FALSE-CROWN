@@ -8,7 +8,7 @@
  */
 import { G, type StoryLine } from '../app/game';
 import { Sound } from '../audio/audio';
-import { assetUrl } from '../assets/registry';
+import { assetUrl, availableAssets } from '../assets/registry';
 import { CONFIG, FINAL_DAY } from '../data/config';
 import { fillNames, inCast } from '../data/characters';
 import { lineText } from '../i18n/data';
@@ -35,10 +35,11 @@ export function fillOpening(ja: string): string {
 }
 
 /** 台詞の声（public/assets/audio/voice/opening/<ID>）。届いていなければ無し */
+const AUDIO = new Set(availableAssets());
 const voiceOf = (id?: string): StoryLine['voice'] => {
   if (!id) return undefined;
-  const url = assetUrl(`audio/voice/opening/${id}`);
-  return url ? { url, gain: OPENING.voiceGain?.[id] ?? 1 } : undefined;
+  const path = `audio/voice/opening/${id}.mp3`;
+  return AUDIO.has(path) ? { url: `${import.meta.env.BASE_URL}assets/${path}`, gain: OPENING.voiceGain?.[id] ?? 1 } : undefined;
 };
 
 export const toLines = (raw: RawLine[]): StoryLine[] => raw.map((l) => ({ speaker: l.s, text: fillOpening(l.t), expr: l.e, voice: voiceOf(l.v) }));

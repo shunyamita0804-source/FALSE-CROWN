@@ -24,7 +24,7 @@ const { chromium, devices } = require('playwright');
       if (await box.count()) {
         const name = (await page.locator('.dlg-name').innerText().catch(() => '')).trim();
         const txt = (await page.locator('.dlg-text').innerText().catch(() => '')).trim();
-        if (!seen.length || seen[seen.length - 1][1] !== txt) seen.push([name, txt]);
+        if (!seen.length || seen[seen.length - 1][1] !== txt) { await page.waitForTimeout(150); seen.push([name, txt, String(await ev(() => window.__fc.Sound.lastVoice || ''))]); }
         if (seen.length === 1) await shot('op_1_hero');
         await box.first().click(); await page.waitForTimeout(260);
       } else await page.waitForTimeout(300);
@@ -41,6 +41,8 @@ const { chromium, devices } = require('playwright');
   check('3 人の場面のあと、玄関ホールを歩ける', await advance(inArrival, 120), seen.length + ' lines');
   const names = [...new Set(seen.map((l) => l[0]))];
   check('3 人と脇役が話す', ['ロザリー', 'ダニー', 'エミリー', 'マネージャー', '後輩芸人', '友達', '監督', '管理人'].every((n) => names.includes(n)), names.join(','));
+  const ops = [...new Set(seen.map((l) => (l[2].match(/opening\/(OP\d+)/) || [])[1]).filter(Boolean))];
+  check('台詞ごとの声が鳴る（場面の 21 本。玄関ホールの 3 本は別）', ops.length === 21, ops.join(','));
   check('名前の差し込みが残っていない', seen.every((l) => !/\{/.test(l[1])), seen.filter((l) => /\{/.test(l[1])).map((l) => l[1]).join(' / '));
   await page.waitForTimeout(800);
   const st = await ev(() => { const s = window.__fc.G.state; return { room: s.actors.hero.pos.room, phase: s.phase, motive: s.flags.heroMotive, npcs: Object.values(s.actors).filter((a) => a.id !== 'hero').map((a) => a.pos.room) }; });
@@ -54,7 +56,7 @@ const { chromium, devices } = require('playwright');
   await ev(() => { const s = window.__fc.G.state; const d = s.actors.npc_07_tachibana; window.__fc.sim.placeIn(s, 'hero', 'entrance_side', { x: d.pos.x - 1, y: d.pos.y }); s.actors.hero.pos.dir = 'right'; window.__fc.G.interact({ kind: 'npc', id: 'npc_07_tachibana' }); });
   await page.waitForTimeout(500);
   const dl = (await page.locator('.dlg-text').innerText().catch(() => '')).trim();
-  check('ダニーの到着の一言', dl.includes('緊張してる'), dl);
+  check('ダニーの到着の一言（声付き）', dl.includes('緊張してる') && /opening\/OP12/.test(String(await ev(() => window.__fc.Sound.lastVoice))), dl);
   await shot('op_4_danny');
   await page.locator('.dlg-box').click(); await page.waitForTimeout(400);
   // 名前の伏せた人に話しかけると、会話の名札も ？？？
