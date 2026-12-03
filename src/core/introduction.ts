@@ -18,7 +18,7 @@ export interface IntroTable {
   bgm: string;
   timing: { gatherTimeoutMs: number; settleMs: number; afterVoiceMs: number; textMsPerChar: number; minTextMs: number; maxTextMs: number; departStaggerMs: number; departShowMs: number };
   /** reveal：登場の演出。はじめは from の絵（サングラスなど）で出て、ms ミリ秒後に通常の絵へ替わる（声はそのあと） */
-  entries: Record<string, { text: string; reveal?: { from: string; ms: number } }>;
+  entries: Record<string, { text: string; reveal?: { from: string; ms: number }; motive?: Record<string, string> }>;
 }
 export const INTRO = table as unknown as IntroTable;
 
@@ -95,7 +95,10 @@ export interface IntroLine {
  */
 export function introLine(s: GameState, id: CharId, voiceOf: (id: string) => { url: string; gain: number; text: string } | null, t: IntroTable = INTRO): IntroLine {
   if (id === 'hero') {
-    const text = dataText('intro', 'hero', t.entries.hero?.text ?? '{name}です。よろしくお願いします。').replace('{name}', s.hero.name);
+    // オープニングで選んだ参加の理由があれば、その自己紹介（data/introductions.json の hero.motive）
+    const m = typeof s.flags.heroMotive === 'string' ? s.flags.heroMotive : '';
+    const mt = m ? t.entries.hero?.motive?.[m] : undefined;
+    const text = (mt ? dataText('intro', `hero.${m}`, mt) : dataText('intro', 'hero', t.entries.hero?.text ?? '{name}です。よろしくお願いします。')).replace('{name}', s.hero.name);
     return { id, name: s.hero.name, kana: '', age: null, job: null, text, voice: null };
   }
   const def = NPC_BY_ID[id as NpcId];

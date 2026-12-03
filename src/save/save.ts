@@ -170,6 +170,8 @@ export interface Meta {
   achievements: string[];
   /** 開会式を最後まで見たことがある（2 周目以降は飛ばせる） */
   ceremonySeen?: boolean;
+  /** オープニング（ui/opening.ts）を一度見た端末か。見た後は、はじめからの時に見るか飛ばすかを選べる */
+  openingSeen?: boolean;
   settings: { bgm: number; se: number; voice: number; textScale: number; timeScale: number; difficulty: 'easy' | 'normal' | 'hard' | 'expert'; lang?: 'ja' | 'en' };
 }
 

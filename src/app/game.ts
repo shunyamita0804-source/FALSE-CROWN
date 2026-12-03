@@ -64,6 +64,7 @@ import { LATE, sneakAllowed } from '../core/lifeLate';
 import { mergeTalk, mergeWanted, runMerge } from './merge';
 import { hallWaiting } from '../core/hallwait';
 import { beginHallWait, openWaitPanel } from './hallwait';
+import { arrivalInteract, runArrival } from './arrival';
 import { sceneTime, troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
@@ -99,7 +100,7 @@ export const ENDINGS = (endingsJson as { endings: { id: string; title: string; l
 
 /** 画面側（ui/）が実装する機能。循環参照を避けるため起動時に登録する */
 export interface Screens {
-  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean }): Promise<void>;
+  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; onSkip?: () => void }): Promise<void>;
   /** 一枚絵を会話の後ろに出す。返す関数で消す（ui/screens.ts の showCg） */
   showCg(url: string): () => void;
   hudShow(v: boolean): void;
@@ -121,6 +122,7 @@ export interface Screens {
   rescueFlow(): Promise<void>;
   /** 開会式と、その後の配布（v11） */
   ceremony(opts: { review?: boolean; skippable?: boolean }): Promise<void>;
+  opening(): Promise<{ motive: string | null; skipped: boolean }>;
   handout(): Promise<void>;
   /** 参加者の自己紹介（DAY 1、開会式の後。全員が揃ってから順番に） */
   introduction(opts?: { stay?: boolean }): Promise<void>;
@@ -228,6 +230,8 @@ export const G = {
   cutscene: null as ((dt: number) => void) | null,
   /** 合流の時間（app/merge.ts）。会場から出られない */
   merge: false,
+  /** オープニングの到着の場面（app/arrival.ts）。玄関ホールを歩いて会場へ */
+  arrival: false,
   /** 競技の作戦時間（ルール説明の後の相談。ui/strategy.ts）。null なら作戦時間ではない */
   strategy: null as import('../ui/strategy').StrategyCtx | null,
   /** 競技中の会場の時間（新しいメインマッチ。ui/hall.ts）。null なら会場の時間ではない */
@@ -291,6 +295,7 @@ export const G = {
   interact(target: Target, quiet = false): void {
     const s = G.state;
     if (!s || !target || !G.fieldActive || anyModal()) return;
+    if (G.arrival) { arrivalInteract(target, quiet); return; }
     // 集合移動中：会場への道の扉だけ通れる。人には短い一言、ほかの物は「今は集合が先だ」
     if (G.gather && target.kind !== 'stand') {
       if (target.kind === 'npc') { void gatherTalk(target.id as NpcId); return; }
@@ -1079,8 +1084,22 @@ async function step(s: GameState): Promise<boolean> {
   setReceptionCounter(!s.flags.rcpNoCounter);
   switch (s.phase) {
     case 'prologue': {
-      // 開会式（v11）：中央ホールに 12 人が集まり、進行役が大会の仕組みを段階的に説明する。時計は式が終わってから動き出す
       showField(false);
+      // オープニング（2026-12-03 本人 OK）：主人公の夜 → 同じ夜の 3 人 → 到着の朝 → 玄関ホールを歩いて会場へ。
+      // 2 回目以降（前に見た端末）は、見るか飛ばすかを選べる。途中で飛ばしたら、玄関ホールの場面も飛ばす
+      if (!s.flags.openingDone) {
+        const watch = !G.meta.openingSeen || await choose(t('opening.again'), '', [{ label: t('opening.watch'), value: true, kind: 'secondary' as const }, { label: t('opening.skip'), value: false }], {});
+        if (watch) {
+          const r = await G.ui.opening();
+          if (r.motive) s.flags.heroMotive = r.motive;
+          if (!r.skipped) await runArrival();
+          showField(false);
+          if (!G.meta.openingSeen) { G.meta.openingSeen = true; saveMeta(G.meta); }
+        }
+        s.flags.openingDone = true;
+        save();
+      }
+      // 開会式（v11）：中央ホールに 12 人が集まり、進行役が大会の仕組みを段階的に説明する。時計は式が終わってから動き出す
       // 開会式の曲（説明の声の間は自動で音量が下がる。式の終わりにフェードアウトする）
       Sound.bgm('opening', 1200);
       await G.ui.ceremony({ skippable: G.meta.ceremonySeen === true });

@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { autoAdvance } from '../src/core/autoplay';
 import { adoptCast, aliveIds, newGame } from '../src/core/state';
-import { ALL_IDS, CAST_SIZE, DEFAULT_CAST, HELD_IDS, NPC_BY_ID, NPC_IDS, POOL_IDS, drawCast, setCast, type NpcId } from '../src/data/characters';
+import { ALL_IDS, ALWAYS_IDS, CAST_SIZE, DEFAULT_CAST, HELD_IDS, NPC_BY_ID, NPC_IDS, POOL_IDS, drawCast, setCast, type NpcId } from '../src/data/characters';
 import { CONFIG } from '../src/data/config';
 import { loadGame, saveGame, setStorage } from '../src/save/save';
 import { homeOf } from '../src/world/rooms';
@@ -18,7 +18,7 @@ const LAST = CONFIG.schedule[CONFIG.schedule.length - 1].day;
 afterEach(() => { setCast(DEFAULT_CAST); });
 
 describe('参加者の抽選', () => {
-  it('マルタ・ノーラは一旦候補の外、ヘレナが候補に入る（2026-12-02）。抽選は主人公＋11 人・シードで決まり、誰もが抜けることがある', () => {
+  it('マルタ・ノーラは一旦候補の外、ヘレナが候補に入る（2026-12-02）。抽選は主人公＋11 人・シードで決まり、オープニングの 3 人以外は誰もが抜けることがある', () => {
     expect(POOL_IDS).not.toContain('npc_13_marta');
     expect(POOL_IDS).not.toContain('npc_14_nora');
     expect(POOL_IDS).not.toContain('npc_02_julius');
@@ -33,8 +33,10 @@ describe('参加者の抽選', () => {
       for (const id of c) expect(POOL_IDS).toContain(id);
       for (const id of POOL_IDS) if (!c.includes(id)) seen.add(id);
     }
-    // 候補の誰もが抜けることがある
-    expect([...seen].sort()).toEqual([...POOL_IDS].sort());
+    // オープニングの 3 人（ALWAYS_IDS、2026-12-03 本人 OK）は毎回出る。ほかの候補の誰もが抜けることがある
+    expect(ALWAYS_IDS.length).toBe(3);
+    for (let seed = 1; seed <= 200; seed++) for (const id of ALWAYS_IDS) expect(drawCast(seed)).toContain(id);
+    expect([...seen].sort()).toEqual(POOL_IDS.filter((id) => !ALWAYS_IDS.includes(id)).sort());
   });
 
   it('一旦外した人がいる古いセーブも、その顔ぶれのまま読める', () => {

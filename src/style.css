@@ -4294,3 +4294,6 @@ html[data-ui-assets~="v11/cin/cn_deal_seal"] .cin-srow.deal::after, html[data-ui
 .cin-wall .cin-vd.head { height: 12px; font-size: 10px; }
 .cin-wall .cin-vrow b { font-size: 13px; height: 24px !important; line-height: 22px !important; }
 .cin-wall-note { flex: 1; font-size: 13px; line-height: 1.35; color: #e8eefc; }
+
+/* オープニングの到着の場面（app/arrival.ts）：大会の前なので、日付・時刻・次の予定・手帳の帯は出さない */
+body.fc-arrival .hud .hud-band { display: none !important; }
