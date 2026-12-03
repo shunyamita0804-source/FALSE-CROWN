@@ -8,7 +8,7 @@
  */
 import { ALL_IDS, type CharId } from '../data/characters';
 import type { Dir, GameState } from '../core/types';
-import { FURNITURE, furnitureId, seatKey, seatsOf, type Facing, type Seat } from './furniture';
+import { FURNITURE, furnitureId, furnitureVersion, seatKey, seatsOf, tableDiffSeats, type Facing, type Seat } from './furniture';
 import { ROOMS, buildCollision } from './maps';
 
 const TILE = 64;
@@ -36,12 +36,14 @@ export interface SeatPick {
 export function seatTile(seat: Seat): Tile {
   const room = roomOfSeat.get(seat);
   if (room === undefined) return rawTile(seat);
-  let m = standCache.get(room);
-  if (!m) standCache.set(room, (m = standTiles(room)));
+  // 家具の置き方が変わると（リビングの食卓の 8 人掛けなど）立つマスも変わるので、版ごとに持つ
+  const ck = `${room}@${furnitureVersion()}`;
+  let m = standCache.get(ck);
+  if (!m) standCache.set(ck, (m = standTiles(room)));
   return m.get(seat.id) ?? rawTile(seat);
 }
 const rawTile = (seat: Seat): Tile => ({ x: Math.floor(seat.a[0] / TILE), y: Math.floor(seat.a[1] / TILE) });
-const roomOfSeat = new Map<Seat, string>(Object.entries(FURNITURE).flatMap(([room, f]) => f.seats.map((s) => [s, room] as [Seat, string])));
+const roomOfSeat = new Map<Seat, string>([...Object.entries(FURNITURE).flatMap(([room, f]) => f.seats.map((s) => [s, room] as [Seat, string])), ...tableDiffSeats()]);
 const standCache = new Map<string, Map<string, Tile>>();
 
 function standTiles(room: string): Map<string, Tile> {

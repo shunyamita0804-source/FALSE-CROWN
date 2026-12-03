@@ -850,7 +850,7 @@ function receptionNotices(): void {
 }
 
 /** 速報を見る：リビングのモニターの前へ行く（速報はスクリーンの中に映っている） */
-const MONITOR_SPOT = { x: 39, y: 8 };
+const MONITOR_SPOT = { x: 35, y: 8 };
 async function goWatch(): Promise<void> {
   const s = G.state!;
   if (s.actors.hero.pos.room !== 'dining') await G.warpHero('dining');

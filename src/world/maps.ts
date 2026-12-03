@@ -493,48 +493,49 @@ const ROOMS_SRC: RoomSrc[] = [
   },
   {
     // リビング（3F 生活棟。部屋 id は dining のまま）。本人納品のリビング完成素材 v2（2026-11-29、docs/living.md）：
-    // 横 4096 × 縦 1152 の一続きの 1 室（64 × 18 マス）。家具・席・当たり判定は data/furniture.json の dining（scripts/import-redesign.py --living）。
+    // 2026-12-03 本人「両側で 8 マス縮める」で、横 3584 × 縦 1152 の一続きの 1 室（56 × 18 マス）。背景・手前の壁・夜の重ね絵と
+    // 家具・席・当たり判定（data/furniture.json の dining）は scripts/shrink-living.py が v2（4096 幅）から作る。
     // 出入口 8：上 = ゲームホール、左 = 生活棟廊下、下 = 談話室・書斎・エントランス（階段で 1F 中央ホール）・遊戯室、右 = トイレ（共通前室）・シャワー（今は浴室の絵）
-    id: 'dining', name: 'リビング', floor: '3F', area: 'living', theme: 'common', w: 64, h: 18, image: 'maps/3f/living',
+    id: 'dining', name: 'リビング', floor: '3F', area: 'living', theme: 'common', w: 56, h: 18, image: 'maps/3f/living',
     night: { shade: 'maps/3f/living_night_shade', glow: 'maps/3f/living_night_glow' },
     // 出入口の接近点は歩ける床の上で、納品の出入口（扉の絵の範囲 exits.poly）の外（2026-11-29 建物全体の点検）：
     // 左の壁の扉は横 2（納品の接近点 x=190）、上の扉は床の縦 6。左の壁の扉の前の列（横 1）は歩かない。
-    // 右の壁のトイレ・シャワーの扉は、扉の開口部の真ん前（横 62。トイレは縦 6〜7、シャワーは縦 11〜12）で出入りする。
-    // 横 61 で出入りすると、扉から 1 マス半離れた「矢印の所」で消えて、出てくる時も扉からずれて見えた（2026-11-30 本人の実機の録画）
+    // 右の壁のトイレ・シャワーの扉は、扉の開口部の真ん前（横 54。トイレは縦 6〜7、シャワーは縦 11〜12）で出入りする。
+    // 戸口から離れた横で出入りすると、扉から 1 マス半離れた「矢印の所」で消えて、出てくる時も扉からずれて見えた（2026-11-30 本人の実機の録画）
     // 下の 4 つは扉ではなく柱の間の開口部（通路が手前へ続く絵）なので、開口部の中（縦 15）に立つ。柱・梁に人が重ならないことは絵で確かめた
-    walk: [[2,6,61,14],[9,15,10,15],[19,15,20,15],[31,15,33,15],[48,15,49,15]],
+    walk: [[2,6,53,14],[9,15,10,15],[19,15,20,15],[27,15,29,15],[40,15,41,15]],
     block: [],
-    // 食卓の手前の椅子の下（縦 13）と、奥の左端の椅子の背の上（12,7）は、足元が椅子の絵の外なのに家具でふさがっていた（2026-11-29 本人の実機の録画）
-    clear: [[12,13,22,13],[12,7,12,7]],
+    // 食卓の手前の椅子の下（縦 13）と、奥の椅子の背の上（縦 7）は、足元が椅子の絵の外なのに家具でふさがる（2026-11-29 本人の実機の録画。食卓を 8 人掛けにして置き直した位置）
+    clear: [[8,13,16,13],[8,7,16,7]],
     // 手前の壁・柱の前景（建物担当の納品 living_v2_front_finish、2026-11-30、docs/living.md）。人物より上、絵は背景の同じ位置と同じ画素。
-    // 納品は 4096×1152 の透過 PNG。上の透明な行（y 0〜942）だけ落として y=943 に置く（見える画素は同じ。テクスチャを小さくするため）
+    // 納品は 4096×1152 の透過 PNG。上の透明な行（y 0〜942）だけ落として y=943 に置く（見える画素は同じ。テクスチャを小さくするため）。縮めた後は 3584 幅
     // 壁の物（額・時計・表示板・スクリーン枠・本棚）と照明 14 灯は建物② living v7（2026-11-30）の部品。背景はそれらを外した絵。
     // 手前の壁の照明は前景（1149.5）より上。配膳台・飲料台・返却台は furniture.json の props（物ありの絵）
     decals: [
-      { image: 'props/living/front_wall_foreground', x: 0, y: 943, w: 4096, h: 209, depth: 1149.5 },
-      {image: 'props/living/screen_frame', x: 2257, y: 62, w: 956, h: 274, depth: 1},
+      { image: 'props/living/front_wall_foreground', x: 0, y: 943, w: 3584, h: 209, depth: 1149.5 },
+      {image: 'props/living/screen_frame', x: 2001, y: 62, w: 956, h: 274, depth: 1},
       {image: 'props/living/painting_west', x: 650, y: 70, w: 263, h: 125, depth: 1},
-      {image: 'props/living/wall_display', x: 1028, y: 62, w: 256, h: 135, depth: 1},
-      {image: 'props/living/clock', x: 1366, y: 74, w: 126, h: 110, depth: 1},
-      {image: 'props/living/painting_east', x: 1590, y: 72, w: 187, h: 126, depth: 1},
-      {image: 'props/living/painting_far_east', x: 3696, y: 95, w: 223, h: 122, depth: 1},
+      // 表示板（wall_display）と中の静物画は、縮めた時にその壁の区画ごと抜いた（scripts/shrink-living.py）
+      {image: 'props/living/clock', x: 1110, y: 74, w: 126, h: 110, depth: 1},
+      {image: 'props/living/painting_east', x: 1334, y: 72, w: 187, h: 126, depth: 1},
+      // 右奥の額（painting_far_east）は、縮めた時にその壁の区画ごと抜いた
       // 西の本棚（bookshelf_west_with_books, 1875,30）は外して、同じくぼみに冷蔵庫を置いた（建物② 1202_1、furniture.json の living_fridge）
-      {image: 'props/living/bookshelf_east_with_books', x: 3240, y: 30, w: 420, h: 340, depth: 1},
+      {image: 'props/living/bookshelf_east_with_books', x: 2984, y: 30, w: 420, h: 340, depth: 1},
       {image: 'props/living/wall_lamp_top_on', x: 88, y: 130, w: 32, h: 82, depth: 1},
       {image: 'props/living/wall_lamp_top_glow', x: 24, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
       {image: 'props/living/wall_lamp_top_on', x: 505, y: 130, w: 32, h: 82, depth: 1},
       {image: 'props/living/wall_lamp_top_glow', x: 441, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
-      {image: 'props/living/wall_lamp_top_on', x: 1863, y: 130, w: 32, h: 82, depth: 1},
-      {image: 'props/living/wall_lamp_top_glow', x: 1799, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
-      {image: 'props/living/wall_lamp_top_on', x: 2204, y: 130, w: 32, h: 82, depth: 1},
-      {image: 'props/living/wall_lamp_top_glow', x: 2140, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
-      {image: 'props/living/wall_lamp_top_on', x: 3236, y: 130, w: 32, h: 82, depth: 1},
-      {image: 'props/living/wall_lamp_top_glow', x: 3172, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
+      {image: 'props/living/wall_lamp_top_on', x: 1607, y: 130, w: 32, h: 82, depth: 1},
+      {image: 'props/living/wall_lamp_top_glow', x: 1543, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
+      {image: 'props/living/wall_lamp_top_on', x: 1948, y: 130, w: 32, h: 82, depth: 1},
+      {image: 'props/living/wall_lamp_top_glow', x: 1884, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
+      {image: 'props/living/wall_lamp_top_on', x: 2980, y: 130, w: 32, h: 82, depth: 1},
+      {image: 'props/living/wall_lamp_top_glow', x: 2916, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
       // 右の壁（トイレ・シャワーの扉の壁）の照明 2 灯：建物② 斜めの壁の直し v1（2026-12-02）。下の灯りは手前の壁の前景にかかるので前景より上
-      {image: 'props/living/wall_lamp_right_on', x: 4036, y: 200, w: 28, h: 70, depth: 1},
-      {image: 'props/living/wall_lamp_right_glow', x: 3960, y: 135, w: 180, h: 200, depth: 1.1, blend: 'add'},
-      {image: 'props/living/wall_lamp_right_on', x: 4036, y: 894, w: 28, h: 70, depth: 1149.6},
-      {image: 'props/living/wall_lamp_right_glow', x: 3960, y: 829, w: 180, h: 200, depth: 1149.7, blend: 'add'},
+      {image: 'props/living/wall_lamp_right_on', x: 3524, y: 200, w: 28, h: 70, depth: 1},
+      {image: 'props/living/wall_lamp_right_glow', x: 3448, y: 135, w: 180, h: 200, depth: 1.1, blend: 'add'},
+      {image: 'props/living/wall_lamp_right_on', x: 3524, y: 894, w: 28, h: 70, depth: 1149.6},
+      {image: 'props/living/wall_lamp_right_glow', x: 3448, y: 829, w: 180, h: 200, depth: 1149.7, blend: 'add'},
       {image: 'props/living/wall_lamp_front_on', x: 506, y: 989, w: 30, h: 68, depth: 1149.6},
       {image: 'props/living/wall_lamp_front_glow', x: 449, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
       {image: 'props/living/wall_lamp_front_on', x: 772, y: 989, w: 30, h: 68, depth: 1149.6},
@@ -543,14 +544,14 @@ const ROOMS_SRC: RoomSrc[] = [
       {image: 'props/living/wall_lamp_front_glow', x: 1054, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
       {image: 'props/living/wall_lamp_front_on', x: 1368, y: 989, w: 30, h: 68, depth: 1149.6},
       {image: 'props/living/wall_lamp_front_glow', x: 1311, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
-      {image: 'props/living/wall_lamp_front_on', x: 1862, y: 989, w: 30, h: 68, depth: 1149.6},
-      {image: 'props/living/wall_lamp_front_glow', x: 1805, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
-      {image: 'props/living/wall_lamp_front_on', x: 2284, y: 989, w: 30, h: 68, depth: 1149.6},
-      {image: 'props/living/wall_lamp_front_glow', x: 2227, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
-      {image: 'props/living/wall_lamp_front_on', x: 3022, y: 989, w: 30, h: 68, depth: 1149.6},
-      {image: 'props/living/wall_lamp_front_glow', x: 2965, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
-      {image: 'props/living/wall_lamp_front_on', x: 3304, y: 989, w: 30, h: 68, depth: 1149.6},
-      {image: 'props/living/wall_lamp_front_glow', x: 3247, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'}
+      {image: 'props/living/wall_lamp_front_on', x: 1606, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 1549, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
+      {image: 'props/living/wall_lamp_front_on', x: 2028, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 1971, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
+      {image: 'props/living/wall_lamp_front_on', x: 2510, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 2453, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
+      {image: 'props/living/wall_lamp_front_on', x: 2792, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 2735, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'}
 
     ],
     doors: [
@@ -559,28 +560,28 @@ const ROOMS_SRC: RoomSrc[] = [
       D('to_talk','down',9,15,2,'talk_room','to_living','open','談話室'),
       D('to_study','down',19,15,2,'study','to_living','open','書斎'),
       // 玄関側（下の中央）。玄関ホール v1（2026-12-01）へ。旧の中央ホールへはつながない（2026-11-29 本人指示）
-      D('stairs','down',31,15,3,'entrance_side','to_living','open','玄関側'),
-      // 名前の札と矢印は、絵の柱の間の開口部（x 3080〜3265）の中央に出す（2026-11-29 本人の指摘）
-      { ...D('to_game','down',48,15,2,'game_room','to_hall','open','遊戯室'), markX: 3172 },
+      D('stairs','down',27,15,3,'entrance_side','to_living','open','玄関側'),
+      // 名前の札と矢印は、絵の柱の間の開口部（x 2568〜2753）の中央に出す（2026-11-29 本人の指摘）
+      { ...D('to_game','down',40,15,2,'game_room','to_hall','open','遊戯室'), markX: 2660 },
       // 出てくる時は最初のマスに立つ：納品の接近点の高さ（トイレ y=490、シャワー y=760）に近いマス
-      // 右の壁が縦にまっすぐになり（建物② 斜めの壁の直し v1、2026-12-02）戸口が x 3994 から始まるので、出入りは戸口の真ん前の横 61
-      { ...D('to_toilet','right',61,6,2,'toilet_vestibule','to_living','door','トイレ'), tiles: [{ x: 61, y: 7 }, { x: 61, y: 6 }] },
-      D('to_bath','right',61,11,2,'shower_vestibule','to_living','door','シャワー室'),
+      // 右の壁が縦にまっすぐになり（建物② 斜めの壁の直し v1、2026-12-02）戸口が x 3482 から始まるので、出入りは戸口の真ん前の横 53
+      { ...D('to_toilet','right',53,6,2,'toilet_vestibule','to_living','door','トイレ'), tiles: [{ x: 53, y: 7 }, { x: 53, y: 6 }] },
+      D('to_bath','right',53,11,2,'shower_vestibule','to_living','door','シャワー室'),
     ],
     inspects: [
       // 観戦のスクリーン（背景の 910×233 の画面）。調べると速報の窓（拡大）を開く
-      {id:'living_monitor',x:42,y:6,text:'',event:'living_monitor',area:[35,1,49,5]},
+      {id:'living_monitor',x:38,y:6,text:'',event:'living_monitor',area:[31,1,45,5]},
       // 配膳台（左）と飲料台の冷蔵庫（中）。返却台（右）は配膳台と同じ食事の入口（2026-11-30 冷蔵庫を足して分けた）
       {id:'dining_buffet',x:13,y:6,text:'配膳台には温かい料理が並ぶ。好きな時間に食べられるようだ。奥は厨房で、台の向こうへは入れない。',event:'dining_meal',area:[9,4,17,5]},
-      {id:'dining_return',x:25,y:6,text:'返却台。食べ終えた食器はここへ戻す。',event:'dining_meal',area:[24,4,27,5]},
+      {id:'dining_return',x:22,y:6,text:'返却台。食べ終えた食器はここへ戻す。',event:'dining_meal',area:[21,4,24,5]},
       // 冷蔵庫（返却台の右、柱の間のくぼみの造り付け。建物② 1202_1 の絵、2026-12-02）。品は無料で 1 日 2 つまで（本人の決定 2026-11-30、core/life.ts）
-      {id:'living_fridge',x:31,y:6,mark:[2019,170],text:'',event:'fridge',area:[30,4,33,5]},
+      {id:'living_fridge',x:27,y:6,mark:[1763,170],text:'',event:'fridge',area:[26,4,29,5]},
       // 生活棟の裏ゲームの錠は、談話室・書斎の完成素材（2026-11-29）で書斎の左の壁の隠し本棚へ移した。ここはふつうの本棚
-      {id:'living_bookcase',x:51,y:6,mark:[3450,140],text:'壁際の本棚。小説や画集が並んでいる。',area:[50,1,57,5]},
-      {id:'living_score',x:55,y:9,text:'読書席の丸机に、短い楽譜が一枚置いてある。',event:'bg_live_b',area:[55,6,56,8],layout:'two_wing'},
+      {id:'living_bookcase',x:47,y:6,mark:[3194,140],text:'壁際の本棚。小説や画集が並んでいる。',area:[46,1,53,5]},
+      {id:'living_score',x:48,y:9,text:'読書席の丸机に、短い楽譜が一枚置いてある。',event:'bg_live_b',area:[48,6,49,8],layout:'two_wing'},
     ],
     // たまり場（扉の前・予約通路・入口の前を避ける。納品の reserved_clear_corridors と apron の外）
-    spots: S([[6,12],[3,13],[16,6],[22,7],[30,8],[39,7],[43,8],[51,8],[52,11],[56,13],[24,13],[55,11]]),
+    spots: S([[6,12],[3,13],[16,6],[21,8],[25,7],[35,7],[38,8],[45,9],[49,13],[51,13],[21,12],[50,10]]),
   },
   {
     // 談話室（リビングの下の扉の先）。本人納品の談話室・書斎 完成素材 v1（2026-11-29、docs/talk_study.md）：
@@ -947,8 +948,9 @@ const ROOMS_SRC: RoomSrc[] = [
       // 銘板：前は出口と出口の間の壁（絵に銘板が無く、印が何も無い所を指していた）。看守の詰所の鍵掛けへ移した
       {id:'cells_plate',x:33,y:9,mark:[2209,91],text:'看守の詰所の鍵掛けに、鉄の銘板が打ち付けてある。',event:'bg_prison_lock',layout:'two_wing',area:[31,9,35,9]},
       // 落書き：前は下の壁ぎわの床（縦 18、今は歩かない）。左の石壁（本棚の上）へ
-      // 食卓の右端の木のカップとサイコロ：嘘つきダイス（S07、ui/subhub.ts の diceTableScreen）。席の立つ位置（横 13〜19）とは重ならない
-      {id:'cells_dice',x:22,y:12,mark:[1350,712],text:'食卓の端に、木のカップとサイコロが置いてある。',event:'prison_dice'},
+      // 食卓の右端の木のカップとサイコロ：嘘つきダイス（S07、ui/subhub.ts の diceTableScreen）。席の立つ位置（横 15・17）とは重ならない。
+      // 食卓は 4 人掛け（2026-12-03、data/prison_table4.json）で右端が x 1203 になったので、横 19 から調べる
+      {id:'cells_dice',x:19,y:12,mark:[1158,712],text:'食卓の端に、木のカップとサイコロが置いてある。',event:'prison_dice'},
       // 運動用のマット：腕立て勝負（S08、ui/subhub.ts の pushupScreen）。腰かけの立つ位置（横 5・縦 12）とは重ならない
       {id:'cells_pushup',x:2,y:14,mark:[222,890],text:'床に運動用のマットが敷いてある。',event:'prison_pushup'},
       {id:'cells_wall',x:1,y:9,mark:[58,560],text:'通路脇の石壁に、数字の列が浅く刻まれている。過去の参加者の落書きらしい。',event:'h04_wall',area:[1,8,1,10]},

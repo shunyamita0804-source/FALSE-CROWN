@@ -161,7 +161,7 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
       expect(sneakReward(s, 'living').item).toBeTruthy();
       expect(lifeOf(s).bag.length).toBe(bag + 1);
       expect(goalAt(st, { x: 19, y: 15 })).toBe('study');
-      expect(goalAt(st, { x: 32, y: 14 })).toBe('stairs');
+      expect(goalAt(st, { x: 28, y: 14 })).toBe('stairs');
       expect(robotSpeed(mk('npc_15_helena').st)).toBeCloseTo(v0 * SNEAK.slow);
     }
     // 行き先の印のマスは、どれも歩ける床

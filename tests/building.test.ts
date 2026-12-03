@@ -138,7 +138,7 @@ describe('出入口の接近点と当たり判定', () => {
   });
 
   it('左右の壁の扉は、壁の中ではなく床の端に立つ（リビング・ゲームホール・会議室・廊下。会議室 A は 12-03 から上下の壁）', () => {
-    const want: [string, string, number][] = [['dining', 'from_hall', 2], ['dining', 'to_toilet', 61], ['dining', 'to_bath', 61], ['main_arena', 'to_meeting_b', 32], ['main_arena', 'to_meeting_c', 32],
+    const want: [string, string, number][] = [['dining', 'from_hall', 2], ['dining', 'to_toilet', 53], ['dining', 'to_bath', 53], ['main_arena', 'to_meeting_b', 32], ['main_arena', 'to_meeting_c', 32],
       ['meeting_b', 'to_hall', 1], ['meeting_c', 'to_hall', 1]];
     for (const [room, door, x] of want) {
       const d = ROOMS[room].doors.find((q) => q.id === door)!;
@@ -156,9 +156,9 @@ describe('実機の指摘（2026-11-29 夜）', () => {
     for (let x = 11; x <= 23; x++) expect(g[13][x], `(${x},13)`).toBe(false);
     for (let x = 8; x <= 16; x++) expect(g[7][x], `(${x},7)`).toBe(false);
   });
-  it('遊戯室の名札は絵の開口部（x 3080〜3265）の中央', () => {
+  it('遊戯室の名札は絵の開口部（x 2568〜2753。2026-12-03 にリビングを縮めて 512 左へ）の中央', () => {
     const d = ROOMS.dining.doors.find((x) => x.id === 'to_game')!;
-    expect(Math.abs((d.markX ?? 0) - (3080 + 3265) / 2)).toBeLessThan(10);
+    expect(Math.abs((d.markX ?? 0) - (2568 + 2753) / 2)).toBeLessThan(10);
   });
   it('談話室・書斎の調べる目印は、物の絵の上（床に浮かせない）', () => {
     for (const id of ['talk_clock', 'talk_cabinet']) expect(ROOMS.talk_room.inspects.find((i) => i.id === id)!.mark![1]).toBeLessThan(192);
@@ -185,9 +185,10 @@ describe('実機の指摘（2026-11-30 夜）', () => {
     const g = buildCollision(ROOMS.dining);
     const rows = [11, 12];
     const line = (x: number) => rows.map((y) => (g[y][x] ? '#' : '.')).join('');
-    // 横 40・41 は通れる（ソファ 1 の右端 2558、ソファ 2 の左端 2732 に体が届かない）。横 42 は体の右がソファ 2 にかかる
-    expect(line(40) + line(41), 'ソファの間').toBe('....');
-    expect(line(42), 'ソファ 2 の左端').toBe('##');
-    expect(line(39), 'ソファ 1 の右端').toBe('##');
+    // 横 36・37 は通れる（ソファ 1 の右端 2302、ソファ 2 の左端 2476 に体が届かない）。横 38 は体の右がソファ 2 にかかる
+    // （2026-12-03 にリビングを縮めて、ソファはちょうど 256＝4 マス左へ）
+    expect(line(36) + line(37), 'ソファの間').toBe('....');
+    expect(line(38), 'ソファ 2 の左端').toBe('##');
+    expect(line(35), 'ソファ 1 の右端').toBe('##');
   });
 });
