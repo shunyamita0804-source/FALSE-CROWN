@@ -174,3 +174,22 @@ export function hallWanderSpots(id: CharId): { x: number; y: number }[] {
   const list: T[] = hallKind(id) === 'lone' ? LONE_SPOTS : [...LOUNGE_NOOKS.flatMap((n) => n.stand), ...SCREEN_SPOTS.slice(0, 2)];
   return list.map(([x, y]) => ({ x, y }));
 }
+
+/**
+ * 待機・自由時間にホールで次に立つ所（脳が使う。本人の指摘 2026-12-03「団子にならないよう散らす」）。
+ * 自分の種類の立ち位置（一匹狼は壁際、ほかはラウンジのそば・スクリーンの前・予備）のうち、
+ * 人が立っていない・ほかの人が向かっていないマスから、周り（2 マス以内）が空いている所を選ぶ。
+ */
+export function hallPickSpot(s: GameState, id: CharId, pick: <X>(xs: X[]) => X): { x: number; y: number } {
+  const base = hallWanderSpots(id);
+  const list = hallKind(id) === 'lone' ? base : [...base, ...SPARE_SPOTS.map(([x, y]) => ({ x, y }))];
+  const others = Object.values(s.actors).filter((o) => o.id !== id && o.alive && o.pos.room === HALL_ROOM);
+  const marks = others.map((o) => (o.goal?.room === HALL_ROOM && o.goal.spot ? o.goal.spot : o.pos));
+  const near = (p: { x: number; y: number }, d: number) => marks.filter((m) => Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= d).length;
+  const me = s.actors[id]?.pos;
+  const free = list.filter((p) => near(p, 0) === 0);
+  if (!free.length) return pick(list);
+  // 周りの込み具合（重い）と、遠さ（軽い）で並べ、上位 3 つから選ぶ
+  const score = (p: { x: number; y: number }) => near(p, 2) * 10 + (me ? (Math.abs(p.x - me.x) + Math.abs(p.y - me.y)) / 4 : 0);
+  return pick(free.sort((p, q) => score(p) - score(q)).slice(0, 3));
+}
