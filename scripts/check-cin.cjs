@@ -22,6 +22,13 @@ const { chromium, devices } = require('playwright');
     if (!s) { await tapIf(/^(説明を飛ばす|ルールを確認した|本番へ|競技を始める|始める|ホールへ|次へ|OK|閉じる|わかった)/); continue; }
     if (s.phase === 'brief') { await shot('cin_brief'); await tapIf(/^始める$/); continue; }
     const k = `${s.phase}${s.phase === 'answer' ? ':' + s.sub : ''}`; seen.add(k);
+    // お題の発表は 1 問目の始まりに数秒だけ：待って写す
+    if (s.phase === 'answer' && !fx.intro && await page.waitForSelector('.cin-pop .cin-pop-q', { timeout: 3000 }).then(() => true).catch(() => false)) {
+      await page.waitForTimeout(800);
+      fx.introHidden = await page.evaluate(() => document.body.classList.contains('cin-show') && getComputedStyle(document.querySelector('.hall-bar') ?? document.body).visibility === 'hidden');
+      await shot(`cin_q${s.qi}_intro_pop`); fx.intro = true;
+      await page.waitForTimeout(5200); await shot(`cin_q${s.qi}_intro_react`);
+    }
     // 画面の時間・会議室のイベント・部屋の外への用事（2026-12-03 本人の試遊の指摘）
     const f = await page.evaluate(() => {
       const st = window.__fc.G.state;
@@ -33,9 +40,6 @@ const { chromium, devices } = require('playwright');
         out: Object.values(st.actors).some((a) => a.id !== 'hero' && a.pos.room === 'reception'),
       };
     });
-    if (f.q && f.hidden) fx.introHidden = true;
-    // お題の発表の間は待つ（広がり切ってから写す）
-    if (f.q) { if (!fx.intro) { await page.waitForTimeout(900); await shot(`cin_q${s.qi}_intro_pop`); fx.intro = true; } continue; }
     if (f.v && !fx.verdict) { fx.verdict = true; await shot(`cin_q${s.qi}_s${s.stage}_verdict_pop`); }
     for (const b of f.bubbles) fx.bubbles.add(b);
     if (f.bubbles.some((b) => /候補を出し合|すごかった|早かった|外れ|散々|怪しく/.test(b))) fx.opener = true;

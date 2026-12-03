@@ -4353,7 +4353,7 @@ body.cin-show .hud, body.cin-show .hud-log, body.cin-show .prompt, body.cin-show
 .cin-pop-res.ok { color: #8ff0b0; }
 .cin-pop-res.ng { color: #ff9a9a; }
 /* ホールの大型スクリーンに映すお題（世界の中の小さな板） */
-.cin-hallq { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; transform: scale(0.62); transform-origin: center; }
+.cin-hallq { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; transform: scale(0.95); transform-origin: center; }
 .cin-hallq .cin-pop-mask .tile { width: 52px; height: 56px; font-size: 1.8em; }
 @media (max-width: 700px), (max-height: 460px) {
   .cin-pop-mask .tile { width: 48px; height: 54px; font-size: 1.7em; }
