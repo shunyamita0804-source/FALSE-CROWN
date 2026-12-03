@@ -36,7 +36,7 @@ const TALK_ROUNDS = 2;
 export type TeamId = 'A' | 'B' | 'C';
 type Lang = 'ja' | 'en';
 export interface CinCandData { t: string; fit: number[]; tags: string[] }
-export interface CinQuestion { id: string; genre: string; answer: string; aliases: string[]; stages: { mask: string; hint: string; cat: string }[]; cands: CinCandData[] }
+export interface CinQuestion { id: string; genre: string; level?: number; answer: string; aliases: string[]; stages: { mask: string; hint: string; cat: string }[]; cands: CinCandData[] }
 const bank = (lang: Lang): CinQuestion[] => (BANK as unknown as Record<Lang, CinQuestion[]>)[lang] ?? (BANK as unknown as Record<Lang, CinQuestion[]>).ja;
 export const cinQuestion = (lang: Lang, id: string): CinQuestion => bank(lang).find((q) => q.id === id) ?? bank(lang)[0];
 const dict = (lang: Lang): Record<string, string[]> => ((BANK as unknown as { dict: Record<Lang, Record<string, string[]>> }).dict[lang] ?? {});
@@ -800,7 +800,13 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
   },
   init(players, rg: Rng, opts) {
     const lang: Lang = getLang() === 'en' ? 'en' : 'ja';
-    const ids = rg.shuffle(bank(lang).map((x) => x.id)).slice(0, A.questions);
+    // 難しさの段（1〜3）から 1・2・2・3・3 問を選び、易しい順に出す（難易度の設定では変えない。2026-12-03 本人）
+    const pool = rg.shuffle(bank(lang));
+    const want = [1, 2, 2, 3, 3].slice(0, A.questions);
+    const ids: string[] = [];
+    for (const lv of want) { const x = pool.find((y) => (y.level ?? 2) === lv && !ids.includes(y.id)); if (x) ids.push(x.id); }
+    for (const x of pool) if (ids.length < A.questions && !ids.includes(x.id)) ids.push(x.id);
+    ids.sort((a, b) => (pool.find((y) => y.id === a)!.level ?? 2) - (pool.find((y) => y.id === b)!.level ?? 2));
     const teamIds = A.teams as TeamId[];
     const per = Math.ceil(players.length / teamIds.length);
     const deck = rg.shuffle(teamIds.flatMap((id) => Array.from({ length: per }, () => id))).slice(0, players.length);
