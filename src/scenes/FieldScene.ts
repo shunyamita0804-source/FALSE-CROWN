@@ -102,6 +102,24 @@ export type Target = { kind: 'npc'; id: CharId } | { kind: 'inspect'; ins: Inspe
 /** リビングのモニターの位置（furniture.json に board が無い時だけ使う。x, y, 幅, 高さ） */
 const MONITOR_RECT = [318, 82, 166, 98] as const;
 
+/** 夜の抜け出しの正式素材（建物②の見回りロボット・UI order9、2026-12-03 受領）。届いていない物は図形で描く */
+const SNEAK_ART = {
+  robot: 'props/sneak/robot_8dir', shadow: 'props/sneak/robot_shadow', cone: 'ui/sneak/sneak_cone', led: 'ui/sneak/sneak_led',
+  ring: 'ui/sneak/sneak_goal_ring', snack: 'ui/sneak/sneak_goal_snack', voice: 'ui/sneak/sneak_goal_voice',
+  alertBase: 'ui/sneak/sneak_alert_base', alertRing: 'ui/sneak/sneak_alert_ring', stun: 'ui/sneak/sneak_stun_fx', vignette: 'ui/sneak/sneak_caught_vignette',
+} as const;
+/** ロボットの絵：1 コマ 256、向きは 右・右下・下・左下・左・左上・上・右上。床との接点とレンズの中心（納品の lens_positions.json）。表示は半分 */
+const ROBOT_FOOT = [128, 176] as const;
+const ROBOT_LENS: readonly (readonly [number, number])[] = [[180, 143], [164, 157], [128, 164], [92, 157], [76, 143], [92, 127], [128, 118], [164, 127]];
+const ROBOT_SCALE = 0.5;
+/** カメラの光の絵：左の中央が光の出る点、長さ 1000px */
+const CONE_LEN = 1000;
+interface SneakArt {
+  robot?: Phaser.GameObjects.Image; shadow?: Phaser.GameObjects.Image; cone?: Phaser.GameObjects.Image; coneMask?: Phaser.GameObjects.Graphics;
+  led?: Phaser.GameObjects.Image; stun?: Phaser.GameObjects.Image; alertBase?: Phaser.GameObjects.Image; alertRing?: Phaser.GameObjects.Image; listenRing?: Phaser.GameObjects.Image;
+  marks: Map<string, Phaser.GameObjects.Image[]>; arc: Record<string, number>;
+}
+
 export class FieldScene extends Phaser.Scene {
   private view!: LogicalView;
   private roomId = '';
@@ -139,7 +157,7 @@ export class FieldScene extends Phaser.Scene {
   /** 書斎の隠し本棚の可動棚（world/studyshelf.ts） */
   private shelf: { img: Phaser.GameObjects.Image; k: number } | null = null;
   /** 夜の抜け出しの絵（暗がり、見回りロボット、カメラの光、行き先の印。core/sneak.ts） */
-  private sneakFx: { dark: Phaser.GameObjects.Rectangle; night: Phaser.GameObjects.Image[]; g: Phaser.GameObjects.Graphics; bot: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics; labels: Map<string, Phaser.GameObjects.Text>; glows: Phaser.GameObjects.Image[]; room: string } | null = null;
+  private sneakFx: { dark: Phaser.GameObjects.Rectangle; night: Phaser.GameObjects.Image[]; g: Phaser.GameObjects.Graphics; bot: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics; labels: Map<string, Phaser.GameObjects.Text>; glows: Phaser.GameObjects.Image[]; room: string; art: SneakArt } | null = null;
   private flagsKey = '';
   private camTarget = new Phaser.Math.Vector2();
   /** 演出の注目（camFocus）が外れた直後、主人公へなめらかに戻す残り時間（ms）。急に振れないように */
@@ -605,6 +623,9 @@ export class FieldScene extends Phaser.Scene {
     for (const n of fx.night) n.destroy();
     for (const l of fx.labels.values()) l.destroy();
     for (const n of fx.glows) n.destroy();
+    const a = fx.art;
+    for (const o of [a.robot, a.shadow, a.cone, a.coneMask, a.led, a.stun, a.alertBase, a.alertRing, a.listenRing]) o?.destroy();
+    for (const l of a.marks.values()) for (const o of l) o.destroy();
     this.sneakFx = null;
   }
 
@@ -638,7 +659,8 @@ export class FieldScene extends Phaser.Scene {
       const bot = this.add.graphics();
       const g = this.add.graphics().setDepth(8410);
       const top = this.add.graphics().setDepth(8420);
-      this.sneakFx = { dark, night: [], g, bot, top, labels: new Map(), glows: [], room: this.roomId };
+      this.sneakFx = { dark, night: [], g, bot, top, labels: new Map(), glows: [], room: this.roomId, art: { marks: new Map(), arc: {} } };
+      this.requestAssets(Object.values(SNEAK_ART).map((k) => `asset:${k}`));
       if (side) {
         // リビングの下の部屋：起きている人の手元の灯り（絵が届くまでは、図形のぼかした光）
         const key = 'fx:nightGlow';
@@ -702,10 +724,29 @@ export class FieldScene extends Phaser.Scene {
     }
     const shown = new Set(marks.map((m) => m.id));
     for (const id of this.sneakFx.labels.keys()) if (!shown.has(id)) label(id, '', 0, 0, false);
+    const art = this.sneakFx.art;
+    const has = (k: keyof typeof SNEAK_ART) => this.textures.exists(`asset:${SNEAK_ART[k]}`);
+    for (const [id, l] of art.marks) if (!shown.has(id)) { for (const o of l) o.destroy(); art.marks.delete(id); }
     marks.forEach((m, i) => {
       label(m.id, m.text, cx(m.x), cy(m.y) - 34, true);
-      const k = 0.5 + 0.5 * Math.sin(now / 420 + i);
+      // 輪は 2 秒で 1 往復の明滅（UI order9 の motion.md）
+      const k = 0.5 + 0.5 * Math.sin(now / 318 + i);
       const col = m.warm ? 0xffc070 : 0xffe08a;
+      if (has('ring')) {
+        // 行き先の輪（床に置く金の輪）と、輪の中の絵（冷蔵庫＝夜食、書斎＝話し声。明かりの部屋の絵は UI 1203_6 で依頼中）
+        let l = art.marks.get(m.id);
+        const icon = m.id === 'fridge' ? 'snack' : m.id === 'study' ? 'voice' : null;
+        if (!l || (icon && l.length < 2 && has(icon))) {
+          for (const o of l ?? []) o.destroy();
+          l = [this.add.image(0, 0, `asset:${SNEAK_ART.ring}`).setDisplaySize(64, 64).setDepth(8410)];
+          if (m.warm) l[0].setTint(0xffc890);
+          if (icon && has(icon)) l.push(this.add.image(0, 0, `asset:${SNEAK_ART[icon]}`).setDisplaySize(30, 30).setDepth(8411));
+          art.marks.set(m.id, l);
+        }
+        l[0].setPosition(cx(m.x), cy(m.y)).setAlpha(0.55 + 0.45 * k).setScale((64 / 112) * (0.94 + 0.08 * k));
+        l[1]?.setPosition(cx(m.x), cy(m.y) - 3).setAlpha(0.8 + 0.2 * k);
+        return;
+      }
       g.lineStyle(4, col, 0.55 + 0.4 * k);
       g.strokeCircle(cx(m.x), cy(m.y), 20 + 6 * k);
       g.fillStyle(col, 0.18 + 0.12 * k);
@@ -716,14 +757,26 @@ export class FieldScene extends Phaser.Scene {
       g.fillStyle(0x8fd8ff, 0.5);
       for (const p of route) g.fillCircle(cx(p.x), cy(p.y), 4);
     }
-    if (st.u < 0 || !route.length) return;
+    const hideRobot = () => { for (const o of [art.robot, art.shadow, art.cone, art.led, art.stun]) o?.setVisible(false); };
+    if (st.u < 0 || !route.length) { hideRobot(); return; }
     const r = robotAt(st, route);
     const rx = cx(r.x), ry = cy(r.y);
     const rad = (d: number) => (d * Math.PI) / 180;
-    // カメラの光：扇形を細かい線に分けて、家具・壁に当たった所で切る
     const stunned = st.stun > 0;
+    const la = rad(st.a);
+    // ロボットの絵（向きは 8 方向のコマ）とレンズの位置。絵が無い時は図形の丸
+    const useArt = has('robot');
+    const dir = Math.round((((st.a % 360) + 360) % 360) / 45) % 8;
+    const footY = ry + 10;
+    const lens = useArt
+      ? { x: rx + (ROBOT_LENS[dir][0] - ROBOT_FOOT[0]) * ROBOT_SCALE, y: footY + (ROBOT_LENS[dir][1] - ROBOT_FOOT[1]) * ROBOT_SCALE }
+      : { x: rx + Math.cos(la) * 17, y: ry + Math.sin(la) * 17 };
+    // カメラの光：扇形を細かい線に分けて、家具・壁に当たった所で切る
+    const hot = Math.min(1, st.meter * 1.3);
+    const col = Phaser.Display.Color.GetColor(255, Math.round(242 - 170 * hot), Math.round(176 - 130 * hot));
+    const maskable = has('cone') && this.game.renderer.type === Phaser.WEBGL;
     if (!stunned) {
-      const pts: Phaser.Math.Vector2[] = [new Phaser.Math.Vector2(rx, ry)];
+      const pts: Phaser.Math.Vector2[] = [new Phaser.Math.Vector2(lens.x, lens.y)];
       const N = 22;
       for (let i = 0; i <= N; i++) {
         const a = rad(st.a - SNEAK.half + (2 * SNEAK.half * i) / N);
@@ -733,60 +786,152 @@ export class FieldScene extends Phaser.Scene {
           if (grid[ny]?.[nx] !== false) break;
           d += 0.2;
         }
-        pts.push(new Phaser.Math.Vector2(rx + Math.cos(a) * d * TILE, ry + Math.sin(a) * d * TILE));
+        pts.push(new Phaser.Math.Vector2(lens.x + Math.cos(a) * d * TILE, lens.y + Math.sin(a) * d * TILE));
       }
-      const hot = Math.min(1, st.meter * 1.3);
-      const col = Phaser.Display.Color.GetColor(255, Math.round(242 - 170 * hot), Math.round(176 - 130 * hot));
-      g.fillStyle(col, 0.26 + 0.2 * hot);
-      g.fillPoints(pts, true);
-      g.lineStyle(2, col, 0.5);
-      g.strokePoints(pts, true);
-    }
-    // ロボット本体（丸い掃除ロボットに、前を向いたカメラ）
-    bot.setDepth((r.y + 1) * TILE - 10);
-    bot.fillStyle(0x000000, 0.35);
-    bot.fillEllipse(rx, ry + 9, 64, 24);
-    bot.fillStyle(0x2b3140, 1);
-    bot.fillCircle(rx, ry, 26);
-    bot.lineStyle(3, 0x8a94a8, 1);
-    bot.strokeCircle(rx, ry, 26);
-    bot.fillStyle(0x4a5368, 1);
-    bot.fillCircle(rx, ry, 15);
-    const la = rad(st.a);
-    bot.fillStyle(0x10141e, 1);
-    bot.fillCircle(rx + Math.cos(la) * 17, ry + Math.sin(la) * 17, 9);
-    // カメラの灯り（暗がりの上に出す。緑＝巡回中、赤＝映っている、桃色の点滅＝足止め中）
-    // 緑＝巡回中、黄の点滅＝止まってこちらを探している、赤＝映っている、桃色の点滅＝足止め中
+      if (maskable) {
+        // 正式の光の絵（先へ行くほど薄く、縁がぼける）を、家具で切った扇の形で切り抜く
+        if (!art.cone) {
+          art.coneMask = this.make.graphics({}, false);
+          art.cone = this.add.image(0, 0, `asset:${SNEAK_ART.cone}`).setOrigin(0, 0.5).setDepth(8410).setBlendMode(Phaser.BlendModes.ADD);
+          art.cone.enableFilters();
+          art.cone.filters!.external.addMask(art.coneMask);
+        }
+        art.coneMask!.clear().fillStyle(0xffffff, 1).fillPoints(pts, true);
+        art.cone.setVisible(true).setPosition(lens.x, lens.y).setRotation(la).setScale((SNEAK.range * TILE) / CONE_LEN).setTint(col).setAlpha(0.62 + 0.3 * hot);
+      } else {
+        g.fillStyle(col, 0.26 + 0.2 * hot);
+        g.fillPoints(pts, true);
+        g.lineStyle(2, col, 0.5);
+        g.strokePoints(pts, true);
+      }
+    } else art.cone?.setVisible(false);
+    // カメラの灯り（暗がりの上に出す）：緑＝巡回中、黄の点滅＝止まってこちらを探している、赤＝映っている、桃色の点滅＝足止め中
     const led = stunned ? (Math.floor(now / 160) % 2 ? 0xff7ad0 : 0x70304f) : (st.alert ?? 0) > 0 ? (Math.floor(now / 120) % 2 ? 0xffd84a : 0x806a20) : st.meter > 0.05 ? 0xff4038 : 0x5cff9a;
-    top.fillStyle(led, 0.35);
-    top.fillCircle(rx + Math.cos(la) * 17, ry + Math.sin(la) * 17, 11);
-    top.fillStyle(led, 1);
-    top.fillCircle(rx + Math.cos(la) * 17, ry + Math.sin(la) * 17, 5);
+    if (useArt) {
+      // ロボット本体は人と同じく足元の順で重ねる（ソファの後ろを通る時は、ソファに隠れる）
+      if (!art.robot) {
+        const tex = this.textures.get(`asset:${SNEAK_ART.robot}`);
+        for (let i = 0; i < 8; i++) if (!tex.has(`d${i}`)) tex.add(`d${i}`, 0, i * 256, 0, 256, 256);
+        art.robot = this.add.image(0, 0, `asset:${SNEAK_ART.robot}`, 'd0').setOrigin(ROBOT_FOOT[0] / 256, ROBOT_FOOT[1] / 256).setScale(ROBOT_SCALE);
+        if (has('shadow')) art.shadow = this.add.image(0, 0, `asset:${SNEAK_ART.shadow}`).setDisplaySize(80, 32);
+      }
+      const depth = (r.y + 1) * TILE - 10;
+      art.robot.setVisible(true).setFrame(`d${dir}`).setPosition(rx, footY).setDepth(depth);
+      art.shadow?.setVisible(true).setPosition(rx, footY + 2).setDepth(depth - 1);
+      if (has('led')) {
+        art.led ??= this.add.image(0, 0, `asset:${SNEAK_ART.led}`).setDepth(8420).setBlendMode(Phaser.BlendModes.ADD);
+        art.led.setVisible(true).setPosition(lens.x, lens.y).setDisplaySize(30, 30).setTint(led);
+      }
+    } else {
+      bot.setDepth((r.y + 1) * TILE - 10);
+      bot.fillStyle(0x000000, 0.35);
+      bot.fillEllipse(rx, ry + 9, 64, 24);
+      bot.fillStyle(0x2b3140, 1);
+      bot.fillCircle(rx, ry, 26);
+      bot.lineStyle(3, 0x8a94a8, 1);
+      bot.strokeCircle(rx, ry, 26);
+      bot.fillStyle(0x4a5368, 1);
+      bot.fillCircle(rx, ry, 15);
+      bot.fillStyle(0x10141e, 1);
+      bot.fillCircle(lens.x, lens.y, 9);
+    }
+    if (!art.led) {
+      top.fillStyle(led, 0.35);
+      top.fillCircle(lens.x, lens.y, 11);
+      top.fillStyle(led, 1);
+      top.fillCircle(lens.x, lens.y, 5);
+    }
+    // 足止め中（ロザリーのポーズに見とれている）：ロボットの上に桃色のハートとキラキラ
+    if (stunned && has('stun')) {
+      art.stun ??= this.add.image(0, 0, `asset:${SNEAK_ART.stun}`).setDisplaySize(64, 48).setDepth(8420);
+      art.stun.setVisible(true).setPosition(rx, footY - 52 - 3 * Math.sin(now / 200)).setAlpha(Math.floor(now / 240) % 2 ? 1 : 0.7);
+    } else art.stun?.setVisible(false);
     // 見つかりかけの印（主人公の頭の上。輪が一周すると見つかる）
     const hv = this.actors.get('hero');
     // 書斎の入口で聞き取っている間（緑の輪が一周すると聞き取れる）
     const listen = st.plan?.listen ?? 0;
-    if (hv && listen > 0 && st.meter <= 0.02) {
+    const listenOn = !!hv && listen > 0 && st.meter <= 0.02;
+    const alertOn = !!hv && st.meter > 0.02;
+    const ringArt = has('alertRing');
+    if (hv && listenOn) {
       const hx = hv.sprite.x, hy = hv.sprite.y - CHAR_H * CHAR_SCALE - 26;
+      const p = Math.min(1, listen / NIGHT.listenMs);
       top.fillStyle(0x0a0f24, 0.85);
-      top.fillCircle(hx, hy, 17);
-      top.lineStyle(5, 0x7dff9e, 1);
-      top.beginPath();
-      top.arc(hx, hy, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, listen / NIGHT.listenMs), false);
-      top.strokePath();
-    }
-    if (hv && st.meter > 0.02) {
+      top.fillCircle(hx, hy, 19);
+      top.lineStyle(1.5, 0xd8b45a, 1);
+      top.strokeCircle(hx, hy, 19);
+      if (ringArt) {
+        art.listenRing ??= this.add.image(0, 0, this.sneakArc('fx:listenArc', 0, '#7dff9e')).setDisplaySize(40, 40).setDepth(8421);
+        this.sneakArc('fx:listenArc', p, '#7dff9e');
+        art.listenRing.setVisible(true).setPosition(hx, hy);
+      } else {
+        top.lineStyle(5, 0x7dff9e, 1);
+        top.beginPath();
+        top.arc(hx, hy, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p, false);
+        top.strokePath();
+      }
+      // 耳の代わりの音の波（UI 1203_6 で正式の印を依頼中）
+      top.lineStyle(2, 0xffffff, 0.9);
+      for (const rr of [5, 9]) { top.beginPath(); top.arc(hx - 4, hy, rr, -0.7, 0.7, false); top.strokePath(); }
+    } else art.listenRing?.setVisible(false);
+    // 見つかりかけの印（主人公の頭の上。赤い輪が上から時計回りに一周すると見つかる）
+    if (hv && alertOn) {
       const hx = hv.sprite.x, hy = hv.sprite.y - CHAR_H * CHAR_SCALE - 26;
-      top.fillStyle(0x0a0f24, 0.85);
-      top.fillCircle(hx, hy, 17);
-      top.lineStyle(5, 0xff4038, 1);
-      top.beginPath();
-      top.arc(hx, hy, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, st.meter), false);
-      top.strokePath();
-      top.fillStyle(0xffffff, 1);
-      top.fillRect(hx - 2, hy - 8, 4, 10);
-      top.fillRect(hx - 2, hy + 4, 4, 4);
+      if (has('alertBase') && ringArt) {
+        art.alertBase ??= this.add.image(0, 0, `asset:${SNEAK_ART.alertBase}`).setDisplaySize(40, 40).setDepth(8420);
+        art.alertRing ??= this.add.image(0, 0, this.sneakArc('fx:alertArc', 0, null)).setDisplaySize(40, 40).setDepth(8421);
+        this.sneakArc('fx:alertArc', Math.min(1, st.meter), null);
+        art.alertBase.setVisible(true).setPosition(hx, hy);
+        art.alertRing.setVisible(true).setPosition(hx, hy);
+      } else {
+        top.fillStyle(0x0a0f24, 0.85);
+        top.fillCircle(hx, hy, 17);
+        top.lineStyle(5, 0xff4038, 1);
+        top.beginPath();
+        top.arc(hx, hy, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, st.meter), false);
+        top.strokePath();
+        top.fillStyle(0xffffff, 1);
+        top.fillRect(hx - 2, hy - 8, 4, 10);
+        top.fillRect(hx - 2, hy + 4, 4, 4);
+      }
+    } else { art.alertBase?.setVisible(false); art.alertRing?.setVisible(false); }
+  }
+
+  /**
+   * 頭の上の輪（UI order9 の sneak_alert_ring）を、上から時計回りに p だけ見せた絵を作る（80×80 の小さな画布を描き直す）。
+   * color を渡すと輪の色を塗り替える（聞き取りの緑）。返り値はテクスチャのキー
+   */
+  private sneakArc(key: string, p: number, color: string | null): string {
+    const fx = this.sneakFx;
+    const q = Math.round(p * 120) / 120;
+    if (fx && fx.art.arc[key] === q && this.textures.exists(key)) return key;
+    const tex = (this.textures.exists(key) ? this.textures.get(key) : this.textures.createCanvas(key, 80, 80)) as Phaser.Textures.CanvasTexture;
+    const src = this.textures.get(`asset:${SNEAK_ART.alertRing}`).getSourceImage() as CanvasImageSource;
+    const ctx = tex.getContext();
+    ctx.clearRect(0, 0, 80, 80);
+    if (q > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(40, 40);
+      ctx.arc(40, 40, 42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * q, false);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(src, 0, 0, 80, 80);
+      if (color) { ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = color; ctx.fillRect(0, 0, 80, 80); }
+      ctx.restore();
     }
+    tex.refresh();
+    if (fx) fx.art.arc[key] = q;
+    return key;
+  }
+
+  /** 見つかった瞬間：画面の縁に赤いにじみを一瞬出す（UI order9 の sneak_caught_vignette） */
+  sneakCaught(): void {
+    const key = `asset:${SNEAK_ART.vignette}`;
+    if (!this.textures.exists(key)) { this.cameras.main.flash(260, 200, 30, 30); return; }
+    const v = this.cameras.main.worldView;
+    const img = this.add.image(v.centerX, v.centerY, key).setDisplaySize(v.width, v.height).setDepth(9500).setAlpha(0);
+    this.tweens.add({ targets: img, alpha: 1, duration: 120, yoyo: true, hold: 420, onComplete: () => img.destroy() });
   }
 
   /** 受付室の表示：営業中／対応中／休止中（world/reception.ts の receptionStatus と同じ） */

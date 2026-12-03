@@ -164,6 +164,8 @@ export interface RankingView {
 interface FieldLike {
   buildRoom(): void;
   target: Target;
+  /** 夜の抜け出しで見つかった瞬間の画面の縁の赤いにじみ */
+  sneakCaught?(): void;
 }
 
 let freeEnd: (() => void) | null = null;

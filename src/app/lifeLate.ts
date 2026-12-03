@@ -301,6 +301,7 @@ export function sneakTick(dt: number): void {
         await G.ui.playStory([{ speaker: 'narrator', text: t('late.robotSpot') }, { speaker: 'narrator', text: fillLine(bl.act!) }]);
       } else {
         Sound.se('notice');
+        G.field?.sneakCaught?.();
         const fine = sneakFine(s);
         await G.ui.playStory([
           { speaker: 'narrator', text: t('late.robotSpot') },
