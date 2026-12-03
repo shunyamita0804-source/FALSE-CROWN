@@ -191,6 +191,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const inQuestion = () => phase() === 'answer' || phase() === 'verdict' || phase() === 'split';
   const roomName = (x: TeamId) => t('cin.roomName', { team: x });
   const inMyRoom = () => !!team('hero') && s.actors.hero.pos.room === MEETING_MAPS[team('hero')!];
+  /** 自分の会議室の席に座っている（2026-12-03 本人：部屋に入るだけでは画面を開かず、席で「座る」を押して相談を始める） */
+  const seated = () => inMyRoom() && !!s.actors.hero.seat && s.actors.hero.seat.room === s.actors.hero.pos.room;
   /** 相談の操作がいる時（答えているチーム、点を分けているチーム）は、自分の会議室の中で画面を開く */
   const needsRoom = () => {
     const mine = cinTeamOf(st(), 'hero');
@@ -230,14 +232,15 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     get readyText() { return t(prep() ? 'cin.readyTextPrep' : phase() === 'verdict' ? 'cin.readyTextVerdict' : 'cin.readyTextBreak'); },
     quietStart: 6000,
     quietGap: 7000,
-    urge: (left) => (prep() && !team('hero') && left < 60_000 ? t('cin.urgeDraw') : needsRoom() && !inMyRoom() ? t('cin.urgeRoom', { room: roomName(team('hero')!) }) : null),
+    urge: (left) => (prep() && !team('hero') && left < 60_000 ? t('cin.urgeDraw') : needsRoom() && !inMyRoom() ? t('cin.urgeRoom', { room: roomName(team('hero')!) }) : needsRoom() && !seated() ? t('cin.urgeSit') : null),
     screenGuard: () => {
-      if (!needsRoom() || inMyRoom()) return true;
-      toast(t('cin.goRoom', { room: roomName(team('hero')!) }), 'info', 2600);
+      if (!needsRoom() || seated()) return true;
+      toast(inMyRoom() ? t('cin.goSit') : t('cin.goRoom', { room: roomName(team('hero')!) }), 'info', 2600);
       return false;
     },
+    // 扉から入った時・席に座った時に呼ばれる。座っている時だけ相談の画面を開く
     room: async (letter) => {
-      if (inQuestion() && letter === team('hero')) await G.hall?.screen();
+      if (inQuestion() && letter === team('hero') && seated()) await G.hall?.screen();
     },
     canEnterRoom: (letter) => {
       if (!inQuestion()) { toast(t('cin.roomClosed'), 'info', 2400); return false; }
@@ -245,11 +248,12 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       return true;
     },
     leaveRoom: () => {},
-    reopenRoom: () => { if (inQuestion() && inMyRoom()) void G.hall?.screen(); },
+    reopenRoom: () => { if (inQuestion() && seated()) void G.hall?.screen(); },
     notes: (queued = []) => {
       const lines: string[] = [];
       if (inQuestion()) {
         if (needsRoom() && !inMyRoom()) lines.push(t('cin.note.goRoom', { room: roomName(team('hero')!) }));
+        else if (needsRoom() && !seated()) lines.push(t('cin.goSit'));
         else if (phase() === 'verdict') lines.push(t('cin.note.verdict'));
         else if (!needsRoom()) lines.push(t('cin.note.waitOthers'));
         return lines;

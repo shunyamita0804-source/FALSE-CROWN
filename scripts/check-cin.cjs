@@ -14,7 +14,7 @@ const { chromium, devices } = require('playwright');
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: '新クラウン・インサイト（受付のくじから）' }).tap();
-  let last = ''; const seen = new Set(); let drawnSeen = 0; let hallShots = 0; let blockedChecked = false; let blockedOk = false; let npcInRoom = 0; let roomScreen = false; let wallSeen = false; let backChecked = false; let backOk = false; let roomBack = false;
+  let last = ''; const seen = new Set(); let drawnSeen = 0; let hallShots = 0; let blockedChecked = false; let blockedOk = false; let npcInRoom = 0; let roomScreen = false; let wallSeen = false; let backChecked = false; let backOk = false; let roomBack = false; let noAutoOpen = false; let sitOpened = false;
   for (let i = 0; i < 300; i++) {
     await page.waitForTimeout(400);
     const s = await slot();
@@ -53,7 +53,16 @@ const { chromium, devices } = require('playwright');
           await page.evaluate((rid) => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', rid, { x: 10, y: 8 }); }, mine);
           await page.waitForTimeout(2500);
           await shot(`cin_room_${s.hero}_arrive`);
+          // 部屋に入っただけでは相談の画面は開かない（席で「座る」を押して始める。2026-12-03 本人）
+          noAutoOpen = !(await page.locator('.cin-chat').isVisible().catch(() => false));
           continue;
+        }
+        if (!(await page.evaluate(() => !!window.__fc.G.state.actors.hero.seat))) {
+          // 空いている席に座る（実際の「座る」と同じ処理）
+          await page.evaluate((rid) => { const { G, sim } = window.__fc; for (const seat of sim.furnitureOf(rid).seats) { G.interact({ kind: 'sit', seat }); if (G.state.actors.hero.seat) break; } }, mine);
+          await page.waitForTimeout(800);
+          sitOpened = sitOpened || await page.locator('.cin-chat').isVisible().catch(() => false);
+          await shot(`cin_room_${s.hero}_sit`);
         }
         npcInRoom = Math.max(npcInRoom, await page.evaluate((rid) => Object.values(window.__fc.G.state.actors).filter((a) => a.id !== 'hero' && a.pos.room === rid).length, mine));
         if (!(await page.locator('.cin-chat').isVisible().catch(() => false))) { await tapIf(/^(相談する|スクリーン)/); await page.waitForTimeout(300); }
@@ -87,6 +96,8 @@ const { chromium, devices } = require('playwright');
   check('会議室で相談の画面を開ける', roomScreen);
   check('チームの NPC が会議室へ歩いて入る', npcInRoom >= 2, `部屋にいた NPC の最大 ${npcInRoom}`);
   check('判定が会議室の大画面に出る', wallSeen);
+  check('部屋に入っただけでは相談の画面が開かない', noAutoOpen);
+  check('席に座ると相談の画面が開く', sitOpened);
   check('準備のスクリーンから会場へ戻れる', backChecked && backOk);
   check('相談の画面に「会議室へ戻る」がある', roomBack);
   check('エラーなし', errs.length === 0, errs.slice(0, 3).join(' | '));
