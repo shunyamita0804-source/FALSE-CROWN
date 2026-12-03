@@ -5,6 +5,8 @@
  * 論理画面は高さ 720 を基準とし、横幅は端末の縦横比に合わせて伸縮する（1280×720 が基準）。
  */
 import { fitPageToScreen } from '../display/viewport';
+import { t } from '../i18n/i18n';
+import './closex.css';
 
 export type Child = Node | string | number | null | undefined | false | Child[];
 
@@ -284,7 +286,7 @@ export function confirmDialog(title: string, text: Child, opts: { ok?: string; c
   });
 }
 
-/** メッセージ（OK のみ） */
+/** メッセージ（OK のみ）。ボタンが「閉じる」だけの時は、下のボタンを置かずに右上の丸い × で閉じる（2026-12-03 本人の指示） */
 export function alertDialog(title: string, text: Child, ok = '閉じる', pauses = true): Promise<void> {
   return new Promise((resolve) => {
     let layer: Layer;
@@ -292,20 +294,76 @@ export function alertDialog(title: string, text: Child, ok = '閉じる', pauses
       closeLayer(layer);
       resolve();
     };
-    const el = h('div', { class: 'overlay' }, panel(title, h('div', { class: 'text' }, text), { cls: 'dialog', footer: button(ok, done, { kind: 'primary', autofocus: true }) }));
+    const xOnly = isCloseLabel(ok);
+    const p = panel(title, h('div', { class: 'text' }, text), { cls: 'dialog', footer: xOnly ? undefined : button(ok, done, { kind: 'primary', autofocus: true }) });
+    const el = h('div', { class: 'overlay' }, p);
+    if (xOnly) withCloseX(el, p, ok, done);
     layer = openLayer(el, { onCancel: done, pausesClock: pauses, name: 'alert' });
   });
 }
 
-/** 選択肢 */
-export function choose<T>(title: string, text: Child, options: { label: string; value: T; kind?: 'primary' | 'secondary' | 'danger'; hint?: string; disabled?: boolean; icon?: Child }[], opts: { pauses?: boolean; cancel?: T } = {}): Promise<T> {
+/** 「閉じる」「やめる」に当たる文言か（日英） */
+export function isCloseLabel(label: string): boolean {
+  return label === t('common.close') || label === t('common.cancel') || label === '閉じる' || label === 'やめる';
+}
+
+/**
+ * 右上の丸い × ボタン（2026-12-03 本人「閉じるもわざわざコマンドにいれるから文字文字して見える」）。
+ * 見た目は直径 36px の丸、押せる範囲は 48px（iPhone の 44pt 以上）。読み上げ名は元の文言（「やめる」「会話を終える」など）のまま。
+ */
+export function closeX(label: string, onclick: () => void, cls = ''): HTMLButtonElement {
+  const b = h('button', { class: `btn-x${cls ? ' ' + cls : ''}`, type: 'button', 'aria-label': label, title: label }, h('span', { class: 'btn-x-ring', 'aria-hidden': 'true' }));
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    onclick();
+  });
+  return b;
+}
+
+/**
+ * パネルの右上に × を付け、パネルの外（暗い所）を押しても閉じるようにする。
+ * 外を押して閉じるのは、閉じても何も起きない画面だけに使う（決定を伴う画面には使わない）。
+ */
+export function withCloseX(overlay: HTMLElement, panelEl: HTMLElement, label: string, onclose: () => void): HTMLButtonElement {
+  const x = closeX(label, onclose, 'panel-x');
+  panelEl.classList.add('has-x');
+  panelEl.appendChild(x);
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) onclose();
+  });
+  return x;
+}
+
+/**
+ * 「閉じる」だけで閉じる画面（お知らせ・関係の詳しい所・設定など）：下に「閉じる」を置かず、右上の丸い × とパネルの外で閉じる。
+ * outside: false は、細かい操作の途中で外を押しても閉じない方がよい画面（暗証の入力など）。
+ */
+export function closablePanel(title: Child | null, body: Child, onclose: () => void, opts: { cls?: string; wide?: boolean; footer?: Child; label?: string; outside?: boolean; overlayCls?: string } = {}): HTMLElement {
+  const p = panel(title, body, { cls: opts.cls, wide: opts.wide, footer: opts.footer });
+  const el = h('div', { class: `overlay${opts.overlayCls ? ' ' + opts.overlayCls : ''}` }, p);
+  if (opts.outside === false) {
+    p.classList.add('has-x');
+    p.appendChild(closeX(opts.label ?? t('common.close'), onclose, 'panel-x'));
+  } else withCloseX(el, p, opts.label ?? t('common.close'), onclose);
+  return el;
+}
+
+/**
+ * 選択肢。cancel と同じ値で「やめる」「閉じる」の選択肢は、並びに入れず右上の丸い × にする（2026-12-03 本人の指示）。
+ * 文言が違っても閉じるだけの選択肢（受付の「用はない」など）は closeX: true で × にする。
+ */
+export function choose<T>(title: string, text: Child, options: { label: string; value: T; kind?: 'primary' | 'secondary' | 'danger'; hint?: string; disabled?: boolean; icon?: Child }[], opts: { pauses?: boolean; cancel?: T; closeX?: boolean } = {}): Promise<T> {
   return new Promise((resolve) => {
     let layer: Layer;
     const done = (v: T) => {
       closeLayer(layer);
       resolve(v);
     };
-    const el = h('div', { class: 'overlay' }, panel(title, [h('div', { class: 'text' }, text), h('div', { class: `choices${options.length >= 4 ? ' many' : ''}` }, options.map((o, i) => h('div', { class: 'choice-row' }, button(o.icon ? [o.icon, o.label] : o.label, () => done(o.value), { kind: o.kind ?? 'secondary', autofocus: i === 0, disabled: o.disabled, cls: o.icon ? 'has-ic' : undefined }), o.hint ? h('span', { class: 'hint' }, o.hint) : null)))], { cls: 'dialog choose-dlg' }));
+    const xi = opts.cancel === undefined ? -1 : options.findIndex((o) => o.value === opts.cancel && !o.disabled && (opts.closeX || isCloseLabel(o.label)));
+    const shown = xi >= 0 ? options.filter((_, i) => i !== xi) : options;
+    const p = panel(title, [h('div', { class: 'text' }, text), shown.length ? h('div', { class: `choices${shown.length >= 4 ? ' many' : ''}` }, shown.map((o, i) => h('div', { class: 'choice-row' }, button(o.icon ? [o.icon, o.label] : o.label, () => done(o.value), { kind: o.kind ?? 'secondary', autofocus: i === 0, disabled: o.disabled, cls: o.icon ? 'has-ic' : undefined }), o.hint ? h('span', { class: 'hint' }, o.hint) : null))) : null], { cls: 'dialog choose-dlg' });
+    const el = h('div', { class: 'overlay' }, p);
+    if (xi >= 0) withCloseX(el, p, options[xi].label, () => done(opts.cancel as T));
     layer = openLayer(el, { onCancel: opts.cancel !== undefined ? () => done(opts.cancel as T) : undefined, pausesClock: opts.pauses ?? true, name: 'choose' });
   });
 }

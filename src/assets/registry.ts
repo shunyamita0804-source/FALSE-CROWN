@@ -163,6 +163,8 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   ...Object.fromEntries(['toast_normal', 'toast_good', 'toast_bad'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}`, slice: S(28, 40) }])),
   ...Object.fromEntries(['aux_button_normal', 'aux_button_pressed', 'aux_button_disabled'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}`, slice: S(24, 28) }])),
   'v11/field/event_title_band': { path: 'ui/v11/field/event_title_band', slice: S(24, 56) },
+  // UI order17（2026-12-03）右上の丸い閉じるボタン。160×160、丸は約 140px（影を含む）
+  ...Object.fromEntries(['close_round_normal', 'close_round_pressed'].map((n) => [`v11/common/${n}`, { path: `ui/v11/common/${n}` }])),
   ...Object.fromEntries(['move_base_normal', 'move_base_pressed', 'move_knob_normal', 'move_knob_pressed'].map((n) => [`v11/field/${n}`, { path: `ui/v11/field/${n}` }])),
   // v11 追加 60 点（2026-11-28 受領）のうち、CSS から使う物
   'v11/m06/card_face': { path: 'ui/v11/m06/card_face' },

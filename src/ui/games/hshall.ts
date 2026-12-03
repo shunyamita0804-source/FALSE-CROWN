@@ -25,7 +25,7 @@ import { ROOMS } from '../../world/maps';
 import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOfMeeting, walkToMeeting, settled as meetingSettled } from '../../world/meeting';
 import { dirTo, enterDoor, moveActor, setPathTo, speedOf } from '../../world/sim';
 import { bust, face } from '../art';
-import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } from '../dom';
+import { button, choose, clear, closeLayer, closeX, h, openLayer, toast, type Layer } from '../dom';
 import { nearHero, type HallCommand, type HallHooks } from '../hall';
 import type { MatchUi } from '../matchui';
 import { setScreenProvider, setWorldPanel } from '../worldscreen';
@@ -264,13 +264,14 @@ export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           menu.append(g);
         }
         for (const id of here) menu.append(button(t('hall.mk.roomTalk', { name: shortName(s, id) }), async () => { await G.ui.talkTo(id, { match: slot }); if (!closed) build(); }, { small: true }));
-        menu.append(button(t('strat.closeMenu'), close, { kind: 'ghost', small: true }));
         menu.append(button(t('strat.leaveRoom'), () => { close(); exitRoom(); }, { kind: 'ghost', small: true }));
       };
       const iv = setInterval(() => { if (!closed) build(false); }, 1500);
       const elRoom = h('div', { class: 'overlay strat-room dlg-screen' },
         h('div', { class: 'strat-room-title' }, h('b', null, r.name), h('span', { class: 'dim small' }, t('hs.roomNote'))),
-        people, menu, h('div', { class: 'dlg-box strat-room-box' }, text));
+        people, menu, h('div', { class: 'dlg-box strat-room-box' }, text),
+        // 「閉じる（部屋に残る）」は並びではなく右上の丸い ×（2026-12-03 本人の指示）
+        closeX(t('strat.closeMenu'), close, 'talk-x'));
       text.textContent = arrived().length ? t('strat.roomHello') : t('strat.roomWait');
       G.heroBusy = true;
       layer = openLayer(elRoom, { pausesClock: false, name: 'hallRoom', onCancel: close });
