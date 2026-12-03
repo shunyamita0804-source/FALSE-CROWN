@@ -50,6 +50,8 @@ function fresh(): GameState {
   // 途中から始める検証では、DAY 1 の自己紹介は済んだことにする（自己紹介は専用のボタンから）
   // 全員を「紹介を聞いた」扱いにして、最初に話しかけた時に自己紹介を始めないようにする
   markIntroduced(s, introParticipants(s));
+  // オープニングも済んだことにする（「オープニングから」のボタンだけが流す）
+  s.flags.openingDone = true;
   return s;
 }
 
@@ -392,9 +394,9 @@ export function devMenu(): Promise<GameState | null> {
         h('div', { class: 'note-box' }, '開発版だけの試遊メニューです（製品版には含まれません）。どのボタンも新しい大会を作り直し、その競技のルール説明から始まります（前の日は自動対戦で済ませます）。監獄マッチは主人公を監獄棟に入れて始めます。印：', tag('正式'), ' 採用済み ', tag('仮'), ' 試作（数値や構成が未確定）'),
         sec('【DAY1】', '12 人。メインマッチは新クラウン・インサイト（試作）',
           row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('新クラウン・インサイト（受付のくじから）', () => void mainAt(1, 'cin')), b('練習卓で（会場なし）', () => void cinPractice())),
-          row(tag('正式'), h('small', { class: 'dim' }, '本編の流れ'), b('開会式から', () => { const x = unIntroduce(useNewDay1(fresh())); done(x); }),
+          row(tag('正式'), h('small', { class: 'dim' }, '本編の流れ'), b('オープニングから', () => { const x = unIntroduce(useNewDay1(fresh())); delete x.flags.openingDone; delete x.flags.heroMotive; done(x); }), b('開会式から', () => { const x = unIntroduce(useNewDay1(fresh())); x.flags.openingDone = true; done(x); }),
             // 自己紹介の後から：アセンブルパズル → ゲームホールで 30 分の待機 → 新クラウン・インサイト（2026-12-03）
-            b('DAY1 アセンブルパズルから', () => { const x = useNewDay1(fresh()); x.phase = 'morning'; done(x); })),
+            b('DAY1 アセンブルパズルから', () => { const x = useNewDay1(fresh()); x.flags.openingDone = true; x.phase = 'morning'; done(x); })),
           prisonRow(1)),
         sec('【DAY2】', '11 人（DAY1 は自動対戦）。メインマッチはクラウン・クエスト（試作）',
           row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・クエスト（受付の奥の広場から）', () => void mainAt(2, 'quest'))),

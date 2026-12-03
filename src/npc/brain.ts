@@ -24,7 +24,7 @@ import { noteApproach, wantsApproach } from '../core/aftermath';
 import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { conditionSpeed } from '../core/lifeScenes';
 import { chatLines, fakeWhisper, pledgeLines, sayLines, whisper } from './chatter';
-import { HALL_ROOM, hallWanderSpots } from '../world/hallspots';
+import { HALL_ROOM, hallPickSpot, hallWanderSpots } from '../world/hallspots';
 import { hallWaiting } from '../core/hallwait';
 import { reserveSeat, seatOf, seatTile, sitDown, standUp, sweepSeats, freeSeats } from '../world/seats';
 import { testAppeal } from '../core/day1proto';
@@ -246,7 +246,7 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     const roomSpots = room.id === HALL_ROOM ? hallWanderSpots(id) : room.spots;
     // ホール待機の間は長居させない（考え直して、立ち話に行くことがある）
     const stay = waiting && room.id === HALL_ROOM ? rng.int(9_000, 18_000) : TRAVEL_MAX;
-    if (roomSpots.length && !isCubicleRoom(room.id)) cands.push({ u: hall ? 2 : 7, run: () => { a.goal = { kind: 'wander', room: room.id, spot: nearestSpot(a, roomSpots, rng), until: state.simTime + stay }; } });
+    if (roomSpots.length && !isCubicleRoom(room.id)) cands.push({ u: hall ? 2 : 7, run: () => { a.goal = { kind: 'wander', room: room.id, spot: room.id === HALL_ROOM ? hallPickSpot(state, id, (xs) => rng.pick(xs)) : nearestSpot(a, roomSpots, rng), until: state.simTime + stay }; } });
   }
   // 受付室（ゲームホールの上の扉の先）：1 日 1 回まで受付に寄ることがある（遠いほど行きにくい）。
   // 待機枠は入室の前に予約する。3 枠とも埋まっている・休止中なら行かない（4 人目は並ばない）

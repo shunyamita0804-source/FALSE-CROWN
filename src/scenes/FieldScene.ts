@@ -7,6 +7,7 @@ import { isPrivateRoom, plateOf, refreshHomes } from '../world/rooms';
 import { cellPlates, gateOpen, isCellRoom } from '../world/cells';
 import Phaser from 'phaser';
 import { G } from '../app/game';
+import { arrivalName } from '../app/arrival';
 import { isMeetingRoom } from '../world/meeting';
 import { assetFile, bodyScale, CHAR_FOOT, CHAR_H, CHAR_SCALE, CHAR_W, charFolder, TILE } from '../assets/registry';
 import { drawCharSheet, drawLightmap, drawProp, drawRoom, drawShadow } from '../assets/placeholders';
@@ -1092,6 +1093,13 @@ export class FieldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     // 上の帯（時刻・場所）の下に部屋全体を収める部屋（トイレの内部：奥の壁の上の空き・使用中の表示が帯に隠れないように）。
     // 帯の高さの分だけ少し引いて写す（人物と部屋の大きさの比は変わらない）
+    if (room.closeUp && vw > W) {
+      const kc = vw / W;
+      if (cam.zoom !== this.view.zoom * kc) cam.setZoom(this.view.zoom * kc);
+      const top = this.hudBandRatio() * (vh / kc);
+      cam.setBounds(0, -top, W, Math.max(H + top, vh / kc));
+      return;
+    }
     const band = room.belowHud ? this.hudBandRatio() : 0;
     const k = band > 0 && band < 0.4 ? 1 - band : 1;
     if (cam.zoom !== this.view.zoom * k) cam.setZoom(this.view.zoom * k);
@@ -1345,6 +1353,9 @@ export class FieldScene extends Phaser.Scene {
       const depth = isCubicleRoom(this.roomId) ? toiletDepth(s, a.id, py) : py;
       v.sprite.setDepth(depth);
       v.shadow.setDepth(depth - 0.0005);
+      // 到着の場面（app/arrival.ts）は、自己紹介まで名札を ？？？ にする
+      const want = a.id === 'hero' ? '' : arrivalName(a.id) ?? NPC_BY_ID[a.id as NpcId].short;
+      if (v.label.text !== want) v.label.setText(want);
       v.label.setPosition(px, py - CHAR_H * CHAR_SCALE * bk + 14).setDepth(8700).setVisible(!pose?.inside);
       if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime && !pose?.inside) v.bubble.setText(a.bubble.text).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
       else v.bubble.setVisible(false);

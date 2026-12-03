@@ -80,10 +80,10 @@ function modelBoard(slot: MatchSlot): HTMLElement {
 
 /** 模型卓（data/match_furniture.json の hs_model、建物担当 heist_props_v1）の天板の位置（ワールド座標）。納品の overlay_top_rect を絵で測り直した */
 // 2026-12-01 本人「運ばれてくる机をもっと大きく、存在感がない」で模型卓を元絵の原寸（240×180 → 480×360）にしたので、天板も同じ割合で広げた
-const MODEL_TOP = { x: 1988, y: 574, w: 424, h: 132 };
+const MODEL_TOP = { x: 933, y: 604, w: 424, h: 132 };
 /** 模型卓のまわりの立ち位置（マス）。手前の列 7・奥の列 5。用の済んだ NPC はここに集まる */
-const TABLE_RING = [31, 32, 33, 34, 35, 36, 37].map((x) => ({ x, y: 12 })).concat([32, 33, 34, 35, 36].map((x) => ({ x, y: 8 })));
-const TABLE_CENTER = { x: 34, y: 10 };
+const TABLE_RING = [14, 15, 16, 17, 18, 19, 20].map((x) => ({ x, y: 13 })).concat([15, 16, 17, 18, 19].map((x) => ({ x, y: 8 })));
+const TABLE_CENTER = { x: 18, y: 11 };
 
 export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const s = G.state!;

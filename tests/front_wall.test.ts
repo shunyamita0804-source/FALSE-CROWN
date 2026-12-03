@@ -39,7 +39,7 @@ describe('手前の壁の前景（リビング・ゲームホール）', () => {
     const t = f.props.find((p) => p.id === 'reading_side_table_01')!;
     const m = f.props.find((p) => p.id === 'reading_music_sheet_01')!;
     expect(existsSync(`public/assets/${m.img}.png`)).toBe(true);
-    expect([m.x, m.y, m.w, m.h]).toEqual([3576, 391, 40, 40]);
+    expect([m.x, m.y, m.w, m.h]).toEqual([3138, 391, 40, 40]);
     expect(m.x >= t.x && m.x + m.w <= t.x + t.w + 40 && m.y >= t.y && m.y + m.h <= t.y + t.h).toBe(true);
     expect(m.depth).toBeGreaterThan(t.depth);
     expect(f.colliders.some((c) => c.id.includes('music'))).toBe(false);
@@ -64,16 +64,16 @@ describe('手前の壁の前景（リビング・ゲームホール）', () => {
     // 生活棟廊下の扉は、通る時に開く扉（以前は開口のまま）
     expect(ROOMS.dining.doors.find((x) => x.id === 'from_hall')!.kind).toBe('door');
   });
-  it('ゲームホール v2（建物、2026-11-30）：リビング側の扉は前景の上・鉄格子の下。審判台はマスをふさぎ、調べる位置はその前', () => {
+  it('ゲームホール v2（建物、2026-11-30）：リビング側の扉は前景の上・鉄格子の下。審判台は無い（12-03 本人：オブザーバーはスクリーンに映るだけ）', () => {
     const f = furnitureOf('main_arena')!;
     const d = ROOMS.main_arena.decals!.find((x) => x.image === 'props/hall/front_wall_foreground')!;
     const door = f.props.find((p) => p.id === 'door_living')!;
     expect(door.depth).toBeGreaterThan(d.depth);
     expect(door.depth).toBeLessThan(f.gate!.depth);
     for (const p of f.props.filter((x) => x.door)) expect(ROOMS.main_arena.doors.some((x) => x.id === p.door!.pass)).toBe(true);
-    const judge = ROOMS.main_arena.inspects.find((i) => i.id === 'arena_judge')!;
-    expect([judge.x, judge.y]).toEqual([9, 6]);
-    for (const im of ['stage', 'screen_frame', 'screen_crown', 'stage_shadow', 'referee_podium_shadow']) {
+    expect(ROOMS.main_arena.inspects.some((i) => i.id === 'arena_judge')).toBe(false);
+    expect(f.props.some((p) => p.id === 'referee_podium')).toBe(false);
+    for (const im of ['stage', 'screen_frame', 'screen_crown', 'stage_shadow']) {
       const x = ROOMS.main_arena.decals!.find((q) => q.image === `props/hall/${im}`)!;
       expect(x.depth).toBeLessThan(2);
       expect(existsSync(`public/assets/props/hall/${im}.png`)).toBe(true);

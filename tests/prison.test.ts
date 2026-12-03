@@ -104,10 +104,11 @@ describe('監獄棟（4 房に縮めた v7）', () => {
     expect(f.cells.filter((c) => cellOwner(s, R, c.id))).toHaveLength(Math.min(4, ALL_IDS.length));
   });
 
-  it('21 席（寝台 4・食卓 12・会話のベンチ 4・運動と読書の一角の腰かけ 1）の立つ位置へ、入口から歩いて行ける。房の寝台はその房の人だけ', () => {
+  it('13 席（寝台 4・食卓 4〈2026-12-03 に 12 人掛けから縮めた〉・会話のベンチ 4・運動と読書の一角の腰かけ 1）の立つ位置へ、入口から歩いて行ける。房の寝台はその房の人だけ', () => {
     const s = freshState(1);
     const g = collisionOf(s, R);
-    expect(f.seats).toHaveLength(21);
+    expect(f.seats).toHaveLength(13);
+    expect(f.seats.filter((q) => q.id.startsWith('dining_')).map((q) => q.id).sort()).toEqual(['dining_lower_3', 'dining_lower_4', 'dining_upper_3', 'dining_upper_4']);
     expect(f.seats.filter((q) => q.cell)).toHaveLength(4);
     const bad = f.seats.filter((q) => !findPath(g, entry(), seatTile(q))).map((q) => q.id);
     expect(bad).toEqual([]);
@@ -175,5 +176,23 @@ describe('監獄棟（4 房に縮めた v7）', () => {
 
   it('房の番号は B01〜B04 の通し（ほかの部屋に房は無い）', () => {
     expect(CELLS.map((c) => `${c.room}:${c.no}`)).toEqual(f.cells.map((c, i) => `${R}:B${String(i + 1).padStart(2, '0')}`));
+  });
+});
+
+describe('共同牢の食卓（4 人掛け、2026-12-03）', () => {
+  it('食卓・長椅子は 4 人掛けの絵で、席 4 つの真ん中にそろう。食卓の両脇の空いたマスは歩け、ダイスは食卓の右端から調べられる', () => {
+    const fu = furnitureOf('prison_cells')!;
+    const at = (id: string) => fu.props.find((p) => p.id === id)!;
+    expect(at('table').img).toBe('props/prison/table_4seat');
+    expect(at('table').x + at('table').w / 2).toBe(1055);
+    expect(at('bench_upper').x + at('bench_upper').w / 2).toBe(1055);
+    expect(at('bench_lower').fg?.img).toBe('props/prison/bench_lower_foreground_4seat');
+    const s = freshState(1);
+    const g = collisionOf(s, 'prison_cells');
+    for (const [x, y] of [[12, 11], [13, 12], [20, 11], [21, 12], [19, 13]]) expect(g[y][x], `${x},${y}`).toBe(false);
+    for (let x = 14; x <= 18; x++) for (const y of [11, 12, 13]) expect(g[y][x], `${x},${y}`).toBe(true);
+    const dice = ROOMS.prison_cells.inspects.find((i) => i.id === 'cells_dice')!;
+    expect(g[dice.y][dice.x]).toBe(false);
+    expect(findPath(g, entry(), { x: dice.x, y: dice.y })).not.toBeNull();
   });
 });

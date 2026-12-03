@@ -49,6 +49,7 @@
     "dealPayChance": 0.3,
     "dealMedalChance": 0.06,
     "dealLieBase": 0.65,
+    "giftBase": 0.35,
     "dealLieChance": 0.85
   }
 }

@@ -16,7 +16,7 @@ describe('新クラウン・インサイト：自動対戦', () => {
   it(`${N} 試合`, () => {
     const P = ALL_IDS.slice(0, 12) as CharId[];
     const sp = { n: 0, agreed: 0, fallback: 0, equal: 0, proposerMore: 0 };
-    const st = { games: 0, solveAt: [0, 0, 0, 0], teamPts: [] as number[], splits: 0, agreed: 0, fallback: 0, equal: 0, buys: 0, reports: 0, lies: 0, liesCaught: 0, tips: 0, deals: 0, zero: 0, bottomOneTeam: 0, bottomTeamCount: [0, 0, 0, 0, 0], ties: 0, topScore: 0, creditCorr: 0, credits: [] as number[], solvedByStage: [0, 0, 0], unsolved: 0, payDeals: 0, dealKept: 0, dealLied: 0, dealMissed: 0, payDue: 0, medalDue: 0, remarks: 0 };
+    const st = { games: 0, solveAt: [0, 0, 0, 0], teamPts: [] as number[], splits: 0, agreed: 0, fallback: 0, equal: 0, buys: 0, reports: 0, lies: 0, liesCaught: 0, tips: 0, deals: 0, zero: 0, bottomOneTeam: 0, bottomTeamCount: [0, 0, 0, 0, 0], ties: 0, topScore: 0, creditCorr: 0, credits: [] as number[], solvedByStage: [0, 0, 0], unsolved: 0, payDeals: 0, dealKept: 0, dealLied: 0, dealMissed: 0, payDue: 0, medalDue: 0, remarks: 0, gifts: 0, giftToHero: 0 };
     for (let g = 0; g < N; g++) {
       const state = freshState(1000 + g);
       const prio = Rng.from(g).shuffle([...P]);
@@ -46,6 +46,8 @@ describe('新クラウン・インサイト：自動対戦', () => {
       st.reports += s.reports.length;
       st.lies += s.reports.filter((r) => r.truth === false).length;
       st.tips += s.tips.length;
+      st.gifts += (s.gifts ?? []).length;
+      st.giftToHero += (s.gifts ?? []).filter((g) => g.to === 'hero').length;
       st.deals += s.deals.length;
       const ranking = CIN_ENGINE.ranking(s).flat();
       const bottom = ranking.slice(-4);
@@ -76,6 +78,8 @@ describe('新クラウン・インサイト：自動対戦', () => {
       buysPerGame: +(st.buys / st.games).toFixed(1),
       reportsPerGame: +(st.reports / st.games).toFixed(1),
       liesPerGame: +(st.lies / st.games).toFixed(2),
+      giftsPerGame: +(st.gifts / st.games).toFixed(2),
+      giftToHeroPerGame: +(st.giftToHero / st.games).toFixed(2),
       tipsPerGame: +(st.tips / st.games).toFixed(2),
       dealsPerGame: +(st.deals / st.games).toFixed(2),
       zeroPlayersPerGame: +(st.zero / st.games).toFixed(2),

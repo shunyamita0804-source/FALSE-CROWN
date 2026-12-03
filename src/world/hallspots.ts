@@ -1,12 +1,14 @@
 /**
  * ゲームホールで NPC が立つ所・座る所（本人の試遊の指摘 2026-12-03）。
  *
- * - 指摘：NPC がホールの 1 か所に団子で固まる。ホールの移動がストレスなので、右側のラウンジ（椅子とテーブル）に人を集めたい。
+ * - 指摘：NPC がホールの 1 か所に団子で固まる。座る所・立ち話をする所が欲しい。
  *   ただし団子にはせず、1 人で戦いたい性格の人は少し離れて立つ。数人はスクリーンの前に立ってもいい。
+ * - ホール v4（建物 1203_5、横 35 マス）：左＝スクリーンと広場、真ん中＝ラウンジ（2 人掛けソファーの組 2 つ）、
+ *   右＝扉の集まる所と立ち話のハイテーブル。
  * - 決め方：
- *   - 一匹狼（自立志向が高く、人に付いて行かない人）は「離れた所」（受付と会議室の間の壁際、右下の角など）に 1 人ずつ
- *   - 残りの人から 2 人はスクリーンの前（壇の左右。スクリーンを調べる所は空ける）
- *   - ほかはラウンジ。椅子の組（furniture.json の hall_lounge_*）ごとに、座る 2 人と、そばに立つ人。
+ *   - 一匹狼（自立志向が高く、人に付いて行かない人）は「離れた所」（受付と会議室 A の間の観葉植物の横、左下・右下の角など）に 1 人ずつ
+ *   - 残りの人から 2 人はスクリーンの前（広場の左右。スクリーンを調べる所は空ける）
+ *   - ほかはラウンジ。ソファーの組（furniture.json の hall_lounge_*）ごとに、座る 4 人と、そばに立つ人。
  *     チームのある競技（インサイト）では同じチームの人を同じ組に集める（協力の話をする人は近くにいる）
  * - 主人公に話がある人が近づくのは、競技ごとの部品が決める（ui/games/cinhall.ts は同時に 1 人まで）。
  * - 同じ大会・同じ場面（key）なら、何度呼んでも同じ割り当て。
@@ -27,21 +29,21 @@ export type HallKind = 'lone' | 'screen' | 'lounge';
 
 type T = [number, number];
 /** 一匹狼の立つ所（壁際・角。出入口の前と通り道は避ける）。前から順に使う */
-export const LONE_SPOTS: T[] = [[41, 6], [26, 7], [48, 13], [25, 12], [31, 13], [42, 8]];
-/** スクリーンの前（壇の左右の下。スクリーンを調べる所＝横 15〜21 は空ける） */
-export const SCREEN_SPOTS: T[] = [[13, 8], [23, 8], [24, 7], [12, 7]];
+export const LONE_SPOTS: T[] = [[24, 8], [31, 13], [3, 13], [14, 6], [2, 8], [12, 13]];
+/** スクリーンの前（広場の左右。スクリーンを調べる所＝横 6〜9 は空ける） */
+export const SCREEN_SPOTS: T[] = [[4, 7], [11, 7], [3, 9], [12, 9]];
 /**
- * ラウンジの組（椅子 2 脚とテーブル）。stand はそばに立つ所、c は組の中心（立つ人はここを向く）。
+ * ラウンジの組（奥と手前の 2 人掛けソファー、真ん中にローテーブル）。stand はそばに立つ所、c は組の中心（立つ人はここを向く）。
  * 組の数と並びは furniture.json の hall_lounge_1・2 に合わせる（tests/hallspots.test.ts）
  */
 export const LOUNGE_NOOKS: { seats: string[]; stand: T[]; c: T }[] = [
-  // 受付室の扉の前の通り道（横 35〜38）と集合の迂回路（横 27〜30）の間
-  { seats: ['hall_lounge_1_s', 'hall_lounge_1_n'], stand: [[31, 11], [34, 12], [31, 10]], c: [32, 11] },
-  // 受付室と会議室 A の扉の前の通り道の間（横 39〜43）
-  { seats: ['hall_lounge_2_s', 'hall_lounge_2_n'], stand: [[39, 11], [42, 10], [43, 11]], c: [41, 11] },
+  // 左の組（横 14〜17）。立つ所はテーブルの左の端と、広場側
+  { seats: ['hall_lounge_1_s1', 'hall_lounge_1_s2', 'hall_lounge_1_n1', 'hall_lounge_1_n2'], stand: [[14, 11], [13, 10], [13, 12]], c: [15, 11] },
+  // 右の組（横 18〜21）。右は監獄棟の門への通り道（横 22〜26）、上は受付室の扉の前の通り道（横 17〜20）なので、テーブルの右の端と右上・下の真ん中に立つ
+  { seats: ['hall_lounge_2_s1', 'hall_lounge_2_s2', 'hall_lounge_2_n1', 'hall_lounge_2_n2'], stand: [[21, 11], [21, 9], [17, 13]], c: [19, 11] },
 ];
-/** ラウンジが埋まった時・片付けてある時（競技の卓がある日）に立つ所 */
-export const SPARE_SPOTS: T[] = [[35, 11], [45, 12], [43, 9], [36, 12], [31, 9], [24, 10], [25, 9], [12, 10]];
+/** ラウンジが埋まった時・片付けてある時（競技の卓がある日）に立つ所。門の右の 2 つのハイテーブル（横 28、縦 10・12）のまわりから（会議室 A・C の扉の前は空ける） */
+export const SPARE_SPOTS: T[] = [[27, 11], [29, 13], [27, 12], [14, 8], [16, 8], [28, 13], [11, 12], [2, 10], [15, 7]];
 
 /** 一匹狼か（自立志向が高く、追従しない人） */
 export function hallKind(id: CharId): HallKind {
@@ -73,7 +75,7 @@ export function hallSpots(s: GameState, ids: CharId[], key: string, opt: { teamO
     const p = SPARE_SPOTS.find(free) ?? anyFree(grid, used);
     if (!p) return;
     take(p);
-    out.set(id, { x: p[0], y: p[1], dir: dirTo(p[0], p[1], 33, 9), kind });
+    out.set(id, { x: p[0], y: p[1], dir: dirTo(p[0], p[1], 18, 9), kind });
   };
   // 一匹狼
   const lone = order.filter((id) => hallKind(id) === 'lone');
@@ -83,7 +85,7 @@ export function hallSpots(s: GameState, ids: CharId[], key: string, opt: { teamO
     if (!p) { spare(id, 'lone'); continue; }
     take(p);
     // 壁際の人は部屋の中（ラウンジの方）を向く
-    out.set(id, { x: p[0], y: p[1], dir: dirTo(p[0], p[1], 38, 10), kind: 'lone' });
+    out.set(id, { x: p[0], y: p[1], dir: dirTo(p[0], p[1], 18, 10), kind: 'lone' });
   }
   // スクリーンの前に 2 人（人が少なければ 1 人）
   const nScreen = rest.length >= 6 ? 2 : rest.length >= 3 ? 1 : 0;
@@ -138,8 +140,10 @@ export function hallSpots(s: GameState, ids: CharId[], key: string, opt: { teamO
 }
 
 function anyFree(grid: boolean[][], used: Set<string>): T | null {
-  // ホールの右半分の床から（集合の迂回路＝横 27〜30、出入口の前の縦 6〜7、監獄棟の門の前の縦 13 は避ける）
-  for (let y = 9; y <= 12; y++) for (let x = 31; x <= 46; x++) if (grid[y]?.[x] === false && !used.has(`${x},${y}`)) return [x, y];
+  // ラウンジのまわりと右の床から（スクリーンの前の広場、上の扉の前の縦 6〜8、監獄棟の門への通り道＝横 22〜26、
+  // 会議室 C の扉の前＝横 29〜31 は避ける）
+  const cols = [13, 14, 15, 16, 17, 18, 19, 20, 21, 27, 28];
+  for (let y = 9; y <= 13; y++) for (const x of cols) if (grid[y]?.[x] === false && !used.has(`${x},${y}`)) return [x, y];
   return null;
 }
 
@@ -173,4 +177,23 @@ export function goHallSpot(s: GameState, a: Actor, sp: HallSpot, dt: number, spe
 export function hallWanderSpots(id: CharId): { x: number; y: number }[] {
   const list: T[] = hallKind(id) === 'lone' ? LONE_SPOTS : [...LOUNGE_NOOKS.flatMap((n) => n.stand), ...SCREEN_SPOTS.slice(0, 2)];
   return list.map(([x, y]) => ({ x, y }));
+}
+
+/**
+ * 待機・自由時間にホールで次に立つ所（脳が使う。本人の指摘 2026-12-03「団子にならないよう散らす」）。
+ * 自分の種類の立ち位置（一匹狼は壁際、ほかはラウンジのそば・スクリーンの前・予備）のうち、
+ * 人が立っていない・ほかの人が向かっていないマスから、周り（2 マス以内）が空いている所を選ぶ。
+ */
+export function hallPickSpot(s: GameState, id: CharId, pick: <X>(xs: X[]) => X): { x: number; y: number } {
+  const base = hallWanderSpots(id);
+  const list = hallKind(id) === 'lone' ? base : [...base, ...SPARE_SPOTS.map(([x, y]) => ({ x, y }))];
+  const others = Object.values(s.actors).filter((o) => o.id !== id && o.alive && o.pos.room === HALL_ROOM);
+  const marks = others.map((o) => (o.goal?.room === HALL_ROOM && o.goal.spot ? o.goal.spot : o.pos));
+  const near = (p: { x: number; y: number }, d: number) => marks.filter((m) => Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= d).length;
+  const me = s.actors[id]?.pos;
+  const free = list.filter((p) => near(p, 0) === 0);
+  if (!free.length) return pick(list);
+  // 周りの込み具合（重い）と、遠さ（軽い）で並べ、上位 3 つから選ぶ
+  const score = (p: { x: number; y: number }) => near(p, 2) * 10 + (me ? (Math.abs(p.x - me.x) + Math.abs(p.y - me.y)) / 4 : 0);
+  return pick(free.sort((p, q) => score(p) - score(q)).slice(0, 3));
 }

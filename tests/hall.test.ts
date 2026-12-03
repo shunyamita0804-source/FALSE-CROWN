@@ -6,12 +6,13 @@ import { LINEUP } from '../src/world/lineup';
 import { ROOMS } from '../src/world/maps';
 import { findPath, roomRoute } from '../src/world/path';
 import { passFn } from '../src/world/access';
-import { reserveSeat, seatTile, sitDown } from '../src/world/seats';
+import { reserveSeat, seatHipTile, seatTile, sitDown } from '../src/world/seats';
+import { LOUNGE_NOOKS } from '../src/world/hallspots';
 import { collisionOf, enterDoor, placeIn } from '../src/world/sim';
 import { freshState } from './helpers';
 
 /**
- * ゲームホール完成素材 v1（2026-11-29、docs/hall.md）の取り込みの確認。
+ * ゲームホール v4（建物 1203_5、2026-12-03、docs/hall.md）の取り込みの確認。
  * 納品の検査（素材上の経路）とは別に、ゲームのマスの当たり判定で確かめる。
  */
 const R = 'main_arena';
@@ -29,20 +30,21 @@ const inPoly = (poly: number[][], x: number, y: number) => {
 const footIn = (poly: number[][], t: { x: number; y: number }) => inPoly(poly, t.x * T + T / 2, t.y * T + T - 10);
 type Exit = { id: string; poly: number[][]; apron: number[][]; a: [number, number] };
 
-describe('ゲームホール（完成素材 v1）', () => {
+describe('ゲームホール（v4）', () => {
   const f = furnitureOf(R)!;
   const ex = f.exits as unknown as Exit[];
 
-  it('1 室 53 × 18 マス（3392 × 1152。納品の 4096 から中央の床を 704px 詰めた）。鉄格子は左右の扉だけ（全体の絵は使わない）。v2 の審判台・扉 2 枚', () => {
-    expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([3392, 1152]);
+  it('1 室 35 × 18 マス（2240 × 1152。横に長すぎて歩くのがストレス、の試遊の指摘で 3392 から詰めた）。審判台は無い。門は幅 320', () => {
+    expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([2240, 1152]);
     expect(f.bg).toBe('maps/1f/game_hall');
-    expect(f.props.filter((p) => !p.id.startsWith('lounge_') && !p.id.startsWith('hall_lounge_')).map((p) => p.id)).toEqual(['referee_podium', 'door_reception', 'door_living', 'door_meeting_a', 'door_meeting_b', 'door_meeting_c']);
-    // 待合 v1（2026-12-01）の椅子・ソファ・テーブル・水の台とベンチは外した（2026-12-01 本人「ゲームをする部屋なのでいらない」）。鉢植え 1 だけ残す。
-    // スタンドライトは 2026-12-03 本人の試遊の指摘で外し、右側にラウンジ（椅子 2 脚とテーブルの組 2 つ、hall_lounge_*）を置いた
-    expect(f.props.filter((p) => p.id.startsWith('lounge_') && !p.id.endsWith('_shadow') && !p.id.endsWith('_glow')).map((p) => p.id)).toEqual(['lounge_plant_1']);
-    expect(f.props.filter((p) => p.id.startsWith("hall_lounge_") && !p.id.endsWith("_shadow")).length).toBe(6);
+    const main = (p: { id: string }) => !p.id.endsWith('_shadow') && !p.id.endsWith('_items');
+    expect(f.props.filter((p) => main(p) && !p.id.startsWith('hall_')).map((p) => p.id).sort()).toEqual(['door_living', 'door_meeting_a', 'door_meeting_b', 'door_meeting_c', 'door_reception', 'plant_north', 'plant_west']);
+    // ラウンジ（ソファーの組 2 つ＝奥・手前のソファーとローテーブル、敷物、広場とラウンジの間のハイテーブル）と、門の右のハイテーブル 2 つ
+    expect(f.props.filter((p) => main(p) && p.id.startsWith('hall_lounge_')).length).toBe(8);
+    expect(f.props.filter((p) => main(p) && p.id.startsWith('hall_high_table_')).map((p) => p.id)).toEqual(['hall_high_table_1', 'hall_high_table_2']);
+    expect(JSON.stringify(f.props)).not.toMatch(/judge|podium/);
     const g = f.gate!;
-    expect([g.x, g.y, g.w, g.h, g.initial]).toEqual([2534, 880, 400, 272, 'open']);
+    expect([g.x, g.y, g.w, g.h, g.initial]).toEqual([1408, 880, 320, 272, 'open']);
     expect(JSON.stringify(g)).not.toContain('_full');
   });
 
@@ -88,18 +90,16 @@ describe('ゲームホール（完成素材 v1）', () => {
     expect(roomRoute('bedroom_hero', R, passFn(s, 'hero'))).toEqual(['living_hallway', 'dining', R]);
   });
 
-  it('集合 12 人の立ち位置は、納品の集合位置の近く（横は 3 マスおきにそろえる）で、どの入口からも歩いて行ける。12 人が立っても入口とスクリーンへ回り込める', () => {
+  it('集合 12 人はスクリーンの前の広場に 4 人ずつ 3 列（納品の集合位置のマス）で、どの入口からも歩いて行ける。12 人が立っても入口とスクリーン・席へ回り込める', () => {
     const line = LINEUP[R];
     expect(line.length).toBe(12);
     const asm = f.assembly!;
-    // 横は等間隔（3 マス）、中心は納品の集合位置の中心から半マス以内
-    expect(line.slice(1, 6).map((t, i) => t.x - line[i].x)).toEqual([3, 3, 3, 3, 3]);
-    const cx = (line[0].x + line[5].x) / 2 * T + 32;
-    expect(Math.abs(cx - (asm[0].at[0] + asm[5].at[0]) / 2)).toBeLessThanOrEqual(32);
+    // 横は 2・3・2 マスおき（真ん中に通路。左の列が観葉植物に隠れない）、中心はスクリーンの中心（x 512）
+    expect(line.slice(1, 4).map((t, i) => t.x - line[i].x)).toEqual([2, 3, 2]);
+    expect((line[0].x + line[3].x) / 2 * T + 32).toBe(512);
     asm.forEach((a, i) => {
       const t = line[i];
-      expect(Math.abs(t.x * T + 32 - a.at[0]), a.id).toBeLessThanOrEqual(110);
-      expect(Math.abs(t.y * T + 54 - a.at[1]), a.id).toBeLessThanOrEqual(32);
+      expect([t.x * T + 32, t.y * T + 54], a.id).toEqual(a.at);
     });
     const s = freshState(3);
     const g = collisionOf(s, R);
@@ -112,9 +112,9 @@ describe('ゲームホール（完成素材 v1）', () => {
     for (const gl of goals) expect(findPath(g2, ROOMS[R].doors[0].tiles[0], gl, undefined, 20000), `(${gl.x},${gl.y})`).not.toBeNull();
   });
 
-  it('スクリーンを調べる位置は納品の位置（1190,375・北向き）のマスで、範囲は表示面をおおう', () => {
+  it('スクリーンを調べる位置は納品の位置（512,375・北向き）のマスで、範囲は表示面をおおう', () => {
     const i = ROOMS[R].inspects.find((x) => x.id === 'arena_screen')!;
-    expect([i.x, i.y]).toEqual([Math.floor(1190 / T), Math.round((375 - 54) / T)]);
+    expect([i.x, i.y]).toEqual([Math.floor(512 / T), Math.round((375 - 54) / T)]);
     const [x0, y0, x1, y1] = i.area!;
     const b = f.board!;
     expect(x0 * T).toBeLessThanOrEqual(b.x);
@@ -123,9 +123,45 @@ describe('ゲームホール（完成素材 v1）', () => {
     expect(y0 * T).toBeLessThanOrEqual(b.y);
   });
 
-  it('席は右のラウンジの 4 脚だけ。家具の当たり判定は鉢植えとラウンジの椅子・テーブル', () => {
-    expect(seatsOf(R).map((q) => q.id)).toEqual(['hall_lounge_1_s', 'hall_lounge_1_n', 'hall_lounge_2_s', 'hall_lounge_2_n']);
-    expect(f.colliders.map((c) => c.id).filter((id) => !id.startsWith('hs_') && !id.startsWith('hall_lounge_')).sort()).toEqual(['lounge_plant_1']);
+  it('席はラウンジの 2 人掛けソファー 4 脚の 8 人分。家具の当たり判定は観葉植物 2・ハイテーブル・ソファー・ローテーブル', () => {
+    expect(seatsOf(R).map((q) => q.id).sort()).toEqual([1, 2].flatMap((i) => ['n1', 'n2', 's1', 's2'].map((k) => `hall_lounge_${i}_${k}`)));
+    expect(f.colliders.map((c) => c.id).filter((id) => !id.startsWith('hall_lounge_')).sort()).toEqual(['hall_high_table_1', 'hall_high_table_2', 'plant_north', 'plant_west']);
+  });
+
+  it('家具をすり抜けない：家具の接地範囲が上下 2 つのマスの足の間に入る時は、どちらかのマスが歩けない（縦に歩くと家具の上を通ってしまう）', () => {
+    const s = freshState(1);
+    const g = collisionOf(s, R);
+    const foot = (ty: number) => ty * T + 53;
+    const bad: string[] = [];
+    for (const c of f.colliders) {
+      const xs = c.poly.map((p) => p[0]);
+      const ys = c.poly.map((p) => p[1]);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      for (let tx = Math.floor(x0 / T); tx <= Math.floor(x1 / T); tx++) {
+        // 足の幅（横 18〜46）の半分以上に掛かる列だけ
+        if (Math.min(x1, tx * T + 46) - Math.max(x0, tx * T + 18) < 14) continue;
+        for (let ty = 0; ty + 1 < g.length; ty++) {
+          if (g[ty][tx] || g[ty + 1][tx]) continue;
+          if (foot(ty) < y1 && foot(ty + 1) > y0) bad.push(`${c.id} (${tx},${ty})→(${tx},${ty + 1})`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('ソファーに座った 8 人の誰にでも、すぐ脇（腰のマスの隣）まで歩いて行って話しかけられる。ラウンジのそばに人が立っていても', () => {
+    const s = freshState(1);
+    const g = collisionOf(s, R);
+    const stand = new Set(LOUNGE_NOOKS.flatMap((n) => n.stand).map(([x, y]) => `${x},${y}`));
+    const g2 = g.map((row, y) => row.map((v, x) => v || stand.has(`${x},${y}`)));
+    const from = ROOMS[R].doors.find((d) => d.id === 'to_living')!.tiles[0];
+    for (const q of seatsOf(R)) {
+      const h = seatHipTile(q);
+      const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: h.x + dx, y: h.y + dy })).filter((t) => g2[t.y]?.[t.x] === false);
+      expect(near.some((t) => findPath(g2, from, t, undefined, 20000)), q.id).toBe(true);
+      // 席の立つ位置にも歩いて行ける（座る）
+      expect(findPath(g, from, seatTile(q), undefined, 20000), `${q.id} の立つ位置`).not.toBeNull();
+    }
   });
 
   it('たまり場は、扉の前（apron）と待機禁止の範囲の外で、歩ける', () => {
@@ -143,19 +179,19 @@ describe('ゲームホール（完成素材 v1）', () => {
   it('鉄格子：棟分けの前は開いていて監獄棟へ通れる。閉じると通れない。開け閉めの途中は全幅をふさぐ。門の中に人がいる間は閉めない', () => {
     const s = freshState(5);
     const door = ROOMS[R].doors.find((d) => d.id === 'to_prison')!;
-    const from = { x: 42, y: 13 };
+    const from = { x: 24, y: 13 };
     expect(gateWanted(s)).toBe(true);
     expect(hallGateMode(s)).toBe('open');
     expect(findPath(collisionOf(s, R), from, door.tiles[0], undefined, 20000)).not.toBeNull();
-    // 開いている時は、中央の 5 マス（扉の分の端は除く）が通れる
+    // 開いている時は、中央の 3 マス（扉の分の端は除く）が通れる
     const g0 = collisionOf(s, R);
-    expect([40, 41, 42, 43, 44].every((x) => g0[16][x] === false)).toBe(true);
+    expect([23, 24, 25].every((x) => g0[16][x] === false)).toBe(true);
     // 生活棟の参加者になると閉まる（立入制限で監獄棟へ入れない）
     s.actors.hero.house = 'living';
     expect(gateWanted(s)).toBe(false);
     expect(hallGateMode(s)).toBe('closing');
     const mid = collisionOf(s, R);
-    expect([40, 41, 42, 43, 44, 45].every((x) => mid[16][x])).toBe(true);
+    expect([22, 23, 24, 25, 26].every((x) => mid[16][x])).toBe(true);
     s.simTime += 700;
     expect(hallGateMode(s)).toBe('closed');
     expect(findPath(collisionOf(s, R), from, door.tiles[0], undefined, 20000)).toBeNull();
@@ -168,11 +204,11 @@ describe('ゲームホール（完成素材 v1）', () => {
     expect(hallGateMode(s)).toBe('open');
     expect(findPath(collisionOf(s, R), from, door.tiles[0], undefined, 20000)).not.toBeNull();
     // 門の中に人がいる間は閉めない
-    placeIn(s, 'npc_03_kurose', R, { x: 42, y: 16 });
-    expect(portalTiles().some((t) => t.x === 42 && t.y === 16)).toBe(true);
+    placeIn(s, 'npc_03_kurose', R, { x: 24, y: 16 });
+    expect(portalTiles().some((t) => t.x === 24 && t.y === 16)).toBe(true);
     s.actors.hero.house = 'living';
     expect(hallGateMode(s)).toBe('open');
-    placeIn(s, 'npc_03_kurose', R, { x: 30, y: 10 });
+    placeIn(s, 'npc_03_kurose', R, { x: 12, y: 10 });
     expect(hallGateMode(s)).toBe('closing');
   });
 

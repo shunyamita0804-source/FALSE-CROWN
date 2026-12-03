@@ -2369,6 +2369,13 @@ button.cgv-head:active { transform: scale(0.97); }
 .ws-inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #e8eefc; font-family: var(--sans, "Noto Sans JP", sans-serif); font-size: 22px; animation: wsOn 0.5s ease-out; }
 @keyframes wsOn { from { opacity: 0; filter: brightness(2.2); } to { opacity: 1; filter: none; } }
 .ws-inner > * { animation: wsOn 0.4s ease-out; }
+/* オブザーバーが話している間、ホールの大型スクリーンに映る姿（2026-12-03 本人「謎の人物なので直接会えない。スクリーンに映ればいい」） */
+.ws-observer { position: relative; width: 100%; height: 100%; display: flex; justify-content: center; background: radial-gradient(ellipse at 50% 40%, #1b2a4a 0%, #070a14 70%); }
+.ws-observer img { height: 320%; margin-top: 2%; object-fit: cover; object-position: top; filter: saturate(0.6) brightness(1.05) drop-shadow(0 0 18px rgba(90,160,224,0.45)); }
+.ws-scan, .bust.dlg-portrait.feed::after { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(120,170,255,0.10) 0 2px, transparent 2px 5px); mix-blend-mode: screen; animation: wsFlicker 3.2s steps(1) infinite; }
+.bust.dlg-portrait.feed::after { content: ''; }
+.bust.dlg-portrait.feed { filter: drop-shadow(0 0 22px rgba(90,160,224,0.55)) saturate(0.75); }
+@keyframes wsFlicker { 0%, 100% { opacity: 0.9; } 47% { opacity: 0.6; } 49% { opacity: 1; } }
 .ws-asm { display: flex; align-items: center; justify-content: flex-start; gap: 52px; width: 100%; height: 100%; padding: 0 36px 0 70px; box-sizing: border-box; background: radial-gradient(ellipse at center, rgba(40,70,150,0.38), rgba(5,8,20,0) 72%); }
 .ws-title { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .ws-title small { font-size: 20px; color: #9fb4e0; letter-spacing: 0.12em; }
@@ -4288,3 +4295,112 @@ html[data-ui-assets~="v11/cin/cn_deal_seal"] .cin-srow.deal::after, html[data-ui
 .cin-wall .cin-vd.head { height: 12px; font-size: 10px; }
 .cin-wall .cin-vrow b { font-size: 13px; height: 24px !important; line-height: 22px !important; }
 .cin-wall-note { flex: 1; font-size: 13px; line-height: 1.35; color: #e8eefc; }
+
+/* オープニングの到着の場面（app/arrival.ts）：大会の前なので、日付・時刻・次の予定・手帳の帯は出さない */
+body.fc-arrival .hud .hud-band { display: none !important; }
+
+/* 新インサイトの相談の画面（2026-12-03 本人の改修案）：左はお題の枠＋横長のチャット（いちばん大きく）、右は各チームの正誤・仲間・コマンド 4 つ */
+.cin-wide { flex: 1; min-height: 0; gap: 8px; padding: 10px 14px; }
+.cin-qframe { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--gold-dim); background: rgba(6,10,26,0.6); }
+.cin-qframe .cin-q { flex-direction: row; justify-content: center; align-items: flex-start; gap: 26px; flex-wrap: wrap; }
+.cin-qcol { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cin-cap { font-size: 0.72em; color: var(--ivory-dim); letter-spacing: 0.04em; }
+.cin-qframe .cin-mask .tile { width: 46px; height: 50px; font-size: 1.7em; }
+.cin-wide .cin-chat { flex: 1 1 auto; min-height: 200px; max-height: none; font-size: 1.04em; }
+.cin-wide .cin-msg-b { max-width: 70%; }
+.cin-msg.fl .cin-bub { opacity: 0.92; }
+.cin-candrow { display: flex; flex-direction: column; gap: 4px; }
+.cin-candrow .cin-cands { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+.cin-candrow .cin-cand { flex: 0 0 auto; }
+.cin-splitbox { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--gold-dim); background: rgba(6,10,26,0.6); }
+.match-side:has(.cin-side) { width: 340px; }
+.cin-side .cin-side { overflow: visible; flex: 0 0 auto; }
+.cin-top { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.cin-rankbtn { margin-right: auto; }
+.cin-x { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; border: 2px solid var(--gold); background: radial-gradient(#1c2550, #0a0f24); color: var(--gold2); font-size: 26px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+.cin-x:active { transform: scale(0.94); }
+.cin-vbox { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.cin-side .cin-mems { grid-template-columns: 1fr 1fr; gap: 4px 10px; flex: 0 0 auto; }
+.cin-side .cin-mem { gap: 6px; font-size: 0.8em; min-width: 0; }
+.cin-side .cin-mem-b { min-width: 0; }
+.cin-side .cin-mem-b .row { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+.cin-credit { height: 14px; border-radius: 7px; }
+.cin-credit small { top: 0; right: 6px; line-height: 14px; font-size: 0.68em; color: #fff; text-shadow: 0 1px 2px #000; }
+.cin-side .cin-ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cin-side .cin-ctl > .dim { grid-column: 1 / -1; }
+.cin-srow.mine { border-radius: 6px; box-shadow: 0 0 0 2px var(--tc, #ffd76a), 0 0 12px var(--tc, #ffd76a); background: rgba(255,255,255,0.06); }
+.cin-srow .cin-tm { font-size: 0.72em; color: var(--tc); font-weight: 700; }
+.cin-stand { max-height: 60vh; }
+/* 別チームから 1 文字教えてもらった伏せ字（2026-12-03 本人） */
+.cin-mask .tile.gift, html[data-ui-assets~="v11/d3/ci_tile_open"] .cin-mask .tile.gift { background: #7fd3c0; background-image: none; color: #0b1f1a; border: 2px solid #e9fff9; border-radius: 8px; box-shadow: 0 0 10px rgba(127,211,192,0.8); }
+.cin-secret.gift, html[data-ui-assets~="v11/cin/cn_secret"] .cin-secret.gift { border: 1.5px dashed #7fd3c0; border-image: none; border-radius: 10px; background: rgba(12,52,44,0.7); padding: 6px 12px; color: #dffbf3; }
+/* チーム内の信用度：見出し（押すと説明）と、前の問題で動いた分（2026-12-03 本人「会議の画面で見えるように」） */
+.cin-credit-cap { display: flex; align-items: center; gap: 6px; background: none; border: 0; color: #f5e3a8; padding: 0 2px 2px; cursor: pointer; font: inherit; font-size: 0.78em; }
+.cin-qmark { display: inline-flex; width: 16px; height: 16px; border-radius: 50%; align-items: center; justify-content: center; background: #2a3366; color: #fff; font-size: 0.85em; }
+.cin-credit-row { gap: 6px; align-items: center; flex-wrap: nowrap; }
+.cin-credit-row .cin-credit { flex: 1; }
+.cin-cdelta { border: 0; border-radius: 6px; padding: 0 5px; font-size: 0.72em; font-weight: 700; line-height: 16px; cursor: pointer; animation: cin-cflash 1.2s ease 2; }
+.cin-cdelta.up { background: #2f8f5b; color: #eafff2; }
+.cin-cdelta.down { background: #a8373f; color: #ffecee; }
+@keyframes cin-cflash { 0%, 100% { transform: scale(1); filter: none; } 40% { transform: scale(1.25); filter: brightness(1.5); } }
+/* ---- インサイトの画面の時間（ui/games/cinshow.ts）：操作を隠してスクリーンを見せる ---- */
+body.cin-show .hud, body.cin-show .hud-log, body.cin-show .prompt, body.cin-show .hall-bar, body.cin-show .hall-panel, body.cin-show .touch-stick, body.cin-show .touch-act { visibility: hidden !important; }
+.cin-show-layer { background: transparent; pointer-events: auto; }
+.cin-pop-shade { position: fixed; inset: 0; z-index: 60; background: rgba(4,6,14,0); transition: background 0.4s ease; pointer-events: none; }
+.cin-pop-shade.go { background: rgba(4,6,14,0.55); }
+.cin-pop { position: fixed; z-index: 61; box-sizing: border-box; border: 3px solid #e8c76a; border-radius: 14px; background: linear-gradient(180deg, rgba(18,24,52,0.97), rgba(8,11,26,0.97)); box-shadow: 0 0 0 2px rgba(0,0,0,0.6), 0 0 36px rgba(232,199,106,0.45); overflow: hidden; transition: left 0.42s cubic-bezier(.2,.8,.2,1), top 0.42s cubic-bezier(.2,.8,.2,1), width 0.42s cubic-bezier(.2,.8,.2,1), height 0.42s cubic-bezier(.2,.8,.2,1), opacity 0.3s; opacity: 0.4; cursor: pointer; }
+.cin-pop.go { opacity: 1; }
+.cin-pop-body { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px; opacity: 0; transition: opacity 0.25s ease 0.2s; }
+.cin-pop.go .cin-pop-body { opacity: 1; }
+.cin-pop-q, .cin-pop-v { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; color: #f3efe2; }
+.cin-pop-head { font-size: 1.15em; letter-spacing: 0.12em; color: #e8c76a; font-weight: 700; }
+.cin-pop-mask .tile { width: 64px; height: 70px; font-size: 2.2em; }
+.cin-pop-sub { font-size: 0.9em; color: #c9c3b0; }
+.cin-pop-hint { display: flex; align-items: baseline; gap: 10px; font-size: 1.5em; }
+.cin-pop-hint small { font-size: 0.55em; padding: 2px 8px; border-radius: 6px; background: #2a3366; color: #fff; }
+.cin-pop-foot { font-size: 0.95em; color: #9fd3ff; }
+.cin-pop-board { min-width: 260px; font-size: 1.25em; }
+.cin-pop-res { font-size: 1.4em; font-weight: 700; }
+.cin-pop-res.ok { color: #8ff0b0; }
+.cin-pop-res.ng { color: #ff9a9a; }
+/* ホールの大型スクリーンに映すお題（世界の中の小さな板） */
+.cin-hallq { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; transform: scale(0.95); transform-origin: center; }
+.cin-hallq .cin-pop-mask .tile { width: 52px; height: 56px; font-size: 1.8em; }
+@media (max-width: 700px), (max-height: 460px) {
+  .cin-pop-mask .tile { width: 48px; height: 54px; font-size: 1.7em; }
+  .cin-pop-hint { font-size: 1.25em; }
+}
+/* 点の分け方（2026-12-03 本人「何も押せなかった」）：分ける間はチャットを小さくして、案を大きく見せる */
+.cin-wide.cin-splitting .cin-chat { flex: 0 1 auto; min-height: 64px; max-height: 120px; }
+.cin-wide.cin-splitting .cin-qframe .cin-mask .tile { width: 34px; height: 38px; font-size: 1.25em; }
+.cin-splitbox { flex-shrink: 0; }
+.cin-split-head b { font-size: 1.15em; }
+.cin-offer-by { display: flex; align-items: center; gap: 6px; font-size: 0.9em; color: #f5e3a8; }
+.cin-chipcol.me { border-radius: 10px; box-shadow: inset 0 0 0 2px rgba(232,199,106,0.7); padding: 2px 0; }
+.cin-chipcol small { font-size: 0.75em; }
+.cin-pnum { font-size: 1.6em !important; line-height: 1; }
+.cin-pdiff { font-weight: 700; color: #aab; }
+.cin-pdiff.up { color: #8ff0b0; }
+.cin-pdiff.down { color: #ff9a9a; }
+.cin-resp { padding: 1px 8px; border-radius: 8px; font-weight: 700; }
+.cin-resp.ok { background: #2f8f5b; color: #eafff2; }
+.cin-resp.ng { background: #a8373f; color: #ffecee; }
+.cin-resp.wait { background: #2a3366; color: #cdd; animation: cin-cflash 1.6s ease infinite; }
+.cin-step { min-height: 30px !important; min-width: 44px !important; padding: 0 !important; }
+.cin-presets { gap: 6px; align-items: center; flex-wrap: wrap; }
+.cin-msg.split .cin-bub { box-shadow: 0 0 0 2px #e8c76a; }
+.cin-sep.gold { color: #e8c76a; font-weight: 700; }
+/* お題の枠は潰さない。足りない分はチャットが縮み、それでも足りなければ左の列ごとスクロール（12-03 写真で潰れていた） */
+.cin-wide { overflow-y: auto; }
+.cin-wide .cin-qframe, .cin-wide .cin-candrow { flex-shrink: 0; }
+.cin-wide:has(.cin-splitbox) .cin-chat { flex: 1 1 auto; min-height: 72px; }
+/* 分ける間は案の列を詰めて、返事（賛成・考え中）まで一画面に収める */
+.cin-wide.cin-splitting { gap: 6px; }
+.cin-wide.cin-splitting .cin-chat { max-height: 96px; min-height: 56px; }
+.cin-splitting .cin-splitbox { gap: 4px; padding: 6px 10px; }
+.cin-splitting .cin-chipcol { gap: 1px; }
+.cin-splitting .cin-chipcol .face, .cin-splitting .cin-chipcol img { width: 32px; height: 32px; }
+.cin-splitting .cin-pnum { font-size: 1.35em !important; }
+/* 自分の案：▼ 点 ▲ を横に並べて、型のボタンを上に（下で切れないように） */
+.cin-stepper { display: flex; align-items: center; gap: 8px; }
+.cin-stepper .cin-step { min-height: 36px !important; min-width: 40px !important; }

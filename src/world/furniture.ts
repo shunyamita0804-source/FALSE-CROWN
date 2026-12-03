@@ -8,6 +8,7 @@
 import table from '../data/furniture.json';
 import matchTable from '../data/match_furniture.json';
 import belongingsTable from '../data/belongings.json';
+import prisonTable4 from '../data/prison_table4.json';
 import { ALL_IDS, ROOM_SLOTS } from '../data/characters';
 
 export type Facing = 'N' | 'S' | 'E' | 'W' | 'NE' | 'NW' | 'SE' | 'SW';
@@ -260,14 +261,56 @@ export const furnitureOf = (roomId: string): RoomFurniture | undefined => {
   withBelongings.set(roomId, { v: version, owner: owner!, f });
   return f;
 };
+/**
+ * 食卓を棟の人数に合わせて縮める差分（2026-12-03、監獄棟は最大 4 人）。
+ * - 監獄棟の共同牢：4 人掛け（長椅子 2 人ずつ。data/prison_table4.json。絵は scripts/make-prison-table4.py）
+ * - 生活棟リビングの 8 人掛け（天板に何も置かない）は、リビングを 512px 縮めた時に furniture.json そのものへ入れた（scripts/shrink-living.py）
+ * furniture.json は取り込みの道具が作り直す納品のままで、読み込みの時にここの差分を当てる。
+ * remove は片付ける家具（その席と当たり判定も）、removeSeats は家具を残して外す席、tileWalk は歩けるようになるマスの追加。
+ */
+type TableDiff = {
+  room: string; remove?: string[]; removeSeats?: string[];
+  props?: Record<string, Partial<FurnitureProp>>; colliders?: Record<string, number[][]>; seats?: Record<string, Partial<Seat>>;
+  tileWalk?: [number, number, number][];
+};
+const TABLE_DIFFS = [prisonTable4] as unknown as TableDiff[];
+const tableViews = new Map<string, RoomFurniture>();
+/** 差分を当てた表（部屋ごとに一度だけ作る。席の物の同一性で部屋を引く world/seats.ts のため、毎回作り直さない） */
+function withTableDiff(fid: string, raw: RoomFurniture): RoomFurniture {
+  const d = TABLE_DIFFS.find((x) => x.room === fid);
+  if (!d) return raw;
+  let v = tableViews.get(fid);
+  if (!v) tableViews.set(fid, (v = applyTableDiff(raw, d)));
+  return v;
+}
+/** 差分で位置の変わる席とその部屋。world/seats.ts の席→部屋の表に足す */
+export function tableDiffSeats(): [Seat, string][] {
+  return TABLE_DIFFS.flatMap((d) => {
+    const raw = FURNITURE[d.room];
+    return raw ? withTableDiff(d.room, raw).seats.filter((q) => d.seats?.[q.id]).map((q) => [q, d.room] as [Seat, string]) : [];
+  });
+}
+function applyTableDiff(raw: RoomFurniture, d: TableDiff): RoomFurniture {
+  const gone = d.remove ?? [];
+  return {
+    ...raw,
+    props: raw.props.filter((p) => !gone.includes(p.id)).map((p) => (d.props?.[p.id] ? { ...p, ...d.props[p.id] } : p)),
+    seats: raw.seats.filter((q) => !gone.includes(q.prop) && !d.removeSeats?.includes(q.id)).map((q) => (d.seats?.[q.id] ? { ...q, ...d.seats[q.id] } : q)),
+    colliders: raw.colliders.filter((c) => !partOf(c.id, gone)).map((c) => (d.colliders?.[c.id] ? { ...c, poly: d.colliders[c.id] } : c)),
+    ...(d.tileWalk ? { tileWalk: [...(raw.tileWalk ?? []), ...d.tileWalk] } : {}),
+  };
+}
 const furnitureBase = (roomId: string): RoomFurniture | undefined => {
   const fid = furnitureId(roomId);
-  const raw = FURNITURE[fid];
-  if (!raw) return raw;
+  const raw0 = FURNITURE[fid];
+  if (!raw0) return raw0;
+  const diff = TABLE_DIFFS.some((d) => d.room === fid);
   const hid = hiddenProps(fid);
-  if (!hid.length) return raw;
-  const c = views.get(fid);
-  if (c && c.v === version) return c.f;
+  if (!hid.length && !diff) return raw0;
+  const c0 = views.get(fid);
+  if (c0 && c0.v === version) return c0.f;
+  const raw = diff ? withTableDiff(fid, raw0) : raw0;
+  if (!hid.length) { views.set(fid, { v: version, f: raw }); return raw; }
   const f: RoomFurniture = { ...raw, props: raw.props.filter((p) => !partOf(p.id, hid)), seats: raw.seats.filter((q) => !hid.includes(q.prop)), colliders: raw.colliders.filter((q) => !partOf(q.id, hid)) };
   // 受付台を片付けている間は、台の奥の受付係もいない
   if (fid === 'reception' && !counterOn) f.staff = [];
