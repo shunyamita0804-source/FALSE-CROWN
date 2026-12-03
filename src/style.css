@@ -4323,3 +4323,12 @@ html[data-ui-assets~="v11/cin/cn_deal_seal"] .cin-srow.deal::after, html[data-ui
 /* 別チームから 1 文字教えてもらった伏せ字（2026-12-03 本人） */
 .cin-mask .tile.gift, html[data-ui-assets~="v11/d3/ci_tile_open"] .cin-mask .tile.gift { background: #7fd3c0; background-image: none; color: #0b1f1a; border: 2px solid #e9fff9; border-radius: 8px; box-shadow: 0 0 10px rgba(127,211,192,0.8); }
 .cin-secret.gift, html[data-ui-assets~="v11/cin/cn_secret"] .cin-secret.gift { border: 1.5px dashed #7fd3c0; border-image: none; border-radius: 10px; background: rgba(12,52,44,0.7); padding: 6px 12px; color: #dffbf3; }
+/* チーム内の信用度：見出し（押すと説明）と、前の問題で動いた分（2026-12-03 本人「会議の画面で見えるように」） */
+.cin-credit-cap { display: flex; align-items: center; gap: 6px; background: none; border: 0; color: #f5e3a8; padding: 0 2px 2px; cursor: pointer; font: inherit; font-size: 0.78em; }
+.cin-q { display: inline-flex; width: 16px; height: 16px; border-radius: 50%; align-items: center; justify-content: center; background: #2a3366; color: #fff; font-size: 0.85em; }
+.cin-credit-row { gap: 6px; align-items: center; flex-wrap: nowrap; }
+.cin-credit-row .cin-credit { flex: 1; }
+.cin-cdelta { border: 0; border-radius: 6px; padding: 0 5px; font-size: 0.72em; font-weight: 700; line-height: 16px; cursor: pointer; animation: cin-cflash 1.2s ease 2; }
+.cin-cdelta.up { background: #2f8f5b; color: #eafff2; }
+.cin-cdelta.down { background: #a8373f; color: #ffecee; }
+@keyframes cin-cflash { 0%, 100% { transform: scale(1); filter: none; } 40% { transform: scale(1.25); filter: brightness(1.5); } }

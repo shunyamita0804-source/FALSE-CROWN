@@ -34,7 +34,25 @@ function memberRow(v: CinView, ui: MatchUi, id: CharId): HTMLElement {
   const cr = v.credit[id] ?? 50;
   return h('div', { class: 'cin-mem' }, face(id, 'sm'), h('div', { class: 'cin-mem-b' },
     h('div', { class: 'row', style: 'gap:6px;align-items:baseline' }, h('b', null, id === v.self ? t('cin.me') : ui.name(id)), h('span', { class: 'cin-pts' }, t('cin.pts', { n: v.pts[id] ?? 0 }))),
-    h('div', { class: 'cin-credit', title: t('cin.creditTitle') }, h('i', { style: `width:${cr}%` }), h('small', null, t('cin.creditN', { n: cr })))));
+    h('div', { class: 'row cin-credit-row' },
+      h('div', { class: 'cin-credit', title: t('cin.creditTitle') }, h('i', { style: `width:${cr}%` }), h('small', null, t('cin.creditN', { n: cr }))),
+      creditChip(v, id))));
+}
+
+/** 前の問題で動いた信用度（▲15 など。押すと理由） */
+function creditChip(v: CinView, id: CharId): HTMLElement | null {
+  const c = v.creditLast[id];
+  if (!c || !c.delta) return null;
+  const el = h('button', { type: 'button', class: `cin-cdelta ${c.delta > 0 ? 'up' : 'down'}` }, `${c.delta > 0 ? '▲' : '▼'}${Math.abs(c.delta)}`);
+  el.addEventListener('click', (e) => { e.stopPropagation(); toast(c.kinds.map((k) => t(`cin.creditWhy.${k}`)).join(t('eng.listSep')), 'info', 3200); });
+  return el;
+}
+
+/** 信用度の見出し（押すと説明） */
+function creditHead(): HTMLElement {
+  const el = h('button', { type: 'button', class: 'cin-cap cin-credit-cap' }, t('cin.creditCap'), h('span', { class: 'cin-q' }, '?'));
+  el.addEventListener('click', () => void choose(t('cin.creditCap'), t('cin.creditHelp'), [{ label: t('common.ok'), value: true }], { pauses: false, cancel: true }));
+  return el;
 }
 
 /** 3 チームの正誤の表（段階ごと。答えの文は自分のチームだけ） */
@@ -334,7 +352,7 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
   const side: Child[] = [];
   const ctl: Child[] = [];
   side.push(h('div', { class: 'cin-box cin-vbox' }, h('small', { class: 'cin-cap' }, t('cin.verdictCap')), verdictBoard(v)));
-  if (v.myTeam) side.push(h('div', { class: 'cin-mems' }, [v.self as CharId, ...v.mates].map((m) => memberRow(v, ui, m))));
+  if (v.myTeam) side.push(h('div', { class: 'cin-mems' }, creditHead(), ...[v.self as CharId, ...v.mates].map((m) => memberRow(v, ui, m))));
   if (v.phase === 'answer') {
     if (v.teamStatus === 'solving') {
       if (v.sub === 'talk') {

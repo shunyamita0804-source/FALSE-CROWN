@@ -398,6 +398,8 @@ export interface CinView {
   /** 公開の点（答えている間は問題の始まりの点。分配が決まるまで動かさない） */
   pts: Record<string, number>;
   credit: Record<string, number>;
+  /** 前の問題の正解の発表で動いた信用度（人ごとの合計と理由。相談画面で ▲▼ を出す） */
+  creditLast: Record<string, { delta: number; kinds: string[] }>;
   teamOf: Record<string, TeamId>;
   split: CinSplit | null;
   /** 報告で選べる文（共通の辞書から。買った人は同じ分類から） */
@@ -487,6 +489,12 @@ function viewOf(s: CinState, p: CharId | 'spectator'): CinView {
     verdicts: s.teams.flatMap((x) => x.adopted.map((a) => ({ team: x.id, stage: a.stage, ok: a.ok, text: x === tm || over ? a.text : null }))),
     pts: { ...s.pts },
     credit: { ...s.credit },
+    creditLast: (() => {
+      const lastQ = Math.max(-1, ...s.creditLog.map((x) => x.q));
+      const out: Record<string, { delta: number; kinds: string[] }> = {};
+      for (const e of s.creditLog.filter((x) => x.q === lastQ)) { const o = (out[e.who] ??= { delta: 0, kinds: [] }); o.delta += e.delta; o.kinds.push(e.kind); }
+      return out;
+    })(),
     teamOf: { ...s.team },
     split: tm?.split ? structuredClone(tm.split) : null,
     reportChoices: s.phase === 'answer' ? reportChoices(s, me) : [],
