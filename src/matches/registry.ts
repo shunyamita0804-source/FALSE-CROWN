@@ -49,6 +49,7 @@ import { CONTRABAND } from './contraband';
 import { INSIGHT } from './insight';
 import { SIGNAL } from './signal';
 import { HOLD } from './hold';
+import { CIN_ENGINE } from './cin';
 
 /** 実装済みの競技。未実装の競技は IMPLEMENTED に含めない（完成扱いしない）。 */
 export const MATCHES: Record<string, MatchEngine> = {
@@ -106,6 +107,8 @@ export const MATCHES: Record<string, MatchEngine> = {
   // DAY3 メインマッチの試作（docs/day3_proto.md、仮 ID）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
   crown_insight: INSIGHT,
   crown_signal: SIGNAL,
+  // DAY1 新クラウン・インサイト（本人と ChatGPT の仕様 2026-12-03、docs/cin.md）
+  cin: CIN_ENGINE,
   // メインマッチが準備中の日の代わり（棟分けだけ。matches/hold.ts）
   hold: HOLD,
 };

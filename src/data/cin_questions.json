@@ -1,0 +1,2315 @@
+{
+ "_note": "新クラウン・インサイト（DAY1）の問題。日英は別データ（同じ難しさを目指す）。stages は段階ごとの伏せ字（○）と公開ヒント、cat はヒントの分類（報告の選択肢を共通の辞書から出すため）。cands は CPU が「見えている情報から思いつく候補」と段階ごとの当てはまり（一般の知識の見積もり。CPU の判断には正解の印を渡さない）。試作の 12 問ずつ（言葉・連想・建造物・場所）。画像問題は素材が届いてから。",
+ "ja": [
+  {
+   "id": "eiffel",
+   "genre": "building",
+   "answer": "エッフェル塔",
+   "aliases": [
+    "エッフェルとう",
+    "えっふぇるとう"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○○",
+     "hint": "建造物",
+     "cat": "kind"
+    },
+    {
+     "mask": "エ○○○○○",
+     "hint": "フランス",
+     "cat": "country"
+    },
+    {
+     "mask": "エ○○○○塔",
+     "hint": "パリにある",
+     "cat": "city"
+    }
+   ],
+   "cands": [
+    {
+     "t": "エッフェル塔",
+     "fit": [
+      0.28,
+      0.392,
+      0.549
+     ],
+     "tags": [
+      "建造物",
+      "フランス",
+      "パリにある"
+     ]
+    },
+    {
+     "t": "スカイツリー",
+     "fit": [
+      0.35,
+      0.006,
+      0.003
+     ],
+     "tags": [
+      "建造物",
+      "日本",
+      "東京にある"
+     ]
+    },
+    {
+     "t": "東京タワー",
+     "fit": [
+      0.07,
+      0.032,
+      0.014
+     ],
+     "tags": [
+      "建造物",
+      "日本",
+      "東京にある"
+     ]
+    },
+    {
+     "t": "凱旋門",
+     "fit": [
+      0.035,
+      0.049,
+      0.069
+     ],
+     "tags": [
+      "建造物",
+      "フランス",
+      "パリにある"
+     ]
+    },
+    {
+     "t": "ピサの斜塔",
+     "fit": [
+      0.035,
+      0.016,
+      0.007
+     ],
+     "tags": [
+      "建造物",
+      "イタリア"
+     ]
+    },
+    {
+     "t": "自由の女神",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "建造物",
+      "アメリカ"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "snowman",
+   "genre": "word",
+   "answer": "雪だるま",
+   "aliases": [
+    "ゆきだるま"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○",
+     "hint": "冬に見かける",
+     "cat": "season"
+    },
+    {
+     "mask": "雪○○○",
+     "hint": "手で作る",
+     "cat": "action"
+    },
+    {
+     "mask": "雪○○ま",
+     "hint": "頭と胴体がある",
+     "cat": "shape"
+    }
+   ],
+   "cands": [
+    {
+     "t": "雪だるま",
+     "fit": [
+      0.35,
+      0.49,
+      0.686
+     ],
+     "tags": [
+      "冬に見かける",
+      "手で作る",
+      "頭と胴体がある"
+     ]
+    },
+    {
+     "t": "かまくら",
+     "fit": [
+      0.35,
+      0.02,
+      0.009
+     ],
+     "tags": [
+      "冬に見かける",
+      "手で作る"
+     ]
+    },
+    {
+     "t": "雪うさぎ",
+     "fit": [
+      0.21,
+      0.294,
+      0.005
+     ],
+     "tags": [
+      "冬に見かける",
+      "手で作る"
+     ]
+    },
+    {
+     "t": "こたつ",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "冬に見かける"
+     ]
+    },
+    {
+     "t": "雪合戦",
+     "fit": [
+      0.07,
+      0.032,
+      0.014
+     ],
+     "tags": [
+      "冬に見かける",
+      "投げて遊ぶ"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ferris",
+   "genre": "word",
+   "answer": "観覧車",
+   "aliases": [
+    "かんらんしゃ"
+   ],
+   "stages": [
+    {
+     "mask": "○○○",
+     "hint": "乗り物",
+     "cat": "kind"
+    },
+    {
+     "mask": "観○○",
+     "hint": "ゆっくり回る",
+     "cat": "action"
+    },
+    {
+     "mask": "観○○",
+     "hint": "遊園地にある",
+     "cat": "place"
+    }
+   ],
+   "cands": [
+    {
+     "t": "観覧車",
+     "fit": [
+      0.21,
+      0.294,
+      0.412
+     ],
+     "tags": [
+      "乗り物",
+      "ゆっくり回る",
+      "遊園地にある"
+     ]
+    },
+    {
+     "t": "自転車",
+     "fit": [
+      0.35,
+      0.006,
+      0.003
+     ],
+     "tags": [
+      "乗り物"
+     ]
+    },
+    {
+     "t": "新幹線",
+     "fit": [
+      0.28,
+      0.005,
+      0.002
+     ],
+     "tags": [
+      "乗り物"
+     ]
+    },
+    {
+     "t": "飛行機",
+     "fit": [
+      0.28,
+      0.005,
+      0.002
+     ],
+     "tags": [
+      "乗り物",
+      "空に見える"
+     ]
+    },
+    {
+     "t": "機関車",
+     "fit": [
+      0.14,
+      0.003,
+      0.001
+     ],
+     "tags": [
+      "乗り物"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "aurora",
+   "genre": "word",
+   "answer": "オーロラ",
+   "aliases": [
+    "おーろら"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○",
+     "hint": "空に見える",
+     "cat": "place"
+    },
+    {
+     "mask": "オ○○○",
+     "hint": "寒い地方",
+     "cat": "climate"
+    },
+    {
+     "mask": "オ○○ラ",
+     "hint": "緑色に光る",
+     "cat": "color"
+    }
+   ],
+   "cands": [
+    {
+     "t": "オーロラ",
+     "fit": [
+      0.28,
+      0.392,
+      0.549
+     ],
+     "tags": [
+      "空に見える",
+      "寒い地方",
+      "緑色に光る"
+     ]
+    },
+    {
+     "t": "流れ星",
+     "fit": [
+      0.087,
+      0.039,
+      0.018
+     ],
+     "tags": [
+      "空に見える"
+     ]
+    },
+    {
+     "t": "虹",
+     "fit": [
+      0.07,
+      0.032,
+      0.014
+     ],
+     "tags": [
+      "空に見える"
+     ]
+    },
+    {
+     "t": "天の川",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "空に見える",
+      "夏"
+     ]
+    },
+    {
+     "t": "オリオン座",
+     "fit": [
+      0.035,
+      0.016,
+      0.007
+     ],
+     "tags": [
+      "空に見える",
+      "冬に見かける"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sunflower",
+   "genre": "word",
+   "answer": "ひまわり",
+   "aliases": [
+    "向日葵",
+    "ヒマワリ"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○",
+     "hint": "植物",
+     "cat": "kind"
+    },
+    {
+     "mask": "ひ○○○",
+     "hint": "夏",
+     "cat": "season"
+    },
+    {
+     "mask": "ひ○○り",
+     "hint": "太陽の方を向く",
+     "cat": "shape"
+    }
+   ],
+   "cands": [
+    {
+     "t": "ひまわり",
+     "fit": [
+      0.28,
+      0.392,
+      0.549
+     ],
+     "tags": [
+      "植物",
+      "夏",
+      "太陽の方を向く"
+     ]
+    },
+    {
+     "t": "あさがお",
+     "fit": [
+      0.35,
+      0.02,
+      0.009
+     ],
+     "tags": [
+      "植物",
+      "夏"
+     ]
+    },
+    {
+     "t": "チューリップ",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "植物",
+      "春"
+     ]
+    },
+    {
+     "t": "たんぽぽ",
+     "fit": [
+      0.21,
+      0.004,
+      0.002
+     ],
+     "tags": [
+      "植物",
+      "春",
+      "黄色い"
+     ]
+    },
+    {
+     "t": "ひのき",
+     "fit": [
+      0.035,
+      0.016,
+      0.007
+     ],
+     "tags": [
+      "植物"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "penguin",
+   "genre": "word",
+   "answer": "ペンギン",
+   "aliases": [
+    "ぺんぎん"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○",
+     "hint": "動物",
+     "cat": "kind"
+    },
+    {
+     "mask": "ペ○○○",
+     "hint": "鳥のなかま",
+     "cat": "kind"
+    },
+    {
+     "mask": "ペ○○ン",
+     "hint": "南極",
+     "cat": "place"
+    }
+   ],
+   "cands": [
+    {
+     "t": "ペンギン",
+     "fit": [
+      0.28,
+      0.392,
+      0.549
+     ],
+     "tags": [
+      "動物",
+      "鳥のなかま",
+      "南極"
+     ]
+    },
+    {
+     "t": "ペリカン",
+     "fit": [
+      0.14,
+      0.196,
+      0.088
+     ],
+     "tags": [
+      "動物",
+      "鳥のなかま",
+      "海の近くにある"
+     ]
+    },
+    {
+     "t": "パンダ",
+     "fit": [
+      0.07,
+      0.032,
+      0.014
+     ],
+     "tags": [
+      "動物",
+      "中国"
+     ]
+    },
+    {
+     "t": "キリン",
+     "fit": [
+      0.07,
+      0.032,
+      0.014
+     ],
+     "tags": [
+      "動物"
+     ]
+    },
+    {
+     "t": "ライオン",
+     "fit": [
+      0.21,
+      0.004,
+      0.002
+     ],
+     "tags": [
+      "動物"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "curry",
+   "genre": "word",
+   "answer": "カレーライス",
+   "aliases": [
+    "カレー",
+    "かれーらいす"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○○",
+     "hint": "食べ物",
+     "cat": "kind"
+    },
+    {
+     "mask": "カ○○○○○",
+     "hint": "辛いことがある",
+     "cat": "taste"
+    },
+    {
+     "mask": "カ○○○○ス",
+     "hint": "スプーンで食べる",
+     "cat": "action"
+    }
+   ],
+   "cands": [
+    {
+     "t": "カレーライス",
+     "fit": [
+      0.21,
+      0.294,
+      0.412
+     ],
+     "tags": [
+      "食べ物",
+      "辛いことがある",
+      "スプーンで食べる"
+     ]
+    },
+    {
+     "t": "オムライス",
+     "fit": [
+      0.07,
+      0.032,
+      0.044
+     ],
+     "tags": [
+      "食べ物",
+      "スプーンで食べる"
+     ]
+    },
+    {
+     "t": "カツライス",
+     "fit": [
+      0.028,
+      0.013,
+      0.006
+     ],
+     "tags": [
+      "食べ物"
+     ]
+    },
+    {
+     "t": "ハンバーグ",
+     "fit": [
+      0.07,
+      0.032,
+      0.014
+     ],
+     "tags": [
+      "食べ物"
+     ]
+    },
+    {
+     "t": "スパゲッティ",
+     "fit": [
+      0.21,
+      0.004,
+      0.002
+     ],
+     "tags": [
+      "食べ物",
+      "イタリア"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fuji",
+   "genre": "place",
+   "answer": "富士山",
+   "aliases": [
+    "ふじさん"
+   ],
+   "stages": [
+    {
+     "mask": "○○○",
+     "hint": "自然",
+     "cat": "kind"
+    },
+    {
+     "mask": "富○○",
+     "hint": "日本一",
+     "cat": "record"
+    },
+    {
+     "mask": "富○○",
+     "hint": "静岡と山梨",
+     "cat": "city"
+    }
+   ],
+   "cands": [
+    {
+     "t": "富士山",
+     "fit": [
+      0.28,
+      0.392,
+      0.549
+     ],
+     "tags": [
+      "自然",
+      "日本一",
+      "静岡と山梨"
+     ]
+    },
+    {
+     "t": "琵琶湖",
+     "fit": [
+      0.28,
+      0.016,
+      0.007
+     ],
+     "tags": [
+      "自然",
+      "日本一"
+     ]
+    },
+    {
+     "t": "阿蘇山",
+     "fit": [
+      0.21,
+      0.004,
+      0.002
+     ],
+     "tags": [
+      "自然"
+     ]
+    },
+    {
+     "t": "屋久島",
+     "fit": [
+      0.14,
+      0.003,
+      0.001
+     ],
+     "tags": [
+      "自然"
+     ]
+    },
+    {
+     "t": "富良野",
+     "fit": [
+      0.112,
+      0.05,
+      0.023
+     ],
+     "tags": [
+      "自然"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "greatwall",
+   "genre": "building",
+   "answer": "万里の長城",
+   "aliases": [
+    "ばんりのちょうじょう"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○",
+     "hint": "建造物",
+     "cat": "kind"
+    },
+    {
+     "mask": "万○○○○",
+     "hint": "中国",
+     "cat": "country"
+    },
+    {
+     "mask": "万○○○城",
+     "hint": "とても長い",
+     "cat": "shape"
+    }
+   ],
+   "cands": [
+    {
+     "t": "万里の長城",
+     "fit": [
+      0.21,
+      0.294,
+      0.412
+     ],
+     "tags": [
+      "建造物",
+      "中国",
+      "とても長い"
+     ]
+    },
+    {
+     "t": "ピラミッド",
+     "fit": [
+      0.35,
+      0.006,
+      0.003
+     ],
+     "tags": [
+      "建造物"
+     ]
+    },
+    {
+     "t": "紫禁城",
+     "fit": [
+      0.035,
+      0.049,
+      0.022
+     ],
+     "tags": [
+      "建造物",
+      "中国",
+      "北京にある"
+     ]
+    },
+    {
+     "t": "姫路城",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "建造物",
+      "日本"
+     ]
+    },
+    {
+     "t": "天安門",
+     "fit": [
+      0.035,
+      0.049,
+      0.022
+     ],
+     "tags": [
+      "建造物",
+      "中国",
+      "北京にある"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "santa",
+   "genre": "assoc",
+   "answer": "サンタクロース",
+   "aliases": [
+    "さんたくろーす",
+    "サンタ"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○○○",
+     "hint": "赤い服",
+     "cat": "color"
+    },
+    {
+     "mask": "サ○○○○○○",
+     "hint": "12月",
+     "cat": "season"
+    },
+    {
+     "mask": "サ○○○○○ス",
+     "hint": "トナカイ",
+     "cat": "animal"
+    }
+   ],
+   "cands": [
+    {
+     "t": "サンタクロース",
+     "fit": [
+      0.28,
+      0.392,
+      0.549
+     ],
+     "tags": [
+      "赤い服",
+      "12月",
+      "トナカイ"
+     ]
+    },
+    {
+     "t": "消防士",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "赤い服"
+     ]
+    },
+    {
+     "t": "郵便屋さん",
+     "fit": [
+      0.011,
+      0.005,
+      0.002
+     ],
+     "tags": []
+    },
+    {
+     "t": "ピエロ",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "赤い服"
+     ]
+    },
+    {
+     "t": "雪だるま",
+     "fit": [
+      0.009,
+      0.013,
+      0.006
+     ],
+     "tags": [
+      "12月",
+      "冬に見かける"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "library",
+   "genre": "assoc",
+   "answer": "図書館",
+   "aliases": [
+    "としょかん"
+   ],
+   "stages": [
+    {
+     "mask": "○○○",
+     "hint": "静かにする場所",
+     "cat": "place"
+    },
+    {
+     "mask": "図○○",
+     "hint": "本がたくさん",
+     "cat": "shape"
+    },
+    {
+     "mask": "図○○",
+     "hint": "借りて返す",
+     "cat": "action"
+    }
+   ],
+   "cands": [
+    {
+     "t": "図書館",
+     "fit": [
+      0.21,
+      0.294,
+      0.412
+     ],
+     "tags": [
+      "静かにする場所",
+      "本がたくさん",
+      "借りて返す"
+     ]
+    },
+    {
+     "t": "美術館",
+     "fit": [
+      0.28,
+      0.005,
+      0.002
+     ],
+     "tags": [
+      "静かにする場所"
+     ]
+    },
+    {
+     "t": "映画館",
+     "fit": [
+      0.28,
+      0.005,
+      0.002
+     ],
+     "tags": [
+      "静かにする場所"
+     ]
+    },
+    {
+     "t": "病院",
+     "fit": [
+      0.07,
+      0.032,
+      0.014
+     ],
+     "tags": [
+      "静かにする場所"
+     ]
+    },
+    {
+     "t": "図工室",
+     "fit": [
+      0.036,
+      0.016,
+      0.007
+     ],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "id": "toothbrush",
+   "genre": "assoc",
+   "answer": "歯ブラシ",
+   "aliases": [
+    "はぶらし",
+    "ハブラシ"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○",
+     "hint": "毎日使う",
+     "cat": "time"
+    },
+    {
+     "mask": "歯○○○",
+     "hint": "朝と夜",
+     "cat": "time"
+    },
+    {
+     "mask": "歯○○シ",
+     "hint": "洗面所にある",
+     "cat": "place"
+    }
+   ],
+   "cands": [
+    {
+     "t": "歯ブラシ",
+     "fit": [
+      0.21,
+      0.294,
+      0.412
+     ],
+     "tags": [
+      "毎日使う",
+      "朝と夜",
+      "洗面所にある"
+     ]
+    },
+    {
+     "t": "タオル",
+     "fit": [
+      0.07,
+      0.032,
+      0.044
+     ],
+     "tags": [
+      "毎日使う",
+      "洗面所にある"
+     ]
+    },
+    {
+     "t": "スマホ",
+     "fit": [
+      0.087,
+      0.039,
+      0.018
+     ],
+     "tags": [
+      "毎日使う"
+     ]
+    },
+    {
+     "t": "目覚まし",
+     "fit": [
+      0.14,
+      0.008,
+      0.004
+     ],
+     "tags": [
+      "毎日使う",
+      "朝と夜"
+     ]
+    },
+    {
+     "t": "くし",
+     "fit": [
+      0.035,
+      0.016,
+      0.022
+     ],
+     "tags": [
+      "毎日使う",
+      "洗面所にある"
+     ]
+    }
+   ]
+  }
+ ],
+ "en": [
+  {
+   "id": "eiffel",
+   "genre": "building",
+   "answer": "Eiffel Tower",
+   "aliases": [
+    "eiffel",
+    "the eiffel tower"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○○ ○○○○○",
+     "hint": "A building",
+     "cat": "kind"
+    },
+    {
+     "mask": "E○○○○○ ○○○○○",
+     "hint": "France",
+     "cat": "country"
+    },
+    {
+     "mask": "E○○○○○ ○○○○r",
+     "hint": "In Paris",
+     "cat": "city"
+    }
+   ],
+   "cands": [
+    {
+     "t": "Eiffel Tower",
+     "fit": [
+      0.28,
+      0.392,
+      0.549
+     ],
+     "tags": [
+      "A building",
+      "France",
+      "In Paris"
+     ]
+    },
+    {
+     "t": "Tokyo Tower",
+     "fit": [
+      0.07,
+      0.032,
+      0.014
+     ],
+     "tags": [
+      "A building",
+      "Japan",
+      "In Tokyo"
+     ]
+    },
+    {
+     "t": "Big Ben",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "A building",
+      "UK",
+      "In London"
+     ]
+    },
+    {
+     "t": "Arc de Triomphe",
+     "fit": [
+      0.035,
+      0.049,
+      0.069
+     ],
+     "tags": [
+      "A building",
+      "France",
+      "In Paris"
+     ]
+    },
+    {
+     "t": "Leaning Tower",
+     "fit": [
+      0.035,
+      0.016,
+      0.007
+     ],
+     "tags": [
+      "A building",
+      "Italy"
+     ]
+    },
+    {
+     "t": "Statue of Liberty",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "A building",
+      "USA"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "snowman",
+   "genre": "word",
+   "answer": "Snowman",
+   "aliases": [
+    "snow man"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○○○",
+     "hint": "Seen in winter",
+     "cat": "season"
+    },
+    {
+     "mask": "S○○○○○○",
+     "hint": "Made by hand",
+     "cat": "action"
+    },
+    {
+     "mask": "S○○○○○n",
+     "hint": "Has a head and a body",
+     "cat": "shape"
+    }
+   ],
+   "cands": [
+    {
+     "t": "Snowman",
+     "fit": [
+      0.35,
+      0.49,
+      0.686
+     ],
+     "tags": [
+      "Seen in winter",
+      "Made by hand",
+      "Has a head and a body"
+     ]
+    },
+    {
+     "t": "Igloo",
+     "fit": [
+      0.087,
+      0.122,
+      0.055
+     ],
+     "tags": [
+      "Seen in winter",
+      "Made by hand"
+     ]
+    },
+    {
+     "t": "Sled",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "Seen in winter"
+     ]
+    },
+    {
+     "t": "Snowball",
+     "fit": [
+      0.07,
+      0.098,
+      0.044
+     ],
+     "tags": [
+      "Seen in winter",
+      "Made by hand",
+      "Thrown for fun"
+     ]
+    },
+    {
+     "t": "Mitten",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "Seen in winter"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ferris",
+   "genre": "word",
+   "answer": "Ferris wheel",
+   "aliases": [
+    "ferriswheel"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○○ ○○○○○",
+     "hint": "Something you ride",
+     "cat": "kind"
+    },
+    {
+     "mask": "F○○○○○ ○○○○○",
+     "hint": "Turns slowly",
+     "cat": "action"
+    },
+    {
+     "mask": "F○○○○○ w○○○l",
+     "hint": "At an amusement park",
+     "cat": "place"
+    }
+   ],
+   "cands": [
+    {
+     "t": "Ferris wheel",
+     "fit": [
+      0.21,
+      0.294,
+      0.412
+     ],
+     "tags": [
+      "Something you ride",
+      "Turns slowly",
+      "At an amusement park"
+     ]
+    },
+    {
+     "t": "Roller coaster",
+     "fit": [
+      0.087,
+      0.039,
+      0.055
+     ],
+     "tags": [
+      "Something you ride",
+      "At an amusement park"
+     ]
+    },
+    {
+     "t": "Bullet train",
+     "fit": [
+      0.28,
+      0.005,
+      0.002
+     ],
+     "tags": [
+      "Something you ride",
+      "Japan"
+     ]
+    },
+    {
+     "t": "Hot-air balloon",
+     "fit": [
+      0.07,
+      0.032,
+      0.014
+     ],
+     "tags": [
+      "Something you ride",
+      "Seen in the sky"
+     ]
+    },
+    {
+     "t": "Carousel",
+     "fit": [
+      0.035,
+      0.049,
+      0.069
+     ],
+     "tags": [
+      "Something you ride",
+      "Turns slowly",
+      "At an amusement park"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "aurora",
+   "genre": "word",
+   "answer": "Aurora",
+   "aliases": [
+    "northern lights",
+    "aurora borealis"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○○",
+     "hint": "Seen in the sky",
+     "cat": "place"
+    },
+    {
+     "mask": "A○○○○○",
+     "hint": "Cold places",
+     "cat": "climate"
+    },
+    {
+     "mask": "A○○○○a",
+     "hint": "Glows green",
+     "cat": "color"
+    }
+   ],
+   "cands": [
+    {
+     "t": "Aurora",
+     "fit": [
+      0.28,
+      0.392,
+      0.549
+     ],
+     "tags": [
+      "Seen in the sky",
+      "Cold places",
+      "Glows green"
+     ]
+    },
+    {
+     "t": "Rainbow",
+     "fit": [
+      0.087,
+      0.039,
+      0.018
+     ],
+     "tags": [
+      "Seen in the sky"
+     ]
+    },
+    {
+     "t": "Comet",
+     "fit": [
+      0.07,
+      0.032,
+      0.014
+     ],
+     "tags": [
+      "Seen in the sky"
+     ]
+    },
+    {
+     "t": "Milky Way",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "Seen in the sky",
+      "Summer"
+     ]
+    },
+    {
+     "t": "Antenna",
+     "fit": [
+      0.009,
+      0.004,
+      0.002
+     ],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "id": "sunflower",
+   "genre": "word",
+   "answer": "Sunflower",
+   "aliases": [
+    "sun flower"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○○○○○",
+     "hint": "A plant",
+     "cat": "kind"
+    },
+    {
+     "mask": "S○○○○○○○○",
+     "hint": "Summer",
+     "cat": "season"
+    },
+    {
+     "mask": "S○○○○○○○r",
+     "hint": "Faces the sun",
+     "cat": "shape"
+    }
+   ],
+   "cands": [
+    {
+     "t": "Sunflower",
+     "fit": [
+      0.28,
+      0.392,
+      0.549
+     ],
+     "tags": [
+      "A plant",
+      "Summer",
+      "Faces the sun"
+     ]
+    },
+    {
+     "t": "Tulip",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "A plant",
+      "Spring"
+     ]
+    },
+    {
+     "t": "Dandelion",
+     "fit": [
+      0.28,
+      0.005,
+      0.002
+     ],
+     "tags": [
+      "A plant",
+      "Spring",
+      "Yellow"
+     ]
+    },
+    {
+     "t": "Snowdrop",
+     "fit": [
+      0.035,
+      0.016,
+      0.007
+     ],
+     "tags": [
+      "A plant",
+      "Seen in winter"
+     ]
+    },
+    {
+     "t": "Sunscreen",
+     "fit": [
+      0.036,
+      0.05,
+      0.001
+     ],
+     "tags": [
+      "Summer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "penguin",
+   "genre": "word",
+   "answer": "Penguin",
+   "aliases": [
+    "penguins"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○○○",
+     "hint": "An animal",
+     "cat": "kind"
+    },
+    {
+     "mask": "P○○○○○○",
+     "hint": "A kind of bird",
+     "cat": "kind"
+    },
+    {
+     "mask": "P○○○○○n",
+     "hint": "Antarctica",
+     "cat": "place"
+    }
+   ],
+   "cands": [
+    {
+     "t": "Penguin",
+     "fit": [
+      0.28,
+      0.392,
+      0.549
+     ],
+     "tags": [
+      "An animal",
+      "A kind of bird",
+      "Antarctica"
+     ]
+    },
+    {
+     "t": "Pelican",
+     "fit": [
+      0.14,
+      0.196,
+      0.088
+     ],
+     "tags": [
+      "An animal",
+      "A kind of bird",
+      "By the sea"
+     ]
+    },
+    {
+     "t": "Panda",
+     "fit": [
+      0.07,
+      0.032,
+      0.014
+     ],
+     "tags": [
+      "An animal",
+      "China"
+     ]
+    },
+    {
+     "t": "Giraffe",
+     "fit": [
+      0.28,
+      0.005,
+      0.002
+     ],
+     "tags": [
+      "An animal"
+     ]
+    },
+    {
+     "t": "Puffin",
+     "fit": [
+      0.035,
+      0.049,
+      0.022
+     ],
+     "tags": [
+      "An animal",
+      "A kind of bird",
+      "By the sea"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "curry",
+   "genre": "word",
+   "answer": "Curry and rice",
+   "aliases": [
+    "curry rice",
+    "curry"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○ ○○○ ○○○○",
+     "hint": "A food",
+     "cat": "kind"
+    },
+    {
+     "mask": "C○○○○ ○○○ ○○○○",
+     "hint": "Can be spicy",
+     "cat": "taste"
+    },
+    {
+     "mask": "C○○○○ a○d r○○e",
+     "hint": "Eaten with a spoon",
+     "cat": "action"
+    }
+   ],
+   "cands": [
+    {
+     "t": "Curry and rice",
+     "fit": [
+      0.21,
+      0.294,
+      0.412
+     ],
+     "tags": [
+      "A food",
+      "Can be spicy",
+      "Eaten with a spoon"
+     ]
+    },
+    {
+     "t": "Fish and chips",
+     "fit": [
+      0.011,
+      0.005,
+      0.002
+     ],
+     "tags": [
+      "A food",
+      "UK"
+     ]
+    },
+    {
+     "t": "Beans and rice",
+     "fit": [
+      0.14,
+      0.003,
+      0.001
+     ],
+     "tags": [
+      "A food"
+     ]
+    },
+    {
+     "t": "Hamburger",
+     "fit": [
+      0.07,
+      0.032,
+      0.014
+     ],
+     "tags": [
+      "A food",
+      "USA"
+     ]
+    },
+    {
+     "t": "Spaghetti",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "A food",
+      "Italy"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fuji",
+   "genre": "place",
+   "answer": "Mount Fuji",
+   "aliases": [
+    "mt fuji",
+    "mt. fuji",
+    "fuji"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○ ○○○○",
+     "hint": "Nature",
+     "cat": "kind"
+    },
+    {
+     "mask": "M○○○○ ○○○○",
+     "hint": "Highest in Japan",
+     "cat": "record"
+    },
+    {
+     "mask": "M○○○○ F○○i",
+     "hint": "Between Shizuoka and Yamanashi",
+     "cat": "city"
+    }
+   ],
+   "cands": [
+    {
+     "t": "Mount Fuji",
+     "fit": [
+      0.28,
+      0.392,
+      0.549
+     ],
+     "tags": [
+      "Nature",
+      "Highest in Japan",
+      "Between Shizuoka and Yamanashi"
+     ]
+    },
+    {
+     "t": "Lake Biwa",
+     "fit": [
+      0.07,
+      0.098,
+      0.044
+     ],
+     "tags": [
+      "Nature",
+      "Highest in Japan"
+     ]
+    },
+    {
+     "t": "Mount Aso",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "Nature"
+     ]
+    },
+    {
+     "t": "Mount Everest",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "Nature",
+      "Biggest in the world"
+     ]
+    },
+    {
+     "t": "Niagara Falls",
+     "fit": [
+      0.035,
+      0.016,
+      0.007
+     ],
+     "tags": [
+      "Nature",
+      "USA"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "greatwall",
+   "genre": "building",
+   "answer": "Great Wall",
+   "aliases": [
+    "great wall of china",
+    "the great wall"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○ ○○○○",
+     "hint": "A structure",
+     "cat": "kind"
+    },
+    {
+     "mask": "G○○○○ ○○○○",
+     "hint": "China",
+     "cat": "country"
+    },
+    {
+     "mask": "G○○○t W○○l",
+     "hint": "Very, very long",
+     "cat": "shape"
+    }
+   ],
+   "cands": [
+    {
+     "t": "Great Wall",
+     "fit": [
+      0.21,
+      0.294,
+      0.412
+     ],
+     "tags": [
+      "A structure",
+      "China",
+      "Very, very long"
+     ]
+    },
+    {
+     "t": "Pyramids",
+     "fit": [
+      0.087,
+      0.039,
+      0.018
+     ],
+     "tags": [
+      "A structure"
+     ]
+    },
+    {
+     "t": "Forbidden City",
+     "fit": [
+      0.035,
+      0.049,
+      0.022
+     ],
+     "tags": [
+      "A structure",
+      "China",
+      "In Beijing"
+     ]
+    },
+    {
+     "t": "Hadrian's Wall",
+     "fit": [
+      0.052,
+      0.024,
+      0.033
+     ],
+     "tags": [
+      "A structure",
+      "UK",
+      "Very, very long"
+     ]
+    },
+    {
+     "t": "Taj Mahal",
+     "fit": [
+      0.035,
+      0.016,
+      0.007
+     ],
+     "tags": [
+      "A structure"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "santa",
+   "genre": "assoc",
+   "answer": "Santa Claus",
+   "aliases": [
+    "santa",
+    "father christmas"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○ ○○○○○",
+     "hint": "Red clothes",
+     "cat": "color"
+    },
+    {
+     "mask": "S○○○○ ○○○○○",
+     "hint": "December",
+     "cat": "season"
+    },
+    {
+     "mask": "S○○○a C○○○s",
+     "hint": "Reindeer",
+     "cat": "animal"
+    }
+   ],
+   "cands": [
+    {
+     "t": "Santa Claus",
+     "fit": [
+      0.28,
+      0.392,
+      0.549
+     ],
+     "tags": [
+      "Red clothes",
+      "December",
+      "Reindeer"
+     ]
+    },
+    {
+     "t": "Firefighter",
+     "fit": [
+      0.008,
+      0.004,
+      0.002
+     ],
+     "tags": [
+      "Red clothes"
+     ]
+    },
+    {
+     "t": "Mail carrier",
+     "fit": [
+      0.011,
+      0.005,
+      0.002
+     ],
+     "tags": []
+    },
+    {
+     "t": "Clown",
+     "fit": [
+      0.052,
+      0.024,
+      0.011
+     ],
+     "tags": [
+      "Red clothes"
+     ]
+    },
+    {
+     "t": "Snowman",
+     "fit": [
+      0.009,
+      0.013,
+      0.006
+     ],
+     "tags": [
+      "December",
+      "Seen in winter"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "library",
+   "genre": "assoc",
+   "answer": "Library",
+   "aliases": [
+    "public library"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○○○",
+     "hint": "A quiet place",
+     "cat": "place"
+    },
+    {
+     "mask": "L○○○○○○",
+     "hint": "Lots of books",
+     "cat": "shape"
+    },
+    {
+     "mask": "L○○○○○y",
+     "hint": "Borrow and return",
+     "cat": "action"
+    }
+   ],
+   "cands": [
+    {
+     "t": "Library",
+     "fit": [
+      0.21,
+      0.294,
+      0.412
+     ],
+     "tags": [
+      "A quiet place",
+      "Lots of books",
+      "Borrow and return"
+     ]
+    },
+    {
+     "t": "Museum",
+     "fit": [
+      0.07,
+      0.032,
+      0.014
+     ],
+     "tags": [
+      "A quiet place"
+     ]
+    },
+    {
+     "t": "Cinema",
+     "fit": [
+      0.07,
+      0.032,
+      0.014
+     ],
+     "tags": [
+      "A quiet place"
+     ]
+    },
+    {
+     "t": "Hospital",
+     "fit": [
+      0.07,
+      0.032,
+      0.014
+     ],
+     "tags": [
+      "A quiet place"
+     ]
+    },
+    {
+     "t": "Laboratory",
+     "fit": [
+      0.009,
+      0.004,
+      0.002
+     ],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "id": "toothbrush",
+   "genre": "assoc",
+   "answer": "Toothbrush",
+   "aliases": [
+    "tooth brush"
+   ],
+   "stages": [
+    {
+     "mask": "○○○○○○○○○○",
+     "hint": "Used every day",
+     "cat": "time"
+    },
+    {
+     "mask": "T○○○○○○○○○",
+     "hint": "Morning and night",
+     "cat": "time"
+    },
+    {
+     "mask": "T○○○○○○○○h",
+     "hint": "In the bathroom",
+     "cat": "place"
+    }
+   ],
+   "cands": [
+    {
+     "t": "Toothbrush",
+     "fit": [
+      0.21,
+      0.294,
+      0.412
+     ],
+     "tags": [
+      "Used every day",
+      "Morning and night",
+      "In the bathroom"
+     ]
+    },
+    {
+     "t": "Towel",
+     "fit": [
+      0.07,
+      0.032,
+      0.044
+     ],
+     "tags": [
+      "Used every day",
+      "In the bathroom"
+     ]
+    },
+    {
+     "t": "Smartphone",
+     "fit": [
+      0.35,
+      0.006,
+      0.003
+     ],
+     "tags": [
+      "Used every day"
+     ]
+    },
+    {
+     "t": "Alarm clock",
+     "fit": [
+      0.035,
+      0.049,
+      0.022
+     ],
+     "tags": [
+      "Used every day",
+      "Morning and night"
+     ]
+    },
+    {
+     "t": "Hairbrush",
+     "fit": [
+      0.035,
+      0.016,
+      0.022
+     ],
+     "tags": [
+      "Used every day",
+      "In the bathroom"
+     ]
+    }
+   ]
+  }
+ ],
+ "dict": {
+  "ja": {
+   "kind": [
+    "建造物",
+    "食べ物",
+    "動物",
+    "植物",
+    "乗り物",
+    "自然",
+    "道具",
+    "鳥のなかま"
+   ],
+   "country": [
+    "日本",
+    "フランス",
+    "中国",
+    "アメリカ",
+    "イギリス",
+    "イタリア"
+   ],
+   "city": [
+    "パリにある",
+    "ローマにある",
+    "東京にある",
+    "ロンドンにある",
+    "静岡と山梨",
+    "北京にある"
+   ],
+   "season": [
+    "春",
+    "夏",
+    "秋",
+    "冬に見かける",
+    "12月",
+    "3月"
+   ],
+   "action": [
+    "手で作る",
+    "ゆっくり回る",
+    "スプーンで食べる",
+    "借りて返す",
+    "投げて遊ぶ",
+    "水に浮かべる"
+   ],
+   "shape": [
+    "頭と胴体がある",
+    "とても長い",
+    "本がたくさん",
+    "太陽の方を向く",
+    "丸くて平たい",
+    "角が四つある"
+   ],
+   "place": [
+    "遊園地にある",
+    "空に見える",
+    "南極",
+    "静かにする場所",
+    "洗面所にある",
+    "海の近くにある"
+   ],
+   "climate": [
+    "寒い地方",
+    "暑い地方",
+    "雨が多い",
+    "乾いた土地"
+   ],
+   "color": [
+    "赤い服",
+    "緑色に光る",
+    "真っ白",
+    "黄色い"
+   ],
+   "taste": [
+    "辛いことがある",
+    "甘い",
+    "すっぱい",
+    "苦い"
+   ],
+   "record": [
+    "日本一",
+    "世界一",
+    "いちばん古い",
+    "いちばん小さい"
+   ],
+   "animal": [
+    "トナカイ",
+    "ウサギ",
+    "クマ",
+    "カラス"
+   ],
+   "time": [
+    "毎日使う",
+    "朝と夜",
+    "週に一度",
+    "年に一度"
+   ]
+  },
+  "en": {
+   "kind": [
+    "A building",
+    "A food",
+    "An animal",
+    "A plant",
+    "Something you ride",
+    "Nature",
+    "A tool",
+    "A structure",
+    "A kind of bird"
+   ],
+   "country": [
+    "Japan",
+    "France",
+    "China",
+    "USA",
+    "UK",
+    "Italy"
+   ],
+   "city": [
+    "In Paris",
+    "In Rome",
+    "In Tokyo",
+    "In London",
+    "Between Shizuoka and Yamanashi",
+    "In Beijing"
+   ],
+   "season": [
+    "Spring",
+    "Summer",
+    "Autumn",
+    "Seen in winter",
+    "December",
+    "March"
+   ],
+   "action": [
+    "Made by hand",
+    "Turns slowly",
+    "Eaten with a spoon",
+    "Borrow and return",
+    "Thrown for fun",
+    "Floats on water"
+   ],
+   "shape": [
+    "Has a head and a body",
+    "Very, very long",
+    "Lots of books",
+    "Faces the sun",
+    "Round and flat",
+    "Has four corners"
+   ],
+   "place": [
+    "At an amusement park",
+    "Seen in the sky",
+    "Antarctica",
+    "A quiet place",
+    "In the bathroom",
+    "By the sea"
+   ],
+   "climate": [
+    "Cold places",
+    "Hot places",
+    "Rainy",
+    "Dry land"
+   ],
+   "color": [
+    "Red clothes",
+    "Glows green",
+    "Pure white",
+    "Yellow"
+   ],
+   "taste": [
+    "Can be spicy",
+    "Sweet",
+    "Sour",
+    "Bitter"
+   ],
+   "record": [
+    "Highest in Japan",
+    "Biggest in the world",
+    "The oldest",
+    "The smallest"
+   ],
+   "animal": [
+    "Reindeer",
+    "Rabbit",
+    "Bear",
+    "Crow"
+   ],
+   "time": [
+    "Used every day",
+    "Morning and night",
+    "Once a week",
+    "Once a year"
+   ]
+  }
+ }
+}

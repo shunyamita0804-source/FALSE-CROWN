@@ -1,0 +1,50 @@
+{
+  "_note": "DAY1 新クラウン・インサイト（本人と ChatGPT の仕様 FALSE_CROWN_Insight_CC_v1、2026-12-03）の数値。approved は仕様の採用済み、provisional は未承認の補完（本人と相談中）。options は Claude が相談中の 5 点（docs/cin.md）。",
+  "approved": {
+    "players": 12,
+    "teams": ["A", "B", "C"],
+    "teamSize": 4,
+    "prepSeconds": 180,
+    "questions": 5,
+    "answerSeconds": [180, 60, 45],
+    "teamPoints": [20, 12, 8],
+    "splitSeconds": 60,
+    "breakSeconds": 90,
+    "hintCost": 1,
+    "credit": { "initial": 50, "min": 0, "max": 100 }
+  },
+  "provisional": {
+    "hintPerQuestion": 1,
+    "hintLastStage": 2,
+    "creditDelta": { "acceptedCorrect": 15, "unacceptedCorrect": 10, "trueHint": 5, "correctSupport": 3, "acceptedWrong": -10, "falseHint": -20 },
+    "maxOffersPerSplit": 2,
+    "skipLastBreak": true
+  },
+  "options": {
+    "_note": "相談中の 5 点。splitFallback: contribution（おすすめ：採用された答えの提案者に多め）／equal（仕様どおり）。crossTalk: desk（受付室だけ他チームと話せる）／none。dealPay: 密約の見返りに競技外のピースを使えるか",
+    "splitFallback": "contribution",
+    "contribution": { "20": [8, 4, 4, 4], "12": [6, 2, 2, 2], "8": [5, 1, 1, 1] },
+    "verdictAt": "room",
+    "crossTalk": "desk",
+    "dealPay": true
+  },
+  "npc": {
+    "_note": "CPU の推理と交渉の係数（仮。自動対戦で決める）",
+    "recall": [0.03, 0.11, 0.2],
+    "recallSkill": 0.12,
+    "sharpBase": 1.2,
+    "sharpSkill": 3.0,
+    "proposeIfShare": 0.34,
+    "creditWeight": 0.35,
+    "supportWeight": 0.25,
+    "trustWeight": 0.2,
+    "buyChance": 0.12,
+    "lieChance": 0.35,
+    "reportChance": 0.8,
+    "believeReport": 0.7,
+    "shareKeep": 0.75,
+    "generosity": 0.5,
+    "dealTrust": 52,
+    "dealChance": 0.5
+  }
+}
