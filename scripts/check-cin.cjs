@@ -99,7 +99,7 @@ const { chromium, devices } = require('playwright');
         const mine = { A: 'meeting_a', B: 'meeting_b', C: 'meeting_c' }[s.hero];
         if (where !== mine) {
           if (!blockedChecked) {
-            await tapIf(/^(相談する|スクリーン)/); await page.waitForTimeout(300);
+            await tapIf(/^(相談する|相談の画面|スクリーン)/); await page.waitForTimeout(300);
             blockedChecked = true; blockedOk = !(await page.locator('.cin-chat').isVisible().catch(() => false));
             await shot('cin_answer_outside');
           }
@@ -118,7 +118,7 @@ const { chromium, devices } = require('playwright');
           await shot(`cin_room_${s.hero}_sit`);
         }
         npcInRoom = Math.max(npcInRoom, await page.evaluate((rid) => Object.values(window.__fc.G.state.actors).filter((a) => a.id !== 'hero' && a.pos.room === rid).length, mine));
-        if (!(await page.locator('.cin-chat').isVisible().catch(() => false))) { await tapIf(/^(相談する|スクリーン)/); await page.waitForTimeout(300); }
+        if (!(await page.locator('.cin-chat').isVisible().catch(() => false))) { await tapIf(/^(相談する|相談の画面|スクリーン)/); await page.waitForTimeout(300); }
         if (await page.locator('.cin-chat').isVisible().catch(() => false)) { roomScreen = true; roomBack = roomBack || await page.getByRole('button', { name: /^会議室へ戻る$/ }).isVisible().catch(() => false); }
         await shot(`cin_q${s.qi}_s${s.stage}_${s.sub}_room`);
         // 自然に解けて分け方の画面が出ていたら、主人公が自動で返事をする前に確かめる

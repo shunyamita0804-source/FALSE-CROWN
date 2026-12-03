@@ -151,7 +151,7 @@ export function roomOpener(s: GameState, st: CinState, myTeam: TeamId, mates: Np
 }
 
 /** 部屋を出る NPC と、仲間の「どこ行くの？」 */
-export type Errand = 'buy' | 'gift' | 'tip';
+export type Errand = 'buy' | 'gift' | 'tip' | 'step';
 export function errandLines(s: GameState, who: NpcId, asker: NpcId | null, kind: Errand, lie: boolean): void {
   if (asker) say(s, asker, tn('cin.where.ask', asker), 2600);
   window.setTimeout(() => say(s, who, tn(lie ? `cin.where.lie.${hash(who) % 3}` : `cin.where.${kind}`, who), 3000), asker ? 1300 : 0);

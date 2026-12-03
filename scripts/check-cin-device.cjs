@@ -1,0 +1,145 @@
+// 新クラウン・インサイト：2026-12-03 本人の実機の指摘の直しを画面で確かめる（Playwright の iPhone 横画面相当。実機ではない）。
+// 信用度の段・①相談→②最終回答の段・入力欄（キーボードに隠れない所）・意見を聞くの返事・ヒントを頼む往復・呼び出し・少し席を外す・正解発表の「次へ」。
+// npm run build の後に：sh scripts/with-preview.sh node scripts/check-cin-device.cjs [保存先]
+const { chromium, devices } = require('playwright');
+(async () => {
+  const out = process.argv[2] || null;
+  const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['iPhone 13 landscape'] }); const page = await ctx.newPage();
+  const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+  const res = []; const check = (n, ok, d = '') => { res.push(!!ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
+  const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${n}.png` }); };
+  const tapIf = async (re) => { const x = page.getByRole('button', { name: re }); const n = await x.count(); for (let i = 0; i < n; i++) { const v = x.nth(i); if (await v.isVisible().catch(() => false) && await v.isEnabled().catch(() => false)) { await v.tap().catch(() => {}); return true; } } return false; };
+  const st = () => page.evaluate(() => { const s = window.__fcSlot; if (!s || s.id !== 'cin') return null; const x = s.state; return { phase: x.phase, sub: x.sub, qi: x.qi, stage: x.stage, hero: x.team.hero || null }; });
+  const chatText = () => page.evaluate(() => [...document.querySelectorAll('.cin-chat > *')].map((e) => e.textContent).join('\n'));
+  const lastVisible = () => page.evaluate(() => { const box = document.querySelector('.cin-chat'); if (!box) return ''; const r = box.getBoundingClientRect(); const xs = [...box.children].filter((e) => { const q = e.getBoundingClientRect(); return q.bottom <= r.bottom + 2 && q.top >= r.top - 2; }); return xs.map((e) => e.textContent).slice(-3).join(' / '); });
+  await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
+  await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
+  await page.getByRole('button', { name: '新クラウン・インサイト（受付のくじから）' }).tap();
+  const openRoom = async () => {
+    for (let k = 0; k < 6; k++) {
+      if (await page.locator('.cin-chat').isVisible().catch(() => false)) return true;
+      const s = await st(); if (!s || s.phase !== 'answer') return false;
+      const mine = { A: 'meeting_a', B: 'meeting_b', C: 'meeting_c' }[s.hero];
+      await page.evaluate((rid) => { const { G, sim } = window.__fc; if (G.state.actors.hero.pos.room !== rid) sim.placeIn(G.state, 'hero', rid, { x: 10, y: 8 }); }, mine);
+      await page.waitForTimeout(1500);
+      await page.evaluate((rid) => { const { G, sim } = window.__fc; if (!G.state.actors.hero.seat) for (const seat of sim.furnitureOf(rid).seats) { G.interact({ kind: 'sit', seat }); if (G.state.actors.hero.seat) break; } }, mine);
+      await page.waitForTimeout(900);
+      if (!(await page.locator('.cin-chat').isVisible().catch(() => false))) await tapIf(/^相談の画面を開く$/);
+      await page.waitForTimeout(500);
+    }
+    return page.locator('.cin-chat').isVisible().catch(() => false);
+  };
+  // 第 1 問の相談まで進める
+  for (let i = 0; i < 200; i++) {
+    await page.waitForTimeout(400);
+    const s = await st();
+    if (!s) { await tapIf(/^(説明を飛ばす|ルールを確認した|本番へ|競技を始める|始める|ホールへ|次へ|OK|閉じる|わかった)/); continue; }
+    if (s.phase === 'brief') { await tapIf(/^始める$/); continue; }
+    if (s.phase === 'prep' || s.phase === 'break') { await page.evaluate(() => { const s = window.__fcSlot.state; for (const p of s.players) { if (!s.team[p]) { const id = s.deck.shift(); s.team[p] = id; s.teams.find((x) => x.id === id).members.push(p); } s.ready[p] = true; } }); await page.evaluate(() => window.__fcSubmit?.({ t: 'unready' })); await page.evaluate(() => window.__fcSubmit?.({ t: 'ready' })); continue; }
+    if (s.phase === 'answer') break;
+  }
+  await page.waitForTimeout(7000); // お題の発表
+  const opened = await openRoom();
+  check('席に座ると相談の画面', opened);
+  await shot('d1_room');
+  // ② 信用度：見出しが 1 行、4 人が 2 段にそろう
+  const credit = await page.evaluate(() => { const g = document.querySelector('.cin-mems'); if (!g) return null; const cap = g.querySelector('.cin-credit-cap').getBoundingClientRect(); const ms = [...g.querySelectorAll('.cin-mem')].map((e) => Math.round(e.getBoundingClientRect().top)); return { capW: cap.width, gW: g.getBoundingClientRect().width, tops: ms }; });
+  check('信用度：見出しが 1 行を使い、4 人が 2 人ずつ同じ高さ', credit && credit.tops.length === 4 && Math.abs(credit.tops[0] - credit.tops[1]) <= 1 && Math.abs(credit.tops[2] - credit.tops[3]) <= 1 && credit.tops[2] > credit.tops[0], JSON.stringify(credit));
+  check('①相談→②最終回答の段', await page.locator('.cin-steps').isVisible().catch(() => false));
+  check('「相談メニュー」は出ない', !(await page.getByRole('button', { name: /^相談メニュー$/ }).isVisible().catch(() => false)));
+  // ③ 入力欄：画面の外の層、見えている範囲の上
+  await page.waitForTimeout(600);
+  if (await tapIf(/^提案する$/)) {
+    await page.waitForTimeout(400);
+    const dock = await page.evaluate(() => { const d = document.querySelector('.type-dock'); const i = document.querySelector('.type-dock-input'); if (!d) return null; const r = d.getBoundingClientRect(); return { top: Math.round(r.top), h: Math.round(r.height), inUi: !!d.closest('#ui'), focus: document.activeElement === i, fs: getComputedStyle(i).fontSize }; });
+    check('答えの入力欄：拡大縮小の外・上に貼り付く・フォーカス・17px 以上', dock && !dock.inUi && dock.top < 40 && dock.focus && parseFloat(dock.fs) >= 17, JSON.stringify(dock));
+    await page.keyboard.type('カレーライス');
+    await shot('d2_type');
+    await page.locator('.type-dock-ok').tap();
+    await page.waitForTimeout(400);
+    await tapIf(/^●●○/);
+    await page.waitForTimeout(800);
+    check('提案がチャットに出る', /カレーライス/.test(await chatText()));
+  } else check('提案するが押せる', false);
+  await openRoom();
+  // 意見を聞く：返事がチャットのいちばん下に見える
+  const mate = await page.evaluate(() => { const s = window.__fcSlot.state; const tm = s.teams.find((x) => x.members.includes('hero')); return tm.members.filter((m) => m !== 'hero').map((m) => window.__fc.G.state.actors[m] ? m : null).filter(Boolean); });
+  if (await tapIf(/^意見を聞く$/)) {
+    await page.waitForTimeout(400);
+    const names = await page.locator('.choose-dlg .choices button').allTextContents();
+    await page.locator('.choose-dlg .choices button').first().tap();
+    await page.waitForTimeout(700);
+    const lv = await lastVisible();
+    check('意見を聞く：返事がチャットの下に見える', new RegExp(names[0].trim()).test(lv) || /思う|思います|かも|ない/.test(lv), lv);
+    await shot('d3_ask');
+  }
+  // ヒントを頼む：出かける → 戻って報告（戻るまで投票へ進まない）
+  let hintOk = false; let leftSeen = false; let backSeen = false;
+  if (await tapIf(/^ヒント$/)) {
+    await page.waitForTimeout(400);
+    if (await tapIf(/^仲間に買ってきてもらう/)) {
+      await page.waitForTimeout(400);
+      const btns = page.locator('.choose-dlg .choices button:enabled');
+      if (await btns.count() > 1) { await btns.first().tap(); hintOk = true; }
+    } else await tapIf(/^やめる$/);
+  }
+  if (hintOk) {
+    for (let i = 0; i < 80 && !backSeen; i++) {
+      await page.waitForTimeout(700);
+      await openRoom();
+      const c = await chatText();
+      leftSeen = leftSeen || /受付へ向かった/.test(c);
+      backSeen = /戻ってきた/.test(c);
+      if (!leftSeen && /悪いけど|足りない|断る|いやよ|すまん/.test(c)) break;
+      if ((await page.evaluate(() => window.__fcSlot.state.sub)) === 'vote' && !backSeen) break;
+      if (await page.evaluate(() => window.__fc.G.state.actors && window.__fcSlot.state.phase !== 'answer')) break;
+      if (await tapIf(/^見送る$/)) await page.waitForTimeout(200);
+    }
+    console.log('    chat:', (await chatText()).split('\n').slice(-6).join(' | '));
+    check('ヒントを頼む：「受付へ向かった」→「戻ってきた」と報告', leftSeen && backSeen);
+    await shot('d4_hint_back');
+  } else console.log('    （ヒントを頼めなかった：ピース・段階）');
+  // 呼び出し：別チームの人が 1 文字を持って会議室の前に来る
+  const caller = await page.evaluate(() => {
+    const s = window.__fcSlot.state; const other = s.players.find((p) => p !== 'hero' && s.team[p] !== s.team.hero);
+    const idx = 1; (s.gifts ??= []).push({ q: s.qi, stage: s.stage, from: other, to: 'hero', idx, ch: '？', held: true });
+    s.log.push({ q: s.qi, stage: s.stage, team: s.team[other], who: other, kind: 'gift', text: 'hero' });
+    return other;
+  });
+  let banner = false;
+  for (let i = 0; i < 60 && !banner; i++) { await page.waitForTimeout(600); await openRoom(); await page.evaluate(() => window.__fcRender?.()); banner = await page.locator('.cin-call').isVisible().catch(() => false); }
+  check('呼び出し：相談の画面に「扉の外で〜が呼んでいる」', banner);
+  await shot('d5_call');
+  if (banner) {
+    await page.locator('.cin-call button').first().tap();
+    let met = false;
+    for (let i = 0; i < 40 && !met; i++) { await page.waitForTimeout(500); met = await page.evaluate((c) => !(window.__fcSlot.state.gifts ?? []).some((x) => x.from === c && x.held), caller); }
+    await shot('d6_meet');
+    check('会いに行くと話が届く（席を外した扱い）', met && await page.evaluate(() => !!window.__fcSlot.state.stepOut?.hero));
+    await tapIf(/^(閉じる|×)$/); await page.keyboard.press('Escape').catch(() => {});
+    await page.waitForTimeout(500);
+  }
+  // 少し席を外す（NPC）：記録に出入りが出るか
+  const npcOut = await page.evaluate(() => window.__fcSlot.state.log.filter((x) => x.kind === 'out' && x.who !== 'hero').length);
+  console.log('    NPC が席を外した回数（ここまで）:', npcOut);
+  // 正解発表まで進めて「次へ」が見えるか
+  const t0 = Date.now();
+  for (let i = 0; i < 400 && Date.now() - t0 < 90_000; i++) {
+    const s = await st(); if (!s) break;
+    if (s.phase === 'reveal') break;
+    if (i % 10 === 0) console.log('    ', JSON.stringify(s));
+    await page.evaluate(() => { if (window.__fcAuto) for (let k = 0; k < 20; k++) if (!window.__fcAuto()) break; });
+    await page.evaluate(() => { const s = window.__fcSlot.state; if (s.phase === 'verdict') { for (const p of s.players) s.ready[p] = true; } });
+    if (s.phase === 'verdict') await page.evaluate(() => window.__fcSubmit?.({ t: 'ready' }));
+    await page.waitForTimeout(300);
+  }
+  await page.waitForTimeout(1500);
+  for (let i = 0; i < 10 && !(await page.locator('.cin-next-btn').isVisible().catch(() => false)); i++) { await openRoom().catch(() => {}); await page.waitForTimeout(500); }
+  const nx = await page.evaluate(() => { const b = document.querySelector('.cin-next-btn'); if (!b) return null; const r = b.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight }; });
+  check('正解の発表：「次へ」がスクロールなしで見える', nx && nx.bottom <= nx.vh && nx.top >= 0, JSON.stringify(nx));
+  await shot('d7_reveal');
+  check('エラーなし', !errs.length, errs.slice(0, 3).join(' | '));
+  await b.close();
+  console.log(`${res.filter(Boolean).length}/${res.length}`);
+  process.exit(res.every(Boolean) ? 0 : 1);
+})();

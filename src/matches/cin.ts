@@ -31,7 +31,7 @@ const P = CONF.provisional;
 const O = CONF.options;
 const N = CONF.npc;
 export const STAGES = A.answerSeconds.length;
-const TALK_ROUNDS = 2;
+export const TALK_ROUNDS = 2;
 
 export type TeamId = 'A' | 'B' | 'C';
 type Lang = 'ja' | 'en';
@@ -64,11 +64,12 @@ export interface CinTeam {
   /** 問題ごとのチームの獲得点 */
   gained: number[];
 }
-export type CinLogKind = 'propose' | 'support' | 'object' | 'report' | 'buy' | 'ask' | 'gift' | 'vote' | 'pass' | 'offer' | 'agree' | 'reject' | 'settled';
+export type CinLogKind = 'propose' | 'support' | 'object' | 'report' | 'buy' | 'ask' | 'back' | 'out' | 'in' | 'gift' | 'vote' | 'pass' | 'offer' | 'agree' | 'reject' | 'settled';
 export interface CinLog { q: number; stage: number; team: TeamId; who: CharId; kind: CinLogKind; cid?: number; text?: string; conf?: number; reason?: string }
 export interface CinReport { q: number; stage: number; who: CharId; team: TeamId; text: string; truth: boolean | null }
-export interface CinTip { q: number; stage: number; from: CharId; to: CharId; text: string }
-export interface CinGift { q: number; stage: number; from: CharId; to: CharId; idx: number; ch: string }
+/** held：会場の時間に主人公あての物は、相手が会議室の前まで来て、主人公が会いに行くまで届かない（2026-12-03 本人「部屋に来て呼び出す」） */
+export interface CinTip { q: number; stage: number; from: CharId; to: CharId; text: string; held?: boolean }
+export interface CinGift { q: number; stage: number; from: CharId; to: CharId; idx: number; ch: string; held?: boolean }
 /** 他チームとの約束（答えが分かったら受付室で教え合う）。pay は見返り（競技の後に払う。払わないこともできる） */
 export interface CinDealPay { by: CharId; pieces?: number; medal?: boolean }
 export interface CinDeal { a: CharId; b: CharId; kind: 'share'; q: number; pay?: CinDealPay }
@@ -109,13 +110,16 @@ export interface CinState {
   /** 密約の結果（問題ごと）：from が先に解いた時、to へ受付室で答えを伝えたか（kept：正しく伝えた、lied：違う答え、missed：伝えなかった） */
   dealOut?: CinDealOut[];
   /** ヒントの買い物の頼み（その段階だけ） */
-  asks?: { q: number; stage: number; from: CharId; to: CharId }[];
+  /** out：頼まれて受付へ行き、まだ会議室に戻っていない（会場の時間だけ。戻るまで相談の手番から外し、投票へ進めない。2026-12-03 本人「戻って何も言わない」） */
+  asks?: { q: number; stage: number; from: CharId; to: CharId; out?: boolean }[];
   /** 1 文字のおすそ分け（idx は伏せ字の位置） */
   gifts?: CinGift[];
   /** 試合の後の関係への反映を済ませた（core/cin_social.ts） */
   socialDone?: boolean;
   live?: boolean;
   waiting?: Record<string, boolean>;
+  /** 少し席を外している人（会場の時間だけ。手番は見送り、投票は自分が支持している候補。2026-12-03 本人） */
+  stepOut?: Record<string, boolean>;
 }
 
 export type CinMove =
@@ -131,6 +135,13 @@ export type CinMove =
   | { t: 'buy' }
   /** 同じチームの仲間に、受付でヒントを買ってきてもらう（手番を使わない。頼まれた人は自分のピースで買い、報告する。嘘もある。2026-12-03 本人） */
   | { t: 'askbuy'; to: CharId }
+  /** 頼まれて受付へ行った人が、会議室に戻った（会場が出す。戻ってから報告する） */
+  | { t: 'back' }
+  /** 少し席を外す／戻る（手番を使わない。外している間の手番は見送り） */
+  | { t: 'stepout' }
+  | { t: 'stepin' }
+  /** 会議室の前まで来た別チームの人に会って、預かっていた話（1 文字・答え）を聞く */
+  | { t: 'meet'; from: CharId }
   /** 答えが分かったチームの人が、まだ解けていない別チームの人に、伏せ字を 1 文字だけこっそり教える（1 問に 1 回。ピースは動かない。2026-12-03 本人） */
   | { t: 'gift'; to: CharId }
   | { t: 'visit' }
@@ -151,6 +162,9 @@ const q = (s: CinState) => cinQuestion(s.lang, s.qs[Math.min(s.qi, s.qs.length -
 const clamp = (x: number) => Math.max(A.credit.min, Math.min(A.credit.max, x));
 const visitedNow = (s: CinState, p: CharId) => s.visits.some((v) => v.who === p && v.q === s.qi && v.stage === s.stage);
 const reportedNow = (s: CinState, p: CharId) => s.reports.some((r) => r.who === p && r.q === s.qi && r.stage === s.stage);
+/** 頼まれて受付へ行っている途中（会場の時間だけ） */
+const awayNow = (s: CinState, p: CharId) => !!s.live && (s.asks ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.to === p && x.out);
+const anyAway = (s: CinState) => !!s.live && (s.asks ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.out);
 const toldNow = (s: CinState, p: CharId) => s.tips.some((x) => x.from === p && x.q === s.qi && x.stage === s.stage);
 export const dealsOf = (s: Pick<CinState, 'deals'>, p: CharId): CharId[] => s.deals.filter((d) => d.a === p || d.b === p).map((d) => (d.a === p ? d.b : d.a));
 
@@ -167,7 +181,8 @@ const solving = (s: CinState) => s.teams.filter((x) => x.status === 'solving');
 function talkers(s: CinState): CharId[] {
   const out = solving(s).flatMap((x) => x.members);
   if (O.crossTalk === 'desk' && s.round === 1) for (const x of s.teams) if (x.status !== 'solving') out.push(...x.members);
-  return out;
+  // 受付へ行っている人は、戻るまで手番に入らない
+  return out.filter((p) => !awayNow(s, p));
 }
 /** 手番の順は段階ごとに回す（いつも同じ人から話し出さない） */
 function rotate(s: CinState, ids: CharId[]): CharId[] {
@@ -181,6 +196,8 @@ function rotate(s: CinState, ids: CharId[]): CharId[] {
 
 function startQuestion(s: CinState): void {
   s.phase = 'answer';
+  // 新しい問題は全員が会議室へ集まって始める（席を外した印は消す）
+  if (s.stepOut) s.stepOut = {};
   s.stage = 1;
   s.sub = 'talk';
   s.round = 1;
@@ -408,6 +425,14 @@ export interface CinView {
   askedBy: CharId | null;
   /** この段階で自分が頼んだ相手 */
   askedTo: CharId | null;
+  /** 頼まれて受付へ行き、まだ戻っていない仲間（会場の時間だけ） */
+  away: CharId[];
+  /** 自分が少し席を外している */
+  out: boolean;
+  /** 席を外しているチームの人 */
+  stepOut: CharId[];
+  /** 会議室の前まで話を持ってきている、別チームの人（会うと届く） */
+  callers: CharId[];
   /** 別チームの人からもらった 1 文字（この問題） */
   giftsIn: CinGift[];
   /** この問題で、自分が 1 文字を教えた相手 */
@@ -463,6 +488,13 @@ function reportChoices(s: CinState, p: CharId | null): string[] {
 
 /** その人がこの問題でもらった 1 文字 */
 const giftsTo = (s: CinState, p: CharId): CinGift[] => (s.gifts ?? []).filter((x) => x.q === s.qi && x.to === p);
+/** 本人に届いている 1 文字（会議室の前で会うまで預かりの物は除く） */
+const giftsSeen = (s: CinState, p: CharId): CinGift[] => giftsTo(s, p).filter((x) => !x.held);
+/** from が p あてに預かっている話（会議室の前で会うまで届かない） */
+const heldFrom = (s: CinState, p: CharId, from: CharId) => [...(s.gifts ?? []).filter((x) => x.q === s.qi && x.to === p && x.from === from && x.held), ...s.tips.filter((x) => x.q === s.qi && x.to === p && x.from === from && x.held)];
+/** 主人公あての話を、会議室の前まで来て渡す形にするか（会場の時間・NPC から主人公へ） */
+const holdFor = (s: CinState, from: CharId, to: CharId) => !!s.live && to === 'hero' && from !== 'hero';
+export const stepOutNow = (s: Pick<CinState, 'stepOut' | 'live'>, p: CharId) => !!s.live && !!s.stepOut?.[p];
 /** 伏せ字に、もらった文字を重ねる（その人の画面だけ） */
 function withGifts(mask: string, gifts: CinGift[]): string {
   if (!gifts.length) return mask;
@@ -485,7 +517,8 @@ function giftBlock(s: CinState, p: CharId, to: CharId): boolean {
 function viewOf(s: CinState, p: CharId | 'spectator'): CinView {
   const me = p === 'spectator' ? null : p;
   const tm = me ? teamOf(s, me) : undefined;
-  const qq = q(s);
+  // 休憩中は qi がもう次のお題を指している。画面に出すのは「終わったお題」だけにする（次のお題の答えが漏れないように）
+  const qq = s.phase === 'break' ? cinQuestion(s.lang, s.qs[Math.max(0, s.qi - 1)]) : q(s);
   const over = s.phase === 'reveal' || s.phase === 'break' || s.phase === 'done';
   const inQ = s.phase !== 'brief' && s.phase !== 'prep';
   const stageIdx = Math.min(s.stage, STAGES) - 1;
@@ -501,14 +534,18 @@ function viewOf(s: CinState, p: CharId | 'spectator'): CinView {
     stage: s.stage,
     qid: inQ ? qq.id : '',
     genre: inQ ? qq.genre : '',
-    mask: !inQ ? '' : over ? qq.answer : withGifts(qq.stages[stageIdx].mask, me ? giftsTo(s, me) : []),
+    mask: !inQ ? '' : over ? qq.answer : withGifts(qq.stages[stageIdx].mask, me ? giftsSeen(s, me) : []),
     hints: !inQ ? [] : qq.stages.slice(0, over ? STAGES : s.stage).map((x) => x.hint),
     bought: me && inQ && !over ? boughtHint(s, me) : null,
     canBuy: !!me && buyBlock(s, me) === null,
-    giftsIn: me && inQ ? giftsTo(s, me) : [],
+    giftsIn: me && inQ ? giftsSeen(s, me) : [],
+    out: !!me && stepOutNow(s, me),
+    stepOut: tm ? tm.members.filter((m) => stepOutNow(s, m)) : [],
+    callers: me && inQ ? [...new Set([...(s.gifts ?? []).filter((x) => x.q === s.qi && x.to === me && x.held).map((x) => x.from), ...s.tips.filter((x) => x.q === s.qi && x.to === me && x.held).map((x) => x.from)])] : [],
     giftTo: me ? (s.gifts ?? []).find((x) => x.q === s.qi && x.from === me)?.to ?? null : null,
     askedBy: me ? (s.asks ?? []).find((x) => x.q === s.qi && x.stage === s.stage && x.to === me)?.from ?? null : null,
     askedTo: me ? (s.asks ?? []).find((x) => x.q === s.qi && x.stage === s.stage && x.from === me)?.to ?? null : null,
+    away: tm ? tm.members.filter((m) => awayNow(s, m)) : [],
     myTeam: tm?.id ?? null,
     drawn: !!(me && s.team[me]),
     mates: tm ? tm.members.filter((m) => m !== me) : [],
@@ -517,7 +554,7 @@ function viewOf(s: CinState, p: CharId | 'spectator'): CinView {
     myVote: tm && me ? tm.votes[me] : undefined,
     log: tm ? s.log.filter((x) => x.q === s.qi && x.team === tm.id && (x.kind !== 'vote' || x.who === me)) : [],
     reports: tm ? s.reports.filter((r) => r.q === s.qi && r.team === tm.id).map((r) => ({ stage: r.stage, who: r.who, text: r.text, truth: over ? r.truth : null })) : [],
-    tipsIn: me ? s.tips.filter((x) => x.to === me && x.q === s.qi) : [],
+    tipsIn: me ? s.tips.filter((x) => x.to === me && x.q === s.qi && !x.held) : [],
     tipsOut: me ? s.tips.filter((x) => x.from === me && x.q === s.qi) : [],
     verdicts: s.teams.flatMap((x) => x.adopted.map((a) => ({ team: x.id, stage: a.stage, ok: a.ok, text: x === tm || over ? a.text : null }))),
     pts: { ...s.pts },
@@ -791,6 +828,12 @@ export function cinAi(v: CinView, ctx: AiCtx): CinMove {
   if (v.phase === 'prep' && !v.drawn) return { t: 'draw' };
   if (v.phase === 'break' || (v.phase === 'prep' && v.drawn)) return npcDeal(v, ctx) ?? { t: 'ready' };
   if (v.split && !v.split.final && !v.split.resp[ctx.self] && (v.phase === 'split' || (v.phase === 'answer' && v.teamStatus === 'split'))) return npcSplit(v, ctx);
+  if (v.phase === 'answer' && v.out) {
+    // 席を外している間：相談は見送り、投票は自分が支持している候補（無ければ、いちばん支持の多い候補）
+    if (v.sub !== 'vote') return { t: 'pass' };
+    const mine = v.cands.find((c) => c.support[ctx.self] !== undefined) ?? [...v.cands].sort((a, b) => Object.keys(b.support).length - Object.keys(a.support).length)[0];
+    return { t: 'vote', cid: mine?.id ?? null };
+  }
   if (v.phase === 'answer') return v.sub === 'vote' ? npcVote(v, ctx) : npcTalk(v, ctx);
   return { t: 'ready' };
 }
@@ -836,8 +879,13 @@ function drawFor(s: CinState, p: CharId): void {
 
 function bumpTalk(s: CinState, p: CharId): void {
   s.acts[p] = (s.acts[p] ?? 0) + 1;
-  if (talkPending(s).length) return;
+  advanceTalk(s);
+}
+/** 相談の巡を進める。最後の巡が終わっても、受付へ行った仲間が戻るまでは投票へ進めない */
+function advanceTalk(s: CinState): void {
+  if (s.phase !== 'answer' || s.sub !== 'talk' || talkPending(s).length) return;
   if (s.round < TALK_ROUNDS) { s.round++; return; }
+  if (anyAway(s)) return;
   s.sub = 'vote';
 }
 
@@ -901,6 +949,9 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
   validate(s, p, m) {
     if (!m || !s.players.includes(p) || s.phase === 'done') return false;
     const tm = teamOf(s, p);
+    if (m.t === 'meet') return heldFrom(s, p, m.from).length > 0;
+    if (m.t === 'stepin') return stepOutNow(s, p);
+    if (m.t === 'stepout') return !!s.live && s.phase === 'answer' && tm?.status === 'solving' && !stepOutNow(s, p) && !awayNow(s, p);
     if (isSplitMove(m) && s.phase !== 'split') {
       const sp = tm?.split;
       if (!tm || tm.status !== 'split' || !sp || sp.resp[p] || !['answer', 'verdict'].includes(s.phase)) return false;
@@ -929,6 +980,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       case 'answer': {
         if (!tm) return false;
         if (m.t === 'gift') return giftBlock(s, p, m.to);
+        if (m.t === 'back') return awayNow(s, p);
         if (s.sub === 'vote') {
           if (m.t !== 'vote' || tm.status !== 'solving' || tm.votes[p] !== undefined) return false;
           return m.cid === null || tm.cands.some((c) => c.id === m.cid);
@@ -937,7 +989,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         // 仲間に頼まれた人は、手番の外でも受付で買って報告できる（頼まれてすぐ行く）
         const asked = (s.asks ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.to === p);
         if (asked && tm.status === 'solving' && m.t === 'buy') return buyBlock(s, p) === null;
-        if (asked && tm.status === 'solving' && m.t === 'report') return !reportedNow(s, p) && s.stage < STAGES && typeof m.text === 'string' && !!m.text.trim() && m.text.length <= 30;
+        if (asked && tm.status === 'solving' && m.t === 'report') return !awayNow(s, p) && !reportedNow(s, p) && s.stage < STAGES && typeof m.text === 'string' && !!m.text.trim() && m.text.length <= 30;
         if (!talkers(s).includes(p) || (s.acts[p] ?? 0) >= s.round) return false;
         if (m.t === 'pass') return true;
         if (m.t === 'visit') return O.crossTalk === 'desk' && !visitedNow(s, p);
@@ -977,6 +1029,12 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     if (!this.validate(s, p, m)) throw new Error(`${CIN_ID}: illegal move ${p} ${JSON.stringify(m).slice(0, 160)}`);
     const tm = teamOf(s, p);
     if (m.t === 'unready') { s.ready[p] = false; return; }
+    if (m.t === 'meet') { for (const x of heldFrom(s, p, m.from)) x.held = false; return; }
+    if (m.t === 'stepout' || m.t === 'stepin') {
+      (s.stepOut ??= {})[p] = m.t === 'stepout';
+      if (tm) s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: m.t === 'stepout' ? 'out' : 'in' });
+      return;
+    }
     if (m.t === 'draw') { drawFor(s, p); return; }
     if (m.t === 'deal') { s.deals.push({ a: p, b: m.to, kind: 'share', q: s.qi, ...(m.pay && (m.pay.by === p || m.pay.by === m.to) ? { pay: { ...m.pay } } : {}) }); return; }
     if (m.t === 'hold') { (s.waiting ??= {})[p] = true; return; }
@@ -986,7 +1044,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       const hidden = [...cur].map((c, i) => (c === '○' ? i : -1)).filter((i) => i >= 0);
       let k = 7; for (const c of `${p}>${m.to}:${s.qi}`) k = (k * 31 + c.charCodeAt(0)) >>> 0;
       const idx = hidden[k % hidden.length];
-      (s.gifts ??= []).push({ q: s.qi, stage: s.stage, from: p, to: m.to, idx, ch: [...q(s).answer][idx] ?? '' });
+      (s.gifts ??= []).push({ q: s.qi, stage: s.stage, from: p, to: m.to, idx, ch: [...q(s).answer][idx] ?? '', ...(holdFor(s, p, m.to) ? { held: true } : {}) });
       s.log.push({ q: s.qi, stage: s.stage, team: tm!.id, who: p, kind: 'gift', text: m.to });
       return;
     }
@@ -1012,6 +1070,12 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     }
     if (isSplitMove(m) && tm?.split && (tm.status === 'split' || s.phase === 'split')) { submitSplit(s, tm, p, m); return; }
     if (s.phase === 'answer' && tm) {
+      if (m.t === 'back') {
+        for (const x of s.asks ?? []) if (x.q === s.qi && x.stage === s.stage && x.to === p) x.out = false;
+        s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'back' });
+        advanceTalk(s);
+        return;
+      }
       if (m.t === 'vote') {
         tm.votes[p] = m.cid;
         s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'vote', cid: m.cid ?? undefined });
@@ -1039,6 +1103,9 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       } else if (m.t === 'buy') {
         s.buys.push({ who: p, q: s.qi, stage: s.stage });
         s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'buy' });
+        // 頼まれて買いに行った人は、会議室に戻るまで留守（会場の時間だけ）
+        const ask = s.live ? (s.asks ?? []).find((x) => x.q === s.qi && x.stage === s.stage && x.to === p) : undefined;
+        if (ask) ask.out = true;
         if (!visitedNow(s, p)) s.visits.push({ q: s.qi, stage: s.stage, who: p });
         // 買うのは手番を使わない（受付へ行って戻る。続けて話せる）
         return;
@@ -1054,9 +1121,9 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'report', text: m.text.trim() });
         return;
       } else if (m.t === 'xtell') {
-        s.tips.push({ q: s.qi, stage: s.stage, from: p, to: m.to, text: m.text.trim() });
+        s.tips.push({ q: s.qi, stage: s.stage, from: p, to: m.to, text: m.text.trim(), ...(holdFor(s, p, m.to) ? { held: true } : {}) });
       }
-      if (m.t === 'pass' && tm.status === 'solving') s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'pass' });
+      if (m.t === 'pass' && tm.status === 'solving') s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'pass', ...(stepOutNow(s, p) ? { text: 'out' } : {}) });
       bumpTalk(s, p);
       return;
     }

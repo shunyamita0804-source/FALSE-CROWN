@@ -91,6 +91,8 @@ export interface MatchUi {
   release?: (p: CharId) => void;
   /** 会場の時間にスクリーンから開いた画面を閉じて、会場へ戻る（開いていない時は undefined） */
   hallBack?: () => void;
+  /** 会場で起きた NPC の手を出して進める（インサイト：受付から戻った。出せない手なら false） */
+  npc?: (p: CharId, move: unknown) => boolean;
 }
 
 /** 会場の時間の、競技ごとの部品（ui/hall.ts） */
@@ -290,6 +292,13 @@ export function playMatch(slot: MatchSlot): Promise<void> {
     const heroPiecesEl = h('span', { class: 'piece' }, String(s.actors.hero.pieces));
     const ui: MatchUi = {
       release: (p) => { if (!closed && engine.validate(slot.state, p, { t: 'ready' })) { engine.submit(slot.state, p, { t: 'ready' }); sync(); } },
+      npc: (p, move) => {
+        if (closed || engine.done(slot.state) || !engine.validate(slot.state, p, move)) return false;
+        engine.submit(slot.state, p, move);
+        engine.settle?.(s, slot.state);
+        sync();
+        return true;
+      },
       slot, state: s, engine, local: {}, finished: false, inbox: [],
       hallMode: heroIn && !slot.practice && !!HALLS[baseOf(slot.id)] && !s.flags.practiceSandbox,
       name: (id) => shortName(s, id),

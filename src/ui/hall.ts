@@ -99,6 +99,10 @@ export interface HallHooks {
   waitingFor?(): number;
   /** 帯に「準備完了」を出さない（クラウン・クエスト：実時間の競技で、終わりは鍵 3 つかギブアップ） */
   noReady?: boolean;
+  /** 会議室の卓の行動ボタンの文字（無ければ「作戦」「卓で作戦を話す」）。インサイトは「相談」「相談の画面を開く」 */
+  tableAct?: { act: string; prompt: string };
+  /** 今は「準備完了」を隠す（インサイト：相談の間は画面の中で進むので、帯の準備完了は意味が無い） */
+  hideReady?(): boolean;
   /** 会場の物を調べた（data の inspects の event が quest_ で始まる物。app/game.ts の inspect） */
   inspect?(event: string): Promise<void>;
   /** 会場の中の扉を通ってよいか（クラウン・クエストの広場と A・B・C 室の間） */
@@ -211,6 +215,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       const sl = hooks.screenLabel ?? t('hall.screen');
       if (screenBtn.firstChild && screenBtn.firstChild.textContent !== sl) screenBtn.firstChild.textContent = sl;
       const isReady = !!hooks.isReady?.();
+      if (!hooks.noReady) ready.style.display = hooks.hideReady?.() ? 'none' : '';
       (ready.firstChild as HTMLElement).textContent = t(isReady ? 'hall.unreadyBar' : 'hall.ready');
       if (!hooks.screenPrimary) {
         ready.classList.toggle('btn-primary', !isReady);
