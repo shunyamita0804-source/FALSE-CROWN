@@ -24,27 +24,31 @@ const inPoly = (poly: number[][], x: number, y: number) => {
 };
 const footIn = (poly: number[][], t: { x: number; y: number }) => inPoly(poly, t.x * T + T / 2, t.y * T + T - 10);
 
-describe('リビングの食卓（8 人掛け・上に何も置かない）', () => {
-  it('長辺 3 席ずつ＋両端 1 席ずつ。食卓は 560px で中心は納品と同じ、長辺の椅子は納品の 2〜4 番目の位置', () => {
+describe('リビングの食卓（8 人掛け＝長辺 4 席ずつ・両端に椅子なし・上に何も置かない）', () => {
+  it('長辺 4 席ずつ、両端に椅子は置かない。食卓は 700px で中心は納品と同じ、椅子は 140px おきで食卓の中心にそろう', () => {
     const raw = FURNITURE[R];
     const center = (p: { x: number; w: number }) => p.x + p.w / 2;
     const f = furnitureOf(R)!;
     const table = f.props.find((p) => p.id === 'dining_table_01')!;
-    expect(table.w).toBe(560);
+    expect(table.w).toBe(700);
     expect(center(table)).toBe(center(raw.props.find((p) => p.id === 'dining_table_01')!));
-    const keep = ['dining_north_2', 'dining_north_3', 'dining_north_4', 'dining_south_2', 'dining_south_3', 'dining_south_4'];
-    expect(keep.map((id) => f.props.find((p) => p.id === id)!.x)).toEqual(keep.map((id) => raw.props.find((p) => p.id === id)!.x));
-    for (const id of ['dining_north_1', 'dining_south_1', 'dining_north_5', 'dining_south_5']) {
+    for (const side of ['north', 'south']) {
+      const xs = [1, 2, 4, 5].map((k) => f.props.find((p) => p.id === `dining_${side}_${k}`)!.x);
+      expect(xs).toEqual([855, 995, 1135, 1275]);
+      // 椅子の並びの中心は、納品の 5 脚の並びの中心と同じ
+      expect((xs[0] + xs[3]) / 2).toBe((raw.props.find((p) => p.id === `dining_${side}_1`)!.x + raw.props.find((p) => p.id === `dining_${side}_5`)!.x) / 2);
+    }
+    for (const id of ['dining_north_3', 'dining_south_3', 'dining_west', 'dining_east']) {
       expect(f.props.some((p) => p.id === id), id).toBe(false);
       expect(f.colliders.some((c) => c.id === id), id).toBe(false);
     }
     const meal = seatsOf(R).filter((q) => isMealSeat(R, q));
-    expect(meal.map((q) => q.id).sort()).toEqual(['dining_E', 'dining_N2', 'dining_N3', 'dining_N4', 'dining_S2', 'dining_S3', 'dining_S4', 'dining_W']);
-    // 両端の椅子は食卓の端からの距離が納品と同じ
-    const w = f.props.find((p) => p.id === 'dining_west')!;
-    const e = f.props.find((p) => p.id === 'dining_east')!;
-    expect(table.x - w.x).toBe(120);
-    expect(e.x - (table.x + table.w)).toBe(10);
+    expect(meal.map((q) => q.id).sort()).toEqual(['dining_N1', 'dining_N2', 'dining_N4', 'dining_N5', 'dining_S1', 'dining_S2', 'dining_S4', 'dining_S5']);
+    // 席の腰の位置は椅子と同じだけ動く
+    for (const q of meal) {
+      const p = f.props.find((x) => x.id === q.prop)!;
+      expect(q.hip[0] - p.x, q.id).toBe(50);
+    }
     // ソファ・読書席はそのまま（全部で 16 席）
     expect(seatsOf(R).length).toBe(16);
   });
@@ -74,7 +78,6 @@ describe('リビングの食卓（8 人掛け・上に何も置かない）', ()
       for (const d of ROOMS[R].doors) if (!findPath(g, d.tiles[0], t, undefined, 20000)) bad.push(`${d.id}→${q.id}`);
     }
     expect(bad).toEqual([]);
-    expect(seatTile(seatsOf(R).find((q) => q.id === 'dining_W')!)).toEqual({ x: 10, y: 11 });
-    expect(seatTile(seatsOf(R).find((q) => q.id === 'dining_E')!)).toEqual({ x: 24, y: 11 });
+    expect([1, 2, 4, 5].map((k) => seatTile(seatsOf(R).find((q) => q.id === `dining_N${k}`)!).x)).toEqual([14, 16, 18, 20]);
   });
 });

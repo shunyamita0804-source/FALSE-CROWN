@@ -36,15 +36,15 @@ describe('リビング（完成素材 v2）', () => {
     expect(f.bg).toBe('maps/3f/living');
     // 28 点＋小物の取り込み（個人用 2、2026-12-01）の額絵 2・飾り棚・鉢植え
     // ＋冷蔵庫（建物② 1202_1、2026-12-02）
-    // 食卓の 8 人掛け（2026-12-03、data/living_table8.json）で長辺の椅子 4 脚を片付ける
+    // 食卓の 8 人掛け（2026-12-03、data/living_table8.json）：長辺の真ん中 2 脚と両端 2 脚を片付ける
     expect(f.props.length).toBe(29);
     const seats = seatsOf(R);
     expect(seats.length).toBe(16);
     const meal = seats.filter((q) => isMealSeat(R, q));
     expect(meal.length).toBe(8);
-    expect(meal.filter((q) => q.facing === 'S').length).toBe(3);
-    expect(meal.filter((q) => q.facing === 'N').length).toBe(3);
-    expect(meal.filter((q) => q.facing === 'E' || q.facing === 'W').length).toBe(2);
+    expect(meal.filter((q) => q.facing === 'S').length).toBe(4);
+    expect(meal.filter((q) => q.facing === 'N').length).toBe(4);
+    expect(meal.filter((q) => q.facing === 'E' || q.facing === 'W').length).toBe(0);
     // 前後に分かれた家具は、後ろと前の 2 枚だけを使う（全体の絵と同時に描かない）
     for (const p of f.props) {
       if (p.fg) { expect(p.img.endsWith('_rear'), p.id).toBe(true); expect(p.fg.img.endsWith('_foreground'), p.id).toBe(true); expect(p.layered).toBe(true); }
@@ -127,9 +127,11 @@ describe('リビング（完成素材 v2）', () => {
       used.set(k, q.id);
     }
     expect(bad).toEqual([]);
+    // 8 人掛け（2026-12-03）でも手前の列の 4 番目は書斎の入口の前を避けて横 17、5 番目は入口の右の横 21
     const s4 = seatsOf(R).find((q) => q.id === 'dining_S4')!;
-    expect(s4.hip).toEqual([1255, 780]);
+    expect(s4.hip).toEqual([1185, 780]);
     expect(seatTile(s4)).toEqual({ x: 17, y: 14 });
+    expect(seatTile(seatsOf(R).find((q) => q.id === 'dining_S5')!)).toEqual({ x: 21, y: 14 });
   });
 
   it('扉を通って出入りできる（玄関側は玄関ホールへ）', () => {

@@ -35,9 +35,9 @@ describe('席（建物改修の家具）', () => {
     expect(a.id).toBe('dining_N2');
     expect(reserveSeat(s, M, 'dining', 'dining_N2')).toBeNull();
     expect(seatTaker(s, 'dining', 'dining_N2')).toBe(K);
-    reserveSeat(s, K, 'dining', 'dining_N3');
+    reserveSeat(s, K, 'dining', 'dining_N4');
     expect(seatTaker(s, 'dining', 'dining_N2')).toBeNull();
-    expect(seatOf(s, K)?.seat.id).toBe('dining_N3');
+    expect(seatOf(s, K)?.seat.id).toBe('dining_N4');
     expect(freeSeats(s, 'dining').length).toBe(15);
     releaseSeat(s, K);
     expect(freeSeats(s, 'dining').length).toBe(16);
