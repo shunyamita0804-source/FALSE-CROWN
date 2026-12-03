@@ -33,6 +33,7 @@ import { announce } from '../audio/announce';
 import { describeDeal } from '../npc/negotiation';
 import { deleteSave, exportSave, hasSave, importSave, saveMeta } from '../save/save';
 import { ROOMS } from '../world/maps';
+import { setScreenOverride } from './worldscreen';
 import { fillVersionState, setOnTitle } from './updatePill';
 import { ceremonyScreen } from './ceremony';
 import { openRelationDetail, renderRelations } from './relations';
@@ -228,9 +229,16 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       if (voiced) Sound.stopVoice();
       voiced = false;
     };
+    // オブザーバーは謎の人物で、参加者は直接会えない。ゲームホールにいる時は、話している間ホールの大型スクリーンに映す（2026-12-03 本人）
+    const onAir = (on: boolean) => {
+      const room = G.state?.actors.hero?.pos.room;
+      if (!on || !G.fieldVisible || room !== 'main_arena') { setScreenOverride('main_arena', null); return; }
+      setScreenOverride('main_arena', () => ({ key: 'observer', build: () => h('div', { class: 'ws-observer' }, h('img', { src: portraitUrl('host_observer'), alt: '' }), h('i', { class: 'ws-scan' })) }));
+    };
     const done = () => {
       if (closed) return;
       closed = true;
+      onAir(false);
       hush();
       closeLayer(layer);
       resolve();
@@ -266,6 +274,9 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       const who = speakerName(s, l.speaker);
       const hasPortrait = !opts.cg && l.speaker !== 'narrator' && (l.speaker === 'host_observer' || l.speaker === 'hero' || l.speaker in NPC_BY_ID);
       portrait.style.display = hasPortrait ? '' : 'none';
+      // オブザーバーの胸像は、画面越しの姿に見せる（走査線と青い光）
+      portrait.classList.toggle('feed', l.speaker === 'host_observer');
+      onAir(l.speaker === 'host_observer');
       if (hasPortrait) setBust(portrait, l.speaker, l.expr ?? opts.expr ?? 'normal');
       name.style.display = who ? '' : 'none';
       name.textContent = who;

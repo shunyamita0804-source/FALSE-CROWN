@@ -36,7 +36,7 @@ describe('ゲームホール（完成素材 v1）', () => {
   it('1 室 53 × 18 マス（3392 × 1152。納品の 4096 から中央の床を 704px 詰めた）。鉄格子は左右の扉だけ（全体の絵は使わない）。v2 の審判台・扉 2 枚', () => {
     expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([3392, 1152]);
     expect(f.bg).toBe('maps/1f/game_hall');
-    expect(f.props.filter((p) => !p.id.startsWith('lounge_') && !p.id.startsWith('hall_lounge_')).map((p) => p.id)).toEqual(['referee_podium', 'door_reception', 'door_living', 'door_meeting_a', 'door_meeting_b', 'door_meeting_c']);
+    expect(f.props.filter((p) => !p.id.startsWith('lounge_') && !p.id.startsWith('hall_lounge_')).map((p) => p.id)).toEqual(['door_reception', 'door_living', 'door_meeting_a', 'door_meeting_b', 'door_meeting_c']);
     // 待合 v1（2026-12-01）の椅子・ソファ・テーブル・水の台とベンチは外した（2026-12-01 本人「ゲームをする部屋なのでいらない」）。鉢植え 1 だけ残す。
     // スタンドライトは 2026-12-03 本人の試遊の指摘で外し、右側にラウンジ（椅子 2 脚とテーブルの組 2 つ、hall_lounge_*）を置いた
     expect(f.props.filter((p) => p.id.startsWith('lounge_') && !p.id.endsWith('_shadow') && !p.id.endsWith('_glow')).map((p) => p.id)).toEqual(['lounge_plant_1']);

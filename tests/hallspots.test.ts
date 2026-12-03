@@ -5,7 +5,7 @@ import { chatLines, fakeWhisper, sayLines, whisper } from '../src/npc/chatter';
 import { hallMingle } from '../src/npc/hallmingle';
 import { Rng } from '../src/core/rng';
 import { furnitureOf, hallLoungeOn, seatsOf, setMatchFurniture } from '../src/world/furniture';
-import { goHallSpot, HALL_ROOM, hallKind, hallSpots, hallWanderSpots, LONE_SPOTS, LOUNGE_NOOKS, SCREEN_SPOTS } from '../src/world/hallspots';
+import { goHallSpot, HALL_ROOM, hallKind, hallPickSpot, hallSpots, hallWanderSpots, LONE_SPOTS, LOUNGE_NOOKS, SCREEN_SPOTS } from '../src/world/hallspots';
 import { ROOMS } from '../src/world/maps';
 import { collisionOf, placeIn, speedOf } from '../src/world/sim';
 import { freshState } from './helpers';
@@ -106,6 +106,20 @@ describe('ゲームホールの立ち位置', () => {
     for (const p of m.values()) { expect(g[p.y][p.x]).toBe(false); expect(p.seat).toBeUndefined(); }
     setMatchFurniture(null);
     expect(seatsOf(HALL_ROOM).length).toBe(4);
+  });
+
+  it('待機中に次に立つ所は、人のいない・空いている所（組 1 に人が固まっていれば、組 1 から離れた所）', () => {
+    const s = freshState(1);
+    const ids = aliveIds(s).filter((x) => x !== 'hero' && hallKind(x) === 'lounge') as NpcId[];
+    const [me, ...rest] = ids;
+    const crowd = [[31, 11], [34, 12], [31, 10], [32, 13], [33, 13], [30, 11]];
+    rest.slice(0, crowd.length).forEach((id, i) => placeIn(s, id, HALL_ROOM, { x: crowd[i][0], y: crowd[i][1] }));
+    placeIn(s, me, HALL_ROOM, { x: 30, y: 9 });
+    const r = Rng.derive(3, 'pick');
+    for (let k = 0; k < 20; k++) {
+      const p = hallPickSpot(s, me, (xs) => r.pick(xs));
+      expect(crowd.some(([x, y]) => Math.abs(x - p.x) + Math.abs(y - p.y) <= 1), `${p.x},${p.y}`).toBe(false);
+    }
   });
 
   it('立ち位置へ歩き、席の人は座る', () => {

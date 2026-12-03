@@ -96,6 +96,15 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   }
   check('立ち話の一言が頭の上に出る', texts.size >= 1, [...texts].join(' / '));
   console.log('  「…」の回数', dots);
+  // オブザーバーが話す間は、ホールの大型スクリーンに映る（審判台は無い。12-03 本人）
+  await page.evaluate(() => { const f = window.__fc; f.sim.placeIn(f.G.state, 'hero', 'main_arena', { x: 18, y: 9 }); f.G.state.actors.hero.pos.dir = 'up'; void f.G.ui.playStory([{ speaker: 'host_observer', text: 'これより、メインマッチを始めます。' }]); });
+  await page.waitForTimeout(1500);
+  const onAir = await page.evaluate(() => !!document.querySelector('#world-screen.on .ws-observer'));
+  check('オブザーバーの話の間、大型スクリーンに映る', onAir);
+  await shot('observer_on_screen');
+  await clear();
+  await page.waitForTimeout(800);
+  check('話が終われば、スクリーンから消える', !(await page.evaluate(() => !!document.querySelector('#world-screen.on .ws-observer'))));
   // 会議室 A の新しい入口の前（右上）
   await page.evaluate(() => { const f = window.__fc; f.sim.placeIn(f.G.state, 'hero', 'main_arena', { x: 45, y: 8 }); f.G.state.actors.hero.pos.dir = 'up'; });
   await page.waitForTimeout(1200);
