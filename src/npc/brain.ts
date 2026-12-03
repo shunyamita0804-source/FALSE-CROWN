@@ -23,7 +23,7 @@ import { nearestFree, roomRoute } from '../world/path';
 import { noteApproach, wantsApproach } from '../core/aftermath';
 import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { conditionSpeed } from '../core/lifeScenes';
-import { reserveSeat, seatOf, seatTile, sitDown, standUp, sweepSeats, freeSeats, syncLivingTable } from '../world/seats';
+import { reserveSeat, seatOf, seatTile, sitDown, standUp, sweepSeats, freeSeats } from '../world/seats';
 import { testAppeal } from '../core/day1proto';
 import type { Seat } from '../world/furniture';
 import { absorb, accuse, commit, counterRounds, evaluate, perceivedStrength, type Proposal } from './negotiation';
@@ -375,7 +375,7 @@ function startGoal(state: GameState, a: Actor): void {
   }
 }
 
-/** 食事の席：リビング（dining）では食卓の席（席 id が dining_ で始まる。DAY1 のメインマッチ前は 12 席、棟分けの後は 8 席）。ほかの部屋は全部の席 */
+/** 食事の席：リビング（dining）では食卓の 12 席（席 id が dining_ で始まる）。ほかの部屋は全部の席 */
 export const isMealSeat = (room: string, s: Seat): boolean => room !== 'dining' || s.id.startsWith('dining_');
 /** 食事に向かう時の目当て（リビングの食卓のある左側のたまり場。食卓の席は着いてから近い順に取る） */
 const MEAL_SPOTS = ROOMS.dining.spots.filter((p) => p.x < 28).length ? ROOMS.dining.spots.filter((p) => p.x < 28) : ROOMS.dining.spots;
@@ -639,8 +639,7 @@ function searchSpot(state: GameState, a: Actor, events: BrainEvent[]): void {
 export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): BrainEvent[] {
   const events: BrainEvent[] = [];
   const rng = rngOf(state);
-  // リビングの食卓の席数（生活棟の人数に合わせる）と、席の表の点検（部屋を出た人、脱落した人、片付けた席を空ける）
-  syncLivingTable(state);
+  // 席の表の点検（部屋を出た人、脱落した人の席を空ける）
   sweepSeats(state);
   // 受付室の待機枠と受付の進行（受付室の中の、受付の用事の人はここで歩く）
   tickReception(state, dt);

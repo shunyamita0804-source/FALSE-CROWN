@@ -31,18 +31,19 @@ const footIn = (poly: number[][], t: { x: number; y: number }) => inPoly(poly, t
 describe('リビング（完成素材 v2）', () => {
   const f = furnitureOf(R)!;
 
-  it('1 室 64 × 18 マス（4096 × 1152）。家具 20 点＋丸机の楽譜 1＋扉 4＋台 3（v7）、席 20（食卓 12 = 長辺 5 ずつ＋両端 1 ずつ、ソファ 6、読書席 2）', () => {
+  it('1 室 64 × 18 マス（4096 × 1152）。家具 20 点＋丸机の楽譜 1＋扉 4＋台 3（v7）、席 20（食卓 12 = 長辺 5 ずつ＋両端 1 ずつ、ソファ 6、読書席 2）。食卓は 8 人掛けに直して使う（家具 29・席 16、tests/living_table8.test.ts）', () => {
     expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([4096, 1152]);
     expect(f.bg).toBe('maps/3f/living');
     // 28 点＋小物の取り込み（個人用 2、2026-12-01）の額絵 2・飾り棚・鉢植え
     // ＋冷蔵庫（建物② 1202_1、2026-12-02）
-    expect(f.props.length).toBe(33);
+    // 食卓の 8 人掛け（2026-12-03、data/living_table8.json）で長辺の椅子 4 脚を片付ける
+    expect(f.props.length).toBe(29);
     const seats = seatsOf(R);
-    expect(seats.length).toBe(20);
+    expect(seats.length).toBe(16);
     const meal = seats.filter((q) => isMealSeat(R, q));
-    expect(meal.length).toBe(12);
-    expect(meal.filter((q) => q.facing === 'S').length).toBe(5);
-    expect(meal.filter((q) => q.facing === 'N').length).toBe(5);
+    expect(meal.length).toBe(8);
+    expect(meal.filter((q) => q.facing === 'S').length).toBe(3);
+    expect(meal.filter((q) => q.facing === 'N').length).toBe(3);
     expect(meal.filter((q) => q.facing === 'E' || q.facing === 'W').length).toBe(2);
     // 前後に分かれた家具は、後ろと前の 2 枚だけを使う（全体の絵と同時に描かない）
     for (const p of f.props) {
@@ -72,7 +73,7 @@ describe('リビング（完成素材 v2）', () => {
     }
   });
 
-  it('どの出入口からも、全 20 席の立つ位置へ歩いて行ける（ゲームの当たり判定で）', () => {
+  it('どの出入口からも、全席の立つ位置へ歩いて行ける（ゲームの当たり判定で）', () => {
     const s = freshState(1);
     const g = collisionOf(s, R);
     const bad: string[] = [];
@@ -146,12 +147,15 @@ describe('リビング（完成素材 v2）', () => {
     }
   });
 
-  it('NPC 11 人が廊下からそろって食事に来ても、入口で詰まらず、食卓に 1 人 1 席で座る', () => {
+  it('生活棟の NPC 7 人が廊下からそろって食事に来ても、入口で詰まらず、食卓に 1 人 1 席で座る', () => {
     for (const seed of [1, 5, 8]) {
       const s = freshState(seed);
       s.phase = 'morning';
       s.phaseLeft = morningLeft() - (CLOCK.breakfast + 5 - CLOCK.wake) * 1000;
-      const npcs = aliveIds(s).filter((id) => id !== 'hero');
+      // 生活棟は最大 8 人（主人公と NPC 7 人）。ほかの 4 人は監獄棟
+      const all = aliveIds(s).filter((id) => id !== 'hero');
+      for (const id of all.slice(7)) { s.actors[id].house = 'prison'; placeIn(s, id, 'prison_cells'); }
+      const npcs = all.slice(0, 7);
       npcs.forEach((id, i) => {
         placeIn(s, id, 'living_hallway', { x: 18 + (i % 8), y: 5 + Math.floor(i / 8) });
         s.actors[id].goal = { kind: 'goto', room: R, spot: ROOMS[R].spots[i % 3], note: 'meal', until: s.simTime + 120_000 };
@@ -173,10 +177,10 @@ describe('リビング（完成素材 v2）', () => {
     const s = freshState(3);
     s.phase = 'morning';
     s.phaseLeft = morningLeft() - (CLOCK.breakfast + 5 - CLOCK.wake) * 1000;
-    // 食卓 12 席を埋めておく（座る人の代わりに、予約だけを主人公と他の人で持つ）
+    // 食卓の席を全部埋めておく（座る人の代わりに、予約だけを主人公と他の人で持つ）
     const npcs = aliveIds(s).filter((id) => id !== 'hero');
     const meal = seatsOf(R).filter((q) => isMealSeat(R, q));
-    // 参加者は 12 人で食卓は 12 席なので、ふだんは満席にならない。予約の表だけで満席を作る（予約した人＝主人公はリビングの隅に立つ）
+    // 生活棟は最大 8 人で食卓は 8 席なので、ふだんは満席にならない。予約の表だけで満席を作る（予約した人＝主人公はリビングの隅に立つ）
     placeIn(s, 'hero', R, { x: 3, y: 13 });
     s.seatsTaken = {};
     for (const q of meal) s.seatsTaken[`${R}:${q.id}`] = 'hero';
