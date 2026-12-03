@@ -41,6 +41,7 @@ import { renderSelfRecord } from './abilitychart';
 import { renderItems } from './items';
 import { hasOddNotes, renderOddTab } from './backgames';
 import { isLegacyLayout } from '../story/backgames';
+import { isReply, noteTurn, reactionFits } from '../audio/turn';
 import { lineClip, playExprVoice, playVoice, resetVoiceHistory, sourceOf, voiceClip } from '../audio/voice';
 import { readMs } from './voicetut';
 import { introLine } from '../core/introduction';
@@ -244,17 +245,22 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
     const done = () => {
       if (closed) return;
       closed = true;
+      // 最後の台詞を読み終えた時を、その人の番の終わりにする（続けて別の会話の返事が来る時のため）
+      const lastLine = lines[Math.min(i, lines.length - 1)];
+      if (lastLine) noteTurn(lastLine.speaker);
       onAir(false);
       hush();
       closeLayer(layer);
       resolve();
     };
+    let reply = false;
     const speak = (l0: StoryLine) => {
       // 台詞ごとの声（イベント）。無ければ、表情に合わせた短い声を頭に鳴らすだけ（自動では進めない）
       const own = !l0.voice && l0.speaker in NPC_BY_ID ? lineClip(l0.speaker, sourceOf(l0.text) ?? l0.text) : null;
       const l = own ? { ...l0, voice: own } : l0;
       if (!l.voice) {
-        if (l0.speaker in NPC_BY_ID && playExprVoice(l0.speaker, l0.expr)) voiced = true;
+        // 表情の短い声は相づち・返事なので、返事の時だけ（audio/turn.ts）
+        if (l0.speaker in NPC_BY_ID && reactionFits(sourceOf(l0.text) ?? l0.text, l0.expr, reply) && playExprVoice(l0.speaker, l0.expr)) voiced = true;
         return;
       }
       const mine = i;
@@ -288,7 +294,10 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       name.textContent = who;
       text.className = `dlg-text${l.speaker === 'narrator' ? ' narration' : ''}`;
       setRichText(text, l.text);
+      // 返事かどうかは、この台詞を出す前の番で決める（地の文の後の台詞も、その出来事への返事とみなす）
+      reply = isReply(l.speaker);
       speak(l);
+      noteTurn(l.speaker);
     };
     const next = (auto = false) => {
       if (closed) return;

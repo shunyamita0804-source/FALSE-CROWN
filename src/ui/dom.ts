@@ -4,6 +4,7 @@
  *
  * 論理画面は高さ 720 を基準とし、横幅は端末の縦横比に合わせて伸縮する（1280×720 が基準）。
  */
+import { noteTurn } from '../audio/turn';
 import { fitPageToScreen } from '../display/viewport';
 import { t } from '../i18n/i18n';
 import './closex.css';
@@ -356,6 +357,8 @@ export function choose<T>(title: string, text: Child, options: { label: string; 
   return new Promise((resolve) => {
     let layer: Layer;
     const done = (v: T) => {
+      // 選んだのは主人公の番（このあとの NPC の台詞は返事。audio/turn.ts）
+      noteTurn('hero');
       closeLayer(layer);
       resolve(v);
     };
