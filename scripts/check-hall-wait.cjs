@@ -32,6 +32,16 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const hud = document.querySelector('.hud-clock, .clock, .hud-time');
     return { phase: s.phase, wait: s.flags.hallWait ?? null, left: s.phaseLeft, rooms: [...new Set(rooms)], n: rooms.length, hero: s.actors.hero.pos, clock: hud?.textContent ?? '', fieldActive: G.fieldActive };
   });
+  // NPC から話しかけられて開いた画面を片付ける（提案は断る）
+  const clear = async () => {
+    for (let i = 0; i < 12; i++) {
+      const modal = await page.evaluate(() => window.__fc.layer().modal);
+      if (!modal) return;
+      if (await page.locator('.dlg-box').count()) { await page.locator('.dlg-box').first().tap().catch(() => {}); await page.waitForTimeout(300); continue; }
+      if (!(await tapIf(/^(断る|会話を終える|聞き流す|次へ|OK|閉じる)$/))) { const b = page.locator('.dialog .choices button:not([disabled])'); if (await b.count()) await b.last().tap().catch(() => {}); }
+      await page.waitForTimeout(400);
+    }
+  };
   const slot = () => page.evaluate(() => { const sl = window.__fcSlot; return sl ? { id: sl.id, phase: sl.state.phase } : null; });
 
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
@@ -86,6 +96,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   // 扉：リビング・会議室 A・受付室・会議室 B
   const doors = ['to_living', 'to_meeting_a', 'to_reception', 'to_meeting_b'];
   for (const id of doors) {
+    await clear();
     const r = await page.evaluate(async (id) => {
       const G = window.__fc.G; const s = G.state; const d = window.__fc.rooms.main_arena.doors.find((x) => x.id === id);
       G.interact({ kind: 'door', door: d });
@@ -94,10 +105,12 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       return { room: s.actors.hero.pos.room, toast: t };
     }, id);
     check(`扉 ${id}：通れず、理由が出る`, r.room === 'main_arena' && /出られない|使えない/.test(r.toast), JSON.stringify(r));
-    await page.waitForTimeout(2600);
+    // 同じ文のトーストは出ている間は重ねて出ないので、消えるまで待つ
+    await page.waitForTimeout(3800);
   }
   // 話しかける：2 人で話す（自室へ歩く）は出さない
   const npc = await page.evaluate(() => { const s = window.__fc.G.state; return Object.keys(s.actors).find((x) => x !== 'hero' && s.actors[x].alive); });
+  await clear();
   await page.evaluate((id) => { void window.__fc.G.ui.talkTo(id); }, npc); await page.waitForTimeout(1200);
   for (let i = 0; i < 6 && !(await page.locator('.talk-menu').count()); i++) { await page.locator('.dlg-box').first().tap().catch(() => {}); await tapIf(/^(次へ|OK)$/); await page.waitForTimeout(400); }
   await shot('wait_talk');
@@ -113,8 +126,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   check('6 秒たっても全員ホールの中', g.rooms.length === 1 && g.rooms[0] === 'main_arena', JSON.stringify(g.rooms));
   await shot('wait_later');
   // 準備できた → 集合 → 競技の紹介
-  await tapIf(/^準備できた$/);
-  for (let i = 0; i < 40; i++) { g = await gs(); if (g && g.phase !== 'morning') break; await page.waitForTimeout(300); }
+  await clear();
+  check('札の文が 1 行に収まる（切れない）', await page.evaluate(() => { const e = document.querySelector('.gather-panel .gather-dest'); return !!e && e.scrollWidth <= e.clientWidth + 1; }));
+  // NPC が次々に話しかけに来るので、片付けては押す
+  for (let i = 0; i < 20; i++) { g = await gs(); if (g && g.phase !== 'morning') break; await clear(); await tapIf(/^準備できた$/); await page.waitForTimeout(600); }
   check('「準備できた」で待機を終え、集合へ進む', g.phase === 'gather' || g.phase === 'rules', JSON.stringify(g));
   check('待機の印は消える', g.wait === null, String(g.wait));
   await page.waitForTimeout(2500);
