@@ -19,3 +19,8 @@
 
 ## 確認
 `npm run build` の後 `sh scripts/with-preview.sh node scripts/check-slides.cjs [写真の保存先]`（全段階をめくって枠に収まるか・練習を最後まで）。開発版だけ `window.__fcVoiced(id)` で説明を単独で開ける。
+
+## 組み込み（2026-12-03）
+- 本人が 1 競技 1 本で生成した声（インサイト 08:55:05・クエスト 08:55:45・テリトリー 08:56:17）を `python3 -I scripts/voice/split_slides.py <cin|quest|ct> <音声>` で段階ごとに切り分けた。
+- 元の音声は resources/voice_original/gm_<ID>_slides.mp3、段階の音源は public/assets/audio/voice/gm/<ID>/NN_<段階>.mp3、src/data/tutorial_voice.json の matches.<ID>。英語の字幕は src/locales/en/data/tutorial.json。
+- 切れ目は文の後の長い無音の真ん中に寄せ、各音源の頭と終わりを書き起こして台本と合っていることを確認した。
