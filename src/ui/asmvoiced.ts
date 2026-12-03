@@ -105,6 +105,7 @@ export function asmVoiced(): VoicedGuide {
   return {
     get name() { return asmName(); },
     plainHead: true,
+    bg: 'asm',
     steps: [
       {
         // 見出しは名前だけ。最初の説明文と、ピースが枠に収まっていく実演（声：02 基本のルール）

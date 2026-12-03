@@ -24,7 +24,7 @@ import { ROOMS } from '../../world/maps';
 import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
 import { dirTo, enterDoor, moveActor, setPathTo, speedOf } from '../../world/sim';
 import { face } from '../art';
-import { alertDialog, button, choose, clear, closeLayer, h, openLayer, toast, type Layer } from '../dom';
+import { alertDialog, button, choose, clear, closeLayer, closeX, h, openLayer, toast, type Layer } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { composeCard } from '../talkcard';
@@ -36,8 +36,8 @@ import { isTrueAlly } from '../../core/friendship';
 
 /** 卓（data/match_furniture.json の ct_table_a・ct_table_b）の天板のくぼみ（ワールド座標）。納品の光の範囲から少し内側 */
 export const CT_TABLES = [
-  { id: 'ct_table_a', depth: 781, top: { x: 2028, y: 530, w: 345, h: 196 }, ring: { x: [31, 37], y: [7, 12] } },
-  { id: 'ct_table_b', depth: 781, top: { x: 2668, y: 530, w: 345, h: 196 }, ring: { x: [41, 47], y: [7, 12] } },
+  { id: 'ct_table_a', depth: 841, top: { x: 973, y: 590, w: 345, h: 196 }, ring: { x: [14, 21], y: [9, 13] } },
+  { id: 'ct_table_b', depth: 731, top: { x: 328, y: 480, w: 345, h: 196 }, ring: { x: [4, 11], y: [7, 11] } },
 ];
 
 /** NPC の台詞（共通の一言。人物ごとの台詞は後で） */
@@ -346,13 +346,12 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             const who = await choose<CharId | null>(t('ct.addPerson'), t('ct.addNote'), [...addable.map((x) => ({ label: nm(x), value: x as CharId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
             if (who) { members.push(who); verdicts = null; phase = 'edit'; draw(); }
           }, { small: true }) : null,
-          locked ? button(t('common.close'), () => close(phase === 'done' ? 'done' : 'fail'), { kind: 'primary' }) : button(inRoom ? t('strat.closeMenu') : t('common.cancel'), () => close('cancel'), { kind: 'ghost' }),
           inRoom ? button(t('strat.leaveRoom'), () => { close(phase === 'done' ? 'done' : phase === 'fail' ? 'fail' : 'cancel'); inRoom.leave(); }, { kind: 'ghost' }) : null,
           !locked ? button(t('ct.board.ask'), ask, { kind: 'primary', disabled: !ready || phase === 'asked' }) : null));
     };
     draw();
     const onCancel = () => close(phase === 'done' ? 'done' : phase === 'fail' ? 'fail' : 'cancel');
-    layer = openLayer(h('div', { class: 'overlay' }, h('div', { class: 'panel dialog ct-pb-panel' }, h('div', { class: 'panel-title' }, inRoom ? `${inRoom.name}　${t('ct.board.title')}` : t('ct.board.titleHall')), body)), { pausesClock: false, name: inRoom ? 'hallRoom' : 'choose', onCancel });
+    layer = openLayer(h('div', { class: 'overlay' }, h('div', { class: 'panel dialog ct-pb-panel has-x' }, closeX(inRoom ? t('strat.closeMenu') : t('common.cancel'), () => onCancel(), 'panel-x'), h('div', { class: 'panel-title' }, inRoom ? `${inRoom.name}　${t('ct.board.title')}` : t('ct.board.titleHall')), body)), { pausesClock: false, name: inRoom ? 'hallRoom' : 'choose', onCancel });
     if (inRoom) {
       G.heroBusy = true;
       inRoom.onOpen(onCancel);

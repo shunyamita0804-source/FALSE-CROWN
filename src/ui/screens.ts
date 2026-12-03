@@ -33,6 +33,7 @@ import { announce } from '../audio/announce';
 import { describeDeal } from '../npc/negotiation';
 import { deleteSave, exportSave, hasSave, importSave, saveMeta } from '../save/save';
 import { ROOMS } from '../world/maps';
+import { setScreenOverride } from './worldscreen';
 import { fillVersionState, setOnTitle } from './updatePill';
 import { ceremonyScreen } from './ceremony';
 import { openRelationDetail, renderRelations } from './relations';
@@ -43,8 +44,13 @@ import { isLegacyLayout } from '../story/backgames';
 import { lineClip, playExprVoice, playVoice, resetVoiceHistory, sourceOf, voiceClip } from '../audio/voice';
 import { readMs } from './voicetut';
 import { introLine } from '../core/introduction';
+import openingJson from '../data/opening.json';
+import { arrivalName } from '../app/arrival';
+
+/** 参加者以外の話し手（オープニングの脇役など。data/opening.json の extras）。voiceOnly の人は絵を出さない */
+const EXTRAS = (openingJson as { extras: Record<string, { name: string; en: string; voiceOnly?: boolean }> }).extras;
 import { bgUrl, bust, day12, day12Url, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
-import { alertDialog, append, button, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
+import { alertDialog, append, button, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
 
 const GUIDE = Object.fromEntries((guideJson as { id: string; goal: string; practice: string; attention: string }[]).map((g) => [g.id.toLowerCase(), g]));
 
@@ -190,7 +196,8 @@ function speakerName(s: GameState | null, sp: string): string {
   if (sp === 'narrator') return '';
   if (sp === 'host_observer' || sp === 'host') return t('name.host');
   if (sp === 'hero') return s?.hero.name ?? '';
-  if (sp in NPC_BY_ID) return NPC_BY_ID[sp as NpcId].name;
+  if (sp in NPC_BY_ID) return arrivalName(sp as NpcId) ?? NPC_BY_ID[sp as NpcId].name;
+  if (EXTRAS[sp]) return getLang() === 'ja' ? EXTRAS[sp].name : EXTRAS[sp].en;
   return sp;
 }
 
@@ -211,7 +218,7 @@ export function showCg(url: string): () => void {
   return () => closeLayer(layer);
 }
 
-export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean } = {}): Promise<void> {
+export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; onSkip?: () => void } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
   return new Promise((resolve) => {
     let layer: Layer;
@@ -228,9 +235,16 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       if (voiced) Sound.stopVoice();
       voiced = false;
     };
+    // オブザーバーは謎の人物で、参加者は直接会えない。ゲームホールにいる時は、話している間ホールの大型スクリーンに映す（2026-12-03 本人）
+    const onAir = (on: boolean) => {
+      const room = G.state?.actors.hero?.pos.room;
+      if (!on || !G.fieldVisible || room !== 'main_arena') { setScreenOverride('main_arena', null); return; }
+      setScreenOverride('main_arena', () => ({ key: 'observer', build: () => h('div', { class: 'ws-observer' }, h('img', { src: portraitUrl('host_observer'), alt: '' }), h('i', { class: 'ws-scan' })) }));
+    };
     const done = () => {
       if (closed) return;
       closed = true;
+      onAir(false);
       hush();
       closeLayer(layer);
       resolve();
@@ -264,8 +278,11 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       hush();
       const l = lines[i];
       const who = speakerName(s, l.speaker);
-      const hasPortrait = !opts.cg && l.speaker !== 'narrator' && (l.speaker === 'host_observer' || l.speaker === 'hero' || l.speaker in NPC_BY_ID);
+      const hasPortrait = !opts.cg && l.speaker !== 'narrator' && (l.speaker === 'host_observer' || l.speaker === 'hero' || l.speaker in NPC_BY_ID || (!!EXTRAS[l.speaker] && !EXTRAS[l.speaker].voiceOnly));
       portrait.style.display = hasPortrait ? '' : 'none';
+      // オブザーバーの胸像は、画面越しの姿に見せる（走査線と青い光）
+      portrait.classList.toggle('feed', l.speaker === 'host_observer');
+      onAir(l.speaker === 'host_observer');
       if (hasPortrait) setBust(portrait, l.speaker, l.expr ?? opts.expr ?? 'normal');
       name.style.display = who ? '' : 'none';
       name.textContent = who;
@@ -282,7 +299,7 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
     };
     const box = h('div', { class: 'dlg-box', onclick: () => next(), 'data-focus': '', tabIndex: 0 }, name, text, h('div', { class: 'dlg-next' }, '▼'));
     const bg = opts.bg ? bgUrl(opts.bg) : null;
-    const el = h('div', { class: `overlay ${bg ? 'solid story-bg' : G.fieldVisible || opts.cg ? 'clear' : 'solid'}${opts.cg ? ' on-cg' : ''} dlg-screen`, style: bg ? `background-image:url("${bg}")` : '' }, portrait, box, lines.length > 1 ? h('div', { class: 'dlg-skip' }, button(t('common.skip'), done, { small: true, kind: 'ghost' })) : null);
+    const el = h('div', { class: `overlay ${bg ? 'solid story-bg' : G.fieldVisible || opts.cg ? 'clear' : 'solid'}${opts.cg ? ' on-cg' : ''} dlg-screen`, style: bg ? `background-image:url("${bg}")` : '' }, portrait, box, lines.length > 1 || opts.onSkip ? h('div', { class: 'dlg-skip' }, button(t('common.skip'), () => { opts.onSkip?.(); done(); }, { small: true, kind: 'ghost' })) : null);
     show();
     layer = openLayer(el, { pausesClock: true, name: 'story', onCancel: () => next(), onKey: (k) => (k === 'a' ? (next(), true) : false) });
   });
@@ -305,6 +322,22 @@ export function showInspect(text: string): Promise<void> {
 let hudLayer: Layer | null = null;
 let hudEls: { day: HTMLElement; phase: HTMLElement; timer: HTMLElement; room: HTMLElement; pieces: HTMLElement; prompt: HTMLElement; log: HTMLElement; skip: HTMLElement; act: HTMLElement } | null = null;
 let lastTick = -1;
+/** 競技の会場の時間に、上の帯の 2 つ目の欄（次の予定）に入れる競技の時計（ui/hall.ts。null で元へ） */
+let hudMatchEl: HTMLElement | null = null;
+
+/**
+ * 競技中は、上の帯の「次の予定」の欄を競技の時計（段階と残り時間）に差し替える（2026-12-03 本人：上のコマンドで画面が見えない）。
+ * 帯を 2 段に重ねず、画面の上は 1 本の帯だけにする。
+ */
+export function hudMatch(el: HTMLElement | null): void {
+  hudMatchEl = el;
+  const cell = hudEls?.phase.parentElement;
+  if (!cell) return;
+  cell.querySelector(':scope > .hud-match')?.remove();
+  hudEls!.phase.style.display = el ? 'none' : '';
+  cell.classList.toggle('has-match', !!el);
+  if (el) cell.append(el);
+}
 
 export function hudShow(v: boolean): void {
   if (!v) {
@@ -342,6 +375,7 @@ export function hudShow(v: boolean): void {
   );
   hudLayer = openLayer(el, { modal: false, name: 'hud' });
   hudEls = { day, phase, timer, room, pieces: pc, prompt, log: logBox, skip, act: actBtn };
+  if (hudMatchEl) hudMatch(hudMatchEl);
   hudUpdate();
 }
 
@@ -464,8 +498,8 @@ export function openMenu(initial: Tab = 'status'): void {
   let helpOpen = false;
   render();
   // 上の段は 1 段（手帳の印・4 つの欄・歯車・閉じる）。題名の段をなくして一覧を広くする
-  const closeBtn = button([icon('close'), t('common.close')], close, { small: true, kind: 'ghost', cls: 'nb-close' });
-  closeBtn.setAttribute('aria-label', t('common.close'));
+  // 閉じるは右上の丸い ×（2026-12-03 本人の指示。ほかの画面とそろえる）
+  const closeBtn = closeX(t('common.close'), close, 'nb-close');
   const el = h('div', { class: 'overlay' }, h('div', { class: 'panel book nb-compact' }, h('div', { class: 'panel-body col', style: 'gap:6px' }, h('div', { class: 'nb-top' }, h('span', { class: 'nb-mark', 'aria-hidden': 'true' }, icon('notebook')), tabs, closeBtn), subs, body)));
   layer = openLayer(el, { pausesClock: true, onCancel: close, name: 'menu' });
 }
@@ -693,7 +727,7 @@ export function settingsScreen(): Promise<void> {
       resolve();
     };
     render();
-    layer = openLayer(h('div', { class: 'overlay' }, panel(t('title.settings'), body, { wide: true, footer: button(t('common.close'), done, { kind: 'primary', autofocus: true }) })), { onCancel: done, pausesClock: true, name: 'settings' });
+    layer = openLayer(closablePanel(t('title.settings'), body, done, { wide: true, outside: false }), { onCancel: done, pausesClock: true, name: 'settings' });
   });
 }
 
@@ -749,7 +783,7 @@ function titleSettingsScreen(): Promise<void> {
       resolve();
     };
     render();
-    layer = openLayer(h('div', { class: 'overlay' }, panel(t('title.settings'), body, { wide: true, footer: button(t('common.close'), done, { kind: 'primary', autofocus: true }) })), { onCancel: done, name: 'settings' });
+    layer = openLayer(closablePanel(t('title.settings'), body, done, { wide: true, outside: false }), { onCancel: done, name: 'settings' });
   });
 }
 

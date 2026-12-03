@@ -50,12 +50,11 @@ export const CONFIG = {
     waitForHero: 7000,
     waitForHeroCooldown: 12_000,
   },
-  /** 難易度ごとの NPC 思考の深さ・誤差（隠し情報は解禁しない） */
+  /** 難易度ごとの NPC 思考の深さ・誤差（隠し情報は解禁しない）。競技そのものの難しさは変えない。3 段（2026-12-03 本人） */
   difficulty: {
     easy: { depth: 0, noise: 1.6, memoryLoss: 0.25 },
     normal: { depth: 1, noise: 1.0, memoryLoss: 0.12 },
     hard: { depth: 2, noise: 0.6, memoryLoss: 0.05 },
-    expert: { depth: 3, noise: 0.3, memoryLoss: 0.0 },
   },
 };
 

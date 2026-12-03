@@ -6,8 +6,12 @@ import { ROOMS, buildCollision, isRetired } from '../src/world/maps.ts';
 
 /** 館内マップの点検（2026-11-28）。出入口のまわりと、NPC のたまり場の決まり */
 const rooms = Object.values(ROOMS);
+/**
+ * 会議室 A の入口は下の壁の中央（2026-12-03 に移した）。入ってすぐ正面は円卓の手前の椅子の背（椅子は別の部品で、入口の左右へ 1 歩よければ通れる）
+ */
+const MEETING_A_DOOR = ['meeting_a:to_hall'];
 /** 絵の家具が出入口の前にあり、絵の直しを待っている物（docs/assets/needed_art.md） */
-const WAIT_ART = ['prison_cells:cell5'];
+const WAIT_ART = ['prison_cells:cell5', ...MEETING_A_DOOR];
 const DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const;
 
 function reach(room: (typeof rooms)[number]): Set<string> {

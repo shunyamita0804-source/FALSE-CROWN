@@ -33,7 +33,8 @@ const { newPhoneContext } = require('./iphone.cjs');
     await setClock(phase, from, to, min); await page.waitForTimeout(500);
     const t = (await texOf('asset:props/')).filter((k) => /dining_table|serving_counter/.test(k));
     const table = t.find((k) => k.includes('dining_table')); const counter = t.find((k) => k.includes('serving_counter'));
-    check(`食卓：${label}`, table && table.endsWith(want), table);
+    // 食卓は 8 人掛けで上に何も置かない（2026-12-03 本人）。どの時間も何も無い天板の絵
+    check(`食卓：${label}`, table && table.endsWith('dining_table8_bare'), table);
     check(`配膳台：${label}`, counter && counter.endsWith(cnt), counter);
     await shot(`dining_${want}`);
   }

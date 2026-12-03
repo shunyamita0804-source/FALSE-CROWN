@@ -23,6 +23,7 @@ import { applyUpdateIfAny, purgeOldCaches } from './app/update';
 import { onServiceWorkerUpdated, watchUpdates } from './ui/updatePill';
 import { rescueFlow } from './ui/rescue';
 import { ceremonyScreen, handoutScreen } from './ui/ceremony';
+import { openingScreen } from './ui/opening';
 import { introductionEvent } from './ui/introduction';
 import { G, onBrainEvent, runGame } from './app/game';
 import { applyUiAssets } from './assets/registry';
@@ -69,6 +70,7 @@ G.ui = {
   showCg: screens.showCg,
   hudShow: screens.hudShow,
   hudUpdate: screens.hudUpdate,
+  hudMatch: screens.hudMatch,
   hudLog: screens.hudLog,
   openMenu: () => screens.openMenu(),
   talkTo,
@@ -83,6 +85,7 @@ G.ui = {
   showInspect: screens.showInspect,
   rescueFlow,
   ceremony: ceremonyScreen,
+  opening: openingScreen,
   handout: handoutScreen,
   introduction: introductionEvent,
   strategy: runStrategy,

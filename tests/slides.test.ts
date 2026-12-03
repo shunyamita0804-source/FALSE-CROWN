@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import ja from '../src/locales/ja/slides.json';
+import en from '../src/locales/en/slides.json';
+
+describe('インサイト・クエスト・テリトリーのスライド式の説明（2026-12-03）', () => {
+  it('日本語と英語で同じキーがそろう', () => {
+    expect(Object.keys(en).sort()).toEqual(Object.keys(ja).sort());
+  });
+  it('3 競技とも、どの段階にも見出しとオブザーバーの台詞がある（声が届くまで字幕だけで進む）', () => {
+    const steps: Record<string, string[]> = {
+      cin: ['title', 'teams', 'puzzle', 'decide', 'points', 'split', 'hint', 'others', 'practice'],
+      quest: ['title', 'keys', 'a', 'b', 'c', 'talk', 'rank', 'practice'],
+      ct: ['title', 'goal', 'pieces', 'pick', 'place', 'stone', 'talk', 'rounds', 'practice'],
+    };
+    const J = ja as Record<string, string>;
+    for (const [g, list] of Object.entries(steps)) for (const s of list) {
+      expect(J[`sl.${g}.${s}.t`], `${g}.${s}.t`).toBeTruthy();
+      expect(J[`sl.${g}.${s}.v`], `${g}.${s}.v`).toBeTruthy();
+    }
+  });
+  it('台詞では、変わりうる数字（人数・秒・点・分）を言わない（図に出す）', () => {
+    for (const [k, v] of Object.entries(ja as Record<string, string>)) if (k.endsWith('.v')) expect(v, k).not.toMatch(/[0-9０-９]/);
+  });
+});

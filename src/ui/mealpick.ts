@@ -8,7 +8,7 @@ import type { CharId } from '../data/characters';
 import { shortName } from '../core/state';
 import { t } from '../i18n/i18n';
 import { MEAL_MAX, mealList } from '../app/meal';
-import { button, clear, closeLayer, h, openLayer, panel, type Layer } from './dom';
+import { button, clear, closablePanel, closeLayer, h, openLayer, type Layer } from './dom';
 
 /** 選んだ人を返す（空なら一人で食べる。null はやめる） */
 export function mealPicker(s: GameState): Promise<CharId[] | null> {
@@ -45,10 +45,8 @@ export function mealPicker(s: GameState): Promise<CharId[] | null> {
       go.querySelector('span')!.textContent = n ? t('mealp.invite', { n }) : t('mealp.alone');
     };
     render();
-    const el = h('div', { class: 'overlay' }, panel(t('mealp.title'), [note, grid], {
-      cls: 'dialog meal-pick',
-      footer: h('div', { class: 'choices' }, go, button(t('common.cancel'), () => done(null))),
-    }));
+    // やめるは右上の丸い ×（2026-12-03 本人の指示）
+    const el = closablePanel(t('mealp.title'), [note, grid], () => done(null), { cls: 'dialog meal-pick', label: t('common.cancel'), footer: h('div', { class: 'choices' }, go) });
     layer = openLayer(el, { onCancel: () => done(null), pausesClock: true, name: 'mealPick' });
   });
 }
