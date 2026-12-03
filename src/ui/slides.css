@@ -1,0 +1,138 @@
+/* 競技説明のスライド（ui/slidekit.ts・cinvoiced・questvoiced・ctvoiced）。開会式の札（cer-big・cer-box）に合わせる。寸法は約 1560×720 の設計寸法 */
+
+/* 後ろの一枚絵（開会式と同じ作り）。説明の枠は少し透かして絵を見せる */
+.vt-wrap.vt-bg .vt { background: rgba(6, 9, 20, 0.78); }
+/* オブザーバーは謎の人物で直接会えない：画面越しの姿（走査線と青い光。2026-12-03 本人） */
+.vt-wrap .bust.vt-gm { filter: drop-shadow(0 0 22px rgba(90, 160, 224, 0.5)) saturate(0.78); }
+.vt-wrap .bust.vt-gm::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(120, 170, 255, 0.1) 0 2px, transparent 2px 5px); mix-blend-mode: screen; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+
+.vt-fig .cer-row { gap: 16px; }
+.vt-fig .cer-col { gap: 14px; }
+.vt-fig .cer-box, .vt-fig .cer-big { font-size: 22px; }
+.sl-card { gap: 6px; padding: 10px 18px; }
+.sl-card > b { font-size: 1.05em; }
+.sl-card.gold { border-color: var(--gold2); } .sl-card.gold > b { color: var(--gold2); }
+.sl-ic { width: 56px; height: 56px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6)); }
+.sl-cap { max-width: 900px; text-align: center; }
+.sl-notes { margin-top: 2px; }
+.sl-msg { min-height: 34px; font-size: 22px; text-align: center; }
+.sl-msg.ok { color: #7ed48a; } .sl-msg.ng { color: #ff8b8b; }
+.sl-title .sl-sub { display: inline-flex; align-items: center; gap: 10px; letter-spacing: 0.1em; }
+.sl-face { width: 54px; height: 54px; border-radius: 50%; flex: none; }
+.sl-face.sm { width: 44px; height: 44px; } .sl-face.xs { width: 30px; height: 30px; }
+.sl-face.me { box-shadow: 0 0 0 3px var(--gold2); }
+.sl-face.pop { animation: slPop 0.35s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes slPop { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* インサイト */
+.sl-pool { display: flex; flex-wrap: wrap; gap: 6px; width: 400px; min-height: 120px; align-content: center; }
+.sl-lot .sl-ic { width: 64px; height: 64px; }
+.sl-team { min-width: 250px; min-height: 140px; border-color: var(--tc); }
+.sl-team-faces { display: grid; grid-template-columns: repeat(4, 54px); gap: 6px; min-height: 54px; }
+.sl-stage { min-width: 280px; }
+.sl-stage-n { color: var(--gold2); font-size: 1em; }
+.sl-mask .tile { width: 52px; height: 58px; font-size: 1.7em; }
+.sl-hints { flex-direction: column; align-items: flex-start; gap: 6px; }
+.sl-hints .cin-hint { font-size: 0.86em; padding: 4px 12px; }
+.sl-cand { display: flex; align-items: baseline; gap: 10px; padding: 4px 12px; border-radius: 10px; border: 1.5px solid var(--gold-dim); background: rgba(10, 14, 28, 0.8); }
+.sl-cand b { font-size: 1.1em; } .sl-cand small { font-size: 0.75em; }
+.sl-cand .ok, .sl-updown .ok { color: #7ed48a; } .sl-cand .ng, .sl-updown .ng { color: #ff8b8b; }
+.sl-facesrow { display: flex; gap: 4px; }
+.sl-answer { font-size: 1.6em; font-weight: 800; color: var(--gold2); letter-spacing: 0.08em; }
+.sl-flow { align-items: stretch; }
+.sl-flow > .cer-arrow { align-self: center; }
+.sl-verdict { display: flex; flex-direction: column; gap: 6px; }
+.sl-vd { display: flex; align-items: center; gap: 12px; }
+.sl-vd i { font-style: normal; font-size: 1.5em; font-weight: 800; } .sl-vd i.ok { color: #7ed48a; } .sl-vd i.ng { color: #ff8b8b; }
+.sl-ladder .cer-big { min-width: 110px; }
+.sl-ladder .cer-big small { line-height: 1.25; display: block; }
+.sl-splits { gap: 10px; }
+.sl-share { display: flex; gap: 14px; }
+.sl-sh { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sl-sh b { font-size: 1.4em; color: var(--ivory); font-variant-numeric: tabular-nums; }
+.sl-sh.lead b { color: var(--gold2); } .sl-sh.lead .sl-face { box-shadow: 0 0 0 3px var(--gold2); }
+.sl-secret { border-style: dashed; border-color: #e8c76a; background: rgba(60, 46, 10, 0.55); }
+.sl-bubble { padding: 6px 14px; border-radius: 14px; background: #fff3c4; color: #1b1b1b; font-size: 0.9em; }
+.sl-creditbox { min-width: 420px; }
+.sl-credit { width: 320px; height: 14px; }
+.sl-updown { display: flex; gap: 18px; font-size: 0.8em; }
+.sl-practice { gap: 14px; }
+.sl-cands { justify-content: center; gap: 12px; }
+.sl-candbtn { min-width: 150px; min-height: 76px; align-items: center; justify-content: center; font-size: 1.4em; }
+
+/* クエスト */
+.sl-room { min-width: 190px; }
+.sl-room .q-key, .sl-gotkeys .q-key { width: 62px; height: 62px; }
+.sl-gotkeys { gap: 18px; }
+.sl-clues { gap: 10px; align-items: flex-start; }
+.sl-clues .qe-ic { width: 52px; height: 52px; }
+.sl-clues .qa-clue small { font-size: 16px; }
+.sl-order .qe-ic { width: 52px; height: 52px; }
+.sl-order .qa-slot small { font-size: 14px; }
+.sl-floor { display: flex; gap: 8px; padding: 10px; border-radius: 12px; background: rgba(10, 14, 28, 0.7); }
+.sl-tile { position: relative; width: 96px; height: 96px; border-radius: 10px; border: 2px solid #3a4468; background: #1b2140; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.sl-tile .qb-chip .qb-shape { width: 34px; height: 34px; } .sl-tile .qb-chip b { font-size: 30px; }
+.sl-tile.start b { font-size: 34px; color: var(--gold2); } .sl-tile.start small { color: var(--ivory-dim); font-size: 15px; }
+.sl-tile .sl-face { position: absolute; right: -8px; top: -12px; width: 40px; height: 40px; box-shadow: 0 0 0 2px var(--gold2); transition: transform 0.2s; }
+.sl-tile.ok { border-color: #7ed48a; box-shadow: 0 0 12px rgba(126, 212, 138, 0.5); }
+.sl-tile.ng { border-color: #ff6b6b; box-shadow: 0 0 16px rgba(255, 90, 90, 0.7); animation: slShake 0.4s; }
+.sl-tile.back { box-shadow: 0 0 16px rgba(255, 210, 110, 0.6); }
+@keyframes slShake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.sl-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.sl-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.sl-legend .qb-chip .qb-shape { width: 26px; height: 26px; }
+.sl-legend .qb-rule { font-size: 16px; }
+.sl-q { font-style: normal; color: var(--ivory-dim); font-size: 1.2em; }
+.sl-ws { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 360px; }
+.sl-ws .qc-w, .sl-pan .qc-w { min-width: 40px; height: 40px; font-size: 18px; }
+.sl-scale { position: relative; width: 380px; height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.sl-beam { position: absolute; top: 40px; left: 30px; right: 30px; height: 8px; border-radius: 4px; background: linear-gradient(#e8c983, #a07a2c); transition: transform 0.8s cubic-bezier(.3, 1.4, .5, 1); display: flex; justify-content: space-between; }
+.sl-pan { position: relative; top: 8px; display: flex; gap: 4px; padding: 6px 8px; min-width: 100px; min-height: 52px; justify-content: center; border-radius: 0 0 40px 40px; border-top: 3px solid #e8c983; background: rgba(232, 201, 131, 0.12); transition: transform 0.8s cubic-bezier(.3, 1.4, .5, 1); }
+.sl-scale.tilt .sl-beam { transform: rotate(-9deg); }
+.sl-scale.tilt .sl-pan { transform: rotate(9deg); }
+.sl-post { position: absolute; top: 40px; width: 10px; height: 150px; background: linear-gradient(90deg, #a07a2c, #e8c983, #a07a2c); border-radius: 4px; }
+.sl-scale small { position: relative; color: var(--ivory-dim); font-size: 18px; }
+.sl-log { font-size: 18px; padding: 6px 10px; border-radius: 10px; background: rgba(10, 14, 28, 0.8); display: flex; align-items: center; gap: 8px; }
+.sl-log .qe-ic { width: 40px; height: 40px; }
+.sl-rules { gap: 8px; align-items: stretch; }
+.sl-rule { flex-direction: row; justify-content: flex-start; gap: 12px; text-align: left; padding: 8px 16px; }
+.sl-num { font-style: normal; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--gold2); color: #0b0f20; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; }
+.sl-slots { display: flex; gap: 10px; }
+.sl-slot { width: 84px; height: 96px; border-radius: 10px; border: 2px dashed #55629a; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.sl-slot.on { border-style: solid; border-color: var(--gold2); }
+.sl-slot small { color: var(--ivory-dim); font-size: 16px; }
+.sl-slot .qe-ic, .sl-ev .qe-ic { width: 60px; height: 60px; }
+.sl-evpool { display: flex; gap: 16px; }
+.sl-ev { min-width: 96px; min-height: 96px; border-radius: 12px; border: 2px solid var(--gold-dim); background: rgba(10, 14, 28, 0.85); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.sl-ev:disabled { opacity: 0.3; cursor: default; }
+.sl-practice .q-key { width: 70px; height: 70px; }
+
+/* テリトリー */
+.sl-boardbox { display: flex; }
+.sl-gains { gap: 8px; min-width: 170px; }
+.sl-gain { display: flex; align-items: center; gap: 10px; animation: slPop 0.35s both; }
+.sl-gain b { font-size: 34px; color: var(--gold2); } .sl-gain small { color: var(--ivory-dim); }
+.sl-shelf { align-items: flex-end; gap: 20px; }
+.sl-pc { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px; border-radius: 10px; }
+.sl-pc small { color: var(--ivory-dim); font-size: 16px; }
+.sl-order { gap: 10px; }
+.sl-ordchip { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 86px; padding: 8px 6px; border-radius: 12px; border: 1.5px solid #3a4468; background: rgba(10, 14, 28, 0.8); }
+.sl-ordchip[style*="border-image"] { border: 20px solid transparent; padding: 0; background: none; }
+.sl-ordchip b { font-size: 24px; color: var(--gold2); }
+.sl-took { min-height: 30px; display: flex; align-items: center; }
+.sl-ordchip.done { box-shadow: 0 0 12px rgba(255, 210, 110, 0.45); }
+.sl-queue { gap: 6px; }
+.sl-q { display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 10px; border: 1.5px solid transparent; }
+.sl-q.ok { border-color: #7ed48a; } .sl-q.ng { border-color: #ff6b6b; opacity: 0.8; }
+.sl-q.ng .ct-badge { filter: grayscale(0.7); }
+.sl-lt { color: var(--ivory-dim); font-size: 20px; }
+.sl-rb small { color: var(--ivory-dim); font-size: 16px; }
+.sl-mypiece { display: flex; align-items: center; gap: 12px; }
+.sl-practice .btn { min-height: 76px; min-width: 150px; font-size: 22px; }
+/* 札の中の色の印・吹き出しは、開会式の札の「span は薄い色」に負けないように */
+.sl-card .qb-chip.qb-red { color: #ff7a73; } .sl-card .qb-chip.qb-blue { color: #7cb3ff; } .sl-card .qb-chip.qb-green { color: #6fe39a; } .sl-card .qb-chip.qb-yellow { color: #ffd65a; }
+.sl-tile[style*="--c"] { background: color-mix(in srgb, var(--c) 70%, #0b0f20); }
+.sl-tile .qb-chip.in-cell { color: #fff; }
+.sl-card .sl-bubble { color: #1b1b1b; }
+.sl-candbtn b { font-size: 34px; }
+.sl-practice .cin-hints .cin-hint { font-size: 1em; }

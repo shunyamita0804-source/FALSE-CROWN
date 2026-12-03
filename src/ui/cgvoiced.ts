@@ -146,6 +146,7 @@ export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
   const stage = () => new GateStage(c0, ids);
   return {
     get name() { return t('eng.cg.name'); },
+    bg: 'cg',
     steps: [
       {
         id: 'title', title: t('vt.cg.title'),

@@ -5,6 +5,9 @@
  */
 import { asmVoiced } from './asmvoiced';
 import { cgVoiced } from './cgvoiced';
+import { cinVoiced } from './cinvoiced';
+import { ctVoiced } from './ctvoiced';
+import { questVoiced } from './questvoiced';
 import { hsVoiced } from './hsvoiced';
 import { obVoiced } from './obvoiced';
 import { t } from '../i18n/i18n';
@@ -14,7 +17,7 @@ import { ALL_IDS, type CharId } from '../data/characters';
 import { face } from './art';
 import { button, clear, h } from './dom';
 import { PolyBoard } from './polyboard';
-import { focus, type TutCtx, type VoicedGuide, type VoicedStep } from './voicetut';
+import { focus, voicedTutorial, type TutCtx, type VoicedGuide, type VoicedStep } from './voicetut';
 import { BOOST_COST, BOOST_MAX, BOOST_MS, BREAK_MS as M02_BREAK_MS, M02_PRACTICE, QUESTIONS } from '../matches/m02';
 import { AID_COST, M03_DEMO, M03_PRACTICE, PAIR_BONUS, POINTS, PREP_MS as M03_PREP_MS, PUZZLES, ROUNDS as M03_ROUNDS, ROUND_MS as M03_ROUND_MS, schedule } from '../matches/m03';
 import { candCard } from './games/m02';
@@ -1335,4 +1338,7 @@ function m10Voiced(ctx: TutCtx = {}): VoicedGuide {
 }
 
 /** 競技 ID → 説明。ctx はその場の順番と参加者（無ければ収録どおりの場面とみなす） */
-export const VOICED: Record<string, (ctx?: TutCtx) => VoicedGuide> = { asm: asmVoiced, cg: cgVoiced, hs: hsVoiced, ob: obVoiced, m01: m01Voiced, m02: m02Voiced, m03: m03Voiced, m04: m04Voiced, m05: m05Voiced, m06: m06Voiced, m07: m07Voiced, m08: m08Voiced, m09: m09Voiced, m10: m10Voiced };
+export const VOICED: Record<string, (ctx?: TutCtx) => VoicedGuide> = { asm: asmVoiced, cg: cgVoiced, cin: cinVoiced, quest: questVoiced, ct: ctVoiced, hs: hsVoiced, ob: obVoiced, m01: m01Voiced, m02: m02Voiced, m03: m03Voiced, m04: m04Voiced, m05: m05Voiced, m06: m06Voiced, m07: m07Voiced, m08: m08Voiced, m09: m09Voiced, m10: m10Voiced };
+
+/** 開発版だけ：音声付きの説明を単独で開く（ブラウザの確認用。scripts/check-slides.cjs） */
+if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fcVoiced?: unknown }).__fcVoiced = (id: string, ctx: TutCtx = {}) => voicedTutorial(id, VOICED[id](ctx));

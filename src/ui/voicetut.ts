@@ -13,7 +13,7 @@ import { availableAssets } from '../assets/registry';
 import { Sound } from '../audio/audio';
 import { fitsScene } from '../audio/voicefit';
 import { t } from '../i18n/i18n';
-import { bust, emblem, setBust, v11Url } from './art';
+import { bgUrl, bust, emblem, setBust, v11Url } from './art';
 import { append, button, clear, closeLayer, autoFit, h, openLayer, plainText, setRichText, type Child, type Layer } from './dom';
 
 /** fits：この収録が合う場面（競技の順番、組の数、ステージ数など）。合わない時は部品の声と字幕に切り替える */
@@ -65,6 +65,11 @@ export interface VoicedGuide {
   steps: VoicedStep[];
   /** 見出しに競技 ID を出さない（アセンブルパズル：見出しは名前だけ。2026-11-29 本人の指示） */
   plainHead?: boolean;
+  /**
+   * 後ろに敷く一枚絵（開会式の説明と同じ作り。2026-12-03 本人「開会式のスライドのクオリティに」）。
+   * backgrounds/tut_bg_<bg> → 無ければ開会式の大広間（opening_ceremony）。デザイン依頼 建物 1203_6
+   */
+  bg?: string;
 }
 
 /**
@@ -380,8 +385,9 @@ export function voicedTutorial(matchId: string, g: VoicedGuide, opts: { review?:
       play();
     };
 
+    const bgu = g.bg ? bgUrl(`tut_bg_${g.bg}`) ?? bgUrl('opening_ceremony') : null;
     layer = openLayer(
-      h('div', { class: 'overlay solid vt-wrap' },
+      h('div', { class: `overlay solid vt-wrap${bgu ? ' cer-bg vt-bg' : ''}`, style: bgu ? `background-image:url("${bgu}")` : undefined },
         portrait,
         h('div', { class: 'vt' }, head, h('div', { class: 'vt-stage' }, fig, prompt, note, hand), sub, foot)),
       { pausesClock: true, name: 'tutorial', onCancel: canSkipAll ? close : undefined },
