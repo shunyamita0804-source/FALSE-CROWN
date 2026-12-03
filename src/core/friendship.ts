@@ -82,6 +82,20 @@ export function friendOf(s: GameState, npc: CharId): number {
   return v === undefined ? friendFromRel(s.actors[npc]?.rel.hero, npc as NpcId, Number(s.flags[`est_${npc}`] ?? 0)) : clamp(v);
 }
 
+/**
+ * 仲良し段（あいさつと声が変わる。本人の提案と決定 2026-12-03）。友好度 40 で入り、30 を下回ったら戻る。
+ * 境目を行き来しても毎回変わらないよう、入った・出たは state.flags に残す。言い方は data/greet_close.json。
+ */
+export const CLOSE_TIER = { up: 40, down: 30 } as const;
+export function isClose(s: GameState, npc: CharId): boolean {
+  if (npc === 'hero') return false;
+  const k = `closeTier:${npc}`;
+  const f = friendOf(s, npc);
+  if (f >= CLOSE_TIER.up) s.flags[k] = true;
+  else if (f < CLOSE_TIER.down) delete s.flags[k];
+  return !!s.flags[k];
+}
+
 /** 目安の帯：0 = 0〜39、1 = 40〜69、2 = 70〜99、3 = 100 */
 export function bandOf(v: number): FriendBand {
   return v >= FRIEND.unlock.trueAlly ? 3 : v >= FRIEND.unlock.consult ? 2 : v >= FRIEND.unlock.pieces ? 1 : 0;
@@ -118,6 +132,7 @@ export function addFriend(s: GameState, a: CharId, b: CharId, delta: number, key
   const scaled = Math.round(delta * friendRate(npc, key, delta) * stage);
   const to = clamp(from + (scaled || Math.sign(delta)));
   store(s)[npc] = to;
+  isClose(s, npc);
   const unlocked: FriendChange['unlocked'] = [];
   if (from < FRIEND.unlock.pieces && to >= FRIEND.unlock.pieces) unlocked.push('pieces');
   if (from < FRIEND.unlock.consult && to >= FRIEND.unlock.consult) unlocked.push('consult');

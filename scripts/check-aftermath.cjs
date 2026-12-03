@@ -27,7 +27,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await W(300); } }
   await page.evaluate(({ MI }) => {
     const { G, sim, after } = window.__fc; const s = G.state; s.phaseLeft = 1e9;
-    s.day = 2; s.phase = 'house';
+    s.day = 2; s.phase = 'house'; s.flags['tour:living'] = s.flags['tour:prison'] = true;
     for (const a of Object.values(s.actors)) { a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.busyUntil = 1e15; a.nextThink = 1e15; a.talkCd = { hero: 1e15 }; a.house = 'living'; if (a.id !== 'hero') a.alive = true; }
     sim.standAll(s);
     for (const id of Object.keys(s.actors)) if (id !== 'hero') { sim.placeIn(s, id, 'living_lounge'); s.friend[id] = 30; }
@@ -78,7 +78,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   // 割り当てでない棟：監獄棟の主人公が生活棟の扉に触れる → 管理人の注意
   const door = await page.evaluate(() => {
     const { G, sim, rooms } = window.__fc; const s = G.state;
-    s.actors.hero.house = 'prison'; s.phase = 'house'; delete s.flags[`wingWarn:${s.day}`];
+    s.actors.hero.house = 'prison'; s.phase = 'house'; s.flags['tour:living'] = s.flags['tour:prison'] = true; delete s.flags[`wingWarn:${s.day}`];
     for (const r of Object.values(rooms)) {
       if (r.area !== 'ground' && r.area !== 'prison') continue;
       const d = (r.doors || []).find((x) => rooms[x.to]?.area === 'living');
@@ -100,7 +100,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   // 監獄棟：配給の食事
   await page.evaluate(({ KO, VI }) => {
     const { G, sim } = window.__fc; const s = G.state;
-    s.phase = 'house';
+    s.phase = 'house'; s.flags['tour:living'] = s.flags['tour:prison'] = true;
     for (const id of [KO, VI]) { s.actors[id].house = 'prison'; sim.placeIn(s, id, 'prison_cells'); s.actors[id].busyUntil = 1e15; }
     sim.placeIn(s, 'hero', 'prison_cells');
   }, { KO, VI });
