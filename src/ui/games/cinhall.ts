@@ -13,14 +13,15 @@ import { rel, rngOf, shortName } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { CIN, cinTeamOf, dealsOf, type CinState, type TeamId } from '../../matches/cin';
+import { CIN, cinTeamOf, dealsOf, STAGES, type CinState, type TeamId } from '../../matches/cin';
 import { isTrueAlly } from '../../core/friendship';
-import { HALL } from '../../world/meeting';
+import { HALL, isMeetingRoom, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
 import { RECEPTION, SERVICE_TILE } from '../../world/reception';
 import { dirTo, moveActor, setPathTo, setRouteTo, speedOf } from '../../world/sim';
 import { choose, h, toast } from '../dom';
+import { setScreenProvider } from '../worldscreen';
 import type { DeskHooks } from '../desk';
-import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
+import { closeTalkLayers, nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 
 type Plan = 'idle' | 'going' | 'drawing' | 'back' | 'done';
@@ -28,7 +29,32 @@ type Plan = 'idle' | 'going' | 'drawing' | 'back' | 'done';
 /** チームの色（くじ・帯の印） */
 export const TEAM_CLS: Record<TeamId, string> = { A: 'cin-a', B: 'cin-b', C: 'cin-c' };
 
-/** くじの札（画面で描く仮の絵。素材が届いたら差し替え） */
+/**
+ * 会議室の壁の大画面（471×95）：問題・段階と、3 チームの段階ごとの正誤（2026-12-03 本人の決定②：段階の判定は会議室の大画面）。
+ * 答えの文は、その部屋のチームのものだけ
+ */
+function wallBoard(st: CinState, letter: TeamId): HTMLElement {
+  const mine = st.teams.find((x) => x.id === letter);
+  const rows = (['A', 'B', 'C'] as TeamId[]).map((tm) => {
+    const team = st.teams.find((x) => x.id === tm);
+    const cells = Array.from({ length: STAGES }, (_, i) => {
+      const x = team?.adopted.find((y) => y.stage === i + 1);
+      return h('span', { class: `cin-vd ${x ? (x.ok ? 'ok' : 'ng') : ''}` }, x ? (x.ok ? '○' : '×') : '');
+    });
+    return h('div', { class: `cin-vrow ${TEAM_CLS[tm]}${tm === letter ? ' mine' : ''}` }, h('b', null, tm), ...cells);
+  });
+  const last = mine?.adopted[mine.adopted.length - 1];
+  const note = st.phase === 'verdict' && last?.stage === st.stage
+    ? t(last.ok ? 'cin.wall.ok' : 'cin.wall.ng', { text: last.text ?? t('cin.noAnswer') })
+    : st.phase === 'split' ? t(mine?.status === 'split' ? 'cin.wall.split' : 'cin.wall.waitSplit')
+      : mine?.status === 'solving' ? t('cin.wall.talk', { n: mine.cands.length }) : mine?.status === 'out' ? t('cin.wall.out') : t('cin.wall.done');
+  return h('div', { class: 'cin-wall' },
+    h('div', { class: 'cin-wall-title' }, h('b', null, t('cin.wall.head', { team: letter })), h('span', null, t('cin.wall.q', { n: st.qi + 1, max: st.qs.length, st: st.stage, stages: STAGES }))),
+    h('div', { class: 'cin-board' }, h('div', { class: 'cin-vrow head' }, h('b', null, ''), ...Array.from({ length: STAGES }, (_, i) => h('span', { class: 'cin-vd head' }, String(i + 1)))), ...rows),
+    h('div', { class: 'cin-wall-note' }, note));
+}
+
+/** くじの札（UI 第16便の cn_lot_*。素材が無ければ文字だけ） */
 export function lotCard(team: TeamId): HTMLElement {
   return h('div', { class: `cin-lot ${TEAM_CLS[team]}` }, h('small', null, t('cin.lotHead')), h('b', null, team));
 }
@@ -54,6 +80,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 
   // ---------- NPC の動き ----------
   const move = (dt: number) => {
+    watchPhase();
+    if (inQuestion()) { moveQuestion(dt); return; }
     const el = ui.elapsed();
     for (const id of npcs) {
       const a = s.actors[id];
@@ -79,8 +107,10 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         if (p === 'back' && a.pos.room === HALL && !a.route.length && !a.path.length && !a.step) p = 'done';
       }
       plan.set(id, p);
+      // 休憩：会議室に残っている人はホールへ
+      if (isMeetingRoom(a.pos.room)) { walkOutOfMeeting(s, a, dt, { x: 8 + (hashOf(id) % 20), y: 7 + (hashOf(id) % 5) }); continue; }
       // 主人公に話がある人は近づいてくる
-      if ((p === 'done' || !prep()) && wantsDeal(id) && s.actors.hero.pos.room === a.pos.room && (a.busyUntil ?? 0) <= s.simTime) {
+      if ((p === 'done' || phase() === 'break') && wantsDeal(id) && s.actors.hero.pos.room === a.pos.room && (a.busyUntil ?? 0) <= s.simTime) {
         const hero = s.actors.hero.pos;
         if (!a.path.length && !a.step && Math.abs(a.pos.x - hero.x) + Math.abs(a.pos.y - hero.y) > 1) setPathTo(s, a, hero.x + (a.pos.x <= hero.x ? -1 : 1), hero.y);
         if (!a.step && !a.path.length) a.pos.dir = dirTo(a.pos.x, a.pos.y, hero.x, hero.y);
@@ -91,6 +121,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
   };
   const approach = (exclude: NpcId[] = []): NpcId | null => {
+    if (inQuestion()) return null;
     for (const id of npcs) if (!exclude.includes(id) && wantsDeal(id) && nearHero(id, 2)) return id;
     return null;
   };
@@ -156,16 +187,73 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     },
   };
 
+  // ---------- 1 問の間：チームの会議室 ----------
+  const inQuestion = () => phase() === 'answer' || phase() === 'verdict' || phase() === 'split';
+  const roomName = (x: TeamId) => t('cin.roomName', { team: x });
+  const inMyRoom = () => !!team('hero') && s.actors.hero.pos.room === MEETING_MAPS[team('hero')!];
+  /** 相談の操作がいる時（答えているチーム、点を分けているチーム）は、自分の会議室の中で画面を開く */
+  const needsRoom = () => {
+    const mine = cinTeamOf(st(), 'hero');
+    return !!mine && ((phase() === 'answer' && mine.status === 'solving') || (phase() === 'split' && mine.status === 'split'));
+  };
+  for (const x of ['A', 'B', 'C'] as TeamId[]) {
+    setScreenProvider(MEETING_MAPS[x], () => {
+      if (G.hall?.slot !== slot || !inQuestion()) return null;
+      const tm = st().teams.find((y) => y.id === x);
+      return { key: `cin:${st().qi}:${st().stage}:${phase()}:${tm?.status}:${tm?.adopted.length}:${tm?.cands.length}`, build: () => wallBoard(st(), x) };
+    });
+  }
+  let lastPhase = phase();
+  /** 判定が出たら、開いている画面を閉じて会議室の大画面を見せる */
+  const watchPhase = () => {
+    const p = phase();
+    if (p === lastPhase) return;
+    const lastWas = lastPhase;
+    lastPhase = p;
+    // 前の段階の確認・会話は閉じる（準備の「準備完了にしますか？」が問題の始まりに残らないように）
+    if (p === 'answer' && (lastWas === 'prep' || lastWas === 'break')) closeTalkLayers();
+    if (p === 'verdict' && inMyRoom()) { ui.hallBack?.(); Sound.se('notice'); }
+  };
+  const moveQuestion = (dt: number) => {
+    for (const id of npcs) {
+      const a = s.actors[id];
+      const tm = team(id);
+      if (tm) walkToMeeting(s, a, tm, dt);
+      else moveActor(s, a, dt, speedOf(id));
+    }
+  };
+
   const counts = () => (['A', 'B', 'C'] as TeamId[]).map((x) => `${x} ${st().teams.find((y) => y.id === x)?.members.length ?? 0}`).join('　');
   return {
     title: () => eng.stage(slot.state).label,
-    screenLabel: t('cin.screen'),
-    readyText: t(prep() ? 'cin.readyTextPrep' : 'cin.readyTextBreak'),
+    get screenLabel() { return t(inQuestion() ? 'cin.screenRoom' : 'cin.screen'); },
+    get readyText() { return t(prep() ? 'cin.readyTextPrep' : phase() === 'verdict' ? 'cin.readyTextVerdict' : 'cin.readyTextBreak'); },
     quietStart: 6000,
     quietGap: 7000,
-    urge: (left) => (prep() && !team('hero') && left < 60_000 ? t('cin.urgeDraw') : null),
+    urge: (left) => (prep() && !team('hero') && left < 60_000 ? t('cin.urgeDraw') : needsRoom() && !inMyRoom() ? t('cin.urgeRoom', { room: roomName(team('hero')!) }) : null),
+    screenGuard: () => {
+      if (!needsRoom() || inMyRoom()) return true;
+      toast(t('cin.goRoom', { room: roomName(team('hero')!) }), 'info', 2600);
+      return false;
+    },
+    room: async (letter) => {
+      if (inQuestion() && letter === team('hero')) await G.hall?.screen();
+    },
+    canEnterRoom: (letter) => {
+      if (!inQuestion()) { toast(t('cin.roomClosed'), 'info', 2400); return false; }
+      if (letter !== team('hero')) { toast(t('cin.roomOther', { room: roomName(team('hero')!) }), 'info', 2400); return false; }
+      return true;
+    },
+    leaveRoom: () => {},
+    reopenRoom: () => { if (inQuestion() && inMyRoom()) void G.hall?.screen(); },
     notes: (queued = []) => {
       const lines: string[] = [];
+      if (inQuestion()) {
+        if (needsRoom() && !inMyRoom()) lines.push(t('cin.note.goRoom', { room: roomName(team('hero')!) }));
+        else if (phase() === 'verdict') lines.push(t('cin.note.verdict'));
+        else if (!needsRoom()) lines.push(t('cin.note.waitOthers'));
+        return lines;
+      }
       if (prep()) lines.push(team('hero') ? t('cin.note.myTeam', { team: team('hero')!, counts: counts() }) : t('cin.note.goDraw'));
       else lines.push(t('cin.note.break'));
       const ds = dealsOf(st(), 'hero');
@@ -175,17 +263,23 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     },
     move,
     approach,
-    wants: (npc) => wantsDeal(npc),
+    wants: (npc) => !inQuestion() && wantsDeal(npc),
     talk,
     opening,
     desk,
     readyGuard: async () => {
+      // 相談・分配は画面の中で行う（帯の準備完了は、判定を見終えた時と、準備・休憩の時）
+      if (phase() === 'answer' || phase() === 'split') {
+        if (needsRoom()) return 'screen';
+        toast(t('cin.note.waitOthers'), 'info', 2400);
+        return 'cancel';
+      }
       if (!prep() || team('hero')) return 'ok';
       toast(t('cin.note.goDraw'), 'bad', 2600);
       return 'cancel';
     },
     ready: () => ui.submit({ t: 'ready' }),
-    isReady: () => !!st().ready.hero,
+    isReady: () => (phase() === 'answer' || phase() === 'split' ? false : !!st().ready.hero),
     unready: () => ui.submit({ t: 'unready' }),
     waitingFor: () => slot.players.filter((p) => p !== 'hero' && !st().ready[p]).length,
   };

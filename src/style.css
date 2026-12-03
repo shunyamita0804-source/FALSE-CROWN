@@ -4242,3 +4242,48 @@ html[data-ui-assets~="v11/d3/ci_tile_hidden"] .cin-mask .tile { border: 0; borde
 html[data-ui-assets~="v11/d3/ci_tile_hidden"] .cin-mask .tile:empty::after { content: none; }
 html[data-ui-assets~="v11/d3/ci_tile_open"] .cin-mask .tile.open { background-image: var(--asset-v11-d3-ci-tile-open); color: #0b0f20; }
 html[data-ui-assets~="v11/d3/ci_hint"] .cin-hint { border: 0 solid transparent; border-width: 0 20px; border-radius: 0; border-image: var(--asset-v11-d3-ci-hint) 0 48 fill / 0 20px stretch; background: transparent; color: #1a1408; font-weight: 700; padding: 4px 6px; }
+
+/* ==== UI order16（2026-12-03）：新クラウン・インサイトの画面部品（public/assets/ui/v11/cin/）。絵が無い時は今までの仮の見た目 ==== */
+html[data-ui-assets~="v11/cin/cn_board_frame"] .cin-screen { background: transparent; box-shadow: none; border-radius: 0; border: 32px solid transparent; border-image: var(--asset-v11-cin-cn-board-frame) 64 fill / 32px stretch; padding: 0 4px; }
+html[data-ui-assets~="v11/cin/cn_chat_panel"] .cin-chat { background: transparent; border-radius: 0; border: 22px solid transparent; border-image: var(--asset-v11-cin-cn-chat-panel) 48 fill / 22px stretch; padding: 0 2px; }
+html[data-ui-assets~="v11/cin/cn_chat_panel"] .cin-msg-b small { color: #d9c88f; }
+html[data-ui-assets~="v11/cin/cn_bubble_other"] .cin-bub { background: transparent; border-radius: 0; border: solid transparent; border-width: 12px 12px 12px 18px; border-image: var(--asset-v11-cin-cn-bubble-other) 32 32 32 48 fill / 12px 12px 12px 18px stretch; padding: 0 2px; color: #1b1b1b; }
+html[data-ui-assets~="v11/cin/cn_bubble_me"] .cin-msg.me .cin-bub { background: transparent; border-width: 12px 18px 12px 12px; border-image: var(--asset-v11-cin-cn-bubble-me) 32 48 32 32 fill / 12px 18px 12px 12px stretch; }
+html[data-ui-assets~="v11/cin/cn_bubble_report"] .cin-msg.rep .cin-bub { background: transparent; border-image-source: var(--asset-v11-cin-cn-bubble-report); }
+html[data-ui-assets~="v11/cin/cn_bubble_object"] .cin-msg.obj .cin-bub { background: transparent; border-image-source: var(--asset-v11-cin-cn-bubble-object); }
+html[data-ui-assets~="v11/cin/cn_bubble_other"] .cin-msg.aside .cin-bub { background: transparent; opacity: 0.92; }
+html[data-ui-assets~="v11/cin/cn_day_sep"] .cin-sep { background: transparent; border-radius: 0; border: solid transparent; border-width: 6px 12px; border-image: var(--asset-v11-cin-cn-day-sep) 16 24 fill / 6px 12px stretch; padding: 0 4px; color: #1b2142; }
+html[data-ui-assets~="v11/cin/cn_team_a"] .cin-team { position: relative; background: none !important; color: var(--tc); padding-left: 34px; }
+html[data-ui-assets~="v11/cin/cn_team_a"] .cin-team::before { content: ''; position: absolute; left: 0; top: 50%; width: 30px; height: 30px; transform: translateY(-50%); background: var(--asset-v11-cin-cn-team-a) center / contain no-repeat; }
+html[data-ui-assets~="v11/cin/cn_team_b"] .cin-team.cin-b::before { background-image: var(--asset-v11-cin-cn-team-b); }
+html[data-ui-assets~="v11/cin/cn_team_c"] .cin-team.cin-c::before { background-image: var(--asset-v11-cin-cn-team-c); }
+html[data-ui-assets~="v11/cin/cn_team_a"] .cin-vrow:not(.head) b { background: var(--asset-v11-cin-cn-team-a) center / contain no-repeat; color: #fff; text-shadow: 0 1px 2px #000; height: 34px; line-height: 32px; box-shadow: none; }
+html[data-ui-assets~="v11/cin/cn_team_b"] .cin-vrow.cin-b b { background-image: var(--asset-v11-cin-cn-team-b); }
+html[data-ui-assets~="v11/cin/cn_team_c"] .cin-vrow.cin-c b { background-image: var(--asset-v11-cin-cn-team-c); }
+html[data-ui-assets~="v11/cin/cn_team_a"] .cin-vrow.mine b { filter: drop-shadow(0 0 4px #fff); }
+html[data-ui-assets~="v11/cin/cn_cell"] .cin-vd:not(.head) { border: 0; border-radius: 0; background: var(--asset-v11-cin-cn-cell) center / 100% 100% no-repeat; }
+html[data-ui-assets~="v11/cin/cn_mark_ok"] .cin-vd.ok { background-image: var(--asset-v11-cin-cn-mark-ok); color: transparent; }
+html[data-ui-assets~="v11/cin/cn_mark_ng"] .cin-vd.ng { background-image: var(--asset-v11-cin-cn-mark-ng); color: transparent; }
+html[data-ui-assets~="v11/cin/cn_credit_frame"] .cin-credit { height: 12px; border-radius: 0; background: var(--asset-v11-cin-cn-credit-frame) center / 100% 100% no-repeat; overflow: visible; }
+html[data-ui-assets~="v11/cin/cn_credit_fill"] .cin-credit i { top: 2px; bottom: 2px; left: 2px; max-width: calc(100% - 4px); background: var(--asset-v11-cin-cn-credit-fill) left center / 100% 100% no-repeat; }
+html[data-ui-assets~="v11/cin/cn_conf_on"] .cin-conf i { width: 11px; height: 11px; border: 0; border-radius: 0; background: var(--asset-v11-cin-cn-conf-off) center / contain no-repeat; }
+html[data-ui-assets~="v11/cin/cn_conf_on"] .cin-conf i.on { background-image: var(--asset-v11-cin-cn-conf-on); }
+html[data-ui-assets~="v11/cin/cn_chip"] .cin-chips i { width: 14px; height: 14px; border: 0; background: var(--asset-v11-cin-cn-chip) center / contain no-repeat; }
+html[data-ui-assets~="v11/cin/cn_split_board"] .cin-alloc { border: 20px solid transparent; border-image: var(--asset-v11-cin-cn-split-board) 48 fill / 20px stretch; padding: 0 2px; }
+html[data-ui-assets~="v11/cin/cn_secret"] .cin-secret { background: transparent; border: solid transparent; border-width: 8px 20px; border-radius: 0; border-image: var(--asset-v11-cin-cn-secret) 24 48 fill / 8px 20px stretch; padding: 0 4px; color: #f5e3a8; }
+html[data-ui-assets~="v11/cin/cn_lot_a"] .cin-lot { border: 0; border-radius: 0; background: var(--asset-v11-cin-cn-lot-a) center / 100% 100% no-repeat; box-shadow: 0 6px 18px rgba(0,0,0,0.5); }
+html[data-ui-assets~="v11/cin/cn_lot_b"] .cin-lot.cin-b { background-image: var(--asset-v11-cin-cn-lot-b); }
+html[data-ui-assets~="v11/cin/cn_lot_c"] .cin-lot.cin-c { background-image: var(--asset-v11-cin-cn-lot-c); }
+html[data-ui-assets~="v11/cin/cn_deal_seal"] .cin-srow.deal::after, html[data-ui-assets~="v11/cin/cn_deal_seal"] .cin-dealmark { content: ''; display: inline-block; width: 18px; height: 18px; background: var(--asset-v11-cin-cn-deal-seal) center / contain no-repeat; vertical-align: middle; }
+.cin-dealmark { display: none; }
+
+/* 会議室の大型スクリーン（ui/worldscreen.ts。板は 471×95 のワールド px） */
+.cin-wall { width: 471px; height: 95px; display: flex; align-items: center; gap: 14px; padding: 4px 14px; box-sizing: border-box; color: #cfe2ff; font-size: 15px; }
+.cin-wall-title { display: flex; flex-direction: column; gap: 2px; min-width: 120px; }
+.cin-wall-title b { color: var(--gold2); font-size: 16px; }
+.cin-wall .cin-board { gap: 2px; }
+.cin-wall .cin-vrow { grid-template-columns: 26px repeat(3, 30px); gap: 3px; }
+.cin-wall .cin-vd { height: 24px; font-size: 14px; }
+.cin-wall .cin-vd.head { height: 12px; font-size: 10px; }
+.cin-wall .cin-vrow b { font-size: 13px; height: 24px !important; line-height: 22px !important; }
+.cin-wall-note { flex: 1; font-size: 13px; line-height: 1.35; color: #e8eefc; }

@@ -312,6 +312,8 @@ function meetingRoom(id: 'meeting_a' | 'meeting_b' | 'meeting_c', name: string, 
   return {
     // 横長の画面の左右の続き（建物担当 v3、2026-12-01。中央 1280 は今の背景と同じ画素）
     id, name, floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image, px: [1280, 720], side: { image: `${image}_wide`, margin: 200 },
+    // 壁の大画面（クラウン・インサイトの判定）が上の帯に隠れないように、帯の下に部屋全体を収める
+    belowHud: true,
     walk: [[1, 2, 18, 9]],
     // 円卓の左右の端と横の椅子の間（縦 5・6）。足元は卓の縁の外だが、立つと体が卓の天板に重なって見えた（2026-12-01 本人「机を貫通する」）
     block: [[7, 5, 7, 6], [12, 5, 12, 6]],

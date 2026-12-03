@@ -58,6 +58,8 @@ export interface HallHooks {
   /** NPC が話しかけに来るのを待つ時間（ミリ秒）。quietStart は段階の始め、quietGap は会話の後（無ければ 1.5 秒・4 秒） */
   quietStart?: number;
   quietGap?: number;
+  /** スクリーン（競技の画面）を開いてよいか。開けない時は理由を出して false（インサイトは自分のチームの会議室の中だけ） */
+  screenGuard?(): boolean;
   /** 準備完了の前の確認。'screen' はスクリーンを開く、'cancel' はやめる、'ok' はそのまま準備完了 */
   readyGuard?(): Promise<'ok' | 'screen' | 'cancel'>;
   /** 帯の下の短い案内（届いた誘いなど）。3 行まで。queued は「話したそう」と出している人（重ねて書かない） */
@@ -105,7 +107,7 @@ export interface HallCtx {
 
 let panelLayer: Layer | null = null;
 
-function closeTalkLayers(): void {
+export function closeTalkLayers(): void {
   for (let i = 0; i < 6; i++) {
     const top = topLayer();
     if (!top || !['talk', 'strategyRoom', 'hallRoom', 'choose', 'confirm', 'hallScreen'].includes(top.name) || !top.onCancel) break;
@@ -117,10 +119,10 @@ function closeTalkLayers(): void {
  * 会場の時間を始める。over() が true になったら（時間切れ・準備完了・段階が変わった）会話を切り上げて終わる。
  * left() は残り時間（ミリ秒）、total は段階の時間。
  */
-export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => number; total: number; over: () => boolean; screen: () => Promise<void> }): Promise<void> {
+export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => number; total: number | (() => number); over: () => boolean; screen: () => Promise<void> }): Promise<void> {
   const s = G.state!;
   return new Promise((resolve) => {
-    const ctx: HallCtx = { slot, hooks, screen: opts.screen };
+    const ctx: HallCtx = { slot, hooks, screen: () => (hooks.screenGuard && !hooks.screenGuard() ? Promise.resolve() : opts.screen()) };
     const titleEl = h('span', { class: 'strat-slot' });
     const timeEl = h('b', { class: 'strat-time' });
     const gauge = h('div', { class: 'strat-gauge' }, h('i'));
@@ -129,6 +131,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     let busyScreen = false;
     const openScreen = async () => {
       if (busyScreen) return;
+      if (hooks.screenGuard && !hooks.screenGuard()) return;
       busyScreen = true;
       try { await opts.screen(); } finally { busyScreen = false; render(); }
     };
@@ -189,7 +192,11 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       timeEl.textContent = hooks.timeText ? hooks.timeText(left) : fmtTime(left);
       timeEl.classList.toggle('low', left < 10_000);
       countdownSe('hall', left);
-      (gauge.firstChild as HTMLElement).style.width = `${opts.total > 0 ? Math.max(0, Math.min(1, left / opts.total)) * 100 : 0}%`;
+      const total = typeof opts.total === 'function' ? opts.total() : opts.total;
+      (gauge.firstChild as HTMLElement).style.width = `${total > 0 ? Math.max(0, Math.min(1, left / total)) * 100 : 0}%`;
+      // スクリーンのボタンの文字は段階で変わることがある（インサイト：休憩は順位、問題の間は相談の画面）
+      const sl = hooks.screenLabel ?? t('hall.screen');
+      if (screenBtn.firstChild && screenBtn.firstChild.textContent !== sl) screenBtn.firstChild.textContent = sl;
       const isReady = !!hooks.isReady?.();
       (ready.firstChild as HTMLElement).textContent = t(isReady ? 'hall.unreadyBar' : 'hall.ready');
       if (!hooks.screenPrimary) {

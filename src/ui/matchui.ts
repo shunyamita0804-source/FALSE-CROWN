@@ -239,10 +239,10 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       hallOn = true;
       closeLayer(layer);
       const hooks = HALLS[baseOf(slot.id)](slot, ui);
-      const total = engine.stage(slot.state).time ?? 0;
       void runHall(slot, hooks, {
         left: () => slot.stageLeft,
-        total,
+        // 段階が続けて会場の時間の時（インサイトの回答→判定→分配）は、その段階の時間で測る
+        total: () => stageTime,
         over: () => closed || engine.done(slot.state) || !engine.stage(slot.state).hall || !heroActive(),
         screen: openScreen,
       }).then(() => {

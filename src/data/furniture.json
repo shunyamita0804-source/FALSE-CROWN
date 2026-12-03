@@ -8274,8 +8274,8 @@
     {
      "id": "nameplate",
      "img": "props/meeting/meeting_A_nameplate",
-     "x": 560,
-     "y": 116,
+     "x": 148,
+     "y": 72,
      "w": 160,
      "h": 34,
      "depth": 0.4
@@ -8815,6 +8815,12 @@
     "seated": 4,
     "standing": 2,
     "total": 6
+   },
+   "board": {
+    "x": 405,
+    "y": 35,
+    "width": 471,
+    "height": 95
    }
   },
   "meeting_b": {
@@ -8823,8 +8829,8 @@
     {
      "id": "nameplate",
      "img": "props/meeting/meeting_B_nameplate",
-     "x": 560,
-     "y": 116,
+     "x": 148,
+     "y": 72,
      "w": 160,
      "h": 34,
      "depth": 0.4
@@ -9364,6 +9370,12 @@
     "seated": 4,
     "standing": 2,
     "total": 6
+   },
+   "board": {
+    "x": 405,
+    "y": 35,
+    "width": 471,
+    "height": 95
    }
   },
   "meeting_c": {
@@ -9372,8 +9384,8 @@
     {
      "id": "nameplate",
      "img": "props/meeting/meeting_C_nameplate",
-     "x": 560,
-     "y": 116,
+     "x": 148,
+     "y": 72,
      "w": 160,
      "h": 34,
      "depth": 0.4
@@ -9913,6 +9925,12 @@
     "seated": 4,
     "standing": 2,
     "total": 6
+   },
+   "board": {
+    "x": 405,
+    "y": 35,
+    "width": 471,
+    "height": 95
    }
   },
   "mirror_room": {
@@ -13172,6 +13190,33 @@
       "depth": 351
      },
      "layered": true
+    },
+    {
+     "id": "cn_lottery_box_shadow",
+     "x": 520,
+     "y": 256,
+     "w": 56,
+     "h": 48,
+     "img": "props/reception/cn_lottery_box_shadow",
+     "depth": 352
+    },
+    {
+     "id": "cn_lottery_box",
+     "x": 520,
+     "y": 256,
+     "w": 56,
+     "h": 48,
+     "img": "props/reception/cn_lottery_box",
+     "depth": 353
+    },
+    {
+     "id": "cn_hint_stack",
+     "x": 716,
+     "y": 268,
+     "w": 44,
+     "h": 36,
+     "img": "props/reception/cn_hint_stack",
+     "depth": 353
     }
    ],
    "seats": [],
