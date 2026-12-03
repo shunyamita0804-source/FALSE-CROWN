@@ -31,6 +31,7 @@ import type { DeskHooks } from '../desk';
 import { closeTalkLayers, nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import type { Local } from './cin';
+import { useCinLines } from './cinlines';
 
 type Plan = 'idle' | 'going' | 'drawing' | 'back' | 'done';
 
@@ -96,6 +97,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** くじを引きに行く時刻（ミリ秒、準備の始まりから）。早い人・遅い人がばらける */
   const drawAt = (id: NpcId) => 1200 + (hashOf(id) % 17) * 1200;
   const nm = (id: CharId) => shortName(s, id);
+  // 人ごとの台詞に場面の札（何問目・点差・約束など）を渡す（ui/games/cinlines.ts）。競技が終わったら外す
+  const offLines = useCinLines(s, st, nm);
   const team = (id: CharId) => st().team[id] as TeamId | undefined;
   const deskSpot = (id: NpcId) => ({ x: SERVICE_TILE.x + ((hashOf(id) % 3) - 1), y: SERVICE_TILE.y });
   /**
@@ -268,8 +271,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (c) return c;
     const me = team('hero');
     const them = team(npc);
-    if (!them) return t('cin.talk.notDrawn');
-    if (!me) return t('cin.talk.theyDrew', { team: them });
+    if (!them) return tn('cin.talk.notDrawn', npc);
+    if (!me) return tn('cin.talk.theyDrew', npc, { team: them });
     if (me === them) return tn(rel(s, npc, 'hero').trust >= 55 ? 'cin.talk.sameGood' : 'cin.talk.sameSolo', npc);
     return tn(rel(s, npc, 'hero').trust >= 50 ? 'cin.talk.otherFriendly' : 'cin.talk.otherCold', npc);
   };
@@ -283,14 +286,14 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       { label: t('cin.deal.payMedal'), value: 'medal' },
       { label: fromNpc ? t('cin.deal.decline') : t('common.cancel'), value: null },
     ], { pauses: false, cancel: null });
-    if (!pay) { if (fromNpc) api.say(t('cin.deal.declined')); return; }
+    if (!pay) { if (fromNpc) api.say(tn('cin.deal.declined', npc)); return; }
     const r = rel(s, npc, 'hero');
     const score = (isTrueAlly(s, npc) ? 100 : r.trust + r.like / 4) + (pay === 'p2' ? 12 : pay === 'medal' ? 16 : 0) + (fromNpc ? 30 : 0) + (rngOf(s).next() - 0.5) * 16;
-    if (score < 55) { api.say(t('cin.deal.no')); return; }
+    if (score < 55) { api.say(tn('cin.deal.no', npc)); return; }
     if (eng.validate(slot.state, 'hero', { t: 'deal', to: npc })) {
       ui.submit({ t: 'deal', to: npc, pay: pay === 'p2' ? { by: 'hero', pieces: 2 } : pay === 'medal' ? { by: 'hero', medal: true } : undefined });
       Sound.se('confirm');
-      api.say(t('cin.deal.yes'));
+      api.say(tn('cin.deal.yes', npc));
     }
   };
   // 用事で出ている人には「どこ行くの？」だけ（本当のことを言うとは限らない）
@@ -338,7 +341,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   ];
   const opening = async (npc: NpcId, api: HallTalkApi) => {
     if (inQuestion() && holding(npc)) { hearCaller(npc, api); return; }
-    if (inQuestion() && knockWith === npc) { api.say(tn(knockFrom === 'hero' ? 'cin.knock.come' : 'cin.knock.call', npc)); api.say(tn('cin.knock.talk', npc)); return; }
+    if (inQuestion() && knockWith === npc) { api.say(tn(knockFrom === 'hero' ? 'cin.knock.come' : 'cin.knock.call', npc)); return; }
     if (!wantsDeal(npc)) return;
     const kind = pitchesNow().get(npc) ?? 'deal';
     pitched.add(`${st().qi}:${npc}`);
@@ -735,7 +738,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     callingNow.delete(id);
     if (meetGoal === id) meetGoal = null;
     Sound.se('notice');
-    api.say(tn('cin.knock.call', id));
+    // 自分から主人公の会議室の前まで来た人の切り出し（call か talk。talk は「こっそり来た」側の言い方）
+    api.say(tn(hash(`${id}:${st().qi}:call`) % 2 ? 'cin.knock.call' : 'cin.knock.talk', id));
     if (tp) api.say(tn('cin.call.tip', id, { text: tp.text }));
     if (g) api.say(tn('cin.call.gift', id, { n: g.idx + 1, ch: g.ch }));
   };
@@ -923,6 +927,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       return true;
     },
     leaveRoom: () => {},
+    dispose: () => { if (eng.done(slot.state)) offLines(); },
     // 問題の合間は、順位をホールの大型スクリーンに映すだけ（「スクリーン（順位）」は出さない）
     screenHidden: () => !inQuestion(),
     // 「相談メニュー」は出さない：インサイトの相談はスクリーン（相談の画面）だけで行う（2026-12-03 本人「相談メニューとスクリーン（相談）の違いが分からない」）

@@ -215,7 +215,7 @@ const { chromium, devices } = require('playwright');
     for (let i = 0; i < 40 && !talk; i++) {
       await page.waitForTimeout(400);
       await page.evaluate(() => { const { G, sim } = window.__fc; const s = G.state; const id = Object.keys(s.actors).find((k) => k !== 'hero' && s.actors[k].pos.room === 'main_arena' && window.__fcSlot.state.stepOut?.[k] && window.__fcSlot.state.team[k] !== window.__fcSlot.state.team.hero); if (id) { const p = s.actors[id].pos; const h = s.actors.hero.pos; if (Math.abs(h.x - p.x) + Math.abs(h.y - p.y) > 2) sim.placeIn(s, 'hero', 'main_arena', { x: p.x, y: p.y + 1 }); } });
-      talk = /呼んだ|用か|何でしょう|何だ|手短/.test(await page.evaluate(() => document.body.innerText));
+      talk = await page.locator('.dlg-text').isVisible().catch(() => false);
     }
     check('ノック：扉の外で会って話せる', talk);
     await shot('d12_knock_talk');

@@ -83,7 +83,8 @@ const FL: Record<string, number> = { offerMore: 3, offerFair: 3, offerLess: 2, a
 function fl(kind: string, who: CharId, seed: string, vars: Record<string, string | number> = {}): string {
   const n = hashN(seed) % (FL[kind] ?? 1);
   const key = `cin.fl.${kind}.${n}`;
-  return who === 'hero' ? t(key, vars) : tn(key, who, vars);
+  // _seed・_st：人ごとの台詞（ui/games/cinlines.ts）が行ごとに選ぶ種と、その行の段階（_ で始まる値は文に入らない）
+  return who === 'hero' ? t(key, vars) : tn(key, who, { ...vars, _seed: seed, _st: Number(seed.split(':')[1]) || 0 });
 }
 
 /** チャットの流れ（記録の手と、それに付くにぎやかしの台詞）。仲間の反応は、その手をした人以外から決まった乱数で選ぶ */

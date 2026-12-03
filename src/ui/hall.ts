@@ -105,6 +105,8 @@ export interface HallHooks {
   hideReady?(): boolean;
   /** スクリーンのボタンを隠す時（インサイト：問題の合間は順位をホールの大型スクリーンに映すだけ。2026-12-03 本人） */
   screenHidden?(): boolean;
+  /** 会場の時間が終わった時（段階が会場でなくなった・競技が終わった） */
+  dispose?(): void;
   /** 会場の物を調べた（data の inspects の event が quest_ で始まる物。app/game.ts の inspect） */
   inspect?(event: string): Promise<void>;
   /** 会場の中の扉を通ってよいか（クラウン・クエストの広場と A・B・C 室の間） */
@@ -273,6 +275,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       G.ui.hudShow(false);
       if (panelLayer) closeLayer(panelLayer);
       panelLayer = null;
+      hooks.dispose?.();
       resolve();
     };
 
