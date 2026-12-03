@@ -633,7 +633,7 @@ function interact(state: GameState, a: Actor, b: Actor, rng: Rng, events: BrainE
   if (!priv && a.pos.room === HALL_ROOM) {
     const r2 = Rng.derive(state.seed, `chat:${state.simTime}:${ida}:${idb}`);
     // 「次は協力しよう」（緩い約束）は人前で言う一言。同盟・取引などの中身のある約束だけ、顔を寄せて「…」
-    if (dealt === 'pledge') sayLines(state, ida, idb, pledgeLines());
+    if (dealt === 'pledge') sayLines(state, ida, idb, pledgeLines(ida, idb));
     else if (dealt || fakeWhisper(state, ida, r2)) whisper(state, ida, idb, TALK_TIME);
     else sayLines(state, ida, idb, chatLines(state, ida, idb, r2));
   }

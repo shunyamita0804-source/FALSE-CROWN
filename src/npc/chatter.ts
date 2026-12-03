@@ -9,9 +9,9 @@
  * - 返事は、聞かれた人の本心（関係の値）で変わる。人の評判を聞く話（「〇〇のこと、どう思う？」）は、
  *   近くで聞いた主人公の判断材料になる。
  *
- * 描画から独立（文言は i18n の chat.*。tests/chatter.test.ts）。
+ * 描画から独立（文言は i18n の chat.*、話す人ごとの言い回しは locales/ja/npc_lines.json。tests/chatter.test.ts）。
  */
-import { t } from '../i18n/i18n';
+import { tn } from './speech';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { aliveIds, rel, shortName } from '../core/state';
 import type { Rng } from '../core/rng';
@@ -46,7 +46,7 @@ const warmTo = (s: GameState, b: CharId, a: CharId): boolean => {
 /** 人の評判の返事（聞かれた人の、その人への信頼で） */
 function aboutReply(s: GameState, b: CharId, x: CharId): string {
   const tr = rel(s, b, x).trust;
-  return t(tr >= 60 ? 'chat.about.good' : tr <= 35 ? 'chat.about.bad' : 'chat.about.unsure');
+  return tn(tr >= 60 ? 'chat.about.good' : tr <= 35 ? 'chat.about.bad' : 'chat.about.unsure', b, { name: shortName(s, x) });
 }
 
 /**
@@ -59,22 +59,22 @@ export function chatLines(s: GameState, a: CharId, b: CharId, rng: Rng, team?: {
   const warm = warmTo(s, b, a);
   // 評判を聞く話（4 回に 1 回ほど）
   if (about && rng.chance(0.28)) {
-    return { a: t('chat.about.q', { name: shortName(s, about) }), b: warm ? aboutReply(s, b, about) : t('chat.about.dodge'), topic: 'about', about };
+    return { a: tn('chat.about.q', a, { name: shortName(s, about) }), b: warm ? aboutReply(s, b, about) : tn('chat.about.dodge', b), topic: 'about', about };
   }
   if (team?.a && team.b) {
     if (team.a === team.b) {
       const topic: ChatTopic = rng.pick(['teamPlan', 'teamLast', 'teamOthers'] as const);
-      return { a: t(`chat.${topic}.q`), b: t(`chat.${topic}.${warm ? 'warm' : 'cold'}`), topic };
+      return { a: tn(`chat.${topic}.q`, a), b: tn(`chat.${topic}.${warm ? 'warm' : 'cold'}`, b), topic };
     }
-    return { a: t('chat.otherHow.q', { team: team.b }), b: t(`chat.otherHow.${warm ? 'warm' : 'cold'}`), topic: 'otherHow' };
+    return { a: tn('chat.otherHow.q', a, { team: team.b }), b: tn(`chat.otherHow.${warm ? 'warm' : 'cold'}`, b), topic: 'otherHow' };
   }
   const topic: ChatTopic = rng.pick(['waitMatch', 'waitPuzzle'] as const);
-  return { a: t(`chat.${topic}.q`), b: t(`chat.${topic}.${warm ? 'warm' : 'cold'}`), topic };
+  return { a: tn(`chat.${topic}.q`, a), b: tn(`chat.${topic}.${warm ? 'warm' : 'cold'}`, b), topic };
 }
 
 /** 「次は協力しよう」の約束が成った時の一言（緩い約束は人前で言う。中身のある約束は whisper） */
-export function pledgeLines(): ChatLines {
-  return { a: t('chat.pledge.q'), b: t('chat.pledge.a'), topic: 'pledge' };
+export function pledgeLines(a: CharId, b: CharId): ChatLines {
+  return { a: tn('chat.pledge.q', a), b: tn('chat.pledge.a', b), topic: 'pledge' };
 }
 
 /** 2 人の頭の上に一言と返事を出す（返事は少し遅れて） */

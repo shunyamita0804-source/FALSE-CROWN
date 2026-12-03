@@ -7,7 +7,8 @@
  * - lady：〜わ・〜よ（ロザリー、ヘレナ）
  * - elder：落ち着いた年長者の話し方（アルバート）
  */
-import { tStyled } from '../i18n/i18n';
+import { getLang, t, tStyled } from '../i18n/i18n';
+import { personaLine } from './lineCtx';
 
 export type SpeechStyle = 'polite' | 'casual' | 'stern' | 'lady' | 'elder';
 
@@ -48,5 +49,8 @@ export const YOU: Record<string, string> = {
 
 /** 話し手 npc の口調で文言を引く */
 export function tn(key: string, npc: string, vars?: Record<string, string | number>): string {
-  return tStyled(key, SPEECH_STYLE[npc], { you: YOU[npc] ?? 'あなた', ...vars });
+  const all = { you: YOU[npc] ?? 'あなた', ...vars };
+  // 人ごとの言い回し（npc_lines.json、lineCtx.ts）があればそれを。無ければ口調の型か元の文
+  if (getLang() === 'ja') { const p = personaLine(key, npc, all, t('cin.me')); if (p !== null) return p; }
+  return tStyled(key, SPEECH_STYLE[npc], all);
 }

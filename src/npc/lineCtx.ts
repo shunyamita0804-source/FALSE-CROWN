@@ -1,0 +1,82 @@
+/**
+ * 人ごとの台詞（src/locales/ja/npc_lines.json）。
+ *
+ * 2026-12-03 本人「競技中の会話が一本調子。お題が進んでも同じ台詞で、NPC ごとの個性がなく全員同じ言い方」。
+ * 口調の型（speech.ts の @polite など）だけでは、リチャード・ヴィクター・フェリックスが同じ台詞になる。
+ * そこで、台詞の族（キーの末尾の .N を外した物。例 cin.fl.prop）ごとに、その人の言い回しの束を持たせる。
+ *
+ * - 束の鍵は `族` と `族#札`。札は場面の状況（何問目・段階・点差・前問の正誤・話題の人への信用や好意・約束・出入りの回数）。
+ *   今の状況の札の束があればそちらを優先し（だいたい 3 回に 2 回）、無ければ `族` の束から選ぶ。
+ * - 選び方は 族・人・差し込む値・場面の塩（問題と段階など）から決まる乱数。描き直しても同じ台詞のまま、
+ *   お題が進むと別の台詞になる。
+ * - その人の束が無い族は null（呼び出し側は口調の型の台詞か、元の台詞へ落ちる）。
+ * - 日本語だけ。ほかの言語は今までどおり（英語は後から正式翻訳）。
+ * - 台詞の中では、ふつうの差し込み（{name} {text} など）に加えて {nameS} が使える（相手の名前＋さん。
+ *   相手が主人公で「あなた」と出る時は、さんを付けない）。
+ * - 「_」で始まる値（_seed、_st など）は文には入れず、選び方と場面の札にだけ使う（チャットの 1 行ごとの種、その行の段階）。
+ * - 一度選んだ台詞は、同じ種の間は覚えておく（チャットの履歴を描き直した時に、後から札が変わっても文が変わらないように）。
+ *   競技が始まる・終わる時（setLineCtx）に忘れる。
+ */
+import pools from '../locales/ja/npc_lines.json';
+
+type Vars = Record<string, string | number>;
+/** 場面の札と塩。subj は話題の人（提案した人・報告した人など）の内部 ID */
+export interface LineCtx { tags: string[]; salt?: string }
+type CtxFn = (npc: string, vars: Vars) => LineCtx | null;
+
+const POOLS = pools as unknown as Record<string, Record<string, string[]>>;
+let ctxFn: CtxFn | null = null;
+/** 選んだ台詞（種 → 台詞の元の文） */
+const memo = new Map<string, string>();
+
+/** 場面の札を返す関数を登録する（競技が始まる時。null で外す） */
+export function setLineCtx(fn: CtxFn | null): void {
+  ctxFn = fn;
+  memo.clear();
+}
+
+/** キーから台詞の族（末尾の .数字 を外す） */
+export const familyOf = (key: string): string => key.replace(/\.\d+$/, '');
+
+const hash = (x: string): number => {
+  let k = 2166136261;
+  for (let i = 0; i < x.length; i++) k = Math.imul(k ^ x.charCodeAt(i), 16777619) >>> 0;
+  return k >>> 0;
+};
+
+/** その人がこの族の束を持っているか */
+export function hasPersonaLine(key: string, npc: string): boolean {
+  const p = POOLS[npc];
+  return !!p && !!p[familyOf(key)];
+}
+
+/**
+ * その人の言い回しを選ぶ。束が無ければ null。
+ * @param me 「あなた」の表示（相手が主人公の時に {nameS} へさんを付けない）
+ */
+export function personaLine(key: string, npc: string, vars: Vars, me = 'あなた'): string | null {
+  const p = POOLS[npc];
+  if (!p) return null;
+  const fam = familyOf(key);
+  const base = p[fam];
+  if (!base) return null;
+  const ctx = ctxFn?.(npc, vars) ?? null;
+  const seed = `${key}|${npc}|${Object.keys(vars).sort().map((k) => `${k}=${vars[k]}`).join(',')}|${ctx?.salt ?? ''}`;
+  let s = memo.get(seed);
+  if (s === undefined) {
+    const h = hash(seed);
+    const tagged = (ctx?.tags ?? []).flatMap((tg) => p[`${fam}#${tg}`] ?? []);
+    const pool = tagged.length && (h % 3 !== 0 || !base.length) ? tagged : base.length ? base : tagged;
+    if (!pool.length) return null;
+    s = pool[(h >>> 3) % pool.length];
+    if (memo.size > 4000) memo.clear();
+    memo.set(seed, s);
+  }
+  const name = vars.name;
+  const all: Vars = { ...vars, nameS: name === undefined ? '' : name === me ? name : `${name}さん` };
+  for (const [k, v] of Object.entries(all)) if (!k.startsWith('_')) s = s.split(`{${k}}`).join(String(v));
+  return s;
+}
+
+/** 点検用：人ごとの束の一覧 */
+export const PERSONA_POOLS: Readonly<Record<string, Record<string, string[]>>> = POOLS;
