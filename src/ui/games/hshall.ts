@@ -25,7 +25,7 @@ import { ROOMS } from '../../world/maps';
 import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOfMeeting, walkToMeeting, settled as meetingSettled } from '../../world/meeting';
 import { dirTo, enterDoor, moveActor, setPathTo, speedOf } from '../../world/sim';
 import { bust, face } from '../art';
-import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } from '../dom';
+import { button, choose, clear, closeLayer, closeX, h, openLayer, toast, type Layer } from '../dom';
 import { nearHero, type HallCommand, type HallHooks } from '../hall';
 import type { MatchUi } from '../matchui';
 import { setScreenProvider, setWorldPanel } from '../worldscreen';
@@ -80,10 +80,10 @@ function modelBoard(slot: MatchSlot): HTMLElement {
 
 /** 模型卓（data/match_furniture.json の hs_model、建物担当 heist_props_v1）の天板の位置（ワールド座標）。納品の overlay_top_rect を絵で測り直した */
 // 2026-12-01 本人「運ばれてくる机をもっと大きく、存在感がない」で模型卓を元絵の原寸（240×180 → 480×360）にしたので、天板も同じ割合で広げた
-const MODEL_TOP = { x: 1988, y: 574, w: 424, h: 132 };
+const MODEL_TOP = { x: 933, y: 604, w: 424, h: 132 };
 /** 模型卓のまわりの立ち位置（マス）。手前の列 7・奥の列 5。用の済んだ NPC はここに集まる */
-const TABLE_RING = [31, 32, 33, 34, 35, 36, 37].map((x) => ({ x, y: 12 })).concat([32, 33, 34, 35, 36].map((x) => ({ x, y: 8 })));
-const TABLE_CENTER = { x: 34, y: 10 };
+const TABLE_RING = [14, 15, 16, 17, 18, 19, 20].map((x) => ({ x, y: 13 })).concat([15, 16, 17, 18, 19].map((x) => ({ x, y: 8 })));
+const TABLE_CENTER = { x: 18, y: 11 };
 
 export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const s = G.state!;
@@ -264,13 +264,14 @@ export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           menu.append(g);
         }
         for (const id of here) menu.append(button(t('hall.mk.roomTalk', { name: shortName(s, id) }), async () => { await G.ui.talkTo(id, { match: slot }); if (!closed) build(); }, { small: true }));
-        menu.append(button(t('strat.closeMenu'), close, { kind: 'ghost', small: true }));
         menu.append(button(t('strat.leaveRoom'), () => { close(); exitRoom(); }, { kind: 'ghost', small: true }));
       };
       const iv = setInterval(() => { if (!closed) build(false); }, 1500);
       const elRoom = h('div', { class: 'overlay strat-room dlg-screen' },
         h('div', { class: 'strat-room-title' }, h('b', null, r.name), h('span', { class: 'dim small' }, t('hs.roomNote'))),
-        people, menu, h('div', { class: 'dlg-box strat-room-box' }, text));
+        people, menu, h('div', { class: 'dlg-box strat-room-box' }, text),
+        // 「閉じる（部屋に残る）」は並びではなく右上の丸い ×（2026-12-03 本人の指示）
+        closeX(t('strat.closeMenu'), close, 'talk-x'));
       text.textContent = arrived().length ? t('strat.roomHello') : t('strat.roomWait');
       G.heroBusy = true;
       layer = openLayer(elRoom, { pausesClock: false, name: 'hallRoom', onCancel: close });

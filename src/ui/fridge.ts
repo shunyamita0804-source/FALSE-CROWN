@@ -4,7 +4,7 @@
  * taste_love（大好きな人がいる）・item_<品>（品の絵）。文字はゲームが乗せる。素材が無い時は呼び出し側が文字のボタンの窓にする。
  */
 import { assetUrl } from '../assets/registry';
-import { button, closeLayer, h, openLayer, type Layer } from './dom';
+import { closeLayer, closeX, h, openLayer, type Layer } from './dom';
 import { t } from '../i18n/i18n';
 
 export interface FridgeSlot { id: string; name: string; count: number; lovers: string[] }
@@ -44,7 +44,7 @@ export function fridgeWindow(o: { title: string; head: string; bag: string; left
       h('div', { class: 'fridge-dlg' },
         h('div', { class: 'fr-top' },
           h('div', { class: 'panel-title fr-title' }, o.title),
-          button(t('common.cancel'), () => done(null), { kind: 'secondary', small: true, cls: 'fr-cancel' })),
+          closeX(t('common.cancel'), () => done(null), 'fr-cancel')),
         h('div', { class: 'fr-head' }, h('span', { class: 'fr-takes' }, ...takes), h('span', null, o.head), o.bag ? h('span', { class: 'fr-bag' }, o.bag) : null),
         loves.length ? h('div', { class: 'fr-loves' }, img('taste_love', 'fr-love-ic'), loves.join('　')) : null,
         h('div', { class: 'fr-shelves' }, ...rows)));

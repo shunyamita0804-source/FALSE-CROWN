@@ -97,7 +97,8 @@ export interface Actor {
   /** 調べた地点（探索の重複防止） */
   searched: string[];
   /** 表示用の吹き出し */
-  bubble?: { text: string; until: number };
+  /** 頭の上の吹き出し。from があれば、その時刻（simTime）から出す（会話の返事を少し遅らせる時） */
+  bubble?: { text: string; until: number; from?: number };
   busyUntil?: number;
   /** 主人公が近づいてきたので立ち止まって待つ時刻まで（NPC のみ） */
   waitUntil?: number;

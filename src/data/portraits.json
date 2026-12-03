@@ -171,6 +171,15 @@
         "w": 768,
         "h": 1024
       }
+    },
+    "op_manager": {
+      "style": "bust"
+    },
+    "op_kouhai": {
+      "style": "bust"
+    },
+    "op_friend": {
+      "style": "bust"
     }
   }
 }

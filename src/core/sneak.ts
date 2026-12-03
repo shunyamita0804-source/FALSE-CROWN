@@ -44,15 +44,15 @@ export const SNEAK = {
 
 /** 巡回の道筋（角のマス。日で 2 通りを入れ替える）。食卓の周りと、ソファの間を回る */
 const LOOPS: P[][] = [
-  [{ x: 8, y: 7 }, { x: 27, y: 7 }, { x: 27, y: 13 }, { x: 8, y: 13 }],
-  [{ x: 8, y: 6 }, { x: 30, y: 6 }, { x: 30, y: 10 }, { x: 40, y: 10 }, { x: 40, y: 13 }, { x: 8, y: 13 }],
+  [{ x: 6, y: 7 }, { x: 20, y: 7 }, { x: 20, y: 13 }, { x: 6, y: 13 }],
+  [{ x: 6, y: 6 }, { x: 26, y: 6 }, { x: 26, y: 10 }, { x: 36, y: 10 }, { x: 36, y: 13 }, { x: 6, y: 13 }],
 ];
 
 /** 行き先のマス（そこに立つと手に入る） */
 export const SNEAK_GOALS: Record<SneakPlace, { tiles: [number, number, number, number]; mark: P }> = {
   living: { tiles: [19, 6, 22, 6], mark: { x: 20.5, y: 6 } },
   study: { tiles: [19, 14, 20, 15], mark: { x: 19.5, y: 14.6 } },
-  stairs: { tiles: [31, 14, 33, 15], mark: { x: 32, y: 14.6 } },
+  stairs: { tiles: [27, 14, 29, 15], mark: { x: 28, y: 14.6 } },
 };
 
 export interface SneakState {

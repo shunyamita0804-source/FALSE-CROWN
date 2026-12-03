@@ -29,7 +29,7 @@ import { moveActor, setPathTo, speedOf, dirTo, enterDoor } from '../world/sim';
 import { clearMeetingRooms, distToMeeting, HALL, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, meetingLetter, walkOutOfMeeting, walkToMeeting } from '../world/meeting';
 import { ROOMS } from '../world/maps';
 import { bust } from './art';
-import { alertDialog, button, choose, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, toast, topLayer, type Layer } from './dom';
+import { alertDialog, button, choose, clear, clockPaused, closeLayer, closeX, confirmDialog, fmtTime, h, openLayer, toast, topLayer, type Layer } from './dom';
 
 export interface StrategyCtx {
   slot: MatchSlot;
@@ -436,7 +436,6 @@ export async function openStrategyRoom(roomId: string): Promise<void> {
       add(t('strat.cmdCall'), call, meeting.members.length >= MEETING_CAPACITY);
       if (meeting.host === 'hero') add(t('role.cmdSplit'), split, n < 2 || !!s.flags[roleKey(st, 'hero')]);
       else add(t('role.cmdListen'), listen, !here().includes(meeting.host as NpcId) || !!s.flags[roleKey(st, 'hero')]);
-      menu.append(button(t('strat.closeMenu'), () => close(), { kind: 'ghost', small: true }));
       menu.append(button(t('strat.leaveRoom'), () => { close(); exitMeetingRoom(); }, { kind: 'ghost', small: true }));
     }
 
@@ -444,6 +443,8 @@ export async function openStrategyRoom(roomId: string): Promise<void> {
     const elRoom = h('div', { class: 'overlay strat-room dlg-screen' },
       h('div', { class: 'strat-room-title' }, h('b', null, room.name), h('span', { class: 'dim small' }, t('strat.roomNote'))),
       people, menu, h('div', { class: 'dlg-box strat-room-box' }, text),
+      // 「閉じる（部屋に残る）」は並びではなく右上の丸い ×（2026-12-03 本人の指示）
+      closeX(t('strat.closeMenu'), () => close(), 'talk-x'),
     );
     G.heroBusy = true;
     say1([here().length ? t('strat.roomHello') : coming().length ? t('strat.roomWait') : t('strat.roomEmpty')]);

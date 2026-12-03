@@ -24,7 +24,7 @@ ALPHA = 160  # これより薄い所（影）は家具に数えない
 BASE = 0.6  # 列の高さのうち、床に接する範囲とする割合
 MIN_BASE = 16  # 床に接する範囲の最小の高さ（ピクセル）
 STRUCTURE = re.compile(r'wall|plinth|fixed|post|header|corner|exterior|frame|arena_(back|west|east|front)|exit_hall|exit_match|sign_')
-SKIP = re.compile(r'lamp|nameplate|art$|sign')
+SKIP = re.compile(r'lamp|nameplate|art$|sign|rug')  # 敷物は床（上を歩ける）
 
 
 def silhouette(p):

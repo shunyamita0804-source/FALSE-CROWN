@@ -14,7 +14,7 @@ import { CLUES, activeClue } from '../story/clues';
 import { ROOMS, ROOM_IDS } from '../world/maps';
 import { assetUrl } from '../assets/registry';
 import { face } from './art';
-import { alertDialog, append, button, clear, closeLayer, h, openLayer, panel, type Layer } from './dom';
+import { alertDialog, append, button, clear, closablePanel, closeLayer, h, openLayer, type Layer } from './dom';
 import { playMatch } from './matchui';
 import { tutorialScreen } from './tutorial';
 import { addRespect } from '../core/friendship';
@@ -145,7 +145,7 @@ export function subGamesScreen(): Promise<void> {
         h('div', { class: 'row' }, button(t('subhub.back'), () => { game = null; render(); }, { small: true }))]);
     };
     render();
-    layer = openLayer(h('div', { class: 'overlay' }, panel(t('subhub.title'), body, { wide: true, footer: button(t('common.close'), close, { autofocus: true }) })), { pausesClock: true, onCancel: close, name: 'subhub' });
+    layer = openLayer(closablePanel(t('subhub.title'), body, close, { wide: true }), { pausesClock: true, onCancel: close, name: 'subhub' });
   });
 }
 
@@ -216,7 +216,7 @@ export function diceTableScreen(): Promise<void> {
         h('b', { class: 'gold' }, t(`subhub.res.${heroRank}`)), ...lines.map((l) => h('div', null, l))), t('common.next'));
     };
     render();
-    layer = openLayer(h('div', { class: 'overlay' }, panel(t('cells.dice.title'), body, { footer: button(t('common.close'), close, { autofocus: true }) })), { pausesClock: true, onCancel: close, name: 'dicetable' });
+    layer = openLayer(closablePanel(t('cells.dice.title'), body, close), { pausesClock: true, onCancel: close, name: 'dicetable' });
   });
 }
 
@@ -273,6 +273,6 @@ export function pushupScreen(): Promise<void> {
         });
         return b;
       }))]);
-    layer = openLayer(h('div', { class: 'overlay' }, panel(t('cells.pu.title'), body, { footer: button(t('common.close'), close, { autofocus: true }) })), { pausesClock: true, onCancel: close, name: 'pushup' });
+    layer = openLayer(closablePanel(t('cells.pu.title'), body, close), { pausesClock: true, onCancel: close, name: 'pushup' });
   });
 }

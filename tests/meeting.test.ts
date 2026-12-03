@@ -110,13 +110,14 @@ describe('会議室・受付室（完成素材 v1）', () => {
     }
   });
 
-  it('ゲームホールの扉と往復できる（A は右の壁、B・C は左の壁、受付室は下の中央）。旧の中央ホールからはつながない', () => {
+  it('ゲームホールの扉と往復できる（A は下の中央（12-03 から）、B・C は左の壁、受付室は下の中央）。旧の中央ホールからはつながない', () => {
     const s = freshState(2);
     const hero = s.actors.hero;
-    const sides: Record<string, string> = { meeting_a: 'right', meeting_b: 'left', meeting_c: 'left', reception: 'down' };
+    const sides: Record<string, string> = { meeting_a: 'down', meeting_b: 'left', meeting_c: 'left', reception: 'down' };
     for (const id of ROOMS4) {
       const d = ROOMS[id].doors[0];
-      expect(ROOMS[id].doors.length).toBe(1);
+      // 受付室の奥の扉（DAY2 クラウン・クエストの広場へ、競技の間だけ開く）は数えない
+      expect(ROOMS[id].doors.filter((x) => x.to !== 'quest_plaza').length).toBe(1);
       expect(d.dir).toBe(sides[id]);
       // 扉のマスは、納品の入口の範囲（trigger）か入口の前（apron）
       const e = furnitureOf(id)!.exits[0] as unknown as { poly: number[][]; apron: number[][] };
@@ -210,8 +211,13 @@ describe('会議室・受付室（完成素材 v1）', () => {
     clearMeetingRooms(s);
     expect(s.actors.hero.pos.room).toBe('main_arena');
     expect(s.actors[NPCS[2]].pos.room).toBe('main_arena');
-    expect(s.actors.hero.pos.x).toBeGreaterThan(44);
-    expect(s.actors[NPCS[2]].pos.x).toBeLessThan(8);
+    // 会議室 B の入口はホールの右の壁（横 32）。入口の左の床へ
+    expect(s.actors.hero.pos.x).toBeGreaterThanOrEqual(28);
+    expect(s.actors.hero.pos.x).toBeLessThanOrEqual(31);
+    // 会議室 A の入口はホールの上の壁の右（受付室の右、横 26〜29。ホール v4）。入口の下の床へ
+    expect(s.actors[NPCS[2]].pos.x).toBeGreaterThanOrEqual(25);
+    expect(s.actors[NPCS[2]].pos.x).toBeLessThanOrEqual(30);
+    expect(s.actors[NPCS[2]].pos.y).toBeLessThanOrEqual(9);
   });
 
   it('受付室：待機 3 枠・受付位置・退出の道はマスに乗り、互いに重ならず、入口の前・退出の通路を待つ場所にしない', () => {
@@ -272,7 +278,7 @@ describe('会議室・受付室（完成素材 v1）', () => {
     const s = freshState(10);
     daytime(s);
     const who = NPCS.slice(0, 4);
-    who.forEach((id, i) => placeIn(s, id, 'main_arena', { x: 40 + i * 2, y: 8 }));
+    who.forEach((id, i) => placeIn(s, id, 'main_arena', { x: 12 + i * 2, y: 8 }));
     for (const id of who) {
       const r = reserveQueue(s, id);
       if (typeof r === 'number') { s.actors[id].goal = { kind: 'goto', room: RECEPTION, note: 'reception', until: s.simTime + 600_000 }; setRouteTo(s, s.actors[id], RECEPTION); }

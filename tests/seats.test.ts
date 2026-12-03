@@ -14,9 +14,9 @@ const K = 'npc_02_kanzaki' as CharId;
 const M = 'npc_04_mido' as CharId;
 
 describe('席（建物改修の家具）', () => {
-  it('席の表：リビングは 20 席（食卓 12、ソファ 6、読書席 2）。ゲームホールの旧参加者卓（12 席）はふだん置かない。どの席も立つ位置へ歩いて行ける', () => {
-    expect(seatsOf('dining').length).toBe(20);
-    expect(seatsOf('dining').filter((q) => isMealSeat('dining', q)).length).toBe(12);
+  it('席の表：リビングは 16 席（食卓 8、ソファ 6、読書席 2。食卓は 2026-12-03 から 8 人掛け）。ゲームホールの旧参加者卓（12 席）はふだん置かない。どの席も立つ位置へ歩いて行ける', () => {
+    expect(seatsOf('dining').length).toBe(16);
+    expect(seatsOf('dining').filter((q) => isMealSeat('dining', q)).length).toBe(8);
     expect(seatsOf('main_arena').filter((s) => s.role === 'player').length).toBe(0);
     const s = freshState(1);
     const bad: string[] = [];
@@ -31,16 +31,16 @@ describe('席（建物改修の家具）', () => {
     const s = freshState(2);
     placeIn(s, K, 'dining');
     placeIn(s, M, 'dining');
-    const a = reserveSeat(s, K, 'dining', 'dining_N1')!;
-    expect(a.id).toBe('dining_N1');
-    expect(reserveSeat(s, M, 'dining', 'dining_N1')).toBeNull();
-    expect(seatTaker(s, 'dining', 'dining_N1')).toBe(K);
-    reserveSeat(s, K, 'dining', 'dining_N2');
-    expect(seatTaker(s, 'dining', 'dining_N1')).toBeNull();
-    expect(seatOf(s, K)?.seat.id).toBe('dining_N2');
-    expect(freeSeats(s, 'dining').length).toBe(19);
+    const a = reserveSeat(s, K, 'dining', 'dining_N2')!;
+    expect(a.id).toBe('dining_N2');
+    expect(reserveSeat(s, M, 'dining', 'dining_N2')).toBeNull();
+    expect(seatTaker(s, 'dining', 'dining_N2')).toBe(K);
+    reserveSeat(s, K, 'dining', 'dining_N4');
+    expect(seatTaker(s, 'dining', 'dining_N2')).toBeNull();
+    expect(seatOf(s, K)?.seat.id).toBe('dining_N4');
+    expect(freeSeats(s, 'dining').length).toBe(15);
     releaseSeat(s, K);
-    expect(freeSeats(s, 'dining').length).toBe(20);
+    expect(freeSeats(s, 'dining').length).toBe(16);
   });
 
   it('席の立つ位置へ歩いて着くと座り、歩き出すと立つ。部屋を出ると席が空く', () => {
@@ -57,7 +57,7 @@ describe('席（建物改修の家具）', () => {
     expect(seatTaker(s, 'dining', seat.id)).toBeNull();
   });
 
-  it('ゲームホールへ集まると、全員が立ち位置の列に立つ（席には着かない、1 マスに 1 人、審判台の方を向く）', () => {
+  it('ゲームホールへ集まると、全員が立ち位置の列に立つ（席には着かない、1 マスに 1 人、スクリーンの方を向く）', () => {
     const s = freshState(4);
     gatherAt(s, 'main_arena');
     expect(ALL_IDS.filter((id) => s.actors[id].seat)).toEqual([]);
@@ -70,8 +70,8 @@ describe('席（建物改修の家具）', () => {
       expect(g[p.y][p.x]).toBe(false);
       expect(p.dir).toBe('up');
     }
-    // 旧参加者卓のあった絨毯の上は歩ける（机と椅子の当たり判定が残っていない）
-    for (let x = 10; x <= 22; x++) for (const y of [9, 10, 11, 12]) expect(g[y][x], `${x},${y}`).toBe(false);
+    // 並ぶスクリーンの前の広場は、何も置かず歩ける（左下の隅の観葉植物の所は除く）
+    for (let x = 2; x <= 13; x++) for (const y of [6, 7, 8, 9, 10, 11]) expect(g[y][x], `${x},${y}`).toBe(false);
   });
 
   it('机を使う競技の時だけ、旧参加者卓を置ける（片付けると元に戻る）', () => {
@@ -80,7 +80,7 @@ describe('席（建物改修の家具）', () => {
     // data/match_furniture.json に無い競技なので、置かれない
     expect(furnitureOf('main_arena')!.props.some((p) => p.id === 'main_arena_tournament')).toBe(false);
     setMatchFurniture(null);
-    expect(collisionOf(s, 'main_arena')[11][16]).toBe(false);
+    expect(collisionOf(s, 'main_arena')[11][8]).toBe(false);
   });
 
   it('食堂へ食事に来た NPC は、空いた席に座って食べる（同じ席に 2 人座らない）。食べ終わると立つ', () => {
@@ -88,7 +88,10 @@ describe('席（建物改修の家具）', () => {
     s.phase = 'morning';
     // 朝食の時間帯（8:05）。食事の時間帯が終わってから着いた人は食べない（brain.ts の mealOver）
     s.phaseLeft = morningLeft() - (CLOCK.breakfast + 5 - CLOCK.wake) * 1000;
-    const npcs = aliveIds(s).filter((id) => id !== 'hero');
+    // 生活棟は最大 8 人（主人公と NPC 7 人）。ほかの 4 人は監獄棟
+    const all = aliveIds(s).filter((id) => id !== 'hero');
+    for (const id of all.slice(7)) { s.actors[id].house = 'prison'; placeIn(s, id, 'prison_cells'); }
+    const npcs = all.slice(0, 7);
     npcs.forEach((id, i) => {
       placeIn(s, id, 'dining', { x: 2 + ((i * 5) % 26), y: 12 + (i % 2) });
       s.actors[id].goal = { kind: 'goto', room: 'dining', note: 'meal', until: s.simTime + 120_000 };
@@ -101,7 +104,7 @@ describe('席（建物改修の家具）', () => {
       expect(new Set(keys).size).toBe(keys.length);
       most = Math.max(most, keys.length);
     }
-    expect(most).toBeGreaterThanOrEqual(Math.min(npcs.length, 12) - 2);
+    expect(most).toBeGreaterThanOrEqual(Math.min(npcs.length, 8) - 2);
     expect(npcs.filter((id) => s.actors[id].seat).length).toBeLessThan(most);
   });
 

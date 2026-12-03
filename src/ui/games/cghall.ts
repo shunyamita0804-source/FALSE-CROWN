@@ -28,7 +28,7 @@ import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOf
 import { intelLine, intelView, myTotalText, openCgInfo } from './cginfo';
 import { dirTo, enterDoor, moveActor, setPathTo, setRouteTo, speedOf } from '../../world/sim';
 import { face, icon, stepButton } from '../art';
-import { button, choose, clear, closeLayer, h, openLayer, toast, type Layer } from '../dom';
+import { button, choose, clear, closeLayer, closeX, h, openLayer, toast, type Layer } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { promiseDiagram, swornGate } from './cg';
@@ -437,13 +437,12 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           const who = await choose<CharId | null>(t('cg.addPerson'), t('cg.addNote'), [...addable.map((x) => ({ label: nm(x), value: x as CharId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
           if (who) { members.push(who); verdicts = null; phase = 'edit'; draw(); }
         }, { small: true }) : null,
-        locked ? button(t('common.close'), () => close(phase === 'done' ? 'done' : 'fail'), { kind: 'primary' }) : button(inRoom ? t('strat.closeMenu') : t('common.cancel'), () => close('cancel'), { kind: 'ghost' }),
         inRoom ? button(t('strat.leaveRoom'), () => { close(phase === 'done' ? 'done' : phase === 'fail' ? 'fail' : 'cancel'); inRoom.leave(); }, { kind: 'ghost' }) : null,
         !locked ? button(t('cg.board.ask'), ask, { kind: 'primary', disabled: !ready || phase === 'asked' }) : null));
     };
     draw();
     const onCancel = () => close(phase === 'done' ? 'done' : phase === 'fail' ? 'fail' : 'cancel');
-    layer = openLayer(h('div', { class: 'overlay' }, h('div', { class: 'panel dialog cg-edit-panel cgb-panel' }, h('div', { class: 'panel-title' }, inRoom ? `${inRoom.name}　${t('cg.board.title')}` : t('cg.board.title')), body)), { pausesClock: false, name: inRoom ? 'hallRoom' : 'choose', onCancel });
+    layer = openLayer(h('div', { class: 'overlay' }, h('div', { class: 'panel dialog cg-edit-panel cgb-panel has-x' }, closeX(inRoom ? t('strat.closeMenu') : t('common.cancel'), () => onCancel(), 'panel-x'), h('div', { class: 'panel-title' }, inRoom ? `${inRoom.name}　${t('cg.board.title')}` : t('cg.board.title')), body)), { pausesClock: false, name: inRoom ? 'hallRoom' : 'choose', onCancel });
     if (inRoom) {
       G.heroBusy = true;
       inRoom.onOpen(onCancel);

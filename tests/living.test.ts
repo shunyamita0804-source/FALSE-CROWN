@@ -31,19 +31,21 @@ const footIn = (poly: number[][], t: { x: number; y: number }) => inPoly(poly, t
 describe('リビング（完成素材 v2）', () => {
   const f = furnitureOf(R)!;
 
-  it('1 室 64 × 18 マス（4096 × 1152）。家具 20 点＋丸机の楽譜 1＋扉 4＋台 3（v7）、席 20（食卓 12 = 長辺 5 ずつ＋両端 1 ずつ、ソファ 6、読書席 2）', () => {
-    expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([4096, 1152]);
+  it('1 室 56 × 18 マス（3584 × 1152。2026-12-03 に 512px 縮めた）。家具 27・席 16（食卓 8 = 長辺 4 ずつ、ソファ 6、読書席 2）', () => {
+    expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([3584, 1152]);
     expect(f.bg).toBe('maps/3f/living');
     // 28 点＋小物の取り込み（個人用 2、2026-12-01）の額絵 2・飾り棚・鉢植え
     // ＋冷蔵庫（建物② 1202_1、2026-12-02）
-    expect(f.props.length).toBe(33);
+    // 食卓の 8 人掛け（2026-12-03）：長辺の真ん中 2 脚と両端 2 脚を片付ける
+    // リビングを縮めた時（2026-12-03、scripts/shrink-living.py）：表示板の中の静物画と飾り棚は置き場が無くなって外した
+    expect(f.props.length).toBe(27);
     const seats = seatsOf(R);
-    expect(seats.length).toBe(20);
+    expect(seats.length).toBe(16);
     const meal = seats.filter((q) => isMealSeat(R, q));
-    expect(meal.length).toBe(12);
-    expect(meal.filter((q) => q.facing === 'S').length).toBe(5);
-    expect(meal.filter((q) => q.facing === 'N').length).toBe(5);
-    expect(meal.filter((q) => q.facing === 'E' || q.facing === 'W').length).toBe(2);
+    expect(meal.length).toBe(8);
+    expect(meal.filter((q) => q.facing === 'S').length).toBe(4);
+    expect(meal.filter((q) => q.facing === 'N').length).toBe(4);
+    expect(meal.filter((q) => q.facing === 'E' || q.facing === 'W').length).toBe(0);
     // 前後に分かれた家具は、後ろと前の 2 枚だけを使う（全体の絵と同時に描かない）
     for (const p of f.props) {
       if (p.fg) { expect(p.img.endsWith('_rear'), p.id).toBe(true); expect(p.fg.img.endsWith('_foreground'), p.id).toBe(true); expect(p.layered).toBe(true); }
@@ -51,9 +53,9 @@ describe('リビング（完成素材 v2）', () => {
     }
   });
 
-  it('ソファと机の位置が v2 の配置（ソファの間 150px）', () => {
+  it('ソファと机の位置（縮めた配置。ソファの間 150px）', () => {
     const at = (id: string) => f.props.find((p) => p.id === id)!;
-    expect([at('sofa_1').x, at('sofa_2').x, at('coffee_table_1').x, at('coffee_table_2').x]).toEqual([1990, 2720, 2105, 2835]);
+    expect([at('sofa_1').x, at('sofa_2').x, at('coffee_table_1').x, at('coffee_table_2').x]).toEqual([1734, 2464, 1899, 2529]);
     expect(at('sofa_2').x - (at('sofa_1').x + at('sofa_1').w)).toBe(150);
   });
 
@@ -72,7 +74,7 @@ describe('リビング（完成素材 v2）', () => {
     }
   });
 
-  it('どの出入口からも、全 20 席の立つ位置へ歩いて行ける（ゲームの当たり判定で）', () => {
+  it('どの出入口からも、全席の立つ位置へ歩いて行ける（ゲームの当たり判定で）', () => {
     const s = freshState(1);
     const g = collisionOf(s, R);
     const bad: string[] = [];
@@ -83,13 +85,13 @@ describe('リビング（完成素材 v2）', () => {
     expect(bad).toEqual([]);
   });
 
-  it('ソファの間（横 40〜42 マス）を、上下に通り抜けられる', () => {
+  it('ソファの間（横 35〜37 マス）を、上下に通り抜けられる', () => {
     const s = freshState(1);
     const g = collisionOf(s, R);
-    const p = findPath(g, { x: 41, y: 8 }, { x: 41, y: 14 }, undefined, 20000)!;
+    const p = findPath(g, { x: 36, y: 8 }, { x: 36, y: 14 }, undefined, 20000)!;
     expect(p).not.toBeNull();
-    // 回り道をせず、ソファの間を通る（縦 9〜12 のマスはすべて横 40〜42）
-    expect(p.filter((t) => t.y >= 9 && t.y <= 12).every((t) => t.x >= 40 && t.x <= 42)).toBe(true);
+    // 回り道をせず、ソファの間を通る（縦 9〜12 のマスはすべて横 35〜37）
+    expect(p.filter((t) => t.y >= 9 && t.y <= 12).every((t) => t.x >= 35 && t.x <= 37)).toBe(true);
     expect(p.length).toBeLessThanOrEqual(8);
   });
 
@@ -126,9 +128,9 @@ describe('リビング（完成素材 v2）', () => {
       used.set(k, q.id);
     }
     expect(bad).toEqual([]);
-    const s4 = seatsOf(R).find((q) => q.id === 'dining_S4')!;
-    expect(s4.hip).toEqual([1255, 780]);
-    expect(seatTile(s4)).toEqual({ x: 17, y: 14 });
+    // 縮めた配置（2026-12-03）：手前の列の 1 番目は談話室の入口の前を避けて入口の左（横 7）、2 番目は入口の右（横 12）
+    const front = ['dining_S1', 'dining_S2', 'dining_S4', 'dining_S5'].map((id) => seatTile(seatsOf(R).find((q) => q.id === id)!).x);
+    expect(front).toEqual([7, 12, 13, 15]);
   });
 
   it('扉を通って出入りできる（玄関側は玄関ホールへ）', () => {
@@ -146,12 +148,15 @@ describe('リビング（完成素材 v2）', () => {
     }
   });
 
-  it('NPC 11 人が廊下からそろって食事に来ても、入口で詰まらず、食卓に 1 人 1 席で座る', () => {
+  it('生活棟の NPC 7 人が廊下からそろって食事に来ても、入口で詰まらず、食卓に 1 人 1 席で座る', () => {
     for (const seed of [1, 5, 8]) {
       const s = freshState(seed);
       s.phase = 'morning';
       s.phaseLeft = morningLeft() - (CLOCK.breakfast + 5 - CLOCK.wake) * 1000;
-      const npcs = aliveIds(s).filter((id) => id !== 'hero');
+      // 生活棟は最大 8 人（主人公と NPC 7 人）。ほかの 4 人は監獄棟
+      const all = aliveIds(s).filter((id) => id !== 'hero');
+      for (const id of all.slice(7)) { s.actors[id].house = 'prison'; placeIn(s, id, 'prison_cells'); }
+      const npcs = all.slice(0, 7);
       npcs.forEach((id, i) => {
         placeIn(s, id, 'living_hallway', { x: 18 + (i % 8), y: 5 + Math.floor(i / 8) });
         s.actors[id].goal = { kind: 'goto', room: R, spot: ROOMS[R].spots[i % 3], note: 'meal', until: s.simTime + 120_000 };
@@ -173,10 +178,10 @@ describe('リビング（完成素材 v2）', () => {
     const s = freshState(3);
     s.phase = 'morning';
     s.phaseLeft = morningLeft() - (CLOCK.breakfast + 5 - CLOCK.wake) * 1000;
-    // 食卓 12 席を埋めておく（座る人の代わりに、予約だけを主人公と他の人で持つ）
+    // 食卓の席を全部埋めておく（座る人の代わりに、予約だけを主人公と他の人で持つ）
     const npcs = aliveIds(s).filter((id) => id !== 'hero');
     const meal = seatsOf(R).filter((q) => isMealSeat(R, q));
-    // 参加者は 12 人で食卓は 12 席なので、ふだんは満席にならない。予約の表だけで満席を作る（予約した人＝主人公はリビングの隅に立つ）
+    // 生活棟は最大 8 人で食卓は 8 席なので、ふだんは満席にならない。予約の表だけで満席を作る（予約した人＝主人公はリビングの隅に立つ）
     placeIn(s, 'hero', R, { x: 3, y: 13 });
     s.seatsTaken = {};
     for (const q of meal) s.seatsTaken[`${R}:${q.id}`] = 'hero';

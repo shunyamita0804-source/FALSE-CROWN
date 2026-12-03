@@ -7,6 +7,7 @@ import { isPrivateRoom, plateOf, refreshHomes } from '../world/rooms';
 import { cellPlates, gateOpen, isCellRoom } from '../world/cells';
 import Phaser from 'phaser';
 import { G } from '../app/game';
+import { arrivalName } from '../app/arrival';
 import { isMeetingRoom } from '../world/meeting';
 import { assetFile, bodyScale, CHAR_FOOT, CHAR_H, CHAR_SCALE, CHAR_W, charFolder, TILE } from '../assets/registry';
 import { drawCharSheet, drawLightmap, drawProp, drawRoom, drawShadow } from '../assets/placeholders';
@@ -25,7 +26,7 @@ import { doorGlowRect } from '../world/doorglow';
 import { LAYER, indicatorOf, isPrisonWcRoom, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
-import { furnitureOf, fridgeImage, fridgeView, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
+import { furnitureOf, receptionCounterOn, fridgeImage, fridgeView, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
 import { CLOCK, clockMinutes } from '../core/clock';
 import { releaseSeat, seatTile } from '../world/seats';
 import { DIRS, actorsIn, collisionOf, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
@@ -117,7 +118,7 @@ export class FieldScene extends Phaser.Scene {
   /** リビングのモニターの文字（仮表示） */
   private monitorText: Phaser.GameObjects.Text | null = null;
   /** 受付室の大画面と営業状態の表示（背景の暗い無地の面に重ねる文字） */
-  private receptionView: { screen: Phaser.GameObjects.Text; status: Phaser.GameObjects.Text; last: string } | null = null;
+  private receptionView: { screen: Phaser.GameObjects.Text; status: Phaser.GameObjects.Text; last: string; maxW: number } | null = null;
   /** 館内スクリーンの画面の範囲（ワールドの px）。中身は ui/worldscreen.ts の DOM の板 */
   private screenBoard: { x: number; y: number; w: number; h: number } | null = null;
   /** 会議室の大画面の光（映している間だけ見せる） */
@@ -422,7 +423,7 @@ export class FieldScene extends Phaser.Scene {
     const keys = new Set<string>();
     for (const p of room.props) { if (p.showIf) keys.add(p.showIf); if (p.hideIf) keys.add(p.hideIf); }
     for (const d of room.doors) if (d.lock) keys.add(d.lock);
-    for (const i of room.inspects) if (i.showIf) keys.add(i.showIf);
+    for (const i of room.inspects) { if (i.showIf) keys.add(i.showIf); if (i.hideIf) keys.add(i.hideIf); }
     if (room.overlay) keys.add(room.overlay.flag);
     // 個室の名札（持ち主、空室、閉鎖中）が変わった時も描き直す
     const plates = room.doors.filter((d) => isPrivateRoom(d.to)).map((d) => { const p = plateOf(s, d.to)!; return `${p.owner ?? ''}/${p.away ?? ''}`; }).join(',');
@@ -579,7 +580,8 @@ export class FieldScene extends Phaser.Scene {
   /** その部屋の照明を、いま消すか（受付室：受付が休止中の間） */
   private lightsOffNow(roomId: string): boolean {
     if (!G.state) return false;
-    if (roomId === 'reception') return receptionStatus(G.state) === 'closed';
+    // 受付台を片付けている競技の間は、奥の扉へ通る部屋なので照明は点けたまま（world/furniture.ts）
+    if (roomId === 'reception') return receptionCounterOn() && receptionStatus(G.state) === 'closed';
     return false;
   }
 
@@ -742,6 +744,9 @@ export class FieldScene extends Phaser.Scene {
     v.last = key;
     v.status.setText(t(`rcp.status.${st}`)).setColor(st === 'open' ? '#9fe0b0' : st === 'busy' ? '#f1d88a' : '#8f96ad');
     v.screen.setText(t(desk ? 'rcp.screen.desk' : `rcp.screen.${st}`)).setColor(st === 'closed' ? '#6f7fa8' : '#cfe2ff');
+    // 画面の枠（建物 1203_2 で 360px に狭まった）からはみ出さないよう、長い文は縮める
+    v.screen.setScale(1);
+    if (v.screen.width > v.maxW) v.screen.setScale(v.maxW / v.screen.width);
   }
 
   /** 格子の扉の 1 コマの時間（ms）。7 枚（0〜90 度）で約 0.5 秒 */
@@ -996,7 +1001,7 @@ export class FieldScene extends Phaser.Scene {
         const q = f.status;
         const status = this.add.text(q.x + q.width / 2, q.y + q.height / 2, '', { fontFamily: font, fontSize: '19px', color: '#9fe0b0', align: 'center' }).setOrigin(0.5).setDepth(41).setResolution(res);
         this.marks.push(screen, status);
-        this.receptionView = { screen, status, last: '' };
+        this.receptionView = { screen, status, last: '', maxW: b.width * 0.92 };
         this.updateReceptionView();
       }
     }
@@ -1088,6 +1093,13 @@ export class FieldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     // 上の帯（時刻・場所）の下に部屋全体を収める部屋（トイレの内部：奥の壁の上の空き・使用中の表示が帯に隠れないように）。
     // 帯の高さの分だけ少し引いて写す（人物と部屋の大きさの比は変わらない）
+    if (room.closeUp && vw > W) {
+      const kc = vw / W;
+      if (cam.zoom !== this.view.zoom * kc) cam.setZoom(this.view.zoom * kc);
+      const top = this.hudBandRatio() * (vh / kc);
+      cam.setBounds(0, -top, W, Math.max(H + top, vh / kc));
+      return;
+    }
     const band = room.belowHud ? this.hudBandRatio() : 0;
     const k = band > 0 && band < 0.4 ? 1 - band : 1;
     if (cam.zoom !== this.view.zoom * k) cam.setZoom(this.view.zoom * k);
@@ -1267,7 +1279,7 @@ export class FieldScene extends Phaser.Scene {
         } else v.over?.setVisible(false);
         v.shadow.setVisible(false);
         v.label.setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y - 8) * CHAR_SCALE * bk).setDepth(8700);
-        if (a.bubble && a.bubble.until > s.simTime) v.bubble.setText(a.bubble.text).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
+        if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime) v.bubble.setText(a.bubble.text).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
         else v.bubble.setVisible(false);
         v.lastX = NaN;
         continue;
@@ -1341,8 +1353,11 @@ export class FieldScene extends Phaser.Scene {
       const depth = isCubicleRoom(this.roomId) ? toiletDepth(s, a.id, py) : py;
       v.sprite.setDepth(depth);
       v.shadow.setDepth(depth - 0.0005);
+      // 到着の場面（app/arrival.ts）は、自己紹介まで名札を ？？？ にする
+      const want = a.id === 'hero' ? '' : arrivalName(a.id) ?? NPC_BY_ID[a.id as NpcId].short;
+      if (v.label.text !== want) v.label.setText(want);
       v.label.setPosition(px, py - CHAR_H * CHAR_SCALE * bk + 14).setDepth(8700).setVisible(!pose?.inside);
-      if (a.bubble && a.bubble.until > s.simTime && !pose?.inside) v.bubble.setText(a.bubble.text).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
+      if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime && !pose?.inside) v.bubble.setText(a.bubble.text).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
       else v.bubble.setVisible(false);
     }
     for (const [id, v] of this.actors) {
@@ -1641,9 +1656,8 @@ export class FieldScene extends Phaser.Scene {
     if (!band || !canvas.height) return 0;
     const r = band.getBoundingClientRect();
     if (!r.height) return 0;
-    // 会場の時間の帯（ホールの 1 行バー）が出ていれば、その下まで（会議室の壁の大画面が隠れないように）
-    const bar = document.querySelector('.hall-bar')?.getBoundingClientRect();
-    const bottom = Math.max(r.bottom, bar && bar.height ? bar.bottom : 0);
+    // 競技の時計は帯の中（2026-12-03 から。前は帯の下にもう 1 本の帯があった）
+    const bottom = r.bottom;
     return Math.max(0, (bottom - canvas.top + 4) / canvas.height);
   }
 
@@ -1654,7 +1668,7 @@ export class FieldScene extends Phaser.Scene {
     if (!canvas.height) return wv.y;
     // 上の帯と、競技会場の 1 行バー（門を選ぶ・準備完了）の下端のうち低い方（画面の点検 2026-11-30：会場で名札がバーの下に隠れていた）
     let bottom = 0;
-    for (const el of document.querySelectorAll('.hud-band, .hall-bar, .hall-waits > *')) {
+    for (const el of document.querySelectorAll('.hud-band, .hall-waits > *')) {
       const r = el.getBoundingClientRect();
       if (r.height && r.bottom > bottom) bottom = r.bottom;
     }

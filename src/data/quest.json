@@ -1,0 +1,117 @@
+{
+  "_note": "DAY2 クラウン・クエスト（本人と ChatGPT の仕様 FALSE_CROWN_Quest_CC_v1、2026-12-03。docs/quest.md）の数値。approved は仕様で確定、provisional は Claude の補完で本人の返事待ち（相談 8 点、/mnt/project-files/day2_quest_1203/）。npc は CPU の係数（自動対戦で決める）。",
+  "generator": 1,
+  "approved": {
+    "players": 11,
+    "durationSec": 1800,
+    "rankPoints": [
+      11,
+      10,
+      9,
+      8,
+      7,
+      6,
+      5,
+      4,
+      3,
+      2,
+      1
+    ],
+    "a": {
+      "events": 8,
+      "retrySec": 30
+    },
+    "b": {
+      "cols": 8,
+      "rows": 6,
+      "colors": 4,
+      "numMin": 1,
+      "numMax": 9,
+      "required": 2
+    },
+    "c": {
+      "unknown": 8,
+      "retrySec": 30
+    }
+  },
+  "provisional": {
+    "a": {
+      "points": 18,
+      "validMin": 10,
+      "validMax": 12,
+      "maxPos": 2,
+      "maxNext": 4
+    },
+    "b": {
+      "candidates": 6,
+      "failMs": 1100,
+      "resetRequiredOnFail": true,
+      "pathMin": 10,
+      "pathMax": 20,
+      "coreMin": 30,
+      "consensusFree": true
+    },
+    "c": {
+      "refs": [
+        1,
+        1,
+        5,
+        10
+      ],
+      "bothPans": true,
+      "weightMin": 2,
+      "weightMax": 17,
+      "targetMin": 18,
+      "targetMax": 34,
+      "minSubsetSize": 2,
+      "maxSolutions": 6
+    },
+    "giveUpPoints": "byRank",
+    "prepSeconds": 0,
+    "piecesInMatch": false,
+    "keepDraft": true
+  },
+  "npc": {
+    "_note": "CPU の係数（仮）。時間は ms。inspect＝探索点 1 か所、weigh＝天秤 1 回、think＝答えを組む時間（能力で短く）",
+    "inspectMs": 9000,
+    "weighMs": 15000,
+    "stepThinkMs": [
+      4500,
+      1800
+    ],
+    "thinkMs": [
+      300000,
+      120000
+    ],
+    "answerMs": 5000,
+    "slipA": [
+      0.25,
+      0.04
+    ],
+    "slipC": [
+      0.12,
+      0.02
+    ],
+    "guessAt": 3,
+    "watchB": [
+      0.35,
+      0.9
+    ],
+    "riskB": [
+      0.55,
+      0.85
+    ],
+    "shareChance": 0.6,
+    "lieBase": 0.12,
+    "believe": 0.7,
+    "talkEveryMs": 45000,
+    "cThinkMs": [
+      150000,
+      50000
+    ],
+    "bLogicWeight": 0.5,
+    "shareMax": 3,
+    "pactChance": 0.45,
+    "pactTrust": 48
+  }
+}

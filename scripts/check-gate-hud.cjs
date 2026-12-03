@@ -30,7 +30,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     // ===== 1. ゲートの帯 =====
     {
       const { ctx, page, tapIf } = await open(lang);
-      await page.getByRole('button', { name: /DAY1 クラウン・ゲートのルール説明から/ }).tap(); await page.waitForTimeout(2000);
+      await page.getByRole('button', { name: /クラウン・ゲート/ }).first().tap(); await page.waitForTimeout(2000);
       for (let i = 0; i < 10 && !(await page.locator('.vt:not(.mi-wrap .vt)').count()); i++) { await tapIf(/^(次へ|OK|閉じる|Next|Close)$/); await page.waitForTimeout(300); }
       await tapIf(/^(説明を飛ばす|Skip.*)$/); await page.waitForTimeout(600);
       const st = () => page.evaluate(() => { const s = window.__fcSlot?.state; return s && { ph: s.phase, hall: !!window.__fc.G.hall }; });
@@ -38,14 +38,18 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       check(`[${lang}] ホールに入る`, (await st())?.hall);
       await page.waitForTimeout(600);
       await shot(page, `${lang}_g1_bar`);
-      const box = await page.locator('.hall-bar').boundingBox();
-      check(`[${lang}] 帯は細い（高さ 60pt 以下）`, box && box.height <= 60, JSON.stringify(box));
-      check(`[${lang}] 帯と「門を選ぶ」「準備完了」がセーフエリアの中`, (await offscreen(page, '.hall-panel, .hall-panel .btn, .hall-pick, .strat-time')).length === 0, (await offscreen(page, '.hall-panel, .hall-panel .btn, .hall-pick, .strat-time')).join(' | '));
-      const fit = await page.evaluate(() => [...document.querySelectorAll('.hall-panel .btn, .hall-pick, .strat-time, .strat-slot')].filter((e) => e.offsetWidth && (e.scrollWidth > e.clientWidth + 1)).map((e) => e.textContent));
+      // 2026-12-03：競技の時計は上の帯の中。帯の下に 2 本目の帯を出さない。操作は右下（行動ボタンの上）
+      const inBand = await page.evaluate(() => { const b = document.querySelector('.hud-band')?.getBoundingClientRect(); const m = document.querySelector('.hud-match')?.getBoundingClientRect(); return !!(b && m && m.height && m.top >= b.top - 1 && m.bottom <= b.bottom + 1); });
+      check(`[${lang}] 競技の時計は上の帯の中`, inBand);
+      const side = await page.locator('.hall-side').boundingBox();
+      const vp = page.viewportSize();
+      check(`[${lang}] 操作の並びは画面の右下（上の中央をふさがない）`, side && side.x > vp.width * 0.45 && side.y > vp.height * 0.3, JSON.stringify(side));
+      check(`[${lang}] 帯と「門を選ぶ」「準備完了」がセーフエリアの中`, (await offscreen(page, '.hall-side, .hall-side .btn, .hall-pick, .strat-time')).length === 0, (await offscreen(page, '.hall-side, .hall-side .btn, .hall-pick, .strat-time')).join(' | '));
+      const fit = await page.evaluate(() => [...document.querySelectorAll('.hall-side .btn, .hall-pick, .strat-time')].filter((e) => e.offsetWidth && (e.scrollWidth > e.clientWidth + 1)).map((e) => e.textContent));
       check(`[${lang}] 帯の文字が切れていない`, fit.length === 0, JSON.stringify(fit));
       const pb = await page.locator('.hall-screen-btn').boundingBox();
       check(`[${lang}] 「門を選ぶ」は 44pt 四方以上`, pb && pb.height >= 40 && pb.width >= 80, JSON.stringify(pb));
-      check(`[${lang}] 帯に時計・選択・門を選ぶ`, await page.locator('.hall-panel .strat-time').isVisible() && await page.locator('.hall-panel .hall-pick').isVisible());
+      check(`[${lang}] 帯に時計・選択・門を選ぶ`, await page.locator('.hud-match .strat-time').isVisible() && await page.locator('.hall-side .hall-pick').isVisible());
       // NPC が話しに来る知らせは短い通知（帯の外、数秒で消える）
       const toast = await page.evaluate(() => new Promise((r) => { const end = Date.now() + 70000; const iv = setInterval(() => { const e = document.querySelector('.hall-toast'); if (e && e.textContent) { clearInterval(iv); r({ text: e.textContent, h: e.getBoundingClientRect().height }); } else if (Date.now() > end) { clearInterval(iv); r(null); } }, 100); }));
       if (toast) await shot(page, `${lang}_g2_toast`);
