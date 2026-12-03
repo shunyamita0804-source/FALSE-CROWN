@@ -23,6 +23,8 @@ import { nearestFree, roomRoute } from '../world/path';
 import { noteApproach, wantsApproach } from '../core/aftermath';
 import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { conditionSpeed } from '../core/lifeScenes';
+import { chatLines, fakeWhisper, sayLines, whisper } from './chatter';
+import { HALL_ROOM, hallWanderSpots } from '../world/hallspots';
 import { reserveSeat, seatOf, seatTile, sitDown, standUp, sweepSeats, freeSeats } from '../world/seats';
 import { testAppeal } from '../core/day1proto';
 import type { Seat } from '../world/furniture';
@@ -234,7 +236,9 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     const room = ROOMS[a.pos.room];
     const hall = room.id.includes('hallway') || room.id.includes('stairs');
     // トイレ・シャワーの内部では過ごさない（用事が済んだら出る。world/toilet.ts）
-    if (room.spots.length && !isCubicleRoom(room.id)) cands.push({ u: hall ? 2 : 7, run: () => { a.goal = { kind: 'wander', room: room.id, spot: nearestSpot(a, room.spots, rng), until: state.simTime + TRAVEL_MAX }; } });
+    // ゲームホールでは性格で立つ所を分ける（一匹狼は壁際、ほかはラウンジの近く。world/hallspots.ts）
+    const roomSpots = room.id === HALL_ROOM ? hallWanderSpots(id) : room.spots;
+    if (roomSpots.length && !isCubicleRoom(room.id)) cands.push({ u: hall ? 2 : 7, run: () => { a.goal = { kind: 'wander', room: room.id, spot: nearestSpot(a, roomSpots, rng), until: state.simTime + TRAVEL_MAX }; } });
   }
   // 受付室（ゲームホールの上の扉の先）：1 日 1 回まで受付に寄ることがある（遠いほど行きにくい）。
   // 待機枠は入室の前に予約する。3 枠とも埋まっている・休止中なら行かない（4 人目は並ばない）
@@ -586,6 +590,7 @@ function interact(state: GameState, a: Actor, b: Actor, rng: Rng, events: BrainE
   const witnesses = priv ? actorsIn(state, a.pos.room).filter((x) => x.id !== a.id && x.id !== b.id).map((x) => x.id) : nearbyWitnesses(state, a, b);
   if (witnesses.includes('hero')) events.push({ type: 'talk', npc: ida, other: idb });
   const p = chooseProposal(state, ida, idb, rng);
+  let dealt = false;
   if (p) {
     let v = evaluate(state, p);
     let final = p;
@@ -603,6 +608,7 @@ function interact(state: GameState, a: Actor, b: Actor, rng: Rng, events: BrainE
     if (v.accept) {
       const d = commit(state, final, witnesses);
       if (d) {
+        dealt = true;
         a.bubble = { text: '🤝', until: state.simTime + TALK_TIME };
         b.bubble = { text: '🤝', until: state.simTime + TALK_TIME };
         if (witnesses.includes('hero')) events.push({ type: 'deal', npc: ida, other: idb });
@@ -614,6 +620,12 @@ function interact(state: GameState, a: Actor, b: Actor, rng: Rng, events: BrainE
   gossip(state, ida, idb, rng);
   if (rng.chance(0.5)) gossip(state, idb, ida, rng);
   a.goal = undefined;
+  // ゲームホールの立ち話は、頭の上に一言（npc/chatter.ts）。約束を交わした時と内緒話は「…」だけ（🤝 は出さない：密約がすぐ分かってしまうため）
+  if (!priv && a.pos.room === HALL_ROOM) {
+    const r2 = Rng.derive(state.seed, `chat:${state.simTime}:${ida}:${idb}`);
+    if (dealt || fakeWhisper(state, ida, r2)) whisper(state, ida, idb, TALK_TIME);
+    else sayLines(state, ida, idb, chatLines(state, ida, idb, r2));
+  }
 }
 
 function searchSpot(state: GameState, a: Actor, events: BrainEvent[]): void {

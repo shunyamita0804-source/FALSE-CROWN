@@ -14,7 +14,7 @@
  */
 import type { CharId, NpcId } from '../data/characters';
 import { CLOCK } from './clock';
-import { hashString } from './rng';
+import { hallSpots } from '../world/hallspots';
 import { aliveIds } from './state';
 import type { GameState } from './types';
 
@@ -28,50 +28,22 @@ export const HALL_WAIT_FROM = CLOCK.main - HALL_WAIT_MIN;
 /** 待機の時間か（DAY1 の朝、パズルの後からメインマッチの集合まで） */
 export const hallWaiting = (s: Pick<GameState, 'phase' | 'day' | 'flags'>): boolean => s.phase === 'morning' && s.flags.hallWait === s.day;
 
-/**
- * 待機の時の立ち位置（ゲームホールのマス）。2〜3 人ずつの輪を 4 つ。
- * 壇・審判台・出入口の前（apron）・鉄格子の前を避け、輪の間を通り抜けられる間隔にしている（tests/hallwait.test.ts）。
- */
-export const WAIT_GROUPS: { x: number; y: number }[][] = [
-  // 左（鉢植えの前）
-  [{ x: 6, y: 9 }, { x: 8, y: 9 }, { x: 7, y: 11 }],
-  // 王冠の絨毯の左
-  [{ x: 13, y: 8 }, { x: 15, y: 8 }],
-  // 王冠の絨毯の右
-  [{ x: 22, y: 11 }, { x: 24, y: 11 }, { x: 23, y: 9 }],
-  // 右の床（受付室の扉と鉄格子の間）
-  [{ x: 32, y: 9 }, { x: 34, y: 9 }, { x: 33, y: 11 }],
-];
-/** 主人公は中央（王冠の下）で、上を向いて始まる */
-export const WAIT_HERO = { x: 18, y: 12 };
-
-/** 向き：輪の中心を向く */
-function faceTo(p: { x: number; y: number }, c: { x: number; y: number }): 'up' | 'down' | 'left' | 'right' {
-  const dx = c.x - p.x;
-  const dy = c.y - p.y;
-  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'right' : 'left';
-  return dy >= 0 ? 'down' : 'up';
-}
+/** 主人公はラウンジとスクリーンの間で、右（ラウンジの方）を向いて始まる */
+export const WAIT_HERO = { x: 26, y: 10 };
 
 /**
- * 誰がどの輪に立つか（大会の種で決まる。同じ大会なら何度読み直しても同じ）。
- * 主人公は輪に入れない（自分から話しかけに行く）。人数が輪の数より多ければ、空いた所から順に。
+ * 待機の時の立ち位置（ゲームホールのマス）。world/hallspots.ts の決め方（本人の試遊の指摘 2026-12-03）：
+ * 右のラウンジの椅子に座る人とそばに立つ人、スクリーンの前に 2 人、一匹狼は壁際。主人公は輪に入れない（自分から話しかけに行く）。
+ * 同じ大会なら何度読み直しても同じ。seat がある人はその席に座らせる（app/hallwait.ts）。
  */
-export function waitPlacement(s: GameState): { id: CharId; x: number; y: number; dir: 'up' | 'down' | 'left' | 'right' }[] {
+export function waitPlacement(s: GameState): { id: CharId; x: number; y: number; dir: 'up' | 'down' | 'left' | 'right'; seat?: string }[] {
   const npcs = aliveIds(s).filter((id) => id !== 'hero') as NpcId[];
-  const order = [...npcs].sort((a, b) => hashString(`hallwait:${s.seed}:${s.day}:${a}`) - hashString(`hallwait:${s.seed}:${s.day}:${b}`));
-  // 輪を順に 1 人ずつ埋める（どの輪にも人がいるように）
-  const slots: { x: number; y: number; dir: 'up' | 'down' | 'left' | 'right' }[] = [];
-  const depth = Math.max(...WAIT_GROUPS.map((g) => g.length));
-  for (let k = 0; k < depth; k++) {
-    for (const g of WAIT_GROUPS) {
-      const p = g[k];
-      if (!p) continue;
-      const c = { x: g.reduce((n, q) => n + q.x, 0) / g.length, y: g.reduce((n, q) => n + q.y, 0) / g.length };
-      slots.push({ ...p, dir: faceTo(p, c) });
-    }
+  const spots = hallSpots(s, npcs, `wait:${s.day}`, { taken: [WAIT_HERO] });
+  const out: { id: CharId; x: number; y: number; dir: 'up' | 'down' | 'left' | 'right'; seat?: string }[] = [];
+  for (const id of npcs) {
+    const p = spots.get(id);
+    if (p) out.push({ id, x: p.x, y: p.y, dir: p.dir, ...(p.seat ? { seat: p.seat } : {}) });
   }
-  const out: { id: CharId; x: number; y: number; dir: 'up' | 'down' | 'left' | 'right' }[] = order.map((id, i) => ({ id, ...(slots[i] ?? slots[i % slots.length]) }));
-  out.push({ id: 'hero', ...WAIT_HERO, dir: 'up' });
+  out.push({ id: 'hero', ...WAIT_HERO, dir: 'right' });
   return out;
 }

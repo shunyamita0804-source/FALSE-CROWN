@@ -191,9 +191,18 @@ export function setReceptionCounter(on: boolean): void {
 export const receptionCounterOn = (): boolean => counterOn;
 /** 受付台を片付ける競技 */
 export const NO_RECEPTION_COUNTER: readonly string[] = (matchTable as unknown as { noReceptionCounter?: string[] }).noReceptionCounter ?? [];
+/**
+ * ゲームホールの右のラウンジ（椅子とテーブルの組。本人の試遊の指摘 2026-12-03：人が右側にたまるように）。
+ * 競技の卓（テリトリー・ハイスト）を置く時は、卓と同じ床なので片付ける。
+ */
+export const HALL_LOUNGE_PROPS: readonly string[] = (FURNITURE.main_arena?.props ?? []).filter((p) => p.id.startsWith('hall_lounge_')).map((p) => p.id);
+const loungeAway = (fid: string): boolean => fid === 'main_arena' && (MATCH_ONLY.main_arena ?? []).some((p) => placed.has(p));
+/** いまゲームホールのラウンジが出ているか */
+export const hallLoungeOn = (): boolean => !loungeAway('main_arena');
 /** その部屋で、いま片付けてある家具 */
 export const hiddenProps = (roomId: string): string[] => [
   ...(MATCH_ONLY[furnitureId(roomId)] ?? []).filter((p) => !placed.has(p)),
+  ...(loungeAway(furnitureId(roomId)) ? HALL_LOUNGE_PROPS : []),
   ...(!counterOn && furnitureId(roomId) === 'reception' ? RECEPTION_COUNTER_PROPS : []),
 ];
 /** その家具に属するもの（家具そのものか、ID が「家具_」で始まる当たり判定） */

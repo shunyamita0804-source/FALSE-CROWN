@@ -31,7 +31,7 @@ describe('メインマッチ前のゲームホールの待機', () => {
     expect(clockMinutes(s)).toBe(11 * 60 + 30);
   });
 
-  it('12 人全員がホールの歩ける床の、決めた輪の位置に立つ（ずれない・重ならない）', () => {
+  it('12 人全員がホールの歩ける床の、決めた位置に立つ（ずれない・重ならない。ラウンジの椅子の人は座る）', () => {
     for (const seed of [1, 2, 3, 7]) {
       const s = waiting(seed);
       const grid = collisionOf(s, WAIT_ROOM);
@@ -63,7 +63,8 @@ describe('メインマッチ前のゲームホールの待機', () => {
       ...ROOMS[WAIT_ROOM].spots,
     ];
     for (const g of goals) {
-      const to = base[g.y]?.[g.x] === false ? g : null;
+      // 人が立っているマス（スクリーンの前などのたまり場）は行き先にしない
+      const to = base[g.y]?.[g.x] === false && !grid[g.y][g.x] ? g : null;
       if (!to) continue;
       expect(findPath(grid, { x: hero.x, y: hero.y }, to), `${g.x},${g.y}`).not.toBeNull();
     }

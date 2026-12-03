@@ -1268,7 +1268,7 @@ export class FieldScene extends Phaser.Scene {
         } else v.over?.setVisible(false);
         v.shadow.setVisible(false);
         v.label.setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y - 8) * CHAR_SCALE * bk).setDepth(8700);
-        if (a.bubble && a.bubble.until > s.simTime) v.bubble.setText(a.bubble.text).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
+        if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime) v.bubble.setText(a.bubble.text).setPosition(seat.hip[0], seat.hip[1] - (SEAT_HIP_Y + 4) * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
         else v.bubble.setVisible(false);
         v.lastX = NaN;
         continue;
@@ -1343,7 +1343,7 @@ export class FieldScene extends Phaser.Scene {
       v.sprite.setDepth(depth);
       v.shadow.setDepth(depth - 0.0005);
       v.label.setPosition(px, py - CHAR_H * CHAR_SCALE * bk + 14).setDepth(8700).setVisible(!pose?.inside);
-      if (a.bubble && a.bubble.until > s.simTime && !pose?.inside) v.bubble.setText(a.bubble.text).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
+      if (a.bubble && a.bubble.until > s.simTime && (a.bubble.from ?? 0) <= s.simTime && !pose?.inside) v.bubble.setText(a.bubble.text).setPosition(px, py - CHAR_H * CHAR_SCALE * bk - 10).setDepth(8701).setVisible(true);
       else v.bubble.setVisible(false);
     }
     for (const [id, v] of this.actors) {

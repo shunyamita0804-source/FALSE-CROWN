@@ -152,7 +152,8 @@ export function clearMeetingRooms(state: GameState): void {
     for (const a of actorsIn(state, room)) {
       const door = ROOMS[HALL].doors.find((d) => d.to === room);
       const g = collisionOf(state, HALL);
-      const near = door ? nearestFree(g, { x: door.tiles[0].x + (door.dir === 'left' ? 2 : -2), y: door.tiles[0].y + 1 }) : undefined;
+      // 入口の前（左右の壁の扉は横へ 2 マス、上の壁の扉は下へ 2 マス）
+      const near = door ? nearestFree(g, door.dir === 'up' ? { x: door.tiles[1]?.x ?? door.tiles[0].x, y: door.tiles[0].y + 2 } : { x: door.tiles[0].x + (door.dir === 'left' ? 2 : -2), y: door.tiles[0].y + 1 }) : undefined;
       placeIn(state, a.id, HALL, near);
     }
   }
