@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isMealSeat } from '../src/npc/brain';
-import { FURNITURE, furnitureOf, mealImage, seatsOf } from '../src/world/furniture';
+import { furnitureOf, mealImage, seatsOf } from '../src/world/furniture';
 import { ROOMS } from '../src/world/maps';
 import { findPath } from '../src/world/path';
 import { seatTile } from '../src/world/seats';
@@ -8,8 +8,8 @@ import { collisionOf } from '../src/world/sim';
 import { freshState } from './helpers';
 
 /**
- * リビングの食卓は 8 人掛けで、上には何も置かない（2026-12-03 本人。data/living_table8.json）。
- * furniture.json は納品の 12 人掛けのままで、読み込みの時に差分を当てる。
+ * リビングの食卓は 8 人掛けで、上には何も置かない（2026-12-03 本人）。
+ * リビングを 512px 縮めた時に、床の枠（430〜1245）の真ん中へ置き直した（scripts/shrink-living.py）。
  */
 const R = 'dining';
 const T = 64;
@@ -25,18 +25,17 @@ const inPoly = (poly: number[][], x: number, y: number) => {
 const footIn = (poly: number[][], t: { x: number; y: number }) => inPoly(poly, t.x * T + T / 2, t.y * T + T - 10);
 
 describe('リビングの食卓（8 人掛け＝長辺 4 席ずつ・両端に椅子なし・上に何も置かない）', () => {
-  it('長辺 4 席ずつ、両端に椅子は置かない。食卓は 700px で中心は納品と同じ、椅子は 140px おきで食卓の中心にそろう', () => {
-    const raw = FURNITURE[R];
+  it('長辺 4 席ずつ、両端に椅子は置かない。食卓は 700px で床の枠の真ん中、椅子は 140px おき', () => {
     const center = (p: { x: number; w: number }) => p.x + p.w / 2;
     const f = furnitureOf(R)!;
     const table = f.props.find((p) => p.id === 'dining_table_01')!;
     expect(table.w).toBe(700);
-    expect(center(table)).toBe(center(raw.props.find((p) => p.id === 'dining_table_01')!));
+    expect(center(table)).toBe(838);
     for (const side of ['north', 'south']) {
       const xs = [1, 2, 4, 5].map((k) => f.props.find((p) => p.id === `dining_${side}_${k}`)!.x);
-      expect(xs).toEqual([855, 995, 1135, 1275]);
-      // 椅子の並びの中心は、納品の 5 脚の並びの中心と同じ
-      expect((xs[0] + xs[3]) / 2).toBe((raw.props.find((p) => p.id === `dining_${side}_1`)!.x + raw.props.find((p) => p.id === `dining_${side}_5`)!.x) / 2);
+      expect(xs).toEqual([553, 693, 833, 973]);
+      // 椅子の並びの中心は食卓の中心より 25px 左（納品 v2 の並べ方と同じ）
+      expect((xs[0] + xs[3] + 100) / 2).toBe(center(table) - 25);
     }
     for (const id of ['dining_north_3', 'dining_south_3', 'dining_west', 'dining_east']) {
       expect(f.props.some((p) => p.id === id), id).toBe(false);
@@ -78,6 +77,6 @@ describe('リビングの食卓（8 人掛け＝長辺 4 席ずつ・両端に�
       for (const d of ROOMS[R].doors) if (!findPath(g, d.tiles[0], t, undefined, 20000)) bad.push(`${d.id}→${q.id}`);
     }
     expect(bad).toEqual([]);
-    expect([1, 2, 4, 5].map((k) => seatTile(seatsOf(R).find((q) => q.id === `dining_N${k}`)!).x)).toEqual([14, 16, 18, 20]);
+    expect([1, 2, 4, 5].map((k) => seatTile(seatsOf(R).find((q) => q.id === `dining_N${k}`)!).x)).toEqual([9, 11, 13, 15]);
   });
 });

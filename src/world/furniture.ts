@@ -8,7 +8,6 @@
 import table from '../data/furniture.json';
 import matchTable from '../data/match_furniture.json';
 import belongingsTable from '../data/belongings.json';
-import livingTable8 from '../data/living_table8.json';
 import prisonTable4 from '../data/prison_table4.json';
 import { ALL_IDS, ROOM_SLOTS } from '../data/characters';
 
@@ -235,9 +234,9 @@ export const furnitureOf = (roomId: string): RoomFurniture | undefined => {
   return f;
 };
 /**
- * 食卓を棟の人数に合わせて縮める差分（2026-12-03 本人「生活棟は最大 8 人」「食卓は豪華だが上には何も置かない」、監獄棟は最大 4 人）。
- * - 生活棟リビング：8 人掛け、天板に何も置かない（data/living_table8.json。絵は scripts/make-dining-table8.py）
+ * 食卓を棟の人数に合わせて縮める差分（2026-12-03、監獄棟は最大 4 人）。
  * - 監獄棟の共同牢：4 人掛け（長椅子 2 人ずつ。data/prison_table4.json。絵は scripts/make-prison-table4.py）
+ * - 生活棟リビングの 8 人掛け（天板に何も置かない）は、リビングを 512px 縮めた時に furniture.json そのものへ入れた（scripts/shrink-living.py）
  * furniture.json は取り込みの道具が作り直す納品のままで、読み込みの時にここの差分を当てる。
  * remove は片付ける家具（その席と当たり判定も）、removeSeats は家具を残して外す席、tileWalk は歩けるようになるマスの追加。
  */
@@ -246,7 +245,7 @@ type TableDiff = {
   props?: Record<string, Partial<FurnitureProp>>; colliders?: Record<string, number[][]>; seats?: Record<string, Partial<Seat>>;
   tileWalk?: [number, number, number][];
 };
-const TABLE_DIFFS = [livingTable8, prisonTable4] as unknown as TableDiff[];
+const TABLE_DIFFS = [prisonTable4] as unknown as TableDiff[];
 const tableViews = new Map<string, RoomFurniture>();
 /** 差分を当てた表（部屋ごとに一度だけ作る。席の物の同一性で部屋を引く world/seats.ts のため、毎回作り直さない） */
 function withTableDiff(fid: string, raw: RoomFurniture): RoomFurniture {

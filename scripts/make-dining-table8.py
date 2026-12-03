@@ -6,8 +6,7 @@
 つなぎ目は前後 5px を重ねてぼかすだけで見えない。
 食卓の上には何も置かない（本人「食卓は豪華だが上には何も置かない」）ので、使うのは何も無い天板の絵（dining_table_bare）だけ。
 
-食卓の中心は同じ x=1140。長辺の椅子は 12 人掛けの 1・2 番目を 70px 右へ、4・5 番目を 70px 左へ寄せ、3 番目と両端は片付ける。
-家具の差分は src/data/living_table8.json（読み込みの時に src/world/furniture.ts が当てる）。
+置き場所（x 488、椅子・席）は scripts/shrink-living.py が src/data/furniture.json に書く（リビングを 512px 縮めた時、2026-12-03）。
 
 使い方: python3 -I scripts/make-dining-table8.py
 出力: public/assets/props/lifeprops/dining_table8_bare.png

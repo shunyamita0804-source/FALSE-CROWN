@@ -31,13 +31,14 @@ const footIn = (poly: number[][], t: { x: number; y: number }) => inPoly(poly, t
 describe('リビング（完成素材 v2）', () => {
   const f = furnitureOf(R)!;
 
-  it('1 室 64 × 18 マス（4096 × 1152）。家具 20 点＋丸机の楽譜 1＋扉 4＋台 3（v7）、席 20（食卓 12 = 長辺 5 ずつ＋両端 1 ずつ、ソファ 6、読書席 2）。食卓は 8 人掛けに直して使う（家具 29・席 16、tests/living_table8.test.ts）', () => {
-    expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([4096, 1152]);
+  it('1 室 56 × 18 マス（3584 × 1152。2026-12-03 に 512px 縮めた）。家具 27・席 16（食卓 8 = 長辺 4 ずつ、ソファ 6、読書席 2）', () => {
+    expect([ROOMS[R].w * T, ROOMS[R].h * T]).toEqual([3584, 1152]);
     expect(f.bg).toBe('maps/3f/living');
     // 28 点＋小物の取り込み（個人用 2、2026-12-01）の額絵 2・飾り棚・鉢植え
     // ＋冷蔵庫（建物② 1202_1、2026-12-02）
-    // 食卓の 8 人掛け（2026-12-03、data/living_table8.json）：長辺の真ん中 2 脚と両端 2 脚を片付ける
-    expect(f.props.length).toBe(29);
+    // 食卓の 8 人掛け（2026-12-03）：長辺の真ん中 2 脚と両端 2 脚を片付ける
+    // リビングを縮めた時（2026-12-03、scripts/shrink-living.py）：表示板の中の静物画と飾り棚は置き場が無くなって外した
+    expect(f.props.length).toBe(27);
     const seats = seatsOf(R);
     expect(seats.length).toBe(16);
     const meal = seats.filter((q) => isMealSeat(R, q));
@@ -52,9 +53,9 @@ describe('リビング（完成素材 v2）', () => {
     }
   });
 
-  it('ソファと机の位置が v2 の配置（ソファの間 150px）', () => {
+  it('ソファと机の位置（縮めた配置。ソファの間 150px）', () => {
     const at = (id: string) => f.props.find((p) => p.id === id)!;
-    expect([at('sofa_1').x, at('sofa_2').x, at('coffee_table_1').x, at('coffee_table_2').x]).toEqual([1990, 2720, 2105, 2835]);
+    expect([at('sofa_1').x, at('sofa_2').x, at('coffee_table_1').x, at('coffee_table_2').x]).toEqual([1734, 2464, 1899, 2529]);
     expect(at('sofa_2').x - (at('sofa_1').x + at('sofa_1').w)).toBe(150);
   });
 
@@ -84,13 +85,13 @@ describe('リビング（完成素材 v2）', () => {
     expect(bad).toEqual([]);
   });
 
-  it('ソファの間（横 40〜42 マス）を、上下に通り抜けられる', () => {
+  it('ソファの間（横 35〜37 マス）を、上下に通り抜けられる', () => {
     const s = freshState(1);
     const g = collisionOf(s, R);
-    const p = findPath(g, { x: 41, y: 8 }, { x: 41, y: 14 }, undefined, 20000)!;
+    const p = findPath(g, { x: 36, y: 8 }, { x: 36, y: 14 }, undefined, 20000)!;
     expect(p).not.toBeNull();
-    // 回り道をせず、ソファの間を通る（縦 9〜12 のマスはすべて横 40〜42）
-    expect(p.filter((t) => t.y >= 9 && t.y <= 12).every((t) => t.x >= 40 && t.x <= 42)).toBe(true);
+    // 回り道をせず、ソファの間を通る（縦 9〜12 のマスはすべて横 35〜37）
+    expect(p.filter((t) => t.y >= 9 && t.y <= 12).every((t) => t.x >= 35 && t.x <= 37)).toBe(true);
     expect(p.length).toBeLessThanOrEqual(8);
   });
 
@@ -127,11 +128,9 @@ describe('リビング（完成素材 v2）', () => {
       used.set(k, q.id);
     }
     expect(bad).toEqual([]);
-    // 8 人掛け（2026-12-03）でも手前の列の 4 番目は書斎の入口の前を避けて横 17、5 番目は入口の右の横 21
-    const s4 = seatsOf(R).find((q) => q.id === 'dining_S4')!;
-    expect(s4.hip).toEqual([1185, 780]);
-    expect(seatTile(s4)).toEqual({ x: 17, y: 14 });
-    expect(seatTile(seatsOf(R).find((q) => q.id === 'dining_S5')!)).toEqual({ x: 21, y: 14 });
+    // 縮めた配置（2026-12-03）：手前の列の 1 番目は談話室の入口の前を避けて入口の左（横 7）、2 番目は入口の右（横 12）
+    const front = ['dining_S1', 'dining_S2', 'dining_S4', 'dining_S5'].map((id) => seatTile(seatsOf(R).find((q) => q.id === id)!).x);
+    expect(front).toEqual([7, 12, 13, 15]);
   });
 
   it('扉を通って出入りできる（玄関側は玄関ホールへ）', () => {
