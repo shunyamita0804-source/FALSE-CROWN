@@ -55,9 +55,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await page.waitForTimeout(800);
   await shot('plaza');
   check('11 人全員が広場から始まる・会場が開いている', g.rooms.length === 11 && g.rooms.every((r) => r === 'quest_plaza') && g.open, JSON.stringify(g.rooms));
-  const bar = await page.locator('.hall-bar').innerText().catch(() => '');
+  const bar = [await page.locator('.hud-match').innerText().catch(() => ''), await page.locator('.hall-side').innerText().catch(() => '')].join('\n');
   check('帯：題・時計 30:00 前後・端末のボタン、準備完了は出さない', bar.includes('クラウン・クエスト') && bar.includes('端末') && !bar.includes('準備完了') && /2\d:\d\d|30:00/.test(bar), bar.replace(/\n/g, ' / '));
-  const off = await offscreen(page, '.hall-bar, .hall-bar button');
+  const off = await offscreen(page, '.hud-match, .hall-side button');
   check('帯とボタンが画面の中', off.length === 0, off.join(' | '));
 
   // 端末 4 タブ

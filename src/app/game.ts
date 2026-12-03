@@ -107,6 +107,8 @@ export interface Screens {
   showCg(url: string): () => void;
   hudShow(v: boolean): void;
   hudUpdate(): void;
+  /** 競技中、上の帯の「次の予定」の欄に競技の時計を出す（null で元へ） */
+  hudMatch(el: HTMLElement | null): void;
   hudLog(text: string): void;
   openMenu(): void;
   talkTo(npc: NpcId, opts?: { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; pair?: boolean }): Promise<void>;

@@ -1,0 +1,37 @@
+/* ---- 競技の会場の時間（ui/hall.ts）の画面の置き方（2026-12-03 本人：上に並んだコマンドで本当の画面が見えない） ----
+   上は、いつもの帯 1 本だけ。競技の時計（段階・残り時間・残りの棒）は帯の 2 つ目の欄（ふだんは「次の予定」）に入れる。
+   操作（端末・門を選ぶ・準備完了など）は右下の行動ボタン（話す）の上に縦に並べる。主な操作ほど下＝親指の近く。
+   案内・催促・「話したそう」は左上に小さく。会話や画面を開いている間は、右の並びを隠す。
+   どれも表示で 44pt 以上（この画面の 1px は約 0.6pt なので、押す所は高さ 76px 以上）。 */
+.hall-panel.hall-v2 { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.hall-panel.hall-v2 > * { pointer-events: none; }
+.hall-panel.hall-v2 .hall-under { position: absolute; top: calc(88px + var(--safe-top)); left: calc(14px + var(--safe-left)); max-width: min(46%, 760px);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.hall-panel.hall-v2 .hall-under > * { pointer-events: auto; }
+.hall-panel.hall-v2 .strat-note { align-items: flex-start; gap: 4px; font-size: 0.86em; }
+.hall-panel.hall-v2 .strat-note:empty { display: none; }
+.hall-panel.hall-v2 .strat-note > div { padding: 4px 14px; border-radius: 999px; background: rgba(9,12,26,0.85); }
+.hall-panel.hall-v2 .hall-toast { font-size: 0.86em; padding: 5px 16px; }
+.hall-panel.hall-v2 .hall-waits { justify-content: flex-start; margin: 0; gap: 8px; }
+.hall-panel.hall-v2 .hall-wait-chip { min-height: 76px; padding: 4px 18px 4px 6px; font-size: 0.9em; }
+
+/* 右下の操作の並び（行動ボタンの円の上） */
+.hall-panel.hall-v2 .hall-side { position: absolute; right: calc(22px + var(--safe-right)); bottom: calc(180px + var(--safe-bottom));
+  max-height: calc(100% - 290px - var(--safe-top) - var(--safe-bottom)); display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: 10px; }
+.hall-panel.hall-v2 .hall-side > * { pointer-events: auto; }
+.hall-panel.hall-v2 .hall-side-sub { display: flex; gap: 8px; justify-content: flex-end; }
+body .hall-panel.hall-v2 .hall-side .btn { min-height: 76px; min-width: 132px; padding: 0 24px; font-size: 1em; white-space: nowrap; flex-shrink: 0; }
+body .hall-panel.hall-v2 .hall-side .btn.hall-screen-btn { min-height: 88px; min-width: 180px; font-size: 1.12em; letter-spacing: 0.06em; }
+body .hall-panel.hall-v2 .hall-side .btn.hall-screen-btn.main { min-height: 92px; padding: 0 30px; font-size: 1.22em; letter-spacing: 0.08em; }
+.hall-panel.hall-v2 .hall-side .hall-pick { max-width: 420px; overflow: hidden; text-overflow: ellipsis; padding: 6px 16px; font-size: 0.9em; background: rgba(9,12,26,0.86); }
+.hall-panel.hall-v2 .hall-side .hall-pick:empty { display: none; }
+.has-modal .hall-panel.hall-v2 .hall-side, body.talking .hall-panel.hall-v2 .hall-side { visibility: hidden; pointer-events: none; }
+.has-modal .hall-panel.hall-v2 .hall-side *, body.talking .hall-panel.hall-v2 .hall-side * { pointer-events: none; }
+
+/* 上の帯の 2 つ目の欄に入れる競技の時計 */
+.hud-band .hud-cell.has-match { position: relative; }
+.hud-match { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 0; width: 100%; line-height: 1.12; padding-bottom: 6px; }
+.hud-match .strat-slot { margin: 0; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.72em; color: var(--gold2); font-family: var(--serif); letter-spacing: 0.04em; }
+.hud-match .strat-time { margin: 0; max-width: 100%; font-size: 1.08em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hud-match .strat-time.low { color: #ff8f8f; }
+.hud-match .strat-gauge { position: absolute; left: 14px; right: 14px; bottom: 7px; height: 4px; border-radius: 2px; }

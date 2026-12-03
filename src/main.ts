@@ -69,6 +69,7 @@ G.ui = {
   showCg: screens.showCg,
   hudShow: screens.hudShow,
   hudUpdate: screens.hudUpdate,
+  hudMatch: screens.hudMatch,
   hudLog: screens.hudLog,
   openMenu: () => screens.openMenu(),
   talkTo,
