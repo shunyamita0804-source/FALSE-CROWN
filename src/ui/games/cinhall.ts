@@ -13,6 +13,7 @@ import { adjustRel, rel, rngOf, shortName } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
+import { NPC_BY_ID } from '../../data/characters';
 import { CIN, cinTeamOf, dealsOf, STAGES, type CinState, type CinView, type TeamId } from '../../matches/cin';
 import { errandLines, HALL_SCREEN, hash, inShow, popOut, questionCard, reactToQuestion, roomOpener, say, showMode, verdictCard, wait, type Errand } from './cinshow';
 import { tn } from '../../npc/speech';
@@ -188,9 +189,33 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
   };
   // 用事で出ている人には「どこ行くの？」だけ（本当のことを言うとは限らない）
-  const talk = (npc: NpcId): HallCommand[] => errands.has(npc) ? [
-    { label: t('cin.where.cmd'), head: 'ask', run: (api) => { const r = errands.get(npc); api.say(r ? tn(r.lie ? `cin.where.lie.${hash(npc) % 3}` : `cin.where.${r.kind}`, npc) : chatLine(npc)); } },
-  ] : [
+  /** 問題の間の会話：1 文字を頼む・教える（どちらも 1 問に 1 回。受けるかは相手しだい） */
+  const questionTalk = (npc: NpcId): HallCommand[] => {
+    const out: HallCommand[] = [];
+    const r = errands.get(npc);
+    if (r) out.push({ label: t('cin.where.cmd'), head: 'ask', run: (api) => api.say(tn(r.lie ? `cin.where.lie.${hash(npc) % 3}` : `cin.where.${r.kind}`, npc)) });
+    else out.push({ label: t('cin.cmd.chat'), head: 'ask', run: (api) => api.say(qChatLine(npc)) });
+    if (eng.validate(slot.state, npc, { t: 'gift', to: 'hero' })) out.push({ label: t('cin.ask1.cmd'), head: 'ask', run: (api) => askLetter(npc, api) });
+    if (eng.validate(slot.state, 'hero', { t: 'gift', to: npc })) out.push({ label: t('cin.cmd.gift'), head: 'deal', run: (api) => { ui.submit({ t: 'gift', to: npc }); Sound.se('confirm'); api.say(tn('cin.ask1.thanks', npc)); } });
+    return out;
+  };
+  const qChatLine = (npc: NpcId): string => {
+    const tm = cinTeamOf(st(), npc);
+    return tn(tm?.status === 'solved' ? 'cin.talk.q.solved' : tm?.status === 'split' ? 'cin.talk.q.split' : 'cin.talk.q.solving', npc);
+  };
+  /** 1 文字教えてと頼む：相手の道徳心・欲・主人公への好意と信頼で決まる（NPC どうしの判断と同じ式の考え方） */
+  const askLetter = (npc: NpcId, api: HallTalkApi) => {
+    const def = NPC_BY_ID[npc];
+    const r = rel(s, npc, 'hero');
+    const p = (CIN.npc.giftBase ?? 0.35) + 0.15 + ((def?.personality.morality ?? 50) - 50) / 150 + (50 - (def?.personality.greed ?? 50)) / 200 + (r.like - 50) / 200 + (r.trust - 50) / 200;
+    const yes = (hash(`${npc}:ask1:${st().qi}`) % 1000) / 1000 < Math.max(0.1, Math.min(0.85, p));
+    if (!yes) { api.say(tn('cin.ask1.no', npc)); adjustRel(s, 'hero', npc, { like: -1 }); return; }
+    eng.submit(slot.state, npc, { t: 'gift', to: 'hero' });
+    Sound.se('notice');
+    const g = (st().gifts ?? []).filter((x) => x.to === 'hero' && x.from === npc).pop();
+    api.say(tn('cin.ask1.yes', npc, { n: (g?.idx ?? 0) + 1, ch: g?.ch ?? '' }));
+  };
+  const talk = (npc: NpcId): HallCommand[] => inQuestion() ? questionTalk(npc) : [
     { label: t('cin.cmd.chat'), head: 'ask', run: (api) => api.say(chatLine(npc)) },
     {
       label: dealsOf(st(), 'hero').includes(npc) ? t('cin.cmd.dealDone') : t('cin.cmd.deal'), head: 'deal',
@@ -231,7 +256,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** 相談の操作がいる時（答えているチーム、点を分けているチーム）は、自分の会議室の中で画面を開く */
   const needsRoom = () => {
     const mine = cinTeamOf(st(), 'hero');
-    return !!mine && ((phase() === 'answer' && mine.status === 'solving') || (phase() === 'split' && mine.status === 'split'));
+    return !!mine && ((phase() === 'answer' && mine.status === 'solving') || ((phase() === 'answer' || phase() === 'split') && mine.status === 'split'));
   };
   for (const x of ['A', 'B', 'C'] as TeamId[]) {
     setScreenProvider(MEETING_MAPS[x], () => {
@@ -412,6 +437,12 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       }
       if (runErrand(id, dt)) continue;
       const tm = team(id);
+      // 解き終えて点も分けたチームは、会議室を出てホールで待つ（他チームの人と話せる。2026-12-03 本人了承）
+      if (tm && phase() === 'answer' && cinTeamOf(st(), id)?.status === 'solved') {
+        if (isMeetingRoom(a.pos.room)) { const sp = mingle.spotOf(id); walkOutOfMeeting(s, a, dt, sp ? { x: sp.x, y: sp.y } : undefined); }
+        else moveActor(s, a, dt, speedOf(id));
+        continue;
+      }
       if (tm) walkToMeeting(s, a, tm, dt);
       else moveActor(s, a, dt, speedOf(id));
     }

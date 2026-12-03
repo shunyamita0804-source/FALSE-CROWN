@@ -64,7 +64,7 @@ export interface CinTeam {
   /** 問題ごとのチームの獲得点 */
   gained: number[];
 }
-export type CinLogKind = 'propose' | 'support' | 'object' | 'report' | 'buy' | 'ask' | 'gift' | 'vote' | 'pass';
+export type CinLogKind = 'propose' | 'support' | 'object' | 'report' | 'buy' | 'ask' | 'gift' | 'vote' | 'pass' | 'offer' | 'agree' | 'reject' | 'settled';
 export interface CinLog { q: number; stage: number; team: TeamId; who: CharId; kind: CinLogKind; cid?: number; text?: string; conf?: number; reason?: string }
 export interface CinReport { q: number; stage: number; who: CharId; team: TeamId; text: string; truth: boolean | null }
 export interface CinTip { q: number; stage: number; from: CharId; to: CharId; text: string }
@@ -199,7 +199,12 @@ function startQuestion(s: CinState): void {
 
 function nextStageOrEnd(s: CinState): void {
   const alive = solving(s);
-  if (!alive.length || s.stage >= STAGES) { reveal(s); return; }
+  if (!alive.length || s.stage >= STAGES) {
+    // 点を分け終えていないチームがあれば、ここで待つ（最後の段階の後だけ。途中の段階では相談と並行して分ける）
+    if (s.teams.some((x) => x.status === 'split')) { s.phase = 'split'; s.ready = {}; return; }
+    reveal(s);
+    return;
+  }
   s.stage++;
   s.phase = 'answer';
   s.sub = 'talk';
@@ -293,8 +298,36 @@ function finishSplit(s: CinState, tm: CinTeam, alloc: Record<string, number>, ho
 }
 
 function afterSplits(s: CinState): void {
-  if (s.teams.some((x) => x.status === 'split')) return;
+  // 最後にまとめて分けている時（phase 'split'）だけ、全チームが終われば先へ
+  if (s.phase !== 'split' || s.teams.some((x) => x.status === 'split')) return;
   nextStageOrEnd(s);
+}
+
+/** 分配の手（案を出す・賛成・反対／対案）。チャットにも残す */
+function submitSplit(s: CinState, tm: CinTeam, p: CharId, m: CinMove): void {
+  const sp = tm.split!;
+  if (m.t === 'offer' || (m.t === 'reject' && m.counter)) {
+    const alloc = m.t === 'offer' ? m.alloc : m.counter!;
+    if (m.t === 'reject') s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'reject' });
+    sp.offer = { id: sp.nextId++, by: p, alloc: { ...alloc } };
+    sp.offers[p] = (sp.offers[p] ?? 0) + 1;
+    sp.resp = { [p]: 'yes' };
+    s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'offer', text: offerTone(tm, p, alloc) });
+  } else if (m.t === 'agree') { sp.resp[p] = 'yes'; s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'agree', text: offerTone(tm, p, sp.offer!.alloc) }); }
+  else { sp.resp[p] = 'no'; s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'reject', text: offerTone(tm, p, sp.offer!.alloc) }); }
+  if (tm.members.every((x) => sp.resp[x])) {
+    if (tm.members.every((x) => sp.resp[x] === 'yes')) finishSplit(s, tm, sp.offer!.alloc, 'agreed');
+    else finishSplit(s, tm, fallbackAlloc(tm, s), 'fallback');
+    s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'settled', text: sp.how ?? 'fallback' });
+  }
+  afterSplits(s);
+}
+
+/** 案の中の、その人の取り分の印象（チャットの言い回し用）：多め 'more'・均等 'fair'・少なめ 'less' */
+function offerTone(tm: CinTeam, p: CharId, alloc: Record<string, number>): 'more' | 'fair' | 'less' {
+  const fair = (tm.split?.pool ?? 0) / tm.members.length;
+  const mine = alloc[p] ?? 0;
+  return mine >= fair + 1.5 ? 'more' : mine <= fair - 1.5 ? 'less' : 'fair';
 }
 
 /** 問題の終わり：正解の公開、推理信用度の更新（ここまで動かさない。点や正誤の動きから秘密が漏れないように） */
@@ -757,8 +790,8 @@ export function cinAi(v: CinView, ctx: AiCtx): CinMove {
   }
   if (v.phase === 'prep' && !v.drawn) return { t: 'draw' };
   if (v.phase === 'break' || (v.phase === 'prep' && v.drawn)) return npcDeal(v, ctx) ?? { t: 'ready' };
+  if (v.split && !v.split.final && !v.split.resp[ctx.self] && (v.phase === 'split' || (v.phase === 'answer' && v.teamStatus === 'split'))) return npcSplit(v, ctx);
   if (v.phase === 'answer') return v.sub === 'vote' ? npcVote(v, ctx) : npcTalk(v, ctx);
-  if (v.phase === 'split') return npcSplit(v, ctx);
   return { t: 'ready' };
 }
 
@@ -768,20 +801,32 @@ export function cinAi(v: CinView, ctx: AiCtx): CinMove {
 const QUESTION_HALL = new Set<CinPhase>(['prep', 'break', 'answer', 'verdict', 'split']);
 /** 会場の判定の時間 */
 const VERDICT_HALL_MS = 12_000;
+/** 解いているチームが 1 つだけの段階の長さ */
+const LAST_TEAM_MS = 30_000;
 
 function pendingOf(s: CinState): CharId[] {
   switch (s.phase) {
     case 'done': return [];
     case 'prep': case 'break': return s.players.filter((p) => !s.ready[p] && !(s.live && s.waiting?.[p]));
-    case 'answer':
-      if (s.sub === 'talk') return rotate(s, talkers(s).filter((p) => (s.acts[p] ?? 0) < s.round));
-      return rotate(s, solving(s).flatMap((x) => x.members).filter((p) => teamOf(s, p)!.votes[p] === undefined));
+    case 'answer': return [...talkPending(s), ...splitPending(s)];
     case 'split':
       return s.teams.filter((x) => x.status === 'split').flatMap((x) => x.members.filter((m) => !x.split!.resp[m]));
     default:
       return s.players.filter((p) => !s.ready[p]);
   }
 }
+
+/** 相談・投票の手番が残っている人（段階を進める判定はこれだけで決める） */
+function talkPending(s: CinState): CharId[] {
+  if (s.phase !== 'answer') return [];
+  if (s.sub === 'talk') return rotate(s, talkers(s).filter((p) => (s.acts[p] ?? 0) < s.round));
+  return rotate(s, solving(s).flatMap((x) => x.members).filter((p) => teamOf(s, p)!.votes[p] === undefined));
+}
+/** 点を分けているチームで、まだ答えていない人（相談の段階と並行） */
+function splitPending(s: CinState): CharId[] {
+  return s.teams.filter((x) => x.status === 'split').flatMap((x) => x.members.filter((m) => !x.split!.resp[m]));
+}
+const isSplitMove = (m: CinMove) => m.t === 'offer' || m.t === 'agree' || m.t === 'reject';
 
 function drawFor(s: CinState, p: CharId): void {
   const id = s.deck.shift()!;
@@ -791,7 +836,7 @@ function drawFor(s: CinState, p: CharId): void {
 
 function bumpTalk(s: CinState, p: CharId): void {
   s.acts[p] = (s.acts[p] ?? 0) + 1;
-  if (pendingOf(s).length) return;
+  if (talkPending(s).length) return;
   if (s.round < TALK_ROUNDS) { s.round++; return; }
   s.sub = 'vote';
 }
@@ -839,7 +884,12 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       case 'done': return { label: t('match.done') };
       case 'brief': return { label: t('cin.stBrief') };
       case 'prep': return { label: t('cin.stPrep'), time: A.prepSeconds * 1000, hall: !!s.live };
-      case 'answer': return { label: t('cin.stAnswer', { n, st: s.stage, max: STAGES }), time: (A.answerSeconds[s.stage - 1] ?? 45) * 1000, hall: !!s.live };
+      case 'answer': {
+        // 解いているチームが 1 つだけになったら、その段階は短く（ほかのチームを長く待たせない。2026-12-03 本人了承）
+        const base = (A.answerSeconds[s.stage - 1] ?? 45) * 1000;
+        const last = s.live && s.stage > 1 && solving(s).length === 1;
+        return { label: t('cin.stAnswer', { n, st: s.stage, max: STAGES }), time: last ? Math.min(base, LAST_TEAM_MS) : base, hall: !!s.live };
+      }
       // 会場では、判定は会議室の大画面に出す。全員が見終えるまでの短い時間（準備完了で先へ）
       case 'verdict': return { label: t('cin.stVerdict', { n, st: s.stage }), ...(s.live ? { time: VERDICT_HALL_MS, hall: true } : {}) };
       case 'split': return { label: t('cin.stSplit', { n }), time: A.splitSeconds * 1000, hall: !!s.live };
@@ -851,6 +901,13 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
   validate(s, p, m) {
     if (!m || !s.players.includes(p) || s.phase === 'done') return false;
     const tm = teamOf(s, p);
+    if (isSplitMove(m) && s.phase !== 'split') {
+      const sp = tm?.split;
+      if (!tm || tm.status !== 'split' || !sp || sp.resp[p] || !['answer', 'verdict'].includes(s.phase)) return false;
+      if (m.t === 'offer') return !sp.offer && validAlloc(tm, m.alloc) && (sp.offers[p] ?? 0) < P.maxOffersPerSplit;
+      if (m.t === 'agree') return !!sp.offer;
+      return !!sp.offer && (!m.counter || (validAlloc(tm, m.counter) && (sp.offers[p] ?? 0) < P.maxOffersPerSplit));
+    }
     switch (s.phase) {
       case 'brief': case 'verdict': case 'reveal':
         if (m.t === 'gift') return giftBlock(s, p, m.to);
@@ -907,7 +964,11 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
   defaultMove(s, p) {
     switch (s.phase) {
       case 'prep': return s.team[p] ? { t: 'ready' } : { t: 'draw' };
-      case 'answer': return s.sub === 'vote' ? { t: 'vote', cid: null } : { t: 'pass' };
+      case 'answer': {
+        const tm = teamOf(s, p);
+        if (tm?.status === 'split' && tm.split && !tm.split.resp[p]) return tm.split.offer ? { t: 'reject' } : { t: 'offer', alloc: fallbackAlloc(tm, s) };
+        return s.sub === 'vote' ? { t: 'vote', cid: null } : { t: 'pass' };
+      }
       case 'split': { const sp = teamOf(s, p)?.split; return sp?.offer ? { t: 'reject' } : { t: 'offer', alloc: fallbackAlloc(teamOf(s, p)!, s) }; }
       default: return { t: 'ready' };
     }
@@ -937,7 +998,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       if (s.phase === 'brief') { s.phase = 'prep'; s.ready = {}; return; }
       if (s.phase === 'prep' || s.phase === 'break') { startQuestion(s); return; }
       if (s.phase === 'verdict') {
-        if (s.teams.some((x) => x.status === 'split')) { s.phase = 'split'; s.ready = {}; return; }
+        // 正解したチームの点の分け方は、ほかのチームの次の段階と並行（2026-12-03 本人了承：全員を止めない）
         nextStageOrEnd(s);
         return;
       }
@@ -949,11 +1010,12 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       }
       return;
     }
+    if (isSplitMove(m) && tm?.split && (tm.status === 'split' || s.phase === 'split')) { submitSplit(s, tm, p, m); return; }
     if (s.phase === 'answer' && tm) {
       if (m.t === 'vote') {
         tm.votes[p] = m.cid;
         s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'vote', cid: m.cid ?? undefined });
-        if (!pendingOf(s).length) judge(s);
+        if (!talkPending(s).length) judge(s);
         return;
       }
       if (m.t === 'propose') {
@@ -997,21 +1059,6 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       if (m.t === 'pass' && tm.status === 'solving') s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'pass' });
       bumpTalk(s, p);
       return;
-    }
-    if (s.phase === 'split' && tm?.split) {
-      const sp = tm.split;
-      if (m.t === 'offer' || (m.t === 'reject' && m.counter)) {
-        const alloc = m.t === 'offer' ? m.alloc : m.counter!;
-        sp.offer = { id: sp.nextId++, by: p, alloc: { ...alloc } };
-        sp.offers[p] = (sp.offers[p] ?? 0) + 1;
-        sp.resp = { [p]: 'yes' };
-      } else if (m.t === 'agree') sp.resp[p] = 'yes';
-      else sp.resp[p] = 'no';
-      if (tm.members.every((x) => sp.resp[x])) {
-        if (tm.members.every((x) => sp.resp[x] === 'yes')) finishSplit(s, tm, sp.offer!.alloc, 'agreed');
-        else finishSplit(s, tm, fallbackAlloc(tm, s), 'fallback');
-      }
-      afterSplits(s);
     }
   },
   view(s, p) { return viewOf(s, p); },

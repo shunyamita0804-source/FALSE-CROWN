@@ -4359,3 +4359,23 @@ body.cin-show .hud, body.cin-show .hud-log, body.cin-show .prompt, body.cin-show
   .cin-pop-mask .tile { width: 48px; height: 54px; font-size: 1.7em; }
   .cin-pop-hint { font-size: 1.25em; }
 }
+/* 点の分け方（2026-12-03 本人「何も押せなかった」）：分ける間はチャットを小さくして、案を大きく見せる */
+.cin-wide.cin-splitting .cin-chat { flex: 0 1 auto; min-height: 64px; max-height: 120px; }
+.cin-wide.cin-splitting .cin-qframe .cin-mask .tile { width: 34px; height: 38px; font-size: 1.25em; }
+.cin-splitbox { flex-shrink: 0; }
+.cin-split-head b { font-size: 1.15em; }
+.cin-offer-by { display: flex; align-items: center; gap: 6px; font-size: 0.9em; color: #f5e3a8; }
+.cin-chipcol.me { border-radius: 10px; box-shadow: inset 0 0 0 2px rgba(232,199,106,0.7); padding: 2px 0; }
+.cin-chipcol small { font-size: 0.75em; }
+.cin-pnum { font-size: 1.6em !important; line-height: 1; }
+.cin-pdiff { font-weight: 700; color: #aab; }
+.cin-pdiff.up { color: #8ff0b0; }
+.cin-pdiff.down { color: #ff9a9a; }
+.cin-resp { padding: 1px 8px; border-radius: 8px; font-weight: 700; }
+.cin-resp.ok { background: #2f8f5b; color: #eafff2; }
+.cin-resp.ng { background: #a8373f; color: #ffecee; }
+.cin-resp.wait { background: #2a3366; color: #cdd; animation: cin-cflash 1.6s ease infinite; }
+.cin-step { min-height: 30px !important; min-width: 44px !important; padding: 0 !important; }
+.cin-presets { gap: 6px; align-items: center; flex-wrap: wrap; }
+.cin-msg.split .cin-bub { box-shadow: 0 0 0 2px #e8c76a; }
+.cin-sep.gold { color: #e8c76a; font-weight: 700; }
