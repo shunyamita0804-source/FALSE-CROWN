@@ -25,7 +25,7 @@ import { morningLeft, phaseDuration } from '../core/clock';
 import { CATALOG, isImplemented, MATCHES } from '../matches/registry';
 import { saveMeta } from '../save/save';
 import { setHeroGender } from '../ui/art';
-import { ENDING_RULE, startMorning } from '../core/tournament';
+import { ENDING_RULE, moveToHouses, startMorning } from '../core/tournament';
 import { ROOMS, ROOM_IDS, isPendingLock, isRetired } from '../world/maps';
 import { placeHome, placeIn } from '../world/sim';
 import { alertDialog, button, choose, clear, closeLayer, h, openLayer, panel, toast, type Layer } from '../ui/dom';
@@ -380,6 +380,28 @@ export function devMenu(): Promise<GameState | null> {
       }
       await alertDialog('開始できません', `DAY${day} まで進められませんでした（主人公が自動対戦で脱落しました）。もう一度試してください。`);
     };
+    /**
+     * DAY1 のメインマッチの後（14:30、棟分けの直後）から。全員がゲームホールにいて、各自の棟へ歩き出すところ。
+     * 初めて自分の棟に入った時の館内の案内（app/wingTour.ts）を試す。主人公の棟は検証用に指定する（反対の棟の人と入れ替える）
+     */
+    const houseAt = async (wing: 'living' | 'prison') => {
+      for (let i = 0; i < 20; i++) {
+        const s = useNewDay1(fresh());
+        s.phase = 'morning';
+        if (!(await autoAdvance(s, 1, 'house', { free: true }))) continue;
+        if (s.actors.hero.house !== wing) {
+          const swap = (s.today.mainRanking ?? []).find((p) => p !== 'hero' && s.actors[p].house === wing);
+          if (!swap) continue;
+          s.actors[swap].house = s.actors.hero.house;
+          s.actors.hero.house = wing;
+          s.flags.devSwap = true;
+        }
+        moveToHouses(s, true);
+        done(s);
+        return;
+      }
+      await alertDialog('開始できません', 'DAY1 の棟分けまで進められませんでした。もう一度試してください。');
+    };
     // 2026-12-02 本人「DAY1・2・3 のメインマッチと監獄マッチが試遊できればいい」でメニューから外した検証用。必要になったら render に戻す
     void [startAt, heistPractice, heistAt, protoAt, outbreakAt, contrabandPractice, day3Practice, finalCase, medalCase, startIn, legacyCase, giveBgClues, talkCase, bondsCase, testMatch, unIntroduce, protoState, isPrivateRoom, isRetired, ROOM_IDS, CATALOG, isImplemented, saveMeta, TALK_PROTO, strategyEnabled, recOf, openLock, runToEnd, choose, toast];
     const tag = (kind: '正式' | '仮') => h('span', { class: `tag dev-${kind === '正式' ? 'ok' : 'temp'}` }, kind);
@@ -397,6 +419,8 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('正式'), h('small', { class: 'dim' }, '本編の流れ'), b('オープニングから', () => { const x = unIntroduce(useNewDay1(fresh())); delete x.flags.openingDone; delete x.flags.heroMotive; done(x); }), b('開会式から', () => { const x = unIntroduce(useNewDay1(fresh())); x.flags.openingDone = true; done(x); }),
             // 自己紹介の後から：アセンブルパズル → ゲームホールで 30 分の待機 → 新クラウン・インサイト（2026-12-03）
             b('DAY1 アセンブルパズルから', () => { const x = useNewDay1(fresh()); x.flags.openingDone = true; x.phase = 'morning'; done(x); })),
+          // 初めて棟に入った時の館内の案内（2026-12-03）。メインマッチは自動対戦で済ませ、14:30 のゲームホールから歩き出す
+          row(tag('正式'), h('small', { class: 'dim' }, 'メインマッチの後'), b('生活棟へ（初めての案内）', () => void houseAt('living')), b('監獄棟へ（初めての案内）', () => void houseAt('prison'))),
           prisonRow(1),
           // 確認の台本（scripts/check-*.cjs）が使う入口。DAY1 の朝、生活棟の廊下から（2026-12-03 戻した）
           row(h('small', { class: 'dim' }, '館内から（確認用）'), b('生活棟 廊下', () => startIn('living_hallway')))),

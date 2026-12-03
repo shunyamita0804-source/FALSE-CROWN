@@ -180,6 +180,9 @@
     },
     "op_friend": {
       "style": "bust"
+    },
+    "guard": {
+      "style": "bust"
     }
   }
 }

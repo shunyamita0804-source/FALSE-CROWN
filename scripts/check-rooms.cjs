@@ -65,7 +65,7 @@ const { chromium, devices } = require('playwright');
   check('入れると、NPC が部屋へ入ってくる', came);
   for (let i = 0; i < 6; i++) { for (const n of ['会話を終える', '断る', '終了', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap().catch(() => {}); await page.waitForTimeout(300); } } const box = page.locator('.dlg-box'); if (await box.count()) await box.first().tap().catch(() => {}); await page.waitForTimeout(300); }
   // 監獄棟：割り当ての替わり方と、個室へ入れること
-  await page.evaluate(([K, M]) => { const { G, sim } = window.__fc; const s = G.state; for (const [id, a] of Object.entries(s.actors)) a.house = id === 'hero' || id === K ? 'prison' : 'living'; s.phase = 'house'; s.phaseLeft = 200000; sim.placeIn(s, 'hero', 'prison_cells'); sim.placeIn(s, K, 'prison_cells'); s.actors[K].busyUntil = 1e15; }, [K, M]);
+  await page.evaluate(([K, M]) => { const { G, sim } = window.__fc; const s = G.state; for (const [id, a] of Object.entries(s.actors)) a.house = id === 'hero' || id === K ? 'prison' : 'living'; s.phase = 'house'; s.flags['tour:living'] = s.flags['tour:prison'] = true; s.phaseLeft = 200000; sim.placeIn(s, 'hero', 'prison_cells'); sim.placeIn(s, K, 'prison_cells'); s.actors[K].busyUntil = 1e15; }, [K, M]);
   await page.waitForTimeout(900);
   const l3 = await labels();
   check('共同牢：11 室の扉に番号と名前（空室を含む）', l3.filter((x) => /^B\d\d　/.test(x)).length === 11 && l3.includes('B01　自分') && l3.includes('B02　神崎') && l3.includes('B03　空室'), l3.filter((x) => x.startsWith('B0')).slice(0, 4).join(' / '));

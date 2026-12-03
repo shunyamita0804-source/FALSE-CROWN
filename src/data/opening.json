@@ -9,7 +9,8 @@
     "op_kouhai": { "name": "後輩芸人", "en": "Junior comedian" },
     "op_friend": { "name": "友達", "en": "Friend" },
     "op_director": { "name": "監督", "en": "Director", "voiceOnly": true },
-    "caretaker": { "name": "管理人", "en": "Caretaker", "voiceOnly": true }
+    "caretaker": { "name": "管理人", "en": "Caretaker", "voiceOnly": true },
+    "guard": { "name": "看守", "en": "Guard" }
   },
   "hero": {
     "bg": "op_hero_room",
