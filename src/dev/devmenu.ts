@@ -18,7 +18,9 @@ import { joinAlliance, leaveAlliance, makeRequest, sameAlliance } from '../core/
 import { BG_DEFS, CLUE_KEYS, openLock, recOf, syncClues, type BgWing } from '../story/backgames';
 import { CLUES } from '../story/clues';
 import type { GameState, Phase } from '../core/types';
-import { DEFAULT_HERO_NAMES, NPC_IDS, type CharId } from '../data/characters';
+import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
+import { ARROW } from '../core/arrowNight';
+import { CLOCK } from '../core/clock';
 import { CONFIG, scheduleFor } from '../data/config';
 import { t } from '../i18n/i18n';
 import { morningLeft, phaseDuration } from '../core/clock';
@@ -402,6 +404,42 @@ export function devMenu(): Promise<GameState | null> {
       }
       await alertDialog('開始できません', 'DAY1 の棟分けまで進められませんでした。もう一度試してください。');
     };
+    /**
+     * アロー・ナイト（仮、docs/arrow_night.md）の確認：DAY2 の夜 20:30 過ぎに、棟の顔ぶれを指定の男女比にして、主人公をリビング／共同牢に置く。
+     * 数秒で誘われる。棟の割り当ては検証用に作り直す（本番の順位とは関係ない）
+     */
+    const arrowCase = async (kind: 'living44' | 'living53' | 'prisonHand') => {
+      for (let i = 0; i < 12; i++) {
+        const s = useNewDay1(fresh());
+        s.phase = 'morning';
+        if (!(await autoAdvance(s, 2, 'night'))) continue;
+        const EM = 'npc_09_asahina' as NpcId;
+        const DN = 'npc_07_tachibana' as NpcId;
+        for (const id of [EM, DN]) s.actors[id].alive = true;
+        const npcs = NPC_IDS.filter((id) => s.actors[id].alive);
+        const men = npcs.filter((id) => NPC_BY_ID[id].gender === 'm');
+        const women = npcs.filter((id) => NPC_BY_ID[id].gender === 'f');
+        const pickW = (n: number, withEmily: boolean) => [...(withEmily ? [EM] : []), ...women.filter((x) => x !== EM)].slice(0, n);
+        const wing: 'living' | 'prison' = kind === 'prisonHand' ? 'prison' : 'living';
+        let members: NpcId[];
+        if (kind === 'living44') members = [...men.slice(0, 3), ...pickW(4, true)];
+        else if (kind === 'living53') members = [...men.slice(0, 4), ...pickW(3, true)];
+        else members = [DN, ...pickW(2, false)];
+        for (const id of npcs) s.actors[id].house = members.includes(id) ? wing : wing === 'living' ? 'prison' : 'living';
+        s.actors.hero.house = wing;
+        const room = wing === 'living' ? 'dining' : 'prison_cells';
+        for (const id of members) placeIn(s, id, room);
+        placeIn(s, 'hero', room);
+        delete s.flags['arrow:living']; delete s.flags['arrow:prison'];
+        s.phase = 'night';
+        s.flags.phaseKey = `${s.day}:night`;
+        s.phaseLeft = (CLOCK.curfew - ARROW.from - 5) * 1000;
+        s.flags.devSwap = true;
+        done(s);
+        return;
+      }
+      await alertDialog('開始できません', 'DAY2 の夜まで進められませんでした。もう一度試してください。');
+    };
     // 2026-12-02 本人「DAY1・2・3 のメインマッチと監獄マッチが試遊できればいい」でメニューから外した検証用。必要になったら render に戻す
     void [startAt, heistPractice, heistAt, protoAt, outbreakAt, contrabandPractice, day3Practice, finalCase, medalCase, startIn, legacyCase, giveBgClues, talkCase, bondsCase, testMatch, unIntroduce, protoState, isPrivateRoom, isRetired, ROOM_IDS, CATALOG, isImplemented, saveMeta, TALK_PROTO, strategyEnabled, recOf, openLock, runToEnd, choose, toast];
     const tag = (kind: '正式' | '仮') => h('span', { class: `tag dev-${kind === '正式' ? 'ok' : 'temp'}` }, kind);
@@ -430,6 +468,8 @@ export function devMenu(): Promise<GameState | null> {
         sec('【DAY3】', '10 人（DAY1・2 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・ゲート', () => void mainAt(3, 'cg'))),
           prisonRow(3)),
+        sec('【生活イベント】', 'アロー・ナイト（仮）。DAY2 の夜、数秒で誘われる',
+          row(tag('仮'), b('生活棟 4：4（ボード版）', () => void arrowCase('living44')), b('生活棟 5：3（1 人が見物）', () => void arrowCase('living53')), b('監獄棟 2：2（手作り版）', () => void arrowCase('prisonHand')))),
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
           row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct')))),
       );
