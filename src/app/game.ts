@@ -56,9 +56,11 @@ import { NIGHT_HALL, canEnter, denyReason, genderOf, wingBlocked } from '../worl
 import { checkMishap, nightKnock, nightOutAllowed, openFridge, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
 import { wingTick } from './wingScenes';
+import { tourTick } from './wingTour';
+import { arrowTick } from './arrowNight';
 import { lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
-import { eveScene, farewellScene, missScene, sneakScene, sneakTick } from './lifeLate';
+import { eveScene, farewellScene, missScene, nightMeetScene, sneakCallScene, sneakScene, sneakTick } from './lifeLate';
 import { SNEAK, sneakOf } from '../core/sneak';
 import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
 import { recordMainAftermath, recordPrisonAftermath } from '../core/aftermath';
@@ -103,7 +105,7 @@ export const ENDINGS = (endingsJson as { endings: { id: string; title: string; l
 
 /** 画面側（ui/）が実装する機能。循環参照を避けるため起動時に登録する */
 export interface Screens {
-  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; onSkip?: () => void }): Promise<void>;
+  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; noBust?: boolean; onSkip?: () => void }): Promise<void>;
   /** 一枚絵を会話の後ろに出す。返す関数で消す（ui/screens.ts の showCg） */
   showCg(url: string): () => void;
   hudShow(v: boolean): void;
@@ -164,6 +166,10 @@ export interface RankingView {
 interface FieldLike {
   buildRoom(): void;
   target: Target;
+  /** 夜の抜け出しで見つかった瞬間の画面の縁の赤いにじみ */
+  sneakCaught?(): void;
+  /** 映している部屋の背景が読み込み済みか（館内の案内で部屋を切り替えた時に待つ） */
+  viewReady(): boolean;
 }
 
 let freeEnd: (() => void) | null = null;
@@ -245,6 +251,8 @@ export const G = {
   gather: null as GatherCtx | null,
   /** カメラを向ける位置（マス単位）。null なら主人公を追う */
   camFocus: null as { x: number; y: number } | null,
+  /** 主人公のいない部屋を映す（初めて棟に入った時の館内の案内。app/wingTour.ts）。null なら主人公のいる部屋 */
+  viewRoom: null as string | null,
 
   /** 自由行動中のシミュレーションを進める（フィールドシーンから毎フレーム呼ばれる） */
   tick(dt: number): void {
@@ -274,7 +282,8 @@ export const G = {
     }
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
-    if (!anyModal()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); }
+    // 初めて自分の棟に入った時の館内の案内（app/wingTour.ts）が始まったコマは、ほかの出来事を始めない（配給の場面などは案内の後）
+    if (!anyModal() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); arrowTick(); }
     sneakTick(dt);
     const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s));
     tickToilets(s, dt);
@@ -307,8 +316,11 @@ export const G = {
       if (target.kind !== 'door') { if (!quiet) gatherNote(); return; }
       if (!gatherDoor(target.door)) return;
     }
-    // 夜の抜け出しの途中（リビング）：物には触れない・座れない。扉だけ（core/sneak.ts）
-    if (sneakOf(s) && s.actors.hero.pos.room === SNEAK.room && target.kind !== 'door') return;
+    // 夜の抜け出しの途中：物には触れない・座れない。扉と、その夜に起きている人だけ（core/sneak.ts・core/nightOut.ts）
+    if (sneakOf(s) && target.kind !== 'door') {
+      if (target.kind === 'npc') void nightMeetScene(target.id as NpcId);
+      return;
+    }
     if (target.kind === 'sit') {
       // 椅子に座る（立つ位置へ寄せてから座る。歩き出すと立つ）
       const hero = s.actors.hero;
@@ -1513,6 +1525,8 @@ async function step(s: GameState): Promise<boolean> {
         Sound.se(isCell(homeOf(s, 'hero')) ? 'locked' : 'doorClose');
         // 2 日目から：生活棟の個室で寝起きしていれば、廊下の先から抜け出せることも知らせる（前は自分で扉に触れた人しか気づかなかった）
         await alertDialog(t('curfew.title'), sneakAllowed(s) && nightOutAllowed() ? `${t('curfew.text')}\n${t('curfew.sneakHint', { n: LATE.sneakFine })}` : t('curfew.text'), t('common.next'));
+        // 仲のいい人が、こっそり抜け出しに誘いに来る夜もある（app/lifeLate.ts）
+        if (nightOutAllowed()) await sneakCallScene();
       }
       if (await freeOrEnd()) return false;
       await fade(true);

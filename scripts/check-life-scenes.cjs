@@ -24,7 +24,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await W(300); } }
   await page.evaluate(({ DA, MI, FE }) => {
     const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 1e9;
-    s.day = 2; s.phase = 'house';
+    s.day = 2; s.phase = 'house'; s.flags['tour:living'] = s.flags['tour:prison'] = true;
     for (const a of Object.values(s.actors)) { a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.busyUntil = 1e15; a.nextThink = 1e15; a.talkCd = { hero: 1e15 }; if (a.id !== 'hero') { a.alive = true; a.house = 'living'; } }
     sim.standAll(s);
     for (const id of Object.keys(s.actors)) if (id !== 'hero') sim.placeIn(s, id, 'living_lounge');

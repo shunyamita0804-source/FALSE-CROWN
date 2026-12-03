@@ -116,3 +116,15 @@ export function playExprVoice(charId: string, expr: string | undefined, now = pe
   Sound.voice(clip.url, clip.gain, { duck: true });
   return true;
 }
+
+/** 台詞ごとの声を、その文で鳴らす（会話のあいさつなど）。鳴らしたら true。同じ文は続けない */
+export function playLineVoice(charId: string, src: string | undefined, now = performance.now()): boolean {
+  const clip = lineClip(charId, src);
+  if (!clip) return false;
+  const k = `${charId}:line:${src}`;
+  if (now - (last.get(k) ?? -1e9) < REPEAT_GAP || now - lastAny < MIN_GAP) return false;
+  last.set(k, now);
+  lastAny = now;
+  Sound.voice(clip.url, clip.gain);
+  return true;
+}

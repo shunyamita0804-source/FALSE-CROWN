@@ -1,0 +1,71 @@
+/**
+ * アロー・ナイト（仮）の起き方（core/arrowNight.ts の条件がそろい、主人公がリビング／共同牢にいる夜）と、誘い → 専用画面 → 結果。
+ */
+import { G } from './game';
+import { fillLine, toStory } from './life';
+import { Sound } from '../audio/audio';
+import { choose, toast } from '../ui/dom';
+import { arrowScreen } from '../ui/arrownight';
+import { ARROW_DATA, EMILY, arrowRoom, arrowSetup, arrowTime, declineArrow, resolveArrow, styleLine, type ArrowSetup } from '../core/arrowNight';
+import type { NpcId } from '../data/characters';
+
+/** 部屋に入ってから誘われるまで（ms、ゲーム内の時間） */
+const DELAY = 2500;
+let busy = false;
+let armed: { key: string; at: number } | null = null;
+
+export function arrowTick(): void {
+  const s = G.state;
+  if (!s || busy || G.heroBusy) return;
+  if (!arrowTime(s) && !s.flags.devArrow) { armed = null; return; }
+  const st = arrowSetup(s);
+  if (!st || s.actors.hero.pos.room !== arrowRoom(st.wing)) { armed = null; return; }
+  if (!armed || armed.key !== st.key) { armed = { key: st.key, at: s.simTime }; return; }
+  if (s.simTime - armed.at < DELAY) return;
+  armed = null;
+  void play(st);
+}
+
+type L = { s: string; t: string; e?: string };
+
+async function play(st: ArrowSetup): Promise<void> {
+  const s = G.state!;
+  busy = true;
+  G.heroBusy = true;
+  try {
+    delete s.flags.devArrow;
+    Sound.se('notice', { volume: 0.5 });
+    const leader = st.leader;
+    const lines: L[] = st.mode === 'board'
+      ? [{ s: leader, t: ARROW_DATA.host.invite.t, e: 'smile' }, { s: 'narrator', t: '（{short:npc_09_asahina}が、平たいケースを食卓に置いた。中には小さなボタンの箱がずらりと並んでいる）' }, { s: leader, t: ARROW_DATA.host.explain.t }]
+      : [{ s: 'narrator', t: '（夕食のあと、共同牢の卓に紙きれが何枚か並べられた）' }, { s: leader, t: ARROW_DATA.hand[leader]?.t ?? '番組ごっこ、やろうよ！' }, { s: leader, t: 'お題が出たら、向かいの誰か一人を、せーので指さすだけ。' }];
+    await G.ui.playStory(toStory(lines));
+    const join = await choose(st.mode === 'board' ? 'アロー・ナイト' : 'アロー・ナイト（手作り版）', fillLine('みんなが席に着こうとしている。'), [
+      { label: '参加する', value: true, kind: 'primary' },
+      { label: '今日はやめておく', value: false, kind: 'secondary', hint: '別の夜に、また誘われることがある' },
+    ], {});
+    if (!join) {
+      declineArrow(s);
+      await G.ui.playStory(toStory([{ s: leader, t: st.mode === 'board' ? 'そっかー……じゃあ、また今度ね！' : 'ちぇー。じゃ、また今度ね。' }]));
+      G.save();
+      return;
+    }
+    // 席に着く：端に立つ人と、ひとことずつ（2 人まで）
+    const pre: L[] = [];
+    if (st.standing) {
+      const sl = st.standing === EMILY && st.mode === 'board' ? ARROW_DATA.host.hostSelf : ARROW_DATA.standby[st.standing as NpcId];
+      pre.push({ s: st.standing, t: sl?.t ?? '私は端で見ているよ。' });
+    }
+    const joiners = [...st.top, ...st.bottom].filter((id): id is NpcId => id !== 'hero' && id !== leader && !!styleLine(id, 'join'));
+    for (const id of joiners.slice(0, 2)) pre.push({ s: id, t: styleLine(id, 'join')!.t });
+    if (pre.length) await G.ui.playStory(toStory(pre));
+    const rounds = await arrowScreen(s, st);
+    resolveArrow(s, st, rounds);
+    const heroMutual = rounds.some((rd) => rd.mutual.some(([a, b]) => a === 'hero' || b === 'hero'));
+    toast(heroMutual ? '両思いがあった。手帳に記録した。' : '誰が誰を選んだかを、手帳に記録した。', 'info', 3200);
+    G.save();
+  } finally {
+    busy = false;
+    G.heroBusy = false;
+  }
+}

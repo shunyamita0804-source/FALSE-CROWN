@@ -1,12 +1,15 @@
 /**
  * 夜の抜け出し（歩く版。本人の決定 2026-12-02：「見回りに見つからないように行く遊びに作り直す。
- * 生活棟はルンバのようなカメラのロボットが見回っている」）。
+ * 生活棟はルンバのようなカメラのロボットが見回っている」。2026-12-03 に館内を回る形へ広げた：core/nightOut.ts）。
  *
  * - 消灯後、廊下からリビングへ出て、暗いリビングを自分で歩く。床を走る見回りロボット（丸い掃除ロボットにカメラが付いた物）の
- *   カメラの扇形に映り続けると見つかる。家具の陰に入れば映らない（当たり判定のあるマスが視線をさえぎる）。
- * - 行き先は 3 つ：冷蔵庫（夜食）、書斎の入口（中の話し声）、玄関側の階段の上（誰かのひとりごと）。着くとその場で手に入る。
- *   1 つ取るたびにロボットが速くなる。欲張るほど危ない。いつ廊下へ引き返してもよい。
- * - 見つかるとピース LATE.sneakFine 枚の罰で、部屋へ戻される。廊下へ戻れば終わり（その夜はもう出られない）。
+ *   カメラの扇形に映り続けると見つかる。家具の陰に入れば映らない（当たり判定のあるマスが視線をさえぎる）。すぐそばは向きに関係なく気づかれる。
+ * - 映りかけると、ロボットはピッと鳴って止まり、こちらへカメラを向ける（SNEAK.alert）。その間に陰へ入れば助かる。
+ * - リビングの中のゴール：冷蔵庫（夜食。毎晩）と、書斎の入口（同盟の 2 人が話している夜だけ。立ち止まって聞き取る）。
+ *   リビングの下の 3 部屋（談話室・遊戯室・玄関ホール）にはロボットは入らない。その夜に起きている人に会うのがゴール（core/nightOut.ts）。
+ *   1 つ済ませるたびにロボットが速くなる。欲張るほど危ない。いつ廊下へ引き返してもよい。
+ * - 見つかるとピース LATE.sneakFine 枚の罰で、部屋へ戻される（その夜は夜の訪問もできない）。廊下へ戻れば終わり（その夜はもう抜け出せないが、
+ *   夜の訪問はできる。一緒に来た人とは、そのまま相手の部屋で話せる）。
  * - 一緒に来る人：ロザリーは 1 回だけカメラの前でポーズを取ってロボットを足止めする。クロエは巡回の道筋を読む（床に道筋が出る）。
  *   ヘレナは巡回の周期を計って、ロボットの遅い時間を選ぶ（ロボットが遅くなる）。
  * - 主人公への補正は無い。道筋と向きは日で決まる。ここは決まりと計算だけ（画面は scenes/FieldScene.ts、流れは app/lifeLate.ts）。
@@ -16,7 +19,12 @@ import { Rng } from './rng';
 import type { GameState } from './types';
 import { findPath, type P } from '../world/path';
 import { lifeOf } from './life';
-import { SNEAK_PLACES, sneakBuddyLines, type SneakPlace } from './lifeLate';
+import { sneakBuddyLines } from './lifeLate';
+import { NIGHT, nightPlan, type NightPlan } from './nightOut';
+
+/** リビングの中のゴール */
+export const SNEAK_PLACES = ['fridge', 'study'] as const;
+export type SneakPlace = (typeof SNEAK_PLACES)[number];
 
 export const SNEAK = {
   /** 抜け出して歩く部屋 */
@@ -38,8 +46,12 @@ export const SNEAK = {
   turn: 260,
   /** ロザリーのポーズで止まる時間（ミリ秒） */
   stun: 7000,
-  /** 入ってすぐは見つからない時間（ミリ秒。入口で鉢合わせて何もできない、を防ぐ） */
+  /** 入ってすぐは見つからない時間（ミリ秒。入口で鉢合わせて何もできない、を防ぐ。部屋から戻った時も同じ） */
   grace: 1500,
+  /** 映りかけ（見つかりかけの度合いがこれを超えた）で、止まってこちらを向く時間と、次に止まれるまで（ミリ秒） */
+  alertAt: 0.15,
+  alert: 1800,
+  alertCd: 4000,
 } as const;
 
 /** 巡回の道筋（角のマス。日で 2 通りを入れ替える）。食卓の周りと、ソファの間を回る */
@@ -48,11 +60,11 @@ const LOOPS: P[][] = [
   [{ x: 6, y: 6 }, { x: 26, y: 6 }, { x: 26, y: 10 }, { x: 36, y: 10 }, { x: 36, y: 13 }, { x: 6, y: 13 }],
 ];
 
-/** 行き先のマス（そこに立つと手に入る） */
+/** 行き先のマス（冷蔵庫はそこに立ち止まると手に入る。書斎の入口は立ち止まって聞き取る） */
 export const SNEAK_GOALS: Record<SneakPlace, { tiles: [number, number, number, number]; mark: P }> = {
-  living: { tiles: [19, 6, 22, 6], mark: { x: 20.5, y: 6 } },
+  // 冷蔵庫（奥の壁のくぼみ、横 26〜29）の扉の前。右端（横 28）は先客が立つ所（core/nightOut.ts の NIGHT_SPOT）
+  fridge: { tiles: [26, 6, 27, 6], mark: { x: 26.5, y: 6 } },
   study: { tiles: [19, 14, 20, 15], mark: { x: 19.5, y: 14.6 } },
-  stairs: { tiles: [27, 14, 29, 15], mark: { x: 28, y: 14.6 } },
 };
 
 export interface SneakState {
@@ -65,7 +77,15 @@ export interface SneakState {
   dir: 1 | -1;
   loop: number;
   buddy: NpcId | null;
-  found: SneakPlace[];
+  /** 済ませたゴール（冷蔵庫・書斎・会った人のいる部屋） */
+  found: string[];
+  /** その夜に起きている人（core/nightOut.ts） */
+  plan?: NightPlan;
+  /** ロボットが止まってこちらを向いている残りと、次に止まれるまで（ミリ秒） */
+  alert?: number;
+  alertCd?: number;
+  /** リビングに入ってからの時間（ミリ秒。部屋から戻るたびに 0 から） */
+  inRoom?: number;
   /** 見つかりかけの度合い（0〜1） */
   meter: number;
   /** ロボットが止まっている残り（ミリ秒） */
@@ -104,15 +124,18 @@ export function startSneak(s: GameState, buddy: NpcId | null): SneakState {
   const rng = Rng.derive(s.seed, `sneakRobot:${s.day}`);
   const loop = s.day % LOOPS.length;
   const dir = rng.pick([1, -1] as const);
-  const st: SneakState = { day: s.day, u: -1, a: 0, dir, loop, buddy, found: [], meter: 0, stun: 0, saved: false, t: 0 };
+  const st: SneakState = { day: s.day, u: -1, a: 0, dir, loop, buddy, found: [], plan: nightPlan(s, buddy), meter: 0, stun: 0, saved: false, t: 0, alert: 0, alertCd: 0, inRoom: 0 };
   s.sneak = st;
   return st;
 }
 
-/** 抜け出しを終える（その夜はもう出られない。夜の訪問もできない） */
-export function endSneak(s: GameState): void {
+/**
+ * 抜け出しを終える（その夜はもう抜け出せない）。見つかった時は部屋へ戻されて、その夜は夜の訪問もできない。
+ * 無事に廊下へ戻った時は、夜の訪問（個室での話）はまだできる（2026-12-03 本人：脱落があって機会が少ないので、抜け出しで個室の回数を使わない）
+ */
+export function endSneak(s: GameState, caught = false): void {
   delete s.sneak;
-  lifeOf(s).nightDay = s.day;
+  if (caught) lifeOf(s).nightDay = s.day;
   s.flags[`sneak:${s.day}`] = true;
 }
 
@@ -148,16 +171,50 @@ export function seenBy(st: SneakState, route: P[], grid: boolean[][], hero: P): 
   return true;
 }
 
-export type SneakEvent = { kind: 'caught' } | { kind: 'saved' } | { kind: 'found'; place: SneakPlace };
+export type SneakEvent = { kind: 'caught' } | { kind: 'saved' } | { kind: 'alert' } | { kind: 'found'; place: SneakPlace };
 
-/** 行き先のマスの上にいるか（まだ取っていない行き先） */
+/** その夜のリビングの中のゴール（冷蔵庫は毎晩。書斎は密談の夜だけ） */
+export const goalsOf = (st: SneakState): SneakPlace[] => SNEAK_PLACES.filter((p) => p === 'fridge' || !!st.plan?.study);
+
+/** 行き先のマスの上にいるか（まだ済ませていない行き先） */
 export function goalAt(st: SneakState, hero: P): SneakPlace | null {
   const x = Math.round(hero.x), y = Math.round(hero.y);
-  for (const p of SNEAK_PLACES) {
+  for (const p of goalsOf(st)) {
     const [x0, y0, x1, y1] = SNEAK_GOALS[p].tiles;
     if (!st.found.includes(p) && x >= x0 && x <= x1 && y >= y0 && y <= y1) return p;
   }
   return null;
+}
+
+/** ロボットを道筋に沿って進める（止まっている間・こちらを向いている間は進まない） */
+function advance(st: SneakState, route: P[], dt: number, look?: P): void {
+  if (st.stun > 0) { st.stun = Math.max(0, st.stun - dt); return; }
+  st.alertCd = Math.max(0, (st.alertCd ?? 0) - dt);
+  let want: number;
+  if ((st.alert ?? 0) > 0) {
+    st.alert = Math.max(0, st.alert! - dt);
+    const r = robotAt(st, route);
+    want = look ? (Math.atan2(look.y - r.y, look.x - r.x) * 180) / Math.PI : st.a;
+  } else {
+    st.u += (dt / 1000) * robotSpeed(st) * st.dir;
+    want = robotAt(st, route).heading;
+  }
+  const diff = angDiff(want, st.a);
+  const max = (SNEAK.turn * dt) / 1000;
+  st.a += Math.abs(diff) <= max ? diff : Math.sign(diff) * max;
+}
+
+/** 主人公がリビングの外（明かりの部屋）にいる間も、ロボットは回り続ける。戻ってきた時は入ってすぐと同じく少しの間は見つからない */
+export function sneakAway(s: GameState, dt: number, grid: boolean[][]): void {
+  const st = sneakOf(s);
+  if (!st || st.u < 0) return;
+  const route = sneakRoute(grid, st.loop);
+  if (!route.length) return;
+  st.alert = 0;
+  st.meter = 0;
+  st.inRoom = 0;
+  st.plan && (st.plan.listen = 0);
+  advance(st, route, dt);
 }
 
 /**
@@ -177,15 +234,10 @@ export function sneakStep(s: GameState, dt: number, grid: boolean[][], hero: P, 
     st.a = robotAt(st, route).heading;
   }
   st.t += dt;
-  if (st.stun > 0) st.stun = Math.max(0, st.stun - dt);
-  else {
-    st.u += (dt / 1000) * robotSpeed(st) * st.dir;
-    const want = robotAt(st, route).heading;
-    const diff = angDiff(want, st.a);
-    const max = (SNEAK.turn * dt) / 1000;
-    st.a += Math.abs(diff) <= max ? diff : Math.sign(diff) * max;
-  }
-  const seen = st.stun <= 0 && st.t > SNEAK.grace && seenBy(st, route, grid, hero);
+  st.inRoom = (st.inRoom ?? 0) + dt;
+  const was = st.stun <= 0 && st.inRoom > SNEAK.grace && seenBy(st, route, grid, hero);
+  advance(st, route, dt, was ? hero : undefined);
+  const seen = st.stun <= 0 && st.inRoom > SNEAK.grace && seenBy(st, route, grid, hero);
   if (seen) {
     const r = robotAt(st, route);
     const k = Math.min(1, Math.max(0, (Math.hypot(hero.x - r.x, hero.y - r.y) - SNEAK.near) / (SNEAK.range - SNEAK.near)));
@@ -193,13 +245,22 @@ export function sneakStep(s: GameState, dt: number, grid: boolean[][], hero: P, 
   } else st.meter = Math.max(0, st.meter - dt / SNEAK.drain);
   if (st.meter >= 1) {
     // ロザリーは 1 回だけ、カメラの前に出て足止めする
-    if (st.buddy && sneakBuddyLines(st.buddy)?.act && !st.saved) { st.saved = true; st.stun = SNEAK.stun; st.meter = 0; return { kind: 'saved' }; }
+    if (st.buddy && sneakBuddyLines(st.buddy)?.act && !st.saved) { st.saved = true; st.stun = SNEAK.stun; st.meter = 0; st.alert = 0; return { kind: 'saved' }; }
     st.meter = 1;
     return { kind: 'caught' };
   }
-  if (still) {
-    const place = goalAt(st, hero);
-    if (place) { st.found.push(place); return { kind: 'found', place }; }
+  // 映りかけ：ピッと鳴って止まり、こちらを向く（その間に陰へ入れば助かる）
+  if (seen && st.meter >= SNEAK.alertAt && !(st.alert ?? 0) && !(st.alertCd ?? 0)) {
+    st.alert = SNEAK.alert;
+    st.alertCd = SNEAK.alert + SNEAK.alertCd;
+    return { kind: 'alert' };
   }
+  const place = goalAt(st, hero);
+  if (place === 'fridge' && still) { st.found.push(place); return { kind: 'found', place }; }
+  if (place === 'study' && st.plan) {
+    // 書斎の入口：立ち止まっている間だけ聞き取れる。動くと最初から
+    st.plan.listen = still ? st.plan.listen + dt : 0;
+    if (st.plan.listen >= NIGHT.listenMs) { st.found.push(place); st.plan.listen = 0; return { kind: 'found', place }; }
+  } else if (st.plan) st.plan.listen = 0;
   return null;
 }

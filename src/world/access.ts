@@ -21,6 +21,9 @@ export function genderOf(state: GameState, who: CharId): 'm' | 'f' {
 /** 夜の抜け出しで歩く部屋（core/sneak.ts の SNEAK.room と同じ） */
 export const SNEAK_ROOM = 'dining';
 
+/** 夜の抜け出しの途中に入れる、リビングの下の部屋（core/nightOut.ts。書斎は密談を聞く夜の入口） */
+export const SNEAK_SIDE = ['talk_room', 'study', 'game_room', 'entrance_side'];
+
 /** 消灯後に出られる廊下 */
 export const NIGHT_HALL = 'living_hallway';
 
@@ -41,8 +44,8 @@ export function canEnter(state: GameState, who: CharId, roomId: string, lock?: s
   if (room.gender && genderOf(state, who) !== room.gender) return who === 'hero' && state.flags.trespass === roomId;
   // 消灯（22:00）後は、自分の個室から出られない。生活棟の個室で寝起きする主人公だけは、その夜まだ誰も訪ねていなければ
   // 生活棟の廊下まで出られる（夜の訪問。扉をノックすると、仲のいい人なら入れてくれる。2026-11-30 本人の依頼）
-  // 夜の抜け出しの途中（core/sneak.ts）は、廊下とリビングの間だけ行き来できる
-  if (state.phase === 'curfew') return roomId === homeOf(state, who) || (who === 'hero' && roomId === NIGHT_HALL && nightOut(state)) || (who === 'hero' && state.sneak?.day === state.day && (roomId === NIGHT_HALL || roomId === SNEAK_ROOM));
+  // 夜の抜け出しの途中（core/sneak.ts）は、廊下・リビングと、リビングの下の部屋（談話室・書斎・遊戯室・玄関ホール）を行き来できる
+  if (state.phase === 'curfew') return roomId === homeOf(state, who) || (who === 'hero' && roomId === NIGHT_HALL && nightOut(state)) || (who === 'hero' && state.sneak?.day === state.day && (roomId === NIGHT_HALL || roomId === SNEAK_ROOM || SNEAK_SIDE.includes(roomId)));
   // 個室は本人と、本人が招いた相手だけ（v10）
   if (isPrivateRoom(roomId)) {
     const owner = ownerOfRoom(state, roomId);
@@ -88,7 +91,7 @@ export function denyReason(state: GameState, roomId: string, lock?: string): str
 function denyReasonJa(state: GameState, roomId: string, lock?: string): string {
   const room = ROOMS[roomId];
   if (hallWaiting(state) && roomId !== WAIT_ROOM) return 'メインマッチが始まるまでは、ゲームホールで待機する決まりだ。';
-  if (state.phase === 'curfew' && state.sneak?.day === state.day) return '抜け出しの途中だ。リビングより先へは行けない。';
+  if (state.phase === 'curfew' && state.sneak?.day === state.day) return '抜け出しの途中だ。リビングとその下の部屋より先へは行けない。';
   if (state.phase === 'curfew') return nightOut(state) ? '消灯後は、生活棟の廊下までしか出られない。' : '消灯時間を過ぎている。朝まで個室から出られない。';
   if (isPrivateRoom(roomId)) {
     // 以前の房の部屋（いまは使わない扉）

@@ -387,6 +387,27 @@ class AudioManager {
     }
   }
 
+  /** 短い電子音（アロー・ナイトの「ピ」など。正式の効果音が届くまでの仮） */
+  beep(freq: number, opts: { dur?: number; volume?: number; type?: OscillatorType; at?: number; slideTo?: number } = {}): void {
+    if (!this.unlocked || !this.ctx || this.suspended || this.seVol <= 0) return;
+    const ctx = this.ctx;
+    const t0 = ctx.currentTime + 0.01 + (opts.at ?? 0);
+    const dur = opts.dur ?? 0.12;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = opts.type ?? 'square';
+    o.frequency.setValueAtTime(freq, t0);
+    if (opts.slideTo) o.frequency.exponentialRampToValueAtTime(opts.slideTo, t0 + dur);
+    const v = 0.16 * (opts.volume ?? 1);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(v, t0 + 0.006);
+    g.gain.setValueAtTime(v, t0 + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(this.seGain!);
+    o.start(t0);
+    o.stop(t0 + dur + 0.02);
+  }
+
   /** 効果音。同じ音の連打は間引く（重複再生防止） */
   se(name: SeName, opts: { volume?: number; gap?: number } = {}): void {
     if (!this.unlocked || !this.ctx || this.suspended || this.seVol <= 0) return;
