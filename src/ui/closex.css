@@ -1,7 +1,6 @@
 /*
  * 右上の丸い × ボタン（2026-12-03 本人の指示：コマンドの「閉じる」「やめる」を並びから外し、右上の丸い × にする）。
- * 正式素材（UI 担当へ依頼中：close_round_normal / pressed）が届くまでは CSS で描く。手帳の「？」（help_button）と同じ作り：
- * 金の輪・紺の地・象牙色の印。寸法は設計の大きさ（表示では約 0.55〜0.6 倍）：見た目の丸は 56px（表示で約 32pt）、
+ * 絵は UI order17（2026-12-03 受領、ui/v11/common/close_round_normal・pressed）。絵が無い時は CSS の同じ作り（金の輪・紺の地・象牙色の印）で描く。寸法は設計の大きさ（表示では約 0.55〜0.6 倍）：見た目の丸は 56px（表示で約 32pt）、
  * 押せる範囲は 80px（表示で 44pt 以上）。
  */
 .btn-x { position: relative; width: 80px; height: 80px; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; flex: none;
@@ -21,6 +20,14 @@
 .btn-x:focus-visible .btn-x-ring { border-color: var(--gold2, #f0d890); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 0 6px rgba(240, 216, 144, 0.45), 0 4px 14px rgba(0, 0, 0, 0.5); }
 .layer-covered .btn-x { visibility: hidden; }
 
+/* 正式の絵（160×160 の中に影を含む丸が約 140px）。64px で置くと丸は約 56px で CSS 版と同じ大きさ。押すと pressed の絵に替える */
+html[data-ui-assets~="v11/common/close_round_normal"] .btn-x-ring { width: 64px; height: 64px; border: 0; border-radius: 0; box-shadow: none; filter: none;
+  background: var(--asset-v11-common-close-round-normal) center / contain no-repeat; }
+html[data-ui-assets~="v11/common/close_round_normal"] .btn-x-ring::before, html[data-ui-assets~="v11/common/close_round_normal"] .btn-x-ring::after { display: none; }
+html[data-ui-assets~="v11/common/close_round_normal"] .btn-x:hover .btn-x-ring { filter: brightness(1.12); }
+html[data-ui-assets~="v11/common/close_round_pressed"] .btn-x:active .btn-x-ring { transform: none; filter: none; background-image: var(--asset-v11-common-close-round-pressed); }
+html[data-ui-assets~="v11/common/close_round_normal"] .btn-x:focus-visible .btn-x-ring { border-radius: 50%; box-shadow: 0 0 0 5px rgba(240, 216, 144, 0.45); }
+
 /* パネル（選択肢・お知らせ・関係の詳しい所など）：右上の角に重ねる。題名と重ならないよう、題名の右に余白 */
 .panel.has-x > .btn-x.panel-x { position: absolute; top: -34px; right: -34px; z-index: 6; }
 html[data-ui-assets~="panel/window"] .panel.has-x > .btn-x.panel-x { top: -52px; right: -52px; }
@@ -33,3 +40,5 @@ html[data-ui-assets~="panel/window"] .panel.has-x > .btn-x.panel-x { top: -52px;
 .ci-panel.has-x > .ci-head { padding-right: 40px; }
 /* 手帳：上の段の右端（段の中に並べる） */
 .nb-top > .btn-x.nb-close { margin: -14px -14px -14px 0; }
+/* 押した時の絵を先に読み込んでおく（初めて押した瞬間に絵が消えないように） */
+html[data-ui-assets~="v11/common/close_round_pressed"] .btn-x::before { content: ""; position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; background: var(--asset-v11-common-close-round-pressed) no-repeat; }
