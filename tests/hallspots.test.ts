@@ -1,0 +1,184 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { aliveIds } from '../src/core/state';
+import { NPC_BY_ID, type NpcId } from '../src/data/characters';
+import { chatLines, fakeWhisper, sayLines, whisper } from '../src/npc/chatter';
+import { hallMingle } from '../src/npc/hallmingle';
+import { Rng } from '../src/core/rng';
+import { furnitureOf, hallLoungeOn, seatsOf, setMatchFurniture } from '../src/world/furniture';
+import { goHallSpot, HALL_ROOM, hallKind, hallSpots, hallWanderSpots, LONE_SPOTS, LOUNGE_NOOKS, SCREEN_SPOTS } from '../src/world/hallspots';
+import { ROOMS } from '../src/world/maps';
+import { collisionOf, placeIn, speedOf } from '../src/world/sim';
+import { freshState } from './helpers';
+
+/** ゲームホールの立ち位置と立ち話（本人の試遊の指摘 2026-12-03。world/hallspots.ts・npc/hallmingle.ts・npc/chatter.ts） */
+const T = 64;
+const inPoly = (poly: number[][], x: number, y: number) => {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+};
+const footIn = (poly: number[][], t: { x: number; y: number }) => inPoly(poly, t.x * T + T / 2, t.y * T + T - 10);
+/** 会議室 A の新しい入口（上の壁の右。建物担当へ依頼中）の前も空けておく */
+const NEW_A_APRON = [[2750, 385], [3160, 385], [3160, 535], [2750, 535]];
+
+afterEach(() => setMatchFurniture(null));
+
+describe('ゲームホールの立ち位置', () => {
+  const f = furnitureOf(HALL_ROOM)!;
+  const aprons = [...(f.exits as unknown as { apron: number[][] }[]).map((e) => e.apron), NEW_A_APRON];
+
+  it('決めた立ち位置は歩ける床で、出入口の前・集合の迂回路・スクリーンを調べる所に掛からない', () => {
+    const s = freshState(1);
+    const g = collisionOf(s, HALL_ROOM);
+    const all = [...LONE_SPOTS, ...SCREEN_SPOTS, ...LOUNGE_NOOKS.flatMap((n) => n.stand)].map(([x, y]) => ({ x, y }));
+    for (const q of seatsOf(HALL_ROOM)) all.push({ x: Math.floor(q.a[0] / T), y: Math.floor(q.a[1] / T) });
+    const bad: string[] = [];
+    for (const p of all) {
+      if (g[p.y]?.[p.x] !== false) bad.push(`${p.x},${p.y} 歩けない`);
+      for (const a of aprons) if (footIn(a, p)) bad.push(`${p.x},${p.y} 扉の前`);
+      for (const c of f.noWait ?? []) if (footIn(c.poly, p)) bad.push(`${p.x},${p.y} ${c.id}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('ラウンジの組の席は家具の表にある（組ごとに 2 脚）', () => {
+    const ids = seatsOf(HALL_ROOM).map((q) => q.id);
+    for (const n of LOUNGE_NOOKS) for (const id of n.seats) expect(ids).toContain(id);
+  });
+
+  it('全員が別々のマスに決まる。一匹狼は壁際、2 人はスクリーンの前、ほかはラウンジ（座る人もいる）', () => {
+    for (const seed of [1, 2, 3, 9]) {
+      const s = freshState(seed);
+      const ids = aliveIds(s).filter((x) => x !== 'hero');
+      const m = hallSpots(s, ids, 'test');
+      expect(m.size).toBe(ids.length);
+      const tiles = [...m.values()].map((p) => `${p.x},${p.y}`);
+      expect(new Set(tiles).size).toBe(tiles.length);
+      const g = collisionOf(s, HALL_ROOM);
+      for (const p of m.values()) expect(g[p.y][p.x]).toBe(false);
+      for (const id of ids) {
+        const p = m.get(id)!;
+        if (hallKind(id) === 'lone') expect(LONE_SPOTS.some(([x, y]) => x === p.x && y === p.y), id).toBe(true);
+      }
+      expect([...m.values()].filter((p) => p.kind === 'screen').length).toBe(2);
+      expect([...m.values()].filter((p) => p.seat).length).toBe(Math.min(4, [...m.values()].filter((p) => p.kind === 'lounge').length));
+      // 同じ key なら同じ割り当て
+      expect(hallSpots(s, ids, 'test')).toEqual(m);
+    }
+  });
+
+  it('一匹狼は、自立志向が高く人に付いて行かない人（神崎・堂島・九条など）', () => {
+    expect(hallKind('npc_02_kanzaki')).toBe('lone');
+    expect(hallKind('npc_09_asahina')).toBe('lounge');
+    for (const id of Object.keys(NPC_BY_ID) as NpcId[]) {
+      const p = NPC_BY_ID[id].personality;
+      expect(hallKind(id) === 'lone').toBe(p.independence >= 80 && p.followership <= 50);
+    }
+    expect(hallWanderSpots('npc_02_kanzaki').length).toBe(LONE_SPOTS.length);
+  });
+
+  it('チームのある競技では、同じチームの人は同じ組のそばに集まる', () => {
+    const s = freshState(4);
+    const ids = aliveIds(s).filter((x) => x !== 'hero');
+    const teamOf = (id: string) => (['A', 'B', 'C'] as const)[ids.indexOf(id as NpcId) % 3];
+    const m = hallSpots(s, ids, 'team', { teamOf });
+    const nookOf = (p: { x: number; y: number; seat?: string }) => LOUNGE_NOOKS.findIndex((n) => (p.seat ? n.seats.includes(p.seat) : n.stand.some(([x, y]) => x === p.x && y === p.y)));
+    for (const tm of ['A', 'B', 'C']) {
+      const nooks = ids.filter((id) => teamOf(id) === tm && m.get(id)!.kind === 'lounge').map((id) => nookOf(m.get(id)!)).filter((k) => k >= 0);
+      // あふれた人を除けば、チームの大半が 1 つの組
+      const most = Math.max(...[0, 1].map((k) => nooks.filter((x) => x === k).length));
+      expect(most).toBeGreaterThanOrEqual(Math.min(2, nooks.length));
+    }
+  });
+
+  it('競技の卓（テリトリー）を置く日は、ラウンジを片付ける（席も当たり判定も無い）。立ち位置は卓を避ける', () => {
+    setMatchFurniture('ct');
+    expect(hallLoungeOn()).toBe(false);
+    expect(seatsOf(HALL_ROOM)).toEqual([]);
+    expect(furnitureOf(HALL_ROOM)!.props.some((p) => p.id.startsWith('hall_lounge_'))).toBe(false);
+    const s = freshState(1);
+    const g = collisionOf(s, HALL_ROOM);
+    const m = hallSpots(s, aliveIds(s), 'ct');
+    for (const p of m.values()) { expect(g[p.y][p.x]).toBe(false); expect(p.seat).toBeUndefined(); }
+    setMatchFurniture(null);
+    expect(seatsOf(HALL_ROOM).length).toBe(4);
+  });
+
+  it('立ち位置へ歩き、席の人は座る', () => {
+    const s = freshState(1);
+    const ids = aliveIds(s).filter((x) => x !== 'hero') as NpcId[];
+    for (const id of ids) placeIn(s, id, HALL_ROOM, { x: 20, y: 12 });
+    const m = hallSpots(s, ids, 'walk');
+    let done = 0;
+    for (let k = 0; k < 600 && done < ids.length; k++) {
+      s.simTime += 100;
+      done = ids.filter((id) => goHallSpot(s, s.actors[id], m.get(id)!, 100, speedOf(id))).length;
+    }
+    expect(done).toBe(ids.length);
+    for (const id of ids) if (m.get(id)!.seat) expect(s.actors[id].seat?.id).toBe(m.get(id)!.seat);
+  });
+});
+
+describe('ホールの立ち話', () => {
+  it('一言と返事（返事は少し遅れて出る）。内緒話は 2 人に「…」', () => {
+    const s = freshState(1);
+    const [a, b] = aliveIds(s).filter((x) => x !== 'hero');
+    const l = chatLines(s, a, b, Rng.derive(1, 'x'), { a: 'A', b: 'B' });
+    expect(l.a.length).toBeGreaterThan(0);
+    expect(l.b.length).toBeGreaterThan(0);
+    sayLines(s, a, b, l);
+    expect(s.actors[a].bubble?.text).toBe(l.a);
+    expect(s.actors[b].bubble!.from!).toBeGreaterThan(s.simTime);
+    whisper(s, a, b);
+    expect([s.actors[a].bubble?.text, s.actors[b].bubble?.text]).toEqual(['…', '…']);
+  });
+
+  it('ただの内緒話（密約ではない「…」）も出る。腹黒い人ほど多いが、半分は超えない', () => {
+    const s = freshState(1);
+    for (const id of Object.keys(NPC_BY_ID) as NpcId[]) {
+      const r = Rng.derive(7, id);
+      let n = 0;
+      for (let i = 0; i < 2000; i++) if (fakeWhisper(s, id, r)) n++;
+      expect(n / 2000).toBeGreaterThan(0.05);
+      expect(n / 2000).toBeLessThan(0.5);
+    }
+  });
+
+  it('休憩の 90 秒で、何組かが歩いて話しに行き、密約の 2 人は「…」。終われば自分の立ち位置へ戻る（重ならない）', () => {
+    const s = freshState(2);
+    const ids = aliveIds(s).filter((x) => x !== 'hero') as NpcId[];
+    for (const id of ids) placeIn(s, id, HALL_ROOM, { x: 20, y: 12 });
+    placeIn(s, 'hero', HALL_ROOM, { x: 18, y: 13 });
+    const teamOf = (id: string) => (['A', 'B', 'C'] as const)[ids.indexOf(id as NpcId) % 3];
+    const mg = hallMingle(s, { ids: () => ids, key: () => 'q1', teamOf, speed: (id) => speedOf(id), free: () => true });
+    const said = new Set<string>();
+    let whispers = 0;
+    for (let t = 0; t < 90_000; t += 100) {
+      s.simTime += 100;
+      if (t === 30_000) mg.secret(ids[0], ids[1]);
+      mg.tick(100);
+      for (const id of ids) mg.step(id, 100);
+      for (const id of ids) {
+        const bb = s.actors[id].bubble;
+        if (bb && bb.until > s.simTime && (bb.from ?? 0) <= s.simTime) { if (bb.text === '…') whispers++; else said.add(bb.text); }
+      }
+    }
+    expect(said.size).toBeGreaterThanOrEqual(3);
+    expect(whispers).toBeGreaterThan(0);
+    // 話が終わって 20 秒置けば、全員が自分の位置に戻っている
+    mg.stop();
+    for (let t = 0; t < 20_000; t += 100) { s.simTime += 100; mg.tick(0); for (const id of ids) mg.step(id, 100); }
+    const tiles = ids.map((id) => `${s.actors[id].pos.x},${s.actors[id].pos.y}`);
+    expect(new Set(tiles).size).toBe(tiles.length);
+    for (const id of ids) { const p = mg.spotOf(id)!; expect([s.actors[id].pos.x, s.actors[id].pos.y], id).toEqual([p.x, p.y]); }
+  });
+
+  it('ホールのたまり場（脳が使う地点）は、ラウンジのそば・スクリーンの前・壁際', () => {
+    const spots = ROOMS[HALL_ROOM].spots.map((p) => `${p.x},${p.y}`);
+    for (const n of LOUNGE_NOOKS) for (const [x, y] of n.stand.slice(0, 2)) expect(spots).toContain(`${x},${y}`);
+  });
+});

@@ -2,6 +2,7 @@
  * 画面なしで大会を進める（自動対戦テスト、バランス検証、開発者用の「任意の日程から開始」に使う）。
  * プレイヤーも NPC と同じ AI（平均的な能力値）で動かす。勝敗の補正や結果の固定は行わない。
  */
+import { HALL_WAIT_MIN, WAIT_ROOM, waitPlacement } from './hallwait';
 import { autoRescue } from './rescue';
 import { isImplemented } from '../matches/registry';
 import { fastForward } from '../npc/brain';
@@ -12,7 +13,7 @@ import { engineOf, newSlot, resolveTies, runToEnd } from './runner';
 import { aliveIds } from './state';
 import { applyMainResult, applyPrisonResult, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, startMorning } from './tournament';
 import type { GameState, Phase } from './types';
-import { placeHome } from '../world/sim';
+import { placeHome, placeIn } from '../world/sim';
 import { settleBroadcast } from './broadcast';
 import { recordMainAftermath, recordPrisonAftermath } from './aftermath';
 import { assemblySlot, finishAssembly, isProto, mainOpts, splitByPriority } from './day1proto';
@@ -53,8 +54,16 @@ export async function autoAdvance(s: GameState, untilDay: number, untilPhase: Ph
         if (!isImplemented(mainMatchId(s, s.day))) return false;
         startMorning(s);
         // DAY1 試作：自己紹介の後のアセンブルパズル（CPU だけで進め、最終順位を同点時の優先順位にする）
-        if (s.day === 1 && isProto(s) && !s.assembly?.done) { runToEnd(s, assemblySlot(s)); finishAssembly(s); }
-        free(morningLeft());
+        // パズルの後はゲームホールで 30 分待ってメインマッチ（core/hallwait.ts）。旧セーブは朝の自由時間のまま
+        if (s.day === 1 && isProto(s) && !s.assembly?.done) {
+          runToEnd(s, assemblySlot(s));
+          finishAssembly(s);
+          s.flags.hallWait = s.day;
+          for (const p of waitPlacement(s)) placeIn(s, p.id, WAIT_ROOM, { x: p.x, y: p.y });
+          free(HALL_WAIT_MIN * 1000);
+          delete s.flags.hallWait;
+        }
+        else free(morningLeft());
         s.phase = 'rules';
         break;
       case 'rules':
