@@ -1850,6 +1850,12 @@ html[data-ui-assets~="talk/window"] .intro-next { right: -40px; bottom: -14px; }
 
 /* 会話中の「所持」の札は右上へ（2026-11-28 実機の指摘：左の立ち絵の頭と重なっていた） */
 .dlg-screen .talk-info, html[data-ui-assets~="panel/hud"] .dlg-screen .talk-info { left: auto; right: calc(40px + var(--safe-right)); }
+/* 上の帯の中身は縮めず 1 行に並べる（2026-12-03 実機：iPhone で帯の幅が中身より狭く計算され、「所持」の文字にピースの印が食い込んでいた） */
+.dlg-screen .talk-info { width: max-content; max-width: calc(100% - 80px - var(--safe-left) - var(--safe-right)); white-space: nowrap; }
+.dlg-screen .talk-info > * { flex: none; }
+.dlg-screen .talk-info .fr-meter.compact { flex-wrap: nowrap; }
+/* 帯の下の館内の札（会議室 B など）が透けて、帯の文字と混ざって見えないように、地を濃く */
+.dlg-screen .talk-info.hud-box { background: linear-gradient(180deg, rgba(22,29,58,0.985), rgba(9,12,26,0.985)); }
 /* 説明の図：本来の大きさで並べ（折り返さない）、入りきらない時は voicetut.ts が縮める */
 .vt-fig { overflow: visible; }
 .vt-fit { flex: none; width: max-content; max-width: none; display: flex; flex-direction: column; align-items: center; justify-content: center; transform-origin: 50% 50%; }

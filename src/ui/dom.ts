@@ -322,6 +322,14 @@ export function closeX(label: string, onclick: () => void, cls = ''): HTMLButton
 }
 
 /**
+ * 会話・相談の画面：コマンドの並びの右に × を置く（2026-12-03 本人「会話の時のこの×ボタンはコマンドの近くに置かないとわかんないよ」）。
+ * 画面の右上だと上の帯（会場・友好度・所持）とも重なっていた。× は並びの最後の段の横（台詞枠のすぐ上）に来る。
+ */
+export function talkCmdRow(menu: HTMLElement, x: HTMLElement): HTMLElement {
+  return h('div', { class: 'talk-cmdrow' }, menu, x);
+}
+
+/**
  * パネルの右上に × を付け、パネルの外（暗い所）を押しても閉じるようにする。
  * 外を押して閉じるのは、閉じても何も起きない画面だけに使う（決定を伴う画面には使わない）。
  */

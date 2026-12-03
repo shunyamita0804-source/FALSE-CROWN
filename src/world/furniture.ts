@@ -321,13 +321,18 @@ export const seatsOf = (roomId: string): Seat[] => furnitureOf(roomId)?.seats ??
 /** 席の予約の鍵（部屋と席で 1 つ） */
 export const seatKey = (roomId: string, seatId: string) => `${roomId}:${seatId}`;
 
+/** 正面を向いて座ると膝と足が座面の前に出る家具（前の絵が座面の縁・肘掛けだけのもの） */
+const FRONT_LEGS = /reading_chair|armchair|sofa|couch|settee|^chair$|^r[lr]\d$/;
+
 /** 席の前後の描き順：前の絵があればその直前、無ければ席の値か家具の少し手前 */
 export function seatDepth(roomId: string, seat: Seat): number {
   const p = furnitureOf(roomId)?.props.find((q) => q.id === seat.prop);
   // 同じ家具に並んで座る人（談話室の 2 人掛けソファなど）は、腰が手前（y が大きい）の人を上に描く（前の絵より奥のまま）
   // 正面を向いて座る席（S 向き）は、膝と足が座面の前に出る。前の絵（肘掛け・座面の縁）より手前に描かないと、足が切れて見えた
   // （2026-12-01 本人：リビングの読書椅子のココ）
-  if (p?.fg && seat.facing === 'S' && /reading_chair|armchair/.test(p.id)) return p.fg.depth + 0.1 + Math.max(0, Math.min(0.8, (seat.hip[1] - p.y) / 2000));
+  // ソファー・椅子も同じ（2026-12-03 本人：ゲームホールのソファーで全員の足が切れていた。書斎の椅子・ソファー、隠し部屋の椅子も同じだった）。
+  // 前の絵に机が入っている家具（名前に table・desk）は今まで通り、人を前の絵の奥に描く
+  if (p?.fg && seat.facing === 'S' && FRONT_LEGS.test(p.id) && !/table|desk/.test(p.id)) return p.fg.depth + 0.1 + Math.max(0, Math.min(0.8, (seat.hip[1] - p.y) / 2000));
   if (p?.fg) return p.fg.depth - 1 + Math.max(0, Math.min(0.9, (seat.hip[1] - p.y) / 2000));
   return seat.depth ?? (p ? p.depth + 1 : seat.hip[1]);
 }
