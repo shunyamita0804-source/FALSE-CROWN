@@ -544,11 +544,16 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
     const keep = N.shareKeep * (0.5 + ctx.personality.loyalty / 200) + (ctx.personality.morality - 50) / 300;
     if (O.crossTalk === 'desk' && solvedText && to) {
       // 守る：正しい答えを伝える。守らない人のうち、道徳心が低く欲の強い人・相手を信じていない人は、違う答えをわざと伝えることがある。どちらでもなければ行かない
-      const honest = ctx.rng.chance(keep);
+      // 守るか・嘘をつくかは、この段階で一度だけ決める（受付へ行く手と伝える手で決め直さない）
+      const dr = Rng.from(`cin:keep|${me}|${to}|${v.qid}|${v.stage}|${Object.values(v.pts).join(',')}`);
+      const honest = dr.chance(keep);
       const ps = ctx.personality;
-      const wrong = v.cands.find((c) => c.text !== solvedText)?.text;
-      const pLie = Math.max(0, Math.min(N.dealLieChance, (60 - ps.morality) / 60 + (ps.greed - 50) / 200 + (50 - ctx.relation(to).trust) / 200));
-      const lie = !honest && !!wrong && ctx.rng.chance(pLie);
+      // 違う答え：自分のチームで出た別の候補。無ければ、自分の見立てで次にありそうな言葉
+      const wrong = v.cands.find((c) => norm(c.text) !== norm(solvedText))?.text
+        ?? [...cpuBelief(v, ctx).entries()].filter(([k]) => norm(k) !== norm(solvedText)).sort((a, b) => b[1] - a[1])[0]?.[0];
+      // 裏切りやすさ（2026-12-03 本人了承で引き上げ）：守らない人のうち、基本の割合＋道徳心の低さ・欲・相手への不信
+      const pLie = Math.max(0, Math.min(N.dealLieChance, N.dealLieBase + (50 - ps.morality) / 100 + (ps.greed - 50) / 200 + (50 - ctx.relation(to).trust) / 200));
+      const lie = !honest && !!wrong && dr.chance(pLie);
       if (honest || lie) {
         if (!v.visited) return { t: 'visit' };
         return { t: 'xtell', to, text: honest ? solvedText : wrong! };
@@ -692,6 +697,11 @@ export function cinAi(v: CinView, ctx: AiCtx): CinMove {
 
 // ---------------- エンジン ----------------
 
+/** 会場を歩き続ける段階（準備・休憩と、1 問の間） */
+const QUESTION_HALL = new Set<CinPhase>(['prep', 'break', 'answer', 'verdict', 'split']);
+/** 会場の判定の時間 */
+const VERDICT_HALL_MS = 12_000;
+
 function pendingOf(s: CinState): CharId[] {
   switch (s.phase) {
     case 'done': return [];
@@ -746,7 +756,9 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
   },
   live(s) { s.live = true; s.waiting ??= {}; },
   waiting(s) { return (s.phase === 'prep' || s.phase === 'break') ? s.players.filter((p) => !s.ready[p] && !!s.waiting?.[p]) : []; },
-  open(s, p) { return !!s.live && (s.phase === 'prep' || s.phase === 'break') && s.players.includes(p); },
+  // 会場の時間で遊ぶ時は、1 問の間（回答・判定・分配）も会場を歩き続ける（チームの会議室で相談する。2026-12-03 本人の決定②）。
+  // 問題の終わり（正解の公開）だけ会場の時間を閉じ、全員ホールへ戻る
+  open(s, p) { return !!s.live && QUESTION_HALL.has(s.phase) && s.players.includes(p); },
   pending: pendingOf,
   stage(s) {
     const n = t('cin.qN', { n: s.qi + 1, max: s.qs.length });
@@ -754,9 +766,10 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       case 'done': return { label: t('match.done') };
       case 'brief': return { label: t('cin.stBrief') };
       case 'prep': return { label: t('cin.stPrep'), time: A.prepSeconds * 1000, hall: !!s.live };
-      case 'answer': return { label: t('cin.stAnswer', { n, st: s.stage, max: STAGES }), time: (A.answerSeconds[s.stage - 1] ?? 45) * 1000 };
-      case 'verdict': return { label: t('cin.stVerdict', { n, st: s.stage }) };
-      case 'split': return { label: t('cin.stSplit', { n }), time: A.splitSeconds * 1000 };
+      case 'answer': return { label: t('cin.stAnswer', { n, st: s.stage, max: STAGES }), time: (A.answerSeconds[s.stage - 1] ?? 45) * 1000, hall: !!s.live };
+      // 会場では、判定は会議室の大画面に出す。全員が見終えるまでの短い時間（準備完了で先へ）
+      case 'verdict': return { label: t('cin.stVerdict', { n, st: s.stage }), ...(s.live ? { time: VERDICT_HALL_MS, hall: true } : {}) };
+      case 'split': return { label: t('cin.stSplit', { n }), time: A.splitSeconds * 1000, hall: !!s.live };
       case 'reveal': return { label: t('cin.stReveal', { n }) };
       case 'break': return { label: t('cin.stBreak', { n }), time: A.breakSeconds * 1000, hall: !!s.live };
     }

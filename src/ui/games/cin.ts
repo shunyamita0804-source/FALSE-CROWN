@@ -279,7 +279,7 @@ export function renderCin(v: CinView, ui: MatchUi): { main: Child; side: Child }
     side.push(chatLog(v, ui));
     const mine = v.verdicts.filter((x) => x.team === v.myTeam && x.stage === v.stage);
     if (v.phase === 'verdict') side.push(h('div', { class: 'cin-box' }, mine.length ? t(mine[0].ok ? 'cin.verdictOk' : 'cin.verdictNg', { text: mine[0].text ?? t('cin.noAnswer') }) : t('cin.verdictWait')));
-    if (v.phase === 'reveal' || v.phase === 'break') side.push(h('div', { class: 'cin-box' }, h('b', null, t('cin.standings')), h('div', { class: 'cin-stand' }, [...v.players].sort((a, b) => (v.pts[b] ?? 0) - (v.pts[a] ?? 0)).map((p, i) => h('div', { class: `cin-srow ${v.teamOf[p] ? TEAM_CLS[v.teamOf[p]] : ''}` }, h('span', null, `${i + 1}`), face(p, 'xs'), h('span', null, p === v.self ? t('cin.me') : ui.name(p)), h('b', null, String(v.pts[p] ?? 0)))))));
+    if (v.phase === 'reveal' || v.phase === 'break') side.push(h('div', { class: 'cin-box' }, h('b', null, t('cin.standings')), h('div', { class: 'cin-stand' }, [...v.players].sort((a, b) => (v.pts[b] ?? 0) - (v.pts[a] ?? 0)).map((p, i) => h('div', { class: `cin-srow ${v.teamOf[p] ? TEAM_CLS[v.teamOf[p]] : ''}${v.deals.includes(p) ? ' deal' : ''}` }, h('span', null, `${i + 1}`), face(p, 'xs'), h('span', null, p === v.self ? t('cin.me') : ui.name(p)), h('b', null, String(v.pts[p] ?? 0)))))));
     if (!watching && !v.ready && myTurn) ctl.push(button(v.phase === 'reveal' ? t('cin.toNext') : t('cin.ok'), () => ui.submit({ t: 'ready' } satisfies CinMove), { kind: 'primary', autofocus: true }));
   }
   void L;
