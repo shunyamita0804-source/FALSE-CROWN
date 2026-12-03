@@ -4545,7 +4545,7 @@ html[data-ui-assets~="v11/cin/cn_day_sep"] .cin-sep.cin-away { border-image: non
 .type-dock-head b { color: #f5e3a8; }
 .type-dock-note { font-size: 14px; color: #cfc6ad; letter-spacing: 0.04em; }
 .type-dock-row { display: flex; gap: 8px; align-items: stretch; }
-.type-dock-input { flex: 1; min-width: 0; font-size: 18px; font-family: inherit; color: #fff; background: #050814; border: 1.5px solid #8a7440; border-radius: 8px; padding: 6px 10px; min-height: 42px; box-sizing: border-box; user-select: text; -webkit-user-select: text; touch-action: auto; }
+input.type-dock-input, .type-dock-input { flex: 1; min-width: 0; font-size: 18px; font-family: inherit; color: #fff; background: #050814; border: 1.5px solid #8a7440; border-radius: 8px; padding: 6px 10px; min-height: 42px; box-sizing: border-box; user-select: text; -webkit-user-select: text; touch-action: auto; }
 .type-dock-input:focus { outline: none; border-color: #f5e3a8; }
 .type-dock-ok, .type-dock-no { font-family: inherit; font-size: 16px; font-weight: 700; border-radius: 8px; padding: 0 14px; min-height: 42px; cursor: pointer; white-space: nowrap; }
 .type-dock-ok { border: 1.5px solid #e8c76a; background: #4a3d16; color: #fff3cf; opacity: 0.55; }
@@ -4556,3 +4556,26 @@ html[data-ui-assets~="v11/cin/cn_day_sep"] .cin-sep.cin-away { border-image: non
 .cin-side > .cin-ctl { position: sticky; bottom: 0; z-index: 2; padding: 6px 0 2px; background: linear-gradient(rgba(8,11,26,0), rgba(8,11,26,0.95) 30%); }
 .cin-side > .cin-next-btn { min-height: 52px; font-size: 1.1em; font-weight: 700; }
 .cin-secrets { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; } .cin-secrets .cin-secret { padding: 3px 10px; font-size: 0.92em; }
+/* インサイト：各問の始まりの暗転と、お題＋全体の順位（2026-12-03 本人） */
+.cin-fade { position: fixed; inset: 0; z-index: 70; background: #04060e; opacity: 0; transition: opacity 0.28s ease; pointer-events: none; }
+.cin-fade.go { opacity: 1; }
+.cin-pop-qr { display: flex; align-items: center; justify-content: center; gap: 22px; width: 100%; }
+.cin-pop-qr > .cin-pop-q { flex: 1 1 44%; min-width: 0; }
+.cin-pop-qr > .cin-rank { flex: 1 1 56%; }
+.cin-rank { display: flex; flex-direction: column; gap: 6px; color: #f3efe2; min-width: 0; }
+.cin-rank .cin-pop-head { font-size: 1em; text-align: center; }
+.cin-rank-list { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
+.cin-rank-row { display: grid; grid-template-columns: 1.3em 1.4em 1fr auto; align-items: center; gap: 4px; font-size: 0.92em; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,0.05); white-space: nowrap; }
+.cin-rank-row .n { color: #e8c76a; font-weight: 700; text-align: right; }
+.cin-rank-row .nm { overflow: hidden; text-overflow: ellipsis; min-width: 4.6em; }
+.cin-rank-row .pt { color: #fff; }
+.cin-rank-row.me { background: rgba(232,199,106,0.22); box-shadow: inset 0 0 0 1px rgba(232,199,106,0.8); }
+.cin-rank-tm { display: inline-block; text-align: center; border-radius: 4px; font-size: 0.8em; font-weight: 700; color: #0b1020; background: var(--tc, transparent); }
+.cin-rank.compact { transform: scale(0.9); }
+@media (max-width: 700px), (max-height: 460px) {
+  .cin-pop.wide .cin-pop-body { padding: 10px 12px; }
+  .cin-pop.wide .cin-pop-mask .tile { width: 38px; height: 44px; font-size: 1.4em; }
+  .cin-pop.wide .cin-pop-hint { font-size: 1.05em; }
+  .cin-pop.wide .cin-pop-q { gap: 6px; }
+  .cin-rank-row { font-size: 0.8em; }
+}

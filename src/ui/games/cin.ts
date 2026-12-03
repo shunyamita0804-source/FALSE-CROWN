@@ -20,7 +20,8 @@ import type { MatchUi } from '../matchui';
 import { callingNow, leaveSeat, lotCard, meetCaller, TEAM_CLS } from './cinhall';
 
 /** said：画面の中だけのやり取り（意見を聞く・断られた頼み）。at は、その時の記録の数（チャットの中の位置） */
-interface Local { alloc?: Record<string, number>; said?: { who: CharId; text: string; at: number }[] }
+/** said：チャットに差し込む一言（at＝その問題の記録の何番目の前か、q＝何問目。会場の出来事は cinhall.ts の chatSay から） */
+export interface Local { alloc?: Record<string, number>; said?: { who: CharId; text: string; at: number; q?: number }[] }
 
 const confDots = (n: number) => h('span', { class: 'cin-conf' }, [1, 2, 3].map((i) => h('i', { class: i <= n ? 'on' : '' })));
 const confWord = (n: number) => t(`cin.conf${n}`);
@@ -95,7 +96,7 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
   const say = (who: CharId | null, text: string, cls = 'fl') => { if (who) out.push(bubble(v, ui, who, text, cls)); };
   const nLetters = [...v.mask].filter((c) => c !== ' ').length;
   let lastStage = 0;
-  const said = (ui.local as Local).said ?? [];
+  const said = ((ui.local as Local).said ?? []).filter((x) => x.q === undefined || x.q === v.qIndex);
   const aside = (i: number) => { for (const x of said) if (x.at === i) out.push(bubble(v, ui, x.who, x.text, 'aside')); };
   v.log.forEach((e, i) => {
     aside(i);
@@ -218,9 +219,9 @@ async function askFlow(v: CinView, ui: MatchUi): Promise<void> {
   const L = ui.local as Local;
   const op = cinOpinion(ui.engine.view(ui.slot.state, who) as CinView, buildCtx(ui.state, who, 'cin', rngOf(ui.state)));
   const at = v.log.length;
-  (L.said ??= []).push({ who: v.self as CharId, text: t('cin.chat.ask', { name: ui.name(who) }), at });
+  (L.said ??= []).push({ who: v.self as CharId, text: t('cin.chat.ask', { name: ui.name(who) }), at, q: v.qIndex });
   const say1 = (key: string, vars?: Record<string, string>) => (who === 'hero' ? t(key, vars) : tn(key, who, vars));
-  L.said.push({ who, text: op ? say1(`cin.chat.opinion${op.conf}`, { text: op.text }) : say1('cin.chat.noIdea'), at });
+  L.said.push({ who, text: op ? say1(`cin.chat.opinion${op.conf}`, { text: op.text }) : say1('cin.chat.noIdea'), at, q: v.qIndex });
   Sound.se('notice');
   ui.rerender();
 }
@@ -267,8 +268,8 @@ async function hintFlow(v: CinView, ui: MatchUi): Promise<void> {
     const pieces = ui.state.actors[who]?.pieces ?? 0;
     const L = ui.local as Local;
     if (pieces < CIN.approved.hintCost || r.trust + r.like / 4 + (rngOf(ui.state).next() - 0.5) * 24 < 40) {
-      (L.said ??= []).push({ who: v.self as CharId, text: t('cin.fl.ask.0', { name: ui.name(who) }), at: v.log.length });
-      L.said.push({ who, text: tn(pieces < CIN.approved.hintCost ? 'cin.fl.askNoPieces' : 'cin.fl.askNo', who), at: v.log.length });
+      (L.said ??= []).push({ who: v.self as CharId, text: t('cin.fl.ask.0', { name: ui.name(who) }), at: v.log.length, q: v.qIndex });
+      L.said.push({ who, text: tn(pieces < CIN.approved.hintCost ? 'cin.fl.askNoPieces' : 'cin.fl.askNo', who), at: v.log.length, q: v.qIndex });
       ui.rerender();
       return;
     }

@@ -93,4 +93,18 @@ describe('インサイト：席を外す・受付から戻る・呼び出し', (
     expect(v.giftsIn).toHaveLength(1);
     expect(v.callers).toEqual([]);
   });
+
+  it('ノックで会った別チームの人に、その場で答えを伝えられる（同じ相手には 1 問に 1 回・手番を使わない）', () => {
+    const { s } = start();
+    const other = s.players.find((p) => s.team[p] !== s.team.hero)!;
+    const mate = s.players.find((p) => p !== 'hero' && s.team[p] === s.team.hero)!;
+    expect(E.validate(s, 'hero', { t: 'xtell', to: mate, text: 'ねこ', face: true })).toBe(false);
+    const mv: CinMove = { t: 'xtell', to: other, text: 'ねこ', face: true };
+    expect(E.validate(s, 'hero', mv)).toBe(true);
+    const acts = s.acts.hero ?? 0;
+    E.submit(s, 'hero', mv);
+    expect(s.acts.hero ?? 0).toBe(acts);
+    expect((E.view(s, other) as CinView).tipsIn.map((x) => x.text)).toEqual(['ねこ']);
+    expect(E.validate(s, 'hero', mv)).toBe(false);
+  });
 });

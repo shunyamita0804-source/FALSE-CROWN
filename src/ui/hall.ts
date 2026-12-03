@@ -103,6 +103,8 @@ export interface HallHooks {
   tableAct?: { act: string; prompt: string };
   /** 今は「準備完了」を隠す（インサイト：相談の間は画面の中で進むので、帯の準備完了は意味が無い） */
   hideReady?(): boolean;
+  /** スクリーンのボタンを隠す時（インサイト：問題の合間は順位をホールの大型スクリーンに映すだけ。2026-12-03 本人） */
+  screenHidden?(): boolean;
   /** 会場の物を調べた（data の inspects の event が quest_ で始まる物。app/game.ts の inspect） */
   inspect?(event: string): Promise<void>;
   /** 会場の中の扉を通ってよいか（クラウン・クエストの広場と A・B・C 室の間） */
@@ -212,6 +214,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       const total = typeof opts.total === 'function' ? opts.total() : opts.total;
       (gauge.firstChild as HTMLElement).style.width = `${total > 0 ? Math.max(0, Math.min(1, left / total)) * 100 : 0}%`;
       // スクリーンのボタンの文字は段階で変わることがある（インサイト：休憩は順位、問題の間は相談の画面）
+      if (!hooks.screenAtTable) screenBtn.style.display = hooks.screenHidden?.() ? 'none' : '';
       const sl = hooks.screenLabel ?? t('hall.screen');
       if (screenBtn.firstChild && screenBtn.firstChild.textContent !== sl) screenBtn.firstChild.textContent = sl;
       const isReady = !!hooks.isReady?.();

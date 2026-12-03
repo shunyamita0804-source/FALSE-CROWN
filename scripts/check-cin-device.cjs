@@ -81,6 +81,20 @@ const { chromium, devices } = require('playwright');
       await page.waitForTimeout(400);
       const btns = page.locator('.choose-dlg .choices button:enabled');
       if (await btns.count() > 1) { await btns.first().tap(); hintOk = true; }
+      // 断られたら別の仲間に頼み直す（引き受けるかは相手しだい）
+      for (let k = 1; k < 3; k++) {
+        await page.waitForTimeout(600);
+        if (!/悪いけど|足りない|断る|いやよ|すまん|すみません/.test(await chatText())) break;
+        await openRoom();
+        if (!(await tapIf(/^ヒント$/))) break;
+        await page.waitForTimeout(300);
+        if (!(await tapIf(/^仲間に買ってきてもらう/))) { await tapIf(/^やめる$/); hintOk = false; break; }
+        await page.waitForTimeout(300);
+        const b2 = page.locator('.choose-dlg .choices button:enabled');
+        if (await b2.count() > k + 1) await b2.nth(k).tap(); else { hintOk = false; break; }
+      }
+      // 開いたままの選択は閉じる（最後のボタン＝やめる）
+      for (let k = 0; k < 3 && await page.locator('.choose-dlg').isVisible().catch(() => false); k++) { await page.locator('.choose-dlg .choices button').last().tap().catch(() => {}); await page.waitForTimeout(300); }
     } else await tapIf(/^やめる$/);
   }
   if (hintOk) {
@@ -90,7 +104,7 @@ const { chromium, devices } = require('playwright');
       const c = await chatText();
       leftSeen = leftSeen || /受付へ向かった/.test(c);
       backSeen = /戻ってきた/.test(c);
-      if (!leftSeen && /悪いけど|足りない|断る|いやよ|すまん/.test(c)) break;
+      if (!leftSeen && i > 6 && /悪いけど|足りない|断る|いやよ|すまん/.test(c)) break;
       if ((await page.evaluate(() => window.__fcSlot.state.sub)) === 'vote' && !backSeen) break;
       if (await page.evaluate(() => window.__fc.G.state.actors && window.__fcSlot.state.phase !== 'answer')) break;
       if (await tapIf(/^見送る$/)) await page.waitForTimeout(200);
@@ -128,7 +142,7 @@ const { chromium, devices } = require('playwright');
     const s = await st(); if (!s) break;
     if (s.phase === 'reveal') break;
     if (i % 10 === 0) console.log('    ', JSON.stringify(s));
-    await page.evaluate(() => { if (window.__fcAuto) for (let k = 0; k < 20; k++) if (!window.__fcAuto()) break; });
+    await page.evaluate(() => { if (window.__fcAuto) for (let k = 0; k < 20; k++) { if (window.__fcSlot.state.phase === 'reveal') break; if (!window.__fcAuto()) break; } });
     await page.evaluate(() => { const s = window.__fcSlot.state; if (s.phase === 'verdict') { for (const p of s.players) s.ready[p] = true; } });
     if (s.phase === 'verdict') await page.evaluate(() => window.__fcSubmit?.({ t: 'ready' }));
     await page.waitForTimeout(300);
@@ -138,6 +152,74 @@ const { chromium, devices } = require('playwright');
   const nx = await page.evaluate(() => { const b = document.querySelector('.cin-next-btn'); if (!b) return null; const r = b.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight }; });
   check('正解の発表：「次へ」がスクロールなしで見える', nx && nx.bottom <= nx.vh && nx.top >= 0, JSON.stringify(nx));
   await shot('d7_reveal');
+  // 休憩：スクリーンのボタンは出ない（順位はホールの大型スクリーン）。画面に次のお題の答えが出ない
+  if (await page.locator('.cin-next-btn').isVisible().catch(() => false)) await page.locator('.cin-next-btn').tap();
+  for (let i = 0; i < 20 && (await st())?.phase !== 'break'; i++) await page.waitForTimeout(400);
+  await page.waitForTimeout(1200);
+  const brk = await st();
+  const scrBtn = await page.locator('.hall-screen-btn').isVisible().catch(() => false);
+  check('休憩：「スクリーン（順位）」のボタンが出ない', brk?.phase === 'break' && !scrBtn, JSON.stringify(brk));
+  const leak = await page.evaluate(() => { const s = window.__fcSlot.state; const next = s.qs[s.qi]; return document.body.innerText.includes(next) ? next : null; });
+  check('休憩：次のお題が画面に出ていない', !leak, String(leak));
+  await shot('d8_break');
+  // 第 2 問の始まり：全員がスクリーンの前に集まり、お題と順位が並ぶ
+  await page.evaluate(() => { const s = window.__fcSlot.state; for (const p of s.players) if (p !== 'hero') s.ready[p] = true; });
+  await page.evaluate(() => window.__fcSubmit?.({ t: 'ready' }));
+  let wide = false;
+  for (let i = 0; i < 30 && !wide; i++) { await page.waitForTimeout(250); wide = await page.locator('.cin-pop.wide .cin-rank').isVisible().catch(() => false); }
+  const pos = await page.evaluate(() => { const a = window.__fc.G.state.actors; const hp = a.hero.pos; const npcs = window.__fcSlot.state.players.filter((p) => p !== 'hero' && a[p]); return { hero: hp.room, hy: hp.y, inHall: npcs.filter((p) => a[p].pos.room === hp.room).length, n: npcs.length }; });
+  check('第2問の始まり：お題の横に全体の順位', wide);
+  check('第2問の始まり：全員がホールのスクリーンの前', pos.hero === 'main_arena' && pos.inHall === pos.n && pos.hy <= 9, JSON.stringify(pos));
+  await page.waitForTimeout(600);
+  await shot('d9_q2_intro');
+  await page.waitForTimeout(6000);
+  // 会議室に入ると、立ち絵の振り返り（時計が止まる）
+  let story = false;
+  for (let k = 0; k < 4 && !story; k++) {
+    const s2 = await st(); const mine = { A: 'meeting_a', B: 'meeting_b', C: 'meeting_c' }[s2.hero];
+    await page.evaluate((rid) => { const { G, sim } = window.__fc; if (G.state.actors.hero.pos.room !== rid) sim.placeIn(G.state, 'hero', rid, { x: 10, y: 8 }); }, mine);
+    for (let i = 0; i < 20 && !story; i++) { await page.waitForTimeout(400); story = await page.locator('.dlg-text').isVisible().catch(() => false); }
+    if (!story) await page.evaluate((rid) => { const { G, sim } = window.__fc; if (!G.state.actors.hero.seat) for (const seat of sim.furnitureOf(rid).seats) { G.interact({ kind: 'sit', seat }); if (G.state.actors.hero.seat) break; } }, mine);
+  }
+  const storyText = story ? await page.locator('.dlg-text').textContent() : '';
+  check('第2問：会議室で立ち絵の振り返り', story, storyText);
+  await shot('d10_recap');
+  for (let i = 0; i < 8 && await page.locator('.dlg-text').isVisible().catch(() => false); i++) { await page.locator('.dlg-text').tap().catch(() => {}); await page.waitForTimeout(500); }
+  // ノック：ほかのチームの会議室を叩いて呼び出す
+  const other = await page.evaluate(() => { const s = window.__fcSlot.state; return ['A', 'B', 'C'].find((x) => x !== s.team.hero); });
+  await page.evaluate(() => { const { G, sim } = window.__fc; if (G.state.actors.hero.seat) sim.placeIn(G.state, 'hero', 'main_arena', { x: 18, y: 9 }); else sim.placeIn(G.state, 'hero', 'main_arena', { x: 18, y: 9 }); });
+  await page.waitForTimeout(800);
+  // 会議室を出た時の「どこ行くの？」が出ていれば答える
+  const whereTxt = await page.locator('.choose-dlg').textContent().catch(() => '');
+  console.log('    where:', whereTxt);
+  if (await page.locator('.choose-dlg').isVisible().catch(() => false)) { await page.locator('.choose-dlg .choices button').nth(1).tap(); await page.waitForTimeout(500); }
+  // 確認用：呼び出す相手チームの主人公への信用を上げておく（出てくる側の流れを見るため）
+  await page.evaluate((x) => { const { G } = window.__fc; const s = window.__fcSlot.state; for (const p of s.players) if (s.team[p] === x && G.state.actors[p]) { const r = G.state.actors[p].rel.hero ?? (G.state.actors[p].rel.hero = { trust: 50, like: 50, wary: 0 }); r.trust = 95; r.like = 90; } }, other);
+  await page.evaluate((x) => { void window.__fcCinKnock?.(x); }, other);
+  await page.waitForTimeout(600);
+  const kt = await page.locator('.choose-dlg').textContent().catch(() => '');
+  check('ノック：誰を呼び出すかの選択が出る', /ノック/.test(kt), kt);
+  await shot('d11_knock');
+  if (/ノック/.test(kt)) await page.locator('.choose-dlg .choices button').first().tap();
+  let came = null;
+  for (let i = 0; i < 20 && came === null; i++) {
+    await page.waitForTimeout(300);
+    const tt = await page.evaluate(() => document.body.innerText);
+    if (/出てくる/.test(tt)) came = true; else if (/手が離せ|お断り|断る|無理|出る気|遠慮|忙しい/.test(tt)) came = false;
+  }
+  console.log('    knock:', came);
+  check('ノック：出てくるか断るかが分かる', came !== null);
+  if (came) {
+    // 相手が扉の外に着いたら、その前へ行く → 会話が開く
+    let talk = false;
+    for (let i = 0; i < 40 && !talk; i++) {
+      await page.waitForTimeout(400);
+      await page.evaluate(() => { const { G, sim } = window.__fc; const s = G.state; const id = Object.keys(s.actors).find((k) => k !== 'hero' && s.actors[k].pos.room === 'main_arena' && window.__fcSlot.state.stepOut?.[k] && window.__fcSlot.state.team[k] !== window.__fcSlot.state.team.hero); if (id) { const p = s.actors[id].pos; const h = s.actors.hero.pos; if (Math.abs(h.x - p.x) + Math.abs(h.y - p.y) > 2) sim.placeIn(s, 'hero', 'main_arena', { x: p.x, y: p.y + 1 }); } });
+      talk = /呼んだ|用か|何でしょう|何だ|手短/.test(await page.evaluate(() => document.body.innerText));
+    }
+    check('ノック：扉の外で会って話せる', talk);
+    await shot('d12_knock_talk');
+  }
   check('エラーなし', !errs.length, errs.slice(0, 3).join(' | '));
   await b.close();
   console.log(`${res.filter(Boolean).length}/${res.length}`);

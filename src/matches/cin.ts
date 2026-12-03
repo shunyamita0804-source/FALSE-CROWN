@@ -146,7 +146,8 @@ export type CinMove =
   | { t: 'gift'; to: CharId }
   | { t: 'visit' }
   | { t: 'report'; text: string }
-  | { t: 'xtell'; to: CharId; text: string }
+  /** face：会場で別チームの人と会って、その場で伝える（ノックで呼び出した時など。手番を使わない。同じ相手には 1 問に 1 回） */
+  | { t: 'xtell'; to: CharId; text: string; face?: boolean }
   | { t: 'pass' }
   | { t: 'vote'; cid: number | null }
   | { t: 'offer'; alloc: Record<string, number> }
@@ -981,6 +982,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         if (!tm) return false;
         if (m.t === 'gift') return giftBlock(s, p, m.to);
         if (m.t === 'back') return awayNow(s, p);
+        if (m.t === 'xtell' && m.face) return !!s.live && s.players.includes(m.to) && !!s.team[m.to] && s.team[m.to] !== s.team[p] && typeof m.text === 'string' && !!m.text.trim() && m.text.length <= 30 && !s.tips.some((x) => x.q === s.qi && x.from === p && x.to === m.to);
         if (s.sub === 'vote') {
           if (m.t !== 'vote' || tm.status !== 'solving' || tm.votes[p] !== undefined) return false;
           return m.cid === null || tm.cands.some((c) => c.id === m.cid);
@@ -1119,6 +1121,9 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       } else if (m.t === 'report') {
         s.reports.push({ q: s.qi, stage: s.stage, who: p, team: tm.id, text: m.text.trim(), truth: null });
         s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'report', text: m.text.trim() });
+        return;
+      } else if (m.t === 'xtell' && m.face) {
+        s.tips.push({ q: s.qi, stage: s.stage, from: p, to: m.to, text: m.text.trim() });
         return;
       } else if (m.t === 'xtell') {
         s.tips.push({ q: s.qi, stage: s.stage, from: p, to: m.to, text: m.text.trim(), ...(holdFor(s, p, m.to) ? { held: true } : {}) });
