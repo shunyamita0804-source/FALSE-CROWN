@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STRATEGY_ROOMS } from '../src/core/strategy';
-import { furnitureOf, seatsOf } from '../src/world/furniture';
+import { furnitureOf, seatDepth, seatsOf } from '../src/world/furniture';
 import { gateWanted, hallGateMode, hallGateTiles, portalTiles } from '../src/world/hallgate';
 import { LINEUP } from '../src/world/lineup';
 import { ROOMS } from '../src/world/maps';
@@ -147,6 +147,34 @@ describe('ゲームホール（v4）', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it('正面を向いてソファー・椅子に座った人は、座面の縁（前の絵）より手前に描く（足が切れない。2026-12-03 本人の実機の指摘）。背を向けて座る人は背もたれの奥のまま', () => {
+    const cases: [string, string[]][] = [[R, ['hall_lounge_1_s1', 'hall_lounge_1_s2', 'hall_lounge_2_s1', 'hall_lounge_2_s2']], ['library', ['LSL1', 'LSL2', 'LSR1', 'LSR2', 'RL1', 'RR1']], ['secret_vault', ['vault_chair']]];
+    for (const [room, ids] of cases) {
+      const f = furnitureOf(room)!;
+      for (const id of ids) {
+        const seat = f.seats.find((q) => q.id === id)!;
+        const p = f.props.find((q) => q.id === seat.prop)!;
+        expect(seat.facing, `${room} ${id}`).toBe('S');
+        expect(seatDepth(room, seat), `${room} ${id}`).toBeGreaterThan(p.fg!.depth);
+      }
+    }
+    for (const seat of furnitureOf(R)!.seats.filter((q) => q.facing === 'N')) {
+      const p = furnitureOf(R)!.props.find((q) => q.id === seat.prop)!;
+      expect(seatDepth(R, seat)).toBeLessThan(p.fg!.depth);
+    }
+  });
+
+  it('ハイテーブルのグラスは天板の真ん中（台の絵より 12px 上に重ねる。2026-12-03 本人「テーブルの下の方に来てる」）', () => {
+    const props = furnitureOf(R)!.props;
+    for (const id of ['hall_lounge_high_table', 'hall_high_table_1', 'hall_high_table_2']) {
+      const table = props.find((q) => q.id === id)!;
+      const items = props.find((q) => q.id === `${id}_items`)!;
+      expect(items.x).toBe(table.x);
+      expect(table.y - items.y).toBe(12);
+      expect(items.depth).toBeGreaterThan(table.depth);
+    }
   });
 
   it('ソファーに座った 8 人の誰にでも、すぐ脇（腰のマスの隣）まで歩いて行って話しかけられる。ラウンジのそばに人が立っていても', () => {

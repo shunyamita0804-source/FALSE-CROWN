@@ -38,7 +38,7 @@ import { actorsIn, distance } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { bgClueToTell, syncClues } from '../story/backgames';
 import { bust, day12, fieldArt, icon, setBust, stepButton } from './art';
-import { button, choose, clear, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Layer } from './dom';
+import { button, choose, clear, closeLayer, closeX, confirmDialog, h, openLayer, panel, talkCmdRow, toast, type Layer } from './dom';
 import { pieces } from './screens';
 import { jobText, storyText } from '../i18n/data';
 import { gateLine, isProto, popularity, testTalk } from '../core/day1proto';
@@ -1119,7 +1119,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     refreshInfo();
     announceUnlocks();
     const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${jobText(def.id, def.job)}`)), text);
-    // 会話を終えるのは、コマンドの並びではなく画面右上の丸い ×（2026-12-03 本人「閉じるもわざわざコマンドにいれるから文字文字して見える」）。
+    // 会話を終えるのは、コマンドの並びではなく丸い ×（2026-12-03 本人「閉じるもわざわざコマンドにいれるから文字文字して見える」）。
+    // 置き場所はコマンドの並びのすぐ右（同日「コマンドの近くに置かないとわかんないよ」。右上は上の帯と重なっていた）。
     // 読み上げ名は「会話を終える」「2人の会話を終える」のまま
     const leaveX = closeX(t(inMatch || strat ? 'talk.leave' : pairMode() ? 'talk.pairEnd' : 'talk.leave'), () => {
       Sound.se('back');
@@ -1134,7 +1135,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         playLineVoice(npc, cl?.src ?? (getLang() === 'ja' ? bye : undefined));
       }
     }, 'talk-x');
-    const el = h('div', { class: `overlay ${inMatch && !hall ? '' : 'clear'} dlg-screen` }, portrait, info, menu, box, leaveX);
+    const el = h('div', { class: `overlay ${inMatch && !hall ? '' : 'clear'} dlg-screen` }, portrait, info, talkCmdRow(menu, leaveX), box);
     document.body.classList.add('talking');
     // 生活の時間の会話中は時計を止める（2026-11-30 本人「会話している時は時間流れないようにしよう」）。
     // 競技中の会場・作戦時間の会話は、競技の残り時間を止めない（全員同じ条件で進む）

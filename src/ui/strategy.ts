@@ -29,7 +29,7 @@ import { moveActor, setPathTo, speedOf, dirTo, enterDoor } from '../world/sim';
 import { clearMeetingRooms, distToMeeting, HALL, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, meetingLetter, walkOutOfMeeting, walkToMeeting } from '../world/meeting';
 import { ROOMS } from '../world/maps';
 import { bust } from './art';
-import { alertDialog, button, choose, clear, clockPaused, closeLayer, closeX, confirmDialog, fmtTime, h, openLayer, toast, topLayer, type Layer } from './dom';
+import { alertDialog, button, choose, clear, clockPaused, closeLayer, closeX, confirmDialog, fmtTime, h, openLayer, talkCmdRow, toast, topLayer, type Layer } from './dom';
 
 export interface StrategyCtx {
   slot: MatchSlot;
@@ -442,9 +442,8 @@ export async function openStrategyRoom(roomId: string): Promise<void> {
     // 背景は会議室そのもの（相談メニューの後ろに、席に着いた人が透けて見える）
     const elRoom = h('div', { class: 'overlay strat-room dlg-screen' },
       h('div', { class: 'strat-room-title' }, h('b', null, room.name), h('span', { class: 'dim small' }, t('strat.roomNote'))),
-      people, menu, h('div', { class: 'dlg-box strat-room-box' }, text),
-      // 「閉じる（部屋に残る）」は並びではなく右上の丸い ×（2026-12-03 本人の指示）
-      closeX(t('strat.closeMenu'), () => close(), 'talk-x'),
+      // 「閉じる（部屋に残る）」は並びではなく丸い ×。置き場所はコマンドの並びのすぐ右（2026-12-03 本人の指示）
+      people, talkCmdRow(menu, closeX(t('strat.closeMenu'), () => close(), 'talk-x')), h('div', { class: 'dlg-box strat-room-box' }, text),
     );
     G.heroBusy = true;
     say1([here().length ? t('strat.roomHello') : coming().length ? t('strat.roomWait') : t('strat.roomEmpty')]);
