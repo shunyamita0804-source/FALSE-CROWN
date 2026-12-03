@@ -38,7 +38,7 @@ export function practicePlayers(id: string): number {
 export function practiceIds(s: GameState): string[] {
   const seen: string[] = [];
   for (let d = 1; d <= s.day; d++) seen.push(mainOf(s, d), prisonOf(s, d) ?? '');
-  return [...new Set([...ALWAYS, ...seen])].filter((id) => id && id !== 'm11' && isImplemented(id));
+  return [...new Set([...ALWAYS, ...seen])].filter((id) => id && id !== 'm11' && id !== 'hold' && isImplemented(id));
 }
 
 /** 大会の写し。練習の中で何をしても元の状態は変わらない */

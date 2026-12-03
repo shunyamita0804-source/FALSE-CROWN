@@ -37,7 +37,7 @@
   "tie.priority": "同点（{order}）は、アセンブルパズルの優先順位でこの順に決まりました", "rules.noTiePrio": "この競技では、アセンブルパズルの優先順位は使いません（同点は、この競技の決め方で決めます）", "rules.tiePrio": "同点の時は、競技の得点 → 競技の副得点 → アセンブルパズルの優先順位で順位を決めます（決定戦はありません）", "tie.resolved": "同点（{names}）は共通決定戦で決着：{order}", "tie.lottery": "同点（{names}）は3度の決定戦でも決着せず、開始時に定めた抽選順位を適用しました。",
   "pay.title": "成功報酬の支払い", "pay.text": "{name}は約束「{plan}」を守りました。約束した成功報酬 {n} ピースを支払いますか？　支払わなければ、相手はそれを裏切りとして記憶します。", "pay.yes": "{n} ピース支払う", "pay.no": "支払わない", "pay.cannot": "ピースが足りず、成功報酬を支払えなかった。",
 
-  "rank.mainTitle": "DAY {day}　メインマッチ結果", "rank.prisonTitle": "DAY {day}　監獄マッチ結果", "rank.toPrison": "監獄棟", "rank.eliminated": "脱落", "rank.pts": "点",
+  "rank.mainTitle": "DAY {day}　メインマッチ結果", "rank.prisonTitle": "DAY {day}　監獄マッチ結果", "hold.note": "このメインマッチは準備中です。所持ピースの多い順（同じならアセンブルパズルの順位）で棟分けしました。", "rank.toPrison": "監獄棟", "rank.eliminated": "脱落", "rank.pts": "点",
   "elim.title": "脱　落", "elim.hero": "あなたの大会は、ここで終わった。", "elim.npc": "{name}は、ここで大会を離れる。所持していたピースは運営が回収する。",
   "ending.label": "エンディング", "ending.reached": "到達：DAY {day}", "ending.badNote": "大会はここで終わりです。この周回で見つけた記録は残ります。新しい大会では、展開も結果も変わります。", "ending.note": "大会は終わりました。",
 

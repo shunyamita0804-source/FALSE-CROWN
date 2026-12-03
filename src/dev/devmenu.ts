@@ -355,7 +355,7 @@ export function devMenu(): Promise<GameState | null> {
      * その日のメインを指定の競技にして、その競技のルール説明から始める（前の日は自動対戦）。本番の日程（data/lineup.json の daily）の候補の 1 本を選ぶだけ。
      * 2026-12-02 夕の日の並び：DAY1＝アウトブレイク／コントラバンド、DAY2＝インサイト／シグナル、DAY3＝ゲート／テリトリー
      */
-    const mainAt = async (day: 1 | 2 | 3, id: string, flags: Record<string, unknown> = {}) => {
+    const mainAt = async (day: number, id: string, flags: Record<string, unknown> = {}) => {
       for (let i = 0; i < 20; i++) {
         const s = useNewDay1(fresh());
         if (s.lineup) s.lineup.main[day - 1] = id;
@@ -366,7 +366,7 @@ export function devMenu(): Promise<GameState | null> {
       await alertDialog('開始できません', `DAY${day} まで進められませんでした（主人公が自動対戦で脱落しました）。もう一度試してください。`);
     };
     // 2026-12-02 本人「DAY1・2・3 のメインマッチと監獄マッチが試遊できればいい」でメニューから外した検証用。必要になったら render に戻す
-    void [startAt, heistPractice, heistAt, protoAt, outbreakAt, contrabandPractice, finalCase, medalCase, startIn, legacyCase, giveBgClues, talkCase, bondsCase, testMatch, unIntroduce, protoState, isPrivateRoom, isRetired, ROOM_IDS, CATALOG, isImplemented, saveMeta, TALK_PROTO, strategyEnabled, recOf, openLock, runToEnd, choose, toast];
+    void [startAt, heistPractice, heistAt, protoAt, outbreakAt, contrabandPractice, day3Practice, finalCase, medalCase, startIn, legacyCase, giveBgClues, talkCase, bondsCase, testMatch, unIntroduce, protoState, isPrivateRoom, isRetired, ROOM_IDS, CATALOG, isImplemented, saveMeta, TALK_PROTO, strategyEnabled, recOf, openLock, runToEnd, choose, toast];
     const tag = (kind: '正式' | '仮') => h('span', { class: `tag dev-${kind === '正式' ? 'ok' : 'temp'}` }, kind);
     const row = (...items: (HTMLElement | null)[]) => h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap;align-items:center' }, ...items);
     const b = (label: string, fn: () => void) => button(label, fn, { small: true });
@@ -377,17 +377,16 @@ export function devMenu(): Promise<GameState | null> {
       clear(body);
       body.append(
         h('div', { class: 'note-box' }, '開発版だけの試遊メニューです（製品版には含まれません）。どのボタンも新しい大会を作り直し、その競技のルール説明から始まります（前の日は自動対戦で済ませます）。監獄マッチは主人公を監獄棟に入れて始めます。印：', tag('正式'), ' 採用済み ', tag('仮'), ' 試作（数値や構成が未確定）'),
-        sec('【DAY1】', '12 人。メインは 2 本から抽選',
-          row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・アウトブレイク', () => void mainAt(1, 'ob')), b('クラウン・コントラバンド（会場なし）', () => void mainAt(1, 'crown_contraband'))),
-          row(tag('正式'), h('small', { class: 'dim' }, '本編の流れ'), b('開会式から（メインは抽選）', () => { const x = unIntroduce(useNewDay1(fresh())); done(x); })),
+        sec('【DAY1】', '12 人。メインマッチは新しい案の準備中（棟分けだけ）',
+          row(tag('正式'), h('small', { class: 'dim' }, '本編の流れ'), b('開会式から', () => { const x = unIntroduce(useNewDay1(fresh())); done(x); })),
           prisonRow(1)),
-        sec('【DAY2】', '11 人（DAY1 は自動対戦）。メインは 2 本から抽選',
-          row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ（会場つき：作戦会議・ホール・受付室）'), b('クラウン・インサイト', () => void mainAt(2, 'crown_insight')), b('クラウン・シグナル', () => void mainAt(2, 'crown_signal'))),
-          row(tag('仮'), h('small', { class: 'dim' }, '練習卓（会場なし・記録なし）'), b('インサイトを練習卓で', () => void day3Practice('crown_insight')), b('シグナルを練習卓で', () => void day3Practice('crown_signal'))),
+        sec('【DAY2】', '11 人（DAY1 は自動対戦）。メインマッチは準備中（棟分けだけ）',
           prisonRow(2)),
-        sec('【DAY3】', '10 人（DAY1・2 は自動対戦）。メインは 2 本から抽選',
-          row(tag('正式'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・ゲート', () => void mainAt(3, 'cg')), b('クラウン・テリトリー（5 人×2 卓）', () => void mainAt(3, 'ct'))),
+        sec('【DAY3】', '10 人（DAY1・2 は自動対戦）',
+          row(tag('正式'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・ゲート', () => void mainAt(3, 'cg'))),
           prisonRow(3)),
+        sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
+          row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct')))),
       );
     };
     render();

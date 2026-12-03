@@ -21,6 +21,7 @@ import { addInfo, adjustRel, aliveIds, learn, log, nameOf, rngOf, shortName, tra
 import { medalIssued, npcRescuePromises } from '../core/rescue';
 import { diceTableScreen, pushupScreen, subGamesScreen } from '../ui/subhub';
 import { hiddenInspect, resumeHiddenRun } from '../ui/hiddenhub';
+import { HOLD, HOLD_ID, type HoldState } from '../matches/hold';
 import { applyMainResult, applyPrisonResult, championEnding, endDay, gatherAt, isFinalDay, mainMatchId, moveToHouses, prisonMatchId, startMorning } from '../core/tournament';
 import { scheduleFor } from '../data/config';
 import { INTRO } from '../core/introduction';
@@ -1158,6 +1159,20 @@ async function step(s: GameState): Promise<boolean> {
       if (!s.flags[`gathered:${s.day}:main`]) {
         if (isFinalDay(s.day)) void announce('final');
         await banner(t('banner.gather'));
+      }
+      // メインマッチが準備中の日（本人の指示 2026-12-03）：競技の紹介・説明・作戦時間は出さず、棟分けだけ決めて結果発表へ
+      if (mainMatchId(s, s.day) === HOLD_ID) {
+        const slot = newSlot(s, HOLD_ID, aliveIds(s), 'main', mainOpts(s, HOLD_ID));
+        const ranking = HOLD.ranking(slot.state as HoldState).flat();
+        const scores = HOLD.scores(slot.state as HoldState);
+        s.strategy = undefined;
+        const res = applyMainResult(s, ranking, scores);
+        s.match = null;
+        s.flags.lastNotes = JSON.stringify([t('hold.note')]);
+        s.flags.lastRewards = JSON.stringify(res.rewards);
+        s.flags.lastBalances = JSON.stringify(res.balances);
+        enter('reward');
+        return true;
       }
       // 全員がそろったら、ゲームマスターが「何日目の何の試合か」を告げてから競技の説明へ（本人の依頼 2026-11-30）
       await matchIntro(s.day, isFinalDay(s.day) ? 'final' : 'main');
