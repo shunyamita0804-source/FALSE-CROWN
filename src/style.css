@@ -1965,6 +1965,9 @@ html[data-ui-assets~="talk/window"] .dlg-next { right: -40px; bottom: -14px; }
 /* 人物の絵は台詞の枠の後ろまで下ろす（枠が手前）。下のぼかしは要らない */
 .dlg-screen .dlg-box { z-index: 1; }
 .bust.dlg-portrait { z-index: 0; bottom: calc(60px + var(--safe-bottom)); -webkit-mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%); }
+/* 影（drop-shadow）は付けない。左右のぼかし（mask）が影ごと箱の形に切るので、人物の後ろに黒い四角が出ていた（2026-12-03 本人の実機の指摘。全員共通）。
+   オブザーバーの画面越しの姿（.feed）の青い光はそのまま */
+.bust.dlg-portrait:not(.feed) { filter: none; }
 
 /* 会話の人物は小さめにして上半身まで見せる（2026-11-28 本人の指示「顔がアップすぎる」）。絵全体を枠の後ろまで下ろし、胸から上が枠の上に出る */
 .bust.bust-art.dlg-portrait { top: auto; height: 360px; bottom: calc(150px + var(--safe-bottom)); }

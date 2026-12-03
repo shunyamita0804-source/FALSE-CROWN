@@ -109,6 +109,8 @@ const SNEAK_ART = {
   robot: 'props/sneak/robot_8dir', shadow: 'props/sneak/robot_shadow', cone: 'ui/sneak/sneak_cone', led: 'ui/sneak/sneak_led',
   ring: 'ui/sneak/sneak_goal_ring', snack: 'ui/sneak/sneak_goal_snack', voice: 'ui/sneak/sneak_goal_voice',
   alertBase: 'ui/sneak/sneak_alert_base', alertRing: 'ui/sneak/sneak_alert_ring', stun: 'ui/sneak/sneak_stun_fx', vignette: 'ui/sneak/sneak_caught_vignette',
+  // UI 1203_6（夜の館の印、同日受領）：明かりの部屋の行き先の絵、聞き取りの印の地と緑の輪、起きている人の足元の光
+  light: 'ui/sneak/sneak_goal_light', listenBase: 'ui/sneak/sneak_listen_base', listenRing: 'ui/sneak/sneak_listen_ring', meetGlow: 'ui/sneak/sneak_meet_glow',
 } as const;
 /** ロボットの絵：1 コマ 256、向きは 右・右下・下・左下・左・左上・上・右上。床との接点とレンズの中心（納品の lens_positions.json）。表示は半分 */
 const ROBOT_FOOT = [128, 176] as const;
@@ -118,7 +120,7 @@ const ROBOT_SCALE = 0.5;
 const CONE_LEN = 1000;
 interface SneakArt {
   robot?: Phaser.GameObjects.Image; shadow?: Phaser.GameObjects.Image; cone?: Phaser.GameObjects.Image; coneMask?: Phaser.GameObjects.Graphics;
-  led?: Phaser.GameObjects.Image; stun?: Phaser.GameObjects.Image; alertBase?: Phaser.GameObjects.Image; alertRing?: Phaser.GameObjects.Image; listenRing?: Phaser.GameObjects.Image;
+  led?: Phaser.GameObjects.Image; stun?: Phaser.GameObjects.Image; alertBase?: Phaser.GameObjects.Image; alertRing?: Phaser.GameObjects.Image; listenRing?: Phaser.GameObjects.Image; listenBase?: Phaser.GameObjects.Image;
   marks: Map<string, Phaser.GameObjects.Image[]>; arc: Record<string, number>;
 }
 
@@ -159,7 +161,7 @@ export class FieldScene extends Phaser.Scene {
   /** 書斎の隠し本棚の可動棚（world/studyshelf.ts） */
   private shelf: { img: Phaser.GameObjects.Image; k: number } | null = null;
   /** 夜の抜け出しの絵（暗がり、見回りロボット、カメラの光、行き先の印。core/sneak.ts） */
-  private sneakFx: { dark: Phaser.GameObjects.Rectangle; night: Phaser.GameObjects.Image[]; g: Phaser.GameObjects.Graphics; bot: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics; labels: Map<string, Phaser.GameObjects.Text>; glows: Phaser.GameObjects.Image[]; room: string; art: SneakArt } | null = null;
+  private sneakFx: { dark: Phaser.GameObjects.Rectangle; night: (Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle)[]; g: Phaser.GameObjects.Graphics; bot: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics; labels: Map<string, Phaser.GameObjects.Text>; glows: Phaser.GameObjects.Image[]; room: string; art: SneakArt } | null = null;
   private flagsKey = '';
   private camTarget = new Phaser.Math.Vector2();
   /** 演出の注目（camFocus）が外れた直後、主人公へなめらかに戻す残り時間（ms）。急に振れないように */
@@ -626,7 +628,7 @@ export class FieldScene extends Phaser.Scene {
     for (const l of fx.labels.values()) l.destroy();
     for (const n of fx.glows) n.destroy();
     const a = fx.art;
-    for (const o of [a.robot, a.shadow, a.cone, a.coneMask, a.led, a.stun, a.alertBase, a.alertRing, a.listenRing]) o?.destroy();
+    for (const o of [a.robot, a.shadow, a.cone, a.coneMask, a.led, a.stun, a.alertBase, a.alertRing, a.listenRing, a.listenBase]) o?.destroy();
     for (const l of a.marks.values()) for (const o of l) o.destroy();
     this.sneakFx = null;
   }
@@ -679,10 +681,22 @@ export class FieldScene extends Phaser.Scene {
         }
       }
     }
-    // 灯りは、その人の絵（座っていれば椅子の上）の胸のあたりに重ねる
-    for (const gl of this.sneakFx.glows) {
+    // 部屋の夜の絵（灯りの層）が出たら、人の灯りは足元の小さな光のたまり（UI 1203_6 の sneak_meet_glow）に替える。
+    // 部屋の絵が無い間は、胸のあたりに大きなぼかした光（部屋が一様に暗いので、人の居場所を光で見せる）
+    const meetKey = `asset:${SNEAK_ART.meetGlow}`;
+    const fxg = this.sneakFx;
+    if (side && fxg.night.length && this.textures.exists(meetKey) && fxg.glows.some((gl) => gl.texture.key !== meetKey)) {
+      const ids = fxg.glows.map((gl) => gl.name);
+      for (const gl of fxg.glows) gl.destroy();
+      fxg.glows = ids.map((n) => this.add.image(0, 0, meetKey).setName(n).setDisplaySize(TILE * 1.9, TILE * 0.95).setDepth(8401).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.85));
+    }
+    for (const gl of fxg.glows) {
       const v = this.actors.get(gl.name as CharId);
-      if (v) gl.setPosition(v.sprite.x, v.sprite.y - CHAR_H * CHAR_SCALE * 0.45);
+      if (!v) continue;
+      // 座っている人は椅子の上（腰）なので、足元の光は少し下へ
+      // 足元の光は人の絵の下（人の絵を照らさず、床と椅子だけを温める）
+      if (gl.texture.key === meetKey) gl.setPosition(v.sprite.x, v.sprite.y + (s.actors[gl.name as CharId]?.seat ? 34 : -4)).setDepth(v.sprite.depth - 0.5);
+      else gl.setPosition(v.sprite.x, v.sprite.y - CHAR_H * CHAR_SCALE * 0.45);
     }
     const label = (id: string, text: string, x: number, y: number, on: boolean) => {
       const fx = this.sneakFx!;
@@ -693,8 +707,7 @@ export class FieldScene extends Phaser.Scene {
       }
       l?.setVisible(on);
     };
-    if (side) { this.sneakFx.g.clear(); this.sneakFx.top.clear(); this.sneakFx.bot.clear(); return; }
-    // 夜の影（乗算）と灯り（加算）の絵（建物②の納品 2026-12-02、部屋の左上 (0,0) に原寸で重ねる）。届くまでは一様に暗くする
+    // 夜の影（乗算）と灯り（加算）の絵（部屋の左上 (0,0) に原寸で重ねる。リビングは建物②の納品 2026-12-02、下の 4 部屋は 1203_6）。届くまでは一様に暗くする
     const fx0 = this.sneakFx;
     if (!fx0.night.length && room.night) {
       const keys = [`asset:${room.night.shade}`, `asset:${room.night.glow}`];
@@ -703,9 +716,15 @@ export class FieldScene extends Phaser.Scene {
           this.add.image(0, 0, keys[0]).setOrigin(0).setDisplaySize(W, H).setDepth(8400).setBlendMode(Phaser.BlendModes.MULTIPLY),
           this.add.image(0, 0, keys[1]).setOrigin(0).setDisplaySize(W, H).setDepth(8401).setBlendMode(Phaser.BlendModes.ADD),
         ];
+        // 広い画面で左右に続く壁（談話室・書斎の side の絵）は、影の絵の外なので、影の端と同じ色で乗算して暗くする
+        if (room.side) {
+          const m = room.side.margin;
+          for (const x of [-m, W]) fx0.night.push(this.add.rectangle(x, 0, m, H, 0x2a3048, 1).setOrigin(0).setDepth(8400).setBlendMode(Phaser.BlendModes.MULTIPLY));
+        }
         fx0.dark.setVisible(false);
       } else this.requestAssets(keys);
     }
+    if (side) { this.sneakFx.g.clear(); this.sneakFx.top.clear(); this.sneakFx.bot.clear(); return; }
     const { g, bot, top } = this.sneakFx;
     g.clear(); bot.clear(); top.clear();
     const now = this.time.now;
@@ -737,7 +756,7 @@ export class FieldScene extends Phaser.Scene {
       if (has('ring')) {
         // 行き先の輪（床に置く金の輪）と、輪の中の絵（冷蔵庫＝夜食、書斎＝話し声。明かりの部屋の絵は UI 1203_6 で依頼中）
         let l = art.marks.get(m.id);
-        const icon = m.id === 'fridge' ? 'snack' : m.id === 'study' ? 'voice' : null;
+        const icon = m.id === 'fridge' ? 'snack' : m.id === 'study' ? 'voice' : m.warm ? 'light' : null;
         if (!l || (icon && l.length < 2 && has(icon))) {
           for (const o of l ?? []) o.destroy();
           l = [this.add.image(0, 0, `asset:${SNEAK_ART.ring}`).setDisplaySize(64, 64).setDepth(8410)];
@@ -858,31 +877,39 @@ export class FieldScene extends Phaser.Scene {
     if (hv && listenOn) {
       const hx = hv.sprite.x, hy = hv.sprite.y - CHAR_H * CHAR_SCALE - 26;
       const p = Math.min(1, listen / NIGHT.listenMs);
-      top.fillStyle(0x0a0f24, 0.85);
-      top.fillCircle(hx, hy, 19);
-      top.lineStyle(1.5, 0xd8b45a, 1);
-      top.strokeCircle(hx, hy, 19);
-      if (ringArt) {
-        art.listenRing ??= this.add.image(0, 0, this.sneakArc('fx:listenArc', 0, '#7dff9e')).setDisplaySize(40, 40).setDepth(8421);
-        this.sneakArc('fx:listenArc', p, '#7dff9e');
+      if (has('listenBase') && has('listenRing')) {
+        // 正式の印（耳の地＋緑の輪が上から時計回りに伸びる）
+        art.listenBase ??= this.add.image(0, 0, `asset:${SNEAK_ART.listenBase}`).setDisplaySize(44, 44).setDepth(8420);
+        art.listenRing ??= this.add.image(0, 0, this.sneakArc('fx:listenArcB', 0, SNEAK_ART.listenRing, null)).setDisplaySize(44, 44).setDepth(8421);
+        this.sneakArc('fx:listenArcB', p, SNEAK_ART.listenRing, null);
+        art.listenBase.setVisible(true).setPosition(hx, hy);
         art.listenRing.setVisible(true).setPosition(hx, hy);
       } else {
-        top.lineStyle(5, 0x7dff9e, 1);
-        top.beginPath();
-        top.arc(hx, hy, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p, false);
-        top.strokePath();
+        top.fillStyle(0x0a0f24, 0.85);
+        top.fillCircle(hx, hy, 19);
+        top.lineStyle(1.5, 0xd8b45a, 1);
+        top.strokeCircle(hx, hy, 19);
+        if (ringArt) {
+          art.listenRing ??= this.add.image(0, 0, this.sneakArc('fx:listenArc', 0, SNEAK_ART.alertRing, '#7dff9e')).setDisplaySize(40, 40).setDepth(8421);
+          this.sneakArc('fx:listenArc', p, SNEAK_ART.alertRing, '#7dff9e');
+          art.listenRing.setVisible(true).setPosition(hx, hy);
+        } else {
+          top.lineStyle(5, 0x7dff9e, 1);
+          top.beginPath();
+          top.arc(hx, hy, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p, false);
+          top.strokePath();
+        }
+        top.lineStyle(2, 0xffffff, 0.9);
+        for (const rr of [5, 9]) { top.beginPath(); top.arc(hx - 4, hy, rr, -0.7, 0.7, false); top.strokePath(); }
       }
-      // 耳の代わりの音の波（UI 1203_6 で正式の印を依頼中）
-      top.lineStyle(2, 0xffffff, 0.9);
-      for (const rr of [5, 9]) { top.beginPath(); top.arc(hx - 4, hy, rr, -0.7, 0.7, false); top.strokePath(); }
-    } else art.listenRing?.setVisible(false);
+    } else { art.listenRing?.setVisible(false); art.listenBase?.setVisible(false); }
     // 見つかりかけの印（主人公の頭の上。赤い輪が上から時計回りに一周すると見つかる）
     if (hv && alertOn) {
       const hx = hv.sprite.x, hy = hv.sprite.y - CHAR_H * CHAR_SCALE - 26;
       if (has('alertBase') && ringArt) {
         art.alertBase ??= this.add.image(0, 0, `asset:${SNEAK_ART.alertBase}`).setDisplaySize(40, 40).setDepth(8420);
-        art.alertRing ??= this.add.image(0, 0, this.sneakArc('fx:alertArc', 0, null)).setDisplaySize(40, 40).setDepth(8421);
-        this.sneakArc('fx:alertArc', Math.min(1, st.meter), null);
+        art.alertRing ??= this.add.image(0, 0, this.sneakArc('fx:alertArc', 0, SNEAK_ART.alertRing, null)).setDisplaySize(40, 40).setDepth(8421);
+        this.sneakArc('fx:alertArc', Math.min(1, st.meter), SNEAK_ART.alertRing, null);
         art.alertBase.setVisible(true).setPosition(hx, hy);
         art.alertRing.setVisible(true).setPosition(hx, hy);
       } else {
@@ -903,23 +930,24 @@ export class FieldScene extends Phaser.Scene {
    * 頭の上の輪（UI order9 の sneak_alert_ring）を、上から時計回りに p だけ見せた絵を作る（80×80 の小さな画布を描き直す）。
    * color を渡すと輪の色を塗り替える（聞き取りの緑）。返り値はテクスチャのキー
    */
-  private sneakArc(key: string, p: number, color: string | null): string {
+  private sneakArc(key: string, p: number, ring: string, color: string | null): string {
     const fx = this.sneakFx;
     const q = Math.round(p * 120) / 120;
     if (fx && fx.art.arc[key] === q && this.textures.exists(key)) return key;
-    const tex = (this.textures.exists(key) ? this.textures.get(key) : this.textures.createCanvas(key, 80, 80)) as Phaser.Textures.CanvasTexture;
-    const src = this.textures.get(`asset:${SNEAK_ART.alertRing}`).getSourceImage() as CanvasImageSource;
+    const src = this.textures.get(`asset:${ring}`).getSourceImage() as HTMLImageElement;
+    const n = src.width || 80;
+    const tex = (this.textures.exists(key) ? this.textures.get(key) : this.textures.createCanvas(key, n, n)) as Phaser.Textures.CanvasTexture;
     const ctx = tex.getContext();
-    ctx.clearRect(0, 0, 80, 80);
+    ctx.clearRect(0, 0, n, n);
     if (q > 0) {
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(40, 40);
-      ctx.arc(40, 40, 42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * q, false);
+      ctx.moveTo(n / 2, n / 2);
+      ctx.arc(n / 2, n / 2, n * 0.53, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * q, false);
       ctx.closePath();
       ctx.clip();
-      ctx.drawImage(src, 0, 0, 80, 80);
-      if (color) { ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = color; ctx.fillRect(0, 0, 80, 80); }
+      ctx.drawImage(src, 0, 0, n, n);
+      if (color) { ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = color; ctx.fillRect(0, 0, n, n); }
       ctx.restore();
     }
     tex.refresh();

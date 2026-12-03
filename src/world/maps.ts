@@ -510,6 +510,7 @@ const ROOMS_SRC: RoomSrc[] = [
     // 遊戯室 v1（2026-12-01、docs/game_room.md）。配置ラフ v3（2048×1152）から作った背景と部品（scripts/import-gameroom-v1.py）。
     // 32 × 18 マス。出入口は左上の両開きの扉 1 つ（リビングの下の開口部から来る）。家具・席・当たり判定・扉は data/furniture.json の game_room
     id: 'game_room', name: '遊戯室', floor: '3F', area: 'living', theme: 'living', w: 32, h: 18, image: 'maps/3f/game_room',
+    night: { shade: 'maps/3f/game_room_night_shade', glow: 'maps/3f/game_room_night_glow' },
     walk: [[1,6,30,14]],
     block: [],
     // 卓と 4 脚の椅子の絵の中に立てた所をふさぐ（2026-12-01 夜の機械点検 scripts/audit-rooms.cjs：上の椅子に重なって卓に体が隠れる、
@@ -531,7 +532,9 @@ const ROOMS_SRC: RoomSrc[] = [
     // 玄関側 v1（2026-12-01、docs/entrance_side.md）。リビングの下の開口部から下りてくる部屋（scripts/import-entrance-side-v1.py）。
     // 32 × 18 マス。上の両開きの扉がリビングからの入口（プレイヤーは上から入る）。左のくぼみの正面玄関は大会の間は閉まっていて、調べるだけ
     id: 'entrance_side', name: '玄関ホール', floor: '3F', area: 'living', theme: 'living', w: 32, h: 18, image: 'maps/3f/entrance_side',
-    walk: [[1,7,4,14],[5,9,5,14],[6,8,30,14]],
+    night: { shade: 'maps/3f/entrance_side_night_shade', glow: 'maps/3f/entrance_side_night_glow' },
+    // 横 6・縦 8 は柱の側面（奥へ斜めに見える面、x 404〜450）の根元。ここに立つと柱に食い込んで見えた（2026-12-03 本人の実機の指摘）ので歩かせない
+    walk: [[1,7,4,14],[5,9,5,14],[6,9,30,14],[7,8,30,8]],
     block: [],
     // 右の柱（くぼみの入口）と手前の低い壁は人物より上に重ねる。柱の長方形は柱の左の床・扉を含まない x 340 から（2026-12-01）。
     // 手前の低い壁は天板より上を透明にした絵（scripts/fore-cut.py）。以前の y 957 からの長方形は柱の天板（y 904〜）を切っていた
@@ -657,6 +660,7 @@ const ROOMS_SRC: RoomSrc[] = [
     // 1280 × 720 の 1 画面（20 × 12 マス。最後の段は手前の壁）。ソファ 2・低い机・席 4 は data/furniture.json の talk_room（scripts/import-redesign.py --talkstudy）
     // 歩けるマス＝足元（マスの上から 54px）が納品の歩行範囲の中のマス。入口は上の中央だけ（手前の低い壁は断面の表現で出入口ではない）
     id: 'talk_room', name: '談話室', floor: '3F', area: 'living', theme: 'common', w: 20, h: 12, ph: 720, image: 'maps/3f/talk_room', side: { image: 'maps/3f/talk_room_wide', margin: 200 },
+    night: { shade: 'maps/3f/talk_room_night_shade', glow: 'maps/3f/talk_room_night_glow' },
     walk: [[2,3,18,9]],
     block: [],
     doors: [D('to_living','up',9,3,2,'dining','to_talk','open','リビング')],
@@ -673,6 +677,7 @@ const ROOMS_SRC: RoomSrc[] = [
     // 左右の壁は建物② 斜めの壁の直し v1（2026-12-02）で縦にまっすぐ。1280 × 720 の 1 画面（20 × 12 マス）。読書机・椅子 2・席 2・隠し本棚は data/furniture.json の study
     // 隠し本棚は奥の壁の左寄り（x 242〜440）。奥の通路（横 4〜6・縦 1〜2）は、本棚が開き切った時だけ歩ける（world/studyshelf.ts）
     id: 'study', name: '書斎', floor: '3F', area: 'living', theme: 'living', w: 20, h: 12, ph: 720, image: 'maps/3f/study', side: { image: 'maps/3f/study_wide', margin: 200 },
+    night: { shade: 'maps/3f/study_night_shade', glow: 'maps/3f/study_night_glow' },
     walk: [[3,3,18,9],[4,1,6,2]],
     block: [],
     // 隠し本棚の奥の通路の先は、隠し金庫室（secret_vault。本棚が開き切っている間だけ通れる。錠＝study_shelf_open）

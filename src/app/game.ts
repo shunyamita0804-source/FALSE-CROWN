@@ -1111,12 +1111,14 @@ async function step(s: GameState): Promise<boolean> {
       showField(false);
       // オープニング（2026-12-03 本人 OK）：主人公の夜 → 同じ夜の 3 人 → 到着の朝 → 玄関ホールを歩いて会場へ。
       // 2 回目以降（前に見た端末）は、見るか飛ばすかを選べる。途中で飛ばしたら、玄関ホールの場面も飛ばす
+      let arrived = false;
       if (!s.flags.openingDone) {
         const watch = !G.meta.openingSeen || await choose(t('opening.again'), '', [{ label: t('opening.watch'), value: true, kind: 'secondary' as const }, { label: t('opening.skip'), value: false }], {});
         if (watch) {
           const r = await G.ui.opening();
           if (r.motive) s.flags.heroMotive = r.motive;
-          if (!r.skipped) await runArrival();
+          // 玄関ホール：呼び出し → 上の扉まで自動で歩く → 暗転したまま開会式へ（開会式の画面を出してから明ける）
+          if (!r.skipped) { await runArrival(); arrived = true; }
           showField(false);
           if (!G.meta.openingSeen) { G.meta.openingSeen = true; saveMeta(G.meta); }
         }
@@ -1126,7 +1128,9 @@ async function step(s: GameState): Promise<boolean> {
       // 開会式（v11）：中央ホールに 12 人が集まり、進行役が大会の仕組みを段階的に説明する。時計は式が終わってから動き出す
       // 開会式の曲（説明の声の間は自動で音量が下がる。式の終わりにフェードアウトする）
       Sound.bgm('opening', 1200);
-      await G.ui.ceremony({ skippable: G.meta.ceremonySeen === true });
+      const ceremony = G.ui.ceremony({ skippable: G.meta.ceremonySeen === true });
+      if (arrived) void fade(false, 500);
+      await ceremony;
       if (!G.meta.ceremonySeen) { G.meta.ceremonySeen = true; saveMeta(G.meta); }
       await G.ui.handout();
       enter('morning');
