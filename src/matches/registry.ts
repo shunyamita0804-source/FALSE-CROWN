@@ -50,6 +50,7 @@ import { INSIGHT } from './insight';
 import { SIGNAL } from './signal';
 import { HOLD } from './hold';
 import { CIN_ENGINE } from './cin';
+import { QUEST } from './quest';
 
 /** 実装済みの競技。未実装の競技は IMPLEMENTED に含めない（完成扱いしない）。 */
 export const MATCHES: Record<string, MatchEngine> = {
@@ -109,6 +110,8 @@ export const MATCHES: Record<string, MatchEngine> = {
   crown_signal: SIGNAL,
   // DAY1 新クラウン・インサイト（本人と ChatGPT の仕様 2026-12-03、docs/cin.md）
   cin: CIN_ENGINE,
+  // DAY2 クラウン・クエスト（本人と ChatGPT の仕様 FALSE_CROWN_Quest_CC_v1、2026-12-03、docs/quest.md）
+  quest: QUEST,
   // メインマッチが準備中の日の代わり（棟分けだけ。matches/hold.ts）
   hold: HOLD,
 };

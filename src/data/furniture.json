@@ -13426,7 +13426,14 @@
      "w": 180,
      "h": 135,
      "img": "props/reception/reception_back_door_closed",
-     "depth": 155
+     "depth": 155,
+     "door": {
+      "open": "props/reception/reception_back_door_open",
+      "closed": "props/reception/reception_back_door_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "flag": "questOpen"
+     }
     }
    ],
    "seats": [],

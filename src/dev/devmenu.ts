@@ -398,7 +398,8 @@ export function devMenu(): Promise<GameState | null> {
             // 自己紹介の後から：アセンブルパズル → ゲームホールで 30 分の待機 → 新クラウン・インサイト（2026-12-03）
             b('DAY1 アセンブルパズルから', () => { const x = useNewDay1(fresh()); x.flags.openingDone = true; x.phase = 'morning'; done(x); })),
           prisonRow(1)),
-        sec('【DAY2】', '11 人（DAY1 は自動対戦）。メインマッチは準備中（棟分けだけ）',
+        sec('【DAY2】', '11 人（DAY1 は自動対戦）。メインマッチはクラウン・クエスト（試作）',
+          row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・クエスト（受付の奥の広場から）', () => void mainAt(2, 'quest'))),
           prisonRow(2)),
         sec('【DAY3】', '10 人（DAY1・2 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・ゲート', () => void mainAt(3, 'cg'))),

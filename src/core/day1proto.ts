@@ -18,6 +18,7 @@ import { getLang, t } from '../i18n/i18n';
 import { ASM_ENGINE, type AsmState } from '../matches/asm';
 import { CG_DEAL, dealOn, GATES, membersOf, payerOf, type CgState, type Gate } from '../matches/cg';
 import { drawDailyMains } from './lineup';
+import { loadMeta } from '../save/save';
 import { Rng } from './rng';
 import { newSlot } from './runner';
 import { activeDeals, adjustRel, aliveIds, fact, nameOf, publish } from './state';
@@ -146,7 +147,7 @@ export function holdOrder(s: GameState): CharId[] {
 }
 
 /** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
-export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin'];
+export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest'];
 
 /** その日のメインマッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 export function mainOpts(s: GameState, matchId: string): Record<string, unknown> | undefined {
@@ -156,6 +157,12 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
   if (matchId === 'hs') return { priority: [...(s.tiePriority ?? [])], heroSide: s.flags.hsHeroSide, trueAllies: (s.trueAllies ?? []).map((n) => ['hero', n]) };
   // クラウン・テリトリー：同点の優先順位
   if (matchId === 'ct' || matchId === 'cin') return { priority: [...(s.tiePriority ?? [])] };
+  // クラウン・クエスト：同点の優先順位、競技の中の信頼の初期値（いまの関係）、前の周回の問題（同じ問題を避ける。save の Meta.questPast）
+  if (matchId === 'quest') {
+    const ids = aliveIds(s);
+    const trust = Object.fromEntries(ids.map((a) => [a, Object.fromEntries(ids.filter((b) => b !== a).map((b) => [b, Math.round(s.actors[a].rel[b]?.trust ?? 50)]))]));
+    return { priority: [...(s.tiePriority ?? [])], trust, past: questPast() };
+  }
   // メインマッチが準備中の日：所持ピースの多い順、同じならアセンブルパズルの順位（matches/hold.ts）
   if (matchId === 'hold') return { order: holdOrder(s) };
   return matchId === 'cg' && s.tiePriority?.length ? { priority: [...s.tiePriority] } : undefined;
@@ -288,3 +295,8 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
 }
 
 export { assemblySlot as startAssembly };
+
+/** 前の周回までに出たクラウン・クエストの問題の印（同じ問題を避ける。新しい 10 件） */
+export function questPast(): string[] {
+  try { return [...(loadMeta().questPast ?? [])]; } catch { return []; }
+}

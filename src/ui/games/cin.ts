@@ -14,7 +14,7 @@ import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { CIN, cinOpinion, fallbackAlloc, OBJECT_REASONS, STAGES, type CinCand, type CinMove, type CinTeam, type CinView, type TeamId } from '../../matches/cin';
 import { face } from '../art';
-import { button, choose, h, toast, type Child } from '../dom';
+import { button, choose, closeX, h, toast, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { lotCard, TEAM_CLS } from './cinhall';
 
@@ -216,8 +216,9 @@ function splitPanel(v: CinView, ui: MatchUi): Child[] {
 export function renderCin(v: CinView, ui: MatchUi): { main: Child; side: Child } {
   const out = renderCinBody(v, ui);
   if (!ui.hallBack) return out;
-  const back = button(t(v.phase === 'answer' || v.phase === 'verdict' || v.phase === 'split' ? 'cin.backToRoom' : 'mk.backToHall'), () => ui.hallBack?.(), { kind: 'primary', cls: 'cin-back' });
-  return { main: out.main, side: h('div', { class: 'cin-side' }, back, out.side) };
+  // 閉じるは右上の丸い ×（v0.100.2 の決まり）。読み上げ名は「会議室へ戻る」「会場へ戻る」のまま
+  const back = closeX(t(v.phase === 'answer' || v.phase === 'verdict' || v.phase === 'split' ? 'cin.backToRoom' : 'mk.backToHall'), () => ui.hallBack?.(), 'cin-back');
+  return { main: out.main, side: h('div', { class: 'cin-side' }, h('div', { class: 'cin-xrow' }, back), out.side) };
 }
 
 function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {

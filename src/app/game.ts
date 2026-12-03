@@ -44,6 +44,9 @@ import { pairTick } from '../ui/pairtalk';
 import { fastForward, isMealSeat, shareMeal, tickNpcs, type BrainEvent } from '../npc/brain';
 import { consumePledges, recordBetrayal, settlePlans } from '../npc/negotiation';
 import { loadMeta, saveGame, saveMeta, type Meta } from '../save/save';
+import { QUEST_ID, type QuestState } from '../matches/quest';
+import { questSig } from '../matches/quest_gen';
+import { PLAZA_START, Q_PLAZA } from '../matches/quest_places';
 import type { Target } from '../scenes/FieldScene';
 import { activeClue } from '../story/clues';
 import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toast, topLayer } from '../ui/dom';
@@ -342,7 +345,9 @@ export const G = {
         const meetingDoor = (here === HALL && isMeetingRoom(d.to)) || (isMeetingRoom(here) && d.to === HALL);
         // 管理人の窓口を開く競技では、ホールと受付室の間の扉も通れる（core/desk.ts）
         const deskDoor = !!G.hall?.hooks.desk && ((here === HALL && d.to === RECEPTION) || (here === RECEPTION && d.to === HALL));
-        if (!deskDoor && (!roomUse || !meetingDoor)) {
+        // 競技の会場が何部屋かに分かれている競技（クラウン・クエストの広場と A・B・C 室）
+        const venueDoor = !!G.hall?.hooks.door?.(here, d.to);
+        if (!deskDoor && !venueDoor && (!roomUse || !meetingDoor)) {
           if (!quiet) toast(t('strat.noExit'), 'info', 2200);
           return;
         }
@@ -712,6 +717,11 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   if (event?.startsWith('consult_')) {
     if (G.hall?.hooks.room) await G.hall.hooks.room(event.slice(8));
     else await G.ui.strategyRoom(event.slice(8));
+    return;
+  }
+  // クラウン・クエストの会場の物（A の家具・金庫、C の天秤・ガラスの台。ui/games/questhall.ts）
+  if (event?.startsWith('quest_')) {
+    if (G.hall?.hooks.inspect) await G.hall.hooks.inspect(event);
     return;
   }
   // 受付室の受付台（world/reception.ts）
@@ -1244,13 +1254,25 @@ async function step(s: GameState): Promise<boolean> {
       Sound.bgm(mainBgm(id));
       if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
       const slot = s.match;
-      // 机や椅子を使う競技だけ、その間だけ会場に置く（data/match_furniture.json）
+      // クラウン・クエスト：受付室の奥の扉の先の広場と A・B・C 室を開き、全員を広場の始まりの並びへ（docs/quest.md）
+      if (id === QUEST_ID && s.flags.questPlaced !== s.day) {
+        s.flags.questOpen = true;
+        s.flags.questPlaced = s.day;
+        slot.players.forEach((p, i) => { placeIn(s, p, Q_PLAZA, PLAZA_START[i % PLAZA_START.length]); s.actors[p].pos.dir = 'up'; });
+      }
       // クラウン・テリトリーは卓の数だけ置く（1 卓の日は A だけ）
       setMatchFurniture(id === 'ct' && (slot.state as { tables?: unknown[] }).tables?.length === 1 ? 'ct1' : id);
       // 受付台を片付ける競技（data/match_furniture.json の noReceptionCounter。本人の指示 2026-12-03）
       if (NO_RECEPTION_COUNTER.includes(id)) s.flags.rcpNoCounter = true;
       setReceptionCounter(!s.flags.rcpNoCounter);
       const { ranking, scores, notes } = await playAndRank(slot);
+      if (id === QUEST_ID) {
+        // 競技の後：会場を閉じて全員ゲームホールへ。出た問題を覚えておく（次の周回で同じ問題を避ける）
+        delete s.flags.questOpen;
+        delete s.flags.questPlaced;
+        gatherAt(s, 'main_arena');
+        rememberQuest(slot.state as QuestState);
+      }
       setMatchFurniture(null);
       delete s.flags.rcpNoCounter;
       setReceptionCounter(true);
@@ -1506,4 +1528,14 @@ async function step(s: GameState): Promise<boolean> {
       enter('morning');
       return true;
   }
+}
+
+/** 出たクラウン・クエストの問題の印を覚えておく（新しい 10 件。次の周回で同じ問題を避ける。day1proto の questPast） */
+function rememberQuest(q: QuestState): void {
+  try {
+    const m = loadMeta();
+    const sig = questSig(q.puzzle);
+    m.questPast = [...(m.questPast ?? []).filter((x) => x !== sig), sig].slice(-10);
+    saveMeta(m);
+  } catch { /* 保存できない環境では覚えない */ }
 }

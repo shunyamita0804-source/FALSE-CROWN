@@ -172,6 +172,8 @@ export interface Meta {
   ceremonySeen?: boolean;
   /** オープニング（ui/opening.ts）を一度見た端末か。見た後は、はじめからの時に見るか飛ばすかを選べる */
   openingSeen?: boolean;
+  /** 前の周回までに出たクラウン・クエストの問題の印（matches/quest_gen の questSig。新しい 10 件。次の周回で同じ問題を避ける） */
+  questPast?: string[];
   settings: { bgm: number; se: number; voice: number; textScale: number; timeScale: number; difficulty: 'easy' | 'normal' | 'hard' | 'expert'; lang?: 'ja' | 'en' };
 }
 

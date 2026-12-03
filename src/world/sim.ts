@@ -45,6 +45,8 @@ export function actorsIn(state: GameState, roomId: string): Actor[] {
 
 export function occupiedSet(state: GameState, roomId: string, except?: CharId): Set<string> {
   const set = new Set<string>();
+  // 人どうしがぶつからない部屋（クラウン・クエストの B 室。順番待ちを起こさない）
+  if (ROOMS[roomId]?.ghost) return set;
   // 座っている人を通り道の邪魔にしない部屋（リビング完成素材：着席は家具の上への移動で、立つ位置＝通路のマスを空ける）
   const seatedOff = !!furnitureOf(roomId)?.seatedOffPath;
   for (const a of actorsIn(state, roomId)) {
@@ -150,7 +152,9 @@ const lastStep = new Map<string, { dx: number; dy: number }>();
  */
 export function stepToward(state: GameState, a: Actor, v: Vec): boolean {
   if (a.step) return false;
-  const o = octant(v, lastStep.get(a.id));
+  let o = octant(v, lastStep.get(a.id));
+  // 斜めに歩けない部屋（B 室の床）：強い方の縦横だけ
+  if (o.dx && o.dy && ROOMS[a.pos.room]?.grid4) o = Math.abs(v.x) >= Math.abs(v.y) ? { dx: o.dx, dy: 0 } : { dx: 0, dy: o.dy };
   let face = face4(v, a.pos.dir);
   let ok = false;
   if (o.dx && o.dy) {
