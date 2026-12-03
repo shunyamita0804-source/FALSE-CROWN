@@ -175,8 +175,27 @@ export function setMatchFurniture(matchId: string | null): void {
 }
 /** 家具の置き方の版（当たり判定の作り直しに使う） */
 export const furnitureVersion = (): number => version;
+/**
+ * 受付室の受付台（本人の指示 2026-12-03）。競技によって片付ける（data/match_furniture.json の noReceptionCounter）。
+ * 片付けている間は、受付台・台の上の小物・受付係が無く、受付の窓口は閉じる（world/reception.ts）。床は歩ける。
+ * DAY2 のゲーム広場へは、受付台の後ろの壁の扉から出る予定（扉の絵は建物担当へ依頼中）。
+ */
+export const RECEPTION_COUNTER_PROPS = ['service_counter', 'cn_lottery_box_shadow', 'cn_lottery_box', 'cn_hint_stack'];
+let counterOn = true;
+/** 受付台を置く・片付ける。変わった時だけ版を上げる */
+export function setReceptionCounter(on: boolean): void {
+  if (on === counterOn) return;
+  counterOn = on;
+  version++;
+}
+export const receptionCounterOn = (): boolean => counterOn;
+/** 受付台を片付ける競技 */
+export const NO_RECEPTION_COUNTER: readonly string[] = (matchTable as unknown as { noReceptionCounter?: string[] }).noReceptionCounter ?? [];
 /** その部屋で、いま片付けてある家具 */
-export const hiddenProps = (roomId: string): string[] => (MATCH_ONLY[furnitureId(roomId)] ?? []).filter((p) => !placed.has(p));
+export const hiddenProps = (roomId: string): string[] => [
+  ...(MATCH_ONLY[furnitureId(roomId)] ?? []).filter((p) => !placed.has(p)),
+  ...(!counterOn && furnitureId(roomId) === 'reception' ? RECEPTION_COUNTER_PROPS : []),
+];
 /** その家具に属するもの（家具そのものか、ID が「家具_」で始まる当たり判定） */
 const partOf = (id: string, props: string[]) => props.some((p) => id === p || id.startsWith(`${p}_`));
 const views = new Map<string, { v: number; f: RoomFurniture }>();
@@ -241,6 +260,8 @@ const furnitureBase = (roomId: string): RoomFurniture | undefined => {
   const c = views.get(fid);
   if (c && c.v === version) return c.f;
   const f: RoomFurniture = { ...raw, props: raw.props.filter((p) => !partOf(p.id, hid)), seats: raw.seats.filter((q) => !hid.includes(q.prop)), colliders: raw.colliders.filter((q) => !partOf(q.id, hid)) };
+  // 受付台を片付けている間は、台の奥の受付係もいない
+  if (fid === 'reception' && !counterOn) f.staff = [];
   views.set(fid, { v: version, f });
   return f;
 };

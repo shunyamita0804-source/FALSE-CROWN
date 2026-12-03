@@ -64,3 +64,11 @@
 - `tests/meeting.test.ts`（13 件）：部屋の大きさ、全体の絵を描かない・前後の重なり、歩けるマスが納品の範囲の中、扉の往復、立ち位置が埋まっても全席へ行ける、NPC 6 人が入って 4 人座り 2 人立つ・解散、待機列 3＋受付 1 でも退出の道が通れる、満員・休止、NPC の受付の流れ、自由時間に NPC が受付に来る、保存・再開と旧セーブ。
 - `scripts/check-meeting.cjs`（iPhone 横画面相当、55 項目）：`npm run build` の後 `sh scripts/with-preview.sh node scripts/check-meeting.cjs [写真の保存先]`。
 - 実機 iPhone では未確認。
+
+## 9. 受付台の出し入れ（v0.101.0、2026-12-03 本人の指示）
+- 本人：「DAY2 は受付の後ろの壁から出て DAY2 専用のゲーム広場へ行く。その時は受付のカウンターが無くなる。ゲームによってあるなしにできるように」。
+- 片付ける競技は `src/data/match_furniture.json` の `noReceptionCounter`（いまは空）。並べた競技のメインマッチの間（app/game.ts の main）は、受付台・台の上のくじ箱とヒントの札・受付係が無く、台のあった所と受付係の所（縦 4）も歩ける。受付の窓口は閉じる（world/reception.ts の receptionOpen）が、照明は点けたまま。受付台を調べる所は出さない（`hideIf: 'rcpNoCounter'`）。
+- 印 `flags.rcpNoCounter` を保存するので、競技の途中で閉じて再開しても片付いたまま。競技が終われば元に戻る。
+- 新クラウン・インサイト（cin）は受付でヒント購入・密約をするので、受付台は置いたまま。
+- 奥の壁の扉の絵と、会議室 A の入口をホールの右上へ移す絵は、建物担当へ依頼中（共有フォルダ design_1203/FALSE_CROWN_建物_1203_2_受付の奥の扉と会議室Aの入口.zip）。届いたら奥の扉を出入口にして、DAY2 のゲーム広場へつなぐ。
+- 確認：`npx vitest run tests/reception_counter.test.ts`。

@@ -1,6 +1,7 @@
 {
 "note": "日本語の原文そのものを鍵にした英訳（生活の台詞など、置き場所がばらばらの文）。i18n/data.ts の lineText が引く。鍵は原文と 1 字でも違うと当たらないので、原文を直したらここも直す（scripts/audit-english.cjs が当たらない鍵を数える）。",
 "lines": {
+"メインマッチが始まるまでは、ゲームホールで待機する決まりだ。": "Until the Main Match starts, everyone has to wait in the Game Hall.",
 "……まだ起床予定の時刻の前です。……五分、待ってください。": "…It's still before my scheduled wake-up time. …Give me five minutes.",
 "……おはようございます。朝は計算が遅いので、話は手短にお願いします。": "…Good morning. My calculations are slow in the morning, so please keep it brief.",
 "朝食のコーヒーは、三杯目からが本番です。": "With breakfast coffee, the third cup is where it really starts.",

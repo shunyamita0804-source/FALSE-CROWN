@@ -9,7 +9,7 @@ import { canHaveMeal, haveMeal, names as mealNames } from './meal';
 import { mealPicker } from '../ui/mealpick';
 import { OCCUPIED_TEXT, cubiclesOf, cubicleUse, heroInToilet, requestLeave, reserveCubicle, tickToilets } from '../world/toilet';
 import { reserveSeat, seatTile, sitDown, standAll, standUp } from '../world/seats';
-import { setMatchFurniture } from '../world/furniture';
+import { NO_RECEPTION_COUNTER, setMatchFurniture, setReceptionCounter } from '../world/furniture';
 import { cellOf } from '../world/cells';
 import { homeOf, isCell, isPrivateRoom, knockable, ownerOfRoom, roomTitle } from '../world/rooms';
 import { BGM, Sound, type BgmId } from '../audio/audio';
@@ -62,6 +62,8 @@ import { recordMainAftermath, recordPrisonAftermath } from '../core/aftermath';
 import { heroWake } from '../core/morning';
 import { LATE, sneakAllowed } from '../core/lifeLate';
 import { mergeTalk, mergeWanted, runMerge } from './merge';
+import { hallWaiting } from '../core/hallwait';
+import { beginHallWait, openWaitPanel } from './hallwait';
 import { sceneTime, troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
@@ -322,6 +324,11 @@ export const G = {
       void G.ui.talkTo(target.id as NpcId, G.hall ? { match: G.hall.slot } : {});
     } else if (target.kind === 'door') {
       const d = target.door;
+      // メインマッチ前の待機（DAY1、core/hallwait.ts）：ゲームホールから出られない。会議室・受付室も使えない
+      if (hallWaiting(s)) {
+        if (!quiet) toast(t(isMeetingRoom(d.to) || d.to === RECEPTION ? 'wait.noRoom' : 'wait.noExit'), 'info', 2400);
+        return;
+      }
       if (G.strategy || G.hall || G.merge) {
         // 作戦時間・競技中の会場の時間は、会場から出られない（全員同じ）。
         // ただし、相談室を使う場面では、ホールと会議室 A・B・C の間の扉は通れる（相談は会議室の中で行う）
@@ -959,12 +966,12 @@ async function runAssembly(): Promise<void> {
   await G.ui.playMatch(slot);
   const order = finishAssembly(s);
   asmScreenOff();
+  // パズルの後は、メインマッチまでゲームホールで待機（本人の決定 2026-12-03、core/hallwait.ts）。発表の途中で閉じても待機から続ける
+  if (s.day === 1) s.flags.hallWait = s.day;
   save();
-  // 最終順位を全員の一覧で発表してから、交流の自由時間へ（本人の指示 2026-11-29）
+  // 最終順位を全員の一覧で発表してから、待機へ（本人の指示 2026-11-29・12-03）
   await G.ui.rankingScreen({ announce: 'asm_final', title: t('asm.rankTitle'), ranking: order, scores: engineOf('asm').scores(slot.state), cut: 0, cutLabel: '', notes: [t('asm.prioNote')] });
   Sound.se('gong');
-  void announce('free_time');
-  await alertDialog(t('asm.afterTitle'), t('asm.afterText'), t('common.next'), true);
   showField(true);
   setFieldBgm();
 }
@@ -1068,6 +1075,8 @@ export async function runGame(): Promise<void> {
 const dd = (n: number) => String(n).padStart(2, '0');
 
 async function step(s: GameState): Promise<boolean> {
+  // 受付台の有無は保存した印に合わせる（競技の途中で閉じて再開した時、別の大会を開いた時）
+  setReceptionCounter(!s.flags.rcpNoCounter);
   switch (s.phase) {
     case 'prologue': {
       // 開会式（v11）：中央ホールに 12 人が集まり、進行役が大会の仕組みを段階的に説明する。時計は式が終わってから動き出す
@@ -1112,10 +1121,18 @@ async function step(s: GameState): Promise<boolean> {
       }
       // DAY1 試作：自己紹介の後、アセンブルの順位決定テスト（個人 3 ラウンド）→ 最終順位の発表 → 交流の自由時間
       if (s.day === 1 && isProto(s) && !s.assembly?.done) await runAssembly();
+      // パズルの後：場面を切り替えて全員ゲームホールに。11:30〜12:00 はホールから出られない（core/hallwait.ts）
+      if (hallWaiting(s) && !s.flags.hallWaitPlaced) await beginHallWait();
+      // 開会式の後の「思い思いの方向へ歩き出していく」は、待機（ホールから出ない）と食い違うので流さない
+      if (hallWaiting(s) && !s.seen.includes('S01A')) s.seen.push('S01A');
       await story(`S${dd(s.day)}A`);
       // 起きた時刻と、脱落の翌朝の空いた部屋（app/morning.ts、app/lifeLate.ts）
       if (!s.seen.includes(`wake@${s.day}`)) { s.seen.push(`wake@${s.day}`); wakeToast(); await missScene(); }
-      if (await freeOrEnd()) return false;
+      const closeWait = hallWaiting(s) ? openWaitPanel(() => freeEnd?.()) : null;
+      const ended = await freeOrEnd();
+      closeWait?.();
+      if (hallWaiting(s)) { delete s.flags.hallWait; delete s.flags.hallWaitPlaced; }
+      if (ended) return false;
       enter('gather');
       return true;
     }
@@ -1211,8 +1228,13 @@ async function step(s: GameState): Promise<boolean> {
       // 机や椅子を使う競技だけ、その間だけ会場に置く（data/match_furniture.json）
       // クラウン・テリトリーは卓の数だけ置く（1 卓の日は A だけ）
       setMatchFurniture(id === 'ct' && (slot.state as { tables?: unknown[] }).tables?.length === 1 ? 'ct1' : id);
+      // 受付台を片付ける競技（data/match_furniture.json の noReceptionCounter。本人の指示 2026-12-03）
+      if (NO_RECEPTION_COUNTER.includes(id)) s.flags.rcpNoCounter = true;
+      setReceptionCounter(!s.flags.rcpNoCounter);
       const { ranking, scores, notes } = await playAndRank(slot);
       setMatchFurniture(null);
+      delete s.flags.rcpNoCounter;
+      setReceptionCounter(true);
       delete s.flags.ctLive;
       delete s.flags.ctLiveB;
       const engine = engineOf(id);

@@ -25,7 +25,7 @@ import { doorGlowRect } from '../world/doorglow';
 import { LAYER, indicatorOf, isPrisonWcRoom, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
-import { furnitureOf, fridgeImage, fridgeView, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
+import { furnitureOf, receptionCounterOn, fridgeImage, fridgeView, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
 import { CLOCK, clockMinutes } from '../core/clock';
 import { releaseSeat, seatTile } from '../world/seats';
 import { DIRS, actorsIn, collisionOf, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
@@ -422,7 +422,7 @@ export class FieldScene extends Phaser.Scene {
     const keys = new Set<string>();
     for (const p of room.props) { if (p.showIf) keys.add(p.showIf); if (p.hideIf) keys.add(p.hideIf); }
     for (const d of room.doors) if (d.lock) keys.add(d.lock);
-    for (const i of room.inspects) if (i.showIf) keys.add(i.showIf);
+    for (const i of room.inspects) { if (i.showIf) keys.add(i.showIf); if (i.hideIf) keys.add(i.hideIf); }
     if (room.overlay) keys.add(room.overlay.flag);
     // 個室の名札（持ち主、空室、閉鎖中）が変わった時も描き直す
     const plates = room.doors.filter((d) => isPrivateRoom(d.to)).map((d) => { const p = plateOf(s, d.to)!; return `${p.owner ?? ''}/${p.away ?? ''}`; }).join(',');
@@ -579,7 +579,8 @@ export class FieldScene extends Phaser.Scene {
   /** その部屋の照明を、いま消すか（受付室：受付が休止中の間） */
   private lightsOffNow(roomId: string): boolean {
     if (!G.state) return false;
-    if (roomId === 'reception') return receptionStatus(G.state) === 'closed';
+    // 受付台を片付けている競技の間は、奥の扉へ通る部屋なので照明は点けたまま（world/furniture.ts）
+    if (roomId === 'reception') return receptionCounterOn() && receptionStatus(G.state) === 'closed';
     return false;
   }
 

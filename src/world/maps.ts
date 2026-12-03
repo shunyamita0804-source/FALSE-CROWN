@@ -9,7 +9,7 @@
  */
 import { dataText } from '../i18n/data';
 import { applyFurniture, type GateFn } from './furnitureGrid';
-import { furnitureId, furnitureOf } from './furniture';
+import { furnitureId, furnitureOf, receptionCounterOn } from './furniture';
 import freedTable from '../data/furniture_freed.json';
 import { ROOM_SLOTS } from '../data/characters';
 
@@ -80,6 +80,8 @@ export interface InspectDef {
   layout?: 'legacy' | 'two_wing';
   /** このフラグが立っている間だけ出す（書斎の隠し本棚の奥など。閉じている間は目印も出さない） */
   showIf?: string;
+  /** このフラグが立っている間は出さない（受付台を片付けている間の受付台など） */
+  hideIf?: string;
   /** 光る目印を出す位置（ピクセル）。省略は立つ床タイルの上。物の絵に重ねたい時に使う（2026-11-29 本人の指摘：談話室の目印が床に浮いていた） */
   mark?: [number, number];
 }
@@ -116,6 +118,8 @@ export interface RoomDef {
   gender?: 'm' | 'f';
   walk: Rect[];
   block: Rect[];
+  /** 受付台を置いている間だけふさぐマス（受付台の奥の受付係の所。world/furniture.ts の setReceptionCounter） */
+  counterBlock?: Rect[];
   /** 家具の当たり判定の後で歩けるように戻すマス（足元が家具の絵の外なのに、マスの上の方が家具にかかってふさがっていた所） */
   clear?: Rect[];
   /** 家具の当たり判定の後でふさぐマス（接地範囲の外でも、立つと椅子の座面に重なって見える所。2026-11-30 夜の点検） */
@@ -335,11 +339,14 @@ const MEETING_SRC: RoomSrc[] = [
     lightsOff: 'maps/1f/reception_off',
     // 下の扉の枠は壁より上（y≈561）まで張り出している。接近点は枠の前の床（縦 8）、枠の前の縦 9 は歩けない（2026-11-29 建物全体の点検）
     walk: [[1, 2, 18, 9]],
-    // 受付台の奥（コの字の内側、縦 4）は受付係の立つ所。家具の当たり判定を絵に合わせた後も、人は入れない（2026-11-30）
-    block: [[7, 9, 12, 9], [6, 4, 13, 4]],
+    // 受付台の奥（コの字の内側、縦 4）は受付係の立つ所。家具の当たり判定を絵に合わせた後も、人は入れない（2026-11-30）。
+    // 受付台を片付けている競技の間は、そこも歩ける（奥の壁の扉へ。2026-12-03）
+    block: [[7, 9, 12, 9]],
+    counterBlock: [[6, 4, 13, 4]],
     doors: [D('to_hall', 'down', 9, 8, 2, 'main_arena', 'to_reception', 'double', 'ゲームホール')],
     // 受付台を調べる（受付位置 (10,6) で上を向く）。受付の中身は world/reception.ts と app/game.ts
-    inspects: [{ id: 'reception_desk', x: 10, y: 6, text: '', event: 'reception_desk', area: [5, 4, 14, 5] }],
+    // 受付台を片付けている競技の間（rcpNoCounter、world/furniture.ts）は調べられない
+    inspects: [{ id: 'reception_desk', x: 10, y: 6, text: '', event: 'reception_desk', area: [5, 4, 14, 5], hideIf: 'rcpNoCounter' }],
     spots: [],
   },
 ];
@@ -1080,7 +1087,7 @@ const ROOMS_LIST: RoomDef[] = ROOMS_SRC.map((r) => ({ ...r, props: r.props ?? []
 /** いまの構成で調べられる所（旧裏ルートだけの所、2 系統だけの所を出し分ける） */
 export function inspectsOf(room: RoomDef, flags: Record<string, unknown>): InspectDef[] {
   const legacy = flags.hiddenLayout === 'legacy';
-  return room.inspects.filter((i) => (!i.layout || (i.layout === 'legacy') === legacy) && (!i.showIf || !!flags[i.showIf]));
+  return room.inspects.filter((i) => (!i.layout || (i.layout === 'legacy') === legacy) && (!i.showIf || !!flags[i.showIf]) && (!i.hideIf || !flags[i.hideIf]));
 }
 
 /**
@@ -1185,6 +1192,7 @@ export function buildCollision(room: RoomDef, _flags?: Record<string, unknown>, 
   // 取り込みで決めた歩けるマス（監獄棟 v6。scripts/import-prison.py）
   for (const [x0, y, x1] of furnitureOf(room.id)?.tileWalk ?? []) fill([x0, y, x1, y], false);
   for (const r of room.block) fill(r, true);
+  if (receptionCounterOn()) for (const r of room.counterBlock ?? []) fill(r, true);
   // 建物改修で背景から家具が消えたマスは、前の当たり判定（block）を外す（床の範囲の中だけ。新しい家具は下の applyFurniture）
   const freed = FREED[furnitureId(room.id)];
   if (freed) {
