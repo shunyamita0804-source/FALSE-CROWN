@@ -18,6 +18,8 @@ import { isTrueAlly } from '../../core/friendship';
 import { HALL, isMeetingRoom, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
 import { RECEPTION, SERVICE_TILE } from '../../world/reception';
 import { dirTo, moveActor, setPathTo, setRouteTo, speedOf } from '../../world/sim';
+import { hallMingle } from '../../npc/hallmingle';
+import { releaseSeat } from '../../world/seats';
 import { choose, h, toast } from '../dom';
 import { setScreenProvider } from '../worldscreen';
 import type { DeskHooks } from '../desk';
@@ -79,9 +81,35 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const wantsDeal = (id: NpcId) => !asked.has(id) && !!team('hero') && !!team(id) && team(id) !== team('hero') && !dealsOf(st(), id).includes('hero') && (isTrueAlly(s, id) || rel(s, id, 'hero').trust >= CIN.npc.dealTrust + 8);
 
   // ---------- NPC の動き ----------
+  // ホールでの立ち位置と立ち話（npc/hallmingle.ts。本人の試遊の指摘 2026-12-03：団子にしない・チームの仲間や別のチームに話しかける・密約は「…」だけ）
+  /** いま主人公へ話しに来ている人（同時に 1 人まで。ほかの人は自分の立ち位置で待つ） */
+  let coming: NpcId | null = null;
+  const mingle = hallMingle(s, {
+    ids: () => npcs.filter((id) => s.actors[id]?.alive),
+    key: () => `cin:${st().qi}:${prep() ? 'prep' : 'break'}`,
+    // 準備の間はまだくじを引いていない人がいるので、チームでは分けない（引くたびに全員の位置が変わらないように）
+    teamOf: (id) => (prep() ? undefined : team(id)),
+    speed: (id) => speedOf(id),
+    free: (id) => !inQuestion() && id !== coming && (plan.get(id) ?? (team(id) ? 'done' : 'idle')) !== 'going' && plan.get(id) !== 'drawing' && plan.get(id) !== 'back' && (s.actors[id].busyUntil ?? 0) <= s.simTime,
+  });
+  /** 成立した密約（NPC どうし）は、2 人が顔を寄せて「…」 */
+  let dealsSeen = st().deals.length;
+  const watchDeals = () => {
+    const ds = st().deals;
+    for (let i = dealsSeen; i < ds.length; i++) if (ds[i].a !== 'hero' && ds[i].b !== 'hero') mingle.secret(ds[i].a as NpcId, ds[i].b as NpcId);
+    dealsSeen = ds.length;
+  };
   const move = (dt: number) => {
     watchPhase();
     if (inQuestion()) { moveQuestion(dt); return; }
+    watchDeals();
+    if (coming && (!wantsDeal(coming) || !s.actors[coming]?.alive || s.actors[coming].pos.room !== s.actors.hero.pos.room)) coming = null;
+    if (!coming) {
+      const hero = s.actors.hero.pos;
+      coming = npcs.filter((id) => (plan.get(id) === 'done' || phase() === 'break') && wantsDeal(id) && s.actors[id].pos.room === hero.room && (s.actors[id].busyUntil ?? 0) <= s.simTime && !mingle.busy(id))
+        .sort((x, y) => Math.abs(s.actors[x].pos.x - hero.x) + Math.abs(s.actors[x].pos.y - hero.y) - (Math.abs(s.actors[y].pos.x - hero.x) + Math.abs(s.actors[y].pos.y - hero.y)))[0] ?? null;
+    }
+    mingle.tick(dt);
     const el = ui.elapsed();
     for (const id of npcs) {
       const a = s.actors[id];
@@ -101,21 +129,23 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         if (p === 'drawing' && s.simTime - (at.get(id) ?? 0) > 1200) {
           if (eng.validate(slot.state, id, { t: 'draw' })) eng.submit(slot.state, id, { t: 'draw' });
           p = 'back';
-          const spot = { x: 8 + (hashOf(id) % 20), y: 7 + (hashOf(id) % 5) };
-          setRouteTo(s, a, HALL, spot);
+          const sp = mingle.spotOf(id);
+          setRouteTo(s, a, HALL, sp ? { x: sp.x, y: sp.y } : undefined);
         }
         if (p === 'back' && a.pos.room === HALL && !a.route.length && !a.path.length && !a.step) p = 'done';
       }
       plan.set(id, p);
       // 休憩：会議室に残っている人はホールへ
-      if (isMeetingRoom(a.pos.room)) { walkOutOfMeeting(s, a, dt, { x: 8 + (hashOf(id) % 20), y: 7 + (hashOf(id) % 5) }); continue; }
-      // 主人公に話がある人は近づいてくる
-      if ((p === 'done' || phase() === 'break') && wantsDeal(id) && s.actors.hero.pos.room === a.pos.room && (a.busyUntil ?? 0) <= s.simTime) {
+      if (isMeetingRoom(a.pos.room)) { const sp = mingle.spotOf(id); walkOutOfMeeting(s, a, dt, sp ? { x: sp.x, y: sp.y } : undefined); continue; }
+      // 主人公に話がある人は近づいてくる（同時に 1 人まで）
+      if (id === coming && (a.busyUntil ?? 0) <= s.simTime) {
         const hero = s.actors.hero.pos;
+        if (a.seat) releaseSeat(s, id);
         if (!a.path.length && !a.step && Math.abs(a.pos.x - hero.x) + Math.abs(a.pos.y - hero.y) > 1) setPathTo(s, a, hero.x + (a.pos.x <= hero.x ? -1 : 1), hero.y);
         if (!a.step && !a.path.length) a.pos.dir = dirTo(a.pos.x, a.pos.y, hero.x, hero.y);
-      }
-      moveActor(s, a, dt, speedOf(id));
+        moveActor(s, a, dt, speedOf(id));
+      } else if (p === 'going' || p === 'drawing' || p === 'back' || a.pos.room !== HALL) moveActor(s, a, dt, speedOf(id));
+      else mingle.step(id, dt);
       // くじを引いてホールへ戻った人は、しばらく話してから準備完了（全員そろえば締切の前に次へ）
       if (p === 'done' && ui.release && el > (prep() ? 45_000 : 30_000) + (hashOf(id) % 10) * 800 && (eng.waiting?.(slot.state) ?? []).includes(id)) ui.release(id);
     }
@@ -211,7 +241,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const lastWas = lastPhase;
     lastPhase = p;
     // 前の段階の確認・会話は閉じる（準備の「準備完了にしますか？」が問題の始まりに残らないように）
-    if (p === 'answer' && (lastWas === 'prep' || lastWas === 'break')) closeTalkLayers();
+    if (p === 'answer' && (lastWas === 'prep' || lastWas === 'break')) { closeTalkLayers(); mingle.stop(); coming = null; }
     if (p === 'verdict' && inMyRoom()) { ui.hallBack?.(); Sound.se('notice'); }
   };
   const moveQuestion = (dt: number) => {

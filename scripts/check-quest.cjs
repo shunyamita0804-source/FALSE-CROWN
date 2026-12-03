@@ -75,6 +75,12 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   g = await q();
   check('× で会場へ戻る', g.hall && g.top !== 'hallScreen', String(g.top));
 
+  // 受付室の奥の扉：会場が開いている間は開いた絵（furniture.json の reception_back_door、flag questOpen）
+  await place('reception', 9, 3); await page.waitForTimeout(1500); await shot('reception_back_door_open');
+  const doorImg = await page.evaluate(() => { const sc = window.__fc.field(); const objs = sc ? sc.children.list : []; return objs.filter((o) => o.texture && /reception_back_door/.test(o.texture.key)).map((o) => o.texture.key); });
+  check('受付室の奥の扉：会場が開いている間は開いた絵', doorImg.some((k) => /_open/.test(k)), JSON.stringify(doorImg));
+  await place('quest_plaza', 11, 10); await page.waitForTimeout(800);
+
   // 会話 4 つ
   const npc = await page.evaluate(() => { const s = window.__fc.G.state; const sl = window.__fcSlot; return sl.state.players.find((p) => p !== 'hero'); });
   await page.evaluate((id) => { void window.__fc.G.ui.talkTo(id, { match: window.__fcSlot }); }, npc); await page.waitForTimeout(1200);

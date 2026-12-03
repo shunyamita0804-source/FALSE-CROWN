@@ -6873,44 +6873,16 @@
      "depth": 845
     },
     {
-     "id": "lounge_lamp_2_shadow",
-     "x": 2546,
-     "y": 809,
-     "w": 82,
-     "h": 23,
-     "img": "props/hall/floor_lamp_shadow",
-     "depth": 0.9
-    },
-    {
-     "id": "lounge_lamp_2",
-     "x": 2546,
-     "y": 650,
-     "w": 82,
-     "h": 177,
-     "img": "props/hall/floor_lamp_on",
-     "depth": 827
-    },
-    {
-     "id": "lounge_lamp_2_glow",
-     "x": 2462,
-     "y": 610,
-     "w": 250,
-     "h": 250,
-     "img": "props/hall/floor_lamp_glow",
-     "depth": 829,
-     "blend": "add"
-    },
-    {
      "id": "door_meeting_a",
-     "x": 2,
-     "y": 332,
-     "w": 88,
-     "h": 248,
-     "img": "props/hall/door_meeting_a_closed",
-     "depth": 2,
+     "x": 2827,
+     "y": 112,
+     "w": 256,
+     "h": 213,
+     "img": "props/hall/door_meeting_a_top_closed",
+     "depth": 325,
      "door": {
-      "open": "props/hall/door_meeting_a_open",
-      "closed": "props/hall/door_meeting_a_closed",
+      "open": "props/hall/door_meeting_a_top_open",
+      "closed": "props/hall/door_meeting_a_top_closed",
       "initial": "closed",
       "closedPoly": [],
       "pass": "to_meeting_a"
@@ -6947,9 +6919,210 @@
       "closedPoly": [],
       "pass": "to_meeting_c"
      }
+    },
+    {
+     "id": "hall_lounge_1_chair_s_shadow",
+     "x": 2086,
+     "y": 708,
+     "w": 116,
+     "h": 20,
+     "img": "props/hall/lounge_chair_south_shadow",
+     "depth": 0.9
+    },
+    {
+     "id": "hall_lounge_1_chair_s",
+     "x": 2086,
+     "y": 596,
+     "w": 116,
+     "h": 126,
+     "img": "props/hall/lounge_chair_south_rear",
+     "depth": 712,
+     "fg": {
+      "img": "props/hall/lounge_chair_south_foreground",
+      "depth": 716
+     },
+     "layered": true
+    },
+    {
+     "id": "hall_lounge_1_table_shadow",
+     "x": 2048,
+     "y": 740,
+     "w": 128,
+     "h": 18,
+     "img": "props/hall/lounge_table_shadow",
+     "depth": 0.9
+    },
+    {
+     "id": "hall_lounge_1_table",
+     "x": 2048,
+     "y": 680,
+     "w": 128,
+     "h": 74,
+     "img": "props/hall/lounge_table",
+     "depth": 750
+    },
+    {
+     "id": "hall_lounge_1_chair_n_shadow",
+     "x": 2022,
+     "y": 822,
+     "w": 116,
+     "h": 20,
+     "img": "props/hall/lounge_chair_north_shadow",
+     "depth": 0.9
+    },
+    {
+     "id": "hall_lounge_1_chair_n",
+     "x": 2022,
+     "y": 710,
+     "w": 116,
+     "h": 126,
+     "img": "props/hall/lounge_chair_north_rear",
+     "depth": 826,
+     "fg": {
+      "img": "props/hall/lounge_chair_north_foreground",
+      "depth": 830
+     },
+     "layered": true
+    },
+    {
+     "id": "hall_lounge_2_chair_s_shadow",
+     "x": 2560,
+     "y": 708,
+     "w": 116,
+     "h": 20,
+     "img": "props/hall/lounge_chair_south_shadow",
+     "depth": 0.9
+    },
+    {
+     "id": "hall_lounge_2_chair_s",
+     "x": 2560,
+     "y": 596,
+     "w": 116,
+     "h": 126,
+     "img": "props/hall/lounge_chair_south_rear",
+     "depth": 712,
+     "fg": {
+      "img": "props/hall/lounge_chair_south_foreground",
+      "depth": 716
+     },
+     "layered": true
+    },
+    {
+     "id": "hall_lounge_2_table_shadow",
+     "x": 2586,
+     "y": 740,
+     "w": 128,
+     "h": 18,
+     "img": "props/hall/lounge_table_shadow",
+     "depth": 0.9
+    },
+    {
+     "id": "hall_lounge_2_table",
+     "x": 2586,
+     "y": 680,
+     "w": 128,
+     "h": 74,
+     "img": "props/hall/lounge_table",
+     "depth": 750
+    },
+    {
+     "id": "hall_lounge_2_chair_n_shadow",
+     "x": 2624,
+     "y": 822,
+     "w": 116,
+     "h": 20,
+     "img": "props/hall/lounge_chair_north_shadow",
+     "depth": 0.9
+    },
+    {
+     "id": "hall_lounge_2_chair_n",
+     "x": 2624,
+     "y": 710,
+     "w": 116,
+     "h": 126,
+     "img": "props/hall/lounge_chair_north_rear",
+     "depth": 826,
+     "fg": {
+      "img": "props/hall/lounge_chair_north_foreground",
+      "depth": 830
+     },
+     "layered": true
     }
    ],
-   "seats": [],
+   "seats": [
+    {
+     "id": "hall_lounge_1_s",
+     "prop": "hall_lounge_1_chair_s",
+     "hip": [
+      2144,
+      673
+     ],
+     "facing": "S",
+     "a": [
+      2222,
+      701
+     ],
+     "exit": [
+      2222,
+      701
+     ],
+     "depth": 714
+    },
+    {
+     "id": "hall_lounge_1_n",
+     "prop": "hall_lounge_1_chair_n",
+     "hip": [
+      2080,
+      776
+     ],
+     "facing": "N",
+     "a": [
+      2002,
+      825
+     ],
+     "exit": [
+      2002,
+      825
+     ],
+     "depth": 828
+    },
+    {
+     "id": "hall_lounge_2_s",
+     "prop": "hall_lounge_2_chair_s",
+     "hip": [
+      2618,
+      673
+     ],
+     "facing": "S",
+     "a": [
+      2540,
+      701
+     ],
+     "exit": [
+      2540,
+      701
+     ],
+     "depth": 714
+    },
+    {
+     "id": "hall_lounge_2_n",
+     "prop": "hall_lounge_2_chair_n",
+     "hip": [
+      2682,
+      776
+     ],
+     "facing": "N",
+     "a": [
+      2760,
+      825
+     ],
+     "exit": [
+      2760,
+      825
+     ],
+     "depth": 828
+    }
+   ],
    "colliders": [
     {
      "id": "lounge_plant_1",
@@ -6973,23 +7146,128 @@
      ]
     },
     {
-     "id": "lounge_lamp_2",
+     "id": "hall_lounge_1_table",
      "poly": [
       [
-       2556,
-       803
+       2062,
+       700
       ],
       [
-       2618,
-       803
+       2162,
+       700
       ],
       [
-       2618,
-       827
+       2162,
+       770
       ],
       [
-       2556,
-       827
+       2062,
+       770
+      ]
+     ]
+    },
+    {
+     "id": "hall_lounge_1_chair_s",
+     "poly": [
+      [
+       2104,
+       682
+      ],
+      [
+       2184,
+       682
+      ],
+      [
+       2184,
+       720
+      ],
+      [
+       2104,
+       720
+      ]
+     ]
+    },
+    {
+     "id": "hall_lounge_1_chair_n",
+     "poly": [
+      [
+       2040,
+       796
+      ],
+      [
+       2120,
+       796
+      ],
+      [
+       2120,
+       834
+      ],
+      [
+       2040,
+       834
+      ]
+     ]
+    },
+    {
+     "id": "hall_lounge_2_table",
+     "poly": [
+      [
+       2600,
+       700
+      ],
+      [
+       2700,
+       700
+      ],
+      [
+       2700,
+       770
+      ],
+      [
+       2600,
+       770
+      ]
+     ]
+    },
+    {
+     "id": "hall_lounge_2_chair_s",
+     "poly": [
+      [
+       2578,
+       682
+      ],
+      [
+       2658,
+       682
+      ],
+      [
+       2658,
+       720
+      ],
+      [
+       2578,
+       720
+      ]
+     ]
+    },
+    {
+     "id": "hall_lounge_2_chair_n",
+     "poly": [
+      [
+       2642,
+       796
+      ],
+      [
+       2722,
+       796
+      ],
+      [
+       2722,
+       834
+      ],
+      [
+       2642,
+       834
       ]
      ]
     }
@@ -7046,42 +7324,42 @@
      "id": "meeting_a",
      "poly": [
       [
-       0.0,
-       365.0
+       2816.0,
+       285.0
       ],
       [
-       110.0,
-       365.0
+       3071.0,
+       285.0
       ],
       [
-       110.0,
-       590.0
+       3071.0,
+       385.0
       ],
       [
-       0.0,
-       590.0
+       2816.0,
+       385.0
       ]
      ],
      "a": [
-      220,
-      520
+      2941,
+      425
      ],
      "apron": [
       [
-       110.0,
-       400.0
+       2736.0,
+       385.0
       ],
       [
-       390.0,
-       400.0
+       3146.0,
+       385.0
       ],
       [
-       390.0,
-       635.0
+       3146.0,
+       535.0
       ],
       [
-       110.0,
-       635.0
+       2736.0,
+       535.0
       ]
      ],
      "label": "会議室A",
@@ -7308,24 +7586,6 @@
     ],
     [
      [
-      0.0,
-      365.0
-     ],
-     [
-      145.0,
-      365.0
-     ],
-     [
-      145.0,
-      590.0
-     ],
-     [
-      0.0,
-      590.0
-     ]
-    ],
-    [
-     [
       3246.0,
       315.0
      ],
@@ -7412,6 +7672,24 @@
      [
       2534.0,
       1152.0
+     ]
+    ],
+    [
+     [
+      2816.0,
+      285.0
+     ],
+     [
+      3071.0,
+      285.0
+     ],
+     [
+      3071.0,
+      420.0
+     ],
+     [
+      2816.0,
+      420.0
      ]
     ]
    ],
@@ -7459,20 +7737,20 @@
      "id": "meeting_a_apron",
      "poly": [
       [
-       110.0,
-       400.0
+       2736.0,
+       385.0
       ],
       [
-       390.0,
-       400.0
+       3146.0,
+       385.0
       ],
       [
-       390.0,
-       635.0
+       3146.0,
+       535.0
       ],
       [
-       110.0,
-       635.0
+       2736.0,
+       535.0
       ]
      ]
     },
@@ -8373,12 +8651,12 @@
      ],
      "facing": "N",
      "a": [
-      640,
-      595
+      736,
+      495
      ],
      "exit": [
-      640,
-      595
+      736,
+      495
      ]
     },
     {
@@ -8642,45 +8920,45 @@
      "id": "entrance",
      "poly": [
       [
-       1190.0,
-       315.0
+       550.0,
+       620.0
       ],
       [
-       1280.0,
-       315.0
+       730.0,
+       620.0
       ],
       [
-       1280.0,
-       475.0
+       730.0,
+       720.0
       ],
       [
-       1190.0,
-       475.0
+       550.0,
+       720.0
       ]
      ],
      "a": [
-      1100,
-      425
+      640,
+      575
      ],
      "apron": [
       [
-       1000.0,
-       330.0
+       480.0,
+       555.0
       ],
       [
-       1190.0,
-       330.0
+       800.0,
+       555.0
       ],
       [
-       1190.0,
-       510.0
+       800.0,
+       650.0
       ],
       [
-       1000.0,
-       510.0
+       480.0,
+       650.0
       ]
      ],
-     "label": "right",
+     "label": "bottom",
      "destination": "game_hall_v1"
     }
    ],
@@ -8705,45 +8983,24 @@
     ],
     [
      [
-      1160.0,
-      315.0
+      550.0,
+      620.0
      ],
      [
-      1280.0,
-      315.0
+      730.0,
+      620.0
      ],
      [
-      1280.0,
-      475.0
+      730.0,
+      720.0
      ],
      [
-      1160.0,
-      475.0
+      550.0,
+      720.0
      ]
     ]
    ],
    "noWait": [
-    {
-     "id": "meeting_a_nowait_0",
-     "poly": [
-      [
-       1000.0,
-       330.0
-      ],
-      [
-       1190.0,
-       330.0
-      ],
-      [
-       1190.0,
-       510.0
-      ],
-      [
-       1000.0,
-       510.0
-      ]
-     ]
-    },
     {
      "id": "meeting_a_nowait_1",
      "poly": [
@@ -13217,6 +13474,22 @@
      "h": 36,
      "img": "props/reception/cn_hint_stack",
      "depth": 353
+    },
+    {
+     "id": "reception_back_door",
+     "x": 550,
+     "y": 20,
+     "w": 180,
+     "h": 135,
+     "img": "props/reception/reception_back_door_closed",
+     "depth": 155,
+     "door": {
+      "open": "props/reception/reception_back_door_open",
+      "closed": "props/reception/reception_back_door_closed",
+      "initial": "closed",
+      "closedPoly": [],
+      "flag": "questOpen"
+     }
     }
    ],
    "seats": [],
@@ -13546,10 +13819,10 @@
     }
    ],
    "board": {
-    "x": 405,
-    "y": 44,
-    "width": 470,
-    "height": 82
+    "x": 115,
+    "y": 46,
+    "width": 360,
+    "height": 77
    },
    "status": {
     "x": 1003,

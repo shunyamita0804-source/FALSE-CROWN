@@ -11,7 +11,7 @@ import { HALL_WAIT_MIN, WAIT_ROOM, waitPlacement } from '../core/hallwait';
 import { CLOCK } from '../core/clock';
 import { clearSocial } from '../npc/social';
 import { placeIn } from '../world/sim';
-import { standAll } from '../world/seats';
+import { seatActor, standAll } from '../world/seats';
 
 /** 時計を待機の始まり（12:00 の 30 分前）にする。朝の自由時間は 12:00 まで（core/clock.ts） */
 export function setWaitClock(): void {
@@ -29,6 +29,8 @@ export async function beginHallWait(): Promise<void> {
     const a = s.actors[p.id];
     placeIn(s, p.id, WAIT_ROOM, { x: p.x, y: p.y });
     a.pos.dir = p.dir;
+    // ラウンジの椅子の人は座らせておく
+    if (p.seat) seatActor(s, p.id, WAIT_ROOM, p.seat);
     a.goal = undefined;
     a.bubble = undefined;
     a.busyUntil = 0;
