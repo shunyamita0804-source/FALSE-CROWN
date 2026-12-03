@@ -4206,6 +4206,7 @@ html[data-ui-assets~="v11/d3/cs_hint"] .cs-card { display: inline-flex; align-it
 .face.sm { width: 34px; height: 34px; } .face.xs { width: 24px; height: 24px; }
 .cin-side { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; flex: 1; min-height: 0; overflow-y: auto; }
 .match-side:has(.cin-side) { width: 400px; }
+.cin-xrow { display: flex; justify-content: flex-end; flex: none; margin-bottom: -4px; }
 .cin-chat { overscroll-behavior: contain; }
 .cin-chat { flex: 0 1 auto; min-height: 110px; max-height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; background: #8fa3c9; }
 .cin-msg { display: flex; gap: 6px; align-items: flex-end; animation: cinIn .25s ease-out; }
