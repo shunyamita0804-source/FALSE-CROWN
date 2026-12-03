@@ -19,7 +19,7 @@ import {
 import { isLegacyLayout } from '../story/backgames';
 import { ROOMS } from '../world/maps';
 import { bgInspect, resumeBgRun } from './backgames';
-import { alertDialog, append, button, choose, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Layer } from './dom';
+import { alertDialog, append, choose, clear, closablePanel, closeLayer, confirmDialog, h, openLayer, toast, type Layer } from './dom';
 import { playMatch } from './matchui';
 import { tutorialScreen } from './tutorial';
 
@@ -70,7 +70,7 @@ function entryPuzzle(p: EntryPuzzle): Promise<boolean> {
       ]);
     };
     render();
-    layer = openLayer(h('div', { class: 'overlay' }, panel(t(`hid.entry.${p.id}.title`), body, { footer: button(t('common.close'), () => close(false)) })), { pausesClock: true, onCancel: () => close(false), name: 'hid-entry' });
+    layer = openLayer(closablePanel(t(`hid.entry.${p.id}.title`), body, () => close(false), { outside: false }), { pausesClock: true, onCancel: () => close(false), name: 'hid-entry' });
   });
 }
 

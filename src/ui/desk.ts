@@ -44,7 +44,7 @@ export async function openDesk(d: DeskHooks, have: () => number): Promise<void> 
     const pick = await choose<string | null>(t('desk.title'), head, [
       ...items.map((it) => ({ label: it.free ? it.label : t('desk.itemLabel', { label: it.label, n: it.cost }), value: it.id as string | null, kind: 'primary' as const, disabled: !!it.disabled, hint: it.disabled ?? it.detail })),
       { label: t('desk.bye'), value: null },
-    ], { pauses: false, cancel: null });
+    ], { pauses: false, cancel: null, closeX: true });
     if (!pick) return;
     const it = items.find((x) => x.id === pick);
     if (!it) return;

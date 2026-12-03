@@ -1,0 +1,35 @@
+/*
+ * 右上の丸い × ボタン（2026-12-03 本人の指示：コマンドの「閉じる」「やめる」を並びから外し、右上の丸い × にする）。
+ * 正式素材（UI 担当へ依頼中：close_round_normal / pressed）が届くまでは CSS で描く。手帳の「？」（help_button）と同じ作り：
+ * 金の輪・紺の地・象牙色の印。寸法は設計の大きさ（表示では約 0.55〜0.6 倍）：見た目の丸は 56px（表示で約 32pt）、
+ * 押せる範囲は 80px（表示で 44pt 以上）。
+ */
+.btn-x { position: relative; width: 80px; height: 80px; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; flex: none;
+  display: inline-flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.btn-x-ring { position: relative; display: block; width: 56px; height: 56px; box-sizing: border-box; border-radius: 50%;
+  background: radial-gradient(circle at 50% 32%, #23305a 0%, #111934 60%, #090d1c 100%);
+  border: 3.5px solid var(--gold, #d8b25a);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 0 2.5px rgba(240, 216, 144, 0.22), 0 4px 14px rgba(0, 0, 0, 0.5);
+  transition: transform 0.08s ease-out, filter 0.12s, border-color 0.12s; }
+.btn-x-ring::before, .btn-x-ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 26px; height: 4px; border-radius: 2px;
+  background: #f3ead2; box-shadow: 0 0 2px rgba(0, 0, 0, 0.6); }
+.btn-x-ring::before { transform: translate(-50%, -50%) rotate(45deg); }
+.btn-x-ring::after { transform: translate(-50%, -50%) rotate(-45deg); }
+.btn-x:hover .btn-x-ring { filter: brightness(1.2); border-color: var(--gold2, #f0d890); }
+.btn-x:active .btn-x-ring { transform: scale(0.9); filter: brightness(0.9); }
+.btn-x:focus { outline: none; }
+.btn-x:focus-visible .btn-x-ring { border-color: var(--gold2, #f0d890); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 0 6px rgba(240, 216, 144, 0.45), 0 4px 14px rgba(0, 0, 0, 0.5); }
+.layer-covered .btn-x { visibility: hidden; }
+
+/* パネル（選択肢・お知らせ・関係の詳しい所など）：右上の角に重ねる。題名と重ならないよう、題名の右に余白 */
+.panel.has-x > .btn-x.panel-x { position: absolute; top: -34px; right: -34px; z-index: 6; }
+html[data-ui-assets~="panel/window"] .panel.has-x > .btn-x.panel-x { top: -52px; right: -52px; }
+.panel.has-x > .panel-title { padding-right: 40px; }
+.panel.has-x.choose-dlg > .panel-title { padding-left: 40px; }
+
+/* 会話：画面の右上（上の帯の右端の上）。押せる範囲はノッチ・ホームバーの安全域の内側 */
+.dlg-screen > .btn-x.talk-x { position: absolute; top: calc(0px + var(--safe-top)); right: calc(28px + var(--safe-right)); z-index: 4; }
+/* 競技の情報一覧（題名・合計点・回のタブが 1 行）：右端のタブが × と重ならないように */
+.ci-panel.has-x > .ci-head { padding-right: 40px; }
+/* 手帳：上の段の右端（段の中に並べる） */
+.nb-top > .btn-x.nb-close { margin: -14px -14px -14px 0; }
