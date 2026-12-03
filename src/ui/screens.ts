@@ -218,7 +218,10 @@ export function showCg(url: string): () => void {
   return () => closeLayer(layer);
 }
 
-export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; onSkip?: () => void } = {}): Promise<void> {
+/** オブザーバーが話している間、姿を映す館内のスクリーン（ゲームホールの壇の後ろ、生活棟リビングの壁） */
+const OBSERVER_SCREENS = ['main_arena', 'dining'];
+
+export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; onSkip?: () => void } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
   return new Promise((resolve) => {
     let layer: Layer;
@@ -236,10 +239,13 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       voiced = false;
     };
     // オブザーバーは謎の人物で、参加者は直接会えない。ゲームホールにいる時は、話している間ホールの大型スクリーンに映す（2026-12-03 本人）
+    // 生活棟のリビングの壁のスクリーンにも映す（初めて生活棟に入った時の館内の案内。app/wingTour.ts）
     const onAir = (on: boolean) => {
-      const room = G.state?.actors.hero?.pos.room;
-      if (!on || !G.fieldVisible || room !== 'main_arena') { setScreenOverride('main_arena', null); return; }
-      setScreenOverride('main_arena', () => ({ key: 'observer', build: () => h('div', { class: 'ws-observer' }, h('img', { src: portraitUrl('host_observer'), alt: '' }), h('i', { class: 'ws-scan' })) }));
+      const room = G.viewRoom ?? G.state?.actors.hero?.pos.room;
+      for (const r of OBSERVER_SCREENS) {
+        if (!on || !G.fieldVisible || room !== r) { setScreenOverride(r, null); continue; }
+        setScreenOverride(r, () => ({ key: 'observer', build: () => h('div', { class: 'ws-observer' }, h('img', { src: portraitUrl('host_observer'), alt: '' }), h('i', { class: 'ws-scan' })) }));
+      }
     };
     const done = () => {
       if (closed) return;
@@ -278,7 +284,7 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       hush();
       const l = lines[i];
       const who = speakerName(s, l.speaker);
-      const hasPortrait = !opts.cg && l.speaker !== 'narrator' && (l.speaker === 'host_observer' || l.speaker === 'hero' || l.speaker in NPC_BY_ID || (!!EXTRAS[l.speaker] && !EXTRAS[l.speaker].voiceOnly));
+      const hasPortrait = !opts.cg && !opts.noBust && l.speaker !== 'narrator' && (l.speaker === 'host_observer' || l.speaker === 'hero' || l.speaker in NPC_BY_ID || (!!EXTRAS[l.speaker] && !EXTRAS[l.speaker].voiceOnly));
       portrait.style.display = hasPortrait ? '' : 'none';
       // オブザーバーの胸像は、画面越しの姿に見せる（走査線と青い光）
       portrait.classList.toggle('feed', l.speaker === 'host_observer');

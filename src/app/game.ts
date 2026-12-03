@@ -56,6 +56,7 @@ import { NIGHT_HALL, canEnter, denyReason, genderOf, wingBlocked } from '../worl
 import { checkMishap, nightKnock, nightOutAllowed, openFridge, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
 import { wingTick } from './wingScenes';
+import { tourTick } from './wingTour';
 import { lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
 import { eveScene, farewellScene, missScene, sneakScene, sneakTick } from './lifeLate';
@@ -103,7 +104,7 @@ export const ENDINGS = (endingsJson as { endings: { id: string; title: string; l
 
 /** 画面側（ui/）が実装する機能。循環参照を避けるため起動時に登録する */
 export interface Screens {
-  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; onSkip?: () => void }): Promise<void>;
+  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; noBust?: boolean; onSkip?: () => void }): Promise<void>;
   /** 一枚絵を会話の後ろに出す。返す関数で消す（ui/screens.ts の showCg） */
   showCg(url: string): () => void;
   hudShow(v: boolean): void;
@@ -164,6 +165,8 @@ export interface RankingView {
 interface FieldLike {
   buildRoom(): void;
   target: Target;
+  /** 映している部屋の背景が読み込み済みか（館内の案内で部屋を切り替えた時に待つ） */
+  viewReady(): boolean;
 }
 
 let freeEnd: (() => void) | null = null;
@@ -245,6 +248,8 @@ export const G = {
   gather: null as GatherCtx | null,
   /** カメラを向ける位置（マス単位）。null なら主人公を追う */
   camFocus: null as { x: number; y: number } | null,
+  /** 主人公のいない部屋を映す（初めて棟に入った時の館内の案内。app/wingTour.ts）。null なら主人公のいる部屋 */
+  viewRoom: null as string | null,
 
   /** 自由行動中のシミュレーションを進める（フィールドシーンから毎フレーム呼ばれる） */
   tick(dt: number): void {
@@ -274,7 +279,8 @@ export const G = {
     }
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
-    if (!anyModal()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); }
+    // 初めて自分の棟に入った時の館内の案内（app/wingTour.ts）が始まったコマは、ほかの出来事を始めない（配給の場面などは案内の後）
+    if (!anyModal() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); }
     sneakTick(dt);
     const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s));
     tickToilets(s, dt);

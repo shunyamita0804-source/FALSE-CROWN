@@ -27,7 +27,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   const stage = async (id, a, b, room, opts = {}) => {
     await page.evaluate(({ id, a, b, room, opts }) => {
       const { G, sim } = window.__fc; const s = G.state; s.phaseLeft = 1e9;
-      s.day = opts.day ?? 2; s.phase = 'house';
+      s.day = opts.day ?? 2; s.phase = 'house'; s.flags['tour:living'] = s.flags['tour:prison'] = true;
       for (const x of Object.values(s.actors)) { x.goal = undefined; x.path = []; x.route = []; x.step = undefined; x.busyUntil = 1e15; x.nextThink = 1e15; x.talkCd = { hero: 1e15 }; x.bubble = undefined; if (x.id !== 'hero') { x.alive = true; x.house = 'living'; } }
       sim.standAll(s);
       for (const n of Object.keys(s.actors)) if (n !== 'hero') { sim.placeIn(s, n, 'living_lounge'); s.friend[n] = opts.friend?.[n] ?? 30; }

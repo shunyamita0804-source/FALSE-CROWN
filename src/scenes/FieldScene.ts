@@ -44,6 +44,8 @@ const REVIEW_IDS = reviewIds();
 
 /** 仮素材テクスチャの解像度倍率（論理 64px/タイル に対して） */
 const TEX = 1.5;
+/** 映す部屋：ふだんは主人公のいる部屋。館内の案内（app/wingTour.ts）の間だけ、案内している部屋 */
+const shownRoom = (): string => (G.viewRoom && ROOMS[G.viewRoom] ? G.viewRoom : G.state!.actors.hero.pos.room);
 const DIR_ROW: Record<Dir, number> = { down: 0, up: 1, left: 2, right: 3 };
 /** 席の向き → 立ち絵の向き（斜めは左右に寄せる） */
 /** 正式の着席の絵（sit.png）で、腰が乗る点のセル内の高さ（制作依頼の取り決め：x=48, y=90） */
@@ -331,7 +333,7 @@ export class FieldScene extends Phaser.Scene {
     if (!added) return;
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
       for (const key of keys) this.loading.delete(key);
-      const room = G.state ? ROOMS[G.state.actors.hero.pos.room] : null;
+      const room = G.state ? ROOMS[shownRoom()] : null;
       if (room && this.roomId === room.id && keys.some((k) => k === `asset:${room.image}` || (k === 'asset:maps/1f/meeting_screen_glow' && room.id.startsWith('meeting_')) || k === `asset:${room.overlay?.image}` || k === `asset:${room.side?.image}` || this.furnitureKeys(room.id).includes(k) || !!room.decals?.some((d) => k === `asset:${d.image}`) || (isCubicleRoom(room.id) && (k.startsWith('asset:props/toilet/') || k.startsWith('asset:props/shower/') || k.startsWith('asset:props/prison_wc/'))))) this.buildRoom();
     });
     this.load.start();
@@ -819,7 +821,7 @@ export class FieldScene extends Phaser.Scene {
   buildRoom(): void {
     const s = G.state;
     if (!s) return;
-    const room = ROOMS[s.actors.hero.pos.room];
+    const room = ROOMS[shownRoom()];
     this.clearRoom();
     this.roomId = room.id;
     this.flagsKey = this.currentFlagsKey(room);
@@ -1046,11 +1048,21 @@ export class FieldScene extends Phaser.Scene {
     this.applyBounds();
     this.syncActors(0, true);
     const hero = this.actors.get('hero');
-    if (hero) {
+    if (G.viewRoom && G.camFocus) {
+      // 館内の案内で別の部屋へ切り替えた：寄せる途中を見せず、案内の位置からすぐに映す
+      this.camTarget.set(G.camFocus.x * TILE, G.camFocus.y * TILE);
+      this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
+    } else if (hero) {
       this.camRelease = 0;
       this.camTarget.set(hero.sprite.x, hero.sprite.y - 40);
       this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
     }
+  }
+
+  /** 映している部屋の背景と家具の絵が読み込み済みか（館内の案内で部屋を切り替えた時に待つ） */
+  viewReady(): boolean {
+    const room = ROOMS[this.roomId];
+    return !!room && this.roomId === shownRoom() && (!assetFile(room.image) || this.textures.exists(`asset:${room.image}`)) && this.loading.size === 0;
   }
 
   /** 背景の左右の端を外へ引き伸ばして暗く落とした帯（左右の壁の続きの絵が無い部屋の、黒い帯の代わり）。幅は EDGE_FADE */
@@ -1753,7 +1765,7 @@ export class FieldScene extends Phaser.Scene {
       return;
     }
     const hero = s.actors.hero;
-    if (hero.pos.room !== this.roomId || this.flagsKey !== this.currentFlagsKey(ROOMS[hero.pos.room])) this.buildRoom();
+    if (shownRoom() !== this.roomId || this.flagsKey !== this.currentFlagsKey(ROOMS[shownRoom()])) this.buildRoom();
     const dt = Math.min(delta, 100);
     // 描画の状況を記録する（1 秒あたりのコマ数と、50ms を超えて遅れたコマの数）
     const now = performance.now();
@@ -1848,7 +1860,7 @@ export class FieldScene extends Phaser.Scene {
       if (Input.stickActive()) Input.releaseStick(G.doorHold || !!document.getElementById('fade')?.classList.contains('on'));
     }
     G.tick(dt);
-    if (hero.pos.room !== this.roomId) this.buildRoom();
+    if (shownRoom() !== this.roomId) this.buildRoom();
     this.updateDoors();
     this.updateGuide();
     this.syncActors(dt);

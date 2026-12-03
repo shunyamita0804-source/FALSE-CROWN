@@ -4422,3 +4422,17 @@ html[data-ui-assets~="v11/cin/cn_secret_gift"] .cin-secret.gift { background: tr
 html[data-ui-assets~="v11/cin/cn_cdelta_up"] .cin-cdelta.up, html[data-ui-assets~="v11/cin/cn_cdelta_down"] .cin-cdelta.down { background: transparent; border-radius: 0; border: solid transparent; border-width: 3px 6px; padding: 0; line-height: 12px; border-image: var(--asset-v11-cin-cn-cdelta-up) 10 12 fill / 3px 6px stretch; }
 html[data-ui-assets~="v11/cin/cn_cdelta_down"] .cin-cdelta.down { border-image-source: var(--asset-v11-cin-cn-cdelta-down); }
 html[data-ui-assets~="v11/cin/cn_sep_gold"] .cin-sep.gold { background: transparent; border-radius: 0; border: solid transparent; border-width: 6px 12px; border-image: var(--asset-v11-cin-cn-sep-gold) 12 24 fill / 6px 12px stretch; color: #0e1428; }
+
+/* 初めて棟に入った時の館内の案内（app/wingTour.ts）：左上の場所の名前と、最後の過ごし方のまとめ */
+.tour-place-wrap { pointer-events: none !important; }
+.tour-place-wrap > * { pointer-events: none !important; }
+.tour-place { position: absolute; top: calc(16px + var(--safe-top)); left: calc(20px + var(--safe-left, 0px)); padding: 8px 46px 8px 18px; font-size: 22px; letter-spacing: 0.12em; color: #f3e6c4; text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+  background: linear-gradient(90deg, rgba(7,9,18,0.86) 0%, rgba(7,9,18,0.6) 70%, rgba(7,9,18,0) 100%); border-left: 3px solid #c9a55c; opacity: 0; transform: translateX(-14px); transition: opacity 260ms ease, transform 260ms ease; }
+.tour-place.on { opacity: 1; transform: none; }
+.tour-card { display: flex; flex-direction: column; gap: 12px; min-width: min(760px, 78vw); }
+.tour-rows { display: grid; gap: 8px; }
+.tour-row { display: grid; grid-template-columns: 40px 8.2em 1fr; align-items: center; gap: 12px; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.04); text-align: left; }
+.tour-row > b { color: #f1d88a; font-weight: 600; white-space: nowrap; }
+.tour-row > span:last-child { font-size: 0.92em; line-height: 1.45; }
+.tour-ic { width: 38px; height: 38px; object-fit: contain; display: block; }
+.tour-foot { text-align: center; color: #e8cf8e; letter-spacing: 0.04em; }
