@@ -1,0 +1,99 @@
+/**
+ * オープニング（開会式の前。2026-12-03 本人が台本 v1 を OK）。
+ * 主人公の夜（招待状・参加の理由を選ぶ）→ 同じ夜の 3 人（ロザリー・ダニー・エミリー）→ 街に届く封筒 → 到着の朝。
+ * そのあと玄関ホールを歩いて会場へ（app/arrival.ts）。台詞と絵の名前は data/opening.json。
+ * - 場面は全部飛ばせる（右上の「スキップ」で、残りの場面もまとめて飛ばす）。参加の理由を選ぶ前に飛ばした時は理由なし（自己紹介はいつもの文）。
+ * - その周にいない人の場面は飛ばす（3 人は毎回必ず出る枠だが、開発者メニューで顔ぶれを指定した時のため）。
+ * - 絵・声が届くまでは、無地の背景・表情に合わせた短い声で流れる。
+ */
+import { G, type StoryLine } from '../app/game';
+import { Sound } from '../audio/audio';
+import { assetUrl } from '../assets/registry';
+import { CONFIG, FINAL_DAY } from '../data/config';
+import { fillNames, inCast } from '../data/characters';
+import { lineText } from '../i18n/data';
+import { t } from '../i18n/i18n';
+import { choose, fade, h } from './dom';
+import data from '../data/opening.json';
+
+interface RawLine { s: string; t: string; e?: string; v?: string }
+export interface OpeningData {
+  cast: string[];
+  hero: { bg: string; pre: RawLine[]; invitation: { cg: string; text: string }; mid: RawLine[]; question: string; motives: { id: string; label: string; line: string; e?: string }[]; post: RawLine[] };
+  scenes: { id: string; who: string; parts: { bg: string; lines: RawLine[] }[] }[];
+  night: { cg: string; text: string };
+  morning: { cg: string; lines: RawLine[] };
+  voiceGain?: Record<string, number>;
+}
+export const OPENING = data as unknown as OpeningData;
+
+/** 文に人数・日数・主人公の名前を入れる（英語の訳があれば訳を使う） */
+export function fillOpening(ja: string): string {
+  const s = G.state;
+  const d1 = CONFIG.schedule[0];
+  return fillNames(lineText(ja)).replace(/\{name\}/g, s?.hero.name ?? '').replace(/\{players\}/g, String(d1.players)).replace(/\{days\}/g, String(FINAL_DAY));
+}
+
+/** 台詞の声（public/assets/audio/voice/opening/<ID>）。届いていなければ無し */
+const voiceOf = (id?: string): StoryLine['voice'] => {
+  if (!id) return undefined;
+  const url = assetUrl(`audio/voice/opening/${id}`);
+  return url ? { url, gain: OPENING.voiceGain?.[id] ?? 1 } : undefined;
+};
+
+export const toLines = (raw: RawLine[]): StoryLine[] => raw.map((l) => ({ speaker: l.s, text: fillOpening(l.t), expr: l.e, voice: voiceOf(l.v) }));
+
+/** 絵（背景・一枚絵）の名前が届いていれば使う */
+const bgOf = (name: string): string | undefined => (assetUrl(`backgrounds/${name}`) ? name : undefined);
+const cgOf = (name: string): string | null => assetUrl(`backgrounds/${name}`);
+
+/** オープニングを流す。選んだ参加の理由（選ぶ前に飛ばした時は null）と、途中で飛ばしたかを返す */
+export async function openingScreen(): Promise<{ motive: string | null; skipped: boolean }> {
+  let skipped = false;
+  const onSkip = () => { skipped = true; };
+  const story = async (lines: StoryLine[], bg?: string) => { if (!skipped && lines.length) await G.ui.playStory(lines, { bg: bg ? bgOf(bg) : undefined, onSkip }); };
+  const still = async (cg: string, lines: StoryLine[]) => {
+    if (skipped) return;
+    const url = cgOf(cg);
+    const hide = url ? G.ui.showCg(url) : null;
+    try { await G.ui.playStory(lines, { cg: !!url, onSkip }); } finally { hide?.(); }
+  };
+  const H = OPENING.hero;
+  let motive: string | null = null;
+  Sound.bgm('night', 1200);
+  await fade(false, 400);
+  // 1. 主人公の夜
+  await story(toLines(H.pre), H.bg);
+  if (!skipped) {
+    Sound.se('cardSlide');
+    await still(H.invitation.cg, [{ speaker: 'narrator', text: fillOpening(H.invitation.text) }]);
+  }
+  await story(toLines(H.mid), H.bg);
+  if (!skipped) {
+    const pick = await choose(t('opening.whyTitle'), h('div', null, fillOpening(H.question)), H.motives.map((m) => ({ label: fillOpening(m.label), value: m.id, kind: 'secondary' as const })), {});
+    motive = pick;
+    const m = H.motives.find((x) => x.id === pick)!;
+    await story([{ speaker: 'hero', text: fillOpening(m.line), expr: m.e }, ...toLines(H.post)], H.bg);
+  }
+  // 2. 同じ夜の 3 人（その周にいる人だけ）
+  for (const sc of OPENING.scenes) {
+    if (skipped) break;
+    if (!inCast(sc.who)) continue;
+    await fade(true, 260, '');
+    await fade(false, 260);
+    for (const part of sc.parts) await story(toLines(part.lines), part.bg);
+  }
+  // 3. 街に届く封筒 → 到着の朝
+  if (!skipped) {
+    await fade(true, 260, '');
+    await fade(false, 260);
+    await still(OPENING.night.cg, [{ speaker: 'narrator', text: fillOpening(OPENING.night.text) }]);
+  }
+  if (!skipped) {
+    Sound.bgm('morning', 1200);
+    await fade(true, 400, '');
+    await fade(false, 400);
+    await still(OPENING.morning.cg, toLines(OPENING.morning.lines));
+  }
+  return { motive, skipped };
+}
