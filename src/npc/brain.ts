@@ -23,8 +23,9 @@ import { nearestFree, roomRoute } from '../world/path';
 import { noteApproach, wantsApproach } from '../core/aftermath';
 import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { conditionSpeed } from '../core/lifeScenes';
-import { chatLines, fakeWhisper, sayLines, whisper } from './chatter';
+import { chatLines, fakeWhisper, pledgeLines, sayLines, whisper } from './chatter';
 import { HALL_ROOM, hallWanderSpots } from '../world/hallspots';
+import { hallWaiting } from '../core/hallwait';
 import { reserveSeat, seatOf, seatTile, sitDown, standUp, sweepSeats, freeSeats } from '../world/seats';
 import { testAppeal } from '../core/day1proto';
 import type { Seat } from '../world/furniture';
@@ -162,6 +163,7 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     return;
   }
   const noise = CONFIG.difficulty[state.difficulty].noise * 4;
+  const waiting = hallWaiting(state) && a.pos.room === HALL_ROOM;
 
   // 会話・交渉
   for (const o of aliveIds(state)) {
@@ -180,6 +182,8 @@ function think(state: GameState, a: Actor, rng: Rng): void {
       continue;
     }
     if (b.pos.room !== a.pos.room && b.goal?.note === 'bed') continue;
+    // ゲームホールでは、主人公へ話しに行くのは同時に 1 人まで（本人の試遊の指摘 2026-12-03：主人公の周りに団子になる）
+    if (o === 'hero' && b.pos.room === HALL_ROOM && aliveNpcs(state).some((x) => x !== id && state.actors[x].goal?.kind === 'talk' && state.actors[x].goal?.target === 'hero')) continue;
     // 受付室で並んでいる・受付中の人を追いかけない（受付室の中で立ち話をしない）
     if (b.pos.room === RECEPTION || a.pos.room === RECEPTION) continue;
     const dist = reachable(state, a, b.pos.room);
@@ -189,7 +193,9 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     const u = talkUtility(state, id, o) - 0.1 * (dist * 16) * w.time - (b.pos.room === a.pos.room ? 0 : 3) + (def.personality.initiative - 50) / 12 - Math.max(0, def.personality.independence - 60) / 15;
     // 競技の出来事で、主人公に謝りたい・礼を言いたい・抗議したい人は、話しかけに行きたくなる（core/aftermath.ts。1 日の回数に上限）
     const urge = o === 'hero' && wantsApproach(state, id) ? 8 : 0;
-    cands.push({ u: u + urge, run: () => { a.goal = { kind: 'talk', target: o, until: state.simTime + 60_000 }; } });
+    // パズル後のホール待機は、ほかにすることが無いので立ち話をしやすい（本人の指摘 2026-12-03）
+    const waitTalk = waiting && o !== 'hero' ? 3 : 0;
+    cands.push({ u: u + urge + waitTalk, run: () => { a.goal = { kind: 'talk', target: o, until: state.simTime + 60_000 }; } });
   }
   // 密談（v10）：人目のある場所で同盟を持ちかけたい相手を、自分の個室へ誘う。応じるかは相手しだい
   if (state.phase !== 'curfew' && !isBedroom(a.pos.room) && isPrivateRoom(homeOf(state, id)) && canEnter(state, id, homeOf(state, id)) && reachable(state, a, homeOf(state, id)) !== null && allianceNeed(state, id) > 0.25) {
@@ -238,7 +244,9 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     // トイレ・シャワーの内部では過ごさない（用事が済んだら出る。world/toilet.ts）
     // ゲームホールでは性格で立つ所を分ける（一匹狼は壁際、ほかはラウンジの近く。world/hallspots.ts）
     const roomSpots = room.id === HALL_ROOM ? hallWanderSpots(id) : room.spots;
-    if (roomSpots.length && !isCubicleRoom(room.id)) cands.push({ u: hall ? 2 : 7, run: () => { a.goal = { kind: 'wander', room: room.id, spot: nearestSpot(a, roomSpots, rng), until: state.simTime + TRAVEL_MAX }; } });
+    // ホール待機の間は長居させない（考え直して、立ち話に行くことがある）
+    const stay = waiting && room.id === HALL_ROOM ? rng.int(9_000, 18_000) : TRAVEL_MAX;
+    if (roomSpots.length && !isCubicleRoom(room.id)) cands.push({ u: hall ? 2 : 7, run: () => { a.goal = { kind: 'wander', room: room.id, spot: nearestSpot(a, roomSpots, rng), until: state.simTime + stay }; } });
   }
   // 受付室（ゲームホールの上の扉の先）：1 日 1 回まで受付に寄ることがある（遠いほど行きにくい）。
   // 待機枠は入室の前に予約する。3 枠とも埋まっている・休止中なら行かない（4 人目は並ばない）
@@ -590,7 +598,7 @@ function interact(state: GameState, a: Actor, b: Actor, rng: Rng, events: BrainE
   const witnesses = priv ? actorsIn(state, a.pos.room).filter((x) => x.id !== a.id && x.id !== b.id).map((x) => x.id) : nearbyWitnesses(state, a, b);
   if (witnesses.includes('hero')) events.push({ type: 'talk', npc: ida, other: idb });
   const p = chooseProposal(state, ida, idb, rng);
-  let dealt = false;
+  let dealt: string | null = null;
   if (p) {
     let v = evaluate(state, p);
     let final = p;
@@ -608,7 +616,7 @@ function interact(state: GameState, a: Actor, b: Actor, rng: Rng, events: BrainE
     if (v.accept) {
       const d = commit(state, final, witnesses);
       if (d) {
-        dealt = true;
+        dealt = final.kind;
         a.bubble = { text: '🤝', until: state.simTime + TALK_TIME };
         b.bubble = { text: '🤝', until: state.simTime + TALK_TIME };
         if (witnesses.includes('hero')) events.push({ type: 'deal', npc: ida, other: idb });
@@ -623,7 +631,9 @@ function interact(state: GameState, a: Actor, b: Actor, rng: Rng, events: BrainE
   // ゲームホールの立ち話は、頭の上に一言（npc/chatter.ts）。約束を交わした時と内緒話は「…」だけ（🤝 は出さない：密約がすぐ分かってしまうため）
   if (!priv && a.pos.room === HALL_ROOM) {
     const r2 = Rng.derive(state.seed, `chat:${state.simTime}:${ida}:${idb}`);
-    if (dealt || fakeWhisper(state, ida, r2)) whisper(state, ida, idb, TALK_TIME);
+    // 「次は協力しよう」（緩い約束）は人前で言う一言。同盟・取引などの中身のある約束だけ、顔を寄せて「…」
+    if (dealt === 'pledge') sayLines(state, ida, idb, pledgeLines());
+    else if (dealt || fakeWhisper(state, ida, r2)) whisper(state, ida, idb, TALK_TIME);
     else sayLines(state, ida, idb, chatLines(state, ida, idb, r2));
   }
 }
@@ -913,7 +923,8 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
         a.busyUntil = state.simTime + BATH_TIME;
       }
       a.goal.note = 'at';
-      a.goal.until = state.simTime + rng.int(STAY_MIN, STAY_MAX);
+      // パズル後のホール待機は短めに区切り、考え直して立ち話へ行けるようにする（本人の指摘 2026-12-03）
+      a.goal.until = state.simTime + (hallWaiting(state) && a.pos.room === HALL_ROOM ? rng.int(10_000, 24_000) : rng.int(STAY_MIN, STAY_MAX));
     }
     // 席に座っているのは、その場で過ごしている間だけ（用事ができたら立つ。食事中は上の busyUntil で止まっている）
     if (a.seat && a.goal?.note !== 'at' && (a.busyUntil ?? 0) <= state.simTime) standUp(state, id);

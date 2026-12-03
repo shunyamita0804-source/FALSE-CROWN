@@ -17,14 +17,14 @@ import { aliveIds, rel, shortName } from '../core/state';
 import type { Rng } from '../core/rng';
 import type { GameState } from '../core/types';
 
-/** 一言を出しておく時間（ミリ秒、simTime）と、返事までの間 */
+/** 返事を出しておく時間（ミリ秒、simTime）と、返事までの間（言った側の一言はこの間だけ出す） */
 export const SAY_MS = 3400;
-export const REPLY_AFTER = 1700;
+export const REPLY_AFTER = 2400;
 
 /** ただの内緒話（密約ではない「…」）になる割合の基準。人の性格で上下する */
 export const WHISPER_FAKE = 0.22;
 
-export type ChatTopic = 'teamPlan' | 'teamLast' | 'otherHow' | 'about' | 'waitMatch' | 'waitPuzzle' | 'teamOthers';
+export type ChatTopic = 'teamPlan' | 'teamLast' | 'otherHow' | 'about' | 'waitMatch' | 'waitPuzzle' | 'teamOthers' | 'pledge';
 
 export interface ChatLines { a: string; b: string; topic: ChatTopic; about?: CharId }
 
@@ -72,11 +72,17 @@ export function chatLines(s: GameState, a: CharId, b: CharId, rng: Rng, team?: {
   return { a: t(`chat.${topic}.q`), b: t(`chat.${topic}.${warm ? 'warm' : 'cold'}`), topic };
 }
 
+/** 「次は協力しよう」の約束が成った時の一言（緩い約束は人前で言う。中身のある約束は whisper） */
+export function pledgeLines(): ChatLines {
+  return { a: t('chat.pledge.q'), b: t('chat.pledge.a'), topic: 'pledge' };
+}
+
 /** 2 人の頭の上に一言と返事を出す（返事は少し遅れて） */
 export function sayLines(s: GameState, a: CharId, b: CharId, l: ChatLines): void {
   const A = s.actors[a];
   const B = s.actors[b];
-  if (A) A.bubble = { text: l.a, until: s.simTime + SAY_MS };
+  // 並んで立つ 2 人の吹き出しが横に重ならないよう、返事が出る時に言った側の一言を消す
+  if (A) A.bubble = { text: l.a, until: s.simTime + REPLY_AFTER };
   if (B) B.bubble = { text: l.b, from: s.simTime + REPLY_AFTER, until: s.simTime + REPLY_AFTER + SAY_MS };
 }
 
