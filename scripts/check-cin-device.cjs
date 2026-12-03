@@ -84,7 +84,7 @@ const { chromium, devices } = require('playwright');
       // 断られたら別の仲間に頼み直す（引き受けるかは相手しだい）
       for (let k = 1; k < 3; k++) {
         await page.waitForTimeout(600);
-        if (!/悪いけど|足りない|断る|いやよ|すまん|すみません/.test(await chatText())) break;
+        if (await page.evaluate(() => { const s = window.__fcSlot.state; return (s.asks ?? []).some((x) => x.from === 'hero' && x.q === s.qi && x.stage === s.stage); })) break;
         await openRoom();
         if (!(await tapIf(/^ヒント$/))) break;
         await page.waitForTimeout(300);
@@ -103,9 +103,9 @@ const { chromium, devices } = require('playwright');
       await openRoom();
       const c = await chatText();
       leftSeen = leftSeen || /受付へ向かった/.test(c);
-      backSeen = /戻ってきた/.test(c);
-      if (!leftSeen && i > 6 && /悪いけど|足りない|断る|いやよ|すまん/.test(c)) break;
-      if ((await page.evaluate(() => window.__fcSlot.state.sub)) === 'vote' && !backSeen) break;
+      backSeen = backSeen || /戻ってきた/.test(c);
+      if (!leftSeen && i > 6 && !(await page.evaluate(() => { const s = window.__fcSlot.state; return (s.asks ?? []).some((x) => x.from === 'hero' && x.q === s.qi); }))) { console.log('    誰にも引き受けてもらえなかった'); break; }
+      if ((await page.evaluate(() => window.__fcSlot.state.sub)) === 'vote' && !backSeen) { console.log('    投票へ進んだ（戻る前）'); break; }
       if (await page.evaluate(() => window.__fc.G.state.actors && window.__fcSlot.state.phase !== 'answer')) break;
       if (await tapIf(/^見送る$/)) await page.waitForTimeout(200);
     }
@@ -140,7 +140,7 @@ const { chromium, devices } = require('playwright');
   const t0 = Date.now();
   for (let i = 0; i < 400 && Date.now() - t0 < 90_000; i++) {
     const s = await st(); if (!s) break;
-    if (s.phase === 'reveal') break;
+    if (s.phase === 'reveal' || s.phase === 'break') break;
     if (i % 10 === 0) console.log('    ', JSON.stringify(s));
     await page.evaluate(() => { if (window.__fcAuto) for (let k = 0; k < 20; k++) { if (window.__fcSlot.state.phase === 'reveal') break; if (!window.__fcAuto()) break; } });
     await page.evaluate(() => { const s = window.__fcSlot.state; if (s.phase === 'verdict') { for (const p of s.players) s.ready[p] = true; } });
