@@ -354,7 +354,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
           stageTime = st.time ?? 0;
           // 制限時間のある解答（1 分以上）が始まる時だけ、開始の帯を短く出す（手番ごとの短い時間では出さない）
           // アセンブルパズルは盤面が出た瞬間から計るので、盤面を隠す帯は出さない（ラウンドは説明の画面で出している）
-          if (!first && stageTime >= 60_000 && slot.id !== 'asm' && engine.pending(slot.state).includes('hero')) fxPop('round_start', stageText(st.label), 1400);
+          if (!first && stageTime >= 60_000 && slot.id !== 'asm' && !(slot.id === 'cin' && (slot.state as { live?: boolean }).live) && engine.pending(slot.state).includes('hero')) fxPop('round_start', stageText(st.label), 1400);
           if (!(first && slot.stageLeft > 0 && slot.stageLeft <= stageTime)) slot.stageLeft = stageTime;
           ui.local = {};
           ui.timeoutMove = undefined;

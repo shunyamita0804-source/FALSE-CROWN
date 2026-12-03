@@ -4332,3 +4332,30 @@ html[data-ui-assets~="v11/cin/cn_deal_seal"] .cin-srow.deal::after, html[data-ui
 .cin-cdelta.up { background: #2f8f5b; color: #eafff2; }
 .cin-cdelta.down { background: #a8373f; color: #ffecee; }
 @keyframes cin-cflash { 0%, 100% { transform: scale(1); filter: none; } 40% { transform: scale(1.25); filter: brightness(1.5); } }
+/* ---- インサイトの画面の時間（ui/games/cinshow.ts）：操作を隠してスクリーンを見せる ---- */
+body.cin-show .hud, body.cin-show .hud-log, body.cin-show .prompt, body.cin-show .hall-bar, body.cin-show .hall-panel, body.cin-show .touch-stick, body.cin-show .touch-act { visibility: hidden !important; }
+.cin-show-layer { background: transparent; pointer-events: auto; }
+.cin-pop-shade { position: fixed; inset: 0; z-index: 60; background: rgba(4,6,14,0); transition: background 0.4s ease; pointer-events: none; }
+.cin-pop-shade.go { background: rgba(4,6,14,0.55); }
+.cin-pop { position: fixed; z-index: 61; box-sizing: border-box; border: 3px solid #e8c76a; border-radius: 14px; background: linear-gradient(180deg, rgba(18,24,52,0.97), rgba(8,11,26,0.97)); box-shadow: 0 0 0 2px rgba(0,0,0,0.6), 0 0 36px rgba(232,199,106,0.45); overflow: hidden; transition: left 0.42s cubic-bezier(.2,.8,.2,1), top 0.42s cubic-bezier(.2,.8,.2,1), width 0.42s cubic-bezier(.2,.8,.2,1), height 0.42s cubic-bezier(.2,.8,.2,1), opacity 0.3s; opacity: 0.4; cursor: pointer; }
+.cin-pop.go { opacity: 1; }
+.cin-pop-body { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px; opacity: 0; transition: opacity 0.25s ease 0.2s; }
+.cin-pop.go .cin-pop-body { opacity: 1; }
+.cin-pop-q, .cin-pop-v { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; color: #f3efe2; }
+.cin-pop-head { font-size: 1.15em; letter-spacing: 0.12em; color: #e8c76a; font-weight: 700; }
+.cin-pop-mask .tile { width: 64px; height: 70px; font-size: 2.2em; }
+.cin-pop-sub { font-size: 0.9em; color: #c9c3b0; }
+.cin-pop-hint { display: flex; align-items: baseline; gap: 10px; font-size: 1.5em; }
+.cin-pop-hint small { font-size: 0.55em; padding: 2px 8px; border-radius: 6px; background: #2a3366; color: #fff; }
+.cin-pop-foot { font-size: 0.95em; color: #9fd3ff; }
+.cin-pop-board { min-width: 260px; font-size: 1.25em; }
+.cin-pop-res { font-size: 1.4em; font-weight: 700; }
+.cin-pop-res.ok { color: #8ff0b0; }
+.cin-pop-res.ng { color: #ff9a9a; }
+/* ホールの大型スクリーンに映すお題（世界の中の小さな板） */
+.cin-hallq { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; transform: scale(0.62); transform-origin: center; }
+.cin-hallq .cin-pop-mask .tile { width: 52px; height: 56px; font-size: 1.8em; }
+@media (max-width: 700px), (max-height: 460px) {
+  .cin-pop-mask .tile { width: 48px; height: 54px; font-size: 1.7em; }
+  .cin-pop-hint { font-size: 1.25em; }
+}

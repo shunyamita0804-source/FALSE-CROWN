@@ -15,12 +15,31 @@ const { chromium, devices } = require('playwright');
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: '新クラウン・インサイト（受付のくじから）' }).tap();
   let last = ''; const seen = new Set(); let drawnSeen = 0; let hallShots = 0; let blockedChecked = false; let blockedOk = false; let npcInRoom = 0; let roomScreen = false; let wallSeen = false; let backChecked = false; let backOk = false; let roomBack = false; let noAutoOpen = false; let sitOpened = false; let rankChecked = false; let rankOk = false;
+  const fx = { intro: false, introHidden: false, verdict: false, opener: false, errand: false, bubbles: new Set() };
   for (let i = 0; i < 300; i++) {
     await page.waitForTimeout(400);
     const s = await slot();
     if (!s) { await tapIf(/^(説明を飛ばす|ルールを確認した|本番へ|競技を始める|始める|ホールへ|次へ|OK|閉じる|わかった)/); continue; }
     if (s.phase === 'brief') { await shot('cin_brief'); await tapIf(/^始める$/); continue; }
     const k = `${s.phase}${s.phase === 'answer' ? ':' + s.sub : ''}`; seen.add(k);
+    // 画面の時間・会議室のイベント・部屋の外への用事（2026-12-03 本人の試遊の指摘）
+    const f = await page.evaluate(() => {
+      const st = window.__fc.G.state;
+      const bar = document.querySelector('.hall-bar');
+      return {
+        q: !!document.querySelector('.cin-pop .cin-pop-q'), v: !!document.querySelector('.cin-pop .cin-pop-v'),
+        hidden: document.body.classList.contains('cin-show') && (!bar || getComputedStyle(bar).visibility === 'hidden'),
+        bubbles: Object.values(st.actors).filter((a) => a.bubble && a.bubble.until > st.simTime).map((a) => a.bubble.text),
+        out: Object.values(st.actors).some((a) => a.id !== 'hero' && a.pos.room === 'reception'),
+      };
+    });
+    if (f.q && f.hidden) fx.introHidden = true;
+    // お題の発表の間は待つ（広がり切ってから写す）
+    if (f.q) { if (!fx.intro) { await page.waitForTimeout(900); await shot(`cin_q${s.qi}_intro_pop`); fx.intro = true; } continue; }
+    if (f.v && !fx.verdict) { fx.verdict = true; await shot(`cin_q${s.qi}_s${s.stage}_verdict_pop`); }
+    for (const b of f.bubbles) fx.bubbles.add(b);
+    if (f.bubbles.some((b) => /候補を出し合|すごかった|早かった|外れ|散々|怪しく/.test(b))) fx.opener = true;
+    if (s.phase === 'answer' && f.out) fx.errand = true;
     if (JSON.stringify(s) !== last) { last = JSON.stringify(s); console.log('   ', last); }
     if (await page.locator('.hall-panel').count()) {
       drawnSeen = Math.max(drawnSeen, s.drawn);
@@ -105,6 +124,11 @@ const { chromium, devices } = require('playwright');
   check('全体の順位で同じチームが光る', rankOk);
   check('準備のスクリーンから会場へ戻れる', backChecked && backOk);
   check('相談の画面に「会議室へ戻る」がある', roomBack);
+  check('お題がホールの画面から飛び出して出る', fx.intro);
+  check('お題の発表中は操作の帯が隠れる', fx.introHidden);
+  check('段階の結果が会議室の画面から飛び出して出る', fx.verdict);
+  check('会議室に入ると仲間の短いやり取り', fx.opener, [...fx.bubbles].slice(0, 6).join(' / '));
+  check('1 問の間に NPC が受付へ出ていく', fx.errand);
   check('エラーなし', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(`${res.filter(Boolean).length}/${res.length}`);
   await b.close(); process.exit(res.every(Boolean) ? 0 : 1);
