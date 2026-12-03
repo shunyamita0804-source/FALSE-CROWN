@@ -209,7 +209,18 @@ function splitPanel(v: CinView, ui: MatchUi): Child[] {
   return out;
 }
 
+/**
+ * 会場の時間にスクリーン（会議室の相談の画面・順位）から開いた時は、いつでも会場へ戻れるボタンを出す
+ * （2026-12-03 本人の実機：くじの後の画面に戻るボタンが無く、操作できなくなった）
+ */
 export function renderCin(v: CinView, ui: MatchUi): { main: Child; side: Child } {
+  const out = renderCinBody(v, ui);
+  if (!ui.hallBack) return out;
+  const back = button(t(v.phase === 'answer' || v.phase === 'verdict' || v.phase === 'split' ? 'cin.backToRoom' : 'mk.backToHall'), () => ui.hallBack?.(), { kind: 'primary', cls: 'cin-back' });
+  return { main: out.main, side: h('div', { class: 'cin-side' }, back, out.side) };
+}
+
+function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
   const watching = v.self === 'spectator';
   const L = ui.local as Local;
   const head = h('div', { class: 'cin-head' },
@@ -220,7 +231,7 @@ export function renderCin(v: CinView, ui: MatchUi): { main: Child; side: Child }
   if (v.phase === 'brief' || v.phase === 'prep') {
     const main = h('div', { class: 'cin-screen' }, head, h('div', { class: 'cin-box' }, h('div', { class: 'small' }, t('cin.brief', { q: v.qTotal, pts: CIN.approved.teamPoints.join('／') }))),
       v.myTeam ? lotCard(v.myTeam) : null);
-    const side = h('div', { class: 'cin-side' }, watching || v.ready ? null : button(v.phase === 'brief' ? t('cin.start') : t('cin.drawAndGo'), () => ui.submit({ t: v.phase === 'prep' && !v.drawn ? 'draw' : 'ready' } satisfies CinMove), { kind: 'primary', autofocus: true }));
+    const side = h('div', { class: 'cin-side' }, watching || v.ready || (ui.hallBack && v.phase === 'prep') ? null : button(v.phase === 'brief' ? t('cin.start') : t('cin.drawAndGo'), () => ui.submit({ t: v.phase === 'prep' && !v.drawn ? 'draw' : 'ready' } satisfies CinMove), { kind: 'primary', autofocus: true }));
     return { main, side };
   }
 
