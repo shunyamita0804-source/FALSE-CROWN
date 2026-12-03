@@ -393,7 +393,9 @@ export function devMenu(): Promise<GameState | null> {
         sec('【DAY1】', '12 人。メインマッチは新クラウン・インサイト（試作）',
           row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('新クラウン・インサイト（受付のくじから）', () => void mainAt(1, 'cin')), b('練習卓で（会場なし）', () => void cinPractice())),
           row(tag('正式'), h('small', { class: 'dim' }, '本編の流れ'), b('開会式から', () => { const x = unIntroduce(useNewDay1(fresh())); done(x); })),
-          prisonRow(1)),
+          prisonRow(1),
+          // 確認の台本（scripts/check-*.cjs）が使う入口。DAY1 の朝、生活棟の廊下から（2026-12-03 戻した）
+          row(h('small', { class: 'dim' }, '館内から（確認用）'), b('生活棟 廊下', () => startIn('living_hallway')))),
         sec('【DAY2】', '11 人（DAY1 は自動対戦）。メインマッチは準備中（棟分けだけ）',
           prisonRow(2)),
         sec('【DAY3】', '10 人（DAY1・2 は自動対戦）',

@@ -1,0 +1,35 @@
+/** 仲良し段のあいさつ（2026-12-03 本人の決定：友好度 40 で入り、30 を下回ったら戻る） */
+import { describe, expect, it } from 'vitest';
+import { CLOSE_TIER, addFriend, friendOf, initFriendship, isClose } from '../src/core/friendship';
+import { closeIds, closeLine } from '../src/npc/closegreet';
+import data from '../src/data/greet_close.json';
+import { freshState } from './helpers';
+
+describe('仲良し段のあいさつ', () => {
+  it('40 で入り、30 を下回るまで戻らない', () => {
+    const s = freshState(1);
+    initFriendship(s);
+    const npc = 'npc_03_kurose';
+    s.friend![npc] = CLOSE_TIER.up - 1;
+    expect(isClose(s, npc)).toBe(false);
+    expect(closeLine(s, npc, 'morning')).toBeNull();
+    addFriend(s, 'hero', npc, 6);
+    expect(friendOf(s, npc)).toBeGreaterThanOrEqual(CLOSE_TIER.up);
+    expect(closeLine(s, npc, 'morning')?.src).toBe('おはよー！ えへへ、今日いちばんに会えちゃった。');
+    s.friend![npc] = 33;
+    expect(isClose(s, npc)).toBe(true);
+    addFriend(s, 'hero', npc, -15);
+    expect(isClose(s, npc)).toBe(false);
+  });
+
+  it('候補 12 人の 5 場面がそろい、名前の差し込みが無い', () => {
+    expect(closeIds().sort()).toEqual(['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_09_asahina', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_12_kuze', 'npc_15_helena']);
+    for (const c of Object.values((data as unknown as { characters: Record<string, Record<string, { ja: string; en: string }>> }).characters)) {
+      expect(Object.keys(c).sort()).toEqual(['again', 'callout', 'exit', 'hello', 'morning']);
+      for (const v of Object.values(c)) {
+        expect(v.ja && v.en).toBeTruthy();
+        expect(v.ja + v.en).not.toMatch(/[{}]/);
+      }
+    }
+  });
+});

@@ -74,12 +74,18 @@ export function knockWake(s: GameState, npc: NpcId): boolean {
 
 /** その日に初めて話しかけた時の朝のあいさつ（朝食が終わるまで。1 人 1 日 1 回）。無ければ null */
 export function greetLine(s: GameState, npc: NpcId): string | null {
+  return greetLineSrc(s, npc)?.text ?? null;
+}
+
+/** 朝のあいさつと、その日本語の元の文（録音済みの台詞ごとの声を引くため。2026-12-03） */
+export function greetLineSrc(s: GameState, npc: NpcId): { text: string; src: string } | null {
   const p = morningOf(npc);
   if (!p?.greet.length || s.phase !== 'morning' || clockMinutes(s) >= MORNING.until) return null;
   const k = `greet:${s.day}:${npc}`;
   if (s.flags[k]) return null;
   s.flags[k] = true;
-  return lineText(Rng.derive(s.seed, k).pick(p.greet));
+  const src = Rng.derive(s.seed, k).pick(p.greet);
+  return { text: lineText(src), src };
 }
 
 /** 朝の独り言・立ち話（日と人と回数で決まる） */
