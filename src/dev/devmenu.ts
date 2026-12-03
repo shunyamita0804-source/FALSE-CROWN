@@ -19,7 +19,7 @@ import { BG_DEFS, CLUE_KEYS, openLock, recOf, syncClues, type BgWing } from '../
 import { CLUES } from '../story/clues';
 import type { GameState, Phase } from '../core/types';
 import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
-import { ARROW } from '../core/arrowNight';
+import { ARROW, arrowSetup } from '../core/arrowNight';
 import { CLOCK } from '../core/clock';
 import { CONFIG, scheduleFor } from '../data/config';
 import { t } from '../i18n/i18n';
@@ -415,15 +415,17 @@ export function devMenu(): Promise<GameState | null> {
         if (!(await autoAdvance(s, 2, 'night'))) continue;
         const EM = 'npc_09_asahina' as NpcId;
         const DN = 'npc_07_tachibana' as NpcId;
-        for (const id of [EM, DN]) s.actors[id].alive = true;
+        // DAY1 で脱落した人も戻す（顔ぶれによっては女性が 2 人しか残らず、条件の男女比にならない夜があった）
+        for (const id of NPC_IDS) if (s.actors[id]) s.actors[id].alive = true;
         const npcs = NPC_IDS.filter((id) => s.actors[id].alive);
         const men = npcs.filter((id) => NPC_BY_ID[id].gender === 'm');
         const women = npcs.filter((id) => NPC_BY_ID[id].gender === 'f');
         const pickW = (n: number, withEmily: boolean) => [...(withEmily ? [EM] : []), ...women.filter((x) => x !== EM)].slice(0, n);
         const wing: 'living' | 'prison' = kind === 'prisonHand' ? 'prison' : 'living';
+        // 人数は条件（男女とも 2 人以上・差 2 人以内）に収まるよう、女性の数に合わせて男性を減らす
         let members: NpcId[];
-        if (kind === 'living44') members = [...men.slice(0, 3), ...pickW(4, true)];
-        else if (kind === 'living53') members = [...men.slice(0, 4), ...pickW(3, true)];
+        if (kind === 'living44') { const w = pickW(4, true); members = [...men.slice(0, Math.max(1, w.length - 1)), ...w]; }
+        else if (kind === 'living53') { const w = pickW(3, true); members = [...men.slice(0, Math.min(4, w.length + 1)), ...w]; }
         else members = [DN, ...pickW(2, false)];
         for (const id of npcs) s.actors[id].house = members.includes(id) ? wing : wing === 'living' ? 'prison' : 'living';
         s.actors.hero.house = wing;
@@ -431,6 +433,8 @@ export function devMenu(): Promise<GameState | null> {
         for (const id of members) placeIn(s, id, room);
         placeIn(s, 'hero', room);
         delete s.flags['arrow:living']; delete s.flags['arrow:prison'];
+        // 念のため、条件がそろっていない顔ぶれなら作り直す
+        if (!arrowSetup(s)) continue;
         s.phase = 'night';
         s.flags.phaseKey = `${s.day}:night`;
         s.phaseLeft = (CLOCK.curfew - ARROW.from - 5) * 1000;
