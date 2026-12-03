@@ -5,7 +5,7 @@
    どれも表示で 44pt 以上（この画面の 1px は約 0.6pt なので、押す所は高さ 76px 以上）。 */
 .hall-panel.hall-v2 { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .hall-panel.hall-v2 > * { pointer-events: none; }
-.hall-panel.hall-v2 .hall-under { position: absolute; top: calc(88px + var(--safe-top)); left: calc(14px + var(--safe-left)); max-width: min(46%, 760px);
+.hall-panel.hall-v2 .hall-under { position: absolute; top: calc(88px + var(--safe-top)); left: calc(14px + var(--safe-left)); max-width: min(62%, 1100px);
   display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .hall-panel.hall-v2 .hall-under > * { pointer-events: auto; }
 .hall-panel.hall-v2 .strat-note { align-items: flex-start; gap: 4px; font-size: 0.86em; }
