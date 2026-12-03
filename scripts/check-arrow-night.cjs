@@ -12,8 +12,8 @@ const { chromium, devices } = require('playwright');
     await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
     await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
     await page.getByRole('button', { name: label }).tap();
-    let opened = false, closed = false, shots = 0, rounds = 0, invited = false;
-    for (let i = 0; i < 500 && !closed; i++) {
+    let opened = false, closed = false, rounds = 0, invited = false; const snap = {};
+    for (let i = 0; i < 900 && !closed; i++) {
       await page.waitForTimeout(150);
       const join = page.getByRole('button', { name: '参加する' });
       if (await join.count()) { invited = true; if (out) await page.screenshot({ path: `${out}/${tag}_0_invite.png` }); await join.first().tap(); continue; }
@@ -25,13 +25,18 @@ const { chromium, devices } = require('playwright');
         if (out && rounds === 0) await page.screenshot({ path: `${out}/${tag}_1_press.png` });
         await page.locator('.an-pad.on .an-padbtn').first().tap(); rounds++; continue;
       }
-      const arrows = await page.locator('.an-shaft').count();
-      if (arrows >= 4 && shots < rounds && out) { await page.waitForTimeout(600); await page.screenshot({ path: `${out}/${tag}_2_arrows_r${rounds}.png` }); shots = rounds; }
+      if (out) {
+        const st = await page.evaluate(() => ({ dots: document.querySelectorAll('.an-dot').length, flying: !!document.querySelector('.an-ov.flying'), beam: document.querySelectorAll('.an-beam').length, bust: !!document.querySelector('.an-bust.on') }));
+        if (st.flying && st.dots >= 8 && !snap.fly) { snap.fly = true; await page.screenshot({ path: `${out}/${tag}_2_flying.png` }); }
+        if (!st.flying && st.dots >= 8 && !snap.landed) { snap.landed = true; await page.screenshot({ path: `${out}/${tag}_3_landed.png` }); }
+        if (st.beam && !snap.beam) { snap.beam = true; await page.waitForTimeout(500); await page.screenshot({ path: `${out}/${tag}_4_match.png` }); }
+        if (st.bust && rounds >= 1 && !snap.bust) { snap.bust = true; await page.waitForTimeout(250); await page.screenshot({ path: `${out}/${tag}_5_line.png` }); }
+      }
       if (await page.locator('.an-cap.wait').count()) await page.locator('.an-cap').tap();
     }
     const info = await page.evaluate(() => Object.values(window.__fc.G.state.infos).filter((i) => i.tags.includes('arrow')).map((i) => i.text));
     check(`${label}：誘われる`, invited);
-    check(`${label}：3 回戦を押して最後まで進む`, opened && closed && rounds === 3, `rounds=${rounds}`);
+    check(`${label}：4 問を最後まで進む（主人公は 2 回押す）`, opened && closed && rounds === 2, `rounds=${rounds}`);
     check(`${label}：手帳の情報に記録`, info.length === 1, info[0] || '');
     check(`${label}：画面のエラーがない`, errs.length === 0, errs.slice(0, 3).join(' | '));
     await ctx.close();

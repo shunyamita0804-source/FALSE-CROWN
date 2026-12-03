@@ -85,7 +85,7 @@
    "v": "npc_09_asahina_arrowhost_1"
   },
   "explain": {
-   "t": "お題が出たら、向かいの席の番号を押してね。せーので、一斉に見せるから！",
+   "t": "お題ごとに、男の子と女の子が交代で、向かいの席の番号を押してね。誰が誰を選んだか、ぜーんぶ見えちゃうよ！",
    "v": "npc_09_asahina_arrowhost_2"
   },
   "hostSelf": {
@@ -93,16 +93,28 @@
    "v": "npc_09_asahina_arrowhost_3"
   },
   "round1": {
-   "t": "1回戦！ お題は……",
+   "t": "1問目！ お題は……",
    "v": "npc_09_asahina_arrowhost_4"
   },
   "round2": {
-   "t": "2回戦！ ちょっとドキドキしてきた……！ お題は……",
+   "t": "2問目！ ちょっとドキドキしてきた……！ お題は……",
    "v": "npc_09_asahina_arrowhost_5"
   },
   "round3": {
-   "t": "最後の3回戦！ お題は……",
+   "t": "3問目！ お題は……",
    "v": "npc_09_asahina_arrowhost_6"
+  },
+  "round4": {
+   "t": "最後の4問目！ お題は……",
+   "v": "npc_09_asahina_arrowhost_20"
+  },
+  "turnM": {
+   "t": "男の子チーム、選んでね！",
+   "v": "npc_09_asahina_arrowhost_18"
+  },
+  "turnF": {
+   "t": "女の子チーム、選んでね！",
+   "v": "npc_09_asahina_arrowhost_19"
   },
   "press": {
    "t": "はい、押して押して！ 10秒だよ！",
