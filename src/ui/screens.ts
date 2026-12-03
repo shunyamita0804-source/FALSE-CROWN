@@ -44,7 +44,7 @@ import { lineClip, playExprVoice, playVoice, resetVoiceHistory, sourceOf, voiceC
 import { readMs } from './voicetut';
 import { introLine } from '../core/introduction';
 import { bgUrl, bust, day12, day12Url, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
-import { alertDialog, append, button, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
+import { alertDialog, append, button, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
 
 const GUIDE = Object.fromEntries((guideJson as { id: string; goal: string; practice: string; attention: string }[]).map((g) => [g.id.toLowerCase(), g]));
 
@@ -464,8 +464,8 @@ export function openMenu(initial: Tab = 'status'): void {
   let helpOpen = false;
   render();
   // 上の段は 1 段（手帳の印・4 つの欄・歯車・閉じる）。題名の段をなくして一覧を広くする
-  const closeBtn = button([icon('close'), t('common.close')], close, { small: true, kind: 'ghost', cls: 'nb-close' });
-  closeBtn.setAttribute('aria-label', t('common.close'));
+  // 閉じるは右上の丸い ×（2026-12-03 本人の指示。ほかの画面とそろえる）
+  const closeBtn = closeX(t('common.close'), close, 'nb-close');
   const el = h('div', { class: 'overlay' }, h('div', { class: 'panel book nb-compact' }, h('div', { class: 'panel-body col', style: 'gap:6px' }, h('div', { class: 'nb-top' }, h('span', { class: 'nb-mark', 'aria-hidden': 'true' }, icon('notebook')), tabs, closeBtn), subs, body)));
   layer = openLayer(el, { pausesClock: true, onCancel: close, name: 'menu' });
 }
@@ -693,7 +693,7 @@ export function settingsScreen(): Promise<void> {
       resolve();
     };
     render();
-    layer = openLayer(h('div', { class: 'overlay' }, panel(t('title.settings'), body, { wide: true, footer: button(t('common.close'), done, { kind: 'primary', autofocus: true }) })), { onCancel: done, pausesClock: true, name: 'settings' });
+    layer = openLayer(closablePanel(t('title.settings'), body, done, { wide: true, outside: false }), { onCancel: done, pausesClock: true, name: 'settings' });
   });
 }
 
@@ -749,7 +749,7 @@ function titleSettingsScreen(): Promise<void> {
       resolve();
     };
     render();
-    layer = openLayer(h('div', { class: 'overlay' }, panel(t('title.settings'), body, { wide: true, footer: button(t('common.close'), done, { kind: 'primary', autofocus: true }) })), { onCancel: done, name: 'settings' });
+    layer = openLayer(closablePanel(t('title.settings'), body, done, { wide: true, outside: false }), { onCancel: done, name: 'settings' });
   });
 }
 

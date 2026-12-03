@@ -38,7 +38,7 @@ import { actorsIn, distance } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { bgClueToTell, syncClues } from '../story/backgames';
 import { bust, day12, fieldArt, icon, setBust, stepButton } from './art';
-import { button, choose, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Layer } from './dom';
+import { button, choose, clear, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Layer } from './dom';
 import { pieces } from './screens';
 import { jobText, storyText } from '../i18n/data';
 import { gateLine, isProto, popularity, testTalk } from '../core/day1proto';
@@ -1018,12 +1018,6 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         if (sameAlliance(s, 'hero', npc) && friendOf(s, npc) >= FRIEND.unlock.pieces) add(t('fr.cmdPieces'), piecesMenu, 'cmd_pieces');
         if (hasPromises()) add(t('strat.cmdPromise'), promiseCheck, 'cmd_promise_check');
       }
-      menu.append(button([icon('back'), t(inMatch || strat ? 'talk.leave' : pairMode() ? 'talk.pairEnd' : 'talk.leave')], () => {
-        Sound.se('back');
-        // 2 人の会話を終えたら、相手は通常の行動へ戻る（同行・招待を解く。結んだ約束はそのまま）
-        if (pairMode() && A.goal?.kind === 'follow' && A.goal.target === 'hero' && !opts.pair) dismissGuest(s, npc);
-        close();
-      }, { kind: 'ghost', small: true }));
       layer && requestAnimationFrame(() => (menu.querySelector('button') as HTMLElement | null)?.focus({ preventScroll: true }));
     };
 
@@ -1096,7 +1090,15 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     refreshInfo();
     announceUnlocks();
     const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${jobText(def.id, def.job)}`)), text);
-    const el = h('div', { class: `overlay ${inMatch && !hall ? '' : 'clear'} dlg-screen` }, portrait, info, menu, box);
+    // 会話を終えるのは、コマンドの並びではなく画面右上の丸い ×（2026-12-03 本人「閉じるもわざわざコマンドにいれるから文字文字して見える」）。
+    // 読み上げ名は「会話を終える」「2人の会話を終える」のまま
+    const leaveX = closeX(t(inMatch || strat ? 'talk.leave' : pairMode() ? 'talk.pairEnd' : 'talk.leave'), () => {
+      Sound.se('back');
+      // 2 人の会話を終えたら、相手は通常の行動へ戻る（同行・招待を解く。結んだ約束はそのまま）
+      if (pairMode() && A.goal?.kind === 'follow' && A.goal.target === 'hero' && !opts.pair) dismissGuest(s, npc);
+      close();
+    }, 'talk-x');
+    const el = h('div', { class: `overlay ${inMatch && !hall ? '' : 'clear'} dlg-screen` }, portrait, info, menu, box, leaveX);
     document.body.classList.add('talking');
     // 生活の時間の会話中は時計を止める（2026-11-30 本人「会話している時は時間流れないようにしよう」）。
     // 競技中の会場・作戦時間の会話は、競技の残り時間を止めない（全員同じ条件で進む）

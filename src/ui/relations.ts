@@ -12,7 +12,7 @@ import { describeDeal } from '../npc/negotiation';
 import { Sound } from '../audio/audio';
 import { day12, face } from './art';
 import { abilityBlock } from './abilitychart';
-import { button, closeLayer, h, openLayer, panel, type Child, type Layer } from './dom';
+import { closablePanel, closeLayer, h, openLayer, type Child, type Layer } from './dom';
 
 /** 手帳を開いている間の並べ替えと絞り込み（閉じても次に開いた時に同じ） */
 const view: { sort: RelSort; filter: RelFilter; side: 'mine' | 'others' | 'map' } = { sort: 'name', filter: {}, side: 'mine' };
@@ -131,7 +131,7 @@ function detailBody(s: GameState, id: NpcId): HTMLElement {
 export function openRelationDetail(s: GameState, id: NpcId): void {
   let layer: Layer;
   const done = () => closeLayer(layer);
-  const el = h('div', { class: 'overlay' }, panel(t('rel.detail.title'), h('div', { class: 'scroll rl-detail-scroll' }, detailBody(s, id)), { wide: true, cls: 'rl-dialog', footer: button(t('common.close'), done, { kind: 'primary', autofocus: true }) }));
+  const el = closablePanel(t('rel.detail.title'), h('div', { class: 'scroll rl-detail-scroll' }, detailBody(s, id)), done, { wide: true, cls: 'rl-dialog' });
   layer = openLayer(el, { onCancel: done, pausesClock: true, name: 'relation' });
 }
 
