@@ -64,10 +64,11 @@ export interface CinTeam {
   /** 問題ごとのチームの獲得点 */
   gained: number[];
 }
-export type CinLogKind = 'propose' | 'support' | 'object' | 'report' | 'buy' | 'ask' | 'vote' | 'pass';
+export type CinLogKind = 'propose' | 'support' | 'object' | 'report' | 'buy' | 'ask' | 'gift' | 'vote' | 'pass';
 export interface CinLog { q: number; stage: number; team: TeamId; who: CharId; kind: CinLogKind; cid?: number; text?: string; conf?: number; reason?: string }
 export interface CinReport { q: number; stage: number; who: CharId; team: TeamId; text: string; truth: boolean | null }
 export interface CinTip { q: number; stage: number; from: CharId; to: CharId; text: string }
+export interface CinGift { q: number; stage: number; from: CharId; to: CharId; idx: number; ch: string }
 /** 他チームとの約束（答えが分かったら受付室で教え合う）。pay は見返り（競技の後に払う。払わないこともできる） */
 export interface CinDealPay { by: CharId; pieces?: number; medal?: boolean }
 export interface CinDeal { a: CharId; b: CharId; kind: 'share'; q: number; pay?: CinDealPay }
@@ -109,6 +110,8 @@ export interface CinState {
   dealOut?: CinDealOut[];
   /** ヒントの買い物の頼み（その段階だけ） */
   asks?: { q: number; stage: number; from: CharId; to: CharId }[];
+  /** 1 文字のおすそ分け（idx は伏せ字の位置） */
+  gifts?: CinGift[];
   /** 試合の後の関係への反映を済ませた（core/cin_social.ts） */
   socialDone?: boolean;
   live?: boolean;
@@ -128,6 +131,8 @@ export type CinMove =
   | { t: 'buy' }
   /** 同じチームの仲間に、受付でヒントを買ってきてもらう（手番を使わない。頼まれた人は自分のピースで買い、報告する。嘘もある。2026-12-03 本人） */
   | { t: 'askbuy'; to: CharId }
+  /** 答えが分かったチームの人が、まだ解けていない別チームの人に、伏せ字を 1 文字だけこっそり教える（1 問に 1 回。ピースは動かない。2026-12-03 本人） */
+  | { t: 'gift'; to: CharId }
   | { t: 'visit' }
   | { t: 'report'; text: string }
   | { t: 'xtell'; to: CharId; text: string }
@@ -370,6 +375,10 @@ export interface CinView {
   askedBy: CharId | null;
   /** この段階で自分が頼んだ相手 */
   askedTo: CharId | null;
+  /** 別チームの人からもらった 1 文字（この問題） */
+  giftsIn: CinGift[];
+  /** この問題で、自分が 1 文字を教えた相手 */
+  giftTo: CharId | null;
   myTeam: TeamId | null;
   drawn: boolean;
   mates: CharId[];
@@ -417,6 +426,27 @@ function reportChoices(s: CinState, p: CharId | null): string[] {
   return cats.flatMap((c) => rg.shuffle([...(d[c] ?? [])]).slice(0, 2));
 }
 
+/** その人がこの問題でもらった 1 文字 */
+const giftsTo = (s: CinState, p: CharId): CinGift[] => (s.gifts ?? []).filter((x) => x.q === s.qi && x.to === p);
+/** 伏せ字に、もらった文字を重ねる（その人の画面だけ） */
+function withGifts(mask: string, gifts: CinGift[]): string {
+  if (!gifts.length) return mask;
+  const xs = [...mask];
+  for (const g of gifts) if (xs[g.idx] === '○') xs[g.idx] = g.ch;
+  return xs.join('');
+}
+/** 1 文字を教えられるか（答えが分かったチームの人 → まだ解いているチームの人。1 問に 1 回。開いていない字が残っている） */
+function giftBlock(s: CinState, p: CharId, to: CharId): boolean {
+  if (s.phase !== 'answer' && s.phase !== 'verdict') return false;
+  const mine = teamOf(s, p);
+  const theirs = teamOf(s, to);
+  if (!mine || !theirs || mine === theirs || !mine.adopted.some((a) => a.ok) || theirs.status !== 'solving') return false;
+  // 教えるのも、教わるのも 1 問に 1 回（たくさん集まると相談の意味が薄れる）
+  if ((s.gifts ?? []).some((x) => x.q === s.qi && (x.from === p || x.to === to))) return false;
+  const stageIdx = Math.min(s.stage, STAGES) - 1;
+  return withGifts(q(s).stages[stageIdx].mask, giftsTo(s, to)).includes('○');
+}
+
 function viewOf(s: CinState, p: CharId | 'spectator'): CinView {
   const me = p === 'spectator' ? null : p;
   const tm = me ? teamOf(s, me) : undefined;
@@ -436,10 +466,12 @@ function viewOf(s: CinState, p: CharId | 'spectator'): CinView {
     stage: s.stage,
     qid: inQ ? qq.id : '',
     genre: inQ ? qq.genre : '',
-    mask: !inQ ? '' : over ? qq.answer : qq.stages[stageIdx].mask,
+    mask: !inQ ? '' : over ? qq.answer : withGifts(qq.stages[stageIdx].mask, me ? giftsTo(s, me) : []),
     hints: !inQ ? [] : qq.stages.slice(0, over ? STAGES : s.stage).map((x) => x.hint),
     bought: me && inQ && !over ? boughtHint(s, me) : null,
     canBuy: !!me && buyBlock(s, me) === null,
+    giftsIn: me && inQ ? giftsTo(s, me) : [],
+    giftTo: me ? (s.gifts ?? []).find((x) => x.q === s.qi && x.from === me)?.to ?? null : null,
     askedBy: me ? (s.asks ?? []).find((x) => x.q === s.qi && x.stage === s.stage && x.to === me)?.from ?? null : null,
     askedTo: me ? (s.asks ?? []).find((x) => x.q === s.qi && x.stage === s.stage && x.from === me)?.to ?? null : null,
     myTeam: tm?.id ?? null,
@@ -513,6 +545,8 @@ function cpuBelief(v: CinView, ctx: AiCtx): Map<string, number> {
     if (!v.bought && ctx.rng.chance(Math.max(0.1, Math.min(0.95, N.believeReport + trust)))) extra.push(r.text);
   }
   const b = belief(v, extra);
+  // 別チームの人からもらった 1 文字：その位置の字が合う候補を強く、合わない候補を弱く
+  for (const g of v.giftsIn) for (const [k, w] of b) b.set(k, w * ([...k][g.idx] === g.ch ? 3 : 0.25));
   // 思いつけた候補だけを比べる（人ごと・段階ごとに決まる。能力が高いほど多く思いつく）。チームで出た候補は誰でも比べられる
   const sk = matchSkill(CIN_ID, ctx.stats);
   const rg = Rng.derive(hashKey(`${ctx.self}:${v.qid}:${v.qIndex}`), `cin:recall:${v.stage}`);
@@ -549,6 +583,19 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
   const me = ctx.self;
   // 答え終えたチームの人：受付室で約束の相手に答えを流す（約束を守るかは本人しだい）
   if (v.teamStatus !== 'solving') {
+    // 答えが分かった人は、まだ解いている別チームの誰かに 1 文字だけ教えることがある（性格しだい。関係の浅い初日でも起きる）。
+    // 主人公が相手の候補にいれば、半分は主人公を選ぶ（1 問に 1 回。手番は使わない）
+    if (!v.giftTo && v.verdicts.some((x) => x.team === v.myTeam && x.ok)) {
+      const solvedTeams = new Set(v.verdicts.filter((x) => x.ok).map((x) => x.team));
+      const cand = v.players.filter((x) => x !== me && v.teamOf[x] && v.teamOf[x] !== v.myTeam && !solvedTeams.has(v.teamOf[x]!));
+      if (cand.length) {
+        const gr = Rng.from(`cin:gift|${me}|${v.qid}|${v.stage}|${Object.values(v.pts).join(',')}`);
+        const ps = ctx.personality;
+        const to = cand.includes('hero') && gr.chance(0.5) ? 'hero' : cand[Math.floor(gr.next() * cand.length)];
+        const p = Math.max(0.05, Math.min(0.75, N.giftBase + (ps.morality - 50) / 150 + (50 - ps.greed) / 200 + (ctx.relation(to).like - 50) / 200));
+        if (gr.chance(p)) return { t: 'gift', to };
+      }
+    }
     const solvedText = [...v.verdicts].reverse().find((x) => x.team === v.myTeam && x.ok)?.text;
     const to = v.deals.find((d) => v.teamOf[d] && v.teamOf[d] !== v.myTeam && !v.tipsOut.some((x) => x.to === d));
     const keep = N.shareKeep * (0.5 + ctx.personality.loyalty / 200) + (ctx.personality.morality - 50) / 300;
@@ -792,6 +839,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     const tm = teamOf(s, p);
     switch (s.phase) {
       case 'brief': case 'verdict': case 'reveal':
+        if (m.t === 'gift') return giftBlock(s, p, m.to);
         return m.t === 'ready' && !s.ready[p];
       case 'prep':
         if (m.t === 'draw') return !s.team[p] && s.deck.length > 0;
@@ -809,6 +857,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         return false;
       case 'answer': {
         if (!tm) return false;
+        if (m.t === 'gift') return giftBlock(s, p, m.to);
         if (s.sub === 'vote') {
           if (m.t !== 'vote' || tm.status !== 'solving' || tm.votes[p] !== undefined) return false;
           return m.cid === null || tm.cands.some((c) => c.id === m.cid);
@@ -856,6 +905,16 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     if (m.t === 'draw') { drawFor(s, p); return; }
     if (m.t === 'deal') { s.deals.push({ a: p, b: m.to, kind: 'share', q: s.qi, ...(m.pay && (m.pay.by === p || m.pay.by === m.to) ? { pay: { ...m.pay } } : {}) }); return; }
     if (m.t === 'hold') { (s.waiting ??= {})[p] = true; return; }
+    if (m.t === 'gift') {
+      const stageIdx = Math.min(s.stage, STAGES) - 1;
+      const cur = withGifts(q(s).stages[stageIdx].mask, giftsTo(s, m.to));
+      const hidden = [...cur].map((c, i) => (c === '○' ? i : -1)).filter((i) => i >= 0);
+      let k = 7; for (const c of `${p}>${m.to}:${s.qi}`) k = (k * 31 + c.charCodeAt(0)) >>> 0;
+      const idx = hidden[k % hidden.length];
+      (s.gifts ??= []).push({ q: s.qi, stage: s.stage, from: p, to: m.to, idx, ch: [...q(s).answer][idx] ?? '' });
+      s.log.push({ q: s.qi, stage: s.stage, team: tm!.id, who: p, kind: 'gift', text: m.to });
+      return;
+    }
     if (m.t === 'ready') {
       if (s.phase === 'prep' && !s.team[p]) drawFor(s, p);
       s.ready[p] = true;

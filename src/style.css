@@ -4320,3 +4320,6 @@ html[data-ui-assets~="v11/cin/cn_deal_seal"] .cin-srow.deal::after, html[data-ui
 .cin-srow.mine { border-radius: 6px; box-shadow: 0 0 0 2px var(--tc, #ffd76a), 0 0 12px var(--tc, #ffd76a); background: rgba(255,255,255,0.06); }
 .cin-srow .cin-tm { font-size: 0.72em; color: var(--tc); font-weight: 700; }
 .cin-stand { max-height: 60vh; }
+/* 別チームから 1 文字教えてもらった伏せ字（2026-12-03 本人） */
+.cin-mask .tile.gift, html[data-ui-assets~="v11/d3/ci_tile_open"] .cin-mask .tile.gift { background: #7fd3c0; background-image: none; color: #0b1f1a; border: 2px solid #e9fff9; border-radius: 8px; box-shadow: 0 0 10px rgba(127,211,192,0.8); }
+.cin-secret.gift, html[data-ui-assets~="v11/cin/cn_secret"] .cin-secret.gift { border: 1.5px dashed #7fd3c0; border-image: none; border-radius: 10px; background: rgba(12,52,44,0.7); padding: 6px 12px; color: #dffbf3; }

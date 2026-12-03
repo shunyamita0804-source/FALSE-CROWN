@@ -25,8 +25,8 @@ const confDots = (n: number) => h('span', { class: 'cin-conf' }, [1, 2, 3].map((
 const confWord = (n: number) => t(`cin.conf${n}`);
 
 /** 伏せ字のマス */
-function maskEl(mask: string): HTMLElement {
-  return h('div', { class: 'cin-mask' }, [...mask].map((c) => (c === ' ' ? h('span', { class: 'gap' }) : h('span', { class: c === '○' ? 'tile' : 'tile open' }, c === '○' ? '' : c))));
+function maskEl(mask: string, gifted: number[] = []): HTMLElement {
+  return h('div', { class: 'cin-mask' }, [...mask].map((c, i) => (c === ' ' ? h('span', { class: 'gap' }) : h('span', { class: c === '○' ? 'tile' : gifted.includes(i) ? 'tile open gift' : 'tile open' }, c === '○' ? '' : c))));
 }
 
 /** チームの 4 人：顔・名前・点・推理信用度のバー */
@@ -58,7 +58,7 @@ function bubble(v: CinView, ui: MatchUi, who: CharId, text: Child, cls = ''): HT
 /** 決まった乱数（同じ画面を描き直しても同じ台詞） */
 const hashN = (x: string) => { let k = 7; for (const c of x) k = (k * 31 + c.charCodeAt(0)) >>> 0; return k; };
 /** 台詞の型の数（cin.fl.<kind>.<n>） */
-const FL: Record<string, number> = { start: 6, prop: 8, sup: 5, obj: 5, rep: 5, buy: 3, buyOk: 4, ask: 2, askOk: 4, pass: 6, vote: 4 };
+const FL: Record<string, number> = { gift: 3, giftRe: 3, start: 6, prop: 8, sup: 5, obj: 5, rep: 5, buy: 3, buyOk: 4, ask: 2, askOk: 4, pass: 6, vote: 4 };
 /** 話し手の口調で、チャットのにぎやかしの台詞を引く（2026-12-03 本人「会話が少なすぎる」） */
 function fl(kind: string, who: CharId, seed: string, vars: Record<string, string | number> = {}): string {
   const n = hashN(seed) % (FL[kind] ?? 1);
@@ -109,6 +109,11 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
       const to = e.text as CharId;
       out.push(bubble(v, ui, e.who, fl('ask', e.who, seed, { name: name(to) }), 'fl'));
       if (members.includes(to)) say(to, fl('askOk', to, seed, { name: name(e.who) }));
+    } else if (e.kind === 'gift') {
+      const to = e.text as CharId;
+      out.push(bubble(v, ui, e.who, fl('gift', e.who, seed, { name: name(to), team: v.teamOf[to] ?? '' }), 'fl'));
+      const r = other(e.who, seed);
+      if (r && hashN(seed) % 10 < 6) say(r, fl('giftRe', r, seed, { name: name(to) }));
     } else if (e.kind === 'pass' && e.who !== v.self && hashN(seed) % 10 < 5) {
       out.push(bubble(v, ui, e.who, fl('pass', e.who, seed, { n: nLetters }), 'fl'));
     } else if (e.kind === 'vote' && e.who === v.self) {
@@ -123,6 +128,7 @@ function chatLog(v: CinView, ui: MatchUi): HTMLElement {
   const L = ui.local as Local;
   const out: HTMLElement[] = chatLines(v, ui);
   for (const x of L.said ?? []) out.push(bubble(v, ui, x.who, x.text, 'aside'));
+  for (const g of v.giftsIn) out.push(h('div', { class: 'cin-secret gift' }, face(g.from, 'sm'), t('cin.chat.gift', { name: ui.name(g.from), team: v.teamOf[g.from] ?? '', n: g.idx + 1, ch: g.ch })));
   for (const x of v.tipsIn) out.push(h('div', { class: 'cin-secret' }, face(x.from, 'sm'), t('cin.chat.tip', { name: ui.name(x.from), text: x.text })));
   if (!out.length) out.push(h('div', { class: 'cin-sep' }, t('cin.chat.empty')));
   const box = h('div', { class: 'cin-chat' }, ...out);
@@ -306,7 +312,7 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
   const nLetters = [...v.mask].filter((c) => c !== ' ').length;
   const qframe = h('div', { class: 'cin-qframe' }, head,
     h('div', { class: 'cin-q' },
-      h('div', { class: 'cin-qcol' }, h('small', { class: 'cin-cap' }, t('cin.maskCap', { n: nLetters })), maskEl(v.mask)),
+      h('div', { class: 'cin-qcol' }, h('small', { class: 'cin-cap' }, t('cin.maskCap', { n: nLetters })), maskEl(v.mask, v.giftsIn.map((g) => g.idx))),
       h('div', { class: 'cin-qcol' }, h('small', { class: 'cin-cap' }, t('cin.hintCap')), h('div', { class: 'cin-hints' }, v.hints.map((x, i) => h('div', { class: 'cin-hint' }, h('b', null, `${i + 1}`), x))))),
     v.bought ? h('div', { class: 'cin-secret' }, t('cin.boughtIs', { text: v.bought })) : null,
     over ? h('div', { class: 'cin-answer' }, t('cin.answerIs', { text: v.answer! })) : null);
@@ -347,6 +353,7 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
       const solved = [...v.verdicts].reverse().find((x) => x.team === v.myTeam && x.ok)?.text;
       const told = v.tipsOut.some((x) => x.stage === v.stage);
       const partners = solved && !told ? v.deals.filter((d) => v.teamOf[d] && v.teamOf[d] !== v.myTeam && !v.tipsOut.some((x) => x.to === d) && v.verdicts.every((x) => !(x.team === v.teamOf[d] && x.ok))) : [];
+      giftBtn(v, ui, ctl);
       if (myTurn) {
         for (const d of partners) ctl.push(button(t('cin.cmd.tell', { name: ui.name(d) }), () => void tellFlow(v, ui, d, solved!), { kind: 'primary' }));
         ctl.push(button(t('cin.cmd.pass'), () => ui.submit({ t: 'pass' } satisfies CinMove), { kind: partners.length ? 'ghost' : 'primary' }));
@@ -356,12 +363,27 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
     if (!(v.split && !v.split.final)) side.push(h('div', { class: 'dim small' }, t('cin.waitSplit')));
   } else {
     const mine = v.verdicts.filter((x) => x.team === v.myTeam && x.stage === v.stage);
+    if (v.phase === 'verdict') giftBtn(v, ui, ctl);
     if (v.phase === 'verdict') side.push(h('div', { class: 'cin-box' }, mine.length ? t(mine[0].ok ? 'cin.verdictOk' : 'cin.verdictNg', { text: mine[0].text ?? t('cin.noAnswer') }) : t('cin.verdictWait')));
     if (v.phase === 'reveal' || v.phase === 'break') side.push(h('div', { class: 'cin-box' }, h('b', null, t('cin.standings')), standList(v, ui)));
     if (!watching && !v.ready && myTurn) ctl.push(button(v.phase === 'reveal' ? t('cin.toNext') : t('cin.ok'), () => ui.submit({ t: 'ready' } satisfies CinMove), { kind: 'primary', autofocus: true }));
   }
   void L;
   return { main: screen, side: h('div', { class: 'cin-side' }, ...side, h('div', { class: 'cin-ctl' }, ...ctl)) };
+}
+
+/** 答えが分かった後：まだ解いている別チームの 1 人に、伏せ字を 1 文字だけ教える（1 問に 1 回。2026-12-03 本人） */
+function giftBtn(v: CinView, ui: MatchUi, ctl: Child[]): void {
+  if (v.self === 'spectator' || !v.verdicts.some((x) => x.team === v.myTeam && x.ok)) return;
+  const who = v.players.filter((p) => ui.engine.validate(ui.slot.state, v.self as CharId, { t: 'gift', to: p }));
+  if (!v.giftTo && !who.length) return;
+  ctl.push(button(v.giftTo ? t('cin.giftDone', { name: ui.name(v.giftTo) }) : t('cin.cmd.gift'), () => void (async () => {
+    const to = await choose<CharId | null>(t('cin.cmd.gift'), t('cin.giftLead'), [...who.map((p) => ({ label: t('cin.giftWho', { name: ui.name(p), team: v.teamOf[p] ?? '' }), value: p as CharId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
+    if (!to) return;
+    Sound.se('confirm');
+    ui.submit({ t: 'gift', to } satisfies CinMove);
+    toast(t('cin.giftSent', { name: ui.name(to) }), 'info', 2400);
+  })(), { kind: 'primary', disabled: !!v.giftTo }));
 }
 
 /** 全員の順位の一覧（同じチームの人は光で囲む、密約の相手は印） */
