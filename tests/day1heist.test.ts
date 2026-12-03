@@ -18,7 +18,7 @@ import { playersOf, playWith, strategyTable } from './hs_sim';
 describe('メインマッチの日ごとの抽選', () => {
   // 本人の決定 2026-12-02 夕：DAY1＝アウトブレイク／コントラバンド、DAY2＝インサイト／シグナル、DAY3＝ゲート／テリトリー
   // 2026-12-03 本人：メインマッチは 1 日 1 本。DAY1・2 は準備中（hold）、DAY3 はゲート、7 人の日（DAY6）はテリトリー
-  const DAYS: Record<number, string[]> = { 1: ['hold'], 2: ['hold'], 3: ['cg'], 6: ['ct'] };
+  const DAYS: Record<number, string[]> = { 1: ['cin'], 2: ['hold'], 3: ['cg'], 6: ['ct'] };
   it('日ごとの候補は 1 本ずつで、その競技に決まる。抽選済みの日は引き直さない', () => {
     for (const d of [1, 2, 3, 6]) expect(dailyCandidates(d)).toEqual(DAYS[d]);
     for (let seed = 1; seed <= 20; seed++) {

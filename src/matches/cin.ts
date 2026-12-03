@@ -13,6 +13,7 @@
  *   推理は問題データの cands（見えている情報から思いつく候補と、段階ごとの当てはまり・合うヒント）で行い、正解の印は使わない。
  * - 数値は src/data/cin.json（approved＝仕様の採用済み、provisional＝未承認の補完、options＝相談中の 5 点）。
  */
+import { applyCinSocial } from '../core/cin_social';
 import type { CharId } from '../data/characters';
 import { Rng } from '../core/rng';
 import CONF from '../data/cin.json';
@@ -67,7 +68,10 @@ export type CinLogKind = 'propose' | 'support' | 'object' | 'report' | 'buy' | '
 export interface CinLog { q: number; stage: number; team: TeamId; who: CharId; kind: CinLogKind; cid?: number; text?: string; conf?: number; reason?: string }
 export interface CinReport { q: number; stage: number; who: CharId; team: TeamId; text: string; truth: boolean | null }
 export interface CinTip { q: number; stage: number; from: CharId; to: CharId; text: string }
-export interface CinDeal { a: CharId; b: CharId; kind: 'share'; q: number }
+/** 他チームとの約束（答えが分かったら受付室で教え合う）。pay は見返り（競技の後に払う。払わないこともできる） */
+export interface CinDealPay { by: CharId; pieces?: number; medal?: boolean }
+export interface CinDeal { a: CharId; b: CharId; kind: 'share'; q: number; pay?: CinDealPay }
+export interface CinDealOut { q: number; from: CharId; to: CharId; kind: 'kept' | 'lied' | 'missed' }
 export interface CinCreditEvent { q: number; who: CharId; kind: keyof typeof P.creditDelta; delta: number }
 
 export type CinPhase = 'brief' | 'prep' | 'answer' | 'verdict' | 'split' | 'reveal' | 'break' | 'done';
@@ -101,6 +105,10 @@ export interface CinState {
   priority: CharId[];
   /** 分配の記録（問題・チーム・決まり方・配分） */
   splits: { q: number; team: TeamId; stage: number; how: 'agreed' | 'fallback'; alloc: Record<string, number>; by: CharId | null }[];
+  /** 密約の結果（問題ごと）：from が先に解いた時、to へ受付室で答えを伝えたか（kept：正しく伝えた、lied：違う答え、missed：伝えなかった） */
+  dealOut?: CinDealOut[];
+  /** 試合の後の関係への反映を済ませた（core/cin_social.ts） */
+  socialDone?: boolean;
   live?: boolean;
   waiting?: Record<string, boolean>;
 }
@@ -108,8 +116,10 @@ export interface CinState {
 export type CinMove =
   | { t: 'ready' }
   | { t: 'unready' }
+  /** 会場の時間：手を出し終えて会場を歩く（準備完了は会場が出す） */
+  | { t: 'hold' }
   | { t: 'draw' }
-  | { t: 'deal'; to: CharId }
+  | { t: 'deal'; to: CharId; pay?: CinDealPay }
   | { t: 'propose'; text: string; conf: number }
   | { t: 'support'; cid: number; conf: number }
   | { t: 'object'; cid: number; reason: string }
@@ -308,8 +318,29 @@ function reveal(s: CinState): void {
     r.truth = qq.stages[r.stage]?.hint === r.text;
     add(r.who, r.truth ? 'trueHint' : 'falseHint');
   }
+  judgeDeals(s, qq);
   s.phase = 'reveal';
   s.ready = {};
+}
+
+/**
+ * 密約の照合（その問題の正解発表で）。約束は「答えが分かったら受付室で教え合う」。
+ * from のチームが先に正解し、to のチームがその段階ではまだ解けていない時だけ、伝える義務がある（最後の段階で解いた時は伝えても使えないので義務なし。段階は 1 から）。
+ */
+function judgeDeals(s: CinState, qq: CinQuestion): void {
+  const first = (p: CharId) => teamOf(s, p)?.adopted.find((a) => a.ok)?.stage ?? Infinity;
+  const out = (s.dealOut ??= []);
+  for (const d of s.deals) {
+    if (d.q > s.qi) continue;
+    for (const [from, to] of [[d.a, d.b], [d.b, d.a]] as const) {
+      const k = first(from);
+      if (!(k < STAGES) || first(to) <= k) continue;
+      if (out.some((o) => o.q === s.qi && o.from === from && o.to === to)) continue;
+      const tips = s.tips.filter((x) => x.q === s.qi && x.from === from && x.to === to && x.stage > k);
+      const kind = !tips.length ? 'missed' : tips.some((x) => isRight(qq, x.text)) ? 'kept' : 'lied';
+      out.push({ q: s.qi, from, to, kind });
+    }
+  }
 }
 
 // ---------------- 表示 ----------------
@@ -486,6 +517,16 @@ function cpuBelief(v: CinView, ctx: AiCtx): Map<string, number> {
   return b;
 }
 
+/** 意見を聞かれた時の答え（その人のいちばんの候補と確信度。裏切る気の人は二番目を言う） */
+export function cinOpinion(v: CinView, ctx: AiCtx): { text: string; conf: number } | null {
+  const b = cpuBelief(v, ctx);
+  const ranked = [...b.entries()].sort((x, y) => y[1] - x[1]);
+  if (!ranked.length) return null;
+  const tot = ranked.reduce((a, [, w]) => a + w, 0);
+  const [text, w] = sabotaging(v, ctx) && ranked[1] ? ranked[1] : ranked[0];
+  return { text, conf: confOf(w / tot) };
+}
+
 /** 裏切る気があるか（他チームと約束していて、自分のチームより約束の相手を取る。序盤は信用を稼ぐ） */
 function sabotaging(v: CinView, ctx: AiCtx): boolean {
   if (!v.deals.length || ctx.trueAllies?.length) return false;
@@ -501,9 +542,17 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
     const solvedText = [...v.verdicts].reverse().find((x) => x.team === v.myTeam && x.ok)?.text;
     const to = v.deals.find((d) => v.teamOf[d] && v.teamOf[d] !== v.myTeam && !v.tipsOut.some((x) => x.to === d));
     const keep = N.shareKeep * (0.5 + ctx.personality.loyalty / 200) + (ctx.personality.morality - 50) / 300;
-    if (O.crossTalk === 'desk' && solvedText && to && ctx.rng.chance(keep)) {
-      if (!v.visited) return { t: 'visit' };
-      return { t: 'xtell', to, text: solvedText };
+    if (O.crossTalk === 'desk' && solvedText && to) {
+      // 守る：正しい答えを伝える。守らない人のうち、道徳心が低く欲の強い人・相手を信じていない人は、違う答えをわざと伝えることがある。どちらでもなければ行かない
+      const honest = ctx.rng.chance(keep);
+      const ps = ctx.personality;
+      const wrong = v.cands.find((c) => c.text !== solvedText)?.text;
+      const pLie = Math.max(0, Math.min(N.dealLieChance, (60 - ps.morality) / 60 + (ps.greed - 50) / 200 + (50 - ctx.relation(to).trust) / 200));
+      const lie = !honest && !!wrong && ctx.rng.chance(pLie);
+      if (honest || lie) {
+        if (!v.visited) return { t: 'visit' };
+        return { t: 'xtell', to, text: honest ? solvedText : wrong! };
+      }
     }
     return { t: 'pass' };
   }
@@ -614,16 +663,28 @@ function npcSplit(v: CinView, ctx: AiCtx): CinMove {
   return { t: 'reject' };
 }
 
+/** くじの後と問題間：別チームの、信頼できる人と「答えが分かったら受付室で教え合う」約束（野心がある人ほど結びたがる）。主人公とは会場の会話で結ぶ */
+function npcDeal(v: CinView, ctx: AiCtx): CinMove | null {
+  if (!v.drawn || v.self === 'hero') return null;
+  const ps = ctx.personality;
+  const want = v.players.filter((x) => x !== ctx.self && x !== 'hero' && v.teamOf[x] && v.teamOf[x] !== v.myTeam && !v.deals.includes(x) && (ctx.allies.includes(x) || ctx.trueAllies?.includes(x) || ctx.relation(x).trust >= N.dealTrust))
+    .sort((a, b) => ctx.relation(b).trust - ctx.relation(a).trust);
+  if (!want.length || v.deals.length >= 2 || !ctx.rng.chance(N.dealChance * (0.5 + ps.ambition / 100))) return null;
+  // 見返りを付けて頼む人もいる（試合の後に払う約束。ピースに余裕があり、欲の弱い人ほど付ける。メダルは珍しい）
+  const r = ctx.rng.next();
+  const pay: CinDealPay | undefined = ctx.pieces >= 3 && r < N.dealPayChance * (1.3 - ps.greed / 100) ? { by: ctx.self, pieces: 2 }
+    : r > 1 - N.dealMedalChance ? { by: ctx.self, medal: true } : undefined;
+  return { t: 'deal', to: want[0], ...(pay ? { pay } : {}) };
+}
+
 export function cinAi(v: CinView, ctx: AiCtx): CinMove {
-  if (v.phase === 'prep' && !v.drawn) return { t: 'draw' };
-  if (v.phase === 'break' || (v.phase === 'prep' && v.drawn)) {
-    // くじの後と問題間：別チームの、信頼できる人と「答えが分かったら受付室で教え合う」約束（野心がある人ほど結びたがる）
-    const ps = ctx.personality;
-    const want = v.players.filter((x) => x !== ctx.self && v.teamOf[x] && v.teamOf[x] !== v.myTeam && !v.deals.includes(x) && (ctx.allies.includes(x) || ctx.trueAllies?.includes(x) || ctx.relation(x).trust >= N.dealTrust))
-      .sort((a, b) => ctx.relation(b).trust - ctx.relation(a).trust);
-    if (want.length && v.deals.length < 2 && ctx.rng.chance(N.dealChance * (0.5 + ps.ambition / 100))) return { t: 'deal', to: want[0] };
-    return { t: 'ready' };
+  // 会場の時間：くじは受付まで歩いて引く（会場が引かせる）。ここでは会場を歩くだけ
+  if (v.live && (v.phase === 'prep' || v.phase === 'break') && !v.ready) {
+    const d = npcDeal(v, ctx);
+    return d ?? { t: 'hold' };
   }
+  if (v.phase === 'prep' && !v.drawn) return { t: 'draw' };
+  if (v.phase === 'break' || (v.phase === 'prep' && v.drawn)) return npcDeal(v, ctx) ?? { t: 'ready' };
   if (v.phase === 'answer') return v.sub === 'vote' ? npcVote(v, ctx) : npcTalk(v, ctx);
   if (v.phase === 'split') return npcSplit(v, ctx);
   return { t: 'ready' };
@@ -634,7 +695,7 @@ export function cinAi(v: CinView, ctx: AiCtx): CinMove {
 function pendingOf(s: CinState): CharId[] {
   switch (s.phase) {
     case 'done': return [];
-    case 'prep': return s.players.filter((p) => !s.ready[p]);
+    case 'prep': case 'break': return s.players.filter((p) => !s.ready[p] && !(s.live && s.waiting?.[p]));
     case 'answer':
       if (s.sub === 'talk') return rotate(s, talkers(s).filter((p) => (s.acts[p] ?? 0) < s.round));
       return rotate(s, solving(s).flatMap((x) => x.members).filter((p) => teamOf(s, p)!.votes[p] === undefined));
@@ -643,6 +704,12 @@ function pendingOf(s: CinState): CharId[] {
     default:
       return s.players.filter((p) => !s.ready[p]);
   }
+}
+
+function drawFor(s: CinState, p: CharId): void {
+  const id = s.deck.shift()!;
+  s.team[p] = id;
+  s.teams.find((x) => x.id === id)!.members.push(p);
 }
 
 function bumpTalk(s: CinState, p: CharId): void {
@@ -674,10 +741,12 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       players: [...players], seed: rg.int(1, 2 ** 31 - 1), lang, qs: ids, qi: 0, stage: 1, phase: 'brief', sub: 'talk', round: 1, acts: {},
       deck, team: {}, teams: teamIds.map((id) => ({ id, members: [], cands: [], votes: {}, status: 'solving', solvedStage: null, adopted: [], split: null, gained: [] })),
       ready: {}, pts: Object.fromEntries(players.map((p) => [p, 0])), credit: Object.fromEntries(players.map((p) => [p, A.credit.initial])), creditLog: [],
-      buys: [], reports: [], tips: [], visits: [], deals: [], log: [], priority: prio, splits: [],
+      buys: [], reports: [], tips: [], visits: [], deals: [], dealOut: [], log: [], priority: prio, splits: [],
     };
   },
   live(s) { s.live = true; s.waiting ??= {}; },
+  waiting(s) { return (s.phase === 'prep' || s.phase === 'break') ? s.players.filter((p) => !s.ready[p] && !!s.waiting?.[p]) : []; },
+  open(s, p) { return !!s.live && (s.phase === 'prep' || s.phase === 'break') && s.players.includes(p); },
   pending: pendingOf,
   stage(s) {
     const n = t('cin.qN', { n: s.qi + 1, max: s.qs.length });
@@ -702,10 +771,13 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       case 'prep':
         if (m.t === 'draw') return !s.team[p] && s.deck.length > 0;
         if (m.t === 'deal') return m.to !== p && s.players.includes(m.to) && !dealsOf(s, p).includes(m.to);
-        if (m.t === 'ready') return !!s.team[p] && !s.ready[p];
+        // 準備完了：まだくじを引いていなければ、受付でくじを引いてから（時間切れの強制も同じ）
+        if (m.t === 'ready') return !s.ready[p];
         if (m.t === 'unready') return !!s.ready[p];
+        if (m.t === 'hold') return !!s.live && !s.waiting?.[p] && !s.ready[p];
         return false;
       case 'break':
+        if (m.t === 'hold') return !!s.live && !s.waiting?.[p] && !s.ready[p];
         if (m.t === 'deal') return m.to !== p && s.players.includes(m.to) && s.team[m.to] !== s.team[p] && !dealsOf(s, p).includes(m.to);
         if (m.t === 'ready') return !s.ready[p];
         if (m.t === 'unready') return !!s.ready[p];
@@ -751,14 +823,11 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     if (!this.validate(s, p, m)) throw new Error(`${CIN_ID}: illegal move ${p} ${JSON.stringify(m).slice(0, 160)}`);
     const tm = teamOf(s, p);
     if (m.t === 'unready') { s.ready[p] = false; return; }
-    if (m.t === 'draw') {
-      const id = s.deck.shift()!;
-      s.team[p] = id;
-      s.teams.find((x) => x.id === id)!.members.push(p);
-      return;
-    }
-    if (m.t === 'deal') { s.deals.push({ a: p, b: m.to, kind: 'share', q: s.qi }); return; }
+    if (m.t === 'draw') { drawFor(s, p); return; }
+    if (m.t === 'deal') { s.deals.push({ a: p, b: m.to, kind: 'share', q: s.qi, ...(m.pay && (m.pay.by === p || m.pay.by === m.to) ? { pay: { ...m.pay } } : {}) }); return; }
+    if (m.t === 'hold') { (s.waiting ??= {})[p] = true; return; }
     if (m.t === 'ready') {
+      if (s.phase === 'prep' && !s.team[p]) drawFor(s, p);
       s.ready[p] = true;
       if (s.waiting) delete s.waiting[p];
       if (!s.players.every((x) => s.ready[x])) return;
@@ -861,6 +930,8 @@ export function settleCin(game: GameState, s: CinState): void {
     if (game.actors[b.who] && deskPay(game, b.who, A.hintCost, `cin:buy:${b.q}:${b.stage}`)) b.paid = true;
     else b.void = true;
   }
+  // 密約・チームの中の出来事を関係と生活の話題へ（core/cin_social.ts）
+  applyCinSocial(game, s);
 }
 
 export { teamOf as cinTeamOf, boughtHint as cinBoughtHint };

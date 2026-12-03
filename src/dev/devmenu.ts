@@ -213,6 +213,19 @@ export function devMenu(): Promise<GameState | null> {
       await rankingScreen({ title: `${eng.name}（練習卓）`, ranking, scores: eng.scores(slot.state), cut: 4, cutLabel: t('rank.toPrison'), notes, prison: false });
       G.state = null;
     };
+    /** 新クラウン・インサイト（DAY1。docs/cin.md）を練習卓で（会場なし・記録なし。優先順位は仮に乱数） */
+    const cinPractice = async () => {
+      const s = fresh();
+      G.state = s;
+      const players: CharId[] = ['hero', ...NPC_IDS.slice(0, 11)];
+      await rulesScreen('cin', { prison: false });
+      const slot = newSlot(s, 'cin', players, 'main', { priority: players });
+      slot.practice = true;
+      await playMatch(slot);
+      const eng = engineOf('cin');
+      await rankingScreen({ title: `${eng.name}（練習卓）`, ranking: eng.ranking(slot.state).flat(), scores: eng.scores(slot.state), cut: 4, cutLabel: t('rank.toPrison'), notes: [], prison: false });
+      G.state = null;
+    };
     /** 決勝の結末の検証。DAY11 の順位発表から始め、順位と約束の記録を検証用に置き換える */
     const finalCase = async (kind: 'win' | 'lone' | 'bond' | 'lose' | 'true' | 'loseReady') => {
       let s = fresh();
@@ -377,7 +390,8 @@ export function devMenu(): Promise<GameState | null> {
       clear(body);
       body.append(
         h('div', { class: 'note-box' }, '開発版だけの試遊メニューです（製品版には含まれません）。どのボタンも新しい大会を作り直し、その競技のルール説明から始まります（前の日は自動対戦で済ませます）。監獄マッチは主人公を監獄棟に入れて始めます。印：', tag('正式'), ' 採用済み ', tag('仮'), ' 試作（数値や構成が未確定）'),
-        sec('【DAY1】', '12 人。メインマッチは新しい案の準備中（棟分けだけ）',
+        sec('【DAY1】', '12 人。メインマッチは新クラウン・インサイト（試作）',
+          row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('新クラウン・インサイト（受付のくじから）', () => void mainAt(1, 'cin')), b('練習卓で（会場なし）', () => void cinPractice())),
           row(tag('正式'), h('small', { class: 'dim' }, '本編の流れ'), b('開会式から', () => { const x = unIntroduce(useNewDay1(fresh())); done(x); })),
           prisonRow(1)),
         sec('【DAY2】', '11 人（DAY1 は自動対戦）。メインマッチは準備中（棟分けだけ）',

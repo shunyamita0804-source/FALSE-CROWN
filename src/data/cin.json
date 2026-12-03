@@ -45,6 +45,9 @@
     "shareKeep": 0.75,
     "generosity": 0.5,
     "dealTrust": 52,
-    "dealChance": 0.5
+    "dealChance": 0.5,
+    "dealPayChance": 0.3,
+    "dealMedalChance": 0.06,
+    "dealLieChance": 0.6
   }
 }

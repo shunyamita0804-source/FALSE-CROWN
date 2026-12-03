@@ -146,7 +146,7 @@ export function holdOrder(s: GameState): CharId[] {
 }
 
 /** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
-export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct'];
+export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin'];
 
 /** その日のメインマッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 export function mainOpts(s: GameState, matchId: string): Record<string, unknown> | undefined {
@@ -155,7 +155,7 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
   if (matchId === 'ob') return { priority: [...(s.tiePriority ?? [])], heroRole: s.flags.obHeroRole };
   if (matchId === 'hs') return { priority: [...(s.tiePriority ?? [])], heroSide: s.flags.hsHeroSide, trueAllies: (s.trueAllies ?? []).map((n) => ['hero', n]) };
   // クラウン・テリトリー：同点の優先順位
-  if (matchId === 'ct') return { priority: [...(s.tiePriority ?? [])] };
+  if (matchId === 'ct' || matchId === 'cin') return { priority: [...(s.tiePriority ?? [])] };
   // メインマッチが準備中の日：所持ピースの多い順、同じならアセンブルパズルの順位（matches/hold.ts）
   if (matchId === 'hold') return { order: holdOrder(s) };
   return matchId === 'cg' && s.tiePriority?.length ? { priority: [...s.tiePriority] } : undefined;

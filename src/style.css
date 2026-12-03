@@ -4169,3 +4169,76 @@ html[data-ui-assets~="v11/d3/cs_hint"] .cs-card { display: inline-flex; align-it
 .ho-item span { color: var(--ivory-dim); font-size: 0.92em; }
 .ho-got { font-style: normal; margin-top: 4px; padding: 2px 12px; border-radius: 99px; background: rgba(90,168,106,0.25); border: 1px solid #5aa86a; color: #bfe8c8; font-size: 0.85em; animation: rs-pop 0.5s 0.35s cubic-bezier(.2,1.4,.4,1) both; }
 @media (prefers-reduced-motion: reduce) { .ho-item, .ho-got { animation: none; } }
+
+/* ---------- 新クラウン・インサイト（DAY1。ui/games/cin.ts。絵の素材が届くまでの仮の見た目） ---------- */
+.cin-screen { display: flex; flex-direction: column; gap: 12px; padding: 14px 18px; min-width: 0; border-radius: 14px; background: linear-gradient(#0b1230, #070b1c); box-shadow: 0 0 0 3px var(--gold-dim), 0 12px 34px rgba(0,0,0,0.6); }
+.cin-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 1.1em; }
+.cin-tag { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--gold-dim); font-size: 0.86em; }
+.cin-team { padding: 2px 12px; border-radius: 999px; font-weight: 700; color: #0b0f20; }
+.cin-a { --tc: #6aa8ff; } .cin-b { --tc: #5fd0b8; } .cin-c { --tc: #c792ff; }
+.cin-team.cin-a, .cin-team.cin-b, .cin-team.cin-c { background: var(--tc); }
+.cin-q { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.cin-mask { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.cin-mask .tile { width: 58px; height: 64px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 2.1em; font-weight: 700; background: rgba(40,52,96,0.7); border: 2px solid #55629a; box-sizing: border-box; }
+.cin-mask .tile:empty::after { content: '○'; color: #55629a; font-size: 0.8em; }
+.cin-mask .tile.open { background: var(--gold); color: #0b0f20; border-color: #fff; }
+.cin-mask .gap { width: 18px; }
+.cin-hints { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.cin-hint { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 10px; background: rgba(10,14,28,0.8); border: 1.5px solid var(--gold-dim); font-size: 1.05em; }
+.cin-hint b { width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: #0b0f20; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8em; }
+.cin-secret { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 10px; border: 1.5px dashed #e8c76a; background: rgba(60,46,10,0.55); font-size: 0.95em; }
+.cin-answer { text-align: center; font-size: 1.3em; color: #7ed48a; font-weight: 700; }
+.cin-board { display: grid; gap: 4px; }
+.cin-vrow { display: grid; grid-template-columns: 34px repeat(3, 40px); gap: 4px; align-items: center; }
+.cin-vrow b { text-align: center; border-radius: 6px; background: var(--tc, transparent); color: #0b0f20; }
+.cin-vrow.mine b { box-shadow: 0 0 0 2px #fff; }
+.cin-vd { height: 34px; border-radius: 6px; border: 1.5px solid #3a4470; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.2em; }
+.cin-vd.head { border: none; height: 18px; font-size: 0.8em; color: var(--ivory-dim); }
+.cin-vd.ok { background: rgba(126,212,138,0.25); color: #7ed48a; border-color: #7ed48a; }
+.cin-vd.ng { background: rgba(220,90,90,0.18); color: #ff8b8b; border-color: #a65050; }
+.cin-mems { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; flex: 1; }
+.cin-mem { display: flex; align-items: center; gap: 8px; }
+.cin-mem-b { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.cin-pts { color: var(--gold2); font-variant-numeric: tabular-nums; }
+.cin-credit { position: relative; height: 10px; border-radius: 5px; background: #1b2142; overflow: hidden; }
+.cin-credit i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #5f8bff, #8fd3ff); }
+.cin-credit small { position: absolute; right: 4px; top: -3px; font-size: 0.7em; }
+.face.sm { width: 34px; height: 34px; } .face.xs { width: 24px; height: 24px; }
+.cin-side { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; flex: 1; min-height: 0; overflow-y: auto; }
+.match-side:has(.cin-side) { width: 400px; }
+.cin-chat { overscroll-behavior: contain; }
+.cin-chat { flex: 0 1 auto; min-height: 110px; max-height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; background: #8fa3c9; }
+.cin-msg { display: flex; gap: 6px; align-items: flex-end; animation: cinIn .25s ease-out; }
+.cin-msg.me { justify-content: flex-end; }
+.cin-msg-b { display: flex; flex-direction: column; max-width: 78%; }
+.cin-msg-b small { color: #1b2142; font-size: 0.72em; }
+.cin-bub { padding: 6px 10px; border-radius: 14px; background: #fff; color: #1b1b1b; font-size: 0.92em; line-height: 1.35; }
+.cin-msg.me .cin-bub { background: #8de07a; }
+.cin-msg.obj .cin-bub { background: #ffe0e0; } .cin-msg.rep .cin-bub { background: #fff3c4; } .cin-msg.aside .cin-bub { background: #e6ecff; }
+.cin-sep { align-self: center; font-size: 0.72em; color: #1b2142; background: rgba(255,255,255,0.45); padding: 1px 10px; border-radius: 999px; }
+.cin-conf { display: inline-flex; gap: 2px; vertical-align: middle; } .cin-conf i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid #a28a3a; } .cin-conf i.on { background: #e8b93a; border-color: #e8b93a; }
+.cin-cands { display: flex; flex-wrap: wrap; gap: 6px; }
+.cin-cand { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 10px; border-radius: 10px; border: 1.5px solid var(--gold-dim); background: rgba(10,14,28,0.8); color: inherit; font: inherit; text-align: left; }
+.cin-cand:not(:disabled) { cursor: pointer; } .cin-cand.sel { border-color: #7ed48a; box-shadow: 0 0 0 2px #7ed48a; }
+.cin-cand small { font-size: 0.72em; color: var(--ivory-dim); }
+.cin-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cin-box { padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--gold-dim); background: rgba(10,14,28,0.8); }
+.cin-split-head { display: flex; flex-direction: column; gap: 2px; }
+.cin-alloc { display: flex; gap: 10px; justify-content: space-between; }
+.cin-chipcol { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+.cin-chipcol b { font-size: 1.4em; color: var(--gold2); }
+.cin-chips { display: flex; flex-wrap: wrap; gap: 2px; max-width: 80px; justify-content: center; min-height: 10px; }
+.cin-chips i { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(#ffe9a0, #c99a2e); border: 1px solid #7d5c12; }
+.cin-stand { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; max-height: 190px; overflow-y: auto; }
+.cin-srow { display: flex; align-items: center; gap: 6px; font-size: 0.86em; border-left: 4px solid var(--tc, transparent); padding-left: 4px; }
+.cin-srow b { margin-left: auto; color: var(--gold2); }
+.cin-lot { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 120px; height: 150px; border-radius: 12px; background: linear-gradient(#fffaf0, #e8dcc0); color: #1b1b1b; border: 4px solid var(--tc); box-shadow: 0 6px 18px rgba(0,0,0,0.5); align-self: center; }
+.cin-lot b { font-size: 4em; color: var(--tc); line-height: 1; } .cin-lot small { font-size: 0.8em; }
+.cin-side .ok { color: #7ed48a; } .cin-side .ng { color: #ff8b8b; }
+@keyframes cinIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* 新クラウン・インサイト（DAY1）：前のインサイトの正式の札（UI order14）をそのまま使う。新しい絵は design_1203 の依頼で */
+html[data-ui-assets~="v11/d3/ci_tile_hidden"] .cin-mask .tile { border: 0; border-radius: 0; background: var(--asset-v11-d3-ci-tile-hidden) center / 100% 100% no-repeat; color: transparent; }
+html[data-ui-assets~="v11/d3/ci_tile_hidden"] .cin-mask .tile:empty::after { content: none; }
+html[data-ui-assets~="v11/d3/ci_tile_open"] .cin-mask .tile.open { background-image: var(--asset-v11-d3-ci-tile-open); color: #0b0f20; }
+html[data-ui-assets~="v11/d3/ci_hint"] .cin-hint { border: 0 solid transparent; border-width: 0 20px; border-radius: 0; border-image: var(--asset-v11-d3-ci-hint) 0 48 fill / 0 20px stretch; background: transparent; color: #1a1408; font-weight: 700; padding: 4px 6px; }

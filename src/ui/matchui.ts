@@ -56,6 +56,8 @@ import { renderCb } from './games/contraband';
 import { renderCi } from './games/insight';
 import { renderCs } from './games/signal';
 import { ciHall, csHall } from './games/day3hall';
+import { renderCin } from './games/cin';
+import { cinHall } from './games/cinhall';
 import { obHall } from './games/obhall';
 import { renderCt } from './games/ct';
 import { ctHall } from './games/cthall';
@@ -98,6 +100,7 @@ const HALLS: Record<string, (slot: MatchSlot, ui: MatchUi) => HallHooks> = {
   ct: ctHall,
   crown_insight: ciHall,
   crown_signal: csHall,
+  cin: cinHall,
 };
 
 export type Renderer = (view: never, ui: MatchUi) => { main: Child; side?: Child };
@@ -152,6 +155,7 @@ const RENDERERS: Record<string, Renderer> = {
   crown_contraband: renderCb as Renderer,
   crown_insight: renderCi as Renderer,
   crown_signal: renderCs as Renderer,
+  cin: renderCin as Renderer,
 };
 
 /** 交渉時間の開始時に、NPC 同士が取引を試みる（プレイヤーも相手候補の 1 人として同じ基準で選ばれる） */
@@ -411,6 +415,8 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       // 開発版のみ：CPU と同じ考え方で選んだ主人公の手を返す（出さない）。画面の自動確認が、その手を指の操作で入力するために使う
       w.__fcHint = () => (closed || engine.done(slot.state) || !engine.pending(slot.state).includes('hero') ? null : engine.ai(engine.view(slot.state, 'hero'), buildCtx(s, 'hero', slot.id, rngOf(s))));
       w.__fcSlot = slot;
+      // 開発版のみ：画面の自動確認から主人公の手を出す（会場の時間の受付など、指で歩かせにくい所の確認用）
+      (window as unknown as { __fcSubmit?: (m: unknown) => void }).__fcSubmit = (m) => ui.submit(m);
       // 開発版のみ：主人公の手を CPU と同じ考え方で 1 手進める（長い競技の自動確認用）
       w.__fcAuto = () => {
         if (closed || engine.done(slot.state) || !engine.pending(slot.state).includes('hero')) return false;

@@ -343,7 +343,9 @@ export function describeDeal(state: GameState, d: Deal, viewer: CharId = 'hero')
     case 'alliance': return t('ng.d.alliance', { on, day: d.untilDay }) + pay;
     case 'nonaggression': return t('ng.d.nap', { on, day: d.untilDay }) + pay;
     case 'plan': return t('ng.d.plan', { on, who: shortName(state, d.performer ?? d.from), label: d.plan?.label ?? '' }) + (d.planBack ? t('ng.d.planBack', { label: d.planBack.label }) : '') + pay + later;
-    case 'loan': return t('ng.d.loan', { on, who: shortName(state, d.from), n: -d.payNow, back: d.payOnSuccess, day: d.untilDay });
+    // インサイトの密約の支払い（core/cin_social.ts の CIN_PAY_NOTE）。借りたのではないので文を変える
+    case 'loan': if (d.note === 'cin:pay') return t('ng.d.cinPay', { on, who: shortName(state, d.from), back: d.payOnSuccess, day: d.untilDay });
+      return t('ng.d.loan', { on, who: shortName(state, d.from), n: -d.payNow, back: d.payOnSuccess, day: d.untilDay });
     case 'gift': return t('ng.d.gift', { on }) + pay;
     case 'pledge': return t('ng.d.pledge', { on, day: d.untilDay });
     case 'poach': return t('ng.d.poach', { on, name: d.target ? shortName(state, d.target) : '' }) + pay;
@@ -513,7 +515,7 @@ export function expireDeals(state: GameState): { text: string }[] {
         if (lender === 'hero') notes.push({ text: t('ng.repaid', { name: nameOf(state, borrower), n: d.payOnSuccess }) });
       } else {
         d.status = 'broken';
-        recordBetrayal(state, borrower, lender, [lender], t('ng.noRepay', { name: nameOf(state, borrower), n: -d.payNow }), 1, 'nonpayment');
+        recordBetrayal(state, borrower, lender, [lender], d.note === 'cin:pay' ? t('ng.noPayCin', { name: nameOf(state, borrower), n: d.payOnSuccess }) : t('ng.noRepay', { name: nameOf(state, borrower), n: -d.payNow }), 1, 'nonpayment');
         if (lender === 'hero') notes.push({ text: t('ng.lateRepay', { name: nameOf(state, borrower) }) });
       }
     } else if (dead || d.untilDay < state.day) {

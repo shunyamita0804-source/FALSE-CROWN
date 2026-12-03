@@ -6,6 +6,7 @@
  * - 話し込んでいる 2 人に近づくと、その場面が始まる（pairScene）。
  * 場面の間は画面の層が時計を止める。
  */
+import { dueCinChat } from '../core/cin_social';
 import { G } from './game';
 import { fillLine, toStory } from './life';
 import { t } from '../i18n/i18n';
@@ -112,7 +113,15 @@ function echoTick(s: GameState): void {
     const a = s.actors[n];
     return distance(hero, a) <= ECHO_NEAR && !(a.bubble && a.bubble.until > s.simTime);
   });
-  if (e) s.actors[e.npc].bubble = { text: fillLine(e.t), until: s.simTime + 5200 };
+  if (e) { s.actors[e.npc].bubble = { text: fillLine(e.t), until: s.simTime + 5200 }; return; }
+  // インサイトで同じチーム（や密約の相手）だった 2 人の短いやり取り（core/cin_social.ts）
+  const free = (n: NpcId) => { const a = s.actors[n]; return distance(hero, a) <= ECHO_NEAR + 2 && !(a.bubble && a.bubble.until > s.simTime); };
+  const c = dueCinChat(s, free);
+  if (c) {
+    s.actors[c.a].bubble = { text: c.lineA, until: s.simTime + 4600 };
+    const later = () => { const b = G.state?.actors[c.b]; if (b?.alive) b.bubble = { text: c.lineB, until: G.state!.simTime + 4600 }; };
+    window.setTimeout(later, 2600);
+  }
 }
 
 function release(s: GameState, ...ids: NpcId[]): void {
