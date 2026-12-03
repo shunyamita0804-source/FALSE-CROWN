@@ -2,7 +2,9 @@
  * 生活イベント「アロー・ナイト」（仮の名前。docs/arrow_night.md、台詞は data/arrow_night.json）。
  *
  * 2026-12-03 本人の提案：世界の中のバラエティ番組で流行っている「選び合い」の遊び道具を、エミリーが家から持ってくる。
- * 夜の食卓に男女が向かい合って座り、3 回戦のお題ごとに、向かいの誰か 1 人のボタンを押す。せーので電子の矢印が伸びる。
+ * 夜の食卓に男女が向かい合って座り、お題 2 問それぞれで、男性のターン → 女性のターンの順に、向かいの誰か 1 人のボタンを押す。
+ * せーので卓の真ん中の装置から点が 1 つずつ「ピッ」と進み、選ばれた人へ届く（12-03 本人の作り直し指示）。
+ * 誰が何本もらったかは全員に見えるが、誰が送ったかは伏せる。明かされるのは両思いの組だけ。
  *
  * 起きる条件（本人了承 12-03「特殊イベントいい感じ」＝叩きのおすすめ 3 点）
  * - 夜（19:00〜22:00 のうち ARROW.from〜ARROW.to）、主人公のいる棟の人が男女とも 2 人以上、人数の差が 2 人以内。
@@ -13,7 +15,10 @@
  *
  * NPC の選び方（主人公を特別扱いしない。結果は固定しない）：
  *   点 = 好意・信頼（お題ごとの重み）＋色恋の強さ × お題の色恋の重み × 好意 ＋ 少しのゆらぎ
- *   ヘレナは男性を「一番ましな人」（好意 − 警戒）で選ぶ。ロザリーは 3 回戦で腹黒さに応じて場をかき回すことがある。
+ *   ヘレナは男性を「一番ましな人」（好意 − 警戒）で選ぶ。ロザリーは最後のお題（恋人）で腹黒さに応じて場をかき回すことがある。
+ *
+ * 送り主は伏せるので、両思いにならなかった矢印は、その場では誰の関係も動かさない（送った本人だけが知っている）。
+ * 送った記録は s.flags['arrowLog:<key>'] に残す（翌日の噂・探り合いにつなげる時に使う）。
  */
 import data from '../data/arrow_night.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
@@ -28,7 +33,7 @@ export interface ArrowPrompt { id: string; r: 1 | 2 | 3; text: string; read: str
 interface ArrowStyle { romance: number; lines: Partial<Record<'join' | 'pick1' | 'pick3' | 'fromHero' | 'mutual' | 'none', ArrowLine>> }
 export const ARROW_DATA = data as unknown as {
   prompts: ArrowPrompt[];
-  host: Record<'invite' | 'explain' | 'hostSelf' | 'round1' | 'round2' | 'round3' | 'press' | 'seeno' | 'mutual' | 'end', ArrowLine>;
+  host: Record<'invite' | 'explain' | 'hostSelf' | 'round1' | 'round2' | 'turnM' | 'turnF' | 'press' | 'seeno' | 'mutual' | 'end', ArrowLine>;
   hand: Partial<Record<NpcId, ArrowLine>>;
   standby: Partial<Record<NpcId, ArrowLine>>;
   handRead: ArrowLine;
@@ -53,15 +58,11 @@ export const ARROW = {
   seats: 4,
   /** 主人公がボタンを押せる時間（ms） */
   pressMs: 10_000,
-  /** 主人公が矢印を出した相手への友好度（1〜3 回戦） */
-  friendPick: [2, 3, 4],
-  /** 両思いの上乗せ */
-  friendMutual: 3,
-  /** 矢印を向けられた人から、向けた人への好意 */
-  flattered: 1,
+  /** 主人公と両思いになった相手との友好度（1 問目・最後のお題）。送り主は伏せるので、片思いの矢印では動かない */
+  friendMutual: [4, 6],
   /** NPC どうしの両思い */
-  npcMutual: 3,
-  /** やきもち（3 回戦で、好きな相手と主人公が両思いになった人から主人公へ） */
+  npcMutual: 4,
+  /** やきもち（最後のお題で、好きな相手と主人公が両思いになった人から主人公へ） */
   jealous: -3,
   /** やきもちを焼く好意の下限 */
   jealousLike: 40,
@@ -81,7 +82,7 @@ export interface ArrowSetup {
   bottom: CharId[];
   /** 端に立つ人（司会か見物） */
   standing: NpcId | null;
-  /** 3 回戦のお題 */
+  /** お題 2 問（1 問目は軽いお題、2 問目は「恋人にするなら」） */
   prompts: ArrowPrompt[];
   key: string;
 }
@@ -134,7 +135,7 @@ export function arrowSetup(s: GameState, opts: { ignoreDone?: boolean } = {}): A
     wing, mode, leader, standing,
     top: rng.shuffle([...other]),
     bottom: rng.shuffle([...mine]),
-    prompts: [rng.pick(pick(1)), rng.pick(pick(2)), rng.pick(pick(3))],
+    prompts: [rng.pick([...pick(1), ...pick(2)]), rng.pick(pick(3))],
     key: `${s.day}:${wing}`,
   };
 }
@@ -151,7 +152,7 @@ export function npcChoice(s: GameState, chooser: NpcId, targets: CharId[], p: Ar
   const st = ARROW_DATA.styles[chooser];
   const romance = st?.romance ?? 0.4;
   const pers = NPC_BY_ID[chooser].personality;
-  // ロザリー：3 回戦で、腹黒さに応じて「場をかき回す」（いちばん意外な人へ）
+  // ロザリー：最後のお題（恋人）で、腹黒さに応じて「場をかき回す」（いちばん意外な人へ）
   if (chooser === ROSALIE && p.r === 3 && rng.chance((pers.scheming ?? 50) / 250)) {
     return [...targets].sort((a, b) => rel(s, chooser, a).like - rel(s, chooser, b).like)[0];
   }
@@ -178,41 +179,58 @@ export interface ArrowRound {
   mutual: [CharId, CharId][];
 }
 
-/** 1 回戦の NPC の選択を決め、主人公の選択と合わせて両思いを出す */
-export function playRound(s: GameState, st: ArrowSetup, round: number, heroPick: CharId | null): ArrowRound {
+/** 男性の席・女性の席（男性のターンが先） */
+export function arrowSides(s: GameState, st: ArrowSetup): { men: CharId[]; women: CharId[] } {
+  const topMen = st.top.length ? genderOf(s, st.top[0]) === 'm' : s.hero.gender !== 'm';
+  return topMen ? { men: st.top, women: st.bottom } : { men: st.bottom, women: st.top };
+}
+
+/** 1 問の NPC の選択（主人公の選択には左右されない。主人公の分は null のまま） */
+export function npcPicks(s: GameState, st: ArrowSetup, round: number): Partial<Record<CharId, CharId | null>> {
   const p = st.prompts[round];
   const rng = Rng.derive(s.seed, `arrow:${st.key}:r${round}`);
   const picks: Partial<Record<CharId, CharId | null>> = {};
   for (const id of [...st.top, ...st.bottom]) {
     const across = st.top.includes(id) ? st.bottom : st.top;
-    picks[id] = id === 'hero' ? heroPick : npcChoice(s, id as NpcId, across, p, rng);
+    picks[id] = id === 'hero' ? null : npcChoice(s, id as NpcId, across, p, rng);
   }
+  return picks;
+}
+
+/** 選択がそろった 1 問を、両思いの組と合わせて返す */
+export function finishRound(st: ArrowSetup, round: number, picks: Partial<Record<CharId, CharId | null>>): ArrowRound {
   const mutual: [CharId, CharId][] = [];
   for (const a of st.top) {
     const b = picks[a];
     if (b && picks[b] === a) mutual.push([a, b]);
   }
-  return { prompt: p, picks, mutual };
+  return { prompt: st.prompts[round], picks, mutual };
 }
 
-/** 3 回戦の結果をまとめて当てる（友好度・好意・やきもち・記録・団結） */
+/** 1 問の NPC の選択を決め、主人公の選択と合わせて両思いを出す */
+export function playRound(s: GameState, st: ArrowSetup, round: number, heroPick: CharId | null): ArrowRound {
+  return finishRound(st, round, { ...npcPicks(s, st, round), hero: heroPick });
+}
+
+/** 1 問で、それぞれが受け取った矢印の本数（送り主は伏せる） */
+export function arrowCounts(rd: ArrowRound): Map<CharId, number> {
+  const got = new Map<CharId, number>();
+  for (const v of Object.values(rd.picks)) if (v) got.set(v, (got.get(v) ?? 0) + 1);
+  return got;
+}
+
+/** 2 問の結果をまとめて当てる（両思いの友好度・好意、やきもち、記録、団結）。片思いの矢印は送り主が伏せられているので関係を動かさない */
 export function resolveArrow(s: GameState, st: ArrowSetup, rounds: ArrowRound[]): void {
   s.flags[doneKey(st.wing)] = s.day;
   const seated = [...st.top, ...st.bottom];
   const watchers = [...seated, ...(st.standing ? [st.standing] : [])];
   rounds.forEach((rd, i) => {
     const tag = `arrow:${st.key}:r${i}`;
-    for (const [a, b] of Object.entries(rd.picks) as [CharId, CharId | null][]) {
-      if (!b) continue;
-      // 矢印を向けられた人は、向けた人へ少し好意（主人公も NPC も同じ）
-      adjustRel(s, b, a, { like: ARROW.flattered });
-      if (a === 'hero') addFriend(s, 'hero', b, ARROW.friendPick[i] ?? 2, tag);
-    }
     for (const [a, b] of rd.mutual) {
-      if (a === 'hero' || b === 'hero') addFriend(s, 'hero', a === 'hero' ? b : a, ARROW.friendMutual, `${tag}:m`);
+      if (a === 'hero' || b === 'hero') addFriend(s, 'hero', a === 'hero' ? b : a, ARROW.friendMutual[i] ?? 4, `${tag}:m`);
       else { adjustRel(s, a, b, { like: ARROW.npcMutual }); adjustRel(s, b, a, { like: ARROW.npcMutual }); }
     }
-    // やきもち（3 回戦）：主人公と両思いになった相手に、自分も矢印を出していて、好意の強い人
+    // やきもち（最後のお題）：主人公と両思いになった相手に、自分も矢印を出していて（本人は自分の矢印を知っている）、好意の強い人
     if (rd.prompt.r === 3) {
       const m = rd.mutual.find(([a, b]) => a === 'hero' || b === 'hero');
       if (m) {
@@ -224,15 +242,19 @@ export function resolveArrow(s: GameState, st: ArrowSetup, rounds: ArrowRound[])
       }
     }
   });
-  // 記録：その場の全員が見た事実（手帳の情報に残る）
-  const last = rounds[rounds.length - 1];
+  // 記録：その場の全員が見た事実（両思いの組と、もらった本数。誰が送ったかは書かない）
   const lines: string[] = [];
   for (const rd of rounds) for (const [a, b] of rd.mutual) lines.push(`「${rd.prompt.text}」で${shortName(s, a)}と${shortName(s, b)}が両思い`);
-  const lastPicks = (Object.entries(last.picks) as [CharId, CharId | null][]).filter(([, b]) => b).map(([a, b]) => `${shortName(s, a)}→${shortName(s, b!)}`);
-  const text = `アロー・ナイト（DAY${s.day}）：${lines.length ? lines.join('、') : '両思いはなし'}。最後のお題「${last.prompt.text}」は ${lastPicks.join('・')}。`;
+  const counts = rounds.map((rd) => {
+    const got = [...arrowCounts(rd)].sort((x, y) => y[1] - x[1]).map(([id, n]) => `${shortName(s, id)}${n}本`);
+    return `「${rd.prompt.text}」は${got.join('・') || 'なし'}`;
+  });
+  const text = `アロー・ナイト（DAY${s.day}）：${lines.length ? lines.join('、') : '両思いはなし'}。もらった矢印は、${counts.join('、')}。誰が送ったかは分からない。`;
   const about = [...new Set(rounds.flatMap((rd) => rd.mutual.flat()))];
-  const info = addInfo(s, { kind: 'fact', text, truth: true, about: about.length ? about : seated.slice(0, 2), source: 'public', value: 1, tags: ['arrow', 'sighting'], data: { rounds: rounds.map((rd) => ({ prompt: rd.prompt.id, picks: rd.picks })) } });
+  const info = addInfo(s, { kind: 'fact', text, truth: true, about: about.length ? about : seated.slice(0, 2), source: 'public', value: 1, tags: ['arrow', 'sighting'], data: { rounds: rounds.map((rd) => ({ prompt: rd.prompt.id, mutual: rd.mutual })) } });
   for (const w of watchers) learn(s, w, info.id, w === 'hero' ? 'self' : 'public', 1);
+  // 伏せた送り主の記録（送った本人だけが知っている。翌日の噂・探り合いで使う）
+  s.flags[`arrowLog:${st.key}`] = JSON.stringify(rounds.map((rd) => rd.picks));
   // 監獄棟：団結が上がる
   if (st.wing === 'prison' && s.wing) s.wing.unity = Math.min(100, s.wing.unity + ARROW.unity);
 }
