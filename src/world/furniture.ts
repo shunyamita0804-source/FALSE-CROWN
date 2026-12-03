@@ -8,6 +8,7 @@
 import table from '../data/furniture.json';
 import matchTable from '../data/match_furniture.json';
 import belongingsTable from '../data/belongings.json';
+import prisonTable4 from '../data/prison_table4.json';
 import { ALL_IDS, ROOM_SLOTS } from '../data/characters';
 
 export type Facing = 'N' | 'S' | 'E' | 'W' | 'NE' | 'NW' | 'SE' | 'SW';
@@ -175,8 +176,36 @@ export function setMatchFurniture(matchId: string | null): void {
 }
 /** 家具の置き方の版（当たり判定の作り直しに使う） */
 export const furnitureVersion = (): number => version;
+/**
+ * 受付室の受付台（本人の指示 2026-12-03）。競技によって片付ける（data/match_furniture.json の noReceptionCounter）。
+ * 片付けている間は、受付台・台の上の小物・受付係が無く、受付の窓口は閉じる（world/reception.ts）。床は歩ける。
+ * DAY2 のゲーム広場へは、受付台の後ろの壁の扉から出る予定（扉の絵は建物担当へ依頼中）。
+ */
+export const RECEPTION_COUNTER_PROPS = ['service_counter', 'cn_lottery_box_shadow', 'cn_lottery_box', 'cn_hint_stack'];
+let counterOn = true;
+/** 受付台を置く・片付ける。変わった時だけ版を上げる */
+export function setReceptionCounter(on: boolean): void {
+  if (on === counterOn) return;
+  counterOn = on;
+  version++;
+}
+export const receptionCounterOn = (): boolean => counterOn;
+/** 受付台を片付ける競技 */
+export const NO_RECEPTION_COUNTER: readonly string[] = (matchTable as unknown as { noReceptionCounter?: string[] }).noReceptionCounter ?? [];
+/**
+ * ゲームホールの右のラウンジ（椅子とテーブルの組。本人の試遊の指摘 2026-12-03：人が右側にたまるように）。
+ * 競技の卓（テリトリー・ハイスト）を置く時は、卓と同じ床なので片付ける。
+ */
+export const HALL_LOUNGE_PROPS: readonly string[] = (FURNITURE.main_arena?.props ?? []).filter((p) => p.id.startsWith('hall_lounge_')).map((p) => p.id);
+const loungeAway = (fid: string): boolean => fid === 'main_arena' && (MATCH_ONLY.main_arena ?? []).some((p) => placed.has(p));
+/** いまゲームホールのラウンジが出ているか */
+export const hallLoungeOn = (): boolean => !loungeAway('main_arena');
 /** その部屋で、いま片付けてある家具 */
-export const hiddenProps = (roomId: string): string[] => (MATCH_ONLY[furnitureId(roomId)] ?? []).filter((p) => !placed.has(p));
+export const hiddenProps = (roomId: string): string[] => [
+  ...(MATCH_ONLY[furnitureId(roomId)] ?? []).filter((p) => !placed.has(p)),
+  ...(loungeAway(furnitureId(roomId)) ? HALL_LOUNGE_PROPS : []),
+  ...(!counterOn && furnitureId(roomId) === 'reception' ? RECEPTION_COUNTER_PROPS : []),
+];
 /** その家具に属するもの（家具そのものか、ID が「家具_」で始まる当たり判定） */
 const partOf = (id: string, props: string[]) => props.some((p) => id === p || id.startsWith(`${p}_`));
 const views = new Map<string, { v: number; f: RoomFurniture }>();
@@ -232,15 +261,59 @@ export const furnitureOf = (roomId: string): RoomFurniture | undefined => {
   withBelongings.set(roomId, { v: version, owner: owner!, f });
   return f;
 };
+/**
+ * 食卓を棟の人数に合わせて縮める差分（2026-12-03、監獄棟は最大 4 人）。
+ * - 監獄棟の共同牢：4 人掛け（長椅子 2 人ずつ。data/prison_table4.json。絵は scripts/make-prison-table4.py）
+ * - 生活棟リビングの 8 人掛け（天板に何も置かない）は、リビングを 512px 縮めた時に furniture.json そのものへ入れた（scripts/shrink-living.py）
+ * furniture.json は取り込みの道具が作り直す納品のままで、読み込みの時にここの差分を当てる。
+ * remove は片付ける家具（その席と当たり判定も）、removeSeats は家具を残して外す席、tileWalk は歩けるようになるマスの追加。
+ */
+type TableDiff = {
+  room: string; remove?: string[]; removeSeats?: string[];
+  props?: Record<string, Partial<FurnitureProp>>; colliders?: Record<string, number[][]>; seats?: Record<string, Partial<Seat>>;
+  tileWalk?: [number, number, number][];
+};
+const TABLE_DIFFS = [prisonTable4] as unknown as TableDiff[];
+const tableViews = new Map<string, RoomFurniture>();
+/** 差分を当てた表（部屋ごとに一度だけ作る。席の物の同一性で部屋を引く world/seats.ts のため、毎回作り直さない） */
+function withTableDiff(fid: string, raw: RoomFurniture): RoomFurniture {
+  const d = TABLE_DIFFS.find((x) => x.room === fid);
+  if (!d) return raw;
+  let v = tableViews.get(fid);
+  if (!v) tableViews.set(fid, (v = applyTableDiff(raw, d)));
+  return v;
+}
+/** 差分で位置の変わる席とその部屋。world/seats.ts の席→部屋の表に足す */
+export function tableDiffSeats(): [Seat, string][] {
+  return TABLE_DIFFS.flatMap((d) => {
+    const raw = FURNITURE[d.room];
+    return raw ? withTableDiff(d.room, raw).seats.filter((q) => d.seats?.[q.id]).map((q) => [q, d.room] as [Seat, string]) : [];
+  });
+}
+function applyTableDiff(raw: RoomFurniture, d: TableDiff): RoomFurniture {
+  const gone = d.remove ?? [];
+  return {
+    ...raw,
+    props: raw.props.filter((p) => !gone.includes(p.id)).map((p) => (d.props?.[p.id] ? { ...p, ...d.props[p.id] } : p)),
+    seats: raw.seats.filter((q) => !gone.includes(q.prop) && !d.removeSeats?.includes(q.id)).map((q) => (d.seats?.[q.id] ? { ...q, ...d.seats[q.id] } : q)),
+    colliders: raw.colliders.filter((c) => !partOf(c.id, gone)).map((c) => (d.colliders?.[c.id] ? { ...c, poly: d.colliders[c.id] } : c)),
+    ...(d.tileWalk ? { tileWalk: [...(raw.tileWalk ?? []), ...d.tileWalk] } : {}),
+  };
+}
 const furnitureBase = (roomId: string): RoomFurniture | undefined => {
   const fid = furnitureId(roomId);
-  const raw = FURNITURE[fid];
-  if (!raw) return raw;
+  const raw0 = FURNITURE[fid];
+  if (!raw0) return raw0;
+  const diff = TABLE_DIFFS.some((d) => d.room === fid);
   const hid = hiddenProps(fid);
-  if (!hid.length) return raw;
-  const c = views.get(fid);
-  if (c && c.v === version) return c.f;
+  if (!hid.length && !diff) return raw0;
+  const c0 = views.get(fid);
+  if (c0 && c0.v === version) return c0.f;
+  const raw = diff ? withTableDiff(fid, raw0) : raw0;
+  if (!hid.length) { views.set(fid, { v: version, f: raw }); return raw; }
   const f: RoomFurniture = { ...raw, props: raw.props.filter((p) => !partOf(p.id, hid)), seats: raw.seats.filter((q) => !hid.includes(q.prop)), colliders: raw.colliders.filter((q) => !partOf(q.id, hid)) };
+  // 受付台を片付けている間は、台の奥の受付係もいない
+  if (fid === 'reception' && !counterOn) f.staff = [];
   views.set(fid, { v: version, f });
   return f;
 };

@@ -14,7 +14,7 @@ import { t } from '../i18n/i18n';
 import { CATALOG, isImplemented } from '../matches/registry';
 import { saveMeta } from '../save/save';
 import { mainOf, prisonOf } from '../core/lineup';
-import { alertDialog, button, closeLayer, h, openLayer, panel, type Layer } from './dom';
+import { alertDialog, closablePanel, closeLayer, h, openLayer, type Layer } from './dom';
 import { face } from './art';
 import { playMatch } from './matchui';
 import { tutorialScreen } from './tutorial';
@@ -99,6 +99,6 @@ export function practiceScreen(): Promise<void> {
         b.addEventListener('click', () => { Sound.se('confirm'); closeLayer(layer); void playPractice(id).then(resolve); });
         return b;
       })));
-    layer = openLayer(h('div', { class: 'overlay' }, panel(t('practice.title'), body, { wide: true, footer: button(t('common.close'), close, { autofocus: true }) })), { pausesClock: true, onCancel: close, name: 'practice' });
+    layer = openLayer(closablePanel(t('practice.title'), body, close, { wide: true }), { pausesClock: true, onCancel: close, name: 'practice' });
   });
 }

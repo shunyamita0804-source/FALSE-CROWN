@@ -1,0 +1,15 @@
+{
+  "note": "監獄棟（共同牢 prison_cells）の食卓を 4 人掛け（長椅子 2 人ずつ）にする差分（2026-12-03。監獄棟は最大 4 人で、12 人掛けは大きすぎた）。furniture.json は取り込みの道具（import-prison.py）が作り直す納品の 12 人掛けのままで、読み込みの時に world/furniture.ts が当てる。絵は scripts/make-prison-table4.py が今の絵の中央を席 4 つ分（344px）切り抜いて作る。席は 12 人掛けの 3・4 番目（腰 x 1012・1098）をそのまま使い、食卓と長椅子はその真ん中（x 1055）にそろえる。食卓の右端の嘘つきダイスのカップも新しい右端へ（調べる位置は world/maps.ts の cells_dice）。食卓の両脇の空いたマスは歩けるようにする（tileWalk）。",
+  "room": "prison_cells",
+  "removeSeats": ["dining_upper_1", "dining_upper_2", "dining_upper_5", "dining_upper_6", "dining_lower_1", "dining_lower_2", "dining_lower_5", "dining_lower_6"],
+  "props": {
+    "shadow_table": { "img": "props/prison/table_shadow_0_1_4seat", "x": 904, "w": 308 },
+    "shadow_bench_upper": { "img": "props/prison/bench_upper_shadow_0_1_4seat", "x": 934, "w": 248 },
+    "shadow_bench_lower": { "img": "props/prison/bench_lower_shadow_0_1_4seat", "x": 934, "w": 248 },
+    "table": { "img": "props/prison/table_4seat", "x": 907, "w": 296 },
+    "bench_upper": { "img": "props/prison/bench_upper_rear_4seat", "x": 937, "w": 236, "fg": { "img": "props/prison/bench_upper_foreground_4seat", "depth": 740 } },
+    "bench_lower": { "img": "props/prison/bench_lower_rear_4seat", "x": 937, "w": 236, "fg": { "img": "props/prison/bench_lower_foreground_4seat", "depth": 875 } },
+    "dice_cup": { "x": 1053 }
+  },
+  "tileWalk": [[12, 11, 13], [19, 11, 21], [12, 12, 13], [19, 12, 21], [12, 13, 13], [19, 13, 20]]
+}

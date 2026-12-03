@@ -12,6 +12,8 @@ export interface ScreenContent { key: string; build: () => HTMLElement }
 type Provider = () => ScreenContent | null;
 
 const providers = new Map<string, Provider>();
+/** 競技の映像より優先して映す物（オブザーバーが話している間など）。部屋ごとに 1 つ */
+const overrides = new Map<string, Provider>();
 let root: HTMLElement | null = null;
 let inner: HTMLElement | null = null;
 let room = '';
@@ -23,6 +25,16 @@ let rect: { left: number; top: number; width: number; height: number } | null = 
 export function setScreenProvider(roomId: string, p: Provider | null): void {
   if (p) providers.set(roomId, p);
   else providers.delete(roomId);
+  lastEval = 0;
+}
+
+/**
+ * 競技の映像より優先して映す（オブザーバーの話の間など。2026-12-03 本人「オブザーバーはスクリーンに映るだけ」）。
+ * null で外すと、競技の映像（setScreenProvider）に戻る。
+ */
+export function setScreenOverride(roomId: string, p: Provider | null): void {
+  if (p) overrides.set(roomId, p);
+  else overrides.delete(roomId);
   lastEval = 0;
 }
 
@@ -54,7 +66,7 @@ export function hideWorldScreen(): void {
  * rect が null（スクリーンの無い部屋、フィールドが出ていない）なら隠す。
  */
 export function syncWorldScreen(roomId: string, r: { left: number; top: number; width: number; height: number } | null, base: { w: number; h: number }): void {
-  const p = providers.get(roomId);
+  const p = overrides.get(roomId) ?? providers.get(roomId);
   if (!r || !p) { if (root?.classList.contains('on') || shownKey) hideWorldScreen(); return; }
   ensure();
   lastSync = performance.now();

@@ -3,7 +3,8 @@
  * 受諾・拒否・対案は npc/negotiation.ts の evaluate が決める（NPC 同士の交渉と同じ関数、プレイヤー専用の補正なし）。
  * ここは提案を組み立て、結果に対応する台詞を表示するだけ。会話中も大会の時計は進む。
  */
-import { takeCinRemark } from '../core/cin_social';
+import { hallWaiting } from '../core/hallwait';
+import { answerCinRemark, takeCinRemark } from '../core/cin_social';
 import { HEAD_ICON, TALK_HEADS } from './talkcard';
 import { noteNegotiation } from '../core/selfrecord';
 import { addFriend, canTrueAlly, daily, formTrueAlliance, FRIEND, friendOf, isTrueAlly, respectOf, shareCount } from '../core/friendship';
@@ -37,7 +38,7 @@ import { actorsIn, distance } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { bgClueToTell, syncClues } from '../story/backgames';
 import { bust, day12, fieldArt, icon, setBust, stepButton } from './art';
-import { button, choose, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Layer } from './dom';
+import { button, choose, clear, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Layer } from './dom';
 import { pieces } from './screens';
 import { jobText, storyText } from '../i18n/data';
 import { gateLine, isProto, popularity, testTalk } from '../core/day1proto';
@@ -1011,17 +1012,12 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         // 通常の会話（人目のある場所）：話をする・2人で話す・会話を終える。約束がある相手には「約束を確かめる」
         const following = A.goal?.kind === 'follow' && A.goal.target === 'hero';
         add(t('talk.talk'), topicMenu, 'cmd_talk');
-        add(following ? t('talk.followStop') : t('talk.pair'), pairInvite, following ? 'cmd_end_follow' : 'cmd_pair');
+        // メインマッチ前の待機（DAY1）はホールから出られないので、2 人で話す（自室へ歩く）は出さない（core/hallwait.ts）
+        if (!hallWaiting(s) || following) add(following ? t('talk.followStop') : t('talk.pair'), pairInvite, following ? 'cmd_end_follow' : 'cmd_pair');
         // 同盟の仲間（友好度 40 から）には、人目のある場所でもピースのやりとりができる（引き継ぎ書 2026-11-30 §9 の方針）
         if (sameAlliance(s, 'hero', npc) && friendOf(s, npc) >= FRIEND.unlock.pieces) add(t('fr.cmdPieces'), piecesMenu, 'cmd_pieces');
         if (hasPromises()) add(t('strat.cmdPromise'), promiseCheck, 'cmd_promise_check');
       }
-      menu.append(button([icon('back'), t(inMatch || strat ? 'talk.leave' : pairMode() ? 'talk.pairEnd' : 'talk.leave')], () => {
-        Sound.se('back');
-        // 2 人の会話を終えたら、相手は通常の行動へ戻る（同行・招待を解く。結んだ約束はそのまま）
-        if (pairMode() && A.goal?.kind === 'follow' && A.goal.target === 'hero' && !opts.pair) dismissGuest(s, npc);
-        close();
-      }, { kind: 'ghost', small: true }));
       layer && requestAnimationFrame(() => (menu.querySelector('button') as HTMLElement | null)?.focus({ preventScroll: true }));
     };
 
@@ -1094,7 +1090,15 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     refreshInfo();
     announceUnlocks();
     const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${jobText(def.id, def.job)}`)), text);
-    const el = h('div', { class: `overlay ${inMatch && !hall ? '' : 'clear'} dlg-screen` }, portrait, info, menu, box);
+    // 会話を終えるのは、コマンドの並びではなく画面右上の丸い ×（2026-12-03 本人「閉じるもわざわざコマンドにいれるから文字文字して見える」）。
+    // 読み上げ名は「会話を終える」「2人の会話を終える」のまま
+    const leaveX = closeX(t(inMatch || strat ? 'talk.leave' : pairMode() ? 'talk.pairEnd' : 'talk.leave'), () => {
+      Sound.se('back');
+      // 2 人の会話を終えたら、相手は通常の行動へ戻る（同行・招待を解く。結んだ約束はそのまま）
+      if (pairMode() && A.goal?.kind === 'follow' && A.goal.target === 'hero' && !opts.pair) dismissGuest(s, npc);
+      close();
+    }, 'talk-x');
+    const el = h('div', { class: `overlay ${inMatch && !hall ? '' : 'clear'} dlg-screen` }, portrait, info, menu, box, leaveX);
     document.body.classList.add('talking');
     // 生活の時間の会話中は時計を止める（2026-11-30 本人「会話している時は時間流れないようにしよう」）。
     // 競技中の会場・作戦時間の会話は、競技の残り時間を止めない（全員同じ条件で進む）
@@ -1107,6 +1111,15 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     if (opts.event?.proposal) void incoming(opts.event.proposal).then(() => !closed && buildMenu());
     else if (hall && opts.hallOpening && hall.hooks.opening) { buildMenu(); void hall.hooks.opening(npc, hallApi).then(() => !closed && buildMenu()); }
     else buildMenu();
+    // 密約・1 文字の話題は、返事を選ぶ小さな出来事（core/cin_social.ts の answerCinRemark）
+    if (cr && cr.replies.length) {
+      const body = cr.text;
+      void choose(t('cin.rpTitle'), body, [...cr.replies.map((r) => ({ label: t(`cin.rp.${cr.kind}.${r.id}`), value: r }))], { cancel: cr.replies[0], pauses: false }).then((r) => {
+        if (closed || !r) return;
+        raw(answerCinRemark(s, npc, cr.kind, r), r.mood);
+        refreshInfo();
+      });
+    }
     if (approached) {
       // 声の台詞と字幕をそろえる（日本語で声がある時は、声の文。無ければ台詞の表から）
       const clip = voiceClip(npc, 'callout');

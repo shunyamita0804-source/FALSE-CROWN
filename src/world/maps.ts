@@ -9,9 +9,10 @@
  */
 import { dataText } from '../i18n/data';
 import { applyFurniture, type GateFn } from './furnitureGrid';
-import { furnitureId, furnitureOf } from './furniture';
+import { furnitureId, furnitureOf, receptionCounterOn } from './furniture';
 import freedTable from '../data/furniture_freed.json';
 import { ROOM_SLOTS } from '../data/characters';
+import { A_DEVICE, A_POINTS, B_GOAL_COL, B_START_COL, C_DEVICE, C_STATIONS, Q_PLAZA, Q_ROOM, bFence } from '../matches/quest_places';
 
 const FREED = (freedTable as unknown as { rooms: Record<string, string[]> }).rooms;
 
@@ -80,6 +81,8 @@ export interface InspectDef {
   layout?: 'legacy' | 'two_wing';
   /** このフラグが立っている間だけ出す（書斎の隠し本棚の奥など。閉じている間は目印も出さない） */
   showIf?: string;
+  /** このフラグが立っている間は出さない（受付台を片付けている間の受付台など） */
+  hideIf?: string;
   /** 光る目印を出す位置（ピクセル）。省略は立つ床タイルの上。物の絵に重ねたい時に使う（2026-11-29 本人の指摘：談話室の目印が床に浮いていた） */
   mark?: [number, number];
 }
@@ -112,10 +115,21 @@ export interface RoomDef {
   side?: { image: string; margin: number };
   /** 上の帯（時刻・場所）の下に部屋全体を収める（帯の分だけ少し引いて写す。トイレの内部の奥の壁の上の表示が帯に隠れないように） */
   belowHud?: true;
+  /**
+   * 寄りで写す部屋（会議室。2026-12-03 本人「左右の部屋が見えるので、その分なくして部屋を大きく、集中できるように」）。
+   * 部屋の横幅を画面の横幅いっぱいに写し、左右の続きは見せない。縦は主人公に付いて動き、上の帯の下に壁の大画面を出せるよう、帯の分だけ上へ動ける
+   */
+  closeUp?: true;
   /** 男性用・女性用の部屋（トイレの内部）。その性別の人だけ入れる（world/access.ts） */
   gender?: 'm' | 'f';
+  /** 人どうしがぶつからない部屋（クラウン・クエストの B 室：色と数字の床で順番待ちを起こさない。world/sim.ts の occupiedSet） */
+  ghost?: true;
+  /** 斜めに歩けない部屋（B 室の床は縦横の 1 マスずつで判定する） */
+  grid4?: true;
   walk: Rect[];
   block: Rect[];
+  /** 受付台を置いている間だけふさぐマス（受付台の奥の受付係の所。world/furniture.ts の setReceptionCounter） */
+  counterBlock?: Rect[];
   /** 家具の当たり判定の後で歩けるように戻すマス（足元が家具の絵の外なのに、マスの上の方が家具にかかってふさがっていた所） */
   clear?: Rect[];
   /** 家具の当たり判定の後でふさぐマス（接地範囲の外でも、立つと椅子の座面に重なって見える所。2026-11-30 夜の点検） */
@@ -304,20 +318,23 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
  * 会議室 A・B・C（ゲームホールの左右の壁の先）。会議室・受付室の完成素材 v1（2026-11-29、docs/meeting.md）。
  * 1280×720 の 1 画面。円卓と 4 席（家具・席・当たり判定は data/furniture.json、scripts/import-redesign.py --meeting）、立ち位置 2。
  * 歩けるマス＝足元（マスの上から 54px）が納品の歩行範囲（80〜1200 × 170〜640 と入口の通路）の中のマス。
- * A は右の壁、B・C は左の壁に入口。B と C は同じ絵で、室名札と差し色だけ違う。
+ * A は下の壁の中央（2026-12-03 にホールの上の壁の右へ移した。建物 1203_2）、B・C は左の壁に入口。B と C は同じ絵で、室名札と差し色だけ違う。
  */
-function meetingRoom(id: 'meeting_a' | 'meeting_b' | 'meeting_c', name: string, image: string, side: 'left' | 'right', hallDoor: string): RoomSrc {
+function meetingRoom(id: 'meeting_a' | 'meeting_b' | 'meeting_c', name: string, image: string, side: 'left' | 'right' | 'down', hallDoor: string): RoomSrc {
   // 入口の接近点は壁の扉の前の床（横 18・1）。壁の中のマス（横 19・0）は歩けない（2026-11-29 建物全体の点検）
   const x = side === 'right' ? 18 : 1;
+  // 会議室 A は下の壁の中央の両開き（建物 1203_2、2026-12-03。受付室の下の入口と同じ形・同じ位置）。
+  // 扉の枠は壁より上（y≈564）まで張り出すので、枠の前の縦 9 は歩けない。接近点は縦 8
+  const door = side === 'down' ? D('to_hall', 'down', 9, 8, 2, 'main_arena', hallDoor, 'double', 'ゲームホール') : D('to_hall', side, x, 5, 2, 'main_arena', hallDoor, 'open', 'ゲームホール');
   return {
     // 横長の画面の左右の続き（建物担当 v3、2026-12-01。中央 1280 は今の背景と同じ画素）
     id, name, floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 12, image, px: [1280, 720], side: { image: `${image}_wide`, margin: 200 },
-    // 壁の大画面（クラウン・インサイトの判定）が上の帯に隠れないように、帯の下に部屋全体を収める
-    belowHud: true,
+    // 寄りで写す（左右の部屋を見せない）。壁の大画面（クラウン・インサイトの判定）は、映した時にカメラが上へ寄って帯の下に出す
+    closeUp: true,
     walk: [[1, 2, 18, 9]],
     // 円卓の左右の端と横の椅子の間（縦 5・6）。足元は卓の縁の外だが、立つと体が卓の天板に重なって見えた（2026-12-01 本人「机を貫通する」）
-    block: [[7, 5, 7, 6], [12, 5, 12, 6]],
-    doors: [D('to_hall', side, x, 5, 2, 'main_arena', hallDoor, 'open', 'ゲームホール')],
+    block: [[7, 5, 7, 6], [12, 5, 12, 6], ...(side === 'down' ? [[7, 9, 12, 9]] as Rect[] : [])],
+    doors: [door],
     inspects: [],
     // たまり場は立ち位置 2 つだけ（納品の standing_positions (260,270)・(1020,270) のマス。入口の前・椅子の後ろ・通路を避ける）
     spots: S([[4, 3], [15, 3]]),
@@ -325,7 +342,7 @@ function meetingRoom(id: 'meeting_a' | 'meeting_b' | 'meeting_c', name: string, 
 }
 
 const MEETING_SRC: RoomSrc[] = [
-  meetingRoom('meeting_a', '会議室 A', 'maps/1f/meeting_a', 'right', 'to_meeting_a'),
+  meetingRoom('meeting_a', '会議室 A', 'maps/1f/meeting_a', 'down', 'to_meeting_a'),
   meetingRoom('meeting_b', '会議室 B', 'maps/1f/meeting_bc', 'left', 'to_meeting_b'),
   meetingRoom('meeting_c', '会議室 C', 'maps/1f/meeting_bc', 'left', 'to_meeting_c'),
   {
@@ -335,12 +352,74 @@ const MEETING_SRC: RoomSrc[] = [
     lightsOff: 'maps/1f/reception_off',
     // 下の扉の枠は壁より上（y≈561）まで張り出している。接近点は枠の前の床（縦 8）、枠の前の縦 9 は歩けない（2026-11-29 建物全体の点検）
     walk: [[1, 2, 18, 9]],
-    // 受付台の奥（コの字の内側、縦 4）は受付係の立つ所。家具の当たり判定を絵に合わせた後も、人は入れない（2026-11-30）
-    block: [[7, 9, 12, 9], [6, 4, 13, 4]],
-    doors: [D('to_hall', 'down', 9, 8, 2, 'main_arena', 'to_reception', 'double', 'ゲームホール')],
+    // 受付台の奥（コの字の内側、縦 4）は受付係の立つ所。家具の当たり判定を絵に合わせた後も、人は入れない（2026-11-30）。
+    // 受付台を片付けている競技の間は、そこも歩ける（奥の壁の扉へ。2026-12-03）
+    block: [[7, 9, 12, 9]],
+    counterBlock: [[6, 4, 13, 4]],
+    doors: [
+      D('to_hall', 'down', 9, 8, 2, 'main_arena', 'to_reception', 'double', 'ゲームホール'),
+      // 奥の壁の中央の扉（DAY2 クラウン・クエストの広場へ。競技の間だけ開く。扉の絵は建物担当へ依頼中、いまは仮の出入口）
+      D('to_quest', 'up', 9, 2, 2, Q_PLAZA, 'to_reception', 'iron', 'クエスト広場', 'questOpen'),
+    ],
     // 受付台を調べる（受付位置 (10,6) で上を向く）。受付の中身は world/reception.ts と app/game.ts
-    inspects: [{ id: 'reception_desk', x: 10, y: 6, text: '', event: 'reception_desk', area: [5, 4, 14, 5] }],
+    // 受付台を片付けている競技の間（rcpNoCounter、world/furniture.ts）は調べられない
+    inspects: [{ id: 'reception_desk', x: 10, y: 6, text: '', event: 'reception_desk', area: [5, 4, 14, 5], hideIf: 'rcpNoCounter' }],
     spots: [],
+  },
+];
+
+
+/**
+ * DAY2 クラウン・クエストの会場（docs/quest.md）。受付室の奥の扉 → 中央広場 → A・B・C の 3 室。競技の間だけ開く（flags.questOpen）。
+ * 絵は正式素材が届くまでの借用（広場＝地下迷宮の入口、A＝秘密の書斎、B＝旧大会競技場、C＝研究室）。場所の数は matches/quest_places.ts
+ */
+const QUEST_SRC: RoomSrc[] = [
+  {
+    id: Q_PLAZA, name: 'クエスト広場', floor: '1F', area: 'ground', theme: 'arena', w: 24, h: 18, image: 'maps/b2/maze_entry',
+    // 左右の通路の口（縦 7〜8）と奥の階段（横 11〜12）も歩ける
+    walk: [[1, 5, 22, 15], [11, 3, 12, 4], [11, 16, 12, 17], [1, 7, 3, 8], [20, 7, 22, 8]],
+    block: [[1, 6, 3, 6], [20, 6, 22, 6], [3, 12, 7, 14], [17, 12, 20, 14], [9, 15, 10, 15], [13, 15, 14, 15]],
+    doors: [
+      D('to_a', 'left', 1, 7, 2, Q_ROOM.A, 'to_plaza', 'open', 'A ストーリー', 'questOpen'),
+      D('to_b', 'up', 11, 3, 2, Q_ROOM.B, 'to_plaza', 'stairs_up', 'B ルート', 'questOpen'),
+      D('to_c', 'right', 22, 7, 2, Q_ROOM.C, 'to_plaza', 'open', 'C ウェイト', 'questOpen'),
+      D('to_reception', 'down', 11, 17, 2, 'reception', 'to_quest', 'iron', '受付室'),
+    ],
+    inspects: [],
+    spots: S([[12, 11], [8, 8], [16, 8]]),
+  },
+  {
+    id: Q_ROOM.A, name: 'A ストーリー', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 14, image: 'maps/b2/secret_study',
+    walk: [[1, 4, 18, 11], [9, 12, 10, 12]],
+    block: [[1, 5, 3, 8], [7, 5, 12, 8], [16, 5, 18, 9], [1, 11, 4, 11], [15, 11, 18, 11]],
+    doors: [D('to_plaza', 'down', 9, 12, 2, Q_PLAZA, 'to_a', 'open', 'クエスト広場')],
+    // 探索点 18 と回答の金庫。中身は競技の側（ui/games/questhall.ts）
+    inspects: [
+      ...A_POINTS.map((p, i) => ({ id: `qa_pt${i}`, x: p.x, y: p.y, text: '', event: `quest_a_pt:${i}`, area: p.area })),
+      { id: 'qa_dev', x: A_DEVICE.x, y: A_DEVICE.y, text: '', event: 'quest_a_dev', area: A_DEVICE.area },
+    ],
+    spots: S([[6, 10], [13, 10], [14, 5]]),
+  },
+  {
+    id: Q_ROOM.B, name: 'B ルート', floor: '1F', area: 'ground', theme: 'arena', w: 32, h: 22, image: 'maps/1f/main_arena', ghost: true, grid4: true,
+    walk: [[1, 5, 30, 19], [15, 20, 16, 21]],
+    // 奥の審判台・飾り棚・鉢植え、手前の壁、真ん中の床（8×6）を囲む柵（入口と出口の 2 マスだけ空く）
+    block: [[12, 5, 19, 6], [3, 5, 5, 5], [26, 5, 28, 5], [24, 5, 24, 5], [1, 18, 1, 19], [30, 18, 30, 19], [1, 19, 14, 19], [17, 19, 30, 19], ...bFence(B_START_COL, B_GOAL_COL)],
+    doors: [D('to_plaza', 'down', 15, 21, 2, Q_PLAZA, 'to_b', 'double', 'クエスト広場')],
+    inspects: [],
+    spots: S([[9, 11], [22, 11], [11, 17]]),
+  },
+  {
+    id: Q_ROOM.C, name: 'C ウェイト', floor: '1F', area: 'ground', theme: 'arena', w: 30, h: 20, image: 'maps/b2/research_lab',
+    walk: [[1, 5, 28, 17], [14, 18, 15, 19]],
+    block: [[2, 5, 9, 6], [1, 5, 1, 5], [20, 5, 27, 6], [28, 5, 28, 5], [1, 8, 5, 10], [7, 8, 11, 10], [13, 9, 16, 10], [18, 8, 22, 10], [25, 8, 28, 10], [2, 13, 9, 15], [21, 13, 27, 15], [1, 17, 13, 17], [16, 17, 28, 17]],
+    doors: [D('to_plaza', 'down', 14, 19, 2, Q_PLAZA, 'to_c', 'open', 'クエスト広場')],
+    // 天秤の台 12（誰が使っても占有しない）と回答のガラスの台
+    inspects: [
+      ...C_STATIONS.map((p, i) => ({ id: `qc_st${i}`, x: p.x, y: p.y, text: '', event: `quest_c_st:${i}`, area: p.area })),
+      { id: 'qc_dev', x: C_DEVICE.x, y: C_DEVICE.y, text: '', event: 'quest_c_dev', area: C_DEVICE.area },
+    ],
+    spots: S([[15, 7], [12, 12], [17, 12]]),
   },
 ];
 
@@ -483,48 +562,49 @@ const ROOMS_SRC: RoomSrc[] = [
   },
   {
     // リビング（3F 生活棟。部屋 id は dining のまま）。本人納品のリビング完成素材 v2（2026-11-29、docs/living.md）：
-    // 横 4096 × 縦 1152 の一続きの 1 室（64 × 18 マス）。家具・席・当たり判定は data/furniture.json の dining（scripts/import-redesign.py --living）。
+    // 2026-12-03 本人「両側で 8 マス縮める」で、横 3584 × 縦 1152 の一続きの 1 室（56 × 18 マス）。背景・手前の壁・夜の重ね絵と
+    // 家具・席・当たり判定（data/furniture.json の dining）は scripts/shrink-living.py が v2（4096 幅）から作る。
     // 出入口 8：上 = ゲームホール、左 = 生活棟廊下、下 = 談話室・書斎・エントランス（階段で 1F 中央ホール）・遊戯室、右 = トイレ（共通前室）・シャワー（今は浴室の絵）
-    id: 'dining', name: 'リビング', floor: '3F', area: 'living', theme: 'common', w: 64, h: 18, image: 'maps/3f/living',
+    id: 'dining', name: 'リビング', floor: '3F', area: 'living', theme: 'common', w: 56, h: 18, image: 'maps/3f/living',
     night: { shade: 'maps/3f/living_night_shade', glow: 'maps/3f/living_night_glow' },
     // 出入口の接近点は歩ける床の上で、納品の出入口（扉の絵の範囲 exits.poly）の外（2026-11-29 建物全体の点検）：
     // 左の壁の扉は横 2（納品の接近点 x=190）、上の扉は床の縦 6。左の壁の扉の前の列（横 1）は歩かない。
-    // 右の壁のトイレ・シャワーの扉は、扉の開口部の真ん前（横 62。トイレは縦 6〜7、シャワーは縦 11〜12）で出入りする。
-    // 横 61 で出入りすると、扉から 1 マス半離れた「矢印の所」で消えて、出てくる時も扉からずれて見えた（2026-11-30 本人の実機の録画）
+    // 右の壁のトイレ・シャワーの扉は、扉の開口部の真ん前（横 54。トイレは縦 6〜7、シャワーは縦 11〜12）で出入りする。
+    // 戸口から離れた横で出入りすると、扉から 1 マス半離れた「矢印の所」で消えて、出てくる時も扉からずれて見えた（2026-11-30 本人の実機の録画）
     // 下の 4 つは扉ではなく柱の間の開口部（通路が手前へ続く絵）なので、開口部の中（縦 15）に立つ。柱・梁に人が重ならないことは絵で確かめた
-    walk: [[2,6,61,14],[9,15,10,15],[19,15,20,15],[31,15,33,15],[48,15,49,15]],
+    walk: [[2,6,53,14],[9,15,10,15],[19,15,20,15],[27,15,29,15],[40,15,41,15]],
     block: [],
-    // 食卓の手前の椅子の下（縦 13）と、奥の左端の椅子の背の上（12,7）は、足元が椅子の絵の外なのに家具でふさがっていた（2026-11-29 本人の実機の録画）
-    clear: [[12,13,22,13],[12,7,12,7]],
+    // 食卓の手前の椅子の下（縦 13）と、奥の椅子の背の上（縦 7）は、足元が椅子の絵の外なのに家具でふさがる（2026-11-29 本人の実機の録画。食卓を 8 人掛けにして置き直した位置）
+    clear: [[8,13,16,13],[8,7,16,7]],
     // 手前の壁・柱の前景（建物担当の納品 living_v2_front_finish、2026-11-30、docs/living.md）。人物より上、絵は背景の同じ位置と同じ画素。
-    // 納品は 4096×1152 の透過 PNG。上の透明な行（y 0〜942）だけ落として y=943 に置く（見える画素は同じ。テクスチャを小さくするため）
+    // 納品は 4096×1152 の透過 PNG。上の透明な行（y 0〜942）だけ落として y=943 に置く（見える画素は同じ。テクスチャを小さくするため）。縮めた後は 3584 幅
     // 壁の物（額・時計・表示板・スクリーン枠・本棚）と照明 14 灯は建物② living v7（2026-11-30）の部品。背景はそれらを外した絵。
     // 手前の壁の照明は前景（1149.5）より上。配膳台・飲料台・返却台は furniture.json の props（物ありの絵）
     decals: [
-      { image: 'props/living/front_wall_foreground', x: 0, y: 943, w: 4096, h: 209, depth: 1149.5 },
-      {image: 'props/living/screen_frame', x: 2257, y: 62, w: 956, h: 274, depth: 1},
+      { image: 'props/living/front_wall_foreground', x: 0, y: 943, w: 3584, h: 209, depth: 1149.5 },
+      {image: 'props/living/screen_frame', x: 2001, y: 62, w: 956, h: 274, depth: 1},
       {image: 'props/living/painting_west', x: 650, y: 70, w: 263, h: 125, depth: 1},
-      {image: 'props/living/wall_display', x: 1028, y: 62, w: 256, h: 135, depth: 1},
-      {image: 'props/living/clock', x: 1366, y: 74, w: 126, h: 110, depth: 1},
-      {image: 'props/living/painting_east', x: 1590, y: 72, w: 187, h: 126, depth: 1},
-      {image: 'props/living/painting_far_east', x: 3696, y: 95, w: 223, h: 122, depth: 1},
+      // 表示板（wall_display）と中の静物画は、縮めた時にその壁の区画ごと抜いた（scripts/shrink-living.py）
+      {image: 'props/living/clock', x: 1110, y: 74, w: 126, h: 110, depth: 1},
+      {image: 'props/living/painting_east', x: 1334, y: 72, w: 187, h: 126, depth: 1},
+      // 右奥の額（painting_far_east）は、縮めた時にその壁の区画ごと抜いた
       // 西の本棚（bookshelf_west_with_books, 1875,30）は外して、同じくぼみに冷蔵庫を置いた（建物② 1202_1、furniture.json の living_fridge）
-      {image: 'props/living/bookshelf_east_with_books', x: 3240, y: 30, w: 420, h: 340, depth: 1},
+      {image: 'props/living/bookshelf_east_with_books', x: 2984, y: 30, w: 420, h: 340, depth: 1},
       {image: 'props/living/wall_lamp_top_on', x: 88, y: 130, w: 32, h: 82, depth: 1},
       {image: 'props/living/wall_lamp_top_glow', x: 24, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
       {image: 'props/living/wall_lamp_top_on', x: 505, y: 130, w: 32, h: 82, depth: 1},
       {image: 'props/living/wall_lamp_top_glow', x: 441, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
-      {image: 'props/living/wall_lamp_top_on', x: 1863, y: 130, w: 32, h: 82, depth: 1},
-      {image: 'props/living/wall_lamp_top_glow', x: 1799, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
-      {image: 'props/living/wall_lamp_top_on', x: 2204, y: 130, w: 32, h: 82, depth: 1},
-      {image: 'props/living/wall_lamp_top_glow', x: 2140, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
-      {image: 'props/living/wall_lamp_top_on', x: 3236, y: 130, w: 32, h: 82, depth: 1},
-      {image: 'props/living/wall_lamp_top_glow', x: 3172, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
+      {image: 'props/living/wall_lamp_top_on', x: 1607, y: 130, w: 32, h: 82, depth: 1},
+      {image: 'props/living/wall_lamp_top_glow', x: 1543, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
+      {image: 'props/living/wall_lamp_top_on', x: 1948, y: 130, w: 32, h: 82, depth: 1},
+      {image: 'props/living/wall_lamp_top_glow', x: 1884, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
+      {image: 'props/living/wall_lamp_top_on', x: 2980, y: 130, w: 32, h: 82, depth: 1},
+      {image: 'props/living/wall_lamp_top_glow', x: 2916, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
       // 右の壁（トイレ・シャワーの扉の壁）の照明 2 灯：建物② 斜めの壁の直し v1（2026-12-02）。下の灯りは手前の壁の前景にかかるので前景より上
-      {image: 'props/living/wall_lamp_right_on', x: 4036, y: 200, w: 28, h: 70, depth: 1},
-      {image: 'props/living/wall_lamp_right_glow', x: 3960, y: 135, w: 180, h: 200, depth: 1.1, blend: 'add'},
-      {image: 'props/living/wall_lamp_right_on', x: 4036, y: 894, w: 28, h: 70, depth: 1149.6},
-      {image: 'props/living/wall_lamp_right_glow', x: 3960, y: 829, w: 180, h: 200, depth: 1149.7, blend: 'add'},
+      {image: 'props/living/wall_lamp_right_on', x: 3524, y: 200, w: 28, h: 70, depth: 1},
+      {image: 'props/living/wall_lamp_right_glow', x: 3448, y: 135, w: 180, h: 200, depth: 1.1, blend: 'add'},
+      {image: 'props/living/wall_lamp_right_on', x: 3524, y: 894, w: 28, h: 70, depth: 1149.6},
+      {image: 'props/living/wall_lamp_right_glow', x: 3448, y: 829, w: 180, h: 200, depth: 1149.7, blend: 'add'},
       {image: 'props/living/wall_lamp_front_on', x: 506, y: 989, w: 30, h: 68, depth: 1149.6},
       {image: 'props/living/wall_lamp_front_glow', x: 449, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
       {image: 'props/living/wall_lamp_front_on', x: 772, y: 989, w: 30, h: 68, depth: 1149.6},
@@ -533,14 +613,14 @@ const ROOMS_SRC: RoomSrc[] = [
       {image: 'props/living/wall_lamp_front_glow', x: 1054, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
       {image: 'props/living/wall_lamp_front_on', x: 1368, y: 989, w: 30, h: 68, depth: 1149.6},
       {image: 'props/living/wall_lamp_front_glow', x: 1311, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
-      {image: 'props/living/wall_lamp_front_on', x: 1862, y: 989, w: 30, h: 68, depth: 1149.6},
-      {image: 'props/living/wall_lamp_front_glow', x: 1805, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
-      {image: 'props/living/wall_lamp_front_on', x: 2284, y: 989, w: 30, h: 68, depth: 1149.6},
-      {image: 'props/living/wall_lamp_front_glow', x: 2227, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
-      {image: 'props/living/wall_lamp_front_on', x: 3022, y: 989, w: 30, h: 68, depth: 1149.6},
-      {image: 'props/living/wall_lamp_front_glow', x: 2965, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
-      {image: 'props/living/wall_lamp_front_on', x: 3304, y: 989, w: 30, h: 68, depth: 1149.6},
-      {image: 'props/living/wall_lamp_front_glow', x: 3247, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'}
+      {image: 'props/living/wall_lamp_front_on', x: 1606, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 1549, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
+      {image: 'props/living/wall_lamp_front_on', x: 2028, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 1971, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
+      {image: 'props/living/wall_lamp_front_on', x: 2510, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 2453, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
+      {image: 'props/living/wall_lamp_front_on', x: 2792, y: 989, w: 30, h: 68, depth: 1149.6},
+      {image: 'props/living/wall_lamp_front_glow', x: 2735, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'}
 
     ],
     doors: [
@@ -549,28 +629,28 @@ const ROOMS_SRC: RoomSrc[] = [
       D('to_talk','down',9,15,2,'talk_room','to_living','open','談話室'),
       D('to_study','down',19,15,2,'study','to_living','open','書斎'),
       // 玄関側（下の中央）。玄関ホール v1（2026-12-01）へ。旧の中央ホールへはつながない（2026-11-29 本人指示）
-      D('stairs','down',31,15,3,'entrance_side','to_living','open','玄関側'),
-      // 名前の札と矢印は、絵の柱の間の開口部（x 3080〜3265）の中央に出す（2026-11-29 本人の指摘）
-      { ...D('to_game','down',48,15,2,'game_room','to_hall','open','遊戯室'), markX: 3172 },
+      D('stairs','down',27,15,3,'entrance_side','to_living','open','玄関側'),
+      // 名前の札と矢印は、絵の柱の間の開口部（x 2568〜2753）の中央に出す（2026-11-29 本人の指摘）
+      { ...D('to_game','down',40,15,2,'game_room','to_hall','open','遊戯室'), markX: 2660 },
       // 出てくる時は最初のマスに立つ：納品の接近点の高さ（トイレ y=490、シャワー y=760）に近いマス
-      // 右の壁が縦にまっすぐになり（建物② 斜めの壁の直し v1、2026-12-02）戸口が x 3994 から始まるので、出入りは戸口の真ん前の横 61
-      { ...D('to_toilet','right',61,6,2,'toilet_vestibule','to_living','door','トイレ'), tiles: [{ x: 61, y: 7 }, { x: 61, y: 6 }] },
-      D('to_bath','right',61,11,2,'shower_vestibule','to_living','door','シャワー室'),
+      // 右の壁が縦にまっすぐになり（建物② 斜めの壁の直し v1、2026-12-02）戸口が x 3482 から始まるので、出入りは戸口の真ん前の横 53
+      { ...D('to_toilet','right',53,6,2,'toilet_vestibule','to_living','door','トイレ'), tiles: [{ x: 53, y: 7 }, { x: 53, y: 6 }] },
+      D('to_bath','right',53,11,2,'shower_vestibule','to_living','door','シャワー室'),
     ],
     inspects: [
       // 観戦のスクリーン（背景の 910×233 の画面）。調べると速報の窓（拡大）を開く
-      {id:'living_monitor',x:42,y:6,text:'',event:'living_monitor',area:[35,1,49,5]},
+      {id:'living_monitor',x:38,y:6,text:'',event:'living_monitor',area:[31,1,45,5]},
       // 配膳台（左）と飲料台の冷蔵庫（中）。返却台（右）は配膳台と同じ食事の入口（2026-11-30 冷蔵庫を足して分けた）
       {id:'dining_buffet',x:13,y:6,text:'配膳台には温かい料理が並ぶ。好きな時間に食べられるようだ。奥は厨房で、台の向こうへは入れない。',event:'dining_meal',area:[9,4,17,5]},
-      {id:'dining_return',x:25,y:6,text:'返却台。食べ終えた食器はここへ戻す。',event:'dining_meal',area:[24,4,27,5]},
+      {id:'dining_return',x:22,y:6,text:'返却台。食べ終えた食器はここへ戻す。',event:'dining_meal',area:[21,4,24,5]},
       // 冷蔵庫（返却台の右、柱の間のくぼみの造り付け。建物② 1202_1 の絵、2026-12-02）。品は無料で 1 日 2 つまで（本人の決定 2026-11-30、core/life.ts）
-      {id:'living_fridge',x:31,y:6,mark:[2019,170],text:'',event:'fridge',area:[30,4,33,5]},
+      {id:'living_fridge',x:27,y:6,mark:[1763,170],text:'',event:'fridge',area:[26,4,29,5]},
       // 生活棟の裏ゲームの錠は、談話室・書斎の完成素材（2026-11-29）で書斎の左の壁の隠し本棚へ移した。ここはふつうの本棚
-      {id:'living_bookcase',x:51,y:6,mark:[3450,140],text:'壁際の本棚。小説や画集が並んでいる。',area:[50,1,57,5]},
-      {id:'living_score',x:55,y:9,text:'読書席の丸机に、短い楽譜が一枚置いてある。',event:'bg_live_b',area:[55,6,56,8],layout:'two_wing'},
+      {id:'living_bookcase',x:47,y:6,mark:[3194,140],text:'壁際の本棚。小説や画集が並んでいる。',area:[46,1,53,5]},
+      {id:'living_score',x:48,y:9,text:'読書席の丸机に、短い楽譜が一枚置いてある。',event:'bg_live_b',area:[48,6,49,8],layout:'two_wing'},
     ],
     // たまり場（扉の前・予約通路・入口の前を避ける。納品の reserved_clear_corridors と apron の外）
-    spots: S([[6,12],[3,13],[16,6],[22,7],[30,8],[39,7],[43,8],[51,8],[52,11],[56,13],[24,13],[55,11]]),
+    spots: S([[6,12],[3,13],[16,6],[21,8],[25,7],[35,7],[38,8],[45,9],[49,13],[51,13],[21,12],[50,10]]),
   },
   {
     // 談話室（リビングの下の扉の先）。本人納品の談話室・書斎 完成素材 v1（2026-11-29、docs/talk_study.md）：
@@ -828,56 +908,50 @@ const ROOMS_SRC: RoomSrc[] = [
     spots: S([[16,9],[11,13],[20,13],[16,15],[10,9],[21,9],[13,17],[18,17],[9,13],[22,13],[19,17],[12,8]]),
   },
   {
-    // ゲームホール（部屋 id は main_arena のまま）。本人納品のゲームホール完成素材 v1（2026-11-29、docs/hall.md）：
-    // 横 3392 × 縦 1152 の一続きの 1 室（53 × 18 マス）。納品は 4096 幅だったが、2026-12-01 本人「ここまで横に広くなくていい、会議室 B・C まで遠い」で、
-    // 王冠の絨毯と受付室の扉の間の床を 704px（11 マス）切り詰めた（x 2130〜2834 を抜いた。docs/hall.md「横幅を詰めた」）。待合の椅子・ソファ・テーブル・ベンチも外した。
-    // 鉄格子・当たり判定は data/furniture.json の main_arena（import-redesign.py --hall で取り込み直すと 4096 幅に戻るので、その後に切り詰めをやり直す）。
-    // 歩けるマス＝足元（マスの上から 54px）が納品の歩行範囲の中のマス。出入口 6：下 = リビング・監獄棟（鉄格子）、上 = 受付室、左 = 会議室 A、右 = 会議室 B・C
-    id: 'main_arena', name: 'ゲームホール', floor: '1F', area: 'ground', theme: 'arena', w: 53, h: 18, image: 'maps/1f/game_hall',
-    // 出入口の接近点は歩ける床の上（2026-11-29 建物全体の点検）。扉の枠・壁の中のマス（左右の壁の横 0〜1・62〜63、受付室の扉の下端の縦 4〜5、リビングの扉の縦 15）は歩けない。
-    // 下の壁の扉の枠は壁より上（y≈908）まで張り出しているので、枠の前の縦 14 も歩けない（足元が枠の上に乗って見えるため）。
-    // 監獄棟の門は通路の中を歩く（左右の柱は前景 front_wall_foreground の中。門の上の梁は 2026-12-01 から人の上に重ねない：門の前の人が腰で切れて見えたため）
-    walk: [[2,5,50,14],[40,15,45,17]],
-    block: [[11,14,18,14],[38,14,39,14],[46,14,46,14],[35,5,38,5]],
-    // 手前の壁・柱・リビング側の扉の前景（建物担当の納品 hall_v1_front_finish、2026-11-30、docs/hall.md）。人物より上、動く鉄格子（depth 1150）より下。
-    // 2026-12-01：納品の前景は中央の柱の上の床の四角・門の上の床の帯・柱の脇の床を含んでいて、壁際の人の足元を隠していた。
-    // scripts/fore-cut.py で床を外した。門の梁（以前は床ごとの長方形の fore）は重ねない
-    // 建物 ゲームホール v2（2026-11-30）：壇・スクリーンの枠・王冠・影は床と壁に付いた部品（人より奥。壇の上は歩ける床なので当たり判定なし）。
-    // 前景は納品の front_wall（y=896、門の上の梁を含む。リビング側の扉は別の部品）。審判台と扉 2 枚は data/furniture.json
+    // ゲームホール（部屋 id は main_arena のまま）。v4（2026-12-03、建物② の納品 game_hall_v4、docs/hall.md「v4」）：
+    // 横 2240 × 縦 1152（35 × 18 マス）。本人「ホールの移動がストレス」「人が団子になる」「審判台は要らない」で描き直した。
+    // 左＝大型スクリーンと広場（発表の時の並び）、真ん中＝ラウンジ 2 組、右＝受付室・会議室 A（上の壁）・B・C（右の壁）の扉の固まり。
+    // 扉の固まりは前の版と同じ並び（横に 18 マス左へ）なので、会議室どうし・会議室と監獄棟の門の間の距離は前と同じで、スクリーン・リビングからは近くなった。
+    // 家具（ソファー・テーブル・ハイテーブル・植物・扉）と当たり判定は data/furniture.json の main_arena。
+    id: 'main_arena', name: 'ゲームホール', floor: '1F', area: 'ground', theme: 'arena', w: 35, h: 18, image: 'maps/1f/game_hall',
+    // 下の壁の扉の枠・門の柱は壁より上（y≈908）まで張り出しているので、枠の前の縦 14 は歩けない（足元が枠の上に乗って見えるため）。
+    // 監獄棟の門は通路の中を歩く（左右の柱は前景の中）
+    walk: [[2,5,32,14],[22,15,26,17]],
+    block: [[5,14,11,14],[20,14,21,14],[27,14,27,14],[17,5,20,5],[26,5,29,5]],
+    // 手前の壁（前景、y 896）・スクリーンの枠・王冠・壇とその影（人より奥。壇の上は歩ける床なので当たり判定なし）
     decals: [
-      { image: 'props/hall/front_wall_foreground', x: 0, y: 896, w: 3392, h: 256, depth: 1149.5 },
-      { image: 'props/hall/screen_frame', x: 633, y: 91, w: 1079, h: 219, depth: 1 },
-      { image: 'props/hall/screen_crown', x: 1095, y: 10, w: 165, h: 82, depth: 1 },
-      { image: 'props/hall/stage_shadow', x: 469, y: 420, w: 1394, h: 20, depth: 0.9 },
-      { image: 'props/hall/stage', x: 469, y: 331, w: 1394, h: 92, depth: 1 },
-      { image: 'props/hall/referee_podium_shadow', x: 515, y: 413, w: 190, h: 35, depth: 0.95 },
+      { image: 'props/hall/front_wall_foreground', x: 0, y: 896, w: 2240, h: 256, depth: 1149.5 },
+      { image: 'props/hall/screen_frame', x: 160, y: 82, w: 704, h: 219, depth: 1 },
+      { image: 'props/hall/screen_crown', x: 430, y: 0, w: 165, h: 82, depth: 1 },
+      { image: 'props/hall/stage_shadow', x: 128, y: 400, w: 772, h: 20, depth: 0.9 },
+      { image: 'props/hall/stage', x: 128, y: 320, w: 772, h: 90, depth: 1 },
     ],
     doors: [
       // リビング（下の壁の左の両開き扉）。3F リビングのゲームホールの扉と往復
-      D('to_living','down',13,13,4,'dining','to_arena','double','リビング'),
-      // 受付室（上の壁の両開き扉）。受付室の完成素材（2026-11-29、docs/meeting.md）の下の入口と往復
-      D('to_reception','up',35,6,4,'reception','to_hall','double','受付室'),
-      // 会議室 A（左の壁）・B（右の壁の上）・C（右の壁の下）。会議室の完成素材の入口と往復。扉は通る時だけ開いた絵（12-01、furniture.json door_meeting_*）。作戦時間の相談は部屋の中で（world/meeting.ts）
-      D('to_meeting_a','left',2,5,4,'meeting_a','to_hall','door','会議室 A'),
-      D('to_meeting_b','right',50,5,3,'meeting_b','to_hall','door','会議室 B'),
-      D('to_meeting_c','right',50,9,3,'meeting_c','to_hall','door','会議室 C'),
-      // 監獄棟へ（下の壁の右の鉄格子の門の先）。門が閉じている間は縦 16 がふさがる（world/hallgate.ts）。**仮**：監獄棟の中は今の共同牢の絵
-      D('to_prison','down',40,17,5,'prison_cells','to_hall','iron','監獄棟'),
+      D('to_living','down',6,13,4,'dining','to_arena','double','リビング'),
+      // 受付室（上の壁の両開き扉）。受付室の完成素材の下の入口と往復
+      D('to_reception','up',17,6,4,'reception','to_hall','double','受付室'),
+      // 会議室 A（上の壁、受付室の右）・B（右の壁の上）・C（右の壁の下）。扉は通る時だけ開いた絵（furniture.json door_meeting_*）
+      D('to_meeting_a','up',26,6,4,'meeting_a','to_hall','double','会議室 A'),
+      D('to_meeting_b','right',32,5,3,'meeting_b','to_hall','door','会議室 B'),
+      D('to_meeting_c','right',32,9,3,'meeting_c','to_hall','door','会議室 C'),
+      // 監獄棟へ（下の壁の鉄格子の門の先）。門が閉じている間は縦 16 がふさがる（world/hallgate.ts）
+      D('to_prison','down',23,17,3,'prison_cells','to_hall','iron','監獄棟'),
     ],
     inspects: [
-      {id:'arena_screen',x:18,y:5,mark:[1171,200],text:'壇の後ろの大型スクリーン。競技中は、相場や盤面がここに映る。',event:'arena_screen',area:[10,1,26,4]},
-      // 審判台は建物 ゲームホール v2（2026-11-30）で壇の左端に部品として置いた（マス 8〜10 × 5 は台でふさがる）。台の前（縦 6）から調べる
-      {id:'arena_judge',x:9,y:6,text:'審判台。進行役のオブザーバーがここに立つ。台の裏に小さな鍵穴がある。',event:'arena_judge',area:[8,3,10,5]},
-      {id:'hall_gate',x:42,y:13,mark:[2716,990],text:'',event:'hall_gate',area:[40,15,45,17]},
-      // クラウン・ハイスト（試作）の模型卓と操作卓（競技の時だけ置く家具。data/match_furniture.json）。競技中だけ調べられる
-      {id:'hs_model',x:34,y:12,text:'',event:'hs_board',area:[30,8,38,11],showIf:'hsLive'},
-      {id:'hs_console',x:44,y:12,text:'',event:'hs_board',area:[40,8,47,11],showIf:'hsLive'},
-      // クラウン・テリトリーの卓 A・B（競技の時だけ置く家具。data/match_furniture.json）。調べると盤と棚の画面が開く
-      {id:'ct_table_a',x:34,y:13,text:'',event:'hs_board',area:[31,8,37,12],showIf:'ctLive'},
-      {id:'ct_table_b',x:44,y:13,text:'',event:'hs_board',area:[41,8,47,12],showIf:'ctLiveB'},
+      {id:'arena_screen',x:8,y:5,mark:[512,200],text:'壇の後ろの大型スクリーン。競技中は、相場や盤面がここに映る。',event:'arena_screen',area:[2,1,13,4]},
+      // 審判台は 2026-12-03 本人「オブザーバーはスクリーンに映るだけ（謎の人物なので直接会えない）」で外した
+      {id:'hall_gate',x:24,y:13,mark:[1568,990],text:'',event:'hall_gate',area:[22,15,26,17]},
+      // クラウン・ハイスト（試作）の模型卓と操作卓（競技の時だけ置く家具。data/match_furniture.json）。模型卓はラウンジの所、操作卓は広場
+      {id:'hs_model',x:18,y:13,text:'',event:'hs_board',area:[14,8,21,13],showIf:'hsLive'},
+      {id:'hs_console',x:8,y:11,text:'',event:'hs_board',area:[4,8,11,11],showIf:'hsLive'},
+      // クラウン・テリトリーの卓 A（ラウンジの所。その日はラウンジと横のハイテーブルを片付ける）・B（広場の奥。リビングの扉の前 3 マスは空ける）。調べると盤と棚の画面が開く
+      {id:'ct_table_a',x:18,y:13,text:'',event:'hs_board',area:[14,9,21,13],showIf:'ctLive'},
+      {id:'ct_table_b',x:8,y:11,text:'',event:'hs_board',area:[4,7,11,11],showIf:'ctLiveB'},
     ],
-    // たまり場：出入口の前（apron）、集合の左右の迂回路、前の通路（縦 14）、スクリーン前の外（tests/hall.test.ts）
-    spots: S([[32,7],[32,13],[42,6],[45,7],[39,8],[33,12],[39,12],[39,10],[35,13],[42,8]]),
+    // たまり場：ラウンジのそば・スクリーンの前・壁際（world/hallspots.ts）。
+    // 出入口の前（apron）、前の通路（縦 14）、スクリーンを調べる所の外（tests/hall.test.ts）
+    spots: S([[13,10],[14,11],[21,9],[21,11],[4,7],[11,7],[24,8],[31,13],[3,13],[27,11],[29,13]]),
   },
   {
     id: 'shop', name: '交換所', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 14, image: 'maps/1f/shop',
@@ -943,8 +1017,9 @@ const ROOMS_SRC: RoomSrc[] = [
       // 銘板：前は出口と出口の間の壁（絵に銘板が無く、印が何も無い所を指していた）。看守の詰所の鍵掛けへ移した
       {id:'cells_plate',x:33,y:9,mark:[2209,91],text:'看守の詰所の鍵掛けに、鉄の銘板が打ち付けてある。',event:'bg_prison_lock',layout:'two_wing',area:[31,9,35,9]},
       // 落書き：前は下の壁ぎわの床（縦 18、今は歩かない）。左の石壁（本棚の上）へ
-      // 食卓の右端の木のカップとサイコロ：嘘つきダイス（S07、ui/subhub.ts の diceTableScreen）。席の立つ位置（横 13〜19）とは重ならない
-      {id:'cells_dice',x:22,y:12,mark:[1350,712],text:'食卓の端に、木のカップとサイコロが置いてある。',event:'prison_dice'},
+      // 食卓の右端の木のカップとサイコロ：嘘つきダイス（S07、ui/subhub.ts の diceTableScreen）。席の立つ位置（横 15・17）とは重ならない。
+      // 食卓は 4 人掛け（2026-12-03、data/prison_table4.json）で右端が x 1203 になったので、横 19 から調べる
+      {id:'cells_dice',x:19,y:12,mark:[1158,712],text:'食卓の端に、木のカップとサイコロが置いてある。',event:'prison_dice'},
       // 運動用のマット：腕立て勝負（S08、ui/subhub.ts の pushupScreen）。腰かけの立つ位置（横 5・縦 12）とは重ならない
       {id:'cells_pushup',x:2,y:14,mark:[222,890],text:'床に運動用のマットが敷いてある。',event:'prison_pushup'},
       {id:'cells_wall',x:1,y:9,mark:[58,560],text:'通路脇の石壁に、数字の列が浅く刻まれている。過去の参加者の落書きらしい。',event:'h04_wall',area:[1,8,1,10]},
@@ -1073,6 +1148,7 @@ const ROOMS_SRC: RoomSrc[] = [
   },
   ...BEDROOM_OWNERS.map((o, i) => bedroom(o, i)),
   ...MEETING_SRC,
+  ...QUEST_SRC,
 ];
 
 const ROOMS_LIST: RoomDef[] = ROOMS_SRC.map((r) => ({ ...r, props: r.props ?? [], ambient: r.image ? 1 : 0.62 }));
@@ -1080,7 +1156,7 @@ const ROOMS_LIST: RoomDef[] = ROOMS_SRC.map((r) => ({ ...r, props: r.props ?? []
 /** いまの構成で調べられる所（旧裏ルートだけの所、2 系統だけの所を出し分ける） */
 export function inspectsOf(room: RoomDef, flags: Record<string, unknown>): InspectDef[] {
   const legacy = flags.hiddenLayout === 'legacy';
-  return room.inspects.filter((i) => (!i.layout || (i.layout === 'legacy') === legacy) && (!i.showIf || !!flags[i.showIf]));
+  return room.inspects.filter((i) => (!i.layout || (i.layout === 'legacy') === legacy) && (!i.showIf || !!flags[i.showIf]) && (!i.hideIf || !flags[i.hideIf]));
 }
 
 /**
@@ -1185,6 +1261,7 @@ export function buildCollision(room: RoomDef, _flags?: Record<string, unknown>, 
   // 取り込みで決めた歩けるマス（監獄棟 v6。scripts/import-prison.py）
   for (const [x0, y, x1] of furnitureOf(room.id)?.tileWalk ?? []) fill([x0, y, x1, y], false);
   for (const r of room.block) fill(r, true);
+  if (receptionCounterOn()) for (const r of room.counterBlock ?? []) fill(r, true);
   // 建物改修で背景から家具が消えたマスは、前の当たり判定（block）を外す（床の範囲の中だけ。新しい家具は下の applyFurniture）
   const freed = FREED[furnitureId(room.id)];
   if (freed) {

@@ -1,6 +1,7 @@
 import { homeOf, isCell, isPrivateRoom, ownerOfRoom, plateOf } from './rooms';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { shortName } from '../core/state';
+import { hallWaiting, WAIT_ROOM } from '../core/hallwait';
 import type { GameState } from '../core/types';
 import { lineText } from '../i18n/data';
 import { ROOMS, isPendingLock, type RoomDef } from './maps';
@@ -33,6 +34,8 @@ export function canEnter(state: GameState, who: CharId, roomId: string, lock?: s
   const room = ROOMS[roomId];
   if (!room) return false;
   if (lock && !state.flags[lock]) return false;
+  // DAY1 のメインマッチ前の待機（core/hallwait.ts）：全員ゲームホールから出ない。会議室・受付室も使えない
+  if (hallWaiting(state)) return roomId === WAIT_ROOM;
   // 男性用・女性用の部屋（トイレ・シャワーの内部）は、その性別の人だけ。
   // 主人公だけは「それでも入る」を選んだ時に入れる（生活のハプニング、core/life.ts。flags.trespass がその部屋）
   if (room.gender && genderOf(state, who) !== room.gender) return who === 'hero' && state.flags.trespass === roomId;
@@ -84,6 +87,7 @@ export function denyReason(state: GameState, roomId: string, lock?: string): str
 
 function denyReasonJa(state: GameState, roomId: string, lock?: string): string {
   const room = ROOMS[roomId];
+  if (hallWaiting(state) && roomId !== WAIT_ROOM) return 'メインマッチが始まるまでは、ゲームホールで待機する決まりだ。';
   if (state.phase === 'curfew' && state.sneak?.day === state.day) return '抜け出しの途中だ。リビングより先へは行けない。';
   if (state.phase === 'curfew') return nightOut(state) ? '消灯後は、生活棟の廊下までしか出られない。' : '消灯時間を過ぎている。朝まで個室から出られない。';
   if (isPrivateRoom(roomId)) {

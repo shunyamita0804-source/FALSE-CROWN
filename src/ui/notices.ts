@@ -10,7 +10,7 @@ import { fmtClock } from '../core/clock';
 import { shortName } from '../core/state';
 import { t } from '../i18n/i18n';
 import { day12, face, icon } from './art';
-import { button, clear, closeLayer, h, openLayer, panel, toast, type Layer } from './dom';
+import { button, clear, closablePanel, closeLayer, h, openLayer, panel, toast, type Layer } from './dom';
 
 let badge: HTMLElement | null = null;
 let seenCount = -1;
@@ -123,5 +123,5 @@ export function openNotices(): void {
   render();
   const close = () => { closeLayer(layer); updateNoticeBadge(); };
   const markAll = button(t('ntc.readAll'), () => { for (const n of notices(s)) n.read = true; render(); updateNoticeBadge(); }, { small: true, kind: 'ghost' });
-  layer = openLayer(h('div', { class: 'overlay' }, panel(t('ntc.title'), h('div', { class: 'scroll', style: 'max-height:60vh' }, listEl), { cls: 'dialog ntc-panel', footer: [markAll, button(t('common.close'), close, { kind: 'primary', cls: 'btn-go mid' })] })), { onCancel: close, name: 'notices', pausesClock: true });
+  layer = openLayer(closablePanel(t('ntc.title'), h('div', { class: 'scroll', style: 'max-height:60vh' }, listEl), close, { cls: 'dialog ntc-panel', footer: [markAll] }), { onCancel: close, name: 'notices', pausesClock: true });
 }

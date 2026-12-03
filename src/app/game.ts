@@ -9,7 +9,7 @@ import { canHaveMeal, haveMeal, names as mealNames } from './meal';
 import { mealPicker } from '../ui/mealpick';
 import { OCCUPIED_TEXT, cubiclesOf, cubicleUse, heroInToilet, requestLeave, reserveCubicle, tickToilets } from '../world/toilet';
 import { reserveSeat, seatTile, sitDown, standAll, standUp } from '../world/seats';
-import { setMatchFurniture } from '../world/furniture';
+import { NO_RECEPTION_COUNTER, setMatchFurniture, setReceptionCounter } from '../world/furniture';
 import { cellOf } from '../world/cells';
 import { homeOf, isCell, isPrivateRoom, knockable, ownerOfRoom, roomTitle } from '../world/rooms';
 import { BGM, Sound, type BgmId } from '../audio/audio';
@@ -44,6 +44,9 @@ import { pairTick } from '../ui/pairtalk';
 import { fastForward, isMealSeat, shareMeal, tickNpcs, type BrainEvent } from '../npc/brain';
 import { consumePledges, recordBetrayal, settlePlans } from '../npc/negotiation';
 import { loadMeta, saveGame, saveMeta, type Meta } from '../save/save';
+import { QUEST_ID, type QuestState } from '../matches/quest';
+import { questSig } from '../matches/quest_gen';
+import { PLAZA_START, Q_PLAZA } from '../matches/quest_places';
 import type { Target } from '../scenes/FieldScene';
 import { activeClue } from '../story/clues';
 import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toast, topLayer } from '../ui/dom';
@@ -62,6 +65,9 @@ import { recordMainAftermath, recordPrisonAftermath } from '../core/aftermath';
 import { heroWake } from '../core/morning';
 import { LATE, sneakAllowed } from '../core/lifeLate';
 import { mergeTalk, mergeWanted, runMerge } from './merge';
+import { hallWaiting } from '../core/hallwait';
+import { beginHallWait, openWaitPanel } from './hallwait';
+import { arrivalInteract, runArrival } from './arrival';
 import { sceneTime, troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
@@ -97,11 +103,13 @@ export const ENDINGS = (endingsJson as { endings: { id: string; title: string; l
 
 /** 画面側（ui/）が実装する機能。循環参照を避けるため起動時に登録する */
 export interface Screens {
-  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean }): Promise<void>;
+  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; onSkip?: () => void }): Promise<void>;
   /** 一枚絵を会話の後ろに出す。返す関数で消す（ui/screens.ts の showCg） */
   showCg(url: string): () => void;
   hudShow(v: boolean): void;
   hudUpdate(): void;
+  /** 競技中、上の帯の「次の予定」の欄に競技の時計を出す（null で元へ） */
+  hudMatch(el: HTMLElement | null): void;
   hudLog(text: string): void;
   openMenu(): void;
   talkTo(npc: NpcId, opts?: { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; pair?: boolean }): Promise<void>;
@@ -119,6 +127,7 @@ export interface Screens {
   rescueFlow(): Promise<void>;
   /** 開会式と、その後の配布（v11） */
   ceremony(opts: { review?: boolean; skippable?: boolean }): Promise<void>;
+  opening(): Promise<{ motive: string | null; skipped: boolean }>;
   handout(): Promise<void>;
   /** 参加者の自己紹介（DAY 1、開会式の後。全員が揃ってから順番に） */
   introduction(opts?: { stay?: boolean }): Promise<void>;
@@ -226,6 +235,8 @@ export const G = {
   cutscene: null as ((dt: number) => void) | null,
   /** 合流の時間（app/merge.ts）。会場から出られない */
   merge: false,
+  /** オープニングの到着の場面（app/arrival.ts）。玄関ホールを歩いて会場へ */
+  arrival: false,
   /** 競技の作戦時間（ルール説明の後の相談。ui/strategy.ts）。null なら作戦時間ではない */
   strategy: null as import('../ui/strategy').StrategyCtx | null,
   /** 競技中の会場の時間（新しいメインマッチ。ui/hall.ts）。null なら会場の時間ではない */
@@ -289,6 +300,7 @@ export const G = {
   interact(target: Target, quiet = false): void {
     const s = G.state;
     if (!s || !target || !G.fieldActive || anyModal()) return;
+    if (G.arrival) { arrivalInteract(target, quiet); return; }
     // 集合移動中：会場への道の扉だけ通れる。人には短い一言、ほかの物は「今は集合が先だ」
     if (G.gather && target.kind !== 'stand') {
       if (target.kind === 'npc') { void gatherTalk(target.id as NpcId); return; }
@@ -322,6 +334,11 @@ export const G = {
       void G.ui.talkTo(target.id as NpcId, G.hall ? { match: G.hall.slot } : {});
     } else if (target.kind === 'door') {
       const d = target.door;
+      // メインマッチ前の待機（DAY1、core/hallwait.ts）：ゲームホールから出られない。会議室・受付室も使えない
+      if (hallWaiting(s)) {
+        if (!quiet) toast(t(isMeetingRoom(d.to) || d.to === RECEPTION ? 'wait.noRoom' : 'wait.noExit'), 'info', 2400);
+        return;
+      }
       if (G.strategy || G.hall || G.merge) {
         // 作戦時間・競技中の会場の時間は、会場から出られない（全員同じ）。
         // ただし、相談室を使う場面では、ホールと会議室 A・B・C の間の扉は通れる（相談は会議室の中で行う）
@@ -330,7 +347,9 @@ export const G = {
         const meetingDoor = (here === HALL && isMeetingRoom(d.to)) || (isMeetingRoom(here) && d.to === HALL);
         // 管理人の窓口を開く競技では、ホールと受付室の間の扉も通れる（core/desk.ts）
         const deskDoor = !!G.hall?.hooks.desk && ((here === HALL && d.to === RECEPTION) || (here === RECEPTION && d.to === HALL));
-        if (!deskDoor && (!roomUse || !meetingDoor)) {
+        // 競技の会場が何部屋かに分かれている競技（クラウン・クエストの広場と A・B・C 室）
+        const venueDoor = !!G.hall?.hooks.door?.(here, d.to);
+        if (!deskDoor && !venueDoor && (!roomUse || !meetingDoor)) {
           if (!quiet) toast(t('strat.noExit'), 'info', 2200);
           return;
         }
@@ -702,6 +721,11 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     else await G.ui.strategyRoom(event.slice(8));
     return;
   }
+  // クラウン・クエストの会場の物（A の家具・金庫、C の天秤・ガラスの台。ui/games/questhall.ts）
+  if (event?.startsWith('quest_')) {
+    if (G.hall?.hooks.inspect) await G.hall.hooks.inspect(event);
+    return;
+  }
   // 受付室の受付台（world/reception.ts）
   if (event === 'reception_desk') {
     await receptionDesk();
@@ -843,7 +867,7 @@ function receptionNotices(): void {
 }
 
 /** 速報を見る：リビングのモニターの前へ行く（速報はスクリーンの中に映っている） */
-const MONITOR_SPOT = { x: 39, y: 8 };
+const MONITOR_SPOT = { x: 35, y: 8 };
 async function goWatch(): Promise<void> {
   const s = G.state!;
   if (s.actors.hero.pos.room !== 'dining') await G.warpHero('dining');
@@ -959,12 +983,12 @@ async function runAssembly(): Promise<void> {
   await G.ui.playMatch(slot);
   const order = finishAssembly(s);
   asmScreenOff();
+  // パズルの後は、メインマッチまでゲームホールで待機（本人の決定 2026-12-03、core/hallwait.ts）。発表の途中で閉じても待機から続ける
+  if (s.day === 1) s.flags.hallWait = s.day;
   save();
-  // 最終順位を全員の一覧で発表してから、交流の自由時間へ（本人の指示 2026-11-29）
+  // 最終順位を全員の一覧で発表してから、待機へ（本人の指示 2026-11-29・12-03）
   await G.ui.rankingScreen({ announce: 'asm_final', title: t('asm.rankTitle'), ranking: order, scores: engineOf('asm').scores(slot.state), cut: 0, cutLabel: '', notes: [t('asm.prioNote')] });
   Sound.se('gong');
-  void announce('free_time');
-  await alertDialog(t('asm.afterTitle'), t('asm.afterText'), t('common.next'), true);
   showField(true);
   setFieldBgm();
 }
@@ -1068,10 +1092,26 @@ export async function runGame(): Promise<void> {
 const dd = (n: number) => String(n).padStart(2, '0');
 
 async function step(s: GameState): Promise<boolean> {
+  // 受付台の有無は保存した印に合わせる（競技の途中で閉じて再開した時、別の大会を開いた時）
+  setReceptionCounter(!s.flags.rcpNoCounter);
   switch (s.phase) {
     case 'prologue': {
-      // 開会式（v11）：中央ホールに 12 人が集まり、進行役が大会の仕組みを段階的に説明する。時計は式が終わってから動き出す
       showField(false);
+      // オープニング（2026-12-03 本人 OK）：主人公の夜 → 同じ夜の 3 人 → 到着の朝 → 玄関ホールを歩いて会場へ。
+      // 2 回目以降（前に見た端末）は、見るか飛ばすかを選べる。途中で飛ばしたら、玄関ホールの場面も飛ばす
+      if (!s.flags.openingDone) {
+        const watch = !G.meta.openingSeen || await choose(t('opening.again'), '', [{ label: t('opening.watch'), value: true, kind: 'secondary' as const }, { label: t('opening.skip'), value: false }], {});
+        if (watch) {
+          const r = await G.ui.opening();
+          if (r.motive) s.flags.heroMotive = r.motive;
+          if (!r.skipped) await runArrival();
+          showField(false);
+          if (!G.meta.openingSeen) { G.meta.openingSeen = true; saveMeta(G.meta); }
+        }
+        s.flags.openingDone = true;
+        save();
+      }
+      // 開会式（v11）：中央ホールに 12 人が集まり、進行役が大会の仕組みを段階的に説明する。時計は式が終わってから動き出す
       // 開会式の曲（説明の声の間は自動で音量が下がる。式の終わりにフェードアウトする）
       Sound.bgm('opening', 1200);
       await G.ui.ceremony({ skippable: G.meta.ceremonySeen === true });
@@ -1112,10 +1152,18 @@ async function step(s: GameState): Promise<boolean> {
       }
       // DAY1 試作：自己紹介の後、アセンブルの順位決定テスト（個人 3 ラウンド）→ 最終順位の発表 → 交流の自由時間
       if (s.day === 1 && isProto(s) && !s.assembly?.done) await runAssembly();
+      // パズルの後：場面を切り替えて全員ゲームホールに。11:30〜12:00 はホールから出られない（core/hallwait.ts）
+      if (hallWaiting(s) && !s.flags.hallWaitPlaced) await beginHallWait();
+      // 開会式の後の「思い思いの方向へ歩き出していく」は、待機（ホールから出ない）と食い違うので流さない
+      if (hallWaiting(s) && !s.seen.includes('S01A')) s.seen.push('S01A');
       await story(`S${dd(s.day)}A`);
       // 起きた時刻と、脱落の翌朝の空いた部屋（app/morning.ts、app/lifeLate.ts）
       if (!s.seen.includes(`wake@${s.day}`)) { s.seen.push(`wake@${s.day}`); wakeToast(); await missScene(); }
-      if (await freeOrEnd()) return false;
+      const closeWait = hallWaiting(s) ? openWaitPanel(() => freeEnd?.()) : null;
+      const ended = await freeOrEnd();
+      closeWait?.();
+      if (hallWaiting(s)) { delete s.flags.hallWait; delete s.flags.hallWaitPlaced; }
+      if (ended) return false;
       enter('gather');
       return true;
     }
@@ -1208,11 +1256,28 @@ async function step(s: GameState): Promise<boolean> {
       Sound.bgm(mainBgm(id));
       if (!s.match || s.match.kind !== 'main' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, id, aliveIds(s), 'main', mainOpts(s, id)); }
       const slot = s.match;
-      // 机や椅子を使う競技だけ、その間だけ会場に置く（data/match_furniture.json）
+      // クラウン・クエスト：受付室の奥の扉の先の広場と A・B・C 室を開き、全員を広場の始まりの並びへ（docs/quest.md）
+      if (id === QUEST_ID && s.flags.questPlaced !== s.day) {
+        s.flags.questOpen = true;
+        s.flags.questPlaced = s.day;
+        slot.players.forEach((p, i) => { placeIn(s, p, Q_PLAZA, PLAZA_START[i % PLAZA_START.length]); s.actors[p].pos.dir = 'up'; });
+      }
       // クラウン・テリトリーは卓の数だけ置く（1 卓の日は A だけ）
       setMatchFurniture(id === 'ct' && (slot.state as { tables?: unknown[] }).tables?.length === 1 ? 'ct1' : id);
+      // 受付台を片付ける競技（data/match_furniture.json の noReceptionCounter。本人の指示 2026-12-03）
+      if (NO_RECEPTION_COUNTER.includes(id)) s.flags.rcpNoCounter = true;
+      setReceptionCounter(!s.flags.rcpNoCounter);
       const { ranking, scores, notes } = await playAndRank(slot);
+      if (id === QUEST_ID) {
+        // 競技の後：会場を閉じて全員ゲームホールへ。出た問題を覚えておく（次の周回で同じ問題を避ける）
+        delete s.flags.questOpen;
+        delete s.flags.questPlaced;
+        gatherAt(s, 'main_arena');
+        rememberQuest(slot.state as QuestState);
+      }
       setMatchFurniture(null);
+      delete s.flags.rcpNoCounter;
+      setReceptionCounter(true);
       delete s.flags.ctLive;
       delete s.flags.ctLiveB;
       const engine = engineOf(id);
@@ -1465,4 +1530,14 @@ async function step(s: GameState): Promise<boolean> {
       enter('morning');
       return true;
   }
+}
+
+/** 出たクラウン・クエストの問題の印を覚えておく（新しい 10 件。次の周回で同じ問題を避ける。day1proto の questPast） */
+function rememberQuest(q: QuestState): void {
+  try {
+    const m = loadMeta();
+    const sig = questSig(q.puzzle);
+    m.questPast = [...(m.questPast ?? []).filter((x) => x !== sig), sig].slice(-10);
+    saveMeta(m);
+  } catch { /* 保存できない環境では覚えない */ }
 }

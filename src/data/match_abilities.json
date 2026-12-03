@@ -229,6 +229,11 @@
       "sub": "observation",
       "talk": "チーム内の議論（提案・支持・反論・ヒントの報告）、点の分配、受付室での他チームとの密約（DAY1 新インサイト）"
     },
+    "quest": {
+      "main": "logic",
+      "sub": "observation",
+      "talk": "会話・聞く・教える・協力（手分けと答えの受け渡し。嘘もある）（DAY2 クラウン・クエスト）"
+    },
     "crown_signal": {
       "main": "observation",
       "sub": "strategy",

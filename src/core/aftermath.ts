@@ -11,6 +11,7 @@
  * - NPC は自分が当事者か、公開の結果（救いのメダル・監獄マッチ・脱落）だけで反応する。
  * 主人公への補正は無い。乱数は日と人で決まる派生乱数だけ（読み込み直しても同じ）。
  */
+import { cinWantsApproach } from './cin_social';
 import afterJson from '../data/life_after.json';
 import { lineText } from '../i18n/data';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
@@ -336,7 +337,8 @@ export const PACT_NOTE = '監獄棟で：二人とも残ったら組む';
 export function wantsApproach(s: GameState, npc: NpcId): boolean {
   const A = afterOf(s);
   const r = reactionFor(s, npc);
-  if (!r || !STRONG.includes(r.role)) return false;
+  // インサイトの密約の結果・1 文字のおすそ分けも、自分から話しに来る（core/cin_social.ts）
+  if ((!r || !STRONG.includes(r.role)) && !cinWantsApproach(s, npc)) return false;
   if (distanced(s, npc)) return false;
   const au = A.auto;
   if (au && au.day === s.day && (au.n >= AFTER.autoPerDay || s.simTime - au.last < AFTER.autoGap)) return false;

@@ -9,11 +9,12 @@
  */
 import { Sound } from '../../audio/audio';
 import { buildCtx } from '../../core/runner';
-import { rngOf } from '../../core/state';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { CIN, cinOpinion, fallbackAlloc, OBJECT_REASONS, STAGES, type CinCand, type CinMove, type CinTeam, type CinView, type TeamId } from '../../matches/cin';
 import { face } from '../art';
+import { tn } from '../../npc/speech';
+import { rel, rngOf } from '../../core/state';
 import { button, choose, h, toast, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { lotCard, TEAM_CLS } from './cinhall';
@@ -24,8 +25,8 @@ const confDots = (n: number) => h('span', { class: 'cin-conf' }, [1, 2, 3].map((
 const confWord = (n: number) => t(`cin.conf${n}`);
 
 /** 伏せ字のマス */
-function maskEl(mask: string): HTMLElement {
-  return h('div', { class: 'cin-mask' }, [...mask].map((c) => (c === ' ' ? h('span', { class: 'gap' }) : h('span', { class: c === '○' ? 'tile' : 'tile open' }, c === '○' ? '' : c))));
+function maskEl(mask: string, gifted: number[] = []): HTMLElement {
+  return h('div', { class: 'cin-mask' }, [...mask].map((c, i) => (c === ' ' ? h('span', { class: 'gap' }) : h('span', { class: c === '○' ? 'tile' : gifted.includes(i) ? 'tile open gift' : 'tile open' }, c === '○' ? '' : c))));
 }
 
 /** チームの 4 人：顔・名前・点・推理信用度のバー */
@@ -33,7 +34,25 @@ function memberRow(v: CinView, ui: MatchUi, id: CharId): HTMLElement {
   const cr = v.credit[id] ?? 50;
   return h('div', { class: 'cin-mem' }, face(id, 'sm'), h('div', { class: 'cin-mem-b' },
     h('div', { class: 'row', style: 'gap:6px;align-items:baseline' }, h('b', null, id === v.self ? t('cin.me') : ui.name(id)), h('span', { class: 'cin-pts' }, t('cin.pts', { n: v.pts[id] ?? 0 }))),
-    h('div', { class: 'cin-credit', title: t('cin.creditTitle') }, h('i', { style: `width:${cr}%` }), h('small', null, String(cr)))));
+    h('div', { class: 'row cin-credit-row' },
+      h('div', { class: 'cin-credit', title: t('cin.creditTitle') }, h('i', { style: `width:${cr}%` }), h('small', null, t('cin.creditN', { n: cr }))),
+      creditChip(v, id))));
+}
+
+/** 前の問題で動いた信用度（▲15 など。押すと理由） */
+function creditChip(v: CinView, id: CharId): HTMLElement | null {
+  const c = v.creditLast[id];
+  if (!c || !c.delta) return null;
+  const el = h('button', { type: 'button', class: `cin-cdelta ${c.delta > 0 ? 'up' : 'down'}` }, `${c.delta > 0 ? '▲' : '▼'}${Math.abs(c.delta)}`);
+  el.addEventListener('click', (e) => { e.stopPropagation(); toast(c.kinds.map((k) => t(`cin.creditWhy.${k}`)).join(t('eng.listSep')), 'info', 3200); });
+  return el;
+}
+
+/** 信用度の見出し（押すと説明） */
+function creditHead(): HTMLElement {
+  const el = h('button', { type: 'button', class: 'cin-cap cin-credit-cap' }, t('cin.creditCap'), h('span', { class: 'cin-qmark' }, '?'));
+  el.addEventListener('click', () => void choose(t('cin.creditCap'), t('cin.creditHelp'), [{ label: t('common.ok'), value: true }], { pauses: false, cancel: true }));
+  return el;
 }
 
 /** 3 チームの正誤の表（段階ごと。答えの文は自分のチームだけ） */
@@ -54,20 +73,90 @@ function bubble(v: CinView, ui: MatchUi, who: CharId, text: Child, cls = ''): HT
   return h('div', { class: `cin-msg${mine ? ' me' : ''} ${cls}` }, mine ? null : face(who, 'sm'), h('div', { class: 'cin-msg-b' }, mine ? null : h('small', null, ui.name(who)), h('div', { class: 'cin-bub' }, text)));
 }
 
+/** 決まった乱数（同じ画面を描き直しても同じ台詞） */
+const hashN = (x: string) => { let k = 7; for (const c of x) k = (k * 31 + c.charCodeAt(0)) >>> 0; return k; };
+/** 台詞の型の数（cin.fl.<kind>.<n>） */
+const FL: Record<string, number> = { offerMore: 3, offerFair: 3, offerLess: 2, agreeMore: 2, agreeFair: 3, agreeLess: 3, rejectFair: 2, rejectLess: 3, rejectMore: 1, counter: 2, gift: 3, giftRe: 3, start: 6, prop: 8, sup: 5, obj: 5, rep: 5, buy: 3, buyOk: 4, ask: 2, askOk: 4, pass: 6, vote: 4 };
+/** 話し手の口調で、チャットのにぎやかしの台詞を引く（2026-12-03 本人「会話が少なすぎる」） */
+function fl(kind: string, who: CharId, seed: string, vars: Record<string, string | number> = {}): string {
+  const n = hashN(seed) % (FL[kind] ?? 1);
+  const key = `cin.fl.${kind}.${n}`;
+  return who === 'hero' ? t(key, vars) : tn(key, who, vars);
+}
+
+/** チャットの流れ（記録の手と、それに付くにぎやかしの台詞）。仲間の反応は、その手をした人以外から決まった乱数で選ぶ */
+function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
+  const candText = (id?: number) => v.cands.find((c) => c.id === id)?.text ?? '';
+  const members = [v.self as CharId, ...v.mates];
+  const npcs = v.mates.filter((m) => m !== 'hero');
+  const other = (who: CharId, seed: string): CharId | null => { const xs = npcs.filter((m) => m !== who); return xs.length ? xs[hashN(seed) % xs.length] : null; };
+  const out: HTMLElement[] = [];
+  const say = (who: CharId | null, text: string, cls = 'fl') => { if (who) out.push(bubble(v, ui, who, text, cls)); };
+  const nLetters = [...v.mask].filter((c) => c !== ' ').length;
+  let lastStage = 0;
+  v.log.forEach((e, i) => {
+    const seed = `${v.qid}:${e.stage}:${i}`;
+    if (e.stage !== lastStage) {
+      lastStage = e.stage;
+      out.push(h('div', { class: 'cin-sep' }, t('cin.stageSep', { st: e.stage })));
+      // 段階の始まり：誰かが伏せ字とヒントについて一言
+      const opener = npcs.length ? npcs[hashN(`${seed}:o`) % npcs.length] : null;
+      say(opener, fl('start', opener ?? 'hero', `${seed}:s`, { n: nLetters, hint: v.hints[e.stage - 1] ?? '' }));
+    }
+    const name = (x: CharId) => (x === v.self ? t('cin.me') : ui.name(x));
+    if (e.kind === 'propose') {
+      out.push(bubble(v, ui, e.who, h('span', null, t('cin.chat.propose', { text: e.text ?? '' }), ' ', confDots(e.conf ?? 1))));
+      if (hashN(seed) % 10 < 7) { const r = other(e.who, seed); say(r, fl('prop', r ?? 'hero', seed, { text: e.text ?? '', name: name(e.who), n: nLetters })); }
+    } else if (e.kind === 'support') {
+      out.push(bubble(v, ui, e.who, h('span', null, t('cin.chat.support', { text: candText(e.cid) }), ' ', confDots(e.conf ?? 1))));
+      if (hashN(seed) % 10 < 3) { const r = other(e.who, seed); say(r, fl('sup', r ?? 'hero', seed, { text: candText(e.cid), name: name(e.who) })); }
+    } else if (e.kind === 'object') {
+      out.push(bubble(v, ui, e.who, t(`cin.chat.object.${e.reason}`, { text: candText(e.cid) }), 'obj'));
+      const by = v.cands.find((c) => c.id === e.cid)?.by;
+      if (by && by !== e.who && by !== v.self) say(by, fl('obj', by, seed, { text: candText(e.cid), name: name(e.who) }));
+    } else if (e.kind === 'report') {
+      out.push(bubble(v, ui, e.who, t('cin.chat.report', { text: e.text ?? '' }), 'rep'));
+      const r = other(e.who, seed);
+      say(r, fl('rep', r ?? 'hero', seed, { text: e.text ?? '', name: name(e.who) }));
+    } else if (e.kind === 'buy') {
+      // 受付へ行く一言と、仲間の「頼んだよ！」
+      out.push(bubble(v, ui, e.who, fl('buy', e.who, seed), 'fl'));
+      const r = other(e.who, seed) ?? (e.who !== v.self ? (v.self as CharId) : null);
+      if (r) say(r, fl('buyOk', r, seed, { name: name(e.who) }));
+    } else if (e.kind === 'ask') {
+      const to = e.text as CharId;
+      out.push(bubble(v, ui, e.who, fl('ask', e.who, seed, { name: name(to) }), 'fl'));
+      if (members.includes(to)) say(to, fl('askOk', to, seed, { name: name(e.who) }));
+    } else if (e.kind === 'gift') {
+      const to = e.text as CharId;
+      out.push(bubble(v, ui, e.who, fl('gift', e.who, seed, { name: name(to), team: v.teamOf[to] ?? '' }), 'fl'));
+      const r = other(e.who, seed);
+      if (r && hashN(seed) % 10 < 6) say(r, fl('giftRe', r, seed, { name: name(to) }));
+    } else if (e.kind === 'offer' || e.kind === 'agree' || e.kind === 'reject') {
+      // 点の分け方：案・賛成・反対の一言は、その人の取り分（多め・均等・少なめ）しだい
+      const tone = (e.text ?? 'fair') as string;
+      const cap = tone.charAt(0).toUpperCase() + tone.slice(1);
+      const prev = v.log[i - 1];
+      const counter = e.kind === 'offer' && prev?.kind === 'reject' && prev.who === e.who;
+      if (counter) say(e.who, fl('counter', e.who, seed));
+      else out.push(bubble(v, ui, e.who, fl(`${e.kind}${cap}`, e.who, seed), e.kind === 'offer' ? 'split' : 'fl'));
+    } else if (e.kind === 'settled') {
+      out.push(h('div', { class: 'cin-sep gold' }, t(e.text === 'agreed' ? 'cin.split.settledOk' : 'cin.split.settledFb')));
+    } else if (e.kind === 'pass' && e.who !== v.self && hashN(seed) % 10 < 5) {
+      out.push(bubble(v, ui, e.who, fl('pass', e.who, seed, { n: nLetters }), 'fl'));
+    } else if (e.kind === 'vote' && e.who === v.self) {
+      // 自分の投票の時に、誰かが「決めよう」
+      const r = other('hero', seed); say(r, fl('vote', r ?? 'hero', seed));
+    }
+  });
+  return out;
+}
+
 function chatLog(v: CinView, ui: MatchUi): HTMLElement {
   const L = ui.local as Local;
-  const candText = (id?: number) => v.cands.find((c) => c.id === id)?.text ?? '';
-  const out: HTMLElement[] = [];
-  let lastStage = 0;
-  for (const e of v.log) {
-    if (e.kind === 'vote' || e.kind === 'pass') continue;
-    if (e.stage !== lastStage) { lastStage = e.stage; out.push(h('div', { class: 'cin-sep' }, t('cin.stageSep', { st: e.stage }))); }
-    if (e.kind === 'propose') out.push(bubble(v, ui, e.who, h('span', null, t('cin.chat.propose', { text: e.text ?? '' }), ' ', confDots(e.conf ?? 1))));
-    else if (e.kind === 'support') out.push(bubble(v, ui, e.who, h('span', null, t('cin.chat.support', { text: candText(e.cid) }), ' ', confDots(e.conf ?? 1))));
-    else if (e.kind === 'object') out.push(bubble(v, ui, e.who, t(`cin.chat.object.${e.reason}`, { text: candText(e.cid) }), 'obj'));
-    else if (e.kind === 'report') out.push(bubble(v, ui, e.who, t('cin.chat.report', { text: e.text ?? '' }), 'rep'));
-  }
+  const out: HTMLElement[] = chatLines(v, ui);
   for (const x of L.said ?? []) out.push(bubble(v, ui, x.who, x.text, 'aside'));
+  for (const g of v.giftsIn) out.push(h('div', { class: 'cin-secret gift' }, face(g.from, 'sm'), t('cin.chat.gift', { name: ui.name(g.from), team: v.teamOf[g.from] ?? '', n: g.idx + 1, ch: g.ch })));
   for (const x of v.tipsIn) out.push(h('div', { class: 'cin-secret' }, face(x.from, 'sm'), t('cin.chat.tip', { name: ui.name(x.from), text: x.text })));
   if (!out.length) out.push(h('div', { class: 'cin-sep' }, t('cin.chat.empty')));
   const box = h('div', { class: 'cin-chat' }, ...out);
@@ -104,24 +193,6 @@ async function proposeFlow(v: CinView, ui: MatchUi): Promise<void> {
   ui.submit({ t: 'propose', text, conf } satisfies CinMove);
 }
 
-async function supportFlow(v: CinView, ui: MatchUi): Promise<void> {
-  const c = await choose<CinCand | null>(t('cin.cmd.support'), t('cin.supportLead'), [...v.cands.map((x) => ({ label: `${x.text}（${ui.name(x.by)}）`, value: x as CinCand | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
-  if (!c) return;
-  const conf = await askConf(t('cin.confTitle', { text: c.text }));
-  if (!conf) return;
-  ui.submit({ t: 'support', cid: c.id, conf } satisfies CinMove);
-}
-
-async function objectFlow(v: CinView, ui: MatchUi): Promise<void> {
-  const others = v.cands.filter((c) => c.by !== v.self);
-  if (!others.length) { toast(t('cin.noObject'), 'info'); return; }
-  const c = await choose<CinCand | null>(t('cin.cmd.object'), t('cin.objectLead'), [...others.map((x) => ({ label: `${x.text}（${ui.name(x.by)}）`, value: x as CinCand | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
-  if (!c) return;
-  const reason = await choose<string | null>(t('cin.objectWhy', { text: c.text }), '', [...OBJECT_REASONS.map((r) => ({ label: t(`cin.reason.${r}`), value: r as string | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
-  if (!reason) return;
-  ui.submit({ t: 'object', cid: c.id, reason } satisfies CinMove);
-}
-
 /** 意見を聞く（手番を使わない。返事は聞かれた人の今の考え。嘘もある） */
 async function askFlow(v: CinView, ui: MatchUi): Promise<void> {
   const who = await choose<CharId | null>(t('cin.cmd.ask'), t('cin.askLead'), [...v.mates.map((m) => ({ label: ui.name(m), value: m as CharId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
@@ -154,6 +225,7 @@ async function hintFlow(v: CinView, ui: MatchUi): Promise<void> {
     v.bought ? h('div', { class: 'cin-secret' }, t('cin.boughtIs', { text: v.bought })) : h('div', { class: 'small dim' }, t('cin.buyNote', { n: CIN.approved.hintCost })),
     h('div', { class: 'small dim' }, t('cin.reportNote'))), [
     { label: t('cin.buy', { n: CIN.approved.hintCost }), value: 'buy', kind: 'primary', disabled: !v.canBuy, hint: v.canBuy ? undefined : v.bought ? t('cin.bought') : v.stage >= STAGES ? t('cin.noBuyLast') : t('cin.noBuy') },
+    { label: t('cin.askBuy'), value: 'ask', disabled: !!v.askedTo || !v.mates.length || v.stage >= STAGES, hint: v.askedTo ? t('cin.askedTo', { name: ui.name(v.askedTo) }) : t('cin.askBuyHint') },
     { label: t('cin.report'), value: 'report', disabled: reported || v.stage >= STAGES, hint: reported ? t('cin.reported') : undefined },
     { label: t('common.cancel'), value: null },
   ], { pauses: false, cancel: null });
@@ -166,47 +238,123 @@ async function hintFlow(v: CinView, ui: MatchUi): Promise<void> {
     if (nv.bought) { Sound.se('deskBell'); await choose(t('cin.boughtTitle'), h('div', { class: 'cin-secret' }, nv.bought), [{ label: t('common.close'), value: true, kind: 'primary' }], { pauses: false, cancel: true }); }
     return;
   }
+  if (pick === 'ask') {
+    // 誰に頼む：仲間を選ぶ。引き受けるかは、主人公への信頼・好意とピースの残り（自分のピースで買う）
+    const who = await choose<CharId | null>(t('cin.askBuy'), t('cin.askBuyLead', { n: CIN.approved.hintCost }), [...v.mates.map((m) => ({ label: `${ui.name(m)}（${t('cin.piecesN', { n: ui.state.actors[m]?.pieces ?? 0 })}）`, value: m as CharId | null, disabled: !ui.engine.validate(ui.slot.state, 'hero', { t: 'askbuy', to: m }) })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
+    if (!who) return;
+    const r = rel(ui.state, who, 'hero');
+    const pieces = ui.state.actors[who]?.pieces ?? 0;
+    const L = ui.local as Local;
+    if (pieces < CIN.approved.hintCost || r.trust + r.like / 4 + (rngOf(ui.state).next() - 0.5) * 24 < 40) {
+      (L.said ??= []).push({ who: v.self as CharId, text: t('cin.fl.ask.0', { name: ui.name(who) }) });
+      L.said.push({ who, text: tn(pieces < CIN.approved.hintCost ? 'cin.fl.askNoPieces' : 'cin.fl.askNo', who) });
+      ui.rerender();
+      return;
+    }
+    Sound.se('confirm');
+    ui.submit({ t: 'askbuy', to: who } satisfies CinMove);
+    // 頼まれた人はすぐ受付へ行き、戻って報告する（本当か嘘かはその人しだい）
+    const st = ui.slot.state;
+    if (ui.engine.validate(st, who, { t: 'buy' })) {
+      ui.engine.submit(st, who, { t: 'buy' });
+      const mv = ui.engine.ai(ui.engine.view(st, who), buildCtx(ui.state, who, 'cin', rngOf(ui.state))) as CinMove;
+      if (mv.t === 'report' && ui.engine.validate(st, who, mv)) ui.engine.submit(st, who, mv);
+      ui.rerender();
+    }
+    return;
+  }
   if (pick === 'report') {
     const text = await choose<string | null>(t('cin.report'), t('cin.reportLead'), [...v.reportChoices.map((x) => ({ label: x === v.bought ? `${x}　${t('cin.trueMark')}` : x, value: x as string | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
     if (text) ui.submit({ t: 'report', text } satisfies CinMove);
   }
 }
 
-/** 点の分配 */
-function splitPanel(v: CinView, ui: MatchUi): Child[] {
-  const sp = v.split!;
-  const L = ui.local as Local;
+/** 時間切れの分け方（採用された正解の提案者に多め）。画面の目安にも使う */
+function splitFallback(v: CinView): Record<string, number> {
   const members = [v.self as CharId, ...v.mates];
-  const tmLike = { members, split: sp, adopted: [], cands: v.cands } as unknown as CinTeam;
+  const tmLike = { members, split: v.split, adopted: [], cands: v.cands } as unknown as CinTeam;
   const lastOk = [...v.verdicts].reverse().find((x) => x.team === v.myTeam && x.ok);
   const by = v.cands.find((c) => lastOk?.text && c.text === lastOk.text);
   if (by) tmLike.adopted = [{ stage: v.stage, cid: by.id, text: by.text, ok: true }];
-  const fb = fallbackAlloc(tmLike, { priority: [], players: v.players });
-  const myResp = sp.resp[v.self as string];
-  const out: Child[] = [h('div', { class: 'cin-split-head' }, h('b', { class: 'gold' }, t('cin.splitTitle', { n: sp.pool })), h('div', { class: 'small dim' }, t('cin.splitNote', { fb: members.map((m) => `${m === v.self ? t('cin.me') : ui.name(m)} ${fb[m]}`).join('・') })))];
-  if (sp.offer) {
-    const o = sp.offer;
-    out.push(h('div', { class: 'cin-alloc' }, members.map((m) => h('div', { class: 'cin-chipcol' }, face(m, 'sm'), h('b', null, String(o.alloc[m] ?? 0)), h('div', { class: 'cin-chips' }, Array.from({ length: Math.min(20, o.alloc[m] ?? 0) }, () => h('i'))), h('small', { class: sp.resp[m] === 'yes' ? 'ok' : sp.resp[m] === 'no' ? 'ng' : 'dim' }, sp.resp[m] === 'yes' ? t('cin.yes') : sp.resp[m] === 'no' ? t('cin.no') : '…')))));
-    out.push(h('div', { class: 'small dim' }, t('cin.offerBy', { name: o.by === v.self ? t('cin.me') : ui.name(o.by), id: o.id })));
-    if (!myResp) out.push(h('div', { class: 'row', style: 'gap:8px' },
-      button(t('cin.agree'), () => ui.submit({ t: 'agree' } satisfies CinMove), { kind: 'primary' }),
-      button(t('cin.reject'), () => ui.submit({ t: 'reject' } satisfies CinMove)),
-      (sp.offers[v.self as string] ?? 0) < CIN.provisional.maxOffersPerSplit ? button(t('cin.counter'), () => { L.alloc = { ...o.alloc }; ui.submit({ t: 'reject', counter: { ...fb } } satisfies CinMove); }, { kind: 'ghost' }) : null));
-    else out.push(h('div', { class: 'small dim' }, t('cin.waitOthers')));
-    return out;
+  return fallbackAlloc(tmLike, { priority: [], players: v.players });
+}
+const splitting = (v: CinView) => !!v.split && !v.split.final && v.teamStatus === 'split' && (v.phase === 'answer' || v.phase === 'split');
+
+/**
+ * 点の分け方（2026-12-03 本人「何も押せなかった。操作が分かりやすく、面白いやり取りに」）。
+ * いまの案を 4 人の顔と点の山で大きく見せ、誰が賛成・反対したかを印で出す。操作は右のボタン（賛成・もっと欲しい・自分の案・反対）。
+ * 自分の案は、山の上下のボタンで配り、すぐ使える型（均等・答えた人に多め・自分に多め）から始められる
+ */
+function splitPanel(v: CinView, ui: MatchUi): Child[] {
+  const sp = v.split!;
+  const L = ui.local as Local & { editing?: boolean };
+  const members = [v.self as CharId, ...v.mates];
+  const fb = splitFallback(v);
+  const nm = (m: CharId) => (m === v.self ? t('cin.me') : ui.name(m));
+  const head = h('div', { class: 'cin-split-head' },
+    h('b', { class: 'gold' }, t('cin.split.title', { n: sp.pool })),
+    h('small', { class: 'dim' }, t('cin.split.rule', { fb: members.map((m) => `${nm(m)} ${fb[m]}`).join('・') })));
+  if (L.editing || !sp.offer) {
+    L.alloc ??= { ...fb };
+    const a = L.alloc;
+    const left = sp.pool - members.reduce((x, m) => x + (a[m] ?? 0), 0);
+    const col = (m: CharId) => h('div', { class: `cin-chipcol${m === v.self ? ' me' : ''}` }, face(m, 'sm'), h('small', null, nm(m)),
+      h('div', { class: 'cin-stepper' },
+        button('▼', () => { if ((a[m] ?? 0) > 0) { a[m]--; ui.rerender(); } }, { small: true, kind: 'ghost', cls: 'cin-step' }),
+        h('b', { class: 'cin-pnum' }, String(a[m] ?? 0)),
+        button('▲', () => { if (left > 0) { a[m] = (a[m] ?? 0) + 1; ui.rerender(); } }, { small: true, kind: 'ghost', cls: 'cin-step' })),
+      h('div', { class: 'cin-chips' }, Array.from({ length: Math.min(20, a[m] ?? 0) }, () => h('i'))));
+    const preset = (label: string, make: () => Record<string, number>) => button(label, () => { L.alloc = make(); ui.rerender(); }, { small: true, kind: 'ghost' });
+    const equal = () => fallbackAlloc({ members, split: sp, adopted: [], cands: [] } as unknown as CinTeam, { priority: [], players: v.players });
+    const greedy = () => { const x = { ...equal() }; let take = Math.min(4, sp.pool); for (const m of members.filter((y) => y !== v.self)) { while (take > 0 && x[m] > 0 && x[v.self as string] < sp.pool) { x[m]--; x[v.self as string]++; take--; break; } } return x; };
+    return [head, h('div', { class: 'row cin-presets' }, h('span', { class: left ? 'ng' : 'dim' }, t('cin.left', { n: left })), preset(t('cin.split.pEqual'), equal), preset(t('cin.split.pAnswer'), () => ({ ...fb })), preset(t('cin.split.pMe'), greedy)),
+      h('div', { class: 'cin-alloc' }, members.map(col))];
   }
-  // 案を作る
-  L.alloc ??= { ...fb };
-  const a = L.alloc;
-  const used = members.reduce((x, m) => x + (a[m] ?? 0), 0);
-  const left = sp.pool - used;
-  out.push(h('div', { class: 'cin-alloc' }, members.map((m) => h('div', { class: 'cin-chipcol' }, face(m, 'sm'),
-    h('div', { class: 'row', style: 'gap:4px;align-items:center' }, button('−', () => { if ((a[m] ?? 0) > 0) { a[m]--; ui.rerender(); } }, { small: true }), h('b', null, String(a[m] ?? 0)), button('＋', () => { if (left > 0) { a[m] = (a[m] ?? 0) + 1; ui.rerender(); } }, { small: true })),
-    h('div', { class: 'cin-chips' }, Array.from({ length: Math.min(20, a[m] ?? 0) }, () => h('i')))))));
-  out.push(h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('span', { class: left ? 'ng' : 'dim' }, t('cin.left', { n: left })),
-    button(t('cin.equal'), () => { const e = fallbackAlloc({ ...tmLike, adopted: [] } as CinTeam, { priority: [], players: v.players }); L.alloc = e; ui.rerender(); }, { small: true, kind: 'ghost' }),
-    button(t('cin.offer'), () => { if (left) { toast(t('cin.mustSum'), 'bad'); return; } ui.submit({ t: 'offer', alloc: { ...a } } satisfies CinMove); }, { kind: 'primary' })));
-  return out;
+  const o = sp.offer;
+  const mark = (m: CharId) => sp.resp[m] === 'yes' ? h('small', { class: 'cin-resp ok' }, o.by === m ? t('cin.split.proposer') : t('cin.yes')) : sp.resp[m] === 'no' ? h('small', { class: 'cin-resp ng' }, t('cin.no')) : h('small', { class: 'cin-resp wait' }, t('cin.split.thinking'));
+  return [head,
+    h('div', { class: 'cin-offer-by' }, face(o.by, 'xs'), t('cin.split.offerBy', { name: nm(o.by) })),
+    h('div', { class: 'cin-alloc' }, members.map((m) => {
+      const d = (o.alloc[m] ?? 0) - (fb[m] ?? 0);
+      return h('div', { class: `cin-chipcol${m === v.self ? ' me' : ''}` }, face(m, 'sm'), h('small', null, nm(m)), h('b', { class: 'cin-pnum' }, String(o.alloc[m] ?? 0)),
+        d ? h('small', { class: `cin-pdiff ${d > 0 ? 'up' : 'down'}` }, `${d > 0 ? '+' : ''}${d}`) : h('small', { class: 'cin-pdiff' }, '±0'),
+        h('div', { class: 'cin-chips' }, Array.from({ length: Math.min(20, o.alloc[m] ?? 0) }, () => h('i'))), mark(m));
+    }))];
+}
+
+/** 点の分け方のボタン（右の列。4 つまで） */
+function splitCtl(v: CinView, ui: MatchUi, ctl: Child[]): void {
+  const sp = v.split!;
+  const L = ui.local as Local & { editing?: boolean };
+  const me = v.self as string;
+  const canOffer = (sp.offers[me] ?? 0) < CIN.provisional.maxOffersPerSplit;
+  if (sp.resp[me]) { ctl.push(h('span', { class: 'dim small' }, t('cin.split.waitOthers'))); return; }
+  const send = () => {
+    const a = L.alloc ?? {};
+    const left = sp.pool - [me, ...v.mates].reduce((x, m) => x + (a[m] ?? 0), 0);
+    if (left) { toast(t('cin.mustSum'), 'bad'); return; }
+    L.editing = false;
+    Sound.se('confirm');
+    ui.submit(sp.offer ? ({ t: 'reject', counter: { ...a } } satisfies CinMove) : ({ t: 'offer', alloc: { ...a } } satisfies CinMove));
+  };
+  if (L.editing || !sp.offer) {
+    ctl.push(button(t('cin.split.send'), send, { kind: 'primary' }));
+    if (sp.offer) ctl.push(button(t('common.cancel'), () => { L.editing = false; ui.rerender(); }, { kind: 'ghost' }));
+    return;
+  }
+  ctl.push(button(t('cin.split.agree'), () => { Sound.se('confirm'); ui.submit({ t: 'agree' } satisfies CinMove); }, { kind: 'primary' }));
+  if (canOffer) {
+    // もっと欲しい：いまの案から、自分に 1 点（いちばん多い人から）回した対案
+    ctl.push(button(t('cin.split.more'), () => {
+      const a = { ...sp.offer!.alloc };
+      const from = v.mates.filter((m) => (a[m] ?? 0) > 0).sort((x, y) => (a[y] ?? 0) - (a[x] ?? 0))[0];
+      if (!from) { toast(t('cin.split.cantMore'), 'info'); return; }
+      a[from]--; a[me] = (a[me] ?? 0) + 1;
+      ui.submit({ t: 'reject', counter: a } satisfies CinMove);
+    }));
+    ctl.push(button(t('cin.split.mine'), () => { L.editing = true; L.alloc = { ...sp.offer!.alloc }; ui.rerender(); }));
+  }
+  ctl.push(button(t('cin.split.reject'), () => ui.submit({ t: 'reject' } satisfies CinMove), { kind: 'ghost' }));
 }
 
 /**
@@ -215,9 +363,12 @@ function splitPanel(v: CinView, ui: MatchUi): Child[] {
  */
 export function renderCin(v: CinView, ui: MatchUi): { main: Child; side: Child } {
   const out = renderCinBody(v, ui);
-  if (!ui.hallBack) return out;
-  const back = button(t(v.phase === 'answer' || v.phase === 'verdict' || v.phase === 'split' ? 'cin.backToRoom' : 'mk.backToHall'), () => ui.hallBack?.(), { kind: 'primary', cls: 'cin-back' });
-  return { main: out.main, side: h('div', { class: 'cin-side' }, back, out.side) };
+  // 上の段：全体の順位のボタンと、会場へ戻る丸い ×（2026-12-03 本人：順位を一覧で、戻るは × に）
+  const label = t(v.phase === 'answer' || v.phase === 'verdict' || v.phase === 'split' ? 'cin.backToRoom' : 'mk.backToHall');
+  const back = ui.hallBack ? h('button', { class: 'cin-x', type: 'button', 'aria-label': label, title: label, onclick: () => ui.hallBack?.() }, '×') : null;
+  const rank = v.phase !== 'brief' && v.players.length ? button(t('cin.rankBtn'), () => void rankingDialog(v, ui), { small: true, kind: 'ghost', cls: 'cin-rankbtn' }) : null;
+  if (!back && !rank) return out;
+  return { main: out.main, side: h('div', { class: 'cin-side' }, h('div', { class: 'cin-top' }, rank, back), out.side) };
 }
 
 function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
@@ -235,64 +386,110 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
     return { main, side };
   }
 
-  // ---------- 左：会議室の大型スクリーン ----------
+  // ---------- 左（広い）：お題の枠と、その下に横長のチャット（2026-12-03 本人「議論がだいご味。チャットを一番大きく」） ----------
   const over = !!v.answer;
-  const screen = h('div', { class: 'cin-screen' }, head,
-    h('div', { class: 'cin-q' }, maskEl(v.mask), h('div', { class: 'cin-hints' }, v.hints.map((x, i) => h('div', { class: 'cin-hint' }, h('b', null, `${i + 1}`), x)))),
+  const nLetters = [...v.mask].filter((c) => c !== ' ').length;
+  const qframe = h('div', { class: 'cin-qframe' }, head,
+    h('div', { class: 'cin-q' },
+      h('div', { class: 'cin-qcol' }, h('small', { class: 'cin-cap' }, t('cin.maskCap', { n: nLetters })), maskEl(v.mask, v.giftsIn.map((g) => g.idx))),
+      h('div', { class: 'cin-qcol' }, h('small', { class: 'cin-cap' }, t('cin.hintCap')), h('div', { class: 'cin-hints' }, v.hints.map((x, i) => h('div', { class: 'cin-hint' }, h('b', null, `${i + 1}`), x))))),
     v.bought ? h('div', { class: 'cin-secret' }, t('cin.boughtIs', { text: v.bought })) : null,
-    over ? h('div', { class: 'cin-answer' }, t('cin.answerIs', { text: v.answer! })) : null,
-    h('div', { class: 'row', style: 'gap:14px;align-items:flex-start' }, verdictBoard(v),
-      v.myTeam ? h('div', { class: 'cin-mems' }, [v.self as CharId, ...v.mates].map((m) => memberRow(v, ui, m))) : null));
+    over ? h('div', { class: 'cin-answer' }, t('cin.answerIs', { text: v.answer! })) : null);
 
-  // ---------- 右：グループ LINE とコマンド ----------
+  const myTurn = !watching && ui.engine.pending(ui.slot.state).includes(v.self as CharId);
+  const talking = v.phase === 'answer' && v.teamStatus === 'solving' && v.sub === 'talk';
+  const voting = v.phase === 'answer' && v.teamStatus === 'solving' && v.sub === 'vote';
+  // 候補：押して支持・反論（相談）／投票（投票）
+  const pickCand = talking && myTurn ? (c: CinCand) => void candAct(v, ui, c)
+    : voting && v.myVote === undefined && myTurn ? (c: CinCand) => void choose(t('cin.voteConfirm', { text: c.text }), t('cin.voteNote'), [{ label: t('cin.voteDo'), value: true, kind: 'primary' }, { label: t('common.cancel'), value: false }], { pauses: false, cancel: false }).then((ok) => { if (ok) ui.submit({ t: 'vote', cid: c.id } satisfies CinMove); })
+      : undefined;
+  const candHead = v.phase === 'answer' && v.teamStatus === 'solving' ? h('small', { class: 'cin-cap' }, t(voting ? 'cin.voteLead' : pickCand ? 'cin.candTap' : 'cin.candCap')) : null;
+  const below: Child[] = [];
+  if (v.phase === 'answer' && v.teamStatus === 'solving') below.push(h('div', { class: 'cin-candrow' }, candHead, candList(v, ui, pickCand, voting ? v.myVote ?? null : null)));
+  else if (splitting(v)) below.push(h('div', { class: 'cin-splitbox' }, ...splitPanel(v, ui)));
+  const screen = h('div', { class: `cin-screen cin-wide${splitting(v) ? ' cin-splitting' : ''}` }, qframe, chatLog(v, ui), ...below);
+
+  // ---------- 右：チームの正誤（1・2・3）、仲間、コマンド ----------
   const side: Child[] = [];
   const ctl: Child[] = [];
-  const myTurn = !watching && ui.engine.pending(ui.slot.state).includes(v.self as CharId);
-  if (v.phase === 'answer') {
-    side.push(chatLog(v, ui));
+  side.push(h('div', { class: 'cin-box cin-vbox' }, h('small', { class: 'cin-cap' }, t('cin.verdictCap')), verdictBoard(v)));
+  if (v.myTeam) side.push(h('div', { class: 'cin-mems' }, creditHead(), ...[v.self as CharId, ...v.mates].map((m) => memberRow(v, ui, m))));
+  if (splitting(v) && !watching) splitCtl(v, ui, ctl);
+  else if (v.phase === 'answer') {
     if (v.teamStatus === 'solving') {
       if (v.sub === 'talk') {
-        side.push(candList(v, ui));
+        // コマンドは 4 つ（支持・反論は候補を押す）
         if (myTurn) ctl.push(
           button(t('cin.cmd.propose'), () => void proposeFlow(v, ui), { kind: 'primary' }),
-          button(t('cin.cmd.support'), () => void supportFlow(v, ui), { disabled: !v.cands.length }),
-          button(t('cin.cmd.object'), () => void objectFlow(v, ui), { disabled: !v.cands.length }),
-          button(t('cin.cmd.ask'), () => void askFlow(v, ui), { kind: 'ghost' }),
-          button(t('cin.cmd.hint'), () => void hintFlow(v, ui), { kind: 'ghost' }),
+          button(t('cin.cmd.ask'), () => void askFlow(v, ui)),
+          button(t('cin.cmd.hint'), () => void hintFlow(v, ui)),
           button(t('cin.cmd.pass'), () => ui.submit({ t: 'pass' } satisfies CinMove), { kind: 'ghost' }));
         else ctl.push(h('span', { class: 'dim small' }, t('cin.waitTalk')));
-      } else {
-        side.push(h('div', { class: 'small gold' }, t('cin.voteLead')));
-        if (v.myVote === undefined && myTurn) {
-          side.push(candList(v, ui, (c) => void choose(t('cin.voteConfirm', { text: c.text }), t('cin.voteNote'), [{ label: t('cin.voteDo'), value: true, kind: 'primary' }, { label: t('common.cancel'), value: false }], { pauses: false, cancel: false }).then((ok) => { if (ok) ui.submit({ t: 'vote', cid: c.id } satisfies CinMove); })));
-          ctl.push(button(t('cin.abstain'), () => ui.submit({ t: 'vote', cid: null } satisfies CinMove), { kind: 'ghost' }));
-        } else {
-          side.push(candList(v, ui, undefined, v.myVote ?? null));
-          ctl.push(h('span', { class: 'dim small' }, t('cin.waitVote')));
-        }
-      }
+      } else if (v.myVote === undefined && myTurn) ctl.push(button(t('cin.abstain'), () => ui.submit({ t: 'vote', cid: null } satisfies CinMove), { kind: 'ghost' }));
+      else ctl.push(h('span', { class: 'dim small' }, t('cin.waitVote')));
     } else {
       side.push(h('div', { class: 'cin-box small' }, t(v.teamStatus === 'out' ? 'cin.teamOut' : 'cin.teamSolved')));
       // 密約の相手（まだ解けていないチーム）へ、受付室で答えを伝えられる（1 段階に 1 人まで）
       const solved = [...v.verdicts].reverse().find((x) => x.team === v.myTeam && x.ok)?.text;
       const told = v.tipsOut.some((x) => x.stage === v.stage);
       const partners = solved && !told ? v.deals.filter((d) => v.teamOf[d] && v.teamOf[d] !== v.myTeam && !v.tipsOut.some((x) => x.to === d) && v.verdicts.every((x) => !(x.team === v.teamOf[d] && x.ok))) : [];
+      giftBtn(v, ui, ctl);
       if (myTurn) {
         for (const d of partners) ctl.push(button(t('cin.cmd.tell', { name: ui.name(d) }), () => void tellFlow(v, ui, d, solved!), { kind: 'primary' }));
         ctl.push(button(t('cin.cmd.pass'), () => ui.submit({ t: 'pass' } satisfies CinMove), { kind: partners.length ? 'ghost' : 'primary' }));
       }
     }
   } else if (v.phase === 'split') {
-    side.push(chatLog(v, ui));
-    if (v.split && !v.split.final) side.push(...splitPanel(v, ui));
-    else side.push(h('div', { class: 'dim small' }, t('cin.waitSplit')));
+    side.push(h('div', { class: 'dim small' }, t('cin.waitSplit')));
   } else {
-    side.push(chatLog(v, ui));
     const mine = v.verdicts.filter((x) => x.team === v.myTeam && x.stage === v.stage);
+    if (v.phase === 'verdict') giftBtn(v, ui, ctl);
     if (v.phase === 'verdict') side.push(h('div', { class: 'cin-box' }, mine.length ? t(mine[0].ok ? 'cin.verdictOk' : 'cin.verdictNg', { text: mine[0].text ?? t('cin.noAnswer') }) : t('cin.verdictWait')));
-    if (v.phase === 'reveal' || v.phase === 'break') side.push(h('div', { class: 'cin-box' }, h('b', null, t('cin.standings')), h('div', { class: 'cin-stand' }, [...v.players].sort((a, b) => (v.pts[b] ?? 0) - (v.pts[a] ?? 0)).map((p, i) => h('div', { class: `cin-srow ${v.teamOf[p] ? TEAM_CLS[v.teamOf[p]] : ''}${v.deals.includes(p) ? ' deal' : ''}` }, h('span', null, `${i + 1}`), face(p, 'xs'), h('span', null, p === v.self ? t('cin.me') : ui.name(p)), h('b', null, String(v.pts[p] ?? 0)))))));
+    if (v.phase === 'reveal' || v.phase === 'break') side.push(h('div', { class: 'cin-box' }, h('b', null, t('cin.standings')), standList(v, ui)));
     if (!watching && !v.ready && myTurn) ctl.push(button(v.phase === 'reveal' ? t('cin.toNext') : t('cin.ok'), () => ui.submit({ t: 'ready' } satisfies CinMove), { kind: 'primary', autofocus: true }));
   }
   void L;
   return { main: screen, side: h('div', { class: 'cin-side' }, ...side, h('div', { class: 'cin-ctl' }, ...ctl)) };
+}
+
+/** 答えが分かった後：まだ解いている別チームの 1 人に、伏せ字を 1 文字だけ教える（1 問に 1 回。2026-12-03 本人） */
+function giftBtn(v: CinView, ui: MatchUi, ctl: Child[]): void {
+  if (v.self === 'spectator' || !v.verdicts.some((x) => x.team === v.myTeam && x.ok)) return;
+  const who = v.players.filter((p) => ui.engine.validate(ui.slot.state, v.self as CharId, { t: 'gift', to: p }));
+  if (!v.giftTo && !who.length) return;
+  ctl.push(button(v.giftTo ? t('cin.giftDone', { name: ui.name(v.giftTo) }) : t('cin.cmd.gift'), () => void (async () => {
+    const to = await choose<CharId | null>(t('cin.cmd.gift'), t('cin.giftLead'), [...who.map((p) => ({ label: t('cin.giftWho', { name: ui.name(p), team: v.teamOf[p] ?? '' }), value: p as CharId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
+    if (!to) return;
+    Sound.se('confirm');
+    ui.submit({ t: 'gift', to } satisfies CinMove);
+    toast(t('cin.giftSent', { name: ui.name(to) }), 'info', 2400);
+  })(), { kind: 'primary', disabled: !!v.giftTo }));
+}
+
+/** 全員の順位の一覧（同じチームの人は光で囲む、密約の相手は印） */
+function standList(v: CinView, ui: MatchUi): HTMLElement {
+  return h('div', { class: 'cin-stand' }, [...v.players].sort((a, b) => (v.pts[b] ?? 0) - (v.pts[a] ?? 0)).map((p, i) => h('div', { class: `cin-srow ${v.teamOf[p] ? TEAM_CLS[v.teamOf[p]] : ''}${v.deals.includes(p) ? ' deal' : ''}${v.myTeam && v.teamOf[p] === v.myTeam ? ' mine' : ''}` },
+    h('span', null, `${i + 1}`), face(p, 'xs'), h('span', null, p === v.self ? t('cin.me') : ui.name(p)), v.teamOf[p] ? h('small', { class: 'cin-tm' }, v.teamOf[p]) : null, h('b', null, String(v.pts[p] ?? 0)))));
+}
+
+/** 全体の順位（ボタンから開く） */
+async function rankingDialog(v: CinView, ui: MatchUi): Promise<void> {
+  await choose(t('cin.rankTitle'), h('div', { class: 'col', style: 'gap:6px' }, h('div', { class: 'small dim' }, t('cin.rankNote')), standList(v, ui)), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true });
+}
+
+/** 候補を押した時：支持する／反論する */
+async function candAct(v: CinView, ui: MatchUi, c: CinCand): Promise<void> {
+  const mine = c.by === v.self;
+  const pick = await choose<'sup' | 'obj' | null>(t('cin.candTitle', { text: c.text }), h('div', { class: 'small dim' }, t('cin.candBy', { name: mine ? t('cin.me') : ui.name(c.by) })), [
+    { label: t('cin.cmd.support'), value: 'sup', kind: 'primary' },
+    { label: t('cin.cmd.object'), value: 'obj', disabled: mine, hint: mine ? t('cin.noObjectMine') : undefined },
+    { label: t('common.cancel'), value: null },
+  ], { pauses: false, cancel: null });
+  if (pick === 'sup') {
+    const conf = await askConf(t('cin.confTitle', { text: c.text }));
+    if (conf) ui.submit({ t: 'support', cid: c.id, conf } satisfies CinMove);
+  } else if (pick === 'obj') {
+    const reason = await choose<string | null>(t('cin.objectWhy', { text: c.text }), '', [...OBJECT_REASONS.map((r) => ({ label: t(`cin.reason.${r}`), value: r as string | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
+    if (reason) ui.submit({ t: 'object', cid: c.id, reason } satisfies CinMove);
+  }
 }

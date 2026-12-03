@@ -15,7 +15,7 @@
 import type { CharId } from '../data/characters';
 import type { Actor, GameState } from '../core/types';
 import { clockMinutes, CLOCK } from '../core/clock';
-import { furnitureOf } from './furniture';
+import { furnitureOf, receptionCounterOn } from './furniture';
 import { footTile, HALL } from './meeting';
 import { collisionOf, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from './sim';
 import { ROOMS } from './maps';
@@ -67,6 +67,8 @@ export function setDeskSession(on: boolean): void { deskSession = on; }
 export const deskSessionOn = (): boolean => deskSession;
 
 export function receptionOpen(state: GameState): boolean {
+  // 受付台を片付けている競技の間（world/furniture.ts の setReceptionCounter）は、窓口も無い
+  if (!receptionCounterOn()) return false;
   if (deskSession) return true;
   if (!OPEN_PHASES.has(state.phase)) return false;
   const m = clockMinutes(state);

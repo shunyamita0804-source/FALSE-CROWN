@@ -12,7 +12,7 @@ import { t } from '../../i18n/i18n';
 import { durText, type CgIntel, type CgView, type Gate } from '../../matches/cg';
 import { cgInfoCards, cgInfoRounds, type InfoCard, type InfoStatus } from '../../matches/cginfo';
 import { day12, face, icon } from '../art';
-import { button, clear, closeLayer, h, openLayer, type Child, type Layer } from '../dom';
+import { button, clear, closeLayer, h, withCloseX, openLayer, type Child, type Layer } from '../dom';
 import { Sound } from '../../audio/audio';
 
 /** 変更あり（第4便の印、無ければ旧の警告） */
@@ -207,22 +207,25 @@ export function openCgInfo(view: () => CgView, name: (id: CharId) => string, opt
           h('b', { class: 'no' }, String(r.rank)), face(r.id), h('span', { class: 'nm' }, r.id === v.self ? t('info.youName') : name(r.id)),
           h('b', { class: 'pt' }, t('info.pts', { n: r.total }))))));
         clear(foot);
-        foot.append(h('div', { class: 'dim small ci-note' }, t('info.ranksNote')), button(t('common.close'), close, { kind: 'primary', autofocus: true }));
+        foot.append(h('div', { class: 'dim small ci-note' }, t('info.ranksNote')));
         return;
       }
       clear(foot);
       if (detail) {
         const c = cards.find((x) => x.key === detail!.key) ?? detail;
         body.append(detailEl(v, c, name));
-        foot.append(button(t('common.back'), () => { detail = null; draw(true); }, { kind: 'ghost' }), button(t('common.close'), close, { kind: 'primary' }));
+        foot.append(button(t('common.back'), () => { detail = null; draw(true); }, { kind: 'ghost' }));
         return;
       }
       if (!cards.length) body.append(h('div', { class: 'dim ci-empty' }, t('info.empty')));
       else body.append(h('div', { class: 'ci-grid' }, cards.map((c) => infoCardEl(c, v.self as CharId, name, () => { detail = c; draw(true); }))));
-      foot.append(h('div', { class: 'dim small ci-note' }, t('info.note')), button(t('common.close'), close, { kind: 'primary', autofocus: true }));
+      foot.append(h('div', { class: 'dim small ci-note' }, t('info.note')));
     };
     const panel = h('div', { class: 'panel dialog ci-panel' }, h('div', { class: 'ci-head' }, h('div', { class: 'panel-title' }, t('info.title')), totalEl, tabs), body, foot);
-    layer = openLayer(h('div', { class: 'overlay' }, panel), { pausesClock: false, name: 'choose', onCancel: () => { if (detail) { detail = null; draw(true); } else close(); } });
+    // 閉じるは右上の丸い ×（2026-12-03 本人の指示）
+    const overlay = h('div', { class: 'overlay' }, panel);
+    withCloseX(overlay, panel, t('common.close'), close);
+    layer = openLayer(overlay, { pausesClock: false, name: 'choose', onCancel: () => { if (detail) { detail = null; draw(true); } else close(); } });
     draw(true);
     timer = window.setInterval(() => { if (layer.el.isConnected) draw(); else window.clearInterval(timer); }, 500);
   });

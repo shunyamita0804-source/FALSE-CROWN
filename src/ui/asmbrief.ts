@@ -18,7 +18,7 @@ import { availableAssets } from '../assets/registry';
 import PROTO from '../data/day1_proto.json';
 
 /** ホールの大型スクリーンの位置（マス。world/maps.ts の main_arena の arena_screen） */
-const SCREEN = { x: 18.5, y: 4 };
+const SCREEN = { x: 8, y: 4 };
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
