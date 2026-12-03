@@ -14,7 +14,7 @@ import { gateName } from '../core/day1proto';
 import { ALL_IDS } from '../data/characters';
 import { getLang, t } from '../i18n/i18n';
 import { CG_CONF, GATES, capFor, capOf, durText, ptsOf, type Gate, type RoundConf } from '../matches/cg';
-import { face } from './art';
+import { emblem, face } from './art';
 import { button, h } from './dom';
 import { focus as vtFocus, type TutCtx, type VoicedGuide } from './voicetut';
 
@@ -150,7 +150,7 @@ export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
     steps: [
       {
         id: 'title', title: t('vt.cg.title'),
-        build: () => ({ el: h('div', { class: 'vt-titlecard' }, h('small', null, `DAY ${G.state?.day ?? 1}  MAIN MATCH`), h('b', null, t('eng.cg.name')), getLang() === 'ja' ? h('span', null, 'CROWN GATE') : null) }),
+        build: () => ({ el: h('div', { class: 'vt-titlecard sl-title' }, emblem('cg', 'sl-title-emblem'), h('small', null, `DAY ${G.state?.day ?? 1}  MAIN MATCH`), h('b', null, t('eng.cg.name')), getLang() === 'ja' ? h('span', null, 'CROWN GATE') : null) }),
       },
       {
         // ① 門を 1 つ選び、得点を競う

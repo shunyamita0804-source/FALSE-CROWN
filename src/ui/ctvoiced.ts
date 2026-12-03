@@ -73,7 +73,7 @@ export function ctVoiced(ctx: TutCtx = {}): VoicedGuide {
     steps: [
       {
         id: 'title', title: t('sl.ct.title.t'), text: t('sl.ct.title.v'),
-        build: () => ({ el: titleCard(t('eng.ct.name'), 'CROWN TERRITORY') }),
+        build: () => ({ el: titleCard(t('eng.ct.name'), 'CROWN TERRITORY', undefined, 'ct') }),
       },
       {
         // 盤に駒を置く。置けた番号がそのまま点
@@ -88,7 +88,7 @@ export function ctVoiced(ctx: TutCtx = {}): VoicedGuide {
             if (p) gains.append(h('div', { class: 'sl-gain' }, numBadge(p.num), h('b', null, `+${p.num}`), h('small', null, t('sl.pts', { n: p.num }))));
             Sound.se('chip');
           };
-          const el = col('', row('', holder, gains), card('', 'tables', slIcon('piece', 'participant_list'), h('small', null, t('sl.ct.goal.tables'))));
+          const el = col('', row('', holder, gains), card('', 'tables', slIcon('lottery', 'participant_list'), h('small', null, t('sl.ct.goal.tables'))));
           return { el, cues: [{ at: 0.05, run: () => hl(el, '[data-f="board"]') }, { at: 0.5, run: () => show(1) }, { at: 0.62, run: () => show(2) }, { at: 0.74, run: () => { show(3); hl(el, '.sl-gains'); } }] };
         },
       },

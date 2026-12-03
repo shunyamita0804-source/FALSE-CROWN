@@ -95,7 +95,7 @@
 .sl-log { font-size: 18px; padding: 6px 10px; border-radius: 10px; background: rgba(10, 14, 28, 0.8); display: flex; align-items: center; gap: 8px; }
 .sl-log .qe-ic { width: 40px; height: 40px; }
 .sl-rules { gap: 8px; align-items: stretch; }
-.sl-rule { flex-direction: row; justify-content: flex-start; gap: 12px; text-align: left; padding: 8px 16px; }
+.cer-box.sl-rule { align-items: center; flex-direction: row; justify-content: flex-start; gap: 12px; text-align: left; padding: 8px 16px; }
 .sl-num { font-style: normal; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--gold2); color: #0b0f20; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; }
 .sl-slots { display: flex; gap: 10px; }
 .sl-slot { width: 84px; height: 96px; border-radius: 10px; border: 2px dashed #55629a; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
@@ -136,3 +136,7 @@
 .sl-card .sl-bubble { color: #1b1b1b; }
 .sl-candbtn b { font-size: 34px; }
 .sl-practice .cin-hints .cin-hint { font-size: 1em; }
+
+/* 題の札の紋章（UI 1203_3） */
+.sl-title .sl-title-emblem { width: 150px; height: 150px; object-fit: contain; margin-bottom: 4px; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 22px rgba(216, 178, 90, 0.25)); }
+.sl-rule .sl-ic { width: 40px; height: 40px; flex: none; }

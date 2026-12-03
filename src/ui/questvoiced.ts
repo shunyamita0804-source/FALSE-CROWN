@@ -43,7 +43,7 @@ export function questVoiced(ctx: TutCtx = {}): VoicedGuide {
     steps: [
       {
         id: 'title', title: t('sl.quest.title.t'), text: t('sl.quest.title.v'),
-        build: () => ({ el: titleCard(t('eng.quest.name'), 'CROWN QUEST', h('span', { class: 'sl-sub' }, slIcon('doors', 'key_old'), t('sl.quest.title.door'))) }),
+        build: () => ({ el: titleCard(t('eng.quest.name'), 'CROWN QUEST', h('span', { class: 'sl-sub' }, slIcon('doors', 'key_old'), t('sl.quest.title.door')), 'quest') }),
       },
       {
         // 広場から 3 室へ。鍵が 1 本ずつ金色になり、3 本そろうと順位
@@ -132,11 +132,11 @@ export function questVoiced(ctx: TutCtx = {}): VoicedGuide {
         // 時間切れは鍵の数 → 最後の鍵の時刻。ギブアップは最下位。同じならアセンブルパズルの順位
         id: 'rank', title: t('sl.quest.rank.t'), text: t('sl.quest.rank.v'),
         build: () => {
-          const rule = (n: number, f: string, cls = '') => card(`sl-rule ${cls}`, f, h('i', { class: 'sl-num' }, String(n)), h('b', null, t(`sl.quest.rank.r${n}`)));
+          const rule = (n: number, f: string, cls = '', ic: HTMLElement | null = null) => card(`sl-rule ${cls}`, f, h('i', { class: 'sl-num' }, String(n)), ic, h('b', null, t(`sl.quest.rank.r${n}`)));
           const el = row('',
             big(t('sl.quest.rank.min', { n: Math.round(AP.durationSec / 60) }), t('sl.quest.rank.limit'), 'gold', 'limit'),
             arrow(),
-            col('sl-rules', rule(1, 'r1'), rule(2, 'r2'), rule(3, 'r3', 'ng'), rule(4, 'r4')));
+            col('sl-rules', rule(1, 'r1'), rule(2, 'r2'), rule(3, 'r3', 'ng', slIcon('give_up')), rule(4, 'r4')));
           return { el, cues: [{ at: 0.02, run: () => hl(el, '[data-f="limit"], [data-f="r1"]') }, { at: 0.2, run: () => hl(el, '[data-f="r2"]') }, { at: 0.6, run: () => hl(el, '[data-f="r3"]') }, { at: 0.9, run: () => hl(el, '[data-f="r4"]') }] };
         },
       },

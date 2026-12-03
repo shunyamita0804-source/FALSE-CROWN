@@ -5,7 +5,7 @@
  */
 import { G } from '../app/game';
 import { getLang, t } from '../i18n/i18n';
-import { icon } from './art';
+import { emblem, icon } from './art';
 import { h, type Child } from './dom';
 import './slides.css';
 
@@ -21,8 +21,9 @@ export const row = (cls: string, ...c: Child[]) => h('div', { class: `cer-row ${
 export const col = (cls: string, ...c: Child[]) => h('div', { class: `cer-col ${cls}` }, ...c);
 
 /** 題の札（大きな競技名。開会式の題と同じ調子） */
-export function titleCard(name: string, en: string, sub?: Child): HTMLElement {
+export function titleCard(name: string, en: string, sub?: Child, matchId?: string): HTMLElement {
   return h('div', { class: 'vt-titlecard sl-title' },
+    matchId ? emblem(matchId, 'sl-title-emblem') : null,
     h('small', null, t('sl.mainMatch', { day: G.state?.day ?? 1 })),
     h('b', null, name),
     getLang() === 'ja' ? h('span', null, en) : null,

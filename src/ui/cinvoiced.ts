@@ -50,7 +50,7 @@ export function cinVoiced(ctx: TutCtx = {}): VoicedGuide {
     steps: [
       {
         id: 'title', title: t('sl.cin.title.t'), text: t('sl.cin.title.v'),
-        build: () => ({ el: titleCard(t('eng.cin.name'), 'CROWN INSIGHT') }),
+        build: () => ({ el: titleCard(t('eng.cin.name'), 'CROWN INSIGHT', undefined, 'cin') }),
       },
       {
         // くじで 3 チーム。顔がくじの順にチームの札へ移る（主人公は A）
