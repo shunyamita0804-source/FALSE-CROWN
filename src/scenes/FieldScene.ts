@@ -120,6 +120,8 @@ export class FieldScene extends Phaser.Scene {
   private receptionView: { screen: Phaser.GameObjects.Text; status: Phaser.GameObjects.Text; last: string } | null = null;
   /** 館内スクリーンの画面の範囲（ワールドの px）。中身は ui/worldscreen.ts の DOM の板 */
   private screenBoard: { x: number; y: number; w: number; h: number } | null = null;
+  /** 会議室の大画面の光（映している間だけ見せる） */
+  private screenGlow: Phaser.GameObjects.Image | null = null;
   /** 館内スクリーンを見せるため、カメラを主人公より上へ寄せている量（ワールドの px。なめらかに変える） */
   private screenBias = 0;
   /** ゲームホールの鉄格子の左右の扉（開き具合に合わせて絵を替える） */
@@ -329,7 +331,7 @@ export class FieldScene extends Phaser.Scene {
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
       for (const key of keys) this.loading.delete(key);
       const room = G.state ? ROOMS[G.state.actors.hero.pos.room] : null;
-      if (room && this.roomId === room.id && keys.some((k) => k === `asset:${room.image}` || k === `asset:${room.overlay?.image}` || k === `asset:${room.side?.image}` || this.furnitureKeys(room.id).includes(k) || !!room.decals?.some((d) => k === `asset:${d.image}`) || (isCubicleRoom(room.id) && (k.startsWith('asset:props/toilet/') || k.startsWith('asset:props/shower/') || k.startsWith('asset:props/prison_wc/'))))) this.buildRoom();
+      if (room && this.roomId === room.id && keys.some((k) => k === `asset:${room.image}` || (k === 'asset:maps/1f/meeting_screen_glow' && room.id.startsWith('meeting_')) || k === `asset:${room.overlay?.image}` || k === `asset:${room.side?.image}` || this.furnitureKeys(room.id).includes(k) || !!room.decals?.some((d) => k === `asset:${d.image}`) || (isCubicleRoom(room.id) && (k.startsWith('asset:props/toilet/') || k.startsWith('asset:props/shower/') || k.startsWith('asset:props/prison_wc/'))))) this.buildRoom();
     });
     this.load.start();
   }
@@ -952,6 +954,7 @@ export class FieldScene extends Phaser.Scene {
     }
     // リビングのスクリーン（背景に描かれた 910×233 の暗い画面。furniture.json の board）。監獄マッチの間だけ「速報 中継中」を映す。
     // 速報の中身は、スクリーンの上に重ねる板（ui/broadcast.ts・ui/worldscreen.ts）に出す
+    this.screenGlow = null;
     if (room.id === 'dining' || room.id === 'main_arena') {
       const b = furnitureOf(room.id)?.board;
       const [x0, y0, w, hh] = b ? [b.x, b.y, b.width, b.height] : MONITOR_RECT;
@@ -967,6 +970,18 @@ export class FieldScene extends Phaser.Scene {
       this.marks.push(txt);
       this.monitorText = txt;
       this.screenBoard = { x: x0, y: y0, w, h: hh };
+    } else if (room.id.startsWith('meeting_') && furnitureOf(room.id)?.board) {
+      // 会議室の壁の大画面（建物担当 12-03 納品。471×95）。クラウン・インサイトの間だけ、チームの判定を映す（ui/games/cinhall.ts）。
+      // 映している間は画面の光の絵（meeting_screen_glow）を重ねる。いつもの文字は出さない
+      const b = furnitureOf(room.id)!.board!;
+      this.monitorText = null;
+      this.screenBoard = { x: b.x, y: b.y, w: b.width, h: b.height };
+      const gk = 'asset:maps/1f/meeting_screen_glow';
+      if (!this.textures.exists(gk)) this.requestAssets([gk]);
+      else {
+        this.screenGlow = this.add.image(0, 0, gk).setOrigin(0).setDepth(0.08).setAlpha(0);
+        this.marks.push(this.screenGlow);
+      }
     } else { this.monitorText = null; this.screenBoard = null; }
     // 受付室の大画面（470×82）と営業状態の面（110×37）：文字はプログラムで重ねる（絵には書き込まない）
     this.receptionView = null;
@@ -1615,6 +1630,7 @@ export class FieldScene extends Phaser.Scene {
     const ky = cr.height / (wv.height || 1);
     syncWorldScreen(this.roomId, { left: cr.left + (b.x - wv.x) * kx, top: cr.top + (b.y - wv.y) * ky, width: b.w * kx, height: b.h * ky }, { w: b.w, h: b.h });
     this.monitorText?.setVisible(!screenShowing(this.roomId));
+    this.screenGlow?.setAlpha(screenShowing(this.roomId) ? 1 : 0);
   }
 
   /** 画面上端の帯（HUD）の下端の位置（ワールド座標）。帯が出ていなければ画面の上端 */
@@ -1625,7 +1641,10 @@ export class FieldScene extends Phaser.Scene {
     if (!band || !canvas.height) return 0;
     const r = band.getBoundingClientRect();
     if (!r.height) return 0;
-    return Math.max(0, (r.bottom - canvas.top + 4) / canvas.height);
+    // 会場の時間の帯（ホールの 1 行バー）が出ていれば、その下まで（会議室の壁の大画面が隠れないように）
+    const bar = document.querySelector('.hall-bar')?.getBoundingClientRect();
+    const bottom = Math.max(r.bottom, bar && bar.height ? bar.bottom : 0);
+    return Math.max(0, (bottom - canvas.top + 4) / canvas.height);
   }
 
   private hudBottom(): number {
