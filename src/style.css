@@ -4404,3 +4404,21 @@ body.cin-show .hud, body.cin-show .hud-log, body.cin-show .prompt, body.cin-show
 /* 自分の案：▼ 点 ▲ を横に並べて、型のボタンを上に（下で切れないように） */
 .cin-stepper { display: flex; align-items: center; gap: 8px; }
 .cin-stepper .cin-step { min-height: 36px !important; min-width: 40px !important; }
+/* ---- UI 1203_4 の正式部品（インサイトの今日の画面。届くまでは上の CSS の仮） ---- */
+html[data-ui-assets~="v11/cin/cn_pop_frame"] .cin-pop { background: transparent; box-shadow: none; border-radius: 0; border: 32px solid transparent; border-image: var(--asset-v11-cin-cn-pop-frame) 64 fill / 32px stretch; }
+html[data-ui-assets~="v11/cin/cn_pop_frame"] .cin-pop-body { padding: 0 6px; }
+html[data-ui-assets~="v11/cin/cn_step_up"] .cin-step.up, html[data-ui-assets~="v11/cin/cn_step_down"] .cin-step.down { width: 48px; height: 44px; min-width: 48px !important; min-height: 44px !important; border: 0 !important; border-radius: 0; box-shadow: none; background: var(--asset-v11-cin-cn-step-up) center / 100% 100% no-repeat !important; color: transparent !important; }
+html[data-ui-assets~="v11/cin/cn_step_down"] .cin-step.down { background-image: var(--asset-v11-cin-cn-step-down) !important; }
+html[data-ui-assets~="v11/cin/cn_step_pressed"] .cin-step.up:active, html[data-ui-assets~="v11/cin/cn_step_pressed"] .cin-step.down:active { background-image: var(--asset-v11-cin-cn-step-pressed) !important; color: #f2ecdc !important; }
+html[data-ui-assets~="v11/cin/cn_resp_yes"] .cin-resp { background: transparent !important; border-radius: 0; border: solid transparent; border-width: 6px 10px; padding: 0 2px; line-height: 1.2; }
+html[data-ui-assets~="v11/cin/cn_resp_yes"] .cin-resp.ok { border-image: var(--asset-v11-cin-cn-resp-yes) 12 20 fill / 6px 10px stretch; }
+html[data-ui-assets~="v11/cin/cn_resp_no"] .cin-resp.ng { border-image: var(--asset-v11-cin-cn-resp-no) 12 20 fill / 6px 10px stretch; }
+html[data-ui-assets~="v11/cin/cn_resp_wait"] .cin-resp.wait { border-image: var(--asset-v11-cin-cn-resp-wait) 12 20 fill / 6px 10px stretch; }
+html[data-ui-assets~="v11/cin/cn_resp_offer"] .cin-resp.offer { border-image: var(--asset-v11-cin-cn-resp-offer) 12 20 fill / 6px 10px stretch; color: #0e1428; }
+.cin-resp.offer { background: #d8b25a; color: #0e1428; }
+html[data-ui-assets~="v11/cin/cn_chipcol_me"] .cin-chipcol.me { box-shadow: none; border-radius: 0; border: 12px solid transparent; border-image: var(--asset-v11-cin-cn-chipcol-me) 24 fill / 12px stretch; padding: 0; margin: -10px 0; }
+html[data-ui-assets~="v11/cin/ci_tile_gift"] .cin-mask .tile.gift { background: var(--asset-v11-cin-ci-tile-gift) center / 100% 100% no-repeat; border: 0; border-radius: 0; box-shadow: none; }
+html[data-ui-assets~="v11/cin/cn_secret_gift"] .cin-secret.gift { background: transparent; border-radius: 0; border: solid transparent; border-width: 10px 24px; border-image: var(--asset-v11-cin-cn-secret-gift) 20 48 fill / 10px 24px stretch; padding: 0 2px; }
+html[data-ui-assets~="v11/cin/cn_cdelta_up"] .cin-cdelta.up, html[data-ui-assets~="v11/cin/cn_cdelta_down"] .cin-cdelta.down { background: transparent; border-radius: 0; border: solid transparent; border-width: 3px 6px; padding: 0; line-height: 12px; border-image: var(--asset-v11-cin-cn-cdelta-up) 10 12 fill / 3px 6px stretch; }
+html[data-ui-assets~="v11/cin/cn_cdelta_down"] .cin-cdelta.down { border-image-source: var(--asset-v11-cin-cn-cdelta-down); }
+html[data-ui-assets~="v11/cin/cn_sep_gold"] .cin-sep.gold { background: transparent; border-radius: 0; border: solid transparent; border-width: 6px 12px; border-image: var(--asset-v11-cin-cn-sep-gold) 12 24 fill / 6px 12px stretch; color: #0e1428; }
