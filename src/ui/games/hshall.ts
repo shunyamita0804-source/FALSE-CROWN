@@ -25,7 +25,7 @@ import { ROOMS } from '../../world/maps';
 import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOfMeeting, walkToMeeting, settled as meetingSettled } from '../../world/meeting';
 import { dirTo, enterDoor, moveActor, setPathTo, speedOf } from '../../world/sim';
 import { bust, face } from '../art';
-import { button, choose, clear, closeLayer, closeX, h, openLayer, toast, type Layer } from '../dom';
+import { button, choose, clear, closeLayer, closeX, h, openLayer, talkCmdRow, toast, type Layer } from '../dom';
 import { nearHero, type HallCommand, type HallHooks } from '../hall';
 import type { MatchUi } from '../matchui';
 import { setScreenProvider, setWorldPanel } from '../worldscreen';
@@ -269,9 +269,8 @@ export function hsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const iv = setInterval(() => { if (!closed) build(false); }, 1500);
       const elRoom = h('div', { class: 'overlay strat-room dlg-screen' },
         h('div', { class: 'strat-room-title' }, h('b', null, r.name), h('span', { class: 'dim small' }, t('hs.roomNote'))),
-        people, menu, h('div', { class: 'dlg-box strat-room-box' }, text),
-        // 「閉じる（部屋に残る）」は並びではなく右上の丸い ×（2026-12-03 本人の指示）
-        closeX(t('strat.closeMenu'), close, 'talk-x'));
+        // 「閉じる（部屋に残る）」は並びではなく丸い ×。置き場所はコマンドの並びのすぐ右（2026-12-03 本人の指示）
+        people, talkCmdRow(menu, closeX(t('strat.closeMenu'), close, 'talk-x')), h('div', { class: 'dlg-box strat-room-box' }, text));
       text.textContent = arrived().length ? t('strat.roomHello') : t('strat.roomWait');
       G.heroBusy = true;
       layer = openLayer(elRoom, { pausesClock: false, name: 'hallRoom', onCancel: close });

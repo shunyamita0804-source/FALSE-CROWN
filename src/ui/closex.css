@@ -34,8 +34,16 @@ html[data-ui-assets~="panel/window"] .panel.has-x > .btn-x.panel-x { top: -52px;
 .panel.has-x > .panel-title { padding-right: 40px; }
 .panel.has-x.choose-dlg > .panel-title { padding-left: 40px; }
 
-/* 会話：画面の右上（上の帯の右端の上）。押せる範囲はノッチ・ホームバーの安全域の内側 */
-.dlg-screen > .btn-x.talk-x { position: absolute; top: calc(0px + var(--safe-top)); right: calc(28px + var(--safe-right)); z-index: 4; }
+/*
+ * 会話・相談：コマンドの並びのすぐ右（2026-12-03 本人「コマンドの近くに置かないとわかんないよ」。右上では上の帯と重なっていた）。
+ * × は並びの最後の段の横に、段の高さの真ん中で並ぶ（押せる範囲 80px は段より高いので、上下にはみ出す分を詰める）。
+ * 並びと × のまとまりの右端は、台詞枠の右端（40px＋安全域）にそろえる
+ */
+.dlg-screen > .talk-cmdrow { position: relative; z-index: 2; align-self: flex-end; display: flex; align-items: flex-end; gap: 2px;
+  margin: 0 calc(36px + var(--safe-right)) 10px 0; }
+.dlg-screen > .talk-cmdrow > .talk-menu { margin: 0; align-self: auto; }
+.talk-cmdrow > .btn-x.talk-x { margin: 0 0 -14px 0; z-index: 3; }
+body.touch .talk-cmdrow > .btn-x.talk-x { margin-bottom: -12px; }
 /* 競技の情報一覧（題名・合計点・回のタブが 1 行）：右端のタブが × と重ならないように */
 .ci-panel.has-x > .ci-head { padding-right: 40px; }
 /* 手帳：上の段の右端（段の中に並べる） */

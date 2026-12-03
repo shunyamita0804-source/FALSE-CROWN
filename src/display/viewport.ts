@@ -41,6 +41,22 @@ export function screenBox(): ScreenBox {
   return { width, height, safe };
 }
 
+/**
+ * 文字を入力中か（タッチ端末で入力欄にフォーカスがある＝ソフトキーボードが出ている）。
+ * この間は画面の高さが一時的にキーボードぶん短く伝えられるので、画面の作り直し（縮小）をしない
+ * （2026-12-03 本人の実機：答えを打ち込むと画面が崩れて入力欄が見えない）
+ */
+export function typingNow(): boolean {
+  const a = document.activeElement as HTMLElement | null;
+  if (!a || !(a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return false;
+  return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+}
+
+/** 入力を終えたら（キーボードが閉じたら）作り直す */
+export function onTypingEnd(apply: () => void): void {
+  document.addEventListener('focusout', () => setTimeout(() => { if (!typingNow()) apply(); }, 350));
+}
+
 /** ページ全体（背景のゲーム画面と UI）を、使える画面いっぱいに広げる */
 export function fitPageToScreen(): ScreenBox {
   const box = screenBox();
@@ -58,6 +74,7 @@ export function fitPageToScreen(): ScreenBox {
 /** キャンバスを端末の実解像度に合わせ続ける（低解像度からの拡大はしない） */
 export function installNativeResolution(game: Phaser.Game): void {
   const apply = () => {
+    if (typingNow()) return;
     const dpr = deviceScale();
     const { width: w, height: h } = fitPageToScreen();
     game.scale.setZoom(1 / dpr);
@@ -66,6 +83,7 @@ export function installNativeResolution(game: Phaser.Game): void {
   window.addEventListener('resize', apply);
   window.visualViewport?.addEventListener('resize', apply);
   window.addEventListener('orientationchange', () => setTimeout(apply, 200));
+  onTypingEnd(apply);
   apply();
 }
 

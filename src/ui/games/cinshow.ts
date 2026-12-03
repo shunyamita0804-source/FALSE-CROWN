@@ -46,7 +46,8 @@ export function say(s: GameState, id: CharId, text: string, ms = 3600): void {
 export async function popOut(body: HTMLElement, hold: number, cls = ''): Promise<void> {
   const vw = window.innerWidth, vh = window.innerHeight;
   const r = screenRect() ?? { left: vw * 0.4, top: vh * 0.12, width: vw * 0.2, height: vh * 0.1 };
-  const w = Math.min(vw * 0.92, 760), hh = Math.min(vh * 0.8, 420);
+  const wide = cls.split(' ').includes('wide');
+  const w = Math.min(vw * (wide ? 0.96 : 0.92), wide ? 980 : 760), hh = Math.min(vh * (wide ? 0.88 : 0.8), wide ? 470 : 420);
   const big = { left: (vw - w) / 2, top: Math.max(12, (vh - hh) / 2 - vh * 0.04), width: w, height: hh };
   const place = (el: HTMLElement, q: { left: number; top: number; width: number; height: number }) => Object.assign(el.style, { left: `${q.left}px`, top: `${q.top}px`, width: `${q.width}px`, height: `${q.height}px` });
   const frame = h('div', { class: `cin-pop ${cls}` }, h('div', { class: 'cin-pop-body' }, body));
@@ -83,6 +84,28 @@ export function questionCard(st: CinState, mask: string, hint: string, team: Tea
     h('div', { class: 'cin-pop-sub' }, t('cin.show.letters', { n: [...mask].length })),
     h('div', { class: 'cin-pop-hint' }, h('small', null, t('cin.show.hint1')), h('b', null, hint)),
     team ? h('div', { class: 'cin-pop-foot' }, t('cin.show.goRoom', { team })) : null);
+}
+
+/**
+ * 全体の順位（個人の点）。問題の合間はホールの大型スクリーンに映し、お題の発表ではお題の横に並べる
+ * （2026-12-03 本人：順位はスクリーンを見に行かないと見られず、「スクリーン（順位）」のコマンドも分かりにくい）
+ */
+export function standingsCard(s: GameState, st: CinState, compact = false): HTMLElement {
+  const ids = [...st.players].sort((a, b) => (st.pts[b] ?? 0) - (st.pts[a] ?? 0) || (a === 'hero' ? -1 : b === 'hero' ? 1 : 0));
+  let rank = 0, prev = Number.NaN;
+  const rows = ids.map((id, i) => {
+    const p = st.pts[id] ?? 0;
+    if (p !== prev) { rank = i + 1; prev = p; }
+    const tm = st.team[id] as TeamId | undefined;
+    return h('div', { class: `cin-rank-row${id === 'hero' ? ' me' : ''}` },
+      h('span', { class: 'n' }, String(rank)),
+      tm ? h('span', { class: `cin-rank-tm cin-${tm.toLowerCase()}` }, tm) : h('span', { class: 'cin-rank-tm' }, ''),
+      h('span', { class: 'nm' }, shortName(s, id)),
+      h('b', { class: 'pt' }, t('cin.show.pts', { n: p })));
+  });
+  return h('div', { class: `cin-rank${compact ? ' compact' : ''}` },
+    h('div', { class: 'cin-pop-head' }, st.qi > 0 ? t('cin.show.rankHead', { n: Math.min(st.qi, st.qs.length) }) : t('cin.show.rankHead0')),
+    h('div', { class: 'cin-rank-list' }, rows));
 }
 
 /** 段階の結果の板（会議室の大画面） */
@@ -150,8 +173,49 @@ export function roomOpener(s: GameState, st: CinState, myTeam: TeamId, mates: Np
   return { a: speaker, textA: tn('cin.room.miss.a', speaker), b: other, textB: tn('cin.room.miss.b', other) };
 }
 
+/**
+ * お題の後の振り返り（2 問目から、会議室に入った時）。立ち絵を出して 3〜4 言、その間は時計が止まる
+ * （2026-12-03 本人：頭の上の吹き出しで流れるだけだったのを、会議室で話し合う場面に。チームの仲が深まる時間）。
+ * 材料は roomOpener と同じ（前の問題の信用度の動きとチームの正誤）。主人公は話さず聞く
+ */
+export function recapLines(s: GameState, st: CinState, myTeam: TeamId, mates: NpcId[], fast: boolean): { speaker: CharId; text: string; expr: string }[] {
+  if (!mates.length || st.qi < 1) return [];
+  const nm = (id: CharId) => shortName(s, id);
+  const sorted = [...mates].sort((x, y) => hash(`${x}#${st.qi}`) - hash(`${y}#${st.qi}`));
+  const prevQ = st.qi - 1;
+  const team = st.teams.find((x) => x.id === myTeam)!;
+  const log = st.creditLog.filter((x) => x.q === prevQ && team.members.includes(x.who));
+  const liar = log.find((x) => x.kind === 'falseHint');
+  const star = log.find((x) => x.kind === 'acceptedCorrect');
+  const wrong = log.find((x) => x.kind === 'acceptedWrong');
+  const pick = (...not: CharId[]) => sorted.find((x) => !not.includes(x)) ?? sorted[0];
+  const out: { speaker: CharId; text: string; expr: string }[] = [];
+  const line = (who: NpcId, key: string, expr: string, vars?: Record<string, string | number>) => out.push({ speaker: who, text: tn(`cin.recap.${key}`, who, vars), expr });
+  let a: NpcId;
+  if (liar) {
+    a = pick(liar.who);
+    line(a, 'sus', 'wary', { name: nm(liar.who) });
+    if (liar.who !== 'hero' && liar.who !== a) line(liar.who as NpcId, 'sorry', 'sad');
+  } else if (star) {
+    a = pick(star.who);
+    line(a, fast ? 'fast' : 'good', 'smile', { name: nm(star.who) });
+    if (star.who !== 'hero' && star.who !== a) line(star.who as NpcId, 'thanks', 'smile');
+  } else if (wrong) {
+    a = pick(wrong.who);
+    line(a, 'blame', 'think', { name: nm(wrong.who) });
+    if (wrong.who !== 'hero' && wrong.who !== a) line(wrong.who as NpcId, 'sorry', 'sad');
+  } else {
+    a = sorted[0];
+    line(a, 'miss', 'sad');
+  }
+  const last = out[out.length - 1].speaker;
+  const closer = sorted.find((x) => x !== last && x !== a) ?? sorted.find((x) => x !== last) ?? a;
+  line(closer, 'next', 'normal', { n: Math.max(1, st.qs.length - st.qi) });
+  return out;
+}
+
 /** 部屋を出る NPC と、仲間の「どこ行くの？」 */
-export type Errand = 'buy' | 'gift' | 'tip';
+export type Errand = 'buy' | 'gift' | 'tip' | 'step';
 export function errandLines(s: GameState, who: NpcId, asker: NpcId | null, kind: Errand, lie: boolean): void {
   if (asker) say(s, asker, tn('cin.where.ask', asker), 2600);
   window.setTimeout(() => say(s, who, tn(lie ? `cin.where.lie.${hash(who) % 3}` : `cin.where.${kind}`, who), 3000), asker ? 1300 : 0);

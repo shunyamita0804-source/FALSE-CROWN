@@ -5,7 +5,7 @@
  * 論理画面は高さ 720 を基準とし、横幅は端末の縦横比に合わせて伸縮する（1280×720 が基準）。
  */
 import { noteTurn } from '../audio/turn';
-import { fitPageToScreen } from '../display/viewport';
+import { fitPageToScreen, onTypingEnd, typingNow } from '../display/viewport';
 import { t } from '../i18n/i18n';
 import './closex.css';
 
@@ -67,6 +67,8 @@ let logicalW = 1280;
 export function initStage(): HTMLElement {
   stage = document.getElementById('ui') as HTMLElement;
   const apply = () => {
+    // キーボードが出ている間は縮めない（入力欄ごと画面が小さくなり、見えなくなる）
+    if (typingNow()) return;
     const box = fitPageToScreen();
     const vw = box.width;
     const vh = box.height;
@@ -84,6 +86,7 @@ export function initStage(): HTMLElement {
   window.addEventListener('resize', apply);
   window.visualViewport?.addEventListener('resize', apply);
   window.addEventListener('orientationchange', () => setTimeout(apply, 250));
+  onTypingEnd(apply);
   apply();
   return stage;
 }
@@ -322,6 +325,14 @@ export function closeX(label: string, onclick: () => void, cls = ''): HTMLButton
 }
 
 /**
+ * 会話・相談の画面：コマンドの並びの右に × を置く（2026-12-03 本人「会話の時のこの×ボタンはコマンドの近くに置かないとわかんないよ」）。
+ * 画面の右上だと上の帯（会場・友好度・所持）とも重なっていた。× は並びの最後の段の横（台詞枠のすぐ上）に来る。
+ */
+export function talkCmdRow(menu: HTMLElement, x: HTMLElement): HTMLElement {
+  return h('div', { class: 'talk-cmdrow' }, menu, x);
+}
+
+/**
  * パネルの右上に × を付け、パネルの外（暗い所）を押しても閉じるようにする。
  * 外を押して閉じるのは、閉じても何も起きない画面だけに使う（決定を伴う画面には使わない）。
  */
@@ -368,6 +379,71 @@ export function choose<T>(title: string, text: Child, options: { label: string; 
     const el = h('div', { class: 'overlay' }, p);
     if (xi >= 0) withCloseX(el, p, options[xi].label, () => done(opts.cancel as T));
     layer = openLayer(el, { onCancel: opts.cancel !== undefined ? () => done(opts.cancel as T) : undefined, pausesClock: opts.pauses ?? true, name: 'choose' });
+  });
+}
+
+/**
+ * 文字の入力（iPhone のキーボードに隠れない入力欄）。
+ * 入力欄は拡大縮小する画面（#ui）の外に置き、見えている範囲（visualViewport）のいちばん上に貼り付ける。
+ * キーボードが出ても、題・伏せ字などの手がかり・入力欄・決定ボタンが常に見える（2026-12-03 本人の実機の指摘）。
+ * 文字の大きさは 17px 以上（iPhone が入力欄を勝手に拡大しない大きさ）。変換中の Enter では決定しない。
+ */
+export function typeText(opts: { title: string; note?: Child; placeholder?: string; maxLength?: number; ok: string; cancel: string; value?: string }): Promise<string | null> {
+  return new Promise((resolve) => {
+    const input = h('input', { type: 'text', class: 'type-dock-input', maxLength: opts.maxLength ?? 30, placeholder: opts.placeholder ?? '', value: opts.value ?? '', enterKeyHint: 'done', autocomplete: 'off' }) as HTMLInputElement;
+    const okBtn = h('button', { type: 'button', class: 'type-dock-ok' }, opts.ok) as HTMLButtonElement;
+    const noBtn = h('button', { type: 'button', class: 'type-dock-no' }, opts.cancel) as HTMLButtonElement;
+    const dock = h('div', { class: 'type-dock', role: 'dialog', 'aria-label': opts.title },
+      h('div', { class: 'type-dock-head' }, h('b', null, opts.title), opts.note ? h('div', { class: 'type-dock-note' }, opts.note) : null),
+      h('div', { class: 'type-dock-row' }, input, okBtn, noBtn));
+    const wrap = h('div', { class: 'type-dock-wrap' }, dock);
+    // 画面の重なり（B でやめる・下の画面を押せないようにする）は、いつもの層で管理する
+    const holder = h('div', { class: 'overlay type-dock-holder' });
+    let closed = false;
+    const vv = window.visualViewport;
+    const place = () => {
+      const top = vv ? vv.offsetTop : 0;
+      const left = vv ? vv.offsetLeft : 0;
+      const width = vv ? vv.width : window.innerWidth;
+      const height = vv ? vv.height : window.innerHeight;
+      wrap.style.top = `${top}px`;
+      wrap.style.left = `${left}px`;
+      wrap.style.width = `${width}px`;
+      wrap.style.height = `${height}px`;
+    };
+    const finish = (v: string | null) => {
+      if (closed) return;
+      closed = true;
+      vv?.removeEventListener('resize', place);
+      vv?.removeEventListener('scroll', place);
+      window.removeEventListener('scroll', place);
+      input.blur();
+      wrap.remove();
+      closeLayer(layer);
+      noteTurn('hero');
+      resolve(v);
+    };
+    const submit = () => { const v = input.value.trim(); if (v) finish(v); else input.focus(); };
+    okBtn.addEventListener('click', (e) => { e.stopPropagation(); submit(); });
+    noBtn.addEventListener('click', (e) => { e.stopPropagation(); finish(null); });
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); submit(); }
+      else if (e.key === 'Escape') finish(null);
+    });
+    input.addEventListener('keyup', (e) => e.stopPropagation());
+    const sync = () => okBtn.classList.toggle('ready', !!input.value.trim());
+    input.addEventListener('input', sync);
+    sync();
+    const layer = openLayer(holder, { onCancel: () => finish(null), pausesClock: false, name: 'choose' });
+    vv?.addEventListener('resize', place);
+    vv?.addEventListener('scroll', place);
+    window.addEventListener('scroll', place);
+    place();
+    document.body.appendChild(wrap);
+    // フォーカスは押した操作の続きで当てる（iPhone はそうしないとキーボードを出さない）
+    input.focus();
+    setTimeout(() => { if (!closed && document.activeElement !== input) input.focus(); }, 60);
   });
 }
 

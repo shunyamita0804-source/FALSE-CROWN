@@ -1,16 +1,19 @@
 /**
- * アロー・ナイト（仮）の専用画面。真上から見た卓に、上下に向かい合った顔と手元のボタン箱。
- * お題 → 押す（主人公は 10 秒）→ せーの → 席の順に「ピ」と鳴って光る矢印が伸びる → 両思いの光 → 一言。3 回戦。
+ * アロー・ナイト（仮）の専用画面（12-03 本人の作り直し指示）。
+ * 真上から見た長い卓に、男女が上下に向かい合って座る。卓の上には点の矢印だけを出す（ボタンの丸や装置は出さない）。
+ * お題 4 問。奇数問は男性、偶数問は女性が選ぶ。せーので、選んだ人の前から相手の前へ点が 1 つずつ「ピッ」と進む（片側 4 本を一斉に）。
+ * 誰が誰を選んだかは見える。2・4 問目の後に、続く 2 問で選び合った組（両思い）を金の光の帯で知らせる。
+ * 台詞の時は、話す人の立ち絵（胸から上）を出す。
  * 絵は UI 担当の納品 FALSE_CROWN_UI_1203_5（public/assets/ui/arrow/、12-03 受領）。素材が無い時は CSS の仮の見た目で動く。
  */
 import { h, openLayer, closeLayer, uiScale, type Layer } from './dom';
-import { face } from './art';
+import { bust, face, setBust } from './art';
 import { assetUrl } from '../assets/registry';
 import { Sound } from '../audio/audio';
 import { fillNames } from '../data/characters';
 import { lineText } from '../i18n/data';
 import { shortName } from '../core/state';
-import { ARROW, ARROW_DATA, playRound, styleLine, type ArrowLine, type ArrowRound, type ArrowSetup } from '../core/arrowNight';
+import { ARROW, ARROW_DATA, arrowChoosers, arrowCounts, arrowTurn, finishRound, npcPicks, styleLine, type ArrowLine, type ArrowRound, type ArrowSetup } from '../core/arrowNight';
 import type { CharId } from '../data/characters';
 import type { GameState } from '../core/types';
 import { Rng } from '../core/rng';
@@ -18,161 +21,233 @@ import { Rng } from '../core/rng';
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const fillText = (s: GameState, str: string) => fillNames(lineText(str)).replace(/\{player\}/g, s.hero.name);
 
-/** 矢印の色：主人公の矢印は金、主人公へ来る矢印は紅、ほかは青 */
-const COLOR = { hero: '#f0d890', toHero: '#ff7a8a', other: '#7cc4ff' };
+/** 点の色：男性のターンは青、女性のターンは金、主人公の送った点は白（主人公だけが自分の点を知っている） */
+const COLOR = { m: '#8fd0ff', f: '#f3c98b', hero: '#ffffff', hand: '#f2ecdc', handHero: '#ffe9a8' };
+/** 点の間隔（px）と、1 歩の時間（ms）。画面を押すと早送り */
+const DOT_GAP = 24;
+const STEP_MS = 75;
+const STEP_FAST = 28;
 
 export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRound[]> {
   const seated = [...st.top, ...st.bottom];
-  // 監獄棟（4 人掛け）は 2 列、生活棟は椅子の数（4 列）にそろえる
-  const nCols = st.wing === 'prison' ? Math.max(st.top.length, st.bottom.length) : ARROW.seats;
-  const cols = (n: number) => Math.floor((nCols - n) / 2);
-  const seatEl = new Map<CharId, HTMLElement>();
-  const lampEl = new Map<CharId, HTMLElement>();
-  const heroBtns: HTMLButtonElement[] = [];
   const hand = st.mode === 'hand';
+  const nCols = st.wing === 'prison' ? Math.max(st.top.length, st.bottom.length) : ARROW.seats;
+  const seatEl = new Map<CharId, HTMLElement>();
+  const cntEl = new Map<CharId, HTMLElement>();
+  const heroBtns: HTMLButtonElement[] = [];
 
+  const A = (n: string) => assetUrl(`ui/arrow/${n}`);
+  const art = !!A('ar_table_living');
   const theme = h('div', { class: 'an-theme' }, '');
   const roundTag = h('div', { class: 'an-round' }, '');
   const timer = h('div', { class: 'an-timer' }, '');
-  const arrows = h('div', { class: 'an-arrows' });
-  const A = (n: string) => assetUrl(`ui/arrow/${n}`);
-  const art = !!A('ar_console');
-  const capFace = h('div', { class: 'an-cap-face' });
+  const fx = h('div', { class: 'an-arrows' });
+  const turnBanner = h('div', { class: 'an-turn' }, '');
   const capName = h('div', { class: 'an-cap-name' });
   const capText = h('div', { class: 'an-cap-text' });
-  const caption = h('div', { class: 'an-cap' }, capFace, h('div', { class: 'an-cap-body' }, capName, capText), h('div', { class: 'an-cap-next' }, '▼'));
+  const caption = h('div', { class: 'an-cap' }, h('div', { class: 'an-cap-body' }, capName, capText), h('div', { class: 'an-cap-next' }, '▼'));
+  const portrait = bust('npc_09_asahina', 'normal', 'an-bust');
 
   const seatCell = (id: CharId, i: number, row: 'top' | 'bottom', n: number) => {
-    const el = h('div', { class: `an-seat${id === 'hero' ? ' me' : ''}`, style: `grid-column:${cols(n) + i + 1}` },
-      h('div', { class: 'an-ring' }, face(id, 'an-face'), h('div', { class: 'an-num' }, String(i + 1))), h('div', { class: 'an-name' }, id === 'hero' ? s.hero.name : shortName(s, id)));
-    if (row === 'top') el.classList.add('top');
+    const cnt = h('span', { class: 'an-cnt' }, '');
+    cntEl.set(id, cnt);
+    const el = h('div', { class: `an-seat ${row}${id === 'hero' ? ' me' : ''}` },
+      h('div', { class: 'an-ring' }, face(id, 'an-face'), h('div', { class: 'an-num' }, String(i + 1)), cnt, h('i', { class: 'an-mark' })),
+      h('div', { class: 'an-name' }, id === 'hero' ? s.hero.name : shortName(s, id)));
+    el.dataset.col = String((nCols - n) / 2 + i);
     seatEl.set(id, el);
     return el;
   };
-  const consoleCell = (id: CharId, i: number, n: number, across: CharId[]) => {
-    const btns: HTMLElement[] = [];
-    for (let k = 0; k < ARROW.seats; k++) {
-      const usable = k < across.length;
-      if (id === 'hero') {
-        const b = h('button', { class: `an-btn${usable ? '' : ' dark'}`, type: 'button', disabled: true }, usable ? String(k + 1) : '') as HTMLButtonElement;
-        b.dataset.k = String(k);
-        heroBtns.push(b);
-        btns.push(b);
-      } else btns.push(h('span', { class: `an-btn${usable ? '' : ' dark'}` }, ''));
-    }
-    const lamp = h('i', { class: 'an-lamp' });
-    lampEl.set(id, lamp);
-    return h('div', { class: `an-console${id === 'hero' ? ' me' : ''}${hand ? ' hand' : ''}`, style: `grid-column:${cols(n) + i + 1}` }, lamp, ...(hand ? [] : btns));
-  };
-  const topRow = h('div', { class: 'an-row' }, ...st.top.map((id, i) => seatCell(id, i, 'top', st.top.length)));
-  const botRow = h('div', { class: 'an-row' }, ...st.bottom.map((id, i) => seatCell(id, i, 'bottom', st.bottom.length)));
-  const plate = h('div', { class: `an-plate${st.wing === 'prison' ? ' wood' : ''}` },
-    h('div', { class: 'an-row' }, ...st.top.map((id, i) => consoleCell(id, i, st.top.length, st.bottom))),
-    hand ? h('div', { class: 'an-paper' }, '') : h('div', { class: 'an-receiver' }),
-    h('div', { class: 'an-row' }, ...st.bottom.map((id, i) => consoleCell(id, i, st.bottom.length, st.top))));
-  // 主人公の手元：押すボタンは自分の席の真下に大きく
+  const topRow = h('div', { class: 'an-row top' }, ...st.top.map((id, i) => seatCell(id, i, 'top', st.top.length)));
+  const botRow = h('div', { class: 'an-row bottom' }, ...st.bottom.map((id, i) => seatCell(id, i, 'bottom', st.bottom.length)));
+  // 卓の上は点の矢印だけにする（本人 12-03「矢印が飛ぶ時は矢印だけの演出に」）。せーのでは卓の縁が光る
+  const plate = h('div', { class: `an-plate${st.wing === 'prison' ? ' wood' : ''}` });
+  // 主人公の手元：向かいの人の番号ボタン（席の顔を押しても選べる）
   const heroPad = h('div', { class: 'an-pad' }, ...st.top.map((id, k) => {
     const b = h('button', { class: 'an-padbtn', type: 'button', disabled: true }, h('b', null, String(k + 1)), face(id, 'sm'), h('span', null, shortName(s, id))) as HTMLButtonElement;
     b.dataset.k = String(k);
     heroBtns.push(b);
     return b;
   }));
-  const receiver = plate.querySelector('.an-receiver');
-  const board = h('div', { class: 'an-board' }, topRow, plate, botRow, arrows);
+  const board = h('div', { class: 'an-board' }, topRow, plate, botRow, fx, turnBanner);
   const standing = st.standing ? h('div', { class: 'an-standing' }, face(st.standing, 'sm'), h('span', null, `${shortName(s, st.standing)}（${st.standing === st.leader ? '司会' : '見物'}）`)) : null;
   const emblem = A('ar_emblem');
-  const root = h('div', { class: `overlay solid an-ov${st.wing === 'prison' ? ' prison' : ''}${art ? ' an-art' : ''}` },
+  const root = h('div', { class: `overlay solid an-ov${st.wing === 'prison' ? ' prison' : ''}${hand ? ' hand' : ''}${art ? ' an-art' : ''}` },
     h('div', { class: 'an-head' }, h('div', { class: 'an-logo' }, emblem ? h('img', { src: emblem, alt: '' }) : null, h('span', null, hand ? 'アロー・ナイト（手作り版）' : 'ARROW NIGHT')), roundTag, theme, timer),
-    board, standing, heroPad, caption);
+    board, standing, portrait, heroPad, caption);
   if (art) {
     const vars: Record<string, string> = {
       '--an-table': st.wing === 'prison' ? 'ar_table_prison' : 'ar_table_living', '--an-theme': hand ? 'ar_paper_theme' : 'ar_theme_board',
-      '--an-console': 'ar_console', '--an-btn-off': 'ar_btn_off', '--an-btn-on': 'ar_btn_on', '--an-btn-dark': 'ar_btn_dark',
-      '--an-receiver': 'ar_receiver', '--an-receiver-glow': 'ar_receiver_glow', '--an-ring': 'ar_seat_ring', '--an-ring-lit': 'ar_seat_ring_lit', '--an-arrow-body': 'ar_arrow_body',
+      '--an-ring': 'ar_seat_ring', '--an-ring-lit': 'ar_seat_ring_lit', '--an-beam': 'ar_arrow_body',
     };
     for (const [k, n] of Object.entries(vars)) { const u = A(n); if (u) root.style.setProperty(k, `url("${u}")`); }
   }
   root.style.setProperty('--an-cols', String(nCols));
   const layer: Layer = openLayer(root, { pausesClock: true, name: 'arrow' });
 
-  // ---- 一言の窓（押すと次へ） ----
+  // ---- 一言の窓（押すと次へ）と立ち絵 ----
   let advance: (() => void) | null = null;
   caption.addEventListener('click', () => advance?.());
-  const say = async (who: CharId | 'narrator', text: string, wait = true) => {
+  const say = async (who: CharId | 'narrator', text: string, opts: { wait?: boolean; expr?: string } = {}) => {
     caption.classList.add('on');
-    capFace.replaceChildren(...(who === 'narrator' ? [] : [face(who, 'sm')]));
     capName.textContent = who === 'narrator' ? '' : who === 'hero' ? s.hero.name : shortName(s, who);
     capText.textContent = fillText(s, text);
-    if (!wait) return;
+    if (who === 'narrator') portrait.classList.remove('on');
+    else {
+      setBust(portrait, who, opts.expr ?? 'normal');
+      // 話す人の席を隠さないように、席が左半分なら右に、右半分なら左に出す
+      const col = Number(seatEl.get(who)?.dataset.col ?? -1);
+      const right = col >= 0 && col < nCols / 2;
+      portrait.classList.toggle('right', right);
+      portrait.classList.toggle('left', !right);
+      portrait.classList.add('on');
+    }
+    if (opts.wait === false) return;
     caption.classList.add('wait');
     await new Promise<void>((r) => { advance = r; setTimeout(r, 4200); });
     advance = null;
     caption.classList.remove('wait');
   };
-  const sayLine = (who: CharId, l: ArrowLine | null) => (l ? say(who, l.t) : Promise.resolve());
+  const quiet = () => { caption.classList.remove('on'); portrait.classList.remove('on'); };
+  const sayLine = (who: CharId, l: ArrowLine | null, expr?: string) => (l ? say(who, l.t, { expr }) : Promise.resolve());
+  const banner = async (text: string) => {
+    turnBanner.textContent = text;
+    turnBanner.classList.remove('pop'); void turnBanner.offsetWidth; turnBanner.classList.add('pop');
+    await sleep(900);
+  };
 
-  // ---- 矢印 ----
-  const center = (id: CharId) => {
-    // 画面全体が拡大・縮小されている（ui/dom.ts の stage）ので、見た目の座標を論理座標に戻す
+  // ---- 座標（画面全体が拡大・縮小されているので、見た目の座標を論理座標に戻す） ----
+  const rel = (el: Element) => {
     const k = uiScale() || 1;
     const b = board.getBoundingClientRect();
-    const r = (seatEl.get(id)!.querySelector('.an-face') as HTMLElement).getBoundingClientRect();
+    const r = el.getBoundingClientRect();
     return { x: (r.left - b.left + r.width / 2) / k, y: (r.top - b.top + r.height / 2) / k, rad: r.width / 2 / k };
   };
-  const drawArrow = async (from: CharId, to: CharId) => {
-    const a = center(from), b = center(to);
-    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-    const ux = dx / len, uy = dy / len;
-    const x0 = a.x + ux * (a.rad + 4), y0 = a.y + uy * (a.rad + 4);
-    const x1 = b.x - ux * (b.rad + 14), y1 = b.y - uy * (b.rad + 14);
-    const L = Math.hypot(x1 - x0, y1 - y0);
-    const ang = Math.atan2(uy, ux);
-    const col = from === 'hero' ? COLOR.hero : to === 'hero' ? COLOR.toHero : COLOR.other;
-    const glow = `drop-shadow(0 0 3px ${col}) drop-shadow(0 0 7px ${col})`;
-    const shaft = h('div', { class: 'an-shaft', style: `left:${x0}px;top:${y0}px;transform:rotate(${ang}rad);filter:${glow}` });
-    const headUrl = A('ar_arrow_head');
-    const head = headUrl
-      ? h('img', { class: 'an-head-img', src: headUrl, alt: '', style: `left:${x1}px;top:${y1}px;transform:rotate(${ang}rad);filter:${glow}` })
-      : h('div', { class: 'an-head-img', style: `left:${x1}px;top:${y1}px;transform:rotate(${ang}rad) scale(0.5);background:${col};clip-path:polygon(100% 50%,0 0,0 100%)` });
-    arrows.append(shaft, head);
-    await sleep(16);
-    shaft.style.width = `${L}px`;
-    await sleep(340);
-    head.style.opacity = '1';
-    Sound.beep(1760, { dur: 0.05, volume: 0.5, type: 'sine' });
-  };
-  const burst = (p: CharId, q: CharId) => {
-    const a = center(p), b = center(q);
-    const u = A('ar_match_burst');
-    const el = u ? h('img', { class: 'an-burst', src: u, alt: '' }) : h('div', { class: 'an-burst', style: 'border-radius:50%;background:radial-gradient(circle,rgba(255,230,200,0.9),transparent 65%)' });
-    el.style.left = `${(a.x + b.x) / 2}px`;
-    el.style.top = `${(a.y + b.y) / 2}px`;
-    arrows.append(el);
+  const ringOf = (id: CharId) => rel(seatEl.get(id)!.querySelector('.an-ring')!);
+  /** 席の前の卓の縁（点と光の帯はここで止め、名前や顔に重ねない） */
+  const edgeOf = (id: CharId) => {
+    const k = uiScale() || 1;
+    const b = board.getBoundingClientRect();
+    const r = plate.getBoundingClientRect();
+    const top = st.top.includes(id);
+    const inset = plate.clientTop + 16;
+    return { x: ringOf(id).x, y: top ? (r.top - b.top) / k + inset : (r.bottom - b.top) / k - inset, rad: 0 };
   };
 
-  // ---- 主人公の選択 ----
+  // ---- 点の矢印：真ん中の装置から、同じターンの全員の分が同時に 1 歩ずつ進む ----
+  let fast = false;
+  board.addEventListener('click', () => { if (root.classList.contains('flying')) fast = true; });
+  const counts = new Map<CharId, number>();
+  const bump = (id: CharId) => {
+    const n = (counts.get(id) ?? 0) + 1;
+    counts.set(id, n);
+    const c = cntEl.get(id)!;
+    c.textContent = String(n);
+    c.classList.remove('pop'); void c.offsetWidth; c.classList.add('on', 'pop');
+    seatEl.get(id)?.classList.add('hit');
+  };
+  const fly = async (from: CharId[], picks: Partial<Record<CharId, CharId | null>>, sideColor: string, rng: Rng) => {
+    const list = from.filter((id) => picks[id]).map((id) => ({ from: id, to: picks[id]! }));
+    void rng;
+    // 同じ人へ向かう点は、少しずつ弧をずらして本数が分かるようにする
+    const byTo = new Map<CharId, number>();
+    const trails = list.map((a) => {
+      const k = byTo.get(a.to) ?? 0;
+      byTo.set(a.to, k + 1);
+      return { ...a, k };
+    }).map((a) => {
+      const n = byTo.get(a.to)!;
+      const o = edgeOf(a.from);
+      const t = edgeOf(a.to);
+      const dx = t.x - o.x, dy = t.y - o.y, len = Math.hypot(dx, dy) || 1;
+      const off = (a.k - (n - 1) / 2) * 60;
+      const cx = (o.x + t.x) / 2 - (dy / len) * off, cy = (o.y + t.y) / 2 + (dx / len) * off;
+      const at = (u: number) => ({ x: (1 - u) ** 2 * o.x + 2 * (1 - u) * u * cx + u * u * t.x, y: (1 - u) ** 2 * o.y + 2 * (1 - u) * u * cy + u * u * t.y });
+      // 曲線を細かく刻んで、等間隔の点にする（選んだ人の前の卓の縁から、相手の前の卓の縁まで）
+      const pts: { x: number; y: number }[] = [];
+      let prev = at(0), acc = 0;
+      for (let i = 1; i <= 200; i++) {
+        const p = at(i / 200);
+        acc += Math.hypot(p.x - prev.x, p.y - prev.y);
+        prev = p;
+        const dTo = Math.hypot(p.x - t.x, p.y - t.y), dFrom = Math.hypot(p.x - o.x, p.y - o.y);
+        if (dTo < 4) break;
+        if (dFrom > o.rad + 6 && acc >= DOT_GAP) { pts.push(p); acc = 0; }
+      }
+      const color = a.from === 'hero' ? (hand ? COLOR.handHero : COLOR.hero) : sideColor;
+      return { ...a, pts, i: 0, color, end: at(1) };
+    });
+    // 前の問の点は薄くして残す（この問の点だけをはっきり見せる）
+    fx.querySelectorAll('.an-dot').forEach((d) => d.classList.add('old'));
+    root.classList.add('flying');
+    list.forEach((a) => seatEl.get(a.from)?.classList.add('fire'));
+    fast = false;
+    let step = 0;
+    while (trails.some((tr) => tr.i < tr.pts.length)) {
+      for (const tr of trails) {
+        if (tr.i >= tr.pts.length) continue;
+        const p = tr.pts[tr.i++];
+        const last = tr.i >= tr.pts.length;
+        const dot = h('i', { class: `an-dot${last ? ' tip' : ''}${tr.from === 'hero' ? ' mine' : ''}`, style: `left:${p.x}px;top:${p.y}px;--c:${tr.color}` });
+        if (last) dot.style.transform = `translate(-50%,-50%) rotate(${Math.atan2(tr.end.y - p.y, tr.end.x - p.x)}rad)`;
+        fx.append(dot);
+        if (last) bump(tr.to);
+      }
+      if (hand) { if (step % 2 === 0) Sound.beep(620, { dur: 0.05, volume: 0.35, type: 'triangle' }); }
+      else Sound.beep(1568 + (step % 2) * 90, { dur: 0.035, volume: 0.32, type: 'square' });
+      step++;
+      await sleep(fast ? STEP_FAST : STEP_MS);
+    }
+    seatEl.forEach((el) => el.classList.remove('fire'));
+    root.classList.remove('flying');
+    if (trails.length) Sound.beep(hand ? 440 : 1047, { dur: 0.14, volume: 0.45, type: 'triangle' });
+    await sleep(450);
+  };
+  // 両思いの組だけ、2 人の間に光の帯を渡す
+  const beam = async (a: CharId, b: CharId) => {
+    const p = edgeOf(a), q = edgeOf(b);
+    const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    const x0 = p.x, y0 = p.y;
+    const L = len;
+    const el = h('div', { class: 'an-beam', style: `left:${x0}px;top:${y0}px;transform:rotate(${Math.atan2(uy, ux)}rad)` });
+    fx.append(el);
+    await sleep(16);
+    el.style.width = `${L}px`;
+    const u = A('ar_match_burst');
+    const bu = u ? h('img', { class: 'an-burst', src: u, alt: '' }) : h('div', { class: 'an-burst', style: 'border-radius:50%;background:radial-gradient(circle,rgba(255,230,200,0.9),transparent 65%)' });
+    bu.style.left = `${(p.x + q.x) / 2}px`;
+    bu.style.top = `${(p.y + q.y) / 2}px`;
+    await sleep(380);
+    fx.append(bu);
+    seatEl.get(a)?.classList.add('mutual');
+    seatEl.get(b)?.classList.add('mutual');
+    [0, 0.12, 0.24, 0.4].forEach((at, i) => Sound.beep([1319, 1568, 2093, 2637][i], { dur: 0.16, volume: 0.55, type: 'sine', at }));
+    await sleep(700);
+  };
+
+  // ---- 押す ----
   const heroChoose = (): Promise<CharId | null> => new Promise((resolve) => {
     let left = ARROW.pressMs;
     let done = false;
+    const topSeats = st.top.map((id) => seatEl.get(id)!);
     const finish = (v: CharId | null) => {
       if (done) return;
       done = true;
       clearInterval(iv);
       heroBtns.forEach((b) => { b.disabled = true; });
+      topSeats.forEach((el) => { el.classList.remove('pickable'); el.onclick = null; });
       timer.textContent = '';
       resolve(v);
     };
-    heroBtns.forEach((b) => {
-      const k = Number(b.dataset.k);
-      if (k >= st.top.length) return;
-      b.disabled = false;
-      b.onclick = () => {
-        heroBtns.filter((x) => x.dataset.k === b.dataset.k).forEach((x) => x.classList.add('on'));
-        lampEl.get('hero')?.classList.add('on');
-        Sound.beep(660, { dur: 0.06, volume: 0.6 });
-        finish(st.top[k]);
-      };
-    });
+    const pick = (k: number) => {
+      heroBtns[k]?.classList.add('on');
+      seatEl.get('hero')?.classList.add('pressed');
+      Sound.beep(660, { dur: 0.06, volume: 0.6 });
+      finish(st.top[k]);
+    };
+    heroBtns.forEach((b) => { b.disabled = false; b.onclick = () => pick(Number(b.dataset.k)); });
+    topSeats.forEach((el, k) => { el.classList.add('pickable'); el.onclick = (e) => { e.stopPropagation(); pick(k); }; });
     timer.textContent = `${Math.ceil(left / 1000)}`;
     const iv = setInterval(() => {
       left -= 250;
@@ -180,84 +255,100 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
       if (left <= 0) finish(null);
     }, 250);
   });
+  /** NPC がばらばらに押す（押した印だけが点く） */
+  const npcPress = (ids: CharId[], rng: Rng, spread: number) => Promise.all(ids.filter((id) => id !== 'hero').map((id) =>
+    sleep(400 + rng.next() * spread).then(() => { seatEl.get(id)?.classList.add('pressed'); Sound.beep(520 + rng.next() * 80, { dur: 0.03, volume: 0.25 }); })));
 
   const rounds: ArrowRound[] = [];
   const leader = st.leader;
-  const roundKeys = ['round1', 'round2', 'round3'] as const;
+  const roundKeys = ['round1', 'round2', 'round3', 'round4'] as const;
+  const pairCounts = new Map<CharId, number>();
   try {
-    for (let r = 0; r < 3; r++) {
-      arrows.replaceChildren();
-      seatEl.forEach((el) => el.classList.remove('hit', 'mutual', 'zero'));
-      lampEl.forEach((el) => el.classList.remove('on'));
-      receiver?.classList.remove('glow');
+    for (let q = 0; q < st.prompts.length; q++) {
+      const g = arrowTurn(q);
+      const choosers = arrowChoosers(s, st, q);
+      const pairStart = q % 2 === 0;
+      if (pairStart) {
+        // 組の始まり（1・3 問目）：前の組の点と数を消す
+        fx.replaceChildren();
+        counts.clear();
+        pairCounts.clear();
+        seatEl.forEach((el) => el.classList.remove('hit', 'mutual', 'zero', 'pressed'));
+        cntEl.forEach((el) => { el.textContent = ''; el.classList.remove('on', 'pop'); });
+      }
       heroBtns.forEach((b) => b.classList.remove('on'));
-      const p = st.prompts[r];
-      roundTag.textContent = `${r + 1}回戦`;
+      seatEl.forEach((el) => el.classList.remove('pressed'));
+      const p = st.prompts[q];
+      const last = p.r === 3;
+      const who = g === 'm' ? '男性' : '女性';
+      roundTag.textContent = `${q + 1}問目　${who}が選ぶ`;
       theme.textContent = '';
-      if (hand) await say(leader, `${r + 1}回戦！`);
-      else await sayLine(leader, ARROW_DATA.host[roundKeys[r]]);
+      if (hand) await say(leader, q === st.prompts.length - 1 ? '最後の問題！' : `${q + 1}問目！`);
+      else await sayLine(leader, ARROW_DATA.host[roundKeys[q]] ?? null, 'smile');
       theme.textContent = p.text;
       theme.classList.remove('pop'); void theme.offsetWidth; theme.classList.add('pop');
       Sound.beep(988, { dur: 0.1, volume: 0.5, type: 'triangle' });
       await say(leader, hand ? ARROW_DATA.handRead.t.replace('{prompt}', p.text) : p.read);
-      // NPC の一言（押す前）
-      const rng = Rng.derive(s.seed, `arrowUi:${st.key}:${r}`);
-      const talkers = seated.filter((id) => id !== 'hero' && styleLine(id, r === 2 ? 'pick3' : 'pick1'));
-      // 押す：NPC はばらばらに押す（ランプだけ点く）
-      void say(leader, hand ? 'せーので指をさすよ。向かいの誰か一人！' : ARROW_DATA.host.press.t, false);
-      const npcPress = seated.filter((id) => id !== 'hero').map((id) => sleep(800 + rng.next() * 6000).then(() => { lampEl.get(id)?.classList.add('on'); Sound.beep(520 + rng.next() * 80, { dur: 0.03, volume: 0.25 }); }));
-      heroPad.classList.add('on');
-      root.classList.add('pressing');
-      const heroPick = await heroChoose();
-      heroPad.classList.remove('on');
-      root.classList.remove('pressing');
-      await Promise.race([Promise.all(npcPress), sleep(2500)]);
-      seated.forEach((id) => lampEl.get(id)?.classList.add('on'));
-      if (talkers.length) { const tk = rng.pick(talkers); await sayLine(tk, styleLine(tk, r === 2 ? 'pick3' : 'pick1')); }
-      const rd = playRound(s, st, r, heroPick);
+      if (hand) await say(leader, g === 'm' ? '男子、指さしてね！' : '女子、指さしてね！');
+      else await sayLine(leader, g === 'm' ? ARROW_DATA.host.turnM : ARROW_DATA.host.turnF);
+      quiet();
+      await banner(`${who}が選ぶ`);
+      const rng = Rng.derive(s.seed, `arrowUi:${st.key}:${q}`);
+      const k = last ? 'pick3' : 'pick1';
+      const talkers = choosers.filter((id) => id !== 'hero' && styleLine(id, k));
+      if (talkers.length) { const tk = rng.pick(talkers); await sayLine(tk, styleLine(tk, k)); }
+      const picks = npcPicks(s, st, q);
+      if (choosers.includes('hero')) {
+        void say(leader, hand ? '向かいの誰か一人、決めた？' : ARROW_DATA.host.press.t, { wait: false });
+        const npcs = npcPress(choosers, rng, 6000);
+        heroPad.classList.add('on');
+        root.classList.add('pressing');
+        picks.hero = await heroChoose();
+        heroPad.classList.remove('on');
+        root.classList.remove('pressing');
+        await Promise.race([npcs, sleep(2500)]);
+      } else {
+        await say('narrator', `（${who}たちが、向かいの席を選んでいる）`, { wait: false });
+        await npcPress(choosers, rng, 2200);
+        await sleep(300);
+      }
+      choosers.forEach((id) => seatEl.get(id)?.classList.add('pressed'));
+      await say(leader, hand ? ARROW_DATA.handSeeno.t : ARROW_DATA.host.seeno.t, { wait: false });
+      plate.classList.add('glow');
+      await sleep(700);
+      quiet();
+      await fly(choosers, picks, hand ? COLOR.hand : COLOR[g], rng);
+      plate.classList.remove('glow');
+      choosers.forEach((id) => seatEl.get(id)?.classList.remove('pressed'));
+      const rd = finishRound(st, q, picks, rounds[q - 1]);
       rounds.push(rd);
-      // せーの → 席の順に「ピ」と矢印
-      await say(leader, hand ? ARROW_DATA.handSeeno.t : ARROW_DATA.host.seeno.t, false);
-      receiver?.classList.add('glow');
-      await sleep(900);
-      const order = [...st.top, ...st.bottom];
-      for (let i = 0; i < order.length; i++) {
-        const from = order[i];
-        const to = rd.picks[from];
-        Sound.beep(hand ? 440 : 880 + i * 70, { dur: hand ? 0.08 : 0.11, volume: 0.7, type: hand ? 'triangle' : 'square' });
-        seatEl.get(from)?.classList.add('fire');
-        if (to) { void drawArrow(from, to); seatEl.get(to)?.classList.add('hit'); }
-        await sleep(520);
-        seatEl.get(from)?.classList.remove('fire');
-      }
-      await sleep(500);
-      const got = new Map<CharId, number>();
-      for (const v of Object.values(rd.picks)) if (v) got.set(v, (got.get(v) ?? 0) + 1);
-      // 両思い
-      if (rd.mutual.length) {
-        for (const [a, b] of rd.mutual) { seatEl.get(a)?.classList.add('mutual'); seatEl.get(b)?.classList.add('mutual'); burst(a, b); }
-        [0, 0.12, 0.24, 0.4].forEach((at, i) => Sound.beep([1319, 1568, 2093, 2637][i], { dur: 0.16, volume: 0.6, type: 'sine', at }));
-        if (!hand) await sayLine(leader, ARROW_DATA.host.mutual);
-      }
-      const zero = seated.filter((id) => !got.get(id));
-      zero.forEach((id) => seatEl.get(id)?.classList.add('zero'));
-      // 一言：両思いの人 → 主人公に矢印をもらった人 → 0 本の人（最大 3 人）
+      for (const [id, n] of arrowCounts(rd)) pairCounts.set(id, (pairCounts.get(id) ?? 0) + n);
       const said = new Set<CharId>();
-      const react = async (id: CharId, k: Parameters<typeof styleLine>[1]) => {
-        if (id === 'hero' || said.has(id) || said.size >= 3) return;
-        const l = styleLine(id, k);
+      const react = async (id: CharId, kk: Parameters<typeof styleLine>[1], expr?: string) => {
+        if (id === 'hero' || said.has(id) || said.size >= 2) return;
+        const l = styleLine(id, kk);
         if (!l) return;
         said.add(id);
-        await sayLine(id, l);
+        await sayLine(id, l, expr);
       };
-      for (const [a, b] of rd.mutual) { await react(a, 'mutual'); await react(b, 'mutual'); }
-      if (heroPick) await react(heroPick, 'fromHero');
+      // 主人公の矢印が届いた人の一言
+      if (picks.hero) await react(picks.hero, 'fromHero');
+      if (pairStart) continue;
+      // 組の終わり（2・4 問目）：互いに選び合った組を光で知らせる
+      await sleep(300);
+      if (rd.mutual.length) {
+        for (const [a, b] of rd.mutual) await beam(a, b);
+        await sayLine(leader, hand ? { t: '両思い、出た！', v: '' } : ARROW_DATA.host.mutual, 'smile');
+        for (const [a, b] of rd.mutual) { await react(a, 'mutual', 'smile'); await react(b, 'mutual', 'smile'); }
+      } else await say('narrator', '……両思いは、出なかった。');
+      const zero = seated.filter((id) => !pairCounts.get(id));
+      zero.forEach((id) => seatEl.get(id)?.classList.add('zero'));
       const z = zero.filter((id) => id !== 'hero');
       if (z.length) await react(rng.pick(z), 'none');
       if (zero.includes('hero')) await say('narrator', '……自分には、矢印が1本も来なかった。');
     }
-    arrows.replaceChildren();
-    if (!hand) await sayLine(leader, ARROW_DATA.host.end);
+    fx.replaceChildren();
+    if (!hand) await sayLine(leader, ARROW_DATA.host.end, 'smile');
     else await say(leader, '楽しかった！ 監獄棟でも、案外やれるもんだね。');
   } finally {
     closeLayer(layer);
