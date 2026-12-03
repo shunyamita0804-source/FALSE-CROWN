@@ -45,7 +45,8 @@ const { chromium, devices } = require('playwright');
   // ② 信用度：見出しが 1 行、4 人が 2 段にそろう
   const credit = await page.evaluate(() => { const g = document.querySelector('.cin-mems'); if (!g) return null; const cap = g.querySelector('.cin-credit-cap').getBoundingClientRect(); const ms = [...g.querySelectorAll('.cin-mem')].map((e) => Math.round(e.getBoundingClientRect().top)); return { capW: cap.width, gW: g.getBoundingClientRect().width, tops: ms }; });
   check('信用度：見出しが 1 行を使い、4 人が 2 人ずつ同じ高さ', credit && credit.tops.length === 4 && Math.abs(credit.tops[0] - credit.tops[1]) <= 1 && Math.abs(credit.tops[2] - credit.tops[3]) <= 1 && credit.tops[2] > credit.tops[0], JSON.stringify(credit));
-  check('①相談→②最終回答の段', await page.locator('.cin-steps').isVisible().catch(() => false));
+  check('①候補を出す→②支持・反論→③投票の段と、いま何をするかの 1 行', await page.locator('.cin-flow .cin-steps').isVisible().catch(() => false) && await page.locator('.cin-guide').isVisible().catch(() => false), await page.locator('.cin-guide').textContent().catch(() => ''));
+  check('相談中は候補が細い帯（チャットが大きい）', await page.evaluate(() => { const c = document.querySelector('.cin-chat'); const r = document.querySelector('.cin-candrow'); return !!c && !!r && r.classList.contains('slim') && c.getBoundingClientRect().height > r.getBoundingClientRect().height * 2; }));
   check('「相談メニュー」は出ない', !(await page.getByRole('button', { name: /^相談メニュー$/ }).isVisible().catch(() => false)));
   // ③ 入力欄：画面の外の層、見えている範囲の上
   await page.waitForTimeout(600);
@@ -60,6 +61,13 @@ const { chromium, devices } = require('playwright');
     await tapIf(/^●●○/);
     await page.waitForTimeout(800);
     check('提案がチャットに出る', /カレーライス/.test(await chatText()));
+    // 提案し直す：自分の候補は 1 つ（入れ替わる）
+    await page.evaluate(() => { const s = window.__fcSlot.state; s.acts.hero = 0; });
+    await page.evaluate(() => window.__fcRender?.());
+    await page.evaluate(() => window.__fcSubmit?.({ t: 'propose', text: 'オムライス', conf: 2 }));
+    await page.waitForTimeout(500);
+    const mineC = await page.evaluate(() => { const s = window.__fcSlot.state; const tm = s.teams.find((x) => x.members.includes('hero')); return tm.cands.filter((c) => c.by === 'hero' && c.stage === s.stage).map((c) => c.text); });
+    check('提案し直すと自分の候補が入れ替わる', mineC.length === 1 && mineC[0] === 'オムライス', JSON.stringify(mineC));
   } else check('提案するが押せる', false);
   await openRoom();
   // 意見を聞く：返事がチャットのいちばん下に見える
@@ -113,6 +121,25 @@ const { chromium, devices } = require('playwright');
     check('ヒントを頼む：「受付へ向かった」→「戻ってきた」と報告', leftSeen && backSeen);
     await shot('d4_hint_back');
   } else console.log('    （ヒントを頼めなかった：ピース・段階）');
+  // 投票：席に戻ると候補が大きく出る（「最終回答を選ぶ」の 2 つ目のボタンは無い）
+  for (let k = 0; k < 3 && await page.locator('.choose-dlg').isVisible().catch(() => false); k++) { await page.locator('.choose-dlg .choices button').last().tap().catch(() => {}); await page.waitForTimeout(300); }
+  console.log('    before vote:', JSON.stringify(await st()), await page.evaluate(() => JSON.stringify({ out: window.__fcSlot.state.stepOut, left: window.__fcSlot.stageLeft, room: window.__fc.G.state.actors.hero.pos.room, seat: !!window.__fc.G.state.actors.hero.seat })));
+  await openRoom();
+  console.log('    after open:', JSON.stringify(await st()), await page.evaluate(() => JSON.stringify({ out: window.__fcSlot.state.stepOut, left: window.__fcSlot.stageLeft, seat: !!window.__fc.G.state.actors.hero.seat })));
+  for (let i = 0; i < 60; i++) {
+    const s = await st(); if (!s || s.phase !== 'answer' || s.sub === 'vote') break;
+    await page.evaluate(() => { window.__fcSlot.stageLeft = Math.max(window.__fcSlot.stageLeft, 40_000); if (window.__fcAuto) for (let k = 0; k < 4; k++) { if (window.__fcSlot.state.sub === 'vote') break; if (!window.__fcAuto()) break; } });
+    await page.waitForTimeout(400);
+  }
+  if ((await st())?.sub === 'vote' && await page.evaluate(() => window.__fcSlot.state.teams.find((x) => x.members.includes('hero')).votes.hero === undefined)) {
+    await page.evaluate(() => { window.__fcSlot.stageLeft = 40_000; });
+    await openRoom();
+    await page.waitForTimeout(600);
+    const big = await page.evaluate(() => { const r = document.querySelector('.cin-voting .cin-candrow'); const c = document.querySelector('.cin-voting .cin-chat'); return r && c ? { cand: Math.round(r.getBoundingClientRect().height), chat: Math.round(c.getBoundingClientRect().height) } : null; });
+    check('投票：候補が大きく出て、チャットは小さく', big && big.cand > big.chat, JSON.stringify(big));
+    check('投票：「最終回答を選ぶ」の重複ボタンが無い', !(await page.getByRole('button', { name: /^最終回答を選ぶ$/ }).isVisible().catch(() => false)));
+    await shot('d6b_vote');
+  } else console.log('    （投票の画面を見られなかった）', JSON.stringify(await st()));
   // 呼び出し：別チームの人が 1 文字を持って会議室の前に来る
   const caller = await page.evaluate(() => {
     const s = window.__fcSlot.state; const other = s.players.find((p) => p !== 'hero' && s.team[p] !== s.team.hero);
@@ -144,7 +171,7 @@ const { chromium, devices } = require('playwright');
     if (i % 10 === 0) console.log('    ', JSON.stringify(s));
     await page.evaluate(() => { if (window.__fcAuto) for (let k = 0; k < 20; k++) { if (window.__fcSlot.state.phase === 'reveal') break; if (!window.__fcAuto()) break; } });
     await page.evaluate(() => { const s = window.__fcSlot.state; if (s.phase === 'verdict') { for (const p of s.players) s.ready[p] = true; } });
-    if (s.phase === 'verdict') await page.evaluate(() => window.__fcSubmit?.({ t: 'ready' }));
+    await page.evaluate(() => { if (window.__fcSlot.state.phase === 'verdict') window.__fcSubmit?.({ t: 'ready' }); });
     await page.waitForTimeout(300);
   }
   await page.waitForTimeout(1500);

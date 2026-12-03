@@ -800,6 +800,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     // 主人公：席に戻ったら戻った印。外している間の自分の番は、少し待ってから見送り・投票は支持している候補
     if (stepOutNow(st(), 'hero') && seated()) {
       ui.submit({ t: 'stepin' });
+      // 戻った時に投票中なら、はっきり知らせる
+      if (st().sub === 'vote' && eng.pending(slot.state).includes('hero')) { Sound.se('notice'); toast(t('cin.backVote'), 'bad', 4200); }
       // 別チームの人と会っていたのを見ていた仲間が、ひとこと（チャットにも残る）
       for (const x of seenBy.splice(0)) {
         const line = tn('cin.knock.seen', x.by, { name: nm(x.who), team: team(x.who) ?? '' });
@@ -868,7 +870,25 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       chatSay(asker, line);
     })();
   };
+  /**
+   * 投票の合図（2026-12-03 本人の実機：ほかの会議室や受付へ行くと、段が進んだのを見落とす）。
+   * 席にいない間に投票が始まったら知らせる。投票の残りが少なくなったら一度だけ急かす
+   */
+  let voteKey = '';
+  const hurried = new Set<string>();
+  const watchVote = () => {
+    const mine = cinTeamOf(st(), 'hero');
+    if (!mine || mine.status !== 'solving' || phase() !== 'answer') return;
+    const key = `${st().qi}:${st().stage}:${st().sub}`;
+    const mustVote = st().sub === 'vote' && eng.pending(slot.state).includes('hero');
+    if (key !== voteKey) {
+      voteKey = key;
+      if (mustVote && !seated()) { Sound.se('notice'); toast(t('cin.voteStarted', { room: roomName(mine.id) }), 'bad', 4200); }
+    }
+    if (mustVote && slot.stageLeft < 10_000 && !hurried.has(key)) { hurried.add(key); Sound.se('notice'); toast(t('cin.voteHurry'), 'bad', 3200); }
+  };
   const moveQuestion = (dt: number) => {
+    watchVote();
     watchErrands();
     watchAway();
     watchStepOut();

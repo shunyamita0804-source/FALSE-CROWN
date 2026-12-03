@@ -65,7 +65,8 @@ export interface CinTeam {
   gained: number[];
 }
 export type CinLogKind = 'propose' | 'support' | 'object' | 'report' | 'buy' | 'ask' | 'back' | 'out' | 'in' | 'gift' | 'vote' | 'pass' | 'offer' | 'agree' | 'reject' | 'settled';
-export interface CinLog { q: number; stage: number; team: TeamId; who: CharId; kind: CinLogKind; cid?: number; text?: string; conf?: number; reason?: string }
+/** prev：提案で入れ替えた自分の前の候補の文 */
+export interface CinLog { q: number; stage: number; team: TeamId; who: CharId; kind: CinLogKind; cid?: number; text?: string; conf?: number; reason?: string; prev?: string }
 export interface CinReport { q: number; stage: number; who: CharId; team: TeamId; text: string; truth: boolean | null }
 /** held：会場の時間に主人公あての物は、相手が会議室の前まで来て、主人公が会いに行くまで届かない（2026-12-03 本人「部屋に来て呼び出す」） */
 export interface CinTip { q: number; stage: number; from: CharId; to: CharId; text: string; held?: boolean }
@@ -166,6 +167,8 @@ const reportedNow = (s: CinState, p: CharId) => s.reports.some((r) => r.who === 
 /** 頼まれて受付へ行っている途中（会場の時間だけ） */
 const awayNow = (s: CinState, p: CharId) => !!s.live && (s.asks ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.to === p && x.out);
 const anyAway = (s: CinState) => !!s.live && (s.asks ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.out);
+/** この段階で、もう自分の候補を出したか */
+const proposedNow = (s: CinState, p: CharId) => s.log.some((x) => x.q === s.qi && x.stage === s.stage && x.who === p && x.kind === 'propose');
 const toldNow = (s: CinState, p: CharId) => s.tips.some((x) => x.from === p && x.q === s.qi && x.stage === s.stage);
 export const dealsOf = (s: Pick<CinState, 'deals'>, p: CharId): CharId[] => s.deals.filter((d) => d.a === p || d.b === p).map((d) => (d.a === p ? d.b : d.a));
 
@@ -470,6 +473,8 @@ export interface CinView {
   cands0: CinCandData[];
   ready: boolean;
   live: boolean;
+  /** この段階で、もう自分の候補を出した（提案は 1 人 1 つ） */
+  proposed: boolean;
 }
 
 function reportChoices(s: CinState, p: CharId | null): string[] {
@@ -575,6 +580,7 @@ function viewOf(s: CinState, p: CharId | 'spectator'): CinView {
     cands0: inQ ? qq.cands.map((c) => ({ t: c.t, fit: c.fit, tags: c.tags })) : [],
     ready: !!(me && s.ready[me]),
     live: !!s.live,
+    proposed: !!me && proposedNow(s, me),
   };
 }
 
@@ -1089,19 +1095,23 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         const same = tm.cands.find((c) => norm(c.text) === norm(text));
         if (same) { same.support[p] = m.conf; s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'support', cid: same.id, conf: m.conf }); }
         else {
-          const c: CinCand = { id: tm.cands.length + 1, text, by: p, conf: m.conf, stage: s.stage, support: { [p]: m.conf }, objections: [] };
+          // 自分の候補は同時に 1 つまで：この段階で出した前の候補は、ほかに支持する人がいなければ取り下げて入れ替える
+          // （2026-12-03 本人：相談の途中で閃いたら提案して点を稼ぎたい。ただし候補が増えすぎないように）
+          const old = tm.cands.find((c) => c.by === p && c.stage === s.stage && Object.keys(c.support).every((x) => x === p));
+          if (old) tm.cands.splice(tm.cands.indexOf(old), 1);
+          const c: CinCand = { id: Math.max(0, ...tm.cands.map((x) => x.id), ...s.log.filter((x) => x.q === s.qi && x.team === tm.id && x.cid !== undefined).map((x) => x.cid!)) + 1, text, by: p, conf: m.conf, stage: s.stage, support: { [p]: m.conf }, objections: [] };
           tm.cands.push(c);
-          s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'propose', cid: c.id, text, conf: m.conf });
+          s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'propose', cid: c.id, text, conf: m.conf, ...(old ? { prev: old.text } : {}) });
         }
         // 支持は 1 人 1 候補（ほかの候補への支持を外す）
         for (const c of tm.cands) if (norm(c.text) !== norm(text)) delete c.support[p];
       } else if (m.t === 'support') {
         for (const c of tm.cands) delete c.support[p];
         tm.cands.find((c) => c.id === m.cid)!.support[p] = m.conf;
-        s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'support', cid: m.cid, conf: m.conf });
+        s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'support', cid: m.cid, conf: m.conf, text: tm.cands.find((c) => c.id === m.cid)!.text });
       } else if (m.t === 'object') {
         tm.cands.find((c) => c.id === m.cid)!.objections.push({ who: p, reason: m.reason });
-        s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'object', cid: m.cid, reason: m.reason });
+        s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'object', cid: m.cid, reason: m.reason, text: tm.cands.find((c) => c.id === m.cid)!.text });
       } else if (m.t === 'buy') {
         s.buys.push({ who: p, q: s.qi, stage: s.stage });
         s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'buy' });
