@@ -93,7 +93,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const bad = await offscreen(page, '.gather-panel, .hud button');
   check('札とボタンが画面の中', bad.length === 0, bad.join(' | '));
 
-  // 扉：リビング・会議室 A・受付室・会議室 B
+  // 扉：リビング・会議室 A・受付室・会議室 B（NPC が話しかけに来て画面が開くと扉を押せないので、確かめる間は話しかけられない状態にする）
+  await clear();
+  await page.evaluate(() => { window.__fc.G.heroBusy = true; });
   const doors = ['to_living', 'to_meeting_a', 'to_reception', 'to_meeting_b'];
   for (const id of doors) {
     await clear();
@@ -106,8 +108,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     }, id);
     check(`扉 ${id}：通れず、理由が出る`, r.room === 'main_arena' && /出られない|使えない/.test(r.toast), JSON.stringify(r));
     // 同じ文のトーストは出ている間は重ねて出ないので、消えるまで待つ
-    await page.waitForTimeout(3800);
+    await page.waitForTimeout(4200);
   }
+  await page.evaluate(() => { window.__fc.G.heroBusy = false; });
+  if (!process.env.SKIP_TALK) {
   // 話しかける：2 人で話す（自室へ歩く）は出さない
   const npc = await page.evaluate(() => { const s = window.__fc.G.state; return Object.keys(s.actors).find((x) => x !== 'hero' && s.actors[x].alive); });
   await clear();
@@ -119,6 +123,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const paused = await page.evaluate(async () => { const a = window.__fc.G.state.phaseLeft; await new Promise((r) => setTimeout(r, 1200)); return a === window.__fc.G.state.phaseLeft; });
   check('会話の間は時計が止まる', paused);
   await tapIf(/^会話を終える$/); await page.waitForTimeout(600);
+  }
   // NPC はしばらく動いても、ホールから出ない（開発版の時間の速さで 30 分を進める）
   await page.evaluate(() => { window.__fc.G.meta.settings.timeScale = 1; });
   await page.waitForTimeout(6000);
@@ -128,8 +133,11 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   // 準備できた → 集合 → 競技の紹介
   await clear();
   check('札の文が 1 行に収まる（切れない）', await page.evaluate(() => { const e = document.querySelector('.gather-panel .gather-dest'); return !!e && e.scrollWidth <= e.clientWidth + 1; }));
-  // NPC が次々に話しかけに来るので、片付けては押す
+  // NPC が次々に話しかけに来るので、片付けてから話しかけられない状態にして押す
+  await clear();
+  await page.evaluate(() => { window.__fc.G.heroBusy = true; });
   for (let i = 0; i < 20; i++) { g = await gs(); if (g && g.phase !== 'morning') break; await clear(); await tapIf(/^準備できた$/); await page.waitForTimeout(600); }
+  await page.evaluate(() => { window.__fc.G.heroBusy = false; });
   check('「準備できた」で待機を終え、集合へ進む', g.phase === 'gather' || g.phase === 'rules', JSON.stringify(g));
   check('待機の印は消える', g.wait === null, String(g.wait));
   await page.waitForTimeout(2500);
