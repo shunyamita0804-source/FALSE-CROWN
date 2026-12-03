@@ -1,0 +1,560 @@
+{
+ "note": "生活イベント「アロー・ナイト」（仮）。2026-12-03 本人の提案（npc_09_asahina が番組の遊び道具を持ち込む選び合い）。台詞は案（本人の確認待ち、ボイス未収録）。v は録音台本 special_events_1203/voice_lines_arrow.csv の id。決まりは docs/arrow_night.md。",
+ "prompts": [
+  {
+   "id": "island",
+   "r": 1,
+   "text": "無人島に、ひとり連れていくなら",
+   "read": "無人島に、ひとり連れていくなら！",
+   "w": {
+    "trust": 0.6,
+    "like": 0.4,
+    "romance": 0
+   }
+  },
+  {
+   "id": "meal",
+   "r": 1,
+   "text": "大会が終わったら、最初にご飯に行くなら",
+   "read": "大会が終わったら、最初にご飯に行くなら！",
+   "w": {
+    "trust": 0.3,
+    "like": 0.6,
+    "romance": 0.1
+   }
+  },
+  {
+   "id": "cook",
+   "r": 1,
+   "text": "一緒に料理を作るなら",
+   "read": "一緒に料理を作るなら！",
+   "w": {
+    "trust": 0.5,
+    "like": 0.5,
+    "romance": 0.1
+   }
+  },
+  {
+   "id": "walk",
+   "r": 2,
+   "text": "夜のお散歩に誘うなら",
+   "read": "夜のお散歩に誘うなら！",
+   "w": {
+    "trust": 0.2,
+    "like": 0.6,
+    "romance": 0.5
+   }
+  },
+  {
+   "id": "movie",
+   "r": 2,
+   "text": "隣の席で映画を見るなら",
+   "read": "隣の席で映画を見るなら！",
+   "w": {
+    "trust": 0.2,
+    "like": 0.6,
+    "romance": 0.5
+   }
+  },
+  {
+   "id": "date",
+   "r": 2,
+   "text": "デートに行くなら",
+   "read": "デートに行くなら！",
+   "w": {
+    "trust": 0.1,
+    "like": 0.6,
+    "romance": 0.7
+   }
+  },
+  {
+   "id": "lover",
+   "r": 3,
+   "text": "恋人にするなら",
+   "read": "……恋人にするなら！",
+   "w": {
+    "trust": 0.1,
+    "like": 0.6,
+    "romance": 1.0
+   }
+  }
+ ],
+ "host": {
+  "invite": {
+   "t": "ねえねえ！ 番組で見たやつ、家から持ってきちゃったの！ みんなでやろうよ！",
+   "v": "npc_09_asahina_arrowhost_1"
+  },
+  "explain": {
+   "t": "お題が出たら、向かいの席の番号を押してね。せーので、一斉に見せるから！",
+   "v": "npc_09_asahina_arrowhost_2"
+  },
+  "hostSelf": {
+   "t": "言い出しっぺだから、わたし司会やるね！",
+   "v": "npc_09_asahina_arrowhost_3"
+  },
+  "round1": {
+   "t": "1回戦！ お題は……",
+   "v": "npc_09_asahina_arrowhost_4"
+  },
+  "round2": {
+   "t": "2回戦！ ちょっとドキドキしてきた……！ お題は……",
+   "v": "npc_09_asahina_arrowhost_5"
+  },
+  "round3": {
+   "t": "最後の3回戦！ お題は……",
+   "v": "npc_09_asahina_arrowhost_6"
+  },
+  "press": {
+   "t": "はい、押して押して！ 10秒だよ！",
+   "v": "npc_09_asahina_arrowhost_14"
+  },
+  "seeno": {
+   "t": "いくよー……せーの！",
+   "v": "npc_09_asahina_arrowhost_15"
+  },
+  "mutual": {
+   "t": "両思い、出たー！",
+   "v": "npc_09_asahina_arrowhost_16"
+  },
+  "end": {
+   "t": "楽しかったー！ また、やろうね！",
+   "v": "npc_09_asahina_arrowhost_17"
+  }
+ },
+ "hand": {
+  "npc_03_kurose": {
+   "t": "ボタンはないけど……紙と指でやればよくない？ せーので指さすの！",
+   "v": "npc_03_kurose_arrowx_1"
+  },
+  "npc_07_tachibana": {
+   "t": "機械がなくても、指があるでしょ！ 番組ごっこ、監獄版いきまーす！",
+   "v": "npc_07_tachibana_arrowx_2"
+  }
+ },
+ "standby": {
+  "npc_12_kuze": {
+   "t": "わしは端で見物させてもらうよ。そのほうが楽しめる。",
+   "v": "npc_12_kuze_arrowx_3"
+  },
+  "npc_08_dojima": {
+   "t": "俺は見ている。……そのほうが、性に合う。",
+   "v": "npc_08_dojima_arrowx_4"
+  }
+ },
+ "handRead": {
+  "t": "お題は……「{prompt}」！",
+  "v": ""
+ },
+ "handSeeno": {
+  "t": "せーの！",
+  "v": ""
+ },
+ "styles": {
+  "npc_02_kanzaki": {
+   "romance": 0.5,
+   "lines": {
+    "join": {
+     "t": "選択の結果が全員に公開される遊び、ですか。……興味深い。参加します。",
+     "v": "npc_02_kanzaki_arrow_1"
+    },
+    "pick1": {
+     "t": "合理的に考えると、ここですね。",
+     "v": "npc_02_kanzaki_arrow_2"
+    },
+    "pick3": {
+     "t": "……この問いに、合理的な答えはありません。だから、押します。",
+     "v": "npc_02_kanzaki_arrow_3"
+    },
+    "fromHero": {
+     "t": "僕に、ですか。……理由は、あとで聞かせてください。",
+     "v": "npc_02_kanzaki_arrow_4"
+    },
+    "mutual": {
+     "t": "双方向の一致……。確率で言えば、偶然ではありませんね。",
+     "v": "npc_02_kanzaki_arrow_5"
+    },
+    "none": {
+     "t": "ゼロ、ですか。……データとして受け止めておきます。",
+     "v": "npc_02_kanzaki_arrow_6"
+    }
+   }
+  },
+  "npc_03_kurose": {
+   "romance": 0.6,
+   "lines": {
+    "join": {
+     "t": "え、それ番組で見たやつ！ やるやる！",
+     "v": "npc_03_kurose_arrow_1"
+    },
+    "pick1": {
+     "t": "うーん……じゃあ、この人！",
+     "v": "npc_03_kurose_arrow_2"
+    },
+    "pick3": {
+     "t": "えっと……えいっ！ 見ないで、見ないでね！",
+     "v": "npc_03_kurose_arrow_3"
+    },
+    "fromHero": {
+     "t": "えっ、わたし？ ……えへへ、うれしい。",
+     "v": "npc_03_kurose_arrow_4"
+    },
+    "mutual": {
+     "t": "え、うそ、両思い……？ ちょ、ちょっと待って、顔あつい……！",
+     "v": "npc_03_kurose_arrow_5"
+    },
+    "none": {
+     "t": "あれ……？ だれも来てない……。ま、まあ、次があるし！",
+     "v": "npc_03_kurose_arrow_6"
+    }
+   }
+  },
+  "npc_04_mido": {
+   "romance": 0.8,
+   "lines": {
+    "join": {
+     "t": "くだらん遊びだが……付き合ってやろう。",
+     "v": "npc_04_mido_arrow_1"
+    },
+    "pick1": {
+     "t": "決まっている。迷う理由がない。",
+     "v": "npc_04_mido_arrow_2"
+    },
+    "pick3": {
+     "t": "私が選ぶのだ。光栄に思うことだな。",
+     "v": "npc_04_mido_arrow_3"
+    },
+    "fromHero": {
+     "t": "ほう、私を選んだか。見る目があるじゃないか。",
+     "v": "npc_04_mido_arrow_4"
+    },
+    "mutual": {
+     "t": "当然の結果だ。……悪くない気分だがな。",
+     "v": "npc_04_mido_arrow_5"
+    },
+    "none": {
+     "t": "……この機械、壊れているんじゃないのか。",
+     "v": "npc_04_mido_arrow_6"
+    }
+   }
+  },
+  "npc_05_shiraishi": {
+   "romance": 0.3,
+   "lines": {
+    "join": {
+     "t": "みんなが誰を選ぶか、全部見られるんですね。ぜひ参加させてください。",
+     "v": "npc_05_shiraishi_arrow_1"
+    },
+    "pick1": {
+     "t": "この人を選んだら、どう反応するかな。",
+     "v": "npc_05_shiraishi_arrow_2"
+    },
+    "pick3": {
+     "t": "恋人……。うーん、一番観察してみたい人にします。",
+     "v": "npc_05_shiraishi_arrow_3"
+    },
+    "fromHero": {
+     "t": "私を？ ……ふふ、あなたの選んだ理由、すごく気になります。",
+     "v": "npc_05_shiraishi_arrow_4"
+    },
+    "mutual": {
+     "t": "両思い。……面白いデータが取れちゃいましたね。",
+     "v": "npc_05_shiraishi_arrow_5"
+    },
+    "none": {
+     "t": "誰からも、か。……これはこれで、貴重な結果ですね。",
+     "v": "npc_05_shiraishi_arrow_6"
+    }
+   }
+  },
+  "npc_06_kiryu": {
+   "romance": 0.5,
+   "lines": {
+    "join": {
+     "t": "勝ち負けはねえのかよ。……まあ、いいけど。",
+     "v": "npc_06_kiryu_arrow_1"
+    },
+    "pick1": {
+     "t": "よし、決めた。迷ったら負けだ。",
+     "v": "npc_06_kiryu_arrow_2"
+    },
+    "pick3": {
+     "t": "……ちょ、ちょっと待て。手が止まるんだけど。",
+     "v": "npc_06_kiryu_arrow_3"
+    },
+    "fromHero": {
+     "t": "お、俺？ ……マジかよ。",
+     "v": "npc_06_kiryu_arrow_4"
+    },
+    "mutual": {
+     "t": "うわ、まじか……！ こういうの、ゲームより緊張すんだけど。",
+     "v": "npc_06_kiryu_arrow_5"
+    },
+    "none": {
+     "t": "……ゼロかよ。べ、別に、悔しくねえし。",
+     "v": "npc_06_kiryu_arrow_6"
+    }
+   }
+  },
+  "npc_07_tachibana": {
+   "romance": 0.3,
+   "lines": {
+    "join": {
+     "t": "待ってました！ こういうのは芸人の出番でしょ！",
+     "v": "npc_07_tachibana_arrow_1"
+    },
+    "pick1": {
+     "t": "はい、ポチッとな！",
+     "v": "npc_07_tachibana_arrow_2"
+    },
+    "pick3": {
+     "t": "これは遊び！ 遊びだから！ ……って、誰に言い訳してんだ俺！",
+     "v": "npc_07_tachibana_arrow_3"
+    },
+    "fromHero": {
+     "t": "俺に来た！？ ありがとう！ 今日いちばんウケたわ！",
+     "v": "npc_07_tachibana_arrow_4"
+    },
+    "mutual": {
+     "t": "両思い！？ ……今の、オンエアなしでお願いします！",
+     "v": "npc_07_tachibana_arrow_5"
+    },
+    "none": {
+     "t": "誰も来ない……。はい、ここ笑うところね！",
+     "v": "npc_07_tachibana_arrow_6"
+    }
+   }
+  },
+  "npc_08_dojima": {
+   "romance": 0.3,
+   "lines": {
+    "join": {
+     "t": "俺はいい……と言いたいところだが、一回だけだぞ。",
+     "v": "npc_08_dojima_arrow_1"
+    },
+    "pick1": {
+     "t": "……ここだな。",
+     "v": "npc_08_dojima_arrow_2"
+    },
+    "pick3": {
+     "t": "……少し、考えさせてくれ。",
+     "v": "npc_08_dojima_arrow_3"
+    },
+    "fromHero": {
+     "t": "……俺に、か。物好きもいたもんだ。",
+     "v": "npc_08_dojima_arrow_4"
+    },
+    "mutual": {
+     "t": "……まいったな。こういうのは、慣れていない。",
+     "v": "npc_08_dojima_arrow_5"
+    },
+    "none": {
+     "t": "ああ、それでいい。年寄りには、それが似合いだ。",
+     "v": "npc_08_dojima_arrow_6"
+    }
+   }
+  },
+  "npc_09_asahina": {
+   "romance": 0.0,
+   "lines": {
+    "pick1": {
+     "t": "いっしょにいたら楽しそうな人！",
+     "v": "npc_09_asahina_arrow_2"
+    },
+    "pick3": {
+     "t": "恋人とか、まだよく分かんないけど……一番やさしい人！",
+     "v": "npc_09_asahina_arrow_3"
+    },
+    "fromHero": {
+     "t": "わ、わたし！？ えへへ、ありがと！",
+     "v": "npc_09_asahina_arrow_4"
+    },
+    "mutual": {
+     "t": "えっ、えっ、両思い！？ ……あ、あのね、友だちとしてすっごくうれしい！",
+     "v": "npc_09_asahina_arrow_5"
+    },
+    "none": {
+     "t": "あれー、わたしゼロだ。……ま、いっか！ みんなが楽しそうだし！",
+     "v": "npc_09_asahina_arrow_6"
+    },
+    "join": {
+     "t": "もちろん、わたしもやるよ！",
+     "v": ""
+    }
+   }
+  },
+  "npc_10_kujo": {
+   "romance": 0.5,
+   "lines": {
+    "join": {
+     "t": "賭けがないのは物足りないが……いいぜ、乗った。",
+     "v": "npc_10_kujo_arrow_1"
+    },
+    "pick1": {
+     "t": "賭けるなら、ここだ。",
+     "v": "npc_10_kujo_arrow_2"
+    },
+    "pick3": {
+     "t": "昔の負けがちらつくが……まあ、いい。ここに張る。",
+     "v": "npc_10_kujo_arrow_3"
+    },
+    "fromHero": {
+     "t": "俺に張ったのか。……度胸があるな。",
+     "v": "npc_10_kujo_arrow_4"
+    },
+    "mutual": {
+     "t": "両思いか。……こいつは、久しぶりに当たりを引いたな。",
+     "v": "npc_10_kujo_arrow_5"
+    },
+    "none": {
+     "t": "総スカンか。……慣れてるよ、こういうのは。",
+     "v": "npc_10_kujo_arrow_6"
+    }
+   }
+  },
+  "npc_11_kisaragi": {
+   "romance": 1.0,
+   "lines": {
+    "join": {
+     "t": "ふふっ、面白そうね。……みんなの本音、見せてもらおうかしら。",
+     "v": "npc_11_kisaragi_arrow_1"
+    },
+    "pick1": {
+     "t": "あら、迷うわね。……ここにしておくわ。",
+     "v": "npc_11_kisaragi_arrow_2"
+    },
+    "pick3": {
+     "t": "誰を選んだか、気になる？ ……ふふっ、すぐに分かるわよ。",
+     "v": "npc_11_kisaragi_arrow_3"
+    },
+    "fromHero": {
+     "t": "あら、私を？ ……ふふっ、知ってたわ。",
+     "v": "npc_11_kisaragi_arrow_4"
+    },
+    "mutual": {
+     "t": "両思い、ね。……舞台の上なら、ここで口づけするところよ。",
+     "v": "npc_11_kisaragi_arrow_5"
+    },
+    "none": {
+     "t": "……ふうん。この館の人たちは、見る目がないのね。",
+     "v": "npc_11_kisaragi_arrow_6"
+    }
+   }
+  },
+  "npc_12_kuze": {
+   "romance": 0.2,
+   "lines": {
+    "join": {
+     "t": "わしは見物で……いや、せっかくだ、混ぜてもらおう。",
+     "v": "npc_12_kuze_arrow_1"
+    },
+    "pick1": {
+     "t": "ふむ。話の合いそうな方にしよう。",
+     "v": "npc_12_kuze_arrow_2"
+    },
+    "pick3": {
+     "t": "この歳で、こんな問いに答えるとはね。……ここだ。",
+     "v": "npc_12_kuze_arrow_3"
+    },
+    "fromHero": {
+     "t": "わしかね。いやはや、光栄だ。",
+     "v": "npc_12_kuze_arrow_4"
+    },
+    "mutual": {
+     "t": "両思いとは。……長生きはするものだ。",
+     "v": "npc_12_kuze_arrow_5"
+    },
+    "none": {
+     "t": "ははは、それでよい。若い人たちで楽しみなさい。",
+     "v": "npc_12_kuze_arrow_6"
+    }
+   }
+  },
+  "npc_15_helena": {
+   "romance": 0.0,
+   "lines": {
+    "join": {
+     "t": "……くだらない。でも、断る理由を説明する方が面倒ね。",
+     "v": "npc_15_helena_arrow_1"
+    },
+    "pick1": {
+     "t": "……消去法よ。",
+     "v": "npc_15_helena_arrow_2"
+    },
+    "pick3": {
+     "t": "……一番ましな人。それ以上の意味はないわ。",
+     "v": "npc_15_helena_arrow_3"
+    },
+    "fromHero": {
+     "t": "……勘違いしないで。偶然よ。",
+     "v": "npc_15_helena_arrow_4"
+    },
+    "mutual": {
+     "t": "……っ、誤作動よ。この機械、絶対おかしいわ。",
+     "v": "npc_15_helena_arrow_5"
+    },
+    "none": {
+     "t": "当然よ。そのほうが、ずっと気が楽。",
+     "v": "npc_15_helena_arrow_6"
+    }
+   }
+  },
+  "npc_13_marta": {
+   "romance": 0.3,
+   "lines": {
+    "join": {
+     "t": "いいわね。たまには、こういうのも必要よ。",
+     "v": ""
+    },
+    "pick1": {
+     "t": "頼りになりそうな人にするわ。",
+     "v": ""
+    },
+    "pick3": {
+     "t": "……料理を一緒に作れる人がいいの。",
+     "v": ""
+    },
+    "fromHero": {
+     "t": "あら、私？ ……ありがとう。",
+     "v": ""
+    },
+    "mutual": {
+     "t": "両思いなんて、何年ぶりかしら。",
+     "v": ""
+    },
+    "none": {
+     "t": "ふふ、いいのよ。見ている方が楽しいもの。",
+     "v": ""
+    }
+   }
+  },
+  "npc_14_nora": {
+   "romance": 0.4,
+   "lines": {
+    "join": {
+     "t": "参加する側は初めてです。……よろしくお願いします。",
+     "v": ""
+    },
+    "pick1": {
+     "t": "放送できる範囲で、お答えします。",
+     "v": ""
+    },
+    "pick3": {
+     "t": "……ここは、オフレコでお願いしますね。",
+     "v": ""
+    },
+    "fromHero": {
+     "t": "私に、ですか？ ……原稿にない展開ですね。",
+     "v": ""
+    },
+    "mutual": {
+     "t": "両思い……。速報、でしょうか。",
+     "v": ""
+    },
+    "none": {
+     "t": "視聴率ゼロ、ですね。……ふふ。",
+     "v": ""
+    }
+   }
+  }
+ }
+}
