@@ -4338,6 +4338,7 @@ html[data-ui-assets~="v11/cin/cn_deal_seal"] .cin-srow.deal::after, html[data-ui
 .an-seat.pickable { cursor: pointer; }
 .an-seat.pickable .an-ring { animation: an-pick 1.2s ease-in-out infinite; }
 @keyframes an-pick { 50% { filter: drop-shadow(0 0 12px rgba(240,216,144,0.9)); } }
+.an-seat.fire .an-face { box-shadow: 0 0 18px rgba(255,255,255,0.85); }
 .an-seat.hit .an-face { box-shadow: 0 0 14px rgba(240,216,144,0.7); }
 .an-seat.mutual .an-face { animation: an-glow 900ms ease-in-out 3; }
 @keyframes an-glow { 50% { box-shadow: 0 0 30px rgba(255,220,160,0.95); } }
@@ -4353,6 +4354,7 @@ html[data-ui-assets~="v11/cin/cn_deal_seal"] .cin-srow.deal::after, html[data-ui
 .an-receiver::after { content: ''; position: absolute; left: 50%; top: 50%; width: 180%; height: 180%; transform: translate(-50%, -50%); opacity: 0; transition: opacity 250ms; mix-blend-mode: screen; background: radial-gradient(circle, rgba(170,210,255,0.8), transparent 65%); }
 .an-art .an-receiver::after { background: var(--an-receiver-glow) center / 100% 100% no-repeat; }
 .an-receiver.glow::after { opacity: 1; }
+.an-plate.glow::before { box-shadow: inset 0 0 0 2px rgba(240,216,144,0.9), inset 0 0 40px rgba(143,208,255,0.35); }
 .an-box { position: absolute; left: 50%; top: 50%; width: 84px; height: 58px; transform: translate(-50%, -50%) rotate(-3deg); background: linear-gradient(180deg, #d9c9a2, #b8a578); border: 2px solid #7a6440; border-radius: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.45); display: flex; align-items: flex-start; justify-content: center; z-index: 1; }
 .an-box span { margin-top: 8px; width: 46px; height: 6px; border-radius: 3px; background: #3a2a18; font-size: 0; }
 .an-box.glow { box-shadow: 0 0 18px rgba(255,236,190,0.8); }
@@ -4360,7 +4362,7 @@ html[data-ui-assets~="v11/cin/cn_deal_seal"] .cin-srow.deal::after, html[data-ui
 .an-dot { position: absolute; width: 11px; height: 11px; margin: 0; border-radius: 50%; transform: translate(-50%, -50%); background: var(--c); box-shadow: 0 0 6px var(--c), 0 0 14px var(--c); animation: an-dot 160ms ease-out; transition: opacity 400ms; }
 .an-dot.mine { width: 13px; height: 13px; box-shadow: 0 0 6px #fff, 0 0 16px #f0d890; }
 .an-dot.tip { width: 22px; height: 22px; border-radius: 0; background: var(--c); clip-path: polygon(100% 50%, 0 0, 22% 50%, 0 100%); box-shadow: none; filter: drop-shadow(0 0 6px var(--c)); }
-.an-dot.old { opacity: 0.32; }
+.an-dot.old { opacity: 0.22; }
 .an-ov.hand .an-dot { box-shadow: none; }
 @keyframes an-dot { from { transform: translate(-50%, -50%) scale(0.2); opacity: 0; } }
 .an-beam { position: absolute; height: 14px; margin-top: -7px; width: 0; transform-origin: 0 50%; transition: width 380ms ease-out; border-radius: 7px; background: linear-gradient(180deg, #fff6d8, #f0c870 50%, #fff6d8); box-shadow: 0 0 12px #f0d890, 0 0 26px rgba(240,200,120,0.8); }

@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
 import { aliveNpcs, rel } from '../src/core/state';
-import { ARROW, ARROW_DATA, arrowCounts, arrowSetup, arrowSides, declineArrow, npcChoice, playRound, resolveArrow } from '../src/core/arrowNight';
+import { ARROW, ARROW_DATA, arrowCounts, arrowSetup, arrowSides, arrowTurn, declineArrow, npcChoice, playAll, playRound, resolveArrow } from '../src/core/arrowNight';
 import { friendOf } from '../src/core/friendship';
 import { Rng } from '../src/core/rng';
 import { NPC_BY_ID, type CharId, type NpcId } from '../src/data/characters';
@@ -41,9 +41,8 @@ describe('起きる条件', () => {
     expect(st.top.length).toBe(4);
     expect(st.bottom).toContain('hero');
     expect(st.standing).toBeNull();
-    expect(st.prompts.length).toBe(2);
-    expect(st.prompts[0].r).not.toBe(3);
-    expect(st.prompts[1].r).toBe(3);
+    expect(st.prompts.map((p) => p.r === 3)).toEqual([false, false, true, true]);
+    expect(st.prompts[0].id).not.toBe(st.prompts[1].id);
   });
   it('5：3 では多い側の 1 人（主人公以外）が端に立つ', () => {
     const s = wingOf(2, 'living', 5, 3);
@@ -91,45 +90,57 @@ describe('起きる条件', () => {
     s.day = 3;
     const st = arrowSetup(s)!;
     expect(st).not.toBeNull();
-    resolveArrow(s, st, [0, 1].map((r) => playRound(s, st, r, null)));
+    resolveArrow(s, st, playAll(s, st, () => null));
     s.day = 4;
     expect(arrowSetup(s)).toBeNull();
   });
 });
 
 describe('選び方と結果', () => {
-  it('NPC は向かいの人だけを選ぶ。送り主は伏せ、両思いの時だけ主人公の友好度が上がる', () => {
+  it('NPC は向かいの人だけを選ぶ。主人公の選んだ相手は友好度が上がり、誰が誰を選んだかが記録に残る', () => {
     const s = wingOf(8, 'living', 4, 4);
     if (!aliveNpcs(s).includes(EM)) return;
     const st = arrowSetup(s)!;
     const target = st.top[0];
     const before = friendOf(s, target);
-    const rounds = [0, 1].map((r) => playRound(s, st, r, target));
+    const rounds = playAll(s, st, (q) => (arrowTurn(q) === 'm' ? target : null));
     for (const rd of rounds) for (const [a, b] of Object.entries(rd.picks)) {
       if (!b) continue;
       expect(st.top.includes(a as CharId) ? st.bottom : st.top).toContain(b);
     }
     resolveArrow(s, st, rounds);
-    const mutualWithHero = rounds.some((rd) => rd.mutual.some(([a, b]) => (a === target && b === 'hero') || (b === target && a === 'hero')));
-    if (mutualWithHero) expect(friendOf(s, target)).toBeGreaterThan(before);
-    else expect(friendOf(s, target)).toBe(before);
+    expect(friendOf(s, target)).toBeGreaterThan(before);
     const info = Object.values(s.infos).find((i) => i.tags.includes('arrow'))!;
-    expect(info).toBeTruthy();
-    // 記録には本数と両思いだけ。「A→B」の形で送り主を書かない
-    expect(info.text).not.toMatch(/→/);
-    expect(JSON.stringify(info.data)).not.toContain('picks');
-    expect(JSON.parse(String(s.flags[`arrowLog:${st.key}`])).length).toBe(2);
+    expect(info.text).toMatch(/→/);
   });
-  it('男性のターンが先。本数は受け取った矢印の数', () => {
+  it('やきもち：最後の組で、好きな相手が主人公に矢印を出すと、その人から主人公への好意が下がる', () => {
+    const s = wingOf(13, 'living', 4, 4);
+    if (!aliveNpcs(s).includes(EM)) return;
+    const st = arrowSetup(s)!;
+    const partner = st.top.find((x) => x !== EM) as NpcId;
+    const y = st.bottom.find((x) => x !== 'hero') as NpcId;
+    Object.assign(rel(s, y, partner), { like: 70 });
+    const before = rel(s, y, 'hero').like;
+    const m = playRound(s, st, 2, null);
+    m.picks[y] = partner;
+    const f = playRound(s, st, 3, null, m);
+    f.picks[partner] = 'hero';
+    resolveArrow(s, st, [m, { ...f, mutual: [] }]);
+    expect(rel(s, y, 'hero').like).toBeLessThan(before);
+  });
+  it('奇数問は男性、偶数問は女性だけが選ぶ。両思いは続く 2 問で互いに選び合った組', () => {
     const s = wingOf(11, 'living', 4, 4);
     if (!aliveNpcs(s).includes(EM)) return;
     const st = arrowSetup(s)!;
     const { men, women } = arrowSides(s, st);
     expect(men).toContain('hero');
-    expect(women.every((id) => NPC_BY_ID[id as NpcId].gender === 'f')).toBe(true);
-    const rd = playRound(s, st, 0, women[0]);
-    const total = [...arrowCounts(rd).values()].reduce((a, b) => a + b, 0);
-    expect(total).toBe(Object.values(rd.picks).filter(Boolean).length);
+    const rounds = playAll(s, st, (q) => (arrowTurn(q) === 'm' ? women[0] : null));
+    expect(Object.keys(rounds[0].picks).sort()).toEqual([...men].sort());
+    expect(Object.keys(rounds[1].picks).sort()).toEqual([...women].sort());
+    expect(rounds[0].mutual).toEqual([]);
+    for (const [a, b] of rounds[1].mutual) { expect(rounds[0].picks[a]).toBe(b); expect(rounds[1].picks[b]).toBe(a); }
+    const total = [...arrowCounts(rounds[1]).values()].reduce((x, y) => x + y, 0);
+    expect(total).toBe(Object.values(rounds[1].picks).filter(Boolean).length);
   });
   it('好意の強い相手を選びやすい（主人公も同じ式）', () => {
     const s = wingOf(9, 'living', 4, 4);
@@ -148,10 +159,11 @@ describe('選び方と結果', () => {
     const s = wingOf(10, 'prison', 2, 2, { emily: false, must: [DN] });
     s.wing = { day: 2, members: [], unity: 30, rivalry: {}, slots: [], seen: [], log: [] } as unknown as GameState['wing'];
     const st = arrowSetup(s)!;
-    resolveArrow(s, st, [0, 1].map((r) => playRound(s, st, r, null)));
+    resolveArrow(s, st, playAll(s, st, () => null));
     expect(s.wing!.unity).toBe(30 + ARROW.unity);
   });
-  it('台詞：席に着く 12 人＋候補の全員に 6 場面の台詞がある（エミリーの参加の一言を含む）、ターンの合図もある', () => {
+  it('台詞：席に着く 12 人＋候補の全員に 6 場面の台詞がある（エミリーの参加の一言を含む）、ターンの合図と 4 問の合図もある', () => {
+    for (const k of ['round1', 'round2', 'round3', 'round4'] as const) expect(ARROW_DATA.host[k]?.t).toBeTruthy();
     expect(ARROW_DATA.host.turnM?.t).toBeTruthy();
     expect(ARROW_DATA.host.turnF?.t).toBeTruthy();
     for (const id of Object.keys(NPC_BY_ID) as NpcId[]) {

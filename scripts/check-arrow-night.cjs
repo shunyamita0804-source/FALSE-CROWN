@@ -36,7 +36,7 @@ const { chromium, devices } = require('playwright');
     }
     const info = await page.evaluate(() => Object.values(window.__fc.G.state.infos).filter((i) => i.tags.includes('arrow')).map((i) => i.text));
     check(`${label}：誘われる`, invited);
-    check(`${label}：2 問を押して最後まで進む`, opened && closed && rounds === 2, `rounds=${rounds}`);
+    check(`${label}：4 問を最後まで進む（主人公は 2 回押す）`, opened && closed && rounds === 2, `rounds=${rounds}`);
     check(`${label}：手帳の情報に記録`, info.length === 1, info[0] || '');
     check(`${label}：画面のエラーがない`, errs.length === 0, errs.slice(0, 3).join(' | '));
     await ctx.close();

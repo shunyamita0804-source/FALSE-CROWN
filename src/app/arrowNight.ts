@@ -38,7 +38,7 @@ async function play(st: ArrowSetup): Promise<void> {
     const leader = st.leader;
     const lines: L[] = st.mode === 'board'
       ? [{ s: leader, t: ARROW_DATA.host.invite.t, e: 'smile' }, { s: 'narrator', t: '（{short:npc_09_asahina}が、平たいケースを食卓に置いた。中には小さなボタンの箱がずらりと並んでいる）' }, { s: leader, t: ARROW_DATA.host.explain.t }]
-      : [{ s: 'narrator', t: '（夕食のあと、共同牢の卓に紙きれと鉛筆、空き箱がひとつ置かれた）' }, { s: leader, t: ARROW_DATA.hand[leader]?.t ?? '番組ごっこ、やろうよ！' }, { s: leader, t: 'お題が出たら、向かいの誰か一人の名前を書いて箱に入れるだけ。誰が書いたかはひみつ！' }];
+      : [{ s: 'narrator', t: '（夕食のあと、共同牢の卓に、お題を書いた紙きれが何枚か並べられた）' }, { s: leader, t: ARROW_DATA.hand[leader]?.t ?? '番組ごっこ、やろうよ！' }, { s: leader, t: 'お題ごとに、男子と女子が交代で、向かいの誰か一人をせーので指さすだけ。' }];
     await G.ui.playStory(toStory(lines));
     const join = await choose(st.mode === 'board' ? 'アロー・ナイト' : 'アロー・ナイト（手作り版）', fillLine('みんなが席に着こうとしている。'), [
       { label: '参加する', value: true, kind: 'primary' },

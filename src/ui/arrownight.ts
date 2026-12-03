@@ -1,9 +1,9 @@
 /**
  * アロー・ナイト（仮）の専用画面（12-03 本人の作り直し指示）。
- * 真上から見た長い卓に、男女が上下に向かい合って座る。卓の上には真ん中の装置だけを置き、ボタンの丸は出さない。
- * お題 2 問。それぞれ男性のターン → 女性のターン。せーので、真ん中の装置から点が 1 つずつ「ピッ」と進み、選ばれた人へ届く。
- * 点は同じターンの全員の分が同時に進むので、誰が送ったかは分からない。見えるのは、誰が何本もらったかと、最後に明かす両思いの組だけ。
- * 台詞の時は、話す人の立ち絵（胸から上）を下に出す。
+ * 真上から見た長い卓に、男女が上下に向かい合って座る。卓の上には点の矢印だけを出す（ボタンの丸や装置は出さない）。
+ * お題 4 問。奇数問は男性、偶数問は女性が選ぶ。せーので、選んだ人の前から相手の前へ点が 1 つずつ「ピッ」と進む（片側 4 本を一斉に）。
+ * 誰が誰を選んだかは見える。2・4 問目の後に、続く 2 問で選び合った組（両思い）を金の光の帯で知らせる。
+ * 台詞の時は、話す人の立ち絵（胸から上）を出す。
  * 絵は UI 担当の納品 FALSE_CROWN_UI_1203_5（public/assets/ui/arrow/、12-03 受領）。素材が無い時は CSS の仮の見た目で動く。
  */
 import { h, openLayer, closeLayer, uiScale, type Layer } from './dom';
@@ -13,7 +13,7 @@ import { Sound } from '../audio/audio';
 import { fillNames } from '../data/characters';
 import { lineText } from '../i18n/data';
 import { shortName } from '../core/state';
-import { ARROW, ARROW_DATA, arrowCounts, arrowSides, finishRound, npcPicks, styleLine, type ArrowLine, type ArrowRound, type ArrowSetup } from '../core/arrowNight';
+import { ARROW, ARROW_DATA, arrowChoosers, arrowCounts, arrowTurn, finishRound, npcPicks, styleLine, type ArrowLine, type ArrowRound, type ArrowSetup } from '../core/arrowNight';
 import type { CharId } from '../data/characters';
 import type { GameState } from '../core/types';
 import { Rng } from '../core/rng';
@@ -31,8 +31,6 @@ const STEP_FAST = 28;
 export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRound[]> {
   const seated = [...st.top, ...st.bottom];
   const hand = st.mode === 'hand';
-  const sides = arrowSides(s, st);
-  const heroSide: 'm' | 'f' = s.hero.gender;
   const nCols = st.wing === 'prison' ? Math.max(st.top.length, st.bottom.length) : ARROW.seats;
   const seatEl = new Map<CharId, HTMLElement>();
   const cntEl = new Map<CharId, HTMLElement>();
@@ -62,8 +60,8 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
   };
   const topRow = h('div', { class: 'an-row top' }, ...st.top.map((id, i) => seatCell(id, i, 'top', st.top.length)));
   const botRow = h('div', { class: 'an-row bottom' }, ...st.bottom.map((id, i) => seatCell(id, i, 'bottom', st.bottom.length)));
-  const device = hand ? h('div', { class: 'an-box' }, h('span', null, 'BOX')) : h('div', { class: 'an-receiver' });
-  const plate = h('div', { class: `an-plate${st.wing === 'prison' ? ' wood' : ''}` }, device);
+  // 卓の上は点の矢印だけにする（本人 12-03「矢印が飛ぶ時は矢印だけの演出に」）。せーのでは卓の縁が光る
+  const plate = h('div', { class: `an-plate${st.wing === 'prison' ? ' wood' : ''}` });
   // 主人公の手元：向かいの人の番号ボタン（席の顔を押しても選べる）
   const heroPad = h('div', { class: 'an-pad' }, ...st.top.map((id, k) => {
     const b = h('button', { class: 'an-padbtn', type: 'button', disabled: true }, h('b', null, String(k + 1)), face(id, 'sm'), h('span', null, shortName(s, id))) as HTMLButtonElement;
@@ -80,7 +78,7 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
   if (art) {
     const vars: Record<string, string> = {
       '--an-table': st.wing === 'prison' ? 'ar_table_prison' : 'ar_table_living', '--an-theme': hand ? 'ar_paper_theme' : 'ar_theme_board',
-      '--an-receiver': 'ar_receiver', '--an-receiver-glow': 'ar_receiver_glow', '--an-ring': 'ar_seat_ring', '--an-ring-lit': 'ar_seat_ring_lit', '--an-beam': 'ar_arrow_body',
+      '--an-ring': 'ar_seat_ring', '--an-ring-lit': 'ar_seat_ring_lit', '--an-beam': 'ar_arrow_body',
     };
     for (const [k, n] of Object.entries(vars)) { const u = A(n); if (u) root.style.setProperty(k, `url("${u}")`); }
   }
@@ -149,8 +147,8 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
     seatEl.get(id)?.classList.add('hit');
   };
   const fly = async (from: CharId[], picks: Partial<Record<CharId, CharId | null>>, sideColor: string, rng: Rng) => {
-    const o = rel(device);
-    const list = rng.shuffle(from.filter((id) => picks[id]).map((id) => ({ from: id, to: picks[id]! })));
+    const list = from.filter((id) => picks[id]).map((id) => ({ from: id, to: picks[id]! }));
+    void rng;
     // 同じ人へ向かう点は、少しずつ弧をずらして本数が分かるようにする
     const byTo = new Map<CharId, number>();
     const trails = list.map((a) => {
@@ -159,12 +157,13 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
       return { ...a, k };
     }).map((a) => {
       const n = byTo.get(a.to)!;
+      const o = edgeOf(a.from);
       const t = edgeOf(a.to);
       const dx = t.x - o.x, dy = t.y - o.y, len = Math.hypot(dx, dy) || 1;
       const off = (a.k - (n - 1) / 2) * 60;
       const cx = (o.x + t.x) / 2 - (dy / len) * off, cy = (o.y + t.y) / 2 + (dx / len) * off;
       const at = (u: number) => ({ x: (1 - u) ** 2 * o.x + 2 * (1 - u) * u * cx + u * u * t.x, y: (1 - u) ** 2 * o.y + 2 * (1 - u) * u * cy + u * u * t.y });
-      // 曲線を細かく刻んで、等間隔の点にする（装置の縁から、相手の丸の手前まで）
+      // 曲線を細かく刻んで、等間隔の点にする（選んだ人の前の卓の縁から、相手の前の卓の縁まで）
       const pts: { x: number; y: number }[] = [];
       let prev = at(0), acc = 0;
       for (let i = 1; i <= 200; i++) {
@@ -178,7 +177,10 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
       const color = a.from === 'hero' ? (hand ? COLOR.handHero : COLOR.hero) : sideColor;
       return { ...a, pts, i: 0, color, end: at(1) };
     });
+    // 前の問の点は薄くして残す（この問の点だけをはっきり見せる）
+    fx.querySelectorAll('.an-dot').forEach((d) => d.classList.add('old'));
     root.classList.add('flying');
+    list.forEach((a) => seatEl.get(a.from)?.classList.add('fire'));
     fast = false;
     let step = 0;
     while (trails.some((tr) => tr.i < tr.pts.length)) {
@@ -196,10 +198,10 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
       step++;
       await sleep(fast ? STEP_FAST : STEP_MS);
     }
+    seatEl.forEach((el) => el.classList.remove('fire'));
     root.classList.remove('flying');
     if (trails.length) Sound.beep(hand ? 440 : 1047, { dur: 0.14, volume: 0.45, type: 'triangle' });
     await sleep(450);
-    fx.querySelectorAll('.an-dot').forEach((d) => d.classList.add('old'));
   };
   // 両思いの組だけ、2 人の間に光の帯を渡す
   const beam = async (a: CharId, b: CharId) => {
@@ -259,85 +261,91 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
 
   const rounds: ArrowRound[] = [];
   const leader = st.leader;
-  const roundKeys = ['round1', 'round2'] as const;
+  const roundKeys = ['round1', 'round2', 'round3', 'round4'] as const;
+  const pairCounts = new Map<CharId, number>();
   try {
-    for (let r = 0; r < st.prompts.length; r++) {
-      fx.replaceChildren();
-      counts.clear();
-      seatEl.forEach((el) => el.classList.remove('hit', 'mutual', 'zero', 'pressed'));
-      cntEl.forEach((el) => { el.textContent = ''; el.classList.remove('on', 'pop'); });
+    for (let q = 0; q < st.prompts.length; q++) {
+      const g = arrowTurn(q);
+      const choosers = arrowChoosers(s, st, q);
+      const pairStart = q % 2 === 0;
+      if (pairStart) {
+        // 組の始まり（1・3 問目）：前の組の点と数を消す
+        fx.replaceChildren();
+        counts.clear();
+        pairCounts.clear();
+        seatEl.forEach((el) => el.classList.remove('hit', 'mutual', 'zero', 'pressed'));
+        cntEl.forEach((el) => { el.textContent = ''; el.classList.remove('on', 'pop'); });
+      }
       heroBtns.forEach((b) => b.classList.remove('on'));
-      const p = st.prompts[r];
-      const last = r === st.prompts.length - 1;
-      roundTag.textContent = `${r + 1}回戦`;
+      seatEl.forEach((el) => el.classList.remove('pressed'));
+      const p = st.prompts[q];
+      const last = p.r === 3;
+      const who = g === 'm' ? '男性' : '女性';
+      roundTag.textContent = `${q + 1}問目　${who}が選ぶ`;
       theme.textContent = '';
-      if (hand) await say(leader, last ? '最後のお題！' : `${r + 1}回戦！`);
-      else await sayLine(leader, ARROW_DATA.host[roundKeys[r]] ?? null, 'smile');
+      if (hand) await say(leader, q === st.prompts.length - 1 ? '最後の問題！' : `${q + 1}問目！`);
+      else await sayLine(leader, ARROW_DATA.host[roundKeys[q]] ?? null, 'smile');
       theme.textContent = p.text;
       theme.classList.remove('pop'); void theme.offsetWidth; theme.classList.add('pop');
       Sound.beep(988, { dur: 0.1, volume: 0.5, type: 'triangle' });
       await say(leader, hand ? ARROW_DATA.handRead.t.replace('{prompt}', p.text) : p.read);
-      const rng = Rng.derive(s.seed, `arrowUi:${st.key}:${r}`);
-      const talkers = seated.filter((id) => id !== 'hero' && styleLine(id, last ? 'pick3' : 'pick1'));
-      if (talkers.length) { const tk = rng.pick(talkers); await sayLine(tk, styleLine(tk, last ? 'pick3' : 'pick1')); }
-      const picks = npcPicks(s, st, r);
-      // 男性のターン → 女性のターン
-      for (const g of ['m', 'f'] as const) {
-        const side = g === 'm' ? sides.men : sides.women;
-        roundTag.textContent = `${r + 1}回戦　${g === 'm' ? '男性' : '女性'}のターン`;
-        if (hand) await say(leader, g === 'm' ? 'まずは男子から！ 紙に書いて、箱に入れてね。' : '次は女子！');
-        else await sayLine(leader, g === 'm' ? ARROW_DATA.host.turnM : ARROW_DATA.host.turnF);
-        quiet();
-        await banner(`${g === 'm' ? '男性' : '女性'}のターン`);
-        if (g === heroSide) {
-          void say(leader, hand ? '向かいの誰か一人の名前を書いてね！' : ARROW_DATA.host.press.t, { wait: false });
-          const npcs = npcPress(side, rng, 6000);
-          heroPad.classList.add('on');
-          root.classList.add('pressing');
-          picks.hero = await heroChoose();
-          heroPad.classList.remove('on');
-          root.classList.remove('pressing');
-          await Promise.race([npcs, sleep(2500)]);
-        } else {
-          await say('narrator', `（${g === 'm' ? '男性' : '女性'}たちが、向かいの席を選んでいる）`, { wait: false });
-          await npcPress(side, rng, 2200);
-          await sleep(300);
-        }
-        side.forEach((id) => seatEl.get(id)?.classList.add('pressed'));
-        await say(leader, hand ? ARROW_DATA.handSeeno.t : ARROW_DATA.host.seeno.t, { wait: false });
-        device.classList.add('glow');
-        await sleep(700);
-        quiet();
-        await fly(side, picks, hand ? COLOR.hand : COLOR[g], rng);
-        device.classList.remove('glow');
-        side.forEach((id) => seatEl.get(id)?.classList.remove('pressed'));
+      if (hand) await say(leader, g === 'm' ? '男子、指さしてね！' : '女子、指さしてね！');
+      else await sayLine(leader, g === 'm' ? ARROW_DATA.host.turnM : ARROW_DATA.host.turnF);
+      quiet();
+      await banner(`${who}が選ぶ`);
+      const rng = Rng.derive(s.seed, `arrowUi:${st.key}:${q}`);
+      const k = last ? 'pick3' : 'pick1';
+      const talkers = choosers.filter((id) => id !== 'hero' && styleLine(id, k));
+      if (talkers.length) { const tk = rng.pick(talkers); await sayLine(tk, styleLine(tk, k)); }
+      const picks = npcPicks(s, st, q);
+      if (choosers.includes('hero')) {
+        void say(leader, hand ? '向かいの誰か一人、決めた？' : ARROW_DATA.host.press.t, { wait: false });
+        const npcs = npcPress(choosers, rng, 6000);
+        heroPad.classList.add('on');
+        root.classList.add('pressing');
+        picks.hero = await heroChoose();
+        heroPad.classList.remove('on');
+        root.classList.remove('pressing');
+        await Promise.race([npcs, sleep(2500)]);
+      } else {
+        await say('narrator', `（${who}たちが、向かいの席を選んでいる）`, { wait: false });
+        await npcPress(choosers, rng, 2200);
+        await sleep(300);
       }
-      const rd = finishRound(st, r, picks);
+      choosers.forEach((id) => seatEl.get(id)?.classList.add('pressed'));
+      await say(leader, hand ? ARROW_DATA.handSeeno.t : ARROW_DATA.host.seeno.t, { wait: false });
+      plate.classList.add('glow');
+      await sleep(700);
+      quiet();
+      await fly(choosers, picks, hand ? COLOR.hand : COLOR[g], rng);
+      plate.classList.remove('glow');
+      choosers.forEach((id) => seatEl.get(id)?.classList.remove('pressed'));
+      const rd = finishRound(st, q, picks, rounds[q - 1]);
       rounds.push(rd);
-      // 両思い：ここで初めて、組だけが明かされる
-      await sleep(400);
-      if (rd.mutual.length) {
-        for (const [a, b] of rd.mutual) await beam(a, b);
-        await sayLine(leader, hand ? { t: '両思い、出た！', v: '' } : ARROW_DATA.host.mutual, 'smile');
-      } else await say('narrator', '……両思いは、出なかった。');
-      const got = arrowCounts(rd);
-      const zero = seated.filter((id) => !got.get(id));
-      zero.forEach((id) => seatEl.get(id)?.classList.add('zero'));
-      // 一言：両思いの人 → 主人公の矢印が届いた人（送り主は分からない）→ 0 本の人（最大 3 人）
+      for (const [id, n] of arrowCounts(rd)) pairCounts.set(id, (pairCounts.get(id) ?? 0) + n);
       const said = new Set<CharId>();
-      const react = async (id: CharId, k: Parameters<typeof styleLine>[1], expr?: string) => {
-        if (id === 'hero' || said.has(id) || said.size >= 3) return;
-        const l = styleLine(id, k);
+      const react = async (id: CharId, kk: Parameters<typeof styleLine>[1], expr?: string) => {
+        if (id === 'hero' || said.has(id) || said.size >= 2) return;
+        const l = styleLine(id, kk);
         if (!l) return;
         said.add(id);
         await sayLine(id, l, expr);
       };
-      for (const [a, b] of rd.mutual) { await react(a, 'mutual', 'smile'); await react(b, 'mutual', 'smile'); }
+      // 主人公の矢印が届いた人の一言
       if (picks.hero) await react(picks.hero, 'fromHero');
+      if (pairStart) continue;
+      // 組の終わり（2・4 問目）：互いに選び合った組を光で知らせる
+      await sleep(300);
+      if (rd.mutual.length) {
+        for (const [a, b] of rd.mutual) await beam(a, b);
+        await sayLine(leader, hand ? { t: '両思い、出た！', v: '' } : ARROW_DATA.host.mutual, 'smile');
+        for (const [a, b] of rd.mutual) { await react(a, 'mutual', 'smile'); await react(b, 'mutual', 'smile'); }
+      } else await say('narrator', '……両思いは、出なかった。');
+      const zero = seated.filter((id) => !pairCounts.get(id));
+      zero.forEach((id) => seatEl.get(id)?.classList.add('zero'));
       const z = zero.filter((id) => id !== 'hero');
       if (z.length) await react(rng.pick(z), 'none');
-      const mine = got.get('hero') ?? 0;
-      await say('narrator', mine ? `……自分には、矢印が${mine}本来た。誰からかは分からない。` : '……自分には、矢印が1本も来なかった。');
+      if (zero.includes('hero')) await say('narrator', '……自分には、矢印が1本も来なかった。');
     }
     fx.replaceChildren();
     if (!hand) await sayLine(leader, ARROW_DATA.host.end, 'smile');
