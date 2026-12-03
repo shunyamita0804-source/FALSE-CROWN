@@ -1656,9 +1656,8 @@ export class FieldScene extends Phaser.Scene {
     if (!band || !canvas.height) return 0;
     const r = band.getBoundingClientRect();
     if (!r.height) return 0;
-    // 会場の時間の帯（ホールの 1 行バー）が出ていれば、その下まで（会議室の壁の大画面が隠れないように）
-    const bar = document.querySelector('.hall-bar')?.getBoundingClientRect();
-    const bottom = Math.max(r.bottom, bar && bar.height ? bar.bottom : 0);
+    // 競技の時計は帯の中（2026-12-03 から。前は帯の下にもう 1 本の帯があった）
+    const bottom = r.bottom;
     return Math.max(0, (bottom - canvas.top + 4) / canvas.height);
   }
 
@@ -1669,7 +1668,7 @@ export class FieldScene extends Phaser.Scene {
     if (!canvas.height) return wv.y;
     // 上の帯と、競技会場の 1 行バー（門を選ぶ・準備完了）の下端のうち低い方（画面の点検 2026-11-30：会場で名札がバーの下に隠れていた）
     let bottom = 0;
-    for (const el of document.querySelectorAll('.hud-band, .hall-bar, .hall-waits > *')) {
+    for (const el of document.querySelectorAll('.hud-band, .hall-waits > *')) {
       const r = el.getBoundingClientRect();
       if (r.height && r.bottom > bottom) bottom = r.bottom;
     }

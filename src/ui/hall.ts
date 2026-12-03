@@ -21,6 +21,7 @@ import { face } from './art';
 import { shortName } from '../core/state';
 import { clearReception, setDeskSession, tickReception } from '../world/reception';
 import type { DeskHooks } from './desk';
+import './hallside.css';
 
 /** 会話の中で使える部品（talk.ts が渡す） */
 export interface HallTalkApi {
@@ -184,11 +185,14 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
         : h('div', { class: 'dim' }, t('hall.recNone'));
       await choose(t('hall.rec'), h('div', null, h('div', { class: 'dim small', style: 'margin-bottom:6px' }, t('hall.recNote')), body), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true });
     };
-    // 上の帯は 1 行の細いバー（本人の指摘 2026-11-30：大きな板がずっとホールを隠していた、「門を選ぶ」が切れていた）。
-    // 時計・自分の選択・主な操作だけを帯に置き、案内は帯の下に小さく出す。届いた案内は数秒の通知にして消す（催促と「話したそう」は残す）
+    // 画面の上は、いつもの帯 1 本だけ（2026-12-03 本人：上に並んだ「端末を見る」「門を選ぶ」などで本当の画面が見えない）。
+    // 競技の時計（段階と残り時間）は帯の「次の予定」の欄に入れ、操作のボタンは右下の行動ボタンの上に縦に並べる。
+    // 案内・催促・「話したそう」は左上に小さく出す。届いた案内は数秒の通知にして消す（催促と「話したそう」は残す）
     const toastEl = h('div', { class: 'hall-toast' });
-    const bar = h('div', { class: 'hud-box hall-bar' }, h('div', { class: 'hall-clock' }, titleEl, timeEl), pickEl, h('div', { class: 'hall-acts' }, menuBtn, recBtn, screenBtn, ready), gauge);
-    const el = h('div', { class: `strat-panel hall-panel${hooks.screenPrimary ? ' pick-first' : ''}` }, bar, h('div', { class: 'hall-under' }, note, toastEl, waitsEl));
+    const clock = h('div', { class: 'hud-match' }, titleEl, timeEl, gauge);
+    const subRow = h('div', { class: 'hall-side-sub' }, menuBtn, recBtn, ready);
+    const side = h('div', { class: 'hall-side' }, pickEl, subRow, screenBtn);
+    const el = h('div', { class: `hall-panel hall-v2${hooks.screenPrimary ? ' pick-first' : ''}` }, h('div', { class: 'hall-under' }, note, toastEl, waitsEl), side);
     /** 一度出した案内（同じ文は二度通知しない） */
     const shown = new Set<string>();
     const toastQueue: string[] = [];
@@ -240,6 +244,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
         for (const id of waiting.slice(0, 3)) waitsEl.append(h('button', { class: 'hall-wait-chip', type: 'button', onclick: () => { Sound.se('select'); talkWith(id); } }, face(id), t('hall.wants', { name: shortName(s, id) })));
       }
       if (recBtn && !hooks.info) recBtn.style.display = (hooks.record?.().length ?? 0) ? '' : 'none';
+      subRow.style.display = [menuBtn, recBtn, ready].some((b) => b && b.style.display !== 'none') ? '' : 'none';
     };
 
     const finish = () => {
@@ -256,6 +261,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       G.hall = null;
       G.fieldActive = false;
       G.heroBusy = false;
+      G.ui.hudMatch(null);
       G.ui.hudShow(false);
       if (panelLayer) closeLayer(panelLayer);
       panelLayer = null;
@@ -267,6 +273,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     G.fieldVisible = true;
     G.fieldActive = true;
     G.ui.hudShow(true);
+    G.ui.hudMatch(clock);
     panelLayer = openLayer(h('div', null, el), { modal: false, name: 'hallPanel' });
     render();
     let acc = 0;

@@ -322,6 +322,22 @@ export function showInspect(text: string): Promise<void> {
 let hudLayer: Layer | null = null;
 let hudEls: { day: HTMLElement; phase: HTMLElement; timer: HTMLElement; room: HTMLElement; pieces: HTMLElement; prompt: HTMLElement; log: HTMLElement; skip: HTMLElement; act: HTMLElement } | null = null;
 let lastTick = -1;
+/** 競技の会場の時間に、上の帯の 2 つ目の欄（次の予定）に入れる競技の時計（ui/hall.ts。null で元へ） */
+let hudMatchEl: HTMLElement | null = null;
+
+/**
+ * 競技中は、上の帯の「次の予定」の欄を競技の時計（段階と残り時間）に差し替える（2026-12-03 本人：上のコマンドで画面が見えない）。
+ * 帯を 2 段に重ねず、画面の上は 1 本の帯だけにする。
+ */
+export function hudMatch(el: HTMLElement | null): void {
+  hudMatchEl = el;
+  const cell = hudEls?.phase.parentElement;
+  if (!cell) return;
+  cell.querySelector(':scope > .hud-match')?.remove();
+  hudEls!.phase.style.display = el ? 'none' : '';
+  cell.classList.toggle('has-match', !!el);
+  if (el) cell.append(el);
+}
 
 export function hudShow(v: boolean): void {
   if (!v) {
@@ -359,6 +375,7 @@ export function hudShow(v: boolean): void {
   );
   hudLayer = openLayer(el, { modal: false, name: 'hud' });
   hudEls = { day, phase, timer, room, pieces: pc, prompt, log: logBox, skip, act: actBtn };
+  if (hudMatchEl) hudMatch(hudMatchEl);
   hudUpdate();
 }
 
