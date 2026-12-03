@@ -14,7 +14,7 @@ const { chromium, devices } = require('playwright');
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: '新クラウン・インサイト（受付のくじから）' }).tap();
-  let last = ''; const seen = new Set(); let drawnSeen = 0; let hallShots = 0; let blockedChecked = false; let blockedOk = false; let npcInRoom = 0; let roomScreen = false; let wallSeen = false;
+  let last = ''; const seen = new Set(); let drawnSeen = 0; let hallShots = 0; let blockedChecked = false; let blockedOk = false; let npcInRoom = 0; let roomScreen = false; let wallSeen = false; let backChecked = false; let backOk = false; let roomBack = false;
   for (let i = 0; i < 300; i++) {
     await page.waitForTimeout(400);
     const s = await slot();
@@ -28,6 +28,17 @@ const { chromium, devices } = require('playwright');
         if (hallShots < 3 && i % 15 === 0) { await shot(`cin_prep_${hallShots}`); hallShots++; }
         // NPC が歩いて引くのを少し見てから、主人公も引いて準備完了
         if (i > 25 && !s.hero) await page.evaluate(() => window.__fcSubmit({ t: 'draw' }));
+        // スクリーン（順位）を開いても、会場へ戻るボタンで戻れる（2026-12-03 実機：戻れなくなった）
+        if (s.hero && !backChecked) {
+          await tapIf(/^スクリーン/); await page.waitForTimeout(500);
+          await shot('cin_prep_screen');
+          const btn = page.getByRole('button', { name: /^会場へ戻る$/ });
+          const vis = await btn.isVisible().catch(() => false);
+          if (vis) await btn.tap();
+          await page.waitForTimeout(500);
+          backChecked = true; backOk = vis && !(await btn.isVisible().catch(() => false));
+          continue;
+        }
         if (s.hero) await tapIf(/^準備完了$/);
       } else if (s.phase === 'answer' || s.phase === 'split') {
         // 1 問の間も会場を歩く：相談は自分のチームの会議室の中だけ（外でスクリーンを押しても開かない）
@@ -46,7 +57,7 @@ const { chromium, devices } = require('playwright');
         }
         npcInRoom = Math.max(npcInRoom, await page.evaluate((rid) => Object.values(window.__fc.G.state.actors).filter((a) => a.id !== 'hero' && a.pos.room === rid).length, mine));
         if (!(await page.locator('.cin-chat').isVisible().catch(() => false))) { await tapIf(/^(相談する|スクリーン)/); await page.waitForTimeout(300); }
-        if (await page.locator('.cin-chat').isVisible().catch(() => false)) roomScreen = true;
+        if (await page.locator('.cin-chat').isVisible().catch(() => false)) { roomScreen = true; roomBack = roomBack || await page.getByRole('button', { name: /^会議室へ戻る$/ }).isVisible().catch(() => false); }
         await shot(`cin_q${s.qi}_s${s.stage}_${s.sub}_room`);
         await page.evaluate(() => window.__fcAuto && window.__fcAuto());
       } else if (s.phase === 'verdict') {
@@ -76,6 +87,8 @@ const { chromium, devices } = require('playwright');
   check('会議室で相談の画面を開ける', roomScreen);
   check('チームの NPC が会議室へ歩いて入る', npcInRoom >= 2, `部屋にいた NPC の最大 ${npcInRoom}`);
   check('判定が会議室の大画面に出る', wallSeen);
+  check('準備のスクリーンから会場へ戻れる', backChecked && backOk);
+  check('相談の画面に「会議室へ戻る」がある', roomBack);
   check('エラーなし', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(`${res.filter(Boolean).length}/${res.length}`);
   await b.close(); process.exit(res.every(Boolean) ? 0 : 1);
