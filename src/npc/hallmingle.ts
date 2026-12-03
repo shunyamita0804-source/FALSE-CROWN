@@ -40,6 +40,8 @@ const MAX_VISITS = 2;
 const TALK_MS = SAY_MS + REPLY_AFTER + 400;
 /** 歩いても着けない時はあきらめる */
 const WALK_MAX = 9000;
+/** 密約の「…」を、2 人の手が空くまで待つ長さ */
+const SECRET_WAIT = 30_000;
 
 export function hallMingle(s: GameState, opt: {
   ids: () => NpcId[];
@@ -53,7 +55,7 @@ export function hallMingle(s: GameState, opt: {
   let spots = new Map<CharId, HallSpot>();
   let spotKey = '';
   const visits: Visit[] = [];
-  const secrets: [NpcId, NpcId][] = [];
+  const secrets: [NpcId, NpcId, number][] = [];
   let gapLeft = 2500;
   let n = 0;
   const rng = () => Rng.derive(s.seed, `mingle:${s.day}:${spotKey}:${n++}`);
@@ -134,9 +136,12 @@ export function hallMingle(s: GameState, opt: {
         if (v.stage === 'back') continue;
         if (!inHall(v.from) || !inHall(v.to) || !opt.free(v.from) || !opt.free(v.to)) end(v);
       }
-      while (secrets.length && visits.length < MAX_VISITS + 1) {
-        const [a, b] = secrets.shift()!;
-        if (idle(a) && idle(b)) start(a, b, 'whisper');
+      // 密約の 2 人は、どちらかが話の途中・歩いている間は待たせておき、空いたら「…」へ（30 秒待っても空かなければやめる）
+      for (let i = 0; i < secrets.length && visits.length < MAX_VISITS + 1;) {
+        const [a, b, at] = secrets[i];
+        if (idle(a) && idle(b) && start(a, b, 'whisper')) secrets.splice(i, 1);
+        else if (s.simTime - at > SECRET_WAIT || !inHall(a) || !inHall(b)) secrets.splice(i, 1);
+        else i++;
       }
       gapLeft -= dt;
       if (gapLeft > 0 || visits.filter((v) => v.stage !== 'back').length >= MAX_VISITS) return;
@@ -185,7 +190,7 @@ export function hallMingle(s: GameState, opt: {
       if (sp) goHallSpot(s, a, sp, dt, opt.speed(id));
       else moveActor(s, a, dt, opt.speed(id));
     },
-    secret(a, b) { secrets.push([a, b]); },
+    secret(a, b) { secrets.push([a, b, s.simTime]); },
     busy: (id) => !!visitOf(id),
     spotOf: (id) => { refresh(); return spots.get(id); },
     stop() {

@@ -31,7 +31,8 @@ export async function beginHallWait(): Promise<void> {
     a.pos.dir = p.dir;
     // ラウンジの椅子の人は座らせておく
     if (p.seat) seatActor(s, p.id, WAIT_ROOM, p.seat);
-    a.goal = undefined;
+    // しばらくは決めた所で過ごす（椅子の人は座ったまま）。そのあとは脳が歩かせる（立ち話・ほかのたまり場へ）
+    a.goal = p.id === 'hero' ? undefined : { kind: 'wander', room: WAIT_ROOM, spot: { x: p.x, y: p.y }, seat: p.seat ?? '-', inside: true, until: s.simTime + 8_000 + ((p.x * 131 + p.y * 71) % 14_000) };
     a.bubble = undefined;
     a.busyUntil = 0;
     a.waitUntil = 0;

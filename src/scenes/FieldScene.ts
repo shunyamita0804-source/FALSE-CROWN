@@ -117,7 +117,7 @@ export class FieldScene extends Phaser.Scene {
   /** リビングのモニターの文字（仮表示） */
   private monitorText: Phaser.GameObjects.Text | null = null;
   /** 受付室の大画面と営業状態の表示（背景の暗い無地の面に重ねる文字） */
-  private receptionView: { screen: Phaser.GameObjects.Text; status: Phaser.GameObjects.Text; last: string } | null = null;
+  private receptionView: { screen: Phaser.GameObjects.Text; status: Phaser.GameObjects.Text; last: string; maxW: number } | null = null;
   /** 館内スクリーンの画面の範囲（ワールドの px）。中身は ui/worldscreen.ts の DOM の板 */
   private screenBoard: { x: number; y: number; w: number; h: number } | null = null;
   /** 会議室の大画面の光（映している間だけ見せる） */
@@ -743,6 +743,9 @@ export class FieldScene extends Phaser.Scene {
     v.last = key;
     v.status.setText(t(`rcp.status.${st}`)).setColor(st === 'open' ? '#9fe0b0' : st === 'busy' ? '#f1d88a' : '#8f96ad');
     v.screen.setText(t(desk ? 'rcp.screen.desk' : `rcp.screen.${st}`)).setColor(st === 'closed' ? '#6f7fa8' : '#cfe2ff');
+    // 画面の枠（建物 1203_2 で 360px に狭まった）からはみ出さないよう、長い文は縮める
+    v.screen.setScale(1);
+    if (v.screen.width > v.maxW) v.screen.setScale(v.maxW / v.screen.width);
   }
 
   /** 格子の扉の 1 コマの時間（ms）。7 枚（0〜90 度）で約 0.5 秒 */
@@ -997,7 +1000,7 @@ export class FieldScene extends Phaser.Scene {
         const q = f.status;
         const status = this.add.text(q.x + q.width / 2, q.y + q.height / 2, '', { fontFamily: font, fontSize: '19px', color: '#9fe0b0', align: 'center' }).setOrigin(0.5).setDepth(41).setResolution(res);
         this.marks.push(screen, status);
-        this.receptionView = { screen, status, last: '' };
+        this.receptionView = { screen, status, last: '', maxW: b.width * 0.92 };
         this.updateReceptionView();
       }
     }
