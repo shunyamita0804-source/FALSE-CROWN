@@ -23,6 +23,7 @@ import { nearestFree, roomRoute } from '../world/path';
 import { noteApproach, wantsApproach } from '../core/aftermath';
 import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { conditionSpeed } from '../core/lifeScenes';
+import { nightPeople } from '../core/nightOut';
 import { chatLines, fakeWhisper, pledgeLines, sayLines, whisper } from './chatter';
 import { HALL_ROOM, hallPickSpot, hallWanderSpots } from '../world/hallspots';
 import { hallWaiting } from '../core/hallwait';
@@ -669,7 +670,10 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
   const ids = aliveNpcs(state);
   const rot = Math.floor(state.simTime / THINK) % Math.max(1, ids.length);
   const order = ids.map((_, i) => ids[(i + rot) % ids.length]);
+  // 夜の抜け出しの夜に起きている人（core/nightOut.ts）は、その場（談話室・遊戯室・玄関ホール・冷蔵庫の前・書斎）から動かない
+  const nightUp = state.phase === 'curfew' && state.sneak?.day === state.day ? nightPeople(state.sneak.plan) : [];
   for (const id of order) {
+    if (nightUp.includes(id as NpcId)) continue;
     const a = state.actors[id];
     if (a.bubble && a.bubble.until <= state.simTime) a.bubble = undefined;
     // 受付室で待っている・受付中・退出中の人は、受付の進行（world/reception.ts）が動かす

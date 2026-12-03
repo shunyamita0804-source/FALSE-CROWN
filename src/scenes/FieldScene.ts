@@ -36,7 +36,9 @@ import standAlign from '../data/stand_align.json';
 import { reviewIds } from '../dev/review';
 import { RECEPTION, deskSessionOn, receptionStatus } from '../world/reception';
 import { SNEAK, SNEAK_GOALS, robotAt, sneakOf, sneakRoute } from '../core/sneak';
-import { SNEAK_PLACES, sneakBuddyLines } from '../core/lifeLate';
+import { sneakBuddyLines } from '../core/lifeLate';
+import { NIGHT, NIGHT_ROOMS, nightPeople } from '../core/nightOut';
+import { SNEAK_SIDE } from '../world/access';
 
 const STAND_ALIGN = standAlign as Record<string, Record<string, { x: number; y: number; k: number }>>;
 /** 確認用の素材（dev/review.ts）に替えた人物。STAND_ALIGN は旧の待機画像のための補正なので、替えた人には使わない */
@@ -137,7 +139,7 @@ export class FieldScene extends Phaser.Scene {
   /** 書斎の隠し本棚の可動棚（world/studyshelf.ts） */
   private shelf: { img: Phaser.GameObjects.Image; k: number } | null = null;
   /** 夜の抜け出しの絵（暗がり、見回りロボット、カメラの光、行き先の印。core/sneak.ts） */
-  private sneakFx: { dark: Phaser.GameObjects.Rectangle; night: Phaser.GameObjects.Image[]; g: Phaser.GameObjects.Graphics; bot: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics; labels: Phaser.GameObjects.Text[] } | null = null;
+  private sneakFx: { dark: Phaser.GameObjects.Rectangle; night: Phaser.GameObjects.Image[]; g: Phaser.GameObjects.Graphics; bot: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics; labels: Map<string, Phaser.GameObjects.Text>; glows: Phaser.GameObjects.Image[]; room: string } | null = null;
   private flagsKey = '';
   private camTarget = new Phaser.Math.Vector2();
   /** 演出の注目（camFocus）が外れた直後、主人公へなめらかに戻す残り時間（ms）。急に振れないように */
@@ -601,7 +603,8 @@ export class FieldScene extends Phaser.Scene {
     if (!fx) return;
     fx.dark.destroy(); fx.g.destroy(); fx.bot.destroy(); fx.top.destroy();
     for (const n of fx.night) n.destroy();
-    for (const l of fx.labels) l.destroy();
+    for (const l of fx.labels.values()) l.destroy();
+    for (const n of fx.glows) n.destroy();
     this.sneakFx = null;
   }
 
@@ -623,19 +626,50 @@ export class FieldScene extends Phaser.Scene {
   private updateSneak(): void {
     const s = G.state;
     const st = s ? sneakOf(s) : undefined;
-    if (!s || !st || this.roomId !== SNEAK.room) { this.dropSneakFx(); return; }
+    const side = !!st && SNEAK_SIDE.includes(this.roomId);
+    if (!s || !st || (this.roomId !== SNEAK.room && !side)) { this.dropSneakFx(); return; }
+    if (this.sneakFx && this.sneakFx.room !== this.roomId) this.dropSneakFx();
     const room = ROOMS[this.roomId];
     const W = room.w * TILE, H = room.ph ?? room.h * TILE;
+    const res = Math.max(1, Math.ceil(this.view.zoom * 2) / 2);
     if (!this.sneakFx) {
-      const dark = this.add.rectangle(-W, -H, W * 3, H * 3, 0x030614, 0.7).setOrigin(0).setDepth(8400);
+      const dark = this.add.rectangle(-W, -H, W * 3, H * 3, 0x030614, side ? 0.72 : 0.7).setOrigin(0).setDepth(8400);
       // ロボット本体は人と同じく足元の順で重ねる（ソファの後ろを通る時は、ソファに隠れる）
       const bot = this.add.graphics();
       const g = this.add.graphics().setDepth(8410);
       const top = this.add.graphics().setDepth(8420);
-      const labels = SNEAK_PLACES.map((p) => this.add.text((SNEAK_GOALS[p].mark.x + 0.5) * TILE, (SNEAK_GOALS[p].mark.y + 0.5) * TILE - 34, t(`late.goal.${p}`), { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '18px', color: '#ffe9a8', stroke: '#0a0f24', strokeThickness: 4 })
-        .setOrigin(0.5, 1).setDepth(8600).setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2)));
-      this.sneakFx = { dark, night: [], g, bot, top, labels };
+      this.sneakFx = { dark, night: [], g, bot, top, labels: new Map(), glows: [], room: this.roomId };
+      if (side) {
+        // リビングの下の部屋：起きている人の手元の灯り（絵が届くまでは、図形のぼかした光）
+        const key = 'fx:nightGlow';
+        if (!this.textures.exists(key)) {
+          const c = this.textures.createCanvas(key, 256, 256)!;
+          const ctx = c.getContext();
+          const gr = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+          gr.addColorStop(0, 'rgba(255,214,150,0.85)'); gr.addColorStop(0.45, 'rgba(255,190,120,0.35)'); gr.addColorStop(1, 'rgba(255,170,100,0)');
+          ctx.fillStyle = gr; ctx.fillRect(0, 0, 256, 256); c.refresh();
+        }
+        for (const n of nightPeople(st.plan)) {
+          if (s.actors[n]?.pos.room !== this.roomId) continue;
+          this.sneakFx.glows.push(this.add.image(0, 0, key).setName(n).setDisplaySize(TILE * 7, TILE * 7).setDepth(8401).setBlendMode(Phaser.BlendModes.ADD));
+        }
+      }
     }
+    // 灯りは、その人の絵（座っていれば椅子の上）の胸のあたりに重ねる
+    for (const gl of this.sneakFx.glows) {
+      const v = this.actors.get(gl.name as CharId);
+      if (v) gl.setPosition(v.sprite.x, v.sprite.y - CHAR_H * CHAR_SCALE * 0.45);
+    }
+    const label = (id: string, text: string, x: number, y: number, on: boolean) => {
+      const fx = this.sneakFx!;
+      let l = fx.labels.get(id);
+      if (!l && on) {
+        l = this.add.text(x, y, text, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '18px', color: '#ffe9a8', stroke: '#0a0f24', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(8600).setResolution(res);
+        fx.labels.set(id, l);
+      }
+      l?.setVisible(on);
+    };
+    if (side) { this.sneakFx.g.clear(); this.sneakFx.top.clear(); this.sneakFx.bot.clear(); return; }
     // 夜の影（乗算）と灯り（加算）の絵（建物②の納品 2026-12-02、部屋の左上 (0,0) に原寸で重ねる）。届くまでは一様に暗くする
     const fx0 = this.sneakFx;
     if (!fx0.night.length && room.night) {
@@ -648,22 +682,33 @@ export class FieldScene extends Phaser.Scene {
         fx0.dark.setVisible(false);
       } else this.requestAssets(keys);
     }
-    const { g, bot, top, labels } = this.sneakFx;
+    const { g, bot, top } = this.sneakFx;
     g.clear(); bot.clear(); top.clear();
     const now = this.time.now;
     const cx = (x: number) => (x + 0.5) * TILE, cy = (y: number) => (y + 0.7) * TILE;
     const grid = collisionOf(s, this.roomId);
     const route = sneakRoute(grid, st.loop);
-    // 行き先の印（まだ取っていない所だけ。ゆっくり明滅する輪）
-    SNEAK_PLACES.forEach((p, i) => {
-      const done = st.found.includes(p);
-      labels[i].setVisible(!done);
-      if (done) return;
-      const m = SNEAK_GOALS[p].mark;
+    // 行き先の印（まだ済ませていない所だけ。ゆっくり明滅する輪）：冷蔵庫、書斎の入口の話し声、明かりのついた部屋の入口
+    const marks: { id: string; text: string; x: number; y: number; warm?: boolean }[] = [];
+    if (!st.found.includes('fridge')) marks.push({ id: 'fridge', text: t('late.goal.fridge'), ...SNEAK_GOALS.fridge.mark });
+    if (st.plan?.study && !st.found.includes('study')) marks.push({ id: 'study', text: t('late.goal.study'), ...SNEAK_GOALS.study.mark });
+    const doorOf: Record<string, string> = { talk_room: 'to_talk', game_room: 'to_game', entrance_side: 'stairs' };
+    for (const r of NIGHT_ROOMS) {
+      if (!st.plan?.rooms[r] || st.found.includes(r)) continue;
+      const d = room.doors.find((x) => x.id === doorOf[r]);
+      if (!d) continue;
+      const t0 = d.tiles[0], t1 = d.tiles[d.tiles.length - 1];
+      marks.push({ id: r, text: t('late.goal.lit'), x: (t0.x + t1.x) / 2, y: t0.y - 0.4, warm: true });
+    }
+    const shown = new Set(marks.map((m) => m.id));
+    for (const id of this.sneakFx.labels.keys()) if (!shown.has(id)) label(id, '', 0, 0, false);
+    marks.forEach((m, i) => {
+      label(m.id, m.text, cx(m.x), cy(m.y) - 34, true);
       const k = 0.5 + 0.5 * Math.sin(now / 420 + i);
-      g.lineStyle(4, 0xffe08a, 0.55 + 0.4 * k);
+      const col = m.warm ? 0xffc070 : 0xffe08a;
+      g.lineStyle(4, col, 0.55 + 0.4 * k);
       g.strokeCircle(cx(m.x), cy(m.y), 20 + 6 * k);
-      g.fillStyle(0xffe08a, 0.18 + 0.12 * k);
+      g.fillStyle(col, 0.18 + 0.12 * k);
       g.fillCircle(cx(m.x), cy(m.y), 18);
     });
     // 巡回の道筋（道筋を読める人が一緒の時だけ）
@@ -711,13 +756,25 @@ export class FieldScene extends Phaser.Scene {
     bot.fillStyle(0x10141e, 1);
     bot.fillCircle(rx + Math.cos(la) * 17, ry + Math.sin(la) * 17, 9);
     // カメラの灯り（暗がりの上に出す。緑＝巡回中、赤＝映っている、桃色の点滅＝足止め中）
-    const led = stunned ? (Math.floor(now / 160) % 2 ? 0xff7ad0 : 0x70304f) : st.meter > 0.05 ? 0xff4038 : 0x5cff9a;
+    // 緑＝巡回中、黄の点滅＝止まってこちらを探している、赤＝映っている、桃色の点滅＝足止め中
+    const led = stunned ? (Math.floor(now / 160) % 2 ? 0xff7ad0 : 0x70304f) : (st.alert ?? 0) > 0 ? (Math.floor(now / 120) % 2 ? 0xffd84a : 0x806a20) : st.meter > 0.05 ? 0xff4038 : 0x5cff9a;
     top.fillStyle(led, 0.35);
     top.fillCircle(rx + Math.cos(la) * 17, ry + Math.sin(la) * 17, 11);
     top.fillStyle(led, 1);
     top.fillCircle(rx + Math.cos(la) * 17, ry + Math.sin(la) * 17, 5);
     // 見つかりかけの印（主人公の頭の上。輪が一周すると見つかる）
     const hv = this.actors.get('hero');
+    // 書斎の入口で聞き取っている間（緑の輪が一周すると聞き取れる）
+    const listen = st.plan?.listen ?? 0;
+    if (hv && listen > 0 && st.meter <= 0.02) {
+      const hx = hv.sprite.x, hy = hv.sprite.y - CHAR_H * CHAR_SCALE - 26;
+      top.fillStyle(0x0a0f24, 0.85);
+      top.fillCircle(hx, hy, 17);
+      top.lineStyle(5, 0x7dff9e, 1);
+      top.beginPath();
+      top.arc(hx, hy, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, listen / NIGHT.listenMs), false);
+      top.strokePath();
+    }
     if (hv && st.meter > 0.02) {
       const hx = hv.sprite.x, hy = hv.sprite.y - CHAR_H * CHAR_SCALE - 26;
       top.fillStyle(0x0a0f24, 0.85);

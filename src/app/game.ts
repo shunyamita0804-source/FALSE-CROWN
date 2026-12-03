@@ -58,7 +58,7 @@ import { expireRequests } from '../core/life';
 import { wingTick } from './wingScenes';
 import { lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
-import { eveScene, farewellScene, missScene, sneakScene, sneakTick } from './lifeLate';
+import { eveScene, farewellScene, missScene, nightMeetScene, sneakCallScene, sneakScene, sneakTick } from './lifeLate';
 import { SNEAK, sneakOf } from '../core/sneak';
 import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
 import { recordMainAftermath, recordPrisonAftermath } from '../core/aftermath';
@@ -307,8 +307,11 @@ export const G = {
       if (target.kind !== 'door') { if (!quiet) gatherNote(); return; }
       if (!gatherDoor(target.door)) return;
     }
-    // 夜の抜け出しの途中（リビング）：物には触れない・座れない。扉だけ（core/sneak.ts）
-    if (sneakOf(s) && s.actors.hero.pos.room === SNEAK.room && target.kind !== 'door') return;
+    // 夜の抜け出しの途中：物には触れない・座れない。扉と、その夜に起きている人だけ（core/sneak.ts・core/nightOut.ts）
+    if (sneakOf(s) && target.kind !== 'door') {
+      if (target.kind === 'npc') void nightMeetScene(target.id as NpcId);
+      return;
+    }
     if (target.kind === 'sit') {
       // 椅子に座る（立つ位置へ寄せてから座る。歩き出すと立つ）
       const hero = s.actors.hero;
@@ -1513,6 +1516,8 @@ async function step(s: GameState): Promise<boolean> {
         Sound.se(isCell(homeOf(s, 'hero')) ? 'locked' : 'doorClose');
         // 2 日目から：生活棟の個室で寝起きしていれば、廊下の先から抜け出せることも知らせる（前は自分で扉に触れた人しか気づかなかった）
         await alertDialog(t('curfew.title'), sneakAllowed(s) && nightOutAllowed() ? `${t('curfew.text')}\n${t('curfew.sneakHint', { n: LATE.sneakFine })}` : t('curfew.text'), t('common.next'));
+        // 仲のいい人が、こっそり抜け出しに誘いに来る夜もある（app/lifeLate.ts）
+        if (nightOutAllowed()) await sneakCallScene();
       }
       if (await freeOrEnd()) return false;
       await fade(true);

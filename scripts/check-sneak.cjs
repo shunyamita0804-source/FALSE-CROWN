@@ -1,5 +1,6 @@
 // 夜の抜け出し（歩く版、2026-12-02）の画面確認。iPhone 横画面相当（Playwright の Chromium）。実機 iPhone ではない。
-// - 消灯後、廊下からリビングへの扉 → 決まりの説明 → 誘う → 暗いリビングへ入る（見回りロボット・カメラの光・行き先の印）
+// - 消灯後、廊下からリビングへの扉 → 決まりの説明 → 一人で暗いリビングへ入る（見回りロボット・カメラの光・行き先の印）。
+//   誰かと行くのは個室で誘った時（scripts/check-night-out.cjs）。ここではロザリーを一緒に来た人として直接入れて確かめる
 // - 行き先（冷蔵庫）に着くと手に入る。カメラの正面に立ち続けると見つかって、ピース 1 枚の罰で部屋へ戻される
 // - ロザリーが一緒なら 1 回だけ足止め。廊下へ戻ると終わり
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-sneak.cjs [写真の保存先]
@@ -54,22 +55,13 @@ const { newPhoneContext } = require('./iphone.cjs');
   const t1 = await body();
   check('消灯後、リビングへの扉で、決まりの説明（ロボット・カメラ・家具の陰）', /見回りロボット/.test(t1) && /家具の陰/.test(t1));
   await tap('抜け出す');
-  const who = page.getByRole('button', { name: /の扉を叩く/ });
-  const nWho = await who.count();
-  check('誘える人が出る（ロザリー・クロエ、顔ぶれにいればヘレナ）', nWho >= 2, String(nWho));
-  await shot('sneak_02_who');
-  await page.getByRole('button', { name: /クロエの扉を叩く/ }).tap(); await W(500);
-  const t2 = await body();
-  check('クロエはついて来る', /心理/.test(t2));
-  await page.evaluate(() => { const b = [...document.querySelectorAll('.dlg-screen .dlg-box')].pop(); if (b) b.click(); });
-  await W(400);
-  check('クロエが巡回の道筋を読む', /道筋は読めました/.test(await body()));
-  await tapStory();
   await W(1500);
+  await tapStory();
   // 部屋の絵と夜の灯りの絵の読み込みを待つ（最初の 1 回は読み込みで少し遅れることがある）
   let a = await st();
   for (let i = 0; i < 10 && !(a.room === 'dining' && a.fx); i++) { await W(500); a = await st(); }
-  check('そのまま扉を通って、暗いリビングを自分で歩く（ロボットと印が出る）', a.room === 'dining' && a.fx && a.sneak && a.sneak.buddy === 'npc_05_shiraishi', JSON.stringify(a));
+  check('そのまま扉を通って、暗いリビングを自分で歩く（ロボットと印が出る）', a.room === 'dining' && a.fx && a.sneak && a.sneak.buddy === null, JSON.stringify(a));
+  await tapStory();
   await W(600);
   await shot('sneak_03_enter');
   const p0 = (await st()).probe;
@@ -78,7 +70,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   check('ロボットが巡回している（位置が動く）', p0 && p1 && Math.hypot(p1.x - p0.x, p1.y - p0.y) > 1, JSON.stringify([p0, p1]));
 
   // 2. 行き先（冷蔵庫）に着く
-  await putHero(21, 6);
+  await putHero(26, 6);
   await W(900);
   await shot('sneak_04_fridge');
   const t3 = await body();
@@ -99,16 +91,17 @@ const { newPhoneContext } = require('./iphone.cjs');
   await tapStory();
   await W(1500);
   a = await st();
-  check('ピース 1 枚の罰で、自分の部屋へ戻される。その夜はもう出られない', a.pieces === 4 && /^bedroom_/.test(a.room) && a.flag && a.night === a.day && !a.sneak, JSON.stringify(a));
+  check('ピース 1 枚の罰で、自分の部屋へ戻される。その夜はもう出られない（夜の訪問もなし）', a.pieces === 4 && /^bedroom_/.test(a.room) && a.flag && a.night === a.day && !a.sneak, JSON.stringify(a));
   await tapStory();
 
   // 4. ロザリーが一緒：1 回だけ足止め
   await reset(5);
   await W(700);
   await tap('抜け出す');
-  await page.getByRole('button', { name: /ロザリーの扉を叩く/ }).tap(); await W(500);
+  await W(1500);
   await tapStory();
-  await W(1800);
+  await page.evaluate(() => { window.__fc.G.state.sneak.buddy = 'npc_11_kisaragi'; });
+  await W(600);
   let saved = false;
   for (let i = 0; i < 14 && !saved; i++) { await standInFront(); await W(350); saved = /ピピッ/.test(await body()); }
   if (saved) { await page.evaluate(() => { const b = [...document.querySelectorAll('.dlg-screen .dlg-box')].pop(); if (b) b.click(); }); await W(400); saved = /ポーズを取った/.test(await body()); }
@@ -127,11 +120,12 @@ const { newPhoneContext } = require('./iphone.cjs');
   await shot('sneak_10_back');
   await page.evaluate(() => { const b = [...document.querySelectorAll('.dlg-screen .dlg-box')].pop(); if (b) b.click(); }); await W(400);
   const t5b = await body();
-  check('廊下へ戻ると、一緒に来た人の一言と「廊下へ戻った」', /稽古/.test(t5) && /廊下へ戻った/.test(t5b), t5b.slice(-60));
+  check('廊下へ戻ると、一緒に来た人の一言（仲がよければ、続けて「少し話していく？」）', /稽古/.test(t5 + t5b), t5b.slice(-60));
   await tapStory();
+  await tap('今夜はもう寝る');
   await W(300);
   a = await st();
-  check('終わった後は廊下にいて、もうリビングへは入れない', a.room === 'living_hallway' && !a.sneak && a.flag, JSON.stringify(a));
+  check('終わった後は廊下にいて、もうリビングへは入れない（夜の訪問はまだできる）', a.room === 'living_hallway' && !a.sneak && a.flag && a.night !== a.day, JSON.stringify(a));
   check('画面のエラーなし', errs.length === 0, errs.join(' | '));
   console.log(`${res.filter(Boolean).length}/${res.length}`);
   await browser.close();

@@ -397,7 +397,9 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('正式'), h('small', { class: 'dim' }, '本編の流れ'), b('オープニングから', () => { const x = unIntroduce(useNewDay1(fresh())); delete x.flags.openingDone; delete x.flags.heroMotive; done(x); }), b('開会式から', () => { const x = unIntroduce(useNewDay1(fresh())); x.flags.openingDone = true; done(x); }),
             // 自己紹介の後から：アセンブルパズル → ゲームホールで 30 分の待機 → 新クラウン・インサイト（2026-12-03）
             b('DAY1 アセンブルパズルから', () => { const x = useNewDay1(fresh()); x.flags.openingDone = true; x.phase = 'morning'; done(x); })),
-          prisonRow(1)),
+          prisonRow(1),
+          // 確認の台本（scripts/check-*.cjs）が使う入口。DAY1 の朝、生活棟の廊下から（2026-12-03 戻した）
+          row(h('small', { class: 'dim' }, '館内から（確認用）'), b('生活棟 廊下', () => startIn('living_hallway')))),
         sec('【DAY2】', '11 人（DAY1 は自動対戦）。メインマッチはクラウン・クエスト（試作）',
           row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・クエスト（受付の奥の広場から）', () => void mainAt(2, 'quest'))),
           prisonRow(2)),

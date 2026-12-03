@@ -25,6 +25,8 @@ import { ROOMS } from '../world/maps';
 import { genderOf } from '../world/access';
 import { noteSource } from '../audio/voice';
 import { homeOf, isPrivateRoom } from '../world/rooms';
+import { sneakAllowed, sneakBuddyLines } from '../core/lifeLate';
+import { inviteSneak } from './lifeLate';
 import {
   LIFE, ITEMS, mishapAnswer, mishapGather, mishapOpen, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
   nightRomance, refuseNight, takeFromFridge, type GatherKind, type ItemId, type MishapPick,
@@ -144,10 +146,13 @@ export async function prisonRequests(): Promise<void> {
 // ---------------- 夜の訪問 ----------------
 
 /** 消灯後に、生活棟の個室の扉を叩いた。入れてくれたら夜の話をして、朝を迎える */
-export async function nightKnock(owner: NpcId, room: string): Promise<void> {
+export async function nightKnock(owner: NpcId, room: string, back = false): Promise<void> {
   const s = G.state!;
-  Sound.knock();
-  await new Promise((r) => setTimeout(r, 900));
+  // back：抜け出しから 2 人で戻ってきて、そのまま相手の部屋で話す（ノックも扉の前のやり取りも無い。app/lifeLate.ts）
+  if (!back) {
+    Sound.knock();
+    await new Promise((r) => setTimeout(r, 900));
+  }
   if (G.state !== s) return;
   const v = nightVerdict(s, owner);
   if (!v.ok) {
@@ -169,11 +174,20 @@ export async function nightKnock(owner: NpcId, room: string): Promise<void> {
   // 扉の前のやり取り（「扉が開いて…」「入って」まで）は、廊下にいるうちに見せる。部屋へ入るのはその後
   // （前は先に部屋へ入ってから「扉が少しだけ開いて」と出ていた。2026-12-02 本人の指摘）
   const door = v.story ? Math.min(v.story.door ?? 0, v.story.pre.length) : 0;
-  if (v.story && door) await G.ui.playStory(toStory(v.story.pre.slice(0, door)));
+  if (v.story && door && !back) await G.ui.playStory(toStory(v.story.pre.slice(0, door)));
   // 部屋へ入る（扉の前から、相手の部屋の中へ）
   await fade(true, 260, '');
   placeIn(s, 'hero', room);
   await fade(false, 260);
+  // 部屋の中で、抜け出しに誘える（2 日目から。2026-12-03 本人「個室で誘ってからがスタート」）。来てくれたら、夜の話はせずに 2 人で廊下へ
+  if (!back && sneakAllowed(s) && sneakBuddyLines(owner)) {
+    const what = await choose<'talk' | 'sneak'>(t('life.nightTitle', { name: shortName(s, owner) }), t('late.roomAsk', { name: shortName(s, owner) }), [
+      { label: t('late.roomTalk'), value: 'talk', kind: 'primary' },
+      { label: t('late.roomSneak'), value: 'sneak' },
+    ], { cancel: 'talk' });
+    if (what === 'sneak' && await inviteSneak(owner)) return;
+    if (G.state !== s) return;
+  }
   const lines: StoryLine[] = [];
   // 出来事に応じた入り方：助けてもらった夜は礼を、約束を破られた夜は理由を聞く。身の上は出来事をきっかけに少しずつ
   // 身の上のかけら：礼・問いただしの夜、または残りが少なくなって不安な夜だけ（毎晩は明かさない）。いつもの夜の話の後に
