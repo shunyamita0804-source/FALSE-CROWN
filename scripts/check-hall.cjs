@@ -48,7 +48,7 @@ const R = 'main_arena';
   }, [R]);
   const bg = info.layer.filter((k) => k.includes('maps/'));
   // v2（2026-11-30）の壇・スクリーンの枠・王冠・影・審判台・扉 2 枚は別に数える
-  const V2 = ['stage', 'stage_shadow', 'screen_frame', 'screen_crown', 'referee_podium', 'referee_podium_shadow', 'door_reception_closed', 'door_living_closed', 'door_meeting_a_closed', 'door_meeting_b_closed', 'door_meeting_c_closed'];
+  const V2 = ['stage', 'stage_shadow', 'screen_frame', 'screen_crown', 'door_reception_closed', 'door_living_closed', 'door_meeting_a_closed', 'door_meeting_b_closed', 'door_meeting_c_closed'];
   const hall = info.layer.filter((k) => k.includes('props/hall/') && !k.endsWith('front_wall_foreground') && !V2.some((v) => k.endsWith('/' + v)));
   check('v2 の部品 8 枚（壇・影 2・スクリーンの枠・王冠・審判台・扉 2）と会議室の扉 3 枚を 1 枚ずつ', V2.every((v) => info.layer.filter((k) => k === 'asset:props/hall/' + v).length === 1), JSON.stringify(info.layer.filter((k) => V2.some((v) => k.endsWith('/' + v)))));
   // 手前の壁・柱・リビング側の扉の前景（2026-11-30 建物担当の納品）。1 枚だけ、人物より上・鉄格子より下

@@ -6814,15 +6814,6 @@
    "bg": "maps/1f/game_hall",
    "props": [
     {
-     "id": "referee_podium",
-     "x": 515,
-     "y": 230,
-     "w": 190,
-     "h": 185,
-     "img": "props/hall/referee_podium",
-     "depth": 415
-    },
-    {
      "id": "door_reception",
      "x": 2227,
      "y": 112,

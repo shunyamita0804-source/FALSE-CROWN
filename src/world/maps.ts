@@ -853,14 +853,13 @@ const ROOMS_SRC: RoomSrc[] = [
     // 2026-12-01：納品の前景は中央の柱の上の床の四角・門の上の床の帯・柱の脇の床を含んでいて、壁際の人の足元を隠していた。
     // scripts/fore-cut.py で床を外した。門の梁（以前は床ごとの長方形の fore）は重ねない
     // 建物 ゲームホール v2（2026-11-30）：壇・スクリーンの枠・王冠・影は床と壁に付いた部品（人より奥。壇の上は歩ける床なので当たり判定なし）。
-    // 前景は納品の front_wall（y=896、門の上の梁を含む。リビング側の扉は別の部品）。審判台と扉 2 枚は data/furniture.json
+    // 前景は納品の front_wall（y=896、門の上の梁を含む。リビング側の扉は別の部品）。扉は data/furniture.json（審判台は 12-03 に外した）
     decals: [
       { image: 'props/hall/front_wall_foreground', x: 0, y: 896, w: 3392, h: 256, depth: 1149.5 },
       { image: 'props/hall/screen_frame', x: 633, y: 91, w: 1079, h: 219, depth: 1 },
       { image: 'props/hall/screen_crown', x: 1095, y: 10, w: 165, h: 82, depth: 1 },
       { image: 'props/hall/stage_shadow', x: 469, y: 420, w: 1394, h: 20, depth: 0.9 },
       { image: 'props/hall/stage', x: 469, y: 331, w: 1394, h: 92, depth: 1 },
-      { image: 'props/hall/referee_podium_shadow', x: 515, y: 413, w: 190, h: 35, depth: 0.95 },
     ],
     doors: [
       // リビング（下の壁の左の両開き扉）。3F リビングのゲームホールの扉と往復
@@ -877,8 +876,7 @@ const ROOMS_SRC: RoomSrc[] = [
     ],
     inspects: [
       {id:'arena_screen',x:18,y:5,mark:[1171,200],text:'壇の後ろの大型スクリーン。競技中は、相場や盤面がここに映る。',event:'arena_screen',area:[10,1,26,4]},
-      // 審判台は建物 ゲームホール v2（2026-11-30）で壇の左端に部品として置いた（マス 8〜10 × 5 は台でふさがる）。台の前（縦 6）から調べる
-      {id:'arena_judge',x:9,y:6,text:'審判台。進行役のオブザーバーがここに立つ。台の裏に小さな鍵穴がある。',event:'arena_judge',area:[8,3,10,5]},
+      // 審判台は 2026-12-03 本人「オブザーバーはスクリーンに映るだけ（謎の人物なので直接会えない）」で外した
       {id:'hall_gate',x:42,y:13,mark:[2716,990],text:'',event:'hall_gate',area:[40,15,45,17]},
       // クラウン・ハイスト（試作）の模型卓と操作卓（競技の時だけ置く家具。data/match_furniture.json）。競技中だけ調べられる
       {id:'hs_model',x:34,y:12,text:'',event:'hs_board',area:[30,8,38,11],showIf:'hsLive'},
