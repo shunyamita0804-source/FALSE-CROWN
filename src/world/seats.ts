@@ -8,7 +8,7 @@
  */
 import { ALL_IDS, type CharId } from '../data/characters';
 import type { Dir, GameState } from '../core/types';
-import { FURNITURE, furnitureId, seatKey, seatsOf, type Facing, type Seat } from './furniture';
+import { FURNITURE, furnitureId, furnitureVersion, seatKey, seatsOf, table8Seats, setLivingTable, livingTableSeats, type Facing, type Seat } from './furniture';
 import { ROOMS, buildCollision } from './maps';
 
 const TILE = 64;
@@ -36,12 +36,14 @@ export interface SeatPick {
 export function seatTile(seat: Seat): Tile {
   const room = roomOfSeat.get(seat);
   if (room === undefined) return rawTile(seat);
-  let m = standCache.get(room);
-  if (!m) standCache.set(room, (m = standTiles(room)));
+  // 家具の置き方が変わると（リビングの食卓の 8 人掛けなど）立つマスも変わるので、版ごとに持つ
+  const ck = `${room}@${furnitureVersion()}`;
+  let m = standCache.get(ck);
+  if (!m) standCache.set(ck, (m = standTiles(room)));
   return m.get(seat.id) ?? rawTile(seat);
 }
 const rawTile = (seat: Seat): Tile => ({ x: Math.floor(seat.a[0] / TILE), y: Math.floor(seat.a[1] / TILE) });
-const roomOfSeat = new Map<Seat, string>(Object.entries(FURNITURE).flatMap(([room, f]) => f.seats.map((s) => [s, room] as [Seat, string])));
+const roomOfSeat = new Map<Seat, string>([...Object.entries(FURNITURE).flatMap(([room, f]) => f.seats.map((s) => [s, room] as [Seat, string])), ...table8Seats()]);
 const standCache = new Map<string, Map<string, Tile>>();
 
 function standTiles(room: string): Map<string, Tile> {
@@ -219,6 +221,14 @@ export function standAll(state: GameState, room?: string): void {
  * 席の表の点検（毎回の進行と、部屋の移動のあとに呼ぶ）。
  * 脱落した人、その部屋にいない人、表に無い席の予約を消し、席から離れた人の「座っている」印を外す。
  */
+/**
+ * リビングの食卓の席数を、いま生活棟にいる人数に合わせる（DAY1 のメインマッチ前の 12 人は 12 人掛け、棟分けの後は 8 人掛け。
+ * 2026-12-03 本人「生活棟は最大 8 人」）。外した席の予約は、続く sweepSeats が空ける
+ */
+export function syncLivingTable(state: GameState): void {
+  setLivingTable(livingTableSeats(ALL_IDS.filter((id) => state.actors[id]?.alive && state.actors[id].house !== 'prison').length));
+}
+
 export function sweepSeats(state: GameState): void {
   const t = state.seatsTaken;
   if (t) {

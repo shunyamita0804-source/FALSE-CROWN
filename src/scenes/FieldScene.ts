@@ -25,9 +25,9 @@ import { doorGlowRect } from '../world/doorglow';
 import { LAYER, indicatorOf, isPrisonWcRoom, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
 import { hallGateOpenness, leafMatrix } from '../world/hallgate';
 import { studyShelfOpenness } from '../world/studyshelf';
-import { furnitureOf, fridgeImage, fridgeView, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
+import { furnitureOf, livingTable, fridgeImage, fridgeView, mealArt, mealImage, seatDepth, type Facing, type FurnitureProp, type Seat } from '../world/furniture';
 import { CLOCK, clockMinutes } from '../core/clock';
-import { releaseSeat, seatTile } from '../world/seats';
+import { releaseSeat, seatTile, syncLivingTable } from '../world/seats';
 import { DIRS, actorsIn, collisionOf, drainDoorPasses, facingTile, nearbyAction, rescueTrapped, stepToward } from '../world/sim';
 import { face4, keysVector, type Vec } from '../input/stick';
 import { WALK_LINGER_MS, walkFrame } from '../world/walk';
@@ -427,7 +427,10 @@ export class FieldScene extends Phaser.Scene {
     // 監獄棟の房：持ち主が変わった時も描き直す（格子の扉の開け閉めは描き直さず、updateCellDoors で動かす）
     if (isCellRoom(room.id)) refreshHomes(s);
     const cells = cellPlates(s, room.id).map((c) => c.owner ?? '').join(',');
-    return [...keys].map((k) => (s.flags[k] ? 1 : 0)).join('') + (s.phase === 'night' ? 'n' : 'd') + plates + '|' + cells;
+    // リビングの食卓の席数（DAY1 のメインマッチ前は 12 人掛け、棟分けの後は 8 人掛け）が変わった時も描き直す
+    syncLivingTable(s);
+    const table = room.id === 'dining' ? livingTable() : '';
+    return [...keys].map((k) => (s.flags[k] ? 1 : 0)).join('') + (s.phase === 'night' ? 'n' : 'd') + plates + '|' + cells + '|' + table;
   }
 
   /** 建物改修の家具の絵のキー（後ろの絵、前の絵、扉の開閉） */

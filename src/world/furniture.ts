@@ -8,6 +8,7 @@
 import table from '../data/furniture.json';
 import matchTable from '../data/match_furniture.json';
 import belongingsTable from '../data/belongings.json';
+import livingTable8 from '../data/living_table8.json';
 import { ALL_IDS, ROOM_SLOTS } from '../data/characters';
 
 export type Facing = 'N' | 'S' | 'E' | 'W' | 'NE' | 'NW' | 'SE' | 'SW';
@@ -232,14 +233,52 @@ export const furnitureOf = (roomId: string): RoomFurniture | undefined => {
   withBelongings.set(roomId, { v: version, owner: owner!, f });
   return f;
 };
+/**
+ * 生活棟リビングの食卓の席数（2026-12-03 本人「生活棟は最大 8 人」）。DAY1 のメインマッチ前は 12 人全員が生活棟にいるので 12 人掛け、
+ * 棟分けで生活棟が 8 人以下になったら 8 人掛け（data/living_table8.json の差分。絵は scripts/make-dining-table8.py）。
+ * 決め方は livingTableSeats、切り替えは npc/brain.ts の tickNpcs と FieldScene（部屋の描き直しの鍵）。
+ */
+type Table8 = { room: string; remove: string[]; props: Record<string, Partial<FurnitureProp>>; colliders: Record<string, number[][]>; seats: Record<string, Partial<Seat>> };
+const TABLE8 = livingTable8 as unknown as Table8;
+let livingSeats: 8 | 12 = 12;
+/** 生活棟にいる人数から、リビングの食卓の席数を決める（9 人以上なら 12 人掛け） */
+export const livingTableSeats = (inLivingWing: number): 8 | 12 => (inLivingWing > 8 ? 12 : 8);
+export function setLivingTable(n: 8 | 12): void {
+  if (n === livingSeats) return;
+  livingSeats = n;
+  version++;
+}
+export const livingTable = (): 8 | 12 => livingSeats;
+let table8View: RoomFurniture | null = null;
+/** 8 人掛けの表（一度だけ作る。席の物の同一性で部屋を引く world/seats.ts のため、毎回作り直さない） */
+function withTable8(raw: RoomFurniture): RoomFurniture {
+  return (table8View ??= makeTable8(raw));
+}
+/** 8 人掛けで位置の変わる席（両端）とその部屋。world/seats.ts の席→部屋の表に足す */
+export function table8Seats(): [Seat, string][] {
+  const raw = FURNITURE[TABLE8.room];
+  return raw ? withTable8(raw).seats.filter((q) => TABLE8.seats[q.id]).map((q) => [q, TABLE8.room] as [Seat, string]) : [];
+}
+function makeTable8(raw: RoomFurniture): RoomFurniture {
+  const gone = TABLE8.remove;
+  return {
+    ...raw,
+    props: raw.props.filter((p) => !gone.includes(p.id)).map((p) => (TABLE8.props[p.id] ? { ...p, ...TABLE8.props[p.id] } : p)),
+    seats: raw.seats.filter((q) => !gone.includes(q.prop)).map((q) => (TABLE8.seats[q.id] ? { ...q, ...TABLE8.seats[q.id] } : q)),
+    colliders: raw.colliders.filter((c) => !partOf(c.id, gone)).map((c) => (TABLE8.colliders[c.id] ? { ...c, poly: TABLE8.colliders[c.id] } : c)),
+  };
+}
 const furnitureBase = (roomId: string): RoomFurniture | undefined => {
   const fid = furnitureId(roomId);
-  const raw = FURNITURE[fid];
-  if (!raw) return raw;
+  const raw0 = FURNITURE[fid];
+  if (!raw0) return raw0;
+  const t8 = fid === TABLE8.room && livingSeats === 8;
   const hid = hiddenProps(fid);
-  if (!hid.length) return raw;
-  const c = views.get(fid);
-  if (c && c.v === version) return c.f;
+  if (!hid.length && !t8) return raw0;
+  const c0 = views.get(fid);
+  if (c0 && c0.v === version) return c0.f;
+  const raw = t8 ? withTable8(raw0) : raw0;
+  if (!hid.length) { views.set(fid, { v: version, f: raw }); return raw; }
   const f: RoomFurniture = { ...raw, props: raw.props.filter((p) => !partOf(p.id, hid)), seats: raw.seats.filter((q) => !hid.includes(q.prop)), colliders: raw.colliders.filter((q) => !partOf(q.id, hid)) };
   views.set(fid, { v: version, f });
   return f;
