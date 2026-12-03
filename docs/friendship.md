@@ -45,3 +45,11 @@
 ## 確認
 - 自動：tests/friendship.test.ts、tests/relationview.test.ts。
 - 画面（iPhone 横画面相当、実機ではない）：scripts/check-pairtalk.cjs、scripts/check-hall-waits.cjs、scripts/check-english.cjs。
+
+## 仲良し段のあいさつ（2026-12-03 本人の提案と決定）
+
+- 友好度 40 で「仲良し段」に入り、会話の入口と出口の言い方が変わる（ココ「おはようございます！」→「おはよー！ えへへ、今日いちばんに会えちゃった。」）。30 を下回ったら元に戻る（core/friendship.ts の CLOSE_TIER・isClose。入った／出たは flags の closeTier:<id>）。
+- 変わるのは 5 場面：10 時までのあいさつ、それ以降のあいさつ、相手からの呼びかけ、同じ日の 2 回目、別れ際。台詞は data/greet_close.json（日英）、使うのは npc/closegreet.ts。競技中は変えない。警戒している相手には出さない。
+- 声は台詞ごとの声（voice_lines.json）に日本語の文で入れれば鳴る。録音前は字幕だけ。台本は共有フォルダ voice_1203_friend/。主人公の名前は声にできないので台詞に入れない。
+- 合わせて直したもの：最初のあいさつの字幕を鳴っている声の文にそろえた（別の文だった）。録音済みの朝のあいさつ（life_morning.json）を会話で鳴らす。会話を終えると、別れ際の一言を頭の上に出す（声があれば鳴らす）。
+- 確認：tests/closegreet.test.ts、scripts/check-closegreet.cjs（開発者メニューの「生活棟 廊下」を確認用に戻した）。

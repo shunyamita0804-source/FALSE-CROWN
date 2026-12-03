@@ -11,7 +11,7 @@ import { addFriend, canTrueAlly, daily, formTrueAlliance, FRIEND, friendOf, isTr
 import { announceUnlocks, friendMeter } from './friendui';
 import { answerQuestion, nextQuestion, skipQuestion } from '../core/chatq';
 import { clockMinutes } from '../core/clock';
-import { categoryForLine, playVoice, stopVoice, voiceClip } from '../audio/voice';
+import { categoryForLine, lineClip, playLineVoice, playVoice, stopVoice, voiceClip } from '../audio/voice';
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
 import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
@@ -46,7 +46,8 @@ import { knownAlliances } from '../core/relationview';
 import { BONDS, allianceOf, allianceVerdict, poachToHero, poachVerdict, dueText, hasOverdueWith, heroLoans, joinAlliance, leaveAlliance, makeRequest, notices, repayLoan, requestLabel, requestPrice, requestVerdict, requests, sameAlliance, type RequestKind } from '../core/bonds';
 import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
 import { ARC, invitePieceValue } from '../core/allianceArc';
-import { greetLine } from '../core/morning';
+import { greetLineSrc } from '../core/morning';
+import { closeLine, type CloseSlot } from '../npc/closegreet';
 import { beginPair, endPair, pairWith } from './pairtalk';
 import { peopleFx, peopleRow, type PersonSlot, type SlotState } from './peoplecard';
 
@@ -188,7 +189,11 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const line = (key: LineKey, vars: { x?: string } = {}, expr?: string) => {
       const seen = ATTITUDE[key];
       if (seen) observeAttitude(s, npc, seen[0], seen[1] ? key : undefined);
-      text.textContent = say(s, npc, key, { name: me, ...vars });
+      // 仲良し段（友好度 40〜）は、あいさつ・2 回目のあいさつ・別れ際の言い方が変わる（2026-12-03）
+      const cs: CloseSlot | null = inMatch ? null : key === 'greeting' ? (clockMinutes(s) < 600 ? 'morning' : 'hello') : key === 'greetAgain' ? 'again' : key === 'exit' ? 'exit' : null;
+      if (cs && closeSay(cs)) return;
+      const shown = say(s, npc, key, { name: me, ...vars });
+      text.textContent = shown;
       setBust(portrait, npc, expr ?? EXPR[key] ?? 'normal');
       // 汎用ボイス：内容が一致する場面だけ鳴らす（一致しなければ、前の音声を止めるだけ）
       // 初めて話しかけた時の挨拶は、自己紹介の声（持っている人だけ）
@@ -197,7 +202,23 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 競技の会場でも鳴らさない（同じ日、ハイストの会場でココの挨拶が自己紹介の声になった）
       const firstMeet = key === 'greeting' && !opts.event && !inMatch && !s.flags.introDone && !s.flags[`introHeard_${npc}`] && !s.flags[`voice_intro_${npc}`];
       if (firstMeet && playVoice(npc, 'introduction')) s.flags[`voice_intro_${npc}`] = true;
-      else if (!playVoice(npc, categoryForLine(key, { hour: Math.floor(clockMinutes(s) / 60), heroStarted: !opts.event }))) stopVoice();
+      // その文の声が録ってあれば、それを鳴らす（2 回目のあいさつ・別れ際など。2026-12-03）
+      else if (getLang() === 'ja' && lineClip(npc, shown)) { if (!playLineVoice(npc, shown)) stopVoice(); }
+      else {
+        const cat = categoryForLine(key, { hour: Math.floor(clockMinutes(s) / 60), heroStarted: !opts.event });
+        if (!playVoice(npc, cat)) stopVoice();
+        // 最初のあいさつは、字幕を鳴っている声の文にそろえる（字幕と声が別の文だった。2026-12-03）
+        else if (key === 'greeting' && cat && getLang() === 'ja') { const c = voiceClip(npc, cat); if (c) text.textContent = c.text; }
+      }
+    };
+    /** 仲良し段の言い方（npc/closegreet.ts）。台詞ごとの声があれば鳴らし、無ければ字幕だけ */
+    const closeSay = (slot: CloseSlot): boolean => {
+      const cl = closeLine(s, npc, slot);
+      if (!cl) return false;
+      text.textContent = cl.text;
+      setBust(portrait, npc, 'smile');
+      if (calling || !playLineVoice(npc, cl.src)) { if (!calling) stopVoice(); }
+      return true;
     };
     const raw = (str: string, expr = 'normal') => {
       stopVoice();
@@ -1066,9 +1087,17 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     if (pairMode()) addFriend(s, 'hero', npc, FRIEND.gain.pair, daily(s, 'pair'));
     else {
       // 朝、その日に初めて話しかけた時は朝のあいさつ（core/morning.ts）
-      const gm = !opts.event && !inMatch && greetLine(s, npc);
-      if (gm) raw(fillNames(gm).replace(/\{player\}/g, me), 'smile');
-      else if (r0.wary > 60 || r0.hostility > 40) line('greetWary');
+      const wary = r0.wary > 60 || r0.hostility > 40;
+      // 仲良し段（友好度 40〜）は、あいさつの言い方が変わる（本人の決定 2026-12-03）。朝のあいさつより先
+      const slot: CloseSlot = talkedToday ? 'again' : clockMinutes(s) < 600 ? 'morning' : 'hello';
+      const gm = !opts.event && !inMatch && !wary && !closeLine(s, npc, slot) && greetLineSrc(s, npc);
+      if (!inMatch && !wary && closeSay(slot)) { if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = true; }
+      else if (gm) {
+        raw(fillNames(gm.text).replace(/\{player\}/g, me), 'smile');
+        // 朝のあいさつは録音済み（台本確定版）。鳴らしていなかった（2026-12-03）
+        playLineVoice(npc, gm.src);
+      }
+      else if (wary) line('greetWary');
       // 同じ日の 2 回目からは「おはようございます」などの最初のあいさつではなく、再会のあいさつ（2026-12-01 本人の指摘）
       else line(talkedToday ? 'greetAgain' : 'greeting');
     }
@@ -1097,6 +1126,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 2 人の会話を終えたら、相手は通常の行動へ戻る（同行・招待を解く。結んだ約束はそのまま）
       if (pairMode() && A.goal?.kind === 'follow' && A.goal.target === 'hero' && !opts.pair) dismissGuest(s, npc);
       close();
+      // 別れ際の一言を頭の上に出す（声があれば鳴らす。生活の時間だけ。2026-12-03）
+      if (!inMatch && !strat && !hall) {
+        const cl = closeLine(s, npc, 'exit');
+        const bye = cl?.text ?? say(s, npc, 'exit');
+        A.bubble = { text: bye, until: s.simTime + 3200 };
+        playLineVoice(npc, cl?.src ?? (getLang() === 'ja' ? bye : undefined));
+      }
     }, 'talk-x');
     const el = h('div', { class: `overlay ${inMatch && !hall ? '' : 'clear'} dlg-screen` }, portrait, info, menu, box, leaveX);
     document.body.classList.add('talking');
@@ -1106,7 +1142,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     if (approached) {
       calling = true;
       stopVoice();
-      playVoice(npc, 'callout');
+      const cc = closeLine(s, npc, 'callout');
+      if (cc) playLineVoice(npc, cc.src);
+      else playVoice(npc, 'callout');
     }
     if (opts.event?.proposal) void incoming(opts.event.proposal).then(() => !closed && buildMenu());
     else if (hall && opts.hallOpening && hall.hooks.opening) { buildMenu(); void hall.hooks.opening(npc, hallApi).then(() => !closed && buildMenu()); }
@@ -1123,7 +1161,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     if (approached) {
       // 声の台詞と字幕をそろえる（日本語で声がある時は、声の文。無ければ台詞の表から）
       const clip = voiceClip(npc, 'callout');
-      const call = clip && getLang() === 'ja' ? clip.text : say(s, npc, 'callout');
+      const cc = closeLine(s, npc, 'callout');
+      const call = cc ? cc.text : clip && getLang() === 'ja' ? clip.text : say(s, npc, 'callout');
       text.textContent = `${call}\n${text.textContent ?? ''}`;
       calling = false;
     }

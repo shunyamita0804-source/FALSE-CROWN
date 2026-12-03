@@ -1,0 +1,269 @@
+{
+  "note": "仲良し段のあいさつ（本人の提案と決定 2026-12-03）。主人公との友好度が 40 に届いたら、会話の入口と出口の言い方が変わる（30 を下回ったら元に戻る。core/friendship.ts の CLOSE_TIER）。morning＝10時までのあいさつ、hello＝それ以降、callout＝相手から話しかける最初の一言、again＝同じ日の2回目、exit＝別れ際。声は台詞ごとの声（voice_lines.json）に日本語の文で入れる。録音前は字幕だけ。台本は共有フォルダ voice_1203_friend/。主人公の名前は声にできないので入れない。",
+  "characters": {
+    "npc_02_kanzaki": {
+      "morning": {
+        "ja": "おはようございます。今日も、あなたの意見から聞かせてください。",
+        "en": "Good morning. Let me hear your view first today."
+      },
+      "hello": {
+        "ja": "ちょうどよかった。あなたと検算したいことがあったんです。",
+        "en": "Good timing. There's something I wanted to double-check with you."
+      },
+      "callout": {
+        "ja": "ああ、ちょうど探していました。少しいいですか。",
+        "en": "Ah, I was looking for you. Do you have a moment?"
+      },
+      "again": {
+        "ja": "また会えましたね。続きを話しましょう。",
+        "en": "We meet again. Let's continue."
+      },
+      "exit": {
+        "ja": "では、また。……次も、あなたと話せるといいのですが。",
+        "en": "Until next time. ...I hope I get to talk with you again."
+      }
+    },
+    "npc_03_kurose": {
+      "morning": {
+        "ja": "おはよー！ えへへ、今日いちばんに会えちゃった。",
+        "en": "Morning! Hehe, you're the first person I saw today."
+      },
+      "hello": {
+        "ja": "あ、来てくれたんだ。ちょうど会いたかったの。",
+        "en": "Oh, you came! I was just wanting to see you."
+      },
+      "callout": {
+        "ja": "ねぇねぇ、ちょっとだけ付き合って？",
+        "en": "Hey hey, hang out with me for a bit?"
+      },
+      "again": {
+        "ja": "また来てくれたの？ ふふ、うれしい。",
+        "en": "You came back? Hehe, that makes me happy."
+      },
+      "exit": {
+        "ja": "またあとでね。……ちゃんと来てよ？",
+        "en": "See you later. ...You'd better come back, okay?"
+      }
+    },
+    "npc_04_mido": {
+      "morning": {
+        "ja": "おはよう。今日も君の判断を当てにしているぞ。",
+        "en": "Morning. I'm counting on your judgment again today."
+      },
+      "hello": {
+        "ja": "君か。君のためなら、時間は作ろう。",
+        "en": "You. For you, I'll make the time."
+      },
+      "callout": {
+        "ja": "おい、君。少し付き合え。",
+        "en": "You there. Spare me a moment."
+      },
+      "again": {
+        "ja": "また君か。……いや、悪い意味ではない。",
+        "en": "You again. ...I don't mean that badly."
+      },
+      "exit": {
+        "ja": "行きたまえ。君には期待している。",
+        "en": "Go on. I expect great things from you."
+      }
+    },
+    "npc_05_shiraishi": {
+      "morning": {
+        "ja": "おはよう。……今日のあなたは、少し機嫌がいいみたい。",
+        "en": "Morning. ...You seem to be in a good mood today."
+      },
+      "hello": {
+        "ja": "あ、あなた。ちょうど話したいと思ってたの。",
+        "en": "Oh, it's you. I was just thinking I wanted to talk."
+      },
+      "callout": {
+        "ja": "ねえ、少しいい？ あなたの考えを聞きたくて。",
+        "en": "Hey, got a moment? I want to hear what you think."
+      },
+      "again": {
+        "ja": "また会えたね。……なんだか、ほっとする。",
+        "en": "We meet again. ...Somehow that's a relief."
+      },
+      "exit": {
+        "ja": "またね。……あなたのこと、もっと知りたいな。",
+        "en": "See you. ...I'd like to know more about you."
+      }
+    },
+    "npc_06_kiryu": {
+      "morning": {
+        "ja": "おっす、相棒！ 今日もパーティー組もうぜ。",
+        "en": "Yo, partner! Let's team up again today."
+      },
+      "hello": {
+        "ja": "お、相棒じゃん。どうした？",
+        "en": "Oh, it's my partner. What's up?"
+      },
+      "callout": {
+        "ja": "なあ相棒、ちょっといいか？",
+        "en": "Hey partner, got a sec?"
+      },
+      "again": {
+        "ja": "また来たのか。いいぜ、何回でも。",
+        "en": "Back again? Sure, as many times as you like."
+      },
+      "exit": {
+        "ja": "じゃあな、相棒。セーブ忘れんなよ！",
+        "en": "Later, partner. Don't forget to save!"
+      }
+    },
+    "npc_07_tachibana": {
+      "morning": {
+        "ja": "おはよう！ あんたの顔見たら、今日のネタ決まったわ。",
+        "en": "Morning! One look at your face and I've got today's material."
+      },
+      "hello": {
+        "ja": "お、来た来た！ 待ってたよ、相方。",
+        "en": "Oh, here you are! I was waiting for you, partner."
+      },
+      "callout": {
+        "ja": "なあ相方、ちょっと聞いてくれる？",
+        "en": "Hey partner, can you hear me out?"
+      },
+      "again": {
+        "ja": "また来てくれたの？ いや、普通にうれしいわ。",
+        "en": "You came back? No, really, I'm happy."
+      },
+      "exit": {
+        "ja": "じゃ、また後で！ ……相方、ちゃんと戻ってきてよ。",
+        "en": "See you later! ...Make sure you come back, partner."
+      }
+    },
+    "npc_08_dojima": {
+      "morning": {
+        "ja": "おはよう。よく眠れたか。……顔を見れば分かる。",
+        "en": "Morning. Sleep well? ...I can tell from your face."
+      },
+      "hello": {
+        "ja": "お前か。ちょうど、顔が見たかった。",
+        "en": "You. I was hoping to see you."
+      },
+      "callout": {
+        "ja": "おい、少し付き合え。お前と話すと考えがまとまる。",
+        "en": "Hey, spare me a moment. Talking to you helps me think."
+      },
+      "again": {
+        "ja": "また来たか。……座れ。",
+        "en": "Back again? ...Sit."
+      },
+      "exit": {
+        "ja": "気をつけろよ。お前に何かあると、寝覚めが悪い。",
+        "en": "Watch yourself. If something happened to you, I'd lose sleep."
+      }
+    },
+    "npc_09_asahina": {
+      "morning": {
+        "ja": "おはよー！ 今日も一緒にがんばろうね！",
+        "en": "Morning! Let's do our best together today!"
+      },
+      "hello": {
+        "ja": "あ、いたいた！ 探してたんだよ。",
+        "en": "Oh, there you are! I was looking for you."
+      },
+      "callout": {
+        "ja": "ねぇねぇ！ 聞いて聞いて！",
+        "en": "Hey hey! Listen, listen!"
+      },
+      "again": {
+        "ja": "また会えた！ えへへ、なんかうれしいな。",
+        "en": "I ran into you again! Hehe, that makes me kinda happy."
+      },
+      "exit": {
+        "ja": "またあとでね！ 約束だよ！",
+        "en": "See you later! It's a promise!"
+      }
+    },
+    "npc_10_kujo": {
+      "morning": {
+        "ja": "よう、おはよう。お前の顔を見ると、ツキが起きてくる。",
+        "en": "Hey, morning. Seeing you wakes my luck up."
+      },
+      "hello": {
+        "ja": "よう。お前なら、いつでも歓迎だ。",
+        "en": "Hey. You're always welcome."
+      },
+      "callout": {
+        "ja": "よう、ちょっと付き合えよ。お前と話すのは嫌いじゃない。",
+        "en": "Hey, keep me company. I don't mind talking to you."
+      },
+      "again": {
+        "ja": "またお前か。……いいさ、今日はお前に賭けてる。",
+        "en": "You again? ...Fine. Today I'm betting on you."
+      },
+      "exit": {
+        "ja": "じゃあな。……背中には気をつけろよ。",
+        "en": "Later. ...Watch your back."
+      }
+    },
+    "npc_11_kisaragi": {
+      "morning": {
+        "ja": "おはよう。ふふっ、寝起きの顔、あなたにだけは見せてもいいかしら。",
+        "en": "Morning. Hmhm, maybe you're the one person I'd let see me just out of bed."
+      },
+      "hello": {
+        "ja": "あら、来てくれたの。ふふっ、待ってたのよ。",
+        "en": "Oh, you came. Hmhm, I was waiting for you."
+      },
+      "callout": {
+        "ja": "ねえ。……少しだけ、私に時間をくれる？",
+        "en": "Hey. ...Would you give me a little of your time?"
+      },
+      "again": {
+        "ja": "また会いに来てくれたのね。ふふっ、悪い気はしないわ。",
+        "en": "You came to see me again. Hmhm, I don't mind at all."
+      },
+      "exit": {
+        "ja": "もう行くの？ ……ふふっ、次はもっと長くいてね。",
+        "en": "Leaving already? ...Hmhm, stay longer next time."
+      }
+    },
+    "npc_12_kuze": {
+      "morning": {
+        "ja": "おはよう。君の顔を見ると、朝がいっそう明るく感じるね。",
+        "en": "Good morning. Seeing you makes the morning feel even brighter."
+      },
+      "hello": {
+        "ja": "おお、君か。ちょうど話し相手が欲しかったところだ。",
+        "en": "Ah, it's you. I was just wishing for someone to talk to."
+      },
+      "callout": {
+        "ja": "やあ、少しよいかな。君と話したくてね。",
+        "en": "Hello, have you a moment? I wanted to talk with you."
+      },
+      "again": {
+        "ja": "おや、また来てくれたのかね。うれしいね。",
+        "en": "Oh, you came back? How nice."
+      },
+      "exit": {
+        "ja": "では、また。……無理はしないようにね。",
+        "en": "Until next time. ...Don't push yourself too hard."
+      }
+    },
+    "npc_15_helena": {
+      "morning": {
+        "ja": "おはよう。……あなたなら、朝から話しかけてもいいわ。",
+        "en": "Morning. ...You, I don't mind talking to this early."
+      },
+      "hello": {
+        "ja": "あなたね。……いいわ、聞く。",
+        "en": "It's you. ...Fine, I'm listening."
+      },
+      "callout": {
+        "ja": "ちょっと。……あなたの意見が聞きたいの。",
+        "en": "Hey. ...I want your opinion."
+      },
+      "again": {
+        "ja": "また？ ……別に、迷惑じゃないけど。",
+        "en": "Again? ...Not that it's a bother."
+      },
+      "exit": {
+        "ja": "じゃあ。……また、来てもいいわよ。",
+        "en": "Well then. ...You can come by again."
+      }
+    }
+  }
+}
