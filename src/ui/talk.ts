@@ -3,6 +3,7 @@
  * 受諾・拒否・対案は npc/negotiation.ts の evaluate が決める（NPC 同士の交渉と同じ関数、プレイヤー専用の補正なし）。
  * ここは提案を組み立て、結果に対応する台詞を表示するだけ。会話中も大会の時計は進む。
  */
+import { takeCinRemark } from '../core/cin_social';
 import { HEAD_ICON, TALK_HEADS } from './talkcard';
 import { noteNegotiation } from '../core/selfrecord';
 import { addFriend, canTrueAlly, daily, formTrueAlliance, FRIEND, friendOf, isTrueAlly, respectOf, shareCount } from '../core/friendship';
@@ -1087,6 +1088,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       s.flags[`heistRemark:${npc}`] = true;
       raw(tn(`heist.remark.${hp}`, npc, { name: shortName(s, 'hero') }), hp === 'kept' ? 'smile' : hp === 'broke' || hp === 'paidBroke' ? 'wary' : 'think');
     }
+    // インサイトの出来事（密約・同じチームだったこと）：次に話した時に一度だけ（core/cin_social.ts）
+    const cr = !inMatch && !opts.event ? takeCinRemark(s, npc) : null;
+    if (cr) raw(cr.text, cr.mood);
     refreshInfo();
     announceUnlocks();
     const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${jobText(def.id, def.job)}`)), text);

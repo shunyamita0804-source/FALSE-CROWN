@@ -51,6 +51,7 @@ describe('能力の基準（本人の決定 2026-11-28）', () => {
   it('全競技に主に効く能力がある。CPU はその能力を実際に読んでいる', () => {
     const files: Record<string, string> = { q02: 'm02', q03: 'm03', q05: 'm05', h02: 'duel', h06: 'p10', h01: 'h01', h03: 'h03', h05: 'h05', h08: 'h08', m11: 'm11', crown_contraband: 'contraband', crown_insight: 'insight', crown_signal: 'signal' };
     for (const id of Object.keys(MATCHES)) {
+      if (id === 'hold') continue; // 準備中の日の代わり（競技をしない）
       const m = MATCH_ABILITIES[id];
       expect(m, id).toBeTruthy();
       if (['h01', 'h03', 'h05', 'h08', 'm11'].includes(id)) continue; // 共通のぶれ、または種目ごとに別の競技の CPU を使う

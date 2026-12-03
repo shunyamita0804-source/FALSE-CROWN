@@ -58,14 +58,14 @@ function placeScore(ranking: string[]): number | null {
 function heroMatches(s: GameState): { id: string; score: number }[] {
   const out: { id: string; score: number }[] = [];
   for (const r of s.history) {
-    const m = placeScore(r.mainRanking);
+    const m = r.main === 'hold' ? null : placeScore(r.mainRanking);
     if (m !== null) out.push({ id: r.main, score: m });
     const p = r.prisonGame ? placeScore(r.prisonRanking) : null;
     if (p !== null && r.prisonGame) out.push({ id: r.prisonGame, score: p });
   }
   // 今日の結果（日の締めで記録に入る前でも、終わった競技はすぐ反映する。本人の指摘 2026-11-30：クラウンゲートが反映されない）
   if (!s.history.some((r) => r.day === s.day)) {
-    const m = s.today.mainRanking ? placeScore(s.today.mainRanking) : null;
+    const m = s.today.mainRanking && mainOf(s, s.day) !== 'hold' ? placeScore(s.today.mainRanking) : null;
     if (m !== null) out.push({ id: mainOf(s, s.day), score: m });
     const pg = prisonOf(s, s.day);
     const p = pg && s.today.prisonRanking ? placeScore(s.today.prisonRanking) : null;
@@ -97,10 +97,10 @@ export function dayResults(s: GameState): DayResult[] {
     const games: DayResult['games'] = [];
     if (asmDay === d && s.tiePriority) games.push(game('asm', 'asm', s.tiePriority));
     if (r) {
-      if (r.mainRanking.length) games.push(game(r.main, 'main', r.mainRanking, r.mainScores));
+      if (r.mainRanking.length && r.main !== 'hold') games.push(game(r.main, 'main', r.mainRanking, r.mainScores));
       if (r.prisonGame && r.prisonRanking.length) games.push(game(r.prisonGame, 'prison', r.prisonRanking, r.prisonScores));
     } else if (d === s.day) {
-      if (s.today.mainRanking?.length) games.push(game(mainOf(s, d), 'main', s.today.mainRanking, s.today.mainScores));
+      if (s.today.mainRanking?.length && mainOf(s, d) !== 'hold') games.push(game(mainOf(s, d), 'main', s.today.mainRanking, s.today.mainScores));
       const pg = prisonOf(s, d);
       if (pg && s.today.prisonRanking?.length) games.push(game(pg, 'prison', s.today.prisonRanking, s.today.prisonScores));
     }

@@ -1,0 +1,53 @@
+// 新クラウン・インサイト（DAY1）の画面確認。開発者メニュー【DAY1】の「新クラウン・インサイト（受付のくじから）」から。
+// iPhone 横画面相当（Playwright）。実機ではない。
+// npm run build の後に：sh scripts/with-preview.sh node scripts/check-cin.cjs [保存先]
+const { chromium, devices } = require('playwright');
+(async () => {
+  const out = process.argv[2] || null;
+  const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['iPhone 13 landscape'] }); const page = await ctx.newPage();
+  const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+  const res = []; const check = (n, ok, d = '') => { res.push(!!ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
+  const shots = new Set();
+  const shot = async (n) => { if (out && !shots.has(n)) { shots.add(n); await page.screenshot({ path: `${out}/${n}.png` }); } };
+  const tapIf = async (re) => { const x = page.getByRole('button', { name: re }); const n = await x.count(); for (let i = 0; i < n; i++) { const v = x.nth(i); if (await v.isVisible().catch(() => false) && await v.isEnabled().catch(() => false)) { await v.tap().catch(() => {}); return true; } } return false; };
+  const slot = () => page.evaluate(() => { const s = window.__fcSlot; if (!s || s.id !== 'cin') return null; const st = s.state; return { phase: st.phase, sub: st.sub, round: st.round, qi: st.qi, stage: st.stage, drawn: Object.keys(st.team).length, hero: st.team.hero || null, live: !!st.live, pend: null }; });
+  await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
+  await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
+  await page.getByRole('button', { name: '新クラウン・インサイト（受付のくじから）' }).tap();
+  let last = ''; const seen = new Set(); let drawnSeen = 0; let hallShots = 0;
+  for (let i = 0; i < 300; i++) {
+    await page.waitForTimeout(400);
+    const s = await slot();
+    if (!s) { await tapIf(/^(説明を飛ばす|ルールを確認した|本番へ|競技を始める|始める|ホールへ|次へ|OK|閉じる|わかった)/); continue; }
+    if (s.phase === 'brief') { await shot('cin_brief'); await tapIf(/^始める$/); continue; }
+    const k = `${s.phase}${s.phase === 'answer' ? ':' + s.sub : ''}`; seen.add(k);
+    if (JSON.stringify(s) !== last) { last = JSON.stringify(s); console.log('   ', last); }
+    if (await page.locator('.hall-panel').count()) {
+      drawnSeen = Math.max(drawnSeen, s.drawn);
+      if (s.phase === 'prep') {
+        if (hallShots < 3 && i % 15 === 0) { await shot(`cin_prep_${hallShots}`); hallShots++; }
+        // NPC が歩いて引くのを少し見てから、主人公も引いて準備完了
+        if (i > 25 && !s.hero) await page.evaluate(() => window.__fcSubmit({ t: 'draw' }));
+        if (s.hero) await tapIf(/^準備完了$/);
+      } else { await shot(`cin_${s.phase}_hall`); if (s.phase === 'break' && s.qi >= 2) break; await tapIf(/^準備完了$/); }
+      await tapIf(/^(はい|OK)$/);
+      continue;
+    }
+    if (s.phase === 'answer') {
+      await shot(`cin_q${s.qi}_s${s.stage}_${s.sub}`);
+      // 主人公の手は CPU と同じ考え方で
+      await page.evaluate(() => window.__fcAuto && window.__fcAuto());
+      continue;
+    }
+    if (s.phase === 'split') { await shot(`cin_q${s.qi}_split`); await page.evaluate(() => window.__fcAuto && window.__fcAuto()); continue; }
+    if (s.phase === 'done') { await shot('cin_done'); break; }
+    await shot(`cin_${s.phase}_${s.qi}`);
+    await tapIf(/^(次へ|OK|始める|くじを引く|はい)$/);
+    if (s.qi >= 1 && s.phase === 'break') break;
+  }
+  check('準備で NPC が受付まで歩いてくじを引く', drawnSeen >= 6, `引いた人数の最大 ${drawnSeen}`);
+  check('答える段階・投票まで進む', seen.has('answer:talk') && seen.has('answer:vote'), JSON.stringify([...seen]));
+  check('エラーなし', errs.length === 0, errs.slice(0, 3).join(' | '));
+  console.log(`${res.filter(Boolean).length}/${res.length}`);
+  await b.close(); process.exit(res.every(Boolean) ? 0 : 1);
+})();

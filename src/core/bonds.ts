@@ -473,7 +473,7 @@ export function overdueTick(s: GameState): void {
       adjustRel(s, d.to, 'hero', { trust: BONDS.overdueTrust, like: -3 });
       addFriend(s, 'hero', d.to, FRIEND.gain.overdue, `overdue:${d.id}`);
     }
-    notify(s, { kind: 'loan', title: t('bonds.tOverdue'), text: t('bonds.overdueText', { name: shortName(s, d.to), n: d.payOnSuccess, due: dueText(d.untilDay) }), from: 'self', people: ['hero', d.to] });
+    notify(s, { kind: 'loan', title: t('bonds.tOverdue'), text: t(d.note === 'cin:pay' ? 'bonds.overdueCin' : 'bonds.overdueText', { name: shortName(s, d.to), n: d.payOnSuccess, due: dueText(d.untilDay) }), from: 'self', people: ['hero', d.to] });
   }
 }
 

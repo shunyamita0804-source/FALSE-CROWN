@@ -17,15 +17,14 @@ import { playersOf, playWith, strategyTable } from './hs_sim';
 
 describe('メインマッチの日ごとの抽選', () => {
   // 本人の決定 2026-12-02 夕：DAY1＝アウトブレイク／コントラバンド、DAY2＝インサイト／シグナル、DAY3＝ゲート／テリトリー
-  const DAYS: Record<number, string[]> = { 1: ['ob', 'crown_contraband'], 2: ['crown_insight', 'crown_signal'], 3: ['cg', 'ct'] };
-  it('DAY1〜3 はそれぞれ 2 本の候補から抽選で 1 つ。両方とも出る。抽選済みの日は引き直さない', () => {
-    for (const d of [1, 2, 3]) expect(dailyCandidates(d)).toEqual(DAYS[d]);
-    const seen: Record<number, Set<string>> = { 1: new Set(), 2: new Set(), 3: new Set() };
-    for (let seed = 1; seed <= 200; seed++) {
+  // 2026-12-03 本人：メインマッチは 1 日 1 本。DAY1・2 は準備中（hold）、DAY3 はゲート、7 人の日（DAY6）はテリトリー
+  const DAYS: Record<number, string[]> = { 1: ['cin'], 2: ['hold'], 3: ['cg'], 6: ['ct'] };
+  it('日ごとの候補は 1 本ずつで、その競技に決まる。抽選済みの日は引き直さない', () => {
+    for (const d of [1, 2, 3, 6]) expect(dailyCandidates(d)).toEqual(DAYS[d]);
+    for (let seed = 1; seed <= 20; seed++) {
       const s = useNewDay1(freshState(seed));
-      for (const d of [1, 2, 3]) {
-        expect(DAYS[d]).toContain(s.lineup!.main[d - 1]);
-        seen[d].add(s.lineup!.main[d - 1]!);
+      for (const d of [1, 2, 3, 6]) {
+        expect(s.lineup!.main[d - 1]).toBe(DAYS[d][0]);
         expect(s.lineup!.daily?.[String(d)]).toEqual(DAYS[d]);
       }
       const copy = JSON.parse(JSON.stringify(s));
@@ -33,11 +32,11 @@ describe('メインマッチの日ごとの抽選', () => {
       drawDailyMains(copy, [1]);
       expect(copy.lineup.main[0]).toBe('hs');
     }
-    for (const d of [1, 2, 3]) expect([...seen[d]].sort()).toEqual([...DAYS[d]].sort());
   });
   it('開発者メニューから DAY1 のメインを決めて始められる。DAY4 以降の割り当ては変えない', () => {
     const a = freshState(5);
     const later = a.lineup!.main.slice(3);
+    later[2] = 'ct'; // DAY6 は日ごとの割り当てでテリトリー
     expect(useNewDay1(a, { main: 'hs' }).lineup!.main[0]).toBe('hs');
     expect(a.lineup!.main.slice(3)).toEqual(later);
     expect(useNewDay1(freshState(5), { main: 'ob' }).lineup!.main[0]).toBe('ob');

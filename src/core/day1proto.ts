@@ -18,6 +18,7 @@ import { getLang, t } from '../i18n/i18n';
 import { ASM_ENGINE, type AsmState } from '../matches/asm';
 import { CG_DEAL, dealOn, GATES, membersOf, payerOf, type CgState, type Gate } from '../matches/cg';
 import { drawDailyMains } from './lineup';
+import { Rng } from './rng';
 import { newSlot } from './runner';
 import { activeDeals, adjustRel, aliveIds, fact, nameOf, publish } from './state';
 import type { GameState, MatchSlot } from './types';
@@ -127,17 +128,25 @@ export function cgPrioritySplits(ranking: CharId[], scores: Partial<Record<CharI
 export function useNewDay1(s: GameState, opts: { main?: string } = {}): GameState {
   s.flags.proto = 'day1';
   if (s.lineup) {
-    // DAY1〜3 のメインは日ごとの候補 2 本から抽選で 1 つ（data/lineup.json の daily。本人の決定 2026-12-02 夕：
-    // DAY1＝アウトブレイク／コントラバンド、DAY2＝インサイト／シグナル、DAY3＝ゲート／テリトリー。core/lineup.ts の drawDailyMains）
-    drawDailyMains(s, [1, 2, 3]);
+    // 日ごとのメイン（data/lineup.json の daily。本人の決定 2026-12-03：1 日 1 本。DAY1・DAY2 は準備中、DAY3＝ゲート、
+    // 7 人の日＝テリトリー。core/lineup.ts の drawDailyMains）
+    drawDailyMains(s);
     // 開発者メニューで DAY1 のメインを決めて始める時だけ、抽選の結果を上書きする
     if (opts.main) s.lineup.main[0] = opts.main;
   }
   return s;
 }
 
+/** 準備中の日の棟分けの順：所持ピースの多い順、同じならアセンブルパズルの順位（無い人は後ろ、その中は競技側で抽選） */
+export function holdOrder(s: GameState): CharId[] {
+  const prio = s.tiePriority ?? [];
+  const at = (p: CharId) => { const i = prio.indexOf(p); return i < 0 ? 999 : i; };
+  // 同じピース・順位なしの人どうしは、大会の種で決める抽選の順（並びの先頭の人が有利にならないように）
+  return Rng.derive(s.seed, `hold:${s.day}`).shuffle(aliveIds(s)).sort((a, b) => s.actors[b].pieces - s.actors[a].pieces || at(a) - at(b));
+}
+
 /** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
-export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct'];
+export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin'];
 
 /** その日のメインマッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 export function mainOpts(s: GameState, matchId: string): Record<string, unknown> | undefined {
@@ -146,7 +155,9 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
   if (matchId === 'ob') return { priority: [...(s.tiePriority ?? [])], heroRole: s.flags.obHeroRole };
   if (matchId === 'hs') return { priority: [...(s.tiePriority ?? [])], heroSide: s.flags.hsHeroSide, trueAllies: (s.trueAllies ?? []).map((n) => ['hero', n]) };
   // クラウン・テリトリー：同点の優先順位
-  if (matchId === 'ct') return { priority: [...(s.tiePriority ?? [])] };
+  if (matchId === 'ct' || matchId === 'cin') return { priority: [...(s.tiePriority ?? [])] };
+  // メインマッチが準備中の日：所持ピースの多い順、同じならアセンブルパズルの順位（matches/hold.ts）
+  if (matchId === 'hold') return { order: holdOrder(s) };
   return matchId === 'cg' && s.tiePriority?.length ? { priority: [...s.tiePriority] } : undefined;
 }
 

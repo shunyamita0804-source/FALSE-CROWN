@@ -224,6 +224,11 @@
       "sub": "observation",
       "talk": "「答えはこれだと思う」を 1 人に伝える（嘘もある）（DAY3 ①の試作。会話の札はまだ）"
     },
+    "cin": {
+      "main": "logic",
+      "sub": "observation",
+      "talk": "チーム内の議論（提案・支持・反論・ヒントの報告）、点の分配、受付室での他チームとの密約（DAY1 新インサイト）"
+    },
     "crown_signal": {
       "main": "observation",
       "sub": "strategy",

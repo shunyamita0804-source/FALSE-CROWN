@@ -1,0 +1,233 @@
+/**
+ * 新クラウン・インサイト（DAY1）の試合の後（2026-12-03 本人の依頼）。
+ * - 密約（答えが分かったら受付室で教え合う）の結果を関係に残す。守った・違う答えを伝えた（裏切り。噂になる）・伝えなかった。
+ * - 見返りの支払い：相手が約束を守った時だけ払う義務が生まれる。ピースは「今日の消灯まで」の支払いの約束（貸し借りと同じ仕組み。
+ *   主人公は話す →「ピース」から払う。NPC は期限に払うか踏み倒すかを性格と関係で決める。踏み倒しは裏切りとして噂になる）。
+ *   救いのメダルは「今日メダルを使えるなら相手に使う」約束（救済の約束と同じ）。
+ * - 同じチームの中の出来事（嘘の報告・点の分け方・正解を出した人）も、全員同じ決まりで関係に少し残す。
+ * - 生活の中の話題：主人公と話した時に一度だけ触れる（cinRemark）。元チームの NPC どうしは、主人公の近くで短く話す（cinChatter）。
+ * 主人公への補正は無い。起きていないことは話題にしない（記録した出来事からだけ作る）。
+ */
+import type { CharId, NpcId } from '../data/characters';
+import { t } from '../i18n/i18n';
+import { tn } from '../npc/speech';
+import { recordBetrayal } from '../npc/negotiation';
+import type { CinState } from '../matches/cin';
+import { noteCoop } from './aftermath';
+import { notify } from './bonds';
+import { addFriend, FRIEND } from './friendship';
+import { lifeOf } from './life';
+import { promiseRescue } from './rescue';
+import { adjustRel, shortName, uid } from './state';
+import type { Deal, GameState } from './types';
+
+/** 支払いの約束（貸し借りの仕組みを使う。表示の文だけ変える） */
+export const CIN_PAY_NOTE = 'cin:pay';
+
+/** 調整値（仮の値） */
+export const CIN_SOCIAL = {
+  kept: { trust: 4, like: 2 },
+  lied: { trust: -10, hostility: 5, wary: 4 },
+  missed: { trust: -4, like: -1 },
+  /** 同じチームの人が嘘の報告をした（チームの全員から） */
+  falseReport: { trust: -4 },
+  /** 自分の取り分を多くした分配案が通った（均等の 1.5 倍以上）／少なめにした */
+  greedy: { like: -2, trust: -1 },
+  fair: { like: 2 },
+  /** 話題にするのは、その日と翌日まで */
+  window: 1,
+};
+
+type RemarkKind =
+  | 'theyLied' | 'heroLied' | 'heroMissed' | 'theyMissed' | 'heroKept' | 'theyKept'
+  | 'mateFalse' | 'mateGreedy' | 'mateFair' | 'mateStar' | 'mateWin' | 'mateLose' | 'mateMid' | 'rivalWin';
+const PRIO: Record<RemarkKind, number> = {
+  theyLied: 10, heroLied: 9, heroMissed: 8, theyMissed: 7, mateFalse: 7, mateGreedy: 6, heroKept: 6, theyKept: 5,
+  mateStar: 5, mateFair: 4, mateWin: 3, mateLose: 3, mateMid: 1, rivalWin: 2,
+};
+const MOOD: Record<RemarkKind, string> = {
+  theyLied: 'think', heroLied: 'wary', heroMissed: 'wary', theyMissed: 'think', heroKept: 'smile', theyKept: 'smile',
+  mateFalse: 'wary', mateGreedy: 'wary', mateFair: 'smile', mateStar: 'smile', mateWin: 'smile', mateLose: 'think', mateMid: 'normal', rivalWin: 'smile',
+};
+
+type ChatKind = 'thanks' | 'falseRep' | 'greedy' | 'win' | 'lose' | 'dealLied';
+/** 元チームなどの 2 人の短いやり取り（a が先に話す） */
+export interface CinChat { day: number; a: NpcId; b: NpcId; kind: ChatKind; about: CharId; said?: boolean }
+
+const isNpc = (game: GameState, id: CharId): id is NpcId => id !== 'hero' && !!game.actors[id];
+
+function chats(game: GameState): CinChat[] {
+  const l = lifeOf(game) as ReturnType<typeof lifeOf> & { cinChat?: CinChat[] };
+  return (l.cinChat ??= []);
+}
+
+/** 試合の結果を関係と生活の話題へ（何度呼んでも 1 回だけ） */
+export function applyCinSocial(game: GameState, s: CinState): void {
+  // settle は 1 手ごとにも呼ばれる（core/runner.ts）。試合が終わってから 1 回だけ
+  if (s.socialDone || s.phase !== 'done') return;
+  s.socialDone = true;
+  const alive = (id: CharId) => !!game.actors[id];
+  const remarks = new Map<NpcId, RemarkKind>();
+  const remark = (npc: CharId, k: RemarkKind) => {
+    if (!isNpc(game, npc)) return;
+    const cur = remarks.get(npc);
+    if (!cur || PRIO[k] > PRIO[cur]) remarks.set(npc, k);
+  };
+  const chat = (a: CharId, b: CharId, kind: ChatKind, about: CharId) => {
+    if (!isNpc(game, a) || !isNpc(game, b)) return;
+    chats(game).push({ day: game.day, a, b, kind, about });
+  };
+
+  // ---- 密約 ----
+  const outs = s.dealOut ?? [];
+  const pairKey = (from: CharId, to: CharId) => `${from}>${to}`;
+  const agg = new Map<string, { from: CharId; to: CharId; kept: number; lied: number; missed: number }>();
+  for (const o of outs) {
+    const k = pairKey(o.from, o.to);
+    const x = agg.get(k) ?? { from: o.from, to: o.to, kept: 0, lied: 0, missed: 0 };
+    x[o.kind]++;
+    agg.set(k, x);
+  }
+  for (const x of agg.values()) {
+    if (!alive(x.from) || !alive(x.to)) continue;
+    const { from, to } = x;
+    if (x.lied) {
+      adjustRel(game, to, from, CIN_SOCIAL.lied);
+      // 違う答えを伝えた：裏切りとして記録（噂になる。友好度は recordBetrayal の中で下がる）
+      recordBetrayal(game, from, to, [to], t('cin.soc.liedFact', { a: shortName(game, from), b: shortName(game, to) }), 1, 'lie');
+      noteCoop(game, { key: `cin:${game.day}:${from}:${to}`, match: t('eng.cin.name'), a: from, b: to, kind: 'broke', breaker: from, paid: 0 });
+      if (to === 'hero') remark(from, 'theyLied');
+      else if (from === 'hero') remark(to, 'heroLied');
+      else chat(to, from, 'dealLied', from);
+    } else if (x.missed && !x.kept) {
+      adjustRel(game, to, from, CIN_SOCIAL.missed);
+      if (to === 'hero') remark(from, 'theyMissed');
+      else if (from === 'hero') remark(to, 'heroMissed');
+    } else if (x.kept) {
+      adjustRel(game, to, from, CIN_SOCIAL.kept);
+      addFriend(game, from, to, FRIEND.gain.kept, `cin:kept:${game.day}:${from}:${to}`);
+      noteCoop(game, { key: `cin:${game.day}:${from}:${to}`, match: t('eng.cin.name'), a: from, b: to, kind: 'kept', paid: 0 });
+      if (to === 'hero') remark(from, 'theyKept');
+      else if (from === 'hero') remark(to, 'heroKept');
+    }
+  }
+
+  // ---- 見返りの支払い（相手が正しく伝えた時だけ） ----
+  for (const d of s.deals) {
+    if (!d.pay) continue;
+    const payer = d.pay.by;
+    const payee = payer === d.a ? d.b : d.a;
+    if (!alive(payer) || !alive(payee)) continue;
+    const got = agg.get(pairKey(payee, payer));
+    if (!got || !got.kept || got.lied) continue;
+    if (d.pay.pieces && d.pay.pieces > 0) {
+      const due: Deal = {
+        id: uid(game, 'deal'), day: game.day, from: payer, to: payee, kind: 'loan', payNow: 0, payOnSuccess: d.pay.pieces,
+        untilDay: game.day, status: 'active', witnesses: [], createdAt: game.simTime, note: CIN_PAY_NOTE,
+      };
+      game.deals.push(due);
+      if (payer === 'hero' || payee === 'hero') {
+        const other = payer === 'hero' ? payee : payer;
+        notify(game, {
+          kind: 'loan', title: t('cin.soc.payTitle'),
+          text: t(payer === 'hero' ? 'cin.soc.payOwe' : 'cin.soc.payOwed', { name: shortName(game, other), n: d.pay.pieces }),
+          from: 'self', people: ['hero', other],
+        });
+      }
+    }
+    if (d.pay.medal) {
+      promiseRescue(game, payer, payee);
+      if (payer === 'hero' || payee === 'hero') {
+        const other = payer === 'hero' ? payee : payer;
+        notify(game, { kind: 'loan', title: t('cin.soc.payTitle'), text: t(payer === 'hero' ? 'cin.soc.medalOwe' : 'cin.soc.medalOwed', { name: shortName(game, other) }), from: 'self', people: ['hero', other] });
+      }
+    }
+  }
+
+  // ---- 同じチームの中 ----
+  const totals = s.teams.map((tm) => ({ id: tm.id, sum: tm.gained.reduce((a, b) => a + b, 0) }));
+  const best = Math.max(...totals.map((x) => x.sum));
+  const worst = Math.min(...totals.map((x) => x.sum));
+  const sumOf = (id: string) => totals.find((x) => x.id === id)?.sum ?? 0;
+  for (const tm of s.teams) {
+    const mates = tm.members.filter(alive);
+    // 嘘の報告（正解発表で分かった）
+    const liars = [...new Set(s.reports.filter((r) => r.team === tm.id && r.truth === false).map((r) => r.who))].filter(alive);
+    for (const l of liars) {
+      for (const m of mates) if (m !== l) adjustRel(game, m, l, CIN_SOCIAL.falseReport);
+      if (l === 'hero') for (const m of mates) remark(m, 'mateFalse');
+      else { const w = mates.find((m) => m !== l && m !== 'hero'); if (w) chat(w, l, 'falseRep', l); }
+    }
+    // 分配：自分の案が通った人の取り分
+    for (const sp of s.splits.filter((x) => x.team === tm.id && x.how === 'agreed' && x.by)) {
+      const by = sp.by!;
+      const vals = Object.values(sp.alloc);
+      const fair = vals.reduce((a, b) => a + b, 0) / Math.max(1, vals.length);
+      const mine = sp.alloc[by] ?? 0;
+      if (mine >= fair * 1.5 && mine - fair >= 2) {
+        for (const m of mates) if (m !== by) adjustRel(game, m, by, CIN_SOCIAL.greedy);
+        if (by === 'hero') for (const m of mates) remark(m, 'mateGreedy');
+        else { const w = mates.find((m) => m !== by && m !== 'hero'); if (w) chat(w, by, 'greedy', by); }
+      } else if (mine < fair) {
+        for (const m of mates) if (m !== by) adjustRel(game, m, by, CIN_SOCIAL.fair);
+        if (by === 'hero') for (const m of mates) remark(m, 'mateFair');
+      }
+    }
+    // 採用された正解を出した人
+    const stars = new Map<CharId, number>();
+    for (const e of s.creditLog) if (e.kind === 'acceptedCorrect' && tm.members.includes(e.who)) stars.set(e.who, (stars.get(e.who) ?? 0) + 1);
+    const top = [...stars.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (top && top[1] >= 2) {
+      if (top[0] === 'hero') for (const m of mates) remark(m, 'mateStar');
+      else { const w = mates.find((m) => m !== top[0] && m !== 'hero'); if (w) chat(w, top[0], 'thanks', top[0]); }
+    }
+    // チームの成績
+    const sum = sumOf(tm.id);
+    const res: RemarkKind = sum === best && best > worst ? 'mateWin' : sum === worst && best > worst ? 'mateLose' : 'mateMid';
+    if (mates.includes('hero')) for (const m of mates) remark(m, res);
+    else if (res !== 'mateMid') {
+      const two = mates.filter((m) => m !== 'hero');
+      if (two.length >= 2) chat(two[0], two[1], res === 'mateWin' ? 'win' : 'lose', two[0]);
+    }
+  }
+  // 別のチームの人：主人公のチームに勝った
+  const heroTeam = s.team.hero;
+  if (heroTeam) {
+    for (const tm of s.teams) {
+      if (tm.id === heroTeam || sumOf(tm.id) <= sumOf(heroTeam)) continue;
+      for (const m of tm.members) remark(m, 'rivalWin');
+    }
+  }
+
+  for (const [npc, k] of remarks) game.flags[`cinRemark:${npc}`] = `${game.day}|${k}`;
+}
+
+/** 主人公と話した時の、インサイトの話題（一度だけ。その日と翌日まで）。出したら済みにする */
+export function takeCinRemark(game: GameState, npc: NpcId): { text: string; mood: string } | null {
+  const v = game.flags[`cinRemark:${npc}`];
+  if (typeof v !== 'string' || game.flags[`cinRemarkDone:${npc}`]) return null;
+  const [day, k] = v.split('|');
+  if (Number(day) < game.day - CIN_SOCIAL.window) return null;
+  game.flags[`cinRemarkDone:${npc}`] = true;
+  return { text: tn(`cin.rm.${k}`, npc, { name: shortName(game, 'hero') }), mood: MOOD[k as RemarkKind] ?? 'normal' };
+}
+
+/**
+ * 元チームの 2 人のやり取り：2 人とも主人公と同じ部屋にいて近い時に、吹き出しで 2 言（a → b）。
+ * 1 回に 1 組。その日と翌日まで
+ */
+export function dueCinChat(game: GameState, near: (npc: NpcId) => boolean): { a: NpcId; b: NpcId; lineA: string; lineB: string } | null {
+  const list = chats(game);
+  const room = game.actors.hero.pos.room;
+  for (const c of list) {
+    if (c.said || c.day < game.day - CIN_SOCIAL.window) continue;
+    const A = game.actors[c.a];
+    const B = game.actors[c.b];
+    if (!A?.alive || !B?.alive || A.pos.room !== room || B.pos.room !== room || !near(c.a) || !near(c.b)) continue;
+    c.said = true;
+    const name = shortName(game, c.about);
+    const other = shortName(game, c.a === c.about ? c.b : c.a);
+    return { a: c.a, b: c.b, lineA: tn(`cin.ch.${c.kind}.a`, c.a, { name, other }), lineB: tn(`cin.ch.${c.kind}.b`, c.b, { name: shortName(game, c.a), other }) };
+  }
+  return null;
+}

@@ -596,7 +596,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
     case 'rules': {
       // 今日の競技を先に、そのあと前の日の競技（いつでも見直せるように）
       const days = Array.from({ length: s.day }, (_, i) => s.day - i);
-      const ids = [...new Set(days.flatMap((d) => [mainOf(s, d), prisonOf(s, d)]))].filter((x): x is string => !!x && isImplemented(x));
+      const ids = [...new Set(days.flatMap((d) => [mainOf(s, d), prisonOf(s, d)]))].filter((x): x is string => !!x && x !== 'hold' && isImplemented(x));
       return [button([icon('help'), t('rules.ceremony')], () => void ceremonyScreen({ review: true }), { small: true }), h('div', { class: 'text' }, t('rules.core')), ...ids.map((id) => h('div', { class: 'entry' }, h('div', { class: 'row', style: 'gap:10px;align-items:center' }, h('b', { class: 'gold grow' }, `${id.toUpperCase()}　${MATCHES[id].name}`),
         // いつでも説明を見直せる（音声付きの説明は声つき、それ以外は図と練習）
         hasGuide(id) ? button([icon('help'), t('rules.replayTut')], () => void (reviewVoiced(id, sceneFor(id)) ?? tutorialScreen(id, { scene: sceneFor(id) })), { small: true, cls: 'nb-tut' }) : null), ...MATCHES[id].rules.map((r) => h('div', { class: 'small', style: 'margin-top:4px' }, `・${r}`)))),
