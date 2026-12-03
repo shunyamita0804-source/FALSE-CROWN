@@ -182,6 +182,7 @@ export const UI_ASSETS: Record<string, AssetDef> = {
  * 無い競技は既存の紋章で代用する（M11 は決勝紋章、裏ゲームは旧 H 系の紋章）。新しい競技は emblem/<ID>.png を置くだけ。
  */
 const EMBLEM_FALLBACK: Record<string, string> = {
+  asm: 'ui/v11/emblem/m01', // アセンブルパズルは M01 の紋章を流用（UI 1203_3 で 4 競技分だけ描いた）
   m11: 'ui/games/m11/asset_02', h01: 'ui/games/h01/asset_03', h02: 'ui/games/h02/asset_01', h03: 'ui/games/h03/asset_04', h04: 'ui/games/h04/asset_03',
   h05: 'ui/games/h05/asset_01', h06: 'ui/games/h06/asset_01', h07: 'ui/games/h07/asset_03', h08: 'ui/games/h08/asset_03',
 };

@@ -7,6 +7,8 @@ import jaUi from '../locales/ja/ui.json';
 import enUi from '../locales/en/ui.json';
 import jaQuest from '../locales/ja/quest.json';
 import enQuest from '../locales/en/quest.json';
+import jaSlides from '../locales/ja/slides.json';
+import enSlides from '../locales/en/slides.json';
 
 export type Lang = 'ja' | 'en';
 export const LANGS: { id: Lang; name: string }[] = [
@@ -16,8 +18,8 @@ export const LANGS: { id: Lang; name: string }[] = [
 
 const DICTS: Record<Lang, Record<string, string>> = {
   // クラウン・クエストの文は別のファイル（ui.json が大きくなりすぎたため。docs/quest.md）
-  ja: { ...(jaUi as Record<string, string>), ...(jaQuest as Record<string, string>) },
-  en: { ...(enUi as Record<string, string>), ...(enQuest as Record<string, string>) },
+  ja: { ...(jaUi as Record<string, string>), ...(jaQuest as Record<string, string>), ...(jaSlides as Record<string, string>) },
+  en: { ...(enUi as Record<string, string>), ...(enQuest as Record<string, string>), ...(enSlides as Record<string, string>) },
 };
 
 let lang: Lang = 'ja';
