@@ -36,8 +36,8 @@ import { isTrueAlly } from '../../core/friendship';
 
 /** 卓（data/match_furniture.json の ct_table_a・ct_table_b）の天板のくぼみ（ワールド座標）。納品の光の範囲から少し内側 */
 export const CT_TABLES = [
-  { id: 'ct_table_a', depth: 781, top: { x: 2028, y: 530, w: 345, h: 196 }, ring: { x: [31, 37], y: [7, 12] } },
-  { id: 'ct_table_b', depth: 781, top: { x: 2668, y: 530, w: 345, h: 196 }, ring: { x: [41, 47], y: [7, 12] } },
+  { id: 'ct_table_a', depth: 841, top: { x: 973, y: 590, w: 345, h: 196 }, ring: { x: [14, 21], y: [9, 13] } },
+  { id: 'ct_table_b', depth: 731, top: { x: 328, y: 480, w: 345, h: 196 }, ring: { x: [4, 11], y: [7, 11] } },
 ];
 
 /** NPC の台詞（共通の一言。人物ごとの台詞は後で） */

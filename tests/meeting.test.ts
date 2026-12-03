@@ -210,10 +210,12 @@ describe('会議室・受付室（完成素材 v1）', () => {
     clearMeetingRooms(s);
     expect(s.actors.hero.pos.room).toBe('main_arena');
     expect(s.actors[NPCS[2]].pos.room).toBe('main_arena');
-    expect(s.actors.hero.pos.x).toBeGreaterThan(44);
-    // 会議室 A の入口はホールの上の壁の右（受付室の右。2026-12-03）。入口の下の床へ
-    expect(s.actors[NPCS[2]].pos.x).toBeGreaterThanOrEqual(43);
-    expect(s.actors[NPCS[2]].pos.x).toBeLessThanOrEqual(48);
+    // 会議室 B の入口はホールの右の壁（横 32）。入口の左の床へ
+    expect(s.actors.hero.pos.x).toBeGreaterThanOrEqual(28);
+    expect(s.actors.hero.pos.x).toBeLessThanOrEqual(31);
+    // 会議室 A の入口はホールの上の壁の右（受付室の右、横 26〜29。ホール v4）。入口の下の床へ
+    expect(s.actors[NPCS[2]].pos.x).toBeGreaterThanOrEqual(25);
+    expect(s.actors[NPCS[2]].pos.x).toBeLessThanOrEqual(30);
     expect(s.actors[NPCS[2]].pos.y).toBeLessThanOrEqual(9);
   });
 
@@ -275,7 +277,7 @@ describe('会議室・受付室（完成素材 v1）', () => {
     const s = freshState(10);
     daytime(s);
     const who = NPCS.slice(0, 4);
-    who.forEach((id, i) => placeIn(s, id, 'main_arena', { x: 40 + i * 2, y: 8 }));
+    who.forEach((id, i) => placeIn(s, id, 'main_arena', { x: 12 + i * 2, y: 8 }));
     for (const id of who) {
       const r = reserveQueue(s, id);
       if (typeof r === 'number') { s.actors[id].goal = { kind: 'goto', room: RECEPTION, note: 'reception', until: s.simTime + 600_000 }; setRouteTo(s, s.actors[id], RECEPTION); }

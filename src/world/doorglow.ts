@@ -22,7 +22,7 @@ const GLOW: Record<string, [number, number, number]> = {
   'toilet_male:to_vestibule': [520, 760, 690], 'toilet_female:to_vestibule': [520, 760, 690],
   'shower_male:to_vestibule': [520, 760, 690], 'shower_female:to_vestibule': [520, 760, 690],
   // ゲームホール・受付室
-  'main_arena:to_living': [840, 1105, 912], 'main_arena:to_reception': [2194, 2493, 321], 'main_arena:to_meeting_a': [2794, 3093, 321], 'main_arena:to_prison': [2556, 2906, 1100],
+  'main_arena:to_living': [375, 640, 912], 'main_arena:to_reception': [1055, 1354, 321], 'main_arena:to_meeting_a': [1631, 1930, 321], 'main_arena:to_prison': [1430, 1706, 1100],
   'reception:to_hall': [552, 729, 570], 'meeting_a:to_hall': [552, 729, 570],
   // 個室（どの部屋も同じ絵）
   'bedroom:out': [590, 690, 800],

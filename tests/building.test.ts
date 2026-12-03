@@ -122,7 +122,7 @@ describe('出入口の接近点と当たり判定', () => {
 
   it('ゲームホール：リビング扉の枠の前（縦 14）と枠の上（縦 15）は歩けない。接近点は縦 13', () => {
     const g = buildCollision(ROOMS.main_arena);
-    for (let x = 11; x <= 18; x++) { expect(g[14][x], `(${x},14)`).toBe(true); expect(g[15][x], `(${x},15)`).toBe(true); }
+    for (let x = 5; x <= 11; x++) { expect(g[14][x], `(${x},14)`).toBe(true); expect(g[15][x], `(${x},15)`).toBe(true); }
     const d = ROOMS.main_arena.doors.find((x) => x.id === 'to_living')!;
     expect(d.tiles.every((t) => t.y === 13 && !g[13][t.x])).toBe(true);
   });
@@ -138,7 +138,7 @@ describe('出入口の接近点と当たり判定', () => {
   });
 
   it('左右の壁の扉は、壁の中ではなく床の端に立つ（リビング・ゲームホール・会議室・廊下。会議室 A は 12-03 から上下の壁）', () => {
-    const want: [string, string, number][] = [['dining', 'from_hall', 2], ['dining', 'to_toilet', 61], ['dining', 'to_bath', 61], ['main_arena', 'to_meeting_b', 50], ['main_arena', 'to_meeting_c', 50],
+    const want: [string, string, number][] = [['dining', 'from_hall', 2], ['dining', 'to_toilet', 61], ['dining', 'to_bath', 61], ['main_arena', 'to_meeting_b', 32], ['main_arena', 'to_meeting_c', 32],
       ['meeting_b', 'to_hall', 1], ['meeting_c', 'to_hall', 1]];
     for (const [room, door, x] of want) {
       const d = ROOMS[room].doors.find((q) => q.id === door)!;

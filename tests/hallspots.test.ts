@@ -5,7 +5,7 @@ import { chatLines, fakeWhisper, sayLines, whisper } from '../src/npc/chatter';
 import { hallMingle } from '../src/npc/hallmingle';
 import { Rng } from '../src/core/rng';
 import { furnitureOf, hallLoungeOn, seatsOf, setMatchFurniture } from '../src/world/furniture';
-import { goHallSpot, HALL_ROOM, hallKind, hallPickSpot, hallSpots, hallWanderSpots, LONE_SPOTS, LOUNGE_NOOKS, SCREEN_SPOTS } from '../src/world/hallspots';
+import { goHallSpot, HALL_ROOM, hallKind, hallPickSpot, hallSpots, hallWanderSpots, LONE_SPOTS, LOUNGE_NOOKS, SCREEN_SPOTS, SPARE_SPOTS } from '../src/world/hallspots';
 import { ROOMS } from '../src/world/maps';
 import { collisionOf, placeIn, speedOf } from '../src/world/sim';
 import { freshState } from './helpers';
@@ -22,19 +22,17 @@ const inPoly = (poly: number[][], x: number, y: number) => {
   return c;
 };
 const footIn = (poly: number[][], t: { x: number; y: number }) => inPoly(poly, t.x * T + T / 2, t.y * T + T - 10);
-/** 会議室 A の新しい入口（上の壁の右。建物担当へ依頼中）の前も空けておく */
-const NEW_A_APRON = [[2750, 385], [3160, 385], [3160, 535], [2750, 535]];
 
 afterEach(() => setMatchFurniture(null));
 
 describe('ゲームホールの立ち位置', () => {
   const f = furnitureOf(HALL_ROOM)!;
-  const aprons = [...(f.exits as unknown as { apron: number[][] }[]).map((e) => e.apron), NEW_A_APRON];
+  const aprons = (f.exits as unknown as { apron: number[][] }[]).map((e) => e.apron);
 
   it('決めた立ち位置は歩ける床で、出入口の前・集合の迂回路・スクリーンを調べる所に掛からない', () => {
     const s = freshState(1);
     const g = collisionOf(s, HALL_ROOM);
-    const all = [...LONE_SPOTS, ...SCREEN_SPOTS, ...LOUNGE_NOOKS.flatMap((n) => n.stand)].map(([x, y]) => ({ x, y }));
+    const all = [...LONE_SPOTS, ...SCREEN_SPOTS, ...SPARE_SPOTS, ...LOUNGE_NOOKS.flatMap((n) => n.stand)].map(([x, y]) => ({ x, y }));
     for (const q of seatsOf(HALL_ROOM)) all.push({ x: Math.floor(q.a[0] / T), y: Math.floor(q.a[1] / T) });
     const bad: string[] = [];
     for (const p of all) {
@@ -45,9 +43,9 @@ describe('ゲームホールの立ち位置', () => {
     expect(bad).toEqual([]);
   });
 
-  it('ラウンジの組の席は家具の表にある（組ごとに 2 脚）', () => {
+  it('ラウンジの組の席は家具の表にある（組ごとに 2 人掛け 2 脚＝4 人分）', () => {
     const ids = seatsOf(HALL_ROOM).map((q) => q.id);
-    for (const n of LOUNGE_NOOKS) for (const id of n.seats) expect(ids).toContain(id);
+    for (const n of LOUNGE_NOOKS) { expect(n.seats.length).toBe(4); for (const id of n.seats) expect(ids).toContain(id); }
   });
 
   it('全員が別々のマスに決まる。一匹狼は壁際、2 人はスクリーンの前、ほかはラウンジ（座る人もいる）', () => {
@@ -65,7 +63,7 @@ describe('ゲームホールの立ち位置', () => {
         if (hallKind(id) === 'lone') expect(LONE_SPOTS.some(([x, y]) => x === p.x && y === p.y), id).toBe(true);
       }
       expect([...m.values()].filter((p) => p.kind === 'screen').length).toBe(2);
-      expect([...m.values()].filter((p) => p.seat).length).toBe(Math.min(4, [...m.values()].filter((p) => p.kind === 'lounge').length));
+      expect([...m.values()].filter((p) => p.seat).length).toBe(Math.min(8, [...m.values()].filter((p) => p.kind === 'lounge').length));
       // 同じ key なら同じ割り当て
       expect(hallSpots(s, ids, 'test')).toEqual(m);
     }
@@ -104,17 +102,19 @@ describe('ゲームホールの立ち位置', () => {
     const g = collisionOf(s, HALL_ROOM);
     const m = hallSpots(s, aliveIds(s), 'ct');
     for (const p of m.values()) { expect(g[p.y][p.x]).toBe(false); expect(p.seat).toBeUndefined(); }
+    // 広場とラウンジの間のハイテーブルも、卓と重なるので片付ける。門の右のハイテーブルは残る
+    expect(furnitureOf(HALL_ROOM)!.props.some((p) => p.id === 'hall_high_table_1')).toBe(true);
     setMatchFurniture(null);
-    expect(seatsOf(HALL_ROOM).length).toBe(4);
+    expect(seatsOf(HALL_ROOM).length).toBe(8);
   });
 
   it('待機中に次に立つ所は、人のいない・空いている所（組 1 に人が固まっていれば、組 1 から離れた所）', () => {
     const s = freshState(1);
     const ids = aliveIds(s).filter((x) => x !== 'hero' && hallKind(x) === 'lounge') as NpcId[];
     const [me, ...rest] = ids;
-    const crowd = [[31, 11], [34, 12], [31, 10], [32, 13], [33, 13], [30, 11]];
+    const crowd = [[14, 11], [13, 10], [13, 12], [15, 9], [16, 9], [13, 11]];
     rest.slice(0, crowd.length).forEach((id, i) => placeIn(s, id, HALL_ROOM, { x: crowd[i][0], y: crowd[i][1] }));
-    placeIn(s, me, HALL_ROOM, { x: 30, y: 9 });
+    placeIn(s, me, HALL_ROOM, { x: 12, y: 10 });
     const r = Rng.derive(3, 'pick');
     for (let k = 0; k < 20; k++) {
       const p = hallPickSpot(s, me, (xs) => r.pick(xs));
@@ -125,7 +125,7 @@ describe('ゲームホールの立ち位置', () => {
   it('立ち位置へ歩き、席の人は座る', () => {
     const s = freshState(1);
     const ids = aliveIds(s).filter((x) => x !== 'hero') as NpcId[];
-    for (const id of ids) placeIn(s, id, HALL_ROOM, { x: 20, y: 12 });
+    for (const id of ids) placeIn(s, id, HALL_ROOM, { x: 24, y: 12 });
     const m = hallSpots(s, ids, 'walk');
     let done = 0;
     for (let k = 0; k < 600 && done < ids.length; k++) {
@@ -165,7 +165,7 @@ describe('ホールの立ち話', () => {
   it('休憩の 90 秒で、何組かが歩いて話しに行き、密約の 2 人は「…」。終われば自分の立ち位置へ戻る（重ならない）', () => {
     const s = freshState(2);
     const ids = aliveIds(s).filter((x) => x !== 'hero') as NpcId[];
-    for (const id of ids) placeIn(s, id, HALL_ROOM, { x: 20, y: 12 });
+    for (const id of ids) placeIn(s, id, HALL_ROOM, { x: 24, y: 12 });
     placeIn(s, 'hero', HALL_ROOM, { x: 18, y: 13 });
     const teamOf = (id: string) => (['A', 'B', 'C'] as const)[ids.indexOf(id as NpcId) % 3];
     const mg = hallMingle(s, { ids: () => ids, key: () => 'q1', teamOf, speed: (id) => speedOf(id), free: () => true });

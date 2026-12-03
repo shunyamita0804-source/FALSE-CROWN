@@ -28,12 +28,12 @@ export const HALL_WAIT_FROM = CLOCK.main - HALL_WAIT_MIN;
 /** 待機の時間か（DAY1 の朝、パズルの後からメインマッチの集合まで） */
 export const hallWaiting = (s: Pick<GameState, 'phase' | 'day' | 'flags'>): boolean => s.phase === 'morning' && s.flags.hallWait === s.day;
 
-/** 主人公はラウンジとスクリーンの間で、右（ラウンジの方）を向いて始まる */
-export const WAIT_HERO = { x: 26, y: 10 };
+/** 主人公はスクリーンの前の広場とラウンジの間で、右（ラウンジの方）を向いて始まる */
+export const WAIT_HERO = { x: 11, y: 10 };
 
 /**
  * 待機の時の立ち位置（ゲームホールのマス）。world/hallspots.ts の決め方（本人の試遊の指摘 2026-12-03）：
- * 右のラウンジの椅子に座る人とそばに立つ人、スクリーンの前に 2 人、一匹狼は壁際。主人公は輪に入れない（自分から話しかけに行く）。
+ * 真ん中のラウンジのソファーに座る人とそばに立つ人、スクリーンの前に 2 人、一匹狼は壁際。主人公は輪に入れない（自分から話しかけに行く）。
  * 同じ大会なら何度読み直しても同じ。seat がある人はその席に座らせる（app/hallwait.ts）。
  */
 export function waitPlacement(s: GameState): { id: CharId; x: number; y: number; dir: 'up' | 'down' | 'left' | 'right'; seat?: string }[] {

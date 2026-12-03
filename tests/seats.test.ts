@@ -57,7 +57,7 @@ describe('席（建物改修の家具）', () => {
     expect(seatTaker(s, 'dining', seat.id)).toBeNull();
   });
 
-  it('ゲームホールへ集まると、全員が立ち位置の列に立つ（席には着かない、1 マスに 1 人、審判台の方を向く）', () => {
+  it('ゲームホールへ集まると、全員が立ち位置の列に立つ（席には着かない、1 マスに 1 人、スクリーンの方を向く）', () => {
     const s = freshState(4);
     gatherAt(s, 'main_arena');
     expect(ALL_IDS.filter((id) => s.actors[id].seat)).toEqual([]);
@@ -70,8 +70,8 @@ describe('席（建物改修の家具）', () => {
       expect(g[p.y][p.x]).toBe(false);
       expect(p.dir).toBe('up');
     }
-    // 旧参加者卓のあった絨毯の上は歩ける（机と椅子の当たり判定が残っていない）
-    for (let x = 10; x <= 22; x++) for (const y of [9, 10, 11, 12]) expect(g[y][x], `${x},${y}`).toBe(false);
+    // 並ぶスクリーンの前の広場は、何も置かず歩ける（左下の隅の観葉植物の所は除く）
+    for (let x = 2; x <= 13; x++) for (const y of [6, 7, 8, 9, 10, 11]) expect(g[y][x], `${x},${y}`).toBe(false);
   });
 
   it('机を使う競技の時だけ、旧参加者卓を置ける（片付けると元に戻る）', () => {
@@ -80,7 +80,7 @@ describe('席（建物改修の家具）', () => {
     // data/match_furniture.json に無い競技なので、置かれない
     expect(furnitureOf('main_arena')!.props.some((p) => p.id === 'main_arena_tournament')).toBe(false);
     setMatchFurniture(null);
-    expect(collisionOf(s, 'main_arena')[11][16]).toBe(false);
+    expect(collisionOf(s, 'main_arena')[11][8]).toBe(false);
   });
 
   it('食堂へ食事に来た NPC は、空いた席に座って食べる（同じ席に 2 人座らない）。食べ終わると立つ', () => {
