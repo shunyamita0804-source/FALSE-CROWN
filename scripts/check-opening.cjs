@@ -17,6 +17,7 @@ const { chromium, devices } = require('playwright');
   check('冒頭の 3 人が今回の顔ぶれにいる', ['npc_11_kisaragi', 'npc_07_tachibana', 'npc_09_asahina'].every((x) => cast.includes(x)), cast.join(','));
   // 台詞を送りながら、出た台詞を記録する
   const seen = [];
+  const shotBg = new Set();
   const advance = async (until, max = 80) => {
     for (let i = 0; i < max; i++) {
       if (await until()) return true;
@@ -24,7 +25,17 @@ const { chromium, devices } = require('playwright');
       if (await box.count()) {
         const name = (await page.locator('.dlg-name').innerText().catch(() => '')).trim();
         const txt = (await page.locator('.dlg-text').innerText().catch(() => '')).trim();
-        if (!seen.length || seen[seen.length - 1][1] !== txt) { await page.waitForTimeout(150); seen.push([name, txt, String(await ev(() => window.__fc.Sound.lastVoice || ''))]); }
+        if (!seen.length || seen[seen.length - 1][1] !== txt) {
+          await page.waitForTimeout(150);
+          // 背景（会話の後ろ・一枚絵）と立ち絵の絵の名前も記録する
+          const art = await ev(() => {
+            const pick = (sel) => { const e = [...document.querySelectorAll(sel)].pop(); const m = e && getComputedStyle(e).backgroundImage.match(/\/([^/]+)\.(?:png|webp|jpg)/); return m ? m[1] : ''; };
+            const p = document.querySelector('.dlg-portrait');
+            return [pick('.dlg-screen.story-bg') || pick('.cg-back'), p && p.style.display !== 'none' ? (p.style.backgroundImage.match(/characters\/([^/]+)\/(portrait_\w+)/) || []).slice(1).join('/') : ''];
+          });
+          seen.push([name, txt, String(await ev(() => window.__fc.Sound.lastVoice || '')), ...art]);
+          if (art[0] && !shotBg.has(art[0])) { shotBg.add(art[0]); await shot(`bg_${art[0]}`); }
+        }
         if (seen.length === 1) await shot('op_1_hero');
         await box.first().click(); await page.waitForTimeout(260);
       } else await page.waitForTimeout(300);
@@ -43,6 +54,10 @@ const { chromium, devices } = require('playwright');
   check('3 人と脇役が話す', ['ロザリー', 'ダニー', 'エミリー', 'マネージャー', '後輩芸人', '友達', '監督', '管理人'].every((n) => names.includes(n)), names.join(','));
   const ops = [...new Set(seen.map((l) => (l[2].match(/opening\/(OP\d+)/) || [])[1]).filter(Boolean))];
   check('台詞ごとの声が鳴る（場面の 21 本。玄関ホールの 3 本は別）', ops.length === 21, ops.join(','));
+  const bgs = [...new Set(seen.map((l) => l[3]).filter(Boolean))];
+  check('8 枚の背景・一枚絵が出る', ['op_hero_room', 'op_invitation', 'op_studio', 'op_stage', 'op_greenroom', 'op_cafe', 'op_city_night', 'op_arrival_morning'].every((b) => bgs.includes(b)), bgs.join(','));
+  const extraArt = [...new Set(seen.map((l) => l[4]).filter((x) => /^op_/.test(x)))];
+  check('脇役 3 人の立ち絵が表情どおりに出る', ['op_manager/portrait_normal', 'op_manager/portrait_wary', 'op_kouhai/portrait_smile', 'op_kouhai/portrait_normal', 'op_friend/portrait_smile', 'op_friend/portrait_normal'].every((x) => extraArt.includes(x)), extraArt.join(','));
   check('名前の差し込みが残っていない', seen.every((l) => !/\{/.test(l[1])), seen.filter((l) => /\{/.test(l[1])).map((l) => l[1]).join(' / '));
   await page.waitForTimeout(800);
   const st = await ev(() => { const s = window.__fc.G.state; return { room: s.actors.hero.pos.room, phase: s.phase, motive: s.flags.heroMotive, npcs: Object.values(s.actors).filter((a) => a.id !== 'hero').map((a) => a.pos.room) }; });

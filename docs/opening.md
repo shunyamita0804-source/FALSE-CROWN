@@ -17,7 +17,7 @@
 ## データと素材
 
 - 台詞・絵の名前・立ち位置：`src/data/opening.json`。脇役（マネージャー・後輩芸人・友達・監督・管理人）は `extras`。名前は `{short:<id>}` で書く。
-- 背景・一枚絵：`public/assets/backgrounds/op_*.png`（依頼 ZIP：共有フォルダ `design_1203/FALSE_CROWN_建物_1203_3_オープニングの背景と一枚絵.zip`）。届くまでは無地の背景。
-- 脇役の立ち絵：`public/assets/characters/op_manager|op_kouhai|op_friend/portrait_*.png`（依頼 ZIP：`design_1203/FALSE_CROWN_人物_1203_1_オープニングの脇役3人.zip`）。届くまでは仮の絵。
+- 背景・一枚絵：`public/assets/backgrounds/op_*.webp`（依頼 ZIP：共有フォルダ `design_1203/FALSE_CROWN_建物_1203_3_オープニングの背景と一枚絵.zip`）。2026-12-03 建物担当の納品（2560×1440 の PNG、合計 約 60MB）を、見た目を変えずに webp（品質 88、合計 約 3.3MB）にして置いた。元の PNG は共有フォルダの納品 ZIP。
+- 脇役の立ち絵：`public/assets/characters/op_manager|op_kouhai|op_friend/portrait_*.png`（依頼 ZIP：`design_1203/FALSE_CROWN_人物_1203_1_オープニングの脇役3人.zip`）。2026-12-03 人物担当の納品。胸から上の絵なので `src/data/portraits.json` に `style: bust` で登録（ほかの参加者と同じ大きさで出る）。納品の透明度が 253 で少し透けていたので、245 以上を 255 にそろえた。
 - 声：`public/assets/audio/voice/opening/OP01〜OP24.mp3`（台本：共有フォルダ `voice_1203_opening/`）。2026-12-03 本人の生成 7 本を音声認識で台本と照らして切り分けた（元の音声と切り位置は `resources/voice_original/opening/`）。大きさは `opening.json` の `voiceGain`（-19 LUFS）。管理人の一言は声なし。
-- 確認：`sh scripts/with-preview.sh node scripts/check-opening.cjs [写真の保存先]`（16 項目、声が鳴るかも見る）。
+- 確認：`sh scripts/with-preview.sh node scripts/check-opening.cjs [写真の保存先]`（18 項目。声が鳴るか、8 枚の絵と脇役の立ち絵が表情どおりに出るかも見る。写真の保存先を渡すと場面ごとの写真も撮る）。
