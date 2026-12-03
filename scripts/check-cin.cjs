@@ -30,7 +30,8 @@ const { chromium, devices } = require('playwright');
       await page.waitForTimeout(5200); await shot(`cin_q${s.qi}_intro_react`);
     }
     // 点の分け方の画面：2 問目の最後の段階で、主人公のチームが正解した形にして、仲間の案が出ている所を確かめる（問題が難しく、自然に解けるとは限らないため）
-    if (s.phase === 'answer' && s.qi === 1 && s.stage === 3 && !fx.splitForced && await page.locator('.cin-chat').isVisible().catch(() => false)) {
+    if (s.phase === 'answer' && s.qi >= 1 && s.stage >= 2 && !fx.split && !fx.splitForced && await page.locator('.cin-chat').isVisible().catch(() => false)
+      && await page.evaluate(() => window.__fcSlot.state.teams.find((x) => x.members.includes('hero'))?.status === 'solving')) {
       fx.splitForced = true;
       await page.evaluate(() => {
         const st = window.__fcSlot.state;
@@ -38,11 +39,14 @@ const { chromium, devices } = require('playwright');
         const mate = tm.members.find((m) => m !== 'hero');
         const alloc = Object.fromEntries(tm.members.map((m, i) => [m, m === mate ? 5 : 1 + (i % 2)]));
         const left = 8 - Object.values(alloc).reduce((a, b) => a + b, 0); alloc[mate] += left;
-        tm.status = 'split'; tm.solvedStage = 3; tm.adopted.push({ stage: 3, cid: null, text: null, ok: true });
+        tm.status = 'split'; tm.solvedStage = st.stage; tm.adopted.push({ stage: st.stage, cid: null, text: null, ok: true });
         tm.split = { pool: 8, offer: { id: 1, by: mate, alloc }, resp: { [mate]: 'yes' }, offers: { [mate]: 1 }, final: null, how: null, nextId: 2 };
-        st.log.push({ q: st.qi, stage: 3, team: tm.id, who: mate, kind: 'offer', text: 'more' });
+        st.log.push({ q: st.qi, stage: st.stage, team: tm.id, who: mate, kind: 'offer', text: 'more' });
+        window.__fcRender?.();
       });
-      await page.waitForTimeout(900);
+      await page.waitForSelector('.cin-splitbox', { timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(300);
+      console.log('    forced split:', await page.evaluate(() => { const st = window.__fcSlot.state; const tm = st.teams.find((x) => x.members.includes('hero')); return JSON.stringify({ phase: st.phase, stage: st.stage, status: tm.status, split: !!tm.split, final: tm.split?.final ?? null, box: !!document.querySelector('.cin-splitbox') }); }));
       const ok = await page.evaluate(() => !!document.querySelector('.cin-splitbox') && [...document.querySelectorAll('.cin-ctl button')].some((b) => /賛成/.test(b.textContent || '')));
       fx.split = ok;
       await shot('cin_split_panel');
@@ -60,6 +64,12 @@ const { chromium, devices } = require('playwright');
         split: !!document.querySelector('.cin-splitbox') && [...document.querySelectorAll('.cin-ctl button')].some((b) => /賛成|この案を出す/.test(b.textContent || '')),
       };
     });
+    // 自然に解けて分け方の画面が出たら、そのまま確かめる
+    if (f.split && !fx.split && await page.locator('.cin-splitbox').isVisible().catch(() => false)) {
+      fx.split = true; await shot('cin_split_natural');
+      if (await page.getByRole('button', { name: /^自分の案を出す$/ }).isVisible().catch(() => false)) { await tapIf(/^自分の案を出す$/); await page.waitForTimeout(500); await shot('cin_split_edit'); fx.splitEdit = await page.getByRole('button', { name: /^この案を出す$/ }).isVisible().catch(() => false); }
+      else if (/この案を出す/.test(await page.locator('.cin-ctl').innerText().catch(() => ''))) fx.splitEdit = true;
+    }
     if (f.v && !fx.verdict) { fx.verdict = true; await shot(`cin_q${s.qi}_s${s.stage}_verdict_pop`); }
     for (const b of f.bubbles) fx.bubbles.add(b);
     if (f.bubbles.some((b) => /候補を出し合|すごかった|早かった|外れ|散々|怪しく/.test(b))) fx.opener = true;
@@ -111,6 +121,11 @@ const { chromium, devices } = require('playwright');
         if (!(await page.locator('.cin-chat').isVisible().catch(() => false))) { await tapIf(/^(相談する|スクリーン)/); await page.waitForTimeout(300); }
         if (await page.locator('.cin-chat').isVisible().catch(() => false)) { roomScreen = true; roomBack = roomBack || await page.getByRole('button', { name: /^会議室へ戻る$/ }).isVisible().catch(() => false); }
         await shot(`cin_q${s.qi}_s${s.stage}_${s.sub}_room`);
+        // 自然に解けて分け方の画面が出ていたら、主人公が自動で返事をする前に確かめる
+        if (!fx.split && await page.locator('.cin-splitbox').isVisible().catch(() => false) && await page.getByRole('button', { name: /^賛成$/ }).isVisible().catch(() => false)) {
+          fx.split = true; await shot('cin_split_natural');
+          if (await tapIf(/^自分の案を出す$/)) { await page.waitForTimeout(500); await shot('cin_split_edit'); fx.splitEdit = await page.getByRole('button', { name: /^この案を出す$/ }).isVisible().catch(() => false); }
+        }
         if (!rankChecked && roomScreen) {
           rankChecked = true;
           if (await tapIf(/^全体の順位$/)) { await page.waitForTimeout(400); rankOk = await page.locator('.cin-srow.mine').count() >= 2; await shot('cin_ranking'); await tapIf(/^閉じる$/); }

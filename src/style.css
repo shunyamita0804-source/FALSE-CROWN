@@ -4332,7 +4332,7 @@ html[data-ui-assets~="v11/cin/cn_deal_seal"] .cin-srow.deal::after, html[data-ui
 .cin-secret.gift, html[data-ui-assets~="v11/cin/cn_secret"] .cin-secret.gift { border: 1.5px dashed #7fd3c0; border-image: none; border-radius: 10px; background: rgba(12,52,44,0.7); padding: 6px 12px; color: #dffbf3; }
 /* チーム内の信用度：見出し（押すと説明）と、前の問題で動いた分（2026-12-03 本人「会議の画面で見えるように」） */
 .cin-credit-cap { display: flex; align-items: center; gap: 6px; background: none; border: 0; color: #f5e3a8; padding: 0 2px 2px; cursor: pointer; font: inherit; font-size: 0.78em; }
-.cin-q { display: inline-flex; width: 16px; height: 16px; border-radius: 50%; align-items: center; justify-content: center; background: #2a3366; color: #fff; font-size: 0.85em; }
+.cin-qmark { display: inline-flex; width: 16px; height: 16px; border-radius: 50%; align-items: center; justify-content: center; background: #2a3366; color: #fff; font-size: 0.85em; }
 .cin-credit-row { gap: 6px; align-items: center; flex-wrap: nowrap; }
 .cin-credit-row .cin-credit { flex: 1; }
 .cin-cdelta { border: 0; border-radius: 6px; padding: 0 5px; font-size: 0.72em; font-weight: 700; line-height: 16px; cursor: pointer; animation: cin-cflash 1.2s ease 2; }
@@ -4386,3 +4386,17 @@ body.cin-show .hud, body.cin-show .hud-log, body.cin-show .prompt, body.cin-show
 .cin-presets { gap: 6px; align-items: center; flex-wrap: wrap; }
 .cin-msg.split .cin-bub { box-shadow: 0 0 0 2px #e8c76a; }
 .cin-sep.gold { color: #e8c76a; font-weight: 700; }
+/* お題の枠は潰さない。足りない分はチャットが縮み、それでも足りなければ左の列ごとスクロール（12-03 写真で潰れていた） */
+.cin-wide { overflow-y: auto; }
+.cin-wide .cin-qframe, .cin-wide .cin-candrow { flex-shrink: 0; }
+.cin-wide:has(.cin-splitbox) .cin-chat { flex: 1 1 auto; min-height: 72px; }
+/* 分ける間は案の列を詰めて、返事（賛成・考え中）まで一画面に収める */
+.cin-wide.cin-splitting { gap: 6px; }
+.cin-wide.cin-splitting .cin-chat { max-height: 96px; min-height: 56px; }
+.cin-splitting .cin-splitbox { gap: 4px; padding: 6px 10px; }
+.cin-splitting .cin-chipcol { gap: 1px; }
+.cin-splitting .cin-chipcol .face, .cin-splitting .cin-chipcol img { width: 32px; height: 32px; }
+.cin-splitting .cin-pnum { font-size: 1.35em !important; }
+/* 自分の案：▼ 点 ▲ を横に並べて、型のボタンを上に（下で切れないように） */
+.cin-stepper { display: flex; align-items: center; gap: 8px; }
+.cin-stepper .cin-step { min-height: 36px !important; min-width: 40px !important; }

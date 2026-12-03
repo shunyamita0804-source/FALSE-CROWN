@@ -415,6 +415,8 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       // 開発版のみ：CPU と同じ考え方で選んだ主人公の手を返す（出さない）。画面の自動確認が、その手を指の操作で入力するために使う
       w.__fcHint = () => (closed || engine.done(slot.state) || !engine.pending(slot.state).includes('hero') ? null : engine.ai(engine.view(slot.state, 'hero'), buildCtx(s, 'hero', slot.id, rngOf(s))));
       w.__fcSlot = slot;
+      // 開発版のみ：状態を直接いじった確認のあとで画面を描き直す
+      (window as unknown as { __fcRender?: () => void }).__fcRender = () => render();
       // 開発版のみ：画面の自動確認から主人公の手を出す（会場の時間の受付など、指で歩かせにくい所の確認用）
       (window as unknown as { __fcSubmit?: (m: unknown) => void }).__fcSubmit = (m) => ui.submit(m);
       // 開発版のみ：主人公の手を CPU と同じ考え方で 1 手進める（長い競技の自動確認用）

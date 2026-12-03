@@ -50,7 +50,7 @@ function creditChip(v: CinView, id: CharId): HTMLElement | null {
 
 /** 信用度の見出し（押すと説明） */
 function creditHead(): HTMLElement {
-  const el = h('button', { type: 'button', class: 'cin-cap cin-credit-cap' }, t('cin.creditCap'), h('span', { class: 'cin-q' }, '?'));
+  const el = h('button', { type: 'button', class: 'cin-cap cin-credit-cap' }, t('cin.creditCap'), h('span', { class: 'cin-qmark' }, '?'));
   el.addEventListener('click', () => void choose(t('cin.creditCap'), t('cin.creditHelp'), [{ label: t('common.ok'), value: true }], { pauses: false, cancel: true }));
   return el;
 }
@@ -299,15 +299,16 @@ function splitPanel(v: CinView, ui: MatchUi): Child[] {
     const a = L.alloc;
     const left = sp.pool - members.reduce((x, m) => x + (a[m] ?? 0), 0);
     const col = (m: CharId) => h('div', { class: `cin-chipcol${m === v.self ? ' me' : ''}` }, face(m, 'sm'), h('small', null, nm(m)),
-      button('▲', () => { if (left > 0) { a[m] = (a[m] ?? 0) + 1; ui.rerender(); } }, { small: true, kind: 'ghost', cls: 'cin-step' }),
-      h('b', { class: 'cin-pnum' }, String(a[m] ?? 0)),
-      button('▼', () => { if ((a[m] ?? 0) > 0) { a[m]--; ui.rerender(); } }, { small: true, kind: 'ghost', cls: 'cin-step' }),
+      h('div', { class: 'cin-stepper' },
+        button('▼', () => { if ((a[m] ?? 0) > 0) { a[m]--; ui.rerender(); } }, { small: true, kind: 'ghost', cls: 'cin-step' }),
+        h('b', { class: 'cin-pnum' }, String(a[m] ?? 0)),
+        button('▲', () => { if (left > 0) { a[m] = (a[m] ?? 0) + 1; ui.rerender(); } }, { small: true, kind: 'ghost', cls: 'cin-step' })),
       h('div', { class: 'cin-chips' }, Array.from({ length: Math.min(20, a[m] ?? 0) }, () => h('i'))));
     const preset = (label: string, make: () => Record<string, number>) => button(label, () => { L.alloc = make(); ui.rerender(); }, { small: true, kind: 'ghost' });
     const equal = () => fallbackAlloc({ members, split: sp, adopted: [], cands: [] } as unknown as CinTeam, { priority: [], players: v.players });
     const greedy = () => { const x = { ...equal() }; let take = Math.min(4, sp.pool); for (const m of members.filter((y) => y !== v.self)) { while (take > 0 && x[m] > 0 && x[v.self as string] < sp.pool) { x[m]--; x[v.self as string]++; take--; break; } } return x; };
-    return [head, h('div', { class: 'cin-alloc' }, members.map(col)),
-      h('div', { class: 'row cin-presets' }, h('span', { class: left ? 'ng' : 'dim' }, t('cin.left', { n: left })), preset(t('cin.split.pEqual'), equal), preset(t('cin.split.pAnswer'), () => ({ ...fb })), preset(t('cin.split.pMe'), greedy))];
+    return [head, h('div', { class: 'row cin-presets' }, h('span', { class: left ? 'ng' : 'dim' }, t('cin.left', { n: left })), preset(t('cin.split.pEqual'), equal), preset(t('cin.split.pAnswer'), () => ({ ...fb })), preset(t('cin.split.pMe'), greedy)),
+      h('div', { class: 'cin-alloc' }, members.map(col))];
   }
   const o = sp.offer;
   const mark = (m: CharId) => sp.resp[m] === 'yes' ? h('small', { class: 'cin-resp ok' }, o.by === m ? t('cin.split.proposer') : t('cin.yes')) : sp.resp[m] === 'no' ? h('small', { class: 'cin-resp ng' }, t('cin.no')) : h('small', { class: 'cin-resp wait' }, t('cin.split.thinking'));
