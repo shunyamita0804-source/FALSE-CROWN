@@ -10,10 +10,10 @@ import { aliveIds } from '../src/core/state';
 import { freshState } from './helpers';
 
 describe('日程の見直し 2026-12-03', () => {
-  it('新しい大会の日ごとのメイン：DAY1・2 は準備中、DAY3 はゲート、DAY6 はテリトリー。アウトブレイク・コントラバンドは出ない', () => {
+  it('新しい大会の日ごとのメイン：DAY1 はインサイト、DAY2 はクエスト、DAY3 はゲート、DAY6 はテリトリー。アウトブレイク・コントラバンドは出ない', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const s = useNewDay1(freshState(seed));
-      expect([1, 2, 3, 6].map((d) => mainOf(s, d))).toEqual(['cin', 'hold', 'cg', 'ct']);
+      expect([1, 2, 3, 6].map((d) => mainOf(s, d))).toEqual(['cin', 'quest', 'cg', 'ct']);
       expect(s.lineup!.main).not.toContain('ob');
       expect(s.lineup!.main).not.toContain('crown_contraband');
     }

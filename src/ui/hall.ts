@@ -96,6 +96,14 @@ export interface HallHooks {
   unready?(): void;
   /** まだ準備完了でない、ほかの人の数 */
   waitingFor?(): number;
+  /** 帯に「準備完了」を出さない（クラウン・クエスト：実時間の競技で、終わりは鍵 3 つかギブアップ） */
+  noReady?: boolean;
+  /** 会場の物を調べた（data の inspects の event が quest_ で始まる物。app/game.ts の inspect） */
+  inspect?(event: string): Promise<void>;
+  /** 会場の中の扉を通ってよいか（クラウン・クエストの広場と A・B・C 室の間） */
+  door?(from: string, to: string): boolean;
+  /** 会場の時間が終わった（開いている装置の画面を閉じる、床の絵を消す） */
+  finish?(): void;
 }
 
 export interface HallCtx {
@@ -149,6 +157,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       hooks.ready();
       render();
     }, { kind: hooks.screenPrimary ? undefined : 'primary', small: true, cls: 'hall-ready' });
+    if (hooks.noReady) ready.style.display = 'none';
     const menuBtn = button(t('strat.menu'), () => hooks.reopenRoom?.(), { small: true, cls: 'strat-menu-btn' });
     let busyInfo = false;
     const openInfo = async () => {
@@ -236,6 +245,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     const finish = () => {
       if (done) return;
       done = true;
+      hooks.finish?.();
       closeTalkLayers();
       for (const m of murmurs) { const a = s.actors[m.id]; if (a) a.bubble = undefined; }
       // 会議室に残っている人（主人公も）は、ホールの入口の前へ

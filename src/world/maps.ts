@@ -12,6 +12,7 @@ import { applyFurniture, type GateFn } from './furnitureGrid';
 import { furnitureId, furnitureOf, receptionCounterOn } from './furniture';
 import freedTable from '../data/furniture_freed.json';
 import { ROOM_SLOTS } from '../data/characters';
+import { A_DEVICE, A_POINTS, B_GOAL_COL, B_START_COL, C_DEVICE, C_STATIONS, Q_PLAZA, Q_ROOM, bFence } from '../matches/quest_places';
 
 const FREED = (freedTable as unknown as { rooms: Record<string, string[]> }).rooms;
 
@@ -116,6 +117,10 @@ export interface RoomDef {
   belowHud?: true;
   /** 男性用・女性用の部屋（トイレの内部）。その性別の人だけ入れる（world/access.ts） */
   gender?: 'm' | 'f';
+  /** 人どうしがぶつからない部屋（クラウン・クエストの B 室：色と数字の床で順番待ちを起こさない。world/sim.ts の occupiedSet） */
+  ghost?: true;
+  /** 斜めに歩けない部屋（B 室の床は縦横の 1 マスずつで判定する） */
+  grid4?: true;
   walk: Rect[];
   block: Rect[];
   /** 受付台を置いている間だけふさぐマス（受付台の奥の受付係の所。world/furniture.ts の setReceptionCounter） */
@@ -343,11 +348,70 @@ const MEETING_SRC: RoomSrc[] = [
     // 受付台を片付けている競技の間は、そこも歩ける（奥の壁の扉へ。2026-12-03）
     block: [[7, 9, 12, 9]],
     counterBlock: [[6, 4, 13, 4]],
-    doors: [D('to_hall', 'down', 9, 8, 2, 'main_arena', 'to_reception', 'double', 'ゲームホール')],
+    doors: [
+      D('to_hall', 'down', 9, 8, 2, 'main_arena', 'to_reception', 'double', 'ゲームホール'),
+      // 奥の壁の中央の扉（DAY2 クラウン・クエストの広場へ。競技の間だけ開く。扉の絵は建物担当へ依頼中、いまは仮の出入口）
+      D('to_quest', 'up', 9, 2, 2, Q_PLAZA, 'to_reception', 'iron', 'クエスト広場', 'questOpen'),
+    ],
     // 受付台を調べる（受付位置 (10,6) で上を向く）。受付の中身は world/reception.ts と app/game.ts
     // 受付台を片付けている競技の間（rcpNoCounter、world/furniture.ts）は調べられない
     inspects: [{ id: 'reception_desk', x: 10, y: 6, text: '', event: 'reception_desk', area: [5, 4, 14, 5], hideIf: 'rcpNoCounter' }],
     spots: [],
+  },
+];
+
+
+/**
+ * DAY2 クラウン・クエストの会場（docs/quest.md）。受付室の奥の扉 → 中央広場 → A・B・C の 3 室。競技の間だけ開く（flags.questOpen）。
+ * 絵は正式素材が届くまでの借用（広場＝地下迷宮の入口、A＝秘密の書斎、B＝旧大会競技場、C＝研究室）。場所の数は matches/quest_places.ts
+ */
+const QUEST_SRC: RoomSrc[] = [
+  {
+    id: Q_PLAZA, name: 'クエスト広場', floor: '1F', area: 'ground', theme: 'arena', w: 24, h: 18, image: 'maps/b2/maze_entry',
+    // 左右の通路の口（縦 7〜8）と奥の階段（横 11〜12）も歩ける
+    walk: [[1, 5, 22, 15], [11, 3, 12, 4], [11, 16, 12, 17], [1, 7, 3, 8], [20, 7, 22, 8]],
+    block: [[1, 6, 3, 6], [20, 6, 22, 6], [3, 12, 7, 14], [17, 12, 20, 14], [9, 15, 10, 15], [13, 15, 14, 15]],
+    doors: [
+      D('to_a', 'left', 1, 7, 2, Q_ROOM.A, 'to_plaza', 'open', 'A ストーリー', 'questOpen'),
+      D('to_b', 'up', 11, 3, 2, Q_ROOM.B, 'to_plaza', 'stairs_up', 'B ルート', 'questOpen'),
+      D('to_c', 'right', 22, 7, 2, Q_ROOM.C, 'to_plaza', 'open', 'C ウェイト', 'questOpen'),
+      D('to_reception', 'down', 11, 17, 2, 'reception', 'to_quest', 'iron', '受付室'),
+    ],
+    inspects: [],
+    spots: S([[12, 11], [8, 8], [16, 8]]),
+  },
+  {
+    id: Q_ROOM.A, name: 'A ストーリー', floor: '1F', area: 'ground', theme: 'arena', w: 20, h: 14, image: 'maps/b2/secret_study',
+    walk: [[1, 4, 18, 11], [9, 12, 10, 12]],
+    block: [[1, 5, 3, 8], [7, 5, 12, 8], [16, 5, 18, 9], [1, 11, 4, 11], [15, 11, 18, 11]],
+    doors: [D('to_plaza', 'down', 9, 12, 2, Q_PLAZA, 'to_a', 'open', 'クエスト広場')],
+    // 探索点 18 と回答の金庫。中身は競技の側（ui/games/questhall.ts）
+    inspects: [
+      ...A_POINTS.map((p, i) => ({ id: `qa_pt${i}`, x: p.x, y: p.y, text: '', event: `quest_a_pt:${i}`, area: p.area })),
+      { id: 'qa_dev', x: A_DEVICE.x, y: A_DEVICE.y, text: '', event: 'quest_a_dev', area: A_DEVICE.area },
+    ],
+    spots: S([[6, 10], [13, 10], [14, 5]]),
+  },
+  {
+    id: Q_ROOM.B, name: 'B ルート', floor: '1F', area: 'ground', theme: 'arena', w: 32, h: 22, image: 'maps/1f/main_arena', ghost: true, grid4: true,
+    walk: [[1, 5, 30, 19], [15, 20, 16, 21]],
+    // 奥の審判台・飾り棚・鉢植え、手前の壁、真ん中の床（8×6）を囲む柵（入口と出口の 2 マスだけ空く）
+    block: [[12, 5, 19, 6], [3, 5, 5, 5], [26, 5, 28, 5], [24, 5, 24, 5], [1, 18, 1, 19], [30, 18, 30, 19], [1, 19, 14, 19], [17, 19, 30, 19], ...bFence(B_START_COL, B_GOAL_COL)],
+    doors: [D('to_plaza', 'down', 15, 21, 2, Q_PLAZA, 'to_b', 'double', 'クエスト広場')],
+    inspects: [],
+    spots: S([[9, 11], [22, 11], [11, 17]]),
+  },
+  {
+    id: Q_ROOM.C, name: 'C ウェイト', floor: '1F', area: 'ground', theme: 'arena', w: 30, h: 20, image: 'maps/b2/research_lab',
+    walk: [[1, 5, 28, 17], [14, 18, 15, 19]],
+    block: [[2, 5, 9, 6], [1, 5, 1, 5], [20, 5, 27, 6], [28, 5, 28, 5], [1, 8, 5, 10], [7, 8, 11, 10], [13, 9, 16, 10], [18, 8, 22, 10], [25, 8, 28, 10], [2, 13, 9, 15], [21, 13, 27, 15], [1, 17, 13, 17], [16, 17, 28, 17]],
+    doors: [D('to_plaza', 'down', 14, 19, 2, Q_PLAZA, 'to_c', 'open', 'クエスト広場')],
+    // 天秤の台 12（誰が使っても占有しない）と回答のガラスの台
+    inspects: [
+      ...C_STATIONS.map((p, i) => ({ id: `qc_st${i}`, x: p.x, y: p.y, text: '', event: `quest_c_st:${i}`, area: p.area })),
+      { id: 'qc_dev', x: C_DEVICE.x, y: C_DEVICE.y, text: '', event: 'quest_c_dev', area: C_DEVICE.area },
+    ],
+    spots: S([[15, 7], [12, 12], [17, 12]]),
   },
 ];
 
@@ -1080,6 +1144,7 @@ const ROOMS_SRC: RoomSrc[] = [
   },
   ...BEDROOM_OWNERS.map((o, i) => bedroom(o, i)),
   ...MEETING_SRC,
+  ...QUEST_SRC,
 ];
 
 const ROOMS_LIST: RoomDef[] = ROOMS_SRC.map((r) => ({ ...r, props: r.props ?? [], ambient: r.image ? 1 : 0.62 }));
