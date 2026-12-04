@@ -331,5 +331,8 @@
  "cin.deb.joinHint.cover": "{name} will owe you. Calms the room.",
  "cin.deb.hero.press": "I want to know too. {name}, what were you doing?",
  "cin.deb.hero.cover": "Wait. Blaming {name} won't get us the answer.",
+ "cin.deb.out.silly": "...Honestly? I was playing word chain with Emily.",
+ "cin.deb.opt.silly": "Come clean: you were playing word chain with Emily",
+ "cin.deb.optHint.silly": "Laughed off if they like you; otherwise they get mad. You agree to stop during consults.",
  "_note": "Team chat (questioning teammates). 2026-12-04."
 }

@@ -15,7 +15,7 @@ import type { GameState } from './types';
 import type { GrillOutcome } from './cin_grill';
 
 export type Stance = 'angry' | 'defend' | 'rule' | 'quiet';
-export type DebateOut = 'share' | 'rule' | 'justify' | 'counter' | 'sorry' | 'firm';
+export type DebateOut = 'share' | 'rule' | 'justify' | 'counter' | 'sorry' | 'firm' | 'silly';
 export interface DebateLine { who: CharId; key: string; vars?: Record<string, string | number> }
 export interface Debate {
   asker: CharId;
@@ -200,6 +200,20 @@ export function resolveOut(s: GameState, S: CinState, members: CharId[], d: Deba
       ok = heat < 50;
       rule = true;
       break;
+    case 'silly': {
+      // しりとりを白状：仲のいい人が多いと笑いで収まり、そうでなければ「10 億かかってるのに」と怒られる。どちらでも、相談中はやめる取り決めになる
+      lines.push({ who: t, key: 'cin.deb.out.silly', vars: v });
+      const likeAvg = others.reduce((a, m) => a + (m === 'hero' ? 0 : rel(s, m, t).like), 0) / Math.max(1, others.length);
+      const laugh = likeAvg + (r - 0.5) * 40 > 10 && d.heat < 70;
+      const em = others.find((m) => m === 'npc_09_asahina');
+      if (em) lines.push({ who: em, key: 'cin.deb.end.sillyEmily', vars: v });
+      const by = (others.find((m) => m !== em && m !== 'hero') ?? d.asker) as CharId;
+      if (by !== 'hero') lines.push({ who: by, key: laugh ? 'cin.deb.end.sillyLaugh' : 'cin.deb.end.sillyAngry', vars: v });
+      heat -= laugh ? 35 : 12;
+      ok = laugh || heat < 45;
+      rule = true;
+      break;
+    }
     case 'firm':
       lines.push({ who: t, key: 'cin.deb.out.firm', vars: v });
       heat += 10 - (p.dominance - 50) / 4;
@@ -209,7 +223,7 @@ export function resolveOut(s: GameState, S: CinState, members: CharId[], d: Deba
   heat = clamp(Math.round(heat), 0, 100);
   // 仲間の受け止め：いちばん荒れていた人が締める（収まった・収まらない）
   const closer = (Object.entries(d.stances).find(([m, st]) => st === 'angry' && m !== t && m !== 'hero')?.[0] ?? d.asker) as CharId;
-  if (closer !== 'hero' && closer !== t) lines.push({ who: closer, key: ok ? (rule ? 'cin.deb.end.rule' : out === 'share' ? 'cin.deb.end.share' : 'cin.deb.end.ok') : out === 'firm' ? 'cin.deb.end.firm' : 'cin.deb.end.ng', vars: v });
+  if (closer !== 'hero' && closer !== t && out !== 'silly') lines.push({ who: closer, key: ok ? (rule ? 'cin.deb.end.rule' : out === 'share' ? 'cin.deb.end.share' : 'cin.deb.end.ok') : out === 'firm' ? 'cin.deb.end.firm' : 'cin.deb.end.ng', vars: v });
   for (const m of others) {
     if (m === 'hero' || !s.actors[m]) continue;
     if (ok) adjustRel(s, m, t, { trust: out === 'share' ? 4 : 1, wary: -2 });

@@ -14,6 +14,10 @@ import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { getLang, t } from '../../i18n/i18n';
 import { withEmoji } from '../../npc/emoji';
+import { treeCallback } from '../../core/cin_pm_tree';
+import { shiriOpen, shiriStart, type ShiriState } from '../../core/cin_shiri';
+
+const EMILY = 'npc_09_asahina' as CharId;
 import { tn } from '../../npc/speech';
 import { bondOf, cinQuestion, clueFits, clueOf, dealsOf, type CinMove, type CinState, type TeamId } from '../../matches/cin';
 import { genderOf, heroOptions, npcInitiative, npcReply, openAsk, personaOf, readMs, roll, thread, typeMs, unreadAll, unreadFrom, type PmEffect, type PmLine, type PmOption, type PmScene, type PmWho } from '../../core/cin_pm';
@@ -47,6 +51,10 @@ interface PmMem {
   viaChat: Set<string>;
   /** 受付まで来て誠意を見せた相手 */
   proved: Set<CharId>;
+  /** 次のお題で蒸し返す話（core/cin_pm_tree.ts） */
+  cbs: { npc: CharId; name: string; q: number; vars?: Record<string, string | number> }[];
+  /** エミリーとのしりとり（core/cin_shiri.ts） */
+  shiri: ShiriState | null;
 }
 
 export interface PmDeps {
@@ -67,7 +75,7 @@ export interface PmDeps {
 }
 
 const memOf = (slot: MatchSlot): PmMem => ((slot as unknown as { _cinPm?: PmMem })._cinPm ??= {
-  notes: [], typing: new Map(), reading: new Map(), sent: new Set(), last: new Map(), pendingSince: new Map(), dinner: null, secret: null, meeting: null, promised: new Set(), seenAt: -1e9, turn: 0, viaChat: new Set(), proved: new Set(),
+  notes: [], typing: new Map(), reading: new Map(), sent: new Set(), last: new Map(), pendingSince: new Map(), dinner: null, secret: null, meeting: null, promised: new Set(), seenAt: -1e9, turn: 0, viaChat: new Set(), proved: new Set(), cbs: [], shiri: null,
 });
 
 /** 試合の前の約束（ホールの「組む」。2026-12-04 本人）。くじの後、約束した相手は一覧の上に出て、信用が少し高い所から始まる */
@@ -88,6 +96,8 @@ export function cinPm(d: PmDeps) {
   M.viaChat ??= new Set();
   M.proved ??= new Set();
   M.seenAt ??= -1e9;
+  M.cbs ??= [];
+  M.shiri ??= null;
   const viaKey = (from: CharId, text: string) => `${from}:${S().qi}:${S().stage}:${text}`;
   const nm = (id: CharId) => (id === 'hero' ? t('cin.pm.you') : shortName(s, id));
   const drawn = () => !!d.team('hero');
@@ -138,6 +148,8 @@ export function cinPm(d: PmDeps) {
       leaked: !!M.secret?.leakedTo,
       canAskBuy: (id) => eng.validate(slot.state, 'hero', { t: 'askbuy', to: id }),
       meeting: M.meeting,
+      shiri: M.shiri,
+      busyOf: (id) => st.phase === 'answer' && st.teams.find((x) => x.members.includes(id))?.status === 'solving',
     };
   };
   const whoOf = (npc: CharId): PmWho => {
@@ -149,6 +161,8 @@ export function cinPm(d: PmDeps) {
     for (const x of st.deals.filter((y) => y.a !== 'hero' && y.b !== 'hero' && y.a !== npc && y.b !== npc && (d.team(y.a) === d.team(npc) || d.team(y.b) === d.team(npc)))) knows.push({ a: x.a, b: x.b, kind: 'deal' });
     return { r: rel(s, npc, 'hero'), hr: rel(s, 'hero', npc), p: personaOf(npc), bond: bondOf(st, 'hero', npc) + (M.promised.has(npc) ? 10 : 0), knows, clue: clueFor(npc), fake: fakeFor(npc), answer: solvedTeam(npc) ? qq().answer : null, cand: candOf(npc),
       proved: M.proved.has(npc),
+      pair: (x: CharId) => rel(s, x, npc).like,
+      asked: new Set(thread(st, 'hero', npc).filter((m) => m.from === npc && m.act).map((m) => m.act!)),
       admirer: st.players.filter((x) => x !== 'hero' && x !== npc && s.actors[x]?.alive && genderOf(x, 'm') !== genderOf(npc, 'm') && rel(s, x, npc).like >= 30).sort((a, b) => rel(s, b, npc).like - rel(s, a, npc).like)[0] ?? null };
   };
 
@@ -165,6 +179,11 @@ export function cinPm(d: PmDeps) {
     const st = S();
     for (const e of fx) {
       if (e.t === 'rel') adjustRel(s, e.a, e.b, e.d);
+      else if (e.t === 'shiri') {
+        const was = M.shiri;
+        M.shiri = e.st;
+        if (was && (e.st.h !== was.h || e.st.e !== was.e)) note(npc, 'cin.pm.sys.shiri', { h: e.st.h, e: e.st.e });
+      }
       else if (e.t === 'pact') {
         const m: CinMove = { t: 'pact', back: e.back };
         if (!eng.validate(slot.state, e.who, m)) continue;
@@ -243,6 +262,8 @@ export function cinPm(d: PmDeps) {
       const w = whoOf(npc);
       const rep = npcReply(npc, w, scene(), r.opt, `${r.id}:${npc}`);
       if (rep.ignore || (!rep.lines.length && !rep.effects.length)) { render(); continue; }
+      for (const name of rep.cbs ?? []) if (!M.cbs.some((c) => c.npc === npc && c.name === name)) M.cbs.push({ npc, name, q: st.qi, ...(r.opt.vars ? { vars: { ...r.opt.vars } } : {}) });
+      if (!rep.lines.length) { applyEffects(npc, rep.effects); render(); continue; }
       const text = rep.lines.map((l) => tn(l.key, npc as NpcId, dv(l.vars))).join('');
       M.typing.set(npc, { at: now + typeMs(text, w, `${r.id}`), lines: rep.lines, effects: rep.effects });
       render();
@@ -282,6 +303,36 @@ export function cinPm(d: PmDeps) {
     // 自分から送る（1.5 秒に 1 人ずつ見る。回数の上限は無く、状況で重みを付ける）
     if (now < initAt || !drawn()) return;
     initAt = now + 1500;
+    const free = (id: CharId) => !!s.actors[id]?.alive && !!d.team(id) && !M.typing.has(id) && !M.reading.has(id) && !openAsk(st, 'hero', id);
+    // 蒸し返し：次のお題になったら、その人から「さっきの件」
+    const due = M.cbs.find((c) => st.qi > c.q && free(c.npc) && now - (M.last.get(c.npc) ?? -1e9) > 6000);
+    if (due) {
+      M.cbs = M.cbs.filter((c) => c !== due);
+      const w = whoOf(due.npc);
+      const out = treeCallback(due.name, { npc: due.npc, like: w.r.like, trust: w.r.trust, romance: w.p.romance, honesty: w.p.honesty, scheming: w.p.scheming, dominance: w.p.dominance, opp: genderOf(due.npc, s.hero?.gender === 'f' ? 'f' : 'm') !== (s.hero?.gender === 'f' ? 'f' : 'm'), mate: d.team(due.npc) === d.team('hero'), pair: w.pair!, asked: w.asked! }, due.vars, `cb:${due.name}:${st.qi}`);
+      if (out.lines.length) {
+        const text = out.lines.map((l) => tn(l.key, due.npc as NpcId, dv(l.vars))).join('');
+        M.typing.set(due.npc, { at: now + typeMs(text, w, `cb${st.qi}`), lines: out.lines, effects: out.rel.map((x) => ({ t: 'rel' as const, ...x })) });
+        return;
+      }
+    }
+    // エミリーのしりとり：信頼が高いと始める。次のお題では「さっきの続き」
+    const emFree = !!s.actors[EMILY]?.alive && !!d.team(EMILY) && !M.typing.has(EMILY) && !M.reading.has(EMILY) && (!openAsk(st, 'hero', EMILY) || openAsk(st, 'hero', EMILY)?.act === 'n.shiri');
+    if (getLang() === 'ja' && st.players.includes(EMILY) && emFree) {
+      const r0 = rel(s, EMILY, 'hero');
+      const quiet = !(st.phase === 'answer' && S().teams.find((x) => x.members.includes(EMILY))?.status === 'solving');
+      const sh = M.shiri;
+      if (sh && !sh.over && st.qi > sh.q) {
+        M.shiri = { ...sh, paused: false, q: st.qi, moves: 0 };
+        M.typing.set(EMILY, { at: now + 2600, lines: [{ ...shiriOpen(M.shiri, true, `${st.qi}`), act: 'n.shiri' }], effects: [] });
+        return;
+      }
+      if (!sh && free(EMILY) && r0.like >= 30 && r0.trust >= 55 && quiet && now - (M.last.get(EMILY) ?? -1e9) > 20_000 && roll(`shiri:${st.qi}:${st.stage}:${Math.floor(now / 1500)}`) < 0.12) {
+        M.shiri = shiriStart(st.qi);
+        M.typing.set(EMILY, { at: now + 3200, lines: [{ ...shiriOpen(M.shiri, false, `${st.qi}`), act: 'n.shiri' }], effects: [] });
+        return;
+      }
+    }
     const pool = d.npcs.filter((id) => s.actors[id]?.alive && !!d.team(id) && !M.typing.has(id) && !M.reading.has(id) && !openAsk(st, 'hero', id));
     if (!pool.length) return;
     const npc = pool[M.turn++ % pool.length];
@@ -429,6 +480,8 @@ export function cinPm(d: PmDeps) {
     open,
     close,
     isOpen: () => !!layer && topLayer()?.name === 'cinPm',
+    /** このお題でエミリーとしりとりをしていた（チームの議論で白状できる） */
+    shiriNow: () => !!M.shiri && M.shiri.q === S().qi && M.shiri.moves > 0,
     unread: () => unreadFn?.() ?? 0,
     mem: M,
     /**

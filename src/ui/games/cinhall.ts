@@ -1193,6 +1193,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       let side: 'press' | 'cover' | 'watch' = 'watch';
       let out: DebateOut;
       const heatLabel = t(d.heat >= 65 ? 'cin.deb.heat.hi' : d.heat >= 40 ? 'cin.deb.heat.mid' : 'cin.deb.heat.lo');
+      // エミリーとしりとりをしていたなら、白状もできる（10 億かかっているのに、と怒られるか、笑われるか）
+      if (target === 'hero' && pm.shiriNow()) d.outs.splice(Math.max(0, d.outs.length - 2), 0, 'silly');
       if (target === 'hero') {
         Sound.se('notice');
         out = await choose<DebateOut>(t('cin.deb.heroTitle'), h('div', { class: 'small dim' }, t('cin.deb.heroNote', { heat: heatLabel })),

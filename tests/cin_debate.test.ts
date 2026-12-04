@@ -66,4 +66,15 @@ describe('インサイト：チームの議論', () => {
     expect(r.lines.length).toBeGreaterThan(0);
     expect(d.outs).toContain(npcOut(d, target, 'q0'));
   });
+
+  it('しりとりを白状すると、笑われるか怒られるが、相談中はやめる取り決めになる', () => {
+    const { state, s, members } = start();
+    const [asker] = members.filter((m) => m !== 'hero');
+    const d = planDebate(state, s, members, asker, 'hero', doubt, ctx(), 'q1');
+    const r = resolveOut(state, s, members, { ...d, outs: [...d.outs, 'silly'] }, 'silly', 'q1');
+    expect(r.rule).toBe(true);
+    expect(r.lines[0].key).toBe('cin.deb.out.silly');
+    expect(r.lines.some((l) => /sillyLaugh|sillyAngry/.test(l.key))).toBe(true);
+    expect(t('cin.deb.opt.silly')).not.toBe('cin.deb.opt.silly');
+  });
 });

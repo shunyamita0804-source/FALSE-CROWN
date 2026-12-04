@@ -13,6 +13,8 @@ import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { romanceOf } from './romance';
 import type { CinPm, CinState, TeamId } from '../matches/cin';
 import type { Relation } from './types';
+import { isTreeAsk, treeFollow, treeOptions, treeReply, type TreeCtx, type TreeOut } from './cin_pm_tree';
+import { emilyTurn, heroWords, shiriAgain, type ShiriState } from './cin_shiri';
 
 /** 主人公が選べる 1 つ（label はボタンの文の鍵、key はチャットに出る主人公の文の鍵） */
 export interface PmOption { id: string; tag: string; key: string; vars?: Record<string, string | number>; act: string; re?: number }
@@ -44,10 +46,11 @@ export const unreadAll = (S: Pick<CinState, 'pms'>, me: CharId): number => (S.pm
 export function openAsk(S: Pick<CinState, 'pms'>, me: CharId, other: CharId): CinPm | null {
   const th = thread(S, me, other);
   const last = th[th.length - 1];
-  return last && last.from === other && ASKS.has(last.act ?? '') ? last : null;
+  return last && last.from === other && isAskAct(last.act) ? last : null;
 }
 /** 返事が要る NPC からの 1 通の種類 */
-export const ASKS = new Set(['n.prove', 'n.pactAsk', 'n.trade', 'n.pitch', 'n.crush', 'n.dislike', 'n.rumor', 'n.advice', 'n.jealous', 'n.misfire', 'n.secret', 'n.meetAsk', 'n.invite', 'n.chat']);
+export const isAskAct = (act: string | undefined) => !!act && (ASKS.has(act) || isTreeAsk(act));
+export const ASKS = new Set(['n.shiri', 'n.shiriAgain', 'n.prove', 'n.pactAsk', 'n.trade', 'n.pitch', 'n.crush', 'n.dislike', 'n.rumor', 'n.advice', 'n.jealous', 'n.misfire', 'n.secret', 'n.meetAsk', 'n.invite', 'n.chat']);
 
 /**
  * いまの場面（主人公から見た）。cinhall が作って渡す
@@ -91,8 +94,13 @@ export interface PmScene {
   canAskBuy: (id: CharId) => boolean;
   /** 受付で会う約束がある */
   meeting: CharId | null;
+  /** エミリーとのしりとり（core/cin_shiri.ts） */
+  shiri?: ShiriState | null;
+  /** 相手のチームが相談の山場（しりとりの相手が忙しい） */
+  busyOf?: (id: CharId) => boolean;
 }
 
+const HARD_END = (r: string) => /[るぬずぷぴぺぽぞぜ]ー*$/.test(r);
 const isMate = (sc: PmScene, id: CharId) => !!sc.team(id) && sc.team(id) === sc.team(sc.me);
 
 /** 相手へ主人公が送れる文（返事を待たれている時は、その返事） */
@@ -131,6 +139,18 @@ export function heroOptions(S: Pick<CinState, 'pms'>, sc: PmScene, other: CharId
 function replyOptions(sc: PmScene, other: CharId, ask: CinPm): PmOption[] {
   const r = (id: string, tag: string, act: string, vars?: Record<string, string | number>): PmOption => ({ id, tag, key: `cin.pm.r.${id}`, act, re: ask.id, ...(vars ? { vars } : {}) });
   const v = ask.vars ?? {};
+  if (isTreeAsk(ask.act)) return treeOptions(ask.act!, genderOf(other, sc.heroGender) !== sc.heroGender).map((o) => r(o.id, o.tag, o.act, v));
+  if (ask.act === 'n.shiri' && sc.shiri) {
+    const st = sc.shiri;
+    const hw = heroWords(st, `${ask.id}`);
+    const out: PmOption[] = hw.words.map((w, i) => ({ id: `s.word${i}`, tag: HARD_END(w[1]) ? 'trap' : 'shiri', key: 'cin.pm.r.s.word', act: 'r.shiri', re: ask.id, vars: { w: w[0], r: w[1] } }));
+    if (hw.lose) out.push({ id: 's.lose', tag: 'lose', key: 'cin.pm.r.s.word', act: 'r.shiri', re: ask.id, vars: { w: hw.lose[0], r: hw.lose[1] } });
+    if (st.cheat) out.unshift(r('s.call', 'ask', 'r.shiriCall'));
+    if (!hw.words.length) out.push(r('s.giveUp', 'pass', 'r.shiriGiveUp'));
+    out.push(r('s.pause', 'pass', 'r.shiriPause'));
+    return out;
+  }
+  if (ask.act === 'n.shiriAgain') return [r('s.againYes', 'shiri', 'r.shiriAgainYes'), r('s.againNo', 'pass', 'r.shiriAgainNo')];
   switch (ask.act) {
     case 'n.pactAsk': return [r('pactYes', 'deal', 'r.pactYes'), r('pactIf', 'deal', 'r.pactIf'), r('pactNo', 'no', 'r.pactNo')];
     case 'n.trade': return [
@@ -170,8 +190,10 @@ export type PmEffect =
   | { t: 'leak'; about: CharId; to: CharId }
   | { t: 'reveal'; who: CharId; with: CharId; what: string }
   /** 誠意を見せに受付へ（show＝来る、noshow＝来ない（来るかを試す）、rival＝ほかの人も呼ばれている） */
-  | { t: 'prove'; with: CharId; mode: 'show' | 'noshow' | 'rival'; rival?: CharId };
-export interface PmReply { ignore: boolean; lines: PmLine[]; effects: PmEffect[] }
+  | { t: 'prove'; with: CharId; mode: 'show' | 'noshow' | 'rival'; rival?: CharId }
+  /** しりとりの続き（新しい状態） */
+  | { t: 'shiri'; st: ShiriState };
+export interface PmReply { ignore: boolean; lines: PmLine[]; effects: PmEffect[]; /** 次のお題で蒸し返す話（core/cin_pm_tree.ts） */ cbs?: string[] }
 
 export interface PmWho {
   /** NPC から主人公への関係 */
@@ -194,6 +216,10 @@ export interface PmWho {
   proved?: boolean;
   /** その人に気がある、ほかの人（呼び出しで鉢合わせる相手） */
   admirer?: CharId | null;
+  /** 話に出た人 → この NPC への好意（広がる会話の条件） */
+  pair?: (id: CharId) => number;
+  /** この NPC がもう主人公に振った問いかけ（act） */
+  asked?: Set<string>;
 }
 
 /**
@@ -230,6 +256,23 @@ export function npcReply(npc: CharId, w: PmWho, sc: PmScene, o: PmOption, seed: 
   const rel = (a: CharId, b: CharId, d: Partial<Relation>) => effects.push({ t: 'rel', a, b, d });
   const me = sc.me;
   if (o.act !== 'r.misfireForget' && o.act !== 'r.secretKeep' && !o.act.startsWith('r.') && ignores(w, sc, seed, o.act)) return { ignore: true, lines: [], effects: [] };
+  const tx: TreeCtx = { npc, like: w.r.like, trust: w.r.trust, romance: w.p.romance, honesty: w.p.honesty, scheming: w.p.scheming, dominance: w.p.dominance, opp: genderOf(npc, sc.heroGender) !== sc.heroGender, mate: isMate(sc, npc), pair: w.pair ?? (() => 0), asked: w.asked ?? new Set() };
+  const fromTree = (t: TreeOut): PmReply => {
+    for (const r of t.rel) effects.push({ t: 'rel', a: r.a, b: r.b, d: r.d });
+    return { ignore: false, lines: t.lines, effects, cbs: t.cbs };
+  };
+  if (o.act.startsWith('r.t.')) return fromTree(treeReply(o.act, tx, o.vars, seed));
+  // しりとり（エミリー）
+  if (o.act.startsWith('r.shiri') && sc.shiri) {
+    const busy = sc.busyOf?.(npc) ?? false;
+    const turn = o.act === 'r.shiriAgainYes' || o.act === 'r.shiriAgainNo'
+      ? shiriAgain(sc.shiri, o.act === 'r.shiriAgainYes', seed, sc.qi)
+      : emilyTurn(sc.shiri, o.act === 'r.shiriCall' ? 'call' : o.act === 'r.shiriGiveUp' ? 'giveUp' : o.act === 'r.shiriPause' ? 'pause' : String(o.vars?.r ?? ''), seed, busy, sc.qi);
+    const ls: PmLine[] = turn.lines.map((l, i) => ({ key: l.key, ...(l.vars ? { vars: l.vars } : {}), ...(i === turn.lines.length - 1 && turn.ask ? { act: turn.ask } : {}) }));
+    effects.push({ t: 'shiri', st: turn.next });
+    if (turn.like) rel(npc, me, { like: turn.like });
+    return { ignore: false, lines: ls, effects };
+  }
   switch (o.act) {
     case 'h.pactAsk': {
       if (ok(-0.05 + (w.p.loyalty - 50) / 200)) { lines.push(L('pactYes', { text: o.vars?.text ?? '' })); effects.push({ t: 'pact', who: npc, back: me }); rel(npc, me, { trust: 1 }); }
@@ -329,6 +372,12 @@ export function npcReply(npc: CharId, w: PmWho, sc: PmScene, o: PmOption, seed: 
     case 'r.chatWarm': lines.push(L('chatWarm2')); rel(npc, me, { like: 1 }); break;
     case 'r.chatShort': break;
     default: lines.push(L('chat'));
+  }
+  // 1 往復で終わらせず、その人がもう一言続ける（core/cin_pm_tree.ts の follow）
+  const f = lines.length || o.act === 'r.adviceMe' ? treeFollow(o.act, tx, o.vars, seed) : null;
+  if (f && (f.lines.length || f.cbs.length)) {
+    for (const r of f.rel) effects.push({ t: 'rel', a: r.a, b: r.b, d: r.d });
+    return { ignore: false, lines: [...lines, ...f.lines], effects, cbs: f.cbs };
   }
   return { ignore: false, lines, effects };
 }

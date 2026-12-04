@@ -1,0 +1,2041 @@
+{
+ "_note": "個別チャットの広がる会話（scripts/locale/pm_tree.py が作る。2026-12-04）",
+ "nodes": {
+  "crushHow": [
+   {
+    "id": "crushMeal",
+    "tag": "push",
+    "to": [
+     {
+      "say": [
+       "crushMealYes"
+      ],
+      "rel": {
+       "like": 2
+      },
+      "cb": "crushTried",
+      "if": {
+       "romance": 50
+      }
+     },
+     {
+      "say": [
+       "crushMealNo"
+      ],
+      "rel": {
+       "like": 1
+      },
+      "cb": "crushTried",
+      "if": {
+       "roll": 0.5
+      }
+     },
+     {
+      "say": [
+       "crushMealNo"
+      ],
+      "rel": {
+       "like": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "crushBroker",
+    "tag": "help",
+    "to": [
+     {
+      "say": [
+       "crushBrokerYes"
+      ],
+      "rel": {
+       "like": 4,
+       "trust": 2
+      },
+      "cb": "crushBroker"
+     }
+    ]
+   },
+   {
+    "id": "crushNatural",
+    "tag": "calm",
+    "to": [
+     {
+      "say": [
+       "crushNaturalRe"
+      ],
+      "rel": {
+       "like": 1
+      },
+      "cb": "crushTried"
+     }
+    ]
+   }
+  ],
+  "cbCrushGood": [
+   {
+    "id": "cgGo",
+    "tag": "push",
+    "to": [
+     {
+      "say": [
+       "cgGoRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "cgTease",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "cgTeaseYes"
+      ],
+      "rel": {
+       "like": 2
+      },
+      "if": {
+       "like": 20
+      }
+     },
+     {
+      "say": [
+       "cgTeaseNo"
+      ],
+      "rel": {
+       "like": -1
+      }
+     }
+    ]
+   },
+   {
+    "id": "cgHappy",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "cgHappyRe"
+      ],
+      "rel": {
+       "like": 3,
+       "trust": 2
+      }
+     }
+    ]
+   }
+  ],
+  "cbCrushBad": [
+   {
+    "id": "cbKind",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "cbKindRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "cbMove",
+    "tag": "cool",
+    "to": [
+     {
+      "say": [
+       "cbMoveHurt"
+      ],
+      "rel": {
+       "like": -1
+      },
+      "if": {
+       "romance": 50
+      }
+     },
+     {
+      "say": [
+       "cbMoveOk"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "cbMe",
+    "tag": "sweet",
+    "to": [
+     {
+      "say": [
+       "cbMeYes"
+      ],
+      "rel": {
+       "like": 6
+      },
+      "if": {
+       "like": 35,
+       "romance": 45
+      }
+     },
+     {
+      "say": [
+       "cbMeNo"
+      ],
+      "rel": {
+       "like": 1
+      }
+     }
+    ],
+    "if": {
+     "opp": true
+    }
+   }
+  ],
+  "cbBroker": [
+   {
+    "id": "bkGood",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "bkGoodYes"
+      ],
+      "rel": {
+       "like": 4,
+       "trust": 2
+      },
+      "if": {
+       "pair": 15
+      }
+     },
+     {
+      "say": [
+       "bkGoodDoubt"
+      ],
+      "rel": {
+       "trust": -2
+      }
+     }
+    ]
+   },
+   {
+    "id": "bkTruth",
+    "tag": "warn",
+    "to": [
+     {
+      "say": [
+       "bkTruthThanks"
+      ],
+      "rel": {
+       "trust": 5,
+       "like": 1
+      },
+      "if": {
+       "honest": 50
+      }
+     },
+     {
+      "say": [
+       "bkTruthHurt"
+      ],
+      "rel": {
+       "like": -2
+      }
+     }
+    ]
+   },
+   {
+    "id": "bkNot",
+    "tag": "pass",
+    "to": [
+     {
+      "say": [
+       "bkNotRe"
+      ]
+     }
+    ]
+   }
+  ],
+  "crushPout": [
+   {
+    "id": "poutSorry",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "poutSorryRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "poutMore",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "poutMoreYes"
+      ],
+      "rel": {
+       "like": 1
+      },
+      "if": {
+       "like": 20
+      }
+     },
+     {
+      "say": [
+       "poutMoreNo"
+      ],
+      "rel": {
+       "like": -3
+      }
+     }
+    ]
+   }
+  ],
+  "crushWhy": [
+   {
+    "id": "whyTeam",
+    "tag": "warn",
+    "to": [
+     {
+      "say": [
+       "whyTeamScheme"
+      ],
+      "rel": {
+       "trust": 1
+      },
+      "if": {
+       "scheme": 60
+      }
+     },
+     {
+      "say": [
+       "whyTeamOk"
+      ],
+      "rel": {
+       "trust": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "whyMe",
+    "tag": "sweet",
+    "to": [
+     {
+      "say": [
+       "whyMeQ"
+      ],
+      "ask": "confess",
+      "if": {
+       "like": 35
+      }
+     },
+     {
+      "say": [
+       "whyMeNo"
+      ],
+      "rel": {
+       "like": 1
+      }
+     }
+    ],
+    "if": {
+     "opp": true
+    }
+   },
+   {
+    "id": "whyJoke",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "whyJokeRe"
+      ]
+     }
+    ]
+   }
+  ],
+  "confess": [
+   {
+    "id": "cfYes",
+    "tag": "sweet",
+    "to": [
+     {
+      "say": [
+       "cfYesRe"
+      ],
+      "rel": {
+       "like": 8
+      },
+      "if": {
+       "romance": 50
+      }
+     },
+     {
+      "say": [
+       "cfYesBusy"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "cfNo",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "cfNoRe"
+      ],
+      "rel": {
+       "like": -4
+      }
+     }
+    ]
+   }
+  ],
+  "dislikeMore": [
+   {
+    "id": "dmVote",
+    "tag": "push",
+    "to": [
+     {
+      "say": [
+       "dmVoteRe"
+      ],
+      "rel": {
+       "like": 2,
+       "trust": 1
+      },
+      "relName": {
+       "hostility": 3,
+       "like": -2
+      }
+     }
+    ]
+   },
+   {
+    "id": "dmCalm",
+    "tag": "calm",
+    "to": [
+     {
+      "say": [
+       "dmCalmHard"
+      ],
+      "if": {
+       "dom": 60
+      }
+     },
+     {
+      "say": [
+       "dmCalmOk"
+      ],
+      "rel": {
+       "trust": 1
+      },
+      "relName": {
+       "like": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "dmTell",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "dmTellRe"
+      ],
+      "rel": {
+       "like": -1,
+       "wary": 2
+      }
+     }
+    ]
+   }
+  ],
+  "dislikeArgue": [
+   {
+    "id": "daFair",
+    "tag": "defend",
+    "to": [
+     {
+      "say": [
+       "daFairYes"
+      ],
+      "relName": {
+       "like": 4,
+       "wary": -2
+      },
+      "if": {
+       "honest": 55
+      }
+     },
+     {
+      "say": [
+       "daFairNo"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "daDrop",
+    "tag": "pass",
+    "to": [
+     {
+      "say": [
+       "daDropRe"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "daCrush",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "daCrushYes"
+      ],
+      "rel": {
+       "like": 1
+      },
+      "if": {
+       "romance": 50,
+       "roll": 0.4
+      }
+     },
+     {
+      "say": [
+       "daCrushNo"
+      ]
+     }
+    ]
+   }
+  ],
+  "rumorNext": [
+   {
+    "id": "rnConfront",
+    "tag": "push",
+    "to": [
+     {
+      "say": [
+       "rnConfrontRe"
+      ],
+      "rel": {
+       "like": 1,
+       "trust": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "rnIgnore",
+    "tag": "calm",
+    "to": [
+     {
+      "say": [
+       "rnIgnoreRe"
+      ],
+      "rel": {
+       "trust": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "rnMore",
+    "tag": "ask",
+    "to": [
+     {
+      "say": [
+       "rnMoreScheme"
+      ],
+      "relName": {
+       "wary": 3
+      },
+      "if": {
+       "scheme": 55
+      }
+     },
+     {
+      "say": [
+       "rnMoreNone"
+      ]
+     }
+    ]
+   }
+  ],
+  "rumorBelieve": [
+   {
+    "id": "rbSwear",
+    "tag": "promise",
+    "to": [
+     {
+      "say": [
+       "rbSwearRe"
+      ],
+      "rel": {
+       "trust": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "rbJoke",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "rbJokeYes"
+      ],
+      "rel": {
+       "like": 1
+      },
+      "if": {
+       "like": 20
+      }
+     },
+     {
+      "say": [
+       "rbJokeNo"
+      ],
+      "rel": {
+       "trust": -1
+      }
+     }
+    ]
+   }
+  ],
+  "adviceMore": [
+   {
+    "id": "amBlame",
+    "tag": "help",
+    "to": [
+     {
+      "say": [
+       "amBlameRe"
+      ],
+      "rel": {
+       "like": 3,
+       "trust": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "amShrug",
+    "tag": "cool",
+    "to": [
+     {
+      "say": [
+       "amShrugOk"
+      ],
+      "rel": {
+       "trust": 1
+      },
+      "if": {
+       "dom": 55
+      }
+     },
+     {
+      "say": [
+       "amShrugNo"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "amTogether",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "amTogetherRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   }
+  ],
+  "cbAdviceBad": [
+   {
+    "id": "abSorry",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "abSorryRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "abNext",
+    "tag": "push",
+    "to": [
+     {
+      "say": [
+       "abNextRe"
+      ],
+      "rel": {
+       "trust": 1
+      }
+     }
+    ]
+   }
+  ],
+  "jealousSure": [
+   {
+    "id": "jsYes",
+    "tag": "sweet",
+    "to": [
+     {
+      "say": [
+       "jsYesRe"
+      ],
+      "rel": {
+       "like": 4
+      }
+     }
+    ]
+   },
+   {
+    "id": "jsTeam",
+    "tag": "cool",
+    "to": [
+     {
+      "say": [
+       "jsTeamRe"
+      ],
+      "rel": {
+       "like": -1
+      }
+     }
+    ]
+   }
+  ],
+  "jealousHurt": [
+   {
+    "id": "jhSorry",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "jhSorryRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "jhCool",
+    "tag": "cool",
+    "to": [
+     {
+      "say": [],
+      "rel": {
+       "like": -2
+      }
+     }
+    ]
+   }
+  ],
+  "secretWhy2": [
+   {
+    "id": "swCare",
+    "tag": "promise",
+    "to": [
+     {
+      "say": [
+       "swCareRe"
+      ],
+      "rel": {
+       "trust": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "swUse",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "swUseRe"
+      ],
+      "rel": {
+       "like": -4,
+       "wary": 4
+      }
+     }
+    ]
+   }
+  ],
+  "mealWhat": [
+   {
+    "id": "mwAny",
+    "tag": "pass",
+    "to": [
+     {
+      "say": [
+       "mwAnyRe"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "mwWarm",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "mwWarmRe"
+      ],
+      "rel": {
+       "like": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "mwYou",
+    "tag": "sweet",
+    "to": [
+     {
+      "say": [
+       "mwYouRe"
+      ],
+      "rel": {
+       "like": 3
+      },
+      "if": {
+       "romance": 40
+      }
+     },
+     {
+      "say": [
+       "mwWarmRe"
+      ],
+      "rel": {
+       "like": 1
+      }
+     }
+    ]
+   }
+  ],
+  "mGame": [
+   {
+    "id": "mgTogether",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "mgTogetherRe"
+      ],
+      "rel": {
+       "like": 4
+      },
+      "cb": "mikeRival"
+     }
+    ]
+   },
+   {
+    "id": "mgRival",
+    "tag": "push",
+    "to": [
+     {
+      "say": [
+       "mgRivalRe"
+      ],
+      "rel": {
+       "like": 3,
+       "trust": 1
+      },
+      "cb": "mikeRival"
+     }
+    ]
+   },
+   {
+    "id": "mgNo",
+    "tag": "cool",
+    "to": [
+     {
+      "say": [
+       "mgNoWarm"
+      ],
+      "rel": {
+       "like": 1
+      },
+      "if": {
+       "like": 20
+      }
+     },
+     {
+      "say": [
+       "mgNoCold"
+      ]
+     }
+    ]
+   }
+  ],
+  "mSleep": [
+   {
+    "id": "msKind",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "msKindRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "msTease",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "msTeaseRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "msSame",
+    "tag": "calm",
+    "to": [
+     {
+      "say": [
+       "msSameRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   }
+  ],
+  "mRival": [
+   {
+    "id": "mrYes",
+    "tag": "push",
+    "to": [
+     {
+      "say": [
+       "mrYesRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "mrNo",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "mrNoRe"
+      ],
+      "rel": {
+       "trust": 2
+      }
+     }
+    ]
+   }
+  ],
+  "cSweet": [
+   {
+    "id": "csSweet",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "csSweetRe"
+      ],
+      "rel": {
+       "like": 4
+      }
+     }
+    ]
+   },
+   {
+    "id": "csMeat",
+    "tag": "cool",
+    "to": [
+     {
+      "say": [
+       "csMeatRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "csYou",
+    "tag": "sweet",
+    "to": [
+     {
+      "say": [
+       "csYouRe"
+      ],
+      "rel": {
+       "like": 4
+      }
+     }
+    ]
+   }
+  ],
+  "cWorry": [
+   {
+    "id": "cwNo",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "cwNoRe"
+      ],
+      "rel": {
+       "like": 5,
+       "trust": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "cwWhy",
+    "tag": "ask",
+    "to": [
+     {
+      "say": [
+       "cwWhyRe"
+      ],
+      "ask": "cWorry2"
+     }
+    ]
+   },
+   {
+    "id": "cwJoke",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "cwJokeRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   }
+  ],
+  "cWorry2": [
+   {
+    "id": "cw2Ask",
+    "tag": "help",
+    "to": [
+     {
+      "say": [
+       "cw2AskRe"
+      ],
+      "rel": {
+       "like": 3,
+       "trust": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "cw2Calm",
+    "tag": "calm",
+    "to": [
+     {
+      "say": [
+       "cw2CalmRe"
+      ],
+      "rel": {
+       "like": 1
+      }
+     }
+    ]
+   }
+  ],
+  "eMemory": [
+   {
+    "id": "emYes",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "emYesRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "emScary",
+    "tag": "cool",
+    "to": [
+     {
+      "say": [
+       "emScaryRe"
+      ],
+      "ask": "eMem2",
+      "rel": {
+       "like": -1
+      }
+     }
+    ]
+   },
+   {
+    "id": "emWhat",
+    "tag": "ask",
+    "to": [
+     {
+      "say": [
+       "emWhatRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   }
+  ],
+  "eMem2": [
+   {
+    "id": "em2Sorry",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "em2SorryRe"
+      ],
+      "rel": {
+       "like": 4
+      }
+     }
+    ]
+   },
+   {
+    "id": "em2Joke",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "em2JokeRe"
+      ],
+      "rel": {
+       "like": 1
+      }
+     }
+    ]
+   }
+  ],
+  "dHome": [
+   {
+    "id": "dhKind",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "dhKindRe"
+      ],
+      "rel": {
+       "like": 3,
+       "trust": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "dhJoke",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "dhJokeRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "dhAsk",
+    "tag": "ask",
+    "to": [
+     {
+      "say": [
+       "dhAskRe"
+      ],
+      "ask": "dHome2"
+     }
+    ]
+   }
+  ],
+  "dHome2": [
+   {
+    "id": "dh2Yes",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "dh2YesRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "dh2No",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "dh2NoRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   }
+  ],
+  "dMood": [
+   {
+    "id": "dmSay",
+    "tag": "push",
+    "to": [
+     {
+      "say": [
+       "dmSayRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "dmQuiet",
+    "tag": "calm",
+    "to": [
+     {
+      "say": [
+       "dmQuietRe"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "dmMe",
+    "tag": "help",
+    "to": [
+     {
+      "say": [
+       "dmMeRe"
+      ],
+      "rel": {
+       "like": 3,
+       "trust": 2
+      }
+     }
+    ]
+   }
+  ],
+  "fDrink": [
+   {
+    "id": "fdYes",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "fdYesRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "fdWhy",
+    "tag": "ask",
+    "to": [
+     {
+      "say": [
+       "fdWhyRe"
+      ],
+      "rel": {
+       "like": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "fdNo",
+    "tag": "cool",
+    "to": [
+     {
+      "say": [
+       "fdNoRe"
+      ],
+      "rel": {
+       "like": 1
+      }
+     }
+    ]
+   }
+  ],
+  "fPast": [
+   {
+    "id": "fpListen",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "fpListenRe"
+      ],
+      "rel": {
+       "like": 4,
+       "trust": 4
+      }
+     }
+    ]
+   },
+   {
+    "id": "fpLight",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "fpLightYes"
+      ],
+      "rel": {
+       "like": 3
+      },
+      "if": {
+       "like": 25
+      }
+     },
+     {
+      "say": [
+       "fpLightNo"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "fpSkip",
+    "tag": "pass",
+    "to": [
+     {
+      "say": [
+       "fpSkipRe"
+      ]
+     }
+    ]
+   }
+  ],
+  "rTired": [
+   {
+    "id": "rtYes",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "rtYesRe"
+      ],
+      "ask": "rTired2",
+      "rel": {
+       "like": 2,
+       "trust": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "rtWhere",
+    "tag": "ask",
+    "to": [
+     {
+      "say": [
+       "rtWhereRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "rtStay",
+    "tag": "sweet",
+    "to": [
+     {
+      "say": [
+       "rtStayRe"
+      ],
+      "rel": {
+       "like": 5
+      },
+      "if": {
+       "like": 20
+      }
+     },
+     {
+      "say": [
+       "rtStayCool"
+      ],
+      "rel": {
+       "like": 1
+      }
+     }
+    ]
+   }
+  ],
+  "rTired2": [
+   {
+    "id": "rt2Here",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "rt2HereRe"
+      ],
+      "rel": {
+       "like": 5,
+       "trust": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "rt2Joke",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "rt2JokeRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   }
+  ],
+  "rFan": [
+   {
+    "id": "rfNice",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "rfNiceRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "rfJoke",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "rfJokeRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "rfTired",
+    "tag": "calm",
+    "to": [
+     {
+      "say": [
+       "rfTiredRe"
+      ],
+      "rel": {
+       "like": 2,
+       "trust": 2
+      }
+     }
+    ]
+   }
+  ],
+  "lSleep": [
+   {
+    "id": "lsSame",
+    "tag": "calm",
+    "to": [
+     {
+      "say": [
+       "lsSameRe"
+      ],
+      "rel": {
+       "like": 1,
+       "trust": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "lsKind",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "lsKindRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "lsJoke",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "lsJokeRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   }
+  ],
+  "rdWork": [
+   {
+    "id": "rwTell",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "rwTellRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "rwAsk",
+    "tag": "ask",
+    "to": [
+     {
+      "say": [
+       "rwAskRe"
+      ],
+      "ask": "rdWork2"
+     }
+    ]
+   },
+   {
+    "id": "rwNo",
+    "tag": "cool",
+    "to": [
+     {
+      "say": [
+       "rwNoRe"
+      ]
+     }
+    ]
+   }
+  ],
+  "rdWork2": [
+   {
+    "id": "rw2Rest",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "rw2RestRe"
+      ],
+      "rel": {
+       "like": 3,
+       "trust": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "rw2Joke",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "rw2JokeRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   }
+  ],
+  "clWatch": [
+   {
+    "id": "clTruth",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "clTruthRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "clYou",
+    "tag": "sweet",
+    "to": [
+     {
+      "say": [
+       "clYouRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "clSecret",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "clSecretRe"
+      ],
+      "rel": {
+       "like": 1
+      }
+     }
+    ]
+   }
+  ],
+  "vCoffee": [
+   {
+    "id": "vcSame",
+    "tag": "calm",
+    "to": [
+     {
+      "say": [
+       "vcSameRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "vcAsk",
+    "tag": "ask",
+    "to": [
+     {
+      "say": [
+       "vcAskRe"
+      ],
+      "rel": {
+       "like": 1,
+       "trust": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "vcTease",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "vcTeaseRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   }
+  ],
+  "aYoung": [
+   {
+    "id": "ayMore",
+    "tag": "ask",
+    "to": [
+     {
+      "say": [
+       "ayMoreRe"
+      ],
+      "rel": {
+       "like": 3,
+       "trust": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "ayJoke",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "ayJokeRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "ayKind",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "ayKindRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   }
+  ],
+  "hSweet": [
+   {
+    "id": "hsYes",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "hsYesRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "hsJoke",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "hsJokeRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "hsNo",
+    "tag": "cool",
+    "to": [
+     {
+      "say": [
+       "hsNoRe"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "follow": {
+  "r.cheer": [
+   {
+    "say": [
+     "crushHowQ"
+    ],
+    "ask": "crushHow"
+   }
+  ],
+  "r.tease": [
+   {
+    "say": [
+     "crushPoutQ"
+    ],
+    "ask": "crushPout"
+   }
+  ],
+  "r.warnCrush": [
+   {
+    "say": [
+     "crushWhyQ"
+    ],
+    "ask": "crushWhy"
+   }
+  ],
+  "r.agree": [
+   {
+    "say": [
+     "dislikeMoreQ"
+    ],
+    "ask": "dislikeMore"
+   }
+  ],
+  "r.defend": [
+   {
+    "say": [
+     "dislikeArgueQ"
+    ],
+    "ask": "dislikeArgue"
+   }
+  ],
+  "r.rumorWho": [
+   {
+    "say": [
+     "rumorNextQ"
+    ],
+    "ask": "rumorNext"
+   }
+  ],
+  "r.rumorNo": [
+   {
+    "say": [
+     "rumorBelieveQ"
+    ],
+    "ask": "rumorBelieve"
+   }
+  ],
+  "r.adviceBold": [
+   {
+    "say": [
+     "adviceMoreQ"
+    ],
+    "ask": "adviceMore",
+    "cb": "adviceDone"
+   }
+  ],
+  "r.adviceWait": [
+   {
+    "say": [
+     "adviceMoreQ"
+    ],
+    "ask": "adviceMore",
+    "cb": "adviceDone"
+   }
+  ],
+  "r.adviceMe": [
+   {
+    "say": [],
+    "cb": "adviceDone"
+   }
+  ],
+  "r.jealousOnly": [
+   {
+    "say": [
+     "jealousSureQ"
+    ],
+    "ask": "jealousSure"
+   }
+  ],
+  "r.jealousCold": [
+   {
+    "say": [
+     "jealousHurtQ"
+    ],
+    "ask": "jealousHurt"
+   }
+  ],
+  "r.secretWhy": [
+   {
+    "say": [
+     "secretWhy2Q"
+    ],
+    "ask": "secretWhy2"
+   }
+  ],
+  "r.inviteYes": [
+   {
+    "say": [
+     "mealWhatQ"
+    ],
+    "ask": "mealWhat",
+    "if": {
+     "roll": 0.7
+    }
+   }
+  ],
+  "r.chatWarm": [
+   {
+    "say": [],
+    "talk": true
+   }
+  ]
+ },
+ "talk": {
+  "npc_06_kiryu": [
+   "mGame",
+   "mSleep"
+  ],
+  "npc_03_kurose": [
+   "cSweet",
+   "cWorry"
+  ],
+  "npc_09_asahina": [
+   "eMemory"
+  ],
+  "npc_07_tachibana": [
+   "dHome",
+   "dMood"
+  ],
+  "npc_10_kujo": [
+   "fDrink",
+   "fPast"
+  ],
+  "npc_11_kisaragi": [
+   "rTired",
+   "rFan"
+  ],
+  "npc_02_kanzaki": [
+   "lSleep"
+  ],
+  "npc_04_mido": [
+   "rdWork"
+  ],
+  "npc_05_shiraishi": [
+   "clWatch"
+  ],
+  "npc_08_dojima": [
+   "vCoffee"
+  ],
+  "npc_12_kuze": [
+   "aYoung"
+  ],
+  "npc_15_helena": [
+   "hSweet"
+  ]
+ },
+ "cbs": {
+  "crushTried": [
+   {
+    "say": [
+     "cbCrushGood"
+    ],
+    "ask": "cbCrushGood",
+    "if": {
+     "pair": 20
+    }
+   },
+   {
+    "say": [
+     "cbCrushGood"
+    ],
+    "ask": "cbCrushGood",
+    "if": {
+     "roll": 0.35
+    }
+   },
+   {
+    "say": [
+     "cbCrushBad"
+    ],
+    "ask": "cbCrushBad"
+   }
+  ],
+  "crushBroker": [
+   {
+    "say": [
+     "cbBrokerQ"
+    ],
+    "ask": "cbBroker"
+   }
+  ],
+  "adviceDone": [
+   {
+    "say": [
+     "cbAdviceGood"
+    ],
+    "rel": {
+     "like": 3,
+     "trust": 3
+    },
+    "if": {
+     "roll": 0.6
+    }
+   },
+   {
+    "say": [
+     "cbAdviceBad"
+    ],
+    "ask": "cbAdviceBad"
+   }
+  ],
+  "mikeRival": [
+   {
+    "say": [
+     "cbMikeRivalMate"
+    ],
+    "ask": "mRival",
+    "if": {
+     "mate": true
+    }
+   },
+   {
+    "say": [
+     "cbMikeRivalOther"
+    ],
+    "ask": "mRival"
+   }
+  ]
+ }
+}
