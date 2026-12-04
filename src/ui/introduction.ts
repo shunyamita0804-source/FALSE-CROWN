@@ -17,7 +17,8 @@ import { NPC_BY_ID } from '../data/characters';
 import { introRadar } from './abilitychart';
 import { rngOf } from '../core/state';
 import type { Actor } from '../core/types';
-import type { CharId, NpcId } from '../data/characters';
+import { fillNames, type CharId, type NpcId } from '../data/characters';
+import { lineText } from '../i18n/data';
 import { t } from '../i18n/i18n';
 import { canEnter } from '../world/access';
 import { ROOMS } from '../world/maps';
@@ -83,8 +84,11 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     type Beat = { kind: 'self'; line: IntroLine; n: number } | { kind: 'react'; by: CharId; about: CharId; text: string; expr?: string; voice?: string; src?: string };
     const beats: Beat[] = [];
     const plan = introReactionPlan(lines.map((l) => l.id), ids, s.seed, s.hero.name, heroFame(s));
+    // 職業で必ず出る反応（脱獄犯へのヴィクターの一言など。その人がいる時だけ、ほかの反応より先に）
+    const jobReact = (heroJobDef(s)?.introReact ?? []).filter((r) => ids.includes(r.by as CharId));
     lines.forEach((line, n) => {
       beats.push({ kind: 'self', line, n });
+      if (line.id === 'hero') for (const r of jobReact) beats.push({ kind: 'react', by: r.by as CharId, about: 'hero', text: fillNames(lineText(r.text)), expr: r.e, src: r.text });
       for (const r of plan.get(line.id) ?? []) {
         // 決まった掛け合いは、言う相手（to）の方を向き、録ってある声があれば鳴らす
         beats.push({ kind: 'react', by: r.by, about: r.to ?? line.id, text: r.text, expr: r.expr, voice: r.voice, src: r.src });

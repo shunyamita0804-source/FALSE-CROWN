@@ -15,7 +15,11 @@ import type { GameState } from './types';
 export type HeroJob = 'sales' | 'student' | 'stylist' | 'neet' | 'exec' | 'elite' | 'stylist2' | 'neet2' | 'artist' | 'actor' | 'host' | 'oilheir';
 export type JobTier = 1 | 2 | 3;
 /** secret：周りには伏せている職業（脱獄犯）。名札は short（無職）で、自己紹介に肩書きを出さない */
-export interface JobDef { id: HeroJob; tier: JobTier; fame: 0 | 1 | 2; base?: HeroJob; secret?: boolean; label: string; short: string; line: string; e?: string; f?: { label?: string; short?: string; line?: string } }
+export interface JobDef { id: HeroJob; tier: JobTier; fame: 0 | 1 | 2; base?: HeroJob; secret?: boolean; label: string; short: string; line: string; e?: string; f?: { label?: string; short?: string; line?: string };
+  /** 自己紹介の後に、その人がいれば必ず出る反応 */
+  introReact?: { by: string; text: string; e?: string }[];
+  /** 監獄棟に落ちた夜の独り言 */
+  prisonLine?: string }
 
 /** 主人公の性別で変わる呼び名と台詞（ホスト↔キャバ嬢、御曹司↔娘、俳優↔女優） */
 export function jobText(d: JobDef, key: 'label' | 'short' | 'line', gender: 'm' | 'f'): string {
@@ -63,4 +67,13 @@ export function applyJobStart(s: GameState): void {
     s.friend[n] = Math.min(FRIEND.max, friendOf(s, n) + FAME_START.friend);
     s.respect[n] = Math.min(FRIEND.max, respectOf(s, n) + FAME_START.respect);
   }
+}
+
+/** 監獄棟に落ちた夜の独り言（落ちた最初の夜だけ。続けて監獄棟にいる間は言わない）。無ければ null */
+export function prisonNightLine(s: GameState): string | null {
+  const d = heroJobDef(s);
+  if (!d?.prisonLine || s.actors.hero.house !== 'prison') return null;
+  const last = Number(s.flags.heroPrisonNight ?? -9);
+  s.flags.heroPrisonNight = s.day;
+  return last === s.day - 1 || last === s.day ? null : lineText(d.prisonLine);
 }

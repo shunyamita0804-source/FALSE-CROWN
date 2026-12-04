@@ -65,7 +65,7 @@ import { SNEAK, sneakOf } from '../core/sneak';
 import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
 import { recordMainAftermath, recordPrisonAftermath } from '../core/aftermath';
 import { heroWake } from '../core/morning';
-import { applyJobStart, heroJob } from '../core/heroJob';
+import { applyJobStart, heroJob, prisonNightLine } from '../core/heroJob';
 import { settleVouches } from '../core/talkEvents';
 import { LATE, sneakAllowed } from '../core/lifeLate';
 import { mergeTalk, mergeWanted, runMerge } from './merge';
@@ -1539,6 +1539,9 @@ async function step(s: GameState): Promise<boolean> {
         await alertDialog(t('curfew.title'), sneakAllowed(s) && nightOutAllowed() ? `${t('curfew.text')}\n${t('curfew.sneakHint', { n: LATE.sneakFine })}` : t('curfew.text'), t('common.next'));
         // 仲のいい人が、こっそり抜け出しに誘いに来る夜もある（app/lifeLate.ts）
         if (nightOutAllowed()) await sneakCallScene();
+        // 脱獄犯の主人公：監獄棟に落ちた夜の独り言（2026-12-04 本人OK）
+        const cage = prisonNightLine(s);
+        if (cage) await G.ui.playStory([{ speaker: 'hero', text: cage, expr: 'sad' }]);
       }
       if (await freeOrEnd()) return false;
       await fade(true);

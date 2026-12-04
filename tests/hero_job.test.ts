@@ -46,3 +46,22 @@ describe('主人公の性別で変わる職業名', () => {
     expect(jobText(j('sales'), 'label', 'f')).toBe('会社員（営業）');
   });
 });
+
+describe('脱獄犯（2026-12-04 本人OK）', () => {
+  it('監獄棟に落ちた最初の夜だけ独り言。続けて監獄棟にいる間は言わない。ほかの職業は言わない', async () => {
+    const { prisonNightLine, HERO_JOBS } = await import('../src/core/heroJob');
+    const s = freshState(2);
+    s.flags.heroJob = 'neet2';
+    s.actors.hero.house = 'prison';
+    s.day = 2;
+    expect(prisonNightLine(s)).toBe('……また、檻の中か。');
+    s.day = 3;
+    expect(prisonNightLine(s)).toBe(null);
+    s.day = 5;
+    expect(prisonNightLine(s)).not.toBe(null);
+    s.flags.heroJob = 'sales';
+    s.day = 8;
+    expect(prisonNightLine(s)).toBe(null);
+    expect(HERO_JOBS.find((j) => j.id === 'neet2')!.introReact![0].by).toBe('npc_08_dojima');
+  });
+});
