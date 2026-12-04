@@ -42,7 +42,7 @@ const { chromium, devices } = require('playwright');
       // 足元まで帯に隠れている人（帯の下から入ってくる途中）は数えない。札を帯のすぐ下へ下げた人は、札が体にかかってもよい
       const onScreen = over.every((b) => sy(v.sprite.y) > b.bottom + 14) && sy(v.sprite.y) > cv.top && sx(v.sprite.x) > cv.left && sx(v.sprite.x) < cv.right;
       const under = over.some((b) => l.y < b.bottom - 1);
-      const pinned = over.some((b) => l.y >= b.bottom - 1 && l.y <= b.bottom + l.h * 2 + 2); // 帯の下へ下げた札（重なりよけでもう 1 段下がることがある）
+      const pinned = bands.some((b) => l.x < b.right + l.w && l.x + l.w > b.left - l.w && l.y >= b.bottom - 1 && l.y <= b.bottom + l.h * 2 + 2); // 左右に少しずらした札も含む // 帯の下へ下げた札（重なりよけでもう 1 段下がることがある）
       out.push({ id: v.label.text, dx: Math.abs(v.label.x - v.sprite.x) / lw, dy: (v.label.y - head) / lh, onScreen, under, pinned });
     }
     return out;
