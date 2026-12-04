@@ -1520,6 +1520,47 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const room = s.actors.hero.pos.room;
     for (const m of npcs) if (m !== npc && team(m) === team('hero') && s.actors[m]?.pos.room === room) saw(m, 'hero', npc, room === RECEPTION ? 'desk' : 'deal');
   };
+  /**
+   * 最終回答の後、端末でのやり取りを長く続けていた：仲間が「答えは出たのに誰と？」と聞く（2026-12-04 本人）。
+   * 正直に言う・ごまかす・画面を見せる。相手が同じチームなら軽くからかわれる程度、別のチームなら疑われる。
+   * ごまかしは見抜かれると信頼を大きく失う。見せると、ヒントのやり取りがあればそれも見られる
+   */
+  const whoFlow = async (asker: NpcId, partner: CharId) => {
+    debating = true;
+    try {
+      const same = team(partner) === team('hero');
+      const v = { with: nm(partner), team: team(partner) ?? '' };
+      const ask = tn('cin.who.ask', asker);
+      chatSay(asker, ask);
+      say(s, asker, ask, 3200);
+      await wait(900);
+      const pick = await choose<'honest' | 'dodge' | 'show'>(t('cin.who.title', { name: nm(asker) }), h('div', { class: 'small dim' }, t('cin.who.note')), [
+        { label: t('cin.who.honest', v), value: 'honest', kind: 'primary', ...(same ? {} : { hint: t('cin.who.honestHint') }) },
+        { label: t('cin.who.dodge'), value: 'dodge', hint: t('cin.who.dodgeHint') },
+        { label: t('cin.who.show'), value: 'show', hint: t('cin.who.showHint') },
+      ], { pauses: false, cancel: 'dodge' });
+      chatSay('hero', t(pick === 'honest' ? (same ? 'cin.who.hero.honestMate' : 'cin.who.hero.honest') : `cin.who.hero.${pick}`, v));
+      await wait(1600);
+      const S = st();
+      const traded = [...S.tips, ...(S.gifts ?? []), ...(S.xhints ?? [])].some((x) => x.q === S.qi && ((x.from === 'hero' && x.to === partner) || (x.from === partner && x.to === 'hero')));
+      const r = rel(s, asker, 'hero');
+      const ps = NPC_BY_ID[asker]?.personality;
+      let key: string;
+      let d: { like?: number; trust?: number; wary?: number } = {};
+      if (pick === 'dodge') {
+        // 見抜く：疑り深い・腹黒い人ほど、信用していない相手ほど。別のチームとのやり取りは隠し通しにくい
+        const caught = rngOf(s).next() < Math.min(0.85, Math.max(0.15, 0.3 + (50 - r.trust) / 120 + ((ps?.scheming ?? 50) - 50) / 200 + (same ? -0.1 : 0.15)));
+        key = caught ? 'dodgeCaught' : 'dodgeBelieve';
+        d = caught ? { trust: -8, wary: 6 } : { trust: -1 };
+      } else if (same) { key = 'mateTease'; d = { like: 1 }; }
+      else if (pick === 'show') { key = traded ? 'showMatch' : 'showPrivate'; d = traded ? { trust: -6, wary: 3 } : { trust: 2, like: 1 }; }
+      else { key = 'otherOk'; d = { trust: -3 }; }
+      const re = tn(`cin.who.re.${key}`, asker, v);
+      chatSay(asker, re);
+      say(s, asker, re, 3200);
+      adjustRel(s, asker, 'hero', d);
+    } finally { debating = false; }
+  };
   const pm = cinPm({
     slot, ui, npcs,
     now: () => pmT.v,
@@ -1536,6 +1577,15 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     roomMates: () => (team('hero') && inMyRoom() ? npcs.filter((m) => team(m) === team('hero') && s.actors[m]?.pos.room === s.actors.hero.pos.room) : []),
     meet: pmMeet,
     prove,
+    askWho: (partner) => {
+      if (debating || !inMyRoom()) return false;
+      const mates = npcs.filter((m) => team(m) === team('hero') && s.actors[m]?.alive && s.actors[m].pos.room === s.actors.hero.pos.room);
+      if (!mates.length) return false;
+      // 聞くのは、主人公を一番信用していない仲間
+      const asker = [...mates].sort((a, b) => rel(s, a, 'hero').trust - rel(s, b, 'hero').trust)[0];
+      void whoFlow(asker, partner);
+      return true;
+    },
   });
   // 確認用：個別チャットにヒントを 1 通届ける（通知の出方・×の効き方を確かめる）
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fcCinRelay?: (from: CharId, text: string) => void }).__fcCinRelay = (from, text) => pm.relay(from, 'tip', text);
@@ -1549,7 +1599,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** くじを引いたら、端末を受け取る（一度だけ） */
   const deviceGiven = () => (slot as unknown as { _cinDevice?: boolean })._cinDevice;
   const watchDevice = () => {
-    if (deviceGiven() || !team('hero')) return;
+    // くじの結果（チーム）を見てから写真（2026-12-04 本人「くじの結果の方が気になる」）：受付の画面が閉じるまで待つ
+    if (deviceGiven() || !team('hero') || topLayer()) return;
     (slot as unknown as { _cinDevice?: boolean })._cinDevice = true;
     profileShot();
   };

@@ -5138,3 +5138,11 @@ html[data-ui-assets~="v11/cin/ci_propose_btn_pressed"] .cin-side .cin-ctl > .cin
 /* 右の列のコマンドは、下に貼り付けない（2026-12-04 本人の実機：画面の低い端末で、貼り付いたコマンドが候補の札の上に重なって透けて見えた）。
    候補の一覧は枠の中でスクロールするので、列は上から順に並べ、入りきらない時は列ごとスクロールする */
 .cin-side > .cin-ctl { position: static; background: none; padding: 2px 0; }
+/* 受け取ったヒント：1 行（押すと一覧）。2026-12-04 本人の実機：帯が積み重なってチャットの欄が縮んだ */
+.cin-hints-in { flex-shrink: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px; border-radius: 10px; border: 1.5px dashed #e8c76a; background: rgba(60,46,10,0.55); color: #f5e3a8; font: inherit; font-size: 0.92em; text-align: left; cursor: pointer; overflow: hidden; }
+.cin-hints-in b { flex-shrink: 0; white-space: nowrap; }
+.cin-hints-in .cin-hints-last { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.8; }
+.cin-hints-in::after { content: '▸'; flex-shrink: 0; margin-left: auto; opacity: 0.8; }
+.cin-hints-in:active { background: rgba(90,70,20,0.7); }
+.cin-hints-dlg .cin-secrets-list { gap: 8px; max-height: 52vh; overflow-y: auto; text-align: left; }
+.cin-hints-dlg .cin-secrets-list .cin-secret { padding: 6px 12px; font-size: 1em; }
