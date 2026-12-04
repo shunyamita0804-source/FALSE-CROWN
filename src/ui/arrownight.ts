@@ -13,7 +13,7 @@ import { Sound } from '../audio/audio';
 import { fillNames } from '../data/characters';
 import { lineText } from '../i18n/data';
 import { shortName } from '../core/state';
-import { ARROW, ARROW_DATA, arrowChoosers, arrowCounts, arrowTurn, finishRound, npcPicks, styleLine, type ArrowLine, type ArrowRound, type ArrowSetup } from '../core/arrowNight';
+import { ARROW, ARROW_DATA, arrowChoosers, arrowCounts, arrowTurn, finishRound, npcPicks, hostLine, styleLine, type ArrowLine, type ArrowRound, type ArrowSetup } from '../core/arrowNight';
 import type { CharId } from '../data/characters';
 import type { GameState } from '../core/types';
 import { Rng } from '../core/rng';
@@ -289,13 +289,13 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
       roundTag.textContent = `${q + 1}問目　${who}が選ぶ`;
       theme.textContent = '';
       if (hand) await say(leader, q === st.prompts.length - 1 ? '最後の問題！' : `${q + 1}問目！`);
-      else await sayLine(leader, ARROW_DATA.host[roundKeys[q]] ?? null, box('arrow_present', 'smile'));
+      else await sayLine(leader, hostLine(leader, roundKeys[q]), box('arrow_present', 'smile'));
       theme.textContent = p.text;
       theme.classList.remove('pop'); void theme.offsetWidth; theme.classList.add('pop');
       Sound.beep(988, { dur: 0.1, volume: 0.5, type: 'triangle' });
       await say(leader, hand ? ARROW_DATA.handRead.t.replace('{prompt}', p.text) : p.read, { expr: box('arrow_explain') });
       if (hand) await say(leader, g === 'm' ? '男子、指さしてね！' : '女子、指さしてね！');
-      else await sayLine(leader, g === 'm' ? ARROW_DATA.host.turnM : ARROW_DATA.host.turnF, box('arrow_explain'));
+      else await sayLine(leader, g === 'm' ? hostLine(leader, 'turnM') : hostLine(leader, 'turnF'), box('arrow_explain'));
       quiet();
       await banner(`${who}が選ぶ`);
       const rng = Rng.derive(s.seed, `arrowUi:${st.key}:${q}`);
@@ -304,7 +304,7 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
       if (talkers.length) { const tk = rng.pick(talkers); await sayLine(tk, styleLine(tk, k)); }
       const picks = npcPicks(s, st, q);
       if (choosers.includes('hero')) {
-        void say(leader, hand ? '向かいの誰か一人、決めた？' : ARROW_DATA.host.press.t, { wait: false, expr: box('arrow_excited') });
+        void say(leader, hand ? '向かいの誰か一人、決めた？' : hostLine(leader, 'press').t, { wait: false, expr: box('arrow_excited') });
         const npcs = npcPress(choosers, rng, 6000);
         heroPad.classList.add('on');
         root.classList.add('pressing');
@@ -318,7 +318,7 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
         await sleep(300);
       }
       choosers.forEach((id) => seatEl.get(id)?.classList.add('pressed'));
-      await say(leader, hand ? ARROW_DATA.handSeeno.t : ARROW_DATA.host.seeno.t, { wait: false, expr: box('arrow_excited') });
+      await say(leader, hand ? ARROW_DATA.handSeeno.t : hostLine(leader, 'seeno').t, { wait: false, expr: box('arrow_excited') });
       plate.classList.add('glow');
       await sleep(700);
       quiet();
@@ -343,7 +343,7 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
       await sleep(300);
       if (rd.mutual.length) {
         for (const [a, b] of rd.mutual) await beam(a, b);
-        await sayLine(leader, hand ? { t: '両思い、出た！', v: '' } : ARROW_DATA.host.mutual, box('arrow_excited', 'smile'));
+        await sayLine(leader, hand ? { t: '両思い、出た！', v: '' } : hostLine(leader, 'mutual'), box('arrow_excited', 'smile'));
         for (const [a, b] of rd.mutual) { await react(a, 'mutual', 'smile'); await react(b, 'mutual', 'smile'); }
       } else await say('narrator', '……両思いは、出なかった。');
       const zero = seated.filter((id) => !pairCounts.get(id));
@@ -353,7 +353,7 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
       if (zero.includes('hero')) await say('narrator', '……自分には、矢印が1本も来なかった。');
     }
     fx.replaceChildren();
-    if (!hand) await sayLine(leader, ARROW_DATA.host.end, box('arrow_present', 'smile'));
+    if (!hand) await sayLine(leader, hostLine(leader, 'end'), box('arrow_present', 'smile'));
     else await say(leader, '楽しかった！ 監獄棟でも、案外やれるもんだね。');
   } finally {
     closeLayer(layer);

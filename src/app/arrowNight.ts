@@ -6,7 +6,7 @@ import { fillLine, toStory } from './life';
 import { Sound } from '../audio/audio';
 import { choose, toast } from '../ui/dom';
 import { arrowScreen } from '../ui/arrownight';
-import { ARROW_DATA, EMILY, arrowRoom, arrowSetup, arrowTime, declineArrow, resolveArrow, styleLine, type ArrowSetup } from '../core/arrowNight';
+import { ARROW_DATA, EMILY, arrowRoom, hostLine, arrowSetup, arrowTime, declineArrow, resolveArrow, styleLine, type ArrowSetup } from '../core/arrowNight';
 import type { NpcId } from '../data/characters';
 
 /** 部屋に入ってから誘われるまで（ms、ゲーム内の時間） */
@@ -37,7 +37,9 @@ async function play(st: ArrowSetup): Promise<void> {
     Sound.se('notice', { volume: 0.5 });
     const leader = st.leader;
     const lines: L[] = st.mode === 'board'
-      ? [{ s: leader, t: ARROW_DATA.host.invite.t, e: 'arrow_present' }, { s: 'narrator', t: '（{short:npc_09_asahina}が、平たいケースを食卓に置いた。中には小さなボタンの箱がずらりと並んでいる）' }, { s: leader, t: ARROW_DATA.host.explain.t, e: 'arrow_explain' }]
+      ? [{ s: leader, t: hostLine(leader, 'invite').t, e: leader === EMILY ? 'arrow_present' : 'smile' },
+        { s: 'narrator', t: leader === EMILY ? '（{short:npc_09_asahina}が、平たいケースを食卓に置いた。中には小さなボタンの箱がずらりと並んでいる）' : `（{short:${leader}}が、{short:npc_09_asahina}の平たいケースを食卓に置いた。中には小さなボタンの箱がずらりと並んでいる）` },
+        { s: leader, t: hostLine(leader, 'explain').t, e: leader === EMILY ? 'arrow_explain' : undefined }]
       : [{ s: 'narrator', t: '（夕食のあと、共同牢の卓に、お題を書いた紙きれが何枚か並べられた）' }, { s: leader, t: ARROW_DATA.hand[leader]?.t ?? '番組ごっこ、やろうよ！' }, { s: leader, t: 'お題ごとに、男子と女子が交代で、向かいの誰か一人をせーので指さすだけ。' }];
     await G.ui.playStory(toStory(lines));
     const join = await choose(st.mode === 'board' ? 'アロー・ナイト' : 'アロー・ナイト（手作り版）', fillLine('みんなが席に着こうとしている。'), [
@@ -53,7 +55,7 @@ async function play(st: ArrowSetup): Promise<void> {
     // 席に着く：端に立つ人と、ひとことずつ（2 人まで）
     const pre: L[] = [];
     if (st.standing) {
-      const sl = st.standing === EMILY && st.mode === 'board' ? ARROW_DATA.host.hostSelf : ARROW_DATA.standby[st.standing as NpcId];
+      const sl = st.standing === leader && st.mode === 'board' ? hostLine(leader, 'hostSelf') : ARROW_DATA.standby[st.standing as NpcId];
       pre.push({ s: st.standing, t: sl?.t ?? '私は端で見ているよ。' });
     }
     const joiners = [...st.top, ...st.bottom].filter((id): id is NpcId => id !== 'hero' && id !== leader && !!styleLine(id, 'join'));

@@ -11,6 +11,7 @@ import { notify } from '../core/bonds';
 import { shortName } from '../core/state';
 import { TALK_EVENTS, applyTalk, choicesOf, currentTalk, doErrand, errandFor, evLines, fillTalk, prisonBackHit, rumorHit, type TalkResult } from '../core/talkEvents';
 import type { NpcId } from '../data/characters';
+import { playBirthdayAsk } from './birthday';
 
 let busy = false;
 /** 切り出しの表情 */
@@ -34,6 +35,7 @@ export async function playTalkEvent(npc: NpcId): Promise<boolean> {
     // 二人きりの夜（部屋に二人だけの時）が先。無ければその日の出来事
     const p = currentTalk(s, npc);
     if (!p) return false;
+    if (p.id === 'birthday') { await playBirthdayAsk(npc, p); return true; }
     const ev = TALK_EVENTS[p.id];
     if (p.id === 'rumor_reached') rumorHit(s, p);
     if (p.id === 'spec_prisonBack') prisonBackHit(s, p);

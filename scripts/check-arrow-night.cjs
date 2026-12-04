@@ -5,7 +5,7 @@ const { chromium, devices } = require('playwright');
   const out = process.argv[2] || null;
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const res = []; const check = (n, ok, d = '') => { res.push(ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
-  for (const [label, tag] of [['生活棟 4：4（ボード版）', 'living44'], ['生活棟 5：3（1 人が見物）', 'living53'], ['監獄棟 2：2（手作り版）', 'prison']]) {
+  for (const [label, tag] of [['生活棟 4：4（ボード版）', 'living44'], ['生活棟 5：3（1 人が見物）', 'living53'], ['生活棟 エミリーなし（ココかダニーが司会）', 'livingNoEmily'], ['監獄棟 2：2（手作り版）', 'prison']]) {
     const ctx = await browser.newContext({ ...devices['iPhone 13 landscape'] });
     const page = await ctx.newPage();
     const errs = []; page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); page.on('pageerror', (e) => errs.push(String(e)));

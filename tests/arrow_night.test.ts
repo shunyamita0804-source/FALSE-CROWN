@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
 import { aliveNpcs, rel } from '../src/core/state';
-import { ARROW, ARROW_DATA, arrowCounts, arrowSetup, arrowSides, arrowTurn, declineArrow, npcChoice, playAll, playRound, resolveArrow } from '../src/core/arrowNight';
+import { ARROW, ARROW_DATA, arrowCounts, arrowSetup, arrowSides, arrowTurn, declineArrow, hostLine, npcChoice, playAll, playRound, resolveArrow } from '../src/core/arrowNight';
 import { friendOf } from '../src/core/friendship';
 import { Rng } from '../src/core/rng';
 import { NPC_BY_ID, type CharId, type NpcId } from '../src/data/characters';
@@ -68,9 +68,21 @@ describe('起きる条件', () => {
     expect(st.standing).toBe(EM);
     expect(st.bottom).toContain('hero');
   });
-  it('エミリーが生活棟にいなければ、生活棟では起きない', () => {
-    const s = wingOf(3, 'living', 4, 4, { emily: false });
-    expect(arrowSetup(s)).toBeNull();
+  it('エミリーが生活棟にいなければ、ココかダニーがエミリーのケースで司会（12-04 本人）。3 人ともいなければ起きない', () => {
+    const KO = 'npc_03_kurose' as NpcId;
+    const s = wingOf(3, 'living', 4, 4, { emily: false, must: [KO] });
+    const st = arrowSetup(s)!;
+    expect(st.mode).toBe('board');
+    expect(st.leader).toBe(KO);
+    expect(hostLine(KO, 'invite').t).toContain('{short:npc_09_asahina}ちゃんのケース');
+    const s2 = wingOf(3, 'living', 4, 4, { emily: false, must: [DN] });
+    s2.actors[KO].house = 'prison';
+    expect(arrowSetup(s2)?.leader).toBe(DN);
+    s2.actors[DN].house = 'prison';
+    s2.actors.npc_06_kiryu.house = 'living';
+    const men = aliveNpcs(s2).filter((x) => s2.actors[x].house === 'living' && NPC_BY_ID[x].gender === 'm').length + 1;
+    const women = aliveNpcs(s2).filter((x) => s2.actors[x].house === 'living' && NPC_BY_ID[x].gender === 'f').length;
+    if (men >= 2 && women >= 2 && Math.abs(men - women) <= 2) expect(arrowSetup(s2)).toBeNull();
   });
   it('人数の差が 3 以上、または片方が 1 人なら起きない', () => {
     expect(arrowSetup(wingOf(4, 'living', 5, 2))).toBeNull();

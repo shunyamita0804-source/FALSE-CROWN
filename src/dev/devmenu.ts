@@ -21,6 +21,9 @@ import type { GameState, Phase } from '../core/types';
 import { devLocks, setDevLocks } from '../app/entitlement';
 import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
 import { ARROW, arrowSetup } from '../core/arrowNight';
+import { ORGANIZERS, birthdayOf, chooseRole, devBirthdayToday } from '../core/birthday';
+import { talkOf, todaysTalk } from '../core/talkEvents';
+import { tourKey } from '../core/tour';
 import { CLOCK } from '../core/clock';
 import { CONFIG, scheduleFor } from '../data/config';
 import { t } from '../i18n/i18n';
@@ -412,7 +415,7 @@ export function devMenu(): Promise<GameState | null> {
      * アロー・ナイト（仮、docs/arrow_night.md）の確認：DAY2 の夜 20:30 過ぎに、棟の顔ぶれを指定の男女比にして、主人公をリビング／共同牢に置く。
      * 数秒で誘われる。棟の割り当ては検証用に作り直す（本番の順位とは関係ない）
      */
-    const arrowCase = async (kind: 'living44' | 'living53' | 'prisonHand') => {
+    const arrowCase = async (kind: 'living44' | 'living53' | 'livingNoEmily' | 'prisonHand') => {
       for (let i = 0; i < 12; i++) {
         const s = useNewDay1(fresh());
         s.phase = 'morning';
@@ -430,6 +433,7 @@ export function devMenu(): Promise<GameState | null> {
         let members: NpcId[];
         if (kind === 'living44') { const w = pickW(4, true); members = [...men.slice(0, Math.max(1, w.length - 1)), ...w]; }
         else if (kind === 'living53') { const w = pickW(3, true); members = [...men.slice(0, Math.min(4, w.length + 1)), ...w]; }
+        else if (kind === 'livingNoEmily') { const w = ['npc_03_kurose' as NpcId, ...women.filter((x) => x !== EM && x !== 'npc_03_kurose')].filter((x) => npcs.includes(x)).slice(0, 3); members = [...men.slice(0, w.length), ...w]; }
         else members = [DN, ...pickW(2, false)];
         for (const id of npcs) s.actors[id].house = members.includes(id) ? wing : wing === 'living' ? 'prison' : 'living';
         s.actors.hero.house = wing;
@@ -447,6 +451,46 @@ export function devMenu(): Promise<GameState | null> {
         return;
       }
       await alertDialog('開始できません', 'DAY2 の夜まで進められませんでした。もう一度試してください。');
+    };
+    /**
+     * サプライズの誕生日会（core/birthday.ts）の確認：DAY2 の生活棟に 6 人。ask＝午後、言い出し役がすぐ持ちかける。
+     * party＝夜 20:30 過ぎ、持ちかけ済み（声をかける係）でリビングにいて、数秒で会が始まる
+     */
+    const birthdayCase = async (kind: 'ask' | 'party' | 'noOrg') => {
+      for (let i = 0; i < 12; i++) {
+        const s = useNewDay1(fresh());
+        s.phase = 'morning';
+        if (!(await autoAdvance(s, 2, kind === 'party' ? 'night' : 'house', { free: true }))) continue;
+        for (const id of NPC_IDS) if (s.actors[id]) s.actors[id].alive = true;
+        const npcs = NPC_IDS.filter((id) => s.actors[id].alive);
+        const orgs = ORGANIZERS as readonly NpcId[];
+        const pool = kind === 'noOrg' ? npcs.filter((x) => !orgs.includes(x)) : npcs;
+        const members = pool.slice(0, 6);
+        for (const id of npcs) s.actors[id].house = members.includes(id) ? 'living' : 'prison';
+        s.actors.hero.house = 'living';
+        for (const id of members) placeIn(s, id, 'dining');
+        placeIn(s, 'hero', 'dining');
+        delete s.flags['arrow:living'];
+        s.flags[tourKey('living')] = true;
+        const T = talkOf(s);
+        T.plan = undefined;
+        devBirthdayToday(s);
+        if (kind === 'party') {
+          s.phase = 'house';
+          const p = todaysTalk(s);
+          if (p?.id !== 'birthday') continue;
+          p.done = true;
+          const b = birthdayOf(s);
+          chooseRole(s, 'invite', members.find((x) => x !== b.who && x !== b.org));
+          s.phase = 'night';
+          s.flags.phaseKey = `${s.day}:night`;
+          s.phaseLeft = (CLOCK.curfew - ARROW.from - 5) * 1000;
+        } else s.flags.devBirthday = true;
+        s.flags.devSwap = true;
+        done(s);
+        return;
+      }
+      await alertDialog('開始できません', 'DAY2 まで進められませんでした。もう一度試してください。');
     };
     // 2026-12-02 本人「DAY1・2・3 のメインマッチと監獄マッチが試遊できればいい」でメニューから外した検証用。必要になったら render に戻す
     void [startAt, heistPractice, heistAt, protoAt, outbreakAt, contrabandPractice, day3Practice, finalCase, medalCase, startIn, legacyCase, giveBgClues, talkCase, bondsCase, testMatch, unIntroduce, protoState, isPrivateRoom, isRetired, ROOM_IDS, CATALOG, isImplemented, saveMeta, TALK_PROTO, strategyEnabled, recOf, openLock, runToEnd, choose, toast];
@@ -480,8 +524,9 @@ export function devMenu(): Promise<GameState | null> {
         sec('【DAY3】', '10 人（DAY1・2 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・ゲート', () => void mainAt(3, 'cg'))),
           prisonRow(3)),
-        sec('【生活イベント】', 'アロー・ナイト（仮）。DAY2 の夜、数秒で誘われる',
-          row(tag('仮'), b('生活棟 4：4（ボード版）', () => void arrowCase('living44')), b('生活棟 5：3（1 人が見物）', () => void arrowCase('living53')), b('監獄棟 2：2（手作り版）', () => void arrowCase('prisonHand')))),
+        sec('【生活イベント】', 'アロー・ナイト（仮）・誕生日会。DAY2、数秒で始まる',
+          row(tag('仮'), b('生活棟 4：4（ボード版）', () => void arrowCase('living44')), b('生活棟 5：3（1 人が見物）', () => void arrowCase('living53')), b('生活棟 エミリーなし（ココかダニーが司会）', () => void arrowCase('livingNoEmily')), b('監獄棟 2：2（手作り版）', () => void arrowCase('prisonHand'))),
+          row(tag('仮'), h('small', { class: 'dim' }, '誕生日会'), b('持ちかけから（DAY2 午後）', () => void birthdayCase('ask')), b('言い出し役 4 人がいない棟', () => void birthdayCase('noOrg')), b('夜の会から', () => void birthdayCase('party')))),
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
           row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct')))),
       );
