@@ -15,7 +15,8 @@ import { lineText } from '../i18n/data';
 import { t } from '../i18n/i18n';
 import { choose, fade, h } from './dom';
 import data from '../data/opening.json';
-import { HERO_JOBS, JOB_QUESTION } from '../core/heroJob';
+import { HERO_JOBS, JOB_QUESTION, jobsFor } from '../core/heroJob';
+import { jobUnlocks } from '../app/entitlement';
 
 interface RawLine { s: string; t: string; e?: string; v?: string }
 export interface OpeningData {
@@ -52,7 +53,9 @@ const cgOf = (name: string): string | null => assetUrl(`backgrounds/${name}`);
 /** オープニングを流す。選んだ参加の理由（選ぶ前に飛ばした時は null）と、途中で飛ばしたかを返す */
 /** 主人公の職業を選ぶ（参加の理由の後。オープニングを飛ばした時は、これだけ単独で出す） */
 export async function chooseHeroJob(alone = false): Promise<string> {
-  return choose(t('opening.jobTitle'), h('div', null, alone ? t('opening.jobSkip') : fillOpening(JOB_QUESTION)), HERO_JOBS.map((j) => ({ label: lineText(j.label), value: j.id as string, kind: 'secondary' as const })), {});
+  // 2周目の職業・特別な職業は、解放されている時だけ並ぶ（印で分かるように）
+  const jobs = jobsFor(jobUnlocks(G.meta));
+  return choose(t('opening.jobTitle'), h('div', null, alone ? t('opening.jobSkip') : fillOpening(JOB_QUESTION)), jobs.map((j) => ({ label: lineText(j.label), value: j.id as string, kind: 'secondary' as const, hint: j.tier === 2 ? t('opening.jobTier2') : j.tier === 3 ? t('opening.jobTier3') : undefined })), {});
 }
 
 export async function openingScreen(): Promise<{ motive: string | null; job: string | null; skipped: boolean }> {

@@ -129,3 +129,22 @@ describe('知名度と自己紹介の反応', () => {
     }
   });
 });
+
+describe('有名な職業の主人公（2026-12-04 本人：課金の特別な職業は周りの台詞が変わる）', () => {
+  it('有名度 2 の主人公には、初対面の反応の代わりに有名人への反応が 2 人まで出る。2 周目の職業（有名度 1）は変わらない', async () => {
+    const { introReactions } = await import('../src/core/fame');
+    const { NPC_IDS } = await import('../src/data/characters');
+    const present = ['hero', ...NPC_IDS];
+    const famous = introReactions('hero', present, 3, { heroName: 'ユウ', heroFame: 'famous' });
+    expect(famous.length).toBe(2);
+    expect(famous.every((r) => r.text.includes('ユウ'))).toBe(true);
+    const plain = introReactions('hero', present, 3, { heroName: 'ユウ' });
+    const known = introReactions('hero', present, 3, { heroName: 'ユウ', heroFame: 'known' });
+    expect(known.length).toBe(plain.length);
+    // 少し有名な主人公に「無名か」とは言わない
+    for (let seed = 1; seed < 30; seed++) {
+      const k = introReactions('hero', present, seed, { heroName: 'ユウ', heroFame: 'known' });
+      expect(k.every((r) => !/無名|知らない|データのない/.test(r.text))).toBe(true);
+    }
+  });
+});

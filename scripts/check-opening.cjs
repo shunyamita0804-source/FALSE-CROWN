@@ -49,7 +49,7 @@ const { chromium, devices } = require('playwright');
   await shot('op_2_choice');
   await choice.tap(); await page.waitForTimeout(400);
   // 職業（2026-12-04 本人：オープニングで選ぶ）
-  const job = page.getByRole('button', { name: /^看護師$/ });
+  const job = page.getByRole('button', { name: /^美容師$/ });
   check('参加の理由のあとに職業を選べる', await advance(async () => (await job.count()) > 0), JSON.stringify(seen.slice(-3)));
   await job.tap(); await page.waitForTimeout(400);
   const inArrival = async () => (await ev(() => !!window.__fc.G.arrival));
@@ -71,8 +71,8 @@ const { chromium, devices } = require('playwright');
   check('操作はさせない（自動で歩く）', st.active === false);
   check('柱の側面の根元（横 6・縦 8）には立てない', st.pillar === true);
   check('選んだ理由が残る', st.motive === 'test', String(st.motive));
-  check('選んだ職業が残る', (await ev(() => window.__fc.G.state.flags.heroJob)) === 'nurse');
-  check('職業の一言が出る', seen.some((l) => l[1].includes('シフト')), '');
+  check('選んだ職業が残る', (await ev(() => window.__fc.G.state.flags.heroJob)) === 'stylist');
+  check('職業の一言が出る', seen.some((l) => l[1].includes('指名')), '');
   let call = '';
   for (let i = 0; i < 20 && !call.includes('開会式が始まります'); i++) { await page.waitForTimeout(200); call = (await page.locator('.dlg-text').innerText().catch(() => '')).trim(); }
   check('玄関で開会式の呼び出し', call.includes('開会式が始まります'), call);

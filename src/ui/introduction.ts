@@ -12,6 +12,8 @@ import { Sound, type BgmId } from '../audio/audio';
 import { lineClip, voiceClip, type ExtraVoice } from '../audio/voice';
 import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringSeats, type IntroLine, type Seat } from '../core/introduction';
 import { fameTag, introReactionPlan } from '../core/fame';
+import { heroFame, heroFameLevel, heroJobDef } from '../core/heroJob';
+import { lineText } from '../i18n/data';
 import { NPC_BY_ID } from '../data/characters';
 import { introRadar } from './abilitychart';
 import { rngOf } from '../core/state';
@@ -81,7 +83,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     // 反応した人に本人が返すこともある（返しは by が本人、about が反応した人）。同じ人ばかり反応しないよう、全員分をまとめて決める
     type Beat = { kind: 'self'; line: IntroLine; n: number } | { kind: 'react'; by: CharId; about: CharId; text: string; expr?: string; voice?: string; src?: string };
     const beats: Beat[] = [];
-    const plan = introReactionPlan(lines.map((l) => l.id), ids, s.seed, s.hero.name);
+    const plan = introReactionPlan(lines.map((l) => l.id), ids, s.seed, s.hero.name, heroFame(s));
     lines.forEach((line, n) => {
       beats.push({ kind: 'self', line, n });
       for (const r of plan.get(line.id) ?? []) {
@@ -180,7 +182,9 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       profile.append(b);
       // 名前と年齢・職業は 1 行の名札にまとめ、台詞の枠の上の縁にかぶせる。
       // 有名かどうかの印は出さない（周りの反応で感じ取らせる。本人の指摘 2026-11-30）。肩書きの一行だけ台詞の上に
-      const fame = fameTag(l.id);
+      // 主人公は、有名な職業（2周目・特別な職業）の時だけ肩書きを出す
+      const hj = l.id === 'hero' && heroFameLevel(s) >= 1 ? heroJobDef(s) : undefined;
+      const fame = hj ? { tag: lineText(hj.label) } : fameTag(l.id);
       tab.append(h('div', { class: 'intro-name' }, h('b', null, l.name)), h('span', { class: 'intro-meta' }, meta));
       card.append(
         tab,

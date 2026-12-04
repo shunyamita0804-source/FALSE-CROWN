@@ -1,25 +1,43 @@
 /**
- * 主人公の職業（2026-12-04 本人：オープニングで選ぶ）。会話イベントの台詞と反応が職業で変わる。
- * 選んだ id は s.flags.heroJob。候補と台詞は data/opening.json の hero.jobs。
+ * 主人公の職業（2026-12-04 本人：オープニングで選ぶ）。選んだ id は s.flags.heroJob。候補と台詞は data/opening.json の hero.jobs。
+ * - tier 1：はじめから（会社員・大学生・美容師・マジシャン）
+ * - tier 2：2周目から（会社役員・有名大学の学生・人気美容師・テレビに出るマジシャン）。有名度 1。見た目だけ変わり、友好度と台詞は変わらない
+ * - tier 3：課金の特別な職業（人気アイドル歌手・人気俳優）。有名度 2（最大）。見た目と周りの台詞が変わる
+ * 解放の決まりは app/entitlement.ts（開発版は全部選べる）。
  */
 import data from '../data/opening.json';
 import { lineText } from '../i18n/data';
+import type { Fame } from './fame';
 import type { GameState } from './types';
 
-export type HeroJob = 'sales' | 'student' | 'nurse' | 'cafe';
-export interface JobDef { id: HeroJob; label: string; short: string; line: string; e?: string }
+export type HeroJob = 'sales' | 'student' | 'stylist' | 'magician' | 'exec' | 'elite' | 'stylist2' | 'magician2' | 'artist' | 'actor';
+export type JobTier = 1 | 2 | 3;
+export interface JobDef { id: HeroJob; tier: JobTier; fame: 0 | 1 | 2; base?: HeroJob; label: string; short: string; line: string; e?: string }
 export const HERO_JOBS: readonly JobDef[] = (data as unknown as { hero: { jobs: JobDef[] } }).hero.jobs;
 export const JOB_QUESTION: string = (data as unknown as { hero: { jobQuestion: string } }).hero.jobQuestion;
+
+/** 選べる職業（tier 2・3 は解放されている時だけ） */
+export function jobsFor(open: { second: boolean; special: boolean }): JobDef[] {
+  return HERO_JOBS.filter((j) => j.tier === 1 || (j.tier === 2 && open.second) || (j.tier === 3 && open.special));
+}
 
 /** 主人公の職業（まだ選んでいなければ null） */
 export function heroJob(s: GameState): HeroJob | null {
   const j = s.flags.heroJob;
   return typeof j === 'string' && HERO_JOBS.some((x) => x.id === j) ? (j as HeroJob) : null;
 }
+export const heroJobDef = (s: GameState): JobDef | undefined => HERO_JOBS.find((x) => x.id === heroJob(s));
+
+/** 職業の系統（格上げした職業は元の職業。台詞の書き分けは系統で引く） */
+export const heroJobBase = (s: GameState): HeroJob | null => { const d = heroJobDef(s); return d ? d.base ?? d.id : null; };
+
+/** 主人公の有名度（0 無名／1 少し有名／2 有名） */
+export const heroFameLevel = (s: GameState): 0 | 1 | 2 => heroJobDef(s)?.fame ?? 0;
+/** 自己紹介の知名度の表し方 */
+export const heroFame = (s: GameState): Fame => (['none', 'known', 'famous'] as const)[heroFameLevel(s)];
 
 /** 名札などに出す短い職業名 */
 export function heroJobShort(s: GameState): string | null {
-  const j = heroJob(s);
-  const d = j ? HERO_JOBS.find((x) => x.id === j) : undefined;
+  const d = heroJobDef(s);
   return d ? lineText(d.short) : null;
 }
