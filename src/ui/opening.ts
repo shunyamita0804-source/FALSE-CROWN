@@ -13,7 +13,7 @@ import { CONFIG, FINAL_DAY } from '../data/config';
 import { fillNames, inCast } from '../data/characters';
 import { lineText } from '../i18n/data';
 import { t } from '../i18n/i18n';
-import { choose, fade, h } from './dom';
+import { choose, fade, h, preloadScene } from './dom';
 import data from '../data/opening.json';
 import { HERO_JOBS, JOB_QUESTION, jobText, jobsFor } from '../core/heroJob';
 import { jobUnlocks } from '../app/entitlement';
@@ -85,6 +85,9 @@ export async function openingScreen(): Promise<{ motive: string | null; job: str
   };
   const invitation = has(`${H.invitation.cg}_${g}`) ? `${H.invitation.cg}_${g}` : H.invitation.cg;
   Sound.bgm('night', 1200);
+  // オープニングの絵（主人公の部屋・招待状・3 人の場面・封筒・到着の朝）を、始まる前にまとめて読む。場面の途中で読み込みを待たないように
+  const bgUrl = (n: string) => assetUrl(`backgrounds/${n}`);
+  await preloadScene([bgUrl(room()), bgUrl(invitation), ...OPENING.scenes.filter((sc) => inCast(sc.who)).flatMap((sc) => sc.parts.map((pt) => bgUrl(pt.bg))), bgUrl(OPENING.night.cg), bgUrl(OPENING.morning.cg)]);
   await fade(false, 400);
   // 1. 主人公の夜
   await story(toLines(H.pre), room());

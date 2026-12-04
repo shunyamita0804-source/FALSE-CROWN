@@ -7,6 +7,7 @@
 import { noteTurn } from '../audio/turn';
 import { fitPageToScreen, onTypingEnd, typingNow } from '../display/viewport';
 import { t } from '../i18n/i18n';
+import { LOADING_DELAY, fieldReady, hideLoading, holdBlack, isLoaded, isOpaqueScreen, loadImages, loadingIndicator, nextFrame, pendingScreens, showLoading, urlsIn } from './loading';
 import './closex.css';
 
 export type Child = Node | string | number | null | undefined | false | Child[];
@@ -140,7 +141,8 @@ export function openLayer(el: HTMLElement, opts: Partial<Omit<Layer, 'el'>> = {}
   if (layer.modal && document.getElementById('fade')?.classList.contains('on')) void fade(false, 200);
   stage.appendChild(el);
   layers.push(layer);
-  requestAnimationFrame(() => el.classList.add('open'));
+  // 全画面の画面は、中の絵がそろってから出す（ui/loading.ts）。呼び出し側が中身を詰め終えた次のコマで確かめる
+  requestAnimationFrame(() => void revealWhenLoaded(el));
   refreshCover();
   listeners.forEach((f) => f());
   focusFirst(layer);
@@ -192,6 +194,8 @@ export function focusFirst(layer: Layer, keep = false): void {
 export function uiKey(key: NavKey): boolean {
   const layer = topLayer();
   if (!layer) return false;
+  // 絵がそろうのを待っている（まだ見えていない）画面は、押しても反応させない
+  if (layer.el.classList.contains('layer-wait')) return true;
   if (layer.onKey?.(key)) return true;
   if (key === 'b') {
     if (layer.onCancel) layer.onCancel();
@@ -452,18 +456,97 @@ export function fmtTime(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** 画面遷移のフェード */
-export function fade(toBlack: boolean, ms = 350, label?: string): Promise<void> {
+/** 暗転の幕（中央に行き先の名前、右下に「Loading…」） */
+function fadeEl(): HTMLElement {
   let el = document.getElementById('fade');
   if (!el) {
-    el = h('div', { id: 'fade' });
+    el = h('div', { id: 'fade' }, h('span', { class: 'fade-label' }), loadingIndicator());
     document.body.appendChild(el);
   }
-  if (toBlack) el.textContent = label ?? '';
+  return el;
+}
+
+/** 暗転した回数（明ける前に、別の所がまた暗転させたかを見分ける） */
+let fadeSeq = 0;
+
+/** すぐに真っ暗にする（行き先の名前は出さない） */
+function coverNow(el: HTMLElement): void {
+  fadeSeq++;
+  (el.querySelector('.fade-label') as HTMLElement).textContent = '';
+  el.style.transitionDuration = '0ms';
+  void el.offsetWidth;
+  el.classList.add('on');
+}
+
+/**
+ * 画面遷移のフェード。
+ * 明ける時（toBlack=false）は、映す館内の部屋の絵と、開いている全画面の画面の絵がそろうまで暗転のまま待つ
+ * （2026-12-04 本人の指摘：入った後に物が後から出てくる）。待ちが長い時だけ右下に「Loading…」を出す。
+ * 暗転していない時に、館内の部屋の絵がまだそろっていなければ、すぐに暗転してから待つ
+ */
+export async function fade(toBlack: boolean, ms = 350, label?: string): Promise<void> {
+  const el = fadeEl();
+  if (toBlack) {
+    fadeSeq++;
+    (el.querySelector('.fade-label') as HTMLElement).textContent = label ?? '';
+  } else {
+    let on = el.classList.contains('on');
+    if (!on && !fieldReady()) {
+      // 館内を映し始めた直後は、部屋を組み立てるのに 1〜2 コマかかる。それでもそろわない時だけ暗転する
+      await nextFrame();
+      await nextFrame();
+      if (!fieldReady()) { coverNow(el); on = true; }
+    }
+    const seq0 = fadeSeq;
+    if (on) await holdBlack(el, () => fieldReady() && pendingScreens.size === 0);
+    // 待っている間に、別の所がまた暗転させた：明けるのはそちらに任せる
+    if (fadeSeq !== seq0) return;
+  }
   el.style.transitionDuration = `${ms}ms`;
   void el.offsetWidth;
   el.classList.toggle('on', toBlack);
   return new Promise((r) => setTimeout(r, ms + 20));
+}
+
+/**
+ * 全画面の画面（ui/loading.ts の isOpaqueScreen）を、中の絵がそろってから出す。
+ * そろうまでは見えないまま（後ろの画面が見えたまま）。LOADING_DELAY を超えたら暗転して「Loading…」を出し、そろったら明ける
+ */
+async function revealWhenLoaded(el: HTMLElement): Promise<void> {
+  if (!el.isConnected) return;
+  if (!isOpaqueScreen(el)) { el.classList.add('open'); return; }
+  const need = urlsIn(el).filter((u) => !isLoaded(u));
+  if (!need.length) { el.classList.add('open'); return; }
+  el.classList.add('layer-wait');
+  const p = loadImages(need);
+  pendingScreens.add(p);
+  const f = fadeEl();
+  let covered = 0;
+  const timer = setTimeout(() => {
+    if (f.classList.contains('on')) { showLoading(f); return; }
+    coverNow(f);
+    covered = fadeSeq;
+    showLoading(f);
+  }, LOADING_DELAY);
+  await p;
+  pendingScreens.delete(p);
+  clearTimeout(timer);
+  el.classList.remove('layer-wait');
+  el.classList.add('open');
+  // 自分で暗転した時だけ明ける（その後で別の所が暗転させていたら、そちらに任せる）
+  if (covered && covered === fadeSeq) await fade(false, 220);
+  else if (!pendingScreens.size && fieldReady()) await hideLoading(f);
+}
+
+/** 大きな場面の始まりに、その場面で使う絵をまとめて読む（暗転したまま。待ちが長ければ「Loading…」） */
+export async function preloadScene(urls: (string | null | undefined)[]): Promise<void> {
+  const list = urls.filter((u): u is string => !!u);
+  if (list.every(isLoaded)) return;
+  const el = fadeEl();
+  if (!el.classList.contains('on')) coverNow(el);
+  let done = false;
+  void loadImages(list).then(() => { done = true; });
+  await holdBlack(el, () => done);
 }
 
 /**
