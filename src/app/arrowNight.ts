@@ -13,6 +13,8 @@ import type { NpcId } from '../data/characters';
 const DELAY = 2500;
 let busy = false;
 let armed: { key: string; at: number } | null = null;
+/** 始まる直前と最中。NPC から主人公へ話しかけるのを止める */
+export const arrowHolding = (): boolean => busy || armed !== null;
 
 export function arrowTick(): void {
   const s = G.state;

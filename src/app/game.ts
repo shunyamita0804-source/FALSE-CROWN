@@ -57,9 +57,12 @@ import { checkMishap, nightKnock, nightOutAllowed, openFridge, prisonRequests } 
 import { expireRequests } from '../core/life';
 import { wingTick } from './wingScenes';
 import { tourTick } from './wingTour';
-import { arrowTick } from './arrowNight';
-import { birthdayTick } from './birthday';
-import { nightEventTick } from './nightEvents';
+import { arrowHolding, arrowTick } from './arrowNight';
+import { birthdayHolding, birthdayTick } from './birthday';
+import { nightEventHolding, nightEventTick } from './nightEvents';
+
+/** 夜の大きなイベントが始まる直前か最中。この間は NPC から主人公へ話しかけない */
+const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding();
 import { lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
 import { eveScene, farewellScene, missScene, nightMeetScene, sneakCallScene, sneakScene, sneakTick } from './lifeLate';
@@ -608,11 +611,11 @@ let leaveChecked = false;
 export function onBrainEvent(e: BrainEvent): void {
   const s = G.state!;
   if (e.type === 'approach' && e.other === 'hero') {
-    if (anyModal() || G.heroBusy) return;
+    if (anyModal() || G.heroBusy || bigEventHold()) return;
     Sound.se('notice');
     void G.ui.talkTo(e.npc, { event: e });
   } else if (e.type === 'invite') {
-    if (anyModal() || G.heroBusy) return;
+    if (anyModal() || G.heroBusy || bigEventHold()) return;
     Sound.se('notice');
     const npc = e.npc;
     const name = shortName(s, npc);
@@ -630,7 +633,7 @@ export function onBrainEvent(e: BrainEvent): void {
     });
   } else if (e.type === 'knock' && e.other === 'hero') {
     // 自分の個室にいる時に、誰かが訪ねてきた。入れるかどうかは自分で決める
-    if (anyModal() || G.heroBusy) return;
+    if (anyModal() || G.heroBusy || bigEventHold()) return;
     const npc = e.npc;
     const name = shortName(s, npc);
     Sound.knock();

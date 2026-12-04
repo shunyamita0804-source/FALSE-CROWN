@@ -19,6 +19,8 @@ let busy = false;
 let armed: { key: string; at: number } | null = null;
 const styleOf = (id: NpcId): string => SPEECH_STYLE[id] ?? 'casual';
 const story = (lines: L[]) => G.ui.playStory(toStory(lines));
+/** 始まる直前（誘いを待っている数秒）と最中。NPC から主人公へ話しかけるのを止める */
+export const nightEventHolding = (): boolean => busy || armed !== null;
 
 export function nightEventTick(): void {
   const s = G.state;

@@ -22,6 +22,7 @@
  * 誰が誰を選んだかは手帳の情報（tags arrow）に残り、翌日以降の会話のネタになる。
  */
 import { partyTonight } from './birthday';
+import { JOB_AFF, jobAffinity } from './heroJob';
 import data from '../data/arrow_night.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { addFriend } from './friendship';
@@ -184,6 +185,11 @@ export function npcChoice(s: GameState, chooser: NpcId, targets: CharId[], p: Ar
     let v: number;
     if (chooser === HELENA && genderOf(s, t) === 'm') v = like - r.wary / 100 - r.hostility / 100; // 消去法
     else v = p.w.like * like + p.w.trust * trust + p.w.romance * romance * Math.max(0, like);
+    // 主人公の職業の好き嫌い（core/heroJob.ts の JOB_AFF。♥の人は恋のお題でもう少し）
+    if (t === 'hero') {
+      const a = jobAffinity(s, chooser);
+      v += a.v * JOB_AFF.arrow + (a.heart && a.v > 0 ? a.v * JOB_AFF.heart * romance * p.w.romance : 0);
+    }
     v += rng.gauss(0, ARROW.noise);
     if (v > bestV) { bestV = v; best = t; }
   }

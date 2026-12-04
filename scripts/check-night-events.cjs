@@ -15,7 +15,7 @@ const { chromium, devices } = require('playwright');
     await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
     await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
     await page.getByRole('button', { name: label, exact: true }).tap();
-    let invited = false, choices = 0, shots = 0;
+    let invited = false, choices = 0, shots = 0, offers = 0;
     for (let i = 0; i < 600; i++) {
       await page.waitForTimeout(150);
       const fin = await page.evaluate((k) => Object.values(window.__fc.G.state?.infos || {}).some((x) => x.tags.includes('night') && x.tags.includes(k)), kind);
@@ -24,6 +24,7 @@ const { chromium, devices } = require('playwright');
       if (dlg) {
         if (dlg.includes('参加する')) invited = true;
         choices++;
+        if (/提案/.test(dlg)) offers++;
         if (out && shots < 3) { shots++; await page.screenshot({ path: `${out}/night_${label}_${shots}.png` }); }
         // NPC からの提案など、確かめたい出来事でない選択は最後（断る）を選ぶ
         await page.evaluate(() => { const d = document.querySelector('.choose-dlg'); const bs = [...d.querySelectorAll('.btn')]; (/提案/.test(d.textContent) ? bs[bs.length - 1] : bs[0]).click(); });
@@ -38,6 +39,7 @@ const { chromium, devices } = require('playwright');
     const st = await page.evaluate((k) => { const s = window.__fc.G.state; return { info: Object.values(s.infos).filter((x) => x.tags.includes('night') && x.tags.includes(k)).map((x) => x.text), tells: Object.values(s.infos).filter((x) => x.tags.includes('tell')).length }; }, kind);
     check(`${label}：誘われて参加できる`, invited);
     check(`${label}：最後まで進んで手帳に記録`, st.info.length === 1, st.info[0] || `choices=${choices}`);
+    check(`${label}：途中で NPC から話しかけられない`, offers === 0, `offers=${offers}`);
     check(`${label}：画面のエラーがない`, errs.length === 0, errs.slice(0, 3).join(' | '));
     await ctx.close();
   }

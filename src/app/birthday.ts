@@ -22,6 +22,8 @@ let busy = false;
 let armed: { key: string; at: number } | null = null;
 const DELAY = 2000;
 export const birthdayBusy = (): boolean => busy;
+/** 始まる直前と最中。NPC から主人公へ話しかけるのを止める */
+export const birthdayHolding = (): boolean => busy || armed !== null;
 
 /** 言い出し役から持ちかけられる（会話イベントの枠） */
 export async function playBirthdayAsk(npc: NpcId, p: TalkPlan): Promise<void> {

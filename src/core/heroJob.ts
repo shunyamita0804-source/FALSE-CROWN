@@ -1,12 +1,13 @@
 /**
  * 主人公の職業（2026-12-04 本人：オープニングで選ぶ）。選んだ id は s.flags.heroJob。候補と台詞は data/opening.json の hero.jobs。
  * - tier 1：はじめから（会社員・大学生・美容師・ニート）
- * - tier 2：2周目から（会社役員・有名大学の学生・人気美容師・脱獄犯）。有名度 1。見た目だけ変わり、友好度と台詞は変わらない
+ * - tier 2：2周目から（会社役員・有名大学の学生・人気美容師・脱獄犯）。有名度 1。見た目と、NPC ごとの好き嫌い（data/job_affinity.json）が変わる
  * - tier 3：課金の特別な職業（人気アイドル歌手・人気俳優・伝説のナンバーワンホスト・石油王の御曹司。女性は女優・キャバ嬢・石油王の娘）。有名度 2（最大）。見た目と周りの台詞が変わる
  * 解放の決まりは app/entitlement.ts（開発版は全部選べる）。
  */
 import data from '../data/opening.json';
 import reactData from '../data/job_reactions.json';
+import affData from '../data/job_affinity.json';
 import { lineText } from '../i18n/data';
 import type { Fame } from './fame';
 import { FRIEND, friendOf, respectOf } from './friendship';
@@ -54,18 +55,37 @@ export function heroJobShort(s: GameState): string | null {
   return d ? jobText(d, 'short', s.hero.gender) : null;
 }
 
+// ---------------- 職業と NPC の好き嫌い（data/job_affinity.json、2026-12-04 本人OK）----------------
+
+/**
+ * 効き方：段（◎+2 ○+1 △-1 ×-2）× friend を最初の友好度に足す。アロー・ナイトで主人公を選ぶ点に 段 × arrow、
+ * ♥（異性としての興味）の人は恋のお題で さらに 段 × heart × その人の色恋 × お題の恋の重み。試合や作戦には効かない
+ */
+export const JOB_AFF = { friend: 3, arrow: 0.03, heart: 0.04 } as const;
+interface AffRow { by: string; v: number; heart?: boolean; g?: 'm' | 'f'; why?: string }
+const AFF = (affData as unknown as { jobs: Partial<Record<HeroJob, AffRow[]>> }).jobs;
+
+/** その人の、主人公の職業への好き嫌い（-2〜+2）と、異性としての興味があるか */
+export function jobAffinity(s: GameState, npc: string): { v: number; heart: boolean } {
+  const j = heroJob(s);
+  const r = j ? (AFF[j] ?? []).find((x) => x.by === npc && (!x.g || x.g === s.hero.gender)) : undefined;
+  return { v: r?.v ?? 0, heart: !!r?.heart };
+}
+
 /** 特別な職業（有名度 2）の始まりの上乗せ（2026-12-04 本人がカードで選んだ：全員の友好度 +5・尊敬度 +5、ほかの損は付けない） */
 export const FAME_START = { friend: 5, respect: 5 };
 
-/** 職業が決まった時に一度だけ：有名度 2 なら、全員の友好度と尊敬度を上乗せする */
+/** 職業が決まった時に一度だけ：好き嫌いの分を友好度に足し、有名度 2 なら全員の友好度と尊敬度も上乗せする */
 export function applyJobStart(s: GameState): void {
-  if (s.flags.jobStartDone || heroFameLevel(s) < 2) return;
+  if (s.flags.jobStartDone || !heroJob(s)) return;
   s.flags.jobStartDone = true;
   s.friend ??= {};
   s.respect ??= {};
+  const fame = heroFameLevel(s) >= 2;
   for (const n of aliveNpcs(s)) {
-    s.friend[n] = Math.min(FRIEND.max, friendOf(s, n) + FAME_START.friend);
-    s.respect[n] = Math.min(FRIEND.max, respectOf(s, n) + FAME_START.respect);
+    const add = jobAffinity(s, n).v * JOB_AFF.friend + (fame ? FAME_START.friend : 0);
+    if (add) s.friend[n] = Math.max(0, Math.min(FRIEND.max, friendOf(s, n) + add));
+    if (fame) s.respect[n] = Math.min(FRIEND.max, respectOf(s, n) + FAME_START.respect);
   }
 }
 
