@@ -2,6 +2,8 @@
  * クラウン・クエストの会場の場所（マス）。地図（world/maps.ts）と、競技の CPU の移動時間の見積もり（画面の無い自動対戦）の両方が使う。
  * 部屋の絵は正式素材が届くまでの仮（広場＝地下迷宮の入口、A＝秘密の書斎、B＝旧競技場、C＝研究室の絵を借りる。docs/quest.md）。
  */
+import QC from '../data/quest.json';
+
 export const Q_PLAZA = 'quest_plaza';
 export const Q_ROOM = { A: 'quest_a', B: 'quest_b', C: 'quest_c' } as const;
 export type QKey = keyof typeof Q_ROOM;
@@ -49,40 +51,46 @@ export const A_POINTS: QSpot[] = [
 /** A の回答装置（奥の壁の金庫。仮） */
 export const A_DEVICE: QSpot = { x: 10, y: 4, area: [9, 1, 10, 3] };
 
-/** B：床の左上のマスと大きさ（8×6）。入口・出口は床の下の 1 段（startCol・goalCol は問題の側） */
-export const B_ORIGIN = { x: 12, y: 9 };
-export const B_COLS = 8;
-export const B_ROWS = 6;
-/** 床のまわりの柵（入口・出口のマスを除く）。地図の当たり判定に使う */
+/**
+ * B：床の左上のマスと大きさ（6×4。2026-12-04 に 8×6 の小さいマスから、1 マス＝2×2 歩の大きいマスにした）。
+ * 入口・出口は床の下の柵の切れ目（1 マス分の幅＝2 歩）。startCol・goalCol は問題の側（quest_gen）と同じ
+ */
+export const B_CELL = QC.approved.b.cellTiles;
+export const B_COLS = QC.approved.b.cols;
+export const B_ROWS = QC.approved.b.rows;
+export const B_ORIGIN = { x: 10, y: 8 };
+/** 床のまわりの柵（入口・出口の切れ目を除く）。地図の当たり判定に使う */
 export function bFence(startCol: number, goalCol: number): [number, number, number, number][] {
   const x0 = B_ORIGIN.x - 1;
-  const x1 = B_ORIGIN.x + B_COLS;
+  const x1 = B_ORIGIN.x + B_COLS * B_CELL;
   const y0 = B_ORIGIN.y - 1;
-  const y1 = B_ORIGIN.y + B_ROWS;
+  const y1 = B_ORIGIN.y + B_ROWS * B_CELL;
   const out: [number, number, number, number][] = [[x0, y0, x1, y0], [x0, y0, x0, y1], [x1, y0, x1, y1]];
-  const gaps = [B_ORIGIN.x + startCol, B_ORIGIN.x + goalCol].sort((a, b) => a - b);
+  const gaps = [startCol, goalCol].sort((a, b) => a - b).map((c) => B_ORIGIN.x + c * B_CELL);
   let x = B_ORIGIN.x;
-  for (const g of gaps) { if (g > x) out.push([x, y1, g - 1, y1]); x = g + 1; }
+  for (const g of gaps) { if (g > x) out.push([x, y1, g - 1, y1]); x = g + B_CELL; }
   if (x <= x1 - 1) out.push([x, y1, x1 - 1, y1]);
   return out;
 }
 /** 入口・出口の列（地図は固定、問題も同じ列を使う。quest_gen の startCol・goalCol と同じ） */
 export const B_START_COL = 1;
-export const B_GOAL_COL = 6;
-export const bTileOf = (cell: number) => ({ x: B_ORIGIN.x + (cell % B_COLS), y: B_ORIGIN.y + Math.floor(cell / B_COLS) });
-export const B_START = { x: B_ORIGIN.x + B_START_COL, y: B_ORIGIN.y + B_ROWS };
-export const B_GOAL = { x: B_ORIGIN.x + B_GOAL_COL, y: B_ORIGIN.y + B_ROWS };
-/** マス（部屋の座標）が床のどこか：0〜47 は床、-1 は入口、-2 は出口、-9 は床の外 */
+export const B_GOAL_COL = B_COLS - 2;
+/** 床のマスの、人が立つ歩のマス（下の 2 歩の左右。k で左右を変えて、同じマスの人が重なりにくくする） */
+export const bTileOf = (cell: number, k = 0) => ({ x: B_ORIGIN.x + (cell % B_COLS) * B_CELL + (k & 1), y: B_ORIGIN.y + Math.floor(cell / B_COLS) * B_CELL + B_CELL - 1 });
+/** 入口・出口の切れ目の歩のマス（左側） */
+export const B_START = { x: B_ORIGIN.x + B_START_COL * B_CELL, y: B_ORIGIN.y + B_ROWS * B_CELL };
+export const B_GOAL = { x: B_ORIGIN.x + B_GOAL_COL * B_CELL, y: B_ORIGIN.y + B_ROWS * B_CELL };
+/** 歩のマス（部屋の座標）が床のどこか：0〜23 は床、-1 は入口、-2 は出口、-9 は床の外 */
 export function bCellAt(x: number, y: number): number {
-  if (x === B_START.x && y === B_START.y) return -1;
-  if (x === B_GOAL.x && y === B_GOAL.y) return -2;
-  const cx = x - B_ORIGIN.x;
-  const cy = y - B_ORIGIN.y;
-  if (cx < 0 || cy < 0 || cx >= B_COLS || cy >= B_ROWS) return -9;
+  if (y === B_START.y && x >= B_START.x && x < B_START.x + B_CELL) return -1;
+  if (y === B_GOAL.y && x >= B_GOAL.x && x < B_GOAL.x + B_CELL) return -2;
+  const cx = Math.floor((x - B_ORIGIN.x) / B_CELL);
+  const cy = Math.floor((y - B_ORIGIN.y) / B_CELL);
+  if (x < B_ORIGIN.x || y < B_ORIGIN.y || cx >= B_COLS || cy >= B_ROWS) return -9;
   return cy * B_COLS + cx;
 }
 /** B の見物の場所（柵の外） */
-export const B_WATCH: { x: number; y: number }[] = [[9, 9], [9, 11], [9, 13], [22, 9], [22, 11], [22, 13], [11, 17], [15, 17], [20, 17], [10, 7], [21, 7]].map(([x, y]) => ({ x, y }));
+export const B_WATCH: { x: number; y: number }[] = [[7, 9], [7, 12], [7, 15], [24, 9], [24, 12], [24, 15], [10, 18], [15, 18], [21, 18], [8, 7], [23, 7]].map(([x, y]) => ({ x, y }));
 
 /** C：天秤の台 12（研究室の小さな机。誰が使っても占有しない） */
 export const C_STATIONS: QSpot[] = [

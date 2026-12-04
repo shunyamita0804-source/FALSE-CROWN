@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
-import { HERO_JOBS, applyJobStart, heroFame, heroFameLevel, jobsFor } from '../src/core/heroJob';
+import { HERO_JOBS, JOB_AFF, applyJobStart, heroFame, heroFameLevel, jobAffinity, jobsFor } from '../src/core/heroJob';
 import { friendOf, respectOf } from '../src/core/friendship';
 import { NPC_IDS } from '../src/data/characters';
 
@@ -17,13 +17,16 @@ describe('主人公の職業', () => {
 
   it('有名度：はじめの職業 0、格上げ 1、特別 2。上乗せは特別な職業だけ、一度だけ', () => {
     const s = freshState(1);
-    const n = NPC_IDS.find((x) => s.actors[x]?.alive)!;
     s.flags.heroJob = 'elite';
+    // 好き嫌いの無い人で比べる（好き嫌いの分は下の別のテスト）
+    const none = (job: string, x: string) => { const t = { ...s, flags: { ...s.flags, heroJob: job } }; return jobAffinity(t, x).v === 0; };
+    const n = NPC_IDS.find((x) => s.actors[x]?.alive && none('elite', x) && none('artist', x))!;
     expect(heroFameLevel(s)).toBe(1);
     expect(heroFame(s)).toBe('known');
     const f0 = friendOf(s, n);
     applyJobStart(s);
     expect(friendOf(s, n)).toBe(f0);
+    delete s.flags.jobStartDone;
     s.flags.heroJob = 'artist';
     expect(heroFame(s)).toBe('famous');
     const r0 = respectOf(s, n);
@@ -31,6 +34,37 @@ describe('主人公の職業', () => {
     applyJobStart(s);
     expect(friendOf(s, n)).toBe(f0 + 5);
     expect(respectOf(s, n)).toBe(r0 + 5);
+  });
+});
+
+describe('職業と NPC の好き嫌い（2026-12-04 本人OK）', () => {
+  it('ニートはリチャードに嫌われ、ダニーに好かれる。最初の友好度に 段 × 3 が足される', () => {
+    const s = freshState(1);
+    s.flags.heroJob = 'neet';
+    const R = 'npc_04_mido', D = 'npc_07_tachibana';
+    expect(jobAffinity(s, R).v).toBe(-2);
+    expect(jobAffinity(s, D).v).toBe(1);
+    const r0 = friendOf(s, R), d0 = friendOf(s, D);
+    applyJobStart(s);
+    expect(friendOf(s, R)).toBe(Math.max(0, r0 - 2 * JOB_AFF.friend));
+    expect(friendOf(s, D)).toBe(d0 + JOB_AFF.friend);
+  });
+
+  it('主人公の性別で分かれる（ホストはロザリーに♥、キャバ嬢はリチャードに♥）。全部の職業に行があり、段は -2〜+2', () => {
+    const s = freshState(1);
+    s.flags.heroJob = 'host';
+    s.hero.gender = 'm';
+    expect(jobAffinity(s, 'npc_11_kisaragi')).toEqual({ v: 2, heart: true });
+    expect(jobAffinity(s, 'npc_04_mido').v).toBe(0);
+    s.hero.gender = 'f';
+    expect(jobAffinity(s, 'npc_11_kisaragi').v).toBe(0);
+    expect(jobAffinity(s, 'npc_04_mido')).toEqual({ v: 2, heart: true });
+    for (const j of HERO_JOBS) {
+      s.flags.heroJob = j.id;
+      const vs = NPC_IDS.map((n) => jobAffinity(s, n).v);
+      expect(vs.some((v) => v !== 0), j.id).toBe(true);
+      expect(vs.every((v) => v >= -2 && v <= 2), j.id).toBe(true);
+    }
   });
 });
 

@@ -31,7 +31,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     const G = window.__fc.G; const s = G.state; const sl = window.__fcSlot;
     if (!s) return null;
     const st = sl && sl.id === 'quest' ? sl.state : null;
-    return { phase: s.phase, hall: !!G.hall, open: !!s.flags.questOpen, hero: s.actors.hero.pos, rooms: st ? st.players.map((p) => s.actors[p].pos.room) : [], keys: st ? st.p.hero.keys : null, t: st ? st.t : 0, done: st ? st.phase : null, bRun: st ? st.p.hero.bRun : null, top: window.__fc.layer().top };
+    return { phase: s.phase, hall: !!G.hall, open: !!s.flags.questOpen, hero: s.actors.hero.pos, rooms: st ? st.players.map((p) => s.actors[p].pos.room) : [], keys: st ? st.p.hero.keys : null, t: st ? st.t : 0, done: st ? st.phase : null, bRun: st ? st.p.hero.bRun : null, bFails: st ? st.p.hero.bFails : 0, top: window.__fc.layer().top };
   });
   const closeX = async () => { const x = page.locator('.panel-x, .qt-x').last(); if (await x.count()) { await x.tap().catch(() => {}); await page.waitForTimeout(400); } };
   const place = (room, x, y) => page.evaluate(({ room, x, y }) => { const s = window.__fc.G.state; const h = s.actors.hero; h.pos = { room, x, y, dir: 'up' }; h.step = undefined; h.path = []; h.route = []; }, { room, x, y });
@@ -68,7 +68,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await shot('term_home');
   await page.locator('.qt-tab').nth(1).tap(); await page.waitForTimeout(400); await shot('term_task_a');
   await page.locator('.qt-chip', { hasText: 'B' }).first().tap(); await page.waitForTimeout(400); await shot('term_task_b');
-  check('お題 B：床の地図（48 マス・必須 2 つ）と法則の候補 6', (await page.locator('.qb-map.big .qb-cell').count()) === 48 && (await page.locator('.qb-map.big .qb-cell.req').count()) === 2 && (await page.locator('.qb-cands .qb-rule').count()) === 6);
+  check('お題 B：床の地図（24 マス・必須 1 つ）と法則の候補 4', (await page.locator('.qb-map.big .qb-cell').count()) === 24 && (await page.locator('.qb-map.big .qb-cell.req').count()) === 1 && (await page.locator('.qb-cands .qb-rule').count()) === 4);
   await page.locator('.qt-chip', { hasText: 'C' }).first().tap(); await page.waitForTimeout(400); await shot('term_task_c');
   await page.locator('.qt-tab').nth(3).tap(); await page.waitForTimeout(400); await shot('term_rank');
   await page.locator('.qt-x').tap(); await page.waitForTimeout(600);
@@ -132,22 +132,24 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   // B：床を歩く
   const bInfo = await page.evaluate(() => {
     const st = window.__fcSlot.state; const b = st.puzzle.b; const req = b.req.hero;
-    const ok = (r, p, n) => ({ inc: n > p, dec: n < p, div: p % n === 0, mul: n % p === 0, odd: (p + n) % 2 === 1, even: (p + n) % 2 === 0, near: Math.abs(p - n) <= 2, far: Math.abs(p - n) >= 4, big: p + n >= 10 })[r];
+    const ok = (r, p, n) => ({ inc: n > p, dec: n < p, div: p % n === 0, mul: n % p === 0, odd: (p + n) % 2 === 1, even: (p + n) % 2 === 0, near: Math.abs(p - n) <= 2, far: Math.abs(p - n) >= 3, big: p + n >= 10 })[r];
     const nb = (i) => { const x = i % b.cols, y = Math.floor(i / b.cols); const o = []; if (x > 0) o.push(i - 1); if (x < b.cols - 1) o.push(i + 1); if (y > 0) o.push(i - b.cols); if (y < b.rows - 1) o.push(i + b.cols); return o; };
     const entry = (b.rows - 1) * b.cols + b.startCol; const exit = (b.rows - 1) * b.cols + b.goalCol;
     // 状態（マス, 必須の印）で幅優先
-    const key = (c, m) => c * 4 + m; const prev = new Map(); const q = [];
-    const m0 = (req[0] === entry ? 1 : 0) | (req[1] === entry ? 2 : 0);
+    const W = 1 << req.length; const full = W - 1; const mk = (v) => req.reduce((m, r, k) => (r === v ? m | (1 << k) : m), 0);
+    const key = (c, m) => c * W + m; const prev = new Map(); const q = [];
+    const m0 = mk(entry);
     if (!ok(b.rules[b.cells[entry].c], b.startNum, b.cells[entry].n)) return null;
     q.push([entry, m0]); prev.set(key(entry, m0), null);
     let goal = null;
-    while (q.length) { const [c, m] = q.shift(); if (c === exit && m === 3) { goal = [c, m]; break; } for (const v of nb(c)) { if (!ok(b.rules[b.cells[v].c], b.cells[c].n, b.cells[v].n)) continue; const mm = m | (req[0] === v ? 1 : 0) | (req[1] === v ? 2 : 0); if (prev.has(key(v, mm))) continue; prev.set(key(v, mm), key(c, m)); q.push([v, mm]); } }
+    while (q.length) { const [c, m] = q.shift(); if (c === exit && m === full) { goal = [c, m]; break; } for (const v of nb(c)) { if (!ok(b.rules[b.cells[v].c], b.cells[c].n, b.cells[v].n)) continue; const mm = m | mk(v); if (prev.has(key(v, mm))) continue; prev.set(key(v, mm), key(c, m)); q.push([v, mm]); } }
     if (!goal) return null;
-    const path = []; let k = key(goal[0], goal[1]); while (k !== null) { path.push(Math.floor(k / 4)); k = prev.get(k); }
+    const path = []; let k = key(goal[0], goal[1]); while (k !== null) { path.push(Math.floor(k / W)); k = prev.get(k); }
     path.reverse();
     // 外れる 1 歩（入口のマスから、法則に合わない隣）
     const bad = nb(entry).find((v) => !ok(b.rules[b.cells[v].c], b.cells[entry].n, b.cells[v].n));
-    return { path, entry, bad, cols: b.cols, ox: 12, oy: 9, rows: b.rows, startCol: b.startCol, goalCol: b.goalCol };
+    // 床は 1 マス＝2×2 歩（quest_places の B_ORIGIN・B_CELL）
+    return { path, entry, bad, cols: b.cols, ox: 10, oy: 8, cell: 2, rows: b.rows, startCol: b.startCol, goalCol: b.goalCol };
   });
   check('B：正しい道が計算できる（問題に解がある）', !!bInfo, '');
   await page.evaluate(() => { const G = window.__fc.G; const s = G.state; const pz = window.__fc.rooms.quest_plaza; const d = pz.doors.find((x) => x.id === 'to_b'); const a = window.__fc.rooms.quest_a.doors[0]; s.actors.hero.pos = { room: 'quest_a', x: a.tiles[0].x, y: a.tiles[0].y, dir: 'down' }; G.interact({ kind: 'door', door: a }); });
@@ -156,8 +158,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   await page.waitForTimeout(1200);
   g = await q();
   check('A → 広場 → 奥の階段から B 室へ', g.hero.room === 'quest_b', g.hero.room);
-  const tile = (c) => ({ x: bInfo.ox + (c % bInfo.cols), y: bInfo.oy + Math.floor(c / bInfo.cols) });
-  const start = { x: bInfo.ox + bInfo.startCol, y: bInfo.oy + bInfo.rows };
+  const C2 = bInfo.cell;
+  const tile = (c, dx = 0, dy = 0) => ({ x: bInfo.ox + (c % bInfo.cols) * C2 + dx, y: bInfo.oy + Math.floor(c / bInfo.cols) * C2 + dy });
+  const start = { x: bInfo.ox + bInfo.startCol * C2, y: bInfo.oy + bInfo.rows * C2 };
   await place('quest_b', start.x, start.y + 1); await page.waitForTimeout(300);
   await place('quest_b', start.x, start.y); await page.waitForTimeout(400);
   await shot('b_floor');
@@ -172,11 +175,15 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     g = await q();
     check('B：法則に合わないマスを踏むと、約 1 秒で入口へ戻る', g.hero.x === start.x && g.hero.y === start.y && g.bRun.at === -1, JSON.stringify(g.hero));
   }
-  for (const c of bInfo.path) { const p = tile(c); await place('quest_b', p.x, p.y); await page.waitForTimeout(260); }
-  await shot('b_walk_end');
-  await place('quest_b', bInfo.ox + bInfo.goalCol, bInfo.oy + bInfo.rows); await page.waitForTimeout(500);
+  // 入口のマスの中を歩き回っても外れない（大きいマスの中の 1 歩は判定しない）
+  for (const [dx, dy] of [[0, 1], [1, 1], [1, 0], [0, 0]]) { const p = tile(bInfo.path[0], dx, dy); await place('quest_b', p.x, p.y); await page.waitForTimeout(220); }
   g = await q();
-  check('B：必須 2 マスを通って出口から出ると鍵 B', g.keys && g.keys.B !== undefined, JSON.stringify({ keys: g.keys, run: g.bRun }));
+  check('B：大きいマス（2×2 歩）の中を歩いても外れない', g.bRun && g.bRun.on && g.bRun.at === bInfo.path[0], JSON.stringify(g.bRun));
+  for (const c of bInfo.path.slice(1)) { const p = tile(c, 0, 1); await place('quest_b', p.x, p.y); await page.waitForTimeout(260); }
+  await shot('b_walk_end');
+  await place('quest_b', bInfo.ox + bInfo.goalCol * C2 + 1, bInfo.oy + bInfo.rows * C2); await page.waitForTimeout(500);
+  g = await q();
+  check('B：必須マスを通って出口から出ると鍵 B', g.keys && g.keys.B !== undefined, JSON.stringify({ keys: g.keys, run: g.bRun }));
 
   // C：天秤と答え
   await page.evaluate(() => { const G = window.__fc.G; const s = G.state; const a = window.__fc.rooms.quest_b.doors[0]; s.actors.hero.pos = { room: 'quest_b', x: a.tiles[0].x, y: a.tiles[0].y, dir: 'down' }; G.interact({ kind: 'door', door: a }); });

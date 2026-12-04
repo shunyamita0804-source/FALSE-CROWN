@@ -16,10 +16,10 @@ import { t } from '../i18n/i18n';
 import CONF from '../data/quest.json';
 import { skill, type MatchEngine } from './types';
 import {
-  A_EVENTS, B_COLORS, C_IDS, andBits, bEntry, bExit, bMoveOk, bNeighbors, clueBits, clueHolds, countBits, fullBits, genQuest, orderOfBits, ruleOk,
+  A_EVENTS, B_COLORS, B_FULL, C_IDS, andBits, bEntry, bExit, bMaskOf, bMoveOk, bNeighbors, clueBits, clueHolds, countBits, fullBits, genQuest, orderOfBits, ruleOk,
   type AClue, type BRule, type QuestPuzzle,
 } from './quest_gen';
-import { A_DEVICE, A_POINTS, B_START, C_DEVICE, C_STATIONS, PLAZA_DOOR, PLAZA_START, Q_KEYS, Q_PLAZA, Q_ROOM, bTileOf, walkTiles, type Loc, type QKey } from './quest_places';
+import { A_DEVICE, A_POINTS, B_CELL, B_START, C_DEVICE, C_STATIONS, PLAZA_DOOR, PLAZA_START, Q_KEYS, Q_PLAZA, Q_ROOM, bTileOf, walkTiles, type Loc, type QKey } from './quest_places';
 
 export const QUEST_ID = 'quest';
 export const QC = CONF;
@@ -284,7 +284,7 @@ export function weigh(s: QuestState, id: CharId, l: string[], r: string[]): -1 |
   return res;
 }
 
-/** B の床の上の 1 歩（to：床 0〜47、入口 -1、出口 -2、床の外 -9）。進めたかを返す（床の外・入口へは常に true） */
+/** B の床の上の 1 歩（to：床 0〜23、入口 -1、出口 -2、床の外 -9）。進めたかを返す（床の外・入口へは常に true。今いるマスへは何もしない） */
 export function bStep(s: QuestState, id: CharId, to: number): boolean {
   const p = s.p[id];
   const b = s.puzzle.b;
@@ -292,12 +292,14 @@ export function bStep(s: QuestState, id: CharId, to: number): boolean {
   if (to === -1) { p.bRun = { on: true, at: -1, prev: b.startNum, mask: 0 }; return true; }
   if (to === -9) { p.bRun = { on: false, at: -9, prev: b.startNum, mask: 0 }; return true; }
   if (to === -2) {
-    // 出口：床の出口のマスから下りた時だけ。必須 2 つを通っていれば鍵
+    // 出口：床の出口のマスから下りた時だけ。必須マスを通っていれば鍵
     const fromExit = run.on && run.at === bExit(b);
-    if (fromExit && run.mask === 3) { getKey(s, id, 'B'); s.fx.push({ k: 'goal', who: id, t: s.t }); }
+    if (fromExit && run.mask === B_FULL) { getKey(s, id, 'B'); s.fx.push({ k: 'goal', who: id, t: s.t }); }
     p.bRun = { on: false, at: -2, prev: b.startNum, mask: 0 };
     return true;
   }
+  // 同じマスの中を歩いただけ（大きいマスの中の 1 歩）
+  if (run.on && to === run.at) return true;
   // 床の外（出口のマス・横）から入るのは失敗（入口からやり直し）
   const adj = run.on && (run.at === -1 ? to === bEntry(b) : bNeighbors(b, run.at).includes(to));
   const cell = b.cells[to];
@@ -311,7 +313,7 @@ export function bStep(s: QuestState, id: CharId, to: number): boolean {
     const req = b.req[id] ?? [];
     run.at = to;
     run.prev = cell.n;
-    run.mask |= (req[0] === to ? 1 : 0) | (req[1] === to ? 2 : 0);
+    run.mask |= bMaskOf(req, to);
     s.fx.push({ k: 'bok', who: id, cell: to, t: s.t });
     return true;
   }
@@ -370,13 +372,14 @@ function narrowB(s: QuestState, br: QBrain, c: number, p: number, n: number, ok:
   br.bCand[c] = m;
 }
 
-/** 4 色の法則はどれも違う：ほかの色で決まった法則は外す */
+/** 色ごとの法則はどれも違う：ほかの色で決まった法則は外す */
 function propagateB(br: QBrain): void {
-  for (let guard = 0; guard < 4; guard++) {
+  const nc = br.bCand.length;
+  for (let guard = 0; guard < nc; guard++) {
     let changed = false;
-    for (let c = 0; c < 4; c++) {
+    for (let c = 0; c < nc; c++) {
       const m = br.bCand[c];
-      if (m && !(m & (m - 1))) for (let d = 0; d < 4; d++) if (d !== c && br.bCand[d] & m && br.bCand[d] !== m) { br.bCand[d] &= ~m; changed = true; }
+      if (m && !(m & (m - 1))) for (let d = 0; d < nc; d++) if (d !== c && br.bCand[d] & m && br.bCand[d] !== m) { br.bCand[d] &= ~m; changed = true; }
     }
     if (!changed) break;
   }
@@ -391,7 +394,7 @@ function rebuildB(s: QuestState, id: CharId): void {
     const m = /^(\d)>(\d):(\d)=(\d)$/.exec(sig);
     if (m) narrowB(s, br, +m[2], +m[1], +m[3], m[4] === '1');
   }
-  for (let c = 0; c < 4; c++) if (!br.bCand[c]) br.bCand[c] = all;
+  for (let c = 0; c < br.bCand.length; c++) if (!br.bCand[c]) br.bCand[c] = all;
   propagateB(br);
 }
 
@@ -405,13 +408,13 @@ function caught(s: QuestState, victim: CharId, liar: CharId, r: QKey | 'K'): voi
 
 // ---------------- CPU の判断 ----------------
 
-function locOfAct(s: QuestState, a: QAct): Loc | null {
+function locOfAct(s: QuestState, a: QAct, id: CharId): Loc | null {
   const pz = s.puzzle;
   switch (a.k) {
     case 'inspect': return { room: Q_ROOM.A, ...xy(A_POINTS[a.pt]) };
     case 'aAnswer': return { room: Q_ROOM.A, ...xy(A_DEVICE) };
     case 'bEnter': return { room: Q_ROOM.B, ...B_START };
-    case 'bStep': return { room: Q_ROOM.B, ...(a.to === -2 ? { x: B_START.x + (pz.b.goalCol - pz.b.startCol), y: B_START.y } : bTileOf(a.to)) };
+    case 'bStep': return { room: Q_ROOM.B, ...(a.to === -2 ? { x: B_START.x + (pz.b.goalCol - pz.b.startCol) * B_CELL, y: B_START.y } : bTileOf(a.to, hashId(id, 7))) };
     case 'weigh': return { room: Q_ROOM.C, ...xy(C_STATIONS[a.st]) };
     case 'cAnswer': return { room: Q_ROOM.C, ...xy(C_DEVICE) };
     case 'exit': return { room: Q_PLAZA, ...PLAZA_DOOR.R };
@@ -550,7 +553,7 @@ function planB(s: QuestState, id: CharId): number | null {
   const br = s.brain[id];
   const run = s.p[id].bRun;
   const req = b.req[id];
-  const need = [0, 1].filter((k) => !(run.mask & (1 << k))).map((k) => req[k]);
+  const need = req.filter((_, k) => !(run.mask & (1 << k)));
   const targets = need.length ? need : [bExit(b)];
   if (!need.length && run.at === bExit(b)) return -2;
   const risk = lerp(NP.riskB, pct(persOf(id).risk));
@@ -955,7 +958,7 @@ export function questTick(s: QuestState, dt: number, env?: QEnv): void {
     if (!s.solo && br.nextTalk <= s.t && id !== 'hero') { npcTalk(s, id); if (br.busy > s.t) continue; }
     const a = decide(s, id);
     br.act = a;
-    const loc = locOfAct(s, a);
+    const loc = locOfAct(s, a, id);
     if (loc && (loc.room !== br.at.room || loc.x !== br.at.x || loc.y !== br.at.y)) {
       br.goal = loc;
       br.arriveAt = s.t + (walkTiles(br.at, loc) / NPC_SPEED) * 1000;

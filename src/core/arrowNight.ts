@@ -21,6 +21,8 @@
  * 全員の前で選ぶので、片思いの矢印も関係を少し動かす（選ばれた人は選んだ人へ少し好意。主人公の矢印は友好度）。
  * 誰が誰を選んだかは手帳の情報（tags arrow）に残り、翌日以降の会話のネタになる。
  */
+import { partyTonight } from './birthday';
+import { JOB_AFF, jobAffinity } from './heroJob';
 import data from '../data/arrow_night.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { addFriend } from './friendship';
@@ -32,9 +34,12 @@ import type { GameState, House } from './types';
 export type ArrowLine = { t: string; v: string };
 export interface ArrowPrompt { id: string; r: 1 | 2 | 3; text: string; read: string; w: { trust: number; like: number; romance: number } }
 interface ArrowStyle { romance: number; lines: Partial<Record<'join' | 'pick1' | 'pick3' | 'fromHero' | 'mutual' | 'none', ArrowLine>> }
+export type HostKey = 'invite' | 'explain' | 'hostSelf' | 'round1' | 'round2' | 'round3' | 'round4' | 'turnM' | 'turnF' | 'press' | 'seeno' | 'mutual' | 'end';
 export const ARROW_DATA = data as unknown as {
   prompts: ArrowPrompt[];
-  host: Record<'invite' | 'explain' | 'hostSelf' | 'round1' | 'round2' | 'round3' | 'round4' | 'turnM' | 'turnF' | 'press' | 'seeno' | 'mutual' | 'end', ArrowLine>;
+  host: Record<HostKey, ArrowLine>;
+  /** エミリーがいない生活棟で、エミリーのケースを使って司会をする人の台詞（声なし） */
+  hostBy: Partial<Record<NpcId, Partial<Record<HostKey, ArrowLine>>>>;
   hand: Partial<Record<NpcId, ArrowLine>>;
   standby: Partial<Record<NpcId, ArrowLine>>;
   handRead: ArrowLine;
@@ -47,6 +52,11 @@ const HELENA = 'npc_15_helena' as NpcId;
 const ROSALIE = 'npc_11_kisaragi' as NpcId;
 /** 手作り版を言い出す人（この順で、監獄棟にいる人） */
 const HAND_LEADERS = ['npc_03_kurose', 'npc_07_tachibana'] as NpcId[];
+/**
+ * 生活棟でボタンの箱を使う司会（この順で、生活棟にいる人）。エミリーが持ち込んだ物だが、エミリーが監獄棟や脱落でいない夜は、
+ * リビングに置いていったケースをココかダニーが使う（2026-12-04 本人「ココでも可」。決まった 1 人がいないと起きない形にしない）
+ */
+export const BOARD_LEADERS = [EMILY, 'npc_03_kurose', 'npc_07_tachibana'] as NpcId[];
 
 /** 調整値（仮。遊んでから直す） */
 export const ARROW = {
@@ -107,11 +117,15 @@ export function arrowSetup(s: GameState, opts: { ignoreDone?: boolean } = {}): A
   const wing = s.actors.hero.house;
   if (!wing || !s.actors.hero.alive || s.day > ARROW.lastDay) return null;
   if (!opts.ignoreDone && (s.flags[doneKey(wing)] || s.flags[declineKey(s)])) return null;
+  // 誕生日会の夜は起こさない（1 夜に大きな出来事は 1 つ）
+  if (!opts.ignoreDone && (partyTonight(s) || s.flags[`big:${s.day}`])) return null;
   const members = wingMembers(s, wing);
   const emilyHere = members.includes(EMILY);
   let mode: 'board' | 'hand';
   let leader: NpcId;
+  const boardLeader = wing === 'living' ? BOARD_LEADERS.find((n) => members.includes(n)) : undefined;
   if (emilyHere) { mode = 'board'; leader = EMILY; }
+  else if (boardLeader) { mode = 'board'; leader = boardLeader; }
   else if (wing === 'prison') {
     const l = HAND_LEADERS.find((n) => members.includes(n));
     if (!l) return null;
@@ -126,7 +140,7 @@ export function arrowSetup(s: GameState, opts: { ignoreDone?: boolean } = {}): A
   const trim = (side: CharId[]): CharId[] => {
     if (side.length <= ARROW.seats) return side;
     const npcs = side.filter((id): id is NpcId => id !== 'hero');
-    standing = npcs.includes(EMILY) && mode === 'board' ? EMILY
+    standing = npcs.includes(leader) && mode === 'board' ? leader
       : [...npcs].sort((a, b) => (NPC_BY_ID[a].personality.followership ?? 50) - (NPC_BY_ID[b].personality.followership ?? 50) || a.localeCompare(b))[0];
     return side.filter((id) => id !== standing);
   };
@@ -171,6 +185,11 @@ export function npcChoice(s: GameState, chooser: NpcId, targets: CharId[], p: Ar
     let v: number;
     if (chooser === HELENA && genderOf(s, t) === 'm') v = like - r.wary / 100 - r.hostility / 100; // 消去法
     else v = p.w.like * like + p.w.trust * trust + p.w.romance * romance * Math.max(0, like);
+    // 主人公の職業の好き嫌い（core/heroJob.ts の JOB_AFF。♥の人は恋のお題でもう少し）
+    if (t === 'hero') {
+      const a = jobAffinity(s, chooser);
+      v += a.v * JOB_AFF.arrow + (a.heart && a.v > 0 ? a.v * JOB_AFF.heart * romance * p.w.romance : 0);
+    }
     v += rng.gauss(0, ARROW.noise);
     if (v > bestV) { bestV = v; best = t; }
   }
@@ -287,4 +306,10 @@ export function declineArrow(s: GameState): void { s.flags[declineKey(s)] = true
 export function styleLine(id: CharId, k: keyof ArrowStyle['lines']): ArrowLine | null {
   if (id === 'hero') return null;
   return ARROW_DATA.styles[id as NpcId]?.lines[k] ?? null;
+}
+
+/** ボタンの箱の司会の台詞（エミリーは声つきの本来の台詞、ほかの人は hostBy、無ければエミリーの文を声なしで） */
+export function hostLine(leader: NpcId, k: HostKey): ArrowLine {
+  if (leader === EMILY) return ARROW_DATA.host[k];
+  return ARROW_DATA.hostBy[leader]?.[k] ?? { t: ARROW_DATA.host[k].t, v: '' };
 }

@@ -56,8 +56,14 @@ import { NIGHT_HALL, canEnter, denyReason, genderOf, wingBlocked } from '../worl
 import { checkMishap, nightKnock, nightOutAllowed, openFridge, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
 import { wingTick } from './wingScenes';
+import { soroeTick } from './wingMorning';
 import { tourTick } from './wingTour';
-import { arrowTick } from './arrowNight';
+import { arrowHolding, arrowTick } from './arrowNight';
+import { birthdayHolding, birthdayTick } from './birthday';
+import { nightEventHolding, nightEventTick } from './nightEvents';
+
+/** 夜の大きなイベントが始まる直前か最中。この間は NPC から主人公へ話しかけない */
+const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding();
 import { lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
 import { eveScene, farewellScene, missScene, nightMeetScene, sneakCallScene, sneakScene, sneakTick } from './lifeLate';
@@ -287,7 +293,7 @@ export const G = {
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
     // 初めて自分の棟に入った時の館内の案内（app/wingTour.ts）が始まったコマは、ほかの出来事を始めない（配給の場面などは案内の後）
-    if (!anyModal() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); arrowTick(); }
+    if (!anyModal() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); soroeTick(); birthdayTick(); arrowTick(); nightEventTick(); }
     sneakTick(dt);
     const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s));
     tickToilets(s, dt);
@@ -606,11 +612,11 @@ let leaveChecked = false;
 export function onBrainEvent(e: BrainEvent): void {
   const s = G.state!;
   if (e.type === 'approach' && e.other === 'hero') {
-    if (anyModal() || G.heroBusy) return;
+    if (anyModal() || G.heroBusy || bigEventHold()) return;
     Sound.se('notice');
     void G.ui.talkTo(e.npc, { event: e });
   } else if (e.type === 'invite') {
-    if (anyModal() || G.heroBusy) return;
+    if (anyModal() || G.heroBusy || bigEventHold()) return;
     Sound.se('notice');
     const npc = e.npc;
     const name = shortName(s, npc);
@@ -628,7 +634,7 @@ export function onBrainEvent(e: BrainEvent): void {
     });
   } else if (e.type === 'knock' && e.other === 'hero') {
     // 自分の個室にいる時に、誰かが訪ねてきた。入れるかどうかは自分で決める
-    if (anyModal() || G.heroBusy) return;
+    if (anyModal() || G.heroBusy || bigEventHold()) return;
     const npc = e.npc;
     const name = shortName(s, npc);
     Sound.knock();

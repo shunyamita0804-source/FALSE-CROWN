@@ -26,7 +26,7 @@ import { ceremonyScreen, handoutScreen } from './ui/ceremony';
 import { openingScreen } from './ui/opening';
 import { introductionEvent } from './ui/introduction';
 import { G, onBrainEvent, runGame } from './app/game';
-import { applyUiAssets } from './assets/registry';
+import { applyUiAssets, bindHeroJob } from './assets/registry';
 import { Sound } from './audio/audio';
 import { BACKGROUND_COLOR } from './config/display';
 import { adoptCast, learn, newGame, transfer } from './core/state';
@@ -106,6 +106,9 @@ window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && document.querySelector('.layer:not(.layer-passive)')) Sound.se('select');
 });
 void uiKey;
+
+// 主人公の見た目は選んだ職業で変わる（assets/registry.ts の charFolder。2026-12-04 本人）
+bindHeroJob(() => { const j = G.state?.flags.heroJob; return typeof j === 'string' ? j : null; });
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,

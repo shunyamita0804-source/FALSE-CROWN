@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { availableAssets, CHAR_H, CHAR_W } from '../assets/registry';
+import { availableAssets, CHAR_H, CHAR_W, isHeroJobFolder } from '../assets/registry';
 import { REVIEW_SETS, reviewSet, showReviewBadge } from '../dev/review';
 
 /**
@@ -13,7 +13,8 @@ import { REVIEW_SETS, reviewSet, showReviewBadge } from '../dev/review';
  * どれも 2 倍の解像度（`<名前>@2x.png`、1 コマ 192×256、基準点も 2 倍）を置けば、そちらを使う。
  * UI 用の画像（立ち絵・顔）は DOM 側が URL で直接参照する。
  */
-const SHEET_KEY: Record<string, string> = { walk: 'char', stand: 'stand', sit: 'sit', sit_diag: 'sitd', walk_diag: 'chard', stand_diag: 'standd' };
+/** 歩き・待機・着席の絵の種類 → テクスチャの名前の頭（FieldScene が職業別の主人公を後から読む時も使う） */
+export const SHEET_KEY: Record<string, string> = { walk: 'char', stand: 'stand', sit: 'sit', sit_diag: 'sitd', walk_diag: 'chard', stand_diag: 'standd' };
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -51,6 +52,8 @@ export class BootScene extends Phaser.Scene {
       const path = file.replace(/\.(png|webp|jpg)$/i, '');
       const m = /^characters\/([^/]+)\/(walk|stand|sit|sit_diag|walk_diag|stand_diag)(@2x)?$/.exec(path);
       if (!m) continue;
+      // 職業別の主人公（22 人分）は、選んだ職業の分だけ FieldScene が後から読む（起動を重くしない）
+      if (isHeroJobFolder(m[1])) continue;
       if (swapped.has(`${m[1]}/${m[2]}`)) continue;
       const k = m[3] ? 2 : 1;
       if (k === 1 && has2x.has(`${path}@2x`)) continue;

@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import ja from '../src/locales/ja/ui.json';
+import jaChat from '../src/locales/ja/chat.json';
 import { PERSONA_POOLS, familyOf, personaLine, setLineCtx } from '../src/npc/lineCtx';
 import { tn } from '../src/npc/speech';
 import { POOL_IDS } from '../src/data/characters';
 
-const dict = ja as Record<string, string>;
+// 個別チャットの台詞（pm_lines.json）の元は chat.json
+const dict = { ...(ja as Record<string, string>), ...(jaChat as Record<string, string>) };
 const varsOf = (s: string) => new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
 const isWrapped = (s: string) => s.startsWith('「') && s.endsWith('」');
 /** ui.json にまだ無い族（仕組み側で足す物）の差し込める値 */

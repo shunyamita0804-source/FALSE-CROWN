@@ -15,12 +15,12 @@ import type { GameState } from '../../core/types';
 import { NPC_BY_ID, type CharId, type NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { setLineCtx, type LineCtx } from '../../npc/lineCtx';
-import { dealsOf, STAGES, type CinState } from '../../matches/cin';
+import { dealsOf, STAGES, topicCount, type CinState } from '../../matches/cin';
 
 /** 札を作る（描画から独立。tests/cin_lines_ctx.test.ts） */
 export function cinLineTags(s: GameState, S: CinState, npc: string, vars: Record<string, string | number>, nameOf: (id: CharId) => string): LineCtx {
   const tags: string[] = [];
-  const last = S.qs.length - 1;
+  const last = topicCount(S) - 1;
   if (S.qi === 0) tags.push('q1');
   if (S.qi >= last) tags.push('qLast');
   const stage = typeof vars._st === 'number' ? vars._st : S.stage;

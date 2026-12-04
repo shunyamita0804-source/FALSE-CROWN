@@ -142,7 +142,7 @@
       "id": "npc_02_kanzaki.betrayal_observed.02",
       "npcId": "npc_02_kanzaki",
       "event": "betrayal_observed",
-      "text": "今後は、あなたの申告を前提に計算しません。",
+      "text": "今後は、あなたの申告をそのままは信じません。",
       "condition": {
         "observedBreach": true
       }
@@ -165,7 +165,7 @@
       "id": "npc_02_kanzaki.main_low.01",
       "npcId": "npc_02_kanzaki",
       "event": "main_low",
-      "text": "計算の前提が誤っていたようです。",
+      "text": "読みが甘かったようです。",
       "condition": {}
     },
     {
@@ -179,7 +179,7 @@
       "id": "npc_02_kanzaki.prison_before.01",
       "npcId": "npc_02_kanzaki",
       "event": "prison_before",
-      "text": "ここでは、生き残る確率を最大にします。",
+      "text": "ここでは、生き残ることを最優先にします。",
       "condition": {}
     },
     {
@@ -1709,7 +1709,7 @@
       "id": "npc_07_tachibana.greeting.02",
       "npcId": "npc_07_tachibana",
       "event": "greeting",
-      "text": "お、いい顔してるね。ネタになりそうな話ある？",
+      "text": "お、いい顔してるね。なんかいいことあった？",
       "condition": {}
     },
     {
@@ -1737,7 +1737,7 @@
       "id": "npc_07_tachibana.accept.02",
       "npcId": "npc_07_tachibana",
       "event": "accept",
-      "text": "了解。芸人の約束は、ギャラより重いんだ。",
+      "text": "了解。約束は守るよ。破ったら、俺が一番落ち込むから。",
       "condition": {}
     },
     {
@@ -1779,7 +1779,7 @@
       "id": "npc_07_tachibana.counter.02",
       "npcId": "npc_07_tachibana",
       "event": "counter",
-      "text": "ギャラは前払いでどう？ 芸人の鉄則なんだ。",
+      "text": "先にちょっとだけもらえる？ 俺、そういうとこ小心者なんだ。",
       "condition": {}
     },
     {
@@ -1828,7 +1828,7 @@
       "id": "npc_07_tachibana.betrayal_observed.01",
       "npcId": "npc_07_tachibana",
       "event": "betrayal_observed",
-      "text": "……そういうオチか。言い訳くらいは聞くよ。",
+      "text": "……そういうことか。言い訳くらいは聞くよ。",
       "condition": {
         "observedBreach": true
       }
@@ -1853,7 +1853,7 @@
       "id": "npc_07_tachibana.main_win.02",
       "npcId": "npc_07_tachibana",
       "event": "main_win",
-      "text": "みんなで決めたとおりにやったら、ちゃんとウケたな。",
+      "text": "みんなで決めたとおりにやったら、ちゃんとうまくいったな。",
       "condition": {}
     },
     {
@@ -1909,7 +1909,7 @@
       "id": "npc_07_tachibana.eliminated.02",
       "npcId": "npc_07_tachibana",
       "event": "eliminated",
-      "text": "いい舞台だった。あとは任せたよ。",
+      "text": "楽しかったよ。あとは任せた。",
       "condition": {}
     },
     {
@@ -1932,7 +1932,7 @@
       "id": "npc_07_tachibana.investigate.01",
       "npcId": "npc_07_tachibana",
       "event": "investigate",
-      "text": "ちょっと館の中、ネタ探しに歩いてくるわ。",
+      "text": "ちょっと館の中、ぶらっと歩いてくるわ。",
       "condition": {}
     },
     {
@@ -1999,7 +1999,7 @@
       "id": "npc_07_tachibana.final_before.01",
       "npcId": "npc_07_tachibana",
       "event": "final_before",
-      "text": "最後の舞台だ。きれいに決着つけよう。",
+      "text": "最後だ。きれいに決着つけよう。",
       "condition": {}
     },
     {
@@ -2733,7 +2733,7 @@
       "id": "npc_10_kujo.alliance_offer.01",
       "npcId": "npc_10_kujo",
       "event": "alliance_offer",
-      "text": "一緒に賭けてみるか？ 悪い話じゃない。",
+      "text": "一緒にやってみるか？ 悪い話じゃない。",
       "condition": {}
     },
     {
@@ -2838,7 +2838,7 @@
       "id": "npc_10_kujo.trust_low.02",
       "npcId": "npc_10_kujo",
       "event": "trust_low",
-      "text": "信用はまだ賭けられない。",
+      "text": "お前のこと、まだ信用しきれねえ。",
       "condition": {}
     },
     {
@@ -2988,7 +2988,7 @@
       "id": "npc_10_kujo.report_received.01",
       "npcId": "npc_10_kujo",
       "event": "report_received",
-      "text": "その噂、どこまで賭けられる情報だ？",
+      "text": "その噂、どこまで信じていい？",
       "condition": {}
     },
     {

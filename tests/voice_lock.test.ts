@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import arrow from '../src/data/arrow_night.json';
 import lock from '../src/data/voice_lock.json';
 import fame from '../src/data/fame.json';
 import life from '../src/data/life.json';
@@ -20,7 +22,9 @@ function strings(o: unknown, out: Set<string>): Set<string> {
 describe('ボイス台本の確定版（録音する台詞）', () => {
   it('確定した台詞がゲームのデータに同じ文で残っている', () => {
     const all = new Set<string>();
-    for (const d of [fame, life, lifeLate, lifeMorning, lifeScenes, story, voice, wing]) strings(d, all);
+    for (const d of [fame, life, lifeLate, lifeMorning, lifeScenes, story, voice, wing, arrow]) strings(d, all);
+    // 会話の決まり文句（src/npc/lines.ts）も、文字列のまま拾う
+    for (const m of readFileSync('src/npc/lines.ts', 'utf8').matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) all.add(m[1]);
     const missing: string[] = [];
     for (const [id, lines] of Object.entries((lock as { lines: Record<string, string[]> }).lines)) {
       for (const t of lines) if (!all.has(t)) missing.push(`${id}: ${t}`);

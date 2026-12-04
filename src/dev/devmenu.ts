@@ -8,6 +8,7 @@
 import { TALK_PROTO } from './talkproto';
 import { strategyEnabled } from '../core/strategy';
 import { introParticipants, markIntroduced } from '../core/introduction';
+import { HERO_JOBS, jobText } from '../core/heroJob';
 import { isPrivateRoom } from '../world/rooms';
 import { G } from '../app/game';
 import { autoAdvance } from '../core/autoplay';
@@ -21,6 +22,10 @@ import type { GameState, Phase } from '../core/types';
 import { devLocks, setDevLocks } from '../app/entitlement';
 import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
 import { ARROW, arrowSetup } from '../core/arrowNight';
+import { ORGANIZERS, birthdayOf, chooseRole, devBirthdayToday, saveBirthday } from '../core/birthday';
+import { NIGHT, NIGHT_DATA, nightPlan, nightRoom, type NightKind } from '../core/nightEvents';
+import { talkOf, todaysTalk } from '../core/talkEvents';
+import { tourKey } from '../core/tour';
 import { CLOCK } from '../core/clock';
 import { CONFIG, scheduleFor } from '../data/config';
 import { t } from '../i18n/i18n';
@@ -49,9 +54,19 @@ function devCast(): { cast?: string[]; castMode?: 'random' | 'default' } {
 
 /** 試遊の主人公の性別（開発者メニューの切り替え。端末に覚える） */
 const devGender = (): 'm' | 'f' => { try { return localStorage.getItem('fc.devGender') === 'f' ? 'f' : 'm'; } catch { return 'm'; } };
+/** 試遊の主人公の職業（見た目と台詞が変わる。押すたびに次の職業。端末に覚える。2026-12-04） */
+/** 未設定（null）の時は職業を決めずに始める（オープニングで選ぶ） */
+const devJob = (): string | null => { try { const j = localStorage.getItem('fc.devJob'); return j && HERO_JOBS.some((x) => x.id === j) ? j : null; } catch { return null; } };
+const nextDevJob = (): void => {
+  const ids: (string | null)[] = [null, ...HERO_JOBS.map((x) => x.id)];
+  const next = ids[(ids.indexOf(devJob()) + 1) % ids.length];
+  try { if (next) localStorage.setItem('fc.devJob', next); else localStorage.removeItem('fc.devJob'); } catch { /* 保存できない端末 */ }
+};
 function fresh(): GameState {
   const g = devGender();
   const s = newGame({ gender: g, name: DEFAULT_HERO_NAMES[g], difficulty: G.meta.settings.difficulty, ...devCast() });
+  const job = devJob();
+  if (job) s.flags.heroJob = job;
   setHeroGender(g);
   // 途中から始める検証では、DAY 1 の自己紹介は済んだことにする（自己紹介は専用のボタンから）
   // 全員を「紹介を聞いた」扱いにして、最初に話しかけた時に自己紹介を始めないようにする
@@ -412,7 +427,7 @@ export function devMenu(): Promise<GameState | null> {
      * アロー・ナイト（仮、docs/arrow_night.md）の確認：DAY2 の夜 20:30 過ぎに、棟の顔ぶれを指定の男女比にして、主人公をリビング／共同牢に置く。
      * 数秒で誘われる。棟の割り当ては検証用に作り直す（本番の順位とは関係ない）
      */
-    const arrowCase = async (kind: 'living44' | 'living53' | 'prisonHand') => {
+    const arrowCase = async (kind: 'living44' | 'living53' | 'livingNoEmily' | 'prisonHand') => {
       for (let i = 0; i < 12; i++) {
         const s = useNewDay1(fresh());
         s.phase = 'morning';
@@ -430,6 +445,7 @@ export function devMenu(): Promise<GameState | null> {
         let members: NpcId[];
         if (kind === 'living44') { const w = pickW(4, true); members = [...men.slice(0, Math.max(1, w.length - 1)), ...w]; }
         else if (kind === 'living53') { const w = pickW(3, true); members = [...men.slice(0, Math.min(4, w.length + 1)), ...w]; }
+        else if (kind === 'livingNoEmily') { const w = ['npc_03_kurose' as NpcId, ...women.filter((x) => x !== EM && x !== 'npc_03_kurose')].filter((x) => npcs.includes(x)).slice(0, 3); members = [...men.slice(0, w.length), ...w]; }
         else members = [DN, ...pickW(2, false)];
         for (const id of npcs) s.actors[id].house = members.includes(id) ? wing : wing === 'living' ? 'prison' : 'living';
         s.actors.hero.house = wing;
@@ -442,6 +458,84 @@ export function devMenu(): Promise<GameState | null> {
         s.phase = 'night';
         s.flags.phaseKey = `${s.day}:night`;
         s.phaseLeft = (CLOCK.curfew - ARROW.from - 5) * 1000;
+        s.flags.devSwap = true;
+        done(s);
+        return;
+      }
+      await alertDialog('開始できません', 'DAY2 の夜まで進められませんでした。もう一度試してください。');
+    };
+    /**
+     * サプライズの誕生日会（core/birthday.ts）の確認：DAY2 の生活棟に 6 人。ask＝午後、言い出し役がすぐ持ちかける。
+     * party＝夜 20:30 過ぎ、持ちかけ済み（声をかける係）でリビングにいて、数秒で会が始まる
+     */
+    const birthdayCase = async (kind: 'ask' | 'party' | 'noOrg') => {
+      for (let i = 0; i < 12; i++) {
+        const s = useNewDay1(fresh());
+        s.phase = 'morning';
+        if (!(await autoAdvance(s, 2, kind === 'party' ? 'night' : 'house', { free: true }))) continue;
+        for (const id of NPC_IDS) if (s.actors[id]) s.actors[id].alive = true;
+        const npcs = NPC_IDS.filter((id) => s.actors[id].alive);
+        const orgs = ORGANIZERS as readonly NpcId[];
+        const pool = kind === 'noOrg' ? npcs.filter((x) => !orgs.includes(x)) : npcs;
+        const members = pool.slice(0, 6);
+        for (const id of npcs) s.actors[id].house = members.includes(id) ? 'living' : 'prison';
+        s.actors.hero.house = 'living';
+        for (const id of members) placeIn(s, id, 'dining');
+        placeIn(s, 'hero', 'dining');
+        delete s.flags['arrow:living'];
+        s.flags[tourKey('living')] = true;
+        const T = talkOf(s);
+        T.plan = undefined;
+        devBirthdayToday(s);
+        if (kind === 'party') {
+          s.phase = 'house';
+          const p = todaysTalk(s);
+          if (p?.id !== 'birthday') continue;
+          p.done = true;
+          const b = birthdayOf(s);
+          chooseRole(s, 'invite', members.find((x) => x !== b.who && x !== b.org));
+          s.phase = 'night';
+          s.flags.phaseKey = `${s.day}:night`;
+          s.phaseLeft = (CLOCK.curfew - ARROW.from - 5) * 1000;
+        } else s.flags.devBirthday = true;
+        s.flags.devSwap = true;
+        done(s);
+        return;
+      }
+      await alertDialog('開始できません', 'DAY2 まで進められませんでした。もう一度試してください。');
+    };
+    /**
+     * 夜の大きめのイベント（core/nightEvents.ts）の確認：DAY2 の夜、その時刻の窓の始めに、主人公をその部屋に置く。
+     * noHost＝順番の言い出し役が誰もいない棟（代わりの人が言い出す）
+     */
+    const nightCase = async (kind: NightKind, noHost = false) => {
+      for (let i = 0; i < 12; i++) {
+        const s = useNewDay1(fresh());
+        s.phase = 'morning';
+        if (!(await autoAdvance(s, 2, 'night', { free: true }))) continue;
+        for (const id of NPC_IDS) if (s.actors[id]) s.actors[id].alive = true;
+        const npcs = NPC_IDS.filter((id) => s.actors[id].alive);
+        const hosts = NIGHT_DATA[kind].hosts as readonly NpcId[];
+        const pool = noHost ? npcs.filter((x) => !hosts.includes(x)) : npcs;
+        const wing: 'living' | 'prison' = kind === 'petition' ? 'prison' : 'living';
+        const members = pool.slice(0, kind === 'petition' ? 3 : 5);
+        for (const id of npcs) s.actors[id].house = members.includes(id) ? wing : wing === 'living' ? 'prison' : 'living';
+        s.actors.hero.house = wing;
+        if (kind === 'radio') { const x = npcs.find((id) => !members.includes(id))!; s.actors[x].alive = false; s.actors[x].eliminatedDay = s.day; }
+        const room = nightRoom(kind, wing);
+        for (const id of members) placeIn(s, id, room);
+        placeIn(s, 'hero', room);
+        s.flags[tourKey(wing)] = true;
+        saveBirthday(s, { day: 9 });
+        // 確認の邪魔にならないよう、その日の会話イベントは済んだことにする（NPC が近づいてこない）
+        talkOf(s).plan = { day: s.day, id: '', npc: members[0], done: true };
+        s.flags[`arrow:${wing}`] = true; // アロー・ナイトは済んだことにする（1 夜に 1 つなので、こちらが先に来ないように）
+        for (const k of Object.keys(s.flags)) if (k.startsWith('big:') || k.startsWith('night')) delete s.flags[k];
+        s.phase = 'night';
+        s.flags.phaseKey = `${s.day}:night`;
+        s.phaseLeft = (CLOCK.curfew - NIGHT[kind].from - 2) * 1000;
+        if (!nightPlan(s, kind)) continue;
+        s.flags.devNight = kind;
         s.flags.devSwap = true;
         done(s);
         return;
@@ -467,6 +561,7 @@ export function devMenu(): Promise<GameState | null> {
             b('DAY1 アセンブルパズルから', () => { const x = useNewDay1(fresh()); x.flags.openingDone = true; x.phase = 'morning'; done(x); }),
             // 主人公の性別（オープニングの部屋・招待状、職業の呼び名などが変わる。2026-12-04）
             b(`主人公：${devGender() === 'f' ? '女性' : '男性'}`, () => { try { localStorage.setItem('fc.devGender', devGender() === 'f' ? 'm' : 'f'); } catch { /* 保存できない端末 */ } render(); }),
+            b(`職業：${(() => { const d = HERO_JOBS.find((x) => x.id === devJob()); return d ? jobText(d, 'short', devGender()) : '未設定'; })()}`, () => { nextDevJob(); render(); }),
             // 製品版の鍵の見え方（参加者登録の職業・ショップ）を開発版で確かめる（2026-12-04）
             b(`製品版の鍵：${devLocks() ? '見る' : '見ない'}`, () => { setDevLocks(!devLocks()); render(); })),
           // 初めて棟に入った時の館内の案内（2026-12-03）。メインマッチは自動対戦で済ませ、14:30 のゲームホールから歩き出す
@@ -480,8 +575,10 @@ export function devMenu(): Promise<GameState | null> {
         sec('【DAY3】', '10 人（DAY1・2 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・ゲート', () => void mainAt(3, 'cg'))),
           prisonRow(3)),
-        sec('【生活イベント】', 'アロー・ナイト（仮）。DAY2 の夜、数秒で誘われる',
-          row(tag('仮'), b('生活棟 4：4（ボード版）', () => void arrowCase('living44')), b('生活棟 5：3（1 人が見物）', () => void arrowCase('living53')), b('監獄棟 2：2（手作り版）', () => void arrowCase('prisonHand')))),
+        sec('【生活イベント】', 'アロー・ナイト（仮）・誕生日会。DAY2、数秒で始まる',
+          row(tag('仮'), b('生活棟 4：4（ボード版）', () => void arrowCase('living44')), b('生活棟 5：3（1 人が見物）', () => void arrowCase('living53')), b('生活棟 ボードの持ち主なし（代わりの人が司会）', () => void arrowCase('livingNoEmily')), b('監獄棟 2：2（手作り版）', () => void arrowCase('prisonHand'))),
+          row(tag('仮'), h('small', { class: 'dim' }, '誕生日会'), b('持ちかけから（DAY2 午後）', () => void birthdayCase('ask')), b('言い出し役 4 人がいない棟', () => void birthdayCase('noOrg')), b('夜の会から', () => void birthdayCase('party'))),
+          row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（監獄棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
           row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct')))),
       );

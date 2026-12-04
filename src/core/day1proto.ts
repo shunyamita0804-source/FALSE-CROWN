@@ -24,6 +24,7 @@ import { newSlot } from './runner';
 import { activeDeals, adjustRel, aliveIds, fact, nameOf, publish } from './state';
 import type { GameState, MatchSlot } from './types';
 import { noteCoop, noteHeroGate } from './aftermath';
+import { matchTrust } from './wing';
 
 type LineKey = keyof (typeof LINES)['generic'];
 const TABLE = LINES as unknown as Record<string, Partial<Record<LineKey, string[]>>>;
@@ -160,7 +161,8 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
   // クラウン・クエスト：同点の優先順位、競技の中の信頼の初期値（いまの関係）、前の周回の問題（同じ問題を避ける。save の Meta.questPast）
   if (matchId === 'quest') {
     const ids = aliveIds(s);
-    const trust = Object.fromEntries(ids.map((a) => [a, Object.fromEntries(ids.filter((b) => b !== a).map((b) => [b, Math.round(s.actors[a].rel[b]?.trust ?? 50)]))]));
+    // 信頼は棟の気持ち（監獄棟の団結・生活棟への対抗心）を含めた値（core/wing.ts matchTrust。2026-12-04）
+    const trust = Object.fromEntries(ids.map((a) => [a, Object.fromEntries(ids.filter((b) => b !== a).map((b) => [b, Math.round(s.actors[a].rel[b] ? matchTrust(s, a, b) : 50)]))]));
     return { priority: [...(s.tiePriority ?? [])], trust, past: questPast() };
   }
   // メインマッチが準備中の日：所持ピースの多い順、同じならアセンブルパズルの順位（matches/hold.ts）

@@ -24,3 +24,8 @@
 - 本人が 1 競技 1 本で生成した声（インサイト 08:55:05・クエスト 08:55:45・テリトリー 08:56:17）を `python3 -I scripts/voice/split_slides.py <cin|quest|ct> <音声>` で段階ごとに切り分けた。
 - 元の音声は resources/voice_original/gm_<ID>_slides.mp3、段階の音源は public/assets/audio/voice/gm/<ID>/NN_<段階>.mp3、src/data/tutorial_voice.json の matches.<ID>。英語の字幕は src/locales/en/data/tutorial.json。
 - 切れ目は文の後の長い無音の真ん中に寄せ、各音源の頭と終わりを書き起こして台本と合っていることを確認した。
+
+## インサイトの作り直し（2026-12-04）
+- お題 1 つに答え 3 つ・保留・最終回答・端末の個別チャットに合わせて、インサイトのスライドを 12 枚にした（hold・final・chat を足し、teams・puzzle・decide・points・others の文を変えた）。新しいアイコン sl_three_answers・hold・final・points_down・private_chat を使う。
+- 文が変わった 5 本と新しい 3 本は 12-04 に録り直し（resources/voice_original/gm_cin_slides_1204.mp3、文末の長い無音 23 か所と台本の文の数・長さで段落の切れ目 7 か所を決めて切り分け）。題・点を分ける・ヒント・練習の 4 本は 12-03 の声のまま（番号を 12 枚の並びに付け直した）。
+- 録り直し 8 本の台本：`docs/voice/cin_slides_1204.md`（共有フォルダ voice_1204_cin_slides/）。届いたら `ONLY=… split_slides.py cin` で差し替える。

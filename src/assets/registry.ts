@@ -50,9 +50,25 @@ export function assetUrl(path: string): string | null {
 
 export const charAsset = (id: string, kind: 'walk' | 'stand' | 'face' | `portrait_${string}`) => `characters/${id}/${kind}`;
 
-/** キャラクターの素材フォルダ名（主人公は性別で分かれる） */
+/**
+ * 主人公の職業（2026-12-04 本人：職業ごとに主人公の見た目が変わる）。選んだ職業の絵（characters/hero_<性別>_<職業>/）が
+ * あれば、主人公の立ち絵・顔・フィールドの絵はそのフォルダを使う。会社員（sales）と、まだ職業を選んでいない時は今の hero_m・hero_f。
+ * 職業はゲームの状態（flags.heroJob）にあるので、main.ts が読み方を渡す（ここから状態を読まない：読み込みの循環を避ける）
+ */
+let heroJobOf: () => string | null = () => null;
+export function bindHeroJob(fn: () => string | null): void {
+  heroJobOf = fn;
+}
+/** 職業別の主人公のフォルダか（hero_m_student など） */
+export const isHeroJobFolder = (folder: string): boolean => /^hero_[mf]_[a-z0-9]+$/.test(folder);
+/** 職業別の主人公の絵が届いているか */
+export const hasHeroJobArt = (gender: 'm' | 'f', job: string): boolean => job !== 'sales' && !!assetFile(`characters/hero_${gender}_${job}/portrait_normal`);
+
+/** キャラクターの素材フォルダ名（主人公は性別で分かれ、職業の絵があれば職業別のフォルダ） */
 export function charFolder(id: string, gender: 'm' | 'f'): string {
-  return id === 'hero' ? `hero_${gender}` : id;
+  if (id !== 'hero') return id;
+  const job = heroJobOf();
+  return job && hasHeroJobArt(gender, job) ? `hero_${gender}_${job}` : `hero_${gender}`;
 }
 
 export const EXPRESSIONS = ['normal', 'smile', 'anger', 'sad', 'wary', 'smirk', 'surprise', 'think'] as const;
@@ -153,7 +169,7 @@ export const UI_ASSETS: Record<string, AssetDef> = {
   ...Object.fromEntries(['ci_board', 'ci_tile_hidden', 'ci_tile_open', 'ci_tile_new', 'ci_stage_on', 'ci_stage_off', 'ci_points', 'ci_hint', 'ci_hint_locked', 'ci_answer', 'cs_topic', 'cs_hint', 'cs_hint_on', 'cs_hint_shown', 'cs_option', 'cs_option_on', 'cs_cat_tool', 'cs_cat_place', 'cs_cat_animal', 'cs_cat_food', 'cs_setter', 'd3_stamp_ok', 'd3_stamp_ng', 'd3_pact', 'd3_tip'].map((n) => [`v11/d3/${n}`, { path: `ui/v11/d3/${n}` }])),
   ...Object.fromEntries(['cb_node', 'cb_node_pickup', 'cb_node_exit', 'cb_node_route', 'cb_node_reach', 'cb_node_staked', 'cb_board_frame', 'cb_icon_parcel', 'cb_icon_pickup', 'cb_icon_exit', 'cb_icon_footprint', 'cb_icon_stake', 'cb_icon_arrest', 'cb_icon_trace', 'cb_icon_wait', 'cb_icon_route', 'cb_icon_intel', 'cb_icon_analysis', 'cb_icon_vote', 'cb_icon_announce', 'cb_role_inv', 'cb_role_mole', 'cb_role_courier', 'cb_squad_1', 'cb_squad_2', 'cb_squad_3', 'cb_courier_marker', 'cb_partner_marker'].map((n) => [`v11/cb/${n}`, { path: `ui/v11/cb/${n}` }])),
   // UI order16（2026-12-03）：新クラウン・インサイトの画面部品 27 点（public/assets/ui/v11/cin/）。9-slice の切れ目は style.css 側
-  ...Object.fromEntries(['cn_chat_panel', 'cn_bubble_other', 'cn_bubble_me', 'cn_bubble_report', 'cn_bubble_object', 'cn_day_sep', 'cn_team_a', 'cn_team_b', 'cn_team_c', 'cn_chip', 'cn_chip_stack', 'cn_split_board', 'cn_credit_frame', 'cn_credit_fill', 'cn_conf_on', 'cn_conf_off', 'cn_cell', 'cn_mark_ok', 'cn_mark_ng', 'cn_board_frame', 'cn_lot_a', 'cn_lot_b', 'cn_lot_c', 'cn_lot_back', 'cn_secret', 'cn_deal_seal', 'cn_screen_frame', 'cn_pop_frame', 'cn_step_up', 'cn_step_down', 'cn_step_pressed', 'cn_resp_yes', 'cn_resp_wait', 'cn_resp_offer', 'cn_resp_no', 'cn_chipcol_me', 'ci_tile_gift', 'cn_secret_gift', 'cn_cdelta_up', 'cn_cdelta_down', 'cn_sep_gold', 'ci_cand_panel', 'ci_propose_btn', 'ci_propose_btn_pressed', 'ci_propose_btn_disabled', 'ci_cmd_btn', 'ci_cmd_btn_pressed', 'ci_cmd_btn_disabled', 'ci_cmd_btn_hi', 'ci_cmd_btn_hi_pressed', 'ci_stage_chip_talk', 'ci_stage_chip_myturn', 'ci_stage_chip_vote', 'ci_points_chip', 'ci_cand_card_vote', 'ci_cand_card_vote_pressed', 'ci_vote_stamp', 'ci_pip_support', 'ci_pip_oppose', 'ci_away_tag', 'ci_field_rank', 'ci_field_team'].map((n) => [`v11/cin/${n}`, { path: `ui/v11/cin/${n}` }])),
+  ...Object.fromEntries(['cn_chat_panel', 'cn_bubble_other', 'cn_bubble_me', 'cn_bubble_report', 'cn_bubble_object', 'cn_day_sep', 'cn_team_a', 'cn_team_b', 'cn_team_c', 'cn_chip', 'cn_chip_stack', 'cn_split_board', 'cn_credit_frame', 'cn_credit_fill', 'cn_conf_on', 'cn_conf_off', 'cn_cell', 'cn_mark_ok', 'cn_mark_ng', 'cn_board_frame', 'cn_lot_a', 'cn_lot_b', 'cn_lot_c', 'cn_lot_back', 'cn_secret', 'cn_deal_seal', 'cn_screen_frame', 'cn_pop_frame', 'cn_step_up', 'cn_step_down', 'cn_step_pressed', 'cn_resp_yes', 'cn_resp_wait', 'cn_resp_offer', 'cn_resp_no', 'cn_chipcol_me', 'ci_tile_gift', 'cn_secret_gift', 'cn_cdelta_up', 'cn_cdelta_down', 'cn_sep_gold', 'ci_cand_panel', 'ci_propose_btn', 'ci_propose_btn_pressed', 'ci_propose_btn_disabled', 'ci_cmd_btn', 'ci_cmd_btn_pressed', 'ci_cmd_btn_disabled', 'ci_cmd_btn_hi', 'ci_cmd_btn_hi_pressed', 'ci_stage_chip_talk', 'ci_stage_chip_myturn', 'ci_stage_chip_vote', 'ci_points_chip', 'ci_cand_card_vote', 'ci_cand_card_vote_pressed', 'ci_vote_stamp', 'ci_pip_support', 'ci_pip_oppose', 'ci_away_tag', 'ci_field_rank', 'ci_field_team', 'ci_lane_tab', 'ci_lane_tab_sel', 'ci_lane_tab_ok', 'ci_lane_tab_ng', 'ci_lane_alert', 'ci_hold_icon', 'ci_cand_card_hold', 'ci_cand_card_hold_pressed', 'ci_final_btn', 'ci_final_btn_pressed', 'ci_final_btn_disabled', 'ci_final_pip_on', 'ci_final_pip_off', 'ci_topic_plate', 'ci_res_board', 'ci_res_cell_open', 'ci_res_cell_hold', 'ci_res_cell_ok', 'ci_res_cell_ng', 'ci_res_row_mine', 'ci_res_total', 'pm_panel', 'pm_row', 'pm_row_sel', 'pm_avatar_ring', 'pm_avatar_ring_me', 'pm_badge', 'pm_bubble_in', 'pm_bubble_out', 'pm_opt', 'pm_opt_pressed', 'pm_opt_disabled', 'pm_tag_blue', 'pm_tag_gold', 'pm_tag_red', 'pm_tag_gray', 'pm_banner', 'pm_icon', 'pm_shot_finder', 'pm_shot_card'].map((n) => [`v11/cin/${n}`, { path: `ui/v11/cin/${n}` }])),
   // UI 第13便（2026-12-02）：競技説明の要点の札（.tg-fact）の左上のアイコン 20 点。public/assets/ui/v11/fact/
   ...Object.fromEntries(['rounds', 'time', 'break', 'prep', 'points', 'sum', 'tie', 'capacity', 'promise', 'secret', 'public', 'role', 'place', 'solo', 'team', 'share', 'piece', 'nopiece', 'alarm', 'question'].map((n) => [`v11/fact/fact_${n}`, { path: `ui/v11/fact/fact_${n}` }])),
   'v11/meeting/cgb_seat': { path: 'ui/v11/meeting/cgb_seat' },

@@ -1,7 +1,8 @@
 /**
  * ゲームホールでの NPC どうしの立ち話（本人の決定 2026-12-03）。
  *
- * - 待機の間（DAY1 のパズル後）と、競技の休憩の間（インサイトの問題と問題の間）に、NPC がホールを歩いて
+ * - 待機の間（DAY1 のパズル後）と、競技の休憩の間（インサイトの問題と問題の間）に、
+ *   （チームの無い時の話題は、説明の前か後かで変える：chatMoment）NPC がホールを歩いて
  *   チームの仲間や別のチームの人に話しかける。ふつうの話は、頭の上に短い一言（聞いた側が少し遅れて返す）。
  * - 密約は中身を出さない。2 人が顔を寄せて「…」だけ。何か取引したことは分かるが、中身は分からない。
  * - ただし「…」が密約の時だけだと、すぐに見抜けてしまう（本人の指摘）。ただの内緒話でも「…」を出す（WHISPER_FAKE）。
@@ -24,7 +25,41 @@ export const REPLY_AFTER = 2400;
 /** ただの内緒話（密約ではない「…」）になる割合の基準。人の性格で上下する */
 export const WHISPER_FAKE = 0.22;
 
-export type ChatTopic = 'teamPlan' | 'teamLast' | 'otherHow' | 'about' | 'waitMatch' | 'waitPuzzle' | 'teamOthers' | 'pledge';
+export type ChatTopic = 'teamPlan' | 'teamLast' | 'otherHow' | 'about' | 'waitMatch' | 'waitPuzzle' | 'teamOthers' | 'pledge' | 'rulesGot' | 'rulesFit' | 'teamDraw' | 'todayMatch';
+
+/**
+ * チームの無い立ち話は、いつの話かで話題を変える（本人の実機の指摘 2026-12-04：
+ * 競技の説明を聞いた後のホールで「メインマッチ、何やるんだろうね」が出ていておかしい）。
+ * - before：その日のメインマッチの説明の前（DAY1 の待機・朝の合流タイム）。何をやるのか・パズルの話（パズルは DAY1 だけ）
+ * - rules：説明を聞いた後（作戦時間・競技の準備やくじ引きの間）。説明が分かったか・得意そうか・誰と組むか（チームを引く競技だけ）
+ * - after：その日のメインマッチの後。今日の試合の話
+ */
+export type ChatMoment = 'before' | 'rules' | 'after';
+
+export function chatMoment(s: Pick<GameState, 'phase'>): ChatMoment {
+  switch (s.phase) {
+    case 'prologue':
+    case 'morning':
+    case 'gather':
+      return 'before';
+    case 'rules':
+    case 'strategy':
+    case 'main':
+      return 'rules';
+    default:
+      return 'after';
+  }
+}
+
+/** チームを引いて分ける競技（説明の後、チームが決まる前の立ち話で「誰と組むか」を話す） */
+const DRAWS_TEAMS = new Set(['cin']);
+
+function momentTopics(s: GameState): ChatTopic[] {
+  const m = chatMoment(s);
+  if (m === 'before') return s.day === 1 ? ['waitMatch', 'waitPuzzle'] : ['waitMatch'];
+  if (m === 'rules') return s.match && DRAWS_TEAMS.has(s.match.id) ? ['rulesGot', 'rulesFit', 'teamDraw'] : ['rulesGot', 'rulesFit'];
+  return ['todayMatch'];
+}
 
 export interface ChatLines { a: string; b: string; topic: ChatTopic; about?: CharId }
 
@@ -68,7 +103,7 @@ export function chatLines(s: GameState, a: CharId, b: CharId, rng: Rng, team?: {
     }
     return { a: tn('chat.otherHow.q', a, { team: team.b }), b: tn(`chat.otherHow.${warm ? 'warm' : 'cold'}`, b), topic: 'otherHow' };
   }
-  const topic: ChatTopic = rng.pick(['waitMatch', 'waitPuzzle'] as const);
+  const topic: ChatTopic = rng.pick(momentTopics(s));
   return { a: tn(`chat.${topic}.q`, a), b: tn(`chat.${topic}.${warm ? 'warm' : 'cold'}`, b), topic };
 }
 

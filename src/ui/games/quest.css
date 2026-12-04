@@ -97,9 +97,9 @@
 .qb-map { display: grid; gap: 2px; width: 280px; }
 .qb-map.big { width: 360px; }
 .qb-cell { position: relative; aspect-ratio: 1; border-radius: 4px; background: color-mix(in srgb, var(--c) 55%, #111); display: flex; align-items: center; justify-content: center; }
-.qb-cell .qb-shape { width: 11px; height: 11px; opacity: 0.85; }
-.qb-cell b { font-size: 14px; }
-.qb-map.big .qb-cell b { font-size: 17px; }
+.qb-cell .qb-shape { width: 14px; height: 14px; opacity: 0.85; }
+.qb-cell b { font-size: 18px; }
+.qb-map.big .qb-cell b { font-size: 24px; }
 .qb-cell.req { outline: 3px solid #ffd65a; outline-offset: -2px; }
 .qb-req { position: absolute; top: -5px; right: -5px; width: 15px; height: 15px; border-radius: 50%; background: #ffd65a; color: #2a1f0a; font-size: 10px; font-style: normal; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 .qb-foot { display: grid; gap: 2px; }
