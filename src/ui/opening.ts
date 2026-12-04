@@ -70,7 +70,9 @@ export async function openingScreen(): Promise<{ motive: string | null; job: str
   };
   const H = OPENING.hero;
   let motive: string | null = null;
-  let job: string | null = null;
+  // 職業は参加者登録で選んである（2026-12-04 本人）。登録を通らない始め方（開発者メニュー・古いセーブ）だけ、ここで選ぶ
+  const chosen = typeof G.state?.flags.heroJob === 'string' ? (G.state.flags.heroJob as string) : null;
+  let job: string | null = chosen;
   // 主人公の部屋と招待状の寄りは性別で分かれる（2026-12-04 納品）。職業を選んだ後は机に職業の小物が載った部屋になる。
   // 2周目の職業は元の職業の小物。絵が無い組み合わせ（特別な職業）は、性別の部屋 → 共通の部屋の順に戻る。
   // 小物の部屋は design_1204/採用_オープニングの部屋_1204 から重ねた物（背景 → 壁 → 机 → 椅子。壁の小物と重ならないよう、背景の元のフックは消してある）
@@ -97,9 +99,9 @@ export async function openingScreen(): Promise<{ motive: string | null; job: str
     const m = H.motives.find((x) => x.id === pick)!;
     await story([{ speaker: 'hero', text: fillOpening(m.line), expr: m.e }], room());
   }
-  // 主人公の職業（2026-12-04 本人：オープニングで選ぶ）。会話イベントの台詞が職業で変わる
+  // 主人公の職業の一言（会話イベントの台詞が職業で変わる）。登録で選んでいなければ、ここで選ぶ
   if (!skipped) {
-    job = await chooseHeroJob();
+    job ??= await chooseHeroJob();
     const j = HERO_JOBS.find((x) => x.id === job)!;
     await story([{ speaker: 'hero', text: fillOpening(jobText(j, 'line', G.state?.hero.gender ?? 'm')), expr: j.e }, ...toLines(H.post)], room());
   }

@@ -4738,3 +4738,45 @@ html[data-ui-assets~="v11/cin/ci_field_team"] .cin-team-btn > span::before { bac
 /* 順位の名前は 1 行（「リチャ／ード」と折れていた） */
 .cin-srow > .cin-sname { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.02em; }
 .cin-srow > * { flex-shrink: 0; } .cin-srow > .cin-sname { flex-shrink: 1; }
+
+/* ---- 参加者登録（見た目と職業・名前と難易度）とショップ（2026-12-04） ---- */
+.rg-panel .panel-body { padding: 12px 18px; }
+.rg-look { display: grid; grid-template-columns: minmax(230px, 31%) 1fr; gap: 16px; align-items: stretch; }
+.rg-preview { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rg-bust { height: 250px; border-radius: 8px; background: #0b1022 center 8% / cover no-repeat; border: 1px solid rgba(216,178,90,0.35); }
+.rg-info { display: flex; flex-direction: column; gap: 3px; }
+.rg-job { color: var(--gold2); font-size: 1.12em; letter-spacing: 0.04em; }
+.rg-tag, .rg-mini { align-self: flex-start; font-size: 0.72em; padding: 1px 7px; border-radius: 9px; border: 1px solid rgba(216,178,90,0.5); color: var(--gold2); }
+.rg-tag.t3, .rg-mini.t3 { background: linear-gradient(90deg, rgba(216,178,90,0.35), rgba(216,178,90,0.12)); }
+.rg-fx { margin: 2px 0 0; padding-left: 1.1em; font-size: 0.82em; line-height: 1.45; }
+.rg-line { margin: 2px 0 0; font-size: 0.8em; color: #c9c2ae; font-style: italic; line-height: 1.4; }
+.rg-note { margin: 0; font-size: 0.72em; color: #8f97b5; line-height: 1.35; }
+.rg-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rg-gender { display: flex; gap: 6px; }
+.rg-g { flex: 1; padding: 6px 0; border-radius: 6px; border: 1.5px solid #3a4468; background: rgba(10,14,28,0.7); color: var(--ivory); font: inherit; cursor: pointer; }
+.rg-g.on { border-color: var(--gold2); color: var(--gold2); box-shadow: inset 0 0 16px rgba(216,178,90,0.18); }
+.rg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.rg-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 3px 6px; border-radius: 8px; border: 1.5px solid #2f3858; background: rgba(10,14,28,0.72); color: var(--ivory); font: inherit; font-size: 0.74em; line-height: 1.2; cursor: pointer; min-width: 0; }
+.rg-card.on { border-color: var(--gold2); box-shadow: 0 0 0 2px rgba(240,216,144,0.45), inset 0 0 18px rgba(216,178,90,0.16); }
+.rg-face { display: block; width: 58px; height: 58px; border-radius: 50%; background: #0b1022 center 8% / 140% no-repeat; border: 1px solid rgba(216,178,90,0.4); flex: none; }
+.rg-face.big { width: 64px; height: 64px; }
+.rg-name { text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+.rg-card .rg-mini { position: absolute; top: 4px; left: 5px; font-size: 0.82em; padding: 0 5px; background: rgba(6,8,18,0.85); }
+.rg-card .rg-mini.t3 { background: linear-gradient(90deg, rgba(120,92,30,0.95), rgba(60,46,16,0.9)); }
+/* 鍵：薄暗くして金の錠（顔は見せる） */
+.rg-card.locked .rg-face, .rg-card.locked .rg-name { filter: brightness(0.42) saturate(0.6); }
+.rg-card.locked { border-color: #262c44; }
+.rg-lock { position: absolute; top: 6px; right: 8px; width: 20px; height: 20px; color: #e6c36a; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8)); }
+.rg-lock svg { width: 100%; height: 100%; display: block; }
+.rg-namestep { display: flex; flex-direction: column; gap: 12px; }
+.rg-diff { display: flex; gap: 8px; flex-wrap: nowrap; }
+.rg-diff .btn { flex: 1; min-width: 0; white-space: nowrap; }
+.title-shop { margin-right: 6px; }
+.shop { display: flex; flex-direction: column; gap: 8px; }
+.shop-item { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; border: 1px solid #2f3858; background: rgba(10,14,28,0.6); }
+.shop-item.pack { border-color: rgba(216,178,90,0.55); background: linear-gradient(90deg, rgba(216,178,90,0.14), rgba(10,14,28,0.6)); }
+.shop-item.focus { box-shadow: 0 0 0 2px rgba(240,216,144,0.45); }
+.shop-faces { display: flex; }
+.shop-faces .rg-face { width: 40px; height: 40px; margin-left: -10px; }
+.shop-faces .rg-face:first-child { margin-left: 0; }
+.shop-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
