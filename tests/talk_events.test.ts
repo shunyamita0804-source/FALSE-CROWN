@@ -7,7 +7,7 @@ import data from '../src/data/talk_events.json';
 import { NPC_IDS } from '../src/data/characters';
 import { pledged, rel } from '../src/core/state';
 import {
-  TALK_EVENTS, applyTalk, candidateFor, choicesOf, doErrand, errandFor, evLines, fillTalk, formFactions, knownFoes, spreadRumors, talkOf, todaysTalk, type TalkPlan,
+  TALK_EVENTS, aloneWith, applyTalk, currentTalk, nightTalk, specialFor, candidateFor, choicesOf, doErrand, errandFor, evLines, fillTalk, formFactions, knownFoes, spreadRumors, talkOf, todaysTalk, type TalkPlan,
 } from '../src/core/talkEvents';
 import type { GameState } from '../src/core/types';
 
@@ -23,7 +23,10 @@ function setup(seed = 7): GameState {
 const setFriend = (s: GameState, npc: string, v: number) => { (s.friend ??= {})[npc as 'npc_08_dojima'] = v; };
 
 // 返事の鍵：選択肢の id と違う物（乗ったふり＝乗った時の返事、など）
-const REPLY: Record<string, string[]> = { tip: ['join'], betray: ['accept'], deny: ['denyOk', 'denyNo'] };
+const REPLY: Record<string, string[]> = {
+  tip: ['join'], betray: ['accept'], deny: ['denyOk', 'denyNo'],
+  'spec_heroLow.terms': ['termsCalc', 'termsWarm'], 'spec_prisonBack.couldnt': ['couldntOk', 'couldntNo'], 'spec_triangle.mediate': ['mediateOk', 'mediateNo'],
+};
 
 describe('データ', () => {
   it('出来事ごとに、言い出す人の切り出しと、全部の選択肢の返事がある（口調の型は 5 つ）', () => {
@@ -33,7 +36,7 @@ describe('データ', () => {
       const speakers = ev.tone ? NPC_IDS : (Object.keys(ev.lines ?? {}) as typeof NPC_IDS);
       for (const npc of speakers) {
         expect(evLines(id, npc, 'open').length, `${id}:${npc}`).toBeGreaterThan(0);
-        for (const c of ev.choices) for (const k of REPLY[c.id] ?? [c.id]) expect(evLines(id, npc, k).length, `${id}:${npc}:${k}`).toBeGreaterThan(0);
+        for (const c of ev.choices) for (const k of REPLY[`${id}.${c.id}`] ?? REPLY[c.id] ?? [c.id]) expect(evLines(id, npc, k).length, `${id}:${npc}:${k}`).toBeGreaterThan(0);
       }
       for (const [k, v] of Object.entries(ev.tone ?? {})) {
         const rows = (Array.isArray(v[0]) ? v : [v]) as string[][];
@@ -146,5 +149,114 @@ describe('頼みごと', () => {
     const debt = rel(s, VIC, 'hero').debt;
     doErrand(s, rep);
     expect(rel(s, VIC, 'hero').debt).toBeGreaterThan(debt);
+  });
+});
+
+describe('特殊条件（友情の版）', () => {
+  const MIKE = 'npc_06_kiryu';
+  it('口調の型の一人称と呼び方は、話し手で決まる（マイクは「俺」「お前」、リチャードは「私」「君」）', () => {
+    const mike = evLines('spec_triangle', MIKE, 'open').join('') + evLines('spec_alone', MIKE, 'ally').join('');
+    expect(mike).toContain('俺'); expect(mike).toContain('お前'); expect(mike).not.toMatch(/私|\{I\}|\{you\}/);
+    const rich = evLines('spec_triangle', RICH, 'open').join('') + evLines('spec_alone', RICH, 'ally').join('');
+    expect(rich).toContain('私'); expect(rich).toContain('君'); expect(rich).not.toMatch(/俺|お前/);
+  });
+
+  it('監獄から戻った人：助けを期待していた人が来て、メダルを持っていたのに「立場じゃなかった」と言うと恨まれる', () => {
+    for (const medal of [false, true]) {
+      const s = setup(3);
+      s.day = 3;
+      s.history.push({ day: 2, main: '', mainRanking: [], mainScores: {}, prisonGame: 'x', prisonRanking: [VIC, EMILY, COCO], prisonScores: {}, eliminated: [COCO], rewards: {},
+        ...(medal ? { rescueDay: { order: ['hero'], acted: ['hero'], uses: [], saved: [], declined: {}, done: true } } : {}) });
+      for (const n of NPC_IDS) { setFriend(s, n, 0); rel(s, n, 'hero').like = 0; }
+      setFriend(s, VIC, 30);
+      const p = specialFor(s)!;
+      expect(p.id).toBe('spec_prisonBack');
+      expect(p.npc).toBe(VIC);
+      expect(!!p.medal).toBe(medal);
+      const h = rel(s, VIC, 'hero').hostility;
+      const r = applyTalk(s, p, 'couldnt');
+      expect(r.lines.length).toBe(1);
+      if (medal) expect(rel(s, VIC, 'hero').hostility).toBeGreaterThan(h);
+      else expect(rel(s, VIC, 'hero').hostility).toBeLessThanOrEqual(h);
+      // 同じ日にもう一度は来ない
+      expect(specialFor(s)?.id).not.toBe('spec_prisonBack');
+    }
+  });
+
+  it('最下位の夜：ピースを貸すと手帳に残り、翌日に返しに来る（返すかは性格しだい）', () => {
+    const s = setup(4);
+    s.today.mainRanking = [LEON, 'hero', COCO, RICH, VIC, EMILY];
+    setFriend(s, EMILY, 30);
+    const p = specialFor(s)!;
+    expect(p.id).toBe('spec_lowest');
+    expect(choicesOf(s, p).map((c) => c.id)).toContain('lend');
+    const mine = s.actors.hero.pieces;
+    const r = applyTalk(s, p, 'lend');
+    expect(s.actors.hero.pieces).toBe(mine - 1);
+    expect(r.notes).toContain(`lend:${EMILY}`);
+    expect(errandFor(s, EMILY)).toBe(null); // その日のうちには来ない
+    s.day = 3;
+    const e = errandFor(s, EMILY)!;
+    expect(e.kind).toBe('repay');
+    const done = doErrand(s, e);
+    expect(done.lines.length).toBe(2);
+  });
+
+  it('主人公が最下位なら、温かい人か策士が声をかけてくる。条件を聞くと、策士は分け前を求める', () => {
+    const s = setup(5);
+    s.today.mainRanking = [LEON, COCO, RICH, VIC, EMILY, 'hero'];
+    for (const n of NPC_IDS) setFriend(s, n, 20);
+    const p = specialFor(s)!;
+    expect(p.id).toBe('spec_heroLow');
+    const r = applyTalk(s, p, 'terms');
+    expect(r.lines.length).toBe(1);
+    expect(pledged(s, 'hero', p.npc)).toBeTruthy();
+  });
+
+  it('三角関係：仲のいい相手を主人公に取られた気がする人が来る。譲ると、その人の信頼が上がる', () => {
+    let seen = false;
+    for (let seed = 1; seed <= 10 && !seen; seed++) {
+      const s = setup(seed);
+      for (const n of NPC_IDS) setFriend(s, n, 0);
+      setFriend(s, EMILY, 45);
+      setFriend(s, VIC, 10);
+      rel(s, VIC, EMILY).like = 50;
+      const p = specialFor(s);
+      if (!p) continue;
+      seen = true;
+      expect(p.id).toBe('spec_triangle');
+      expect(p.npc).toBe(VIC);
+      expect(p.target).toBe(EMILY);
+      const t = rel(s, VIC, 'hero').trust;
+      applyTalk(s, p, 'step');
+      expect(rel(s, VIC, 'hero').trust).toBeGreaterThan(t);
+    }
+    expect(seen).toBe(true);
+  });
+
+  it('二人きりの夜：夜、部屋に二人だけの時だけ起きる。本音で返すと、打ち明けられた話が手帳に残る', () => {
+    let seen = false;
+    for (let seed = 1; seed <= 10 && !seen; seed++) {
+      const s = setup(seed);
+      s.phase = 'night';
+      for (const n of NPC_IDS) { setFriend(s, n, 30); s.actors[n].pos.room = 'elsewhere'; }
+      const p = nightTalk(s);
+      if (!p) continue;
+      seen = true;
+      expect(p.id).toBe('spec_alone');
+      s.actors[p.npc].pos.room = s.actors.hero.pos.room;
+      expect(aloneWith(s, p.npc)).toBe(true);
+      expect(currentTalk(s, p.npc)).toBe(p);
+      // ほかの人が入ってくると、二人きりではない
+      const other = NPC_IDS.find((x) => x !== p.npc)!;
+      s.actors[other].pos.room = s.actors.hero.pos.room;
+      expect(currentTalk(s, p.npc)).not.toBe(p);
+      s.actors[other].pos.room = 'elsewhere';
+      const known = Object.keys(s.actors.hero.knows).length;
+      const r = applyTalk(s, p, 'honest');
+      expect(r.lines.length).toBeGreaterThanOrEqual(2);
+      if (p.reveal !== 'none') expect(Object.keys(s.actors.hero.knows).length).toBeGreaterThan(known);
+    }
+    expect(seen).toBe(true);
   });
 });

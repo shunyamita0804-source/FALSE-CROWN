@@ -12,11 +12,11 @@
  */
 import data from '../data/talk_events.json';
 import { HIDDEN, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
-import { SPEECH_STYLE } from '../npc/speech';
+import { SPEECH_STYLE, YOU } from '../npc/speech';
 import { Rng } from './rng';
 import { addRespect, friendOf } from './friendship';
-import { addInfo, adjustRel, aliveNpcs, allied, learn, pledged, rel, shortName } from './state';
-import { lifeFriend, lifeOf } from './life';
+import { addInfo, adjustRel, aliveNpcs, allied, learn, pledged, rel, shortName, transfer } from './state';
+import { LIFE, canGift, giveItem, lifeFriend, lifeOf, tasteOf } from './life';
 import { makePledge } from './aftermath';
 import { allianceOf, alliances } from './bonds';
 import { heroWing, pairTime, scenesOf, wingNpcs } from './lifeScenes';
@@ -38,6 +38,19 @@ export const TALK = {
   lowHalf: 0.5,
   /** 主人公を落とそうとする派閥の人数の上限 */
   factionMax: 3,
+  /** 最下位の夜：声をかけてくる人の、主人公との友好度 */
+  lowestFriend: 20,
+  /** 最下位の主人公に声をかける人の友好度 */
+  heroLowFriend: 15,
+  /** 監獄から戻った人が、助けを期待していた友好度 */
+  prisonBackFriend: 20,
+  /** 三角関係：取られた気がする相手との仲／その相手と主人公の友好度 */
+  triangleLike: 35,
+  triangleFriend: 35,
+  /** 二人きりの夜が起きる見込み（夜ごと） */
+  aloneChance: 0.5,
+  /** 二人きりの夜：同盟を打ち明ける友好度 */
+  aloneAlly: 50,
 };
 
 export type Line = { s: string; t: string; e?: string };
@@ -52,16 +65,21 @@ const DATA = data as unknown as { events: Record<string, EvDef>; errand: Record<
 export const TALK_EVENTS = DATA.events;
 
 const STYLE_INDEX: Record<string, number> = { casual: 0, polite: 1, stern: 2, lady: 3, elder: 4 };
-const toneOf = (row: Row, npc: CharId): string => row[STYLE_INDEX[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0];
+/** 一人称が「俺」の人（ほかは「私」）。口調の型の行の {I} を埋める */
+const ORE = new Set<string>(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo']);
+const toneOf = (row: Row, npc: CharId): string => (row[STYLE_INDEX[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0])
+  .replace(/\{I\}/g, ORE.has(npc) ? '俺' : '私').replace(/\{you\}/g, YOU[npc] ?? 'あなた');
 
 export interface TalkPlan {
   day: number; id: string; npc: NpcId; target?: CharId; target2?: CharId; third?: NpcId;
   /** 噂が本人に届いた時：言い出した人と、噂の種類 */
   teller?: NpcId; rumorKind?: Rumor['kind'];
+  /** 監獄から戻った人：主人公がその日メダルを持っていたか／二人きりの夜：打ち明ける中身 */
+  medal?: boolean; reveal?: 'wary' | 'plan' | 'ally' | 'none'; infoId?: string;
   done?: boolean;
 }
 export interface Errand {
-  kind: 'tip' | 'probe' | 'betray' | 'mediate' | 'meet' | 'helped' | 'report' | 'defendHeard';
+  kind: 'tip' | 'probe' | 'betray' | 'mediate' | 'meet' | 'helped' | 'report' | 'defendHeard' | 'repay';
   from: NpcId; target: NpcId; day: number;
   /** 探った結果（report の時） */
   ok?: boolean;
@@ -84,6 +102,8 @@ export interface TalkState {
   foes: Foe[];
   /** 「様子を見たい」：翌日もう一度だけ */
   again?: { npc: NpcId; id: string; day: number };
+  /** 二人きりの夜（昼の出来事とは別に、夜ごとに 1 つ） */
+  night?: TalkPlan;
 }
 
 export function talkOf(s: GameState): TalkState {
@@ -224,6 +244,8 @@ export function choiceOk(s: GameState, p: TalkPlan, c: EvChoice): boolean {
     case 'third': return !!p.third;
     case 'secret': return !!secretOf(s, p.npc);
     case 'agree': return p.rumorKind === 'agree';
+    case 'pieces': return s.actors.hero.pieces >= 1;
+    case 'gift': return canGift(s, p.npc);
     default: return true;
   }
 }
@@ -264,6 +286,9 @@ export function todaysTalk(s: GameState): TalkPlan | undefined {
     T.done.push(`rumor:${r.about}:${r.day}`);
     return T.plan;
   }
+  // 特殊条件（監獄から戻った人 → 最下位の夜 → 三角関係）
+  const sp = specialFor(s);
+  if (sp) return (T.plan = sp);
   // 「様子を見たい」と言った人の、もう一度
   if (T.again && T.again.day < s.day && here.includes(T.again.npc)) {
     const c = candidateFor(s, T.again.id, T.again.npc);
@@ -284,8 +309,101 @@ export function todaysTalk(s: GameState): TalkPlan | undefined {
 
 /** その人に、まだ話していない会話イベントがあるか（自分から近づいてくる） */
 export function talkWants(s: GameState, npc: NpcId): boolean {
+  const n = nightTalk(s);
+  if (n && !n.done && n.npc === npc && aloneWith(s, npc)) return true;
   const p = todaysTalk(s);
   return !!p && !p.done && p.npc === npc && !!p.id && pairTime(s) && sameWing(s, npc, 'hero');
+}
+
+/** その人に話しかけた時に流す出来事（二人きりの夜が先。周りに人がいれば昼の出来事） */
+export function currentTalk(s: GameState, npc: NpcId): TalkPlan | undefined {
+  const n = nightTalk(s);
+  if (n && !n.done && n.npc === npc && aloneWith(s, npc)) return n;
+  const p = todaysTalk(s);
+  return p && !p.done && p.npc === npc && p.id ? p : undefined;
+}
+
+// ---------------- 特殊条件 ----------------
+
+const yesterday = (s: GameState) => s.history.find((h) => h.day === s.day - 1);
+
+/** 特殊条件の出来事のうち、今日起きる物（優先の高い順に 1 つ）。友情の版だけ（色恋の版は本人の確認待ち） */
+export function specialFor(s: GameState): TalkPlan | undefined {
+  const T = talkOf(s);
+  const here = wingNpcs(s);
+  const done = (key: string) => T.done.includes(key);
+  // 監獄から戻った人：昨日の監獄マッチを生き残って主人公の棟へ戻った人。主人公は監獄棟にいなかった（助けに来なかった）
+  const h = yesterday(s);
+  if (h?.prisonRanking.length && !h.prisonRanking.includes('hero')) {
+    const saved = new Set((h.rescueDay?.uses ?? []).filter((u) => u.holder === 'hero').map((u) => u.target));
+    if (h.rescue?.holder === 'hero' && h.rescue.target) saved.add(h.rescue.target);
+    const medal = !!h.rescueDay?.order.includes('hero') || h.rescue?.holder === 'hero';
+    const back = here.filter((x) => h.prisonRanking.includes(x) && !saved.has(x) && !done(`spec_prisonBack:${x}:${s.day}`)
+      && (friendOf(s, x) >= TALK.prisonBackFriend || rel(s, x, 'hero').like >= TALK.prisonBackFriend))
+      .sort((a, b) => friendOf(s, b) - friendOf(s, a) || a.localeCompare(b));
+    if (back[0]) { T.done.push(`spec_prisonBack:${back[0]}:${s.day}`); return { day: s.day, id: 'spec_prisonBack', npc: back[0], medal }; }
+  }
+  const rk = latestRanking(s);
+  const n = rk.length;
+  if (n >= 4) {
+    const bottom = (x: CharId) => rk.indexOf(x) >= n - 2;
+    // 主人公が最下位：手を差し伸べる人（温かい人、または組みやすい相手と見る策士）
+    if (rk[n - 1] === 'hero') {
+      const helper = here.filter((x) => !done(`spec_heroLow:${x}`) && !bottom(x) && friendOf(s, x) >= TALK.heroLowFriend && !pledged(s, x, 'hero')
+        && ((hid(x)?.warmth ?? 5) >= 6 || (hid(x)?.scheming ?? 5) >= 7))
+        .sort((a, b) => friendOf(s, b) - friendOf(s, a) || a.localeCompare(b))[0];
+      if (helper) return { day: s.day, id: 'spec_heroLow', npc: helper };
+    } else if (!bottom('hero')) {
+      const low = here.filter((x) => bottom(x) && !done(`spec_lowest:${x}`) && friendOf(s, x) >= TALK.lowestFriend)
+        .sort((a, b) => rk.indexOf(b) - rk.indexOf(a))[0];
+      if (low) return { day: s.day, id: 'spec_lowest', npc: low };
+    }
+  }
+  // 三角関係（友情の版）：仲のいい相手を、主人公に取られた気がしている
+  for (const x of here) {
+    if (done(`spec_triangle:${x}`) || friendOf(s, x) >= 50) continue;
+    const y = here.filter((z) => z !== x && rel(s, x, z).like >= TALK.triangleLike && friendOf(s, z) >= TALK.triangleFriend && friendOf(s, z) > friendOf(s, x))
+      .sort((a, b) => rel(s, x, b).like - rel(s, x, a).like || a.localeCompare(b))[0];
+    if (y && Rng.derive(s.seed, `talkTri:${s.day}:${x}`).chance(0.5)) return { day: s.day, id: 'spec_triangle', npc: x, target: y };
+  }
+  return undefined;
+}
+
+/** 主人公のいる部屋に、その人のほかに誰もいない */
+export function aloneWith(s: GameState, npc: NpcId): boolean {
+  const room = s.actors.hero.pos.room;
+  return aliveNpcs(s).every((x) => x === npc || s.actors[x].pos.room !== room);
+}
+
+/** 二人きりの夜（夜の自由時間に 1 回だけ選ぶ）。打ち明ける中身は主人公との友好度の段で変わる */
+export function nightTalk(s: GameState): TalkPlan | undefined {
+  const T = talkOf(s);
+  if (s.phase !== 'night' || !pairTime(s)) return undefined;
+  if (T.night?.day === s.day) return T.night.id ? T.night : undefined;
+  const rng = Rng.derive(s.seed, `talkNight:${s.day}:${heroWing(s)}`);
+  const stageOf = (x: NpcId) => (friendOf(s, x) >= TALK.aloneAlly ? 'ally' : friendOf(s, x) >= TALK.friendStage ? 'plan' : 'wary');
+  const cands = wingNpcs(s).filter((x) => !T.done.includes(`spec_alone:${x}:${stageOf(x)}`) && friendOf(s, x) >= 5).sort();
+  if (!cands.length || !rng.chance(TALK.aloneChance)) { T.night = { day: s.day, id: '', npc: cands[0] ?? wingNpcs(s)[0], done: true }; return undefined; }
+  const npc = rng.pick(cands);
+  const stage = stageOf(npc);
+  T.done.push(`spec_alone:${npc}:${stage}`);
+  let plan: TalkPlan = { day: s.day, id: 'spec_alone', npc, reveal: 'none' };
+  const others = wingNpcs(s).filter((x) => x !== npc);
+  if (stage === 'ally') {
+    const al = allianceOf(s, npc);
+    const mate = al?.members.find((m) => m !== npc && m !== 'hero' && s.actors[m]?.alive);
+    if (al?.infoId && mate && !al.members.includes('hero')) plan = { ...plan, reveal: 'ally', target: mate, infoId: al.infoId };
+  }
+  if (plan.reveal === 'none' && stage !== 'wary') {
+    // 明日組むつもりの相手：約束している人、いなければ一番仲のいい人
+    const mate = others.find((x) => pledged(s, npc, x)) ?? [...others].sort((a, b) => rel(s, npc, b).like - rel(s, npc, a).like || a.localeCompare(b))[0];
+    if (mate && rel(s, npc, mate).like >= 10) plan = { ...plan, reveal: 'plan', target: mate };
+  }
+  if (plan.reveal === 'none') {
+    const w = [...others].sort((a, b) => rel(s, npc, b).wary - rel(s, npc, a).wary || a.localeCompare(b))[0];
+    if (w && rel(s, npc, w).wary >= 10) plan = { ...plan, reveal: 'wary', target: w };
+  }
+  return (T.night = plan);
 }
 
 // ---------------- 選んだ結果 ----------------
@@ -298,7 +416,7 @@ const say = (npc: NpcId, text: string, e = 'normal'): Line => ({ s: npc, t: text
 export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult {
   const T = talkOf(s);
   p.done = true;
-  if (p.id !== 'rumor_reached' && !T.done.includes(`${p.id}:${p.npc}`)) T.done.push(`${p.id}:${p.npc}`);
+  if (p.id !== 'rumor_reached' && p.id !== 'spec_prisonBack' && p.id !== 'spec_alone' && !T.done.includes(`${p.id}:${p.npc}`)) T.done.push(`${p.id}:${p.npc}`);
   const n = p.npc;
   const out: TalkResult = { lines: [], notes: [] };
   const reply = (key: string, e = 'normal') => { for (const t of evLines(p.id, n, key)) out.lines.push(say(n, fillTalk(s, t, p), e)); };
@@ -467,6 +585,101 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
     case 'ask_pester.kind':
       reply('kind'); adjustRel(s, n, tg!, { like: 4 });
       break;
+    // ---- 最下位の夜 ----
+    case 'spec_lowest.team':
+      reply('team', 'smile'); pledge(n, '下位から這い上がる'); adjustRel(s, n, 'hero', { debt: 10, trust: 4 }); friend(3);
+      break;
+    case 'spec_lowest.lend': {
+      reply('lend', 'smile');
+      if (transfer(s, 'hero', n, 1, '貸したピース')) {
+        adjustRel(s, n, 'hero', { debt: 15, like: 3 }); friend(2);
+        T.errands.push({ kind: 'repay', from: n, target: n, day: s.day });
+        const info = addInfo(s, { kind: 'fact', text: `DAY ${s.day}：${shortName(s, n)}にピースを1枚貸した`, truth: true, about: [n, 'hero'], source: 'hero', value: 1, tags: ['loan'] });
+        learn(s, 'hero', info.id, 'self', 1);
+        out.notes.push(`lend:${n}`);
+      }
+      break;
+    }
+    case 'spec_lowest.listen':
+      reply('listen', 'smile'); adjustRel(s, n, 'hero', { like: 3 }); friend(2);
+      break;
+    case 'spec_lowest.refuse':
+      reply('refuse', 'sad'); adjustRel(s, n, 'hero', { like: -3 });
+      break;
+    // ---- 最下位の夜（主人公が声をかけられる側）----
+    case 'spec_heroLow.accept':
+      reply('accept', 'smile'); pledge(n, '最下位から組む'); friend(2);
+      break;
+    case 'spec_heroLow.terms': {
+      // 策士は条件をつける（次の分け前）。温かい人は条件なし
+      const calc = (hid(n)?.scheming ?? 5) >= (hid(n)?.warmth ?? 5);
+      reply(calc ? 'termsCalc' : 'termsWarm', calc ? 'smirk' : 'smile');
+      pledge(n, calc ? '最下位から組む（分け前を多めに）' : '最下位から組む');
+      adjustRel(s, n, 'hero', calc ? { trust: 3 } : { like: 3 });
+      friend(calc ? 1 : 3);
+      break;
+    }
+    case 'spec_heroLow.refuse':
+      reply('refuse'); adjustRel(s, n, 'hero', { like: -1 });
+      if ((per(n)?.pride ?? 50) >= 60) addRespect(s, n, 2, `talk:heroLow:${p.day}:${n}`);
+      break;
+    // ---- 監獄から戻った人 ----
+    case 'spec_prisonBack.sorry':
+      reply('sorry', 'sad'); adjustRel(s, n, 'hero', { hostility: -4, like: 2 }); friend(1);
+      break;
+    case 'spec_prisonBack.promise':
+      reply('promise'); pledge(n, '次は助ける'); adjustRel(s, n, 'hero', { trust: 4, hostility: -2 });
+      break;
+    case 'spec_prisonBack.couldnt':
+      reply(p.medal ? 'couldntNo' : 'couldntOk', p.medal ? 'anger' : 'sad');
+      adjustRel(s, n, 'hero', p.medal ? { hostility: 8, trust: -6 } : { trust: 2, hostility: -2 });
+      break;
+    case 'spec_prisonBack.gift': {
+      // 袋の中で、その人の一番好きな物を渡す
+      const order: Record<string, number> = LIFE.gift;
+      const bag = [...lifeOf(s).bag].sort((a, b) => order[tasteOf(n, b.id)] - order[tasteOf(n, a.id)]);
+      const g = bag[0] ? giveItem(s, n, bag[0].id) : null;
+      reply('gift', 'smile');
+      if (g) out.lines.push(say(n, g.text, g.expr));
+      adjustRel(s, n, 'hero', { hostility: -5 });
+      break;
+    }
+    // ---- 二人きりの夜 ----
+    case 'spec_alone.honest': case 'spec_alone.listen': {
+      reveal(s, p, out);
+      if (choice === 'honest') {
+        const mine = allianceOf(s, 'hero');
+        const mate = mine?.members.find((m) => m !== 'hero' && m !== n && s.actors[m]?.alive);
+        out.lines.push({ s: 'narrator', t: fillTalk(s, errandLine(mate ? 'aloneHonestNarr' : 'aloneHonestNarrNone', n), { speaker: n, a: mate }) });
+        if (mine?.infoId && mate) learn(s, n, mine.infoId, 'hero', 0.9);
+        adjustRel(s, n, 'hero', { trust: 6, like: 2 }); adjustRel(s, 'hero', n, { trust: 4 });
+        reply('honest', 'smile'); friend(3);
+      } else { reply('listen', 'smile'); friend(2); }
+      break;
+    }
+    case 'spec_alone.joke':
+      reply('joke', 'smile'); adjustRel(s, n, 'hero', { like: 1 });
+      break;
+    // ---- 三角関係（友情の版）----
+    case 'spec_triangle.step':
+      reply('step', 'smile'); adjustRel(s, n, 'hero', { like: 5, trust: 4 }); adjustRel(s, tg!, 'hero', { like: -2 }); friend(2);
+      break;
+    case 'spec_triangle.stand':
+      reply('stand', 'sad'); adjustRel(s, n, 'hero', { hostility: 6, like: -3 });
+      if ((per(n)?.pride ?? 50) >= 60) adjustRel(s, n, 'hero', { threat: 4 });
+      break;
+    case 'spec_triangle.mediate': {
+      // うまくいくかは、言い出した人の温かさと誇りしだい
+      const ok = Rng.derive(s.seed, `talkTriMed:${p.day}:${n}`).chance(0.35 + (hid(n)?.warmth ?? 5) / 20 - ((per(n)?.pride ?? 50) - 50) / 200);
+      reply(ok ? 'mediateOk' : 'mediateNo', ok ? 'smile' : 'wary');
+      if (ok) { adjustRel(s, n, 'hero', { like: 4 }); adjustRel(s, n, tg!, { like: 3 }); adjustRel(s, tg!, n, { like: 3 }); friend(3); }
+      else adjustRel(s, n, 'hero', { like: -2 });
+      (scenesOf(s).echo ??= []).push({ day: s.day + 1, npc: n, t: ok ? '三人で話すのも、悪くなかった' : '三人は、まだちょっと気まずい' });
+      break;
+    }
+    case 'spec_triangle.ignore':
+      reply('ignore'); adjustRel(s, n, 'hero', { wary: 3, like: -1 });
+      break;
     // ---- 噂が本人に届く ----
     case 'rumor_reached.sorry':
       reply('sorry', 'sad'); adjustRel(s, n, 'hero', { hostility: -4 });
@@ -491,6 +704,25 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
       break;
   }
   return out;
+}
+
+/** 二人きりの夜：打ち明けられた中身を、台詞と手帳に */
+function reveal(s: GameState, p: TalkPlan, out: TalkResult): void {
+  const n = p.npc;
+  const kind = p.reveal ?? 'none';
+  for (const t of evLines(p.id, n, kind)) out.lines.push({ s: n, t: fillTalk(s, t, p), e: kind === 'wary' ? 'wary' : 'think' });
+  if (kind === 'ally' && p.infoId) learn(s, 'hero', p.infoId, n, 0.95);
+  else if (kind === 'plan' || kind === 'wary') {
+    const text = kind === 'plan' ? `${shortName(s, n)}は、明日${shortName(s, p.target!)}と組むつもりらしい（DAY ${s.day} の夜、本人から）` : `${shortName(s, n)}は、${shortName(s, p.target!)}を信用していない（DAY ${s.day} の夜、本人から）`;
+    const info = addInfo(s, { kind: kind === 'plan' ? 'clue' : 'profile', text, truth: true, about: [n, p.target!], source: n, value: 1, tags: ['night'] });
+    learn(s, 'hero', info.id, n, 0.85);
+  }
+  if (kind !== 'none') out.notes.push('probeOk');
+}
+
+/** 監獄から戻った人の、助けられなかった恨み（何を選んでも一度は残る。誇りの高い人ほど強い） */
+export function prisonBackHit(s: GameState, p: TalkPlan): void {
+  adjustRel(s, p.npc, 'hero', { hostility: 3 + Math.round(Math.max(0, (per(p.npc)?.pride ?? 50) - 40) / 10) });
 }
 
 /** 噂が届いた人の、届いた時の悪い印象（場面の前に下げておく：何を選んでも一度は下がる） */
@@ -569,7 +801,7 @@ export function errandFor(s: GameState, npc: NpcId): Errand | null {
   const T = talkOf(s);
   // 古い頼まれごと（2 日より前）は消える
   T.errands = T.errands.filter((e) => s.day - e.day <= 2 && s.actors[e.from]?.alive && s.actors[e.target]?.alive);
-  return T.errands.find((e) => (e.kind === 'report' ? e.from === npc : e.target === npc)) ?? null;
+  return T.errands.find((e) => (e.kind === 'report' ? e.from === npc : e.target === npc) && (e.kind !== 'repay' || e.day < s.day)) ?? null;
 }
 
 /** 頼まれごとを済ませる：台詞と、残るもの */
@@ -636,6 +868,14 @@ export function doErrand(s: GameState, e: Errand): TalkResult {
       narr('helpedNarr'); tsay('helped', e.target, 'smile');
       lifeFriend(s, e.target, 3, key);
       break;
+    case 'repay': {
+      // 貸したピースを返すかは性格しだい（真面目・温かい・主人公と仲がいい）
+      narr('repayNarr');
+      const pays = s.actors[e.target].pieces >= 1 && ((per(e.target)?.morality ?? 50) >= 50 || (hid(e.target)?.warmth ?? 5) >= 6 || friendOf(s, e.target) >= 50);
+      if (pays) { transfer(s, e.target, 'hero', 1, '借りたピースを返す'); tsay('repayOk', e.target, 'smile'); adjustRel(s, 'hero', e.target, { trust: 5 }); lifeFriend(s, e.target, 2, key); out.notes.push(`repaid:${e.target}`); }
+      else { tsay('repayNo', e.target, 'sad'); adjustRel(s, 'hero', e.target, { trust: -5 }); }
+      break;
+    }
     case 'defendHeard':
       tsay('defendHeard', e.target, 'smile');
       adjustRel(s, e.target, 'hero', { like: 5, trust: 3 });

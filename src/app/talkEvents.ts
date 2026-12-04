@@ -9,10 +9,12 @@ import { fillLine, toStory } from './life';
 import { choose, toast } from '../ui/dom';
 import { notify } from '../core/bonds';
 import { shortName } from '../core/state';
-import { TALK_EVENTS, applyTalk, choicesOf, doErrand, errandFor, evLines, fillTalk, rumorHit, todaysTalk, type TalkResult } from '../core/talkEvents';
+import { TALK_EVENTS, applyTalk, choicesOf, currentTalk, doErrand, errandFor, evLines, fillTalk, prisonBackHit, rumorHit, type TalkResult } from '../core/talkEvents';
 import type { NpcId } from '../data/characters';
 
 let busy = false;
+/** 切り出しの表情 */
+const OPEN_FACE: Record<string, string> = { rumor_reached: 'anger', spec_prisonBack: 'sad', spec_lowest: 'sad', spec_triangle: 'wary', spec_alone: 'think' };
 export const talkEventBusy = (): boolean => busy;
 
 /** その人との会話の始めに、頼まれごとか会話イベントを流す（流したら true） */
@@ -29,14 +31,16 @@ export async function playTalkEvent(npc: NpcId): Promise<boolean> {
       G.save();
       return true;
     }
-    const p = todaysTalk(s);
-    if (!p || p.done || p.npc !== npc || !p.id) return false;
+    // 二人きりの夜（部屋に二人だけの時）が先。無ければその日の出来事
+    const p = currentTalk(s, npc);
+    if (!p) return false;
     const ev = TALK_EVENTS[p.id];
     if (p.id === 'rumor_reached') rumorHit(s, p);
-    const open = evLines(p.id, npc, 'open').map((t) => ({ s: npc, t: fillTalk(s, t, p), e: p.id === 'rumor_reached' ? 'anger' : 'normal' }));
+    if (p.id === 'spec_prisonBack') prisonBackHit(s, p);
+    const open = evLines(p.id, npc, 'open').map((t) => ({ s: npc, t: fillTalk(s, t, p), e: OPEN_FACE[p.id] ?? 'normal' }));
     await G.ui.playStory(toStory(open));
     const cs = choicesOf(s, p);
-    const pick = await choose<string>(shortName(s, npc), fillLine(fillTalk(s, ev.q, p)), cs.map((c, i) => ({ label: fillLine(fillTalk(s, c.label, p)), value: c.id, kind: i === 0 ? 'primary' as const : 'secondary' as const })), { cancel: cs[cs.length - 1].id });
+    const pick = await choose<string>(shortName(s, npc), fillLine(fillTalk(s, ev.q, p)), cs.map((c, i) => ({ label: fillLine(fillTalk(s, c.label, p)), value: c.id, kind: i === 0 ? 'primary' as const : 'secondary' as const })), { cancel: ([...cs].reverse().find((c) => !c.cond) ?? cs[cs.length - 1]).id });
     const r = applyTalk(s, p, pick);
     if (r.lines.length) await G.ui.playStory(toStory(r.lines));
     tell(r, npc);
@@ -58,6 +62,13 @@ function tell(r: TalkResult, npc: NpcId): void {
       notify(s, { kind: 'report', title: '約束', text, from: who, people: [who] });
     } else if (n === 'foes') {
       toast('あなたを敵視している人を、手帳に記録した', 'info', 3000);
+    } else if (n.startsWith('lend:')) {
+      const who = n.slice(5) as NpcId;
+      const text = `${shortName(s, who)}にピースを1枚貸した（手帳に記録）`;
+      toast(text, 'info', 3000);
+      notify(s, { kind: 'report', title: '貸し', text, from: who, people: [who] });
+    } else if (n.startsWith('repaid:')) {
+      toast(`${shortName(s, n.slice(7) as NpcId)}が、貸したピースを返した`, 'good', 2800);
     } else if (n === 'probeOk') {
       toast(`${shortName(s, npc)}の話を、手帳に記録した`, 'info', 2600);
     }
