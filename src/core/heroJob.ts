@@ -8,6 +8,8 @@
 import data from '../data/opening.json';
 import { lineText } from '../i18n/data';
 import type { Fame } from './fame';
+import { FRIEND, friendOf, respectOf } from './friendship';
+import { aliveNpcs } from './state';
 import type { GameState } from './types';
 
 export type HeroJob = 'sales' | 'student' | 'stylist' | 'magician' | 'exec' | 'elite' | 'stylist2' | 'magician2' | 'artist' | 'actor';
@@ -40,4 +42,19 @@ export const heroFame = (s: GameState): Fame => (['none', 'known', 'famous'] as 
 export function heroJobShort(s: GameState): string | null {
   const d = heroJobDef(s);
   return d ? lineText(d.short) : null;
+}
+
+/** 特別な職業（有名度 2）の始まりの上乗せ（2026-12-04 本人がカードで選んだ：全員の友好度 +5・尊敬度 +5、ほかの損は付けない） */
+export const FAME_START = { friend: 5, respect: 5 };
+
+/** 職業が決まった時に一度だけ：有名度 2 なら、全員の友好度と尊敬度を上乗せする */
+export function applyJobStart(s: GameState): void {
+  if (s.flags.jobStartDone || heroFameLevel(s) < 2) return;
+  s.flags.jobStartDone = true;
+  s.friend ??= {};
+  s.respect ??= {};
+  for (const n of aliveNpcs(s)) {
+    s.friend[n] = Math.min(FRIEND.max, friendOf(s, n) + FAME_START.friend);
+    s.respect[n] = Math.min(FRIEND.max, respectOf(s, n) + FAME_START.respect);
+  }
 }

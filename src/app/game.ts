@@ -65,7 +65,7 @@ import { SNEAK, sneakOf } from '../core/sneak';
 import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
 import { recordMainAftermath, recordPrisonAftermath } from '../core/aftermath';
 import { heroWake } from '../core/morning';
-import { heroJob } from '../core/heroJob';
+import { applyJobStart, heroJob } from '../core/heroJob';
 import { settleVouches } from '../core/talkEvents';
 import { LATE, sneakAllowed } from '../core/lifeLate';
 import { mergeTalk, mergeWanted, runMerge } from './merge';
@@ -1127,6 +1127,7 @@ async function step(s: GameState): Promise<boolean> {
         }
         // 職業はオープニングを飛ばしても選ぶ（会話イベントの台詞が変わる。2026-12-04 本人）
         if (!heroJob(s)) s.flags.heroJob = await (await import('../ui/opening')).chooseHeroJob(true);
+        applyJobStart(s);
         s.flags.openingDone = true;
         save();
       }

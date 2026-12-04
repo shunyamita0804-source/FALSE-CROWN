@@ -51,6 +51,7 @@ const { chromium, devices } = require('playwright');
   // 職業（2026-12-04 本人：オープニングで選ぶ）
   const job = page.getByRole('button', { name: /^美容師$/ });
   check('参加の理由のあとに職業を選べる', await advance(async () => (await job.count()) > 0), JSON.stringify(seen.slice(-3)));
+  await page.waitForTimeout(300); await shot('op_2b_job');
   await job.tap(); await page.waitForTimeout(400);
   const inArrival = async () => (await ev(() => !!window.__fc.G.arrival));
   check('3 人の場面のあと、玄関ホールを歩ける', await advance(inArrival, 120), seen.length + ' lines');
