@@ -7,7 +7,7 @@
  * 絵は UI 担当の納品 FALSE_CROWN_UI_1203_5（public/assets/ui/arrow/、12-03 受領）。素材が無い時は CSS の仮の見た目で動く。
  */
 import { h, openLayer, closeLayer, uiScale, type Layer } from './dom';
-import { bust, face, setBust } from './art';
+import { bgUrl, bust, face, setBust } from './art';
 import { assetUrl } from '../assets/registry';
 import { Sound } from '../audio/audio';
 import { fillNames } from '../data/characters';
@@ -82,6 +82,9 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
     };
     for (const [k, n] of Object.entries(vars)) { const u = A(n); if (u) root.style.setProperty(k, `url("${u}")`); }
   }
+  // 生活棟のリビングの夜の背景（建物②_1204_1）。真ん中に卓が重なるので、少し暗くして卓と席を浮かせる
+  const livingBg = st.wing !== 'prison' ? bgUrl('arrow_bg_living') : null;
+  if (livingBg) root.style.background = `linear-gradient(rgba(4,5,11,0.28), rgba(4,5,11,0.5)), url("${livingBg}") center / cover no-repeat #0b0806`;
   root.style.setProperty('--an-cols', String(nCols));
   const layer: Layer = openLayer(root, { pausesClock: true, name: 'arrow' });
 
@@ -261,6 +264,8 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
 
   const rounds: ArrowRound[] = [];
   const leader = st.leader;
+  /** エミリーが装置を持っている絵（人物_1204_1）。ボタンの箱で遊ぶ時（生活棟）だけ。ほかの人・手作り版はふだんの表情 */
+  const box = (expr: string, other?: string) => (!hand && leader === 'npc_09_asahina' ? expr : other);
   const roundKeys = ['round1', 'round2', 'round3', 'round4'] as const;
   const pairCounts = new Map<CharId, number>();
   try {
@@ -284,13 +289,13 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
       roundTag.textContent = `${q + 1}問目　${who}が選ぶ`;
       theme.textContent = '';
       if (hand) await say(leader, q === st.prompts.length - 1 ? '最後の問題！' : `${q + 1}問目！`);
-      else await sayLine(leader, ARROW_DATA.host[roundKeys[q]] ?? null, 'smile');
+      else await sayLine(leader, ARROW_DATA.host[roundKeys[q]] ?? null, box('arrow_present', 'smile'));
       theme.textContent = p.text;
       theme.classList.remove('pop'); void theme.offsetWidth; theme.classList.add('pop');
       Sound.beep(988, { dur: 0.1, volume: 0.5, type: 'triangle' });
-      await say(leader, hand ? ARROW_DATA.handRead.t.replace('{prompt}', p.text) : p.read);
+      await say(leader, hand ? ARROW_DATA.handRead.t.replace('{prompt}', p.text) : p.read, { expr: box('arrow_explain') });
       if (hand) await say(leader, g === 'm' ? '男子、指さしてね！' : '女子、指さしてね！');
-      else await sayLine(leader, g === 'm' ? ARROW_DATA.host.turnM : ARROW_DATA.host.turnF);
+      else await sayLine(leader, g === 'm' ? ARROW_DATA.host.turnM : ARROW_DATA.host.turnF, box('arrow_explain'));
       quiet();
       await banner(`${who}が選ぶ`);
       const rng = Rng.derive(s.seed, `arrowUi:${st.key}:${q}`);
@@ -299,7 +304,7 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
       if (talkers.length) { const tk = rng.pick(talkers); await sayLine(tk, styleLine(tk, k)); }
       const picks = npcPicks(s, st, q);
       if (choosers.includes('hero')) {
-        void say(leader, hand ? '向かいの誰か一人、決めた？' : ARROW_DATA.host.press.t, { wait: false });
+        void say(leader, hand ? '向かいの誰か一人、決めた？' : ARROW_DATA.host.press.t, { wait: false, expr: box('arrow_excited') });
         const npcs = npcPress(choosers, rng, 6000);
         heroPad.classList.add('on');
         root.classList.add('pressing');
@@ -313,7 +318,7 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
         await sleep(300);
       }
       choosers.forEach((id) => seatEl.get(id)?.classList.add('pressed'));
-      await say(leader, hand ? ARROW_DATA.handSeeno.t : ARROW_DATA.host.seeno.t, { wait: false });
+      await say(leader, hand ? ARROW_DATA.handSeeno.t : ARROW_DATA.host.seeno.t, { wait: false, expr: box('arrow_excited') });
       plate.classList.add('glow');
       await sleep(700);
       quiet();
@@ -338,7 +343,7 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
       await sleep(300);
       if (rd.mutual.length) {
         for (const [a, b] of rd.mutual) await beam(a, b);
-        await sayLine(leader, hand ? { t: '両思い、出た！', v: '' } : ARROW_DATA.host.mutual, 'smile');
+        await sayLine(leader, hand ? { t: '両思い、出た！', v: '' } : ARROW_DATA.host.mutual, box('arrow_excited', 'smile'));
         for (const [a, b] of rd.mutual) { await react(a, 'mutual', 'smile'); await react(b, 'mutual', 'smile'); }
       } else await say('narrator', '……両思いは、出なかった。');
       const zero = seated.filter((id) => !pairCounts.get(id));
@@ -348,7 +353,7 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
       if (zero.includes('hero')) await say('narrator', '……自分には、矢印が1本も来なかった。');
     }
     fx.replaceChildren();
-    if (!hand) await sayLine(leader, ARROW_DATA.host.end, 'smile');
+    if (!hand) await sayLine(leader, ARROW_DATA.host.end, box('arrow_present', 'smile'));
     else await say(leader, '楽しかった！ 監獄棟でも、案外やれるもんだね。');
   } finally {
     closeLayer(layer);
