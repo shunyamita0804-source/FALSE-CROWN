@@ -502,7 +502,10 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** お題の後、NPC がスクリーンの前を離れて会議室へ向かう時刻（clk）。見て・反応してから、チームごとに少しずつ（2026-12-04 本人「会議室に入るのが早い」） */
   const leaveAt = new Map<NpcId, number>();
   /** お題の板をまだ見ていない問題（主人公が自分の会議室に入った時に見せる） */
-  let introFor = -1;
+  // 会場（ホール）が作り直されても続くように、枠に持たせる（作り直しで矢印とお題の板が消えていた）
+  const keep = slot as unknown as { _cinIntroFor?: number };
+  let introFor = keep._cinIntroFor ?? -1;
+  const setIntro = (n: number) => { introFor = n; keep._cinIntroFor = n; };
   const startQuestion = () => {
     gathered.add(st().qi);
     closeTalkLayers();
@@ -515,7 +518,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     // お題は会議室のスクリーンに出る（2026-12-04 本人）。NPC は少しずつ自分の会議室へ。主人公には部屋への矢印
     const order = ['A', 'B', 'C'] as TeamId[];
     for (const id of npcs) { plan.set(id, 'done'); leaveAt.set(id, clk + 600 + Math.max(0, order.indexOf(team(id) ?? 'A')) * 700 + (hash(`${id}:leave:${st().qi}`) % 4) * 400); }
-    introFor = st().qi;
+    setIntro(st().qi);
     const mine = team('hero');
     if (mine && !inMyRoom()) {
       Sound.se('notice');
@@ -531,6 +534,9 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (firstWatch) {
       firstWatch = false;
       if (p === 'answer' && st().stage === 1 && !gathered.has(st().qi) && !st().log.some((e) => e.q === st().qi)) { lastPhase = p; startQuestion(); return; }
+      // 発表は済んだが、まだ自分の会議室に入っていない：作り直しで消えた矢印を戻す
+      const mine = team('hero');
+      if (p === 'answer' && gathered.has(st().qi) && introFor === st().qi && mine && !inMyRoom() && !G.guide) G.guide = { to: MEETING_MAPS[mine], label: t('cin.qgo.arrow', { room: roomName(mine) }) };
     }
     if (p === lastPhase) return;
     const lastWas = lastPhase;
@@ -1419,7 +1425,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (knockWith && !talkingKnock && errands.get(knockWith)?.arrived && nearHero(knockWith, 2) && !topLayer() && s.actors.hero.pos.room === HALL) meetKnock(knockWith);
     watchHeroExit();
     if (introFor === st().qi && inMyRoom() && !inShow() && !topLayer()) {
-      introFor = -1;
+      setIntro(-1);
       if (G.guide && !G.guide.who) G.guide = null;
       void runIntro();
     }
@@ -1530,6 +1536,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     meet: pmMeet,
     prove,
   });
+  // 確認用：個別チャットにヒントを 1 通届ける（通知の出方・×の効き方を確かめる）
+  if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fcCinRelay?: (from: CharId, text: string) => void }).__fcCinRelay = (from, text) => pm.relay(from, 'tip', text);
   /** 会場のボタンに未読の数 */
   const pmBadge = () => {
     const b = document.querySelector('.cin-pm-hall');
@@ -1635,9 +1643,9 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     autoTalk: true,
     // 全体順位とチームは、相談の画面ではなく歩いている時のボタンに（2026-12-04 本人）
     extras: [
-      { label: t('cin.pm.btn'), cls: 'cin-pm-hall', run: async () => pm.open(), show: () => !!team('hero') },
-      { label: t('cin.rankBtn'), cls: 'cin-rank-btn', run: () => cinRankDialog(eng.view(slot.state, 'hero') as CinView, ui) },
-      { label: t('cin.cmd.team'), cls: 'cin-team-btn', run: () => cinTeamDialog(eng.view(slot.state, 'hero') as CinView, ui), show: () => !!team('hero') },
+      { label: t('cin.pm.btn'), cls: 'cin-pm-hall', icon: 'sl_private_chat', run: async () => pm.open(), show: () => !!team('hero') },
+      { label: t('cin.rankBtn'), cls: 'cin-rank-btn', icon: 'rank', run: () => cinRankDialog(eng.view(slot.state, 'hero') as CinView, ui) },
+      { label: t('cin.cmd.team'), cls: 'cin-team-btn', icon: 'sl_teams', run: () => cinTeamDialog(eng.view(slot.state, 'hero') as CinView, ui), show: () => !!team('hero') },
     ],
     talk,
     opening,

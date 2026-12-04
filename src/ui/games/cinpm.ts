@@ -386,9 +386,12 @@ export function cinPm(d: PmDeps) {
     if (!m) return;
     banner?.remove();
     window.clearTimeout(bannerTimer);
-    banner = h('button', { class: 'pm-banner', onclick: () => { banner?.remove(); banner = null; open(npc); } },
-      face(npc, 'sm'), h('span', { class: 'pm-banner-t' }, h('b', null, nm(npc)), h('span', null, textOf(m.from, m.key, m.vars, m.id, m.to))));
-    document.body.append(banner);
+    // 個別チャットを開いている間は、画面の上に重ねず、チャットの見出しの空いた所に出す（2026-12-04 本人の実機：通知が相手の名前・信用を覆い、×も押せなかった）
+    const inside = !!(layer && noteSlot);
+    banner = h('button', { class: `pm-banner${inside ? ' in' : ''}`, onclick: () => { banner?.remove(); banner = null; open(npc); } },
+      face(npc, 'pm-banner-av'), h('span', { class: 'pm-banner-t' }, h('b', null, nm(npc)), h('span', null, textOf(m.from, m.key, m.vars, m.id, m.to))));
+    if (inside) noteSlot!.replaceChildren(banner);
+    else document.body.append(banner);
     bannerTimer = window.setTimeout(() => { banner?.remove(); banner = null; }, 4800);
   };
 
@@ -446,8 +449,12 @@ export function cinPm(d: PmDeps) {
       h('small', { class: `pm-tag ${tagColor(o.tag)}` }, t(`cin.pm.tag.${o.tag}`)), h('span', null, t(o.key, dv(o.vars))))));
   };
   let sig = '';
+  // 指が画面に触れている間は描き直さない（押した瞬間にボタンが作り直されると、その一押しが消える。2026-12-04 本人「×が反応しなかった」）
+  let pressing = false;
+  let pendingRender = false;
   const render = () => {
     if (!layer || !root) return;
+    if (pressing) { pendingRender = true; clock(); return; }
     const st = S();
     const x = cur;
     const nextSig = `${(st.pms ?? []).length}:${(st.pms ?? []).filter((m) => m.read).length}:${M.notes.length}:${[...M.typing.keys()].join(',')}:${[...M.reading.keys()].join(',')}:${x}:${st.phase}:${st.stage}:${st.qi}:${Math.floor(d.now() / 4000)}`;
@@ -459,11 +466,15 @@ export function cinPm(d: PmDeps) {
       h('div', { class: 'pm-head' }, face(x, 'pm-av'), h('b', null, nm(x)), d.team(x) ? h('i', { class: `pm-team cin-${d.team(x)!.toLowerCase()}` }, d.team(x)!) : null, w && dealsOf(st, 'hero').includes(x) ? h('small', null, t('cin.pm.trust', { n: bondOf(st, 'hero', x) })) : null),
       h('div', { class: 'pm-log' }, ...bubbles(x)),
       choices(x)) : h('div', { class: 'pm-pane empty' }, t('cin.pm.note'));
-    root.replaceChildren(head(), h('div', { class: 'pm-body' }, list, pane));
+    const body = h('div', { class: 'pm-body' }, list, pane);
+    const top = root.querySelector('.pm-top');
+    if (top) root.querySelector('.pm-body')?.replaceWith(body);
+    else root.replaceChildren(head(), body);
     const log = root.querySelector('.pm-log');
     if (log) log.scrollTop = log.scrollHeight;
   };
   let clockEl: HTMLElement | null = null;
+  let noteSlot: HTMLElement | null = null;
   const clock = () => { if (clockEl) clockEl.textContent = slot.stageLeft > 0 ? fmtTime(slot.stageLeft) : ''; };
   const head = () => {
     clockEl = h('b', { class: 'pm-clock' });
@@ -471,7 +482,7 @@ export function cinPm(d: PmDeps) {
     return h('div', { class: 'pm-top' },
       h('b', { class: 'pm-title' }, t('cin.pm.title')),
       d.team('hero') ? h('span', { class: `pm-team big cin-${d.team('hero')!.toLowerCase()}` }, t('cin.teamTag', { team: d.team('hero')! })) : null,
-      h('span', { class: 'pm-flex' }),
+      (noteSlot = h('span', { class: 'pm-flex pm-note-slot' })),
       clockEl,
       h('button', { class: 'pm-x', 'aria-label': t('common.close'), onclick: () => close() }, '×'));
   };
@@ -481,12 +492,29 @@ export function cinPm(d: PmDeps) {
     if (cur) readNow(cur);
     if (!layer) {
       root = h('div', { class: 'pm-root' });
+      pressing = false;
+      const release = () => {
+        if (!pressing) return;
+        pressing = false;
+        // click は pointerup の後に届くので、描き直しはその後に回す
+        if (pendingRender) window.setTimeout(() => { pendingRender = false; render(); }, 0);
+      };
+      root.addEventListener('pointerdown', () => { pressing = true; });
+      root.addEventListener('pointerup', release);
+      root.addEventListener('pointercancel', release);
+      root.addEventListener('pointerleave', release);
       layer = openLayer(h('div', { class: 'overlay pm-layer' }, root), { pausesClock: false, name: 'cinPm', onCancel: () => close() });
     }
     sig = '';
     render();
+    // 画面の上に出ていた通知は、チャットを開いたら片づける（見出しに重ならないように）
+    if (banner && !banner.classList.contains('in')) { banner.remove(); banner = null; window.clearTimeout(bannerTimer); }
   };
-  const close = () => { if (layer) closeLayer(layer); layer = null; root = null; cur = null; };
+  const close = () => {
+    if (banner?.classList.contains('in')) { banner.remove(); banner = null; }
+    if (layer) closeLayer(layer);
+    layer = null; root = null; cur = null; noteSlot = null; clockEl = null; pressing = false; pendingRender = false;
+  };
   openFn = open;
   unreadFn = () => (drawn() ? unreadAll(S(), 'hero') : 0);
   return {

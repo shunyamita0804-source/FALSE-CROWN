@@ -17,7 +17,7 @@ import { t } from '../i18n/i18n';
 import { moveActor, speedOf } from '../world/sim';
 import { clearMeetingRooms, isMeetingRoom } from '../world/meeting';
 import { button, choose, clear, clockPaused, closeLayer, confirmDialog, fmtTime, h, openLayer, topLayer, type Layer } from './dom';
-import { face } from './art';
+import { face, icon } from './art';
 import { shortName } from '../core/state';
 import { clearReception, setDeskSession, tickReception } from '../world/reception';
 import type { DeskHooks } from './desk';
@@ -110,7 +110,7 @@ export interface HallHooks {
   /** 話がある NPC が主人公の隣まで来たら、自分から会話を始める（主人公が止まっていて、何も開いていない時だけ。インサイト。2026-12-04 本人「話したそう、で待つだけでなく話しかけてきてほしい」） */
   autoTalk?: boolean;
   /** 歩いている時に、いつも出しておく小さなボタン（インサイトの「全体順位」「チーム」。2026-12-04 本人）。show が false の間は隠す */
-  extras?: { label: string; run: () => Promise<void>; show?: () => boolean; cls?: string }[];
+  extras?: { label: string; run: () => Promise<void>; show?: () => boolean; cls?: string; icon?: string }[];
   /** 会場の物を調べた（data の inspects の event が quest_ で始まる物。app/game.ts の inspect） */
   inspect?(event: string): Promise<void>;
   /** 会場の中の扉を通ってよいか（クラウン・クエストの広場と A・B・C 室の間） */
@@ -203,14 +203,21 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     const toastEl = h('div', { class: 'hall-toast' });
     const clock = h('div', { class: 'hud-match' }, titleEl, timeEl, gauge);
     let busyExtra = false;
-    const extraBtns = (hooks.extras ?? []).map((x) => ({ x, el: button(x.label, () => {
-      if (busyExtra || topLayer() || G.heroBusy) return;
-      busyExtra = true;
-      void x.run().finally(() => { busyExtra = false; render(); });
-    }, { small: true, kind: 'ghost', cls: `hall-extra-btn${x.cls ? ` ${x.cls}` : ''}` }) }));
-    const subRow = h('div', { class: 'hall-side-sub' }, ...extraBtns.map((b) => b.el), menuBtn, recBtn, ready);
+    // 競技の補助の操作（インサイトの個別チャット・全体の順位・チーム）は、画面の右端に小さな札で縦に並べる
+    // （12-04 本人の実機「コマンドが画面の真ん中を塞いで見にくい」。押せばすぐ開く。隠すと見つけにくいので畳まない）
+    const extraBtns = (hooks.extras ?? []).map((x) => {
+      const el = h('button', { class: `hall-quick-btn hall-extra-btn${x.cls ? ` ${x.cls}` : ''}`, type: 'button', onclick: () => {
+        if (busyExtra || topLayer() || G.heroBusy) return;
+        Sound.se('select');
+        busyExtra = true;
+        void x.run().finally(() => { busyExtra = false; render(); });
+      } }, x.icon ? icon(x.icon, 'hall-quick-ic') : null, h('span', null, x.label));
+      return { x, el };
+    });
+    const quick = h('div', { class: 'hall-quick' }, ...extraBtns.map((b) => b.el));
+    const subRow = h('div', { class: 'hall-side-sub' }, menuBtn, recBtn, ready);
     const side = h('div', { class: 'hall-side' }, pickEl, subRow, screenBtn);
-    const el = h('div', { class: `hall-panel hall-v2${hooks.screenPrimary ? ' pick-first' : ''}` }, h('div', { class: 'hall-under' }, note, toastEl, waitsEl), side);
+    const el = h('div', { class: `hall-panel hall-v2${hooks.screenPrimary ? ' pick-first' : ''}` }, h('div', { class: 'hall-under' }, note, toastEl, waitsEl), quick, side);
     /** 一度出した案内（同じ文は二度通知しない） */
     const shown = new Set<string>();
     const toastQueue: string[] = [];
@@ -265,7 +272,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       }
       if (recBtn && !hooks.info) recBtn.style.display = (hooks.record?.().length ?? 0) ? '' : 'none';
       for (const b of extraBtns) b.el.style.display = b.x.show?.() === false || topLayer() ? 'none' : '';
-      subRow.style.display = [menuBtn, recBtn, ready, ...extraBtns.map((b) => b.el)].some((b) => b && b.style.display !== 'none') ? '' : 'none';
+      subRow.style.display = [menuBtn, recBtn, ready].some((b) => b && b.style.display !== 'none') ? '' : 'none';
     };
 
     const finish = () => {

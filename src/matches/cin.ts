@@ -1476,7 +1476,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
   maxPlayers: 12,
   get summary() { return t('eng.cin.summary'); },
   get rules() {
-    return t('eng.cin.rules', { q: A.questions, pts: A.teamPoints.join('／'), cost: A.hintCost }).split('\n');
+    return t('eng.cin.rules', { q: A.questions, cost: A.hintCost }).split('\n');
   },
   init(players, rg: Rng, opts) {
     const lang: Lang = getLang() === 'en' ? 'en' : 'ja';
