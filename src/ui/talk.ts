@@ -19,6 +19,7 @@ import { canGift, lifeOf, mishapPending, sorryMishap } from '../core/life';
 import { fillLine, giftMenu } from '../app/life';
 import { playReaction } from '../app/aftermath';
 import { playTalkEvent } from '../app/talkEvents';
+import { jobFirstLine } from '../core/heroJob';
 import { followScene } from '../app/lifeScenes';
 import { conditionOf } from '../core/lifeScenes';
 import { Sound, type BgmId } from '../audio/audio';
@@ -1094,7 +1095,10 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 仲良し段（友好度 40〜）は、あいさつの言い方が変わる（本人の決定 2026-12-03）。朝のあいさつより先
       const slot: CloseSlot = talkedToday ? 'again' : clockMinutes(s) < 600 ? 'morning' : 'hello';
       const gm = !opts.event && !inMatch && !wary && !closeLine(s, npc, slot) && greetLineSrc(s, npc);
-      if (!inMatch && !wary && closeSay(slot)) { if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = true; }
+      // 初めて 1 対 1 で話した時：主人公の職業を踏まえた一言（core/heroJob.ts。競技中は短い版）
+      const jf = jobFirstLine(s, npc, !!inMatch);
+      if (jf) raw(jf.text, jf.e);
+      else if (!inMatch && !wary && closeSay(slot)) { if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = true; }
       else if (gm) {
         raw(fillNames(gm.text).replace(/\{player\}/g, me), 'smile');
         // 朝のあいさつは録音済み（台本確定版）。鳴らしていなかった（2026-12-03）

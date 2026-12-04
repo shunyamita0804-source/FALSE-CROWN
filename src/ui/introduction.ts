@@ -12,7 +12,7 @@ import { Sound, type BgmId } from '../audio/audio';
 import { lineClip, voiceClip, type ExtraVoice } from '../audio/voice';
 import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringSeats, type IntroLine, type Seat } from '../core/introduction';
 import { fameTag, introReactionPlan } from '../core/fame';
-import { heroFame, heroFameLevel, heroJobDef, jobText } from '../core/heroJob';
+import { heroFame, heroFameLevel, heroJobDef, jobIntroReactions, jobText } from '../core/heroJob';
 import { NPC_BY_ID } from '../data/characters';
 import { introRadar } from './abilitychart';
 import { rngOf } from '../core/state';
@@ -84,11 +84,12 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     type Beat = { kind: 'self'; line: IntroLine; n: number } | { kind: 'react'; by: CharId; about: CharId; text: string; expr?: string; voice?: string; src?: string };
     const beats: Beat[] = [];
     const plan = introReactionPlan(lines.map((l) => l.id), ids, s.seed, s.hero.name, heroFame(s));
-    // 職業で必ず出る反応（脱獄犯へのヴィクターの一言など。その人がいる時だけ、ほかの反応より先に）
-    const jobReact = (heroJobDef(s)?.introReact ?? []).filter((r) => ids.includes(r.by as CharId));
+    // 主人公の職業への反応（data/job_reactions.json）。ふつうの初対面の反応の代わりに出す。脱獄犯（伏せている）はヴィクターの一言を足すだけ
+    const jobReact = jobIntroReactions(s, ids);
     lines.forEach((line, n) => {
       beats.push({ kind: 'self', line, n });
-      if (line.id === 'hero') for (const r of jobReact) beats.push({ kind: 'react', by: r.by as CharId, about: 'hero', text: fillNames(lineText(r.text)), expr: r.e, src: r.text });
+      if (line.id === 'hero') for (const r of jobReact.list) beats.push({ kind: 'react', by: r.by as CharId, about: 'hero', text: fillNames(lineText(r.text)).replace(/\{player\}/g, s.hero.name), expr: r.e, src: r.text });
+      if (line.id === 'hero' && jobReact.replace) return;
       for (const r of plan.get(line.id) ?? []) {
         // 決まった掛け合いは、言う相手（to）の方を向き、録ってある声があれば鳴らす
         beats.push({ kind: 'react', by: r.by, about: r.to ?? line.id, text: r.text, expr: r.expr, voice: r.voice, src: r.src });

@@ -62,6 +62,43 @@ describe('脱獄犯（2026-12-04 本人OK）', () => {
     s.flags.heroJob = 'sales';
     s.day = 8;
     expect(prisonNightLine(s)).toBe(null);
-    expect(HERO_JOBS.find((j) => j.id === 'neet2')!.introReact![0].by).toBe('npc_08_dojima');
+    expect(HERO_JOBS.find((j) => j.id === 'neet2')!.prisonLine).toBeTruthy();
+  });
+});
+
+describe('職業で変わる反応（2026-12-04 本人OK）', () => {
+  it('自己紹介：その場にいる人から 3 人まで、性別の合う物。脱獄犯はヴィクターの一言を足すだけ', async () => {
+    const { jobIntroReactions } = await import('../src/core/heroJob');
+    const s = freshState(3);
+    s.hero.gender = 'f';
+    s.flags.heroJob = 'host';
+    const all = ['hero', ...NPC_IDS];
+    const r = jobIntroReactions(s, all);
+    expect(r.replace).toBe(true);
+    expect(r.list.every((x) => !x.g || x.g === 'f')).toBe(true);
+    expect(r.list.length).toBeGreaterThanOrEqual(2);
+    expect(r.list.length).toBeLessThanOrEqual(3);
+    s.flags.heroJob = 'neet2';
+    const c = jobIntroReactions(s, all);
+    expect(c.replace).toBe(false);
+    expect(c.list.map((x) => x.by)).toEqual(['npc_08_dojima']);
+    expect(jobIntroReactions(s, ['hero', 'npc_02_kanzaki']).list).toEqual([]);
+  });
+
+  it('初めて話した時の一言：自己紹介の後、1 人 1 回だけ。つながりのある人は専用、競技中は短い版、脱獄犯は無職として', async () => {
+    const { jobFirstLine } = await import('../src/core/heroJob');
+    const s = freshState(4);
+    s.flags.heroJob = 'stylist';
+    expect(jobFirstLine(s, 'npc_03_kurose', false)).toBe(null); // 自己紹介の前は出さない
+    s.flags.introDone = true;
+    expect(jobFirstLine(s, 'npc_03_kurose', false)!.text).toContain('前髪');
+    expect(jobFirstLine(s, 'npc_03_kurose', false)).toBe(null);
+    expect(jobFirstLine(s, 'npc_08_dojima', false)!.text).toContain('美容師');
+    expect(jobFirstLine(s, 'npc_02_kanzaki', true)!.text).toContain('競技中');
+    s.flags.heroJob = 'neet2';
+    expect(jobFirstLine(s, 'npc_06_kiryu', false)!.text).toContain('ニート');
+    s.flags.heroJob = 'actor';
+    s.hero.gender = 'f';
+    expect(jobFirstLine(s, 'npc_12_kuze', false)!.text).toContain('女優');
   });
 });

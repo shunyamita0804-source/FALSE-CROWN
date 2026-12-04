@@ -6,18 +6,18 @@
  * 解放の決まりは app/entitlement.ts（開発版は全部選べる）。
  */
 import data from '../data/opening.json';
+import reactData from '../data/job_reactions.json';
 import { lineText } from '../i18n/data';
 import type { Fame } from './fame';
 import { FRIEND, friendOf, respectOf } from './friendship';
 import { aliveNpcs } from './state';
+import { SPEECH_STYLE, YOU } from '../npc/speech';
 import type { GameState } from './types';
 
 export type HeroJob = 'sales' | 'student' | 'stylist' | 'neet' | 'exec' | 'elite' | 'stylist2' | 'neet2' | 'artist' | 'actor' | 'host' | 'oilheir';
 export type JobTier = 1 | 2 | 3;
 /** secret：周りには伏せている職業（脱獄犯）。名札は short（無職）で、自己紹介に肩書きを出さない */
 export interface JobDef { id: HeroJob; tier: JobTier; fame: 0 | 1 | 2; base?: HeroJob; secret?: boolean; label: string; short: string; line: string; e?: string; f?: { label?: string; short?: string; line?: string };
-  /** 自己紹介の後に、その人がいれば必ず出る反応 */
-  introReact?: { by: string; text: string; e?: string }[];
   /** 監獄棟に落ちた夜の独り言 */
   prisonLine?: string }
 
@@ -76,4 +76,45 @@ export function prisonNightLine(s: GameState): string | null {
   const last = Number(s.flags.heroPrisonNight ?? -9);
   s.flags.heroPrisonNight = s.day;
   return last === s.day - 1 || last === s.day ? null : lineText(d.prisonLine);
+}
+
+// ---------------- 職業で変わる NPC の反応（data/job_reactions.json）----------------
+
+export interface JobReact { by: string; text: string; e?: string; g?: 'm' | 'f' }
+type Row5 = [string, string, string, string, string];
+const REACT = reactData as unknown as {
+  intro: Partial<Record<HeroJob, JobReact[]>>;
+  first: Partial<Record<HeroJob, Row5>>;
+  firstShort: Row5;
+  firstOwn: Partial<Record<HeroJob, JobReact[]>>;
+};
+const STYLE_COL: Record<string, number> = { casual: 0, polite: 1, stern: 2, lady: 3, elder: 4 };
+
+/**
+ * 自己紹介への職業の反応：その場にいる人から 3 人まで（主人公の性別が合う物だけ）。
+ * replace＝ふつうの初対面の反応の代わりに出す（周りに伏せている職業は足すだけ）
+ */
+export function jobIntroReactions(s: GameState, present: readonly string[]): { list: JobReact[]; replace: boolean } {
+  const d = heroJobDef(s);
+  if (!d) return { list: [], replace: false };
+  const list = (REACT.intro[d.id] ?? []).filter((r) => present.includes(r.by) && (!r.g || r.g === s.hero.gender)).slice(0, 3);
+  return { list, replace: !d.secret && list.length > 0 };
+}
+
+/**
+ * 初めて 1 対 1 で話した時の一言（2026-12-04 本人OK）。場所を問わず、その人と最初の 1 回だけ。
+ * 自己紹介の後なので「はじめまして」にはせず、自己紹介で言った職業を踏まえる。競技中は短い版。
+ * つながりのある人は専用の一言。伏せている職業（脱獄犯）は、元の職業（ニート）の一言を使う。無ければ null
+ */
+export function jobFirstLine(s: GameState, npc: string, short: boolean): { text: string; e: string } | null {
+  const d = heroJobDef(s);
+  if (!d || s.flags[`jobFirst_${npc}`] || !(s.flags.introDone || s.flags[`introHeard_${npc}`])) return null;
+  s.flags[`jobFirst_${npc}`] = true;
+  const job = jobText(d, 'short', s.hero.gender);
+  const fill = (t: string) => lineText(t).replace(/\{job\}/g, job).replace(/\{player\}/g, s.hero.name).replace(/\{you\}/g, YOU[npc] ?? 'あなた');
+  const own = !short && (REACT.firstOwn[d.id] ?? []).find((r) => r.by === npc && (!r.g || r.g === s.hero.gender));
+  if (own) return { text: fill(own.text), e: own.e ?? 'normal' };
+  const row = short ? REACT.firstShort : REACT.first[d.secret && d.base ? d.base : d.id];
+  if (!row) return null;
+  return { text: fill(row[STYLE_COL[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0]), e: 'normal' };
 }
