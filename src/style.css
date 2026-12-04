@@ -4695,3 +4695,31 @@ input.type-dock-input, .type-dock-input { flex: 1; min-width: 0; font-size: 18px
 .cin-bond.high .cin-bond-bar i { background: #6fcf8e; }
 .cin-bond.low .cin-bond-bar i { background: #d9645a; }
 .cin-secret.hint { border-color: rgba(120, 190, 255, 0.55); }
+
+/* ---- クラウン・インサイト 相談画面の部品（UI_1204_2。PNG は表示の 2 倍、9-slice は csv の値の 2 倍で切る） ---- */
+html[data-ui-assets~="v11/cin/ci_cand_panel"] .cin-candbox { background: transparent; border-radius: 0; border: solid transparent; border-width: 30px 14px 14px; border-image: var(--asset-v11-cin-ci-cand-panel) 112 56 56 fill / 30px 14px 14px stretch; padding: 0 2px; }
+html[data-ui-assets~="v11/cin/ci_cand_panel"] .cin-candbox > .cin-cap:first-child { margin: -26px 0 6px 4px; line-height: 20px; color: #f5e3a8; font-weight: 700; }
+html:not([data-ui-assets~="v11/cin/ci_propose_btn"]) .cin-propose-btn > span::before { content: '＋'; }
+html[data-ui-assets~="v11/cin/ci_propose_btn"] .cin-side .cin-propose-btn { min-height: 44px; border-radius: 0; box-shadow: none; background: none; border: 1px solid transparent; border-image: var(--asset-v11-cin-ci-propose-btn) 56 32 56 96 fill / 22px 10px 22px 38px stretch; height: 44px; box-sizing: border-box; padding: 0 10px 0 38px; color: #f5e3a8; filter: none; opacity: 1; }
+html[data-ui-assets~="v11/cin/ci_propose_btn_pressed"] .cin-side .cin-propose-btn:active:not([disabled]) { border-image-source: var(--asset-v11-cin-ci-propose-btn-pressed); }
+html[data-ui-assets~="v11/cin/ci_propose_btn_disabled"] .cin-side .cin-propose-btn[disabled] { border-image-source: var(--asset-v11-cin-ci-propose-btn-disabled); }
+html[data-ui-assets~="v11/cin/ci_cmd_btn"] .cin-side .cin-ctl > .cin-subrow > .btn { min-height: 36px; border-radius: 0; box-shadow: none; background: none; border: solid transparent; border-width: 8px; border-image: var(--asset-v11-cin-ci-cmd-btn) 32 fill / 8px stretch; padding: 0 2px; color: #f2ecdc; filter: none; opacity: 1; }
+html[data-ui-assets~="v11/cin/ci_cmd_btn_pressed"] .cin-side .cin-ctl > .cin-subrow > .btn:active:not([disabled]) { border-image-source: var(--asset-v11-cin-ci-cmd-btn-pressed); }
+html[data-ui-assets~="v11/cin/ci_cmd_btn_disabled"] .cin-side .cin-ctl > .cin-subrow > .btn[disabled] { border-image-source: var(--asset-v11-cin-ci-cmd-btn-disabled); color: #8b8fa3; }
+html[data-ui-assets~="v11/cin/ci_cmd_btn_hi"] .cin-side .cin-next-btn, html[data-ui-assets~="v11/cin/ci_cmd_btn_hi"] .cin-side .cin-ctl > .cin-main-btn { border-radius: 0; box-shadow: none; background: none; border: 1px solid transparent; border-image: var(--asset-v11-cin-ci-cmd-btn-hi) 58 32 58 86 fill / 25px 10px 25px 37px stretch; height: 50px; min-height: 50px; box-sizing: border-box; padding: 0 10px 0 37px; color: #f5e3a8; filter: none; opacity: 1; }
+html[data-ui-assets~="v11/cin/ci_cmd_btn_hi_pressed"] .cin-side .cin-next-btn:active, html[data-ui-assets~="v11/cin/ci_cmd_btn_hi_pressed"] .cin-side .cin-ctl > .cin-main-btn:active { border-image-source: var(--asset-v11-cin-ci-cmd-btn-hi-pressed); }
+html[data-ui-assets~="v11/cin/ci_stage_chip_talk"] .cin-qstat .cin-st { background: transparent; display: inline-flex; align-items: center; height: 24px; box-sizing: border-box; border: solid transparent; border-width: 12px 10px 12px 24px; border-image: var(--asset-v11-cin-ci-stage-chip-talk) 32 24 32 64 fill / 12px 10px 12px 24px stretch; padding: 0 2px; line-height: 1; font-size: 0.82em; }
+html[data-ui-assets~="v11/cin/ci_stage_chip_myturn"] .cin-qstat .cin-st.turn { border-image-source: var(--asset-v11-cin-ci-stage-chip-myturn); }
+html[data-ui-assets~="v11/cin/ci_stage_chip_vote"] .cin-qstat .cin-st.vote { border-image-source: var(--asset-v11-cin-ci-stage-chip-vote); }
+html[data-ui-assets~="v11/cin/ci_points_chip"] .cin-st-pts { display: inline-flex; align-items: center; height: 24px; box-sizing: border-box; border: solid transparent; border-width: 12px 10px 12px 28px; border-image: var(--asset-v11-cin-ci-points-chip) 32 24 32 74 fill / 12px 10px 12px 28px stretch; padding: 0 2px; line-height: 1; }
+html[data-ui-assets~="v11/cin/ci_pip_support"] .cin-crow-n .cin-sup::before, html[data-ui-assets~="v11/cin/ci_pip_oppose"] .cin-crow-n .cin-obj::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 2px; vertical-align: -1px; background: var(--asset-v11-cin-ci-pip-support) center / contain no-repeat; }
+html[data-ui-assets~="v11/cin/ci_pip_oppose"] .cin-crow-n .cin-obj::before { background-image: var(--asset-v11-cin-ci-pip-oppose); }
+html[data-ui-assets~="v11/cin/ci_cand_card_vote"] .cin-candrow .cin-cand { position: relative; border-radius: 0; box-shadow: none; background: transparent; border: solid transparent; border-width: 10px; border-image: var(--asset-v11-cin-ci-cand-card-vote) 40 fill / 10px stretch; padding: 0 4px; }
+html[data-ui-assets~="v11/cin/ci_cand_card_vote_pressed"] .cin-candrow .cin-cand.votable:active, html[data-ui-assets~="v11/cin/ci_cand_card_vote_pressed"] .cin-candrow .cin-cand.sel { border-image-source: var(--asset-v11-cin-ci-cand-card-vote-pressed); box-shadow: none; }
+html[data-ui-assets~="v11/cin/ci_vote_stamp"] .cin-candrow .cin-cand.sel::after { content: ''; position: absolute; right: -8px; top: -12px; width: 34px; height: 34px; background: var(--asset-v11-cin-ci-vote-stamp) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/cin/ci_away_tag"] .cin-sep.cin-away::before { content: ''; display: inline-block; width: 20px; height: 12px; margin-right: 6px; vertical-align: -1px; background: var(--asset-v11-cin-ci-away-tag) center / contain no-repeat; }
+html[data-ui-assets~="v11/cin/ci_field_rank"] .cin-rank-btn > span::before, html[data-ui-assets~="v11/cin/ci_field_team"] .cin-team-btn > span::before { content: ''; flex: 0 0 auto; width: 22px; height: 22px; background: var(--asset-v11-cin-ci-field-rank) center / contain no-repeat; }
+html[data-ui-assets~="v11/cin/ci_field_team"] .cin-team-btn > span::before { background-image: var(--asset-v11-cin-ci-field-team); }
+/* 順位の名前は 1 行（「リチャ／ード」と折れていた） */
+.cin-srow > .cin-sname { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.02em; }
+.cin-srow > * { flex-shrink: 0; } .cin-srow > .cin-sname { flex-shrink: 1; }

@@ -1215,8 +1215,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     autoTalk: true,
     // 全体順位とチームは、相談の画面ではなく歩いている時のボタンに（2026-12-04 本人）
     extras: [
-      { label: t('cin.rankBtn'), run: () => cinRankDialog(eng.view(slot.state, 'hero') as CinView, ui) },
-      { label: t('cin.cmd.team'), run: () => cinTeamDialog(eng.view(slot.state, 'hero') as CinView, ui), show: () => !!team('hero') },
+      { label: t('cin.rankBtn'), cls: 'cin-rank-btn', run: () => cinRankDialog(eng.view(slot.state, 'hero') as CinView, ui) },
+      { label: t('cin.cmd.team'), cls: 'cin-team-btn', run: () => cinTeamDialog(eng.view(slot.state, 'hero') as CinView, ui), show: () => !!team('hero') },
     ],
     talk,
     opening,

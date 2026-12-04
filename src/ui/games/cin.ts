@@ -197,7 +197,7 @@ function candRows(v: CinView, pick?: (c: CinCand) => void): HTMLElement {
     const mine = c.support[v.self as string] !== undefined;
     const el = h('button', { class: `cin-crow${c.by === v.self ? ' by-me' : ''}${mine ? ' backed' : ''}`, type: 'button', disabled: !pick },
       h('b', null, c.text),
-      h('span', { class: 'cin-crow-n' }, confDots(c.conf), h('small', null, t('cin.supN', { n: Object.keys(c.support).length }), c.objections.length ? ` ${t('cin.objN', { n: c.objections.length })}` : '')));
+      h('span', { class: 'cin-crow-n' }, confDots(c.conf), h('small', null, h('span', { class: 'cin-sup' }, t('cin.supN', { n: Object.keys(c.support).length })), c.objections.length ? h('span', { class: 'cin-obj' }, ` ${t('cin.objN', { n: c.objections.length })}`) : null)));
     if (pick) el.addEventListener('click', () => pick(c));
     return el;
   }));
@@ -502,7 +502,7 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
         side.push(h('div', { class: 'cin-candbox' },
           h('small', { class: 'cin-cap' }, t(pick && v.cands.length ? 'cin.candTap' : 'cin.candCap')),
           candRows(v, pick),
-          myTurn ? button(`＋ ${propLabel}`, () => void proposeFlow(v, ui), { kind: v.proposed ? 'secondary' : 'primary', cls: 'cin-propose-btn' }) : null));
+          myTurn ? button(propLabel, () => void proposeFlow(v, ui), { kind: v.proposed ? 'secondary' : 'primary', cls: 'cin-propose-btn' }) : null));
         if (myTurn) {
           ctl.push(h('div', { class: 'cin-subrow' },
             button(t('cin.cmd.ask'), () => void askFlow(v, ui), { small: true }),
@@ -570,7 +570,7 @@ function giftBtn(v: CinView, ui: MatchUi, ctl: Child[]): void {
 /** 全員の順位の一覧（同じチームの人は光で囲む、密約の相手は印） */
 function standList(v: CinView, ui: MatchUi): HTMLElement {
   return h('div', { class: 'cin-stand' }, [...v.players].sort((a, b) => (v.pts[b] ?? 0) - (v.pts[a] ?? 0)).map((p, i) => h('div', { class: `cin-srow ${v.teamOf[p] ? TEAM_CLS[v.teamOf[p]] : ''}${v.deals.includes(p) ? ' deal' : ''}${v.myTeam && v.teamOf[p] === v.myTeam ? ' mine' : ''}` },
-    h('span', null, `${i + 1}`), face(p, 'xs'), h('span', null, p === v.self ? t('cin.me') : ui.name(p)), v.teamOf[p] ? h('small', { class: 'cin-tm' }, v.teamOf[p]) : null, h('b', null, String(v.pts[p] ?? 0)))));
+    h('span', null, `${i + 1}`), face(p, 'xs'), h('span', { class: 'cin-sname' }, p === v.self ? t('cin.me') : ui.name(p)), v.teamOf[p] ? h('small', { class: 'cin-tm' }, v.teamOf[p]) : null, h('b', null, String(v.pts[p] ?? 0)))));
 }
 
 /** 全体の順位（ホール・会議室を歩いている時の「全体順位」から開く。2026-12-04 本人） */

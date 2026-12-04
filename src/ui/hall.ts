@@ -110,7 +110,7 @@ export interface HallHooks {
   /** 話がある NPC が主人公の隣まで来たら、自分から会話を始める（主人公が止まっていて、何も開いていない時だけ。インサイト。2026-12-04 本人「話したそう、で待つだけでなく話しかけてきてほしい」） */
   autoTalk?: boolean;
   /** 歩いている時に、いつも出しておく小さなボタン（インサイトの「全体順位」「チーム」。2026-12-04 本人）。show が false の間は隠す */
-  extras?: { label: string; run: () => Promise<void>; show?: () => boolean }[];
+  extras?: { label: string; run: () => Promise<void>; show?: () => boolean; cls?: string }[];
   /** 会場の物を調べた（data の inspects の event が quest_ で始まる物。app/game.ts の inspect） */
   inspect?(event: string): Promise<void>;
   /** 会場の中の扉を通ってよいか（クラウン・クエストの広場と A・B・C 室の間） */
@@ -207,7 +207,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       if (busyExtra || topLayer() || G.heroBusy) return;
       busyExtra = true;
       void x.run().finally(() => { busyExtra = false; render(); });
-    }, { small: true, kind: 'ghost', cls: 'hall-extra-btn' }) }));
+    }, { small: true, kind: 'ghost', cls: `hall-extra-btn${x.cls ? ` ${x.cls}` : ''}` }) }));
     const subRow = h('div', { class: 'hall-side-sub' }, ...extraBtns.map((b) => b.el), menuBtn, recBtn, ready);
     const side = h('div', { class: 'hall-side' }, pickEl, subRow, screenBtn);
     const el = h('div', { class: `hall-panel hall-v2${hooks.screenPrimary ? ' pick-first' : ''}` }, h('div', { class: 'hall-under' }, note, toastEl, waitsEl), side);
