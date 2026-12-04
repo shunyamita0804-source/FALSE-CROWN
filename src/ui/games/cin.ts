@@ -15,6 +15,7 @@ import { CIN, cinOpinion, cinTeamOf, fallbackAlloc, OBJECT_REASONS, STAGES, type
 import { face } from '../art';
 import { tn } from '../../npc/speech';
 import { getLang } from '../../i18n/i18n';
+import { withEmoji } from '../../npc/emoji';
 import { applyGrill, grillAnswer, type GrillTone } from '../../core/cin_grill';
 import { rel, rngOf } from '../../core/state';
 import { button, choose, h, toast, typeText, type Child } from '../dom';
@@ -64,7 +65,9 @@ function creditHead(): HTMLElement {
 /** グループ LINE の 1 行 */
 function bubble(v: CinView, ui: MatchUi, who: CharId, text: Child, cls = ''): HTMLElement {
   const mine = who === v.self;
-  return h('div', { class: `cin-msg${mine ? ' me' : ''} ${cls}` }, mine ? null : face(who, 'sm'), h('div', { class: 'cin-msg-b' }, mine ? null : h('small', null, ui.name(who)), h('div', { class: 'cin-bub' }, text)));
+  // 仲間の書き込みには、その人らしい絵文字（src/npc/emoji.ts。頭の上の吹き出しには付けない）
+  const body = !mine && who !== 'hero' && typeof text === 'string' ? withEmoji(text, who, cls, getLang()) : text;
+  return h('div', { class: `cin-msg${mine ? ' me' : ''} ${cls}` }, mine ? null : face(who, 'sm'), h('div', { class: 'cin-msg-b' }, mine ? null : h('small', null, ui.name(who)), h('div', { class: 'cin-bub' }, body)));
 }
 
 /** 決まった乱数（同じ画面を描き直しても同じ台詞） */

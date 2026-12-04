@@ -411,7 +411,7 @@ function noteReportClash(s: CinState, r: CinReport): void {
 
 function addSight(s: CinState, x: Omit<CinSight, 'id'>): CinSight {
   const xs = (s.sights ??= []);
-  const same = xs.find((y) => y.q === x.q && y.who === x.who && y.with === x.with && y.kind === x.kind);
+  const same = xs.find((y) => y.q === x.q && (x.kind !== 'device' || y.stage === x.stage) && y.who === x.who && y.with === x.with && y.kind === x.kind);
   if (same) { for (const b of x.by) if (!same.by.includes(b)) same.by.push(b); return same; }
   const n: CinSight = { id: xs.length + 1, ...x, by: [...new Set(x.by)] };
   xs.push(n);
@@ -1344,7 +1344,8 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     if (m.t === 'saw') {
       if (s.phase === 'brief' || !s.live || m.who === p || !s.players.includes(m.who) || (m.with !== null && (!s.players.includes(m.with) || m.with === m.who)) || !['door', 'desk', 'deal', 'device'].includes(m.kind)) return false;
       const qn = s.qi;
-      return !(s.sights ?? []).some((y) => y.q === qn && y.who === m.who && y.with === m.with && y.kind === m.kind && y.by.includes(p));
+      // 端末の件は段階ごと（何度も使えば、そのたびに問い詰めの種になる）
+      return !(s.sights ?? []).some((y) => y.q === qn && (m.kind !== 'device' || y.stage === s.stage) && y.who === m.who && y.with === m.with && y.kind === m.kind && y.by.includes(p));
     }
     if (m.t === 'grill') {
       if (s.phase !== 'answer' || !tm || tm.status !== 'solving' || s.sub !== 'talk') return false;

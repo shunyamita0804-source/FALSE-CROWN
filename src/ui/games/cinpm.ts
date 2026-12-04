@@ -12,7 +12,8 @@ import { Sound } from '../../audio/audio';
 import { adjustRel, rel, shortName } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
-import { t } from '../../i18n/i18n';
+import { getLang, t } from '../../i18n/i18n';
+import { withEmoji } from '../../npc/emoji';
 import { tn } from '../../npc/speech';
 import { bondOf, cinQuestion, clueFits, clueOf, dealsOf, type CinMove, type CinState, type TeamId } from '../../matches/cin';
 import { genderOf, heroOptions, npcInitiative, npcReply, openAsk, personaOf, readMs, roll, thread, typeMs, unreadAll, unreadFrom, type PmEffect, type PmLine, type PmOption, type PmScene, type PmWho } from '../../core/cin_pm';
@@ -39,8 +40,8 @@ interface PmMem {
   secret: { from: CharId; q: number; leakedTo: CharId | null; done: boolean } | null;
   meeting: CharId | null;
   promised: Set<CharId>;
-  /** 主人公が端末を使っているのを、この段階でもう見られた */
-  seenKey: string;
+  /** 主人公が端末を使っているのを最後に見られた時刻 */
+  seenAt: number;
   turn: number;
   /** 個別チャットの中で渡されたヒント・答え（会場が同じ物を二度届けないように） */
   viaChat: Set<string>;
@@ -66,7 +67,7 @@ export interface PmDeps {
 }
 
 const memOf = (slot: MatchSlot): PmMem => ((slot as unknown as { _cinPm?: PmMem })._cinPm ??= {
-  notes: [], typing: new Map(), reading: new Map(), sent: new Set(), last: new Map(), pendingSince: new Map(), dinner: null, secret: null, meeting: null, promised: new Set(), seenKey: '', turn: 0, viaChat: new Set(), proved: new Set(),
+  notes: [], typing: new Map(), reading: new Map(), sent: new Set(), last: new Map(), pendingSince: new Map(), dinner: null, secret: null, meeting: null, promised: new Set(), seenAt: -1e9, turn: 0, viaChat: new Set(), proved: new Set(),
 });
 
 /** 試合の前の約束（ホールの「組む」。2026-12-04 本人）。くじの後、約束した相手は一覧の上に出て、信用が少し高い所から始まる */
@@ -86,12 +87,13 @@ export function cinPm(d: PmDeps) {
   const M = memOf(slot);
   M.viaChat ??= new Set();
   M.proved ??= new Set();
+  M.seenAt ??= -1e9;
   const viaKey = (from: CharId, text: string) => `${from}:${S().qi}:${S().stage}:${text}`;
   const nm = (id: CharId) => (id === 'hero' ? t('cin.pm.you') : shortName(s, id));
   const drawn = () => !!d.team('hero');
   /** 値が参加者の内部 ID なら名前にする（文に入れる値） */
   const dv = (vars?: Record<string, string | number>) => Object.fromEntries(Object.entries(vars ?? {}).map(([k, x]) => [k, typeof x === 'string' && S().players.includes(x as CharId) ? nm(x as CharId) : x]));
-  const textOf = (from: CharId, key: string, vars: Record<string, string | number> | undefined, id: number) => (from === 'hero' ? t(key, dv(vars)) : tn(key, from as NpcId, { ...dv(vars), _seed: `pm${id}` }));
+  const textOf = (from: CharId, key: string, vars: Record<string, string | number> | undefined, id: number) => (from === 'hero' ? t(key, dv(vars)) : withEmoji(tn(key, from as NpcId, { ...dv(vars), _seed: `pm${id}` }), from, key, getLang()));
 
   // ---------- 場面 ----------
   const candOf = (id: CharId): string | null => {
@@ -215,11 +217,11 @@ export function cinPm(d: PmDeps) {
     if (id === null) return;
     if (o.re !== undefined) M.pendingSince.delete(o.re);
     Sound.se('select');
-    // 会議室で端末を使っているところを、仲間が見る（段階に 1 回）
-    const key = `${S().qi}:${S().stage}`;
-    if (S().phase === 'answer' && M.seenKey !== key) {
+    // 会議室で端末を使っているところを、仲間が見る（続けて打った分は 1 回。何度も使うと「さっきから端末ばかり」と言われる）
+    const now = d.now();
+    if (S().phase === 'answer' && now - M.seenAt > 8000) {
       const mates = d.roomMates();
-      if (mates.length) { M.seenKey = key; for (const m of mates) d.saw(m, 'hero', null, 'device'); }
+      if (mates.length) { M.seenAt = now; for (const m of mates) d.saw(m, 'hero', null, 'device'); }
     }
     if (to === 'hero') return;
     const w = whoOf(to);

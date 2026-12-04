@@ -18,6 +18,7 @@ import { t } from '../../i18n/i18n';
 import { NPC_BY_ID } from '../../data/characters';
 import { CIN, cinAi, cinOpinion, cinTeamOf, bondOf, dealsOf, grillTopics, STAGES, stepOutNow, type CinMove, type CinSight, type CinState, type CinView, type TeamId } from '../../matches/cin';
 import { applyGrill, grillAnswer, heroAnswer, type GrillOutcome, type GrillTone } from '../../core/cin_grill';
+import { npcOut, planDebate, resolveOut, sparks, type Debate, type DebateLine, type DebateOut } from '../../core/cin_debate';
 import { buildCtx } from '../../core/runner';
 import { errandLines, HALL_SCREEN, hash, inShow, picEl, popOut, questionCard, reactToQuestion, recapLines, say, showMode, standingsCard, verdictCard, wait, type Errand } from './cinshow';
 import { tn } from '../../npc/speech';
@@ -1137,7 +1138,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const members = tm.members;
     if (x.who !== 'hero') {
       const o = grillAnswer(s, S, asker, x, tone);
-      if (ui.npc?.(asker, grillMove(x.id, tone, o))) applyGrill(s, members, asker, x.who, tone, o);
+      if (ui.npc?.(asker, grillMove(x.id, tone, o))) { applyGrill(s, members, asker, x.who, tone, o); void debate(asker, x.who, o, k); }
       return;
     }
     grillBusy = true;
@@ -1149,8 +1150,68 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     ], { pauses: false, cancel: 'deflect' }).then((ans) => {
       grillBusy = false;
       const o = heroAnswer(s, st(), asker, x, ans);
-      if (ui.npc?.(asker, grillMove(x.id, tone, o))) applyGrill(s, members, asker, 'hero', tone, o);
+      if (ui.npc?.(asker, grillMove(x.id, tone, o))) { applyGrill(s, members, asker, 'hero', tone, o); void debate(asker, 'hero', o, k); }
     });
+  };
+  // ---------- チームの議論（core/cin_debate.ts。2026-12-04 本人「指摘で終わらず、チームが議論を始める。打開策もある」） ----------
+  /** 端末を使うのを仲間に見られた回数（問題ごと） */
+  const devSeen = new Map<string, number>();
+  const devCount = (id: CharId) => devSeen.get(`${st().qi}:${id}`) ?? 0;
+  /** 取り決め（端末で聞いた事は全部出す）に乗った時の、見られた回数（それより増えたら破った） */
+  const ruleAt = new Map<CharId, string>();
+  let debating = false;
+  const debVars = (vars?: Record<string, string | number>) => {
+    const out: Record<string, string | number> = {};
+    for (const [k, x] of Object.entries(vars ?? {})) out[k] = typeof x === 'string' && st().players.includes(x as CharId) ? nm(x as CharId) : x;
+    if (typeof out.name === 'string' && out.nameS === undefined) out.nameS = t('cin.deb.nameS', { name: out.name });
+    return out;
+  };
+  const playLines = async (ls: DebateLine[]) => {
+    for (const l of ls) {
+      if (l.who !== 'hero' && !s.actors[l.who]?.alive) continue;
+      const text = l.who === 'hero' ? t(l.key, debVars(l.vars)) : tn(l.key, l.who as NpcId, debVars(l.vars));
+      chatSay(l.who, text);
+      if (l.who !== 'hero' && s.actors[l.who].pos.room === s.actors.hero.pos.room) say(s, l.who as NpcId, text, 3200);
+      await wait(2600);
+    }
+  };
+  const debate = async (asker: CharId, target: CharId, o: GrillOutcome, kind: string) => {
+    const S = st();
+    const tm = cinTeamOf(S, 'hero');
+    if (debating || !tm || phase() !== 'answer') return;
+    const qk = `${S.qi}`;
+    const broke = ruleAt.has(target) && ruleAt.get(target)!.startsWith(`${qk}:`) && devCount(target) > Number(ruleAt.get(target)!.split(':')[1]);
+    const behind = (['A', 'B', 'C'] as TeamId[]).some((x) => x !== tm.id && teamPts(x) > teamPts(tm.id));
+    const c = { deviceSeen: devCount(target), broke, left: slot.stageLeft, behind, kind };
+    if (!sparks(o, c)) return;
+    debating = true;
+    try {
+      const seed = `deb:${S.qi}:${S.stage}:${target}:${asker}`;
+      await wait(2200);
+      const d: Debate = planDebate(s, S, tm.members, asker, target, o, c, seed);
+      await playLines(d.lines);
+      let side: 'press' | 'cover' | 'watch' = 'watch';
+      let out: DebateOut;
+      const heatLabel = t(d.heat >= 65 ? 'cin.deb.heat.hi' : d.heat >= 40 ? 'cin.deb.heat.mid' : 'cin.deb.heat.lo');
+      if (target === 'hero') {
+        Sound.se('notice');
+        out = await choose<DebateOut>(t('cin.deb.heroTitle'), h('div', { class: 'small dim' }, t('cin.deb.heroNote', { heat: heatLabel })),
+          d.outs.map((x) => ({ label: t(`cin.deb.opt.${x}`), value: x, hint: t(`cin.deb.optHint.${x}`), ...(x === 'share' ? { kind: 'primary' as const } : {}) })), { pauses: false, cancel: 'justify' });
+      } else {
+        if (seated()) {
+          side = await choose<'press' | 'cover' | 'watch'>(t('cin.deb.joinTitle', { name: nm(target) }), h('div', { class: 'small dim' }, heatLabel), [
+            { label: t('cin.deb.join.press'), value: 'press', hint: t('cin.deb.joinHint.press', { name: nm(target) }) },
+            { label: t('cin.deb.join.cover'), value: 'cover', hint: t('cin.deb.joinHint.cover', { name: nm(target) }) },
+            { label: t('cin.deb.join.watch'), value: 'watch' },
+          ], { pauses: false, cancel: 'watch' });
+          if (side !== 'watch') { chatSay('hero', t(`cin.deb.hero.${side}`, { name: nm(target) })); await wait(1800); }
+        }
+        out = npcOut(d, target, seed);
+      }
+      const end = resolveOut(s, st(), tm.members, d, out, seed, side);
+      await playLines(end.lines);
+      if (end.rule) ruleAt.set(target, `${qk}:${devCount(target)}`);
+    } finally { debating = false; }
   };
   /** 受付でこそこそ（別チームの人への伝言を預けに来た人）を、居合わせた人が見る */
   let deskLook = 0;
@@ -1388,7 +1449,15 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     slot, ui, npcs,
     now: () => pmT.v,
     team,
-    saw,
+    saw: (by, who, w, kind) => {
+      if (kind === 'device' && by !== 'hero') {
+        const key = `${st().qi}:${who}`;
+        devSeen.set(key, (devSeen.get(key) ?? 0) + 1);
+        // 取り決めの後にまた使った：すぐに荒れる（問い詰めを待たずに）
+        if (ruleAt.get(who)?.startsWith(`${st().qi}:`) && !debating) void debate(by, who, { reply: 'deny', react: 'doubt', guilt: { guilty: false, what: 'none' } }, 'device');
+      }
+      saw(by, who, w, kind);
+    },
     roomMates: () => (team('hero') && inMyRoom() ? npcs.filter((m) => team(m) === team('hero') && s.actors[m]?.pos.room === s.actors.hero.pos.room) : []),
     meet: pmMeet,
     prove,
