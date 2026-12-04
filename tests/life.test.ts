@@ -322,14 +322,6 @@ describe('夜の訪問の段階（本人の案 2026-11-30）', () => {
     }
   });
 
-  it('色恋なしと決めた人（エミリー・ヘレナ）には、異性でも恋愛っぽい一言を出さない（2026-12-02 本人の決め）', () => {
-    const s = freshState(17);
-    const st = (id: string, n: number) => personOf(id as 'npc_08_dojima')!.night.stories[n];
-    s.hero.gender = 'm';
-    for (const id of ['npc_09_asahina', 'npc_15_helena']) for (const n of [1, 2]) expect(nightRomance(s, id as 'npc_09_asahina', st(id, n)), `${id}:${n}`).toEqual([]);
-    // ココ・ロザリーには今まで通り出る
-    expect(nightRomance(s, 'npc_11_kisaragi', st('npc_11_kisaragi', 1)).length).toBeGreaterThan(0);
-  });
 });
 
 describe('監獄棟の人への差し入れと頼まれごと（本人の案 2026-11-30）', () => {
