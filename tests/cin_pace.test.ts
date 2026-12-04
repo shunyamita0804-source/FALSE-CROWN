@@ -79,4 +79,12 @@ describe('インサイト：相談の速さ', () => {
       expect(line, `${n.id} ${k}`).not.toMatch(/[{}]/);
     }
   });
+  it('ゲート・テリトリーの卓の返事は話す人の口調（ココは「いいだろう」と言わない）', async () => {
+    const { tn } = await import('../src/npc/speech');
+    for (const k of ['cg.board.v.yes', 'cg.board.alt.loss', 'ct.board.v.yes', 'ct.board.v.no.hostile']) {
+      expect(tn(k, 'npc_03_kurose', { gate: 'A', n: 1 })).not.toMatch(/いいだろう|当たれ|合わん/);
+    }
+    expect(tn('cg.board.v.yes', 'npc_04_mido')).toMatch(/いいだろう/);
+    expect(tn('ct.board.v.no.distrust', 'npc_03_kurose')).not.toMatch(/[{}]/);
+  });
 });
