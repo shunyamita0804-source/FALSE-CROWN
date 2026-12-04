@@ -245,7 +245,11 @@ function secretsEl(v: CinView, ui: MatchUi): HTMLElement | null {
   for (const g of v.giftsIn) xs.push(h('div', { class: 'cin-secret gift' }, face(g.from, 'sm'), t('cin.chat.gift', { name: ui.name(g.from), team: v.teamOf[g.from] ?? '', n: g.idx + 1, ch: g.ch })));
   for (const x of v.tipsIn) xs.push(h('div', { class: 'cin-secret' }, face(x.from, 'sm'), t('cin.chat.tip', { name: ui.name(x.from), text: x.text })));
   for (const x of v.xhintsIn) xs.push(h('div', { class: 'cin-secret hint' }, face(x.from, 'sm'), v.clueMode ? t('cin.x.chat.xhint', { name: ui.name(x.from), team: v.teamOf[x.from] ?? '', st: x.stage, text: x.text }) : t('cin.chat.xhint', { name: ui.name(x.from), st: x.stage + 1, text: x.text })));
-  return xs.length ? h('div', { class: 'cin-secrets' }, ...xs) : null;
+  if (!xs.length) return null;
+  // 受け取ったヒントは 1 行にまとめ、押すと一覧を開く（2026-12-04 本人の実機：帯が積み重なって、チャットの欄が縮んだ）
+  const newest = xs[xs.length - 1].textContent ?? '';
+  const open = () => void choose(t('cin.hintsIn.title', { n: xs.length }), h('div', { class: 'cin-secrets cin-secrets-list' }, ...xs), [{ label: t('common.close'), value: null }], { cancel: null, cls: 'cin-hints-dlg' });
+  return h('button', { class: 'cin-hints-in', onclick: open }, h('b', null, t('cin.hintsIn', { n: xs.length })), h('span', { class: 'cin-hints-last' }, newest));
 }
 
 function chatLog(v: CinView, ui: MatchUi): HTMLElement {

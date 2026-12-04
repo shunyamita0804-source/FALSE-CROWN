@@ -330,10 +330,14 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       stageEl.textContent = done ? t('match.done') : stageText(st.label);
       const r = RENDERERS[baseOf(slot.id)];
       const out = r(engine.view(slot.state, heroIn ? 'hero' : 'spectator') as never, ui);
+      // 描き直しても、スクロールの位置はそのまま（2026-12-04 本人の実機：点の分け方の▲▼を押すたびに一番上へ飛んだ）
+      const sm = scrollsOf(main), ss = scrollsOf(side);
       clear(main);
       append(main, out.main);
       clear(side);
       if (out.side) append(side, out.side);
+      restoreScrolls(main, sm);
+      restoreScrolls(side, ss);
       side.style.display = out.side ? '' : 'none';
       clear(inboxEl);
       for (const e of ui.inbox) {
@@ -449,4 +453,22 @@ export function playMatch(slot: MatchSlot): Promise<void> {
     if (ui.hallMode) engine.live?.(slot.state);
     sync();
   });
+}
+
+/** 描き直しの前のスクロール位置（要素のクラスの並びで覚える） */
+function scrollSig(e: HTMLElement, root: HTMLElement): string {
+  const xs: string[] = [];
+  for (let x: HTMLElement | null = e; x && x !== root; x = x.parentElement) xs.push(x.className);
+  return xs.join('<');
+}
+function scrollsOf(root: HTMLElement): Map<string, number> {
+  const m = new Map<string, number>();
+  if (root.scrollTop > 0) m.set('', root.scrollTop);
+  root.querySelectorAll<HTMLElement>('*').forEach((e) => { if (e.scrollTop > 0) m.set(scrollSig(e, root), e.scrollTop); });
+  return m;
+}
+function restoreScrolls(root: HTMLElement, m: Map<string, number>): void {
+  if (!m.size) return;
+  if (m.has('')) root.scrollTop = m.get('')!;
+  root.querySelectorAll<HTMLElement>('*').forEach((e) => { const y = m.get(scrollSig(e, root)); if (y !== undefined) e.scrollTop = y; });
 }
