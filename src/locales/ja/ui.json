@@ -54,7 +54,7 @@
   "system.save": "ここまでを保存", "system.saved": "保存しました。", "system.toTitle": "タイトルへ戻る", "system.toTitleText": "現在の状態を保存してタイトルへ戻ります。",
   "board.title": "大会掲示板", "board.today": "DAY {day}　メインマッチ「{name}」　下位 {n} 人が監獄棟へ", "board.alive": "生存者",
 
-  "set.bgm": "BGM 音量", "set.se": "効果音 音量", "set.text": "文字の大きさ", "set.text.0.9": "小", "set.text.1": "標準", "set.text.1.15": "大", "set.text.1.3": "特大",
+  "set.bgm": "BGM 音量", "set.se": "効果音 音量", "set.text": "文字の大きさ", "set.quality": "画質", "set.quality.high": "高精細", "set.quality.saver": "省電力", "set.quality.note": "省電力にすると、館内の絵の細かさを少し落として、電池の減りと本体の熱さを抑えます。", "set.text.0.9": "小", "set.text.1": "標準", "set.text.1.15": "大", "set.text.1.3": "特大",
   "set.data": "セーブデータ", "set.export": "書き出す", "set.import": "読み込む", "set.exported": "セーブデータをクリップボードにコピーしました。", "set.noSave": "セーブデータがありません。", "set.importHint": "書き出したセーブデータを貼り付けてください", "set.imported": "セーブデータを読み込みました。", "set.importFail": "読み込めませんでした。",
 
   "howto.move.h": "移動", "howto.move": "十字キー（WASD・矢印キー）または画面の方向キーで移動します。押している間だけ歩きます。扉に向かって進むと隣の部屋へ移ります。",

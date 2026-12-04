@@ -1,8 +1,20 @@
 import Phaser from 'phaser';
 import { MAX_DEVICE_PIXEL_RATIO, REFERENCE_HEIGHT } from '../config/display';
 
+/** 確認用：URL に ?dpr=3 などを付けると、描画の倍率の上限をその値にする（見比べ用） */
+const DPR_OVERRIDE = (() => { const v = Number(new URLSearchParams(location.search).get('dpr')); return v > 0 && v <= 4 ? v : 0; })();
+
+/** 設定の「画質」：省電力では描画の倍率を 2 までにする（iPhone の 3 倍の画面で、描く画素が 4 割ほど少なくなる） */
+let saver = false;
+let reapply: (() => void) | null = null;
+export function setPowerSaver(on: boolean): void {
+  if (saver === on) return;
+  saver = on;
+  reapply?.();
+}
+
 export function deviceScale(): number {
-  return Math.min(window.devicePixelRatio || 1, MAX_DEVICE_PIXEL_RATIO);
+  return Math.min(window.devicePixelRatio || 1, DPR_OVERRIDE || (saver ? 2 : MAX_DEVICE_PIXEL_RATIO));
 }
 
 export interface ScreenBox {
@@ -84,6 +96,7 @@ export function installNativeResolution(game: Phaser.Game): void {
   window.visualViewport?.addEventListener('resize', apply);
   window.addEventListener('orientationchange', () => setTimeout(apply, 200));
   onTypingEnd(apply);
+  reapply = apply;
   apply();
 }
 
