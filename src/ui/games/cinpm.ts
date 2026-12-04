@@ -19,7 +19,7 @@ import { shiriOpen, shiriStart, type ShiriState } from '../../core/cin_shiri';
 
 const EMILY = 'npc_09_asahina' as CharId;
 import { tn } from '../../npc/speech';
-import { bondOf, cinLaneQuestion, clueFits, clueOf, dealsOf, qnOf, type CinMove, type CinState, type TeamId } from '../../matches/cin';
+import { bondOf, cinLaneQuestion, clueFits, clueOf, dealsOf, qnOf, STAGES, type CinMove, type CinState, type TeamId } from '../../matches/cin';
 import { genderOf, heroOptions, npcInitiative, npcReply, openAsk, personaOf, readMs, roll, thread, typeMs, unreadAll, unreadFrom, type PmEffect, type PmLine, type PmOption, type PmScene, type PmWho } from '../../core/cin_pm';
 import { face } from '../art';
 import { closeLayer, fmtTime, h, openLayer, topLayer, type Layer } from '../dom';
@@ -71,6 +71,8 @@ interface PmMem {
   /** 最終回答の後に端末で送った数（お題ごと・相手ごと）と、「誰と？」をもう聞かれたお題 */
   afterUses: Record<number, Record<string, number>>;
   whoAsked: number[];
+  /** 「答えを教える約束」をもう知らせた相手（お題:相手） */
+  owed: string[];
 }
 
 export interface PmDeps {
@@ -97,7 +99,7 @@ const DEVICE_HEAVY = 5;
 const AFTER_HEAVY = 6;
 
 const memOf = (slot: MatchSlot): PmMem => ((slot as unknown as { _cinPm?: PmMem })._cinPm ??= {
-  notes: [], typing: new Map(), reading: new Map(), sent: new Set(), last: new Map(), pendingSince: new Map(), dinner: null, secret: null, meeting: null, promised: new Set(), seenAt: -1e9, turn: 0, viaChat: new Set(), proved: new Set(), cbs: [], shiri: null, later: [], devUses: {}, afterUses: {}, whoAsked: [],
+  notes: [], typing: new Map(), reading: new Map(), sent: new Set(), last: new Map(), pendingSince: new Map(), dinner: null, secret: null, meeting: null, promised: new Set(), seenAt: -1e9, turn: 0, viaChat: new Set(), proved: new Set(), cbs: [], shiri: null, later: [], devUses: {}, afterUses: {}, whoAsked: [], owed: [],
 });
 
 /** 試合の前の約束（ホールの「組む」。2026-12-04 本人）。くじの後、約束した相手は一覧の上に出て、信用が少し高い所から始まる */
@@ -124,6 +126,7 @@ export function cinPm(d: PmDeps) {
   M.devUses ??= {};
   M.afterUses ??= {};
   M.whoAsked ??= [];
+  M.owed ??= [];
   /** 主人公のチームが相談中（答えを出す前）。私的な話はこの間は届かない */
   const heroBusy = () => S().phase === 'answer' && S().teams.find((x) => x.members.includes('hero'))?.status === 'solving';
   const viaKey = (from: CharId, text: string) => `${from}:${S().qi}:${S().stage}:${text}`;
@@ -134,7 +137,7 @@ export function cinPm(d: PmDeps) {
   /** 文の中の人の名前（改名に合わせるため、名前は直に書かない）：self＝言った本人、peer／peerS＝主人公の相手（＋さん） */
   const nameVars = (npc: CharId) => ({ self: nm(npc), peer: nm(npc), peerS: getLang() === 'ja' ? `${nm(npc)}さん` : nm(npc) });
   const textOf = (from: CharId, key: string, vars: Record<string, string | number> | undefined, id: number, to?: CharId) =>
-    from === 'hero' ? t(key, { ...(to ? nameVars(to) : {}), ...dv(vars) }) : withEmoji(tn(key, from as NpcId, { ...nameVars(from), ...dv(vars), _seed: `pm${id}` }), from, key, getLang());
+    from === 'hero' ? t(key, { ...(to ? nameVars(to) : {}), ...dv(vars) }) : withEmoji(tn(key, from as NpcId, { ...nameVars(from), ...dv(vars), _seed: `pm${id}` }), from, key, getLang(), rel(s, from, 'hero').like);
 
   // ---------- 場面 ----------
   const candOf = (id: CharId): string | null => {
@@ -303,6 +306,15 @@ export function cinPm(d: PmDeps) {
     const now = d.now();
     const st = S();
     if (!st.live || st.phase === 'done' || st.phase === 'brief') return;
+    // 教え合う約束：自分のチームが先に答えを出したら、組んだ相手のスレッドに約束を出しておく（2026-12-04 本人：約束を忘れて、後で「待ってた」と言われても何のことか分からない）
+    if (st.phase === 'answer' && st.stage < STAGES && solvedTeam('hero')) {
+      for (const x of dealsOf(st, 'hero')) {
+        const k = `${st.qi}:${x}`;
+        if (M.owed.includes(k) || solvedTeam(x)) continue;
+        M.owed.push(k);
+        note(x, 'cin.pm.sys.owe', { name: x, team: d.team(x) ?? '' });
+      }
+    }
     // 読む → 返事を考える
     for (const [npc, r] of [...M.reading]) {
       if (now < r.at) continue;

@@ -7,15 +7,15 @@
 import type { CharId } from '../data/characters';
 
 type Tone = 'pos' | 'neg' | 'neu';
-interface Style { rate: number; pos: string[]; neg: string[]; neu: string[] }
+interface Style { rate: number; pos: string[]; neg: string[]; neu: string[]; /** この好意（主人公へ）に届くまでは付けない */ warmAt?: number }
 
 const STYLES: Partial<Record<CharId, Style>> = {
   // ココ：かわいい、よく付ける
   npc_03_kurose: { rate: 0.75, pos: ['✨', '💕', '🫶', '🎀', '🥰'], neg: ['🥺', '😭', '💦'], neu: ['👀', '🙌', '✨', '🎀'] },
   // エミリー：やわらかい
   npc_09_asahina: { rate: 0.6, pos: ['🌸', '😊', '🍀', '✨'], neg: ['🥲', '💦'], neu: ['📝', '🌸', '😊'] },
-  // ロザリー：♡ か、何も付けない
-  npc_11_kisaragi: { rate: 0.3, pos: ['♡'], neg: [], neu: ['♡'] },
+  // ロザリー：♡ か、何も付けない。人気者で余裕がある人なので、♡ はかなり親しくなってから、たまに（2026-12-04 本人「メロメロになりすぎ。下手に出てほしくない」）
+  npc_11_kisaragi: { rate: 0.2, pos: ['♡'], neg: [], neu: [], warmAt: 50 },
   // フェリックス：しゃれた（賭け事）
   npc_10_kujo: { rate: 0.4, pos: ['🥂', '😏', '🃏'], neg: ['🎲', '♠️'], neu: ['🃏', '🎲', '😏'] },
   // マイク：ゲーム
@@ -39,9 +39,10 @@ function toneOf(key: string | undefined, text: string): Tone {
 }
 
 /** 文の終わりに、その人らしい絵文字を付ける（付けないこともある） */
-export function withEmoji(text: string, who: CharId, key?: string, lang = 'ja'): string {
+export function withEmoji(text: string, who: CharId, key?: string, lang = 'ja', like?: number): string {
   const st = STYLES[who];
   if (!st || lang !== 'ja' || !text) return text;
+  if (st.warmAt !== undefined && (like ?? 0) < st.warmAt) return text;
   const h = hashN(`${who}:${key ?? ''}:${text}`);
   if ((h % 100) / 100 >= st.rate) return text;
   const tone = toneOf(key, text);

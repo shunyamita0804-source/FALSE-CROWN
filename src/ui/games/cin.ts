@@ -99,7 +99,7 @@ function creditHead(): HTMLElement {
 function bubble(v: CinView, ui: MatchUi, who: CharId, text: Child, cls = ''): HTMLElement {
   const mine = who === v.self;
   // 仲間の書き込みには、その人らしい絵文字（src/npc/emoji.ts。頭の上の吹き出しには付けない）
-  const body = !mine && who !== 'hero' && typeof text === 'string' ? withEmoji(text, who, cls, getLang()) : text;
+  const body = !mine && who !== 'hero' && typeof text === 'string' ? withEmoji(text, who, cls, getLang(), rel(ui.state, who, 'hero').like) : text;
   return h('div', { class: `cin-msg${mine ? ' me' : ''} ${cls}` }, mine ? null : face(who, 'sm'), h('div', { class: 'cin-msg-b' }, mine ? null : h('small', null, ui.name(who)), h('div', { class: 'cin-bub' }, body)));
 }
 

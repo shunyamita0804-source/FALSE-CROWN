@@ -125,6 +125,7 @@ put('cin.pm.sys.meet', '受付で会う約束をした', e='Agreed to meet at re
 put('cin.pm.sys.secret', '秘密を預かった（誰かに話すと、いつか分かるかもしれない）', e='You were told a secret (if you pass it on, it may come out)')
 put('cin.pm.sys.reveal', 'わかった事：{a}と{b}が裏で約束している', e='Learned: {a} and {b} have a secret arrangement')
 put('cin.pm.sys.misfire', '別の人あての文が届いたらしい', e='This seems meant for someone else')
+put('cin.pm.sys.owe', '約束：{name}に答えを教える（チーム{team}はまだ答えを出していない）', e='Promise: tell {name} the answer (team {team} hasn\'t answered yet)')
 put('cin.pm.sys.ignored', '既読のまま、返事をしなかった', e='You left it on read')
 put('cin.pm.sys.tested', 'あの秘密は、あなたを試すための作り話だった', e='That secret was made up to test you')
 TAGS = {'deal':('取引','Deal'),'ask':('頼む','Ask'),'probe':('探り','Probe'),'tell':('教える','Tell'),'lie':('嘘','Lie'),'meet':('密会','Meet'),'leak':('話す','Pass on'),'invite':('誘い','Invite'),'chat':('雑談','Chat'),'no':('断る','Decline'),'kind':('寄り添う','Kind'),'joke':('からかう','Tease'),'warn':('忠告','Warn'),'defend':('かばう','Defend'),'pass':('流す','Shrug'),'deny':('否定','Deny'),'push':('背中を押す','Push'),'calm':('落ち着かせる','Calm'),'help':('手を貸す','Help'),'sweet':('甘く','Sweet'),'cool':('そっけなく','Cool'),'promise':('約束','Promise')}
@@ -141,7 +142,8 @@ H = {
  'tell':('答え、分かった。「{text}」','We got it: "{text}"'),
  'deal':('答えが分かったら、教え合わない？','Share the answer once one of us knows?'),
  'meet':('受付で、少し会えない？','Can we meet at reception?'),
- 'leak':('ここだけの話、聞いた話があるんだけど','Between us, I heard something...'),
+ 'leak':('ここだけの話。{a}が{b}と裏で約束してるらしい','Between us: {a} has a secret deal with {b}.'),
+ 'how':('そっちのチーム、どんな感じ？','How\'s your team doing?'),
  'invite':('終わったら、一緒にご飯どう？','Dinner together after this?'),
  'chat':('調子どう？','How\'s it going?'),
 }
@@ -160,6 +162,12 @@ R = {
  'meetYes':('分かった、受付に行く','Okay, heading to reception.'),'meetNo':('今は無理','Can\'t right now.'),
  'inviteYes':('うん、行こう','Yes, let\'s.'),'inviteNo':('ごめん、今夜はやめておく','Sorry, not tonight.'),
  'chatWarm':('話せてうれしい','Glad we\'re talking.'),'chatShort':('まあまあかな','So-so.'),
+ # 2026-12-04 本人：届いた文に合う返事（聞いた話の出どころ・「今いい？」・様子うかがい）
+ 'leakHide':('それは言えない','I can\'t say.'),'leakSource':('{a}本人から','From {a} directly.'),'leakRumor':('噂で聞いただけ','Just a rumor I heard.'),
+ 'openYes':('いいよ、どうしたの？','Sure, what\'s up?'),'openLater':('ごめん、あとでもいい？','Sorry, can it wait?'),
+ 'chatFine':('こっちもまあまあ','About the same here.'),'chatNervous':('正直、ちょっと緊張してる','Honestly, I\'m a bit nervous.'),
+ 'chatJust':('ちょっと様子が気になって','Just checking in.'),'chatSorry':('ごめん、なんでもない','Sorry, never mind.'),
+ 'howGood':('こっちは順調','We\'re doing fine.'),'howBad':('正直、苦戦してる','Honestly, we\'re struggling.'),'howSecret':('それは秘密','That\'s a secret.'),
 }
 for k,(j,e) in R.items(): put(f'cin.pm.r.{k}', j, e=e)
 # NPC（基本・丁寧・硬い・お嬢様・年配、英語）
@@ -198,7 +206,25 @@ N = {
  'inviteSame':('終わったら一緒にご飯行かない？','終わったらご飯に行きませんか','終わったら飯に行くか','終わったらご飯に行かない？','終わったら食事でもどうかね','Grab dinner after this?'),
  'inviteGlad':('やった。じゃあ後で','うれしいです。では後で','後でな','うれしい。じゃあ後でね','うれしいね。では後で','Great. See you then.'),
  'inviteSad':('そっか。また今度','そうですか。また今度','そうか','そう。また今度ね','そうか。また今度だね','Okay. Another time.'),
- 'leakHeard':('え、それ本当？','え、それ本当ですか？','……本当か','あら、本当？','ほう、本当かね','Wait, really?'),
+ 'leakHeard':('え、{a}が？……それ、本当？','{a}さんが、ですか？……本当なんですか','……{a}がか。本当だろうな','{a}が？……本当かしら','ほう、{a}さんがね。本当かね','{a}? ...Really?'),
+ 'leakFrown':('……それ、{a}が内緒で話したことじゃないの？人の秘密を回すのは、ちょっと','……それ、{a}さんが内緒で話したことでは？人の秘密を広めるのは感心しません','……人の秘密を軽々しく回すな','……それ、{a}の秘密でしょう？人に回すのは感心しないわ','……人の秘密を回すのは、感心しないね','...Isn\'t that something {a} told you in confidence? Not cool.'),
+ 'leakUse':('へえ、{a}と{b}がね。いいこと聞いた','へえ、{a}さんと{b}さんが。いいことを聞きました','{a}と{b}か。覚えておく','{a}と{b}がね。いいこと聞いたわ','ほう、{a}さんと{b}さんがね。覚えておこう','{a} and {b}, huh. Good to know.'),
+ 'leakWhoQ':('で、それ誰から聞いたの？','それで、どなたから聞いたんですか？','誰から聞いた','で、誰から聞いたの？','それで、誰から聞いたのかね','So who told you?'),
+ 'leakHideRe':('そっか。口は堅いんだね','そうですか。口は堅いんですね','そうか。口は堅いんだな','そう。口は堅いのね','そうか。口は堅いようだね','Okay. You keep your sources, then.'),
+ 'leakSourceRe':('{a}本人から？……じゃあ、あなたに話したことも回るんだ','{a}さん本人から？……では、あなたに話したことも回るんですね','本人からか。……お前に話すことは選ぶ','{a}本人から？……あなたに話すことは選ばないとね','本人からかね。……君に話すことは、少し選ぼう','From {a}? ...So what I tell you gets passed on too.'),
+ 'leakRumorRe':('噂か。……まあ、覚えておく','噂ですか。……覚えておきます','噂か。当てにはしない','噂ね。……覚えておくわ','噂かね。……頭の隅に置いておこう','A rumor, huh. I\'ll keep it in mind.'),
+ 'openNothing':('……やっぱり、なんでもない。話せてよかった','……やっぱり、何でもありません。話せてよかったです','……いや、いい。それだけだ','……やっぱりいいわ。話せてよかった','……いや、いいんだ。話せてよかったよ','...Never mind. Glad we talked.'),
+ 'openLaterRe':('うん、あとでね','はい、また後で','分かった。後でな','ええ、また後でね','ああ、また後で','Sure, later.'),
+ 'chatFineRe':('そっか。お互い、がんばろ','そうですか。お互い、がんばりましょう','そうか。お互いにな','そう。お互いにね','そうか。お互いにがんばろう','Okay. Hang in there.'),
+ 'chatNervousRe':('分かる。10億だもんね','分かります。10億ですからね','……無理もない','分かるわ。10億だものね','無理もないよ。10億だからね','I get it. A billion is a lot.'),
+ 'chatJustRe':('ふうん。ありがと','そうですか。ありがとうございます','……そうか','あら。ありがと','そうか。ありがとう','Huh. Thanks.'),
+ 'chatSorryRe':('……そう','……そうですか','……そうか','……そう','……そうかね','...Okay.'),
+ 'howDone':('こっちはもう答えを出したよ','こちらはもう答えを出しました','もう答えは出した','こっちはもう答えを出したわ','こちらはもう答えを出したよ','We\'ve already answered.'),
+ 'howStuck':('正直、迷ってる。そっちは？','正直、迷っています。そちらは？','迷っている。そっちは','正直、迷ってるわ。そっちは？','正直、迷っているよ。そちらは？','Honestly, we\'re torn. You?'),
+ 'howCool':('さあね。そっちは？','さあ、どうでしょう。そちらは？','言う理由がない。そっちは','さあね。そっちは？','さて、どうだろうね。そちらは？','Who knows. You?'),
+ 'howGoodRe':('へえ、余裕だね','へえ、余裕ですね','……そうか','あら、余裕ね','ほう、それは何より','Huh, must be nice.'),
+ 'howBadRe':('そっか。お互い大変だね','そうですか。お互い大変ですね','……お互いにな','そう。お互い大変ね','お互いに大変だね','Same boat, then.'),
+ 'howSecretRe':('ずるい。じゃあこっちも秘密','ずるいですね。では、こちらも秘密です','そうか。こっちも言わん','ずるいわね。じゃあ私も秘密','ははは、ではこちらも秘密だ','Fair. Then ours is too.'),
  'chat':('まあまあ。そっちは？','まあまあです。そちらは？','普通だ','まあまあね。あなたは？','まあまあだよ','Not bad. You?'),
  'chatWarm':('話しかけてくれてうれしい','話しかけてくださってうれしいです','……悪くない','話しかけてくれてうれしいわ','うれしいね','Glad you messaged.'),
  'chatCold':('……何か用？','……何かご用ですか','用件は','……何か用？','……何の用かね','...What is it?'),

@@ -569,13 +569,14 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const layer = openLayer(h('div', { class: 'overlay clear cin-show-layer' }), { pausesClock: false, name: 'cinShow' });
     try { await body(); } finally { closeLayer(layer); showMode(false); showRoom = null; G.camFocus = null; }
   };
-  /** お題の発表：会議室のスクリーン → 飛び出す板（2 問目からは全体の順位を横に）→ 部屋にいる何人かが反応（1 問目は長め） */
+  /**
+   * お題の発表：みんなが会議室のスクリーンを向き、部屋にいる何人かが反応（1 問目は長め）。
+   * 2026-12-04 本人「部屋に入るとお題が出るのはやめて。スクリーンに映っているだけでいい、相談の画面を開けば見られる」
+   * → 飛び出す板は出さない（お題は壁のスクリーンと相談の画面にある）。
+   */
   const runIntro = () => showLayer(s.actors.hero.pos.room, async () => {
     const first = st().qi === 0;
     await wait(first ? 900 : 500);
-    const v = eng.view(slot.state, 'hero') as CinView;
-    const card = v.lanes.length > 1 ? topicCard(st(), team('hero')) : questionCard(st(), v.mask, v.hints[0] ?? '', team('hero'), v.pic);
-    await popOut(first ? card : h('div', { class: 'cin-pop-qr' }, card, standingsCard(s, st())), first ? 4200 : 5200, first ? 'q' : 'q wide');
     reactToQuestion(s, st(), npcs.filter((id) => s.actors[id]?.pos.room === s.actors.hero.pos.room));
     await wait(first ? 2600 : 1500);
   });
