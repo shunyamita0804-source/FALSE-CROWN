@@ -1012,7 +1012,10 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     // シルエットの問題があれば 2 問まで混ぜ、出す順も混ぜる（絵の素材が届くまでは文字当てだけ）
     const pool = rg.shuffle(bank(lang));
     const sil = pool.filter((y) => y.genre === 'silhouette').slice(0, Math.min(2, A.questions - 1));
-    const ids = rg.shuffle([...sil, ...pool.filter((y) => y.genre !== 'silhouette').slice(0, A.questions - sil.length)].map((y) => y.id));
+    // 同じ答えの問題（文字当ての「ゆきだるま」とシルエットの「ゆきだるま」など）は 1 試合に 1 つ
+    const used = new Set(sil.map((y) => norm(y.answer)));
+    const words = pool.filter((y) => y.genre !== 'silhouette' && !used.has(norm(y.answer))).slice(0, A.questions - sil.length);
+    const ids = rg.shuffle([...sil, ...words].map((y) => y.id));
     const teamIds = A.teams as TeamId[];
     const per = Math.ceil(players.length / teamIds.length);
     const deck = rg.shuffle(teamIds.flatMap((id) => Array.from({ length: per }, () => id))).slice(0, players.length);

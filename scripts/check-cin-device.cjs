@@ -37,7 +37,7 @@ const { chromium, devices } = require('playwright');
     const s = await st();
     if (!s) { await tapIf(/^(説明を飛ばす|ルールを確認した|本番へ|競技を始める|始める|ホールへ|次へ|OK|閉じる|わかった)/); continue; }
     if (s.phase === 'brief') { await tapIf(/^始める$/); continue; }
-    if (s.phase === 'prep' || s.phase === 'break') { await page.evaluate(() => { const s = window.__fcSlot.state; for (const p of s.players) { if (!s.team[p]) { const id = s.deck.shift(); s.team[p] = id; s.teams.find((x) => x.id === id).members.push(p); } s.ready[p] = true; } }); await page.evaluate(() => window.__fcSubmit?.({ t: 'unready' })); await page.evaluate(() => window.__fcSubmit?.({ t: 'ready' })); continue; }
+    if (s.phase === 'prep' || s.phase === 'break') { await page.evaluate(() => { const s = window.__fcSlot.state; if (s.qi === 0 && !s._silSet) { s._silSet = true; s.qs[0] = 'sil_key'; } for (const p of s.players) { if (!s.team[p]) { const id = s.deck.shift(); s.team[p] = id; s.teams.find((x) => x.id === id).members.push(p); } s.ready[p] = true; } }); await page.evaluate(() => window.__fcSubmit?.({ t: 'unready' })); await page.evaluate(() => window.__fcSubmit?.({ t: 'ready' })); continue; }
     if (s.phase === 'answer') break;
   }
   await page.waitForTimeout(1500);
@@ -68,6 +68,8 @@ const { chromium, devices } = require('playwright');
   await page.waitForTimeout(1200);
   await page.evaluate(() => { const { G } = window.__fc; const a = G.state.actors.hero; a.pos.dir = 'up'; });
   const wall = await screenFits();
+  const pic = await page.evaluate(() => { const e = document.querySelector('.cin-pic-img'); if (!e) return null; const cs = getComputedStyle(e); return { img: cs.backgroundImage.slice(-30), size: cs.backgroundSize }; });
+  check('シルエット当て：絵が一部だけ大きく出る（1 段階目）', !!pic && /sil_key/.test(pic.img) && /^300%/.test(pic.size), JSON.stringify(pic));
   check('会議室の壁：お題とヒントと正誤が枠に収まる', wall && wall.n === 0 && /チーム/.test(wall.text) && /1/.test(wall.text), JSON.stringify(wall));
   const walkBtns = await page.evaluate(() => [...document.querySelectorAll('.hall-extra-btn')].filter((b) => b.offsetParent).map((b) => b.textContent));
   check('歩いている時に「全体の順位」「チーム」', walkBtns.length === 2, JSON.stringify(walkBtns));

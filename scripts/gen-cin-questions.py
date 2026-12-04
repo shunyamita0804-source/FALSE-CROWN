@@ -91,6 +91,47 @@ EXTRA={
  'typhoon':[('つゆいり',.6,[]),('あまぐも',.6,[])],
  'ninja':[('げいしゃ',.5,[]),('ちゃのゆ',.5,[]),('からくり',.5,[])],
 }
+
+# シルエット当て（UI_1204_1・UI_1204_3 の納品から、全体を見てすぐ分かる 39 枚。2026-12-04 検収）
+# (名前, 答え, 別の書き方, 1 段階目のヒント（分類）, 2 段階目のヒント)。1 段階目は一部を大きく、2 段階目は広く、3 段階目は全体と 1 文字目
+SIL=[
+('giraffe','キリン',[],'動物','首が長い'),('elephant','ゾウ',['象'],'動物','鼻が長い'),('rabbit','ウサギ',['兎'],'動物','耳が長い'),
+('snail','カタツムリ',['蝸牛','でんでんむし'],'生き物','殻を背負う'),('octopus','タコ',['蛸'],'生き物','海にすむ'),('butterfly','ちょうちょ',['ちょう','蝶','蝶々','ちょうちょう'],'生き物','羽がある'),
+('camel','ラクダ',['駱駝'],'動物','砂漠にいる'),('owl','フクロウ',['梟'],'動物','夜に活動する'),('dolphin','イルカ',['海豚'],'生き物','海にすむ'),
+('turtle','カメ',['亀'],'生き物','甲羅がある'),('deer','シカ',['鹿'],'動物','角がある'),('scorpion','サソリ',['蠍'],'生き物','毒がある'),('kangaroo','カンガルー',[],'動物','跳ねて進む'),
+('helicopter','ヘリコプター',['ヘリ'],'乗り物','空を飛ぶ'),('bicycle','じてんしゃ',['自転車','チャリ'],'乗り物','ペダルをこぐ'),('rocket','ロケット',[],'乗り物','宇宙へ行く'),
+('airplane','ひこうき',['飛行機'],'乗り物','空を飛ぶ'),('submarine','せんすいかん',['潜水艦'],'乗り物','海にもぐる'),('balloon','ききゅう',['気球'],'乗り物','空に浮かぶ'),
+('umbrella','かさ',['傘'],'道具','雨の日に使う'),('teapot','ティーポット',['ポット'],'道具','お茶をいれる'),('glasses','めがね',['眼鏡'],'道具','顔にかける'),
+('key','かぎ',['鍵'],'道具','扉を開ける'),('hanger','ハンガー',[],'道具','服をかける'),('lightbulb','でんきゅう',['電球'],'道具','光る'),
+('alarm_clock','めざましどけい',['目覚まし時計','めざまし','目覚まし'],'道具','朝に鳴る'),('broom','ほうき',['箒'],'道具','掃除に使う'),('hairdryer','ドライヤー',[],'道具','髪を乾かす'),
+('piano','ピアノ',[],'楽器','けんばんがある'),('guitar','ギター',[],'楽器','弦を弾く'),('trumpet','トランペット',['ラッパ'],'楽器','息を吹いて鳴らす'),
+('pineapple','パイナップル',['パイン'],'食べ物','南の国の果物'),('mushroom','きのこ',['茸'],'食べ物','森に生える'),('cherry','さくらんぼ',['さくらんぼう','チェリー'],'食べ物','二つ並ぶ'),
+('cactus','サボテン',[],'植物','とげがある'),('palm_tree','ヤシのき',['ヤシ','椰子の木','椰子'],'植物','南の島にある'),
+('lighthouse','とうだい',['灯台'],'建造物','海の近くにある'),('castle','おしろ',['城','しろ','お城'],'建造物','昔の建物'),
+('snowman','ゆきだるま',['雪だるま'],'冬に見かける','手で作る'),
+]
+SIL_EXTRA={'動物':['ライオン','シマウマ','パンダ','ゴリラ','ヒツジ','トラ'],'生き物':['カエル','クラゲ','トンボ','カニ','ヘビ'],'乗り物':['でんしゃ','バス','ふね','タクシー','トラック'],
+ '道具':['はさみ','かなづち','スプーン','えんぴつ','とけい','ほうちょう'],'楽器':['たいこ','ふえ','ハーモニカ','バイオリン','もっきん'],'食べ物':['りんご','バナナ','ぶどう','いちご','メロン','みかん'],
+ '植物':['ひまわり','チューリップ','たけ','もみのき','あさがお'],'建造物':['タワー','はし','おてら','ビル','じんじゃ'],'冬に見かける':['かまくら','てぶくろ','マフラー','こたつ','ゆきうさぎ']}
+def build_sil():
+  crops=json.load(open(__file__.rsplit('/',1)[0]+'/cin_sil_crops.json',encoding='utf-8'))
+  qs=[]
+  for (nm,ans,al,k1,k2) in SIL:
+    st=[(None,k1,'kind' if k1 in DICT['kind'] else 'season'),(None,k2,'look'),(0,f'「{ans[0]}」から始まる','first')]
+    same=[x for x in SIL if x[3]==k1 and x[0]!=nm]
+    cands=[(ans,.3,[k1,k2])]+[(x[1],.9,[k1]+([k2] if x[4]==k2 else [])) for x in same]+[(t,.7,[k1]) for t in SIL_EXTRA.get(k1,[]) if t!=ans]
+    seen=set(); cc=[]
+    for c in cands:
+      if c[0] in seen: continue
+      seen.add(c[0]); cc.append(c)
+    masks=[''.join('○' for _ in ans),''.join('○' for _ in ans),''.join(ch if i==0 else '○' for i,ch in enumerate(ans))]
+    f=fits(ans,st,cc)
+    qs.append({'id':'sil_'+nm,'genre':'silhouette','level':2,'answer':ans,'aliases':al,
+      'stages':[{'mask':masks[i],'hint':st[i][1],'cat':st[i][2]} for i in range(3)],
+      'cands':[{'t':c[0],'fit':f[j],'tags':c[2]} for j,c in enumerate(cc)],
+      'pic':{'src':f'sil_{nm}.png','crops':crops[nm]}})
+  return qs
+
 def build():
   qs=[]
   for (qid,lv,ans,al,st,cands0) in Q:
@@ -111,11 +152,14 @@ def build():
 if __name__=='__main__':
   p=sys.argv[1]
   d=json.load(open(p,encoding='utf-8'))
-  d['ja']=build()
+  DICT['kind']=DICT['kind']+['楽器']
+  DICT['look']=sorted(set(x[4] for x in SIL))
+  DICT['first']=[f'「{c}」から始まる' for c in sorted(set(x[1][0] for x in SIL))]
+  d['ja']=build()+build_sil()
   d['dict']['ja']=DICT
   EN={'snowman':1,'sunflower':1,'penguin':1,'curry':1,'ferris':2,'library':2,'toothbrush':2,'fuji':2,'eiffel':3,'aurora':3,'greatwall':3,'santa':3}
   for q in d['en']: q['level']=EN.get(q['id'],2)
-  d['_note']=d['_note'].split('試作の 12 問')[0].split('level は難しさ')[0]+'level は作った時の目安で、出題には使わない（5 問とも同じ難しさ。2026-12-04 本人「易しい順の傾斜はいらない」）。1 段階目は当てにくく（ヒントは広い言葉、CPU が答えを最初から挙げにくい）。日本語は 20 問（1 段階目は候補が 6〜10 個残り、2 段階目で 2〜3 個、3 段階目で決まる作り）。英語は旧 12 問のまま。 genre が silhouette の問題は pic（src は public/assets/cin/sil/ の絵、crops は 1・2 段階目に見せる所。x・y は中心 0〜1、z は拡大）を持つ。シルエットは 1 試合に 2 問まで混ぜる（絵が届いたら足す）。'
+  d['_note']=d['_note'].split('試作の 12 問')[0].split('level は難しさ')[0]+'level は作った時の目安で、出題には使わない（5 問とも同じ難しさ。2026-12-04 本人「易しい順の傾斜はいらない」）。1 段階目は当てにくく（ヒントは広い言葉、CPU が答えを最初から挙げにくい）。日本語は 20 問（1 段階目は候補が 6〜10 個残り、2 段階目で 2〜3 個、3 段階目で決まる作り）。英語は旧 12 問のまま。 genre が silhouette の問題は pic（src は public/assets/cin/sil/ の絵、crops は 1・2 段階目に見せる所。x・y は中心 0〜1、z は拡大）を持つ。シルエットは 1 試合に 2 問まで混ぜる。シルエットは UI_1204_1・1204_3 の 39 枚（scripts/cin_sil_crops.json は切り抜きの位置。自動で選んだ物を目で確認済み）。'
   s=json.dumps(d,ensure_ascii=False,indent=1)
   open(p,'w',encoding='utf-8').write(s+'\n')
   for q in d['ja']: print(q['id'],q['level'],[x['mask'] for x in q['stages']],[ (c['t'],c['fit']) for c in q['cands'][:3]])
