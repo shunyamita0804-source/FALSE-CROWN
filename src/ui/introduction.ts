@@ -183,7 +183,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       // 名前と年齢・職業は 1 行の名札にまとめ、台詞の枠の上の縁にかぶせる。
       // 有名かどうかの印は出さない（周りの反応で感じ取らせる。本人の指摘 2026-11-30）。肩書きの一行だけ台詞の上に
       // 主人公は、有名な職業（2周目・特別な職業）の時だけ肩書きを出す
-      const hj = l.id === 'hero' && heroFameLevel(s) >= 1 ? heroJobDef(s) : undefined;
+      const hj = l.id === 'hero' && heroFameLevel(s) >= 1 && !heroJobDef(s)?.secret ? heroJobDef(s) : undefined;
       const fame = hj ? { tag: lineText(hj.label) } : fameTag(l.id);
       tab.append(h('div', { class: 'intro-name' }, h('b', null, l.name)), h('span', { class: 'intro-meta' }, meta));
       card.append(

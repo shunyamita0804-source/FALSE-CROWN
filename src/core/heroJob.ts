@@ -1,7 +1,7 @@
 /**
  * 主人公の職業（2026-12-04 本人：オープニングで選ぶ）。選んだ id は s.flags.heroJob。候補と台詞は data/opening.json の hero.jobs。
  * - tier 1：はじめから（会社員・大学生・美容師・ニート）
- * - tier 2：2周目から（会社役員・有名大学の学生・人気美容師・億を稼ぐ投資家ニート）。有名度 1。見た目だけ変わり、友好度と台詞は変わらない
+ * - tier 2：2周目から（会社役員・有名大学の学生・人気美容師・脱獄犯）。有名度 1。見た目だけ変わり、友好度と台詞は変わらない
  * - tier 3：課金の特別な職業（人気アイドル歌手・人気俳優）。有名度 2（最大）。見た目と周りの台詞が変わる
  * 解放の決まりは app/entitlement.ts（開発版は全部選べる）。
  */
@@ -14,7 +14,8 @@ import type { GameState } from './types';
 
 export type HeroJob = 'sales' | 'student' | 'stylist' | 'neet' | 'exec' | 'elite' | 'stylist2' | 'neet2' | 'artist' | 'actor';
 export type JobTier = 1 | 2 | 3;
-export interface JobDef { id: HeroJob; tier: JobTier; fame: 0 | 1 | 2; base?: HeroJob; label: string; short: string; line: string; e?: string }
+/** secret：周りには伏せている職業（脱獄犯）。名札は short（無職）で、自己紹介に肩書きを出さない */
+export interface JobDef { id: HeroJob; tier: JobTier; fame: 0 | 1 | 2; base?: HeroJob; secret?: boolean; label: string; short: string; line: string; e?: string }
 export const HERO_JOBS: readonly JobDef[] = (data as unknown as { hero: { jobs: JobDef[] } }).hero.jobs;
 export const JOB_QUESTION: string = (data as unknown as { hero: { jobQuestion: string } }).hero.jobQuestion;
 
