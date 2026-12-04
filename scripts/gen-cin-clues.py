@@ -49,6 +49,13 @@ W = [
  [('メロン','abefh'),('りんご','bde'),('いちご','abdh'),('みかん','be'),('ぶどう','abe'),('トマト','adeh'),('バナナ','b'),('キウイ','be'),('ゆかた','a')]),
 ]
 
+# お題 × 答え 3 つ（2026-12-04 本人）。新しい答え W2 とお題 TOPICS は scripts/cin_topics.py
+_T = {}
+exec(open(os.path.join(HERE, 'cin_topics.py'), encoding='utf-8').read(), _T)
+W = W + _T['W2']
+TOPICS = _T['TOPICS']
+SLOT_LEN = [4, 6, 8]
+
 def letters(ans):
   ch = list(ans); out = []
   # 最初と最後の字は「〜から始まる」「〜で終わる」で言う（同じ中身のヒントを 2 つ作らない）
@@ -178,6 +185,18 @@ if __name__ == '__main__':
   old = d['ja']
   qs = build_words() + build_sil(old)
   d['ja'] = qs
+  by = {q['id']: q for q in qs}
+  bad = []
+  for (tid, name, ids) in TOPICS:
+    for j, qid in enumerate(ids):
+      if qid not in by: bad.append(f'{tid}: {qid} がない'); continue
+      if len(by[qid]['answer']) != SLOT_LEN[j]: bad.append(f"{tid}: {qid}「{by[qid]['answer']}」は {len(by[qid]['answer'])} 文字（{SLOT_LEN[j]} 文字の枠）")
+    if sum(1 for qid in ids if qid.startswith('sil_')) > 1: bad.append(f'{tid}: シルエットが 2 つ以上')
+  used = [qid for (_, _, ids) in TOPICS for qid in ids]
+  dup = sorted(set(x for x in used if used.count(x) > 1))
+  if dup: bad.append(f'2 つのお題で使っている答え: {dup}')
+  if bad: print('\n'.join(bad), file=sys.stderr); sys.exit(1)
+  d['topics'] = {'ja': [{'id': tid, 'name': name, 'qs': ids} for (tid, name, ids) in TOPICS]}
   dd = dict_of(qs)
   for k, v in d['dict']['ja'].items():
     if k in dd:
