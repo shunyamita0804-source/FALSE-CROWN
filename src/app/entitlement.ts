@@ -4,7 +4,8 @@
  * - 製品版（VITE_CHANNEL=product）: 2日目以降は購入済みの場合だけ解放
  * 実際の決済はまだ実装していない。将来の iOS 版では PurchaseProvider に
  * StoreKit の非消費型アプリ内購入を実装して差し替える。価格は未確定のため表示しない。
- * 無料・有料のどちらでも競技の勝敗や NPC の思考には一切関与しない。
+ * 無料・有料のどちらでも競技の勝敗や NPC の思考には一切関与しない。ただし特別な職業（別売り予定）だけは、
+ * 本人の決め（2026-12-04）で始まりの友好度・尊敬度が +5 になる（core/heroJob.ts の applyJobStart）。
  */
 export type Channel = 'dev' | 'product';
 export const CHANNEL: Channel = import.meta.env.VITE_CHANNEL === 'product' ? 'product' : 'dev';
