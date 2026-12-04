@@ -192,6 +192,8 @@ export interface CinState {
   xhints?: CinXHint[];
   /** 仲間の怪しい動き（問い詰めの種） */
   sights?: CinSight[];
+  /** 画面で見ている答え（主人公の相談画面の切り替え。会場の時間だけ。NPC は手番ごとに focusLane で回す） */
+  focus?: Record<string, number>;
   /** 確定した答えの記録（お題・チーム・答え・段階・正誤・最終回答でまとめて出したか。試合を通して残す） */
   results?: { q: number; team: TeamId; lane: number; stage: number; ok: boolean; pts: number; final?: boolean }[];
   /** 端末の個別チャット（2026-12-04 本人）。文は鍵と値で持ち、画面が話し手の口調で文にする */
@@ -382,6 +384,7 @@ function startQuestion(s: CinState): void {
   s.phase = 'answer';
   // 新しい問題は全員が会議室へ集まって始める（席を外した印は消す）
   if (s.stepOut) s.stepOut = {};
+  if (s.focus) s.focus = {};
   s.stage = 1;
   s.sub = 'talk';
   if (s.live) s.paced = true;
@@ -952,7 +955,7 @@ export function focusLane(s: CinState, p: CharId): number {
 function viewOf(s: CinState, p: CharId | 'spectator', laneIn?: number): CinView {
   const me = p === 'spectator' ? null : p;
   const tm = me ? teamOf(s, me) : undefined;
-  const lane = laneIn !== undefined && laneIn >= 0 && laneIn < LANES ? laneIn : me ? focusLane(s, me) : 0;
+  const lane = laneIn !== undefined && laneIn >= 0 && laneIn < LANES ? laneIn : me && s.focus?.[me] !== undefined ? s.focus[me] : me && !(s.live && me === 'hero') ? focusLane(s, me) : 0;
   // 休憩中は qi がもう次のお題を指している。画面に出すのは「終わったお題」だけにする（次のお題の答えが漏れないように）
   const qi0 = s.phase === 'break' ? Math.max(0, s.qi - 1) : s.qi;
   const qn0 = qnOf(s, lane, qi0);
