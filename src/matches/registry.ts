@@ -51,8 +51,21 @@ import { SIGNAL } from './signal';
 import { HOLD } from './hold';
 import { CIN_ENGINE } from './cin';
 import { QUEST } from './quest';
+import { applyCtSocial, applyQuestSocial } from '../core/match_social';
 
 /** 実装済みの競技。未実装の競技は IMPLEMENTED に含めない（完成扱いしない）。 */
+/**
+ * 試合の後の関係へ残す処理を、競技の settle に足す（2026-12-04：クエストとテリトリーは約束・嘘が試合の外へ残っていなかった）。
+ * 競技のファイルから core を読み込むと循環するので、ここで包む
+ */
+function withSocial<E extends MatchEngine<any, any, any>>(e: E, social: (g: Parameters<NonNullable<E['settle']>>[0], s: any) => void): E {
+  const base = e.settle;
+  // 名前や説明は言語で変わる getter なので、写さずに元を継いで settle だけ差し替える
+  const out = Object.create(e) as E;
+  Object.defineProperty(out, 'settle', { value(g: Parameters<NonNullable<E['settle']>>[0], s: unknown) { base?.call(e, g, s as never); social(g, s); }, enumerable: true });
+  return out;
+}
+
 export const MATCHES: Record<string, MatchEngine> = {
   m01: M01,
   m02: M02,
@@ -101,7 +114,7 @@ export const MATCHES: Record<string, MatchEngine> = {
   // DAY2 メインマッチ候補の試作（docs/heist_proto.md）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
   hs: HS,
   ob: OB,
-  ct: CT,
+  ct: withSocial(CT, applyCtSocial),
 
   // DAY2 メインマッチ②の候補（docs/contraband_proto.md、仮 ID）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
   crown_contraband: CONTRABAND,
@@ -111,7 +124,7 @@ export const MATCHES: Record<string, MatchEngine> = {
   // DAY1 新クラウン・インサイト（本人と ChatGPT の仕様 2026-12-03、docs/cin.md）
   cin: CIN_ENGINE,
   // DAY2 クラウン・クエスト（本人と ChatGPT の仕様 FALSE_CROWN_Quest_CC_v1、2026-12-03、docs/quest.md）
-  quest: QUEST,
+  quest: withSocial(QUEST, applyQuestSocial),
   // メインマッチが準備中の日の代わり（棟分けだけ。matches/hold.ts）
   hold: HOLD,
 };

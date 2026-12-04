@@ -1,0 +1,87 @@
+/**
+ * 競技の中の約束・嘘を、試合の後の関係と生活イベントへ残す（2026-12-04 点検：DAY2 クラウン・クエストと
+ * 7 人の日のクラウン・テリトリーは、試合の中で守った・破った・嘘がばれたが、試合が終わると何も残っていなかった）。
+ * クラウン・ゲート（core/day1proto.ts applyGateSocial）・インサイト（core/cin_social.ts）と同じ考え方：
+ * - 守り合った・破ったは noteCoop へ（結果発表の後の反応・NPC どうしの応じ方は core/aftermath.ts）
+ * - 関係（信頼・警戒・敵意）を動かす。主人公との約束は友好度も
+ * どちらも試合が終わってから 1 回だけ（settle は 1 手ごとにも呼ばれる）。
+ */
+import type { CharId } from '../data/characters';
+import { t } from '../i18n/i18n';
+import { noteCoop } from './aftermath';
+import { addFriend, FRIEND } from './friendship';
+import { adjustRel } from './state';
+import type { GameState } from './types';
+import type { QuestState } from '../matches/quest';
+import { dealOutcome, membersOf, type CtState } from '../matches/ct';
+
+/** 調整値（ゲートの約束と同じ大きさ。仮の値） */
+export const MATCH_SOCIAL = {
+  kept: { trust: 3, like: 1 },
+  broke: { trust: -7, wary: 5, hostility: 2 },
+  /** 嘘がばれた（約束とは別。話を信じた相手から） */
+  caught: { trust: -6, wary: 5 },
+  /** 手分けの約束で、相手だけが答えを伝えてこなかった */
+  oneSided: { trust: -3 },
+};
+
+const alive = (g: GameState, id: CharId) => !!g.actors[id]?.alive;
+
+function pact(g: GameState, key: string, match: string, a: CharId, b: CharId, ka: boolean, kb: boolean): void {
+  if (!alive(g, a) || !alive(g, b)) return;
+  if (ka && kb) {
+    noteCoop(g, { key, match, a, b, kind: 'kept', paid: 0 });
+    adjustRel(g, a, b, MATCH_SOCIAL.kept); adjustRel(g, b, a, MATCH_SOCIAL.kept);
+    if (a === 'hero' || b === 'hero') addFriend(g, a, b, FRIEND.gain.kept, `${key}:kept`);
+  } else if (ka !== kb) {
+    const breaker = ka ? b : a;
+    const victim = ka ? a : b;
+    noteCoop(g, { key, match, a, b, kind: 'broke', breaker, paid: 0 });
+    adjustRel(g, victim, breaker, MATCH_SOCIAL.broke);
+    if (a === 'hero' || b === 'hero') addFriend(g, a, b, FRIEND.gain.betrayal, `${key}:broke`);
+  }
+}
+
+/** クラウン・クエスト：手分けの約束（答えを伝え合う）と、ばれた嘘 */
+export function applyQuestSocial(g: GameState, s: QuestState & { socialDone?: boolean }): void {
+  if (s.socialDone || s.phase !== 'done') return;
+  s.socialDone = true;
+  const match = t('eng.quest.name');
+  const told = (from: CharId, to: CharId) => s.claims.some((c) => c.from === from && c.to === to && !c.lie);
+  const lied = (from: CharId, to: CharId) => s.claims.some((c) => c.from === from && c.to === to && c.lie);
+  for (const p of s.pacts) {
+    const key = `quest:${g.day}:${p.a}:${p.b}`;
+    // 約束の相手に嘘をついた → 破った。両方が伝えた → 守り合った。片方だけ → 伝えなかった方への信頼が少し下がる
+    const ka = told(p.a, p.b) && !lied(p.a, p.b);
+    const kb = told(p.b, p.a) && !lied(p.b, p.a);
+    if (lied(p.a, p.b) || lied(p.b, p.a)) pact(g, key, match, p.a, p.b, !lied(p.a, p.b), !lied(p.b, p.a));
+    else if (ka && kb) pact(g, key, match, p.a, p.b, true, true);
+    else if (ka !== kb && alive(g, p.a) && alive(g, p.b)) adjustRel(g, ka ? p.a : p.b, ka ? p.b : p.a, MATCH_SOCIAL.oneSided);
+  }
+  // 約束の外の嘘でも、ばれた相手からは信用を失う（1 組 1 回）
+  const seen = new Set<string>();
+  for (const c of s.claims) {
+    if (!c.lie || !c.caught) continue;
+    const k = `${c.to}>${c.from}`;
+    if (seen.has(k) || !alive(g, c.to) || !alive(g, c.from)) continue;
+    seen.add(k);
+    adjustRel(g, c.to, c.from, MATCH_SOCIAL.caught);
+  }
+}
+
+/** クラウン・テリトリー：成立した作戦（番号・場所・石）を守ったか */
+export function applyCtSocial(g: GameState, s: CtState & { socialDone?: boolean }): void {
+  if (s.socialDone || s.phase !== 'done') return;
+  s.socialDone = true;
+  const match = t('eng.ct.name');
+  for (const o of s.offers) {
+    if (o.kind !== 'propose' || !o.to.every((x) => o.replies[x] === 'yes')) continue;
+    const members = membersOf(o);
+    const out = dealOutcome(s, { round: o.round, kind: o.kind, terms: o.terms, members });
+    if (!out) continue;
+    for (const a of members) for (const b of members) {
+      if (a >= b || out[a] === undefined || out[b] === undefined) continue;
+      pact(g, `ct:${g.day}:${o.id}:${a}:${b}`, match, a, b, out[a], out[b]);
+    }
+  }
+}
