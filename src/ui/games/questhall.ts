@@ -208,17 +208,7 @@ export function questHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         draw: (g) => {
           const ox = T;
           const oy = T;
-          // 柵（真鍮の手すり。入口と出口だけ空く）
-          g.strokeStyle = 'rgba(214,176,96,0.95)';
-          g.lineWidth = 7;
-          g.lineCap = 'round';
-          const fx0 = T / 2, fy0 = T / 2, fx1 = FW - T / 2, fy1 = FH - T / 2;
-          g.beginPath();
-          g.moveTo(fx0, fy1); g.lineTo(fx0, fy0); g.lineTo(fx1, fy0); g.lineTo(fx1, fy1);
-          let cx0 = fx0;
-          for (const c of [b.startCol, b.goalCol].sort((p, q) => p - q)) { const gx0 = ox + c * S; g.moveTo(cx0, fy1); g.lineTo(gx0, fy1); cx0 = gx0 + S; }
-          g.moveTo(cx0, fy1); g.lineTo(fx1, fy1);
-          g.stroke();
+          // 柵と入口・出口の門柱は部屋の絵に描いてある（quest_b、2026-12-04）
           const at = (i: number) => ({ cx: ox + (i % B_COLS) * S, cy: oy + Math.floor(i / B_COLS) * S });
           // マス（大きい色の板。左上に色の形、真ん中に数字）
           g.textAlign = 'center';
@@ -226,7 +216,7 @@ export function questHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           b.cells.forEach((cell, i) => {
             const { cx, cy } = at(i);
             g.fillStyle = B_HEX[cell.c];
-            g.globalAlpha = 0.66;
+            g.globalAlpha = 0.8;
             g.fillRect(cx + 5, cy + 5, S - 10, S - 10);
             g.globalAlpha = 1;
             g.strokeStyle = 'rgba(20,16,10,0.6)';
