@@ -88,7 +88,7 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
           d.tier > 1 ? h('span', { class: `rg-tag t${d.tier}` }, t(d.tier === 2 ? 'new.tier2' : 'new.tier3')) : null,
           h('ul', { class: 'rg-fx' }, effects(d).map((x) => h('li', null, x))),
           h('p', { class: 'rg-line' }, `「${jobText(d, 'line', gender).replace(/\{[^}]*\}/g, '')}」`),
-          job !== 'sales' ? h('p', { class: 'rg-note' }, t(art.stand ? 'new.artSoon' : 'new.lookNote')) : null));
+          job !== 'sales' && art.stand ? h('p', { class: 'rg-note' }, t('new.artSoon')) : null));
       const gtab = h('div', { class: 'rg-gender' }, (['m', 'f'] as const).map((g) =>
         h('button', { type: 'button', class: `rg-g${gender === g ? ' on' : ''}`, onclick: () => pickGender(g) }, t(g === 'm' ? 'new.male' : 'new.female'))));
       const grid = h('div', { class: 'rg-grid' }, HERO_JOBS.map((x) => {

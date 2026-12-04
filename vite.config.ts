@@ -95,8 +95,9 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         // 初回読み込みを軽くするため、BGM と表情差分の立ち絵はプリキャッシュせず、使った時にキャッシュする。
+        // 職業別の主人公の絵（characters/hero_m_student など 22 人分）も、選んだ職業の分だけを使った時にキャッシュする
         // （BGM はオフライン時は鳴らない。効果音・顔アイコン・歩行素材・通常立ち絵はオフラインでも使える）
-        globIgnores: ['**/version.json', '**/assets/audio/bgm/**', '**/assets/characters/*/portrait_!(normal).png', '**/assets/maps/**', '**/assets/backgrounds/**', '**/assets/props/**', '**/assets/tilesets/**', '**/assets/ui/background/**', '**/assets/ui/games/**'],
+        globIgnores: ['**/version.json', '**/assets/audio/bgm/**', '**/assets/characters/*/portrait_!(normal).png', '**/assets/characters/hero_[mf]_*/**', '**/assets/maps/**', '**/assets/backgrounds/**', '**/assets/props/**', '**/assets/tilesets/**', '**/assets/ui/background/**', '**/assets/ui/games/**'],
         runtimeCaching: [
           {
             // マップ背景とストーリー背景は容量が大きいので、表示した時にキャッシュする
@@ -106,7 +107,7 @@ export default defineConfig({
             options: { cacheName: `fc-maps-${buildId}`, expiration: { maxEntries: 60 }, fetchOptions: { cache: 'no-cache' } },
           },
           {
-            urlPattern: /\/assets\/characters\/.*\.png$/,
+            urlPattern: /\/assets\/characters\/.*\.(png|webp)$/,
             handler: 'CacheFirst',
             options: { cacheName: `fc-characters-${buildId}`, expiration: { maxEntries: 200 }, fetchOptions: { cache: 'no-cache' } },
           },
