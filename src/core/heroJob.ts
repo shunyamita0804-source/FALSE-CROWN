@@ -2,7 +2,7 @@
  * 主人公の職業（2026-12-04 本人：オープニングで選ぶ）。選んだ id は s.flags.heroJob。候補と台詞は data/opening.json の hero.jobs。
  * - tier 1：はじめから（会社員・大学生・美容師・ニート）
  * - tier 2：2周目から（会社役員・有名大学の学生・人気美容師・脱獄犯）。有名度 1。見た目だけ変わり、友好度と台詞は変わらない
- * - tier 3：課金の特別な職業（人気アイドル歌手・人気俳優）。有名度 2（最大）。見た目と周りの台詞が変わる
+ * - tier 3：課金の特別な職業（人気アイドル歌手・人気俳優・伝説のナンバーワンホスト・石油王の御曹司。女性は女優・キャバ嬢・石油王の娘）。有名度 2（最大）。見た目と周りの台詞が変わる
  * 解放の決まりは app/entitlement.ts（開発版は全部選べる）。
  */
 import data from '../data/opening.json';
@@ -12,10 +12,15 @@ import { FRIEND, friendOf, respectOf } from './friendship';
 import { aliveNpcs } from './state';
 import type { GameState } from './types';
 
-export type HeroJob = 'sales' | 'student' | 'stylist' | 'neet' | 'exec' | 'elite' | 'stylist2' | 'neet2' | 'artist' | 'actor';
+export type HeroJob = 'sales' | 'student' | 'stylist' | 'neet' | 'exec' | 'elite' | 'stylist2' | 'neet2' | 'artist' | 'actor' | 'host' | 'oilheir';
 export type JobTier = 1 | 2 | 3;
 /** secret：周りには伏せている職業（脱獄犯）。名札は short（無職）で、自己紹介に肩書きを出さない */
-export interface JobDef { id: HeroJob; tier: JobTier; fame: 0 | 1 | 2; base?: HeroJob; secret?: boolean; label: string; short: string; line: string; e?: string }
+export interface JobDef { id: HeroJob; tier: JobTier; fame: 0 | 1 | 2; base?: HeroJob; secret?: boolean; label: string; short: string; line: string; e?: string; f?: { label?: string; short?: string; line?: string } }
+
+/** 主人公の性別で変わる呼び名と台詞（ホスト↔キャバ嬢、御曹司↔娘、俳優↔女優） */
+export function jobText(d: JobDef, key: 'label' | 'short' | 'line', gender: 'm' | 'f'): string {
+  return lineText((gender === 'f' ? d.f?.[key] : undefined) ?? d[key]);
+}
 export const HERO_JOBS: readonly JobDef[] = (data as unknown as { hero: { jobs: JobDef[] } }).hero.jobs;
 export const JOB_QUESTION: string = (data as unknown as { hero: { jobQuestion: string } }).hero.jobQuestion;
 
@@ -42,7 +47,7 @@ export const heroFame = (s: GameState): Fame => (['none', 'known', 'famous'] as 
 /** 名札などに出す短い職業名 */
 export function heroJobShort(s: GameState): string | null {
   const d = heroJobDef(s);
-  return d ? lineText(d.short) : null;
+  return d ? jobText(d, 'short', s.hero.gender) : null;
 }
 
 /** 特別な職業（有名度 2）の始まりの上乗せ（2026-12-04 本人がカードで選んだ：全員の友好度 +5・尊敬度 +5、ほかの損は付けない） */

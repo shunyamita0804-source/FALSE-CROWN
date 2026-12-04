@@ -12,8 +12,7 @@ import { Sound, type BgmId } from '../audio/audio';
 import { lineClip, voiceClip, type ExtraVoice } from '../audio/voice';
 import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringSeats, type IntroLine, type Seat } from '../core/introduction';
 import { fameTag, introReactionPlan } from '../core/fame';
-import { heroFame, heroFameLevel, heroJobDef } from '../core/heroJob';
-import { lineText } from '../i18n/data';
+import { heroFame, heroFameLevel, heroJobDef, jobText } from '../core/heroJob';
 import { NPC_BY_ID } from '../data/characters';
 import { introRadar } from './abilitychart';
 import { rngOf } from '../core/state';
@@ -184,7 +183,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       // 有名かどうかの印は出さない（周りの反応で感じ取らせる。本人の指摘 2026-11-30）。肩書きの一行だけ台詞の上に
       // 主人公は、有名な職業（2周目・特別な職業）の時だけ肩書きを出す
       const hj = l.id === 'hero' && heroFameLevel(s) >= 1 && !heroJobDef(s)?.secret ? heroJobDef(s) : undefined;
-      const fame = hj ? { tag: lineText(hj.label) } : fameTag(l.id);
+      const fame = hj ? { tag: jobText(hj, 'label', s.hero.gender) } : fameTag(l.id);
       tab.append(h('div', { class: 'intro-name' }, h('b', null, l.name)), h('span', { class: 'intro-meta' }, meta));
       card.append(
         tab,

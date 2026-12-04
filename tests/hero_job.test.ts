@@ -11,7 +11,7 @@ describe('主人公の職業', () => {
   it('はじめは 4 つ。2 周目で格上げの 4 つ、特別な職業 2 つが増える。格上げは元の職業を持つ', () => {
     expect(jobsFor({ second: false, special: false }).map((j) => j.id)).toEqual(['sales', 'student', 'stylist', 'neet']);
     expect(jobsFor({ second: true, special: false }).length).toBe(8);
-    expect(jobsFor({ second: true, special: true }).length).toBe(10);
+    expect(jobsFor({ second: true, special: true }).length).toBe(12);
     for (const j of HERO_JOBS.filter((x) => x.tier === 2)) expect(HERO_JOBS.some((b) => b.id === j.base && b.tier === 1), j.id).toBe(true);
   });
 
@@ -31,5 +31,18 @@ describe('主人公の職業', () => {
     applyJobStart(s);
     expect(friendOf(s, n)).toBe(f0 + 5);
     expect(respectOf(s, n)).toBe(r0 + 5);
+  });
+});
+
+describe('主人公の性別で変わる職業名', () => {
+  it('女性ならキャバ嬢・石油王の娘・女優。無い所は同じ', async () => {
+    const { HERO_JOBS, jobText } = await import('../src/core/heroJob');
+    const j = (id: string) => HERO_JOBS.find((x) => x.id === id)!;
+    expect(jobText(j('host'), 'label', 'f')).toBe('伝説のキャバ嬢');
+    expect(jobText(j('host'), 'label', 'm')).toBe('伝説のナンバーワンホスト');
+    expect(jobText(j('oilheir'), 'label', 'f')).toBe('石油王の娘');
+    expect(jobText(j('oilheir'), 'line', 'f')).toBe(jobText(j('oilheir'), 'line', 'm'));
+    expect(jobText(j('actor'), 'short', 'f')).toBe('女優');
+    expect(jobText(j('sales'), 'label', 'f')).toBe('会社員（営業）');
   });
 });

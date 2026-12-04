@@ -15,7 +15,7 @@ import { lineText } from '../i18n/data';
 import { t } from '../i18n/i18n';
 import { choose, fade, h } from './dom';
 import data from '../data/opening.json';
-import { HERO_JOBS, JOB_QUESTION, jobsFor } from '../core/heroJob';
+import { HERO_JOBS, JOB_QUESTION, jobText, jobsFor } from '../core/heroJob';
 import { jobUnlocks } from '../app/entitlement';
 
 interface RawLine { s: string; t: string; e?: string; v?: string }
@@ -55,7 +55,7 @@ const cgOf = (name: string): string | null => assetUrl(`backgrounds/${name}`);
 export async function chooseHeroJob(alone = false): Promise<string> {
   // 2周目の職業・特別な職業は、解放されている時だけ並ぶ（印で分かるように）
   const jobs = jobsFor(jobUnlocks(G.meta));
-  return choose(t('opening.jobTitle'), h('div', null, alone ? t('opening.jobSkip') : fillOpening(JOB_QUESTION)), jobs.map((j) => ({ label: lineText(j.label), value: j.id as string, kind: 'secondary' as const, hint: j.tier === 2 ? t('opening.jobTier2') : j.tier === 3 ? t('opening.jobTier3') : undefined })), {});
+  return choose(t('opening.jobTitle'), h('div', null, alone ? t('opening.jobSkip') : fillOpening(JOB_QUESTION)), jobs.map((j) => ({ label: jobText(j, 'label', G.state?.hero.gender ?? 'm'), value: j.id as string, kind: 'secondary' as const, hint: j.tier === 2 ? t('opening.jobTier2') : j.tier === 3 ? t('opening.jobTier3') : undefined })), {});
 }
 
 export async function openingScreen(): Promise<{ motive: string | null; job: string | null; skipped: boolean }> {
@@ -90,7 +90,7 @@ export async function openingScreen(): Promise<{ motive: string | null; job: str
   if (!skipped) {
     job = await chooseHeroJob();
     const j = HERO_JOBS.find((x) => x.id === job)!;
-    await story([{ speaker: 'hero', text: fillOpening(j.line), expr: j.e }, ...toLines(H.post)], H.bg);
+    await story([{ speaker: 'hero', text: fillOpening(jobText(j, 'line', G.state?.hero.gender ?? 'm')), expr: j.e }, ...toLines(H.post)], H.bg);
   }
   // 2. 同じ夜の 3 人（その周にいる人だけ）
   for (const sc of OPENING.scenes) {
