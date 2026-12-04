@@ -3,7 +3,8 @@
  * 大会の種から 1 度だけ作り、競技の状態に丸ごと残す（ロードで作り直さない）。絵は固定、変わるのは順序・ヒント・法則・数字・重さ。
  *
  * - A ストーリー・リカバリー：固定 8 枚の絵の正しい順。ヒント（前後・直後・位置など）は正解と矛盾せず、全部そろえると順が 1 つに決まる（8! を全部調べる）。
- * - B シークレット・ルート：8×6 の床。色ごとの法則は「直前のマスの数字 → 移動先の数字」の関係。全員の経路を（マス, 必須の通過）の幅優先で確かめる。
+ * - B シークレット・ルート：6×4 の大きいマスの床（2026-12-04 に 8×6 から簡単にした）。3 色、色ごとの法則は「直前のマスの数字 → 移動先の数字」の関係で、
+ *   毎回同じ 4 つの候補（大きく・小さく・近い・遠い）から 3 つ。全員の経路を（マス, 必須の通過）の幅優先で確かめる。
  * - C シークレット・ウェイト：未知のおもり 8 個（全員共通）と人ごとの指定重量。指定重量はどれも、未知のおもりの組で作れる。
  */
 import { Rng } from '../core/rng';
@@ -213,7 +214,8 @@ export function aSolutions(clues: AClue[]): number {
 
 export const B_RULES = ['inc', 'dec', 'div', 'mul', 'odd', 'even', 'near', 'far', 'big'] as const;
 export type BRule = (typeof B_RULES)[number];
-export const B_COLORS = ['red', 'blue', 'green', 'yellow'] as const;
+/** 床の色（2026-12-04 に 4 色 → 3 色。黄は使わない） */
+export const B_COLORS = ['red', 'blue', 'green'] as const;
 export type BColor = (typeof B_COLORS)[number];
 
 /** 直前のマスの数字 p から、数字 n のマスへ進めるか */
@@ -226,7 +228,7 @@ export function ruleOk(r: BRule, p: number, n: number): boolean {
     case 'odd': return (p + n) % 2 === 1;
     case 'even': return (p + n) % 2 === 0;
     case 'near': return Math.abs(p - n) <= 2;
-    case 'far': return Math.abs(p - n) >= 4;
+    case 'far': return Math.abs(p - n) >= 3;
     case 'big': return p + n >= 10;
   }
 }
@@ -239,13 +241,13 @@ export interface BPuzzle {
   cells: BCell[];
   /** 色（B_COLORS の番号）ごとの法則 */
   rules: BRule[];
-  /** 端末に出す法則の候補（本物 4 ＋外れ。正解の印は付けない） */
+  /** 端末に出す法則の候補（毎回同じ 4 つ・同じ並び。本物 3 ＋外れ 1。正解の印は付けない） */
   cands: BRule[];
   startNum: number;
   /** 入口のマスは (startCol, rows) ＝床の下の 1 段。最初の 1 歩は (startCol, rows-1) へ */
   startCol: number;
   goalCol: number;
-  /** 人ごとの必須マス 2 つ（cells の番号） */
+  /** 人ごとの必須マス（cells の番号。いまは 1 つ。人と重なってもよい） */
   req: Record<string, number[]>;
   /** 人ごとの最短の歩数（検証の記録） */
   dist: Record<string, number>;
@@ -265,6 +267,11 @@ export function bNeighbors(b: Pick<BPuzzle, 'cols' | 'rows'>, i: number): number
 
 export const bEntry = (b: Pick<BPuzzle, 'cols' | 'rows' | 'startCol'>) => (b.rows - 1) * b.cols + b.startCol;
 export const bExit = (b: Pick<BPuzzle, 'cols' | 'rows' | 'goalCol'>) => (b.rows - 1) * b.cols + b.goalCol;
+/** 必須マスの数と、全部通った時の印（ビット） */
+export const B_REQ = AP.b.required;
+export const B_FULL = (1 << B_REQ) - 1;
+/** マス i が必須マスの何番目か（ビット。必須でなければ 0） */
+export const bMaskOf = (req: number[], i: number) => req.reduce((m, r, k) => (r === i ? m | (1 << k) : m), 0);
 
 /** u（-1 は入口）から v へ進めるか */
 export function bMoveOk(b: Pick<BPuzzle, 'cells' | 'rules' | 'startNum'>, u: number, v: number): boolean {
@@ -273,26 +280,28 @@ export function bMoveOk(b: Pick<BPuzzle, 'cells' | 'rules' | 'startNum'>, u: num
   return ruleOk(b.rules[cell.c], p, cell.n);
 }
 
-/** 入口から、必須 2 つを通って出口から出るまでの最短の歩数（入れない時は -1） */
+/** 入口から、必須マスを全部通って出口から出るまでの最短の歩数（入れない時は -1） */
 export function bShortest(b: BPuzzle, req: number[]): number {
   const total = b.cells.length;
   const entry = bEntry(b);
   const exit = bExit(b);
   if (!bMoveOk(b, -1, entry)) return -1;
-  const maskOf = (i: number) => (req[0] === i ? 1 : 0) | (req[1] === i ? 2 : 0);
-  const seen = new Int16Array(total * 4).fill(-1);
+  const maskOf = (i: number) => bMaskOf(req, i);
+  const W = 1 << req.length;
+  const seen = new Int16Array(total * W).fill(-1);
   const q: number[] = [];
-  const s0 = entry * 4 + maskOf(entry);
+  const full = W - 1;
+  const s0 = entry * W + maskOf(entry);
   seen[s0] = 1;
   q.push(s0);
   while (q.length) {
     const s = q.shift()!;
-    const i = s >> 2;
-    const m = s & 3;
-    if (i === exit && m === 3) return seen[s] + 1;
+    const i = Math.floor(s / W);
+    const m = s % W;
+    if (i === exit && m === full) return seen[s] + 1;
     for (const v of bNeighbors(b, i)) {
       if (!bMoveOk(b, i, v)) continue;
-      const ns = v * 4 + (m | maskOf(v));
+      const ns = v * W + (m | maskOf(v));
       if (seen[ns] >= 0) continue;
       seen[ns] = seen[s] + 1;
       q.push(ns);
@@ -302,23 +311,24 @@ export function bShortest(b: BPuzzle, req: number[]): number {
 }
 
 /**
- * 候補の全部が「進める」と言う 1 歩だけで、入口 → 必須 2 つ → 出口まで行けてしまうか（法則を確かめなくても解ける回を作らない）
+ * 候補の全部が「進める」と言う 1 歩だけで、入口 → 必須マス → 出口まで行けてしまうか（法則を確かめなくても解ける回を作らない）
  */
 export function bConsensusPath(b: BPuzzle, req: number[]): boolean {
   const safe = (u: number, v: number) => { const p = u < 0 ? b.startNum : b.cells[u].n; return b.cands.every((r) => ruleOk(r, p, b.cells[v].n)); };
   const entry = bEntry(b);
   if (!safe(-1, entry)) return false;
-  const maskOf = (i: number) => (req[0] === i ? 1 : 0) | (req[1] === i ? 2 : 0);
-  const seen = new Set<number>([entry * 4 + maskOf(entry)]);
-  const q = [entry * 4 + maskOf(entry)];
+  const maskOf = (i: number) => bMaskOf(req, i);
+  const W = 1 << req.length;
+  const seen = new Set<number>([entry * W + maskOf(entry)]);
+  const q = [entry * W + maskOf(entry)];
   while (q.length) {
     const st = q.shift()!;
-    const i = st >> 2;
-    const m = st & 3;
-    if (i === bExit(b) && m === 3) return true;
+    const i = Math.floor(st / W);
+    const m = st % W;
+    if (i === bExit(b) && m === W - 1) return true;
     for (const v of bNeighbors(b, i)) {
       if (!safe(i, v)) continue;
-      const ns = v * 4 + (m | maskOf(v));
+      const ns = v * W + (m | maskOf(v));
       if (!seen.has(ns)) { seen.add(ns); q.push(ns); }
     }
   }
@@ -422,7 +432,9 @@ export function genB(rng: Rng, players: string[]): BPuzzle {
   const rows = bc.rows;
   const total = cols * rows;
   for (let tries = 0; tries < 400; tries++) {
-    const rules = rng.shuffle([...B_RULES]).slice(0, bc.colors);
+    // 法則は毎回同じ候補（pool、並びも同じ）から色の数だけ。外れの候補も毎回同じ並びで端末に出す
+    const pool = pv.pool as BRule[];
+    const rules = rng.shuffle([...pool]).slice(0, bc.colors);
     const colorDeck = rng.shuffle(Array.from({ length: total }, (_, i) => i % bc.colors));
     const cells: BCell[] = colorDeck.map((c) => ({ c, n: rng.int(bc.numMin, bc.numMax) }));
     const b: BPuzzle = { cols, rows, cells, rules, cands: [], startNum: rng.int(bc.numMin, bc.numMax), startCol: 1, goalCol: cols - 2, req: {}, dist: {} };
@@ -431,7 +443,7 @@ export function genB(rng: Rng, players: string[]): BPuzzle {
     const score = () => {
       const r = edgeRate(b);
       const { size, hasEntry, hasExit } = bBiggestScc(b);
-      return size + (hasEntry ? 8 : 0) + (hasExit ? 8 : 0) + (bMoveOk(b, -1, bEntry(b)) ? 6 : 0) - (r < 0.4 ? (0.4 - r) * 200 : r > 0.58 ? (r - 0.58) * 200 : 0);
+      return size + (hasEntry ? 8 : 0) + (hasExit ? 8 : 0) + (bMoveOk(b, -1, bEntry(b)) ? 6 : 0) - (r < 0.4 ? (0.4 - r) * 200 : r > 0.62 ? (r - 0.62) * 200 : 0);
     };
     let cur = score();
     for (let it = 0; it < 2500; it++) {
@@ -450,32 +462,32 @@ export function genB(rng: Rng, players: string[]): BPuzzle {
     const core = bCore(b);
     if (core.size < pv.coreMin) { B_DIAG.core++; continue; }
     const rate = edgeRate(b);
-    if (rate < 0.38 || rate > 0.6) { B_DIAG.rate++; continue; }
-    // 候補：本物 4 ＋外れ。どの色の本物も、ほかの候補と床の上で見分けられること
-    const decoys = rng.shuffle(B_RULES.filter((r) => !rules.includes(r))).slice(0, pv.candidates - bc.colors);
-    const cands = rng.shuffle([...rules, ...decoys]);
+    if (rate < 0.38 || rate > 0.64) { B_DIAG.rate++; continue; }
+    // 候補：毎回同じ並び。どの色の本物も、ほかの候補と床の上で見分けられること
+    const cands = [...pool];
     if (!rules.every((_, c) => cands.every((q) => q === rules[c] || bDistinguishable(b, c, q)))) { B_DIAG.dist++; continue; }
     b.cands = cands;
-    // 必須マス：下の 1 段を除く、自由に行き来できる床から、全員違うマス。全員の最短の歩数がそろう組を探す
+    // 必須マス：下の 1 段を除く、自由に行き来できる床から。最短の歩数が pathMin〜pathMax で、
+    // 法則を確かめなくても通れる道が無いマス。全員の歩数の差は 3 以内。人数よりマスが少なければ人と重なってよい
     const upper = [...core].filter((i) => Math.floor(i / cols) <= rows - 2);
-    if (upper.length < players.length * 2 + 2) { B_DIAG.upper++; continue; }
-    let done = false;
-    for (let t2 = 0; t2 < 80 && !done; t2++) {
-      const pick = rng.shuffle([...upper]);
-      const pairs: { pair: number[]; d: number }[] = [];
-      for (let k = 0; k + 1 < pick.length; k += 2) { const pair = [pick[k], pick[k + 1]]; if (pv.consensusFree && bConsensusPath(b, pair)) continue; pairs.push({ pair, d: bShortest(b, pair) }); }
-      // 歩数の近い組を人数分（幅 4 以内）
-      const ok = pairs.filter((x) => x.d >= pv.pathMin && x.d <= pv.pathMax).sort((x, y) => x.d - y.d);
-      for (let k = 0; k + players.length <= ok.length; k++) {
-        const win = ok.slice(k, k + players.length);
-        if (win[win.length - 1].d - win[0].d > 4) continue;
-        const order = rng.shuffle([...win]);
-        players.forEach((p, i) => { b.req[p] = order[i].pair; b.dist[p] = order[i].d; });
-        done = true;
-        break;
-      }
+    const sets: { pair: number[]; d: number }[] = [];
+    if (B_REQ === 1) for (const i of upper) sets.push({ pair: [i], d: 0 });
+    else for (let t2 = 0; t2 < 60; t2++) { const pick = rng.shuffle([...upper]).slice(0, B_REQ); if (pick.length === B_REQ) sets.push({ pair: pick, d: 0 }); }
+    const ok = sets
+      .filter((x) => !(pv.consensusFree && bConsensusPath(b, x.pair)))
+      .map((x) => ({ ...x, d: bShortest(b, x.pair) }))
+      .filter((x) => x.d >= pv.pathMin && x.d <= pv.pathMax)
+      .sort((x, y) => x.d - y.d);
+    const need = pv.uniqueRequired ? players.length : Math.min(players.length, 4);
+    let win: typeof ok = [];
+    for (let k = 0; k < ok.length; k++) {
+      const w = ok.filter((x) => x.d >= ok[k].d && x.d - ok[k].d <= 3);
+      if (w.length > win.length) win = w;
     }
-    if (!done) { B_DIAG.pairs++; continue; }
+    if (win.length < need) { B_DIAG.pairs++; continue; }
+    // 人ごとに配る（同じマスばかりにならないよう、マスを順に回す）
+    const deck = rng.shuffle([...win]);
+    rng.shuffle([...players]).forEach((p, i) => { const x = deck[i % deck.length]; b.req[p] = [...x.pair]; b.dist[p] = x.d; });
     B_DIAG.ok++;
     return b;
   }
@@ -567,11 +579,12 @@ export function validateQuest(q: QuestPuzzle, players: string[]): string[] {
   const b = q.b;
   for (const p of players) {
     const r = b.req[p];
-    if (!r || r.length !== 2 || r[0] === r[1]) { errs.push(`B: ${p} の必須マス`); continue; }
+    if (!r || r.length !== B_REQ || new Set(r).size !== r.length) { errs.push(`B: ${p} の必須マス`); continue; }
     if (bShortest(b, r) < 0) errs.push(`B: ${p} がゴールできない`);
   }
   const allReq = players.flatMap((p) => b.req[p] ?? []);
-  if (new Set(allReq).size !== allReq.length) errs.push('B: 必須マスが重なる');
+  if (PV.b.uniqueRequired && new Set(allReq).size !== allReq.length) errs.push('B: 必須マスが重なる');
+  if (b.rules.length !== AP.b.colors || new Set(b.rules).size !== b.rules.length) errs.push('B: 法則の数');
   if (PV.b.consensusFree) for (const p of players) if (b.req[p] && bConsensusPath(b, b.req[p])) errs.push(`B: ${p} は法則を確かめずに解ける`);
   if (!b.rules.every((r) => b.cands.includes(r)) || b.cands.length !== PV.b.candidates) errs.push('B: 候補');
   if (!b.rules.every((_, c) => b.cands.every((x) => x === b.rules[c] || bDistinguishable(b, c, x)))) errs.push('B: 見分けられない法則');

@@ -31,7 +31,7 @@ export function bMiniMap(v: QuestView, opts: { big?: boolean } = {}): HTMLElemen
   const grid = h('div', { class: `qb-map${opts.big ? ' big' : ''}`, style: `grid-template-columns:repeat(${b.cols},1fr)` });
   b.cells.forEach((c, i) => {
     const req = b.req.indexOf(i);
-    grid.append(h('span', { class: `qb-cell${req >= 0 ? ' req' : ''}`, style: `--c:${B_HEX[c.c]}` }, colorChip(c.c, c.n, 'in-cell'), req >= 0 ? h('i', { class: 'qb-req' }, String(req + 1)) : null));
+    grid.append(h('span', { class: `qb-cell${req >= 0 ? ' req' : ''}`, style: `--c:${B_HEX[c.c]}` }, colorChip(c.c, c.n, 'in-cell'), req >= 0 ? h('i', { class: 'qb-req' }, b.req.length > 1 ? String(req + 1) : '★') : null));
   });
   const foot = h('div', { class: 'qb-foot', style: `grid-template-columns:repeat(${b.cols},1fr)` }, Array.from({ length: b.cols }, (_, x) => h('span', null, x === b.startCol ? h('b', { class: 'qb-in' }, t('quest.b.in', { n: b.startNum })) : x === b.goalCol ? h('b', { class: 'qb-out' }, t('quest.b.out')) : '')));
   return h('div', { class: 'qb-mapwrap' }, grid, foot);
