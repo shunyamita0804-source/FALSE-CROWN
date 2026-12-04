@@ -4088,5 +4088,15 @@
 "在庫が合わないなら、数え間違いより、誰かが持ち出した線が濃い。": "If the inventory doesn't match, maybe it's not a counting error. Maybe someone took one on the sly?",
 "在庫が合わないなら、数え間違いより、誰かがこっそり持っていったんじゃないかしら。": "If the inventory doesn't match, maybe it's not a counting error. Maybe someone took one on the sly?",
 "在庫が合わないなら、数え間違いより、誰かがこっそり持っていったのではないかね。": "If the inventory doesn't match, maybe it's not a counting error. Maybe someone took one on the sly?"
-}
+},
+"……みんなに言ったんだ。そうされても、文句は言えないけど": "…So you told everyone. I can't really complain, I guess.",
+"……皆さんに話したんですね。そうされても、文句は言えませんけど": "…You told everyone. I suppose I can't complain about that.",
+"……言いふらしたか。文句は言わない。覚えておくだけだ": "…You spread it around. I won't complain. I'll just remember it.",
+"……みんなに話したのね。文句は言えないわ。でも、覚えておく": "…You told everyone. I can't complain. But I'll remember.",
+"……皆に話したのかね。文句は言えないな。だが、覚えておくよ": "…You told everyone, did you. I can't complain. But I will remember.",
+"好きに言えばいいよ。騙される方が悪いって、みんな分かってるから": "Say what you like. Everyone knows it's the one who gets fooled who's at fault.",
+"どうぞ、ご自由に。騙される方にも責任はあると、皆さん分かっていますよ": "Go ahead. Everyone understands the one who was fooled shares the blame.",
+"好きに言え。勝負の場で約束を信じた方が甘い": "Say what you want. Trusting a promise in a contest is naive.",
+"好きに言えばいいわ。信じた方が甘かったのよ。みんなもそう思うはず": "Say what you like. You were naive to believe me. Everyone will think so too.",
+"好きに話すといい。ここは勝負の場だ。信じた側にも落ち度はあるよ": "Tell whoever you like. This is a contest. The one who believed is at fault too."
 }
