@@ -1,6 +1,6 @@
 {
   "_note": "DAY2 クラウン・クエスト（本人と ChatGPT の仕様 FALSE_CROWN_Quest_CC_v1、2026-12-03。docs/quest.md）の数値。approved は仕様で確定、provisional は Claude の補完で本人の返事待ち（相談 8 点、/mnt/project-files/day2_quest_1203/）。npc は CPU の係数（自動対戦で決める）。",
-  "generator": 1,
+  "generator": 2,
   "approved": {
     "players": 11,
     "durationSec": 1800,
@@ -22,12 +22,13 @@
       "retrySec": 30
     },
     "b": {
-      "cols": 8,
-      "rows": 6,
-      "colors": 4,
+      "cols": 6,
+      "rows": 4,
+      "cellTiles": 2,
+      "colors": 3,
       "numMin": 1,
       "numMax": 9,
-      "required": 2
+      "required": 1
     },
     "c": {
       "unknown": 8,
@@ -43,13 +44,21 @@
       "maxNext": 4
     },
     "b": {
-      "candidates": 6,
+      "_note": "2026-12-04 本人「2周目以降を気にしすぎて複雑・難しい、マスが小さく歩きにくい」で簡単にした：6×4 の大きいマス（1 マス＝2×2 歩）、3 色、法則は毎回同じ 4 つ（pool）から 3 つ、必須マス 1 つ（人と重なってよい）",
+      "candidates": 4,
       "failMs": 1100,
       "resetRequiredOnFail": true,
-      "pathMin": 10,
-      "pathMax": 20,
-      "coreMin": 30,
-      "consensusFree": true
+      "pathMin": 5,
+      "pathMax": 12,
+      "coreMin": 14,
+      "consensusFree": true,
+      "pool": [
+        "inc",
+        "dec",
+        "near",
+        "far"
+      ],
+      "uniqueRequired": false
     },
     "c": {
       "refs": [

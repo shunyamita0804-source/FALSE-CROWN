@@ -403,11 +403,11 @@ const QUEST_SRC: RoomSrc[] = [
   {
     id: Q_ROOM.B, name: 'B ルート', floor: '1F', area: 'ground', theme: 'arena', w: 32, h: 22, image: 'maps/1f/main_arena', ghost: true, grid4: true,
     walk: [[1, 5, 30, 19], [15, 20, 16, 21]],
-    // 奥の審判台・飾り棚・鉢植え、手前の壁、真ん中の床（8×6）を囲む柵（入口と出口の 2 マスだけ空く）
+    // 奥の審判台・飾り棚・鉢植え、手前の壁、真ん中の床（6×4 の大きいマス＝12×8 歩）を囲む柵（入口と出口の切れ目だけ空く）
     block: [[12, 5, 19, 6], [3, 5, 5, 5], [26, 5, 28, 5], [24, 5, 24, 5], [1, 18, 1, 19], [30, 18, 30, 19], [1, 19, 14, 19], [17, 19, 30, 19], ...bFence(B_START_COL, B_GOAL_COL)],
     doors: [D('to_plaza', 'down', 15, 21, 2, Q_PLAZA, 'to_b', 'double', 'クエスト広場')],
     inspects: [],
-    spots: S([[9, 11], [22, 11], [11, 17]]),
+    spots: S([[7, 11], [24, 11], [11, 18]]),
   },
   {
     id: Q_ROOM.C, name: 'C ウェイト', floor: '1F', area: 'ground', theme: 'arena', w: 30, h: 20, image: 'maps/b2/research_lab',

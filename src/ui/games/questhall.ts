@@ -19,7 +19,7 @@ import { NPC_BY_ID, type CharId, type NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { DURATION_MS, QC, fullInfo, isOut, makeInfo, makePact, questTick, receiveInfo, wantsToLie, type QEnv, type QLog, type QuestState, type QuestView } from '../../matches/quest';
 import { B_COLORS, C_IDS } from '../../matches/quest_gen';
-import { B_COLS, B_ORIGIN, B_ROWS, B_START, Q_KEYS, Q_ROOM, bCellAt, isQuestRoom, keyOfRoom, type Loc, type QKey } from '../../matches/quest_places';
+import { B_CELL, B_COLS, B_ORIGIN, B_ROWS, B_START, Q_KEYS, Q_ROOM, bCellAt, isQuestRoom, keyOfRoom, type Loc, type QKey } from '../../matches/quest_places';
 import { dirTo, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../../world/sim';
 import { setWorldCanvas } from '../worldcanvas';
 import { choose, h, toast } from '../dom';
@@ -185,12 +185,15 @@ export function questHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
   };
 
-  // ---------- B の床（色・数字・柵・入口と出口。自分の必須マスに印） ----------
+  // ---------- B の床（色・数字・柵・入口と出口。自分の必須マスに印）。1 マス＝2×2 歩の大きいマス ----------
   const T = 64;
+  const S = T * B_CELL;
+  const FW = (B_COLS * B_CELL + 2) * T;
+  const FH = (B_ROWS * B_CELL + 2) * T;
   setWorldCanvas('quest_b_floor', {
     room: Q_ROOM.B,
-    rect: { x: (B_ORIGIN.x - 1) * T, y: (B_ORIGIN.y - 1) * T, w: (B_COLS + 2) * T, h: (B_ROWS + 2) * T },
-    base: { w: (B_COLS + 2) * T, h: (B_ROWS + 2) * T },
+    rect: { x: (B_ORIGIN.x - 1) * T, y: (B_ORIGIN.y - 1) * T, w: FW, h: FH },
+    base: { w: FW, h: FH },
     depth: 1.5,
     get: () => {
       if (G.hall?.slot !== slot) return null;
@@ -209,75 +212,72 @@ export function questHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           g.strokeStyle = 'rgba(214,176,96,0.95)';
           g.lineWidth = 7;
           g.lineCap = 'round';
-          const fx0 = T / 2, fy0 = T / 2, fx1 = (B_COLS + 1.5) * T, fy1 = (B_ROWS + 1.5) * T;
+          const fx0 = T / 2, fy0 = T / 2, fx1 = FW - T / 2, fy1 = FH - T / 2;
           g.beginPath();
           g.moveTo(fx0, fy1); g.lineTo(fx0, fy0); g.lineTo(fx1, fy0); g.lineTo(fx1, fy1);
           let cx0 = fx0;
-          for (const c of [b.startCol, b.goalCol].sort((p, q) => p - q)) { const gx0 = ox + c * T; g.moveTo(cx0, fy1); g.lineTo(gx0, fy1); cx0 = gx0 + T; }
+          for (const c of [b.startCol, b.goalCol].sort((p, q) => p - q)) { const gx0 = ox + c * S; g.moveTo(cx0, fy1); g.lineTo(gx0, fy1); cx0 = gx0 + S; }
           g.moveTo(cx0, fy1); g.lineTo(fx1, fy1);
           g.stroke();
-          // マス
+          const at = (i: number) => ({ cx: ox + (i % B_COLS) * S, cy: oy + Math.floor(i / B_COLS) * S });
+          // マス（大きい色の板。左上に色の形、真ん中に数字）
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
           b.cells.forEach((cell, i) => {
-            const cx = ox + (i % B_COLS) * T;
-            const cy = oy + Math.floor(i / B_COLS) * T;
+            const { cx, cy } = at(i);
             g.fillStyle = B_HEX[cell.c];
-            g.globalAlpha = 0.62;
-            g.fillRect(cx + 3, cy + 3, T - 6, T - 6);
+            g.globalAlpha = 0.66;
+            g.fillRect(cx + 5, cy + 5, S - 10, S - 10);
             g.globalAlpha = 1;
-            g.strokeStyle = 'rgba(20,16,10,0.55)';
-            g.lineWidth = 2;
-            g.strokeRect(cx + 3, cy + 3, T - 6, T - 6);
-            g.fillStyle = 'rgba(255,255,255,0.9)';
-            drawShape(g, cell.c, cx + 15, cy + 15, 7);
+            g.strokeStyle = 'rgba(20,16,10,0.6)';
+            g.lineWidth = 3;
+            g.strokeRect(cx + 5, cy + 5, S - 10, S - 10);
+            g.fillStyle = 'rgba(255,255,255,0.92)';
+            drawShape(g, cell.c, cx + 26, cy + 26, 12);
             g.fill();
-            g.font = 'bold 30px sans-serif';
-            g.textAlign = 'center';
-            g.textBaseline = 'middle';
-            g.lineWidth = 5;
+            g.font = 'bold 60px sans-serif';
+            g.lineWidth = 8;
             g.strokeStyle = 'rgba(0,0,0,0.75)';
-            g.strokeText(String(cell.n), cx + T / 2 + 4, cy + T / 2 + 5);
+            g.strokeText(String(cell.n), cx + S / 2, cy + S / 2 + 4);
             g.fillStyle = '#fff';
-            g.fillText(String(cell.n), cx + T / 2 + 4, cy + T / 2 + 5);
+            g.fillText(String(cell.n), cx + S / 2, cy + S / 2 + 4);
           });
-          // 自分の必須マス（金の輪と 1・2）
+          // 自分の必須マス（金の枠と旗。通ったら緑）
           req.forEach((c, k) => {
-            const cx = ox + (c % B_COLS) * T;
-            const cy = oy + Math.floor(c / B_COLS) * T;
+            const { cx, cy } = at(c);
             const done = run?.on && run.mask & (1 << k);
-            g.strokeStyle = done ? 'rgba(120,230,140,0.95)' : 'rgba(255,214,90,0.98)';
-            g.lineWidth = 5;
-            g.strokeRect(cx + 1, cy + 1, T - 2, T - 2);
-            g.fillStyle = 'rgba(255,214,90,0.98)';
-            g.beginPath(); g.arc(cx + T - 12, cy + 12, 10, 0, Math.PI * 2); g.fill();
-            g.fillStyle = '#2a1f0a'; g.font = 'bold 15px sans-serif'; g.fillText(String(k + 1), cx + T - 12, cy + 13);
+            g.strokeStyle = done ? 'rgba(120,230,140,0.98)' : 'rgba(255,214,90,0.98)';
+            g.lineWidth = 8;
+            g.strokeRect(cx + 2, cy + 2, S - 4, S - 4);
+            g.fillStyle = done ? 'rgba(120,230,140,0.98)' : 'rgba(255,214,90,0.98)';
+            g.beginPath(); g.arc(cx + S - 22, cy + 22, 15, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#2a1f0a'; g.font = 'bold 20px sans-serif'; g.fillText(done ? '✓' : req.length > 1 ? String(k + 1) : '★', cx + S - 22, cy + 23);
           });
           // 今いるマス
           if (run?.on && run.at >= 0) {
-            const cx = ox + (run.at % B_COLS) * T;
-            const cy = oy + Math.floor(run.at / B_COLS) * T;
+            const { cx, cy } = at(run.at);
             g.strokeStyle = 'rgba(120,220,255,0.95)';
-            g.lineWidth = 4;
-            g.strokeRect(cx + 6, cy + 6, T - 12, T - 12);
+            g.lineWidth = 6;
+            g.strokeRect(cx + 12, cy + 12, S - 24, S - 24);
           }
           // 外れた 1 歩（赤く光る）
           for (const f of flashes) {
             if (f.cell < 0) continue;
-            const cx = ox + (f.cell % B_COLS) * T;
-            const cy = oy + Math.floor(f.cell / B_COLS) * T;
+            const { cx, cy } = at(f.cell);
             g.fillStyle = 'rgba(255,40,40,0.55)';
-            g.fillRect(cx, cy, T, T);
+            g.fillRect(cx, cy, S, S);
           }
-          // 入口（開始の数字）と出口
+          // 入口（開始の数字）と出口（柵の切れ目。1 マス分の幅、高さ 1 歩）
           const label = (col: number, text: string, sub: string, color: string) => {
-            const cx = ox + col * T;
-            const cy = oy + B_ROWS * T;
+            const cx = ox + col * S;
+            const cy = oy + B_ROWS * S;
             g.fillStyle = color;
-            g.fillRect(cx + 4, cy + 4, T - 8, T - 8);
+            g.fillRect(cx + 4, cy + 4, S - 8, T - 8);
             g.fillStyle = '#fff';
-            g.font = 'bold 26px sans-serif';
-            g.fillText(text, cx + T / 2, cy + T / 2 - 4);
-            g.font = 'bold 11px sans-serif';
-            g.fillText(sub, cx + T / 2, cy + T - 11);
+            g.font = 'bold 30px sans-serif';
+            g.fillText(text, cx + S / 2 - 22, cy + T / 2);
+            g.font = 'bold 16px sans-serif';
+            g.fillText(sub, cx + S / 2 + 24, cy + T / 2);
           };
           label(b.startCol, String(b.startNum), t('quest.b.inShort'), 'rgba(40,90,150,0.85)');
           label(b.goalCol, '⇩', t('quest.b.outShort'), 'rgba(40,120,70,0.85)');

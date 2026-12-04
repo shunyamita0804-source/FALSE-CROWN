@@ -89,7 +89,7 @@ export function questVoiced(ctx: TutCtx = {}): VoicedGuide {
             if (!ok) setTimeout(() => { if (strip.isConnected) { cells[0].append(me); cells[0].classList.add('back'); } }, 800);
           };
           const legend = card('', 'rule', h('b', null, t('sl.quest.b.rule')),
-            h('div', { class: 'sl-legend' }, h('span', null, colorChip(0), ruleChip('inc')), ...[1, 2, 3].map((c) => h('span', null, colorChip(c), h('i', { class: 'sl-q' }, '？')))),
+            h('div', { class: 'sl-legend' }, h('span', null, colorChip(0), ruleChip('inc')), ...[1, 2].map((c) => h('span', null, colorChip(c), h('i', { class: 'sl-q' }, '？')))),
             h('small', null, t('sl.quest.b.unknown')));
           const el = col('',
             row('', legend, strip),
