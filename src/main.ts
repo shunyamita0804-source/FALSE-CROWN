@@ -34,6 +34,7 @@ import { requestLeave } from './world/toilet';
 import { useNewDay1 } from './core/day1proto';
 import type { GameState } from './core/types';
 import { installNativeResolution } from './display/viewport';
+import { installRenderGate, renderStats } from './display/renderGate';
 import { t } from './i18n/i18n';
 import { deleteSave, loadGame } from './save/save';
 import { BootScene } from './scenes/BootScene';
@@ -127,6 +128,15 @@ const game = new Phaser.Game({
   scene: [BootScene, FieldScene],
 });
 installNativeResolution(game);
+// 見た目が変わらないコマは描き直さない（電池・発熱対策。display/renderGate.ts）
+installRenderGate(game, {
+  motionKey: () => (game.scene.getScene('Field') as FieldScene | null)?.motionKey?.() ?? 0,
+  covered: () => {
+    // 不透明な背景の画面（.overlay.solid）が開いている：フィールドは全く見えない
+    if (document.querySelector('#ui > .layer.open.overlay.solid')) return 'opaque';
+    return anyModal() ? 'dim' : 'none';
+  },
+});
 
 async function boot(): Promise<void> {
   for (;;) {
@@ -170,7 +180,7 @@ if (!isNative) {
   void purgeOldCaches();
   watchUpdates();
 }
-if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, field: () => game.scene.getScene('Field'), Input, Sound, layer: () => ({ top: topLayer()?.name ?? null, modal: anyModal() }), sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor, collisionOf }, rooms: ROOMS, marks: { inspectMark, inspectsOf }, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer, notify, brainEvent: onBrainEvent }, bonds: { joinAlliance }, learn, after: { afterOf, noteCoop, recordMainAftermath, recordPrisonAftermath, moveToHouses, wingWalk, mealAftermath }, toilet: { requestLeave }, life: { prisonRequests, runMerge, chooseAlarm, eveScene, farewellScene, missScene, sneakCallScene, morningLeft, eliminate }, ui: { openNotices, openMenu: screens.openMenu, pieceFly, pieceDialog, allianceFx, dayCard: screens.dayCard, peopleFx } };
+if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fc?: unknown }).__fc = { G, renderStats, field: () => game.scene.getScene('Field'), Input, Sound, layer: () => ({ top: topLayer()?.name ?? null, modal: anyModal() }), sim: { placeIn, placeHome, setPathTo, setRouteTo, gatherAt, seatActor, assignCell, standAll, furnitureOf, nearbyAction, enterDoor, collisionOf }, rooms: ROOMS, marks: { inspectMark, inspectsOf }, art: { bust, setBust, face, setHeroGender }, voice: { clip: voiceClip, play: playVoice }, meeting: { walkToMeeting, settled: meetingSettled }, reception: { recState, reserveQueue, queueIndex, QUEUE_TILES, SERVICE_TILE }, core: { applyMainResult, endDay, issueMedal, applyRescue, forgoRescue, provisional, transfer, notify, brainEvent: onBrainEvent }, bonds: { joinAlliance }, learn, after: { afterOf, noteCoop, recordMainAftermath, recordPrisonAftermath, moveToHouses, wingWalk, mealAftermath }, toilet: { requestLeave }, life: { prisonRequests, runMerge, chooseAlarm, eveScene, farewellScene, missScene, sneakCallScene, morningLeft, eliminate }, ui: { openNotices, openMenu: screens.openMenu, pieceFly, pieceDialog, allianceFx, dayCard: screens.dayCard, peopleFx } };
 void boot();
 
 if (!isNative && 'serviceWorker' in navigator) registerSW({ immediate: true, onNeedReload: onServiceWorkerUpdated });

@@ -177,7 +177,7 @@ export interface Meta {
   openingSeen?: boolean;
   /** 前の周回までに出たクラウン・クエストの問題の印（matches/quest_gen の questSig。新しい 10 件。次の周回で同じ問題を避ける） */
   questPast?: string[];
-  settings: { bgm: number; se: number; voice: number; textScale: number; timeScale: number; difficulty: Difficulty; lang?: 'ja' | 'en' };
+  settings: { bgm: number; se: number; voice: number; textScale: number; timeScale: number; difficulty: Difficulty; lang?: 'ja' | 'en'; /** 画質（無い時は高精細）。saver は館内の描画の倍率を 2 までにする */ quality?: 'high' | 'saver' };
 }
 
 const defaultMeta = (): Meta => ({

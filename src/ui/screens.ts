@@ -3,6 +3,7 @@
  * ここは表示と入力だけを担当し、勝敗や関係の計算はしない。
  * 手帳には「プレイヤーが知っていること」だけを表示する（NPC の内部値や未発見の情報は出さない）。
  */
+import { setPowerSaver } from '../display/viewport';
 import { announceUnlocks, bothMeters } from './friendui';
 import { PRIO_INSIDE, usesTiePriority } from '../core/day1proto';
 import { CORE01, EVIDENCE, LETTERS } from '../story/hiddendata';
@@ -663,6 +664,17 @@ function slider(label: string, value: number, onChange: (v: number) => void): HT
   return [h('label', null, label), h('div', { class: 'row', style: 'gap:12px' }, input, out)];
 }
 
+/** 設定の「画質」（高精細／省電力）。タイトルの歯車とゲーム中の設定の両方に出す */
+function qualityRow(rerender: () => void): HTMLElement[] {
+  const st = G.meta.settings;
+  return [
+    h('label', null, t('set.quality')),
+    h('div', { class: 'col', style: 'gap:4px' },
+      h('div', { class: 'row', style: 'gap:6px' }, (['high', 'saver'] as const).map((q) => button(t(`set.quality.${q}`), () => { st.quality = q; saveMeta(G.meta); setPowerSaver(q === 'saver'); rerender(); }, { small: true, cls: (st.quality ?? 'high') === q ? 'selected' : '' }))),
+      h('div', { class: 'small dim' }, t('set.quality.note'))),
+  ];
+}
+
 function settingsBody(rerender: () => void): HTMLElement {
   const st = G.meta.settings;
   const commit = () => {
@@ -676,6 +688,7 @@ function settingsBody(rerender: () => void): HTMLElement {
     ...slider(t('set.voice'), st.voice, (v) => { st.voice = v; commit(); resetVoiceHistory(); playVoice(VOICE_SAMPLE, 'hello'); }),
     h('label', null, t('set.text')),
     h('div', { class: 'row', style: 'gap:6px' }, [0.9, 1, 1.15, 1.3].map((v) => button(t(`set.text.${v}`), () => { st.textScale = v; commit(); rerender(); }, { small: true, cls: st.textScale === v ? 'selected' : '' }))),
+    ...qualityRow(rerender),
     h('label', null, t('title.language')),
     h('div', { class: 'row', style: 'gap:6px' }, LANGS.map((l) => button(l.name, () => { applyLang(l.id); rerender(); }, { small: true, cls: getLang() === l.id ? 'selected' : '' }))),
     h('label', null, t('set.data')),
@@ -760,6 +773,7 @@ function titleSettingsScreen(): Promise<void> {
         h('div', { class: 'form-grid' }, [
           h('label', null, t('title.language')),
           h('div', { class: 'row', style: 'gap:6px' }, LANGS.map((l) => button(l.name, () => { applyLang(l.id); render(); }, { small: true, cls: getLang() === l.id ? 'selected' : '' }))),
+          ...qualityRow(render),
         ]),
         h('div', { class: 'title-settings-credits' }, h('h4', { class: 'gold' }, t('title.credits')), creditsBody()),
       );
@@ -903,6 +917,7 @@ export function boardScreen(): Promise<void> {
 export function initSettings(): void {
   const st = G.meta.settings;
   if (st.lang) setLang(st.lang);
+  setPowerSaver(st.quality === 'saver');
   document.documentElement.style.setProperty('--text-scale', String(st.textScale));
   if (G.state) setHeroGender(G.state.hero.gender);
 }
