@@ -102,8 +102,10 @@ export function laneBoard(st: CinState, mine: TeamId | undefined, cls = '', shor
 export function topicCard(st: CinState, team: TeamId | undefined, hide = false): HTMLElement {
   const vs = Array.from({ length: LANES }, (_, l) => cinView(st, 'hero', l));
   return h('div', { class: 'cin-pop-q cin-pop-topic' },
-    h('div', { class: 'cin-pop-head' }, t('cin.show.qHead', { n: Math.min(st.qi + 1, topicCount(st)), max: topicCount(st) })),
-    vs[0].topic ? h('div', { class: 'cin-pop-tname' }, vs[0].topic) : null,
+    // 見出しとお題名は一組（iPhone 横では 1 行に並べて、答え 3 つと「会議室へ」の行を板に収める）
+    h('div', { class: 'cin-pop-title' },
+      h('div', { class: 'cin-pop-head' }, t('cin.show.qHead', { n: Math.min(st.qi + 1, topicCount(st)), max: topicCount(st) })),
+      vs[0].topic ? h('div', { class: 'cin-pop-tname' }, vs[0].topic) : null),
     h('div', { class: 'cin-pop-lanes' }, vs.map((v, l) => h('div', { class: 'cin-pop-lane' },
       h('b', { class: 'cin-pop-lmark' }, laneMark(l)),
       h('div', { class: 'cin-pop-lbody' },

@@ -607,10 +607,12 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
     v.myTeam ? h('span', { class: `cin-team ${TEAM_CLS[v.myTeam]}` }, t('cin.teamTag', { team: v.myTeam })) : null);
 
   if (v.phase === 'brief' || v.phase === 'prep') {
-    const main = h('div', { class: 'cin-screen' }, head, h('div', { class: 'cin-box' }, h('div', { class: 'small' }, t('cin.brief', { q: v.qTotal, pts: [0, 1, 2].map((l) => lanePoints(l, 1)).join('／') }))),
-      v.myTeam ? lotCard(v.myTeam) : null);
-    const side = h('div', { class: 'cin-side' }, watching || v.ready || (ui.hallBack && v.phase === 'prep') ? null : button(v.phase === 'brief' ? t('cin.start') : t('cin.drawAndGo'), () => ui.submit({ t: v.phase === 'prep' && !v.drawn ? 'draw' : 'ready' } satisfies CinMove), { kind: 'primary', autofocus: true }));
-    return { main, side };
+    // 説明の枠は大きく、「始める」は真ん中の下に赤で（12-04 本人の実機。ほかの競技の説明の画面も同じ）
+    const go = watching || v.ready || (ui.hallBack && v.phase === 'prep') ? null : button(v.phase === 'brief' ? t('cin.start') : t('cin.drawAndGo'), () => ui.submit({ t: v.phase === 'prep' && !v.drawn ? 'draw' : 'ready' } satisfies CinMove), { kind: 'primary', autofocus: true, cls: 'btn-go btn-start' });
+    const main = h('div', { class: 'cin-screen cin-brief' }, head,
+      h('div', { class: 'cin-brief-row' }, h('div', { class: 'cin-box cin-brief-box' }, t('cin.brief', { q: v.qTotal, pts: [0, 1, 2].map((l) => lanePoints(l, 1)).join('／') })), v.myTeam ? lotCard(v.myTeam) : null),
+      go);
+    return { main, side: null };
   }
 
   // ---------- 左（広い）：お題の 1 行と、その下に大きなチャット（2026-12-03 本人「議論がだいご味。チャットを一番大きく」） ----------

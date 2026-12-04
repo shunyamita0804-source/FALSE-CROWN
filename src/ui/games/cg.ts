@@ -180,7 +180,7 @@ export function renderCg(v: CgView, ui: MatchUi): { main: Child; side: Child } {
         h('div', { class: 'cg-gates' }, GATES.map((g) => gateCard(c, g, { big: true }))),
         h('div', { class: 'cg-keys' }, h('span', { class: 'cg-key ok' }, t('cg.keyOk')), h('span', { class: 'cg-key ng' }, t('cg.keyNg')), h('span', { class: 'cg-key' }, t('cg.keyWhite'))),
         roundStrip(v),
-        player && !v.ready[me] ? button(t('cg.toTalk', { t: durText(Math.round((ui.engine.stage(ui.slot.state).time ?? 60_000) / 1000) || 60) }), () => ui.submit({ t: 'ready' } satisfies CgMove), { kind: 'primary', autofocus: true }) : h('div', { class: 'dim' }, t('cg.waitOthers'))),
+        player && !v.ready[me] ? button(t('cg.toTalk', { t: durText(Math.round((ui.engine.stage(ui.slot.state).time ?? 60_000) / 1000) || 60) }), () => ui.submit({ t: 'ready' } satisfies CgMove), { kind: 'primary', autofocus: true, cls: 'btn-go btn-start' }) : h('div', { class: 'dim' }, t('cg.waitOthers'))),
       side: standings(v, ui),
     };
   }

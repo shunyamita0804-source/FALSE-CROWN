@@ -100,7 +100,7 @@ export function renderAsm(v: AsmView, ui: MatchUi): { main: Child; side: Child }
           h('div', { class: 'm01-chip' }, h('small', null, t('asm.fPart')), h('b', null, `〜${num(ASM.partialMax)}`), h('small', null, t('asm.fPartNote')))),
         v.round === 0 ? h('div', { class: 'asm-lot dim small' }, t('asm.lottery'), h('span', { class: 'asm-lotfaces' }, v.lottery.map((x) => face(x)))) : null,
         h('div', { class: 'dim small' }, t('asm.timerNote')),
-        player && !v.ready[me] ? button(t('asm.start'), startCount, { kind: 'primary', autofocus: true, cls: 'btn-go' }) : h('div', { class: 'dim' }, t('asm.waitOthers')));
+        player && !v.ready[me] ? button(t('asm.start'), startCount, { kind: 'primary', autofocus: true, cls: 'btn-go btn-start' }) : h('div', { class: 'dim' }, t('asm.waitOthers')));
     return { main: brief, side: null };
   }
 

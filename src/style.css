@@ -5046,3 +5046,67 @@ html[data-ui-assets~="v11/cin/pm_banner"] .pm-banner { background: transparent; 
 html[data-ui-assets~="v11/cin/pm_icon"] .cin-pm-btn::before { content: ''; width: 20px; height: 20px; margin-right: 6px; flex: none; background: var(--asset-v11-cin-pm-icon) center / contain no-repeat; display: inline-block; vertical-align: -4px; }
 html[data-ui-assets~="v11/cin/pm_shot_finder"] .cin-shot-lens:not(.flash) { border-color: transparent; }
 html[data-ui-assets~="v11/cin/pm_shot_finder"] .cin-shot-lens::before { content: ''; position: absolute; inset: -18px; background: var(--asset-v11-cin-pm-shot-finder) center / contain no-repeat; pointer-events: none; }
+
+/* ---- 12-04 本人の実機の指摘（インサイト） ---- */
+/* 説明の画面の「始める」：真ん中の下に大きく赤で（全競技の説明の画面） */
+.btn.btn-start, html[data-ui-assets~="button/primary_normal"] .btn.btn-start { background: linear-gradient(180deg, #b52a3e 0%, #7a1424 100%); border: 2px solid #e3c77e; border-image: none; color: #fff4e2; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); box-shadow: 0 6px 18px rgba(120, 20, 36, 0.55), inset 0 1px 0 rgba(255, 220, 200, 0.35); border-radius: 12px; align-self: center; }
+.btn.btn-start:active { background: linear-gradient(180deg, #8f1f31 0%, #5e0e1b 100%); }
+/* インサイトの説明：枠を大きく、文字も大きく。くじの札は右、「始める」は下の真ん中 */
+.cin-screen.cin-brief { align-items: stretch; gap: 16px; height: 100%; box-sizing: border-box; }
+.cin-brief-row { flex: 1; min-height: 0; display: flex; gap: 22px; align-items: center; }
+.cin-box.cin-brief-box { flex: 1; align-self: stretch; overflow-y: auto; white-space: pre-line; font-size: 1.18em; line-height: 1.75; padding: 18px 26px; }
+.cin-screen.cin-brief > .btn-start { margin: 0 auto 4px; }
+/* くじの札：文字は上の線と下の紋章の間に（紋章に「C」が重なっていた） */
+.cin-lot { justify-content: flex-start; padding: 16px 0 0; gap: 2px; box-sizing: border-box; flex: none; font-size: 16px; }
+.cin-lot small { font-size: 13px; line-height: 1.2; }
+.cin-lot b { font-size: 52px; line-height: 1; }
+/* 練習の画面の下の並び：ボタンが枠からはみ出さない */
+.vt-foot .btn { padding-left: 18px; padding-right: 18px; }
+/* 個別チャット：選択肢・札・名前を iPhone 横でも読める大きさに */
+.pm-opt span { font-size: 1.18em; line-height: 1.4; }
+html[data-ui-assets~="v11/cin/pm_opt"] .pm-opt { min-height: 66px; gap: 16px; border-width: 8px 10px 8px 118px; border-image: var(--asset-v11-cin-pm-opt) 24 32 24 192 fill / 8px 10px 8px 118px stretch; }
+html[data-ui-assets~="v11/cin/pm_opt"] .pm-opt .pm-tag { margin-left: -112px; width: 100px; }
+html[data-ui-assets~="v11/cin/pm_tag_blue"] .pm-opt .pm-tag { font-size: 0.95em; letter-spacing: 0.02em; border-width: 7px 8px 7px 14px; }
+.pm-opts { max-height: 46%; gap: 8px; }
+.pm-row-t b { font-size: 1.2em; }
+.pm-team { min-width: 28px; height: 28px; font-size: 0.95em; }
+.pm-av { width: 54px; height: 54px; }
+.pm-bub { font-size: 1.15em; }
+.pm-head b { font-size: 1.3em; }
+@media (max-width: 900px) {
+  .pm-list { width: 230px; }
+  .pm-row-t b { font-size: 1.12em; }
+  .pm-av { width: 46px; height: 46px; }
+  .pm-opts { grid-template-columns: minmax(0, 1fr); }
+  .pm-opt { min-height: 60px; }
+}
+html[data-ui-assets~="v11/cin/pm_row"] .pm-row { min-height: 66px; border-width: 8px 8px 8px 62px; border-image: var(--asset-v11-cin-pm-row) 24 24 24 120 fill / 8px 8px 8px 62px stretch; }
+html[data-ui-assets~="v11/cin/pm_row"] .pm-row .pm-av { margin-left: -58px; width: 50px; height: 50px; }
+
+/* 個別チャットの通知（2026-12-04 本人の実機：顔が丸枠から外れていた）。
+   絵の左の丸枠は横に伸ばすと楕円になるので、丸枠ごと左の縁（切り出し 160px）に入れ、高さを 60px に決めて丸が丸のまま出るようにする（絵 144px → 1/2.4） */
+.pm-banner { box-sizing: border-box; height: 60px; padding: 0 12px 0 0; }
+.pm-banner .face.pm-banner-av { width: 40px; height: 40px; border-radius: 50%; flex: none; }
+html[data-ui-assets~="v11/cin/pm_banner"] .pm-banner { border-width: 10px 14px 10px 67px; border-image: var(--asset-v11-cin-pm-banner) 24 34 24 160 fill / 10px 14px 10px 67px stretch; padding: 0 10px 0 0; }
+html[data-ui-assets~="v11/cin/pm_banner"] .pm-banner .face.pm-banner-av { margin-left: -56px; margin-right: 6px; }
+/* チャットを開いている間は、見出しの空いた所（チーム名と時計の間）に出す */
+.pm-note-slot { display: flex; justify-content: center; min-width: 0; }
+.pm-banner.in { position: static; transform: none; z-index: auto; width: auto; max-width: min(460px, 100%); min-width: 0; flex: 0 1 auto; }
+.pm-banner.in { animation: pm-fade 0.3s ease-out; }
+@keyframes pm-fade { from { opacity: 0; } to { opacity: 1; } }
+/* お題の板：見出し「お題1（全3）」が上で切れていた（2026-12-04 本人の実機）。中身が板より高い時は上から並べてスクロールにし、iPhone 横では行間を詰めて収める */
+.cin-pop-body { align-items: safe center; overflow-y: auto; }
+@media (max-height: 500px) {
+  .cin-pop-body { padding: 10px 18px; }
+  .cin-pop-q { gap: 6px; }
+  .cin-pop-lanes { gap: 2px; }
+  .cin-pop-lane .cin-pop-mask .tile, .cin-hallq .cin-pop-lane .cin-pop-mask .tile { width: 25px; height: 28px; font-size: 0.95em; }
+  .cin-pop-head { font-size: 1em; line-height: 1.2; }
+  .cin-pop-tname { font-size: 1.2em; line-height: 1.2; }
+  .cin-pop-lbody { gap: 1px; }
+  .cin-pop-lbody small { line-height: 1.15; }
+  .cin-pop-lmark { font-size: 1.3em; }
+  .cin-pop-foot { line-height: 1.2; }
+}
+.cin-pop-title { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+@media (max-height: 500px) { .cin-pop-title { flex-direction: row; align-items: baseline; gap: 14px; } }

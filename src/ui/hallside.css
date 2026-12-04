@@ -35,3 +35,17 @@ body .hall-panel.hall-v2 .hall-side .btn.hall-screen-btn.main { min-height: 92px
 .hud-match .strat-time { margin: 0; max-width: 100%; font-size: 1.08em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hud-match .strat-time.low { color: #ff8f8f; }
 .hud-match .strat-gauge { position: absolute; left: 14px; right: 14px; bottom: 7px; height: 4px; border-radius: 2px; }
+
+/* 競技の補助の操作（インサイトの個別チャット・全体の順位・チーム）：右端に小さな札を縦に（12-04 本人「画面の真ん中を塞いで見にくい」） */
+.hall-panel.hall-v2 .hall-quick { position: absolute; top: calc(112px + var(--safe-top)); right: calc(12px + var(--safe-right)); display: flex; flex-direction: column; gap: 10px; }
+.hall-panel.hall-v2 .hall-quick:empty { display: none; }
+.hall-panel.hall-v2 .hall-quick > * { pointer-events: auto; }
+.hall-quick-btn { position: relative; width: 124px; min-height: 104px; padding: 8px 4px 6px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border-radius: 14px; border: 1.5px solid rgba(217, 184, 106, 0.7); background: rgba(9, 13, 32, 0.82); color: #f2ecdc; font-size: 0.82em; line-height: 1.2; letter-spacing: 0.02em; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); }
+.hall-quick-btn:active { background: rgba(40, 52, 98, 0.92); }
+.hall-quick-btn span { white-space: nowrap; }
+.hall-quick-ic { width: 52px; height: 52px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); }
+.has-modal .hall-panel.hall-v2 .hall-quick, body.talking .hall-panel.hall-v2 .hall-quick { visibility: hidden; pointer-events: none; }
+body .hall-quick-btn.cin-pm-hall[data-n]::after { top: -8px; right: -8px; min-width: 30px; height: 30px; border-radius: 15px; font-size: 18px; }
+/* 右端のボタン列があるホールでは、お知らせ（トースト）を列の左に出す（「個別チャット」のボタンにかぶっていた） */
+body:has(.hall-panel.hall-v2 .hall-quick:not(:empty)) #toasts { right: calc(150px + var(--safe-right)); }
