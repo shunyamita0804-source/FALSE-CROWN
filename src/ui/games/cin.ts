@@ -610,7 +610,7 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
     // 説明の枠は大きく、「始める」は真ん中の下に赤で（12-04 本人の実機。ほかの競技の説明の画面も同じ）
     const go = watching || v.ready || (ui.hallBack && v.phase === 'prep') ? null : button(v.phase === 'brief' ? t('cin.start') : t('cin.drawAndGo'), () => ui.submit({ t: v.phase === 'prep' && !v.drawn ? 'draw' : 'ready' } satisfies CinMove), { kind: 'primary', autofocus: true, cls: 'btn-go btn-start' });
     const main = h('div', { class: 'cin-screen cin-brief' }, head,
-      h('div', { class: 'cin-brief-row' }, h('div', { class: 'cin-box cin-brief-box' }, t('cin.brief', { q: v.qTotal, pts: [0, 1, 2].map((l) => lanePoints(l, 1)).join('／') })), v.myTeam ? lotCard(v.myTeam) : null),
+      h('div', { class: 'cin-brief-row' }, h('div', { class: 'cin-box cin-brief-box' }, `${t('cin.brief', { q: v.qTotal, pts: [0, 1, 2].map((l) => lanePoints(l, 1)).join('／') })}\n${t(ui.hallMode ? 'cin.brief.hall' : 'cin.brief.practice')}`), v.myTeam ? lotCard(v.myTeam) : null),
       go);
     return { main, side: null };
   }
