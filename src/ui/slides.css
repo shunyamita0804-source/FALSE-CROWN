@@ -140,3 +140,31 @@
 /* 題の札の紋章（UI 1203_3） */
 .sl-title .sl-title-emblem { width: 150px; height: 150px; object-fit: contain; margin-bottom: 4px; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 22px rgba(216, 178, 90, 0.25)); }
 .sl-rule .sl-ic { width: 40px; height: 40px; flex: none; }
+
+/* インサイト 12-04 作り直し：答え 3 つ・保留・最終回答・点の表・個別チャット */
+.sl-lane-n { display: inline-block; color: var(--gold, #e8c66a); font-size: 0.95em; margin-bottom: 4px; white-space: nowrap; }
+.sl-lanes { gap: 6px; }
+.sl-lane { flex-direction: row; align-items: center; gap: 12px; padding: 6px 12px; }
+.sl-lane .sl-lane-n { margin: 0; min-width: 5.2em; }
+.sl-lane .sl-mask .tile { width: 30px; height: 34px; font-size: 1.05em; }
+.sl-stage.sm .sl-mask .tile { width: 40px; height: 44px; font-size: 1.3em; }
+.sl-topic { min-width: 150px; }
+.sl-topic b { font-size: 1.25em; }
+.sl-holdcard .sl-ic, .sl-finbtn .sl-ic, .sl-topic .sl-ic { width: 84px; height: 84px; }
+.sl-fin { display: flex; flex-direction: column; gap: 6px; }
+.sl-fin-row { display: flex; align-items: center; gap: 10px; }
+.sl-fin-row .sl-lane-n { margin: 0; min-width: 5.2em; }
+.sl-blank { padding: 2px 12px; border-radius: 8px; border: 1.5px dashed #ff8b8b; color: #ff8b8b; font-size: 0.9em; }
+.sl-pips { display: flex; gap: 6px; }
+.sl-pip { border-radius: 50%; opacity: 0.4; }
+.sl-pip.on { opacity: 1; box-shadow: 0 0 0 2px var(--gold, #e8c66a); }
+.sl-ptable { display: grid; gap: 4px; }
+.sl-pt-row { display: grid; grid-template-columns: 6em repeat(3, 4.2em); align-items: center; text-align: center; gap: 4px; }
+.sl-pt-row .sl-lane-n { margin: 0; text-align: left; }
+.sl-pt-row.head span { font-size: 0.8em; opacity: 0.85; }
+.sl-pt-row b { font-size: 1.35em; padding: 2px 0; border-radius: 8px; background: rgba(10, 14, 28, 0.7); }
+.sl-pt-row b.p0 { color: var(--gold, #e8c66a); }
+.sl-pt-row.l2 b { font-size: 1.6em; }
+.sl-pm { display: flex; align-items: center; gap: 10px; }
+.sl-pm > div { display: flex; flex-direction: column; gap: 2px; }
+.sl-pm small { font-size: 0.75em; opacity: 0.85; }
