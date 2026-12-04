@@ -183,6 +183,36 @@
     },
     "guard": {
       "style": "bust"
+    },
+    "hero_m_stylist2": {
+      "style": "bust",
+      "face": {
+        "x": 405,
+        "y": 398,
+        "size": 470,
+        "w": 768,
+        "h": 1024
+      }
+    },
+    "hero_f_stylist2": {
+      "style": "bust",
+      "face": {
+        "x": 410,
+        "y": 388,
+        "size": 470,
+        "w": 768,
+        "h": 1024
+      }
+    },
+    "hero_f_exec": {
+      "style": "bust",
+      "face": {
+        "x": 410,
+        "y": 451,
+        "size": 470,
+        "w": 768,
+        "h": 1024
+      }
     }
   }
 }

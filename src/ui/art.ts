@@ -1,7 +1,7 @@
 /**
  * UI で使う人物画像（顔・立ち絵）。正式素材があればそれを、無ければ仮素材を返す。
  */
-import { assetUrl, charFolder, CONDITION_EXPRESSIONS, emblemOf, EXPRESSIONS, FX_ASSETS, iconUrl, type FxName, type GameArt } from '../assets/registry';
+import { assetUrl, charFolder, CONDITION_EXPRESSIONS, isHeroJobFolder, emblemOf, EXPRESSIONS, FX_ASSETS, iconUrl, type FxName, type GameArt } from '../assets/registry';
 import { drawEmblem, drawFace, drawPortrait } from '../assets/placeholders';
 import { HERO_PALETTES, NPC_BY_ID, type NpcId } from '../data/characters';
 import { hashString } from '../core/rng';
@@ -49,7 +49,11 @@ export function stepButton(dir: 'minus' | 'plus', onclick: () => void, opts: { d
 interface FaceBox { x: number; y: number; size: number; w: number; h: number }
 interface PortraitStyle { style?: 'bust'; normal?: string; exprs?: string[]; face?: FaceBox }
 const STYLES = (portraitsJson as unknown as { characters: Record<string, PortraitStyle> }).characters;
-const styleOf = (id: string): PortraitStyle | undefined => STYLES[charFolder(id === 'host' ? 'host_observer' : id, heroGender)];
+/** 職業別の主人公（hero_m_student など）は、portraits.json に無ければ今の主人公（hero_m・hero_f）と同じ描き方 */
+const styleOf = (id: string): PortraitStyle | undefined => {
+  const f = charFolder(id === 'host' ? 'host_observer' : id, heroGender);
+  return STYLES[f] ?? (isHeroJobFolder(f) ? STYLES[f.slice(0, 6)] : undefined);
+};
 /** 胸から上の新しい絵の人か */
 export const isBustArt = (id: string): boolean => styleOf(id)?.style === 'bust';
 let heroGender: 'm' | 'f' = 'm';
