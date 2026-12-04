@@ -9,7 +9,7 @@ import { NPC_IDS } from '../src/data/characters';
 
 describe('主人公の職業', () => {
   it('はじめは 4 つ。2 周目で格上げの 4 つ、特別な職業 2 つが増える。格上げは元の職業を持つ', () => {
-    expect(jobsFor({ second: false, special: false }).map((j) => j.id)).toEqual(['sales', 'student', 'stylist', 'magician']);
+    expect(jobsFor({ second: false, special: false }).map((j) => j.id)).toEqual(['sales', 'student', 'stylist', 'neet']);
     expect(jobsFor({ second: true, special: false }).length).toBe(8);
     expect(jobsFor({ second: true, special: true }).length).toBe(10);
     for (const j of HERO_JOBS.filter((x) => x.tier === 2)) expect(HERO_JOBS.some((b) => b.id === j.base && b.tier === 1), j.id).toBe(true);
