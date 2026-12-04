@@ -64,7 +64,7 @@ const { chromium, devices } = require('playwright');
   const ops = [...new Set(seen.map((l) => (l[2].match(/opening\/(OP\d+)/) || [])[1]).filter(Boolean))];
   check('台詞ごとの声が鳴る（場面の 21 本。玄関ホールの 3 本は別）', ops.length === 21, ops.join(','));
   const bgs = [...new Set(seen.map((l) => l[3]).filter(Boolean))];
-  const roomBgs = female ? ['op_hero_room_f', 'op_hero_room_f_stylist', 'op_invitation_f'] : ['op_hero_room', 'op_invitation_m'];
+  const roomBgs = female ? ['op_hero_room_f', 'op_hero_room_f_stylist', 'op_invitation_f'] : ['op_hero_room_m', 'op_hero_room_m_stylist', 'op_invitation_m'];
   check('主人公の部屋・招待状が性別の絵、職業を選んだ後は職業の小物の部屋', roomBgs.every((b) => bgs.includes(b)) && bgs.indexOf(roomBgs[0]) < bgs.indexOf(roomBgs[1]), bgs.join(','));
   check('8 枚の背景・一枚絵が出る', [roomBgs[0], roomBgs[roomBgs.length - 1], 'op_studio', 'op_stage', 'op_greenroom', 'op_cafe', 'op_city_night', 'op_arrival_morning'].every((b) => bgs.includes(b)), bgs.join(','));
   const extraArt = [...new Set(seen.map((l) => l[4]).filter((x) => /^op_/.test(x)))];

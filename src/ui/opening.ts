@@ -72,7 +72,8 @@ export async function openingScreen(): Promise<{ motive: string | null; job: str
   let motive: string | null = null;
   let job: string | null = null;
   // 主人公の部屋と招待状の寄りは性別で分かれる（2026-12-04 納品）。職業を選んだ後は机に職業の小物が載った部屋になる。
-  // 2周目の職業は元の職業の小物。絵が無い組み合わせ（男性の部屋は直し中・特別な職業）は、性別の部屋 → 共通の部屋の順に戻る
+  // 2周目の職業は元の職業の小物。絵が無い組み合わせ（特別な職業）は、性別の部屋 → 共通の部屋の順に戻る。
+  // 小物の部屋は design_1204/採用_オープニングの部屋_1204 から重ねた物（背景 → 壁 → 机 → 椅子。壁の小物と重ならないよう、背景の元のフックは消してある）
   const g = G.state?.hero.gender ?? 'm';
   const has = (n: string) => !!assetUrl(`backgrounds/${n}`);
   const room = (): string => {
