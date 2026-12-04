@@ -57,6 +57,8 @@ export const SE = {
   // 管理人の窓口（core/desk.ts）：払った時の呼び鈴と、効き目が出た時の音。tools/se/desk_se.py で作った自作の音（2026-12-01）
   deskBell: ['desk_bell'],
   deskEffect: ['desk_effect'],
+  // インサイトの端末で撮るプロフィール写真のシャッター。tools/se/shutter_se.py で作った自作の音（2026-12-04）
+  shutter: ['shutter'],
 } as const;
 export type SeName = keyof typeof SE;
 

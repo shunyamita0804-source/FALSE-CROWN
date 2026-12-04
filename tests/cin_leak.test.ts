@@ -20,12 +20,13 @@ describe('インサイト：答えの漏れ', () => {
     for (let g = 0; g < 6000 && s.phase !== 'done'; g++) {
       if (s.phase === 'break') {
         breaks++;
-        const next = cinQuestion(s.lang, s.qs[s.qi]);
-        const prev = cinQuestion(s.lang, s.qs[s.qi - 1]);
+        // お題ごとに答えが 3 つ（qs[お題 × 3 + 答え]）
+        const next = [0, 1, 2].map((l) => cinQuestion(s.lang, s.qs[s.qi * 3 + l]));
         for (const p of ['hero', ...P.slice(1)] as CharId[]) {
           const v = E.view(s, p) as CinView;
+          const prev = cinQuestion(s.lang, s.qs[(s.qi - 1) * 3 + v.lane]);
           const dump = JSON.stringify(v);
-          if (next.answer !== prev.answer) expect(dump.includes(`"${next.answer}"`)).toBe(false);
+          for (const n of next) expect(dump.includes(`"${n.answer}"`)).toBe(false);
           expect(v.answer).toBe(prev.answer);
           expect(v.qid).toBe(prev.id);
         }

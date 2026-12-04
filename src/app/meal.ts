@@ -52,6 +52,8 @@ export function mealList(s: GameState): { id: CharId; state: MealState; eating: 
  * 毎回の結果はゲームの乱数で決まる（やり直しても同じ流れなら同じ）
  */
 export function acceptsMeal(s: GameState, id: CharId): boolean {
+  // その日の試合中に個別チャットで夕食を約束した相手は、必ず受ける（ui/games/cinpm.ts。2026-12-04 本人）
+  if (s.flags[`mealPromise:${s.day}:${id}`]) return true;
   const r = rel(s, id, 'hero');
   const eating = s.actors[id].bubble?.text === '🍽';
   const p = 0.55 + r.like / 120 + (r.trust - 40) / 200 - r.hostility / 70 - Math.max(0, r.threat - 30) / 200 - Math.max(0, r.wary - 30) / 250 + (eating ? 0.1 : 0);

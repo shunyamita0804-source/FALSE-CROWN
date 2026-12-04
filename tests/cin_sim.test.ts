@@ -16,6 +16,7 @@ describe('新クラウン・インサイト：自動対戦', () => {
   it(`${N} 試合`, () => {
     const P = ALL_IDS.slice(0, 12) as CharId[];
     const sp = { n: 0, agreed: 0, fallback: 0, equal: 0, proposerMore: 0 };
+    const lanes: Record<string, { at: number[]; wrong: number; final: number; n: number }> = {};
     const st = { games: 0, solveAt: [0, 0, 0, 0], teamPts: [] as number[], splits: 0, agreed: 0, fallback: 0, equal: 0, buys: 0, reports: 0, lies: 0, liesCaught: 0, tips: 0, deals: 0, zero: 0, bottomOneTeam: 0, bottomTeamCount: [0, 0, 0, 0, 0], ties: 0, topScore: 0, creditCorr: 0, credits: [] as number[], solvedByStage: [0, 0, 0], unsolved: 0, payDeals: 0, dealKept: 0, dealLied: 0, dealMissed: 0, payDue: 0, medalDue: 0, remarks: 0, gifts: 0, giftToHero: 0 };
     for (let g = 0; g < N; g++) {
       const state = freshState(1000 + g);
@@ -40,7 +41,15 @@ describe('新クラウン・インサイト：自動対戦', () => {
         st.teamPts.push(tm.gained.reduce((a, b) => a + (b ?? 0), 0));
       }
       // 問題ごとの各チームの正解段階
-      for (const tm of s.teams) for (let qi = 0; qi < s.qs.length; qi++) { const gp = tm.gained[qi]; if (gp === 20) st.solvedByStage[0]++; else if (gp === 12) st.solvedByStage[1]++; else if (gp === 8) st.solvedByStage[2]++; else st.unsolved++; }
+      // 答えごと（4・6・8 文字）の確定：当たった段階・外れ・最終回答でまとめて出した数
+      for (const r of s.results ?? []) {
+        const k = `${r.lane}`;
+        const e = (lanes[k] ??= { at: [0, 0, 0], wrong: 0, final: 0, n: 0 });
+        e.n++;
+        if (r.ok) e.at[r.stage - 1]++; else e.wrong++;
+        if (r.final) e.final++;
+      }
+      expect((s.results ?? []).length).toBe(3 * 3 * 3);
       for (const tm of s.teams) for (const a of tm.adopted) void a;
       st.buys += s.buys.filter((b) => !b.void).length;
       st.reports += s.reports.length;
@@ -72,8 +81,7 @@ describe('新クラウン・インサイト：自動対戦', () => {
     // 分配の成立
     const out = {
       games: st.games,
-      teamSolvedAtStage: st.solvedByStage.map((x) => +(x / (st.games * 15)).toFixed(3)),
-      teamUnsolved: +(st.unsolved / (st.games * 15)).toFixed(3),
+      lanes: Object.fromEntries(Object.entries(lanes).map(([k, e]) => [k, { okAtStage: e.at.map((x) => +(x / e.n).toFixed(3)), wrong: +(e.wrong / e.n).toFixed(3), byFinal: +(e.final / e.n).toFixed(3) }])),
       teamAvgPts: +(st.teamPts.reduce((a, b) => a + b, 0) / st.teamPts.length).toFixed(1),
       buysPerGame: +(st.buys / st.games).toFixed(1),
       reportsPerGame: +(st.reports / st.games).toFixed(1),

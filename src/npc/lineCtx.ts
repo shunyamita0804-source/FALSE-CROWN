@@ -18,13 +18,21 @@
  *   競技が始まる・終わる時（setLineCtx）に忘れる。
  */
 import pools from '../locales/ja/npc_lines.json';
+// 個別チャット（インサイトの端末）の人ごとの言い回し。同じ形で、族の名前が重ならない（cin.pm.n.*）
+import pmPools from '../locales/ja/pm_lines.json';
 
 type Vars = Record<string, string | number>;
 /** 場面の札と塩。subj は話題の人（提案した人・報告した人など）の内部 ID */
 export interface LineCtx { tags: string[]; salt?: string }
 type CtxFn = (npc: string, vars: Vars) => LineCtx | null;
 
-const POOLS = pools as unknown as Record<string, Record<string, string[]>>;
+const POOLS: Record<string, Record<string, string[]>> = (() => {
+  const out: Record<string, Record<string, string[]>> = {};
+  for (const src of [pools, pmPools] as unknown as Record<string, Record<string, string[]> | string>[]) {
+    for (const [npc, fams] of Object.entries(src)) if (typeof fams === 'object') out[npc] = { ...(out[npc] ?? {}), ...fams };
+  }
+  return out;
+})();
 let ctxFn: CtxFn | null = null;
 /** 選んだ台詞（種 → 台詞の元の文） */
 const memo = new Map<string, string>();
