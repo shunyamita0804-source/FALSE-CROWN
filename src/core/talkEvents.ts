@@ -51,13 +51,22 @@ export const TALK = {
   aloneChance: 0.5,
   /** 二人きりの夜：同盟を打ち明ける友好度 */
   aloneAlly: 50,
+  /** 異性の段に入る友好度（早い段から入る人は loveEarly） */
+  loveStage: 50,
+  loveEarly: 15,
+  /** 気になる相手とみなす好意 */
+  crushLike: 25,
 };
+
+/** いきなり異性の段から入れる人（ロザリー・ココ・リチャード。2026-12-04 本人OK） */
+const LOVE_EARLY = new Set<string>(['npc_11_kisaragi', 'npc_03_kurose', 'npc_04_mido']);
+const genderOfNpc = (id: CharId): 'm' | 'f' | undefined => (id === 'hero' ? undefined : NPC_BY_ID[id as NpcId]?.gender);
 
 export type Line = { s: string; t: string; e?: string };
 type Row = [string, string, string, string, string];
 interface EvChoice { id: string; label: string; cond?: string }
 interface EvDef {
-  type: 'calc' | 'rep' | 'ask' | 'special'; stage: 'calc' | 'friend' | 'love'; title: string; q: string; choices: EvChoice[];
+  type: 'calc' | 'rep' | 'ask' | 'special' | 'love'; stage: 'calc' | 'friend' | 'love'; title: string; q: string; choices: EvChoice[];
   lines?: Partial<Record<NpcId, Record<string, string | string[]>>>;
   tone?: Record<string, Row | Row[]>;
 }
@@ -79,7 +88,7 @@ export interface TalkPlan {
   done?: boolean;
 }
 export interface Errand {
-  kind: 'tip' | 'probe' | 'betray' | 'mediate' | 'meet' | 'helped' | 'report' | 'defendHeard' | 'repay';
+  kind: 'tip' | 'probe' | 'betray' | 'mediate' | 'meet' | 'helped' | 'report' | 'defendHeard' | 'repay' | 'loveProbe' | 'loveReport';
   from: NpcId; target: NpcId; day: number;
   /** 探った結果（report の時） */
   ok?: boolean;
@@ -162,12 +171,18 @@ export interface TalkCand { id: string; npc: NpcId; target?: CharId; target2?: C
 /** その人がその出来事を持ちかけられるか（相手も決める）。無理なら null */
 export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | null {
   const ev = DATA.events[id];
-  if (!ev || ev.type === 'special' || ev.stage === 'love') return null;
+  if (!ev || ev.type === 'special') return null;
   const T = talkOf(s);
   if (T.done.includes(`${id}:${npc}`)) return null;
   const hasLines = !!ev.lines?.[npc] || !!ev.tone;
   if (!hasLines) return null;
   if (ev.stage === 'friend' && friendOf(s, npc) < TALK.friendStage) return null;
+  // 異性の段：打算・友情の出来事を 1 つ済ませ、友好度 TALK.loveStage から。ロザリー・ココ・リチャードは早い段から（本人の決め）
+  if (ev.stage === 'love') {
+    const early = LOVE_EARLY.has(npc);
+    if (friendOf(s, npc) < (early ? TALK.loveEarly : TALK.loveStage)) return null;
+    if (!early && !T.done.some((k) => k.endsWith(`:${npc}`) && !k.startsWith('love_') && !k.startsWith('spec_alone'))) return null;
+  }
   const others = wingNpcs(s).filter((x) => x !== npc && sameWing(s, x, npc));
   const rk = latestRanking(s);
   const n = rk.length;
@@ -228,6 +243,14 @@ export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | n
       if (!target || rel(s, npc, target).wary < 15) return null;
       return { id, npc, target, w: 1 };
     }
+    case 'love_crush': {
+      // 気になっている異性（同じ棟）。いなければ起きない
+      const g = genderOfNpc(npc);
+      const target = [...others].filter((x) => genderOfNpc(x) && genderOfNpc(x) !== g && like(x) >= TALK.crushLike && !allied(s, npc, x))
+        .sort((a, b) => like(b) - like(a) || a.localeCompare(b))[0];
+      if (!target) return null;
+      return { id, npc, target, w: 1.2 };
+    }
     case 'ask_pester': {
       const target = others.find((x) => rel(s, x, npc).like - like(x) >= 15);
       if (!target) return null;
@@ -244,6 +267,8 @@ export function choiceOk(s: GameState, p: TalkPlan, c: EvChoice): boolean {
     case 'third': return !!p.third;
     case 'secret': return !!secretOf(s, p.npc);
     case 'agree': return p.rumorKind === 'agree';
+    // 「こっちは候補に入ってないの？」：主人公が異性で、その人の台詞がある時だけ
+    case 'opposite': return genderOfNpc(p.npc) !== s.hero.gender && evLines(p.id, p.npc, 'me').length > 0;
     case 'pieces': return s.actors.hero.pieces >= 1;
     case 'gift': return canGift(s, p.npc);
     default: return true;
@@ -680,6 +705,34 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
     case 'spec_triangle.ignore':
       reply('ignore'); adjustRel(s, n, 'hero', { wary: 3, like: -1 });
       break;
+    // ---- 異性 4-1「〇〇、ちょっと良いかも」----
+    case 'love_crush.support': {
+      reply('support', 'smile'); friend(2);
+      // 翌日その人が相手に近づく。相手の気持ちしだいで 2 人が近づくか、空振り
+      adjustRel(s, n, tg!, { like: 6 });
+      const ok = rel(s, tg!, n).like >= 20;
+      if (ok) adjustRel(s, tg!, n, { like: 4 });
+      else adjustRel(s, n, tg!, { like: -2 });
+      (scenesOf(s).echo ??= []).push({ day: s.day + 1, npc: n, t: ok ? `${shortName(s, tg!)}と、少し話せた` : '……空振りだった' });
+      break;
+    }
+    case 'love_crush.stop':
+      reply('stop', 'sad'); adjustRel(s, n, tg!, { like: -8 });
+      // 主人公が異性なら、その人の主人公への好意が少し上がる（自分に振り向かせる入口）
+      if (genderOfNpc(n) !== s.hero.gender) adjustRel(s, n, 'hero', { like: 3 });
+      friend(1);
+      break;
+    case 'love_crush.probe':
+      reply('probe', 'smile');
+      T.errands.push({ kind: 'loveProbe', from: n, target: tg!, day: s.day });
+      break;
+    case 'love_crush.me':
+      reply('me', 'surprise');
+      // 友好度と色恋の強さしだいで、照れるだけか、本気にするか
+      adjustRel(s, n, 'hero', { like: friendOf(s, n) >= 50 ? 5 : 2 });
+      if (friendOf(s, n) >= 50) adjustRel(s, n, tg!, { like: -3 });
+      friend(2);
+      break;
     // ---- 噂が本人に届く ----
     case 'rumor_reached.sorry':
       reply('sorry', 'sad'); adjustRel(s, n, 'hero', { hostility: -4 });
@@ -801,7 +854,7 @@ export function errandFor(s: GameState, npc: NpcId): Errand | null {
   const T = talkOf(s);
   // 古い頼まれごと（2 日より前）は消える
   T.errands = T.errands.filter((e) => s.day - e.day <= 2 && s.actors[e.from]?.alive && s.actors[e.target]?.alive);
-  return T.errands.find((e) => (e.kind === 'report' ? e.from === npc : e.target === npc) && (e.kind !== 'repay' || e.day < s.day)) ?? null;
+  return T.errands.find((e) => (e.kind === 'report' || e.kind === 'loveReport' ? e.from === npc : e.target === npc) && (e.kind !== 'repay' || e.day < s.day)) ?? null;
 }
 
 /** 頼まれごとを済ませる：台詞と、残るもの */
@@ -876,6 +929,20 @@ export function doErrand(s: GameState, e: Errand): TalkResult {
       else { tsay('repayNo', e.target, 'sad'); adjustRel(s, 'hero', e.target, { trust: -5 }); }
       break;
     }
+    case 'loveProbe': {
+      // 相手の気持ちを聞く（相手から言い出した人への好意で答えが決まる）。結果を伝えに戻る
+      narr('loveProbeNarr');
+      const yes = rel(s, e.target, e.from).like >= 20;
+      tsay(yes ? 'loveYes' : 'loveNo', e.target, yes ? 'smile' : 'normal');
+      T.errands.push({ kind: 'loveReport', from: e.from, target: e.target, day: s.day, ok: yes });
+      break;
+    }
+    case 'loveReport':
+      narr(e.ok ? 'loveReportYesNarr' : 'loveReportNoNarr');
+      adjustRel(s, e.from, 'hero', { debt: 10, trust: 3 });
+      adjustRel(s, e.from, e.target, { like: e.ok ? 5 : -5 });
+      lifeFriend(s, e.from, 3, key);
+      break;
     case 'defendHeard':
       tsay('defendHeard', e.target, 'smile');
       adjustRel(s, e.target, 'hero', { like: 5, trust: 3 });

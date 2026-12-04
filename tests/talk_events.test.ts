@@ -36,7 +36,7 @@ describe('データ', () => {
       const speakers = ev.tone ? NPC_IDS : (Object.keys(ev.lines ?? {}) as typeof NPC_IDS);
       for (const npc of speakers) {
         expect(evLines(id, npc, 'open').length, `${id}:${npc}`).toBeGreaterThan(0);
-        for (const c of ev.choices) for (const k of REPLY[`${id}.${c.id}`] ?? REPLY[c.id] ?? [c.id]) expect(evLines(id, npc, k).length, `${id}:${npc}:${k}`).toBeGreaterThan(0);
+        for (const c of ev.choices) if (c.cond !== 'opposite' || evLines(id, npc, 'me').length) for (const k of REPLY[`${id}.${c.id}`] ?? REPLY[c.id] ?? [c.id]) expect(evLines(id, npc, k).length, `${id}:${npc}:${k}`).toBeGreaterThan(0);
       }
       for (const [k, v] of Object.entries(ev.tone ?? {})) {
         const rows = (Array.isArray(v[0]) ? v : [v]) as string[][];
@@ -281,5 +281,44 @@ describe('派閥の画面と敵視の印', () => {
     expect(foeMark(s, RICH)).toBe('sure');
     expect(foeMark(s, VIC)).toBe('heard');
     expect(foeMark(s, LEON)).toBe(null);
+  });
+});
+
+describe('異性 4-1「〇〇、ちょっと良いかも」（台詞は本人OK 2026-12-04）', () => {
+  const ROSA = 'npc_11_kisaragi', MIKE = 'npc_06_kiryu', CHLOE = 'npc_05_shiraishi';
+  it('ロザリーは早い段から、マイクは友好度 50 と打算・友情の出来事の後から。相手は気になっている異性', () => {
+    const s = setup(21);
+    setFriend(s, ROSA, 20);
+    rel(s, ROSA, LEON).like = 40;
+    const c = candidateFor(s, 'love_crush', ROSA)!;
+    expect(c.target).toBe(LEON);
+    setFriend(s, MIKE, 60);
+    rel(s, MIKE, EMILY).like = 40;
+    expect(candidateFor(s, 'love_crush', MIKE)).toBe(null);
+    talkOf(s).done.push(`rep_praise:${MIKE}`);
+    expect(candidateFor(s, 'love_crush', MIKE)?.target).toBe(EMILY);
+    // エミリー・ヘレナは言い出さない
+    setFriend(s, EMILY, 80);
+    expect(candidateFor(s, 'love_crush', EMILY as 'npc_09_asahina')).toBe(null);
+  });
+
+  it('「こっちは？」は主人公が異性の時だけ、クロエには無い。探ると相手の答えを聞いて、伝えに戻る', () => {
+    const s = setup(22);
+    s.hero.gender = 'm';
+    const p: TalkPlan = { day: s.day, id: 'love_crush', npc: ROSA, target: LEON };
+    expect(choicesOf(s, p).map((c) => c.id)).toContain('me');
+    expect(choicesOf(s, { ...p, npc: MIKE, target: EMILY }).map((c) => c.id)).not.toContain('me');
+    expect(choicesOf(s, { ...p, npc: CHLOE, target: LEON }).map((c) => c.id)).not.toContain('me');
+    rel(s, LEON, ROSA).like = 30;
+    applyTalk(s, p, 'probe');
+    const e = errandFor(s, LEON)!;
+    expect(e.kind).toBe('loveProbe');
+    const r = doErrand(s, e);
+    expect(r.lines.some((l) => l.s === LEON)).toBe(true);
+    const back = errandFor(s, ROSA)!;
+    expect(back.kind).toBe('loveReport');
+    const like = rel(s, ROSA, LEON).like;
+    doErrand(s, back);
+    expect(rel(s, ROSA, LEON).like).toBeGreaterThan(like);
   });
 });
