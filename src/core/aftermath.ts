@@ -69,6 +69,11 @@ export function aLine(key: string, npc: CharId, vars: Record<string, string | nu
   return s;
 }
 export const hasALine = (key: string): boolean => key in DATA.lines;
+/** 5 つの口調の型 [くだけた, です・ます, 硬い, 〜わ, 年長] の並びから、その人の口調の文を選ぶ（文字列ならそのまま） */
+export function styledText(row: string | readonly string[], npc: CharId): string {
+  if (typeof row === 'string') return row;
+  return row[STYLE_INDEX[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0];
+}
 export const afterPerson = (npc: NpcId) => DATA.people[npc];
 
 // ---------------- 記録 ----------------

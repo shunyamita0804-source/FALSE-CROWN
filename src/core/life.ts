@@ -20,6 +20,7 @@ import { allied, aliveNpcs } from './state';
 import { clockMinutes, CLOCK } from './clock';
 import type { GameState } from './types';
 import { aLine, giftContext } from './aftermath';
+import { hasRomance } from './romance';
 
 /** 調整値（仮の値。設計書の 8 章） */
 export const LIFE = {
@@ -335,6 +336,8 @@ export function refuseNight(s: GameState, npc: NpcId): [string, string] {
  */
 export function nightRomance(s: GameState, npc: NpcId, story: NightStory | null): Line[] {
   if (!story?.romance?.length) return [];
+  // 色恋なしと決めた人（エミリー・ヘレナ。2026-12-02 本人）には出さない。録音済みの声なので、台詞は data に残して使わないだけにする
+  if (!hasRomance(npc)) return [];
   return s.hero.gender !== NPC_BY_ID[npc]?.gender ? story.romance : [];
 }
 
