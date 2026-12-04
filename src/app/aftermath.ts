@@ -17,6 +17,7 @@ import { shortName } from '../core/state';
 import { notify, joinAlliance } from '../core/bonds';
 import { lifeFriend, lifeOf } from '../core/life';
 import { addRespect } from '../core/friendship';
+import { jobVisitLine } from '../core/heroJob';
 import { placeIn } from '../world/sim';
 import { homeOf, isCell, isPrivateRoom } from '../world/rooms';
 import { ROOMS } from '../world/maps';
@@ -122,7 +123,10 @@ function npcVisitTick(s: GameState): void {
       if (!open) { await G.ui.playStory([{ speaker: 'narrator', text: t('after.visitIgnored', { name }) }]); G.save(); return; }
       // 訪ねてきた人と話した夜は、夜の訪問・抜け出しはしない（1 晩に 1 つ）
       lifeOf(s).nightDay = s.day;
-      const intro: StoryLine[] = [{ speaker: 'narrator', text: t('after.visitIn', { name }) }, { speaker: c.npc, text: aLine('vi.intro', c.npc), expr: 'normal' }];
+      // 有名な職業の主人公の部屋：扉を開けた時の最初の一言（その人と 1 回だけ。謝り・抗議の夜は出さない）
+      const serious = c.why.kind === 'reaction' && ['heroBroke', 'theyBroke'].includes(c.why.r.role);
+      const jv = serious ? null : jobVisitLine(s, c.npc);
+      const intro: StoryLine[] = [{ speaker: 'narrator', text: t('after.visitIn', { name }) }, ...(jv ? [{ speaker: c.npc, text: jv, expr: 'smile' }] : []), { speaker: c.npc, text: aLine('vi.intro', c.npc), expr: 'normal' }];
       if (c.why.kind === 'reaction') {
         await runReaction(s, c.why.r, intro);
       } else {

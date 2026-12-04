@@ -451,7 +451,7 @@ export function hudLog(text: string): void {
 
 // ---------------- 手帳（メニュー） ----------------
 
-type Tab = 'status' | 'record' | 'items' | 'relations' | 'allies' | 'relmap' | 'others' | 'people' | 'deals' | 'info' | 'odd' | 'files' | 'history' | 'rules' | 'map' | 'system';
+type Tab = 'status' | 'record' | 'items' | 'relations' | 'allies' | 'faction' | 'relmap' | 'others' | 'people' | 'deals' | 'info' | 'odd' | 'files' | 'history' | 'rules' | 'map' | 'system';
 
 
 /**
@@ -460,7 +460,7 @@ type Tab = 'status' | 'record' | 'items' | 'relations' | 'allies' | 'relmap' | '
  */
 type Group = 'match' | 'people' | 'promise' | 'map' | 'system';
 const GROUP_ICONS: Record<Group, string> = { match: 'rank', people: 'alliance', promise: 'contract', map: 'map', system: 'settings' };
-const groupOf = (tab: Tab): Group => (['status', 'record', 'history', 'rules'].includes(tab) ? 'match' : ['relations', 'allies', 'relmap', 'others', 'people', 'info'].includes(tab) ? 'people' : ['deals', 'items', 'odd', 'files'].includes(tab) ? 'promise' : tab === 'map' ? 'map' : 'system');
+const groupOf = (tab: Tab): Group => (['status', 'record', 'history', 'rules'].includes(tab) ? 'match' : ['relations', 'allies', 'faction', 'relmap', 'others', 'people', 'info'].includes(tab) ? 'people' : ['deals', 'items', 'odd', 'files'].includes(tab) ? 'promise' : tab === 'map' ? 'map' : 'system');
 /** 欄ごとに最後に開いていた中身（閉じても次に同じ所を開く） */
 const lastSub: Partial<Record<Group, Tab>> = {};
 /** 大会の記録で見ている日（未選択なら今日） */
@@ -488,7 +488,7 @@ export function openMenu(initial: Tab = 'status'): void {
     const hasOdd = !isLegacyLayout(s) && hasOddNotes(s);
     switch (g) {
       case 'match': return ['status', 'record', 'history', 'rules'];
-      case 'people': return ['relations', 'allies', 'relmap', 'others', 'people', 'info'];
+      case 'people': return ['relations', 'allies', 'faction', 'relmap', 'others', 'people', 'info'];
       case 'promise': return ['deals', 'items', ...(hasOdd ? ['odd' as Tab] : []), ...(hasFiles ? ['files' as Tab] : [])];
       case 'map': return ['map'];
       case 'system': return ['system'];
@@ -557,6 +557,8 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
       return renderRelations(s, rerender, 'mine');
     case 'allies':
       return renderRelations(s, rerender, 'allies');
+    case 'faction':
+      return renderRelations(s, rerender, 'faction');
     case 'relmap':
       return renderRelations(s, rerender, 'map');
     case 'others':

@@ -2697,6 +2697,21 @@ img.asm-hand { width: 36px; height: 36px; flex: none; }
 .al-p { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 72px; padding: 4px; font: inherit; font-size: 0.85em; color: var(--ivory); background: none; border: none; cursor: pointer; }
 .al-p .face { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 0 0 3px var(--al); }
 .al-p.out { opacity: 0.45; }
+/* 派閥（左＝自分の側・真ん中＝中立・右＝対立。2026-12-04） */
+.fc-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; align-items: start; }
+.fc-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fc-col h4 { margin: 0; text-align: center; font-size: 0.95em; color: var(--gold, #d8b45a); }
+.fc-box { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 8px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.18); background: rgba(10,14,28,0.55); }
+.fc-col.mine .fc-box { border-color: #5aa8e0; background: rgba(40,90,140,0.22); }
+.fc-col.foe .fc-box { border-color: #d0463c; background: rgba(140,36,30,0.22); }
+.fc-p { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 64px; padding: 2px; font: inherit; font-size: 0.82em; color: var(--ivory); background: none; border: none; cursor: pointer; }
+.fc-p .face { width: 48px; height: 48px; border-radius: 50%; }
+.fc-p small { font-size: 0.8em; opacity: 0.85; }
+.fc-col.foe .fc-p .face { box-shadow: 0 0 0 3px #d0463c; }
+.fc-p.heard { opacity: 0.6; }
+.fc-p.heard .face { box-shadow: 0 0 0 3px rgba(208,70,60,0.5); }
+.fc-col.mine .fc-p .face { box-shadow: 0 0 0 3px #5aa8e0; }
+.fc-p.you { cursor: default; }
 /* 大会の記録（日ごと） */
 .hs-days { display: flex; gap: 6px; }
 .hs-game { padding: 8px 12px; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; background: rgba(10,14,28,0.45); }

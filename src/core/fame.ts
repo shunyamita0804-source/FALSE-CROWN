@@ -8,7 +8,8 @@ import { dataText } from '../i18n/data';
 import { Rng } from './rng';
 
 export type Fame = 'famous' | 'known' | 'none';
-interface ReactEntry { by: string; text: string; e?: string; reply?: string; re?: string }
+/** anon：相手を無名と見る一言（有名度のある主人公には出さない） */
+interface ReactEntry { by: string; text: string; e?: string; reply?: string; re?: string; anon?: boolean }
 /** 自己紹介の直後に必ず入る決まった掛け合いの 1 段（data/fame.json の scenes） */
 interface SceneStep {
   id: string;
@@ -113,7 +114,7 @@ const fill = (s: string, heroName: string) => fillNames(s).replace(/\{player\}/g
  * used を渡すと、言った回数が maxPerReactor に届いた人は外し、回数の少ない人から選ぶ（同じ人ばかり反応しないように）。選んだ人の回数は used に足す。
  * 決まった反応が 1 件も使えない時、有名人（famous）はその場の誰か 1 人が一般の反応を言う。少し有名（known）は knownGenericChance の確率で同じく。
  */
-export function introReactions(subject: CharId, present: CharId[], seed: number, opts: { used?: Map<string, number>; heroName?: string } = {}): Reaction[] {
+export function introReactions(subject: CharId, present: CharId[], seed: number, opts: { used?: Map<string, number>; heroName?: string; heroFame?: Fame } = {}): Reaction[] {
   const R = FAME.rules;
   const used = opts.used;
   const heroName = opts.heroName ?? '';
@@ -121,7 +122,11 @@ export function introReactions(subject: CharId, present: CharId[], seed: number,
   const ok = (id: string) => !used || count(id) < R.maxPerReactor;
   const rng = Rng.derive(seed, `fame:${subject}`);
   const here = new Set(present.filter((x) => x !== 'hero' && x !== subject));
-  const fame = fameOf(subject);
+  // 主人公の反応は、2周目の職業（少し有名）でも変えない（本人の決め）。無名と見る一言だけ外す
+  const heroKnown = subject === 'hero' && (opts.heroFame ?? 'none') !== 'none';
+  const fame = subject === 'hero' ? (opts.heroFame === 'famous' ? 'famous' : 'none') : fameOf(subject);
+  // 有名な職業の主人公（課金の特別な職業、2026-12-04 本人）：初対面の反応の代わりに、有名人への反応を 2 人まで
+  if (subject === 'hero' && fame === 'famous') return famousHero(here, rng, used, ok, count, heroName);
   let n = R.maxByFame[fame];
   if (fame === 'known' && n > 1 && !rng.chance(R.knownSecondChance)) n = 1;
   // 無名の人への第一印象は毎回ではない（主人公には必ず）
@@ -133,7 +138,7 @@ export function introReactions(subject: CharId, present: CharId[], seed: number,
   const after = FAME.scenes?.[subject]?.after;
   if (after != null) n = Math.min(n, after);
   if (FAME.scenes?.[subject] && n === 0) return scene;
-  const list = (FAME.reactions[subject] ?? []).map((r, i) => ({ ...r, i })).filter((r) => here.has(r.by as CharId) && ok(r.by) && !sceneBy.has(r.by));
+  const list = (FAME.reactions[subject] ?? []).map((r, i) => ({ ...r, i })).filter((r) => here.has(r.by as CharId) && ok(r.by) && !sceneBy.has(r.by) && !(heroKnown && r.anon));
   // 乱数で混ぜてから、言った回数の少ない人を先に（同じ回数なら乱数の順）
   const picked = rng.shuffle(list).map((r, k) => ({ r, k })).sort((a, b) => count(a.r.by) - count(b.r.by) || a.k - b.k).map((x) => x.r).slice(0, n);
   const bump = (id: string) => used?.set(id, count(id) + 1);
@@ -158,10 +163,19 @@ export function introReactions(subject: CharId, present: CharId[], seed: number,
   return [{ by, text: fill(dataText('fame', `generic.${fame}.${by}`, pool[by]).replace(/\{who\}/g, who), heroName), src: pool[by] }];
 }
 
+function famousHero(here: Set<CharId>, rng: Rng, used: Map<string, number> | undefined, ok: (id: string) => boolean, count: (id: string) => number, heroName: string): Reaction[] {
+  const pool = FAME.generic.famous;
+  const cands = rng.shuffle([...here].filter((id) => pool[id] && ok(id))).sort((a, b) => count(a) - count(b)).slice(0, FAME.rules.maxByFame.famous);
+  return cands.map((by) => {
+    used?.set(by, count(by) + 1);
+    return { by: by as NpcId, text: fill(dataText('fame', `generic.famous.${by}`, pool[by]).replace(/\{who\}/g, heroName), heroName), src: pool[by] };
+  });
+}
+
 /** 自己紹介の順に、全員分の反応を決める（同じ人が言いすぎないよう、回数を数えながら） */
-export function introReactionPlan(order: CharId[], present: CharId[], seed: number, heroName = ''): Map<CharId, Reaction[]> {
+export function introReactionPlan(order: CharId[], present: CharId[], seed: number, heroName = '', heroFame: Fame = 'none'): Map<CharId, Reaction[]> {
   const used = new Map<string, number>();
   const plan = new Map<CharId, Reaction[]>();
-  for (const id of order) plan.set(id, introReactions(id, present, seed, { used, heroName }));
+  for (const id of order) plan.set(id, introReactions(id, present, seed, { used, heroName, heroFame }));
   return plan;
 }

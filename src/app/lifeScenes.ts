@@ -19,6 +19,7 @@ import { ROOMS } from '../world/maps';
 import { homeOf, roomTitle } from '../world/rooms';
 import {
   applyPairExtras, askCandidates, castLines, dueEcho, ECHO_NEAR, finishPair, followable, followTrouble, heroWing, pairTime, SCENES, sceneById, sceneIn, sceneTime, scenesOf, solveTrouble, todaysPair, todaysTrouble, troubleHelpers, troubleOf, troubledNpc, visibleOptions,
+  troubleHint,
 } from '../core/lifeScenes';
 import { itemName } from '../core/life';
 import { afterOf, afterPairLines, aLine, finishAfterPair, mournOf, mournRoom } from '../core/aftermath';
@@ -169,7 +170,7 @@ export async function troubleScene(npc: NpcId): Promise<void> {
       await G.ui.playStory([
         { speaker: 'narrator', text: t('life.troubleAskNarr', { name: shortName(s, helper) }) },
         { speaker: helper, text: fillLine(aLine('tr.askHelper', helper, { owner: shortName(s, npc) })), expr: 'think' },
-        { speaker: helper, text: fillLine(tr.hint), expr: 'normal' },
+        { speaker: helper, text: fillLine(troubleHint(tr, helper)), expr: 'normal' },
         ...toStory(tr.found), ...toStory(tr.ok),
         { speaker: npc, text: fillLine(aLine('tr.askThanks', npc, { helper: shortName(s, helper) })), expr: 'smile' },
       ]);

@@ -12,11 +12,13 @@ import { Sound, type BgmId } from '../audio/audio';
 import { lineClip, voiceClip, type ExtraVoice } from '../audio/voice';
 import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringSeats, type IntroLine, type Seat } from '../core/introduction';
 import { fameTag, introReactionPlan } from '../core/fame';
+import { heroFame, heroFameLevel, heroJobDef, jobIntroReactions, jobText } from '../core/heroJob';
 import { NPC_BY_ID } from '../data/characters';
 import { introRadar } from './abilitychart';
 import { rngOf } from '../core/state';
 import type { Actor } from '../core/types';
-import type { CharId, NpcId } from '../data/characters';
+import { fillNames, type CharId, type NpcId } from '../data/characters';
+import { lineText } from '../i18n/data';
 import { t } from '../i18n/i18n';
 import { canEnter } from '../world/access';
 import { ROOMS } from '../world/maps';
@@ -81,9 +83,13 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     // 反応した人に本人が返すこともある（返しは by が本人、about が反応した人）。同じ人ばかり反応しないよう、全員分をまとめて決める
     type Beat = { kind: 'self'; line: IntroLine; n: number } | { kind: 'react'; by: CharId; about: CharId; text: string; expr?: string; voice?: string; src?: string };
     const beats: Beat[] = [];
-    const plan = introReactionPlan(lines.map((l) => l.id), ids, s.seed, s.hero.name);
+    const plan = introReactionPlan(lines.map((l) => l.id), ids, s.seed, s.hero.name, heroFame(s));
+    // 主人公の職業への反応（data/job_reactions.json）。ふつうの初対面の反応の代わりに出す。脱獄犯（伏せている）はヴィクターの一言を足すだけ
+    const jobReact = jobIntroReactions(s, ids);
     lines.forEach((line, n) => {
       beats.push({ kind: 'self', line, n });
+      if (line.id === 'hero') for (const r of jobReact.list) beats.push({ kind: 'react', by: r.by as CharId, about: 'hero', text: fillNames(lineText(r.text)).replace(/\{player\}/g, s.hero.name), expr: r.e, src: r.text });
+      if (line.id === 'hero' && jobReact.replace) return;
       for (const r of plan.get(line.id) ?? []) {
         // 決まった掛け合いは、言う相手（to）の方を向き、録ってある声があれば鳴らす
         beats.push({ kind: 'react', by: r.by, about: r.to ?? line.id, text: r.text, expr: r.expr, voice: r.voice, src: r.src });
@@ -171,7 +177,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       a.bubble = { text: MARK, until: s.simTime + 3_600_000 };
       faceAll(l.id);
       drawHead(t('intro.count', { i: beat.n + 1, n: lines.length }));
-      const meta = l.age != null ? `${t('intro.age', { n: l.age })}　${l.job ?? ''}` : t('intro.player');
+      const meta = l.age != null ? `${t('intro.age', { n: l.age })}　${l.job ?? ''}` : l.job ? `${t('intro.player')}　${l.job}` : t('intro.player');
       profile.className = `intro-profile on${l.id === 'hero' ? ' hero' : ''}`;
       // 胸から上の絵は枠を付けず、透過のまま台詞の枠の上に立たせる
       // 登場の演出（introductions.json の reveal）：はじめは別の絵（サングラスなど）で出て、少し置いてからパッと外す。声は外したあと
@@ -180,7 +186,9 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       profile.append(b);
       // 名前と年齢・職業は 1 行の名札にまとめ、台詞の枠の上の縁にかぶせる。
       // 有名かどうかの印は出さない（周りの反応で感じ取らせる。本人の指摘 2026-11-30）。肩書きの一行だけ台詞の上に
-      const fame = fameTag(l.id);
+      // 主人公は、有名な職業（2周目・特別な職業）の時だけ肩書きを出す
+      const hj = l.id === 'hero' && heroFameLevel(s) >= 1 && !heroJobDef(s)?.secret ? heroJobDef(s) : undefined;
+      const fame = hj ? { tag: jobText(hj, 'label', s.hero.gender) } : fameTag(l.id);
       tab.append(h('div', { class: 'intro-name' }, h('b', null, l.name)), h('span', { class: 'intro-meta' }, meta));
       card.append(
         tab,

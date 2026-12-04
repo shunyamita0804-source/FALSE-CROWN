@@ -15,7 +15,7 @@ import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
 import { addRespect, friendOf } from './friendship';
 import { adjustRel } from './state';
-import { afterOf, afterPairCandidate } from './aftermath';
+import { afterOf, afterPairCandidate, styledText } from './aftermath';
 import { aliveNpcs } from './state';
 import { learnTaste, lifeFriend, lifeOf, tasteOf, type ItemId, type Taste } from './life';
 import type { GameState } from './types';
@@ -46,7 +46,7 @@ export interface Trouble {
   /** 解決した時の地の文と、本人のお礼 */
   found: Line[]; ok: Line[];
   /** 人に相談した時、相談された人が言う手がかり */
-  hint: string; suited: Ability[];
+  hint: string | string[]; suited: Ability[];
   /** 一緒に取り組む（所要時間 min 分。その間の会話 talk） */
   together: { label: string; min: number; talk: Line[] };
   /** 今は断った時の返事と、後で気にかけた時の一言 */
@@ -101,6 +101,8 @@ export const requestLines = (npc: NpcId) => DATA.requests[npc];
 /** 人ごとの短い声（argue・thanks・agree・laugh。監獄棟の出来事 core/wing.ts でも使う） */
 export const voiceOf = (npc: NpcId, k: keyof Voice): string | undefined => DATA.voice[npc]?.[k];
 export const troubleOf = (npc: NpcId): Trouble | undefined => DATA.troubles[npc];
+/** 相談された人が言う手がかり。言う人の口調で（5 つの口調の型。2026-12-04 点検：全員が同じ男っぽい口調で言っていた） */
+export const troubleHint = (t: Trouble, helper: NpcId): string => lineText(styledText(t.hint, helper));
 export const PAIR_SCENES: readonly PairScene[] = DATA.pairs;
 export const RANDOM_SCENES: readonly PairScene[] = DATA.random;
 

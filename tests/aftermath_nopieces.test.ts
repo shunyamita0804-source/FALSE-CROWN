@@ -35,7 +35,7 @@ describe('ピースの無い約束破り', () => {
     const open = reactionOpen(s, r).map((l) => l.t).join('');
     expect(open).toContain('クラウン・ハイスト');
     expect(open).not.toContain('ピース');
-    expect(reactionChoices(s, r, tr).map((c) => c.id)).toEqual(['forgive', 'makeup', 'distance']);
+    expect(reactionChoices(s, r, tr).map((c) => c.id)).toEqual(['forgive', 'makeup', 'distance', 'expose']);
     const res = applyReaction(s, r, 'makeup');
     expect(res.lines.length).toBe(1);
     expect(res.lines[0].t).not.toContain('ピース');

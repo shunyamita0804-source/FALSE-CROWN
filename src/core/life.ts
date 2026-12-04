@@ -332,6 +332,7 @@ export function refuseNight(s: GameState, npc: NpcId): [string, string] {
 /**
  * 夜の話の終わりに足す、少し恋愛っぽい一言（本人の案 2026-11-30）。主人公と異性で、相手が独身の時だけ
  * （独身かどうかは data/life.json の romance の有無で表す。既婚の人の話には romance を書かない）。
+ * エミリー・ヘレナ（色恋なし）にもある軽い一言は、本人が「これくらいは入れてもいい」と了承（2026-12-04）。
  */
 export function nightRomance(s: GameState, npc: NpcId, story: NightStory | null): Line[] {
   if (!story?.romance?.length) return [];

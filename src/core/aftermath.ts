@@ -14,6 +14,7 @@
 import { cinWantsApproach } from './cin_social';
 import afterJson from '../data/life_after.json';
 import { lineText } from '../i18n/data';
+import { getLang } from '../i18n/i18n';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
 import { Rng } from './rng';
@@ -69,6 +70,11 @@ export function aLine(key: string, npc: CharId, vars: Record<string, string | nu
   return s;
 }
 export const hasALine = (key: string): boolean => key in DATA.lines;
+/** 5 つの口調の型 [くだけた, です・ます, 硬い, 〜わ, 年長] の並びから、その人の口調の文を選ぶ（文字列ならそのまま） */
+export function styledText(row: string | readonly string[], npc: CharId): string {
+  if (typeof row === 'string') return row;
+  return row[STYLE_INDEX[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0];
+}
 export const afterPerson = (npc: NpcId) => DATA.people[npc];
 
 // ---------------- 記録 ----------------
@@ -394,12 +400,23 @@ export function reactionOpen(s: GameState, r: Reaction): Line[] {
   }
 }
 
+/** 「みんなに言う」を聞かせる相手：主人公と同じ棟にいる、破った人以外の生き残り */
+const EXPOSE_FRIEND = 30;
+export function exposeAudience(s: GameState, breaker: NpcId): NpcId[] {
+  const prison = s.actors.hero.house === 'prison';
+  return aliveNpcs(s).filter((id) => id !== breaker && (s.actors[id].house === 'prison') === prison);
+}
+
 /** 主人公の選び方（無ければ一言だけで終わる） */
 export function reactionChoices(s: GameState, r: Reaction, tr: (k: string, v?: Record<string, string | number>) => string): Choice[] {
   const c = (id: string, v?: Record<string, string | number>): Choice => ({ id, label: tr(`after.c.${r.role}.${id}`, v) });
   switch (r.role) {
     // ピースの無い約束：補償の代わりに「次の競技で埋め合わせを求める」、返金の代わりに「次は守ると約束する」
-    case 'theyBroke': return (r.hap!.paid ?? 0) > 0 ? [c('forgive'), c('compensate', { n: r.hap!.paid ?? 0 }), c('distance')] : [c('forgive'), c('makeup'), c('distance')];
+    // 4つ目「みんなに言う」（2026-12-04 特殊条件「裏切りの直後」）：同じ棟に聞かせる相手がいる時だけ
+    case 'theyBroke': return [
+      ...((r.hap!.paid ?? 0) > 0 ? [c('forgive'), c('compensate', { n: r.hap!.paid ?? 0 }), c('distance')] : [c('forgive'), c('makeup'), c('distance')]),
+      ...(exposeAudience(s, r.npc).length ? [c('expose')] : []),
+    ];
     case 'heroBroke': return (r.hap!.paid ?? 0) > 0
       ? [c('sorry'), ...(s.actors.hero.pieces >= 1 ? [c('refund', { n: Math.min(r.hap!.paid ?? 0, s.actors.hero.pieces) })] : []), c('retort')]
       : [c('sorry'), c('promise'), c('retort')];
@@ -457,6 +474,22 @@ export function applyReaction(s: GameState, r: Reaction, choice: string | null):
         addFriend(s, 'hero', n, st === 'defiant' ? -4 : -2, `after:${k}`);
         adjustRel(s, n, 'hero', { hostility: st === 'defiant' ? 8 : 4 });
         return { lines: [say('tb.r.refuse', st === 'defiant' ? 'smirk' : 'sad')] };
+      }
+      if (choice === 'expose') {
+        // みんなに言う：同じ棟の人の、破った人への信用が下がる。破った人と仲の良い人は、言いふらした主人公を少し嫌う。
+        // 破った人は主人公を恨む（開き直る人ほど強く）。その日と翌日は近づいてこない
+        const heard = exposeAudience(s, n);
+        for (const m of heard) {
+          adjustRel(s, m, n, { trust: -6, wary: 6 });
+          if (rel(s, m, n).like >= EXPOSE_FRIEND) adjustRel(s, m, 'hero', { like: -2 });
+          else adjustRel(s, m, 'hero', { trust: 1 });
+        }
+        adjustRel(s, n, 'hero', { hostility: st === 'defiant' ? 12 : 8, like: -4 });
+        addFriend(s, 'hero', n, -3, `after:${k}`);
+        s.flags[`distance:${n}`] = s.day + 1;
+        const ja = getLang() === 'ja';
+        const names = heard.slice(0, 3).map((m) => shortName(s, m)).join(ja ? '・' : ', ') + (heard.length > 3 ? (ja ? 'たち' : ' and others') : '');
+        return { lines: [say(st === 'defiant' ? 'tb.r.exposeDefiant' : 'tb.r.expose', st === 'defiant' ? 'smirk' : 'sad')], note: { key: 'after.note.exposed', vars: { name: shortName(s, n), names } } };
       }
       // 距離を置く：その日と翌日は近づいてこない。主人公の側の信用も下がる
       s.flags[`distance:${n}`] = s.day + 1;

@@ -60,11 +60,33 @@ describe('競技の出来事の記録と反応', () => {
     const r = reactionFor(s, A)!;
     expect(r.role).toBe('theyBroke');
     const ids = reactionChoices(s, r, tr).map((c) => c.id);
-    expect(ids).toEqual(['forgive', 'compensate', 'distance']);
+    expect(ids).toEqual(['forgive', 'compensate', 'distance', 'expose']);
     applyReaction(s, r, 'forgive');
     expect(reactionFor(s, A)?.role).not.toBe('theyBroke');
     // ゲートの一言とも重ならない
     expect(s.flags[`gateRemark:${A}`]).toBeTruthy();
+  });
+
+  it('裏切りの直後「みんなに言う」：同じ棟の人の、破った人への信用が下がり、破った人は主人公を恨む', () => {
+    const s = day2();
+    noteCoop(s, { key: 'g1', match: 'ゲート', a: A, b: 'hero', kind: 'broke', breaker: A, paid: 2 });
+    recordMainAftermath(s, 'ゲート');
+    const r = reactionFor(s, A)!;
+    const other = NPC_IDS.find((n) => n !== A)!;
+    const before = rel(s, other, A).trust;
+    const hostile = rel(s, A, 'hero').hostility;
+    const res = applyReaction(s, r, 'expose');
+    expect(res.lines.length).toBe(1);
+    expect(res.note?.key).toBe('after.note.exposed');
+    expect(rel(s, other, A).trust).toBeLessThan(before);
+    expect(rel(s, A, 'hero').hostility).toBeGreaterThan(hostile);
+    expect(Number(s.flags[`distance:${A}`])).toBe(s.day + 1);
+    // 別の棟の人には届かない。聞かせる相手がいなければ選べない
+    const s2 = day2(2);
+    for (const n of NPC_IDS) s2.actors[n].house = n === A ? 'living' : 'prison';
+    noteCoop(s2, { key: 'g1', match: 'ゲート', a: A, b: 'hero', kind: 'broke', breaker: A, paid: 2 });
+    recordMainAftermath(s2, 'ゲート');
+    expect(reactionChoices(s2, reactionFor(s2, A)!, tr).map((c) => c.id)).not.toContain('expose');
   });
 
   it('協力したのに片方だけ監獄棟：助けられた側が次の協力を申し出る', () => {

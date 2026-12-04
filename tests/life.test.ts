@@ -321,6 +321,7 @@ describe('夜の訪問の段階（本人の案 2026-11-30）', () => {
       for (const x of personOf(id as 'npc_08_dojima')!.night.stories) expect(x.romance, x.id).toBeUndefined();
     }
   });
+
 });
 
 describe('監獄棟の人への差し入れと頼まれごと（本人の案 2026-11-30）', () => {
