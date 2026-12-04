@@ -10,7 +10,8 @@ import Phaser from 'phaser';
 import { G } from '../app/game';
 import { arrivalName } from '../app/arrival';
 import { isMeetingRoom } from '../world/meeting';
-import { assetFile, bodyScale, CHAR_FOOT, CHAR_H, CHAR_SCALE, CHAR_W, charFolder, TILE } from '../assets/registry';
+import { assetFile, availableAssets, bodyScale, CHAR_FOOT, CHAR_H, CHAR_SCALE, CHAR_W, charFolder, isHeroJobFolder, TILE } from '../assets/registry';
+import { SHEET_KEY } from './BootScene';
 import { drawCharSheet, drawLightmap, drawProp, drawRoom, drawShadow } from '../assets/placeholders';
 import { hashString } from '../core/rng';
 import { shortName } from '../core/state';
@@ -282,10 +283,33 @@ export class FieldScene extends Phaser.Scene {
     v.bubble.setResolution(res);
   }
 
+  /**
+   * フィールドで使う絵のフォルダ。主人公は職業別の絵（hero_m_student など）があればそれ。
+   * 職業別の絵は起動時には読まず（BootScene）、初めて要った時にここで読み始める。読み終わるまでは今の主人公の絵で描く
+   */
+  private heroSheets = new Map<string, 'loading' | 'ready'>();
+  private folderOf(id: CharId): string {
+    const s = G.state!;
+    const folder = charFolder(id, s.hero.gender);
+    if (!isHeroJobFolder(folder)) return folder;
+    const st = this.heroSheets.get(folder);
+    if (st === 'ready') return folder;
+    if (!st) {
+      this.heroSheets.set(folder, 'loading');
+      for (const file of availableAssets()) {
+        const m = new RegExp(`^characters/${folder}/(walk|stand|sit|sit_diag|walk_diag|stand_diag)@2x\\.(png|webp|jpg)$`).exec(file);
+        if (m) this.load.spritesheet(`${SHEET_KEY[m[1]]}:${folder}`, `assets/${file}`, { frameWidth: CHAR_W * 2, frameHeight: CHAR_H * 2 });
+      }
+      this.load.once(Phaser.Loader.Events.COMPLETE, () => this.heroSheets.set(folder, this.textures.exists(`char:${folder}`) ? 'ready' : 'loading'));
+      this.load.start();
+    }
+    return `hero_${s.hero.gender}`;
+  }
+
   /** キャラクターのスプライトシート（正式素材があれば読み込み済みのもの、無ければ仮素材） */
   private charTexture(id: CharId): string {
     const s = G.state!;
-    const folder = charFolder(id, s.hero.gender);
+    const folder = this.folderOf(id);
     const key = `char:${folder}`;
     if (this.textures.exists(key)) return key;
     const def = id === 'hero' ? null : NPC_BY_ID[id as NpcId];
@@ -1501,13 +1525,13 @@ export class FieldScene extends Phaser.Scene {
       const px = pose ? pose.x : (tx + 0.5) * TILE;
       const py = pose ? pose.y : (ty + 1) * TILE - 10;
       // 人ごとの表示倍率（頭の大きさをそろえる。絵は加工しない。registry の BODY_SCALE）
-      const bk = bodyScale(charFolder(a.id, s.hero.gender));
+      const bk = bodyScale(this.folderOf(a.id));
       // 座っている人：正式の着席の絵で、席の腰の位置に、席の向きで描く
       const seat = a.seat && a.seat.room === this.roomId ? furnitureOf(this.roomId)?.seats.find((q) => q.id === a.seat!.id) : undefined;
       // 着席の絵が無い人（進行役など）は、座らせずに席の脇に立った姿で描く（体を切って座ったように見せる仮処理はやめた。本人の指示 2026-11-29）
-      const canSit = !!seat && (this.textures.exists(`sit:${charFolder(a.id, s.hero.gender)}`) || this.textures.exists(`sitd:${charFolder(a.id, s.hero.gender)}`));
+      const canSit = !!seat && (this.textures.exists(`sit:${this.folderOf(a.id)}`) || this.textures.exists(`sitd:${this.folderOf(a.id)}`));
       if (seat && canSit) {
-        const folder = charFolder(a.id, s.hero.gender);
+        const folder = this.folderOf(a.id);
         const sitKey = `sit:${folder}`;
         const diagKey = `sitd:${folder}`;
         if (this.textures.exists(diagKey) && SIT_DIAG[seat.facing] !== undefined) {
@@ -1563,7 +1587,7 @@ export class FieldScene extends Phaser.Scene {
       } else v.idle += dt;
       const walking = !!a.step || !!pose?.moving || v.idle < WALK_LINGER_MS;
       if (!walking || jumped) v.dist = 0;
-      const folder = charFolder(a.id, s.hero.gender);
+      const folder = this.folderOf(a.id);
       const standKey = `stand:${folder}`;
       const walkKey = `char:${folder}`;
       const row = DIR_ROW[pose ? pose.dir : a.pos.dir];

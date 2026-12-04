@@ -8,6 +8,7 @@
 import { TALK_PROTO } from './talkproto';
 import { strategyEnabled } from '../core/strategy';
 import { introParticipants, markIntroduced } from '../core/introduction';
+import { HERO_JOBS, jobText } from '../core/heroJob';
 import { isPrivateRoom } from '../world/rooms';
 import { G } from '../app/game';
 import { autoAdvance } from '../core/autoplay';
@@ -49,9 +50,19 @@ function devCast(): { cast?: string[]; castMode?: 'random' | 'default' } {
 
 /** 試遊の主人公の性別（開発者メニューの切り替え。端末に覚える） */
 const devGender = (): 'm' | 'f' => { try { return localStorage.getItem('fc.devGender') === 'f' ? 'f' : 'm'; } catch { return 'm'; } };
+/** 試遊の主人公の職業（見た目と台詞が変わる。押すたびに次の職業。端末に覚える。2026-12-04） */
+/** 未設定（null）の時は職業を決めずに始める（オープニングで選ぶ） */
+const devJob = (): string | null => { try { const j = localStorage.getItem('fc.devJob'); return j && HERO_JOBS.some((x) => x.id === j) ? j : null; } catch { return null; } };
+const nextDevJob = (): void => {
+  const ids: (string | null)[] = [null, ...HERO_JOBS.map((x) => x.id)];
+  const next = ids[(ids.indexOf(devJob()) + 1) % ids.length];
+  try { if (next) localStorage.setItem('fc.devJob', next); else localStorage.removeItem('fc.devJob'); } catch { /* 保存できない端末 */ }
+};
 function fresh(): GameState {
   const g = devGender();
   const s = newGame({ gender: g, name: DEFAULT_HERO_NAMES[g], difficulty: G.meta.settings.difficulty, ...devCast() });
+  const job = devJob();
+  if (job) s.flags.heroJob = job;
   setHeroGender(g);
   // 途中から始める検証では、DAY 1 の自己紹介は済んだことにする（自己紹介は専用のボタンから）
   // 全員を「紹介を聞いた」扱いにして、最初に話しかけた時に自己紹介を始めないようにする
@@ -467,6 +478,7 @@ export function devMenu(): Promise<GameState | null> {
             b('DAY1 アセンブルパズルから', () => { const x = useNewDay1(fresh()); x.flags.openingDone = true; x.phase = 'morning'; done(x); }),
             // 主人公の性別（オープニングの部屋・招待状、職業の呼び名などが変わる。2026-12-04）
             b(`主人公：${devGender() === 'f' ? '女性' : '男性'}`, () => { try { localStorage.setItem('fc.devGender', devGender() === 'f' ? 'm' : 'f'); } catch { /* 保存できない端末 */ } render(); }),
+            b(`職業：${(() => { const d = HERO_JOBS.find((x) => x.id === devJob()); return d ? jobText(d, 'short', devGender()) : '未設定'; })()}`, () => { nextDevJob(); render(); }),
             // 製品版の鍵の見え方（参加者登録の職業・ショップ）を開発版で確かめる（2026-12-04）
             b(`製品版の鍵：${devLocks() ? '見る' : '見ない'}`, () => { setDevLocks(!devLocks()); render(); })),
           // 初めて棟に入った時の館内の案内（2026-12-03）。メインマッチは自動対戦で済ませ、14:30 のゲームホールから歩き出す

@@ -5,7 +5,8 @@
  * - 鍵：薄暗くして金の錠（顔は見せる）。2 周目の職業は結末まで遊ぶと開く（買えない）。特別な職業はショップで手に入る
  * - ショップ：完成パック（広告なし＋特別な職業 4 つ）と、特別な職業を 1 つずつ。決済は未実装で、価格も出さない
  * 職業ごとの顔は、合格した通常の立ち絵（public/assets/ui/hero_jobs/{m,f}_{職業}）。会社員は今の主人公の絵。
- * 会社役員・名門大の学生・人気美容師は絵をまだ頼んでいないので、元の職業の顔で仮置き。
+ * 2 周目の 3 職業（会社役員・有名大学生・カリスマ美容師）も 12-04 に届いた。絵が無い職業は元の職業の顔で仮置きする。
+ * 選んだ後のゲーム中の主人公の絵（立ち絵・顔・フィールド）は characters/hero_<性別>_<職業>/（assets/registry.ts の charFolder）。
  */
 import { G } from '../app/game';
 import { CHANNEL, PRODUCTS, Purchase, SPECIAL_JOBS, devLocks, jobOpen, owns, type ProductId } from '../app/entitlement';

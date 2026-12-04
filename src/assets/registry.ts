@@ -50,9 +50,25 @@ export function assetUrl(path: string): string | null {
 
 export const charAsset = (id: string, kind: 'walk' | 'stand' | 'face' | `portrait_${string}`) => `characters/${id}/${kind}`;
 
-/** キャラクターの素材フォルダ名（主人公は性別で分かれる） */
+/**
+ * 主人公の職業（2026-12-04 本人：職業ごとに主人公の見た目が変わる）。選んだ職業の絵（characters/hero_<性別>_<職業>/）が
+ * あれば、主人公の立ち絵・顔・フィールドの絵はそのフォルダを使う。会社員（sales）と、まだ職業を選んでいない時は今の hero_m・hero_f。
+ * 職業はゲームの状態（flags.heroJob）にあるので、main.ts が読み方を渡す（ここから状態を読まない：読み込みの循環を避ける）
+ */
+let heroJobOf: () => string | null = () => null;
+export function bindHeroJob(fn: () => string | null): void {
+  heroJobOf = fn;
+}
+/** 職業別の主人公のフォルダか（hero_m_student など） */
+export const isHeroJobFolder = (folder: string): boolean => /^hero_[mf]_[a-z0-9]+$/.test(folder);
+/** 職業別の主人公の絵が届いているか */
+export const hasHeroJobArt = (gender: 'm' | 'f', job: string): boolean => job !== 'sales' && !!assetFile(`characters/hero_${gender}_${job}/portrait_normal`);
+
+/** キャラクターの素材フォルダ名（主人公は性別で分かれ、職業の絵があれば職業別のフォルダ） */
 export function charFolder(id: string, gender: 'm' | 'f'): string {
-  return id === 'hero' ? `hero_${gender}` : id;
+  if (id !== 'hero') return id;
+  const job = heroJobOf();
+  return job && hasHeroJobArt(gender, job) ? `hero_${gender}_${job}` : `hero_${gender}`;
 }
 
 export const EXPRESSIONS = ['normal', 'smile', 'anger', 'sad', 'wary', 'smirk', 'surprise', 'think'] as const;
