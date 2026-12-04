@@ -31,7 +31,7 @@ import { setScreenProvider } from '../worldscreen';
 import type { DeskHooks } from '../desk';
 import { closeTalkLayers, nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
-import { cinRankDialog, cinTeamDialog, type Local } from './cin';
+import { boughtText, cinRankDialog, cinTeamDialog, type Local } from './cin';
 import { useCinLines } from './cinlines';
 
 type Plan = 'idle' | 'going' | 'drawing' | 'back' | 'done';
@@ -382,8 +382,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       // 相談の間は、次の段階のヒントを受付で買える（自分だけが先に読める。チームへの報告は会議室で）
       if (phase() === 'answer' && team('hero')) {
         const v = eng.view(slot.state, 'hero') as CinView;
-        const why = v.bought ? t('cin.bought') : v.teamStatus !== 'solving' ? t('cin.desk.solved') : v.stage >= STAGES ? t('cin.noBuyLast') : !v.canBuy ? t('cin.noBuy') : s.actors.hero.pieces < CIN.approved.hintCost ? t('cin.noPieces') : undefined;
-        return [{ id: 'hint', label: t('cin.desk.hint'), detail: t('cin.desk.hintDetail'), cost: CIN.approved.hintCost, disabled: why }];
+        const why = v.bought ? t('cin.bought') : v.teamStatus !== 'solving' ? t('cin.desk.solved') : !v.clueMode && v.stage >= STAGES ? t('cin.noBuyLast') : !v.canBuy ? t('cin.noBuy') : s.actors.hero.pieces < CIN.approved.hintCost ? t('cin.noPieces') : undefined;
+        return [{ id: 'hint', label: t('cin.desk.hint'), detail: t(v.clueMode ? 'cin.x.deskDetail' : 'cin.desk.hintDetail'), cost: CIN.approved.hintCost, disabled: why }];
       }
       if (!prep()) return [{ id: 'none', label: t('cin.desk.notNow'), detail: '', cost: 0, free: true, disabled: t('cin.desk.notNow') }];
       const drawn = team('hero');
@@ -394,7 +394,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         if (!eng.validate(slot.state, 'hero', { t: 'buy', desk: true })) return null;
         ui.submit({ t: 'buy', desk: true });
         const v = eng.view(slot.state, 'hero') as CinView;
-        return v.bought ? h('div', { class: 'col', style: 'gap:8px;align-items:center' }, h('div', { class: 'small dim' }, t('cin.boughtTitle')), h('div', { class: 'cin-secret' }, t('cin.boughtIs', { text: v.bought })), h('div', { class: 'small dim' }, t('cin.desk.hintAfter'))) : null;
+        return v.bought ? h('div', { class: 'col', style: 'gap:8px;align-items:center' }, h('div', { class: 'small dim' }, t('cin.boughtTitle')), h('div', { class: 'cin-secret' }, boughtText(v)), h('div', { class: 'small dim' }, t('cin.desk.hintAfter'))) : null;
       }
       if (id !== 'draw' || !eng.validate(slot.state, 'hero', { t: 'draw' })) return null;
       ui.submit({ t: 'draw' });
@@ -419,7 +419,10 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     setScreenProvider(MEETING_MAPS[x], () => {
       if (G.hall?.slot !== slot || !inQuestion()) return null;
       const tm = st().teams.find((y) => y.id === x);
-      const v = eng.view(slot.state, 'hero') as CinView;
+      // チームごとのヒントの問題：その部屋のチームの人の見え方で映す（主人公の部屋以外にほかのチームのヒントを出さない）
+      const hv = eng.view(slot.state, 'hero') as CinView;
+      const who = hv.clueMode && x !== team('hero') ? tm?.members[0] : undefined;
+      const v = who ? (eng.view(slot.state, who) as CinView) : hv;
       const prog = st().teams.map((y) => `${y.id}${y.adopted.map((z) => (z.ok ? 1 : 0)).join('')}`).join('/');
       return { key: `cin:${st().qi}:${st().stage}:${phase()}:${tm?.status}:${tm?.cands.length}:${prog}:${v.mask}:${v.hints.length}`, build: () => wallBoard(st(), x, v) };
     });
@@ -430,7 +433,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     // 問題の合間は全体の順位
     if (!inQuestion()) return { key: `cinrank:${st().qi}:${st().players.map((p) => `${st().team[p] ?? ''}${st().pts[p] ?? 0}`).join(',')}`, build: () => h('div', { class: 'cin-hallq' }, standingsCard(s, st(), true)) };
     const v = eng.view(slot.state, 'hero') as CinView;
-    return { key: `cinq:${st().qi}:${st().stage}:${v.mask}`, build: () => h('div', { class: 'cin-hallq' }, questionCard(st(), v.mask, v.hints[v.hints.length - 1] ?? '', undefined, v.pic)) };
+    // チームごとのヒントの問題は、ホール（全員が見る）には伏せ字だけ。絵も見せない（チームごとに見える部分が違う）
+    return { key: `cinq:${st().qi}:${st().stage}:${v.mask}`, build: () => h('div', { class: 'cin-hallq' }, v.clueMode ? questionCard(st(), v.mask.replace(/[^○ ]/g, '○'), t('cin.x.hintNote'), undefined, null) : questionCard(st(), v.mask, v.hints[v.hints.length - 1] ?? '', undefined, v.pic)) };
   });
   let lastPhase = phase();
   /** 判定が出たら、開いている画面を閉じて会議室の大画面を見せる */
@@ -824,11 +828,14 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** 組んだ相手に、買ったヒントを教える（本物・別の言葉。嘘は正解の発表で分かり、この試合の信用が大きく下がる） */
   const tellHintFace = async (npc: NpcId, api: HallTalkApi) => {
     const v = eng.view(slot.state, 'hero') as CinView;
-    const real = v.bought;
-    const fakes = v.reportChoices.filter((x) => x !== real).slice(0, real ? 3 : 4);
-    const text = await choose<string | null>(t('cin.tellHint.title', { name: nm(npc) }), h('div', { class: 'col', style: 'gap:6px' },
-      real ? h('div', { class: 'cin-secret' }, t('cin.boughtIs', { text: real })) : h('div', { class: 'small dim' }, t('cin.tellHint.noBuy')),
-      h('div', { class: 'small dim' }, t('cin.tellHint.note'))), [
+    // チームごとのヒントの問題：教えるのは自分のチームの今のヒント（嘘の候補は、ほかの候補に当てはまる言葉）
+    const real = v.clueMode ? v.hints[v.stage - 1] ?? null : v.bought;
+    const fakes = v.clueMode
+      ? [...new Set(v.cands0.flatMap((c) => c.tags))].filter((x) => x !== real && !v.hints.includes(x)).sort((a, b) => hash(`${a}:${v.qid}`) - hash(`${b}:${v.qid}`)).slice(0, 3)
+      : v.reportChoices.filter((x) => x !== real).slice(0, real ? 3 : 4);
+    const text = await choose<string | null>(t(v.clueMode ? 'cin.x.tellHint.title' : 'cin.tellHint.title', { name: nm(npc) }), h('div', { class: 'col', style: 'gap:6px' },
+      real ? h('div', { class: 'cin-secret' }, v.clueMode ? t('cin.x.tellHint.mine', { st: v.stage, text: real }) : t('cin.boughtIs', { text: real })) : h('div', { class: 'small dim' }, t('cin.tellHint.noBuy')),
+      h('div', { class: 'small dim' }, t(v.clueMode ? 'cin.x.tellHint.note' : 'cin.tellHint.note'))), [
       ...(real ? [{ label: `${real}　${t('cin.trueMark')}`, value: real as string | null, kind: 'primary' as const }] : []),
       ...fakes.map((x) => ({ label: x, value: x as string | null })),
       { label: t('common.cancel'), value: null },
@@ -964,13 +971,13 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
    */
   const reportOnReturn = async (asker: NpcId) => {
     const v = eng.view(slot.state, 'hero') as CinView;
-    if (v.stage >= STAGES || v.reports.some((r) => r.who === 'hero' && r.stage === v.stage) || !s.actors[asker]?.alive) return;
+    if ((!v.clueMode && v.stage >= STAGES) || v.reports.some((r) => r.who === 'hero' && r.stage === v.stage) || !s.actors[asker]?.alive) return;
     const ask = tn('cin.repBack.ask', asker);
     chatSay(asker, ask);
     const heard = v.xhintsIn.filter((x) => x.stage === v.stage).map((x) => x.text);
     const fakes = v.reportChoices.filter((x) => x !== v.bought && !heard.includes(x)).slice(0, 3);
     const pick = await choose<string | null>(nm(asker), h('div', { class: 'col', style: 'gap:6px' }, h('div', null, `${t('cin.q.open')}${ask}${t('cin.q.close')}`),
-      v.bought ? h('div', { class: 'cin-secret' }, t('cin.boughtIs', { text: v.bought })) : h('div', { class: 'small dim' }, t('cin.repBack.note'))), [
+      v.bought ? h('div', { class: 'cin-secret' }, boughtText(v)) : h('div', { class: 'small dim' }, t('cin.repBack.note'))), [
       ...(v.bought ? [{ label: `${v.bought}　${t('cin.trueMark')}`, value: v.bought as string | null, kind: 'primary' as const }] : []),
       ...heard.map((x) => ({ label: `${x}　${t('cin.repBack.heard')}`, value: x as string | null })),
       ...fakes.map((x) => ({ label: x, value: x as string | null })),

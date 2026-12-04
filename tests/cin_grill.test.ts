@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_IDS, type CharId } from '../src/data/characters';
 import { newSlot } from '../src/core/runner';
-import { CIN_ENGINE as E, cinGuilt, cinQuestion, grillTopics, type CinState, type CinView } from '../src/matches/cin';
+import { CIN_ENGINE as E, cinGuilt, cinQuestion, clueOf, grillTopics, type CinState, type CinView } from '../src/matches/cin';
 import { applyGrill, grillAnswer, grillReact, grillReply, heroAnswer, type GrillIn } from '../src/core/cin_grill';
 import { rel } from '../src/core/state';
 import { freshState } from './helpers';
@@ -80,23 +80,42 @@ describe('インサイト：問い詰める', () => {
     expect(re).toMatchObject({ who: b, reason: 'admit', info: 'tip', text: 'かすてら', with: other });
   });
 
-  it('報告したヒントが次の段階で違うと分かると、チーム全員が気づく', () => {
+  it('チームごとのヒント：同じヒントを買った仲間には嘘の報告がその場でばれ、食い違う報告はほかの仲間が気づく', () => {
     const { s, mates } = start();
-    const liar = mates[0];
-    const real = cinQuestion(s.lang, s.qs[s.qi]).stages[1].hint;
-    s.reports.push({ q: s.qi, stage: 1, who: liar, team: s.team[liar] as 'A', text: `${real}ではない何か`, truth: null });
-    // 段階を進める（全員棄権で投票）
-    for (let g = 0; g < 600 && s.stage === 1 && s.phase === 'answer'; g++) {
-      const p = E.pending(s)[0];
-      if (!p) break;
-      E.submit(s, p, E.defaultMove(s, p));
-    }
-    for (let g = 0; g < 50 && s.phase === 'verdict'; g++) for (const p of P) if (E.validate(s, p, { t: 'ready' })) E.submit(s, p, { t: 'ready' });
-    expect(s.stage).toBe(2);
-    const x = (s.sights ?? []).find((y) => y.kind === 'hint' && y.who === liar);
-    expect(x).toBeTruthy();
+    const [liar, honest, third] = mates;
+    const qq = cinQuestion(s.lang, s.qs[s.qi]);
+    const X = (['A', 'B', 'C'] as const).find((x) => x !== s.team.hero)!;
+    const fromX = s.teams.find((x) => x.id === X)!.members[0];
+    const real = clueOf(s, qq, X, s.stage - 1)!;
+    // 主人公はチーム X のヒントを買った。liar は X の人から本当のヒントを聞いたが、違う言葉で報告する
+    s.buys.push({ who: 'hero', q: s.qi, stage: s.stage, src: X });
+    E.submit(s, fromX, { t: 'xhint', to: liar, text: real });
+    E.submit(s, liar, { t: 'report', text: `${real}ではない何か`, aside: true });
+    const x = (s.sights ?? []).find((y) => y.kind === 'hint' && y.who === liar)!;
+    expect(x.by).toEqual(['hero']);
     expect(grillTopics(s, 'hero').some((y) => y.who === liar && y.kind === 'hint')).toBe(true);
-    expect(cinGuilt(s, x!).what).toBe('lie');
+    expect(cinGuilt(s, x).what).toBe('lie');
+    // honest は X の人から聞いた本当の言葉を報告：liar と食い違うので third が気づくが、問い詰めてもやましくない
+    E.submit(s, s.teams.find((t) => t.id === X)!.members[1], { t: 'xhint', to: honest, text: real });
+    E.submit(s, honest, { t: 'report', text: real, aside: true });
+    const y = (s.sights ?? []).find((z) => z.kind === 'hint' && z.who === honest)!;
+    expect(y.by).toContain(third);
+    expect(cinGuilt(s, y).guilty).toBe(false);
+  });
+
+  it('チームごとのヒント：買うとほかのチームの今の段階のヒント。チームの画面に出るのは自分のチームのヒントだけ', () => {
+    const { s } = start();
+    const qq = cinQuestion(s.lang, s.qs[s.qi]);
+    E.submit(s, 'hero', { t: 'buy', desk: true });
+    const v = E.view(s, 'hero') as CinView;
+    expect(v.clueMode).toBe(true);
+    expect(v.boughtFrom).not.toBe(s.team.hero);
+    expect(v.bought).toBe(clueOf(s, qq, v.boughtFrom, s.stage - 1));
+    expect(v.hints).toEqual([clueOf(s, qq, s.team.hero as 'A', 0)]);
+    expect([...v.mask].every((c) => c === '○')).toBe(true);
+    // 3 チームのヒントは互いに違う
+    const all = (['A', 'B', 'C'] as const).map((x) => clueOf(s, qq, x, 0));
+    expect(new Set(all).size).toBe(qq.genre === 'silhouette' ? 1 : 3);
   });
 
   it('やましくない人を強く問い詰めると、気を悪くすることがある', () => {

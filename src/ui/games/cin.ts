@@ -11,7 +11,7 @@ import { Sound } from '../../audio/audio';
 import { buildCtx } from '../../core/runner';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { CIN, cinOpinion, cinTeamOf, fallbackAlloc, OBJECT_REASONS, STAGES, type CinCand, type CinMove, type CinSight, type CinState, type CinTeam, type CinView } from '../../matches/cin';
+import { CIN, cinOpinion, cinTeamOf, fallbackAlloc, OBJECT_REASONS, STAGES, type CinCand, type CinMove, type CinSight, type CinState, type CinTeam, type CinView, type TeamId } from '../../matches/cin';
 import { face } from '../art';
 import { tn } from '../../npc/speech';
 import { getLang } from '../../i18n/i18n';
@@ -123,8 +123,10 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
     } else if (e.kind === 'report') {
       // 頼まれて受付から戻った人は「戻った。」から（その人の口調で）
       const back = v.log[i - 1]?.kind === 'back' && v.log[i - 1].who === e.who;
-      const key = back ? 'cin.chat.reportBack' : 'cin.chat.report';
-      out.push(bubble(v, ui, e.who, e.who === 'hero' ? t(key, { text: e.text ?? '' }) : tn(key, e.who, { text: e.text ?? '' }), 'rep'));
+      // チームごとのヒント：どのチームのヒントか（買った・別チームの人から聞いた・出どころ不明）
+      const key = v.clueMode ? (!e.info ? 'cin.x.chat.reportAny' : e.reason === 'heard' ? 'cin.x.chat.reportHeard' : back ? 'cin.x.chat.reportBack' : 'cin.x.chat.report') : back ? 'cin.chat.reportBack' : 'cin.chat.report';
+      const rv = { text: e.text ?? '', team: e.info ?? '' };
+      out.push(bubble(v, ui, e.who, e.who === 'hero' ? t(key, rv) : tn(key, e.who, rv), 'rep'));
       const r = other(e.who, seed);
       say(r, fl('rep', r ?? 'hero', seed, { text: e.text ?? '', name: name(e.who) }));
     } else if (e.kind === 'buy') {
@@ -182,11 +184,16 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
 }
 
 /** 別チームの人からこっそり聞いたこと（1 文字・密約の答え）。チャットの下に貼り付けず、お題の枠の下にまとめる（新しい発言が隠れないように） */
+/** 買ったヒントの 1 行（チームごとのヒントの問題は、どのチームの物か） */
+export function boughtText(v: Pick<CinView, 'bought' | 'clueMode' | 'boughtFrom'>): string {
+  return v.clueMode ? t('cin.x.boughtIs', { text: v.bought ?? '', team: v.boughtFrom ?? '' }) : t('cin.boughtIs', { text: v.bought ?? '' });
+}
+
 function secretsEl(v: CinView, ui: MatchUi): HTMLElement | null {
   const xs: HTMLElement[] = [];
   for (const g of v.giftsIn) xs.push(h('div', { class: 'cin-secret gift' }, face(g.from, 'sm'), t('cin.chat.gift', { name: ui.name(g.from), team: v.teamOf[g.from] ?? '', n: g.idx + 1, ch: g.ch })));
   for (const x of v.tipsIn) xs.push(h('div', { class: 'cin-secret' }, face(x.from, 'sm'), t('cin.chat.tip', { name: ui.name(x.from), text: x.text })));
-  for (const x of v.xhintsIn) xs.push(h('div', { class: 'cin-secret hint' }, face(x.from, 'sm'), t('cin.chat.xhint', { name: ui.name(x.from), st: x.stage + 1, text: x.text })));
+  for (const x of v.xhintsIn) xs.push(h('div', { class: 'cin-secret hint' }, face(x.from, 'sm'), v.clueMode ? t('cin.x.chat.xhint', { name: ui.name(x.from), team: v.teamOf[x.from] ?? '', st: x.stage, text: x.text }) : t('cin.chat.xhint', { name: ui.name(x.from), st: x.stage + 1, text: x.text })));
   return xs.length ? h('div', { class: 'cin-secrets' }, ...xs) : null;
 }
 
@@ -293,11 +300,11 @@ async function tellFlow(v: CinView, ui: MatchUi, to: CharId, solved: string): Pr
 async function hintFlow(v: CinView, ui: MatchUi): Promise<void> {
   const reported = v.reports.some((r) => r.who === v.self && r.stage === v.stage);
   const pick = await choose<string | null>(t('cin.cmd.hint'), h('div', { class: 'col', style: 'gap:6px' },
-    v.bought ? h('div', { class: 'cin-secret' }, t('cin.boughtIs', { text: v.bought })) : h('div', { class: 'small dim' }, t('cin.buyNote', { n: CIN.approved.hintCost })),
-    h('div', { class: 'small dim' }, t('cin.reportNote'))), [
-    { label: t('cin.buy', { n: CIN.approved.hintCost }), value: 'buy', kind: 'primary', disabled: !v.canBuy, hint: v.canBuy ? undefined : v.bought ? t('cin.bought') : v.stage >= STAGES ? t('cin.noBuyLast') : t('cin.noBuy') },
-    { label: t('cin.askBuy'), value: 'ask', disabled: !!v.askedTo || !v.mates.length || v.stage >= STAGES, hint: v.askedTo ? t('cin.askedTo', { name: ui.name(v.askedTo) }) : t('cin.askBuyHint') },
-    { label: t('cin.report'), value: 'report', disabled: reported || v.stage >= STAGES, hint: reported ? t('cin.reported') : undefined },
+    v.bought ? h('div', { class: 'cin-secret' }, boughtText(v)) : h('div', { class: 'small dim' }, t(v.clueMode ? 'cin.x.buyNote' : 'cin.buyNote', { n: CIN.approved.hintCost })),
+    h('div', { class: 'small dim' }, t(v.clueMode ? 'cin.x.reportNote' : 'cin.reportNote'))), [
+    { label: t('cin.buy', { n: CIN.approved.hintCost }), value: 'buy', kind: 'primary', disabled: !v.canBuy, hint: v.canBuy ? undefined : v.bought ? t('cin.bought') : !v.clueMode && v.stage >= STAGES ? t('cin.noBuyLast') : t('cin.noBuy') },
+    { label: t('cin.askBuy'), value: 'ask', disabled: !!v.askedTo || !v.mates.length || (!v.clueMode && v.stage >= STAGES), hint: v.askedTo ? t('cin.askedTo', { name: ui.name(v.askedTo) }) : t('cin.askBuyHint') },
+    { label: t('cin.report'), value: 'report', disabled: reported || (!v.clueMode && v.stage >= STAGES), hint: reported ? t('cin.reported') : undefined },
     { label: t('common.cancel'), value: null },
   ], { pauses: false, cancel: null });
   if (pick === 'buy') {
@@ -306,7 +313,7 @@ async function hintFlow(v: CinView, ui: MatchUi): Promise<void> {
     Sound.se('coins');
     ui.submit({ t: 'buy' } satisfies CinMove);
     const nv = ui.engine.view(ui.slot.state, 'hero') as CinView;
-    if (nv.bought) { Sound.se('deskBell'); await choose(t('cin.boughtTitle'), h('div', { class: 'cin-secret' }, nv.bought), [{ label: t('common.close'), value: true, kind: 'primary' }], { pauses: false, cancel: true }); }
+    if (nv.bought) { Sound.se('deskBell'); await choose(t('cin.boughtTitle'), h('div', { class: 'cin-secret' }, boughtText(nv)), [{ label: t('common.close'), value: true, kind: 'primary' }], { pauses: false, cancel: true }); }
     return;
   }
   if (pick === 'ask') {
@@ -338,7 +345,7 @@ async function hintFlow(v: CinView, ui: MatchUi): Promise<void> {
     return;
   }
   if (pick === 'report') {
-    const text = await choose<string | null>(t('cin.report'), t('cin.reportLead'), [...v.reportChoices.map((x) => ({ label: x === v.bought ? `${x}　${t('cin.trueMark')}` : x, value: x as string | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
+    const text = await choose<string | null>(t('cin.report'), t(v.clueMode ? 'cin.x.reportLead' : 'cin.reportLead'), [...v.reportChoices.map((x) => ({ label: x === v.bought ? `${x}　${t('cin.trueMark')}` : x, value: x as string | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
     if (text) ui.submit({ t: 'report', text } satisfies CinMove);
   }
 }
@@ -447,8 +454,9 @@ function cmdBtn(label: string, run: () => void, o: { ghost?: boolean; cls?: stri
 }
 
 /** 問い詰めの件の 1 行（選ぶ時の文） */
-export function grillTopicLabel(v: Pick<CinView, 'teamOf'>, nm: (id: CharId) => string, x: CinSight & { rumor?: boolean }): string {
+export function grillTopicLabel(v: Pick<CinView, 'teamOf'> & { clueMode?: boolean }, nm: (id: CharId) => string, x: CinSight & { rumor?: boolean }): string {
   const key = x.kind === 'hint' ? 'hint' : x.kind === 'deal' && x.rumor ? 'rumor' : x.kind === 'desk' && !x.with ? 'deskNone' : x.kind;
+  if (key === 'hint' && v.clueMode) return t('cin.x.grillTopic', { who: nm(x.who), text: x.text ?? '' });
   return t(`cin.grill.topic.${key}`, { who: nm(x.who), with: x.with ? nm(x.with) : '', team: x.with ? v.teamOf[x.with] ?? '' : '', text: x.text ?? '' });
 }
 
@@ -543,10 +551,12 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
     h('div', { class: 'cin-q' },
       v.pic ? picEl(v.pic, 'qline') : null,
       h('div', { class: 'cin-qcol' }, h('small', { class: 'cin-cap' }, t('cin.maskCap', { n: nLetters })), maskEl(v.mask, v.giftsIn.map((g) => g.idx))),
-      h('div', { class: 'cin-qcol' }, h('small', { class: 'cin-cap' }, t('cin.hintCap')), h('div', { class: 'cin-hints' }, v.hints.map((x, i) => h('div', { class: 'cin-hint' }, h('b', null, `${i + 1}`), x)))),
+      h('div', { class: 'cin-qcol' }, h('small', { class: 'cin-cap', title: v.clueMode ? t('cin.x.hintNote') : undefined }, v.clueMode && v.myTeam ? t('cin.x.hintCap', { team: v.myTeam }) : t('cin.hintCap')), h('div', { class: 'cin-hints' }, v.hints.map((x, i) => h('div', { class: 'cin-hint' }, h('b', null, `${i + 1}`), x)))),
       status),
-    v.bought ? h('div', { class: 'cin-secret' }, t('cin.boughtIs', { text: v.bought })) : null,
-    over ? h('div', { class: 'cin-answer' }, t('cin.answerIs', { text: v.answer! })) : null);
+    v.bought ? h('div', { class: 'cin-secret' }, boughtText(v)) : null,
+    over ? h('div', { class: 'cin-answer' }, t('cin.answerIs', { text: v.answer! })) : null,
+    // 正解の後：3 チームそれぞれに出ていたヒント（どこで話が食い違ったかが分かる）
+    over && v.allHints ? h('div', { class: 'cin-allhints' }, h('small', { class: 'cin-cap' }, t('cin.x.allHints')), ...(['A', 'B', 'C'] as TeamId[]).map((x) => h('div', { class: `cin-allhints-row${x === v.myTeam ? ' mine' : ''}` }, h('span', { class: `cin-team ${TEAM_CLS[x]}` }, x), (v.allHints![x] ?? []).join('　／　')))) : null);
 
   // 投票になったら、候補をチャットの下に大きく出す（相談の間は右の列に細く）
   const below: Child[] = [];
