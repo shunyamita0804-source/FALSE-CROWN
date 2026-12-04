@@ -6,10 +6,10 @@
     "teamSize": 4,
     "prepSeconds": 180,
     "questions": 5,
-    "answerSeconds": [240, 120, 90],
+    "answerSeconds": [300, 150, 120],
     "teamPoints": [20, 12, 8],
     "splitSeconds": 60,
-    "breakSeconds": 120,
+    "breakSeconds": 150,
     "hintCost": 1,
     "credit": { "initial": 50, "min": 0, "max": 100 }
   },

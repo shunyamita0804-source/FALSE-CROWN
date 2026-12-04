@@ -41,10 +41,15 @@ const { chromium, devices } = require('playwright');
     if (s.phase === 'answer') break;
   }
   await page.waitForTimeout(1500);
-  const hallPos = () => page.evaluate(() => { const a = window.__fc.G.state.actors; const npcs = window.__fcSlot.state.players.filter((p) => p !== 'hero' && a[p]); return { hero: a.hero.pos.room, hy: a.hero.pos.y, inHall: npcs.filter((p) => a[p].pos.room === 'main_arena').length, n: npcs.length, ys: npcs.map((p) => a[p].pos.y) }; });
+  const hallPos = () => page.evaluate(() => { const a = window.__fc.G.state.actors; const npcs = window.__fcSlot.state.players.filter((p) => p !== 'hero' && a[p]); return { hero: a.hero.pos.room, hy: a.hero.pos.y, xs: npcs.map((p) => a[p].pos.x), inHall: npcs.filter((p) => a[p].pos.room === 'main_arena').length, n: npcs.length, ys: npcs.map((p) => a[p].pos.y) }; });
   const p1 = await hallPos();
-  check('第1問の始まり：全員がホールのスクリーンの前', p1.hero === 'main_arena' && p1.inHall === p1.n && Math.max(...p1.ys) <= 10, JSON.stringify(p1));
-  await page.waitForTimeout(6500); // お題の発表
+  check('第1問の始まり：全員がホールのスクリーンの前', p1.hero === 'main_arena' && p1.inHall === p1.n && Math.max(...p1.ys) <= 10 && Math.max(...p1.xs) <= 14 && Math.min(...p1.xs) >= 2, JSON.stringify(p1));
+  // お題の板：シルエットの絵・答えのマス・ヒントが板の中に収まる（12-04 本人の実機：ヒントの行が切れていた）
+  await page.waitForTimeout(1800);
+  const popFit = await page.evaluate(() => { const box = document.querySelector('.cin-pop.go .cin-pop-body') ?? document.querySelector('.cin-pop .cin-pop-body'); const hint = document.querySelector('.cin-pop .cin-pop-hint'); const pic = document.querySelector('.cin-pop .cin-pic'); if (!box || !hint) return null; const b = box.getBoundingClientRect(), r = hint.getBoundingClientRect(); return { fits: r.bottom <= b.bottom + 1 && r.top >= b.top - 1, pic: !!pic, zoom: !!pic?.classList.contains('zoom'), badge: !!pic?.querySelector('.cin-pic-zoom') }; });
+  check('お題の板：シルエットの絵とヒントが板に収まり、拡大の札が出る', !!popFit && popFit.fits && popFit.pic && popFit.zoom && popFit.badge, JSON.stringify(popFit));
+  await shot('d0_q1_pop');
+  await page.waitForTimeout(4700); // お題の発表
   const p2 = await hallPos();
   check('お題の後すぐには会議室へ行かない（見て反応してから）', p2.inHall === p2.n, JSON.stringify(p2));
   // 相談のペース：仲間がそろうまで待ってから、雑談 → 探り → 候補
@@ -74,6 +79,17 @@ const { chromium, devices } = require('playwright');
   const walkBtns = await page.evaluate(() => [...document.querySelectorAll('.hall-extra-btn')].filter((b) => b.offsetParent).map((b) => b.textContent));
   check('歩いている時に「全体の順位」「チーム」', walkBtns.length === 2, JSON.stringify(walkBtns));
   await shot('d1b_wall');
+  // チームと全体の順位の窓（12-04 本人：もう少し大きく、文字も大きく）
+  for (const [name, file] of [['全体の順位', 'd1c_rank'], ['チーム', 'd1d_team']]) {
+    await page.locator('.hall-extra-btn', { hasText: name }).first().tap().catch(() => {});
+    await page.waitForTimeout(700);
+    const dlg = await page.evaluate(() => { const d = document.querySelector('.cin-big-dlg'); if (!d) return null; const r = d.getBoundingClientRect(); const st = document.querySelector('.stage, #stage') ?? document.body; return { w: Math.round(r.width), vw: Math.round(st.getBoundingClientRect().width), fs: getComputedStyle(d).fontSize, clipped: [...d.querySelectorAll('.cin-srow, .cin-mem')].some((x) => x.getBoundingClientRect().bottom > r.bottom) }; });
+    check(`「${name}」の窓が大きく、中身が切れない`, !!dlg && dlg.w >= dlg.vw * 0.6 && !dlg.clipped, JSON.stringify(dlg));
+    await shot(file);
+    await page.locator('.cin-big-dlg .close-x, .cin-big-dlg .btn-x, .overlay .closex, .overlay [aria-label="閉じる"]').first().tap().catch(async () => { await tapIf(/^閉じる$/); });
+    await page.waitForTimeout(500);
+    if (await page.locator('.cin-big-dlg').count()) { await page.keyboard.press('Escape').catch(() => {}); await page.waitForTimeout(400); }
+  }
   await openRoom();
   // 相談の画面をすっきり（2026-12-04 本人）：段の帯・正誤表・信用度・全体順位は出さず、お題の 1 行に今の段、右に候補と提案
   const lean = await page.evaluate(() => ({ flow: !!document.querySelector('.cin-flow'), vbox: !!document.querySelector('.cin-vbox'), mems: !!document.querySelector('.cin-mems'), rank: [...document.querySelectorAll('.match button')].some((b) => /全体の順位/.test(b.textContent) && b.offsetParent), head: !!document.querySelector('.cin-qframe .cin-head'), st: document.querySelector('.cin-qstat')?.textContent ?? '', cands: !!document.querySelector('.cin-side .cin-candbox') }));
@@ -315,6 +331,14 @@ const { chromium, devices } = require('playwright');
     check('ノック：お題の最中も、会った相手と「組む」を持ちかけられる', dealt, cmds2.slice(0, 200));
     await shot('d14_deal_re');
     await shot('d12_knock_talk');
+    // 組んだ相手の信用度の行（仲間の行と同じ形。12-04 本人：仮の UI に見えた）
+    for (let i = 0; i < 6 && await page.locator('.overlay .btn-x, .talk-cmdrow .btn-x').count(); i++) { await page.locator('.overlay .btn-x, .talk-cmdrow .btn-x').last().tap().catch(() => {}); await page.waitForTimeout(500); }
+    await page.evaluate(() => { const s = window.__fcSlot.state; s.bond ??= {}; });
+    await page.locator('.hall-extra-btn', { hasText: 'チーム' }).first().tap().catch(() => {});
+    await page.waitForTimeout(800);
+    const bond = await page.evaluate(() => { const b = document.querySelector('.cin-big-dlg .cin-bond'); if (!b) return null; const n = b.querySelector('.cin-bond-name b'); return { credit: !!b.querySelector('.cin-credit'), oneLine: n ? n.getBoundingClientRect().height < 40 : false, text: b.textContent }; });
+    if (bond) check('組んだ相手の信用度：仲間と同じ枠つきの棒で、名前が 1 行', bond.credit && bond.oneLine, JSON.stringify(bond));
+    await shot('d15_team_bond');
   }
   check('エラーなし', !errs.length, errs.slice(0, 3).join(' | '));
   await b.close();

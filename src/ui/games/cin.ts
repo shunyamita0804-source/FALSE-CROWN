@@ -206,7 +206,7 @@ function candRows(v: CinView, pick?: (c: CinCand) => void): HTMLElement {
 /** チームの 4 人（点と推理信用度）。相談の画面には出さず、ホール・会議室を歩いている時の「チーム」から開く（2026-12-04 本人） */
 export async function cinTeamDialog(v: CinView, ui: MatchUi): Promise<void> {
   if (!v.myTeam) return;
-  await choose(t('cin.teamTag', { team: v.myTeam }), h('div', { class: 'cin-mems' }, creditHead(), ...[v.self as CharId, ...v.mates].map((m) => memberRow(v, ui, m)), bondList(v, ui)), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true });
+  await choose(t('cin.teamTag', { team: v.myTeam }), h('div', { class: 'cin-mems' }, creditHead(), ...[v.self as CharId, ...v.mates].map((m) => memberRow(v, ui, m)), bondList(v, ui)), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true, cls: 'cin-big-dlg' });
 }
 
 /** 組んでいる別チームの人と、この試合だけの信用度（2026-12-04 本人：試合中の信用度は友好度と分ける） */
@@ -214,9 +214,15 @@ function bondList(v: CinView, ui: MatchUi): HTMLElement | null {
   const xs = Object.entries(v.bonds).filter(([o]) => v.deals.includes(o as CharId) || v.bonds[o] !== 40);
   if (!xs.length) return null;
   const lv = (b: number) => (b >= 70 ? 'high' : b >= 45 ? 'mid' : 'low');
-  return h('div', { class: 'cin-bonds' }, h('small', { class: 'cin-cap' }, t('cin.bond.title')),
-    ...xs.sort((a, b) => b[1] - a[1]).map(([o, b]) => h('div', { class: `cin-bond ${lv(b)}` }, face(o as CharId, 'xs'), h('b', null, ui.name(o as CharId)), h('small', { class: 'dim' }, t('cin.teamTag', { team: v.teamOf[o] ?? '' })),
-      h('span', { class: 'cin-bond-bar' }, h('i', { style: `width:${b}%` })), h('small', null, `${t(`cin.bond.lv.${lv(b)}`)} ${b}`), v.deals.includes(o as CharId) ? null : h('small', { class: 'dim' }, t('cin.bond.notDealt')))));
+  // 仲間の信用度の行と同じ形（顔・名前・チームの札・枠つきの棒）。仮の細い棒に見えた（2026-12-04 本人の実機）
+  return h('div', { class: 'cin-bonds' }, h('div', { class: 'cin-cap cin-bonds-cap' }, t('cin.bond.title')),
+    h('div', { class: 'cin-bonds-list' }, ...xs.sort((a, b) => b[1] - a[1]).map(([o, b]) => {
+      const tm = v.teamOf[o];
+      return h('div', { class: `cin-mem cin-bond ${lv(b)}` }, face(o as CharId, 'sm'), h('div', { class: 'cin-mem-b' },
+        h('div', { class: 'row cin-bond-name' }, h('b', null, ui.name(o as CharId)), tm ? h('span', { class: `cin-team cin-bond-tm ${TEAM_CLS[tm]}` }, t('cin.teamTag', { team: tm })) : null,
+          v.deals.includes(o as CharId) ? null : h('small', { class: 'dim' }, t('cin.bond.notDealt'))),
+        h('div', { class: 'row cin-credit-row' }, h('div', { class: 'cin-credit cin-bond-credit' }, h('i', { style: `width:${b}%` }), h('small', null, `${t(`cin.bond.lv.${lv(b)}`)}　${b}`)))));
+    })));
 }
 
 async function askConf(title: string): Promise<number | null> {
@@ -575,7 +581,7 @@ function standList(v: CinView, ui: MatchUi): HTMLElement {
 
 /** 全体の順位（ホール・会議室を歩いている時の「全体順位」から開く。2026-12-04 本人） */
 export async function cinRankDialog(v: CinView, ui: MatchUi): Promise<void> {
-  await choose(t('cin.rankTitle'), h('div', { class: 'col', style: 'gap:6px' }, h('div', { class: 'small dim' }, t('cin.rankNote')), standList(v, ui)), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true });
+  await choose(t('cin.rankTitle'), h('div', { class: 'col', style: 'gap:6px' }, h('div', { class: 'small dim' }, t('cin.rankNote')), standList(v, ui)), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true, cls: 'cin-big-dlg' });
 }
 
 /** 候補を押した時：支持する／反論する */

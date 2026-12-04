@@ -211,7 +211,16 @@ function nextDoor(a: Actor): DoorDef | undefined {
 }
 
 /** アクターの移動を dt ミリ秒進める */
+/**
+ * 主人公と話している相手（会話の窓が開いている間）。どの場面の動かし方でも、いま踏み出している 1 マスで立ち止まる
+ * （2026-12-04 本人の実機：ゲームホールで話しかけているのに、ロザリーが歩いて行ってしまった。ほかの NPC も同じ）
+ */
+const talkHeld = new Set<string>();
+export function holdForTalk(id: string, on: boolean): void { if (on) talkHeld.add(id); else talkHeld.delete(id); }
+export const heldForTalk = (id: string): boolean => talkHeld.has(id);
+
 export function moveActor(state: GameState, a: Actor, dt: number, speed: number, halt = false): void {
+  if (talkHeld.has(a.id)) halt = true;
   // 座っている人が動く時は、先に立つ（席を空ける）
   if (a.seat && (a.step || a.path.length || a.route.length)) releaseSeat(state, a.id);
   let budget = (dt / 1000) * speed;

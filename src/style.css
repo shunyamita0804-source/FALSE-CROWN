@@ -4703,12 +4703,15 @@ input.type-dock-input, .type-dock-input { flex: 1; min-width: 0; font-size: 18px
 .cin-hallq .cin-pic.big { width: 96px; height: 96px; }
 
 /* インサイト：組んだ相手との、この試合だけの信用度（チームの画面の下） */
-.cin-bonds { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid rgba(214, 178, 94, 0.3); padding-top: 8px; }
-.cin-bond { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.cin-bond-bar { flex: 0 0 120px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
-.cin-bond-bar i { display: block; height: 100%; background: #c9a24b; }
-.cin-bond.high .cin-bond-bar i { background: #6fcf8e; }
-.cin-bond.low .cin-bond-bar i { background: #d9645a; }
+.cin-bonds { grid-column: 1 / -1; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(214, 178, 94, 0.3); padding-top: 8px; }
+.cin-bonds-cap { color: #f5e3a8; font-size: 0.78em; }
+.cin-bonds-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.cin-bond-name { gap: 8px; align-items: center; flex-wrap: nowrap; white-space: nowrap; }
+.cin-bond-name > b { white-space: nowrap; }
+.cin-bond-tm { font-size: 0.78em; padding: 1px 8px; }
+.cin-bond-credit { flex: 1; }
+.cin-bond.high .cin-bond-credit i { filter: hue-rotate(-70deg) saturate(1.2); }
+.cin-bond.low .cin-bond-credit i { filter: hue-rotate(140deg) saturate(1.4); }
 .cin-secret.hint { border-color: rgba(120, 190, 255, 0.55); }
 
 /* ---- クラウン・インサイト 相談画面の部品（UI_1204_2。PNG は表示の 2 倍、9-slice は csv の値の 2 倍で切る） ---- */
@@ -4738,3 +4741,27 @@ html[data-ui-assets~="v11/cin/ci_field_team"] .cin-team-btn > span::before { bac
 /* 順位の名前は 1 行（「リチャ／ード」と折れていた） */
 .cin-srow > .cin-sname { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.02em; }
 .cin-srow > * { flex-shrink: 0; } .cin-srow > .cin-sname { flex-shrink: 1; }
+/* シルエットの拡大：縁をぼかして虫めがねの札（12-04 本人「ちょん切れている」） */
+.cin-pic.zoom .cin-pic-img { inset: 0; -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 55%, transparent 100%); mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 55%, transparent 100%); }
+.cin-pic-zoom { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px 1px 4px; border-radius: 999px; background: rgba(6,10,26,0.82); border: 1px solid rgba(232,199,106,0.7); color: #f5e3a8; font-size: 10px; line-height: 14px; white-space: nowrap; pointer-events: none; }
+.cin-pic-zoom::before { content: '🔍'; margin-right: 2px; font-size: 9px; }
+.cin-pic.wall .cin-pic-zoom { font-size: 8px; line-height: 11px; padding: 0 4px 0 2px; }
+/* お題の板：シルエットは絵を左、マスとヒントを右に */
+.cin-pop-qrow { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.cin-pop-qtext { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.cin-pop-q.has-pic .cin-pic.big { width: 150px; height: 150px; margin: 0; }
+.cin-pop.wide .cin-pop-q.has-pic .cin-pic.big { width: 112px; height: 112px; }
+
+/* チーム・全体の順位の窓：大きく、文字も大きく（12-04 本人の実機「もう少し大きく」） */
+.choose-dlg.cin-big-dlg { width: min(1060px, 90%); min-width: 0; max-width: none; font-size: 1.14em; }
+.cin-big-dlg .cin-stand { grid-template-columns: repeat(3, 1fr); }
+.cin-big-dlg .cin-mems { min-width: 0; gap: 10px 22px; }
+.cin-big-dlg .face.sm { width: 44px; height: 44px; }
+.cin-big-dlg .cin-mem { gap: 10px; }
+.cin-big-dlg .cin-credit { height: 18px; }
+.cin-big-dlg .cin-credit small { line-height: 18px; font-size: 0.72em; }
+.cin-big-dlg .cin-stand { gap: 6px 16px; max-height: none; overflow: visible; }
+.cin-big-dlg .cin-srow { font-size: 1em; padding: 3px 0 3px 8px; gap: 8px; }
+.cin-big-dlg .cin-srow .face.xs { width: 32px; height: 32px; }
+.cin-big-dlg .cin-srow .cin-tm { font-size: 0.8em; }
+html[data-ui-assets~="v11/cin/cn_team_a"] .cin-bond-tm { padding-left: 24px; } html[data-ui-assets~="v11/cin/cn_team_a"] .cin-bond-tm::before { width: 20px; height: 20px; }
