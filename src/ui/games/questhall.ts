@@ -21,7 +21,8 @@ import { DURATION_MS, QC, fullInfo, isOut, makeInfo, makePact, questTick, receiv
 import { B_COLORS, C_IDS } from '../../matches/quest_gen';
 import { B_CELL, B_COLS, B_ORIGIN, B_ROWS, B_START, Q_KEYS, Q_ROOM, bCellAt, isQuestRoom, keyOfRoom, type Loc, type QKey } from '../../matches/quest_places';
 import { dirTo, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../../world/sim';
-import { setWorldCanvas } from '../worldcanvas';
+import { canvasImage, setWorldCanvas } from '../worldcanvas';
+import { assetUrl } from '../../assets/registry';
 import { choose, h, toast } from '../dom';
 import { closeTalkLayers, nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
@@ -210,21 +211,30 @@ export function questHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           const oy = T;
           // 柵と入口・出口の門柱は部屋の絵に描いてある（quest_b、2026-12-04）
           const at = (i: number) => ({ cx: ox + (i % B_COLS) * S, cy: oy + Math.floor(i / B_COLS) * S });
+          // 正式の絵（UI 担当 quest_b_ui_v1、2026-12-04）。読み込み前は色の板を描く
+          const im = (n: string) => canvasImage(assetUrl(`ui/v11/quest/${n}`));
+          const cellIm = B_COLORS.map((c) => im(`qb_cell_${c}`));
+          const needIm = im('qb_cell_need');
+          const failIm = im('qb_cell_fail');
           // マス（大きい色の板。左上に色の形、真ん中に数字）
           g.textAlign = 'center';
           g.textBaseline = 'middle';
           b.cells.forEach((cell, i) => {
             const { cx, cy } = at(i);
-            g.fillStyle = B_HEX[cell.c];
-            g.globalAlpha = 0.8;
-            g.fillRect(cx + 5, cy + 5, S - 10, S - 10);
-            g.globalAlpha = 1;
-            g.strokeStyle = 'rgba(20,16,10,0.6)';
-            g.lineWidth = 3;
-            g.strokeRect(cx + 5, cy + 5, S - 10, S - 10);
-            g.fillStyle = 'rgba(255,255,255,0.92)';
-            drawShape(g, cell.c, cx + 26, cy + 26, 12);
-            g.fill();
+            const tile = cellIm[cell.c];
+            if (tile) g.drawImage(tile, cx, cy, S, S);
+            else {
+              g.fillStyle = B_HEX[cell.c];
+              g.globalAlpha = 0.8;
+              g.fillRect(cx + 5, cy + 5, S - 10, S - 10);
+              g.globalAlpha = 1;
+              g.strokeStyle = 'rgba(20,16,10,0.6)';
+              g.lineWidth = 3;
+              g.strokeRect(cx + 5, cy + 5, S - 10, S - 10);
+              g.fillStyle = 'rgba(255,255,255,0.92)';
+              drawShape(g, cell.c, cx + 26, cy + 26, 12);
+              g.fill();
+            }
             g.font = 'bold 60px sans-serif';
             g.lineWidth = 8;
             g.strokeStyle = 'rgba(0,0,0,0.75)';
@@ -236,6 +246,8 @@ export function questHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           req.forEach((c, k) => {
             const { cx, cy } = at(c);
             const done = run?.on && run.mask & (1 << k);
+            // まだ通っていない時は正式の印（金の枠と星のメダル）。通ったら緑の枠と ✓
+            if (!done && needIm && req.length === 1) { g.drawImage(needIm, cx, cy, S, S); return; }
             g.strokeStyle = done ? 'rgba(120,230,140,0.98)' : 'rgba(255,214,90,0.98)';
             g.lineWidth = 8;
             g.strokeRect(cx + 2, cy + 2, S - 4, S - 4);
@@ -254,6 +266,7 @@ export function questHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           for (const f of flashes) {
             if (f.cell < 0) continue;
             const { cx, cy } = at(f.cell);
+            if (failIm) { g.drawImage(failIm, cx, cy, S, S); continue; }
             g.fillStyle = 'rgba(255,40,40,0.55)';
             g.fillRect(cx, cy, S, S);
           }
