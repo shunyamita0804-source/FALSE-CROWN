@@ -20,6 +20,7 @@ import { LIFE, canGift, giveItem, lifeFriend, lifeOf, tasteOf } from './life';
 import { makePledge } from './aftermath';
 import { allianceOf, alliances } from './bonds';
 import { heroWing, pairTime, scenesOf, wingNpcs } from './lifeScenes';
+import { birthdayPlanToday } from './birthday';
 import type { GameState } from './types';
 
 /** 調整値（仮の値） */
@@ -331,6 +332,9 @@ export function todaysTalk(s: GameState): TalkPlan | undefined {
     T.done.push(`rumor:${r.about}:${r.day}`);
     return T.plan;
   }
+  // サプライズの誕生日会（大会で 1 回。言い出し役が持ちかける。core/birthday.ts）
+  const bd = birthdayPlanToday(s);
+  if (bd) return (T.plan = { day: s.day, id: 'birthday', npc: bd.org!, target: bd.who });
   // 特殊条件（監獄から戻った人 → 最下位の夜 → 三角関係）
   const sp = specialFor(s);
   if (sp) return (T.plan = sp);
