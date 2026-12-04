@@ -65,6 +65,7 @@ import { SNEAK, sneakOf } from '../core/sneak';
 import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
 import { recordMainAftermath, recordPrisonAftermath } from '../core/aftermath';
 import { heroWake } from '../core/morning';
+import { heroJob } from '../core/heroJob';
 import { LATE, sneakAllowed } from '../core/lifeLate';
 import { mergeTalk, mergeWanted, runMerge } from './merge';
 import { hallWaiting } from '../core/hallwait';
@@ -129,7 +130,7 @@ export interface Screens {
   rescueFlow(): Promise<void>;
   /** 開会式と、その後の配布（v11） */
   ceremony(opts: { review?: boolean; skippable?: boolean }): Promise<void>;
-  opening(): Promise<{ motive: string | null; skipped: boolean }>;
+  opening(): Promise<{ motive: string | null; job: string | null; skipped: boolean }>;
   handout(): Promise<void>;
   /** 参加者の自己紹介（DAY 1、開会式の後。全員が揃ってから順番に） */
   introduction(opts?: { stay?: boolean }): Promise<void>;
@@ -1117,11 +1118,14 @@ async function step(s: GameState): Promise<boolean> {
         if (watch) {
           const r = await G.ui.opening();
           if (r.motive) s.flags.heroMotive = r.motive;
+          if (r.job) s.flags.heroJob = r.job;
           // 玄関ホール：呼び出し → 上の扉まで自動で歩く → 暗転したまま開会式へ（開会式の画面を出してから明ける）
           if (!r.skipped) { await runArrival(); arrived = true; }
           showField(false);
           if (!G.meta.openingSeen) { G.meta.openingSeen = true; saveMeta(G.meta); }
         }
+        // 職業はオープニングを飛ばしても選ぶ（会話イベントの台詞が変わる。2026-12-04 本人）
+        if (!heroJob(s)) s.flags.heroJob = await (await import('../ui/opening')).chooseHeroJob(true);
         s.flags.openingDone = true;
         save();
       }

@@ -48,6 +48,10 @@ const { chromium, devices } = require('playwright');
   check('招待状の文に主人公の名前・人数・日数が入る', !!inv && inv[1].includes('アレックス') && inv[1].includes('12人') && inv[1].includes('11日間'), inv && inv[1]);
   await shot('op_2_choice');
   await choice.tap(); await page.waitForTimeout(400);
+  // 職業（2026-12-04 本人：オープニングで選ぶ）
+  const job = page.getByRole('button', { name: /^看護師$/ });
+  check('参加の理由のあとに職業を選べる', await advance(async () => (await job.count()) > 0), JSON.stringify(seen.slice(-3)));
+  await job.tap(); await page.waitForTimeout(400);
   const inArrival = async () => (await ev(() => !!window.__fc.G.arrival));
   check('3 人の場面のあと、玄関ホールを歩ける', await advance(inArrival, 120), seen.length + ' lines');
   const names = [...new Set(seen.map((l) => l[0]))];
@@ -67,6 +71,8 @@ const { chromium, devices } = require('playwright');
   check('操作はさせない（自動で歩く）', st.active === false);
   check('柱の側面の根元（横 6・縦 8）には立てない', st.pillar === true);
   check('選んだ理由が残る', st.motive === 'test', String(st.motive));
+  check('選んだ職業が残る', (await ev(() => window.__fc.G.state.flags.heroJob)) === 'nurse');
+  check('職業の一言が出る', seen.some((l) => l[1].includes('シフト')), '');
   let call = '';
   for (let i = 0; i < 20 && !call.includes('開会式が始まります'); i++) { await page.waitForTimeout(200); call = (await page.locator('.dlg-text').innerText().catch(() => '')).trim(); }
   check('玄関で開会式の呼び出し', call.includes('開会式が始まります'), call);

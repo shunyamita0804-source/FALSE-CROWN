@@ -3,6 +3,7 @@
  * 集合場所、輪の位置、順番、字幕と声の対応を、data/introductions.json と大会の名簿から組み立てる。
  * 顔ぶれや人数が変わっても（2 周目以降の入れ替え）、この関数群がそのまま合わせる。
  */
+import { heroJobShort } from './heroJob';
 import table from '../data/introductions.json';
 import { dataText } from '../i18n/data';
 import { getLang } from '../i18n/i18n';
@@ -99,7 +100,7 @@ export function introLine(s: GameState, id: CharId, voiceOf: (id: string) => { u
     const m = typeof s.flags.heroMotive === 'string' ? s.flags.heroMotive : '';
     const mt = m ? t.entries.hero?.motive?.[m] : undefined;
     const text = (mt ? dataText('intro', `hero.${m}`, mt) : dataText('intro', 'hero', t.entries.hero?.text ?? '{name}です。よろしくお願いします。')).replace('{name}', s.hero.name);
-    return { id, name: s.hero.name, kana: '', age: null, job: null, text, voice: null };
+    return { id, name: s.hero.name, kana: '', age: null, job: heroJobShort(s), text, voice: null };
   }
   const def = NPC_BY_ID[id as NpcId];
   const v = voiceOf(id);

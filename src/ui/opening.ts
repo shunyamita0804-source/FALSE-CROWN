@@ -15,6 +15,7 @@ import { lineText } from '../i18n/data';
 import { t } from '../i18n/i18n';
 import { choose, fade, h } from './dom';
 import data from '../data/opening.json';
+import { HERO_JOBS, JOB_QUESTION } from '../core/heroJob';
 
 interface RawLine { s: string; t: string; e?: string; v?: string }
 export interface OpeningData {
@@ -49,7 +50,12 @@ const bgOf = (name: string): string | undefined => (assetUrl(`backgrounds/${name
 const cgOf = (name: string): string | null => assetUrl(`backgrounds/${name}`);
 
 /** オープニングを流す。選んだ参加の理由（選ぶ前に飛ばした時は null）と、途中で飛ばしたかを返す */
-export async function openingScreen(): Promise<{ motive: string | null; skipped: boolean }> {
+/** 主人公の職業を選ぶ（参加の理由の後。オープニングを飛ばした時は、これだけ単独で出す） */
+export async function chooseHeroJob(alone = false): Promise<string> {
+  return choose(t('opening.jobTitle'), h('div', null, alone ? t('opening.jobSkip') : fillOpening(JOB_QUESTION)), HERO_JOBS.map((j) => ({ label: lineText(j.label), value: j.id as string, kind: 'secondary' as const })), {});
+}
+
+export async function openingScreen(): Promise<{ motive: string | null; job: string | null; skipped: boolean }> {
   let skipped = false;
   const onSkip = () => { skipped = true; };
   const story = async (lines: StoryLine[], bg?: string) => { if (!skipped && lines.length) await G.ui.playStory(lines, { bg: bg ? bgOf(bg) : undefined, onSkip }); };
@@ -61,6 +67,7 @@ export async function openingScreen(): Promise<{ motive: string | null; skipped:
   };
   const H = OPENING.hero;
   let motive: string | null = null;
+  let job: string | null = null;
   Sound.bgm('night', 1200);
   await fade(false, 400);
   // 1. 主人公の夜
@@ -74,7 +81,13 @@ export async function openingScreen(): Promise<{ motive: string | null; skipped:
     const pick = await choose(t('opening.whyTitle'), h('div', null, fillOpening(H.question)), H.motives.map((m) => ({ label: fillOpening(m.label), value: m.id, kind: 'secondary' as const })), {});
     motive = pick;
     const m = H.motives.find((x) => x.id === pick)!;
-    await story([{ speaker: 'hero', text: fillOpening(m.line), expr: m.e }, ...toLines(H.post)], H.bg);
+    await story([{ speaker: 'hero', text: fillOpening(m.line), expr: m.e }], H.bg);
+  }
+  // 主人公の職業（2026-12-04 本人：オープニングで選ぶ）。会話イベントの台詞が職業で変わる
+  if (!skipped) {
+    job = await chooseHeroJob();
+    const j = HERO_JOBS.find((x) => x.id === job)!;
+    await story([{ speaker: 'hero', text: fillOpening(j.line), expr: j.e }, ...toLines(H.post)], H.bg);
   }
   // 2. 同じ夜の 3 人（その周にいる人だけ）
   for (const sc of OPENING.scenes) {
@@ -96,5 +109,5 @@ export async function openingScreen(): Promise<{ motive: string | null; skipped:
     await fade(false, 400);
     await still(OPENING.morning.cg, toLines(OPENING.morning.lines));
   }
-  return { motive, skipped };
+  return { motive, job, skipped };
 }

@@ -171,7 +171,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
       a.bubble = { text: MARK, until: s.simTime + 3_600_000 };
       faceAll(l.id);
       drawHead(t('intro.count', { i: beat.n + 1, n: lines.length }));
-      const meta = l.age != null ? `${t('intro.age', { n: l.age })}　${l.job ?? ''}` : t('intro.player');
+      const meta = l.age != null ? `${t('intro.age', { n: l.age })}　${l.job ?? ''}` : l.job ? `${t('intro.player')}　${l.job}` : t('intro.player');
       profile.className = `intro-profile on${l.id === 'hero' ? ' hero' : ''}`;
       // 胸から上の絵は枠を付けず、透過のまま台詞の枠の上に立たせる
       // 登場の演出（introductions.json の reveal）：はじめは別の絵（サングラスなど）で出て、少し置いてからパッと外す。声は外したあと
