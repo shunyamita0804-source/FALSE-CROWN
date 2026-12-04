@@ -897,4 +897,50 @@ export function settleVouches(s: GameState, broke: { breaker: CharId; victim: Ch
   }
 }
 
+// ---------------- 派閥の画面（手帳）----------------
+
+export interface FactionView {
+  /** 自分の側：同盟の仲間と、明日組む約束をした人 */
+  mine: { id: NpcId; why: 'alliance' | 'pledge' }[];
+  /** どちらでもない人（主人公の知る限り） */
+  neutral: NpcId[];
+  /** 対立する側：知っている「落とそう」の集まりごとに縦に分ける。sure＝自分で確かめた／聞いただけ */
+  foes: { id: NpcId; sure: boolean }[][];
+}
+
+/**
+ * 派閥の画面の中身（2026-12-04 本人の案：左＝自分の側・真ん中＝中立・右＝対立側。聞いた話も確かさを分けて出す）。
+ * 主人公が知っていることだけ（同盟の手の印と同じ考え方）。生き残っている人だけ
+ */
+export function factionView(s: GameState): FactionView {
+  const alive = aliveNpcs(s);
+  const al = allianceOf(s, 'hero');
+  const mine: FactionView['mine'] = [];
+  for (const x of alive) {
+    if (al?.members.includes(x)) mine.push({ id: x, why: 'alliance' });
+    else if (pledged(s, 'hero', x)) mine.push({ id: x, why: 'pledge' });
+  }
+  const foes = knownFoes(s).filter((f) => !mine.some((m) => m.id === f.npc));
+  const groups: FactionView['foes'] = [];
+  const placed = new Set<NpcId>();
+  // 同じ「落とそう」の集まりにいる人は、同じ枠に
+  for (const a of talkOf(s).aims) {
+    if (a.target !== 'hero') continue;
+    const g = foes.filter((f) => a.by.includes(f.npc) && !placed.has(f.npc));
+    if (!g.length) continue;
+    g.forEach((f) => placed.add(f.npc));
+    groups.push(g.map((f) => ({ id: f.npc, sure: f.sure })));
+  }
+  const rest = foes.filter((f) => !placed.has(f.npc));
+  if (rest.length) groups.push(rest.map((f) => ({ id: f.npc, sure: f.sure })));
+  const taken = new Set<NpcId>([...mine.map((m) => m.id), ...foes.map((f) => f.npc)]);
+  return { mine, neutral: alive.filter((x) => !taken.has(x)), foes: groups };
+}
+
+/** 頭の上の印：主人公を敵視していると知っている人（確かめた／聞いただけ）。知らなければ null */
+export function foeMark(s: GameState, npc: CharId): 'sure' | 'heard' | null {
+  const f = knownFoes(s).find((x) => x.npc === npc);
+  return f ? (f.sure ? 'sure' : 'heard') : null;
+}
+
 export const isTalkNpc = (id: CharId): id is NpcId => id !== 'hero' && !!NPC_BY_ID[id as NpcId];

@@ -5,6 +5,7 @@
 import { bothMeters } from './friendui';
 import { ALLY_COLORS, knownAlliances, type KnownAlliance, mapEdges, heroStatus, otherRelations, profileLine, relationRows, rescueWith, dealsWith, type OtherRelation, type PromiseView, type RelationRow, type RelFilter, type RelSort } from '../core/relationview';
 import { shortName } from '../core/state';
+import { factionView } from '../core/talkEvents';
 import type { Deal, GameState } from '../core/types';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
@@ -32,17 +33,18 @@ function houseTag(r: { alive: boolean; outDay?: number; house: 'living' | 'priso
 
 const pvList = (list: PromiseView[]): Child => (list.length ? list.map((p) => h('div', { class: 'rl-pv' }, p.short)) : h('span', { class: 'dim small' }, t('rel.none')));
 
-export type RelSide = 'mine' | 'others' | 'map' | 'allies';
+export type RelSide = 'mine' | 'others' | 'map' | 'allies' | 'faction';
 
 /**
  * 関係一覧。手帳の小さな切り替え（関係一覧・同盟・関係図・他の人どうし）ごとに 1 画面ずつ出す。
  * 並べ替えと絞り込みは、表の見出しを押して切り替える（ボタンの段を減らし、一覧を広く見せる。本人の要望 2026-11-30）。
  */
 export function renderRelations(s: GameState, rerender: () => void, side: RelSide = 'mine'): Child[] {
-  view.side = side === 'allies' ? view.side : side;
+  view.side = side === 'allies' || side === 'faction' ? view.side : side;
   if (side === 'others') return renderOthers(s);
   if (side === 'map') return renderMap(s);
   if (side === 'allies') return renderAllies(s);
+  if (side === 'faction') return renderFaction(s);
   const rows = relationRows(s, view.sort, view.filter);
   const hb = (label: string, on: boolean, fn: () => void, mark: string) => h('button', { class: `rl-hbtn${on ? ' on' : ''}`, type: 'button', 'aria-pressed': String(on), onclick: () => { Sound.se('page'); fn(); rerender(); } }, label, h('i', null, mark === '▼' ? (day12('sort_desc', 'rl-sort', '▼') ?? mark) : mark));
   const head = h('div', { class: 'rl-row rl-head', role: 'row' },
@@ -75,6 +77,24 @@ function renderAllies(s: GameState): Child[] {
   return [
     h('div', { class: 'dim small nb-note' }, t('rel.al.note')),
     groups.length ? h('div', { class: 'al-grid' }, ...groups.map(card)) : h('div', { class: 'dim rl-empty' }, t('rel.al.none')),
+  ];
+}
+
+/**
+ * 派閥（2026-12-04 本人の案）：左＝自分の側、真ん中＝中立、右＝対立側（集まりごとに縦に分ける）。
+ * 主人公が知っていることだけ。聞いただけの人は薄く「たぶん」を付ける
+ */
+function renderFaction(s: GameState): Child[] {
+  const v = factionView(s);
+  const person = (id: NpcId, tag?: string, heard = false) => h('button', { class: `fc-p${heard ? ' heard' : ''}`, type: 'button', onclick: () => { Sound.se('page'); openRelationDetail(s, id); } },
+    face(id), h('span', null, shortName(s, id)), tag ? h('small', null, tag) : null);
+  const col = (cls: string, title: string, body: Child[]) => h('div', { class: `fc-col ${cls}` }, h('h4', null, title), ...(body.length ? body : [h('div', { class: 'dim small' }, t('fc.empty'))]));
+  return [
+    h('div', { class: 'dim small nb-note' }, t('fc.note')),
+    h('div', { class: 'fc-grid' },
+      col('mine', t('fc.mine'), [h('div', { class: 'fc-box' }, h('button', { class: 'fc-p you', type: 'button' }, face('hero'), h('span', null, t('pf.you'))), ...v.mine.map((m) => person(m.id, t(`fc.why.${m.why}`))))]),
+      col('neutral', t('fc.neutral'), v.neutral.length ? [h('div', { class: 'fc-box' }, ...v.neutral.map((id) => person(id)))] : []),
+      col('foe', t('fc.foe'), v.foes.map((g) => h('div', { class: 'fc-box' }, ...g.map((f) => person(f.id, f.sure ? undefined : t('fc.heard'), !f.sure)))))),
   ];
 }
 

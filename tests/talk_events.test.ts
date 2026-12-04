@@ -260,3 +260,26 @@ describe('特殊条件（友情の版）', () => {
     expect(seen).toBe(true);
   });
 });
+
+describe('派閥の画面と敵視の印', () => {
+  it('左は同盟と約束の人、右は知っている敵視（集まりごと、聞いただけは確かさを分ける）、残りは中立', async () => {
+    const { factionView, foeMark, noteFoe } = await import('../src/core/talkEvents');
+    const { makePledge } = await import('../src/core/aftermath');
+    const s = setup(11);
+    makePledge(s, 'hero', COCO, 'test');
+    talkOf(s).aims.push({ by: [RICH, VIC], target: 'hero', day: s.day });
+    noteFoe(s, RICH, true, 'self');
+    noteFoe(s, VIC, false, COCO);
+    rel(s, RICH, 'hero').hostility = 20;
+    rel(s, VIC, 'hero').hostility = 20;
+    const v = factionView(s);
+    expect(v.mine.map((m) => m.id)).toContain(COCO);
+    expect(v.foes.length).toBe(1);
+    expect(v.foes[0]).toEqual(expect.arrayContaining([{ id: RICH, sure: true }, { id: VIC, sure: false }]));
+    expect(v.neutral).not.toContain(RICH);
+    expect(v.neutral).toContain(LEON);
+    expect(foeMark(s, RICH)).toBe('sure');
+    expect(foeMark(s, VIC)).toBe('heard');
+    expect(foeMark(s, LEON)).toBe(null);
+  });
+});
