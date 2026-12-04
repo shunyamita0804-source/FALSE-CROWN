@@ -317,10 +317,10 @@ T('npc_10_kujo', 'fPast', '……昔、全部なくしたことがある。金�
 T('npc_11_kisaragi', 'rTired', 'ねえ、たまに全部放り出して、遠くに行きたくならない？',
   O('rtYes', 'kind', 'なるよ。{peer}も？', B(S('rtYesRe', '……私だってなるわ。みんな、私は平気だと思ってるけど'), rel={'like': 2, 'trust': 3}, ask='rTired2')),
   O('rtWhere', 'ask', 'どこに行きたいの？', B(S('rtWhereRe', '誰も私を知らない所。……ふふ、ないわね、そんな所'), rel={'like': 2})),
-  O('rtStay', 'sweet', '今は放り出さないで。ここにいてよ', B(S('rtStayRe', '……そういうこと、さらっと言うのね。ずるい人'), rel={'like': 5}, like=20), B(S('rtStayCool', 'ふふ。考えておくわ'), rel={'like': 1})))
+  O('rtStay', 'sweet', '今は放り出さないで。ここにいてよ', B(S('rtStayRe', '……そういうこと、さらっと言うのね。ずるい人'), rel={'like': 4}, like=45), B(S('rtStayCool', 'ふふ。考えておくわ'), rel={'like': 1})))
 node('rTired2',
      O('rt2Here', 'kind', 'ここでは平気なふりしなくていいよ', B(S('rt2HereRe', '……ありがと。今の、ちょっと効いたわ'), rel={'like': 5, 'trust': 3})),
-     O('rt2Joke', 'joke', 'じゃあ私が連れ出してあげる', B(S('rt2JokeRe', 'ふふ。……本気にするわよ？'), rel={'like': 3})))
+     O('rt2Joke', 'joke', 'じゃあ私が連れ出してあげる', B(S('rt2JokeRe', 'ふふ。連れ出せるものならね'), rel={'like': 3})))
 T('npc_11_kisaragi', 'rFan', 'さっき廊下で、知らない子に「ファンです」って言われたの。……大会中なのにね',
   O('rfNice', 'kind', 'うれしかった？', B(S('rfNiceRe', '……うん。本当は、すごく'), rel={'like': 2})),
   O('rfJoke', 'joke', '私もファンだよ', B(S('rfJokeRe', 'ふふ、知ってる'), rel={'like': 3})),

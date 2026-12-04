@@ -1147,6 +1147,21 @@ export function cinOpinion(v: CinView, ctx: AiCtx): { text: string; conf: number
   return { text, conf: confOf(w / tot) };
 }
 
+/**
+ * 嘘のヒントに使う言葉。自分のチームのヒント（本物）に合う候補のどれにも当てはまらない言葉だけ（＝正解には当てはまらない）。
+ * 2026-12-04 本人の実機：チーム A と C のヒントがどちらも「動物」。嘘をついた人が全候補に共通する「動物」を選び、
+ * ほかのチームの本物のヒントと同じ（しかも正解に当てはまる＝嘘になっていない）になっていた。
+ */
+export function lieTags(cands: readonly { tags: readonly string[] }[], known: readonly string[]): string[] {
+  const fits = cands.filter((c) => known.every((k) => c.tags.includes(k)));
+  const near = new Set(fits.flatMap((c) => c.tags));
+  const away = [...new Set(cands.flatMap((c) => c.tags))].filter((x) => !near.has(x));
+  if (away.length) return away;
+  // 当てはまらない言葉が無い時は、ほとんどの候補に共通する言葉（何も絞れない言葉）だけは避ける
+  const common = (x: string) => cands.filter((c) => c.tags.includes(x)).length >= cands.length * 0.8;
+  return [...new Set(cands.flatMap((c) => c.tags))].filter((x) => !known.includes(x) && !common(x));
+}
+
 /** 裏切る気があるか（他チームと約束していて、自分のチームより約束の相手を取る。序盤は信用を稼ぐ） */
 function sabotaging(v: CinView, ctx: AiCtx): boolean {
   if (!v.deals.length || ctx.trueAllies?.length) return false;
@@ -1242,7 +1257,7 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
     if (to && xr.chance(N.xhintChance * (0.6 + (v.bonds[to] ?? 50) / 125))) {
       const ps = ctx.personality;
       const lie = sabotaging(v, ctx) || xr.chance(Math.max(0, 0.25 + (50 - ps.morality) / 120 + (ps.greed - 50) / 200 - ((v.bonds[to] ?? 50) - 50) / 60));
-      const others = v.clueMode ? [...new Set(v.cands0.flatMap((c) => c.tags))].filter((x) => x !== ownClue && !v.hints.includes(x)) : v.reportChoices.filter((x) => x !== v.bought);
+      const others = v.clueMode ? lieTags(v.cands0, [...v.hints, ownClue]) : v.reportChoices.filter((x) => x !== v.bought);
       return { t: 'xhint', to, text: lie && others.length ? others[Math.floor(xr.next() * others.length)] : ownClue };
     }
   }

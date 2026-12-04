@@ -50,7 +50,7 @@ export function openAsk(S: Pick<CinState, 'pms'>, me: CharId, other: CharId): Ci
 }
 /** 返事が要る NPC からの 1 通の種類 */
 export const isAskAct = (act: string | undefined) => !!act && (ASKS.has(act) || isTreeAsk(act));
-export const ASKS = new Set(['n.shiri', 'n.shiriAgain', 'n.prove', 'n.pactAsk', 'n.trade', 'n.pitch', 'n.crush', 'n.dislike', 'n.rumor', 'n.advice', 'n.jealous', 'n.misfire', 'n.secret', 'n.meetAsk', 'n.invite', 'n.chat']);
+export const ASKS = new Set(['n.leakWho', 'n.howBack', 'n.shiri', 'n.shiriAgain', 'n.prove', 'n.pactAsk', 'n.trade', 'n.pitch', 'n.crush', 'n.dislike', 'n.rumor', 'n.advice', 'n.jealous', 'n.misfire', 'n.secret', 'n.meetAsk', 'n.invite', 'n.chat']);
 
 /**
  * いまの場面（主人公から見た）。cinhall が作って渡す
@@ -128,8 +128,14 @@ export function heroOptions(S: Pick<CinState, 'pms'>, sc: PmScene, other: CharId
     if (!sc.meeting) add('meet', 'meet', 'h.meet');
   }
   if ((sc.phase === 'break' || sc.phase === 'prep') && !mate && sc.team(other) && !sc.dealt(other)) add('deal', 'deal', 'h.deal');
-  // 試しの秘密を、ほかの人に話す（その人の信用を賭けて、話の種に使う）
-  if (sc.secretFrom && sc.secretFrom !== other && !sc.leaked) add('leak', 'leak', 'h.leak', { name: '' });
+  // 試しの秘密を、ほかの人に話す（その人の信用を賭けて、話の種に使う）。話す中身（誰と誰が組んでいるか）を文に入れる（2026-12-04 本人：「聞いた話がある」だけで中身が無く、返事が噛み合わなかった）
+  if (sc.secretFrom && sc.secretFrom !== other && !sc.leaked) {
+    const sm = (S.pms ?? []).find((m) => m.from === sc.secretFrom && m.act === 'n.secret');
+    const b = sm?.vars?.name;
+    if (typeof b === 'string' && b && b !== other) add('leak', 'leak', 'h.leak', { a: sc.secretFrom, b });
+  }
+  // ほかのチームの人に、向こうの様子を聞く（その段階に 1 回）
+  if (sc.phase === 'answer' && !mate && sc.team(other) && !(S.pms ?? []).some((m) => m.from === sc.me && m.to === other && m.act === 'h.how' && m.q === sc.qi && m.stage === sc.stage)) add('how', 'ask', 'h.how');
   // 私的な話の選択肢は、いつでも出す（相談中に振ると、相手の性格で乗るか後回しにされる。npcReply の putsOff）
   if (sc.phase !== 'prep' && !sc.dinner) add('invite', 'invite', 'h.invite');
   add('chat', 'chat', 'h.chat');
@@ -169,6 +175,16 @@ function replyOptions(sc: PmScene, other: CharId, ask: CinPm): PmOption[] {
     case 'n.meetAsk': return [r('meetYes', 'meet', 'r.meetYes'), r('meetNo', 'no', 'r.meetNo')];
     case 'n.prove': return [r('proveGo', 'meet', 'r.proveGo'), r('proveNo', 'no', 'r.proveNo')];
     case 'n.invite': return [r('inviteYes', 'invite', 'r.inviteYes'), r('inviteNo', 'no', 'r.inviteNo')];
+    case 'n.leakWho': return [r('leakHide', 'deny', 'r.leakHide', v), r('leakSource', 'tell', 'r.leakSource', v), r('leakRumor', 'pass', 'r.leakRumor', v)];
+    case 'n.howBack': return [r('howGood', 'chat', 'r.howGood'), r('howBad', 'kind', 'r.howBad'), r('howSecret', 'cool', 'r.howSecret')];
+    // 雑談：届いた文に合う返事（2026-12-04 本人：「今いい？聞きたいことがあって」に「話せてうれしい／まあまあかな」しか無かった）
+    case 'n.chat': {
+      const k = ask.key.replace(/^cin\.pm\.n\./, '');
+      if (k === 'chatOpen' || k === 'chatOpenWarm' || k === 'laterBack') return [r('openYes', 'chat', 'r.openYes', v), r('openLater', 'pass', 'r.openLater', v)];
+      if (k === 'chatCold') return [r('chatSorry', 'pass', 'r.chatSorry', v), r('chatJust', 'chat', 'r.chatJust', v)];
+      if (k === 'chatWarm') return [r('chatWarm', 'chat', 'r.chatWarm', v), r('chatJust', 'cool', 'r.chatJust', v)];
+      return [r('chatFine', 'chat', 'r.chatFine', v), r('chatNervous', 'kind', 'r.chatNervous', v)];
+    }
     default: return [r('chatWarm', 'chat', 'r.chatWarm', v), r('chatShort', 'cool', 'r.chatShort', v)];
   }
   void other;
@@ -339,7 +355,20 @@ export function npcReply(npc: CharId, w: PmWho, sc: PmScene, o: PmOption, seed: 
       else lines.push(L('inviteNo'));
       break;
     }
-    case 'h.leak': lines.push(L('leakHeard', { name: o.vars?.name ?? '' })); if (sc.secretFrom) effects.push({ t: 'leak', about: sc.secretFrom, to: npc }); break;
+    case 'h.leak': {
+      // 聞いた側の性格で受け止め方が変わる：まっすぐな人は眉をひそめ、腹黒い人は使えると喜ぶ。そのあと「誰から聞いたの？」
+      const v = { a: o.vars?.a ?? '', b: o.vars?.b ?? '' };
+      if (sc.secretFrom) effects.push({ t: 'leak', about: sc.secretFrom, to: npc });
+      if (w.p.honesty >= 62 && w.p.scheming < 50) { lines.push(L('leakFrown', v)); rel(npc, me, { trust: -3 }); }
+      else if (w.p.scheming >= 55) { lines.push(L('leakUse', v)); rel(npc, me, { like: 2 }); }
+      else lines.push(L('leakHeard', v));
+      lines.push(L('leakWhoQ', v, 'n.leakWho'));
+      break;
+    }
+    case 'h.how':
+      if (w.answer) lines.push(L('howDone'));
+      else lines.push(L(w.r.like >= 20 ? 'howStuck' : 'howCool', {}, 'n.howBack'));
+      break;
     case 'h.chat': lines.push(L(w.r.like >= 25 ? 'chatWarm' : w.r.like <= -10 ? 'chatCold' : 'chat', {}, 'n.chat')); break;
     // ---- NPC の問いかけへの返事 ----
     case 'r.pactYes': lines.push(L('pactDone')); effects.push({ t: 'pact', who: me, back: npc }); rel(npc, me, { like: 2, trust: 3 }); break;
@@ -389,6 +418,26 @@ export function npcReply(npc: CharId, w: PmWho, sc: PmScene, o: PmOption, seed: 
     case 'r.inviteYes': lines.push(L('inviteGlad')); effects.push({ t: 'dinner', with: npc }); rel(npc, me, { like: 3 }); break;
     case 'r.inviteNo': lines.push(L('inviteSad')); rel(npc, me, { like: -1 }); break;
     case 'r.chatWarm': lines.push(L('chatWarm2')); rel(npc, me, { like: 1 }); break;
+    case 'r.leakHide': lines.push(L('leakHideRe', o.vars)); rel(npc, me, { trust: 1 }); break;
+    case 'r.leakSource': lines.push(L('leakSourceRe', o.vars)); rel(npc, me, { trust: -3 }); break;
+    case 'r.leakRumor': lines.push(L('leakRumorRe', o.vars)); break;
+    case 'r.howGood': lines.push(L('howGoodRe')); break;
+    case 'r.howBad': lines.push(L('howBadRe')); rel(npc, me, { like: 1 }); break;
+    case 'r.howSecret': lines.push(L('howSecretRe')); break;
+    case 'r.openLater': lines.push(L('openLaterRe')); effects.push({ t: 'later', with: npc, what: 'chat' }); break;
+    case 'r.chatFine': lines.push(L('chatFineRe')); break;
+    case 'r.chatJust': lines.push(L('chatJustRe')); break;
+    case 'r.chatSorry': lines.push(L('chatSorryRe')); break;
+    case 'r.openYes':
+    case 'r.chatNervous': {
+      // 「いいよ、どうしたの？」「ちょっと緊張してる」の後は、その人らしい話題を振ってくる（core/cin_pm_tree.ts の talk）
+      if (o.act === 'r.chatNervous') { lines.push(L('chatNervousRe')); rel(npc, me, { like: 1 }); }
+      const f = treeFollow('r.chatWarm', tx, o.vars, seed);
+      for (const x of f.rel) effects.push({ t: 'rel', a: x.a, b: x.b, d: x.d });
+      if (f.lines.length) return { ignore: false, lines: [...lines, ...f.lines], effects, cbs: f.cbs };
+      if (o.act === 'r.openYes') lines.push(L('openNothing'));
+      return { ignore: false, lines, effects };
+    }
     case 'r.chatShort': break;
     default: lines.push(L('chat'));
   }
@@ -467,7 +516,9 @@ export function npcInitiative(x: PmInit, sc: PmScene, seed: string): PmPick | nu
   if (x.rival && likeHero >= 30 && w.p.romance >= 40) add(0.5 + (likeHero - 30) / 50, 'jealous', () => ({ npc, line: L('jealous', { name: x.rival! }, 'n.jealous') }));
   if (x.secretWith && w.p.scheming >= 45) add(0.25 + w.p.scheming / 300, 'misfire', () => ({ npc, meant: x.secretWith!, line: L('misfire', { name: x.secretWith! }), extra: L('misfireOops', { name: x.secretWith! }, 'n.misfire') }));
   // 試し：信用している相手ほど、本当に信用していいかを試す（偽の秘密。人に話したら後で分かる）
-  if (w.r.trust >= 62 && likeHero >= 20 && !sc.secretFrom) add(0.35 + w.p.scheming / 250, 'secret', () => ({ npc, line: L('secret', { name: x.dislike ?? x.crush ?? '' }, 'n.secret') }));
+  // 名前の入らない秘密は送らない（2026-12-04 本人の実機：「実は私、とこっそり約束してるの」）
+  const secretName = x.dislike ?? x.crush; // 作り話なので、本当の約束（secretWith）は使わない
+  if (w.r.trust >= 62 && likeHero >= 20 && !sc.secretFrom && secretName && secretName !== sc.me) add(0.35 + w.p.scheming / 250, 'secret', () => ({ npc, line: L('secret', { name: secretName }, 'n.secret') }));
   if (sc.phase === 'break' && likeHero >= 20 && !sc.dinner) add(0.25 + (genderOf(npc, sc.heroGender) !== sc.heroGender ? w.p.romance / 200 : 0.1), 'invite', () => ({ npc, line: L(genderOf(npc, sc.heroGender) !== sc.heroGender ? 'inviteOpp' : 'inviteSame', {}, 'n.invite') }));
   // 大胆な人は、夕食の約束の後にデートの話まで進めてくる。同性・色恋の薄い人とは「大会の後も」の話（友情の枝）
   const oppX = genderOf(npc, sc.heroGender) !== sc.heroGender;

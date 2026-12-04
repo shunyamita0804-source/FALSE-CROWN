@@ -1587,10 +1587,10 @@
        "rtStayRe"
       ],
       "rel": {
-       "like": 5
+       "like": 4
       },
       "if": {
-       "like": 20
+       "like": 45
       }
      },
      {

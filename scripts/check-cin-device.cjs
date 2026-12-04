@@ -54,15 +54,16 @@ const { chromium, devices } = require('playwright');
   check('第1問の始まり：主人公に自分の会議室への矢印（入るまで残る）', !!guideNow, JSON.stringify({ guide, guideNow, guideLog: guideLog.join('') }));
   const p1 = await hallPos();
   check('第1問の始まり：NPC はすぐには会議室へ入らない（ホールから少しずつ）', p1.inHall === p1.n, JSON.stringify(p1));
-  // 会議室に入るとお題の板が飛び出す：答え 3 つの伏せ字とヒントが板の中に収まる（12-04 本人の実機：ヒントの行が切れていた）
+  // 会議室に入ってもお題の板は飛び出さない（12-04 本人：スクリーンと相談の画面で見られる）。みんながスクリーンを向く時間だけ
   const rid1 = await myRoom();
   await page.evaluate((rid) => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', rid, { x: 10, y: 8 }); }, rid1);
-  let popFit = null;
-  for (let i = 0; i < 20 && !popFit; i++) {
-    await page.waitForTimeout(300);
-    if (await page.locator('.cin-pop .cin-pop-lane').count()) { await page.waitForTimeout(1300); popFit = await page.evaluate(() => { const box = document.querySelector('.cin-pop .cin-pop-body'); const lanes = [...document.querySelectorAll('.cin-pop .cin-pop-lane')]; const parts = [...document.querySelectorAll('.cin-pop .cin-pop-head, .cin-pop .cin-pop-tname, .cin-pop .cin-pop-foot, .cin-pop .cin-pop-hint b, .cin-pop .cin-pop-mask, .cin-pop .cin-pop-lmark')]; if (!box || !lanes.length) return null; const b = box.getBoundingClientRect(); const bad = parts.filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > b.bottom + 1 || r.top < b.top - 1 || r.right > b.right + 1 || r.left < b.left - 1; }).map((e) => e.className || e.textContent); return { lanes: lanes.length, fits: !bad.length, bad, hints: document.querySelectorAll('.cin-pop .cin-pop-hint').length }; }); }
+  let popSeen = false, showSeen = false;
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(250);
+    if (await page.locator('.cin-pop').count()) popSeen = true;
+    if (await page.locator('.cin-show-layer').count()) showSeen = true;
   }
-  check('会議室に入るとお題の板：答え 3 つとヒントが板に収まる', !!popFit && popFit.lanes === 3 && popFit.hints === 3 && popFit.fits, JSON.stringify(popFit));
+  check('会議室に入ってもお題の板は飛び出さない（スクリーンを向く時間はある）', !popSeen && showSeen, JSON.stringify({ popSeen, showSeen }));
   await shot('d0_q1_pop');
   await page.waitForTimeout(7000); // お題の発表と反応
   // 相談のペース：仲間がそろうまで待ってから、雑談 → 探り → 候補
@@ -272,11 +273,11 @@ const { chromium, devices } = require('playwright');
   await page.waitForTimeout(600);
   const guide2 = await page.evaluate(() => window.__fc.G.guide?.to ?? null);
   check('第2問の始まり：自分の会議室への矢印', !!guide2, JSON.stringify(guide2));
-  // 会議室に入ると、お題の板の横に全体の順位
+  // 第2問：会議室に入っても板は出ない
   await page.evaluate((rid) => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', rid, { x: 10, y: 8 }); }, await myRoom());
   let wide = false;
-  for (let i = 0; i < 30 && !wide; i++) { await page.waitForTimeout(250); wide = await page.locator('.cin-pop.wide .cin-rank').isVisible().catch(() => false); }
-  check('第2問：会議室に入ると、お題の板の横に全体の順位', wide);
+  for (let i = 0; i < 20; i++) { await page.waitForTimeout(250); if (await page.locator('.cin-pop').count()) wide = true; }
+  check('第2問：会議室に入っても、お題の板は出ない', !wide);
   await shot('d9_q2_intro');
   await page.waitForTimeout(7000);
   // 会議室に入ると、立ち絵の振り返り（時計が止まる）
