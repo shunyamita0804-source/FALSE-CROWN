@@ -52,6 +52,7 @@ import { peopleFx } from './ui/peoplecard';
 import { joinAlliance, notify } from './core/bonds';
 import { canEnterStrategyRoom, heroLeftStrategyRoom, openStrategyRoom, reopenStrategyMenu, runStrategy } from './ui/strategy';
 import { makerSplash } from './ui/splash';
+import { setFieldGate } from './ui/loading';
 
 if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
 document.body.dataset.channel = CHANNEL;
@@ -59,6 +60,10 @@ document.body.dataset.channel = CHANNEL;
 initStage();
 installErrorScreen(__APP_VERSION__);
 applyUiAssets();
+// 暗転を明ける前に、映す館内の部屋の絵がそろうのを待つ（ui/loading.ts、scenes/FieldScene.ts の viewReady）
+setFieldGate(() => !G.state || !G.fieldVisible || !G.field || G.field.viewReady());
+// ロード画面の書体（「Loading…」の字だけの 2KB の版）を先に読んでおく。初めて出した時に別の書体で出ないように
+void document.fonts?.load('italic 500 24px "FC Loading"', 'Loading.').catch(() => undefined);
 Sound.init(G.meta.settings.bgm, G.meta.settings.se, G.meta.settings.voice);
 screens.initSettings();
 // 追加ボイス：主人公に裏切られたことに本人が気づいた時だけ、その人の声を鳴らす

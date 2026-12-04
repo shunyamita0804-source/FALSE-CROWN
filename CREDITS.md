@@ -132,6 +132,13 @@ Kenney（https://kenney.nl/）— Casino Audio / Interface Sounds / RPG Audio
 
 FALSE CROWN 制作者による提供素材（`public/assets/characters/`、`public/icons/`）。無断転載・再配布はご遠慮ください。
 
+## 書体
+
+- Cormorant Garamond（Christian Thalmann / Catharsis Fonts）— SIL Open Font License 1.1（https://openfontlicense.org/）
+  - 使用場面：ロード画面の「Loading…」（`public/assets/fonts/loading_cormorant_500*.woff2`）
+  - 加工：Google Fonts の文字指定で「Loading.…」の字だけを切り出した版（書体名は「FC Loading」として読み込む）
+  - 著作権表示とライセンス全文：`public/assets/fonts/OFL_CormorantGaramond.txt`（Copyright 2015 The Cormorant Project Authors）
+
 ## ソフトウェア
 
 Phaser 4（MIT）、Vite、TypeScript、vite-plugin-pwa、Capacitor

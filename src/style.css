@@ -35,9 +35,30 @@ html, body {
 #ui > * { pointer-events: auto; }
 #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 50; transition: opacity 350ms ease; display: flex; align-items: center; justify-content: center; color: #e9cf8a; font-family: var(--serif); font-size: max(18px, 6vh); letter-spacing: 0.18em; }
 #fade.on { opacity: 1; pointer-events: auto; }
+/* ロード画面（2026-12-04 本人の指定）：黒い画面の右下に、金色のエレガントな「Loading…」と、その左に回る印。待ちが長い時だけ出す（ui/loading.ts） */
+@font-face { font-family: "FC Loading"; font-style: normal; font-weight: 500; font-display: block; src: url("/assets/fonts/loading_cormorant_500.woff2") format("woff2"); }
+@font-face { font-family: "FC Loading"; font-style: italic; font-weight: 500; font-display: block; src: url("/assets/fonts/loading_cormorant_500_italic.woff2") format("woff2"); }
+.ld { position: absolute; right: calc(max(22px, 3.4vw) + env(safe-area-inset-right, 0px)); bottom: calc(max(16px, 4.2vh) + env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: center; gap: 0.62em; font-size: clamp(19px, 5.2vh, 34px); line-height: 1; letter-spacing: 0.1em; opacity: 0; transition: opacity 320ms ease; pointer-events: none; }
+#fade.on.loading .ld { opacity: 1; }
+.ld-spin { flex: none; width: 0.98em; height: 0.98em; border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(233, 207, 138, 0) 0deg, rgba(233, 207, 138, 0.08) 60deg, rgba(244, 220, 160, 0.6) 220deg, #fbeabb 345deg, rgba(247, 228, 174, 0) 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.4px), #000 calc(100% - 1.8px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.4px), #000 calc(100% - 1.8px));
+  animation: ld-spin 1.05s linear infinite; filter: drop-shadow(0 0 3px rgba(233, 196, 110, 0.35)); }
+.ld-text { font-family: "FC Loading", "Cormorant Garamond", "Didot", "Bodoni 72", "Baskerville", Georgia, serif; font-style: italic; font-weight: 500; white-space: nowrap;
+  filter: drop-shadow(0 0 7px rgba(224, 184, 96, 0.35)); }
+/* 金の文字：字ごとに上から下へ明るい金 → 深い金のグラデーション */
+.ld-gold { display: inline-block; padding: 0.08em 0.06em 0.14em 0; background: linear-gradient(180deg, #fff8e0 0%, #f6de9c 38%, #dcb35e 76%, #f0d48a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ld-dots i { font-style: inherit; opacity: 0; animation: ld-dot 1.5s ease-in-out infinite; }
+.ld-dots i:nth-child(2) { animation-delay: 0.22s; }
+.ld-dots i:nth-child(3) { animation-delay: 0.44s; }
+@keyframes ld-spin { to { transform: rotate(360deg); } }
+@keyframes ld-dot { 0%, 12% { opacity: 0; } 32%, 72% { opacity: 1; } 100% { opacity: 0; } }
 
 .layer { position: absolute; inset: 0; opacity: 0; transition: opacity 180ms ease; }
 .layer.open { opacity: 1; }
+/* 中の絵がそろうのを待っている全画面の画面（ui/dom.ts の revealWhenLoaded）：見えないまま、押せない */
+.layer.layer-wait { opacity: 0 !important; pointer-events: none !important; }
 .layer-passive { pointer-events: none !important; }
 .layer-passive > * { pointer-events: auto; }
 .overlay { display: flex; align-items: center; justify-content: center; background: rgba(4, 5, 12, 0.62); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);

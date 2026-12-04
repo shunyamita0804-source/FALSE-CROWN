@@ -134,9 +134,22 @@ export class FieldScene extends Phaser.Scene {
   private roomId = '';
   private roomObjects: Phaser.GameObjects.GameObject[] = [];
   private roomTextures: string[] = [];
-  /** 読み込み済みの正式背景（新しい順）。メモリを抑えるため古いものから解放する */
-  private mapCache: string[] = [];
   private loading = new Set<string>();
+  /** 読み込みに失敗した絵（読みに行き直さない。部屋の絵がそろうのを待つ時は、済んだものとみなす） */
+  private failed = new Set<string>();
+  /**
+   * 部屋の絵（背景・家具・扉など、その部屋に要る絵の全部）がそろうのを待っている部屋。そろったら一度に組み立てる。
+   * 今までは背景 → 家具の順に読みながら組み立てていたので、入った後に物が後からぽんぽん出ていた（2026-12-04 本人の指摘。受付室のカウンターなど）
+   */
+  private pendingRoom = '';
+  /** 部屋を組み立てる前で、何も描いていない（人も出さない） */
+  private blank = false;
+  /** 最近いた部屋（新しい順）と、扉に近づいて先読みした部屋。この部屋の絵は手放さない。ほかの部屋の絵は手放す（メモリと発熱を抑える） */
+  private recentRooms: string[] = [];
+  private prefetched: string[] = [];
+  /** 部屋の絵として読み込んだキー（手放す対象。夜の抜け出しの絵などはここに入れない） */
+  private roomLoaded = new Set<string>();
+  private prefetchMs = 0;
   private actors = new Map<CharId, ActorView>();
   private lastFrameAt = 0;
   private marks: (Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Graphics | Phaser.GameObjects.NineSlice)[] = [];
@@ -184,6 +197,8 @@ export class FieldScene extends Phaser.Scene {
     // 館内スクリーンの板は、描画の後（カメラの位置が決まった後）に合わせる
     this.game.events.on(Phaser.Core.Events.POST_RENDER, () => this.syncScreen());
     this.load.setBaseURL(import.meta.env.BASE_URL);
+    // 読めなかった絵は覚えておき、部屋の組み立てをいつまでも待たない（その絵だけ描かずに進める）
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => this.failed.add(file.key));
     fitCameraToReference(this, (view) => {
       this.view = view;
       this.applyBounds();
@@ -287,7 +302,7 @@ export class FieldScene extends Phaser.Scene {
    * フィールドで使う絵のフォルダ。主人公は職業別の絵（hero_m_student など）があればそれ。
    * 職業別の絵は起動時には読まず（BootScene）、初めて要った時にここで読み始める。読み終わるまでは今の主人公の絵で描く
    */
-  private heroSheets = new Map<string, 'loading' | 'ready'>();
+  private heroSheets = new Map<string, 'loading' | 'ready' | 'failed'>();
   private folderOf(id: CharId): string {
     const s = G.state!;
     const folder = charFolder(id, s.hero.gender);
@@ -300,7 +315,7 @@ export class FieldScene extends Phaser.Scene {
         const m = new RegExp(`^characters/${folder}/(walk|stand|sit|sit_diag|walk_diag|stand_diag)@2x\\.(png|webp|jpg)$`).exec(file);
         if (m) this.load.spritesheet(`${SHEET_KEY[m[1]]}:${folder}`, `assets/${file}`, { frameWidth: CHAR_W * 2, frameHeight: CHAR_H * 2 });
       }
-      this.load.once(Phaser.Loader.Events.COMPLETE, () => this.heroSheets.set(folder, this.textures.exists(`char:${folder}`) ? 'ready' : 'loading'));
+      this.load.once(Phaser.Loader.Events.COMPLETE, () => this.heroSheets.set(folder, this.textures.exists(`char:${folder}`) ? 'ready' : 'failed'));
       this.load.start();
     }
     return `hero_${s.hero.gender}`;
@@ -373,7 +388,7 @@ export class FieldScene extends Phaser.Scene {
   private requestAssets(keys: string[]): void {
     let added = false;
     for (const key of keys) {
-      if (this.textures.exists(key) || this.loading.has(key)) continue;
+      if (this.textures.exists(key) || this.loading.has(key) || this.failed.has(key)) continue;
       const file = assetFile(key.slice('asset:'.length));
       if (!file) continue;
       this.loading.add(key);
@@ -383,43 +398,101 @@ export class FieldScene extends Phaser.Scene {
     if (!added) return;
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
       for (const key of keys) this.loading.delete(key);
-      const room = G.state ? ROOMS[shownRoom()] : null;
-      if (room && this.roomId === room.id && keys.some((k) => k === `asset:${room.image}` || (k === 'asset:maps/1f/meeting_screen_glow' && room.id.startsWith('meeting_')) || k === `asset:${room.overlay?.image}` || k === `asset:${room.side?.image}` || this.furnitureKeys(room.id).includes(k) || !!room.decals?.some((d) => k === `asset:${d.image}`) || (isCubicleRoom(room.id) && (k.startsWith('asset:props/toilet/') || k.startsWith('asset:props/shower/') || k.startsWith('asset:props/prison_wc/'))))) this.buildRoom();
+      const room = G.state && G.fieldVisible ? ROOMS[shownRoom()] : null;
+      if (!room || this.roomId !== room.id) return;
+      // 待っていた部屋の絵が全部そろった：ここで一度に組み立てる
+      if (this.pendingRoom === room.id) {
+        if (!this.missingKeys(this.roomKeys(room.id)).length) this.buildRoom();
+        return;
+      }
+      const mine = this.roomKeys(room.id);
+      if (keys.some((k) => mine.includes(k))) this.buildRoom();
     });
     this.load.start();
   }
 
-  private touchMap(key: string): void {
-    this.mapCache = [key, ...this.mapCache.filter((k) => k !== key)];
+  /**
+   * その部屋を組み立てるのに要る絵（背景・左右の壁の続き・照明を消した絵・重ねる絵・家具・扉・小さな絵・個室の扉・会議室の画面の光）。
+   * 正式の絵が無い部屋（仮の絵で描く部屋）は空
+   */
+  roomKeys(roomId: string): string[] {
+    const s = G.state;
+    const room = ROOMS[roomId];
+    if (!s || !room || !assetFile(room.image)) return [];
+    const files = [room.image, room.side?.image, room.lightsOff, room.overlay && s.flags[room.overlay.flag] ? room.overlay.image : null, ...(room.decals ?? []).map((d) => d.image)];
+    const keys = files.filter((x): x is string => !!x).map((x) => `asset:${x}`);
+    keys.push(...this.furnitureKeys(roomId));
+    if (isCubicleRoom(roomId)) {
+      const ind = indicatorOf(roomId);
+      for (const c of cubiclesOf(roomId)) keys.push(`asset:${c.doorOpen}`, `asset:${c.doorClosed}`, ...(c.leaf ? [`asset:${c.leaf.image}`] : []));
+      keys.push(`asset:${ind.vacant}`, `asset:${ind.occupied}`);
+    }
+    if (roomId.startsWith('meeting_') && furnitureOf(roomId)?.board) keys.push('asset:maps/1f/meeting_screen_glow');
+    return [...new Set(keys)].filter((k) => !!assetFile(k.slice('asset:'.length)));
   }
 
-  /** 隣の部屋の背景を先読みし、離れた部屋の背景は解放する */
-  private preloadNeighbours(room: RoomDef): void {
-    const s = G.state!;
-    const near = new Set<string>([`asset:${room.image}`]);
-    if (room.overlay) near.add(`asset:${room.overlay.image}`);
+  /** まだ読み込んでいない絵（読み込みに失敗した絵は除く） */
+  private missingKeys(keys: string[]): string[] {
+    return keys.filter((k) => !this.textures.exists(k) && !this.failed.has(k));
+  }
+
+  /** 部屋の絵をまとめて読み始める（手放す対象として覚える） */
+  private loadRoom(roomId: string): string[] {
+    const keys = this.roomKeys(roomId);
+    for (const k of keys) this.roomLoaded.add(k);
+    const need = this.missingKeys(keys);
+    if (need.length) this.requestAssets(need);
+    return need;
+  }
+
+  /** 部屋に入った（組み立て終えた）：最近いた部屋に加え、ほかの部屋の絵を手放す */
+  private roomShown(roomId: string): void {
+    this.recentRooms = [roomId, ...this.recentRooms.filter((r) => r !== roomId)].slice(0, FieldScene.KEEP_RECENT + 1);
+    this.prefetched = this.prefetched.filter((r) => r !== roomId);
+    this.prefetchMs = 0;
+    this.evictRooms();
+  }
+
+  /** 手放さずに持っておく部屋の数（今いる部屋のほかに、最近いた部屋・先読みした部屋） */
+  private static readonly KEEP_RECENT = 3;
+  private static readonly KEEP_PREFETCH = 3;
+
+  /**
+   * 今いる部屋・最近いた部屋・先読みした部屋のどれにも要らない部屋の絵を手放す（メモリと発熱を抑える。前は背景だけを 8 枚まで持ち、家具の絵は手放していなかった）。
+   * 手放した絵は、またその部屋に入る時に読み直す（ブラウザの保存から読むので、通信はしない）
+   */
+  private evictRooms(): void {
+    const keep = new Set<string>();
+    for (const r of new Set([this.roomId, ...this.recentRooms, ...this.prefetched])) for (const k of this.roomKeys(r)) keep.add(k);
+    for (const k of [...this.roomLoaded]) {
+      if (keep.has(k) || this.loading.has(k)) continue;
+      if (this.textures.exists(k)) this.textures.remove(k);
+      this.roomLoaded.delete(k);
+    }
+  }
+
+  /** 扉に近づいたら、行き先の部屋の絵を裏で先に読んでおく（暗転の間に読み終わるように） */
+  private prefetchNear(dt: number): void {
+    this.prefetchMs -= dt;
+    if (this.prefetchMs > 0) return;
+    this.prefetchMs = 250;
+    const s = G.state;
+    const room = ROOMS[this.roomId];
+    if (!s || !room) return;
+    const hero = s.actors.hero;
+    if (hero.pos.room !== room.id) return;
     for (const d of room.doors) {
       if (d.lock && !s.flags[d.lock]) continue;
-      const t = ROOMS[d.to];
-      if (t) near.add(`asset:${t.image}`);
+      if (!ROOMS[d.to] || this.recentRooms.includes(d.to)) continue;
+      const near = d.tiles.some((p) => Math.abs(p.x - hero.pos.x) + Math.abs(p.y - hero.pos.y) <= FieldScene.PREFETCH_TILES);
+      if (!near || this.prefetched[0] === d.to) continue;
+      this.prefetched = [d.to, ...this.prefetched.filter((r) => r !== d.to)].slice(0, FieldScene.KEEP_PREFETCH);
+      this.loadRoom(d.to);
     }
-    if (this.textures.exists(`asset:${room.image}`)) {
-      this.requestAssets([...near].filter((k) => !k.includes('_overlay') || (room.overlay && s.flags[room.overlay.flag])));
-      // 隣の部屋の出入口の扉の絵（door.pass）も先に読む。入った直後に通った扉が開いて見えるように（監獄の水回りの前室など）。
-      // 小さい絵なので地図の絵の入れ替え（mapCache）には入れない
-      const doorKeys = new Set<string>();
-      for (const d of room.doors) {
-        if (d.lock && !s.flags[d.lock]) continue;
-        for (const p of furnitureOf(d.to)?.props ?? []) if (p.door?.pass) for (const k of p.door.frames ?? [p.door.closed, p.door.open]) doorKeys.add(`asset:${k}`);
-      }
-      const need = [...doorKeys].filter((k) => !this.textures.exists(k));
-      if (need.length) this.requestAssets(need);
-    }
-    const keep = 8;
-    for (const k of this.mapCache.slice(keep)) if (!near.has(k) && this.textures.exists(k)) this.textures.remove(k);
-    this.mapCache = this.mapCache.filter((k) => this.textures.exists(k));
-    for (const k of near) if (this.textures.exists(k) && !this.mapCache.includes(k)) this.mapCache.push(k);
   }
+
+  /** 扉まで何マスに近づいたら先読みするか */
+  private static readonly PREFETCH_TILES = 6;
 
   /** 集合移動中：次に通る扉に「会場へ」の矢印を出す（部屋を移るたびに付け直す） */
   private updateGuide(): void {
@@ -1094,6 +1167,25 @@ export class FieldScene extends Phaser.Scene {
     const s = G.state;
     if (!s) return;
     const room = ROOMS[shownRoom()];
+    // 部屋の絵（背景・家具・扉など）が全部そろうまで組み立てない。そろったら requestAssets の終わりで、ここへ戻って一度に組み立てる
+    const need = this.loadRoom(room.id);
+    if (need.length) {
+      const same = this.roomId === room.id && !this.blank;
+      this.pendingRoom = room.id;
+      this.flagsKey = this.currentFlagsKey(room);
+      // 同じ部屋の描き直し（重ねる絵が増えた時など）：そろうまで今の絵のまま見せておく
+      if (same) return;
+      this.clearRoom();
+      this.roomId = room.id;
+      this.blank = true;
+      this.screenBoard = null;
+      this.monitorText = null;
+      this.receptionView = null;
+      this.cameras.main.setBackgroundColor('#05060c');
+      return;
+    }
+    this.pendingRoom = '';
+    this.blank = false;
     this.clearRoom();
     this.roomId = room.id;
     this.flagsKey = this.currentFlagsKey(room);
@@ -1112,7 +1204,6 @@ export class FieldScene extends Phaser.Scene {
         this.cameras.main.setBackgroundColor('#05060c');
       }
       if (this.textures.exists(key)) {
-        this.touchMap(key);
         this.roomObjects.push(this.add.image(0, 0, key).setOrigin(0).setDisplaySize(W, H).setDepth(0));
         // 左右の壁の続き（横長の画面で部屋の外が帯にならないように。maps.ts の side。背景と一緒に読み込む）
         if (room.side) {
@@ -1150,7 +1241,6 @@ export class FieldScene extends Phaser.Scene {
         this.addDecals(room);
         this.addToiletView(room);
       }
-      this.preloadNeighbours(room);
     } else {
       this.textures.addCanvas(bgKey, drawRoom(room, TILE * TEX, s.flags));
       this.roomTextures.push(bgKey);
@@ -1330,12 +1420,26 @@ export class FieldScene extends Phaser.Scene {
       this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
     }
     this.placeLabels();
+    this.roomShown(room.id);
   }
 
-  /** 映している部屋の背景と家具の絵が読み込み済みか（館内の案内で部屋を切り替えた時に待つ） */
+  /**
+   * 映している部屋が、絵のそろった状態で組み上がっているか（暗転を明ける前に待つ。ui/dom.ts の fade、館内の案内）。
+   * 主人公の職業別の絵を読んでいる間も待つ（明けた後で主人公の絵が替わらないように）
+   */
   viewReady(): boolean {
     const room = ROOMS[this.roomId];
-    return !!room && this.roomId === shownRoom() && (!assetFile(room.image) || this.textures.exists(`asset:${room.image}`)) && this.loading.size === 0;
+    return !!room && this.roomId === shownRoom() && !this.blank && this.pendingRoom !== room.id && this.heroReady();
+  }
+
+  /** 主人公の職業別の絵を読み終えたか（読めなかった時も、待つのをやめる） */
+  private heroReady(): boolean {
+    const s = G.state;
+    if (!s) return true;
+    const folder = charFolder('hero', s.hero.gender);
+    if (!isHeroJobFolder(folder)) return true;
+    this.folderOf('hero');
+    return this.heroSheets.get(folder) !== 'loading';
   }
 
   /** 背景の左右の端を外へ引き伸ばして暗く落とした帯（左右の壁の続きの絵が無い部屋の、黒い帯の代わり）。幅は EDGE_FADE */
@@ -1998,9 +2102,9 @@ export class FieldScene extends Phaser.Scene {
       const cr = this.game.canvas.getBoundingClientRect();
       const kx = cr.width / (wv.width || 1);
       const ky = cr.height / (wv.height || 1);
-      syncWorldPanels(this.roomId, G.fieldVisible && this.roomId ? (x, y) => [cr.left + (x - wv.x) * kx, cr.top + (y - wv.y) * ky] : null);
+      syncWorldPanels(this.roomId, G.fieldVisible && this.roomId && !this.blank ? (x, y) => [cr.left + (x - wv.x) * kx, cr.top + (y - wv.y) * ky] : null);
     }
-    const b = G.fieldVisible && this.roomId ? this.screenBoard : null;
+    const b = G.fieldVisible && this.roomId && !this.blank ? this.screenBoard : null;
     if (!b) { syncWorldScreen(this.roomId, null, { w: 1, h: 1 }); return; }
     const wv = this.cameras.main.worldView;
     const cr = this.game.canvas.getBoundingClientRect();
@@ -2126,6 +2230,8 @@ export class FieldScene extends Phaser.Scene {
     const s = G.state;
     if (!s || !G.fieldVisible) {
       if (this.roomId) { this.clearRoom(); this.roomId = ''; }
+      this.blank = false;
+      this.pendingRoom = '';
       hideWorldScreen();
       return;
     }
@@ -2226,6 +2332,9 @@ export class FieldScene extends Phaser.Scene {
     }
     G.tick(dt);
     if (shownRoom() !== this.roomId) this.buildRoom();
+    // 部屋の絵がそろうのを待っている間は、人も札も出さない（そろってから一度に出す）
+    if (this.blank) return;
+    this.prefetchNear(dt);
     this.updateDoors();
     this.updateGuide();
     this.syncActors(dt);
