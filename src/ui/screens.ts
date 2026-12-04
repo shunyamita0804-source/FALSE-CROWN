@@ -8,6 +8,7 @@ import { PRIO_INSIDE, usesTiePriority } from '../core/day1proto';
 import { CORE01, EVIDENCE, LETTERS } from '../story/hiddendata';
 import { isPrivateRoom, knockable, roomTitle } from '../world/rooms';
 import { CHANNEL, fullUnlocked, Purchase } from '../app/entitlement';
+import { shopScreen } from './register';
 import { ENDINGS, G, phaseName, type RankingView, type StoryLine } from '../app/game';
 import { BGM, BGM_CREDITS, Sound } from '../audio/audio';
 import { clockMinutes, fmtClock, nextSchedule } from '../core/clock';
@@ -18,8 +19,8 @@ import { boardTexts } from '../core/rescue';
 import { dayResults } from '../core/selfrecord';
 import { renderFloorPlan, resetFloorPlan } from './floorplan';
 import type { GameState } from '../core/types';
-import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
-import { CONFIG, scheduleFor, type Difficulty } from '../data/config';
+import { NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
+import { scheduleFor } from '../data/config';
 import { mainOf, prisonOf } from '../core/lineup';
 import guideJson from '../data/match_guide.json';
 import { getLang, LANGS, setLang, t, type Lang } from '../i18n/i18n';
@@ -50,7 +51,7 @@ import { arrivalName } from '../app/arrival';
 
 /** 参加者以外の話し手（オープニングの脇役など。data/opening.json の extras）。voiceOnly の人は絵を出さない */
 const EXTRAS = (openingJson as { extras: Record<string, { name: string; en: string; voiceOnly?: boolean }> }).extras;
-import { bgUrl, bust, day12, day12Url, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
+import { bgUrl, day12, day12Url, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
 import { alertDialog, append, button, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
 
 const GUIDE = Object.fromEntries((guideJson as { id: string; goal: string; practice: string; attention: string }[]).map((g) => [g.id.toLowerCase(), g]));
@@ -114,13 +115,15 @@ export function titleScreen(): Promise<TitleChoice> {
           : [hiddenDev(h('img', { class: 'title-emblem', src: emblemUrl(), alt: '', draggable: false })), h('div', { class: 'title-logo' }, 'FALSE CROWN')]),
         h('div', { class: 'title-sub' }, t('title.sub')),
         FRIEND_TITLE
-          ? h('div', { class: 'title-menu-wrap' }, h('div', { class: 'title-menu' }, startButtons), devButton ? h('div', { class: 'title-dev-row' }, button(t('title.dev'), () => done('dev'), { kind: 'ghost' })) : null)
+          ? h('div', { class: 'title-menu-wrap' }, h('div', { class: 'title-menu' }, startButtons),
+            // ショップ（完成パック・特別な職業。2026-12-04 本人：課金のボタンはタイトルに）
+            h('div', { class: 'title-dev-row' }, button(t('title.shop'), () => void shopScreen(), { kind: 'ghost', cls: 'title-shop' }), devButton ? button(t('title.dev'), () => done('dev'), { kind: 'ghost' }) : null))
           : h('div', { class: 'title-menu' }, [
           ...startButtons,
           button(t('title.settings'), () => void settingsScreen().then(render)),
           button(t('title.howto'), () => void howtoScreen()),
           button(t('title.credits'), () => void creditsScreen()),
-          button(t('title.purchase'), () => void purchaseScreen(false)),
+          button(t('title.shop'), () => void shopScreen()),
           button(t('title.restore'), async () => {
             const ok = await Purchase.restore();
             toast(t(ok ? 'purchase.restored' : fullUnlocked() ? 'purchase.devUnlocked' : 'purchase.none'), ok ? 'good' : 'info', 4200);
@@ -148,45 +151,8 @@ function applyLang(l: Lang): void {
   saveMeta(G.meta);
 }
 
-export function newGameScreen(): Promise<{ gender: 'm' | 'f'; name: string; difficulty: Difficulty } | null> {
-  return new Promise((resolve) => {
-    let layer: Layer;
-    let gender: 'm' | 'f' = 'm';
-    let difficulty: Difficulty = G.meta.settings.difficulty;
-    const nameInput = h('input', { type: 'text', maxLength: 12, value: DEFAULT_HERO_NAMES.m, class: 'text-input' });
-    const body = h('div', { class: 'newgame' });
-    const done = (ok: boolean) => {
-      closeLayer(layer);
-      if (!ok) return resolve(null);
-      G.meta.settings.difficulty = difficulty;
-      saveMeta(G.meta);
-      resolve({ gender, name: nameInput.value.trim() || DEFAULT_HERO_NAMES[gender], difficulty });
-    };
-    const render = () => {
-      clear(body);
-      body.append(
-        h('div', { class: 'row', style: 'gap:18px;align-items:stretch' }, (['m', 'f'] as const).map((g) =>
-          h('button', { class: `hero-pick${gender === g ? ' selected' : ''}`, type: 'button', onclick: () => {
-            if (nameInput.value === DEFAULT_HERO_NAMES[gender]) nameInput.value = DEFAULT_HERO_NAMES[g];
-            gender = g;
-            Sound.se('select');
-            render();
-          } }, bust(`hero_${g}`), h('span', null, t(g === 'm' ? 'new.male' : 'new.female'))),
-        ), h('div', { class: 'col grow', style: 'gap:14px' }, [
-          h('div', { class: 'form-grid' }, [
-            h('label', null, t('new.name')), nameInput,
-            h('label', null, t('new.difficulty')),
-            h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' }, (Object.keys(CONFIG.difficulty) as Difficulty[]).map((d) => button(t(`diff.${d}`), () => { difficulty = d; render(); }, { small: true, cls: difficulty === d ? 'selected' : '' }))),
-          ]),
-          h('div', { class: 'note-box' }, t(`diff.${difficulty}.desc`)),
-          h('div', { class: 'note-box' }, t('new.notice')),
-        ])),
-      );
-    };
-    render();
-    layer = openLayer(h('div', { class: 'overlay solid' }, panel(t('new.title'), body, { wide: true, footer: [button(t('common.back'), () => done(false), { kind: 'ghost' }), button(t('new.start'), () => done(true), { kind: 'primary', autofocus: true })] })), { onCancel: () => done(false), name: 'newgame' });
-  });
-}
+// 参加者登録とショップは ui/register.ts（2026-12-04 本人：見た目と職業をここで選ぶ）
+export { newGameScreen, shopScreen } from './register';
 
 // ---------------- 物語・台詞 ----------------
 
@@ -804,35 +770,6 @@ function titleSettingsScreen(): Promise<void> {
     };
     render();
     layer = openLayer(closablePanel(t('title.settings'), body, done, { wide: true, outside: false }), { onCancel: done, name: 'settings' });
-  });
-}
-
-/** 完全版の案内。決済は未実装のため、購入できるようになるまでは案内だけを表示する（価格は未確定） */
-export function purchaseScreen(afterDay: boolean): Promise<boolean> {
-  return new Promise((resolve) => {
-    let layer: Layer;
-    const done = (v: boolean) => {
-      closeLayer(layer);
-      resolve(v);
-    };
-    const unlocked = fullUnlocked();
-    const body = h('div', { class: 'col', style: 'gap:10px' }, [
-      h('div', { class: 'text' }, t(afterDay ? 'purchase.afterDay' : 'purchase.lead')),
-      h('div', { class: 'note-box' }, ['p1', 'p2', 'p3', 'p4'].map((k) => h('div', null, `・${t(`purchase.${k}`)}`))),
-      h('div', { class: 'gold' }, t(unlocked ? (CHANNEL === 'dev' ? 'purchase.devUnlocked' : 'purchase.owned') : Purchase.available() ? 'purchase.ready' : 'purchase.soon')),
-    ]);
-    const buy = button(t('purchase.buy'), async () => {
-      const ok = await Purchase.purchase();
-      if (ok) {
-        toast(t('purchase.thanks'), 'good');
-        done(true);
-      } else toast(t('purchase.soon'), 'info');
-    }, { kind: 'primary', disabled: unlocked || !Purchase.available() });
-    const restore = button(t('title.restore'), async () => {
-      if (await Purchase.restore()) done(true);
-      else toast(t('purchase.none'), 'info');
-    }, { disabled: unlocked });
-    layer = openLayer(h('div', { class: 'overlay solid' }, panel(t('purchase.title'), body, { footer: [button(t(afterDay && !unlocked ? 'common.toTitle' : 'common.close'), () => done(unlocked), { kind: 'ghost' }), restore, buy] })), { onCancel: () => done(unlocked), pausesClock: true, name: 'purchase' });
   });
 }
 
