@@ -240,6 +240,16 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     // 個別チャットで約束して受付で待っている人は、主人公が来たら声をかける（問題の間も休憩中も）
     if (pmFace && !exclude.includes(pmFace) && errands.get(pmFace)?.pm && errands.get(pmFace)!.arrived && s.actors.hero.pos.room === RECEPTION && nearHero(pmFace, 2)) return pmFace;
     if (inQuestion()) {
+      // 受付で偶然：用事で来ていた別チームの人と鉢合わせる（声をかけるかは仲と人しだい。段階ごとに 1 人 1 回）
+      if (s.actors.hero.pos.room === RECEPTION && team('hero')) {
+        for (const [id, r] of errands) {
+          const key = `${st().qi}:${st().stage}:${id}`;
+          if (exclude.includes(id) || chanceSeen.has(key) || !r.arrived || r.pm || s.actors[id]?.pos.room !== RECEPTION || !team(id) || team(id) === team('hero') || !nearHero(id, 3)) continue;
+          chanceSeen.add(key);
+          const rr = rel(s, id, 'hero');
+          if ((hash(`chance:${key}`) % 100) / 100 < 0.45 + rr.like / 150 + rr.trust / 400) { chancePend = id; return id; }
+        }
+      }
       // 会議室の前で待っている人は、主人公が出てきたら声をかける
       for (const id of callingNow) if (!exclude.includes(id as NpcId) && holding(id as NpcId) && s.actors.hero.pos.room === s.actors[id as NpcId].pos.room && nearHero(id as NpcId, 4)) return id as NpcId;
       return null;
@@ -389,6 +399,15 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       return;
     }
     if (inQuestion() && holding(npc)) { hearCaller(npc, api); return; }
+    if (chancePend === npc) {
+      // 受付で偶然：一言の後は、会って話す時の札（ヒントや答えのやり取り）がそのまま使える。居合わせた人には見られる
+      chancePend = null;
+      const r = rel(s, npc, 'hero');
+      api.say(tn(`cin.meet.chance.${r.like <= -10 || r.wary >= 45 ? 2 : hash(`${npc}:${st().qi}`) % 2}`, npc));
+      const room = s.actors.hero.pos.room;
+      for (const m of npcs) if (m !== npc && s.actors[m]?.pos.room === room) { if (team(m) === team('hero')) saw(m, 'hero', npc, 'desk'); else if (team(m) === team(npc)) saw(m, npc, 'hero', 'desk'); }
+      return;
+    }
     if (inQuestion() && knockWith === npc) { api.say(tn(knockFrom === 'hero' ? 'cin.knock.come' : 'cin.knock.call', npc)); return; }
     if (!wantsDeal(npc)) return;
     const kind = pitchesNow().get(npc) ?? 'deal';
@@ -576,6 +595,9 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** desk：組んだ相手が、まず受付で主人公を待つ（来なければ会議室の前まで呼びに行く。2026-12-04 本人） */
   interface Run { kind: Errand; room: string; spot: { x: number; y: number }; arrived: number; lie: boolean; to?: CharId; call?: boolean; told?: boolean; knock?: boolean; with?: NpcId; host?: boolean; met?: boolean; desk?: boolean; fromDesk?: boolean; pm?: boolean; prove?: 'main' | 'extra' }
   const errands = new Map<NpcId, Run>();
+  /** 受付で偶然会った（段階ごとに 1 人 1 回）と、これから声をかける人 */
+  const chanceSeen = new Set<string>();
+  let chancePend: NpcId | null = null;
   let seenLog = st().log.length;
   let seenTips = st().tips.length;
   let seenXh = (st().xhints ?? []).length;
@@ -1266,12 +1288,37 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   // 相談の画面を開いている間もフィールドの毎コマとは別に進める（200ms ごと。時計が止まっている間は止める）
   const paceIv = window.setInterval(() => { if (!clockPaused() && !eng.done(slot.state)) pace(200); }, 200);
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fcCinPace?: () => unknown }).__fcCinPace = () => ({ clk, q: talkQ.map((x) => x.at), at: Object.fromEntries(paceAt), key: Object.fromEntries(paceKey), paced: st().paced, paused: clockPaused() });
+  /**
+   * NPC どうしの裏の約束（端末の個別チャットで、仲間の案に乗ると約束する）。打っているところは同じ部屋の人に見られる
+   * （主人公も見れば問い詰めの種。2026-12-04 本人「NPC どうしの密約」）
+   */
+  let pactLook = 0;
+  const npcPacts = () => {
+    if (clk < pactLook || phase() !== 'answer' || st().sub !== 'talk') return;
+    pactLook = clk + 4000;
+    const S = st();
+    const pool = npcs.filter((id) => s.actors[id]?.alive && !isAway(id) && !stepOutNow(S, id));
+    if (!pool.length) return;
+    const a = pool[hash(`pact:${S.qi}:${S.stage}:${Math.floor(clk / 4000)}`) % pool.length];
+    const mates = pool.filter((b) => b !== a && team(b) === team(a) && !!S.teams.find((x) => x.members.includes(b))?.cands.some((c) => c.by === b));
+    const b = mates.sort((x, y) => rel(s, a, y).like + rel(s, a, y).trust / 3 - (rel(s, a, x).like + rel(s, a, x).trust / 3))[0];
+    if (!b) return;
+    const r = rel(s, a, b);
+    const chance = 0.06 + Math.max(0, r.like) / 600 + Math.max(0, r.trust - 50) / 500 + (NPC_BY_ID[a].personality.scheming ?? 50) / 1500;
+    if ((hash(`pactgo:${a}:${S.qi}:${S.stage}:${Math.floor(clk / 4000)}`) % 1000) / 1000 >= chance) return;
+    if (!eng.validate(slot.state, a, { t: 'pact', back: b })) return;
+    ui.npc?.(a, { t: 'pact', back: b });
+    const room = s.actors[a]?.pos.room;
+    for (const m of [...npcs, 'hero' as CharId]) if (m !== a && team(m) === team(a) && s.actors[m]?.pos.room === room) saw(m, a, null, 'device');
+    if (s.actors.hero.pos.room === room) say(s, a, t('cin.pm.deviceBubble'), 2400);
+  };
   const pace = (dt: number) => {
     clk += dt;
     pmT.v += dt;
     pm.tick();
     proveTick();
     pmBadge();
+    npcPacts();
     // 雑談の行（いる部屋の人には頭の上にも出す）
     for (let i = talkQ.length - 1; i >= 0; i--) {
       const x = talkQ[i];

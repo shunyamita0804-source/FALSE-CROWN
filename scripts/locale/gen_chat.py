@@ -344,6 +344,10 @@ put('cin.deb.end.sillyLaugh', '……しりとり？ちょっと、真面目に�
 put('cin.deb.end.sillyAngry', '……は？10億かかってるんだけど。相談中にしりとり？', '……10億がかかっているんですよ。相談中にしりとりですか', '……10億かかってるんだぞ。ふざけるな', '……10億かかってるのよ？相談中にしりとり？', '……10億がかかっているんだよ。相談中にしりとりとはね')
 put('cin.deb.opt.silly', '正直に言う：エミリーとしりとりしてた', e='Come clean: you were playing word chain with Emily')
 put('cin.deb.optHint.silly', '仲がいいと笑って収まる。そうでなければ怒られる。相談中はやめる取り決めになる', e='Laughed off if they like you; otherwise they get mad. You agree to stop during consults.')
+put('cin.meet.chance.0', 'あ、偶然。……そっちも買い出し？', 'あ、偶然ですね。……そちらも買い出しですか', '……偶然だな。買い出しか', 'あら、偶然ね。そっちも買い出し？', 'おや、偶然だね。君も買い出しかい')
+put('cin.meet.chance.1', 'ここで会うと思わなかった。……ちょっとだけ話す？', 'ここで会うとは思いませんでした。……少し話しますか', '……ちょうどいい。少し話すか', 'ここで会うなんてね。……少しだけ話す？', 'ここで会うとはね。……少し話そうか')
+put('cin.meet.chance.2', '……あ。見なかったことにして', '……見なかったことにしてください', '……見なかったことにしろ', '……あら。見なかったことにして', '……おや。見なかったことにしておくれ')
+put('cin.pm.deviceBubble', '（端末を打っている）', e='(typing on the device)')
 import os as _os0
 for _f0 in ('pm_tree.py', 'shiri.py'): exec(open(_os0.path.join(_os0.path.dirname(_os0.path.abspath(__file__)), _f0), encoding='utf-8').read())
 en['_note'] = 'Team chat (questioning teammates). 2026-12-04.'

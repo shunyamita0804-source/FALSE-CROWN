@@ -47,3 +47,21 @@ describe('個別チャットの広がる会話', () => {
     expect(b.lines.at(-1)?.act).toBe('n.t.mSleep');
   });
 });
+
+describe('関係の進み方：ブレーキ（B の土台）', () => {
+  it('慎重な人ほどブレーキが強く、信頼で緩む', async () => {
+    const { brakeOf } = await import('../src/core/cin_pm');
+    const p = (initiative: number, romance: number) => ({ honesty: 50, scheming: 50, dominance: 50, initiative, loyalty: 50, morality: 50, greed: 50, romance });
+    const r = (trust: number) => ({ like: 0, trust, wary: 0, hostility: 0, threat: 0 }) as never;
+    expect(brakeOf({ p: p(20, 20), r: r(50) })).toBeGreaterThan(brakeOf({ p: p(80, 80), r: r(50) }));
+    expect(brakeOf({ p: p(20, 20), r: r(80) })).toBeLessThan(brakeOf({ p: p(20, 20), r: r(50) }));
+  });
+  it('早すぎる誘いに引かれても、謝れば後で向こうから誘ってくる（夕食が決まる）', () => {
+    const r = treeReply(treeOptions('n.t.tooSoon', true)[0].act, ctx(), undefined, 's');
+    expect(r.cbs).toContain('slowInvite');
+    const cb = treeCallback('slowInvite', ctx(), undefined, 's');
+    expect(cb.lines.at(-1)?.act).toBe('n.t.slowInv');
+    const yes = treeReply(treeOptions('n.t.slowInv', true)[0].act, ctx(), undefined, 's');
+    expect(yes.fx).toContain('dinner');
+  });
+});

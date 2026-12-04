@@ -14,7 +14,7 @@ import type { Relation } from './types';
 import TREE from '../data/pm_tree.json';
 
 export interface TreeCond { like?: number; likeMax?: number; trust?: number; romance?: number; honest?: number; scheme?: number; dom?: number; opp?: boolean; mate?: boolean; pair?: number; roll?: number }
-export interface TreeBr { say: string[]; ask?: string; rel?: Partial<Relation>; relName?: Partial<Relation>; cb?: string; talk?: boolean; if?: TreeCond }
+export interface TreeBr { say: string[]; ask?: string; rel?: Partial<Relation>; relName?: Partial<Relation>; cb?: string; talk?: boolean; if?: TreeCond; /** 起きること（dinner：今夜の夕食が決まる） */ fx?: 'dinner' }
 export interface TreeOpt { id: string; tag: string; to: TreeBr[]; if?: TreeCond }
 interface TreeData { nodes: Record<string, TreeOpt[]>; follow: Record<string, TreeBr[]>; talk: Record<string, string[]>; cbs: Record<string, TreeBr[]> }
 const T = TREE as unknown as TreeData;
@@ -39,6 +39,7 @@ export interface TreeOut {
   lines: { key: string; vars?: Record<string, string | number>; act?: string }[];
   rel: { a: CharId; b: CharId; d: Partial<Relation> }[];
   cbs: string[];
+  fx: string[];
 }
 
 const hashN = (x: string) => { let k = 7; for (const c of x) k = (k * 31 + c.charCodeAt(0)) >>> 0; return k; };
@@ -62,7 +63,7 @@ export function treeOk(c: TreeCond | undefined, x: TreeCtx, vars: Record<string,
 
 /** 枝を 1 つ選んで、文・関係・蒸し返しにする */
 function runBranch(brs: TreeBr[] | undefined, x: TreeCtx, vars: Record<string, string | number> | undefined, seed: string): TreeOut {
-  const out: TreeOut = { lines: [], rel: [], cbs: [] };
+  const out: TreeOut = { lines: [], rel: [], cbs: [], fx: [] };
   const b = (brs ?? []).find((br, i) => treeOk(br.if, x, vars, `${seed}:${i}`));
   if (!b) return out;
   const v = vars && Object.keys(vars).length ? vars : undefined;
@@ -74,6 +75,7 @@ function runBranch(brs: TreeBr[] | undefined, x: TreeCtx, vars: Record<string, s
   if (b.rel) out.rel.push({ a: x.npc, b: 'hero', d: b.rel });
   if (b.relName && typeof vars?.name === 'string' && vars.name) out.rel.push({ a: x.npc, b: vars.name as CharId, d: b.relName });
   if (b.cb) out.cbs.push(b.cb);
+  if (b.fx) out.fx.push(b.fx);
   return out;
 }
 

@@ -354,7 +354,7 @@ export function cinPm(d: PmDeps) {
     }, scene(), seed);
     if (!p) return;
     const kind = p.line.act ?? p.line.key;
-    const base = kind.replace(/^n\./, '').replace(/^cin\.pm\.n\./, '');
+    const base = kind.replace(/^n\./, '').replace(/^cin\.pm\.n\./, '').replace(/^t\./, '');
     M.sent.add(`${npc}:${['pactAsk', 'trade', 'pitch', 'chat'].includes(base) ? `${base === 'pactAsk' ? 'pact' : base}:${st.qi}${base === 'pitch' || base === 'chat' ? '' : `:${st.stage}`}` : base === 'misfireOops' ? 'misfire' : base}`);
     const lines = p.extra ? [p.line, p.extra] : [p.line];
     const text = lines.map((l) => tn(l.key, npc, dv(l.vars))).join('');

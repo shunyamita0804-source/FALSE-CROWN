@@ -844,6 +844,178 @@
     ]
    }
   ],
+  "tooSoon": [
+   {
+    "id": "tsSorry",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "tsSorryRe"
+      ],
+      "rel": {
+       "like": 2,
+       "trust": 4
+      },
+      "cb": "slowInvite"
+     }
+    ]
+   },
+   {
+    "id": "tsJoke",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "tsJokeRe"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "tsPush",
+    "tag": "push",
+    "to": [
+     {
+      "say": [
+       "tsPushYes"
+      ],
+      "rel": {
+       "like": 3
+      },
+      "if": {
+       "romance": 65
+      }
+     },
+     {
+      "say": [
+       "tsPushNo"
+      ],
+      "rel": {
+       "wary": 4,
+       "trust": -2
+      }
+     }
+    ]
+   }
+  ],
+  "slowInv": [
+   {
+    "id": "siYes",
+    "tag": "invite",
+    "to": [
+     {
+      "say": [
+       "siYesRe"
+      ],
+      "fx": "dinner",
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "siLater",
+    "tag": "calm",
+    "to": [
+     {
+      "say": [
+       "siLaterRe"
+      ],
+      "rel": {
+       "like": -1
+      }
+     }
+    ]
+   }
+  ],
+  "dateTalk": [
+   {
+    "id": "dtAqua",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "dtAquaRe"
+      ],
+      "rel": {
+       "like": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "dtFood",
+    "tag": "chat",
+    "to": [
+     {
+      "say": [
+       "dtFoodRe"
+      ],
+      "rel": {
+       "like": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "dtYou",
+    "tag": "sweet",
+    "to": [
+     {
+      "say": [
+       "dtYouYes"
+      ],
+      "rel": {
+       "like": 4
+      },
+      "if": {
+       "romance": 55
+      }
+     },
+     {
+      "say": [
+       "dtYouNo"
+      ],
+      "rel": {
+       "like": -1
+      }
+     }
+    ]
+   }
+  ],
+  "friendTalk": [
+   {
+    "id": "ftYes",
+    "tag": "kind",
+    "to": [
+     {
+      "say": [
+       "ftYesRe"
+      ],
+      "rel": {
+       "like": 3,
+       "trust": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "ftJoke",
+    "tag": "joke",
+    "to": [
+     {
+      "say": [
+       "ftJokeRe"
+      ],
+      "rel": {
+       "like": 1
+      }
+     }
+    ]
+   }
+  ],
   "mGame": [
    {
     "id": "mgTogether",
@@ -2018,6 +2190,17 @@
      "cbAdviceBad"
     ],
     "ask": "cbAdviceBad"
+   }
+  ],
+  "slowInvite": [
+   {
+    "say": [
+     "slowInviteQ"
+    ],
+    "ask": "slowInv",
+    "if": {
+     "like": 5
+    }
    }
   ],
   "mikeRival": [

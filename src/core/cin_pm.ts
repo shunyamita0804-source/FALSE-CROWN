@@ -228,6 +228,15 @@ export interface PmWho {
  */
 export const PROUD = new Set<CharId>(['npc_10_kujo', 'npc_11_kisaragi'] as CharId[]);
 
+/**
+ * 関係を進める時のブレーキ（0〜100。高いほど慎重）。大胆さ（自分から動く・色恋）で下がり、信頼で下がる（誠実さを見せれば緩む）。
+ * 上限ではない：この半分の好意があれば誘いに乗るか考える（2026-12-04 本人「ゴールは決めない、止めるのは性格」）
+ */
+export function brakeOf(w: Pick<PmWho, 'p' | 'r'>): number {
+  const bold = (w.p.initiative + w.p.romance) / 2;
+  return clamp(62 - (bold - 50) * 0.8 - (w.r.trust - 50) * 0.5 + (w.p.loyalty - 50) * 0.1, 5, 95);
+}
+
 const warmth = (w: PmWho) => w.r.like / 2 + (w.r.trust - 50) - w.r.wary / 2 + (w.bond - 50) / 2;
 
 /**
@@ -259,6 +268,7 @@ export function npcReply(npc: CharId, w: PmWho, sc: PmScene, o: PmOption, seed: 
   const tx: TreeCtx = { npc, like: w.r.like, trust: w.r.trust, romance: w.p.romance, honesty: w.p.honesty, scheming: w.p.scheming, dominance: w.p.dominance, opp: genderOf(npc, sc.heroGender) !== sc.heroGender, mate: isMate(sc, npc), pair: w.pair ?? (() => 0), asked: w.asked ?? new Set() };
   const fromTree = (t: TreeOut): PmReply => {
     for (const r of t.rel) effects.push({ t: 'rel', a: r.a, b: r.b, d: r.d });
+    if (t.fx.includes('dinner')) effects.push({ t: 'dinner', with: npc });
     return { ignore: false, lines: t.lines, effects, cbs: t.cbs };
   };
   if (o.act.startsWith('r.t.')) return fromTree(treeReply(o.act, tx, o.vars, seed));
@@ -315,6 +325,8 @@ export function npcReply(npc: CharId, w: PmWho, sc: PmScene, o: PmOption, seed: 
       const opp = genderOf(npc, sc.heroGender) !== sc.heroGender;
       // モテる自覚のある人：まず誠意を見せろと言う（まだ見せていない・嫌っていない時）
       if (opp && PROUD.has(npc) && !w.proved && w.r.like >= -5) { lines.push(L('proveAsk', {}, 'n.prove')); break; }
+      // 慎重な人を早く誘うと引かれる（ブレーキは性格と信頼。上限ではない：謝って引けば、あとで向こうから。B の土台）
+      if (opp && w.r.like < brakeOf(w) * 0.5) { lines.push({ key: 'cin.pm.n.t.tooSoonQ', act: 'n.t.tooSoon' }); rel(npc, me, { trust: -2 }); break; }
       const yes = roll(`${seed}:inv`) < clamp(0.45 + w.r.like / 120 + (w.r.trust - 50) / 200 - w.r.wary / 200 + (opp ? (w.p.romance - 40) / 300 : 0.05), 0.08, 0.95);
       if (yes) { lines.push(L(opp ? (w.p.romance >= 60 && w.r.like >= 30 ? 'inviteDate' : 'inviteYesOpp') : 'inviteYesSame')); effects.push({ t: 'dinner', with: npc }); rel(npc, me, { like: 2 }); }
       else lines.push(L('inviteNo'));
@@ -436,6 +448,10 @@ export function npcInitiative(x: PmInit, sc: PmScene, seed: string): PmPick | nu
   // 試し：信用している相手ほど、本当に信用していいかを試す（偽の秘密。人に話したら後で分かる）
   if (w.r.trust >= 62 && likeHero >= 20 && !sc.secretFrom) add(0.35 + w.p.scheming / 250, 'secret', () => ({ npc, line: L('secret', { name: x.dislike ?? x.crush ?? '' }, 'n.secret') }));
   if (sc.phase === 'break' && likeHero >= 20 && !sc.dinner) add(0.25 + (genderOf(npc, sc.heroGender) !== sc.heroGender ? w.p.romance / 200 : 0.1), 'invite', () => ({ npc, line: L(genderOf(npc, sc.heroGender) !== sc.heroGender ? 'inviteOpp' : 'inviteSame', {}, 'n.invite') }));
+  // 大胆な人は、夕食の約束の後にデートの話まで進めてくる。同性・色恋の薄い人とは「大会の後も」の話（友情の枝）
+  const oppX = genderOf(npc, sc.heroGender) !== sc.heroGender;
+  if (!busy && oppX && sc.dinner === npc && likeHero >= 35 && brakeOf(w) < 50) add(0.5 + (50 - brakeOf(w)) / 60, 'dateTalk', () => ({ npc, line: { key: 'cin.pm.n.t.dateTalkQ', act: 'n.t.dateTalk' } }));
+  if (!busy && (!oppX || w.p.romance < 35) && likeHero >= 40 && w.r.trust >= 55) add(0.4, 'friendTalk', () => ({ npc, line: { key: 'cin.pm.n.t.friendTalkQ', act: 'n.t.friendTalk' } }));
   if (sc.phase === 'break' || (!busy && sc.phase === 'answer')) add(0.3 + Math.max(0, likeHero) / 100, `chat:${sc.qi}`, () => ({ npc, line: L(likeHero >= 25 ? 'chatOpenWarm' : 'chatOpen', {}, 'n.chat') }));
   if (!cs.length) return null;
   const tot = cs.reduce((a, c) => a + c.w, 0);
