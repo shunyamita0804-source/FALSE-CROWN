@@ -22,9 +22,37 @@ const { chromium, devices } = require('playwright');
   }
   await page.waitForTimeout(600);
   const ho = (await page.locator('.layer').allInnerTexts()).join('|');
-  check('説明の後すぐ自由時間にならず、自己紹介の案内が出る', ho.includes('自己紹介') && !ho.includes('正午まで自由時間'), ho.replace(/\s+/g, ' ').slice(0, 120));
+  // 開会式の後は支給品の受け取り（v0.9x〜）→ そのまま自己紹介。前の形（自己紹介の案内 →「ホールへ」）にも対応
+  check('説明の後すぐ自由時間にならず、受け取りか自己紹介の案内が出る', (ho.includes('自己紹介') || ho.includes('受け取り')) && !ho.includes('正午まで自由時間'), ho.replace(/\s+/g, ' ').slice(0, 120));
   check('説明の終わりで開会式の曲を止める', await ev(() => window.__fc.Sound.bgmId) === null, String(await ev(() => window.__fc.Sound.bgmId)));
-  await page.getByRole('button', { name: /(ゲーム|中央)ホールへ/ }).tap(); await page.waitForTimeout(1200);
+  for (let i = 0; i < 20 && !(await page.locator('.intro').count()); i++) { const b = page.getByRole('button', { name: /受け取りました|ホールへ|次へ|進む/ }); if (await b.count()) await b.first().tap().catch(() => {}); await page.waitForTimeout(400); }
+  await page.waitForTimeout(800);
+  // 名札：本人の頭のすぐ上にあり（横は名札の幅の半分以内、縦は頭の上 2 段以内）、上の見出しの帯に重ならない（2026-12-04 本人の指摘）
+  const labels = () => ev(() => {
+    const f = window.__fc.field(); const cam = f.cameras.main; const wv = cam.worldView; const cv = f.game.canvas.getBoundingClientRect();
+    const sx = (x) => cv.left + ((x - wv.x) / wv.width) * cv.width, sy = (y) => cv.top + ((y - wv.y) / wv.height) * cv.height;
+    const bands = [...document.querySelectorAll('.intro-top > *')].map((e) => e.getBoundingClientRect());
+    const out = [];
+    for (const v of f.actors.values()) {
+      if (!v.label.visible || !v.label.text) continue;
+      const head = v.sprite.y - v.sprite.displayHeight * v.sprite.originY; // 絵の上端（頭の上の余白を含む）
+      const lw = v.label.displayWidth, lh = v.label.displayHeight;
+      const l = { x: sx(v.label.x - lw / 2), y: sy(v.label.y - lh), w: (lw / wv.width) * cv.width, h: (lh / wv.height) * cv.height };
+      const over = bands.filter((b) => l.x < b.right && l.x + l.w > b.left);
+      // 足元まで帯に隠れている人（帯の下から入ってくる途中）は数えない。札を帯のすぐ下へ下げた人は、札が体にかかってもよい
+      const onScreen = over.every((b) => sy(v.sprite.y) > b.bottom + 14) && sy(v.sprite.y) > cv.top && sx(v.sprite.x) > cv.left && sx(v.sprite.x) < cv.right;
+      const under = over.some((b) => l.y < b.bottom - 1);
+      const pinned = over.some((b) => l.y >= b.bottom - 1 && l.y <= b.bottom + l.h * 2 + 2); // 帯の下へ下げた札（重なりよけでもう 1 段下がることがある）
+      out.push({ id: v.label.text, dx: Math.abs(v.label.x - v.sprite.x) / lw, dy: (v.label.y - head) / lh, onScreen, under, pinned });
+    }
+    return out;
+  });
+  const near = (x) => x.dx <= 0.5 && x.dy > -2.2 && (x.dy < 1.6 || x.pinned) && !x.under;
+  const labelOk = (ls) => ls.filter((x) => x.onScreen).every(near);
+  const gl = [];
+  for (let i = 0; i < 6; i++) { gl.push(...(await labels()).map((x) => ({ ...x, i }))); await page.waitForTimeout(500); }
+  const badG = gl.filter((x) => x.onScreen && !near(x));
+  check('集まる途中も、名札は本人の頭の上に付いてくる・上の帯に重ならない', gl.length > 20 && badG.length === 0, JSON.stringify(badG.slice(0, 4)));
   const st = () => ev(() => { const s = window.__fc.G.state; return { phase: s.phase, left: s.phaseLeft, room: s.actors.hero.pos.room, cut: !!window.__fc.G.cutscene }; });
   const venue = await ev(() => window.__fc.G.state.actors.hero.pos.room);
   const a = await st();
@@ -34,6 +62,8 @@ const { chromium, devices } = require('playwright');
   // 全員が揃うまで待つ
   for (let i = 0; i < 40 && !(await page.locator('.intro-name').count()); i++) await page.waitForTimeout(500);
   const ring = await ev(() => { const s = window.__fc.G.state; return Object.values(s.actors).filter((x) => x.alive).map((x) => [x.id, x.pos.room, x.pos.x, x.pos.y, !!x.step]); });
+  const tl = await labels();
+  check('紹介が始まった時、11 人の名札が画面の中で本人の頭の上にあり、上の帯に重ならない', tl.filter((x) => x.onScreen).length === 11 && labelOk(tl), JSON.stringify(tl));
   check('12 人全員が中央ホールで立ち止まっている', ring.length === 12 && ring.every((r) => r[1] === venue && !r[4]), JSON.stringify(ring.map((r) => r.slice(2, 4))));
   const card1 = ((await page.locator('.intro-tab').innerText()) + ' | ' + (await page.locator('.intro-card').innerText())).replace(/\s+/g, ' ');
   const box = async (sel) => page.locator(sel).first().boundingBox();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import voiceTable from '../src/data/voice.json';
-import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringSeats, textHoldMs } from '../src/core/introduction';
+import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringCamera, ringSeats, textHoldMs } from '../src/core/introduction';
 import { newGame } from '../src/core/state';
 import { NPC_IDS, fillNames, saysCurrentName, type CharId, type NpcId, POOL_IDS } from '../src/data/characters';
 import { ROOMS } from '../src/world/maps';
@@ -35,6 +35,18 @@ describe('参加者の自己紹介', () => {
     const seats = ringSeats(ids, grid);
     expect(seats.map((x) => x.id).sort()).toEqual(ids.slice().sort());
     expect(new Set(seats.map((p) => `${p.x},${p.y}`)).size).toBe(ids.length);
+  });
+
+  it('紹介中のカメラは輪に向く（固定の値を残さない。2026-12-04：ホールの作り直しで古い値が残り、輪が画面の端に寄っていた）', () => {
+    expect(INTRO.venue.camera).toBeUndefined();
+    const seats = ringSeats(introParticipants(s), grid);
+    const c = ringCamera(seats);
+    const xs = seats.map((p) => p.x), ys = seats.map((p) => p.y);
+    expect(c.x).toBeGreaterThanOrEqual(Math.min(...xs));
+    expect(c.x).toBeLessThanOrEqual(Math.max(...xs) + 1);
+    // 画面の縦はおよそ 11.25 マス。上の段の頭のてっぺん（足元はマスの上から 54px、頭は足元から約 2.4 マス上）が画面の中、下の段が画面の真ん中より少し下に来る
+    expect(c.y - 11.25 / 2).toBeLessThan(Math.min(...ys) + 54 / 64 - 2.4);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(c.y + 2);
   });
 
   it('座席をデータで指定すると、その位置を使う', () => {
