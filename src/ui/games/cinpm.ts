@@ -19,11 +19,20 @@ import { shiriOpen, shiriStart, type ShiriState } from '../../core/cin_shiri';
 
 const EMILY = 'npc_09_asahina' as CharId;
 import { tn } from '../../npc/speech';
-import { bondOf, cinQuestion, clueFits, clueOf, dealsOf, type CinMove, type CinState, type TeamId } from '../../matches/cin';
+import { bondOf, cinLaneQuestion, clueFits, clueOf, dealsOf, qnOf, type CinMove, type CinState, type TeamId } from '../../matches/cin';
 import { genderOf, heroOptions, npcInitiative, npcReply, openAsk, personaOf, readMs, roll, thread, typeMs, unreadAll, unreadFrom, type PmEffect, type PmLine, type PmOption, type PmScene, type PmWho } from '../../core/cin_pm';
 import { face } from '../art';
 import { closeLayer, fmtTime, h, openLayer, topLayer, type Layer } from '../dom';
 import type { MatchUi } from '../matchui';
+
+
+/** 選択肢の種類の色（UI 第 1204_4 便：協力＝青、取引と探り＝金、攻め＝赤、中立＝灰） */
+const TAG_COLOR: Record<string, 'blue' | 'gold' | 'red' | 'gray'> = {
+  tell: 'blue', ask: 'blue', kind: 'blue', help: 'blue', promise: 'blue', defend: 'blue', calm: 'blue', push: 'blue',
+  deal: 'gold', probe: 'gold', meet: 'gold', invite: 'gold', leak: 'gold', shiri: 'gold',
+  lie: 'red', joke: 'red', trap: 'red', warn: 'red', deny: 'red', lose: 'red',
+};
+const tagColor = (tag: string) => TAG_COLOR[tag] ?? 'gray';
 
 /** 話の中の小さな一行（約束・受け取った物など）。at はその時の 2 人のやり取りの数 */
 interface Note { with: CharId; at: number; key: string; vars?: Record<string, string | number> }
@@ -115,8 +124,10 @@ export function cinPm(d: PmDeps) {
     const mine = [...tm.cands].reverse().find((c) => c.by === id) ?? [...tm.cands].reverse().find((c) => c.support[id] !== undefined);
     return mine?.text ?? null;
   };
-  const qq = () => cinQuestion(S().lang, S().qs[Math.min(S().qi, S().qs.length - 1)]);
-  const clueFor = (id: CharId): string | null => (S().phase === 'answer' && d.team(id) ? clueOf(S(), qq(), d.team(id), S().stage - 1) : null);
+  // 答えが 3 つ：個別チャットの話は、主人公がいま相談の画面で見ている答えについて
+  const lane = () => S().focus?.hero ?? 0;
+  const qq = () => cinLaneQuestion(S(), lane());
+  const clueFor = (id: CharId): string | null => (S().phase === 'answer' && d.team(id) ? clueOf(S(), qq(), d.team(id), S().stage - 1, qnOf(S(), lane())) : null);
   /** 嘘に使う言葉（候補に当てはまる、本物ではないヒント） */
   const fakeFor = (id: CharId): string | null => {
     const real = clueFor(id);
@@ -193,11 +204,11 @@ export function cinPm(d: PmDeps) {
         if (e.who === 'hero') ui.submit(m); else ui.npc?.(e.who, m);
         note(npc, e.who === 'hero' ? 'cin.pm.sys.pact' : 'cin.pm.sys.pactThem', { name: e.who === 'hero' ? e.back : e.who });
       } else if (e.t === 'xhint') {
-        const m: CinMove = { t: 'xhint', to: e.to, text: e.text };
+        const m: CinMove = { t: 'xhint', to: e.to, text: e.text, lane: lane() };
         if (!eng.validate(slot.state, e.from, m)) continue;
         if (e.from === 'hero') ui.submit(m); else { M.viaChat.add(viaKey(e.from, e.text)); ui.npc?.(e.from, m); note(npc, 'cin.pm.sys.clueIn', { team: d.team(e.from) ?? '', text: e.text }); }
       } else if (e.t === 'tip') {
-        const m: CinMove = { t: 'xtell', to: e.to, text: e.text, face: true };
+        const m: CinMove = { t: 'xtell', to: e.to, text: e.text, face: true, lane: lane() };
         if (!eng.validate(slot.state, e.from, m)) continue;
         if (e.from === 'hero') ui.submit(m); else { M.viaChat.add(viaKey(e.from, e.text)); ui.npc?.(e.from, m); }
       } else if (e.t === 'deal') {
@@ -432,7 +443,7 @@ export function cinPm(d: PmDeps) {
     const opts = !drawn() || waiting || st.phase === 'done' ? [] : heroOptions(st, scene(), x);
     if (!opts.length) return h('div', { class: 'pm-wait' }, waiting ? t('cin.pm.wait') : t('cin.pm.none'));
     return h('div', { class: 'pm-opts' }, ...opts.map((o) => h('button', { class: `pm-opt${o.id.endsWith('Lie') ? ' lie' : ''}`, onclick: () => pick(x, o) },
-      h('small', null, t(`cin.pm.tag.${o.tag}`)), h('span', null, t(o.key, dv(o.vars))))));
+      h('small', { class: `pm-tag ${tagColor(o.tag)}` }, t(`cin.pm.tag.${o.tag}`)), h('span', null, t(o.key, dv(o.vars))))));
   };
   let sig = '';
   const render = () => {

@@ -20,7 +20,7 @@ import { CIN, cinAi, cinOpinion, cinTeamOf, bondOf, dealsOf, grillTopics, STAGES
 import { applyGrill, grillAnswer, heroAnswer, type GrillOutcome, type GrillTone } from '../../core/cin_grill';
 import { npcOut, planDebate, resolveOut, sparks, type Debate, type DebateLine, type DebateOut } from '../../core/cin_debate';
 import { buildCtx } from '../../core/runner';
-import { errandLines, HALL_SCREEN, hash, inShow, picEl, popOut, questionCard, reactToQuestion, recapLines, say, showMode, standingsCard, verdictCard, wait, type Errand } from './cinshow';
+import { errandLines, HALL_SCREEN, hash, inShow, laneBoard, laneMark, picEl, popOut, questionCard, reactToQuestion, recapLines, say, showMode, standingsCard, topicCard, verdictCard, wait, type Errand } from './cinshow';
 import { tn } from '../../npc/speech';
 import { isTrueAlly } from '../../core/friendship';
 import { HALL, hallDoorOf, isMeetingRoom, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
@@ -49,6 +49,7 @@ export const TEAM_CLS: Record<TeamId, string> = { A: 'cin-a', B: 'cin-b', C: 'ci
  */
 function wallBoard(st: CinState, letter: TeamId, v: CinView): HTMLElement {
   const mine = st.teams.find((x) => x.id === letter);
+  const lanes = v.lanes.length > 1;
   const rows = (['A', 'B', 'C'] as TeamId[]).map((tm) => {
     const team = st.teams.find((x) => x.id === tm);
     const cells = Array.from({ length: STAGES }, (_, i) => {
@@ -58,6 +59,18 @@ function wallBoard(st: CinState, letter: TeamId, v: CinView): HTMLElement {
     return h('div', { class: `cin-vrow ${TEAM_CLS[tm]}${tm === letter ? ' mine' : ''}` }, h('b', null, tm), ...cells);
   });
   const last = mine?.adopted[mine.adopted.length - 1];
+  if (lanes) {
+    // 答えが 3 つ：3 つの伏せ字を横に並べ、表は答えごと。ヒントは主人公が見ている答えの物
+    const now = mine?.adopted.filter((a) => a.stage === st.stage) ?? [];
+    const lnote = st.phase === 'verdict' && now.length ? now.map((a) => `${laneMark(a.lane)}${a.ok ? '○' : '×'}`).join(' ')
+      : st.phase === 'split' ? t(mine?.status === 'split' ? 'cin.wall.split' : 'cin.wall.waitSplit')
+        : mine?.status === 'solving' ? t('cin.wall.talk', { n: mine.cands.length }) : mine?.status === 'out' ? t('cin.wall.out') : t('cin.wall.done');
+    const mini = (m: string) => h('div', { class: 'cin-wall-mask' }, [...m].map((c) => (c === ' ' ? h('i', { class: 'gap' }) : h('i', { class: c === '○' ? '' : 'open' }, c === '○' ? '' : c))));
+    return h('div', { class: 'cin-wall cin-wall-lanes' },
+      h('div', { class: 'cin-wall-title' }, h('b', null, t('cin.wall.head', { team: letter })), h('span', null, v.topic ? t('cin.topicIs', { name: v.topic }) : t('cin.wall.q', { n: st.qi + 1, max: topicCount(st), st: st.stage, stages: STAGES })), h('span', null, t('cin.stageSep', { st: st.stage })), h('small', { class: 'cin-wall-note' }, lnote)),
+      h('div', { class: 'cin-wall-q' }, ...v.lanes.map((l) => h('div', { class: `cin-wall-lane${l.lane === v.lane ? ' sel' : ''}` }, h('b', null, laneMark(l.lane)), mini(l.mask)))),
+      laneBoard(st, letter, '', true));
+  }
   const note = st.phase === 'verdict' && last?.stage === st.stage
     ? t(last.ok ? 'cin.wall.ok' : 'cin.wall.ng', { text: last.text ?? t('cin.noAnswer') })
     : st.phase === 'split' ? t(mine?.status === 'split' ? 'cin.wall.split' : 'cin.wall.waitSplit')
@@ -90,6 +103,10 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   callingNow.clear();
   const s = G.state!;
   const st = () => slot.state as CinState;
+  /** 主人公が相談の画面で見ている答え（会場のやり取りはこの答えについて） */
+  const heroLane = () => st().focus?.hero ?? 0;
+  /** 1 文字を教えられる答え（教える人が当てて、相手がまだ解いている物。無ければ undefined） */
+  const giftLane = (from: CharId, to: CharId) => [heroLane(), 0, 1, 2].find((l) => eng.validate(slot.state, from, { t: 'gift', to, lane: l }));
   const eng = ui.engine;
   const phase = () => st().phase;
   const prep = () => phase() === 'prep';
@@ -347,8 +364,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const r = errands.get(npc);
     if (r) out.push({ label: t('cin.where.cmd'), head: 'ask', run: (api) => api.say(tn(r.lie ? `cin.where.lie.${hash(npc) % 3}` : `cin.where.${r.kind}`, npc)) });
     else out.push({ label: t('cin.cmd.chat'), head: 'ask', run: (api) => api.say(qChatLine(npc)) });
-    if (eng.validate(slot.state, npc, { t: 'gift', to: 'hero' })) out.push({ label: t('cin.ask1.cmd'), head: 'ask', run: (api) => askLetter(npc, api) });
-    if (eng.validate(slot.state, 'hero', { t: 'gift', to: npc })) out.push({ label: t('cin.cmd.gift'), head: 'deal', run: (api) => { ui.submit({ t: 'gift', to: npc }); Sound.se('confirm'); api.say(tn('cin.knock.thanks', npc)); } });
+    if (giftLane(npc, 'hero') !== undefined) out.push({ label: t('cin.ask1.cmd'), head: 'ask', run: (api) => askLetter(npc, api) });
+    if (giftLane('hero', npc) !== undefined) out.push({ label: t('cin.cmd.gift'), head: 'deal', run: (api) => { ui.submit({ t: 'gift', to: npc, lane: giftLane('hero', npc) ?? 0 }); Sound.se('confirm'); api.say(tn('cin.knock.thanks', npc)); } });
     // 会って話している相手には、答え（と思う物）をその場で伝えられる（嘘も言える）
     if (knockWith === npc && eng.validate(slot.state, 'hero', { t: 'xtell', to: npc, text: '?', face: true })) out.push({ label: t('cin.knock.tell'), head: 'tell', run: (api) => tellFace(npc, api) });
     // 組む（お題の最中も。2026-12-04 本人）・組んだ相手にヒントを教える（本物とは限らない）
@@ -371,7 +388,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const p = (CIN.npc.giftBase ?? 0.35) + 0.15 + ((def?.personality.morality ?? 50) - 50) / 150 + (50 - (def?.personality.greed ?? 50)) / 200 + (r.like - 50) / 200 + (r.trust - 50) / 200;
     const yes = (hash(`${npc}:ask1:${st().qi}`) % 1000) / 1000 < Math.max(0.1, Math.min(0.85, p));
     if (!yes) { api.say(tn('cin.ask1.no', npc)); adjustRel(s, 'hero', npc, { like: -1 }); return; }
-    eng.submit(slot.state, npc, { t: 'gift', to: 'hero' });
+    eng.submit(slot.state, npc, { t: 'gift', to: 'hero', lane: giftLane(npc, 'hero') ?? 0 });
     Sound.se('notice');
     const g = (st().gifts ?? []).filter((x) => x.to === 'hero' && x.from === npc).pop();
     api.say(tn('cin.ask1.yes', npc, { n: (g?.idx ?? 0) + 1, ch: g?.ch ?? '' }));
@@ -475,6 +492,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!inQuestion()) return { key: `cinrank:${st().qi}:${st().players.map((p) => `${st().team[p] ?? ''}${st().pts[p] ?? 0}`).join(',')}`, build: () => h('div', { class: 'cin-hallq' }, standingsCard(s, st(), true)) };
     const v = eng.view(slot.state, 'hero') as CinView;
     // チームごとのヒントの問題は、ホール（全員が見る）には伏せ字だけ。絵も見せない（チームごとに見える部分が違う）
+    if (v.lanes.length > 1) return { key: `cinq:${st().qi}:${st().stage}:${v.lanes.map((l) => l.mask).join('|')}`, build: () => h('div', { class: 'cin-hallq' }, topicCard(st(), undefined, true)) };
     return { key: `cinq:${st().qi}:${st().stage}:${v.mask}`, build: () => h('div', { class: 'cin-hallq' }, v.clueMode ? questionCard(st(), v.mask.replace(/[^○ ]/g, '○'), t('cin.x.hintNote'), undefined, null) : questionCard(st(), v.mask, v.hints[v.hints.length - 1] ?? '', undefined, v.pic)) };
   });
   let lastPhase = phase();
@@ -549,7 +567,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const first = st().qi === 0;
     await wait(first ? 900 : 500);
     const v = eng.view(slot.state, 'hero') as CinView;
-    const card = questionCard(st(), v.mask, v.hints[0] ?? '', team('hero'), v.pic);
+    const card = v.lanes.length > 1 ? topicCard(st(), team('hero')) : questionCard(st(), v.mask, v.hints[0] ?? '', team('hero'), v.pic);
     await popOut(first ? card : h('div', { class: 'cin-pop-qr' }, card, standingsCard(s, st())), first ? 4200 : 5200, first ? 'q' : 'q wide');
     reactToQuestion(s, st(), npcs.filter((id) => s.actors[id]?.pos.room === s.actors.hero.pos.room));
     await wait(first ? 2600 : 1500);
@@ -899,7 +917,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       { label: t('common.cancel'), value: null },
     ], { pauses: false, cancel: null });
     if (!text || !eng.validate(slot.state, 'hero', { t: 'xhint', to: npc, text, face: true })) return;
-    ui.submit({ t: 'xhint', to: npc, text, face: true });
+    ui.submit({ t: 'xhint', to: npc, text, face: true, lane: heroLane() });
     Sound.se('confirm');
     api.say(tn('cin.tellHint.thanks', npc));
   };
@@ -914,7 +932,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     ], { pauses: false, cancel: null });
     if (text === '') text = await typeText({ title: t('cin.knock.tell'), placeholder: t('cin.proposePh'), maxLength: 30, ok: t('cin.next'), cancel: t('common.cancel') });
     if (!text?.trim() || !eng.validate(slot.state, 'hero', { t: 'xtell', to: npc, text, face: true })) return;
-    ui.submit({ t: 'xtell', to: npc, text: text.trim(), face: true });
+    ui.submit({ t: 'xtell', to: npc, text: text.trim(), face: true, lane: heroLane() });
     adjustRel(s, npc, 'hero', { like: 2 });
     Sound.se('confirm');
     api.say(tn('cin.knock.thanks', npc));
@@ -1041,8 +1059,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       ...fakes.map((x) => ({ label: x, value: x as string | null })),
       { label: t('cin.repBack.quit'), value: '' },
     ], { pauses: false, cancel: '' });
-    if (pick && eng.validate(slot.state, 'hero', { t: 'report', text: pick, aside: true })) {
-      ui.submit({ t: 'report', text: pick, aside: true });
+    if (pick && eng.validate(slot.state, 'hero', { t: 'report', text: pick, aside: true, lane: heroLane() })) {
+      ui.submit({ t: 'report', text: pick, aside: true, lane: heroLane() });
       return;
     }
     // やめた：少し怪しまれる

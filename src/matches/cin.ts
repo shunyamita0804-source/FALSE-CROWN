@@ -266,8 +266,10 @@ export const OBJECT_REASONS = ['length', 'hint', 'other', 'info', 'distrust'] as
 
 const teamOf = (s: CinState, p: CharId): CinTeam | undefined => s.teams.find((x) => x.id === s.team[p]);
 /** その答え（lane）の問題番号（s.qs の位置） */
-const qnOf = (s: Pick<CinState, 'qi'>, lane: number, qi = s.qi) => qi * LANES + lane;
+export const qnOf = (s: Pick<CinState, 'qi'>, lane: number, qi = s.qi) => qi * LANES + lane;
 const q = (s: CinState, lane = 0, qi = s.qi) => cinQuestion(s.lang, s.qs[Math.min(qnOf(s, lane, qi), s.qs.length - 1)]);
+/** その答えの問題（画面から） */
+export const cinLaneQuestion = q;
 /** お題の数 */
 export const topicCount = (s: Pick<CinState, 'topics' | 'qs'>) => s.topics?.length || Math.floor(s.qs.length / LANES);
 /** 手の答えの番号（無い・範囲外は 0） */
@@ -825,7 +827,11 @@ export interface CinView {
   mates: CharId[];
   teamStatus: CinTeam['status'] | null;
   cands: CinCand[];
+  /** チームの候補（3 つの答えすべて。チャットの文に使う） */
+  allCands: CinCand[];
   myVote: number | null | undefined;
+  /** この段で自分が票を入れた答え（投票の時） */
+  lanesVoted: number[];
   /** 自分のチームの議論（今の問題） */
   log: CinLog[];
   /** 自分のチームへの報告（今の問題） */
@@ -1016,7 +1022,9 @@ function viewOf(s: CinState, p: CharId | 'spectator', laneIn?: number): CinView 
     mates: tm ? tm.members.filter((m) => m !== me) : [],
     teamStatus: tm?.status ?? null,
     cands: tm ? structuredClone(tm.cands.filter(inLane)) : [],
+    allCands: tm ? structuredClone(tm.cands) : [],
     myVote: tm && me ? tm.votes[voteKey(lane, me)] : undefined,
+    lanesVoted: tm && me ? Array.from({ length: LANES }, (_, l) => l).filter((l) => voteKey(l, me) in tm.votes) : [],
     log: tm ? s.log.filter((x) => x.q === s.qi && x.team === tm.id && (x.kind !== 'vote' || x.who === me)) : [],
     reports: tm ? s.reports.filter((r) => r.q === s.qi && r.team === tm.id && inLane(r)).map((r) => ({ stage: r.stage, who: r.who, text: r.text, truth: over ? r.truth : null })) : [],
     tipsIn: me ? s.tips.filter((x) => x.to === me && x.q === s.qi && !x.held && inLane(x)) : [],
