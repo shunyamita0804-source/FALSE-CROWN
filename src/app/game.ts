@@ -66,6 +66,7 @@ import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
 import { recordMainAftermath, recordPrisonAftermath } from '../core/aftermath';
 import { heroWake } from '../core/morning';
 import { heroJob } from '../core/heroJob';
+import { settleVouches } from '../core/talkEvents';
 import { LATE, sneakAllowed } from '../core/lifeLate';
 import { mergeTalk, mergeWanted, runMerge } from './merge';
 import { hallWaiting } from '../core/hallwait';
@@ -1350,7 +1351,9 @@ async function step(s: GameState): Promise<boolean> {
       // 棟分けの後は、全員がゲームホールから各棟へ歩いて行く（つぶやきながら。app/aftermath.ts）
       if (first()) wingWalk(moveToHouses(s, true));
       // 競技の結果から生まれる出来事を記録する（約束破り・協力・救いのメダル。core/aftermath.ts）
-      recordMainAftermath(s, engineOf(mainMatchId(s, s.day)).name);
+      const haps = recordMainAftermath(s, engineOf(mainMatchId(s, s.day)).name);
+      // 「信用していい」と主人公が言った相手が約束を破った：言われた人からの主人公の信用も下がる（core/talkEvents.ts）
+      settleVouches(s, haps.filter((h) => h.kind === 'broke').map((h) => ({ breaker: h.a, victim: h.b })));
       // 監獄棟へ移る仲のいい人が、翌日の集合で届けてほしい品を頼む（app/life.ts）
       await prisonRequests();
       enter('house');

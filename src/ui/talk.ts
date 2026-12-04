@@ -18,6 +18,7 @@ import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
 import { canGift, lifeOf, mishapPending, sorryMishap } from '../core/life';
 import { fillLine, giftMenu } from '../app/life';
 import { playReaction } from '../app/aftermath';
+import { playTalkEvent } from '../app/talkEvents';
 import { followScene } from '../app/lifeScenes';
 import { conditionOf } from '../core/lifeScenes';
 import { Sound, type BgmId } from '../audio/audio';
@@ -132,6 +133,8 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       await playReaction(npc);
       // 断った困りごとを、後で気にかける（断った日と翌日に 1 回）
       if (await followScene(npc)) return;
+      // 会話イベント：頼まれごとの場面か、その日の持ちかけ（app/talkEvents.ts）。流した後はいつもの会話へ
+      await playTalkEvent(npc);
       // 困りごとが片付くまでの間は、会話の始めに一言（腰・眼鏡・寝不足）
       const st = G.state!;
       const cond = conditionOf(st, npc);

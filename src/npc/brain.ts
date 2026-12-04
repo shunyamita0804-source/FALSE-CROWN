@@ -21,6 +21,7 @@ import { isRetired } from '../world/maps';
 import { ROOMS, inspectsOf } from '../world/maps';
 import { nearestFree, roomRoute } from '../world/path';
 import { noteApproach, wantsApproach } from '../core/aftermath';
+import { talkWants } from '../core/talkEvents';
 import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { conditionSpeed } from '../core/lifeScenes';
 import { nightPeople } from '../core/nightOut';
@@ -193,7 +194,7 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     // 主導性の高い人は自分から話しかけに行く。自立志向の高い人は用がなければ行かない
     const u = talkUtility(state, id, o) - 0.1 * (dist * 16) * w.time - (b.pos.room === a.pos.room ? 0 : 3) + (def.personality.initiative - 50) / 12 - Math.max(0, def.personality.independence - 60) / 15;
     // 競技の出来事で、主人公に謝りたい・礼を言いたい・抗議したい人は、話しかけに行きたくなる（core/aftermath.ts。1 日の回数に上限）
-    const urge = o === 'hero' && wantsApproach(state, id) ? 8 : 0;
+    const urge = o === 'hero' && (wantsApproach(state, id) || talkWants(state, id)) ? 8 : 0;
     // パズル後のホール待機は、ほかにすることが無いので立ち話をしやすい（本人の指摘 2026-12-03）
     const waitTalk = waiting && o !== 'hero' ? 3 : 0;
     cands.push({ u: u + urge + waitTalk, run: () => { a.goal = { kind: 'talk', target: o, until: state.simTime + 60_000 }; } });
@@ -810,7 +811,7 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
               } else if (p) {
                 a.busyUntil = state.simTime + 1500;
                 events.push({ type: 'approach', npc: id, other: 'hero', proposal: p });
-              } else if (wantsApproach(state, id)) {
+              } else if (wantsApproach(state, id) || talkWants(state, id)) {
                 // 提案は無いが、競技の出来事について話したい（反応は talkTo の始めに流れる）
                 noteApproach(state);
                 a.busyUntil = state.simTime + 1500;

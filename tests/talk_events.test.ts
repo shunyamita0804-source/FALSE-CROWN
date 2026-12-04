@@ -1,0 +1,150 @@
+/**
+ * 会話イベント（core/talkEvents.ts、data/talk_events.json。2026-12-04 本人の依頼）
+ */
+import { describe, expect, it } from 'vitest';
+import { freshState } from './helpers';
+import data from '../src/data/talk_events.json';
+import { NPC_IDS } from '../src/data/characters';
+import { pledged, rel } from '../src/core/state';
+import {
+  TALK_EVENTS, applyTalk, candidateFor, choicesOf, doErrand, errandFor, evLines, fillTalk, formFactions, knownFoes, spreadRumors, talkOf, todaysTalk, type TalkPlan,
+} from '../src/core/talkEvents';
+import type { GameState } from '../src/core/types';
+
+const RICH = 'npc_04_mido', LEON = 'npc_02_kanzaki', COCO = 'npc_03_kurose', VIC = 'npc_08_dojima', EMILY = 'npc_09_asahina';
+
+function setup(seed = 7): GameState {
+  const s = freshState(seed);
+  s.day = 2;
+  s.phase = 'house';
+  for (const id of Object.keys(s.actors)) s.actors[id as 'hero'].house = 'living';
+  return s;
+}
+const setFriend = (s: GameState, npc: string, v: number) => { (s.friend ??= {})[npc as 'npc_08_dojima'] = v; };
+
+// 返事の鍵：選択肢の id と違う物（乗ったふり＝乗った時の返事、など）
+const REPLY: Record<string, string[]> = { tip: ['join'], betray: ['accept'], deny: ['denyOk', 'denyNo'] };
+
+describe('データ', () => {
+  it('出来事ごとに、言い出す人の切り出しと、全部の選択肢の返事がある（口調の型は 5 つ）', () => {
+    for (const [id, ev] of Object.entries(TALK_EVENTS)) {
+      expect(ev.choices.length, id).toBeGreaterThanOrEqual(3);
+      expect(ev.choices.length, id).toBeLessThanOrEqual(4);
+      const speakers = ev.tone ? NPC_IDS : (Object.keys(ev.lines ?? {}) as typeof NPC_IDS);
+      for (const npc of speakers) {
+        expect(evLines(id, npc, 'open').length, `${id}:${npc}`).toBeGreaterThan(0);
+        for (const c of ev.choices) for (const k of REPLY[c.id] ?? [c.id]) expect(evLines(id, npc, k).length, `${id}:${npc}:${k}`).toBeGreaterThan(0);
+      }
+      for (const [k, v] of Object.entries(ev.tone ?? {})) {
+        const rows = (Array.isArray(v[0]) ? v : [v]) as string[][];
+        for (const r of rows) expect(r.length, `${id}.${k}`).toBe(5);
+      }
+    }
+  });
+
+  it('一人称が決めどおり（俺＝マイク・ダニー・ヴィクター・フェリックス、ほかは私）', () => {
+    const ore = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo']);
+    for (const ev of Object.values(data.events) as { lines?: Record<string, Record<string, string | string[]>> }[]) {
+      for (const [npc, ls] of Object.entries(ev.lines ?? {})) {
+        const text = Object.values(ls).flat().join('');
+        if (ore.has(npc)) expect(text, npc).not.toMatch(/私(?!たち)/);
+        else expect(text, npc).not.toMatch(/俺/);
+      }
+    }
+  });
+});
+
+describe('打算（ランキング・ピース）', () => {
+  it('1 位を落とそう：乗ると組む約束と狙う話が残り、相手への敵意が上がる。乗ったふりは相手に知らせる場面になる', () => {
+    const s = setup();
+    s.today.mainRanking = [LEON, COCO, 'hero', RICH, VIC, EMILY];
+    const c = candidateFor(s, 'calc_top', RICH)!;
+    expect(c.target).toBe(LEON);
+    // 主人公が 3 位以内：矛先をそらす選択肢が出る
+    expect(c.target2).toBe(COCO);
+    const p: TalkPlan = { day: s.day, id: 'calc_top', npc: RICH, target: c.target, target2: c.target2 };
+    expect(choicesOf(s, p).map((x) => x.id)).toEqual(['join', 'refuse', 'tip', 'redirect']);
+    const before = rel(s, RICH, LEON).hostility;
+    const r = applyTalk(s, p, 'tip');
+    expect(r.lines.length).toBeGreaterThan(0);
+    expect(r.lines.every((l) => !/\{/.test(l.t))).toBe(true);
+    expect(pledged(s, 'hero', RICH)).toBeTruthy();
+    expect(rel(s, RICH, LEON).hostility).toBeGreaterThan(before);
+    const e = errandFor(s, LEON)!;
+    expect(e.kind).toBe('tip');
+    const done = doErrand(s, e);
+    expect(done.lines.some((l) => l.s === LEON)).toBe(true);
+    expect(errandFor(s, LEON)).toBe(null);
+  });
+
+  it('主人公が 1 位なら「落とそう」は来ず、「組みたい」が来る。野心の強い人が 2 人以上いれば落とす側の派閥ができる', () => {
+    const s = setup(9);
+    s.today.mainRanking = ['hero', LEON, COCO, RICH, VIC, EMILY];
+    expect(candidateFor(s, 'calc_top', RICH)).toBe(null);
+    expect(candidateFor(s, 'calc_join', COCO)).not.toBe(null);
+    formFactions(s);
+    const aim = talkOf(s).aims.find((a) => a.target === 'hero');
+    if (aim) {
+      expect(aim.by.length).toBeGreaterThanOrEqual(2);
+      // 狙っている人は「組みたい」には来ない
+      for (const b of aim.by) expect(candidateFor(s, 'calc_join', b as 'npc_04_mido')).toBe(null);
+      // 狙われていると教えてもらい、名前を聞くと「聞いただけ」の敵視として残る
+      const warner = NPC_IDS.find((x) => !aim.by.includes(x))!;
+      setFriend(s, warner, 40);
+      const p: TalkPlan = { day: s.day, id: 'calc_warn', npc: warner };
+      applyTalk(s, p, 'names');
+      const foes = knownFoes(s);
+      expect(foes.length).toBeGreaterThan(0);
+      expect(foes.every((f) => !f.sure)).toBe(true);
+    }
+  });
+});
+
+describe('評判と噂', () => {
+  it('陰口に同調すると、日をまたいで本人に届くことがあり、届けばその人の「噂が本人に届く」が先に起きる', () => {
+    let reached = false;
+    for (let seed = 1; seed <= 12 && !reached; seed++) {
+      const s = setup(seed);
+      setFriend(s, RICH, 30);
+      const p: TalkPlan = { day: s.day, id: 'rep_gripe', npc: RICH, target: LEON };
+      applyTalk(s, p, 'agree');
+      s.day = 3;
+      spreadRumors(s);
+      if (!talkOf(s).rumors[0].reached) continue;
+      reached = true;
+      const plan = todaysTalk(s)!;
+      expect(plan.id).toBe('rumor_reached');
+      expect(plan.npc).toBe(LEON);
+      // 言い出したのが相手の時だけ「言い出したのは〇〇」を選べる
+      expect(choicesOf(s, plan).map((c) => c.id)).toContain('blame');
+      const opens = evLines('rumor_reached', LEON, 'open').map((t) => fillTalk(s, t, plan));
+      expect(opens.join('')).toContain('リチャード');
+      applyTalk(s, plan, 'defiant');
+      expect(knownFoes(s).some((f) => f.npc === LEON && f.sure)).toBe(true);
+    }
+    expect(reached).toBe(true);
+  });
+
+  it('評判・頼みごとは友好度が足りない相手からは来ない（打算 → 友情の順）', () => {
+    const s = setup();
+    setFriend(s, VIC, 0);
+    expect(candidateFor(s, 'rep_praise', VIC)).toBe(null);
+  });
+});
+
+describe('頼みごと', () => {
+  it('探りを入れて報告すると、言い出した人の恩になる', () => {
+    const s = setup();
+    setFriend(s, VIC, 30);
+    setFriend(s, COCO, 50);
+    const p: TalkPlan = { day: s.day, id: 'ask_probe', npc: VIC, target: COCO };
+    applyTalk(s, p, 'accept');
+    const r1 = doErrand(s, errandFor(s, COCO)!);
+    expect(r1.notes).toContain('probeOk');
+    const rep = errandFor(s, VIC)!;
+    expect(rep.kind).toBe('report');
+    const debt = rel(s, VIC, 'hero').debt;
+    doErrand(s, rep);
+    expect(rel(s, VIC, 'hero').debt).toBeGreaterThan(debt);
+  });
+});

@@ -6,7 +6,7 @@ import data from '../data/opening.json';
 import { lineText } from '../i18n/data';
 import type { GameState } from './types';
 
-export type HeroJob = 'sales' | 'student' | 'nurse' | 'parttime';
+export type HeroJob = 'sales' | 'student' | 'nurse' | 'cafe';
 export interface JobDef { id: HeroJob; label: string; short: string; line: string; e?: string }
 export const HERO_JOBS: readonly JobDef[] = (data as unknown as { hero: { jobs: JobDef[] } }).hero.jobs;
 export const JOB_QUESTION: string = (data as unknown as { hero: { jobQuestion: string } }).hero.jobQuestion;
