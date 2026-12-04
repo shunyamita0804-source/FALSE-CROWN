@@ -4557,11 +4557,6 @@ html[data-ui-assets~="v11/cin/cn_sep_gold"] .cin-sep.gold { background: transpar
 .cin-mems .cin-credit-cap { grid-column: 1 / -1; justify-self: start; }
 .cin-mems .cin-mem { align-self: start; }
 /* 相談 → 最終回答 の段（右の列の上）。最終回答の間は候補とボタンを光らせる */
-.cin-steps { display: flex; align-items: center; gap: 6px; font-size: 0.78em; }
-.cin-step { flex: 1; text-align: center; padding: 3px 6px; border-radius: 999px; border: 1px solid rgba(232,199,106,0.35); color: var(--ivory-dim); white-space: nowrap; }
-.cin-step.on { border-color: #e8c76a; background: rgba(232,199,106,0.18); color: #f5e3a8; font-weight: 700; }
-.cin-step.done { opacity: 0.6; }
-.cin-step-arrow { font-style: normal; font-size: 0.8em; color: var(--gold-dim); }
 .cin-vote-cap { color: #f5e3a8; font-weight: 700; font-size: 0.82em; }
 .cin-candrow.cin-vote-now { padding: 6px 8px; border-radius: 12px; border: 1.5px solid #e8c76a; background: rgba(232,199,106,0.08); animation: cin-vote-glow 1.6s ease-in-out infinite; }
 @keyframes cin-vote-glow { 0%, 100% { box-shadow: 0 0 0 rgba(232,199,106,0); } 50% { box-shadow: 0 0 14px rgba(232,199,106,0.55); } }
@@ -4615,3 +4610,131 @@ input.type-dock-input, .type-dock-input { flex: 1; min-width: 0; font-size: 18px
   .cin-pop.wide .cin-pop-q { gap: 6px; }
   .cin-rank-row { font-size: 0.8em; }
 }
+/* インサイト：相談の進め方（①候補を出す → ②支持・反論 → ③投票）と、いま何をするかの 1 行（2026-12-03 本人の実機） */
+.cin-flow { display: flex; flex-direction: column; gap: 3px; padding: 4px 8px; border-radius: 10px; background: rgba(10,14,32,0.85); border: 1px solid rgba(232,199,106,0.3); flex-shrink: 0; }
+.cin-flow.vote { border-color: #e8c76a; box-shadow: 0 0 0 1px rgba(232,199,106,0.4), 0 0 14px rgba(232,199,106,0.25); }
+.cin-steps { display: flex; align-items: center; gap: 6px; font-size: 0.8em; }
+.cin-fstep { flex: 1; text-align: center; padding: 2px 6px; border-radius: 999px; border: 1px solid rgba(232,199,106,0.3); color: var(--ivory-dim); white-space: nowrap; }
+.cin-fstep.on { border-color: #e8c76a; background: rgba(232,199,106,0.22); color: #f5e3a8; font-weight: 700; }
+.cin-fstep.done { opacity: 0.55; }
+.cin-fstep-arrow { font-style: normal; font-size: 0.75em; color: var(--gold-dim); }
+.cin-guide { font-size: 0.82em; color: #f3efe2; text-align: center; }
+.cin-flow.vote .cin-guide { color: #f5e3a8; font-weight: 700; }
+.cin-main-btn { font-size: 1.05em; min-height: 46px; }
+.cin-subrow { display: flex; gap: 6px; flex-wrap: wrap; }
+.cin-subrow > * { flex: 1 1 auto; }
+.cin-candrow.hurry { animation: cin-hurry 0.8s ease-in-out infinite alternate; }
+@keyframes cin-hurry { from { box-shadow: 0 0 0 1px rgba(255,140,120,0.3); } to { box-shadow: 0 0 0 2px rgba(255,140,120,0.9), 0 0 16px rgba(255,120,100,0.5); } }
+/* 相談中は候補を細い帯に、投票の時は候補を大きく（チャットは小さく）。2026-12-03 本人 */
+.cin-candrow.slim { gap: 2px; }
+.cin-candrow.slim .cin-cap { font-size: 0.7em; }
+.cin-cands.slim { gap: 5px; }
+.cin-cand.slim { flex-direction: row; align-items: baseline; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 0.85em; white-space: nowrap; }
+.cin-cand.slim.mine { border-color: #9fd3ff; }
+.cin-wide.cin-voting .cin-chat { flex: 0 1 auto; min-height: 56px; max-height: 84px; }
+.cin-wide.cin-voting .cin-candrow { flex: 1 1 auto; justify-content: center; }
+.cin-wide.cin-voting .cin-candrow .cin-cands { flex-wrap: wrap; justify-content: center; overflow: visible; gap: 10px; }
+.cin-wide.cin-voting .cin-cand { min-width: 150px; padding: 10px 16px; font-size: 1.2em; align-items: center; }
+.cin-wide.cin-voting .cin-vote-tag { font-size: 0.8em; padding: 4px 10px; }
+.cin-side .cin-ctl > .cin-main-btn, .cin-side .cin-ctl > .cin-subrow, .cin-side .cin-ctl > .cin-stepout { grid-column: 1 / -1; }
+.cin-side .cin-ctl > .cin-subrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.cin-side .cin-ctl > .cin-subrow > .btn { min-height: 34px; padding: 2px 2px; font-size: 0.72em; letter-spacing: 0; white-space: nowrap; overflow: hidden; }
+.cin-side .cin-ctl > .cin-main-btn { min-height: 50px; font-size: 1.08em; font-weight: 700; }
+/* インサイト：ホールの大型スクリーン（660×190）の順位は 3 列×4 行で枠に収める（2026-12-04 本人の実機：6 行で下が切れていた） */
+.cin-hallq { transform: none; padding: 8px 16px; box-sizing: border-box; }
+.cin-hallq .cin-rank.compact { transform: none; width: 100%; gap: 6px; }
+.cin-hallq .cin-rank.compact .cin-pop-head { font-size: 17px; line-height: 1.2; }
+.cin-hallq .cin-rank.compact .cin-rank-list { grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
+.cin-hallq .cin-rank.compact .cin-rank-row { font-size: 16px; line-height: 1.25; padding: 3px 6px; grid-template-columns: 1.2em 1.4em 1fr auto; }
+.cin-hallq .cin-rank.compact .cin-rank-row .nm { min-width: 0; }
+/* 会議室の壁の画面（471×95）：3 チーム分の行と見出しが上下に切れないよう詰める */
+.cin-wall { gap: 12px; padding: 6px 14px; font-size: 14px; }
+.cin-wall-title { min-width: 0; flex-shrink: 0; }
+.cin-wall-title b { font-size: 15px; }
+.cin-wall-title span { font-size: 12px; white-space: nowrap; }
+.cin-wall .cin-board { gap: 2px; flex-shrink: 0; }
+.cin-wall .cin-vrow { grid-template-columns: 22px repeat(3, 28px); gap: 3px; }
+.cin-wall .cin-vd { height: 21px; font-size: 13px; }
+.cin-wall .cin-vd.head { height: 11px; font-size: 9px; line-height: 11px; }
+.cin-wall .cin-vrow b { font-size: 12px; height: 21px !important; line-height: 19px !important; }
+.cin-wall-note { font-size: 12px; line-height: 1.3; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+/* インサイト：相談の画面をすっきり（2026-12-04 本人の案）。上：お題の 1 行（答えのマス・ヒント・チームと今の段・点）／左：大きなチャット／右：候補と提案 */
+.cin-qline { padding: 6px 12px; gap: 4px; }
+.cin-qline .cin-q { justify-content: flex-start; align-items: center; gap: 18px; flex-wrap: nowrap; }
+.cin-qline .cin-qcol { align-items: flex-start; gap: 2px; min-width: 0; }
+.cin-qline .cin-mask .tile { width: 38px; height: 42px; font-size: 1.4em; }
+.cin-qline .cin-hints { flex-wrap: wrap; }
+.cin-qstat { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; text-align: right; }
+.cin-qstat .cin-st { font-size: 0.95em; color: #cfe2ff; letter-spacing: 0.04em; }
+.cin-qstat .cin-st.turn { color: #f5e3a8; }
+.cin-qstat .cin-st.vote { color: #e8c76a; animation: cin-vote-glow 1.6s ease-in-out infinite; }
+.cin-st-pts { color: #e8c76a; font-size: 0.8em; }
+.cin-candbox { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; border: 1.5px solid var(--gold-dim); background: rgba(6,10,26,0.6); min-height: 0; }
+.cin-crows { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; max-height: 190px; }
+.cin-crow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(207,226,255,0.25); background: rgba(30,40,70,0.7); color: #f3efe2; font: inherit; text-align: left; cursor: pointer; }
+.cin-crow:disabled { cursor: default; opacity: 1; }
+.cin-crow b { font-size: 1.05em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cin-crow.by-me { border-color: rgba(232,199,106,0.7); }
+.cin-crow.backed { background: rgba(232,199,106,0.16); }
+.cin-crow-n { display: flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 0.82em; color: #cfe2ff; }
+.cin-propose-btn { min-height: 44px; font-weight: 700; }
+.cin-side .cin-ctl > .cin-subrow .cin-waitnote { grid-column: 1 / -1; font-size: 0.75em; }
+.cin-wide.cin-voting .cin-candrow:not(.cin-vote-now) { flex: 0 0 auto; }
+.cin-mems { min-width: min(520px, 80vw); }
+/* 会議室の壁（471×95）：左にチーム・第何問・今の様子、中にお題（答えのマスとヒント）、右に 3 チームの正誤（2026-12-04 本人） */
+.cin-wall { gap: 10px; padding: 5px 12px; }
+.cin-wall-title { width: 118px; gap: 1px; }
+.cin-wall-title b { font-size: 14px; }
+.cin-wall-title span { font-size: 11px; }
+.cin-wall-title .cin-wall-note { display: block; font-size: 10.5px; line-height: 1.25; color: #e8eefc; white-space: normal; -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.cin-wall-q { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.cin-wall-mask { display: flex; gap: 3px; }
+.cin-wall-mask i { width: 18px; height: 21px; border-radius: 3px; border: 1px solid rgba(232,199,106,0.7); background: rgba(10,16,40,0.8); font-style: normal; font-size: 13px; font-weight: 700; line-height: 19px; text-align: center; color: #fff; }
+.cin-wall-mask i.open { background: rgba(232,199,106,0.25); }
+.cin-wall-mask i.gap { width: 6px; border: 0; background: none; }
+.cin-wall-hints { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11px; line-height: 1.3; color: #e8eefc; max-height: 30px; overflow: hidden; }
+.cin-wall-hints b { color: #e8c76a; margin-right: 3px; }
+/* インサイト：シルエット当ての絵（黒一色の絵を明るく反転。1・2 段階目は一部を拡大。2026-12-04 本人） */
+.cin-pic { position: relative; flex-shrink: 0; width: 96px; height: 96px; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 45%, #1d2b52, #070b18 75%); box-shadow: inset 0 0 0 1.5px rgba(232,199,106,0.55); }
+.cin-pic-img { position: absolute; inset: 6%; background-repeat: no-repeat; filter: invert(1) drop-shadow(0 0 6px rgba(140,190,255,0.45)); }
+.cin-pic.qline { width: 100px; height: 100px; }
+.cin-pic.big { width: 116px; height: 116px; margin: 2px auto; }
+.cin-pic.wall { width: 82px; height: 82px; border-radius: 6px; }
+.cin-hallq .cin-pic.big { width: 96px; height: 96px; }
+
+/* インサイト：組んだ相手との、この試合だけの信用度（チームの画面の下） */
+.cin-bonds { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid rgba(214, 178, 94, 0.3); padding-top: 8px; }
+.cin-bond { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.cin-bond-bar { flex: 0 0 120px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.cin-bond-bar i { display: block; height: 100%; background: #c9a24b; }
+.cin-bond.high .cin-bond-bar i { background: #6fcf8e; }
+.cin-bond.low .cin-bond-bar i { background: #d9645a; }
+.cin-secret.hint { border-color: rgba(120, 190, 255, 0.55); }
+
+/* ---- クラウン・インサイト 相談画面の部品（UI_1204_2。PNG は表示の 2 倍、9-slice は csv の値の 2 倍で切る） ---- */
+html[data-ui-assets~="v11/cin/ci_cand_panel"] .cin-candbox { background: transparent; border-radius: 0; border: solid transparent; border-width: 30px 14px 14px; border-image: var(--asset-v11-cin-ci-cand-panel) 112 56 56 fill / 30px 14px 14px stretch; padding: 0 2px; }
+html[data-ui-assets~="v11/cin/ci_cand_panel"] .cin-candbox > .cin-cap:first-child { margin: -26px 0 6px 4px; line-height: 20px; color: #f5e3a8; font-weight: 700; }
+html:not([data-ui-assets~="v11/cin/ci_propose_btn"]) .cin-propose-btn > span::before { content: '＋'; }
+html[data-ui-assets~="v11/cin/ci_propose_btn"] .cin-side .cin-propose-btn { min-height: 44px; border-radius: 0; box-shadow: none; background: none; border: 1px solid transparent; border-image: var(--asset-v11-cin-ci-propose-btn) 56 32 56 96 fill / 22px 10px 22px 38px stretch; height: 44px; box-sizing: border-box; padding: 0 10px 0 38px; color: #f5e3a8; filter: none; opacity: 1; }
+html[data-ui-assets~="v11/cin/ci_propose_btn_pressed"] .cin-side .cin-propose-btn:active:not([disabled]) { border-image-source: var(--asset-v11-cin-ci-propose-btn-pressed); }
+html[data-ui-assets~="v11/cin/ci_propose_btn_disabled"] .cin-side .cin-propose-btn[disabled] { border-image-source: var(--asset-v11-cin-ci-propose-btn-disabled); }
+html[data-ui-assets~="v11/cin/ci_cmd_btn"] .cin-side .cin-ctl > .cin-subrow > .btn { min-height: 36px; border-radius: 0; box-shadow: none; background: none; border: solid transparent; border-width: 8px; border-image: var(--asset-v11-cin-ci-cmd-btn) 32 fill / 8px stretch; padding: 0 2px; color: #f2ecdc; filter: none; opacity: 1; }
+html[data-ui-assets~="v11/cin/ci_cmd_btn_pressed"] .cin-side .cin-ctl > .cin-subrow > .btn:active:not([disabled]) { border-image-source: var(--asset-v11-cin-ci-cmd-btn-pressed); }
+html[data-ui-assets~="v11/cin/ci_cmd_btn_disabled"] .cin-side .cin-ctl > .cin-subrow > .btn[disabled] { border-image-source: var(--asset-v11-cin-ci-cmd-btn-disabled); color: #8b8fa3; }
+html[data-ui-assets~="v11/cin/ci_cmd_btn_hi"] .cin-side .cin-next-btn, html[data-ui-assets~="v11/cin/ci_cmd_btn_hi"] .cin-side .cin-ctl > .cin-main-btn { border-radius: 0; box-shadow: none; background: none; border: 1px solid transparent; border-image: var(--asset-v11-cin-ci-cmd-btn-hi) 58 32 58 86 fill / 25px 10px 25px 37px stretch; height: 50px; min-height: 50px; box-sizing: border-box; padding: 0 10px 0 37px; color: #f5e3a8; filter: none; opacity: 1; }
+html[data-ui-assets~="v11/cin/ci_cmd_btn_hi_pressed"] .cin-side .cin-next-btn:active, html[data-ui-assets~="v11/cin/ci_cmd_btn_hi_pressed"] .cin-side .cin-ctl > .cin-main-btn:active { border-image-source: var(--asset-v11-cin-ci-cmd-btn-hi-pressed); }
+html[data-ui-assets~="v11/cin/ci_stage_chip_talk"] .cin-qstat .cin-st { background: transparent; display: inline-flex; align-items: center; height: 24px; box-sizing: border-box; border: solid transparent; border-width: 12px 10px 12px 24px; border-image: var(--asset-v11-cin-ci-stage-chip-talk) 32 24 32 64 fill / 12px 10px 12px 24px stretch; padding: 0 2px; line-height: 1; font-size: 0.82em; }
+html[data-ui-assets~="v11/cin/ci_stage_chip_myturn"] .cin-qstat .cin-st.turn { border-image-source: var(--asset-v11-cin-ci-stage-chip-myturn); }
+html[data-ui-assets~="v11/cin/ci_stage_chip_vote"] .cin-qstat .cin-st.vote { border-image-source: var(--asset-v11-cin-ci-stage-chip-vote); }
+html[data-ui-assets~="v11/cin/ci_points_chip"] .cin-st-pts { display: inline-flex; align-items: center; height: 24px; box-sizing: border-box; border: solid transparent; border-width: 12px 10px 12px 28px; border-image: var(--asset-v11-cin-ci-points-chip) 32 24 32 74 fill / 12px 10px 12px 28px stretch; padding: 0 2px; line-height: 1; }
+html[data-ui-assets~="v11/cin/ci_pip_support"] .cin-crow-n .cin-sup::before, html[data-ui-assets~="v11/cin/ci_pip_oppose"] .cin-crow-n .cin-obj::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 2px; vertical-align: -1px; background: var(--asset-v11-cin-ci-pip-support) center / contain no-repeat; }
+html[data-ui-assets~="v11/cin/ci_pip_oppose"] .cin-crow-n .cin-obj::before { background-image: var(--asset-v11-cin-ci-pip-oppose); }
+html[data-ui-assets~="v11/cin/ci_cand_card_vote"] .cin-candrow .cin-cand { position: relative; border-radius: 0; box-shadow: none; background: transparent; border: solid transparent; border-width: 10px; border-image: var(--asset-v11-cin-ci-cand-card-vote) 40 fill / 10px stretch; padding: 0 4px; }
+html[data-ui-assets~="v11/cin/ci_cand_card_vote_pressed"] .cin-candrow .cin-cand.votable:active, html[data-ui-assets~="v11/cin/ci_cand_card_vote_pressed"] .cin-candrow .cin-cand.sel { border-image-source: var(--asset-v11-cin-ci-cand-card-vote-pressed); box-shadow: none; }
+html[data-ui-assets~="v11/cin/ci_vote_stamp"] .cin-candrow .cin-cand.sel::after { content: ''; position: absolute; right: -8px; top: -12px; width: 34px; height: 34px; background: var(--asset-v11-cin-ci-vote-stamp) center / contain no-repeat; pointer-events: none; }
+html[data-ui-assets~="v11/cin/ci_away_tag"] .cin-sep.cin-away::before { content: ''; display: inline-block; width: 20px; height: 12px; margin-right: 6px; vertical-align: -1px; background: var(--asset-v11-cin-ci-away-tag) center / contain no-repeat; }
+html[data-ui-assets~="v11/cin/ci_field_rank"] .cin-rank-btn > span::before, html[data-ui-assets~="v11/cin/ci_field_team"] .cin-team-btn > span::before { content: ''; flex: 0 0 auto; width: 22px; height: 22px; background: var(--asset-v11-cin-ci-field-rank) center / contain no-repeat; }
+html[data-ui-assets~="v11/cin/ci_field_team"] .cin-team-btn > span::before { background-image: var(--asset-v11-cin-ci-field-team); }
+/* 順位の名前は 1 行（「リチャ／ード」と折れていた） */
+.cin-srow > .cin-sname { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.02em; }
+.cin-srow > * { flex-shrink: 0; } .cin-srow > .cin-sname { flex-shrink: 1; }

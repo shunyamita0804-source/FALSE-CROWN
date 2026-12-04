@@ -241,11 +241,13 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
     };
     // オブザーバーは謎の人物で、参加者は直接会えない。ゲームホールにいる時は、話している間ホールの大型スクリーンに映す（2026-12-03 本人）
     // 生活棟のリビングの壁のスクリーンにも映す（初めて生活棟に入った時の館内の案内。app/wingTour.ts）
+    // 中継の部屋の背景（建物_1204_2。王冠の紋とモニターの部屋）
+    const observerBg = () => { const u = bgUrl('observer_feed_bg'); return u ? `background:#05080f url("${u}") center 35% / cover no-repeat` : undefined; };
     const onAir = (on: boolean) => {
       const room = G.viewRoom ?? G.state?.actors.hero?.pos.room;
       for (const r of OBSERVER_SCREENS) {
         if (!on || !G.fieldVisible || room !== r) { setScreenOverride(r, null); continue; }
-        setScreenOverride(r, () => ({ key: 'observer', build: () => h('div', { class: 'ws-observer' }, h('img', { src: portraitUrl('host_observer'), alt: '' }), h('i', { class: 'ws-scan' })) }));
+        setScreenOverride(r, () => ({ key: 'observer', build: () => h('div', { class: 'ws-observer', style: observerBg() }, h('img', { src: portraitUrl('host_observer'), alt: '' }), h('i', { class: 'ws-scan' })) }));
       }
     };
     const done = () => {

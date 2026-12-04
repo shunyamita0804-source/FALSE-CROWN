@@ -107,4 +107,23 @@ describe('インサイト：席を外す・受付から戻る・呼び出し', (
     expect((E.view(s, other) as CinView).tipsIn.map((x) => x.text)).toEqual(['ねこ']);
     expect(E.validate(s, 'hero', mv)).toBe(false);
   });
+
+  it('提案は投票まで何度でも。自分の候補は 1 つで、ほかに支持がなければ入れ替わる', () => {
+    const { s } = start();
+    const tm = s.teams.find((x) => x.members.includes('hero'))!;
+    E.submit(s, 'hero', { t: 'propose', text: 'りんご', conf: 2 });
+    s.acts.hero = 0;
+    expect(E.validate(s, 'hero', { t: 'propose', text: 'みかん', conf: 2 })).toBe(true);
+    E.submit(s, 'hero', { t: 'propose', text: 'みかん', conf: 2 });
+    const mine = tm.cands.filter((c) => c.by === 'hero');
+    expect(mine.map((c) => c.text)).toEqual(['みかん']);
+    expect(s.log.filter((x) => x.who === 'hero' && x.kind === 'propose').pop()?.prev).toBe('りんご');
+    // 仲間が支持している候補は残る
+    const mate = tm.members.find((m) => m !== 'hero')!;
+    tm.cands.find((c) => c.text === 'みかん')!.support[mate] = 2;
+    s.acts.hero = 0;
+    E.submit(s, 'hero', { t: 'propose', text: 'ぶどう', conf: 2 });
+    expect(tm.cands.filter((c) => c.by === 'hero').map((c) => c.text).sort()).toEqual(['ぶどう', 'みかん']);
+    expect(new Set(tm.cands.map((c) => c.id)).size).toBe(tm.cands.length);
+  });
 });

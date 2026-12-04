@@ -11,13 +11,14 @@ import { Sound } from '../../audio/audio';
 import { buildCtx } from '../../core/runner';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { CIN, cinOpinion, fallbackAlloc, OBJECT_REASONS, STAGES, TALK_ROUNDS, type CinCand, type CinMove, type CinTeam, type CinView, type TeamId } from '../../matches/cin';
+import { CIN, cinOpinion, fallbackAlloc, OBJECT_REASONS, STAGES, type CinCand, type CinMove, type CinTeam, type CinView } from '../../matches/cin';
 import { face } from '../art';
 import { tn } from '../../npc/speech';
 import { rel, rngOf } from '../../core/state';
 import { button, choose, h, toast, typeText, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { callingNow, leaveSeat, lotCard, meetCaller, TEAM_CLS } from './cinhall';
+import { picEl } from './cinshow';
 
 /** said：画面の中だけのやり取り（意見を聞く・断られた頼み）。at は、その時の記録の数（チャットの中の位置） */
 /** said：チャットに差し込む一言（at＝その問題の記録の何番目の前か、q＝何問目。会場の出来事は cinhall.ts の chatSay から） */
@@ -57,18 +58,6 @@ function creditHead(): HTMLElement {
   return el;
 }
 
-/** 3 チームの正誤の表（段階ごと。答えの文は自分のチームだけ） */
-function verdictBoard(v: CinView): HTMLElement {
-  const rows = (['A', 'B', 'C'] as TeamId[]).map((tm) => {
-    const cells = Array.from({ length: STAGES }, (_, i) => {
-      const x = v.verdicts.find((y) => y.team === tm && y.stage === i + 1);
-      return h('span', { class: `cin-vd ${x ? (x.ok ? 'ok' : 'ng') : ''}` }, x ? (x.ok ? '○' : '×') : '');
-    });
-    return h('div', { class: `cin-vrow ${TEAM_CLS[tm]}${tm === v.myTeam ? ' mine' : ''}` }, h('b', null, tm), ...cells);
-  });
-  return h('div', { class: 'cin-board' }, h('div', { class: 'cin-vrow head' }, h('b', null, ''), ...Array.from({ length: STAGES }, (_, i) => h('span', { class: 'cin-vd head' }, String(i + 1)))), ...rows);
-}
-
 /** グループ LINE の 1 行 */
 function bubble(v: CinView, ui: MatchUi, who: CharId, text: Child, cls = ''): HTMLElement {
   const mine = who === v.self;
@@ -89,7 +78,8 @@ function fl(kind: string, who: CharId, seed: string, vars: Record<string, string
 
 /** チャットの流れ（記録の手と、それに付くにぎやかしの台詞）。仲間の反応は、その手をした人以外から決まった乱数で選ぶ */
 function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
-  const candText = (id?: number) => v.cands.find((c) => c.id === id)?.text ?? '';
+  // 取り下げた候補への支持・反論も、記録の文で読めるように
+  const candText = (id?: number, text?: string) => v.cands.find((c) => c.id === id)?.text ?? text ?? '';
   const members = [v.self as CharId, ...v.mates];
   const npcs = v.mates.filter((m) => m !== 'hero');
   const other = (who: CharId, seed: string): CharId | null => { const xs = npcs.filter((m) => m !== who); return xs.length ? xs[hashN(seed) % xs.length] : null; };
@@ -112,15 +102,15 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
     // 台詞の中の名前は、主人公も本当の名前で呼ぶ（「あなたさん」にしない）
   const name = (x: CharId) => ui.name(x);
     if (e.kind === 'propose') {
-      out.push(bubble(v, ui, e.who, h('span', null, t('cin.chat.propose', { text: e.text ?? '' }), ' ', confDots(e.conf ?? 1))));
+      out.push(bubble(v, ui, e.who, h('span', null, e.prev ? t('cin.chat.swap', { prev: e.prev, text: e.text ?? '' }) : t('cin.chat.propose', { text: e.text ?? '' }), ' ', confDots(e.conf ?? 1))));
       if (hashN(seed) % 10 < 7) { const r = other(e.who, seed); say(r, fl('prop', r ?? 'hero', seed, { text: e.text ?? '', name: name(e.who), n: nLetters })); }
     } else if (e.kind === 'support') {
-      out.push(bubble(v, ui, e.who, h('span', null, t('cin.chat.support', { text: candText(e.cid) }), ' ', confDots(e.conf ?? 1))));
-      if (hashN(seed) % 10 < 3) { const r = other(e.who, seed); say(r, fl('sup', r ?? 'hero', seed, { text: candText(e.cid), name: name(e.who) })); }
+      out.push(bubble(v, ui, e.who, h('span', null, t('cin.chat.support', { text: candText(e.cid, e.text) }), ' ', confDots(e.conf ?? 1))));
+      if (hashN(seed) % 10 < 3) { const r = other(e.who, seed); say(r, fl('sup', r ?? 'hero', seed, { text: candText(e.cid, e.text), name: name(e.who) })); }
     } else if (e.kind === 'object') {
-      out.push(bubble(v, ui, e.who, t(`cin.chat.object.${e.reason}`, { text: candText(e.cid) }), 'obj'));
+      out.push(bubble(v, ui, e.who, t(`cin.chat.object.${e.reason}`, { text: candText(e.cid, e.text) }), 'obj'));
       const by = v.cands.find((c) => c.id === e.cid)?.by;
-      if (by && by !== e.who && by !== v.self) say(by, fl('obj', by, seed, { text: candText(e.cid), name: name(e.who) }));
+      if (by && by !== e.who && by !== v.self) say(by, fl('obj', by, seed, { text: candText(e.cid, e.text), name: name(e.who) }));
     } else if (e.kind === 'report') {
       // 頼まれて受付から戻った人は「戻った。」から（その人の口調で）
       const back = v.log[i - 1]?.kind === 'back' && v.log[i - 1].who === e.who;
@@ -175,6 +165,7 @@ function secretsEl(v: CinView, ui: MatchUi): HTMLElement | null {
   const xs: HTMLElement[] = [];
   for (const g of v.giftsIn) xs.push(h('div', { class: 'cin-secret gift' }, face(g.from, 'sm'), t('cin.chat.gift', { name: ui.name(g.from), team: v.teamOf[g.from] ?? '', n: g.idx + 1, ch: g.ch })));
   for (const x of v.tipsIn) xs.push(h('div', { class: 'cin-secret' }, face(x.from, 'sm'), t('cin.chat.tip', { name: ui.name(x.from), text: x.text })));
+  for (const x of v.xhintsIn) xs.push(h('div', { class: 'cin-secret hint' }, face(x.from, 'sm'), t('cin.chat.xhint', { name: ui.name(x.from), st: x.stage + 1, text: x.text })));
   return xs.length ? h('div', { class: 'cin-secrets' }, ...xs) : null;
 }
 
@@ -199,6 +190,35 @@ function candList(v: CinView, ui: MatchUi, pick?: (c: CinCand) => void, selected
   }));
 }
 
+/** 相談の間の候補（右の列に縦に並べる。押すと支持・反論。2026-12-04 本人の案「右に回答候補と支持数」） */
+function candRows(v: CinView, pick?: (c: CinCand) => void): HTMLElement {
+  if (!v.cands.length) return h('div', { class: 'cin-crows dim small' }, t('cin.noCands'));
+  return h('div', { class: 'cin-crows' }, v.cands.map((c) => {
+    const mine = c.support[v.self as string] !== undefined;
+    const el = h('button', { class: `cin-crow${c.by === v.self ? ' by-me' : ''}${mine ? ' backed' : ''}`, type: 'button', disabled: !pick },
+      h('b', null, c.text),
+      h('span', { class: 'cin-crow-n' }, confDots(c.conf), h('small', null, h('span', { class: 'cin-sup' }, t('cin.supN', { n: Object.keys(c.support).length })), c.objections.length ? h('span', { class: 'cin-obj' }, ` ${t('cin.objN', { n: c.objections.length })}`) : null)));
+    if (pick) el.addEventListener('click', () => pick(c));
+    return el;
+  }));
+}
+
+/** チームの 4 人（点と推理信用度）。相談の画面には出さず、ホール・会議室を歩いている時の「チーム」から開く（2026-12-04 本人） */
+export async function cinTeamDialog(v: CinView, ui: MatchUi): Promise<void> {
+  if (!v.myTeam) return;
+  await choose(t('cin.teamTag', { team: v.myTeam }), h('div', { class: 'cin-mems' }, creditHead(), ...[v.self as CharId, ...v.mates].map((m) => memberRow(v, ui, m)), bondList(v, ui)), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true });
+}
+
+/** 組んでいる別チームの人と、この試合だけの信用度（2026-12-04 本人：試合中の信用度は友好度と分ける） */
+function bondList(v: CinView, ui: MatchUi): HTMLElement | null {
+  const xs = Object.entries(v.bonds).filter(([o]) => v.deals.includes(o as CharId) || v.bonds[o] !== 40);
+  if (!xs.length) return null;
+  const lv = (b: number) => (b >= 70 ? 'high' : b >= 45 ? 'mid' : 'low');
+  return h('div', { class: 'cin-bonds' }, h('small', { class: 'cin-cap' }, t('cin.bond.title')),
+    ...xs.sort((a, b) => b[1] - a[1]).map(([o, b]) => h('div', { class: `cin-bond ${lv(b)}` }, face(o as CharId, 'xs'), h('b', null, ui.name(o as CharId)), h('small', { class: 'dim' }, t('cin.teamTag', { team: v.teamOf[o] ?? '' })),
+      h('span', { class: 'cin-bond-bar' }, h('i', { style: `width:${b}%` })), h('small', null, `${t(`cin.bond.lv.${lv(b)}`)} ${b}`), v.deals.includes(o as CharId) ? null : h('small', { class: 'dim' }, t('cin.bond.notDealt')))));
+}
+
 async function askConf(title: string): Promise<number | null> {
   return choose<number | null>(title, t('cin.confLead'), [3, 2, 1].map((n) => ({ label: `${'●'.repeat(n)}${'○'.repeat(3 - n)}　${confWord(n)}`, value: n as number | null, kind: n === 2 ? ('primary' as const) : undefined })).concat([{ label: t('common.cancel'), value: null, kind: undefined }]), { pauses: false, cancel: null });
 }
@@ -206,7 +226,8 @@ async function askConf(title: string): Promise<number | null> {
 /** 提案：答えだけ自由入力。入力欄はキーボードに隠れない所に出す（ui/dom.ts の typeText。2026-12-03 本人の実機） */
 async function proposeFlow(v: CinView, ui: MatchUi): Promise<void> {
   const n = [...v.mask].filter((c) => c !== ' ').length;
-  const text = await typeText({ title: t('cin.cmd.propose'), note: t('cin.proposeMask', { mask: v.mask, n }) + (v.hints.length ? `　${t('cin.hintCap')}：${v.hints.join('／')}` : ''), placeholder: t('cin.proposePh'), maxLength: 30, ok: t('cin.next'), cancel: t('common.cancel') });
+  const mine = v.cands.find((c) => c.by === v.self && c.stage === v.stage && Object.keys(c.support).every((x) => x === v.self));
+  const text = await typeText({ title: t('cin.cmd.propose'), note: t('cin.proposeMask', { mask: v.mask, n }) + (v.hints.length ? `　${t('cin.hintCap')}：${v.hints.join('／')}` : '') + (mine ? `　${t('cin.proposeSwap', { text: mine.text })}` : ''), placeholder: t('cin.proposePh'), maxLength: 30, ok: t('cin.next'), cancel: t('common.cancel') });
   if (!text) return;
   const conf = await askConf(t('cin.confTitle', { text }));
   if (!conf) return;
@@ -401,31 +422,12 @@ async function stepOutFlow(v: CinView): Promise<void> {
   if (ok) leaveSeat();
 }
 
-/** 相談（1・2 巡）→ 最終回答 の段の表示 */
-function stepsBar(v: CinView): HTMLElement {
-  const voting = v.sub === 'vote';
-  return h('div', { class: 'cin-steps' },
-    h('span', { class: `cin-step${voting ? ' done' : ' on'}` }, t('cin.stepTalk', { r: Math.min(v.round, TALK_ROUNDS), max: TALK_ROUNDS })),
-    h('i', { class: 'cin-step-arrow' }, '▶'),
-    h('span', { class: `cin-step${voting ? ' on' : ''}` }, t('cin.stepFinal')));
-}
-
 /** 最終回答：候補を 1 つ選んで確定する（確定すると変えられない） */
 async function voteFor(ui: MatchUi, c: CinCand): Promise<void> {
   const ok = await choose(t('cin.voteConfirm', { text: c.text }), t('cin.voteNote'), [{ label: t('cin.voteDo'), value: true, kind: 'primary' }, { label: t('common.cancel'), value: false }], { pauses: false, cancel: false });
   if (ok) { Sound.se('confirm'); ui.submit({ t: 'vote', cid: c.id } satisfies CinMove); }
 }
 
-/** 最終回答のボタンから：候補を大きく並べて選ぶ */
-async function voteDialog(v: CinView, ui: MatchUi): Promise<void> {
-  if (!v.cands.length) { toast(t('cin.noCands'), 'info'); return; }
-  const sorted = [...v.cands].sort((a, b) => Object.keys(b.support).length - Object.keys(a.support).length);
-  const pick = await choose<CinCand | null>(t('cin.finalTitle'), t('cin.finalLead'), [
-    ...sorted.map((c, i) => ({ label: `${c.text}　${t('cin.supN', { n: Object.keys(c.support).length })}`, value: c as CinCand | null, kind: i === 0 ? ('primary' as const) : undefined })),
-    { label: t('common.cancel'), value: null },
-  ], { pauses: false, cancel: null });
-  if (pick) await voteFor(ui, pick);
-}
 
 /**
  * 会場の時間にスクリーン（会議室の相談の画面・順位）から開いた時は、いつでも会場へ戻れるボタンを出す
@@ -436,9 +438,9 @@ export function renderCin(v: CinView, ui: MatchUi): { main: Child; side: Child }
   // 上の段：全体の順位のボタンと、会場へ戻る丸い ×（2026-12-03 本人：順位を一覧で、戻るは × に）
   const label = t(v.phase === 'answer' || v.phase === 'verdict' || v.phase === 'split' ? 'cin.backToRoom' : 'mk.backToHall');
   const back = ui.hallBack ? h('button', { class: 'cin-x', type: 'button', 'aria-label': label, title: label, onclick: () => ui.hallBack?.() }, '×') : null;
-  const rank = v.phase !== 'brief' && v.players.length ? button(t('cin.rankBtn'), () => void rankingDialog(v, ui), { small: true, kind: 'ghost', cls: 'cin-rankbtn' }) : null;
-  if (!back && !rank) return out;
-  return { main: out.main, side: h('div', { class: 'cin-side' }, h('div', { class: 'cin-top' }, rank, back), out.side) };
+  // 全体の順位はホールの大型スクリーンとお題の発表で見る（相談の画面には出さない。2026-12-04 本人「相談画面をすっきり」）
+  if (!back) return out;
+  return { main: out.main, side: h('div', { class: 'cin-side' }, h('div', { class: 'cin-top' }, back), out.side) };
 }
 
 function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
@@ -456,55 +458,67 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
     return { main, side };
   }
 
-  // ---------- 左（広い）：お題の枠と、その下に横長のチャット（2026-12-03 本人「議論がだいご味。チャットを一番大きく」） ----------
+  // ---------- 左（広い）：お題の 1 行と、その下に大きなチャット（2026-12-03 本人「議論がだいご味。チャットを一番大きく」） ----------
+  // 第何問・段階は上の帯に出ているので、ここでは繰り返さない（2026-12-04 本人「上の帯と見出しは情報がかぶる」）
   const over = !!v.answer;
   const nLetters = [...v.mask].filter((c) => c !== ' ').length;
-  const qframe = h('div', { class: 'cin-qframe' }, head,
-    h('div', { class: 'cin-q' },
-      h('div', { class: 'cin-qcol' }, h('small', { class: 'cin-cap' }, t('cin.maskCap', { n: nLetters })), maskEl(v.mask, v.giftsIn.map((g) => g.idx))),
-      h('div', { class: 'cin-qcol' }, h('small', { class: 'cin-cap' }, t('cin.hintCap')), h('div', { class: 'cin-hints' }, v.hints.map((x, i) => h('div', { class: 'cin-hint' }, h('b', null, `${i + 1}`), x))))),
-    v.bought ? h('div', { class: 'cin-secret' }, t('cin.boughtIs', { text: v.bought })) : null,
-    over ? h('div', { class: 'cin-answer' }, t('cin.answerIs', { text: v.answer! })) : null);
-
   const myTurn = !watching && ui.engine.pending(ui.slot.state).includes(v.self as CharId);
   const talking = v.phase === 'answer' && v.teamStatus === 'solving' && v.sub === 'talk';
   const voting = v.phase === 'answer' && v.teamStatus === 'solving' && v.sub === 'vote';
-  // 候補：押して支持・反論（相談）／投票（最終回答）
   const canVote = voting && v.myVote === undefined && myTurn;
-  const pickCand = talking && myTurn ? (c: CinCand) => void candAct(v, ui, c)
-    : canVote ? (c: CinCand) => void voteFor(ui, c)
-      : undefined;
-  const candHead = v.phase === 'answer' && v.teamStatus === 'solving' ? h('small', { class: `cin-cap${voting ? ' cin-vote-cap' : ''}` }, t(voting ? (canVote ? 'cin.voteLead' : 'cin.votedLead') : pickCand ? 'cin.candTap' : 'cin.candCap')) : null;
-  const below: Child[] = [];
-  if (v.phase === 'answer' && v.teamStatus === 'solving') below.push(h('div', { class: `cin-candrow${canVote ? ' cin-vote-now' : ''}` }, candHead, candList(v, ui, pickCand, voting ? v.myVote ?? null : null, canVote)));
-  else if (splitting(v)) below.push(h('div', { class: 'cin-splitbox' }, ...splitPanel(v, ui)));
-  const screen = h('div', { class: `cin-screen cin-wide${splitting(v) ? ' cin-splitting' : ''}` }, qframe, callersEl(v, ui), secretsEl(v, ui), chatLog(v, ui), ...below);
+  // 今の段は短い文字で（段の説明の帯は 2026-12-04 本人の指示で外した）
+  const stTxt = voting ? t(v.myVote !== undefined ? 'cin.st.voted' : 'cin.st.vote')
+    : talking ? t(v.out ? 'cin.st.away' : myTurn ? 'cin.st.myTurn' : 'cin.st.talk') : '';
+  const status = h('div', { class: 'cin-qstat' },
+    v.myTeam ? h('span', { class: `cin-team ${TEAM_CLS[v.myTeam]}` }, t('cin.teamTag', { team: v.myTeam })) : null,
+    stTxt ? h('b', { class: `cin-st${voting && v.myVote === undefined ? ' vote' : myTurn && talking ? ' turn' : ''}` }, stTxt) : null,
+    v.phase === 'answer' ? h('small', { class: 'cin-st-pts' }, t('cin.st.pts', { n: CIN.approved.teamPoints[v.stage - 1] })) : null);
+  const qframe = h('div', { class: 'cin-qframe cin-qline' },
+    h('div', { class: 'cin-q' },
+      v.pic ? picEl(v.pic, 'qline') : null,
+      h('div', { class: 'cin-qcol' }, h('small', { class: 'cin-cap' }, t('cin.maskCap', { n: nLetters })), maskEl(v.mask, v.giftsIn.map((g) => g.idx))),
+      h('div', { class: 'cin-qcol' }, h('small', { class: 'cin-cap' }, t('cin.hintCap')), h('div', { class: 'cin-hints' }, v.hints.map((x, i) => h('div', { class: 'cin-hint' }, h('b', null, `${i + 1}`), x)))),
+      status),
+    v.bought ? h('div', { class: 'cin-secret' }, t('cin.boughtIs', { text: v.bought })) : null,
+    over ? h('div', { class: 'cin-answer' }, t('cin.answerIs', { text: v.answer! })) : null);
 
-  // ---------- 右：チームの正誤（1・2・3）、仲間、コマンド ----------
+  // 投票になったら、候補をチャットの下に大きく出す（相談の間は右の列に細く）
+  const below: Child[] = [];
+  if (canVote) below.push(h('div', { class: `cin-candrow cin-vote-now${ui.slot.stageLeft < 15_000 ? ' hurry' : ''}` }, h('small', { class: 'cin-cap cin-vote-cap' }, t('cin.voteLead')), candList(v, ui, (c) => void voteFor(ui, c), null, true)));
+  else if (voting) below.push(h('div', { class: 'cin-candrow' }, h('small', { class: 'cin-cap cin-vote-cap' }, t('cin.votedLead')), candList(v, ui, undefined, v.myVote ?? null)));
+  else if (splitting(v)) below.push(h('div', { class: 'cin-splitbox' }, ...splitPanel(v, ui)));
+  const screen = h('div', { class: `cin-screen cin-wide${splitting(v) ? ' cin-splitting' : ''}${voting ? ' cin-voting' : ''}` }, qframe, callersEl(v, ui), secretsEl(v, ui), chatLog(v, ui), ...below);
+
+  // ---------- 右：回答の候補（押して支持・反論）と提案、その下にコマンド ----------
+  // 3 チームの正誤は会議室の壁のスクリーンへ移した（2026-12-04 本人）。仲間の信用度は「チーム」から開く
   const side: Child[] = [];
   const ctl: Child[] = [];
-  side.push(h('div', { class: 'cin-box cin-vbox' }, h('small', { class: 'cin-cap' }, t('cin.verdictCap')), verdictBoard(v)));
-  if (v.myTeam) side.push(h('div', { class: 'cin-mems' }, creditHead(), ...[v.self as CharId, ...v.mates].map((m) => memberRow(v, ui, m))));
   if (splitting(v) && !watching) splitCtl(v, ui, ctl);
   else if (v.phase === 'answer') {
     if (v.teamStatus === 'solving') {
-      // 今どこにいるか：相談（2 巡）→ 最終回答（投票）。最終回答は相談が終わると自動で始まる（2026-12-03 本人「最終決定をどこで押すのか分からない」）
-      side.push(stepsBar(v));
       if (v.sub === 'talk') {
-        // コマンドは 4 つ（支持・反論は候補を押す）
-        if (myTurn) ctl.push(
-          button(t('cin.cmd.propose'), () => void proposeFlow(v, ui), { kind: 'primary' }),
-          button(t('cin.cmd.ask'), () => void askFlow(v, ui)),
-          button(t('cin.cmd.hint'), () => void hintFlow(v, ui)),
-          button(t('cin.cmd.pass'), () => ui.submit({ t: 'pass' } satisfies CinMove), { kind: 'ghost' }));
-        if (v.live && !watching) ctl.push(button(t('cin.cmd.stepOut'), () => void stepOutFlow(v), { kind: 'ghost', small: true, cls: 'cin-stepout' }));
-        if (myTurn) { /* 手番の操作は上 */ } else if (v.away.length) ctl.push(h('span', { class: 'dim small' }, t('cin.waitBack', { name: v.away.map((x) => ui.name(x)).join(t('eng.listSep')) })));
-        else ctl.push(h('span', { class: 'dim small' }, t('cin.waitTalk')));
+        const pick = myTurn ? (c: CinCand) => void candAct(v, ui, c) : undefined;
+        const propLabel = v.proposed ? t('cin.cmd.proposeAgain') : t('cin.cmd.propose');
+        side.push(h('div', { class: 'cin-candbox' },
+          h('small', { class: 'cin-cap' }, t(pick && v.cands.length ? 'cin.candTap' : 'cin.candCap')),
+          candRows(v, pick),
+          myTurn ? button(propLabel, () => void proposeFlow(v, ui), { kind: v.proposed ? 'secondary' : 'primary', cls: 'cin-propose-btn' }) : null));
+        if (myTurn) {
+          ctl.push(h('div', { class: 'cin-subrow' },
+            button(t('cin.cmd.ask'), () => void askFlow(v, ui), { small: true }),
+            button(t('cin.cmd.hint'), () => void hintFlow(v, ui), { small: true }),
+            button(t('cin.cmd.pass'), () => ui.submit({ t: 'pass' } satisfies CinMove), { kind: 'ghost', small: true }),
+            v.live && !watching ? button(t('cin.cmd.stepOutS'), () => void stepOutFlow(v), { kind: 'ghost', small: true, cls: 'cin-stepout' }) : null));
+        } else if (!watching) {
+          ctl.push(h('div', { class: 'cin-subrow' },
+            h('span', { class: 'dim small cin-waitnote' }, v.away.length ? t('cin.waitBack', { name: v.away.map((x) => ui.name(x)).join(t('eng.listSep')) }) : t('cin.guide.wait')),
+            v.live ? button(t('cin.cmd.stepOutS'), () => void stepOutFlow(v), { kind: 'ghost', small: true, cls: 'cin-stepout' }) : null));
+        }
       } else if (canVote) {
+        // 投票は左の候補カードの「これに投票」だけ（同じことをする 2 つ目のボタンは出さない）。棄権は小さく
         ctl.push(
-          h('div', { class: 'cin-final-note' }, t('cin.finalNote')),
-          button(t('cin.finalBtn'), () => void voteDialog(v, ui), { kind: 'primary', cls: 'cin-final-btn' }),
-          button(t('cin.abstain'), () => void choose(t('cin.abstainConfirm'), t('cin.voteNote'), [{ label: t('cin.abstain'), value: true, kind: 'primary' }, { label: t('common.cancel'), value: false }], { pauses: false, cancel: false }).then((ok) => { if (ok) ui.submit({ t: 'vote', cid: null } satisfies CinMove); }), { kind: 'ghost' }));
+          h('div', { class: 'cin-final-note' }, t('cin.guide.voteSide')),
+          button(t('cin.abstain'), () => void choose(t('cin.abstainConfirm'), t('cin.voteNote'), [{ label: t('cin.abstain'), value: true, kind: 'primary' }, { label: t('common.cancel'), value: false }], { pauses: false, cancel: false }).then((ok) => { if (ok) ui.submit({ t: 'vote', cid: null } satisfies CinMove); }), { kind: 'ghost', small: true }));
       } else {
         const mineV = v.myVote === undefined ? null : v.myVote === null ? t('cin.abstained') : t('cin.votedFor', { text: v.cands.find((c) => c.id === v.myVote)?.text ?? '' });
         ctl.push(h('span', { class: 'dim small' }, mineV ? `${mineV}　${t('cin.waitVote')}` : t('cin.waitVote')));
@@ -556,11 +570,11 @@ function giftBtn(v: CinView, ui: MatchUi, ctl: Child[]): void {
 /** 全員の順位の一覧（同じチームの人は光で囲む、密約の相手は印） */
 function standList(v: CinView, ui: MatchUi): HTMLElement {
   return h('div', { class: 'cin-stand' }, [...v.players].sort((a, b) => (v.pts[b] ?? 0) - (v.pts[a] ?? 0)).map((p, i) => h('div', { class: `cin-srow ${v.teamOf[p] ? TEAM_CLS[v.teamOf[p]] : ''}${v.deals.includes(p) ? ' deal' : ''}${v.myTeam && v.teamOf[p] === v.myTeam ? ' mine' : ''}` },
-    h('span', null, `${i + 1}`), face(p, 'xs'), h('span', null, p === v.self ? t('cin.me') : ui.name(p)), v.teamOf[p] ? h('small', { class: 'cin-tm' }, v.teamOf[p]) : null, h('b', null, String(v.pts[p] ?? 0)))));
+    h('span', null, `${i + 1}`), face(p, 'xs'), h('span', { class: 'cin-sname' }, p === v.self ? t('cin.me') : ui.name(p)), v.teamOf[p] ? h('small', { class: 'cin-tm' }, v.teamOf[p]) : null, h('b', null, String(v.pts[p] ?? 0)))));
 }
 
-/** 全体の順位（ボタンから開く） */
-async function rankingDialog(v: CinView, ui: MatchUi): Promise<void> {
+/** 全体の順位（ホール・会議室を歩いている時の「全体順位」から開く。2026-12-04 本人） */
+export async function cinRankDialog(v: CinView, ui: MatchUi): Promise<void> {
   await choose(t('cin.rankTitle'), h('div', { class: 'col', style: 'gap:6px' }, h('div', { class: 'small dim' }, t('cin.rankNote')), standList(v, ui)), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true });
 }
 

@@ -10,6 +10,7 @@
  * - 承諾しても行動は強制しない。NPC は受けた時に守るかを決める（本心は画面に出さない）。
  * - ほかの卓の人とも話せる（聞く・伝える）。作戦とふさぐ相談は同じ卓の人とだけ。
  */
+import { tn } from '../../npc/speech';
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { buildCtx, stepNpcs } from '../../core/runner';
@@ -289,7 +290,11 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       Sound.se('chip');
       draw();
     };
-    const lineOf = (x: PlanVerdict): string => (x.verdict === 'yes' ? t('ct.board.v.yes') : x.verdict === 'alt' ? t('ct.board.v.alt', { n: x.alt ?? 0 }) : t(`ct.board.v.no.${x.reason ?? 'loss'}`));
+    // 返事は話す人の口調で（2026-12-04 本人：ゲートの卓でココが「いいだろう」と言っていた件と同じ）
+    const lineOf = (m: CharId, x: PlanVerdict): string => {
+      const say = (key: string, vars?: Record<string, string | number>) => (m === 'hero' ? t(key, vars) : tn(key, m, vars));
+      return x.verdict === 'yes' ? say('ct.board.v.yes') : x.verdict === 'alt' ? say('ct.board.v.alt', { n: x.alt ?? 0 }) : say(`ct.board.v.no.${x.reason ?? 'loss'}`);
+    };
     const draw = () => {
       clear(body);
       const locked = phase === 'done' || phase === 'fail';
@@ -304,7 +309,7 @@ export function ctHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             h('span', { class: 'ct-pb-nums' }, CT_NUMS.map((n) => button(String(n), () => { if (locked) return; if (tm?.num === n) return; terms[m] = { num: n }; sel = m; verdicts = null; phase = 'edit'; Sound.se('chip'); draw(); }, { small: true, cls: `ct-nbtn${tm?.num === n ? ' on' : ''}`, disabled: locked || (tm?.num !== n && used(n, m) >= stock[n]) }))),
             inRoom && tm ? h('small', { class: 'dim' }, `${tm.at ? t('ct.board.hasAt') : t('ct.board.noAt')}${tm.stone !== undefined ? t('ct.board.hasStone') : ''}`) : null,
             m !== 'hero' && members.length > 2 && !locked ? button(t('ct.board.drop'), () => { members = members.filter((y) => y !== m); delete terms[m]; verdicts = null; phase = 'edit'; if (sel === m) sel = 'hero'; draw(); }, { small: true, kind: 'ghost' }) : null),
-          x ? h('div', { class: 'cgb-say' }, h('span', { class: `cgb-tag v-${x.verdict}` }, t(`ct.board.tag.${x.verdict}`)), h('span', { class: 'cgb-line' }, lineOf(x)),
+          x ? h('div', { class: 'cgb-say' }, h('span', { class: `cgb-tag v-${x.verdict}` }, t(`ct.board.tag.${x.verdict}`)), h('span', { class: 'cgb-line' }, lineOf(m, x)),
             x.verdict === 'alt' && x.alt !== undefined && phase === 'asked' ? button(t('ct.board.adopt', { n: x.alt }), () => { terms[m] = { ...terms[m], num: x.alt! }; delete terms[m].at; ask(); }, { small: true, kind: 'primary' }) : null) : null);
       }));
       let boardBox: HTMLElement | null = null;

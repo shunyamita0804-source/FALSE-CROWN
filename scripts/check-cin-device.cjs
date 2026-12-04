@@ -15,6 +15,8 @@ const { chromium, devices } = require('playwright');
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: '新クラウン・インサイト（受付のくじから）' }).tap();
+  // 館内スクリーンの中身が枠（.ws-inner）に収まっているか
+  const screenFits = () => page.evaluate(() => { const w = document.querySelector('#world-screen.on .ws-inner'); if (!w) return null; const r = w.getBoundingClientRect(); const bad = [...w.querySelectorAll('*')].filter((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && (q.left < r.left - 1 || q.right > r.right + 1 || q.top < r.top - 1 || q.bottom > r.bottom + 1); }).map((e) => e.className || e.tagName); return { bad: bad.slice(0, 5), n: bad.length, text: w.textContent.slice(0, 60) }; });
   const openRoom = async () => {
     for (let k = 0; k < 6; k++) {
       if (await page.locator('.cin-chat').isVisible().catch(() => false)) return true;
@@ -35,21 +37,54 @@ const { chromium, devices } = require('playwright');
     const s = await st();
     if (!s) { await tapIf(/^(説明を飛ばす|ルールを確認した|本番へ|競技を始める|始める|ホールへ|次へ|OK|閉じる|わかった)/); continue; }
     if (s.phase === 'brief') { await tapIf(/^始める$/); continue; }
-    if (s.phase === 'prep' || s.phase === 'break') { await page.evaluate(() => { const s = window.__fcSlot.state; for (const p of s.players) { if (!s.team[p]) { const id = s.deck.shift(); s.team[p] = id; s.teams.find((x) => x.id === id).members.push(p); } s.ready[p] = true; } }); await page.evaluate(() => window.__fcSubmit?.({ t: 'unready' })); await page.evaluate(() => window.__fcSubmit?.({ t: 'ready' })); continue; }
+    if (s.phase === 'prep' || s.phase === 'break') { await page.evaluate(() => { const s = window.__fcSlot.state; if (s.qi === 0 && !s._silSet) { s._silSet = true; s.qs[0] = 'sil_key'; } for (const p of s.players) { if (!s.team[p]) { const id = s.deck.shift(); s.team[p] = id; s.teams.find((x) => x.id === id).members.push(p); } s.ready[p] = true; } }); await page.evaluate(() => window.__fcSubmit?.({ t: 'unready' })); await page.evaluate(() => window.__fcSubmit?.({ t: 'ready' })); continue; }
     if (s.phase === 'answer') break;
   }
-  await page.waitForTimeout(7000); // お題の発表
+  await page.waitForTimeout(1500);
+  const hallPos = () => page.evaluate(() => { const a = window.__fc.G.state.actors; const npcs = window.__fcSlot.state.players.filter((p) => p !== 'hero' && a[p]); return { hero: a.hero.pos.room, hy: a.hero.pos.y, inHall: npcs.filter((p) => a[p].pos.room === 'main_arena').length, n: npcs.length, ys: npcs.map((p) => a[p].pos.y) }; });
+  const p1 = await hallPos();
+  check('第1問の始まり：全員がホールのスクリーンの前', p1.hero === 'main_arena' && p1.inHall === p1.n && Math.max(...p1.ys) <= 10, JSON.stringify(p1));
+  await page.waitForTimeout(6500); // お題の発表
+  const p2 = await hallPos();
+  check('お題の後すぐには会議室へ行かない（見て反応してから）', p2.inHall === p2.n, JSON.stringify(p2));
+  // 相談のペース：仲間がそろうまで待ってから、雑談 → 探り → 候補
+  await page.evaluate(() => { window.__fcSlot.stageLeft = 200_000; });
+  await page.waitForTimeout(9000);
   const opened = await openRoom();
+  const early = await page.evaluate(() => { const s = window.__fcSlot.state; const tm = s.teams.find((x) => x.members.includes('hero')); return s.log.filter((e) => e.q === s.qi && e.team === tm.id && e.who !== 'hero').length; });
+  let warmChat = '';
+  for (let i = 0; i < 60 && !/得意|苦手|好き|自信/.test(warmChat); i++) { await page.waitForTimeout(500); warmChat = await chatText(); }
+  await page.waitForTimeout(7000);
+  warmChat = await chatText();
+  check('相談の始まり：雑談から入り、候補はすぐには出ない', /得意|苦手|好き|自信/.test(warmChat) && early <= 1, `${early} / ${warmChat.split('\n').slice(0, 5).join(' | ')}`);
+  const n0 = await page.evaluate(() => { const s = window.__fcSlot.state; const tm = s.teams.find((x) => x.members.includes('hero')); return s.log.filter((e) => e.q === s.qi && e.team === tm.id && e.who !== 'hero').length; });
+  await page.waitForTimeout(6000);
+  const n1 = await page.evaluate(() => { const s = window.__fcSlot.state; const tm = s.teams.find((x) => x.members.includes('hero')); return s.log.filter((e) => e.q === s.qi && e.team === tm.id && e.who !== 'hero').length; });
+  check('相談のペース：仲間の発言は数秒に 1 つ', n1 - n0 <= 2, `${n0} → ${n1}（6 秒）`);
   check('席に座ると相談の画面', opened);
   await shot('d1_room');
-  // ② 信用度：見出しが 1 行、4 人が 2 段にそろう
-  const credit = await page.evaluate(() => { const g = document.querySelector('.cin-mems'); if (!g) return null; const cap = g.querySelector('.cin-credit-cap').getBoundingClientRect(); const ms = [...g.querySelectorAll('.cin-mem')].map((e) => Math.round(e.getBoundingClientRect().top)); return { capW: cap.width, gW: g.getBoundingClientRect().width, tops: ms }; });
-  check('信用度：見出しが 1 行を使い、4 人が 2 人ずつ同じ高さ', credit && credit.tops.length === 4 && Math.abs(credit.tops[0] - credit.tops[1]) <= 1 && Math.abs(credit.tops[2] - credit.tops[3]) <= 1 && credit.tops[2] > credit.tops[0], JSON.stringify(credit));
-  check('①相談→②最終回答の段', await page.locator('.cin-steps').isVisible().catch(() => false));
+  // 会議室の壁のスクリーン：お題・ヒント・第何問・各チームの進み具合が枠に収まる
+  await page.locator('.cin-x').tap().catch(() => {});
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => { const { G } = window.__fc; const a = G.state.actors.hero; a.pos.dir = 'up'; });
+  const wall = await screenFits();
+  const pic = await page.evaluate(() => { const e = document.querySelector('.cin-pic-img'); if (!e) return null; const cs = getComputedStyle(e); return { img: cs.backgroundImage.slice(-30), size: cs.backgroundSize }; });
+  check('シルエット当て：絵が一部だけ大きく出る（1 段階目）', !!pic && /sil_key/.test(pic.img) && /^300%/.test(pic.size), JSON.stringify(pic));
+  check('会議室の壁：お題とヒントと正誤が枠に収まる', wall && wall.n === 0 && /チーム/.test(wall.text) && /1/.test(wall.text), JSON.stringify(wall));
+  const walkBtns = await page.evaluate(() => [...document.querySelectorAll('.hall-extra-btn')].filter((b) => b.offsetParent).map((b) => b.textContent));
+  check('歩いている時に「全体の順位」「チーム」', walkBtns.length === 2, JSON.stringify(walkBtns));
+  await shot('d1b_wall');
+  await openRoom();
+  // 相談の画面をすっきり（2026-12-04 本人）：段の帯・正誤表・信用度・全体順位は出さず、お題の 1 行に今の段、右に候補と提案
+  const lean = await page.evaluate(() => ({ flow: !!document.querySelector('.cin-flow'), vbox: !!document.querySelector('.cin-vbox'), mems: !!document.querySelector('.cin-mems'), rank: [...document.querySelectorAll('.match button')].some((b) => /全体の順位/.test(b.textContent) && b.offsetParent), head: !!document.querySelector('.cin-qframe .cin-head'), st: document.querySelector('.cin-qstat')?.textContent ?? '', cands: !!document.querySelector('.cin-side .cin-candbox') }));
+  check('相談の画面：段の帯・正誤表・信用度・全体順位・重複の見出しが無い', !lean.flow && !lean.vbox && !lean.mems && !lean.rank && !lean.head, JSON.stringify(lean));
+  check('相談の画面：お題の行にチームと今の段、右の列に候補', /チーム/.test(lean.st) && /相談中|投票/.test(lean.st) && lean.cands, lean.st);
+  const chatBig = await page.evaluate(() => { const c = document.querySelector('.cin-chat'); return c ? Math.round(c.getBoundingClientRect().height) : 0; });
+  check('相談の画面：チャットが大きい', chatBig > 180, String(chatBig));
   check('「相談メニュー」は出ない', !(await page.getByRole('button', { name: /^相談メニュー$/ }).isVisible().catch(() => false)));
   // ③ 入力欄：画面の外の層、見えている範囲の上
   await page.waitForTimeout(600);
-  if (await tapIf(/^提案する$/)) {
+  if (await tapIf(/提案する$/)) {
     await page.waitForTimeout(400);
     const dock = await page.evaluate(() => { const d = document.querySelector('.type-dock'); const i = document.querySelector('.type-dock-input'); if (!d) return null; const r = d.getBoundingClientRect(); return { top: Math.round(r.top), h: Math.round(r.height), inUi: !!d.closest('#ui'), focus: document.activeElement === i, fs: getComputedStyle(i).fontSize }; });
     check('答えの入力欄：拡大縮小の外・上に貼り付く・フォーカス・17px 以上', dock && !dock.inUi && dock.top < 40 && dock.focus && parseFloat(dock.fs) >= 17, JSON.stringify(dock));
@@ -60,6 +95,13 @@ const { chromium, devices } = require('playwright');
     await tapIf(/^●●○/);
     await page.waitForTimeout(800);
     check('提案がチャットに出る', /カレーライス/.test(await chatText()));
+    // 提案し直す：自分の候補は 1 つ（入れ替わる）
+    await page.evaluate(() => { const s = window.__fcSlot.state; s.acts.hero = 0; });
+    await page.evaluate(() => window.__fcRender?.());
+    await page.evaluate(() => window.__fcSubmit?.({ t: 'propose', text: 'オムライス', conf: 2 }));
+    await page.waitForTimeout(500);
+    const mineC = await page.evaluate(() => { const s = window.__fcSlot.state; const tm = s.teams.find((x) => x.members.includes('hero')); return tm.cands.filter((c) => c.by === 'hero' && c.stage === s.stage).map((c) => c.text); });
+    check('提案し直すと自分の候補が入れ替わる', mineC.length === 1 && mineC[0] === 'オムライス', JSON.stringify(mineC));
   } else check('提案するが押せる', false);
   await openRoom();
   // 意見を聞く：返事がチャットのいちばん下に見える
@@ -113,6 +155,25 @@ const { chromium, devices } = require('playwright');
     check('ヒントを頼む：「受付へ向かった」→「戻ってきた」と報告', leftSeen && backSeen);
     await shot('d4_hint_back');
   } else console.log('    （ヒントを頼めなかった：ピース・段階）');
+  // 投票：席に戻ると候補が大きく出る（「最終回答を選ぶ」の 2 つ目のボタンは無い）
+  for (let k = 0; k < 3 && await page.locator('.choose-dlg').isVisible().catch(() => false); k++) { await page.locator('.choose-dlg .choices button').last().tap().catch(() => {}); await page.waitForTimeout(300); }
+  console.log('    before vote:', JSON.stringify(await st()), await page.evaluate(() => JSON.stringify({ out: window.__fcSlot.state.stepOut, left: window.__fcSlot.stageLeft, room: window.__fc.G.state.actors.hero.pos.room, seat: !!window.__fc.G.state.actors.hero.seat })));
+  await openRoom();
+  console.log('    after open:', JSON.stringify(await st()), await page.evaluate(() => JSON.stringify({ out: window.__fcSlot.state.stepOut, left: window.__fcSlot.stageLeft, seat: !!window.__fc.G.state.actors.hero.seat })));
+  for (let i = 0; i < 160; i++) {
+    const s = await st(); if (!s || s.phase !== 'answer' || s.sub === 'vote') break;
+    await page.evaluate(() => { window.__fcSlot.stageLeft = Math.max(window.__fcSlot.stageLeft, 40_000); if (window.__fcAuto) for (let k = 0; k < 4; k++) { if (window.__fcSlot.state.sub === 'vote') break; if (!window.__fcAuto()) break; } });
+    await page.waitForTimeout(400);
+  }
+  if ((await st())?.sub === 'vote' && await page.evaluate(() => window.__fcSlot.state.teams.find((x) => x.members.includes('hero')).votes.hero === undefined)) {
+    await page.evaluate(() => { window.__fcSlot.stageLeft = 40_000; });
+    await openRoom();
+    await page.waitForTimeout(600);
+    const big = await page.evaluate(() => { const r = document.querySelector('.cin-voting .cin-candrow'); const c = document.querySelector('.cin-voting .cin-chat'); return r && c ? { cand: Math.round(r.getBoundingClientRect().height), chat: Math.round(c.getBoundingClientRect().height) } : null; });
+    check('投票：候補が大きく出て、チャットは小さく', big && big.cand > big.chat, JSON.stringify(big));
+    check('投票：「最終回答を選ぶ」の重複ボタンが無い', !(await page.getByRole('button', { name: /^最終回答を選ぶ$/ }).isVisible().catch(() => false)));
+    await shot('d6b_vote');
+  } else console.log('    （投票の画面を見られなかった）', JSON.stringify(await st()));
   // 呼び出し：別チームの人が 1 文字を持って会議室の前に来る
   const caller = await page.evaluate(() => {
     const s = window.__fcSlot.state; const other = s.players.find((p) => p !== 'hero' && s.team[p] !== s.team.hero);
@@ -136,15 +197,18 @@ const { chromium, devices } = require('playwright');
   // 少し席を外す（NPC）：記録に出入りが出るか
   const npcOut = await page.evaluate(() => window.__fcSlot.state.log.filter((x) => x.kind === 'out' && x.who !== 'hero').length);
   console.log('    NPC が席を外した回数（ここまで）:', npcOut);
-  // 正解発表まで進めて「次へ」が見えるか
+  // 正解発表まで進めて「次へ」が見えるか（NPC の相談の間を詰める）
+  await page.evaluate(() => { window.__fcCinFast = true; });
   const t0 = Date.now();
   for (let i = 0; i < 400 && Date.now() - t0 < 90_000; i++) {
     const s = await st(); if (!s) break;
     if (s.phase === 'reveal' || s.phase === 'break') break;
-    if (i % 10 === 0) console.log('    ', JSON.stringify(s));
+    if (i % 10 === 0) console.log('    ', JSON.stringify(s), JSON.stringify(await page.evaluate(() => { const x = window.__fcSlot; return { pace: window.__fcCinPace?.(), left: x.stageLeft, round: x.state.round, teams: x.state.teams.map((t) => t.status), top: document.querySelector('.layer-top, .talk, .dlg') ? 'layer' : '' }; })));
     await page.evaluate(() => { if (window.__fcAuto) for (let k = 0; k < 20; k++) { if (window.__fcSlot.state.phase === 'reveal') break; if (!window.__fcAuto()) break; } });
+    // 自分から話しかけてきた人の会話が開いていたら閉じる（早送りの間）
+    if (i % 5 === 0) { const x = page.locator('.btn-x:visible').first(); if (await x.count()) await x.tap().catch(() => {}); }
     await page.evaluate(() => { const s = window.__fcSlot.state; if (s.phase === 'verdict') { for (const p of s.players) s.ready[p] = true; } });
-    if (s.phase === 'verdict') await page.evaluate(() => window.__fcSubmit?.({ t: 'ready' }));
+    await page.evaluate(() => { if (window.__fcSlot.state.phase === 'verdict') window.__fcSubmit?.({ t: 'ready' }); });
     await page.waitForTimeout(300);
   }
   await page.waitForTimeout(1500);
@@ -152,6 +216,7 @@ const { chromium, devices } = require('playwright');
   const nx = await page.evaluate(() => { const b = document.querySelector('.cin-next-btn'); if (!b) return null; const r = b.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight }; });
   check('正解の発表：「次へ」がスクロールなしで見える', nx && nx.bottom <= nx.vh && nx.top >= 0, JSON.stringify(nx));
   await shot('d7_reveal');
+  await page.evaluate(() => { window.__fcCinFast = false; });
   // 休憩：スクリーンのボタンは出ない（順位はホールの大型スクリーン）。画面に次のお題の答えが出ない
   if (await page.locator('.cin-next-btn').isVisible().catch(() => false)) await page.locator('.cin-next-btn').tap();
   for (let i = 0; i < 20 && (await st())?.phase !== 'break'; i++) await page.waitForTimeout(400);
@@ -161,6 +226,10 @@ const { chromium, devices } = require('playwright');
   check('休憩：「スクリーン（順位）」のボタンが出ない', brk?.phase === 'break' && !scrBtn, JSON.stringify(brk));
   const leak = await page.evaluate(() => { const s = window.__fcSlot.state; const next = s.qs[s.qi]; return document.body.innerText.includes(next) ? next : null; });
   check('休憩：次のお題が画面に出ていない', !leak, String(leak));
+  await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'main_arena', { x: 18, y: 7 }); G.state.actors.hero.pos.dir = 'up'; });
+  await page.waitForTimeout(1500);
+  const hallFit = await screenFits();
+  check('休憩：ホールの順位が枠に収まる（12 人）', hallFit && hallFit.n === 0 && /順位/.test(hallFit.text), JSON.stringify(hallFit));
   await shot('d8_break');
   // 第 2 問の始まり：全員がスクリーンの前に集まり、お題と順位が並ぶ
   await page.evaluate(() => { const s = window.__fcSlot.state; for (const p of s.players) if (p !== 'hero') s.ready[p] = true; });
@@ -195,6 +264,11 @@ const { chromium, devices } = require('playwright');
   if (await page.locator('.choose-dlg').isVisible().catch(() => false)) { await page.locator('.choose-dlg .choices button').nth(1).tap(); await page.waitForTimeout(500); }
   // 確認用：呼び出す相手チームの主人公への信用を上げておく（出てくる側の流れを見るため）
   await page.evaluate((x) => { const { G } = window.__fc; const s = window.__fcSlot.state; for (const p of s.players) if (s.team[p] === x && G.state.actors[p]) { const r = G.state.actors[p].rel.hero ?? (G.state.actors[p].rel.hero = { trust: 50, like: 50, wary: 0 }); r.trust = 95; r.like = 90; } }, other);
+  // 相手のチームが会議室に入るまで待つ（お題の後、少し間を置いてから向かう）
+  for (let i = 0; i < 40; i++) { if (await page.evaluate((x) => { const { G } = window.__fc; const s = window.__fcSlot.state; const room = { A: 'meeting_a', B: 'meeting_b', C: 'meeting_c' }[x]; return s.players.filter((p) => s.team[p] === x && G.state.actors[p]).filter((p) => G.state.actors[p].pos.room === room).length >= 2; }, other)) break; await page.waitForTimeout(500); }
+  // 相談の画面が開いていれば閉じてから（ノックは歩いている時の操作）
+  for (let i = 0; i < 3; i++) { const hit = await page.evaluate(() => { const x = [...document.querySelectorAll('.cin-x, .btn-x')].find((e) => e.offsetParent); if (x) x.click(); return !!x; }); if (!hit) break; await page.waitForTimeout(400); }
+  console.log('    before knock:', JSON.stringify(await st()), await page.evaluate(() => document.querySelector('.cin-qframe') ? 'consult open' : 'walking'));
   await page.evaluate((x) => { void window.__fcCinKnock?.(x); }, other);
   await page.waitForTimeout(600);
   const kt = await page.locator('.choose-dlg').textContent().catch(() => '');
@@ -218,6 +292,28 @@ const { chromium, devices } = require('playwright');
       talk = await page.locator('.dlg-text').isVisible().catch(() => false);
     }
     check('ノック：扉の外で会って話せる', talk);
+    // 会話のコマンドに「組む」（お題の最中も組める。2026-12-04 本人）
+    const cmds = talk ? await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim()).join('|')) : '';
+    if (talk && !/組む|ヒントを教える/.test(cmds)) { for (let i = 0; i < 6 && await page.locator('.dlg-text').isVisible().catch(() => false); i++) { await page.locator('.dlg-text').tap().catch(() => {}); await page.waitForTimeout(400); } }
+    const head = page.locator('button:visible', { hasText: '頼む・組む' }).first();
+    if (talk && await head.count()) { await head.tap().catch(() => {}); await page.waitForTimeout(500); }
+    const cmds2 = talk ? await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim()).join('|')) : '';
+    console.log('    talk cmds:', cmds2.slice(0, 240));
+    const dealBtn = page.locator('button:visible').filter({ hasText: /^組む/ }).first();
+    let dealt = false;
+    if (await dealBtn.count()) {
+      await dealBtn.tap().catch(() => {});
+      await page.waitForTimeout(600);
+      const dl = await page.locator('.choose-dlg').textContent().catch(() => '');
+      await shot('d13_deal');
+      const none = page.locator('.choose-dlg .choices button').first();
+      if (await none.count()) { await none.tap().catch(() => {}); await page.waitForTimeout(800); }
+      dealt = /組/.test(dl);
+    }
+    // 相手から先に「組もう」と持ちかけられた時は、見返りの選択がもう出ている
+    if (/見返りなしで約束/.test(cmds2)) { dealt = true; await page.locator('button:visible', { hasText: '見返りなしで約束する' }).first().tap().catch(() => {}); await page.waitForTimeout(800); }
+    check('ノック：お題の最中も、会った相手と「組む」を持ちかけられる', dealt, cmds2.slice(0, 200));
+    await shot('d14_deal_re');
     await shot('d12_knock_talk');
   }
   check('エラーなし', !errs.length, errs.slice(0, 3).join(' | '));

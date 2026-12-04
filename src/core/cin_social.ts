@@ -36,6 +36,10 @@ export const CIN_SOCIAL = {
   fair: { like: 2 },
   /** 別チームの人から 1 文字もらった（もらった側から教えた側へ） */
   gift: { like: 4, trust: 3, debt: 8 },
+  /** 試合だけの信用度（50 から）の、試合の後に残る分：差 10 ごとに信頼 1（最大 ±5） */
+  bondPer: 10, bondMax: 5,
+  /** インサイト全体の貢献（信用度が上がった分の合計）で、試合の後に仲間からの友好度が上がる：8 ごとに 1（最大 6） */
+  contribPer: 8, contribMax: 6,
   /** 話題にするのは、その日と翌日まで */
   window: 1,
 };
@@ -155,6 +159,27 @@ export function applyCinSocial(game: GameState, s: CinState): void {
         const other = payer === 'hero' ? payee : payer;
         notify(game, { kind: 'loan', title: t('cin.soc.payTitle'), text: t(payer === 'hero' ? 'cin.soc.medalOwe' : 'cin.soc.medalOwed', { name: shortName(game, other) }), from: 'self', people: ['hero', other] });
       }
+    }
+  }
+
+  // ---- 組んだ相手との、この試合だけの信用度：試合の後は少しだけ残す（2026-12-04 本人：試合中の信用度と、試合後の友好度は 2 層） ----
+  for (const [k, b] of Object.entries(s.bond ?? {})) {
+    const [x, y] = k.split('|') as CharId[];
+    if (!alive(x) || !alive(y)) continue;
+    const d = Math.max(-CIN_SOCIAL.bondMax, Math.min(CIN_SOCIAL.bondMax, Math.round((b - 50) / CIN_SOCIAL.bondPer)));
+    if (!d) continue;
+    adjustRel(game, x, y, { trust: d });
+    adjustRel(game, y, x, { trust: d });
+  }
+  // ---- インサイト全体の貢献：同じチームの仲間からの友好度（正解を出した・支持した・本当のヒント） ----
+  for (const tm of s.teams) {
+    const gain = new Map<CharId, number>();
+    for (const e of s.creditLog) if (e.delta > 0 && tm.members.includes(e.who)) gain.set(e.who, (gain.get(e.who) ?? 0) + e.delta);
+    for (const [c, g] of gain) {
+      if (!alive(c)) continue;
+      const n = Math.min(CIN_SOCIAL.contribMax, Math.floor(g / CIN_SOCIAL.contribPer));
+      if (n <= 0) continue;
+      for (const m of tm.members) if (m !== c && alive(m)) { addFriend(game, m, c, n, `cin:contrib:${game.day}:${m}:${c}`); adjustRel(game, m, c, { like: Math.ceil(n / 2) }); }
     }
   }
 

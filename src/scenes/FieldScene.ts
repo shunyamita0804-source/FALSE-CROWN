@@ -22,6 +22,7 @@ import { dataText } from '../i18n/data';
 import { Input } from '../input/InputState';
 import { anyModal } from '../ui/dom';
 import { ROOMS, isPendingLock, doorApproach, inspectsOf, inspectMark, doorDir, propVisible, type DoorDef, type InspectDef, type RoomDef } from '../world/maps';
+import { routeFor } from '../core/gather';
 import { PROPS } from '../world/props';
 import { doorGlowRect } from '../world/doorglow';
 import { LAYER, indicatorOf, isPrisonWcRoom, cubicleLocked, cubiclesOf, doorProgress, heroCanLeave, heroInToilet, hiddenInCubicle, requestLeave, isCubicleRoom, toiletDepth, toiletPose } from '../world/toilet';
@@ -398,7 +399,7 @@ export class FieldScene extends Phaser.Scene {
 
   /** 集合移動中：次に通る扉に「会場へ」の矢印を出す（部屋を移るたびに付け直す） */
   private updateGuide(): void {
-    const d = G.gather?.next;
+    const d = G.gather?.next ?? this.guideDoor();
     if (!d || !G.fieldVisible) {
       if (this.guide) { this.guide.destroy(); this.guide = null; }
       return;
@@ -408,7 +409,8 @@ export class FieldScene extends Phaser.Scene {
       this.guide = this.add.text(0, 0, '', { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: '22px', color: '#f1d88a', backgroundColor: 'rgba(8,12,28,0.82)', padding: { x: 9, y: 4 } }).setOrigin(0.5).setDepth(50);
       this.guide.setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
     }
-    const label = d.dir === 'left' || d.dir === 'right' ? `${arrow} ${t('gather.arrow')}` : `${t('gather.arrow')} ${arrow}`;
+    const word = G.gather?.next ? t('gather.arrow') : G.guide?.label ?? t('gather.arrow');
+    const label = d.dir === 'left' || d.dir === 'right' ? `${arrow} ${word}` : `${word} ${arrow}`;
     if (this.guide.text !== label) this.guide.setText(label);
     const xs = d.tiles.map((p) => p.x);
     const ys = d.tiles.map((p) => p.y);
@@ -420,6 +422,19 @@ export class FieldScene extends Phaser.Scene {
     const vx = d.dir === 'left' ? -bob : d.dir === 'right' ? bob : 0;
     const vy = d.dir === 'up' ? -bob : d.dir === 'down' ? bob : 0;
     this.guide.setPosition(cx + off[0] * TILE + vx, cy + off[1] * TILE + vy);
+  }
+
+  /** 会場の時間の行き先（G.guide）へ向かう時に、次に通る扉。行き先の部屋に着いたら出さない */
+  private guideDoor() {
+    const g = G.guide;
+    if (!g) return null;
+    const st = G.state;
+    if (!st) return null;
+    const here = st.actors.hero.pos.room;
+    if (here === g.to) return null;
+    const r = routeFor(st, 'hero', here, g.to);
+    if (!r || !r.length) return null;
+    return ROOMS[here]?.doors.find((x) => x.to === r[0]) ?? null;
   }
 
   private clearRoom(): void {
