@@ -11,8 +11,12 @@ const { chromium, devices } = require('playwright');
   const ev = (f, a) => page.evaluate(f, a);
   const shot = async (n) => { if (out) await page.screenshot({ path: `${out}/${n}.png` }); };
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
+  // HERO_F=1 で女性の主人公（部屋・招待状の寄りが女性版、職業を選んだ後は机に美容師の小物）
+  const female = process.env.HERO_F === '1';
+  await ev((g) => localStorage.setItem('fc.devGender', g), female ? 'f' : 'm');
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: /^オープニングから/ }).tap(); await page.waitForTimeout(1500);
+  const heroName = await ev(() => window.__fc.G.state.hero.name);
   const cast = await ev(() => Object.keys(window.__fc.G.state.actors));
   check('冒頭の 3 人が今回の顔ぶれにいる', ['npc_11_kisaragi', 'npc_07_tachibana', 'npc_09_asahina'].every((x) => cast.includes(x)), cast.join(','));
   // 台詞を送りながら、出た台詞を記録する
@@ -45,7 +49,7 @@ const { chromium, devices } = require('playwright');
   const choice = page.getByRole('button', { name: /どこまでやれるか/ });
   check('招待状のあとに参加の理由を選べる', await advance(async () => (await choice.count()) > 0), JSON.stringify(seen.slice(0, 6)));
   const inv = seen.find((l) => l[1].includes('ご招待'));
-  check('招待状の文に主人公の名前・人数・日数が入る', !!inv && inv[1].includes('アレックス') && inv[1].includes('12人') && inv[1].includes('11日間'), inv && inv[1]);
+  check('招待状の文に主人公の名前・人数・日数が入る', !!inv && inv[1].includes(heroName) && inv[1].includes('12人') && inv[1].includes('11日間'), inv && inv[1]);
   await shot('op_2_choice');
   await choice.tap(); await page.waitForTimeout(400);
   // 職業（2026-12-04 本人：オープニングで選ぶ）
@@ -60,7 +64,9 @@ const { chromium, devices } = require('playwright');
   const ops = [...new Set(seen.map((l) => (l[2].match(/opening\/(OP\d+)/) || [])[1]).filter(Boolean))];
   check('台詞ごとの声が鳴る（場面の 21 本。玄関ホールの 3 本は別）', ops.length === 21, ops.join(','));
   const bgs = [...new Set(seen.map((l) => l[3]).filter(Boolean))];
-  check('8 枚の背景・一枚絵が出る', ['op_hero_room', 'op_invitation', 'op_studio', 'op_stage', 'op_greenroom', 'op_cafe', 'op_city_night', 'op_arrival_morning'].every((b) => bgs.includes(b)), bgs.join(','));
+  const roomBgs = female ? ['op_hero_room_f', 'op_hero_room_f_stylist', 'op_invitation_f'] : ['op_hero_room', 'op_invitation_m'];
+  check('主人公の部屋・招待状が性別の絵、職業を選んだ後は職業の小物の部屋', roomBgs.every((b) => bgs.includes(b)) && bgs.indexOf(roomBgs[0]) < bgs.indexOf(roomBgs[1]), bgs.join(','));
+  check('8 枚の背景・一枚絵が出る', [roomBgs[0], roomBgs[roomBgs.length - 1], 'op_studio', 'op_stage', 'op_greenroom', 'op_cafe', 'op_city_night', 'op_arrival_morning'].every((b) => bgs.includes(b)), bgs.join(','));
   const extraArt = [...new Set(seen.map((l) => l[4]).filter((x) => /^op_/.test(x)))];
   check('脇役 3 人の立ち絵が表情どおりに出る', ['op_manager/portrait_normal', 'op_manager/portrait_wary', 'op_kouhai/portrait_smile', 'op_kouhai/portrait_normal', 'op_friend/portrait_smile', 'op_friend/portrait_normal'].every((x) => extraArt.includes(x)), extraArt.join(','));
   check('名前の差し込みが残っていない', seen.every((l) => !/\{/.test(l[1])), seen.filter((l) => /\{/.test(l[1])).map((l) => l[1]).join(' / '));

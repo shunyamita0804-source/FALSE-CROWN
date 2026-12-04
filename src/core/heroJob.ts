@@ -87,6 +87,7 @@ const REACT = reactData as unknown as {
   first: Partial<Record<HeroJob, Row5>>;
   firstShort: Row5;
   firstOwn: Partial<Record<HeroJob, JobReact[]>>;
+  visit: Partial<Record<HeroJob, Row5>>;
 };
 const STYLE_COL: Record<string, number> = { casual: 0, polite: 1, stern: 2, lady: 3, elder: 4 };
 
@@ -117,4 +118,17 @@ export function jobFirstLine(s: GameState, npc: string, short: boolean): { text:
   const row = short ? REACT.firstShort : REACT.first[d.secret && d.base ? d.base : d.id];
   if (!row) return null;
   return { text: fill(row[STYLE_COL[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0]), e: 'normal' };
+}
+
+/**
+ * 夜に訪ねてきた人の最初の一言（扉を開けた時。2026-12-04 本人「一覧どおり全部」の④）。有名度のある職業だけ、その人と 1 回だけ。
+ * 伏せている職業（脱獄犯）は無し。謝り・抗議で来た夜は呼ぶ側で出さない。無ければ null
+ */
+export function jobVisitLine(s: GameState, npc: string): string | null {
+  const d = heroJobDef(s);
+  const row = d && !d.secret ? REACT.visit[d.id] : undefined;
+  if (!d || !row || s.flags[`jobVisit_${npc}`]) return null;
+  s.flags[`jobVisit_${npc}`] = true;
+  const job = jobText(d, 'short', s.hero.gender);
+  return lineText(row[STYLE_COL[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0]).replace(/\{job\}/g, job).replace(/\{player\}/g, s.hero.name).replace(/\{you\}/g, YOU[npc] ?? 'あなた');
 }

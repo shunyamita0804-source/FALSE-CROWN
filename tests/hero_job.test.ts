@@ -101,4 +101,16 @@ describe('職業で変わる反応（2026-12-04 本人OK）', () => {
     s.hero.gender = 'f';
     expect(jobFirstLine(s, 'npc_12_kuze', false)!.text).toContain('女優');
   });
+
+  it('夜に訪ねてきた人の最初の一言：有名度のある職業だけ、その人と 1 回だけ。伏せている脱獄犯と、はじめの職業には無い', async () => {
+    const { jobVisitLine } = await import('../src/core/heroJob');
+    const s = freshState(4);
+    s.flags.heroJob = 'oilheir';
+    s.hero.gender = 'f';
+    expect(jobVisitLine(s, 'npc_06_kiryu')).toContain('令嬢');
+    expect(jobVisitLine(s, 'npc_06_kiryu')).toBe(null);
+    for (const j of ['neet2', 'sales', 'student']) { s.flags.heroJob = j; expect(jobVisitLine(s, 'npc_04_mido'), j).toBe(null); }
+    s.flags.heroJob = 'host';
+    expect(jobVisitLine(s, 'npc_04_mido')).toContain('キャバ嬢');
+  });
 });

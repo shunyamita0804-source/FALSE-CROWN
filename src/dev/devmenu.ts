@@ -46,9 +46,12 @@ function devCast(): { cast?: string[]; castMode?: 'random' | 'default' } {
   return { cast: v.split(',').map((x) => x.trim()).filter(Boolean) };
 }
 
+/** 試遊の主人公の性別（開発者メニューの切り替え。端末に覚える） */
+const devGender = (): 'm' | 'f' => { try { return localStorage.getItem('fc.devGender') === 'f' ? 'f' : 'm'; } catch { return 'm'; } };
 function fresh(): GameState {
-  const s = newGame({ gender: 'm', name: DEFAULT_HERO_NAMES.m, difficulty: G.meta.settings.difficulty, ...devCast() });
-  setHeroGender('m');
+  const g = devGender();
+  const s = newGame({ gender: g, name: DEFAULT_HERO_NAMES[g], difficulty: G.meta.settings.difficulty, ...devCast() });
+  setHeroGender(g);
   // 途中から始める検証では、DAY 1 の自己紹介は済んだことにする（自己紹介は専用のボタンから）
   // 全員を「紹介を聞いた」扱いにして、最初に話しかけた時に自己紹介を始めないようにする
   markIntroduced(s, introParticipants(s));
@@ -460,7 +463,9 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('新クラウン・インサイト（受付のくじから）', () => void mainAt(1, 'cin')), b('練習卓で（会場なし）', () => void cinPractice())),
           row(tag('正式'), h('small', { class: 'dim' }, '本編の流れ'), b('オープニングから', () => { const x = unIntroduce(useNewDay1(fresh())); delete x.flags.openingDone; delete x.flags.heroMotive; done(x); }), b('開会式から', () => { const x = unIntroduce(useNewDay1(fresh())); x.flags.openingDone = true; done(x); }),
             // 自己紹介の後から：アセンブルパズル → ゲームホールで 30 分の待機 → 新クラウン・インサイト（2026-12-03）
-            b('DAY1 アセンブルパズルから', () => { const x = useNewDay1(fresh()); x.flags.openingDone = true; x.phase = 'morning'; done(x); })),
+            b('DAY1 アセンブルパズルから', () => { const x = useNewDay1(fresh()); x.flags.openingDone = true; x.phase = 'morning'; done(x); }),
+            // 主人公の性別（オープニングの部屋・招待状、職業の呼び名などが変わる。2026-12-04）
+            b(`主人公：${devGender() === 'f' ? '女性' : '男性'}`, () => { try { localStorage.setItem('fc.devGender', devGender() === 'f' ? 'm' : 'f'); } catch { /* 保存できない端末 */ } render(); })),
           // 初めて棟に入った時の館内の案内（2026-12-03）。メインマッチは自動対戦で済ませ、14:30 のゲームホールから歩き出す
           row(tag('正式'), h('small', { class: 'dim' }, 'メインマッチの後'), b('生活棟へ（初めての案内）', () => void houseAt('living')), b('監獄棟へ（初めての案内）', () => void houseAt('prison'))),
           prisonRow(1),

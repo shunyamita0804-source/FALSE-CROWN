@@ -66,9 +66,28 @@ export type Line = { s: string; t: string; e?: string };
 type Row = [string, string, string, string, string];
 interface EvChoice { id: string; label: string; cond?: string }
 interface EvDef {
-  type: 'calc' | 'rep' | 'ask' | 'special' | 'love'; stage: 'calc' | 'friend' | 'love'; title: string; q: string; choices: EvChoice[];
+  type: 'calc' | 'rep' | 'ask' | 'special' | 'love' | 'job'; stage: 'calc' | 'friend' | 'love'; title: string; q: string; choices: EvChoice[];
   lines?: Partial<Record<NpcId, Record<string, string | string[]>>>;
   tone?: Record<string, Row | Row[]>;
+  /** 職業の出来事：主人公の職業、持ちかける人（先頭が本命）、選んだ時の結果 */
+  job?: string; by?: NpcId[]; fx?: Partial<Record<NpcId, Record<string, JobFx>>>;
+}
+/** 職業の出来事の結果（その人 → 主人公）。data/talk_events.json の fx */
+interface JobFx {
+  friend?: number; respect?: number; trust?: number; like?: number; wary?: number; hostility?: number;
+  /** 明日組む約束（中身） */
+  pledge?: string;
+  /** 同じ棟のほかの人の好意／警戒 */
+  wing?: number; wingWary?: number;
+  /** その人（同じ棟にいれば）の主人公への好意 */
+  rival?: [NpcId, number];
+  /** 話し手の知っている同盟を聞く */
+  secret?: boolean;
+  /** 今の 2 位（主人公でなければ）に気をつけろ、という手がかり */
+  warn2?: boolean;
+  /** ピースを 1 枚貸す（翌日、返しに来るかは人しだい） */
+  lend?: boolean;
+  e?: string;
 }
 const DATA = data as unknown as { events: Record<string, EvDef>; errand: Record<string, string | Row> };
 export const TALK_EVENTS = DATA.events;
@@ -171,7 +190,7 @@ export interface TalkCand { id: string; npc: NpcId; target?: CharId; target2?: C
 /** その人がその出来事を持ちかけられるか（相手も決める）。無理なら null */
 export function candidateFor(s: GameState, id: string, npc: NpcId): TalkCand | null {
   const ev = DATA.events[id];
-  if (!ev || ev.type === 'special') return null;
+  if (!ev || ev.type === 'special' || ev.type === 'job') return null;
   const T = talkOf(s);
   if (T.done.includes(`${id}:${npc}`)) return null;
   const hasLines = !!ev.lines?.[npc] || !!ev.tone;
@@ -270,6 +289,7 @@ export function choiceOk(s: GameState, p: TalkPlan, c: EvChoice): boolean {
     // 「こっちは候補に入ってないの？」：主人公が異性で、その人の台詞がある時だけ
     case 'opposite': return genderOfNpc(p.npc) !== s.hero.gender && evLines(p.id, p.npc, 'me').length > 0;
     case 'pieces': return s.actors.hero.pieces >= 1;
+    case 'noPieces': return s.actors.hero.pieces < 1;
     case 'gift': return canGift(s, p.npc);
     default: return true;
   }
@@ -314,6 +334,9 @@ export function todaysTalk(s: GameState): TalkPlan | undefined {
   // 特殊条件（監獄から戻った人 → 最下位の夜 → 三角関係）
   const sp = specialFor(s);
   if (sp) return (T.plan = sp);
+  // 主人公の職業にまつわる出来事（大会で 1 回。決まった人が同じ棟にいる日）
+  const jb = jobTalkFor(s);
+  if (jb) return (T.plan = jb);
   // 「様子を見たい」と言った人の、もう一度
   if (T.again && T.again.day < s.day && here.includes(T.again.npc)) {
     const c = candidateFor(s, T.again.id, T.again.npc);
@@ -394,6 +417,23 @@ export function specialFor(s: GameState): TalkPlan | undefined {
   return undefined;
 }
 
+/**
+ * 主人公の職業にまつわる出来事（2026-12-04 本人「一覧どおり全部」の③）。1 職業 1 本、大会で 1 回。
+ * 持ちかけるのは決まった人（本命がいなければ 2 人目）。同じ棟で、生きていて、まだ済んでいない時だけ
+ */
+export function jobTalkFor(s: GameState): TalkPlan | undefined {
+  const job = s.flags.heroJob;
+  if (typeof job !== 'string') return undefined;
+  const id = `job_${job}`;
+  const ev = DATA.events[id];
+  if (!ev?.by) return undefined;
+  const T = talkOf(s);
+  if (T.done.some((k) => k.startsWith(`${id}:`))) return undefined;
+  const here = wingNpcs(s);
+  const npc = ev.by.find((x) => here.includes(x) && s.actors[x]?.alive && ev.lines?.[x]);
+  return npc ? { day: s.day, id, npc } : undefined;
+}
+
 /** 主人公のいる部屋に、その人のほかに誰もいない */
 export function aloneWith(s: GameState, npc: NpcId): boolean {
   const room = s.actors.hero.pos.room;
@@ -448,6 +488,40 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
   const friend = (d: number, who: NpcId = n) => lifeFriend(s, who, d, `talk:${p.id}:${p.day}:${who}`);
   const pledge = (who: NpcId, note: string) => { if (!pledged(s, 'hero', who)) makePledge(s, 'hero', who, note); out.notes.push(`pledge:${who}`); };
   const tg = p.target as NpcId | undefined;
+  const fx = DATA.events[p.id]?.type === 'job' ? DATA.events[p.id].fx?.[n]?.[choice] : undefined;
+  if (fx) {
+    reply(choice, fx.e ?? 'normal');
+    if (fx.friend) friend(fx.friend);
+    if (fx.respect) addRespect(s, n, fx.respect, `talk:${p.id}:${n}`);
+    const d = { trust: fx.trust, like: fx.like, wary: fx.wary, hostility: fx.hostility };
+    if (Object.values(d).some((v) => v)) adjustRel(s, n, 'hero', Object.fromEntries(Object.entries(d).filter(([, v]) => v)));
+    if (fx.pledge) pledge(n, fx.pledge);
+    for (const x of wingNpcs(s)) {
+      if (x === n) continue;
+      if (fx.wing) adjustRel(s, x, 'hero', { like: fx.wing });
+      if (fx.wingWary) adjustRel(s, x, 'hero', { wary: fx.wingWary });
+    }
+    if (fx.rival && wingNpcs(s).includes(fx.rival[0]) && s.actors[fx.rival[0]]?.alive) adjustRel(s, fx.rival[0], 'hero', { like: fx.rival[1] });
+    if (fx.secret) {
+      const sec = secretOf(s, n);
+      if (sec) { learn(s, 'hero', sec.infoId, n, 0.9); out.lines.push({ s: 'narrator', t: fillTalk(s, errandLine('secretNarr', n), { speaker: n, a: sec.a, b: sec.b }) }); }
+    }
+    if (fx.warn2) {
+      const second = latestRanking(s)[1];
+      if (second && second !== 'hero' && second !== n) {
+        const info = addInfo(s, { kind: 'clue', text: `${shortName(s, n)}の読み：今の 2 位の${shortName(s, second)}が、最初に裏切るかもしれない（DAY ${s.day}）`, truth: true, about: [second], source: n, value: 1, tags: ['job'] });
+        learn(s, 'hero', info.id, n, 0.6);
+      }
+    }
+    if (fx.lend && transfer(s, 'hero', n, 1, '貸したピース')) {
+      adjustRel(s, n, 'hero', { debt: 15 });
+      T.errands.push({ kind: 'repay', from: n, target: n, day: s.day });
+      const info = addInfo(s, { kind: 'fact', text: `DAY ${s.day}：${shortName(s, n)}にピースを1枚貸した`, truth: true, about: [n, 'hero'], source: 'hero', value: 1, tags: ['loan'] });
+      learn(s, 'hero', info.id, 'self', 1);
+      out.notes.push(`lend:${n}`);
+    }
+    return out;
+  }
   switch (`${p.id}.${choice}`) {
     // ---- 1 位を落とそう ----
     case 'calc_top.join': case 'calc_top.tip':

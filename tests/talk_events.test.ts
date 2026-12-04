@@ -7,7 +7,7 @@ import data from '../src/data/talk_events.json';
 import { NPC_IDS } from '../src/data/characters';
 import { pledged, rel } from '../src/core/state';
 import {
-  TALK_EVENTS, aloneWith, applyTalk, currentTalk, nightTalk, specialFor, candidateFor, choicesOf, doErrand, errandFor, evLines, fillTalk, formFactions, knownFoes, spreadRumors, talkOf, todaysTalk, type TalkPlan,
+  TALK_EVENTS, aloneWith, applyTalk, jobTalkFor, currentTalk, nightTalk, specialFor, candidateFor, choicesOf, doErrand, errandFor, evLines, fillTalk, formFactions, knownFoes, spreadRumors, talkOf, todaysTalk, type TalkPlan,
 } from '../src/core/talkEvents';
 import type { GameState } from '../src/core/types';
 
@@ -322,3 +322,66 @@ describe('異性 4-1「〇〇、ちょっと良いかも」（台詞は本人OK 
     expect(rel(s, ROSA, LEON).like).toBeGreaterThan(like);
   });
 });
+
+describe('職業にまつわる出来事（③）', () => {
+  const JOBS = ['sales', 'student', 'stylist', 'neet', 'exec', 'elite', 'stylist2', 'neet2', 'artist', 'actor', 'host', 'oilheir'];
+  it('12 の職業すべてに 1 本ずつ、持ちかける人 2 人分の台詞と、全部の選択肢の結果がある', () => {
+    for (const j of JOBS) {
+      const ev = TALK_EVENTS[`job_${j}`];
+      expect(ev?.type, j).toBe('job');
+      expect(ev.by!.length, j).toBe(2);
+      for (const npc of ev.by!) for (const c of ev.choices) {
+        expect(evLines(`job_${j}`, npc, c.id).length, `${j}:${npc}:${c.id}`).toBeGreaterThan(0);
+        expect(ev.fx?.[npc]?.[c.id], `${j}:${npc}:${c.id}`).toBeTruthy();
+      }
+    }
+  });
+
+  it('主人公の職業の人が同じ棟にいれば、その日の出来事になる。本命がいなければ 2 人目。大会で 1 回だけ', () => {
+    const s = setup(5);
+    s.flags.heroJob = 'stylist';
+    const p = todaysTalk(s)!;
+    expect(p.id).toBe('job_stylist');
+    expect(p.npc).toBe(COCO);
+    applyTalk(s, p, 'advise');
+    s.day = 3;
+    expect(jobTalkFor(s)).toBe(undefined);
+    const t = setup(5);
+    t.flags.heroJob = 'stylist';
+    t.actors[COCO].house = 'prison';
+    expect(jobTalkFor(t)?.npc).toBe('npc_11_kisaragi');
+  });
+
+  it('石油王：手持ちがあれば貸せて、翌日に返しに来る。貸すと同じ棟のほかの人に警戒される（得だけにしない）', () => {
+    const s = setup(6);
+    s.flags.heroJob = 'oilheir';
+    const p = jobTalkFor(s)!;
+    expect(p.npc).toBe('npc_10_kujo');
+    s.actors.hero.pieces = 2;
+    expect(choicesOf(s, p).map((c) => c.id)).toEqual(['lend', 'deal', 'refuse']);
+    const wary = rel(s, COCO, 'hero').wary;
+    const r = applyTalk(s, p, 'lend');
+    expect(s.actors.hero.pieces).toBe(1);
+    expect(r.notes).toContain('lend:npc_10_kujo');
+    expect(rel(s, COCO, 'hero').wary).toBeGreaterThan(wary);
+    s.day = 3;
+    expect(errandFor(s, 'npc_10_kujo')?.kind).toBe('repay');
+    const t = setup(6);
+    t.flags.heroJob = 'oilheir';
+    t.actors.hero.pieces = 0;
+    expect(choicesOf(t, jobTalkFor(t)!).map((c) => c.id)).toEqual(['broke', 'refuse']);
+  });
+
+  it('売り込み・役員の話に乗ると、明日組む約束になる。台詞に差し込み残りがない', () => {
+    for (const [job, choice, npc] of [['sales', 'pitch', RICH], ['exec', 'deal', RICH], ['actor', 'play', 'npc_11_kisaragi']] as const) {
+      const s = setup(8);
+      s.flags.heroJob = job;
+      const p = jobTalkFor(s)!;
+      expect(p.npc, job).toBe(npc);
+      const r = applyTalk(s, p, choice);
+      expect(pledged(s, 'hero', npc), job).toBeTruthy();
+      expect(r.lines.every((l) => !/\{(?!player)/.test(l.t)), job).toBe(true);
+    }
+  });
+});
+

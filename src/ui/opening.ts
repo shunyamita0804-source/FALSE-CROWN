@@ -71,26 +71,36 @@ export async function openingScreen(): Promise<{ motive: string | null; job: str
   const H = OPENING.hero;
   let motive: string | null = null;
   let job: string | null = null;
+  // 主人公の部屋と招待状の寄りは性別で分かれる（2026-12-04 納品）。職業を選んだ後は机に職業の小物が載った部屋になる。
+  // 2周目の職業は元の職業の小物。絵が無い組み合わせ（男性の部屋は直し中・特別な職業）は、性別の部屋 → 共通の部屋の順に戻る
+  const g = G.state?.hero.gender ?? 'm';
+  const has = (n: string) => !!assetUrl(`backgrounds/${n}`);
+  const room = (): string => {
+    const d = job ? HERO_JOBS.find((x) => x.id === job) : null;
+    const base = d ? d.base ?? d.id : null;
+    return [base ? `${H.bg}_${g}_${base}` : '', `${H.bg}_${g}`].find((n) => n && has(n)) ?? H.bg;
+  };
+  const invitation = has(`${H.invitation.cg}_${g}`) ? `${H.invitation.cg}_${g}` : H.invitation.cg;
   Sound.bgm('night', 1200);
   await fade(false, 400);
   // 1. 主人公の夜
-  await story(toLines(H.pre), H.bg);
+  await story(toLines(H.pre), room());
   if (!skipped) {
     Sound.se('cardSlide');
-    await still(H.invitation.cg, [{ speaker: 'narrator', text: fillOpening(H.invitation.text) }]);
+    await still(invitation, [{ speaker: 'narrator', text: fillOpening(H.invitation.text) }]);
   }
-  await story(toLines(H.mid), H.bg);
+  await story(toLines(H.mid), room());
   if (!skipped) {
     const pick = await choose(t('opening.whyTitle'), h('div', null, fillOpening(H.question)), H.motives.map((m) => ({ label: fillOpening(m.label), value: m.id, kind: 'secondary' as const })), {});
     motive = pick;
     const m = H.motives.find((x) => x.id === pick)!;
-    await story([{ speaker: 'hero', text: fillOpening(m.line), expr: m.e }], H.bg);
+    await story([{ speaker: 'hero', text: fillOpening(m.line), expr: m.e }], room());
   }
   // 主人公の職業（2026-12-04 本人：オープニングで選ぶ）。会話イベントの台詞が職業で変わる
   if (!skipped) {
     job = await chooseHeroJob();
     const j = HERO_JOBS.find((x) => x.id === job)!;
-    await story([{ speaker: 'hero', text: fillOpening(jobText(j, 'line', G.state?.hero.gender ?? 'm')), expr: j.e }, ...toLines(H.post)], H.bg);
+    await story([{ speaker: 'hero', text: fillOpening(jobText(j, 'line', G.state?.hero.gender ?? 'm')), expr: j.e }, ...toLines(H.post)], room());
   }
   // 2. 同じ夜の 3 人（その周にいる人だけ）
   for (const sc of OPENING.scenes) {
