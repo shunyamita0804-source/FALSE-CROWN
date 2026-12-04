@@ -2,7 +2,7 @@
  * 参加者登録（2026-12-04 本人：見た目と職業をここで選ぶ。難易度は横並び）とショップ。
  * - 1 画面目「見た目と職業」：男女の切り替え、12 職業の顔のカード、選んだ人の大きな立ち絵と、その職業で変わること
  * - 2 画面目「名前と難易度」
- * - 鍵：薄暗くして金の錠（顔は見せる）。2 周目の職業は結末まで遊ぶと開く（買えない）。特別な職業はショップで手に入る
+ * - 鍵：2 周目の職業は黒いシルエットに「？」で名前も伏せ、結末まで遊ぶと開く（買えない）。特別な職業は薄暗くして金の錠（顔は見せる）、ショップで手に入る
  * - ショップ：完成パック（広告なし＋特別な職業 4 つ）と、特別な職業を 1 つずつ。決済は未実装で、価格も出さない
  * 職業ごとの顔は、合格した通常の立ち絵（public/assets/ui/hero_jobs/{m,f}_{職業}）。会社員は今の主人公の絵。
  * 会社役員・名門大の学生・人気美容師は絵をまだ頼んでいないので、元の職業の顔で仮置き。
@@ -93,11 +93,13 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
       const grid = h('div', { class: 'rg-grid' }, HERO_JOBS.map((x) => {
         const ok = open(x);
         const a = jobArt(gender, x.id);
-        return h('button', { type: 'button', class: `rg-card${x.id === job ? ' on' : ''}${ok ? '' : ' locked'}`, 'data-job': x.id, onclick: () => pickJob(x) },
-          h('span', { class: 'rg-face', style: `background-image:url("${a.url}")` }),
-          h('span', { class: 'rg-name' }, jobText(x, 'label', gender)),
+        // 2 周目の職業は、開くまで黒いシルエットに「？」で名前も伏せる（クリアした時の楽しみ）。課金の職業は絵を見せて金の錠（2026-12-04 本人）
+        const secret = !ok && x.tier === 2;
+        return h('button', { type: 'button', class: `rg-card${x.id === job ? ' on' : ''}${ok ? '' : ' locked'}${secret ? ' secret' : ''}`, 'data-job': x.id, onclick: () => pickJob(x) },
+          h('span', { class: `rg-face${secret ? ' sil' : ''}`, style: `background-image:url("${a.url}")` }, secret ? h('span', { class: 'rg-sil', style: `background-image:url("${a.url}")` }) : null, secret ? h('span', { class: 'rg-q' }, '？') : null),
+          h('span', { class: 'rg-name' }, secret ? t('new.secretName') : jobText(x, 'label', gender)),
           x.tier > 1 ? h('span', { class: `rg-mini t${x.tier}` }, t(x.tier === 2 ? 'new.tier2' : 'new.tier3')) : null,
-          ok ? null : lockIcon());
+          ok || secret ? null : lockIcon());
       }));
       return h('div', { class: 'rg-look' }, preview, h('div', { class: 'rg-side' }, gtab, grid));
     };

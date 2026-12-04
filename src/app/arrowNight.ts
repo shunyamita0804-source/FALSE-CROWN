@@ -52,6 +52,7 @@ async function play(st: ArrowSetup): Promise<void> {
       G.save();
       return;
     }
+    s.flags[`big:${s.day}`] = 'arrow';
     // 席に着く：端に立つ人と、ひとことずつ（2 人まで）
     const pre: L[] = [];
     if (st.standing) {

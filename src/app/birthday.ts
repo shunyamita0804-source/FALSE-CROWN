@@ -91,6 +91,7 @@ async function party(): Promise<void> {
   busy = true;
   G.heroBusy = true;
   try {
+    s.flags[`big:${s.day}`] = 'birthday';
     const org = b.org;
     const who = b.who;
     const O = orgLines(org);

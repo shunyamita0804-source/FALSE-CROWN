@@ -117,7 +117,7 @@ export function arrowSetup(s: GameState, opts: { ignoreDone?: boolean } = {}): A
   if (!wing || !s.actors.hero.alive || s.day > ARROW.lastDay) return null;
   if (!opts.ignoreDone && (s.flags[doneKey(wing)] || s.flags[declineKey(s)])) return null;
   // 誕生日会の夜は起こさない（1 夜に大きな出来事は 1 つ）
-  if (!opts.ignoreDone && partyTonight(s)) return null;
+  if (!opts.ignoreDone && (partyTonight(s) || s.flags[`big:${s.day}`])) return null;
   const members = wingMembers(s, wing);
   const emilyHere = members.includes(EMILY);
   let mode: 'board' | 'hand';
