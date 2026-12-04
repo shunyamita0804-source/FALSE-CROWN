@@ -1,24 +1,29 @@
 /**
- * コンテンツ解放（収益化方式：初日無料＋本編買い切り）。
- * - 開発版（GitHub Pages、VITE_CHANNEL 未指定または dev）: 全日程を無料解放
- * - 製品版（VITE_CHANNEL=product）: 2日目以降は購入済みの場合だけ解放
- * 実際の決済はまだ実装していない。将来の iOS 版では PurchaseProvider に
- * StoreKit の非消費型アプリ内購入を実装して差し替える。価格は未確定のため表示しない。
- * 無料・有料のどちらでも競技の勝敗や NPC の思考には一切関与しない。ただし特別な職業（別売り予定）だけは、
+ * 収益化（2026-12-04 本人が変更：無料＋広告。旧「初日無料＋本編買い切り」はやめた）。
+ * - 本編は全日程を無料で遊べる。メインマッチ・監獄マッチの後に広告（app/ads.ts。本人がカードで「試合ごと」に決定）
+ * - 売る物は 2 種類：完成パック（広告なし＋特別な職業 4 つ）と、特別な職業を 1 つずつ
+ * - 開発版（GitHub Pages、VITE_CHANNEL 未指定または dev）: 特別な職業も選べる。広告は出さない
+ * - 製品版（VITE_CHANNEL=product）: 購入した物だけ解放
+ * 実際の決済はまだ実装していない。将来の iOS 版では PurchaseProvider に StoreKit の非消費型アプリ内購入を実装して差し替える。
+ * 価格は未確定のため表示しない。
+ * 無料・有料のどちらでも競技の勝敗や NPC の思考には一切関与しない。ただし特別な職業だけは、
  * 本人の決め（2026-12-04）で始まりの友好度・尊敬度が +5 になる（core/heroJob.ts の applyJobStart）。
  */
 export type Channel = 'dev' | 'product';
 export const CHANNEL: Channel = import.meta.env.VITE_CHANNEL === 'product' ? 'product' : 'dev';
 
-/** 無料で遊べる最終日 */
-export const FREE_DAYS = 1;
+/** 売る物（非消費型）。complete＝完成パック（広告なし＋特別な職業 4 つ）、job_*＝特別な職業を 1 つ */
+export type ProductId = 'complete' | 'job_artist' | 'job_actor' | 'job_host' | 'job_oilheir';
+export const PRODUCTS: readonly ProductId[] = ['complete', 'job_artist', 'job_actor', 'job_host', 'job_oilheir'];
+/** 特別な職業（完成パックに入る） */
+export const SPECIAL_JOBS = ['artist', 'actor', 'host', 'oilheir'] as const;
 
 export interface PurchaseProvider {
   /** 決済手段が利用できるか */
   available(): boolean;
   /** 購入済みか（端末に保存された購入情報） */
-  owned(): boolean;
-  purchase(): Promise<boolean>;
+  owned(id: ProductId): boolean;
+  purchase(id: ProductId): Promise<boolean>;
   restore(): Promise<boolean>;
 }
 
@@ -38,24 +43,54 @@ export function setPurchaseProvider(p: PurchaseProvider): void {
 
 export const Purchase = {
   available: () => provider.available(),
-  purchase: () => provider.purchase(),
+  owned: (id: ProductId) => provider.owned(id),
+  purchase: (id: ProductId) => provider.purchase(id),
   restore: () => provider.restore(),
 };
 
-/** 完全版が解放されているか */
+/**
+ * 開発版で、製品版の鍵の見え方を確かめる（開発者メニューの切り替え。端末に覚える）。
+ * 入れている間は、開発版でも買っていない物は鍵がかかり、2 周目の職業もクリアするまで選べない
+ */
+export function devLocks(): boolean {
+  if (CHANNEL !== 'dev') return false;
+  try { return localStorage.getItem('fc.devLocks') === '1'; } catch { return false; }
+}
+export function setDevLocks(on: boolean): void {
+  try { localStorage.setItem('fc.devLocks', on ? '1' : '0'); } catch { /* 保存できない端末 */ }
+}
+/** 製品版の決まりで判定するか */
+const productRules = (): boolean => CHANNEL === 'product' || devLocks();
+
+/** 本編はいつも全部遊べる（無料＋広告）。古い呼び出しのために残す */
 export function fullUnlocked(): boolean {
-  return CHANNEL === 'dev' || provider.owned();
+  return true;
+}
+export function dayUnlocked(_day: number): boolean {
+  return true;
 }
 
-/** その日をプレイできるか */
-export function dayUnlocked(day: number): boolean {
-  return day <= FREE_DAYS || fullUnlocked();
+/** 持っているか（完成パックを持っていれば、特別な職業は全部持っている） */
+export function owns(id: ProductId): boolean {
+  if (!productRules()) return true;
+  return provider.owned(id) || (id !== 'complete' && provider.owned('complete'));
+}
+
+/** 広告を出さないか（完成パック。開発版は広告を出さない） */
+export function adFree(): boolean {
+  return CHANNEL === 'dev' || provider.owned('complete');
 }
 
 /**
- * 主人公の職業の解放（2026-12-04 本人）。2周目の職業は、一度でも結末まで行った端末で選べる（クリアでも脱落でも）。
- * 特別な職業（人気アイドル歌手・人気俳優）は別売りの予定で、決済が無い間は開発版だけ選べる。
+ * 主人公の職業の解放（2026-12-04 本人）。2 周目の職業は、一度でも結末まで行った端末で選べる（クリアでも脱落でも）。
+ * 特別な職業は、完成パックか、その職業を買った時だけ
  */
+export function jobOpen(job: string, tier: number, meta: { clears: number; endings: string[] }): boolean {
+  if (tier === 1) return true;
+  if (tier === 2) return !productRules() || meta.clears > 0 || meta.endings.length > 0;
+  return owns(`job_${job}` as ProductId);
+}
+/** 古い呼び出し（オープニングで選ぶ時）：段ごとに、1 つでも選べるか */
 export function jobUnlocks(meta: { clears: number; endings: string[] }): { second: boolean; special: boolean } {
-  return { second: CHANNEL === 'dev' || meta.clears > 0 || meta.endings.length > 0, special: CHANNEL === 'dev' };
+  return { second: jobOpen('', 2, meta), special: SPECIAL_JOBS.some((j) => jobOpen(j, 3, meta)) };
 }

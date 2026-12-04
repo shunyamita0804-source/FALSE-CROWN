@@ -27,6 +27,7 @@ import { noteSource } from '../audio/voice';
 import { homeOf, isPrivateRoom } from '../world/rooms';
 import { sneakAllowed, sneakBuddyLines } from '../core/lifeLate';
 import { inviteSneak } from './lifeLate';
+import { jobMishapLine } from '../core/heroJob';
 import {
   LIFE, ITEMS, mishapAnswer, mishapGather, mishapOpen, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
   nightRomance, refuseNight, takeFromFridge, type GatherKind, type ItemId, type MishapPick,
@@ -279,7 +280,9 @@ export function checkMishap(): void {
       for (const n of who) {
         // 相手の最初の一言 → 主人公の 3 択 → 選んだものに合った返事（本人の依頼 2026-12-02：一方的に話されるだけにしない）
         const o = mishapOpen(s, room, n, shower);
-        await G.ui.playStory(toStory(o.lines));
+        // 特別な職業の主人公：その人との 1 回目だけ、職業を踏まえた一言を先に（トイレ・シャワー共通）
+        const jm = o.scene.endsWith('1') ? jobMishapLine(s, n) : null;
+        await G.ui.playStory(toStory(jm ? [{ s: n, t: jm, e: o.lines.find((l) => l.s === n)?.e ?? 'surprise' }, ...o.lines] : o.lines));
         const pick = await choose<MishapPick>(shortName(s, n), t('life.mishapAsk'), [
           { label: t('life.mishapPick.sorry'), value: 'sorry' },
           { label: t('life.mishapPick.excuse'), value: 'excuse' },

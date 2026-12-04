@@ -1,0 +1,41 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { adFree, jobOpen, owns, setDevLocks, setPurchaseProvider, type ProductId } from '../src/app/entitlement';
+import { afterMatchAd, setAdProvider } from '../src/app/ads';
+
+const store = new Map<string, string>();
+(globalThis as { localStorage?: unknown }).localStorage ??= {
+  getItem: (k: string) => store.get(k) ?? null,
+  setItem: (k: string, v: string) => void store.set(k, v),
+  removeItem: (k: string) => void store.delete(k),
+};
+const fresh = { clears: 0, endings: [] as string[] };
+const bought = (ids: ProductId[]) => setPurchaseProvider({ available: () => true, owned: (id) => ids.includes(id), purchase: async () => true, restore: async () => true });
+
+afterEach(() => { setDevLocks(false); bought([]); setAdProvider({ ready: () => false, show: async () => {} }); });
+
+describe('収益化（無料＋広告、12-04）', () => {
+  it('開発版は全部選べて、広告も出さない', async () => {
+    expect(jobOpen('exec', 2, fresh)).toBe(true);
+    expect(jobOpen('artist', 3, fresh)).toBe(true);
+    expect(adFree()).toBe(true);
+    let shown = 0;
+    setAdProvider({ ready: () => true, show: async () => { shown++; } });
+    expect(await afterMatchAd('main')).toBe(false);
+    expect(shown).toBe(0);
+  });
+  it('製品版の鍵：2 周目の職業は結末まで行くと開き、特別な職業は買った物だけ', () => {
+    setDevLocks(true);
+    expect(jobOpen('sales', 1, fresh)).toBe(true);
+    expect(jobOpen('exec', 2, fresh)).toBe(false);
+    expect(jobOpen('exec', 2, { clears: 0, endings: ['out_day2'] })).toBe(true);
+    expect(jobOpen('artist', 3, fresh)).toBe(false);
+    bought(['job_artist']);
+    expect(jobOpen('artist', 3, fresh)).toBe(true);
+    expect(jobOpen('host', 3, fresh)).toBe(false);
+  });
+  it('完成パックは特別な職業 4 つを全部含む', () => {
+    setDevLocks(true);
+    bought(['complete']);
+    for (const j of ['artist', 'actor', 'host', 'oilheir']) expect(owns(`job_${j}` as ProductId)).toBe(true);
+  });
+});

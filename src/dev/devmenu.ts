@@ -18,6 +18,7 @@ import { joinAlliance, leaveAlliance, makeRequest, sameAlliance } from '../core/
 import { BG_DEFS, CLUE_KEYS, openLock, recOf, syncClues, type BgWing } from '../story/backgames';
 import { CLUES } from '../story/clues';
 import type { GameState, Phase } from '../core/types';
+import { devLocks, setDevLocks } from '../app/entitlement';
 import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
 import { ARROW, arrowSetup } from '../core/arrowNight';
 import { CLOCK } from '../core/clock';
@@ -465,7 +466,9 @@ export function devMenu(): Promise<GameState | null> {
             // 自己紹介の後から：アセンブルパズル → ゲームホールで 30 分の待機 → 新クラウン・インサイト（2026-12-03）
             b('DAY1 アセンブルパズルから', () => { const x = useNewDay1(fresh()); x.flags.openingDone = true; x.phase = 'morning'; done(x); }),
             // 主人公の性別（オープニングの部屋・招待状、職業の呼び名などが変わる。2026-12-04）
-            b(`主人公：${devGender() === 'f' ? '女性' : '男性'}`, () => { try { localStorage.setItem('fc.devGender', devGender() === 'f' ? 'm' : 'f'); } catch { /* 保存できない端末 */ } render(); })),
+            b(`主人公：${devGender() === 'f' ? '女性' : '男性'}`, () => { try { localStorage.setItem('fc.devGender', devGender() === 'f' ? 'm' : 'f'); } catch { /* 保存できない端末 */ } render(); }),
+            // 製品版の鍵の見え方（参加者登録の職業・ショップ）を開発版で確かめる（2026-12-04）
+            b(`製品版の鍵：${devLocks() ? '見る' : '見ない'}`, () => { setDevLocks(!devLocks()); render(); })),
           // 初めて棟に入った時の館内の案内（2026-12-03）。メインマッチは自動対戦で済ませ、14:30 のゲームホールから歩き出す
           row(tag('正式'), h('small', { class: 'dim' }, 'メインマッチの後'), b('生活棟へ（初めての案内）', () => void houseAt('living')), b('監獄棟へ（初めての案内）', () => void houseAt('prison'))),
           prisonRow(1),

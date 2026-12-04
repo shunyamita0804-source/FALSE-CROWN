@@ -113,4 +113,20 @@ describe('職業で変わる反応（2026-12-04 本人OK）', () => {
     s.flags.heroJob = 'host';
     expect(jobVisitLine(s, 'npc_04_mido')).toContain('キャバ嬢');
   });
+
+  it('鉢合わせの 1 回目の一言：特別な職業だけ、異性の全員分（男性の主人公→女性 5 人、女性の主人公→男性 7 人）', async () => {
+    const { jobMishapLine } = await import('../src/core/heroJob');
+    const { NPC_BY_ID } = await import('../src/data/characters');
+    const s = freshState(4);
+    const women = ['npc_09_asahina', 'npc_03_kurose', 'npc_05_shiraishi', 'npc_11_kisaragi', 'npc_15_helena'];
+    const men = ['npc_02_kanzaki', 'npc_04_mido', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_12_kuze'];
+    for (const id of [...women, ...men]) expect(NPC_BY_ID[id as 'npc_02_kanzaki'].gender).toBe(women.includes(id) ? 'f' : 'm');
+    for (const j of ['artist', 'actor', 'host', 'oilheir']) {
+      s.flags.heroJob = j;
+      for (const id of [...women, ...men]) expect(jobMishapLine(s, id), `${j}:${id}`).toBeTruthy();
+    }
+    s.flags.heroJob = 'artist';
+    expect(jobMishapLine(s, 'npc_03_kurose')).toContain(s.hero.name);
+    for (const j of ['sales', 'exec', 'neet2']) { s.flags.heroJob = j; expect(jobMishapLine(s, 'npc_03_kurose'), j).toBe(null); }
+  });
 });

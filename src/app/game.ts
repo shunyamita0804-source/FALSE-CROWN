@@ -79,7 +79,8 @@ import { HALL, hasRoom, isMeetingRoom, meetingLetter } from '../world/meeting';
 import { openDesk } from '../ui/desk';
 import { drainReceptionEvents, finishHeroService, QUEUE_TILES, queueIndex, RECEPTION, receptionStatus, releaseReception, reserveQueue, serveHeroNow, SERVICE_TILE } from '../world/reception';
 import { hallGateMode } from '../world/hallgate';
-import { CHANNEL, dayUnlocked } from './entitlement';
+import { CHANNEL } from './entitlement';
+import { afterMatchAd } from './ads';
 import { heroGoes, newGather, runGatherOffscreen } from '../core/gather';
 import { gatherDoor, gatherNote, gatherTalk, runGather, type GatherCtx } from '../ui/gather';
 import { matchIntro } from '../ui/matchintro';
@@ -123,7 +124,6 @@ export interface Screens {
   eliminationScreen(id: CharId): Promise<void>;
   endingScreen(id: string): Promise<void>;
   boardScreen(): Promise<void>;
-  purchaseScreen(afterDay: boolean): Promise<boolean>;
   /** 翌日へ移る場面（朝の背景と「DAY n　朝」）。無い環境では出さない */
   dayCard?(day: number): Promise<void>;
   showInspect(text: string): Promise<void>;
@@ -1146,13 +1146,10 @@ async function step(s: GameState): Promise<boolean> {
     }
     case 'morning': {
       // 2 日目以降：完全版の解放と、実装済みの範囲を確認する
-      if (!dayUnlocked(s.day) || !dayPlayable(s.day)) {
+      // 本編は全日程が無料（2026-12-04 本人：無料＋広告）。実装済みの範囲だけ確認する
+      if (!dayPlayable(s.day)) {
         showField(false);
         await fade(false);
-      }
-      if (!dayUnlocked(s.day)) {
-        const ok = await G.ui.purchaseScreen(true);
-        if (!ok) return false;
       }
       if (!dayPlayable(s.day)) {
         showField(false);
@@ -1359,6 +1356,8 @@ async function step(s: GameState): Promise<boolean> {
       settleVouches(s, haps.filter((h) => h.kind === 'broke').map((h) => ({ breaker: h.a, victim: h.b })));
       // 監獄棟へ移る仲のいい人が、翌日の集合で届けてほしい品を頼む（app/life.ts）
       await prisonRequests();
+      // 広告（試合ごと。完成パック・開発版は出さない。app/ads.ts）
+      await afterMatchAd('main');
       enter('house');
       return true;
     }
@@ -1494,6 +1493,7 @@ async function step(s: GameState): Promise<boolean> {
       recordPrisonAftermath(s, out);
       // 置き土産（仲のよかった人から。app/lifeLate.ts）
       await farewellScene(out);
+      await afterMatchAd('prison');
       enter('night');
       return true;
     }
