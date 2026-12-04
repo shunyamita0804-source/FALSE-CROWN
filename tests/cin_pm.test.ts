@@ -82,9 +82,10 @@ describe('インサイト：個別チャット', () => {
     expect(v.pacts).toEqual([{ q: s.qi, stage: s.stage, who: a, back: 'hero' }]);
     // 主人公の候補があれば、NPC の相談の手はその支持（まだ支持していなければ）
     const mine = s.teams.find((x) => x.members.includes('hero'))!;
-    mine.cands.push({ id: 900, text: 'りんご', by: 'hero', support: {}, stage: s.stage } as never);
+    const lane = (E.view(s, a) as CinView).lane;
+    mine.cands.push({ id: 900, lane, text: 'りんご', by: 'hero', support: {}, stage: s.stage } as never);
     const mv = cinAi(E.view(s, a) as CinView, buildCtx(state, a, 'cin', rngOf(state)));
-    expect(mv).toEqual({ t: 'support', cid: 900, conf: 2 });
+    expect(mv).toEqual({ t: 'support', cid: 900, conf: 2, lane });
   });
 
   it('主人公の選択肢と NPC の返事・NPC から送る文の鍵は、すべて文がある', () => {

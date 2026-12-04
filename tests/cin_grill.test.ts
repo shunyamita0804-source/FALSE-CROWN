@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_IDS, type CharId } from '../src/data/characters';
 import { newSlot } from '../src/core/runner';
-import { CIN_ENGINE as E, cinGuilt, cinQuestion, clueOf, grillTopics, type CinState, type CinView } from '../src/matches/cin';
+import { CIN_ENGINE as E, cinView, cinGuilt, cinQuestion, clueOf, grillTopics, type CinState, type CinView } from '../src/matches/cin';
 import { applyGrill, grillAnswer, grillReact, grillReply, heroAnswer, type GrillIn } from '../src/core/cin_grill';
 import { rel } from '../src/core/state';
 import { freshState } from './helpers';
@@ -105,9 +105,10 @@ describe('インサイト：問い詰める', () => {
 
   it('チームごとのヒント：買うとほかのチームの今の段階のヒント。チームの画面に出るのは自分のチームのヒントだけ', () => {
     const { s } = start();
-    const qq = cinQuestion(s.lang, s.qs[s.qi]);
+    // 答えが 3 つのお題：答え 0 で見る（clueOf の問題番号の既定もお題の答え 0）
+    const qq = cinQuestion(s.lang, s.qs[s.qi * 3]);
     E.submit(s, 'hero', { t: 'buy', desk: true });
-    const v = E.view(s, 'hero') as CinView;
+    const v = cinView(s, 'hero', 0);
     expect(v.clueMode).toBe(true);
     expect(v.boughtFrom).not.toBe(s.team.hero);
     expect(v.bought).toBe(clueOf(s, qq, v.boughtFrom, s.stage - 1));

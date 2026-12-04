@@ -360,7 +360,7 @@ function splitFallback(v: CinView): Record<string, number> {
   const tmLike = { members, split: v.split, adopted: [], cands: v.cands } as unknown as CinTeam;
   const lastOk = [...v.verdicts].reverse().find((x) => x.team === v.myTeam && x.ok);
   const by = v.cands.find((c) => lastOk?.text && c.text === lastOk.text);
-  if (by) tmLike.adopted = [{ stage: v.stage, cid: by.id, text: by.text, ok: true }];
+  if (by) tmLike.adopted = [{ stage: v.stage, lane: v.lane, cid: by.id, text: by.text, ok: true }];
   return fallbackAlloc(tmLike, { priority: [], players: v.players });
 }
 const splitting = (v: CinView) => !!v.split && !v.split.final && v.teamStatus === 'split' && (v.phase === 'answer' || v.phase === 'split');

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_IDS, type CharId, type NpcId } from '../src/data/characters';
 import { newSlot } from '../src/core/runner';
 import { rel } from '../src/core/state';
-import { CIN_ENGINE as E, belief, type CinState, type CinView } from '../src/matches/cin';
+import { CIN_ENGINE as E, cinView, belief, type CinState, type CinView } from '../src/matches/cin';
 import { answerCinRemark, applyCinSocial, cinWantsApproach, takeCinRemark } from '../src/core/cin_social';
 import { freshState } from './helpers';
 
@@ -34,14 +34,14 @@ describe('インサイト：別チームに 1 文字教える', () => {
     const pieces = Object.fromEntries(P.map((p) => [p, state.actors[p].pieces]));
     // まだ解いていない間は教えられない
     expect(E.validate(s, giver, { t: 'gift', to: 'hero' })).toBe(false);
-    other.adopted.push({ stage: s.stage, cid: null, text: null, ok: true });
+    other.adopted.push({ stage: s.stage, lane: 0, cid: null, text: null, ok: true });
     other.status = 'solved';
     // 同じチームの人には教えられない
     expect(E.validate(s, giver, { t: 'gift', to: other.members[1] })).toBe(false);
     expect(E.validate(s, giver, { t: 'gift', to: 'hero' })).toBe(true);
-    const before = (E.view(s, 'hero') as CinView).mask;
+    const before = cinView(s, 'hero', 0).mask;
     E.submit(s, giver, { t: 'gift', to: 'hero' });
-    const v = E.view(s, 'hero') as CinView;
+    const v = cinView(s, 'hero', 0);
     expect(v.giftsIn).toHaveLength(1);
     const g = v.giftsIn[0];
     expect([...before][g.idx]).toBe('○');

@@ -16,7 +16,7 @@ import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { NPC_BY_ID } from '../../data/characters';
-import { CIN, cinAi, cinOpinion, cinTeamOf, bondOf, dealsOf, grillTopics, STAGES, stepOutNow, type CinMove, type CinSight, type CinState, type CinView, type TeamId } from '../../matches/cin';
+import { CIN, cinAi, cinOpinion, cinTeamOf, bondOf, dealsOf, grillTopics, STAGES, stepOutNow, topicCount, type CinMove, type CinSight, type CinState, type CinView, type TeamId } from '../../matches/cin';
 import { applyGrill, grillAnswer, heroAnswer, type GrillOutcome, type GrillTone } from '../../core/cin_grill';
 import { npcOut, planDebate, resolveOut, sparks, type Debate, type DebateLine, type DebateOut } from '../../core/cin_debate';
 import { buildCtx } from '../../core/runner';
@@ -65,7 +65,7 @@ function wallBoard(st: CinState, letter: TeamId, v: CinView): HTMLElement {
   // お題（答えのマスと公開ヒント）・第何問・各チームの進み具合を、相談の間ずっと映す（2026-12-04 本人：相談の画面から正誤表を外し、壁のスクリーンへ）
   const mask = h('div', { class: 'cin-wall-mask' }, [...v.mask].map((c) => (c === ' ' ? h('i', { class: 'gap' }) : h('i', { class: c === '○' ? '' : 'open' }, c === '○' ? '' : c))));
   return h('div', { class: 'cin-wall' },
-    h('div', { class: 'cin-wall-title' }, h('b', null, t('cin.wall.head', { team: letter })), h('span', null, t('cin.wall.q', { n: st.qi + 1, max: st.qs.length, st: st.stage, stages: STAGES })), h('small', { class: 'cin-wall-note' }, note)),
+    h('div', { class: 'cin-wall-title' }, h('b', null, t('cin.wall.head', { team: letter })), h('span', null, t('cin.wall.q', { n: st.qi + 1, max: topicCount(st), st: st.stage, stages: STAGES })), h('small', { class: 'cin-wall-note' }, note)),
     v.pic ? picEl(v.pic, 'wall') : null,
     h('div', { class: 'cin-wall-q' }, mask, h('div', { class: 'cin-wall-hints' }, v.hints.map((x, i) => h('span', null, h('b', null, `${i + 1}`), x)))),
     h('div', { class: 'cin-board' }, h('div', { class: 'cin-vrow head' }, h('b', null, ''), ...Array.from({ length: STAGES }, (_, i) => h('span', { class: 'cin-vd head' }, String(i + 1)))), ...rows));
@@ -293,7 +293,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const last = done - 1;
     const got = (x: TeamId) => (S.teams.find((y) => y.id === x)?.gained[last] ?? 0) > 0;
     const total = (x: TeamId) => S.teams.find((y) => y.id === x)?.members.reduce((a, m) => a + (S.pts[m] ?? 0), 0) ?? 0;
-    const left = S.qs.length - done;
+    const left = topicCount(S) - done;
     const opts: [string, Record<string, number>?][] = [];
     if (me === them) opts.push([got(me) ? 'sameGot' : 'sameMiss']);
     else {

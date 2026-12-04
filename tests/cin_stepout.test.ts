@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_IDS, type CharId } from '../src/data/characters';
 import { buildCtx, newSlot } from '../src/core/runner';
 import { rngOf } from '../src/core/state';
-import { CIN_ENGINE as E, cinAi, type CinMove, type CinState, type CinView } from '../src/matches/cin';
+import { CIN_ENGINE as E, cinView, cinAi, type CinMove, type CinState, type CinView } from '../src/matches/cin';
 import { freshState } from './helpers';
 
 const P = ALL_IDS.slice(0, 12) as CharId[];
@@ -70,7 +70,7 @@ describe('インサイト：席を外す・受付から戻る・呼び出し', (
     expect(s.sub).toBe('vote');
     const vote = cinAi(E.view(s, 'hero') as CinView, buildCtx(state, 'hero', 'cin', rngOf(state)));
     const mine = s.teams.find((x) => x.members.includes('hero'))!.cands.find((c) => c.support.hero !== undefined);
-    expect(vote).toEqual({ t: 'vote', cid: mine?.id ?? expect.anything() });
+    expect(vote).toMatchObject({ t: 'vote', cid: mine?.id ?? expect.anything() });
     expect(s.log.some((x) => x.kind === 'out' && x.who === 'hero')).toBe(true);
     E.submit(s, 'hero', { t: 'stepin' });
     expect((E.view(s, 'hero') as CinView).out).toBe(false);
@@ -82,14 +82,14 @@ describe('インサイト：席を外す・受付から戻る・呼び出し', (
     // 相手のチームを正解扱いにして 1 文字を渡せる形にする
     const tm = s.teams.find((x) => x.id === s.team[other])!;
     tm.status = 'solved';
-    tm.adopted.push({ stage: 1, cid: null, text: 'x', ok: true });
+    tm.adopted.push({ stage: 1, lane: 0, cid: null, text: 'x', ok: true });
     expect(E.validate(s, other, { t: 'gift', to: 'hero' })).toBe(true);
     E.submit(s, other, { t: 'gift', to: 'hero' });
-    let v = E.view(s, 'hero') as CinView;
+    let v = cinView(s, 'hero', 0);
     expect(v.giftsIn).toHaveLength(0);
     expect(v.callers).toEqual([other]);
     E.submit(s, 'hero', { t: 'meet', from: other });
-    v = E.view(s, 'hero') as CinView;
+    v = cinView(s, 'hero', 0);
     expect(v.giftsIn).toHaveLength(1);
     expect(v.callers).toEqual([]);
   });
@@ -104,7 +104,7 @@ describe('インサイト：席を外す・受付から戻る・呼び出し', (
     const acts = s.acts.hero ?? 0;
     E.submit(s, 'hero', mv);
     expect(s.acts.hero ?? 0).toBe(acts);
-    expect((E.view(s, other) as CinView).tipsIn.map((x) => x.text)).toEqual(['ねこ']);
+    expect(cinView(s, other, 0).tipsIn.map((x) => x.text)).toEqual(['ねこ']);
     expect(E.validate(s, 'hero', mv)).toBe(false);
   });
 

@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_IDS, type CharId } from '../src/data/characters';
 import { newSlot } from '../src/core/runner';
-import { bondOf, CIN_ENGINE as E, cinQuestion, clueOf, type CinState } from '../src/matches/cin';
+import { bondOf, CIN_ENGINE as E, cinView, cinQuestion, clueOf, type CinState } from '../src/matches/cin';
 import { freshState } from './helpers';
 
 const P = ALL_IDS.slice(0, 12) as CharId[];
@@ -29,7 +29,7 @@ function toReveal(s: CinState) {
   for (let g = 0; g < 2000 && s.phase !== 'reveal'; g++) {
     const p = E.pending(s)[0];
     if (!p) break;
-    const m = s.phase === 'answer' && s.sub === 'talk' ? { t: 'pass' as const } : s.phase === 'answer' ? { t: 'vote' as const, cid: null } : E.defaultMove(s, p);
+    const m = s.phase === 'answer' && s.sub === 'talk' ? { t: 'pass' as const } : E.defaultMove(s, p);
     E.submit(s, p, m);
     if (s.live) E.unhold?.(s);
   }
@@ -51,24 +51,24 @@ describe('インサイト：組む・この試合だけの信用度', () => {
     expect(E.validate(s, mate, { t: 'xhint', to: 'hero', text: 'x' })).toBe(false);
     expect(E.validate(s, o, { t: 'xhint', to: 'hero', text: 'x' })).toBe(true);
     E.submit(s, o, { t: 'xhint', to: 'hero', text: 'x' });
-    expect((E.view(s, 'hero') as { xhintsIn: unknown[] }).xhintsIn.length).toBe(1);
+    expect(cinView(s, 'hero', 0).xhintsIn.length).toBe(1);
     expect(E.validate(s, o, { t: 'xhint', to: 'hero', text: 'y' })).toBe(false);
   });
   it('正解の発表で：本当の答え・本物のヒントは上がり、違う答えは大きく下がる', () => {
     const s = start(true);
-    const qq = cinQuestion(s.lang, s.qs[s.qi]);
+    const qq = cinQuestion(s.lang, s.qs[s.qi * 3]);
     const [a, b] = [otherTeam(s, 'hero'), 'hero' as CharId];
     E.submit(s, b, { t: 'deal', to: a });
     E.submit(s, a, { t: 'xhint', to: b, text: clueOf(s, qq, s.team[a], s.stage - 1)!, face: true });
-    s.tips.push({ q: s.qi, stage: s.stage, from: a, to: b, text: qq.answer });
+    s.tips.push({ q: s.qi, stage: s.stage, lane: 0, from: a, to: b, text: qq.answer });
     toReveal(s);
     expect(s.phase).toBe('reveal');
     expect(bondOf(s, a, b)).toBe(50 + 10 + 25);
     const t = start(true, 5);
-    const qt = cinQuestion(t.lang, t.qs[t.qi]);
+    const qt = cinQuestion(t.lang, t.qs[t.qi * 3]);
     const c = otherTeam(t, 'hero');
     E.submit(t, 'hero', { t: 'deal', to: c });
-    t.tips.push({ q: t.qi, stage: t.stage, from: c, to: 'hero', text: `${qt.answer}ではない` });
+    t.tips.push({ q: t.qi, stage: t.stage, lane: 0, from: c, to: 'hero', text: `${qt.answer}ではない` });
     toReveal(t);
     expect(bondOf(t, c, 'hero')).toBe(10);
   });
