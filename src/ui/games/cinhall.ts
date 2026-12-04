@@ -113,9 +113,10 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const npcs = slot.players.filter((p): p is NpcId => p !== 'hero' && !!s.actors[p]?.alive);
   const hashOf = (id: string) => { let x = 11 + st().qi; for (const c of id) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
   /** 相談の画面のチャットに一言を差し込む（いまの問題の、いまの記録の位置に） */
-  const chatSay = (who: CharId, text: string) => {
+  const chatSay = (who: CharId, text: string, lane?: number) => {
     const v = eng.view(slot.state, 'hero') as CinView;
-    ((ui.local as Local).said ??= []).push({ who, text: text.replace(/^「|」$/g, ''), at: v.log.length, q: v.qIndex });
+    // 頭の上の吹き出しの「」を外す（両端がそろっている時だけ。「「かさ」って線も……」の頭の「だけを外して崩していた）
+    ((ui.local as Local).said ??= []).push({ who, text: text.replace(/^「([^「」]*)」$/, '$1'), at: v.log.length, q: v.qIndex, ...(lane !== undefined ? { lane } : {}) });
     ui.rerender();
   };
   /** 見た（問い詰めの種。matches/cin.ts の CinSight）。見た人の手として記録する */
@@ -1280,7 +1281,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   let clk = 0;
   const paceAt = new Map<TeamId, number>();
   const paceKey = new Map<TeamId, string>();
-  const talkQ: { at: number; who: NpcId; text: string; room: string }[] = [];
+  const talkQ: { at: number; who: NpcId; text: string; room: string; lane?: number }[] = [];
   const queueTalk = (room: string, lines: [NpcId, string][], gap = 3400) => {
     lines.forEach(([who, text], i) => talkQ.push({ at: clk + 600 + i * gap, who, text, room }));
     return 600 + lines.length * gap;
@@ -1351,7 +1352,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       talkQ.splice(i, 1);
       if (!s.actors[x.who]?.alive) continue;
       if (s.actors.hero.pos.room === x.room) say(s, x.who, x.text, 3200);
-      chatSay(x.who, x.text);
+      chatSay(x.who, x.text, x.lane);
     }
     const S = st();
     if (!S.live) return;
@@ -1401,7 +1402,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           const n = [...v2.mask].filter((c) => c !== ' ').length;
           const hint = v2.hints[v2.hints.length - 1] ?? '';
           const k = op ? hash(`${m2}:${S.qi}:${S.stage}:${S.round}:k`) % 4 : 3 + (hash(`${m2}:${S.round}`) % 3);
-          talkQ.push({ at: clk + 2400, who: m2, text: tn(`cin.muse.${k}`, m2, { text: op?.text ?? '', hint, n }), room });
+          talkQ.push({ at: clk + 2400, who: m2, text: tn(`cin.muse.${k}`, m2, { text: op?.text ?? '', hint, n }), room, ...(v2.lanes.length > 1 ? { lane: v2.lane } : {}) });
         }
       }
       // 次の人まで：考える間（4〜7 秒。締切が近い時は詰める）

@@ -26,7 +26,30 @@ import { laneMark, laneName, picEl } from './cinshow';
 
 /** said：画面の中だけのやり取り（意見を聞く・断られた頼み）。at は、その時の記録の数（チャットの中の位置） */
 /** said：チャットに差し込む一言（at＝その問題の記録の何番目の前か、q＝何問目。会場の出来事は cinhall.ts の chatSay から） */
-export interface Local { alloc?: Record<string, number>; said?: { who: CharId; text: string; at: number; q?: number }[] }
+export interface Local {
+  alloc?: Record<string, number>;
+  said?: { who: CharId; text: string; at: number; q?: number; lane?: number }[];
+  /** 答えのタブごとに、もう見た発言の数（お題ごと。タブの未読の印に使う） */
+  seen?: { q: number; n: number[] };
+}
+
+/** その発言がどの答えの話か（答えの付かない発言は undefined） */
+const LANE_KINDS = new Set(['propose', 'support', 'object', 'report', 'vote']);
+/** 答えのタブごとの発言の数（ほかの人の発言だけ。自分の発言は未読にしない） */
+function laneCounts(v: CinView, ui: MatchUi): number[] {
+  const n = v.lanes.map(() => 0);
+  for (const e of v.log) if (e.who !== v.self && e.lane !== undefined && LANE_KINDS.has(e.kind) && n[e.lane] !== undefined) n[e.lane] += 1;
+  for (const x of (ui.local as Local).said ?? []) if ((x.q === undefined || x.q === v.qIndex) && x.who !== v.self && x.lane !== undefined && n[x.lane] !== undefined) n[x.lane] += 1;
+  return n;
+}
+/** 今見ている答えの発言を「見た」にして、ほかのタブの未読の数を返す */
+function laneUnread(v: CinView, ui: MatchUi): number[] {
+  const L = ui.local as Local;
+  const n = laneCounts(v, ui);
+  if (!L.seen || L.seen.q !== v.qIndex) L.seen = { q: v.qIndex, n: n.map(() => 0) };
+  L.seen.n[v.lane] = n[v.lane];
+  return n.map((x, i) => Math.max(0, x - (L.seen!.n[i] ?? 0)));
+}
 
 const confDots = (n: number) => h('span', { class: 'cin-conf' }, [1, 2, 3].map((i) => h('i', { class: i <= n ? 'on' : '' })));
 const confWord = (n: number) => t(`cin.conf${n}`);
@@ -111,9 +134,19 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
   const nLetters = [...v.mask].filter((c) => c !== ' ').length;
   let lastStage = 0;
   const said = ((ui.local as Local).said ?? []).filter((x) => x.q === undefined || x.q === v.qIndex);
-  const aside = (i: number) => { for (const x of said) if (x.at === i) out.push(bubble(v, ui, x.who, x.text, 'aside')); };
+  // 答えが 3 つの時：発言に①②③の札を付け、見ている答え以外の発言は薄く（2026-12-04 本人了承「1 本の欄＋①②③の小札・選んでいる答えを強調」）
+  const multi = v.lanes.length > 1;
+  const markLane = (from: number, lane: number | undefined) => {
+    if (!multi || lane === undefined) return;
+    for (let k = from; k < out.length; k++) { out[k].dataset.lane = String(lane); if (lane !== v.lane) out[k].classList.add('other-lane'); }
+  };
+  const aside = (i: number) => { for (const x of said) if (x.at === i) { const k = out.length; out.push(bubble(v, ui, x.who, x.lane !== undefined && multi ? h('span', null, laneTag(v, x.lane), x.text) : x.text, 'aside')); markLane(k, x.lane); } };
   v.log.forEach((e, i) => {
     aside(i);
+    const from = out.length;
+    try { entry(e, i); } finally { markLane(from, LANE_KINDS.has(e.kind) ? e.lane : undefined); }
+  });
+  function entry(e: CinView['log'][number], i: number): void {
     const seed = `${v.qid}:${e.stage}:${i}`;
     if (e.stage !== lastStage) {
       lastStage = e.stage;
@@ -196,8 +229,8 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
       // 自分の投票の時に、誰かが「決めよう」
       const r = other('hero', seed); say(r, fl('vote', r ?? 'hero', seed));
     }
-  });
-  for (const x of said) if (x.at >= v.log.length) out.push(bubble(v, ui, x.who, x.text, 'aside'));
+  }
+  for (const x of said) if (x.at >= v.log.length) { const k = out.length; out.push(bubble(v, ui, x.who, x.lane !== undefined && multi ? h('span', null, laneTag(v, x.lane), x.text) : x.text, 'aside')); markLane(k, x.lane); }
   return out;
 }
 
@@ -291,11 +324,14 @@ async function askFlow(v: CinView, ui: MatchUi): Promise<void> {
   const who = await choose<CharId | null>(t('cin.cmd.ask'), t('cin.askLead'), [...v.mates.map((m) => ({ label: ui.name(m), value: m as CharId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
   if (!who) return;
   const L = ui.local as Local;
-  const op = cinOpinion(ui.engine.view(ui.slot.state, who) as CinView, buildCtx(ui.state, who, 'cin', rngOf(ui.state)));
+  // 聞くのは、いま主人公が見ている答えについて（2026-12-04 本人の実機：4 文字のタブで聞いても 6 文字の答えが返ってきた。相手の向いている答えの画面で考えていた）
+  const view = ui.engine.view as unknown as (s: unknown, p: CharId, lane?: number) => CinView;
+  const op = cinOpinion(view(ui.slot.state, who, v.lane), buildCtx(ui.state, who, 'cin', rngOf(ui.state)));
   const at = v.log.length;
-  (L.said ??= []).push({ who: v.self as CharId, text: t('cin.chat.ask', { name: ui.name(who) }), at, q: v.qIndex });
+  const lane = v.lanes.length > 1 ? v.lane : undefined;
+  (L.said ??= []).push({ who: v.self as CharId, text: t('cin.chat.ask', { name: ui.name(who) }), at, q: v.qIndex, lane });
   const say1 = (key: string, vars?: Record<string, string>) => (who === 'hero' ? t(key, vars) : tn(key, who, vars));
-  L.said.push({ who, text: op ? say1(`cin.chat.opinion${op.conf}`, { text: op.text }) : say1('cin.chat.noIdea'), at, q: v.qIndex });
+  L.said.push({ who, text: op ? say1(`cin.chat.opinion${op.conf}`, { text: op.text }) : say1('cin.chat.noIdea'), at, q: v.qIndex, lane });
   Sound.se('notice');
   ui.rerender();
 }
@@ -564,6 +600,7 @@ function laneTabs(v: CinView, ui: MatchUi): HTMLElement | null {
   if (v.lanes.length < 2) return null;
   const voting = v.phase === 'answer' && v.sub === 'vote' && v.teamStatus === 'solving';
   const over = v.phase === 'reveal' || v.phase === 'break' || v.phase === 'done';
+  const unread = v.phase === 'answer' ? laneUnread(v, ui) : v.lanes.map(() => 0);
   return h('div', { class: 'cin-lanes' }, v.lanes.map((l) => {
     const sel = l.lane === v.lane;
     const need = voting && l.status === 'solving' && !v.lanesVoted.includes(l.lane);
@@ -571,7 +608,9 @@ function laneTabs(v: CinView, ui: MatchUi): HTMLElement | null {
     const el = h('button', { type: 'button', class: `cin-ltab${sel ? ' sel' : ''} ${l.status ?? ''}${need ? ' need' : ''}` },
       h('span', { class: 'cin-ltab-n' }, laneMark(l.lane)),
       h('span', { class: 'cin-ltab-b' }, h('small', null, `${t('cin.lenN', { n: l.len })}${l.lane === v.lane && v.pic ? `・${t('cin.kind.sil')}` : ''}`), maskEl(l.mask, sel ? v.giftsIn.map((g) => g.idx) : [])),
-      st ? h('small', { class: 'cin-ltab-st' }, st) : null);
+      st ? h('small', { class: 'cin-ltab-st' }, st) : null,
+      // ほかの答えのタブに、まだ見ていない仲間の発言がある
+      !sel && unread[l.lane] ? h('i', { class: 'cin-ltab-new', 'aria-label': t('cin.lane.unread', { n: unread[l.lane] }) }, String(unread[l.lane])) : null);
     el.addEventListener('click', () => { if (sel) return; setHeroLane(ui, l.lane); Sound.se('select'); ui.rerender(); });
     return el;
   }));
@@ -684,19 +723,22 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
         const propLabel = v.proposed ? t('cin.cmd.proposeAgain') : t('cin.cmd.propose');
         if (laneOpen) side.push(h('div', { class: 'cin-candbox' },
           h('small', { class: 'cin-cap' }, t(pick && v.cands.length ? 'cin.candTap' : 'cin.candCap')),
-          candRows(v, pick),
-          myTurn ? button(propLabel, () => void proposeFlow(v, ui), { kind: v.proposed ? 'secondary' : 'primary', cls: 'cin-propose-btn' }) : null));
+          candRows(v, pick)));
         // コマンドは 1 つ 1 行で大きく（2026-12-04 本人「コマンドが小さい。一個一列にする？」）。
         // 問い詰めるは、仲間の怪しい動きを見た・聞いた時だけ出す（手番を使わないので、自分の番でなくても押せる）
         const grill = !watching && v.grillTopics.length ? cmdBtn(t('cin.cmd.grill'), () => void grillFlow(v, ui), { cls: 'cin-grill-btn', badge: v.grillTopics.length }) : null;
         if (myTurn) {
+          // 「答えはこれだと思う」はコマンドの一番上に（2026-12-04 本人の実機：候補の枠の中の「提案する」が、画面の低い端末でコマンドの下に隠れて見つからなかった）
+          // 見送る・席を外すは脇の操作なので 1 行に並べる（その分、提案と候補が隠れない）
+          const pass = cmdBtn(t('cin.cmd.pass'), () => ui.submit({ t: 'pass' } satisfies CinMove), { ghost: true });
+          const out = v.live && !watching ? cmdBtn(t('cin.cmd.stepOutS'), () => void stepOutFlow(v), { ghost: true, cls: 'cin-stepout' }) : null;
           ctl.push(h('div', { class: 'cin-cmds' },
+            laneOpen ? cmdBtn(propLabel, () => void proposeFlow(v, ui), { cls: `cin-propose-btn${v.proposed ? ' again' : ''}` }) : null,
             cmdBtn(t('cin.cmd.ask'), () => void askFlow(v, ui)),
             cmdBtn(t('cin.cmd.hint'), () => void hintFlow(v, ui)),
             grill,
-            cmdBtn(t('cin.cmd.pass'), () => ui.submit({ t: 'pass' } satisfies CinMove), { ghost: true }),
             pmBtn(v, watching),
-            v.live && !watching ? cmdBtn(t('cin.cmd.stepOutS'), () => void stepOutFlow(v), { ghost: true, cls: 'cin-stepout' }) : null,
+            out ? h('div', { class: 'cin-cmd-pair' }, pass, out) : pass,
             finalBtn(v, ui)));
         } else if (!watching) {
           ctl.push(h('div', { class: 'cin-cmds' },
