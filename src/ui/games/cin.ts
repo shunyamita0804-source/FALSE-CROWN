@@ -11,9 +11,11 @@ import { Sound } from '../../audio/audio';
 import { buildCtx } from '../../core/runner';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { CIN, cinOpinion, fallbackAlloc, OBJECT_REASONS, STAGES, type CinCand, type CinMove, type CinTeam, type CinView } from '../../matches/cin';
+import { CIN, cinOpinion, cinTeamOf, fallbackAlloc, OBJECT_REASONS, STAGES, type CinCand, type CinMove, type CinSight, type CinState, type CinTeam, type CinView } from '../../matches/cin';
 import { face } from '../art';
 import { tn } from '../../npc/speech';
+import { getLang } from '../../i18n/i18n';
+import { applyGrill, grillAnswer, type GrillTone } from '../../core/cin_grill';
 import { rel, rngOf } from '../../core/state';
 import { button, choose, h, toast, typeText, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
@@ -76,6 +78,13 @@ function fl(kind: string, who: CharId, seed: string, vars: Record<string, string
   return who === 'hero' ? t(key, vars) : tn(key, who, { ...vars, _seed: seed, _st: Number(seed.split(':')[1]) || 0 });
 }
 
+/** 誰かの一言（主人公は元の文。{nameS} は相手の名前＋さん） */
+function speak(who: CharId, key: string, vars: Record<string, string | number>): string {
+  if (who !== 'hero') return tn(key, who, vars);
+  const name = String(vars.name ?? '');
+  return t(key, { ...vars, nameS: getLang() === 'ja' && name ? `${name}さん` : name });
+}
+
 /** チャットの流れ（記録の手と、それに付くにぎやかしの台詞）。仲間の反応は、その手をした人以外から決まった乱数で選ぶ */
 function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
   // 取り下げた候補への支持・反論も、記録の文で読めるように
@@ -134,6 +143,18 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
       const to = e.text as CharId;
       out.push(bubble(v, ui, e.who, fl('ask', e.who, seed, { name: name(to) }), 'fl'));
       if (members.includes(to)) say(to, fl('askOk', to, seed, { name: name(e.who) }));
+    } else if (e.kind === 'grill' && e.to) {
+      // 問い詰め（2026-12-04 本人）：聞いた人の問い → 聞かれた人の返事 → 聞いた人の受け止め
+      out.push(bubble(v, ui, e.who, speak(e.who, `cin.grill.ask.${e.info ?? 'door'}.${e.reason ?? 'soft'}`, { name: name(e.to), with: e.with ? name(e.with) : '', team: e.with ? v.teamOf[e.with] ?? '' : '', text: e.text ?? '' }), 'grill'));
+    } else if (e.kind === 'grillRe' && e.to) {
+      const ask = v.log.find((x) => x.kind === 'grill' && x.cid === e.cid);
+      const k = ask?.info ?? 'door';
+      const base = k === 'deskNone' ? 'desk' : k === 'rumor' ? 'deal' : k;
+      const r = e.reason ?? 'deny';
+      const key = r === 'admit' ? `admit.${e.info ?? 'deal'}` : r === 'deny' ? `deny.${base}` : r === 'explain' ? `explain.${k === 'rumor' ? 'rumor' : base === 'hint' ? 'deal' : base}` : r === 'deflect' ? `deflect.${e.info === 'counter' ? 'counter' : 'plain'}` : 'offended';
+      const [n, ch] = e.info === 'gift' ? (e.text ?? '').split(':') : ['', ''];
+      out.push(bubble(v, ui, e.who, speak(e.who, `cin.grill.re.${key}`, { name: name(e.to), with: e.with ? name(e.with) : ask?.with ? name(ask.with) : '', team: e.with ? v.teamOf[e.with] ?? '' : '', text: e.text ?? '', n, ch }), r === 'admit' && e.info !== 'gave' && e.info !== 'lie' && e.info !== 'deal' ? 'grill-re reveal' : 'grill-re'));
+      if (e.react) out.push(bubble(v, ui, e.to, speak(e.to, `cin.grill.react.${e.react}`, { name: name(e.who) }), 'fl'));
     } else if (e.kind === 'gift') {
       const to = e.text as CharId;
       out.push(bubble(v, ui, e.who, fl('gift', e.who, seed, { name: name(to), team: v.teamOf[to] ?? '' }), 'fl'));
@@ -418,6 +439,45 @@ function callersEl(v: CinView, ui: MatchUi): HTMLElement | null {
     button(t('cin.call.go'), () => meetCaller(c), { kind: 'primary', small: true }))));
 }
 
+/** 相談のコマンド（1 行に 1 つ、幅いっぱい。badge は件数の印） */
+function cmdBtn(label: string, run: () => void, o: { ghost?: boolean; cls?: string; badge?: number } = {}): HTMLElement {
+  const b = button(label, run, { kind: o.ghost ? 'ghost' : undefined, cls: `cin-cmd${o.cls ? ` ${o.cls}` : ''}` });
+  if (o.badge) b.append(h('span', { class: 'cin-cmd-badge' }, String(o.badge)));
+  return b;
+}
+
+/** 問い詰めの件の 1 行（選ぶ時の文） */
+export function grillTopicLabel(v: Pick<CinView, 'teamOf'>, nm: (id: CharId) => string, x: CinSight & { rumor?: boolean }): string {
+  const key = x.kind === 'hint' ? 'hint' : x.kind === 'deal' && x.rumor ? 'rumor' : x.kind === 'desk' && !x.with ? 'deskNone' : x.kind;
+  return t(`cin.grill.topic.${key}`, { who: nm(x.who), with: x.with ? nm(x.with) : '', team: x.with ? v.teamOf[x.with] ?? '' : '', text: x.text ?? '' });
+}
+
+/**
+ * 問い詰める：件を選び、聞き方（さりげなく／はっきり）を選ぶ。返事は相手のやましさ・信頼・性格で決まる（core/cin_grill.ts）。
+ * チームのチャットで聞くので、全員に聞こえる（関係の動きも聞いていた仲間に及ぶ）
+ */
+async function grillFlow(v: CinView, ui: MatchUi): Promise<void> {
+  const nm = (id: CharId) => (id === v.self ? t('cin.me') : ui.name(id));
+  const topic = await choose<(CinSight & { rumor: boolean }) | null>(t('cin.grill.title'), t('cin.grill.lead'), [
+    ...v.grillTopics.map((x) => ({ label: grillTopicLabel(v, nm, x), value: x as (CinSight & { rumor: boolean }) | null })),
+    { label: t('common.cancel'), value: null },
+  ], { pauses: false, cancel: null });
+  if (!topic) return;
+  const tone = await choose<GrillTone | null>(t('cin.grill.toneTitle', { name: ui.name(topic.who) }), '', [
+    { label: t('cin.grill.soft'), value: 'soft', hint: t('cin.grill.softHint') },
+    { label: t('cin.grill.hard'), value: 'hard', kind: 'primary', hint: t('cin.grill.hardHint') },
+    { label: t('common.cancel'), value: null },
+  ], { pauses: false, cancel: null });
+  if (!tone) return;
+  const S = ui.slot.state as CinState;
+  const o = grillAnswer(ui.state, S, 'hero', topic, tone);
+  const mv = { t: 'grill', sid: topic.id, tone, reply: o.reply, react: o.react, ...(o.info ? { info: o.info } : {}), ...(o.text ? { text: o.text } : {}), ...(o.other ? { other: o.other } : {}) } satisfies CinMove;
+  if (!ui.engine.validate(S, 'hero', mv)) return;
+  ui.submit(mv);
+  applyGrill(ui.state, cinTeamOf(S, 'hero')?.members ?? [], 'hero', topic.who, tone, o);
+  Sound.se(o.reply === 'admit' ? 'notice' : o.reply === 'offended' ? 'error' : 'confirm');
+}
+
 /** 少し席を外す：相談は止めずに続く。外している間の自分の番は見送り、投票は支持している候補（2026-12-03 本人） */
 async function stepOutFlow(v: CinView): Promise<void> {
   const mine = v.cands.find((c) => c.support[v.self as string] !== undefined);
@@ -509,16 +569,21 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
           h('small', { class: 'cin-cap' }, t(pick && v.cands.length ? 'cin.candTap' : 'cin.candCap')),
           candRows(v, pick),
           myTurn ? button(propLabel, () => void proposeFlow(v, ui), { kind: v.proposed ? 'secondary' : 'primary', cls: 'cin-propose-btn' }) : null));
+        // コマンドは 1 つ 1 行で大きく（2026-12-04 本人「コマンドが小さい。一個一列にする？」）。
+        // 問い詰めるは、仲間の怪しい動きを見た・聞いた時だけ出す（手番を使わないので、自分の番でなくても押せる）
+        const grill = !watching && v.grillTopics.length ? cmdBtn(t('cin.cmd.grill'), () => void grillFlow(v, ui), { cls: 'cin-grill-btn', badge: v.grillTopics.length }) : null;
         if (myTurn) {
-          ctl.push(h('div', { class: 'cin-subrow' },
-            button(t('cin.cmd.ask'), () => void askFlow(v, ui), { small: true }),
-            button(t('cin.cmd.hint'), () => void hintFlow(v, ui), { small: true }),
-            button(t('cin.cmd.pass'), () => ui.submit({ t: 'pass' } satisfies CinMove), { kind: 'ghost', small: true }),
-            v.live && !watching ? button(t('cin.cmd.stepOutS'), () => void stepOutFlow(v), { kind: 'ghost', small: true, cls: 'cin-stepout' }) : null));
+          ctl.push(h('div', { class: 'cin-cmds' },
+            cmdBtn(t('cin.cmd.ask'), () => void askFlow(v, ui)),
+            cmdBtn(t('cin.cmd.hint'), () => void hintFlow(v, ui)),
+            grill,
+            cmdBtn(t('cin.cmd.pass'), () => ui.submit({ t: 'pass' } satisfies CinMove), { ghost: true }),
+            v.live && !watching ? cmdBtn(t('cin.cmd.stepOutS'), () => void stepOutFlow(v), { ghost: true, cls: 'cin-stepout' }) : null));
         } else if (!watching) {
-          ctl.push(h('div', { class: 'cin-subrow' },
+          ctl.push(h('div', { class: 'cin-cmds' },
             h('span', { class: 'dim small cin-waitnote' }, v.away.length ? t('cin.waitBack', { name: v.away.map((x) => ui.name(x)).join(t('eng.listSep')) }) : t('cin.guide.wait')),
-            v.live ? button(t('cin.cmd.stepOutS'), () => void stepOutFlow(v), { kind: 'ghost', small: true, cls: 'cin-stepout' }) : null));
+            grill,
+            v.live ? cmdBtn(t('cin.cmd.stepOutS'), () => void stepOutFlow(v), { ghost: true, cls: 'cin-stepout' }) : null));
         }
       } else if (canVote) {
         // 投票は左の候補カードの「これに投票」だけ（同じことをする 2 つ目のボタンは出さない）。棄権は小さく

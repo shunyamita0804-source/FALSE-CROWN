@@ -68,9 +68,28 @@ export interface CinTeam {
   /** 問題ごとのチームの獲得点 */
   gained: number[];
 }
-export type CinLogKind = 'propose' | 'support' | 'object' | 'report' | 'buy' | 'ask' | 'back' | 'out' | 'in' | 'gift' | 'vote' | 'pass' | 'offer' | 'agree' | 'reject' | 'settled';
-/** prev：提案で入れ替えた自分の前の候補の文 */
-export interface CinLog { q: number; stage: number; team: TeamId; who: CharId; kind: CinLogKind; cid?: number; text?: string; conf?: number; reason?: string; prev?: string }
+export type CinLogKind = 'propose' | 'support' | 'object' | 'report' | 'buy' | 'ask' | 'back' | 'out' | 'in' | 'gift' | 'vote' | 'pass' | 'offer' | 'agree' | 'reject' | 'settled' | 'grill' | 'grillRe';
+/**
+ * prev：提案で入れ替えた自分の前の候補の文。
+ * 問い詰め（grill）：cid＝見られた事の番号、reason＝聞き方（soft/hard）、to＝聞かれた人、info＝件の種類（door/desk/deskNone/deal/rumor/hint）、with＝一緒にいた人、text＝違ったヒントの文。
+ * その返事（grillRe）：reason＝返事の型（GrillReply）、info＝打ち明けた中身の種類（CinGuilt の what。はぐらかしで問い返した時は counter）、text＝打ち明けた文、with＝打ち明けた相手、react＝聞いた人の受け止め
+ */
+export interface CinLog { q: number; stage: number; team: TeamId; who: CharId; kind: CinLogKind; cid?: number; text?: string; conf?: number; reason?: string; prev?: string; to?: CharId; info?: string; react?: string; with?: CharId }
+
+/**
+ * 仲間の怪しい動き（2026-12-04 本人「チーム内の人が他の人と話してたとか、問いかけられるように」）。問い詰めの種。
+ * door＝会議室の扉の前で別チームの人と会っていた、desk＝受付で別チームの人と会っていた／こそこそしていた、
+ * deal＝休憩中に別チームの人と顔を寄せていた（組んだらしい）、hint＝報告したヒントが、公開されたヒントと違った。
+ * by は見た人（hint はチーム全員）。q は見た時の問題（休憩中は次の問題の番号）
+ */
+export type CinSightKind = 'door' | 'desk' | 'deal' | 'hint';
+export interface CinSight { id: number; q: number; stage: number; who: CharId; with: CharId | null; kind: CinSightKind; by: CharId[]; text?: string }
+/** 問い詰めた時の返事：認める・否定する・はぐらかす（逆に問い返す）・説明する（やましいことはない）・気を悪くする */
+export type GrillReply = 'admit' | 'deny' | 'deflect' | 'explain' | 'offended';
+export const GRILL_REPLIES: readonly GrillReply[] = ['admit', 'deny', 'deflect', 'explain', 'offended'];
+/** 聞いた人の受け止め：納得・疑いが残る・礼を言う（打ち明けてくれた）・引き下がる・謝る（疑って悪かった） */
+export type GrillReact = 'accept' | 'doubt' | 'thanks' | 'drop' | 'sorry';
+export const GRILL_REACTS: readonly GrillReact[] = ['accept', 'doubt', 'thanks', 'drop', 'sorry'];
 export interface CinReport { q: number; stage: number; who: CharId; team: TeamId; text: string; truth: boolean | null }
 /** held：会場の時間に主人公あての物は、相手が会議室の前まで来て、主人公が会いに行くまで届かない（2026-12-03 本人「部屋に来て呼び出す」） */
 export interface CinTip { q: number; stage: number; from: CharId; to: CharId; text: string; held?: boolean }
@@ -137,6 +156,8 @@ export interface CinState {
   bond?: Record<string, number>;
   bondLog?: CinBondEvent[];
   xhints?: CinXHint[];
+  /** 仲間の怪しい動き（問い詰めの種） */
+  sights?: CinSight[];
 }
 
 export type CinMove =
@@ -168,6 +189,13 @@ export type CinMove =
   | { t: 'xtell'; to: CharId; text: string; face?: boolean }
   /** 組んだ別チームの人へ、買ったヒントを教える（本物とは限らない。手番を使わない。同じ相手には 1 段階に 1 回） */
   | { t: 'xhint'; to: CharId; text: string; face?: boolean }
+  /** 見た（会場が出す。見た人の手。手番を使わない）。同じ問題・同じ 2 人・同じ種類は 1 つにまとめ、見た人を足す */
+  | { t: 'saw'; who: CharId; with: CharId | null; kind: CinSightKind; text?: string }
+  /**
+   * 仲間を問い詰める（手番を使わない。同じ件はチームで 1 回）。返事は会場・画面が関係と性格から決めて渡す（ui/games/cin_grill.ts）。
+   * info・text は打ち明けた中身（認めた時だけ）
+   */
+  | { t: 'grill'; sid: number; tone: 'soft' | 'hard'; reply: GrillReply; react: GrillReact; info?: string; text?: string; other?: CharId }
   | { t: 'pass' }
   | { t: 'vote'; cid: number | null }
   | { t: 'offer'; alloc: Record<string, number> }
@@ -258,6 +286,7 @@ function nextStageOrEnd(s: CinState): void {
     return;
   }
   s.stage++;
+  noteHintLies(s);
   s.phase = 'answer';
   s.sub = 'talk';
   if (s.live) s.paced = true;
@@ -266,6 +295,79 @@ function nextStageOrEnd(s: CinState): void {
   s.ready = {};
   for (const tm of alive) tm.votes = {};
   if (s.waiting) s.waiting = {};
+}
+
+/**
+ * 新しい段階のヒントが公開された：前の段階に「次のヒントは〇〇」と報告した人の文が違っていれば、チームの全員が気づく（問い詰めの種）。
+ * 広い言い方で当たっている物は本当とみなす（hintMatches）。正解の発表の推理信用度とは別（こちらは段階の中で分かる）
+ */
+function noteHintLies(s: CinState): void {
+  const real = q(s).stages[s.stage - 1]?.hint;
+  for (const r of s.reports.filter((x) => x.q === s.qi && x.stage === s.stage - 1)) {
+    if (hintMatches(real, r.text)) continue;
+    const tm = s.teams.find((x) => x.id === r.team);
+    if (!tm || tm.status !== 'solving') continue;
+    addSight(s, { q: s.qi, stage: s.stage, who: r.who, with: null, kind: 'hint', by: tm.members.filter((m) => m !== r.who), text: r.text });
+  }
+}
+
+/** 見た事を足す（同じ問題・同じ人・同じ相手・同じ種類は 1 つにまとめる） */
+function addSight(s: CinState, x: Omit<CinSight, 'id'>): CinSight {
+  const xs = (s.sights ??= []);
+  const same = xs.find((y) => y.q === x.q && y.who === x.who && y.with === x.with && y.kind === x.kind);
+  if (same) { for (const b of x.by) if (!same.by.includes(b)) same.by.push(b); return same; }
+  const n: CinSight = { id: xs.length + 1, ...x, by: [...new Set(x.by)] };
+  xs.push(n);
+  return n;
+}
+
+/** その件は、もうチームの中で問い詰められた */
+export const grilledIn = (s: Pick<CinState, 'log'>, team: TeamId, sid: number): boolean => s.log.some((x) => x.kind === 'grill' && x.team === team && x.cid === sid);
+const hashS = (x: string) => { let k = 7; for (const c of x) k = (k * 31 + c.charCodeAt(0)) >>> 0; return k; };
+/**
+ * p がその件を知っているか：自分で見た・ヒントの食い違い（チーム全員）・休憩中の密会は噂で（ほかのチームの人が見た物の半分ほど。2026-12-04 本人「噂」）。
+ * rumor は噂で聞いただけの時
+ */
+export function knowsSight(s: CinState, p: CharId, x: CinSight): { rumor: boolean } | null {
+  if (x.by.includes(p)) return { rumor: false };
+  if (x.kind === 'hint') return null;
+  if (x.kind === 'deal' && x.by.some((b) => s.team[b] && s.team[b] !== s.team[p]) && hashS(`rumor:${x.id}:${p}`) % 2 === 0) return { rumor: true };
+  return null;
+}
+/** 問い詰められる件（p から見て、同じチームの仲間の物。まだチームで聞いていない。休憩の密会は前の問題の物まで、ほかはこの問題だけ） */
+export function grillTopics(s: CinState, p: CharId): (CinSight & { rumor: boolean })[] {
+  const tm = teamOf(s, p);
+  if (!tm) return [];
+  const out: (CinSight & { rumor: boolean })[] = [];
+  for (const x of s.sights ?? []) {
+    if (x.who === p || !tm.members.includes(x.who) || grilledIn(s, tm.id, x.id)) continue;
+    if (x.kind === 'deal' ? x.q < s.qi - 1 || x.q > s.qi : x.q !== s.qi) continue;
+    const k = knowsSight(s, p, x);
+    if (k) out.push({ ...structuredClone(x), rumor: k.rumor });
+  }
+  return out.sort((a, b) => b.id - a.id).slice(0, 4);
+}
+
+/**
+ * その件で、本当にやましいことがあるか（問い詰めの返事の元）。この問題で相手から受け取った物（答え・1 文字・買ったヒント）＞渡した物＞組んでいるだけ、の順。
+ * with が無い件（受付でこそこそ）は、別チームの誰とでも。hint はいつも嘘（違うヒントを言った）
+ */
+export interface CinGuilt { guilty: boolean; what: 'tip' | 'gift' | 'xhint' | 'gave' | 'deal' | 'lie' | 'none'; text?: string; n?: number; ch?: string; other?: CharId }
+export function cinGuilt(s: CinState, x: CinSight): CinGuilt {
+  if (x.kind === 'hint') return { guilty: true, what: 'lie', text: x.text };
+  const w = x.who;
+  const other = (o: CharId) => (x.with ? o === x.with : !!s.team[o] && s.team[o] !== s.team[w]);
+  const tip = s.tips.find((y) => y.q === s.qi && y.to === w && !y.held && other(y.from));
+  if (tip) return { guilty: true, what: 'tip', text: tip.text, other: tip.from };
+  const g = (s.gifts ?? []).find((y) => y.q === s.qi && y.to === w && !y.held && other(y.from));
+  if (g) return { guilty: true, what: 'gift', n: g.idx + 1, ch: g.ch, other: g.from };
+  const xh = (s.xhints ?? []).find((y) => y.q === s.qi && y.to === w && !y.held && other(y.from));
+  if (xh) return { guilty: true, what: 'xhint', text: xh.text, other: xh.from };
+  const gave = [...s.tips, ...(s.gifts ?? []), ...(s.xhints ?? [])].find((y) => y.q === s.qi && y.from === w && other(y.to));
+  if (gave) return { guilty: true, what: 'gave', other: gave.to };
+  const d = dealsOf(s, w).find((o) => other(o));
+  if (d) return { guilty: true, what: 'deal', other: d };
+  return { guilty: false, what: 'none' };
 }
 
 /** 投票を数える：最多票 → 支持した人の確信度の合計 → 持ち回りの代表（チームの何番目か）が選ぶ。全員棄権は無回答 */
@@ -545,6 +647,8 @@ export interface CinView {
   live: boolean;
   /** この段階で、もう自分の候補を出した（提案は 1 人 1 つ） */
   proposed: boolean;
+  /** 問い詰められる件（仲間の怪しい動き。rumor は噂で聞いただけ） */
+  grillTopics: (CinSight & { rumor: boolean })[];
 }
 
 function reportChoices(s: CinState, p: CharId | null): string[] {
@@ -655,6 +759,7 @@ function viewOf(s: CinState, p: CharId | 'spectator'): CinView {
     ready: !!(me && s.ready[me]),
     live: !!s.live,
     proposed: !!me && proposedNow(s, me),
+    grillTopics: me && s.phase === 'answer' ? grillTopics(s, me) : [],
   };
 }
 
@@ -1060,6 +1165,16 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     if (!m || !s.players.includes(p) || s.phase === 'done') return false;
     const tm = teamOf(s, p);
     if (m.t === 'meet') return heldFrom(s, p, m.from).length > 0;
+    if (m.t === 'saw') {
+      if (s.phase === 'brief' || !s.live || m.who === p || !s.players.includes(m.who) || (m.with !== null && (!s.players.includes(m.with) || m.with === m.who)) || !['door', 'desk', 'deal'].includes(m.kind)) return false;
+      const qn = s.qi;
+      return !(s.sights ?? []).some((y) => y.q === qn && y.who === m.who && y.with === m.with && y.kind === m.kind && y.by.includes(p));
+    }
+    if (m.t === 'grill') {
+      if (s.phase !== 'answer' || !tm || tm.status !== 'solving' || s.sub !== 'talk') return false;
+      if (!(GRILL_REPLIES as readonly string[]).includes(m.reply) || !(GRILL_REACTS as readonly string[]).includes(m.react) || (m.tone !== 'soft' && m.tone !== 'hard')) return false;
+      return grillTopics(s, p).some((x) => x.id === m.sid) && (m.text === undefined || (typeof m.text === 'string' && m.text.length <= 30)) && (m.info === undefined || typeof m.info === 'string');
+    }
     if (m.t === 'stepin') return stepOutNow(s, p);
     if (m.t === 'stepout') return !!s.live && s.phase === 'answer' && tm?.status === 'solving' && !stepOutNow(s, p) && !awayNow(s, p);
     if (isSplitMove(m) && s.phase !== 'split') {
@@ -1146,6 +1261,15 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     if (!this.validate(s, p, m)) throw new Error(`${CIN_ID}: illegal move ${p} ${JSON.stringify(m).slice(0, 160)}`);
     const tm = teamOf(s, p);
     if (m.t === 'unready') { s.ready[p] = false; return; }
+    if (m.t === 'saw') { addSight(s, { q: s.qi, stage: s.stage, who: m.who, with: m.with, kind: m.kind, by: [p], ...(m.text ? { text: m.text } : {}) }); return; }
+    if (m.t === 'grill' && tm) {
+      const x = (s.sights ?? []).find((y) => y.id === m.sid)!;
+      const rumor = !!knowsSight(s, p, x)?.rumor;
+      const kind = x.kind === 'desk' && !x.with ? 'deskNone' : x.kind === 'deal' && rumor ? 'rumor' : x.kind;
+      s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'grill', cid: m.sid, reason: m.tone, to: x.who, info: kind, ...(x.with ? { with: x.with } : {}), ...(x.text ? { text: x.text } : {}) });
+      s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: x.who, kind: 'grillRe', cid: m.sid, reason: m.reply, to: p, react: m.react, ...(m.info ? { info: m.info } : {}), ...(m.text ? { text: m.text } : {}), ...(m.other && s.players.includes(m.other) ? { with: m.other } : {}) });
+      return;
+    }
     if (m.t === 'meet') { for (const x of heldFrom(s, p, m.from)) x.held = false; if (dealsOf(s, p).includes(m.from)) bump(s, m.from, p, 'met'); return; }
     if (m.t === 'stepout' || m.t === 'stepin') {
       (s.stepOut ??= {})[p] = m.t === 'stepout';

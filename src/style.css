@@ -4640,6 +4640,16 @@ input.type-dock-input, .type-dock-input { flex: 1; min-width: 0; font-size: 18px
 .cin-side .cin-ctl > .cin-subrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
 .cin-side .cin-ctl > .cin-subrow > .btn { min-height: 34px; padding: 2px 2px; font-size: 0.72em; letter-spacing: 0; white-space: nowrap; overflow: hidden; }
 .cin-side .cin-ctl > .cin-main-btn { min-height: 50px; font-size: 1.08em; font-weight: 700; }
+/* 相談のコマンドは 1 つ 1 行・幅いっぱい・大きく（2026-12-04 本人「コマンドが小さい。一個一列にする？」） */
+.cin-side .cin-ctl > .cin-cmds { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
+.cin-side .cin-ctl > .cin-cmds > .btn { width: 100%; min-height: 46px; font-size: 1em; font-weight: 700; letter-spacing: 0.08em; position: relative; white-space: nowrap; }
+html[data-ui-assets~="v11/cin/ci_cmd_btn"] .cin-side .cin-ctl > .cin-cmds > .btn { min-height: 46px; padding: 0 10px; }
+.cin-side .cin-ctl > .cin-cmds > .cin-waitnote { font-size: 0.8em; padding: 2px 2px 0; }
+.cin-cmd-badge { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 6px; border-radius: 11px; background: #e3c77e; color: #141a33; font-size: 0.8em; font-weight: 700; display: flex; align-items: center; justify-content: center; letter-spacing: 0; }
+.cin-side .cin-ctl > .cin-cmds > .cin-grill-btn { color: #f5e3a8; }
+/* 問い詰めのやり取り（チャット）：問いは少し強く、打ち明けた中身は金の枠 */
+.cin-msg.grill .cin-bub { filter: drop-shadow(0 0 3px rgba(232,140,80,0.95)); }
+.cin-msg.grill-re.reveal .cin-bub { filter: drop-shadow(0 0 4px #e8c76a); }
 /* インサイト：ホールの大型スクリーン（660×190）の順位は 3 列×4 行で枠に収める（2026-12-04 本人の実機：6 行で下が切れていた） */
 .cin-hallq { transform: none; padding: 8px 16px; box-sizing: border-box; }
 .cin-hallq .cin-rank.compact { transform: none; width: 100%; gap: 6px; }
@@ -4721,9 +4731,9 @@ html:not([data-ui-assets~="v11/cin/ci_propose_btn"]) .cin-propose-btn > span::be
 html[data-ui-assets~="v11/cin/ci_propose_btn"] .cin-side .cin-propose-btn { min-height: 44px; border-radius: 0; box-shadow: none; background: none; border: 1px solid transparent; border-image: var(--asset-v11-cin-ci-propose-btn) 56 32 56 96 fill / 22px 10px 22px 38px stretch; height: 44px; box-sizing: border-box; padding: 0 10px 0 38px; color: #f5e3a8; filter: none; opacity: 1; }
 html[data-ui-assets~="v11/cin/ci_propose_btn_pressed"] .cin-side .cin-propose-btn:active:not([disabled]) { border-image-source: var(--asset-v11-cin-ci-propose-btn-pressed); }
 html[data-ui-assets~="v11/cin/ci_propose_btn_disabled"] .cin-side .cin-propose-btn[disabled] { border-image-source: var(--asset-v11-cin-ci-propose-btn-disabled); }
-html[data-ui-assets~="v11/cin/ci_cmd_btn"] .cin-side .cin-ctl > .cin-subrow > .btn { min-height: 36px; border-radius: 0; box-shadow: none; background: none; border: solid transparent; border-width: 8px; border-image: var(--asset-v11-cin-ci-cmd-btn) 32 fill / 8px stretch; padding: 0 2px; color: #f2ecdc; filter: none; opacity: 1; }
-html[data-ui-assets~="v11/cin/ci_cmd_btn_pressed"] .cin-side .cin-ctl > .cin-subrow > .btn:active:not([disabled]) { border-image-source: var(--asset-v11-cin-ci-cmd-btn-pressed); }
-html[data-ui-assets~="v11/cin/ci_cmd_btn_disabled"] .cin-side .cin-ctl > .cin-subrow > .btn[disabled] { border-image-source: var(--asset-v11-cin-ci-cmd-btn-disabled); color: #8b8fa3; }
+html[data-ui-assets~="v11/cin/ci_cmd_btn"] .cin-side .cin-ctl > .cin-cmds > .btn, html[data-ui-assets~="v11/cin/ci_cmd_btn"] .cin-side .cin-ctl > .cin-subrow > .btn { min-height: 36px; border-radius: 0; box-shadow: none; background: none; border: solid transparent; border-width: 8px; border-image: var(--asset-v11-cin-ci-cmd-btn) 32 fill / 8px stretch; padding: 0 2px; color: #f2ecdc; filter: none; opacity: 1; }
+html[data-ui-assets~="v11/cin/ci_cmd_btn_pressed"] .cin-side .cin-ctl > .cin-cmds > .btn:active:not([disabled]), html[data-ui-assets~="v11/cin/ci_cmd_btn_pressed"] .cin-side .cin-ctl > .cin-subrow > .btn:active:not([disabled]) { border-image-source: var(--asset-v11-cin-ci-cmd-btn-pressed); }
+html[data-ui-assets~="v11/cin/ci_cmd_btn_disabled"] .cin-side .cin-ctl > .cin-cmds > .btn[disabled], html[data-ui-assets~="v11/cin/ci_cmd_btn_disabled"] .cin-side .cin-ctl > .cin-subrow > .btn[disabled] { border-image-source: var(--asset-v11-cin-ci-cmd-btn-disabled); color: #8b8fa3; }
 html[data-ui-assets~="v11/cin/ci_cmd_btn_hi"] .cin-side .cin-next-btn, html[data-ui-assets~="v11/cin/ci_cmd_btn_hi"] .cin-side .cin-ctl > .cin-main-btn { border-radius: 0; box-shadow: none; background: none; border: 1px solid transparent; border-image: var(--asset-v11-cin-ci-cmd-btn-hi) 58 32 58 86 fill / 25px 10px 25px 37px stretch; height: 50px; min-height: 50px; box-sizing: border-box; padding: 0 10px 0 37px; color: #f5e3a8; filter: none; opacity: 1; }
 html[data-ui-assets~="v11/cin/ci_cmd_btn_hi_pressed"] .cin-side .cin-next-btn:active, html[data-ui-assets~="v11/cin/ci_cmd_btn_hi_pressed"] .cin-side .cin-ctl > .cin-main-btn:active { border-image-source: var(--asset-v11-cin-ci-cmd-btn-hi-pressed); }
 html[data-ui-assets~="v11/cin/ci_stage_chip_talk"] .cin-qstat .cin-st { background: transparent; display: inline-flex; align-items: center; height: 24px; box-sizing: border-box; border: solid transparent; border-width: 12px 10px 12px 24px; border-image: var(--asset-v11-cin-ci-stage-chip-talk) 32 24 32 64 fill / 12px 10px 12px 24px stretch; padding: 0 2px; line-height: 1; font-size: 0.82em; }
