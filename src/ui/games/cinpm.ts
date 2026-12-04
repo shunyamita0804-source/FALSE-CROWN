@@ -1,0 +1,464 @@
+/**
+ * インサイトの「個別チャット」の画面と、NPC が読む・打つ・送る流れ（2026-12-04 本人。決め事は core/cin_pm.ts）。
+ *
+ * - 見た目は試作（アーティファクト Xm3A8R27hx53t64fBZFdtg）どおり：左に相手の一覧（同じチーム → ほかのチーム、未読の数・最後の 1 行・入力中）、
+ *   右に吹き出し（相手は左・自分は右・既読）、下に選択肢。LINE の振る舞いだけ借り、色は紺と金。時計は止まらない。
+ * - NPC から届いたら、画面の上に通知（押すとその人の話へ）。未読の数は相談の画面と会場のボタンにも出す。
+ * - 返事は会場の時間で：読むまで → 入力中 → 届く。読んでも返さないこともある（既読スルー）。
+ * - 起きたこと（約束・受け取ったヒント・夕食の約束など）は、話の中に小さな一行で残す。
+ */
+import { G } from '../../app/game';
+import { Sound } from '../../audio/audio';
+import { adjustRel, rel, shortName } from '../../core/state';
+import type { MatchSlot } from '../../core/types';
+import type { CharId, NpcId } from '../../data/characters';
+import { t } from '../../i18n/i18n';
+import { tn } from '../../npc/speech';
+import { bondOf, cinQuestion, clueFits, clueOf, dealsOf, type CinMove, type CinState, type TeamId } from '../../matches/cin';
+import { genderOf, heroOptions, npcInitiative, npcReply, openAsk, personaOf, readMs, roll, thread, typeMs, unreadAll, unreadFrom, type PmEffect, type PmLine, type PmOption, type PmScene, type PmWho } from '../../core/cin_pm';
+import { face } from '../art';
+import { closeLayer, fmtTime, h, openLayer, topLayer, type Layer } from '../dom';
+import type { MatchUi } from '../matchui';
+
+/** 話の中の小さな一行（約束・受け取った物など）。at はその時の 2 人のやり取りの数 */
+interface Note { with: CharId; at: number; key: string; vars?: Record<string, string | number> }
+/** 試合の間ずっと持つ（会場の時間が作り直されても消えない） */
+interface PmMem {
+  notes: Note[];
+  /** 打っている途中（届く時刻と中身） */
+  typing: Map<CharId, { at: number; lines: PmLine[]; effects: PmEffect[]; meant?: CharId }>;
+  /** 主人公の 1 通を読む予定（NPC） */
+  reading: Map<CharId, { at: number; opt: PmOption; id: number }>;
+  /** その人がこの試合で送った種類 */
+  sent: Set<string>;
+  /** 主人公と最後にやり取りした時刻（会場の時間） */
+  last: Map<CharId, number>;
+  /** 返事を待たせている NPC の問いかけ（既読スルーの扱い） */
+  pendingSince: Map<number, number>;
+  dinner: CharId | null;
+  secret: { from: CharId; q: number; leakedTo: CharId | null; done: boolean } | null;
+  meeting: CharId | null;
+  promised: Set<CharId>;
+  /** 主人公が端末を使っているのを、この段階でもう見られた */
+  seenKey: string;
+  turn: number;
+  /** 個別チャットの中で渡されたヒント・答え（会場が同じ物を二度届けないように） */
+  viaChat: Set<string>;
+  /** 受付まで来て誠意を見せた相手 */
+  proved: Set<CharId>;
+}
+
+export interface PmDeps {
+  slot: MatchSlot;
+  ui: MatchUi;
+  /** 会場の時間（ミリ秒） */
+  now: () => number;
+  team: (id: CharId) => TeamId | undefined;
+  /** 見た（問い詰めの種） */
+  saw: (by: CharId, who: CharId, withId: CharId | null, kind: 'door' | 'desk' | 'deal' | 'device') => void;
+  /** 主人公の会議室にいる仲間（NPC） */
+  roomMates: () => NpcId[];
+  /** 受付で会う（会場が NPC を歩かせる） */
+  meet: (npc: NpcId) => void;
+  /** 誠意を見せに受付へ（会場が受付への矢印と、相手・鉢合わせの人の歩きを受け持つ） */
+  prove: (npc: NpcId, mode: 'show' | 'noshow' | 'rival', rival?: NpcId) => void;
+  npcs: NpcId[];
+}
+
+const memOf = (slot: MatchSlot): PmMem => ((slot as unknown as { _cinPm?: PmMem })._cinPm ??= {
+  notes: [], typing: new Map(), reading: new Map(), sent: new Set(), last: new Map(), pendingSince: new Map(), dinner: null, secret: null, meeting: null, promised: new Set(), seenKey: '', turn: 0, viaChat: new Set(), proved: new Set(),
+});
+
+/** 試合の前の約束（ホールの「組む」。2026-12-04 本人）。くじの後、約束した相手は一覧の上に出て、信用が少し高い所から始まる */
+export const promiseKey = (day: number, id: CharId) => `cinPromise:${day}:${id}`;
+
+let openFn: ((to?: CharId) => void) | null = null;
+let unreadFn: (() => number) | null = null;
+/** 相談の画面などから開く */
+export const openCinPm = (to?: CharId) => openFn?.(to);
+export const cinPmUnread = () => unreadFn?.() ?? 0;
+
+export function cinPm(d: PmDeps) {
+  const { slot, ui } = d;
+  const s = G.state!;
+  const S = () => slot.state as CinState;
+  const eng = ui.engine;
+  const M = memOf(slot);
+  M.viaChat ??= new Set();
+  M.proved ??= new Set();
+  const viaKey = (from: CharId, text: string) => `${from}:${S().qi}:${S().stage}:${text}`;
+  const nm = (id: CharId) => (id === 'hero' ? t('cin.pm.you') : shortName(s, id));
+  const drawn = () => !!d.team('hero');
+  /** 値が参加者の内部 ID なら名前にする（文に入れる値） */
+  const dv = (vars?: Record<string, string | number>) => Object.fromEntries(Object.entries(vars ?? {}).map(([k, x]) => [k, typeof x === 'string' && S().players.includes(x as CharId) ? nm(x as CharId) : x]));
+  const textOf = (from: CharId, key: string, vars: Record<string, string | number> | undefined, id: number) => (from === 'hero' ? t(key, dv(vars)) : tn(key, from as NpcId, { ...dv(vars), _seed: `pm${id}` }));
+
+  // ---------- 場面 ----------
+  const candOf = (id: CharId): string | null => {
+    const tm = S().teams.find((x) => x.members.includes(id));
+    if (!tm) return null;
+    const mine = [...tm.cands].reverse().find((c) => c.by === id) ?? [...tm.cands].reverse().find((c) => c.support[id] !== undefined);
+    return mine?.text ?? null;
+  };
+  const qq = () => cinQuestion(S().lang, S().qs[Math.min(S().qi, S().qs.length - 1)]);
+  const clueFor = (id: CharId): string | null => (S().phase === 'answer' && d.team(id) ? clueOf(S(), qq(), d.team(id), S().stage - 1) : null);
+  /** 嘘に使う言葉（候補に当てはまる、本物ではないヒント） */
+  const fakeFor = (id: CharId): string | null => {
+    const real = clueFor(id);
+    if (!real) return null;
+    const tags = [...new Set(qq().cands.flatMap((c) => c.tags))].filter((x) => x !== real && !clueFits(qq().answer, qq().cands[0]?.tags ?? [], x));
+    return tags.length ? tags[Math.floor(roll(`fake:${id}:${S().qi}:${S().stage}`) * tags.length)] : null;
+  };
+  const solvedTeam = (id: CharId) => !!S().teams.find((x) => x.members.includes(id))?.adopted.some((a) => a.ok);
+  const scene = (): PmScene => {
+    const st = S();
+    const mine = st.teams.find((x) => x.members.includes('hero'));
+    return {
+      me: 'hero',
+      heroGender: s.hero?.gender === 'f' ? 'f' : 'm',
+      team: d.team,
+      solving: mine?.status === 'solving',
+      stage: st.stage,
+      qi: st.qi,
+      phase: st.phase,
+      candOf,
+      myClue: clueFor('hero'),
+      fakeClue: fakeFor('hero'),
+      myAnswer: solvedTeam('hero') && st.phase === 'answer' ? qq().answer : null,
+      solvedTeam,
+      dealt: (id) => dealsOf(st, 'hero').includes(id),
+      gaveClue: (id) => (st.xhints ?? []).some((x) => x.q === st.qi && x.stage === st.stage && x.from === 'hero' && x.to === id),
+      gotClue: (id) => (st.xhints ?? []).some((x) => x.q === st.qi && x.stage === st.stage && x.from === id && x.to === 'hero'),
+      pactTo: (id) => (st.pacts ?? []).some((x) => x.q === st.qi && x.stage === st.stage && x.who === 'hero' && x.back === id),
+      pactFrom: (id) => (st.pacts ?? []).some((x) => x.q === st.qi && x.stage === st.stage && x.who === id && x.back === 'hero'),
+      dinner: M.dinner,
+      secretFrom: M.secret && !M.secret.done ? M.secret.from : null,
+      leaked: !!M.secret?.leakedTo,
+      canAskBuy: (id) => eng.validate(slot.state, 'hero', { t: 'askbuy', to: id }),
+      meeting: M.meeting,
+    };
+  };
+  const whoOf = (npc: CharId): PmWho => {
+    const st = S();
+    const knows: PmWho['knows'] = [];
+    for (const x of (st.pacts ?? []).filter((y) => y.q === st.qi && (y.who === npc || y.back === npc) && y.who !== 'hero' && y.back !== 'hero')) knows.push({ a: x.who, b: x.back, kind: 'pact' });
+    for (const x of st.deals.filter((y) => (y.a === npc || y.b === npc) && y.a !== 'hero' && y.b !== 'hero')) knows.push({ a: x.a === npc ? x.b : x.a, b: npc, kind: 'deal' });
+    // 同じチームの仲間の、ほかのチームとの密約（聞いた・見た物）
+    for (const x of st.deals.filter((y) => y.a !== 'hero' && y.b !== 'hero' && y.a !== npc && y.b !== npc && (d.team(y.a) === d.team(npc) || d.team(y.b) === d.team(npc)))) knows.push({ a: x.a, b: x.b, kind: 'deal' });
+    return { r: rel(s, npc, 'hero'), hr: rel(s, 'hero', npc), p: personaOf(npc), bond: bondOf(st, 'hero', npc) + (M.promised.has(npc) ? 10 : 0), knows, clue: clueFor(npc), fake: fakeFor(npc), answer: solvedTeam(npc) ? qq().answer : null, cand: candOf(npc),
+      proved: M.proved.has(npc),
+      admirer: st.players.filter((x) => x !== 'hero' && x !== npc && s.actors[x]?.alive && genderOf(x, 'm') !== genderOf(npc, 'm') && rel(s, x, npc).like >= 30).sort((a, b) => rel(s, b, npc).like - rel(s, a, npc).like)[0] ?? null };
+  };
+
+  // ---------- 送る・届く ----------
+  const note = (who: CharId, key: string, vars?: Record<string, string | number>) => { M.notes.push({ with: who, at: thread(S(), 'hero', who).length, key, ...(vars ? { vars } : {}) }); render(); };
+  const send = (from: CharId, to: CharId, l: PmLine, re?: number): number | null => {
+    const m: CinMove = { t: 'pm', to, key: l.key, ...(l.vars ? { vars: { ...l.vars } } : {}), ...(l.act ? { act: l.act } : {}), ...(re !== undefined ? { re } : {}) };
+    if (!eng.validate(slot.state, from, m)) return null;
+    if (from === 'hero') ui.submit(m); else ui.npc?.(from, m);
+    M.last.set(from === 'hero' ? to : from, d.now());
+    return (S().pms ?? []).length;
+  };
+  const applyEffects = (npc: CharId, fx: PmEffect[]) => {
+    const st = S();
+    for (const e of fx) {
+      if (e.t === 'rel') adjustRel(s, e.a, e.b, e.d);
+      else if (e.t === 'pact') {
+        const m: CinMove = { t: 'pact', back: e.back };
+        if (!eng.validate(slot.state, e.who, m)) continue;
+        if (e.who === 'hero') ui.submit(m); else ui.npc?.(e.who, m);
+        note(npc, e.who === 'hero' ? 'cin.pm.sys.pact' : 'cin.pm.sys.pactThem', { name: e.who === 'hero' ? e.back : e.who });
+      } else if (e.t === 'xhint') {
+        const m: CinMove = { t: 'xhint', to: e.to, text: e.text };
+        if (!eng.validate(slot.state, e.from, m)) continue;
+        if (e.from === 'hero') ui.submit(m); else { M.viaChat.add(viaKey(e.from, e.text)); ui.npc?.(e.from, m); note(npc, 'cin.pm.sys.clueIn', { team: d.team(e.from) ?? '', text: e.text }); }
+      } else if (e.t === 'tip') {
+        const m: CinMove = { t: 'xtell', to: e.to, text: e.text, face: true };
+        if (!eng.validate(slot.state, e.from, m)) continue;
+        if (e.from === 'hero') ui.submit(m); else { M.viaChat.add(viaKey(e.from, e.text)); ui.npc?.(e.from, m); }
+      } else if (e.t === 'deal') {
+        const m: CinMove = { t: 'deal', to: e.b };
+        if (!eng.validate(slot.state, e.a, m)) continue;
+        ui.submit(m);
+        note(npc, 'cin.pm.sys.deal');
+      } else if (e.t === 'askbuy') {
+        if (!eng.validate(slot.state, 'hero', { t: 'askbuy', to: e.to })) continue;
+        ui.submit({ t: 'askbuy', to: e.to });
+        if (eng.validate(slot.state, e.to, { t: 'buy' })) ui.npc?.(e.to, { t: 'buy' });
+      } else if (e.t === 'dinner') {
+        M.dinner = e.with;
+        s.flags[`mealPromise:${s.day}:${e.with}`] = true;
+        note(npc, 'cin.pm.sys.dinner');
+      } else if (e.t === 'meet') {
+        M.meeting = e.with;
+        note(npc, 'cin.pm.sys.meet');
+        d.meet(e.with as NpcId);
+      } else if (e.t === 'prove') {
+        note(npc, 'cin.pm.sys.prove');
+        d.prove(e.with as NpcId, e.mode, e.rival as NpcId | undefined);
+      } else if (e.t === 'secret') {
+        if (!M.secret) { M.secret = { from: e.from, q: st.qi, leakedTo: null, done: false }; note(npc, 'cin.pm.sys.secret'); }
+      } else if (e.t === 'leak') {
+        if (M.secret && !M.secret.leakedTo) M.secret.leakedTo = e.to;
+      } else if (e.t === 'reveal') {
+        note(npc, 'cin.pm.sys.reveal', { a: e.who, b: e.with });
+        // 自分のチームの人が別チームと組んでいると分かった：問い詰めの種
+        if (d.team(e.who) === d.team('hero') && d.team(e.with) !== d.team('hero')) d.saw('hero', e.who, e.with, 'deal');
+        else if (d.team(e.with) === d.team('hero') && d.team(e.who) !== d.team('hero')) d.saw('hero', e.with, e.who, 'deal');
+      }
+    }
+  };
+
+  /** 主人公が 1 つ選んだ */
+  const pick = (to: CharId, o: PmOption) => {
+    const id = send('hero', to, { key: o.key, vars: o.vars, act: o.act }, o.re);
+    if (id === null) return;
+    if (o.re !== undefined) M.pendingSince.delete(o.re);
+    Sound.se('select');
+    // 会議室で端末を使っているところを、仲間が見る（段階に 1 回）
+    const key = `${S().qi}:${S().stage}`;
+    if (S().phase === 'answer' && M.seenKey !== key) {
+      const mates = d.roomMates();
+      if (mates.length) { M.seenKey = key; for (const m of mates) d.saw(m, 'hero', null, 'device'); }
+    }
+    if (to === 'hero') return;
+    const w = whoOf(to);
+    M.reading.set(to, { at: d.now() + readMs(w, scene(), `${id}`), opt: o, id });
+    render();
+  };
+
+  // ---------- NPC の動き（会場の pace から 200ms ごと） ----------
+  let initAt = 0;
+  const tick = () => {
+    const now = d.now();
+    const st = S();
+    if (!st.live || st.phase === 'done' || st.phase === 'brief') return;
+    // 読む → 返事を考える
+    for (const [npc, r] of [...M.reading]) {
+      if (now < r.at) continue;
+      M.reading.delete(npc);
+      if (eng.validate(slot.state, npc, { t: 'pmRead', from: 'hero' })) ui.npc?.(npc, { t: 'pmRead', from: 'hero' });
+      const w = whoOf(npc);
+      const rep = npcReply(npc, w, scene(), r.opt, `${r.id}:${npc}`);
+      if (rep.ignore || (!rep.lines.length && !rep.effects.length)) { render(); continue; }
+      const text = rep.lines.map((l) => tn(l.key, npc as NpcId, dv(l.vars))).join('');
+      M.typing.set(npc, { at: now + typeMs(text, w, `${r.id}`), lines: rep.lines, effects: rep.effects });
+      render();
+    }
+    // 打ち終わった → 届く
+    for (const [npc, x] of [...M.typing]) {
+      if (now < x.at) continue;
+      M.typing.delete(npc);
+      let lastId: number | null = null;
+      for (const l of x.lines) lastId = send(npc, 'hero', l) ?? lastId;
+      applyEffects(npc, x.effects);
+      if (x.meant) note(npc, 'cin.pm.sys.misfire');
+      if (lastId !== null) { arrived(npc, lastId); const a = openAsk(S(), 'hero', npc); if (a) M.pendingSince.set(a.id, now); }
+    }
+    // 返事を待たせすぎた（取引の問いかけを既読のまま）：相手の気持ちが動く
+    for (const [id, since] of [...M.pendingSince]) {
+      const m = (st.pms ?? []).find((x) => x.id === id);
+      if (!m || openAsk(st, 'hero', m.from)?.id !== id) { M.pendingSince.delete(id); continue; }
+      if (now - since < 45_000 || !m.read) continue;
+      M.pendingSince.delete(id);
+      if (m.act === 'n.trade' || m.act === 'n.pactAsk' || m.act === 'n.secret') {
+        adjustRel(s, m.from, 'hero', { like: -2, trust: m.act === 'n.trade' ? -3 : -1 });
+        note(m.from, 'cin.pm.sys.ignored');
+      }
+    }
+    // 試しの秘密：問題が終わったら、話したかどうかが相手に伝わる
+    if (M.secret && !M.secret.done && (st.phase === 'reveal' || st.phase === 'break') && st.qi >= M.secret.q) {
+      const sx = M.secret;
+      const ready = sx.leakedTo || st.qi > sx.q || st.phase === 'break';
+      if (ready) {
+        sx.done = true;
+        const leaked = !!sx.leakedTo;
+        M.typing.set(sx.from, { at: now + 2500, lines: [{ key: leaked ? 'cin.pm.n.secretLeaked' : 'cin.pm.n.secretKept' }], effects: [{ t: 'rel', a: sx.from, b: 'hero', d: leaked ? { like: -10, trust: -15, wary: 8 } : { like: 6, trust: 10 } }] });
+        note(sx.from, 'cin.pm.sys.tested');
+      }
+    }
+    // 自分から送る（1.5 秒に 1 人ずつ見る。回数の上限は無く、状況で重みを付ける）
+    if (now < initAt || !drawn()) return;
+    initAt = now + 1500;
+    const pool = d.npcs.filter((id) => s.actors[id]?.alive && !!d.team(id) && !M.typing.has(id) && !M.reading.has(id) && !openAsk(st, 'hero', id));
+    if (!pool.length) return;
+    const npc = pool[M.turn++ % pool.length];
+    const w = whoOf(npc);
+    const others = st.players.filter((x) => x !== npc && x !== 'hero');
+    const likeOf = (x: CharId) => rel(s, npc, x).like;
+    const crush = others.filter((x) => d.team(x) !== d.team(npc) && likeOf(x) >= 25).sort((a, b) => likeOf(b) - likeOf(a))[0] ?? null;
+    const dislike = others.filter((x) => likeOf(x) <= -10 || rel(s, npc, x).wary >= 45).sort((a, b) => likeOf(a) - likeOf(b))[0] ?? null;
+    const heroClose = others.filter((x) => x !== npc && rel(s, 'hero', x).like >= 35).sort((a, b) => rel(s, 'hero', b).like - rel(s, 'hero', a).like)[0] ?? null;
+    const gossip = others.filter((x) => x !== npc && rel(s, x, 'hero').like <= -10).sort((a, b) => rel(s, a, 'hero').like - rel(s, b, 'hero').like)[0] ?? null;
+    const pa = (st.pacts ?? []).find((x) => x.q === st.qi && x.who !== 'hero' && x.back !== 'hero' && (x.who === npc || x.back === npc));
+    const dl = st.deals.find((x) => x.a !== 'hero' && x.b !== 'hero' && (x.a === npc || x.b === npc));
+    const secretWith = pa ? (pa.who === npc ? pa.back : pa.who) : dl ? (dl.a === npc ? dl.b : dl.a) : null;
+    const th = thread(st, 'hero', npc);
+    const seed = `${npc}:${st.qi}:${st.stage}:${st.phase}:${th.length}:${Math.floor(now / 1500)}`;
+    const p = npcInitiative({
+      npc, w, mate: d.team(npc) === d.team('hero'), crush, dislike, rival: heroClose, gossip, secretWith,
+      since: now - (M.last.get(npc) ?? -1e9), unread: unreadAll(st, 'hero'), sent: (k) => M.sent.has(`${npc}:${k}`),
+    }, scene(), seed);
+    if (!p) return;
+    const kind = p.line.act ?? p.line.key;
+    const base = kind.replace(/^n\./, '').replace(/^cin\.pm\.n\./, '');
+    M.sent.add(`${npc}:${['pactAsk', 'trade', 'pitch', 'chat'].includes(base) ? `${base === 'pactAsk' ? 'pact' : base}:${st.qi}${base === 'pitch' || base === 'chat' ? '' : `:${st.stage}`}` : base === 'misfireOops' ? 'misfire' : base}`);
+    const lines = p.extra ? [p.line, p.extra] : [p.line];
+    const text = lines.map((l) => tn(l.key, npc, dv(l.vars))).join('');
+    M.typing.set(npc, { at: now + typeMs(text, w, seed), lines, effects: p.effects ?? [], ...(p.meant ? { meant: p.meant } : {}) });
+  };
+
+  // ---------- 通知 ----------
+  let banner: HTMLElement | null = null;
+  let bannerTimer = 0;
+  const arrived = (npc: CharId, id: number) => {
+    render();
+    if (layer && cur === npc) { readNow(npc); return; }
+    Sound.se('notice', { volume: 0.6 });
+    const m = (S().pms ?? []).find((x) => x.id === id);
+    if (!m) return;
+    banner?.remove();
+    window.clearTimeout(bannerTimer);
+    banner = h('button', { class: 'pm-banner', onclick: () => { banner?.remove(); banner = null; open(npc); } },
+      face(npc, 'sm'), h('span', { class: 'pm-banner-t' }, h('b', null, nm(npc)), h('span', null, textOf(m.from, m.key, m.vars, m.id))));
+    document.body.append(banner);
+    bannerTimer = window.setTimeout(() => { banner?.remove(); banner = null; }, 4800);
+  };
+
+  // ---------- 画面 ----------
+  let layer: Layer | null = null;
+  let cur: CharId | null = null;
+  let root: HTMLElement | null = null;
+  const readNow = (npc: CharId) => { if (unreadFrom(S(), 'hero', npc) && eng.validate(slot.state, 'hero', { t: 'pmRead', from: npc })) ui.submit({ t: 'pmRead', from: npc }); };
+  const contacts = (): CharId[] => {
+    const st = S();
+    const mine = d.team('hero');
+    const ids = st.players.filter((x) => x !== 'hero');
+    const score = (x: CharId) => (d.team(x) === mine ? 0 : d.team(x) ? 1 + ['A', 'B', 'C'].indexOf(d.team(x)!) : 9);
+    return ids.sort((a, b) => score(a) - score(b) || st.players.indexOf(a) - st.players.indexOf(b));
+  };
+  const lastLine = (x: CharId) => {
+    if (M.typing.has(x) && cur !== x) return t('cin.pm.typing');
+    const th = thread(S(), 'hero', x);
+    const m = th[th.length - 1];
+    return m ? textOf(m.from, m.key, m.vars, m.id) : '';
+  };
+  const row = (x: CharId) => {
+    const n = unreadFrom(S(), 'hero', x);
+    const tm = d.team(x);
+    return h('button', { class: `pm-row${cur === x ? ' on' : ''}`, onclick: () => open(x) },
+      face(x, 'pm-av'),
+      h('span', { class: 'pm-row-t' },
+        h('b', null, nm(x), tm ? h('i', { class: `pm-team cin-${tm.toLowerCase()}` }, tm) : null, M.promised.has(x) ? h('i', { class: 'pm-mark' }, t('cin.pm.promised')) : dealsOf(S(), 'hero').includes(x) ? h('i', { class: 'pm-mark' }, t('cin.pm.dealt')) : null),
+        h('span', { class: 'pm-last' }, lastLine(x))),
+      n ? h('span', { class: 'pm-badge' }, String(n)) : null);
+  };
+  const bubbles = (x: CharId): HTMLElement[] => {
+    const th = thread(S(), 'hero', x);
+    const out: HTMLElement[] = [];
+    const notes = M.notes.filter((n) => n.with === x);
+    const lastMine = [...th].reverse().find((m) => m.from === 'hero');
+    th.forEach((m, i) => {
+      for (const n of notes.filter((y) => y.at === i)) out.push(h('div', { class: 'pm-sys' }, t(n.key, dv(n.vars))));
+      const txt = textOf(m.from, m.key, m.vars, m.id);
+      if (m.from === 'hero') out.push(h('div', { class: 'pm-msg me' }, h('span', { class: 'pm-read' }, m.read ? t('cin.pm.read') : ''), h('div', { class: 'pm-bub' }, txt)));
+      else out.push(h('div', { class: 'pm-msg' }, face(x, 'pm-av sm'), h('div', { class: 'pm-bub' }, txt)));
+    });
+    for (const n of notes.filter((y) => y.at >= th.length)) out.push(h('div', { class: 'pm-sys' }, t(n.key, dv(n.vars))));
+    if (M.typing.has(x)) out.push(h('div', { class: 'pm-msg' }, face(x, 'pm-av sm'), h('div', { class: 'pm-bub typing', 'aria-label': t('cin.pm.typing') }, h('i'), h('i'), h('i'))));
+    else if (lastMine && lastMine.read && th[th.length - 1] === lastMine && !M.reading.has(x) && d.now() - (M.last.get(x) ?? 0) > 8000) out.push(h('div', { class: 'pm-sys dim' }, t('cin.pm.silent')));
+    if (!th.length && !notes.length) out.push(h('div', { class: 'pm-sys dim' }, t('cin.pm.empty')));
+    return out;
+  };
+  const choices = (x: CharId): HTMLElement => {
+    const st = S();
+    const waiting = M.reading.has(x) || M.typing.has(x);
+    const opts = !drawn() || waiting || st.phase === 'done' ? [] : heroOptions(st, scene(), x);
+    if (!opts.length) return h('div', { class: 'pm-wait' }, waiting ? t('cin.pm.wait') : t('cin.pm.none'));
+    return h('div', { class: 'pm-opts' }, ...opts.map((o) => h('button', { class: `pm-opt${o.id.endsWith('Lie') ? ' lie' : ''}`, onclick: () => pick(x, o) },
+      h('small', null, t(`cin.pm.tag.${o.tag}`)), h('span', null, t(o.key, dv(o.vars))))));
+  };
+  let sig = '';
+  const render = () => {
+    if (!layer || !root) return;
+    const st = S();
+    const x = cur;
+    const nextSig = `${(st.pms ?? []).length}:${(st.pms ?? []).filter((m) => m.read).length}:${M.notes.length}:${[...M.typing.keys()].join(',')}:${[...M.reading.keys()].join(',')}:${x}:${st.phase}:${st.stage}:${st.qi}:${Math.floor(d.now() / 4000)}`;
+    if (nextSig === sig) { clock(); return; }
+    sig = nextSig;
+    const list = h('div', { class: 'pm-list' }, ...contacts().map(row), h('div', { class: 'pm-note' }, t('cin.pm.note')));
+    const w = x && x !== 'hero' ? whoOf(x) : null;
+    const pane = x ? h('div', { class: 'pm-pane' },
+      h('div', { class: 'pm-head' }, face(x, 'pm-av'), h('b', null, nm(x)), d.team(x) ? h('i', { class: `pm-team cin-${d.team(x)!.toLowerCase()}` }, d.team(x)!) : null, w && dealsOf(st, 'hero').includes(x) ? h('small', null, t('cin.pm.trust', { n: bondOf(st, 'hero', x) })) : null),
+      h('div', { class: 'pm-log' }, ...bubbles(x)),
+      choices(x)) : h('div', { class: 'pm-pane empty' }, t('cin.pm.note'));
+    root.replaceChildren(head(), h('div', { class: 'pm-body' }, list, pane));
+    const log = root.querySelector('.pm-log');
+    if (log) log.scrollTop = log.scrollHeight;
+  };
+  let clockEl: HTMLElement | null = null;
+  const clock = () => { if (clockEl) clockEl.textContent = slot.stageLeft > 0 ? fmtTime(slot.stageLeft) : ''; };
+  const head = () => {
+    clockEl = h('b', { class: 'pm-clock' });
+    clock();
+    return h('div', { class: 'pm-top' },
+      h('b', { class: 'pm-title' }, t('cin.pm.title')),
+      d.team('hero') ? h('span', { class: `pm-team big cin-${d.team('hero')!.toLowerCase()}` }, t('cin.teamTag', { team: d.team('hero')! })) : null,
+      h('span', { class: 'pm-flex' }),
+      clockEl,
+      h('button', { class: 'pm-x', 'aria-label': t('common.close'), onclick: () => close() }, '×'));
+  };
+  const open = (to?: CharId) => {
+    if (!drawn()) return;
+    cur = to ?? cur ?? contacts().find((x) => unreadFrom(S(), 'hero', x)) ?? contacts()[0] ?? null;
+    if (cur) readNow(cur);
+    if (!layer) {
+      root = h('div', { class: 'pm-root' });
+      layer = openLayer(h('div', { class: 'overlay pm-layer' }, root), { pausesClock: false, name: 'cinPm', onCancel: () => close() });
+    }
+    sig = '';
+    render();
+  };
+  const close = () => { if (layer) closeLayer(layer); layer = null; root = null; cur = null; };
+  openFn = open;
+  unreadFn = () => (drawn() ? unreadAll(S(), 'hero') : 0);
+  return {
+    tick: () => { tick(); if (layer) { if (cur) readNow(cur); render(); } },
+    open,
+    close,
+    isOpen: () => !!layer && topLayer()?.name === 'cinPm',
+    unread: () => unreadFn?.() ?? 0,
+    mem: M,
+    /**
+     * 受付で誠意を見せた結果（会場から）。ok＝会えた、tested＝相手は来なかったが試していた、noshow＝主人公が行かなかった、
+     * rivalWin / rivalLose＝ほかの人と鉢合わせた後に選ばれた・選ばれなかった
+     */
+    proveResult: (npc: CharId, kind: 'ok' | 'tested' | 'noshow' | 'rivalWin' | 'rivalLose', rival?: CharId) => {
+      const fx: PmEffect[] = [];
+      const good = kind === 'ok' || kind === 'tested' || kind === 'rivalWin';
+      if (kind !== 'noshow') M.proved.add(npc);
+      fx.push({ t: 'rel', a: npc, b: 'hero', d: kind === 'noshow' ? { like: -8, trust: -6 } : kind === 'rivalLose' ? { like: 2 } : { like: kind === 'rivalWin' ? 8 : 12, trust: kind === 'tested' ? 12 : 8 } });
+      if (good && !M.dinner) fx.push({ t: 'dinner', with: npc });
+      // 鉢合わせた人：選ばれなかった方は、主人公にやきもち
+      if (rival && kind === 'rivalWin') fx.push({ t: 'rel', a: rival, b: 'hero', d: { like: -4, wary: 4 } });
+      if (rival && kind === 'rivalLose') fx.push({ t: 'rel', a: npc, b: rival, d: { like: 3 } });
+      if (kind === 'ok') { applyEffects(npc, fx); return; }
+      const key = { tested: 'proveTested', noshow: 'proveNoShow', rivalWin: 'proveRivalWin', rivalLose: 'proveRivalLose' }[kind];
+      M.typing.set(npc, { at: d.now() + 2200, lines: [{ key: `cin.pm.n.${key}`, ...(rival ? { vars: { name: rival } } : {}) }], effects: fx });
+    },
+    /**
+     * 会場の手（NPC の考え）で主人公に渡ったヒント・答えを、個別チャットの 1 通として届ける
+     * （2026-12-04 本人：言葉は端末で届く。会って渡す 1 文字は受付で）。チャットの中で渡した物は二度届けない
+     */
+    relay: (from: CharId, kind: 'clue' | 'tip', text: string) => {
+      const k = viaKey(from, text);
+      if (M.viaChat.has(k) || !drawn()) return;
+      M.viaChat.add(k);
+      const id = send(from, 'hero', { key: kind === 'clue' ? 'cin.pm.n.clueSend' : 'cin.pm.n.tipSend', vars: { text } });
+      if (id === null) return;
+      if (kind === 'clue') note(from, 'cin.pm.sys.clueIn', { team: d.team(from) ?? '', text });
+      arrived(from, id);
+    },
+    destroy: () => { close(); banner?.remove(); openFn = null; unreadFn = null; },
+  };
+}

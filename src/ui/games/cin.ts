@@ -20,6 +20,7 @@ import { rel, rngOf } from '../../core/state';
 import { button, choose, h, toast, typeText, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { callingNow, leaveSeat, lotCard, meetCaller, TEAM_CLS } from './cinhall';
+import { cinPmUnread, openCinPm } from './cinpm';
 import { picEl } from './cinshow';
 
 /** said：画面の中だけのやり取り（意見を聞く・断られた頼み）。at は、その時の記録の数（チャットの中の位置） */
@@ -153,7 +154,7 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
       const k = ask?.info ?? 'door';
       const base = k === 'deskNone' ? 'desk' : k === 'rumor' ? 'deal' : k;
       const r = e.reason ?? 'deny';
-      const key = r === 'admit' ? `admit.${e.info ?? 'deal'}` : r === 'deny' ? `deny.${base}` : r === 'explain' ? `explain.${k === 'rumor' ? 'rumor' : base === 'hint' ? 'deal' : base}` : r === 'deflect' ? `deflect.${e.info === 'counter' ? 'counter' : 'plain'}` : 'offended';
+      const key = r === 'admit' ? `admit.${e.info ?? 'deal'}` : r === 'deny' ? `deny.${base}` : r === 'explain' ? `explain.${k === 'rumor' ? 'rumor' : base}` : r === 'deflect' ? `deflect.${e.info === 'counter' ? 'counter' : 'plain'}` : 'offended';
       const [n, ch] = e.info === 'gift' ? (e.text ?? '').split(':') : ['', ''];
       out.push(bubble(v, ui, e.who, speak(e.who, `cin.grill.re.${key}`, { name: name(e.to), with: e.with ? name(e.with) : ask?.with ? name(ask.with) : '', team: e.with ? v.teamOf[e.with] ?? '' : '', text: e.text ?? '', n, ch }), r === 'admit' && e.info !== 'gave' && e.info !== 'lie' && e.info !== 'deal' ? 'grill-re reveal' : 'grill-re'));
       if (e.react) out.push(bubble(v, ui, e.to, speak(e.to, `cin.grill.react.${e.react}`, { name: name(e.who) }), 'fl'));
@@ -446,6 +447,9 @@ function callersEl(v: CinView, ui: MatchUi): HTMLElement | null {
     button(t('cin.call.go'), () => meetCaller(c), { kind: 'primary', small: true }))));
 }
 
+/** 個別チャット（手番を使わない。未読の数を出す。2026-12-04 本人） */
+const pmBtn = (v: CinView, watching: boolean): HTMLElement | null => (v.live && !watching && v.myTeam ? cmdBtn(t('cin.pm.btn'), () => openCinPm(), { ghost: true, cls: 'cin-pm-btn', badge: cinPmUnread() || undefined }) : null);
+
 /** 相談のコマンド（1 行に 1 つ、幅いっぱい。badge は件数の印） */
 function cmdBtn(label: string, run: () => void, o: { ghost?: boolean; cls?: string; badge?: number } = {}): HTMLElement {
   const b = button(label, run, { kind: o.ghost ? 'ghost' : undefined, cls: `cin-cmd${o.cls ? ` ${o.cls}` : ''}` });
@@ -588,11 +592,13 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
             cmdBtn(t('cin.cmd.hint'), () => void hintFlow(v, ui)),
             grill,
             cmdBtn(t('cin.cmd.pass'), () => ui.submit({ t: 'pass' } satisfies CinMove), { ghost: true }),
+            pmBtn(v, watching),
             v.live && !watching ? cmdBtn(t('cin.cmd.stepOutS'), () => void stepOutFlow(v), { ghost: true, cls: 'cin-stepout' }) : null));
         } else if (!watching) {
           ctl.push(h('div', { class: 'cin-cmds' },
             h('span', { class: 'dim small cin-waitnote' }, v.away.length ? t('cin.waitBack', { name: v.away.map((x) => ui.name(x)).join(t('eng.listSep')) }) : t('cin.guide.wait')),
             grill,
+            pmBtn(v, watching),
             v.live ? cmdBtn(t('cin.cmd.stepOutS'), () => void stepOutFlow(v), { ghost: true, cls: 'cin-stepout' }) : null));
         }
       } else if (canVote) {

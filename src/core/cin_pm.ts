@@ -1,0 +1,396 @@
+/**
+ * インサイトの「個別チャット」の中身を決める所（2026-12-04 本人。描画は ui/games/cinpm.ts、会場の動きは ui/games/cinhall.ts）。
+ *
+ * - くじの時に配られるインサイト用の端末で、ほかの 11 人の誰とでも 1 対 1 で話せる（ほかのチームのグループチャットには入れない）。
+ * - 自由入力は無い。主人公は選択肢を選ぶ。NPC も自分から送ってくる（取引・探り・誘い・打ち明け話・噂の確認・相談・嫉妬・誤爆・試し）。
+ * - 返事は、その人の主人公への好意・信頼・警戒と性格、いまの場面（相談中か休憩か）で決まる。読んでも返さない（既読スルー）こともある。
+ * - 文は locales/ja/chat.json の cin.pm.*（口調の型つき）と、人ごとの言い回し locales/ja/pm_lines.json。
+ * - 回数は固定の上限で縛らず、状況で決める（2026-12-04 本人「回数というより状況に応じて」）：未読が溜まっている・相談の山場・その人と最近話した、ほど送りにくい。
+ *
+ * ここは描画から独立した決め事だけ（tests/cin_pm.test.ts）。
+ */
+import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
+import { romanceOf } from './romance';
+import type { CinPm, CinState, TeamId } from '../matches/cin';
+import type { Relation } from './types';
+
+/** 主人公が選べる 1 つ（label はボタンの文の鍵、key はチャットに出る主人公の文の鍵） */
+export interface PmOption { id: string; tag: string; key: string; vars?: Record<string, string | number>; act: string; re?: number }
+
+/** NPC の性格（0〜100） */
+export interface PmPersona { honesty: number; scheming: number; dominance: number; initiative: number; loyalty: number; morality: number; greed: number; romance: number }
+export function personaOf(id: CharId): PmPersona {
+  const n = id === 'hero' ? undefined : NPC_BY_ID[id as NpcId];
+  const p = n?.personality as unknown as Record<string, number> | undefined;
+  const g = (k: string) => p?.[k] ?? 50;
+  return { honesty: g('honesty'), scheming: g('scheming'), dominance: g('dominance'), initiative: g('initiative'), loyalty: g('loyalty'), morality: g('morality'), greed: g('greed'), romance: Math.round(romanceOf(id) * 100) };
+}
+export const genderOf = (id: CharId, heroGender: 'm' | 'f'): 'm' | 'f' => (id === 'hero' ? heroGender : NPC_BY_ID[id as NpcId]?.gender ?? 'm');
+
+/** 0〜1 の決まった乱数 */
+export function roll(seed: string): number {
+  let k = 2166136261;
+  for (let i = 0; i < seed.length; i++) k = Math.imul(k ^ seed.charCodeAt(i), 16777619) >>> 0;
+  return (k % 10007) / 10007;
+}
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+
+/** 2 人の間の個別チャット（古い順） */
+export const thread = (S: Pick<CinState, 'pms'>, a: CharId, b: CharId): CinPm[] => (S.pms ?? []).filter((x) => (x.from === a && x.to === b) || (x.from === b && x.to === a));
+/** a が b から受け取って、まだ読んでいない数 */
+export const unreadFrom = (S: Pick<CinState, 'pms'>, me: CharId, from: CharId): number => (S.pms ?? []).filter((x) => x.from === from && x.to === me && !x.read).length;
+export const unreadAll = (S: Pick<CinState, 'pms'>, me: CharId): number => (S.pms ?? []).filter((x) => x.to === me && !x.read).length;
+/** 返事を待っている問いかけ（相手からの最後の 1 通が問いかけで、まだ返していない） */
+export function openAsk(S: Pick<CinState, 'pms'>, me: CharId, other: CharId): CinPm | null {
+  const th = thread(S, me, other);
+  const last = th[th.length - 1];
+  return last && last.from === other && ASKS.has(last.act ?? '') ? last : null;
+}
+/** 返事が要る NPC からの 1 通の種類 */
+export const ASKS = new Set(['n.prove', 'n.pactAsk', 'n.trade', 'n.pitch', 'n.crush', 'n.dislike', 'n.rumor', 'n.advice', 'n.jealous', 'n.misfire', 'n.secret', 'n.meetAsk', 'n.invite', 'n.chat']);
+
+/**
+ * いまの場面（主人公から見た）。cinhall が作って渡す
+ */
+export interface PmScene {
+  me: CharId;
+  heroGender: 'm' | 'f';
+  team: (id: CharId) => TeamId | undefined;
+  /** 相談中（答えている・自分のチームが解いている） */
+  solving: boolean;
+  /** 段階（1〜3）と問題の番号 */
+  stage: number;
+  qi: number;
+  phase: CinState['phase'];
+  /** 主人公の候補（チームの候補で主人公が出した物）と、相手の候補 */
+  candOf: (id: CharId) => string | null;
+  /** 主人公のチームのいまのヒント */
+  myClue: string | null;
+  /** 嘘をつく時の言葉（候補に当てはまる別のヒント） */
+  fakeClue: string | null;
+  /** 正解した後の自分のチームの答え（まだなら null） */
+  myAnswer: string | null;
+  /** その人のチームがもう正解した */
+  solvedTeam: (id: CharId) => boolean;
+  /** 組んでいる（密約） */
+  dealt: (id: CharId) => boolean;
+  /** その人へ、この段階でもう自分のヒントを教えた */
+  gaveClue: (id: CharId) => boolean;
+  /** その人から、この段階でもうヒントを受け取った */
+  gotClue: (id: CharId) => boolean;
+  /** 票の約束（この段階）：主人公がその人の案に乗る／その人が主人公の案に乗る */
+  pactTo: (id: CharId) => boolean;
+  pactFrom: (id: CharId) => boolean;
+  /** 夕食の約束をした人 */
+  dinner: CharId | null;
+  /** 試しの秘密を預かっている相手（その人から） */
+  secretFrom: CharId | null;
+  /** 主人公がもう話した秘密 */
+  leaked: boolean;
+  /** 仲間に頼めるか（ヒントを買ってきて） */
+  canAskBuy: (id: CharId) => boolean;
+  /** 受付で会う約束がある */
+  meeting: CharId | null;
+}
+
+const isMate = (sc: PmScene, id: CharId) => !!sc.team(id) && sc.team(id) === sc.team(sc.me);
+
+/** 相手へ主人公が送れる文（返事を待たれている時は、その返事） */
+export function heroOptions(S: Pick<CinState, 'pms'>, sc: PmScene, other: CharId): PmOption[] {
+  const ask = openAsk(S, sc.me, other);
+  if (ask) return replyOptions(sc, other, ask);
+  const out: PmOption[] = [];
+  const add = (id: string, tag: string, act: string, vars?: Record<string, string | number>) => out.push({ id, tag, key: `cin.pm.h.${id}`, act, ...(vars ? { vars } : {}) });
+  const mate = isMate(sc, other);
+  if (sc.phase === 'answer' && sc.solving && mate) {
+    if (sc.candOf('hero') && !sc.pactFrom(other)) add('pactAsk', 'deal', 'h.pactAsk', { text: sc.candOf('hero')! });
+    if (sc.candOf(other) && !sc.pactTo(other)) add('pactGive', 'deal', 'h.pactGive', { text: sc.candOf(other)! });
+    if (sc.canAskBuy(other)) add('askBuy', 'ask', 'h.askBuy');
+    add('probe', 'probe', 'h.probe');
+  }
+  if (sc.phase === 'answer' && !mate && sc.team(other)) {
+    if (sc.solving && !sc.solvedTeam(other) && !sc.gotClue(other)) add('trade', 'deal', 'h.trade');
+    if (sc.myClue && !sc.gaveClue(other) && !sc.solvedTeam(other)) {
+      add('give', 'tell', 'h.give', { text: sc.myClue });
+      if (sc.fakeClue) add('giveLie', 'lie', 'h.give', { text: sc.fakeClue });
+    }
+    if (sc.solving && sc.solvedTeam(other)) add('askAnswer', 'ask', 'h.askAnswer');
+    if (sc.myAnswer && !sc.solvedTeam(other)) add('tell', 'tell', 'h.tell', { text: sc.myAnswer });
+    if (!sc.dealt(other)) add('deal', 'deal', 'h.deal');
+    if (!sc.meeting) add('meet', 'meet', 'h.meet');
+  }
+  if ((sc.phase === 'break' || sc.phase === 'prep') && !mate && sc.team(other) && !sc.dealt(other)) add('deal', 'deal', 'h.deal');
+  // 試しの秘密を、ほかの人に話す（その人の信用を賭けて、話の種に使う）
+  if (sc.secretFrom && sc.secretFrom !== other && !sc.leaked) add('leak', 'leak', 'h.leak', { name: '' });
+  if ((sc.phase === 'break' || (sc.phase === 'answer' && !sc.solving)) && !sc.dinner) add('invite', 'invite', 'h.invite');
+  add('chat', 'chat', 'h.chat');
+  return out;
+}
+
+/** NPC からの問いかけへの返事の選択肢 */
+function replyOptions(sc: PmScene, other: CharId, ask: CinPm): PmOption[] {
+  const r = (id: string, tag: string, act: string, vars?: Record<string, string | number>): PmOption => ({ id, tag, key: `cin.pm.r.${id}`, act, re: ask.id, ...(vars ? { vars } : {}) });
+  const v = ask.vars ?? {};
+  switch (ask.act) {
+    case 'n.pactAsk': return [r('pactYes', 'deal', 'r.pactYes'), r('pactIf', 'deal', 'r.pactIf'), r('pactNo', 'no', 'r.pactNo')];
+    case 'n.trade': return [
+      ...(sc.myClue ? [r('tradeTrue', 'tell', 'r.tradeTrue', { text: sc.myClue })] : []),
+      ...(sc.fakeClue ? [r('tradeLie', 'lie', 'r.tradeTrue', { text: sc.fakeClue })] : []),
+      r('tradeNo', 'no', 'r.tradeNo')];
+    case 'n.pitch': return [r('pitchYes', 'deal', 'r.pitchYes'), r('pitchNo', 'no', 'r.pitchNo')];
+    case 'n.crush': return [r('cheer', 'kind', 'r.cheer', v), r('tease', 'joke', 'r.tease', v), r('warnCrush', 'warn', 'r.warnCrush', v)];
+    case 'n.dislike': return [r('agree', 'kind', 'r.agree', v), r('defend', 'defend', 'r.defend', v), r('shrug', 'pass', 'r.shrug', v)];
+    case 'n.rumor': return [r('rumorNo', 'deny', 'r.rumorNo', v), r('rumorLaugh', 'joke', 'r.rumorLaugh', v), r('rumorWho', 'ask', 'r.rumorWho', v)];
+    case 'n.advice': return [r('adviceBold', 'push', 'r.adviceBold', v), r('adviceWait', 'calm', 'r.adviceWait', v), r('adviceMe', 'help', 'r.adviceMe', v)];
+    case 'n.jealous': return [r('jealousSorry', 'kind', 'r.jealousSorry', v), r('jealousOnly', 'sweet', 'r.jealousOnly', v), r('jealousCold', 'cool', 'r.jealousCold', v)];
+    case 'n.misfire': return [r('misfireWho', 'ask', 'r.misfireWho', v), r('misfireForget', 'kind', 'r.misfireForget', v)];
+    case 'n.secret': return [r('secretKeep', 'promise', 'r.secretKeep', v), r('secretWhy', 'ask', 'r.secretWhy', v)];
+    case 'n.meetAsk': return [r('meetYes', 'meet', 'r.meetYes'), r('meetNo', 'no', 'r.meetNo')];
+    case 'n.prove': return [r('proveGo', 'meet', 'r.proveGo'), r('proveNo', 'no', 'r.proveNo')];
+    case 'n.invite': return [r('inviteYes', 'invite', 'r.inviteYes'), r('inviteNo', 'no', 'r.inviteNo')];
+    default: return [r('chatWarm', 'chat', 'r.chatWarm', v), r('chatShort', 'cool', 'r.chatShort', v)];
+  }
+  void other;
+}
+
+// ---------------- NPC の返事 ----------------
+
+export interface PmLine { key: string; vars?: Record<string, string | number>; act?: string }
+/** 返事の結果。effects は会場（cinhall）が手にする */
+export type PmEffect =
+  | { t: 'pact'; who: CharId; back: CharId }
+  | { t: 'xhint'; from: CharId; to: CharId; text: string }
+  | { t: 'tip'; from: CharId; to: CharId; text: string }
+  | { t: 'deal'; a: CharId; b: CharId }
+  | { t: 'askbuy'; to: CharId }
+  | { t: 'dinner'; with: CharId }
+  | { t: 'meet'; with: CharId }
+  | { t: 'rel'; a: CharId; b: CharId; d: Partial<Relation> }
+  | { t: 'secret'; from: CharId }
+  | { t: 'leak'; about: CharId; to: CharId }
+  | { t: 'reveal'; who: CharId; with: CharId; what: string }
+  /** 誠意を見せに受付へ（show＝来る、noshow＝来ない（来るかを試す）、rival＝ほかの人も呼ばれている） */
+  | { t: 'prove'; with: CharId; mode: 'show' | 'noshow' | 'rival'; rival?: CharId };
+export interface PmReply { ignore: boolean; lines: PmLine[]; effects: PmEffect[] }
+
+export interface PmWho {
+  /** NPC から主人公への関係 */
+  r: Relation;
+  /** 主人公から NPC への関係 */
+  hr: Relation;
+  p: PmPersona;
+  /** 競技内の信用度（組んだ相手。0〜100） */
+  bond: number;
+  /** NPC が知っている、ほかの人どうしの取引（聞き出し用。誰と誰か） */
+  knows: { a: CharId; b: CharId; kind: 'pact' | 'deal' }[];
+  /** NPC のチームのいまのヒント（教える時の本物）と嘘の言葉 */
+  clue: string | null;
+  fake: string | null;
+  /** NPC のチームの答え（正解済みなら） */
+  answer: string | null;
+  /** NPC のいまの候補 */
+  cand: string | null;
+  /** もう誠意を見せてもらった（受付に来た） */
+  proved?: boolean;
+  /** その人に気がある、ほかの人（呼び出しで鉢合わせる相手） */
+  admirer?: CharId | null;
+}
+
+/**
+ * 自分がモテると分かっている人（2026-12-04 本人「ロザリーやフェリックスを異性から推すなら、人気だからそれなりの誠意が要ると言われ、受付に来るように言われる」）。
+ * 異性から夕食に誘われると、すぐには受けず、人目のある受付まで来させる（来なかったり、ほかの人も呼んでいたりもする）
+ */
+export const PROUD = new Set<CharId>(['npc_10_kujo', 'npc_11_kisaragi'] as CharId[]);
+
+const warmth = (w: PmWho) => w.r.like / 2 + (w.r.trust - 50) - w.r.wary / 2 + (w.bond - 50) / 2;
+
+/**
+ * 既読スルーするか（読むが返さない）。好意が低い・警戒している・腹黒い・相談の山場ほど返さない。
+ * 返事の要る取引（pactAsk・trade）を断る時は、返事をせずに流すこともある
+ */
+export function ignores(w: PmWho, sc: PmScene, seed: string, act: string): boolean {
+  const base = 0.06 - w.r.like / 600 + w.r.wary / 300 + w.p.scheming / 900 + (sc.solving && sc.phase === 'answer' ? 0.04 : 0) + (act === 'h.chat' ? 0.06 : 0) + (act === 'h.invite' ? -0.04 : 0);
+  return roll(seed) < clamp(base, 0.01, 0.45);
+}
+
+/** 読むまでと、打ち終わるまでの時間（ミリ秒。会場の時間） */
+export function readMs(w: PmWho, sc: PmScene, seed: string): number {
+  return Math.round(900 + roll(`${seed}:r`) * 2600 + (sc.solving && sc.phase === 'answer' ? 1400 : 0) - clamp(w.r.like, 0, 60) * 12);
+}
+export function typeMs(text: string, w: PmWho, seed: string): number {
+  return Math.round(clamp(700 + [...text].length * 70 + roll(`${seed}:t`) * 900 - w.p.initiative * 4, 900, 5200));
+}
+
+/** 主人公の 1 通への NPC の返事（どの線で返すか・何が起きるか） */
+export function npcReply(npc: CharId, w: PmWho, sc: PmScene, o: PmOption, seed: string): PmReply {
+  const L = (key: string, vars?: Record<string, string | number>, act?: string): PmLine => ({ key: `cin.pm.n.${key}`, ...(vars ? { vars } : {}), ...(act ? { act } : {}) });
+  const ok = (bias: number) => roll(`${seed}:ok`) < clamp(0.5 + warmth(w) / 120 + bias, 0.05, 0.95);
+  const lines: PmLine[] = [];
+  const effects: PmEffect[] = [];
+  const rel = (a: CharId, b: CharId, d: Partial<Relation>) => effects.push({ t: 'rel', a, b, d });
+  const me = sc.me;
+  if (o.act !== 'r.misfireForget' && o.act !== 'r.secretKeep' && !o.act.startsWith('r.') && ignores(w, sc, seed, o.act)) return { ignore: true, lines: [], effects: [] };
+  switch (o.act) {
+    case 'h.pactAsk': {
+      if (ok(-0.05 + (w.p.loyalty - 50) / 200)) { lines.push(L('pactYes', { text: o.vars?.text ?? '' })); effects.push({ t: 'pact', who: npc, back: me }); rel(npc, me, { trust: 1 }); }
+      else lines.push(L(w.cand ? 'pactMine' : 'pactNo', { text: w.cand ?? '' }));
+      break;
+    }
+    case 'h.pactGive': lines.push(L('pactThanks', { text: o.vars?.text ?? '' })); effects.push({ t: 'pact', who: me, back: npc }); rel(npc, me, { like: 2, trust: 2 }); break;
+    case 'h.askBuy':
+      if (ok(0)) { lines.push(L('buyYes')); effects.push({ t: 'askbuy', to: npc }); } else lines.push(L('buyNo'));
+      break;
+    case 'h.probe': {
+      const k = w.knows.find((x) => x.a !== me && x.b !== me);
+      if (k && ok(-0.1 - w.p.loyalty / 400)) { lines.push(L(k.kind === 'pact' ? 'probePact' : 'probeDeal', { a: k.a, b: k.b })); effects.push({ t: 'reveal', who: k.a, with: k.b, what: k.kind }); rel(npc, me, { trust: 1 }); }
+      else lines.push(L(k ? 'probeHide' : 'probeNone'));
+      break;
+    }
+    case 'h.trade': {
+      // 交換：先に教えてくれる（本物か嘘か）。代わりにこちらのヒントを求める
+      const honest = roll(`${seed}:hon`) < clamp(0.55 + (w.p.honesty - 50) / 150 + (w.bond - 50) / 120 + w.r.trust / 300 - w.p.scheming / 300, 0.1, 0.95);
+      if (!w.clue || !ok(0.1)) { lines.push(L('tradeNo')); break; }
+      const text = honest || !w.fake ? w.clue : w.fake;
+      lines.push(L('tradeGive', { text }));
+      effects.push({ t: 'xhint', from: npc, to: me, text });
+      lines.push(L('tradeAsk', {}, 'n.trade'));
+      break;
+    }
+    case 'h.give': lines.push(L('gotClue', { text: o.vars?.text ?? '' })); effects.push({ t: 'xhint', from: me, to: npc, text: String(o.vars?.text ?? '') }); rel(npc, me, { like: 2, trust: 2 }); break;
+    case 'h.askAnswer':
+      if (w.answer && ok(-0.15 + (w.bond - 50) / 100)) { const lie = roll(`${seed}:lie`) < clamp(0.15 + w.p.scheming / 250 - w.p.honesty / 300, 0, 0.6); lines.push(L('answerGive', { text: lie ? `${w.cand ?? ''}` || w.answer : w.answer })); effects.push({ t: 'tip', from: npc, to: me, text: lie && w.cand ? w.cand : w.answer }); }
+      else lines.push(L('answerNo'));
+      break;
+    case 'h.tell': lines.push(L('answerThanks')); effects.push({ t: 'tip', from: me, to: npc, text: String(o.vars?.text ?? '') }); rel(npc, me, { like: 3, trust: 4 }); break;
+    case 'h.deal':
+      if (ok(0)) { lines.push(L('dealYes')); effects.push({ t: 'deal', a: me, b: npc }); } else lines.push(L('dealNo'));
+      break;
+    case 'h.meet':
+      if (ok(-0.05)) { lines.push(L('meetYes')); effects.push({ t: 'meet', with: npc }); } else lines.push(L('meetNo'));
+      break;
+    case 'h.invite': {
+      const opp = genderOf(npc, sc.heroGender) !== sc.heroGender;
+      // モテる自覚のある人：まず誠意を見せろと言う（まだ見せていない・嫌っていない時）
+      if (opp && PROUD.has(npc) && !w.proved && w.r.like >= -5) { lines.push(L('proveAsk', {}, 'n.prove')); break; }
+      const yes = roll(`${seed}:inv`) < clamp(0.45 + w.r.like / 120 + (w.r.trust - 50) / 200 - w.r.wary / 200 + (opp ? (w.p.romance - 40) / 300 : 0.05), 0.08, 0.95);
+      if (yes) { lines.push(L(opp ? (w.p.romance >= 60 && w.r.like >= 30 ? 'inviteDate' : 'inviteYesOpp') : 'inviteYesSame')); effects.push({ t: 'dinner', with: npc }); rel(npc, me, { like: 2 }); }
+      else lines.push(L('inviteNo'));
+      break;
+    }
+    case 'h.leak': lines.push(L('leakHeard', { name: o.vars?.name ?? '' })); if (sc.secretFrom) effects.push({ t: 'leak', about: sc.secretFrom, to: npc }); break;
+    case 'h.chat': lines.push(L(w.r.like >= 25 ? 'chatWarm' : w.r.like <= -10 ? 'chatCold' : 'chat', {}, 'n.chat')); break;
+    // ---- NPC の問いかけへの返事 ----
+    case 'r.pactYes': lines.push(L('pactDone')); effects.push({ t: 'pact', who: me, back: npc }); rel(npc, me, { like: 2, trust: 3 }); break;
+    case 'r.pactIf': if (ok(-0.1)) { lines.push(L('pactSwap')); effects.push({ t: 'pact', who: me, back: npc }, { t: 'pact', who: npc, back: me }); } else lines.push(L('pactCold')); break;
+    case 'r.pactNo': lines.push(L('pactCold')); rel(npc, me, { like: -1 }); break;
+    case 'r.tradeTrue': {
+      // 持ちかけた側（NPC）も、受け取ったら自分のヒントを返す（本物か嘘かは人と信用しだい）
+      effects.push({ t: 'xhint', from: me, to: npc, text: String(o.vars?.text ?? '') });
+      rel(npc, me, { trust: 2 });
+      const honest = roll(`${seed}:hon`) < clamp(0.6 + (w.p.honesty - 50) / 150 + (w.bond - 50) / 120 + w.r.trust / 300 - w.p.scheming / 300, 0.1, 0.95);
+      const text = honest || !w.fake ? w.clue : w.fake;
+      if (text) { lines.push(L('tradeGive', { text })); effects.push({ t: 'xhint', from: npc, to: me, text }); } else lines.push(L('tradeDone'));
+      break;
+    }
+    case 'r.tradeNo': lines.push(L('tradeUnfair')); rel(npc, me, { like: -3, trust: -4, wary: 3 }); break;
+    case 'r.proveGo': {
+      lines.push(L('proveWait'));
+      const k = roll(`${seed}:prove`);
+      const mode = w.admirer && k < 0.25 ? 'rival' : k < 0.25 + 0.2 + w.p.scheming / 400 ? 'noshow' : 'show';
+      effects.push({ t: 'prove', with: npc, mode, ...(mode === 'rival' && w.admirer ? { rival: w.admirer } : {}) });
+      break;
+    }
+    case 'r.proveNo': lines.push(L('proveNoSad')); rel(npc, me, { like: -3 }); break;
+    case 'r.pitchYes': lines.push(L('dealYes')); effects.push({ t: 'deal', a: me, b: npc }); break;
+    case 'r.pitchNo': lines.push(L('dealNo')); break;
+    case 'r.cheer': lines.push(L('crushThanks', o.vars)); rel(npc, me, { like: 4, trust: 3 }); break;
+    case 'r.tease': lines.push(L('crushTease', o.vars)); rel(npc, me, { like: w.r.like >= 20 ? 3 : -1 }); break;
+    case 'r.warnCrush': lines.push(L('crushWarned', o.vars)); rel(npc, me, { like: -2, trust: 1 }); break;
+    case 'r.agree': lines.push(L('dislikeAgree', o.vars)); rel(npc, me, { like: 3 }); break;
+    case 'r.defend': lines.push(L('dislikeDefend', o.vars)); rel(npc, me, { like: -1, trust: 2 }); break;
+    case 'r.shrug': lines.push(L('dislikeShrug', o.vars)); break;
+    case 'r.rumorNo': lines.push(L('rumorRelief', o.vars)); rel(npc, me, { trust: 2 }); break;
+    case 'r.rumorLaugh': lines.push(L('rumorLaugh', o.vars)); rel(npc, me, { like: 1 }); break;
+    case 'r.rumorWho': lines.push(L('rumorSource', o.vars)); break;
+    case 'r.adviceBold': lines.push(L('adviceBold', o.vars)); rel(npc, me, { trust: w.p.dominance >= 55 ? 3 : 1 }); break;
+    case 'r.adviceWait': lines.push(L('adviceWait', o.vars)); rel(npc, me, { trust: w.p.dominance < 55 ? 3 : 1 }); break;
+    case 'r.adviceMe': lines.push(L('adviceMe', o.vars)); rel(npc, me, { like: 3, trust: 2 }); break;
+    case 'r.jealousSorry': lines.push(L('jealousOk', o.vars)); rel(npc, me, { like: 2 }); break;
+    case 'r.jealousOnly': lines.push(L(w.p.romance >= 50 ? 'jealousMelt' : 'jealousOk', o.vars)); rel(npc, me, { like: 5 }); break;
+    case 'r.jealousCold': lines.push(L('jealousHurt', o.vars)); rel(npc, me, { like: -4 }); break;
+    case 'r.misfireWho': lines.push(L(ok(-0.2) ? 'misfireAdmit' : 'misfireDodge', o.vars)); break;
+    case 'r.misfireForget': lines.push(L('misfireThanks', o.vars)); rel(npc, me, { like: 2, trust: 2 }); break;
+    case 'r.secretKeep': lines.push(L('secretThanks', o.vars)); effects.push({ t: 'secret', from: npc }); break;
+    case 'r.secretWhy': lines.push(L('secretWhy', o.vars)); effects.push({ t: 'secret', from: npc }); break;
+    case 'r.meetYes': lines.push(L('meetSee')); effects.push({ t: 'meet', with: npc }); break;
+    case 'r.meetNo': lines.push(L('meetNo')); break;
+    case 'r.inviteYes': lines.push(L('inviteGlad')); effects.push({ t: 'dinner', with: npc }); rel(npc, me, { like: 3 }); break;
+    case 'r.inviteNo': lines.push(L('inviteSad')); rel(npc, me, { like: -1 }); break;
+    case 'r.chatWarm': lines.push(L('chatWarm2')); rel(npc, me, { like: 1 }); break;
+    case 'r.chatShort': break;
+    default: lines.push(L('chat'));
+  }
+  return { ignore: false, lines, effects };
+}
+
+// ---------------- NPC から送ってくる ----------------
+
+export interface PmPick { npc: CharId; line: PmLine; extra?: PmLine; effects?: PmEffect[]; /** 誤爆：本当のあて先 */ meant?: CharId }
+
+/** NPC が自分から送る種類の候補（その場面で成り立つ物だけ）。重みは性格と関係 */
+export interface PmInit {
+  npc: CharId;
+  w: PmWho;
+  mate: boolean;
+  /** その人の推し（好意が一番高い人。主人公以外）と、苦手な人 */
+  crush: CharId | null;
+  dislike: CharId | null;
+  /** 主人公と親しくしている、ほかの人（嫉妬の元） */
+  rival: CharId | null;
+  /** 主人公のことを悪く言っていそうな人（噂の元） */
+  gossip: CharId | null;
+  /** その人の、ほかの人との票の約束・密約（誤爆の中身） */
+  secretWith: CharId | null;
+  /** 主人公とその人が最後にやり取りしてからの時間（ミリ秒） */
+  since: number;
+  /** 主人公の未読の数 */
+  unread: number;
+  /** その種類をこの試合でもう送った */
+  sent: (kind: string) => boolean;
+}
+
+/**
+ * 送るか・何を送るか。回数の上限は持たず、状況で重みを付ける：主人公の未読が多い・相談の山場（仲間以外）・最近話した、ほど送りにくい。
+ * 仲間からは相談中に、ほかのチームからは休憩中に届きやすい（2026-12-04 本人「状況に応じて」）
+ */
+export function npcInitiative(x: PmInit, sc: PmScene, seed: string): PmPick | null {
+  const { npc, w } = x;
+  const L = (key: string, vars?: Record<string, string | number>, act?: string): PmLine => ({ key: `cin.pm.n.${key}`, ...(vars ? { vars } : {}), ...(act ? { act } : {}) });
+  const busy = sc.phase === 'answer' && sc.solving;
+  const pace = clamp(1 - x.unread * 0.35 - (x.since < 20_000 ? 0.6 : x.since < 45_000 ? 0.25 : 0) - (busy && !x.mate ? 0.45 : 0) + (sc.phase === 'break' && !x.mate ? 0.25 : 0), 0, 1.2);
+  if (pace <= 0) return null;
+  const drive = (0.04 + w.p.initiative / 1400 + Math.max(0, warmth(w)) / 2500) * pace;
+  if (roll(`${seed}:go`) > drive) return null;
+  type C = { w: number; make: () => PmPick };
+  const cs: C[] = [];
+  const add = (weight: number, kind: string, make: () => PmPick) => { if (weight > 0 && !x.sent(kind)) cs.push({ w: weight, make }); };
+  const likeHero = w.r.like;
+  if (busy && x.mate && w.cand && sc.candOf('hero') !== w.cand && !sc.pactTo(npc)) add(1.2 + w.p.dominance / 80, `pact:${sc.qi}:${sc.stage}`, () => ({ npc, line: L('pactAsk', { text: w.cand! }, 'n.pactAsk') }));
+  if (sc.phase === 'answer' && !x.mate && sc.solving && w.clue && !sc.solvedTeam(npc) && !sc.gotClue(npc)) add(0.6 + w.p.greed / 120 + (sc.dealt(npc) ? 0.8 : 0), `trade:${sc.qi}:${sc.stage}`, () => ({ npc, line: L('tradeOffer', {}, 'n.trade') }));
+  if ((sc.phase === 'break' || sc.phase === 'prep') && !x.mate && sc.team(npc) && !sc.dealt(npc)) add(0.5 + w.p.initiative / 120, `pitch:${sc.qi}`, () => ({ npc, line: L('pitch', {}, 'n.pitch') }));
+  if (x.crush && likeHero >= 10) add(0.5 + (likeHero - 10) / 60, 'crush', () => ({ npc, line: L('crush', { name: x.crush!, team: sc.team(x.crush!) ?? '' }, 'n.crush') }));
+  if (x.dislike && likeHero >= 5) add(0.45 + likeHero / 100, 'dislike', () => ({ npc, line: L('dislike', { name: x.dislike! }, 'n.dislike') }));
+  if (x.gossip && w.r.trust >= 45) add(0.4 + w.p.scheming / 200, 'rumor', () => ({ npc, line: L('rumor', { name: x.gossip! }, 'n.rumor') }));
+  if (x.mate && likeHero >= 15 && sc.phase !== 'prep') add(0.35, 'advice', () => ({ npc, line: L('advice', {}, 'n.advice') }));
+  if (x.rival && likeHero >= 30 && w.p.romance >= 40) add(0.5 + (likeHero - 30) / 50, 'jealous', () => ({ npc, line: L('jealous', { name: x.rival! }, 'n.jealous') }));
+  if (x.secretWith && w.p.scheming >= 45) add(0.25 + w.p.scheming / 300, 'misfire', () => ({ npc, meant: x.secretWith!, line: L('misfire', { name: x.secretWith! }), extra: L('misfireOops', { name: x.secretWith! }, 'n.misfire') }));
+  // 試し：信用している相手ほど、本当に信用していいかを試す（偽の秘密。人に話したら後で分かる）
+  if (w.r.trust >= 62 && likeHero >= 20 && !sc.secretFrom) add(0.35 + w.p.scheming / 250, 'secret', () => ({ npc, line: L('secret', { name: x.dislike ?? x.crush ?? '' }, 'n.secret') }));
+  if (sc.phase === 'break' && likeHero >= 20 && !sc.dinner) add(0.25 + (genderOf(npc, sc.heroGender) !== sc.heroGender ? w.p.romance / 200 : 0.1), 'invite', () => ({ npc, line: L(genderOf(npc, sc.heroGender) !== sc.heroGender ? 'inviteOpp' : 'inviteSame', {}, 'n.invite') }));
+  if (sc.phase === 'break' || (!busy && sc.phase === 'answer')) add(0.3 + Math.max(0, likeHero) / 100, `chat:${sc.qi}`, () => ({ npc, line: L(likeHero >= 25 ? 'chatOpenWarm' : 'chatOpen', {}, 'n.chat') }));
+  if (!cs.length) return null;
+  const tot = cs.reduce((a, c) => a + c.w, 0);
+  let k = roll(`${seed}:pick`) * tot;
+  for (const c of cs) { k -= c.w; if (k <= 0) return c.make(); }
+  return cs[cs.length - 1].make();
+}
