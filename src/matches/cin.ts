@@ -149,7 +149,7 @@ export type CinMove =
   | { t: 'propose'; text: string; conf: number }
   | { t: 'support'; cid: number; conf: number }
   | { t: 'object'; cid: number; reason: string }
-  | { t: 'buy' }
+  | { t: 'buy'; desk?: boolean }
   /** 同じチームの仲間に、受付でヒントを買ってきてもらう（手番を使わない。頼まれた人は自分のピースで買い、報告する。嘘もある。2026-12-03 本人） */
   | { t: 'askbuy'; to: CharId }
   /** 頼まれて受付へ行った人が、会議室に戻った（会場が出す。戻ってから報告する） */
@@ -950,7 +950,7 @@ const QUESTION_HALL = new Set<CinPhase>(['prep', 'break', 'answer', 'verdict', '
 /** 会場の判定の時間 */
 const VERDICT_HALL_MS = 12_000;
 /** 解いているチームが 1 つだけの段階の長さ */
-const LAST_TEAM_MS = 45_000;
+const LAST_TEAM_MS = 60_000; // 12-04 本人「全体が早い」で 45→60 秒
 
 function pendingOf(s: CinState): CharId[] {
   switch (s.phase) {
@@ -1101,6 +1101,8 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
           return m.cid === null || tm.cands.some((c) => c.id === m.cid);
         }
         if (m.t === 'askbuy') return tm.status === 'solving' && m.to !== p && tm.members.includes(m.to) && buyBlock(s, m.to) === null && !(s.asks ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.from === p);
+        // 会場の時間：受付の窓口でも買える（手番の外。2026-12-04 本人の実機「ピースでヒントが買えない」）
+        if (m.t === 'buy' && m.desk) return !!s.live && tm.status === 'solving' && buyBlock(s, p) === null;
         // 仲間に頼まれた人は、手番の外でも受付で買って報告できる（頼まれてすぐ行く）
         const asked = (s.asks ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.to === p);
         if (asked && tm.status === 'solving' && m.t === 'buy') return buyBlock(s, p) === null;

@@ -36,7 +36,7 @@ import { absorb, accuse, commit, dealLabel, describeDeal, evaluate, noteDeal, ty
 import { answerHint, askTip, cancelCooperation, giveTip, newStrategy, talkRule, tipsOf } from '../core/strategy';
 import { engagedElsewhere, inviteToRoom } from './strategy';
 import { aboutTarget, dismissGuest, personalState, isPrivate, observeAttitude } from '../npc/social';
-import { actorsIn, distance } from '../world/sim';
+import { actorsIn, distance, holdForTalk } from '../world/sim';
 import { ROOMS } from '../world/maps';
 import { bgClueToTell, syncClues } from '../story/backgames';
 import { bust, day12, fieldArt, icon, setBust, stepButton } from './art';
@@ -187,6 +187,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const timer = setInterval(() => {
       if (!closed && (!inMatch || hall)) hold();
     }, 400);
+    holdForTalk(npc, true);
     /** 相手から近づいて話しかけてきた（生活中）：最初に「ねぇねぇ」などの呼びかけ。声が届くまでは文字だけ（2026-11-30 本人の依頼） */
     const approached = opts.event?.type === 'approach' && !opts.pair;
     let calling = false;
@@ -251,6 +252,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 会話の中で相手から聞いた情報は、画面で読んだので既読にする（お知らせの未読を増やさない）
       for (const n of notices(s)) if (!noticesBefore.has(n.id) && n.from === npc && n.kind === 'info') n.read = true;
       clearInterval(timer);
+      holdForTalk(npc, false);
       if (bgmChanged && bgmBefore) Sound.bgm(bgmBefore, 1800);
       document.body.classList.remove('talking');
       closeLayer(layer);

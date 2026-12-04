@@ -6836,7 +6836,7 @@
      "img": "props/hall/sofa2_north_rear",
      "depth": 860,
      "fg": {
-      "img": "props/hall/sofa2_north_foreground",
+      "img": "props/hall/sofa2_north_rear",
       "depth": 864
      },
      "layered": true
@@ -6909,7 +6909,7 @@
      "img": "props/hall/sofa2_north_rear",
      "depth": 860,
      "fg": {
-      "img": "props/hall/sofa2_north_foreground",
+      "img": "props/hall/sofa2_north_rear",
       "depth": 864
      },
      "layered": true

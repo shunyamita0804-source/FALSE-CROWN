@@ -23,7 +23,7 @@ import { screenRect } from '../worldscreen';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** ホールの大型スクリーン（マス。asmbrief.ts と同じ） */
-export const HALL_SCREEN = { x: 18.5, y: 4 };
+export { HALL_SCREEN, GATHER_HERO, GATHER_ROWS } from '../../world/hallspots';
 
 let showing = 0;
 /** 画面の時間（操作を隠す）。入れ子にしても最後に外れる */
@@ -86,17 +86,23 @@ export function picEl(pic: CinPicView, cls = ''): HTMLElement {
   img.style.backgroundImage = `url("${import.meta.env.BASE_URL}assets/cin/sil/${pic.src}")`;
   img.style.backgroundSize = `${Math.round(pic.z * 100)}%`;
   img.style.backgroundPosition = `${pos(pic.x).toFixed(1)}% ${pos(pic.y).toFixed(1)}%`;
-  return h('div', { class: `cin-pic ${cls}` }, img);
+  // 拡大して一部だけ見せる段階：縁をぼかして、虫めがねの印で「一部を大きく見ている」と分かるように
+  // （2026-12-04 本人の実機「ちょん切れている」：枠の内側で絵がまっすぐ切れて、表示の不具合に見えた）
+  const zoom = pic.z > 1.05;
+  return h('div', { class: `cin-pic ${cls}${zoom ? ' zoom' : ''}` }, img, zoom ? h('span', { class: 'cin-pic-zoom' }, t('cin.picZoom')) : null);
 }
 
 /** お題の板（ホールの大型スクリーン） */
 export function questionCard(st: CinState, mask: string, hint: string, team: TeamId | undefined, pic: CinPicView | null = null): HTMLElement {
-  return h('div', { class: 'cin-pop-q' },
-    h('div', { class: 'cin-pop-head' }, t('cin.show.qHead', { n: st.qi + 1, max: st.qs.length })),
-    pic ? picEl(pic, 'big') : null,
+  // シルエットの問題は、絵を左・答えのマスとヒントを右に並べる（縦に積むと、横画面の板からヒントがはみ出した。2026-12-04 本人の実機）
+  const text = [
     bigMask(mask),
     h('div', { class: 'cin-pop-sub' }, t('cin.show.letters', { n: [...mask].length })),
     h('div', { class: 'cin-pop-hint' }, h('small', null, t('cin.show.hint1')), h('b', null, hint)),
+  ];
+  return h('div', { class: `cin-pop-q${pic ? ' has-pic' : ''}` },
+    h('div', { class: 'cin-pop-head' }, t('cin.show.qHead', { n: st.qi + 1, max: st.qs.length })),
+    ...(pic ? [h('div', { class: 'cin-pop-qrow' }, picEl(pic, 'big'), h('div', { class: 'cin-pop-qtext' }, ...text))] : text),
     team ? h('div', { class: 'cin-pop-foot' }, t('cin.show.goRoom', { team })) : null);
 }
 
