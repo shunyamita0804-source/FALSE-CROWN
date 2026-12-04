@@ -4625,3 +4625,64 @@ input.type-dock-input, .type-dock-input { flex: 1; min-width: 0; font-size: 18px
 .cin-side .cin-ctl > .cin-subrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
 .cin-side .cin-ctl > .cin-subrow > .btn { min-height: 34px; padding: 2px 2px; font-size: 0.72em; letter-spacing: 0; white-space: nowrap; overflow: hidden; }
 .cin-side .cin-ctl > .cin-main-btn { min-height: 50px; font-size: 1.08em; font-weight: 700; }
+/* インサイト：ホールの大型スクリーン（660×190）の順位は 3 列×4 行で枠に収める（2026-12-04 本人の実機：6 行で下が切れていた） */
+.cin-hallq { transform: none; padding: 8px 16px; box-sizing: border-box; }
+.cin-hallq .cin-rank.compact { transform: none; width: 100%; gap: 6px; }
+.cin-hallq .cin-rank.compact .cin-pop-head { font-size: 17px; line-height: 1.2; }
+.cin-hallq .cin-rank.compact .cin-rank-list { grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
+.cin-hallq .cin-rank.compact .cin-rank-row { font-size: 16px; line-height: 1.25; padding: 3px 6px; grid-template-columns: 1.2em 1.4em 1fr auto; }
+.cin-hallq .cin-rank.compact .cin-rank-row .nm { min-width: 0; }
+/* 会議室の壁の画面（471×95）：3 チーム分の行と見出しが上下に切れないよう詰める */
+.cin-wall { gap: 12px; padding: 6px 14px; font-size: 14px; }
+.cin-wall-title { min-width: 0; flex-shrink: 0; }
+.cin-wall-title b { font-size: 15px; }
+.cin-wall-title span { font-size: 12px; white-space: nowrap; }
+.cin-wall .cin-board { gap: 2px; flex-shrink: 0; }
+.cin-wall .cin-vrow { grid-template-columns: 22px repeat(3, 28px); gap: 3px; }
+.cin-wall .cin-vd { height: 21px; font-size: 13px; }
+.cin-wall .cin-vd.head { height: 11px; font-size: 9px; line-height: 11px; }
+.cin-wall .cin-vrow b { font-size: 12px; height: 21px !important; line-height: 19px !important; }
+.cin-wall-note { font-size: 12px; line-height: 1.3; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+/* インサイト：相談の画面をすっきり（2026-12-04 本人の案）。上：お題の 1 行（答えのマス・ヒント・チームと今の段・点）／左：大きなチャット／右：候補と提案 */
+.cin-qline { padding: 6px 12px; gap: 4px; }
+.cin-qline .cin-q { justify-content: flex-start; align-items: center; gap: 18px; flex-wrap: nowrap; }
+.cin-qline .cin-qcol { align-items: flex-start; gap: 2px; min-width: 0; }
+.cin-qline .cin-mask .tile { width: 38px; height: 42px; font-size: 1.4em; }
+.cin-qline .cin-hints { flex-wrap: wrap; }
+.cin-qstat { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; text-align: right; }
+.cin-qstat .cin-st { font-size: 0.95em; color: #cfe2ff; letter-spacing: 0.04em; }
+.cin-qstat .cin-st.turn { color: #f5e3a8; }
+.cin-qstat .cin-st.vote { color: #e8c76a; animation: cin-vote-glow 1.6s ease-in-out infinite; }
+.cin-st-pts { color: #e8c76a; font-size: 0.8em; }
+.cin-candbox { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; border: 1.5px solid var(--gold-dim); background: rgba(6,10,26,0.6); min-height: 0; }
+.cin-crows { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; max-height: 190px; }
+.cin-crow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(207,226,255,0.25); background: rgba(30,40,70,0.7); color: #f3efe2; font: inherit; text-align: left; cursor: pointer; }
+.cin-crow:disabled { cursor: default; opacity: 1; }
+.cin-crow b { font-size: 1.05em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cin-crow.by-me { border-color: rgba(232,199,106,0.7); }
+.cin-crow.backed { background: rgba(232,199,106,0.16); }
+.cin-crow-n { display: flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 0.82em; color: #cfe2ff; }
+.cin-propose-btn { min-height: 44px; font-weight: 700; }
+.cin-side .cin-ctl > .cin-subrow .cin-waitnote { grid-column: 1 / -1; font-size: 0.75em; }
+.cin-wide.cin-voting .cin-candrow:not(.cin-vote-now) { flex: 0 0 auto; }
+.cin-mems { min-width: min(520px, 80vw); }
+/* 会議室の壁（471×95）：左にチーム・第何問・今の様子、中にお題（答えのマスとヒント）、右に 3 チームの正誤（2026-12-04 本人） */
+.cin-wall { gap: 10px; padding: 5px 12px; }
+.cin-wall-title { width: 118px; gap: 1px; }
+.cin-wall-title b { font-size: 14px; }
+.cin-wall-title span { font-size: 11px; }
+.cin-wall-title .cin-wall-note { display: block; font-size: 10.5px; line-height: 1.25; color: #e8eefc; white-space: normal; -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.cin-wall-q { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.cin-wall-mask { display: flex; gap: 3px; }
+.cin-wall-mask i { width: 18px; height: 21px; border-radius: 3px; border: 1px solid rgba(232,199,106,0.7); background: rgba(10,16,40,0.8); font-style: normal; font-size: 13px; font-weight: 700; line-height: 19px; text-align: center; color: #fff; }
+.cin-wall-mask i.open { background: rgba(232,199,106,0.25); }
+.cin-wall-mask i.gap { width: 6px; border: 0; background: none; }
+.cin-wall-hints { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11px; line-height: 1.3; color: #e8eefc; max-height: 30px; overflow: hidden; }
+.cin-wall-hints b { color: #e8c76a; margin-right: 3px; }
+/* インサイト：シルエット当ての絵（黒一色の絵を明るく反転。1・2 段階目は一部を拡大。2026-12-04 本人） */
+.cin-pic { position: relative; flex-shrink: 0; width: 96px; height: 96px; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 45%, #1d2b52, #070b18 75%); box-shadow: inset 0 0 0 1.5px rgba(232,199,106,0.55); }
+.cin-pic-img { position: absolute; inset: 6%; background-repeat: no-repeat; filter: invert(1) drop-shadow(0 0 6px rgba(140,190,255,0.45)); }
+.cin-pic.qline { width: 100px; height: 100px; }
+.cin-pic.big { width: 116px; height: 116px; margin: 2px auto; }
+.cin-pic.wall { width: 82px; height: 82px; border-radius: 6px; }
+.cin-hallq .cin-pic.big { width: 96px; height: 96px; }

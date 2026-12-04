@@ -107,6 +107,10 @@ export interface HallHooks {
   screenHidden?(): boolean;
   /** 会場の時間が終わった時（段階が会場でなくなった・競技が終わった） */
   dispose?(): void;
+  /** 話がある NPC が主人公の隣まで来たら、自分から会話を始める（主人公が止まっていて、何も開いていない時だけ。インサイト。2026-12-04 本人「話したそう、で待つだけでなく話しかけてきてほしい」） */
+  autoTalk?: boolean;
+  /** 歩いている時に、いつも出しておく小さなボタン（インサイトの「全体順位」「チーム」。2026-12-04 本人）。show が false の間は隠す */
+  extras?: { label: string; run: () => Promise<void>; show?: () => boolean }[];
   /** 会場の物を調べた（data の inspects の event が quest_ で始まる物。app/game.ts の inspect） */
   inspect?(event: string): Promise<void>;
   /** 会場の中の扉を通ってよいか（クラウン・クエストの広場と A・B・C 室の間） */
@@ -184,7 +188,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       if (topLayer() || G.heroBusy || busyScreen || done) return;
       const i = waiting.indexOf(npc);
       if (i >= 0) waiting.splice(i, 1);
-      void G.ui.talkTo(npc, { match: slot, hallOpening: true } as never).then(() => render());
+      void G.ui.talkTo(npc, { match: slot, hallOpening: true } as never).then(() => { autoGap = 5000; render(); });
     };
     const openRecord = async () => {
       const list = hooks.record?.() ?? [];
@@ -198,7 +202,13 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     // 案内・催促・「話したそう」は左上に小さく出す。届いた案内は数秒の通知にして消す（催促と「話したそう」は残す）
     const toastEl = h('div', { class: 'hall-toast' });
     const clock = h('div', { class: 'hud-match' }, titleEl, timeEl, gauge);
-    const subRow = h('div', { class: 'hall-side-sub' }, menuBtn, recBtn, ready);
+    let busyExtra = false;
+    const extraBtns = (hooks.extras ?? []).map((x) => ({ x, el: button(x.label, () => {
+      if (busyExtra || topLayer() || G.heroBusy) return;
+      busyExtra = true;
+      void x.run().finally(() => { busyExtra = false; render(); });
+    }, { small: true, kind: 'ghost', cls: 'hall-extra-btn' }) }));
+    const subRow = h('div', { class: 'hall-side-sub' }, ...extraBtns.map((b) => b.el), menuBtn, recBtn, ready);
     const side = h('div', { class: 'hall-side' }, pickEl, subRow, screenBtn);
     const el = h('div', { class: `hall-panel hall-v2${hooks.screenPrimary ? ' pick-first' : ''}` }, h('div', { class: 'hall-under' }, note, toastEl, waitsEl), side);
     /** 一度出した案内（同じ文は二度通知しない） */
@@ -254,7 +264,8 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
         for (const id of waiting.slice(0, 3)) waitsEl.append(h('button', { class: 'hall-wait-chip', type: 'button', onclick: () => { Sound.se('select'); talkWith(id); } }, face(id), t('hall.wants', { name: shortName(s, id) })));
       }
       if (recBtn && !hooks.info) recBtn.style.display = (hooks.record?.().length ?? 0) ? '' : 'none';
-      subRow.style.display = [menuBtn, recBtn, ready].some((b) => b && b.style.display !== 'none') ? '' : 'none';
+      for (const b of extraBtns) b.el.style.display = b.x.show?.() === false || topLayer() ? 'none' : '';
+      subRow.style.display = [menuBtn, recBtn, ready, ...extraBtns.map((b) => b.el)].some((b) => b && b.style.display !== 'none') ? '' : 'none';
     };
 
     const finish = () => {
@@ -290,6 +301,8 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     let acc = 0;
     /** 次に NPC が話しかけてよいまでの時間 */
     let quiet = hooks.quietStart ?? 1500;
+    /** 自分から話しかけてくる（autoTalk）までの間。会話を閉じた後は 5 秒 */
+    let autoGap = 0;
     // ひとりごと（試作）：主人公が会話や画面を開いていない時だけ、近くの 1 人が短くつぶやく。締切の前は出さない
     let murmurIn = 2500;
     const murmurs: { id: NpcId; left: number }[] = [];
@@ -345,6 +358,12 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
           if (free) Sound.se('notice');
           render();
         }
+      }
+      // 隣まで来た人が自分から話しかける（会話を閉じた後は 5 秒あける）
+      if (autoGap > 0) autoGap -= dt;
+      else if (hooks.autoTalk && free && !hero.path.length && !hero.step && !hero.route.length) {
+        const w = waiting.find((id) => nearHero(id, 2));
+        if (w) { autoGap = 5000; Sound.se('notice'); talkWith(w); }
       }
       if (hooks.murmur) murmurTick(dt, free);
       acc += dt;

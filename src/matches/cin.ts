@@ -36,7 +36,11 @@ export const TALK_ROUNDS = 2;
 export type TeamId = 'A' | 'B' | 'C';
 type Lang = 'ja' | 'en';
 export interface CinCandData { t: string; fit: number[]; tags: string[] }
-export interface CinQuestion { id: string; genre: string; level?: number; answer: string; aliases: string[]; stages: { mask: string; hint: string; cat: string }[]; cands: CinCandData[] }
+/** シルエット当ての絵（genre: 'silhouette'）。crops は 1・2 段階目に見せる所（中心 x・y は 0〜1、z は拡大の倍率）。3 段階目は全体 */
+export interface CinPic { src: string; crops: { x: number; y: number; z: number }[] }
+export interface CinQuestion { id: string; genre: string; level?: number; answer: string; aliases: string[]; stages: { mask: string; hint: string; cat: string }[]; cands: CinCandData[]; pic?: CinPic }
+/** 画面に出すシルエット（今の段階の見せ方） */
+export interface CinPicView { src: string; x: number; y: number; z: number }
 const bank = (lang: Lang): CinQuestion[] => (BANK as unknown as Record<Lang, CinQuestion[]>)[lang] ?? (BANK as unknown as Record<Lang, CinQuestion[]>).ja;
 export const cinQuestion = (lang: Lang, id: string): CinQuestion => bank(lang).find((q) => q.id === id) ?? bank(lang)[0];
 const dict = (lang: Lang): Record<string, string[]> => ((BANK as unknown as { dict: Record<Lang, Record<string, string[]>> }).dict[lang] ?? {});
@@ -118,6 +122,8 @@ export interface CinState {
   /** 試合の後の関係への反映を済ませた（core/cin_social.ts） */
   socialDone?: boolean;
   live?: boolean;
+  /** 相談の NPC の手を、会場の画面（ui/games/cinhall.ts）が 1 人ずつ間を空けて出す（2026-12-04 本人「チャットが速い」） */
+  paced?: boolean;
   waiting?: Record<string, boolean>;
   /** 少し席を外している人（会場の時間だけ。手番は見送り、投票は自分が支持している候補。2026-12-03 本人） */
   stepOut?: Record<string, boolean>;
@@ -204,6 +210,7 @@ function startQuestion(s: CinState): void {
   if (s.stepOut) s.stepOut = {};
   s.stage = 1;
   s.sub = 'talk';
+  if (s.live) s.paced = true;
   s.round = 1;
   s.acts = {};
   s.ready = {};
@@ -229,6 +236,7 @@ function nextStageOrEnd(s: CinState): void {
   s.stage++;
   s.phase = 'answer';
   s.sub = 'talk';
+  if (s.live) s.paced = true;
   s.round = 1;
   s.acts = {};
   s.ready = {};
@@ -422,6 +430,8 @@ export interface CinView {
   genre: string;
   mask: string;
   hints: string[];
+  /** シルエット当ての絵（今の段階の見せ方）。文字当ては null */
+  pic: CinPicView | null;
   /** 自分が買った、次の段階のヒント（本人だけ） */
   bought: string | null;
   canBuy: boolean;
@@ -542,6 +552,7 @@ function viewOf(s: CinState, p: CharId | 'spectator'): CinView {
     genre: inQ ? qq.genre : '',
     mask: !inQ ? '' : over ? qq.answer : withGifts(qq.stages[stageIdx].mask, me ? giftsSeen(s, me) : []),
     hints: !inQ ? [] : qq.stages.slice(0, over ? STAGES : s.stage).map((x) => x.hint),
+    pic: !inQ || !qq.pic ? null : over || stageIdx >= qq.pic.crops.length ? { src: qq.pic.src, x: 0.5, y: 0.5, z: 1 } : { src: qq.pic.src, ...qq.pic.crops[stageIdx] },
     bought: me && inQ && !over ? boughtHint(s, me) : null,
     canBuy: !!me && buyBlock(s, me) === null,
     giftsIn: me && inQ ? giftsSeen(s, me) : [],
@@ -852,7 +863,7 @@ const QUESTION_HALL = new Set<CinPhase>(['prep', 'break', 'answer', 'verdict', '
 /** 会場の判定の時間 */
 const VERDICT_HALL_MS = 12_000;
 /** 解いているチームが 1 つだけの段階の長さ */
-const LAST_TEAM_MS = 30_000;
+const LAST_TEAM_MS = 45_000;
 
 function pendingOf(s: CinState): CharId[] {
   switch (s.phase) {
@@ -890,7 +901,9 @@ function bumpTalk(s: CinState, p: CharId): void {
 }
 /** 相談の巡を進める。最後の巡が終わっても、受付へ行った仲間が戻るまでは投票へ進めない */
 function advanceTalk(s: CinState): void {
-  if (s.phase !== 'answer' || s.sub !== 'talk' || talkPending(s).length) return;
+  // 解き終えたチームの人（1 巡目だけ受付で話せる）は待たない。待つと、解き終えて歩いている主人公の手番で
+  // 他のチームの相談が締切まで止まる（2026-12-04 本人「答え決まってまたカウントダウン」）
+  if (s.phase !== 'answer' || s.sub !== 'talk' || talkPending(s).some((p) => teamOf(s, p)?.status === 'solving')) return;
   if (s.round < TALK_ROUNDS) { s.round++; return; }
   if (anyAway(s)) return;
   s.sub = 'vote';
@@ -908,13 +921,11 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
   },
   init(players, rg: Rng, opts) {
     const lang: Lang = getLang() === 'en' ? 'en' : 'ja';
-    // 難しさの段（1〜3）から 1・2・2・3・3 問を選び、易しい順に出す（難易度の設定では変えない。2026-12-03 本人）
+    // 5 問とも同じ難しさ（易しい順の傾斜はつけない。2026-12-04 本人）。ジャンルは文字当てとシルエット当て：
+    // シルエットの問題があれば 2 問まで混ぜ、出す順も混ぜる（絵の素材が届くまでは文字当てだけ）
     const pool = rg.shuffle(bank(lang));
-    const want = [1, 2, 2, 3, 3].slice(0, A.questions);
-    const ids: string[] = [];
-    for (const lv of want) { const x = pool.find((y) => (y.level ?? 2) === lv && !ids.includes(y.id)); if (x) ids.push(x.id); }
-    for (const x of pool) if (ids.length < A.questions && !ids.includes(x.id)) ids.push(x.id);
-    ids.sort((a, b) => (pool.find((y) => y.id === a)!.level ?? 2) - (pool.find((y) => y.id === b)!.level ?? 2));
+    const sil = pool.filter((y) => y.genre === 'silhouette').slice(0, Math.min(2, A.questions - 1));
+    const ids = rg.shuffle([...sil, ...pool.filter((y) => y.genre !== 'silhouette').slice(0, A.questions - sil.length)].map((y) => y.id));
     const teamIds = A.teams as TeamId[];
     const per = Math.ceil(players.length / teamIds.length);
     const deck = rg.shuffle(teamIds.flatMap((id) => Array.from({ length: per }, () => id))).slice(0, players.length);
@@ -928,6 +939,8 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     };
   },
   live(s) { s.live = true; s.waiting ??= {}; },
+  held: (s, p) => !!s.paced && p !== 'hero' && s.phase === 'answer' && s.sub === 'talk' && talkers(s).includes(p),
+  unhold(s) { s.paced = false; },
   waiting(s) { return (s.phase === 'prep' || s.phase === 'break') ? s.players.filter((p) => !s.ready[p] && !!s.waiting?.[p]) : []; },
   // 会場の時間で遊ぶ時は、1 問の間（回答・判定・分配）も会場を歩き続ける（チームの会議室で相談する。2026-12-03 本人の決定②）。
   // 問題の終わり（正解の公開）だけ会場の時間を閉じ、全員ホールへ戻る
