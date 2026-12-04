@@ -10,7 +10,7 @@
  */
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { cinGuilt, type CinSight, type CinState } from '../matches/cin';
-import { adjustRel, rel } from './state';
+import { adjustRel, rel, shortName } from './state';
 import type { GameState } from './types';
 import type { GrillOutcome } from './cin_grill';
 
@@ -202,7 +202,7 @@ export function resolveOut(s: GameState, S: CinState, members: CharId[], d: Deba
       break;
     case 'silly': {
       // しりとりを白状：仲のいい人が多いと笑いで収まり、そうでなければ「10 億かかってるのに」と怒られる。どちらでも、相談中はやめる取り決めになる
-      lines.push({ who: t, key: 'cin.deb.out.silly', vars: v });
+      lines.push({ who: t, key: 'cin.deb.out.silly', vars: { ...v, emily: shortName(s, 'npc_09_asahina') } });
       const likeAvg = others.reduce((a, m) => a + (m === 'hero' ? 0 : rel(s, m, t).like), 0) / Math.max(1, others.length);
       const laugh = likeAvg + (r - 0.5) * 40 > 10 && d.heat < 70;
       const em = others.find((m) => m === 'npc_09_asahina');

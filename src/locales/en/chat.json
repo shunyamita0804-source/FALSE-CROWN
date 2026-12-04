@@ -331,9 +331,13 @@
  "cin.deb.joinHint.cover": "{name} will owe you. Calms the room.",
  "cin.deb.hero.press": "I want to know too. {name}, what were you doing?",
  "cin.deb.hero.cover": "Wait. Blaming {name} won't get us the answer.",
- "cin.deb.out.silly": "...Honestly? I was playing word chain with Emily.",
- "cin.deb.opt.silly": "Come clean: you were playing word chain with Emily",
+ "cin.deb.out.silly": "...Honestly? I was playing word chain with {emily}.",
+ "cin.deb.opt.silly": "Come clean: you were playing word chain with {emily}",
  "cin.deb.optHint.silly": "Laughed off if they like you; otherwise they get mad. You agree to stop during consults.",
  "cin.pm.deviceBubble": "(typing on the device)",
+ "cin.pm.shot.title": "Profile photo",
+ "cin.pm.shot.ready": "The device camera turns to your face",
+ "cin.pm.shot.done": "Click. Saved to your profile",
+ "cin.pm.shot.others": "Photos of the other {n} arrived too. These faces show in private chat",
  "_note": "Team chat (questioning teammates). 2026-12-04."
 }

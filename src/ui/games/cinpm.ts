@@ -103,7 +103,10 @@ export function cinPm(d: PmDeps) {
   const drawn = () => !!d.team('hero');
   /** 値が参加者の内部 ID なら名前にする（文に入れる値） */
   const dv = (vars?: Record<string, string | number>) => Object.fromEntries(Object.entries(vars ?? {}).map(([k, x]) => [k, typeof x === 'string' && S().players.includes(x as CharId) ? nm(x as CharId) : x]));
-  const textOf = (from: CharId, key: string, vars: Record<string, string | number> | undefined, id: number) => (from === 'hero' ? t(key, dv(vars)) : withEmoji(tn(key, from as NpcId, { ...dv(vars), _seed: `pm${id}` }), from, key, getLang()));
+  /** 文の中の人の名前（改名に合わせるため、名前は直に書かない）：self＝言った本人、peer／peerS＝主人公の相手（＋さん） */
+  const nameVars = (npc: CharId) => ({ self: nm(npc), peer: nm(npc), peerS: getLang() === 'ja' ? `${nm(npc)}さん` : nm(npc) });
+  const textOf = (from: CharId, key: string, vars: Record<string, string | number> | undefined, id: number, to?: CharId) =>
+    from === 'hero' ? t(key, { ...(to ? nameVars(to) : {}), ...dv(vars) }) : withEmoji(tn(key, from as NpcId, { ...nameVars(from), ...dv(vars), _seed: `pm${id}` }), from, key, getLang());
 
   // ---------- 場面 ----------
   const candOf = (id: CharId): string | null => {
@@ -373,7 +376,7 @@ export function cinPm(d: PmDeps) {
     banner?.remove();
     window.clearTimeout(bannerTimer);
     banner = h('button', { class: 'pm-banner', onclick: () => { banner?.remove(); banner = null; open(npc); } },
-      face(npc, 'sm'), h('span', { class: 'pm-banner-t' }, h('b', null, nm(npc)), h('span', null, textOf(m.from, m.key, m.vars, m.id))));
+      face(npc, 'sm'), h('span', { class: 'pm-banner-t' }, h('b', null, nm(npc)), h('span', null, textOf(m.from, m.key, m.vars, m.id, m.to))));
     document.body.append(banner);
     bannerTimer = window.setTimeout(() => { banner?.remove(); banner = null; }, 4800);
   };
@@ -394,7 +397,7 @@ export function cinPm(d: PmDeps) {
     if (M.typing.has(x) && cur !== x) return t('cin.pm.typing');
     const th = thread(S(), 'hero', x);
     const m = th[th.length - 1];
-    return m ? textOf(m.from, m.key, m.vars, m.id) : '';
+    return m ? textOf(m.from, m.key, m.vars, m.id, m.to) : '';
   };
   const row = (x: CharId) => {
     const n = unreadFrom(S(), 'hero', x);
@@ -412,12 +415,12 @@ export function cinPm(d: PmDeps) {
     const notes = M.notes.filter((n) => n.with === x);
     const lastMine = [...th].reverse().find((m) => m.from === 'hero');
     th.forEach((m, i) => {
-      for (const n of notes.filter((y) => y.at === i)) out.push(h('div', { class: 'pm-sys' }, t(n.key, dv(n.vars))));
-      const txt = textOf(m.from, m.key, m.vars, m.id);
+      for (const n of notes.filter((y) => y.at === i)) out.push(h('div', { class: 'pm-sys' }, t(n.key, { ...nameVars(n.with), ...dv(n.vars) })));
+      const txt = textOf(m.from, m.key, m.vars, m.id, m.to);
       if (m.from === 'hero') out.push(h('div', { class: 'pm-msg me' }, h('span', { class: 'pm-read' }, m.read ? t('cin.pm.read') : ''), h('div', { class: 'pm-bub' }, txt)));
       else out.push(h('div', { class: 'pm-msg' }, face(x, 'pm-av sm'), h('div', { class: 'pm-bub' }, txt)));
     });
-    for (const n of notes.filter((y) => y.at >= th.length)) out.push(h('div', { class: 'pm-sys' }, t(n.key, dv(n.vars))));
+    for (const n of notes.filter((y) => y.at >= th.length)) out.push(h('div', { class: 'pm-sys' }, t(n.key, { ...nameVars(n.with), ...dv(n.vars) })));
     if (M.typing.has(x)) out.push(h('div', { class: 'pm-msg' }, face(x, 'pm-av sm'), h('div', { class: 'pm-bub typing', 'aria-label': t('cin.pm.typing') }, h('i'), h('i'), h('i'))));
     else if (lastMine && lastMine.read && th[th.length - 1] === lastMine && !M.reading.has(x) && d.now() - (M.last.get(x) ?? 0) > 8000) out.push(h('div', { class: 'pm-sys dim' }, t('cin.pm.silent')));
     if (!th.length && !notes.length) out.push(h('div', { class: 'pm-sys dim' }, t('cin.pm.empty')));

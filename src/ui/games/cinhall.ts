@@ -35,6 +35,7 @@ import { closeTalkLayers, nearHero, type HallCommand, type HallHooks, type HallT
 import type { MatchUi } from '../matchui';
 import { boughtText, cinRankDialog, cinTeamDialog, type Local } from './cin';
 import { cinPm } from './cinpm';
+import { face } from '../art';
 import { useCinLines } from './cinlines';
 
 type Plan = 'idle' | 'going' | 'drawing' | 'back' | 'done';
@@ -1220,7 +1221,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (target === 'hero') {
         Sound.se('notice');
         out = await choose<DebateOut>(t('cin.deb.heroTitle'), h('div', { class: 'small dim' }, t('cin.deb.heroNote', { heat: heatLabel })),
-          d.outs.map((x) => ({ label: t(`cin.deb.opt.${x}`), value: x, hint: t(`cin.deb.optHint.${x}`), ...(x === 'share' ? { kind: 'primary' as const } : {}) })), { pauses: false, cancel: 'justify' });
+          d.outs.map((x) => ({ label: t(`cin.deb.opt.${x}`, { emily: nm('npc_09_asahina' as CharId) }), value: x, hint: t(`cin.deb.optHint.${x}`), ...(x === 'share' ? { kind: 'primary' as const } : {}) })), { pauses: false, cancel: 'justify' });
       } else {
         if (seated()) {
           side = await choose<'press' | 'cover' | 'watch'>(t('cin.deb.joinTitle', { name: nm(target) }), h('div', { class: 'small dim' }, heatLabel), [
@@ -1523,8 +1524,40 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const watchDevice = () => {
     if (deviceGiven() || !team('hero')) return;
     (slot as unknown as { _cinDevice?: boolean })._cinDevice = true;
-    Sound.se('notice');
-    toast(t('cin.pm.device'), 'info', 5200);
+    profileShot();
+  };
+  /**
+   * 端末を受け取ったその場で、プロフィール写真を撮る一幕（2026-12-04 本人「初日は顔を覚えていない。受け取った後にプロフィールアイコンをその場で設定、
+   * 写メを撮る流れ。時間はかけずパパッと勝手に。みんなプロフィールはアイコンが出てる」）。
+   * 操作は要らない：カメラ → シャッター → 登録 → ほかの 11 人の写真と名前が並ぶ（ここで顔と名前を一度見せる）。4 秒ほどで閉じ、押せばすぐ閉じる。時計は止める
+   */
+  const profileShot = () => {
+    const others = slot.players.filter((p) => p !== 'hero') as CharId[];
+    const cap = h('p', { class: 'cin-shot-cap' }, t('cin.pm.shot.ready'));
+    const lens = h('div', { class: 'cin-shot-lens' }, face('hero', 'cin-shot-me'));
+    const grid = h('div', { class: 'cin-shot-grid' });
+    const card = h('div', { class: 'cin-shot' }, h('b', { class: 'cin-shot-t' }, t('cin.pm.shot.title')), lens, cap, grid);
+    const el = h('div', { class: 'overlay cin-shot-layer' }, card);
+    let closed = false;
+    const timers: number[] = [];
+    const done = () => {
+      if (closed) return;
+      closed = true;
+      timers.forEach((x) => clearTimeout(x));
+      closeLayer(layer);
+      Sound.se('notice');
+      toast(t('cin.pm.device'), 'info', 5200);
+    };
+    el.addEventListener('pointerup', done);
+    const layer = openLayer(el, { pausesClock: true, onCancel: done, name: 'cinShot' });
+    const at = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
+    at(650, () => { Sound.se('shutter'); lens.classList.add('flash'); cap.textContent = t('cin.pm.shot.done'); });
+    at(1350, () => {
+      card.classList.add('wide');
+      cap.textContent = t('cin.pm.shot.others', { n: others.length });
+      others.forEach((id, i) => at(i * 55, () => grid.appendChild(h('span', { class: 'cin-shot-p' }, face(id, 'cin-shot-av'), h('small', null, nm(id))))));
+    });
+    at(1350 + others.length * 55 + 2600, done);
   };
 
   const counts = () => (['A', 'B', 'C'] as TeamId[]).map((x) => `${x} ${st().teams.find((y) => y.id === x)?.members.length ?? 0}`).join('　');

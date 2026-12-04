@@ -269,11 +269,11 @@ node('mRival',
      O('mrNo', 'kind', '今は集中しよう', B(S('mrNoRe', '……真面目か。でも、そういうとこ嫌いじゃない'), rel={'trust': 2})))
 
 # ココ
-T('npc_03_kurose', 'cSweet', 'ねえねえ、この大会終わったら何食べたい？ココはね、パフェ！',
+T('npc_03_kurose', 'cSweet', 'ねえねえ、この大会終わったら何食べたい？{self}はね、パフェ！',
   O('csSweet', 'kind', 'パフェいいね、一緒に行こ', B(S('csSweetRe', 'ほんと！？約束ね！写真いっぱい撮ろ'), rel={'like': 4})),
   O('csMeat', 'cool', 'お肉かな', B(S('csMeatRe', 'わかる〜！焼肉もいいなあ。……どっちも行こ？'), rel={'like': 2})),
-  O('csYou', 'sweet', 'ココが行きたいとこならどこでも', B(S('csYouRe', 'えへへ、そういうこと言うの、ずるい'), rel={'like': 4})))
-T('npc_03_kurose', 'cWorry', '……ねえ、ココってさ、みんなに嫌われてないかな',
+  O('csYou', 'sweet', '{peer}が行きたいとこならどこでも', B(S('csYouRe', 'えへへ、そういうこと言うの、ずるい'), rel={'like': 4})))
+T('npc_03_kurose', 'cWorry', '……ねえ、{self}ってさ、みんなに嫌われてないかな',
   O('cwNo', 'kind', '嫌われてないよ。少なくとも私は好き', B(S('cwNoRe', '……えへへ。ありがと。今の、スクショした'), rel={'like': 5, 'trust': 2})),
   O('cwWhy', 'ask', '何かあったの？', B(S('cwWhyRe', 'さっき話しかけたら、目そらされた気がして……気のせいかな'), ask='cWorry2')),
   O('cwJoke', 'joke', 'そういうとこが好かれてるんだよ', B(S('cwJokeRe', 'どういうとこ！？……でも、ちょっと元気出た'), rel={'like': 2})))
@@ -315,7 +315,7 @@ T('npc_10_kujo', 'fPast', '……昔、全部なくしたことがある。金�
 
 # ロザリー
 T('npc_11_kisaragi', 'rTired', 'ねえ、たまに全部放り出して、遠くに行きたくならない？',
-  O('rtYes', 'kind', 'なるよ。ロザリーも？', B(S('rtYesRe', '……私だってなるわ。みんな、私は平気だと思ってるけど'), rel={'like': 2, 'trust': 3}, ask='rTired2')),
+  O('rtYes', 'kind', 'なるよ。{peer}も？', B(S('rtYesRe', '……私だってなるわ。みんな、私は平気だと思ってるけど'), rel={'like': 2, 'trust': 3}, ask='rTired2')),
   O('rtWhere', 'ask', 'どこに行きたいの？', B(S('rtWhereRe', '誰も私を知らない所。……ふふ、ないわね、そんな所'), rel={'like': 2})),
   O('rtStay', 'sweet', '今は放り出さないで。ここにいてよ', B(S('rtStayRe', '……そういうこと、さらっと言うのね。ずるい人'), rel={'like': 5}, like=20), B(S('rtStayCool', 'ふふ。考えておくわ'), rel={'like': 1})))
 node('rTired2',
@@ -343,7 +343,7 @@ node('rdWork2',
 
 # クロエ
 T('npc_05_shiraishi', 'clWatch', 'さっき、少し笑ったでしょう。何がおかしかったの？',
-  O('clTruth', 'kind', 'ダニーが変な顔してた', B(S('clTruthRe', 'ふふ。……あなた、よく人を見てるのね'), rel={'like': 2})),
+  O('clTruth', 'kind', 'さっき、隣の人が変な顔してた', B(S('clTruthRe', 'ふふ。……あなた、よく人を見てるのね'), rel={'like': 2})),
   O('clYou', 'sweet', 'あなたが真剣な顔してたから', B(S('clYouRe', '……からかってるでしょう。……悪い気はしないけど'), rel={'like': 3})),
   O('clSecret', 'joke', 'ないしょ', B(S('clSecretRe', 'そう言われると、余計に気になるわ'), rel={'like': 1})))
 
@@ -361,7 +361,7 @@ T('npc_12_kuze', 'aYoung', '若い頃はね、こういう遊びを仲間と夜�
 
 # ヘレナ
 T('npc_15_helena', 'hSweet', '……甘いもの、好き？いえ、別に。聞いてみただけ',
-  O('hsYes', 'kind', '好き。ヘレナさんは？', B(S('hsYesRe', '……好きよ。でも、人に言うと意外って笑われるの'), rel={'like': 2})),
+  O('hsYes', 'kind', '好き。{peerS}は？', B(S('hsYesRe', '……好きよ。でも、人に言うと意外って笑われるの'), rel={'like': 2})),
   O('hsJoke', 'joke', '何か持ってるの？', B(S('hsJokeRe', '……あとで一つだけあげる。誰にも言わないで'), rel={'like': 3})),
   O('hsNo', 'cool', 'あんまり', B(S('hsNoRe', 'そう。……覚えておく'))))
 

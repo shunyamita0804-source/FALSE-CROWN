@@ -77,7 +77,7 @@ for tok in W.split():
     d, r, c = tok.split('/')
     WORDS.append([d, r or d, c])
 with open('src/data/shiri_words.json', 'w', encoding='utf-8') as _f:
-    _f.write('{"_note": "エミリーのしりとりの言葉（scripts/locale/shiri.py）。[表示, よみ, 種類]", "words": [\n' + ',\n'.join(_json.dumps(w, ensure_ascii=False) for w in WORDS) + '\n]}\n')
+    _f.write('{"_note": "個別チャットのしりとりの言葉（scripts/locale/shiri.py）。[表示, よみ, 種類]", "words": [\n' + ',\n'.join(_json.dumps(w, ensure_ascii=False) for w in WORDS) + '\n]}\n')
 
 # ---- エミリーの文（エミリーだけが言う。{w} 言葉・{k} 続ける字・{h} 主人公の勝ち数・{e} エミリーの勝ち数） ----
 def E(key, *lines):
@@ -115,4 +115,4 @@ put('cin.pm.r.s.againNo', 'またあとでね')
 put('cin.pm.tag.shiri', 'しりとり')
 put('cin.pm.tag.trap', '攻める')
 put('cin.pm.tag.lose', 'わざと負ける')
-put('cin.pm.sys.shiri', 'エミリーとのしりとり：{h}勝{e}敗')
+put('cin.pm.sys.shiri', '{peer}とのしりとり：{h}勝{e}敗')

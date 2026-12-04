@@ -338,16 +338,21 @@ put('cin.deb.joinHint.press', '{name}との仲は冷えるが、チームの空�
 put('cin.deb.joinHint.cover', '{name}には大きな借りになる。空気は和らぐ', e='{name} will owe you. Calms the room.')
 put('cin.deb.hero.press', '私も聞きたい。{name}、何してたの？', e='I want to know too. {name}, what were you doing?')
 put('cin.deb.hero.cover', '待って。{name}を責めても答えは出ないよ', e='Wait. Blaming {name} won\'t get us the answer.')
-put('cin.deb.out.silly', '……正直に言う。エミリーとしりとりしてた', e='...Honestly? I was playing word chain with Emily.')
+put('cin.deb.out.silly', '……正直に言う。{emily}としりとりしてた', e='...Honestly? I was playing word chain with {emily}.')
 put('cin.deb.end.sillyEmily', 'ごめんなさい、私が誘ったの……', 'すみません、私が誘ったんです……', '……誘ったのは俺だ', 'ごめんなさい、私が誘ったの……', '誘ったのは私なんだ。すまないね')
 put('cin.deb.end.sillyLaugh', '……しりとり？ちょっと、真面目に聞いて損した。……相談中はやめてね', '……しりとり、ですか。真面目に聞いて損しました。相談中はやめてください', '……しりとりだと？……相談中はやめろ', '……しりとり？ふふ、真面目に聞いて損したわ。相談中はやめてね', '……しりとりかい。ははは。相談中はやめておくれ')
 put('cin.deb.end.sillyAngry', '……は？10億かかってるんだけど。相談中にしりとり？', '……10億がかかっているんですよ。相談中にしりとりですか', '……10億かかってるんだぞ。ふざけるな', '……10億かかってるのよ？相談中にしりとり？', '……10億がかかっているんだよ。相談中にしりとりとはね')
-put('cin.deb.opt.silly', '正直に言う：エミリーとしりとりしてた', e='Come clean: you were playing word chain with Emily')
+put('cin.deb.opt.silly', '正直に言う：{emily}としりとりしてた', e='Come clean: you were playing word chain with {emily}')
 put('cin.deb.optHint.silly', '仲がいいと笑って収まる。そうでなければ怒られる。相談中はやめる取り決めになる', e='Laughed off if they like you; otherwise they get mad. You agree to stop during consults.')
 put('cin.meet.chance.0', 'あ、偶然。……そっちも買い出し？', 'あ、偶然ですね。……そちらも買い出しですか', '……偶然だな。買い出しか', 'あら、偶然ね。そっちも買い出し？', 'おや、偶然だね。君も買い出しかい')
 put('cin.meet.chance.1', 'ここで会うと思わなかった。……ちょっとだけ話す？', 'ここで会うとは思いませんでした。……少し話しますか', '……ちょうどいい。少し話すか', 'ここで会うなんてね。……少しだけ話す？', 'ここで会うとはね。……少し話そうか')
 put('cin.meet.chance.2', '……あ。見なかったことにして', '……見なかったことにしてください', '……見なかったことにしろ', '……あら。見なかったことにして', '……おや。見なかったことにしておくれ')
 put('cin.pm.deviceBubble', '（端末を打っている）', e='(typing on the device)')
+# 端末を受け取った時のプロフィール写真（2026-12-04）
+put('cin.pm.shot.title', 'プロフィール写真', e='Profile photo')
+put('cin.pm.shot.ready', '端末のカメラが、あなたの顔に向いた', e='The device camera turns to your face')
+put('cin.pm.shot.done', 'カシャッ。プロフィールに登録しました', e='Click. Saved to your profile')
+put('cin.pm.shot.others', 'ほかの {n} 人の写真も届きました。個別チャットにはこの顔が出ます', e='Photos of the other {n} arrived too. These faces show in private chat')
 import os as _os0
 for _f0 in ('pm_tree.py', 'shiri.py'): exec(open(_os0.path.join(_os0.path.dirname(_os0.path.abspath(__file__)), _f0), encoding='utf-8').read())
 en['_note'] = 'Team chat (questioning teammates). 2026-12-04.'
