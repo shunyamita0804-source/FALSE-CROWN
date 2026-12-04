@@ -165,6 +165,7 @@ function secretsEl(v: CinView, ui: MatchUi): HTMLElement | null {
   const xs: HTMLElement[] = [];
   for (const g of v.giftsIn) xs.push(h('div', { class: 'cin-secret gift' }, face(g.from, 'sm'), t('cin.chat.gift', { name: ui.name(g.from), team: v.teamOf[g.from] ?? '', n: g.idx + 1, ch: g.ch })));
   for (const x of v.tipsIn) xs.push(h('div', { class: 'cin-secret' }, face(x.from, 'sm'), t('cin.chat.tip', { name: ui.name(x.from), text: x.text })));
+  for (const x of v.xhintsIn) xs.push(h('div', { class: 'cin-secret hint' }, face(x.from, 'sm'), t('cin.chat.xhint', { name: ui.name(x.from), st: x.stage + 1, text: x.text })));
   return xs.length ? h('div', { class: 'cin-secrets' }, ...xs) : null;
 }
 
@@ -205,7 +206,17 @@ function candRows(v: CinView, pick?: (c: CinCand) => void): HTMLElement {
 /** チームの 4 人（点と推理信用度）。相談の画面には出さず、ホール・会議室を歩いている時の「チーム」から開く（2026-12-04 本人） */
 export async function cinTeamDialog(v: CinView, ui: MatchUi): Promise<void> {
   if (!v.myTeam) return;
-  await choose(t('cin.teamTag', { team: v.myTeam }), h('div', { class: 'cin-mems' }, creditHead(), ...[v.self as CharId, ...v.mates].map((m) => memberRow(v, ui, m))), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true });
+  await choose(t('cin.teamTag', { team: v.myTeam }), h('div', { class: 'cin-mems' }, creditHead(), ...[v.self as CharId, ...v.mates].map((m) => memberRow(v, ui, m)), bondList(v, ui)), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true });
+}
+
+/** 組んでいる別チームの人と、この試合だけの信用度（2026-12-04 本人：試合中の信用度は友好度と分ける） */
+function bondList(v: CinView, ui: MatchUi): HTMLElement | null {
+  const xs = Object.entries(v.bonds).filter(([o]) => v.deals.includes(o as CharId) || v.bonds[o] !== 40);
+  if (!xs.length) return null;
+  const lv = (b: number) => (b >= 70 ? 'high' : b >= 45 ? 'mid' : 'low');
+  return h('div', { class: 'cin-bonds' }, h('small', { class: 'cin-cap' }, t('cin.bond.title')),
+    ...xs.sort((a, b) => b[1] - a[1]).map(([o, b]) => h('div', { class: `cin-bond ${lv(b)}` }, face(o as CharId, 'xs'), h('b', null, ui.name(o as CharId)), h('small', { class: 'dim' }, t('cin.teamTag', { team: v.teamOf[o] ?? '' })),
+      h('span', { class: 'cin-bond-bar' }, h('i', { style: `width:${b}%` })), h('small', null, `${t(`cin.bond.lv.${lv(b)}`)} ${b}`), v.deals.includes(o as CharId) ? null : h('small', { class: 'dim' }, t('cin.bond.notDealt')))));
 }
 
 async function askConf(title: string): Promise<number | null> {

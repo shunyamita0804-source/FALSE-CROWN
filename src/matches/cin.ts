@@ -79,6 +79,12 @@ export interface CinGift { q: number; stage: number; from: CharId; to: CharId; i
 export interface CinDealPay { by: CharId; pieces?: number; medal?: boolean }
 export interface CinDeal { a: CharId; b: CharId; kind: 'share'; q: number; pay?: CinDealPay }
 export interface CinDealOut { q: number; from: CharId; to: CharId; kind: 'kept' | 'lied' | 'missed' }
+/** 組んだ相手との、この試合だけの信用度が動いた理由（2026-12-04 本人「正解に近い情報ほど大きく上がる。嘘・裏切りは大きく下がる」） */
+export type CinBondWhy = 'answerTrue' | 'answerFalse' | 'letter' | 'hintTrue' | 'hintFalse' | 'missed' | 'met';
+/** by が other に何かをした（して信用が動いた）。信用度は 2 人で 1 つ */
+export interface CinBondEvent { q: number; stage: number; by: CharId; other: CharId; d: number; why: CinBondWhy }
+/** 組んだ別チームの人へ、買ったヒント（と称する物）を教えた。held は会場で会うまで届かない */
+export interface CinXHint { q: number; stage: number; from: CharId; to: CharId; text: string; held?: boolean }
 export interface CinCreditEvent { q: number; who: CharId; kind: keyof typeof P.creditDelta; delta: number }
 
 export type CinPhase = 'brief' | 'prep' | 'answer' | 'verdict' | 'split' | 'reveal' | 'break' | 'done';
@@ -127,6 +133,10 @@ export interface CinState {
   waiting?: Record<string, boolean>;
   /** 少し席を外している人（会場の時間だけ。手番は見送り、投票は自分が支持している候補。2026-12-03 本人） */
   stepOut?: Record<string, boolean>;
+  /** 組んだ相手との、この試合だけの信用度（bondKey で 2 人に 1 つ。0〜100） */
+  bond?: Record<string, number>;
+  bondLog?: CinBondEvent[];
+  xhints?: CinXHint[];
 }
 
 export type CinMove =
@@ -152,9 +162,12 @@ export type CinMove =
   /** 答えが分かったチームの人が、まだ解けていない別チームの人に、伏せ字を 1 文字だけこっそり教える（1 問に 1 回。ピースは動かない。2026-12-03 本人） */
   | { t: 'gift'; to: CharId }
   | { t: 'visit' }
-  | { t: 'report'; text: string }
+  /** aside：受付から戻った時の報告（手番を使わない。「ヒントを買ってくる」と言って出た人。2026-12-04 本人） */
+  | { t: 'report'; text: string; aside?: boolean }
   /** face：会場で別チームの人と会って、その場で伝える（ノックで呼び出した時など。手番を使わない。同じ相手には 1 問に 1 回） */
   | { t: 'xtell'; to: CharId; text: string; face?: boolean }
+  /** 組んだ別チームの人へ、買ったヒントを教える（本物とは限らない。手番を使わない。同じ相手には 1 段階に 1 回） */
+  | { t: 'xhint'; to: CharId; text: string; face?: boolean }
   | { t: 'pass' }
   | { t: 'vote'; cid: number | null }
   | { t: 'offer'; alloc: Record<string, number> }
@@ -177,6 +190,17 @@ const anyAway = (s: CinState) => !!s.live && (s.asks ?? []).some((x) => x.q === 
 const proposedNow = (s: CinState, p: CharId) => s.log.some((x) => x.q === s.qi && x.stage === s.stage && x.who === p && x.kind === 'propose');
 const toldNow = (s: CinState, p: CharId) => s.tips.some((x) => x.from === p && x.q === s.qi && x.stage === s.stage);
 export const dealsOf = (s: Pick<CinState, 'deals'>, p: CharId): CharId[] => s.deals.filter((d) => d.a === p || d.b === p).map((d) => (d.a === p ? d.b : d.a));
+const BOND = P.bond;
+export const bondKey = (a: CharId, b: CharId): string => [a, b].sort().join('|');
+/** 2 人の、この試合だけの信用度（組んでいれば 50 から、組んでいなければ 40 から） */
+export function bondOf(s: Pick<CinState, 'bond' | 'deals'>, a: CharId, b: CharId): number {
+  return s.bond?.[bondKey(a, b)] ?? (dealsOf(s, a).includes(b) ? BOND.start : BOND.start - 10);
+}
+function bump(s: CinState, by: CharId, other: CharId, why: CinBondWhy, stage = s.stage): void {
+  const d = BOND[why];
+  (s.bond ??= {})[bondKey(by, other)] = Math.max(0, Math.min(100, bondOf(s, by, other) + d));
+  (s.bondLog ??= []).push({ q: s.qi, stage, by, other, d, why });
+}
 
 /** 買ったヒント（次の段階の文章）。第 1 段階で買えば第 2 段階の文、第 2 段階で買えば第 3 段階の文 */
 function boughtHint(s: CinState, p: CharId): string | null {
@@ -386,10 +410,11 @@ function reveal(s: CinState): void {
   }
   // 報告の照合（次の段階のヒントと同じなら本当。一度でも嘘が見つかれば −20、本当は +5。同じ人・同じ種類は 1 回）
   for (const r of s.reports.filter((x) => x.q === s.qi)) {
-    r.truth = qq.stages[r.stage]?.hint === r.text;
+    r.truth = hintMatches(qq.stages[r.stage]?.hint, r.text);
     add(r.who, r.truth ? 'trueHint' : 'falseHint');
   }
   judgeDeals(s, qq);
+  judgeBonds(s, qq);
   s.phase = 'reveal';
   s.ready = {};
 }
@@ -412,6 +437,35 @@ function judgeDeals(s: CinState, qq: CinQuestion): void {
       out.push({ q: s.qi, from, to, kind });
     }
   }
+}
+
+/**
+ * 報告したヒントが本当か。同じ文のほか、より広い言い方で当たっている物（本当は「動物」で「生き物」と言った）も本当とみなす
+ * （2026-12-04 本人「偶然近い言い方で切り抜けられることもある」）。広い言い方の表は cin.json の provisional.broader
+ */
+function hintMatches(real: string | undefined, said: string): boolean {
+  if (!real) return false;
+  if (real === said) return true;
+  const wide = (P as unknown as { broader?: Record<string, unknown> }).broader?.[said];
+  return Array.isArray(wide) && wide.includes(real);
+}
+
+/**
+ * この試合だけの信用度（正解の発表で、届いた話の真偽が分かる）。答え＞1 文字（渡した時）＞ヒントの順に大きく動く。
+ * 届いていない話（会いに行かなかった）は数えない。同じ 2 人・同じ種類は 1 問に 1 回
+ */
+function judgeBonds(s: CinState, qq: CinQuestion): void {
+  const seen = new Set<string>();
+  const once = (k: string) => (seen.has(k) ? false : (seen.add(k), true));
+  for (const x of s.tips.filter((y) => y.q === s.qi && !y.held)) {
+    const ok = isRight(qq, x.text);
+    if (once(`a:${x.from}>${x.to}`)) bump(s, x.from, x.to, ok ? 'answerTrue' : 'answerFalse', x.stage);
+  }
+  for (const x of (s.xhints ?? []).filter((y) => y.q === s.qi && !y.held)) {
+    const ok = hintMatches(qq.stages[x.stage]?.hint, x.text);
+    if (once(`h:${x.from}>${x.to}:${x.stage}`)) bump(s, x.from, x.to, ok ? 'hintTrue' : 'hintFalse', x.stage);
+  }
+  for (const o of (s.dealOut ?? []).filter((y) => y.q === s.qi && y.kind === 'missed')) bump(s, o.from, o.to, 'missed');
 }
 
 // ---------------- 表示 ----------------
@@ -477,6 +531,12 @@ export interface CinView {
   /** 報告で選べる文（共通の辞書から。買った人は同じ分類から） */
   reportChoices: string[];
   deals: CharId[];
+  /** 自分と、組んだ相手・やり取りのあった人との、この試合だけの信用度 */
+  bonds: Record<string, number>;
+  /** 組んだ相手から届いた「買ったヒント」（この問題。会いに行って受け取った物だけ） */
+  xhintsIn: CinXHint[];
+  /** この段階で、ヒントを教えた相手 */
+  xhintTo: CharId[];
   visited: boolean;
   /** 問題の終わり：正解 */
   answer: string | null;
@@ -507,7 +567,7 @@ const giftsTo = (s: CinState, p: CharId): CinGift[] => (s.gifts ?? []).filter((x
 /** 本人に届いている 1 文字（会議室の前で会うまで預かりの物は除く） */
 const giftsSeen = (s: CinState, p: CharId): CinGift[] => giftsTo(s, p).filter((x) => !x.held);
 /** from が p あてに預かっている話（会議室の前で会うまで届かない） */
-const heldFrom = (s: CinState, p: CharId, from: CharId) => [...(s.gifts ?? []).filter((x) => x.q === s.qi && x.to === p && x.from === from && x.held), ...s.tips.filter((x) => x.q === s.qi && x.to === p && x.from === from && x.held)];
+const heldFrom = (s: CinState, p: CharId, from: CharId) => [...(s.gifts ?? []).filter((x) => x.q === s.qi && x.to === p && x.from === from && x.held), ...s.tips.filter((x) => x.q === s.qi && x.to === p && x.from === from && x.held), ...(s.xhints ?? []).filter((x) => x.q === s.qi && x.to === p && x.from === from && x.held)];
 /** 主人公あての話を、会議室の前まで来て渡す形にするか（会場の時間・NPC から主人公へ） */
 const holdFor = (s: CinState, from: CharId, to: CharId) => !!s.live && to === 'hero' && from !== 'hero';
 export const stepOutNow = (s: Pick<CinState, 'stepOut' | 'live'>, p: CharId) => !!s.live && !!s.stepOut?.[p];
@@ -586,6 +646,9 @@ function viewOf(s: CinState, p: CharId | 'spectator'): CinView {
     split: tm?.split ? structuredClone(tm.split) : null,
     reportChoices: s.phase === 'answer' ? reportChoices(s, me) : [],
     deals: me ? dealsOf(s, me) : [],
+    bonds: me ? Object.fromEntries([...new Set([...dealsOf(s, me), ...(s.bondLog ?? []).filter((x) => x.by === me || x.other === me).map((x) => (x.by === me ? x.other : x.by))])].map((o) => [o, bondOf(s, me, o)])) : {},
+    xhintsIn: me ? (s.xhints ?? []).filter((x) => x.q === s.qi && x.to === me && !x.held) : [],
+    xhintTo: me ? (s.xhints ?? []).filter((x) => x.q === s.qi && x.stage === s.stage && x.from === me).map((x) => x.to) : [],
     visited: !!(me && visitedNow(s, me)),
     answer: over && inQ ? qq.answer : null,
     cands0: inQ ? qq.cands.map((c) => ({ t: c.t, fit: c.fit, tags: c.tags })) : [],
@@ -640,6 +703,10 @@ function cpuBelief(v: CinView, ctx: AiCtx): Map<string, number> {
     const trust = (ctx.relation(r.who).trust - 50) / 100 + ((v.credit[r.who] ?? 50) - 50) / 100;
     if (!v.bought && ctx.rng.chance(Math.max(0.1, Math.min(0.95, N.believeReport + trust)))) extra.push(r.text);
   }
+  // 組んだ相手から届いたヒント：その試合の信用度しだいで信じる
+  for (const x of v.xhintsIn.filter((y) => y.stage === v.stage)) {
+    if (!v.bought && ctx.rng.chance(Math.max(0.1, Math.min(0.95, 0.35 + ((v.bonds[x.from] ?? 50) - 40) / 60)))) extra.push(x.text);
+  }
   const b = belief(v, extra);
   // 別チームの人からもらった 1 文字：その位置の字が合う候補を強く、合わない候補を弱く
   for (const g of v.giftsIn) for (const [k, w] of b) b.set(k, w * ([...k][g.idx] === g.ch ? 3 : 0.25));
@@ -651,7 +718,7 @@ function cpuBelief(v: CinView, ctx: AiCtx): Map<string, number> {
   for (const k of [...b.keys()]) if (!rg.chance(r) && !v.cands.some((c) => norm(c.text) === norm(k)) && k !== v.bought) b.delete(k);
   // 他チームから届いた答え（約束の相手からは信じやすい）
   for (const tp of v.tipsIn.filter((x) => x.stage <= v.stage)) {
-    const w = v.deals.includes(tp.from) ? 2.5 : 1.3;
+    const w = (v.deals.includes(tp.from) ? 2.5 : 1.3) * (0.6 + (v.bonds[tp.from] ?? 45) / 100);
     b.set(tp.text, (b.get(tp.text) ?? 0.05) * w + 0.15);
   }
   return b;
@@ -687,14 +754,16 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
       if (cand.length) {
         const gr = Rng.from(`cin:gift|${me}|${v.qid}|${v.stage}|${Object.values(v.pts).join(',')}`);
         const ps = ctx.personality;
-        const to = cand.includes('hero') && gr.chance(0.5) ? 'hero' : cand[Math.floor(gr.next() * cand.length)];
-        const p = Math.max(0.05, Math.min(0.75, N.giftBase + (ps.morality - 50) / 150 + (50 - ps.greed) / 200 + (ctx.relation(to).like - 50) / 200));
+        // 信用の高い組んだ相手がいれば、その人へ（2026-12-04 本人「信用が上がるほど向こうも教えてくれる」）
+        const close = cand.filter((x) => v.deals.includes(x) && (v.bonds[x] ?? 50) >= N.giftBond).sort((a, b) => (v.bonds[b] ?? 0) - (v.bonds[a] ?? 0))[0];
+        const to = close ?? (cand.includes('hero') && gr.chance(0.5) ? 'hero' : cand[Math.floor(gr.next() * cand.length)]);
+        const p = Math.max(0.05, Math.min(0.9, N.giftBase + (ps.morality - 50) / 150 + (50 - ps.greed) / 200 + (ctx.relation(to).like - 50) / 200 + ((v.bonds[to] ?? 45) - 50) / 80));
         if (gr.chance(p)) return { t: 'gift', to };
       }
     }
     const solvedText = [...v.verdicts].reverse().find((x) => x.team === v.myTeam && x.ok)?.text;
     const to = v.deals.find((d) => v.teamOf[d] && v.teamOf[d] !== v.myTeam && !v.tipsOut.some((x) => x.to === d));
-    const keep = N.shareKeep * (0.5 + ctx.personality.loyalty / 200) + (ctx.personality.morality - 50) / 300;
+    const keep = N.shareKeep * (0.5 + ctx.personality.loyalty / 200) + (ctx.personality.morality - 50) / 300 + (to ? ((v.bonds[to] ?? 50) - 50) / 150 : 0);
     if (O.crossTalk === 'desk' && solvedText && to) {
       // 守る：正しい答えを伝える。守らない人のうち、道徳心が低く欲の強い人・相手を信じていない人は、違う答えをわざと伝えることがある。どちらでもなければ行かない
       // 守るか・嘘をつくかは、この段階で一度だけ決める（受付へ行く手と伝える手で決め直さない）
@@ -705,7 +774,7 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
       const wrong = v.cands.find((c) => norm(c.text) !== norm(solvedText))?.text
         ?? [...cpuBelief(v, ctx).entries()].filter(([k]) => norm(k) !== norm(solvedText)).sort((a, b) => b[1] - a[1])[0]?.[0];
       // 裏切りやすさ（2026-12-03 本人了承で引き上げ）：守らない人のうち、基本の割合＋道徳心の低さ・欲・相手への不信
-      const pLie = Math.max(0, Math.min(N.dealLieChance, N.dealLieBase + (50 - ps.morality) / 100 + (ps.greed - 50) / 200 + (50 - ctx.relation(to).trust) / 200));
+      const pLie = Math.max(0, Math.min(N.dealLieChance, N.dealLieBase + (50 - ps.morality) / 100 + (ps.greed - 50) / 200 + (50 - ctx.relation(to).trust) / 200 - ((v.bonds[to] ?? 50) - 50) / 100));
       const lie = !honest && !!wrong && dr.chance(pLie);
       if (honest || lie) {
         if (!v.visited) return { t: 'visit' };
@@ -720,6 +789,24 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
   // 仲間に頼まれた（引き受けた）人は、受付で買ってくる
   if (v.askedBy && v.canBuy && ctx.pieces >= A.hintCost) return { t: 'buy' };
   if (v.round === 1 && v.canBuy && ctx.pieces >= A.hintCost && ctx.rng.chance(N.buyChance * (1.2 - ctx.personality.greed / 150))) return { t: 'buy' };
+  // 買ったヒントを、組んだ別チームの人へ（信用が高いほど本物を。低い・裏切る気なら別の言葉。手番は使わない）
+  if (v.bought && v.stage < STAGES) {
+    const solvedTeams = new Set(v.verdicts.filter((x) => x.ok).map((x) => x.team));
+    const to = v.deals.find((d) => v.teamOf[d] && v.teamOf[d] !== v.myTeam && !solvedTeams.has(v.teamOf[d]!) && !v.xhintTo.includes(d) && (v.bonds[d] ?? 50) >= N.xhintBond);
+    const xr = Rng.from(`cin:xhint|${me}|${to}|${v.qid}|${v.stage}`);
+    if (to && xr.chance(N.xhintChance * (0.6 + (v.bonds[to] ?? 50) / 125))) {
+      const ps = ctx.personality;
+      const lie = sabotaging(v, ctx) || xr.chance(Math.max(0, 0.25 + (50 - ps.morality) / 120 + (ps.greed - 50) / 200 - ((v.bonds[to] ?? 50) - 50) / 60));
+      const others = v.reportChoices.filter((x) => x !== v.bought);
+      return { t: 'xhint', to, text: lie && others.length ? others[Math.floor(xr.next() * others.length)] : v.bought };
+    }
+  }
+  // 組んだ相手から聞いたヒントを、自分のチームに伝える（信用が低い相手の話は伝えないこともある）
+  const heard = v.xhintsIn.find((x) => x.stage === v.stage);
+  if (heard && !v.bought && v.stage < STAGES && !v.reports.some((r) => r.who === me && r.stage === v.stage) && v.reportChoices.length
+    && Rng.from(`cin:relay|${me}|${v.qid}|${v.stage}`).chance(Math.max(0.2, Math.min(0.9, 0.3 + ((v.bonds[heard.from] ?? 50) - 30) / 60)))) {
+    return { t: 'report', text: heard.text };
+  }
   const b = cpuBelief(v, ctx);
   const bad = sabotaging(v, ctx);
   // 報告：買った人はチームに伝える（嘘をつく人は、自分の候補でない物に合う同じ分類の言葉を選ぶ）
@@ -1001,6 +1088,10 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         if (!tm) return false;
         if (m.t === 'gift') return giftBlock(s, p, m.to);
         if (m.t === 'back') return awayNow(s, p);
+        // 組む：お題の最中も、会場で会った別チームの人と（ノックで呼び出した時など。2026-12-04 本人）
+        if (m.t === 'deal') return !!s.live && m.to !== p && s.players.includes(m.to) && !!s.team[m.to] && s.team[m.to] !== s.team[p] && !dealsOf(s, p).includes(m.to);
+        if (m.t === 'xhint') return s.stage < STAGES && m.to !== p && s.players.includes(m.to) && !!s.team[m.to] && s.team[m.to] !== s.team[p] && dealsOf(s, p).includes(m.to) && !(s.xhints ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.from === p && x.to === m.to) && typeof m.text === 'string' && !!m.text.trim() && m.text.length <= 30;
+        if (m.t === 'report' && m.aside) return tm.status === 'solving' && s.sub === 'talk' && !reportedNow(s, p) && s.stage < STAGES && typeof m.text === 'string' && !!m.text.trim() && m.text.length <= 30;
         if (m.t === 'xtell' && m.face) return !!s.live && s.players.includes(m.to) && !!s.team[m.to] && s.team[m.to] !== s.team[p] && typeof m.text === 'string' && !!m.text.trim() && m.text.length <= 30 && !s.tips.some((x) => x.q === s.qi && x.from === p && x.to === m.to);
         if (s.sub === 'vote') {
           if (m.t !== 'vote' || tm.status !== 'solving' || tm.votes[p] !== undefined) return false;
@@ -1050,7 +1141,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     if (!this.validate(s, p, m)) throw new Error(`${CIN_ID}: illegal move ${p} ${JSON.stringify(m).slice(0, 160)}`);
     const tm = teamOf(s, p);
     if (m.t === 'unready') { s.ready[p] = false; return; }
-    if (m.t === 'meet') { for (const x of heldFrom(s, p, m.from)) x.held = false; return; }
+    if (m.t === 'meet') { for (const x of heldFrom(s, p, m.from)) x.held = false; if (dealsOf(s, p).includes(m.from)) bump(s, m.from, p, 'met'); return; }
     if (m.t === 'stepout' || m.t === 'stepin') {
       (s.stepOut ??= {})[p] = m.t === 'stepout';
       if (tm) s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: m.t === 'stepout' ? 'out' : 'in' });
@@ -1059,6 +1150,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
     if (m.t === 'draw') { drawFor(s, p); return; }
     if (m.t === 'deal') { s.deals.push({ a: p, b: m.to, kind: 'share', q: s.qi, ...(m.pay && (m.pay.by === p || m.pay.by === m.to) ? { pay: { ...m.pay } } : {}) }); return; }
     if (m.t === 'hold') { (s.waiting ??= {})[p] = true; return; }
+    if (m.t === 'xhint') { (s.xhints ??= []).push({ q: s.qi, stage: s.stage, from: p, to: m.to, text: m.text.trim(), ...(!m.face && holdFor(s, p, m.to) ? { held: true } : {}) }); return; }
     if (m.t === 'gift') {
       const stageIdx = Math.min(s.stage, STAGES) - 1;
       const cur = withGifts(q(s).stages[stageIdx].mask, giftsTo(s, m.to));
@@ -1067,6 +1159,8 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       const idx = hidden[k % hidden.length];
       (s.gifts ??= []).push({ q: s.qi, stage: s.stage, from: p, to: m.to, idx, ch: [...q(s).answer][idx] ?? '', ...(holdFor(s, p, m.to) ? { held: true } : {}) });
       s.log.push({ q: s.qi, stage: s.stage, team: tm!.id, who: p, kind: 'gift', text: m.to });
+      // 1 文字は本物（答えから取る）なので、渡した時に信用が上がる
+      bump(s, p, m.to, 'letter');
       return;
     }
     if (m.t === 'ready') {

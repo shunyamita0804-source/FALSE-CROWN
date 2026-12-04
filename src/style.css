@@ -4686,3 +4686,12 @@ input.type-dock-input, .type-dock-input { flex: 1; min-width: 0; font-size: 18px
 .cin-pic.big { width: 116px; height: 116px; margin: 2px auto; }
 .cin-pic.wall { width: 82px; height: 82px; border-radius: 6px; }
 .cin-hallq .cin-pic.big { width: 96px; height: 96px; }
+
+/* インサイト：組んだ相手との、この試合だけの信用度（チームの画面の下） */
+.cin-bonds { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid rgba(214, 178, 94, 0.3); padding-top: 8px; }
+.cin-bond { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.cin-bond-bar { flex: 0 0 120px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.cin-bond-bar i { display: block; height: 100%; background: #c9a24b; }
+.cin-bond.high .cin-bond-bar i { background: #6fcf8e; }
+.cin-bond.low .cin-bond-bar i { background: #d9645a; }
+.cin-secret.hint { border-color: rgba(120, 190, 255, 0.55); }

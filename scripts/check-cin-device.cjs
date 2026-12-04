@@ -290,6 +290,28 @@ const { chromium, devices } = require('playwright');
       talk = await page.locator('.dlg-text').isVisible().catch(() => false);
     }
     check('ノック：扉の外で会って話せる', talk);
+    // 会話のコマンドに「組む」（お題の最中も組める。2026-12-04 本人）
+    const cmds = talk ? await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim()).join('|')) : '';
+    if (talk && !/組む|ヒントを教える/.test(cmds)) { for (let i = 0; i < 6 && await page.locator('.dlg-text').isVisible().catch(() => false); i++) { await page.locator('.dlg-text').tap().catch(() => {}); await page.waitForTimeout(400); } }
+    const head = page.locator('button:visible', { hasText: '頼む・組む' }).first();
+    if (talk && await head.count()) { await head.tap().catch(() => {}); await page.waitForTimeout(500); }
+    const cmds2 = talk ? await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.offsetParent).map((b) => b.textContent.trim()).join('|')) : '';
+    console.log('    talk cmds:', cmds2.slice(0, 240));
+    const dealBtn = page.locator('button:visible').filter({ hasText: /^組む/ }).first();
+    let dealt = false;
+    if (await dealBtn.count()) {
+      await dealBtn.tap().catch(() => {});
+      await page.waitForTimeout(600);
+      const dl = await page.locator('.choose-dlg').textContent().catch(() => '');
+      await shot('d13_deal');
+      const none = page.locator('.choose-dlg .choices button').first();
+      if (await none.count()) { await none.tap().catch(() => {}); await page.waitForTimeout(800); }
+      dealt = /組/.test(dl);
+    }
+    // 相手から先に「組もう」と持ちかけられた時は、見返りの選択がもう出ている
+    if (/見返りなしで約束/.test(cmds2)) { dealt = true; await page.locator('button:visible', { hasText: '見返りなしで約束する' }).first().tap().catch(() => {}); await page.waitForTimeout(800); }
+    check('ノック：お題の最中も、会った相手と「組む」を持ちかけられる', dealt, cmds2.slice(0, 200));
+    await shot('d14_deal_re');
     await shot('d12_knock_talk');
   }
   check('エラーなし', !errs.length, errs.slice(0, 3).join(' | '));

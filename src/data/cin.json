@@ -18,6 +18,8 @@
     "hintLastStage": 2,
     "creditDelta": { "acceptedCorrect": 15, "unacceptedCorrect": 10, "trueHint": 5, "correctSupport": 3, "acceptedWrong": -10, "falseHint": -20 },
     "maxOffersPerSplit": 2,
+    "broader": { "_note": "報告のヒントが、本当のヒントより広い言い方なら本当とみなす（左が言った言葉、右が本当のヒント）", "生き物": ["動物", "植物"], "living thing": ["animal", "plant"] },
+    "bond": { "_note": "組んだ相手との、この試合だけの信用度（0〜100、2026-12-04 本人）。正解に近い情報ほど大きく上がり、嘘がばれると大きく下がる", "start": 50, "answerTrue": 25, "answerFalse": -40, "letter": 12, "hintTrue": 10, "hintFalse": -25, "missed": -8, "met": 3 },
     "skipLastBreak": true
   },
   "options": {
@@ -50,6 +52,9 @@
     "dealMedalChance": 0.06,
     "dealLieBase": 0.65,
     "giftBase": 0.35,
-    "dealLieChance": 0.85
+    "dealLieChance": 0.85,
+    "xhintBond": 45,
+    "xhintChance": 0.7,
+    "giftBond": 62
   }
 }
