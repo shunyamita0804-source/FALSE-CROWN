@@ -36,10 +36,10 @@ const { chromium } = require('playwright');
     }
     // 練習
     if (id === 'cin') {
-      await page.locator('.sl-candbtn', { hasText: /みかん|MELON/ }).tap(); await W(150);
+      await page.locator('.sl-candbtn', { hasText: /あさがお|PLUM/ }).tap(); await W(150);
       await page.locator('.sl-vote').tap(); await W(300);
       check('cin 練習：違う答えに投票すると「合わない」', (await page.locator('.sl-msg').innerText()).length > 0 && await page.locator('.sl-msg.ng').count() === 1);
-      await page.locator('.sl-candbtn', { hasText: /すいか|LEMON/ }).tap(); await W(150);
+      await page.locator('.sl-candbtn', { hasText: /ひまわり|LIME/ }).tap(); await W(150);
       await page.locator('.sl-vote').tap(); await W(1400);
     } else if (id === 'quest') {
       for (const e of [1, 0, 5]) { await page.locator(`.sl-ev[data-ev="${e}"]`).tap(); await W(120); }

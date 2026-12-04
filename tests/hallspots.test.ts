@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { aliveIds } from '../src/core/state';
 import { NPC_BY_ID, type NpcId } from '../src/data/characters';
-import { chatLines, fakeWhisper, sayLines, whisper } from '../src/npc/chatter';
+import { chatLines, chatMoment, fakeWhisper, sayLines, whisper } from '../src/npc/chatter';
 import { hallMingle } from '../src/npc/hallmingle';
 import { Rng } from '../src/core/rng';
 import { furnitureOf, hallLoungeOn, seatsOf, setMatchFurniture } from '../src/world/furniture';
@@ -149,6 +149,37 @@ describe('ホールの立ち話', () => {
     expect(s.actors[b].bubble!.from!).toBeGreaterThan(s.simTime);
     whisper(s, a, b);
     expect([s.actors[a].bubble?.text, s.actors[b].bubble?.text]).toEqual(['…', '…']);
+  });
+
+  it('チームの無い立ち話の話題は、説明の前か後かで変わる（説明の後に「何をやるんだろう」を言わない。12-04 本人の実機）', () => {
+    const s = freshState(1);
+    const [a, b] = aliveIds(s).filter((x) => x !== 'hero');
+    const topics = (n = 200) => { const out = new Set<string>(); for (let i = 0; i < n; i++) { const l = chatLines(s, a, b, Rng.derive(i, 'm')); if (l.topic !== 'about') out.add(l.topic); } return [...out].sort(); };
+    s.day = 1;
+    s.phase = 'morning';
+    expect(chatMoment(s)).toBe('before');
+    expect(topics()).toEqual(['waitMatch', 'waitPuzzle']);
+    s.day = 2;
+    expect(topics()).toEqual(['waitMatch']);
+    s.phase = 'strategy';
+    expect(chatMoment(s)).toBe('rules');
+    expect(topics()).toEqual(['rulesFit', 'rulesGot']);
+    // インサイトの準備（くじを引く前）は「誰と同じチームになるか」も
+    s.phase = 'main';
+    s.match = { id: 'cin' } as typeof s.match;
+    expect(topics()).toEqual(['rulesFit', 'rulesGot', 'teamDraw']);
+    s.phase = 'house';
+    expect(topics()).toEqual(['todayMatch']);
+    // 人ごとの言い回しも、口調の型の文も、鍵のまま出ない
+    for (const ph of ['strategy', 'main', 'house'] as const) {
+      s.phase = ph;
+      for (const id of aliveIds(s).filter((x) => x !== 'hero')) for (let i = 0; i < 20; i++) {
+        const l = chatLines(s, id, a === id ? b : a, Rng.derive(i, `k${id}`));
+        expect(l.a).not.toMatch(/^chat\./);
+        expect(l.b).not.toMatch(/^chat\./);
+        expect(l.a + l.b).not.toMatch(/何(を)?や(る|らされる)/);
+      }
+    }
   });
 
   it('ただの内緒話（密約ではない「…」）も出る。腹黒い人ほど多いが、半分は超えない', () => {
