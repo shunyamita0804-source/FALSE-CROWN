@@ -54,6 +54,20 @@ export function ringSeats(ids: CharId[], grid: boolean[][], t: IntroTable = INTR
   return out;
 }
 
+/**
+ * 紹介中のカメラの向け先（マス）。輪の位置から毎回求める（2026-12-04：ホールを作り直した時に固定の値が古いまま残り、
+ * 輪が画面の左上の端に寄って名札が上の帯に隠れていた）。横は輪の真ん中、縦は輪の上の段の頭が上の帯の下に出る高さ。
+ * 部屋の端ではカメラが止まるので、輪は画面の中で片側に寄ることがある
+ */
+export function ringCamera(seats: Seat[], t: IntroTable = INTRO): { x: number; y: number } {
+  if (t.venue.camera) return { x: t.venue.camera[0], y: t.venue.camera[1] };
+  if (!seats.length) return { x: t.venue.center[0] + 0.5, y: t.venue.center[1] };
+  const xs = seats.map((p) => p.x), ys = seats.map((p) => p.y);
+  return { x: (Math.min(...xs) + Math.max(...xs)) / 2 + 0.5, y: Math.min(...ys) + RING_CAM_BELOW_TOP };
+}
+/** 輪の上の段のマスから、カメラの中心までのマス数（画面の縦はおよそ 11.25 マス。上の段の頭と名札が見出しの帯の下に収まり、下の段が台詞の枠の上に出る） */
+export const RING_CAM_BELOW_TOP = 3.4;
+
 /** 話す順番。seats は ringSeats の結果（主人公が先頭、そこから時計回り） */
 export function introOrder(seats: Seat[], seed: number, t: IntroTable = INTRO): CharId[] {
   const ring = seats.map((s) => s.id);

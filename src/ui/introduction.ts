@@ -10,7 +10,7 @@
 import { G } from '../app/game';
 import { Sound, type BgmId } from '../audio/audio';
 import { lineClip, voiceClip, type ExtraVoice } from '../audio/voice';
-import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringSeats, type IntroLine, type Seat } from '../core/introduction';
+import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringCamera, ringSeats, type IntroLine, type Seat } from '../core/introduction';
 import { fameTag, introReactionPlan } from '../core/fame';
 import { heroFame, heroFameLevel, heroJobDef, jobIntroReactions, jobText } from '../core/heroJob';
 import { NPC_BY_ID } from '../data/characters';
@@ -61,8 +61,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     const st = seatOf.get(id)!;
     setPathTo(s, a, st.x, st.y);
   }
-  const cam = INTRO.venue.camera;
-  G.camFocus = cam ? { x: cam[0], y: cam[1] } : { x: cx + 0.5, y: cy };
+  G.camFocus = ringCamera(seats);
   Sound.bgm(INTRO.bgm as BgmId, 1500);
 
   return new Promise((resolve) => {

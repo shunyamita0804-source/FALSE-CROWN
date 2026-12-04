@@ -1419,6 +1419,7 @@ export class FieldScene extends Phaser.Scene {
       this.camTarget.set(hero.sprite.x, hero.sprite.y - 40);
       this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
     }
+    this.placeLabels();
     this.roomShown(room.id);
   }
 
@@ -1754,10 +1755,6 @@ export class FieldScene extends Phaser.Scene {
         this.actors.delete(id);
       }
     }
-    this.spreadLabels();
-    this.placeCompanionMarks();
-    this.placeAllyMarks();
-    this.syncNamePlates();
     this.syncInspectMarks();
     this.syncBubbleArt();
     void snap;
@@ -1982,32 +1979,75 @@ export class FieldScene extends Phaser.Scene {
     return c ? { visible: c.visible, x: Math.round(c.x), y: Math.round(c.y) } : null;
   }
 
+  /**
+   * 名札の重なりよけと、札に付く印（同行・味方）・札の下地。カメラを動かした後に呼ぶ（2026-12-04：前はカメラを動かす前に置いていたので、
+   * カメラが寄っている途中は 1 コマ分ずれ、上の帯の下へ下げたはずの札が帯にかかっていた）
+   */
+  private placeLabels(): void {
+    this.cameras.main.preRender(); // worldView を今のカメラの位置に合わせる（描画の前にも同じ計算が走る）
+    this.spreadLabels();
+    this.placeCompanionMarks();
+    this.placeAllyMarks();
+    this.syncNamePlates();
+  }
+
   private spreadLabels(): void {
-    const vs = [...this.actors.values()].filter((v) => v.label.text && v.label.visible).sort((a, b) => b.label.y - a.label.y || a.label.x - b.label.x);
-    // 上の帯（HUD）に隠れる札は、帯のすぐ下まで下げる（会場の上段の席など。本人の指摘 2026-11-28）
-    const top = this.hudBottom();
+    // 手前の人（足元が下の人）から先に置く。手前の人の札は必ず本人の頭の上に残る
+    const vs = [...this.actors.values()].filter((v) => v.label.text && v.label.visible).sort((a, b) => b.sprite.y - a.sprite.y || a.label.x - b.label.x);
+    // 上の帯（HUD・自己紹介の見出し・会場の 1 行バー）に隠れる札は、その帯のすぐ下まで下げる（本人の指摘 2026-11-28・12-04）。
+    // 帯は横の範囲ごとに見る（画面の左上の見出しの下にいない人の札まで下げない）
+    const covers = this.topCovers();
     const pinned = new Set<ActorView>();
     for (const v of vs) {
-      // 体まで帯に隠れている人（画面の外の人）の札は動かさない
-      if (v.label.y - v.label.displayHeight < top && v.sprite.y > top + 12) {
-        v.label.setY(top + v.label.displayHeight);
-        pinned.add(v);
+      const w = v.label.displayWidth, hgt = v.label.displayHeight;
+      for (const c of covers) {
+        const l = v.label.x - w / 2, r = l + w;
+        // 体まで帯に隠れている人（画面の外の人）の札は動かさない
+        if (l < c.r && r > c.l && v.label.y - hgt < c.b && v.sprite.y > c.b + 12) {
+          v.label.setY(Math.max(v.label.y, c.b + hgt));
+          pinned.add(v);
+        }
       }
     }
+    // 重なる時のずらし方は、本人の頭の近くだけに限る（2026-12-04 本人の指摘：人が集まる所で札を何段も押し上げていたため、
+    // 隣の人の体の横や誰もいない所に札が浮き、誰の名前か分からなくなっていた）。
+    // 1 段上・左右に少し・その組み合わせを試し、どれも重なるなら元の位置のまま（手前の人の札が上に描かれる）
     const placed: { l: number; r: number; t: number; b: number }[] = [];
+    let depth = 8700;
     for (const v of vs) {
       const w = v.label.displayWidth, hgt = v.label.displayHeight;
-      const box = () => ({ l: v.label.x - w / 2, r: v.label.x + w / 2, t: v.label.y - hgt, b: v.label.y });
-      // 人が固まる会場（12 人が近くに立つ）でも重ならないよう、空く所まで何段でもずらす
-      for (let k = 0; k < 12; k++) {
-        const bx = box();
-        const hit = placed.find((p) => bx.l < p.r + 4 && bx.r > p.l - 4 && bx.t < p.b - 2 && bx.b > p.t + 2); // 横は 4px 空ける（隣の名前とつながって読めないため）
-        if (!hit) break;
-        // 帯の下に下げた札は、さらに上へは逃がせないので下へずらす
-        v.label.setY(pinned.has(v) || hit.t - hgt < top ? hit.b + hgt - 1 : hit.t + 1);
-      }
-      placed.push(box());
+      const x0 = v.label.x, y0 = v.label.y;
+      const nx = Math.min(26, w * 0.35);
+      const cands: [number, number][] = pinned.has(v)
+        ? [[0, 0], [-nx, 0], [nx, 0], [0, hgt - 1], [-nx, hgt - 1], [nx, hgt - 1]]
+        : [[0, 0], [-nx, 0], [nx, 0], [0, -(hgt - 1)], [-nx, -(hgt - 1)], [nx, -(hgt - 1)]];
+      const boxAt = (dx: number, dy: number) => ({ l: x0 + dx - w / 2, r: x0 + dx + w / 2, t: y0 + dy - hgt, b: y0 + dy });
+      // 横は 4px 空ける（隣の名前とつながって読めないため）
+      const hits = (bx: { l: number; r: number; t: number; b: number }) => placed.some((p) => bx.l < p.r + 4 && bx.r > p.l - 4 && bx.t < p.b - 2 && bx.b > p.t + 2);
+      const free = cands.find(([dx, dy]) => !hits(boxAt(dx, dy)));
+      const [dx, dy] = free ?? [0, 0];
+      v.label.setPosition(x0 + dx, y0 + dy).setDepth(depth);
+      depth -= 0.02; // 札の下地は札の 0.01 下（fieldPlate）。次の人の札はそのさらに下
+      placed.push(boxAt(dx, dy));
     }
+  }
+
+  /** 画面の上に重なる帯（ワールド座標の矩形）。名札をこの下へよける */
+  private topCovers(): { l: number; r: number; b: number }[] {
+    const wv = this.cameras.main.worldView;
+    const canvas = this.game.canvas.getBoundingClientRect();
+    if (!canvas.height || !canvas.width) return [];
+    const out: { l: number; r: number; b: number }[] = [];
+    for (const el of document.querySelectorAll('.hud-band, .hall-waits > *, .intro-top > *')) {
+      const r = el.getBoundingClientRect();
+      if (!r.height || !r.width || r.top > canvas.top + canvas.height * 0.4) continue;
+      out.push({
+        l: wv.x + ((r.left - canvas.left) / canvas.width) * wv.width - 4,
+        r: wv.x + ((r.right - canvas.left) / canvas.width) * wv.width + 4,
+        b: wv.y + ((r.bottom - canvas.top) / canvas.height) * wv.height + 2,
+      });
+    }
+    return out;
   }
 
   /** 机の上に描く絵（ui/worldcanvas.ts）。家具と同じ奥行きで描くので、手前に立つ人に覆われる */
@@ -2344,6 +2384,7 @@ export class FieldScene extends Phaser.Scene {
       this.camTarget.set(hv.sprite.x, hv.sprite.y - 40 - this.screenBias);
       this.cameras.main.centerOn(this.camTarget.x, this.camTarget.y);
     }
+    this.placeLabels();
     void DIRS; void ALL_IDS;
   }
 }
