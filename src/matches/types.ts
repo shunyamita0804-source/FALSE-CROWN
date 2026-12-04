@@ -101,6 +101,10 @@ export interface MatchEngine<S = any, M = any, V = any> {
    * 画面側が準備完了を出すまで段階が進まない。主人公は準備完了の後も、段階が変わるまでは手を直せる。
    */
   live?(s: S): void;
+  /** 会場の時間で、NPC の手を画面の側が間を空けて出す間は true（stepNpcs はその人を動かさない。インサイトの相談のチャット。2026-12-04 本人） */
+  held?(s: S, p: CharId): boolean;
+  /** 締切：間を空けるのをやめる（残りの手は stepNpcs で一度に） */
+  unhold?(s: S): void;
   /** 手は出したが、まだ準備完了でない人（live の時） */
   waiting?(s: S): CharId[];
   /** p が準備完了の後でも、まだ手を直せるか（live の時、段階が変わるまで） */

@@ -249,6 +249,8 @@ export const G = {
   hall: null as import('../ui/hall').HallCtx | null,
   /** 競技会場への集合移動中（ui/gather.ts）。null なら集合移動中ではない */
   gather: null as GatherCtx | null,
+  /** 会場の時間の行き先の矢印（組んだ相手が受付で待っている時など）。who はその用事の相手 */
+  guide: null as { to: string; label: string; who?: string } | null,
   /** カメラを向ける位置（マス単位）。null なら主人公を追う */
   camFocus: null as { x: number; y: number } | null,
   /** 主人公のいない部屋を映す（初めて棟に入った時の館内の案内。app/wingTour.ts）。null なら主人公のいる部屋 */

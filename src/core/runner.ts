@@ -79,7 +79,7 @@ export function stepNpcs(state: GameState, slot: MatchSlot, opts: { includeHero?
   let progressed = false;
   for (let guard = 0; guard < 2000; guard++) {
     if (engine.done(slot.state)) break;
-    const pend = engine.pending(slot.state).filter((p) => opts.includeHero || p !== 'hero');
+    const pend = engine.pending(slot.state).filter((p) => (opts.includeHero || p !== 'hero') && !engine.held?.(slot.state, p));
     if (!pend.length) break;
     if (opts.holdNegotiation && engine.stage(slot.state).negotiation) break;
     moveOne(state, slot, engine, pend[0]);

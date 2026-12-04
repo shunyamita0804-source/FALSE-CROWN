@@ -16,7 +16,7 @@ import type { GameState } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { tn } from '../../npc/speech';
-import { STAGES, type CinState, type TeamId } from '../../matches/cin';
+import { STAGES, type CinPicView, type CinState, type TeamId } from '../../matches/cin';
 import { h } from '../dom';
 import { screenRect } from '../worldscreen';
 
@@ -76,10 +76,24 @@ function bigMask(mask: string): HTMLElement {
   return h('div', { class: 'cin-mask cin-pop-mask' }, [...mask].map((c) => h('span', { class: c === '○' ? 'tile' : 'tile open' }, c === '○' ? '' : c)));
 }
 
+/**
+ * シルエット当ての絵（2026-12-04 本人「文字当てとシルエット当て」）。黒一色の絵を明るく反転し、今の段階の所だけを拡大して見せる。
+ * 1・2 段階目は一部の拡大（当てにくい）、3 段階目は全体
+ */
+export function picEl(pic: CinPicView, cls = ''): HTMLElement {
+  const pos = (c: number) => (pic.z <= 1 ? 50 : Math.max(0, Math.min(100, ((c * pic.z - 0.5) / (pic.z - 1)) * 100)));
+  const img = h('i', { class: 'cin-pic-img' });
+  img.style.backgroundImage = `url("${import.meta.env.BASE_URL}assets/cin/sil/${pic.src}")`;
+  img.style.backgroundSize = `${Math.round(pic.z * 100)}%`;
+  img.style.backgroundPosition = `${pos(pic.x).toFixed(1)}% ${pos(pic.y).toFixed(1)}%`;
+  return h('div', { class: `cin-pic ${cls}` }, img);
+}
+
 /** お題の板（ホールの大型スクリーン） */
-export function questionCard(st: CinState, mask: string, hint: string, team: TeamId | undefined): HTMLElement {
+export function questionCard(st: CinState, mask: string, hint: string, team: TeamId | undefined, pic: CinPicView | null = null): HTMLElement {
   return h('div', { class: 'cin-pop-q' },
     h('div', { class: 'cin-pop-head' }, t('cin.show.qHead', { n: st.qi + 1, max: st.qs.length })),
+    pic ? picEl(pic, 'big') : null,
     bigMask(mask),
     h('div', { class: 'cin-pop-sub' }, t('cin.show.letters', { n: [...mask].length })),
     h('div', { class: 'cin-pop-hint' }, h('small', null, t('cin.show.hint1')), h('b', null, hint)),

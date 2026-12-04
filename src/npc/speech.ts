@@ -49,8 +49,11 @@ export const YOU: Record<string, string> = {
 
 /** 話し手 npc の口調で文言を引く */
 export function tn(key: string, npc: string, vars?: Record<string, string | number>): string {
-  const all = { you: YOU[npc] ?? 'あなた', ...vars };
+  const all: Record<string, string | number> = { you: YOU[npc] ?? 'あなた', ...vars };
   // 人ごとの言い回し（npc_lines.json、lineCtx.ts）があればそれを。無ければ口調の型か元の文
   if (getLang() === 'ja') { const p = personaLine(key, npc, all, t('cin.me')); if (p !== null) return p; }
-  return tStyled(key, SPEECH_STYLE[npc], all);
+  // 口調の型の文でも {nameS}（相手の名前＋さん。主人公なら「あなた」のまま）を使えるように
+  const name = all.name === undefined ? undefined : String(all.name);
+  const me = t('cin.me');
+  return tStyled(key, SPEECH_STYLE[npc], { nameS: name === undefined ? '' : getLang() !== 'ja' || name === me ? name : `${name}さん`, ...all });
 }

@@ -9,6 +9,7 @@
  * - 承諾しても行動は強制しない。NPC は聞いた話・約束を材料に、締切までに自分で考え直す。
  * - 選択（スクリーンで選ぶ）は締切まで変えられ、閉じても残る。未選択は締切で白。
  */
+import { tn } from '../../npc/speech';
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { gateLine, gateName } from '../../core/day1proto';
@@ -387,10 +388,12 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       Sound.se(phase === 'done' ? 'confirm' : 'chip');
       draw();
     };
-    const lineOf = (x: BoardVerdict): string => {
+    // 返事は話す人の口調で（2026-12-04 本人：ココが「いいだろう」と言っていた）
+    const lineOf = (m: CharId, x: BoardVerdict): string => {
       const g = x.gate ? gateName(x.gate) : '';
-      if (x.verdict === 'yes') return x.flaw ? t('cg.board.v.flaw', { gate: gateName(x.flaw) }) : t('cg.board.v.yes');
-      return t(`cg.board.${x.verdict}.${x.reason ?? 'loss'}`, { gate: g, about: x.about ? nm(x.about) : '' });
+      const say = (key: string, vars?: Record<string, string>) => (m === 'hero' ? t(key, vars) : tn(key, m, vars));
+      if (x.verdict === 'yes') return x.flaw ? say('cg.board.v.flaw', { gate: gateName(x.flaw) }) : say('cg.board.v.yes');
+      return say(`cg.board.${x.verdict}.${x.reason ?? 'loss'}`, { gate: g, about: x.about ? nm(x.about) : '' });
     };
     /** 変えたい案の、変わる所（1 か所） */
     const changeOf = (x: BoardVerdict): string => {
@@ -410,7 +413,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           h('div', { class: 'cg-edit-row' }, h('span', { class: 'cgb-seat' }, face(m)), h('b', { class: 'nm' }, nm(m)),
             GATES.map((g) => button(gateName(g), () => { if (locked) return; terms[m] = g; verdicts = null; phase = 'edit'; Sound.se('chip'); draw(); }, { small: true, disabled: locked, cls: `cg-gbtn g-${g}${terms[m] === g ? ' on' : ''}` })),
             m !== 'hero' && members.length > 2 && !locked ? button(t('cg.board.drop'), () => { members = members.filter((y) => y !== m); delete terms[m]; verdicts = null; phase = 'edit'; draw(); }, { small: true, kind: 'ghost' }) : null),
-          x ? h('div', { class: 'cgb-say' }, h('span', { class: `cgb-tag v-${x.verdict}` }, t(`cg.board.tag.${x.verdict}`)), h('span', { class: 'cgb-line' }, lineOf(x)),
+          x ? h('div', { class: 'cgb-say' }, h('span', { class: `cgb-tag v-${x.verdict}` }, t(`cg.board.tag.${x.verdict}`)), h('span', { class: 'cgb-line' }, lineOf(m, x)),
             x.verdict === 'alt' && x.alt && phase === 'asked' ? [h('small', { class: 'gold' }, changeOf(x)), button(t('cg.board.adopt'), () => { terms = { ...x.alt! }; members = members.filter((y) => y in terms); ask(); }, { small: true, kind: 'primary' })] : null) : null));
       }
       // 会議室では、着いた人が卓に着く。ホールでは、近くの人を加えられる
