@@ -260,7 +260,7 @@ T('npc_06_kiryu', 'mGame', 'なあ、大会終わったら何やる？俺は積�
 T('npc_06_kiryu', 'mSleep', '昨日ほとんど寝てねえ。緊張とかじゃなくて、ただ寝れなかっただけだけど',
   O('msKind', 'kind', '大丈夫？無理しないで', B(S('msKindRe', '……おう。なんか、そう言われると調子狂うな'), rel={'like': 3})),
   O('msTease', 'joke', '緊張してたんでしょ', B(S('msTeaseRe', 'してねえし。……ちょっとだけな'), rel={'like': 2})),
-  O('msSame', 'calm', '私も寝れなかった', B(S('msSameRe', 'だよな。ここのベッド、やわらかすぎんだよ'), rel={'like': 2})))
+  O('msSame', 'calm', '私も寝れなかった', B(S('msSameRe', 'だよな。大事な日の前の夜って、なんか目が冴えるんだよ'), rel={'like': 2})))
 S('cbMikeRivalOther', 'さっきの話、本気だからな。今のお題、どっちのチームが先に当てるか勝負しようぜ')
 S('cbMikeRivalMate', 'さっきの話、本気だからな。今のお題、どっちが先に答え見つけるか勝負な')
 cb('mikeRival', B('cbMikeRivalMate', ask='mRival', mate=True), B('cbMikeRivalOther', ask='mRival'))
@@ -282,7 +282,7 @@ node('cWorry2',
      O('cw2Calm', 'calm', '考えすぎだよ', B(S('cw2CalmRe', '……だよね。うん、考えすぎ'), rel={'like': 1})))
 
 # エミリー（しりとりは別：core/cin_shiri.ts）
-T('npc_09_asahina', 'eMemory', 'ねえ、昨日の夜ごはんのこと覚えてる？私、全部覚えてるよ。{you}がおかわりしたのも',
+T('npc_09_asahina', 'eMemory', 'ねえ、さっきの自己紹介、全員分覚えてる？私、全部覚えてるよ。{you}の声がちょっと上ずったのも',
   O('emYes', 'joke', 'そこは忘れて', B(S('emYesRe', 'やだ。ずっと覚えとく'), rel={'like': 3})),
   O('emScary', 'cool', '覚えすぎじゃない？', B(S('emScaryRe', '……よく言われる。ちょっと怖いって'), rel={'like': -1}, ask='eMem2')),
   O('emWhat', 'ask', 'ほかに何覚えてる？', B(S('emWhatRe', 'ないしょ。……でも、悪いことは覚えてないよ'), rel={'like': 2})))

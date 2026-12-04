@@ -5110,3 +5110,25 @@ html[data-ui-assets~="v11/cin/pm_banner"] .pm-banner .face.pm-banner-av { margin
 }
 .cin-pop-title { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 @media (max-height: 500px) { .cin-pop-title { flex-direction: row; align-items: baseline; gap: 14px; } }
+
+/* 相談のコマンド（2026-12-04 本人の実機：「答えはこれだと思う」が言えない → 候補の枠の「提案する」が、画面の低い端末で 0 の高さに縮んでコマンドの下に隠れていた）。
+   提案はコマンドの一番上（金の「＋」の札）。候補の枠は縮んでも見出しと 1 行は残し、それ以上はスクロール。見送る・席を外すは 1 行に 2 つ */
+.cin-side > .cin-candbox { flex: 0 1 auto; min-height: 96px; }
+.cin-side > .cin-candbox > .cin-crows { flex: 1 1 auto; min-height: 0; }
+.cin-side > .cin-ctl { flex: none; }
+.cin-side .cin-ctl > .cin-cmds > .cin-cmd-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cin-side .cin-ctl > .cin-cmds > .cin-cmd-pair > .btn { width: 100%; min-height: 46px; font-size: 1em; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; }
+html[data-ui-assets~="v11/cin/ci_cmd_btn"] .cin-side .cin-ctl > .cin-cmds > .cin-cmd-pair > .btn { min-height: 46px; border-radius: 0; box-shadow: none; background: none; border: solid transparent; border-width: 8px; border-image: var(--asset-v11-cin-ci-cmd-btn) 32 fill / 8px stretch; padding: 0 2px; color: #f2ecdc; filter: none; opacity: 1; }
+.cin-side .cin-ctl > .cin-cmds > .btn.cin-propose-btn { min-height: 50px; font-size: 1.08em; color: #f5e3a8; }
+html[data-ui-assets~="v11/cin/ci_propose_btn"] .cin-side .cin-ctl > .cin-cmds > .btn.cin-propose-btn { min-height: 50px; height: 50px; border-radius: 0; box-shadow: none; background: none; border: 1px solid transparent; border-image: var(--asset-v11-cin-ci-propose-btn) 56 32 56 96 fill / 25px 12px 25px 44px stretch; box-sizing: border-box; padding: 0 10px 0 44px; color: #f5e3a8; }
+html[data-ui-assets~="v11/cin/ci_propose_btn_pressed"] .cin-side .cin-ctl > .cin-cmds > .btn.cin-propose-btn:active { border-image-source: var(--asset-v11-cin-ci-propose-btn-pressed); }
+.cin-side .cin-ctl > .cin-cmds > .btn.cin-propose-btn.again { color: #e9dcb4; }
+
+/* 答え 3 つを 1 本の会話の欄で（2026-12-04 本人了承）：見ている答え以外の発言は薄く、タブにはまだ見ていない発言の数 */
+.cin-chat .cin-msg.other-lane { opacity: 0.42; }
+.cin-chat .cin-msg.other-lane .cin-lane-tag { opacity: 1; }
+.cin-ltab { position: relative; }
+.cin-ltab-new { position: absolute; top: -7px; right: -7px; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 6px; border-radius: 11px; background: #d8473f; color: #fff; font-style: normal; font-size: 13px; font-weight: 700; line-height: 22px; text-align: center; box-shadow: 0 0 0 2px #0b1024; pointer-events: none; }
+/* 右の列のコマンドは、下に貼り付けない（2026-12-04 本人の実機：画面の低い端末で、貼り付いたコマンドが候補の札の上に重なって透けて見えた）。
+   候補の一覧は枠の中でスクロールするので、列は上から順に並べ、入りきらない時は列ごとスクロールする */
+.cin-side > .cin-ctl { position: static; background: none; padding: 2px 0; }
