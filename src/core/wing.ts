@@ -63,6 +63,13 @@ export const WING = {
   allyKeep: 0.3,
   /** 1 つの時間帯に起きる出来事の数 */
   perSlot: 1,
+  /**
+   * 団結の始まりは、その夜に監獄棟へ入った顔ぶれの相性で変わる（2026-12-04 本人「相性が良ければ DAY2 のメインマッチ前から団結が始まる」）。
+   * 相性 = 2 人ずつの仲（好意・信頼・敵意・警戒。主人公との間は友好度）の平均。基準より上なら団結が高く始まる。
+   */
+  compat: { base: 16, k: 0.6, lo: -12, hi: 18, warmth: 0.1, lone: 3, loneAt: 90, min: 8, max: 55 },
+  /** 朝の「そろい札」で監獄組がそろえた「いちばん手ごわい人」への、競技の中の敵意・警戒の上乗せ（対抗心が効く相手だけ） */
+  target: { hostility: 8, wary: 6 },
 } as const;
 
 export interface WingState {
@@ -78,6 +85,10 @@ export interface WingState {
   seen: string[];
   /** 起きた出来事の記録（`日:出来事:選んだ番号:主人公がいたか`） */
   log: string[];
+  /** 棟分けの時の顔ぶれの相性（2 人ずつの仲の平均。古いセーブには無い） */
+  compat?: number;
+  /** 翌朝の「そろい札」の結果（core/wingMorning.ts。古いセーブには無い） */
+  soroe?: import('./wingMorning').SoroeResult;
 }
 
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
@@ -98,15 +109,48 @@ export function startWingNight(s: GameState): WingState {
   const prev = s.wing;
   const members = (Object.keys(s.actors) as CharId[]).filter((id) => s.actors[id].alive && s.actors[id].house === 'prison');
   const stayed = prev ? members.filter((m) => prev.members.includes(m)).length : 0;
-  const unity = clamp(WING.unityStart + (prev && members.length ? prev.unity * WING.unityCarry * (stayed / members.length) : 0));
+  const compat = groupCompat(s, members);
+  const unity = clamp(compatUnity(compat, members) + (prev && members.length ? prev.unity * WING.unityCarry * (stayed / members.length) : 0));
   const rivalry: Partial<Record<NpcId, number>> = {};
   for (const id of members) {
     if (id === 'hero') continue;
     const carry = prev?.members.includes(id) ? (prev.rivalry[id as NpcId] ?? 0) * WING.rivalry.carry : 0;
     rivalry[id as NpcId] = Math.round(clamp(Math.max(baseRivalry(id as NpcId), carry)));
   }
-  s.wing = { day: s.day, members, unity: Math.round(unity), rivalry, slots: [], seen: prev?.seen ?? [], log: prev?.log ?? [] };
+  s.wing = { day: s.day, members, unity: Math.round(unity), rivalry, slots: [], seen: prev?.seen ?? [], log: prev?.log ?? [], compat: Math.round(compat) };
   return s.wing;
+}
+
+/**
+ * a から見た b との仲（0〜100 くらい。友好度と同じ目盛り）。主人公との間は友好度、NPC どうしは関係の値から。
+ * 友好度の式（core/friendship.ts friendFromRel）から人柄の分を除いたもの。
+ */
+export function affOf(s: GameState, a: CharId, b: CharId): number {
+  if (a === b) return 100;
+  if (a === 'hero') return friendOf(s, b);
+  if (b === 'hero') return friendOf(s, a);
+  const r = rel(s, a, b);
+  return 15 + r.like * 0.45 + (r.trust - 40) * 0.35 - r.hostility * 0.4 - (r.wary - 30) * 0.15;
+}
+
+/** 顔ぶれの相性：2 人ずつの仲（両方向の平均）の平均。2 人未満なら基準の値 */
+export function groupCompat(s: GameState, members: readonly CharId[]): number {
+  let sum = 0, n = 0;
+  for (let i = 0; i < members.length; i++) for (let j = i + 1; j < members.length; j++) {
+    sum += (affOf(s, members[i], members[j]) + affOf(s, members[j], members[i])) / 2;
+    n++;
+  }
+  return n ? sum / n : WING.compat.base;
+}
+
+/** 相性から団結の始まり。情の深い人が多いと少し高く、一匹狼（自立志向 80 以上）がいると少し低い */
+export function compatUnity(compat: number, members: readonly CharId[]): number {
+  const c = WING.compat;
+  const npcs = members.filter((m) => m !== 'hero') as NpcId[];
+  const warm = npcs.length ? npcs.reduce((t, n) => t + pct(NPC_BY_ID[n]?.personality.warmth), 0) / npcs.length : 50;
+  const lone = npcs.filter((n) => pct(NPC_BY_ID[n]?.personality.independence) >= c.loneAt).length;
+  const v = WING.unityStart + clamp((compat - c.base) * c.k, c.lo, c.hi) + (warm - 50) * c.warmth - lone * c.lone;
+  return clamp(Math.round(v), c.min, c.max);
 }
 
 /** その人の対抗心（救いのメダルで後から監獄棟へ入った人は、始まりの値） */
@@ -174,11 +218,25 @@ export function wingDelta(s: GameState, a: CharId, b: CharId): Partial<Relation>
     return { like: u * WING.mate.like, trust: u * WING.mate.trust };
   }
   if (ap && !bp && a !== 'hero' && s.actors[b]?.alive) {
-    const r = rivalryOf(s, a as NpcId) * rivalryKeep(s, a, b);
+    const keep = rivalryKeep(s, a, b);
+    const r = rivalryOf(s, a as NpcId) * keep;
     if (r <= 0) return null;
-    return { like: r * WING.rival.like, hostility: r * WING.rival.hostility, wary: r * WING.rival.wary };
+    // 朝の「そろい札」で、監獄組みんながいちばん手ごわいとそろえた相手（core/wingMorning.ts）
+    const tg = w.soroe && w.soroe.day === s.day && w.soroe.target === b && w.soroe.members.includes(a) ? Math.min(1, keep) : 0;
+    return { like: r * WING.rival.like, hostility: r * WING.rival.hostility + tg * WING.target.hostility, wary: r * WING.rival.wary + tg * WING.target.wary };
   }
   return null;
+}
+
+/**
+ * 競技の中で使う「信頼」（棟の気持ちの分を含む）。監獄棟の仲間は上がり、対抗心を向ける相手は敵意の分だけ下がる。
+ * クラウン・クエストの CPU の信頼の初期値に使う（core/day1proto.ts mainOpts。2026-12-04 まではいまの関係の値だけで、団結が効いていなかった）
+ */
+export function matchTrust(s: GameState, a: CharId, b: CharId): number {
+  const r = rel(s, a, b);
+  const d = wingDelta(s, a, b);
+  if (!d) return r.trust;
+  return clamp(r.trust + (d.trust ?? 0) - (d.hostility ?? 0) * 0.4);
 }
 
 /**
