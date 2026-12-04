@@ -518,6 +518,42 @@
   ],
   "cin.pitch.rival": [
    "今の点差なら、私たちが有利です。手を組む理由はありませんね"
+  ],
+  "chat.rulesGot.q": [
+   "今の説明、整理できました？"
+  ],
+  "chat.rulesGot.warm": [
+   "要点は押さえました。細かい所はやりながら"
+  ],
+  "chat.rulesGot.cold": [
+   "ご自分で確かめてください"
+  ],
+  "chat.rulesFit.q": [
+   "この形式、得意そうですか"
+  ],
+  "chat.rulesFit.warm": [
+   "じっくり考えられる形式で、助かります"
+  ],
+  "chat.rulesFit.cold": [
+   "まだ何とも言えません"
+  ],
+  "chat.teamDraw.q": [
+   "誰と同じチームになるでしょうね"
+  ],
+  "chat.teamDraw.warm": [
+   "冷静な方だと助かります"
+  ],
+  "chat.teamDraw.cold": [
+   "誰であっても、やることは同じです"
+  ],
+  "chat.todayMatch.q": [
+   "今日の試合、どうでした？"
+  ],
+  "chat.todayMatch.warm": [
+   "収穫はありました"
+  ],
+  "chat.todayMatch.cold": [
+   "振り返るのは後にします"
   ]
  },
  "npc_03_kurose": {
@@ -1034,6 +1070,42 @@
   ],
   "chat.pledge.a": [
    "はい、約束です！"
+  ],
+  "chat.rulesGot.q": [
+   "今の説明、分かりました？"
+  ],
+  "chat.rulesGot.warm": [
+   "なんとなく！やってみれば分かりますよね"
+  ],
+  "chat.rulesGot.cold": [
+   "えへへ、半分くらいです"
+  ],
+  "chat.rulesFit.q": [
+   "これ、得意そうですか？"
+  ],
+  "chat.rulesFit.warm": [
+   "みんなでわいわいできそうで、楽しみです！"
+  ],
+  "chat.rulesFit.cold": [
+   "うーん、どうでしょう"
+  ],
+  "chat.teamDraw.q": [
+   "誰と同じチームになるかなあ"
+  ],
+  "chat.teamDraw.warm": [
+   "仲良くできる人だといいなあ"
+  ],
+  "chat.teamDraw.cold": [
+   "誰とでも頑張りますよ"
+  ],
+  "chat.todayMatch.q": [
+   "今日の試合、どうでした？"
+  ],
+  "chat.todayMatch.warm": [
+   "楽しかったです！"
+  ],
+  "chat.todayMatch.cold": [
+   "えへへ、聞かないでください"
   ]
  },
  "npc_04_mido": {
@@ -1560,6 +1632,42 @@
   ],
   "chat.pledge.a": [
    "いいだろう。取引成立だ"
+  ],
+  "chat.rulesGot.q": [
+   "説明は頭に入ったか"
+  ],
+  "chat.rulesGot.warm": [
+   "当然だ。穴も見えた"
+  ],
+  "chat.rulesGot.cold": [
+   "君に心配される筋合いはない"
+  ],
+  "chat.rulesFit.q": [
+   "この競技、勝てそうか"
+  ],
+  "chat.rulesFit.warm": [
+   "まとめ役が要る。私の出番だ"
+  ],
+  "chat.rulesFit.cold": [
+   "勝つ。それだけだ"
+  ],
+  "chat.teamDraw.q": [
+   "誰と組まされるかだな"
+  ],
+  "chat.teamDraw.warm": [
+   "私に従える者なら誰でもいい"
+  ],
+  "chat.teamDraw.cold": [
+   "誰でも同じだ。私が仕切る"
+  ],
+  "chat.todayMatch.q": [
+   "今日の試合、どう見た"
+  ],
+  "chat.todayMatch.warm": [
+   "想定どおりだ"
+  ],
+  "chat.todayMatch.cold": [
+   "済んだことに興味はない"
   ]
  },
  "npc_05_shiraishi": {
@@ -2074,6 +2182,42 @@
   ],
   "chat.pledge.a": [
    "ええ、ぜひ"
+  ],
+  "chat.rulesGot.q": [
+   "今の説明、分かりました？"
+  ],
+  "chat.rulesGot.warm": [
+   "ええ。ルールより、人のほうが気になります"
+  ],
+  "chat.rulesGot.cold": [
+   "ふふ、どうでしょう"
+  ],
+  "chat.rulesFit.q": [
+   "この競技、向いていそうですか？"
+  ],
+  "chat.rulesFit.warm": [
+   "話し合いがあるなら、本音が見えそうです"
+  ],
+  "chat.rulesFit.cold": [
+   "やってみないと分かりませんね"
+  ],
+  "chat.teamDraw.q": [
+   "誰と同じチームになるでしょうね"
+  ],
+  "chat.teamDraw.warm": [
+   "正直な人だといいですね"
+  ],
+  "chat.teamDraw.cold": [
+   "誰でも構いませんよ"
+  ],
+  "chat.todayMatch.q": [
+   "今日の試合、どうでした？"
+  ],
+  "chat.todayMatch.warm": [
+   "いろんな顔が見られました"
+  ],
+  "chat.todayMatch.cold": [
+   "ふふ、秘密です"
   ]
  },
  "npc_06_kiryu": {
@@ -2602,6 +2746,42 @@
   ],
   "chat.pledge.a": [
    "いいね、乗った！"
+  ],
+  "chat.rulesGot.q": [
+   "今の説明、分かった？"
+  ],
+  "chat.rulesGot.warm": [
+   "大体な。やりゃ分かる"
+  ],
+  "chat.rulesGot.cold": [
+   "知らねえ。やるだけだ"
+  ],
+  "chat.rulesFit.q": [
+   "これ、いけそう？"
+  ],
+  "chat.rulesFit.warm": [
+   "勝ち負けがはっきりしてるなら燃えるぜ"
+  ],
+  "chat.rulesFit.cold": [
+   "やってみなきゃ分かんねえ"
+  ],
+  "chat.teamDraw.q": [
+   "誰と組むことになるかな"
+  ],
+  "chat.teamDraw.warm": [
+   "ノリのいい奴がいいな"
+  ],
+  "chat.teamDraw.cold": [
+   "誰でもいいよ、勝てりゃ"
+  ],
+  "chat.todayMatch.q": [
+   "今日の試合、どうだった？"
+  ],
+  "chat.todayMatch.warm": [
+   "けっこう燃えたな"
+  ],
+  "chat.todayMatch.cold": [
+   "もう忘れた"
   ]
  },
  "npc_07_tachibana": {
@@ -3124,6 +3304,42 @@
   ],
   "chat.pledge.a": [
    "よし、乗った！"
+  ],
+  "chat.rulesGot.q": [
+   "今の説明、分かった？"
+  ],
+  "chat.rulesGot.warm": [
+   "半分くらい。あとは誰かに聞く"
+  ],
+  "chat.rulesGot.cold": [
+   "分かったことにしとく"
+  ],
+  "chat.rulesFit.q": [
+   "これ、得意そう？"
+  ],
+  "chat.rulesFit.warm": [
+   "まあ、何とかなるでしょ"
+  ],
+  "chat.rulesFit.cold": [
+   "それは企業秘密です"
+  ],
+  "chat.teamDraw.q": [
+   "誰と同じチームになるかなあ"
+  ],
+  "chat.teamDraw.warm": [
+   "頭いい人と組めたら楽できるのに"
+  ],
+  "chat.teamDraw.cold": [
+   "誰でもいいよ"
+  ],
+  "chat.todayMatch.q": [
+   "今日の試合、どうだった？"
+  ],
+  "chat.todayMatch.warm": [
+   "疲れたけど、まあ楽しかった"
+  ],
+  "chat.todayMatch.cold": [
+   "もう思い出したくない"
   ]
  },
  "npc_08_dojima": {
@@ -3641,6 +3857,42 @@
   ],
   "chat.pledge.a": [
    "ああ、引き受けよう"
+  ],
+  "chat.rulesGot.q": [
+   "今の説明、飲み込めたか"
+  ],
+  "chat.rulesGot.warm": [
+   "ああ。あとは人を見る"
+  ],
+  "chat.rulesGot.cold": [
+   "自分で考えろ"
+  ],
+  "chat.rulesFit.q": [
+   "この競技、どう見る"
+  ],
+  "chat.rulesFit.warm": [
+   "人の動きを見ていれば、勝ち筋はある"
+  ],
+  "chat.rulesFit.cold": [
+   "まだ分からん"
+  ],
+  "chat.teamDraw.q": [
+   "誰と組むことになるかな"
+  ],
+  "chat.teamDraw.warm": [
+   "嘘をつかない奴がいい"
+  ],
+  "chat.teamDraw.cold": [
+   "誰でも同じだ"
+  ],
+  "chat.todayMatch.q": [
+   "今日の試合、どうだった"
+  ],
+  "chat.todayMatch.warm": [
+   "見るべきものは見た"
+  ],
+  "chat.todayMatch.cold": [
+   "言うことはない"
   ]
  },
  "npc_09_asahina": {
@@ -4162,6 +4414,42 @@
   ],
   "chat.pledge.a": [
    "うん、いいよ！"
+  ],
+  "chat.rulesGot.q": [
+   "今の説明、分かった？"
+  ],
+  "chat.rulesGot.warm": [
+   "うん、ばっちり！……たぶん"
+  ],
+  "chat.rulesGot.cold": [
+   "えっと、なんとなく？"
+  ],
+  "chat.rulesFit.q": [
+   "これ、得意そう？"
+  ],
+  "chat.rulesFit.warm": [
+   "覚えることが多いなら、ちょっと得意かも！"
+  ],
+  "chat.rulesFit.cold": [
+   "やってみないと分かんない！"
+  ],
+  "chat.teamDraw.q": [
+   "誰と同じチームになるかな"
+  ],
+  "chat.teamDraw.warm": [
+   "一緒に盛り上がれる人がいいな！"
+  ],
+  "chat.teamDraw.cold": [
+   "誰でもいいよ！"
+  ],
+  "chat.todayMatch.q": [
+   "今日の試合、どうだった？"
+  ],
+  "chat.todayMatch.warm": [
+   "楽しかった！"
+  ],
+  "chat.todayMatch.cold": [
+   "それは内緒！"
   ]
  },
  "npc_10_kujo": {
@@ -4684,6 +4972,42 @@
   ],
   "chat.pledge.a": [
    "いいだろう、乗ったよ"
+  ],
+  "chat.rulesGot.q": [
+   "今の説明、どこまで分かった"
+  ],
+  "chat.rulesGot.warm": [
+   "ルールより、穴のほうが面白い"
+  ],
+  "chat.rulesGot.cold": [
+   "全部見せる奴はいないさ"
+  ],
+  "chat.rulesFit.q": [
+   "この勝負、どう張る"
+  ],
+  "chat.rulesFit.warm": [
+   "駆け引きがあるなら、こっちのもんだ"
+  ],
+  "chat.rulesFit.cold": [
+   "張ってみなきゃ分からないさ"
+  ],
+  "chat.teamDraw.q": [
+   "誰と組むことになるかな"
+  ],
+  "chat.teamDraw.warm": [
+   "腹の読める相手がいい"
+  ],
+  "chat.teamDraw.cold": [
+   "誰だろうと、うまくやるさ"
+  ],
+  "chat.todayMatch.q": [
+   "今日の勝負、どうだった"
+  ],
+  "chat.todayMatch.warm": [
+   "悪くない張りだった"
+  ],
+  "chat.todayMatch.cold": [
+   "結果は見たとおりさ"
   ]
  },
  "npc_11_kisaragi": {
@@ -5211,6 +5535,42 @@
   ],
   "chat.pledge.a": [
    "いいわ。ふふっ"
+  ],
+  "chat.rulesGot.q": [
+   "今の説明、分かった？"
+  ],
+  "chat.rulesGot.warm": [
+   "ええ。抜け道もね"
+  ],
+  "chat.rulesGot.cold": [
+   "教えてあげない"
+  ],
+  "chat.rulesFit.q": [
+   "この競技、得意そう？"
+  ],
+  "chat.rulesFit.warm": [
+   "嘘が通る余地があるなら、得意よ"
+  ],
+  "chat.rulesFit.cold": [
+   "さあ、どうかしら"
+  ],
+  "chat.teamDraw.q": [
+   "誰と同じチームになるのかしら"
+  ],
+  "chat.teamDraw.warm": [
+   "素直な人がいいわ。扱いやすいもの"
+  ],
+  "chat.teamDraw.cold": [
+   "誰でも同じよ"
+  ],
+  "chat.todayMatch.q": [
+   "今日の試合、どうだった？"
+  ],
+  "chat.todayMatch.warm": [
+   "楽しませてもらったわ"
+  ],
+  "chat.todayMatch.cold": [
+   "もう済んだことよ"
   ]
  },
  "npc_12_kuze": {
@@ -5729,6 +6089,42 @@
   ],
   "chat.pledge.a": [
    "よろしい。引き受けよう"
+  ],
+  "chat.rulesGot.q": [
+   "今の説明、分かったかね"
+  ],
+  "chat.rulesGot.warm": [
+   "大筋はね。年寄りは飲み込みが遅くていけない"
+  ],
+  "chat.rulesGot.cold": [
+   "分からなくても、やるしかないさ"
+  ],
+  "chat.rulesFit.q": [
+   "この競技は得意そうかね"
+  ],
+  "chat.rulesFit.warm": [
+   "頭を使うものなら、年寄りにも勝ち目がある"
+  ],
+  "chat.rulesFit.cold": [
+   "やってみないと分からないね"
+  ],
+  "chat.teamDraw.q": [
+   "誰と同じチームになるかね"
+  ],
+  "chat.teamDraw.warm": [
+   "若い人と組めたら心強いね"
+  ],
+  "chat.teamDraw.cold": [
+   "誰とでもやるさ"
+  ],
+  "chat.todayMatch.q": [
+   "今日の試合はどうだったかね"
+  ],
+  "chat.todayMatch.warm": [
+   "この歳でも、なかなか楽しめたよ"
+  ],
+  "chat.todayMatch.cold": [
+   "済んだことだよ"
   ]
  },
  "npc_15_helena": {
@@ -6264,6 +6660,42 @@
   ],
   "chat.pledge.a": [
    "いいわ。根拠があるなら乗る"
+  ],
+  "chat.rulesGot.q": [
+   "今の説明、全部分かった？"
+  ],
+  "chat.rulesGot.warm": [
+   "ええ。点の数え方まで頭に入れたわ"
+  ],
+  "chat.rulesGot.cold": [
+   "自分で確かめなさい"
+  ],
+  "chat.rulesFit.q": [
+   "この競技、得意そう？"
+  ],
+  "chat.rulesFit.warm": [
+   "点の取り方がはっきりしているなら、得意よ"
+  ],
+  "chat.rulesFit.cold": [
+   "数字を見てから答えるわ"
+  ],
+  "chat.teamDraw.q": [
+   "誰と同じチームになるのかしら"
+  ],
+  "chat.teamDraw.warm": [
+   "感情で動かない人がいいわ"
+  ],
+  "chat.teamDraw.cold": [
+   "誰でも同じよ"
+  ],
+  "chat.todayMatch.q": [
+   "今日の試合、どうだった？"
+  ],
+  "chat.todayMatch.warm": [
+   "収支はプラスね"
+  ],
+  "chat.todayMatch.cold": [
+   "数字は見たとおりよ"
   ]
  }
 }
