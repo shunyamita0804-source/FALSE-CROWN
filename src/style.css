@@ -5129,3 +5129,6 @@ html[data-ui-assets~="v11/cin/ci_propose_btn_pressed"] .cin-side .cin-ctl > .cin
 .cin-chat .cin-msg.other-lane .cin-lane-tag { opacity: 1; }
 .cin-ltab { position: relative; }
 .cin-ltab-new { position: absolute; top: -7px; right: -7px; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 6px; border-radius: 11px; background: #d8473f; color: #fff; font-style: normal; font-size: 13px; font-weight: 700; line-height: 22px; text-align: center; box-shadow: 0 0 0 2px #0b1024; pointer-events: none; }
+/* 右の列のコマンドは、下に貼り付けない（2026-12-04 本人の実機：画面の低い端末で、貼り付いたコマンドが候補の札の上に重なって透けて見えた）。
+   候補の一覧は枠の中でスクロールするので、列は上から順に並べ、入りきらない時は列ごとスクロールする */
+.cin-side > .cin-ctl { position: static; background: none; padding: 2px 0; }
