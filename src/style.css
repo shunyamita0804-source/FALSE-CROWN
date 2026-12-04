@@ -4758,7 +4758,7 @@ html[data-ui-assets~="v11/cin/ci_field_team"] .cin-team-btn > span::before { bac
 .rg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .rg-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 3px 6px; border-radius: 8px; border: 1.5px solid #2f3858; background: rgba(10,14,28,0.72); color: var(--ivory); font: inherit; font-size: 0.74em; line-height: 1.2; cursor: pointer; min-width: 0; }
 .rg-card.on { border-color: var(--gold2); box-shadow: 0 0 0 2px rgba(240,216,144,0.45), inset 0 0 18px rgba(216,178,90,0.16); }
-.rg-face { display: block; width: 58px; height: 58px; border-radius: 50%; background: #0b1022 center 19% / 215% no-repeat; border: 1px solid rgba(216,178,90,0.4); flex: none; }
+.rg-face { display: block; width: 58px; height: 58px; border-radius: 50%; background: #0b1022 center 8% / 140% no-repeat; border: 1px solid rgba(216,178,90,0.4); flex: none; }
 .rg-face.big { width: 64px; height: 64px; }
 .rg-name { text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
 .rg-card .rg-mini { position: absolute; top: 4px; left: 5px; font-size: 0.82em; padding: 0 5px; background: rgba(6,8,18,0.85); }
