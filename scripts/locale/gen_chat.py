@@ -353,6 +353,37 @@ put('cin.pm.shot.title', 'プロフィール写真', e='Profile photo')
 put('cin.pm.shot.ready', '端末のカメラが、あなたの顔に向いた', e='The device camera turns to your face')
 put('cin.pm.shot.done', 'カシャッ。プロフィールに登録しました', e='Click. Saved to your profile')
 put('cin.pm.shot.others', 'ほかの {n} 人の写真も届きました。個別チャットにはこの顔が出ます', e='Photos of the other {n} arrived too. These faces show in private chat')
+# 個別チャットの私的な話（2026-12-04 本人）：相談中に振ると後回しにする人がいる・相談が終わったら向こうから続き
+N_LATER = {
+ 'later':('今は試合中でしょ。その話は後でね','今は試合中ですよ。そのお話は後で','今は試合中だ。後にしろ','今は試合中でしょう？その話は後でね','今は試合の最中だ。その話は後にしよう','We\'re mid-match. Later.'),
+ 'laterInvite':('試合中に誘う？答えが出てから、もう一回聞いて','試合中にお誘いですか？答えが出てから、もう一度聞いてください','試合中に誘うな。答えが出てからにしろ','試合中に誘うの？答えが出てから、もう一度誘って','試合の最中に誘うとはね。答えが出てから、もう一度聞いておくれ','Asking me out mid-match? Ask again once we have an answer.'),
+ 'laterBack':('さっきの話、今なら聞けるよ','さっきのお話、今なら聞けますよ','さっきの話、今なら聞く','さっきの話、今なら聞けるわよ','さっきの話、今なら聞けるよ','About earlier, I can talk now.'),
+ 'laterBackInvite':('さっきのご飯の話、まだ有効？','さっきのお食事のお話、まだ有効ですか？','さっきの飯の話、まだ生きているか','さっきのご飯のお誘い、まだ有効？','さっきの食事の話は、まだ生きているかね','Is that dinner offer still on?'),
+}
+for k,(b,p_,s_,l,el,e) in N_LATER.items(): put(f'cin.pm.n.{k}', b, p_, s_, l, el, e)
+# 最終回答の後に端末を使い続けると、仲間が「誰と？」と聞く（2026-12-04 本人）
+put('cin.who.ask', '答えはもう出たのに、さっきから誰と連絡してるの？', '答えはもう出たのに、さっきから誰と連絡しているんですか？', '答えは出たはずだ。さっきから誰と連絡している', '答えはもう出たのに、さっきから誰とやり取りしてるの？', '答えはもう出たのに、さっきから誰と連絡しているんだい', e='We already answered. Who have you been messaging?')
+put('cin.who.title', '{name}に聞かれた', e='{name} is asking you')
+put('cin.who.note', '答えを出した後なので、相談の邪魔にはなっていません。どう答えますか？', e='You already answered, so you are not holding up the team. How do you reply?')
+put('cin.who.honest', '正直に言う：{with}（チーム{team}）と', e='Tell the truth: {with} (team {team})')
+put('cin.who.honestHint', '相手が別のチームだと、少し疑われる', e='A little suspicious if they are on another team')
+put('cin.who.dodge', 'ごまかす：「ちょっと調べ物」', e='Cover it up: "Just looking something up"')
+put('cin.who.dodgeHint', '見抜かれると、信頼を大きく失う', e='If they see through it, you lose a lot of trust')
+put('cin.who.show', '画面を見せる', e='Show the screen')
+put('cin.who.showHint', 'ただの雑談なら疑いが晴れる。ヒントのやり取りがあれば、それも見られる', e='Clears you if it was small talk. Any hint trading will be seen too')
+put('cin.who.hero.honest', '{with}と話してた。チーム{team}の', e='I was talking with {with}, from team {team}.')
+put('cin.who.hero.honestMate', '{with}と。チームの中の話だよ', e='With {with}. Team stuff.')
+put('cin.who.hero.dodge', 'ちょっと調べ物。気にしないで', e='Just looking something up. Don\'t worry.')
+put('cin.who.hero.show', 'ほら、見ていいよ', e='Here, take a look.')
+WHO = {
+ 'mateTease':('{with}と？同じチームなのに、わざわざ端末？仲いいね','{with}さんとですか？同じチームなのに端末で？仲がいいんですね','{with}とか。同じチームなら口で話せ','{with}と？同じチームなのに端末で？仲がいいのね','{with}さんとかね。同じチームなのに端末とは、仲がいいね','{with}? Same team and you still text? Cute.'),
+ 'otherOk':('チーム{team}の{with}と……。答えは出した後だし、まあいいけど','チーム{team}の{with}さんと……。答えを出した後ですし、まあいいですけど','{with}と、か。答えの後なら文句は言わんが、覚えておく','{with}と……。答えの後だから、まあいいけど','{with}さんと、か。答えの後なら構わないが、覚えておこう','{with} from team {team}... Well, we already answered. Fine.'),
+ 'dodgeBelieve':('ふーん……ならいいけど','そうですか……ならいいんですけど','……そうか','ふうん……ならいいけど','……そうかね','Hm... if you say so.'),
+ 'dodgeCaught':('嘘。さっきから誰かと話してたでしょ。隠すってことは、何かあるんだ','嘘ですよね。さっきから誰かと話していました。隠すということは、何かあるんですね','嘘だな。隠すなら、何かあるということだ','嘘ね。隠すってことは、何かあるのよね','嘘だね。隠すということは、何かあるのだろう','That\'s a lie. If you\'re hiding it, something\'s up.'),
+ 'showPrivate':('……ほんとに雑談だ。疑ってごめん','……本当に雑談ですね。疑ってすみません','……ただの雑談か。悪かった','……本当に雑談ね。疑ってごめんなさい','……ただの雑談だね。疑ってすまなかった','...Just small talk. Sorry I doubted you.'),
+ 'showMatch':('え、ヒントのやり取りまでしてたの？聞いてないんだけど','えっ、ヒントのやり取りまでしていたんですか？聞いていませんよ','ヒントのやり取りまでしていたのか。聞いていないぞ','ヒントのやり取りまでしてたの？聞いてないわよ','ヒントのやり取りまでしていたのかね。聞いていないよ','You were trading hints too? Nobody told us.'),
+}
+for k,(b,p_,s_,l,el,e) in WHO.items(): put(f'cin.who.re.{k}', b, p_, s_, l, el, e)
 import os as _os0
 for _f0 in ('pm_tree.py', 'shiri.py'): exec(open(_os0.path.join(_os0.path.dirname(_os0.path.abspath(__file__)), _f0), encoding='utf-8').read())
 en['_note'] = 'Team chat (questioning teammates). 2026-12-04.'

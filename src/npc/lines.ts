@@ -17,7 +17,7 @@ export type DialogueEvent =
   | 'loan_request' | 'repay_refused' | 'gift_received' | 'promise_fulfilled' | 'report_received' | 'plan_request' | 'success_payment'
   | 'day_end' | 'final_before' | 'subgame_invite' | 'hidden_invite' | 'info_uncertain' | 'exit' | 'timeout';
 
-export type ExtraKey = 'smalltalk' | 'propose_nap' | 'pledge_offer' | 'pledge_ok' | 'tip_give' | 'tip_again' | 'tip_refuse' | 'tip_thanks' | 'hint_yes' | 'hint_no' | 'hint_vague' | 'consult_yes' | 'consult_no' | 'stage_good' | 'stage_bad' | 'coop_cancel' | 'greetWary' | 'refuse' | 'accuseBelieve' | 'accuseDoubt' | 'noInfo' | 'busy' | 'toPrison' | 'greetAgain'
+export type ExtraKey = 'smalltalk' | 'propose_nap' | 'pledge_offer' | 'pledge_ok' | 'pledge_offerKnown' | 'pledge_okKnown' | 'tip_give' | 'tip_again' | 'tip_refuse' | 'tip_thanks' | 'hint_yes' | 'hint_no' | 'hint_vague' | 'consult_yes' | 'consult_no' | 'stage_good' | 'stage_bad' | 'coop_cancel' | 'greetWary' | 'refuse' | 'accuseBelieve' | 'accuseDoubt' | 'noInfo' | 'busy' | 'toPrison' | 'greetAgain'
   // 情報を買ってもらった・タダで渡した・買値の対案・買わない、ピースを貸す、遅れた返済を受け取る（2026-11-30。汎用の accept では合わない場面）
   | 'info_bought' | 'info_free' | 'info_counter' | 'info_pass' | 'loan_ok' | 'repay_late'
   // 主人公がピースを貸した時のお礼、NPC からの同盟・不可侵の持ちかけを受けてもらえた時（2026-11-30 夜。gift_received・trust_high では場面に合わない）
@@ -44,6 +44,9 @@ const base: Lines = {
   // 生活中の緩い約束（2026-11-28）
   pledge_offer: ['次のゲーム、同じ場になったら協力しない？', '何が出るかは分からないけど、そのときは組めたらいいな。'],
   pledge_ok: ['うん、次は協力しよう。中身はルールを聞いてから決めよう。', 'いいよ。どんな競技か分かったら、また話そう。'],
+  // 今日の競技の説明を聞いた後（ホールの待機など）。「ルールを聞いてから」は言わない（2026-12-04 本人の実機：説明の後なのに「中身はルールを聞いてから」と言った）
+  pledge_offerKnown: ['このあとの競技、もし組めそうなら協力しない？', '同じチームになっても、ならなくても、助け合えるところはあると思うんだ。'],
+  pledge_okKnown: ['うん、協力しよう。どう助け合うかは、始まってから相談しよう。', 'いいよ。同じチームになれたら心強いし、違っても何かできると思う。'],
   // 作戦時間（ルール説明の後）
   tip_give: ['私のやり方でよければ、教えるよ。'], tip_again: ['それはさっき話したよ。'], tip_refuse: ['自分のやり方は、まだ人に話したくない。', '悪いけど、そこは自分で見つけて。'],
   tip_thanks: ['なるほど、参考にする。'],
@@ -56,6 +59,11 @@ const base: Lines = {
 
 const L: Record<NpcId, Partial<Lines>> = {
   npc_02_kanzaki: {
+    pledge_ok: ['いいでしょう。次は協力しましょう。具体的な形は、ルールを見てから計算します。'],
+    pledge_okKnown: ['いいでしょう。協力しましょう。どう組むのが得かは、始まってから詰めましょう。'],
+    pledge_offerKnown: ['このあとの競技、組める形になったら協力しませんか。期待値は上がるはずです。'],
+    busy: ['今は手が離せません。あとにしてください。'],
+    coop_cancel: ['……そうですか。分かりました。'],
     greetAgain: ['また会いましたね。続きの話ですか？', '先ほどの話の続きでしょうか。'],
     pledge_offer: ['次の競技で同じ場になったら、組む価値があるか検討しましょう。'],
     greetWary: ['あなたと話す期待値は低いですね。手短にお願いします。'],
@@ -68,6 +76,11 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['少し、よろしいですか。'],
   },
   npc_03_kurose: {
+    pledge_ok: ['はい、次は一緒にがんばりましょう！ 中身はルールを聞いてから決めましょうね。えへへ。'],
+    pledge_okKnown: ['はい、協力しましょう！ どう助け合うかは、始まってから相談しましょうね。'],
+    pledge_offerKnown: ['このあとの競技、もし組めたら一緒にがんばりませんか？'],
+    busy: ['ごめんなさい、今ちょっと手が離せなくて……。'],
+    coop_cancel: ['……そうですか。残念です。'],
     greetAgain: ['あ、また会いましたね。えへへ。', 'さっきぶりですね。どうかしました？'],
     pledge_offer: ['次のゲーム、同じ場になったら一緒にがんばりませんか？'],
     greetWary: ['……あなたのやり方、ちょっとこわいです。'],
@@ -80,6 +93,11 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ねぇねぇ、ちょっといい？'],
   },
   npc_04_mido: {
+    pledge_ok: ['よかろう。次は組もう。細かい話はルールが出てからだ。'],
+    pledge_okKnown: ['よかろう。手を組もう。段取りは始まってから詰める。'],
+    pledge_offerKnown: ['このあとの勝負、組める場面があれば私の側に付け。損はさせん。'],
+    busy: ['今は取り込み中だ。あとにしろ。'],
+    coop_cancel: ['……ふん、そうか。'],
     greetAgain: ['また君か。用件を聞こう。', 'さっきの続きかね。手短に頼む。'],
     pledge_offer: ['次の勝負、私の側に付く気はないか。中身は後で詰めればいい。'],
     greetWary: ['お前のような奴に貸す耳はないが……金次第だな。'],
@@ -92,6 +110,11 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['おい、少し時間をもらおう。'],
   },
   npc_05_shiraishi: {
+    pledge_ok: ['いいですよ。次は協力しましょう。どう組むかは、ルールを聞いてからですね。'],
+    pledge_okKnown: ['いいですよ。協力しましょう。どう動くかは、始まってから決めましょう。'],
+    pledge_offerKnown: ['このあとの競技、組めそうなら協力しませんか？'],
+    busy: ['ごめんなさい、今は手が離せないんです。'],
+    coop_cancel: ['……そうですか。覚えておきますね。'],
     greetAgain: ['また会いましたね。何か思いついたんですか？', 'さっきぶりですね。'],
     pledge_offer: ['次のゲームで一緒になったら、協力しませんか？'],
     greetWary: ['……あなた、嘘をつくとき瞬きが増えますよね。'],
@@ -104,6 +127,11 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['あの、少しお話しできます？'],
   },
   npc_06_kiryu: {
+    pledge_ok: ['おう、次は組もうぜ。作戦はルールを見てからな。'],
+    pledge_okKnown: ['おう、組もうぜ。細かい作戦は始まってからだ。'],
+    pledge_offerKnown: ['このあとの勝負、組めそうなら組もうぜ。'],
+    busy: ['わりい、今は手が離せねえ。'],
+    coop_cancel: ['……そっか。分かった。'],
     greetAgain: ['お、また来たのか。', 'さっきぶり。どうした？'],
     pledge_offer: ['次の勝負、同じ卓なら組もうぜ。作戦はルールを見てからだ。'],
     greetWary: ['……お前、信用できねえんだよな。'],
@@ -116,6 +144,11 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['なあ、ちょっといい？'],
   },
   npc_07_tachibana: {
+    pledge_ok: ['よし、次は協力しよう。俺、約束だけは守る男だから。中身はルール聞いてからね。'],
+    pledge_okKnown: ['よし、組もう。約束は守るよ。どう助け合うかは、始まってから決めよう。'],
+    pledge_offerKnown: ['このあとの競技、組めそうならコンビ組もうよ。'],
+    busy: ['ごめん、今ちょっと手が離せないんだ。'],
+    coop_cancel: ['……そっか。まあ、仕方ないね。'],
     greetAgain: ['お、また会ったね！', 'さっきぶり！ 何か面白い話でもあった？'],
     pledge_offer: ['次のゲーム、同じ場ならコンビ組もうよ。中身はルール聞いてから決めよう。'],
     greetWary: ['……あんたの話は、一回メモしてから聞きたいね。'],
@@ -128,6 +161,11 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ねぇねぇ、ちょっと聞いてよ。'],
   },
   npc_08_dojima: {
+    pledge_ok: ['分かった。次は協力する。中身はルールを聞いてからだ。'],
+    pledge_okKnown: ['分かった。協力する。細かいことは始まってから詰める。'],
+    pledge_offerKnown: ['このあとの競技、組めるなら手を貸してくれないか。'],
+    busy: ['今は無理だ。'],
+    coop_cancel: ['……分かった。'],
     greetAgain: ['また来たか。何だ。', 'さっきの続きか。'],
     pledge_offer: ['次の競技で一緒になったら、手を貸してくれないか。'],
     greetWary: ['お前の動きは見ている。妙な真似はするな。'],
@@ -140,6 +178,11 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ちょっといいか。'],
   },
   npc_09_asahina: {
+    pledge_ok: ['うん、次は協力しようね！ 約束、ちゃんと覚えておくから。'],
+    pledge_okKnown: ['うん、協力しようね！ どう助け合うかは、始まってから決めよう。'],
+    pledge_offerKnown: ['このあとの競技、組めそうなら協力しようね！'],
+    busy: ['ごめんね、今ちょっと手が離せないの。'],
+    coop_cancel: ['……そっか。分かった。'],
     greetAgain: ['あ、また会ったね！', 'さっきぶり！ どうしたの？'],
     pledge_offer: ['次のゲーム、一緒だったら協力しようね。'],
     greetWary: ['……あのね、この前の話、私ぜんぶ覚えてるからね。'],
@@ -152,6 +195,11 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ねぇねぇ！ ちょっといい？'],
   },
   npc_10_kujo: {
+    pledge_ok: ['乗った。次は同じ側に張ろう。中身はルールを見てからだ。'],
+    pledge_okKnown: ['乗った。どう張るかは、始まってから決めようぜ。'],
+    pledge_offerKnown: ['このあとの勝負、組めるなら同じ側に張らないか。'],
+    busy: ['今は勝負の最中だ。あとでな。'],
+    coop_cancel: ['……降りるか。分かった。'],
     greetAgain: ['おう、またお前か。', 'さっきの続きか？'],
     pledge_offer: ['次の勝負、同じ場なら一口乗らないか。'],
     greetWary: ['……お前の手は読めてる。'],
@@ -164,6 +212,11 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['よう、ちょっと付き合えよ。'],
   },
   npc_11_kisaragi: {
+    pledge_ok: ['いいわ。次は共演しましょう。台本は、ルールを聞いてから決めればいいわ。'],
+    pledge_okKnown: ['いいわ、共演しましょう。段取りは、幕が上がってから合わせればいいわ。'],
+    pledge_offerKnown: ['このあとの競技、組めそうなら共演しましょう？'],
+    busy: ['ごめんなさい、今は出番の最中なの。'],
+    coop_cancel: ['……そう。残念だわ。'],
     greetAgain: ['あら、また会ったわね。', 'さっきぶりね。何かご用？'],
     pledge_offer: ['次の競技、同じなら組みましょう？'],
     greetWary: ['……あなた、私と話す覚悟はあるのかしら。'],
@@ -176,6 +229,11 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ねえ、少しよろしくて？'],
   },
   npc_12_kuze: {
+    pledge_ok: ['よろしい。次は協力しよう。どう組むかは、ルールを聞いてから考えようではないか。'],
+    pledge_okKnown: ['よろしい。協力しよう。手立ては、始まってから一緒に考えようではないか。'],
+    pledge_offerKnown: ['このあとの競技、組めるなら知恵を持ち寄ろうではないか。'],
+    busy: ['すまないね、今は手が離せないのだよ。'],
+    coop_cancel: ['……そうか。承知した。'],
     greetAgain: ['おや、また会ったね。', 'さっきの話の続きかね。'],
     pledge_offer: ['次の競技で一緒になったら、知恵を持ち寄ろうではないか。'],
     greetWary: ['……君の振る舞いは、少々危ういな。'],
@@ -188,6 +246,11 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['やあ、少しよいかな。'],
   },
   npc_13_marta: {
+    pledge_ok: ['ええ、次は協力しましょう。中身はルールを聞いてから、一緒に決めよう。'],
+    pledge_okKnown: ['ええ、協力しましょう。どう助け合うかは、始まってから一緒に決めよう。'],
+    pledge_offerKnown: ['このあとの競技、組めそうなら協力しましょう。'],
+    busy: ['ごめん、今は手が離せないの。あとで聞くね。'],
+    coop_cancel: ['……そう。分かった。'],
     greetAgain: ['あら、また会ったね。', 'さっきぶり。何かあった？'],
     pledge_offer: ['次の競技、同じ場になったら組みましょう。中身はルールを聞いてから、一緒に決めればいい。'],
     greetWary: ['……あなたのやり方、ちゃんと見てるからね。'],
@@ -200,6 +263,11 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ねえ、ちょっといい？ 話があるの。'],
   },
   npc_14_nora: {
+    pledge_ok: ['はい、次は協力しましょう。中身はルールを聞いてから、ちゃんと相談させてください。'],
+    pledge_okKnown: ['はい、協力しましょう。どう動くかは、始まってから相談させてください。'],
+    pledge_offerKnown: ['このあとの競技、組めそうなら協力しませんか？'],
+    busy: ['すみません、今は手が離せなくて。'],
+    coop_cancel: ['……そうですか。分かりました。'],
     greetAgain: ['あ、また会いましたね。', '先ほどぶりです。どうかしましたか？'],
     pledge_offer: ['次の競技、同じ場になったら組みませんか？ 中身はルールを聞いてから、ちゃんと相談しましょう。'],
     greetWary: ['……あなたのこと、いろんな人から聞いてますよ。いい話ばかりじゃなく。'],
@@ -213,6 +281,11 @@ const L: Record<NpcId, Partial<Lines>> = {
   },
   // ヘレナ（2026-12-02）：理屈と数字。男性には壁、女性には口は冷たいが面倒見がよい。短く言い切る
   npc_15_helena: {
+    pledge_ok: ['いいわ。次は協力する。条件は、ルールを聞いてからよ。'],
+    pledge_okKnown: ['いいわ。協力する。やり方は、始まってから詰めましょう。'],
+    pledge_offerKnown: ['このあとの競技、組めるなら組んでもいいわ。'],
+    busy: ['今は無理。あとにして。'],
+    coop_cancel: ['……そう。分かったわ。'],
     greetAgain: ['また？ 用件は短くね。', 'さっきも会ったわね。何？'],
     pledge_offer: ['次の競技、同じ場になったら組んでもいいわ。条件は、ルールを聞いてから決める。'],
     greetWary: ['……あなたの話は、裏を取ってからにするわ。'],
@@ -235,7 +308,10 @@ function esc(s: string): string {
  * 台詞を選ぶ。state を渡すと使用履歴（直近3件を避ける）を保存する。
  * {name} は相手の呼び名、{x} は可変部分（金額など）。
  */
+/** 今日の競技の説明をもう聞いた（説明・作戦・競技の間）。生活の緩い約束の言い方を変える */
+const RULES_KNOWN = new Set(['rules', 'strategy', 'main']);
 export function say(state: GameState | null, id: NpcId, key: LineKey, vars: { name?: string; x?: string } = {}): string {
+  if ((key === 'pledge_offer' || key === 'pledge_ok') && state && RULES_KNOWN.has(String(state.phase))) key = `${key}Known` as ExtraKey;
   const entries = TABLE.get(`${id}:${key}`);
   let pool: { id: string; text: string; tk?: string }[];
   if (entries?.length) pool = entries;
@@ -248,6 +324,11 @@ export function say(state: GameState | null, id: NpcId, key: LineKey, vars: { na
   if (state?.phase) {
     const hour = clockMinutes(state) / 60;
     const fit = pool.filter((e) => timeFits(e.text, hour));
+    if (fit.length) pool = fit;
+  }
+  // DAY1 のメインマッチの前（館の中をまだ見ていない・食事もまだ）：昨日・館の部屋・食事の話は避ける（2026-12-04 本人「全部点検」）
+  if (state && state.day === 1 && !state.today?.mainRanking) {
+    const fit = pool.filter((e) => firstMorningFits(e.text));
     if (fit.length) pool = fit;
   }
   let pick = pool[0];
@@ -263,6 +344,11 @@ export function say(state: GameState | null, id: NpcId, key: LineKey, vars: { na
   }
   const text = dataText('dialogue', pick.tk ?? pick.id, pick.text);
   return text.replace('{name}', esc(vars.name ?? t('name.you'))).replace('{x}', esc(vars.x ?? ''));
+}
+
+/** DAY1 のメインマッチ前に言える台詞か。参加者はまだ生活棟・遊戯室・談話室・書斎を見ておらず、館で一晩も過ごしていない */
+export function firstMorningFits(text: string): boolean {
+  return !/昨日|昨夜|毎晩|ここに来てから|リビング|遊戯室|談話室|書斎|食堂|ここの食事|ここの飯|往復|ケーキ|焼き菓子/.test(text);
 }
 
 /** 台詞の中の時刻の言葉が、いまの時刻（時）に合うか */

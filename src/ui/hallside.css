@@ -49,3 +49,5 @@ body .hall-panel.hall-v2 .hall-side .btn.hall-screen-btn.main { min-height: 92px
 body .hall-quick-btn.cin-pm-hall[data-n]::after { top: -8px; right: -8px; min-width: 30px; height: 30px; border-radius: 15px; font-size: 18px; }
 /* 右端のボタン列があるホールでは、お知らせ（トースト）を列の左に出す（「個別チャット」のボタンにかぶっていた） */
 body:has(.hall-panel.hall-v2 .hall-quick:not(:empty)) #toasts { right: calc(150px + var(--safe-right)); }
+/* 右端のボタン列があるホールでは、右下の操作（「相談の画面を開く」など）も列の左に寄せる（12-04 本人の実機：受付室で「チーム」の札に重なった） */
+.hall-panel.hall-v2:has(.hall-quick:not(:empty)) .hall-side { right: calc(150px + var(--safe-right)); }

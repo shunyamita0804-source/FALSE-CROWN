@@ -130,7 +130,8 @@ export function heroOptions(S: Pick<CinState, 'pms'>, sc: PmScene, other: CharId
   if ((sc.phase === 'break' || sc.phase === 'prep') && !mate && sc.team(other) && !sc.dealt(other)) add('deal', 'deal', 'h.deal');
   // 試しの秘密を、ほかの人に話す（その人の信用を賭けて、話の種に使う）
   if (sc.secretFrom && sc.secretFrom !== other && !sc.leaked) add('leak', 'leak', 'h.leak', { name: '' });
-  if ((sc.phase === 'break' || (sc.phase === 'answer' && !sc.solving)) && !sc.dinner) add('invite', 'invite', 'h.invite');
+  // 私的な話の選択肢は、いつでも出す（相談中に振ると、相手の性格で乗るか後回しにされる。npcReply の putsOff）
+  if (sc.phase !== 'prep' && !sc.dinner) add('invite', 'invite', 'h.invite');
   add('chat', 'chat', 'h.chat');
   return out;
 }
@@ -192,7 +193,9 @@ export type PmEffect =
   /** 誠意を見せに受付へ（show＝来る、noshow＝来ない（来るかを試す）、rival＝ほかの人も呼ばれている） */
   | { t: 'prove'; with: CharId; mode: 'show' | 'noshow' | 'rival'; rival?: CharId }
   /** しりとりの続き（新しい状態） */
-  | { t: 'shiri'; st: ShiriState };
+  | { t: 'shiri'; st: ShiriState }
+  /** 相談中に振られた私的な話を後回しにした（相談が終わったら向こうから続きを持ちかける） */
+  | { t: 'later'; with: CharId; what: 'chat' | 'invite' };
 export interface PmReply { ignore: boolean; lines: PmLine[]; effects: PmEffect[]; /** 次のお題で蒸し返す話（core/cin_pm_tree.ts） */ cbs?: string[] }
 
 export interface PmWho {
@@ -282,6 +285,10 @@ export function npcReply(npc: CharId, w: PmWho, sc: PmScene, o: PmOption, seed: 
     effects.push({ t: 'shiri', st: turn.next });
     if (turn.like) rel(npc, me, { like: turn.like });
     return { ignore: false, lines: ls, effects };
+  }
+  // 相談中に私的な話を振られた：後回しにする人は「試合中でしょ、後でね」と返し、相談が終わったら向こうから続きを持ちかける
+  if ((o.act === 'h.chat' || o.act === 'h.invite') && sc.phase === 'answer' && sc.solving && putsOff(w, seed)) {
+    return { ignore: false, lines: [L(o.act === 'h.invite' ? 'laterInvite' : 'later')], effects: [{ t: 'later', with: npc, what: o.act === 'h.invite' ? 'invite' : 'chat' }] };
   }
   switch (o.act) {
     case 'h.pactAsk': {
@@ -424,17 +431,31 @@ export interface PmInit {
  * 送るか・何を送るか。回数の上限は持たず、状況で重みを付ける：主人公の未読が多い・相談の山場（仲間以外）・最近話した、ほど送りにくい。
  * 仲間からは相談中に、ほかのチームからは休憩中に届きやすい（2026-12-04 本人「状況に応じて」）
  */
+/** 私的な話の種類（相談中は NPC から送らない） */
+const PERSONAL_KINDS = ['crush', 'dislike', 'rumor', 'jealous', 'invite', 'dateTalk', 'friendTalk', 'chat'];
+export const isPersonalKind = (kind: string): boolean => PERSONAL_KINDS.includes(kind.split(':')[0]);
+
+/**
+ * 相談中に主人公が私的な話（雑談・食事の誘い）を振った時、「試合中でしょ、後でね」と返すか（2026-12-04 本人：私的な話の選択肢は常に出し、相談中に振ると性格で反応が変わる）。
+ * 仕切りたがり・欲の強い人ほど後回しにし、色恋に大胆な人・主人公を好きな人ほど乗ってくる
+ */
+export function putsOff(w: Pick<PmWho, 'p' | 'r'>, seed: string): boolean {
+  return roll(`${seed}:later`) < clamp(0.45 + (w.p.dominance - 50) / 120 + (w.p.greed - 50) / 200 - (w.p.romance - 50) / 150 - w.r.like / 200, 0.1, 0.9);
+}
+
 export function npcInitiative(x: PmInit, sc: PmScene, seed: string): PmPick | null {
   const { npc, w } = x;
   const L = (key: string, vars?: Record<string, string | number>, act?: string): PmLine => ({ key: `cin.pm.n.${key}`, ...(vars ? { vars } : {}), ...(act ? { act } : {}) });
   const busy = sc.phase === 'answer' && sc.solving;
-  const pace = clamp(1 - x.unread * 0.35 - (x.since < 20_000 ? 0.6 : x.since < 45_000 ? 0.25 : 0) - (busy && !x.mate ? 0.45 : 0) + (sc.phase === 'break' && !x.mate ? 0.25 : 0), 0, 1.2);
+  const afterFinal = sc.phase === 'answer' && !sc.solving;
+  const pace = clamp(1 - x.unread * 0.35 - (x.since < 20_000 ? 0.6 : x.since < 45_000 ? 0.25 : 0) - (busy && !x.mate ? 0.45 : 0) + (sc.phase === 'break' && !x.mate ? 0.25 : 0) + (afterFinal ? 0.2 : 0), 0, 1.2);
   if (pace <= 0) return null;
   const drive = (0.04 + w.p.initiative / 1400 + Math.max(0, warmth(w)) / 2500) * pace;
   if (roll(`${seed}:go`) > drive) return null;
   type C = { w: number; make: () => PmPick };
   const cs: C[] = [];
-  const add = (weight: number, kind: string, make: () => PmPick) => { if (weight > 0 && !x.sent(kind)) cs.push({ w: weight, make }); };
+  // 相談中（自分のチームが解いている間）は試合の話だけ。私的な話（推し・苦手・噂・嫉妬・誘い・雑談）は、お題の間の休憩と最終回答の後に届く（2026-12-04 本人）
+  const add = (weight: number, kind: string, make: () => PmPick) => { if (weight > 0 && !x.sent(kind) && !(busy && isPersonalKind(kind))) cs.push({ w: weight, make }); };
   const likeHero = w.r.like;
   if (busy && x.mate && w.cand && sc.candOf('hero') !== w.cand && !sc.pactTo(npc)) add(1.2 + w.p.dominance / 80, `pact:${sc.qi}:${sc.stage}`, () => ({ npc, line: L('pactAsk', { text: w.cand! }, 'n.pactAsk') }));
   if (sc.phase === 'answer' && !x.mate && sc.solving && w.clue && !sc.solvedTeam(npc) && !sc.gotClue(npc)) add(0.6 + w.p.greed / 120 + (sc.dealt(npc) ? 0.8 : 0), `trade:${sc.qi}:${sc.stage}`, () => ({ npc, line: L('tradeOffer', {}, 'n.trade') }));

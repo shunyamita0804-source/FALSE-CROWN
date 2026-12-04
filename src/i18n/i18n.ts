@@ -49,6 +49,9 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   if (miss && !(key in DICTS.en) && key in DICTS.ja) miss.add(`ui:${key}`);
   let s = DICTS[lang][key] ?? DICTS.ja[key] ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
+  // 点検用：置き換え漏れ（{peer} などが残った文）の鍵を集める。ふだんは何もしない（2026-12-04 本人の実機で {peer} が出た）
+  const holes = (globalThis as { __fcHoles?: Set<string> }).__fcHoles;
+  if (holes && /\{[a-zA-Z]\w*\}/.test(s)) holes.add(`${key} → ${s.slice(0, 60)}`);
   return s;
 }
 

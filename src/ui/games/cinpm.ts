@@ -64,6 +64,13 @@ interface PmMem {
   cbs: { npc: CharId; name: string; q: number; vars?: Record<string, string | number> }[];
   /** エミリーとのしりとり（core/cin_shiri.ts） */
   shiri: ShiriState | null;
+  /** 相談中に後回しにされた私的な話（相談が終わったら向こうから） */
+  later: { npc: CharId; what: 'chat' | 'invite' }[];
+  /** 相談中に端末を使った回数（お題ごと。見られた区切り＝8 秒に 1 回）。多い時だけ仲間に指摘される */
+  devUses: Record<number, number>;
+  /** 最終回答の後に端末で送った数（お題ごと・相手ごと）と、「誰と？」をもう聞かれたお題 */
+  afterUses: Record<number, Record<string, number>>;
+  whoAsked: number[];
 }
 
 export interface PmDeps {
@@ -80,11 +87,17 @@ export interface PmDeps {
   meet: (npc: NpcId) => void;
   /** 誠意を見せに受付へ（会場が受付への矢印と、相手・鉢合わせの人の歩きを受け持つ） */
   prove: (npc: NpcId, mode: 'show' | 'noshow' | 'rival', rival?: NpcId) => void;
+  /** 最終回答の後に端末を使い続けた：仲間が「誰と？」と聞く（会場が受け持つ。聞けたら true） */
+  askWho?: (partner: CharId) => boolean;
   npcs: NpcId[];
 }
 
+/** 相談中に端末を使って、仲間に指摘され始める回数（8 秒区切り）。最終回答の後に「誰と？」と聞かれる、送った数 */
+const DEVICE_HEAVY = 5;
+const AFTER_HEAVY = 6;
+
 const memOf = (slot: MatchSlot): PmMem => ((slot as unknown as { _cinPm?: PmMem })._cinPm ??= {
-  notes: [], typing: new Map(), reading: new Map(), sent: new Set(), last: new Map(), pendingSince: new Map(), dinner: null, secret: null, meeting: null, promised: new Set(), seenAt: -1e9, turn: 0, viaChat: new Set(), proved: new Set(), cbs: [], shiri: null,
+  notes: [], typing: new Map(), reading: new Map(), sent: new Set(), last: new Map(), pendingSince: new Map(), dinner: null, secret: null, meeting: null, promised: new Set(), seenAt: -1e9, turn: 0, viaChat: new Set(), proved: new Set(), cbs: [], shiri: null, later: [], devUses: {}, afterUses: {}, whoAsked: [],
 });
 
 /** 試合の前の約束（ホールの「組む」。2026-12-04 本人）。くじの後、約束した相手は一覧の上に出て、信用が少し高い所から始まる */
@@ -107,6 +120,12 @@ export function cinPm(d: PmDeps) {
   M.seenAt ??= -1e9;
   M.cbs ??= [];
   M.shiri ??= null;
+  M.later ??= [];
+  M.devUses ??= {};
+  M.afterUses ??= {};
+  M.whoAsked ??= [];
+  /** 主人公のチームが相談中（答えを出す前）。私的な話はこの間は届かない */
+  const heroBusy = () => S().phase === 'answer' && S().teams.find((x) => x.members.includes('hero'))?.status === 'solving';
   const viaKey = (from: CharId, text: string) => `${from}:${S().qi}:${S().stage}:${text}`;
   const nm = (id: CharId) => (id === 'hero' ? t('cin.pm.you') : shortName(s, id));
   const drawn = () => !!d.team('hero');
@@ -193,6 +212,7 @@ export function cinPm(d: PmDeps) {
     const st = S();
     for (const e of fx) {
       if (e.t === 'rel') adjustRel(s, e.a, e.b, e.d);
+      else if (e.t === 'later') { if (!M.later.some((x) => x.npc === e.with && x.what === e.what)) M.later.push({ npc: e.with, what: e.what }); }
       else if (e.t === 'shiri') {
         const was = M.shiri;
         M.shiri = e.st;
@@ -250,11 +270,26 @@ export function cinPm(d: PmDeps) {
     if (id === null) return;
     if (o.re !== undefined) M.pendingSince.delete(o.re);
     Sound.se('select');
-    // 会議室で端末を使っているところを、仲間が見る（続けて打った分は 1 回。何度も使うと「さっきから端末ばかり」と言われる）
+    // 会議室で端末を使っているところを、仲間が見る（続けて打った分は 1 回）。指摘されるのは、相談中にかなり使った時だけ
+    // （2026-12-04 本人「指摘が多くてストレス。めちゃくちゃやってたら指摘が入るぐらいがいい」）：8 秒区切りで 5 回目から、そのあとは 3 回ごと
     const now = d.now();
-    if (S().phase === 'answer' && now - M.seenAt > 8000) {
+    const qi = S().qi;
+    if (heroBusy() && now - M.seenAt > 8000) {
       const mates = d.roomMates();
-      if (mates.length) { M.seenAt = now; for (const m of mates) d.saw(m, 'hero', null, 'device'); }
+      if (mates.length) {
+        M.seenAt = now;
+        const n = (M.devUses[qi] = (M.devUses[qi] ?? 0) + 1);
+        if (n >= DEVICE_HEAVY && (n - DEVICE_HEAVY) % 3 === 0) for (const m of mates) d.saw(m, 'hero', null, 'device');
+      }
+    } else if (S().phase === 'answer' && !heroBusy() && to !== 'hero' && d.roomMates().length) {
+      // 最終回答の後：相談の指摘はしない。代わりに、長く熱心にやり取りしていると「答えは出たのに誰と？」と聞かれる（1 お題に 1 回）
+      const per = (M.afterUses[qi] ??= {});
+      per[to] = (per[to] ?? 0) + 1;
+      const total = Object.values(per).reduce((a, b) => a + b, 0);
+      if (total >= AFTER_HEAVY && !M.whoAsked.includes(qi)) {
+        const partner = Object.entries(per).sort((a, b) => b[1] - a[1])[0][0] as CharId;
+        if (d.askWho?.(partner)) M.whoAsked.push(qi);
+      }
     }
     if (to === 'hero') return;
     const w = whoOf(to);
@@ -298,7 +333,8 @@ export function cinPm(d: PmDeps) {
       if (!m || openAsk(st, 'hero', m.from)?.id !== id) { M.pendingSince.delete(id); continue; }
       if (now - since < 45_000 || !m.read) continue;
       M.pendingSince.delete(id);
-      if (m.act === 'n.trade' || m.act === 'n.pactAsk' || m.act === 'n.secret') {
+      // 取引の問いかけだけ。私的な話（打ち明け・誘い・雑談など）は、後で返しても失礼にならない（2026-12-04 本人）
+      if (m.act === 'n.trade' || m.act === 'n.pactAsk') {
         adjustRel(s, m.from, 'hero', { like: -2, trust: m.act === 'n.trade' ? -3 : -1 });
         note(m.from, 'cin.pm.sys.ignored');
       }
@@ -318,8 +354,15 @@ export function cinPm(d: PmDeps) {
     if (now < initAt || !drawn()) return;
     initAt = now + 1500;
     const free = (id: CharId) => !!s.actors[id]?.alive && !!d.team(id) && !M.typing.has(id) && !M.reading.has(id) && !openAsk(st, 'hero', id);
-    // 蒸し返し：次のお題になったら、その人から「さっきの件」
-    const due = M.cbs.find((c) => st.qi > c.q && free(c.npc) && now - (M.last.get(c.npc) ?? -1e9) > 6000);
+    // 後回しにされた私的な話：相談が終わったら（休憩・最終回答の後）、向こうから続きを持ちかける
+    const back = !heroBusy() && st.phase !== 'prep' ? M.later.find((x) => free(x.npc) && now - (M.last.get(x.npc) ?? -1e9) > 5000) : undefined;
+    if (back) {
+      M.later = M.later.filter((x) => x !== back);
+      const line: PmLine = back.what === 'invite' ? { key: 'cin.pm.n.laterBackInvite', act: 'n.invite' } : { key: 'cin.pm.n.laterBack', act: 'n.chat' };
+      if (back.what !== 'invite' || !M.dinner) { M.typing.set(back.npc, { at: now + 2200, lines: [line], effects: [] }); return; }
+    }
+    // 蒸し返し：次のお題になったら、その人から「さっきの件」（私的な話なので、相談中は待つ）
+    const due = heroBusy() ? undefined : M.cbs.find((c) => st.qi > c.q && free(c.npc) && now - (M.last.get(c.npc) ?? -1e9) > 6000);
     if (due) {
       M.cbs = M.cbs.filter((c) => c !== due);
       const w = whoOf(due.npc);
@@ -336,7 +379,7 @@ export function cinPm(d: PmDeps) {
       const r0 = rel(s, EMILY, 'hero');
       const quiet = !(st.phase === 'answer' && S().teams.find((x) => x.members.includes(EMILY))?.status === 'solving');
       const sh = M.shiri;
-      if (sh && !sh.over && st.qi > sh.q) {
+      if (sh && !sh.over && st.qi > sh.q && quiet) {
         M.shiri = { ...sh, paused: false, q: st.qi, moves: 0 };
         M.typing.set(EMILY, { at: now + 2600, lines: [{ ...shiriOpen(M.shiri, true, `${st.qi}`), act: 'n.shiri' }], effects: [] });
         return;
@@ -384,6 +427,22 @@ export function cinPm(d: PmDeps) {
     Sound.se('notice', { volume: 0.6 });
     const m = (S().pms ?? []).find((x) => x.id === id);
     if (!m) return;
+    // ほかの画面（受付のくじなど）が開いている間は、上に重ねない。閉じてから出す（2026-12-04 本人の実機：くじの画面の見出しに通知が重なった）
+    if (!layer && topLayer()) { deferBanner(npc, id); return; }
+    showBanner(npc, m);
+  };
+  let deferIv = 0;
+  const deferBanner = (npc: CharId, id: number) => {
+    window.clearInterval(deferIv);
+    const since = Date.now();
+    deferIv = window.setInterval(() => {
+      if (topLayer() && Date.now() - since < 60_000) return;
+      window.clearInterval(deferIv);
+      const m = (S().pms ?? []).find((x) => x.id === id);
+      if (m && !layer && !topLayer() && unreadFrom(S(), 'hero', npc)) showBanner(npc, m);
+    }, 400);
+  };
+  const showBanner = (npc: CharId, m: NonNullable<ReturnType<typeof S>['pms']>[number]) => {
     banner?.remove();
     window.clearTimeout(bannerTimer);
     // 個別チャットを開いている間は、画面の上に重ねず、チャットの見出しの空いた所に出す（2026-12-04 本人の実機：通知が相手の名前・信用を覆い、×も押せなかった）
@@ -446,7 +505,7 @@ export function cinPm(d: PmDeps) {
     const opts = !drawn() || waiting || st.phase === 'done' ? [] : heroOptions(st, scene(), x);
     if (!opts.length) return h('div', { class: 'pm-wait' }, waiting ? t('cin.pm.wait') : t('cin.pm.none'));
     return h('div', { class: 'pm-opts' }, ...opts.map((o) => h('button', { class: `pm-opt${o.id.endsWith('Lie') ? ' lie' : ''}`, onclick: () => pick(x, o) },
-      h('small', { class: `pm-tag ${tagColor(o.tag)}` }, t(`cin.pm.tag.${o.tag}`)), h('span', null, t(o.key, dv(o.vars))))));
+      h('small', { class: `pm-tag ${tagColor(o.tag)}` }, t(`cin.pm.tag.${o.tag}`)), h('span', null, t(o.key, { ...nameVars(x), ...dv(o.vars) })))));
   };
   let sig = '';
   // 指が画面に触れている間は描き直さない（押した瞬間にボタンが作り直されると、その一押しが消える。2026-12-04 本人「×が反応しなかった」）
@@ -556,6 +615,6 @@ export function cinPm(d: PmDeps) {
       if (kind === 'clue') note(from, 'cin.pm.sys.clueIn', { team: d.team(from) ?? '', text });
       arrived(from, id);
     },
-    destroy: () => { close(); banner?.remove(); openFn = null; unreadFn = null; },
+    destroy: () => { close(); banner?.remove(); window.clearInterval(deferIv); openFn = null; unreadFn = null; },
   };
 }
