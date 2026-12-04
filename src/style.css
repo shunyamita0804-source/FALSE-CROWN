@@ -2730,7 +2730,7 @@ img.asm-hand { width: 36px; height: 36px; flex: none; }
 .fp-legend { display: flex; gap: 4px 12px; flex-wrap: wrap; margin-left: auto; font-size: 0.8em; color: var(--ivory-dim); }
 .fp-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .fp-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.35); }
-.fp-plan { position: relative; width: 100%; aspect-ratio: 12 / 5.6; min-height: 300px; margin-top: 6px; border-radius: 10px; background-color: #0d1630; background-image: linear-gradient(rgba(120,160,230,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(120,160,230,0.08) 1px, transparent 1px); background-size: calc(100% / 24) calc(100% / 10); border: 1px solid rgba(120,160,230,0.3); }
+.fp-plan { position: relative; width: 100%; aspect-ratio: 12 / 5.6; min-height: 300px; margin-top: 6px; border-radius: 10px; background-color: #0d1630; background-image: linear-gradient(rgba(120,160,230,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(120,160,230,0.08) 1px, transparent 1px); background-size: calc(100% / 32) calc(100% / 10); border: 1px solid rgba(120,160,230,0.3); }
 .fp-room { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; padding: 4px; text-align: center; font: inherit; color: var(--ivory); border: 2px solid rgba(200,215,245,0.75); background: rgba(40,56,100,0.55); overflow: hidden; line-height: 1.25; }
 .fp-room b { font-size: 0.92em; }
 .fp-room small { font-size: 0.74em; opacity: 0.9; }
@@ -2746,9 +2746,15 @@ img.asm-hand { width: 36px; height: 36px; flex: none; }
 .fp-room.locked { opacity: 0.45; }
 .fp-you { display: inline-flex; gap: 4px; align-items: center; padding: 0 8px; border-radius: 999px; background: #6fe08a; color: #0b1a10; font-weight: 700; font-size: 0.78em; }
 .fp-you small { opacity: 0.8; }
+.fp-stairs b { white-space: nowrap; font-size: 0.86em; }
 .fp-stairs { cursor: pointer; border-style: dashed; background: rgba(20,26,44,0.7); }
 .fp-pending { border-style: dashed; opacity: 0.6; background: rgba(20,26,44,0.6); }
 .fp-lock { color: #f0a0a0; }
+/* 扉の印（2026-12-04 本人「建物通りの配置に」）：扉でつながる部屋どうしの接する辺に置く金色の短い棒。部屋の枠より手前 */
+.fp-door { position: absolute; z-index: 2; transform: translate(-50%, -50%); pointer-events: none; background: #e7c873; border-radius: 3px; box-shadow: 0 0 0 2px rgba(13,22,48,0.9), 0 0 6px rgba(231,200,115,0.55); }
+.fp-door.h { height: 7px; }
+.fp-door.v { width: 7px; }
+.fp-legend .fp-door-key { width: 14px; height: 5px; border: 0; border-radius: 2px; background: #e7c873; }
 /* 館内図の正式部品（2026-11-30）：下地は図面いっぱい、部屋の枠は ::after に重ねる（中は透明。部屋の色は今の background のまま） */
 html[data-ui-assets~="v11/floorplan/plan_paper"] .fp-plan { background: var(--asset-v11-floorplan-plan-paper) center / 100% 100% no-repeat; border-color: transparent; }
 html[data-ui-assets~="v11/floorplan/plan_room_frame"] .fp-room { border-color: transparent; border-radius: 0; box-shadow: none; }
