@@ -4994,20 +4994,21 @@ html[data-ui-assets~="v11/cin/cn_team_a"] .cin-bond-tm { padding-left: 24px; } h
 }
 
 /* ---- UI 第 1204_4 便（答え 3 つ・保留・最終回答・結果の板・個別チャット。2026-12-04 納品） ---- */
-html[data-ui-assets~="v11/cin/ci_lane_tab"] .cin-ltab { border-radius: 0; background: transparent; box-shadow: none; border: solid transparent; border-width: 7px 7px 7px 28px; border-image: var(--asset-v11-cin-ci-lane-tab) 32 32 32 128 fill / 7px 7px 7px 28px stretch; padding: 0 4px 0 0; }
-html[data-ui-assets~="v11/cin/ci_lane_tab"] .cin-ltab .cin-ltab-n { margin-left: -27px; margin-right: 2px; width: 24px; height: 24px; border-color: transparent; font-size: 0.95em; }
+html[data-ui-assets~="v11/cin/ci_lane_tab"] .cin-ltab { border-radius: 0; background: transparent; box-shadow: none; border: solid transparent; border-width: 14px 12px 14px 58px; border-image: var(--asset-v11-cin-ci-lane-tab) 32 32 32 128 fill / 14px 12px 14px 58px stretch; padding: 0 4px 0 0; }
+/* 番号の丸は絵に入っている（高さを絵の比に合わせて丸のまま見せる。丸の中心は左から 65/128） */
+html[data-ui-assets~="v11/cin/ci_lane_tab"] .cin-ltab .cin-ltab-n { margin-left: -45px; margin-right: 19px; width: 28px; height: 28px; border: 0; font-size: 1.05em; }
 html[data-ui-assets~="v11/cin/ci_lane_tab_sel"] .cin-ltab.sel { border-image-source: var(--asset-v11-cin-ci-lane-tab-sel); box-shadow: none; }
 html[data-ui-assets~="v11/cin/ci_lane_tab_ok"] .cin-ltab.solved { border-image-source: var(--asset-v11-cin-ci-lane-tab-ok); }
 html[data-ui-assets~="v11/cin/ci_lane_tab_ng"] .cin-ltab.out { border-image-source: var(--asset-v11-cin-ci-lane-tab-ng); }
 html[data-ui-assets~="v11/cin/ci_lane_tab"] .cin-ltab.sel::after { bottom: -16px; }
 html[data-ui-assets~="v11/cin/ci_lane_alert"] .cin-ltab.need::before { background: var(--asset-v11-cin-ci-lane-alert) center / contain no-repeat; box-shadow: none; width: 16px; height: 16px; right: -14px; top: -14px; }
-html[data-ui-assets~="v11/cin/ci_topic_plate"] .cin-topic b { display: inline-flex; align-items: center; border: solid transparent; border-width: 6px 9px 6px 19px; border-image: var(--asset-v11-cin-ci-topic-plate) 24 32 24 80 fill / 6px 9px 6px 19px stretch; padding: 0 8px 0 4px; }
-html[data-ui-assets~="v11/cin/ci_final_btn"] .cin-side .cin-ctl > .cin-cmds > .btn.cin-final-btn { border-width: 8px 8px 8px 34px; border-image: var(--asset-v11-cin-ci-final-btn) 32 32 32 150 fill / 8px 8px 8px 34px stretch; background: none; color: #f8e7b0; border-style: solid; }
+html[data-ui-assets~="v11/cin/ci_topic_plate"] .cin-topic b { display: inline-flex; align-items: center; border: solid transparent; border-width: 14px 16px 14px 48px; border-image: var(--asset-v11-cin-ci-topic-plate) 24 32 24 80 fill / 14px 16px 14px 48px stretch; padding: 0 8px 0 2px; padding: 0 8px 0 4px; }
+html[data-ui-assets~="v11/cin/ci_final_btn"] .cin-side .cin-ctl > .cin-cmds > .btn.cin-final-btn { border-width: 13px 13px 13px 62px; border-image: var(--asset-v11-cin-ci-final-btn) 32 32 32 150 fill / 13px 13px 13px 62px stretch; padding: 0 2px; background: none; color: #f8e7b0; border-style: solid; }
 html[data-ui-assets~="v11/cin/ci_final_btn_pressed"] .cin-side .cin-ctl > .cin-cmds > .btn.cin-final-btn:active { border-image-source: var(--asset-v11-cin-ci-final-btn-pressed); }
 html[data-ui-assets~="v11/cin/ci_final_btn_disabled"] .cin-side .cin-ctl > .cin-cmds > .btn.cin-final-btn.pressed { border-image-source: var(--asset-v11-cin-ci-final-btn-disabled); color: #d9c690; }
 html[data-ui-assets~="v11/cin/ci_final_pip_off"] .cin-final-pips i { border: 0; background: var(--asset-v11-cin-ci-final-pip-off) center / contain no-repeat; width: 10px; height: 10px; }
 html[data-ui-assets~="v11/cin/ci_final_pip_on"] .cin-final-pips i.on { background-image: var(--asset-v11-cin-ci-final-pip-on); }
-html[data-ui-assets~="v11/cin/ci_cand_card_hold"] .cin-candrow .cin-cand.cin-hold { border-style: solid; border-width: 10px 10px 10px 48px; border-image: var(--asset-v11-cin-ci-cand-card-hold) 40 40 40 200 fill / 10px 10px 10px 48px stretch; background: transparent; padding-left: 6px; }
+html[data-ui-assets~="v11/cin/ci_cand_card_hold"] .cin-candrow .cin-cand.cin-hold { border-style: solid; border-width: 10px 10px 10px 50px; border-image: var(--asset-v11-cin-ci-cand-card-hold) 40 40 40 200 fill / 10px 10px 10px 50px stretch; background: transparent; padding-left: 6px; }
 html[data-ui-assets~="v11/cin/ci_cand_card_hold_pressed"] .cin-candrow .cin-cand.cin-hold:active, html[data-ui-assets~="v11/cin/ci_cand_card_hold_pressed"] .cin-candrow .cin-cand.cin-hold.sel { border-image-source: var(--asset-v11-cin-ci-cand-card-hold-pressed); }
 /* 結果の板（段階の結果で飛び出す方）：マスは状態ごとの札、○×は絵に入っているので文字の印は隠す */
 .cin-vd .m { margin-right: 2px; }
@@ -5023,7 +5024,8 @@ html[data-ui-assets~="v11/cin/pm_bubble_in"] .pm-bub { background: transparent; 
 html[data-ui-assets~="v11/cin/pm_bubble_out"] .pm-msg.me .pm-bub { background: transparent; color: #f2ecdc; border-image-source: var(--asset-v11-cin-pm-bubble-out); }
 html[data-ui-assets~="v11/cin/pm_bubble_in"] .pm-bub.typing { padding: 4px 6px; }
 html[data-ui-assets~="v11/cin/pm_opt"] .pm-opts { grid-template-columns: minmax(0, 1fr); gap: 5px; }
-html[data-ui-assets~="v11/cin/pm_opt"] .pm-opt { min-height: 36px; flex-direction: row; align-items: center; gap: 12px; border-radius: 0; background: transparent; border: solid transparent; border-width: 6px 8px 6px 6px; border-image: var(--asset-v11-cin-pm-opt) 24 32 24 24 fill / 6px 8px 6px 6px stretch; padding: 0 4px; }
+html[data-ui-assets~="v11/cin/pm_opt"] .pm-opt { min-height: 36px; flex-direction: row; align-items: center; gap: 12px; border-radius: 0; background: transparent; border: solid transparent; border-width: 6px 8px 6px 72px; border-image: var(--asset-v11-cin-pm-opt) 24 32 24 192 fill / 6px 8px 6px 72px stretch; padding: 0 4px; justify-content: flex-start; text-align: left; }
+html[data-ui-assets~="v11/cin/pm_opt"] .pm-opt .pm-tag { margin-left: -68px; width: 58px; min-width: 0 !important; box-sizing: border-box; }
 html[data-ui-assets~="v11/cin/pm_opt_pressed"] .pm-opt:active { border-image-source: var(--asset-v11-cin-pm-opt-pressed); }
 html[data-ui-assets~="v11/cin/pm_tag_blue"] .pm-opt .pm-tag { flex: none; min-width: 4.6em; text-align: center; color: #f2ecdc; font-size: 0.72em; letter-spacing: 0.04em; border: solid transparent; border-width: 5px 7px 5px 12px; border-image: var(--asset-v11-cin-pm-tag-gray) 20 20 20 40 fill / 5px 7px 5px 12px stretch; padding: 0 2px; }
 html[data-ui-assets~="v11/cin/pm_tag_blue"] .pm-opt .pm-tag.blue { border-image-source: var(--asset-v11-cin-pm-tag-blue); }

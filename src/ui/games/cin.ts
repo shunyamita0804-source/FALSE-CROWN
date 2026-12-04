@@ -655,10 +655,12 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
     return el;
   };
   const canHold = v.stage < STAGES;
+  // 保留の札は候補と同じ列の最後に（下に置くと画面の外に切れた）
+  const withHold = (list: HTMLElement, hold: HTMLElement | null) => { if (hold) list.append(hold); return list; };
   const voteHead = (key: string) => h('small', { class: 'cin-cap cin-vote-cap' }, t(key, { mark: laneMark(v.lane), genre: t('cin.lenN', { n: v.lanes[v.lane]?.len ?? 0 }) }));
   if (canVote) below.push(h('div', { class: `cin-candrow cin-vote-now${ui.slot.stageLeft < 15_000 ? ' hurry' : ''}` }, voteHead(canHold ? 'cin.voteLead' : 'cin.voteLeadLast'),
-    v.cands.length ? candList(v, ui, (c) => void voteFor(v, ui, c), null, true) : h('div', { class: 'cin-cands dim small' }, t('cin.noCands')), canHold ? holdCard(true) : null));
-  else if (voting && laneOpen) below.push(h('div', { class: 'cin-candrow' }, voteHead('cin.votedLead'), v.myVote === null ? holdCard(false, true) : candList(v, ui, undefined, v.myVote ?? null)));
+    withHold(v.cands.length ? candList(v, ui, (c) => void voteFor(v, ui, c), null, true) : h('div', { class: 'cin-cands dim small' }, t('cin.noCands')), canHold ? holdCard(true) : null)));
+  else if (voting && laneOpen) below.push(h('div', { class: 'cin-candrow' }, voteHead('cin.votedLead'), v.myVote === null ? h('div', { class: 'cin-cands' }, holdCard(false, true)) : candList(v, ui, undefined, v.myVote ?? null)));
   else if (splitting(v)) below.push(h('div', { class: 'cin-splitbox' }, ...splitPanel(v, ui)));
   const screen = h('div', { class: `cin-screen cin-wide${splitting(v) ? ' cin-splitting' : ''}${voting ? ' cin-voting' : ''}` }, qframe, callersEl(v, ui), secretsEl(v, ui), chatLog(v, ui), ...below);
 
