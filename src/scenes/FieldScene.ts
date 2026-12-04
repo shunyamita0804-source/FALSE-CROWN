@@ -2060,6 +2060,20 @@ export class FieldScene extends Phaser.Scene {
     return null;
   }
 
+  /**
+   * 人とカメラの動きを表す値（display/renderGate.ts：この値が変わるコマは必ず描く。歩き・演出のなめらかさを保つ）
+   */
+  motionKey(): number {
+    const cam = this.cameras.main;
+    let h = Math.round(cam.scrollX * 100) * 31 + Math.round(cam.scrollY * 100) * 17 + Math.round(cam.zoom * 1000);
+    for (const v of this.actors.values()) {
+      const sp = v.sprite;
+      h = (Math.imul(h, 31) + Math.round(sp.x * 10) * 7 + Math.round(sp.y * 10) * 13 + (sp.visible ? 1 : 0)) | 0;
+      h = (Math.imul(h, 31) + String(sp.frame?.name ?? '').length * 3 + (typeof sp.frame?.name === 'number' ? sp.frame.name : 0)) | 0;
+    }
+    return h;
+  }
+
   private pushKey = '';
   private prevHeld: Dir | undefined;
   private pushMs = 0;
