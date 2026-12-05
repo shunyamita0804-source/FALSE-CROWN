@@ -10,7 +10,7 @@ import { adjustRel, aliveIds, rel, rngOf, shortName } from '../core/state';
 import { clockMinutes } from '../core/clock';
 import type { GameState } from '../core/types';
 import type { CharId } from '../data/characters';
-import { isMealSeat, mealStay, shareMeal } from '../npc/brain';
+import { isMealSeat, mealRoomOf, mealStay, shareMeal } from '../npc/brain';
 import { seatActor, seatOf, seatTile } from '../world/seats';
 import type { Seat } from '../world/furniture';
 
@@ -24,7 +24,7 @@ export const mealKey = (s: GameState): string => `meal:${s.day}:${clockMinutes(s
 
 /** いま配膳台で食事ができるか */
 export function canHaveMeal(s: GameState): boolean {
-  return s.actors.hero.pos.room === 'dining' && s.phase !== 'curfew' && !s.flags[mealKey(s)];
+  return s.actors.hero.pos.room === mealRoomOf(s, 'hero') && s.phase !== 'curfew' && !s.flags[mealKey(s)];
 }
 
 export type MealState = 'ok' | 'away' | 'busy';
@@ -32,7 +32,7 @@ export type MealState = 'ok' | 'away' | 'busy';
 /** その人を、いま食事に誘えるか（同じリビングにいて、ほかの用事の途中でない人だけ） */
 export function mealState(s: GameState, id: CharId): MealState {
   const a = s.actors[id];
-  if (!a?.alive || a.pos.room !== 'dining') return 'away';
+  if (!a?.alive || a.pos.room !== mealRoomOf(s, 'hero')) return 'away';
   // 主人公以外と 2 人で話している・誰かに付いて歩いている途中は誘えない
   if (a.goal?.kind === 'talk' || (a.goal?.kind === 'follow' && a.goal.target !== 'hero')) return 'busy';
   return 'ok';
@@ -74,16 +74,17 @@ export function haveMeal(s: GameState, invited: CharId[], agreed = false): { wit
     (agreed || acceptsMeal(s, id) ? yes : no).push(id);
   }
   // 席：受けた人がもう食卓に着いていれば、その隣に。いなければ主人公のいる所から近い席
-  const seated = yes.map((id) => seatOf(s, id)).find((x) => x && x.room === 'dining' && isMealSeat('dining', x.seat));
+  const room = mealRoomOf(s, 'hero');
+  const seated = yes.map((id) => seatOf(s, id)).find((x) => x && x.room === room && isMealSeat(room, x.seat));
   const near = seated ? seatTile(seated.seat) : { x: hero.pos.x, y: hero.pos.y };
-  const meal = (q: Seat) => isMealSeat('dining', q);
-  seatActor(s, 'hero', 'dining', { near, usable: meal });
+  const meal = (q: Seat) => isMealSeat(room, q);
+  seatActor(s, 'hero', room, { near, usable: meal });
   const at = seatOf(s, 'hero');
   const center = at ? seatTile(at.seat) : near;
   for (const id of yes) {
     const a = s.actors[id];
     const mine = seatOf(s, id);
-    if (!(mine && mine.room === 'dining' && isMealSeat('dining', mine.seat) && a.seat)) seatActor(s, id, 'dining', { near: center, usable: meal });
+    if (!(mine && mine.room === room && isMealSeat(room, mine.seat) && a.seat)) seatActor(s, id, room, { near: center, usable: meal });
     a.goal = undefined;
     a.path = [];
     a.route = [];

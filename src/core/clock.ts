@@ -24,9 +24,13 @@ export const CLOCK = {
   prisonPrep: 17 * 60,
   prison: 18 * 60,
   merge: 19 * 60,
-  dinner: 20 * 60,
-  bath: 21 * 60,
-  curfew: 22 * 60,
+  // 夜の時間割（2026-12-05 本人「部屋着になった後の活動を増やしたい」→ 前倒し＋消灯 24:00）：
+  // 19:00 脱落の発表、19:30 夕食、20:30 入浴（シャワーを浴びた人から部屋着）、21:00〜24:00 部屋着の時間、24:00 消灯
+  dinner: 19 * 60 + 30,
+  bath: 20 * 60 + 30,
+  /** これより後は、シャワーを浴びた生活棟の人から部屋着（ui/art.ts の夜のギャップ）。21:30 には全員 */
+  nightwear: 21 * 60,
+  curfew: 24 * 60,
 } as const;
 
 /** 自由行動のフェーズごとの開始時刻と終了時刻（分） */
@@ -75,6 +79,8 @@ export function clockMinutes(s: Pick<GameState, 'phase' | 'phaseLeft'>): number 
 
 export function fmtClock(min: number): string {
   const m = Math.max(0, Math.floor(min + 1e-6));
+  // 消灯（時計が止まる）はちょうど 24:00。予定表の「24:00 消灯」と表示をそろえる
+  if (m === 24 * 60) return '24:00';
   return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 }
 
