@@ -27,6 +27,8 @@ function start(live: boolean, seed = 21) {
 function toReveal(s: CinState) {
   if (s.live) E.unhold?.(s);
   for (let g = 0; g < 2000 && s.phase !== 'reveal'; g++) {
+    // 会場の時間：段は時間で進む（締切を出す）
+    if (s.live && s.phase === 'answer') { E.timeUp?.(s); continue; }
     const p = E.pending(s)[0];
     if (!p) break;
     const m = s.phase === 'answer' && s.sub === 'talk' ? { t: 'pass' as const } : E.defaultMove(s, p);

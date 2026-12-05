@@ -50,11 +50,11 @@ const styleOf = (id: CharId): string => SPEECH_STYLE[id] ?? 'casual';
 
 /**
  * 色恋の度合い（2026-12-02 本人：エミリー＝なし、ヘレナ＝男嫌いでなし、クロエ＝人として興味、ココ＝少し、ロザリー＝一番強め）。
- * 男性は本人の案が出るまでの仮（フェリックス・ダニーが少し、アルバートはなし）。0〜3
+ * 男性（2026-12-05 本人）：リチャード＝一番強い、ダニー＝次、フェリックス・マイク・ヴィクター＝中くらい、レオン・アルバート＝なし。0〜3
  */
 export const ROMANCE: Record<string, number> = {
   npc_11_kisaragi: 3, npc_03_kurose: 2, npc_13_marta: 2, npc_14_nora: 1, npc_05_shiraishi: 1, npc_09_asahina: 0, npc_15_helena: 0,
-  npc_10_kujo: 2, npc_07_tachibana: 2, npc_06_kiryu: 1, npc_02_kanzaki: 1, npc_04_mido: 1, npc_08_dojima: 1, npc_12_kuze: 0,
+  npc_04_mido: 3, npc_07_tachibana: 2.5, npc_10_kujo: 2, npc_06_kiryu: 2, npc_08_dojima: 2, npc_02_kanzaki: 0, npc_12_kuze: 0,
 };
 /** 男性に壁を作る人（主人公が男性の時、ほめ言葉が逆効果） */
 const WALL_TO_MEN = new Set(['npc_15_helena']);

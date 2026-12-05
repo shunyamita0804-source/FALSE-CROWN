@@ -108,6 +108,25 @@ describe('応援：「誰を応援してる？」の反応', () => {
     expect(jealousOf(s, 'npc_11_kisaragi', f)).toBe(true);
     expect(jealousOf(s, 'npc_09_asahina', f)).toBe(false);
   });
+  it('男性の色恋（12-05 本人）：女性主人公が男性の出場者を推すと、リチャード（35）・ダニー（40）・マイク（45）は妬く。レオン・アルバートは妬かない', () => {
+    const s = freshState(4);
+    s.phase = 'watch';
+    s.hero.gender = 'f';
+    const m = aliveNpcs(s).find((id) => !['npc_04_mido', 'npc_07_tachibana', 'npc_06_kiryu', 'npc_02_kanzaki', 'npc_12_kuze'].includes(id) && NPC_BY_ID[id].gender === 'm') as CharId;
+    s.broadcast = { day: s.day, match: 'p01', players: [m], snaps: [], ranking: [m], scores: {}, notes: [] };
+    for (const id of ['npc_04_mido', 'npc_07_tachibana', 'npc_06_kiryu', 'npc_02_kanzaki', 'npc_12_kuze']) s.flags[`cheerNpc:${s.day}:${id}`] = '-';
+    s.friend = { ...(s.friend ?? {}), npc_04_mido: 37, npc_07_tachibana: 37, npc_06_kiryu: 42, npc_02_kanzaki: 90, npc_12_kuze: 90 };
+    expect(jealousOf(s, 'npc_04_mido', m)).toBe(true);
+    expect(jealousOf(s, 'npc_07_tachibana', m)).toBe(false);
+    expect(jealousOf(s, 'npc_06_kiryu', m)).toBe(false);
+    s.friend = { ...s.friend, npc_07_tachibana: 41, npc_06_kiryu: 46 };
+    expect(jealousOf(s, 'npc_07_tachibana', m)).toBe(true);
+    expect(jealousOf(s, 'npc_06_kiryu', m)).toBe(true);
+    expect(jealousOf(s, 'npc_02_kanzaki', m)).toBe(false);
+    expect(jealousOf(s, 'npc_12_kuze', m)).toBe(false);
+    s.hero.gender = 'm';
+    expect(jealousOf(s, 'npc_04_mido', m)).toBe(false);
+  });
   it('決めていない時に乗ると、相手の推しが主人公の応援になる', () => {
     const { s, players, watchers } = watchDay(2);
     joinCheer(s, watchers[0], players[3]);

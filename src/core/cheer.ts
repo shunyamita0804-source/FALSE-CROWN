@@ -1,7 +1,7 @@
 /**
  * 監獄マッチ速報の「応援」（2026-12-05 本人の指示）。
  * - 主人公：リビングのスクリーンの速報中、右の列の「〇〇を応援する」を押すと、頭の上に「〇〇、がんばれ！」。
- *   近くで一緒に見ている人は、それを見て覚えている（同じ人を推している人は喜び、気のある人は少し妬く）。
+ *   近くで一緒に見ている人は、それを見て覚えている（同じ人を推している人は喜び、気のある異性は少し妬く）。
  * - NPC：見ている人は、それぞれ誰かを応援している（出場者との仲・同盟・敵意から決まる。その日の間は変わらない）。
  *   観戦中の吹き出しに「〇〇、いけ！」のような一言が混ざる。
  * - 会話：見ている人に話しかけると、一度だけ「誰を応援してる？」のやり取り。答えで共感（いいね）・反感・嫉妬・
@@ -19,8 +19,17 @@ import { tn } from '../npc/speech';
 import { sameAlliance } from './bonds';
 import type { Actor, GameState } from './types';
 
-/** 色恋の度合い（2026-12-02 本人）。男性側はまだ決まっていないので、今は友情の妬きだけにする */
-const ROMANCE: Partial<Record<NpcId, 'some' | 'strong'>> = { npc_03_kurose: 'some', npc_11_kisaragi: 'strong' };
+/**
+ * 色恋の度合い。女性は 2026-12-02、男性は 2026-12-05 の本人の決め。
+ * strong＝ロザリー・リチャード、high＝ダニー、some＝ココ・フェリックス・マイク・ヴィクター。
+ * エミリー・ヘレナ・クロエ・レオン・アルバートは無し（友情の妬きだけ）。値は data/arrow_night.json の styles.romance と同じ並び。
+ */
+const ROMANCE: Partial<Record<NpcId, 'some' | 'high' | 'strong'>> = {
+  npc_11_kisaragi: 'strong', npc_04_mido: 'strong', npc_07_tachibana: 'high',
+  npc_03_kurose: 'some', npc_10_kujo: 'some', npc_06_kiryu: 'some', npc_08_dojima: 'some',
+};
+/** 妬くようになる友好度（気が強いほど早い） */
+const JEALOUS_AT = { strong: 35, high: 40, some: 45 } as const;
 
 /** 主人公の応援を見て覚えていられる距離（マス） */
 export const SEE_RANGE = 7;
@@ -136,7 +145,7 @@ export function jealousOf(s: GameState, npc: CharId, p: CharId): boolean {
   const lv = ROMANCE[npc as NpcId];
   if (!lv) return false;
   if (genderOf(s, npc) === s.hero.gender || genderOf(s, p) !== genderOf(s, npc)) return false;
-  return friendOf(s, npc) >= (lv === 'strong' ? 35 : 45) && npcFavorite(s, npc) !== p;
+  return friendOf(s, npc) >= JEALOUS_AT[lv] && npcFavorite(s, npc) !== p;
 }
 
 /** 「誰を応援してる？」の答えへの反応の種類 */
