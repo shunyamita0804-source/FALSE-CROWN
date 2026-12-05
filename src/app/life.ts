@@ -29,7 +29,8 @@ import { sneakAllowed, sneakBuddyLines } from '../core/lifeLate';
 import { inviteSneak } from './lifeLate';
 import { jobMishapLine } from '../core/heroJob';
 import { closedIn, fleeToCubicle, lingerInCubicle } from '../world/toilet';
-import { KNOCK, LINGER_MS, doorDue, knockLines, knockable, markStageOne, resolveDoor, resolveKnock, type DoorPick, type KnockPick } from '../core/wcKnock';
+import { fillWash } from '../core/washEvents';
+import { KNOCK, LINGER_MS, dareOut, doorDue, knockLines, knockable, markStageOne, resolveDoor, resolveKnock, type DoorPick, type KnockPick } from '../core/wcKnock';
 import {
   LIFE, ITEMS, mishapAnswer, mishapGather, mishapOpen, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
   nightRomance, refuseNight, takeFromFridge, type GatherKind, type ItemId, type MishapPick,
@@ -317,8 +318,9 @@ async function knockScene(n: NpcId, room: string): Promise<void> {
       return;
     }
     Sound.knock();
-    const L = knockLines(s, n);
-    await G.ui.playStory([{ speaker: 'narrator', text: U.knocked }, { speaker: n, text: /shower/.test(room) ? L.open_s : L.open, expr: 'surprise' }]);
+    const shower = /shower/.test(room);
+    const L = knockLines(s, n, shower);
+    await G.ui.playStory([{ speaker: 'narrator', text: U.knocked }, { speaker: n, text: shower ? L.open_s : L.open, expr: 'surprise' }]);
     const pick = await choose<KnockPick>(nm, U.afterQ, [
       { label: U.sorry, value: 'sorry', kind: 'secondary' },
       { label: U.talk, value: 'talk', kind: 'secondary' },
@@ -327,8 +329,8 @@ async function knockScene(n: NpcId, room: string): Promise<void> {
     const d = resolveKnock(s, room, n, pick);
     await G.ui.playStory([
       { speaker: 'hero', text: U[`${pick}Line`] },
-      { speaker: n, text: L[pick], expr: d > 0 ? 'smile' : 'wary' },
-      { speaker: 'narrator', text: U.end },
+      { speaker: n, text: fillWash(s, L[pick], {}, n), expr: d > 0 ? 'smile' : 'wary' },
+      { speaker: 'narrator', text: dareOut(n, shower, pick) ? U.dareOut : U.end },
     ]);
     await stepOut(room);
     G.save();

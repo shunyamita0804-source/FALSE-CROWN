@@ -15,7 +15,8 @@ import type { GameState } from './types';
 
 export type DoorPick = 'sorry' | 'excuse' | 'joke';
 export type KnockPick = 'sorry' | 'talk' | 'joke';
-interface Person { door_t: string; door_s: string; re: Record<DoorPick, string>; knock1: Record<'open' | 'open_s' | KnockPick, string>; knock2: Record<'open' | 'open_s' | KnockPick, string> }
+type KnockSet = Record<'open' | 'open_s' | KnockPick, string>;
+interface Person { door_t: string; door_s: string; re: Record<DoorPick, string>; knock1: KnockSet; knock2: KnockSet; shower?: { knock1: Record<KnockPick, string>; knock2: Record<KnockPick, string> } }
 export const KNOCK = data as unknown as { ui: Record<string, string>; people: Record<string, Person> };
 
 /** 1 段目の後に、相手が個室にこもる長さ（simTime の ms。前室から戻ってノックできるだけの長さ） */
@@ -43,10 +44,14 @@ export function resolveDoor(s: GameState, room: string, n: NpcId, pick: DoorPick
 }
 
 /** ノックの台詞（その人に初めてか、2 回目からか） */
-export function knockLines(s: GameState, n: NpcId): Record<'open' | 'open_s' | KnockPick, string> {
+export function knockLines(s: GameState, n: NpcId, shower = false): KnockSet {
   const P = KNOCK.people[n];
-  return knockCount(s, n) >= 1 ? P.knock2 : P.knock1;
+  const k = knockCount(s, n) >= 1 ? 'knock2' : 'knock1';
+  // シャワーの返事は別（色恋の度合いに合わせて少し艶っぽく。2026-12-05 本人）
+  return shower && P.shower ? { ...P[k], ...P.shower[k] } : P[k];
 }
+/** ロザリーのシャワーの軽口：「開けてみなさい♡」と返され、主人公は度胸がなく自動で出ていく（2026-12-05 本人） */
+export const dareOut = (n: NpcId, shower: boolean, pick: KnockPick): boolean => shower && pick === 'joke' && n === 'npc_11_kisaragi';
 /** ノックへの答え。謝るのはだれにでも効く。話す・軽口は色恋の度合いと友好度しだい。ヘレナは軽口を嫌う */
 export function resolveKnock(s: GameState, room: string, n: NpcId, pick: KnockPick): number {
   s.flags[`wcKnocked:${dk(s, room, n)}`] = 1;

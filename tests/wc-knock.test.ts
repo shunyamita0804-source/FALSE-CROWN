@@ -55,3 +55,20 @@ describe('異性の前室の続き：扉ごしの声とノック（2026-12-05 �
     expect(friendOf(s, r)).toBeGreaterThan(b2);
   });
 });
+
+describe('シャワーのノック（2026-12-05 本人「シャワーは少し艶っぽく」）', () => {
+  it('シャワー用の返事が全員にあり、ロザリーの軽口は「開けてみなさい」で主人公が自動で出ていく', async () => {
+    const { dareOut } = await import('../src/core/wcKnock');
+    const s = game();
+    for (const id of POOL_IDS) {
+      const P = KNOCK.people[id];
+      for (const k of ['knock1', 'knock2'] as const) for (const p of ['sorry', 'talk', 'joke'] as const) expect(P.shower?.[k][p], `${id} ${k} ${p}`).toBeTruthy();
+    }
+    const L = knockLines(s, 'npc_11_kisaragi', true);
+    expect(L.joke).toMatch(/開けてみなさい/);
+    expect(dareOut('npc_11_kisaragi', true, 'joke')).toBe(true);
+    expect(dareOut('npc_11_kisaragi', false, 'joke')).toBe(false);
+    // トイレの返事はシャワーと別
+    expect(knockLines(s, 'npc_11_kisaragi', false).joke).not.toBe(L.joke);
+  });
+});
