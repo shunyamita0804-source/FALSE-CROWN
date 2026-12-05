@@ -184,6 +184,33 @@
     "guard": {
       "style": "bust"
     },
+    "op_boss": {
+      "style": "bust"
+    },
+    "op_classmate": {
+      "style": "bust"
+    },
+    "op_assistant": {
+      "style": "bust"
+    },
+    "op_secretary": {
+      "style": "bust"
+    },
+    "op_labjunior": {
+      "style": "bust"
+    },
+    "op_mentor": {
+      "style": "bust"
+    },
+    "op_chiefmgr": {
+      "style": "bust"
+    },
+    "op_clubstaff": {
+      "style": "bust"
+    },
+    "op_butler": {
+      "style": "bust"
+    },
     "hero_m_stylist2": {
       "style": "bust",
       "face": {
