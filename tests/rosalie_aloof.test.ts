@@ -30,7 +30,24 @@ describe('ロザリーは自己紹介であまり反応しない', () => {
   });
   it('止めた反応は録音済みの文のまま残っている（声の見張りと英語の番号のため）', () => {
     const off = Object.values(FAME.reactions).flat().filter((r) => r.by === ROSA && (r as { off?: string }).off);
-    expect(off.length).toBe(5);
+    expect(off.length).toBe(6);
+  });
+  it('主人公には反応しない。課金の特別な職業にだけ、ふつうの口調で一言（2026-12-05 本人）', async () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const plan = introReactionPlan([...ALL.filter((x) => x !== 'hero'), 'hero'] as never, [...ALL] as never, seed, '主人公');
+      expect((plan.get('hero' as never) ?? []).some((r) => r.by === ROSA), `seed ${seed}`).toBe(false);
+    }
+    const intro = (jobReact as { intro: Record<string, { by: string; text: string; g?: string }[]> }).intro;
+    const { jobIntroReactions } = await import('../src/core/heroJob');
+    for (const job of Object.keys(intro)) {
+      const special = ['artist', 'actor', 'host', 'oilheir'].includes(job);
+      expect(intro[job].some((r) => r.by === ROSA), job).toBe(special);
+      if (!special) continue;
+      for (const gender of ['m', 'f'] as const) {
+        const s = { flags: { heroJob: job }, hero: { gender, name: '主人公' } } as never;
+        expect(jobIntroReactions(s, [...ALL]).list.some((r) => r.by === ROSA), `${job} ${gender}`).toBe(true);
+      }
+    }
   });
   it('職業への反応・最初の一言・夜の訪問の一言も、へりくだらない', () => {
     const texts: string[] = [];
