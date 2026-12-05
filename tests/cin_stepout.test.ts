@@ -36,7 +36,7 @@ function npcs(state: ReturnType<typeof freshState>, s: CinState) {
 }
 
 describe('インサイト：席を外す・受付から戻る・呼び出し', () => {
-  it('受付へ行った仲間が戻るまで投票へ進まず、戻ると報告する', () => {
+  it('受付へ行った仲間は戻るまで報告できず、戻ると報告する。会場では段は時間でだけ進む', () => {
     const { state, s } = start();
     expect(s.phase).toBe('answer');
     const mate = s.teams.find((x) => x.members.includes('hero'))!.members.find((m) => m !== 'hero')!;
@@ -45,19 +45,22 @@ describe('インサイト：席を外す・受付から戻る・呼び出し', (
     expect((E.view(s, 'hero') as CinView).away).toEqual([mate]);
     // 留守の間は報告できない
     expect(E.validate(s, mate, { t: 'report', text: 'x' })).toBe(false);
-    for (let r = 0; r < 3; r++) { npcs(state, s); if (E.pending(s).includes('hero')) E.submit(s, 'hero', { t: 'pass' }); }
-    npcs(state, s);
-    expect(s.sub).toBe('talk');
+    // 主人公の手番は待たない（主人公は pending に入らない）。NPC がいくら話しても段は進まない
+    for (let r = 0; r < 4; r++) npcs(state, s);
+    expect(E.pending(s).includes('hero')).toBe(false);
+    expect(s.stage).toBe(1);
     expect(E.validate(s, mate, { t: 'back' })).toBe(true);
     E.submit(s, mate, { t: 'back' });
     const mv = E.ai(E.view(s, mate), buildCtx(state, mate, 'cin', rngOf(state))) as CinMove;
     expect(mv.t).toBe('report');
     E.submit(s, mate, mv);
-    npcs(state, s);
-    expect(s.sub).toBe('vote');
+    // 締切でヒントが 1 つ増える（投票・判定は無い）
+    E.timeUp?.(s);
+    expect(s.phase).toBe('answer');
+    expect(s.stage).toBe(2);
   });
 
-  it('席を外した人の番は見送り、投票は支持している候補', () => {
+  it('席を外した人の番は見送り、戻れば印が消える', () => {
     const { state, s } = start();
     E.submit(s, 'hero', { t: 'propose', text: 'テスト', conf: 2 });
     expect(E.validate(s, 'hero', { t: 'stepout' })).toBe(true);
@@ -65,12 +68,7 @@ describe('インサイト：席を外す・受付から戻る・呼び出し', (
     const v = E.view(s, 'hero') as CinView;
     expect(v.out).toBe(true);
     npcs(state, s);
-    if (E.pending(s).includes('hero')) expect(cinAi(E.view(s, 'hero') as CinView, buildCtx(state, 'hero', 'cin', rngOf(state))).t).toBe('pass');
-    for (let g = 0; g < 10 && s.sub === 'talk'; g++) { if (E.pending(s).includes('hero')) E.submit(s, 'hero', cinAi(E.view(s, 'hero') as CinView, buildCtx(state, 'hero', 'cin', rngOf(state)))); npcs(state, s); }
-    expect(s.sub).toBe('vote');
-    const vote = cinAi(E.view(s, 'hero') as CinView, buildCtx(state, 'hero', 'cin', rngOf(state)));
-    const mine = s.teams.find((x) => x.members.includes('hero'))!.cands.find((c) => c.support.hero !== undefined);
-    expect(vote).toMatchObject({ t: 'vote', cid: mine?.id ?? expect.anything() });
+    expect(cinAi(E.view(s, 'hero') as CinView, buildCtx(state, 'hero', 'cin', rngOf(state))).t).toBe('pass');
     expect(s.log.some((x) => x.kind === 'out' && x.who === 'hero')).toBe(true);
     E.submit(s, 'hero', { t: 'stepin' });
     expect((E.view(s, 'hero') as CinView).out).toBe(false);
