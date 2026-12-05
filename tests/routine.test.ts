@@ -10,6 +10,7 @@ import { genderOf, canEnter } from '../src/world/access';
 import { homeOf } from '../src/world/rooms';
 import { placeIn } from '../src/world/sim';
 import { freshState } from './helpers';
+import { wearingNight } from '../src/core/nightCircle';
 
 function at(seed: number, phase: 'night' | 'house' | 'morning', minute: number) {
   const s = freshState(seed);
@@ -48,6 +49,28 @@ describe('水回りの暮らし（2026-12-05 本人了承）', () => {
     for (let i = 0; i < 120; i++) { fastForward(s, Math.round(1000 / CLOCK.realRate)); s.phaseLeft -= 1000; }
     const done = aliveNpcs(s).filter((id) => s.flags[`sh:${s.day}:${id}`]);
     expect(done.length).toBeGreaterThanOrEqual(aliveNpcs(s).length - 1);
+  });
+
+  it('夜のシャワーは、個室に着替えを取りに戻ってから。浴びて出てきた人から部屋着（2026-12-05 本人）', () => {
+    const s = at(7, 'night', CLOCK.bath);
+    const living = aliveNpcs(s).filter((id) => s.actors[id].house === 'living');
+    for (const id of aliveNpcs(s)) placeIn(s, id, s.actors[id].house === 'living' ? 'dining' : homeOf(s, id));
+    const wentHome = new Set<string>();
+    const order: string[] = [];
+    for (let i = 0; i < 120; i++) {
+      fastForward(s, Math.round(1000 / CLOCK.realRate)); s.phaseLeft -= 1000;
+      for (const id of living) {
+        const r = s.actors[id].pos.room;
+        if (r === homeOf(s, id) && !wentHome.has(id)) wentHome.add(id);
+        if (/shower_(male|female)$/.test(r) && !wentHome.has(id) && !order.includes(id)) order.push(id);
+        // 浴びていない人は部屋着にならない
+        if (!s.flags[`bathed:${s.day}:${id}`]) expect(wearingNight(s, id), `${id} ${i}`).toBe(false);
+      }
+    }
+    expect(order, 'シャワー室へ直行した人').toEqual([]);
+    const bathed = living.filter((id) => s.flags[`bathed:${s.day}:${id}`]);
+    expect(bathed.length).toBeGreaterThanOrEqual(living.length - 1);
+    for (const id of bathed) expect(wearingNight(s, id)).toBe(true);
   });
 
   it('朝のシャワーの人は、起きてから浴びる（朝食の前に起きる人は朝食の前に、遅起きの人も 10:00 までに）', () => {

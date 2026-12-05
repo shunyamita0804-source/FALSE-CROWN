@@ -207,6 +207,11 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
     }
   } else if (fav) lines.push(say1(owner, n.fav));
   let pick: { friend?: number; respect?: number } | undefined;
+  /** 身の上のかけら：ぽつりと漏らした一言と、それを受け止める間（言いっぱなしで終わらせない） */
+  const fragLines = (): StoryLine[] => (frag ? [
+    { speaker: owner, text: fillLine(frag), expr: 'think' },
+    { speaker: 'narrator', text: t('life.nightFragAfter', { name: shortName(s, owner) }) },
+  ] : []);
   if (v.story) {
     // 一番深い夜の話（家族や過去の打ち明け話）は、立ち絵ではなく一枚絵で見せる（2026-12-02 本人「作る」、人物担当の納品）。
     // 扉の前のやり取りは廊下で済んでいるので、一枚絵は部屋に入った後の話から
@@ -219,21 +224,22 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
       const opt = await choose(t('life.nightTitle', { name: shortName(s, owner) }), fillLine(v.story.q), v.story.options.map((o, i) => ({ label: fillLine(o.label), value: i, kind: 'secondary' as const })), {});
       const o = v.story.options[opt];
       pick = { friend: o.friend, respect: o.respect };
-      await G.ui.playStory([...toStory(o.lines), ...toStory(v.story.post), ...toStory(nightRomance(s, owner, v.story))], { cg: !!cg });
+      // 身の上のかけらは「お帰りなさい」より前に（前は別れの言葉の後に重い一言が出て、そのまま朝になっていた。2026-12-05 本人の実機指摘）
+      await G.ui.playStory([...toStory(o.lines), ...fragLines(), ...toStory(v.story.post), ...toStory(nightRomance(s, owner, v.story))], { cg: !!cg });
     } finally {
       hideCg?.();
     }
   } else {
-    await G.ui.playStory([...lines, say1(owner, n.again), { speaker: 'narrator', text: t('life.nightAgainEnd') }]);
+    await G.ui.playStory([...lines, say1(owner, n.again), ...fragLines(), { speaker: 'narrator', text: t('life.nightAgainEnd') }]);
   }
   const tail: StoryLine[] = [];
-  if (frag) tail.push({ speaker: owner, text: fillLine(frag), expr: 'think' });
   // 翌日の再会が不安な夜：また話したいと伝えてくる
   if (mood?.kind === 'anxious') tail.push({ speaker: owner, text: aLine('nv.anxious', owner), expr: 'smile' });
   if (tail.length) await G.ui.playStory(tail);
   finishNight(s, owner, v.story, fav, pick);
   G.save();
-  // 自分の部屋へ戻って眠る（翌朝）
+  // 自分の部屋へ戻って眠る（翌朝）。黙って飛ばさず、戻って眠ったことを一言で見せる（2026-12-05 本人「強制的に部屋に戻り朝になった」）
+  await G.ui.playStory([{ speaker: 'narrator', text: t('life.nightBackToBed', { name: shortName(s, owner) }) }]);
   await fade(true, 300, '');
   placeIn(s, 'hero', homeOf(s, 'hero'));
   await fade(false, 200);
