@@ -46,17 +46,18 @@ const { chromium, devices } = require('playwright');
     }
     return false;
   };
+  // 職業（2026-12-04 本人：登録で選ぶ。開発者メニューで職業を決めていない時は、オープニングの最初に選ぶ。2026-12-05 職業ごとの場面）
+  const job = page.getByRole('button', { name: /^美容師$/ });
+  for (let i = 0; i < 20 && !(await job.count()); i++) await page.waitForTimeout(300);
+  check('職業が決まっていなければ、最初に職業を選べる', (await job.count()) > 0);
+  await page.waitForTimeout(300); await shot('op_2b_job');
+  await job.tap(); await page.waitForTimeout(400);
   const choice = page.getByRole('button', { name: /どこまでやれるか/ });
   check('招待状のあとに参加の理由を選べる', await advance(async () => (await choice.count()) > 0), JSON.stringify(seen.slice(0, 6)));
   const inv = seen.find((l) => l[1].includes('ご招待'));
   check('招待状の文に主人公の名前・人数・日数が入る', !!inv && inv[1].includes(heroName) && inv[1].includes('12人') && inv[1].includes('11日間'), inv && inv[1]);
   await shot('op_2_choice');
   await choice.tap(); await page.waitForTimeout(400);
-  // 職業（2026-12-04 本人：オープニングで選ぶ）
-  const job = page.getByRole('button', { name: /^美容師$/ });
-  check('参加の理由のあとに職業を選べる', await advance(async () => (await job.count()) > 0), JSON.stringify(seen.slice(-3)));
-  await page.waitForTimeout(300); await shot('op_2b_job');
-  await job.tap(); await page.waitForTimeout(400);
   const inArrival = async () => (await ev(() => !!window.__fc.G.arrival));
   check('3 人の場面のあと、玄関ホールを歩ける', await advance(inArrival, 120), seen.length + ' lines');
   const names = [...new Set(seen.map((l) => l[0]))];
@@ -64,8 +65,8 @@ const { chromium, devices } = require('playwright');
   const ops = [...new Set(seen.map((l) => (l[2].match(/opening\/(OP\d+)/) || [])[1]).filter(Boolean))];
   check('台詞ごとの声が鳴る（場面の 21 本。玄関ホールの 3 本は別）', ops.length === 21, ops.join(','));
   const bgs = [...new Set(seen.map((l) => l[3]).filter(Boolean))];
-  const roomBgs = female ? ['op_hero_room_f', 'op_hero_room_f_stylist', 'op_invitation_f'] : ['op_hero_room_m', 'op_hero_room_m_stylist', 'op_invitation_m'];
-  check('主人公の部屋・招待状が性別の絵、職業を選んだ後は職業の小物の部屋', roomBgs.every((b) => bgs.includes(b)) && bgs.indexOf(roomBgs[0]) < bgs.indexOf(roomBgs[1]), bgs.join(','));
+  const roomBgs = female ? ['op_work_stylist', 'op_hero_room_f_stylist', 'op_invitation_f'] : ['op_work_stylist', 'op_hero_room_m_stylist', 'op_invitation_m'];
+  check('美容室の場面 → 職業の小物の部屋・性別の招待状', roomBgs.every((b) => bgs.includes(b)) && bgs.indexOf(roomBgs[0]) < bgs.indexOf(roomBgs[1]), bgs.join(','));
   check('8 枚の背景・一枚絵が出る', [roomBgs[0], roomBgs[roomBgs.length - 1], 'op_studio', 'op_stage', 'op_greenroom', 'op_cafe', 'op_city_night', 'op_arrival_morning'].every((b) => bgs.includes(b)), bgs.join(','));
   const extraArt = [...new Set(seen.map((l) => l[4]).filter((x) => /^op_/.test(x)))];
   check('脇役 3 人の立ち絵が表情どおりに出る', ['op_manager/portrait_normal', 'op_manager/portrait_wary', 'op_kouhai/portrait_smile', 'op_kouhai/portrait_normal', 'op_friend/portrait_smile', 'op_friend/portrait_normal'].every((x) => extraArt.includes(x)), extraArt.join(','));
@@ -79,7 +80,7 @@ const { chromium, devices } = require('playwright');
   check('柱の側面の根元（横 6・縦 8）には立てない', st.pillar === true);
   check('選んだ理由が残る', st.motive === 'test', String(st.motive));
   check('選んだ職業が残る', (await ev(() => window.__fc.G.state.flags.heroJob)) === 'stylist');
-  check('職業の一言が出る', seen.some((l) => l[1].includes('指名')), '');
+  check('職業の場面の台詞が出る（後輩アシスタント）', seen.some((l) => l[0] === '後輩アシスタント') && seen.some((l) => l[1].includes('指名')), '');
   let call = '';
   for (let i = 0; i < 20 && !call.includes('開会式が始まります'); i++) { await page.waitForTimeout(200); call = (await page.locator('.dlg-text').innerText().catch(() => '')).trim(); }
   check('玄関で開会式の呼び出し', call.includes('開会式が始まります'), call);

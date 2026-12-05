@@ -10,7 +10,19 @@
     "op_friend": { "name": "友達", "en": "Friend" },
     "op_director": { "name": "監督", "en": "Director", "voiceOnly": true },
     "caretaker": { "name": "管理人", "en": "Caretaker", "voiceOnly": true },
-    "guard": { "name": "看守", "en": "Guard" }
+    "guard": { "name": "看守", "en": "Guard" },
+    "op_boss": { "name": "課長", "en": "Section chief" },
+    "op_classmate": { "name": "ゼミの友達", "en": "Seminar friend" },
+    "op_assistant": { "name": "後輩アシスタント", "en": "Junior assistant" },
+    "op_secretary": { "name": "秘書", "en": "Secretary" },
+    "op_labjunior": { "name": "研究室の後輩", "en": "Lab junior" },
+    "op_mentor": { "name": "師匠", "en": "Mentor" },
+    "op_chiefmgr": { "name": "チーフマネージャー", "en": "Chief manager" },
+    "op_clubstaff": { "name": "店のスタッフ", "en": "Club staff" },
+    "op_butler": { "name": "執事", "en": "Butler" },
+    "op_mother": { "name": "母", "en": "Mother", "voiceOnly": true },
+    "op_netcafe": { "name": "店員", "en": "Clerk", "voiceOnly": true },
+    "op_peer": { "name": "同期", "en": "Old castmate", "voiceOnly": true }
   },
   "hero": {
     "bg": "op_hero_room",
@@ -18,10 +30,7 @@
       { "s": "narrator", "t": "午後十一時。今日も、何も起きなかった。" },
       { "s": "narrator", "t": "郵便受けのチラシの束。その中に一通だけ、黒い封筒がまじっていた。金の王冠の封蝋が押してある。" }
     ],
-    "invitation": {
-      "cg": "op_invitation",
-      "text": "{name}様\n\nあなたを、頭脳ゲーム大会「FALSE CROWN」にご招待いたします。\n{players}人の参加者が{days}日間、館で寝泊まりしながら競います。\n最後まで勝ち残った一人に、賞金十億円。\n\nお迎えは、三日後の朝に参ります。"
-    },
+    "invitation": { "cg": "op_invitation", "text": "{name}様\n\nあなたを、頭脳ゲーム大会「FALSE CROWN」にご招待いたします。\n{players}人の参加者が{days}日間、館で寝泊まりしながら競います。\n最後まで勝ち残った一人に、賞金十億円。\n\nお迎えは、三日後の朝に参ります。" },
     "mid": [
       { "s": "hero", "t": "十億……？　いたずら、だよね。", "e": "surprise" },
       { "s": "narrator", "t": "カードの裏には、一行だけ。「参加される方は、この招待状をお持ちください」" },
@@ -51,7 +60,404 @@
     ],
     "post": [
       { "s": "narrator", "t": "同じ夜。同じ黒い封筒が、ほかにも届いていた。" }
-    ]
+    ],
+    "jobScenesNote": "職業ごとの「主人公の夜」（2026-12-05 組み込み。台本は Claude Doc「FALSE CROWN 職業別オープニング台本 v1（案）」、本人 OK：特別な職業は v2、アイドルは本人の書き換え）。steps は順に流す：{bg, lines}（bg の @room は主人公の部屋、{g} は性別 m/f）、{invitation}（招待状の一枚絵）、{motive}（参加の理由の 3 択と選んだ一言）。行の f は主人公が女性の時の文。invitation は招待状の一枚絵の名前（無ければ男女別の机の寄り）。motiveSet は 3 択の差し替え、motives は 1 つだけ差し替え。絵が 1 枚でも欠けている職業は、前の共通の場面で流れる。",
+    "motiveSets": {
+      "famous": [
+        { "id": "money", "label": "賞金は、勝った証にもらっておく。", "line": "……お金より、一番になった印がほしい。", "e": "smirk" },
+        { "id": "test", "label": "肩書きの通じない場所で、どこまでやれるか試したい。", "line": "……名前で勝てない勝負は、久しぶりだ。", "e": "smile" },
+        { "id": "fun", "label": "こういうの、一度やってみたかった。", "line": "……ちょうどいい息抜きになりそうだ。", "e": "smile" }
+      ]
+    },
+    "jobScenes": {
+      "sales": {
+        "steps": [
+          {
+            "bg": "op_work_sales",
+            "lines": [
+              { "s": "narrator", "t": "午後九時。フロアに残っているのは、二人だけ。" },
+              { "s": "op_boss", "t": "{name}、まだいたの。今日の三件目、断られたんだって？", "e": "normal" },
+              { "s": "hero", "t": "はい。でも最後に「話は面白かった」って言ってもらえました。", "e": "smile" },
+              { "s": "op_boss", "t": "断られて笑って帰ってくるの、うちの課であなたくらいよ。……もう帰りなさい。電車なくなるわよ。", "e": "smile" },
+              { "s": "hero", "t": "お先に失礼します。……課長も、早く帰ってくださいね。", "e": "normal" }
+            ]
+          },
+          {
+            "bg": "@room",
+            "lines": [
+              { "s": "narrator", "t": "午後十一時。郵便受けのチラシの束に、一通だけ黒い封筒がまじっていた。金の王冠の封蝋が押してある。" }
+            ]
+          },
+          { "invitation": true },
+          {
+            "bg": "@room",
+            "lines": [
+              { "s": "hero", "t": "十億……？　いたずら、だよね。", "e": "surprise" },
+              { "s": "hero", "t": "……明日も、朝一で外回りなんだけどな。", "e": "think" }
+            ]
+          },
+          { "motive": true },
+          {
+            "bg": "@room",
+            "lines": [
+              { "s": "hero", "t": "課長に、なんて言って休みをもらおう。……親戚の法事は、もう使ったっけ。", "e": "think" }
+            ]
+          }
+        ]
+      },
+      "student": {
+        "steps": [
+          {
+            "bg": "op_work_student",
+            "lines": [
+              { "s": "op_classmate", "t": "{name}、まだ残ってたの？　就活の説明会、行った？", "e": "normal" },
+              { "s": "hero", "t": "……行った。行ったけど、全部同じ話に聞こえた。", "e": "think" },
+              { "s": "op_classmate", "t": "わかる。俺もう、受かったとこ行くわ。{name}はさ、何になりたいの？", "e": "smile" },
+              { "s": "hero", "t": "それがわかったら、苦労しないって。", "e": "normal" },
+              { "s": "op_classmate", "t": "だよなー。二十歳で決まってるやつのほうが少ないって。ラーメン行こうぜ。", "e": "smile" }
+            ]
+          },
+          {
+            "bg": "@room",
+            "lines": [
+              { "s": "narrator", "t": "午後十一時。ポストの中身を机に放り出すと、一通だけ黒い封筒がまじっていた。金の王冠の封蝋が押してある。" }
+            ]
+          },
+          { "invitation": true },
+          {
+            "bg": "@room",
+            "lines": [
+              { "s": "hero", "t": "十億……？　……え、本物？", "e": "surprise" },
+              { "s": "hero", "t": "……説明会より、よっぽど気になるんだけど。", "e": "think" }
+            ]
+          },
+          { "motive": true },
+          {
+            "bg": "@room",
+            "lines": [
+              { "s": "hero", "t": "ゼミ、しばらく休んだら単位まずいかな。……まあ、十億あれば関係ないか。", "e": "think" }
+            ]
+          }
+        ]
+      },
+      "stylist": {
+        "steps": [
+          {
+            "bg": "op_work_stylist",
+            "lines": [
+              { "s": "op_assistant", "t": "{name}さん、ブローの練習、見てもらっていいですか？", "e": "normal" },
+              { "s": "hero", "t": "いいよ。……うん、上手くなった。あとは、お客さんの顔を見ながらやれたら完璧。", "e": "smile" },
+              { "s": "op_assistant", "t": "顔、ですか？", "e": "normal" },
+              { "s": "hero", "t": "髪は鏡で見えるけど、今日どんな気分かは、顔を見ないとわからないから。", "e": "normal" },
+              { "s": "op_assistant", "t": "……{name}さんが指名多い理由、ちょっとわかった気がします。", "e": "smile" },
+              { "s": "hero", "t": "ちょっとだけ？", "e": "smirk" }
+            ]
+          },
+          {
+            "bg": "@room",
+            "lines": [
+              { "s": "narrator", "t": "午後十一時。帰りに開けたポストに、黒い封筒が一通。金の王冠の封蝋が押してある。" }
+            ]
+          },
+          { "invitation": true },
+          {
+            "bg": "@room",
+            "lines": [
+              { "s": "hero", "t": "十億……？　……新しいお店の勧誘、じゃないよね。", "e": "surprise" }
+            ]
+          },
+          { "motive": true },
+          {
+            "bg": "@room",
+            "lines": [
+              { "s": "hero", "t": "予約のお客さん、誰かに代わってもらわないと。……指名、減らないといいけど。", "e": "think" }
+            ]
+          }
+        ]
+      },
+      "neet": {
+        "invitation": "op_invitation_card",
+        "steps": [
+          {
+            "bg": "op_work_neet",
+            "lines": [
+              { "s": "narrator", "t": "午後十一時。今日も、部屋から一歩も出なかった。" },
+              { "s": "op_mother", "t": "（ノックの音）……ご飯、ドアの前に置いとくね。今日は唐揚げ。" },
+              { "s": "hero", "t": "……ありがと。", "e": "normal" },
+              { "s": "op_mother", "t": "それと、あんた宛てに手紙。珍しいね。……下から入れとくよ。" }
+            ]
+          },
+          {
+            "bg": "op_work_neet_letter",
+            "lines": [
+              { "s": "narrator", "t": "ドアのすき間から、黒い封筒がすべり込んできた。金の王冠の封蝋が押してある。" }
+            ]
+          },
+          { "invitation": true },
+          {
+            "bg": "op_work_neet_letter",
+            "lines": [
+              { "s": "hero", "t": "十億……？　……なんで、こんな部屋に。", "e": "surprise" }
+            ]
+          },
+          { "motive": true },
+          {
+            "bg": "op_work_neet_letter",
+            "lines": [
+              { "s": "hero", "t": "……ドアの外に出るの、何か月ぶりだろう。", "e": "think" },
+              { "s": "hero", "t": "とりあえず、唐揚げ……冷める前に食べよう。", "e": "normal" }
+            ]
+          }
+        ]
+      },
+      "exec": {
+        "invitation": "op_invitation_card",
+        "steps": [
+          {
+            "bg": "op_work_exec",
+            "lines": [
+              { "s": "op_secretary", "t": "{name}さん、明日の役員会の資料です。それと、受付にこれが。{name}さんに直接お渡しするように、と。", "e": "normal" },
+              { "s": "hero", "t": "黒い封筒……。請求書にしては、ずいぶん洒落てる。", "e": "think" },
+              { "s": "op_secretary", "t": "今日も最後のお一人ですね。営業部にいらした頃から、変わりません。", "e": "smile" },
+              { "s": "hero", "t": "外回りで靴をすり減らしてた頃のほうが、楽しかった気がするよ。……お疲れさま。もう上がって。", "e": "smile" }
+            ]
+          },
+          { "invitation": true },
+          {
+            "bg": "op_work_exec",
+            "lines": [
+              { "s": "hero", "t": "十億……？　……株主総会より、ずっと面白そうだ。", "e": "surprise" }
+            ]
+          },
+          { "motive": true },
+          {
+            "bg": "op_work_exec",
+            "lines": [
+              { "s": "hero", "t": "役員会は、副社長に任せるか。……十億の話なら、株主も文句は言わないだろう。", "e": "think" }
+            ]
+          }
+        ]
+      },
+      "elite": {
+        "invitation": "op_invitation_card",
+        "steps": [
+          {
+            "bg": "op_work_elite",
+            "lines": [
+              { "s": "op_labjunior", "t": "先輩、この証明、どこが間違ってるか見てもらえますか。三日考えても、わからなくて。", "e": "normal" },
+              { "s": "hero", "t": "……ここ。二行目で、前提をひとつ飛ばしてる。", "e": "normal" },
+              { "s": "op_labjunior", "t": "一瞬じゃないですか……。先輩って、わからない問題とか、あるんですか？", "e": "surprise" },
+              { "s": "hero", "t": "あるよ。……答えが決まってない問題は、ずっと苦手。", "e": "think" },
+              { "s": "op_labjunior", "t": "あ、それと、これ。図書館のカウンターで、先輩に渡してくれって。", "e": "normal" }
+            ]
+          },
+          { "invitation": true },
+          {
+            "bg": "op_work_elite",
+            "lines": [
+              { "s": "hero", "t": "十億……？　……答えの決まってない問題、ってことか。", "e": "surprise" }
+            ]
+          },
+          { "motive": true },
+          {
+            "bg": "op_work_elite",
+            "lines": [
+              { "s": "hero", "t": "教授には、課外の研究だって言っておこう。……嘘じゃない、たぶん。", "e": "think" }
+            ]
+          }
+        ]
+      },
+      "stylist2": {
+        "invitation": "op_invitation_card",
+        "steps": [
+          {
+            "bg": "op_work_stylist2",
+            "lines": [
+              { "s": "op_mentor", "t": "立派な店になったな、{name}。雑誌で見たぞ。予約、三か月待ちだって？", "e": "smile" },
+              { "s": "hero", "t": "先生のおかげです。……でも最近は、一人のお客さんとゆっくり話す時間もなくて。", "e": "smile" },
+              { "s": "op_mentor", "t": "売れっ子の悩みだな。……そうだ、店のポストにこれが入ってたぞ。お前宛てだ。", "e": "normal" },
+              { "s": "op_mentor", "t": "昔、言ったろう。腕より先に、人を見ろって。……どこへ行っても、それは同じだ。", "e": "smile" }
+            ]
+          },
+          { "invitation": true },
+          {
+            "bg": "op_work_stylist2",
+            "lines": [
+              { "s": "hero", "t": "十億……？　頭脳ゲームの大会……。", "e": "surprise" }
+            ]
+          },
+          { "motive": true },
+          {
+            "bg": "op_work_stylist2",
+            "lines": [
+              { "s": "hero", "t": "予約、三か月先まで埋まってるんだけどな。……お客さんには、海外研修って言っておこう。", "e": "think" }
+            ]
+          }
+        ]
+      },
+      "neet2": {
+        "invitation": "op_invitation_card",
+        "motives": {
+          "money": { "id": "money", "label": "十億あれば、どこへでも行ける。", "line": "……どうせ逃げるなら、遠くまで行ける切符がいい。", "e": "smirk" }
+        },
+        "steps": [
+          {
+            "bg": "op_work_neet2",
+            "lines": [
+              { "s": "narrator", "t": "午前一時。ネットカフェの個室ブース。ここに来て、四日目。" },
+              { "s": "op_netcafe", "t": "失礼しまーす。……お客様宛てに、お届け物です。" },
+              { "s": "hero", "t": "……届け物？　ここ、誰にも言ってないんだけど。", "e": "wary" },
+              { "s": "op_netcafe", "t": "黒い封筒ですね。じゃ、ごゆっくりー。" }
+            ]
+          },
+          { "invitation": true },
+          {
+            "bg": "op_work_neet2",
+            "lines": [
+              { "s": "hero", "t": "十億……？", "e": "surprise" },
+              { "s": "hero", "t": "……警察より先に見つけてくるとは、大した主催者だ。", "e": "smirk" }
+            ]
+          },
+          { "motive": true },
+          {
+            "bg": "op_work_neet2",
+            "lines": [
+              { "s": "hero", "t": "館の中なら、追っ手も入ってこられない。……三日後、か。", "e": "think" }
+            ]
+          }
+        ]
+      },
+      "artist": {
+        "invitation": "op_invitation_card",
+        "motiveSet": "famous",
+        "steps": [
+          {
+            "bg": "op_work_artist",
+            "lines": [
+              { "s": "narrator", "t": "世界屈指のライブ会場、グランド・ドーム。満員の観客の歓声が鳴りやまない中、ワールドツアーの最終公演を終え、主人公は楽屋へと戻った。" },
+              { "s": "op_chiefmgr", "t": "お疲れさま！ 今回のツアー、総動員数がまた過去最高を更新したわよ。", "e": "smile" },
+              { "s": "hero", "t": "本当？ 最高のツアーになったね。", "e": "smile" },
+              { "s": "op_chiefmgr", "t": "まったく、どこまで記録を伸ばすつもりなのかしら。……そうそう、あなた宛てに面白い招待状が届いているわ。", "e": "smile" }
+            ]
+          },
+          { "invitation": true },
+          {
+            "bg": "op_work_artist",
+            "lines": [
+              { "s": "hero", "t": "『FALSE CROWN』……賞金十億。ああ、今流行ってる頭脳ゲームのリアリティーショーね。", "e": "normal" },
+              { "s": "hero", "t": "実はこういう番組、前から興味あったんだよね。心理戦とか駆け引きとか、一度自分でもやってみたくて。", "e": "smile" },
+              { "s": "op_chiefmgr", "t": "確かに、最近よく観ているものね。", "e": "normal" }
+            ]
+          },
+          { "motive": true },
+          {
+            "bg": "op_work_artist",
+            "lines": [
+              { "s": "hero", "t": "ねえ、しばらくスケジュール空けられる？", "e": "smile" },
+              { "s": "op_chiefmgr", "t": "……え？ まさか、出るつもり？", "e": "surprise" },
+              { "s": "hero", "t": "もちろん。出るからには、優勝を狙うよ。", "e": "smirk" }
+            ]
+          }
+        ]
+      },
+      "actor": {
+        "invitation": "op_invitation_card",
+        "motiveSet": "famous",
+        "steps": [
+          {
+            "bg": "op_work_actor",
+            "lines": [
+              { "s": "narrator", "t": "深夜零時。明日の撮影の台本を、もう三回読んだ。" },
+              { "s": "op_peer", "t": "もしもし、{name}？　今日のドラマ見たよ。最後のとこ、泣いた。" },
+              { "s": "hero", "t": "見てくれたんだ。……そっちは、元気？", "e": "smile" },
+              { "s": "op_peer", "t": "元気元気。もう芝居はやってないけどさ、{name}が出てると、自分のことみたいにうれしいんだよ。" },
+              { "s": "hero", "t": "……ありがと。今度ご飯行こう。今度は、ちゃんと時間作るから。", "e": "normal" },
+              { "s": "narrator", "t": "電話を切って、夕方に受け取った郵便物を開ける。一通だけ、黒い封筒がまじっていた。" }
+            ]
+          },
+          { "invitation": true },
+          {
+            "bg": "op_work_actor",
+            "lines": [
+              { "s": "hero", "t": "十億……。ずいぶん大きく出たな。", "e": "normal" },
+              { "s": "hero", "t": "頭を使う遊びは、昔から好きなんだ。……こういうの、一度やってみたかった。", "e": "smile" }
+            ]
+          },
+          { "motive": true },
+          {
+            "bg": "op_work_actor",
+            "lines": [
+              { "s": "hero", "t": "撮影、一週間だけ待ってもらおう。……役作りって言えば、監督は納得する。", "e": "think" }
+            ]
+          }
+        ]
+      },
+      "host": {
+        "invitation": "op_invitation_card",
+        "motiveSet": "famous",
+        "steps": [
+          {
+            "bg": "op_work_host_{g}",
+            "lines": [
+              { "s": "narrator", "t": "午前一時。閉店後の店。グラスを片づける音だけが聞こえる。" },
+              { "s": "op_clubstaff", "t": "お疲れさまです。今月も、ぶっちぎりの一位っすね。", "e": "normal" },
+              { "s": "hero", "t": "数字はいいよ。……今日最初に来た姫、帰り際ちゃんと笑ってた？", "e": "normal", "f": "数字はいいよ。……今日最初に来たお客さん、帰り際ちゃんと笑ってた？" },
+              { "s": "op_clubstaff", "t": "笑ってましたよ。「また来る」って。……そういうとこっすよね、{name}さんが伝説って言われるの。", "e": "smile" },
+              { "s": "op_clubstaff", "t": "あ、それと、これ。店宛てに届いてました。{name}さんに、って。", "e": "normal" }
+            ]
+          },
+          { "invitation": true },
+          {
+            "bg": "op_work_host_{g}",
+            "lines": [
+              { "s": "hero", "t": "賞金十億、ね。……一晩の売上としちゃ、悪くない。", "e": "smirk" },
+              { "s": "hero", "t": "頭脳ゲームか。人の気持ちを読むのは、得意分野だ。", "e": "smile", "f": "頭脳ゲームか。人の気持ちを読むのは、得意分野よ。" }
+            ]
+          },
+          { "motive": true },
+          {
+            "bg": "op_work_host_{g}",
+            "lines": [
+              { "s": "hero", "t": "店には、充電期間って言っておこう。……姫たちには、ちゃんと埋め合わせしないとな。", "e": "think", "f": "店には、充電期間って言っておこう。……お客さんたちには、ちゃんと埋め合わせしないと。" }
+            ]
+          }
+        ]
+      },
+      "oilheir": {
+        "invitation": "op_invitation_card",
+        "motiveSet": "famous",
+        "motives": {
+          "fun": { "id": "fun", "label": "こういうの、一度やってみたかった。", "line": "……暇つぶしには、ちょうどいい。", "e": "smirk" }
+        },
+        "steps": [
+          {
+            "bg": "op_work_oilheir",
+            "lines": [
+              { "s": "narrator", "t": "夜のテラス。プールの水面に、月が揺れている。" },
+              { "s": "op_butler", "t": "坊ちゃま、お休みの前に、お手紙が一通。", "e": "normal", "f": "お嬢様、お休みの前に、お手紙が一通。" },
+              { "s": "hero", "t": "また、パーティーの招待？　……断っておいて。いつも同じ顔ぶれだから。", "e": "normal" },
+              { "s": "op_butler", "t": "それが、いつものお手紙とは少し違うようでして。黒い封筒に、金の王冠の封蝋でございます。", "e": "smile" }
+            ]
+          },
+          { "invitation": true },
+          {
+            "bg": "op_work_oilheir",
+            "lines": [
+              { "s": "hero", "t": "賞金十億……。ふふ、かわいい額だ。", "e": "smirk", "f": "賞金十億……。ふふ、かわいい額ね。" },
+              { "s": "hero", "t": "でも、十二人で頭脳ゲームの勝ち抜き、か。……面白そうじゃないか。", "e": "smile", "f": "でも、十二人で頭脳ゲームの勝ち抜き、か。……面白そうじゃない。" }
+            ]
+          },
+          { "motive": true },
+          {
+            "bg": "op_work_oilheir",
+            "lines": [
+              { "s": "op_butler", "t": "お出かけのお支度を、いたしましょうか。", "e": "smile" },
+              { "s": "hero", "t": "うん。ちょっと遊んでくる。……ジェットは要らないよ。迎えが来るらしいから。", "e": "smile" }
+            ]
+          }
+        ]
+      }
+    }
   },
   "scenes": [
     {
