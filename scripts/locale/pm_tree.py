@@ -115,7 +115,7 @@ L('dmCalmOk', '……まあね。ちょっと言いすぎた', '……そうで�
 L('dmTellRe', 'やめて！？ほんとにやめて', 'やめてください。本当に', '……やめろ', 'やめて。ほんとに', 'それは勘弁しておくれ')
 follow('r.agree', B('dislikeMoreQ', ask='dislikeMore'))
 node('dislikeMore',
-     O('dmVote', 'push', '次の投票、{name}の案は止めよう', B('dmVoteRe', rel={'like': 2, 'trust': 1}, relName={'hostility': 3, 'like': -2})),
+     O('dmVote', 'push', '{name}の案には賛成しないでおこう', B('dmVoteRe', rel={'like': 2, 'trust': 1}, relName={'hostility': 3, 'like': -2})),
      O('dmCalm', 'calm', 'でも今は同じ大会の仲間だし', B('dmCalmHard', dom=60), B('dmCalmOk', rel={'trust': 1}, relName={'like': 2})),
      O('dmTell', 'joke', '本人に言っちゃおうかな', B('dmTellRe', rel={'like': -1, 'wary': 2})))
 L('dislikeArgueQ', 'かばうんだ。……{name}のどこがいいの？', 'かばうんですね。……{nameS}のどこがいいんですか', '……かばうのか。{name}のどこがいい', 'かばうのね。……{name}のどこがいいの？', 'かばうのかい。……{nameS}のどこがいいんだね')

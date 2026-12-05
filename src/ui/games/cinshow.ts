@@ -16,7 +16,7 @@ import type { GameState } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { tn } from '../../npc/speech';
-import { cinView, lanePoints, LANES, STAGES, topicCount, type CinPicView, type CinState, type TeamId } from '../../matches/cin';
+import { cinView, lanePoints, LANES, topicCount, type CinPicView, type CinState, type TeamId } from '../../matches/cin';
 import { h } from '../dom';
 import { screenRect } from '../worldscreen';
 
@@ -83,25 +83,29 @@ export async function popOut(body: HTMLElement, hold: number, cls = '', until?: 
 export const laneName = (l: number, len: number) => (len > 0 ? t('cin.lenN', { n: len }) : `${l + 1}`);
 
 /**
- * 3 チーム × 3 つの答えの表（会議室の壁・段階の結果の板）。○＝正解（点）、×＝外れ、⌛＝保留して次の段へ、空＝まだ相談中。
- * text：マスに文字も入れる（結果の板。自分のチームは出した答え、ほかのチームは「正解 8点」「外れ」「保留」だけ。
- * 2026-12-05 本人の実機「○×が付かない・自分のチームが何を回答したか分からない」：砂時計の絵だけでは保留と読めなかった）
+ * 3 チーム × 3 つの答えの表（会議室の壁・答え合わせの板）。2026-12-05 本人の進行案 v2：
+ * 自分のチーム＝最終回答の後は○×と点、それまでは暫定の答え。ほかのチーム＝答え合わせまでは「回答済み」だけ（○×は伏せる）。
+ * text：マスに文字も入れる（板。自分のチームは出した答え、ほかのチームは「正解 8点」「外れ」）
  */
 export function laneBoard(st: CinState, mine: TeamId | undefined, cls = '', text = false): HTMLElement {
   const lanes = cinView(st, 'spectator').lanes;
+  const over = st.phase === 'reveal' || st.phase === 'break' || st.phase === 'done';
   const rows = (['A', 'B', 'C'] as TeamId[]).map((tm) => {
     const team = st.teams.find((x) => x.id === tm);
+    const own = tm === mine;
+    const sent = !!team && team.status !== 'solving';
     const cells = Array.from({ length: LANES }, (_, l) => {
       const x = team?.lanes?.[l];
-      const k = !x ? '' : x.status === 'solved' ? 'ok' : x.status === 'out' ? 'ng' : st.stage > 1 || st.phase === 'verdict' ? 'hold' : '';
-      const ans = tm === mine ? [...(team?.adopted ?? [])].reverse().find((a) => a.lane === l)?.text ?? null : null;
-      const label = !text || !k ? (k === 'ok' ? t('cin.board.pts', { n: x!.pts }) : '')
-        : k === 'hold' ? t('cin.board.hold')
-          : tm === mine ? (k === 'ok' ? t('cin.board.mineOk', { text: ans ?? '', n: x!.pts }) : t('cin.board.mineNg', { text: ans ?? t('cin.noAnswer') }))
-            : k === 'ok' ? t('cin.board.ok', { n: x!.pts }) : t('cin.board.ng');
-      return h('span', { class: `cin-vd ${k}${text ? ' txt' : ''}` }, k ? h('i', { class: 'm' }, k === 'ok' ? '○' : k === 'ng' ? '×' : '⌛') : null, label ? h('span', { class: 'cin-vd-t' }, label) : null);
+      const done = x && x.status !== 'solving';
+      const k = !x ? '' : done && (own || over) ? (x.status === 'solved' ? 'ok' : 'ng') : sent ? 'sent' : own && x.pick ? 'pick' : '';
+      const ans = own ? [...(team?.adopted ?? [])].reverse().find((a) => a.lane === l)?.text ?? null : null;
+      const label = k === 'ok' ? (text ? (own ? t('cin.board.mineOk', { text: ans ?? '', n: x!.pts }) : t('cin.board.ok', { n: x!.pts })) : t('cin.board.pts', { n: x!.pts }))
+        : k === 'ng' ? (text ? (own ? t('cin.board.mineNg', { text: ans ?? t('cin.noAnswer') }) : t('cin.board.ng')) : '')
+          : k === 'sent' ? t('cin.board.sent')
+            : k === 'pick' ? t('cin.board.pick', { text: x!.pick!.text }) : '';
+      return h('span', { class: `cin-vd ${k}${text ? ' txt' : ''}` }, k === 'ok' || k === 'ng' ? h('i', { class: 'm' }, k === 'ok' ? '○' : '×') : null, label ? h('span', { class: 'cin-vd-t' }, label) : null);
     });
-    return h('div', { class: `cin-vrow cin-${tm.toLowerCase()}${tm === mine ? ' mine' : ''}` }, h('b', null, tm), ...cells);
+    return h('div', { class: `cin-vrow cin-${tm.toLowerCase()}${own ? ' mine' : ''}` }, h('b', null, tm), ...cells);
   });
   return h('div', { class: `cin-board cin-lboard ${cls}` }, h('div', { class: 'cin-vrow head' }, h('b', null, ''), ...lanes.map((l) => h('span', { class: 'cin-vd head' }, laneName(l.lane, l.len)))), ...rows);
 }
@@ -183,50 +187,25 @@ export function standingsCard(s: GameState, st: CinState, compact = false): HTML
 }
 
 /** 段階の結果の板（会議室の大画面） */
-export function verdictCard(st: CinState, mine: TeamId | undefined, clock?: HTMLElement): HTMLElement {
-  if (LANES > 1) return laneVerdictCard(st, mine, clock);
-  const rows = (['A', 'B', 'C'] as TeamId[]).map((tm) => {
-    const team = st.teams.find((x) => x.id === tm);
-    const cells = Array.from({ length: STAGES }, (_, i) => {
-      const x = team?.adopted.find((y) => y.stage === i + 1);
-      return h('span', { class: `cin-vd ${x ? (x.ok ? 'ok' : 'ng') : ''}` }, x ? (x.ok ? '○' : '×') : '');
-    });
-    return h('div', { class: `cin-vrow cin-${tm.toLowerCase()}${tm === mine ? ' mine' : ''}` }, h('b', null, tm), ...cells);
-  });
+export function teamResultCard(st: CinState, mine: TeamId): HTMLElement {
   const my = st.teams.find((x) => x.id === mine);
-  const last = my?.adopted.find((y) => y.stage === st.stage);
-  const head = t('cin.show.vHead', { n: st.qi + 1, st: st.stage });
-  const res = !my ? '' : last ? t(last.ok ? 'cin.show.vOk' : 'cin.show.vNg', { text: last.text ?? t('cin.noAnswer') }) : my.status === 'solving' ? t('cin.show.vNone') : t('cin.show.vDone');
-  const next = last && !last.ok && st.stage < STAGES ? t('cin.show.vNext') : '';
-  return h('div', { class: 'cin-pop-v' },
-    h('div', { class: 'cin-pop-head' }, head),
-    h('div', { class: 'cin-board cin-pop-board' }, h('div', { class: 'cin-vrow head' }, h('b', null, ''), ...Array.from({ length: STAGES }, (_, i) => h('span', { class: 'cin-vd head' }, String(i + 1)))), ...rows),
-    res ? h('div', { class: `cin-pop-res ${last?.ok ? 'ok' : 'ng'}` }, res) : null,
-    next ? h('div', { class: 'cin-pop-sub' }, next) : null);
-}
-
-/**
- * 段階の結果の板（答えが 3 つの形）：見方の説明・3 チーム × 3 つの表（自分のチームは出した答えの文つき）・この後どうなるか・次の段階までの秒読み。
- * 2026-12-05 本人の実機「謎の 10 秒が何か分からない」：結果の板を判定の時間ずっと出し、次に何が始まるかと残り秒を書く
- */
-function laneVerdictCard(st: CinState, mine: TeamId | undefined, clock?: HTMLElement): HTMLElement {
-  const my = st.teams.find((x) => x.id === mine);
-  const now = my ? my.adopted.filter((a) => a.stage === st.stage) : [];
-  const held = my && my.status === 'solving' ? my.lanes.map((l, i) => (l.status === 'solving' ? i : -1)).filter((i) => i >= 0) : [];
   const lv = cinView(st, 'spectator').lanes;
-  const name = (l: number) => laneName(l, lv[l]?.len ?? 0);
-  const gain = now.filter((a) => a.ok).reduce((n, a) => n + (my?.lanes[a.lane].pts ?? 0), 0);
-  const sum = !my ? null
-    : now.length ? t(gain > 0 ? 'cin.show.vSumOk' : 'cin.show.vSumNg', { n: gain })
-      : held.length ? t('cin.show.vSumHeld') : t('cin.show.vDone');
-  const last = st.stage >= STAGES;
-  return h('div', { class: 'cin-pop-v cin-pop-vl' },
-    h('div', { class: 'cin-pop-head' }, t('cin.show.vHead', { n: st.qi + 1, st: st.stage })),
-    h('div', { class: 'cin-pop-legend' }, t('cin.show.vLegend')),
-    laneBoard(st, mine, 'cin-pop-board', true),
-    sum ? h('div', { class: `cin-pop-res small ${now.some((a) => a.ok) ? 'ok' : now.length ? 'ng' : ''}` }, sum) : null,
-    held.length && !last ? h('div', { class: 'cin-pop-sub' }, t('cin.show.vHeld', { marks: held.map(name).join('・'), n: lanePoints(held[0], st.stage + 1) })) : null,
-    clock ? h('div', { class: 'cin-pop-next' }, clock) : null);
+  const rows = (my?.lanes ?? []).map((l, i) => {
+    const a = [...(my?.adopted ?? [])].reverse().find((x) => x.lane === i);
+    const ok = l.status === 'solved';
+    return h('div', { class: `cin-res-row ${ok ? 'ok' : 'ng'}` },
+      h('b', null, laneName(i, lv[i]?.len ?? 0)),
+      h('span', { class: 'cin-res-text' }, a?.text ?? t('cin.noAnswer')),
+      h('i', { class: 'm' }, ok ? '○' : '×'),
+      h('small', null, ok ? t('cin.show.rPts', { n: l.pts, st: l.stage ?? 1 }) : t('cin.show.rNg')));
+  });
+  const sum = (my?.lanes ?? []).reduce((n, l) => n + l.pts, 0);
+  const waiting = st.teams.filter((x) => x.status === 'solving').length;
+  return h('div', { class: 'cin-pop-v cin-pop-res-card' },
+    h('div', { class: 'cin-pop-head' }, t('cin.show.rHead', { n: st.qi + 1, team: mine })),
+    h('div', { class: 'cin-res-rows' }, ...rows),
+    h('div', { class: `cin-pop-res ${sum > 0 ? 'ok' : 'ng'}` }, t(sum > 0 ? 'cin.show.rSum' : 'cin.show.rZero', { n: sum })),
+    h('div', { class: 'cin-pop-sub' }, waiting ? t('cin.show.rWait', { n: waiting }) : t('cin.show.rAll')));
 }
 
 /** お題を見た反応（頭の上）。1 問目は多め、2 問目からは 2 人だけ（試合を長くしない） */

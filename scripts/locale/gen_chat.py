@@ -90,9 +90,9 @@ put('cin.x.chat.report', '受付で聞いた。チーム{team}の{lane}のヒン
 put('cin.x.chat.reportBack', '戻ったよ。チーム{team}の{lane}のヒントは「{text}」だった', '戻りました。チーム{team}の{lane}のヒントは「{text}」でした', '戻った。チーム{team}の{lane}のヒントは「{text}」だ', '戻ったわ。チーム{team}の{lane}のヒントは「{text}」だったわよ', '戻ったよ。チーム{team}の{lane}のヒントは「{text}」だったね', e='I\'m back. Team {team}\'s {lane} hint was "{text}"')
 put('cin.x.chat.reportHeard', 'チーム{team}の人から聞いた。向こうの{lane}のヒントは「{text}」だって', 'チーム{team}の人から聞きました。向こうの{lane}のヒントは「{text}」だそうです', 'チーム{team}の者から聞いた。向こうの{lane}のヒントは「{text}」だ', 'チーム{team}の人から聞いたの。向こうの{lane}のヒントは「{text}」ですって', 'チーム{team}の人から聞いたよ。向こうの{lane}のヒントは「{text}」だそうだ', e='Someone on team {team} told me their {lane} hint is "{text}"')
 put('cin.x.chat.reportAny', 'ほかのチームの{lane}のヒントは「{text}」らしい', 'ほかのチームの{lane}のヒントは「{text}」らしいです', 'ほかのチームの{lane}のヒントは「{text}」らしい', 'ほかのチームの{lane}のヒントは「{text}」らしいわ', 'ほかのチームの{lane}のヒントは「{text}」らしいね', e='Word is another team\'s {lane} hint is "{text}"')
-put('cin.x.chat.xhint', '{name}（チーム{team}）から：{lane}のヒントは「{text}」（第{st}段階）', e='From {name} (team {team}): their {lane} hint is "{text}" (stage {st})')
+put('cin.x.chat.xhint', '{name}（チーム{team}）から：{lane}のヒントは「{text}」（ヒント{st}つ目）', e='From {name} (team {team}): their {lane} hint is "{text}" (hint {st})')
 put('cin.x.tellHint.title', '{name}に、こちらのヒントを教える', e='Tell {name} your team\'s hint')
-put('cin.x.tellHint.mine', 'こちらのチームのヒント（第{st}段階）：「{text}」', e='Your team\'s hint (stage {st}): "{text}"')
+put('cin.x.tellHint.mine', 'こちらのチームのヒント（ヒント{st}つ目）：「{text}」', e='Your team\'s hint (hint {st}): "{text}"')
 put('cin.x.tellHint.note', '本当のヒントでも、別の言葉でもかまいません。嘘は正解の発表で分かり、この試合の信用が大きく下がります。', e='You can tell the real hint or another word. Lies come out at the reveal and cost a lot of trust.')
 put('cin.x.grillTopic', '{who}：ほかのチームのヒントは「{text}」と言ったが、話が食い違う', e='{who}: said another team\'s hint was "{text}", but it does not add up')
 
@@ -116,8 +116,8 @@ put('cin.pm.trust', '信用 {n}', e='Trust {n}')
 put('cin.pm.banner', '{name}：{text}', e='{name}: {text}')
 put('cin.pm.device', '受付の管理人から、インサイト用の端末を受け取った（個別チャットで 11 人の誰とでも話せる）', e='You received an Insight device from reception (DM any of the other 11).')
 put('cin.pm.deviceSeen', '{name}が端末で誰かとやり取りしている', e='{name} is messaging someone on the device')
-put('cin.pm.sys.pact', '約束：この段階は{name}の案に投票する', e='Promise: vote for {name}\'s pick this stage')
-put('cin.pm.sys.pactThem', '約束：{name}はこの段階、あなたの案に投票する', e='Promise: {name} votes for your pick this stage')
+put('cin.pm.sys.pact', '約束：{name}の案に賛成する', e='Promise: back {name}\'s idea')
+put('cin.pm.sys.pactThem', '約束：{name}はあなたの案に賛成する', e='Promise: {name} backs your idea')
 put('cin.pm.sys.deal', '組んだ：答えが分かったら教え合う', e='Deal: share the answer once known')
 put('cin.pm.sys.clueIn', '受け取ったヒント：チーム{team}「{text}」（本物かは分からない）', e='Hint received: team {team} "{text}" (may not be true)')
 put('cin.pm.sys.dinner', '約束：今夜の夕食（試合の後、食堂で）', e='Promise: dinner tonight (dining room, after the match)')
@@ -131,7 +131,7 @@ put('cin.pm.sys.tested', 'あの秘密は、あなたを試すための作り話
 TAGS = {'deal':('取引','Deal'),'ask':('頼む','Ask'),'probe':('探り','Probe'),'tell':('教える','Tell'),'lie':('嘘','Lie'),'meet':('密会','Meet'),'leak':('話す','Pass on'),'invite':('誘い','Invite'),'chat':('雑談','Chat'),'no':('断る','Decline'),'kind':('寄り添う','Kind'),'joke':('からかう','Tease'),'warn':('忠告','Warn'),'defend':('かばう','Defend'),'pass':('流す','Shrug'),'deny':('否定','Deny'),'push':('背中を押す','Push'),'calm':('落ち着かせる','Calm'),'help':('手を貸す','Help'),'sweet':('甘く','Sweet'),'cool':('そっけなく','Cool'),'promise':('約束','Promise')}
 for k,(j,e) in TAGS.items(): put(f'cin.pm.tag.{k}', j, e=e)
 H = {
- 'pactAsk':('次の投票、私の「{text}」に乗ってくれない？','Back my "{text}" in the next vote?'),
+ 'pactAsk':('私の「{text}」に賛成してくれない？','Back my "{text}"?'),
  'pactGive':('「{text}」、乗るよ。次はそれに入れる','I\'m with your "{text}". I\'ll vote for it.'),
  'askBuy':('受付でヒント買ってきてくれない？','Could you buy a hint at reception?'),
  'probe':('誰かから、何か持ちかけられてない？','Has anyone offered you anything?'),
@@ -172,13 +172,13 @@ R = {
 for k,(j,e) in R.items(): put(f'cin.pm.r.{k}', j, e=e)
 # NPC（基本・丁寧・硬い・お嬢様・年配、英語）
 N = {
- 'pactYes':('いいよ。「{text}」に入れる','分かりました。「{text}」に入れます','分かった。「{text}」に入れる','いいわ。「{text}」に入れてあげる','いいだろう。「{text}」に入れよう','Fine. I\'ll vote "{text}".'),
+ 'pactYes':('いいよ。「{text}」に入れる','分かりました。「{text}」に入れます','分かった。「{text}」に入れる','いいわ。「{text}」に賛成してあげる','いいだろう。「{text}」に入れよう','Fine. I\'ll vote "{text}".'),
  'pactMine':('悪いけど、私は「{text}」だと思う','すみません、私は「{text}」だと思うんです','悪いが、俺は「{text}」だ','悪いけど、私は「{text}」だと思うの','すまないが、私は「{text}」だと思う','Sorry, I think it\'s "{text}".'),
  'pactNo':('うーん、まだ決められない','うーん、まだ決められません','まだ決めない','まだ決められないわ','まだ決めかねているよ','Hmm, can\'t decide yet.'),
  'pactThanks':('ありがとう。心強い','ありがとうございます。心強いです','助かる','うれしいわ。心強い','ありがとう。心強いよ','Thanks. That helps.'),
  'buyYes':('分かった、行ってくる','分かりました、行ってきます','分かった。行ってくる','いいわ、行ってくる','分かった、行ってこよう','Okay, I\'ll go.'),
  'buyNo':('ごめん、今は手が離せない','すみません、今は手が離せません','今は無理だ','ごめんなさい、今は無理','すまない、今は手が離せない','Sorry, I can\'t right now.'),
- 'probePact':('ここだけの話、{a}が{b}に「次の投票は自分の案に」って頼んでた','ここだけの話ですが、{a}さんが{b}さんに票を頼んでいました','内緒だが、{a}が{b}に票を頼んでいた','内緒よ。{a}が{b}に票を頼んでたわ','ここだけの話だが、{a}が{b}に票を頼んでいたよ','Between us: {a} asked {b} for their vote.'),
+ 'probePact':('ここだけの話、{a}が{b}に「自分の案に賛成して」って頼んでた','ここだけの話ですが、{a}さんが{b}さんに賛成を頼んでいました','内緒だが、{a}が{b}に賛成を頼んでいた','内緒よ。{a}が{b}に賛成を頼んでたわ','ここだけの話だが、{a}が{b}に賛成を頼んでいたよ','Between us: {a} asked {b} to back them.'),
  'probeDeal':('ここだけの話、{a}はチームの外の{b}と組んでるみたい','ここだけの話ですが、{a}さんは{b}さんと組んでいるようです','内緒だが、{a}は{b}と組んでいる','内緒よ。{a}は{b}と組んでるみたい','ここだけの話だが、{a}は{b}と組んでいるようだ','Between us: {a} has a deal with {b}.'),
  'probeHide':('……さあ。何も知らない','……さあ。何も知りません','知らん','……さあ。知らないわ','……さて、何のことかな','...No idea.'),
  'probeNone':('ううん、何もないよ','いえ、何もありません','何もない','何もないわよ','いや、何もないよ','No, nothing.'),
@@ -228,10 +228,11 @@ N = {
  'chat':('まあまあ。そっちは？','まあまあです。そちらは？','普通だ','まあまあね。あなたは？','まあまあだよ','Not bad. You?'),
  'chatWarm':('話しかけてくれてうれしい','話しかけてくださってうれしいです','……悪くない','話しかけてくれてうれしいわ','うれしいね','Glad you messaged.'),
  'chatCold':('……何か用？','……何かご用ですか','用件は','……何か用？','……何の用かね','...What is it?'),
+ 'chatAgain':('また来てくれたね。どうしたの？','また連絡をくださいましたね。どうしました？','……また来たか','あら、また？どうしたの','また来てくれたのかね','Back again? What\'s up?'),
  'chatWarm2':('こっちこそ','こちらこそ','……ああ','私もよ','私もだよ','Same here.'),
  'chatOpen':('今、大丈夫？','今、大丈夫ですか？','少しいいか','ねえ、今いい？','少しいいかね','Got a sec?'),
  'chatOpenWarm':('ねえ、ちょっと話そ','少しお話ししませんか','少し話そう','ねえ、少し話しましょ','少し話さないかね','Hey, let\'s talk.'),
- 'pactAsk':('次の投票、私の「{text}」に乗ってくれない？','次の投票、私の「{text}」に入れてもらえませんか','次の投票、俺の「{text}」に入れてくれ','次の投票、私の「{text}」に入れてくれない？','次の投票、私の「{text}」に入れてもらえないか','Back my "{text}" next vote?'),
+ 'pactAsk':('私の「{text}」に賛成してくれない？','私の「{text}」に賛成してもらえませんか','俺の「{text}」に賛成してくれ','私の「{text}」に賛成してくれない？','私の「{text}」に賛成してもらえないか','Back my "{text}"?'),
  'pactDone':('助かる。約束ね','助かります。約束ですよ','約束だ','うれしい。約束よ','ありがとう。約束だ','Thanks. It\'s a promise.'),
  'pactSwap':('……分かった。お互いにね','……分かりました。お互いに','……いいだろう。お互いにだ','……いいわ。お互いにね','……いいだろう、お互いに','...Fine. Both ways.'),
  'pactCold':('そっか。じゃあいい','そうですか。では結構です','そうか','そう。じゃあいいわ','そうか。分かった','Fine, forget it.'),
@@ -268,7 +269,7 @@ P = {
  'rumor':('{name}が、あなたのことを「信用できない」って言ってた。本当？','{name}さんが、あなたのことを信用できないと言っていました。本当ですか？','{name}がお前を信用できないと言っていた。本当か','{name}があなたのこと、信用できないって言ってたわ。本当？','{name}さんが、君を信用できないと言っていた。本当かね','{name} says you can\'t be trusted. True?'),
  'advice':('相談していい？チームの話がまとまらなくて。どうしたらいいと思う？','相談してもいいですか。チームの話がまとまらなくて','相談だ。チームがまとまらない','相談させて。チームがまとまらないの','少し相談させてくれ。チームがまとまらなくてね','Can I ask you something? The team can\'t agree.'),
  'jealous':('最近、{name}とばっかり話してるね','最近、{name}さんとばかり話していますね','{name}とばかり話しているな','最近、{name}とばっかりね','最近は{name}さんとばかりだね','You\'ve been talking to {name} a lot.'),
- 'misfire':('例の件、次の投票で頼むね。{name}には言わないで','例の件、次の投票でお願いしますね','例の件、次で頼む','例の件、次の投票でお願いね','例の件、次の投票で頼むよ','About our thing, next vote. Don\'t tell anyone.'),
+ 'misfire':('例の件、賛成で頼むね。{name}には言わないで','例の件、賛成でお願いしますね','例の件、賛成で頼む','例の件、賛成でお願いね','例の件、賛成で頼むよ','About our thing — back it. Don\'t tell anyone.'),
  'secret':('誰にも言わないで。実は{name}と、裏で約束してる','誰にも言わないでください。実は{name}さんと裏で約束しています','誰にも言うな。{name}と裏で約束している','誰にも言わないで。実は{name}と約束してるの','誰にも言わないでおくれ。実は{name}さんと約束していてね','Don\'t tell anyone: I have a secret deal with {name}.'),
 }
 for k,(b,p_,s_,l,el,e) in P.items(): put(f'cin.pm.n.{k}', b, p_, s_, l, el, e)

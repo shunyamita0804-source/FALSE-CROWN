@@ -16,11 +16,11 @@ import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { NPC_BY_ID } from '../../data/characters';
-import { CIN, cinAi, cinOpinion, cinTeamOf, bondOf, dealsOf, grillTopics, lieTags, STAGES, stepOutNow, topicCount, voteKey as cinVoteKey, VOTE_WINDOW_MS, type CinMove, type CinSight, type CinState, type CinView, type TeamId } from '../../matches/cin';
+import { CIN, cinAi, cinOpinion, cinTeamOf, bondOf, dealsOf, grillTopics, lieTags, STAGES, stepOutNow, topicCount, type CinMove, type CinSight, type CinState, type CinView, type TeamId } from '../../matches/cin';
 import { applyGrill, grillAnswer, heroAnswer, type GrillOutcome, type GrillTone } from '../../core/cin_grill';
 import { npcOut, planDebate, resolveOut, sparks, type Debate, type DebateLine, type DebateOut } from '../../core/cin_debate';
 import { buildCtx } from '../../core/runner';
-import { errandLines, HALL_SCREEN, hash, inShow, laneBoard, laneName, picEl, popOut, questionCard, reactToQuestion, recapLines, say, showMode, standingsCard, topicCard, verdictCard, wait, type Errand } from './cinshow';
+import { errandLines, HALL_SCREEN, hash, inShow, laneBoard, laneName, picEl, popOut, questionCard, reactToQuestion, recapLines, say, showMode, standingsCard, teamResultCard, topicCard, wait, type Errand } from './cinshow';
 import { tn } from '../../npc/speech';
 import { isTrueAlly } from '../../core/friendship';
 import { HALL, hallDoorOf, isMeetingRoom, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
@@ -561,12 +561,6 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         toast(t('cin.bond.toast', { name: nm(o), d: e.d > 0 ? `▲${e.d}` : `▼${-e.d}`, why: t(`cin.bond.why.${e.why}${e.by === 'hero' ? 'Me' : ''}`), v: bondOf(st(), 'hero', o) }), e.d > 0 ? 'info' : 'bad', 4200);
       }
     }
-    if (p === 'verdict') {
-      const mine = cinTeamOf(st(), 'hero');
-      if (mine?.adopted.some((a) => a.ok && a.stage === st().stage)) solvedAt.set(st().qi, st().stage);
-      if (inMyRoom()) ui.hallBack?.();
-      if (team('hero')) void runVerdict();
-    }
   };
 
   // ---------- 画面の時間（cinshow.ts）：操作を隠し、NPC はスクリーンを向く ----------
@@ -579,30 +573,55 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     try { await body(); } finally { closeLayer(layer); showMode(false); showRoom = null; G.camFocus = null; }
   };
   /**
-   * 段階の結果：会議室の大画面 → 飛び出す板。仲間がひとこと。
-   * 板は判定の時間が終わるまで出しておき、次に何が始まるかと残りの秒を書く（2026-12-05 本人の実機「謎の 10 秒が何か分からない」）。
-   * 部屋の外にいても板は出す（結果を見逃さない）。押せば閉じて、自分は「見終えた」（準備完了）にする
+   * 最終回答の結果（2026-12-05 本人の進行案 v2「最終回答を押して結果発表。○×がスクリーンに」）：会議室の大画面 → 飛び出す板。
+   * 自分のチームの 3 つの○×と点、ほかのチームを待つこと。仲間がひとこと。部屋の外にいても板は出す。押せば閉じる
    */
-  const verdictBoard = async () => {
-    const clock = h('span', null);
-    const last = st().stage >= STAGES;
-    const tick = () => { clock.textContent = t(last ? 'cin.show.vNextReveal' : 'cin.show.vNextStage', { st: st().stage + 1, s: Math.max(1, Math.ceil(slot.stageLeft / 1000)) }); };
-    tick();
-    const iv = window.setInterval(tick, 250);
-    try { await popOut(verdictCard(st(), team('hero'), clock), Math.max(3000, slot.stageLeft), 'v wide', () => phase() !== 'verdict'); } finally { window.clearInterval(iv); }
-    if (phase() === 'verdict' && eng.validate(slot.state, 'hero', { t: 'ready' })) ui.submit({ t: 'ready' });
-  };
-  const runVerdict = async () => {
-    if (!inMyRoom()) { await verdictBoard(); return; }
+  const teamResult = async () => {
+    const mine = team('hero');
+    if (!mine) return;
+    const board = () => popOut(teamResultCard(st(), mine), 9000, 'v wide');
+    if (!inMyRoom()) { await board(); return; }
+    if (seated() || topLayer()) ui.hallBack?.();
     await showLayer(s.actors.hero.pos.room, async () => {
       await wait(500);
-      const mine = cinTeamOf(st(), 'hero');
-      const last = mine?.adopted.find((a) => a.stage === st().stage);
-      const mates = (mine?.members ?? []).filter((m): m is NpcId => m !== 'hero' && s.actors[m]?.pos.room === s.actors.hero.pos.room);
-      const who = mates.sort((a, b) => hash(`${a}~${st().stage}`) - hash(`${b}~${st().stage}`))[0];
-      if (who) window.setTimeout(() => say(s, who, tn(last ? (last.ok ? 'cin.vr.ok' : 'cin.vr.ng') : 'cin.vr.none', who), 3200), 1200);
-      await verdictBoard();
+      const tm = cinTeamOf(st(), 'hero');
+      const got = (tm?.lanes ?? []).filter((l) => l.status === 'solved').length;
+      const mates = (tm?.members ?? []).filter((m): m is NpcId => m !== 'hero' && s.actors[m]?.pos.room === s.actors.hero.pos.room);
+      const who = mates.sort((a, b) => hash(`${a}~${st().qi}`) - hash(`${b}~${st().qi}`))[0];
+      if (who) window.setTimeout(() => say(s, who, tn(got >= 2 ? 'cin.res.good' : got === 1 ? 'cin.res.mid' : 'cin.res.bad', who), 3200), 1200);
+      await board();
     });
+  };
+  /** 段が変わった（ヒントが増えた）・チームの答えが暫定で決まった・最終回答で確定した：知らせる */
+  let stageSeen = '';
+  let fixSeen = 0;
+  let resultSeen = -1;
+  const watchFlow = () => {
+    const S = st();
+    if (phase() !== 'answer' && phase() !== 'split') return;
+    const tm = cinTeamOf(S, 'hero');
+    if (!tm) return;
+    const key = `${S.qi}:${S.stage}`;
+    if (key !== stageSeen) {
+      const first = !stageSeen || !stageSeen.startsWith(`${S.qi}:`);
+      stageSeen = key;
+      fixSeen = S.log.length;
+      if (!first && tm.status === 'solving' && S.stage > 1) { Sound.se('notice'); toast(t(S.stage >= STAGES ? 'cin.newHintLast' : 'cin.newHint', { n: S.stage }), 'info', 4200); }
+    }
+    // 仲間の賛成で暫定に決まった（自分が見ていない時に気づけるように）
+    for (let i = fixSeen; i < S.log.length; i++) {
+      const e = S.log[i];
+      if (e.kind !== 'fix' || e.team !== tm.id || e.q !== S.qi) continue;
+      const v = eng.view(slot.state, 'hero') as CinView;
+      const next = v.allPicked ? t('cin.fixToastAll') : t('cin.fixToastNext', { lane: laneName(v.cur, v.lanes[v.cur]?.len ?? 0) });
+      toast(`${t('cin.fixToast', { lane: laneName(e.lane ?? 0, v.lanes[e.lane ?? 0]?.len ?? 0), text: e.text ?? '' })}${next}`, 'info', 3600);
+    }
+    fixSeen = S.log.length;
+    if (tm.status !== 'solving' && resultSeen !== S.qi) {
+      resultSeen = S.qi;
+      if (tm.lanes.some((l) => l.status === 'solved' && l.stage === 1)) solvedAt.set(S.qi, 1);
+      void teamResult();
+    }
   };
   /** その問題を当てた段階（会議室のイベントの「早かったね」） */
   const solvedAt = new Map<number, number>();
@@ -1067,7 +1086,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const id of npcs) {
       if (!stepOutNow(st(), id) || errands.has(id)) continue;
       const tm = team(id);
-      if ((tm && s.actors[id].pos.room === MEETING_MAPS[tm]) || st().sub === 'vote') {
+      if (tm && s.actors[id].pos.room === MEETING_MAPS[tm]) {
         ui.npc?.(id, { t: 'stepin' });
         if (s.actors[id].pos.room === s.actors.hero.pos.room) say(s, id, tn('cin.fl.back', id), 2400);
       }
@@ -1076,8 +1095,6 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (stepOutNow(st(), 'hero') && seated()) {
       ui.submit({ t: 'stepin' });
       if (buyExcuse && buyExcuse.qi === st().qi && phase() === 'answer') { const a = buyExcuse.asker; buyExcuse = null; void reportOnReturn(a); }
-      // 戻った時に投票中なら、はっきり知らせる
-      if (st().sub === 'vote' && eng.pending(slot.state).includes('hero')) { Sound.se('notice'); toast(t('cin.backVote'), 'bad', 4200); }
       // 別チームの人と会っていたのを見ていた仲間が、すぐに問いただす（チームのチャットで。答えは主人公が選ぶ。2026-12-04 本人）
       if (seenBy.splice(0).length) grillSoon();
       return;
@@ -1087,7 +1104,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!heroPendSince) heroPendSince = s.simTime || 1;
     const v = eng.view(slot.state, 'hero') as CinView;
     if (v.teamStatus !== 'solving') return;
-    if (s.simTime - heroPendSince < (st().sub === 'vote' ? 5000 : 7000)) return;
+    if (s.simTime - heroPendSince < 7000) return;
     heroPendSince = 0;
     const mv = cinAi(v, buildCtx(s, 'hero', 'cin', rngOf(s)));
     if (eng.validate(slot.state, 'hero', mv)) ui.submit(mv);
@@ -1179,19 +1196,6 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
    * 投票の合図（2026-12-03 本人の実機：ほかの会議室や受付へ行くと、段が進んだのを見落とす）。
    * 席にいない間に投票が始まったら知らせる。投票の残りが少なくなったら一度だけ急かす
    */
-  let voteKey = '';
-  const hurried = new Set<string>();
-  const watchVote = () => {
-    const mine = cinTeamOf(st(), 'hero');
-    if (!mine || mine.status !== 'solving' || phase() !== 'answer') return;
-    const key = `${st().qi}:${st().stage}:${st().sub}`;
-    const mustVote = st().sub === 'vote' && eng.pending(slot.state).includes('hero');
-    if (key !== voteKey) {
-      voteKey = key;
-      if (mustVote && !seated()) { Sound.se('notice'); toast(t('cin.voteStarted', { room: roomName(mine.id) }), 'bad', 4200); }
-    }
-    if (mustVote && slot.stageLeft < 10_000 && !hurried.has(key)) { hurried.add(key); Sound.se('notice'); toast(t('cin.voteHurry'), 'bad', 3200); }
-  };
   // ---------- 問い詰め（2026-12-04 本人「チーム内の人が他の人と話してたとか、チャットでそういう会話もするように」） ----------
   // 主人公のチームの会議室で、仲間が見た事・噂・違ったヒントをチームのチャットで問いただす。チャットが埋まらないよう 1 段階に 1 回まで。
   // 主人公が聞かれた時は、答え（本当のこと・否定・はぐらかす）を選ぶ
@@ -1416,17 +1420,14 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!S.live) return;
     const talking = phase() === 'answer' && S.sub === 'talk';
     S.paced = talking;
-    voteNotice();
+    watchFlow();
     if (!talking) { talkQ.length = 0; return; }
-    // 投票の時間（残り 30 秒）：相談を締める。主人公の手番は「見送る」で進め、全員が投票できるようにする
-    // （2026-12-05 本人の実機：巡が主人公待ちのまま締切になり、投票できずに全部「保留」になっていた）
-    if (slot.stageLeft <= VOTE_WINDOW_MS && cinTeamOf(S, 'hero')?.status === 'solving' && eng.pending(slot.state).includes('hero') && eng.validate(slot.state, 'hero', { t: 'pass' })) {
-      ui.submit({ t: 'pass' });
-      return;
-    }
     // 開発版のみ：画面の自動確認で問題を早送りする時は間を詰める
     const devFast = import.meta.env.VITE_CHANNEL !== 'product' && !!(window as unknown as { __fcCinFast?: boolean }).__fcCinFast;
-    const fast = slot.stageLeft < VOTE_WINDOW_MS + 5000 || devFast;
+    const fast = devFast;
+    // 話す速さの山（2026-12-05 本人の進行案 v2）：ヒントが出た直後の 30 秒は速く（2〜3 秒ごと）、その後はゆっくり（6〜10 秒ごと）
+    const stageMs = (eng.stage(slot.state).time ?? 0);
+    const early = stageMs - slot.stageLeft < 30_000;
     for (const tm of S.teams) {
       // 解き終えたチーム（点の分配中など）：1 巡目は受付で他チームと話せるので手番に入る。待たせずに短い間で出す
       // （ここで止めると、解いているチームの巡も進まず段階が締切まで止まる）
@@ -1458,8 +1459,9 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       let mv = eng.ai(eng.view(slot.state, p), buildCtx(s, p, slot.id, rngOf(s)));
       if (!eng.validate(slot.state, p, mv)) mv = eng.defaultMove(slot.state, p);
       ui.npc?.(p, mv);
+      const quick = mv.t === 'propose';
       // 自分のチームでは、手の合間に別の仲間が考えを口にする（相談の量を増やす。2026-12-04 本人「チーム内の会話も濃く多く」）
-      if (tm.id === team('hero') && !fast && hash(`${p}:${S.qi}:${S.stage}:${S.round}:muse`) % 100 < 55) {
+      if (tm.id === team('hero') && !fast && !quick && hash(`${p}:${S.qi}:${S.stage}:${S.round}:muse`) % 100 < (early ? 30 : 55)) {
         const m2 = mates.filter((m) => m !== p && s.actors[m]?.pos.room === room)[hash(`${p}:${S.round}:m2`) % Math.max(1, mates.length - 1)];
         if (m2) {
           const v2 = eng.view(slot.state, m2) as CinView;
@@ -1470,8 +1472,9 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
           talkQ.push({ at: clk + 2400, who: m2, text: tn(`cin.muse.${k}`, m2, { text: op?.text ?? '', hint, n }), room, ...(v2.lanes.length > 1 ? { lane: v2.lane } : {}) });
         }
       }
-      // 次の人まで：考える間（4〜7 秒。締切が近い時は詰める）
-      paceAt.set(tm.id, clk + (fast ? 900 : 5200 + (hash(`${p}:${S.qi}:${S.stage}:${S.round}`) % 6) * 700));
+      // 次の人まで：案が出た直後は賛否が 1〜2 秒で続く。ヒント直後は 2〜3 秒、その後は 6〜10 秒
+      const hk = hash(`${p}:${S.qi}:${S.stage}:${S.round}`);
+      paceAt.set(tm.id, clk + (fast ? 900 : quick ? 1200 + (hk % 3) * 300 : early ? 2000 + (hk % 4) * 300 : 6000 + (hk % 5) * 1000));
     }
     grillTick();
   };
@@ -1488,27 +1491,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const to = nearestFree(collisionOf(s, room.id), { x: hero.pos.x + dx, y: hero.pos.y + dy });
     if (to.x !== hero.pos.x || to.y !== hero.pos.y) setPathTo(s, hero, to.x, to.y);
   };
-  /** 主人公がまだ票を入れていない答え（自分のチームが解いている時の投票の間だけ） */
-  const heroUnvoted = () => {
-    const tm = cinTeamOf(st(), 'hero');
-    if (phase() !== 'answer' || st().sub !== 'vote' || tm?.status !== 'solving') return 0;
-    return tm.lanes.filter((l, i) => l.status === 'solving' && !(cinVoteKey(i, 'hero') in tm.votes)).length;
-  };
-  /** 投票が始まったら知らせる。席に着いていて何も開いていなければ、相談の画面を開く（2026-12-05 本人の実機「勝手に段階が終わる」） */
-  let votedKey = '';
-  const voteNotice = () => {
-    const key = `${st().qi}:${st().stage}`;
-    if (votedKey === key || !heroUnvoted()) return;
-    votedKey = key;
-    // 席にいない時の知らせは watchVote（会議室へ戻るように）。席にいる時は、ここで知らせて相談の画面を開く
-    if (!seated()) return;
-    Sound.se('notice');
-    toast(t('cin.vote.toast', { n: heroUnvoted() }), 'info', 4600);
-    if (!topLayer() && !G.heroBusy) void G.hall?.screen();
-  };
-
   const moveQuestion = (dt: number) => {
-    watchVote();
     watchErrands();
     watchAway();
     watchStepOut();
@@ -1758,7 +1741,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     get readyText() { return t(prep() ? 'cin.readyTextPrep' : phase() === 'verdict' ? 'cin.readyTextVerdict' : 'cin.readyTextBreak'); },
     quietStart: 6000,
     quietGap: 7000,
-    urge: (left) => (heroUnvoted() ? t('cin.urgeVote', { n: heroUnvoted() }) : prep() && !team('hero') && left < 60_000 ? t('cin.urgeDraw') : needsRoom() && !inMyRoom() ? t('cin.urgeRoom', { room: roomName(team('hero')!) }) : needsRoom() && !seated() ? t('cin.urgeSit') : null),
+    urge: (left) => (prep() && !team('hero') && left < 60_000 ? t('cin.urgeDraw') : needsRoom() && !inMyRoom() ? t('cin.urgeRoom', { room: roomName(team('hero')!) }) : needsRoom() && !seated() ? t('cin.urgeSit') : null),
     screenGuard: () => {
       if (!needsRoom() || seated()) return true;
       toast(inMyRoom() ? t('cin.goSit') : t('cin.goRoom', { room: roomName(team('hero')!) }), 'info', 2600);

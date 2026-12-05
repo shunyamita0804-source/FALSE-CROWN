@@ -5236,3 +5236,28 @@ html[data-ui-assets~="v11/cin/cn_pop_frame"] .cin-pop.v.wide .cin-pop-body { pad
 .cin-wide.cin-splitting .cin-chat { flex: 1 0 auto; min-height: 120px; max-height: none; }
 .cin-pop-vl { gap: 3px; }
 .cin-pop-vl .cin-pop-next { margin-top: 0; }
+
+/* ===== インサイト進行 v2（2026-12-05）：今取り組む答え・暫定・最終回答・チームの結果 ===== */
+.cin-ltab.cur:not(.sel) { border-color: #e8c76a; border-style: dashed; }
+.cin-ltab.picked { border-color: #7fb6ff; background: rgba(20,36,66,0.9); }
+.cin-ltab.picked .cin-ltab-st { color: #b9d8ff; font-weight: 700; }
+.cin-ltab.picked.sel { border-color: #e8c76a; }
+.cin-sep.cin-fix { font-weight: 700; }
+.cin-sep.cin-focus { background: rgba(127,182,255,0.45); color: #0e1a33; }
+html[data-ui-assets~="v11/cin/cn_day_sep"] .cin-sep.cin-focus { border-image: none; border: 0; border-radius: 999px; background: rgba(127,182,255,0.45); padding: 1px 10px; }
+.cin-cmd.cin-final-btn.wait { background: linear-gradient(180deg, #2a2f48, #1b1f33); color: #a8b0d0; border-color: #59618a; letter-spacing: 0.02em; }
+.cin-cmd.cin-final-btn.ready:not(.pressed) { box-shadow: 0 0 12px rgba(232,199,106,0.55); animation: cin-final-glow 1.8s ease-in-out infinite; }
+@keyframes cin-final-glow { 0%, 100% { box-shadow: 0 0 6px rgba(232,199,106,0.35); } 50% { box-shadow: 0 0 16px rgba(232,199,106,0.8); } }
+.cin-vd.pick { color: #b9d8ff; border-color: #7fb6ff; background: rgba(127,182,255,0.12); font-size: 0.8em; }
+.cin-vd.sent { color: #e8c76a; border-color: #8a7440; background: rgba(232,199,106,0.1); font-size: 0.72em; }
+.cin-pop-res-card { min-width: min(520px, 86vw); }
+.cin-res-rows { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 8px; }
+.cin-res-row { display: grid; grid-template-columns: 5.2em 1fr 1.6em auto; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 10px; border: 1.5px solid #3d4a7a; background: rgba(14,20,40,0.8); }
+.cin-res-row b { color: #e8c76a; }
+.cin-res-row .cin-res-text { font-size: 1.15em; font-weight: 700; letter-spacing: 0.04em; }
+.cin-res-row .m { font-style: normal; font-size: 1.5em; font-weight: 900; text-align: center; }
+.cin-res-row.ok { border-color: #5ac08a; background: rgba(20,46,36,0.85); }
+.cin-res-row.ok .m { color: #8ff0b0; }
+.cin-res-row.ng { border-color: #a65050; background: rgba(46,18,26,0.85); }
+.cin-res-row.ng .m { color: #ff9a9a; }
+.cin-res-row small { color: var(--ivory-dim); white-space: nowrap; }

@@ -148,13 +148,15 @@ export function cinPm(d: PmDeps) {
     if (!tm) return null;
     // 見ている答え（返事の時は届いた文の答え）の候補だけ。別の答えの候補を混ぜない
     const xs = tm.cands.filter((c) => (c.lane ?? 0) === lane()).reverse();
-    const mine = xs.find((c) => c.by === id) ?? xs.find((c) => c.support[id] !== undefined);
+    // 今賛成している案を先に（自分の案から乗り換えた後に、前の案を頼まないように）
+    const mine = xs.find((c) => c.support[id] !== undefined) ?? xs.find((c) => c.by === id);
     return mine?.text ?? null;
   };
   // 答えが 3 つ：個別チャットの話は、主人公がいま相談の画面で見ている答えについて。
   // 返事は、届いた文と同じ答えについて（laneFix。2026-12-05 本人の実機：6文字の話にココが 4文字の答えで返した）
   let laneFix: number | null = null;
-  const lane = () => laneFix ?? S().focus?.hero ?? 0;
+  // 主人公の見ている答え：選んでいなければチームが今取り組んでいる答え（v2。2026-12-05 本人の実機：提案したのに「案に乗って」が出なかった）
+  const lane = () => laneFix ?? S().focus?.hero ?? S().teams.find((x) => x.members.includes('hero'))?.cur ?? 0;
   const withLane = <T>(l: number | undefined, f: () => T): T => { const keep = laneFix; laneFix = l ?? keep; try { return f(); } finally { laneFix = keep; } };
   const qq = () => cinLaneQuestion(S(), lane());
   const clueFor = (id: CharId): string | null => (S().phase === 'answer' && d.team(id) ? clueOf(S(), qq(), d.team(id), S().stage - 1, qnOf(S(), lane())) : null);
@@ -207,6 +209,8 @@ export function cinPm(d: PmDeps) {
       proved: M.proved.has(npc),
       pair: (x: CharId) => rel(s, x, npc).like,
       asked: new Set(thread(st, 'hero', npc).filter((m) => m.from === npc && m.act).map((m) => m.act!)),
+      // 返事を作る時は、今送った 1 通がもう入っている
+      chats: Math.max(0, (st.pms ?? []).filter((m) => m.from === 'hero' && m.to === npc && m.act === 'h.chat' && m.q === st.qi).length - 1),
       admirer: st.players.filter((x) => x !== 'hero' && x !== npc && s.actors[x]?.alive && genderOf(x, 'm') !== genderOf(npc, 'm') && rel(s, x, npc).like >= 30).sort((a, b) => rel(s, b, npc).like - rel(s, a, npc).like)[0] ?? null };
   };
 
@@ -559,8 +563,11 @@ export function cinPm(d: PmDeps) {
       choices(x)) : h('div', { class: 'pm-pane empty' }, t('cin.pm.note'));
     const body = h('div', { class: 'pm-body' }, list, pane);
     const top = root.querySelector('.pm-top');
+    // 左の一覧は作り直しても同じ位置のまま（2026-12-05 本人の実機：一番下の人を押すと一覧が上に戻って押しにくい）
+    const keepY = root.querySelector('.pm-list')?.scrollTop ?? 0;
     if (top) root.querySelector('.pm-body')?.replaceWith(body);
     else root.replaceChildren(head(), body);
+    list.scrollTop = keepY;
     const log = root.querySelector('.pm-log');
     if (log) log.scrollTop = log.scrollHeight;
   };
