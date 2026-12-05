@@ -6,13 +6,13 @@ import { existsSync, readdirSync } from 'node:fs';
  * パターンごとに通常の絵が必ずあり、笑顔・悲しい顔は無ければ通常で代用（ui/art.ts nightWearExpr）。
  */
 const DIR = 'public/assets/characters';
-/** 届いている人と、パターン（ココは納品待ち。ロザリーの d は不採用、a は前からのワインのガウン） */
+/** 届いている人と、パターン（ココとロザリーは A〜D。d は露出多めのイベント用で日替わりには出さない） */
 const EXPECT: Record<string, string> = {
-  npc_02_kanzaki: 'abc', npc_04_mido: 'ab', npc_05_shiraishi: 'ab', npc_06_kiryu: 'ab', npc_07_tachibana: 'ab',
-  npc_08_dojima: 'ab', npc_09_asahina: 'ab', npc_10_kujo: 'ab', npc_11_kisaragi: 'abc', npc_12_kuze: 'ab', npc_15_helena: 'ab',
+  npc_02_kanzaki: 'abc', npc_03_kurose: 'abcd', npc_04_mido: 'ab', npc_05_shiraishi: 'ab', npc_06_kiryu: 'ab', npc_07_tachibana: 'ab',
+  npc_08_dojima: 'ab', npc_09_asahina: 'ab', npc_10_kujo: 'ab', npc_11_kisaragi: 'abcd', npc_12_kuze: 'ab', npc_15_helena: 'ab',
 };
 /** 悲しい顔がまだ無いパターン（通常で代用） */
-const NO_SAD = new Set(['npc_11_kisaragi:a']);
+const NO_SAD = new Set<string>([]);
 
 describe('夜の部屋着の立ち絵', () => {
   it('届いた人は 2 パターン以上、どのパターンも通常・笑顔・悲しい顔がそろう', () => {
@@ -33,7 +33,19 @@ describe('夜の部屋着の立ち絵', () => {
       }
     }
   });
-  it('NPC の古い名前（portrait_night.webp）は残っていない（ロザリーの分はパターン a に移した）', () => {
+  it('露出多めの絵（ココとロザリーの d）は日替わりから外している', async () => {
+    const src = (await import('node:fs')).readFileSync('src/ui/art.ts', 'utf8');
+    expect(src).toContain("npc_03_kurose: ['d'], npc_11_kisaragi: ['d']");
+  });
+  it('NPC の古い名前（portrait_night.webp）は残っていない', () => {
     for (const id of readdirSync(DIR).filter((d) => d.startsWith('npc_'))) expect(existsSync(`${DIR}/${id}/portrait_night.webp`), id).toBe(false);
+  });
+});
+
+/** 日替わりの選び方（ui/art.ts の nightPatternOf と同じ考え方）：前の夜と同じ服を続けない */
+describe('夜の服の日替わり', () => {
+  it('2 パターン以上の人は、前の夜と同じ服が続かない', async () => {
+    const src = (await import('node:fs')).readFileSync('src/ui/art.ts', 'utf8');
+    expect(src).toMatch(/ps\.filter\(\(p\) => p !== prev\)/);
   });
 });

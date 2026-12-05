@@ -101,20 +101,26 @@ export function setNightWearResolver(f: (id: string) => number | null): void {
 }
 /**
  * 日替わりには入れず、専用のイベントの時だけ出すパターン（2026-12-05 本人：ココとロザリーは A〜D の 4 パターンを場面ごとに出し、
- * 少し露出多めの 1 枚はそういう系のイベント用にとっておく）。ロザリーの c（白いシルクのナイトドレス＋濡れた髪）
+ * 少し露出多めの 1 枚はそういう系のイベント用にとっておく）。ロザリーの d（肩の出たバスタオル）とココの d（サテンのキャミソールのワンピース）
  */
-export const NIGHT_RESERVED: Readonly<Record<string, readonly string[]>> = { npc_11_kisaragi: ['c'] };
+export const NIGHT_RESERVED: Readonly<Record<string, readonly string[]>> = { npc_03_kurose: ['d'], npc_11_kisaragi: ['d'] };
 /** その人に届いている部屋着のパターン（通常の絵があるもの。イベント用にとっておくものは除く） */
 export function nightPatterns(id: string): string[] {
   const folder = charFolder(id, heroGender);
   const keep = NIGHT_RESERVED[folder] ?? [];
   return NIGHT_PATTERNS.filter((p) => !keep.includes(p) && !!assetUrl(`characters/${folder}/portrait_night_${p}`));
 }
-/** その日の夜のパターン。日ごとに順に替わり、人ごとに始まりをずらす（同じ人を続けて訪ねても毎晩違う服になる） */
+/** その日の夜のパターン。日ごとにランダムで、前の夜と同じ服は続けない（2026-12-05 本人「日によってランダムに」）。
+ *  日と人で決まるので、セーブし直しても同じ夜は同じ服 */
 export function nightPatternOf(id: string, day: number): string | null {
   const ps = nightPatterns(id);
   if (!ps.length) return null;
-  return ps[(Math.max(0, day) + hashString(id)) % ps.length];
+  let prev: string | null = null;
+  for (let d = 1; d <= Math.max(1, day); d++) {
+    const cand: string[] = ps.length > 1 && prev ? ps.filter((p) => p !== prev) : ps;
+    prev = cand[hashString(`${id}:night:${d}`) % cand.length];
+  }
+  return prev;
 }
 /** 昼の表情を部屋着の絵の表情に寄せる（部屋着は通常・笑顔・悲しい顔の 3 枚。ほかは近い顔で代用） */
 export function nightExprFor(expr: string): '' | '_smile' | '_sad' {

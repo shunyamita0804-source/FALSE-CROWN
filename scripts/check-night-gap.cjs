@@ -1,6 +1,6 @@
 // 夜のギャップ（2026-12-05）の画面確認。iPhone 横画面相当（Playwright の Chromium）。実機 iPhone ではない。
 // - 消灯後に生活棟の個室を訪ねると、相手は部屋着（portrait_night_<a-d>）の立ち絵で話す。日ごとにパターンが替わる
-// - 昼（消灯前）は昼の立ち絵のまま。ココ（未納品）は昼の立ち絵のまま
+// - ココとロザリーは A〜D のうち露出多めの d を日替わりに出さない（専用イベント用）
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-night-gap.cjs [写真の保存先]
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
@@ -61,18 +61,16 @@ const { newPhoneContext } = require('./iphone.cjs');
   };
   const pat = (list) => [...new Set(list.map((e) => (e.match(/^portrait_night_([a-d])/) || [])[1]).filter(Boolean))];
 
-  for (const [id, n] of [['npc_11_kisaragi', 2], ['npc_02_kanzaki', 3], ['npc_05_shiraishi', 2], ['npc_08_dojima', 2]]) {
+  for (const [id, n] of [['npc_11_kisaragi', 3], ['npc_03_kurose', 3], ['npc_02_kanzaki', 3], ['npc_05_shiraishi', 2], ['npc_08_dojima', 2]]) {
     const days = [];
     for (let d = 2; d < 2 + n; d++) {
       const e = await visit(id, d, `${id}_day${d}`);
       days.push(pat(e).join(''));
-      if (id === 'npc_11_kisaragi') check('ロザリーのイベント用の c は日替わりに出ない', !pat(e).includes('c'), pat(e).join(''));
+      if (id === 'npc_11_kisaragi' || id === 'npc_03_kurose') check(`${id} イベント用の d は日替わりに出ない`, !pat(e).includes('d'), pat(e).join(''));
       check(`${id} DAY${d} 部屋着で話す`, e.length && e.every((x) => x.startsWith('portrait_night_')), e.join(','));
     }
-    check(`${id} 日ごとに違うパターン`, new Set(days).size === n, days.join(' → '));
+    check(`${id} 前の夜と同じ服が続かない`, days.every((x, i) => i === 0 || x !== days[i - 1]), days.join(' → '));
   }
-  const coco = await visit('npc_03_kurose', 2, 'coco_day2');
-  check('ココ（未納品）は昼の立ち絵のまま', coco.length && coco.every((x) => !x.startsWith('portrait_night')), coco.join(','));
 
   // 消灯前（夜の自由時間）に話しかけた時は昼の立ち絵
   await boot(); await reset(2, 'night'); await W(300);
