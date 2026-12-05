@@ -57,3 +57,10 @@ export function tn(key: string, npc: string, vars?: Record<string, string | numb
   const me = t('cin.me');
   return tStyled(key, SPEECH_STYLE[npc], { nameS: name === undefined ? '' : getLang() !== 'ja' || name === me ? name : `${name}さん`, ...all });
 }
+
+/**
+ * 会話の入口（あいさつ）の顔。笑顔の絵が目を閉じて口を大きく開けた大笑いの人（ココ・ダニー）は、話しかけた最初からそれだと不自然なので
+ * ふつうの顔にする（2026-12-05 本人の実機指摘）。ほかの人の笑顔は控えめなので、そのまま笑顔
+ */
+const LAUGH_SMILE = new Set<string>(['npc_03_kurose', 'npc_07_tachibana']);
+export const greetFace = (npc: string): string => (LAUGH_SMILE.has(npc) ? 'normal' : 'smile');

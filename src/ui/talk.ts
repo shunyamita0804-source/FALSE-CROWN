@@ -50,6 +50,7 @@ import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
 import { ARC, invitePieceValue } from '../core/allianceArc';
 import { greetLineSrc } from '../core/morning';
 import { closeLine, type CloseSlot } from '../npc/closegreet';
+import { greetFace } from '../npc/speech';
 import { beginPair, endPair, pairWith } from './pairtalk';
 import { peopleFx, peopleRow, type PersonSlot, type SlotState } from './peoplecard';
 import { cheerTalk, cheerTopic, cheerTopicOpen, wantsCheerTalk } from './cheer';
@@ -223,7 +224,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const cl = closeLine(s, npc, slot);
       if (!cl) return false;
       text.textContent = cl.text;
-      setBust(portrait, npc, 'smile');
+      setBust(portrait, npc, greetFace(npc));
       if (calling || !playLineVoice(npc, cl.src)) { if (!calling) stopVoice(); }
       return true;
     };
@@ -1091,8 +1092,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     hold();
     s.flags[`heroMet_${npc}`] = true;
     const todayKey = `heroTalk:${s.day}:${npc}`;
-    const talkedToday = !!s.flags[todayKey] || !!s.flags[`greet:${s.day}:${npc}`];
-    s.flags[todayKey] = true;
+    // 「また来てくれたの？」は、さっき話したばかりの時だけ（2026-12-05 本人：朝に話しただけの相手に、夜に初めて話しかけても再会のあいさつになっていた）。
+    // 最後に話してから 2 時間（ゲーム内）たっていれば、ふつうのあいさつに戻す。古いセーブの true は「さっき」とみなす
+    const AGAIN_WITHIN = 120;
+    const nowM = clockMinutes(s);
+    const recent = (v: unknown) => v === true || (typeof v === 'number' && nowM - v < AGAIN_WITHIN);
+    const talkedToday = recent(s.flags[todayKey]) || recent(s.flags[`greet:${s.day}:${npc}`]);
+    s.flags[todayKey] = nowM;
     learn(s, 'hero', `profile_${npc}`, 'self', 1);
     const r0 = rel(s, npc, 'hero');
     if (opts.pair) raw(t(priv() ? 'pair.openLiving' : 'pair.openPrison', { name: def.short }), 'normal');
@@ -1107,9 +1113,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 初めて 1 対 1 で話した時：主人公の職業を踏まえた一言（core/heroJob.ts。競技中は短い版）
       const jf = jobFirstLine(s, npc, !!inMatch);
       if (jf) raw(jf.text, jf.e);
-      else if (!inMatch && !wary && closeSay(slot)) { if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = true; }
+      else if (!inMatch && !wary && closeSay(slot)) { if (!talkedToday) s.flags[`greet:${s.day}:${npc}`] = nowM; }
       else if (gm) {
-        raw(fillNames(gm.text).replace(/\{player\}/g, me), 'smile');
+        raw(fillNames(gm.text).replace(/\{player\}/g, me), greetFace(npc));
         // 朝のあいさつは録音済み（台本確定版）。鳴らしていなかった（2026-12-03）
         playLineVoice(npc, gm.src);
       }

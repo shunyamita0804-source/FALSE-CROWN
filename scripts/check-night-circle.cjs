@@ -37,7 +37,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     if (s.life) { s.life.scenes ??= { troubleDone: [], pairsDone: [], rnd: {}, rndGen: {} }; s.life.scenes.staged = { day: 2, done: true, key: 'x', id: 'x', a: 'npc_02_kanzaki', b: 'npc_03_kurose', wing: prison ? 'prison' : 'living', room: 'talk_room' }; }
     if (prison) { s.actors.hero.house = 'prison'; s.wing = { ...(s.wing || {}), unity: 40 }; }
     sim.standAll(s);
-    for (const id of Object.keys(s.actors)) if (id !== 'hero') { s.flags[`sh:2:${id}`] = 1; sim.placeHome(s, id); s.friend[id] = 60; }
+    for (const id of Object.keys(s.actors)) if (id !== 'hero') { s.flags[`bathed:2:${id}`] = 1; s.flags[`sh:2:${id}`] = 1; s.flags[`shp:2:${id}`] = 1; sim.placeHome(s, id); s.friend[id] = 60; }
   }, prison);
   // NPC を輪の席に座らせて、そこで過ごしていることにする
   const circle = (room, seats, ids, prison) => page.evaluate(([room, seats, ids, prison]) => {

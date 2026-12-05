@@ -397,6 +397,11 @@ function visits(state: GameState): Partial<Record<CharId, ToiletVisit>> {
 /** 用事を終えて、ふだんの行動へ戻す */
 function leave(state: GameState, who: CharId): void {
   const a = state.actors[who];
+  // 夜のシャワーで個室が空かずに出てきた人は、少し後でもう一度（浴びないまま部屋着にはならない）
+  if (isShowerRoom(a.pos.room) && state.phase === 'night' && !state.flags[`bathed:${state.day}:${who}`]) {
+    delete state.flags[`sh:${state.day}:${who}`];
+    state.flags[`shr:${state.day}:${who}`] = state.simTime + 90_000;
+  }
   if (state.toiletVisits) delete state.toiletVisits[who];
   for (const [k, u] of Object.entries(state.toilets ?? {})) if (u.who === who && u.phase === 'walk') release(state, k);
   a.busyUntil = 0;
@@ -428,6 +433,8 @@ function goAmenity(state: GameState, who: CharId, v: ToiletVisit, list: BasinDef
 function visitAfterCubicle(state: GameState, who: CharId): void {
   const v = visits(state)[who];
   if (!v) return;
+  // 夜のシャワーを浴び終えた（ここから部屋着。core/nightCircle.ts の wearingNight。2026-12-05 本人「浴びたら絵も変わるリアルさ」）
+  if (isShowerRoom(state.actors[who].pos.room) && state.phase === 'night') state.flags[`bathed:${state.day}:${who}`] = 1;
   // 出たら空いている洗面台で手を洗う・使ったタオルを返却かごへ（ふさがっていればそのまま出る）
   const kind = kindOfRoom(state.actors[who].pos.room) ?? 'toilet';
   if (!goAmenity(state, who, v, afterOf(state.actors[who].pos.room, kind), 'basin')) leave(state, who);
