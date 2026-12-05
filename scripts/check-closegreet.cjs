@@ -56,7 +56,7 @@ const { chromium, devices } = require('playwright');
   await leave();
   await setup(25);
   const t4 = await talk();
-  check('25 でふつう段に戻る', /また会いましたね|さっきぶりですね/.test(t4), t4);
+  check('25 でふつう段に戻る（2 回目のあいさつは汎用の声の文）', /はーい、どうしました？|また会いましたね|さっきぶりですね/.test(t4), t4);
   await leave();
   check('エラーなし', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(`${res.filter(Boolean).length}/${res.length}`);
