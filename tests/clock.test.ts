@@ -8,17 +8,17 @@ import { canEnter } from '../src/world/access';
 import { freshState } from './helpers';
 
 describe('ゲーム内時計（v10）', () => {
-  it('自由行動は実時間 1 秒 = 1 分。朝は 07:00 から 12:00、棟別は 14:30 から 18:00、夜は 19:00 から 22:00', () => {
+  it('自由行動は実時間 1 秒 = 1 分。朝は 07:00 から 12:00、棟別は 14:30 から 18:00、夜は 19:00 から 24:00（2026-12-05 消灯を 24:00 に）', () => {
     expect(morningLeft()).toBe(300_000);
     expect(phaseDuration('morning')).toBe(360_000); // アラームで 6:00 から起きられる
     expect(phaseDuration('house')).toBe(210_000);
-    expect(phaseDuration('night')).toBe(180_000);
+    expect(phaseDuration('night')).toBe(300_000);
     expect(fmtClock(clockMinutes({ phase: 'morning', phaseLeft: 300_000 }))).toBe('07:00');
     expect(fmtClock(clockMinutes({ phase: 'morning', phaseLeft: 0 }))).toBe('12:00');
     expect(fmtClock(clockMinutes({ phase: 'house', phaseLeft: 210_000 }))).toBe('14:30');
-    expect(fmtClock(clockMinutes({ phase: 'night', phaseLeft: 90_000 }))).toBe('20:30');
+    expect(fmtClock(clockMinutes({ phase: 'night', phaseLeft: 210_000 }))).toBe('20:30');
     expect(fmtClock(clockMinutes({ phase: 'main', phaseLeft: 12345 }))).toBe('12:00');
-    expect(fmtClock(clockMinutes({ phase: 'curfew', phaseLeft: 0 }))).toBe('22:00');
+    expect(fmtClock(clockMinutes({ phase: 'curfew', phaseLeft: 0 }))).toBe('24:00');
   });
 
   it('時刻は単調に進み、フレームレートが違っても同じ時刻になる', () => {
