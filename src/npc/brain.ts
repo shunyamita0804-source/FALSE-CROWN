@@ -11,6 +11,7 @@ import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters
 import { CONFIG } from '../data/config';
 import { CLOCK, clockMinutes, lifeSlot } from '../core/clock';
 import { WATCH_SPOTS, watchLine } from '../core/broadcast';
+import { watchCheerLine } from '../core/cheer';
 import { t } from '../i18n/i18n';
 import { Rng } from '../core/rng';
 import { activeDeals, addInfo, adjustRel, aliveIds, aliveNpcs, allied, pledged, fact, learn, nameOf, rel, rngOf } from '../core/state';
@@ -439,6 +440,9 @@ export function shareMeal(state: GameState, id: CharId): void {
 
 /** 観戦中の一言（モニターに出ている公開の内容だけを話題にする） */
 function sayWatch(state: GameState, a: Actor, rng: Rng): void {
+  // 推しのいる人は、半分くらい「〇〇、いけ！」のような応援の一言（core/cheer.ts、2026-12-05 本人）
+  const cheer = rng.chance(0.5) ? watchCheerLine(state, a.id) : '';
+  if (cheer) { a.bubble = { text: cheer, until: state.simTime + 3800 }; return; }
   const text = watchLine(state, clockMinutes(state), (xs) => rng.pick(xs), (o) => NPC_BY_ID[o as NpcId]?.short ?? nameOf(state, o), t);
   if (text) a.bubble = { text, until: state.simTime + 3800 };
 }

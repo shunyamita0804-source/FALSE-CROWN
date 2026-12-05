@@ -55,6 +55,8 @@ import { closeLine, type CloseSlot } from '../npc/closegreet';
 import { greetFace } from '../npc/speech';
 import { beginPair, endPair, pairWith } from './pairtalk';
 import { peopleFx, peopleRow, type PersonSlot, type SlotState } from './peoplecard';
+import { cheerTalk, cheerTopic, cheerTopicOpen, wantsCheerTalk } from './cheer';
+import { mournTalk, wantsMournTalk } from '../app/prisonOut';
 
 /** 話題・依頼のアイコン（DAY1〜2 UI 第2便）。押している間は選択の絵（オレンジの縁）に替わる */
 const topicIc = (name: string): HTMLElement | undefined => {
@@ -598,6 +600,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       else if (pick === 'sell') await sellInfo();
     };
 
+    /** 応援の話（ui/cheer.ts）から台詞と関係の欄を書き換える */
+    const cheerApi = { raw, refresh: () => refreshInfo(), closed: () => closed };
     /** 話をする：いまの状況に合う話題だけを並べる。話した話題には「話した」と付く */
     const topicMenu = async () => {
       const done = (k: string, label: string) => (s.flags[topicKey(k)] ? `${label}${t('topic.doneMark')}` : label);
@@ -613,6 +617,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         ...(pairMode() && personalState(s, npc).kind === 'ready' ? [{ label: t('talk.personal'), value: 'personal', icon: fIc('cmd_chat') }] : []),
         // リビングで、まだ食事をしていない時：この人を食事に誘う（配膳台から誘うのと同じ。2026-11-30）
         ...(!inMatch && !G.strategy && canHaveMeal(s) && mealState(s, npc) === 'ok' ? [{ label: t('mealp.talk'), value: 'meal' }] : []),
+        // 監獄マッチの速報中のリビング：誰を応援しているかの話（ui/cheer.ts）
+        ...(!inMatch && !G.strategy && cheerTopicOpen(npc) ? [{ label: t('bcc.topic'), value: 'bcc', icon: topicIc('topic_smalltalk') }] : []),
         // 冷蔵庫から持ってきた品を渡す（1 人に 1 日 1 回。core/life.ts）
         ...(!inMatch && !G.strategy && canGift(s, npc) ? [{ label: t('life.giftTalk'), value: 'gift' }] : []),
         { label: t('common.cancel'), value: null },
@@ -629,6 +635,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       else if (pick === 'coop') await treatyMenu();
       else if (pick === 'rumor') await rumor();
       else if (pick === 'personal') await personal();
+      else if (pick === 'bcc') await cheerTopic(npc, cheerApi);
       else if (pick === 'meal') {
         if (!acceptsMeal(s, npc)) { observeAttitude(s, npc, -1); return raw(tn('mealp.talkNo', npc), 'normal'); }
         Sound.se('confirm');
@@ -1153,6 +1160,10 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     // インサイトの出来事（密約・同じチームだったこと）：次に話した時に一度だけ（core/cin_social.ts）
     const cr = !inMatch && !opts.event ? takeCinRemark(s, npc) : null;
     if (cr) raw(cr.text, cr.mood);
+    // 監獄マッチの速報を見ている人：一度だけ「誰を応援してる？」（ui/cheer.ts、2026-12-05 本人）
+    const bcc = !cr && !inMatch && !strat && !opts.event?.proposal && wantsCheerTalk(npc);
+    // 監獄マッチの敗退者と仲の良かった人が、その夜一人で落ち込んでいる（app/prisonOut.ts）
+    const mourn = !cr && !bcc && !inMatch && !strat && !opts.event?.proposal && wantsMournTalk(npc);
     refreshInfo();
     announceUnlocks();
     const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${jobText(def.id, def.job)}`)), text);
@@ -1188,6 +1199,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     else if (hall && opts.hallOpening && hall.hooks.opening) { buildMenu(); void hall.hooks.opening(npc, hallApi).then(() => !closed && buildMenu()); }
     else buildMenu();
     // 密約・1 文字の話題は、返事を選ぶ小さな出来事（core/cin_social.ts の answerCinRemark）
+    if (bcc) void cheerTalk(npc, cheerApi).then(() => !closed && buildMenu());
+    if (mourn) void mournTalk(npc, cheerApi).then(() => !closed && buildMenu());
     if (cr && cr.replies.length) {
       const body = cr.text;
       void choose(t('cin.rpTitle'), body, [...cr.replies.map((r) => ({ label: t(`cin.rp.${cr.kind}.${r.id}`), value: r }))], { cancel: cr.replies[0], pauses: false }).then((r) => {
