@@ -64,6 +64,12 @@ export type SeName = keyof typeof SE;
 
 const SE_GAIN: Partial<Record<SeName, number>> = { step: 0.35, click: 0.6, select: 0.45, tick: 0.5, page: 0.7 };
 
+/**
+ * 画面のボタンで鳴らす音。起動してすぐ中身を取り寄せ、最初に触った時に音にしておく（2026-12-05 本人「はじめからのボタンで SE 全部」）。
+ * 前は初めて鳴らす時に取り寄せていたので、はじめから〜登録〜オープニングの最初の一押しが、実機の回線では遅れたり落ちたりしていた。
+ */
+const UI_SE: SeName[] = ['click', 'select', 'confirm', 'back', 'page', 'open', 'close', 'error', 'toggle', 'notice', 'tick', 'bookOpen', 'bookClose', 'cardSlide', 'phase', 'result', 'gong'];
+
 class AudioManager {
   private ctx: AudioContext | null = null;
   private bgmGain: GainNode | null = null;
@@ -83,6 +89,8 @@ class AudioManager {
   /** 場面ごとの再生位置（秒）。resume 指定の場面は、戻った時に続きから鳴らす */
   private positions = new Map<BgmId, number>();
   private buffers = new Map<string, AudioBuffer | Promise<AudioBuffer | null> | null>();
+  /** 先に取り寄せた音の中身（音にする前。AudioContext は触るまで作れないので、取り寄せだけ先に済ませる） */
+  private bytes = new Map<string, Promise<ArrayBuffer | null>>();
   private last = new Map<string, number>();
   private counter = 0;
   private ext = 'ogg';
@@ -96,7 +104,8 @@ class AudioManager {
     const probe = document.createElement('audio');
     this.ext = probe.canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'm4a';
     const unlock = () => this.unlock();
-    for (const ev of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(ev, unlock, { capture: true, passive: true });
+    for (const ev of ['pointerdown', 'keydown', 'touchend', 'click']) window.addEventListener(ev, unlock, { capture: true, passive: true });
+    this.predecode(UI_SE.flatMap((n) => [...SE[n]]));
     document.addEventListener('visibilitychange', () => (document.hidden ? this.suspend() : this.resume()));
     window.addEventListener('pagehide', () => this.suspend());
     window.addEventListener('pageshow', () => this.resume());
@@ -135,6 +144,7 @@ class AudioManager {
     this.kick();
     if (!this.unlocked) {
       this.unlocked = true;
+      this.preload(UI_SE);
       const w = this.wanted;
       if (w) {
         this.wanted = null;
@@ -289,13 +299,45 @@ class AudioManager {
     }, 250);
   }
 
+  /**
+   * 触る前に音にしておく。本番の AudioContext は触るまで作れないので、音にするだけの OfflineAudioContext を使う
+   * （出来た AudioBuffer は本番でもそのまま鳴らせる）。できない環境では、触った時の preload に任せる
+   */
+  private predecode(files: string[]): void {
+    const OAC = window.OfflineAudioContext ?? (window as unknown as { webkitOfflineAudioContext?: typeof OfflineAudioContext }).webkitOfflineAudioContext;
+    let dec: OfflineAudioContext | null = null;
+    try { if (OAC) dec = new OAC(1, 1, 48000); } catch { dec = null; }
+    for (const f of files) {
+      if (!dec) { this.fetchBytes(f); continue; }
+      const ctx = dec;
+      const p = this.fetchBytes(f)
+        .then((buf) => (buf ? new Promise<AudioBuffer>((res, rej) => ctx.decodeAudioData(buf, res, rej)) : Promise.reject(new Error('fetch'))))
+        .then((b) => { this.buffers.set(f, b); this.bytes.delete(f); return b; })
+        .catch(() => { this.buffers.delete(f); this.bytes.delete(f); return null; });
+      this.buffers.set(f, p);
+    }
+  }
+
+  private fetchBytes(file: string): Promise<ArrayBuffer | null> {
+    let p = this.bytes.get(file);
+    if (!p) {
+      p = fetch(`${BASE}assets/audio/se/${file.includes('.') ? file : `${file}.${this.ext}`}`)
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .catch(() => null);
+      this.bytes.set(file, p);
+    }
+    return p;
+  }
+
   private load(file: string): Promise<AudioBuffer | null> | AudioBuffer | null {
     const hit = this.buffers.get(file);
     if (hit !== undefined) return hit;
     const ctx = this.ctx!;
-    const p = fetch(`${BASE}assets/audio/se/${file.includes('.') ? file : `${file}.${this.ext}`}`)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-      .then((buf) => new Promise<AudioBuffer>((res, rej) => ctx.decodeAudioData(buf, res, rej)))
+    const p = this.fetchBytes(file)
+      .then((buf) => {
+        this.bytes.delete(file);
+        return buf ? new Promise<AudioBuffer>((res, rej) => ctx.decodeAudioData(buf, res, rej)) : Promise.reject(new Error('fetch'));
+      })
       .then((b) => {
         this.buffers.set(file, b);
         return b;
@@ -415,22 +457,46 @@ class AudioManager {
     if (!this.unlocked || !this.ctx || this.suspended || this.seVol <= 0) return;
     const t = performance.now();
     if (t - (this.last.get(name) ?? -1e9) < (opts.gap ?? 60)) return;
-    this.last.set(name, t);
+    // ボタンの共通の音を鳴らした直後に、そのボタン自身が別の音を鳴らしたら、共通の音は取り消して重ねない
+    if (this.tap) { this.tap.cancelled = true; try { this.tap.src?.stop(); } catch { /* まだ鳴っていない */ } this.tap = null; }
+    this.play(name, opts);
+  }
+
+  /**
+   * ボタンを押した時の共通の音（main.ts）。押した瞬間に鳴らす。同じ押し下げの中でボタン自身が se() を鳴らしたら取り消す
+   * （2026-12-05。前は共通の音とボタン自身の音が二重に鳴っていた）
+   */
+  tapSe(name: SeName): void {
+    if (!this.unlocked || !this.ctx || this.suspended || this.seVol <= 0) return;
+    const t = performance.now();
+    if (t - (this.last.get(name) ?? -1e9) < 60) return;
+    const tok: { cancelled: boolean; src?: AudioBufferSourceNode } = { cancelled: false };
+    this.tap = tok;
+    window.setTimeout(() => { if (this.tap === tok) this.tap = null; }, 0);
+    this.play(name, {}, tok);
+  }
+
+  private tap: { cancelled: boolean; src?: AudioBufferSourceNode } | null = null;
+
+  private play(name: SeName, opts: { volume?: number }, tok?: { cancelled: boolean; src?: AudioBufferSourceNode }): void {
+    this.last.set(name, performance.now());
     const files = SE[name];
     const file = files[this.counter++ % files.length];
     const play = (b: AudioBuffer | null) => {
-      if (!b || !this.ctx || this.suspended) return;
+      if (!b || !this.ctx || this.suspended || tok?.cancelled) return;
       const src = this.ctx.createBufferSource();
       src.buffer = b;
       const g = this.ctx.createGain();
       g.gain.value = (opts.volume ?? 1) * (SE_GAIN[name] ?? 1);
       src.connect(g).connect(this.seGain!);
       src.start();
+      if (tok) tok.src = src;
     };
     const b = this.load(file);
     if (b instanceof Promise) void b.then(play);
     else play(b);
   }
+
 
   /**
    * ボイスを 1 つ鳴らす（url は音源ファイル、gain は音量の補正倍率）。前のボイスは止める（同時再生しない）。

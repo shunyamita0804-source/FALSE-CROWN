@@ -101,12 +101,12 @@ G.ui = {
 };
 
 // UI の操作音（ボタンの種類で音を変える）
+// ボタン自身が音を鳴らした時（職業のカード・次へ など）は、共通の音を重ねない（2026-12-05、二重に鳴っていた）
 document.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement | null)?.closest?.('button');
   if (!b || (b as HTMLButtonElement).disabled || b.dataset.key) return;
-  if (b.classList.contains('btn-primary')) Sound.se('confirm');
-  else if (b.classList.contains('btn-ghost')) Sound.se('back');
-  else Sound.se('click');
+  const name = b.classList.contains('btn-primary') ? 'confirm' : b.classList.contains('btn-ghost') ? 'back' : 'click';
+  Sound.tapSe(name);
 }, true);
 window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && document.querySelector('.layer:not(.layer-passive)')) Sound.se('select');

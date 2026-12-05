@@ -22,7 +22,7 @@ const { chromium, devices } = require('playwright');
     const cards = await page.locator('.rg-card').count();
     check(`${tag}: 12 職業のカード`, cards === 12, String(cards));
     await page.locator('.rg-card[data-job="stylist"]').tap(); await page.waitForTimeout(300);
-    check(`${tag}: 美容師を選ぶと大きな立ち絵と説明が変わる`, (await page.locator('.rg-job').innerText()) === '美容師');
+    check(`${tag}: 美容師を選ぶと大きな立ち絵と説明が変わる`, (await page.locator('.rg-info-one.on .rg-job').innerText()) === '美容師');
     await page.locator('.rg-g').nth(1).tap(); await page.waitForTimeout(300);
     const bg = await page.locator('.rg-bust').evaluate((e) => e.style.backgroundImage);
     check(`${tag}: 女性に切り替えると女性の美容師の顔`, /f_stylist/.test(bg), bg.slice(-40));
