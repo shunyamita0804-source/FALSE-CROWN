@@ -156,6 +156,10 @@ def layout() -> None:
     # 団らん側
     for pid, x in zip(('sofa_1', 'sofa_2'), SOFA_X):
         move(pid, x)
+    # 背を向けて座るソファの腰は 752 → 736（2026-12-05 本人「ソファでちょん切れている」：頭の上しか見えなかった。頭と肩が背もたれの上に出る高さ）
+    for q in r['seats']:
+        if q['prop'] in ('sofa_1', 'sofa_2'):
+            q['hip'][1] = 736
     for pid, x in zip(('coffee_table_1', 'coffee_table_2'), COFFEE_X):
         move(pid, x)
     for pid, x in READING.items():
