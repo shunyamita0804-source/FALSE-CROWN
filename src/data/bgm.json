@@ -53,7 +53,7 @@
       "gain": 0.462
     },
     "living": {
-      "label": "生活棟のその他の部屋（遊戯室・談話室・書斎・玄関側など）。BGM 一覧 03",
+      "label": "生活棟のその他の部屋（遊戯室・書斎など。談話室と玄関ホールは別の曲。2026-12-05）。BGM 一覧 03",
       "file": "pt_sparkle_loop.mp3",
       "title": "Sparkle",
       "loop": true,
@@ -61,6 +61,27 @@
       "resume": true,
       "lufs": -8.7,
       "gain": 0.193
+    },
+    "talk_room": {
+      "label": "談話室（2026-12-05、ほのぼのイベント用の Gentle_Theme2 ギター版を移した。新しい曲が来るまでの仮）",
+      "file": "pt_gentle_theme2_guitar_loop.mp3",
+      "title": "Gentle_Theme2_Guitar",
+      "loop": true,
+      "by": "peritune",
+      "resume": true,
+      "lufs": -13.5,
+      "gain": 0.335
+    },
+    "entrance_hall": {
+      "label": "玄関ホール（2026-12-05、どこでも鳴っていなかった Departure。ループ版が無いので末尾と先頭を重ねる。新しい曲が来るまでの仮）",
+      "file": "pt_departure.mp3",
+      "title": "Departure",
+      "loop": true,
+      "xfade": true,
+      "by": "peritune",
+      "resume": true,
+      "lufs": -10.0,
+      "gain": 0.224
     },
     "living_room": {
       "label": "3F リビング（新しい生活棟の中心）と、トイレ・シャワー。本人の指示（2026-11-30）で旧・生活棟ラウンジ（以前の生活棟の中心）の曲。トイレ・シャワーへ移っても同じ曲のまま続けて鳴らす BGM 一覧 02",
@@ -270,8 +291,8 @@
       "gain": 0.351
     },
     "ev_warm3": {
-      "label": "イベント：ほのぼの（ギター）。BGM 一覧 15",
-      "file": "pt_gentle_theme2_guitar_loop.mp3",
+      "label": "イベント：ほのぼの（ギター）。2026-12-05 に談話室へ移したので空き（ほのぼのはピアノとオルゴールの 2 つ）。BGM 一覧 15",
+      "file": "",
       "title": "Gentle_Theme2_Guitar",
       "loop": true,
       "by": "peritune",
