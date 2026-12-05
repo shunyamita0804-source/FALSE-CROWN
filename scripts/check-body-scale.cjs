@@ -12,7 +12,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   const W = (ms) => page.waitForTimeout(ms);
   await page.goto('http://localhost:4173/FALSE-CROWN/'); await W(1500);
   await page.getByText('開発者メニュー').tap(); await W(400);
-  await page.getByRole('button', { name: 'クラウン・アウトブレイク', exact: true }).tap(); await W(1500);
+  await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(1500);
   await page.evaluate(() => { const { G, sim } = window.__fc; const s = G.state; s.phase = 'free'; s.match = undefined; sim.placeIn(s, 'hero', 'living_hallway', { x: 15, y: 7 }); });
   await page.evaluate(() => { document.querySelectorAll('.overlay,.modal,.screen').forEach((e) => e.remove()); });
   await W(1500);
@@ -29,9 +29,27 @@ const { newPhoneContext } = require('./iphone.cjs');
   const h = await page.evaluate(() => [...window.__fc.G.field.children.list].filter((o) => o.type === 'Sprite' && o.visible).map((o) => ({ k: o.texture.key, h: Math.round(o.displayHeight) })));
   const by = Object.fromEntries(h.map((x) => [x.k.split(':')[1], x.h]));
   console.log(JSON.stringify(by));
-  check('ココ（npc_03_kurose）は 0.9 倍', by.npc_03_kurose === Math.round(128 * 1.3 * 0.9), String(by.npc_03_kurose));
+  // 12-05：ココの 0.9 倍は外した（絵の方で頭を小さく・胴と脚を伸ばした）。全員等倍
+  check('ココ（npc_03_kurose）は等倍（12-05 絵の頭身を直した後）', by.npc_03_kurose === Math.round(128 * 1.3), String(by.npc_03_kurose));
   check('ロザリー（npc_11_kisaragi）は等倍（12-02 描き直し後）', by.npc_11_kisaragi === Math.round(128 * 1.3), String(by.npc_11_kisaragi));
   if (out) await page.screenshot({ path: `${out}/body_scale_hallway.png` });
+  // ゲームホールのラウンジのソファにロザリー・ココ・エミリーを座らせて並べる（12-05 本人の実機の場面）
+  const sofa = await page.evaluate(() => {
+    const { G, sim } = window.__fc; const s = G.state;
+    const want = ['npc_11_kisaragi', 'npc_03_kurose', 'npc_09_asahina', 'npc_05_shiraishi', 'npc_15_helena', 'npc_13_marta'].filter((id) => s.actors[id]);
+    const seats = ['hall_lounge_1_s1', 'hall_lounge_1_s2', 'hall_lounge_2_s1', 'hall_lounge_2_s2'];
+    sim.placeIn(s, 'hero', 'main_arena', { x: 17, y: 13 });
+    const used = [];
+    seats.forEach((q, i) => { const id = want[i]; if (!id) return; sim.placeIn(s, id, 'main_arena'); if (sim.seatActor(s, id, 'main_arena', q)) used.push([id, q]); });
+    // 立っている人も並べる（ソファの前）
+    const stand = Object.keys(s.actors).filter((id) => id !== 'hero' && !want.slice(0, 4).includes(id)).slice(0, 3);
+    stand.forEach((id, i) => { sim.placeIn(s, id, 'main_arena', { x: 15 + i * 2, y: 12 }); s.actors[id].pos.dir = 'down'; });
+    G.camFocus = { x: 1150 / 64, y: 700 / 64 };
+    return used;
+  });
+  console.log('sofa', JSON.stringify(sofa));
+  await W(1800);
+  if (out) await page.screenshot({ path: `${out}/body_scale_hall_sofa.png` });
   check('ページのエラーなし', errs.length === 0, errs.join(' | '));
   await browser.close();
   process.exit(res.every(Boolean) ? 0 : 1);

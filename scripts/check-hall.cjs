@@ -233,8 +233,8 @@ const R = 'main_arena';
   const lineup = await page.evaluate(([R]) => { const s = window.__fc.G.state; return Object.values(s.actors).filter((a) => a.alive && a.pos.room === R).map((a) => [a.id, a.pos.x, a.pos.y, a.pos.dir]); }, [R]);
   check('12 人がスクリーンの前に 4 人ずつ 3 列で立つ', lineup.length === 12 && [7, 9, 11].every((y) => lineup.filter((x) => x[2] === y).length === 4) && lineup.every((x) => x[3] === 'up'), JSON.stringify(lineup));
   const sizes = await page.evaluate(() => { const F = window.__fc.G.field; return [...F.actors.entries()].map(([id, v]) => [id, Math.round(v.sprite.displayWidth), Math.round(v.sprite.displayHeight)]); });
-  // 頭の大きさをそろえる表示倍率（assets/registry.ts の BODY_SCALE。ココ 0.9）の人は除いて比べる
-  const plain = sizes.filter((x) => x[0] !== 'npc_03_kurose');
+  // 頭の大きさをそろえる表示倍率（assets/registry.ts の BODY_SCALE）は 12-05 から誰にも掛けていないので全員で比べる
+  const plain = sizes;
   check('人物の表示の大きさは 12 人とも同じ（表示倍率を決めた人を除く。丸めの 1px は許す）', Math.max(...plain.map((x) => x[2])) - Math.min(...plain.map((x) => x[2])) <= 1, JSON.stringify(sizes));
   await shot('10_assembly_12');
   await page.evaluate(() => { window.__fc.G.camFocus = null; const { G, sim } = window.__fc; sim.standAll(G.state); });
