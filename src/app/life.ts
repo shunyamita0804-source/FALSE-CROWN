@@ -318,7 +318,7 @@ async function knockScene(n: NpcId, room: string): Promise<void> {
     }
     Sound.knock();
     const L = knockLines(s, n);
-    await G.ui.playStory([{ speaker: 'narrator', text: U.knocked }, { speaker: n, text: L.open, expr: 'surprise' }]);
+    await G.ui.playStory([{ speaker: 'narrator', text: U.knocked }, { speaker: n, text: /shower/.test(room) ? L.open_s : L.open, expr: 'surprise' }]);
     const pick = await choose<KnockPick>(nm, U.afterQ, [
       { label: U.sorry, value: 'sorry', kind: 'secondary' },
       { label: U.talk, value: 'talk', kind: 'secondary' },

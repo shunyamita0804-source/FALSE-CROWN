@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
-import { POOL_IDS, NPC_IDS } from '../src/data/characters';
+import { POOL_IDS } from '../src/data/characters';
 import { friendOf } from '../src/core/friendship';
 import { KNOCK, doorDue, knockLines, knockable, resolveDoor, resolveKnock } from '../src/core/wcKnock';
 import { ROMANCE } from '../src/core/washEvents';
@@ -10,7 +10,7 @@ const ORE = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_1
 
 describe('異性の前室の続き：扉ごしの声とノック（2026-12-05 本人）', () => {
   it('全員分の台詞がそろっていて、一人称が合っている', () => {
-    for (const id of NPC_IDS) {
+    for (const id of POOL_IDS) {
       const P = KNOCK.people[id];
       expect(P, id).toBeTruthy();
       const all = [P.door_t, P.door_s, ...Object.values(P.re), ...Object.values(P.knock1), ...Object.values(P.knock2)];
