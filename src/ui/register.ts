@@ -56,7 +56,6 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
     const pickGender = (g: G2) => {
       if (nameInput.value === DEFAULT_HERO_NAMES[gender]) nameInput.value = DEFAULT_HERO_NAMES[g];
       gender = g;
-      Sound.se('select');
       render();
     };
     const pickJob = (d: JobDef) => {
@@ -67,7 +66,6 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
         return;
       }
       job = d.id;
-      Sound.se('select');
       render();
     };
     /** 選んだ職業で変わること */
@@ -102,8 +100,10 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
         const a = jobArt(gender, x.id);
         // 2 周目の職業は、開くまで黒いシルエットに「？」で名前も伏せる（クリアした時の楽しみ）。課金の職業は絵を見せて金の錠（2026-12-04 本人）
         const secret = !ok && x.tier === 2;
-        return h('button', { type: 'button', class: `rg-card${x.id === job ? ' on' : ''}${ok ? '' : ' locked'}${secret ? ' secret' : ''}`, 'data-job': x.id, onclick: () => pickJob(x) },
-          h('span', { class: `rg-face${secret ? ' sil' : ''}`, style: `background-image:url("${a.url}")` }, secret ? h('span', { class: 'rg-sil', style: `background-image:url("${a.url}")` }) : null, secret ? h('span', { class: 'rg-q' }, '？') : null),
+        return h('button', { type: 'button', class: `rg-card t${x.tier}${x.id === job ? ' on' : ''}${ok ? '' : ' locked'}${secret ? ' secret' : ''}`, 'data-job': x.id, onclick: () => pickJob(x) },
+          // カードは胸から上の絵（服と小物で職業の違いが見える。2026-12-05 本人「丸アイコンだと全員同じ顔に見える」）
+          h('span', { class: `rg-art${secret ? ' sil' : ''}`, style: `background-image:url("${a.url}")` }),
+          secret ? h('span', { class: 'rg-q' }, '？') : null,
           h('span', { class: 'rg-name' }, secret ? t('new.secretName') : jobText(x, 'label', gender)),
           x.tier > 1 ? h('span', { class: `rg-mini t${x.tier}` }, t(x.tier === 2 ? 'new.tier2' : 'new.tier3')) : null,
           ok || secret ? null : lockIcon());
@@ -120,7 +120,7 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
     const render = () => {
       clear(root);
       const footer = step === 1
-        ? [button(t('common.back'), () => done(false), { kind: 'ghost' }), button(t('new.next'), () => { step = 2; Sound.se('page'); render(); }, { kind: 'primary', autofocus: true })]
+        ? [button(t('common.back'), () => done(false), { kind: 'ghost' }), button(t('new.next'), () => { step = 2; render(); }, { kind: 'primary', autofocus: true })]
         : [button(t('common.back'), () => { step = 1; render(); }, { kind: 'ghost' }), button(t('new.start'), () => done(true), { kind: 'primary', autofocus: true })];
       root.append(panel(`${t('new.title')}　${step}/2　${t(step === 1 ? 'new.stepLook' : 'new.stepName')}`, step === 1 ? lookStep() : nameStep(), { wide: true, cls: 'rg-panel', footer }));
     };

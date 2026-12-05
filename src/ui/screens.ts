@@ -136,7 +136,7 @@ export function titleScreen(): Promise<TitleChoice> {
           }),
           devButton ? button(t('title.dev'), () => done('dev'), { kind: 'ghost' }) : null,
         ]),
-        ...(FRIEND_TITLE ? [h('button', { class: 'title-gear', type: 'button', 'aria-label': t('title.settings'), title: t('title.settings'), onclick: () => { Sound.se('page'); void titleSettingsScreen().then(render); } }, icon('settings') ?? '⚙')] : []),
+        ...(FRIEND_TITLE ? [h('button', { class: 'title-gear', type: 'button', 'aria-label': t('title.settings'), title: t('title.settings'), onclick: () => { Sound.se('open'); void titleSettingsScreen().then(render); } }, icon('settings') ?? '⚙')] : []),
         h('div', { class: 'title-foot' }, `${t(CHANNEL === 'dev' ? 'title.devBuild' : 'title.productBuild')}　v${__APP_VERSION__}`, verState),
       );
       fillVersionState(verState);
