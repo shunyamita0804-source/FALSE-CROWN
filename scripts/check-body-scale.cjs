@@ -50,6 +50,21 @@ const { newPhoneContext } = require('./iphone.cjs');
   console.log('sofa', JSON.stringify(sofa));
   await W(1800);
   if (out) await page.screenshot({ path: `${out}/body_scale_hall_sofa.png` });
+  // リビングの食卓（12-05 本人の実機の場面）：奥の列 4 人と手前の列 4 人
+  const dine = await page.evaluate(() => {
+    const { G, sim } = window.__fc; const s = G.state;
+    const ids = ['npc_03_kurose', 'npc_11_kisaragi', 'npc_06_kiryu', 'npc_02_kanzaki', 'npc_07_tachibana', 'npc_05_shiraishi', 'npc_15_helena', 'npc_14_nora', 'npc_04_mido', 'npc_09_asahina'].filter((id) => s.actors[id]);
+    const seats = ['dining_N1', 'dining_N2', 'dining_N4', 'dining_N5', 'dining_S1', 'dining_S2', 'dining_S4', 'dining_S5'];
+    sim.placeIn(s, 'hero', 'dining', { x: 8, y: 12 });
+    const used = [];
+    seats.forEach((q, i) => { const id = ids[i]; if (!id) return; sim.placeIn(s, id, 'dining'); if (sim.seatActor(s, id, 'dining', q)) used.push([id, q]); });
+    const q0 = sim.furnitureOf('dining').seats.find((q) => q.id === 'dining_N2');
+    G.camFocus = { x: q0.hip[0] / 64 + 1.5, y: q0.hip[1] / 64 + 1.5 };
+    return used;
+  });
+  console.log('dining', JSON.stringify(dine));
+  await W(1800);
+  if (out) await page.screenshot({ path: `${out}/body_scale_dining.png` });
   check('ページのエラーなし', errs.length === 0, errs.join(' | '));
   await browser.close();
   process.exit(res.every(Boolean) ? 0 : 1);
