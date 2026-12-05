@@ -12,7 +12,7 @@ import { CHANNEL, fullUnlocked, Purchase } from '../app/entitlement';
 import { shopScreen } from './register';
 import { ENDINGS, G, phaseName, type RankingView, type StoryLine } from '../app/game';
 import { BGM, BGM_CREDITS, Sound } from '../audio/audio';
-import { clockMinutes, fmtClock, nextSchedule } from '../core/clock';
+import { clockMinutes, fmtClock, nextSchedule, skipTargets } from '../core/clock';
 import { activeDeals, nameOf, shortName } from '../core/state';
 import { dueText, requestLabel, requests } from '../core/bonds';
 import { noticeButton, updateNoticeBadge } from './notices';
@@ -53,7 +53,7 @@ import { arrivalName } from '../app/arrival';
 /** 参加者以外の話し手（オープニングの脇役など。data/opening.json の extras）。voiceOnly の人は絵を出さない */
 const EXTRAS = (openingJson as { extras: Record<string, { name: string; en: string; voiceOnly?: boolean }> }).extras;
 import { bgUrl, day12, day12Url, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
-import { alertDialog, append, button, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
+import { alertDialog, append, button, choose, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
 
 const GUIDE = Object.fromEntries((guideJson as { id: string; goal: string; practice: string; attention: string }[]).map((g) => [g.id.toLowerCase(), g]));
 
@@ -339,7 +339,20 @@ export function hudShow(v: boolean): void {
   const prompt = h('div', { class: 'prompt', style: 'display:none' });
   const logBox = h('div', { class: 'hud-log' });
   const skip = button(h('span', { class: 'hud-skip-l' }, t('hud.skipBtn')), async () => {
-    if (await confirmDialog(t('hud.skipTitle'), t('hud.skipText'), { ok: t('hud.skipOk'), cancel: t('common.cancel') })) G.skipFree();
+    // 行き先を大きな区切りから選ぶ（夕食まで・入浴まで・部屋着の時間まで・消灯まで など。core/clock.ts の skipTargets）
+    const s = G.state;
+    const list = s ? skipTargets(s) : [];
+    if (list.length <= 1) {
+      if (await confirmDialog(t('hud.skipTitle'), t('hud.skipText'), { ok: t('hud.skipOk'), cancel: t('common.cancel') })) G.skipFree();
+      return;
+    }
+    const pick = await choose<number | null>(t('hud.skipTitle'), t('hud.skipPick'), [
+      ...list.map((x, i) => ({ label: t('hud.skipUntil', { time: fmtClock(x.at), what: t(`sched.${x.key}`) }), value: x.end ? -1 : x.at, kind: i === 0 ? 'primary' as const : 'secondary' as const })),
+      { label: t('common.cancel'), value: null, kind: 'secondary' as const },
+    ], { cancel: null });
+    if (pick === null || G.state !== s) return;
+    if (pick === -1) G.skipFree();
+    else G.skipTo(pick);
   }, { small: true, kind: 'ghost', cls: 'hud-skip' });
   skip.setAttribute('aria-label', t('hud.skip'));
   // 移動は画面左下の固定式アナログスティック（倒した方向へ歩く。中央の小さな範囲は反応しない）

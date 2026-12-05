@@ -114,8 +114,20 @@ export function scheduleOf(day: number): ScheduleItem[] {
     { at: CLOCK.merge, key: 'merge' },
     { at: CLOCK.dinner, key: 'dinner' },
     { at: CLOCK.bath, key: 'bath' },
+    { at: CLOCK.nightwear, key: 'nightwear' },
     { at: CLOCK.curfew, key: 'curfew', hard: true },
   ];
+}
+
+/**
+ * 「時間を進める」の行き先（2026-12-05 本人「監獄マッチまで・食事までのように大きな区切りで刻めるように」）。
+ * いまの自由時間の中にある予定を時刻の順に。最後（end）は自由時間の終わり＝今までの「次の集合時刻まで」
+ */
+export function skipTargets(s: Pick<GameState, 'phase' | 'phaseLeft' | 'day'>): (ScheduleItem & { end: boolean })[] {
+  const w = FREE_WINDOWS[s.phase];
+  if (!w) return [];
+  const now = clockMinutes(s);
+  return scheduleOf(s.day).filter((x) => x.at > now + 0.5 && x.at <= w.to).map((x) => ({ ...x, end: x.at >= w.to }));
 }
 
 /** 次の予定と、それまでのゲーム内時間（分） */
