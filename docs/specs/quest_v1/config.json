@@ -1,0 +1,74 @@
+{
+  "match": "CROWN QUEST",
+  "day": 2,
+  "players": 11,
+  "durationSec": 1800,
+  "rankPoints": [
+    11,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4,
+    3,
+    2,
+    1
+  ],
+  "rooms": {
+    "A": {
+      "events": 8,
+      "searchPointsRange": [
+        15,
+        20
+      ],
+      "validCluesRange": [
+        10,
+        12
+      ],
+      "retrySec": 30
+    },
+    "B": {
+      "columns": 8,
+      "rows": 6,
+      "colors": 4,
+      "numberRange": [
+        1,
+        9
+      ],
+      "requiredCells": 2,
+      "ruleMode": "previous_to_next"
+    },
+    "C": {
+      "unknownWeights": 8,
+      "referenceGrams": [
+        1,
+        5,
+        10
+      ],
+      "retrySec": 30
+    }
+  },
+  "public": [
+    "finishRank",
+    "giveUp"
+  ],
+  "private": [
+    "keys",
+    "answers",
+    "knowledge"
+  ],
+  "terminalTabs": [
+    "ホーム",
+    "お題",
+    "ログ",
+    "順位"
+  ],
+  "conversation": [
+    "会話",
+    "聞く",
+    "教える",
+    "協力"
+  ]
+}

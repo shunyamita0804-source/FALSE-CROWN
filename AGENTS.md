@@ -66,6 +66,7 @@
 - `src/core/match_social.ts` の `applyQuestSocial` の中だけ（競技後の約束・嘘を関係値へ反映）。`MATCH_SOCIAL` の値や `pact`・`adjustRel` は触らない。
 - `src/locales/*/slides.json` の `sl.quest.*` の **字幕だけ**（末尾が `.v` の鍵はオブザーバーの録音済みの声なので変えない）。
 - `src/dev/devmenu.ts` のクエストの行だけ。
+- `src/locales/ja/npc_lines.json` に **`quest.` で始まる族を足すことだけ**（人ごとの台詞の書き分け。ほかの族・`_note` は変えない）。呼び出しは `src/npc/speech.ts` の `tn(key, npc)`（族＝鍵の末尾の `.数字` を外した物。人の行が無ければ `quest.json` の文に落ちる）。`tests/npc_lines.test.ts` が通ること。
 
 ### C. 触る前にオーナーへ相談する（全競技・ゲーム全体で共有している仕組み）
 
@@ -76,7 +77,7 @@
 - **競技の登録と日程**：`src/matches/registry.ts`、`src/matches/types.ts`、`src/data/lineup.json`、`src/core/tournament.ts`、`src/core/day1proto.ts`（mainOpts・信頼の初期値）
 - **全体の流れ**：`src/app/game.ts`（会場を開く `questOpen`・全員をホールへ戻す・`quest_` の調べる）、`src/core/state.ts`、`src/core/types.ts`
 - **関係値**：`src/core/friendship.ts`、`src/core/bonds.ts`、`src/core/wing.ts`（棟の団結・`matchTrust`）、`src/core/match_social.ts`（applyQuestSocial 以外）
-- **NPC の台詞の仕組み**：`src/npc/lines.ts`、`src/npc/lineCtx.ts`、`src/locales/ja/npc_lines.json`、`src/ui/games/cinlines.ts`、`src/locales/*/ui.json`、`src/i18n/`
+- **NPC の台詞の仕組み**：`src/npc/lines.ts`、`src/npc/lineCtx.ts`、`src/npc/speech.ts`、`src/locales/ja/npc_lines.json`（`quest.` の族を足す以外）、`src/ui/games/cinlines.ts`、`src/locales/*/ui.json`、`src/i18n/`
 - **人物**：`src/data/characters.ts`、`src/data/abilities.ts`、`src/data/match_abilities.json`、立ち絵・顔・歩きの絵（`public/assets/characters/`）、`src/assets/registry.ts`（BODY_SCALE など）、`src/assets/placeholders.ts`
 - **館と描画**：`src/world/sim.ts`（歩く）、`src/world/maps.ts`（QUEST_SRC 以外）、`src/world/furniture.ts`、`src/data/furniture.json`・`furniture_mask.json`・`match_furniture.json`、`src/world/reception.ts`、`src/scenes/FieldScene.ts`、`src/ui/worldcanvas.ts`、`src/display/renderGate.ts`（省電力の描画間引き）
 - **時計**：`src/core/clock.ts`
@@ -116,4 +117,5 @@
 ## 7. クエストの資料
 
 - 作りと検証：`docs/quest.md`（最初に読む）
-- オーナーと決めた事項・残課題・素材待ちの一覧は、オーナーが最初に渡す依頼文（ZIP）にある。
+- オーナーと決めた事項・経緯・残課題・素材待ち：`docs/quest_handoff.md`
+- 元の仕様（2026-12-03、オーナーと ChatGPT）：`docs/specs/quest_v1/`。**その後のオーナーの決定（`docs/quest_handoff.md`）が仕様より優先。**
