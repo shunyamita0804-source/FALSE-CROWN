@@ -478,6 +478,13 @@ const ROOMS_SRC: RoomSrc[] = [
       {image: 'props/corridor2/front_lintel', x: 1544, y: 694, w: 156, h: 30, depth: 1100},
       {image: 'props/corridor2/front_mat', x: 1802, y: 650, w: 144, h: 44, depth: 0.95},
       {image: 'props/corridor2/front_lintel', x: 1796, y: 694, w: 156, h: 30, depth: 1100},
+      // 奥の個室（301〜306）の扉の前にも同じマット（2026-12-05 本人「個室の前の絨毯、下の個室はあるが上はない」）。扉の中央・敷居（y 330）のすぐ下
+      {image: 'props/corridor2/front_mat', x: 88, y: 334, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_mat', x: 313, y: 334, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_mat', x: 536, y: 334, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_mat', x: 1367, y: 334, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_mat', x: 1592, y: 334, w: 144, h: 44, depth: 0.95},
+      {image: 'props/corridor2/front_mat', x: 1816, y: 334, w: 144, h: 44, depth: 0.95},
       {image: 'props/corridor2/living_mat', x: 919, y: 640, w: 210, h: 56, depth: 0.95},
       {image: 'props/corridor2/living_lintel', x: 904, y: 694, w: 240, h: 40, depth: 1100},
       // 奥の壁の真ん中の額絵（建物担当 個室廊下 v3、正面向き）。飾り台・時計より奥

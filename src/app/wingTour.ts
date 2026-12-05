@@ -23,6 +23,15 @@ import type { GameState } from '../core/types';
 export { tourDue, tourKey };
 import { TILE } from '../assets/registry';
 import { TOUR, tourDue, tourKey, type At, type TourCard, type Wing } from '../core/tour';
+import { renderTourPlan } from '../ui/floorplan';
+import { FLOORS, planIdOf, privateCellOf, type Floor } from '../world/floorplan_layout';
+
+/** 案内で映す部屋の階（個室は 3F） */
+function floorOf(room: string): Floor {
+  if (privateCellOf(room)) return '3F';
+  const f = ROOMS[room]?.floor as Floor | undefined;
+  return f && FLOORS.includes(f) ? f : '3F';
+}
 
 /** 入口の部屋に入ってから案内が始まるまで（ms、ゲーム内の時間。扉の暗転が明けて、一歩入ったところで） */
 const DELAY = 700;
@@ -118,7 +127,10 @@ export async function runTour(w: Wing): Promise<void> {
   G.ui.hudShow(false);
   G.viewRoom = hero.pos.room;
   const place = h('div', { class: 'tour-place' });
-  const placeLayer: Layer = openLayer(h('div', { class: 'tour-place-wrap' }, place), { modal: false, name: 'tourPlace' });
+  // 右下の館内図（今説明している部屋を赤い四角で囲む）
+  const map = h('div', { class: 'tour-map' });
+  document.body.classList.add('touring');
+  const placeLayer: Layer = openLayer(h('div', { class: 'tour-place-wrap' }, place, map), { modal: false, name: 'tourPlace' });
   let skipped = false;
   let stopPan: (() => void) | null = null;
   try {
@@ -131,6 +143,9 @@ export async function runTour(w: Wing): Promise<void> {
       await showRoom(st.room, at);
       place.textContent = st.label ? lineText(st.label) : `${ROOMS[st.room].floor}　${roomTitle(s, st.room)}`;
       place.classList.add('on');
+      const floor = floorOf(st.room);
+      map.replaceChildren(renderTourPlan(s, floor, st.mark ?? [planIdOf(floor, st.room) ?? st.room]));
+      map.classList.add('on');
       if (st.pan) stopPan = startPan(at, st.pan, PAN_MS);
       const lines: StoryLine[] = st.lines.map((l) => ({ speaker: l.s, text: fillLine(l.t).replace(/\{cell\}/g, cellNo(s)), expr: l.e }));
       // 立ち絵は話し手を紹介する所だけ（部屋を映すのが主なので、ふだんは名札と台詞だけにして部屋を隠さない）
@@ -142,6 +157,8 @@ export async function runTour(w: Wing): Promise<void> {
     stopPan?.();
     // 主人公のいる入口の部屋へ戻す
     place.classList.remove('on');
+    map.classList.remove('on');
+    document.body.classList.remove('touring');
     if (G.viewRoom !== hero.pos.room) {
       await fade(true, CUT_MS);
       G.viewRoom = null;
