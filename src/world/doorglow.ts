@@ -15,6 +15,9 @@ const GLOW: Record<string, [number, number, number]> = {
   'living_hallway:room9': [1306, 1440, 707], 'living_hallway:room10': [1553, 1691, 707], 'living_hallway:room11': [1806, 1942, 707],
   // リビング：左の壁の廊下の扉（個人用 1 で開いた絵、12-01）、ゲームホールへの両開き、右の壁のトイレ・シャワー
   'dining:from_hall': [535, 700, 40], 'dining:to_arena': [168, 463, 381], 'dining:to_toilet': [400, 520, 4028], 'dining:to_bath': [720, 840, 4040],
+  // リビングの下の壁の玄関ホールへの開口部と、玄関ホール側の両開きの戸口（2026-12-05 本人「玄関開けた時の光がドアより小さすぎる」。
+  // 測っていない扉の控えめな値＝マス 4 枚の 85% で、戸口の 6 割ほどしかなかった）
+  'dining:stairs': [1675, 1995, 1024], 'entrance_side:to_living': [922, 1312, 495],
   // トイレ・シャワーの前室（同じ扉の絵）
   'toilet_vestibule:to_male': [384, 544, 286], 'toilet_vestibule:to_female': [738, 906, 286], 'toilet_vestibule:to_living': [384, 512, 100],
   'shower_vestibule:to_male': [384, 544, 286], 'shower_vestibule:to_female': [738, 906, 286], 'shower_vestibule:to_living': [384, 512, 100],

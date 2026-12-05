@@ -1,5 +1,5 @@
 {
-  "note": "初めて自分の棟に入った時の館内の案内（app/wingTour.ts、本人メモ 2026-12-02「リビング初回チュートリアル」と 12-03 の依頼）。steps を順に映す。room＝映す部屋、at＝カメラの中心（マス）、pan＝台詞の間にゆっくり動かす先（マス）、label＝左上に出す場所の名前（無ければ部屋の名前）、bust＝話し手の立ち絵を出す（話し手を紹介する所だけ。ふだんは部屋を隠さないよう名札と台詞だけ）。at が \"cell\" の時は主人公の房の前。s＝話す人（host_observer＝オブザーバー、guard＝看守）、t＝台詞、e＝表情。{player} は主人公の名前、{cell} は房の番号。最後に card（過ごし方のまとめ）を出す。",
+  "note": "初めて自分の棟に入った時の館内の案内（app/wingTour.ts、本人メモ 2026-12-02「リビング初回チュートリアル」と 12-03 の依頼）。steps を順に映す。room＝映す部屋、at＝カメラの中心（マス）、pan＝台詞の間にゆっくり動かす先（マス）、label＝左上に出す場所の名前（無ければ部屋の名前）、mark＝右下の館内図で赤い四角で囲む升目（1 つごとに 1 つの四角。「a+b」は隣り合う升目をまとめた外枠。省くと room の升目）、bust＝話し手の立ち絵を出す（話し手を紹介する所だけ。ふだんは部屋を隠さないよう名札と台詞だけ）。at が \"cell\" の時は主人公の房の前。s＝話す人（host_observer＝オブザーバー、guard＝看守）、t＝台詞、e＝表情。{player} は主人公の名前、{cell} は房の番号。最後に card（過ごし方のまとめ）を出す。",
   "living": {
     "hub": "dining",
     "steps": [
@@ -25,7 +25,7 @@
         ]
       },
       {
-        "room": "talk_room", "at": [10, 6.5],
+        "room": "talk_room", "at": [10, 6.5], "mark": ["talk_room", "study"],
         "lines": [
           { "s": "host_observer", "t": "談話室。その隣は書斎です。気になる物を見つけたら、近づいて調べてみてください。この館には、少しばかり秘密がありますので。" }
         ]
@@ -45,7 +45,7 @@
         ]
       },
       {
-        "room": "shower_vestibule", "at": [10, 6],
+        "room": "shower_vestibule", "at": [10, 6], "mark": ["toilet_male+toilet_female+toilet_vestibule+shower_male+shower_female+shower_vestibule"],
         "lines": [
           { "s": "host_observer", "t": "トイレとシャワー室は、リビングの右の奥。夕食が済んだ 20:30 ごろには、皆様シャワーへ向かわれます。" }
         ]
@@ -93,7 +93,7 @@
         ]
       },
       {
-        "room": "prison_cells", "at": [12, 15], "pan": [30, 15],
+        "room": "prison_cells", "at": [12, 15], "pan": [30, 15], "mark": ["prison_toilet+prison_toilet_male+prison_toilet_female", "prison_shower+prison_shower_male+prison_shower_female"],
         "lines": [
           { "s": "guard", "t": "水回りは下の扉。上の生活棟へは行けん。向こうの連中と顔を合わせられるのは、明日の集合の時だけだ。" },
           { "s": "guard", "t": "以上だ。……配給の時間だ。行け。" }

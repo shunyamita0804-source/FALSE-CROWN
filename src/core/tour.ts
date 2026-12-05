@@ -7,7 +7,8 @@ import data from '../data/wing_tour.json';
 
 export type Wing = 'living' | 'prison';
 export type At = [number, number];
-export interface TourStep { room: string; at: At | 'cell'; pan?: At; label?: string; bust?: boolean; lines: { s: string; t: string; e?: string }[] }
+/** mark＝右下の館内図で赤い四角で囲む升目（world/floorplan_layout.ts の id。省くと room の升目） */
+export interface TourStep { room: string; at: At | 'cell'; pan?: At; label?: string; bust?: boolean; mark?: string[]; lines: { s: string; t: string; e?: string }[] }
 export interface TourCard { title: string; rows: { icon: string; head: string; text: string }[]; foot: string }
 export const TOUR = data as unknown as Record<Wing, { hub: string; steps: TourStep[] }> & { card: Record<Wing, TourCard> };
 

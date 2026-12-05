@@ -122,7 +122,7 @@ describe('部屋着の時間の小さな出来事（2026-12-05 本人「全て�
     const npcs = aliveNpcs(s);
     s.actors.hero.house = 'living';
     npcs.forEach((id, i) => { s.actors[id].house = i < 3 ? 'prison' : 'living'; });
-    for (const id of npcs) { s.flags[`bathed:${s.day}:${id}`] = 1; placeIn(s, id, homeOf(s, id)); }
+    for (const id of npcs) { s.flags[`bathed:${s.day}:${id}`] = 1; s.flags[`sh:${s.day}:${id}`] = 1; s.flags[`shp:${s.day}:${id}`] = 1; placeIn(s, id, homeOf(s, id)); }
     let seen = 0;
     let prisonSeen = 0;
     const step = 1000;

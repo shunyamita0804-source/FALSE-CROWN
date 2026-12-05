@@ -16,6 +16,7 @@ import { followBonus } from './group';
 import { FRIEND, friendOf, isTrueAlly, shareCount } from '../core/friendship';
 import storyJson from '../data/story_events.json';
 import { actorsIn } from '../world/sim';
+import { remarkPair } from './pairRemarks';
 
 export interface Invite {
   host: CharId;
@@ -222,6 +223,8 @@ export function witnessEntry(state: GameState, host: CharId, guest: CharId, from
       }
     }
   }
+  // 見ていた人の頭の上に一言（「〇〇と〇〇か」→「仲いいな」→「好きなのか？」。npc/pairRemarks.ts）
+  remarkPair(state, host, guest, seen, rng);
   void g;
   return seen;
 }

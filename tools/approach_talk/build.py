@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""NPC から話しかけてくる雑談の台本（このフォルダの *.txt）を src/data/approach_talk.json にまとめる。
+
+使い方: python3 -I tools/approach_talk/build.py
+
+台本の書き方（1 行 1 つ。# で始まる行は話題の始まり）
+  !<返事の id> <文>              共通の返事（common.txt）
+  @<npc id>                      ここからその人の台本
+  # <話題 id> <kind> [tier=25] [time=morning|day|night] [wing=living|prison] [res=good|mid|bad|prison] [hero=good|bad] [like=like|wary] [late=1|0]
+  > <台詞> | <表情>              相手の台詞（表情は省略可。（ で始まる台詞は地の文）
+  ? <返事の文> | <友好度>         主人公の返事（台本ごとの文）
+  ?= <共通の返事 id> | <友好度>   主人公の返事（共通の文）
+  < <台詞> | <表情>              直前の返事への反応
+  % <競技 id> <台詞> | <表情>     直近の競技の話に足す、競技ごとの一言
+差し込み: {you} 主人公の名前／{match} 競技名／{when} 今日・昨日／{rank} 順位／{gone} 去った人／{who} 話題の人／{n} 残りの人数／{day} 次の日
+"""
+import json, pathlib, re, sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+OUT = ROOT / 'src' / 'data' / 'approach_talk.json'
+KINDS = {'self', 'house', 'recap', 'next', 'gone', 'gossip', 'hero', 'probe'}
+
+def split_expr(body):
+    if ' | ' in body:
+        a, b = body.rsplit(' | ', 1)
+        return a.strip(), b.strip()
+    return body.strip(), ''
+
+def main():
+    replies = {}
+    npcs = {}
+    cur_npc = None
+    topic = None
+    errors = []
+    for f in sorted(HERE.glob('*.txt')):
+        for no, raw in enumerate(f.read_text(encoding='utf-8').splitlines(), 1):
+            line = raw.rstrip()
+            if not line.strip() or line.startswith('//'):
+                continue
+            where = f'{f.name}:{no}'
+            tag, _, body = line.partition(' ')
+            if tag.startswith('!'):
+                replies[tag[1:]] = body.strip()
+            elif tag.startswith('@'):
+                cur_npc = tag[1:]
+                npcs.setdefault(cur_npc, {'topics': [], 'flavor': {}})
+                topic = None
+            elif tag == '#':
+                parts = body.split()
+                tid, kind = parts[0], parts[1]
+                if kind not in KINDS:
+                    errors.append(f'{where}: kind {kind}')
+                topic = {'id': tid, 'kind': kind, 'lines': [], 'replies': []}
+                when = {}
+                for kv in parts[2:]:
+                    k, v = kv.split('=')
+                    if k == 'tier':
+                        topic['tier'] = int(v)
+                    elif k == 'late':
+                        when['late'] = v == '1'
+                    elif k == 'minDay':
+                        when['minDay'] = int(v)
+                    else:
+                        when[k] = v
+                if when:
+                    topic['when'] = when
+                if any(t['id'] == tid for t in npcs[cur_npc]['topics']):
+                    errors.append(f'{where}: dup {tid}')
+                npcs[cur_npc]['topics'].append(topic)
+            elif tag == '>':
+                t, e = split_expr(body)
+                topic['lines'].append([t, e] if e else [t])
+            elif tag in ('?', '?='):
+                t, fv = split_expr(body)
+                r = {'id': t if tag == '?=' else f"r{len(topic['replies']) + 1}", 'react': [], 'f': int(fv or 0)}
+                if tag == '?':
+                    r['label'] = t
+                elif t not in replies:
+                    errors.append(f'{where}: reply {t}')
+                topic['replies'].append(r)
+            elif tag == '<':
+                t, e = split_expr(body)
+                topic['replies'][-1]['react'].append([t, e] if e else [t])
+            elif tag == '%':
+                mid, _, rest = body.partition(' ')
+                t, e = split_expr(rest)
+                npcs[cur_npc]['flavor'][mid] = [t, e] if e else [t]
+            else:
+                errors.append(f'{where}: ? {line[:30]}')
+    for n, d in npcs.items():
+        for tp in d['topics']:
+            if not tp['lines']:
+                errors.append(f'{n}/{tp["id"]}: no lines')
+            for r in tp['replies']:
+                if not r['react']:
+                    errors.append(f'{n}/{tp["id"]}/{r["id"]}: no react')
+    if errors:
+        print('\n'.join(errors)); sys.exit(1)
+    data = {'_note': 'NPC から話しかけてくる雑談の話題（core/approachChat.ts）。元は tools/approach_talk/*.txt、build.py で作る。声なし。', 'replies': replies, 'npcs': npcs}
+    # 参加者の名前は直接書かず {short:id} にする（改名に追従。tests/npc_names.test.ts）
+    names = json.loads((ROOT / 'src/data/npc_names.json').read_text(encoding='utf-8'))['characters']
+    text = json.dumps(data, ensure_ascii=False, indent=1)
+    for cid, e in sorted(names.items(), key=lambda kv: -len(kv[1]['ja']['short'])):
+        short = e['ja']['short']
+        if short:
+            text = text.replace(short, '{short:%s}' % cid)
+    OUT.write_text(text + '\n', encoding='utf-8')
+    print(f'{OUT}: {sum(len(d["topics"]) for d in npcs.values())} topics, {len(npcs)} npcs')
+
+main()

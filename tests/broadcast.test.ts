@@ -83,7 +83,8 @@ describe('監獄マッチ速報：生活棟の 18:00〜19:00', () => {
   it('自由時間の間、参加者は動かず、脱落は 19:00 の確定まで反映しない。保存・再開しても同じ結果で確定する', async () => {
     let watched = 0;
     let checked = 0;
-    // 観戦に来るかは任意（数人の種に 1 人ほど）。4 種だと寄り道の違いで 0 人になることがあるので 8 種まで見る
+    let others = 0, othersCame = 0, ros = 0, rosCame = 0;
+    // 8 種まで見る
     for (let seed = 1; seed <= 12 && checked < 8; seed++) {
       const s = await livingDay1(seed * 17 + 3);
       if (!s) continue;
@@ -109,6 +110,12 @@ describe('監獄マッチ速報：生活棟の 18:00〜19:00', () => {
       expect(aliveIds(t).length).toBe(aliveIds(s).length);
       // 生活棟の人がモニターの前に集まったか（任意。数える）
       watched += Object.keys(t.flags).filter((k) => k.startsWith('bcw:')).length;
+      // 生活棟の人は基本みんな見に来る。ロザリーだけあまり来ない（2026-12-05 本人）
+      for (const p of aliveIds(t)) {
+        if (p === 'hero' || t.actors[p].house !== 'living') continue;
+        const came = !!t.flags[`bcw:${t.day}:${p}`];
+        if (p === 'npc_11_kisaragi') { ros += 1; rosCame += came ? 1 : 0; } else { others += 1; othersCame += came ? 1 : 0; }
+      }
       const b = settleBroadcast(t)!;
       expect(b.ranking).toEqual(expected);
       const out = expected[expected.length - 1];
@@ -119,6 +126,8 @@ describe('監獄マッチ速報：生活棟の 18:00〜19:00', () => {
     }
     expect(checked).toBeGreaterThan(0);
     expect(watched, '観戦に来た NPC がいる').toBeGreaterThan(0);
+    expect(othersCame / others, `生活棟の ${others} 人中 ${othersCame} 人`).toBeGreaterThan(0.7);
+    if (ros) expect(rosCame / ros).toBeLessThan(0.5);
   }, 120_000);
 
   it('NPC の一言はモニターに出ている内容だけを話題にする（最終結果の前に最下位の名前を言わない）', async () => {
