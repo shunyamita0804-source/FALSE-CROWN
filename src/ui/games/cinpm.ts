@@ -430,10 +430,11 @@ export function cinPm(d: PmDeps) {
     const pa = (st.pacts ?? []).find((x) => x.q === st.qi && x.who !== 'hero' && x.back !== 'hero' && (x.who === npc || x.back === npc));
     const dl = st.deals.find((x) => x.a !== 'hero' && x.b !== 'hero' && (x.a === npc || x.b === npc));
     const secretWith = pa ? (pa.who === npc ? pa.back : pa.who) : dl ? (dl.a === npc ? dl.b : dl.a) : null;
+    const secretKind = pa ? 'pact' as const : dl ? 'deal' as const : null;
     const th = thread(st, 'hero', npc);
     const seed = `${npc}:${st.qi}:${st.stage}:${st.phase}:${th.length}:${Math.floor(now / 1500)}`;
     const p = npcInitiative({
-      npc, w, mate: d.team(npc) === d.team('hero'), crush, dislike, rival: heroClose, gossip, secretWith,
+      npc, w, mate: d.team(npc) === d.team('hero'), crush, dislike, rival: heroClose, gossip, secretWith, secretKind,
       since: now - (M.last.get(npc) ?? -1e9), unread: unreadAll(st, 'hero'), sent: (k) => M.sent.has(`${npc}:${k}`),
     }, scene(), seed);
     if (!p) return;

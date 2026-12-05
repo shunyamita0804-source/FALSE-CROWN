@@ -10,6 +10,7 @@
  * ここは描画から独立した決め事だけ（tests/cin_pm.test.ts）。
  */
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
+import { hasKey } from '../i18n/i18n';
 import { romanceOf } from './romance';
 import type { CinPm, CinState, TeamId } from '../matches/cin';
 import type { Relation } from './types';
@@ -168,7 +169,11 @@ function replyOptions(sc: PmScene, other: CharId, ask: CinPm): PmOption[] {
     case 'n.crush': return [r('cheer', 'kind', 'r.cheer', v), r('tease', 'joke', 'r.tease', v), r('warnCrush', 'warn', 'r.warnCrush', v)];
     case 'n.dislike': return [r('agree', 'kind', 'r.agree', v), r('defend', 'defend', 'r.defend', v), r('shrug', 'pass', 'r.shrug', v)];
     case 'n.rumor': return [r('rumorNo', 'deny', 'r.rumorNo', v), r('rumorLaugh', 'joke', 'r.rumorLaugh', v), r('rumorWho', 'ask', 'r.rumorWho', v)];
-    case 'n.advice': return [r('adviceBold', 'push', 'r.adviceBold', v), r('adviceWait', 'calm', 'r.adviceWait', v), r('adviceMe', 'help', 'r.adviceMe', v)];
+    case 'n.advice': {
+      // 人ごとの悩み（v.k）には、その悩みに合う返事を出す（2026-12-06 本人「相談がみんなほぼ同じ」）
+      const own = (o: PmOption, x: string): PmOption => { const k = `cin.pm.r.adv.${other}.${v.k}.${x}`; return v.k !== undefined && hasKey(k) ? { ...o, key: k } : o; };
+      return [own(r('adviceBold', 'push', 'r.adviceBold', v), 'bold'), own(r('adviceWait', 'calm', 'r.adviceWait', v), 'wait'), own(r('adviceMe', 'help', 'r.adviceMe', v), 'me')];
+    }
     case 'n.jealous': return [r('jealousSorry', 'kind', 'r.jealousSorry', v), r('jealousOnly', 'sweet', 'r.jealousOnly', v), r('jealousCold', 'cool', 'r.jealousCold', v)];
     case 'n.misfire': return [r('misfireWho', 'ask', 'r.misfireWho', v), r('misfireForget', 'kind', 'r.misfireForget', v)];
     case 'n.secret': return [r('secretKeep', 'promise', 'r.secretKeep', v), r('secretWhy', 'ask', 'r.secretWhy', v)];
@@ -407,9 +412,9 @@ export function npcReply(npc: CharId, w: PmWho, sc: PmScene, o: PmOption, seed: 
     case 'r.rumorNo': lines.push(L('rumorRelief', o.vars)); rel(npc, me, { trust: 2 }); break;
     case 'r.rumorLaugh': lines.push(L('rumorLaugh', o.vars)); rel(npc, me, { like: 1 }); break;
     case 'r.rumorWho': lines.push(L('rumorSource', o.vars)); break;
-    case 'r.adviceBold': lines.push(L('adviceBold', o.vars)); rel(npc, me, { trust: w.p.dominance >= 55 ? 3 : 1 }); break;
-    case 'r.adviceWait': lines.push(L('adviceWait', o.vars)); rel(npc, me, { trust: w.p.dominance < 55 ? 3 : 1 }); break;
-    case 'r.adviceMe': lines.push(L('adviceMe', o.vars)); rel(npc, me, { like: 3, trust: 2 }); break;
+    case 'r.adviceBold': lines.push(L(o.vars?.k !== undefined ? `adviceBold.t${o.vars.k}` : 'adviceBold', o.vars)); rel(npc, me, { trust: w.p.dominance >= 55 ? 3 : 1 }); break;
+    case 'r.adviceWait': lines.push(L(o.vars?.k !== undefined ? `adviceWait.t${o.vars.k}` : 'adviceWait', o.vars)); rel(npc, me, { trust: w.p.dominance < 55 ? 3 : 1 }); break;
+    case 'r.adviceMe': lines.push(L(o.vars?.k !== undefined ? `adviceMe.t${o.vars.k}` : 'adviceMe', o.vars)); rel(npc, me, { like: 3, trust: 2 }); break;
     case 'r.jealousSorry': lines.push(L('jealousOk', o.vars)); rel(npc, me, { like: 2 }); break;
     case 'r.jealousOnly': lines.push(L(w.p.romance >= 50 ? 'jealousMelt' : 'jealousOk', o.vars)); rel(npc, me, { like: 5 }); break;
     case 'r.jealousCold': lines.push(L('jealousHurt', o.vars)); rel(npc, me, { like: -4 }); break;
@@ -472,6 +477,8 @@ export interface PmInit {
   gossip: CharId | null;
   /** その人の、ほかの人との票の約束・密約（誤爆の中身） */
   secretWith: CharId | null;
+  /** secretWith との約束の種類（仲間どうしの票の約束／別チームとの取引）。送信ミスの中身を変える */
+  secretKind?: 'pact' | 'deal' | null;
   /** 主人公とその人が最後にやり取りしてからの時間（ミリ秒） */
   since: number;
   /** 主人公の未読の数 */
@@ -516,9 +523,9 @@ export function npcInitiative(x: PmInit, sc: PmScene, seed: string): PmPick | nu
   if (x.crush && likeHero >= 10) add(0.5 + (likeHero - 10) / 60, 'crush', () => ({ npc, line: L('crush', { name: x.crush!, team: sc.team(x.crush!) ?? '' }, 'n.crush') }));
   if (x.dislike && likeHero >= 5) add(0.45 + likeHero / 100, 'dislike', () => ({ npc, line: L('dislike', { name: x.dislike! }, 'n.dislike') }));
   if (x.gossip && w.r.trust >= 45) add(0.4 + w.p.scheming / 200, 'rumor', () => ({ npc, line: L('rumor', { name: x.gossip! }, 'n.rumor') }));
-  if (x.mate && likeHero >= 15 && sc.phase !== 'prep') add(0.35, 'advice', () => ({ npc, line: L('advice', {}, 'n.advice') }));
+  if (x.mate && likeHero >= 15 && sc.phase !== 'prep') add(0.35, 'advice', () => { const k = roll(`${seed}:adv`) < 0.5 ? 0 : 1; return { npc, line: L(`advice.t${k}`, { k }, 'n.advice') }; });
   if (x.rival && likeHero >= 30 && w.p.romance >= 40) add(0.5 + (likeHero - 30) / 50, 'jealous', () => ({ npc, line: L('jealous', { name: x.rival! }, 'n.jealous') }));
-  if (x.secretWith && w.p.scheming >= 45) add(0.25 + w.p.scheming / 300, 'misfire', () => ({ npc, meant: x.secretWith!, line: L('misfire', { name: x.secretWith! }), extra: L('misfireOops', { name: x.secretWith! }, 'n.misfire') }));
+  if (x.secretWith && w.p.scheming >= 45) add(0.25 + w.p.scheming / 300, 'misfire', () => ({ npc, meant: x.secretWith!, line: L(x.secretKind ? `misfire.${x.secretKind}` : 'misfire', { name: x.secretWith! }), extra: L('misfireOops', { name: x.secretWith! }, 'n.misfire') }));
   // 試し：信用している相手ほど、本当に信用していいかを試す（偽の秘密。人に話したら後で分かる）
   // 名前の入らない秘密は送らない（2026-12-04 本人の実機：「実は私、とこっそり約束してるの」）
   const secretName = x.dislike ?? x.crush; // 作り話なので、本当の約束（secretWith）は使わない
