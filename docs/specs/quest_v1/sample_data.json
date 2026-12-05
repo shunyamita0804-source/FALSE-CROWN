@@ -1,0 +1,185 @@
+{
+  "note": "検証用例。正式な生成器や問題集ではない。Aの隣接鎖は一意性検証用で正式版では難度調整。Bは法則例のみ。Cは部分集合の存在だけ検証。",
+  "A": [
+    {
+      "order": [
+        "letter",
+        "phone",
+        "luggage",
+        "cafe",
+        "watch",
+        "key",
+        "station",
+        "mansion"
+      ],
+      "clues": [
+        {
+          "relation": "immediately_before",
+          "a": "letter",
+          "b": "phone"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "phone",
+          "b": "luggage"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "luggage",
+          "b": "cafe"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "cafe",
+          "b": "watch"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "watch",
+          "b": "key"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "key",
+          "b": "station"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "station",
+          "b": "mansion"
+        }
+      ]
+    },
+    {
+      "order": [
+        "phone",
+        "cafe",
+        "letter",
+        "key",
+        "watch",
+        "luggage",
+        "station",
+        "mansion"
+      ],
+      "clues": [
+        {
+          "relation": "immediately_before",
+          "a": "phone",
+          "b": "cafe"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "cafe",
+          "b": "letter"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "letter",
+          "b": "key"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "key",
+          "b": "watch"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "watch",
+          "b": "luggage"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "luggage",
+          "b": "station"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "station",
+          "b": "mansion"
+        }
+      ]
+    },
+    {
+      "order": [
+        "cafe",
+        "watch",
+        "phone",
+        "letter",
+        "luggage",
+        "key",
+        "station",
+        "mansion"
+      ],
+      "clues": [
+        {
+          "relation": "immediately_before",
+          "a": "cafe",
+          "b": "watch"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "watch",
+          "b": "phone"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "phone",
+          "b": "letter"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "letter",
+          "b": "luggage"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "luggage",
+          "b": "key"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "key",
+          "b": "station"
+        },
+        {
+          "relation": "immediately_before",
+          "a": "station",
+          "b": "mansion"
+        }
+      ]
+    }
+  ],
+  "B": {
+    "rules": {
+      "red": "next > prev",
+      "blue": "prev % next == 0",
+      "green": "(prev + next) % 2 == 1",
+      "yellow": "abs(prev-next) == 4"
+    }
+  },
+  "C": {
+    "weights": {
+      "A": 3,
+      "B": 5,
+      "C": 7,
+      "D": 9,
+      "E": 11,
+      "F": 13,
+      "G": 15,
+      "H": 17
+    },
+    "targets": [
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+    ]
+  }
+}
