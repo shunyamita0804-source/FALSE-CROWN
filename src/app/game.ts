@@ -51,7 +51,7 @@ import type { Target } from '../scenes/FieldScene';
 import { activeClue } from '../story/clues';
 import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toast, topLayer } from '../ui/dom';
 import { peopleRow } from '../ui/peoplecard';
-import { fxPop } from '../ui/art';
+import { fxPop, setNightWearResolver } from '../ui/art';
 import { NIGHT_HALL, canEnter, denyReason, genderOf, wingBlocked } from '../world/access';
 import { checkMishap, nightKnock, nightOutAllowed, openFridge, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
@@ -546,6 +546,15 @@ export const G = {
     }
   },
 };
+
+// 消灯後（curfew）の生活棟の NPC は、個室の夜の部屋着の立ち絵で出す（夜のギャップ、2026-12-05 本人。ui/art.ts）。
+// 監獄棟の人は房のままなので対象外。日ごとにパターンが替わる
+setNightWearResolver((id) => {
+  const s = G.state;
+  if (!s || s.phase !== 'curfew') return null;
+  const a = s.actors[id as NpcId];
+  return a && a.house !== 'prison' ? s.day : null;
+});
 
 export function save(): void {
   // 練習卓（ui/practice.ts）は大会の写しで遊ぶので、保存しない
