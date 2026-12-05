@@ -10,13 +10,19 @@
 import data from '../data/wc_knock.json';
 import type { NpcId } from '../data/characters';
 import { addFriend, friendOf } from './friendship';
+import { addInfo, adjustRel, aliveNpcs, learn, rel, shortName } from './state';
 import { ROMANCE } from './washEvents';
 import type { GameState } from './types';
 
 export type DoorPick = 'sorry' | 'excuse' | 'joke';
 export type KnockPick = 'sorry' | 'talk' | 'joke';
 type KnockSet = Record<'open' | 'open_s' | KnockPick, string>;
-interface Person { door_t: string; door_s: string; re: Record<DoorPick, string>; knock1: KnockSet; knock2: KnockSet; shower?: { knock1: Record<KnockPick, string>; knock2: Record<KnockPick, string> } }
+export type ToiletKind = 'worry' | 'secret';
+export type WorryPick = 'ask' | 'pretend' | 'stay';
+export type SecretPick = 'ask' | 'ally' | 'drop';
+export type ToiletPick = WorryPick | SecretPick;
+type ToiletSet = { hear: string; open: string } & Record<string, string>;
+interface Person { door_t: string; door_s: string; re: Record<DoorPick, string>; knock1: KnockSet; knock2: KnockSet; shower?: { knock1: Record<KnockPick, string>; knock2: Record<KnockPick, string> }; toilet?: { kind: ToiletKind; k1: ToiletSet; k2: ToiletSet } }
 export const KNOCK = data as unknown as { ui: Record<string, string>; people: Record<string, Person> };
 
 /** 1 段目の後に、相手が個室にこもる長さ（simTime の ms。前室から戻ってノックできるだけの長さ） */
@@ -66,4 +72,56 @@ export function resolveKnock(s: GameState, room: string, n: NpcId, pick: KnockPi
   else d = helena ? -3 : n === 'npc_09_asahina' ? 2 : r >= 3 ? 3 : r === 2 ? 2 : f >= 30 ? 1 : -1;
   if (again && !helena && d > 0) d += 1;
   return addFriend(s, 'hero', n, d, `wcKnock:${dk(s, room, n)}`);
+}
+
+// ---------------- トイレのノック（2026-12-05 本人「人によって分ける」） ----------------
+// worry＝繊細な人：泣き声や具合の悪さが聞こえて、心配してノックする。本音（落ちる怖さ）を聞いて関係が深まる。
+// secret＝芯の強い人：人目のない扉一枚の場所で、内密の話をしにノックする。警戒・信用している相手を聞くと手帳の情報に残る（翌日から使える）。
+
+export const toiletKind = (n: NpcId): ToiletKind | null => KNOCK.people[n]?.toilet?.kind ?? null;
+/** その人に初めてか（k1）、2 回目からか（k2）のトイレのノックの台詞 */
+export function toiletLines(s: GameState, n: NpcId): ToiletSet | null {
+  const T = KNOCK.people[n]?.toilet;
+  if (!T) return null;
+  return knockCount(s, n) >= 1 ? T.k2 : T.k1;
+}
+/** 内密の話で名前が出る相手：初めて＝いちばん警戒している人、2 回目から＝いちばん信用している人（主人公は除く。今の関係そのまま） */
+export function secretTarget(s: GameState, n: NpcId, second: boolean): NpcId | null {
+  const pool = aliveNpcs(s).filter((x) => x !== n);
+  if (!pool.length) return null;
+  const key = second ? 'trust' : 'threat';
+  return [...pool].sort((x, y) => rel(s, n, y)[key] - rel(s, n, x)[key] || x.localeCompare(y))[0];
+}
+/** 内密の話に乗ってくれる度合い（ヘレナは厳しめ） */
+const opens = (s: GameState, n: NpcId, ally: boolean): boolean => {
+  const f = friendOf(s, n);
+  const need = (ally ? 40 : 20) + (n === 'npc_15_helena' ? 15 : 0) - (ROMANCE[n] ?? 0) * 3;
+  return f >= need;
+};
+export interface ToiletResult { d: number; key: string; t?: NpcId; noted?: boolean }
+/** トイレのノックへの答え。返す key は台詞の名前（askNo・allyNo を含む） */
+export function resolveToilet(s: GameState, room: string, n: NpcId, pick: ToiletPick): ToiletResult {
+  s.flags[`wcKnocked:${dk(s, room, n)}`] = 1;
+  const second = knockCount(s, n) >= 1;
+  s.flags[`knockN:${n}`] = knockCount(s, n) + 1;
+  const fk = `wcKnock:${dk(s, room, n)}`;
+  if (toiletKind(n) === 'worry') {
+    const d = pick === 'pretend' ? 2 : 3 + (second ? 1 : 0);
+    if (pick !== 'pretend') adjustRel(s, n, 'hero', { trust: 2 });
+    return { d: addFriend(s, 'hero', n, d, fk), key: pick };
+  }
+  if (pick === 'drop') return { d: 0, key: 'drop' };
+  if (pick === 'ally') {
+    if (!opens(s, n, true)) return { d: addFriend(s, 'hero', n, 0, fk), key: 'allyNo' };
+    adjustRel(s, n, 'hero', { trust: 3 });
+    s.flags[`knockPact:${n}`] = s.day;
+    return { d: addFriend(s, 'hero', n, 3, fk), key: 'ally' };
+  }
+  const t = secretTarget(s, n, second);
+  if (!t || !opens(s, n, false)) return { d: 0, key: 'askNo' };
+  const U = KNOCK.ui;
+  const text = (second ? U.s_info2 : U.s_info).replace('{a}', shortName(s, n)).replace('{t}', shortName(s, t));
+  const info = addInfo(s, { kind: 'profile', text, truth: true, about: [n, t], source: n, value: 2, tags: ['wash', 'knock', second ? 'trust' : 'rival'] });
+  learn(s, 'hero', info.id, n, 1);
+  return { d: addFriend(s, 'hero', n, n === 'npc_15_helena' ? 0 : 1, fk), key: 'ask', t, noted: true };
 }
