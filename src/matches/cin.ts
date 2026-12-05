@@ -33,6 +33,11 @@ const N = CONF.npc;
 export const STAGES = A.answerSeconds.length;
 /** 相談の巡（答えが 3 つなので、1 段階に 1 人 3 回。2026-12-04） */
 export const TALK_ROUNDS = 3;
+/**
+ * 会場の時間の投票の時間：段階の残りがこれを切ったら相談を締めて投票へ（主人公の手番は「見送る」で進める）。
+ * 2026-12-05 本人の実機：相談の巡が主人公待ちのまま締切になり、投票できないまま全部「保留」になっていた
+ */
+export const VOTE_WINDOW_MS = 30_000;
 
 export type TeamId = 'A' | 'B' | 'C';
 type Lang = 'ja' | 'en';
@@ -775,6 +780,8 @@ function judgeBonds(s: CinState): void {
 
 /** 答えごとのまとめ（相談画面の切り替えの札） */
 export interface CinLaneView { lane: number; qid: string; genre: string; mask: string; len: number; status: CinLane['status'] | null; stage: number | null; pts: number; ok: boolean | null; answer: string | null;
+  /** 自分のチームがこの答えに出した文（確定した物。まだなら null。空欄で確定した時も null） */
+  sent: string | null;
   /** 自分のチームのいちばん支持の多い候補と支持の数。fit はチームのヒントから見た、その候補の当てはまり（0〜1。NPC の最終回答の判断） */
   lead: { text: string; n: number; fit: number } | null }
 export interface CinView {
@@ -976,7 +983,7 @@ function viewOf(s: CinState, p: CharId | 'spectator', laneIn?: number): CinView 
     const st = tm?.lanes?.[l];
     const ad = tm ? [...tm.adopted].reverse().find((a) => a.lane === l) : undefined;
     return { lane: l, qid: ql.id, genre: ql.genre, len: [...ql.answer].length, mask: over ? ql.answer : withGifts(ql.stages[stageIdx].mask, me ? giftsSeen(s, me, l) : []),
-      status: st?.status ?? null, stage: st?.stage ?? null, pts: st?.pts ?? 0, ok: ad ? ad.ok : null, answer: over ? ql.answer : null,
+      status: st?.status ?? null, stage: st?.stage ?? null, pts: st?.pts ?? 0, ok: ad ? ad.ok : null, answer: over ? ql.answer : null, sent: ad?.text ?? null,
       lead: (() => {
         const c = tm ? leadOf(tm, l) : null;
         if (!c || !tm) return null;

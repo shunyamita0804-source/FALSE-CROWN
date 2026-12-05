@@ -43,7 +43,7 @@ export function say(s: GameState, id: CharId, text: string, ms = 3600): void {
  * スクリーンから画面いっぱいへ飛び出す板。hold の間見せて、スクリーンへ戻る。
  * 押すと少し早く閉じる（読み終えた人を待たせない）
  */
-export async function popOut(body: HTMLElement, hold: number, cls = ''): Promise<void> {
+export async function popOut(body: HTMLElement, hold: number, cls = '', until?: () => boolean): Promise<void> {
   const vw = window.innerWidth, vh = window.innerHeight;
   const r = screenRect() ?? { left: vw * 0.4, top: vh * 0.12, width: vw * 0.2, height: vh * 0.1 };
   const wide = cls.split(' ').includes('wide');
@@ -62,7 +62,11 @@ export async function popOut(body: HTMLElement, hold: number, cls = ''): Promise
   let skip: () => void = () => {};
   const early = new Promise<void>((res) => { skip = res; });
   frame.addEventListener('click', () => skip());
-  await Promise.race([wait(hold + 450), early.then(() => wait(0))]);
+  // until：場面が変わったら閉じる（段階の結果の板は、判定の時間が終わるまで出しておく）
+  let iv = 0;
+  const gone = until ? new Promise<void>((res) => { iv = window.setInterval(() => { if (until()) res(); }, 200); }) : null;
+  await Promise.race([wait(hold + 450), early.then(() => wait(0)), ...(gone ? [gone] : [])]);
+  window.clearInterval(iv);
   frame.classList.remove('go');
   shade.classList.remove('go');
   place(frame, screenRect() ?? r);
@@ -72,27 +76,34 @@ export async function popOut(body: HTMLElement, hold: number, cls = ''): Promise
 }
 
 /** 伏せ字の大きなマス */
-/** 答えの番号の印（①②③。言語によらない） */
-const LANE_MARK = ['①', '②', '③', '④'];
-export const laneMark = (l: number) => LANE_MARK[l] ?? `${l + 1}`;
-/** 答えの呼び名（①4文字） */
-export const laneName = (l: number, len: number) => `${laneMark(l)}${t('cin.lenN', { n: len })}`;
+/**
+ * 答えの呼び名は文字数そのもの（4文字・6文字・8文字。2026-12-05 本人：①②③は段階の番号・チーム ABC・会議室 ABC と紛れて分かりにくい）。
+ * お題の答えは必ず 4・6・8 文字なので、伏せ字のマスの数がそのまま名前になる。文字数が分からない時だけ番号
+ */
+export const laneName = (l: number, len: number) => (len > 0 ? t('cin.lenN', { n: len }) : `${l + 1}`);
 
 /**
- * 3 チーム × 3 つの答えの表（会議室の壁・段階の結果の板）。○＝正解（点）、×＝外れ、…＝保留して次の段へ、空＝まだ相談中
+ * 3 チーム × 3 つの答えの表（会議室の壁・段階の結果の板）。○＝正解（点）、×＝外れ、⌛＝保留して次の段へ、空＝まだ相談中。
+ * text：マスに文字も入れる（結果の板。自分のチームは出した答え、ほかのチームは「正解 8点」「外れ」「保留」だけ。
+ * 2026-12-05 本人の実機「○×が付かない・自分のチームが何を回答したか分からない」：砂時計の絵だけでは保留と読めなかった）
  */
-export function laneBoard(st: CinState, mine: TeamId | undefined, cls = '', short = false): HTMLElement {
+export function laneBoard(st: CinState, mine: TeamId | undefined, cls = '', text = false): HTMLElement {
   const lanes = cinView(st, 'spectator').lanes;
   const rows = (['A', 'B', 'C'] as TeamId[]).map((tm) => {
     const team = st.teams.find((x) => x.id === tm);
     const cells = Array.from({ length: LANES }, (_, l) => {
       const x = team?.lanes?.[l];
       const k = !x ? '' : x.status === 'solved' ? 'ok' : x.status === 'out' ? 'ng' : st.stage > 1 || st.phase === 'verdict' ? 'hold' : '';
-      return h('span', { class: `cin-vd ${k}` }, k ? h('i', { class: 'm' }, k === 'ok' ? '○' : k === 'ng' ? '×' : '…') : null, k === 'ok' ? t('cin.board.pts', { n: x!.pts }) : '');
+      const ans = tm === mine ? [...(team?.adopted ?? [])].reverse().find((a) => a.lane === l)?.text ?? null : null;
+      const label = !text || !k ? (k === 'ok' ? t('cin.board.pts', { n: x!.pts }) : '')
+        : k === 'hold' ? t('cin.board.hold')
+          : tm === mine ? (k === 'ok' ? t('cin.board.mineOk', { text: ans ?? '', n: x!.pts }) : t('cin.board.mineNg', { text: ans ?? t('cin.noAnswer') }))
+            : k === 'ok' ? t('cin.board.ok', { n: x!.pts }) : t('cin.board.ng');
+      return h('span', { class: `cin-vd ${k}${text ? ' txt' : ''}` }, k ? h('i', { class: 'm' }, k === 'ok' ? '○' : k === 'ng' ? '×' : '⌛') : null, label ? h('span', { class: 'cin-vd-t' }, label) : null);
     });
     return h('div', { class: `cin-vrow cin-${tm.toLowerCase()}${tm === mine ? ' mine' : ''}` }, h('b', null, tm), ...cells);
   });
-  return h('div', { class: `cin-board cin-lboard ${cls}` }, h('div', { class: 'cin-vrow head' }, h('b', null, ''), ...lanes.map((l) => h('span', { class: 'cin-vd head' }, short ? laneMark(l.lane) : laneName(l.lane, l.len)))), ...rows);
+  return h('div', { class: `cin-board cin-lboard ${cls}` }, h('div', { class: 'cin-vrow head' }, h('b', null, ''), ...lanes.map((l) => h('span', { class: 'cin-vd head' }, laneName(l.lane, l.len)))), ...rows);
 }
 
 /**
@@ -107,9 +118,9 @@ export function topicCard(st: CinState, team: TeamId | undefined, hide = false):
       h('div', { class: 'cin-pop-head' }, t('cin.show.qHead', { n: Math.min(st.qi + 1, topicCount(st)), max: topicCount(st) })),
       vs[0].topic ? h('div', { class: 'cin-pop-tname' }, vs[0].topic) : null),
     h('div', { class: 'cin-pop-lanes' }, vs.map((v, l) => h('div', { class: 'cin-pop-lane' },
-      h('b', { class: 'cin-pop-lmark' }, laneMark(l)),
+      h('b', { class: 'cin-pop-lmark' }, laneName(l, [...v.mask].length)),
       h('div', { class: 'cin-pop-lbody' },
-        h('small', null, `${t('cin.show.letters', { n: [...v.mask].length })}${v.pic ? `・${t('cin.kind.sil')}` : ''}・${t('cin.show.lanePts', { n: lanePoints(l, 1) })}`),
+        h('small', null, `${v.pic ? `${t('cin.kind.sil')}・` : ''}${t('cin.show.lanePts', { n: lanePoints(l, 1) })}`),
         bigMask(hide ? v.mask.replace(/[^○ ]/g, '○') : v.mask)),
       h('div', { class: 'cin-pop-hint' }, h('small', null, t('cin.show.hint1')), h('b', null, hide && v.clueMode ? t('cin.x.hintNote') : v.hints[v.hints.length - 1] ?? ''))))),
     team ? h('div', { class: 'cin-pop-foot' }, t('cin.show.goRoom', { team })) : null);
@@ -172,8 +183,8 @@ export function standingsCard(s: GameState, st: CinState, compact = false): HTML
 }
 
 /** 段階の結果の板（会議室の大画面） */
-export function verdictCard(st: CinState, mine: TeamId | undefined): HTMLElement {
-  if (LANES > 1) return laneVerdictCard(st, mine);
+export function verdictCard(st: CinState, mine: TeamId | undefined, clock?: HTMLElement): HTMLElement {
+  if (LANES > 1) return laneVerdictCard(st, mine, clock);
   const rows = (['A', 'B', 'C'] as TeamId[]).map((tm) => {
     const team = st.teams.find((x) => x.id === tm);
     const cells = Array.from({ length: STAGES }, (_, i) => {
@@ -194,20 +205,28 @@ export function verdictCard(st: CinState, mine: TeamId | undefined): HTMLElement
     next ? h('div', { class: 'cin-pop-sub' }, next) : null);
 }
 
-/** 段階の結果の板（答えが 3 つの形）：3 チーム × 3 つの表と、自分のチームがこの段で決めた答え・保留した答え */
-function laneVerdictCard(st: CinState, mine: TeamId | undefined): HTMLElement {
+/**
+ * 段階の結果の板（答えが 3 つの形）：見方の説明・3 チーム × 3 つの表（自分のチームは出した答えの文つき）・この後どうなるか・次の段階までの秒読み。
+ * 2026-12-05 本人の実機「謎の 10 秒が何か分からない」：結果の板を判定の時間ずっと出し、次に何が始まるかと残り秒を書く
+ */
+function laneVerdictCard(st: CinState, mine: TeamId | undefined, clock?: HTMLElement): HTMLElement {
   const my = st.teams.find((x) => x.id === mine);
   const now = my ? my.adopted.filter((a) => a.stage === st.stage) : [];
   const held = my && my.status === 'solving' ? my.lanes.map((l, i) => (l.status === 'solving' ? i : -1)).filter((i) => i >= 0) : [];
   const lv = cinView(st, 'spectator').lanes;
-  const genre = (l: number) => laneName(l, lv[l]?.len ?? 0).slice(laneMark(l).length);
-  const lines = now.map((a) => h('div', { class: `cin-pop-res ${a.ok ? 'ok' : 'ng'}` }, `${laneMark(a.lane)}${genre(a.lane)}　`, a.ok ? t('cin.show.vOkPts', { text: a.text ?? '', n: my!.lanes[a.lane].pts }) : t('cin.show.vNg', { text: a.text ?? t('cin.noAnswer') })));
-  return h('div', { class: 'cin-pop-v' },
+  const name = (l: number) => laneName(l, lv[l]?.len ?? 0);
+  const gain = now.filter((a) => a.ok).reduce((n, a) => n + (my?.lanes[a.lane].pts ?? 0), 0);
+  const sum = !my ? null
+    : now.length ? t(gain > 0 ? 'cin.show.vSumOk' : 'cin.show.vSumNg', { n: gain })
+      : held.length ? t('cin.show.vSumHeld') : t('cin.show.vDone');
+  const last = st.stage >= STAGES;
+  return h('div', { class: 'cin-pop-v cin-pop-vl' },
     h('div', { class: 'cin-pop-head' }, t('cin.show.vHead', { n: st.qi + 1, st: st.stage })),
-    laneBoard(st, mine, 'cin-pop-board'),
-    ...lines,
-    held.length ? h('div', { class: 'cin-pop-sub' }, t('cin.show.vHeld', { marks: held.map((l) => `${laneMark(l)}${genre(l)}`).join('・') })) : null,
-    !now.length && !held.length && my ? h('div', { class: 'cin-pop-sub' }, t('cin.show.vDone')) : null);
+    h('div', { class: 'cin-pop-legend' }, t('cin.show.vLegend')),
+    laneBoard(st, mine, 'cin-pop-board', true),
+    sum ? h('div', { class: `cin-pop-res small ${now.some((a) => a.ok) ? 'ok' : now.length ? 'ng' : ''}` }, sum) : null,
+    held.length && !last ? h('div', { class: 'cin-pop-sub' }, t('cin.show.vHeld', { marks: held.map(name).join('・'), n: lanePoints(held[0], st.stage + 1) })) : null,
+    clock ? h('div', { class: 'cin-pop-next' }, clock) : null);
 }
 
 /** お題を見た反応（頭の上）。1 問目は多め、2 問目からは 2 人だけ（試合を長くしない） */

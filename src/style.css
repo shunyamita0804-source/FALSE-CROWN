@@ -5201,3 +5201,38 @@ html[data-ui-assets~="v11/cin/ci_propose_btn_pressed"] .cin-side .cin-ctl > .cin
 .cin-hints-in:active { background: rgba(90,70,20,0.7); }
 .cin-hints-dlg .cin-secrets-list { gap: 8px; max-height: 52vh; overflow-y: auto; text-align: left; }
 .cin-hints-dlg .cin-secrets-list .cin-secret { padding: 6px 12px; font-size: 1em; }
+/* 2026-12-05 本人の実機：段階の結果の板に文字（自分のチームは出した答え、ほかは正解・外れ・保留）、見方の一行、次の段階までの秒読み */
+.cin-pop-vl { gap: 8px; }
+.cin-pop-legend { font-size: 0.82em; color: #c9c3b0; }
+.cin-pop-board.cin-lboard .cin-vd.txt { justify-content: flex-start; gap: 4px; padding: 0 6px; overflow: hidden; }
+.cin-vd .cin-vd-t { font-size: 0.82em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cin-pop-board.cin-lboard .cin-vrow { grid-template-columns: 40px repeat(3, minmax(120px, 1fr)); }
+.cin-pop-res.small { font-size: 1.05em; }
+.cin-pop-next { margin-top: 2px; padding: 4px 14px; border-radius: 999px; border: 1px solid rgba(232,199,106,0.6); color: #e8c76a; font-size: 0.86em; font-weight: 700; }
+/* 相談の画面：投票まで何秒・投票の締切 */
+.cin-st-next { color: #cfe2ff; font-size: 0.78em; white-space: nowrap; }
+.cin-st-next.vote { color: #ffb3b8; font-weight: 700; }
+/* 最終回答で何を出したか */
+.cin-sep.cin-final-sent { white-space: normal; }
+/* 個別チャットの「6文字」の札 */
+.pm-bub .cin-lane-tag, .pm-opt .cin-lane-tag { margin-right: 6px; }
+/* 結果の板は 1 画面に収める（見方・表 3 行・まとめ・秒読み。iPhone 横の高さ 390px） */
+.cin-pop-vl { gap: 5px; }
+.cin-pop-vl .cin-pop-head { font-size: 1.05em; }
+.cin-pop-vl .cin-pop-board { font-size: 1em; }
+.cin-pop-vl .cin-pop-board.cin-lboard .cin-vrow { margin: 0; gap: 6px; }
+.cin-pop-vl .cin-board { gap: 4px; }
+html[data-ui-assets~="v11/cin/ci_res_cell_ok"] .cin-pop-vl .cin-pop-board.cin-lboard .cin-vd:not(.head) { height: 32px; border-width: 6px 6px 6px 22px; border-image-width: 6px 6px 6px 22px; }
+.cin-pop-vl .cin-pop-board.cin-lboard .cin-vd.head { height: 16px; }
+.cin-pop-vl .cin-pop-sub { font-size: 0.8em; }
+/* 段階の結果の板を横向きの iPhone（高さ 340 前後）に収める */
+html[data-ui-assets~="v11/cin/ci_res_cell_ok"] .cin-pop-vl .cin-pop-board.cin-lboard .cin-vd:not(.head) { box-sizing: border-box; height: 30px; }
+html[data-ui-assets~="v11/cin/cn_pop_frame"] .cin-pop.v.wide { border-width: 20px; border-image-width: 20px; }
+html[data-ui-assets~="v11/cin/cn_pop_frame"] .cin-pop.v.wide .cin-pop-body { padding: 0 4px; }
+.cin-pop-vl .cin-pop-next { margin-top: 2px; }
+/* 分配の間：ヒントの列・受け取ったヒントは隠し、みんなの反応（チャット）を広く（12-05 本人「1行しかなくて見えづらい」） */
+.cin-wide.cin-splitting .cin-q .cin-qcol, .cin-wide.cin-splitting .cin-secret { display: none; }
+.cin-wide.cin-splitting .cin-q:not(:has(.cin-pic)):not(:has(.cin-status)) { display: none; }
+.cin-wide.cin-splitting .cin-chat { flex: 1 0 auto; min-height: 120px; max-height: none; }
+.cin-pop-vl { gap: 3px; }
+.cin-pop-vl .cin-pop-next { margin-top: 0; }
