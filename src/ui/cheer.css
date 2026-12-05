@@ -1,0 +1,13 @@
+/* 監獄マッチ速報の応援の列（ui/cheer.ts、2026-12-05）。右の行動ボタンの上、上の帯の下。会話・選択の窓が開いている間は隠す */
+.cheer-col { position: absolute; right: calc(14px + var(--safe-right)); top: calc(92px + var(--safe-top)); width: 232px; max-height: calc(100% - 92px - 200px - var(--safe-top) - var(--safe-bottom));
+  display: flex; flex-direction: column; gap: 6px; pointer-events: auto; overflow-y: auto; }
+.cheer-head { align-self: flex-end; font-size: 0.82em; letter-spacing: 0.12em; color: var(--gold2); background: rgba(6,9,20,0.72); border: 1px solid var(--gold-dim); border-radius: 12px; padding: 1px 12px; }
+.cheer-btn { display: flex; align-items: center; gap: 8px; min-height: 50px; padding: 4px 12px 4px 5px; border-radius: 26px; border: 1px solid var(--gold-dim);
+  background: linear-gradient(180deg, rgba(22,29,58,0.9), rgba(9,12,26,0.9)); color: var(--ivory, #f3ead6); font: inherit; font-size: 0.92em; text-align: left; box-shadow: 0 3px 10px rgba(0,0,0,0.45); touch-action: manipulation; }
+.cheer-btn:active { transform: scale(0.97); background: rgba(216,178,90,0.32); }
+.cheer-btn.on { border: 2px solid var(--gold); background: linear-gradient(180deg, rgba(80,62,24,0.92), rgba(30,22,10,0.92)); }
+.cheer-btn .cheer-face { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1px solid var(--gold-dim); }
+.cheer-btn .cheer-nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cheer-btn em { font-style: normal; font-size: 0.74em; color: #1b1406; background: var(--gold2); border-radius: 8px; padding: 1px 6px; flex: none; }
+.has-modal .cheer-col, body.talking .cheer-col, body.touring .cheer-col { visibility: hidden; pointer-events: none; }
+.btn.has-ic .ch-face { width: 44px; height: 44px; flex: none; border-radius: 50%; margin: -6px 0; }

@@ -68,6 +68,7 @@ import { nightCircleHolding, nightCircleTick } from './nightCircle';
 const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding();
 import { lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
+import { nightOutScenes } from './prisonOut';
 import { eveScene, farewellScene, missScene, nightMeetScene, sneakCallScene, sneakScene, sneakTick } from './lifeLate';
 import { SNEAK, sneakOf } from '../core/sneak';
 import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
@@ -1545,6 +1546,8 @@ async function step(s: GameState): Promise<boolean> {
       }
       showField(true);
       await fade(false);
+      // 監獄マッチの敗退者をめぐる当夜の出来事（app/prisonOut.ts、2026-12-05 本人）
+      await nightOutScenes();
       // 決勝前夜：最後の 2 人で話す（app/lifeLate.ts）
       await eveScene();
       if (await freeOrEnd()) return false;
