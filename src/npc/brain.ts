@@ -229,18 +229,19 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     // 自分の個室に呼ぶのは、秘密好き（演技・道徳の低さ）と、自分を中心に集まりを作りたい人（支配欲）。自立志向の高い人は呼ばない
     const secrecy = Math.max(0, 0.15 + def.stats.acting * 0.03 + (100 - def.personality.morality) / 500 + (def.personality.dominance - 50) / 250 - Math.max(0, def.personality.independence - 60) / 150);
     const ikey = `pinv:${state.day}:${id}`;
-    const infoLeft = Number(state.flags[ikey] ?? 0) < (sociability(id) >= 0.6 ? 2 : 1);
+    // 個室に連れて行って話すくらいは現実でもよくある（2026-12-05 本人）。話し好きは 1 日 4 回、ほかは 3 回まで
+    const infoLeft = Number(state.flags[ikey] ?? 0) < (sociability(id) >= 0.6 ? 4 : 3);
     for (const o of aliveNpcs(state)) {
       if (o === id) continue;
       const b = state.actors[o];
       if (b.pos.room !== a.pos.room || (a.talkCd[o] ?? 0) > state.simTime || (b.busyUntil ?? 0) > state.simTime || b.goal?.kind === 'follow' || b.goal?.note?.startsWith('host:') || bedtime(state, o)) continue;
-      if (!othersPresent(state, id, o)) continue;
+      const crowd = othersPresent(state, id, o);
       const r = rel(state, id, o);
-      const deal = need && !allied(state, id, o) && rng.chance(secrecy);
-      // 情報交換：気が合う・信頼している相手（同盟の有無は問わない）。思い立つかは時々
-      const swap = !deal && infoLeft && (r.like >= 25 || r.trust >= 25 || allied(state, id, o)) && r.hostility < 30 && rng.chance(0.18 + secrecy * 0.5);
+      const deal = crowd && need && !allied(state, id, o) && rng.chance(secrecy);
+      // 情報交換：少しでも気が合う相手なら誘う（人目がある時の方が誘いやすい）
+      const swap = !deal && infoLeft && (r.like >= 5 || r.trust >= 5 || allied(state, id, o)) && r.hostility < 30 && rng.chance((crowd ? 0.4 : 0.2) + secrecy * 0.5);
       if (!deal && !swap) continue;
-      const u = talkUtility(state, id, o) + (deal ? 3 : 1.5);
+      const u = deal ? talkUtility(state, id, o) + 3 : Math.max(talkUtility(state, id, o) + 1.5, 7.5);
       cands.push({ u, run: () => {
         a.talkCd[o] = state.simTime + CONFIG.npc.talkCooldown;
         if (swap) state.flags[ikey] = Number(state.flags[ikey] ?? 0) + 1;
@@ -343,11 +344,9 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   // 朝も浴びる 5 人は、起きてから朝食の前に。タオル棚・個室・返却かごは world/toilet.ts が動かす
   {
     const sh = showerRoomFor(def.gender, a.house === 'prison');
-    const m = clockMinutes(state);
     const nightKey = `sh:${state.day}:${id}`;
     const mornKey = `shm:${state.day}:${id}`;
-    const night = state.phase === 'night' && !state.flags[nightKey] && m >= nightShowerAt(state, id);
-    const morn = state.phase === 'morning' && MORNING_SHOWER.has(id) && !state.flags[mornKey] && m >= morningShowerAt(state, id) && m < MORNING_SHOWER_TO;
+    const { night, morn } = showerDue(state, id);
     if ((night || morn) && canEnter(state, id, sh) && reachable(state, a, sh) !== null) {
       cands.push({ u: 40, run: () => {
         state.flags[night ? nightKey : mornKey] = 1;
@@ -753,6 +752,14 @@ function searchSpot(state: GameState, a: Actor, events: BrainEvent[]): void {
  * 自由行動中の NPC を dt ミリ秒進める。heroBusy は、プレイヤーが会話中などで話しかけられない状態。
  * 戻り値はプレイヤーに関係する出来事（話しかけてきた、目撃した等）。
  */
+/** シャワーを浴びる時刻か（夜は全員、朝は朝も浴びる人。core/routine.ts） */
+function showerDue(state: GameState, id: NpcId): { night: boolean; morn: boolean } {
+  const m = clockMinutes(state);
+  const night = state.phase === 'night' && !state.flags[`sh:${state.day}:${id}`] && m >= nightShowerAt(state, id);
+  const morn = state.phase === 'morning' && MORNING_SHOWER.has(id) && !state.flags[`shm:${state.day}:${id}`] && m >= morningShowerAt(state, id) && m < MORNING_SHOWER_TO;
+  return { night, morn };
+}
+
 /** 割り込んでよい過ごし方（その場で過ごす・好きな部屋へ・探索・休みに戻る途中・ただの移動・何もしていない）。通りがかりにも声をかける */
 function lazyGoal(a: Actor): boolean {
   const g = a.goal;
@@ -859,6 +866,18 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
       // 食事・入浴の時間になっても、全員が同時に動き出さない（出発を 0〜20 秒ずらす。2026-11-30）
       a.nextThink = state.simTime + rng.int(0, 20_000);
     }
+    // シャワーの時刻になったら、のんびり過ごしている人は考え直す（個室で休んでいる間に朝の時間が過ぎて浴びそびれていた）
+    if (a.goal && a.goal.note !== 'shower' && (a.goal.kind === 'wander' || a.goal.kind === 'explore' || (a.goal.kind === 'rest' && (!a.goal.note || a.goal.note === 'at')))) {
+      const due = showerDue(state, id as NpcId);
+      const qk = `shq:${state.day}:${id}:${due.night ? 'n' : 'm'}`;
+      if ((due.night || due.morn) && !state.flags[qk]) {
+        state.flags[qk] = true;
+        a.goal = undefined;
+        a.path = [];
+        a.route = [];
+        a.nextThink = Math.min(a.nextThink, state.simTime + rng.int(0, 3000));
+      }
+    }
     // 監獄マッチ速報が始まったら、のんびり過ごしている人は見に行くか考え直す（基本みんな見に集まる。2026-12-05 本人）
     if (state.phase === 'watch' && state.broadcast && a.house !== 'prison' && !state.flags[`bcq:${state.day}:${id}`]) {
       state.flags[`bcq:${state.day}:${id}`] = true;
@@ -933,10 +952,10 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
               if (chatWants(state, id)) {
                 noteChat(state, id);
                 a.busyUntil = state.simTime + 1500;
-                // 仲の良い人は、人目がある時に「ちょっと部屋で話さない？」と個室へ誘うことがある（1 日 1 回まで。中身は同じ話題）
+                // 仲の良い人（友好度 20〜）は「ちょっと部屋で話さない？」と個室へ誘うことがある（人目がある時ほど。1 日 1 回まで。中身は同じ話題）
                 const hk = `hinv:${state.day}:${id}`;
                 const host = homeOf(state, id);
-                if (!state.flags[hk] && friendOf(state, id) >= 30 && othersPresent(state, id, 'hero') && !bedtime(state, id) && !isBedroom(a.pos.room) && isPrivateRoom(host) && canEnter(state, id, host) && reachable(state, a, host) !== null && rng.chance(0.25)) {
+                if (!state.flags[hk] && friendOf(state, id) >= 20 && !bedtime(state, id) && !isBedroom(a.pos.room) && isPrivateRoom(host) && canEnter(state, id, host) && reachable(state, a, host) !== null && rng.chance(othersPresent(state, id, "hero") ? 0.4 : 0.2)) {
                   state.flags[hk] = true;
                   events.push({ type: 'invite', npc: id, other: 'hero', chat: true });
                 } else events.push({ type: 'approach', npc: id, other: 'hero', chat: true });
