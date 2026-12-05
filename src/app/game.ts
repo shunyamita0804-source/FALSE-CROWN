@@ -36,6 +36,7 @@ import endingsJson from '../data/endings.json';
 import { t } from '../i18n/i18n';
 import { clampPhaseLeft, CLOCK, clockMinutes, crossed, fmtClock, morningLeft, phaseDuration, lifeSlot } from '../core/clock';
 import { isImplemented } from '../matches/registry';
+import { remarkPair } from '../npc/pairRemarks';
 import { addInvite, clearSocial, dismissGuest, endInvite, followersOf, INVITE_TIME, isBedroom, observeAttitude, ownerOf, visitVerdict, witnessEntry } from '../npc/social';
 
 /** その日のメインマッチと監獄マッチが両方とも実装済みか */
@@ -69,6 +70,7 @@ import { washHolding, washTick } from './washEvents';
 const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding();
 import { lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
+import { nightOutScenes } from './prisonOut';
 import { eveScene, farewellScene, missScene, nightMeetScene, sneakCallScene, sneakScene, sneakTick } from './lifeLate';
 import { SNEAK, sneakOf } from '../core/sneak';
 import { aftermathTick, mealAftermath, wingWalk } from './aftermath';
@@ -658,6 +660,8 @@ export function onBrainEvent(e: BrainEvent): void {
       const a = s.actors[npc];
       if (!ok || !a.alive || !addInvite(s, npc, 'hero')) return;
       observeAttitude(s, npc, 4);
+      // 同じ部屋で見ていた人の頭の上に一言（「〇〇と〇〇か」。npc/pairRemarks.ts）
+      remarkPair(s, npc, 'hero', actorsIn(s, a.pos.room).map((x) => x.id), rngOf(s));
       a.goal = { kind: 'goto', room: homeOf(s, npc), note: 'host:hero', until: s.simTime + INVITE_TIME };
       a.path = [];
       a.route = [];
@@ -1551,6 +1555,8 @@ async function step(s: GameState): Promise<boolean> {
       }
       showField(true);
       await fade(false);
+      // 監獄マッチの敗退者をめぐる当夜の出来事（app/prisonOut.ts、2026-12-05 本人）
+      await nightOutScenes();
       // 決勝前夜：最後の 2 人で話す（app/lifeLate.ts）
       await eveScene();
       if (await freeOrEnd()) return false;

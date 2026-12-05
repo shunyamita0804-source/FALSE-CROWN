@@ -22,7 +22,7 @@ export const FRIEND = {
    * 行動を重ねれば DAY 2 でも届く）。talk は会話で上がる分、gift は差し入れ。
    * 40 から talk は半分、70 からは talk と gift では上がらない（約束を守る・同盟・返済・困りごと・頼まれた品・救い だけ）。
    */
-  stage: { half: 40, action: 70, talk: ['talk', 'pair', 'chatq', 'cheer', 'nightAgain', 'nightFav', 'nightThanks'], gift: ['lifeGift', 'giftDown'] },
+  stage: { half: 40, action: 70, talk: ['talk', 'pair', 'chatq', 'achat', 'cheer', 'nightAgain', 'nightFav', 'nightThanks'], gift: ['lifeGift', 'giftDown'] },
   /** 出来事ごとの増減（仮の値）。daily は 1 日 1 回、once は 1 回だけ */
   gain: {
     talk: 2, // その日はじめて話した（daily）
@@ -157,7 +157,7 @@ export function stageRate(v: number, key: string | undefined): number {
 }
 
 /** 話で深まる出来事（鍵の頭）。ほかは行動（約束を守る・情報・返済・同盟・救い など） */
-const WORD_KEYS = ['talk', 'personal', 'cheer', 'sorry', 'pair', 'pledge', 'chatq'];
+const WORD_KEYS = ['talk', 'personal', 'cheer', 'sorry', 'pair', 'pledge', 'chatq', 'achat'];
 
 /**
  * 仲の深まり方の倍率（裏の性格。2026-11-30 本人「初日から強い同盟を組める人もいれば、組みにくい人もいる。でも 0% にはしない」）。

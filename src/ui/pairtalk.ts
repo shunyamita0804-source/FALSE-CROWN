@@ -13,6 +13,7 @@ import type { GameState } from '../core/types';
 import type { NpcId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { addInvite, dismissGuest, INVITE_TIME, inviteVerdict } from '../npc/social';
+import { remarkPair } from '../npc/pairRemarks';
 import { rngOf } from '../core/state';
 import { cellAtTile } from '../world/cells';
 import { ROOMS, doorApproach } from '../world/maps';
@@ -84,6 +85,8 @@ export function beginPair(npc: NpcId): PairStart {
     spot = talkCorner(s, hero.pos.room, npc) ?? undefined;
     if (!spot) return { ok: false, reason: 'noPlace' };
   }
+  // 同じ部屋で見ていた人の頭の上に一言（「〇〇と〇〇か」。npc/pairRemarks.ts）
+  remarkPair(s, 'hero', npc, actorsIn(s, hero.pos.room).map((x) => x.id), rngOf(s));
   A.goal = { kind: 'follow', target: 'hero', note: area === 'living' ? 'private' : 'pair', until: s.simTime + INVITE_TIME };
   A.path = [];
   A.route = [];

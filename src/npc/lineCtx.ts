@@ -20,6 +20,8 @@
 import pools from '../locales/ja/npc_lines.json';
 // 個別チャット（インサイトの端末）の人ごとの言い回し。同じ形で、族の名前が重ならない（cin.pm.n.*）
 import pmPools from '../locales/ja/pm_lines.json';
+// 監獄マッチ速報の応援（bcc.*、2026-12-05）
+import cheerPools from '../locales/ja/cheer_lines.json';
 
 type Vars = Record<string, string | number>;
 /** 場面の札と塩。subj は話題の人（提案した人・報告した人など）の内部 ID */
@@ -28,7 +30,7 @@ type CtxFn = (npc: string, vars: Vars) => LineCtx | null;
 
 const POOLS: Record<string, Record<string, string[]>> = (() => {
   const out: Record<string, Record<string, string[]>> = {};
-  for (const src of [pools, pmPools] as unknown as Record<string, Record<string, string[]> | string>[]) {
+  for (const src of [pools, pmPools, cheerPools] as unknown as Record<string, Record<string, string[]> | string>[]) {
     for (const [npc, fams] of Object.entries(src)) if (typeof fams === 'object') out[npc] = { ...(out[npc] ?? {}), ...fams };
   }
   return out;

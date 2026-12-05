@@ -49,6 +49,7 @@ import { readMs } from './voicetut';
 import { introLine } from '../core/introduction';
 import openingJson from '../data/opening.json';
 import { arrivalName } from '../app/arrival';
+import { cheerColumn, cheerUpdate } from './cheer';
 
 /** 参加者以外の話し手（オープニングの脇役など。data/opening.json の extras）。voiceOnly の人は絵を出さない */
 const EXTRAS = (openingJson as { extras: Record<string, { name: string; en: string; voiceOnly?: boolean }> }).extras;
@@ -304,7 +305,7 @@ export function showInspect(text: string): Promise<void> {
 // ---------------- HUD ----------------
 
 let hudLayer: Layer | null = null;
-let hudEls: { day: HTMLElement; phase: HTMLElement; timer: HTMLElement; room: HTMLElement; pieces: HTMLElement; prompt: HTMLElement; log: HTMLElement; skip: HTMLElement; act: HTMLElement } | null = null;
+let hudEls: { day: HTMLElement; phase: HTMLElement; timer: HTMLElement; room: HTMLElement; pieces: HTMLElement; prompt: HTMLElement; log: HTMLElement; skip: HTMLElement; act: HTMLElement; cheer: HTMLElement } | null = null;
 let lastTick = -1;
 /** 競技の会場の時間に、上の帯の 2 つ目の欄（次の予定）に入れる競技の時計（ui/hall.ts。null で元へ） */
 let hudMatchEl: HTMLElement | null = null;
@@ -359,6 +360,8 @@ export function hudShow(v: boolean): void {
   const pad = h('div', { class: 'touch-stick', 'data-stick': '1', 'aria-label': t('hud.stick') }, h('div', { class: 'stick-base' }, h('div', { class: 'stick-knob' })));
   const actBtn = h('button', { type: 'button', 'data-key': 'a' }, h('span', { class: 'act-label' }, ''));
   const act = h('div', { class: 'touch-act' }, actBtn);
+  // 監獄マッチ速報の応援の列（リビングで速報が映っている間だけ。ui/cheer.ts）
+  const cheer = cheerColumn();
   const el = h('div', null,
     h('div', { class: 'hud' },
       h('div', { class: 'hud-band' },
@@ -368,10 +371,10 @@ export function hudShow(v: boolean): void {
         h('div', { class: 'hud-cell fill hud-menu' }, skip, noticeButton(), button([icon('notebook'), t('hud.menu')], () => G.openMenu(), { small: true })),
       ),
     ),
-    logBox, prompt, pad, act,
+    logBox, prompt, pad, act, cheer,
   );
   hudLayer = openLayer(el, { modal: false, name: 'hud' });
-  hudEls = { day, phase, timer, room, pieces: pc, prompt, log: logBox, skip, act: actBtn };
+  hudEls = { day, phase, timer, room, pieces: pc, prompt, log: logBox, skip, act: actBtn, cheer };
   if (hudMatchEl) hudMatch(hudMatchEl);
   hudUpdate();
 }
@@ -400,6 +403,7 @@ export function hudUpdate(): void {
   e.room.textContent = `${ROOMS[s.actors.hero.pos.room].floor}　${roomTitle(s, s.actors.hero.pos.room)}`;
   e.pieces.textContent = String(s.actors.hero.pieces);
   e.skip.style.display = free && !curfew ? '' : 'none';
+  cheerUpdate(e.cheer);
   const tg = G.fieldActive ? G.field?.target : null;
   // 行動ボタンの文字は、いまできることを 1 語だけ出す（何もなければ空）
   const tableAct = tg?.kind === 'table' ? G.hall?.hooks.tableAct : undefined;

@@ -69,13 +69,14 @@ function walkTick(s: GameState): void {
 // ---------------- 話しかけた時の反応 ----------------
 
 /** いつもの会話の前に、その人の出来事への反応を流す（無ければ何もしない）。ui/talk.ts から */
-export async function playReaction(npc: NpcId): Promise<void> {
+export async function playReaction(npc: NpcId): Promise<boolean> {
   const s = G.state;
-  if (!s || busy) return;
+  if (!s || busy) return false;
   const r = reactionFor(s, npc);
-  if (!r) return;
+  if (!r) return false;
   busy = true;
   try { await runReaction(s, r); } finally { busy = false; }
+  return true;
 }
 
 async function runReaction(s: GameState, r: Reaction, intro: StoryLine[] = []): Promise<void> {

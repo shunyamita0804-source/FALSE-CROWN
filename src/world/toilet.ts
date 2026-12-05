@@ -149,9 +149,11 @@ const POSE_SPEED = 150;
 const HERO_USE_MS = 2200;
 /** シャワー：主人公の使用中（着替え → シャワー → 着替え）の長さ */
 const HERO_SHOWER_MS = 5200;
-const NPC_WAIT_MS = 12_000;
+/** 個室が空くのを待つ長さ（個室の中の時間を延ばしたのに合わせて 12 → 20 秒。2026-12-05） */
+const NPC_WAIT_MS = 20_000;
 const NPC_WALK_LIMIT = 15_000;
-const BASIN_MS = 3500;
+/** 洗面台・タオル棚・返却かごの前で過ごす時間（2026-12-05 本人「入ってすぐ出てくるのは不自然」で 3.5 → 6.5 秒） */
+const BASIN_MS = 6500;
 const MAX_WAITING = 2;
 /** タオル棚が空くのを待つ長さ */
 const TOWEL_WAIT_MS = 4000;
@@ -181,6 +183,38 @@ export function cubicleOf(state: GameState, who: CharId): { room: string; def: C
     return { room, def: cubicleDef(room, c), use: u };
   }
   return null;
+}
+
+/** 個室の中で、扉が閉まっている（中にこもっている）か。異性の前室の扉ごしの声・ノックの対象（app/life.ts） */
+export function closedIn(state: GameState, who: CharId): boolean {
+  const u = cubicleOf(state, who)?.use;
+  return !!u && (u.phase === 'close1' || u.phase === 'use');
+}
+/**
+ * 個室にいる時間を一定時間延ばす（2026-12-05 本人：異性の前室の出来事の後、主人公が戻ってノックできるように。
+ * 戻るまで待たせ続けるのではなく、決まった長さだけ。ほかの出来事を止めないため）。まだ個室に入っていなければ、次に入った時に延ばす
+ */
+export function lingerInCubicle(state: GameState, who: CharId, ms: number): void {
+  const u = cubicleOf(state, who)?.use;
+  if (u && (u.phase === 'close1' || u.phase === 'use' || u.phase === 'walk' || u.phase === 'open1' || u.phase === 'in')) {
+    const el = u.phase === 'use' ? state.simTime - u.t : 0;
+    u.useMs = Math.max(u.useMs, el + ms);
+    return;
+  }
+  state.flags[`cubLong:${who}`] = ms;
+}
+/** 前室で鉢合わせた相手が、気まずくて個室に逃げ込む（その後は lingerInCubicle の長さだけこもる） */
+export function fleeToCubicle(state: GameState, who: CharId, ms: number): void {
+  const a = state.actors[who];
+  const kind = kindOfRoom(a.pos.room);
+  if (!kind || !isCubicleRoom(a.pos.room)) return;
+  lingerInCubicle(state, who, ms);
+  if (cubicleOf(state, who)) return;
+  const v = visits(state)[who];
+  a.goal = { kind: 'goto', room: a.pos.room, note: kind, until: state.simTime + 60_000 };
+  if (v) { v.stage = 'seek'; v.pre = true; v.tries = 0; v.basin = undefined; v.washFrom = undefined; v.t = state.simTime; }
+  else visits(state)[who] = { stage: 'seek', t: state.simTime, tries: 0, pre: true };
+  a.path = []; a.route = []; a.busyUntil = 0;
 }
 
 /** 扉が開いている（開いた絵を出す）か */
@@ -318,8 +352,12 @@ export function reserveCubicle(state: GameState, who: CharId, room: string, cubi
   if (!def || a.pos.room !== room) return false;
   if (atFront && (a.pos.x !== def.front.x || a.pos.y !== def.front.y)) return false;
   const h = hashOf(`${who}:${state.simTime}`);
-  const useMs = isShowerRoom(room) ? (who === 'hero' ? HERO_SHOWER_MS : 12_000 + (h % 10_000)) : who === 'hero' ? HERO_USE_MS : 6000 + (h % 8000);
-  uses(state)[key(room, cubicle)] = { who, phase: atFront ? 'open1' : 'walk', t: state.simTime, useMs };
+  // NPC の個室の中の時間（2026-12-05 本人：入ってすぐ出てこないように、異性の前室から追い出された主人公が戻ってノックできるだけの長さ）。
+  // トイレ 14〜22 秒（前は 6〜14）、シャワー 22〜32 秒（前は 12〜22）
+  const useMs = isShowerRoom(room) ? (who === 'hero' ? HERO_SHOWER_MS : 22_000 + (h % 10_000)) : who === 'hero' ? HERO_USE_MS : 14_000 + (h % 8000);
+  const long = who === 'hero' ? 0 : Number(state.flags[`cubLong:${who}`] ?? 0);
+  if (long) delete state.flags[`cubLong:${who}`];
+  uses(state)[key(room, cubicle)] = { who, phase: atFront ? 'open1' : 'walk', t: state.simTime, useMs: Math.max(useMs, long) };
   if (atFront) { a.path = []; a.step = undefined; a.pos.dir = 'up'; }
   return true;
 }

@@ -176,6 +176,8 @@ export function learn(state: GameState, who: CharId, infoId: string, from: Known
   const a = state.actors[who];
   const cur = a.knows[infoId];
   if (cur && cur.conf >= conf) return false;
+  // 主人公が当事者の目撃（「ココが主人公の個室に入っていった」など）は、本人は知っている。手帳・お知らせ・売買・伝聞のどれにも出さない（2026-12-05 本人）
+  if (who === 'hero' && state.infos[infoId]?.about.includes('hero') && state.infos[infoId]?.tags.includes('sighting')) return false;
   a.knows[infoId] = { conf: Math.max(cur?.conf ?? 0, conf), from: cur?.from ?? from, day: cur?.day ?? state.day };
   if (who === 'hero' && !cur) {
     const info = state.infos[infoId];

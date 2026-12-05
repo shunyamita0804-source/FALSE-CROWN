@@ -28,6 +28,9 @@ import { homeOf, isPrivateRoom } from '../world/rooms';
 import { sneakAllowed, sneakBuddyLines } from '../core/lifeLate';
 import { inviteSneak } from './lifeLate';
 import { jobMishapLine } from '../core/heroJob';
+import { closedIn, fleeToCubicle, lingerInCubicle } from '../world/toilet';
+import { fillWash } from '../core/washEvents';
+import { KNOCK, LINGER_MS, dareOut, doorDue, knockCount, knockLines, knockable, markStageOne, resolveDoor, resolveKnock, resolveToilet, toiletKind, toiletLines, type DoorPick, type KnockPick, type ToiletPick } from '../core/wcKnock';
 import {
   LIFE, ITEMS, mishapAnswer, mishapGather, mishapOpen, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
   nightRomance, refuseNight, takeFromFridge, type GatherKind, type ItemId, type MishapPick,
@@ -264,6 +267,108 @@ export function nightOutAllowed(): boolean {
 
 let mishapBusy = false;
 
+/** 前室の外（男女共通の前室）へ出る */
+async function stepOut(room: string): Promise<void> {
+  const out = ROOMS[room]?.doors[0]?.to;
+  await fade(true, 200, '');
+  if (out) placeIn(G.state!, 'hero', out);
+  await fade(false, 200);
+}
+
+/** 1 段目：個室の中にいる相手と、扉ごしの声だけ（2026-12-05 本人） */
+async function doorScene(n: NpcId, room: string): Promise<void> {
+  const s = G.state!;
+  mishapBusy = true;
+  try {
+    Sound.se('notice');
+    const P = KNOCK.people[n];
+    const shower = /shower/.test(room);
+    await G.ui.playStory([{ speaker: n, text: shower ? P.door_s : P.door_t, expr: 'surprise' }]);
+    const pick = await choose<DoorPick>(shortName(s, n), t('life.mishapAsk'), [
+      { label: t('life.mishapPick.sorry'), value: 'sorry' },
+      { label: t('life.mishapPick.excuse'), value: 'excuse' },
+      { label: t('life.mishapPick.joke'), value: 'joke' },
+    ], { cancel: 'excuse' });
+    resolveDoor(s, room, n, pick);
+    lingerInCubicle(s, n, LINGER_MS);
+    await G.ui.playStory([{ speaker: n, text: P.re[pick], expr: pick === 'sorry' ? 'normal' : 'wary' }]);
+    await stepOut(room);
+    toast(KNOCK.ui.doorOut.replace('{a}', shortName(s, n)), 'info', 2800);
+    G.save();
+  } finally {
+    mishapBusy = false;
+  }
+}
+
+/** 2 段目：もう一度入ると、まだ個室の中にいる相手の扉をノックできる（開かない） */
+async function knockScene(n: NpcId, room: string): Promise<void> {
+  const s = G.state!;
+  const U = KNOCK.ui;
+  const nm = shortName(s, n);
+  mishapBusy = true;
+  try {
+    const shower = /shower/.test(room);
+    // トイレは人によって分ける（繊細な人＝心配してノック、芯の強い人＝人目のない場所で内密の話）
+    const TL = shower ? null : toiletLines(s, n);
+    if (TL) await G.ui.playStory([{ speaker: 'narrator', text: TL.hear }]);
+    const go = await choose<'knock' | 'leave'>(U.knockTitle.replace('{a}', nm), TL ? U.knockQ2 : U.knockQ.replace('{a}', nm), [
+      { label: U.knock, value: 'knock', kind: 'primary' },
+      { label: U.leave, value: 'leave', kind: 'secondary' },
+    ], { cancel: 'leave' });
+    if (go === 'leave') {
+      s.flags[`wcKnocked:${s.day}:${room}:${n}`] = 1;
+      await G.ui.playStory([{ speaker: 'narrator', text: U.leaveRe }]);
+      await stepOut(room);
+      return;
+    }
+    Sound.knock();
+    if (TL) { await toiletKnock(n, room, TL); return; }
+    const L = knockLines(s, n, shower);
+    await G.ui.playStory([{ speaker: 'narrator', text: U.knocked }, { speaker: n, text: shower ? L.open_s : L.open, expr: 'surprise' }]);
+    const pick = await choose<KnockPick>(nm, U.afterQ, [
+      { label: U.sorry, value: 'sorry', kind: 'secondary' },
+      { label: U.talk, value: 'talk', kind: 'secondary' },
+      { label: U.joke, value: 'joke', kind: 'secondary' },
+    ], { cancel: 'sorry' });
+    const d = resolveKnock(s, room, n, pick);
+    await G.ui.playStory([
+      { speaker: 'hero', text: U[`${pick}Line`] },
+      { speaker: n, text: fillWash(s, L[pick], {}, n), expr: d > 0 ? 'smile' : 'wary' },
+      { speaker: 'narrator', text: dareOut(n, shower, pick) ? U.dareOut : U.end },
+    ]);
+    await stepOut(room);
+    G.save();
+  } finally {
+    mishapBusy = false;
+  }
+}
+
+/** トイレのノックの続き（core/wcKnock.ts の toilet。2026-12-05 本人「人によって分ける」） */
+async function toiletKnock(n: NpcId, room: string, TL: NonNullable<ReturnType<typeof toiletLines>>): Promise<void> {
+  const s = G.state!;
+  const U = KNOCK.ui;
+  const nm = shortName(s, n);
+  const worry = toiletKind(n) === 'worry';
+  const second = knockCount(s, n) >= 1;
+  await G.ui.playStory([{ speaker: 'narrator', text: worry ? U.w_knock : U.s_knock }, { speaker: n, text: fillWash(s, TL.open, {}, n), expr: worry ? 'sad' : 'normal' }]);
+  const opts: { label: string; value: ToiletPick; kind: 'secondary' }[] = worry
+    ? [{ label: U.w_ask, value: 'ask', kind: 'secondary' }, { label: U.w_pretend, value: 'pretend', kind: 'secondary' }, { label: U.w_stay, value: 'stay', kind: 'secondary' }]
+    : [{ label: second ? U.s_ask2 : U.s_ask, value: 'ask', kind: 'secondary' }, { label: U.s_ally, value: 'ally', kind: 'secondary' }, { label: U.s_drop, value: 'drop', kind: 'secondary' }];
+  const pick = await choose<ToiletPick>(nm, U.afterQ, opts, { cancel: worry ? 'pretend' : 'drop' });
+  const r = resolveToilet(s, room, n, pick);
+  const heroLine = worry ? U[`w_${pick}Line`] : U[pick === 'ask' && second ? 's_ask2Line' : `s_${pick}Line`];
+  const reply = fillWash(s, TL[r.key], {}, n).replace(/\{t\}/g, r.t ? shortName(s, r.t) : '');
+  const story: StoryLine[] = [
+    worry && pick === 'stay' ? { speaker: 'narrator', text: heroLine } : { speaker: 'hero', text: heroLine },
+    { speaker: n, text: reply, expr: worry ? (pick === 'pretend' ? 'normal' : 'smile') : r.d > 0 ? 'smile' : 'normal' },
+  ];
+  if (r.noted) story.push({ speaker: 'narrator', text: U.s_noted });
+  story.push({ speaker: 'narrator', text: worry ? U.w_end : U.s_end });
+  await G.ui.playStory(story);
+  await stepOut(room);
+  G.save();
+}
+
 /**
  * 主人公が異性用の部屋にいる時、その性別の人が居合わせたら反応のイベント（1 人ずつ、最大 2 人）。
  * 終わったら前室へ追い出される。tick から毎フレーム呼ばれる（何もなければすぐ返る）。
@@ -275,7 +380,13 @@ export function checkMishap(): void {
   const def = ROOMS[room];
   if (!def?.gender || def.gender === genderOf(s, 'hero')) return;
   const present = actorsIn(s, room).map((a) => a.id).filter((id): id is NpcId => id !== 'hero' && s.actors[id].alive && NPC_BY_ID[id as NpcId]?.gender === def.gender);
-  const who = mishapTargets(s, room, present).slice(0, 2);
+  // 個室にこもっている人は、鉢合わせではなく扉ごしの声（1 段目）か、もう一度来た時のノック（2 段目）。core/wcKnock.ts
+  const inside = present.filter((n) => closedIn(s, n));
+  const knockWho = inside.find((n) => knockable(s, room, n));
+  if (knockWho) { void knockScene(knockWho, room); return; }
+  const who = mishapTargets(s, room, present.filter((n) => !closedIn(s, n))).slice(0, 2);
+  const doorWho = who.length ? undefined : inside.find((n) => doorDue(s, room, n));
+  if (doorWho) { void doorScene(doorWho, room); return; }
   if (!who.length) return;
   mishapBusy = true;
   void (async () => {
@@ -297,6 +408,12 @@ export function checkMishap(): void {
         const r = mishapAnswer(s, room, n, o.scene, present, pick);
         await G.ui.playStory(toStory(r.lines));
         if (r.gather) gather = { by: n, kind: r.gather };
+        // 気まずくて個室に逃げ込む（しばらくこもる）。もう一度来ればノックできる。説教に人を集めた人は除く
+        else if (KNOCK.people[n]) {
+          markStageOne(s, room, n);
+          fleeToCubicle(s, n, LINGER_MS);
+          await G.ui.playStory([{ speaker: 'narrator', text: KNOCK.ui.flee.replace('{a}', shortName(s, n)) }]);
+        }
       }
       // 前室へ出される
       const out = def.doors[0]?.to;

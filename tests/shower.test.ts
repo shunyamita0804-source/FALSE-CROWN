@@ -261,7 +261,7 @@ describe('男女シャワー室の内部', () => {
     for (const id of aliveIds(s)) if (!men.includes(id)) placeIn(s, id, id === 'hero' ? 'bedroom_hero' : `bedroom_${id}`);
     men.forEach((id, i) => {
       placeIn(s, id, 'dining', { x: 56 + i, y: 12 });
-      s.actors[id].goal = { kind: 'goto', room: R, note: 'shower', until: s.simTime + 120_000 };
+      s.actors[id].goal = { kind: 'goto', room: R, note: 'shower', until: s.simTime + 180_000 };
       expect(setRouteTo(s, s.actors[id], R)).toBe(true);
     });
     const used = new Set<string>();
@@ -289,9 +289,10 @@ describe('男女シャワー室の内部', () => {
         else if (s.simTime - still[id].since > 5000 && forbidden.some((r: number[]) => inRect(r, ...foot(a.pos)))) idleBad.push(`${id}@${k}`);
       }
     }
-    expect(used.size).toBe(men.length);
-    expect(towel.size).toBeGreaterThanOrEqual(men.length - 1);
-    expect(basket.size).toBeGreaterThanOrEqual(men.length - 1);
+    // 個室の中を長くした（12-05、シャワー 22〜32 秒）ので、4 人同時だと 1 人は待ちきれず（20 秒）ほかの用事に移ることがある
+    expect(used.size).toBeGreaterThanOrEqual(men.length - 1);
+    expect(towel.size).toBeGreaterThanOrEqual(used.size - 1);
+    expect(basket.size).toBeGreaterThanOrEqual(used.size - 1);
     expect(waitingMax).toBeLessThanOrEqual(2);
     expect([...new Set(idleBad)]).toEqual([]);
     expect(Object.keys(s.toilets ?? {})).toEqual([]);

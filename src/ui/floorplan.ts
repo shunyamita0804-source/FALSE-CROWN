@@ -99,3 +99,48 @@ export function renderFloorPlan(s: GameState, rerender: () => void): Child[] {
   const legend = h('div', { class: 'fp-legend small' }, ...['social', 'rest', 'match', 'talk', 'water'].map((z) => h('span', null, h('i', { class: `z-${z}` }), zoneIc(z), t(`fp.zone.${z}`))), h('span', null, h('i', { class: 'fp-door-key' }), t('fp.door')));
   return [h('div', { class: 'fp-bar' }, pills, legend), h('div', { class: 'fp-plan' }, ...cells, ...doors)];
 }
+
+/**
+ * 館内の案内（app/wingTour.ts）の右下に出す小さな館内図。今説明している部屋を赤い四角で囲む
+ * （2026-12-05 本人「部屋の説明はいいがどこにあるのか分からないので、画面右下に大きく館内の図を書いて赤い四角で囲んでおけば」）。
+ * 升目と扉の印は手帳の館内図と同じ（建物通り）。名前だけを出し、押せる所は無い。
+ */
+export function renderTourPlan(s: GameState, floor: Floor, mark: string[]): HTMLElement {
+  const rooms = PLAN[floor].filter((p) => p.kind === 'stairs' || p.kind === 'private' || (p.kind === 'pending' ? isPendingLock('pending:entrance') : visible(s, p.id)));
+  const shown = new Map(rooms.map((p) => [p.id, p]));
+  const cells = rooms.map((p) => {
+    const [x, y, w, hh] = p.at;
+    const style = `left:${pct(x + GAP, COLS)};top:${pct(y + GAP, ROWS)};width:${pct(w - GAP * 2, COLS)};height:${pct(hh - GAP * 2, ROWS)}`;
+    if (p.kind === 'stairs') {
+      const [dir, to] = p.id.split(':');
+      return h('div', { class: 'fp-room fp-stairs', style }, h('b', null, `${dir === 'up' ? '▲' : '▼'} ${t(`fp.floor.${to}`)}`));
+    }
+    if (p.kind === 'pending') return h('div', { class: 'fp-room fp-pending', style }, h('b', null, t('fp.entrance')));
+    const name = p.kind === 'private' ? privateName(p.id) : SHORT[p.id] ? t(SHORT[p.id]) : ROOMS[p.id].name.replace(/^監獄棟 /, '');
+    return h('div', { class: `fp-room z-${ZONE[p.id] ?? 'path'}`, style }, h('b', null, name));
+  });
+  const doors = planLinks(floor).flatMap(({ a, b }) => {
+    const pa = shown.get(a);
+    const pb = shown.get(b);
+    const e = pa && pb ? sharedEdge(pa.at, pb.at) : null;
+    if (!e) return [];
+    const len = Math.min(e.len * 0.5, e.vertical ? 0.7 : 1.1);
+    const style = e.vertical
+      ? `left:${pct(e.x, COLS)};top:${pct(e.y, ROWS)};height:${pct(len, ROWS)}`
+      : `left:${pct(e.x, COLS)};top:${pct(e.y, ROWS)};width:${pct(len, COLS)}`;
+    return [h('i', { class: `fp-door ${e.vertical ? 'v' : 'h'}`, style, 'aria-hidden': 'true' })];
+  });
+  // 赤い四角：mark の 1 つごとに 1 つ。「a+b」は隣り合う部屋の升目をまとめた外枠（トイレとシャワーの前室と男女の部屋など）
+  const frames = mark.flatMap((m) => {
+    const boxes = m.split('+').map((id) => shown.get(id)?.at).filter((b): b is [number, number, number, number] => !!b);
+    if (!boxes.length) return [];
+    const x0 = Math.min(...boxes.map((b) => b[0]));
+    const y0 = Math.min(...boxes.map((b) => b[1]));
+    const x1 = Math.max(...boxes.map((b) => b[0] + b[2]));
+    const y1 = Math.max(...boxes.map((b) => b[1] + b[3]));
+    return [h('i', { class: 'tp-mark', style: `left:${pct(x0, COLS)};top:${pct(y0, ROWS)};width:${pct(x1 - x0, COLS)};height:${pct(y1 - y0, ROWS)}`, 'aria-hidden': 'true' })];
+  });
+  return h('div', { class: 'tp-box' },
+    h('div', { class: 'tp-title' }, t('tour.mapTitle', { floor: t(`fp.floor.${floor}`) })),
+    h('div', { class: 'fp-plan tp-plan' }, ...cells, ...doors, ...frames));
+}
