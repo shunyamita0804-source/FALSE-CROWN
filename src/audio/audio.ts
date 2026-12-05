@@ -10,6 +10,8 @@ import bgmTable from '../data/bgm.json';
 const BASE = import.meta.env.BASE_URL;
 
 export type BgmId = 'title' | 'opening' | 'introduction' | 'corridor' | 'room' | 'living' | 'living_room' | 'common' | 'lounge' | 'prison' | 'hidden' | 'match_main' | 'match_prison' | 'final' | 'elimination' | 'ending'
+  /** 談話室・玄関ホール（2026-12-05、遊戯室・書斎と同じ曲だったのを分けた） */
+  | 'talk_room' | 'entrance_hall'
   | 'gather' | 'rules' | 'match_cg' | 'match_hs' | 'match_ob' | 'result' | 'morning' | 'morning2' | 'night'
   /** イベント用（個別ではなくカテゴリで使い回す。BGM 一覧 14〜19） */
   | 'ev_comic' | 'ev_warm' | 'ev_warm2' | 'ev_warm3' | 'ev_sad' | 'ev_tense' | 'ev_secret' | 'ev_resolve'
