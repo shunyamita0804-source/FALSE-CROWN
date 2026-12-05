@@ -466,14 +466,14 @@ class AudioManager {
    * ボタンを押した時の共通の音（main.ts）。押した瞬間に鳴らす。同じ押し下げの中でボタン自身が se() を鳴らしたら取り消す
    * （2026-12-05。前は共通の音とボタン自身の音が二重に鳴っていた）
    */
-  tapSe(name: SeName): void {
+  tapSe(name: SeName, volume = 1): void {
     if (!this.unlocked || !this.ctx || this.suspended || this.seVol <= 0) return;
     const t = performance.now();
     if (t - (this.last.get(name) ?? -1e9) < 60) return;
     const tok: { cancelled: boolean; src?: AudioBufferSourceNode } = { cancelled: false };
     this.tap = tok;
     window.setTimeout(() => { if (this.tap === tok) this.tap = null; }, 0);
-    this.play(name, {}, tok);
+    this.play(name, { volume }, tok);
   }
 
   private tap: { cancelled: boolean; src?: AudioBufferSourceNode } | null = null;

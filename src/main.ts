@@ -40,7 +40,7 @@ import { deleteSave, loadGame } from './save/save';
 import { BootScene } from './scenes/BootScene';
 import { FieldScene } from './scenes/FieldScene';
 import { bust, face, setBust, setHeroGender } from './ui/art';
-import { alertDialog, anyModal, initStage, installErrorScreen, topLayer, uiKey } from './ui/dom';
+import { alertDialog, anyModal, initStage, installErrorScreen, isCloseLabel, topLayer, uiKey } from './ui/dom';
 import { playMatch } from './ui/matchui';
 import { playVoice, voiceClip } from './audio/voice';
 import { drainBetrayals } from './npc/negotiation';
@@ -105,8 +105,14 @@ G.ui = {
 document.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement | null)?.closest?.('button');
   if (!b || (b as HTMLButtonElement).disabled || b.dataset.key) return;
-  const name = b.classList.contains('btn-primary') ? 'confirm' : b.classList.contains('btn-ghost') ? 'back' : 'click';
-  Sound.tapSe(name);
+  // 2026-12-05 本人の実機「はじめから・確認のはじめから で SE が鳴っていない」：ふつうのボタンと危険のボタンは 'click' だったが、
+  // click の音は小さく短い（平均 -26dB、さらに 0.6 倍）ので、iPhone のスピーカーではほぼ聞こえなかった。
+  // 決める（primary・danger）＝confirm、やめる・戻る・閉じる＝back、そのほか＝select（聞こえる大きさに上げる）
+  const label = (b.textContent ?? '').trim();
+  const cancel = isCloseLabel(label) || label === t('common.back') || label === '戻る' || label === 'いいえ';
+  if (cancel) Sound.tapSe('back');
+  else if (b.classList.contains('btn-primary') || b.classList.contains('btn-danger')) Sound.tapSe('confirm');
+  else Sound.tapSe('select', 2.2);
 }, true);
 window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && document.querySelector('.layer:not(.layer-passive)')) Sound.se('select');

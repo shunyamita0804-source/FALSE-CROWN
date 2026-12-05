@@ -4859,6 +4859,29 @@ html[data-ui-assets~="v11/cin/cn_team_a"] .cin-bond-tm { padding-left: 24px; } h
 .rg-card.secret .rg-face, .rg-card.secret .rg-name { filter: none; }
 .rg-card.secret .rg-name { color: #8a8fa6; letter-spacing: 0.2em; }
 
+/* 職業のカード：胸から上の絵を大きく（2026-12-05 本人「丸アイコンだと全員同じ顔」「課金して使ってみたいと思ってほしい」）。
+   名前は絵の下に重ねる。特別な職業は金の縁と後ろの光、時々光が走る。2 周目の職業は開くまで黒いシルエットに「？」 */
+.rg-card { justify-content: flex-end; padding: 0; overflow: hidden; background: radial-gradient(90% 80% at 50% 30%, #1c2648 0%, #0a0e1e 80%); }
+.rg-art { position: absolute; inset: 0 0 18px; background: center 0 / auto 118% no-repeat; pointer-events: none; }
+.rg-card .rg-name { position: relative; z-index: 1; width: 100%; box-sizing: border-box; padding: 16px 4px 6px; font-size: 0.98em; text-shadow: 0 1px 3px rgba(0,0,0,0.95), 0 0 6px rgba(0,0,0,0.8);
+  background: linear-gradient(180deg, rgba(6,8,18,0) 0%, rgba(6,8,18,0.82) 55%, rgba(6,8,18,0.92) 100%); }
+.rg-card .rg-mini, .rg-card .rg-lock { z-index: 2; }
+.rg-card.t3 { border-color: rgba(216,178,90,0.75); background: radial-gradient(85% 75% at 50% 32%, rgba(240,200,110,0.42) 0%, rgba(120,90,30,0.25) 45%, #0b0d18 85%); }
+.rg-card.t3 .rg-name { color: #f3dc9a; }
+.rg-card.t3::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,236,180,0.22) 45%, transparent 60%); background-size: 260% 100%; background-position: 130% 0;
+  animation: rg-shine 5.5s ease-in-out infinite; }
+.rg-card.t3:nth-child(4n+2)::after { animation-delay: 0.5s; } .rg-card.t3:nth-child(4n+3)::after { animation-delay: 1s; } .rg-card.t3:nth-child(4n+4)::after { animation-delay: 1.5s; }
+@keyframes rg-shine { 0%, 62% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+.rg-card.t3.on { box-shadow: 0 0 0 2px rgba(240,216,144,0.7), 0 0 18px rgba(240,200,110,0.45); }
+/* 買っていない特別な職業は、絵を暗くしすぎない（見て欲しくなるように）。金の錠だけ付ける */
+.rg-card.locked.t3 .rg-art, .rg-card.locked.t3 .rg-name { filter: brightness(0.78) saturate(0.9); }
+.rg-card.locked:not(.t3) .rg-art { filter: brightness(0.42) saturate(0.6); }
+.rg-art.sil { filter: brightness(0) !important; opacity: 0.92; }
+.rg-card.secret { background: radial-gradient(85% 75% at 50% 32%, #4a5374 0%, #262c44 60%, #12162a 100%); }
+.rg-card.secret .rg-q { position: absolute; inset: auto 0; z-index: 2; display: block; top: 34%; transform: translateY(-50%); text-align: center; font-size: 34px; font-weight: 700; color: #e6c36a; text-shadow: 0 1px 4px rgba(0,0,0,0.9); filter: none; }
+@media (prefers-reduced-motion: reduce) { .rg-card.t3::after { animation: none; } }
+
 /* ---------- インサイト：個別チャット（2026-12-04 本人。LINE の振る舞い、紺と金。ui/games/cinpm.ts） ---------- */
 .pm-layer { z-index: 60; }
 .pm-root { width: min(1200px, 100%); height: min(640px, 100%); box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; color: #f2ecdc;
