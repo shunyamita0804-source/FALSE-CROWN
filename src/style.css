@@ -4978,8 +4978,9 @@ html[data-ui-assets~="v11/cin/cn_team_a"] .cin-bond-tm { padding-left: 24px; } h
 .cin-ltab.out .cin-ltab-st { color: #f0a0a8; }
 .cin-qline.has-lanes { gap: 6px; }
 .cin-qline.has-lanes .cin-q { gap: 12px; }
-.cin-lane-tag { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; font-size: 0.78em; line-height: 1.5; vertical-align: 1px; background: rgba(232,199,106,0.16); color: #e8c76a; border: 1px solid rgba(232,199,106,0.45); }
-.cin-msg.me .cin-lane-tag { background: rgba(20,26,51,0.18); color: #3a2c08; border-color: rgba(20,26,51,0.3); }
+/* 答えの札（①4文字など）。吹き出しはクリーム色・金色なので、金の文字では読めない → 赤地に白（2026-12-05 本人） */
+.cin-lane-tag { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; font-size: 0.78em; font-weight: 700; line-height: 1.5; vertical-align: 1px; background: #b3261e; color: #fff; border: 1px solid #7f1712; }
+.cin-msg.me .cin-lane-tag { background: #b3261e; color: #fff; border-color: #7f1712; }
 .cin-cmd.cin-final-btn { position: relative; border: 2px solid #e8c76a; background: linear-gradient(180deg, #6a1f2c, #3e1019); color: #f8e7b0; font-weight: 700; letter-spacing: 0.08em; }
 .cin-cmd.cin-final-btn.pressed { background: linear-gradient(180deg, #33202a, #241520); color: #d9c690; border-style: dashed; }
 .cin-final-pips { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; gap: 4px; }
