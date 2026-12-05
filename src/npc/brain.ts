@@ -25,6 +25,8 @@ import { talkWants } from '../core/talkEvents';
 import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seatUsable, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { conditionSpeed } from '../core/lifeScenes';
 import { nightPeople } from '../core/nightOut';
+import { circleRoomFor, circleUtility, isCircleSeat } from '../core/nightCircle';
+import { MORNING_SHOWER, MORNING_SHOWER_TO, morningShowerAt, nightShowerAt, toiletLikely, toiletPerDay } from '../core/routine';
 import { chatLines, fakeWhisper, pledgeLines, sayLines, whisper } from './chatter';
 import { HALL_ROOM, hallPickSpot, hallWanderSpots } from '../world/hallspots';
 import { hallWaiting } from '../core/hallwait';
@@ -148,6 +150,14 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   }
   // 就寝の支度：消灯の 40 分前からは、割り当てられた個室へ戻って過ごす
   if (bedtime(state, id) && canEnter(state, id, home)) {
+    // 寝る前のトイレ（全員、1 回。core/routine.ts）。済んでから個室へ
+    const wc = toiletRoomFor(state, id, def.gender);
+    if (!state.flags[`wcn:${state.day}:${id}`] && canEnter(state, id, wc) && reachable(state, a, wc) !== null) {
+      state.flags[`wcn:${state.day}:${id}`] = 1;
+      a.goal = { kind: 'goto', room: wc, note: 'toilet', until: state.simTime + TRAVEL_MAX };
+      startGoal(state, a);
+      return;
+    }
     a.goal = { kind: 'rest', room: home, spot: homeSpot(state, id).spot, note: 'bed', until: state.simTime + 900_000 };
     startGoal(state, a);
     return;
@@ -263,23 +273,35 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   if (state.phase !== 'night' && state.phase !== 'curfew' && canEnter(state, id, homeOf(state, id)) && reachable(state, a, homeOf(state, id)) !== null) {
     cands.push({ u: 1.5 + (100 - def.personality.explore) / 40, run: () => { a.goal = { kind: 'rest', room: homeOf(state, id), until: state.simTime + rng.int(50_000, 90_000) }; } });
   }
-  // トイレ（任意の生活行動。1 日 2 回まで。行くかどうかは時々。必須の作業やゲージは無い）。個室・洗面台は world/toilet.ts が動かす
+  // トイレ（core/routine.ts、2026-12-05 本人了承）：起きてすぐと寝る前は全員（寝る前は下の就寝の支度で）。日中は人ごとの回数まで、
+  // 食事の後・試合の前後に行きやすい。個室・洗面台は world/toilet.ts が動かす
   {
     const wc = toiletRoomFor(state, id, def.gender);
     const wkey = `wc:${state.day}:${id}`;
     const n = Number(state.flags[wkey] ?? 0);
-    if (state.phase !== 'curfew' && n < 2 && canEnter(state, id, wc) && reachable(state, a, wc) !== null) {
-      cands.push({ u: 1.2 - n * 0.5, run: () => { state.flags[wkey] = n + 1; a.goal = { kind: 'goto', room: wc, note: 'toilet', until: state.simTime + TRAVEL_MAX }; } });
+    const m = clockMinutes(state);
+    const wake = state.phase === 'morning' && !state.flags[`wcm:${state.day}:${id}`] && m < CLOCK.free;
+    const day = toiletPerDay(id) - 2;
+    if (state.phase !== 'curfew' && (wake || n < day) && canEnter(state, id, wc) && reachable(state, a, wc) !== null) {
+      const u = wake ? 24 : toiletLikely(m) ? 4.5 : 1.2 - n * 0.3;
+      cands.push({ u, run: () => { if (wake) state.flags[`wcm:${state.day}:${id}`] = 1; else state.flags[wkey] = n + 1; a.goal = { kind: 'goto', room: wc, note: 'toilet', until: state.simTime + TRAVEL_MAX }; } });
     }
   }
-  // シャワー（任意の生活行動。1 日 1 回まで。行くかどうかは時々。食事の時間帯には行かず、入浴の時間に少し行きやすい）。
-  // タオル棚・個室・返却かごは world/toilet.ts が動かす
+  // シャワー（core/routine.ts、2026-12-05 本人了承）：全員、夕食の後の入浴の時間に浴びる（人ごとに少しずつずらす。出た人から部屋着）。
+  // 朝も浴びる 5 人は、起きてから朝食の前に。タオル棚・個室・返却かごは world/toilet.ts が動かす
   {
     const sh = showerRoomFor(def.gender, a.house === 'prison');
-    const skey = `sh:${state.day}:${id}`;
-    const ls = state.phase === 'curfew' ? null : lifeSlot(clockMinutes(state));
-    if (state.phase !== 'curfew' && ls !== 'breakfast' && ls !== 'dinner' && !state.flags[skey] && canEnter(state, id, sh) && reachable(state, a, sh) !== null) {
-      cands.push({ u: ls === 'bath' ? 3 : 0.8, run: () => { state.flags[skey] = 1; a.goal = { kind: 'goto', room: sh, note: 'shower', until: state.simTime + TRAVEL_MAX }; } });
+    const m = clockMinutes(state);
+    const nightKey = `sh:${state.day}:${id}`;
+    const mornKey = `shm:${state.day}:${id}`;
+    const night = state.phase === 'night' && !state.flags[nightKey] && m >= nightShowerAt(state, id);
+    const morn = state.phase === 'morning' && MORNING_SHOWER.has(id) && !state.flags[mornKey] && m >= morningShowerAt(state, id) && m < MORNING_SHOWER_TO;
+    if ((night || morn) && canEnter(state, id, sh) && reachable(state, a, sh) !== null) {
+      cands.push({ u: 40, run: () => {
+        state.flags[night ? nightKey : mornKey] = 1;
+        if (night) state.flags[`bath:${state.day}:${id}`] = true;
+        a.goal = { kind: 'goto', room: sh, note: 'shower', until: state.simTime + TRAVEL_MAX };
+      } });
     }
   }
   // 監獄マッチ速報（18:00〜19:00、生活棟側）：見に行くかは人物しだい（参加者との関係、野心、好奇心）。何度も見に行くほど行きにくくなる
@@ -289,14 +311,24 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     const u = 6.5 + care + (def.personality.ambition - 50) / 20 + (def.personality.explore - 50) / 30 - seen * 3.5;
     cands.push({ u, run: () => { a.goal = { kind: 'goto', room: 'dining', spot: rng.pick([...WATCH_SPOTS]), note: 'watch', until: state.simTime + TRAVEL_MAX }; } });
   }
+  // 部屋着の時間（21:00〜消灯の 40 分前）：生活棟の人はリビングのソファか遊戯室、監獄棟の人は共同牢の食卓に集まって輪になる（core/nightCircle.ts）
+  {
+    const cr = state.actors[id].goal?.note === 'circle' ? null : circleRoomFor(state, id as NpcId, rng);
+    const sitting = !!cr && a.pos.room === cr && !!a.seat && isCircleSeat(cr, a.seat.id);
+    if (cr && !sitting && canEnter(state, id, cr) && reachable(state, a, cr) !== null) {
+      const seats = freeSeats(state, cr, 'free').filter((x) => isCircleSeat(cr, x.id));
+      const near = seats.length ? seatTile(rng.pick(seats)) : rng.pick(ROOMS[cr].spots);
+      cands.push({ u: circleUtility(id as NpcId), run: () => { a.goal = { kind: 'wander', room: cr, spot: near, note: 'circle', until: state.simTime + TRAVEL_MAX }; } });
+    }
+  }
   // 生活の予定（v10）：朝食と夕食は食堂へ、入浴の時間は個室へ。取るかどうかは人物と状況しだい
   const slot = state.phase === 'curfew' ? null : lifeSlot(clockMinutes(state));
-  if ((slot === 'breakfast' || slot === 'dinner') && !state.flags[`ate:${state.day}:${slot}:${id}`] && canEnter(state, id, 'dining') && reachable(state, a, 'dining') !== null) {
-    cands.push({ u: 30 + (def.personality.loyalty - 50) / 25 + (60 - def.personality.ambition) / 30, run: () => { a.goal = { kind: 'goto', room: 'dining', spot: rng.pick(MEAL_SPOTS), note: 'meal', until: state.simTime + TRAVEL_MAX }; } });
+  // 監獄棟の人は監獄棟の食卓（共同牢の 4 人掛け）で食べる（2026-12-05 本人「監獄棟は監獄棟でご飯を食べる」）
+  const mr = mealRoomOf(state, id);
+  if ((slot === 'breakfast' || slot === 'dinner') && !state.flags[`ate:${state.day}:${slot}:${id}`] && canEnter(state, id, mr) && reachable(state, a, mr) !== null) {
+    cands.push({ u: 30 + (def.personality.loyalty - 50) / 25 + (60 - def.personality.ambition) / 30, run: () => { a.goal = { kind: 'goto', room: mr, spot: mr === 'dining' ? rng.pick(MEAL_SPOTS) : PRISON_MEAL_SPOT, note: 'meal', until: state.simTime + TRAVEL_MAX }; } });
   }
-  if (slot === 'bath' && !state.flags[`bath:${state.day}:${id}`] && canEnter(state, id, homeOf(state, id)) && reachable(state, a, homeOf(state, id)) !== null) {
-    cands.push({ u: 16 + (100 - def.personality.explore) / 30, run: () => { a.goal = { kind: 'rest', room: homeOf(state, id), note: 'bath', until: state.simTime + 50_000 }; } });
-  }
+
   // 休息（夜は個室へ）
   if (state.phase === 'night' && canEnter(state, id, homeOf(state, id))) {
     cands.push({ u: 2 + (100 - def.personality.explore) / 25, run: () => { a.goal = { kind: 'rest', room: homeOf(state, id), until: state.simTime + 60_000 }; } });
@@ -328,7 +360,7 @@ export function mealStay(state: GameState, minutes: number): number {
 export function shareMeal(state: GameState, id: CharId): void {
   const slot = clockMinutes(state) < CLOCK.main ? 'breakfast' : 'dinner';
   state.flags[`ate:${state.day}:${slot}:${id}`] = true;
-  for (const o of actorsIn(state, 'dining')) {
+  for (const o of actorsIn(state, state.actors[id].pos.room)) {
     if (o.id === id || !state.flags[`ate:${state.day}:${slot}:${o.id}`]) continue;
     const key = `dined:${state.day}:${slot}:${[id, o.id].sort().join('+')}`;
     if (state.flags[key]) continue;
@@ -390,7 +422,11 @@ function startGoal(state: GameState, a: Actor): void {
 }
 
 /** 食事の席：リビング（dining）では食卓の 12 席（席 id が dining_ で始まる）。ほかの部屋は全部の席 */
-export const isMealSeat = (room: string, s: Seat): boolean => room !== 'dining' || s.id.startsWith('dining_');
+export const isMealSeat = (room: string, s: Seat): boolean => (room !== 'dining' && room !== 'prison_cells') || s.id.startsWith('dining_');
+/** 食事をする部屋：生活棟はリビング（dining）、監獄棟は共同牢の食卓（棟は完全に分かれている） */
+export const mealRoomOf = (state: GameState, id: CharId): string => (state.actors[id]?.house === 'prison' ? 'prison_cells' : 'dining');
+/** 共同牢の食卓のまん中（4 人掛けの席はこの近くから選ぶ） */
+const PRISON_MEAL_SPOT = { x: 16, y: 14 };
 /** 食事に向かう時の目当て（リビングの食卓のある左側のたまり場。食卓の席は着いてから近い順に取る） */
 const MEAL_SPOTS = ROOMS.dining.spots.filter((p) => p.x < 28).length ? ROOMS.dining.spots.filter((p) => p.x < 28) : ROOMS.dining.spots;
 
@@ -405,10 +441,11 @@ function takeSeat(state: GameState, a: Actor, rng: Rng): void {
   if (!meal && !(g.kind === 'wander' && g.note !== 'at')) return;
   g.seat = '-';
   if (!freeSeats(state, a.pos.room, 'free').length) return;
-  if (!meal && !rng.chance(SIT_CHANCE)) return;
+  const circle = g.note === 'circle';
+  if (!meal && !circle && !rng.chance(SIT_CHANCE)) return;
   const can = seatUsable(state, a.id, a.pos.room);
-  // 食事は食卓の椅子だけ（リビングのソファや読書席では食べない）
-  const seat = reserveSeat(state, a.id, a.pos.room, { near: g.spot ?? { x: a.pos.x, y: a.pos.y }, usable: meal ? (s) => can(s) && isMealSeat(a.pos.room, s) : can });
+  // 食事は食卓の椅子だけ（リビングのソファや読書席では食べない）。部屋着の時間の輪は、ソファ・遊戯室のテーブル・共同牢の食卓
+  const seat = reserveSeat(state, a.id, a.pos.room, { near: g.spot ?? { x: a.pos.x, y: a.pos.y }, usable: meal ? (s) => can(s) && isMealSeat(a.pos.room, s) : circle ? (s) => can(s) && isCircleSeat(a.pos.room, s.id) : can });
   if (!seat) return;
   const t = seatTile(seat);
   g.seat = seat.id;
@@ -899,11 +936,11 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
           break;
         }
       }
-    } else if (a.goal?.note === 'meal' && a.pos.room === 'dining' && !a.step && !a.seat && mealOver(state)) {
+    } else if (a.goal?.note === 'meal' && a.pos.room === mealRoomOf(state, id) && !a.step && !a.seat && mealOver(state)) {
       // 寄り道などで、食事の時間帯が終わってから着いた：食べずに、ほかの過ごし方を選び直す
       if (seatOf(state, id)) standUp(state, id);
       a.goal = undefined;
-    } else if (a.goal?.note === 'meal' && a.pos.room === 'dining' && !a.step && !a.path.length && !a.route.length && walkedIn(a) && settleSeat(state, a)) {
+    } else if (a.goal?.note === 'meal' && a.pos.room === mealRoomOf(state, id) && !a.step && !a.path.length && !a.route.length && walkedIn(a) && settleSeat(state, a)) {
       // 取った席に座って食べる（席が無ければ立ったまま）。食べ終わると立って、席を空ける
       a.busyUntil = state.simTime + mealStay(state, rng.int(MEAL_MIN, MEAL_MAX));
       a.bubble = { text: '🍽', until: a.busyUntil };
@@ -927,9 +964,10 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
         state.flags[`bath:${state.day}:${id}`] = true;
         a.busyUntil = state.simTime + BATH_TIME;
       }
+      const circle = a.goal.note === 'circle';
       a.goal.note = 'at';
-      // パズル後のホール待機は短めに区切り、考え直して立ち話へ行けるようにする（本人の指摘 2026-12-03）
-      a.goal.until = state.simTime + (hallWaiting(state) && a.pos.room === HALL_ROOM ? rng.int(10_000, 24_000) : rng.int(STAY_MIN, STAY_MAX));
+      // パズル後のホール待機は短めに区切り、考え直して立ち話へ行けるようにする（本人の指摘 2026-12-03）。部屋着の時間の輪は長め（ゲーム内 30〜60 分）
+      a.goal.until = state.simTime + (circle ? rng.int(90_000, 170_000) : hallWaiting(state) && a.pos.room === HALL_ROOM ? rng.int(10_000, 24_000) : rng.int(STAY_MIN, STAY_MAX));
     }
     // 席に座っているのは、その場で過ごしている間だけ（用事ができたら立つ。食事中は上の busyUntil で止まっている）
     if (a.seat && a.goal?.note !== 'at' && (a.busyUntil ?? 0) <= state.simTime) standUp(state, id);

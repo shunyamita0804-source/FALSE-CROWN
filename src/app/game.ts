@@ -61,9 +61,11 @@ import { tourTick } from './wingTour';
 import { arrowHolding, arrowTick } from './arrowNight';
 import { birthdayHolding, birthdayTick } from './birthday';
 import { nightEventHolding, nightEventTick } from './nightEvents';
+import { circleDone, visitDue, wearingNight } from '../core/nightCircle';
+import { nightCircleHolding, nightCircleTick } from './nightCircle';
 
 /** 夜の大きなイベントが始まる直前か最中。この間は NPC から主人公へ話しかけない */
-const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding();
+const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding();
 import { lifeSceneTick, troubleScene } from './lifeScenes';
 import { chooseAlarm, knockSleeper, morningTick, wakeToast } from './morning';
 import { eveScene, farewellScene, missScene, nightMeetScene, sneakCallScene, sneakScene, sneakTick } from './lifeLate';
@@ -293,7 +295,7 @@ export const G = {
     // トイレ・シャワーの個室の中では、NPC から話しかけられない（主人公は手がふさがっている扱い）
     // 困りごと・NPC どうしの話し込み（app/lifeScenes.ts）：その日の人を部屋に留め、近づくと場面
     // 初めて自分の棟に入った時の館内の案内（app/wingTour.ts）が始まったコマは、ほかの出来事を始めない（配給の場面などは案内の後）
-    if (!anyModal() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); soroeTick(); birthdayTick(); arrowTick(); nightEventTick(); }
+    if (!anyModal() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); soroeTick(); birthdayTick(); arrowTick(); nightEventTick(); nightCircleTick(); }
     sneakTick(dt);
     const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s));
     tickToilets(s, dt);
@@ -475,7 +477,7 @@ export const G = {
         if (wing && !s.flags[`wingWarn:${s.day}`] && !G.heroBusy) {
           s.flags[`wingWarn:${s.day}`] = true;
           Sound.se('locked');
-          void G.ui.playStory([{ speaker: 'host_observer', text: t(wing === 'prison' ? 'wing.warnPrison' : 'wing.warnLiving', { name: shortName(s, 'hero') }) }]);
+          void G.ui.playStory([{ speaker: 'host_observer', text: t(wing === 'prison' ? 'wing.warnPrison' : wing === 'ground' ? 'wing.warnGround' : 'wing.warnLiving', { name: shortName(s, 'hero') }) }]);
           return;
         }
         // 歩いて扉に触れただけの時は何も出さない（行動ボタンを押した時だけ理由を伝える）
@@ -508,6 +510,20 @@ export const G = {
       clockEvents(s, before, clockMinutes(s), true);
     }
     freeEnd();
+  },
+
+  /** 自由時間の途中の予定（夕食・入浴など）まで進める。自由時間は続く（残り時間ぶん NPC は行動を続ける） */
+  skipTo(min: number): void {
+    const s = G.state;
+    if (!s || !freeEnd || s.phase === 'curfew') return;
+    const before = clockMinutes(s);
+    const d = Math.min(Math.max(0, s.phaseLeft), Math.max(0, (min - before) * 1000));
+    if (d <= 0) return;
+    fastForward(s, d);
+    s.phaseLeft -= d;
+    clockEvents(s, before, clockMinutes(s), true);
+    toast(t('hud.skipDone', { time: fmtClock(clockMinutes(s)) }), 'info', 2400);
+    save();
   },
 
   inFreePhase: () => !!freeEnd,
@@ -547,13 +563,14 @@ export const G = {
   },
 };
 
-// 消灯後（curfew）の生活棟の NPC は、個室の夜の部屋着の立ち絵で出す（夜のギャップ、2026-12-05 本人。ui/art.ts）。
+// 夜（21:00〜）と消灯後の生活棟の NPC は、個室の夜の部屋着の立ち絵で出す（夜のギャップ、2026-12-05 本人。ui/art.ts）。
 // 監獄棟の人は房のままなので対象外。日ごとにパターンが替わる
+// 21:00 からは、シャワーを浴びた人から着替える（21:30 には全員。2026-12-05 本人「シャワー浴びた後に部屋着」）
 setNightWearResolver((id) => {
   const s = G.state;
-  if (!s || s.phase !== 'curfew') return null;
-  const a = s.actors[id as NpcId];
-  return a && a.house !== 'prison' ? s.day : null;
+  if (!s) return null;
+  // 部屋着の決まり（シャワーを浴びた人から 21:00、21:30 には全員。監獄棟は着替えない）は core/nightCircle.ts の wearingNight
+  return wearingNight(s, id as NpcId) ? s.day : null;
 });
 
 export function save(): void {
@@ -623,6 +640,9 @@ export function onBrainEvent(e: BrainEvent): void {
   if (e.type === 'approach' && e.other === 'hero') {
     if (anyModal() || G.heroBusy || bigEventHold()) return;
     Sound.se('notice');
+    // 部屋着の時間に招かれて入った個室：相手から切り出す話の代わりに、軽い話の場面（消灯前の個室の訪問。app/nightCircle.ts）。
+    // 済んだ後は自分から切り出さない（「おやすみ」の後に話を始めない）。いつもの会話は、行動ボタンで話しかければできる
+    if (s.phase === 'night' && s.actors.hero.pos.room === homeOf(s, e.npc) && (visitDue(s, e.npc as NpcId) || circleDone(s, `visit:${e.npc}`))) return;
     void G.ui.talkTo(e.npc, { event: e });
   } else if (e.type === 'invite') {
     if (anyModal() || G.heroBusy || bigEventHold()) return;
@@ -799,7 +819,7 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   }
   // 配膳台：一緒に食べる人を選んで誘う（勝手に人を集めない。2026-11-30 本人の指摘）。朝の部・夜の部で 1 回ずつ。
   // 説明の文は一覧の上に出すので、先に文の窓は開かない
-  if (event === 'dining_meal' && freeEnd && s.phase !== 'curfew') {
+  if ((event === 'dining_meal' || event === 'prison_meal') && freeEnd && s.phase !== 'curfew') {
     if (!canHaveMeal(s)) { await G.ui.showInspect(t('mealp.done')); return; }
     const pick = await mealPicker(s);
     if (pick) await eatMeal(pick);

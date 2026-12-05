@@ -1025,6 +1025,8 @@ const ROOMS_SRC: RoomSrc[] = [
       // 落書き：前は下の壁ぎわの床（縦 18、今は歩かない）。左の石壁（本棚の上）へ
       // 食卓の右端の木のカップとサイコロ：嘘つきダイス（S07、ui/subhub.ts の diceTableScreen）。席の立つ位置（横 15・17）とは重ならない。
       // 食卓は 4 人掛け（2026-12-03、data/prison_table4.json）で右端が x 1203 になったので、横 19 から調べる
+      // 食卓のまん中：監獄棟の夕食・朝食（2026-12-05 本人「監獄棟は監獄棟でご飯を食べる」）。誘う人を選んで同じ卓で食べる（app/meal.ts）
+      {id:'cells_meal',x:16,y:14,mark:[1055,690],text:'看守が運んできた食事が、食卓に並んでいる。',event:'prison_meal'},
       {id:'cells_dice',x:19,y:12,mark:[1158,712],text:'食卓の端に、木のカップとサイコロが置いてある。',event:'prison_dice'},
       // 運動用のマット：腕立て勝負（S08、ui/subhub.ts の pushupScreen）。腰かけの立つ位置（横 5・縦 12）とは重ならない
       {id:'cells_pushup',x:2,y:14,mark:[222,890],text:'床に運動用のマットが敷いてある。',event:'prison_pushup'},

@@ -22,8 +22,8 @@ export type NightKind = 'petition' | 'radio' | 'bluff';
 /** 起きる時刻（分）。1 夜に 1 つなので、重なった時は先に始まった方 */
 export const NIGHT: Record<NightKind, { from: number; to: number; minNpcs: number }> = {
   petition: { from: 19 * 60 + 15, to: 19 * 60 + 55, minNpcs: 2 },
-  radio: { from: 21 * 60 + 15, to: 21 * 60 + 55, minNpcs: 3 },
-  bluff: { from: 21 * 60, to: 21 * 60 + 50, minNpcs: 3 },
+  radio: { from: 22 * 60 + 30, to: 23 * 60 + 10, minNpcs: 3 },
+  bluff: { from: 22 * 60, to: 22 * 60 + 50, minNpcs: 3 },
 };
 export const NIGHT_ORDER: NightKind[] = ['petition', 'radio', 'bluff'];
 
