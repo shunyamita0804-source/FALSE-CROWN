@@ -16,7 +16,7 @@ import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { NPC_BY_ID } from '../../data/characters';
-import { CIN, cinAi, cinOpinion, cinTeamOf, bondOf, dealsOf, grillTopics, lieTags, STAGES, stepOutNow, topicCount, type CinMove, type CinSight, type CinState, type CinView, type TeamId } from '../../matches/cin';
+import { agreeNeed, sureCount, CIN, cinAi, cinOpinion, cinTeamOf, bondOf, dealsOf, grillTopics, lieTags, STAGES, stepOutNow, topicCount, type CinMove, type CinSight, type CinState, type CinView, type TeamId } from '../../matches/cin';
 import { applyGrill, grillAnswer, heroAnswer, type GrillOutcome, type GrillTone } from '../../core/cin_grill';
 import { npcOut, planDebate, resolveOut, sparks, type Debate, type DebateLine, type DebateOut } from '../../core/cin_debate';
 import { buildCtx } from '../../core/runner';
@@ -595,6 +595,9 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   /** 段が変わった（ヒントが増えた）・チームの答えが暫定で決まった・最終回答で確定した：知らせる */
   let stageSeen = '';
   let fixSeen = 0;
+  let waitKey = '';
+  let waitAt = 0;
+  const nudged = new Set<string>();
   let resultSeen = -1;
   const watchFlow = () => {
     const S = st();
@@ -617,6 +620,20 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       toast(`${t('cin.fixToast', { lane: laneName(e.lane ?? 0, v.lanes[e.lane ?? 0]?.len ?? 0), text: e.text ?? '' })}${next}`, 'info', 3600);
     }
     fixSeen = S.log.length;
+    // あと 1 人（主人公）の賛成で決まる案が続いたら、仲間が声をかける（主人公の賛成待ちで相談が止まって見えないように）
+    if (tm.status === 'solving' && S.live && phase() === 'answer') {
+      const cur = tm.cur ?? 0;
+      const need = agreeNeed(tm.members.length);
+      const c = tm.cands.filter((x) => x.lane === cur && !tm.lanes[cur]?.pick).find((x) => sureCount(x) === need - 1 && (x.support.hero ?? 0) < 2);
+      const k = c ? `${S.qi}:${c.id}` : '';
+      if (k !== waitKey) { waitKey = k; waitAt = clk; }
+      else if (c && !nudged.has(k) && clk - waitAt > 7000) {
+        nudged.add(k);
+        const ws = tm.members.filter((m): m is NpcId => m !== 'hero' && (c.support[m] ?? 0) >= 2 && !!s.actors[m]?.alive);
+        const by = ws.length ? ws[hashOf(k) % ws.length] : null;
+        if (by) chatSay(by, tn(`cin.nudge.${hashOf(k) % 3}`, by, { text: c.text }), cur);
+      }
+    }
     if (tm.status !== 'solving' && resultSeen !== S.qi) {
       resultSeen = S.qi;
       if (tm.lanes.some((l) => l.status === 'solved' && l.stage === 1)) solvedAt.set(S.qi, 1);
@@ -1420,6 +1437,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!S.live) return;
     const talking = phase() === 'answer' && S.sub === 'talk';
     S.paced = talking;
+    S.endsSoon = talking && S.stage >= STAGES && slot.stageLeft > 0 && slot.stageLeft <= 45_000;
     watchFlow();
     if (!talking) { talkQ.length = 0; return; }
     // 開発版のみ：画面の自動確認で問題を早送りする時は間を詰める
@@ -1461,7 +1479,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       ui.npc?.(p, mv);
       const quick = mv.t === 'propose';
       // 自分のチームでは、手の合間に別の仲間が考えを口にする（相談の量を増やす。2026-12-04 本人「チーム内の会話も濃く多く」）
-      if (tm.id === team('hero') && !fast && !quick && hash(`${p}:${S.qi}:${S.stage}:${S.round}:muse`) % 100 < (early ? 30 : 55)) {
+      if (tm.id === team('hero') && !fast && !quick && mv.t !== 'pass' && hash(`${p}:${S.qi}:${S.stage}:${S.round}:muse`) % 100 < (early ? 30 : 55)) {
         const m2 = mates.filter((m) => m !== p && s.actors[m]?.pos.room === room)[hash(`${p}:${S.round}:m2`) % Math.max(1, mates.length - 1)];
         if (m2) {
           const v2 = eng.view(slot.state, m2) as CinView;
@@ -1474,7 +1492,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       }
       // 次の人まで：案が出た直後は賛否が 1〜2 秒で続く。ヒント直後は 2〜3 秒、その後は 6〜10 秒
       const hk = hash(`${p}:${S.qi}:${S.stage}:${S.round}`);
-      paceAt.set(tm.id, clk + (fast ? 900 : quick ? 1200 + (hk % 3) * 300 : early ? 2000 + (hk % 4) * 300 : 6000 + (hk % 5) * 1000));
+      // 見送り（チャットに何も出ない手）は間を空けない。次の人がすぐ考える
+      paceAt.set(tm.id, clk + (fast ? 900 : mv.t === 'pass' ? 700 : quick ? 1200 + (hk % 3) * 300 : early ? 2000 + (hk % 4) * 300 : 6000 + (hk % 5) * 1000));
     }
     grillTick();
   };

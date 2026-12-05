@@ -556,5 +556,8 @@
   "cin.waitReveal": "All teams are in. On to the answers",
   "cin.res.good": "\"Nice, that went well!\"",
   "cin.res.mid": "\"Got some of them. Not bad.\"",
-  "cin.res.bad": "\"All wrong... let's win it back next time.\""
+  "cin.res.bad": "\"All wrong... let's win it back next time.\"",
+  "cin.nudge.0": "One more and it's set. OK with \"{text}\"?",
+  "cin.nudge.1": "If you back \"{text}\", we can lock it in for now.",
+  "cin.nudge.2": "So? Can we go with \"{text}\"?"
 }

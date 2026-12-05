@@ -5261,3 +5261,7 @@ html[data-ui-assets~="v11/cin/cn_day_sep"] .cin-sep.cin-focus { border-image: no
 .cin-res-row.ng { border-color: #a65050; background: rgba(46,18,26,0.85); }
 .cin-res-row.ng .m { color: #ff9a9a; }
 .cin-res-row small { color: var(--ivory-dim); white-space: nowrap; }
+.cin-pop-res-card .cin-res-rows { margin: 6px 0 4px; gap: 4px; }
+.cin-pop-res-card .cin-res-row { padding: 3px 12px; }
+.cin-pop-res-card .cin-pop-res { font-size: 1.2em; }
+.cin-pop-res-card .cin-pop-sub { font-size: 0.8em; line-height: 1.35; }

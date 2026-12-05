@@ -192,6 +192,8 @@ export interface CinState {
   /** 試合の後の関係への反映を済ませた（core/cin_social.ts） */
   socialDone?: boolean;
   live?: boolean;
+  /** 会場の時間：最後の段の締切が近い（残り 45 秒。cinhall の pace が立てる。NPC が合わない暫定のまま最終回答を押すのはこの時だけ） */
+  endsSoon?: boolean;
   /** 相談の NPC の手を、会場の画面（ui/games/cinhall.ts）が 1 人ずつ間を空けて出す（2026-12-04 本人「チャットが速い」） */
   paced?: boolean;
   waiting?: Record<string, boolean>;
@@ -819,6 +821,8 @@ export interface CinLaneView { lane: number; qid: string; genre: string; mask: s
   sent: string | null;
   /** 自分のチームのいちばん支持の多い候補と支持の数。fit はチームのヒントから見た、その候補の当てはまり（0〜1。NPC の最終回答の判断） */
   lead: { text: string; n: number; fit: number } | null;
+  /** チームの案のうち、チームのヒントにいちばん合う物（mine＝自分がはっきり賛成している） */
+  top: { cid: number; text: string; fit: number; mine: boolean } | null;
   /** 暫定の答え（文・決めた段・今の賛成の数） */
   pick: { text: string; stage: number; n: number; cid: number } | null }
 export interface CinView {
@@ -920,6 +924,7 @@ export interface CinView {
   cands0: CinCandData[];
   ready: boolean;
   live: boolean;
+  endsSoon: boolean;
   /** この段階で、もう自分の候補を出した（提案は 1 人 1 つ） */
   proposed: boolean;
   /** 問い詰められる件（仲間の怪しい動き。rumor は噂で聞いただけ） */
@@ -996,16 +1001,28 @@ function giftBlock(s: CinState, p: CharId, to: CharId, lane = 0): boolean {
  * NPC がこの手番で考える答え（会場の手番ごとに順に回す）。投票の時は、まだ票を入れていない答え。
  * チームが解き終えていれば、当てた答えのうち、まだ解いているチームがある物（1 文字を教える・約束の相手に伝える）
  */
+/** 暫定の答えが、そのチームに今見えているヒントにどれだけ合うか（0〜1。ヒントの問題でなければ 1） */
+export function pickFit(s: CinState, tm: CinTeam, l: number): number {
+  const pk = tm.lanes[l]?.pick;
+  if (!pk) return 1;
+  const ql = q(s, l, s.qi);
+  if (!clueModeOf(ql)) return 1;
+  return teamFit(ql, teamHints(s, ql, tm.id, STAGES, qnOf(s, l, s.qi))).find((x) => norm(x.t) === norm(pk.text))?.fit[Math.min(s.stage, STAGES) - 1] ?? 0;
+}
 export function focusLane(s: CinState, p: CharId): number {
   const tm = teamOf(s, p);
   if (!tm?.lanes?.length) return 0;
   const open = tm.lanes.map((l, i) => (l.status === 'solving' ? i : -1)).filter((i) => i >= 0);
   // 主人公の画面は、自分で選ばない限りチームの今の答えのまま（勝手に別の答えへ回さない）
-  if (p === 'hero' && tm.status === 'solving') return tm.cur ?? 0;
+  if (p === 'hero' && s.live && tm.status === 'solving') return tm.cur ?? 0;
   if (tm.status === 'solving' && open.length) {
     // チームの取り組む答え。3 つとも暫定で埋まったら、見直しのために順に回す
     // 段が変わった最初の手は、暫定で決めた答えを新しいヒントで見直すことがある（後のヒントで前の誤りに気づく）
     const picked = open.filter((l) => tm.lanes[l].pick);
+    // 新しいヒントで暫定の答えが合わなくなった答えは、段の初めのうちに見直しに行く（暫定→見直しの流れ。2026-12-05 v2）
+    const acts = s.acts[p] ?? 0;
+    const doubt = picked.filter((l) => pickFit(s, tm, l) < N.doubtFit);
+    if (doubt.length && hashS(`${p}:${s.qi}:${s.stage}:${acts}:dv`) % 100 < 55) return doubt[hashS(`${p}:${s.qi}:${s.stage}:dl`) % doubt.length];
     if (!allPicked(tm)) return picked.length && !(s.acts[p] ?? 0) && s.stage > 1 && hashS(`${p}:${s.qi}:${s.stage}:rv`) % 100 < 45 ? picked[hashS(`${p}:${s.qi}:${s.stage}:rl`) % picked.length] : tm.cur ?? 0;
     return open[((s.acts[p] ?? 0) + hashS(`${p}:${s.qi}:${s.stage}`)) % open.length];
   }
@@ -1038,6 +1055,16 @@ function viewOf(s: CinState, p: CharId | 'spectator', laneIn?: number): CinView 
         if (!c || !tm) return null;
         const f = clueModeOf(ql) ? teamFit(ql, teamHints(s, ql, tm.id, STAGES, qnOf(s, l, qi0))).find((x) => norm(x.t) === norm(c.text))?.fit[stageIdx] ?? 0 : 0;
         return { text: c.text, n: Object.keys(c.support).length, fit: f };
+      })(),
+      top: (() => {
+        if (!tm || !clueModeOf(ql)) return null;
+        const fs = teamFit(ql, teamHints(s, ql, tm.id, STAGES, qnOf(s, l, qi0)));
+        let best: { cid: number; text: string; fit: number; mine: boolean } | null = null;
+        for (const c of tm.cands.filter((x) => x.lane === l)) {
+          const f = fs.find((x) => norm(x.t) === norm(c.text))?.fit[stageIdx] ?? 0;
+          if (!best || f > best.fit) best = { cid: c.id, text: c.text, fit: f, mine: !!me && (c.support[me] ?? 0) >= 2 };
+        }
+        return best;
       })() };
   });
   return {
@@ -1112,6 +1139,7 @@ function viewOf(s: CinState, p: CharId | 'spectator', laneIn?: number): CinView 
     cands0: !inQ ? [] : clueModeOf(qq) ? teamFit(qq, teamHints(s, qq, tm?.id, STAGES, qn0)) : qq.cands.map((c) => ({ t: c.t, fit: c.fit, tags: c.tags })),
     ready: !!(me && s.ready[me]),
     live: !!s.live,
+    endsSoon: !!s.endsSoon,
     proposed: !!me && proposedNow(s, me, lane),
     grillTopics: me && s.phase === 'answer' ? grillTopics(s, me) : [],
     pms: me ? structuredClone((s.pms ?? []).filter((x) => x.from === me || x.to === me)) : [],
@@ -1248,8 +1276,9 @@ function wantsFinal(v: CinView, ctx: AiCtx): boolean {
   const fitOf = (l: CinLaneView) => (l.lead && l.pick && norm(l.lead.text) === norm(l.pick.text) ? l.lead.fit : 0.3);
   const sure = v.lanes.every((l) => fitOf(l) >= N.finalFit);
   const others = v.finalBy.length;
-  const late = v.stage >= STAGES;
-  const p = others ? (sure || late ? 0.85 : 0.45) : sure ? 0.4 + ctx.personality.initiative / 250 : late ? 0.3 : 0.06;
+  // 最後の段の終わり近く（会場の時間では残り 45 秒、自動対戦では後半の巡）。それまでは、合わない暫定を見直してから押す
+  const late = v.stage >= STAGES && (v.live ? v.endsSoon : v.round >= TALK_ROUNDS - 2);
+  const p = sure ? (others ? 0.85 : 0.4 + ctx.personality.initiative / 250) : late ? (others ? 0.6 : 0.25) : others ? 0.08 : 0.02;
   return Rng.from(`cin:final|${ctx.self}|${v.qid}|${v.stage}|${v.round}|${others}`).chance(p);
 }
 
@@ -1345,7 +1374,7 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
   }
   if (!pick) return { t: 'pass' };
   // 行き詰まり：今の答えに 2 人以上の支持が集まらないまま巡が重なったら、まだの答えへ後回し（2026-12-05 本人の進行案 v2）
-  if (!v.allPicked && v.lane === v.cur && v.round >= (v.live ? 4 : 3) && !v.cands.some((c) => nSupV(c) >= 2) && !v.log.some((x) => x.kind === 'focus' && x.stage === v.stage)) {
+  if (!v.allPicked && v.lane === v.cur && v.round >= (v.live ? 4 : 3) && (!v.cands.some((c) => nSupV(c) >= 2) || (v.live && v.round >= 14)) && !v.log.some((x) => x.kind === 'focus' && x.stage === v.stage)) {
     const next = v.lanes.find((l) => l.lane !== v.cur && !l.pick && l.status === 'solving');
     if (next && Rng.from(`cin:skip|${me}|${v.qid}|${v.stage}|${v.round}`).chance(0.3)) return { t: 'focus', lane: next.lane };
   }
@@ -1385,6 +1414,9 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
       return { t: 'object', cid: lead.id, reason };
     }
   }
+  // 自分の見ている答えでやることが無い：ほかの答えで、ヒントによく合う案が暫定になりきれていなければ賛成しに行く（見直し。2026-12-05 v2）
+  const help = v.teamStatus === 'solving' ? v.lanes.find((l) => l.lane !== v.lane && l.status === 'solving' && l.top && !l.top.mine && l.top.fit >= N.helpFit && (!l.pick || norm(l.pick.text) !== norm(l.top.text))) : undefined;
+  if (help && !bad && ctx.rng.chance(N.helpChance)) return { t: 'support', cid: help.top!.cid, conf: help.top!.fit >= 0.65 ? 3 : 2, lane: help.lane };
   return { t: 'pass' };
 }
 
@@ -1503,7 +1535,18 @@ function pendingOf(s: CinState): CharId[] {
 function talkPending(s: CinState): CharId[] {
   if (s.phase !== 'answer') return [];
   // 会場の時間：主人公の手番は待たない（主人公はいつでも話せる。段は時間で進む。2026-12-05 本人「勝手に終わる」の元）
-  return rotate(s, talkers(s).filter((p) => (s.acts[p] ?? 0) < s.round && !(s.live && p === 'hero')));
+  return rotate(s, talkers(s).filter((p) => !(s.live && p === 'hero') && turnOpen(s, p)));
+}
+/**
+ * その人の手番が来ているか。自動対戦は全員そろって巡を進める。会場の時間はチームごとの順番（遅いチームを待たない。
+ * 2026-12-05 ブラウザ確認：全チームの巡を待って 80 秒で 7 手しか進まず、1 段目で何も決まらなかった）
+ */
+function turnOpen(s: CinState, p: CharId): boolean {
+  const a = s.acts[p] ?? 0;
+  const tm = teamOf(s, p);
+  if (!s.live || !tm || tm.status !== 'solving') return a < s.round;
+  const mates = talkers(s).filter((x) => x !== 'hero' && teamOf(s, x) === tm);
+  return a <= Math.min(...mates.map((x) => s.acts[x] ?? 0));
 }
 /** 点を分けているチームで、まだ答えていない人（相談の段階と並行） */
 function splitPending(s: CinState): CharId[] {
@@ -1525,9 +1568,15 @@ function bumpTalk(s: CinState, p: CharId): void {
 function advanceTalk(s: CinState): void {
   // 解き終えたチームの人（1 巡目だけ受付で話せる）は待たない。待つと、解き終えて歩いている主人公の手番で
   // 他のチームの相談が締切まで止まる（2026-12-04 本人「答え決まってまたカウントダウン」）
-  if (s.phase !== 'answer' || talkPending(s).some((p) => teamOf(s, p)?.status === 'solving')) return;
+  if (s.phase !== 'answer' || (!s.live && talkPending(s).some((p) => teamOf(s, p)?.status === 'solving'))) return;
   // 会場の時間：巡に上限なし（段は時間で進む）。自動対戦は TALK_ROUNDS 巡で次の段（時間の代わり）
-  if (s.live || s.round < TALK_ROUNDS) { s.round++; return; }
+  if (s.live) {
+    // 会場の時間：巡は「いちばん遅いチームが何手打ったか」（NPC の判断の目安だけ。段は時間で進む）
+    const npcs = talkers(s).filter((x) => x !== 'hero' && teamOf(s, x)?.status === 'solving');
+    if (npcs.length) s.round = Math.max(s.round, 1 + Math.min(...npcs.map((x) => s.acts[x] ?? 0)));
+    return;
+  }
+  if (s.round < TALK_ROUNDS) { s.round++; return; }
   if (anyAway(s)) return;
   endStage(s);
 }
@@ -1651,7 +1700,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         const asked = (s.asks ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.to === p);
         if (asked && tm.status === 'solving' && m.t === 'buy') return buyBlock(s, p) === null;
         if (asked && tm.status === 'solving' && m.t === 'report') return !awayNow(s, p) && !reportedNow(s, p) && reportStageOk(s, laneOfMove(m)) && typeof m.text === 'string' && !!m.text.trim() && m.text.length <= 30;
-        if (!talkers(s).includes(p) || (!(s.live && p === 'hero') && (s.acts[p] ?? 0) >= s.round)) return false;
+        if (!talkers(s).includes(p) || (!(s.live && p === 'hero') && !turnOpen(s, p))) return false;
         if (m.t === 'pass') return true;
         if (m.t === 'visit') return O.crossTalk === 'desk' && !visitedNow(s, p);
         if (m.t === 'xtell') return O.crossTalk === 'desk' && visitedNow(s, p) && !toldNow(s, p) && s.players.includes(m.to) && s.team[m.to] !== s.team[p] && typeof m.text === 'string' && !!m.text.trim() && m.text.length <= 30;
