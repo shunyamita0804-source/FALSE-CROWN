@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest';
+import { CLOCK } from '../src/core/clock';
+import { aliveNpcs } from '../src/core/state';
+import { startMorning } from '../src/core/tournament';
+import { NPC_IDS, type NpcId } from '../src/data/characters';
+import { addFriend, friendOf } from '../src/core/friendship';
+import { WASH, markWash, resolveWash, stuckLetsIn, tierLine, tierOf, washDone, washPlan, type WashId } from '../src/core/washEvents';
+import { genderOf } from '../src/world/access';
+import { newGame } from '../src/core/state';
+import { POOL_IDS } from '../src/data/characters';
+
+function at(seed: number, day: number, phase: 'night' | 'morning', minute: number, gender: 'm' | 'f' = 'm') {
+  const s = newGame({ gender, name: '試験 太郎', seed, cast: POOL_IDS.filter((x) => x !== 'npc_08_dojima') });
+  s.phase = 'morning';
+  startMorning(s);
+  s.day = day;
+  s.phase = phase;
+  s.phaseLeft = ((phase === 'night' ? CLOCK.curfew : CLOCK.main) - minute) * 1000;
+  s.hero.gender = gender;
+  s.actors.hero.house = 'living';
+  aliveNpcs(s).forEach((id) => { s.actors[id].house = 'living'; });
+  return s;
+}
+
+const FIRST_I = new Set(['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_09_asahina', 'npc_11_kisaragi', 'npc_12_kuze', 'npc_15_helena']);
+const ORE = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo']);
+
+describe('シャワー・トイレの出来事（2026-12-05 本人「全て採用・日別で横展開」）', () => {
+  it('人ごとの台詞が全員分ある（異性の 2 つ・習慣・忘れ物）', () => {
+    for (const id of NPC_IDS) {
+      expect(WASH.sh_queue.habit[id], id).toBeTruthy();
+      expect(WASH.sh_forgot.items[id], id).toBeTruthy();
+      for (const k of ['r1', 'r2', 'praise', 'away', 'plain']) expect(WASH.x_bump.people[id]?.[k], `${id} ${k}`).toBeTruthy();
+      for (const k of ['call1', 'call2', 'tell', 'help', 'no']) expect(WASH.x_stuck.people[id]?.[k], `${id} ${k}`).toBeTruthy();
+    }
+  });
+
+  it('一人称が人と合っている（私の人に俺・あたし、俺の人に「私」が混ざらない）', () => {
+    const per = (id: string): string[] => [
+      WASH.sh_queue.habit[id], ...Object.values(WASH.x_bump.people[id] ?? {}), ...Object.values(WASH.x_stuck.people[id] ?? {}),
+      ...['lines', 'pick', 'lose'].map((k) => WASH.sh_mirror[k][id] ?? ''),
+    ].filter(Boolean) as string[];
+    for (const id of NPC_IDS) {
+      for (const t of per(id)) {
+        if (FIRST_I.has(id)) expect(t, `${id}: ${t}`).not.toMatch(/俺|あたし/);
+        if (ORE.has(id)) expect(t, `${id}: ${t}`).not.toMatch(/私(?!物)/);
+      }
+    }
+  });
+
+  it('DAY1 は全員まだ他人行儀の段、DAY2 から友好度で変わる', () => {
+    const s1 = at(1, 1, 'night', CLOCK.bath + 10);
+    for (const id of aliveNpcs(s1)) expect(tierOf(s1, id)).toBe('first');
+    const s2 = at(1, 2, 'night', CLOCK.bath + 10);
+    const id = aliveNpcs(s2)[0];
+    const t2 = tierOf(s2, id);
+    expect(['cool', 'mid', 'close']).toContain(t2);
+  });
+
+  it('段ごとの行が全員・全段で空にならない', () => {
+    const fields: [WashId, string][] = [['sh_queue', 'open'], ['sh_queue', 'yieldRe'], ['sh_queue', 'takeRe'], ['sh_lukewarm', 'open'], ['sh_towel', 'open'], ['sh_towel', 'giveRe'], ['sh_towel', 'takeRe'], ['sh_forgot', 'thanks'], ['wc_broken', 'seen'], ['wc_paper', 'call'], ['wc_paper', 'thanks'], ['wc_sink', 'open'], ['wc_line', 'open'], ['wc_line', 'yieldRe']];
+    for (const day of [1, 2, 3]) {
+      const s = at(3, day, 'night', CLOCK.bath + 10);
+      for (const id of NPC_IDS) for (const [e, f] of fields) expect(tierLine(s, WASH[e][f], id), `${day} ${id} ${e}.${f}`).not.toBe('');
+    }
+  });
+
+  it('入浴の時間に前室に入ると出来事が選ばれ、シャワーは 1 日 1 つまで', () => {
+    const s = at(5, 2, 'night', CLOCK.bath + 10);
+    const men = aliveNpcs(s).filter((n) => genderOf(s, n) === 'm');
+    const p = washPlan(s, 'shower_vestibule', men.slice(0, 1));
+    expect(p).not.toBeNull();
+    expect(['sh_queue', 'sh_towel']).toContain(p!.id);
+    resolveWash(s, p!, 'yield');
+    expect(washDone(s, 'shower')).toBe(true);
+    expect(washPlan(s, 'shower_vestibule', men.slice(0, 1))).toBeNull();
+    // トイレは別に 1 つ起きる
+    expect(washPlan(s, 'toilet_vestibule', [])).not.toBeNull();
+  });
+
+  it('同じ出来事は続けず、まだ見ていない物から出る', () => {
+    const seen = new Set<string>();
+    const s = at(7, 2, 'night', CLOCK.nightwear + 30);
+    for (let d = 2; d < 8; d++) {
+      s.day = d;
+      const p = washPlan(s, 'toilet_vestibule', []);
+      expect(p).not.toBeNull();
+      expect(seen.has(p!.id), `day ${d} ${p!.id}`).toBe(false);
+      seen.add(p!.id);
+      markWash(s, p!);
+      if (seen.size >= 4) break;
+    }
+  });
+
+  it('朝の鏡の取り合いは、その 2 人が同じ棟にいる時だけ', () => {
+    const s = at(9, 2, 'morning', CLOCK.wake + 10);
+    const p = washPlan(s, 'shower_vestibule', []);
+    expect(p?.id).toBe('sh_mirror');
+    s.actors.npc_11_kisaragi.house = 'prison';
+    s.actors.npc_02_kanzaki.house = 'prison';
+    expect(washPlan(s, 'shower_vestibule', [])).toBeNull();
+  });
+
+  it('鍵が壊れて出られない：ヘレナは誰も中に入れない、友好度が低いと入れない、高いと入れる', () => {
+    const s = at(11, 3, 'night', CLOCK.nightwear + 30);
+    expect(stuckLetsIn(s, 'npc_15_helena')).toBe(false);
+    const coco = 'npc_03_kurose';
+    expect(friendOf(s, coco)).toBeLessThan(25);
+    expect(stuckLetsIn(s, coco)).toBe(false);
+    for (let i = 0; i < 12; i++) addFriend(s, 'hero', coco, 5, `t${i}`);
+    expect(friendOf(s, coco)).toBeGreaterThanOrEqual(25);
+    expect(stuckLetsIn(s, coco)).toBe(true);
+    for (let i = 0; i < 20; i++) addFriend(s, 'hero', 'npc_15_helena', 5, `h${i}`);
+    expect(stuckLetsIn(s, 'npc_15_helena')).toBe(false);
+  });
+
+  it('湯上がりの鉢合わせ：男性主人公がヘレナをほめると逆効果、目をそらすと少し良くなる', () => {
+    const s = at(13, 3, 'night', CLOCK.nightwear + 30, 'm');
+    const h = 'npc_15_helena';
+    const before = friendOf(s, h);
+    resolveWash(s, { id: 'x_bump', kind: 'shower', room: 'shower_vestibule', a: h }, 'praise');
+    expect(friendOf(s, h)).toBeLessThan(before);
+    s.day = 4;
+    const b2 = friendOf(s, h);
+    resolveWash(s, { id: 'x_bump', kind: 'shower', room: 'shower_vestibule', a: h }, 'away');
+    expect(friendOf(s, h)).toBeGreaterThan(b2);
+    expect(Number(s.flags['x_bump:npc_15_helena'])).toBe(2);
+  });
+});

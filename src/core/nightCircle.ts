@@ -12,7 +12,7 @@
 import data from '../data/night_circle.json';
 import { HIDDEN, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
-import { addFriend, addRespect } from './friendship';
+import { addFriend, addRespect, friendOf } from './friendship';
 import { addInfo, adjustRel, aliveNpcs, learn, rel, shortName, transfer } from './state';
 import { heroWing, wingNpcs } from './lifeScenes';
 import { CLOCK, clockMinutes } from './clock';
@@ -47,7 +47,7 @@ type Topic = { open: ByStyle; reply: ByStyle; choices: Choice[]; info: string };
 export const CIRCLE = data as unknown as {
   lounge: { intro: string; join: string; listen: string; pass: string; caught: string; joinLine: string; silent: string; topics: Record<TopicId, Topic> };
   cards: Record<string, string> & { invite: ByStyle; win: ByStyle; lose: ByStyle };
-  visit: { greet: ByStyle; q: string; topics: { id: VisitTopic; label: string }[]; hero: Record<VisitTopic, string>; reply: Record<VisitTopic, ByStyle>; good: string; plain: string; bye: ByStyle; close: string };
+  visit: { greet: ByStyle; people: Record<string, Record<VisitGreet, string>>; replyWarm: Record<VisitTopic, ByStyle>; byeWarm: ByStyle; q: string; topics: { id: VisitTopic; label: string }[]; hero: Record<VisitTopic, string>; reply: Record<VisitTopic, ByStyle>; good: string; plain: string; bye: ByStyle; close: string };
   prison: { intro: string; topics: Record<'rival' | 'gripe', Topic>; cards: string; play: string; watch: string; breadWin: string; breadLose: string };
 };
 export type VisitTopic = 'match' | 'tomorrow' | 'small';
@@ -64,8 +64,8 @@ export function wearingNight(s: GameState, id: CharId): boolean {
   if (!a || id === 'hero' || a.house === 'prison') return false;
   if (s.phase === 'curfew') return true;
   if (s.phase !== 'night') return false;
-  const m = clockMinutes(s);
-  return m >= CLOCK.nightwear + 30 || (m >= CLOCK.nightwear && !!s.flags[`sh:${s.day}:${id}`]);
+  // シャワーを浴びて出てきた人だけ（個室に着替えを取りに戻り→シャワー→部屋着。2026-12-05 本人。時刻だけで全員を着替えさせない）
+  return !!s.flags[`bathed:${s.day}:${id}`];
 }
 
 /** NPC が輪に集まりに行く時間か（棟ごと。監獄棟は部屋着に着替えないので時刻だけ） */
@@ -302,6 +302,36 @@ export function visitFit(owner: NpcId, topic: VisitTopic): boolean {
   const best = (Object.keys(score) as VisitTopic[]).sort((a, b) => score[b] - score[a] || a.localeCompare(b))[0];
   return best === topic || score[topic] >= 14;
 }
+export type VisitGreet = 'low' | 'mid' | 'high' | 'seenLow' | 'seenHigh' | 'deep';
+/** その夜、もう部屋着の姿を見たか（同じ部屋に居合わせた・話した。app/nightCircle.ts の tick が付ける） */
+export const sawNightKey = (s: GameState, id: CharId): string => `sawNight:${s.day}:${id}`;
+export function markSawNight(s: GameState): void {
+  const room = s.actors.hero.pos.room;
+  for (const [id, a] of Object.entries(s.actors)) {
+    if (id === 'hero' || !a.alive || a.pos.room !== room) continue;
+    if (wearingNight(s, id as NpcId) && !s.flags[sawNightKey(s, id as NpcId)]) s.flags[sawNightKey(s, id as NpcId)] = 1;
+  }
+}
+/** 友好度の段（DAY1 は全員まだ他人行儀。20 で打ち解け、40 から仲良し段、70 から深い一言が足される） */
+export function visitTier(s: GameState, owner: NpcId): 'low' | 'mid' | 'high' {
+  const f = friendOf(s, owner);
+  if (s.day <= 1 && f < 40) return 'low';
+  return f >= 40 ? 'high' : f >= 20 ? 'mid' : 'low';
+}
+/**
+ * 訪問の出だし（2026-12-05 本人の実機指摘：友好度 92 なのに初対面のような台詞、もうリビングで部屋着を見ているのに「この格好を見られるのは特別」）。
+ * 人ごとの台詞（data/night_circle.json の visit.people）。無い人は話し方ごとの前の台詞
+ */
+export function visitGreet(s: GameState, owner: NpcId): string[] {
+  const P = CIRCLE.visit.people[owner];
+  if (!P) return [byStyle(s, CIRCLE.visit.greet, owner)];
+  const tier = visitTier(s, owner);
+  const seen = !!s.flags[sawNightKey(s, owner)];
+  const first = seen ? (tier === 'high' ? P.seenHigh : P.seenLow) : P[tier];
+  return friendOf(s, owner) >= 70 && P.deep ? [first, P.deep] : [first];
+}
+/** 仲良し段（友好度 40〜）なら、返事と別れの言葉も親しい言い方に */
+export const visitWarm = (s: GameState, owner: NpcId): boolean => friendOf(s, owner) >= 40;
 export function resolveVisit(s: GameState, owner: NpcId, topic: VisitTopic): boolean {
   markCircle(s, `visit:${owner}`);
   const fit = visitFit(owner, topic);

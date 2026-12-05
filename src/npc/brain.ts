@@ -296,8 +296,16 @@ function think(state: GameState, a: Actor, rng: Rng): void {
     const mornKey = `shm:${state.day}:${id}`;
     const night = state.phase === 'night' && !state.flags[nightKey] && m >= nightShowerAt(state, id);
     const morn = state.phase === 'morning' && MORNING_SHOWER.has(id) && !state.flags[mornKey] && m >= morningShowerAt(state, id) && m < MORNING_SHOWER_TO;
-    if ((night || morn) && canEnter(state, id, sh) && reachable(state, a, sh) !== null) {
-      cands.push({ u: 40, run: () => {
+    // 夜は、まず自分の個室に戻って着替えを取ってから（2026-12-05 本人「個室に戻り着替えをとりシャワー室に行くリアルさ」）。
+    // 個室に着いたら少し支度をして、それからシャワーへ。浴びて出てきた人から部屋着（core/nightCircle.ts の wearingNight）
+    const prepKey = `shp:${state.day}:${id}`;
+    const retryAt = Number(state.flags[`shr:${state.day}:${id}`] ?? 0);
+    const clothes = night && !state.flags[prepKey] && a.house !== 'prison' && canEnter(state, id, home);
+    if (clothes && reachable(state, a, home) !== null) {
+      cands.push({ u: 40, run: () => { a.goal = { kind: 'goto', room: home, spot: homeSpot(state, id).spot, note: 'clothes', until: state.simTime + TRAVEL_MAX }; } });
+    } else if ((night || morn) && state.simTime >= retryAt && (!night || !state.flags[prepKey] || state.simTime - Number(state.flags[prepKey]) >= CLOTHES_TIME) && canEnter(state, id, sh) && reachable(state, a, sh) !== null) {
+      // 着替えを持ったら、寄り道せずにシャワーへ
+      cands.push({ u: night && state.flags[prepKey] ? 70 : 40, run: () => {
         state.flags[night ? nightKey : mornKey] = 1;
         if (night) state.flags[`bath:${state.day}:${id}`] = true;
         a.goal = { kind: 'goto', room: sh, note: 'shower', until: state.simTime + TRAVEL_MAX };
@@ -456,6 +464,8 @@ function takeSeat(state: GameState, a: Actor, rng: Rng): void {
   else setPathTo(state, a, t.x, t.y);
 }
 
+/** 個室で着替えを用意する時間（シャワーの前） */
+const CLOTHES_TIME = 5000;
 /** 部屋に入ってから、人にふさがれても席や地点へ歩き直し続ける時間と、歩き直す間隔 */
 const WALK_IN_PATIENCE = 25_000;
 const WALK_IN_WAIT = 400;
@@ -945,6 +955,11 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
       a.busyUntil = state.simTime + mealStay(state, rng.int(MEAL_MIN, MEAL_MAX));
       a.bubble = { text: '🍽', until: a.busyUntil };
       shareMeal(state, id);
+      a.goal = undefined;
+    } else if (a.goal?.note === 'clothes' && a.pos.room === homeOf(state, id) && !a.step && !a.path.length && !a.route.length) {
+      // 着替えを取った（少し支度をしてからシャワーへ。2026-12-05 本人）
+      state.flags[`shp:${state.day}:${id}`] = state.simTime;
+      a.busyUntil = state.simTime + CLOTHES_TIME;
       a.goal = undefined;
     } else if (a.goal?.note === 'bath' && a.pos.room === homeOf(state, id) && !a.step && !a.path.length && !a.route.length) {
       // 入浴は個室の中（画面には出さない）
