@@ -26,6 +26,7 @@ import { actorsIn, collisionOf, distance, homeSpot, moveActor, occupiedSet, seat
 import { conditionSpeed } from '../core/lifeScenes';
 import { nightPeople } from '../core/nightOut';
 import { circleRoomFor, circleUtility, isCircleSeat } from '../core/nightCircle';
+import { MORNING_SHOWER, MORNING_SHOWER_TO, morningShowerAt, nightShowerAt, toiletLikely, toiletPerDay } from '../core/routine';
 import { chatLines, fakeWhisper, pledgeLines, sayLines, whisper } from './chatter';
 import { HALL_ROOM, hallPickSpot, hallWanderSpots } from '../world/hallspots';
 import { hallWaiting } from '../core/hallwait';
@@ -149,6 +150,14 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   }
   // 就寝の支度：消灯の 40 分前からは、割り当てられた個室へ戻って過ごす
   if (bedtime(state, id) && canEnter(state, id, home)) {
+    // 寝る前のトイレ（全員、1 回。core/routine.ts）。済んでから個室へ
+    const wc = toiletRoomFor(state, id, def.gender);
+    if (!state.flags[`wcn:${state.day}:${id}`] && canEnter(state, id, wc) && reachable(state, a, wc) !== null) {
+      state.flags[`wcn:${state.day}:${id}`] = 1;
+      a.goal = { kind: 'goto', room: wc, note: 'toilet', until: state.simTime + TRAVEL_MAX };
+      startGoal(state, a);
+      return;
+    }
     a.goal = { kind: 'rest', room: home, spot: homeSpot(state, id).spot, note: 'bed', until: state.simTime + 900_000 };
     startGoal(state, a);
     return;
@@ -264,23 +273,35 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   if (state.phase !== 'night' && state.phase !== 'curfew' && canEnter(state, id, homeOf(state, id)) && reachable(state, a, homeOf(state, id)) !== null) {
     cands.push({ u: 1.5 + (100 - def.personality.explore) / 40, run: () => { a.goal = { kind: 'rest', room: homeOf(state, id), until: state.simTime + rng.int(50_000, 90_000) }; } });
   }
-  // トイレ（任意の生活行動。1 日 2 回まで。行くかどうかは時々。必須の作業やゲージは無い）。個室・洗面台は world/toilet.ts が動かす
+  // トイレ（core/routine.ts、2026-12-05 本人了承）：起きてすぐと寝る前は全員（寝る前は下の就寝の支度で）。日中は人ごとの回数まで、
+  // 食事の後・試合の前後に行きやすい。個室・洗面台は world/toilet.ts が動かす
   {
     const wc = toiletRoomFor(state, id, def.gender);
     const wkey = `wc:${state.day}:${id}`;
     const n = Number(state.flags[wkey] ?? 0);
-    if (state.phase !== 'curfew' && n < 2 && canEnter(state, id, wc) && reachable(state, a, wc) !== null) {
-      cands.push({ u: 1.2 - n * 0.5, run: () => { state.flags[wkey] = n + 1; a.goal = { kind: 'goto', room: wc, note: 'toilet', until: state.simTime + TRAVEL_MAX }; } });
+    const m = clockMinutes(state);
+    const wake = state.phase === 'morning' && !state.flags[`wcm:${state.day}:${id}`] && m < CLOCK.free;
+    const day = toiletPerDay(id) - 2;
+    if (state.phase !== 'curfew' && (wake || n < day) && canEnter(state, id, wc) && reachable(state, a, wc) !== null) {
+      const u = wake ? 24 : toiletLikely(m) ? 4.5 : 1.2 - n * 0.3;
+      cands.push({ u, run: () => { if (wake) state.flags[`wcm:${state.day}:${id}`] = 1; else state.flags[wkey] = n + 1; a.goal = { kind: 'goto', room: wc, note: 'toilet', until: state.simTime + TRAVEL_MAX }; } });
     }
   }
-  // シャワー（任意の生活行動。1 日 1 回まで。行くかどうかは時々。食事の時間帯には行かず、入浴の時間に少し行きやすい）。
-  // タオル棚・個室・返却かごは world/toilet.ts が動かす
+  // シャワー（core/routine.ts、2026-12-05 本人了承）：全員、夕食の後の入浴の時間に浴びる（人ごとに少しずつずらす。出た人から部屋着）。
+  // 朝も浴びる 5 人は、起きてから朝食の前に。タオル棚・個室・返却かごは world/toilet.ts が動かす
   {
     const sh = showerRoomFor(def.gender, a.house === 'prison');
-    const skey = `sh:${state.day}:${id}`;
-    const ls = state.phase === 'curfew' ? null : lifeSlot(clockMinutes(state));
-    if (state.phase !== 'curfew' && ls !== 'breakfast' && ls !== 'dinner' && !state.flags[skey] && canEnter(state, id, sh) && reachable(state, a, sh) !== null) {
-      cands.push({ u: ls === 'bath' ? 3 : 0.8, run: () => { state.flags[skey] = 1; a.goal = { kind: 'goto', room: sh, note: 'shower', until: state.simTime + TRAVEL_MAX }; } });
+    const m = clockMinutes(state);
+    const nightKey = `sh:${state.day}:${id}`;
+    const mornKey = `shm:${state.day}:${id}`;
+    const night = state.phase === 'night' && !state.flags[nightKey] && m >= nightShowerAt(state, id);
+    const morn = state.phase === 'morning' && MORNING_SHOWER.has(id) && !state.flags[mornKey] && m >= morningShowerAt(state, id) && m < MORNING_SHOWER_TO;
+    if ((night || morn) && canEnter(state, id, sh) && reachable(state, a, sh) !== null) {
+      cands.push({ u: 40, run: () => {
+        state.flags[night ? nightKey : mornKey] = 1;
+        if (night) state.flags[`bath:${state.day}:${id}`] = true;
+        a.goal = { kind: 'goto', room: sh, note: 'shower', until: state.simTime + TRAVEL_MAX };
+      } });
     }
   }
   // 監獄マッチ速報（18:00〜19:00、生活棟側）：見に行くかは人物しだい（参加者との関係、野心、好奇心）。何度も見に行くほど行きにくくなる
@@ -307,9 +328,7 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   if ((slot === 'breakfast' || slot === 'dinner') && !state.flags[`ate:${state.day}:${slot}:${id}`] && canEnter(state, id, mr) && reachable(state, a, mr) !== null) {
     cands.push({ u: 30 + (def.personality.loyalty - 50) / 25 + (60 - def.personality.ambition) / 30, run: () => { a.goal = { kind: 'goto', room: mr, spot: mr === 'dining' ? rng.pick(MEAL_SPOTS) : PRISON_MEAL_SPOT, note: 'meal', until: state.simTime + TRAVEL_MAX }; } });
   }
-  if (slot === 'bath' && !state.flags[`bath:${state.day}:${id}`] && canEnter(state, id, homeOf(state, id)) && reachable(state, a, homeOf(state, id)) !== null) {
-    cands.push({ u: 16 + (100 - def.personality.explore) / 30, run: () => { a.goal = { kind: 'rest', room: homeOf(state, id), note: 'bath', until: state.simTime + 50_000 }; } });
-  }
+
   // 休息（夜は個室へ）
   if (state.phase === 'night' && canEnter(state, id, homeOf(state, id))) {
     cands.push({ u: 2 + (100 - def.personality.explore) / 25, run: () => { a.goal = { kind: 'rest', room: homeOf(state, id), until: state.simTime + 60_000 }; } });

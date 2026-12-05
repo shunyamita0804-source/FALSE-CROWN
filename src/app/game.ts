@@ -477,7 +477,7 @@ export const G = {
         if (wing && !s.flags[`wingWarn:${s.day}`] && !G.heroBusy) {
           s.flags[`wingWarn:${s.day}`] = true;
           Sound.se('locked');
-          void G.ui.playStory([{ speaker: 'host_observer', text: t(wing === 'prison' ? 'wing.warnPrison' : 'wing.warnLiving', { name: shortName(s, 'hero') }) }]);
+          void G.ui.playStory([{ speaker: 'host_observer', text: t(wing === 'prison' ? 'wing.warnPrison' : wing === 'ground' ? 'wing.warnGround' : 'wing.warnLiving', { name: shortName(s, 'hero') }) }]);
           return;
         }
         // 歩いて扉に触れただけの時は何も出さない（行動ボタンを押した時だけ理由を伝える）
@@ -510,6 +510,20 @@ export const G = {
       clockEvents(s, before, clockMinutes(s), true);
     }
     freeEnd();
+  },
+
+  /** 自由時間の途中の予定（夕食・入浴など）まで進める。自由時間は続く（残り時間ぶん NPC は行動を続ける） */
+  skipTo(min: number): void {
+    const s = G.state;
+    if (!s || !freeEnd || s.phase === 'curfew') return;
+    const before = clockMinutes(s);
+    const d = Math.min(Math.max(0, s.phaseLeft), Math.max(0, (min - before) * 1000));
+    if (d <= 0) return;
+    fastForward(s, d);
+    s.phaseLeft -= d;
+    clockEvents(s, before, clockMinutes(s), true);
+    toast(t('hud.skipDone', { time: fmtClock(clockMinutes(s)) }), 'info', 2400);
+    save();
   },
 
   inFreePhase: () => !!freeEnd,

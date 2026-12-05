@@ -61,10 +61,14 @@ export function canEnter(state: GameState, who: CharId, roomId: string, lock?: s
   if (room.area === 'secret') return who === 'hero';
   // 棟は翌日のメインマッチの集合まで分かれたまま（2026-12-01 本人の決定）。監獄棟の人が棟の外（1F の会場）へ出られるのは、
   // 競技の集合から結果発表の後に棟へ歩いて戻るまでの間だけ。生活棟の人は監獄棟へは入れない
-  if (a.house === 'living') return room.area !== 'prison';
+  // 生活棟の人も、メインマッチの後（棟別の時間・監獄マッチの間・夜）は 1F の会場へ下りない。翌日の朝から（2026-12-05 本人「リビングにいるのにゲームホールに行けちゃった」）
+  if (a.house === 'living') return room.area !== 'prison' && !(room.area === 'ground' && EVENING_PHASES.has(state.phase));
   if (a.house === 'prison') return room.area === 'prison' || (room.area === 'ground' && MATCH_PHASES.has(state.phase));
   return true;
 }
+
+/** メインマッチの後、翌朝まで：生活棟の人も 1F の会場へは行かない */
+const EVENING_PHASES = new Set(['house', 'watch', 'night']);
 
 /** 監獄棟の人も会場（1F）を通れる時間：集合・ルール説明・作戦・競技・結果発表と、監獄マッチ */
 const MATCH_PHASES = new Set(['gather', 'rules', 'strategy', 'main', 'reward', 'gatherPrison', 'prison', 'elimination', 'final']);
@@ -74,11 +78,12 @@ export function passFn(state: GameState, who: CharId) {
 }
 
 /** 主人公が、今日の割り当てでない棟へ入ろうとしているか（管理人に注意される。app/game.ts） */
-export function wingBlocked(state: GameState, roomId: string): 'living' | 'prison' | null {
+export function wingBlocked(state: GameState, roomId: string): 'living' | 'prison' | 'ground' | null {
   const room = ROOMS[roomId];
   const h = state.actors.hero.house;
   if (!room || state.phase === 'curfew') return null;
   if (h === 'living' && room.area === 'prison') return 'living';
+  if (h === 'living' && room.area === 'ground' && EVENING_PHASES.has(state.phase)) return 'ground';
   if (h === 'prison' && room.area !== 'prison' && !canEnter(state, 'hero', roomId)) return 'prison';
   return null;
 }
@@ -106,6 +111,7 @@ function denyReasonJa(state: GameState, roomId: string, lock?: string): string {
   if (room.gender && genderOf(state, 'hero') !== room.gender) return room.gender === 'm' ? 'こちらは男性用だ。' : 'こちらは女性用だ。';
   const h = state.actors.hero.house;
   if (h === 'living' && room.area === 'prison') return '今日の割り当ては生活棟だ。監獄棟へは下りられない。';
+  if (h === 'living' && room.area === 'ground' && EVENING_PHASES.has(state.phase)) return 'メインマッチの後は、明日の朝まで生活棟で過ごす決まりだ。1F へは下りられない。';
   if (h === 'prison' && room.area !== 'prison') return '今日の割り当ては監獄棟だ。鉄扉の外へは出られない。';
   return '今は入れない。';
 }
