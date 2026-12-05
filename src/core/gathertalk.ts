@@ -17,7 +17,8 @@ import { hashString } from './rng';
 import type { GatherState } from './gather';
 
 export type GatherMood = 'nervous' | 'confident' | 'observe' | 'joke' | 'lastGood' | 'lastBad' | 'pledge' | 'close' | 'wary' | 'prison' | 'again';
-type Table = Partial<Record<GatherMood, string[]>>;
+/** here：会場にもう着いている時の言い換え（「行こう」「急ごう」「会場で」を言わない。2026-12-05 本人の実機） */
+type Table = Partial<Record<GatherMood, string[]>> & { here?: Partial<Record<GatherMood, string[]>> };
 const T = data as unknown as Record<string, Table>;
 const TR: Partial<Record<string, Record<string, Table>>> = { en: dataEn as unknown as Record<string, Table> };
 
@@ -57,10 +58,14 @@ export function gatherMood(state: GameState, g: GatherState, npc: NpcId): Gather
   return 'joke';
 }
 
-/** 一言を選ぶ（{name} は主人公の呼び名） */
-export function gatherLine(state: GameState, npc: NpcId, mood: GatherMood, heroName: string): string {
+/**
+ * 一言を選ぶ（{name} は主人公の呼び名）。here：もう会場に着いている（主人公が会場にいる）時は、歩きながらの言い方をしない文を選ぶ。
+ * その人の here に無い気分は、ふだんの文（場所によらない文）。英語は人ごとの here が無いので、共通の here を使う
+ */
+export function gatherLine(state: GameState, npc: NpcId, mood: GatherMood, heroName: string, here = false): string {
   const tr = getLang() === 'ja' ? null : TR[getLang()];
-  const lines = tr?.[npc]?.[mood] ?? tr?.default?.[mood] ?? T[npc]?.[mood] ?? T.default[mood] ?? T.default.again ?? [''];
+  const atVenue = here ? (tr ? tr[npc]?.here?.[mood] ?? tr.default?.here?.[mood] : T[npc]?.here?.[mood] ?? (T[npc] ? undefined : T.default.here?.[mood])) : undefined;
+  const lines = atVenue ?? tr?.[npc]?.[mood] ?? tr?.default?.[mood] ?? T[npc]?.[mood] ?? T.default[mood] ?? T.default.again ?? [''];
   const i = hashString(`${state.seed}:${state.day}:${npc}:${mood}:line`) % lines.length;
   return lines[i].replace(/\{name\}/g, heroName);
 }

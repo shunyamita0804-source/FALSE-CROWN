@@ -76,7 +76,8 @@ export function gatherTalk(npc: NpcId): Promise<void> {
   const A = s.actors[npc];
   const def = NPC_BY_ID[npc];
   const mood = gatherMood(s, g, npc);
-  const text = gatherLine(s, npc, mood, shortName(s, 'hero'));
+  // 主人公がもう会場にいる時は「一緒に走る？」「行こう」などを言わない（2026-12-05 本人の実機）
+  const text = gatherLine(s, npc, mood, shortName(s, 'hero'), s.actors.hero.pos.room === g.venue || g.arrived.includes(npc));
   if (!g.talked.includes(npc)) g.talked.push(npc);
   return new Promise((resolve) => {
     let layer: Layer;

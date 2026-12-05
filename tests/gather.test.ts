@@ -148,7 +148,9 @@ describe('競技会場への集合移動', () => {
     const data = (await import('../src/data/gather_talk.json')).default as Record<string, Record<string, string[]> | string>;
     for (const [id, tab] of Object.entries(data)) {
       if (typeof tab === 'string') continue;
-      for (const lines of Object.values(tab)) for (const l of lines) expect(l, id).not.toMatch(/作戦|秘密|攻略|正解|ヒント/);
+      // here（会場に着いてからの言い方）は気分ごとの入れ子
+      const all = Object.values(tab).flatMap((x) => (Array.isArray(x) ? x : Object.values(x as Record<string, string[]>).flat()));
+      for (const l of all) expect(l, id).not.toMatch(/作戦|秘密|攻略|正解|ヒント/);
     }
   });
 });

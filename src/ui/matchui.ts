@@ -406,6 +406,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
         // 会場の時間（相談）の終わりは「締切」。選んだ手はそのまま使うので「既定の手」とは言わない
         if (!st.negotiation && !st.hall) toast(t('match.timeout'), 'bad');
         engine.unhold?.(slot.state);
+        engine.timeUp?.(slot.state);
         // 進行の声：ステージの制限時間（1 分以上）が切れた時だけ。手番ごとの短い時間では鳴らさない
         // クラウン・ゲートの締切は、画面の公開と一緒に「締め切りました。一斉に公開します」（cg_close）を言うので鳴らさない
         if ((st.time ?? 0) >= 60_000 && baseOf(slot.id) !== 'cg') { voiceChain = announce('time_up'); fxPop('time_up', t(st.hall ? 'fx.deadline' : 'fx.timeUp'), 1800); }
