@@ -1627,6 +1627,16 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (!p) continue;
       let mv = eng.ai(eng.view(slot.state, p), buildCtx(s, p, slot.id, rngOf(s)));
       if (!eng.validate(slot.state, p, mv)) mv = eng.defaultMove(slot.state, p);
+      // 連想で自分が口にした答え（まだ案に無く、今のヒントにも合う）を、そのまま案に出す（言ったことと出す案がずれない）
+      if (mv.t === 'propose' && (mv.lane ?? tm.cur) === tm.cur) {
+        const ns = nearSaid.get(`${S.qi}:${tm.id}:${tm.cur}`);
+        if (ns?.who === p && ns.text !== mv.text && !tm.cands.some((c) => c.text === ns.text)) {
+          const v = cinView(S, p, tm.cur);
+          const c = v.cands0.find((x) => x.t === ns.text);
+          const alt = { ...mv, text: ns.text };
+          if (c && [...c.t].length === [...v.mask].filter((x) => x !== ' ').length && v.hints.every((x) => !x || clueFits(c.t, c.tags, x)) && eng.validate(slot.state, p, alt)) mv = alt;
+        }
+      }
       ui.npc?.(p, mv);
       const quick = mv.t === 'propose';
       // 自分のチームでは、手の合間に別の仲間が考えを口にする（相談の量を増やす。2026-12-04 本人「チーム内の会話も濃く多く」）
