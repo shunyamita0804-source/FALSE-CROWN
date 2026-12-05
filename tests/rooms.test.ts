@@ -171,7 +171,7 @@ describe('個室の割り当て', () => {
       if (i === 240) at2100 = npcs.filter((id) => s.actors[id].pos.room === homeOf(s, id)).length;
     }
     const home = npcs.filter((id) => s.actors[id].pos.room === homeOf(s, id));
-    if (home.length < npcs.length - 1) throw new Error(npcs.filter((id) => !home.includes(id)).map((id) => `${id}@${s.actors[id].pos.room}:${s.actors[id].goal?.kind}${s.actors[id].goal?.note}:${s.actors[id].route.join('>')}:busy${(s.actors[id].busyUntil ?? 0) > s.simTime}`).join(' | '));
+    if (home.length < npcs.length - 1) throw new Error(npcs.filter((id) => !home.includes(id)).map((id) => `${id}@${s.actors[id].pos.room}(${s.actors[id].pos.x},${s.actors[id].pos.y})p${s.actors[id].path.length}s${!!s.actors[id].step}:${s.actors[id].goal?.kind}${s.actors[id].goal?.note}:${s.actors[id].route.join('>')}:busy${(s.actors[id].busyUntil ?? 0) > s.simTime}`).join(' | '));
     expect(home.length).toBeGreaterThanOrEqual(npcs.length - 1);
     expect(home).toContain(K);
     expect(at2100).toBeLessThan(npcs.length); // 23:00 の時点では、まだ外にいる人がいる

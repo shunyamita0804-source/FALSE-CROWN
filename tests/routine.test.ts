@@ -78,7 +78,8 @@ describe('水回りの暮らし（2026-12-05 本人了承）', () => {
     for (let i = 0; i < 60; i++) { fastForward(s, Math.round(1000 / CLOCK.realRate)); s.phaseLeft -= 1000; }
     const morn = aliveNpcs(s).filter((id) => MORNING_SHOWER.has(id));
     const done = morn.filter((id) => s.flags[`shm:${s.day}:${id}`]);
-    expect(done.length).toBeGreaterThanOrEqual(Math.max(0, morn.length - 1));
+    // 個室の中の時間を延ばした（12-05、トイレ 14〜22 秒）ので、起きてすぐのトイレの列で 1〜2 人は朝食に間に合わないこともある
+    expect(done.length).toBeGreaterThanOrEqual(Math.max(0, morn.length - 2));
     expect(aliveNpcs(s).filter((id) => !MORNING_SHOWER.has(id) && s.flags[`shm:${s.day}:${id}`])).toEqual([]);
   });
 

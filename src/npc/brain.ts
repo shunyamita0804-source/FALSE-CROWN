@@ -127,11 +127,15 @@ const corridorOf = (privateRoomId: string): string => ROOMS[privateRoomId].doors
 /**
  * 就寝の支度の時刻を過ぎているか。21:00 からは入浴で個室へ戻る人が多く、21:20 には全員が戻り始める。
  * 監獄棟の部屋を割り当てられていて上の階にいる人は、道のりが長いので 21:00 に戻り始める。
- * lead は「消灯の何分前か」。id を省くと 40 分前で判定する。
+ * lead は「消灯の何分前か」（人ごとに 50〜69 分前、2026-12-05）。id を省くと 50 分前で判定する。
  */
 export function bedLead(state: GameState, id?: CharId): number {
-  if (!id) return 40;
-  return isCell(homeOf(state, id)) && ROOMS[state.actors[id].pos.room]?.area !== 'prison' ? 60 : 40;
+  // 寝る前のトイレの個室の時間を延ばした（2026-12-05）ので、支度を 10〜29 分早める。人ごとにずらして、全員が同時にトイレに並ばないように
+  if (!id) return 50;
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const lead = 50 + (h % 20);
+  return isCell(homeOf(state, id)) && ROOMS[state.actors[id].pos.room]?.area !== 'prison' ? lead + 20 : lead;
 }
 export function bedtime(state: GameState, id?: CharId): boolean {
   return state.phase === 'night' && clockMinutes(state) >= CLOCK.curfew - bedLead(state, id);
