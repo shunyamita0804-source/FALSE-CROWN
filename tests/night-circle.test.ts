@@ -29,16 +29,16 @@ describe('部屋着の時間の小さな出来事（2026-12-05 本人「全て�
     expect(CIRCLE_TO).toBe(CLOCK.curfew - 40);
   });
 
-  it('部屋着：シャワーを浴びた人は 21:00 から、21:30 には全員。監獄棟の人は着替えない', () => {
-    const s = atNight(3, 21 * 60 + 5);
+  it('部屋着：シャワーを浴びて出てきた人だけ（時刻だけでは着替えない。2026-12-05 本人）。消灯後は全員、監獄棟の人は着替えない', () => {
+    const s = atNight(3, 21 * 60 + 40);
     const [a, b] = aliveNpcs(s) as NpcId[];
-    s.flags[`sh:${s.day}:${a}`] = 1;
+    s.flags[`bathed:${s.day}:${a}`] = 1;
     expect(wearingNight(s, a)).toBe(true);
     expect(wearingNight(s, b)).toBe(false);
-    const s2 = atNight(3, 21 * 60 + 40);
-    expect(wearingNight(s2, b)).toBe(true);
-    s2.actors[b].house = 'prison';
-    expect(wearingNight(s2, b)).toBe(false);
+    s.phase = 'curfew';
+    expect(wearingNight(s, b)).toBe(true);
+    s.actors[b].house = 'prison';
+    expect(wearingNight(s, b)).toBe(false);
   });
 
   it('部屋：生活棟はリビング＝話の輪・遊戯室＝ハイ＆ロー、監獄棟は共同牢の食卓だけ', () => {
@@ -122,7 +122,7 @@ describe('部屋着の時間の小さな出来事（2026-12-05 本人「全て�
     const npcs = aliveNpcs(s);
     s.actors.hero.house = 'living';
     npcs.forEach((id, i) => { s.actors[id].house = i < 3 ? 'prison' : 'living'; });
-    for (const id of npcs) { s.flags[`sh:${s.day}:${id}`] = 1; placeIn(s, id, homeOf(s, id)); }
+    for (const id of npcs) { s.flags[`bathed:${s.day}:${id}`] = 1; placeIn(s, id, homeOf(s, id)); }
     let seen = 0;
     let prisonSeen = 0;
     const step = 1000;
@@ -138,5 +138,36 @@ describe('部屋着の時間の小さな出来事（2026-12-05 本人「全て�
     if (seen < 3) throw new Error(aliveNpcs(s).map((id) => `${id}@${s.actors[id].pos.room}:${s.actors[id].goal?.kind}/${s.actors[id].goal?.note}:seat${!!s.actors[id].seat}:h${s.actors[id].house}`).join(' | '));
     expect(seen).toBeGreaterThanOrEqual(3);
     expect(prisonSeen).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('消灯前の訪問の出だし（2026-12-05 本人の実機指摘）', () => {
+  it('友好度と「その夜もう部屋着を見たか」で台詞が変わる。人ごとの台詞が全員にある', async () => {
+    const { visitGreet, sawNightKey, CIRCLE } = await import('../src/core/nightCircle');
+    const { addFriend } = await import('../src/core/friendship');
+    const s = atNight(5, 21 * 60 + 40);
+    s.day = 3;
+    const ids = aliveNpcs(s) as NpcId[];
+    for (const id of ids) {
+      const P = CIRCLE.visit.people[id];
+      if (!P) continue;
+      for (const k of ['low', 'mid', 'high', 'seenLow', 'seenHigh', 'deep']) expect(P[k as never], `${id} ${k}`).toBeTruthy();
+      s.friend[id] = 5;
+      const low = visitGreet(s, id);
+      expect(low[0]).toBe(P.low);
+      s.flags[sawNightKey(s, id)] = 1;
+      expect(visitGreet(s, id)[0]).toBe(P.seenLow);
+      for (let i = 0; i < 30; i++) addFriend(s, 'hero', id, 5, `t${i}`);
+      const hi = visitGreet(s, id);
+      expect(hi[0]).toBe(P.seenHigh);
+      delete s.flags[sawNightKey(s, id)];
+      expect(visitGreet(s, id)[0]).toBe(P.high);
+    }
+    // ロザリーの「特別なことよ？」は、もう部屋着を見た夜には出ない
+    expect(Object.values(CIRCLE.visit.people.npc_11_kisaragi).join()).not.toMatch(/光栄に思いなさい/);
+  });
+  it('ココの出だしに「あ……あなた」の呼びかけがない', async () => {
+    const { CIRCLE } = await import('../src/core/nightCircle');
+    expect(Object.values(CIRCLE.visit.people.npc_03_kurose).join()).not.toMatch(/あ……あなた|あ、あなた/);
   });
 });

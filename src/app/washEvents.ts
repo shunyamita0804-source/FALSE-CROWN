@@ -1,0 +1,194 @@
+/**
+ * シャワー・トイレの小さな出来事の流れ（決まりは core/washEvents.ts、台詞は data/wash_events.json）。
+ * 主人公が前室（か男女の内部）に入ると、少しして起きる。相手がまだ来ていなければ、入った時にはもう居たことにする。
+ */
+import { G } from './game';
+import { fillLine, toStory } from './life';
+import { choose, toast } from '../ui/dom';
+import { shortName } from '../core/state';
+import { placeIn } from '../world/sim';
+import { genderOf } from '../world/access';
+import {
+  WASH, WASH_ROOMS, fillWash, resolveWash, stuckHelper, stuckLetsIn, tierLine, tierOf, vestibuleOf, washDone, washPlan, xCount, type WashPlan,
+} from '../core/washEvents';
+import { wingNpcs } from '../core/lifeScenes';
+import type { CharId, NpcId } from '../data/characters';
+
+type L = { s: string; t: string; e?: string };
+const DELAY = 1400;
+let busy = false;
+let armed: { key: string; at: number } | null = null;
+const story = (lines: L[]) => G.ui.playStory(toStory(lines));
+export const washHolding = (): boolean => busy || armed !== null;
+
+const GROUP_OF = (v: string) => Object.keys(WASH_ROOMS).filter((r) => vestibuleOf(r) === v);
+
+export function washTick(holdOthers: boolean): void {
+  const s = G.state;
+  if (!s || busy || G.heroBusy || holdOthers) { armed = null; return; }
+  const room = s.actors.hero.pos.room;
+  const kind = WASH_ROOMS[room];
+  if (!kind || washDone(s, kind)) { armed = null; return; }
+  const key = `${kind}:${s.day}:${room}`;
+  if (!armed || armed.key !== key) { armed = { key, at: s.simTime }; return; }
+  if (s.simTime - armed.at < DELAY) return;
+  armed = null;
+  const vest = vestibuleOf(room);
+  const present = wingNpcs(s).filter((n) => GROUP_OF(vest).includes(s.actors[n].pos.room));
+  const p = washPlan(s, room, present);
+  if (!p) return;
+  void play(p, vest);
+}
+
+/** 相手をその場に（同性・男女に関係ない物は主人公の近く、出られない人は異性用の内部に） */
+function stage(p: WashPlan, vest: string): void {
+  const s = G.state!;
+  const hero = s.actors.hero;
+  for (const n of [p.a, p.b].filter(Boolean) as NpcId[]) {
+    const a = s.actors[n];
+    a.goal = undefined; a.path = []; a.route = [];
+    a.busyUntil = s.simTime + 30_000;
+    if (p.id === 'x_stuck') {
+      const inner = GROUP_OF(vest).find((r) => r !== vest && r.endsWith(genderOf(s, n) === 'f' ? '_female' : '_male'));
+      if (inner && a.pos.room !== inner) placeIn(s, n, inner);
+    } else if (p.id !== 'sh_forgot' && a.pos.room !== hero.pos.room) placeIn(s, n, hero.pos.room, { x: hero.pos.x + 1, y: hero.pos.y });
+  }
+}
+
+async function play(p: WashPlan, vest: string): Promise<void> {
+  busy = true;
+  G.heroBusy = true;
+  try {
+    stage(p, vest);
+    await run(p);
+    G.save();
+  } finally {
+    busy = false;
+    G.heroBusy = false;
+  }
+}
+
+const by = (p: WashPlan, m: Record<string, unknown>, id: NpcId) => fillWash(G.state!, tierLine(G.state!, m as never, id), p, id);
+
+async function ask<T extends string>(title: string, q: string, opts: { label: string; value: T }[], cancel: T): Promise<T> {
+  return choose<T>(title, fillLine(q), opts.map((o, i) => ({ ...o, kind: i === 0 ? 'primary' as const : 'secondary' as const })), { cancel });
+}
+
+async function run(p: WashPlan): Promise<void> {
+  const s = G.state!;
+  const W = WASH[p.id];
+  const a = p.a;
+  const nm = (x?: CharId) => (x ? shortName(s, x) : '');
+  const intro = fillWash(s, W.intro ?? '', p);
+  switch (p.id) {
+    case 'sh_queue': {
+      await story([{ s: 'narrator', t: intro }, { s: a!, t: by(p, W.open, a!) }]);
+      const pick = await ask(W.title, W.q, [{ label: W.yield, value: 'yield' }, { label: W.take, value: 'take' }], 'yield');
+      const warm = ['mid', 'close'].includes(tierOf(s, a!));
+      const lines: L[] = [{ s: a!, t: by(p, pick === 'yield' ? W.yieldRe : W.takeRe, a!), e: 'smile' }];
+      if (pick === 'yield' && warm && W.habit[a!]) lines.push({ s: a!, t: W.habit[a!], e: 'smile' });
+      await story(lines);
+      resolveWash(s, p, pick);
+      if (pick === 'yield' && warm && W.habit[a!]) toast(`${nm(a)}の小さな習慣を、手帳に記録した`, 'info', 2600);
+      break;
+    }
+    case 'sh_lukewarm':
+    case 'wc_sink': {
+      await story([{ s: 'narrator', t: intro }, { s: a!, t: by(p, W.open, a!) }]);
+      const keys = p.id === 'sh_lukewarm' ? ['agree', 'shrug'] : ['warm', 'light'];
+      const pick = await ask(W.title, W.q, keys.map((k) => ({ label: W[k], value: k })), keys[0]);
+      await story([{ s: 'hero', t: W[`${pick}Line`] }, { s: 'narrator', t: fillWash(s, W[`${pick}Re`], p) }]);
+      resolveWash(s, p, pick);
+      break;
+    }
+    case 'sh_mirror': {
+      const b = p.b!;
+      await story([{ s: 'narrator', t: intro }, { s: a!, t: W.lines[a!], e: 'anger' }, { s: b, t: W.lines[b], e: 'sad' }]);
+      const pick = await ask(W.title, W.q, [
+        { label: fillWash(s, W.sideA, p), value: 'a' }, { label: fillWash(s, W.sideB, p), value: 'b' }, { label: W.share, value: 'share' },
+      ], 'share');
+      if (pick === 'share') await story([{ s: 'hero', t: '交代で使えばいいんじゃない？ 時間を決めて。' }, { s: 'narrator', t: W.shareRe }]);
+      else {
+        const win = pick === 'a' ? a! : b;
+        const lose = pick === 'a' ? b : a!;
+        await story([{ s: win, t: W.pick[win], e: 'smile' }, { s: lose, t: W.lose[lose], e: 'sad' }]);
+      }
+      resolveWash(s, p, pick);
+      break;
+    }
+    case 'sh_towel': {
+      await story([{ s: 'narrator', t: intro }, { s: a!, t: by(p, W.open, a!) }]);
+      const pick = await ask(W.title, W.q, [{ label: W.give, value: 'give' }, { label: W.take, value: 'take' }, { label: W.ask, value: 'ask' }], 'give');
+      if (pick === 'ask') await story([{ s: 'narrator', t: fillWash(s, W.askRe, p) }]);
+      else await story([{ s: a!, t: by(p, pick === 'give' ? W.giveRe : W.takeRe, a!), e: pick === 'give' ? 'smile' : 'sad' }]);
+      resolveWash(s, p, pick);
+      break;
+    }
+    case 'sh_forgot': {
+      const item = W.items[a!];
+      await story([{ s: 'narrator', t: fillWash(s, W.intro, { ...p, item }) }]);
+      const pick = await ask(W.title, W.q, [{ label: W.bring, value: 'bring' }, { label: W.leave, value: 'leave' }], 'bring');
+      if (pick === 'bring') await story([{ s: 'narrator', t: `（${nm(a)}の部屋の扉を叩いて、${item}を渡した）` }, { s: a!, t: by(p, W.thanks, a!), e: 'smile' }]);
+      else await story([{ s: 'narrator', t: W.leaveRe }]);
+      resolveWash(s, p, pick);
+      break;
+    }
+    case 'wc_broken': {
+      await story([{ s: 'narrator', t: W.intro }]);
+      const pick = await ask(W.title, W.q, [{ label: W.fix, value: 'fix' }, { label: W.call, value: 'call' }, { label: W.leave, value: 'leave' }], 'call');
+      const lines: L[] = [{ s: 'narrator', t: W[`${pick}Done`] }];
+      if (pick === 'fix' && a) lines.push({ s: a, t: by(p, W.seen, a), e: 'smile' });
+      await story(lines);
+      resolveWash(s, p, pick);
+      break;
+    }
+    case 'wc_paper': {
+      await story([{ s: 'narrator', t: intro }, { s: a!, t: by(p, W.call, a!), e: 'sad' }]);
+      const pick = await ask(W.title, W.q, [{ label: W.give, value: 'give' }, { label: W.ignore, value: 'ignore' }], 'give');
+      if (pick === 'give') await story([{ s: a!, t: by(p, W.thanks, a!), e: 'smile' }]);
+      else await story([{ s: 'narrator', t: W.ignoreRe }]);
+      resolveWash(s, p, pick);
+      break;
+    }
+    case 'wc_line': {
+      await story([{ s: 'narrator', t: intro }, { s: a!, t: by(p, W.open, a!) }]);
+      const pick = await ask(W.title, W.q, [{ label: W.yield, value: 'yield' }, { label: W.wait, value: 'wait' }], 'yield');
+      if (pick === 'yield') await story([{ s: a!, t: by(p, W.yieldRe, a!), e: 'smile' }]);
+      else await story([{ s: 'narrator', t: fillWash(s, W.waitRe, p) }]);
+      resolveWash(s, p, pick);
+      break;
+    }
+    case 'x_bump': {
+      const P = W.people[a!];
+      const second = xCount(s, 'x_bump', a!) >= 1;
+      await story([{ s: 'narrator', t: intro }, { s: a!, t: fillWash(s, second ? P.r2 : P.r1, p, a), e: second ? 'smile' : 'surprise' }]);
+      const pick = await ask(W.title, W.q, [{ label: W.plain, value: 'plain' }, { label: W.praise, value: 'praise' }, { label: W.away, value: 'away' }], 'away');
+      await story([{ s: 'hero', t: W[`${pick}Line`] }, { s: a!, t: fillWash(s, P[pick], p, a), e: pick === 'praise' ? 'smile' : 'normal' }, { s: 'narrator', t: fillWash(s, W.after, p) }]);
+      resolveWash(s, p, pick);
+      break;
+    }
+    case 'x_stuck': {
+      const P = W.people[a!];
+      const second = xCount(s, 'x_stuck', a!) >= 1;
+      const inner = genderOf(s, a!) === 'f' ? '女性トイレ' : '男性トイレ';
+      const helper = stuckHelper(s, a!);
+      const who = helper ? shortName(s, helper) : genderOf(s, a!) === 'f' ? '女性の誰か' : '男性の誰か';
+      await story([{ s: 'narrator', t: fillWash(s, W.intro, p).replace('{room}', inner) }, { s: a!, t: fillWash(s, second ? P.call2 : P.call1, p, a), e: 'sad' }]);
+      const opts: { label: string; value: string }[] = [{ label: W.tell, value: 'tell' }, { label: W.help.replace('{who}', who), value: 'help' }];
+      if (P.ok !== '') opts.push({ label: W.enter, value: 'enter' });
+      let pick = await ask(W.title, W.q, opts, 'help');
+      if (pick === 'enter') {
+        await story([{ s: 'hero', t: W.askEnter }]);
+        if (stuckLetsIn(s, a!)) await story([{ s: a!, t: fillWash(s, P.ok, p, a) }, { s: 'narrator', t: W.enterDone }, { s: a!, t: fillWash(s, P.enter, p, a), e: 'smile' }]);
+        else {
+          await story([{ s: a!, t: fillWash(s, P.no, p, a) }]);
+          pick = await ask(W.title, W.q, opts.slice(0, 2), 'help');
+        }
+      }
+      if (pick === 'tell') await story([{ s: 'hero', t: W.tellLine }, { s: 'narrator', t: W.tellDone }, { s: a!, t: fillWash(s, P.tell, p, a), e: 'smile' }]);
+      else if (pick === 'help') await story([{ s: 'narrator', t: helper ? W.helpDone.replace('{h}', shortName(s, helper)) : W.helpNone }, { s: a!, t: fillWash(s, P.help, p, a), e: 'smile' }]);
+      resolveWash(s, p, pick);
+      break;
+    }
+  }
+}

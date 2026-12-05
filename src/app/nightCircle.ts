@@ -7,6 +7,8 @@ import { G } from './game';
 import { fillLine, toStory } from './life';
 import { choose, h, toast } from '../ui/dom';
 import { shortName } from '../core/state';
+import { greetFace } from '../npc/speech';
+import { markSawNight, sawNightKey, visitGreet, visitWarm } from '../core/nightCircle';
 import {
   CIRCLE, byStyle, cardBettors, cardName, circleDone, circleKindOf, circleMembers, dealHiLo, fillCircle, hiloRight, listenCaught, markCircle,
   namesOf, resolveHiLo, visitDue, resolveTalk, resolveVisit, talkPlan, type VisitTopic, type CircleKind, type TalkPick, type TalkPlan,
@@ -28,7 +30,10 @@ export const nightCircleHolding = (): boolean => busy || armed !== null;
 export function nightCircleTick(): void {
   const s = G.state;
   if (!s || busy || G.heroBusy || nightEventHolding()) { armed = null; return; }
+  // 部屋着の姿をもう見た人を覚える（個室の訪問の出だしが変わる）
   const room = s.actors.hero.pos.room;
+  // 個室の中は数えない（訪ねた相手は、出だしの台詞の前に「もう見た」にならないように）
+  if (s.phase === 'night' && !isPrivateRoom(room)) markSawNight(s);
   // 消灯前の個室の訪問：招かれて入った部屋で、相手が部屋着なら少しして軽い話の場面
   const owner = ownerOfRoom(s, room);
   if (owner && owner !== 'hero' && isPrivateRoom(room)) {
@@ -210,14 +215,18 @@ export async function nightVisitScene(owner: NpcId): Promise<void> {
   busy = true;
   G.heroBusy = true;
   try {
-    await story([{ s: owner, t: fillCircle(s, byStyle(s, V.greet, owner), {}, owner), e: 'smile' }]);
+    // 出だしは人ごと・友好度の段・その夜もう部屋着を見たかで変わる（core/nightCircle.ts の visitGreet）。最初の顔は控えめに
+    const greet = visitGreet(s, owner);
+    await story(greet.map((x, i) => ({ s: owner, t: fillCircle(s, x, {}, owner), e: i === 0 ? greetFace(owner) : 'smile' })));
+    s.flags[sawNightKey(s, owner)] = 1;
+    const warm = visitWarm(s, owner);
     const topic = await choose<VisitTopic>(V.q, fillLine(`${shortName(s, owner)}の部屋。`), V.topics.map((x, i) => ({ label: x.label, value: x.id, kind: i === 0 ? 'primary' as const : 'secondary' as const })), { cancel: 'small' as VisitTopic });
     const fit = resolveVisit(s, owner, topic);
     await story([
       { s: 'hero', t: V.hero[topic] },
-      { s: owner, t: fillCircle(s, byStyle(s, V.reply[topic], owner), {}, owner), e: fit ? 'smile' : 'normal' },
+      { s: owner, t: fillCircle(s, byStyle(s, (warm ? V.replyWarm : V.reply)[topic], owner), {}, owner), e: fit ? 'smile' : 'normal' },
       { s: 'narrator', t: fillCircle(s, fit ? V.good : V.plain, { a: owner }) },
-      { s: owner, t: byStyle(s, V.bye, owner), e: 'smile' },
+      { s: owner, t: byStyle(s, warm ? V.byeWarm : V.bye, owner), e: 'smile' },
       { s: 'narrator', t: V.close },
     ]);
     G.save();
