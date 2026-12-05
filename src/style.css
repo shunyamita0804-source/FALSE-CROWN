@@ -4810,7 +4810,10 @@ html[data-ui-assets~="v11/cin/cn_team_a"] .cin-bond-tm { padding-left: 24px; } h
 .rg-panel .panel-body { padding: 12px 18px; display: flex; flex-direction: column; overflow: hidden; }
 .rg-look { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(230px, 31%) 1fr; grid-template-rows: minmax(0, 1fr); gap: 16px; align-items: stretch; }
 .rg-preview { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
-.rg-bust { flex: 1 1 250px; min-height: 150px; max-height: 250px; border-radius: 8px; background: #0b1022 center 8% / cover no-repeat; border: 1px solid rgba(216,178,90,0.35); }
+/* 大きな絵は頭の上から胸の上まで（2026-12-05 本人「ちょん切れるところが不自然」。前は横幅いっぱいに拡大して、頭の上と首のすぐ下で切れていた）。
+   絵の左右の端（肩の切れ目）は枠の色にぼかす */
+.rg-bust { position: relative; overflow: hidden; flex: 1 1 250px; min-height: 150px; max-height: 250px; border-radius: 8px; background-color: #0b1022; background-repeat: no-repeat; background-position: center top 7px; background-size: auto 126%; border: 1px solid rgba(216,178,90,0.35); }
+.rg-bust::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #0b1022 0%, rgba(11,16,34,0) 24%, rgba(11,16,34,0) 76%, #0b1022 100%); }
 .rg-info { display: grid; }
 .rg-info-one { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .rg-info-one:not(.on) { visibility: hidden; }
