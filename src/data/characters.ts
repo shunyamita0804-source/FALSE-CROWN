@@ -185,7 +185,7 @@ const BASE: CharacterBase[] = [
     id: 'npc_11_kisaragi', gender: 'f', age: 29, job: '女優・モデル',
     profile: '参加者で一番の有名人。女優とモデルの両方で知られ、誰もが顔を知っている。余裕たっぷりで思わせぶりに男を見惚れさせるが、本心は見せない。',
     secret: '主催者から秘密の依頼を受けている。',
-    palette: { hair: '#4a1a2a', skin: '#f8dccc', coat: '#6a1a38', accent: '#e8c0d0', pants: '#2a1020' },
+    palette: { hair: '#d8b46a', skin: '#f8dccc', coat: '#6a1a38', accent: '#e8c0d0', pants: '#2a1020' },
     favoriteRooms: ['dining'],
     rules: { profitFirst: true },
   },
