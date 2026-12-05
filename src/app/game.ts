@@ -285,6 +285,8 @@ export const G = {
     moveActor(s, hero, dt, speedOf('hero'));
     // 扉を通らずに部屋が変わった（集合・競技の後に移された等）時も、その部屋の曲にする（無音のままにしない）
     if (hero.pos.room !== bgmRoom && !G.hall && !G.strategy) setFieldBgm();
+    // 9:00 になったら、朝の曲から部屋ごとの曲へ
+    else if (s.phase === 'morning' && before < CLOCK.free && clockMinutes(s) >= CLOCK.free && !G.hall && !G.strategy) setFieldBgm();
     // 監獄マッチの速報中にリビングへ入った：まだリビングで合図を聞いていなければ鳴らす
     if (s.phase === 'watch' && hero.pos.room === 'dining' && !s.flags[`watchChime:${s.day}`] && !anyModal()) { s.flags[`watchChime:${s.day}`] = true; Sound.chime(0.8); }
     const key = `${hero.pos.room}:${hero.pos.x},${hero.pos.y}`;
@@ -723,10 +725,13 @@ export function setFieldBgm(): void {
   else if (s.phase === 'curfew') id = 'night';
   // 負けて監獄棟へ歩いて行く間（ゲームホールから監獄棟に着くまで）
   else if (s.phase === 'house' && s.actors.hero.house === 'prison') id = 'to_prison';
-  else if (s.phase === 'morning') id = s.day % 2 === 0 ? 'morning2' : 'morning';
+  // 朝の曲は 9:00 の自由時間までだけ（起きて朝食を取るまで）。その後は部屋ごとの曲にする（2026-12-05、朝は 5 時間どの部屋も同じ曲だった）
+  else if (s.phase === 'morning' && clockMinutes(s) < CLOCK.free) id = s.day % 2 === 0 ? 'morning2' : 'morning';
   else if (LIVING_ROOM_BGM.test(room.id)) id = 'living_room';
   else if (isPrivateRoom(room.id) && !isCell(room.id)) id = 'room';
   else if (room.id === 'living_hallway') id = 'corridor';
+  else if (room.id === 'talk_room') id = 'talk_room';
+  else if (room.id === 'entrance_side') id = 'entrance_hall';
   else if (room.id.endsWith('lounge')) id = 'lounge';
   else if (room.area === 'common' || room.area === 'ground') id = 'common';
   // 部屋を移る時は、少し長めに重ねて切り替える
