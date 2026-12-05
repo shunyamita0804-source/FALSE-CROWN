@@ -9,7 +9,8 @@ import { Rng } from './rng';
 
 export type Fame = 'famous' | 'known' | 'none';
 /** anon：相手を無名と見る一言（有名度のある主人公には出さない） */
-interface ReactEntry { by: string; text: string; e?: string; reply?: string; re?: string; anon?: boolean }
+/** off：使わない（理由を書く。録音済みの台詞は文を残すので、消さずにこれで止める） */
+interface ReactEntry { by: string; text: string; e?: string; reply?: string; re?: string; anon?: boolean; off?: string }
 /** 自己紹介の直後に必ず入る決まった掛け合いの 1 段（data/fame.json の scenes） */
 interface SceneStep {
   id: string;
@@ -24,7 +25,13 @@ interface SceneStep {
   lines: Record<string, { text: string; e?: string; v?: string }>;
 }
 interface FameTable {
-  rules: { maxByFame: Record<Fame, number>; knownSecondChance: number; noneChance: number; maxPerReactor: number; knownGenericChance: number };
+  rules: {
+    maxByFame: Record<Fame, number>; knownSecondChance: number; noneChance: number; maxPerReactor: number; knownGenericChance: number;
+    /** 人ごとの反応の上限（maxPerReactor より優先） */
+    reactorCap?: Record<string, number>;
+    /** 一般の反応（generic）を言わせない人 */
+    genericSkip?: Partial<Record<'famous' | 'known', string[]>>;
+  };
   people: Record<string, { fame: Fame; tag?: string }>;
   reactions: Record<string, ReactEntry[]>;
   generic: Record<'famous' | 'known', Record<string, string>>;
@@ -106,6 +113,10 @@ function sceneReactions(subject: CharId, here: Set<CharId>, rng: Rng, heroName: 
   return out;
 }
 
+/** その人が自己紹介の反応を言える回数（rules.reactorCap があればそれ、無ければ maxPerReactor） */
+const reactorCap = (id: string) => FAME.rules.reactorCap?.[id] ?? FAME.rules.maxPerReactor;
+const genericSkipped = (fame: 'famous' | 'known', id: string) => !!FAME.rules.genericSkip?.[fame]?.includes(id);
+
 const fill = (s: string, heroName: string) => fillNames(s).replace(/\{player\}/g, heroName);
 
 /**
@@ -119,7 +130,7 @@ export function introReactions(subject: CharId, present: CharId[], seed: number,
   const used = opts.used;
   const heroName = opts.heroName ?? '';
   const count = (id: string) => used?.get(id) ?? 0;
-  const ok = (id: string) => !used || count(id) < R.maxPerReactor;
+  const ok = (id: string) => !used || count(id) < reactorCap(id);
   const rng = Rng.derive(seed, `fame:${subject}`);
   const here = new Set(present.filter((x) => x !== 'hero' && x !== subject));
   // 主人公の反応は、2周目の職業（少し有名）でも変えない（本人の決め）。無名と見る一言だけ外す
@@ -138,7 +149,7 @@ export function introReactions(subject: CharId, present: CharId[], seed: number,
   const after = FAME.scenes?.[subject]?.after;
   if (after != null) n = Math.min(n, after);
   if (FAME.scenes?.[subject] && n === 0) return scene;
-  const list = (FAME.reactions[subject] ?? []).map((r, i) => ({ ...r, i })).filter((r) => here.has(r.by as CharId) && ok(r.by) && !sceneBy.has(r.by) && !(heroKnown && r.anon));
+  const list = (FAME.reactions[subject] ?? []).map((r, i) => ({ ...r, i })).filter((r) => !r.off && here.has(r.by as CharId) && ok(r.by) && !sceneBy.has(r.by) && !(heroKnown && r.anon));
   // 乱数で混ぜてから、言った回数の少ない人を先に（同じ回数なら乱数の順）
   const picked = rng.shuffle(list).map((r, k) => ({ r, k })).sort((a, b) => count(a.r.by) - count(b.r.by) || a.k - b.k).map((x) => x.r).slice(0, n);
   const bump = (id: string) => used?.set(id, count(id) + 1);
@@ -154,7 +165,7 @@ export function introReactions(subject: CharId, present: CharId[], seed: number,
   if (fame === 'none' || !here.size) return [];
   if (fame === 'known' && !rng.chance(R.knownGenericChance)) return [];
   const pool = FAME.generic[fame];
-  const cands = [...here].filter((id) => pool[id] && ok(id));
+  const cands = [...here].filter((id) => pool[id] && ok(id) && !genericSkipped(fame, id));
   if (!cands.length) return [];
   const least = Math.min(...cands.map(count));
   const by = rng.pick(cands.filter((id) => count(id) === least)) as NpcId;
@@ -165,7 +176,7 @@ export function introReactions(subject: CharId, present: CharId[], seed: number,
 
 function famousHero(here: Set<CharId>, rng: Rng, used: Map<string, number> | undefined, ok: (id: string) => boolean, count: (id: string) => number, heroName: string): Reaction[] {
   const pool = FAME.generic.famous;
-  const cands = rng.shuffle([...here].filter((id) => pool[id] && ok(id))).sort((a, b) => count(a) - count(b)).slice(0, FAME.rules.maxByFame.famous);
+  const cands = rng.shuffle([...here].filter((id) => pool[id] && ok(id) && !genericSkipped('famous', id))).sort((a, b) => count(a) - count(b)).slice(0, FAME.rules.maxByFame.famous);
   return cands.map((by) => {
     used?.set(by, count(by) + 1);
     return { by: by as NpcId, text: fill(dataText('fame', `generic.famous.${by}`, pool[by]).replace(/\{who\}/g, heroName), heroName), src: pool[by] };

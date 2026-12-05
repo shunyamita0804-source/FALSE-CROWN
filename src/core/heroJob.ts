@@ -108,6 +108,8 @@ const REACT = reactData as unknown as {
   firstShort: Row5;
   firstOwn: Partial<Record<HeroJob, JobReact[]>>;
   visit: Partial<Record<HeroJob, Row5>>;
+  /** その人だけの夜の訪問の一言（visit の口調の列より先に使う） */
+  visitOwn?: Partial<Record<HeroJob, Record<string, string>>>;
   mishap: Partial<Record<HeroJob, Record<string, string>>>;
 };
 const STYLE_COL: Record<string, number> = { casual: 0, polite: 1, stern: 2, lady: 3, elder: 4 };
@@ -151,7 +153,8 @@ export function jobVisitLine(s: GameState, npc: string): string | null {
   if (!d || !row || s.flags[`jobVisit_${npc}`]) return null;
   s.flags[`jobVisit_${npc}`] = true;
   const job = jobText(d, 'short', s.hero.gender);
-  return lineText(row[STYLE_COL[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0]).replace(/\{job\}/g, job).replace(/\{player\}/g, s.hero.name).replace(/\{you\}/g, YOU[npc] ?? 'あなた');
+  const own = REACT.visitOwn?.[d.id]?.[npc];
+  return lineText(own ?? (row[STYLE_COL[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0])).replace(/\{job\}/g, job).replace(/\{player\}/g, s.hero.name).replace(/\{you\}/g, YOU[npc] ?? 'あなた');
 }
 
 /**
