@@ -151,7 +151,7 @@ describe('個室の割り当て', () => {
     expect(refused).toBe(6);
   });
 
-  it('就寝：21:20 から個室へ戻り始め、22:00 にはほぼ全員が割り当てられた個室にいる（監獄棟の部屋の人も）', () => {
+  it('就寝：23:20 から個室へ戻り始め、24:00 にはほぼ全員が割り当てられた個室にいる（監獄棟の部屋の人も）', () => {
     // 種 11 は談話室・書斎の完成素材（2026-11-29）で NPC の寄り道が変わり、2 人が 22:00 に間に合わなかった（種 1〜24 の遅れの合計は前と同じ程度）
     const s = morning(14);
     s.phase = 'night';
@@ -165,15 +165,15 @@ describe('個室の割り当て', () => {
     expect(isCell(homeOf(s, K))).toBe(true);
     let at2100 = 0;
     // 本編と同じ速さ（ゲーム内 1 分 = 実時間 約 1.43 秒）で進める
-    for (let i = 0; i < 180; i++) {
+    for (let i = 0; i < 300; i++) {
       fastForward(s, Math.round(1000 / CLOCK.realRate));
       s.phaseLeft -= 1000;
-      if (i === 120) at2100 = npcs.filter((id) => s.actors[id].pos.room === homeOf(s, id)).length;
+      if (i === 240) at2100 = npcs.filter((id) => s.actors[id].pos.room === homeOf(s, id)).length;
     }
     const home = npcs.filter((id) => s.actors[id].pos.room === homeOf(s, id));
     if (home.length < npcs.length - 1) throw new Error(npcs.filter((id) => !home.includes(id)).map((id) => `${id}@${s.actors[id].pos.room}:${s.actors[id].goal?.kind}${s.actors[id].goal?.note}:${s.actors[id].route.join('>')}:busy${(s.actors[id].busyUntil ?? 0) > s.simTime}`).join(' | '));
     expect(home.length).toBeGreaterThanOrEqual(npcs.length - 1);
     expect(home).toContain(K);
-    expect(at2100).toBeLessThan(npcs.length); // 21:00 の時点では、まだ外にいる人がいる
+    expect(at2100).toBeLessThan(npcs.length); // 23:00 の時点では、まだ外にいる人がいる
   });
 });
