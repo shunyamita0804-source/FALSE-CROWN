@@ -20,9 +20,13 @@ describe('お知らせの整理（2026-11-30 本人「通知が多くて追い�
     const s = freshState(2);
     const a = addInfo(s, { kind: 'rumor', text: '噂', truth: true, about: ['npc_02_kanzaki'], source: 'npc_04_mido', value: 1, tags: ['sighting'] });
     learn(s, 'hero', a.id, 'npc_04_mido', 0.5);
-    const b = addInfo(s, { kind: 'rumor', text: '主人公が見られていた', truth: true, about: ['hero', 'npc_02_kanzaki'], source: 'world', value: 1, tags: ['sighting'] });
-    learn(s, 'hero', b.id, 'self', 1);
+    const b = addInfo(s, { kind: 'rumor', text: '主人公が組んでいるという噂', truth: true, about: ['hero', 'npc_02_kanzaki'], source: 'npc_04_mido', value: 1, tags: ['alliance'] });
+    learn(s, 'hero', b.id, 'npc_04_mido', 0.5);
     expect(unreadNotices(s).length).toBe(2);
     expect(notices(s).find((n) => n.infoId === b.id)?.mine).toBe(true);
+    // 主人公が当事者の目撃（主人公の個室に入った・入られた）は、本人は知っているので知らせない（2026-12-05 本人）
+    const c = addInfo(s, { kind: 'rumor', text: '主人公が見られていた', truth: true, about: ['hero', 'npc_02_kanzaki'], source: 'world', value: 1, tags: ['sighting'] });
+    learn(s, 'hero', c.id, 'self', 1);
+    expect(unreadNotices(s).length).toBe(2);
   });
 });

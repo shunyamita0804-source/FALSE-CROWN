@@ -36,6 +36,7 @@ import endingsJson from '../data/endings.json';
 import { t } from '../i18n/i18n';
 import { clampPhaseLeft, CLOCK, clockMinutes, crossed, fmtClock, morningLeft, phaseDuration, lifeSlot } from '../core/clock';
 import { isImplemented } from '../matches/registry';
+import { remarkPair } from '../npc/pairRemarks';
 import { addInvite, clearSocial, dismissGuest, endInvite, followersOf, INVITE_TIME, isBedroom, observeAttitude, ownerOf, visitVerdict, witnessEntry } from '../npc/social';
 
 /** その日のメインマッチと監獄マッチが両方とも実装済みか */
@@ -641,6 +642,8 @@ export function onBrainEvent(e: BrainEvent): void {
       const a = s.actors[npc];
       if (!ok || !a.alive || !addInvite(s, npc, 'hero')) return;
       observeAttitude(s, npc, 4);
+      // 同じ部屋で見ていた人の頭の上に一言（「〇〇と〇〇か」。npc/pairRemarks.ts）
+      remarkPair(s, npc, 'hero', actorsIn(s, a.pos.room).map((x) => x.id), rngOf(s));
       a.goal = { kind: 'goto', room: homeOf(s, npc), note: 'host:hero', until: s.simTime + INVITE_TIME };
       a.path = [];
       a.route = [];

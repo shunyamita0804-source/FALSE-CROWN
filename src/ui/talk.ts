@@ -19,6 +19,8 @@ import { canGift, lifeOf, mishapPending, sorryMishap } from '../core/life';
 import { fillLine, giftMenu } from '../app/life';
 import { playReaction } from '../app/aftermath';
 import { playTalkEvent } from '../app/talkEvents';
+import { playApproachChat, playChatTopic } from '../app/approachChat';
+import { aboutHero, heroSighting, noteTalkClosed, pickTopic } from '../core/approachChat';
 import { jobFirstLine } from '../core/heroJob';
 import { followScene } from '../app/lifeScenes';
 import { conditionOf } from '../core/lifeScenes';
@@ -131,11 +133,13 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const was = G.heroBusy;
     G.heroBusy = true;
     try {
-      await playReaction(npc);
+      const reacted = await playReaction(npc);
       // 断った困りごとを、後で気にかける（断った日と翌日に 1 回）
       if (await followScene(npc)) return;
       // 会話イベント：頼まれごとの場面か、その日の持ちかけ（app/talkEvents.ts）。流した後はいつもの会話へ
-      await playTalkEvent(npc);
+      const evented = await playTalkEvent(npc);
+      // 話題を持って話しかけてきた（ちょっといい？）：その話だけして終わる。会話の画面は開かない（core/approachChat.ts）。話題が無ければいつもの会話へ
+      if (opts.event?.chat && !reacted && !evented && await playApproachChat(npc)) return;
       // 困りごとが片付くまでの間は、会話の始めに一言（腰・眼鏡・寝不足）
       const st = G.state!;
       const cond = conditionOf(st, npc);
@@ -210,10 +214,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // その文の声が録ってあれば、それを鳴らす（2 回目のあいさつ・別れ際など。2026-12-03）
       else if (getLang() === 'ja' && lineClip(npc, shown)) { if (!playLineVoice(npc, shown)) stopVoice(); }
       else {
-        const cat = categoryForLine(key, { hour: Math.floor(clockMinutes(s) / 60), heroStarted: !opts.event });
+        // 同じ日の 2 回目からのあいさつ（greetAgain）は録音が無いので、「どうした？」などの汎用の声（hello）を鳴らす
+        //（2026-12-05 本人「リビングで話しかけても一言目のボイスが出ない」。2 回目以降は字幕だけだった）
+        const again = key === 'greetAgain' && !opts.event;
+        const cat = again ? 'hello' : categoryForLine(key, { hour: Math.floor(clockMinutes(s) / 60), heroStarted: !opts.event });
         if (!playVoice(npc, cat)) stopVoice();
         // 最初のあいさつは、字幕を鳴っている声の文にそろえる（字幕と声が別の文だった。2026-12-03）
-        else if (key === 'greeting' && cat && getLang() === 'ja') { const c = voiceClip(npc, cat); if (c) text.textContent = c.text; }
+        else if ((key === 'greeting' || again) && cat && getLang() === 'ja') { const c = voiceClip(npc, cat); if (c) text.textContent = c.text; }
       }
     };
     /** 仲良し段の言い方（npc/closegreet.ts）。台詞ごとの声があれば鳴らし、無ければ字幕だけ */
@@ -261,6 +268,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       A.busyUntil = s.simTime + (A.goal?.kind === 'follow' ? 300 : hall ? 1200 : 4000);
       A.talkCd.hero = s.simTime + CONFIG.npc.approachHeroCooldown;
       A.bubble = undefined;
+      // 話し終えたら、次に誰かが話しかけてくるまで一息おく（core/approachChat.ts）
+      noteTalkClosed(s);
       announceUnlocks();
       G.save();
       resolve();
@@ -346,7 +355,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
 
     const sellInfo = async () => {
       secretBgm();
-      const list = Object.keys(hero.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !A.knows[i.id] && i.kind !== 'result' && !i.about.includes(npc));
+      const list = Object.keys(hero.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !A.knows[i.id] && i.kind !== 'result' && !i.about.includes(npc) && !aboutHero(i));
       if (!list.length) return raw(t('talk.nothingToSell'));
       const pick = await choose(t('talk.sellTitle'), t('talk.sellText'), [...list.slice(0, 6).map((i) => ({ label: i.text.length > 34 ? i.text.slice(0, 34) + '…' : i.text, value: i })), { label: t('common.cancel'), value: null }], { cancel: null, pauses: false });
       if (!pick) return;
@@ -376,9 +385,17 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       }
       // 友好度：その日はじめて話した分だけ（雑談を繰り返しても上がらない）
       addFriend(s, 'hero', npc, FRIEND.gain.talk, daily(s, 'talk'));
+      // 話題（core/approachChat.ts）：相手から来る雑談と同じ話題の中から、1 日 1 人 1 つまで、相手が話を広げる（2026-12-05 本人「会話のボリュームを」）
+      const tk = `chatTopic:${s.day}:${npc}`;
+      const tp = !inMatch && !strat && !s.flags[tk] ? pickTopic(s, npc) : null;
       line('smalltalk');
-      // 雑談の中身は、友好度と尊敬で少し変わる（打ち解けた一言・腕を認める一言。低い時は素っ気ない）
-      const fv = friendOf(s, npc), rv = respectOf(s, npc);
+      if (tp) {
+        s.flags[tk] = true;
+        await playChatTopic(npc, false, tp);
+        if (closed) return;
+      }
+      // 雑談の中身は、友好度と尊敬で少し変わる（打ち解けた一言・腕を認める一言。低い時は素っ気ない）。話題を話した時は足さない
+      const fv = tp ? 50 : friendOf(s, npc), rv = tp ? 30 : respectOf(s, npc);
       const tone = fv >= 70 ? 'warm' : fv < 25 ? 'cool' : null;
       const add = [tone ? tn(`chat.${tone}`, npc) : '', rv >= 60 ? tn('chat.respect', npc) : rv < 15 ? tn('chat.doubt', npc) : ''].filter(Boolean);
       if (add.length) text.textContent = `${text.textContent ?? ''}\n${add.join('\n')}`;
@@ -387,7 +404,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const pk = `puzzleTalk:${s.day}:${npc}`;
       const puzzle = puzzleTime() && !s.flags[pk] ? testTalk(s, npc).slice(0, 2) : [];
       if (puzzle.length) s.flags[pk] = true;
-      const extra = [...newsLines(), ...puzzle];
+      const extra = tp ? [] : [...newsLines(), ...puzzle];
       if (extra.length) text.textContent = `${text.textContent ?? ''}\n${extra.join('\n')}`;
       // 相手からの質問（DAY が進むほど増える。1 日 1 人 1 問）
       const q = !inMatch && !strat ? nextQuestion(s, npc) : null;
@@ -821,7 +838,12 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
 
     /** 情報を聞く（同盟の仲間）：相手が実際に知っていることを、確かさの目安つきで聞く */
     const allyInfo = async () => {
-      const known = Object.keys(A.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !hero.knows[i.id] && !i.about.includes(npc) && i.kind !== 'profile' && i.kind !== 'result' && !(i.tags ?? []).includes('life'));
+      // 主人公が当事者の話（「クロエが主人公の個室に入っていった」など）は、本人に教える話ではない。代わりに「何してたの？」と聞いてくる（2026-12-05 本人）
+      if (heroSighting(s, npc)) {
+        const pk = pickTopic(s, npc);
+        if (pk?.topic.kind === 'probe') { await playChatTopic(npc, false, pk); return; }
+      }
+      const known = Object.keys(A.knows).map((k) => s.infos[k]).filter((i): i is Info => !!i && i.source !== 'public' && !hero.knows[i.id] && !i.about.includes(npc) && !aboutHero(i) && i.kind !== 'profile' && i.kind !== 'result' && !(i.tags ?? []).includes('life'));
       if (!known.length) return raw(t('ally.infoNone', { name: def.short }));
       const share = known.sort((x, y) => (A.knows[y.id]?.conf ?? 0) - (A.knows[x.id]?.conf ?? 0)).slice(0, shareCount(s, npc));
       const out = share.map((i) => {
