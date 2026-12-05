@@ -183,6 +183,7 @@ function replyOptions(sc: PmScene, other: CharId, ask: CinPm): PmOption[] {
       if (k === 'chatOpen' || k === 'chatOpenWarm' || k === 'laterBack') return [r('openYes', 'chat', 'r.openYes', v), r('openLater', 'pass', 'r.openLater', v)];
       if (k === 'chatCold') return [r('chatSorry', 'pass', 'r.chatSorry', v), r('chatJust', 'chat', 'r.chatJust', v)];
       if (k === 'chatWarm') return [r('chatWarm', 'chat', 'r.chatWarm', v), r('chatJust', 'cool', 'r.chatJust', v)];
+      if (k === 'chatAgain') return [r('chatJust', 'chat', 'r.chatJust', v), r('chatNervous', 'kind', 'r.chatNervous', v)];
       return [r('chatFine', 'chat', 'r.chatFine', v), r('chatNervous', 'kind', 'r.chatNervous', v)];
     }
     default: return [r('chatWarm', 'chat', 'r.chatWarm', v), r('chatShort', 'cool', 'r.chatShort', v)];
@@ -239,6 +240,8 @@ export interface PmWho {
   pair?: (id: CharId) => number;
   /** この NPC がもう主人公に振った問いかけ（act） */
   asked?: Set<string>;
+  /** このお題で主人公がもう送った雑談（h.chat）の数。今送った分は数えない */
+  chats?: number;
 }
 
 /**
@@ -369,7 +372,8 @@ export function npcReply(npc: CharId, w: PmWho, sc: PmScene, o: PmOption, seed: 
       if (w.answer) lines.push(L('howDone'));
       else lines.push(L(w.r.like >= 20 ? 'howStuck' : 'howCool', {}, 'n.howBack'));
       break;
-    case 'h.chat': lines.push(L(w.r.like >= 25 ? 'chatWarm' : w.r.like <= -10 ? 'chatCold' : 'chat', {}, 'n.chat')); break;
+    // 同じお題で 2 回目からの雑談は「また来たね」（2026-12-05 本人の実機：ココの「連絡くれてうれしい」が 2 回続いた）
+    case 'h.chat': lines.push(L((w.chats ?? 0) > 0 && w.r.like > -10 ? 'chatAgain' : w.r.like >= 25 ? 'chatWarm' : w.r.like <= -10 ? 'chatCold' : 'chat', {}, 'n.chat')); break;
     // ---- NPC の問いかけへの返事 ----
     case 'r.pactYes': lines.push(L('pactDone')); effects.push({ t: 'pact', who: me, back: npc }); rel(npc, me, { like: 2, trust: 3 }); break;
     case 'r.pactIf': if (ok(-0.1)) { lines.push(L('pactSwap')); effects.push({ t: 'pact', who: me, back: npc }, { t: 'pact', who: npc, back: me }); } else lines.push(L('pactCold')); break;
