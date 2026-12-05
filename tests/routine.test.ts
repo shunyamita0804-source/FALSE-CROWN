@@ -5,6 +5,7 @@ import { startMorning } from '../src/core/tournament';
 import { NPC_IDS } from '../src/data/characters';
 import { fastForward } from '../src/npc/brain';
 import { MORNING_SHOWER, nightShowerAt, toiletPerDay } from '../src/core/routine';
+import { wakeAt } from '../src/core/morning';
 import { genderOf, canEnter } from '../src/world/access';
 import { homeOf } from '../src/world/rooms';
 import { placeIn } from '../src/world/sim';
@@ -72,15 +73,27 @@ describe('水回りの暮らし（2026-12-05 本人了承）', () => {
     for (const id of bathed) expect(wearingNight(s, id)).toBe(true);
   });
 
-  it('朝のシャワーの人は、朝食の前に浴びる', () => {
-    const s = at(9, 'morning', CLOCK.wake);
-    for (const id of aliveNpcs(s)) placeIn(s, id, homeOf(s, id));
-    for (let i = 0; i < 60; i++) { fastForward(s, Math.round(1000 / CLOCK.realRate)); s.phaseLeft -= 1000; }
-    const morn = aliveNpcs(s).filter((id) => MORNING_SHOWER.has(id));
-    const done = morn.filter((id) => s.flags[`shm:${s.day}:${id}`]);
-    // 個室の中の時間を延ばした（12-05、トイレ 14〜22 秒）ので、起きてすぐのトイレの列で 1〜2 人は朝食に間に合わないこともある
-    expect(done.length).toBeGreaterThanOrEqual(Math.max(0, morn.length - 2));
-    expect(aliveNpcs(s).filter((id) => !MORNING_SHOWER.has(id) && s.flags[`shm:${s.day}:${id}`])).toEqual([]);
+  it('朝のシャワーの人は、起きてから浴びる（朝食の前に起きる人は朝食の前に、遅起きの人も 10:00 までに）', () => {
+    let early = 0, earlyDone = 0, all = 0, allDone = 0;
+    for (const seed of [8, 9, 10]) {
+      const s = at(seed, 'morning', CLOCK.wake);
+      for (const id of aliveNpcs(s)) placeIn(s, id, homeOf(s, id));
+      const morn = aliveNpcs(s).filter((id) => MORNING_SHOWER.has(id));
+      const byBreakfast: string[] = [];
+      for (let i = 0; i < 180; i++) {
+        fastForward(s, Math.round(1000 / CLOCK.realRate));
+        s.phaseLeft -= 1000;
+        if (i === 59) byBreakfast.push(...morn.filter((id) => s.flags[`shm:${s.day}:${id}`]));
+      }
+      const earlyRisers = morn.filter((id) => wakeAt(s, id) <= CLOCK.breakfast - 25);
+      early += earlyRisers.length;
+      earlyDone += earlyRisers.filter((id) => byBreakfast.includes(id)).length;
+      all += morn.length;
+      allDone += morn.filter((id) => s.flags[`shm:${s.day}:${id}`]).length;
+      expect(aliveNpcs(s).filter((id) => !MORNING_SHOWER.has(id) && s.flags[`shm:${s.day}:${id}`])).toEqual([]);
+    }
+    expect(earlyDone).toBeGreaterThanOrEqual(early - 1);
+    expect(allDone).toBeGreaterThanOrEqual(all - 1);
   });
 
   it('生活棟の人は、メインマッチの後から翌朝まで 1F の会場（ゲームホールなど）へ行けない', () => {

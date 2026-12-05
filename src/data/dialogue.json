@@ -3065,7 +3065,7 @@
       "id": "npc_11_kisaragi.greeting.02",
       "npcId": "npc_11_kisaragi",
       "event": "greeting",
-      "text": "今日は誰が主役になるのかしら。",
+      "text": "今日は誰が勝ち残るのかしら。楽しみね。",
       "condition": {}
     },
     {
@@ -3079,7 +3079,7 @@
       "id": "npc_11_kisaragi.alliance_offer.02",
       "npcId": "npc_11_kisaragi",
       "event": "alliance_offer",
-      "text": "共演者が欲しいの。どうかしら。",
+      "text": "一人で勝つより、二人の方が楽そうね。どうかしら。",
       "condition": {}
     },
     {
@@ -3107,14 +3107,14 @@
       "id": "npc_11_kisaragi.reject_price.02",
       "npcId": "npc_11_kisaragi",
       "event": "reject_price",
-      "text": "それだけでは役不足ね。",
+      "text": "それだけ？ 安く見られたものね。",
       "condition": {}
     },
     {
       "id": "npc_11_kisaragi.reject_principle.01",
       "npcId": "npc_11_kisaragi",
       "event": "reject_principle",
-      "text": "その役は私には似合わないわ。",
+      "text": "そういう話、私には似合わないわ。",
       "condition": {}
     },
     {
@@ -3170,7 +3170,7 @@
       "id": "npc_11_kisaragi.trust_low.01",
       "npcId": "npc_11_kisaragi",
       "event": "trust_low",
-      "text": "まだ台本のない場面みたい。",
+      "text": "信じるには、まだ早いわね。",
       "condition": {}
     },
     {
@@ -3184,7 +3184,7 @@
       "id": "npc_11_kisaragi.betrayal_observed.01",
       "npcId": "npc_11_kisaragi",
       "event": "betrayal_observed",
-      "text": "見事な演技ね。でも約束違反は覚えておく。",
+      "text": "上手くやったつもり？ 約束違反は覚えておくわ。",
       "condition": {
         "observedBreach": true
       }
@@ -3202,35 +3202,35 @@
       "id": "npc_11_kisaragi.main_win.01",
       "npcId": "npc_11_kisaragi",
       "event": "main_win",
-      "text": "拍手が欲しいくらいね。",
+      "text": "ふふっ、当然の結果よ。",
       "condition": {}
     },
     {
       "id": "npc_11_kisaragi.main_win.02",
       "npcId": "npc_11_kisaragi",
       "event": "main_win",
-      "text": "思いどおりの幕引きだったわ。",
+      "text": "思いどおりに運んだわ。",
       "condition": {}
     },
     {
       "id": "npc_11_kisaragi.main_low.01",
       "npcId": "npc_11_kisaragi",
       "event": "main_low",
-      "text": "今日は脇役だったみたい。",
+      "text": "今日は冴えなかったわ。……忘れてちょうだい。",
       "condition": {}
     },
     {
       "id": "npc_11_kisaragi.main_low.02",
       "npcId": "npc_11_kisaragi",
       "event": "main_low",
-      "text": "次の舞台で挽回するわ。",
+      "text": "次で取り返すわ。見ていなさい。",
       "condition": {}
     },
     {
       "id": "npc_11_kisaragi.prison_before.01",
       "npcId": "npc_11_kisaragi",
       "event": "prison_before",
-      "text": "観客のいない舞台ほど怖いものね。",
+      "text": "……怖くなんかないわ。少し寒いだけ。",
       "condition": {}
     },
     {
@@ -3244,14 +3244,14 @@
       "id": "npc_11_kisaragi.prison_survive.01",
       "npcId": "npc_11_kisaragi",
       "event": "prison_survive",
-      "text": "まだ幕は下りていなかったわね。",
+      "text": "まだ終わらせないわよ。",
       "condition": {}
     },
     {
       "id": "npc_11_kisaragi.prison_survive.02",
       "npcId": "npc_11_kisaragi",
       "event": "prison_survive",
-      "text": "次の出番があるみたい。",
+      "text": "運も実力のうち、ってことね。",
       "condition": {}
     },
     {
@@ -3281,7 +3281,7 @@
       "id": "npc_11_kisaragi.npc_trade.01",
       "npcId": "npc_11_kisaragi",
       "event": "npc_trade",
-      "text": "双方が納得できる役割なら問題ないわ。",
+      "text": "お互いに得があるなら、問題ないわ。",
       "condition": {}
     },
     {
@@ -3302,7 +3302,7 @@
       "id": "npc_11_kisaragi.repay_refused.01",
       "npcId": "npc_11_kisaragi",
       "event": "repay_refused",
-      "text": "約束は台本じゃないのよ。履行してほしいわ。",
+      "text": "約束は約束よ。きちんと返してちょうだい。",
       "condition": {
         "paymentOverdueObserved": true
       }
@@ -3334,7 +3334,7 @@
       "id": "npc_11_kisaragi.plan_request.01",
       "npcId": "npc_11_kisaragi",
       "event": "plan_request",
-      "text": "私が演じるべき役割は何？",
+      "text": "それで、私は何をすればいいの？",
       "condition": {}
     },
     {
@@ -3348,14 +3348,14 @@
       "id": "npc_11_kisaragi.day_end.01",
       "npcId": "npc_11_kisaragi",
       "event": "day_end",
-      "text": "今日は幕を閉じましょう。",
+      "text": "今日はここまでね。おやすみなさい。",
       "condition": {}
     },
     {
       "id": "npc_11_kisaragi.final_before.01",
       "npcId": "npc_11_kisaragi",
       "event": "final_before",
-      "text": "最後の舞台、ふさわしい演技を見せるわ。",
+      "text": "最後くらい、きれいに勝たせてもらうわ。",
       "condition": {}
     },
     {
@@ -3369,7 +3369,7 @@
       "id": "npc_11_kisaragi.hidden_invite.01",
       "npcId": "npc_11_kisaragi",
       "event": "hidden_invite",
-      "text": "秘密の舞台があるなんて、興味深いわ。",
+      "text": "こんな隠し部屋があるなんて、面白いわね。",
       "condition": {}
     },
     {
