@@ -79,16 +79,22 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
       return out;
     };
     const lookStep = (): HTMLElement => {
-      const d = HERO_JOBS.find((x) => x.id === job)!;
       const art = jobArt(gender, job);
+      // 説明と一言の欄は、全職業・両方の性別の分を同じ場所に重ねて置き、いちばん長い職業の高さに揃える（選んでいない分は見えない）。
+      // 職業で欄の高さが変わると、画面の真ん中に置いた登録の枠ごと上下に動いていた（2026-12-05 本人「上下幅にばらつき」）
+      const info = (x: JobDef, g: G2): HTMLElement => {
+        const on = x.id === job && g === gender;
+        const a = jobArt(g, x.id);
+        return h('div', { class: `rg-info-one${on ? ' on' : ''}`, 'aria-hidden': on ? undefined : 'true' },
+          h('div', { class: 'rg-job' }, jobText(x, 'label', g)),
+          x.tier > 1 ? h('span', { class: `rg-tag t${x.tier}` }, t(x.tier === 2 ? 'new.tier2' : 'new.tier3')) : null,
+          h('ul', { class: 'rg-fx' }, effects(x).map((y) => h('li', null, y))),
+          h('p', { class: 'rg-line' }, `「${jobText(x, 'line', g).replace(/\{[^}]*\}/g, '')}」`),
+          x.id !== 'sales' && a.stand ? h('p', { class: 'rg-note' }, t('new.artSoon')) : null);
+      };
       const preview = h('div', { class: 'rg-preview' },
         h('div', { class: 'rg-bust', style: `background-image:url("${art.url}")` }),
-        h('div', { class: 'rg-info' },
-          h('div', { class: 'rg-job' }, jobText(d, 'label', gender)),
-          d.tier > 1 ? h('span', { class: `rg-tag t${d.tier}` }, t(d.tier === 2 ? 'new.tier2' : 'new.tier3')) : null,
-          h('ul', { class: 'rg-fx' }, effects(d).map((x) => h('li', null, x))),
-          h('p', { class: 'rg-line' }, `「${jobText(d, 'line', gender).replace(/\{[^}]*\}/g, '')}」`),
-          job !== 'sales' && art.stand ? h('p', { class: 'rg-note' }, t('new.artSoon')) : null));
+        h('div', { class: 'rg-info' }, (['m', 'f'] as const).flatMap((g) => HERO_JOBS.map((x) => info(x, g)))));
       const gtab = h('div', { class: 'rg-gender' }, (['m', 'f'] as const).map((g) =>
         h('button', { type: 'button', class: `rg-g${gender === g ? ' on' : ''}`, onclick: () => pickGender(g) }, t(g === 'm' ? 'new.male' : 'new.female'))));
       const grid = h('div', { class: 'rg-grid' }, HERO_JOBS.map((x) => {

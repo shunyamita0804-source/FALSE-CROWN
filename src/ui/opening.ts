@@ -116,10 +116,15 @@ export async function openingScreen(): Promise<{ motive: string | null; job: str
   // 参加の理由の 3 択（職業で差し替えた選択肢）。選んだ一言をその場の背景で言う
   const askMotive = async (list: Motive[], bg: string) => {
     if (skipped) return;
-    const pick = await choose(t('opening.whyTitle'), h('div', null, fillOpening(H.question)), list.map((m) => ({ label: fillOpening(m.label), value: m.id, kind: 'secondary' as const })), {});
-    motive = pick;
-    const m = list.find((x) => x.id === pick)!;
-    await story([{ speaker: 'hero', text: fillOpening(m.line), expr: m.e }], bg);
+    // 選ぶ間もその場の背景を出したまま（2026-12-05 本人。前は黒い画面だった）。一言を言い終えるまで後ろに残す
+    const url = cgOf(bg);
+    const hide = url ? G.ui.showCg(url) : null;
+    try {
+      const pick = await choose(t('opening.whyTitle'), h('div', null, fillOpening(H.question)), list.map((m) => ({ label: fillOpening(m.label), value: m.id, kind: 'secondary' as const })), {});
+      motive = pick;
+      const m = list.find((x) => x.id === pick)!;
+      await story([{ speaker: 'hero', text: fillOpening(m.line), expr: m.e }], bg);
+    } finally { hide?.(); }
   };
   if (js) {
     // 1. 主人公の夜（職業ごと）：仕事や学校の場面 → 招待状 → 参加の理由 → 最後の一言。どれも主人公の目から見た景色
