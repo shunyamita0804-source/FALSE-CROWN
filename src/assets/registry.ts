@@ -18,10 +18,12 @@ export const CHAR_SCALE = 1.3;
 /**
  * 人ごとの表示倍率（フィールドの歩き・待機・着席）。絵ごとに頭の大きさ・頭身に差があるので、表示だけで頭の大きさを近づける。
  * 足元（着席は腰）の位置は変えない。2026-12-02 本人の指摘（ココの頭が大きく、ロザリーの頭が小さい）。
- * ココは頭が約 15% 大きい → 0.9（小柄に見える）。ロザリーは 12-02 の描き直し（頭を大きく）で 1.06 倍を外した。
- * 絵を描き直して頭の大きさがそろったら、ここから外す。
+ * ロザリーは 12-02 の描き直し（頭を大きく）で 1.06 倍を外した。
+ * ココの 0.9 は 12-05 に外した（体ごと縮めると背が低く見えるため。本人の実機指摘）。代わりに絵の方で頭を 0.9 倍・
+ * 胴と脚を縦に伸ばし、全身の高さをほかの人と同じにした（元の絵は resources/characters_original/kurose_1130_before_bodyfix/）。
+ * 今は誰にも掛けていない。仕組みは残す。
  */
-export const BODY_SCALE: Readonly<Record<string, number>> = { npc_03_kurose: 0.9 };
+export const BODY_SCALE: Readonly<Record<string, number>> = {};
 export function bodyScale(folder: string): number {
   return BODY_SCALE[folder] ?? 1;
 }
