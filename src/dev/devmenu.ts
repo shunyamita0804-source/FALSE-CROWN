@@ -39,6 +39,7 @@ import { ROOMS, ROOM_IDS, isPendingLock, isRetired } from '../world/maps';
 import { placeHome, placeIn } from '../world/sim';
 import { alertDialog, button, choose, clear, closeLayer, h, openLayer, panel, toast, type Layer } from '../ui/dom';
 import { playMatch } from '../ui/matchui';
+import { newGameScreen } from '../ui/register';
 import { rankingScreen, rulesScreen } from '../ui/screens';
 
 /**
@@ -618,8 +619,54 @@ export function devMenu(): Promise<GameState | null> {
       placeIn(s, 'hero', wing === 'prison' ? 'prison_toilet' : 'toilet_vestibule');
       done(s);
     };
+    /**
+     * 夜の部屋着の直し（v0.156.0、PR #321）：クロエ（npc_05_shiraishi）の B と ダニー（npc_07_tachibana）の A。
+     * 服は日と人で決まり（ui/art.ts の nightPatternOf）、DAY2 の夜はちょうどクロエ＝B・ダニー＝A。2 人とも生活棟に入れ、21:40 の食堂に全員部屋着で集める
+     */
+    const nightFixCase = async () => {
+      const pair = ['npc_05_shiraishi', 'npc_07_tachibana'] as NpcId[];
+      for (let i = 0; i < 8; i++) {
+        const s = await wingDay2('night', 'living');
+        if (!s) return;
+        if (!pair.every((id) => s.actors[id]?.alive)) continue;
+        for (const id of pair) s.actors[id].house = 'living';
+        const members = NPC_IDS.filter((id) => s.actors[id]?.alive && s.actors[id].house === 'living');
+        for (const id of members) { s.flags[`bathed:${s.day}:${id}`] = 1; placeIn(s, id, 'dining'); }
+        placeIn(s, 'hero', 'dining');
+        s.flags['arrow:living'] = true;
+        s.phaseLeft = (CLOCK.curfew - (21 * 60 + 40)) * 1000;
+        done(s);
+        return;
+      }
+      await alertDialog('開始できません', `${pair.map((id) => NPC_BY_ID[id].short).join('と')}が DAY2 の夜まで残る大会が作れませんでした。もう一度試してください。`);
+    };
+    /**
+     * 監獄棟の水回りの扉と名札（v0.156.0、PR #322）。DAY2 の夜の始め。
+     * cells＝共同牢のシャワー室の扉の前（下の壁ぎわが歩けるようになった所・扉のまわりの継ぎ当て・名札）／shower・toilet＝前室の中（前室の扉・個室の引き戸）
+     */
+    const prisonWashCase = async (where: 'cells' | 'shower' | 'toilet') => {
+      const s = await wingDay2('night', 'prison');
+      if (!s) return;
+      moveToHouses(s);
+      // その日のシャワー・トイレの出来事と NPC どうしの小さな場面は済んだことにする（扉や名札を落ち着いて見られるように）
+      s.flags[`wash:toilet:${s.day}`] = true; s.flags[`wash:shower:${s.day}`] = true;
+      s.flags[`outNight:${s.day}`] = true;
+      if (where === 'cells') placeIn(s, 'hero', 'prison_cells', { x: 32, y: 14 });
+      else placeIn(s, 'hero', where === 'shower' ? 'prison_shower' : 'prison_toilet');
+      done(s);
+    };
+    /** 主人公選び（v0.156.0、PR #319）：製品版の鍵を「見る」にして、参加者登録の画面を開く。選んだら本編と同じくオープニングから */
+    const registerCase = async () => {
+      setDevLocks(true);
+      render();
+      const opt = await newGameScreen();
+      if (!opt) return;
+      const s = useNewDay1(newGame({ gender: opt.gender, name: opt.name, difficulty: opt.difficulty, castMode: 'random' }));
+      s.flags.heroJob = opt.job;
+      done(s);
+    };
     // 2026-12-02 本人「DAY1・2・3 のメインマッチと監獄マッチが試遊できればいい」でメニューから外した検証用。必要になったら render に戻す
-    void [startAt, heistPractice, heistAt, protoAt, outbreakAt, contrabandPractice, day3Practice, finalCase, medalCase, startIn, legacyCase, giveBgClues, talkCase, bondsCase, testMatch, unIntroduce, protoState, isPrivateRoom, isRetired, ROOM_IDS, CATALOG, isImplemented, saveMeta, TALK_PROTO, strategyEnabled, recOf, openLock, runToEnd, choose, toast];
+    void [nightWearCase, prisonCellsCase, knockCase, startAt, heistPractice, heistAt, protoAt, outbreakAt, contrabandPractice, day3Practice, finalCase, medalCase, startIn, legacyCase, giveBgClues, talkCase, bondsCase, testMatch, unIntroduce, protoState, isPrivateRoom, isRetired, ROOM_IDS, CATALOG, isImplemented, saveMeta, TALK_PROTO, strategyEnabled, recOf, openLock, runToEnd, choose, toast];
     const tag = (kind: '正式' | '仮') => h('span', { class: `tag dev-${kind === '正式' ? 'ok' : 'temp'}` }, kind);
     const row = (...items: (HTMLElement | null)[]) => h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap;align-items:center' }, ...items);
     const b = (label: string, fn: () => void) => button(label, fn, { small: true });
@@ -630,11 +677,11 @@ export function devMenu(): Promise<GameState | null> {
       clear(body);
       body.append(
         h('div', { class: 'note-box' }, '開発版だけの試遊メニューです（製品版には含まれません）。どのボタンも新しい大会を作り直し、その競技のルール説明から始まります（前の日は自動対戦で済ませます）。監獄マッチは主人公を監獄棟に入れて始めます。印：', tag('正式'), ' 採用済み ', tag('仮'), ' 試作（数値や構成が未確定）'),
-        // 12-06 の公開分（v0.152.0）をすぐ確かめる入口（2026-12-06 本人「開発メニューからも」）。DAY1 は自動対戦、DAY2 から
-        sec('【v0.152.0 の確認】', '夜の部屋着の歩く絵・監獄棟の直し・個室のノック（DAY2、DAY1 は自動対戦）',
-          row(h('small', { class: 'dim' }, '夜の部屋着'), b('21:05 浴びた人だけ部屋着（食堂）', () => void nightWearCase('half')), b('21:40 全員部屋着（食堂）', () => void nightWearCase('all'))),
-          row(h('small', { class: 'dim' }, '監獄棟'), b('共同牢から（自分の房の前）', () => void prisonCellsCase()), b('監獄マッチ会場（DAY2 の監獄マッチ）', () => void prisonAt(2, PLAY_PRISON[2][0]))),
-          row(h('small', { class: 'dim' }, '個室のノック（男性主人公）'), b('監獄棟 トイレ前室から', () => void knockCase('prison')), b('生活棟 トイレ前室から', () => void knockCase('living')))),
+        // 12-06 夜の公開分（v0.156.0：PR #319・#321・#322）をすぐ確かめる入口（2026-12-06 本人「開発メニューからも」）。DAY1 は自動対戦、DAY2 の夜から
+        sec('【v0.156.0 の確認】', '監獄棟の共同牢と水回り・夜の部屋着の直し・主人公選びの鍵',
+          row(h('small', { class: 'dim' }, '監獄棟（DAY2 の夜）'), b('共同牢から（自分の房の前）', () => void prisonCellsCase()), b('共同牢のシャワー室の扉の前', () => void prisonWashCase('cells')), b('シャワー前室の中', () => void prisonWashCase('shower')), b('トイレ前室の中', () => void prisonWashCase('toilet'))),
+          row(h('small', { class: 'dim' }, '夜の部屋着'), b(`${NPC_BY_ID.npc_05_shiraishi.short} B・${NPC_BY_ID.npc_07_tachibana.short} A（21:40 の食堂、全員部屋着）`, () => void nightFixCase())),
+          row(h('small', { class: 'dim' }, '主人公選び'), b('参加者登録（製品版の鍵：2 周目のシルエット＋？・特別な職業の鎖）', () => void registerCase()))),
         sec('【DAY1】', '12 人。メインマッチは新クラウン・インサイト（試作）',
           row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('新クラウン・インサイト（受付のくじから）', () => void mainAt(1, 'cin')), b('練習卓で（会場なし）', () => void cinPractice())),
           row(tag('正式'), h('small', { class: 'dim' }, '本編の流れ'), b('オープニングから', () => { const x = unIntroduce(useNewDay1(fresh())); delete x.flags.openingDone; delete x.flags.heroMotive; done(x); }), b('開会式から', () => { const x = unIntroduce(useNewDay1(fresh())); x.flags.openingDone = true; done(x); }),
