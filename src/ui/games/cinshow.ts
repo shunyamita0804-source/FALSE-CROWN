@@ -16,8 +16,9 @@ import type { GameState } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { tn } from '../../npc/speech';
-import { cinView, lanePoints, LANES, topicCount, type CinPicView, type CinState, type TeamId } from '../../matches/cin';
+import { CIN, cinView, lanePoints, LANES, topicCount, type CinPicView, type CinState, type TeamId } from '../../matches/cin';
 import { h } from '../dom';
+import { face } from '../art';
 import { screenRect } from '../worldscreen';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -130,6 +131,20 @@ export function topicCard(st: CinState, team: TeamId | undefined, hide = false):
     team ? h('div', { class: 'cin-pop-foot' }, t('cin.show.goRoom', { team })) : null);
 }
 
+/**
+ * ホールの大型スクリーンに映すお題（2026-12-06 本人の実機：答え 3 つの板がスクリーンに収まらず見切れていた）。
+ * お題名を 1 行、答え 3 つを横に並べて伏せ字だけ（ヒントはチームごとに違うので会議室で）
+ */
+export function hallTopicCard(st: CinState): HTMLElement {
+  const vs = Array.from({ length: LANES }, (_, l) => cinView(st, 'hero', l));
+  return h('div', { class: 'cin-hallt' },
+    h('div', { class: 'cin-hallt-head' }, h('span', null, t('cin.show.qHead', { n: Math.min(st.qi + 1, topicCount(st)), max: topicCount(st) })), vs[0].topic ? h('b', null, vs[0].topic) : null),
+    h('div', { class: 'cin-hallt-lanes' }, vs.map((v, l) => h('div', { class: 'cin-hallt-lane' },
+      h('b', null, laneName(l, [...v.mask].length)),
+      bigMask(v.mask.replace(/[^○ ]/g, '○'))))),
+    h('div', { class: 'cin-hallt-note' }, t('cin.x.hintNote')));
+}
+
 function bigMask(mask: string): HTMLElement {
   return h('div', { class: 'cin-mask cin-pop-mask' }, [...mask].map((c) => h('span', { class: c === '○' ? 'tile' : 'tile open' }, c === '○' ? '' : c)));
 }
@@ -184,6 +199,24 @@ export function standingsCard(s: GameState, st: CinState, compact = false): HTML
   return h('div', { class: `cin-rank${compact ? ' compact' : ''}` },
     h('div', { class: 'cin-pop-head' }, st.qi > 0 ? t('cin.show.rankHead', { n: Math.min(st.qi, topicCount(st)) }) : t('cin.show.rankHead0')),
     h('div', { class: 'cin-rank-list' }, rows));
+}
+
+/**
+ * チーム発表（2026-12-06 本人「チームがバラバラで分かりにくい。A・B・C で並べて全画面でバンと出す」）。
+ * くじを全員が引いた時にスクリーンから全画面へ飛び出し、作戦の時間の間はホールのスクリーンに映す
+ */
+export function teamsCard(s: GameState, st: CinState, compact = false): HTMLElement {
+  const mine = st.team.hero as TeamId | undefined;
+  const cols = (['A', 'B', 'C'] as TeamId[]).map((x) => {
+    const ms = [...(st.teams.find((y) => y.id === x)?.members ?? [])].sort((a, b) => (a === 'hero' ? -1 : b === 'hero' ? 1 : 0));
+    return h('div', { class: `cin-teams-col cin-${x.toLowerCase()}${x === mine ? ' mine' : ''}` },
+      h('div', { class: 'cin-teams-tag' }, t('cin.teamTag', { team: x })),
+      ...ms.map((id) => h('div', { class: `cin-teams-who${id === 'hero' ? ' me' : ''}` }, face(id, 'cin-teams-face'), h('span', null, id === 'hero' ? t('cin.plan.you', { name: shortName(s, id) }) : shortName(s, id)))));
+  });
+  return h('div', { class: `cin-teams${compact ? ' compact' : ''}` },
+    h('div', { class: 'cin-pop-head' }, t('cin.plan.head')),
+    h('div', { class: 'cin-teams-cols' }, ...cols),
+    compact ? null : h('div', { class: 'cin-pop-sub' }, t('cin.plan.sub', { m: Math.round(((CIN.approved as { planSeconds?: number }).planSeconds ?? 120) / 60) })));
 }
 
 /** 段階の結果の板（会議室の大画面） */

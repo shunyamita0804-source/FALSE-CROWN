@@ -31,6 +31,18 @@ describe('個別チャット 12-05：雑談の返しを繰り返さない', () =
     expect(a.lines[0].key).toBe('cin.pm.n.chatWarm');
     expect(b.lines[0].key).toBe('cin.pm.n.chatAgain');
   });
+  it('前の雑談に返さないまま 2 通目が届いたら「さっき返せてなかった」（12-06 本人）', () => {
+    const w = { ...who('npc_03_kurose', 0), late: true };
+    const seed = [...Array(40).keys()].map((k) => `l:${k}`).find((x) => !npcReply('npc_03_kurose', w, scene(), chat, x).ignore)!;
+    expect(npcReply('npc_03_kurose', w, scene(), chat, seed).lines[0].key).toBe('cin.pm.n.chatLate');
+    const P = pm as unknown as Record<string, Record<string, string[]>>;
+    for (const [npc, fams] of Object.entries(P)) if (!npc.startsWith('_')) {
+      expect(fams['cin.pm.n.chatLate']?.length, npc).toBeGreaterThan(0);
+      expect(fams['cin.pm.n.chatAgain'].join(''), npc).not.toMatch(/来て|来た/);
+    }
+    expect((ja as Record<string, string>)['cin.pm.n.chatLate']).toBeTruthy();
+    expect((en as Record<string, string>)['cin.pm.n.chatLate']).toBeTruthy();
+  });
   it('「また来たね」には返事の選択肢がある。全員に人ごとの文と、日英の共通の文がある', () => {
     const ask = { id: 1, q: 0, stage: 1, phase: 'answer' as const, from: 'npc_03_kurose' as CharId, to: 'hero' as CharId, key: 'cin.pm.n.chatAgain', act: 'n.chat' };
     expect(heroOptions({ pms: [ask] }, scene(), 'npc_03_kurose').map((o) => o.id)).toEqual(['chatJust', 'chatNervous']);
