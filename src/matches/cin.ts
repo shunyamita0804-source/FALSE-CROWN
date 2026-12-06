@@ -146,7 +146,7 @@ export interface CinBondEvent { q: number; stage: number; by: CharId; other: Cha
 export interface CinXHint { q: number; stage: number; lane: number; from: CharId; to: CharId; text: string; held?: boolean }
 export interface CinCreditEvent { q: number; who: CharId; kind: keyof typeof P.creditDelta; delta: number }
 
-export type CinPhase = 'brief' | 'prep' | 'answer' | 'verdict' | 'split' | 'reveal' | 'break' | 'done';
+export type CinPhase = 'brief' | 'prep' | 'plan' | 'answer' | 'verdict' | 'split' | 'reveal' | 'break' | 'done';
 
 export interface CinState {
   players: CharId[];
@@ -1039,7 +1039,7 @@ function viewOf(s: CinState, p: CharId | 'spectator', laneIn?: number): CinView 
   const qn0 = qnOf(s, lane, qi0);
   const qq = q(s, lane, qi0);
   const over = s.phase === 'reveal' || s.phase === 'break' || s.phase === 'done';
-  const inQ = s.phase !== 'brief' && s.phase !== 'prep';
+  const inQ = s.phase !== 'brief' && s.phase !== 'prep' && s.phase !== 'plan';
   const stageIdx = Math.min(s.stage, STAGES) - 1;
   const inLane = <T extends { lane?: number }>(x: T) => (x.lane ?? 0) === lane;
   const topic = inQ ? cinTopic(s.lang, s.topics?.[qi0] ?? '')?.name ?? '' : '';
@@ -1385,6 +1385,18 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
   const tot = [...full.values()].reduce((a, x) => a + x, 0) || 1;
   const bold = (ctx.personality.initiative - 50) / 250;
   const sure = (text: string) => { const k = [...full.keys()].find((x) => norm(x) === norm(text)); return confOf((k ? full.get(k)! : 0) / tot * N.sureMul + bold + (N.sureAdd[Math.min(STAGES, v.stage) - 1] ?? 0)); };
+  // 「これで勝負する」（確信 3）の案：推理の得意な人ほど、言った人の信用より中身で判断する。
+  // 自分の見立てでも筋がよければ、信用が低い人の案でもはっきり賛成する（2026-12-06 本人）。苦手な人は今まで通り信用・支持の数で
+  if (!bad) {
+    const top = Math.max(...b.values(), 1e-6);
+    const bold3 = v.cands.filter((c) => c.by !== me && (c.support[c.by] ?? 0) >= 3 && (c.support[me] ?? 0) < 2)
+      .map((c) => { const key = [...b.keys()].find((k) => norm(k) === norm(c.text)); return { c, ratio: (key ? b.get(key)! : 0) / top }; })
+      .sort((x, y) => y.ratio - x.ratio)[0];
+    if (bold3 && sk >= N.boldSkill && bold3.ratio >= N.boldRatio
+      && Rng.from(`cin:bold3|${me}|${bold3.c.id}|${v.qid}|${v.stage}`).chance(Math.min(0.95, N.boldBase + (sk - N.boldSkill) * N.boldSkillMul + (bold3.ratio - N.boldRatio)))) {
+      return { t: 'support', cid: bold3.c.id, conf: Math.max(2, sure(bold3.c.text)) };
+    }
+  }
   if (!mineDone) {
     if (exist) return { t: 'support', cid: exist.id, conf: sure(exist.text) };
     // 候補にない：自信があれば提案、なければ一番ましな候補を支持
@@ -1497,12 +1509,12 @@ export function cinAi(v: CinView, ctx: AiCtx): CinMove {
 }
 function cinAiInner(v: CinView, ctx: AiCtx): CinMove {
   // 会場の時間：くじは受付まで歩いて引く（会場が引かせる）。ここでは会場を歩くだけ
-  if (v.live && (v.phase === 'prep' || v.phase === 'break') && !v.ready) {
+  if (v.live && (v.phase === 'prep' || v.phase === 'plan' || v.phase === 'break') && !v.ready) {
     const d = npcDeal(v, ctx);
     return d ?? { t: 'hold' };
   }
   if (v.phase === 'prep' && !v.drawn) return { t: 'draw' };
-  if (v.phase === 'break' || (v.phase === 'prep' && v.drawn)) return npcDeal(v, ctx) ?? { t: 'ready' };
+  if (v.phase === 'break' || v.phase === 'plan' || (v.phase === 'prep' && v.drawn)) return npcDeal(v, ctx) ?? { t: 'ready' };
   if (v.split && !v.split.final && !v.split.resp[ctx.self] && (v.phase === 'split' || (v.phase === 'answer' && v.teamStatus === 'split'))) return npcSplit(v, ctx);
   // 席を外している間：相談は見送り
   if (v.phase === 'answer' && v.out) return { t: 'pass' };
@@ -1513,7 +1525,7 @@ function cinAiInner(v: CinView, ctx: AiCtx): CinMove {
 // ---------------- エンジン ----------------
 
 /** 会場を歩き続ける段階（準備・休憩と、1 問の間） */
-const QUESTION_HALL = new Set<CinPhase>(['prep', 'break', 'answer', 'verdict', 'split']);
+const QUESTION_HALL = new Set<CinPhase>(['prep', 'plan', 'break', 'answer', 'verdict', 'split']);
 /** 会場の判定の時間 */
 const VERDICT_HALL_MS = 12_000;
 /** 解いているチームが 1 つだけの段階の長さ */
@@ -1522,7 +1534,7 @@ const LAST_TEAM_MS = 60_000; // 12-04 本人「全体が早い」で 45→60 秒
 function pendingOf(s: CinState): CharId[] {
   switch (s.phase) {
     case 'done': return [];
-    case 'prep': case 'break': return s.players.filter((p) => !s.ready[p] && !(s.live && s.waiting?.[p]));
+    case 'prep': case 'plan': case 'break': return s.players.filter((p) => !s.ready[p] && !(s.live && s.waiting?.[p]));
     case 'answer': return [...talkPending(s), ...splitPending(s)];
     case 'split':
       return s.teams.filter((x) => x.status === 'split').flatMap((x) => x.members.filter((m) => !x.split!.resp[m]));
@@ -1553,6 +1565,18 @@ function splitPending(s: CinState): CharId[] {
   return s.teams.filter((x) => x.status === 'split').flatMap((x) => x.members.filter((m) => !x.split!.resp[m]));
 }
 const isSplitMove = (m: CinMove) => m.t === 'offer' || m.t === 'agree' || m.t === 'reject';
+
+/**
+ * 全員がくじを引いたら、チーム発表と作戦の時間（2026-12-06 本人「くじを引いたらスクリーンに集まってチーム発表、
+ * 誰と組むかの作戦を立てる時間を設けて、それぞれの会議室へ」）。入ったら true
+ */
+function enterPlan(s: CinState): boolean {
+  if (s.phase !== 'prep' || !s.players.every((x) => !!s.team[x])) return false;
+  s.phase = 'plan';
+  s.ready = {};
+  if (s.waiting) s.waiting = {};
+  return true;
+}
 
 function drawFor(s: CinState, p: CharId): void {
   const id = s.deck.shift()!;
@@ -1612,7 +1636,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
   held: (s, p) => !!s.paced && p !== 'hero' && s.phase === 'answer' && s.sub === 'talk' && talkers(s).includes(p),
   unhold(s) { s.paced = false; },
   timeUp(s) { if (s.live && s.phase === 'answer') endStage(s); },
-  waiting(s) { return (s.phase === 'prep' || s.phase === 'break') ? s.players.filter((p) => !s.ready[p] && !!s.waiting?.[p]) : []; },
+  waiting(s) { return (s.phase === 'prep' || s.phase === 'plan' || s.phase === 'break') ? s.players.filter((p) => !s.ready[p] && !!s.waiting?.[p]) : []; },
   // 会場の時間で遊ぶ時は、1 問の間（回答・判定・分配）も会場を歩き続ける（チームの会議室で相談する。2026-12-03 本人の決定②）。
   // 問題の終わり（正解の公開）だけ会場の時間を閉じ、全員ホールへ戻る
   open(s, p) { return !!s.live && QUESTION_HALL.has(s.phase) && s.players.includes(p); },
@@ -1623,6 +1647,8 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       case 'done': return { label: t('match.done') };
       case 'brief': return { label: t('cin.stBrief') };
       case 'prep': return { label: t('cin.stPrep'), time: A.prepSeconds * 1000, hall: !!s.live };
+      // チーム発表の後の作戦の時間（誰と組むか。2026-12-06 本人）
+      case 'plan': return { label: t('cin.stPlan'), time: (A.planSeconds ?? 120) * 1000, hall: !!s.live };
       case 'answer': {
         // 解いているチームが 1 つだけになったら、その段階は短く（ほかのチームを長く待たせない。2026-12-03 本人了承）
         const base = (A.answerSeconds[s.stage - 1] ?? 45) * 1000;
@@ -1676,7 +1702,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         if (m.t === 'unready') return !!s.ready[p];
         if (m.t === 'hold') return !!s.live && !s.waiting?.[p] && !s.ready[p];
         return false;
-      case 'break':
+      case 'plan': case 'break':
         if (m.t === 'hold') return !!s.live && !s.waiting?.[p] && !s.ready[p];
         if (m.t === 'deal') return m.to !== p && s.players.includes(m.to) && s.team[m.to] !== s.team[p] && !dealsOf(s, p).includes(m.to);
         if (m.t === 'ready') return !s.ready[p];
@@ -1726,6 +1752,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
   defaultMove(s, p) {
     switch (s.phase) {
       case 'prep': return s.team[p] ? { t: 'ready' } : { t: 'draw' };
+      case 'plan': return { t: 'ready' };
       case 'answer': {
         const tm = teamOf(s, p);
         if (tm?.status === 'split' && tm.split && !tm.split.resp[p]) return tm.split.offer ? { t: 'reject' } : { t: 'offer', alloc: fallbackAlloc(tm, s) };
@@ -1763,7 +1790,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       if (tm) s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: m.t === 'stepout' ? 'out' : 'in' });
       return;
     }
-    if (m.t === 'draw') { drawFor(s, p); return; }
+    if (m.t === 'draw') { drawFor(s, p); enterPlan(s); return; }
     if (m.t === 'deal') { s.deals.push({ a: p, b: m.to, kind: 'share', q: s.qi, ...(m.pay && (m.pay.by === p || m.pay.by === m.to) ? { pay: { ...m.pay } } : {}) }); return; }
     if (m.t === 'hold') { (s.waiting ??= {})[p] = true; return; }
     if (m.t === 'xhint') { (s.xhints ??= []).push({ q: s.qi, stage: s.stage, lane: laneOfMove(m), from: p, to: m.to, text: m.text.trim(), ...(!m.face && holdWords(s, p, m.to) ? { held: true } : {}) }); return; }
@@ -1781,12 +1808,12 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       return;
     }
     if (m.t === 'ready') {
-      if (s.phase === 'prep' && !s.team[p]) drawFor(s, p);
+      if (s.phase === 'prep' && !s.team[p]) { drawFor(s, p); if (enterPlan(s)) return; }
       s.ready[p] = true;
       if (s.waiting) delete s.waiting[p];
       if (!s.players.every((x) => s.ready[x])) return;
       if (s.phase === 'brief') { s.phase = 'prep'; s.ready = {}; return; }
-      if (s.phase === 'prep' || s.phase === 'break') { startQuestion(s); return; }
+      if (s.phase === 'prep' || s.phase === 'plan' || s.phase === 'break') { startQuestion(s); return; }
       if (s.phase === 'reveal') {
         s.qi++;
         if (s.qi >= topicCount(s)) { s.phase = 'done'; return; }
