@@ -27,7 +27,33 @@ const { chromium, devices } = require('playwright');
     const open = await p.locator('.zk-ev.open').count(), shut = await p.locator('.zk-ev:not(.open)').count();
     check(`${tag}: 見た出来事だけ題名が出る`, open === 2 && shut > 10 && (await p.locator('.zk-ev.open .zk-ev-title').first().innerText()) !== '？？？', `${open} 開・${shut} 閉`);
     await shot('detail');
+    // 12-06 本人：横幅を画面いっぱい（× は画面に収まる）、名前の下に「表情」、服（普段着／部屋着 A〜）の札
+    const pw = await p.locator('.zk-panel').evaluate((e) => e.getBoundingClientRect().width / innerWidth);
+    check(`${tag}: 図鑑の横幅が画面の 9 割ほど`, pw > 0.86, pw.toFixed(2));
+    check(`${tag}: 図鑑の × が画面に収まる`, await inView('.zk-panel > .btn-x .btn-x-ring'));
+    const e0 = await p.locator('.zk-exprbtn').getAttribute('data-expr');
+    const u0 = await p.locator('.zk-bust').evaluate((e) => e.style.backgroundImage);
+    await p.locator('.zk-exprbtn').tap(); await p.waitForTimeout(200);
+    check(`${tag}: 「表情」を押すと表情と絵が替わる`, (await p.locator('.zk-exprbtn').getAttribute('data-expr')) !== e0 && (await p.locator('.zk-bust').evaluate((e) => e.style.backgroundImage)) !== u0);
+    const wears = await p.locator('.zk-wear').allInnerTexts();
+    check(`${tag}: 服の札（普段着と部屋着）`, wears[0] === '普段着' && wears.slice(1).every((w) => /^部屋着[A-D？]$/.test(w)) && wears.length >= 3, wears.join(','));
+    await p.locator('.zk-wear').nth(1).tap(); await p.waitForTimeout(200);
+    const nightUrl = await p.locator('.zk-bust').evaluate((e) => e.style.backgroundImage);
+    check(`${tag}: 部屋着 A を押すと部屋着 A の絵`, /portrait_night_a/.test(nightUrl) && await p.locator('.zk-wear.on').innerText() === '部屋着A');
+    await p.locator('.zk-exprbtn').tap(); await p.waitForTimeout(200);
+    check(`${tag}: 部屋着のまま表情が替わる`, /portrait_night_a_(smile|sad)/.test(await p.locator('.zk-bust').evaluate((e) => e.style.backgroundImage)));
+    for (let i = 0; i < await p.locator('.zk-wear').count(); i++) {
+      const fits = await p.locator('.zk-wear').nth(i).evaluate((b) => { const sp = b.querySelector('span'); return sp.scrollWidth <= b.clientWidth + 1; });
+      if (!fits) check(`${tag}: 服の札の字が切れない`, false, String(i));
+    }
     await p.getByRole('button', { name: '一覧へ' }).tap(); await p.waitForTimeout(300);
+    if (tag === 'i13') {
+      // 専用イベントの部屋着（ロザリーの D）は見るまで「？」
+      await p.locator('.zk-card[data-npc="npc_11_kisaragi"]').tap(); await p.waitForTimeout(500);
+      check('ロザリーの部屋着 D は見るまで ？', (await p.locator('.zk-wear.locked').allInnerTexts()).join() === '部屋着？');
+      await shot('detail_rosalie');
+      await p.getByRole('button', { name: '一覧へ' }).tap(); await p.waitForTimeout(300);
+    }
     await p.locator('.btn-x').first().tap(); await p.waitForTimeout(400);
     // 設定：右上の × が画面に収まる・開発者メニューの入口
     await p.locator('.title-gear').tap(); await p.waitForTimeout(500);
@@ -53,9 +79,8 @@ const { chromium, devices } = require('playwright');
       await p.getByRole('button', { name: '次へ' }).tap(); await p.waitForTimeout(300);
       await p.getByRole('button', { name: /自分で選ぶ/ }).tap(); await p.waitForTimeout(600);
       check('選ぶ画面の全員が 1 画面に収まる', await inView('.cp-card:last-child'));
-      await p.locator('.cp-card.fixed').first().tap(); await p.waitForTimeout(200);
-      check('オープニングの 3 人は外せない', await p.locator('.cp-card.fixed.on').count() === 3);
-      const on = await p.locator('.cp-card.on:not(.fixed)').evaluateAll((c) => c.map((x) => x.dataset.npc));
+      check('オープニングの 3 人も固定しない（必ず参加の印なし）', await p.locator('.cp-card.fixed, .cp-fixed').count() === 0);
+      const on = await p.locator('.cp-card.on').evaluateAll((c) => c.map((x) => x.dataset.npc));
       const off = await p.locator('.cp-card.off').evaluateAll((c) => c.map((x) => x.dataset.npc));
       await p.locator(`.cp-card[data-npc="${on[0]}"]`).tap(); await p.waitForTimeout(150);
       check('10 人では決定できない', await p.getByRole('button', { name: '決定' }).isDisabled());

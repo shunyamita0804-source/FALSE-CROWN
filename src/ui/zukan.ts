@@ -2,7 +2,9 @@
  * 図鑑（タイトルの「図鑑」。2026-12-06 本人の案、並べ方と細かい配置は Claude に任せる）。
  * - 一覧：主人公の職業選びと同じ 4 列のカード。1 周目の 12 人と、2 周目から出る 4 人（黒いシルエットに「？」）。
  *   カードの右上に、その人の出来事を見た数。全部見た人は金の縁と王冠
- * - 人を押すと：左に大きな立ち絵（押すと表情が替わる）とプロフィール、右に出来事の一覧。
+ * - 人を押すと：左に大きな立ち絵、真ん中に名前・「表情」・服（いつもの服／部屋着 A〜D）・プロフィール、右に出来事の一覧。
+ *   「表情」を押すたびに、今の服の表情が替わる（立ち絵を押しても同じ）。服の札を押すとその服に着替える（2026-12-06 本人）。
+ *   専用イベントの部屋着（ココ・ロザリーの D）は、その場面を見るまで「？」（印は wear:<人>:<服>）
  *   見た出来事だけ題名が出て、まだの物は黒い札に「？？？」（種類の札だけは見せて、何を探せばいいか分かるように）
  * 出来事の表と印は core/zukan.ts、印を付けるのは app/zukan.ts
  */
@@ -13,11 +15,9 @@ import { POOL_IDS, NPC_BY_ID, type NpcId } from '../data/characters';
 import { ZUKAN_SECOND, zukanEntries, type ZukanEntry, type ZukanKind } from '../core/zukan';
 import { jobText } from '../i18n/data';
 import { t } from '../i18n/i18n';
-import { face, portraitUrl } from './art';
+import { face, portraitUrl, zukanLooks } from './art';
 import { button, clear, closablePanel, closeLayer, h, openLayer, toast, type Layer } from './dom';
 
-/** 立ち絵を押すと替わる表情の順（届いていない表情は art.ts が通常の絵にする） */
-const EXPRS = ['normal', 'smile', 'smirk', 'think', 'surprise', 'wary', 'sad', 'anger'] as const;
 const KIND_ORDER: readonly ZukanKind[] = ['trouble', 'pair', 'talk', 'night', 'request', 'letter', 'lover'];
 
 const seenSet = (): Set<string> => new Set(G.meta.zukan ?? []);
@@ -27,6 +27,7 @@ export function zukanScreen(): Promise<void> {
     let layer: Layer;
     let who: NpcId | null = null;
     let expr = 0;
+    let wear = 0;
     const body = h('div', { class: 'zk' });
     const titleEl = h('span', null, t('zk.title'));
     const done = () => { closeLayer(layer); resolve(); };
@@ -40,7 +41,7 @@ export function zukanScreen(): Promise<void> {
         const c = es.filter((e) => seen.has(e.key)).length;
         got += c; all += es.length;
         const full = es.length > 0 && c === es.length;
-        return h('button', { type: 'button', class: `zk-card${full ? ' full' : ''}`, 'data-npc': n, onclick: () => { Sound.se('open'); who = n; expr = 0; render(); } },
+        return h('button', { type: 'button', class: `zk-card${full ? ' full' : ''}`, 'data-npc': n, onclick: () => { Sound.se('open'); who = n; expr = 0; wear = 0; render(); } },
           h('span', { class: 'zk-art', style: `background-image:url("${portraitUrl(n, 'normal')}")` }),
           h('span', { class: 'zk-count' }, full ? '♛ ' : '', `${c}/${es.length}`),
           h('span', { class: 'zk-name' }, NPC_BY_ID[n].short));
@@ -70,14 +71,38 @@ export function zukanScreen(): Promise<void> {
       const seen = seenSet();
       const es = zukanEntries(n).sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
       const c = es.filter((e) => seen.has(e.key)).length;
-      const bust = h('button', { type: 'button', class: 'zk-bust', 'aria-label': t('zk.face'), style: `background-image:url("${portraitUrl(n, EXPRS[expr])}")`,
-        onclick: () => { expr = (expr + 1) % EXPRS.length; Sound.se('page'); bust.style.backgroundImage = `url("${portraitUrl(n, EXPRS[expr])}")`; } });
+      const looks = zukanLooks(n);
+      const isOpen = (i: number) => !looks[i].reserved || seen.has(`wear:${n}:${looks[i].wear}`);
+      if (!looks[wear] || !isOpen(wear)) wear = 0;
+      const cur = () => looks[wear].exprs[expr % looks[wear].exprs.length];
+      const bust = h('button', { type: 'button', class: 'zk-bust', 'aria-label': t('zk.face') });
+      const exprBtn = button('', () => nextExpr(), { small: true, cls: 'zk-exprbtn' });
+      const wearLabel = (i: number) => (looks[i].wear === 'day' ? t('zk.wearDay') : t('zk.wearNight', { p: looks[i].wear.toUpperCase() }));
+      const wears = looks.map((_, i) => {
+        const open = isOpen(i);
+        return button(open ? wearLabel(i) : t('zk.wearNight', { p: '？' }), () => {
+          if (!open) { Sound.se('back'); toast(t('zk.wearLocked'), 'info', 2600); return; }
+          if (i === wear) { nextExpr(); return; }
+          Sound.se('select'); wear = i; expr = 0; paint();
+        }, { small: true, kind: 'ghost', cls: `zk-wear${open ? '' : ' locked'}` });
+      });
+      const paint = () => {
+        const c = cur();
+        bust.style.backgroundImage = `url("${c.url}")`;
+        exprBtn.textContent = t('zk.exprBtn', { name: t(`zk.expr.${c.expr}`) });
+        exprBtn.dataset.expr = c.expr;
+        // 着ている服は金のボタン（ほかは枠の薄いボタン）
+        wears.forEach((b, i) => { b.classList.toggle('on', i === wear); b.classList.toggle('btn-primary', i === wear); b.classList.toggle('btn-ghost', i !== wear); });
+      };
+      const nextExpr = () => { expr = (expr + 1) % looks[wear].exprs.length; Sound.se('page'); paint(); };
+      bust.onclick = nextExpr;
+      paint();
       return h('div', { class: 'zk-detail' },
-        h('div', { class: 'zk-left' }, bust,
-          h('div', { class: 'zk-prof' },
-            h('div', { class: 'zk-pname' }, h('b', null, def.name), h('span', { class: 'dim small' }, `${t('intro.age', { n: def.age })}　${jobText(def.id, def.job)}`)),
-            h('p', { class: 'small' }, def.profile),
-            h('p', { class: 'dim small zk-tap' }, t('zk.tapFace')))),
+        h('div', { class: 'zk-left' }, bust),
+        h('div', { class: 'zk-prof' },
+          h('div', { class: 'zk-pname' }, h('b', null, def.name), h('span', { class: 'dim small' }, `${t('intro.age', { n: def.age })}　${jobText(def.id, def.job)}`)),
+          h('div', { class: 'zk-cmds' }, exprBtn, h('div', { class: 'zk-wears' }, wears)),
+          h('p', { class: 'small' }, def.profile)),
         h('div', { class: 'zk-right' },
           h('div', { class: 'zk-total' }, h('span', null, t('zk.events', { got: c, all: es.length })), h('span', { class: 'zk-bar' }, h('i', { style: `width:${es.length ? Math.floor((c / es.length) * 100) : 0}%` }))),
           h('div', { class: 'zk-evs' }, es.map((e) => tile(e, seen.has(e.key))))));
@@ -91,7 +116,7 @@ export function zukanScreen(): Promise<void> {
       body.parentElement?.scrollTo?.(0, 0);
     };
     render();
-    const root = closablePanel(titleEl, body, done, { wide: true, outside: false, cls: 'zk-panel', footer: back, overlayCls: 'solid' });
+    const root = closablePanel(titleEl, body, done, { wide: true, outside: false, cls: 'zk-panel', footer: back, overlayCls: 'solid zk-overlay' });
     layer = openLayer(root, { onCancel: () => (who ? (who = null, render()) : done()), name: 'zukan' });
   });
 }

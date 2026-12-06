@@ -168,6 +168,32 @@ export function portraitUrl(id: string, expr = 'normal'): string {
   return url;
 }
 
+/** 図鑑で見せる服と表情（2026-12-06 本人「表情のコマンドと、部屋着 A〜D のコマンド」）。
+ *  day はいつもの服（届いている表情だけ、同じ絵になる表情は 1 つにまとめる）、a〜d は部屋着（通常・笑顔・悲しい顔のうち届いている物）。
+ *  部屋着は夜のフィールドの決まり（今が夜か）に関係なく、その服の絵を直接出す。reserved は日替わりに入れない専用イベントの服 */
+export interface ZukanLook { wear: 'day' | (typeof NIGHT_PATTERNS)[number]; reserved: boolean; exprs: { expr: string; url: string }[] }
+export function zukanLooks(id: string): ZukanLook[] {
+  const folder = charFolder(id, heroGender);
+  const st = styleOf(id);
+  const day: { expr: string; url: string }[] = [];
+  for (const e of ['normal', 'smile', 'smirk', 'think', 'surprise', 'wary', 'sad', 'anger']) {
+    if (st?.exprs && e !== 'normal' && !st.exprs.includes(e)) continue;
+    const name = e === 'normal' && st?.normal ? st.normal : e;
+    const url = assetUrl(`characters/${folder}/portrait_${name}`);
+    if (url && !day.some((x) => x.url === url)) day.push({ expr: e, url });
+  }
+  if (!day.length) day.push({ expr: 'normal', url: portraitUrl(id, 'normal') });
+  const out: ZukanLook[] = [{ wear: 'day', reserved: false, exprs: day }];
+  const keep = NIGHT_RESERVED[folder] ?? [];
+  for (const p of NIGHT_PATTERNS) {
+    const exprs = ([['normal', ''], ['smile', '_smile'], ['sad', '_sad']] as const)
+      .map(([expr, suf]) => ({ expr, url: assetUrl(`characters/${folder}/portrait_night_${p}${suf}`) }))
+      .filter((x): x is { expr: 'normal' | 'smile' | 'sad'; url: string } => !!x.url);
+    if (exprs.length) out.push({ wear: p, reserved: keep.includes(p), exprs });
+  }
+  return out;
+}
+
 /** 元の絵の中の正方形（中心 x, y、一辺 size）を、枠いっぱいに出す背景の指定 */
 export function faceCropCss(b: FaceBox): string {
   const pct = (c: number, full: number) => (full === b.size ? 50 : ((c - b.size / 2) / (full - b.size)) * 100);

@@ -38,7 +38,7 @@ import { t } from '../i18n/i18n';
 import { morningLeft, phaseDuration } from '../core/clock';
 import { CATALOG, isImplemented, MATCHES } from '../matches/registry';
 import { saveMeta } from '../save/save';
-import { setHeroGender } from '../ui/art';
+import { NIGHT_RESERVED, setHeroGender } from '../ui/art';
 import { ENDING_RULE, moveToHouses, startMorning } from '../core/tournament';
 import { ROOMS, ROOM_IDS, isPendingLock, isRetired } from '../world/maps';
 import { placeHome, placeIn } from '../world/sim';
@@ -728,7 +728,7 @@ export function devMenu(): Promise<GameState | null> {
     /** 図鑑を全部見た扱いで開く（印は保存しない。閉じたら元の印に戻す） */
     const zukanAllCase = async () => {
       const prev = G.meta.zukan;
-      G.meta.zukan = zukanAllKeys();
+      G.meta.zukan = [...zukanAllKeys(), ...Object.entries(NIGHT_RESERVED).flatMap(([n, ps]) => ps.map((p) => `wear:${n}:${p}`))];
       try { await zukanScreen(); } finally { G.meta.zukan = prev; }
     };
     /** ショップを製品版の鍵ありで開く（鍵を「見ない」にしていると全部持っている扱いになるため） */

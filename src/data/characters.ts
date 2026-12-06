@@ -3,7 +3,6 @@
  * 能力値は仕様の確定値、人格値（0〜100）と配色は暫定（docs/decisions.md）。
  * 表示名（姓名・呼び名・読み）は npc_names.json に分けてある。内部ID は名前を変えても変えない（docs/npc_rename.md）。
  */
-import openingJson from './opening.json';
 import profilesJson from './npc_profiles.json';
 import hiddenJson from './npc_hidden.json';
 import namesJson from './npc_names.json';
@@ -351,12 +350,13 @@ setCast(DEFAULT_CAST);
 export const inCast = (id: string): boolean => id === 'hero' || (NPC_IDS as string[]).includes(id);
 
 /**
- * 毎回必ず出る人（オープニングで生活の場面を見せる 3 人。data/opening.json の cast、2026-12-03 本人が台本 v1 を OK）。
- * 抽選は残りの枠で行う。冒頭で見た人が会場にいない周を作らないため
+ * 毎回必ず出る人。2026-12-03 からオープニングの 3 人を固定していたが、2026-12-06 本人「オープニングも今後全員分取って、
+ * ランダムで全員出るように。3 人だけ固定は変なので一旦消して」で空にした。オープニングはその周にいない人の場面を飛ばす（ui/opening.ts）ので、
+ * 全員分の場面がそろうまでは、抽選で外れた人の場面が出ない周がある
  */
-export const ALWAYS_IDS: readonly NpcId[] = (openingJson as { cast: string[] }).cast.filter((id): id is NpcId => POOL_IDS.includes(id as NpcId));
+export const ALWAYS_IDS: readonly NpcId[] = [];
 
-/** 候補から CAST_SIZE 人を抽選する（シードで決まる。ALWAYS_IDS は必ず入る。並びは候補の表の順） */
+/** 候補から CAST_SIZE 人を抽選する（シードで決まる。並びは候補の表の順） */
 export function drawCast(seed: number): NpcId[] {
   let x = (seed ^ 0x9e3779b9) >>> 0;
   const next = () => { x = (Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) + 0x297a2d39) >>> 0; x = (x ^ (x >>> 12)) >>> 0; return x / 4294967296; };

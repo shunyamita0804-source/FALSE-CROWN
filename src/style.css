@@ -5402,6 +5402,10 @@ html[data-ui-assets~="icons/piece_gold"] .hud-pieces .piece::before { width: 1.4
 
 /* ---------- 図鑑（2026-12-06 本人の案。ui/zukan.ts）：一覧は職業選びと同じ 4 列のカード ---------- */
 .zk-panel { width: min(1040px, 100%); }
+/* 2026-12-06 本人「横幅をギリギリ画面まで（上下は × が隠れるので今のまま）」：図鑑だけ横の余白を詰め、幅の上限を外す。
+   右上の × の丸はパネルの角から外へ約 44px 出るので、左右の余白はその分だけ残す（セーフエリアが広い iPhone はそちらが効く） */
+.overlay.zk-overlay { padding-left: max(calc(6px + var(--safe-left)), 52px); padding-right: max(calc(6px + var(--safe-right)), 52px); }
+.overlay.zk-overlay > .panel.zk-panel { width: 100%; max-width: none; }
 .zk-panel .panel-body { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
 .zk { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .zk-list { display: flex; flex-direction: column; gap: 8px; }
@@ -5423,14 +5427,24 @@ html[data-ui-assets~="icons/piece_gold"] .hud-pieces .piece::before { width: 1.4
 .zk-card.secret .zk-name { color: #8a8fa6; letter-spacing: 0.2em; }
 .zk-q { position: absolute; left: 0; right: 0; top: 34%; z-index: 2; transform: translateY(-50%); text-align: center; font-size: 34px; font-weight: 700; color: #e6c36a; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
 .zk-mini { position: absolute; top: 4px; left: 5px; z-index: 2; font-size: 0.82em; padding: 0 5px; border-radius: 8px; background: rgba(6,8,18,0.85); color: #e9dcb6; }
-/* 人の詳しい所：左に大きな立ち絵とプロフィール、右に出来事の札 */
-.zk-detail { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: 14px; min-height: 0; }
-.zk-left { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.zk-bust { display: block; width: 100%; aspect-ratio: 1.1; padding: 0; border: 1px solid #2f3858; border-radius: 8px; cursor: pointer;
-  background: radial-gradient(90% 80% at 50% 30%, #1c2648 0%, #0a0e1e 80%); background-repeat: no-repeat; background-position: center 0; background-size: auto 125%; }
-.zk-prof p { margin: 2px 0 0; line-height: 1.45; }
+/* 人の詳しい所：左に大きな立ち絵、真ん中に名前・表情・服・プロフィール、右に出来事の札。立ち絵と真ん中は出来事を送っても止まったまま */
+.zk-detail { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.72fr) minmax(0, 1.75fr); gap: 14px; min-height: 0; align-items: start; }
+.zk-left { position: sticky; top: 0; min-width: 0; }
+.zk-bust { display: block; width: 100%; aspect-ratio: 0.8; padding: 0; border: 1px solid #2f3858; border-radius: 8px; cursor: pointer;
+  background-color: #0a0e1e; background-repeat: no-repeat; background-position: center 0; background-size: cover; }
+.zk-bust:active { filter: brightness(0.92); }
+.zk-prof { position: sticky; top: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.zk-prof p { margin: 0; line-height: 1.45; }
 .zk-pname { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.zk-pname b { color: var(--gold2); font-size: 1.1em; }
+.zk-pname b { color: var(--gold2); font-size: 1.15em; }
+.zk-cmds { display: flex; flex-direction: column; gap: 6px; }
+.zk-exprbtn { width: 100%; }
+.zk-wears { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4em, 1fr)); gap: 5px; }
+.zk-wears .btn { min-width: 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+.zk-wears .btn.on { border-width: 12px 14px; color: var(--gold2); }
+.zk-wears .btn.on > span { color: var(--gold2); text-shadow: 0 0 6px rgba(240,216,144,0.55); }
+@media (max-width: 1240px) { .zk-wears .btn { font-size: 0.88em; } }
+.zk-wears .btn.locked { color: #6a7090; }
 .zk-right { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .zk-evs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .zk-ev { position: relative; display: flex; flex-direction: column; gap: 3px; min-height: 52px; padding: 6px 8px; box-sizing: border-box; border-radius: 6px; border: 1px solid #262c44; background: #0b0e1a; }
@@ -5463,8 +5477,6 @@ html[data-ui-assets~="icons/piece_gold"] .hud-pieces .piece::before { width: 1.4
 .cp-card.on { border-color: var(--gold2); box-shadow: inset 0 0 0 1px rgba(240,216,144,0.35); }
 .cp-check { position: absolute; top: 4px; right: 6px; z-index: 3; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: #d8b25a; color: #1b1408; font-weight: 700; font-size: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.6); }
-.cp-fixed { background: linear-gradient(90deg, rgba(120,92,30,0.95), rgba(60,46,16,0.9)) !important; }
-.cp-card.fixed { cursor: default; }
 /* 図鑑と参加者を選ぶ画面は、16 枠（1 周目 12 人＋2 周目の 4 人）を 8 列 2 段で 1 画面に収める（iPhone 横で切れずに全員が見える） */
 .zk-grid, .cp-grid.rg-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .zk-card, .cp-grid .rg-card { aspect-ratio: 0.82; font-size: 0.74em; }
@@ -5472,4 +5484,3 @@ html[data-ui-assets~="icons/piece_gold"] .hud-pieces .piece::before { width: 1.4
 .zk-card .zk-name, .cp-grid .rg-card .rg-name { padding: 12px 2px 4px; font-size: 1em; }
 .zk-card .zk-q, .cp-grid .rg-q { font-size: 28px; }
 .zk-card .zk-count { font-size: 0.82em; padding: 0 4px; }
-.cp-grid .cp-fixed { font-size: 0.72em; }
