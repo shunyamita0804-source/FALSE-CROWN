@@ -15,7 +15,7 @@ import DATA from '../data/approach_talk.json';
 import HIDDEN_JSON from '../data/npc_hidden.json';
 import { NPC_BY_ID, fillNames, type CharId, type NpcId } from '../data/characters';
 import { CLOCK, clockMinutes } from './clock';
-import { friendOf, isTrueAlly } from './friendship';
+import { FRIEND, friendOf, isTrueAlly } from './friendship';
 import { hallWaiting } from './hallwait';
 import { lifeOf } from './life';
 import { mainOf } from './lineup';
@@ -58,7 +58,7 @@ export function sociability(npc: NpcId): number {
 /** ヘレナは男性に壁を作る（仲良くなるまでは、男性の主人公にはあまり来ない） */
 function wallFactor(s: GameState, npc: NpcId): number {
   if (npc !== 'npc_15_helena') return 1;
-  return s.hero?.gender === 'm' && friendOf(s, npc) < 40 ? 0.35 : 1;
+  return s.hero?.gender === 'm' && friendOf(s, npc) < FRIEND.tier.open ? 0.35 : 1;
 }
 
 /** 1 人 1 日に話しかけてくる上限（性格と友好度で 0〜4） */
@@ -271,7 +271,7 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   // 1) 主人公が当事者の噂：「何してたの？」（友好度の段階で言い方が変わる。2026-12-05 本人）
   const sg = heroSighting(s, npc);
   if (sg && fresh('d:probe')) {
-    const band = f >= 70 ? 3 : f >= 40 ? 2 : f >= 25 ? 1 : 0;
+    const band = f >= FRIEND.tier.close ? 3 : f >= FRIEND.tier.open ? 2 : f >= FRIEND.tier.known ? 1 : 0;
     const tp = ofKind('probe').filter((x) => (x.tier ?? 0) <= f).sort((a, b) => (b.tier ?? 0) - (a.tier ?? 0))[0];
     if (tp) {
       if (!dry) s.flags[`probe:${npc}:${sg.info.id}`] = true;

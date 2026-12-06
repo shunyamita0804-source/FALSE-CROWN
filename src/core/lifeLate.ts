@@ -19,8 +19,8 @@ import type { GameState } from './types';
 
 export const LATE = {
   /** 置き土産の手紙を残す友好度、品も残す友好度 */
-  letterMin: 40,
-  letterItem: 70,
+  letterMin: 50,
+  letterItem: 80,
   /** 決勝前夜：相手の話が変わる友好度、握手・宣言の分 */
   eveHi: 60,
   eveShake: 4,

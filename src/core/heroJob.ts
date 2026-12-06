@@ -11,7 +11,7 @@ import affData from '../data/job_affinity.json';
 import { lineText } from '../i18n/data';
 import type { Fame } from './fame';
 import { FRIEND, friendOf, respectOf } from './friendship';
-import { aliveNpcs } from './state';
+import { adjustRel, aliveNpcs } from './state';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
 import type { GameState } from './types';
 
@@ -72,10 +72,16 @@ export function jobAffinity(s: GameState, npc: string): { v: number; heart: bool
   return { v: r?.v ?? 0, heart: !!r?.heart };
 }
 
-/** 特別な職業（有名度 2）の始まりの上乗せ（2026-12-04 本人がカードで選んだ：全員の友好度 +5・尊敬度 +5、ほかの損は付けない） */
-export const FAME_START = { friend: 5, respect: 5 };
+/**
+ * 特別な職業（有名度 2）の始まりの上乗せ（2026-12-04 本人がカードで選んだ値は +5・+5。
+ * 2026-12-06 本人「友好度は 0 から、課金キャラは + で始められる」で、友好度が貴重になったので +10・+10 に上げた）
+ */
+export const FAME_START = { friend: 10, respect: 10 };
 
-/** 職業が決まった時に一度だけ：好き嫌いの分を友好度に足し、有名度 2 なら全員の友好度と尊敬度も上乗せする */
+/**
+ * 職業が決まった時に一度だけ：有名度 2 なら全員の友好度と尊敬度を上乗せする。
+ * 職業の好き嫌い（◎○△×）は、2026-12-06 から友好度ではなく見えない好感（好意）に入れる（友好度は 0 から始まる決まり）
+ */
 export function applyJobStart(s: GameState): void {
   if (s.flags.jobStartDone || !heroJob(s)) return;
   s.flags.jobStartDone = true;
@@ -83,9 +89,12 @@ export function applyJobStart(s: GameState): void {
   s.respect ??= {};
   const fame = heroFameLevel(s) >= 2;
   for (const n of aliveNpcs(s)) {
-    const add = jobAffinity(s, n).v * JOB_AFF.friend + (fame ? FAME_START.friend : 0);
-    if (add) s.friend[n] = Math.max(0, Math.min(FRIEND.max, friendOf(s, n) + add));
-    if (fame) s.respect[n] = Math.min(FRIEND.max, respectOf(s, n) + FAME_START.respect);
+    const v = jobAffinity(s, n).v;
+    if (v) adjustRel(s, n, 'hero', { like: v * JOB_AFF.friend, wary: v < 0 ? -v * 3 : 0 });
+    if (fame) {
+      s.friend[n] = Math.min(FRIEND.max, friendOf(s, n) + FAME_START.friend);
+      s.respect[n] = Math.min(FRIEND.max, respectOf(s, n) + FAME_START.respect);
+    }
   }
 }
 

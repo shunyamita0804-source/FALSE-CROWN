@@ -166,7 +166,7 @@ export function endDay(state: GameState): string[] {
   };
   state.history.push(rec);
   // 競技の順位で、主人公への尊敬が動く（メインマッチの上位・監獄マッチを勝ち抜いた）
-  if (rec.mainRanking.length) rankToRespect(state, rec.mainRanking, 'main');
+  if (rec.mainRanking.length) rankToRespect(state, rec.mainRanking, 'main', scheduleFor(rec.day).prison);
   if (rec.prisonRanking.length && rec.prisonRanking.includes('hero') && !rec.eliminated.includes('hero')) for (const id of Object.keys(state.actors)) if (id !== 'hero') addRespect(state, id as CharId, RESPECT.prisonWin, `prison:d${state.day}`);
   // 夜：引き受けた計略の依頼を実行し、NPC 同士の同盟が動く。主人公の借金の期限切れは延滞に（core/bonds.ts）
   resolveRequests(state);

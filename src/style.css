@@ -3762,6 +3762,8 @@ html[data-ui-assets~="v11/life/item_slot_disabled"] .fr-slot[disabled] { backgro
   background: #b8293d; border: 1px solid var(--gold); border-radius: 50%; box-sizing: border-box; }
 html[data-ui-assets~="v11/life/count_badge"] .fr-count { background: var(--asset-v11-life-count-badge) center / 100% 100% no-repeat; border: 0; }
 .fr-taste { position: absolute; top: 5px; left: 5px; width: 24px; height: 24px; }
+/* ワゴン・売店の値段（数のバッジの代わり。2026-12-06） */
+.fr-price { position: absolute; top: -6px; right: -6px; padding: 3px 8px; font-size: 0.68em; font-weight: 700; color: #1a1206; background: var(--gold); border-radius: 999px; white-space: nowrap; }
 .btn.has-ic .item-ic { width: 40px; height: 40px; margin: -6px 0; }
 
 /* ===== クラウン・テリトリー（ct。src/ui/ctboard.ts・games/ct.ts・games/cthall.ts）===== */

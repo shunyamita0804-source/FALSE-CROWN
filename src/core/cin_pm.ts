@@ -228,6 +228,8 @@ export interface PmWho {
   p: PmPersona;
   /** 競技内の信用度（組んだ相手。0〜100） */
   bond: number;
+  /** 主人公への尊敬の効き（組む誘いの受けやすさ。要る尊敬を超えていれば +0.4、足りなければ 0 から -0.3。2026-12-06） */
+  rs?: number;
   /** NPC が知っている、ほかの人どうしの取引（聞き出し用。誰と誰か） */
   knows: { a: CharId; b: CharId; kind: 'pact' | 'deal' }[];
   /** NPC のチームのいまのヒント（教える時の本物）と嘘の言葉 */
@@ -349,7 +351,7 @@ export function npcReply(npc: CharId, w: PmWho, sc: PmScene, o: PmOption, seed: 
       break;
     case 'h.tell': lines.push(L('answerThanks')); effects.push({ t: 'tip', from: me, to: npc, text: String(o.vars?.text ?? '') }); rel(npc, me, { like: 3, trust: 4 }); break;
     case 'h.deal':
-      if (ok(0)) { lines.push(L('dealYes')); effects.push({ t: 'deal', a: me, b: npc }); } else lines.push(L('dealNo'));
+      if (ok(w.rs ?? 0)) { lines.push(L('dealYes')); effects.push({ t: 'deal', a: me, b: npc }); } else lines.push(L('dealNo'));
       break;
     case 'h.meet':
       if (ok(-0.05)) { lines.push(L('meetYes')); effects.push({ t: 'meet', with: npc }); } else lines.push(L('meetNo'));

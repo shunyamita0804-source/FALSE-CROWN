@@ -9,7 +9,7 @@
 import type { CharId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { noteCoop } from './aftermath';
-import { addFriend, FRIEND } from './friendship';
+import { addFriend, FRIEND, keptTrust } from './friendship';
 import { adjustRel } from './state';
 import type { GameState } from './types';
 import type { ArkState } from '../matches/ark';
@@ -33,7 +33,7 @@ function pact(g: GameState, key: string, match: string, a: CharId, b: CharId, ka
   if (ka && kb) {
     noteCoop(g, { key, match, a, b, kind: 'kept', paid: 0 });
     adjustRel(g, a, b, MATCH_SOCIAL.kept); adjustRel(g, b, a, MATCH_SOCIAL.kept);
-    if (a === 'hero' || b === 'hero') addFriend(g, a, b, FRIEND.gain.kept, `${key}:kept`);
+    if (a === 'hero' || b === 'hero') keptTrust(g, a, b, match || key);
   } else if (ka !== kb) {
     const breaker = ka ? b : a;
     const victim = ka ? a : b;

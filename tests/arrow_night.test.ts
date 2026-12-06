@@ -109,7 +109,7 @@ describe('起きる条件', () => {
 });
 
 describe('選び方と結果', () => {
-  it('NPC は向かいの人だけを選ぶ。主人公の選んだ相手は友好度が上がり、誰が誰を選んだかが記録に残る', () => {
+  it('NPC は向かいの人だけを選ぶ。主人公が選んでも友好度は動かず（12-06）、誰が誰を選んだかが記録に残る', () => {
     const s = wingOf(8, 'living', 4, 4);
     if (!aliveNpcs(s).includes(EM)) return;
     const st = arrowSetup(s)!;
@@ -121,7 +121,7 @@ describe('選び方と結果', () => {
       expect(st.top.includes(a as CharId) ? st.bottom : st.top).toContain(b);
     }
     resolveArrow(s, st, rounds);
-    expect(friendOf(s, target)).toBeGreaterThan(before);
+    expect(friendOf(s, target)).toBe(before); // 2026-12-06 本人：出来事では友好度は上がらない
     const info = Object.values(s.infos).find((i) => i.tags.includes('arrow'))!;
     expect(info.text).toMatch(/→/);
   });

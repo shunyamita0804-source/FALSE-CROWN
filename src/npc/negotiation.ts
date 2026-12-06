@@ -2,11 +2,12 @@
  * 交渉・約束・裏切りの評価。NPC 同士もプレイヤー相手も同じ関数を使う（プレイヤー専用の補正なし）。
  * 評価は「ピース換算の効用」で行い、受諾/拒否/対案と、その理由（台詞キー）を返す。
  */
-import { addFriend, daily, FRIEND, friendOf, friendWeight, isTrueAlly, respectWeight } from '../core/friendship';
+import { addFriend, daily, FRIEND, friendOf, friendWeight, isTrueAlly, pieceGiftGain, respectWeight } from '../core/friendship';
 import { t } from '../i18n/i18n';
 import { testAppeal } from '../core/day1proto';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
-import { activeDeals, addInfo, adjustRel, allied, pledged, fact, learn, log, nameOf, rel, shortName, transfer, uid } from '../core/state';
+import { activeDeals, addInfo, adjustRel, allied, pledged, fact, learn, log, markTell, nameOf, rel, shortName, transfer, uid } from '../core/state';
+import { blabberKnown, RIPPLE } from '../core/ripple';
 import type { Deal, DealKind, GameState, Info, PlanTerm } from '../core/types';
 import type { LineKey } from './lines';
 import { matchRel } from '../core/wing';
@@ -31,6 +32,8 @@ export interface Proposal {
   /** 告発が虚偽か（内部のみ。NPC の評価には使わない） */
   fabricated?: boolean;
   text?: string;
+  /** 情報を売る時に「あなたにだけ」と約束する（core/ripple.ts。ほかの人にも話したと分かると、問い詰められる） */
+  only?: boolean;
 }
 
 export interface Verdict {
@@ -220,7 +223,9 @@ export function evaluate(state: GameState, p: Proposal): Verdict {
       const info = p.infoId ? state.infos[p.infoId] : undefined;
       if (!info || state.actors[me].knows[info.id]) return { accept: false, reason: 'refuse', score: -1 };
       const price = -p.payNow;
-      const worth = info.value * (0.5 + per.explore / 120) * clamp(r.trust / 60, 0.3, 1.2) / pv;
+      // 「誰にでも話す」という噂を知っている相手からは、安くしか買わない。「あなたにだけ」の約束は少し高く売れる（core/ripple.ts）
+      const blab = blabberKnown(state, me, p.from);
+      const worth = info.value * (0.5 + per.explore / 120) * clamp(r.trust / 60, 0.3, 1.2) / pv * (blab ? RIPPLE.blabPrice : p.only ? RIPPLE.onlyPrice : 1);
       if (price <= worth) return { accept: true, reason: 'accept', score: worth - price };
       const fair = Math.floor(worth);
       return { accept: false, reason: fair > 0 ? 'counter' : 'reject_price', score: worth - price, counter: { payNow: -fair }, counterText: fair > 0 ? t('ng.pieces', { n: fair }) : '' };
@@ -284,8 +289,13 @@ export function commit(state: GameState, p: Proposal, witnesses: CharId[] = []):
     const t = Math.max(0, Math.min(Math.min(p.payNow, 3), 6 - used));
     state.flags[key] = used + t;
     adjustRel(state, p.to, p.from, { like: 2, trust: t, debt: Math.min(2 * p.payNow, 10) });
+    // ピースを渡すと友好度が上がる（2026-12-06 本人。1 人 1 日 1 回、手持ちの少ない相手には重い）。受け取った側は動かない
+    if (p.from === 'hero') addFriend(state, 'hero', p.to, pieceGiftGain(p.payNow, state.actors[p.to].pieces - p.payNow), daily(state, 'pieceGift'));
   } else if (p.kind === 'info_sell') {
-    if (p.infoId) absorb(state, p.to, p.infoId, p.from, 0.5 + rel(state, p.to, p.from).trust / 200);
+    if (p.infoId) {
+      absorb(state, p.to, p.infoId, p.from, 0.5 + rel(state, p.to, p.from).trust / 200);
+      markTell(state, p.from, p.to, p.infoId, { paid: p.payNow < 0, only: p.only });
+    }
     deal.status = 'fulfilled';
     adjustRel(state, p.to, p.from, { like: 1, trust: 3, wary: -2 });
     adjustRel(state, p.from, p.to, { like: 1, trust: 3, wary: -2 });

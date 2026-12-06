@@ -15,7 +15,7 @@ import { recordBetrayal } from '../npc/negotiation';
 import type { CinState } from '../matches/cin';
 import { noteCoop } from './aftermath';
 import { notify } from './bonds';
-import { addFriend, FRIEND } from './friendship';
+import { FRIEND, addFriend, keptTrust, trustGain } from './friendship';
 import { lifeOf } from './life';
 import { promiseRescue } from './rescue';
 import { adjustRel, shortName, uid } from './state';
@@ -124,7 +124,8 @@ export function applyCinSocial(game: GameState, s: CinState): void {
   for (const g of s.gifts ?? []) {
     if (!alive(g.from) || !alive(g.to)) continue;
     adjustRel(game, g.to, g.from, CIN_SOCIAL.gift);
-    addFriend(game, g.to, g.from, FRIEND.gain.kept, `cin:gift:${game.day}:${g.from}:${g.to}`);
+    // 別チームに本当の 1 文字を教えた：信用度が高いまま終えたのと同じ扱い（2026-12-06 本人「他チームで答え教えたりして信用度がかなり高いと」）
+    keptTrust(game, g.to, g.from, 'cin');
     if (g.to === 'hero') remark(g.from, 'theyGifted');
     else if (g.from === 'hero') remark(g.to, 'heroGifted');
     else chat(g.to, g.from, 'gift', g.from);
@@ -167,6 +168,8 @@ export function applyCinSocial(game: GameState, s: CinState): void {
     const [x, y] = k.split('|') as CharId[];
     if (!alive(x) || !alive(y)) continue;
     const d = Math.max(-CIN_SOCIAL.bondMax, Math.min(CIN_SOCIAL.bondMax, Math.round((b - 50) / CIN_SOCIAL.bondPer)));
+    // 信用度がかなり高いまま終えた主人公との組：友好度が少し上がる（80 以上 +3、95 以上 +5。2026-12-06 本人）
+    if (x === 'hero' || y === 'hero') { const g = trustGain(b); if (g) addFriend(game, x, y, g, `trust:cin:d${game.day}`); }
     if (!d) continue;
     adjustRel(game, x, y, { trust: d });
     adjustRel(game, y, x, { trust: d });

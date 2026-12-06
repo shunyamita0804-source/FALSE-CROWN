@@ -2,10 +2,10 @@
  * 生活パートのイベント（第1弾、2026-11-30 本人の依頼。設計書は Claude Doc「FALSE CROWN 生活パートのイベント設計（案）」）。
  * 画面から独立した決まりだけを置く（画面と流れは app/life.ts）。
  *
- * - 冷蔵庫（リビング）：品は無料で 1 日 2 つまで（本人の決定 2026-11-30）。並ぶ品は毎朝入れ替わり、NPC も好物を取っていくので早い者勝ち。
+ * - 冷蔵庫（リビング）：品は 1 つ 1 ピース（2026-12-06 本人。前は無料で 1 日 2 つ）。並ぶ品は毎朝入れ替わり、NPC も好物を買っていくので早い者勝ち。
  *   取った品は「ここで食べる」か「持っていく」（持てるのは 2 つまで。ケーキと果物はその日のうちに傷む）。
  * - 差し入れ：「話をする」の中で渡す。1 人に 1 日 1 回。好み（大好き・好き・ふつう・苦手）で友好度が変わる。
- *   ピースを渡しても友好度は上がらない決まり（2026-11-30）とそろえて、仲を深めるのは「相手を知ること」にする。
+ *   2026-12-06 本人：友好度が上がるのはピースで買った品・ピース・救いのメダル・信用度だけ。好みを知るほど、少ないピースで深まる。
  * - 夜の訪問：消灯後、生活棟の廊下までは出られる。友好度が足りる人の扉をノックすると入れてくれて、夜の話になる。1 晩に 1 人。
  * - トイレ・シャワーのハプニング：異性用に入って、中にその性別の人がいた（後から来た）時。反応は人ごとに違う。
  * - 生活のイベントで動く友好度は、1 人あたり 1 日 LIFE.dailyCap まで（生活だけで 100 に届かせない。競技の約束や同盟が主）。
@@ -16,32 +16,42 @@ import { lineText } from '../i18n/data';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
 import { addRespect, addFriend, friendOf } from './friendship';
-import { allied, aliveNpcs } from './state';
+import { allied, aliveNpcs, transfer } from './state';
+import { t } from '../i18n/i18n';
 import { clockMinutes, CLOCK } from './clock';
 import type { GameState } from './types';
 import { aLine, giftContext } from './aftermath';
 
 /** 調整値（仮の値。設計書の 8 章） */
 export const LIFE = {
-  /** 冷蔵庫から 1 日に取れる数 */
-  fridgePerDay: 2,
+  /** 冷蔵庫から 1 日に取れる数（2026-12-06 から 1 品 1 ピースで買う。上限は買い占め防止） */
+  fridgePerDay: 4,
+  /** 冷蔵庫の品の値段（ピース。2026-12-06 本人「冷蔵庫の物はピースで買うようにして渡すと友好度上がる」） */
+  fridgePrice: 1,
   /** 持ち歩ける数 */
   bagMax: 2,
   /** 冷蔵庫に毎朝並ぶ品の種類 */
   stockKinds: 8,
-  /** 差し入れの友好度：大好き・好き・ふつう・苦手 */
-  gift: { love: 6, like: 3, normal: 1, dislike: 0 },
+  /** 差し入れの友好度：大好き・好き・ふつう・苦手（2026-12-06：ピースで買う品になったので 6/3/1 → 8/4/2） */
+  gift: { love: 8, like: 4, normal: 2, dislike: 0 },
+  /** ワゴンの特別な品（2〜3 ピース）を渡した時（2026-12-06 本人了承の設計案：大好き +12） */
+  giftSpecial: { love: 12, like: 6, normal: 3, dislike: 0 },
+  /** ワゴン・売店に毎朝並ぶ品の種類（どちらも 1 つずつ。棚は 2 段なので 8 まで） */
+  wagonKinds: 6,
+  canteenKinds: 6,
+  /** 売店で 1 日に買える数（監獄棟の看守の窓口） */
+  canteenPerDay: 3,
   /** 夜の話（初めての話）と、2 回目以降の短い夜の話 */
   night: { story: 5, again: 2, fav: 3 },
   /** 夜に入れてくれる友好度（同盟の仲間、その日に大好きな物をもらった、夜更かしの人、情の深い人で下がる） */
-  nightMin: 50,
-  nightAlly: 40,
+  nightMin: 20,
+  nightAlly: 10,
   nightFavBonus: 10,
   nightOwlBonus: 10,
   /** 裏の性格（情の深さ − 疑い深さ）で動く幅 */
   nightTrait: 10,
   /** 生活のイベントで 1 人あたり 1 日に動く友好度の上限（上がる方だけ） */
-  dailyCap: 12,
+  dailyCap: 20,
   /** シャワーはトイレより重い */
   showerScale: 1.5,
   /** 噂を聞いた同性の参加者の友好度 */
@@ -54,15 +64,21 @@ export const LIFE = {
   /** 監獄棟の人への差し入れ（冷蔵庫が無いので効きが大きい） */
   prisonGift: 1.5,
   /** 監獄棟へ移る人が品を頼むのに要る友好度 */
-  requestMin: 40,
+  requestMin: 50,
   /** 頼まれた品を届けた時に足す友好度 */
   requestKept: 4,
 } as const;
 
-export type ItemId = 'beer' | 'wine' | 'whisky' | 'snacks' | 'cake' | 'pudding' | 'chocolate' | 'chips' | 'dorayaki' | 'fruit' | 'coffee' | 'energy';
+export type ItemId = 'beer' | 'wine' | 'whisky' | 'snacks' | 'cake' | 'pudding' | 'chocolate' | 'chips' | 'dorayaki' | 'fruit' | 'coffee' | 'energy'
+  // ワゴン（生活棟のリビング、2〜3 ピースの特別な品。2026-12-06）
+  | 'rose' | 'vintage_wine' | 'perfume' | 'jar_pudding' | 'candle' | 'herb_tea' | 'gold_coin' | 'chess' | 'game_console' | 'choco_box' | 'coffee_mill' | 'vintage_whisky' | 'postcards' | 'fountain_pen'
+  // 監獄棟の売店（看守の窓口、1〜2 ピース。2026-12-06）
+  | 'soup' | 'sugar' | 'real_coffee' | 'orange' | 'ration_choco' | 'soap' | 'blanket' | 'letters' | 'worn_cards';
+/** 品を買う所：冷蔵庫の品は shop が無い */
+export type ShopKind = 'wagon' | 'canteen';
 export type Taste = 'love' | 'like' | 'normal' | 'dislike';
 type Line = { s: string; t: string; e?: string };
-interface ItemDef { id: ItemId; name: string; alcohol?: boolean; perish?: boolean }
+interface ItemDef { id: ItemId; name: string; alcohol?: boolean; perish?: boolean; shop?: ShopKind; price?: number; special?: boolean }
 /** door：pre のうち、扉の前で交わす行の数（部屋へ入る前。初めての訪問の「扉が開いて…」「入って」まで） */
 interface NightStory { id: string; min: number; door?: number; pre: Line[]; q: string; options: { label: string; friend?: number; respect?: number; lines: Line[] }[]; post: Line[]; romance?: Line[] }
 interface Person {
@@ -88,8 +104,17 @@ interface Mishap {
   sorry: [string, string];
 }
 
-const DATA = lifeJson as unknown as { items: ItemDef[]; eatText: Record<ItemId, string>; people: Partial<Record<NpcId, Person>>; mishap: Partial<Record<NpcId, Mishap>> & { note?: string }; mishapGather: Record<GatherKind, Line[]> & { men: Partial<Record<NpcId, Line>> } };
+const DATA = lifeJson as unknown as {
+  items: ItemDef[]; eatText: Record<ItemId, string>; people: Partial<Record<NpcId, Person>>; mishap: Partial<Record<NpcId, Mishap>> & { note?: string }; mishapGather: Record<GatherKind, Line[]> & { men: Partial<Record<NpcId, Line>> };
+  shopLines: Partial<Record<ItemId, Partial<Record<NpcId, [string, string]>>>>; giftAny: Partial<Record<NpcId, Partial<Record<Taste, [string, string]>>>>;
+};
 export const ITEMS: ItemDef[] = DATA.items;
+/** 冷蔵庫に並ぶ品（ワゴン・売店の品を除く） */
+export const FRIDGE_ITEMS: ItemDef[] = ITEMS.filter((i) => !i.shop);
+/** ワゴン・売店の品 */
+export const shopItems = (kind: ShopKind): ItemDef[] => ITEMS.filter((i) => i.shop === kind);
+/** ワゴン・売店の品の、その人だけの一言（無ければ undefined） */
+export const shopLine = (item: ItemId, npc: NpcId): [string, string] | undefined => DATA.shopLines[item]?.[npc];
 const ITEM_BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i])) as Record<ItemId, ItemDef>;
 export const itemDef = (id: ItemId): ItemDef => ITEM_BY_ID[id];
 export const itemName = (id: ItemId): string => lineText(ITEM_BY_ID[id]?.name ?? id);
@@ -102,6 +127,8 @@ export interface LifeState {
   bag: { id: ItemId; day: number }[];
   /** 冷蔵庫：その日の在庫と、主人公がその日に取った数 */
   fridge?: { day: number; stock: Partial<Record<ItemId, number>>; taken: number; npcTook: string[] };
+  /** ワゴン・売店：その日の在庫と、主人公がその日に買った数 */
+  shops?: Partial<Record<ShopKind, { day: number; stock: Partial<Record<ItemId, number>>; taken: number }>>;
   /** 主人公が知った好み（人 → 品 → 好み） */
   known: Partial<Record<NpcId, Partial<Record<ItemId, Taste>>>>;
   /** 差し入れ（`日:人` → 好み） */
@@ -178,7 +205,7 @@ export function fridgeOf(s: GameState): NonNullable<LifeState['fridge']> {
   const l = lifeOf(s);
   if (!l.fridge || l.fridge.day !== s.day) {
     const rng = Rng.derive(s.seed, `fridge:${s.day}`);
-    const ids = rng.shuffle(ITEMS.map((i) => i.id));
+    const ids = rng.shuffle(FRIDGE_ITEMS.map((i) => i.id));
     const stock: Partial<Record<ItemId, number>> = {};
     for (const id of ids.slice(0, LIFE.stockKinds)) stock[id] = rng.chance(0.4) ? 2 : 1;
     l.fridge = { day: s.day, stock, taken: 0, npcTook: [] };
@@ -204,22 +231,63 @@ function npcTakes(s: GameState, f: NonNullable<LifeState['fridge']>): void {
     if (now < at && s.phase !== 'curfew') continue;
     f.npcTook.push(key);
     const want = [...p.love, ...p.like].find((id) => (f.stock[id] ?? 0) > 0);
-    if (want) f.stock[want] = (f.stock[want] ?? 0) - 1;
+    // NPC も 1 ピースで買う（2026-12-06）。手持ちが少なく欲の強い人は我慢する
+    const per = NPC_BY_ID[npc]?.personality;
+    const pieces = s.actors[npc].pieces;
+    if (!want || pieces < LIFE.fridgePrice || (pieces <= 3 && (per?.greed ?? 50) >= 60)) continue;
+    if (!transfer(s, npc, 'host', LIFE.fridgePrice, t('life.fridgeBuy', { item: itemName(want) }))) continue;
+    f.stock[want] = (f.stock[want] ?? 0) - 1;
   }
 }
 
-export type TakeResult = 'ok' | 'empty' | 'limit' | 'full';
+export type TakeResult = 'ok' | 'empty' | 'limit' | 'full' | 'poor';
 
-/** 冷蔵庫から 1 つ取る（持っていく時は袋に入れる。その場で食べる時は入れない） */
+/** 冷蔵庫から 1 つ買う（1 ピース。持っていく時は袋に入れる。その場で食べる時は入れない） */
 export function takeFromFridge(s: GameState, id: ItemId, keep: boolean): TakeResult {
   const f = fridgeOf(s);
   const l = lifeOf(s);
   if ((f.stock[id] ?? 0) <= 0) return 'empty';
   if (f.taken >= LIFE.fridgePerDay) return 'limit';
   if (keep && l.bag.length >= LIFE.bagMax) return 'full';
+  if (s.actors.hero.pieces < LIFE.fridgePrice) return 'poor';
+  if (!transfer(s, 'hero', 'host', LIFE.fridgePrice, t('life.fridgeBuy', { item: itemName(id) }))) return 'poor';
   f.stock[id] = (f.stock[id] ?? 0) - 1;
   f.taken += 1;
   if (keep) l.bag.push({ id, day: s.day });
+  return 'ok';
+}
+
+// ---------------- ワゴン・監獄棟の売店（2026-12-06 本人「ピースで交換できる物を他にも。監獄棟にも監獄らしい物を」） ----------------
+
+/** その日のワゴン・売店（毎朝入れ替わる。品は 1 つずつ。乱数は大会の種と日付で決まる） */
+export function shopOf(s: GameState, kind: ShopKind): NonNullable<NonNullable<LifeState['shops']>[ShopKind]> {
+  const l = lifeOf(s);
+  l.shops ??= {};
+  const cur = l.shops[kind];
+  if (cur && cur.day === s.day) return cur;
+  const rng = Rng.derive(s.seed, `${kind}:${s.day}`);
+  const ids = rng.shuffle(shopItems(kind).map((i) => i.id));
+  const stock: Partial<Record<ItemId, number>> = {};
+  for (const id of ids.slice(0, kind === 'wagon' ? LIFE.wagonKinds : LIFE.canteenKinds)) stock[id] = 1;
+  const fresh = { day: s.day, stock, taken: 0 };
+  l.shops[kind] = fresh;
+  return fresh;
+}
+
+/** ワゴン・売店で 1 つ買う（品は袋に入る。食べるのではなく、渡すための品） */
+export function buyItem(s: GameState, kind: ShopKind, id: ItemId): TakeResult {
+  const sh = shopOf(s, kind);
+  const l = lifeOf(s);
+  const def = ITEM_BY_ID[id];
+  if (!def || def.shop !== kind || (sh.stock[id] ?? 0) <= 0) return 'empty';
+  if (kind === 'canteen' && sh.taken >= LIFE.canteenPerDay) return 'limit';
+  if (l.bag.length >= LIFE.bagMax) return 'full';
+  const price = def.price ?? 1;
+  if (s.actors.hero.pieces < price) return 'poor';
+  if (!transfer(s, 'hero', 'host', price, t('life.shopBuy', { item: itemName(id) }))) return 'poor';
+  sh.stock[id] = (sh.stock[id] ?? 0) - 1;
+  sh.taken += 1;
+  l.bag.push({ id, day: s.day });
   return 'ok';
 }
 
@@ -251,7 +319,8 @@ export function giveItem(s: GameState, npc: NpcId, id: ItemId): { taste: Taste; 
   const prison = s.actors[npc]?.house === 'prison';
   // 同じ品を同じ人に何度も渡すと効きが落ちる（作業にしない）。落ち込んでいる日に届けると少し足す（core/aftermath.ts）
   const ctx = giftContext(s, npc, id);
-  let delta = lifeFriend(s, npc, Math.round(LIFE.gift[taste] * (prison ? LIFE.prisonGift : 1) * ctx.scale), `lifeGift:d${s.day}`);
+  const table = ITEM_BY_ID[id]?.special ? LIFE.giftSpecial : LIFE.gift;
+  let delta = lifeFriend(s, npc, Math.round(table[taste] * (prison ? LIFE.prisonGift : 1) * ctx.scale), `lifeGift:d${s.day}`);
   if (ctx.bonus && taste !== 'dislike') delta += lifeFriend(s, npc, ctx.bonus, `giftDown:d${s.day}`);
   // 頼まれた品を届けた（約束を守った）
   const req = l.requests?.[npc];
@@ -261,7 +330,8 @@ export function giveItem(s: GameState, npc: NpcId, id: ItemId): { taste: Taste; 
     if (!(l.keptFor ??= []).includes(npc)) l.keptFor.push(npc);
     delta += lifeFriend(s, npc, LIFE.requestKept, `lifeRequest:${req!.day}`);
   }
-  let [text, expr] = p.gift[taste];
+  // ワゴン・売店の品は、その人だけの一言 → 品を選ばない言い方（giftAny）。冷蔵庫の品の返事は品の名前を言うものがあるので使わない
+  let [text, expr] = shopLine(id, npc) ?? (ITEM_BY_ID[id]?.shop ? DATA.giftAny[npc]?.[taste] : undefined) ?? p.gift[taste];
   if (taste !== 'dislike' && ctx.why === 'down') [text, expr] = [aLine('gift.down', npc), 'smile'];
   else if (taste !== 'dislike' && ctx.why === 'again' && ctx.scale < 1) [text, expr] = [aLine('gift.again', npc, { item: itemName(id) }), 'normal'];
   return { taste, text: lineText(text).replace('{item}', itemName(id)), expr, delta, kept };

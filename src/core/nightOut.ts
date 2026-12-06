@@ -15,7 +15,7 @@ import nightJson from '../data/night_out.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
 import { friendOf, FRIEND } from './friendship';
-import { addInfo, learn, shortName } from './state';
+import { addInfo, learn, shortName, markTell } from './state';
 import { t } from '../i18n/i18n';
 import { alliances, allianceOf } from './bonds';
 import { learnTaste, lifeFriend, lifeOf, LIFE, personOf, type ItemId } from './life';
@@ -27,9 +27,9 @@ export const NIGHT = {
   lit: 2,
   /** 冷蔵庫に先客がいる確率 */
   fridgeChance: 0.4,
-  /** 友好度の段（40・70。友好度の段階 FRIEND.stage と同じ境目） */
-  mid: FRIEND.stage.half,
-  hi: FRIEND.stage.action,
+  /** 友好度の段（20・50。距離感の段 FRIEND.tier と同じ境目、2026-12-06） */
+  mid: FRIEND.tier.known,
+  hi: FRIEND.tier.open,
   /** 会って話した時の友好度（lo・mid・hi）。夜に 2 人で話す出来事として数える（1 晩 1 人 1 回） */
   gain: [1, 3, 4] as const,
   /** 密談を聞かれた相手が出てきて話してくれた時の友好度 */
@@ -177,6 +177,7 @@ function confide(s: GameState, npc: NpcId): NightGift {
   const a = allianceOf(s, npc);
   if (a?.infoId && !a.members.includes('hero') && !s.actors.hero.knows[a.infoId]) {
     learn(s, 'hero', a.infoId, npc, NIGHT.trustConf);
+    markTell(s, npc, 'hero', a.infoId, { secret: true });
     return { kind: 'ally', info: s.infos[a.infoId]?.text ?? '' };
   }
   const other = waryOf(s, npc);
@@ -186,6 +187,7 @@ function confide(s: GameState, npc: NpcId): NightGift {
     const info = id && s.infos[id] ? s.infos[id] : addInfo(s, { kind: 'rumor', text: t('night.waryInfo', { day: s.day, name: shortName(s, npc), other: shortName(s, other) }), truth: true, about: [npc, other], source: npc, value: 1, tags: ['wary', 'night'] });
     s.flags[key] = info.id;
     learn(s, 'hero', info.id, npc, NIGHT.trustConf);
+    markTell(s, npc, 'hero', info.id, { secret: true });
     return { kind: 'wary', other, info: info.text };
   }
   return mild(s, npc, 'talk_room');
@@ -253,6 +255,7 @@ export function studyOutcome(s: GameState, plan: NightPlan, heard: boolean): Stu
   let info: string | null = null;
   if (trusted) {
     learn(s, 'hero', st.infoId, trusted, NIGHT.trustConf);
+    markTell(s, trusted, 'hero', st.infoId, { secret: true });
     lifeFriend(s, trusted, NIGHT.spyGain, `nightSpy:${s.day}:${trusted}`);
     info = s.infos[st.infoId]?.text ?? null;
   } else if (heard) {

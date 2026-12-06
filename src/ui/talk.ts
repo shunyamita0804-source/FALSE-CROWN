@@ -20,13 +20,19 @@ import { fillLine, giftMenu } from '../app/life';
 import { playReaction } from '../app/aftermath';
 import { playTalkEvent } from '../app/talkEvents';
 import { playApproachChat, playChatTopic } from '../app/approachChat';
+import { playSpontaneousShare } from '../app/pieceShare';
+import { playRipple } from '../app/ripple';
+import { askLover, playLoverReaction } from '../app/lover';
+import { canAskLover } from '../core/lover';
+import { lineText } from '../i18n/data';
+import { askShare, shareAgainLine, shareLines, sharePesterText } from '../core/pieceShare';
 import { aboutHero, heroSighting, noteTalkClosed, pickTopic } from '../core/approachChat';
 import { jobFirstLine } from '../core/heroJob';
 import { followScene } from '../app/lifeScenes';
 import { conditionOf } from '../core/lifeScenes';
 import { Sound, type BgmId } from '../audio/audio';
 import { buildCtx, engineOf } from '../core/runner';
-import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, nameOf, rel, rngOf, shortName, transfer } from '../core/state';
+import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, markTell, nameOf, rel, rngOf, shortName, transfer } from '../core/state';
 import type { Deal, GameState, Info, MatchSlot, PlanTerm } from '../core/types';
 import { NPC_BY_ID, PROFILES, fillNames, type CharId, type NpcId } from '../data/characters';
 import { CONFIG } from '../data/config';
@@ -137,11 +143,17 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     G.heroBusy = true;
     try {
       const reacted = await playReaction(npc);
+      // 情報の波紋が戻ってくる（その話、○○から聞いたよ／私にだけって言ってたよね／自分の話が回っていた／乗り換えの言い訳。app/ripple.ts）
+      const rippled = !reacted && await playRipple(npc);
+      // 恋人の噂を聞いた人の冷やかし・嫉妬（app/lover.ts）
+      const teased = !reacted && !rippled && await playLoverReaction(npc);
       // 断った困りごとを、後で気にかける（断った日と翌日に 1 回）
       if (await followScene(npc)) return;
       // 会話イベント：頼まれごとの場面か、その日の持ちかけ（app/talkEvents.ts）。流した後はいつもの会話へ
       const evented = await playTalkEvent(npc);
       // 話題を持って話しかけてきた（ちょっといい？）：その話だけして終わる。会話の画面は開かない（core/approachChat.ts）。話題が無ければいつもの会話へ
+      // 仲の良い人・同盟の仲間が、手持ちの少ない主人公に自分からピースを渡しに来た（2026-12-06、app/pieceShare.ts）
+      if (opts.event?.chat && !reacted && !rippled && !teased && !evented && await playSpontaneousShare(npc)) return;
       if (opts.event?.chat && !reacted && !evented && await playApproachChat(npc)) return;
       // 困りごとが片付くまでの間は、会話の始めに一言（腰・眼鏡・寝不足）
       const st = G.state!;
@@ -184,7 +196,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     if (priv()) {
       const f = friendOf(s, npc);
       if (f >= FRIEND.unlock.consult) moodBgm('room_deep');
-      else if (f >= FRIEND.unlock.pieces) moodBgm('room_warm');
+      else if (f >= FRIEND.warmBgm) moodBgm('room_warm');
     }
     const hold = () => {
       A.busyUntil = s.simTime + 2500;
@@ -364,7 +376,14 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (!pick) return;
       const price = await askNumber(t('talk.sellTitle'), t('talk.priceAsk'), 0, 5, 1);
       if (price === null) return;
-      await negotiate({ kind: 'info_sell', from: 'hero', to: npc, payNow: -price, payOnSuccess: 0, infoId: pick.id, untilDay: s.day });
+      // 「あなたにだけ」と約束して売る（少し高く売れる。ほかの人にも話したと分かると、問い詰められる。core/ripple.ts）
+      const only = await choose<boolean | null>(t('talk.sellTitle'), t('rp.onlyAsk', { name: def.short }), [
+        { label: t('rp.onlyNo'), value: false, kind: 'primary' },
+        { label: t('rp.onlyYes'), value: true },
+        { label: t('common.cancel'), value: null },
+      ], { cancel: null, pauses: false });
+      if (only === null) return;
+      await negotiate({ kind: 'info_sell', from: 'hero', to: npc, payNow: -price, payOnSuccess: 0, infoId: pick.id, untilDay: s.day, only });
     };
 
     const doAccuse = async () => {
@@ -481,7 +500,10 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
             Sound.se('coins');
             refreshInfo();
           }
-          for (const i of ans.infos) absorb(s, 'hero', i.id, npc, Math.min(0.85, (A.knows[i.id]?.conf ?? 0.6) * 0.9));
+          for (const i of ans.infos) {
+            absorb(s, 'hero', i.id, npc, Math.min(0.85, (A.knows[i.id]?.conf ?? 0.6) * 0.9));
+            if (ans.kind === 'price') markTell(s, npc, 'hero', i.id, { paid: true });
+          }
           raw(ans.infos.map((i) => `「${i.text}」`).join('\n'), 'think');
         }
         last = { who: target, text: text.textContent ?? '' };
@@ -716,17 +738,34 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     };
     const hasPromises = () => s.deals.some((d) => ((d.from === 'hero' && d.to === npc) || (d.from === npc && d.to === 'hero')) && (d.status === 'active' || d.status === 'overdue')) || promised(s, 'hero', npc) || promised(s, npc, 'hero') || requests(s).some((q) => q.client === 'hero' && q.agent === npc && q.status === 'pending');
 
-    /** ピースのやりとり：渡す・借りる（返す）を 1 つにまとめる */
+    /** 少し分けてくれない？（2026-12-06 本人案。くれても友好度は動かない。1 人 1 日 1 回、頼みすぎると好感が下がる） */
+    const shareFlow = async () => {
+      const L = shareLines(npc);
+      const fill = (x: string, n = 0) => fillNames(lineText(x)).replace(/\{n\}/g, String(n)).replace(/\{you\}/g, shortName(s, 'hero'));
+      const before = { from: A.pieces, to: hero.pieces };
+      const r = askShare(s, npc);
+      if (r.kind === 'again' || !L) { const [x, e] = shareAgainLine(); raw(fill(x), e); return; }
+      const [x, e] = r.kind === 'yes' ? L.yes : r.kind === 'poor' ? L.poor : L.no;
+      raw(fill(x, r.kind === 'yes' ? r.n : 0), e);
+      if (r.kind === 'yes') pieceFly(npc, 'hero', r.n, before);
+      if (r.pestered) toast(sharePesterText(), 'info', 3200);
+      refreshInfo();
+      G.save();
+    };
+
+    /** ピースのやりとり：渡す・分けてもらう・借りる（返す）を 1 つにまとめる */
     const piecesMenu = async () => {
       const owed = heroLoans(s, npc)[0];
       const canLend = friendOf(s, npc) >= FRIEND.unlock.pieces;
-      const pick = await choose<'give' | 'borrow' | 'repay' | null>(t('fr.cmdPieces'), t('fr.piecesText', { name: def.short }), [
+      const pick = await choose<'give' | 'share' | 'borrow' | 'repay' | null>(t('fr.cmdPieces'), t('fr.piecesText', { name: def.short }), [
         ...(owed ? [{ label: t('talk.repayTitle'), value: 'repay' as const, kind: 'primary' as const, icon: fIc('cmd_return_piece') }] : []),
         ...(canLend ? [{ label: t('talk.gift'), value: 'give' as const, icon: fIc('cmd_give_piece') }] : []),
+        ...(canLend && shareLines(npc) ? [{ label: t('share.ask'), value: 'share' as const, icon: fIc('cmd_borrow_piece') }] : []),
         ...(canLend && !owed ? [{ label: t('talk.loan'), value: 'borrow' as const, icon: fIc('cmd_borrow_piece') }] : []),
         { label: t('common.cancel'), value: null },
       ], { cancel: null, pauses: false });
       if (pick === 'give') await giveFlow();
+      else if (pick === 'share') await shareFlow();
       else if (pick === 'borrow') await borrowFlow();
       else if (pick === 'repay' && owed) await repayFlow(owed);
     };
@@ -748,6 +787,16 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     /** 真同盟を結ぶ：中身を 2 人で確かめてから結ぶ（友好度 100 になっただけでは結ばない） */
     const trueAllyOffer = async () => {
       secretBgm();
+      // 恋人になれる人（異性・色恋 1 以上・既婚でない）には、真同盟か恋人かを先に選ぶ（core/lover.ts）
+      if (canAskLover(s, npc)) {
+        const which = await choose<'ally' | 'lover' | null>(t('lv.pickTitle'), t('lv.pickText', { name: def.short }), [
+          { label: t('lv.pickAlly'), value: 'ally', kind: 'primary' },
+          { label: t('lv.pickLover'), value: 'lover' },
+          { label: t('common.cancel'), value: null },
+        ], { cancel: null, pauses: false });
+        if (!which) return;
+        if (which === 'lover') { await loverOffer(); return; }
+      }
       const ok = await choose(t('ta.title'), h('div', { class: 'col', style: 'gap:8px' }, peopleRow([{ id: 'hero', state: 'self', label: t('ally.st.proposer') }, { id: npc, state: 'pending', label: t('ally.st.pending') }], 'alliance'), h('div', { class: 'ta-terms' }, t('ta.terms'))), [
         { label: t('ta.ok'), value: true, kind: 'primary' }, { label: t('common.cancel'), value: false },
       ], { cancel: false, pauses: false });
@@ -758,6 +807,14 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       peopleFx(t('ta.formed'), [{ id: 'hero', state: 'self' }, { id: npc, state: 'success' }], 'alliance');
       log(s, t('ta.log', { name: def.name }), 'deal');
       refreshInfo();
+    };
+
+    /** 恋人になってほしいと切り出す（悩み → 答え → 返事。app/lover.ts） */
+    const loverOffer = async () => {
+      secretBgm();
+      // 場面の間は会話の画面を隠す（アップ絵が 2 枚並ばないように）
+      el.style.visibility = 'hidden';
+      try { if (await askLover(npc)) refreshInfo(); } finally { el.style.visibility = ''; }
     };
 
     /** 同盟を提案する（生活中の同盟。結んでも協力や約束の履行は強制されない） */
@@ -1064,6 +1121,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         if (ally) add(t('fr.cmdConsult'), consultMenu, 'cmd_ally_consult');
         else if (f >= FRIEND.unlock.pieces) add(knownOtherAlliance() ? t('ally.poach') : t('ally.propose'), knownOtherAlliance() ? poachOffer : allianceOffer, knownOtherAlliance() ? 'cmd_poach' : 'cmd_ally_propose');
         if (canTrueAlly(s, npc)) add(t('ta.cmd'), trueAllyOffer, 'cmd_true_ally');
+        // 先に真同盟を結んだ相手にも、後から恋人を切り出せる
+        else if (isTrueAlly(s, npc) && canAskLover(s, npc)) add(t('lv.cmd'), loverOffer, 'cmd_true_ally');
         if (hasPromises()) add(t('strat.cmdPromise'), promiseCheck, 'cmd_promise_check');
       } else {
         // 通常の会話（人目のある場所）：話をする・2人で話す・会話を終える。約束がある相手には「約束を確かめる」

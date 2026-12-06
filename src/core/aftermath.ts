@@ -12,6 +12,7 @@
  * 主人公への補正は無い。乱数は日と人で決まる派生乱数だけ（読み込み直しても同じ）。
  */
 import { cinWantsApproach } from './cin_social';
+import { rippleWantsApproach } from './ripple';
 import afterJson from '../data/life_after.json';
 import { lineText } from '../i18n/data';
 import { getLang } from '../i18n/i18n';
@@ -344,7 +345,8 @@ export function wantsApproach(s: GameState, npc: NpcId): boolean {
   const A = afterOf(s);
   const r = reactionFor(s, npc);
   // インサイトの密約の結果・1 文字のおすそ分けも、自分から話しに来る（core/cin_social.ts）
-  if ((!r || !STRONG.includes(r.role)) && !cinWantsApproach(s, npc)) return false;
+  // 情報の波紋（責めに来る・言い訳をしに来る。core/ripple.ts）も
+  if ((!r || !STRONG.includes(r.role)) && !cinWantsApproach(s, npc) && !rippleWantsApproach(s, npc)) return false;
   if (distanced(s, npc)) return false;
   const au = A.auto;
   if (au && au.day === s.day && (au.n >= AFTER.autoPerDay || s.simTime - au.last < AFTER.autoGap)) return false;

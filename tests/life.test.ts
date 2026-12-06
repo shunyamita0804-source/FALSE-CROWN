@@ -55,17 +55,28 @@ describe('データ', () => {
 });
 
 describe('冷蔵庫', () => {
-  it('1 日 2 つまで、持てるのは 2 つまで。翌日は取り直せる', () => {
+  it('1 つ 1 ピースで買う（2026-12-06）。1 日 4 つまで、持てるのは 2 つまで、ピースが無ければ買えない。翌日は買い直せる', () => {
     const s = freshState(3);
     const f = fridgeOf(s);
     const stocked = ITEMS.map((i) => i.id).filter((id) => (f.stock[id] ?? 0) > 0);
     expect(stocked.length).toBeGreaterThan(0);
     const id = stocked[0];
-    for (const x of stocked) f.stock[x] = 3;
+    for (const x of stocked) f.stock[x] = 9;
+    s.actors.hero.pieces = 5;
     expect(takeFromFridge(s, id, true)).toBe('ok');
     expect(takeFromFridge(s, id, false)).toBe('ok');
-    expect(takeFromFridge(s, id, true)).toBe('limit');
-    expect(lifeOf(s).bag.length).toBe(1);
+    expect(takeFromFridge(s, id, true)).toBe('ok');
+    expect(takeFromFridge(s, id, true)).toBe('full');
+    expect(takeFromFridge(s, id, false)).toBe('ok');
+    expect(takeFromFridge(s, id, false)).toBe('limit');
+    expect(s.actors.hero.pieces).toBe(1);
+    expect(lifeOf(s).bag.length).toBe(2);
+    s.day += 1;
+    lifeOf(s).bag.length = 0;
+    s.actors.hero.pieces = 0;
+    for (const x of Object.keys(fridgeOf(s).stock)) fridgeOf(s).stock[x as 'beer'] = 3;
+    expect(takeFromFridge(s, Object.keys(fridgeOf(s).stock)[0] as 'beer', true)).toBe('poor');
+    s.actors.hero.pieces = 5;
     s.day += 1;
     const f2 = fridgeOf(s);
     expect(f2.taken).toBe(0);
@@ -86,14 +97,14 @@ describe('冷蔵庫', () => {
 });
 
 describe('差し入れ', () => {
-  it('大好き +6・苦手 0。1 人に 1 日 1 回', () => {
+  it('大好き +8・苦手 0。1 人に 1 日 1 回', () => {
     const s = freshState(6);
     setFriend(s, V, 30);
     lifeOf(s).bag.push({ id: 'beer', day: s.day }, { id: 'cake', day: s.day });
     const r = giveItem(s, V, 'beer')!;
     expect(r.taste).toBe('love');
-    // 友好度の深まり方は裏の性格で少し変わる（core/friendship.ts friendRate）
-    expect(r.delta).toBeGreaterThanOrEqual(LIFE.gift.love - 1);
+    // ピースで買った品の分は、性格で変えない（2026-12-06）
+    expect(r.delta).toBe(LIFE.gift.love);
     expect(friendOf(s, V)).toBe(30 + r.delta);
     expect(giveItem(s, V, 'cake')).toBeNull();
     expect(lifeOf(s).known[V]?.beer).toBe('love');
@@ -104,14 +115,15 @@ describe('差し入れ', () => {
     expect(friendOf(s, E)).toBe(30);
   });
 
-  it('生活のイベントで上がる友好度は 1 人 1 日 12 まで', () => {
+  it('生活で上がる友好度は 1 人 1 日 20 まで（品を渡す分）。会話や夜の話の分は上がらない', () => {
     const s = freshState(7);
     setFriend(s, C, 20);
-    lifeFriend(s, C, 10, 'a');
-    lifeFriend(s, C, 10, 'b');
+    expect(lifeFriend(s, C, 10, 'night:x')).toBe(0);
+    lifeFriend(s, C, 15, 'lifeGift:a');
+    lifeFriend(s, C, 15, 'lifeGift:b');
     expect(friendOf(s, C)).toBe(20 + LIFE.dailyCap);
     s.day += 1;
-    lifeFriend(s, C, 5, 'c');
+    lifeFriend(s, C, 5, 'lifeGift:c');
     expect(friendOf(s, C)).toBe(20 + LIFE.dailyCap + 5);
   });
 });
@@ -124,16 +136,16 @@ describe('夜の訪問', () => {
     expect(nightVerdict(s, C)).toEqual({ ok: false, why: 'friend' });
   });
 
-  it('足りれば第1話。話を終えると +5 と選んだ答えの分。その夜はもう訪ねられない', () => {
+  it('足りれば第1話。夜の話では友好度は動かない（2026-12-06）。その夜はもう訪ねられない', () => {
     const s = freshState(9);
     s.phase = 'curfew';
-    setFriend(s, C, 55);
+    setFriend(s, C, 30);
     const v = nightVerdict(s, C);
     expect(v.ok).toBe(true);
     if (!v.ok) return;
     expect(v.story?.id).toBe('night_kurose_1');
     finishNight(s, C, v.story, false, { friend: 1 });
-    expect(friendOf(s, C)).toBeGreaterThanOrEqual(55 + LIFE.night.story);
+    expect(friendOf(s, C)).toBe(30);
     expect(nightVerdict(s, C)).toEqual({ ok: false, why: 'done' });
     s.day += 1;
     const v2 = nightVerdict(s, C);
@@ -283,27 +295,27 @@ describe('トイレ・シャワーのハプニング', () => {
 });
 
 describe('夜の訪問の段階（本人の案 2026-11-30）', () => {
-  it('全員に 50・70（10億円の使い道）・90（身の上の話）の話がある', () => {
-    for (const id of POOL_IDS) expect(personOf(id)!.night.stories.map((x) => x.min), id).toEqual([50, 70, 90]);
+  it('全員に 20・50（10億円の使い道）・80（身の上の話）の話がある（距離感の段にそろえた、2026-12-06）', () => {
+    for (const id of POOL_IDS) expect(personOf(id)!.night.stories.map((x) => x.min), id).toEqual([20, 50, 80]);
   });
 
   it('友好度が届くまで次の段の話は出ない。届けば 1 夜に 1 話ずつ進む', () => {
     const s = freshState(16);
     s.phase = 'curfew';
-    setFriend(s, C, 72);
+    setFriend(s, C, 52);
     const a = nightVerdict(s, C);
     expect(a.ok && a.story?.id).toBe('night_kurose_1');
     if (a.ok) finishNight(s, C, a.story, false);
     s.day += 1;
-    setFriend(s, C, 72);
+    setFriend(s, C, 52);
     const b = nightVerdict(s, C);
     expect(b.ok && b.story?.id).toBe('night_kurose_2');
     if (b.ok) finishNight(s, C, b.story, false);
     s.day += 1;
-    setFriend(s, C, 80);
+    setFriend(s, C, 79);
     const c = nightVerdict(s, C);
     expect(c.ok && c.story).toBe(null);
-    setFriend(s, C, 90);
+    setFriend(s, C, 80);
     const d = nightVerdict(s, C);
     expect(d.ok && d.story?.id).toBe('night_kurose_3');
   });

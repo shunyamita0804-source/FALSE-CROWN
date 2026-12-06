@@ -157,7 +157,7 @@ describe('消灯前の訪問の出だし（2026-12-05 本人の実機指摘）',
       expect(low[0]).toBe(P.low);
       s.flags[sawNightKey(s, id)] = 1;
       expect(visitGreet(s, id)[0]).toBe(P.seenLow);
-      for (let i = 0; i < 30; i++) addFriend(s, 'hero', id, 5, `t${i}`);
+      addFriend(s, 'hero', id, 90);
       const hi = visitGreet(s, id);
       expect(hi[0]).toBe(P.seenHigh);
       delete s.flags[sawNightKey(s, id)];

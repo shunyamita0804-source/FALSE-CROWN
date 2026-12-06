@@ -4,6 +4,7 @@
  * 0.38*生存 + 0.22*将来優位 + 0.13*ピース + 0.12*関係 + 0.10*個人目標 + 0.05*探索 - 0.22*危険 - 0.10*時間
  * で評価し、人格ごとの重みを掛ける。プレイヤーも他の NPC と同じ「相手候補」の 1 人として扱う。
  */
+import { passOnOk, rippleMeet } from '../core/ripple';
 import { asleep } from '../core/morning';
 import { hiddenInCubicle, isCubicleRoom, showerRoomFor, tickToilets, toiletRoomFor } from '../world/toilet';
 import { homeOf, isCell, isPrivateRoom, ownerOfRoom } from '../world/rooms';
@@ -634,7 +635,7 @@ export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, 
   // 情報：相手が知らない情報を売る／共有する
   const mine = Object.keys(state.actors[a].knows)
     .map((k) => state.infos[k])
-    .filter((i): i is Info => !!i && i.source !== 'public' && !state.actors[b].knows[i.id] && !i.about.includes(b));
+    .filter((i): i is Info => !!i && i.source !== 'public' && !state.actors[b].knows[i.id] && !i.about.includes(b) && passOnOk(state, a, i.id));
   if (mine.length) {
     const info = mine.sort((x, y) => y.value - x.value)[0];
     const price = Math.max(0, Math.min(PROFILES[a].basePrices.SELL_INFO, info.value) - (r.trust >= 70 ? 1 : 0) - (r.debt >= 40 ? 1 : 0));
@@ -670,7 +671,7 @@ function gossip(state: GameState, a: NpcId, b: CharId, rng: Rng): void {
   const r = rel(state, a, b);
   // 知っている裏切りや噂を共有（好感・信頼がある相手に）
   if (r.like + r.trust > 45) {
-    const known = Object.keys(A.knows).map((k) => state.infos[k]).filter((i): i is Info => !!i && (i.kind === 'betrayal' || i.kind === 'deal' || i.kind === 'rumor') && !state.actors[b].knows[i.id] && !i.about.includes(b));
+    const known = Object.keys(A.knows).map((k) => state.infos[k]).filter((i): i is Info => !!i && (i.kind === 'betrayal' || i.kind === 'deal' || i.kind === 'rumor') && !state.actors[b].knows[i.id] && !i.about.includes(b) && passOnOk(state, a, i.id));
     if (known.length) {
       const info = known[0];
       const conf = Math.min(0.8, (20 + 0.6 * rel(state, b, a).trust - 0.3 * rel(state, b, a).wary) / 100) * Math.min(1, (A.knows[info.id]?.conf ?? 0.5) * 0.75 + 0.25);
@@ -739,6 +740,8 @@ function interact(state: GameState, a: Actor, b: Actor, rng: Rng, events: BrainE
   }
   gossip(state, ida, idb, rng);
   if (rng.chance(0.5)) gossip(state, idb, ida, rng);
+  // 情報の波紋：同じ話を聞いていた・内緒の話が回っていた・自分の話が回っていた、に気づく（core/ripple.ts）
+  rippleMeet(state, ida, idb);
   a.goal = undefined;
   // ゲームホールの立ち話は、頭の上に一言（npc/chatter.ts）。約束を交わした時と内緒話は「…」だけ（🤝 は出さない：密約がすぐ分かってしまうため）
   if (!priv && a.pos.room === HALL_ROOM) {

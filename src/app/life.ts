@@ -30,10 +30,11 @@ import { inviteSneak } from './lifeLate';
 import { jobMishapLine } from '../core/heroJob';
 import { closedIn, fleeToCubicle, lingerInCubicle } from '../world/toilet';
 import { fillWash } from '../core/washEvents';
-import { KNOCK, LINGER_MS, dareOut, doorDue, knockCount, knockLines, knockable, markStageOne, resolveDoor, resolveKnock, resolveToilet, toiletKind, toiletLines, type DoorPick, type KnockPick, type ToiletPick } from '../core/wcKnock';
+import { KNOCK, LINGER_MS, dareOut, doorDue, knockLines, trustAsk, knockable, markStageOne, resolveDoor, resolveKnock, resolveToilet, toiletKind, toiletLines, type DoorPick, type KnockPick, type ToiletPick } from '../core/wcKnock';
 import {
   LIFE, ITEMS, mishapAnswer, mishapGather, mishapOpen, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
   nightRomance, refuseNight, takeFromFridge, type GatherKind, type ItemId, type MishapPick,
+  buyItem, itemDef, shopItems, shopOf, type ShopKind,
 } from '../core/life';
 
 type Line = { s: string; t: string; e?: string };
@@ -109,6 +110,53 @@ export async function openFridge(): Promise<void> {
   const here = actorsIn(s, s.actors.hero.pos.room).map((a) => a.id).filter((id): id is NpcId => id !== 'hero' && s.actors[id].alive);
   const hint = eatHint(s, pick, here);
   if (hint) await G.ui.playStory([{ speaker: hint.npc, text: fillLine(hint.text), expr: 'smile' }]);
+  G.save();
+}
+
+// ---------------- ワゴン・監獄棟の売店（2026-12-06） ----------------
+
+/** ワゴン（生活棟のリビング）・看守の窓口（監獄棟）で品を買う。買った品は袋に入り、会話の「差し入れ」で渡せる */
+export async function openShop(kind: ShopKind): Promise<void> {
+  const s = G.state!;
+  if (s.phase === 'curfew') { await G.ui.showInspect(t('life.shopNight')); return; }
+  const sh = shopOf(s, kind);
+  const l = lifeOf(s);
+  const list = shopItems(kind).filter((i) => (sh.stock[i.id] ?? 0) > 0);
+  if (!list.length) { await G.ui.showInspect(t(kind === 'wagon' ? 'life.wagonEmpty' : 'life.canteenEmpty')); return; }
+  const left = kind === 'canteen' ? Math.max(0, LIFE.canteenPerDay - sh.taken) : list.length;
+  const title = t(kind === 'wagon' ? 'life.wagonTitle' : 'life.canteenTitle');
+  const head = kind === 'wagon' ? t('life.wagonHead') : t('life.canteenHead', { n: left, max: LIFE.canteenPerDay });
+  const bag = l.bag.length ? t('life.bagNow', { items: l.bag.map((b) => itemName(b.id)).join('、') }) : '';
+  const price = (id: ItemId) => t('life.price', { n: itemDef(id).price ?? 1 });
+  if (kind === 'canteen') await G.ui.playStory([{ speaker: 'guard', text: t('life.canteenOpen') }]);
+  Sound.se('select', { volume: 0.5 });
+  let pick: ItemId | null;
+  if (hasFridgeArt()) {
+    pick = await fridgeWindow({
+      title, head, bag, left, max: kind === 'canteen' ? LIFE.canteenPerDay : left, noTakes: kind === 'wagon',
+      slots: list.map((i) => ({ id: i.id, name: itemName(i.id), count: 1, price: price(i.id), lovers: knownLovers(s, i.id).map((n) => shortName(s, n)) })),
+    }) as ItemId | null;
+  } else {
+    pick = await choose<ItemId | null>(title, [head, bag].filter(Boolean).join('\n'), [
+      ...list.map((i) => {
+        const lovers = knownLovers(s, i.id).map((n) => shortName(s, n));
+        return { label: `${itemName(i.id)}　${price(i.id)}`, value: i.id as ItemId | null, disabled: left <= 0, hint: lovers.length ? t('life.loversHint', { names: lovers.join(t('eng.listSep')) }) : undefined };
+      }),
+      { label: t('common.cancel'), value: null },
+    ], { cancel: null });
+  }
+  if (!pick) return;
+  const full = l.bag.length >= LIFE.bagMax;
+  const poor = s.actors.hero.pieces < (itemDef(pick).price ?? 1);
+  const ok = await choose<boolean>(itemName(pick), t('life.buyText', { price: price(pick) }), [
+    { label: t('life.buyOk', { price: price(pick) }), value: true, kind: 'primary', disabled: full || poor, hint: full ? t('life.bagFull', { n: LIFE.bagMax }) : poor ? t('talk.notEnough') : undefined },
+    { label: t('common.cancel'), value: false },
+  ], { cancel: false });
+  if (!ok) return;
+  const r = buyItem(s, kind, pick);
+  if (r !== 'ok') { toast(t(`life.take.${r}`, { n: LIFE.bagMax }), 'info', 2600); return; }
+  Sound.se('confirm');
+  toast(t('life.bought', { item: itemName(pick) }), 'good', 2600);
   G.save();
 }
 
@@ -334,7 +382,7 @@ async function knockScene(n: NpcId, room: string): Promise<void> {
     await G.ui.playStory([
       { speaker: 'hero', text: U[`${pick}Line`] },
       { speaker: n, text: fillWash(s, L[pick], {}, n), expr: d > 0 ? 'smile' : 'wary' },
-      { speaker: 'narrator', text: dareOut(n, shower, pick) ? U.dareOut : U.end },
+      { speaker: 'narrator', text: dareOut(s, n, shower, pick) ? U.dareOut : U.end },
     ]);
     await stepOut(room);
     G.save();
@@ -349,7 +397,7 @@ async function toiletKnock(n: NpcId, room: string, TL: NonNullable<ReturnType<ty
   const U = KNOCK.ui;
   const nm = shortName(s, n);
   const worry = toiletKind(n) === 'worry';
-  const second = knockCount(s, n) >= 1;
+  const second = trustAsk(s, n);
   await G.ui.playStory([{ speaker: 'narrator', text: worry ? U.w_knock : U.s_knock }, { speaker: n, text: fillWash(s, TL.open, {}, n), expr: worry ? 'sad' : 'normal' }]);
   const opts: { label: string; value: ToiletPick; kind: 'secondary' }[] = worry
     ? [{ label: U.w_ask, value: 'ask', kind: 'secondary' }, { label: U.w_pretend, value: 'pretend', kind: 'secondary' }, { label: U.w_stay, value: 'stay', kind: 'secondary' }]

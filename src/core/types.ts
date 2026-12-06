@@ -181,6 +181,12 @@ export interface Info {
   data?: Record<string, unknown>;
 }
 
+/** 情報を誰が誰に話したか（core/ripple.ts）。i＝情報、f＝話した人、to＝聞いた人、d＝日。paid＝ピースで売った、only＝「あなたにだけ」と約束した、secret＝内緒の話として打ち明けた */
+export interface RippleTell { i: string; f: CharId; to: CharId; d: number; paid?: true; only?: true; secret?: true }
+/** 主人公に戻ってくる場面（core/ripple.ts）。k の種類ごとに 1 人 1 回 */
+export interface RippleDue { k: 'resale' | 'blab' | 'leak' | 'owner' | 'switch'; npc: CharId; d: number; info?: string; other?: CharId; only?: true; drift?: true }
+export interface RippleState { tells: RippleTell[]; due: RippleDue[]; done: string[] }
+
 export interface Fact {
   t: number;
   day: number;
@@ -296,6 +302,10 @@ export interface GameState {
   wing?: import('./wing').WingState;
   /** 主人公と真同盟を結んだ人（core/friendship.ts）。古いセーブには無い */
   trueAllies?: import('../data/characters').NpcId[];
+  /** 情報の波紋（誰が誰に話したか・あとで戻ってくる場面。core/ripple.ts）。古いセーブには無い */
+  ripple?: RippleState;
+  /** 恋人（core/lover.ts）。古いセーブには無い */
+  lover?: import('./lover').LoverState;
   /** 夜の抜け出しの途中（core/sneak.ts。その晩だけ） */
   sneak?: import('./sneak').SneakState;
   /** 主人公への尊敬（NPC ごと、0〜100。core/friendship.ts）。古いセーブには無い（始まりの値で読む） */
