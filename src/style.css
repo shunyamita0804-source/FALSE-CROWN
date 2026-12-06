@@ -5381,3 +5381,10 @@ html[data-ui-assets~="icons/piece_gold"] .hud-pieces .piece::before { width: 1.4
 .cin-chat .cin-msg.me:is(.lc0, .lc1, .lc2) { border-left: 0; padding-left: 0; border-right: 5px solid var(--lc); padding-right: 6px; }
 .cin-chat .cin-msg:is(.lc0, .lc1, .lc2) .cin-msg-b > small { color: var(--lt); }
 .cin-ltab:is(.lc0, .lc1, .lc2) .cin-ltab-n { font-size: 0.82em; font-weight: 700; }
+/* ホールの大型スクリーン（660×190）のチーム表：見出しなし、4 人が収まる大きさに（2026-12-06 本人の実機：見切れていた） */
+.cin-hallq .cin-teams.compact { gap: 0; }
+.cin-hallq .cin-teams.compact .cin-teams-cols { gap: 8px; }
+.cin-hallq .cin-teams.compact .cin-teams-col { padding: 4px 8px 5px; gap: 1px; border-width: 1.5px; border-radius: 8px; }
+.cin-hallq .cin-teams.compact .cin-teams-tag { font-size: 17px; line-height: 22px; }
+.cin-hallq .cin-teams.compact .cin-teams-who { font-size: 15px; line-height: 21px; gap: 6px; }
+.cin-hallq .cin-teams.compact .cin-teams-face { width: 19px; height: 19px; }
