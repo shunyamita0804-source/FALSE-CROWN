@@ -1,0 +1,532 @@
+// Full DAY2 flow. App ticks are accelerated; fixture positioning is explicit and does not claim a manual 10-minute play.
+const { chromium } = require("playwright");
+const { newPhoneContext, offscreen } = require("./iphone.cjs");
+const fs = require("node:fs");
+(async () => {
+  const out = process.argv[2];
+  if (out) fs.mkdirSync(out, { recursive: true });
+  const browser = await chromium.launch();
+  const page = await (await newPhoneContext(browser)).newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  let total = 0,
+    passed = 0;
+  const check = (name, ok, detail = "") => {
+    total++;
+    if (ok) passed++;
+    console.log(`${ok ? "OK" : "FAIL"} ${name} ${detail}`);
+  };
+  const shot = async (name) => {
+    if (out) await page.screenshot({ path: `${out}/${name}.png` });
+  };
+  const snap = () =>
+    page.evaluate(() => {
+      const G = window.__fc.G,
+        slot = G.state?.match;
+      return {
+        room: G.state?.actors.hero.pos.room,
+        phase: G.state?.phase,
+        hall: !!G.hall,
+        id: slot?.id,
+        t: slot?.state.t,
+        round: slot?.state.round,
+        here: slot?.state.p?.hero?.room,
+        ap: slot?.state.p?.hero?.ap,
+        top: window.__fc.layer().top,
+      };
+    });
+  const close = async () => {
+    const b = page.locator(".ark2-x,.ark-x,.panel-x").last();
+    if (await b.isVisible().catch(() => false)) await b.tap();
+    await page.waitForTimeout(200);
+  };
+  const door = async (from, id) => {
+    await page.evaluate(
+      ({ from, id }) => {
+        const { G, rooms } = window.__fc;
+        const a = G.state.actors.hero,
+          d = rooms[from].doors.find((d) => d.id === id);
+        a.pos = { room: from, ...d.tiles[0], dir: d.dir };
+        a.path = [];
+        a.route = [];
+        a.step = undefined;
+        G.interact({ kind: "door", door: d });
+      },
+      { from, id },
+    );
+    await page.waitForTimeout(1400);
+  };
+  const advance = async (t) => {
+    await page.evaluate((t) => {
+      window.__fcSlot.stageLeft = 600000 - t;
+    }, t);
+    await page.waitForTimeout(450);
+  };
+  try {
+    await page.goto("http://localhost:4173/FALSE-CROWN/");
+    await page.getByText("開発者メニュー", { exact: true }).tap();
+    await page.getByRole("button", { name: /PANDEMIC ARK/ }).tap();
+    for (let i = 0; i < 300; i++) {
+      const s = await snap().catch(() => ({}));
+      const preference = page.getByRole("button", {
+        name: "希望せずランダムで参加",
+        exact: true,
+      });
+      if (await preference.isVisible().catch(() => false))
+        await preference.tap();
+      if (s.hall && s.id === "ark" && s.phase === "rules") break;
+      const skip = page.locator(".vt-skipall").first(),
+        dlg = page.locator(".dlg-box").first();
+      if (await skip.isVisible().catch(() => false)) await skip.tap();
+      else if (await dlg.isVisible().catch(() => false)) await dlg.tap();
+      else {
+        const b = page
+          .getByRole("button", {
+            name: /^(次へ|OK|閉じる|始める|はじめる|ルールを確認した)$/,
+          })
+          .first();
+        if (await b.isVisible().catch(() => false)) await b.tap();
+      }
+      await page.waitForTimeout(100);
+    }
+    let s = await snap();
+    check(
+      "DAY2 begins with physical tablet distribution before the tutorial",
+      s.hall && s.phase === "rules" && s.room === "main_arena",
+      JSON.stringify(s),
+    );
+    check(
+      "reception counter is present",
+      await page.evaluate(() => !window.__fc.G.state.flags.rcpNoCounter),
+    );
+    // Fast-forward only the normal setup loop; every NPC still walks to the desk and back.
+    const distributed = await page.evaluate(async () => {
+      const G = window.__fc.G,
+        st = G.state,
+        ids = st.match.players.filter((id) => id !== "hero");
+      for (let n = 0; n < 2500; n++) {
+        G.tick(100);
+        if (n % 25 === 0) await new Promise((r) => setTimeout(r, 10));
+        if (
+          ids.every(
+            (id) =>
+              st.flags[`arkTablet:${st.day}:${id}`] &&
+              st.actors[id].pos.room === "main_arena",
+          )
+        )
+          break;
+      }
+      return ids.map((id) => ({
+        id,
+        received: !!st.flags[`arkTablet:${st.day}:${id}`],
+        room: st.actors[id].pos.room,
+      }));
+    });
+    if (!distributed.every((x) => x.received && x.room === "main_arena"))
+      console.log(
+        "QUEUE DEBUG",
+        await page.evaluate(() => {
+          const { G, reception } = window.__fc;
+          return JSON.stringify({
+            time: G.state.simTime,
+            reception: reception.recState(G.state),
+            actors: G.state.match.players.map((id) => {
+              const a = G.state.actors[id];
+              return {
+                id,
+                pos: a.pos,
+                step: a.step,
+                path: a.path,
+                route: a.route,
+                goal: a.goal,
+              };
+            }),
+          });
+        }),
+      );
+    check(
+      "all ten NPCs collect tablets and walk back to the hall",
+      distributed.every((x) => x.received && x.room === "main_arena"),
+      JSON.stringify(distributed),
+    );
+    if (process.env.ARK_SETUP_ONLY) {
+      console.log(`${passed}/${total} setup`);
+      if (passed !== total) process.exitCode = 1;
+      return;
+    }
+    await door("main_arena", "to_reception");
+    await shot("01-reception-counter");
+    await page.evaluate(() => {
+      const { G, rooms } = window.__fc;
+      const ins = rooms.reception.inspects.find(
+        (i) => i.event === "reception_desk",
+      );
+      G.state.actors.hero.pos = {
+        room: "reception",
+        x: ins.x,
+        y: ins.y,
+        dir: "up",
+      };
+      G.interact({ kind: "inspect", ins });
+    });
+    await page
+      .getByRole("button", { name: "タブレットを受け取る", exact: true })
+      .tap();
+    await page
+      .getByRole("button", { name: "タブレットの電源を入れる", exact: true })
+      .tap();
+    check(
+      "tablet begins powered off and expands on its power switch",
+      await page.locator(".ark-role-device:not(.powered)").isVisible(),
+    );
+    await page.getByRole("button", { name: "電源を入れる", exact: true }).tap();
+    await page.waitForTimeout(650);
+    const roleBox = await page
+      .locator(".ark-role-device.powered")
+      .boundingBox();
+    const roleBad = await offscreen(page, ".ark-role-device.powered");
+    check(
+      "powered tablet expands across the screen within the safe area",
+      roleBox.width >= page.viewportSize().width * 0.7 && roleBad.length === 0,
+      JSON.stringify(roleBox),
+    );
+    await shot("02-private-role");
+    check(
+      "private role and objective appear after power-on",
+      await page.locator(".ark-role-device.powered h1").isVisible(),
+    );
+    await page
+      .getByRole("button", { name: "役職を確認した", exact: true })
+      .tap();
+    await page
+      .getByRole("button", { name: "閉じる", exact: true })
+      .last()
+      .tap();
+    await door("reception", "to_hall");
+    await page
+      .locator(".scr-zoom-frame")
+      .first()
+      .waitFor({ state: "visible", timeout: 10000 });
+    check(
+      "hall screen expands into the tutorial",
+      await page.locator(".scr-zoom-frame").first().isVisible(),
+    );
+    await shot("03-screen-briefing");
+    await page
+      .locator(".vt-next")
+      .waitFor({ state: "visible", timeout: 15000 });
+    await shot("04-tutorial");
+    // Walk through tutorial pages, including the evidence practice, without reusing old quest audio.
+    for (let i = 0; i < 10; i++) {
+      if (
+        await page
+          .getByRole("button", { name: "「検査官です」", exact: true })
+          .isVisible()
+          .catch(() => false)
+      ) {
+        await page
+          .getByRole("button", { name: "「検査官です」", exact: true })
+          .tap();
+        await page
+          .getByRole("button", { name: "相手への接近を目撃", exact: true })
+          .tap();
+      }
+      if (
+        await page
+          .getByRole("button", { name: "口頭で「人間」", exact: true })
+          .isVisible()
+          .catch(() => false)
+      ) {
+        for (const name of [
+          "口頭で「人間」",
+          "部屋に入る姿を目撃",
+          "端末を直接確認",
+        ])
+          await page.getByRole("button", { name, exact: true }).tap();
+      }
+      const b = page.locator(".vt-next");
+      if (!(await b.isVisible().catch(() => false))) break;
+      await b.tap();
+      await page.waitForTimeout(250);
+    }
+    await page.waitForFunction(
+      () =>
+        window.__fc.G.state.phase === "main" &&
+        window.__fc.G.hall?.slot.id === "ark",
+      null,
+      { timeout: 20000 },
+    );
+    s = await snap();
+    check(
+      "competition starts only after role reveal and hall briefing",
+      s.phase === "main" && s.t < 10000,
+      JSON.stringify(s),
+    );
+
+    check(
+      "new protocol and exact 11-role roster",
+      await page.evaluate(() => {
+        const s = window.__fc.G.state.match.state;
+        const r = Object.values(s.p).map((p) => p.role);
+        return (
+          s.protocol === 2 &&
+          r.filter((x) => x === "spreader").length === 2 &&
+          r.filter((x) => x === "inspector").length === 1 &&
+          r.filter((x) => x === "insider").length === 1 &&
+          r.filter((x) => x === "citizen").length === 7
+        );
+      }),
+    );
+    await door("main_arena", "to_reception");
+    await door("reception", "to_ark2");
+    check(
+      "reception door enters the new seamless exploration map",
+      (await snap()).room === "ark_exploration",
+    );
+    // Speed up normal NPC entrance routes without bypassing the doors.
+    const entered = await page.evaluate(() => {
+      const { G } = window.__fc;
+      for (let i = 0; i < 3500 && G.state.match.state.phase === "entry"; i++)
+        G.tick(100);
+      return G.state.match.state.phase === "explore";
+    });
+    check("exploration starts after everyone physically enters", entered);
+    await page.waitForFunction(() => !window.__fc.G.heroBusy && window.__fc.field().viewReady(), null, {timeout:15000});
+    await shot("05-new-map");
+    const beforeY = await page.evaluate(
+      () => window.__fc.G.state.actors.hero.pos.y,
+    );
+    await page.keyboard.down("ArrowUp");
+    await page.waitForFunction(y=>window.__fc.G.state.actors.hero.pos.y<y, beforeY, {timeout:7000}).catch(()=>{});
+    const movementDebug = await page.evaluate(()=>{const {G,Input}=window.__fc;return {pos:G.state.actors.hero.pos,step:G.state.actors.hero.step,intent:G.state.actors.hero.intent,phase:G.state.match.state.phase,active:G.fieldActive,busy:G.heroBusy,layer:window.__fc.layer(),up:Input.isDown('up'),stick:Input.stickVector()};});
+    await page.keyboard.up("ArrowUp");
+    check('input is available after entry',movementDebug.active&&!movementDebug.busy&&!movementDebug.layer.modal,JSON.stringify(movementDebug));
+    check(
+      "direction keys move on continuous map",
+      await page.evaluate(
+        (y) => window.__fc.G.state.actors.hero.pos.y < y,
+        beforeY,
+      ),
+    );
+    if(process.env.ARK_MOVEMENT_ONLY){ console.log(`${passed}/${total} movement`);if(passed!==total)process.exitCode=1;return; }
+    await page.getByRole("button", { name: "タブレット", exact: true }).tap();
+    check(
+      "all six rooms fit on tablet",
+      (await page.locator(".ark2-map-room").count()) === 6,
+    );
+    check(
+      "tablet fits phone safe area",
+      (await offscreen(page, ".ark2-tablet")).length === 0,
+      JSON.stringify(await offscreen(page, ".ark2-tablet")),
+    );
+    await shot("06-tablet-map");
+    await page.getByRole("button", { name: "記録", exact: true }).tap();
+    await page
+      .getByRole("textbox", { name: "自分だけのメモ" })
+      .fill("保管室での接近を確認");
+    await page.getByRole("button", { name: "保存", exact: true }).tap();
+    check(
+      "private notes persist",
+      await page.evaluate(
+        () =>
+          window.__fc.G.state.match.state.p.hero.note ===
+          "保管室での接近を確認",
+      ),
+    );
+    await page
+      .getByRole("button", { name: "ルール", exact: true })
+      .last()
+      .tap();
+    await shot("07-role-cards");
+    await close();
+    // Freeze NPC decisions for reproducible action tests. Actual NPC walking/entrance was verified above.
+    await page.evaluate(() => {
+      const { G } = window.__fc,
+        s = G.state.match.state;
+      for (const id of s.players) {
+        s.p[id].nextThink = Number.MAX_SAFE_INTEGER;
+        s.p[id].pending = undefined;
+        s.p[id].goal = undefined;
+        s.p[id].nextTalk = Number.MAX_SAFE_INTEGER;
+        const a = G.state.actors[id];
+        a.path = [];
+        a.route = [];
+        a.step = undefined;
+      }
+      const a = G.state.actors.hero,
+        n = s.nodes[0];
+      n.stock = 1; n.disabledUntil = 0;
+      a.pos = { room: "ark_exploration", ...n.pos, dir: "up" };
+      a.path = [];
+      a.step = undefined;
+    });
+    await page.waitForTimeout(450);
+    await page.getByRole("button", { name: "物資を探す", exact: true }).tap();
+    await page.waitForTimeout(3400);
+    check(
+      "physical search puts one item in inventory",
+      await page.evaluate(
+        () => window.__fc.G.state.match.state.p.hero.bag === 1,
+      ),
+    );
+    await page.evaluate(() => {
+      const G = window.__fc.G;
+      G.state.actors.hero.pos = {
+        room: "ark_exploration",
+        x: 11,
+        y: 11,
+        dir: "up",
+      };
+    });
+    await page.waitForTimeout(350);
+    await page.getByRole("button", { name: "物資を納品", exact: true }).tap();
+    check(
+      "delivery updates shared progress",
+      await page.evaluate(() => window.__fc.G.state.match.state.collected >= 1),
+    );
+    const forcePhase = async () => {
+      await page.evaluate(() => {
+        const { G } = window.__fc;
+        const s = G.state.match.state;
+        window.__arkPhase = s.phase;
+        G.hall.slot.stageLeft -= Math.max(
+          0,
+          ({
+            explore: 180000,
+            reveal: 9000,
+            meeting: 150000,
+            vote: 60000,
+            result: 8000,
+          }[s.phase] || 0) -
+            (s.t - s.phaseAt),
+        );
+        for (let i = 0; i < 500 && s.phase === window.__arkPhase; i++)
+          G.tick(100);
+      });
+      await page.waitForTimeout(350);
+    };
+    // Arrange one genuine pending infection; render must not reveal the attacker.
+    await page.evaluate(() => {
+      const s = window.__fc.G.state.match.state;
+      const carrier = s.players.find((id) => s.p[id].role === "spreader");
+      const target = s.players.find(
+        (id) => id !== "hero" && s.p[id].role === "citizen",
+      );
+      s.p[target].pending = carrier;
+      window.__arkDead = target;
+    });
+    await forcePhase();
+    check(
+      "death announcement happens before meeting",
+      await page.locator('[data-testid="ark2-death"]').isVisible(),
+    );
+    await shot("08-death");
+    await forcePhase();
+    await page
+      .locator('[data-testid="ark2-messages"]')
+      .waitFor({ state: "visible" });
+    check(
+      "living participants return to the actual game hall",
+      await page.evaluate(
+        () =>
+          window.__fc.G.state.actors.hero.pos.room === "main_arena" &&
+          window.__fc.G.state.match.state.phase === "meeting",
+      ),
+    );
+    check(
+      "meeting layout fits safe area",
+      (await offscreen(page, ".ark2-tablet")).length === 0,
+      JSON.stringify(await offscreen(page, ".ark2-tablet")),
+    );
+    await page.getByRole("button", { name: "名乗る", exact: true }).tap();
+    await page
+      .getByRole("button", { name: "検査官と名乗る", exact: true })
+      .tap();
+    check(
+      "role claim creates a public statement",
+      await page.evaluate(() =>
+        window.__fc.G.state.match.state.statements.some(
+          (st) =>
+            st.from === "hero" &&
+            st.kind === "claim" &&
+            st.role === "inspector",
+        ),
+      ),
+    );
+    await shot("09-discussion");
+    await forcePhase();
+    await page
+      .locator('[data-testid="ark2-vote"]')
+      .waitFor({ state: "visible" });
+    check(
+      "last 60 seconds are anonymous voting",
+      await page.evaluate(
+        () => window.__fc.G.state.match.state.phase === "vote",
+      ),
+    );
+    await page.getByRole("button", { name: "棄権", exact: true }).tap();
+    check(
+      "own ballot is recorded privately",
+      await page.evaluate(
+        () => window.__fc.G.state.match.state.ballots.hero === "skip",
+      ),
+    );
+    await shot("10-vote");
+    await forcePhase();
+    check(
+      "ballot results show counts",
+      await page.locator('[data-testid="ark2-ballot-result"]').isVisible(),
+    );
+    await shot("11-result");
+    await forcePhase();
+    check(
+      "next exploration reuses the same map",
+      await page.evaluate(
+        () =>
+          window.__fc.G.state.match.state.round === 2 &&
+          window.__fc.G.state.actors.hero.pos.room === "ark_exploration",
+      ),
+    );
+    // Finish from the real shared goal, preserving tournament life and final scoring.
+    await page.evaluate(() => {
+      const { G } = window.__fc,
+        s = G.state.match.state;
+      s.collected = s.target - 1;
+      s.p.hero.bag = 1;
+      G.state.actors.hero.pos = {
+        room: "ark_exploration",
+        x: 25,
+        y: 25,
+        dir: "up",
+      };
+    });
+    await page.waitForTimeout(450);
+    await page.getByRole("button", { name: "物資を納品", exact: true }).tap();
+    await page.locator(".ark2-final").waitFor({ state: "visible" });
+    await shot("12-final");
+    check(
+      "final ranking reveals all roles and point breakdowns",
+      (await page.locator(".ark2-score-row").count()) === 11,
+    );
+    await page.getByRole("button", { name: "結果へ進む", exact: true }).tap();
+    await page.waitForTimeout(650);
+    check(
+      "returns to tournament hall without tournament deaths",
+      await page.evaluate(
+        () =>
+          window.__fc.G.state.actors.hero.alive &&
+          window.__fc.G.state.actors.hero.pos.room === "main_arena" &&
+          !window.__fc.G.state.flags.arkOpen,
+      ),
+    );
+    check("no uncaught browser errors", errors.length === 0, errors.join("|"));
+    console.log(`${passed}/${total}`);
+    if (passed !== total) process.exitCode = 1;
+  } catch (e) {
+    await shot("failure");
+    console.error(e);
+    process.exitCode = 1;
+  } finally {
+    await browser.close();
+  }
+})();

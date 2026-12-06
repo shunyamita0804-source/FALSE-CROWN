@@ -1,169 +1,147 @@
-import { t } from "../i18n/i18n";
+import { G } from '../app/game';
+import { isArk2 } from '../matches/ark_deduction';
+import { arkLegacyGuide } from './arklegacyguide';
 import type { VoicedGuide } from "./voicetut";
 import { h, button } from "./dom";
-import { ARK_ROOMS, type ArkRoom } from "../matches/ark_places";
-import "./games/ark.css";
+import { ark2RoleCard } from "./games/arkdeduction";
+import { ARK2_ROLE, ARK2_ROLES } from "../matches/ark_deduction";
 export function arkGuide(): VoicedGuide {
+  const slot = G.state?.match;
+  if (slot?.id === 'ark' && !isArk2(slot.state)) return arkLegacyGuide();
   return {
-    name: t("ark.name"),
+    name: "PANDEMIC ARK",
     plainHead: true,
     bg: "quest",
     steps: [
       {
-        id: "walk",
-        title: "歩いて、見て、判断する",
-        text: "6つのエリアは一枚のマップ。壁の向こうは見えず、窓から一部が見えます。",
+        id: "roles",
+        title: "市民8人 対 ウイルス側3人",
+        text: "市民7・検査官1 対 散布者2・内通者1。役職は自分だけの秘密。",
         build: () => ({
           el: h(
             "div",
-            { class: "ark-guide-demo" },
-            h("div", { class: "ark-guide-hero" }, "♟ → ◉ → ✚ → ⌘"),
-            h(
-              "p",
-              null,
-              "目撃は自動でメモへ。知らない場所の人数や役職は分かりません。",
+            { class: "ark2-role-list" },
+            ARK2_ROLES.map((role) =>
+              h(
+                "div",
+                null,
+                ark2RoleCard(role, true),
+                h("small", null, ARK2_ROLE[role].ability),
+              ),
             ),
           ),
         }),
       },
       {
-        id: "intel",
-        title: "申告と、証拠は違う",
-        text: "口では人間と名乗っても、本当とは限りません。端末を見せ合うには相手の同意が必要です。",
+        id: "search",
+        title: "探索3分 · 探す、運ぶ、見届ける",
+        text: "直接つながる6部屋を歩き、◇を3秒調べて物資を回収。2個まで持ち、各部屋の▣へ納品します。28個で市民勝利。",
         build: () => ({
           el: h(
             "div",
             { class: "ark-guide-demo" },
-            h("div", { class: "ark-guide-hero" }, "「人間」？　→　▣ 確認"),
+            h("div", { class: "ark-guide-hero" }, "◇ → ♟ → ▣"),
             h(
               "p",
               null,
-              "端末はその時点の役職・感染状態を証明。時間が経てば、感染している可能性も。",
+              "探索中は会話できません。見える範囲の人と行動だけが、自分の記録に残ります。",
             ),
           ),
         }),
       },
       {
-        id: "actions",
-        title: "怪しい行動にも、理由がある",
-        text: "設備点検と汚染工作は、外から同じ操作に見えます。居場所の説明・目撃・環境検査を照合しましょう。",
+        id: "contact",
+        title: "接近には、複数の理由がある",
+        text: "散布者は接近して感染、検査官は接近して検査。外から見えるのは「接近操作」だけ。",
         build: () => ({
           el: h(
             "div",
             { class: "ark-guide-demo" },
-            h("div", { class: "ark-guide-hero" }, "⌘ 点検　／　⌘ 工作"),
+            h("div", { class: "ark-guide-hero" }, "感染？　検査？　同行？"),
             h(
               "p",
               null,
-              "会話は「情報・協力・追及」。検疫官は1度だけ予防処置。孤独な行動でも治療・脱出を狙えます。",
+              "感染は各探索2回まで、間隔90秒。感染された人は探索終了時に競技内死亡。検査は各探索1回、散布者だけ陽性。",
             ),
           ),
         }),
       },
       {
-        id: "escape",
-        title: "生き延びる道を選ぶ",
-        text: "人間は非感染で3席のポッドへ。感染者は全員感染へ。感染しても素材2個で単独治療を狙えます。",
+        id: "meeting",
+        title: "議論2分30秒 → 匿名投票1分",
+        text: "生存者はゲームホールへ。全体発信・個別相談で情報を比べ、発言を選んで質問・反論。検査官の騙りも可能です。",
         build: () => ({
           el: h(
             "div",
             { class: "ark-guide-demo" },
-            h("div", { class: "ark-guide-hero" }, "♟ ♟ ♟ → ↑　　◇＋◇ → ✚"),
+            h(
+              "div",
+              { class: "ark-guide-hero" },
+              "名乗る ／ 伝える ／ 発言に返す",
+            ),
             h(
               "p",
               null,
-              "各ラウンド：相談20秒・行動160秒・判定10秒・確認10秒。AP6。施錠は行動の最後15秒。",
+              "最多得票者を追放。同票・棄権最多なら追放なし。散布者全員を追放すれば即、市民勝利。役職カードは他人に見せられません。",
             ),
           ),
         }),
       },
       {
-        id: "practice",
-        title: "情報の違いを試す",
-        text: "この3つを押し、何が証拠になるか確認してください。",
+        id: "evidence",
+        title: "目撃と申告を区別する",
+        text: "「検査官です」は自己申告。「近づいていた」は目撃。どちらも、それだけで正体は確定しません。",
         build: () => {
           let done: (() => void) | undefined;
           const task = new Promise<void>((resolve) => {
             done = resolve;
           });
-          const checked = new Set<string>();
-          const note = h(
-            "p",
-            { class: "ark-guide-caption" },
-            "「人間と名乗る」は、それだけでは証拠になりません。",
-          );
-          const demos = [
-            [
-              "claim",
-              "口頭で「人間」",
-              "本人の申告。嘘かもしれないので、発言として記録。",
-            ],
-            [
-              "sight",
-              "部屋に入る姿を目撃",
-              "その時刻の居場所は事実。感染者かどうかは未確定。",
-            ],
-            [
-              "proof",
-              "端末を直接確認",
-              "役職と感染状態の確かな証拠。ただし確認時刻に注意。",
-            ],
-          ];
+          const seen = new Set<number>(),
+            note = h("p", null, "2つの情報を比べてください。");
           return {
             el: h(
               "div",
               { class: "ark-guide-demo" },
               h(
                 "div",
-                { class: "ark-guide-rooms" },
-                demos.map(([key, label, text]) =>
-                  button(
-                    label,
-                    () => {
-                      checked.add(key);
-                      note.textContent = text;
-                      if (checked.size === 3) done?.();
-                    },
-                    { cls: "ark-guide-card" },
-                  ),
-                ),
+                { class: "row" },
+                button("「検査官です」", () => {
+                  seen.add(1);
+                  note.textContent = "散布者や内通者も、同じ申告ができます。";
+                  if (seen.size === 2) done?.();
+                }),
+                button("相手への接近を目撃", () => {
+                  seen.add(2);
+                  note.textContent =
+                    "接近した事実。検査か感染かは、ほかの証言と照合します。";
+                  if (seen.size === 2) done?.();
+                }),
               ),
               note,
             ),
             task,
             final: true,
-            prompt: "3つの情報を確認してください。",
+            prompt: "2つの情報を確認してください。",
           };
         },
       },
       {
-        id: "facilities",
-        title: "部屋の役割",
-        text: "地図を開けば効果をいつでも確認できます。何もしないで相談・休憩する場所もあります。",
+        id: "score",
+        title: "死亡しても、チームの勝利が得点になる",
+        text: "陣営勝利100点・役割貢献最大30点・投票最大10点・最終生存10点。最大4ラウンドです。",
         build: () => ({
           el: h(
             "div",
-            { class: "ark-guide-rooms" },
-            (
-              [
-                "monitor",
-                "medical",
-                "control",
-                "shelter",
-                "isolation",
-                "pod",
-              ] as ArkRoom[]
-            ).map((key) =>
-              h(
-                "div",
-                { class: "ark-guide-card" },
-                h(
-                  "b",
-                  { style: `color:${ARK_ROOMS[key].color}` },
-                  `${ARK_ROOMS[key].icon} ${t(`ark.room.${key}`)}`,
-                ),
-                h("small", null, t(`ark.effect.${key}`)),
-              ),
+            { class: "ark-guide-demo" },
+            h(
+              "div",
+              { class: "ark-guide-hero" },
+              "勝利100 ＋ 貢献30 ＋ 投票10 ＋ 生存10",
+            ),
+            h(
+              "p",
+              null,
+              "市民側全滅、または最終投票後も散布者が残ればウイルス側勝利。死亡・追放後は観戦。大会そのものからの脱落ではありません。",
             ),
           ),
         }),

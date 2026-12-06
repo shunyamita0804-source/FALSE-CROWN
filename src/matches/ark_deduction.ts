@@ -1,0 +1,1413 @@
+/** PANDEMIC ARK v2: physical evidence, private knowledge, meetings and anonymous ballots.
+ * Legacy ARK is intentionally retained in ark.ts for in-progress saves. */
+import type { CharId, NpcId } from "../data/characters";
+import { NPC_BY_ID } from "../data/characters";
+import { Rng, type RngState } from "../core/rng";
+import type { MatchEngine } from "./types";
+import {
+  ARK2_AREAS,
+  ark2Area,
+  ark2AreaDef,
+  ark2Path,
+  ark2Sight,
+  ark2Start,
+  type Ark2Area,
+  type Ark2Point,
+} from "./ark_deduction_layout";
+
+export const ARK2_RULES = {
+  explore: 180000,
+  reveal: 9000,
+  meeting: 150000,
+  vote: 60000,
+  result: 8000,
+  rounds: 4,
+  cooldown: 90000,
+  infections: 2,
+  search: 3000,
+  target: 28,
+  sabotage: 25000,
+} as const;
+export const ARK2_TOTAL =
+  (ARK2_RULES.explore +
+    ARK2_RULES.reveal +
+    ARK2_RULES.meeting +
+    ARK2_RULES.vote +
+    ARK2_RULES.result) *
+    ARK2_RULES.rounds +
+  10000;
+export type Ark2Role = "citizen" | "inspector" | "spreader" | "insider";
+export const ARK2_ROLES: Ark2Role[] = [
+  "citizen",
+  "inspector",
+  "spreader",
+  "insider",
+];
+export const ARK2_ROLE: Record<
+  Ark2Role,
+  { name: string; en: string; color: string; goal: string; ability: string }
+> = {
+  citizen: {
+    name: "市民",
+    en: "CITIZEN",
+    color: "#7fc5ba",
+    goal: "物資を集め、散布者を見抜く。",
+    ability: "収集達成、または散布者全員の追放で勝利。",
+  },
+  inspector: {
+    name: "検査官",
+    en: "INSPECTOR",
+    color: "#80b9ed",
+    goal: "接近して検査し、市民を導く。",
+    ability: "各探索1回。散布者だけが陽性。内通者は陰性。",
+  },
+  spreader: {
+    name: "散布者",
+    en: "SPREADER",
+    color: "#e28b8b",
+    goal: "正体を隠し、市民側を感染させる。",
+    ability: "接近して感染。各探索2回、間隔90秒。死亡は探索終了時。",
+  },
+  insider: {
+    name: "内通者",
+    en: "INSIDER",
+    color: "#c4a0dd",
+    goal: "妨害と偽の証言で、散布者を援護する。",
+    ability: "検査では陰性。感染能力なし。散布者が全員追放されると敗北。",
+  },
+};
+export type Ark2Phase =
+  | "entry"
+  | "explore"
+  | "reveal"
+  | "meeting"
+  | "vote"
+  | "result"
+  | "done";
+export type Ark2Memory = {
+  id: number;
+  round: number;
+  at: number;
+  who: CharId;
+  area: Ark2Area;
+  kind: "sighting" | "contact" | "search" | "terminal";
+  target?: CharId;
+};
+export type Ark2Scan = {
+  round: number;
+  at: number;
+  target: CharId;
+  positive: boolean;
+  area: Ark2Area;
+};
+export type Ark2Statement = {
+  id: number;
+  from: CharId;
+  to?: CharId;
+  round: number;
+  kind:
+    | "claim"
+    | "report"
+    | "sighting"
+    | "ask"
+    | "reply"
+    | "suspect"
+    | "defend"
+    | "challenge"
+    | "invite"
+    | "accept";
+  target?: CharId;
+  role?: "citizen" | "inspector";
+  positive?: boolean;
+  area?: Ark2Area;
+  at?: number;
+  ref?: number;
+  detail?: "where" | "together" | "different" | "notseen" | "why";
+  accepted?: boolean;
+};
+export type Ark2Node = {
+  id: number;
+  pos: Ark2Point;
+  area: Ark2Area;
+  stock: number;
+  disabledUntil: number;
+  saboteur?: CharId;
+  credited: boolean;
+};
+export type Ark2Player = {
+  role: Ark2Role;
+  alive: boolean;
+  death?: "infection" | "exile";
+  deathRound?: number;
+  pending?: CharId;
+  pos: Ark2Point | null;
+  goal?: Ark2Point;
+  bag: number;
+  delivered: number;
+  contribution: number;
+  votePoints: number;
+  attacks: number;
+  readyAt: number;
+  scanRound: number;
+  scans: Ark2Scan[];
+  search?: { node: number; started: number };
+  sabotageRound: number;
+  nextThink: number;
+  nextTalk: number;
+  memories: Ark2Memory[];
+  seen: Partial<Record<CharId, Ark2Memory>>;
+  blocked: Record<number, number>;
+  trust: Partial<Record<CharId, number>>;
+  mark: Partial<Record<CharId, "trust" | "suspect">>;
+  note: string;
+  announced?: "citizen" | "inspector";
+  reports: number[];
+};
+export type Ark2Result = {
+  round: number;
+  deaths: CharId[];
+  counts: Partial<Record<CharId | "skip", number>>;
+  exiled: CharId | null;
+  tied: boolean;
+};
+export interface Ark2State {
+  protocol: 2;
+  version: 2;
+  players: CharId[];
+  priority: CharId[];
+  rng: RngState;
+  live: boolean;
+  assigned: boolean;
+  socialDone?: boolean;
+  t: number;
+  phaseAt: number;
+  round: number;
+  phase: Ark2Phase;
+  p: Partial<Record<CharId, Ark2Player>>;
+  nodes: Ark2Node[];
+  collected: number;
+  target: number;
+  seq: number;
+  statements: Ark2Statement[];
+  ballots: Partial<Record<CharId, CharId | "skip">>;
+  results: Ark2Result[];
+  winner?: "citizen" | "virus";
+  reason?: string;
+  preferences: Partial<Record<CharId, Ark2Role>>;
+  balances: Partial<Record<CharId, number>>;
+  charged: CharId[];
+  settled: CharId[];
+  promises: {
+    from: CharId;
+    target: CharId;
+    area: Ark2Area;
+    round: number;
+    accepted: boolean;
+    seen: boolean;
+  }[];
+}
+export type Ark2Move =
+  | { t: "collect"; node: number }
+  | { t: "deposit" }
+  | { t: "infect" | "scan"; target: CharId }
+  | { t: "sabotage"; node: number }
+  | { t: "say"; statement: Omit<Ark2Statement, "id" | "from" | "round"> }
+  | { t: "vote"; target: CharId | "skip" }
+  | { t: "mark"; target: CharId; mark: "trust" | "suspect" }
+  | { t: "note"; text: string }
+  | { t: "timeup" }
+  | { t: "sim" };
+export interface Ark2View {
+  protocol: 2;
+  self: CharId | "spectator";
+  round: number;
+  phase: Ark2Phase;
+  phaseLeft: number;
+  collected: number;
+  target: number;
+  mine: {
+    role: Ark2Role;
+    alive: boolean;
+    bag: number;
+    delivered: number;
+    attacks: number;
+    cooldown: number;
+    scanUsed: boolean;
+    searching: number;
+    scans: Ark2Scan[];
+    memories: Ark2Memory[];
+    marks: Ark2Player["mark"];
+    note: string;
+    announced?: "citizen" | "inspector";
+    ballot?: CharId | "skip";
+    mates: CharId[];
+  } | null;
+  players: {
+    id: CharId;
+    alive: boolean;
+    death?: "infection" | "exile";
+    claim?: string;
+    visible: boolean;
+    pos: Ark2Point | null;
+    seen?: Ark2Memory;
+  }[];
+  nodes: (Ark2Node & { visible: boolean })[];
+  statements: Ark2Statement[];
+  results: Ark2Result[];
+  winner?: "citizen" | "virus";
+  reason?: string;
+  outcome: {
+    id: CharId;
+    role: Ark2Role;
+    points: number;
+    contribution: number;
+    vote: number;
+    survival: number;
+    victory: number;
+  }[];
+}
+const rng = (s: Ark2State) => new Rng(s.rng);
+export const ark2Player = (s: Ark2State, id: CharId) => s.p[id]!;
+export const ark2Virus = (role: Ark2Role) =>
+  role === "spreader" || role === "insider";
+export const isArk2 = (s: unknown): s is Ark2State =>
+  !!s && (s as Ark2State).protocol === 2;
+const person = (id: CharId) =>
+  NPC_BY_ID[id as NpcId]?.personality ?? {
+    scheming: 50,
+    loyalty: 50,
+    suspicion: 50,
+    risk: 50,
+    dominance: 50,
+  };
+export const ark2Alive = (s: Ark2State) =>
+  s.players.filter((id) => ark2Player(s, id).alive);
+export function ark2Visible(s: Ark2State, a: CharId, b: CharId): boolean {
+  const p = ark2Player(s, a),
+    q = ark2Player(s, b);
+  return p.alive && q.alive && !!p.pos && !!q.pos && ark2Sight(p.pos, q.pos);
+}
+export function ark2Near(s: Ark2State, a: CharId, b: CharId): boolean {
+  const p = ark2Player(s, a).pos,
+    q = ark2Player(s, b).pos;
+  return (
+    ark2Visible(s, a, b) &&
+    !!p &&
+    !!q &&
+    Math.hypot(p.x - q.x, p.y - q.y) <= 1.8
+  );
+}
+const atPoint = (p: Ark2Player, point: Ark2Point) =>
+  !!p.pos &&
+  Math.hypot(p.pos.x - point.x, p.pos.y - point.y) <= 1.5 &&
+  ark2Sight(p.pos, point);
+export const ark2Terminal = (s: Ark2State, id: CharId) =>
+  ARK2_AREAS.find((a) => atPoint(ark2Player(s, id), a.terminal));
+function nodes(): Ark2Node[] {
+  return ARK2_AREAS.flatMap((a, i) =>
+    [
+      { x: a.rect[0] + 1, y: a.rect[1] + 2 },
+      { x: a.rect[0] + 10, y: a.rect[1] + 2 },
+      { x: a.rect[0] + 1, y: a.rect[1] + 10 },
+    ].map((pos, j) => ({
+      id: i * 3 + j,
+      pos,
+      area: a.id,
+      stock: 1,
+      disabledUntil: 0,
+      credited: false,
+    })),
+  );
+}
+export function ark2Assign(s: Ark2State, heroPreference?: Ark2Role): void {
+  if (s.assigned) return;
+  if (
+    heroPreference &&
+    ARK2_ROLES.includes(heroPreference) &&
+    (s.balances.hero ?? 0) >= 1
+  )
+    s.preferences.hero = heroPreference;
+  const slots: Ark2Role[] = [
+    "spreader",
+    "spreader",
+    "inspector",
+    ...(s.players.length >= 6 ? ["insider" as const] : []),
+  ];
+  while (slots.length < s.players.length) slots.push("citizen");
+  const assigned = new Set<CharId>();
+  for (const role of ARK2_ROLES) {
+    const capacity = slots.filter((x) => x === role).length;
+    const winners = rng(s)
+      .shuffle(
+        s.players.filter(
+          (id) => s.preferences[id] === role && (s.balances[id] ?? 0) >= 1,
+        ),
+      )
+      .slice(0, capacity);
+    for (const id of winners) {
+      ark2Player(s, id).role = role;
+      assigned.add(id);
+      s.charged.push(id);
+      slots.splice(slots.indexOf(role), 1);
+    }
+  }
+  const remaining = rng(s).shuffle(slots);
+  for (const id of rng(s).shuffle(s.players.filter((id) => !assigned.has(id))))
+    ark2Player(s, id).role = remaining.pop()!;
+  s.assigned = true;
+}
+export function ark2Begin(s: Ark2State): void {
+  if (!s.assigned) ark2Assign(s);
+  if (s.phase !== "entry") return;
+  s.phase = "explore";
+  s.phaseAt = s.t;
+  for (const id of s.players) {
+    const p = ark2Player(s, id);
+    p.attacks = 0;
+    p.readyAt = s.t;
+    p.search = undefined;
+    p.goal = undefined;
+    p.nextThink = s.t;
+    p.nextTalk = s.t + rng(s).int(1500, 7000);
+  }
+}
+export const ark2PhaseLeft = (s: Ark2State) =>
+  Math.max(
+    0,
+    (s.phase === "entry" || s.phase === "done" ? 0 : ARK2_RULES[s.phase]) -
+      (s.t - s.phaseAt),
+  );
+export function ark2Observe(s: Ark2State): void {
+  if (s.phase !== "explore") return;
+  for (const observer of ark2Alive(s))
+    for (const who of ark2Alive(s)) {
+      if (observer === who || !ark2Visible(s, observer, who)) continue;
+      const p = ark2Player(s, observer),
+        area = ark2Area(ark2Player(s, who).pos!);
+      const old = p.seen[who];
+      if (
+        !old ||
+        old.round !== s.round ||
+        old.area !== area ||
+        s.t - old.at >= 4000
+      ) {
+        const memory: Ark2Memory = {
+          id: ++s.seq,
+          round: s.round,
+          at: s.t,
+          who,
+          area,
+          kind: "sighting",
+        };
+        p.seen[who] = memory;
+        p.memories.push(memory);
+      }
+      if (p.memories.length > 220)
+        p.memories.splice(0, p.memories.length - 220);
+    }
+  for (const promise of s.promises.filter(
+    (p) => p.accepted && p.round === s.round,
+  )) {
+    if (
+      ark2Near(s, promise.from, promise.target) &&
+      ark2Area(ark2Player(s, promise.from).pos!) === promise.area
+    )
+      promise.seen = true;
+  }
+}
+function witness(
+  s: Ark2State,
+  who: CharId,
+  kind: Ark2Memory["kind"],
+  target?: CharId,
+): void {
+  const pos = ark2Player(s, who).pos;
+  if (!pos) return;
+  for (const id of ark2Alive(s))
+    if (id !== who && ark2Visible(s, id, who)) {
+      ark2Player(s, id).memories.push({
+        id: ++s.seq,
+        who,
+        kind,
+        target: target && ark2Visible(s, id, target) ? target : undefined,
+        area: ark2Area(pos),
+        round: s.round,
+        at: s.t,
+      });
+    }
+}
+function finish(
+  s: Ark2State,
+  winner: "citizen" | "virus",
+  reason: string,
+): void {
+  s.winner = winner;
+  s.reason = reason;
+  s.phase = "done";
+  s.phaseAt = s.t;
+}
+export function ark2Points(s: Ark2State, id: CharId) {
+  const p = ark2Player(s, id),
+    victory =
+      s.winner && (s.winner === "virus") === ark2Virus(p.role) ? 100 : 0;
+  return {
+    victory,
+    contribution: p.contribution,
+    vote: p.votePoints,
+    survival: p.alive ? 10 : 0,
+    points: victory + p.contribution + p.votePoints + (p.alive ? 10 : 0),
+  };
+}
+export const ark2Order = (s: Ark2State) =>
+  [...s.players].sort(
+    (a, b) =>
+      ark2Points(s, b).points - ark2Points(s, a).points ||
+      ark2Player(s, b).contribution - ark2Player(s, a).contribution ||
+      s.priority.indexOf(a) - s.priority.indexOf(b),
+  );
+const contribution = (p: Ark2Player, n: number) => {
+  p.contribution = Math.min(30, p.contribution + n);
+};
+export function ark2StatementVisible(
+  st: Ark2Statement,
+  who: CharId | "spectator",
+) {
+  return !st.to || st.from === who || st.to === who;
+}
+function hasClaim(s: Ark2State, id: CharId) {
+  return ark2Player(s, id).announced === "inspector";
+}
+export function ark2Valid(s: Ark2State, id: CharId, m: Ark2Move): boolean {
+  const p = s.p[id];
+  if (!p || !m || s.phase === "done") return false;
+  if (m.t === "sim") return !s.live;
+  if (m.t === "timeup") return true;
+  if (m.t === "note") return typeof m.text === "string" && m.text.length <= 600;
+  if (m.t === "mark")
+    return (
+      !!s.p[m.target] &&
+      m.target !== id &&
+      ["trust", "suspect"].includes(m.mark)
+    );
+  if (!p.alive || !s.assigned) return false;
+  if (m.t === "vote")
+    return (
+      s.phase === "vote" &&
+      (m.target === "skip" || (!!s.p[m.target]?.alive && m.target !== id))
+    );
+  if (m.t === "say") {
+    const st = m.statement;
+    if (
+      s.phase !== "meeting" ||
+      !st ||
+      (st.to && (!s.p[st.to]?.alive || st.to === id))
+    )
+      return false;
+    if (st.target && !s.p[st.target]) return false;
+    if (st.area && !ARK2_AREAS.some((a) => a.id === st.area)) return false;
+    if (
+      st.at !== undefined &&
+      (!Number.isFinite(st.at) || st.at < 0 || st.at > s.t)
+    )
+      return false;
+    if (
+      s.statements.some(
+        (x) =>
+          x.from === id &&
+          x.round === s.round &&
+          x.id > s.seq - 2 &&
+          x.kind === st.kind &&
+          x.target === st.target &&
+          x.ref === st.ref,
+      )
+    )
+      return false;
+    if (st.kind === "claim")
+      return st.role === "citizen" || st.role === "inspector";
+    if (st.kind === "report")
+      return (
+        hasClaim(s, id) &&
+        !!st.target &&
+        st.target !== id &&
+        typeof st.positive === "boolean" &&
+        !!st.area &&
+        st.at !== undefined
+      );
+    if (st.kind === "sighting")
+      return (
+        !!st.target &&
+        !!st.area &&
+        st.at !== undefined &&
+        p.memories.some(
+          (e) => e.who === st.target && e.area === st.area && e.at === st.at,
+        )
+      );
+    if (st.kind === "suspect" || st.kind === "defend")
+      return !!st.target && st.target !== id;
+    if (st.kind === "invite")
+      return (
+        !!st.target && st.target !== id && !!s.p[st.target]?.alive && !!st.area
+      );
+    const ref = s.statements.find(
+      (x) =>
+        x.id === st.ref && x.round === s.round && ark2StatementVisible(x, id),
+    );
+    if (!ref) return false;
+    if (
+      ref.to &&
+      st.to !== ref.from &&
+      !(st.kind === "reply" && id === ref.target)
+    )
+      return false;
+    if (st.kind === "accept")
+      return (
+        ref.kind === "invite" &&
+        ref.target === id &&
+        typeof st.accepted === "boolean" &&
+        !s.promises.some(
+          (x) =>
+            x.from === ref.from && x.target === id && x.round === s.round + 1,
+        )
+      );
+    if (st.kind === "reply")
+      return (
+        ref.kind === "ask" &&
+        ref.target === id &&
+        ["where", "why"].includes(ref.detail ?? "")
+      );
+    if (st.kind === "challenge")
+      return (
+        ref.from !== id &&
+        st.target === ref.from &&
+        ["together", "different", "notseen"].includes(st.detail ?? "")
+      );
+    return (
+      st.kind === "ask" &&
+      ref.from !== id &&
+      ["where", "why"].includes(st.detail ?? "")
+    );
+  }
+  if (s.phase !== "explore" || !p.pos) return false;
+  if (m.t === "infect")
+    return (
+      p.role === "spreader" &&
+      p.attacks < ARK2_RULES.infections &&
+      s.t >= p.readyAt &&
+      !!s.p[m.target]?.alive &&
+      s.p[m.target]?.role !== "spreader" &&
+      !s.p[m.target]?.pending &&
+      ark2Near(s, id, m.target)
+    );
+  if (m.t === "scan")
+    return (
+      p.role === "inspector" &&
+      p.scanRound !== s.round &&
+      m.target !== id &&
+      !!s.p[m.target]?.alive &&
+      ark2Near(s, id, m.target)
+    );
+  if (m.t === "deposit") return p.bag > 0 && !!ark2Terminal(s, id);
+  if (m.t !== "collect" && m.t !== "sabotage") return false;
+  const node = s.nodes.find((n) => n.id === m.node);
+  if (!node || !atPoint(p, node.pos)) return false;
+  if (m.t === "collect") return !p.search && p.bag < 2 && node.stock > 0;
+  return (
+    m.t === "sabotage" &&
+    p.role === "insider" &&
+    p.sabotageRound !== s.round &&
+    node.disabledUntil <= s.t &&
+    node.stock > 0
+  );
+}
+export function ark2Act(s: Ark2State, id: CharId, m: Ark2Move): void {
+  if (!ark2Valid(s, id, m)) return;
+  const p = ark2Player(s, id);
+  if (m.t === "sim") {
+    ark2Simulate(s);
+    return;
+  }
+  if (m.t === "timeup") {
+    transition(s);
+    return;
+  }
+  if (m.t === "note") {
+    p.note = m.text;
+    return;
+  }
+  if (m.t === "mark") {
+    if (p.mark[m.target] === m.mark) delete p.mark[m.target];
+    else p.mark[m.target] = m.mark;
+    return;
+  }
+  if (m.t === "vote") {
+    s.ballots[id] = m.target;
+    return;
+  }
+  if (m.t === "infect") {
+    ark2Player(s, m.target).pending = id;
+    p.attacks++;
+    p.readyAt = s.t + ARK2_RULES.cooldown;
+    witness(s, id, "contact", m.target);
+    return;
+  }
+  if (m.t === "scan") {
+    p.scans.push({
+      round: s.round,
+      at: s.t,
+      target: m.target,
+      positive: ark2Player(s, m.target).role === "spreader",
+      area: ark2Area(p.pos!),
+    });
+    p.scanRound = s.round;
+    contribution(p, 5);
+    witness(s, id, "contact", m.target);
+    return;
+  }
+  if (m.t === "deposit") {
+    p.delivered += p.bag;
+    s.collected += p.bag;
+    if (!ark2Virus(p.role)) contribution(p, p.bag * 5);
+    p.bag = 0;
+    witness(s, id, "terminal");
+    if (s.collected >= s.target) finish(s, "citizen", "物資の収集目標を達成");
+    return;
+  }
+  if (m.t === "sabotage") {
+    const node = s.nodes.find((n) => n.id === m.node)!;
+    node.disabledUntil = s.t + ARK2_RULES.sabotage;
+    node.saboteur = id;
+    node.credited = false;
+    p.sabotageRound = s.round;
+    witness(s, id, "search");
+    return;
+  }
+  if (m.t === "collect") {
+    const node = s.nodes.find((n) => n.id === m.node)!;
+    if (node.disabledUntil > s.t) {
+      if (!node.credited && node.saboteur !== id && node.saboteur) {
+        contribution(ark2Player(s, node.saboteur), 10);
+        node.credited = true;
+      }
+      p.blocked[node.id] = node.disabledUntil;
+      return;
+    }
+    p.search = { node: m.node, started: s.t };
+    witness(s, id, "search");
+    return;
+  }
+  if (m.t === "say") {
+    const st: Ark2Statement = {
+      ...m.statement,
+      id: ++s.seq,
+      from: id,
+      round: s.round,
+    };
+    // Questions always address the selected speaker; a private reply stays private.
+    const ref = s.statements.find((x) => x.id === st.ref);
+    if (st.kind === "ask" && ref) st.target = ref.from;
+    if (st.kind === "reply" && ref) st.to = ref.to ? ref.from : undefined;
+    s.statements.push(st);
+    if (st.kind === "claim") p.announced = st.role;
+    if (st.kind === "report") p.reports.push(st.id);
+    if (st.kind === "accept" && ref?.area && ref.target === id)
+      s.promises.push({
+        from: ref.from,
+        target: id,
+        area: ref.area,
+        round: s.round + 1,
+        accepted: !!st.accepted,
+        seen: false,
+      });
+    if (
+      st.kind === "invite" &&
+      st.target !== "hero" &&
+      st.target &&
+      s.p[st.target]?.alive
+    ) {
+      const q = ark2Player(s, st.target);
+      if ((q.trust[id] ?? 50) > 35)
+        ark2Act(s, st.target, {
+          t: "say",
+          statement: {
+            kind: "accept",
+            ref: st.id,
+            accepted: rng(s).chance((q.trust[id] ?? 50) / 100),
+            to: st.to ? id : undefined,
+          },
+        });
+    }
+  }
+}
+function transition(s: Ark2State): void {
+  if (s.phase === "done") return;
+  if (s.phase === "entry") {
+    ark2Begin(s);
+    return;
+  }
+  if (s.phase === "explore") {
+    const deaths: CharId[] = [];
+    for (const id of ark2Alive(s)) {
+      const p = ark2Player(s, id);
+      p.search = undefined;
+      p.goal = undefined;
+      if (p.pending) {
+        p.alive = false;
+        p.death = "infection";
+        p.deathRound = s.round;
+        deaths.push(id);
+        if (!ark2Virus(p.role)) contribution(ark2Player(s, p.pending), 10);
+        p.pending = undefined;
+      }
+    }
+    s.results.push({
+      round: s.round,
+      deaths,
+      counts: {},
+      exiled: null,
+      tied: false,
+    });
+    s.phase = "reveal";
+  } else if (s.phase === "reveal") {
+    if (!ark2Alive(s).some((id) => !ark2Virus(ark2Player(s, id).role))) {
+      finish(s, "virus", "市民側が全滅");
+      return;
+    }
+    s.phase = "meeting";
+    for (const id of ark2Alive(s))
+      ark2Player(s, id).nextTalk = s.t + rng(s).int(1000, 9000);
+  } else if (s.phase === "meeting") {
+    s.phase = "vote";
+    s.ballots = {};
+  } else if (s.phase === "vote") {
+    // All missing ballots become abstentions, with no early reveal of counts or voters.
+    const result = s.results.at(-1)!;
+    for (const id of ark2Alive(s)) {
+      const vote = s.ballots[id] ?? "skip";
+      result.counts[vote] = (result.counts[vote] ?? 0) + 1;
+    }
+    const entries = Object.entries(result.counts).sort((a, b) => b[1]! - a[1]!);
+    result.tied = entries.length > 1 && entries[0][1] === entries[1][1];
+    const candidate = entries[0]?.[0];
+    if (candidate && candidate !== "skip" && !result.tied) {
+      const id = candidate as CharId,
+        p = ark2Player(s, id);
+      result.exiled = id;
+      p.alive = false;
+      p.death = "exile";
+      p.deathRound = s.round;
+      for (const voter of ark2Alive(s).concat(id)) {
+        const v = ark2Player(s, voter);
+        if (
+          s.ballots[voter] === id &&
+          (ark2Virus(v.role) ? !ark2Virus(p.role) : p.role === "spreader")
+        )
+          v.votePoints = Math.min(10, v.votePoints + 5);
+      }
+    }
+    if (!ark2Alive(s).some((id) => ark2Player(s, id).role === "spreader")) {
+      finish(s, "citizen", "散布者を全員追放");
+      return;
+    }
+    if (!ark2Alive(s).some((id) => !ark2Virus(ark2Player(s, id).role))) {
+      finish(s, "virus", "市民側が全滅");
+      return;
+    }
+    s.phase = "result";
+  } else if (s.phase === "result") {
+    if (s.round >= ARK2_RULES.rounds) {
+      finish(s, "virus", "最終投票後も散布者が潜伏");
+      return;
+    }
+    s.round++;
+    s.nodes = nodes();
+    s.phase = "entry";
+    for (const id of s.players)
+      ark2Player(s, id).pos = ark2Player(s, id).alive
+        ? ark2Start(s.players.indexOf(id))
+        : null;
+    if (!s.live) ark2Begin(s);
+  }
+  s.phaseAt = s.t;
+}
+/** This function reasons only from a participant's private view, never another role/ballot. */
+function suspicion(
+  v: Ark2View,
+  who: CharId,
+  target: CharId,
+  trust: number,
+): number {
+  if (!v.mine) return 0;
+  const proof = v.mine.scans.find((x) => x.target === target);
+  if (proof) return proof.positive ? 100 : -70;
+  let n = (50 - trust) * 0.15;
+  const used = new Set<string>();
+  for (const st of v.statements.filter((st) => st.round === v.round)) {
+    const key = `${st.from}:${st.kind}:${st.target}`;
+    if (used.has(key)) continue;
+    used.add(key);
+    if (st.kind === "report" && st.target === target) {
+      const speaker = v.players.find((p) => p.id === st.from);
+      const competing =
+        v.players.filter((p) => p.alive && p.claim === "inspector").length > 1;
+      n += (st.positive ? 30 : -15) * (competing ? 0.6 : 1);
+      if (!speaker?.alive) n *= 0.95;
+    }
+    if (st.kind === "report" && st.from === target && st.at !== undefined) {
+      const contradicts = v.mine.memories.some(
+        (e) =>
+          e.who === target &&
+          e.round === st.round &&
+          Math.abs(e.at - st.at!) < 1500 &&
+          e.area !== st.area,
+      );
+      if (contradicts) n += 40;
+    }
+    if (st.kind === "challenge" && st.target === target) n += 8;
+    if (st.kind === "suspect" && st.target === target && st.from !== who)
+      n += 3;
+  }
+  const dead = v.results.at(-1)?.deaths ?? [];
+  n +=
+    v.mine.memories.filter(
+      (e) =>
+        e.who === target &&
+        e.round === v.round &&
+        e.kind === "contact" &&
+        !!e.target &&
+        dead.includes(e.target),
+    ).length * 22;
+  return n;
+}
+function think(s: Ark2State, id: CharId): void {
+  const p = ark2Player(s, id);
+  if (!p.alive || s.t < p.nextThink) return;
+  p.nextThink = s.t + rng(s).int(700, 1500);
+  const v = ark2View(s, id, false),
+    ps = person(id),
+    st = NPC_BY_ID[id as NpcId]?.stats ?? { strategy: 7, observation: 7 };
+  if (s.phase === "explore") {
+    if (p.search) return;
+    const visible = v.players.filter(
+      (x) => x.id !== id && x.alive && x.visible,
+    );
+    if (p.role === "spreader") {
+      const target = visible
+        .filter((x) => !v.mine!.mates.includes(x.id))
+        .sort(
+          (a, b) =>
+            Math.hypot(a.pos!.x - p.pos!.x, a.pos!.y - p.pos!.y) -
+            Math.hypot(b.pos!.x - p.pos!.x, b.pos!.y - p.pos!.y),
+        )[0];
+      if (target && p.attacks < 2 && s.t >= p.readyAt) {
+        if (ark2Valid(s, id, { t: "infect", target: target.id }))
+          ark2Act(s, id, { t: "infect", target: target.id });
+        else if (
+          p.pos &&
+          Math.hypot(target.pos!.x - p.pos.x, target.pos!.y - p.pos.y) > 1.8
+        ) {
+          p.goal = { ...target.pos! };
+          return;
+        }
+      }
+    }
+    if (p.role === "inspector" && p.scanRound !== s.round) {
+      const target = visible
+        .filter((x) => !p.scans.some((e) => e.target === x.id))
+        .sort(
+          (a, b) =>
+            suspicion(v, id, b.id, p.trust[b.id] ?? 50) -
+            suspicion(v, id, a.id, p.trust[a.id] ?? 50),
+        )[0];
+      if (target) {
+        if (ark2Valid(s, id, { t: "scan", target: target.id }))
+          ark2Act(s, id, { t: "scan", target: target.id });
+        else {
+          p.goal = { ...target.pos! };
+          return;
+        }
+      }
+    }
+    // The shared goal is public. Enemies may buy credibility with real deliveries,
+    // but must not knowingly hand the opposing team its final required item.
+    if (ark2Virus(p.role) && p.bag > 0 && s.collected + p.bag >= s.target) {
+      p.goal = undefined;
+      return;
+    }
+    if (p.bag >= 2 || (p.bag && ark2PhaseLeft(s) < 18000)) {
+      const terminal = [...ARK2_AREAS].sort(
+        (a, b) =>
+          Math.hypot(a.terminal.x - p.pos!.x, a.terminal.y - p.pos!.y) -
+          Math.hypot(b.terminal.x - p.pos!.x, b.terminal.y - p.pos!.y),
+      )[0];
+      p.goal = { ...terminal.terminal };
+      ark2Act(s, id, { t: "deposit" });
+      return;
+    }
+    // Resource locations are public; stock and temporary sabotage are learned locally.
+    const options = v.nodes.filter(
+      (n) => n.stock !== 0 && (p.blocked[n.id] ?? 0) <= s.t,
+    );
+    const promised = s.promises.find(
+      (x) =>
+        x.accepted &&
+        x.round === s.round &&
+        (x.from === id || x.target === id) &&
+        !x.seen,
+    );
+    const scored = options.map((n) => ({
+      n,
+      score:
+        Math.hypot(n.pos.x - p.pos!.x, n.pos.y - p.pos!.y) +
+        rng(s).next() * (12 - st.strategy) -
+        (promised?.area === n.area ? 12 : 0),
+    }));
+    const n = scored.sort((a, b) => a.score - b.score)[0]?.n;
+    if (n) {
+      if (
+        p.role === "insider" &&
+        p.sabotageRound !== s.round &&
+        ps.scheming + ps.risk > 60 &&
+        atPoint(p, n.pos)
+      )
+        ark2Act(s, id, { t: "sabotage", node: n.id });
+      else if (atPoint(p, n.pos)) ark2Act(s, id, { t: "collect", node: n.id });
+      else if (
+        !p.goal ||
+        Math.hypot(p.goal.x - p.pos!.x, p.goal.y - p.pos!.y) < 1.5
+      )
+        p.goal = { ...n.pos };
+    } else if (p.bag) {
+      p.goal = { ...ark2AreaDef(ark2Area(p.pos!)).terminal };
+      ark2Act(s, id, { t: "deposit" });
+    }
+  }
+  if (s.phase === "meeting") {
+    const question = [...v.statements]
+      .reverse()
+      .find(
+        (x) =>
+          x.kind === "ask" &&
+          x.target === id &&
+          !v.statements.some((a) => a.kind === "reply" && a.ref === x.id),
+      );
+    if (question) {
+      const original = v.statements.find((x) => x.id === question.ref);
+      ark2Act(s, id, {
+        t: "say",
+        statement: {
+          kind: "reply",
+          ref: question.id,
+          area: original?.area,
+          target: question.from,
+          detail: question.detail,
+        },
+      });
+      return;
+    }
+    // Keep the autonomous feed readable. Direct questions above still get answers.
+    if (s.statements.filter(st => st.from === id && st.round === s.round && st.kind !== 'reply' && st.kind !== 'accept').length >= 3) return;
+    if (p.nextTalk > s.t) return;
+    p.nextTalk = s.t + rng(s).int(14000, 24000);
+    if (
+      !p.announced &&
+      (p.role === "inspector" ||
+        (ark2Virus(p.role) && rng(s).chance(0.5 + ps.scheming / 400)))
+    ) {
+      ark2Act(s, id, {
+        t: "say",
+        statement: { kind: "claim", role: "inspector" },
+      });
+      return;
+    }
+    if (
+      hasClaim(s, id) &&
+      !p.reports.some(
+        (n) => s.statements.find((st) => st.id === n)?.round === s.round,
+      )
+    ) {
+      const scan = [...p.scans].reverse().find((x) => x.round === s.round);
+      const sight = [...p.memories]
+        .reverse()
+        .find((x) => x.round === s.round && s.p[x.who]?.alive);
+      if (scan || sight) {
+        const target = scan?.target ?? sight!.who;
+        ark2Act(s, id, {
+          t: "say",
+          statement: {
+            kind: "report",
+            target,
+            positive: scan?.positive ?? rng(s).chance(0.35),
+            area: scan?.area ?? sight!.area,
+            at: scan?.at ?? sight!.at,
+          },
+        });
+        return;
+      }
+    }
+    const options = v.players.filter(
+      (x) => x.alive && x.id !== id && !v.mine!.mates.includes(x.id),
+    );
+    const target = options.sort(
+      (a, b) =>
+        suspicion(v, id, b.id, p.trust[b.id] ?? 50) -
+        suspicion(v, id, a.id, p.trust[a.id] ?? 50),
+    )[0];
+    const questionable = v.statements.find(
+      (st) =>
+        st.kind === "report" &&
+        st.from !== id &&
+        st.at !== undefined &&
+        p.memories.some(
+          (e) =>
+            e.who === st.from &&
+            e.round === st.round &&
+            Math.abs(e.at - st.at!) < 1500 &&
+            e.area !== st.area,
+        ),
+    );
+    if (questionable)
+      ark2Act(s, id, {
+        t: "say",
+        statement: {
+          kind: "challenge",
+          ref: questionable.id,
+          target: questionable.from,
+          detail: "different",
+        },
+      });
+    else if (
+      target &&
+      suspicion(v, id, target.id, p.trust[target.id] ?? 50) > 8
+    )
+      ark2Act(s, id, {
+        t: "say",
+        statement: { kind: "suspect", target: target.id },
+      });
+    else {
+      const partner = v.players
+        .filter((x) => x.alive && x.id !== id)
+        .sort((a, b) => (p.trust[b.id] ?? 50) - (p.trust[a.id] ?? 50))[0];
+      if (
+        partner &&
+        s.round < 4 &&
+        rng(s).chance(ps.loyalty / 350) &&
+        !s.statements.some(
+          (st) =>
+            st.round === s.round && st.kind === "invite" && st.from === id,
+        )
+      ) {
+        ark2Act(s, id, {
+          t: "say",
+          statement: {
+            kind: "invite",
+            target: partner.id,
+            to: partner.id,
+            area: rng(s).pick(ARK2_AREAS).id,
+          },
+        });
+        return;
+      }
+      const memory = rng(s).pick(p.memories.filter((e) => e.round === s.round));
+      if (memory)
+        ark2Act(s, id, {
+          t: "say",
+          statement: {
+            kind: "sighting",
+            target: memory.who,
+            area: memory.area,
+            at: memory.at,
+          },
+        });
+    }
+  }
+  if (
+    s.phase === "vote" &&
+    !s.ballots[id] &&
+    ark2PhaseLeft(s) < 45000 - s.players.indexOf(id) * 1700
+  ) {
+    const options = v.players.filter(
+      (x) => x.id !== id && x.alive && !v.mine!.mates.includes(x.id),
+    );
+    const candidates = options.map((x) => ({
+      id: x.id,
+      score:
+        suspicion(v, id, x.id, p.trust[x.id] ?? 50) +
+        rng(s).gauss(0, 11 - st.observation),
+    }));
+    if (ark2Virus(p.role))
+      for (const c of candidates)
+        if (v.players.find((x) => x.id === c.id)?.claim === "inspector")
+          c.score += 20;
+    candidates.sort((a, b) => b.score - a.score);
+    ark2Act(s, id, {
+      t: "vote",
+      target: candidates[0]?.score > 6 ? candidates[0].id : "skip",
+    });
+  }
+}
+export function ark2Tick(s: Ark2State, dt: number): void {
+  if (s.phase === "entry" || s.phase === "done") return;
+  const end = s.t + Math.max(0, dt);
+  while (s.t < end && !["done", "entry"].includes(s.phase)) {
+    s.t = Math.min(end, s.t + 200);
+    if (s.phase === "explore") {
+      ark2Observe(s);
+      for (const id of ark2Alive(s)) {
+        const p = ark2Player(s, id),
+          search = p.search;
+        if (!search) continue;
+        const n = s.nodes.find((n) => n.id === search.node)!;
+        if (!atPoint(p, n.pos) || n.disabledUntil > s.t || !n.stock)
+          p.search = undefined;
+        else if (s.t - search.started >= ARK2_RULES.search) {
+          n.stock--;
+          p.bag++;
+          p.search = undefined;
+        }
+      }
+    }
+    for (const id of s.players) if (!s.live || id !== "hero") think(s, id);
+    if (ark2PhaseLeft(s) <= 0) transition(s);
+  }
+}
+export function ark2Simulate(s: Ark2State): void {
+  if (!s.assigned) ark2Assign(s);
+  if (s.phase === "entry") {
+    for (const id of s.players)
+      ark2Player(s, id).pos = ark2Start(s.players.indexOf(id));
+    ark2Begin(s);
+  }
+  const paths = new Map<
+    CharId,
+    { goal: string; path: { x: number; y: number }[] }
+  >();
+  let ticks = 0;
+  while (s.phase !== "done" && ticks++ < 12000) {
+    if (s.phase === "explore")
+      for (const id of ark2Alive(s)) {
+        const p = ark2Player(s, id);
+        if (p.pos && p.goal && !p.search) {
+          const key = `${s.round}:${p.goal.x}:${p.goal.y}`;
+          let cached = paths.get(id);
+          if (!cached || cached.goal !== key) {
+            cached = { goal: key, path: ark2Path(p.pos, p.goal) };
+            paths.set(id, cached);
+          }
+          const step = cached.path.shift();
+          if (step) p.pos = step;
+        }
+      }
+    ark2Tick(s, 400);
+  }
+  if (s.phase !== "done") throw new Error("ARK simulation failed to terminate");
+}
+export function ark2View(
+  s: Ark2State,
+  who: CharId | "spectator",
+  copy = true,
+): Ark2View {
+  const p = who === "spectator" ? undefined : s.p[who],
+    done = s.phase === "done";
+  const view: Ark2View = {
+    protocol: 2 as const,
+    self: who,
+    round: s.round,
+    phase: s.phase,
+    phaseLeft: ark2PhaseLeft(s),
+    collected: s.collected,
+    target: s.target,
+    mine:
+      p && s.assigned
+        ? {
+            role: p.role,
+            alive: p.alive,
+            bag: p.bag,
+            delivered: p.delivered,
+            attacks: p.attacks,
+            cooldown: Math.max(0, p.readyAt - s.t),
+            scanUsed: p.scanRound === s.round,
+            searching: p.search
+              ? Math.max(0, ARK2_RULES.search - (s.t - p.search.started))
+              : 0,
+            scans: p.scans,
+            memories: p.memories,
+            marks: p.mark,
+            note: p.note,
+            announced: p.announced,
+            ballot: s.ballots[who as CharId],
+            mates:
+              p.role === "spreader"
+                ? s.players.filter(
+                    (id) => id !== who && ark2Player(s, id).role === "spreader",
+                  )
+                : [],
+          }
+        : null,
+    players: s.players.map((id) => ({
+      id,
+      alive: ark2Player(s, id).alive,
+      death: ark2Player(s, id).death,
+      claim: [...s.statements]
+        .reverse()
+        .find(
+          (st) =>
+            st.from === id &&
+            st.kind === "claim" &&
+            ark2StatementVisible(st, who),
+        )?.role,
+      visible:
+        !!p && who !== "spectator" && (id === who || ark2Visible(s, who, id)),
+      pos:
+        p && who !== "spectator" && (id === who || ark2Visible(s, who, id))
+          ? ark2Player(s, id).pos
+          : null,
+      seen: p?.seen[id],
+    })),
+    nodes: s.nodes.map((n) => {
+      const visible = !!p?.pos && ark2Sight(p.pos, n.pos);
+      return {
+        id: n.id,
+        pos: n.pos,
+        area: n.area,
+        stock: visible || done ? n.stock : -1,
+        disabledUntil: visible || done ? n.disabledUntil : 0,
+        credited: false,
+        visible,
+      };
+    }),
+    statements: s.statements.filter((st) => ark2StatementVisible(st, who)),
+    results: s.results,
+    winner: s.winner,
+    reason: s.reason,
+    outcome: done
+      ? ark2Order(s).map((id) => ({
+          id,
+          role: ark2Player(s, id).role,
+          ...ark2Points(s, id),
+        }))
+      : [],
+  };
+  return copy ? structuredClone(view) : view;
+}
+export const ARK2: MatchEngine<Ark2State, Ark2Move, Ark2View> = {
+  id: "ark",
+  kind: "main",
+  name: "PANDEMIC ARK",
+  minPlayers: 4,
+  maxPlayers: 11,
+  summary: "探索で物資を集め、目撃と証言から散布者を見抜く。",
+  rules: [
+    "市民7・検査官1 対 散布者2・内通者1。役職は非公開。",
+    "探索3分。物資28個の納品、または散布者全員の追放で市民勝利。探索中は会話できない。",
+    "散布者は接近して感染。各探索最大2回、間隔90秒。感染された人は探索終了時に競技内死亡。",
+    "検査官は各探索1回、接近して散布者か検査。内通者と感染された市民は陰性。端末で正体を証明することはできない。",
+    "ホールで議論2分30秒、その後は匿名投票1分。同票・棄権最多は追放なし。役職は終了まで非公開。",
+    "最大4ラウンド。市民側全滅、または最終投票後も散布者が残ればウイルス側勝利。内通者も同じ勝敗。",
+    "勝利100点・役割貢献最大30点・投票最大10点・生存10点。死亡後も陣営勝利点を獲得。同点は貢献点、その後は大会の優先順位。",
+    "開始前だけピース1個で役職希望。定員超過は抽選、当選時のみ消費。競技中の使用・取引はない。",
+  ],
+  init(players, random, opts) {
+    const trust = (opts?.trust ?? {}) as Record<string, Record<string, number>>;
+    const s: Ark2State = {
+      protocol: 2,
+      version: 2,
+      players: [...players],
+      priority: [
+        ...new Set([
+          ...(Array.isArray(opts?.priority) ? (opts.priority as CharId[]) : []),
+          ...players,
+        ]),
+      ].filter((id) => players.includes(id)),
+      rng: { s: random.int(1, 0x7fffffff) },
+      live: false,
+      assigned: false,
+      t: 0,
+      phaseAt: 0,
+      round: 1,
+      phase: "entry",
+      p: {},
+      nodes: nodes(),
+      collected: 0,
+      target: ARK2_RULES.target,
+      seq: 0,
+      statements: [],
+      ballots: {},
+      results: [],
+      preferences: {},
+      balances: { ...((opts?.balances ?? {}) as Record<string, number>) },
+      charged: [],
+      settled: [],
+      promises: [],
+    };
+    for (const id of players) {
+      s.p[id] = {
+        role: "citizen",
+        alive: true,
+        pos: ark2Start(players.indexOf(id)),
+        bag: 0,
+        delivered: 0,
+        contribution: 0,
+        votePoints: 0,
+        attacks: 0,
+        readyAt: 0,
+        scanRound: 0,
+        scans: [],
+        sabotageRound: 0,
+        nextThink: 0,
+        nextTalk: 0,
+        memories: [],
+        seen: {},
+        blocked: {},
+        trust: { ...trust[id] },
+        mark: {},
+        note: "",
+        reports: [],
+      };
+      if (id !== "hero" && (s.balances[id] ?? 0) >= 1 && rng(s).chance(0.45))
+        s.preferences[id] = rng(s).weighted(ARK2_ROLES, (role) =>
+          role === "spreader"
+            ? person(id).risk + person(id).scheming
+            : role === "insider"
+              ? person(id).scheming
+              : role === "inspector"
+                ? 40 + (NPC_BY_ID[id as NpcId]?.stats.observation ?? 7) * 6
+                : person(id).loyalty + 30,
+        );
+    }
+    return s;
+  },
+  settle(game, s) {
+    for (const id of s.charged)
+      if (!s.settled.includes(id)) {
+        if (game.actors[id].pieces < 1)
+          throw new Error("ARK role preference balance changed");
+        game.actors[id].pieces--;
+        s.settled.push(id);
+      }
+  },
+  live(s) {
+    s.live = true;
+    if (!s.assigned) ark2Assign(s);
+  },
+  stage: (s) => ({ label: "PANDEMIC ARK", time: ARK2_TOTAL, hall: s.live }),
+  pending: (s) =>
+    s.phase === "done"
+      ? []
+      : [s.live && s.players.includes("hero") ? "hero" : s.players[0]],
+  waiting: () => [],
+  open: (s) => s.phase !== "done",
+  validate: ark2Valid,
+  defaultMove: (s) => ({ t: s.live ? "timeup" : "sim" }),
+  submit(s, id, move) {
+    if (!ark2Valid(s, id, move)) throw new Error("ARK: illegal action");
+    ark2Act(s, id, move);
+  },
+  view: (s, who) => ark2View(s, who),
+  ai: () => ({ t: "sim" }),
+  done: (s) => s.phase === "done",
+  scores: (s) =>
+    Object.fromEntries(
+      ark2Order(s).map((id) => [id, ark2Points(s, id).points]),
+    ),
+  ranking: (s) => ark2Order(s).map((id) => [id]),
+};

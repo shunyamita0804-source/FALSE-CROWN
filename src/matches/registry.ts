@@ -50,7 +50,7 @@ import { INSIGHT } from './insight';
 import { SIGNAL } from './signal';
 import { HOLD } from './hold';
 import { CIN_ENGINE } from './cin';
-import { ARK } from './ark';
+import { ARK_CURRENT as ARK } from './ark_current';
 import { QUEST } from './quest';
 import { applyArkSocial, applyCtSocial, applyQuestSocial } from '../core/match_social';
 
