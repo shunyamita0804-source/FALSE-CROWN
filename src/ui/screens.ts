@@ -336,7 +336,10 @@ export function hudShow(v: boolean): void {
   const phase = h('span', { class: 'hud-phase' });
   const timer = h('span', { class: 'hud-timer' });
   const room = h('span', { class: 'hud-room' });
+  // ピースは時計と区切って、独立した札にする（2026-12-06 本人：ピースは優勝を助ける大事な物なのに存在感が無い）
   const pc = h('span', { class: 'piece' });
+  const pcBox = h('span', { class: 'hud-pieces', role: 'img' }, pc);
+  lastPieces = null;
   const prompt = h('div', { class: 'prompt', style: 'display:none' });
   const logBox = h('div', { class: 'hud-log' });
   const skip = button(h('span', { class: 'hud-skip-l' }, t('hud.skipBtn')), async () => {
@@ -365,7 +368,7 @@ export function hudShow(v: boolean): void {
   const el = h('div', null,
     h('div', { class: 'hud' },
       h('div', { class: 'hud-band' },
-        h('div', { class: 'hud-cell' }, day, icon('timer'), timer, pc),
+        h('div', { class: 'hud-cell' }, day, icon('timer'), timer, pcBox),
         h('div', { class: 'hud-cell' }, phase),
         h('div', { class: 'hud-cell' }, icon('map'), room),
         h('div', { class: 'hud-cell fill hud-menu' }, skip, noticeButton(), button([icon('notebook'), t('hud.menu')], () => G.openMenu(), { small: true })),
@@ -377,6 +380,26 @@ export function hudShow(v: boolean): void {
   hudEls = { day, phase, timer, room, pieces: pc, prompt, log: logBox, skip, act: actBtn, cheer };
   if (hudMatchEl) hudMatch(hudMatchEl);
   hudUpdate();
+}
+
+/** 上の帯のピースの数。増えた・減った時は、数を一度弾ませて、横に +2 / −1 を少しだけ浮かべる（一度きりの動き） */
+let lastPieces: number | null = null;
+function hudPieces(el: HTMLElement, n: number): void {
+  const box = el.parentElement;
+  if (box) box.setAttribute('aria-label', t('status.pieces') + ' ' + n);
+  if (lastPieces === n && el.textContent === String(n)) return;
+  const prev = lastPieces;
+  lastPieces = n;
+  el.textContent = String(n);
+  if (prev === null || !box || prev === n) return;
+  const d = n - prev;
+  box.classList.remove('up', 'down');
+  void box.offsetWidth;
+  box.classList.add(d > 0 ? 'up' : 'down');
+  box.querySelector(':scope > .hud-pieces-d')?.remove();
+  const tag = h('span', { class: 'hud-pieces-d', 'aria-hidden': 'true' }, d > 0 ? `+${d}` : `−${-d}`);
+  box.append(tag);
+  window.setTimeout(() => { tag.remove(); box.classList.remove('up', 'down'); }, 1600);
 }
 
 export function hudUpdate(): void {
@@ -401,7 +424,7 @@ export function hudUpdate(): void {
   if (low && sec !== lastTick && sec <= 5 && sec > 0) Sound.se('tick');
   lastTick = sec;
   e.room.textContent = `${ROOMS[s.actors.hero.pos.room].floor}　${roomTitle(s, s.actors.hero.pos.room)}`;
-  e.pieces.textContent = String(s.actors.hero.pieces);
+  hudPieces(e.pieces, s.actors.hero.pieces);
   e.skip.style.display = free && !curfew ? '' : 'none';
   cheerUpdate(e.cheer);
   const tg = G.fieldActive ? G.field?.target : null;

@@ -108,6 +108,16 @@ export type Target = { kind: 'npc'; id: CharId } | { kind: 'inspect'; ins: Inspe
  */
 /** リビングのモニターの位置（furniture.json に board が無い時だけ使う。x, y, 幅, 高さ） */
 const MONITOR_RECT = [318, 82, 166, 98] as const;
+/**
+ * 館内の大型スクリーンの「いつもの画面」の絵（2026-12-06 本人：仮の「FALSE CROWN」の文字がチープ。ひび割れの王冠のロゴにし、文字もデザインする）。
+ * スクリーンごとに縦横の比が違うので 1 枚ずつ（作り方は scripts/make-screen-logo.cjs）。スクリーンの無い部屋は null
+ */
+export function screenIdleArt(roomId: string): string | null {
+  if (roomId === 'dining') return 'ui/screen/idle_living';
+  if (roomId === 'main_arena') return 'ui/screen/idle_hall';
+  if (roomId.startsWith('meeting_') && furnitureOf(roomId)?.board) return 'ui/screen/idle_meeting';
+  return null;
+}
 
 /** 夜の抜け出しの正式素材（建物②の見回りロボット・UI order9、2026-12-03 受領）。届いていない物は図形で描く */
 const SNEAK_ART = {
@@ -165,6 +175,10 @@ export class FieldScene extends Phaser.Scene {
   private screenBoard: { x: number; y: number; w: number; h: number } | null = null;
   /** 会議室の大画面の光（映している間だけ見せる） */
   private screenGlow: Phaser.GameObjects.Image | null = null;
+  /** 館内スクリーンのいつもの画面（ひび割れの王冠のロゴ。何も映していない間だけ見せる） */
+  private screenIdle: Phaser.GameObjects.Image | null = null;
+  /** リビングのスクリーンが「監獄マッチ速報 中継中」の文字を出す時（ロゴの代わり） */
+  private monitorLive = false;
   /** 館内スクリーンを見せるため、カメラを主人公より上へ寄せている量（ワールドの px。なめらかに変える） */
   private screenBias = 0;
   /** ゲームホールの鉄格子の左右の扉（開き具合に合わせて絵を替える） */
@@ -428,6 +442,8 @@ export class FieldScene extends Phaser.Scene {
       keys.push(`asset:${ind.vacant}`, `asset:${ind.occupied}`);
     }
     if (roomId.startsWith('meeting_') && furnitureOf(roomId)?.board) keys.push('asset:maps/1f/meeting_screen_glow');
+    const idle = screenIdleArt(roomId);
+    if (idle) keys.push(`asset:${idle}`);
     return [...new Set(keys)].filter((k) => !!assetFile(k.slice('asset:'.length)));
   }
 
@@ -1163,6 +1179,16 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** 部屋を描画し直す */
+  /** スクリーンの範囲いっぱいに、いつもの画面（ロゴ）を貼る。絵がまだ無ければ null（文字のまま） */
+  private addScreenIdle(roomId: string, b: { x: number; y: number; w: number; h: number }, depth: number): Phaser.GameObjects.Image | null {
+    const art = screenIdleArt(roomId);
+    const key = art ? `asset:${art}` : '';
+    if (!art || !this.textures.exists(key)) return null;
+    const img = this.add.image(b.x, b.y, key).setOrigin(0).setDisplaySize(b.w, b.h).setDepth(depth);
+    this.marks.push(img);
+    return img;
+  }
+
   buildRoom(): void {
     const s = G.state;
     if (!s) return;
@@ -1180,6 +1206,7 @@ export class FieldScene extends Phaser.Scene {
       this.blank = true;
       this.screenBoard = null;
       this.monitorText = null;
+      this.screenIdle = null;
       this.receptionView = null;
       this.cameras.main.setBackgroundColor('#05060c');
       return;
@@ -1324,6 +1351,7 @@ export class FieldScene extends Phaser.Scene {
     // リビングのスクリーン（背景に描かれた 910×233 の暗い画面。furniture.json の board）。監獄マッチの間だけ「速報 中継中」を映す。
     // 速報の中身は、スクリーンの上に重ねる板（ui/broadcast.ts・ui/worldscreen.ts）に出す
     this.screenGlow = null;
+    this.screenIdle = null;
     if (room.id === 'dining' || room.id === 'main_arena') {
       const b = furnitureOf(room.id)?.board;
       const [x0, y0, w, hh] = b ? [b.x, b.y, b.width, b.height] : MONITOR_RECT;
@@ -1339,12 +1367,15 @@ export class FieldScene extends Phaser.Scene {
       this.marks.push(txt);
       this.monitorText = txt;
       this.screenBoard = { x: x0, y: y0, w, h: hh };
+      this.screenIdle = this.addScreenIdle(room.id, this.screenBoard, 40.5);
     } else if (room.id.startsWith('meeting_') && furnitureOf(room.id)?.board) {
       // 会議室の壁の大画面（建物担当 12-03 納品。471×95）。クラウン・インサイトの間だけ、チームの判定を映す（ui/games/cinhall.ts）。
       // 映している間は画面の光の絵（meeting_screen_glow）を重ねる。いつもの文字は出さない
       const b = furnitureOf(room.id)!.board!;
       this.monitorText = null;
       this.screenBoard = { x: b.x, y: b.y, w: b.width, h: b.height };
+      // いつもの画面（ロゴ）は画面の光（0.08）より上、人より下
+      this.screenIdle = this.addScreenIdle(room.id, this.screenBoard, 0.09);
       const gk = 'asset:maps/1f/meeting_screen_glow';
       if (!this.textures.exists(gk)) this.requestAssets([gk]);
       else {
@@ -2111,7 +2142,10 @@ export class FieldScene extends Phaser.Scene {
     const kx = cr.width / (wv.width || 1);
     const ky = cr.height / (wv.height || 1);
     syncWorldScreen(this.roomId, { left: cr.left + (b.x - wv.x) * kx, top: cr.top + (b.y - wv.y) * ky, width: b.w * kx, height: b.h * ky }, { w: b.w, h: b.h });
-    this.monitorText?.setVisible(!screenShowing(this.roomId));
+    const showing = screenShowing(this.roomId);
+    // 何も映していない間はロゴ。速報の「中継中」の文字を出す間と、ロゴの絵が無い時だけ文字
+    this.monitorText?.setVisible(!showing && (this.monitorLive || !this.screenIdle));
+    this.screenIdle?.setVisible(!showing && !this.monitorLive);
     this.screenGlow?.setAlpha(screenShowing(this.roomId) ? 1 : 0);
   }
 
@@ -2349,6 +2383,7 @@ export class FieldScene extends Phaser.Scene {
       const st = G.state;
       const live = this.roomId === 'dining' && st?.phase === 'watch' && !!st.broadcast;
       const want = live ? t('bc.screenLive') : t('bc.screenIdle');
+      this.monitorLive = live;
       if (this.monitorText.text !== want) this.monitorText.setText(want).setColor(live ? '#ffe9a8' : '#6f7fa8');
     }
     this.updateLights();
