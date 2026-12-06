@@ -4,7 +4,7 @@
 //（赤の強さで不透明度を決め、地の紺 (0,5,18) を差し引いて色を戻した。作り直す時も同じ方法で）。
 // 文字：Cinzel（SIL OFL 1.1。resources/screen_logo/OFL_Cinzel.txt）。フォントは絵に焼き込むので、ゲームには同梱しない。
 // スクリーンごとに縦横の比が違うので、画面の大きさ（furniture.json の board）ごとに 1 枚ずつ書き出す。
-// 使い方：node scripts/make-screen-logo.cjs  → public/assets/ui/screen/idle_<living|hall|meeting>.webp
+// 使い方：node scripts/make-screen-logo.cjs  → public/assets/ui/screen/idle_<living|hall|meeting>.webp と、タイトルのロゴ public/assets/ui/logo/title_logo.png・紋章 emblem.png（前の絵は resources/screen_logo/old/）
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -70,6 +70,35 @@ html, body { margin: 0; background: #000; }
 </div></body></html>`;
 }
 
+// タイトル画面のロゴ（2026-12-06 本人「揃えてください」：館内のスクリーンと同じ割れた王冠と文字に）。
+// 1600×720 の透明地。上に王冠（六角形の枠つき）、下に FALSE CROWN。今までの title_logo.png と同じ大きさなので、画面の並びは変わらない
+function titleHtml() {
+  const W = 1600, H = 720;
+  return `<!doctype html><html><head><style>
+@font-face { font-family: Cinzel; src: url(data:font/ttf;base64,${b64('Cinzel-VariableFont_wght.ttf')}) format('truetype'); font-weight: 400 900; }
+html, body { margin: 0; background: transparent; }
+.t { position: relative; width: ${W}px; height: ${H}px; }
+.crown { position: absolute; left: 50%; top: 0; width: 470px; height: 470px; transform: translateX(-50%);
+  background: url(data:image/png;base64,${b64('crown_hex_cut.png')}) center / contain no-repeat;
+  filter: drop-shadow(0 0 26px rgba(255,190,80,0.35)) drop-shadow(0 6px 10px rgba(0,0,0,0.6)); }
+.word { position: absolute; left: 0; right: 0; top: 452px; text-align: center; font-family: Cinzel; font-weight: 700; font-size: 168px; line-height: 1; letter-spacing: 0.08em; white-space: nowrap; padding-left: 0.08em; }
+.word .fill { position: relative; display: inline-block;
+  background: linear-gradient(180deg, #fff6d2 0%, #f3d27f 28%, #c99436 52%, #8a5a17 60%, #d6a84c 78%, #fbe39a 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 3px rgba(0,0,0,0.95)) drop-shadow(0 4px 8px rgba(0,0,0,0.7)) drop-shadow(0 0 40px rgba(255,190,80,0.25)); }
+.word .edge { position: absolute; left: 0; right: 0; top: 0; color: transparent; -webkit-text-stroke: 3px rgba(255,228,150,0.5); padding-left: 0.08em; }
+.rule { position: absolute; top: 672px; height: 3px; width: 560px; }
+.rule.l { right: calc(50% + 34px); background: linear-gradient(90deg, rgba(214,168,76,0), rgba(255,230,160,1)); }
+.rule.r { left: calc(50% + 34px); background: linear-gradient(90deg, rgba(255,230,160,1), rgba(214,168,76,0)); }
+.gem { position: absolute; left: 50%; top: 673px; width: 22px; height: 22px; transform: translate(-50%, -50%) rotate(45deg);
+  background: linear-gradient(135deg, #fff2c0, #c9973a); box-shadow: 0 0 14px rgba(255,200,100,0.8); }
+</style></head><body><div class="t" id="s">
+  <div class="crown"></div>
+  <div class="word"><span class="fill">FALSE CROWN</span><span class="edge">FALSE CROWN</span></div>
+  <span class="rule l"></span><span class="gem"></span><span class="rule r"></span>
+</div></body></html>`;
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
@@ -85,6 +114,23 @@ html, body { margin: 0; background: #000; }
     require('child_process').execFileSync('python3', ['-c', 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2], "WEBP", quality=90, method=6)', png, webp]);
     console.log('wrote', webp);
     await page.close();
+  }
+  // タイトルのロゴ（透明地の PNG。public/assets/ui/logo/title_logo.png を置き換える）
+  {
+    const page = await browser.newPage({ viewport: { width: 1600, height: 720 }, deviceScaleFactor: 1 });
+    await page.setContent(titleHtml());
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(200);
+    const out = path.join(ROOT, 'public/assets/ui/logo/title_logo.png');
+    await page.locator('#s').screenshot({ path: out, omitBackground: true });
+    console.log('wrote', out);
+    await page.close();
+  }
+  // 開会式のスライドの紋章（ui/logo/emblem.png、512×512 の透明地）も同じ王冠に
+  {
+    const out = path.join(ROOT, 'public/assets/ui/logo/emblem.png');
+    require('child_process').execFileSync('python3', ['-c', 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGBA").resize((512, 512), Image.LANCZOS).save(sys.argv[2], optimize=True)', path.join(SRC, 'crown_hex_cut.png'), out]);
+    console.log('wrote', out);
   }
   await browser.close();
 })();
