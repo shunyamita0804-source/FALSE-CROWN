@@ -263,7 +263,7 @@ export const RESPECT = {
     npc_02_julius: 0.5, champion: 0.5,
     npc_02_kanzaki: 0.7,
     npc_04_mido: 0.8, npc_10_kujo: 0.8, npc_15_helena: 0.8,
-    npc_06_kiryu: 1.2, npc_07_tachibana: 1.2, npc_14_nora: 1.2,
+    npc_06_kiryu: 1.2, npc_07_tachibana: 1.2,
     npc_09_asahina: 1.3,
   } as Partial<Record<string, number>>,
 } as const;

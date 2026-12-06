@@ -20,6 +20,9 @@ import { fillLine, giftMenu } from '../app/life';
 import { playReaction } from '../app/aftermath';
 import { playTalkEvent } from '../app/talkEvents';
 import { playApproachChat, playChatTopic } from '../app/approachChat';
+import { playSpontaneousShare } from '../app/pieceShare';
+import { lineText } from '../i18n/data';
+import { askShare, shareAgainLine, shareLines, sharePesterText } from '../core/pieceShare';
 import { aboutHero, heroSighting, noteTalkClosed, pickTopic } from '../core/approachChat';
 import { jobFirstLine } from '../core/heroJob';
 import { followScene } from '../app/lifeScenes';
@@ -142,6 +145,8 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 会話イベント：頼まれごとの場面か、その日の持ちかけ（app/talkEvents.ts）。流した後はいつもの会話へ
       const evented = await playTalkEvent(npc);
       // 話題を持って話しかけてきた（ちょっといい？）：その話だけして終わる。会話の画面は開かない（core/approachChat.ts）。話題が無ければいつもの会話へ
+      // 仲の良い人・同盟の仲間が、手持ちの少ない主人公に自分からピースを渡しに来た（2026-12-06、app/pieceShare.ts）
+      if (opts.event?.chat && !reacted && !evented && await playSpontaneousShare(npc)) return;
       if (opts.event?.chat && !reacted && !evented && await playApproachChat(npc)) return;
       // 困りごとが片付くまでの間は、会話の始めに一言（腰・眼鏡・寝不足）
       const st = G.state!;
@@ -716,17 +721,34 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     };
     const hasPromises = () => s.deals.some((d) => ((d.from === 'hero' && d.to === npc) || (d.from === npc && d.to === 'hero')) && (d.status === 'active' || d.status === 'overdue')) || promised(s, 'hero', npc) || promised(s, npc, 'hero') || requests(s).some((q) => q.client === 'hero' && q.agent === npc && q.status === 'pending');
 
-    /** ピースのやりとり：渡す・借りる（返す）を 1 つにまとめる */
+    /** 少し分けてくれない？（2026-12-06 本人案。くれても友好度は動かない。1 人 1 日 1 回、頼みすぎると好感が下がる） */
+    const shareFlow = async () => {
+      const L = shareLines(npc);
+      const fill = (x: string, n = 0) => fillNames(lineText(x)).replace(/\{n\}/g, String(n)).replace(/\{you\}/g, shortName(s, 'hero'));
+      const before = { from: A.pieces, to: hero.pieces };
+      const r = askShare(s, npc);
+      if (r.kind === 'again' || !L) { const [x, e] = shareAgainLine(); raw(fill(x), e); return; }
+      const [x, e] = r.kind === 'yes' ? L.yes : r.kind === 'poor' ? L.poor : L.no;
+      raw(fill(x, r.kind === 'yes' ? r.n : 0), e);
+      if (r.kind === 'yes') pieceFly(npc, 'hero', r.n, before);
+      if (r.pestered) toast(sharePesterText(), 'info', 3200);
+      refreshInfo();
+      G.save();
+    };
+
+    /** ピースのやりとり：渡す・分けてもらう・借りる（返す）を 1 つにまとめる */
     const piecesMenu = async () => {
       const owed = heroLoans(s, npc)[0];
       const canLend = friendOf(s, npc) >= FRIEND.unlock.pieces;
-      const pick = await choose<'give' | 'borrow' | 'repay' | null>(t('fr.cmdPieces'), t('fr.piecesText', { name: def.short }), [
+      const pick = await choose<'give' | 'share' | 'borrow' | 'repay' | null>(t('fr.cmdPieces'), t('fr.piecesText', { name: def.short }), [
         ...(owed ? [{ label: t('talk.repayTitle'), value: 'repay' as const, kind: 'primary' as const, icon: fIc('cmd_return_piece') }] : []),
         ...(canLend ? [{ label: t('talk.gift'), value: 'give' as const, icon: fIc('cmd_give_piece') }] : []),
+        ...(canLend && shareLines(npc) ? [{ label: t('share.ask'), value: 'share' as const, icon: fIc('cmd_borrow_piece') }] : []),
         ...(canLend && !owed ? [{ label: t('talk.loan'), value: 'borrow' as const, icon: fIc('cmd_borrow_piece') }] : []),
         { label: t('common.cancel'), value: null },
       ], { cancel: null, pauses: false });
       if (pick === 'give') await giveFlow();
+      else if (pick === 'share') await shareFlow();
       else if (pick === 'borrow') await borrowFlow();
       else if (pick === 'repay' && owed) await repayFlow(owed);
     };

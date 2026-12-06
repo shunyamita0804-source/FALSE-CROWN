@@ -54,7 +54,7 @@ import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toa
 import { peopleRow } from '../ui/peoplecard';
 import { fxPop, setNightWearResolver } from '../ui/art';
 import { NIGHT_HALL, canEnter, denyReason, genderOf, wingBlocked } from '../world/access';
-import { checkMishap, nightKnock, nightOutAllowed, openFridge, prisonRequests } from './life';
+import { checkMishap, nightKnock, nightOutAllowed, openFridge, openShop, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
 import { wingTick } from './wingScenes';
 import { soroeTick } from './wingMorning';
@@ -842,6 +842,7 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   }
   // 冷蔵庫（リビングの飲料台）：品を選んで、ここで食べるか持っていく（app/life.ts）
   if (event === 'fridge') { await openFridge(); return; }
+  if (event === 'wagon' || event === 'canteen') { await openShop(event); return; }
   // 共同牢の食卓の嘘つきダイス・運動の一角の腕立て勝負（ui/subhub.ts）：自由時間だけ。消灯後は眺めるだけ
   if (event === 'prison_dice' || event === 'prison_pushup') {
     if (freeEnd && s.phase !== 'curfew') await (event === 'prison_dice' ? diceTableScreen() : pushupScreen());

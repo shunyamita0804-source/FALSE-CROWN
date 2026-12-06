@@ -584,7 +584,7 @@ const ROOMS_SRC: RoomSrc[] = [
     // 戸口から離れた横で出入りすると、扉から 1 マス半離れた「矢印の所」で消えて、出てくる時も扉からずれて見えた（2026-11-30 本人の実機の録画）
     // 下の 4 つは扉ではなく柱の間の開口部（通路が手前へ続く絵）なので、開口部の中（縦 15）に立つ。柱・梁に人が重ならないことは絵で確かめた
     walk: [[2,6,53,14],[9,15,10,15],[19,15,20,15],[27,15,29,15],[40,15,41,15]],
-    block: [],
+    block: [[24,7,24,7]],
     // 食卓の手前の椅子の下（縦 13）と、奥の椅子の背の上（縦 7）は、足元が椅子の絵の外なのに家具でふさがる（2026-11-29 本人の実機の録画。食卓を 8 人掛けにして置き直した位置）
     clear: [[8,13,16,13],[8,7,16,7]],
     // 手前の壁・柱の前景（建物担当の納品 living_v2_front_finish、2026-11-30、docs/living.md）。人物より上、絵は背景の同じ位置と同じ画素。
@@ -595,6 +595,8 @@ const ROOMS_SRC: RoomSrc[] = [
       { image: 'props/living/front_wall_foreground', x: 0, y: 943, w: 3584, h: 209, depth: 1149.5 },
       {image: 'props/living/screen_frame', x: 2001, y: 62, w: 956, h: 274, depth: 1},
       {image: 'props/living/painting_west', x: 650, y: 70, w: 263, h: 125, depth: 1},
+      // ワゴン（仮の絵 2026-12-06。床に置く物なので、足元の高さで人と前後する）。足元のマス（横 24・縦 7）は block
+      {image: 'props/lifeprops/wagon_goods_tmp', x: 1508, y: 352, w: 120, h: 152, depth: 504},
       // 表示板（wall_display）と中の静物画は、縮めた時にその壁の区画ごと抜いた（scripts/shrink-living.py）
       {image: 'props/living/clock', x: 1110, y: 74, w: 126, h: 110, depth: 1},
       {image: 'props/living/painting_east', x: 1334, y: 72, w: 187, h: 126, depth: 1},
@@ -656,6 +658,8 @@ const ROOMS_SRC: RoomSrc[] = [
       {id:'dining_return',x:22,y:6,text:'返却台。食べ終えた食器はここへ戻す。',event:'dining_meal',area:[21,4,24,5]},
       // 冷蔵庫（返却台の右、柱の間のくぼみの造り付け。建物② 1202_1 の絵、2026-12-02）。品は無料で 1 日 2 つまで（本人の決定 2026-11-30、core/life.ts）
       {id:'living_fridge',x:27,y:6,mark:[1763,170],text:'',event:'fridge',area:[26,4,29,5]},
+      // ワゴン（返却台の右端の前、冷蔵庫の左下。2026-12-06 本人「ピースで交換できる物を他にも」）：2〜3 ピースの特別な品。絵は仮（タオルのワゴンに品を載せた）。正式な絵は依頼 ZIP
+      {id:'living_wagon',x:24,y:8,mark:[1568,372],text:'',event:'wagon',area:[24,7,24,7]},
       // 生活棟の裏ゲームの錠は、談話室・書斎の完成素材（2026-11-29）で書斎の左の壁の隠し本棚へ移した。ここはふつうの本棚
       {id:'living_bookcase',x:47,y:6,mark:[3194,140],text:'壁際の本棚。小説や画集が並んでいる。',area:[46,1,53,5]},
       {id:'living_score',x:48,y:9,text:'読書席の丸机に、短い楽譜が一枚置いてある。',event:'bg_live_b',area:[48,6,49,8],layout:'two_wing'},
@@ -1026,6 +1030,8 @@ const ROOMS_SRC: RoomSrc[] = [
     ],
     inspects: [
       // 調べる印は物の上に出す（mark。2026-12-01 本人の指摘「印は物に被せて。床についてる」）
+      // 看守の窓口（詰所の机。2026-12-06 本人「監獄棟にも監獄らしい物を」）：監獄棟の売店。机の前（縦 9）に立って上を向く
+      {id:'cells_canteen',x:32,y:9,mark:[2098,400],text:'',event:'canteen',area:[30,8,35,8]},
       {id:'cells_wash',x:28,y:14,mark:[1910,690],text:'配膳台の端に、タオルと水差しが置いてある。ここで顔を洗い、身支度を整えるらしい。',event:'bg_prison_c',area:[23,14,31,14]},
       // 銘板：前は出口と出口の間の壁（絵に銘板が無く、印が何も無い所を指していた）。看守の詰所の鍵掛けへ移した
       {id:'cells_plate',x:33,y:9,mark:[2209,91],text:'看守の詰所の鍵掛けに、鉄の銘板が打ち付けてある。',event:'bg_prison_lock',layout:'two_wing',area:[31,9,35,9]},

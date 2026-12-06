@@ -13,7 +13,30 @@
     { "id": "dorayaki", "name": "どら焼き" },
     { "id": "fruit", "name": "カットフルーツ", "perish": true },
     { "id": "coffee", "name": "缶コーヒー" },
-    { "id": "energy", "name": "エナジードリンク" }
+    { "id": "energy", "name": "エナジードリンク" },
+    { "id": "rose", "name": "一輪の赤いバラ", "shop": "wagon", "price": 2, "special": true },
+    { "id": "vintage_wine", "name": "年代物の赤ワイン", "shop": "wagon", "price": 3, "alcohol": true, "special": true },
+    { "id": "perfume", "name": "香水の小瓶", "shop": "wagon", "price": 2, "special": true },
+    { "id": "jar_pudding", "name": "老舗の瓶入りプリン", "shop": "wagon", "price": 2, "special": true },
+    { "id": "candle", "name": "アロマキャンドル", "shop": "wagon", "price": 2, "special": true },
+    { "id": "herb_tea", "name": "ハーブティーと蜂蜜", "shop": "wagon", "price": 2, "special": true },
+    { "id": "gold_coin", "name": "古い金貨（お守り）", "shop": "wagon", "price": 3, "special": true },
+    { "id": "chess", "name": "チェスセット", "shop": "wagon", "price": 2, "special": true },
+    { "id": "game_console", "name": "携帯ゲーム機", "shop": "wagon", "price": 3, "special": true },
+    { "id": "choco_box", "name": "チョコの詰め合わせ", "shop": "wagon", "price": 2, "special": true },
+    { "id": "coffee_mill", "name": "コーヒーミルと豆", "shop": "wagon", "price": 2, "special": true },
+    { "id": "vintage_whisky", "name": "年代物のウイスキー", "shop": "wagon", "price": 3, "alcohol": true, "special": true },
+    { "id": "postcards", "name": "絵はがきと色鉛筆", "shop": "wagon", "price": 2, "special": true },
+    { "id": "fountain_pen", "name": "万年筆と便箋", "shop": "wagon", "price": 2, "special": true },
+    { "id": "soup", "name": "温かいスープの缶", "shop": "canteen", "price": 1 },
+    { "id": "sugar", "name": "角砂糖ひと箱", "shop": "canteen", "price": 1 },
+    { "id": "real_coffee", "name": "本物のコーヒー一杯", "shop": "canteen", "price": 1 },
+    { "id": "orange", "name": "オレンジ一個", "shop": "canteen", "price": 1 },
+    { "id": "ration_choco", "name": "配給の板チョコ", "shop": "canteen", "price": 1 },
+    { "id": "soap", "name": "香りつきの石けん", "shop": "canteen", "price": 1 },
+    { "id": "blanket", "name": "毛布をもう一枚", "shop": "canteen", "price": 2 },
+    { "id": "letters", "name": "便箋と封筒（外へ出す手紙）", "shop": "canteen", "price": 2 },
+    { "id": "worn_cards", "name": "擦り切れたトランプ", "shop": "canteen", "price": 2 }
   ],
   "eatText": {
     "beer": "缶ビールを開けた。よく冷えている。",
@@ -31,7 +54,7 @@
   },
   "people": {
     "npc_08_dojima": {
-      "love": ["beer", "snacks"], "like": ["coffee"], "dislike": ["cake"],
+      "love": ["beer", "snacks", "vintage_whisky"], "like": ["coffee", "chess", "soup", "orange", "real_coffee", "blanket"], "dislike": ["cake"],
       "gift": {
         "love": ["{item}か。……分かってるじゃないか。夜にありがたくいただく。", "smile"],
         "like": ["缶コーヒーか。張り込みの頃を思い出すな。ありがとう。", "smile"],
@@ -99,7 +122,7 @@
       }
     },
     "npc_03_kurose": {
-      "love": ["cake"], "like": ["fruit", "pudding"], "dislike": ["chips"],
+      "love": ["cake", "perfume"], "like": ["fruit", "pudding", "choco_box", "soup", "orange", "sugar", "ration_choco", "soap"], "dislike": ["chips"],
       "gift": {
         "love": ["ショートケーキ！？ ……撮影前なのに。でも、今日だけ！ ありがとうございます！", "surprise"],
         "like": ["わあ、うれしい！ ありがとうございます、えへへ。", "smile"],
@@ -172,7 +195,7 @@
       }
     },
     "npc_02_kanzaki": {
-      "love": ["coffee"], "like": ["chocolate"], "dislike": ["beer", "wine", "whisky"],
+      "love": ["coffee", "chess"], "like": ["chocolate", "coffee_mill", "soup", "orange", "sugar", "ration_choco", "real_coffee"], "dislike": ["beer", "wine", "whisky"],
       "gift": {
         "love": ["……缶コーヒー。思考の燃料ですね。ありがたくいただきます。", "smirk"],
         "like": ["糖分ですか。合理的な差し入れですね。", "normal"],
@@ -250,7 +273,7 @@
       }
     },
     "npc_04_mido": {
-      "love": ["whisky"], "like": ["wine", "snacks"], "dislike": ["chips"],
+      "love": ["whisky", "vintage_wine"], "like": ["wine", "snacks", "gold_coin", "vintage_whisky", "soup", "orange", "blanket"], "dislike": ["chips"],
       "gift": {
         "love": ["ほう、ウイスキーか。分かっているな。礼を言おう。", "smile"],
         "like": ["悪くない。受け取っておこう。", "normal"],
@@ -316,7 +339,7 @@
       }
     },
     "npc_05_shiraishi": {
-      "love": ["pudding"], "like": ["cake", "chocolate"], "dislike": [],
+      "love": ["pudding", "jar_pudding"], "like": ["cake", "chocolate", "perfume", "candle", "soup", "orange", "sugar", "ration_choco", "soap"], "dislike": [],
       "gift": {
         "love": ["プリン……。どうして分かったんですか？ 誰にも言ってないのに。", "surprise"],
         "like": ["ありがとうございます。選んだ理由、あとで聞かせてくださいね。", "smile"],
@@ -391,7 +414,7 @@
       }
     },
     "npc_06_kiryu": {
-      "love": ["energy"], "like": ["chips"], "dislike": ["wine"],
+      "love": ["energy", "game_console", "worn_cards"], "like": ["chips", "soup", "orange"], "dislike": ["wine"],
       "gift": {
         "love": ["エナドリ！ 分かってんじゃん、サンキュー！", "smile"],
         "like": ["お、ポテチ。夜食にするわ、サンキュー。", "smile"],
@@ -465,7 +488,7 @@
       }
     },
     "npc_07_tachibana": {
-      "love": ["beer"], "like": ["snacks", "chips", "cake", "pudding", "chocolate", "dorayaki", "fruit", "coffee", "energy", "wine", "whisky"], "dislike": [],
+      "love": ["beer", "postcards", "letters"], "like": ["snacks", "chips", "cake", "pudding", "chocolate", "dorayaki", "fruit", "coffee", "energy", "wine", "whisky", "jar_pudding", "soup", "orange", "sugar", "ration_choco", "real_coffee"], "dislike": [],
       "gift": {
         "love": ["ビール！ いやー、最高の差し入れだよ。乾杯の準備しとくね！", "smile"],
         "like": ["えっ、くれるの!? ありがとう！ 楽屋に差し入れもらった気分だよ！", "surprise"],
@@ -535,7 +558,7 @@
       }
     },
     "npc_09_asahina": {
-      "love": ["chips"], "like": ["chocolate", "pudding"], "dislike": ["beer", "wine", "whisky"],
+      "love": ["chips", "choco_box"], "like": ["chocolate", "pudding", "jar_pudding", "game_console", "soup", "orange", "sugar", "ration_choco", "soap"], "dislike": ["beer", "wine", "whisky"],
       "gift": {
         "love": ["ポテチ！ やったー、夜食決定！ ありがとう！", "smile"],
         "like": ["えっ、いいの？ ありがとう、うれしい！", "smile"],
@@ -607,7 +630,7 @@
       }
     },
     "npc_10_kujo": {
-      "love": ["chocolate"], "like": ["wine", "whisky"], "dislike": ["fruit"],
+      "love": ["chocolate", "gold_coin", "worn_cards"], "like": ["wine", "whisky", "choco_box", "soup", "orange", "sugar", "ration_choco"], "dislike": ["fruit"],
       "gift": {
         "love": ["チョコか。勝負の前に一粒やるのが験担ぎでな。……いい読みだ。", "smirk"],
         "like": ["いい酒だ。勝ったら開けるとしよう。", "smile"],
@@ -680,7 +703,7 @@
       }
     },
     "npc_11_kisaragi": {
-      "love": ["wine"], "like": ["fruit"], "dislike": ["chips"],
+      "love": ["wine", "rose", "soap"], "like": ["fruit", "vintage_wine", "candle", "soup", "orange"], "dislike": ["chips"],
       "gift": {
         "love": ["赤ワイン……。ふふっ、私を酔わせて、どうするつもり？ ありがとう。", "smile"],
         "like": ["あら、気が利くのね。そういう人、好きよ。", "smile"],
@@ -753,7 +776,7 @@
       }
     },
     "npc_12_kuze": {
-      "love": ["dorayaki"], "like": ["wine"], "dislike": ["energy"],
+      "love": ["dorayaki", "chess", "fountain_pen", "letters"], "like": ["wine", "herb_tea", "soup", "orange", "sugar", "ration_choco", "blanket"], "dislike": ["energy"],
       "gift": {
         "love": ["どら焼きか！ 好物なんだよ。いやあ、ありがたい。", "smile"],
         "like": ["おお、ワインか。少しだけいただこう。", "smile"],
@@ -820,12 +843,8 @@
       }
     },
     "npc_15_helena": {
-     "love": [
-      "coffee"
-     ],
-     "like": [
-      "fruit"
-     ],
+     "love": ["coffee", "coffee_mill"],
+     "like": ["fruit", "herb_tea", "fountain_pen", "soup", "orange", "real_coffee", "soap"],
      "dislike": [
       "energy"
      ],
@@ -1087,5 +1106,40 @@
     "npc_10_kujo": {"scenes": {"t1": {"r": [{"s": "npc_10_kujo", "t": "おっと。こりゃあ、賭けに負けた気分だ。", "e": "smirk"}], "x": {"s": "npc_10_kujo", "t": "見間違い、ねえ。……まあ、そういうことにしといてやるよ。", "e": "smirk"}}, "t2": {"r": [{"s": "npc_10_kujo", "t": "おいおい、2 回目か。偶然が 2 回続いたら、俺なら張るね。「わざと」に。", "e": "smirk"}], "x": {"s": "npc_10_kujo", "t": "……当たりかい？ まあいい、答えは卓の上で聞くさ。", "e": "smirk"}}, "s1": {"r": [{"s": "npc_10_kujo", "t": "おっと。……見物料は高いぜ、お嬢さん。", "e": "smirk"}], "x": {"s": "npc_10_kujo", "t": "冗談だ。顔が真っ赤だぞ。……ほら、行きな。今のは引き分けってことにしとく。", "e": "smile"}}, "s2": {"r": [{"s": "npc_10_kujo", "t": "へえ、また来たか。……あんた、度胸だけは一流だな。", "e": "smirk"}], "x": {"s": "npc_10_kujo", "t": "そんなに俺が気になるなら、今夜ひと勝負どうだ。負けたほうが理由を話す。……はは、まずは出な。", "e": "smirk"}}}, "now": {"sorry": [{"s": "npc_10_kujo", "t": "謝るなよ。せっかくの面白い場面が、白けるだろ。", "e": "smile"}, {"s": "npc_10_kujo", "t": "また謝るのか。……あんた、降りるのが早すぎる。", "e": "smirk"}], "joke": [{"s": "npc_10_kujo", "t": "はっ、言うねえ。いい所かどうかは、俺が決める。……悪くない、とだけ言っとく。", "e": "smirk"}, {"s": "npc_10_kujo", "t": "同じ手で二度張るか。……嫌いじゃないぜ、そういう張り方。", "e": "smirk"}]}, "friend": 0, "respect": 0, "joke": 0, "sorry": ["謝ることはねえよ。笑い話にしとけ。", "smile"]},
     "npc_12_kuze": {"scenes": {"t1": {"r": [{"s": "npc_12_kuze", "t": "おやおや。案内の表示を見直すよう、運営に言っておこう。", "e": "surprise"}], "x": {"s": "npc_12_kuze", "t": "うむ、暗い廊下では無理もない。気をつけて戻りなさい。", "e": "smile"}}, "t2": {"r": [{"s": "npc_12_kuze", "t": "おや、またかね。……ふむ、この館の表示は、よほど分かりにくいと見える。", "e": "surprise"}], "x": {"s": "npc_12_kuze", "t": "それとも、私に質問かな？ 講義なら書斎で受け付けているよ。", "e": "smile"}}, "s1": {"r": [{"s": "npc_12_kuze", "t": "おっと、これは失礼。……いや、失礼したのは君のほうか。はっはっは。", "e": "surprise"}], "x": {"s": "npc_12_kuze", "t": "年寄りの裸など、見ても学びはないよ。風邪をひく前に戻りなさい。", "e": "smile"}}, "s2": {"r": [{"s": "npc_12_kuze", "t": "はっはっは、二度目とは。君もなかなかの粗忽者だ。", "e": "smile"}], "x": {"s": "npc_12_kuze", "t": "昔、同じ教室に 3 回間違えて入ってきた学生がいてね。……彼は結局、私のゼミに入った。君もどうかね。", "e": "smile"}}}, "now": {"sorry": [{"s": "npc_12_kuze", "t": "はっはっは、気にせんでいい。間違いは学びの母だよ。", "e": "smile"}, {"s": "npc_12_kuze", "t": "うむ。二度謝れる者は、三度目をしない者だ。……そうだろう？", "e": "smile"}], "joke": [{"s": "npc_12_kuze", "t": "はっはっは！ いい所、か。この歳でそう言われるとはね。長生きはするものだ。", "e": "smile"}, {"s": "npc_12_kuze", "t": "君の冗談は、回を重ねるごとに良くなるね。講義でも使わせてもらおう。", "e": "smile"}]}, "friend": -1, "respect": 0, "joke": 0.5, "sorry": ["はっはっは、もう忘れたよ。", "smile"]}
   },
-  "mishapGather": {"A": [{"s": "npc_15_helena", "t": "全員、そこに並びなさい。", "e": "anger"}, {"s": "npc_15_helena", "t": "いい？ 扉の表示は飾りじゃないの。女性用に男性が入ったら、それは「間違い」ではなく「違反」よ。", "e": "anger"}, {"s": "npc_15_helena", "t": "次に誰かがやったら、連帯責任。全員まとめて運営に報告するわ。……解散。", "e": "anger"}], "B": [{"s": "npc_15_helena", "t": "今日、シャワー室で重大な違反があったわ。誰とは言わない。本人が一番よく分かっているでしょうから。", "e": "anger"}, {"s": "npc_15_helena", "t": "理科の授業をしてあげる。信用は、失うのは一瞬、戻すのは何十日。……この大会は、9 日しかないのよ。", "e": "anger"}, {"s": "npc_15_helena", "t": "以上。解散。", "e": "anger"}], "C": [{"s": "npc_15_helena", "t": "前に言ったわね。連帯責任だと。", "e": "anger"}, {"s": "npc_15_helena", "t": "今日から男性は全員、女性用の前を通る時は壁ぎわを歩きなさい。……冗談よ。でも、次は冗談では済まさないわ。", "e": "anger"}], "men": {"npc_06_kiryu": {"s": "npc_06_kiryu", "t": "なんで俺らまで……。", "e": "sad"}, "npc_07_tachibana": {"s": "npc_07_tachibana", "t": "いやー、先生に叱られるの、20 年ぶりですよ。", "e": "smile"}, "npc_04_mido": {"s": "npc_04_mido", "t": "……君のせいだぞ。", "e": "anger"}, "npc_10_kujo": {"s": "npc_10_kujo", "t": "とばっちりってのは、賭けより高くつくな。", "e": "smirk"}, "npc_12_kuze": {"s": "npc_12_kuze", "t": "はっはっは、教壇の反対側に立つのは久しぶりだ。", "e": "smile"}, "npc_08_dojima": {"s": "narrator", "t": "{short:npc_08_dojima}は黙って、こちらを見た。"}, "npc_02_kanzaki": {"s": "npc_02_kanzaki", "t": "合理的な抗議ですが、対象が広すぎます。", "e": "think"}}}
+  "mishapGather": {"A": [{"s": "npc_15_helena", "t": "全員、そこに並びなさい。", "e": "anger"}, {"s": "npc_15_helena", "t": "いい？ 扉の表示は飾りじゃないの。女性用に男性が入ったら、それは「間違い」ではなく「違反」よ。", "e": "anger"}, {"s": "npc_15_helena", "t": "次に誰かがやったら、連帯責任。全員まとめて運営に報告するわ。……解散。", "e": "anger"}], "B": [{"s": "npc_15_helena", "t": "今日、シャワー室で重大な違反があったわ。誰とは言わない。本人が一番よく分かっているでしょうから。", "e": "anger"}, {"s": "npc_15_helena", "t": "理科の授業をしてあげる。信用は、失うのは一瞬、戻すのは何十日。……この大会は、9 日しかないのよ。", "e": "anger"}, {"s": "npc_15_helena", "t": "以上。解散。", "e": "anger"}], "C": [{"s": "npc_15_helena", "t": "前に言ったわね。連帯責任だと。", "e": "anger"}, {"s": "npc_15_helena", "t": "今日から男性は全員、女性用の前を通る時は壁ぎわを歩きなさい。……冗談よ。でも、次は冗談では済まさないわ。", "e": "anger"}], "men": {"npc_06_kiryu": {"s": "npc_06_kiryu", "t": "なんで俺らまで……。", "e": "sad"}, "npc_07_tachibana": {"s": "npc_07_tachibana", "t": "いやー、先生に叱られるの、20 年ぶりですよ。", "e": "smile"}, "npc_04_mido": {"s": "npc_04_mido", "t": "……君のせいだぞ。", "e": "anger"}, "npc_10_kujo": {"s": "npc_10_kujo", "t": "とばっちりってのは、賭けより高くつくな。", "e": "smirk"}, "npc_12_kuze": {"s": "npc_12_kuze", "t": "はっはっは、教壇の反対側に立つのは久しぶりだ。", "e": "smile"}, "npc_08_dojima": {"s": "narrator", "t": "{short:npc_08_dojima}は黙って、こちらを見た。"}, "npc_02_kanzaki": {"s": "npc_02_kanzaki", "t": "合理的な抗議ですが、対象が広すぎます。", "e": "think"}}},
+  "shopLines": {
+    "note": "ワゴン・監獄棟の売店の品を渡した時の、その人だけの一言（2026-12-06 本人了承の設計案。大好きは必ずここに書く。好きはここか giftAny）。",
+    "rose": {"npc_11_kisaragi": ["一輪だけ？ ……ふふ、分かってるじゃない。花束より、こっちの方がずっと口説き文句になるのよ。", "smile"]},
+    "vintage_wine": {"npc_04_mido": ["ほう、この年のものか。ワゴンの中では一番の当たりだ。その目利きは評価しよう。", "smile"], "npc_11_kisaragi": ["いいワインね。……開けるのは、もう少しあなたを知ってからにしましょう。", "smirk"]},
+    "perfume": {"npc_03_kurose": ["えっ、この香り……私がふだんつけてるのと同じ系統です！ えへへ、なんで分かったんですか？", "surprise"], "npc_05_shiraishi": ["香水……。人が香りを選ぶ理由って、面白いんですよ。ありがとうございます。", "normal"]},
+    "jar_pudding": {"npc_05_shiraishi": ["老舗の瓶入り……。冷蔵庫のプリンとは別物です。どうして私の好みがここまで分かったのか、あとで観察させてくださいね。", "surprise"], "npc_09_asahina": ["瓶のプリンだ！ ありがとう、大事に食べるね。", "smile"], "npc_07_tachibana": ["プリン！ 甘いもんには目がなくてさ。……腹回りのことは、今日は忘れとく。", "smile"]},
+    "candle": {"npc_05_shiraishi": ["キャンドル。夜にノートをまとめる時に灯しますね。ありがとうございます。", "smile"], "npc_11_kisaragi": ["アロマキャンドル。夜の支度にはちょうどいいわ。ありがとう。", "smile"]},
+    "herb_tea": {"npc_15_helena": ["ハーブティーとはちみつ。……眠りにいいのは確かね。ありがとう。", "normal"], "npc_12_kuze": ["ハーブティーか。年を取ると、こういうのが一番ありがたい。", "smile"]},
+    "gold_coin": {"npc_10_kujo": ["古い金貨か。……こういうのは、持ち主のツキを覚えてるもんだ。次の勝負から懐に入れておく。", "smile"], "npc_04_mido": ["古い金貨か。値打ちは私が一番よく分かる。……受け取っておこう。", "smile"]},
+    "chess": {"npc_02_kanzaki": ["チェスセット。……ここでは、盤に向かう時間が一番頭が澄むんです。期待値の高い贈り物ですね。", "smile"], "npc_12_kuze": ["おお、チェスか。駒の手触りがいい。……一局付き合ってくれる、という仮説を立ててもいいかね？", "smile"], "npc_08_dojima": ["チェスか。相手の手の裏を読むのは嫌いじゃない。ありがとよ。", "normal"]},
+    "game_console": {"npc_06_kiryu": ["マジで!? 携帯機じゃん！ これ、ここじゃレアアイテム枠だろ。……サンキュー、本気でうれしい。", "surprise"], "npc_09_asahina": ["ゲーム機！ 夜にちょっとだけ遊ぼうっと。ありがとう！", "smile"]},
+    "choco_box": {"npc_09_asahina": ["わあ、詰め合わせ！ 一個ずつ味が違う……。これくれたこと、ずっと覚えてるからね！", "smile"], "npc_03_kurose": ["高級チョコ……！ 一粒だけ、一粒だけなら……えへへ、ありがとうございます。", "smile"], "npc_10_kujo": ["チョコの詰め合わせか。勝負前の一粒が増えた。悪くない。", "smile"]},
+    "coffee_mill": {"npc_15_helena": ["……手挽きのミル。豆から挽けるのね。どうして分かったのかは聞かないでおく。ありがとう。", "surprise"], "npc_02_kanzaki": ["手挽きのミルですか。挽いている時間も考えごとに使えます。ありがとうございます。", "normal"]},
+    "vintage_whisky": {"npc_08_dojima": ["……こいつは年代物だな。裏を取るまでもない、本物だ。夜にゆっくりやらせてもらう。", "smile"], "npc_04_mido": ["年代物か。……悪くない選択だ。", "smile"]},
+    "postcards": {"npc_07_tachibana": ["絵はがき！ 娘に送ってやれるよ。……いやあ、俺の字よりこの色鉛筆の方が喜ばれるな、絶対。ありがとう。", "smile"]},
+    "fountain_pen": {"npc_12_kuze": ["万年筆か。……書きたいことが、ちょうど溜まっていたところだ。興味深い巡り合わせだね。ありがとう。", "smile"], "npc_15_helena": ["万年筆。……授業の板書を思い出すわね。ありがとう。", "normal"]},
+    "letters": {"npc_07_tachibana": ["便箋！ ……家に手紙が出せるのか。検閲されたって構わない、娘の顔を思い浮かべながら書くよ。本当にありがとう。", "smile"], "npc_12_kuze": ["手紙が出せるのか。……妻に、まだ元気でやっていると伝えられる。ここでは何よりの品だよ。", "smile"]},
+    "worn_cards": {"npc_10_kujo": ["トランプか。擦り切れてるのがいい、こいつは何度も勝負をくぐってる。……今夜から退屈しないで済む。", "smile"], "npc_06_kiryu": ["トランプ！ 監獄でゲームできるとか神すぎるだろ。ボロいけど全然いける、サンキュー！", "smile"]},
+    "soap": {"npc_11_kisaragi": ["香りつきの石けん……。ここで一番欲しかったものよ。監獄でも、人前に出る前の支度は欠かせないの。", "smile"]}
+  },
+  "giftAny": {
+    "note": "ワゴン・売店の品で、shopLines に一言の無い「好き」「ふつう」の時の返事（人ごと。{item} に品の名前）。",
+    "npc_02_kanzaki": {"like": ["{item}ですか。ここでは貴重ですね。ありがとうございます。", "normal"], "normal": ["{item}ですか。ありがとうございます。", "normal"]},
+    "npc_03_kurose": {"like": ["{item}！ うれしいです、ありがとうございます。えへへ。", "smile"], "normal": ["{item}、ありがとうございます。", "normal"]},
+    "npc_04_mido": {"like": ["{item}か。ここでは悪くない品だ。受け取っておこう。", "normal"], "normal": ["{item}か。礼は言っておこう。", "normal"]},
+    "npc_05_shiraishi": {"like": ["{item}……。選んだ理由、あとで聞かせてくださいね。", "smile"], "normal": ["{item}。ありがとうございます、いただきますね。", "normal"]},
+    "npc_06_kiryu": {"like": ["お、{item}じゃん。ありがたく装備するわ、サンキュー。", "smile"], "normal": ["{item}？ おう、サンキュー。", "normal"]},
+    "npc_07_tachibana": {"like": ["{item}！ いやあ、助かるよ。ありがとう！", "smile"], "normal": ["{item}か。ありがとね。", "normal"]},
+    "npc_08_dojima": {"like": ["{item}か。……ありがたくもらっておく。", "normal"], "normal": ["……{item}か。どうも。", "normal"]},
+    "npc_09_asahina": {"like": ["{item}？ いいの？ ありがとう、うれしい！", "smile"], "normal": ["{item}、ありがとう！", "normal"]},
+    "npc_10_kujo": {"like": ["{item}か。いい引きだ。ありがとな。", "smile"], "normal": ["{item}ね。ありがとよ。", "normal"]},
+    "npc_11_kisaragi": {"like": ["{item}ね。気が利くじゃない。", "smile"], "normal": ["{item}？ ……ありがとう。", "normal"]},
+    "npc_12_kuze": {"like": ["{item}か。ありがたい。ここでは、こういうものが身にしみるよ。", "smile"], "normal": ["{item}か。ありがとう。", "normal"]},
+    "npc_15_helena": {"like": ["{item}。……ありがとう。", "normal"], "normal": ["……{item}。どうも。", "normal"]}
+  }
 }
