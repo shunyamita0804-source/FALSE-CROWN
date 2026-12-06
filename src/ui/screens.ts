@@ -8,6 +8,7 @@ import { announceUnlocks, bothMeters } from './friendui';
 import { PRIO_INSIDE, usesTiePriority } from '../core/day1proto';
 import { CORE01, EVIDENCE, LETTERS } from '../story/hiddendata';
 import { isPrivateRoom, knockable, roomTitle } from '../world/rooms';
+import { knockWhoAt } from '../core/wcKnock';
 import { CHANNEL, fullUnlocked, Purchase } from '../app/entitlement';
 import { shopScreen } from './register';
 import { ENDINGS, G, phaseName, type RankingView, type StoryLine } from '../app/game';
@@ -282,9 +283,11 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       if (i >= lines.length) done();
       else show();
     };
-    const box = h('div', { class: 'dlg-box', onclick: () => next(), 'data-focus': '', tabIndex: 0 }, name, text, h('div', { class: 'dlg-next' }, '▼'));
+    const box = h('div', { class: 'dlg-box', 'data-focus': '', tabIndex: 0 }, name, text, h('div', { class: 'dlg-next' }, '▼'));
     const bg = opts.bg ? bgUrl(opts.bg) : null;
-    const el = h('div', { class: `overlay ${bg ? 'solid story-bg' : G.fieldVisible || opts.cg ? 'clear' : 'solid'}${opts.cg ? ' on-cg' : ''} dlg-screen`, style: bg ? `background-image:url("${bg}")` : '' }, portrait, box, lines.length > 1 || opts.onSkip ? h('div', { class: 'dlg-skip' }, button(t('common.skip'), () => { opts.onSkip?.(); done(); }, { small: true, kind: 'ghost' })) : null);
+    // 台詞送りは画面のどこを押してもよい（2026-12-06 本人の実機「会話のウィンドウを押すしかなく左手で押さないといけないのがストレス」）。
+    // スキップのボタンだけは送りに数えない
+    const el = h('div', { class: `overlay ${bg ? 'solid story-bg' : G.fieldVisible || opts.cg ? 'clear' : 'solid'}${opts.cg ? ' on-cg' : ''} dlg-screen tap-next`, style: bg ? `background-image:url("${bg}")` : '', onclick: (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.dlg-skip')) next(); } }, portrait, box, lines.length > 1 || opts.onSkip ? h('div', { class: 'dlg-skip' }, button(t('common.skip'), () => { opts.onSkip?.(); done(); }, { small: true, kind: 'ghost' })) : null);
     show();
     layer = openLayer(el, { pausesClock: true, name: 'story', onCancel: () => next(), onKey: (k) => (k === 'a' ? (next(), true) : false) });
   });
@@ -297,8 +300,8 @@ export function showInspect(text: string): Promise<void> {
       closeLayer(layer);
       resolve();
     };
-    const box = h('div', { class: 'dlg-box', onclick: done }, h('div', { class: 'dlg-text narration' }, text), h('div', { class: 'dlg-next' }, '▼'));
-    layer = openLayer(h('div', { class: 'overlay clear dlg-screen' }, box), { pausesClock: !G.hall && !G.strategy, name: 'inspect', onCancel: done, onKey: (k) => (k === 'a' ? (done(), true) : false) });
+    const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-text narration' }, text), h('div', { class: 'dlg-next' }, '▼'));
+    layer = openLayer(h('div', { class: 'overlay clear dlg-screen tap-next', onclick: done }, box), { pausesClock: !G.hall && !G.strategy, name: 'inspect', onCancel: done, onKey: (k) => (k === 'a' ? (done(), true) : false) });
   });
 }
 
@@ -430,17 +433,19 @@ export function hudUpdate(): void {
   const tg = G.fieldActive ? G.field?.target : null;
   // 行動ボタンの文字は、いまできることを 1 語だけ出す（何もなければ空）
   const tableAct = tg?.kind === 'table' ? G.hall?.hooks.tableAct : undefined;
-  const actLabel = !tg ? '' : tableAct ? tableAct.act : tg.kind === 'npc' ? t('act.talk') : tg.kind === 'door' ? t(knockable(s, tg.door.to) ? 'act.knock' : 'act.enter') : tg.kind === 'inspect' ? t('act.inspect') : t(`act.${tg.kind}`);
+  // 異性用の部屋の使用中の個室：「ノック」（core/wcKnock.ts の knockWhoAt。2026-12-06 本人）
+  const cubicleKnock = tg?.kind === 'inspect' && /^(toilet|shower)_cubicle_/.test(tg.ins.event ?? '') && !!knockWhoAt(s, s.actors.hero.pos.room, tg.ins.event!.slice(tg.ins.event!.indexOf('_') + 1));
+  const actLabel = !tg ? '' : tableAct ? tableAct.act : tg.kind === 'npc' ? t('act.talk') : tg.kind === 'door' ? t(knockable(s, tg.door.to) ? 'act.knock' : 'act.enter') : cubicleKnock ? t('act.knock') : tg.kind === 'inspect' ? t('act.inspect') : t(`act.${tg.kind}`);
   const al = e.act.firstElementChild as HTMLElement;
   if (al.textContent !== actLabel) al.textContent = actLabel;
   e.act.classList.toggle('idle', !tg);
   if (tg) {
-    const label = tableAct ? tableAct.prompt : tg.kind === 'npc' ? t('prompt.talk', { name: shortName(s, tg.id) }) : tg.kind === 'door' ? t('prompt.door', { name: isPrivateRoom(tg.door.to) ? roomTitle(s, tg.door.to) : tg.door.label }) : tg.kind === 'inspect' ? t('prompt.inspect') : t(`prompt.${tg.kind}`);
+    const label = tableAct ? tableAct.prompt : tg.kind === 'npc' ? t('prompt.talk', { name: shortName(s, tg.id) }) : tg.kind === 'door' ? t('prompt.door', { name: isPrivateRoom(tg.door.to) ? roomTitle(s, tg.door.to) : tg.door.label }) : cubicleKnock ? t('prompt.knockCubicle') : tg.kind === 'inspect' ? t('prompt.inspect') : t(`prompt.${tg.kind}`);
     if (e.prompt.dataset.label !== label) {
       e.prompt.dataset.label = label;
       clear(e.prompt);
       // UI 第5便：行動の札の左の丸に、行動のアイコン（話す・ノック・調べる・座る・立つ・出る）。無い物は前の小さなアイコン
-      const fic = ({ npc: 'cmd_chat', door: 'cmd_knock', inspect: 'cmd_inspect', sit: 'cmd_sit', bed: 'cmd_sit', stand: 'cmd_stand', table: 'cmd_chat', leave: 'cmd_back' } as Record<string, string>)[tg.kind];
+      const fic = cubicleKnock ? 'cmd_knock' : ({ npc: 'cmd_chat', door: 'cmd_knock', inspect: 'cmd_inspect', sit: 'cmd_sit', bed: 'cmd_sit', stand: 'cmd_stand', table: 'cmd_chat', leave: 'cmd_back' } as Record<string, string>)[tg.kind];
       const art = fic && document.documentElement.dataset.uiAssets?.includes('v11/field/action_caption') ? fieldArt(fic, 'fld-ic') : null;
       append(e.prompt, [art ?? icon(tg.kind === 'npc' ? 'rumor' : tg.kind === 'door' || tg.kind === 'leave' ? 'unlock' : 'search'), label]);
     }

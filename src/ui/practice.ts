@@ -69,6 +69,13 @@ async function playPractice(id: string): Promise<void> {
     slot.practice = true;
     sb.match = slot;
     await playMatch(slot);
+    if (slot.quit) {
+      // 途中でやめた練習は、結果の表を出さずに卓へ戻る（進む時間は半分）
+      G.state = real;
+      real.phaseLeft = Math.max(5000, real.phaseLeft - Math.ceil(PRACTICE_MINUTES / 2) * 1000);
+      log(real, t('practice.log', { game: eng.name }));
+      return;
+    }
     const groups = eng.ranking(slot.state);
     const scores = eng.scores(slot.state);
     let rank = 1;

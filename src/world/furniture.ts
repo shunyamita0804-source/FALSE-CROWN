@@ -9,6 +9,7 @@ import table from '../data/furniture.json';
 import matchTable from '../data/match_furniture.json';
 import belongingsTable from '../data/belongings.json';
 import prisonTable4 from '../data/prison_table4.json';
+import prisonArenaLift from '../data/prison_arena_lift.json';
 import { ALL_IDS, ROOM_SLOTS } from '../data/characters';
 
 export type Facing = 'N' | 'S' | 'E' | 'W' | 'NE' | 'NW' | 'SE' | 'SW';
@@ -272,8 +273,12 @@ type TableDiff = {
   room: string; remove?: string[]; removeSeats?: string[];
   props?: Record<string, Partial<FurnitureProp>>; colliders?: Record<string, number[][]>; seats?: Record<string, Partial<Seat>>;
   tileWalk?: [number, number, number][];
+  /** true なら tileWalk を足さずに置き換える（2026-12-06 監獄マッチ会場の区画を奥へ上げた） */
+  replaceTileWalk?: boolean;
+  /** 寝る位置などの差し替え（id ごと。2026-12-06 共同牢のベッドを仕切り壁から離した） */
+  anchors?: Record<string, Partial<Anchor>>;
 };
-const TABLE_DIFFS = [prisonTable4] as unknown as TableDiff[];
+const TABLE_DIFFS = [prisonTable4, prisonArenaLift] as unknown as TableDiff[];
 const tableViews = new Map<string, RoomFurniture>();
 /** 差分を当てた表（部屋ごとに一度だけ作る。席の物の同一性で部屋を引く world/seats.ts のため、毎回作り直さない） */
 function withTableDiff(fid: string, raw: RoomFurniture): RoomFurniture {
@@ -297,7 +302,8 @@ function applyTableDiff(raw: RoomFurniture, d: TableDiff): RoomFurniture {
     props: raw.props.filter((p) => !gone.includes(p.id)).map((p) => (d.props?.[p.id] ? { ...p, ...d.props[p.id] } : p)),
     seats: raw.seats.filter((q) => !gone.includes(q.prop) && !d.removeSeats?.includes(q.id)).map((q) => (d.seats?.[q.id] ? { ...q, ...d.seats[q.id] } : q)),
     colliders: raw.colliders.filter((c) => !partOf(c.id, gone)).map((c) => (d.colliders?.[c.id] ? { ...c, poly: d.colliders[c.id] } : c)),
-    ...(d.tileWalk ? { tileWalk: [...(raw.tileWalk ?? []), ...d.tileWalk] } : {}),
+    ...(d.tileWalk ? { tileWalk: d.replaceTileWalk ? d.tileWalk : [...(raw.tileWalk ?? []), ...d.tileWalk] } : {}),
+    ...(d.anchors ? { anchors: raw.anchors.map((a) => (d.anchors?.[a.id] ? { ...a, ...d.anchors[a.id] } : a)) } : {}),
   };
 }
 const furnitureBase = (roomId: string): RoomFurniture | undefined => {

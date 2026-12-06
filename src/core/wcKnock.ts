@@ -8,7 +8,10 @@
  * 台詞は data/wc_knock.json（声なし）。
  */
 import data from '../data/wc_knock.json';
-import type { NpcId } from '../data/characters';
+import { NPC_BY_ID, type NpcId } from '../data/characters';
+import { genderOf } from '../world/access';
+import { ROOMS } from '../world/maps';
+import { closedIn, cubicleUse } from '../world/toilet';
 import { FRIEND, addFriend, distTier, friendOf } from './friendship';
 import { addInfo, adjustRel, aliveNpcs, learn, rel, shortName, markTell } from './state';
 import { ROMANCE } from './washEvents';
@@ -41,6 +44,17 @@ export const knockable = (s: GameState, room: string, n: NpcId): boolean => hasK
 export function markStageOne(s: GameState, room: string, n: NpcId): void {
   s.flags[`wcDoor:${dk(s, room, n)}`] = 1;
   s.flags[`wcKnockable:${dk(s, room, n)}`] = 1;
+}
+/**
+ * 異性用の部屋で、主人公がノックできる個室の中の人（2026-12-06 本人：扉の前に立つと行動ボタンが「ノック」、押すと個室の出来事）。
+ * ノックの台詞のある人が閉めて使用中で、その日その部屋でまだノックしていない時だけ
+ */
+export function knockWhoAt(s: GameState, room: string, cubicle: string): NpcId | null {
+  const def = ROOMS[room];
+  if (!def?.gender || def.gender === genderOf(s, 'hero') || s.actors.hero.pos.room !== room) return null;
+  const n = cubicleUse(s, room, cubicle)?.who;
+  if (!n || n === 'hero' || !(n in NPC_BY_ID) || !closedIn(s, n) || NPC_BY_ID[n as NpcId].gender !== def.gender) return null;
+  return hasKnockLines(n as NpcId) && !s.flags[`wcKnocked:${dk(s, room, n as NpcId)}`] ? (n as NpcId) : null;
 }
 export const knockCount = (s: GameState, n: NpcId): number => Number(s.flags[`knockN:${n}`] ?? 0);
 

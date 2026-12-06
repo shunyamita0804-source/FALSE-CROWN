@@ -9,7 +9,26 @@
     "table": { "img": "props/prison/table_4seat", "x": 907, "w": 296 },
     "bench_upper": { "img": "props/prison/bench_upper_rear_4seat", "x": 937, "w": 236, "fg": { "img": "props/prison/bench_upper_foreground_4seat", "depth": 740 } },
     "bench_lower": { "img": "props/prison/bench_lower_rear_4seat", "x": 937, "w": 236, "fg": { "img": "props/prison/bench_lower_foreground_4seat", "depth": 875 } },
-    "dice_cup": { "x": 1053 }
+    "dice_cup": { "x": 1053 },
+    "cell_01_bed": { "x": 484 },
+    "shadow_cell_01_bed": { "x": 481 },
+    "cell_02_bed": { "x": 870 },
+    "shadow_cell_02_bed": { "x": 867 },
+    "cell_03_bed": { "x": 1240 },
+    "shadow_cell_03_bed": { "x": 1237 },
+    "cell_04_bed": { "x": 1610 },
+    "shadow_cell_04_bed": { "x": 1607 },
+    "guard_key_board": { "x": 2023 },
+    "sign_hall": { "y": 953 },
+    "sign_match": { "y": 953 }
   },
-  "tileWalk": [[12, 11, 13], [19, 11, 21], [12, 12, 13], [19, 12, 21], [12, 13, 13], [19, 13, 20]]
+  "tileWalk": [[12, 11, 13], [19, 11, 21], [12, 12, 13], [19, 12, 21], [12, 13, 13], [19, 13, 20], [5, 4, 5], [5, 5, 5], [5, 6, 5], [5, 7, 5], [37, 4, 37], [37, 5, 37], [37, 6, 37], [37, 7, 37]],
+  "anchors": {
+    "cell_01_bed": { "x": 583, "ax": 616 },
+    "cell_02_bed": { "x": 969, "ax": 1016 },
+    "cell_03_bed": { "x": 1339, "ax": 1400 },
+    "cell_04_bed": { "x": 1709, "ax": 1784 }
+  },
+  "note2": "2026-12-06 本人の実機の指摘：①房の列の両端の壁を仕切り壁と同じ高さに建て直した（背景 prison_v10、scripts/fix-prison-end-walls.py）ので、古い低い壁の外側の床（左端の横 5・右端の横 37、縦 4〜7）を歩けるようにした（右は本人「赤枠までいけるはず」）。②ベッドが仕切り壁に被っていた → B02〜B04 は右へ 24px、B01 は新しい端の壁との間だけ空ける 8px（横 9 のマスをふさがないため）。寝る位置（anchors）も同じだけ。③看守の詰所の鍵掛けを詰所の真ん中（机と椅子の中心 x 2098）へ。",
+  "note_signs": "2026-12-06 名札（ゲームホール・監獄マッチ）を格子戸の上端から、背景に描かれた無地の札（縦 958〜1010）の上へ上げた。正式の絵は監獄 1206 の依頼で、この札の大きさ（470×60）で頼んでいる"
 }

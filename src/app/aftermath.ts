@@ -21,6 +21,8 @@ import { jobVisitLine } from '../core/heroJob';
 import { placeIn } from '../world/sim';
 import { homeOf, isCell, isPrivateRoom } from '../world/rooms';
 import { ROOMS } from '../world/maps';
+import { isWashRoom } from '../world/toilet';
+import { cellAtTile, cellOf } from '../world/cells';
 import {
   aLine, applyMealTopic, applyReaction, barsPartner, emptySeat, finishBars, heroHabit, makePledge, markPrison, mealTopic, mediatorStyle, noteMealWith,
   pactAccepts, PACT_NOTE, practice, practiceInviter, prisonDone, prisonMates, rationReply, reactionChoices, reactionFor, reactionOpen, visitCandidate,
@@ -162,6 +164,8 @@ function prisonTick(s: GameState): void {
   if (busy || G.heroBusy || s.actors.hero.house !== 'prison') return;
   const room = ROOMS[s.actors.hero.pos.room];
   if (room?.area !== 'prison') return;
+  // 水回り（前室・男女の中）では、練習の誘いや共同作戦の話を持ちかけない（2026-12-06 本人の実機。出てから）
+  if (isWashRoom(s.actors.hero.pos.room)) return;
   const mates = prisonMates(s);
   if (!mates.length) return;
   if (s.phase === 'house') {
@@ -174,9 +178,17 @@ function prisonTick(s: GameState): void {
     // 翌日の共同作戦：監獄マッチの前に、今夜戦う相手から（まだ約束していなければ）
     if (!prisonDone(s, 'pact') && left < 0.3) { run(() => pactScene(s, null)); return; }
   }
-  if (s.phase === 'curfew' && isCell(s.actors.hero.pos.room) && !prisonDone(s, 'bars') && s.flags[`gathered:${s.day}:prison`]) {
+  // 格子越しの夜話は、主人公が自分の房の中にいる時だけ（2026-12-06 本人の実機：消灯後に房の外にいるのに始まった。isCell は共同牢の部屋全体）
+  if (s.phase === 'curfew' && isCell(s.actors.hero.pos.room) && heroInOwnCell(s) && !prisonDone(s, 'bars') && s.flags[`gathered:${s.day}:prison`]) {
     run(() => barsScene(s));
   }
+}
+
+/** 主人公が自分の房の中（房の床のマス）にいるか */
+function heroInOwnCell(s: GameState): boolean {
+  const c = cellOf(s, 'hero');
+  const h = s.actors.hero.pos;
+  return !!c && c.room === h.room && cellAtTile(h.room, h.x, h.y)?.cell.id === c.cell.id;
 }
 
 function run(f: () => Promise<void>): void {

@@ -28,9 +28,9 @@ import { homeOf, isPrivateRoom } from '../world/rooms';
 import { sneakAllowed, sneakBuddyLines } from '../core/lifeLate';
 import { inviteSneak } from './lifeLate';
 import { jobMishapLine } from '../core/heroJob';
-import { closedIn, fleeToCubicle, lingerInCubicle } from '../world/toilet';
+import { closedIn, fleeToCubicle } from '../world/toilet';
 import { fillWash } from '../core/washEvents';
-import { KNOCK, LINGER_MS, dareOut, doorDue, knockLines, trustAsk, knockable, markStageOne, resolveDoor, resolveKnock, resolveToilet, toiletKind, toiletLines, type DoorPick, type KnockPick, type ToiletPick } from '../core/wcKnock';
+import { KNOCK, LINGER_MS, dareOut, knockLines, knockWhoAt, trustAsk, markStageOne, resolveKnock, resolveToilet, toiletKind, toiletLines, type KnockPick, type ToiletPick } from '../core/wcKnock';
 import {
   LIFE, ITEMS, mishapAnswer, mishapGather, mishapOpen, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
   nightRomance, refuseNight, takeFromFridge, type GatherKind, type ItemId, type MishapPick,
@@ -323,52 +323,29 @@ async function stepOut(room: string): Promise<void> {
   await fade(false, 200);
 }
 
-/** 1 段目：個室の中にいる相手と、扉ごしの声だけ（2026-12-05 本人） */
-async function doorScene(n: NpcId, room: string): Promise<void> {
-  const s = G.state!;
-  mishapBusy = true;
-  try {
-    Sound.se('notice');
-    const P = KNOCK.people[n];
-    const shower = /shower/.test(room);
-    await G.ui.playStory([{ speaker: n, text: shower ? P.door_s : P.door_t, expr: 'surprise' }]);
-    const pick = await choose<DoorPick>(shortName(s, n), t('life.mishapAsk'), [
-      { label: t('life.mishapPick.sorry'), value: 'sorry' },
-      { label: t('life.mishapPick.excuse'), value: 'excuse' },
-      { label: t('life.mishapPick.joke'), value: 'joke' },
-    ], { cancel: 'excuse' });
-    resolveDoor(s, room, n, pick);
-    lingerInCubicle(s, n, LINGER_MS);
-    await G.ui.playStory([{ speaker: n, text: P.re[pick], expr: pick === 'sorry' ? 'normal' : 'wary' }]);
-    await stepOut(room);
-    toast(KNOCK.ui.doorOut.replace('{a}', shortName(s, n)), 'info', 2800);
-    G.save();
-  } finally {
-    mishapBusy = false;
-  }
+/**
+ * 異性用の部屋で、使用中の個室の扉の前に立つと、行動ボタンが「ノック」になる（2026-12-06 本人の実機「前室イベントは前室に入ると起きる、
+ * もう 1 段階上の個室のイベントは個室のドアを叩くコマンドを出して、押したらイベント発生。差が分かりづらかった」）。
+ * 前は部屋に入っただけで扉ごしの声（1 段目）が始まり、もう一度入るとノックを選ぶ形で、入った時の鉢合わせとの違いが分かりにくかった。
+ * ノックできるのは、ノックの台詞のある人が個室の中（閉めて使用中）にいて、その日その部屋でまだノックしていない時。
+ */
+export function cubicleKnockWho(room: string, cubicle: string): NpcId | null {
+  const s = G.state;
+  return !s || mishapBusy ? null : knockWhoAt(s, room, cubicle);
 }
 
-/** 2 段目：もう一度入ると、まだ個室の中にいる相手の扉をノックできる（開かない） */
-async function knockScene(n: NpcId, room: string): Promise<void> {
+/** 個室の扉をノックした（行動ボタン。app/game.ts の個室を調べた時）。扉は開かない */
+export async function knockScene(n: NpcId, room: string): Promise<void> {
   const s = G.state!;
   const U = KNOCK.ui;
   const nm = shortName(s, n);
   mishapBusy = true;
   try {
     const shower = /shower/.test(room);
-    // トイレは人によって分ける（繊細な人＝心配してノック、芯の強い人＝人目のない場所で内密の話）
+    markStageOne(s, room, n);
+    // トイレは人によって分ける（繊細な人＝心配してノック、芯の強い人＝人目のない場所で内密の話）。扉の前に立つと中の様子が聞こえる
     const TL = shower ? null : toiletLines(s, n);
     if (TL) await G.ui.playStory([{ speaker: 'narrator', text: TL.hear }]);
-    const go = await choose<'knock' | 'leave'>(U.knockTitle.replace('{a}', nm), TL ? U.knockQ2 : U.knockQ.replace('{a}', nm), [
-      { label: U.knock, value: 'knock', kind: 'primary' },
-      { label: U.leave, value: 'leave', kind: 'secondary' },
-    ], { cancel: 'leave' });
-    if (go === 'leave') {
-      s.flags[`wcKnocked:${s.day}:${room}:${n}`] = 1;
-      await G.ui.playStory([{ speaker: 'narrator', text: U.leaveRe }]);
-      await stepOut(room);
-      return;
-    }
     Sound.knock();
     if (TL) { await toiletKnock(n, room, TL); return; }
     const L = knockLines(s, n, shower);
@@ -428,13 +405,9 @@ export function checkMishap(): void {
   const def = ROOMS[room];
   if (!def?.gender || def.gender === genderOf(s, 'hero')) return;
   const present = actorsIn(s, room).map((a) => a.id).filter((id): id is NpcId => id !== 'hero' && s.actors[id].alive && NPC_BY_ID[id as NpcId]?.gender === def.gender);
-  // 個室にこもっている人は、鉢合わせではなく扉ごしの声（1 段目）か、もう一度来た時のノック（2 段目）。core/wcKnock.ts
-  const inside = present.filter((n) => closedIn(s, n));
-  const knockWho = inside.find((n) => knockable(s, room, n));
-  if (knockWho) { void knockScene(knockWho, room); return; }
+  // 個室にこもっている人には、入っただけでは何も起きない。扉の前に立って「ノック」を押すと個室の出来事（cubicleKnockWho・knockScene）。
+  // 入った時に起きるのは、部屋の中（個室の外）に居合わせた人との鉢合わせだけ（2026-12-06 本人）
   const who = mishapTargets(s, room, present.filter((n) => !closedIn(s, n))).slice(0, 2);
-  const doorWho = who.length ? undefined : inside.find((n) => doorDue(s, room, n));
-  if (doorWho) { void doorScene(doorWho, room); return; }
   if (!who.length) return;
   mishapBusy = true;
   void (async () => {

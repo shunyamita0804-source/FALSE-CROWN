@@ -55,8 +55,8 @@ def load(name):
     return Image.open(os.path.join(SRC, name)).convert('RGBA')
 
 
-def main(base_path, out_path):
-    base = Image.open(base_path).convert('RGBA')
+def make_floor(base):
+    """石床の 1 枚絵（小物まで描き込んだ物）と、差し替える床の範囲。scripts/fix-prison-end-walls.py も使う"""
     W, H = base.size
     stones = []
     for n in ('a', 'b'):
@@ -122,6 +122,12 @@ def main(base_path, out_path):
     put(runner, 1040, 985, w=470)
     put(runner, 1680, 985, w=470, flip=True)
 
+    return fl, mask
+
+
+def main(base_path, out_path):
+    base = Image.open(base_path).convert('RGBA')
+    fl, mask = make_floor(base)
     # 床の所だけ差し替え（縁は 2px なじませる）
     soft = mask.filter(ImageFilter.GaussianBlur(1.2))
     out = base.copy()

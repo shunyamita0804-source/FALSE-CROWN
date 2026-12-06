@@ -23,6 +23,8 @@ import { practiceScreen } from './practice';
 export const SUB_IDS = ['s01', 's02', 's03', 's04', 's05', 's06'] as const;
 /** 1 局で進む時間（分） */
 export const SUB_MINUTES = 20;
+/** 途中でやめた時に進む時間（分） */
+export const QUIT_MINUTES = 10;
 /** 勝った時にピースが出るゲーム */
 const PIECE_GAMES = new Set(['s02', 's03', 's05']);
 
@@ -42,13 +44,15 @@ function nextHint(): string | null {
 }
 
 /** 対局のあとの報酬。戻り値は、画面に出す行 */
-function settle(id: string, opp: NpcId | null, heroRank: 'win' | 'lose' | 'draw'): string[] {
+function settle(id: string, opp: NpcId | null, heroRank: 'win' | 'lose' | 'draw', quit = false): string[] {
   const s = G.state!;
   const lines: string[] = [];
   const key = rewardKey(id, s.day);
   if (s.flags[key]) return [t('subhub.noMore')];
   s.flags[key] = true;
-  if (opp) {
+  // 途中でやめた：負け扱い（ピースの遊びは相手の勝ち）。打ち解けるごほうびは無い
+  if (quit && opp) lines.push(t('subhub.quitOpp', { name: shortName(s, opp) }));
+  if (opp && !quit) {
     // いっしょに遊ぶと、少し打ち解ける
     const bonus = heroRank === 'win' && (id === 's01' || id === 's04') ? 2 : 0;
     adjustRel(s, opp, 'hero', { like: 2, trust: 2 + bonus });
@@ -94,9 +98,9 @@ async function playOne(id: string, opp: NpcId | null): Promise<void> {
   s.match = null;
   const rank = eng.ranking(slot.state);
   const scores = eng.scores(slot.state);
-  const heroRank: 'win' | 'lose' | 'draw' = opp === null ? ((scores.hero ?? 0) > 0 ? 'win' : 'lose') : rank.length === 1 ? 'draw' : rank[0].includes('hero') ? 'win' : 'lose';
-  const lines = settle(id, opp, heroRank);
-  s.phaseLeft = Math.max(5000, s.phaseLeft - SUB_MINUTES * 1000);
+  const heroRank: 'win' | 'lose' | 'draw' = slot.quit ? 'lose' : opp === null ? ((scores.hero ?? 0) > 0 ? 'win' : 'lose') : rank.length === 1 ? 'draw' : rank[0].includes('hero') ? 'win' : 'lose';
+  const lines = settle(id, opp, heroRank, slot.quit);
+  s.phaseLeft = Math.max(5000, s.phaseLeft - (slot.quit ? QUIT_MINUTES : SUB_MINUTES) * 1000);
   log(s, t('subhub.log', { game: eng.name, opp: opp ? shortName(s, opp) : t('subhub.solo'), res: t(`subhub.res.${opp === null ? (heroRank === 'win' ? 'clear' : 'fail') : heroRank}`) }));
   await alertDialog(t('subhub.resultTitle', { game: eng.name }), h('div', { class: 'col', style: 'gap:6px' },
     h('b', { class: 'gold' }, t(`subhub.res.${opp === null ? (heroRank === 'win' ? 'clear' : 'fail') : heroRank}`)), ...lines.map((l) => h('div', null, l))), t('common.next'));
@@ -201,16 +205,20 @@ export function diceTableScreen(): Promise<void> {
       await playMatch(slot);
       s.match = null;
       const rank = eng.ranking(slot.state);
-      const heroRank: 'win' | 'lose' = rank[0].includes('hero') ? 'win' : 'lose';
+      const heroRank: 'win' | 'lose' = !slot.quit && rank[0].includes('hero') ? 'win' : 'lose';
       const lines: string[] = [];
       const key = rewardKey(ID, s.day);
       if (s.flags[key]) lines.push(t('cells.dice.noMore'));
-      else {
+      else if (slot.quit) {
+        // 途中でやめた：その日のごほうび（打ち解ける）は無し。誘った相手は少し物足りない
+        s.flags[key] = true;
+        lines.push(t('cells.dice.quit', { names: opps.map((o) => shortName(s, o)).join(t('eng.listSep')) }));
+      } else {
         s.flags[key] = true;
         for (const o of opps) { adjustRel(s, o, 'hero', { like: 2, trust: 1 }); adjustRel(s, 'hero', o, { like: 2, trust: 1 }); }
         lines.push(t('cells.dice.rw', { names: opps.map((o) => shortName(s, o)).join(t('eng.listSep')) }));
       }
-      s.phaseLeft = Math.max(5000, s.phaseLeft - SUB_MINUTES * 1000);
+      s.phaseLeft = Math.max(5000, s.phaseLeft - (slot.quit ? QUIT_MINUTES : SUB_MINUTES) * 1000);
       log(s, t('subhub.log', { game: eng.name, opp: opps.map((o) => shortName(s, o)).join(t('eng.listSep')), res: t(`subhub.res.${heroRank}`) }));
       await alertDialog(t('subhub.resultTitle', { game: eng.name }), h('div', { class: 'col', style: 'gap:6px' },
         h('b', { class: 'gold' }, t(`subhub.res.${heroRank}`)), ...lines.map((l) => h('div', null, l))), t('common.next'));
@@ -244,18 +252,21 @@ export function pushupScreen(): Promise<void> {
       await playMatch(slot);
       s.match = null;
       const rank = eng.ranking(slot.state);
-      const heroRank: 'win' | 'lose' | 'draw' = rank.length === 1 ? 'draw' : rank[0].includes('hero') ? 'win' : 'lose';
+      const heroRank: 'win' | 'lose' | 'draw' = slot.quit ? 'lose' : rank.length === 1 ? 'draw' : rank[0].includes('hero') ? 'win' : 'lose';
       const lines: string[] = [];
       const key = rewardKey(ID, s.day);
       if (s.flags[key]) lines.push(t('cells.dice.noMore'));
-      else {
+      else if (slot.quit) {
+        s.flags[key] = true;
+        lines.push(t('cells.dice.quit', { names: shortName(s, opp) }));
+      } else {
         s.flags[key] = true;
         adjustRel(s, opp, 'hero', { like: 2, trust: 1 });
         adjustRel(s, 'hero', opp, { like: 2, trust: 1 });
         lines.push(t('cells.pu.rw', { name: shortName(s, opp) }));
         if (heroRank === 'win') { addRespect(s, opp, 3, 'pushup'); lines.push(t('cells.pu.rwWin', { name: shortName(s, opp) })); }
       }
-      s.phaseLeft = Math.max(5000, s.phaseLeft - SUB_MINUTES * 1000);
+      s.phaseLeft = Math.max(5000, s.phaseLeft - (slot.quit ? QUIT_MINUTES : SUB_MINUTES) * 1000);
       log(s, t('subhub.log', { game: eng.name, opp: shortName(s, opp), res: t(`subhub.res.${heroRank}`) }));
       await alertDialog(t('subhub.resultTitle', { game: eng.name }), h('div', { class: 'col', style: 'gap:6px' },
         h('b', { class: 'gold' }, t(`subhub.res.${heroRank}`)), ...lines.map((l) => h('div', null, l))), t('common.next'));

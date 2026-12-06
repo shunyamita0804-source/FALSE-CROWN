@@ -1,5 +1,5 @@
-// 異性の前室の続き（2026-12-05）：個室の中の相手と扉ごしの声 → 外に出される → もう一度入るとノックできる。
-// 前室で鉢合わせた相手は個室に逃げ込み、もう一度入ればノックできる。iPhone 横画面相当（Playwright の Chromium）。実機ではない。
+// 異性用の水回り（2026-12-05、12-06 に作り直し）：個室の外の相手とは入った時に鉢合わせ。個室の中の相手には、扉の前で行動ボタンの「ノック」を押すと出来事。
+// 鉢合わせた相手は個室に逃げ込み、その扉の前でもノックできる。iPhone 横画面相当（Playwright の Chromium）。実機ではない。
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-wc-knock.cjs [写真の保存先]
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
@@ -56,47 +56,56 @@ const { newPhoneContext } = require('./iphone.cjs');
   const room = () => page.evaluate(() => window.__fc.G.state.actors.hero.pos.room);
   const f = () => page.evaluate((V) => window.__fc.G.state.friend[V], V);
 
-  // A. 個室の中 → 扉ごしの声 → 外へ → もう一度入るとノック
+  // 個室の扉の前（扉のマスの 1 つ下）に立って上を向く → 行動ボタンの文字
+  const toFront = () => page.evaluate((V) => {
+    const { G, sim } = window.__fc; const s = G.state;
+    const e = Object.entries(s.toilets || {}).find(([, u]) => u.who === V);
+    const [room, c] = e[0].split(':');
+    const ins = window.__fc.rooms[room].inspects.find((i) => i.event && i.event.endsWith(c));
+    sim.placeIn(s, 'hero', room, { x: ins.x, y: ins.y }); s.actors.hero.pos.dir = 'up';
+    return `${room}:${c} (${ins.x},${ins.y})`;
+  }, V);
+  const act = () => page.evaluate(() => [document.querySelector('[data-key="a"] .act-label')?.textContent || '', document.querySelector('.fld-prompt, .prompt')?.textContent || '']);
+  const pressAct = () => page.locator('[data-key="a"]').tap();
+
+  // A. 個室の中の相手：入っただけでは何も起きない → 個室の扉の前で「ノック」→ 出来事（2026-12-06 本人「個室のイベントはノックのコマンドを出して」）
   await setup();
   let ph = null; for (let i = 0; i < 60 && ph !== 'use' && ph !== 'close1'; i++) { await W(300); ph = await phase(); }
   if (ph !== 'use' && ph !== 'close1') { await shot('knock_fail0'); console.log(await page.evaluate((V) => { const s = window.__fc.G.state; const a = s.actors[V]; return JSON.stringify({ g: a.goal, room: a.pos.room, x: a.pos.x, y: a.pos.y, v: (s.toiletVisits || {})[V], t: s.toilets, bu: a.busyUntil - s.simTime, step: a.step, path: a.path.length }); }, V)); }
   check('相手が個室にこもる', ph === 'use' || ph === 'close1', ph);
   await enter();
-  check('扉ごしの声が出る', await waitDlg(4000));
-  await shot('knock_1_door');
-  const s1 = await drive(['すぐ謝る']);
-  check('外（共通の前室）へ出される', (await room()) === 'toilet_vestibule', await room());
-  s1.forEach((l) => console.log('    ' + l.slice(0, 100)));
-  const useLeft = await page.evaluate((V) => { const s = window.__fc.G.state; const u = Object.values(s.toilets || {}).find((u) => u.who === V); return u ? Math.round((u.useMs - (u.phase === 'use' ? s.simTime - u.t : 0)) / 1000) : -1; }, V);
-  check('相手は個室に長めに残る（25 秒以上）', useLeft >= 25, `${useLeft} 秒`);
-  await W(1500);
+  check('入っただけでは扉ごしの出来事は起きない', !(await waitDlg(2500)));
+  const at = await toFront(); await W(700);
+  const lb = await act();
+  check('個室の扉の前では行動ボタンが「ノック」', lb[0] === 'ノック', `${at} ${JSON.stringify(lb)}`);
+  await shot('knock_1_front');
   const f0 = await f();
-  await enter();
-  check('もう一度入ると扉の向こうの様子が聞こえる', await waitDlg(4000));
-  await shot('knock_2_ask');
-  const s2 = await drive(['ノック', '大丈夫']);
-  check('トイレは心配してのノック（泣き声→声をかける→本音）', s2.some((l) => /鼻をすする/.test(l)) && s2.some((l) => /放っておけなくて/.test(l)) && s2.some((l) => /怖くなる/.test(l)));
+  await pressAct();
+  check('ノックを押すと出来事が始まる', await waitDlg(4000));
+  const s2 = await drive(['大丈夫']);
   s2.forEach((l) => console.log('    ' + l.slice(0, 100)));
-  check('ノックの返事の後、外へ。友好度が動く', (await room()) === 'toilet_vestibule' && (await f()) !== f0, `${f0}→${await f()}`);
-  await enter(); await W(2500);
-  check('同じ日・同じ人にノックは 1 回', !(await page.locator('.choose-dlg').count()));
+  check('トイレは心配してのノック（泣き声→声をかける→本音）', s2.some((l) => /鼻をすする/.test(l)) && s2.some((l) => /放っておけなくて/.test(l)) && s2.some((l) => /怖くなる/.test(l)));
+  check('ノックの返事の後、外へ。友好度が動く', (await room()) === 'toilet_vestibule' && (await f()) !== f0, `${await room()} ${f0}→${await f()}`);
+  await enter(); await toFront(); await W(700);
+  check('同じ日・同じ人にノックは 1 回（2 回目は「調べる」）', (await act())[0] !== 'ノック', JSON.stringify(await act()));
   await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'toilet_vestibule'); });
 
-  // B. 前室で鉢合わせ → 個室に逃げ込む → もう一度入るとノック（2 回目の台詞）
+  // B. 前室（個室の外）で鉢合わせ → 入った時に起きる → 相手は個室に逃げ込む → 扉の前でノック
   await setup();
   await page.evaluate((V) => { const { G } = window.__fc; const a = G.state.actors[V]; a.goal = undefined; a.busyUntil = 1e15; }, V);
   await enter();
-  check('前室にいる相手とは今まで通りの鉢合わせ', await waitDlg(4000));
+  check('個室の外にいる相手とは、入った時に鉢合わせ', await waitDlg(4000));
   const s3 = await drive(['すぐ謝る']);
   check('鉢合わせの後、相手は個室に逃げ込む', s3.some((l) => /逃げ込/.test(l)), '');
   s3.forEach((l) => console.log('    ' + l.slice(0, 100)));
   ph = null; for (let i = 0; i < 60 && ph !== 'use' && ph !== 'close1'; i++) { await W(300); ph = await phase(); }
   check('逃げ込んだ相手が個室にこもる', ph === 'use' || ph === 'close1', ph);
-  await enter();
-  check('もう一度入るとノックできる', await waitDlg(4000));
-  const s4 = await drive(['ノック', '扉の前にいる']);
+  await enter(); await toFront(); await W(700);
+  check('逃げ込んだ個室の前でもノックできる', (await act())[0] === 'ノック', JSON.stringify(await act()));
+  await pressAct();
+  check('ノックの出来事が始まる', await waitDlg(4000));
+  const s4 = await drive(['扉の前にいる']);
   s4.forEach((l) => console.log('    ' + l.slice(0, 100)));
-  check('2 回目のノックは 2 回目の台詞', s4.some((l) => /今日は泣いてないですよ/.test(l)));
   await shot('knock_3_second');
   check('画面のエラーなし', errs.length === 0, errs.join(' | ').slice(0, 300));
   await browser.close();
