@@ -38,6 +38,7 @@ import { face4, keysVector, type Vec } from '../input/stick';
 import { WALK_LINGER_MS, walkFrame } from '../world/walk';
 import standAlign from '../data/stand_align.json';
 import { reviewIds } from '../dev/review';
+import { nightPatternOf, nightWearPattern } from '../ui/art';
 import { RECEPTION, deskSessionOn, receptionStatus } from '../world/reception';
 import { SNEAK, SNEAK_GOALS, robotAt, sneakOf, sneakRoute } from '../core/sneak';
 import { sneakBuddyLines } from '../core/lifeLate';
@@ -318,22 +319,59 @@ export class FieldScene extends Phaser.Scene {
    * 職業別の絵は起動時には読まず（BootScene）、初めて要った時にここで読み始める。読み終わるまでは今の主人公の絵で描く
    */
   private heroSheets = new Map<string, 'loading' | 'ready' | 'failed'>();
+  /** 絵のフォルダの歩き・待機・着席のシートを後から読む（読み終わったら st に 'ready'、無ければ 'failed'） */
+  private loadSheets(folder: string, st: Map<string, 'loading' | 'ready' | 'failed'>): void {
+    st.set(folder, 'loading');
+    const re = new RegExp(`^characters/${folder}/(walk|stand|sit|sit_diag|walk_diag|stand_diag)@2x\\.(png|webp|jpg)$`);
+    let n = 0;
+    for (const file of availableAssets()) {
+      const m = re.exec(file);
+      if (m) { this.load.spritesheet(`${SHEET_KEY[m[1]]}:${folder}`, `assets/${file}`, { frameWidth: CHAR_W * 2, frameHeight: CHAR_H * 2 }); n++; }
+    }
+    if (!n) { st.set(folder, 'failed'); return; }
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => st.set(folder, this.textures.exists(`char:${folder}`) ? 'ready' : 'failed'));
+    this.load.start();
+  }
   private folderOf(id: CharId): string {
     const s = G.state!;
     const folder = charFolder(id, s.hero.gender);
-    if (!isHeroJobFolder(folder)) return folder;
+    if (!isHeroJobFolder(folder)) return id === 'hero' ? folder : this.nightFolder(id, folder);
     const st = this.heroSheets.get(folder);
     if (st === 'ready') return folder;
-    if (!st) {
-      this.heroSheets.set(folder, 'loading');
-      for (const file of availableAssets()) {
-        const m = new RegExp(`^characters/${folder}/(walk|stand|sit|sit_diag|walk_diag|stand_diag)@2x\\.(png|webp|jpg)$`).exec(file);
-        if (m) this.load.spritesheet(`${SHEET_KEY[m[1]]}:${folder}`, `assets/${file}`, { frameWidth: CHAR_W * 2, frameHeight: CHAR_H * 2 });
-      }
-      this.load.once(Phaser.Loader.Events.COMPLETE, () => this.heroSheets.set(folder, this.textures.exists(`char:${folder}`) ? 'ready' : 'failed'));
-      this.load.start();
-    }
+    if (!st) this.loadSheets(folder, this.heroSheets);
     return `hero_${s.hero.gender}`;
+  }
+
+  /**
+   * 部屋着の歩く小さい絵（2026-12-06 納品、characters/<人>/night_<a-c>/）。立ち絵と同じ夜の服（ui/art.ts の nightWearPattern）で、
+   * シャワーを浴びて部屋着になった人から切り替える（core/nightCircle.ts の wearingNight）。絵は夜の時間に入ったら先に読んでおく
+   * （preloadNightSheets）。読み終わる前・絵が無い人は昼の服の絵のまま
+   */
+  private nightSheets = new Map<string, 'loading' | 'ready' | 'failed'>();
+  private nightFolder(id: CharId, folder: string): string {
+    const p = nightWearPattern(id);
+    if (!p) return folder;
+    const nf = `${folder}/night_${p}`;
+    const st = this.nightSheets.get(nf);
+    if (st === 'ready') return nf;
+    if (!st) this.loadSheets(nf, this.nightSheets);
+    return folder;
+  }
+  /** 夜（21:00〜）と消灯後は、生活棟の全員のその夜の服の絵を先に読む（着替えた瞬間に昼の服が一瞬見えないように） */
+  private nightPreloaded = '';
+  private preloadNightSheets(): void {
+    const s = G.state;
+    if (!s || (s.phase !== 'night' && s.phase !== 'curfew')) return;
+    const key = `${s.day}`;
+    if (this.nightPreloaded === key) return;
+    this.nightPreloaded = key;
+    for (const id of ALL_IDS) {
+      if (id === 'hero' || s.actors[id]?.house === 'prison') continue;
+      const p = nightPatternOf(id, s.day);
+      if (!p) continue;
+      const nf = `${charFolder(id, s.hero.gender)}/night_${p}`;
+      if (!this.nightSheets.has(nf)) this.loadSheets(nf, this.nightSheets);
+    }
   }
 
   /** キャラクターのスプライトシート（正式素材があれば読み込み済みのもの、無ければ仮素材） */
@@ -2272,6 +2310,7 @@ export class FieldScene extends Phaser.Scene {
       return;
     }
     const hero = s.actors.hero;
+    this.preloadNightSheets();
     if (shownRoom() !== this.roomId || this.flagsKey !== this.currentFlagsKey(ROOMS[shownRoom()])) this.buildRoom();
     const dt = Math.min(delta, 100);
     // 描画の状況を記録する（1 秒あたりのコマ数と、50ms を超えて遅れたコマの数）
