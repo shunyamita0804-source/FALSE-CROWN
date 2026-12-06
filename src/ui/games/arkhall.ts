@@ -1,4 +1,4 @@
-/** Physical venue adapter. All participants use the shared world movement and the same room admission rules. */
+/** Continuous ARK field: one world room, logical areas, local sight and atomic admission. */
 import { G } from "../../app/game";
 import { Sound } from "../../audio/audio";
 import type { CharId, NpcId } from "../../data/characters";
@@ -15,12 +15,23 @@ import {
   type ArkState,
 } from "../../matches/ark";
 import {
+  arkCanSee,
+  arkField,
+  arkNear,
+  arkObserve,
+} from "../../matches/ark_field";
+import {
+  ARK_AREAS,
+  arkFacilityStart,
+  arkSightPolygon,
+  arkZone,
+} from "../../matches/ark_layout";
+import {
   ARK_HUB,
   ARK_KEYS,
   ARK_ROOMS,
   arkFlag,
   arkRoomKey,
-  arkStart,
   isArkVenue,
   type ArkRoom,
 } from "../../matches/ark_places";
@@ -31,15 +42,11 @@ import {
   setRouteTo,
   speedOf,
 } from "../../world/sim";
+import { setFieldRules } from "../../world/fieldrules";
 import { ROOMS } from "../../world/maps";
 import { requestRender } from "../../display/renderGate";
-import {
-  closeTalkLayers,
-  nearHero,
-  type HallHooks,
-  type HallCommand,
-} from "../hall";
-import { choose, confirmDialog, toast } from "../dom";
+import { closeTalkLayers, type HallHooks, type HallCommand } from "../hall";
+import { confirmDialog, toast } from "../dom";
 import { setWorldCanvas } from "../worldcanvas";
 import type { MatchUi } from "../matchui";
 import {
@@ -48,45 +55,35 @@ import {
   closeArkDevice,
   openArkDevice,
   roomName,
+  arkConversation,
 } from "./ark";
 
 export function arkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
-  const game = G.state!;
-  const state = () => slot.state as ArkState;
-  const receptionDoors = [...ROOMS.reception.doors];
-  const arkDoor = ROOMS.reception.doors.find((door) => door.id === "to_ark")!;
-  const legacyDoor = ROOMS.reception.doors.find(
-    (door) => door.id === "to_quest",
-  )!;
-  const legacyNoPlate = legacyDoor.noPlate;
-  legacyDoor.noPlate = true;
+  const game = G.state!,
+    state = () => slot.state as ArkState;
+  const originalDoors = [...ROOMS.reception.doors];
+  const arkDoor = originalDoors.find((d) => d.id === "to_ark")!;
+  const legacy = originalDoors.find((d) => d.id === "to_quest")!;
+  const oldPlate = legacy.noPlate;
+  legacy.noPlate = true;
   arkDoor.noPlate = false;
   ROOMS.reception.doors = [
     arkDoor,
-    ...receptionDoors.filter((door) => door !== arkDoor),
+    ...originalDoors.filter((d) => d !== arkDoor),
   ];
   const npcs = slot.players.filter((id): id is NpcId => id !== "hero");
-  const routing = new Map<CharId, string>();
-  const notice = new Set<string>();
-  let lastRound = state().round;
-  let lastPhase = state().phase;
-  let lastInfected = state().p.hero.infected;
-  let lastMaterials = state().p.hero.materials;
-  let ownBusy = false;
-  let disposed = false;
-  let renderKey = "";
   const ownedFlags = ["arkOpen", "questOpen", ...ARK_KEYS.map(arkFlag)];
-  const flagsBefore = new Map(ownedFlags.map((key) => [key, game.flags[key]]));
-  const syncFlags = () => {
-    game.flags.arkOpen = true;
-    game.flags.questOpen = true;
-    for (const key of ARK_KEYS)
-      game.flags[arkFlag(key)] =
-        state().phase === "move" &&
-        state().openRooms.includes(key) &&
-        !state().locks[key] &&
-        arkOccupants(state(), key).length < ARK_ROOMS[key].capacity;
-  };
+  const beforeFlags = new Map(ownedFlags.map((k) => [k, game.flags[k]]));
+  const routing = new Map<CharId, string>();
+  let disposed = false,
+    lastPhase = state().phase,
+    lastRound = state().round;
+  let ownBusy = false,
+    lastInfected = state().p.hero.infected,
+    lastMaterial = state().p.hero.materials;
+  let renderKey = "",
+    observedKey = "",
+    pulse = 0;
   const clearPath = (id: CharId) => {
     const a = game.actors[id];
     a.path = [];
@@ -94,163 +91,186 @@ export function arkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     a.step = undefined;
     a.intentV = undefined;
   };
-  const route = (id: CharId, room: string, x: number, y: number) => {
-    const a = game.actors[id];
-    const goal = `${room}:${x}:${y}`;
-    if (a.pos.room === room && a.pos.x === x && a.pos.y === y) return;
-    if (routing.get(id) === goal && (a.step || a.path.length || a.route.length))
-      return;
-    routing.set(id, goal);
-    if (a.pos.room === room) setPathTo(game, a, x, y);
-    else setRouteTo(game, a, room, { x, y });
+  const position = () => {
+    const f = arkField(state());
+    for (const id of slot.players) {
+      const a = game.actors[id];
+      f.positions[id] =
+        a.pos.room === ARK_HUB ? { x: a.pos.x, y: a.pos.y } : null;
+    }
   };
-  // The floor overlay refreshes only on a phase, occupancy, lock or claim change.
+  for (const id of slot.players) {
+    const a = game.actors[id];
+    if (isArkVenue(a.pos.room) && a.pos.room !== ARK_HUB) {
+      const key = arkRoomKey(a.pos.room);
+      placeIn(
+        game,
+        id,
+        ARK_HUB,
+        key ? ARK_AREAS[key].rest : arkFacilityStart(slot.players.indexOf(id)),
+      );
+    }
+  }
+  position();
+  const syncFlags = () => {
+    game.flags.arkOpen = true;
+    game.flags.questOpen = true;
+  };
+  setFieldRules({
+    room: ARK_HUB,
+    visible: (id) =>
+      !state().players.includes(id) || arkCanSee(state(), "hero", id),
+    canStep(id, from, to) {
+      const s = state(),
+        p = s.p[id];
+      if (!p) return true;
+      if (
+        p.cure ||
+        s.phase === "done" ||
+        s.phase === "effect" ||
+        s.phase === "review"
+      )
+        return false;
+      const dest = arkZone(to),
+        current = arkZone(from);
+      if (!dest || current === dest) return true;
+      if (!arkCanEnter(s, id, dest)) return false;
+      const reserved = slot.players.filter(
+        (other) =>
+          other !== id &&
+          game.actors[other].step &&
+          game.actors[other].pos.room === ARK_HUB &&
+          arkZone(game.actors[other].step!) === dest &&
+          s.p[other].room !== dest,
+      ).length;
+      return arkOccupants(s, dest).length + reserved < ARK_ROOMS[dest].capacity;
+    },
+  });
+  // Labels stay part of the field; state changes do not replace or pan the world map.
   setWorldCanvas("ark_status", {
     room: ARK_HUB,
-    rect: { x: 0, y: 0, w: 1920, h: 1280 },
-    base: { w: 960, h: 640 },
+    rect: { x: 0, y: 0, w: 2560, h: 1792 },
+    base: { w: 1280, h: 896 },
     depth: 0.7,
     get: () => ({
-      key: `${state().round}:${state().phase}:${state().claims.at(-1)?.t}:${ARK_KEYS.map((key) => `${arkOccupants(state(), key).length}:${!!state().locks[key]}:${state().openRooms.includes(key)}`).join("|")}`,
+      key: `${state().round}:${state().phase}:${JSON.stringify(state().locks)}:${state().openRooms.join(",")}:${slot.players.map((id) => state().p[id].room).join(",")}`,
       draw(g) {
         g.scale(0.5, 0.5);
-        g.font = "600 22px sans-serif";
         g.textAlign = "center";
         for (const key of ARK_KEYS) {
-          const def = ARK_ROOMS[key],
-            count = arkOccupants(state(), key).length;
-          const x = (def.door.x + 1) * 64,
-            y = (def.door.y + 0.5) * 64;
-          const open = state().openRooms.includes(key),
+          const a = ARK_AREAS[key],
+            def = ARK_ROOMS[key],
+            open = state().openRooms.includes(key),
             locked = !!state().locks[key];
-          const width = def.door.dir === "up" ? 180 : 240;
-          const cx =
-            def.door.dir === "left" ? 180 : def.door.dir === "right" ? 1740 : x;
-          const cy = def.door.dir === "up" ? y + 66 : y;
-          g.fillStyle = "rgba(9,24,34,.94)";
-          g.fillRect(cx - width / 2, cy - 31, width, 62);
-          g.strokeStyle = !open || locked ? "#d77c7d" : def.color;
+          const x = (a.gate.x + 1) * 64,
+            y = (a.gate.y + 0.5) * 64;
+          g.fillStyle = "rgba(6,19,29,.97)";
+          g.fillRect(x - 115, y - 27, 230, 54);
+          g.strokeStyle = open && !locked ? def.color : "#cf7a7d";
           g.lineWidth = 2;
-          g.strokeRect(cx - width / 2, cy - 31, width, 62);
-          g.fillStyle = !open ? "#89969d" : def.color;
-          g.fillText(`${def.icon} ${roomName(key)}`, cx, cy - 4);
-          g.font = "17px sans-serif";
+          g.strokeRect(x - 115, y - 27, 230, 54);
+          g.font = "600 21px sans-serif";
+          g.fillStyle = def.color;
+          g.fillText(`${def.icon} ${roomName(key)}`, x, y - 3);
+          g.font = "16px sans-serif";
+          g.fillStyle = "#c2d5df";
           g.fillText(
-            `${!open ? t("ark.closed") : locked ? t("ark.locked") : `${count}/${def.capacity}`}`,
-            cx,
-            cy + 21,
-          );
-          g.font = "600 22px sans-serif";
-        }
-        const last = state().claims.slice(-1)[0];
-        if (last) {
-          const def = last.room ? ARK_ROOMS[last.room] : null;
-          g.fillStyle = "#adc8cf";
-          g.font = "21px sans-serif";
-          g.fillText(
-            `${ui.name(last.from)}  ${{ red: "●", blue: "○", invite: "↗", trade: "⇄" }[last.kind]}  ${ui.name(last.target)}${def ? `  ${roomName(last.room!)}` : ""}`,
-            960,
-            530,
-          );
-          g.fillStyle = "#70c6d1";
-          g.fillText(
-            `＋${last.agree.length}    −${last.oppose.length}`,
-            960,
-            558,
+            locked
+              ? t("ark.locked")
+              : !open
+                ? t("ark.closed")
+                : `定員 ${def.capacity}人`,
+            x,
+            y + 19,
           );
         }
       },
     }),
   });
-  // Only nearby visible people are linked. Claims and opinions carry no hidden truth marker.
-  setWorldCanvas("ark_links", {
+  setWorldCanvas("ark_sight", {
     room: ARK_HUB,
-    rect: { x: 0, y: 0, w: 1920, h: 1280 },
-    base: { w: 960, h: 640 },
-    depth: 0.72,
+    rect: { x: 0, y: 0, w: 2560, h: 1792 },
+    base: { w: 640, h: 448 },
+    depth: 5000,
     get: () => {
-      const claim = state().claims.at(-1);
-      if (!claim || state().t - claim.t > 5000) return null;
-      const from = game.actors[claim.from];
-      if (from.pos.room !== ARK_HUB) return null;
+      const a = game.actors.hero;
+      if (a.pos.room !== ARK_HUB) return null;
       return {
-        key: `${claim.t}:${slot.players
-          .map((id) => {
-            const p = game.actors[id].pos;
-            return `${p.room}:${p.x}:${p.y}`;
-          })
-          .join("|")}`,
+        key: `${a.pos.x}:${a.pos.y}`,
         draw(g) {
-          g.scale(0.5, 0.5);
-          const line = (id: CharId, color: string, dashed = false) => {
-            const other = game.actors[id];
-            if (other.pos.room !== ARK_HUB) return;
-            g.strokeStyle = color;
-            g.lineWidth = 3;
-            g.setLineDash(dashed ? [10, 8] : []);
-            g.beginPath();
-            g.moveTo((from.pos.x + 0.5) * 64, (from.pos.y + 0.6) * 64);
-            g.lineTo((other.pos.x + 0.5) * 64, (other.pos.y + 0.6) * 64);
-            g.stroke();
-          };
-          line(claim.target, claim.kind === "red" ? "#ed8a8d" : "#7ccbdc");
-          for (const id of claim.agree) line(id, "#78c7ed", true);
-          for (const id of claim.oppose) line(id, "#eb858b", true);
-          g.setLineDash([]);
+          g.fillStyle = "rgba(3,9,17,.68)";
+          g.fillRect(0, 0, 640, 448);
+          g.globalCompositeOperation = "destination-out";
+          g.beginPath();
+          arkSightPolygon(a.pos).forEach((p, i) => {
+            if (i === 0) g.moveTo(p.x * 16, p.y * 16);
+            else g.lineTo(p.x * 16, p.y * 16);
+          });
+          g.closePath();
+          g.fill();
+          g.globalCompositeOperation = "source-over";
         },
       };
     },
   });
-  const announceOnce = (key: string, text: string) => {
-    if (!notice.has(key)) {
-      notice.add(key);
-      toast(text, "info", 2600);
-    }
+  const route = (id: CharId, room: string, x: number, y: number) => {
+    const a = game.actors[id],
+      key = `${room}:${x}:${y}`;
+    if (a.pos.room === room && a.pos.x === x && a.pos.y === y) return;
+    if (routing.get(id) === key && (a.path.length || a.step || a.route.length))
+      return;
+    routing.set(id, key);
+    if (a.pos.room === room) setPathTo(game, a, x, y);
+    else setRouteTo(game, a, room, { x, y });
   };
   const syncPhysical = () => {
     const s = state();
+    position();
     for (const id of slot.players) {
       const a = game.actors[id],
         p = s.p[id];
       if (p.cure) {
-        if (a.pos.room !== ARK_ROOMS.isolation.id)
-          placeIn(game, id, ARK_ROOMS.isolation.id, {
-            x: [4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16][
-              slot.players.indexOf(id) % 11
-            ],
-            y: 10,
+        if (a.pos.room !== ARK_HUB || arkZone(a.pos) !== "isolation")
+          placeIn(game, id, ARK_HUB, {
+            x: 30 + (slot.players.indexOf(id) % 5),
+            y: 23,
           });
         continue;
       }
-      const actual = arkRoomKey(a.pos.room);
+      const actual = a.pos.room === ARK_HUB ? arkZone(a.pos) : null;
       if (actual === p.room) continue;
       if (actual && !arkEnter(s, id, actual)) {
-        placeIn(game, id, ARK_HUB, arkStart(slot.players.indexOf(id)));
-        if (id === "hero") toast(t("ark.enterDenied"), "info", 1600);
+        const gate = ARK_AREAS[actual].gate;
+        placeIn(game, id, ARK_HUB, { x: gate.x, y: gate.y < 13 ? 12 : 15 });
+        if (id === "hero") toast(t("ark.enterDenied"), "info", 1500);
       } else if (!actual && p.room) arkEnter(s, id, null);
     }
   };
   const move = (dt: number) => {
     const s = state();
+    syncPhysical();
     const target = Math.min(
       ARK_DURATION_MS,
       ARK_DURATION_MS - Math.max(0, slot.stageLeft),
     );
-    syncPhysical();
     if (target > s.t) arkTick(s, target - s.t);
-    if (s.round !== lastRound) {
+    if (lastRound !== s.round) {
       closeArkDevice();
       closeTalkLayers();
-      for (const id of slot.players) {
-        // Airlock decontamination is the visible transition between rounds.
-        if (s.p[id].cure) continue;
-        placeIn(game, id, ARK_HUB, arkStart(slot.players.indexOf(id)));
-      }
       routing.clear();
       lastRound = s.round;
       Sound.se("gong");
+      // No whole-map teleport: only occupants of sealed areas evacuate to their own doorway.
+      for (const id of slot.players) {
+        const a = game.actors[id],
+          key = a.pos.room === ARK_HUB ? arkZone(a.pos) : null;
+        if (key && !s.openRooms.includes(key) && !s.p[id].cure) {
+          const gate = ARK_AREAS[key].gate;
+          placeIn(game, id, ARK_HUB, { x: gate.x, y: gate.y < 13 ? 12 : 15 });
+        }
+      }
     }
-    if (s.phase !== lastPhase) {
+    if (lastPhase !== s.phase) {
       closeArkDevice();
       closeTalkLayers();
       lastPhase = s.phase;
@@ -258,68 +278,68 @@ export function arkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
     syncFlags();
     for (const id of npcs) {
-      const p = s.p[id],
-        a = game.actors[id];
-      if (
-        p.cure ||
-        s.phase === "effect" ||
-        s.phase === "review" ||
-        s.phase === "done"
-      ) {
+      const a = game.actors[id],
+        p = s.p[id];
+      if (p.cure || ["effect", "review", "done"].includes(s.phase)) {
         clearPath(id);
         continue;
       }
-      if (s.phase === "discuss") {
-        if (a.pos.room === "reception")
+      if (a.pos.room !== ARK_HUB) {
+        route(
+          id,
+          ARK_HUB,
+          arkFacilityStart(slot.players.indexOf(id)).x,
+          arkFacilityStart(slot.players.indexOf(id)).y,
+        );
+      } else if (s.phase === "move" && p.intent) {
+        const area = ARK_AREAS[p.intent];
+        const seat = Math.max(0, arkOccupants(s, p.intent).indexOf(id));
+        if (p.room === p.intent) {
+          if (!a.path.length && !a.step)
+            route(
+              id,
+              ARK_HUB,
+              area.device.x + (seat % 3) - 1,
+              area.device.y + 1 + (seat % 2),
+            );
+        } else if (arkCanEnter(s, id, p.intent))
           route(
             id,
             ARK_HUB,
-            arkStart(slot.players.indexOf(id)).x,
-            arkStart(slot.players.indexOf(id)).y,
+            area.rest.x + (slot.players.indexOf(id) % 3),
+            area.rest.y,
           );
-        else if (
-          p.invitedBy &&
-          s.p[p.invitedBy] &&
-          game.actors[p.invitedBy].pos.room === a.pos.room
-        ) {
-          const other = game.actors[p.invitedBy];
-          if (
-            Math.abs(a.pos.x - other.pos.x) + Math.abs(a.pos.y - other.pos.y) >
-            3
-          )
-            route(id, other.pos.room, other.pos.x - 1, other.pos.y);
+        else {
+          p.intent = null;
+          clearPath(id);
         }
-      } else if (p.intent && p.intent !== p.room) {
-        const key = p.intent;
-        if (arkCanEnter(s, id, key))
-          route(
-            id,
-            ARK_ROOMS[key].id,
-            [4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16][
-              slot.players.indexOf(id) % 11
-            ],
-            10,
-          );
-        else if (a.pos.room !== ARK_HUB && p.room !== key && !s.locks[key])
-          route(
-            id,
-            ARK_HUB,
-            arkStart(slot.players.indexOf(id)).x,
-            arkStart(slot.players.indexOf(id)).y,
-          );
-        else if (!a.step && !a.path.length) p.intent = null;
+      } else if (
+        s.phase === "discuss" &&
+        p.invitedBy &&
+        arkNear(s, id, p.invitedBy) === false
+      ) {
+        const friend = game.actors[p.invitedBy];
+        if (friend.pos.room === ARK_HUB)
+          route(id, ARK_HUB, friend.pos.x - 1, friend.pos.y);
       }
       moveActor(game, a, dt, speedOf(id));
       syncPhysical();
-      syncFlags();
     }
-    const hero = s.p.hero;
-    const mustStop =
-      hero.cure ||
-      s.phase === "effect" ||
-      s.phase === "review" ||
-      s.phase === "done";
-    if (mustStop) {
+    position();
+    const seen = slot.players
+      .map((id) => {
+        const a = game.actors[id];
+        return `${a.pos.room}:${a.pos.x}:${a.pos.y}`;
+      })
+      .join("|");
+    if (seen !== observedKey) {
+      observedKey = seen;
+      arkObserve(s);
+      requestRender();
+    }
+    const stopped =
+      s.p.hero.cure || ["effect", "review", "done"].includes(s.phase);
+    if (stopped) {
       clearPath("hero");
       if (!G.heroBusy) {
         G.heroBusy = true;
@@ -329,80 +349,43 @@ export function arkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       G.heroBusy = false;
       ownBusy = false;
     }
-    if (hero.infected && !lastInfected) {
+    if (s.p.hero.infected && !lastInfected) {
       toast(t("ark.newInfection"), "bad", 3000);
       Sound.se("error");
     }
-    if (hero.materials > lastMaterials)
+    if (s.p.hero.materials > lastMaterial)
       toast(t("ark.gotMaterial"), "good", 2400);
-    lastInfected = hero.infected;
-    lastMaterials = hero.materials;
-    if (arkLockAllowed(s)) announceOnce(`lock:${s.round}`, t("ark.lock"));
-    const nextKey = `${s.round}:${s.phase}:${s.claims.at(-1)?.t}:${JSON.stringify(s.locks)}:${slot.players.map((id) => s.p[id].room).join(",")}`;
-    if (nextKey !== renderKey) {
-      renderKey = nextKey;
+    lastInfected = s.p.hero.infected;
+    lastMaterial = s.p.hero.materials;
+    pulse += dt;
+    const key = `${s.round}:${s.phase}:${arkField(s).seq}:${s.claims.at(-1)?.t}:${s.p.hero.room}:${JSON.stringify(s.locks)}`;
+    if (key !== renderKey && pulse > 350) {
+      renderKey = key;
+      pulse = 0;
       requestRender();
-      if (ui.hallBack) ui.rerender();
+      if (ui.hallBack && ui.local.arkTab !== "memo") ui.rerender();
     }
   };
-  const pickRoom = async (target: CharId) => {
-    const room = await choose<ArkRoom | null>(
-      t("ark.pickRoom"),
-      "",
-      [
-        ...state().openRooms.map((key) => ({
-          label: `${ARK_ROOMS[key].icon} ${roomName(key)}`,
-          value: key as ArkRoom | null,
-        })),
-        { label: t("common.cancel"), value: null },
-      ],
-      { pauses: false, cancel: null },
-    );
-    if (room) arkSubmit(ui, { t: "signal", kind: "invite", target, room });
-  };
   const talk = (npc: NpcId): HallCommand[] => [
-    {
-      label: `● ${t("ark.red")}`,
-      run: () => {
-        arkSubmit(ui, { t: "signal", kind: "red", target: npc });
-      },
-    },
-    {
-      label: `○ ${t("ark.blue")}`,
-      run: () => {
-        arkSubmit(ui, { t: "signal", kind: "blue", target: npc });
-      },
-    },
-    { label: `↗ ${t("ark.invite")}`, run: () => pickRoom(npc) },
-    {
-      label: `⇄ ${t("ark.give")}`,
-      disabled: !ui.engine.validate(slot.state, "hero", {
-        t: "trade",
-        target: npc,
-        amount: 1,
-      }),
-      run: () => {
-        arkSubmit(ui, { t: "trade", target: npc, amount: 1 });
-      },
-    },
+    { label: "情報", run: (api) => arkConversation(ui, npc, "info", api) },
+    { label: "協力", run: (api) => arkConversation(ui, npc, "coop", api) },
+    { label: "追及", run: (api) => arkConversation(ui, npc, "challenge", api) },
   ];
   const cleanup = () => {
     if (disposed) return;
     disposed = true;
-    ROOMS.reception.doors = receptionDoors;
-    legacyDoor.noPlate = legacyNoPlate;
-    arkDoor.noPlate = true;
+    setFieldRules(null);
     closeArkDevice();
     setWorldCanvas("ark_status", null);
-    setWorldCanvas("ark_links", null);
-    if (ownBusy) {
-      G.heroBusy = false;
-      ownBusy = false;
-    }
-    for (const key of ownedFlags) {
-      const before = flagsBefore.get(key);
-      if (before === undefined) delete game.flags[key];
-      else game.flags[key] = before;
+    setWorldCanvas("ark_sight", null);
+    ROOMS.reception.doors = originalDoors;
+    legacy.noPlate = oldPlate;
+    arkDoor.noPlate = true;
+    if (ownBusy) G.heroBusy = false;
+    for (const k of ownedFlags) {
+      const v = beforeFlags.get(k);
+      if (v === undefined) delete game.flags[k];
+      else game.flags[k] = v;
     }
     for (const id of npcs) clearPath(id);
   };
@@ -415,7 +398,7 @@ export function arkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       );
       return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     },
-    screenLabel: t("ark.terminal"),
+    screenLabel: "タブレット",
     noReady: true,
     ready: () => {},
     pick: () => ({
@@ -423,10 +406,10 @@ export function arkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       cls: "ark-pick",
     }),
     notes: () => [
-      game.actors.hero.pos.room === "reception"
-        ? t("ark.goReception")
+      game.actors.hero.pos.room === "main_arena"
+        ? "受付奥の扉から施設へ"
         : t(
-            `ark.${{ discuss: "discussNote", move: "moveNote", effect: "effectNote", review: "reviewNote", done: "reviewNote" }[state().phase]}`,
+            `ark.${({ discuss: "discussNote", move: "moveNote", effect: "effectNote", review: "reviewNote", done: "reviewNote" } as const)[state().phase]}`,
           ),
     ],
     move,
@@ -435,73 +418,65 @@ export function arkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       npcs.find(
         (id) =>
           !exclude.includes(id) &&
-          nearHero(id, 3) &&
-          state().claims.some(
-            (c) =>
-              c.from === id &&
-              c.target === "hero" &&
-              c.round === state().round &&
-              state().t - c.t < 15000,
+          arkNear(state(), "hero", id) &&
+          arkField(state()).requests.some(
+            (r) =>
+              r.from === id &&
+              r.to === "hero" &&
+              r.answer === undefined &&
+              state().t - r.at < 20000,
           ),
       ) ?? null,
-    wants: (npc) =>
-      state().claims.some(
-        (c) =>
-          c.from === npc &&
-          c.target === "hero" &&
-          c.round === state().round &&
-          state().t - c.t < 15000,
-      ),
+    wants: (npc) => arkNear(state(), "hero", npc),
     opening: async (npc, api) => {
-      const c = [...state().claims]
-        .reverse()
-        .find(
-          (claim) =>
-            claim.from === npc &&
-            claim.target === "hero" &&
-            claim.kind === "invite" &&
-            claim.round === state().round,
-        );
-      if (c?.room) api.say(t("ark.npcInvite", { room: roomName(c.room) }));
-      else {
-        const ps = NPC_BY_ID[npc].personality;
-        api.say(
-          t(
-            ps.loyalty > 70
-              ? "ark.npcLoyal"
-              : ps.risk > 70
-                ? "ark.npcRisk"
-                : npc === "npc_11_kisaragi"
-                  ? "ark.npcCool"
-                  : "ark.npcCautious",
-          ),
-        );
-      }
+      const pending = arkField(state()).requests.some(
+        (r) =>
+          r.from === npc &&
+          r.to === "hero" &&
+          r.answer === undefined &&
+          state().t - r.at < 20000,
+      );
+      api.say(
+        pending
+          ? "端末を見せ合おう。口約束だけでは、判断できない。"
+          : t(
+              NPC_BY_ID[npc].personality.loyalty > 70
+                ? "ark.npcLoyal"
+                : "ark.npcCautious",
+            ),
+      );
     },
     inspect: async (event) => {
-      const key = event.split(":")[1];
-      if (key === "terminal" || ARK_KEYS.includes(key as ArkRoom))
-        await openArkDevice(ui, key as ArkRoom | "terminal");
+      syncPhysical();
+      const key = event.split(":")[1] as ArkRoom;
+      if (
+        ARK_KEYS.includes(key) &&
+        game.actors.hero.pos.room === ARK_HUB &&
+        state().p.hero.room === key
+      )
+        await openArkDevice(ui, key);
     },
     door: (from, to) => {
       if (
+        (from === "main_arena" && to === "reception") ||
         (from === "reception" && to === ARK_HUB) ||
-        (from === "main_arena" && to === "reception")
+        (from === "reception" && to === "main_arena")
       )
         return true;
-      if (!isArkVenue(from) || !isArkVenue(to)) return false;
-      if (to === ARK_HUB && state().phase === "move" && !state().p.hero.cure)
-        return true;
-      const key = arkRoomKey(to);
-      if (key && arkCanEnter(state(), "hero", key)) return true;
-      toast(
-        state().phase === "move" ? t("ark.enterDenied") : t("ark.waitMove"),
-        "info",
-        1800,
-      );
       return false;
     },
     extras: [
+      {
+        label: "自分を守る",
+        show: () =>
+          ui.engine.validate(slot.state, "hero", {
+            t: "protect",
+            target: "hero",
+          }),
+        run: async () => {
+          arkSubmit(ui, { t: "protect", target: "hero" });
+        },
+      },
       {
         label: t("ark.lock"),
         show: () =>
@@ -526,6 +501,28 @@ export function arkHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             })
           )
             arkSubmit(ui, { t: "cure" });
+        },
+      },
+      {
+        label: "端末の提示依頼",
+        show: () =>
+          arkField(state()).requests.some(
+            (r) => r.to === "hero" && !r.answer && state().t - r.at < 20000,
+          ),
+        run: async () => {
+          const r = [...arkField(state()).requests]
+            .reverse()
+            .find(
+              (r) => r.to === "hero" && !r.answer && state().t - r.at < 20000,
+            );
+          if (r) {
+            const accept = await confirmDialog(
+              "端末を見せる？",
+              `${ui.name(r.from)}：${r.kind === "mutual" ? "お互いの端末を確認しよう。" : "端末を見せて。"} 現在の役職・感染状態が相手に伝わります。`,
+              { pauses: false },
+            );
+            arkSubmit(ui, { t: "respond", from: r.from, accept });
+          }
         },
       },
     ],

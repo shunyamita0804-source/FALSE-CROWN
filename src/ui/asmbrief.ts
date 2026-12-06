@@ -98,7 +98,7 @@ export function releaseZoom(): void {
  * out：題名が縮みながら、枠がスクリーンへ戻る。
  * 枠は UI の倍率に関係なく画面の座標で動かすため、body に直に置く（操作は層で止める）。
  */
-function screenZoom(title: string, dir: 'in' | 'out'): Promise<void> {
+export function screenZoom(title: string, dir: 'in' | 'out', labels?: { order: string; sub: string }): Promise<void> {
   return new Promise((resolve) => {
     const r = screenRect();
     const vw = window.innerWidth, vh = window.innerHeight;
@@ -110,11 +110,11 @@ function screenZoom(title: string, dir: 'in' | 'out'): Promise<void> {
     const frame = h('div', { class: `scr-zoom-frame ${dir}` },
       h('div', { class: 'scr-zoom-sweep' }),
       h('div', { class: 'scr-zoom-body' },
-        h('div', { class: 'scr-zoom-order' }, t('asm.zoomOrder')),
+        h('div', { class: 'scr-zoom-order' }, labels?.order ?? t('asm.zoomOrder')),
         h('div', { class: 'scr-zoom-line' }),
         titleEl,
         h('div', { class: 'scr-zoom-line' }),
-        h('div', { class: 'scr-zoom-sub' }, t('asm.zoomSub'))));
+        h('div', { class: 'scr-zoom-sub' }, labels?.sub ?? t('asm.zoomSub'))));
     const shade = h('div', { class: `scr-zoom-shade ${dir}` });
     place(frame, dir === 'in' ? small : big);
     document.body.append(shade, frame);

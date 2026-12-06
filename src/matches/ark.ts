@@ -1,4 +1,20 @@
 /** PANDEMIC ARK. Saved state is authoritative. CPU decisions use personal observations and claims. */
+import {
+  arkField,
+  arkAtDevice,
+  arkCanSee,
+  arkNear,
+  arkWitness,
+  arkObserve,
+  arkFieldValid,
+  arkFieldAct,
+  arkFieldAi,
+  arkFieldView,
+  isArkFieldMove,
+  type ArkField,
+  type ArkFieldMove,
+  type ArkFieldView,
+} from "./ark_field";
 import { Rng, type RngState } from "../core/rng";
 import {
   NPC_BY_ID,
@@ -12,7 +28,11 @@ import { ARK_ID, ARK_KEYS, ARK_ROOMS, type ArkRoom } from "./ark_places";
 
 export const ARK_ROUND_MS = 200_000;
 export const ARK_DURATION_MS = ARK_ROUND_MS * 3;
-export const ARK_AP = 4;
+export const ARK_AP = 6;
+export const ARK_DISCUSS_MS = 20_000;
+export const ARK_MOVE_END_MS = 180_000;
+export const ARK_EFFECT_END_MS = 190_000;
+export const ARK_LOCK_START_MS = ARK_MOVE_END_MS - 15_000;
 export type ArkPhase = "discuss" | "move" | "effect" | "review" | "done";
 export type ArkSignal = "red" | "blue" | "invite" | "trade";
 export interface ArkEvidence {
@@ -55,6 +75,7 @@ export interface ArkPlayer {
 }
 export interface ArkState {
   version: 1;
+  field?: ArkField;
   players: CharId[];
   rng: RngState;
   priority: CharId[];
@@ -81,6 +102,7 @@ export interface ArkState {
   socialDone?: boolean;
 }
 export interface ArkView {
+  field: ArkFieldView;
   self: CharId | "spectator";
   players: CharId[];
   round: number;
@@ -118,6 +140,7 @@ export interface ArkView {
   }[];
 }
 export type ArkMove =
+  | ArkFieldMove
   | { t: "sim" | "timeup" | "cure" | "lock" }
   | { t: "signal"; kind: ArkSignal; target: CharId; room?: ArkRoom }
   | { t: "accept"; from: CharId; room: ArkRoom }
@@ -132,13 +155,13 @@ const participants = (s: ArkState, room: ArkRoom) =>
 export const arkOccupants = participants;
 export const arkRoundTime = (s: ArkState) => s.t - (s.round - 1) * ARK_ROUND_MS;
 export function arkPhaseAt(ms: number): ArkPhase {
-  if (ms < 60_000) return "discuss";
-  if (ms < 120_000) return "move";
-  if (ms < 160_000) return "effect";
+  if (ms < ARK_DISCUSS_MS) return "discuss";
+  if (ms < ARK_MOVE_END_MS) return "move";
+  if (ms < ARK_EFFECT_END_MS) return "effect";
   return "review";
 }
 export const arkLockAllowed = (s: ArkState) =>
-  s.phase === "move" && arkRoundTime(s) >= 105_000;
+  s.phase === "move" && arkRoundTime(s) >= ARK_LOCK_START_MS;
 export function arkCanEnter(s: ArkState, id: CharId, room: ArkRoom): boolean {
   const p = s.p[id];
   return (
@@ -161,7 +184,10 @@ export function arkEnter(
   if (!p || p.room === room) return !!p;
   if (s.phase !== "move") return false;
   if (room && !arkCanEnter(s, id, room)) return false;
+  const oldRoom = p.room;
+  if (oldRoom) arkWitness(s, id, "leave");
   p.room = room;
+  if (room) arkWitness(s, id, "enter");
   if (room) {
     p.ap--;
     if (room === "shelter") p.shelterUsed = true;
@@ -228,14 +254,27 @@ function resolve(s: ArkState): void {
       s.p[id].infected && s.p[id].contagiousFrom <= s.round && !s.p[id].cure,
   );
   const newly = new Set<CharId>();
-  for (const room of [...s.openRooms, null]) {
+  for (const room of [...ARK_KEYS, null]) {
     if (room === "shelter") continue;
     const group = s.players.filter(
-      (id) => s.p[id].room === room && !s.p[id].cure,
+      (id) =>
+        s.p[id].room === room &&
+        !s.p[id].cure &&
+        (!s.live ||
+          !Object.keys(arkField(s).positions).length ||
+          !!arkField(s).positions[id]),
     );
     const sources = group.filter((id) => carriers.includes(id));
+    const dirty = room ? arkField(s).contamination[room] : undefined;
+    if (dirty?.round === s.round && !sources.includes(dirty.by))
+      sources.push(dirty.by);
     for (const id of group) {
-      if (s.p[id].infected || !sources.length) continue;
+      if (
+        s.p[id].infected ||
+        !sources.length ||
+        arkField(s).protection[id] === s.round
+      )
+        continue;
       if (random(s).chance(1 - 0.35 ** sources.length)) {
         newly.add(id);
         const source = random(s).pick(sources);
@@ -253,16 +292,20 @@ function resolve(s: ArkState): void {
 function nextRound(s: ArkState): void {
   const closed: ArkRoom[] = [];
   if (s.round === 1) {
+    const closable: ArkRoom[] = s.openRooms.filter(
+      (room) => room !== "isolation",
+    );
     const votes = Object.values(s.nominations).filter(
-      (room): room is ArkRoom => !!room && s.openRooms.includes(room),
+      (room): room is ArkRoom => !!room && closable.includes(room),
     );
     const chosen =
       votes.length && votes.every((room) => room === votes[0])
         ? votes[0]
-        : random(s).pick(s.openRooms);
+        : random(s).pick(closable);
     closed.push(chosen);
-    closed.push(random(s).pick(s.openRooms.filter((room) => room !== chosen)));
-  } else if (s.round === 2) closed.push(...s.openRooms);
+    closed.push(random(s).pick(closable.filter((room) => room !== chosen)));
+  } else if (s.round === 2)
+    closed.push(...s.openRooms.filter((room) => room !== "isolation"));
   s.results.push({
     round: s.round,
     infected: s.players.filter((id) => s.p[id].infected).length,
@@ -284,7 +327,11 @@ function nextRound(s: ArkState): void {
   for (const id of s.players) {
     const p = s.p[id];
     p.ap = ARK_AP;
-    p.room = p.cure ? "isolation" : null;
+    p.room = p.cure
+      ? "isolation"
+      : s.live && p.room !== "shelter" && p.room && s.openRooms.includes(p.room)
+        ? p.room
+        : null;
     p.intent = null;
     p.invitedBy = undefined;
     p.nextThink = s.t + random(s).int(3000, 12000);
@@ -303,12 +350,21 @@ function perceivedRisk(s: ArkState, who: CharId, other: CharId): number {
   let risk = e ? (e.infected ? 0.95 : e.round === s.round ? 0.05 : 0.25) : 0.25;
   for (const claim of s.claims
     .filter(
-      (c) => c.target === other && (c.kind === "red" || c.kind === "blue"),
+      (c) =>
+        c.target === other &&
+        (c.kind === "red" || c.kind === "blue") &&
+        arkField(s).memories[who].some((e) => e.who === c.from && e.at === c.t),
     )
     .slice(-6)) {
     const trust = (s.p[who].trust[claim.from] ?? 50) / 100;
     risk += (claim.kind === "red" ? 1 : -1) * trust * 0.16;
   }
+  if (
+    arkField(s).memories[who].some(
+      (e) => e.who === other && e.kind === "contradiction",
+    )
+  )
+    risk += 0.25;
   return Math.max(0, Math.min(1, risk));
 }
 function chooseRoom(s: ArkState, id: CharId): ArkRoom | null {
@@ -320,7 +376,9 @@ function chooseRoom(s: ArkState, id: CharId): ArkRoom | null {
   );
   const ranked = options
     .map((room) => {
-      const group = participants(s, room).filter((other) => other !== id);
+      const group = participants(s, room).filter(
+        (other) => other !== id && arkCanSee(s, id, other),
+      );
       let value = random(s).next() * (1.8 - st.strategy * 0.12);
       if (group.length >= ARK_ROOMS[room].capacity)
         return { room, value: -100 };
@@ -365,9 +423,10 @@ export function arkSignal(
     agree: [],
     oppose: [],
   };
+  arkWitness(s, from, kind === "invite" ? "invite" : "declare", kind, target);
   s.claims.push(claim);
   if (s.claims.length > 60) s.claims.splice(0, s.claims.length - 60);
-  for (const id of s.players.filter((x) => x !== from)) {
+  for (const id of s.players.filter((x) => x !== from && arkNear(s, x, from))) {
     const p = s.p[id];
     if (kind === "red" || kind === "blue") {
       const known = arkKnown(s, id, target);
@@ -379,7 +438,12 @@ export function arkSignal(
         claim.agree.push(id);
     }
   }
-  if (kind === "invite" && room && target !== "hero") {
+  if (
+    kind === "invite" &&
+    room &&
+    target !== "hero" &&
+    arkNear(s, from, target)
+  ) {
     const p = s.p[target];
     const agree =
       (p.trust[from] ?? 50) >= 45 &&
@@ -396,6 +460,7 @@ export function arkThink(s: ArkState, id: CharId): void {
   const p = s.p[id];
   if (p.cure || s.phase === "done") return;
   const ps = personality(id);
+  if (p.nextThink <= s.t || p.nextTalk <= s.t) arkFieldAi(s, id);
   if (p.nextTalk <= s.t && s.phase === "discuss") {
     p.nextTalk = s.t + random(s).int(14000, 26000);
     const e = random(s).pick(p.evidence);
@@ -424,6 +489,7 @@ export function arkThink(s: ArkState, id: CharId): void {
     p.nextThink = s.t + random(s).int(4500, 10000);
     if (
       !p.room ||
+      (p.ap > 1 && random(s).chance(0.14)) ||
       (arkLockAllowed(s) && ps.scheming > 65 && random(s).chance(0.25))
     )
       p.intent = chooseRoom(s, id);
@@ -487,9 +553,10 @@ export function arkTick(s: ArkState, dt: number): void {
   const end = Math.min(ARK_DURATION_MS, s.t + Math.max(0, dt));
   while (s.t < end && s.phase !== "done") {
     s.t = Math.min(end, s.t + 200);
+    arkObserve(s);
     const local = arkRoundTime(s);
     s.phase = arkPhaseAt(local);
-    if (local >= 120_000) resolve(s);
+    if (local >= ARK_MOVE_END_MS) resolve(s);
     for (const id of s.players) if (!s.live || id !== "hero") arkThink(s, id);
     if (!s.live && s.phase === "move")
       for (const id of random(s).shuffle([...s.players])) {
@@ -508,6 +575,7 @@ export function arkTick(s: ArkState, dt: number): void {
 function valid(s: ArkState, id: CharId, m: ArkMove): boolean {
   const p = s.p[id];
   if (!p || !m || s.phase === "done") return false;
+  if (isArkFieldMove(m)) return arkFieldValid(s, id, m);
   if (m.t === "sim") return !s.live || id !== "hero";
   if (m.t === "timeup") return true;
   if (p.cure && m.t !== "cure") return false;
@@ -540,6 +608,7 @@ function valid(s: ArkState, id: CharId, m: ArkMove): boolean {
       return (
         s.phase === "move" &&
         p.room === "monitor" &&
+        arkAtDevice(s, id) &&
         p.ap > 0 &&
         p.scanRound !== s.round &&
         s.players.includes(m.target) &&
@@ -549,8 +618,11 @@ function valid(s: ArkState, id: CharId, m: ArkMove): boolean {
       return (
         s.phase === "move" &&
         p.room === "control" &&
+        arkAtDevice(s, id) &&
+        p.ap > 0 &&
         s.round === 1 &&
         s.openRooms.includes(m.room) &&
+        m.room !== "isolation" &&
         !s.nominations[id]
       );
     case "lock":
@@ -573,6 +645,7 @@ function valid(s: ArkState, id: CharId, m: ArkMove): boolean {
         !!s.p[m.target] &&
         !s.p[m.target].cure &&
         p.room === s.p[m.target].room &&
+        arkNear(s, id, m.target) &&
         !s.traded.includes(`${s.round}:${id}:${m.target}`)
       );
   }
@@ -580,6 +653,10 @@ function valid(s: ArkState, id: CharId, m: ArkMove): boolean {
 }
 function act(s: ArkState, id: CharId, m: ArkMove): void {
   if (!valid(s, id, m)) return;
+  if (isArkFieldMove(m)) {
+    arkFieldAct(s, id, m);
+    return;
+  }
   const p = s.p[id];
   switch (m.t) {
     case "sim":
@@ -602,6 +679,7 @@ function act(s: ArkState, id: CharId, m: ArkMove): void {
       });
       break;
     case "scan":
+      arkWitness(s, id, "scan", undefined, m.target);
       p.ap--;
       p.scanRound = s.round;
       p.evidence.push({
@@ -614,11 +692,13 @@ function act(s: ArkState, id: CharId, m: ArkMove): void {
       break;
     case "close":
       s.nominations[id] = m.room;
+      p.ap--;
       p.points++;
       break;
     case "lock":
       if (p.room) {
         s.locks[p.room] = id;
+        arkWitness(s, id, "lock");
         p.ap--;
       }
       break;
@@ -669,7 +749,7 @@ export const ARK: MatchEngine<ArkState, ArkMove, ArkView> = {
       phase: "discuss",
       live: false,
       p: {},
-      openRooms: ["monitor", "medical", "control", "shelter"],
+      openRooms: ["monitor", "medical", "control", "shelter", "isolation"],
       locks: {},
       nominations: {},
       claims: [],
@@ -709,10 +789,14 @@ export const ARK: MatchEngine<ArkState, ArkMove, ArkView> = {
         source: "hint",
       });
     }
+    arkField(s);
     return s;
   },
   live(s) {
     s.live = true;
+    arkField(s);
+    if (s.round < 3 && !s.openRooms.includes("isolation"))
+      s.openRooms.push("isolation");
   },
   open: (s, id) => s.live && id === "hero" && s.phase !== "done",
   pending: (s) =>
@@ -735,14 +819,15 @@ export const ARK: MatchEngine<ArkState, ArkMove, ArkView> = {
   view(s, who) {
     const local = arkRoundTime(s);
     const end =
-      local < 60000
-        ? 60000
-        : local < 120000
-          ? 120000
-          : local < 160000
-            ? 160000
+      local < ARK_DISCUSS_MS
+        ? ARK_DISCUSS_MS
+        : local < ARK_MOVE_END_MS
+          ? ARK_MOVE_END_MS
+          : local < ARK_EFFECT_END_MS
+            ? ARK_EFFECT_END_MS
             : ARK_ROUND_MS;
     return {
+      field: arkFieldView(s, who),
       self: who,
       players: [...s.players],
       round: s.round,
@@ -753,12 +838,24 @@ export const ARK: MatchEngine<ArkState, ArkMove, ArkView> = {
       mine: who === "spectator" ? null : structuredClone(s.p[who]),
       rooms: ARK_KEYS.map((key) => ({
         key,
-        occupants: participants(s, key),
+        occupants: participants(s, key).filter(
+          (id) => who !== "spectator" && arkCanSee(s, who, id),
+        ),
         capacity: ARK_ROOMS[key].capacity,
         open: s.openRooms.includes(key),
         locked: !!s.locks[key],
       })),
-      claims: structuredClone(s.claims),
+      claims: structuredClone(
+        s.claims.filter(
+          (c) =>
+            who !== "spectator" &&
+            (c.from === who ||
+              arkField(s).memories[who].some(
+                (e) => e.at === c.t && e.who === c.from,
+              ) ||
+              arkNear(s, who, c.from)),
+        ),
+      ),
       promises: structuredClone(
         s.promises.filter((p) => p.from === who || p.target === who),
       ),
