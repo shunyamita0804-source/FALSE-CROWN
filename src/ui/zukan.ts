@@ -22,10 +22,11 @@ const KIND_ORDER: readonly ZukanKind[] = ['trouble', 'pair', 'talk', 'night', 'r
 
 const seenSet = (): Set<string> => new Set(G.meta.zukan ?? []);
 
-export function zukanScreen(): Promise<void> {
+/** open を渡すと、その人の画面から開く（開発者メニューの確認用。戻るで一覧へ） */
+export function zukanScreen(open?: NpcId): Promise<void> {
   return new Promise((resolve) => {
     let layer: Layer;
-    let who: NpcId | null = null;
+    let who: NpcId | null = open ?? null;
     let expr = 0;
     let wear = 0;
     const body = h('div', { class: 'zk' });

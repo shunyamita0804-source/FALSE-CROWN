@@ -726,11 +726,28 @@ export function devMenu(): Promise<GameState | null> {
       done(s);
     };
     /** 図鑑を全部見た扱いで開く（印は保存しない。閉じたら元の印に戻す） */
-    const zukanAllCase = async () => {
+    const zukanAllCase = async (open?: NpcId) => {
       const prev = G.meta.zukan;
       G.meta.zukan = [...zukanAllKeys(), ...Object.entries(NIGHT_RESERVED).flatMap(([n, ps]) => ps.map((p) => `wear:${n}:${p}`))];
-      try { await zukanScreen(); } finally { G.meta.zukan = prev; }
+      try { await zukanScreen(open); } finally { G.meta.zukan = prev; }
     };
+    /**
+     * ゲームホールの待機（v0.158.1、PR #329：会話の画面の上に雑談の話題を重ねるとアップ絵が左右に 2 枚出た）。
+     * DAY1 のアセンブルパズルは CPU で済ませ、順位の発表の後の暗転から（全員ホールの輪、11:30）。近くの人に話しかけ「話をする」→「雑談」
+     */
+    const hallWaitCase = () => {
+      const s = useNewDay1(fresh());
+      s.phase = 'morning';
+      s.flags.phaseKey = '1:morning';
+      s.seen.push('S00', 'S01A');
+      startMorning(s);
+      runToEnd(s, assemblySlot(s));
+      finishAssembly(s);
+      s.flags.hallWait = s.day;
+      done(s);
+    };
+    /** DAY1 アセンブルパズルから（自己紹介の後。パズル → 順位の発表 → ゲームホールの待機） */
+    const asmCase = () => { const x = useNewDay1(fresh()); x.flags.openingDone = true; x.phase = 'morning'; done(x); };
     /** ショップを製品版の鍵ありで開く（鍵を「見ない」にしていると全部持っている扱いになるため） */
     const shopCase = async (focus?: ProductId) => {
       const prev = devLocks();
@@ -738,7 +755,7 @@ export function devMenu(): Promise<GameState | null> {
       try { await shopScreen(focus); } finally { setDevLocks(prev); render(); }
     };
     // 2026-12-02 本人「DAY1・2・3 のメインマッチと監獄マッチが試遊できればいい」でメニューから外した検証用。必要になったら render に戻す
-    void [nightFixCase, prisonWashCase, registerCase, nightWearCase, prisonCellsCase, knockCase, startAt, heistPractice, heistAt, protoAt, outbreakAt, contrabandPractice, day3Practice, finalCase, medalCase, startIn, legacyCase, giveBgClues, talkCase, bondsCase, testMatch, unIntroduce, protoState, isPrivateRoom, isRetired, ROOM_IDS, CATALOG, isImplemented, saveMeta, TALK_PROTO, strategyEnabled, recOf, openLock, runToEnd, choose, toast];
+    void [shopCase, castCase, castPickScreen, dannyNightCase, nightFixCase, prisonWashCase, registerCase, nightWearCase, prisonCellsCase, knockCase, startAt, heistPractice, heistAt, protoAt, outbreakAt, contrabandPractice, day3Practice, finalCase, medalCase, startIn, legacyCase, giveBgClues, talkCase, bondsCase, testMatch, unIntroduce, protoState, isPrivateRoom, isRetired, ROOM_IDS, CATALOG, isImplemented, saveMeta, TALK_PROTO, strategyEnabled, recOf, openLock, runToEnd, choose, toast];
     const tag = (kind: '正式' | '仮') => h('span', { class: `tag dev-${kind === '正式' ? 'ok' : 'temp'}` }, kind);
     const row = (...items: (HTMLElement | null)[]) => h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap;align-items:center' }, ...items);
     const b = (label: string, fn: () => void) => button(label, fn, { small: true });
@@ -749,12 +766,14 @@ export function devMenu(): Promise<GameState | null> {
       clear(body);
       body.append(
         h('div', { class: 'note-box' }, '開発版だけの試遊メニューです（製品版には含まれません）。どのボタンも新しい大会を作り直し、その競技のルール説明から始まります（前の日は自動対戦で済ませます）。監獄マッチは主人公を監獄棟に入れて始めます。印：', tag('正式'), ' 採用済み ', tag('仮'), ' 試作（数値や構成が未確定）'),
-        // 12-06 夜の公開分（v0.157.0：PR #324・#326）をすぐ確かめる入口（2026-12-06 本人「開発メニューからも」）。v0.156.0 の入口は void の列に残した
-        sec('【v0.157.0 の確認】', `図鑑・ショップの並び・参加者のカスタマイズ・${NPC_BY_ID.npc_07_tachibana.short}の個室の夜`,
-          row(h('small', { class: 'dim' }, '図鑑'), b('図鑑を開く（今の印のまま）', () => void zukanScreen()), b('図鑑（全部見た扱い、保存しない）', () => void zukanAllCase())),
-          row(h('small', { class: 'dim' }, 'ショップ'), b('ショップ（製品版の鍵あり）', () => void shopCase()), b('参加者のカスタマイズを光らせて開く', () => void shopCase('cast'))),
-          row(h('small', { class: 'dim' }, '参加者のカスタマイズ'), b('参加者登録（2 画面目で「自分で選ぶ」）', () => void castCase()), b('参加者を選ぶ画面だけ', () => void castPickScreen())),
-          row(h('small', { class: 'dim' }, `${NPC_BY_ID.npc_07_tachibana.short}の個室の夜`), b(`${NPC_BY_ID.npc_07_tachibana.short}の部屋の前から（DAY2 消灯後、一枚絵の夜の話）`, () => void dannyNightCase()))),
+        // 12-06 夜の公開分（v0.158.1：PR #328・#329・#330）をすぐ確かめる入口。v0.157.0 の入口は void の列に残した
+        sec('【v0.158.1 の確認】', '図鑑の人物画面・ホール待機中の話しかけ・アセンブルパズル（iPhone の負荷）',
+          row(h('small', { class: 'dim' }, '図鑑の人物画面'),
+            b(`${NPC_BY_ID.npc_03_kurose.short}（全部見た扱い、部屋着 D まで）`, () => void zukanAllCase('npc_03_kurose')),
+            b(`${NPC_BY_ID.npc_11_kisaragi.short}（今の印のまま、部屋着 D は ？）`, () => void zukanScreen('npc_11_kisaragi')),
+            b('図鑑の一覧から（全部見た扱い）', () => void zukanAllCase())),
+          row(h('small', { class: 'dim' }, 'ホール待機中の話しかけ'), b('DAY1 ゲームホールの待機から（近くの人に話しかけ「話をする」→「雑談」）', () => hallWaitCase())),
+          row(h('small', { class: 'dim' }, 'アセンブルパズル'), b('DAY1 アセンブルパズルから（説明 → 3 ラウンド）', () => asmCase()))),
         sec('【DAY1】', '12 人。メインマッチは新クラウン・インサイト（試作）',
           row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('新クラウン・インサイト（受付のくじから）', () => void mainAt(1, 'cin')), b('練習卓で（会場なし）', () => void cinPractice())),
           row(tag('正式'), h('small', { class: 'dim' }, '本編の流れ'), b('オープニングから', () => { const x = unIntroduce(useNewDay1(fresh())); delete x.flags.openingDone; delete x.flags.heroMotive; done(x); }), b('開会式から', () => { const x = unIntroduce(useNewDay1(fresh())); x.flags.openingDone = true; done(x); }),
