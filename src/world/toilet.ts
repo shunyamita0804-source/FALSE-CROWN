@@ -19,7 +19,7 @@
 import type { CharId } from '../data/characters';
 import type { GameState, Actor } from '../core/types';
 import { ROOMS } from './maps';
-import { moveActor, occupiedSet, setPathTo, setRouteTo, speedOf } from './sim';
+import { moveActor, occupiedSet, placeIn, setPathTo, setRouteTo, speedOf } from './sim';
 
 const T = 64;
 export const TOILET_ROOMS = ['toilet_male', 'toilet_female', 'prison_toilet_male', 'prison_toilet_female'] as const;
@@ -223,6 +223,30 @@ export function fleeToCubicle(state: GameState, who: CharId, ms: number): void {
   if (v) { v.stage = 'seek'; v.pre = true; v.tries = 0; v.basin = undefined; v.washFrom = undefined; v.t = state.simTime; }
   else visits(state)[who] = { stage: 'seek', t: state.simTime, tries: 0, pre: true };
   a.path = []; a.route = []; a.busyUntil = 0;
+}
+
+/** その部屋で、今すぐ人を入れられる個室（使われていない・扉の前に誰も立っていない）。無ければ undefined */
+export function freeCubicle(state: GameState, room: string): CubicleDef | undefined {
+  if (!isCubicleRoom(room)) return undefined;
+  const occ = occupiedSet(state, room);
+  return cubiclesOf(room).find((c) => !cubicleUse(state, room, c.id) && !occ.has(`${c.front.x},${c.front.y}`));
+}
+/**
+ * 出来事のために、その人をもう個室の中にこもっていたことにする（2026-12-06 本人「紙をくれ」が前室で立ったまま起きた。
+ * 紙がない人は男女の中の個室の扉の向こうから声をかける）。ms だけこもってから、ふだん通り出て手を洗い、前室へ
+ */
+export function placeInCubicle(state: GameState, who: CharId, room: string, ms: number): boolean {
+  const def = freeCubicle(state, room);
+  const kind = kindOfRoom(room);
+  if (!def || !kind || cubicleOf(state, who)) return false;
+  const a = state.actors[who];
+  placeIn(state, who, room, def.front);
+  if (a.pos.x !== def.front.x || a.pos.y !== def.front.y) return false;
+  a.pos.dir = 'up';
+  a.goal = { kind: 'goto', room, note: kind, until: state.simTime + 120_000 };
+  visits(state)[who] = { stage: 'seek', t: state.simTime, tries: 0, pre: true };
+  uses(state)[key(room, def.id)] = { who, phase: 'use', t: state.simTime, useMs: ms };
+  return true;
 }
 
 /** 扉が開いている（開いた絵を出す）か */

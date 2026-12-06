@@ -11,6 +11,7 @@ import { t } from '../i18n/i18n';
 import { Sound } from '../audio/audio';
 import { choose, toast } from '../ui/dom';
 import { distance } from '../world/sim';
+import { cellAtTile } from '../world/cells';
 import { aliveNpcs } from '../core/state';
 import { rivalBubble, wingOf } from '../core/wing';
 import { resolveWing, wingLines, wingPending } from '../core/wingEvents';
@@ -34,7 +35,8 @@ export function wingTick(): void {
     resolveWing(s, st, null);
     return;
   }
-  if (hero.pos.room !== 'prison_cells' || G.heroBusy) { armed = null; return; }
+  // 房（自分の個室・ほかの房）の中では始めない。共同の床（食卓・通路）に出てから（12-06 本人「個室にいるのにこのイベントが」）
+  if (hero.pos.room !== 'prison_cells' || G.heroBusy || cellAtTile(hero.pos.room, hero.pos.x, hero.pos.y)) { armed = null; return; }
   if (!armed || armed.key !== st.key) { armed = { key: st.key, at: s.simTime }; return; }
   if (s.simTime - armed.at < DELAY) return;
   armed = null;

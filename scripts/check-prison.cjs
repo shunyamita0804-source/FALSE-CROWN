@@ -47,7 +47,7 @@ const R = 'prison_cells';
     return { keys: imgs.map((o) => o.texture.key), props: f.props.length, cells: f.cells, seats: f.seats.map((q) => ({ id: q.id, cell: q.cell, a: q.a, hip: q.hip, prop: q.prop })), doors: f.props.filter((p) => p.door).map((p) => ({ id: p.id, cell: p.door.cell, frames: p.door.frames, depth: p.depth })), cam: { w: F.cameras.main.worldView.width, h: F.cameras.main.worldView.height } };
   }, [R]);
   const bg = info.keys.filter((k) => k.includes('maps/'));
-  check('背景は v10（1202 の床・両端の壁 1206）の 1 枚だけ', bg.length === 1 && bg[0] === 'asset:maps/b1/prison_v10', JSON.stringify(bg));
+  check('背景は v11（1202 の床・両端の壁と仕切り壁の位置 1206）の 1 枚だけ', bg.length === 1 && bg[0] === 'asset:maps/b1/prison_v11', JSON.stringify(bg));
   check('旧の房の家具（props/redesign/prison_*）を描かない', !info.keys.some((k) => k.includes('props/redesign/prison')), '');
   check('部品を描く（v6 の房・格子・柱・扉・食卓と、v7 の詰所・運動と読書の一角。影・光）', info.keys.filter((k) => k.includes('props/prison/')).length >= info.props - 2, `${info.keys.filter((k) => k.includes('props/prison/')).length} / ${info.props}`);
   check('カメラは全体を縮めない（見えている範囲の高さ 720 前後）', info.cam.h >= 700 && info.cam.h <= 740, JSON.stringify(info.cam));
