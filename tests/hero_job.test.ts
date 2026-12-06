@@ -3,9 +3,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
-import { HERO_JOBS, JOB_AFF, applyJobStart, heroFame, heroFameLevel, jobAffinity, jobsFor } from '../src/core/heroJob';
+import { FAME_START, HERO_JOBS, JOB_AFF, applyJobStart, heroFame, heroFameLevel, jobAffinity, jobsFor } from '../src/core/heroJob';
 import { friendOf, respectOf } from '../src/core/friendship';
 import { NPC_IDS } from '../src/data/characters';
+import { rel } from '../src/core/state';
 
 describe('主人公の職業', () => {
   it('はじめは 4 つ。2 周目で格上げの 4 つ、特別な職業 2 つが増える。格上げは元の職業を持つ', () => {
@@ -32,22 +33,25 @@ describe('主人公の職業', () => {
     const r0 = respectOf(s, n);
     applyJobStart(s);
     applyJobStart(s);
-    expect(friendOf(s, n)).toBe(f0 + 5);
-    expect(respectOf(s, n)).toBe(r0 + 5);
+    expect(friendOf(s, n)).toBe(f0 + FAME_START.friend);
+    expect(respectOf(s, n)).toBe(r0 + FAME_START.respect);
+    expect(FAME_START.friend).toBe(10);
   });
 });
 
 describe('職業と NPC の好き嫌い（2026-12-04 本人OK）', () => {
-  it('ニートはリチャードに嫌われ、ダニーに好かれる。最初の友好度に 段 × 3 が足される', () => {
+  it('ニートはリチャードに嫌われ、ダニーに好かれる。友好度は 0 のまま、見えない好感に 段 × 3 が足される（2026-12-06）', () => {
     const s = freshState(1);
     s.flags.heroJob = 'neet';
     const R = 'npc_04_mido', D = 'npc_07_tachibana';
     expect(jobAffinity(s, R).v).toBe(-2);
     expect(jobAffinity(s, D).v).toBe(1);
-    const r0 = friendOf(s, R), d0 = friendOf(s, D);
+    const r0 = rel(s, R, 'hero').like, d0 = rel(s, D, 'hero').like;
     applyJobStart(s);
-    expect(friendOf(s, R)).toBe(Math.max(0, r0 - 2 * JOB_AFF.friend));
-    expect(friendOf(s, D)).toBe(d0 + JOB_AFF.friend);
+    expect(friendOf(s, R)).toBe(0);
+    expect(friendOf(s, D)).toBe(0);
+    expect(rel(s, R, 'hero').like).toBe(r0 - 2 * JOB_AFF.friend);
+    expect(rel(s, D, 'hero').like).toBe(d0 + JOB_AFF.friend);
   });
 
   it('主人公の性別で分かれる（ホストはロザリーに♥、キャバ嬢はリチャードに♥）。全部の職業に行があり、段は -2〜+2', () => {

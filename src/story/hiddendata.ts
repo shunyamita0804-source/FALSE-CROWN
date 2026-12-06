@@ -74,8 +74,6 @@ const EVIDENCE_SRC: Evidence[] = [
   { id: 'E10', person: 'npc_10_kujo', subject: '{short:npc_10_kujo}', text: '過去の参加者カードに、{name:npc_10_kujo}の名前。' },
   { id: 'E11', person: 'npc_11_kisaragi', subject: '{short:npc_11_kisaragi}', text: 'オブザーバーから{name:npc_11_kisaragi}への、公開されていない依頼書。中身は別の記録にある。' },
   { id: 'E12', person: 'npc_12_kuze', subject: '{short:npc_12_kuze}', text: 'CROWN 計画の発足の文書に、{name:npc_12_kuze}の署名。' },
-  { id: 'E13', person: 'npc_13_marta', subject: '{short:npc_13_marta}', text: '主催者が出資する会社との労働争議の和解書。組合側の交渉担当の欄に、{name:npc_13_marta}の署名。' },
-  { id: 'E14', person: 'npc_14_nora', subject: '{short:npc_14_nora}', text: '過去の大会の失踪を追う特集の原稿。読み手の欄に{name:npc_14_nora}の名前、放送の記録には「見送り」。' },
   { id: 'E15', person: 'npc_15_helena', subject: '{short:npc_15_helena}', text: '主催者が出資する大学の研究室の論文の写し。筆頭著者は教授、実験の記録の筆跡は{name:npc_15_helena}のもの。' },
 ];
 const H07_SRC: Quiz[] = [
@@ -91,8 +89,6 @@ const H07_SRC: Quiz[] = [
   { prompt: '{short:npc_10_kujo}', options: ['過去の参加者', '約束と裏切りの研究', '招待状の照合の相手'], answer: 0, evidence: ['E10'] },
   { prompt: '{short:npc_11_kisaragi}', options: ['数理モデルの開発', '過去の競技の記録を持つ', '主催者からの依頼'], answer: 2, evidence: ['E11'] },
   { prompt: '{short:npc_12_kuze}', options: ['主催者の出資先の広告モデル', '消えた元相方を探す', '計画の創設者'], answer: 2, evidence: ['E12'] },
-  { prompt: '{short:npc_13_marta}', options: ['出資先との争議の和解', '過去の競技の記録を持つ', '計画の創設者'], answer: 0, evidence: ['E13'] },
-  { prompt: '{short:npc_14_nora}', options: ['研究への出資', '失踪の特集を見送った', '過去の参加者'], answer: 1, evidence: ['E14'] },
   { prompt: '{short:npc_15_helena}', options: ['過去の競技の記録を持つ', '研究の成果を奪われた', '主催者からの依頼'], answer: 1, evidence: ['E15'] },
 ];
 

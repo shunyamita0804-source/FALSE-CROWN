@@ -2,6 +2,7 @@
  * シャワー・トイレの小さな出来事の流れ（決まりは core/washEvents.ts、台詞は data/wash_events.json）。
  * 主人公が前室（か男女の内部）に入ると、少しして起きる。相手がまだ来ていなければ、入った時にはもう居たことにする。
  */
+import { distTier } from '../core/friendship';
 import { G } from './game';
 import { fillLine, toStory } from './life';
 import { choose, toast } from '../ui/dom';
@@ -12,6 +13,7 @@ import {
   WASH, WASH_ROOMS, fillWash, resolveWash, stuckHelper, stuckLetsIn, tierLine, tierOf, vestibuleOf, washDone, washPlan, xCount, type WashPlan,
 } from '../core/washEvents';
 import { wingNpcs } from '../core/lifeScenes';
+import { playLoverEvent } from './lover';
 import type { CharId, NpcId } from '../data/characters';
 
 type L = { s: string; t: string; e?: string };
@@ -76,6 +78,12 @@ async function ask<T extends string>(title: string, q: string, opts: { label: st
 
 async function run(p: WashPlan): Promise<void> {
   const s = G.state!;
+  // 恋人の場面（app/lover.ts）
+  if (p.id === 'lv_shower' || p.id === 'lv_toilet') {
+    await playLoverEvent(p.id === 'lv_shower' ? 'shower' : 'toilet', p.a!);
+    resolveWash(s, p, '');
+    return;
+  }
   const W = WASH[p.id];
   const a = p.a;
   const nm = (x?: CharId) => (x ? shortName(s, x) : '');
@@ -160,7 +168,8 @@ async function run(p: WashPlan): Promise<void> {
     }
     case 'x_bump': {
       const P = W.people[a!];
-      const second = xCount(s, 'x_bump', a!) >= 1;
+      // 2 回目の台詞（「また会ったな」の親しい言い方）は打ち解けた段から。他人・顔見知りのうちは 1 回目の台詞のまま（2026-12-06 の距離感）
+      const second = xCount(s, 'x_bump', a!) >= 1 && distTier(s, a!) >= 2;
       await story([{ s: 'narrator', t: intro }, { s: a!, t: fillWash(s, second ? P.r2 : P.r1, p, a), e: second ? 'smile' : 'surprise' }]);
       const pick = await ask(W.title, W.q, [{ label: W.plain, value: 'plain' }, { label: W.praise, value: 'praise' }, { label: W.away, value: 'away' }], 'away');
       await story([{ s: 'hero', t: W[`${pick}Line`] }, { s: a!, t: fillWash(s, P[pick], p, a), e: pick === 'praise' ? 'smile' : 'normal' }, { s: 'narrator', t: fillWash(s, W.after, p) }]);

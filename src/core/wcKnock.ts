@@ -9,8 +9,8 @@
  */
 import data from '../data/wc_knock.json';
 import type { NpcId } from '../data/characters';
-import { addFriend, friendOf } from './friendship';
-import { addInfo, adjustRel, aliveNpcs, learn, rel, shortName } from './state';
+import { FRIEND, addFriend, distTier, friendOf } from './friendship';
+import { addInfo, adjustRel, aliveNpcs, learn, rel, shortName, markTell } from './state';
 import { ROMANCE } from './washEvents';
 import type { GameState } from './types';
 
@@ -22,7 +22,11 @@ export type WorryPick = 'ask' | 'pretend' | 'stay';
 export type SecretPick = 'ask' | 'ally' | 'drop';
 export type ToiletPick = WorryPick | SecretPick;
 type ToiletSet = { hear: string; open: string } & Record<string, string>;
-interface Person { door_t: string; door_s: string; re: Record<DoorPick, string>; knock1: KnockSet; knock2: KnockSet; shower?: { knock1: Record<KnockPick, string>; knock2: Record<KnockPick, string> }; toilet?: { kind: ToiletKind; k1: ToiletSet; k2: ToiletSet } }
+interface Person {
+  door_t: string; door_s: string; re: Record<DoorPick, string>; knock0?: KnockSet; knock1: KnockSet; knock2: KnockSet;
+  shower?: { knock0?: Record<KnockPick, string>; knock1: Record<KnockPick, string>; knock2: Record<KnockPick, string> };
+  toilet?: { kind: ToiletKind; k0?: Partial<ToiletSet>; k1: ToiletSet; k2: ToiletSet };
+}
 export const KNOCK = data as unknown as { ui: Record<string, string>; people: Record<string, Person> };
 
 /** 1 段目の後に、相手が個室にこもる長さ（simTime の ms。前室から戻ってノックできるだけの長さ） */
@@ -49,15 +53,23 @@ export function resolveDoor(s: GameState, room: string, n: NpcId, pick: DoorPick
   return addFriend(s, 'hero', n, d, `wcDoor:${dk(s, room, n)}`);
 }
 
-/** ノックの台詞（その人に初めてか、2 回目からか） */
+/**
+ * ノックの台詞は距離感の段で分ける（2026-12-06）：他人（友好度 20 未満）＝knock0、顔見知り＝knock1、打ち解けた段から＝knock2。
+ * 前は「その人に初めてか 2 回目からか」だった（初対面に近い DAY1 でも 2 回目なら親しい台詞が出た）。
+ */
+const knockKey = (s: GameState, n: NpcId): 'knock0' | 'knock1' | 'knock2' => {
+  const d = distTier(s, n);
+  return d === 0 && KNOCK.people[n]?.knock0 ? 'knock0' : d >= 2 ? 'knock2' : 'knock1';
+};
 export function knockLines(s: GameState, n: NpcId, shower = false): KnockSet {
   const P = KNOCK.people[n];
-  const k = knockCount(s, n) >= 1 ? 'knock2' : 'knock1';
+  const k = knockKey(s, n);
   // シャワーの返事は別（色恋の度合いに合わせて少し艶っぽく。2026-12-05 本人）
-  return shower && P.shower ? { ...P[k], ...P.shower[k] } : P[k];
+  const sh = P.shower?.[k];
+  return (shower && sh ? { ...P[k], ...sh } : P[k]) as KnockSet;
 }
 /** ロザリーのシャワーの軽口：「開けてみなさい♡」と返され、主人公は度胸がなく自動で出ていく（2026-12-05 本人） */
-export const dareOut = (n: NpcId, shower: boolean, pick: KnockPick): boolean => shower && pick === 'joke' && n === 'npc_11_kisaragi';
+export const dareOut = (s: GameState, n: NpcId, shower: boolean, pick: KnockPick): boolean => shower && pick === 'joke' && n === 'npc_11_kisaragi' && knockKey(s, n) !== 'knock0';
 /** ノックへの答え。謝るのはだれにでも効く。話す・軽口は色恋の度合いと友好度しだい。ヘレナは軽口を嫌う */
 export function resolveKnock(s: GameState, room: string, n: NpcId, pick: KnockPick): number {
   s.flags[`wcKnocked:${dk(s, room, n)}`] = 1;
@@ -79,11 +91,15 @@ export function resolveKnock(s: GameState, room: string, n: NpcId, pick: KnockPi
 // secret＝芯の強い人：人目のない扉一枚の場所で、内密の話をしにノックする。警戒・信用している相手を聞くと手帳の情報に残る（翌日から使える）。
 
 export const toiletKind = (n: NpcId): ToiletKind | null => KNOCK.people[n]?.toilet?.kind ?? null;
-/** その人に初めてか（k1）、2 回目からか（k2）のトイレのノックの台詞 */
+/** 内密の話で「誰なら信用できる？」を聞く段か（打ち解けた段から。それより前は「誰を警戒している？」） */
+export const trustAsk = (s: GameState, n: NpcId): boolean => distTier(s, n) >= 2;
+/** トイレのノックの台詞：他人＝k0（聞こえる音は k1 のまま）、顔見知り＝k1、打ち解けた段から＝k2（2026-12-06） */
 export function toiletLines(s: GameState, n: NpcId): ToiletSet | null {
   const T = KNOCK.people[n]?.toilet;
   if (!T) return null;
-  return knockCount(s, n) >= 1 ? T.k2 : T.k1;
+  const d = distTier(s, n);
+  if (d === 0 && T.k0) return { ...T.k1, ...T.k0 } as ToiletSet;
+  return d >= 2 ? T.k2 : T.k1;
 }
 /** 内密の話で名前が出る相手：初めて＝いちばん警戒している人、2 回目から＝いちばん信用している人（主人公は除く。今の関係そのまま） */
 export function secretTarget(s: GameState, n: NpcId, second: boolean): NpcId | null {
@@ -95,14 +111,16 @@ export function secretTarget(s: GameState, n: NpcId, second: boolean): NpcId | n
 /** 内密の話に乗ってくれる度合い（ヘレナは厳しめ） */
 const opens = (s: GameState, n: NpcId, ally: boolean): boolean => {
   const f = friendOf(s, n);
-  const need = (ally ? 40 : 20) + (n === 'npc_15_helena' ? 15 : 0) - (ROMANCE[n] ?? 0) * 3;
+  // 他人の段（20 未満）は誰も話さない。聞くのは顔見知りから、組むのは打ち解けた段から（2026-12-06 の距離感）
+  if (distTier(s, n) === 0) return false;
+  const need = (ally ? FRIEND.tier.open : FRIEND.tier.known) + (n === 'npc_15_helena' ? 15 : 0) - (ROMANCE[n] ?? 0) * 3;
   return f >= need;
 };
 export interface ToiletResult { d: number; key: string; t?: NpcId; noted?: boolean }
 /** トイレのノックへの答え。返す key は台詞の名前（askNo・allyNo を含む） */
 export function resolveToilet(s: GameState, room: string, n: NpcId, pick: ToiletPick): ToiletResult {
   s.flags[`wcKnocked:${dk(s, room, n)}`] = 1;
-  const second = knockCount(s, n) >= 1;
+  const second = trustAsk(s, n);
   s.flags[`knockN:${n}`] = knockCount(s, n) + 1;
   const fk = `wcKnock:${dk(s, room, n)}`;
   if (toiletKind(n) === 'worry') {
@@ -123,5 +141,6 @@ export function resolveToilet(s: GameState, room: string, n: NpcId, pick: Toilet
   const text = (second ? U.s_info2 : U.s_info).replace('{a}', shortName(s, n)).replace('{t}', shortName(s, t));
   const info = addInfo(s, { kind: 'profile', text, truth: true, about: [n, t], source: n, value: 2, tags: ['wash', 'knock', second ? 'trust' : 'rival'] });
   learn(s, 'hero', info.id, n, 1);
+  markTell(s, n, 'hero', info.id, { secret: true });
   return { d: addFriend(s, 'hero', n, n === 'npc_15_helena' ? 0 : 1, fk), key: 'ask', t, noted: true };
 }

@@ -3,6 +3,7 @@
  * 競技の勝敗、棟分け、脱落はすべて core/ のルールで決まり、ここは結果に従って画面と物語を進めるだけ。
  * 主人公専用の分岐は「プレイヤーが操作するか」「プレイヤーが脱落したら終局」だけで、勝敗への補正は一切ない。
  */
+import { switchPledges } from '../core/ripple';
 import { noteSource } from '../audio/voice';
 import { actorsIn } from '../world/sim';
 import { canHaveMeal, haveMeal, names as mealNames } from './meal';
@@ -55,7 +56,7 @@ import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toa
 import { peopleRow } from '../ui/peoplecard';
 import { fxPop, setNightWearResolver } from '../ui/art';
 import { NIGHT_HALL, canEnter, denyReason, genderOf, wingBlocked } from '../world/access';
-import { checkMishap, nightKnock, nightOutAllowed, openFridge, prisonRequests } from './life';
+import { checkMishap, nightKnock, nightOutAllowed, openFridge, openShop, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
 import { wingTick } from './wingScenes';
 import { soroeTick } from './wingMorning';
@@ -843,6 +844,7 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
   }
   // 冷蔵庫（リビングの飲料台）：品を選んで、ここで食べるか持っていく（app/life.ts）
   if (event === 'fridge') { await openFridge(); return; }
+  if (event === 'wagon' || event === 'canteen') { await openShop(event); return; }
   // 共同牢の食卓の嘘つきダイス・運動の一角の腕立て勝負（ui/subhub.ts）：自由時間だけ。消灯後は眺めるだけ
   if (event === 'prison_dice' || event === 'prison_pushup') {
     if (freeEnd && s.phase !== 'curfew') await (event === 'prison_dice' ? diceTableScreen() : pushupScreen());
@@ -1246,6 +1248,9 @@ async function step(s: GameState): Promise<boolean> {
         lastCompanions = [];
       }
       const g = s.gather;
+      // メインマッチの集合の時：「次は協力しよう」の約束をした人が、もっと強い相手に乗り換えることがある（core/ripple.ts）。
+      // 主人公が乗り換えられた時は、集合の時に見えるので手帳に残る（言い訳は結果発表の後）
+      if (!prison) switchPledges(s);
       if (heroGoes(g)) {
         showField(true);
         setFieldBgm();

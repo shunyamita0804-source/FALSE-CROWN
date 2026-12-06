@@ -3762,6 +3762,8 @@ html[data-ui-assets~="v11/life/item_slot_disabled"] .fr-slot[disabled] { backgro
   background: #b8293d; border: 1px solid var(--gold); border-radius: 50%; box-sizing: border-box; }
 html[data-ui-assets~="v11/life/count_badge"] .fr-count { background: var(--asset-v11-life-count-badge) center / 100% 100% no-repeat; border: 0; }
 .fr-taste { position: absolute; top: 5px; left: 5px; width: 24px; height: 24px; }
+/* ワゴン・売店の値段（数のバッジの代わり。2026-12-06） */
+.fr-price { position: absolute; top: -6px; right: -6px; padding: 3px 8px; font-size: 0.68em; font-weight: 700; color: #1a1206; background: var(--gold); border-radius: 999px; white-space: nowrap; }
 .btn.has-ic .item-ic { width: 40px; height: 40px; margin: -6px 0; }
 
 /* ===== クラウン・テリトリー（ct。src/ui/ctboard.ts・games/ct.ts・games/cthall.ts）===== */
@@ -5327,3 +5329,26 @@ html[data-ui-assets~="v11/cin/cn_day_sep"] .cin-sep.cin-focus { border-image: no
 .pm-lane-btn.on { background: #e3c77e; color: #1a1406; border-color: #e3c77e; font-weight: 700; }
 /* 個別チャットの上に問いかけなどの窓が開いた時は、その窓を上に見せる（個別チャットは一番上ではない間は押せないので、見た目もそろえる。2026-12-06） */
 .pm-layer.layer-covered { z-index: auto; }
+
+
+/* ===== 上の帯のピース（2026-12-06 本人：ピースの存在感が無い。時計と区切って、独立した札にする） ===== */
+.hud-pieces { position: relative; display: inline-flex; align-items: center; flex: none; height: 38px; margin-left: 6px; padding: 0 12px 0 16px;
+  background: radial-gradient(ellipse 60% 70% at 55% 50%, rgba(255,200,100,0.16), rgba(255,200,100,0) 75%); }
+/* 時計との区切り：上下が消えていく金の細い縦線と、真ん中の小さな菱形 */
+.hud-pieces::before { content: ""; position: absolute; left: -0.5px; top: -4px; bottom: -4px; width: 2px;
+  background: linear-gradient(180deg, rgba(214,168,76,0), rgba(240,206,120,1) 30%, rgba(240,206,120,1) 70%, rgba(214,168,76,0)); }
+.hud-pieces::after { content: ""; position: absolute; left: -3px; top: 50%; width: 7px; height: 7px; transform: translateY(-50%) rotate(45deg);
+  background: linear-gradient(135deg, #fff0bf, #c9973a); box-shadow: 0 0 6px rgba(255,200,100,0.7); }
+.hud-pieces .piece { gap: 7px; font-family: var(--serif); font-weight: 700; font-size: 1.22em; line-height: 1; color: #f6d983;
+  text-shadow: 0 0 8px rgba(255,196,90,0.45), 0 1px 2px #000; letter-spacing: 0.02em; }
+.hud-pieces .piece::before { filter: drop-shadow(0 0 5px rgba(255,200,100,0.55)); }
+html[data-ui-assets~="icons/piece_gold"] .hud-pieces .piece::before { width: 1.45em; height: 1.45em; }
+/* 増えた・減った時の一度きりの動き */
+.hud-pieces.up .piece { animation: hudPcUp 0.7s ease-out; }
+.hud-pieces.down .piece { animation: hudPcDown 0.7s ease-out; }
+@keyframes hudPcUp { 0% { transform: scale(1); } 30% { transform: scale(1.22); color: #fff3c4; text-shadow: 0 0 14px rgba(255,214,120,0.95), 0 1px 2px #000; } 100% { transform: scale(1); } }
+@keyframes hudPcDown { 0% { transform: translateX(0); } 20% { transform: translateX(-3px); color: #ff9c8c; } 40% { transform: translateX(3px); } 60% { transform: translateX(-2px); } 100% { transform: translateX(0); } }
+.hud-pieces-d { position: absolute; right: 10px; top: 100%; margin-top: -9px; font-size: 0.7em; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none;
+  color: #ffe7a0; text-shadow: 0 0 6px rgba(255,196,90,0.9), 0 1px 2px #000; animation: hudPcD 1.6s ease-out forwards; }
+.hud-pieces.down .hud-pieces-d { color: #ffb0a2; text-shadow: 0 0 6px rgba(255,90,70,0.7), 0 1px 2px #000; }
+@keyframes hudPcD { 0% { opacity: 0; transform: translateY(6px); } 15% { opacity: 1; transform: translateY(0); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-4px); } }

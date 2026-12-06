@@ -203,30 +203,6 @@
         "kana": "くぜ そういちろう"
       }
     },
-    "npc_13_marta": {
-      "status": "renamed",
-      "ja": {
-        "name": "マルタ",
-        "short": "マルタ",
-        "kana": ""
-      },
-      "en": {
-        "name": "Marta",
-        "short": "Marta"
-      }
-    },
-    "npc_14_nora": {
-      "status": "renamed",
-      "ja": {
-        "name": "ノーラ",
-        "short": "ノーラ",
-        "kana": ""
-      },
-      "en": {
-        "name": "Nora",
-        "short": "Nora"
-      }
-    },
     "npc_15_helena": {
       "status": "renamed",
       "ja": {

@@ -38,7 +38,7 @@ export function morningShowerAt(s: GameState, id: CharId): number {
 export const TOILET_PER_DAY: Record<string, number> = {
   // 女性（多め）
   npc_03_kurose: 5, npc_09_asahina: 5, npc_11_kisaragi: 5,
-  npc_05_shiraishi: 4, npc_15_helena: 4, npc_13_marta: 4, npc_14_nora: 4,
+  npc_05_shiraishi: 4, npc_15_helena: 4,
   // 男性
   npc_07_tachibana: 4,
   npc_02_kanzaki: 3, npc_04_mido: 3, npc_06_kiryu: 3, npc_08_dojima: 3, npc_10_kujo: 3, npc_12_kuze: 3,

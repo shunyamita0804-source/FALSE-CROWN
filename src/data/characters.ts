@@ -22,8 +22,6 @@ export type NpcId =
   | 'npc_10_kujo'
   | 'npc_11_kisaragi'
   | 'npc_12_kuze'
-  | 'npc_13_marta'
-  | 'npc_14_nora'
   | 'npc_15_helena';
 export type CharId = HeroId | NpcId;
 
@@ -198,22 +196,6 @@ const BASE: CharacterBase[] = [
     rules: {},
   },
   {
-    id: 'npc_13_marta', gender: 'f', age: 37, job: '労働組合の交渉担当',
-    profile: '労働組合で交渉を担当してきた女性。弱い立場の人に声をかけて仲間を集め、実際に起きた約束破りや不公平を突いて対抗する輪を作る。仲間が離れていくのは許せない。',
-    secret: '主催者が出資する会社との労働争議で、和解に応じ、仲間を守りきれなかった。',
-    palette: { hair: '#e2cf9a', skin: '#f2d6c0', coat: '#5a3a8c', accent: '#c8ccd4', pants: '#2c2a30' },
-    favoriteRooms: ['dining', 'talk_room'],
-    rules: {},
-  },
-  {
-    id: 'npc_14_nora', gender: 'f', age: 29, job: 'アナウンサー',
-    profile: '人気ニュース番組のアナウンサー。聞き上手で、気づけば噂の真ん中にいる。自分ではうそをつかないが、何をどの順で伝えるかで人を動かす。',
-    secret: '過去の大会の失踪を追う特集の原稿を受け取りながら、本番で読まなかった。',
-    palette: { hair: '#17161b', skin: '#f6dccb', coat: '#2a5bd0', accent: '#f4ecd8', pants: '#1e2c5a' },
-    favoriteRooms: ['dining', 'main_arena', 'talk_room'],
-    rules: {},
-  },
-  {
     id: 'npc_15_helena', gender: 'f', age: 32, job: '理科の教師',
     profile: '理科の教師。理屈と数字で物事を見て、感情論や根拠のない話を嫌う。男性には最初から壁を作り、返事も短い。女性には口は冷たいが面倒見がよい。',
     secret: 'かつては研究者だったが、男性の上司に研究の成果を奪われ、研究の道を離れた。',
@@ -306,13 +288,12 @@ export function hiddenToPersonality(h: Hidden): Personality {
 export const NEUTRAL_PERSONALITY: Personality = hiddenToPersonality(Object.fromEntries(HIDDEN_KEYS.map((k) => [k, 5])) as Hidden);
 
 /**
- * 一旦、参加者の候補から外している人（2026-12-02 本人：NPC はボイスをほぼ全部付けられる人数にするため、アナウンサーとマルタは外す）。
- * データ（台詞・絵・声）は残してあり、ここから消せば候補に戻る。外した人の生活イベントの写しは resources/held_cast/。
+ * 参加者の候補（2026-12-02 にマルタとアナウンサーのノーラを候補から外し、2026-12-06 本人の指示で 2 人をゲームから削除した）。
+ * 2 人の台詞・数値・絵・声は resources/held_cast/ に退避してある（戻し方は同じ場所の README）。
  * 新しいヘレナ（npc_15_helena）は 2026-12-02 に絵が届いて候補に入った（候補 12 人から 11 人を抽選）。
  */
-export const HELD_IDS: readonly string[] = ['npc_13_marta', 'npc_14_nora'];
 
-/** 定義のある全員（外している人も含む。古いセーブの顔ぶれを読む時に使う） */
+/** 定義のある全員（古いセーブの顔ぶれを読む時にも使う） */
 const ALL_DEFS: CharacterDef[] = BASE.map((b) => {
   const p = PROFILES[b.id];
   if (!p) throw new Error(`npc_profiles.json に ${b.id} がない`);
@@ -327,11 +308,11 @@ const ALL_DEFS: CharacterDef[] = BASE.map((b) => {
   }
   return def;
 });
-/** 候補の全員（参加者の抽選の元。ユリウスなど 2 周目の人と、一旦外している人は入れない） */
-export const POOL_NPCS: CharacterDef[] = ALL_DEFS.filter((n) => !HELD_IDS.includes(n.id));
+/** 候補の全員（参加者の抽選の元。ユリウスなど 2 周目の人は入れない） */
+export const POOL_NPCS: CharacterDef[] = ALL_DEFS.slice();
 export const POOL_IDS: NpcId[] = POOL_NPCS.map((n) => n.id);
 
-/** 定義のある全員（今回の参加者でない人・一旦外している人も引ける） */
+/** 定義のある全員（今回の参加者でない人も引ける） */
 export const NPC_BY_ID: Record<NpcId, CharacterDef> = Object.fromEntries(ALL_DEFS.map((n) => [n.id, n])) as Record<NpcId, CharacterDef>;
 
 /** 1 回のゲームに出る NPC の人数（主人公を入れて 12 人） */
@@ -348,7 +329,7 @@ export const NPCS: CharacterDef[] = [];
 export const NPC_IDS: NpcId[] = [];
 export const ALL_IDS: CharId[] = [];
 
-/** 今回の顔ぶれを決める。定義にない ID は捨て、表の順に並べる（一旦外した人がいる古いセーブも、その顔ぶれのまま続けられる） */
+/** 今回の顔ぶれを決める。定義にない ID は捨て、表の順に並べる（削除した人がいる古いセーブは、その人を除いて続ける） */
 export function setCast(ids: readonly string[]): NpcId[] {
   const want = new Set(ids);
   const cast = ALL_DEFS.map((n) => n.id).filter((id) => want.has(id));

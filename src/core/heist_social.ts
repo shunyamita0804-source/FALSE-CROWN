@@ -8,7 +8,7 @@ import type { CharId } from '../data/characters';
 import { t } from '../i18n/i18n';
 import { HS_DEAL, HS_TALK, type HsState, type OfferKind, type Zone } from '../matches/hs';
 import { noteCoop } from './aftermath';
-import { addFriend, FRIEND } from './friendship';
+import { addFriend, FRIEND, keptTrust } from './friendship';
 import { adjustRel } from './state';
 import type { GameState } from './types';
 
@@ -48,7 +48,7 @@ export function applyHeistSocial(state: GameState, s: HsState & { socialDone?: n
     switch (e.kind) {
       case 'kept':
         // b（頼んだ側）が、a（守った側）を少し信じる。ピースを受け取った約束を守ると、もう少し上がる
-        if (once(`kept|${e.b}|${e.a}`)) { adjustRel(state, e.b, e.a, { trust: e.paid ? 4 : 2, like: 1 }); addFriend(state, e.a, e.b, e.paid ? HS_DEAL.friendPaidKept : FRIEND.gain.kept, `hs:kept:${state.day}:${e.a}:${e.b}`); }
+        if (once(`kept|${e.b}|${e.a}`)) { adjustRel(state, e.b, e.a, { trust: e.paid ? 4 : 2, like: 1 }); keptTrust(state, e.a, e.b, 'hs'); }
         if (e.a === 'hero') markHeist(state, e.b, 'kept');
         else if (e.b === 'hero') markHeist(state, e.a, 'kept');
         // 競技の後の生活につなげる記録（守り合ったのに別の棟になった、など。core/aftermath.ts）
@@ -70,7 +70,7 @@ export function applyHeistSocial(state: GameState, s: HsState & { socialDone?: n
         adjustRel(state, e.b, e.a, { trust: -4, wary: 3 });
         break;
       case 'shareKept':
-        if (once(`share|${e.b}|${e.a}`)) { adjustRel(state, e.b, e.a, { trust: 4, like: 2 }); addFriend(state, e.a, e.b, FRIEND.gain.kept, `hs:share:${state.day}:${e.a}:${e.b}`); }
+        if (once(`share|${e.b}|${e.a}`)) { adjustRel(state, e.b, e.a, { trust: 4, like: 2 }); keptTrust(state, e.a, e.b, 'hs'); }
         break;
       case 'shareBroken':
         adjustRel(state, e.b, e.a, { trust: -8, hostility: 4, wary: 3 });

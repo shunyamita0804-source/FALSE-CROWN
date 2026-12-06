@@ -45,7 +45,6 @@ function stages(): Stage[] {
       lines: [
         { who: 'host', text: t('cer.h1', { n: d1.players }), voice: 'cer_h1' },
         { who: 'npc_09_asahina', text: t('cer.r1a') },
-        { who: 'npc_14_nora', text: t('cer.r1c') },
         { who: 'npc_04_mido', text: t('cer.r1b') },
       ],
     },
@@ -103,7 +102,6 @@ function stages(): Stage[] {
       lines: [
         { who: 'host', text: t('cer.h6'), voice: 'cer_h6' },
         { who: 'npc_05_shiraishi', text: t('cer.r6a') },
-        { who: 'npc_13_marta', text: t('cer.r6c') },
         { who: 'npc_12_kuze', text: t('cer.r6b') },
       ],
     },

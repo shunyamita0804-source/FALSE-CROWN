@@ -12,7 +12,7 @@
 import data from '../data/night_circle.json';
 import { HIDDEN, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
-import { addFriend, addRespect, friendOf } from './friendship';
+import { FRIEND, addFriend, addRespect, friendOf } from './friendship';
 import { addInfo, adjustRel, aliveNpcs, learn, rel, shortName, transfer } from './state';
 import { heroWing, wingNpcs } from './lifeScenes';
 import { CLOCK, clockMinutes } from './clock';
@@ -312,11 +312,10 @@ export function markSawNight(s: GameState): void {
     if (wearingNight(s, id as NpcId) && !s.flags[sawNightKey(s, id as NpcId)]) s.flags[sawNightKey(s, id as NpcId)] = 1;
   }
 }
-/** 友好度の段（DAY1 は全員まだ他人行儀。20 で打ち解け、40 から仲良し段、70 から深い一言が足される） */
+/** 友好度の段（2026-12-06 の距離感：20 未満＝他人、20〜＝顔見知り、50〜＝打ち解けた段で仲良しの言い方、80〜＝深い一言が足される） */
 export function visitTier(s: GameState, owner: NpcId): 'low' | 'mid' | 'high' {
   const f = friendOf(s, owner);
-  if (s.day <= 1 && f < 40) return 'low';
-  return f >= 40 ? 'high' : f >= 20 ? 'mid' : 'low';
+  return f >= FRIEND.tier.open ? 'high' : f >= FRIEND.tier.known ? 'mid' : 'low';
 }
 /**
  * 訪問の出だし（2026-12-05 本人の実機指摘：友好度 92 なのに初対面のような台詞、もうリビングで部屋着を見ているのに「この格好を見られるのは特別」）。
@@ -328,10 +327,10 @@ export function visitGreet(s: GameState, owner: NpcId): string[] {
   const tier = visitTier(s, owner);
   const seen = !!s.flags[sawNightKey(s, owner)];
   const first = seen ? (tier === 'high' ? P.seenHigh : P.seenLow) : P[tier];
-  return friendOf(s, owner) >= 70 && P.deep ? [first, P.deep] : [first];
+  return friendOf(s, owner) >= FRIEND.tier.close && P.deep ? [first, P.deep] : [first];
 }
-/** 仲良し段（友好度 40〜）なら、返事と別れの言葉も親しい言い方に */
-export const visitWarm = (s: GameState, owner: NpcId): boolean => friendOf(s, owner) >= 40;
+/** 打ち解けた段（友好度 50〜）なら、返事と別れの言葉も親しい言い方に */
+export const visitWarm = (s: GameState, owner: NpcId): boolean => friendOf(s, owner) >= FRIEND.tier.open;
 export function resolveVisit(s: GameState, owner: NpcId, topic: VisitTopic): boolean {
   markCircle(s, `visit:${owner}`);
   const fit = visitFit(owner, topic);

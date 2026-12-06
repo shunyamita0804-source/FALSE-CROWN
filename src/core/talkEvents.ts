@@ -15,7 +15,7 @@ import { HIDDEN, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
 import { Rng } from './rng';
 import { addRespect, friendOf } from './friendship';
-import { addInfo, adjustRel, aliveNpcs, allied, learn, pledged, rel, shortName, transfer } from './state';
+import { addInfo, adjustRel, aliveNpcs, allied, learn, pledged, rel, shortName, transfer, markTell } from './state';
 import { LIFE, canGift, giveItem, lifeFriend, lifeOf, tasteOf } from './life';
 import { makePledge } from './aftermath';
 import { allianceOf, alliances } from './bonds';
@@ -508,7 +508,7 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
     if (fx.rival && wingNpcs(s).includes(fx.rival[0]) && s.actors[fx.rival[0]]?.alive) adjustRel(s, fx.rival[0], 'hero', { like: fx.rival[1] });
     if (fx.secret) {
       const sec = secretOf(s, n);
-      if (sec) { learn(s, 'hero', sec.infoId, n, 0.9); out.lines.push({ s: 'narrator', t: fillTalk(s, errandLine('secretNarr', n), { speaker: n, a: sec.a, b: sec.b }) }); }
+      if (sec) { learn(s, 'hero', sec.infoId, n, 0.9); markTell(s, n, 'hero', sec.infoId, { secret: true }); out.lines.push({ s: 'narrator', t: fillTalk(s, errandLine('secretNarr', n), { speaker: n, a: sec.a, b: sec.b }) }); }
     }
     if (fx.warn2) {
       const second = latestRanking(s)[1];
@@ -553,7 +553,7 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
     case 'calc_join.cond': {
       reply('cond');
       const sec = secretOf(s, n);
-      if (sec) { learn(s, 'hero', sec.infoId, n, 0.9); out.lines.push({ s: 'narrator', t: fillTalk(s, errandLine('secretNarr', n), { speaker: n, a: sec.a, b: sec.b }) }); }
+      if (sec) { learn(s, 'hero', sec.infoId, n, 0.9); markTell(s, n, 'hero', sec.infoId, { secret: true }); out.lines.push({ s: 'narrator', t: fillTalk(s, errandLine('secretNarr', n), { speaker: n, a: sec.a, b: sec.b }) }); }
       pledge(n, '1 位と組む');
       break;
     }
@@ -668,7 +668,7 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
     case 'ask_probe.trade': {
       reply('trade');
       const sec = secretOf(s, n);
-      if (sec) { learn(s, 'hero', sec.infoId, n, 0.9); out.lines.push({ s: 'narrator', t: fillTalk(s, errandLine('secretNarr', n), { speaker: n, a: sec.a, b: sec.b }) }); }
+      if (sec) { learn(s, 'hero', sec.infoId, n, 0.9); markTell(s, n, 'hero', sec.infoId, { secret: true }); out.lines.push({ s: 'narrator', t: fillTalk(s, errandLine('secretNarr', n), { speaker: n, a: sec.a, b: sec.b }) }); }
       T.errands.push({ kind: 'probe', from: n, target: tg!, day: s.day });
       break;
     }

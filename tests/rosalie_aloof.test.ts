@@ -23,14 +23,14 @@ describe('ロザリーは自己紹介であまり反応しない', () => {
   it('有名な主人公にも、決まった反応にも、へりくだる文を言わない', () => {
     for (let seed = 1; seed <= 200; seed++) {
       for (const fame of ['none', 'famous'] as const) {
-        const plan = introReactionPlan(['npc_08_dojima', 'npc_07_tachibana', 'npc_09_asahina', 'npc_14_nora', 'npc_03_kurose', 'hero'] as never, [...ALL, 'npc_14_nora'] as never, seed, '主人公', fame);
+        const plan = introReactionPlan(['npc_08_dojima', 'npc_07_tachibana', 'npc_09_asahina', 'npc_05_shiraishi', 'npc_03_kurose', 'hero'] as never, [...ALL] as never, seed, '主人公', fame);
         for (const list of plan.values()) for (const r of list) if (r.by === ROSA) expect(r.text).not.toMatch(HUMBLE);
       }
     }
   });
   it('止めた反応は録音済みの文のまま残っている（声の見張りと英語の番号のため）', () => {
     const off = Object.values(FAME.reactions).flat().filter((r) => r.by === ROSA && (r as { off?: string }).off);
-    expect(off.length).toBe(6);
+    expect(off.length).toBe(5); // 2026-12-06 マルタ・ノーラを削除して、ノーラへの 1 つが無くなった
   });
   it('主人公には反応しない。課金の特別な職業にだけ、ふつうの口調で一言（2026-12-05 本人）', async () => {
     for (let seed = 1; seed <= 200; seed++) {

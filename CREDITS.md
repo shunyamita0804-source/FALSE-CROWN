@@ -138,6 +138,9 @@ FALSE CROWN 制作者による提供素材（`public/assets/characters/`、`publ
   - 使用場面：ロード画面の「Loading…」（`public/assets/fonts/loading_cormorant_500*.woff2`）
   - 加工：Google Fonts の文字指定で「Loading.…」の字だけを切り出した版（書体名は「FC Loading」として読み込む）
   - 著作権表示とライセンス全文：`public/assets/fonts/OFL_CormorantGaramond.txt`（Copyright 2015 The Cormorant Project Authors）
+- Cinzel（Natanael Gama）— SIL Open Font License 1.1（https://openfontlicense.org/）
+  - 使用場面：館内の大型スクリーンのロゴの文字「FALSE / CROWN」（`public/assets/ui/screen/idle_*.webp` の絵に焼き込み。フォント自体はゲームに含めない）
+  - 著作権表示とライセンス全文：`resources/screen_logo/OFL_Cinzel.txt`（Copyright 2020 The Cinzel Project Authors）
 
 ## ソフトウェア
 

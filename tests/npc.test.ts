@@ -16,7 +16,6 @@ function totalPieces(s: ReturnType<typeof freshState>) {
 describe('NPC データ', () => {
   it('プロフィールと台詞が仕様どおり揃っている', () => {
     const entries = (dialogue as { entries: { id: string; npcId: string; event: string }[] }).entries;
-    // 台詞は一旦外している人（HELD_IDS）の分も残している
     const all = Object.keys(NPC_BY_ID).length;
     expect(entries.length).toBe(47 * all);
     expect(new Set(entries.map((e) => e.id)).size).toBe(47 * all);

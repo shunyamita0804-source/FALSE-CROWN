@@ -11,7 +11,7 @@
  * 判断は主人公と NPC で同じ関数（主人公への補正なし）。内部の好意・信頼は画面に数値で出さない。
  * 手帳の表示は主人公が知っていることだけ（他人の同盟は、知るまで描かない）。コマンドの実行可否は実際の最新状態で決める。
  */
-import { addFriend, FRIEND, friendWeight, respectWeight } from './friendship';
+import { addFriend, FRIEND, friendWeight, respectAccepts, respectWeight } from './friendship';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { perceivedStrength } from '../npc/negotiation';
 import { activeDeals, addInfo, adjustRel, aliveIds, learn, log, rel, shortName, transfer, uid } from './state';
@@ -168,7 +168,9 @@ export function allianceVerdict(s: GameState, from: CharId, to: CharId, boost = 
   // 逃げ道（恩・窮地・孤立。core/allianceArc.ts）と、終盤の「勝てるのは一人」の重み（合理的・欲の強い人ほど新しく組まない）
   const escape = escapeBoost(s, to, (id) => !!allianceOf(s, id)) + openingBoost(s, to);
   const late = endgameWeight(s) * ((per.rational + per.greed) / 200);
-  const v = (r.trust - 45) / 18 + (r.like - 25) / 30 - (r.wary - 30) / 40 + (strength - 0.45) * 1.6 + (per.loyalty - 50) / 80 + (per.followership - 50) / 90 - (per.independence - 50) / 70 - (size >= 4 ? 0.6 : 0) + boost + escape - late + (from === 'hero' ? friendWeight(s, to, from) * 0.6 + respectWeight(s, to) * 0.6 : 0);
+  // 主人公の誘い：その日に要る尊敬を超えていれば、基本は受ける（2026-12-06 本人「尊敬度があるとチームを組みやすい」）
+  if (from === 'hero' && respectAccepts(s, to, 'ally')) return { accept: true, reason: 'ok' };
+  const v = (r.trust - 45) / 18 + (r.like - 25) / 30 - (r.wary - 30) / 40 + (strength - 0.45) * 1.6 + (per.loyalty - 50) / 80 + (per.followership - 50) / 90 - (per.independence - 50) / 70 - (size >= 4 ? 0.6 : 0) + boost + escape - late + (from === 'hero' ? friendWeight(s, to, from) * 0.6 + respectWeight(s, to) * 0.9 : 0);
   if (v >= 0.25) return { accept: true, reason: 'ok' };
   return { accept: false, reason: r.trust < 45 ? 'trust' : 'busy' };
 }

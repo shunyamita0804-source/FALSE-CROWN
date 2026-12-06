@@ -3,6 +3,8 @@
  * 輪になっている部屋に主人公が入ると、数秒で声がかかる（大きな出来事と同じ起き方。断れば、その夜はもう出ない）。
  * 消灯前の個室の訪問は、招かれて入った部屋で少しすると出る。その夜は相手から切り出す話（app/game.ts の onBrainEvent）の代わり。
  */
+import { isLover, loverEventDue } from '../core/lover';
+import { playLoverEvent } from './lover';
 import { G } from './game';
 import { fillLine, toStory } from './life';
 import { choose, h, toast } from '../ui/dom';
@@ -215,6 +217,13 @@ export async function nightVisitScene(owner: NpcId): Promise<void> {
   busy = true;
   G.heroBusy = true;
   try {
+    // 恋人の部屋：はじめての訪問は恋人の場面（各 1 パターン。app/lover.ts）
+    if (isLover(s, owner) && loverEventDue(s, 'room')) {
+      await playLoverEvent('room', owner);
+      s.flags[sawNightKey(s, owner)] = 1;
+      G.save();
+      return;
+    }
     // 出だしは人ごと・友好度の段・その夜もう部屋着を見たかで変わる（core/nightCircle.ts の visitGreet）。最初の顔は控えめに
     const greet = visitGreet(s, owner);
     await story(greet.map((x, i) => ({ s: owner, t: fillCircle(s, x, {}, owner), e: i === 0 ? greetFace(owner) : 'smile' })));

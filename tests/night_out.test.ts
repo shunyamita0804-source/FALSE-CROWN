@@ -112,27 +112,27 @@ describe('夜に館内を歩いて回る（夜の抜け出しの作り直し、c
     expect(f.x >= x0 && f.x <= x1 && f.y >= y0 && f.y <= y1).toBe(false);
   });
 
-  it('友好度で 3 段に変わる：40 未満は追い返され、40〜69 は好物か夜食、70 以上は同盟か警戒している相手。1 晩 1 回', () => {
+  it('友好度で 3 段に変わる：20 未満は追い返され、20〜49 は好物か夜食、50 以上は同盟か警戒している相手（2026-12-06 の距離感の境目）。1 晩 1 回', () => {
     const s = curfew();
     const plan = nightPlan(s, null);
     plan.rooms = { talk_room: 'npc_09_asahina', game_room: 'npc_02_kanzaki', entrance_side: 'npc_11_kisaragi' };
     plan.fridge = 'npc_04_mido';
     // lo
-    setF(s, 'npc_09_asahina', 30);
+    setF(s, 'npc_09_asahina', 10);
     const lo = meetAtNight(s, plan, 'npc_09_asahina')!;
     expect(lo.tier).toBe(0);
     expect(lo.lines.length).toBe(1);
     expect(lo.gift.kind).toBe('none');
     expect(meetAtNight(s, plan, 'npc_09_asahina')).toBeNull();
     // mid：好物を教えてくれる
-    setF(s, 'npc_02_kanzaki', 55);
+    setF(s, 'npc_02_kanzaki', 35);
     const mid = meetAtNight(s, plan, 'npc_02_kanzaki')!;
     expect(mid.tier).toBe(1);
     expect(mid.gift).toEqual({ kind: 'taste', item: 'coffee' });
     expect(lifeOf(s).known.npc_02_kanzaki?.coffee).toBe('love');
     // hi：自分の同盟を打ち明ける（主人公が知らない時）。異性ならロザリーは色っぽい一言を足す
     joinAlliance(s, 'npc_11_kisaragi', 'npc_06_kiryu');
-    setF(s, 'npc_11_kisaragi', 80);
+    setF(s, 'npc_11_kisaragi', 60);
     const hi = meetAtNight(s, plan, 'npc_11_kisaragi')!;
     expect(hi.tier).toBe(2);
     expect(hi.lines.length).toBe(4);
@@ -152,7 +152,7 @@ describe('夜に館内を歩いて回る（夜の抜け出しの作り直し、c
     }
     // リチャード（冷蔵庫の先客）は、友好度が低いと口止めに夜食を取る
     lifeOf(s).bag.push({ id: 'pudding', day: s.day });
-    setF(s, 'npc_04_mido', 20);
+    setF(s, 'npc_04_mido', 10);
     const toll = meetAtNight(s, plan, 'npc_04_mido')!;
     expect(toll.gift).toEqual({ kind: 'toll', item: 'pudding' });
     expect(lifeOf(s).bag.some((b) => b.id === 'pudding')).toBe(false);

@@ -7,7 +7,7 @@ import { autoAdvance } from '../src/core/autoplay';
 import { applyHeistSocial } from '../src/core/heist_social';
 import { useNewDay1 } from '../src/core/day1proto';
 import { dailyCandidates, drawDailyMains } from '../src/core/lineup';
-import { friendOf } from '../src/core/friendship';
+import { addFriend, friendOf } from '../src/core/friendship';
 import { Rng } from '../src/core/rng';
 import { scheduleFor } from '../src/data/config';
 import { ALL_IDS, type CharId } from '../src/data/characters';
@@ -112,6 +112,7 @@ describe('クラウン・ハイスト：12 人（DAY1）', () => {
     const npc = P.find((p) => p !== 'hero' && s.side[p] === 'intruder') as CharId;
     game.actors.hero.pieces = 5;
     const zone = s.pos[npc] === 'XW' ? 'W' : 'E';
+    addFriend(game, 'hero', npc, 40);
     const f0 = friendOf(game, npc as never);
     HS.submit(s, 'hero', { t: 'offer', kind: 'decoy', to: npc, zone, pay: 1 });
     HS.submit(s, npc, { t: 'reply', offer: s.offers[0].id, r: 'yes', keep: false });

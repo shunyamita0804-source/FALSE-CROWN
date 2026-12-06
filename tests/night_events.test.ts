@@ -62,14 +62,14 @@ describe('結果', () => {
     expect(r.loser).toBeTruthy();
     for (const id of Object.keys(NPC_BY_ID)) expect(NIGHT_DATA.bluff.tell[id], id).toBeTruthy();
   });
-  it('直談判：主人公が引き受けると、署名した人の友好度が上がり団結も上がる', () => {
+  it('直談判：主人公が引き受けると、団結が上がる（署名した人の友好度は 12-06 から動かない）', () => {
     const s = night(5, 'prison', 3);
     const p = nightPlan(s, 'petition')!;
     const signers = p.people;
     const f0 = friendOf(s, signers[1] ?? p.host);
     const u0 = s.wing?.unity ?? 0;
     expect(resolvePetition(s, p, true, signers, 'hero')).toBe('won');
-    expect(friendOf(s, signers[1] ?? p.host)).toBeGreaterThan(f0);
+    expect(friendOf(s, signers[1] ?? p.host)).toBe(f0); // 2026-12-06 本人：出来事では友好度は上がらない
     if (s.wing) expect(s.wing.unity).toBeGreaterThan(u0);
     expect(petitionSigners(s, p)).toContain(p.host);
   });

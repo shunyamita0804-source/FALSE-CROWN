@@ -27,7 +27,7 @@ function afternoon(seed: number, friend: Partial<Record<NpcId, number>> = {}): G
   for (const id of aliveNpcs(s)) { s.actors[id].house = 'living'; placeIn(s, id, 'dining'); }
   s.actors.hero.house = 'living';
   placeIn(s, 'hero', 'dining');
-  for (const [id, v] of Object.entries(friend)) addFriend(s, 'hero', id as NpcId, v - friendOf(s, id as NpcId), 'test');
+  for (const [id, v] of Object.entries(friend)) addFriend(s, 'hero', id as NpcId, v - friendOf(s, id as NpcId));
   return s;
 }
 
@@ -52,7 +52,7 @@ describe('話しかけてくる頻度', () => {
   it('友好度が高いほど、1 日の上限が増える（4 まで）', () => {
     const s = afternoon(1);
     const low = dailyCap(s, LEON);
-    addFriend(s, 'hero', LEON, 80, 'test');
+    addFriend(s, 'hero', LEON, 80);
     expect(dailyCap(s, LEON)).toBeGreaterThan(low);
     for (const id of NPCS) expect(dailyCap(s, id)).toBeLessThanOrEqual(APPROACH.maxPerDay);
   });
@@ -111,7 +111,7 @@ describe('話題', () => {
       const tps = CHAT_DATA.npcs[id].topics;
       for (const k of ['self', 'house', 'recap', 'next', 'gone', 'gossip', 'hero', 'probe']) expect(tps.some((t) => t.kind === k), `${id} ${k}`).toBe(true);
       for (const r of ['good', 'mid', 'bad', 'prison']) expect(tps.some((t) => t.kind === 'recap' && t.when?.res === r), `${id} recap ${r}`).toBe(true);
-      for (const t of [0, 40, 70]) expect(tps.some((x) => x.kind === 'probe' && (x.tier ?? 0) === t), `${id} probe ${t}`).toBe(true);
+      for (const t of [0, 50, 80]) expect(tps.some((x) => x.kind === 'probe' && (x.tier ?? 0) === t), `${id} probe ${t}`).toBe(true);
       expect(tps.filter((t) => t.kind === 'self').length).toBeGreaterThanOrEqual(8);
     }
   });

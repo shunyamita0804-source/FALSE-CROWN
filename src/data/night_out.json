@@ -1,5 +1,5 @@
 {
-  "note": "夜に館内を歩いて回る（夜の抜け出し、core/nightOut.ts）で会える人の台詞。place はその人が夜にいる所（fridge＝リビングの冷蔵庫の前、talk_room＝談話室「眠れない人」、game_room＝遊戯室「夜の一局」、entrance_side＝玄関ホール「残り日数の表示板」）。lo は友好度 40 未満（追い返される）、mid は 40〜69（少し話せる）、hi は 70 以上（打ち明け話。この後に翌日使える話が入る）。romance は hi の最後に、主人公が異性の時だけ足す一言（npc_11_kisaragi と npc_03_kurose だけ。2026-12-02 本人の色恋の度合い）。spy は書斎で同盟の相手と話していたのを聞かれた時、主人公と友好度 70 以上なら出てきて言う一言。toll は口止めに夜食を取る人（npc_04_mido、lo の時）。各行は [文, 表情]。npc_13_marta・npc_14_nora は参加者の候補から外れている（HELD_IDS）ので入れていない。声はまだ無い（台本は design_1203 と voice_1203_friend へ）。",
+  "note": "夜に館内を歩いて回る（夜の抜け出し、core/nightOut.ts）で会える人の台詞。place はその人が夜にいる所（fridge＝リビングの冷蔵庫の前、talk_room＝談話室「眠れない人」、game_room＝遊戯室「夜の一局」、entrance_side＝玄関ホール「残り日数の表示板」）。lo は友好度 40 未満（追い返される）、mid は 40〜69（少し話せる）、hi は 70 以上（打ち明け話。この後に翌日使える話が入る）。romance は hi の最後に、主人公が異性の時だけ足す一言（npc_11_kisaragi と npc_03_kurose だけ。2026-12-02 本人の色恋の度合い）。spy は書斎で同盟の相手と話していたのを聞かれた時、主人公と友好度 70 以上なら出てきて言う一言。toll は口止めに夜食を取る人（npc_04_mido、lo の時）。各行は [文, 表情]。声はまだ無い（台本は design_1203 と voice_1203_friend へ）。",
   "people": {
     "npc_07_tachibana": {
       "place": "fridge",

@@ -239,7 +239,7 @@ describe('困りごとの助け方', () => {
     expect(followable(s, C)).toBe(true);
     followTrouble(s, C);
     expect(followable(s, C)).toBe(false);
-    expect(friendOf(s, C)).toBeGreaterThan(f0);
+    expect(friendOf(s, C)).toBe(f0); // 2026-12-06 本人：出来事では友好度は上がらない
   });
 
   it('人に聞くと、困っていた人と聞かれた人の間に接点ができる', () => {

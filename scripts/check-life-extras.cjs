@@ -33,7 +33,7 @@ const { newPhoneContext } = require('./iphone.cjs');
       for (const n of Object.keys(s.actors)) if (n !== 'hero') { sim.placeIn(s, n, 'living_lounge'); s.friend[n] = opts.friend?.[n] ?? 30; }
       const key = `${id}:${[a, b].sort().join(':')}${opts.again ? ':again' : ''}`;
       const keep = s.life?.scenes?.echo;
-      s.life = { bag: opts.bag ?? [], known: {}, gifted: {}, mishaps: {}, mishapSeen: [], gain: {}, scenes: { trouble: { day: s.day, npc: 'npc_14_nora', room: 'bedroom_npc_14_nora', done: true }, troubleDone: ['npc_14_nora'], pairsDone: [], rnd: {}, rndGen: {}, echo: keep, staged: { day: s.day, key, id, a, b, room } } };
+      s.life = { bag: opts.bag ?? [], known: {}, gifted: {}, mishaps: {}, mishapSeen: [], gain: {}, scenes: { trouble: { day: s.day, npc: 'npc_15_helena', room: 'bedroom_npc_12_kuze', done: true }, troubleDone: ['npc_15_helena'], pairsDone: [], rnd: {}, rndGen: {}, echo: keep, staged: { day: s.day, key, id, a, b, room } } };
       sim.placeIn(s, 'hero', 'living_hallway', { x: 15, y: 6 });
     }, { id, a, b, room, opts });
     await W(1200);
@@ -89,7 +89,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   check('翌日のひとことが残る', e0?.length === 1 && e0[0].day === 4, JSON.stringify(e0));
   await page.evaluate((FE) => {
     const { G, sim } = window.__fc; const s = G.state;
-    s.day = 4; s.phase = 'morning'; s.life.scenes.staged = { day: 4, key: 'x', id: 'x', a: 'npc_14_nora', b: 'npc_13_marta', room: 'study', done: true };
+    s.day = 4; s.phase = 'morning'; s.life.scenes.staged = { day: 4, key: 'x', id: 'x', a: 'npc_15_helena', b: 'npc_05_shiraishi', room: 'study', done: true };
     for (const x of Object.values(s.actors)) x.bubble = undefined;
     sim.placeIn(s, 'hero', 'dining'); sim.placeIn(s, FE, 'dining', { x: s.actors.hero.pos.x + 2, y: s.actors.hero.pos.y });
   }, FE);
