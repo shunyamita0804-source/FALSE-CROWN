@@ -6,6 +6,7 @@
  * - トイレ・シャワーのハプニング：異性用の扉で「それでも入る」（app/game.ts）と、中で居合わせた時（tick から checkMishap）
  * イベントの間は画面の層が時計を止める（playStory・choose はどちらも時計を止める層）。
  */
+import { zukanSee } from './zukan';
 import { G } from './game';
 import { assetUrl } from '../assets/registry';
 import { requestLines } from '../core/lifeScenes';
@@ -191,6 +192,7 @@ export async function prisonRequests(): Promise<void> {
   if (!asks.length) return;
   const lines: StoryLine[] = asks.map((a) => ({ speaker: a.npc, text: fillLine(lineText(requestLines(a.npc)?.ask ?? '').replace('{item}', itemName(a.item))), expr: 'normal' }));
   await G.ui.playStory(lines);
+  for (const a of asks) zukanSee(`request:${a.npc}`);
   for (const a of asks) notify(s, { kind: 'gift', title: t('life.requestTitle'), text: t('life.requestNote', { name: shortName(s, a.npc), item: itemName(a.item) }), from: a.npc, people: [a.npc] });
   G.save();
 }

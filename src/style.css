@@ -3159,7 +3159,10 @@ html[lang="en"] .intro-text.react::after { content: '\201D'; }
 .title-screen.title-simple .title-menu .btn { width: 260px; }
 .title-screen.title-simple .title-menu .btn { min-height: 60px; font-size: 1.1em; }
 .title-screen.title-simple .title-menu-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.title-screen.title-simple .title-dev-row .btn { min-width: 220px; min-height: 44px; }
+.title-screen.title-simple .title-dev-row { display: flex; justify-content: center; gap: 16px; }
+.title-screen.title-simple .title-dev-row .btn { width: 260px; min-height: 50px; }
+/* 確認の台本（Playwright）用の開発者メニュー。人には見えない（2026-12-06 から人は歯車の設定の中から入る） */
+.title-dev-auto { position: absolute; left: 0; bottom: 0; width: 24px; height: 24px; min-height: 0 !important; padding: 0; opacity: 0.01; overflow: hidden; }
 .title-hold { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .title-gear { position: absolute; top: calc(14px + var(--safe-top)); left: calc(16px + var(--safe-left)); width: 60px; height: 60px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; font-size: 30px; color: var(--gold2);
@@ -4868,10 +4871,11 @@ html[data-ui-assets~="v11/cin/cn_team_a"] .cin-bond-tm { padding-left: 24px; } h
 .rg-diff .btn { flex: 1; min-width: 0; white-space: nowrap; }
 .title-shop { margin-right: 6px; }
 .shop { display: flex; flex-direction: column; gap: 8px; }
-.shop-item { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; border: 1px solid #2f3858; background: rgba(10,14,28,0.6); }
+.shop-item { display: grid; grid-template-columns: 136px 1fr auto; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 8px; border: 1px solid #2f3858; background: rgba(10,14,28,0.6); }
 .shop-item.pack { border-color: rgba(216,178,90,0.55); background: linear-gradient(90deg, rgba(216,178,90,0.14), rgba(10,14,28,0.6)); }
 .shop-item.focus { box-shadow: 0 0 0 2px rgba(240,216,144,0.45); }
-.shop-faces { display: flex; }
+.shop-faces { display: flex; justify-content: center; }
+.shop-item > .rg-face.big, .shop-item > .shop-noads { justify-self: center; }
 .shop-faces .rg-face { width: 40px; height: 40px; margin-left: -10px; }
 .shop-faces .rg-face:first-child { margin-left: 0; }
 .shop-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -5388,3 +5392,84 @@ html[data-ui-assets~="icons/piece_gold"] .hud-pieces .piece::before { width: 1.4
 .cin-hallq .cin-teams.compact .cin-teams-tag { font-size: 17px; line-height: 22px; }
 .cin-hallq .cin-teams.compact .cin-teams-who { font-size: 15px; line-height: 21px; gap: 6px; }
 .cin-hallq .cin-teams.compact .cin-teams-face { width: 19px; height: 19px; }
+
+/* ショップ（2026-12-06 本人の並び）：参加者のカスタマイズは NPC の顔を重ね、広告なしは「AD」に斜線 */
+.shop-faces .face.shop-npc { width: 40px; height: 40px; margin-left: -10px; border-radius: 50%; border: 1px solid rgba(216,178,90,0.45); flex: none; }
+.shop-faces .face.shop-npc:first-child { margin-left: 0; }
+.shop-noads { position: relative; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 2px solid rgba(216,178,90,0.7); background: radial-gradient(circle at 50% 35%, #2a3256 0%, #0c1024 75%); color: #f0e0b0; font: 700 20px/1 var(--serif, serif); letter-spacing: 0.06em; }
+.shop-noads::after { content: ""; position: absolute; left: 8px; right: 8px; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: #c8483f; transform: rotate(-35deg); box-shadow: 0 0 0 1px rgba(0,0,0,0.5); }
+
+/* ---------- 図鑑（2026-12-06 本人の案。ui/zukan.ts）：一覧は職業選びと同じ 4 列のカード ---------- */
+.zk-panel { width: min(1040px, 100%); }
+.zk-panel .panel-body { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+.zk { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.zk-list { display: flex; flex-direction: column; gap: 8px; }
+.zk-total { display: flex; align-items: center; gap: 10px; font-size: 0.9em; color: #e9dcb6; }
+.zk-bar { flex: 1 1 auto; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.1); overflow: hidden; max-width: 360px; }
+.zk-bar i { display: block; height: 100%; background: linear-gradient(90deg, #a57d2c, #f0d890); }
+.zk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.zk-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; aspect-ratio: 1.14; padding: 0; overflow: hidden; border-radius: 8px; cursor: pointer; min-width: 0;
+  border: 1.5px solid #2f3858; background: radial-gradient(90% 80% at 50% 30%, #1c2648 0%, #0a0e1e 80%); color: var(--ivory); font: inherit; font-size: 0.8em; }
+.zk-card:active { transform: scale(0.97); }
+.zk-art { position: absolute; inset: 0 0 18px; background: center 0 / auto 118% no-repeat; pointer-events: none; }
+.zk-name { position: relative; z-index: 1; width: 100%; box-sizing: border-box; padding: 16px 4px 6px; text-align: center; font-size: 1.1em; text-shadow: 0 1px 3px rgba(0,0,0,0.95);
+  background: linear-gradient(180deg, rgba(6,8,18,0) 0%, rgba(6,8,18,0.82) 55%, rgba(6,8,18,0.92) 100%); }
+.zk-count { position: absolute; top: 4px; right: 5px; z-index: 2; padding: 0 6px; border-radius: 9px; font-size: 0.88em; background: rgba(6,8,18,0.85); color: #e9dcb6; }
+.zk-card.full { border-color: rgba(216,178,90,0.85); box-shadow: inset 0 0 18px rgba(216,178,90,0.25); }
+.zk-card.full .zk-count { background: linear-gradient(90deg, rgba(150,112,36,0.95), rgba(70,52,16,0.92)); color: #fff1c4; }
+.zk-card.secret { background: radial-gradient(85% 75% at 50% 32%, #4a5374 0%, #262c44 60%, #12162a 100%); }
+.zk-art.sil { opacity: 0.92; }
+.zk-card.secret .zk-name { color: #8a8fa6; letter-spacing: 0.2em; }
+.zk-q { position: absolute; left: 0; right: 0; top: 34%; z-index: 2; transform: translateY(-50%); text-align: center; font-size: 34px; font-weight: 700; color: #e6c36a; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
+.zk-mini { position: absolute; top: 4px; left: 5px; z-index: 2; font-size: 0.82em; padding: 0 5px; border-radius: 8px; background: rgba(6,8,18,0.85); color: #e9dcb6; }
+/* 人の詳しい所：左に大きな立ち絵とプロフィール、右に出来事の札 */
+.zk-detail { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: 14px; min-height: 0; }
+.zk-left { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.zk-bust { display: block; width: 100%; aspect-ratio: 1.1; padding: 0; border: 1px solid #2f3858; border-radius: 8px; cursor: pointer;
+  background: radial-gradient(90% 80% at 50% 30%, #1c2648 0%, #0a0e1e 80%); background-repeat: no-repeat; background-position: center 0; background-size: auto 125%; }
+.zk-prof p { margin: 2px 0 0; line-height: 1.45; }
+.zk-pname { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.zk-pname b { color: var(--gold2); font-size: 1.1em; }
+.zk-right { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.zk-evs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.zk-ev { position: relative; display: flex; flex-direction: column; gap: 3px; min-height: 52px; padding: 6px 8px; box-sizing: border-box; border-radius: 6px; border: 1px solid #262c44; background: #0b0e1a; }
+.zk-ev.open { border-color: rgba(216,178,90,0.55); background: linear-gradient(180deg, rgba(40,48,84,0.85), rgba(14,18,36,0.9)); }
+.zk-kind { align-self: flex-start; font-size: 0.7em; padding: 0 6px; border-radius: 8px; background: rgba(255,255,255,0.08); color: #9aa0b8; }
+.zk-ev.open .zk-kind { color: #1b1408; background: #d8b25a; }
+.zk-ev.open.k-lover .zk-kind { background: #e59bb0; }
+.zk-ev.open.k-night .zk-kind { background: #8fa6e0; }
+.zk-ev.open.k-trouble .zk-kind { background: #e3a66a; }
+.zk-ev-title { font-size: 0.86em; line-height: 1.3; color: #f2ecdc; }
+.zk-ev:not(.open) .zk-ev-title { color: #4c5270; letter-spacing: 0.25em; }
+.zk-with { display: flex; gap: 2px; }
+.zk-with .face.zk-face { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(216,178,90,0.5); }
+
+/* 参加者のカスタマイズ（2026-12-06 本人。完成パック／参加者のカスタマイズを持っている時）。登録 2 画面目の行と、選ぶ画面 */
+.rg-cast { display: flex; flex-direction: column; gap: 6px; }
+.rg-castsel { display: flex; gap: 8px; flex-wrap: nowrap; }
+.rg-castsel .btn { flex: 1; min-width: 0; white-space: nowrap; }
+.rg-cast .btn.locked { opacity: 0.85; }
+.rg-cast-lock { display: inline-block; width: 15px; height: 15px; margin-right: 6px; vertical-align: -2px; color: #e6c36a; }
+.rg-cast-lock svg { width: 100%; height: 100%; display: block; }
+.rg-cast-names { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.cp-panel .panel-body { overflow-y: auto; }
+.cp { display: flex; flex-direction: column; gap: 8px; }
+.cp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.cp-over { color: #e59b8f; }
+.cp-grid .rg-card { aspect-ratio: 1.14; }
+.cp-card.off .rg-art { filter: brightness(0.35) saturate(0.5); }
+.cp-card.off .rg-name { color: #7d8299; }
+.cp-card.on { border-color: var(--gold2); box-shadow: inset 0 0 0 1px rgba(240,216,144,0.35); }
+.cp-check { position: absolute; top: 4px; right: 6px; z-index: 3; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: #d8b25a; color: #1b1408; font-weight: 700; font-size: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+.cp-fixed { background: linear-gradient(90deg, rgba(120,92,30,0.95), rgba(60,46,16,0.9)) !important; }
+.cp-card.fixed { cursor: default; }
+/* 図鑑と参加者を選ぶ画面は、16 枠（1 周目 12 人＋2 周目の 4 人）を 8 列 2 段で 1 画面に収める（iPhone 横で切れずに全員が見える） */
+.zk-grid, .cp-grid.rg-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.zk-card, .cp-grid .rg-card { aspect-ratio: 0.82; font-size: 0.74em; }
+.zk-card .zk-art, .cp-grid .rg-art { inset: 0 0 14px; background-size: auto 112%; }
+.zk-card .zk-name, .cp-grid .rg-card .rg-name { padding: 12px 2px 4px; font-size: 1em; }
+.zk-card .zk-q, .cp-grid .rg-q { font-size: 28px; }
+.zk-card .zk-count { font-size: 0.82em; padding: 0 4px; }
+.cp-grid .cp-fixed { font-size: 0.72em; }

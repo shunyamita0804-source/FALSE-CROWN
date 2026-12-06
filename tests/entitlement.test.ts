@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { adFree, jobOpen, owns, setDevLocks, setPurchaseProvider, type ProductId } from '../src/app/entitlement';
+import { PRODUCTS, adFree, castCustomOpen, jobOpen, owns, setDevLocks, setPurchaseProvider, type ProductId } from '../src/app/entitlement';
 import { afterMatchAd, setAdProvider } from '../src/app/ads';
 
 const store = new Map<string, string>();
@@ -43,5 +43,14 @@ describe('収益化（無料＋広告、12-04）', () => {
     setDevLocks(true);
     bought(['complete']);
     for (const j of ['artist', 'actor', 'host', 'oilheir']) expect(owns(`job_${j}` as ProductId)).toBe(true);
+  });
+  it('ショップの並びと、広告なし・参加者のカスタマイズ（12-06 本人）', () => {
+    expect(PRODUCTS.slice(0, 3)).toEqual(['complete', 'cast', 'noads']);
+    setDevLocks(true);
+    expect(castCustomOpen()).toBe(false);
+    bought(['cast']);
+    expect(castCustomOpen()).toBe(true);
+    bought(['complete']);
+    expect(castCustomOpen()).toBe(true);
   });
 });

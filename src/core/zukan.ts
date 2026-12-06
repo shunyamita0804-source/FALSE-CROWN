@@ -1,0 +1,93 @@
+/**
+ * 図鑑（2026-12-06 本人：「NPC がばーっと載っていて主人公の選択の時と同じような並べ方。2 周目からの人も同じ黒のシルエットで ❔。
+ * その人物を押すとイベント一覧。実際に見たやつだけ空けて残りは黒とか ❔ で。コンプリートを目指したくなるような」）。
+ *
+ * ここは表（誰にどんな出来事があるか）と、見たかどうかの判定だけ。見た印は端末に残る（save の Meta.zukan。周回をまたいで貯まる）。
+ * 印を付けるのは app/zukan.ts の zukanSee（場面を流す所から呼ぶ）。
+ *
+ * 出来事の種類と印の名前：
+ * - trouble:<人>          困りごと（life_scenes.json の troubles）
+ * - request:<人>          監獄棟へ移る時の頼みごと（requests）
+ * - pair:<出来事の id>    人どうしの出来事（pairs。2〜4 人。出てくる全員の一覧に載る）
+ * - talk:<id>:<人>        会話イベント（talk_events.json。言い出す人ごとに台詞が違うので人ごとに 1 つ）
+ * - night:<人>            夜の館内で会う（night_out.json）
+ * - letter:<人>           脱落した人の置き土産の手紙（life_late.json）
+ * - lover:<人>            恋人になる（lover.json の人だけ）／ lover:<人>:<場所> 恋人の場面
+ */
+import lifeData from '../data/life_scenes.json';
+import talkData from '../data/talk_events.json';
+import nightData from '../data/night_out.json';
+import lateData from '../data/life_late.json';
+import loverData from '../data/lover.json';
+import zukanData from '../data/zukan.json';
+import { POOL_IDS, type NpcId } from '../data/characters';
+
+export type ZukanKind = 'trouble' | 'request' | 'pair' | 'talk' | 'night' | 'letter' | 'lover';
+export interface ZukanEntry {
+  key: string;
+  kind: ZukanKind;
+  /** 題名（見た時だけ出す） */
+  title: string;
+  /** 一緒に出てくる人（人どうしの出来事の相手） */
+  with?: NpcId[];
+}
+
+interface PairRow { id: string; a?: string; b?: string; members?: string[] }
+const L = lifeData as unknown as { troubles: Record<string, unknown>; requests: Record<string, unknown>; pairs: PairRow[] };
+const TALK = (talkData as unknown as { events: Record<string, { title?: string; lines?: Record<string, unknown> }> }).events;
+const NIGHT = (nightData as unknown as { people: Record<string, { place?: string }> }).people;
+const LATE = (lateData as unknown as { people: Record<string, { letter?: unknown }> }).people;
+const LOVER = (loverData as unknown as { people: Record<string, { events?: Record<string, unknown> }> }).people;
+const Z = zukanData as unknown as { pairs: Record<string, string>; troubles: Record<string, string> };
+
+/** 夜の館内の場所の呼び名 */
+const NIGHT_PLACE: Record<string, string> = { fridge: '深夜の冷蔵庫の前で', talk_room: '眠れない夜の談話室で', game_room: '夜ふかしの遊戯室で', entrance_side: '夜の玄関わきで' };
+const LOVER_PLACE: Record<string, string> = { shower: '恋人とシャワー室の前で', toilet: '恋人とトイレの前で', room: '恋人と個室で' };
+
+const membersOf = (p: PairRow): string[] => p.members ?? [p.a ?? '', p.b ?? ''];
+
+/** その人の出来事の一覧（図鑑の並び順：困りごと → 人どうし → 会話 → 夜 → 頼みごと → 手紙 → 恋人） */
+export function zukanEntries(npc: NpcId): ZukanEntry[] {
+  const out: ZukanEntry[] = [];
+  if (L.troubles[npc]) out.push({ key: `trouble:${npc}`, kind: 'trouble', title: Z.troubles[npc] ?? '困りごと' });
+  for (const p of L.pairs) {
+    const m = membersOf(p);
+    if (!m.includes(npc)) continue;
+    out.push({ key: `pair:${p.id}`, kind: 'pair', title: Z.pairs[p.id] ?? '', with: m.filter((x) => x !== npc) as NpcId[] });
+  }
+  for (const [id, ev] of Object.entries(TALK)) {
+    if (ev.lines?.[npc]) out.push({ key: `talk:${id}:${npc}`, kind: 'talk', title: ev.title ?? id });
+  }
+  if (NIGHT[npc]) out.push({ key: `night:${npc}`, kind: 'night', title: NIGHT_PLACE[NIGHT[npc].place ?? ''] ?? '夜の館内で' });
+  if (L.requests[npc]) out.push({ key: `request:${npc}`, kind: 'request', title: '監獄棟への届け物' });
+  if (LATE[npc]?.letter) out.push({ key: `letter:${npc}`, kind: 'letter', title: '置き土産の手紙' });
+  if (LOVER[npc]) {
+    out.push({ key: `lover:${npc}`, kind: 'lover', title: '恋人になる' });
+    for (const place of Object.keys(LOVER[npc].events ?? {})) out.push({ key: `lover:${npc}:${place}`, kind: 'lover', title: LOVER_PLACE[place] ?? '恋人と' });
+  }
+  return out;
+}
+
+/** 見た数と全部の数 */
+export function zukanCount(npc: NpcId, seen: readonly string[]): { seen: number; total: number } {
+  const all = zukanEntries(npc);
+  const set = new Set(seen);
+  return { seen: all.filter((e) => set.has(e.key)).length, total: all.length };
+}
+
+/** 図鑑に載る全部の印（同じ出来事に何人出ても 1 つ） */
+export function zukanAllKeys(): string[] {
+  return [...new Set(POOL_IDS.flatMap((n) => zukanEntries(n).map((e) => e.key)))];
+}
+
+/**
+ * 2 周目から出る人の枠（2026-12-06 本人：「一旦今はユリウスの枠と女性姉妹、チャンピオンの 4 人」）。
+ * まだゲームに入っていないので、開くことはない。シルエットの絵は ui/zukan/sil_<id>（ユリウスは本人の絵から作った黒い影。
+ * 姉妹とチャンピオンはまだ人物が決まっていないので、仮の影）
+ */
+export const ZUKAN_SECOND: readonly { id: string; sil: string }[] = [
+  { id: 'julius', sil: 'julius' },
+  { id: 'sister1', sil: 'sister1' },
+  { id: 'sister2', sil: 'sister2' },
+  { id: 'champion', sil: 'champion' },
+];

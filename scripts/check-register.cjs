@@ -15,7 +15,7 @@ const { chromium, devices } = require('playwright');
     const fits = () => page.evaluate(() => {
       const vw = innerWidth, vh = innerHeight;
       const bad = [...document.querySelectorAll('.rg-card, .rg-preview, .rg-diff .btn, .panel-footer .btn, .shop-item')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > vw + 1 || r.left < -1 || r.bottom > vh + 1; });
-      const body = document.querySelector('.panel-body'); const scroll = body ? body.scrollHeight - body.clientHeight : 0;
+      const bodies = document.querySelectorAll('.panel-body'); const body = bodies[bodies.length - 1]; const scroll = body ? body.scrollHeight - body.clientHeight : 0;
       return { bad: bad.length, scroll };
     });
     await page.getByRole('button', { name: /はじめから/ }).first().tap(); await page.waitForTimeout(700);

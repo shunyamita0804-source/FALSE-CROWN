@@ -6,6 +6,7 @@
  * - 夜の抜け出し：消灯後、廊下の先の扉に触れた時（app/game.ts の interact から sneakScene）。夜に起きている人と会う（nightMeetScene、core/nightOut.ts）
  * イベントの間は画面の層が時計を止める。
  */
+import { zukanSee } from './zukan';
 import { G, setFieldBgm, type StoryLine } from './game';
 import { fillLine, nightKnock } from './life';
 import { nightVerdict } from '../core/life';
@@ -44,6 +45,7 @@ export async function farewellScene(out: CharId): Promise<void> {
   if (f.allianceInfo) lines.push({ speaker: 'narrator', text: t('late.letterAlly', { info: f.allianceInfo }) });
   Sound.se('page');
   await G.ui.playStory(lines);
+  zukanSee(`letter:${f.npc}`);
   notify(s, { kind: 'gift', title: t('late.letterTitle', { name }), text: fillLine(f.text), from: f.npc, people: [f.npc] });
   G.save();
 }
@@ -378,6 +380,7 @@ export async function nightMeetScene(npc: NpcId): Promise<void> {
 
 /** 会った人の台詞と、もらえた物（友好度の段で変わる） */
 async function meetLines(s: NonNullable<typeof G.state>, st: SneakState, npc: NpcId): Promise<void> {
+  zukanSee(`night:${npc}`);
   const place = placeOf(st.plan, npc) as NightRoom | 'fridge';
   const m = meetAtNight(s, st.plan!, npc);
   if (!m) return;

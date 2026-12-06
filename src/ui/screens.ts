@@ -11,6 +11,7 @@ import { isPrivateRoom, knockable, roomTitle } from '../world/rooms';
 import { knockWhoAt } from '../core/wcKnock';
 import { CHANNEL, fullUnlocked, Purchase } from '../app/entitlement';
 import { shopScreen } from './register';
+import { zukanScreen } from './zukan';
 import { ENDINGS, G, phaseName, type RankingView, type StoryLine } from '../app/game';
 import { BGM, BGM_CREDITS, Sound } from '../audio/audio';
 import { clockMinutes, fmtClock, nextSchedule, skipTargets } from '../core/clock';
@@ -118,9 +119,11 @@ export function titleScreen(): Promise<TitleChoice> {
           : [hiddenDev(h('img', { class: 'title-emblem', src: emblemUrl(), alt: '', draggable: false })), h('div', { class: 'title-logo' }, 'FALSE CROWN')]),
         h('div', { class: 'title-sub' }, t('title.sub')),
         FRIEND_TITLE
+          // 2026-12-06 本人：つづきからの下に図鑑、はじめからの下にショップ。開発者メニューは歯車の設定の中（発売時に消す）
           ? h('div', { class: 'title-menu-wrap' }, h('div', { class: 'title-menu' }, startButtons),
-            // ショップ（完成パック・特別な職業。2026-12-04 本人：課金のボタンはタイトルに）
-            h('div', { class: 'title-dev-row' }, button(t('title.shop'), () => void shopScreen(), { kind: 'ghost', cls: 'title-shop' }), devButton ? button(t('title.dev'), () => done('dev'), { kind: 'ghost' }) : null))
+            h('div', { class: 'title-dev-row' }, button(t('title.zukan'), () => void zukanScreen(), { kind: 'ghost', cls: 'title-zukan' }), button(t('title.shop'), () => void shopScreen(), { kind: 'ghost', cls: 'title-shop' })),
+            // 確認の台本（Playwright）だけは、今までどおりタイトルの開発者メニューから入る（人には見えない）
+            devButton && navigator.webdriver ? button(t('title.dev'), () => done('dev'), { kind: 'ghost', cls: 'title-dev-auto' }) : null)
           : h('div', { class: 'title-menu' }, [
           ...startButtons,
           button(t('title.settings'), () => void settingsScreen().then(render)),
@@ -138,7 +141,7 @@ export function titleScreen(): Promise<TitleChoice> {
           }),
           devButton ? button(t('title.dev'), () => done('dev'), { kind: 'ghost' }) : null,
         ]),
-        ...(FRIEND_TITLE ? [h('button', { class: 'title-gear', type: 'button', 'aria-label': t('title.settings'), title: t('title.settings'), onclick: () => { Sound.se('open'); void titleSettingsScreen().then(render); } }, icon('settings') ?? '⚙')] : []),
+        ...(FRIEND_TITLE ? [h('button', { class: 'title-gear', type: 'button', 'aria-label': t('title.settings'), title: t('title.settings'), onclick: () => { Sound.se('open'); void titleSettingsScreen().then((r) => (r === 'dev' ? done('dev') : render())); } }, icon('settings') ?? '⚙')] : []),
         h('div', { class: 'title-foot' }, `${t(CHANNEL === 'dev' ? 'title.devBuild' : 'title.productBuild')}　v${__APP_VERSION__}`, verState),
       );
       fillVersionState(verState);
@@ -807,8 +810,8 @@ function creditsBody(): HTMLElement {
   ]);
 }
 
-/** タイトルの歯車から開く設定：言語だけ。下へスクロールするとクレジット */
-function titleSettingsScreen(): Promise<void> {
+/** タイトルの歯車から開く設定：言語と画質。開発版は開発者メニューの入口も（発売時に消す）。下へスクロールするとクレジット */
+function titleSettingsScreen(): Promise<'dev' | void> {
   return new Promise((resolve) => {
     let layer: Layer;
     const body = h('div', { class: 'title-settings' });
@@ -819,6 +822,7 @@ function titleSettingsScreen(): Promise<void> {
           h('label', null, t('title.language')),
           h('div', { class: 'row', style: 'gap:6px' }, LANGS.map((l) => button(l.name, () => { applyLang(l.id); render(); }, { small: true, cls: getLang() === l.id ? 'selected' : '' }))),
           ...qualityRow(render),
+          ...(CHANNEL === 'dev' ? [h('label', null, t('title.devShort')), h('div', null, button(t('title.dev'), () => { closeLayer(layer); resolve('dev'); }, { small: true, cls: 'title-settings-dev' }))] : []),
         ]),
         h('div', { class: 'title-settings-credits' }, h('h4', { class: 'gold' }, t('title.credits')), creditsBody()),
       );
