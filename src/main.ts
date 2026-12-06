@@ -122,6 +122,8 @@ void uiKey;
 // 主人公の見た目は選んだ職業で変わる（assets/registry.ts の charFolder。2026-12-04 本人）
 bindHeroJob(() => { const j = G.state?.flags.heroJob; return typeof j === 'string' ? j : null; });
 
+/** 確認用：?msaa=1 で、描画面の多重サンプリングと stencil を前の設定（有効）に戻す（見比べ用） */
+const MSAA_CHECK = new URLSearchParams(location.search).get('msaa') === '1';
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
@@ -130,6 +132,11 @@ const game = new Phaser.Game({
   backgroundColor: BACKGROUND_COLOR,
   // 高精細描画: 端末の実解像度で描き、全画面のピクセル化や拡大フィルターは使わない
   antialias: true,
+  // 描画面の多重サンプリング（MSAA）と型抜き用の面（stencil）は使わない（2026-12-06、iPhone ごと再起動した件）。
+  // 絵は全部テクスチャで、端末の 3 倍の解像度で描いているので、MSAA を切っても見た目は変わらない（scripts/check-msaa.cjs で見比べ）。
+  // 3 倍の画面（2796×1290）では、MSAA の 4 倍の面と stencil だけで GPU のメモリを 100MB 以上使い、毎コマの書き込みも増える。
+  // stencil は Phaser 4 の Stencil 部品だけが使い、このゲームでは使っていない。確認用に ?msaa=1 で元の設定に戻せる
+  render: { antialiasGL: MSAA_CHECK, stencil: MSAA_CHECK },
   pixelArt: false,
   roundPixels: false,
   scale: { mode: Phaser.Scale.NONE },
@@ -144,7 +151,8 @@ installRenderGate(game, {
   motionKey: () => (game.scene.getScene('Field') as FieldScene | null)?.motionKey?.() ?? 0,
   covered: () => {
     // 不透明な背景の画面（.overlay.solid）が開いている：フィールドは全く見えない
-    if (document.querySelector('#ui > .layer.open.overlay.solid')) return 'opaque';
+    // 競技の画面（.match）も全画面の不透明な画面（2026-12-06：アセンブルパズルの裏で館内を毎秒十数〜60 回描き続けていた）
+    if (document.querySelector('#ui > .layer.open.overlay.solid, #ui > .layer.open.match')) return 'opaque';
     return anyModal() ? 'dim' : 'none';
   },
 });

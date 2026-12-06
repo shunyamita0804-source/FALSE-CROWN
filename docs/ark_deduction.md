@@ -1,4 +1,4 @@
-# PANDEMIC ARK v2 — 探索・会議版（v0.157.1）
+# PANDEMIC ARK v2 — 探索・会議版（v0.158.2）
 
 ## 試遊
 

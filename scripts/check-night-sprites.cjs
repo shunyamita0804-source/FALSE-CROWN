@@ -16,18 +16,18 @@ const { newPhoneContext } = require('./iphone.cjs');
   await page.getByText('開発者メニュー').tap(); await W(400);
   await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(1500);
   for (const n of ['断る', '会話を終える', 'OK']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().tap(); await W(300); } }
-  const line = (phase, bathed) => page.evaluate(([phase, bathed]) => {
+  const line = (phase, bathed, day = 2) => page.evaluate(([phase, bathed, day]) => {
     const { G, sim } = window.__fc; const s = G.state;
-    s.day = 2; s.phase = phase; s.phaseLeft = 1e9; s.match = undefined; delete s.sneak;
+    s.day = day; s.phase = phase; s.phaseLeft = 1e9; s.match = undefined; delete s.sneak;
     for (const k of Object.keys(s.flags)) if (/^(bathed:|sneak|night|big:)/.test(k)) delete s.flags[k];
     for (const a of Object.values(s.actors)) { a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.busyUntil = 1e15; a.nextThink = 1e15; a.talkCd = { hero: 1e15 }; a.alive = true; a.house = 'living'; }
     sim.standAll(s);
     const ids = Object.keys(s.actors).filter((id) => id !== 'hero');
-    for (const id of bathed) s.flags[`bathed:2:${id}`] = 1;
+    for (const id of bathed) s.flags[`bathed:${day}:${id}`] = 1;
     sim.placeIn(s, 'hero', 'living_hallway', { x: 15, y: 9 });
     ids.forEach((id, i) => { sim.placeIn(s, id, 'living_hallway', { x: 2 + i * 1.5 | 0, y: 7 + (i % 2) }); s.actors[id].pos.dir = 'down'; });
     return ids;
-  }, [phase, bathed]);
+  }, [phase, bathed, day]);
   const keys = () => page.evaluate(() => Object.fromEntries([...window.__fc.G.field.children.list].filter((o) => o.type === 'Sprite' && o.visible && /^(char|stand|sit|sitd):npc_/.test(o.texture.key)).map((o) => [o.texture.key.split(':')[1].split('/')[0], o.texture.key.split(':')[1]])));
   // 昼：全員昼の服
   const ids = await line('free', []); await W(1500);
@@ -66,6 +66,16 @@ const { newPhoneContext } = require('./iphone.cjs');
   k = await keys();
   check('食卓の着席も部屋着の絵', dine.length >= 6 && dine.every((id) => /\/night_[a-c]$/.test(k[id] || '')), JSON.stringify(k));
   if (out) await page.screenshot({ path: `${out}/night_dining.png` });
+  // 次の夜（2026-12-06）：前の夜の部屋着の絵は手放し、今夜の分だけを持つ（夜を重ねても GPU のメモリが増え続けない）
+  const nightTex = () => page.evaluate(() => Object.keys(window.__fc.field().textures.list).filter((k) => /^char:.+\/night_[a-c]$/.test(k)).map((k) => k.slice(5)).sort());
+  const before = await nightTex();
+  await line('curfew', [], 3); await W(3500);
+  k = await keys();
+  const after = await nightTex();
+  const shown = Object.values(k).filter((f) => /\/night_/.test(f));
+  check('次の夜も全員その夜の部屋着の絵', ids.every((id) => /\/night_[a-c]$/.test(k[id] || '')), JSON.stringify(k));
+  check('前の夜の部屋着の絵は手放し、持っているのは今夜の分だけ', after.length <= ids.length && after.every((f) => shown.includes(f)) && before.some((f) => !after.includes(f)), `前 ${before.length} 枚 → 今 ${after.length} 枚`);
+  if (out) await page.screenshot({ path: `${out}/night_next.png` });
   check('ページのエラーなし', !errs.length, errs.slice(0, 3).join(' | '));
   console.log(`${res.filter(Boolean).length}/${res.length} OK`);
   await browser.close();

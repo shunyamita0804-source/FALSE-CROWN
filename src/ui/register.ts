@@ -13,7 +13,7 @@ import { CHANNEL, PRODUCTS, Purchase, SPECIAL_JOBS, castCustomOpen, devLocks, jo
 import { Sound } from '../audio/audio';
 import { assetUrl } from '../assets/registry';
 import { FAME_START, HERO_JOBS, jobText, type JobDef } from '../core/heroJob';
-import { ALWAYS_IDS, CAST_SIZE, DEFAULT_HERO_NAMES, NPC_BY_ID, POOL_IDS, type NpcId } from '../data/characters';
+import { CAST_SIZE, DEFAULT_HERO_NAMES, NPC_BY_ID, POOL_IDS, type NpcId } from '../data/characters';
 import { ZUKAN_SECOND } from '../core/zukan';
 import { CONFIG, type Difficulty } from '../data/config';
 import { t } from '../i18n/i18n';
@@ -201,14 +201,13 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
 
 /**
  * 参加者を選ぶ（2026-12-06 本人「最初の 11 人をカスタマイズできるように。完成パックに入れよう」）。
- * 主人公の職業選びと同じ 4 列のカード。オープニングに出る 3 人は物語の始まりに出るので外せない（印「必ず参加」）。
+ * 主人公の職業選びと同じカードの並び。誰でも外せる（12-06 本人：オープニングの 3 人の固定はやめた）。
  * 2 周目から出る人は黒いシルエットに「？」で並べるだけ（まだ選べない）。11 人ちょうどで決定できる
  */
 export function castPickScreen(initial?: readonly string[]): Promise<string[] | null> {
   return new Promise((resolve) => {
     let layer: Layer;
     const pick = new Set<string>(initial ?? POOL_IDS.slice(0, CAST_SIZE));
-    for (const id of ALWAYS_IDS) pick.add(id);
     const body = h('div', { class: 'cp' });
     const done = (ok: boolean) => { closeLayer(layer); resolve(ok ? POOL_IDS.filter((id) => pick.has(id)) : null); };
     const ok = button(t('common.ok'), () => done(true), { kind: 'primary' });
@@ -219,16 +218,13 @@ export function castPickScreen(initial?: readonly string[]): Promise<string[] | 
         h('div', { class: 'cp-head' }, h('span', null, t('cp.lead')), h('b', { class: n === CAST_SIZE ? 'gold' : 'cp-over' }, t('cp.count', { n, max: CAST_SIZE }))),
         h('div', { class: 'rg-grid cp-grid' },
           ...POOL_IDS.map((id) => {
-            const fixed = ALWAYS_IDS.includes(id);
             const on = pick.has(id);
-            return h('button', { type: 'button', class: `rg-card cp-card${on ? ' on' : ' off'}${fixed ? ' fixed' : ''}`, 'data-npc': id, onclick: () => {
-              if (fixed) { Sound.se('back'); toast(t('cp.fixed'), 'info', 2600); return; }
+            return h('button', { type: 'button', class: `rg-card cp-card${on ? ' on' : ' off'}`, 'data-npc': id, onclick: () => {
               if (on) pick.delete(id);
               else if (pick.size >= CAST_SIZE) { Sound.se('back'); toast(t('cp.full', { max: CAST_SIZE }), 'info', 2600); return; } else pick.add(id);
               Sound.se('select'); render();
             } },
               h('span', { class: 'rg-art', style: `background-image:url("${portraitUrl(id, 'normal')}")` }),
-              fixed ? h('span', { class: 'rg-mini cp-fixed' }, t('cp.fixedTag')) : null,
               on ? h('span', { class: 'cp-check', 'aria-hidden': 'true' }, '✓') : null,
               h('span', { class: 'rg-name' }, NPC_BY_ID[id].short));
           }),
