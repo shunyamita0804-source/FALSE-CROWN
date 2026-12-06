@@ -61,6 +61,8 @@ export const SE = {
   deskEffect: ['desk_effect'],
   // インサイトの端末で撮るプロフィール写真のシャッター。tools/se/shutter_se.py で作った自作の音（2026-12-04）
   shutter: ['shutter'],
+  // 監獄マッチ会場へ入る時の、牢の鉄格子の扉が開く音。tools/se/cell_gate_se.sh で Kenney の CC0 素材を重ねて作った（2026-12-06）
+  cellGate: ['cell_gate'],
 } as const;
 export type SeName = keyof typeof SE;
 

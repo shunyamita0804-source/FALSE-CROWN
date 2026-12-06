@@ -18,7 +18,7 @@ import type { MatchEngine } from '../matches/types';
 import { chooseProposal, type BrainEvent } from '../npc/brain';
 import { commit, evaluate, type Proposal } from '../npc/negotiation';
 import { emblem, face, fxPop, icon } from './art';
-import { alertDialog, append, button, clear, clockPaused, closeLayer, fitMinWidth, fmtTime, h, openLayer, toast, type Child, type Layer } from './dom';
+import { alertDialog, append, button, clear, clockPaused, closeLayer, confirmDialog, fitMinWidth, fmtTime, h, openLayer, toast, type Child, type Layer } from './dom';
 import { reviewVoiced } from './tutorial';
 import { renderM01 } from './games/m01';
 import { renderM02 } from './games/m02';
@@ -351,6 +351,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
         }, { small: true, kind: 'primary' }));
       }
       if (done) main.append(h('div', { class: 'row', style: 'justify-content:center;padding:8px' }, button(t('match.toResult'), finish, { kind: 'primary', autofocus: true })));
+      if (quitBtn) quitBtn.style.display = done ? 'none' : '';
       updateTimer();
     };
 
@@ -422,11 +423,25 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       } else updateTimer();
     }, 200);
 
+    // 途中でやめる（2026-12-06 本人の実機「辞めたい時のボタンとかの救済措置がない」）。
+    // 卓の遊び（遊戯室・監獄棟の食卓・腕立て）と練習卓だけ。負け扱いで、その日のごほうびは無い（呼び出し側の清算）。
+    // 順位が大会に響く競技（メイン・監獄マッチ・裏の遊び・決定戦）には付けない
+    const canQuit = heroIn && (slot.kind === 'sub' || !!slot.practice);
+    const quitBtn = canQuit ? button(t('match.quit'), () => {
+      if (closed || engine.done(slot.state)) return;
+      Sound.se('select');
+      void confirmDialog(t('match.quitTitle', { game: engine.name }), t(slot.practice ? 'match.quitPractice' : 'match.quitSub'), { ok: t('match.quitOk'), cancel: t('match.quitKeep'), danger: true }).then((ok) => {
+        if (!ok || closed || engine.done(slot.state)) return;
+        slot.quit = true;
+        Sound.se('back');
+        finish();
+      });
+    }, { small: true, kind: 'ghost', cls: 'mu-quit' }) : null;
     const rulesBtn = button(t('match.rules'), () => void (reviewVoiced(slot.id, sceneFor(slot.id, slot.players)) ?? alertDialog(engine.name, h('div', { class: 'col', style: 'gap:6px' }, engine.rules.map((r, i) => h('div', { class: 'entry small' }, `${i + 1}. ${r}`))), t('common.close'), true)), { small: true, kind: 'ghost', cls: 'mu-rules' });
     // 背景：監獄、裏ゲーム、サブゲーム、決勝（M11）で替える。素材が無ければ本戦と同じ
     const venue = slot.kind === 'prison' || slot.id === 's07' || slot.id === 's08' ? ' prison' : slot.kind === 'hidden' || /^h\d/.test(slot.id) ? ' venue-hidden' : slot.kind === 'sub' || /^s\d/.test(slot.id) ? ' venue-sub' : slot.id === 'm11' || slot.kind === 'final' ? ' venue-final' : '';
     const el = h('div', { class: `match${venue}` },
-      h('div', { class: 'match-head' }, title, stageEl, inboxEl, h('div', { class: 'spacer' }), heroIn ? h('span', { class: 'row', style: 'gap:6px' }, face('hero'), heroPiecesEl) : null, rulesBtn, icon('timer'), gaugeEl, timerEl),
+      h('div', { class: 'match-head' }, title, stageEl, inboxEl, h('div', { class: 'spacer' }), heroIn ? h('span', { class: 'row', style: 'gap:6px' }, face('hero'), heroPiecesEl) : null, quitBtn, rulesBtn, icon('timer'), gaugeEl, timerEl),
       h('div', { class: 'match-body' }, main, side),
     );
     layer = openLayer(el, layerOpts);

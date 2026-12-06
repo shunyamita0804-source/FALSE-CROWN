@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
-import { FURNITURE, seatDepth } from '../src/world/furniture';
+import { FURNITURE as RAW, furnitureOf, seatDepth } from '../src/world/furniture';
+// 差分（data/prison_arena_lift.json）を当てた後の表で確かめる
+const FURNITURE = new Proxy({} as typeof RAW, { get: (_t, k: string) => furnitureOf(k) ?? RAW[k] });
 import { ROOMS, buildCollision, findDoor } from '../src/world/maps';
 import { findPath } from '../src/world/path';
 
@@ -10,7 +12,21 @@ import { findPath } from '../src/world/path';
  */
 const T = 64;
 const ROOM_IDS = ['prison_arena', 'cell_zero'] as const;
-const J = (id: string) => JSON.parse(readFileSync(`docs/assets/prison_rooms/${id}_placement.json`, 'utf8'));
+const LIFT_DIFF = JSON.parse(readFileSync('src/data/prison_arena_lift.json', 'utf8'));
+/** 2026-12-06 会場の区画・卓・長椅子を奥へ上げた量（data/prison_arena_lift.json）。上げた部品の納品座標はこの分ずらして比べる */
+const LIFT: number = LIFT_DIFF.lift;
+const lifted = (room: string, id: string) => room === 'prison_arena' && !!LIFT_DIFF.props[id];
+const up = (p: number[]) => [p[0], p[1] - LIFT];
+const J0 = (id: string) => JSON.parse(readFileSync(`docs/assets/prison_rooms/${id}_placement.json`, 'utf8'));
+/** 納品の placement.json。会場は上げた部品の当たり・席・描き順を LIFT だけずらした形にする */
+const J = (id: string) => {
+  const j = J0(id);
+  if (id !== 'prison_arena') return j;
+  for (const c of j.static_colliders) if (lifted(id, c.id)) c.polygon = c.polygon.map(up);
+  for (const o of j.objects) if (lifted(id, o.id)) o.sort_y -= LIFT;
+  for (const q of j.seats) { q.hip = up(q.hip); q.approach = up(q.approach); }
+  return j;
+};
 const foot = (x: number, y: number) => [x * T + 32, y * T + 54] as const;
 const tileOf = (p: readonly number[]) => ({ x: Math.floor(p[0] / T), y: Math.floor(p[1] / T) });
 const box = (poly: number[][]) => {
@@ -91,19 +107,21 @@ describe('監獄マッチ会場・第零牢 v1', () => {
     }
   });
 
-  it('会場の競技区画は鉄柵で囲まれ、下の柵の扉（開けたまま）からだけ入れる', () => {
+  it('会場の競技区画は鉄柵で囲まれ、下の柵の出入口からだけ入れる（12-06 に 2 マス奥へ・扉の板は外した）', () => {
     const g = buildCollision(ROOMS.prison_arena);
-    // 区画の中（卓の上の列・下の列）と外の間で、柵の扉の 3 マス（横 11〜13・縦 14）だけが通れる
-    const inside = (x: number, y: number) => x >= 6 && x <= 17 && y >= 8 && y <= 13;
+    // 区画の中（卓の上の列・下の列）と外の間で、柵の出入口の 3 マス（横 11〜13・縦 12）だけが通れる
+    const inside = (x: number, y: number) => x >= 6 && x <= 17 && y >= 6 && y <= 11;
     const gaps: string[] = [];
     for (let y = 0; y < 18; y++) for (let x = 0; x < 24; x++) {
       if (g[y][x] || inside(x, y)) continue;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inside(x + dx, y + dy) && !g[y + dy][x + dx]) gaps.push(`${x},${y}`);
     }
-    expect(gaps.sort()).toEqual(['11,14', '12,14', '13,14']);
-    const p = FURNITURE.prison_arena.props.find((q) => q.id === 'contest_gate')!;
-    expect(p.door).toBeUndefined();
-    expect(p.img).toContain('contest_gate_open');
+    expect(gaps.sort()).toEqual(['11,12', '12,12', '13,12']);
+    // 開いた扉の板（卓に刺さって見えた棒）は無く、枠だけ
+    expect(FURNITURE.prison_arena.props.find((q) => q.id === 'contest_gate')).toBeUndefined();
+    expect(FURNITURE.prison_arena.props.find((q) => q.id === 'contest_gate_frame')).toBeTruthy();
+    // 区画の手前の柵と出口の扉の間に、横いっぱい歩ける列が 4 本（縦 13〜16）
+    for (let y = 13; y <= 16; y++) for (let x = 1; x <= 22; x++) expect(g[y][x], `(${x},${y})`).toBe(false);
   });
 
   it('席：腰の位置・向きは納品どおりで、座った人はベンチの前の絵より奥、卓より手前（下の列）に描く', () => {

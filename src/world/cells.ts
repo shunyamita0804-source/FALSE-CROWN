@@ -7,7 +7,7 @@
  */
 import { ALL_IDS, type CharId } from '../data/characters';
 import type { GameState } from '../core/types';
-import { FURNITURE, type Anchor, type Cell, type Seat } from './furniture';
+import { FURNITURE, furnitureOf, type Anchor, type Cell, type Seat } from './furniture';
 
 const TILE = 64;
 const two = (n: number) => String(n).padStart(2, '0');
@@ -113,7 +113,7 @@ export function closedGateTiles(state: GameState, roomId: string): { x: number; 
 
 /** 房の寝台（横になる位置） */
 export function cellBed(c: CellRef): Anchor | undefined {
-  return FURNITURE[c.room]?.anchors.find((a) => a.cell === c.cell.id && a.kind === 'lie');
+  return furnitureOf(c.room)?.anchors.find((a) => a.cell === c.cell.id && a.kind === 'lie');
 }
 
 /** 房の中の位置（マス）：寝台の脇、房の中の立つ位置の順に候補を返す */

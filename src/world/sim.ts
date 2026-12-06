@@ -50,9 +50,13 @@ export function occupiedSet(state: GameState, roomId: string, except?: CharId): 
   if (ROOMS[roomId]?.ghost) return set;
   // 座っている人を通り道の邪魔にしない部屋（リビング完成素材：着席は家具の上への移動で、立つ位置＝通路のマスを空ける）
   const seatedOff = !!furnitureOf(roomId)?.seatedOffPath;
+  // 個室の扉を閉めて中にこもっている人は、帳簿上は扉の前のマスにいるが、そのマスをふさがない。
+  // ふさぐと、中に人がいる個室の前に立てず、扉をノックできなかった（2026-12-06 本人「個室のドアを叩くコマンド」）
+  const shut = new Set(Object.values(state.toilets ?? {}).filter((u) => u.phase === 'close1' || u.phase === 'use').map((u) => u.who));
   for (const a of actorsIn(state, roomId)) {
     if (a.id === except) continue;
     if (seatedOff && a.seat && !a.step) continue;
+    if (shut.has(a.id)) continue;
     set.add(`${a.pos.x},${a.pos.y}`);
     if (a.step) set.add(`${a.step.x},${a.step.y}`);
   }

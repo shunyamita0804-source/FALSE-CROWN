@@ -31,6 +31,14 @@ export const isToiletRoom = (roomId: string): boolean => (TOILET_ROOMS as readon
 export const isShowerRoom = (roomId: string): boolean => (SHOWER_ROOMS as readonly string[]).includes(roomId);
 /** 個室のある部屋（トイレ・シャワーの男女の内部） */
 export const isCubicleRoom = (roomId: string): boolean => isToiletRoom(roomId) || isShowerRoom(roomId);
+/** トイレ・シャワーの前室（生活棟・監獄棟） */
+export const WASH_VESTIBULES = ['toilet_vestibule', 'shower_vestibule', 'prison_toilet', 'prison_shower'] as const;
+/**
+ * 水回り（前室と男女の中）。ここにいる人には、NPC から話しかけない・誘わない（2026-12-06 本人の実機「シャワー室にいるのにダニーから話しかけられた」）。
+ * 水回りの中の出来事（app/washEvents.ts）と扉ごしのノック（core/wcKnock.ts）は、この場所のための物なので別
+ */
+export const isWashRoom = (roomId: string): boolean => isCubicleRoom(roomId) || (WASH_VESTIBULES as readonly string[]).includes(roomId);
+export const heroInWash = (state: GameState | null | undefined): boolean => !!state && isWashRoom(state.actors.hero.pos.room);
 export const kindOfRoom = (roomId: string): FacilityKind | null => (isToiletRoom(roomId) ? 'toilet' : isShowerRoom(roomId) ? 'shower' : null);
 /** 用事を終えた人が出ていく前室 */
 const VESTIBULE: Record<FacilityKind, string> = { toilet: 'toilet_vestibule', shower: 'shower_vestibule' };
@@ -406,7 +414,8 @@ function tickCubicles(state: GameState): void {
         }
       }
     }
-    else if (u.phase === 'use' && el >= u.useMs) next('open2');
+    // 扉の前に誰か立っている間は出てこない（中にこもった人は扉の前のマスをふさがないので、主人公がノックしに立てる。2026-12-06）
+    else if (u.phase === 'use' && el >= u.useMs) { if (!occupiedSet(state, room, u.who).has(`${def.front.x},${def.front.y}`)) next('open2'); }
     else if (u.phase === 'open2' && el >= dm) next('out');
     else if (u.phase === 'out' && el >= travel) { a.pos.dir = 'down'; next('close2'); }
     else if (u.phase === 'close2' && el >= dm) {

@@ -1,0 +1,301 @@
+{
+ "room": "prison_arena",
+ "note": "2026-12-06 本人の実機指摘「入口から会場が近すぎて動きにくい、机や会場をもう少し奥に」「赤枠の扉が机に貫通している」：鉄柵の区画・卓・長椅子・柵の扉の枠を 2 マス（128px）奥へ。開いた柵の扉の板（contest_gate、卓に刺さって見えた棒）は外し、枠だけの出入口に。歩けるマスはこの表で置き換える（replaceTileWalk）。納品の placement.json の座標から LIFT だけずらしている（tests/prison_rooms.test.ts）。scripts/make-prison-arena-lift.py が作る",
+ "lift": 128,
+ "remove": [
+  "contest_gate",
+  "contest_gate_shadow"
+ ],
+ "props": {
+  "arena_back_shadow": {
+   "y": 364
+  },
+  "arena_west_shadow": {
+   "y": 369
+  },
+  "arena_east_shadow": {
+   "y": 369
+  },
+  "arena_front_left_shadow": {
+   "y": 824
+  },
+  "arena_front_right_shadow": {
+   "y": 824
+  },
+  "table_shadow": {
+   "y": 489
+  },
+  "bench_upper_shadow": {
+   "y": 489
+  },
+  "bench_lower_shadow": {
+   "y": 609
+  },
+  "arena_back": {
+   "y": 141,
+   "depth": 372
+  },
+  "arena_west": {
+   "y": 141,
+   "depth": 832
+  },
+  "arena_east": {
+   "y": 141,
+   "depth": 832
+  },
+  "arena_front_left": {
+   "y": 601,
+   "depth": 832
+  },
+  "arena_front_right": {
+   "y": 601,
+   "depth": 832
+  },
+  "table": {
+   "y": 492,
+   "depth": 617
+  },
+  "bench_upper": {
+   "y": 492,
+   "depth": 506,
+   "fg": {
+    "img": "props/prison_arena/bench_upper_foreground",
+    "depth": 548
+   }
+  },
+  "bench_lower": {
+   "y": 612,
+   "depth": 626,
+   "fg": {
+    "img": "props/prison_arena/bench_lower_foreground",
+    "depth": 668
+   }
+  },
+  "contest_gate_frame": {
+   "y": 596,
+   "depth": 832
+  }
+ },
+ "seats": {
+  "bench_upper_1": {
+   "hip": [
+    650,
+    507
+   ],
+   "a": [
+    672,
+    438
+   ],
+   "aSrc": [
+    650,
+    422
+   ],
+   "exit": [
+    650,
+    422
+   ]
+  },
+  "bench_upper_2": {
+   "hip": [
+    886,
+    507
+   ],
+   "a": [
+    864,
+    438
+   ],
+   "aSrc": [
+    886,
+    422
+   ],
+   "exit": [
+    886,
+    422
+   ]
+  },
+  "bench_lower_1": {
+   "hip": [
+    650,
+    627
+   ],
+   "a": [
+    672,
+    758
+   ],
+   "aSrc": [
+    650,
+    757
+   ],
+   "exit": [
+    650,
+    757
+   ]
+  },
+  "bench_lower_2": {
+   "hip": [
+    854,
+    627
+   ],
+   "a": [
+    864,
+    758
+   ],
+   "aSrc": [
+    854,
+    757
+   ],
+   "exit": [
+    854,
+    757
+   ]
+  }
+ },
+ "replaceTileWalk": true,
+ "tileWalk": [
+  [
+   1,
+   5,
+   4
+  ],
+  [
+   19,
+   5,
+   22
+  ],
+  [
+   1,
+   6,
+   4
+  ],
+  [
+   6,
+   6,
+   17
+  ],
+  [
+   19,
+   6,
+   22
+  ],
+  [
+   1,
+   7,
+   4
+  ],
+  [
+   6,
+   7,
+   17
+  ],
+  [
+   19,
+   7,
+   22
+  ],
+  [
+   1,
+   8,
+   4
+  ],
+  [
+   6,
+   8,
+   6
+  ],
+  [
+   17,
+   8,
+   17
+  ],
+  [
+   19,
+   8,
+   22
+  ],
+  [
+   1,
+   9,
+   4
+  ],
+  [
+   6,
+   9,
+   6
+  ],
+  [
+   17,
+   9,
+   17
+  ],
+  [
+   19,
+   9,
+   22
+  ],
+  [
+   1,
+   10,
+   4
+  ],
+  [
+   6,
+   10,
+   17
+  ],
+  [
+   19,
+   10,
+   22
+  ],
+  [
+   1,
+   11,
+   4
+  ],
+  [
+   6,
+   11,
+   17
+  ],
+  [
+   19,
+   11,
+   22
+  ],
+  [
+   1,
+   12,
+   4
+  ],
+  [
+   11,
+   12,
+   13
+  ],
+  [
+   19,
+   12,
+   22
+  ],
+  [
+   1,
+   13,
+   22
+  ],
+  [
+   1,
+   14,
+   22
+  ],
+  [
+   1,
+   15,
+   22
+  ],
+  [
+   1,
+   16,
+   22
+  ]
+ ]
+}

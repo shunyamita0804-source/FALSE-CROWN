@@ -9,7 +9,7 @@ import { noteSource } from '../audio/voice';
 import { actorsIn } from '../world/sim';
 import { canHaveMeal, haveMeal, names as mealNames } from './meal';
 import { mealPicker } from '../ui/mealpick';
-import { OCCUPIED_TEXT, cubiclesOf, cubicleUse, heroInToilet, requestLeave, reserveCubicle, tickToilets } from '../world/toilet';
+import { OCCUPIED_TEXT, cubiclesOf, cubicleUse, heroInToilet, heroInWash, requestLeave, reserveCubicle, tickToilets } from '../world/toilet';
 import { reserveSeat, seatTile, sitDown, standAll, standUp } from '../world/seats';
 import { NO_RECEPTION_COUNTER, setMatchFurniture, setReceptionCounter } from '../world/furniture';
 import { cellOf } from '../world/cells';
@@ -56,8 +56,8 @@ import { activeClue } from '../story/clues';
 import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toast, topLayer } from '../ui/dom';
 import { peopleRow } from '../ui/peoplecard';
 import { fxPop, setNightWearResolver } from '../ui/art';
-import { NIGHT_HALL, canEnter, denyReason, genderOf, wingBlocked } from '../world/access';
-import { checkMishap, nightKnock, nightOutAllowed, openFridge, openShop, prisonRequests } from './life';
+import { NIGHT_HALL, canEnter, denyReason, genderOf, heroMayTrespass, wingBlocked } from '../world/access';
+import { checkMishap, cubicleKnockWho, knockScene, nightKnock, nightOutAllowed, openFridge, openShop, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
 import { wingTick } from './wingScenes';
 import { soroeTick } from './wingMorning';
@@ -88,7 +88,7 @@ import { beginHallWait, openWaitPanel } from './hallwait';
 import { arrivalInteract, runArrival } from './arrival';
 import { sceneTime, troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
-import { enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
+import { enterDoor, homeSpot, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { HALL, hasRoom, isMeetingRoom, meetingLetter } from '../world/meeting';
 import { openDesk } from '../ui/desk';
 import { drainReceptionEvents, finishHeroService, QUEUE_TILES, queueIndex, RECEPTION, receptionStatus, releaseReception, reserveQueue, serveHeroNow, SERVICE_TILE } from '../world/reception';
@@ -305,7 +305,8 @@ export const G = {
     // 初めて自分の棟に入った時の館内の案内（app/wingTour.ts）が始まったコマは、ほかの出来事を始めない（配給の場面などは案内の後）
     if (!anyModal() && !tourTick()) { lifeSceneTick(); morningTick(); aftermathTick(); wingTick(); soroeTick(); birthdayTick(); arrowTick(); nightEventTick(); nightCircleTick(); washTick(nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding()); }
     sneakTick(dt);
-    const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s));
+    // 水回り（前室・男女の中）にいる間は、NPC から話しかけない（2026-12-06 本人の実機）
+    const events = tickNpcs(s, dt, G.heroBusy || anyModal() || heroInToilet(s) || heroInWash(s));
     tickToilets(s, dt);
     // 異性用の部屋に入った許可は、その部屋を出たら消す。中で誰かと居合わせたら反応のイベント（app/life.ts）
     // （扉の暗転の間に消さないよう、選んでから 3 秒は残す）
@@ -434,7 +435,8 @@ export const G = {
         const dest = ROOMS[d.to];
         G.heroBusy = true;
         G.doorHold = true;
-        Sound.se(d.kind === 'iron' ? 'latch' : 'doorOpen');
+        // 監獄マッチ会場へ入る時だけ、牢の鉄格子の扉が開く重い音（2026-12-06 本人）
+        Sound.se(d.to === 'prison_arena' ? 'cellGate' : d.kind === 'iron' ? 'latch' : 'doorOpen');
         void (async () => {
           try {
             const destName = dest ? roomTitle(s, d.to) : '';
@@ -466,8 +468,9 @@ export const G = {
         })();
       } else if (!quiet && knockable(s, d.to)) {
         void knockAt(d);
-      } else if (!quiet && s.phase !== 'curfew' && ROOMS[d.to]?.gender && ROOMS[d.to].gender !== genderOf(s, 'hero') && !d.lock) {
-        // 異性用のトイレ・シャワー：「それでも入る」を選べる（中に人がいれば、その場で反応のイベント。app/life.ts）
+      } else if (!quiet && s.phase !== 'curfew' && ROOMS[d.to]?.gender && ROOMS[d.to].gender !== genderOf(s, 'hero') && heroMayTrespass(s, d.to) && !d.lock) {
+        // 異性用のトイレ・シャワー：男性の主人公は女性用に「それでも入る」を選べる（中に人がいれば、その場で反応のイベント。app/life.ts）。
+        // 女性の主人公は男性用には入れない（world/access.ts の canEnter。下の else で「こちらは男性用だ。」）
         void (async () => {
           const ok = await confirmDialog(t(ROOMS[d.to].gender === 'f' ? 'life.trespassF' : 'life.trespassM'), t('life.trespassText'), { ok: t('life.trespassOk'), cancel: t('life.trespassNo') });
           if (!ok || G.state !== s) return;
@@ -646,14 +649,14 @@ let leaveChecked = false;
 export function onBrainEvent(e: BrainEvent): void {
   const s = G.state!;
   if (e.type === 'approach' && e.other === 'hero') {
-    if (anyModal() || G.heroBusy || bigEventHold()) return;
+    if (anyModal() || G.heroBusy || bigEventHold() || heroInWash(s)) return;
     Sound.se('notice');
     // 部屋着の時間に招かれて入った個室：相手から切り出す話の代わりに、軽い話の場面（消灯前の個室の訪問。app/nightCircle.ts）。
     // 済んだ後は自分から切り出さない（「おやすみ」の後に話を始めない）。いつもの会話は、行動ボタンで話しかければできる
     if (s.phase === 'night' && s.actors.hero.pos.room === homeOf(s, e.npc) && (visitDue(s, e.npc as NpcId) || circleDone(s, `visit:${e.npc}`))) return;
     void G.ui.talkTo(e.npc, { event: e });
   } else if (e.type === 'invite') {
-    if (anyModal() || G.heroBusy || bigEventHold()) return;
+    if (anyModal() || G.heroBusy || bigEventHold() || heroInWash(s)) return;
     Sound.se('notice');
     const npc = e.npc;
     const name = shortName(s, npc);
@@ -810,6 +813,9 @@ async function inspect(id: string, text: string, event?: string): Promise<void> 
     const room = hero.pos.room;
     const c = cubiclesOf(room).find((x) => x.id === event!.slice(event!.indexOf('_') + 1));
     if (!c) return;
+    // 異性用の部屋で、ノックの台詞のある人が中にいる：行動ボタンは「ノック」で、押すと個室の出来事（app/life.ts、2026-12-06 本人）
+    const kw = cubicleKnockWho(room, c.id);
+    if (kw) { await knockScene(kw, room); return; }
     if (cubicleUse(s, room, c.id)) {
       Sound.se('locked');
       await G.ui.showInspect(lineText(OCCUPIED_TEXT));
@@ -1597,7 +1603,9 @@ async function step(s: GameState): Promise<boolean> {
           a.path = [];
           a.route = [];
           a.step = undefined;
-          placeIn(s, id, homeOf(s, id));
+          // 監獄棟の人は自分の房の中（寝台の脇）へ。前は共同牢のどこかに置かれ、房の扉が閉まっているのに外にいた（2026-12-06 本人の実機）
+          const hs = homeSpot(s, id);
+          placeIn(s, id, hs.room, hs.spot);
         }
       }
       showField(true);

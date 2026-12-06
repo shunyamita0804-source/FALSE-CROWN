@@ -26,6 +26,7 @@ import { ORGANIZERS, birthdayOf, chooseRole, devBirthdayToday, saveBirthday } fr
 import { NIGHT, NIGHT_DATA, nightPlan, nightRoom, type NightKind } from '../core/nightEvents';
 import { talkOf, todaysTalk } from '../core/talkEvents';
 import { tourKey } from '../core/tour';
+import { scenesOf } from '../core/lifeScenes';
 import { CLOCK } from '../core/clock';
 import { CONFIG, scheduleFor } from '../data/config';
 import { t } from '../i18n/i18n';
@@ -542,6 +543,81 @@ export function devMenu(): Promise<GameState | null> {
       }
       await alertDialog('開始できません', 'DAY2 の夜まで進められませんでした。もう一度試してください。');
     };
+    /**
+     * 12-06 の新しい内容の確認用（2026-12-06 本人「開発メニューからも」）。DAY1 は自動対戦で済ませ、DAY2 の指定の時間に、主人公を指定の棟に置く。
+     * 主人公の棟は検証用に反対の棟の人と入れ替える。初めての館内の案内は済んだことにする
+     */
+    const wingDay2 = async (phase: Phase, wing: 'living' | 'prison'): Promise<GameState | null> => {
+      for (let i = 0; i < 12; i++) {
+        const s = useNewDay1(fresh());
+        s.phase = 'morning';
+        if (!(await autoAdvance(s, 2, phase, { free: true }))) continue;
+        if (s.actors.hero.house !== wing) {
+          const swap = NPC_IDS.find((id) => s.actors[id]?.alive && s.actors[id].house === wing);
+          if (!swap) continue;
+          s.actors[swap].house = s.actors.hero.house;
+          s.actors.hero.house = wing;
+          if (s.actors[swap].house === 'prison') placeHome(s, swap); else placeIn(s, swap, 'dining');
+        }
+        s.flags[tourKey(wing)] = true;
+        // その時間の始めの処理（全員の置き直し・時計の巻き戻し）を済んだことにして、ここで置いた位置と時刻のまま始める
+        s.flags.phaseKey = `${s.day}:${phase}`;
+        // 夜は 20:00 から（始めの処理を飛ばすので、残り時間をここで決める）
+        if (phase === 'night') s.phaseLeft = (CLOCK.curfew - 20 * 60) * 1000;
+        s.flags.devSwap = true;
+        return s;
+      }
+      await alertDialog('開始できません', 'DAY2 まで進められませんでした。もう一度試してください。');
+      return null;
+    };
+    /** 夜の部屋着（v0.152.0 の歩く小さい絵）：DAY2 の夜、生活棟のリビングと食堂に全員を集める。half＝21:05、浴びた人の半分だけ部屋着／all＝21:40、全員部屋着 */
+    const nightWearCase = async (kind: 'half' | 'all') => {
+      const s = await wingDay2('night', 'living');
+      if (!s) return;
+      const members = NPC_IDS.filter((id) => s.actors[id]?.alive && s.actors[id].house === 'living');
+      members.forEach((id, i) => { if (kind === 'all' || i % 2 === 0) s.flags[`bathed:${s.day}:${id}`] = 1; placeIn(s, id, 'dining'); });
+      placeIn(s, 'hero', 'dining');
+      // アロー・ナイトなどが先に始まって服が見えにくくならないように（その夜の大きな出来事は済んだことにする）
+      s.flags['arrow:living'] = true;
+      s.phaseLeft = (CLOCK.curfew - (kind === 'all' ? 21 * 60 + 40 : 21 * 60 + 5)) * 1000;
+      done(s);
+    };
+    /** 監獄棟の共同牢（v0.152.0 の実機指摘の直し：壁・ベッド・名札・卓の遊びの「やめる」・水回りで話しかけない）。DAY2 の夜の始め、自分の房の前から（棟の時間はすぐ監獄マッチの集合になるので夜にする） */
+    const prisonCellsCase = async () => {
+      const s = await wingDay2('night', 'prison');
+      if (!s) return;
+      moveToHouses(s);
+      done(s);
+    };
+    /**
+     * 異性の個室のノック（v0.152.0）：主人公は男性にして、同じ棟の女性 1 人が女性用トイレの個室にこもるところから。
+     * 主人公は前室に立つ。女性用の部屋に入り（「それでも入る」）、使用中の個室の扉の前に立つと行動ボタンが「ノック」になる
+     */
+    const toiletRoomOf = (wing: 'living' | 'prison') => (wing === 'prison' ? 'prison_toilet_female' : 'toilet_female');
+    const knockCase = async (wing: 'living' | 'prison') => {
+      const s = await wingDay2('night', wing);
+      if (!s) return;
+      moveToHouses(s);
+      s.hero.gender = 'm';
+      setHeroGender('m');
+      const v = NPC_IDS.find((id) => s.actors[id]?.alive && s.actors[id].house === wing && NPC_BY_ID[id].gender === 'f')
+        ?? NPC_IDS.find((id) => s.actors[id]?.alive && NPC_BY_ID[id].gender === 'f' && s.actors[id].house !== 'prison');
+      if (!v) { await alertDialog('開始できません', '女性の参加者が残っていない大会でした。もう一度試してください。'); return; }
+      s.actors[v].house = wing;
+      // 敗退者をめぐる当夜の出来事は済んだことにする（夜の始めに流れて、ノックの前に時間が進まないように）
+      s.flags[`outNight:${s.day}`] = true;
+      // NPC どうしの小さな場面に相手が呼ばれて、トイレから連れ出されないように（その日の場面は済んだことにする）
+      scenesOf(s).staged = { day: s.day, done: true, key: 'dev', id: 'dev', a: v, b: v, wing, room: toiletRoomOf(wing) };
+      // その日のシャワー・トイレの出来事は済んだことにする（ノックとは別の出来事が先に起きないように）
+      s.flags[`wash:toilet:${s.day}`] = true; s.flags[`wash:shower:${s.day}`] = true;
+      const toilet = toiletRoomOf(wing);
+      placeIn(s, v, toilet);
+      const a = s.actors[v];
+      a.path = []; a.route = []; a.step = undefined; a.busyUntil = 0;
+      a.goal = { kind: 'goto', room: toilet, note: 'toilet', until: s.simTime + 60_000 };
+      placeIn(s, 'hero', wing === 'prison' ? 'prison_toilet' : 'toilet_vestibule');
+      done(s);
+    };
     // 2026-12-02 本人「DAY1・2・3 のメインマッチと監獄マッチが試遊できればいい」でメニューから外した検証用。必要になったら render に戻す
     void [startAt, heistPractice, heistAt, protoAt, outbreakAt, contrabandPractice, day3Practice, finalCase, medalCase, startIn, legacyCase, giveBgClues, talkCase, bondsCase, testMatch, unIntroduce, protoState, isPrivateRoom, isRetired, ROOM_IDS, CATALOG, isImplemented, saveMeta, TALK_PROTO, strategyEnabled, recOf, openLock, runToEnd, choose, toast];
     const tag = (kind: '正式' | '仮') => h('span', { class: `tag dev-${kind === '正式' ? 'ok' : 'temp'}` }, kind);
@@ -554,6 +630,11 @@ export function devMenu(): Promise<GameState | null> {
       clear(body);
       body.append(
         h('div', { class: 'note-box' }, '開発版だけの試遊メニューです（製品版には含まれません）。どのボタンも新しい大会を作り直し、その競技のルール説明から始まります（前の日は自動対戦で済ませます）。監獄マッチは主人公を監獄棟に入れて始めます。印：', tag('正式'), ' 採用済み ', tag('仮'), ' 試作（数値や構成が未確定）'),
+        // 12-06 の公開分（v0.152.0）をすぐ確かめる入口（2026-12-06 本人「開発メニューからも」）。DAY1 は自動対戦、DAY2 から
+        sec('【v0.152.0 の確認】', '夜の部屋着の歩く絵・監獄棟の直し・個室のノック（DAY2、DAY1 は自動対戦）',
+          row(h('small', { class: 'dim' }, '夜の部屋着'), b('21:05 浴びた人だけ部屋着（食堂）', () => void nightWearCase('half')), b('21:40 全員部屋着（食堂）', () => void nightWearCase('all'))),
+          row(h('small', { class: 'dim' }, '監獄棟'), b('共同牢から（自分の房の前）', () => void prisonCellsCase()), b('監獄マッチ会場（DAY2 の監獄マッチ）', () => void prisonAt(2, PLAY_PRISON[2][0]))),
+          row(h('small', { class: 'dim' }, '個室のノック（男性主人公）'), b('監獄棟 トイレ前室から', () => void knockCase('prison')), b('生活棟 トイレ前室から', () => void knockCase('living')))),
         sec('【DAY1】', '12 人。メインマッチは新クラウン・インサイト（試作）',
           row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('新クラウン・インサイト（受付のくじから）', () => void mainAt(1, 'cin')), b('練習卓で（会場なし）', () => void cinPractice())),
           row(tag('正式'), h('small', { class: 'dim' }, '本編の流れ'), b('オープニングから', () => { const x = unIntroduce(useNewDay1(fresh())); delete x.flags.openingDone; delete x.flags.heroMotive; done(x); }), b('開会式から', () => { const x = unIntroduce(useNewDay1(fresh())); x.flags.openingDone = true; done(x); }),

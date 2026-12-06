@@ -6,7 +6,7 @@
  */
 import { passOnOk, rippleMeet } from '../core/ripple';
 import { asleep } from '../core/morning';
-import { hiddenInCubicle, isCubicleRoom, showerRoomFor, tickToilets, toiletRoomFor } from '../world/toilet';
+import { hiddenInCubicle, isCubicleRoom, isWashRoom, showerRoomFor, tickToilets, toiletRoomFor } from '../world/toilet';
 import { homeOf, isCell, isPrivateRoom, ownerOfRoom } from '../world/rooms';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
 import { CONFIG } from '../data/config';
@@ -852,6 +852,13 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
     }
     const g = a.goal;
     if (g && g.until < state.simTime) a.goal = undefined;
+    // 主人公が水回り（前室・男女の中）に入ったら、話しかけに向かっていた人はやめる（中まで追って来ない。2026-12-06 本人の実機）
+    if (a.goal?.kind === 'talk' && a.goal.target === 'hero' && isWashRoom(hero.pos.room)) {
+      a.goal = undefined;
+      a.path = [];
+      a.route = [];
+      a.talkCd.hero = Math.max(a.talkCd.hero ?? 0, state.simTime + 20_000);
+    }
     // 同じ部屋でのんびり過ごしている人が、ふと主人公に話しかけに来る（考え直しの順番を待たない。core/approachChat.ts）
     if (!heroBusy && a.pos.room === hero.pos.room && (a.talkCd.hero ?? 0) <= state.simTime && lazyGoal(a) && rng.chance(chatHazard(state, id as NpcId, dt)) && distance(a, hero) <= APPROACH.maxDist && chatWants(state, id as NpcId)) {
       a.goal = { kind: 'talk', target: 'hero', note: 'chat', until: state.simTime + 25_000 };
