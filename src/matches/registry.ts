@@ -50,8 +50,9 @@ import { INSIGHT } from './insight';
 import { SIGNAL } from './signal';
 import { HOLD } from './hold';
 import { CIN_ENGINE } from './cin';
+import { ARK } from './ark';
 import { QUEST } from './quest';
-import { applyCtSocial, applyQuestSocial } from '../core/match_social';
+import { applyArkSocial, applyCtSocial, applyQuestSocial } from '../core/match_social';
 
 /** 実装済みの競技。未実装の競技は IMPLEMENTED に含めない（完成扱いしない）。 */
 /**
@@ -125,6 +126,7 @@ export const MATCHES: Record<string, MatchEngine> = {
   cin: CIN_ENGINE,
   // DAY2 クラウン・クエスト（本人と ChatGPT の仕様 FALSE_CROWN_Quest_CC_v1、2026-12-03、docs/quest.md）
   quest: withSocial(QUEST, applyQuestSocial),
+  ark: withSocial(ARK, applyArkSocial),
   // メインマッチが準備中の日の代わり（棟分けだけ。matches/hold.ts）
   hold: HOLD,
 };

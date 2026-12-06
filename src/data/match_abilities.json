@@ -238,6 +238,11 @@
       "main": "observation",
       "sub": "strategy",
       "talk": "回答者どうしで「これだと思う」を伝える（嘘もある）（DAY3 ②の試作。会話の札はまだ）"
+    },
+    "ark": {
+      "main": "strategy",
+      "sub": "observation",
+      "talk": "施設への同行、検査情報の告発と擁護、素材の受け渡し（DAY2 PANDEMIC ARK）"
     }
   }
 }
