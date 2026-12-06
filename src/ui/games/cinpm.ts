@@ -19,7 +19,7 @@ import { shiriOpen, shiriStart, type ShiriState } from '../../core/cin_shiri';
 
 const EMILY = 'npc_09_asahina' as CharId;
 import { tn } from '../../npc/speech';
-import { bondOf, cinLaneQuestion, clueFits, clueOf, dealsOf, qnOf, STAGES, type CinMove, type CinState, type TeamId } from '../../matches/cin';
+import { bondOf, cinLaneQuestion, clueFits, clueOf, dealsOf, LANES, qnOf, STAGES, type CinMove, type CinState, type TeamId } from '../../matches/cin';
 import { genderOf, heroOptions, npcInitiative, npcReply, openAsk, personaOf, readMs, roll, thread, typeMs, unreadAll, unreadFrom, type PmEffect, type PmLine, type PmOption, type PmScene, type PmWho } from '../../core/cin_pm';
 import { face } from '../art';
 import { closeLayer, fmtTime, h, openLayer, topLayer, type Layer } from '../dom';
@@ -97,7 +97,7 @@ export interface PmDeps {
 
 /** 相談中に端末を使って、仲間に指摘され始める回数（8 秒区切り）。最終回答の後に「誰と？」と聞かれる、送った数 */
 /** どの答えの話かを残す文（候補・ヒント・答えのやり取り。吹き出しに「6文字」の札を付ける） */
-const LANE_KEY = /^cin\.pm\.(h\.(give|giveLie|pactAsk|pactGive|tell)|n\.(answerGive|clueSend|pactAsk|pactMine|pactYes|pactThanks|gotClue|tipSend|tradeGive)|r\.(tradeLie|tradeTrue))$/;
+const LANE_KEY = /^cin\.pm\.(h\.(give|giveLie|pactAsk|pactGive|tell|trade|askAnswer)|n\.(answerGive|clueSend|pactAsk|pactMine|pactYes|pactThanks|gotClue|tipSend|tradeGive)|r\.(tradeLie|tradeTrue))$/;
 const DEVICE_HEAVY = 5;
 const AFTER_HEAVY = 6;
 
@@ -156,7 +156,11 @@ export function cinPm(d: PmDeps) {
   // 返事は、届いた文と同じ答えについて（laneFix。2026-12-05 本人の実機：6文字の話にココが 4文字の答えで返した）
   let laneFix: number | null = null;
   // 主人公の見ている答え：選んでいなければチームが今取り組んでいる答え（v2。2026-12-05 本人の実機：提案したのに「案に乗って」が出なかった）
-  const lane = () => laneFix ?? S().focus?.hero ?? S().teams.find((x) => x.members.includes('hero'))?.cur ?? 0;
+  // 個別チャットの中で、どの答え（4文字・6文字・8文字）の話をするかを選べる（2026-12-06 本人：どの答えのヒントを聞く・教えるか選びたい）。
+  // 選んでいなければ相談の画面で見ている答え。段が変わったら選び直し
+  let pmLane: { lane: number; at: string } | null = null;
+  const pmLaneNow = () => (pmLane && pmLane.at === `${S().qi}:${S().stage}` && S().phase === 'answer' ? pmLane.lane : null);
+  const lane = () => laneFix ?? pmLaneNow() ?? S().focus?.hero ?? S().teams.find((x) => x.members.includes('hero'))?.cur ?? 0;
   const withLane = <T>(l: number | undefined, f: () => T): T => { const keep = laneFix; laneFix = l ?? keep; try { return f(); } finally { laneFix = keep; } };
   const qq = () => cinLaneQuestion(S(), lane());
   const clueFor = (id: CharId): string | null => (S().phase === 'answer' && d.team(id) ? clueOf(S(), qq(), d.team(id), S().stage - 1, qnOf(S(), lane())) : null);
@@ -185,8 +189,8 @@ export function cinPm(d: PmDeps) {
       myAnswer: solvedTeam('hero') && st.phase === 'answer' ? qq().answer : null,
       solvedTeam,
       dealt: (id) => dealsOf(st, 'hero').includes(id),
-      gaveClue: (id) => (st.xhints ?? []).some((x) => x.q === st.qi && x.stage === st.stage && x.from === 'hero' && x.to === id),
-      gotClue: (id) => (st.xhints ?? []).some((x) => x.q === st.qi && x.stage === st.stage && x.from === id && x.to === 'hero'),
+      gaveClue: (id) => (st.xhints ?? []).some((x) => x.q === st.qi && x.stage === st.stage && (x.lane ?? 0) === lane() && x.from === 'hero' && x.to === id),
+      gotClue: (id) => (st.xhints ?? []).some((x) => x.q === st.qi && x.stage === st.stage && (x.lane ?? 0) === lane() && x.from === id && x.to === 'hero'),
       pactTo: (id) => (st.pacts ?? []).some((x) => x.q === st.qi && x.stage === st.stage && x.who === 'hero' && x.back === id),
       pactFrom: (id) => (st.pacts ?? []).some((x) => x.q === st.qi && x.stage === st.stage && x.who === id && x.back === 'hero'),
       dinner: M.dinner,
@@ -197,6 +201,15 @@ export function cinPm(d: PmDeps) {
       shiri: M.shiri,
       busyOf: (id) => st.phase === 'answer' && st.teams.find((x) => x.members.includes(id))?.status === 'solving',
     };
+  };
+  const chatCount = (npc: CharId): { chats: number; late: boolean } => {
+    const th = thread(S(), 'hero', npc);
+    const now = th.map((m, i) => ({ m, i })).filter((x) => x.m.from === 'hero' && x.m.act === 'h.chat' && x.m.q === S().qi);
+    if (!now.length) return { chats: 0, late: false };
+    const answered = (i: number) => th.slice(i + 1).some((m) => m.from === npc);
+    const prior = now.slice(0, -1);
+    const last = prior[prior.length - 1];
+    return { chats: prior.filter((x) => answered(x.i)).length, late: !!last && !th.slice(last.i + 1, now[now.length - 1].i).some((m) => m.from === npc) };
   };
   const whoOf = (npc: CharId): PmWho => {
     const st = S();
@@ -210,7 +223,8 @@ export function cinPm(d: PmDeps) {
       pair: (x: CharId) => rel(s, x, npc).like,
       asked: new Set(thread(st, 'hero', npc).filter((m) => m.from === npc && m.act).map((m) => m.act!)),
       // 返事を作る時は、今送った 1 通がもう入っている
-      chats: Math.max(0, (st.pms ?? []).filter((m) => m.from === 'hero' && m.to === npc && m.act === 'h.chat' && m.q === st.qi).length - 1),
+      // 返事をもらえた雑談の数（今送った 1 通は除く）と、前の雑談に返さないままもう 1 通届いたか（2026-12-06 本人：2 通目に「また来てくれた」と返していた）
+      ...chatCount(npc),
       admirer: st.players.filter((x) => x !== 'hero' && x !== npc && s.actors[x]?.alive && genderOf(x, 'm') !== genderOf(npc, 'm') && rel(s, x, npc).like >= 30).sort((a, b) => rel(s, b, npc).like - rel(s, a, npc).like)[0] ?? null };
   };
 
@@ -541,8 +555,18 @@ export function cinPm(d: PmDeps) {
     const waiting = M.reading.has(x) || M.typing.has(x);
     const opts = !drawn() || waiting || st.phase === 'done' ? [] : heroOptions(st, scene(), x);
     if (!opts.length) return h('div', { class: 'pm-wait' }, waiting ? t('cin.pm.wait') : t('cin.pm.none'));
-    return h('div', { class: 'pm-opts' }, ...opts.map((o) => h('button', { class: `pm-opt${o.id.endsWith('Lie') ? ' lie' : ''}`, onclick: () => pick(x, o) },
-      h('small', { class: `pm-tag ${tagColor(o.tag)}` }, t(`cin.pm.tag.${o.tag}`)), h('span', null, LANE_KEY.test(o.key) && st.phase === 'answer' ? laneChip(lane()) : null, t(o.key, { ...nameVars(x), ...dv(o.vars) })))));
+    return h('div', { class: 'pm-opts-wrap' }, opts.some((o) => LANE_KEY.test(o.key) && !o.re) ? lanePick() : null, h('div', { class: 'pm-opts' }, ...opts.map((o) => h('button', { class: `pm-opt${o.id.endsWith('Lie') ? ' lie' : ''}`, onclick: () => pick(x, o) },
+      h('small', { class: `pm-tag ${tagColor(o.tag)}` }, t(`cin.pm.tag.${o.tag}`)), h('span', null, LANE_KEY.test(o.key) && st.phase === 'answer' ? laneChip(lane()) : null, t(o.key, { ...nameVars(x), ...dv(o.vars) }))))));
+  };
+  /** どの答えの話か（答えが 2 つ以上で、相談中だけ）。押すと選択肢がその答えの物に変わる */
+  const lanePick = (): HTMLElement | null => {
+    const st = S();
+    if (st.phase !== 'answer' || LANES < 2 || !d.team('hero')) return null;
+    const cur = lane();
+    return h('div', { class: 'pm-lanes' }, h('small', null, t('cin.pm.laneQ')), ...Array.from({ length: LANES }, (_, l) => {
+      const q0 = cinLaneQuestion(st, l);
+      return h('button', { class: `pm-lane-btn${l === cur ? ' on' : ''}`, 'aria-pressed': l === cur ? 'true' : 'false', onclick: () => { pmLane = { lane: l, at: `${st.qi}:${st.stage}` }; sig = ''; render(); } }, laneName(l, q0 ? [...q0.answer].length : 0));
+    }));
   };
   let sig = '';
   // 指が画面に触れている間は描き直さない（押した瞬間にボタンが作り直されると、その一押しが消える。2026-12-04 本人「×が反応しなかった」）
@@ -602,7 +626,7 @@ export function cinPm(d: PmDeps) {
       root.addEventListener('pointerup', release);
       root.addEventListener('pointercancel', release);
       root.addEventListener('pointerleave', release);
-      layer = openLayer(h('div', { class: 'overlay pm-layer' }, root), { pausesClock: false, name: 'cinPm', onCancel: () => close() });
+      layer = openLayer(h('div', { class: 'overlay pm-layer' }, root), { pausesClock: false, name: 'cinPm', onCancel: () => close(), sticky: true });
     }
     sig = '';
     render();

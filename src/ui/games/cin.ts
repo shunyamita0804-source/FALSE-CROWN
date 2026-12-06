@@ -275,13 +275,28 @@ function secretsEl(v: CinView, ui: MatchUi): HTMLElement | null {
   return h('button', { class: 'cin-hints-in', onclick: open }, h('b', null, t('cin.hintsIn', { n: xs.length })), h('span', { class: 'cin-hints-last' }, newest));
 }
 
-function chatLog(v: CinView, ui: MatchUi): HTMLElement {
+/** 相談のチャットを全画面で読んでいるか（2026-12-06 本人の実機：欄が低くて読みにくい。押すと全画面に） */
+let chatFull = false;
+function chatLog(v: CinView, ui: MatchUi, full = false): HTMLElement {
   const out: HTMLElement[] = chatLines(v, ui);
   if (!out.length) out.push(h('div', { class: 'cin-sep' }, t('cin.chat.empty')));
-  const box = h('div', { class: 'cin-chat' }, ...out);
+  const box = h('div', { class: `cin-chat${full ? ' cin-chat-big' : ''}` }, ...out);
   // 過去を読んでいる時は動かさない（いちばん下にいた時だけ追う）
   requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+  // 欄を押すと全画面（中のボタンを押した時は開かない）
+  if (!full) box.addEventListener('click', (ev) => { if ((ev.target as HTMLElement).closest('button, a')) return; chatFull = true; ui.rerender(); });
   return box;
+}
+/** チャットの欄の右下の「全画面」の札（押せると分かるように） */
+function chatExpand(ui: MatchUi): HTMLElement {
+  return h('button', { class: 'cin-chat-expand', type: 'button', onclick: () => { chatFull = true; ui.rerender(); } }, h('i', { class: 'cin-chat-expand-ic', 'aria-hidden': 'true' }, '⤢'), t('cin.chat.expand'));
+}
+/** 全画面のチャット（相談の間は新しい発言もそのまま流れる。×で戻る） */
+function chatFullEl(v: CinView, ui: MatchUi): HTMLElement {
+  const close = () => { chatFull = false; ui.rerender(); };
+  return h('div', { class: 'cin-chat-full' },
+    h('div', { class: 'cin-chat-full-head' }, h('b', null, t('cin.chat.fullTitle', { team: v.myTeam ?? '' })), h('button', { class: 'cin-chat-full-x', type: 'button', onclick: close, 'aria-label': t('common.close') }, '×')),
+    chatLog(v, ui, true));
 }
 
 
@@ -327,8 +342,16 @@ async function proposeFlow(v: CinView, ui: MatchUi): Promise<void> {
   const mine = v.cands.find((c) => c.by === v.self && c.stage === v.stage && Object.keys(c.support).every((x) => x === v.self));
   const text = await typeText({ title: t('cin.cmd.propose'), note: t('cin.proposeMask', { mask: v.mask, n }) + (v.hints.length ? `　${t('cin.hintCap')}：${v.hints.join('／')}` : '') + (mine ? `　${t('cin.proposeSwap', { text: mine.text })}` : ''), placeholder: t('cin.proposePh'), maxLength: 30, ok: t('cin.next'), cancel: t('common.cancel') });
   if (!text) return;
-  // 自分の案は、はっきり賛成（2）として出す（確信度を選ぶ手順は省いた。2026-12-05 本人「ごちゃごちゃしている」）
-  ui.submit({ t: 'propose', text, conf: 2, lane: v.lane } satisfies CinMove);
+  // 確信度 1・2・3 を選ぶ（2026-12-06 本人：選べなかった。12-05 に一度省いたのを、1 押しで戻した）。
+  // 3 は、推理の得意な仲間ほど信用より中身で判断して乗ってくる（matches/cin.ts の npcThink）
+  const conf = await choose<number | null>(t('cin.confTitle', { text }), h('div', { class: 'small dim' }, t('cin.confLead2')), [
+    { label: `${t('cin.conf3')}（3）`, value: 3, kind: 'primary' },
+    { label: `${t('cin.conf2')}（2）`, value: 2 },
+    { label: `${t('cin.conf1')}（1）`, value: 1 },
+    { label: t('common.cancel'), value: null },
+  ], { pauses: false, cancel: null });
+  if (!conf) return;
+  ui.submit({ t: 'propose', text, conf, lane: v.lane } satisfies CinMove);
 }
 
 /** 意見を聞く（手番を使わない。返事は聞かれた人の今の考え。嘘もある） */
@@ -644,9 +667,9 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
     v.phase === 'answer' ? h('span', { class: 'cin-tag' }, t('cin.stageTag', { st: v.stage, max: STAGES, pts: lanePoints(v.lane, v.stage) })) : null,
     v.myTeam ? h('span', { class: `cin-team ${TEAM_CLS[v.myTeam]}` }, t('cin.teamTag', { team: v.myTeam })) : null);
 
-  if (v.phase === 'brief' || v.phase === 'prep') {
+  if (v.phase === 'brief' || v.phase === 'prep' || v.phase === 'plan') {
     // 説明の枠は大きく、「始める」は真ん中の下に赤で（12-04 本人の実機。ほかの競技の説明の画面も同じ）
-    const go = watching || v.ready || (ui.hallBack && v.phase === 'prep') ? null : button(v.phase === 'brief' ? t('cin.start') : t('cin.drawAndGo'), () => ui.submit({ t: v.phase === 'prep' && !v.drawn ? 'draw' : 'ready' } satisfies CinMove), { kind: 'primary', autofocus: true, cls: 'btn-go btn-start' });
+    const go = watching || v.ready || (ui.hallBack && v.phase !== 'brief') ? null : button(v.phase === 'brief' ? t('cin.start') : v.phase === 'plan' ? t('cin.planGo') : t('cin.drawAndGo'), () => ui.submit({ t: v.phase === 'prep' && !v.drawn ? 'draw' : 'ready' } satisfies CinMove), { kind: 'primary', autofocus: true, cls: 'btn-go btn-start' });
     const main = h('div', { class: 'cin-screen cin-brief' }, head,
       h('div', { class: 'cin-brief-row' }, h('div', { class: 'cin-box cin-brief-box' }, `${t('cin.brief', { q: v.qTotal, pts: [0, 1, 2].map((l) => lanePoints(l, 1)).join('／') })}\n${t(ui.hallMode ? 'cin.brief.hall' : 'cin.brief.practice')}`), v.myTeam ? lotCard(v.myTeam) : null),
       go);
@@ -687,7 +710,9 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
 
   const below: Child[] = [];
   if (splitting(v)) below.push(h('div', { class: 'cin-splitbox' }, ...splitPanel(v, ui)));
-  const screen = h('div', { class: `cin-screen cin-wide${splitting(v) ? ' cin-splitting' : ''}` }, qframe, splitting(v) ? null : callersEl(v, ui), splitting(v) ? null : secretsEl(v, ui), chatLog(v, ui), ...below);
+  const screen = h('div', { class: `cin-screen cin-wide${splitting(v) ? ' cin-splitting' : ''}` }, qframe, splitting(v) ? null : callersEl(v, ui), splitting(v) ? null : secretsEl(v, ui), chatLog(v, ui), chatExpand(ui), ...below);
+  if (v.phase !== 'answer') chatFull = false;
+  if (chatFull) screen.append(chatFullEl(v, ui));
 
   // ---------- 右：回答の候補（押して支持・反論）と提案、その下にコマンド ----------
   // 3 チームの正誤は会議室の壁のスクリーンへ移した（2026-12-04 本人）。仲間の信用度は「チーム」から開く
