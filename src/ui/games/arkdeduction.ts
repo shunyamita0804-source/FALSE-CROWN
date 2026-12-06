@@ -10,6 +10,9 @@ import {
 } from "../../matches/ark_deduction";
 import {
   ARK2_AREAS,
+  ARK2_ZONES,
+  ARK2_HALLS,
+  ARK2_DEPOSITS,
   ARK2_SIZE,
   ark2AreaDef,
 } from "../../matches/ark_deduction_layout";
@@ -66,7 +69,7 @@ const selectArea = () =>
   choose(
     "場所を選ぶ",
     "部屋を選んでください",
-    ARK2_AREAS.map((a) => ({ label: a.name, value: a.id })),
+    ARK2_ZONES.map((a) => ({ label: a.name, value: a.id })),
     { pauses: false, cancel: null },
   );
 const stamp = (v: Ark2View, at: number) => {
@@ -109,7 +112,9 @@ export function ark2StatementText(
   if (st.kind === "report")
     return `${target}を検査。${st.positive ? "陽性" : "陰性"}でした。${area}・${stamp(v, st.at ?? 0)}`;
   if (st.kind === "sighting")
-    return `${target}を${area}で見ました。${stamp(v, st.at ?? 0)}`;
+    return st.source === "facility"
+      ? `${target}の${area}への入室記録です。${stamp(v, st.at ?? 0)}`
+      : `${target}を${area}で見ました。${stamp(v, st.at ?? 0)}`;
   if (st.kind === "suspect") return `${target}を疑っています。`;
   if (st.kind === "defend") return `${target}の説明を信じます。`;
   if (st.kind === "invite") return `次は${target}と${area}を探したい。`;
@@ -189,7 +194,7 @@ async function communicate(ui: MatchUi): Promise<void> {
     const memory = await choose(
       "目撃を伝える",
       unique.length
-        ? "自分が見た記録から選びます"
+        ? "目撃・端末の記録から選びます"
         : "この探索では目撃記録がありません",
       unique.map((m) => ({
         label: `${ui.name(m.who)}・${ark2AreaDef(m.area).name} ${stamp(v, m.at)}`,
@@ -260,16 +265,28 @@ function map(v: Ark2View, ui: MatchUi): HTMLElement {
   const root = h("div", { class: "ark2-map", "data-testid": "ark2-map" });
   const W = ARK2_SIZE.w,
     H = ARK2_SIZE.h;
+  for (const a of ARK2_HALLS)
+    root.append(
+      h("div", {
+        class: "ark2-map-corridor",
+        style: `left:${(a.rect[0] / W) * 100}%;top:${(a.rect[1] / H) * 100}%;width:${((a.rect[2] - a.rect[0] + 1) / W) * 100}%;height:${((a.rect[3] - a.rect[1] + 1) / H) * 100}%`,
+        title: a.name,
+      }),
+    );
   for (const a of ARK2_AREAS)
     root.append(
       h(
         "div",
         {
           class: "ark2-map-room",
-          style: `left:${(a.rect[0] / W) * 100}%;top:${(a.rect[1] / H) * 100}%;width:30%;height:43%;--room:${a.color}`,
+          style: `left:${(a.rect[0] / W) * 100}%;top:${(a.rect[1] / H) * 100}%;width:${((a.rect[2] - a.rect[0] + 1) / W) * 100}%;height:${((a.rect[3] - a.rect[1] + 1) / H) * 100}%;--room:${a.color}`,
         },
         h("b", null, a.name),
-        h("small", null, "▣ 納品装置"),
+        h(
+          "small",
+          null,
+          a.id === "medical" ? "▣ 納品・感染予防" : a.id === "lab" ? "▣ 入室記録" : a.id === "power" ? "▣ 妨害復旧" : ARK2_DEPOSITS.some((d) => d.id === a.id) ? "▣ 納品装置" : "",
+        ),
       ),
     );
   for (const n of v.nodes)
@@ -277,11 +294,15 @@ function map(v: Ark2View, ui: MatchUi): HTMLElement {
       h(
         "span",
         {
-          class: `ark2-map-node${n.stock === 0 ? " empty" : ""}`,
+          class: `ark2-map-node${n.stock === 0 ? " empty" : ""}${n.coop ? " coop" : ""}`,
           style: `left:${(n.pos.x / W) * 100}%;top:${(n.pos.y / H) * 100}%`,
-          title: n.stock === -1 ? "探索場所・残量不明" : "探索場所",
+          title: n.coop
+            ? "協力物資・2人で回収"
+            : n.stock === -1
+              ? "探索場所・残量不明"
+              : "探索場所",
         },
-        "◇",
+        n.coop ? "2" : "◇",
       ),
     );
   for (const p of v.players.filter((p) => p.visible && p.pos))
@@ -303,7 +324,7 @@ function map(v: Ark2View, ui: MatchUi): HTMLElement {
     h(
       "small",
       { class: "dim" },
-      "◇ 探索場所　▣ 納品装置　人物は現在見えている人だけ。地図からは移動できません。",
+      "◇ 探索場所　2：2人協力　▣ 納品装置　人物は現在見えている人だけ。地図からは移動できません。",
     ),
   );
 }
@@ -367,7 +388,7 @@ function records(v: Ark2View, ui: MatchUi): HTMLElement {
         `R${e.round} ${ui.name(e.target)}：${e.positive ? "陽性" : "陰性"}　${ark2AreaDef(e.area).name}`,
       ),
     ),
-    h("h3", null, "目撃記録"),
+    h("h3", null, "目撃・入室記録"),
     h(
       "small",
       { class: "dim" },
@@ -380,7 +401,7 @@ function records(v: Ark2View, ui: MatchUi): HTMLElement {
         h(
           "div",
           { class: "ark2-log" },
-          `R${e.round} ${stamp({ ...v, round: e.round }, e.at)}　${ui.name(e.who)}・${ark2AreaDef(e.area).name}${e.kind === "contact" ? `・${e.target ? ui.name(e.target) + "に" : ""}接近操作` : e.kind === "search" ? "・棚を操作" : e.kind === "terminal" ? "・納品装置を操作" : ""}`,
+          `${e.source === "facility" ? "端末記録 " : ""}R${e.round} ${stamp({ ...v, round: e.round }, e.at)}　${ui.name(e.who)}・${ark2AreaDef(e.area).name}${e.kind === "contact" ? `・${e.target ? ui.name(e.target) + "に" : ""}接近操作` : e.kind === "search" ? "・棚を操作" : e.kind === "terminal" ? "・端末を操作" : ""}`,
         ),
       ),
   );
@@ -409,7 +430,11 @@ function meeting(v: Ark2View, ui: MatchUi): HTMLElement {
           h(
             "span",
             null,
-            h("b", null, `${ui.name(st.from)}${st.to ? " · 個別" : ""}`),
+            h(
+              "b",
+              null,
+              `${st.kind === "claim" ? "📌 役職申告 · " : ""}${ui.name(st.from)}${st.to ? " · 個別" : ""}`,
+            ),
             h("span", null, ark2StatementText(st, v, ui)),
           ),
         ),
@@ -418,7 +443,7 @@ function meeting(v: Ark2View, ui: MatchUi): HTMLElement {
           ui.rerender();
         },
         {
-          cls: `ark2-message-button${chosen?.id === st.id ? " selected" : ""}`,
+          cls: `ark2-message-button${st.kind === "claim" ? " ark2-claim-message" : ""}${chosen?.id === st.id ? " selected" : ""}`,
         },
       ),
     ),
@@ -543,19 +568,15 @@ function meeting(v: Ark2View, ui: MatchUi): HTMLElement {
         },
         { cls: !privateTo ? "selected" : "" },
       ),
-      ...v.players
-        .filter((p) => p.alive && p.id !== "hero")
-        .map((p) =>
-          button(
-            h("span", null, face(p.id), ui.name(p.id)),
-            () => {
-              ui.local.ark2To = p.id;
-              delete ui.local.ark2Statement;
-              ui.rerender();
-            },
-            { cls: privateTo === p.id ? "selected" : "" },
-          ),
-        ),
+      button("個別相談", async () => {
+        const target = await selectPerson(v, ui, "個別相談する相手");
+        if (target) {
+          ui.local.ark2To = target;
+          delete ui.local.ark2Statement;
+          ui.rerender();
+        }
+      }),
+      privateTo ? h("b", null, ui.name(privateTo)) : null,
     ),
     h(
       "small",
@@ -626,8 +647,86 @@ function result(v: Ark2View, ui: MatchUi): HTMLElement {
     ),
   );
 }
+function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
+  const page = String(ui.local.ark2MeetingPage ?? "chat");
+  const claims = v.players.filter((p) => p.claim);
+  const content =
+    v.phase === "vote"
+      ? meeting(v, ui).querySelector<HTMLElement>(".ark2-vote")!
+      : page === "chat"
+        ? meeting(v, ui)
+        : page === "records"
+          ? records(v, ui)
+          : page === "map"
+            ? map(v, ui)
+            : h(
+                "div",
+                { class: "ark2-claims" },
+                h("p", null, "役職は本人の申告です。真偽はまだ分かりません。"),
+                claims.map((p) =>
+                  h(
+                    "div",
+                    { class: "ark2-claim-pin" },
+                    face(p.id),
+                    h("b", null, ui.name(p.id)),
+                    h(
+                      "span",
+                      null,
+                      p.claim === "inspector" ? "検査官と申告" : "市民と申告",
+                    ),
+                  ),
+                ),
+              );
+  const main = h(
+    "section",
+    { class: "ark2-meeting-screen", "data-testid": "ark2-meeting" },
+    h(
+      "header",
+      null,
+      h(
+        "div",
+        null,
+        h("b", null, "PANDEMIC ARK"),
+        h("small", null, "パンデミック・アーク"),
+      ),
+      h(
+        "strong",
+        null,
+        `${v.phase === "vote" ? "匿名投票" : "会議"} · ${Math.floor(Math.ceil(v.phaseLeft / 1000) / 60)}:${String(Math.ceil(v.phaseLeft / 1000) % 60).padStart(2, "0")}`,
+      ),
+    ),
+    h(
+      "nav",
+      null,
+      [
+        ["chat", "会話"],
+        ["claims", `📌 役職申告 ${claims.length}`],
+        ["records", "記録"],
+        ["map", "地図"],
+      ].map(([key, label]) =>
+        button(
+          label,
+          () => {
+            ui.local.ark2MeetingPage = key;
+            ui.rerender();
+          },
+          { cls: page === key ? "selected" : "", disabled: v.phase === "vote" },
+        ),
+      ),
+    ),
+    h("div", { class: "ark2-meeting-content" }, content),
+  );
+  if (page === "chat" && v.phase !== "vote" && !ui.local.ark2Statement)
+    queueMicrotask(() => {
+      const el = main.querySelector(".ark2-messages");
+      if (el) el.scrollTop = el.scrollHeight;
+    });
+  return main;
+}
 export function renderArk2(v: Ark2View, ui: MatchUi) {
   if (v.phase === "done") return { main: result(v, ui) };
+  if (["meeting", "vote"].includes(v.phase))
+    return { main: meetingScreen(v, ui) };
   const tab = String(
     ui.local.ark2Tab ??
       (["meeting", "vote"].includes(v.phase) ? "meeting" : "map"),
@@ -667,6 +766,7 @@ export function renderArk2(v: Ark2View, ui: MatchUi) {
         "div",
         null,
         h("b", null, "PANDEMIC ARK"),
+        h("small", { class: "ark2-kana" }, "パンデミック・アーク"),
         h(
           "small",
           null,
@@ -688,7 +788,6 @@ export function renderArk2(v: Ark2View, ui: MatchUi) {
       { class: "ark2-tabs" },
       [
         ["map", "地図"],
-        ["meeting", "議論"],
         ["records", "記録"],
         ["rules", "ルール"],
       ].map(([key, label]) =>

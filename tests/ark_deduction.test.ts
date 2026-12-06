@@ -16,6 +16,7 @@ import {
   ark2Simulate,
   ark2Points,
   ark2Observe,
+  ark2UpgradeMap,
   type Ark2Role,
   type Ark2State,
 } from "../src/matches/ark_deduction";
@@ -23,6 +24,7 @@ import { ARK_CURRENT } from "../src/matches/ark_current";
 import { ARK } from "../src/matches/ark";
 import {
   ARK2_AREAS,
+  ARK2_DEPOSITS,
   ark2Path,
   ark2Sight,
   ark2Floor,
@@ -69,10 +71,14 @@ function exile(s: Ark2State, target: CharId) {
 describe("ARK v2 deduction rules", () => {
   it("enemy NPCs do not knowingly deliver the final public goal item", () => {
     const s = fresh();
-    const id = ids.find(id => id !== 'hero' && ark2Player(s, id).role === 'spreader')!;
+    const id = ids.find(
+      (id) => id !== "hero" && ark2Player(s, id).role === "spreader",
+    )!;
     for (const other of ids) ark2Player(s, other).pos = null;
     const p = ark2Player(s, id);
-    p.pos = { ...ARK2_AREAS[0].terminal }; p.bag = 2; p.nextThink = 0;
+    p.pos = { ...ARK2_DEPOSITS[0].terminal };
+    p.bag = 2;
+    p.nextThink = 0;
     s.collected = s.target - 1;
     ark2Tick(s, 2000);
     expect(s.winner).toBeUndefined();
@@ -190,7 +196,7 @@ describe("ARK v2 deduction rules", () => {
     expect(ark2Player(s, id).bag).toBe(1);
     expect(n.stock).toBe(0);
     expect(ark2Valid(s, id, { t: "deposit" })).toBe(false);
-    ark2Player(s, id).pos = { ...ARK2_AREAS[0].terminal };
+    ark2Player(s, id).pos = { ...ARK2_DEPOSITS[0].terminal };
     ark2Act(s, id, { t: "deposit" });
     expect(s.collected).toBe(1);
     expect(ark2Player(s, id).contribution).toBe(5);
@@ -199,7 +205,7 @@ describe("ARK v2 deduction rules", () => {
     const s = fresh();
     for (const role of ["spreader", "insider"] as const) {
       const id = find(s, role);
-      ark2Player(s, id).pos = { ...ARK2_AREAS[0].terminal };
+      ark2Player(s, id).pos = { ...ARK2_DEPOSITS[0].terminal };
       ark2Player(s, id).bag = 2;
       ark2Act(s, id, { t: "deposit" });
     }
@@ -213,7 +219,7 @@ describe("ARK v2 deduction rules", () => {
       id = find(s, "citizen");
     s.collected = s.target - 1;
     const p = ark2Player(s, id);
-    p.pos = { ...ARK2_AREAS[0].terminal };
+    p.pos = { ...ARK2_DEPOSITS[0].terminal };
     p.pending = find(s, "spreader");
     p.bag = 1;
     ark2Act(s, id, { t: "deposit" });
@@ -353,12 +359,12 @@ describe("ARK v2 deduction rules", () => {
     const map = ROOMS.ark_exploration,
       collision = buildCollision(map);
     for (const a of ARK2_AREAS) {
-      expect(ark2Path({ x: 20, y: 26 }, a.terminal).length).toBeGreaterThan(0);
+      expect(ark2Path({ x: 31, y: 24 }, a.terminal).length).toBeGreaterThan(0);
       expect(collision[a.terminal.y][a.terminal.x]).toBe(false);
     }
-    expect(ark2Floor({ x: 14, y: 5 })).toBe(false);
-    expect(ark2Sight({ x: 13, y: 5 }, { x: 15, y: 5 })).toBe(false);
-    expect(ark2Sight({ x: 13, y: 6 }, { x: 15, y: 6 })).toBe(true);
+    expect(ark2Floor({ x: 23, y: 5 })).toBe(false);
+    expect(ark2Sight({ x: 22, y: 5 }, { x: 24, y: 5 })).toBe(false);
+    expect(ark2Sight({ x: 22, y: 8 }, { x: 24, y: 8 })).toBe(true);
   });
   it("new registry states use v2 while an old saved match still runs with the original engine", () => {
     expect(ARK_CURRENT.init(ids, Rng.from(4)).protocol).toBe(2);
@@ -393,4 +399,107 @@ describe("ARK v2 deduction rules", () => {
     expect(roles.size).toBeGreaterThan(1);
     expect(wins.size).toBeGreaterThan(0);
   }, 120000);
+});
+
+describe("ARK field polish", () => {
+  it("cooperative caches require two active participants and award one item to each", () => {
+    const s = fresh(),
+      n = s.nodes.find((n) => n.coop)!,
+      a = ids[0],
+      b = ids[1];
+    ark2Player(s, a).pos = { ...n.pos };
+    ark2Player(s, b).pos = { ...n.pos };
+    ark2Act(s, a, { t: "collect", node: n.id });
+    ark2Tick(s, 5000);
+    expect(ark2Player(s, a).bag).toBe(0);
+    expect(n.stock).toBe(2);
+    ark2Act(s, b, { t: "collect", node: n.id });
+    ark2Tick(s, 2999);
+    expect(ark2Player(s, a).bag).toBe(0);
+    ark2Tick(s, 1);
+    expect(ark2Player(s, a).bag).toBe(1);
+    expect(ark2Player(s, b).bag).toBe(1);
+    expect(n.stock).toBe(0);
+  });
+  it("leaving a cooperative cache cancels joint progress", () => {
+    const s = fresh(),
+      n = s.nodes.find((n) => n.coop)!,
+      a = ids[0],
+      b = ids[1];
+    for (const id of [a, b]) {
+      ark2Player(s, id).pos = { ...n.pos };
+      ark2Act(s, id, { t: "collect", node: n.id });
+    }
+    ark2Tick(s, 1000);
+    ark2Player(s, b).pos = { x: 2, y: 4 };
+    ark2Tick(s, 4000);
+    expect(n.stock).toBe(2);
+    expect(ark2Player(s, a).bag).toBe(0);
+  });
+  it("medical prevention costs a supply, works before or after infection, and is limited to once per round", () => {
+    const s = fresh(),
+      a = find(s, "citizen"),
+      carrier = find(s, "spreader"),
+      med = ARK2_AREAS.find((a) => a.id === "medical")!;
+    const p = ark2Player(s, a);
+    p.pos = { ...med.terminal };
+    p.bag = 1;
+    p.pending = carrier;
+    ark2Act(s, a, { t: "roomAction", room: "medical" });
+    expect(p.bag).toBe(0);
+    expect(p.pending).toBeUndefined();
+    ark2Player(s, carrier).pos = { x: med.terminal.x + 1, y: med.terminal.y };
+    ark2Act(s, carrier, { t: "infect", target: a });
+    expect(p.pending).toBeUndefined();
+    expect(ark2Player(s, carrier).attacks).toBe(1);
+    p.bag = 1;
+    expect(ark2Valid(s, a, { t: "roomAction", room: "medical" })).toBe(false);
+  });
+  it("power restores sabotage and laboratory yields time-stamped passage records without exposing roles", () => {
+    const s = fresh(),
+      a = ids[0],
+      p = ark2Player(s, a);
+    s.nodes[0].disabledUntil = 25000;
+    p.pos = { ...ARK2_AREAS.find((a) => a.id === "power")!.terminal };
+    ark2Act(s, a, { t: "roomAction", room: "power" });
+    expect(s.nodes[0].disabledUntil).toBe(0);
+    p.pos = { ...ARK2_AREAS.find((a) => a.id === "lab")!.terminal };
+    ark2Observe(s);
+    ark2Act(s, a, { t: "roomAction", room: "lab" });
+    expect(p.memories.length).toBeGreaterThan(0);
+    expect(ark2View(s, a).outcome).toEqual([]);
+  });
+  it("only storage and medical terminals accept delivery", () => {
+    const s = fresh(),
+      p = ark2Player(s, "hero");
+    p.bag = 1;
+    p.pos = { ...ARK2_AREAS.find((a) => a.id === "lab")!.terminal };
+    expect(ark2Valid(s, "hero", { t: "deposit" })).toBe(false);
+    p.pos = { ...ARK2_DEPOSITS[0].terminal };
+    expect(ark2Valid(s, "hero", { t: "deposit" })).toBe(true);
+  });
+});
+
+describe("ARK map save upgrade", () => {
+  it("preserves progress and roles while replacing legacy geometry once", () => {
+    const s = fresh();
+    const hero = ark2Player(s, "hero"),
+      role = hero.role;
+    s.mapVersion = undefined;
+    s.collected = 9;
+    hero.bag = 1;
+    hero.search = { node: 0, started: 0 };
+    hero.goal = { x: 11, y: 11 };
+    s.nodes[0].stock = 0;
+    s.nodes[0].pos = { x: 2, y: 2 };
+    expect(ark2UpgradeMap(s)).toBe(true);
+    expect(s.collected).toBe(9);
+    expect(hero.bag).toBe(1);
+    expect(hero.role).toBe(role);
+    expect(hero.search).toBeUndefined();
+    expect(hero.goal).toBeUndefined();
+    expect(s.nodes[0].stock).toBe(0);
+    expect(s.mapVersion).toBe(3);
+    expect(ark2UpgradeMap(s)).toBe(false);
+  });
 });

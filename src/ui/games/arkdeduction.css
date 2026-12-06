@@ -496,3 +496,239 @@ body:has(.ark2-tablet) .match-gauge {
 .ark2-role-badge {
   padding-right: 88px;
 }
+/* Dedicated meeting surface, separate from the carried tablet. */
+.ark2-meeting-screen {
+  position: absolute;
+  inset: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 32px;
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at top, #234355, #0a1523 70%);
+  color: #e6eef5;
+  border: 2px solid #647b8b;
+}
+.ark2-meeting-screen > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #7d98a6;
+  padding-bottom: 12px;
+  flex: none;
+}
+.ark2-meeting-screen > header b {
+  letter-spacing: 3px;
+  font-size: 26px;
+}
+.ark2-meeting-screen > header small {
+  display: block;
+  color: #b9ced9;
+  font-size: 15px;
+  margin-top: 3px;
+}
+.ark2-meeting-screen > nav {
+  display: flex;
+  gap: 9px;
+  padding: 12px 0;
+  flex: none;
+}
+.ark2-meeting-screen > nav .btn {
+  flex: 1;
+}
+.ark2-meeting-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px;
+}
+.ark2-meeting-screen .ark2-discussion {
+  height: 100%;
+  min-height: 0;
+}
+.ark2-meeting-screen .ark2-scope {
+  overflow: visible;
+}
+.ark2-meeting-screen .ark2-messages {
+  min-height: 0;
+}
+.ark2-claim-message {
+  border-left: 5px solid #e8bf72 !important;
+  background: linear-gradient(90deg, #514431, #172b3d) !important;
+}
+.ark2-claim-message b {
+  color: #ffe1a0;
+}
+.ark2-claim-pin {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  margin: 10px 0;
+  background: #354553;
+  border-left: 5px solid #e2bf77;
+  border-radius: 8px;
+}
+.ark2-claim-pin .face {
+  width: 48px;
+  height: 48px;
+}
+.ark2-claims {
+  max-width: 900px;
+  margin: auto;
+}
+.ark2-kana {
+  display: block;
+  font-size: 0.5em;
+  letter-spacing: 0.1em;
+  color: #b5d1df;
+}
+.ark2-map-corridor {
+  position: absolute;
+  background: #49607199;
+}
+.ark2-map {
+  aspect-ratio: 77/49;
+}
+.ark2-meeting-screen .selected {
+  border-color: #e6c480 !important;
+}
+/* Board text scales with the actual board, never the viewport. */
+.ark2-hall-board {
+  container-type: size;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 5%;
+  gap: 3%;
+  justify-content: center;
+}
+.ark2-hall-board h1 {
+  font-size: clamp(16px, 13cqh, 48px);
+  line-height: 1.05;
+  margin: 0;
+  flex: none;
+  letter-spacing: 0.03em;
+}
+.ark2-hall-board small {
+  font-size: 7cqh;
+  line-height: 1;
+  margin: 0;
+  flex: none;
+}
+.ark2-hall-board .ark2-kana {
+  font-size: 9cqh;
+  line-height: 1.1;
+  flex: none;
+}
+.ark2-hall-board p {
+  font-size: 9cqh;
+  line-height: 1.1;
+  margin: 2% 0 0;
+  flex: none;
+}
+/* Tablet has a bevel, glass screen, camera and a physical power key. */
+.ark-role-device {
+  border: 12px solid #252e37 !important;
+  border-bottom-width: 20px !important;
+  border-radius: 30px !important;
+  box-shadow:
+    0 4px 0 #697480,
+    0 11px 0 #141b24,
+    0 35px 65px #000b,
+    inset 0 0 0 2px #72808b !important;
+  background: linear-gradient(130deg, #203b4c, #091523) !important;
+  position: relative;
+  transform: perspective(1400px) rotateX(3deg);
+}
+.ark-role-device:after {
+  content: "";
+  position: absolute;
+  right: -16px;
+  top: 50px;
+  width: 5px;
+  height: 45px;
+  border-radius: 3px;
+  background: #778590;
+}
+.ark-role-device .ark-device-camera {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  background: #080d12;
+  border: 1px solid #788896;
+  border-radius: 50%;
+}
+.ark2-boot-sequence {
+  display: flex;
+  min-height: 230px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 15px;
+  letter-spacing: 3px;
+}
+.ark2-boot-sequence p {
+  animation: ark2-pulse 0.6s ease-in-out 3;
+}
+.ark-role-device.powered .ark2-role-card {
+  animation: ark2-unseal 0.7s ease-out both;
+}
+.ark2-tablet {
+  border: 10px solid #24323f;
+  border-radius: 24px;
+  box-shadow:
+    0 5px 0 #5b6a76,
+    0 12px 0 #121b25,
+    0 22px 35px #0007;
+}
+.ark2-tablet .ark2-content {
+  height: calc(100vh / var(--ui-scale, 1) - 340px);
+}
+@keyframes ark2-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes ark2-unseal {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ark2-boot-sequence p,
+  .ark-role-device.powered .ark2-role-card {
+    animation: none;
+  }
+}
+.vt-wrap:has(.ark2-role-list) .vt-title {
+  white-space: pre-line;
+}
+.ark2-meeting-screen .ark2-vote {
+  height: 100%;
+  overflow: auto;
+  border: 0;
+}
+.ark2-meeting-screen .ark2-vote-grid {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  padding: 16px;
+}
+.ark2-meeting-screen .ark2-vote-grid .btn {
+  min-height: 90px;
+}
+.ark2-meeting-screen .ark2-vote-grid .face {
+  width: 52px;
+  height: 52px;
+}
+body:has(.ark2-meeting-screen) .match-head {
+  visibility: hidden;
+}
+
+.ark2-map-node.coop { border: 1px solid currentColor; border-radius: 50%; width: 1.2em; height: 1.2em; text-align: center; line-height: 1.1; }

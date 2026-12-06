@@ -1,22 +1,22 @@
-import { G } from '../app/game';
-import { isArk2 } from '../matches/ark_deduction';
-import { arkLegacyGuide } from './arklegacyguide';
+import { G } from "../app/game";
+import { isArk2 } from "../matches/ark_deduction";
+import { arkLegacyGuide } from "./arklegacyguide";
 import type { VoicedGuide } from "./voicetut";
 import { h, button } from "./dom";
 import { ark2RoleCard } from "./games/arkdeduction";
 import { ARK2_ROLE, ARK2_ROLES } from "../matches/ark_deduction";
 export function arkGuide(): VoicedGuide {
   const slot = G.state?.match;
-  if (slot?.id === 'ark' && !isArk2(slot.state)) return arkLegacyGuide();
+  if (slot?.id === "ark" && !isArk2(slot.state)) return arkLegacyGuide();
   return {
-    name: "PANDEMIC ARK",
+    name: "PANDEMIC ARK · パンデミック・アーク",
     plainHead: true,
     bg: "quest",
     steps: [
       {
         id: "roles",
-        title: "市民8人 対 ウイルス側3人",
-        text: "市民7・検査官1 対 散布者2・内通者1。役職は自分だけの秘密。",
+        title: "PANDEMIC ARK\nパンデミック・アーク",
+        text: "市民7・検査官1 対 感染者2・内通者1。役職は自分だけの秘密。",
         build: () => ({
           el: h(
             "div",
@@ -35,7 +35,7 @@ export function arkGuide(): VoicedGuide {
       {
         id: "search",
         title: "探索3分 · 探す、運ぶ、見届ける",
-        text: "直接つながる6部屋を歩き、◇を3秒調べて物資を回収。2個まで持ち、各部屋の▣へ納品します。28個で市民勝利。",
+        text: "廊下でつながる6部屋を歩き、◇を3秒調べて物資を回収。2個まで持ち、保管室・医務室の▣へ納品します。28個で市民勝利。",
         build: () => ({
           el: h(
             "div",
@@ -44,7 +44,7 @@ export function arkGuide(): VoicedGuide {
             h(
               "p",
               null,
-              "探索中は会話できません。見える範囲の人と行動だけが、自分の記録に残ります。",
+              "保管室・研究室の協力物資は2人で同時に3秒。医務室は物資1個で感染予防、研究室は入室記録、動力室は妨害復旧。探索中の会話はできません。",
             ),
           ),
         }),
@@ -52,7 +52,7 @@ export function arkGuide(): VoicedGuide {
       {
         id: "contact",
         title: "接近には、複数の理由がある",
-        text: "散布者は接近して感染、検査官は接近して検査。外から見えるのは「接近操作」だけ。",
+        text: "感染者は接近して感染、検査官は接近して検査。外から見えるのは「接近操作」だけ。",
         build: () => ({
           el: h(
             "div",
@@ -61,7 +61,7 @@ export function arkGuide(): VoicedGuide {
             h(
               "p",
               null,
-              "感染は各探索2回まで、間隔90秒。感染された人は探索終了時に競技内死亡。検査は各探索1回、散布者だけ陽性。",
+              "感染は各探索2回まで、間隔90秒。感染された人は探索終了時に競技内死亡。検査は各探索1回、感染者だけ陽性。",
             ),
           ),
         }),
@@ -82,7 +82,7 @@ export function arkGuide(): VoicedGuide {
             h(
               "p",
               null,
-              "最多得票者を追放。同票・棄権最多なら追放なし。散布者全員を追放すれば即、市民勝利。役職カードは他人に見せられません。",
+              "最多得票者を追放。同票・棄権最多なら追放なし。感染者全員を追放すれば即、市民勝利。役職カードは他人に見せられません。",
             ),
           ),
         }),
@@ -107,7 +107,7 @@ export function arkGuide(): VoicedGuide {
                 { class: "row" },
                 button("「検査官です」", () => {
                   seen.add(1);
-                  note.textContent = "散布者や内通者も、同じ申告ができます。";
+                  note.textContent = "感染者や内通者も、同じ申告ができます。";
                   if (seen.size === 2) done?.();
                 }),
                 button("相手への接近を目撃", () => {
@@ -141,7 +141,7 @@ export function arkGuide(): VoicedGuide {
             h(
               "p",
               null,
-              "市民側全滅、または最終投票後も散布者が残ればウイルス側勝利。死亡・追放後は観戦。大会そのものからの脱落ではありません。",
+              "市民側全滅、または最終投票後も感染者が残ればウイルス側勝利。死亡・追放後は観戦。大会そのものからの脱落ではありません。",
             ),
           ),
         }),
