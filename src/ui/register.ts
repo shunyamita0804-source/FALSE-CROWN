@@ -2,7 +2,7 @@
  * 参加者登録（2026-12-04 本人：見た目と職業をここで選ぶ。難易度は横並び）とショップ。
  * - 1 画面目「見た目と職業」：男女の切り替え、12 職業の顔のカード、選んだ人の大きな立ち絵と、その職業で変わること
  * - 2 画面目「名前と難易度」
- * - 鍵：2 周目の職業は黒いシルエットに「？」で名前も伏せ、結末まで遊ぶと開く（買えない）。特別な職業は薄暗くして金の錠（顔は見せる）、ショップで手に入る
+ * - 鍵：2 周目の職業は黒いシルエットに「？」で名前も伏せ、結末まで遊ぶと開く（買えない）。特別な職業は顔を見せたまま胸の高さに鎖と金の錠（12-06 本人）、ショップで手に入る
  * - ショップ：完成パック（広告なし＋特別な職業 4 つ）と、特別な職業を 1 つずつ。決済は未実装で、価格も出さない
  * 職業ごとの顔は、合格した通常の立ち絵（public/assets/ui/hero_jobs/{m,f}_{職業}）。会社員は今の主人公の絵。
  * 2 周目の 3 職業（会社役員・有名大学生・カリスマ美容師）も 12-04 に届いた。絵が無い職業は元の職業の顔で仮置きする。
@@ -12,7 +12,7 @@ import { G } from '../app/game';
 import { CHANNEL, PRODUCTS, Purchase, SPECIAL_JOBS, devLocks, jobOpen, owns, type ProductId } from '../app/entitlement';
 import { Sound } from '../audio/audio';
 import { assetUrl } from '../assets/registry';
-import { HERO_JOBS, jobText, type JobDef } from '../core/heroJob';
+import { FAME_START, HERO_JOBS, jobText, type JobDef } from '../core/heroJob';
 import { DEFAULT_HERO_NAMES } from '../data/characters';
 import { CONFIG, type Difficulty } from '../data/config';
 import { t } from '../i18n/i18n';
@@ -33,8 +33,49 @@ export function jobArt(g: G2, job: string): { url: string; stand: boolean } {
   return { url: portraitUrl(`hero_${g}`, 'normal'), stand: job !== 'sales' };
 }
 
-const LOCK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="4.5" y="10" width="15" height="11" rx="2.2" fill="currentColor"/></svg>';
-const lockIcon = (): HTMLElement => { const s = h('span', { class: 'rg-lock' }); s.innerHTML = LOCK_SVG; return s; };
+/**
+ * 買っていない特別な職業の鎖（2026-12-06 本人「課金は鎖をしてて」。12-04 の金の錠から変えた）。
+ * 顔は見せたいので、鎖は胸の高さで斜めに 2 本交差させ、交わる所に金の錠を下げる。名前の帯は鎖の上（2 行の名前も読める）。
+ * 描いた鎖の絵（ui/hero_jobs/lock_chain、UI 担当に依頼中）が届いたらそれを重ね、無い間はここで描く鎖を使う
+ */
+function chainSvg(): string {
+  const W = 100, H = 88;
+  /** p0→p1 の線に沿って輪を並べる。偶数は正面を向いた輪、奇数は横を向いた輪（細い棒に見える） */
+  const chain = (x0: number, y0: number, x1: number, y1: number): string => {
+    const len = Math.hypot(x1 - x0, y1 - y0), ang = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI, step = 6.2;
+    const n = Math.floor(len / step);
+    const edge: string[] = [], face: string[] = [];
+    for (let i = 0; i <= n; i++) {
+      const t = (i * step) / len, x = (x0 + (x1 - x0) * t).toFixed(2), y = (y0 + (y1 - y0) * t).toFixed(2);
+      const tr = `translate(${x} ${y}) rotate(${ang.toFixed(1)})`;
+      if (i % 2) edge.push(`<g transform="${tr}"><rect x="-4.6" y="-1.15" width="9.2" height="2.3" rx="1.15" fill="url(#rgcE)" stroke="#15171d" stroke-width="0.45"/><rect x="-3.6" y="-0.85" width="7.2" height="0.6" rx="0.3" fill="#f4f5f8" opacity="0.7"/></g>`);
+      else face.push(`<g transform="${tr}"><ellipse rx="4.4" ry="2.55" fill="none" stroke="#14161c" stroke-width="2.25"/><ellipse rx="4.4" ry="2.55" fill="none" stroke="url(#rgcF)" stroke-width="1.45"/><path d="M-3.2 -1.9 A4.4 2.55 0 0 1 2.2 -2.3" fill="none" stroke="#fbfbfd" stroke-width="0.5" opacity="0.85"/></g>`);
+    }
+    // 影を先に、横向きの輪 → 正面の輪の順（正面の輪が横向きの輪をくぐって見える）
+    return `<g filter="url(#rgcS)">${edge.join('')}${face.join('')}</g>`;
+  };
+  const cx = 50, cy = 60;
+  const lock = `<g transform="translate(${cx} ${cy}) scale(0.9)" filter="url(#rgcS)">
+    <path d="M-5.2 -2 V-6.4 A5.2 5.2 0 0 1 5.2 -6.4 V-2" fill="none" stroke="#14161c" stroke-width="3.4"/>
+    <path d="M-5.2 -2 V-6.4 A5.2 5.2 0 0 1 5.2 -6.4 V-2" fill="none" stroke="url(#rgcF)" stroke-width="2.2"/>
+    <rect x="-8.2" y="-2.6" width="16.4" height="13" rx="2.4" fill="url(#rgcG)" stroke="#3a2a08" stroke-width="0.7"/>
+    <rect x="-7" y="-1.6" width="14" height="1.3" rx="0.6" fill="#fff3c4" opacity="0.75"/>
+    <circle cx="0" cy="3" r="1.7" fill="#2a1d05"/><path d="M-0.8 3.6 L-1.1 7.4 H1.1 L0.8 3.6 Z" fill="#2a1d05"/></g>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+    <linearGradient id="rgcF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f3f7"/><stop offset="0.45" stop-color="#a3a8b5"/><stop offset="1" stop-color="#4a4f5c"/></linearGradient>
+    <linearGradient id="rgcE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9dce4"/><stop offset="1" stop-color="#555a66"/></linearGradient>
+    <linearGradient id="rgcG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset="0.5" stop-color="#d8a53c"/><stop offset="1" stop-color="#7d5612"/></linearGradient>
+    <filter id="rgcS" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="1.1" stdDeviation="0.9" flood-color="#000" flood-opacity="0.75"/></filter>
+  </defs>${chain(-14, 42, 114, 76)}${chain(-14, 76, 114, 42)}${lock}</svg>`;
+}
+let chainCache = '';
+const chainOverlay = (): HTMLElement => {
+  const art = assetUrl('ui/hero_jobs/lock_chain');
+  if (art) return h('span', { class: 'rg-chain img', style: `background-image:url("${art}")` });
+  const s = h('span', { class: 'rg-chain' });
+  s.innerHTML = chainCache ||= chainSvg();
+  return s;
+};
 
 export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty: Difficulty; job: string } | null> {
   return new Promise((resolve) => {
@@ -73,7 +114,7 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
       const out = [t(`new.fame${d.fame}`)];
       if (d.secret) out.push(t('new.fxSecret'));
       if (d.tier >= 2) out.push(t('new.fxReact'));
-      if (d.fame >= 2) out.push(t('new.fx2'));
+      if (d.fame >= 2) out.push(t('new.fx2', { f: FAME_START.friend, r: FAME_START.respect }));
       return out;
     };
     const lookStep = (): HTMLElement => {
@@ -98,7 +139,7 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
       const grid = h('div', { class: 'rg-grid' }, HERO_JOBS.map((x) => {
         const ok = open(x);
         const a = jobArt(gender, x.id);
-        // 2 周目の職業は、開くまで黒いシルエットに「？」で名前も伏せる（クリアした時の楽しみ）。課金の職業は絵を見せて金の錠（2026-12-04 本人）
+        // 2 周目の職業は、開くまで黒いシルエットに「？」で名前も伏せる（クリアした時の楽しみ）。課金の職業は絵を見せて鎖（2026-12-06 本人）
         const secret = !ok && x.tier === 2;
         return h('button', { type: 'button', class: `rg-card t${x.tier}${x.id === job ? ' on' : ''}${ok ? '' : ' locked'}${secret ? ' secret' : ''}`, 'data-job': x.id, onclick: () => pickJob(x) },
           // カードは胸から上の絵（服と小物で職業の違いが見える。2026-12-05 本人「丸アイコンだと全員同じ顔に見える」）
@@ -106,7 +147,7 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
           secret ? h('span', { class: 'rg-q' }, '？') : null,
           h('span', { class: 'rg-name' }, secret ? t('new.secretName') : jobText(x, 'label', gender)),
           x.tier > 1 ? h('span', { class: `rg-mini t${x.tier}` }, t(x.tier === 2 ? 'new.tier2' : 'new.tier3')) : null,
-          ok || secret ? null : lockIcon());
+          ok || secret ? null : chainOverlay());
       }));
       return h('div', { class: 'rg-look' }, preview, h('div', { class: 'rg-side' }, gtab, grid));
     };
@@ -152,7 +193,7 @@ export function shopScreen(focus?: ProductId): Promise<void> {
               : h('span', { class: 'rg-face big', style: `background-image:url("${jobArt(g, job!).url}")` }),
             h('div', { class: 'shop-text' },
               h('b', null, id === 'complete' ? t('shop.complete') : t('shop.job', { job: jobText(d!, 'label', g) })),
-              h('div', { class: 'dim small' }, t(id === 'complete' ? 'shop.completeDesc' : 'shop.jobDesc'))),
+              h('div', { class: 'dim small' }, id === 'complete' ? t('shop.completeDesc') : t('shop.jobDesc', { n: FAME_START.friend }))),
             have ? h('span', { class: 'gold small' }, t('shop.owned'))
               : button(t('shop.buy'), async () => {
                 if (await Purchase.purchase(id)) { toast(t('purchase.thanks'), 'good'); render(); } else toast(t('shop.soon'), 'info');

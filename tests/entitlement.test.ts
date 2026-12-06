@@ -14,7 +14,13 @@ const bought = (ids: ProductId[]) => setPurchaseProvider({ available: () => true
 afterEach(() => { setDevLocks(false); bought([]); setAdProvider({ ready: () => false, show: async () => {} }); });
 
 describe('収益化（無料＋広告、12-04）', () => {
-  it('開発版は全部選べて、広告も出さない', async () => {
+  it('開発版も、はじめは製品版と同じ鍵を見せる（12-06 本人）', () => {
+    store.delete('fc.devLocks');
+    expect(jobOpen('exec', 2, fresh)).toBe(false);
+    expect(jobOpen('artist', 3, fresh)).toBe(false);
+  });
+  it('開発版で鍵を外すと全部選べて、広告も出さない', async () => {
+    setDevLocks(false);
     expect(jobOpen('exec', 2, fresh)).toBe(true);
     expect(jobOpen('artist', 3, fresh)).toBe(true);
     expect(adFree()).toBe(true);
