@@ -414,7 +414,8 @@ function tickCubicles(state: GameState): void {
         }
       }
     }
-    else if (u.phase === 'use' && el >= u.useMs) next('open2');
+    // 扉の前に誰か立っている間は出てこない（中にこもった人は扉の前のマスをふさがないので、主人公がノックしに立てる。2026-12-06）
+    else if (u.phase === 'use' && el >= u.useMs) { if (!occupiedSet(state, room, u.who).has(`${def.front.x},${def.front.y}`)) next('open2'); }
     else if (u.phase === 'open2' && el >= dm) next('out');
     else if (u.phase === 'out' && el >= travel) { a.pos.dir = 'down'; next('close2'); }
     else if (u.phase === 'close2' && el >= dm) {

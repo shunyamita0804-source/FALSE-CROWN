@@ -30,7 +30,7 @@ import { inviteSneak } from './lifeLate';
 import { jobMishapLine } from '../core/heroJob';
 import { closedIn, fleeToCubicle } from '../world/toilet';
 import { fillWash } from '../core/washEvents';
-import { KNOCK, LINGER_MS, dareOut, knockLines, knockWhoAt, trustAsk, markStageOne, resolveKnock, resolveToilet, toiletKind, toiletLines, type KnockPick, type ToiletPick } from '../core/wcKnock';
+import { KNOCK, LINGER_MS, dareOut, knockLines, knockUi, knockWhoAt, priorMeet, trustAsk, markStageOne, resolveKnock, resolveToilet, toiletKind, toiletLines, type KnockPick, type ToiletPick } from '../core/wcKnock';
 import {
   LIFE, ITEMS, mishapAnswer, mishapGather, mishapOpen, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
   nightRomance, refuseNight, takeFromFridge, type GatherKind, type ItemId, type MishapPick,
@@ -337,18 +337,20 @@ export function cubicleKnockWho(room: string, cubicle: string): NpcId | null {
 /** 個室の扉をノックした（行動ボタン。app/game.ts の個室を調べた時）。扉は開かない */
 export async function knockScene(n: NpcId, room: string): Promise<void> {
   const s = G.state!;
-  const U = KNOCK.ui;
+  // 前に鉢合わせ・扉ごしの声があったか。無ければ「さっき」に触れない言い方（core/wcKnock.ts の fresh）
+  const prior = priorMeet(s, room, n);
+  const U = knockUi(prior);
   const nm = shortName(s, n);
   mishapBusy = true;
   try {
     const shower = /shower/.test(room);
     markStageOne(s, room, n);
     // トイレは人によって分ける（繊細な人＝心配してノック、芯の強い人＝人目のない場所で内密の話）。扉の前に立つと中の様子が聞こえる
-    const TL = shower ? null : toiletLines(s, n);
+    const TL = shower ? null : toiletLines(s, n, prior);
     if (TL) await G.ui.playStory([{ speaker: 'narrator', text: TL.hear }]);
     Sound.knock();
-    if (TL) { await toiletKnock(n, room, TL); return; }
-    const L = knockLines(s, n, shower);
+    if (TL) { await toiletKnock(n, room, TL, U); return; }
+    const L = knockLines(s, n, shower, prior);
     await G.ui.playStory([{ speaker: 'narrator', text: U.knocked }, { speaker: n, text: shower ? L.open_s : L.open, expr: 'surprise' }]);
     const pick = await choose<KnockPick>(nm, U.afterQ, [
       { label: U.sorry, value: 'sorry', kind: 'secondary' },
@@ -369,9 +371,8 @@ export async function knockScene(n: NpcId, room: string): Promise<void> {
 }
 
 /** トイレのノックの続き（core/wcKnock.ts の toilet。2026-12-05 本人「人によって分ける」） */
-async function toiletKnock(n: NpcId, room: string, TL: NonNullable<ReturnType<typeof toiletLines>>): Promise<void> {
+async function toiletKnock(n: NpcId, room: string, TL: NonNullable<ReturnType<typeof toiletLines>>, U: Record<string, string>): Promise<void> {
   const s = G.state!;
-  const U = KNOCK.ui;
   const nm = shortName(s, n);
   const worry = toiletKind(n) === 'worry';
   const second = trustAsk(s, n);

@@ -66,7 +66,7 @@ const { newPhoneContext } = require('./iphone.cjs');
     return `${room}:${c} (${ins.x},${ins.y})`;
   }, V);
   const act = () => page.evaluate(() => [document.querySelector('[data-key="a"] .act-label')?.textContent || '', document.querySelector('.fld-prompt, .prompt')?.textContent || '']);
-  const pressAct = () => page.locator('[data-key="a"]').tap();
+  const pressAct = async () => { await page.keyboard.down('z'); await W(120); await page.keyboard.up('z'); };
 
   // A. 個室の中の相手：入っただけでは何も起きない → 個室の扉の前で「ノック」→ 出来事（2026-12-06 本人「個室のイベントはノックのコマンドを出して」）
   await setup();
@@ -85,7 +85,9 @@ const { newPhoneContext } = require('./iphone.cjs');
   const s2 = await drive(['大丈夫']);
   s2.forEach((l) => console.log('    ' + l.slice(0, 100)));
   check('トイレは心配してのノック（泣き声→声をかける→本音）', s2.some((l) => /鼻をすする/.test(l)) && s2.some((l) => /放っておけなくて/.test(l)) && s2.some((l) => /怖くなる/.test(l)));
-  check('ノックの返事の後、外へ。友好度が動く', (await room()) === 'toilet_vestibule' && (await f()) !== f0, `${await room()} ${f0}→${await f()}`);
+  // 友好度は 12-06 の作り直しで出来事では動かない（tests/wc-knock.test.ts）
+  check('ノックの返事の後、外へ', (await room()) === 'toilet_vestibule', `${await room()} 友好度 ${f0}→${await f()}`);
+  check('前に何も無いノックでは「さっき」に触れない', !s2.some((l) => /さっき/.test(l)), s2.filter((l) => /さっき/.test(l)).join(' / '));
   await enter(); await toFront(); await W(700);
   check('同じ日・同じ人にノックは 1 回（2 回目は「調べる」）', (await act())[0] !== 'ノック', JSON.stringify(await act()));
   await page.evaluate(() => { const { G, sim } = window.__fc; sim.placeIn(G.state, 'hero', 'toilet_vestibule'); });
