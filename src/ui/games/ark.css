@@ -340,3 +340,291 @@
   color: #adc8cf;
   margin: 0 0 8px;
 }
+
+/* The carried tablet and the private power-on role reveal. */
+.ark-role-overlay {
+  background: radial-gradient(ellipse at 50% 80%, #163a49dd, #030711f5);
+  perspective: 1200px;
+}
+.ark-role-device {
+  width: min(500px, 82vw);
+  max-height: 86vh;
+  overflow: auto;
+  background: #07131e;
+  color: #dcebf0;
+  border: 7px solid #324853;
+  border-radius: 25px;
+  padding: 20px 28px;
+  box-shadow:
+    0 25px 80px #000b,
+    inset 0 0 0 1px #7596a1;
+  transform: rotateX(5deg) scale(0.86);
+  transition:
+    transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.55s;
+  text-align: center;
+}
+.ark-role-device.powered {
+  transform: rotateX(0deg) scale(1);
+  box-shadow:
+    0 0 70px #60b9cf44,
+    0 30px 90px #000b;
+}
+.ark-device-camera {
+  width: 6px;
+  height: 6px;
+  background: #6aa2ad;
+  border-radius: 50%;
+  margin: 0 auto 12px;
+}
+.ark-boot-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+}
+.ark-boot-body small {
+  color: #a0bcc8;
+  line-height: 1.5;
+}
+.ark-boot-body h1,
+.ark-boot-body h2,
+.ark-boot-body p {
+  margin: 0;
+}
+.ark-role-symbol {
+  font-size: 52px;
+  line-height: 1.1;
+}
+.ark-role-symbol.red,
+.ark-terminal .red,
+.ark-device .red {
+  color: #ed959f;
+}
+.ark-role-symbol.blue,
+.ark-terminal .blue {
+  color: #80d2e6;
+}
+.ark-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ark-screen-preview {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #c5ecf1;
+  background: linear-gradient(135deg, #112c3a, #06111d);
+  text-align: center;
+}
+.ark-screen-preview h1 {
+  font-size: 56px;
+  margin: 10px;
+}
+.ark-tablet-content {
+  max-height: calc(var(--vh, 1vh) * 100 - 232px);
+  padding-top: 9px;
+}
+.ark-map-page {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.8fr) minmax(150px, 1fr);
+  gap: 15px;
+  align-items: start;
+}
+.ark-minimap {
+  display: block;
+  width: 100%;
+  max-height: 310px;
+  background: #091924;
+  border: 1px solid #345363;
+  border-radius: 8px;
+}
+.ark-minimap g {
+  cursor: pointer;
+}
+.ark-minimap g:focus rect {
+  stroke: #fff;
+  stroke-width: 0.3;
+}
+.ark-map-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  color: #b9cfd8;
+}
+.ark-map-detail h3,
+.ark-map-detail p {
+  margin: 0;
+}
+.ark-map-detail h3 {
+  color: #d9eef3;
+}
+.ark-map-detail small {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.ark-map-detail hr {
+  border: 0;
+  border-top: 1px solid #3d5664;
+  width: 100%;
+}
+.ark-person-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.ark-person-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  background: #192e3c;
+  border: 1px solid #3d5a68;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.ark-person-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ark-person-title .face {
+  width: 32px;
+  height: 32px;
+}
+.ark-person-title .ark-mark {
+  margin-left: auto;
+}
+.ark-person-card > small {
+  color: #a7c1cd;
+}
+.ark-mark {
+  color: #a8bdc8;
+}
+.ark-mark.suspect {
+  color: #ed969b;
+}
+.ark-mark.trust {
+  color: #7cd2e4;
+}
+.ark-person-actions,
+.ark-memo-filters,
+.ark-device-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ark-proof,
+.ark-log-entry {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #2b4352;
+  font-size: 12px;
+}
+.ark-proof .face {
+  width: 26px;
+  height: 26px;
+}
+.ark-log-entry small {
+  color: #8da8b7;
+  font-variant-numeric: tabular-nums;
+  min-width: 32px;
+}
+.ark-source {
+  min-width: 30px;
+  font-size: 10px;
+}
+.ark-source.seen {
+  color: #88cce0;
+}
+.ark-source.heard {
+  color: #d5bd87;
+}
+.ark-source.self {
+  color: #a7c5bc;
+}
+.ark-memo-warning {
+  display: block;
+  color: #a1bac8;
+  margin: 8px 0;
+}
+.ark-sample {
+  margin-top: 12px;
+  padding: 8px;
+  border: 1px solid #3f6977;
+  border-radius: 5px;
+}
+@media (max-height: 450px) {
+  .ark-role-device {
+    padding: 12px 20px;
+    max-height: 88vh;
+  }
+  .ark-boot-body {
+    gap: 7px;
+  }
+  .ark-role-symbol {
+    font-size: 36px;
+  }
+  .ark-boot-body h1 {
+    font-size: 24px;
+  }
+  .ark-boot-body p {
+    font-size: 13px;
+  }
+  .ark-tablet-content {
+    max-height: calc(var(--vh, 1vh) * 100 - 215px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ark-role-device {
+    transition: none;
+    transform: none;
+  }
+}
+.ark-note-editor {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  margin-bottom: 10px;
+}
+.ark-own-note {
+  resize: vertical;
+  min-height: 52px;
+  flex: 1;
+  background: #0c202d;
+  color: #deebef;
+  border: 1px solid #416373;
+  border-radius: 6px;
+  padding: 8px;
+  font: inherit;
+  font-size: 12px;
+}
+/* The power switch unfolds the carried tablet into a large private display. */
+.ark-role-device.powered {
+  width: min(1200px, calc(88vw / var(--ui-scale, 1)));
+  max-height: calc(86vh / var(--ui-scale, 1));
+  padding: 24px 32px;
+}
+.ark-role-device.powered h1 {
+  font-size: 48px;
+}
+.ark-role-device.powered .ark-role-symbol {
+  font-size: 64px;
+}
+.ark-role-device.powered p {
+  font-size: 22px;
+  max-width: 900px;
+  line-height: 1.5;
+}
+.ark-role-device.powered small {
+  font-size: 17px;
+  max-width: 880px;
+}
+/* Viewport dimensions must be converted to the game's logical UI size. */
+.ark-terminal .ark-tablet-content { max-height:calc(100vh / var(--ui-scale,1) - 280px); }

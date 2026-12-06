@@ -1,4 +1,4 @@
-/** DAY2 PANDEMIC ARK. One reception entrance, a shared concourse and six connected rooms. */
+/** ARK identifiers and capacities. Legacy room IDs stay for saves; live geometry is ark_layout.ts. */
 export const ARK_ID = "ark";
 export const ARK_HUB = "ark_concourse";
 export const ARK_KEYS = [

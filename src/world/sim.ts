@@ -3,6 +3,7 @@
  * 1 タイルずつの移動。NPC の経路は 4 方向。主人公はスティックとキーボードで斜めにも 1 マス進める
  * （斜めの 1 歩は √2 倍の距離を同じ速さで歩くので、斜めだけ速くはならない）。
  */
+import { fieldStepAllowed } from './fieldrules';
 import { ALL_IDS, type CharId } from '../data/characters';
 import { CONFIG } from '../data/config';
 import type { Actor, Dir, GameState } from '../core/types';
@@ -120,6 +121,7 @@ export function tryStep(state: GameState, a: Actor, dir: Dir): boolean {
   const grid = collisionOf(state, a.pos.room);
   if (ny < 0 || nx < 0 || ny >= grid.length || nx >= grid[0].length || grid[ny][nx]) return false;
   if (occupiedSet(state, a.pos.room, a.id).has(`${nx},${ny}`)) return false;
+  if (!fieldStepAllowed(a.id, a.pos, { x: nx, y: ny })) return false;
   a.step = { x: nx, y: ny, p: 0 };
   return true;
 }
@@ -145,6 +147,7 @@ export function tryDiagonal(state: GameState, a: Actor, dx: number, dy: number, 
   if (occ.has(`${nx},${a.pos.y}`) && occ.has(`${a.pos.x},${ny}`)) return false;
   if (a.seat) releaseSeat(state, a.id);
   a.pos.dir = face;
+  if (!fieldStepAllowed(a.id, a.pos, { x: nx, y: ny })) return false;
   a.step = { x: nx, y: ny, p: 0 };
   return true;
 }

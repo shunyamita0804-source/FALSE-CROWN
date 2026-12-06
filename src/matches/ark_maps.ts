@@ -1,5 +1,6 @@
+import { ARK_AREAS } from "./ark_layout";
 import type { RoomDef, DoorDef } from "../world/maps";
-import { ARK_HUB, ARK_KEYS, ARK_ROOMS, arkFlag } from "./ark_places";
+import { ARK_HUB, ARK_KEYS, ARK_ROOMS } from "./ark_places";
 
 const door = (
   id: string,
@@ -54,69 +55,82 @@ const furnitureBlocks = (
 export const ARK_MAPS: Omit<RoomDef, "ambient">[] = [
   {
     id: ARK_HUB,
-    name: "ARK 共用通路",
+    name: "PANDEMIC ARK",
     floor: "1F",
     area: "ground",
     theme: "arena",
-    w: 30,
-    h: 20,
-    image: "maps/1f/ark_concourse",
+    w: 40,
+    h: 28,
+    image: "maps/1f/ark_facility",
     ghost: true,
+    belowHud: true,
     walk: [
-      [2, 4, 27, 17],
-      [1, 6, 1, 7],
-      [1, 12, 1, 13],
-      [28, 6, 28, 7],
-      [28, 12, 28, 13],
-      [8, 3, 9, 3],
-      [20, 3, 21, 3],
-      [14, 18, 15, 18],
+      [2, 12, 37, 15],
+      [13, 16, 14, 26],
+      ...ARK_KEYS.flatMap((key) => [
+        ARK_AREAS[key].rect,
+        [
+          ARK_AREAS[key].gate.x,
+          ARK_AREAS[key].gate.y,
+          ARK_AREAS[key].gate.x + 1,
+          ARK_AREAS[key].gate.y,
+        ] as [number, number, number, number],
+      ]),
     ],
     block: [
-      [12, 7, 17, 8],
-      [4, 15, 8, 16],
-      [21, 15, 25, 16],
+      [3, 2, 5, 3],
+      [9, 2, 11, 3],
+      [16, 2, 18, 3],
+      [22, 2, 24, 3],
+      [29, 2, 31, 3],
+      [34, 2, 36, 3],
+      [3, 17, 5, 18],
+      [9, 17, 11, 18],
+      [16, 17, 18, 18],
+      [22, 17, 24, 18],
+      [29, 17, 31, 18],
+      [34, 17, 36, 18],
+      [6, 21, 8, 23],
+      [16, 20, 18, 22],
+      [19, 20, 21, 22],
+      [23, 20, 24, 22],
+      [29, 21, 30, 22],
+      [35, 21, 36, 22],
     ],
     props: [],
     doors: [
-      ...ARK_KEYS.map((key) => {
-        const r = ARK_ROOMS[key];
-        return door(
+      door("to_reception", "down", 13, 26, "reception", "to_ark", "受付室"),
+      // Inactive aliases keep first-version ARK saves loadable; live play uses one room only.
+      ...ARK_KEYS.map((key) => ({
+        ...door(
           `to_${key}`,
-          r.door.dir,
-          r.door.x,
-          r.door.y,
-          r.id,
+          "down",
+          13,
+          26,
+          ARK_ROOMS[key].id,
           "to_hub",
           `ark.room.${key}`,
-          arkFlag(key),
-        );
-      }),
-      door("to_reception", "down", 14, 18, "reception", "to_ark", "受付室"),
+          "ark_legacy_closed",
+        ),
+        noPlate: true,
+      })),
     ],
-    signs: [
-      {
-        text: "PANDEMIC ARK",
-        x: 960,
-        y: 116,
-        depth: 1,
-        size: 28,
-        color: "#d3e8ef",
-      },
-    ],
-    inspects: [
-      {
-        id: "ark_terminal",
-        x: 15,
-        y: 9,
-        area: [12, 7, 17, 8],
-        text: "",
-        event: "quest_ark:terminal",
-      },
-    ],
+    inspects: ARK_KEYS.map((key) => ({
+      id: `ark_${key}_device`,
+      x: ARK_AREAS[key].device.x,
+      y: ARK_AREAS[key].device.y,
+      area: [
+        ARK_AREAS[key].device.x - 1,
+        ARK_AREAS[key].device.y - 2,
+        ARK_AREAS[key].device.x + 1,
+        ARK_AREAS[key].device.y - 1,
+      ],
+      text: "",
+      event: `quest_ark:${key}`,
+    })),
     spots: [
-      { x: 6, y: 9 },
-      { x: 22, y: 10 },
+      { x: 5, y: 13 },
+      { x: 34, y: 14 },
     ],
   },
   ...ARK_KEYS.map((key): Omit<RoomDef, "ambient"> => ({
