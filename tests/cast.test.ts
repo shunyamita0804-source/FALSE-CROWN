@@ -34,10 +34,9 @@ describe('参加者の抽選', () => {
       for (const id of c) expect(POOL_IDS).toContain(id);
       for (const id of POOL_IDS) if (!c.includes(id)) seen.add(id);
     }
-    // オープニングの 3 人（ALWAYS_IDS、2026-12-03 本人 OK）は毎回出る。ほかの候補の誰もが抜けることがある
-    expect(ALWAYS_IDS.length).toBe(3);
-    for (let seed = 1; seed <= 200; seed++) for (const id of ALWAYS_IDS) expect(drawCast(seed)).toContain(id);
-    expect([...seen].sort()).toEqual(POOL_IDS.filter((id) => !ALWAYS_IDS.includes(id)).sort());
+    // 2026-12-06 本人：オープニングの 3 人の固定はやめた。候補の誰もが抜けることがある
+    expect(ALWAYS_IDS.length).toBe(0);
+    expect([...seen].sort()).toEqual([...POOL_IDS].sort());
   });
 
   it('削除した人（マルタ）がいる古いセーブは読み込まず、はじめからを案内する', () => {

@@ -363,14 +363,42 @@ export class FieldScene extends Phaser.Scene {
     const s = G.state;
     if (!s || (s.phase !== 'night' && s.phase !== 'curfew')) return;
     const key = `${s.day}`;
-    if (this.nightPreloaded === key) return;
+    if (this.nightPreloaded === key) {
+      // 前の夜の絵をまだ着ている人がいて手放せなかった分は、1 秒おきにやり直す
+      if (this.nightStale && this.time.now - this.nightEvictAt > 1000) this.evictNightSheets(this.nightKeep);
+      return;
+    }
     this.nightPreloaded = key;
+    const tonight = new Set<string>();
     for (const id of ALL_IDS) {
       if (id === 'hero' || s.actors[id]?.house === 'prison') continue;
       const p = nightPatternOf(id, s.day);
       if (!p) continue;
       const nf = `${charFolder(id, s.hero.gender)}/night_${p}`;
+      tonight.add(nf);
       if (!this.nightSheets.has(nf)) this.loadSheets(nf, this.nightSheets);
+    }
+    this.nightKeep = tonight;
+    this.evictNightSheets(tonight);
+  }
+  private nightKeep = new Set<string>();
+  private nightStale = false;
+  private nightEvictAt = 0;
+  /**
+   * 前の夜の部屋着の絵を手放す（2026-12-06：一度読んだ部屋着の絵を手放しておらず、夜を重ねるたびに 1 晩 60MB ほど GPU のメモリが増えていた）。
+   * 今夜の服と、今だれかの絵に使っている物は残す。また要る時は loadSheets が読み直す（ブラウザの保存から読むので通信はしない）
+   */
+  private evictNightSheets(keep: Set<string>): void {
+    this.nightEvictAt = this.time.now;
+    this.nightStale = false;
+    const used = new Set<string>();
+    for (const v of this.actors.values()) { used.add(v.sprite.texture.key); if (v.over) used.add(v.over.texture.key); }
+    for (const [nf, st] of [...this.nightSheets]) {
+      if (keep.has(nf) || st === 'loading') continue;
+      const keys = Object.values(SHEET_KEY).map((k) => `${k}:${nf}`);
+      if (keys.some((k) => used.has(k))) { this.nightStale = true; continue; }
+      for (const k of keys) if (this.textures.exists(k)) this.textures.remove(k);
+      this.nightSheets.delete(nf);
     }
   }
 
