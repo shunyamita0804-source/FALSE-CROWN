@@ -122,6 +122,12 @@ export function nightPatternOf(id: string, day: number): string | null {
   }
   return prev;
 }
+/** 今その人が部屋着なら、その夜の服のパターン（a〜c）。部屋着でない時・絵が無い時は null。
+ *  フィールドの歩く小さい絵（characters/<人>/night_<p>/）も、立ち絵と同じこのパターンを使う */
+export function nightWearPattern(id: string): string | null {
+  const nd = nightWearDay(id);
+  return nd === null ? null : nightPatternOf(id, nd);
+}
 /** 昼の表情を部屋着の絵の表情に寄せる（部屋着は通常・笑顔・悲しい顔の 3 枚。ほかは近い顔で代用） */
 export function nightExprFor(expr: string): '' | '_smile' | '_sad' {
   if (['smile', 'smirk', 'laugh', 'blush', 'night_smile'].includes(expr)) return '_smile';
