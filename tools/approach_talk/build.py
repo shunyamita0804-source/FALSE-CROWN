@@ -6,7 +6,13 @@
 台本の書き方（1 行 1 つ。# で始まる行は話題の始まり）
   !<返事の id> <文>              共通の返事（common.txt）
   @<npc id>                      ここからその人の台本
-  # <話題 id> <kind> [tier=20] [time=morning|day|night] [wing=living|prison] [res=good|mid|bad|prison] [hero=good|bad] [like=like|wary] [late=1|0]
+  # <話題 id> <kind> [tier=20] [time=morning|day|night|wear] [wing=living|prison] [res=good|mid|bad|prison] [hero=good|bad] [like=like|wary] [late=1|0]
+                                 [minDay=2] [house=1] [meal=1] [pm=1]
+     time  morning＝起きてから 11:00 まで（館の朝。DAY1 には無い）／day＝11:00〜夕食／night＝夕食 19:30 から／wear＝部屋着の時間 21:30 から
+     minDay＝この日から（「昨夜」は 2、「毎日」「毎朝」「何日も」は 3）
+     house＝館の棟（冷蔵庫・遊戯室・談話室など）をもう見た後（DAY1 はメインマッチの後から）
+     meal＝今いる棟でもう食事をした後（棟が決まった日は夕食の後、翌朝からはいつでも）
+     pm＝今日の監獄マッチがまだ（メインマッチの後〜18:00。「今夜の試合」の話）
   > <台詞> | <表情>              相手の台詞（表情は省略可。（ で始まる台詞は地の文）
   ? <返事の文> | <友好度>         主人公の返事（台本ごとの文）
   ?= <共通の返事 id> | <友好度>   主人公の返事（共通の文）
@@ -61,6 +67,8 @@ def main():
                         when['late'] = v == '1'
                     elif k == 'minDay':
                         when['minDay'] = int(v)
+                    elif k in ('house', 'meal', 'pm'):
+                        when[k] = v == '1'
                     else:
                         when[k] = v
                 if when:
