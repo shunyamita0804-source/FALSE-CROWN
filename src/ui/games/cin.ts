@@ -278,6 +278,9 @@ function secretsEl(v: CinView, ui: MatchUi): HTMLElement | null {
 
 /** 相談のチャットを全画面で読んでいるか（2026-12-06 本人の実機：欄が低くて読みにくい。押すと全画面に） */
 let chatFull = false;
+/** 開発者メニューの確認用：次に相談（answer）に入った時、全画面のチャットを 1 回だけ開く（v0.159.3、PR #338 の確認の入口） */
+let devFullNext = false;
+export function devOpenCinChatFull(): void { devFullNext = true; }
 /**
  * チャットの欄は描き直しのたびに作り直さず、前の欄を使い回して増えた行だけ足す（2026-12-07 本人の実機「全画面にしたら落ちる」）。
  * 前は描き直しのたびに全部の吹き出し（顔の絵つき）を作り直して、全部に出てくる動きをもう一度かけていた。全画面の間は小さい欄と
@@ -753,6 +756,7 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
   const below: Child[] = [];
   if (splitting(v)) below.push(h('div', { class: 'cin-splitbox' }, ...splitPanel(v, ui)));
   if (v.phase !== 'answer') chatFull = false;
+  if (v.phase === 'answer' && devFullNext) { devFullNext = false; chatFull = true; }
   const screen = h('div', { class: `cin-screen cin-wide${splitting(v) ? ' cin-splitting' : ''}` }, qframe, splitting(v) ? null : callersEl(v, ui), splitting(v) ? null : secretsEl(v, ui), chatLog(v, ui), chatExpand(ui), ...below);
   if (chatFull) screen.append(chatFullEl(v, ui));
 

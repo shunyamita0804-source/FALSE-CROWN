@@ -1,6 +1,6 @@
 // 話しかけ・雑談の話題を時刻に合わせた確認（2026-12-06 本人の実機：DAY1 11:30 のゲームホール待機で、クロエ・ココが「おはようございます。朝ごはん……」）。
 // iPhone 横画面相当（Playwright の Chromium）。実機 iPhone ではない。
-// 開発者メニュー【v0.159.0 の確認】の「ゲームホールの待機から」→ 全員に順に話しかけ「話をする」→「雑談」。出た台詞に朝・食事・前日・館の棟の話がないこと。
+// 開発者メニュー【v0.159.3 の確認】の「ゲームホールの待機から」→ 全員に順に話しかけ「話をする」→「雑談」。出た台詞に朝・食事・前日・館の棟の話がないこと。
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-approach-time.cjs [写真の保存先]
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
