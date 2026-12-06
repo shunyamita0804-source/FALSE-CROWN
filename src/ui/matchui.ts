@@ -57,6 +57,8 @@ import { renderCi } from './games/insight';
 import { renderCs } from './games/signal';
 import { ciHall, csHall } from './games/day3hall';
 import { renderCin } from './games/cin';
+import { renderArk } from './games/ark';
+import { arkHall } from './games/arkhall';
 import { renderQuest } from './games/quest';
 import { questHall } from './games/questhall';
 import { cinHall } from './games/cinhall';
@@ -106,6 +108,7 @@ const HALLS: Record<string, (slot: MatchSlot, ui: MatchUi) => HallHooks> = {
   crown_signal: csHall,
   cin: cinHall,
   quest: questHall,
+  ark: arkHall,
 };
 
 export type Renderer = (view: never, ui: MatchUi) => { main: Child; side?: Child };
@@ -162,6 +165,7 @@ const RENDERERS: Record<string, Renderer> = {
   crown_signal: renderCs as Renderer,
   cin: renderCin as Renderer,
   quest: renderQuest as Renderer,
+  ark: renderArk as Renderer,
 };
 
 /** 交渉時間の開始時に、NPC 同士が取引を試みる（プレイヤーも相手候補の 1 人として同じ基準で選ばれる） */

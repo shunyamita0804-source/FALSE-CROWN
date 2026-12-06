@@ -10,7 +10,7 @@ import { PLAN, planIdOf, planLinks, sharedEdge, COLS, ROWS, type Floor } from '.
  * - 外していない部屋は全部図面に出る（DAY2 の会場と個室は除く）
  */
 const FLOORS: Floor[] = ['3F', '1F', 'B1'];
-const QUEST = /^quest_/;
+const QUEST = /^(quest_|ark_)/;
 const SIDE = { top: 'up', bottom: 'down', left: 'left', right: 'right' } as const;
 
 describe('館内図', () => {

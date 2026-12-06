@@ -1,0 +1,342 @@
+.ark-terminal,
+.ark-result {
+  color: #e3edf0;
+  background: linear-gradient(145deg, #152a35, #0a141e);
+  border: 1px solid #6b8c94;
+  border-radius: 12px;
+  padding: 16px;
+  width: min(100%, 1020px);
+  margin: auto;
+  font-family: inherit;
+}
+.ark-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-right: 34px;
+  position: relative;
+  color: #c5e9ed;
+  letter-spacing: 0.05em;
+}
+.ark-x {
+  position: absolute !important;
+  right: 0 !important;
+  top: -5px !important;
+}
+.ark-vitals {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 14px;
+  padding: 9px 0;
+}
+.ark-vitals strong {
+  font-size: 16px;
+}
+.ark-vitals .red {
+  color: #f19a98;
+}
+.ark-vitals .blue {
+  color: #8cd8ee;
+}
+.ark-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid #344c58;
+  padding-bottom: 10px;
+}
+.ark-content {
+  overflow: auto;
+  max-height: calc(var(--vh, 1vh) * 100 - 210px);
+  padding-top: 10px;
+}
+.ark-rooms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.ark-room {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  align-items: center;
+  text-align: left;
+  gap: 4px 9px;
+  background: linear-gradient(120deg, #203742, #13232f);
+  color: #e3edf0;
+  border: 1px solid #435b66;
+  border-left: 3px solid var(--ark-color);
+  border-radius: 8px;
+  padding: 12px;
+  min-height: 104px;
+  font: inherit;
+}
+.ark-room.here {
+  box-shadow: inset 0 0 0 2px var(--ark-color);
+}
+.ark-room.closed {
+  opacity: 0.43;
+}
+.ark-room-icon {
+  grid-row: span 3;
+  font-size: 28px;
+  color: var(--ark-color);
+}
+.ark-room-status {
+  font-size: 12px;
+  color: var(--ark-color);
+}
+.ark-room > small {
+  font-size: 12px;
+  color: #b2c5cd;
+}
+.ark-occupants {
+  display: flex;
+  grid-column: 1/-1;
+  gap: 5px;
+  min-height: 25px;
+}
+.ark-occupants > span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+}
+.ark-occupants .face {
+  width: 28px;
+  height: 28px;
+}
+.ark-people {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.ark-people button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid #526975;
+  border-radius: 6px;
+  background: #1a2d39;
+  color: #e3edf0;
+  padding: 6px;
+  font: inherit;
+  min-width: 65px;
+}
+.ark-people button.on {
+  border-color: #dcbd79;
+  background: #3b3a31;
+}
+.ark-people button:disabled {
+  opacity: 0.4;
+}
+.ark-people .face {
+  width: 40px;
+  height: 40px;
+}
+.ark-people span {
+  font-size: 11px;
+}
+.ark-signal-actions,
+.ark-invite-rooms {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.ark-signal-actions .btn {
+  min-height: 38px;
+}
+.ark-evidence {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.ark-intel {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  border: 1px solid #496572;
+  border-radius: 5px;
+  padding: 6px;
+  font-size: 12px;
+}
+.ark-intel .face {
+  width: 27px;
+  height: 27px;
+}
+.ark-intel.red {
+  border-color: #ba7378;
+}
+.ark-intel.blue {
+  border-color: #6bafbd;
+}
+.ark-intel small {
+  color: #a8bec6;
+}
+.ark-signals {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ark-claim {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-left: 2px solid #7ba1af;
+  padding: 5px;
+  background: #162a34;
+  font-size: 12px;
+}
+.ark-claim.red {
+  border-color: #d0797a;
+}
+.ark-claim.blue {
+  border-color: #70b9d8;
+}
+.ark-claim .face {
+  width: 27px;
+  height: 27px;
+}
+.ark-claim small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.ark-round-result {
+  padding: 8px;
+  color: #b5cbd0;
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+}
+.ark-rules p {
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0 0 10px;
+}
+.ark-result {
+  max-height: 70vh;
+  overflow: auto;
+}
+.ark-result h2 {
+  font-size: 20px;
+  margin: 0 0 10px;
+}
+.ark-result-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 8px;
+  border-bottom: 1px solid #2c4550;
+  font-size: 14px;
+}
+.ark-result-row.me {
+  background: #314351;
+}
+.ark-result-row .face {
+  width: 38px;
+  height: 38px;
+}
+.ark-result-row small {
+  margin-left: auto;
+}
+.ark-device {
+  max-width: 680px !important;
+  max-height: 80vh;
+  overflow: visible;
+}
+.ark-device-content {
+  color: #dbe8eb;
+  max-height: calc(80vh - 110px);
+  overflow: auto;
+}
+.ark-device-note {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.ark-guide-rooms {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  max-width: 640px;
+}
+.ark-guide-card {
+  padding: 14px;
+  border: 1px solid #60838f;
+  border-radius: 8px;
+  background: #162e3b;
+  text-align: center;
+  color: #dcebed;
+  font: inherit;
+}
+.ark-guide-card b {
+  display: block;
+  font-size: 30px;
+  margin-bottom: 8px;
+}
+.ark-guide-hero {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  color: #a3dfd6;
+}
+.ark-guide-hero b {
+  font-size: 58px;
+}
+.ark-guide-caption {
+  font-size: 16px;
+  max-width: 600px;
+  line-height: 1.5;
+  text-align: center;
+}
+.ark-guide-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+@media (max-height: 450px) {
+  .ark-terminal {
+    padding: 10px;
+    max-width: 740px;
+  }
+  .ark-content {
+    max-height: 180px;
+  }
+  .ark-room {
+    min-height: 84px;
+    padding: 9px;
+  }
+  .ark-head {
+    font-size: 14px;
+  }
+  .ark-vitals {
+    padding: 6px 0;
+  }
+  .ark-device {
+    max-height: 78vh;
+  }
+  .ark-result {
+    max-height: 62vh;
+  }
+  .ark-people .face {
+    width: 30px;
+    height: 30px;
+  }
+  .ark-result-row {
+    padding: 5px;
+  }
+  .ark-guide-card {
+    padding: 8px;
+  }
+}
+
+.ark-goal {
+  display: block;
+  color: #adc8cf;
+  margin: 0 0 8px;
+}
