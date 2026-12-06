@@ -24,7 +24,13 @@ const { chromium, devices } = require('playwright');
     check(`${tag}: 図鑑の全員が 1 画面に収まる`, await inView('.zk-card:last-child'));
     await shot('zukan');
     await p.locator('.zk-card[data-npc="npc_07_tachibana"]').tap(); await p.waitForTimeout(600);
+    // 12-07 本人：はじめは「能力値」を出す（左の札）
+    check(`${tag}: 人を開くと能力値から`, await p.locator('.zk-ability').count() === 1 && (await p.locator('.zk-tab').first().innerText()) === '能力値' && await p.locator('.zk-tab.on').getAttribute('data-tab') === 'ability');
+    await p.locator('.zk-tab[data-tab="events"]').tap(); await p.waitForTimeout(300);
     const open = await p.locator('.zk-ev.open').count(), shut = await p.locator('.zk-ev:not(.open)').count();
+    const kinds = await p.locator('.zk-ev:not(.open) .zk-kind').allInnerTexts();
+    check(`${tag}: 見ていないイベントは種類も ？`, kinds.length > 10 && kinds.every((k) => k === '？'), kinds.slice(0, 3).join(','));
+    check(`${tag}: 札の並びは 能力値・イベント`, (await p.locator('.zk-tab').allInnerTexts()).map((x) => x.split(/\s/)[0]).join(',') === '能力値,イベント');
     check(`${tag}: 見た出来事だけ題名が出る`, open === 2 && shut > 10 && (await p.locator('.zk-ev.open .zk-ev-title').first().innerText()) !== '？？？', `${open} 開・${shut} 閉`);
     await shot('detail');
     // 12-06 本人：横幅を画面いっぱい（× は画面に収まる）、名前の下に「表情」、服（普段着／部屋着 A〜）の札

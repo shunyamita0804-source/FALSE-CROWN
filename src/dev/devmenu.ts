@@ -22,6 +22,7 @@ import type { GameState, Phase } from '../core/types';
 import { devLocks, setDevLocks, type ProductId } from '../app/entitlement';
 import { zukanAllKeys } from '../core/zukan';
 import { zukanScreen } from '../ui/zukan';
+import { devOpenCinChatFull } from '../ui/games/cin';
 import { nightLines } from '../core/life';
 import { nightMood } from '../core/aftermath';
 import { friendOf } from '../core/friendship';
@@ -766,15 +767,17 @@ export function devMenu(): Promise<GameState | null> {
       clear(body);
       body.append(
         h('div', { class: 'note-box' }, '開発版だけの試遊メニューです（製品版には含まれません）。どのボタンも新しい大会を作り直し、その競技のルール説明から始まります（前の日は自動対戦で済ませます）。監獄マッチは主人公を監獄棟に入れて始めます。印：', tag('正式'), ' 採用済み ', tag('仮'), ' 試作（数値や構成が未確定）'),
-        // 12-06 深夜の公開分（v0.159.0：PR #333 台詞の場面のアップ絵を左に・PR #334 図鑑の能力の目安・部屋着の影・紹介文）をすぐ確かめる入口。
-        // v0.158.1 の入口（アセンブルパズル）は void の列に残した
-        sec('【v0.159.0 の確認】', '図鑑（能力の目安・見ていない部屋着は黒い影・紹介文の長さ）・雑談の台詞の場面のアップ絵が左',
+        // 12-07 未明の公開分（v0.159.3：PR #336 話しかけ・雑談の台詞を時刻と場面に・PR #337 図鑑の札「能力値」「イベント」・PR #338 インサイトの全画面のチャットで落ちる件）をすぐ確かめる入口。
+        // v0.159.0 の入口（部屋着の印：DAY2 21:40 の食堂）は void の列に残した
+        sec('【v0.159.3 の確認】', 'インサイトの全画面のチャット・ホール待機の雑談の台詞・図鑑の札（能力値・イベント）',
+          row(h('small', { class: 'dim' }, 'インサイトの全画面のチャット'),
+            b('練習卓で（相談に入ると全画面のチャットが開く。しばらく開いたまま、×で戻る）', () => { devOpenCinChatFull(); void cinPractice(); }),
+            b('本番の会場から（受付のくじ → 相談に入ると全画面）', () => { devOpenCinChatFull(); void mainAt(1, 'cin'); })),
+          row(h('small', { class: 'dim' }, 'ホール待機の雑談'), b('DAY1 ゲームホールの待機から（11:30。近くの人に話しかけ「話をする」→「雑談」。朝ごはん・館の暮らし・前日の話が出ない）', () => hallWaitCase())),
           row(h('small', { class: 'dim' }, '図鑑の人物画面'),
-            b(`${NPC_BY_ID.npc_11_kisaragi.short}（今の印のまま。右の列の「能力の目安」、見ていない部屋着は黒い影）`, () => void zukanScreen('npc_11_kisaragi')),
-            b(`${NPC_BY_ID.npc_03_kurose.short}（全部見た扱い、部屋着も全部）`, () => void zukanAllCase('npc_03_kurose')),
-            b('図鑑の一覧から（全部見た扱い）', () => void zukanAllCase())),
-          row(h('small', { class: 'dim' }, '雑談のアップ絵'), b('DAY1 ゲームホールの待機から（近くの人に話しかけ「話をする」→「雑談」。話題の場面の絵が左に 1 枚）', () => hallWaitCase())),
-          row(h('small', { class: 'dim' }, '部屋着の印'), b('DAY2 21:40 の食堂（全員部屋着。見た服が図鑑で開く）', () => void nightFixCase()))),
+            b(`${NPC_BY_ID.npc_11_kisaragi.short}（今の印のまま。能力値から開く・見ていないイベントは種類も ？）`, () => void zukanScreen('npc_11_kisaragi')),
+            b(`${NPC_BY_ID.npc_03_kurose.short}（全部見た扱い）`, () => void zukanAllCase('npc_03_kurose')),
+            b('図鑑の一覧から（全部見た扱い）', () => void zukanAllCase()))),
         sec('【DAY1】', '12 人。メインマッチは新クラウン・インサイト（試作）',
           row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('新クラウン・インサイト（受付のくじから）', () => void mainAt(1, 'cin')), b('練習卓で（会場なし）', () => void cinPractice())),
           row(tag('正式'), h('small', { class: 'dim' }, '本編の流れ'), b('オープニングから', () => { const x = unIntroduce(useNewDay1(fresh())); delete x.flags.openingDone; delete x.flags.heroMotive; done(x); }), b('開会式から', () => { const x = unIntroduce(useNewDay1(fresh())); x.flags.openingDone = true; done(x); }),

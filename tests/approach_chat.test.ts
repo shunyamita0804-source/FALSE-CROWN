@@ -138,6 +138,8 @@ describe('話題', () => {
 
   it('身の上の話は大会で 1 回ずつ。日ごとの話題は日が変わればまた出る（天井が来にくい）', () => {
     const s = afternoon(10, { [DANNY]: 80 });
+    // DAY3（「ここ来てから、もう二回泣いた」など、館で何日か過ごした話は DAY3 から。2026-12-06）
+    s.day = 3;
     const seen = new Set<string>();
     for (let i = 0; i < 40; i++) { const p = pickTopic(s, DANNY); if (!p) break; expect(seen.has(p.key) && !p.key.startsWith('d:')).toBe(false); seen.add(p.key); }
     expect(seen.size).toBeGreaterThanOrEqual(8);

@@ -152,7 +152,8 @@ installRenderGate(game, {
   covered: () => {
     // 不透明な背景の画面（.overlay.solid）が開いている：フィールドは全く見えない
     // 競技の画面（.match）も全画面の不透明な画面（2026-12-06：アセンブルパズルの裏で館内を毎秒十数〜60 回描き続けていた）
-    if (document.querySelector('#ui > .layer.open.overlay.solid, #ui > .layer.open.match')) return 'opaque';
+    // インサイトの全画面のチャットも館内を覆い切る（2026-12-07 本人の実機「全画面にしたら落ちる」）
+    if (document.querySelector('#ui > .layer.open.overlay.solid, #ui > .layer.open.match, .cin-chat-full')) return 'opaque';
     return anyModal() ? 'dim' : 'none';
   },
 });

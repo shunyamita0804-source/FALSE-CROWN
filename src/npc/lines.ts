@@ -297,6 +297,11 @@ export function say(state: GameState | null, id: NpcId, key: LineKey, vars: { na
     const fit = pool.filter((e) => firstMorningFits(e.text));
     if (fit.length) pool = fit;
   }
+  // 館でまだ食べていない（DAY1 の夕食の前）のに「ここの飯はうまい」、館で一晩も越していないのに「毎日ずれていく」などを避ける（2026-12-06）
+  if (state?.phase) {
+    const fit = pool.filter((e) => stayFits(e.text, state));
+    if (fit.length) pool = fit;
+  }
   let pick = pool[0];
   if (state) {
     const hk = `${id}:${key}`;
@@ -317,9 +322,18 @@ export function firstMorningFits(text: string): boolean {
   return !/昨日|昨夜|毎晩|ここに来てから|リビング|遊戯室|談話室|書斎|食堂|ここの食事|ここの飯|往復|ケーキ|焼き菓子/.test(text);
 }
 
+/** 館で過ごした長さに合うか：館の食事の話は DAY1 の夕食の後から、「昨日と比べて」「毎日ずれていく」は DAY2 から */
+export function stayFits(text: string, s: Pick<GameState, 'day' | 'phase' | 'phaseLeft'>): boolean {
+  if (/ここの食事|ここの飯|リビングのごはん/.test(text) && s.day < 2 && clockMinutes(s) < 20 * 60 + 30) return false;
+  if (/昨日と|毎日ずれ/.test(text)) return s.day >= 2;
+  return true;
+}
+
 /** 台詞の中の時刻の言葉が、いまの時刻（時）に合うか */
 export function timeFits(text: string, hour: number): boolean {
   if (/おはよう/.test(text)) return hour < 11;
+  if (/朝の書斎|朝は走らん/.test(text)) return hour >= 5 && hour < 12;
+  if (/早く寝なさい|もう寝/.test(text)) return hour >= 19 || hour < 4;
   if (/こんにちは/.test(text)) return hour >= 10 && hour < 18;
   if (/こんばんは|今夜|夜更け/.test(text)) return hour >= 17 || hour < 4;
   if (/往復かしてきた|朝から/.test(text)) return hour < 12;
