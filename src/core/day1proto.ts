@@ -9,7 +9,7 @@
  *   ほかの競技への適用は、競技ごとの引き分けの決まりとの関係を本人が決めてから。docs/day1_proto.md の「同点処理の洗い出し」）。
  * - テストの成績は「パズルの実績」として全員に公開する。全競技の強さ・信用・交渉力が分かった扱いにはしない。
  */
-import { addFriend, FRIEND, keptTrust, rankToRespect } from './friendship';
+import { addFriend, friendOf, FRIEND, keptTrust, rankToRespect } from './friendship';
 import LINES from '../data/gate_lines.json';
 import LINES_EN from '../locales/en/data/gate_lines.json';
 import type { CharId, NpcId } from '../data/characters';
@@ -163,6 +163,17 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
     const ids = aliveIds(s);
     // 信頼は棟の気持ち（監獄棟の団結・生活棟への対抗心）を含めた値（core/wing.ts matchTrust。2026-12-04）
     const trust = Object.fromEntries(ids.map((a) => [a, Object.fromEntries(ids.filter((b) => b !== a).map((b) => [b, Math.round(s.actors[a].rel[b] ? matchTrust(s, a, b) : 50)]))]));
+    if (matchId === 'ark') {
+      // Friendship and existing alliances affect voluntary tablet disclosure only in ARK.
+      for (const id of ids.filter((id) => id !== 'hero')) {
+        const friendship = friendOf(s, id);
+        if (friendship >= 70) { trust[id].hero = Math.max(72, friendship, trust[id].hero); trust.hero[id] = Math.max(72, friendship, trust.hero[id]); }
+      }
+      for (const alliance of s.alliances ?? []) {
+        if (alliance.endedDay !== undefined) continue;
+        for (const a of alliance.members) for (const b of alliance.members) if (a !== b && trust[a]?.[b] !== undefined) trust[a][b] = Math.max(72, trust[a][b]);
+      }
+    }
     return { priority: [...(s.tiePriority ?? [])], trust, past: questPast() };
   }
   // メインマッチが準備中の日：所持ピースの多い順、同じならアセンブルパズルの順位（matches/hold.ts）

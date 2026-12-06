@@ -1,3 +1,4 @@
+import { arkBriefing } from '../ui/arkarrival';
 /**
  * ゲーム全体の進行（1 日の流れ）と、フィールド・UI・ロジックの橋渡し。
  * 競技の勝敗、棟分け、脱落はすべて core/ のルールで決まり、ここは結果に従って画面と物語を進めるだけ。
@@ -1296,7 +1297,10 @@ async function step(s: GameState): Promise<boolean> {
       }
       // 全員がそろったら、ゲームマスターが「何日目の何の試合か」を告げてから競技の説明へ（本人の依頼 2026-11-30）
       await matchIntro(s.day, isFinalDay(s.day) ? 'final' : 'main');
-      await G.ui.rulesScreen(mainMatchId(s, s.day), { prison: false });
+      if (mainMatchId(s, s.day) === ARK_ID) {
+        if (!s.match || s.match.id !== ARK_ID || s.match.day !== s.day) s.match = newSlot(s, ARK_ID, aliveIds(s), 'main', mainOpts(s, ARK_ID));
+        await arkBriefing(s.match);
+      } else await G.ui.rulesScreen(mainMatchId(s, s.day), { prison: false });
       // ルール説明の後の作戦時間（試作、まず M01。本人の決定 2026-11-28）
       enter(strategyEnabled(mainMatchId(s, s.day)) && !isFinalDay(s.day) ? 'strategy' : 'main');
       return true;
@@ -1339,7 +1343,7 @@ async function step(s: GameState): Promise<boolean> {
         s.flags.questOpen = true;
         s.flags.arkPlaced = s.day;
         // Walk through the existing reception door into the dedicated concourse.
-        slot.players.forEach((p, i) => placeIn(s, p, 'reception', { x: 3 + (i % 6) * 2, y: 5 + Math.floor(i / 6) }));
+        // Participants carry their tablets out of the briefing and walk through reception themselves.
       }
       // クラウン・テリトリーは卓の数だけ置く（1 卓の日は A だけ）
       setMatchFurniture(id === 'ct' && (slot.state as { tables?: unknown[] }).tables?.length === 1 ? 'ct1' : id);

@@ -1,3 +1,4 @@
+import { fieldActorVisible } from '../world/fieldrules';
 import { foeMark } from '../core/talkEvents';
 import { hideWorldScreen, screenShowing, syncWorldPanels, syncWorldScreen } from '../ui/worldscreen';
 import { canvasImageVer, worldCanvasDefs } from '../ui/worldcanvas';
@@ -1644,6 +1645,7 @@ export class FieldScene extends Phaser.Scene {
     const s = G.state!;
     const here = new Set<CharId>();
     for (const a of actorsIn(s, this.roomId)) {
+      if (!fieldActorVisible(a.id, this.roomId)) continue;
       here.add(a.id);
       let v = this.actors.get(a.id);
       if (!v) {
@@ -2196,7 +2198,7 @@ export class FieldScene extends Phaser.Scene {
       return { x: a.step ? a.step.x : a.pos.x, y: a.step ? a.step.y : a.pos.y };
     };
     for (const a of actorsIn(s, room.id)) {
-      if (a.id === 'hero' || hiddenInCubicle(s, a.id)) continue;
+      if (a.id === 'hero' || hiddenInCubicle(s, a.id) || !fieldActorVisible(a.id, room.id)) continue;
       const p = at(a);
       if ((p.x === f.x && p.y === f.y) || (!seatOf(a) && a.pos.x === f.x && a.pos.y === f.y)) return { kind: 'npc', id: a.id };
     }
@@ -2215,7 +2217,7 @@ export class FieldScene extends Phaser.Scene {
     }
     // 隣にいる NPC（向きが合っていなくても話せる）
     for (const a of actorsIn(s, room.id)) {
-      if (a.id === 'hero' || hiddenInCubicle(s, a.id)) continue;
+      if (a.id === 'hero' || hiddenInCubicle(s, a.id) || !fieldActorVisible(a.id, room.id)) continue;
       const st = seatOf(a);
       const p = st ? at(a) : a.pos;
       if (Math.abs(p.x - hero.pos.x) + Math.abs(p.y - hero.pos.y) === 1) return { kind: 'npc', id: a.id };
@@ -2225,7 +2227,7 @@ export class FieldScene extends Phaser.Scene {
     // 向いている方向の 2 マス先にいる NPC にも声を掛けられる（机越しや、歩いている相手を呼び止める時）
     const f2 = { x: f.x + (f.x - hero.pos.x), y: f.y + (f.y - hero.pos.y) };
     for (const a of actorsIn(s, room.id)) {
-      if (a.id === 'hero' || hiddenInCubicle(s, a.id)) continue;
+      if (a.id === 'hero' || hiddenInCubicle(s, a.id) || !fieldActorVisible(a.id, room.id)) continue;
       const p = at(a);
       if ((p.x === f2.x && p.y === f2.y) || (!seatOf(a) && a.pos.x === f2.x && a.pos.y === f2.y)) return { kind: 'npc', id: a.id };
     }

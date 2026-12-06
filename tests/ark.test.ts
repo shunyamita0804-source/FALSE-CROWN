@@ -4,6 +4,9 @@ import { NPC_IDS, type CharId } from "../src/data/characters";
 import {
   ARK,
   ARK_DURATION_MS,
+  ARK_AP,
+  ARK_MOVE_END_MS,
+  ARK_LOCK_START_MS,
   arkCanEnter,
   arkEnter,
   arkTick,
@@ -50,9 +53,9 @@ describe("PANDEMIC ARK", () => {
     expect(arkEnter(s, "hero", "monitor")).toBe(true);
     expect(arkEnter(s, players[1], "monitor")).toBe(true);
     expect(arkCanEnter(s, players[2], "monitor")).toBe(false);
-    expect(s.p.hero.ap).toBe(3);
+    expect(s.p.hero.ap).toBe(ARK_AP - 1);
     expect(arkEnter(s, "hero", null)).toBe(true);
-    expect(s.p.hero.ap).toBe(3);
+    expect(s.p.hero.ap).toBe(ARK_AP - 1);
     expect(arkEnter(s, players[2], "monitor")).toBe(true);
     s.p.hero.ap = 0;
     expect(arkEnter(s, "hero", "medical")).toBe(false);
@@ -71,7 +74,7 @@ describe("PANDEMIC ARK", () => {
     movement(s);
     arkEnter(s, "hero", "medical");
     expect(ARK.validate(s, "hero", { t: "lock" })).toBe(false);
-    s.t = 105_000;
+    s.t = ARK_LOCK_START_MS;
     ARK.submit(s, "hero", { t: "lock" });
     expect(arkCanEnter(s, players[1], "medical")).toBe(false);
     expect(arkEnter(s, "hero", null)).toBe(true);
@@ -83,7 +86,7 @@ describe("PANDEMIC ARK", () => {
     movement(s);
     arkEnter(s, "hero", "monitor");
     ARK.submit(s, "hero", { t: "scan", target: players[1] });
-    expect(s.p.hero.ap).toBe(2);
+    expect(s.p.hero.ap).toBe(ARK_AP - 2);
     expect(s.p.hero.evidence.at(-1)).toMatchObject({
       who: players[1],
       infected: s.p[players[1]].infected,
@@ -114,9 +117,9 @@ describe("PANDEMIC ARK", () => {
     const s = fresh();
     movement(s);
     arkEnter(s, "hero", "medical");
-    arkTick(s, 60_000);
+    arkTick(s, ARK_MOVE_END_MS - s.t);
     expect(s.p.hero.materials).toBe(1);
-    arkTick(s, 39_000);
+    arkTick(s, 9000);
     expect(s.p.hero.materials).toBe(1);
   });
 
@@ -134,7 +137,7 @@ describe("PANDEMIC ARK", () => {
     s.p[players[1]].initial = true;
     s.p.hero.room = "shelter";
     s.openRooms = ["shelter", "isolation"];
-    arkTick(s, 60_000);
+    arkTick(s, ARK_MOVE_END_MS - s.t);
     expect(s.p.hero.infected).toBe(false);
     expect(s.p[players[1]].infections).toBeLessThanOrEqual(9);
     expect(
@@ -186,18 +189,18 @@ describe("PANDEMIC ARK", () => {
     ).toBe(false);
   });
 
-  it("round closures leave two rooms, then only pod and isolation", () => {
+  it("round closures leave two facilities and a lounge, then only pod and isolation", () => {
     const s = fresh();
     s.live = true;
     arkTick(s, 200_000);
     expect(s.round).toBe(2);
-    expect(s.openRooms).toHaveLength(2);
+    expect(s.openRooms).toHaveLength(3);
     expect(s.results[0].closed).toHaveLength(2);
     arkTick(s, 200_000);
     expect(s.round).toBe(3);
     expect(s.openRooms).toEqual(["pod", "isolation"]);
     expect(
-      s.players.every((id) => s.p[id].room === null && s.p[id].ap === 4),
+      s.players.every((id) => s.p[id].room === null && s.p[id].ap === ARK_AP),
     ).toBe(true);
   });
 
