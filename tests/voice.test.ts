@@ -10,7 +10,6 @@ describe('汎用ボイスの対応表', () => {
   it('登録済みのキャラクターは 10 分類すべてを持ち、ファイル名と分類が一致する', () => {
     expect(Object.keys(T.characters).length).toBeGreaterThanOrEqual(4);
     for (const [id, c] of Object.entries(T.characters)) {
-      // 一旦候補から外している人（マルタ・ノーラ）の声も残してある
       expect(NPC_BY_ID[id as keyof typeof NPC_BY_ID], id).toBeTruthy();
       expect(c.dir).toBe(`audio/voice/${id}`);
       expect(Object.keys(c.clips).sort()).toEqual([...T.categories].sort());

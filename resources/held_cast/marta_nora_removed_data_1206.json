@@ -1,0 +1,4823 @@
+{
+ "src/data/npc_hidden.json": [
+  {
+   "path": [
+    "characters",
+    "npc_13_marta"
+   ],
+   "value": {
+    "honesty": 6,
+    "promise": 7,
+    "scheming": 5,
+    "rational": 4,
+    "ambition": 6,
+    "risk": 6,
+    "greed": 3,
+    "suspicion": 7,
+    "warmth": 8,
+    "pride": 8,
+    "initiative": 10,
+    "dominance": 8,
+    "independence": 2,
+    "followership": 2,
+    "explore": 4
+   }
+  },
+  {
+   "path": [
+    "characters",
+    "npc_14_nora"
+   ],
+   "value": {
+    "honesty": 9,
+    "promise": 6,
+    "scheming": 5,
+    "rational": 6,
+    "ambition": 6,
+    "risk": 5,
+    "greed": 3,
+    "suspicion": 5,
+    "warmth": 6,
+    "pride": 7,
+    "initiative": 6,
+    "dominance": 4,
+    "independence": 5,
+    "followership": 4,
+    "explore": 9
+   }
+  }
+ ],
+ "src/data/gather_talk.json": [
+  {
+   "path": [
+    "npc_13_marta"
+   ],
+   "value": {
+    "nervous": [
+     "大事な交渉の前と同じ。手のひらが冷たいの。"
+    ],
+    "confident": [
+     "さあ、行こう。みんなそろってるね。"
+    ],
+    "observe": [
+     "誰が一人で歩いてるか、ちゃんと見ておかないとね。"
+    ],
+    "joke": [
+     "遅れたら、全員で待つのがうちのやり方。……ここでは通じないけどね。"
+    ],
+    "lastGood": [
+     "前はみんなでうまくやれた。今日もその形でいこう。"
+    ],
+    "lastBad": [
+     "前は守りきれなかった。今日は取り返す。"
+    ],
+    "pledge": [
+     "さっきの約束、ちゃんと覚えてる。協力できる勝負なら、一緒にね。"
+    ],
+    "close": [
+     "{name}が隣にいると、心強いよ。"
+    ],
+    "wary": [
+     "……今は、話すことはないかな。"
+    ],
+    "prison": [
+     "ここで負けたら終わり。でも、一人で負けるつもりはないよ。"
+    ],
+    "again": [
+     "続きは会場でね。"
+    ],
+    "here": {
+     "confident": [
+      "あと少しでみんなそろうね。"
+     ],
+     "observe": [
+      "誰が一人で立ってるか、ちゃんと見ておかないとね。"
+     ],
+     "again": [
+      "続きはまたあとでね。"
+     ]
+    }
+   }
+  },
+  {
+   "path": [
+    "npc_14_nora"
+   ],
+   "value": {
+    "nervous": [
+     "本番前のスタジオと同じ空気。……手が冷たいです。"
+    ],
+    "confident": [
+     "さあ、行きましょう。本日も、時間どおりに。"
+    ],
+    "observe": [
+     "誰と誰が並んで歩いてるか、つい見ちゃうんですよね。職業病です。"
+    ],
+    "joke": [
+     "遅刻したら、代わりにお天気コーナーを担当してもらいます。……冗談です。"
+    ],
+    "lastGood": [
+     "前はうまくいきました。今日もその流れで。"
+    ],
+    "lastBad": [
+     "前は失敗でした。今日で訂正します。"
+    ],
+    "pledge": [
+     "さっきのお約束、ちゃんと覚えてます。協力できる勝負なら、ご一緒に。"
+    ],
+    "close": [
+     "{name}さんと話してると、ほっとします。"
+    ],
+    "wary": [
+     "……今は、ノーコメントで。"
+    ],
+    "prison": [
+     "ここで負けたら、降板ですね。……そうはさせません。"
+    ],
+    "again": [
+     "続きは会場で伺いますね。"
+    ],
+    "here": {
+     "confident": [
+      "本日も、時間どおりに始まりそうですね。"
+     ],
+     "observe": [
+      "誰と誰が並んで立ってるか、つい見ちゃうんですよね。職業病です。"
+     ],
+     "again": [
+      "続きはまたあとで伺いますね。"
+     ]
+    }
+   }
+  }
+ ],
+ "src/data/introductions.json": [
+  {
+   "path": [
+    "entries",
+    "npc_13_marta"
+   ],
+   "value": {
+    "text": "{name:npc_13_marta}です。労働組合で交渉の担当をしています。一人じゃ言いにくいことがあったら、遠慮なく声をかけて。"
+   }
+  },
+  {
+   "path": [
+    "entries",
+    "npc_14_nora"
+   ],
+   "value": {
+    "text": "{name:npc_14_nora}です。ふだんはニュース番組で原稿を読んでいます。今日は伝える側じゃなくて、参加する側。どうぞよろしくお願いします。"
+   }
+  }
+ ],
+ "src/data/portraits.json": [
+  {
+   "path": [
+    "characters",
+    "npc_13_marta"
+   ],
+   "value": {
+    "style": "bust",
+    "face": {
+     "x": 410,
+     "y": 410,
+     "size": 470,
+     "w": 768,
+     "h": 1024
+    }
+   }
+  },
+  {
+   "path": [
+    "characters",
+    "npc_14_nora"
+   ],
+   "value": {
+    "style": "bust",
+    "face": {
+     "x": 415,
+     "y": 410,
+     "size": 470,
+     "w": 768,
+     "h": 1024
+    }
+   }
+  }
+ ],
+ "src/data/fame.json": [
+  {
+   "path": [
+    "people",
+    "npc_13_marta"
+   ],
+   "value": {
+    "fame": "none"
+   }
+  },
+  {
+   "path": [
+    "people",
+    "npc_14_nora"
+   ],
+   "value": {
+    "fame": "famous",
+    "tag": "人気ニュース番組のアナウンサー"
+   }
+  },
+  {
+   "path": [
+    "reactions",
+    "npc_06_kiryu",
+    6
+   ],
+   "value": {
+    "by": "npc_13_marta",
+    "e": "normal",
+    "text": "チームで戦ってきた人だね。仲間を大事にする人は、信用できる。",
+    "reply": "……まあ、裏切る奴は嫌いだからな。",
+    "re": "smirk"
+   }
+  },
+  {
+   "path": [
+    "reactions",
+    "npc_06_kiryu",
+    7
+   ],
+   "value": {
+    "by": "npc_14_nora",
+    "e": "smile",
+    "text": "世界大会の優勝、スポーツコーナーで読ませてもらいました。名前、噛まなかったですよ。",
+    "reply": "マジか。……あれ、あんたの声だったのか。",
+    "re": "surprise"
+   }
+  },
+  {
+   "path": [
+    "reactions",
+    "npc_11_kisaragi",
+    7
+   ],
+   "value": {
+    "by": "npc_14_nora",
+    "e": "smile",
+    "text": "主演ドラマの番宣、何度もご一緒しましたね。今日は同じ側に立てて、うれしいです。",
+    "reply": "同じ側？ ……ふふ、それはどうかしら。",
+    "re": "smirk"
+   }
+  },
+  {
+   "path": [
+    "reactions",
+    "npc_04_mido",
+    5
+   ],
+   "value": {
+    "by": "npc_13_marta",
+    "e": "wary",
+    "text": "経済誌の表紙の方ね。……働く人の顔も、ちゃんと見えてるといいけど。",
+    "reply": "見えているとも。数字の向こうにね。",
+    "re": "smirk"
+   }
+  },
+  {
+   "path": [
+    "reactions",
+    "npc_03_kurose",
+    6
+   ],
+   "value": {
+    "by": "npc_13_marta",
+    "e": "smile",
+    "text": "毎日投稿してるんでしょう。休めてる？ 無理な契約だったら、相談に乗るからね。",
+    "reply": "えっ、そんなこと言ってくれる人、初めてです……！",
+    "re": "surprise"
+   }
+  },
+  {
+   "path": [
+    "reactions",
+    "npc_03_kurose",
+    7
+   ],
+   "value": {
+    "by": "npc_14_nora",
+    "e": "smile",
+    "text": "エンタメのコーナーで、よくお名前を読んでます。投稿の写真、いつもきれいですよね。",
+    "reply": "えへへ、ニュースで読まれてたなんて、ちょっと照れます。",
+    "re": "smile"
+   }
+  },
+  {
+   "path": [
+    "reactions",
+    "npc_02_kanzaki",
+    5
+   ],
+   "value": {
+    "by": "npc_14_nora",
+    "e": "smile",
+    "text": "若手の数学者の方ですよね。科学のコーナーで、論文の話を読んだことがあります。",
+    "reply": "光栄です。……ただ、読み上げられた式は、少し違っていましたね。",
+    "re": "smirk"
+   }
+  },
+  {
+   "path": [
+    "reactions",
+    "npc_08_dojima",
+    5
+   ],
+   "value": {
+    "by": "npc_13_marta",
+    "e": "think",
+    "text": "刑事さんか。デモの現場で、何度かお世話になったかもしれない。……どっちの意味でもね。",
+    "reply": "覚えはないな。だが、腕を組んで座り込む連中の顔は、みんな真剣だった。",
+    "re": "think"
+   }
+  },
+  {
+   "path": [
+    "reactions",
+    "npc_08_dojima",
+    6
+   ],
+   "value": {
+    "by": "npc_14_nora",
+    "e": "think",
+    "text": "あの事件の解決、速報で読みました。記者席から、会見を見ていたんです。",
+    "reply": "……あの日の記者席は、うるさかったな。",
+    "re": "smirk"
+   }
+  },
+  {
+   "path": [
+    "reactions",
+    "hero",
+    7
+   ],
+   "value": {
+    "by": "npc_13_marta",
+    "e": "smile",
+    "text": "{player}さんだね。一人で心細かったら、いつでも声をかけて。"
+   }
+  },
+  {
+   "path": [
+    "reactions",
+    "hero",
+    8
+   ],
+   "value": {
+    "by": "npc_14_nora",
+    "e": "smile",
+    "text": "{player}さん。……覚えました。カメラの外の方の名前、ちゃんと覚えるのが私の主義なんです。"
+   }
+  },
+  {
+   "path": [
+    "reactions",
+    "npc_13_marta"
+   ],
+   "value": [
+    {
+     "by": "npc_04_mido",
+     "e": "wary",
+     "text": "組合の人間か。……交渉の席で何度か見た顔だな。手ごわい相手だった。",
+     "reply": "覚えててくれたんだ。今度は、同じ卓に座る側だね。",
+     "re": "smirk"
+    },
+    {
+     "by": "npc_09_asahina",
+     "e": "smile",
+     "text": "相談していいんですか？ じゃあ、困ったら真っ先に行きます！",
+     "reply": "うん、いつでもおいで。遠慮はいらないよ。",
+     "re": "smile"
+    },
+    {
+     "by": "npc_07_tachibana",
+     "e": "smile",
+     "text": "組合！ 芸人にも組合ってあるのかな。あったら、ギャラの交渉お願いしたいっす！",
+     "reply": "ないなら作ればいい。話、あとで聞くよ。",
+     "re": "smile"
+    },
+    {
+     "by": "npc_10_kujo",
+     "e": "smirk",
+     "text": "仲間を集める人間は、仲間を失うのも怖がる。……弱みを自己紹介してくれたようなもんだ。",
+     "reply": "弱みかどうかは、最後に分かるよ。",
+     "re": "wary"
+    },
+    {
+     "by": "npc_05_shiraishi",
+     "e": "think",
+     "text": "人をまとめる側の方ですね。……集団の中の約束、あとでぜひお話を聞かせてください。"
+    }
+   ]
+  },
+  {
+   "path": [
+    "reactions",
+    "npc_14_nora"
+   ],
+   "value": [
+    {
+     "by": "npc_09_asahina",
+     "e": "surprise",
+     "text": "えっ、本物！？ 朝のニュース、毎日見てから学校行ってました！",
+     "reply": "ありがとうございます。寝坊した日も、見てくれてました？",
+     "re": "smile"
+    },
+    {
+     "by": "npc_11_kisaragi",
+     "off": "2026-12-05 本人：1周目の npc_11_kisaragi は一番の有名人で高飛車。へりくだる・温かい反応はしない（録音済みのため文は残す）",
+     "e": "smirk",
+     "text": "番組の宣伝で、何度かご一緒したわね。カメラの前の笑顔、私より上手かもしれないわ。",
+     "reply": "それは光栄です。……でも、演技はしてませんよ。",
+     "re": "smile"
+    },
+    {
+     "by": "npc_08_dojima",
+     "e": "wary",
+     "text": "報道の人間か。現場で何度も追いかけられたよ。……口の堅さは、期待していいのか？",
+     "reply": "裏の取れない話は、流しません。それだけはお約束します。",
+     "re": "normal"
+    },
+    {
+     "by": "npc_04_mido",
+     "e": "think",
+     "text": "君の番組には、うちの会社も何度か取り上げられたな。……悪い方の話でね。",
+     "reply": "事実をお伝えしただけです。いい話も、いつでも取材に伺いますよ。",
+     "re": "smile"
+    },
+    {
+     "by": "npc_06_kiryu",
+     "e": "surprise",
+     "text": "ニュースの人じゃん。俺の優勝、スポーツコーナーで読んでくれたよな？",
+     "reply": "読みました。名前を噛まないように、三回練習したんですよ。",
+     "re": "smile"
+    },
+    {
+     "by": "npc_12_kuze",
+     "e": "smile",
+     "text": "毎晩、君の声で一日を終えているよ。落ち着いた、いい声だ。",
+     "reply": "ありがとうございます。……今夜からは、直接おやすみなさいが言えますね。",
+     "re": "smile"
+    }
+   ]
+  },
+  {
+   "path": [
+    "generic",
+    "famous",
+    "npc_13_marta"
+   ],
+   "value": "{who}さん、有名な方なんだね。……ここでは、みんな同じ立場だけど。"
+  },
+  {
+   "path": [
+    "generic",
+    "famous",
+    "npc_14_nora"
+   ],
+   "value": "{who}さん、番組で何度かお名前を読んだことがあります。"
+  },
+  {
+   "path": [
+    "generic",
+    "known",
+    "npc_13_marta"
+   ],
+   "value": "{who}さん、どこかで名前を聞いたことがある気がする。"
+  },
+  {
+   "path": [
+    "generic",
+    "known",
+    "npc_14_nora"
+   ],
+   "value": "{who}さんのお名前、ニュースのどこかで見た気がします。"
+  }
+ ],
+ "src/data/arrow_night.json": [
+  {
+   "path": [
+    "styles",
+    "npc_13_marta"
+   ],
+   "value": {
+    "romance": 0.3,
+    "lines": {
+     "join": {
+      "t": "いいわね。たまには、こういうのも必要よ。",
+      "v": ""
+     },
+     "pick1": {
+      "t": "頼りになりそうな人にするわ。",
+      "v": ""
+     },
+     "pick3": {
+      "t": "……料理を一緒に作れる人がいいの。",
+      "v": ""
+     },
+     "fromHero": {
+      "t": "あら、私？ ……ありがとう。",
+      "v": ""
+     },
+     "mutual": {
+      "t": "両思いなんて、何年ぶりかしら。",
+      "v": ""
+     },
+     "none": {
+      "t": "ふふ、いいのよ。見ている方が楽しいもの。",
+      "v": ""
+     }
+    }
+   }
+  },
+  {
+   "path": [
+    "styles",
+    "npc_14_nora"
+   ],
+   "value": {
+    "romance": 0.4,
+    "lines": {
+     "join": {
+      "t": "参加する側は初めてです。……よろしくお願いします。",
+      "v": ""
+     },
+     "pick1": {
+      "t": "放送できる範囲で、お答えします。",
+      "v": ""
+     },
+     "pick3": {
+      "t": "……ここは、オフレコでお願いしますね。",
+      "v": ""
+     },
+     "fromHero": {
+      "t": "私に、ですか？ ……原稿にない展開ですね。",
+      "v": ""
+     },
+     "mutual": {
+      "t": "両思い……。速報、でしょうか。",
+      "v": ""
+     },
+     "none": {
+      "t": "視聴率ゼロ、ですね。……ふふ。",
+      "v": ""
+     }
+    }
+   }
+  }
+ ],
+ "src/data/wash_events.json": [
+  {
+   "path": [
+    "sh_queue",
+    "habit",
+    "npc_13_marta"
+   ],
+   "value": "私、シャワーの後に鏡の前で、自分に「今日もよくやった」って言うの。笑わないでよ。"
+  },
+  {
+   "path": [
+    "sh_queue",
+    "habit",
+    "npc_14_nora"
+   ],
+   "value": "シャワーの時だけ、眼鏡を外すでしょう。何も見えないのが、意外と落ち着くんです。"
+  },
+  {
+   "path": [
+    "sh_forgot",
+    "items",
+    "npc_13_marta"
+   ],
+   "value": "花柄のポーチ"
+  },
+  {
+   "path": [
+    "sh_forgot",
+    "items",
+    "npc_14_nora"
+   ],
+   "value": "細いフレームの眼鏡"
+  },
+  {
+   "path": [
+    "x_bump",
+    "people",
+    "npc_13_marta"
+   ],
+   "value": {
+    "r1": "わっ、びっくりした！ ……ちょっと、すっぴんなんだから、じろじろ見ないでよ！",
+    "r2": "また!? もう、あんたとはここでよく会うね。",
+    "praise": "……もう、急に何よ。まあ、悪い気はしないけど。",
+    "away": "そうそう、それでいいの。分かってるじゃない。",
+    "plain": "お湯？ ぬるかったわよ！ 明日は早く入ってやる。"
+   }
+  },
+  {
+   "path": [
+    "x_bump",
+    "people",
+    "npc_14_nora"
+   ],
+   "value": {
+    "r1": "あ……こんばんは。眼鏡がないので、ぼんやりとしか見えてないです。安心してください。",
+    "r2": "また……ですよね？ 声で分かりました。",
+    "praise": "……えっと、ありがとうございます。見えてないので、どんな顔で言ってるか分からないですけど。",
+    "away": "大丈夫ですよ、私も見えてないので。おあいこです。",
+    "plain": "お湯は、少しぬるかったです。……話しかけてくれて、ほっとしました。"
+   }
+  },
+  {
+   "path": [
+    "x_stuck",
+    "people",
+    "npc_13_marta"
+   ],
+   "value": {
+    "call1": "ちょっと！ 誰かいる!? 鍵が壊れて出られないんだけど！",
+    "call2": "また壊れた！ ここのトイレどうなってんのよ！ ……あ、あんたか。",
+    "ok": "いいわよ、入って！ 恥ずかしがってる場合じゃないわ！",
+    "no": "入ってこないで！ 女の人呼んで！",
+    "tell": "開いた！ あんた、意外とやるじゃない。",
+    "enter": "ありがと！ ……このことは誰にも言わないでよ！",
+    "help": "ありがと、助かった！"
+   }
+  },
+  {
+   "path": [
+    "x_stuck",
+    "people",
+    "npc_14_nora"
+   ],
+   "value": {
+    "call1": "あの……すみません。鍵が、開かなくなってしまって……。",
+    "call2": "また閉じ込められました……。私、ここと相性が悪いみたいです。",
+    "ok": "……はい、どうぞ。助けてください。",
+    "no": "す、すみません、女性の方を……。",
+    "tell": "開きました……！ 分かりやすく教えてくださって、ありがとうございます。",
+    "enter": "ありがとうございます……。少し恥ずかしいですけど、助かりました。",
+    "help": "ありがとうございます。気遣いが、うれしいです。"
+   }
+  }
+ ],
+ "src/data/npc_profiles.json": [
+  {
+   "path": [
+    "profiles",
+    11
+   ],
+   "value": {
+    "id": "npc_13_marta",
+    "name": "マルタ",
+    "ability": {
+     "logic": 4,
+     "strategy": 6,
+     "memory": 5,
+     "negotiation": 8,
+     "acting": 4,
+     "observation": 7,
+     "luck": 2
+    },
+    "basePrices": {
+     "ALLIANCE": 2,
+     "SELL_INFO": 3,
+     "RECRUIT": 3,
+     "PLAN": 2
+    },
+    "secretDay": 5,
+    "secretTrust": 70,
+    "secretEvidenceKey": "evidence_npc_13_marta",
+    "secret": "主催者の出資先との労働争議で、和解に応じて仲間を守りきれなかった",
+    "goal": "弱い立場の人に声をかけて仲間を集め、実際に起きた約束破りや不公平を突いて、強い人に対抗する輪を作る。仲間が離れるのは許さない。",
+    "utilityWeights": {
+     "survival": 1.0,
+     "futureAdvantage": 1.05,
+     "pieceValue": 0.85,
+     "relationship": 1.35,
+     "personalGoal": 1.1,
+     "exploration": 0.9,
+     "risk": 1.0,
+     "time": 1.0
+    },
+    "reputationWeight": 1.1,
+    "tier": "normal"
+   }
+  },
+  {
+   "path": [
+    "profiles",
+    12
+   ],
+   "value": {
+    "id": "npc_14_nora",
+    "name": "ノーラ",
+    "ability": {
+     "logic": 4,
+     "strategy": 5,
+     "memory": 7,
+     "negotiation": 7,
+     "acting": 6,
+     "observation": 8,
+     "luck": 3
+    },
+    "basePrices": {
+     "ALLIANCE": 2,
+     "SELL_INFO": 2,
+     "RECRUIT": 3,
+     "PLAN": 2
+    },
+    "secretDay": 6,
+    "secretTrust": 70,
+    "secretEvidenceKey": "evidence_npc_14_nora",
+    "secret": "過去の大会の失踪を追う特集の原稿を、本番で読まなかった",
+    "goal": "人の話をよく聞いて、誰が何を考えているかを誰より早くつかむ。うそはつかず、伝える順番と言い方で場を動かす。",
+    "utilityWeights": {
+     "survival": 1.0,
+     "futureAdvantage": 1.05,
+     "pieceValue": 0.9,
+     "relationship": 1.2,
+     "personalGoal": 1.0,
+     "exploration": 1.25,
+     "risk": 1.0,
+     "time": 1.0
+    },
+    "reputationWeight": 1.15,
+    "tier": "normal"
+   }
+  }
+ ],
+ "src/data/story_events.json": [
+  {
+   "path": [
+    "events",
+    51
+   ],
+   "value": {
+    "id": "C13A",
+    "day": 2,
+    "phase": "inspect",
+    "mandatory": false,
+    "lines": [
+     {
+      "speaker": "npc_13_marta",
+      "text": "一人で決めて、一人で背負わないで。困ったら、まず誰かに言うの。"
+     }
+    ],
+    "requiresActiveSpeaker": true,
+    "requiresSameRoom": true,
+    "dayIsMinimum": true,
+    "trigger": "talk_optional"
+   }
+  },
+  {
+   "path": [
+    "events",
+    52
+   ],
+   "value": {
+    "id": "C13B",
+    "day": 5,
+    "phase": "inspect",
+    "mandatory": false,
+    "lines": [
+     {
+      "speaker": "npc_13_marta",
+      "text": "あの和解書、ここにもあったんだ。……やっぱり、全部つながってたんだね。"
+     }
+    ],
+    "requiresActiveSpeaker": true,
+    "requiresSameRoom": true,
+    "dayIsMinimum": true,
+    "trigger": "v03_secret_disclosure",
+    "useExistingSecretGate": true
+   }
+  },
+  {
+   "path": [
+    "events",
+    53
+   ],
+   "value": {
+    "id": "C14A",
+    "day": 2,
+    "phase": "inspect",
+    "mandatory": false,
+    "lines": [
+     {
+      "speaker": "npc_14_nora",
+      "text": "同じ事実でも、どの順で並べるかで、聞く人の答えが変わるんです。気をつけてくださいね。"
+     }
+    ],
+    "requiresActiveSpeaker": true,
+    "requiresSameRoom": true,
+    "dayIsMinimum": true,
+    "trigger": "talk_optional"
+   }
+  },
+  {
+   "path": [
+    "events",
+    54
+   ],
+   "value": {
+    "id": "C14B",
+    "day": 6,
+    "phase": "inspect",
+    "mandatory": false,
+    "lines": [
+     {
+      "speaker": "npc_14_nora",
+      "text": "あの原稿の写しが、ここにあるなんて……。読まなかった続きを、今度は自分の目で確かめます。"
+     }
+    ],
+    "requiresActiveSpeaker": true,
+    "requiresSameRoom": true,
+    "dayIsMinimum": true,
+    "trigger": "v03_secret_disclosure",
+    "useExistingSecretGate": true
+   }
+  }
+ ],
+ "src/data/night_events.json": [
+  {
+   "path": [
+    "bluff",
+    "tell",
+    "npc_13_marta"
+   ],
+   "value": "嘘をつく時、腕を組む"
+  },
+  {
+   "path": [
+    "bluff",
+    "tell",
+    "npc_14_nora"
+   ],
+   "value": "嘘をつく時、言い回しが丁寧すぎる"
+  }
+ ],
+ "src/data/gate_lines.json": [
+  {
+   "path": [
+    "npc_13_marta"
+   ],
+   "value": {
+    "ask_say": [
+     "{gate}にするよ。仲間には隠さない。"
+    ],
+    "ask_vague": [
+     "まだ決めてない。みんなの話を聞いてからにする。"
+    ],
+    "ask_secret": [
+     "行き先は、約束した人にしか言わないことにしてるの。"
+    ],
+    "propose_q": [
+     "この分け方でどう？ みんなが損しない形にしたいの。"
+    ],
+    "propose_yes": [
+     "いいよ。その分け方で約束しよう。"
+    ],
+    "propose_no": [
+     "その分け方だと、誰かが割を食う。やめておく。"
+    ],
+    "propose_counter": [
+     "こう分けるなら、約束できる。"
+    ],
+    "r_kept": [
+     "約束どおりだったね。あなたのこと、みんなにも話しておく。"
+    ],
+    "r_broken": [
+     "約束と違う門だったね。……このことは、ほかの人にも伝えるよ。"
+    ],
+    "test_high": [
+     "パズル{rank}位。頼りになるね。"
+    ],
+    "test_caveat": [
+     "でも、順位より、約束を守れるかの方が大事だと思ってる。"
+    ],
+    "test_recruit": [
+     "次の競技、私たちと組まない？ 一人より、まとまった方が強いよ。"
+    ]
+   }
+  },
+  {
+   "path": [
+    "npc_14_nora"
+   ],
+   "value": {
+    "ask_say": [
+     "{gate}のつもりです。これは事実ですよ。"
+    ],
+    "ask_vague": [
+     "まだ決めてません。もう少し、皆さんの話を聞いてから。"
+    ],
+    "ask_secret": [
+     "行き先は、お約束した方にだけお伝えしてるんです。"
+    ],
+    "propose_q": [
+     "この分け方、どうですか？ お互いに得だと思います。"
+    ],
+    "propose_yes": [
+     "分かりました。その分け方でいきましょう。"
+    ],
+    "propose_no": [
+     "今回は、お受けできません。"
+    ],
+    "propose_counter": [
+     "こう分けるなら、お約束できます。"
+    ],
+    "r_kept": [
+     "約束どおりでしたね。信頼できる方って、覚えておきます。"
+    ],
+    "r_broken": [
+     "約束と違う門でしたね。……事実として、覚えておきます。"
+    ],
+    "test_high": [
+     "パズル{rank}位でしたね。すごい、手際がいい。"
+    ],
+    "test_caveat": [
+     "ただ、順位だけで人を判断しないのが、取材の基本なので。"
+    ],
+    "test_recruit": [
+     "次の競技、組みませんか？ 私、情報なら集められます。"
+    ]
+   }
+  }
+ ],
+ "src/data/night_out.json": [],
+ "src/data/belongings.json": [
+  {
+   "path": [
+    "owners",
+    "npc_13_marta"
+   ],
+   "value": {
+    "props": [
+     {
+      "id": "baggage_marta",
+      "x": 1038,
+      "y": 202,
+      "w": 85,
+      "h": 68,
+      "depth": 270,
+      "img": "props/belongings/npc_13_marta/baggage_marta"
+     },
+     {
+      "id": "desk_clipboard_marta",
+      "x": 971,
+      "y": 544,
+      "w": 24,
+      "h": 30,
+      "depth": 635,
+      "img": "props/belongings/npc_13_marta/desk_clipboard_marta"
+     },
+     {
+      "id": "desk_notebook_marta",
+      "x": 1014,
+      "y": 548,
+      "w": 25,
+      "h": 28,
+      "depth": 635,
+      "img": "props/belongings/npc_13_marta/desk_notebook_marta"
+     },
+     {
+      "id": "desk_thermos_marta",
+      "x": 1055,
+      "y": 545,
+      "w": 10,
+      "h": 30,
+      "depth": 635,
+      "img": "props/belongings/npc_13_marta/desk_thermos_marta"
+     },
+     {
+      "id": "bench_jacket_marta",
+      "x": 303,
+      "y": 392,
+      "w": 40,
+      "h": 36,
+      "depth": 533,
+      "img": "props/belongings/npc_13_marta/bench_jacket_marta"
+     },
+     {
+      "id": "baggage_marta_shadow",
+      "x": 1042,
+      "y": 257,
+      "w": 75,
+      "h": 18,
+      "depth": 10,
+      "img": "props/belongings/npc_13_marta/baggage_marta_shadow"
+     }
+    ],
+    "colliders": [
+     {
+      "id": "baggage_marta",
+      "poly": [
+       [
+        1043,
+        260
+       ],
+       [
+        1118,
+        260
+       ],
+       [
+        1118,
+        270
+       ],
+       [
+        1043,
+        270
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "path": [
+    "owners",
+    "npc_14_nora"
+   ],
+   "value": {
+    "props": [
+     {
+      "id": "baggage_nora",
+      "x": 1052,
+      "y": 180,
+      "w": 57,
+      "h": 90,
+      "depth": 270,
+      "img": "props/belongings/npc_14_nora/baggage_nora"
+     },
+     {
+      "id": "desk_scripts_nora",
+      "x": 971,
+      "y": 544,
+      "w": 31,
+      "h": 30,
+      "depth": 635,
+      "img": "props/belongings/npc_14_nora/desk_scripts_nora"
+     },
+     {
+      "id": "desk_recorder_nora",
+      "x": 1014,
+      "y": 548,
+      "w": 22,
+      "h": 27,
+      "depth": 635,
+      "img": "props/belongings/npc_14_nora/desk_recorder_nora"
+     },
+     {
+      "id": "desk_lozenges_nora",
+      "x": 1055,
+      "y": 545,
+      "w": 25,
+      "h": 16,
+      "depth": 635,
+      "img": "props/belongings/npc_14_nora/desk_lozenges_nora"
+     },
+     {
+      "id": "bed_jacket_nora",
+      "x": 180,
+      "y": 391,
+      "w": 60,
+      "h": 56,
+      "depth": 585,
+      "img": "props/belongings/npc_14_nora/bed_jacket_nora"
+     },
+     {
+      "id": "baggage_nora_shadow",
+      "x": 1055,
+      "y": 257,
+      "w": 50,
+      "h": 18,
+      "depth": 10,
+      "img": "props/belongings/npc_14_nora/baggage_nora_shadow"
+     }
+    ],
+    "colliders": [
+     {
+      "id": "baggage_nora",
+      "poly": [
+       [
+        1057,
+        260
+       ],
+       [
+        1104,
+        260
+       ],
+       [
+        1104,
+        270
+       ],
+       [
+        1057,
+        270
+       ]
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "src/data/wing_morning.json": [
+  {
+   "path": [
+    "people",
+    "npc_13_marta"
+   ],
+   "value": {
+    "host": "全員、集まって。お題に、せーので同じ答えを書く。そろえば、私たちは一つの輪だ。",
+    "lean": "私は「{opt}」。みんなもそうだろう？",
+    "follow": "「{opt}」だね。合わせる。",
+    "stick": "私は「{opt}」から変えない。",
+    "match": "そろった。……これが、まとまった人間の強さだ。",
+    "huddle": "今日はここの全員で一つの輪だ。離れるんじゃないよ。",
+    "warn": "知らせておく。今日の監獄組は固い。いちばん警戒されているのは{target}だ。",
+    "warnHero": "知らせておく。今日の監獄組がいちばん警戒しているのは、{player}、あなただ。"
+   }
+  },
+  {
+   "path": [
+    "people",
+    "npc_14_nora"
+   ],
+   "value": {
+    "host": "ひとつ、試してみませんか。お題に、せーので同じ答えを書くんです。全員そろったら、今日の私たちは一枚岩です。",
+    "lean": "私は「{opt}」です。いちばん素直な答えだと思います。",
+    "follow": "「{opt}」ですね。合わせます。",
+    "stick": "私は「{opt}」のままにします。",
+    "match": "そろいました。……ちょっと、胸が熱くなりますね。",
+    "huddle": "今日は、ここの全員でいきましょう。",
+    "warn": "ここだけの話です。今日の監獄組は本気です。いちばん警戒されているのは{target}です。",
+    "warnHero": "ここだけの話です。今日の監獄組がいちばん警戒しているのは、{player}さんです。"
+   }
+  }
+ ],
+ "src/data/wing.json": [
+  {
+   "path": [
+    "voice",
+    "npc_13_marta"
+   ],
+   "value": {
+    "rally": "明日はここの全員で一つの輪になろう。まとまった人間の強さを、向こうに見せてやる。",
+    "grumble": "同じ大会なのに、寝る場所も食べる物もこんなに違う。こういうのが、私は一番許せない。"
+   }
+  },
+  {
+   "path": [
+    "voice",
+    "npc_14_nora"
+   ],
+   "value": {
+    "rally": "明日の見出しは決まりです。「監獄棟、そろって逆転」。",
+    "grumble": "向こうの夕食の話、私なら一行で済ませます。……くやしいので。"
+   }
+  }
+ ],
+ "src/data/dialogue.json": [
+  {
+   "path": [
+    "entries",
+    517
+   ],
+   "value": {
+    "id": "npc_13_marta.greeting.01",
+    "npcId": "npc_13_marta",
+    "event": "greeting",
+    "text": "おはよう。今日もよろしくね。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    518
+   ],
+   "value": {
+    "id": "npc_13_marta.greeting.02",
+    "npcId": "npc_13_marta",
+    "event": "greeting",
+    "text": "おはよう。眠れた？ 顔色、ちゃんと見せて。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    519
+   ],
+   "value": {
+    "id": "npc_13_marta.alliance_offer.01",
+    "npcId": "npc_13_marta",
+    "event": "alliance_offer",
+    "text": "一人で戦うより、まとまった方が強い。私たちと組まない？",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    520
+   ],
+   "value": {
+    "id": "npc_13_marta.alliance_offer.02",
+    "npcId": "npc_13_marta",
+    "event": "alliance_offer",
+    "text": "約束を守る人だけで輪を作りたいの。あなたも入って。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    521
+   ],
+   "value": {
+    "id": "npc_13_marta.accept.01",
+    "npcId": "npc_13_marta",
+    "event": "accept",
+    "text": "いいよ。一緒にやろう。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    522
+   ],
+   "value": {
+    "id": "npc_13_marta.accept.02",
+    "npcId": "npc_13_marta",
+    "event": "accept",
+    "text": "決まりね。今日からあなたも仲間だよ。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    523
+   ],
+   "value": {
+    "id": "npc_13_marta.reject_price.01",
+    "npcId": "npc_13_marta",
+    "event": "reject_price",
+    "text": "その額じゃ、仲間に説明がつかない。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    524
+   ],
+   "value": {
+    "id": "npc_13_marta.reject_price.02",
+    "npcId": "npc_13_marta",
+    "event": "reject_price",
+    "text": "安く買いたたくのは、交渉じゃなくて搾取だよ。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    525
+   ],
+   "value": {
+    "id": "npc_13_marta.reject_principle.01",
+    "npcId": "npc_13_marta",
+    "event": "reject_principle",
+    "text": "仲間を売る話には乗らない。それだけは決めてるの。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    526
+   ],
+   "value": {
+    "id": "npc_13_marta.reject_principle.02",
+    "npcId": "npc_13_marta",
+    "event": "reject_principle",
+    "text": "ごめん、それは受けられない。私の後ろには、ほかの人もいるから。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    527
+   ],
+   "value": {
+    "id": "npc_13_marta.counter.01",
+    "npcId": "npc_13_marta",
+    "event": "counter",
+    "text": "条件は悪くない。でも、守られなかった時どうするか、そこまで決めよう。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    528
+   ],
+   "value": {
+    "id": "npc_13_marta.counter.02",
+    "npcId": "npc_13_marta",
+    "event": "counter",
+    "text": "払うのは半分を先に、残りは結果を見てから。それなら呑める。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    529
+   ],
+   "value": {
+    "id": "npc_13_marta.info_offer.01",
+    "npcId": "npc_13_marta",
+    "event": "info_offer",
+    "text": "みんなから聞いた話があるの。あなたにも知っておいてほしい。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    530
+   ],
+   "value": {
+    "id": "npc_13_marta.info_offer.02",
+    "npcId": "npc_13_marta",
+    "event": "info_offer",
+    "text": "誰が約束を破ったか、私はちゃんと覚えてる。聞く？",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    531
+   ],
+   "value": {
+    "id": "npc_13_marta.trust_high.01",
+    "npcId": "npc_13_marta",
+    "event": "trust_high",
+    "text": "あなたは、仲間を置いていかない人だね。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    532
+   ],
+   "value": {
+    "id": "npc_13_marta.trust_high.02",
+    "npcId": "npc_13_marta",
+    "event": "trust_high",
+    "text": "困ったら、真っ先に私に言って。必ず力になるから。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    533
+   ],
+   "value": {
+    "id": "npc_13_marta.trust_low.01",
+    "npcId": "npc_13_marta",
+    "event": "trust_low",
+    "text": "言葉より、まず一つ約束を守ってみせて。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    534
+   ],
+   "value": {
+    "id": "npc_13_marta.trust_low.02",
+    "npcId": "npc_13_marta",
+    "event": "trust_low",
+    "text": "口のうまい人は、たくさん見てきたからね。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    535
+   ],
+   "value": {
+    "id": "npc_13_marta.betrayal_observed.01",
+    "npcId": "npc_13_marta",
+    "event": "betrayal_observed",
+    "text": "……私たちのために動いてきたのに。あなたは、そっちを選ぶんだ。",
+    "condition": {
+     "observedBreach": true
+    }
+   }
+  },
+  {
+   "path": [
+    "entries",
+    536
+   ],
+   "value": {
+    "id": "npc_13_marta.betrayal_observed.02",
+    "npcId": "npc_13_marta",
+    "event": "betrayal_observed",
+    "text": "約束を破ったこと、みんなにも伝えさせてもらうよ。",
+    "condition": {
+     "observedBreach": true
+    }
+   }
+  },
+  {
+   "path": [
+    "entries",
+    537
+   ],
+   "value": {
+    "id": "npc_13_marta.main_win.01",
+    "npcId": "npc_13_marta",
+    "event": "main_win",
+    "text": "ほらね。私たちが組めば、変えられるんだよ。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    538
+   ],
+   "value": {
+    "id": "npc_13_marta.main_win.02",
+    "npcId": "npc_13_marta",
+    "event": "main_win",
+    "text": "勝ったのは私だけじゃない。手を貸してくれた人の分だよ。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    539
+   ],
+   "value": {
+    "id": "npc_13_marta.main_low.01",
+    "npcId": "npc_13_marta",
+    "event": "main_low",
+    "text": "……ごめん。私が、みんなを引っぱりきれなかった。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    540
+   ],
+   "value": {
+    "id": "npc_13_marta.main_low.02",
+    "npcId": "npc_13_marta",
+    "event": "main_low",
+    "text": "負けた時ほど、まとまらないとね。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    541
+   ],
+   "value": {
+    "id": "npc_13_marta.prison_before.01",
+    "npcId": "npc_13_marta",
+    "event": "prison_before",
+    "text": "監獄でも、ルールはルール。まずは全部聞いてから。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    542
+   ],
+   "value": {
+    "id": "npc_13_marta.prison_before.02",
+    "npcId": "npc_13_marta",
+    "event": "prison_before",
+    "text": "ここにも、声を上げられない人がいる。私は黙らないよ。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    543
+   ],
+   "value": {
+    "id": "npc_13_marta.prison_survive.01",
+    "npcId": "npc_13_marta",
+    "event": "prison_survive",
+    "text": "残った。……一緒に来た人の分まで、まだ戦える。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    544
+   ],
+   "value": {
+    "id": "npc_13_marta.prison_survive.02",
+    "npcId": "npc_13_marta",
+    "event": "prison_survive",
+    "text": "崖っぷちから戻るのは、慣れてるの。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    545
+   ],
+   "value": {
+    "id": "npc_13_marta.eliminated.01",
+    "npcId": "npc_13_marta",
+    "event": "eliminated",
+    "text": "ここまで、か……。でも、あなたたちは一人にならないで。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    546
+   ],
+   "value": {
+    "id": "npc_13_marta.eliminated.02",
+    "npcId": "npc_13_marta",
+    "event": "eliminated",
+    "text": "私の代わりに、約束を守る人たちをまとめてあげて。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    547
+   ],
+   "value": {
+    "id": "npc_13_marta.secret.01",
+    "npcId": "npc_13_marta",
+    "event": "secret",
+    "text": "前に、主催者がお金を出してる会社と争議になったの。最後は和解を呑んだ。……その時、守りきれなかった人たちがいる。私がここに来たのは、その答えを探すためかもしれない。",
+    "condition": {
+     "secretUnlocked": true
+    }
+   }
+  },
+  {
+   "path": [
+    "entries",
+    548
+   ],
+   "value": {
+    "id": "npc_13_marta.npc_trade.01",
+    "npcId": "npc_13_marta",
+    "event": "npc_trade",
+    "text": "条件は紙に書くつもりで、はっきり決めよう。あとで泣く人が出ないように。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    549
+   ],
+   "value": {
+    "id": "npc_13_marta.investigate.01",
+    "npcId": "npc_13_marta",
+    "event": "investigate",
+    "text": "館の中、少し見て回ってくる。困ってる人がいないかも見ておきたいし。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    550
+   ],
+   "value": {
+    "id": "npc_13_marta.loan_request.01",
+    "npcId": "npc_13_marta",
+    "event": "loan_request",
+    "text": "悪いけど、少し貸してくれない？ 返す日は今ここで決めよう。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    551
+   ],
+   "value": {
+    "id": "npc_13_marta.repay_refused.01",
+    "npcId": "npc_13_marta",
+    "event": "repay_refused",
+    "text": "約束の日、過ぎてるよ。事情があるなら、まず話して。",
+    "condition": {
+     "paymentOverdueObserved": true
+    }
+   }
+  },
+  {
+   "path": [
+    "entries",
+    552
+   ],
+   "value": {
+    "id": "npc_13_marta.gift_received.01",
+    "npcId": "npc_13_marta",
+    "event": "gift_received",
+    "text": "え、私に？ ……ありがとう。大事にいただくね。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    553
+   ],
+   "value": {
+    "id": "npc_13_marta.promise_fulfilled.01",
+    "npcId": "npc_13_marta",
+    "event": "promise_fulfilled",
+    "text": "約束どおりだね。あなたのこと、みんなにも話しておく。",
+    "condition": {
+     "observedFulfillment": true
+    }
+   }
+  },
+  {
+   "path": [
+    "entries",
+    554
+   ],
+   "value": {
+    "id": "npc_13_marta.report_received.01",
+    "npcId": "npc_13_marta",
+    "event": "report_received",
+    "text": "その話、ほかに知ってる人は？ 一人の話だけじゃ動けないから。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    555
+   ],
+   "value": {
+    "id": "npc_13_marta.plan_request.01",
+    "npcId": "npc_13_marta",
+    "event": "plan_request",
+    "text": "誰が何をするか、一つずつ決めよう。役割があいまいだと、弱い人にしわ寄せがいく。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    556
+   ],
+   "value": {
+    "id": "npc_13_marta.success_payment.01",
+    "npcId": "npc_13_marta",
+    "event": "success_payment",
+    "text": "約束どおり、払うよ。こういうのは、きっちりしないとね。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    557
+   ],
+   "value": {
+    "id": "npc_13_marta.day_end.01",
+    "npcId": "npc_13_marta",
+    "event": "day_end",
+    "text": "今日誰が何を約束したか、寝る前に書き出しておくの。昔からの癖でね。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    558
+   ],
+   "value": {
+    "id": "npc_13_marta.final_before.01",
+    "npcId": "npc_13_marta",
+    "event": "final_before",
+    "text": "最後だね。どっちが勝っても、恨みは残さないでいこう。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    559
+   ],
+   "value": {
+    "id": "npc_13_marta.subgame_invite.01",
+    "npcId": "npc_13_marta",
+    "event": "subgame_invite",
+    "text": "少し頭を休めない？ 軽く一勝負しよう。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    560
+   ],
+   "value": {
+    "id": "npc_13_marta.hidden_invite.01",
+    "npcId": "npc_13_marta",
+    "event": "hidden_invite",
+    "text": "入っていい場所かどうか、先に確かめてから行こう。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    561
+   ],
+   "value": {
+    "id": "npc_13_marta.info_uncertain.01",
+    "npcId": "npc_13_marta",
+    "event": "info_uncertain",
+    "text": "裏が取れるまでは、話半分にしておくね。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    562
+   ],
+   "value": {
+    "id": "npc_13_marta.exit.01",
+    "npcId": "npc_13_marta",
+    "event": "exit",
+    "text": "じゃあ、またあとでね。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    563
+   ],
+   "value": {
+    "id": "npc_13_marta.timeout.01",
+    "npcId": "npc_13_marta",
+    "event": "timeout",
+    "text": "時間切れだね。決まらなかった話は、いったん持ち帰ろう。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    564
+   ],
+   "value": {
+    "id": "npc_14_nora.greeting.01",
+    "npcId": "npc_14_nora",
+    "event": "greeting",
+    "text": "おはようございます。今日もよろしくお願いしますね。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    565
+   ],
+   "value": {
+    "id": "npc_14_nora.greeting.02",
+    "npcId": "npc_14_nora",
+    "event": "greeting",
+    "text": "おはようございます。朝のニュース、ここでは私が読みましょうか？",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    566
+   ],
+   "value": {
+    "id": "npc_14_nora.alliance_offer.01",
+    "npcId": "npc_14_nora",
+    "event": "alliance_offer",
+    "text": "私、情報は集められます。あなたは動ける。組みませんか？",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    567
+   ],
+   "value": {
+    "id": "npc_14_nora.alliance_offer.02",
+    "npcId": "npc_14_nora",
+    "event": "alliance_offer",
+    "text": "まずは期間を決めて、お試しで組みませんか。合わなければ、きれいに解散で。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    568
+   ],
+   "value": {
+    "id": "npc_14_nora.accept.01",
+    "npcId": "npc_14_nora",
+    "event": "accept",
+    "text": "分かりました。その条件でお受けします。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    569
+   ],
+   "value": {
+    "id": "npc_14_nora.accept.02",
+    "npcId": "npc_14_nora",
+    "event": "accept",
+    "text": "決まりですね。……今の、ちゃんと記録しておきます。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    570
+   ],
+   "value": {
+    "id": "npc_14_nora.reject_price.01",
+    "npcId": "npc_14_nora",
+    "event": "reject_price",
+    "text": "その額だと、正直、割に合いません。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    571
+   ],
+   "value": {
+    "id": "npc_14_nora.reject_price.02",
+    "npcId": "npc_14_nora",
+    "event": "reject_price",
+    "text": "もう少し上げていただけたら、考えます。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    572
+   ],
+   "value": {
+    "id": "npc_14_nora.reject_principle.01",
+    "npcId": "npc_14_nora",
+    "event": "reject_principle",
+    "text": "ごめんなさい。先にお約束した方がいるので、裏切れません。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    573
+   ],
+   "value": {
+    "id": "npc_14_nora.reject_principle.02",
+    "npcId": "npc_14_nora",
+    "event": "reject_principle",
+    "text": "人をだます役は、お受けできません。私、うそはつかないことにしてるんです。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    574
+   ],
+   "value": {
+    "id": "npc_14_nora.counter.01",
+    "npcId": "npc_14_nora",
+    "event": "counter",
+    "text": "「成功」がどこまでか、先にはっきりさせましょう。あとで解釈が割れないように。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    575
+   ],
+   "value": {
+    "id": "npc_14_nora.counter.02",
+    "npcId": "npc_14_nora",
+    "event": "counter",
+    "text": "半分を先に、残りは結果が出てから。それなら、お受けします。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    576
+   ],
+   "value": {
+    "id": "npc_14_nora.info_offer.01",
+    "npcId": "npc_14_nora",
+    "event": "info_offer",
+    "text": "面白い話を聞いたんです。お伝えしましょうか？",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    577
+   ],
+   "value": {
+    "id": "npc_14_nora.info_offer.02",
+    "npcId": "npc_14_nora",
+    "event": "info_offer",
+    "text": "ここだけの話……と言っても、私が聞いた事実だけですよ。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    578
+   ],
+   "value": {
+    "id": "npc_14_nora.trust_high.01",
+    "npcId": "npc_14_nora",
+    "event": "trust_high",
+    "text": "あなたの話は、いつも裏が取れます。信頼してますよ。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    579
+   ],
+   "value": {
+    "id": "npc_14_nora.trust_high.02",
+    "npcId": "npc_14_nora",
+    "event": "trust_high",
+    "text": "ここだけの話、してもいいですか？",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    580
+   ],
+   "value": {
+    "id": "npc_14_nora.trust_low.01",
+    "npcId": "npc_14_nora",
+    "event": "trust_low",
+    "text": "前に聞いた話と、少し違いますね。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    581
+   ],
+   "value": {
+    "id": "npc_14_nora.trust_low.02",
+    "npcId": "npc_14_nora",
+    "event": "trust_low",
+    "text": "言葉より、何をしたかで判断させてください。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    582
+   ],
+   "value": {
+    "id": "npc_14_nora.betrayal_observed.01",
+    "npcId": "npc_14_nora",
+    "event": "betrayal_observed",
+    "text": "……そういうことですか。あなたの言葉、もう信じません。",
+    "condition": {
+     "observedBreach": true
+    }
+   }
+  },
+  {
+   "path": [
+    "entries",
+    583
+   ],
+   "value": {
+    "id": "npc_14_nora.betrayal_observed.02",
+    "npcId": "npc_14_nora",
+    "event": "betrayal_observed",
+    "text": "約束を破ったこと、聞かれたら事実としてお伝えしますね。",
+    "condition": {
+     "observedBreach": true
+    }
+   }
+  },
+  {
+   "path": [
+    "entries",
+    584
+   ],
+   "value": {
+    "id": "npc_14_nora.main_win.01",
+    "npcId": "npc_14_nora",
+    "event": "main_win",
+    "text": "結果をお伝えします。……今日の一位は、私です。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    585
+   ],
+   "value": {
+    "id": "npc_14_nora.main_win.02",
+    "npcId": "npc_14_nora",
+    "event": "main_win",
+    "text": "やった。今日はいい一日になりそうです。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    586
+   ],
+   "value": {
+    "id": "npc_14_nora.main_low.01",
+    "npcId": "npc_14_nora",
+    "event": "main_low",
+    "text": "……悔しいです。でも、事実は事実として受け止めます。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    587
+   ],
+   "value": {
+    "id": "npc_14_nora.main_low.02",
+    "npcId": "npc_14_nora",
+    "event": "main_low",
+    "text": "今日の反省点、あとで原稿にまとめておきます。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    588
+   ],
+   "value": {
+    "id": "npc_14_nora.prison_before.01",
+    "npcId": "npc_14_nora",
+    "event": "prison_before",
+    "text": "監獄でも、ルールの読み合わせから。聞き漏らさないようにしないと。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    589
+   ],
+   "value": {
+    "id": "npc_14_nora.prison_before.02",
+    "npcId": "npc_14_nora",
+    "event": "prison_before",
+    "text": "生放送の一分前と同じ。……深呼吸、深呼吸。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    590
+   ],
+   "value": {
+    "id": "npc_14_nora.prison_survive.01",
+    "npcId": "npc_14_nora",
+    "event": "prison_survive",
+    "text": "残りました。……放送事故は、なんとか回避です。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    591
+   ],
+   "value": {
+    "id": "npc_14_nora.prison_survive.02",
+    "npcId": "npc_14_nora",
+    "event": "prison_survive",
+    "text": "まだ伝えたいことがあるので、降りるわけにはいきません。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    592
+   ],
+   "value": {
+    "id": "npc_14_nora.eliminated.01",
+    "npcId": "npc_14_nora",
+    "event": "eliminated",
+    "text": "ここで降板、ですね。最後まで見届けられないのは、少し残念です。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    593
+   ],
+   "value": {
+    "id": "npc_14_nora.eliminated.02",
+    "npcId": "npc_14_nora",
+    "event": "eliminated",
+    "text": "続きは、皆さんで伝えてください。……今まで、ありがとうございました。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    594
+   ],
+   "value": {
+    "id": "npc_14_nora.secret.01",
+    "npcId": "npc_14_nora",
+    "event": "secret",
+    "text": "前に、過去の大会で人が消えたっていう特集の原稿を受け取ったんです。本番で、私はそれを読みませんでした。……読まなかった理由を、ずっと誰にも言えずにいます。ここに来たのは、たぶん、その続きを自分の目で確かめたかったから。",
+    "condition": {
+     "secretUnlocked": true
+    }
+   }
+  },
+  {
+   "path": [
+    "entries",
+    595
+   ],
+   "value": {
+    "id": "npc_14_nora.npc_trade.01",
+    "npcId": "npc_14_nora",
+    "event": "npc_trade",
+    "text": "条件は、誰が聞いても同じ意味になる言葉で決めましょう。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    596
+   ],
+   "value": {
+    "id": "npc_14_nora.investigate.01",
+    "npcId": "npc_14_nora",
+    "event": "investigate",
+    "text": "少し館の中を取材してきますね。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    597
+   ],
+   "value": {
+    "id": "npc_14_nora.loan_request.01",
+    "npcId": "npc_14_nora",
+    "event": "loan_request",
+    "text": "少しお借りできませんか。返す日は、今ここで決めましょう。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    598
+   ],
+   "value": {
+    "id": "npc_14_nora.repay_refused.01",
+    "npcId": "npc_14_nora",
+    "event": "repay_refused",
+    "text": "約束の日、過ぎてますよね。事情があるなら、先に聞かせてください。",
+    "condition": {
+     "paymentOverdueObserved": true
+    }
+   }
+  },
+  {
+   "path": [
+    "entries",
+    599
+   ],
+   "value": {
+    "id": "npc_14_nora.gift_received.01",
+    "npcId": "npc_14_nora",
+    "event": "gift_received",
+    "text": "えっ、いただいていいんですか？ ありがとうございます。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    600
+   ],
+   "value": {
+    "id": "npc_14_nora.promise_fulfilled.01",
+    "npcId": "npc_14_nora",
+    "event": "promise_fulfilled",
+    "text": "約束どおりですね。あなたのこと、信頼できる人ってお伝えしておきます。",
+    "condition": {
+     "observedFulfillment": true
+    }
+   }
+  },
+  {
+   "path": [
+    "entries",
+    601
+   ],
+   "value": {
+    "id": "npc_14_nora.report_received.01",
+    "npcId": "npc_14_nora",
+    "event": "report_received",
+    "text": "その話、出どころはどこですか？ 裏を取ってから動きます。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    602
+   ],
+   "value": {
+    "id": "npc_14_nora.plan_request.01",
+    "npcId": "npc_14_nora",
+    "event": "plan_request",
+    "text": "段取りを順番に確認させてください。誰が、いつ、何をするか。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    603
+   ],
+   "value": {
+    "id": "npc_14_nora.success_payment.01",
+    "npcId": "npc_14_nora",
+    "event": "success_payment",
+    "text": "条件どおりです。お約束の分、お支払いしますね。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    604
+   ],
+   "value": {
+    "id": "npc_14_nora.day_end.01",
+    "npcId": "npc_14_nora",
+    "event": "day_end",
+    "text": "今日聞いたこと、寝る前に全部書き出しておきます。メモは裏切りませんから。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    605
+   ],
+   "value": {
+    "id": "npc_14_nora.final_before.01",
+    "npcId": "npc_14_nora",
+    "event": "final_before",
+    "text": "最後の中継ですね。……きれいに締めましょう。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    606
+   ],
+   "value": {
+    "id": "npc_14_nora.subgame_invite.01",
+    "npcId": "npc_14_nora",
+    "event": "subgame_invite",
+    "text": "気分転換に、一勝負しませんか？ 負けた方が、今日のニュースを一本読むってことで。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    607
+   ],
+   "value": {
+    "id": "npc_14_nora.hidden_invite.01",
+    "npcId": "npc_14_nora",
+    "event": "hidden_invite",
+    "text": "入っていい場所か、先に確かめてから行きましょう。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    608
+   ],
+   "value": {
+    "id": "npc_14_nora.info_uncertain.01",
+    "npcId": "npc_14_nora",
+    "event": "info_uncertain",
+    "text": "その話、まだ裏が取れてないので、ここでは「らしい」にしておきますね。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    609
+   ],
+   "value": {
+    "id": "npc_14_nora.exit.01",
+    "npcId": "npc_14_nora",
+    "event": "exit",
+    "text": "では、またあとで。",
+    "condition": {}
+   }
+  },
+  {
+   "path": [
+    "entries",
+    610
+   ],
+   "value": {
+    "id": "npc_14_nora.timeout.01",
+    "npcId": "npc_14_nora",
+    "event": "timeout",
+    "text": "お時間です。決まらなかったお話は、いったん持ち帰りましょう。",
+    "condition": {}
+   }
+  }
+ ],
+ "src/data/job_reactions.json": [
+  {
+   "path": [
+    "intro",
+    "sales",
+    2
+   ],
+   "value": {
+    "by": "npc_13_marta",
+    "text": "営業さんか。ノルマ、大変だったでしょ。……ここには、ノルマはないからね",
+    "e": "smile"
+   }
+  },
+  {
+   "path": [
+    "intro",
+    "exec",
+    1
+   ],
+   "value": {
+    "by": "npc_13_marta",
+    "text": "役員さん……。交渉の席で、向かい側に座ってそうな人だね",
+    "e": "wary"
+   }
+  },
+  {
+   "path": [
+    "intro",
+    "stylist2",
+    1
+   ],
+   "value": {
+    "by": "npc_14_nora",
+    "text": "人気の美容師さんですよね。番組の取材で、お店の名前を読んだことがあります",
+    "e": "smile"
+   }
+  },
+  {
+   "path": [
+    "intro",
+    "oilheir",
+    3
+   ],
+   "value": {
+    "by": "npc_13_marta",
+    "text": "お金持ちが、なんでこんな大会に？ ……暇つぶし？",
+    "e": "wary"
+   }
+  },
+  {
+   "path": [
+    "firstOwn",
+    "sales",
+    1
+   ],
+   "value": {
+    "by": "npc_13_marta",
+    "text": "営業さん。ここではノルマの代わりに、仲間を作らないとね",
+    "e": "smile"
+   }
+  },
+  {
+   "path": [
+    "firstOwn",
+    "exec",
+    1
+   ],
+   "value": {
+    "by": "npc_13_marta",
+    "text": "役員さん。ここでは、交渉は対等にいこうね",
+    "e": "wary"
+   }
+  },
+  {
+   "path": [
+    "firstOwn",
+    "stylist2",
+    1
+   ],
+   "value": {
+    "by": "npc_14_nora",
+    "text": "取材の時、お店の前に行列ができていました。……本物にお会いできるなんて",
+    "e": "smile"
+   }
+  }
+ ],
+ "src/data/npc_names.json": [
+  {
+   "path": [
+    "characters",
+    "npc_13_marta"
+   ],
+   "value": {
+    "status": "renamed",
+    "ja": {
+     "name": "マルタ",
+     "short": "マルタ",
+     "kana": ""
+    },
+    "en": {
+     "name": "Marta",
+     "short": "Marta"
+    }
+   }
+  },
+  {
+   "path": [
+    "characters",
+    "npc_14_nora"
+   ],
+   "value": {
+    "status": "renamed",
+    "ja": {
+     "name": "ノーラ",
+     "short": "ノーラ",
+     "kana": ""
+    },
+    "en": {
+     "name": "Nora",
+     "short": "Nora"
+    }
+   }
+  }
+ ],
+ "src/data/voice.json": [
+  {
+   "path": [
+    "characters",
+    "npc_13_marta"
+   ],
+   "value": {
+    "dir": "audio/voice/npc_13_marta",
+    "clips": {
+     "greeting": {
+      "file": "01_greeting.mp3",
+      "text": "おはよう。今日もよろしくね。",
+      "lufs": -16.4,
+      "gain": 0.741
+     },
+     "hello": {
+      "file": "02_hello.mp3",
+      "text": "どうしたの？ 話なら聞くよ。",
+      "lufs": -19.0,
+      "gain": 1.0
+     },
+     "understand": {
+      "file": "03_understand.mp3",
+      "text": "うん、分かった。",
+      "lufs": -21.8,
+      "gain": 1.38
+     },
+     "accept": {
+      "file": "04_accept.mp3",
+      "text": "いいよ。一緒にやろう。",
+      "lufs": -17.3,
+      "gain": 0.822
+     },
+     "refuse": {
+      "file": "05_refuse.mp3",
+      "text": "ごめん、それは受けられない。",
+      "lufs": -20.8,
+      "gain": 1.23
+     },
+     "thinking": {
+      "file": "06_thinking.mp3",
+      "text": "ちょっと、みんなのことも考えさせて。",
+      "lufs": -16.7,
+      "gain": 0.767
+     },
+     "surprise": {
+      "file": "07_surprise.mp3",
+      "text": "……え、本当に？",
+      "lufs": -17.6,
+      "gain": 0.851
+     },
+     "happy": {
+      "file": "08_happy.mp3",
+      "text": "よかった。みんなで頑張った結果だね。",
+      "lufs": -17.0,
+      "gain": 0.794
+     },
+     "disappointed": {
+      "file": "09_disappointed.mp3",
+      "text": "……悔しいな。",
+      "lufs": -32.2,
+      "gain": 4.5
+     },
+     "thanks": {
+      "file": "10_thanks.mp3",
+      "text": "ありがとう。この恩は、ちゃんと返すから。",
+      "lufs": -19.1,
+      "gain": 1.012
+     }
+    },
+    "extra": {
+     "introduction": {
+      "file": "11_introduction.mp3",
+      "text": "マルタです。労働組合で交渉の担当をしています。一人じゃ言いにくいことがあったら、遠慮なく声をかけて。",
+      "spokenName": "マルタ",
+      "lufs": -18.2,
+      "gain": 0.913
+     },
+     "victory": {
+      "file": "12_victory.mp3",
+      "text": "ほらね。私たちが組めば、変えられるんだよ。",
+      "lufs": -17.6,
+      "gain": 0.851
+     },
+     "defeat": {
+      "file": "13_defeat.mp3",
+      "text": "……ごめん。私が、みんなを引っぱりきれなかった。",
+      "lufs": -25.3,
+      "gain": 2.065
+     },
+     "elimination": {
+      "file": "14_elimination.mp3",
+      "text": "ここまで、か……。でも、あなたたちは一人にならないで。",
+      "lufs": -14.8,
+      "gain": 0.617
+     },
+     "betrayal": {
+      "file": "15_betrayal.mp3",
+      "text": "……私たちのために動いてきたのに。あなたは、そっちを選ぶんだ。",
+      "lufs": -23.0,
+      "gain": 1.585
+     },
+     "ceremony": {
+      "file": "16_ceremony.mp3",
+      "text": "救う人と、下ろされる人。どちらにも、あとで話を聞きに行かないとね。",
+      "lufs": -21.2,
+      "gain": 1.288
+     },
+     "callout": {
+      "file": "17_callout.mp3",
+      "text": "ねえ、ちょっといい？ 話があるの。",
+      "lufs": -20.9,
+      "gain": 1.245
+     }
+    },
+    "source": "resources/voice_original/npc_13_marta.mp3（区間は docs/voice/npc_13_marta_lines.csv）"
+   }
+  },
+  {
+   "path": [
+    "characters",
+    "npc_14_nora"
+   ],
+   "value": {
+    "dir": "audio/voice/npc_14_nora",
+    "clips": {
+     "greeting": {
+      "file": "01_greeting.mp3",
+      "text": "おはようございます。今日もよろしくお願いしますね。",
+      "lufs": -18.0,
+      "gain": 0.891
+     },
+     "hello": {
+      "file": "02_hello.mp3",
+      "text": "はい、どうしました？ お話、聞きますよ。",
+      "lufs": -22.4,
+      "gain": 1.479
+     },
+     "understand": {
+      "file": "03_understand.mp3",
+      "text": "なるほど。そういうことだったんですね。",
+      "lufs": -25.8,
+      "gain": 2.188
+     },
+     "accept": {
+      "file": "04_accept.mp3",
+      "text": "分かりました。その条件でお受けします。",
+      "lufs": -18.5,
+      "gain": 0.944
+     },
+     "refuse": {
+      "file": "05_refuse.mp3",
+      "text": "ごめんなさい、それはお受けできません。",
+      "lufs": -23.2,
+      "gain": 1.622
+     },
+     "thinking": {
+      "file": "06_thinking.mp3",
+      "text": "うーん……少しだけ、考えさせてください。",
+      "lufs": -24.6,
+      "gain": 1.905
+     },
+     "surprise": {
+      "file": "07_surprise.mp3",
+      "text": "えっ、本当ですか！？",
+      "lufs": -14.5,
+      "gain": 0.596
+     },
+     "happy": {
+      "file": "08_happy.mp3",
+      "text": "やった。今日はいい一日になりそうです。",
+      "lufs": -26.9,
+      "gain": 2.483
+     },
+     "disappointed": {
+      "file": "09_disappointed.mp3",
+      "text": "あー……これは、言葉が見つかりませんね。",
+      "lufs": -15.9,
+      "gain": 0.7
+     },
+     "thanks": {
+      "file": "10_thanks.mp3",
+      "text": "ありがとうございます。このご恩は忘れません。",
+      "lufs": -19.1,
+      "gain": 1.012
+     }
+    },
+    "extra": {
+     "introduction": {
+      "file": "11_introduction.mp3",
+      "text": "ノーラです。ふだんはニュース番組で原稿を読んでいます。今日は伝える側じゃなくて、参加する側。どうぞよろしくお願いします。",
+      "spokenName": "ノーラ",
+      "lufs": -20.3,
+      "gain": 1.161
+     },
+     "victory": {
+      "file": "12_victory.mp3",
+      "text": "結果をお伝えします。……今日の一位は、私です。",
+      "lufs": -30.0,
+      "gain": 3.548
+     },
+     "defeat": {
+      "file": "13_defeat.mp3",
+      "text": "……悔しいです。でも、事実は事実として受け止めます。",
+      "lufs": -22.2,
+      "gain": 1.445
+     },
+     "elimination": {
+      "file": "14_elimination.mp3",
+      "text": "ここで降板、ですね。最後まで見届けられないのは、少し残念です。",
+      "lufs": -22.4,
+      "gain": 1.479
+     },
+     "betrayal": {
+      "file": "15_betrayal.mp3",
+      "text": "……そういうことですか。あなたの言葉、もう信じません。",
+      "lufs": -16.2,
+      "gain": 0.724
+     },
+     "ceremony": {
+      "file": "16_ceremony.mp3",
+      "text": "十億円……。原稿で読んだら、たぶん噛みますね。",
+      "lufs": -23.7,
+      "gain": 1.718
+     },
+     "callout": {
+      "file": "17_callout.mp3",
+      "text": "あの、ちょっとだけいいですか？",
+      "lufs": -22.3,
+      "gain": 1.462
+     }
+    },
+    "source": "resources/voice_original/npc_14_nora.mp3（区間は docs/voice/npc_14_nora_lines.csv）"
+   }
+  }
+ ],
+ "src/data/market_lines.json": [
+  {
+   "path": [
+    "npc_13_marta"
+   ],
+   "value": {
+    "invite_swap": [
+     "予報、一枚ずつ見せ合わない？ 抜け駆けはなしでね。"
+    ],
+    "invite_keep": [
+     "次の期も、その次も見せ合おう。続けることに意味があるの。"
+    ],
+    "swap_yes": [
+     "いいよ。約束どおり見せ合おう。"
+    ],
+    "swap_no": [
+     "今回はやめておく。条件が合わないから。"
+    ],
+    "keep_ok": [
+     "じゃあ、次の期も同じ条件でね。"
+    ],
+    "react_broken": [
+     "約束の期に見せてくれなかったね。覚えておくよ。"
+    ],
+    "react_lie": [
+     "言ってたことと、要因が違ったね。……残念。"
+    ]
+   }
+  },
+  {
+   "path": [
+    "npc_14_nora"
+   ],
+   "value": {
+    "invite_swap": [
+     "予報、一枚ずつ見せ合いませんか？ お互いに、事実だけ。"
+    ],
+    "invite_keep": [
+     "次の期も見せ合いましょう。続けてこそ、信頼になるので。"
+    ],
+    "swap_yes": [
+     "いいですよ。見せ合いましょう。"
+    ],
+    "swap_no": [
+     "今回は、やめておきます。"
+    ],
+    "keep_ok": [
+     "では、次の期も同じ条件で。"
+    ],
+    "react_broken": [
+     "約束の期に、見せてもらえませんでしたね。覚えておきます。"
+    ],
+    "react_lie": [
+     "お話と要因が違いましたね。……訂正、ありますか？"
+    ]
+   }
+  }
+ ],
+ "src/locales/en/data/gather_talk.json": [
+  {
+   "path": [
+    "npc_13_marta"
+   ],
+   "value": {
+    "nervous": [
+     "Same as before a big negotiation. My palms are cold."
+    ],
+    "confident": [
+     "Let's go. Everyone's here."
+    ],
+    "observe": [
+     "I should keep an eye on who's walking alone."
+    ],
+    "joke": [
+     "Where I come from, if someone's late, everyone waits. ...Doesn't work here, though."
+    ],
+    "lastGood": [
+     "We did well together last time. Let's keep that shape today."
+    ],
+    "lastBad": [
+     "I couldn't protect everyone last time. Today I'll make up for it."
+    ],
+    "pledge": [
+     "I remember our promise. If the game allows it, we work together."
+    ],
+    "close": [
+     "Having you next to me, {name}, is reassuring."
+    ],
+    "wary": [
+     "...I don't have anything to say right now."
+    ],
+    "prison": [
+     "Lose here and it's over. But I don't intend to lose alone."
+    ],
+    "again": [
+     "Let's continue at the venue."
+    ]
+   }
+  },
+  {
+   "path": [
+    "npc_14_nora"
+   ],
+   "value": {
+    "nervous": [
+     "Same air as the studio before going live. ...My hands are cold."
+    ],
+    "confident": [
+     "Let's go. Right on schedule today too."
+    ],
+    "observe": [
+     "I can't help watching who walks next to whom. Occupational hazard."
+    ],
+    "joke": [
+     "Anyone who's late gets to do the weather segment. ...Just kidding."
+    ],
+    "lastGood": [
+     "Last time went well. Let's keep that flow today."
+    ],
+    "lastBad": [
+     "Last time was a mistake. Today I'll issue a correction."
+    ],
+    "pledge": [
+     "I remember our promise. If the game allows it, let's work together."
+    ],
+    "close": [
+     "Talking with you puts me at ease, {name}."
+    ],
+    "wary": [
+     "...No comment, for now."
+    ],
+    "prison": [
+     "Lose here and I'm off the air. ...I won't let that happen."
+    ],
+    "again": [
+     "I'll hear the rest at the venue."
+    ]
+   }
+  }
+ ],
+ "src/locales/en/data/gate_lines.json": [
+  {
+   "path": [
+    "npc_13_marta"
+   ],
+   "value": {
+    "ask_say": [
+     "I'm going with {gate}. I don't hide things from my people."
+    ],
+    "ask_vague": [
+     "I haven't decided. I'll hear everyone out first."
+    ],
+    "ask_secret": [
+     "I only tell my destination to people I've made a promise with."
+    ],
+    "propose_q": [
+     "How about this split? I want nobody to lose out."
+    ],
+    "propose_yes": [
+     "All right. Let's promise on that split."
+    ],
+    "propose_no": [
+     "With that split, someone gets the short end. I'll pass."
+    ],
+    "propose_counter": [
+     "If we split it this way, I can promise."
+    ],
+    "r_kept": [
+     "Just as promised. I'll tell the others about you."
+    ],
+    "r_broken": [
+     "That wasn't the gate we agreed on. ...I'll be telling the others."
+    ],
+    "test_high": [
+     "Puzzle rank {rank}. Reliable."
+    ],
+    "test_caveat": [
+     "But I think keeping your word matters more than rank."
+    ],
+    "test_recruit": [
+     "Want to team up with us next game? We're stronger together than alone."
+    ]
+   }
+  },
+  {
+   "path": [
+    "npc_14_nora"
+   ],
+   "value": {
+    "ask_say": [
+     "I'm planning on {gate}. That's a fact."
+    ],
+    "ask_vague": [
+     "I haven't decided yet. I'd like to hear a bit more from everyone first."
+    ],
+    "ask_secret": [
+     "I only share my destination with people I've made a promise with."
+    ],
+    "propose_q": [
+     "How about this split? I think it's good for both of us."
+    ],
+    "propose_yes": [
+     "Understood. Let's go with that split."
+    ],
+    "propose_no": [
+     "I can't accept this time."
+    ],
+    "propose_counter": [
+     "If we split it this way, I can promise."
+    ],
+    "r_kept": [
+     "Just as promised. I'll remember you as someone I can trust."
+    ],
+    "r_broken": [
+     "That wasn't the gate we agreed on. ...I'll remember that as fact."
+    ],
+    "test_high": [
+     "Puzzle rank {rank}. Impressive, very efficient."
+    ],
+    "test_caveat": [
+     "But not judging people by rank alone is the basics of reporting."
+    ],
+    "test_recruit": [
+     "Shall we team up next game? I can gather information."
+    ]
+   }
+  }
+ ],
+ "src/locales/en/data/fame.json": [
+  {
+   "path": [
+    "lines",
+    "react.npc_13_marta.0"
+   ],
+   "value": "A union person, eh. ...I've seen your face across the bargaining table. You were a tough opponent."
+  },
+  {
+   "path": [
+    "lines",
+    "reply.npc_13_marta.0"
+   ],
+   "value": "You remember me. This time we're sitting on the same side of the table."
+  },
+  {
+   "path": [
+    "lines",
+    "react.npc_13_marta.1"
+   ],
+   "value": "I can come to you for advice? Then you'll be the first person I go to!"
+  },
+  {
+   "path": [
+    "lines",
+    "reply.npc_13_marta.1"
+   ],
+   "value": "Yes, anytime. No need to hold back."
+  },
+  {
+   "path": [
+    "lines",
+    "react.npc_13_marta.2"
+   ],
+   "value": "A union! I wonder if comedians have one. If they do, could you negotiate my pay?"
+  },
+  {
+   "path": [
+    "lines",
+    "reply.npc_13_marta.2"
+   ],
+   "value": "If there isn't one, we'll start one. Let's talk later."
+  },
+  {
+   "path": [
+    "lines",
+    "react.npc_13_marta.3"
+   ],
+   "value": "People who gather allies are afraid of losing them. ...You just introduced your weakness."
+  },
+  {
+   "path": [
+    "lines",
+    "reply.npc_13_marta.3"
+   ],
+   "value": "Whether it's a weakness, we'll see at the end."
+  },
+  {
+   "path": [
+    "lines",
+    "react.npc_13_marta.4"
+   ],
+   "value": "You're the kind who brings people together. ...I'd love to hear about promises inside groups sometime."
+  },
+  {
+   "path": [
+    "lines",
+    "generic.famous.npc_13_marta"
+   ],
+   "value": "{who}, you're quite well known. ...Here, we're all on the same footing, though."
+  },
+  {
+   "path": [
+    "lines",
+    "generic.known.npc_13_marta"
+   ],
+   "value": "{who}... I feel like I've heard that name somewhere."
+  },
+  {
+   "path": [
+    "lines",
+    "tag.npc_14_nora"
+   ],
+   "value": "Popular news anchor"
+  },
+  {
+   "path": [
+    "lines",
+    "react.npc_14_nora.0"
+   ],
+   "value": "Wait, the real one?! I watched your morning news every day before school!"
+  },
+  {
+   "path": [
+    "lines",
+    "reply.npc_14_nora.0"
+   ],
+   "value": "Thank you. Even on the days you overslept?"
+  },
+  {
+   "path": [
+    "lines",
+    "react.npc_14_nora.1"
+   ],
+   "value": "We've done promo spots together a few times. You might smile for the camera better than I do."
+  },
+  {
+   "path": [
+    "lines",
+    "reply.npc_14_nora.1"
+   ],
+   "value": "I'm honored. ...But I'm not acting."
+  },
+  {
+   "path": [
+    "lines",
+    "react.npc_14_nora.2"
+   ],
+   "value": "A reporter. They chased me around plenty of scenes. ...Can I count on you to keep quiet?"
+  },
+  {
+   "path": [
+    "lines",
+    "reply.npc_14_nora.2"
+   ],
+   "value": "I don't air anything I can't verify. That much I promise."
+  },
+  {
+   "path": [
+    "lines",
+    "react.npc_14_nora.3"
+   ],
+   "value": "Your program covered my company a few times. ...The unflattering stories."
+  },
+  {
+   "path": [
+    "lines",
+    "reply.npc_14_nora.3"
+   ],
+   "value": "I only reported the facts. I'll happily cover the good news too, anytime."
+  },
+  {
+   "path": [
+    "lines",
+    "react.npc_14_nora.4"
+   ],
+   "value": "You're the news lady. You read my win on the sports segment, right?"
+  },
+  {
+   "path": [
+    "lines",
+    "reply.npc_14_nora.4"
+   ],
+   "value": "I did. I practiced your name three times so I wouldn't trip over it."
+  },
+  {
+   "path": [
+    "lines",
+    "react.npc_14_nora.5"
+   ],
+   "value": "I end every day with your voice. A calm, lovely voice."
+  },
+  {
+   "path": [
+    "lines",
+    "reply.npc_14_nora.5"
+   ],
+   "value": "Thank you. ...Tonight I can say good night in person."
+  },
+  {
+   "path": [
+    "lines",
+    "generic.famous.npc_14_nora"
+   ],
+   "value": "{who}, I've read your name on air a few times."
+  },
+  {
+   "path": [
+    "lines",
+    "generic.known.npc_14_nora"
+   ],
+   "value": "{who}... I feel like I've seen that name somewhere in the news."
+  }
+ ],
+ "src/locales/en/data/intro.json": [
+  {
+   "path": [
+    "lines",
+    "npc_13_marta"
+   ],
+   "value": "I'm {name:npc_13_marta}. I handle negotiations for a labor union. If there's something that's hard to say on your own, just come talk to me."
+  },
+  {
+   "path": [
+    "lines",
+    "job.npc_13_marta"
+   ],
+   "value": "Union negotiator"
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora"
+   ],
+   "value": "I'm {name:npc_14_nora}. Usually, I read the news on a TV program. Today I'm not the one reporting, I'm taking part. Nice to meet you all."
+  },
+  {
+   "path": [
+    "lines",
+    "job.npc_14_nora"
+   ],
+   "value": "News anchor"
+  }
+ ],
+ "src/locales/en/data/dialogue.json": [
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.greeting.01"
+   ],
+   "value": "Morning. Let's make today a good one."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.greeting.02"
+   ],
+   "value": "Morning. Did you sleep? Let me see your face."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.alliance_offer.01"
+   ],
+   "value": "We're stronger together than alone. Why not join us?"
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.alliance_offer.02"
+   ],
+   "value": "I want a circle of people who keep their word. You should be in it."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.accept.01"
+   ],
+   "value": "All right. Let's do this together."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.accept.02"
+   ],
+   "value": "Settled. From today, you're one of us."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.reject_price.01"
+   ],
+   "value": "At that price, I couldn't explain it to the others."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.reject_price.02"
+   ],
+   "value": "Buying cheap isn't negotiating. It's exploitation."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.reject_principle.01"
+   ],
+   "value": "I won't sell out my people. That's my one rule."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.reject_principle.02"
+   ],
+   "value": "Sorry, I can't take that. There are others standing behind me."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.counter.01"
+   ],
+   "value": "The terms aren't bad. But let's also decide what happens if they're broken."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.counter.02"
+   ],
+   "value": "Half up front, the rest after the result. That I can accept."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.info_offer.01"
+   ],
+   "value": "I've heard something from the others. I want you to know it too."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.info_offer.02"
+   ],
+   "value": "I remember exactly who broke their word. Want to hear?"
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.trust_high.01"
+   ],
+   "value": "You're someone who doesn't leave people behind."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.trust_high.02"
+   ],
+   "value": "If you're in trouble, come to me first. I'll help, I promise."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.trust_low.01"
+   ],
+   "value": "Before words, keep one promise. Show me."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.trust_low.02"
+   ],
+   "value": "I've met plenty of smooth talkers."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.betrayal_observed.01"
+   ],
+   "value": "...After everything I did for us. So that's the side you chose."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.betrayal_observed.02"
+   ],
+   "value": "You broke your word. I'll be telling the others."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.main_win.01"
+   ],
+   "value": "See? When we stand together, we can change things."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.main_win.02"
+   ],
+   "value": "I didn't win alone. This belongs to everyone who helped."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.main_low.01"
+   ],
+   "value": "...Sorry. I couldn't carry everyone."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.main_low.02"
+   ],
+   "value": "When we lose, that's when we need to hold together."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.prison_before.01"
+   ],
+   "value": "Prison or not, rules are rules. Let's hear them all first."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.prison_before.02"
+   ],
+   "value": "Even here, there are people who can't speak up. I won't stay quiet."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.prison_survive.01"
+   ],
+   "value": "Still standing. ...I can fight for the ones who came with me."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.prison_survive.02"
+   ],
+   "value": "Climbing back from the edge is something I'm used to."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.eliminated.01"
+   ],
+   "value": "So this is where it ends... But don't any of you end up alone."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.eliminated.02"
+   ],
+   "value": "Look after the ones who keep their promises for me."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.secret.01"
+   ],
+   "value": "I once led a dispute against a company the organizers fund. In the end, I accepted the settlement. ...And there were people I couldn't protect. Maybe I came here looking for an answer to that."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.npc_trade.01"
+   ],
+   "value": "Let's settle the terms clearly, as if we were putting them in writing. So no one ends up in tears later."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.investigate.01"
+   ],
+   "value": "I'll take a walk around the building. I want to see if anyone needs help, too."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.loan_request.01"
+   ],
+   "value": "Sorry, could you lend me a little? Let's set the repayment date right now."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.repay_refused.01"
+   ],
+   "value": "The deadline's passed. If something happened, talk to me first."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.gift_received.01"
+   ],
+   "value": "For me? ...Thank you. I'll enjoy it."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.promise_fulfilled.01"
+   ],
+   "value": "Just as promised. I'll tell the others about you."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.report_received.01"
+   ],
+   "value": "Who else knows about this? I can't act on one person's word."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.plan_request.01"
+   ],
+   "value": "Let's decide who does what, one by one. Vague roles always hurt the weakest."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.success_payment.01"
+   ],
+   "value": "As promised, I'll pay. These things need to be done properly."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.day_end.01"
+   ],
+   "value": "Before bed, I write down who promised what today. Old habit."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.final_before.01"
+   ],
+   "value": "This is the last one. Whoever wins, let's leave no grudges."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.subgame_invite.01"
+   ],
+   "value": "Want to rest your head a bit? Let's play a quick round."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.hidden_invite.01"
+   ],
+   "value": "Let's check whether we're allowed in there before we go."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.info_uncertain.01"
+   ],
+   "value": "Until it's confirmed, I'll take that with a grain of salt."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.exit.01"
+   ],
+   "value": "See you later."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.timeout.01"
+   ],
+   "value": "Time's up. Whatever we didn't settle, let's take back and think over."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.pledge_offer.0"
+   ],
+   "value": "If we end up in the same game next time, let's team up. We can work out the details once we hear the rules."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.greetWary.0"
+   ],
+   "value": "...I'm watching how you do things, you know."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.smalltalk.0"
+   ],
+   "value": "The people in the most trouble are the ones who don't say so. That's why I speak to them first."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.smalltalk.1"
+   ],
+   "value": "The most important thing in a negotiation is knowing what the other side wants to protect. Money comes after."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.smalltalk.2"
+   ],
+   "value": "It's nice that the food here is warm. I've had nights of bargaining until midnight on cold boxed lunches."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.smalltalk.3"
+   ],
+   "value": "When you make a promise, decide what happens if it's broken. Otherwise, the weaker side just has to swallow it."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.smalltalk.4"
+   ],
+   "value": "Anything you're carrying alone? Just talking can make it a little lighter."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.refuse.0"
+   ],
+   "value": "I can't accept that. Change the terms and come back."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.propose_nap.0"
+   ],
+   "value": "Let's agree not to make moves against each other. Start there."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.noInfo.0"
+   ],
+   "value": "I don't have anything to pass on right now. Sorry."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.accuseBelieve.0"
+   ],
+   "value": "...I see. If that's true, I can't let it slide."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.accuseDoubt.0"
+   ],
+   "value": "I don't blame people on stories with no proof."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.toPrison.0"
+   ],
+   "value": "...Prison, huh. But there are people here who can't speak up, too."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.info_bought.0"
+   ],
+   "value": "Good information. I'll pay properly."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.info_free.0"
+   ],
+   "value": "You're telling me for free? Thank you. I'll remember I owe you."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.info_counter.0"
+   ],
+   "value": "For that, {x} seems fair."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.info_pass.0"
+   ],
+   "value": "We can't accept that price."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.loan_ok.0"
+   ],
+   "value": "Sure, I'll lend it. Let's set the deadline properly."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.repay_late.0"
+   ],
+   "value": "You were late, but you paid me back. I won't hold it against you."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.loan_thanks.0"
+   ],
+   "value": "That helps. I'll pay you back by the deadline, I promise."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.offer_taken.0"
+   ],
+   "value": "Glad we could agree. Looking forward to it."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.callout.0"
+   ],
+   "value": "Hey, got a minute? I need to talk."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.greeting.01"
+   ],
+   "value": "Good morning. Let's make today a good one."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.greeting.02"
+   ],
+   "value": "Good morning. Shall I read the morning news here too?"
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.alliance_offer.01"
+   ],
+   "value": "I can gather information. You can act. Shall we team up?"
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.alliance_offer.02"
+   ],
+   "value": "How about a trial run for a set period? If it doesn't work, we part cleanly."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.accept.01"
+   ],
+   "value": "Understood. I accept those terms."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.accept.02"
+   ],
+   "value": "It's settled. ...I'll keep a proper record of that."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.reject_price.01"
+   ],
+   "value": "Honestly, that amount isn't worth it."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.reject_price.02"
+   ],
+   "value": "Raise it a little, and I'll think about it."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.reject_principle.01"
+   ],
+   "value": "I'm sorry. I've already made a promise to someone else, so I can't betray them."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.reject_principle.02"
+   ],
+   "value": "I won't play the role of deceiving people. I don't tell lies."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.counter.01"
+   ],
+   "value": "Let's be clear first on what counts as 'success.' So there's no room for interpretation later."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.counter.02"
+   ],
+   "value": "Half first, the rest once there's a result. Then I'll accept."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.info_offer.01"
+   ],
+   "value": "I heard something interesting. Shall I report it?"
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.info_offer.02"
+   ],
+   "value": "Just between us... though it's only facts I've heard."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.trust_high.01"
+   ],
+   "value": "What you tell me always checks out. I trust you."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.trust_high.02"
+   ],
+   "value": "Can I tell you something off the record?"
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.trust_low.01"
+   ],
+   "value": "That's a little different from what I heard before."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.trust_low.02"
+   ],
+   "value": "Let me judge you by what you do, not what you say."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.betrayal_observed.01"
+   ],
+   "value": "...So that's how it is. I won't believe your words anymore."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.betrayal_observed.02"
+   ],
+   "value": "If anyone asks about the promise you broke, I'll report it as fact."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.main_win.01"
+   ],
+   "value": "Here are the results. ...Today's winner is me."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.main_win.02"
+   ],
+   "value": "Yes! Today's going to be a good day."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.main_low.01"
+   ],
+   "value": "...That's frustrating. But facts are facts. I'll accept it."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.main_low.02"
+   ],
+   "value": "I'll write up today's lessons in a script later."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.prison_before.01"
+   ],
+   "value": "Even in prison, we start with a read-through of the rules. Can't miss a word."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.prison_before.02"
+   ],
+   "value": "Same as one minute to live broadcast. ...Deep breaths."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.prison_survive.01"
+   ],
+   "value": "Still on air. ...Broadcast accident narrowly avoided."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.prison_survive.02"
+   ],
+   "value": "I still have things to report, so I can't step down yet."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.eliminated.01"
+   ],
+   "value": "So this is where I'm taken off the air. A shame I can't see it to the end."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.eliminated.02"
+   ],
+   "value": "Please report the rest yourselves. ...Thank you for everything."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.secret.01"
+   ],
+   "value": "I once received a script for a special on people who vanished from past tournaments. On air, I didn't read it. ...I've never told anyone why. I think I came here to see the rest of that story with my own eyes."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.npc_trade.01"
+   ],
+   "value": "Let's set the terms in words that mean the same thing to anyone."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.investigate.01"
+   ],
+   "value": "I'll go do a little reporting around the building."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.loan_request.01"
+   ],
+   "value": "Could I borrow a little? Let's set the repayment date right now."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.repay_refused.01"
+   ],
+   "value": "The deadline's passed, hasn't it? If something happened, tell me first."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.gift_received.01"
+   ],
+   "value": "Oh, for me? Thank you so much."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.promise_fulfilled.01"
+   ],
+   "value": "Just as promised. I'll let people know you can be trusted."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.report_received.01"
+   ],
+   "value": "Where did you hear that? I'll verify it before I act."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.plan_request.01"
+   ],
+   "value": "Let me confirm the plan in order. Who does what, and when."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.success_payment.01"
+   ],
+   "value": "Terms met. Here's what I promised."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.day_end.01"
+   ],
+   "value": "Before bed, I write down everything I heard today. Notes never betray you."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.final_before.01"
+   ],
+   "value": "The final broadcast. ...Let's wrap it up cleanly."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.subgame_invite.01"
+   ],
+   "value": "Want to play a round for a change of pace? Loser reads one news story."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.hidden_invite.01"
+   ],
+   "value": "Let's check whether we're allowed in there before we go."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.info_uncertain.01"
+   ],
+   "value": "That hasn't been verified yet, so for now it's 'reportedly.'"
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.exit.01"
+   ],
+   "value": "See you later, then."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.timeout.01"
+   ],
+   "value": "Time's up. Whatever we didn't settle, let's take back for now."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.pledge_offer.0"
+   ],
+   "value": "If we end up in the same game next time, shall we team up? Let's talk it through once we hear the rules."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.greetWary.0"
+   ],
+   "value": "...I've heard about you from a lot of people. Not all of it good."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.smalltalk.0"
+   ],
+   "value": "With a script, the same facts can sound completely different depending on the order you put them in."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.smalltalk.1"
+   ],
+   "value": "Since coming here, I feel like I hear someone's confession every night. Occupational hazard."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.smalltalk.2"
+   ],
+   "value": "Before going on air, I say a tongue twister three times. I've kept that up even here."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.smalltalk.3"
+   ],
+   "value": "I don't lie, you know. There are just things I don't say."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.smalltalk.4"
+   ],
+   "value": "Who's the biggest story here right now, in your eyes? I'd like to compare with my notes."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.refuse.0"
+   ],
+   "value": "I'm sorry, I can't accept that."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.propose_nap.0"
+   ],
+   "value": "Let's agree not to move against each other. Just that, for now."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.noInfo.0"
+   ],
+   "value": "I don't have anything I can report right now."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.accuseBelieve.0"
+   ],
+   "value": "...Once it's verified, I'll act too."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.accuseDoubt.0"
+   ],
+   "value": "One story alone isn't enough to make the news."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.toPrison.0"
+   ],
+   "value": "...Live from the prison, I suppose. It's fine. It isn't over yet."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.info_bought.0"
+   ],
+   "value": "That's a good lead. I'll pay properly."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.info_free.0"
+   ],
+   "value": "For free? Thank you. I'll keep my source anonymous."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.info_counter.0"
+   ],
+   "value": "For that story, how about {x}?"
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.info_pass.0"
+   ],
+   "value": "At that price, I'll pass this time."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.loan_ok.0"
+   ],
+   "value": "Sure. Let's just be clear about the deadline."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.repay_late.0"
+   ],
+   "value": "It was late, but it came back. Thank you."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.loan_thanks.0"
+   ],
+   "value": "That helps. I'll return it by the deadline, I promise."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.offer_taken.0"
+   ],
+   "value": "It's settled. I look forward to working with you."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.callout.0"
+   ],
+   "value": "Um, do you have just a moment?"
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.greetAgain.0"
+   ],
+   "value": "Oh, we meet again."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.greetAgain.1"
+   ],
+   "value": "Back already? Something happen?"
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.greetAgain.0"
+   ],
+   "value": "Oh, we meet again."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.greetAgain.1"
+   ],
+   "value": "Back so soon. Is something the matter?"
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.pledge_ok.0"
+   ],
+   "value": "Yes, let's cooperate next time. We'll decide the details together after hearing the rules."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.pledge_okKnown.0"
+   ],
+   "value": "Yes, let's cooperate. We'll decide together how to help each other once it starts."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.pledge_offerKnown.0"
+   ],
+   "value": "In the next match, if we can team up, let's cooperate."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.busy.0"
+   ],
+   "value": "Sorry, I can't right now. I'll hear you out later."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_13_marta.coop_cancel.0"
+   ],
+   "value": "...I see. Understood."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.pledge_ok.0"
+   ],
+   "value": "Yes, let's cooperate next time. Let's talk the details through after hearing the rules."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.pledge_okKnown.0"
+   ],
+   "value": "Yes, let's cooperate. Let's talk about how to move once it starts."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.pledge_offerKnown.0"
+   ],
+   "value": "In the next match, if we can team up, shall we cooperate?"
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.busy.0"
+   ],
+   "value": "Sorry, I can't right now."
+  },
+  {
+   "path": [
+    "lines",
+    "npc_14_nora.coop_cancel.0"
+   ],
+   "value": "...I see. Understood."
+  }
+ ],
+ "src/locales/en/data/lines.json": [
+  {
+   "path": [
+    "lines",
+    "扉を開けた{short:npc_13_marta}の机には、手書きのメモが何枚も並んでいた。"
+   ],
+   "value": "When {short:npc_13_marta} opened the door, handwritten notes were lined up on her desk."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}は、メモの束をそろえている。"
+   ],
+   "value": "{short:npc_13_marta} is straightening the bundle of notes."
+  },
+  {
+   "path": [
+    "lines",
+    "二人でメモを整理した。{short:npc_13_marta}の字は、急いで書いたのに読みやすかった。"
+   ],
+   "value": "The two of you sorted the notes. {short:npc_13_marta}'s handwriting was easy to read, even though it was written in a hurry."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}は、色あせた腕章を手の中で転がしていた。"
+   ],
+   "value": "{short:npc_13_marta} was turning a faded armband over in her hands."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}は、腕章をそっと机に置いた。"
+   ],
+   "value": "{short:npc_13_marta} gently set the armband on the desk."
+  },
+  {
+   "path": [
+    "lines",
+    "今夜の{short:npc_13_marta}は、メモを書いていなかった。ただ窓の外を見ていた。"
+   ],
+   "value": "Tonight, {short:npc_13_marta} wasn't writing notes. She was just looking out the window."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}は、膝の上で手を握っている。"
+   ],
+   "value": "{short:npc_13_marta} has her hands clasped on her lap."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}は、少し照れたように笑っている。"
+   ],
+   "value": "{short:npc_14_nora} is smiling a little shyly."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}は、使い込んだ手帳を膝に乗せていた。表紙には、局の名前がかすれて残っている。"
+   ],
+   "value": "{short:npc_14_nora} had a well-used notebook on her lap. The station's name is faded on the cover."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}は、手帳のページをめくっている。"
+   ],
+   "value": "{short:npc_14_nora} is turning the pages of the notebook."
+  },
+  {
+   "path": [
+    "lines",
+    "今夜の{short:npc_14_nora}は、明かりもつけずに窓辺に座っていた。"
+   ],
+   "value": "Tonight, {short:npc_14_nora} was sitting by the window without even a light on."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}は、膝の上で手帳を握りしめている。"
+   ],
+   "value": "{short:npc_14_nora} is gripping the notebook on her lap."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}が、談話室で何かを探しているらしい。"
+   ],
+   "value": "Apparently {short:npc_13_marta} is looking for something in the lounge."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}が、談話室のテーブルの下をのぞき込んでいる。"
+   ],
+   "value": "{short:npc_13_marta} is peering under the lounge table."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}は落ち着かない様子だ。どこを探そう。"
+   ],
+   "value": "{short:npc_13_marta} looks restless. Where should you look?"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}が、自分の部屋で探し物をしているらしい。"
+   ],
+   "value": "Apparently {short:npc_14_nora} is searching for something in her room."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}が、部屋の中をうろうろしている。"
+   ],
+   "value": "{short:npc_14_nora} is pacing around her room."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}は困った顔をしている。どこを探そう。"
+   ],
+   "value": "{short:npc_14_nora} looks troubled. Where should you look?"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}の言い分に乗る"
+   ],
+   "value": "Go along with {short:npc_13_marta}'s argument"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}さん、聞いてください。バイト先の店長、残業代つけてくれないんです……。"
+   ],
+   "value": "{short:npc_13_marta}, listen. The manager at my part-time job won't pay overtime…"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}に味方する"
+   ],
+   "value": "Side with {short:npc_14_nora}"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_08_dojima}が、じっと{short:npc_14_nora}を見ている。"
+   ],
+   "value": "{short:npc_08_dojima} is looking steadily at {short:npc_14_nora}."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}の手元のメモ帳を、そっと閉じる"
+   ],
+   "value": "Gently close the notepad in {short:npc_14_nora}'s hands"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}が、紙とペンをこちらにも差し出した。"
+   ],
+   "value": "{short:npc_13_marta} held the paper and pen out to you as well."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}が、手のひらを{short:npc_02_kanzaki}の方へ向けた。"
+   ],
+   "value": "{short:npc_14_nora} turned her palm toward {short:npc_02_kanzaki}."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}の間違いを一緒に数える"
+   ],
+   "value": "Count {short:npc_14_nora}'s mistakes together"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}に賭ける"
+   ],
+   "value": "Bet on {short:npc_13_marta}"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}が、ゆっくり、確実に押し倒した。"
+   ],
+   "value": "{short:npc_13_marta} pushed her down slowly and surely."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}さん、サインってどう書いてます？ 私、ずっとこれなんです。"
+   ],
+   "value": "{short:npc_14_nora}, how do you sign your autograph? Mine has always been this."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}のサインが欲しい"
+   ],
+   "value": "Ask for {short:npc_14_nora}'s autograph"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}が、困った顔でこちらを見た。"
+   ],
+   "value": "{short:npc_14_nora} looked at you, at a loss."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}の座席表を使う"
+   ],
+   "value": "Use {short:npc_13_marta}'s seating chart"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}が、献立の紙をこちらにも見せた。最後の行は「ゆで卵」だった。"
+   ],
+   "value": "{short:npc_14_nora} showed you the menu sheet too. The last line said \"boiled egg.\""
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}が、献立の紙をこちらにも見せた。最後の行は「プリン」だった。"
+   ],
+   "value": "{short:npc_14_nora} showed you the menu sheet too. The last line said \"pudding.\""
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}が、組み合わせを書いた紙をこちらに向けた。"
+   ],
+   "value": "{short:npc_13_marta} turned the sheet with the bracket toward you."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}が、組み合わせ表の紙をこちらに向けた。"
+   ],
+   "value": "{short:npc_13_marta} turned the bracket sheet toward you."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}、実況やってくれよ。大会の配信みたいにさ。どうせ暇だし。"
+   ],
+   "value": "{short:npc_14_nora}, do commentary for us. Like a tournament stream. We've got nothing else to do."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}、実況やってくれよ。大会の配信みたいにさ。"
+   ],
+   "value": "{short:npc_14_nora}, do commentary for us. Like a tournament stream."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}が、本気の顔でこちらを見た。"
+   ],
+   "value": "{short:npc_13_marta} looked at you, dead serious."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}に交渉の練習をしてもらう"
+   ],
+   "value": "Have {short:npc_13_marta} run a negotiation drill"
+  },
+  {
+   "path": [
+    "lines",
+    "「{short:npc_13_marta}がマネージャーになったら」と言う"
+   ],
+   "value": "Say \"What if {short:npc_13_marta} became your manager?\""
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_08_dojima}と{short:npc_13_marta}が、配給の水のコップを囲んでいる。"
+   ],
+   "value": "{short:npc_08_dojima} and {short:npc_13_marta} sit around their ration cups of water."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_08_dojima}と{short:npc_13_marta}が、缶ビールとナッツを囲んでいる。"
+   ],
+   "value": "{short:npc_08_dojima} and {short:npc_13_marta} sit around canned beer and nuts."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}さん、去年の大雪の日のニュース、見てたよ。……ここ、あの日みたいに冷えるね。"
+   ],
+   "value": "{short:npc_14_nora}, I watched your news on the day of the heavy snow last year. ...It gets as cold in here as it was that day."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}さん、去年の大雪の日のニュース、見てたよ。"
+   ],
+   "value": "{short:npc_14_nora}, I watched your news on the day of the heavy snow last year."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}が、青い顔でこちらを見た。"
+   ],
+   "value": "{short:npc_14_nora} looked at you, pale."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}にその日の原稿を読み直してもらう"
+   ],
+   "value": "Have {short:npc_14_nora} read that day's script again"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}が、こちらにも一緒に声を出すよう手招きした。"
+   ],
+   "value": "{short:npc_13_marta} beckoned you to join in as well."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}の話を聞く"
+   ],
+   "value": "Listen to {short:npc_13_marta}"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}にもっと難しいのを出してもらう"
+   ],
+   "value": "Have him give {short:npc_14_nora} a harder one"
+  },
+  {
+   "path": [
+    "lines",
+    "「{short:npc_14_nora}の勝ちですね」と言う"
+   ],
+   "value": "Say \"{short:npc_14_nora} wins\""
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}が、原稿の紙をこちらに向けた。"
+   ],
+   "value": "{short:npc_14_nora} turned her script toward you."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}が、{short:npc_07_tachibana}の一発ギャグを、ニュースの声で読み上げた。"
+   ],
+   "value": "{short:npc_14_nora} read out {short:npc_07_tachibana}'s one-liner in her news voice."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}に交渉を任せる"
+   ],
+   "value": "Leave the negotiating to {short:npc_13_marta}"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}と同じ、左"
+   ],
+   "value": "Left, the same as {short:npc_14_nora}"
+  },
+  {
+   "path": [
+    "lines",
+    "十枚目も、二十枚目も、{short:npc_09_asahina}が取った。{short:npc_13_marta}がこちらを見た。"
+   ],
+   "value": "{short:npc_09_asahina} took the tenth card, and the twentieth. {short:npc_13_marta} looked at you."
+  },
+  {
+   "path": [
+    "lines",
+    "「{short:npc_13_marta}は手拍子係で」と言う"
+   ],
+   "value": "Say \"{short:npc_13_marta} can clap the beat\""
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}の手拍子は、なぜか集会のシュプレヒコールの調子だった。"
+   ],
+   "value": "{short:npc_13_marta}'s clapping somehow had the rhythm of a rally chant."
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}のまとめ"
+   ],
+   "value": "{short:npc_13_marta}'s summary"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}のまとめ"
+   ],
+   "value": "{short:npc_14_nora}'s summary"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}の感覚を信じる"
+   ],
+   "value": "Trust {short:npc_14_nora}'s sense"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_14_nora}の取材が一番"
+   ],
+   "value": "{short:npc_14_nora}'s reporting is best"
+  },
+  {
+   "path": [
+    "lines",
+    "{short:npc_13_marta}のパック姿をほめる"
+   ],
+   "value": "Compliment {short:npc_13_marta} on how the mask looks"
+  }
+ ],
+ "src/locales/en/data/fame.json(index)": [
+  {
+   "key": "react.npc_06_kiryu.6",
+   "value": "You've fought as part of a team. People who value their teammates are trustworthy."
+  },
+  {
+   "key": "react.npc_06_kiryu.7",
+   "value": "I read your world championship win on the sports segment. I didn't trip over your name."
+  },
+  {
+   "key": "reply.npc_06_kiryu.6",
+   "value": "...Well, I hate traitors."
+  },
+  {
+   "key": "reply.npc_06_kiryu.7",
+   "value": "Seriously? ...That was your voice?"
+  },
+  {
+   "key": "react.npc_11_kisaragi.7",
+   "value": "We did promos for your lead dramas so many times. I'm glad to be on the same side today."
+  },
+  {
+   "key": "reply.npc_11_kisaragi.7",
+   "value": "The same side? ...Hmm, I wonder."
+  },
+  {
+   "key": "react.npc_04_mido.5",
+   "value": "The one from the business magazine covers. ...I hope you can see the workers' faces too."
+  },
+  {
+   "key": "reply.npc_04_mido.5",
+   "value": "I can. Behind the numbers."
+  },
+  {
+   "key": "react.npc_03_kurose.6",
+   "value": "You post every single day, don't you? Are you getting rest? If a contract's unfair, come talk to me."
+  },
+  {
+   "key": "react.npc_03_kurose.7",
+   "value": "I read your name a lot in the entertainment segment. The photos you post are always lovely."
+  },
+  {
+   "key": "reply.npc_03_kurose.6",
+   "value": "Huh? No one's ever said that to me before...!"
+  },
+  {
+   "key": "reply.npc_03_kurose.7",
+   "value": "Ehehe, being read on the news is kind of embarrassing."
+  },
+  {
+   "key": "react.npc_02_kanzaki.5",
+   "value": "You're the young mathematician, aren't you? I once read about your paper in the science segment."
+  },
+  {
+   "key": "reply.npc_02_kanzaki.5",
+   "value": "An honor. ...Though the formula that was read out was slightly off."
+  },
+  {
+   "key": "react.npc_08_dojima.5",
+   "value": "A detective. I might have run into you at a protest or two. ...In either sense."
+  },
+  {
+   "key": "react.npc_08_dojima.6",
+   "value": "I read the breaking news when you solved that case. I watched the press conference from the reporters' seats."
+  },
+  {
+   "key": "reply.npc_08_dojima.5",
+   "value": "Don't remember. But the ones sitting with linked arms all had serious faces."
+  },
+  {
+   "key": "reply.npc_08_dojima.6",
+   "value": "...The reporters' seats were noisy that day."
+  },
+  {
+   "key": "react.hero.7",
+   "value": "You're {player}, right? If you feel uneasy on your own, come talk to me anytime."
+  },
+  {
+   "key": "react.hero.8",
+   "value": "{player}. ...Got it. Remembering the names of people off camera is a principle of mine."
+  }
+ ]
+}

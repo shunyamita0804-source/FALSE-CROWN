@@ -36,7 +36,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   // ゲームホールのラウンジのソファにロザリー・ココ・エミリーを座らせて並べる（12-05 本人の実機の場面）
   const sofa = await page.evaluate(() => {
     const { G, sim } = window.__fc; const s = G.state;
-    const want = ['npc_11_kisaragi', 'npc_03_kurose', 'npc_09_asahina', 'npc_05_shiraishi', 'npc_15_helena', 'npc_13_marta'].filter((id) => s.actors[id]);
+    const want = ['npc_11_kisaragi', 'npc_03_kurose', 'npc_09_asahina', 'npc_05_shiraishi', 'npc_15_helena'].filter((id) => s.actors[id]);
     const seats = ['hall_lounge_1_s1', 'hall_lounge_1_s2', 'hall_lounge_2_s1', 'hall_lounge_2_s2'];
     sim.placeIn(s, 'hero', 'main_arena', { x: 17, y: 13 });
     const used = [];
@@ -53,7 +53,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   // リビングの食卓（12-05 本人の実機の場面）：奥の列 4 人と手前の列 4 人
   const dine = await page.evaluate(() => {
     const { G, sim } = window.__fc; const s = G.state;
-    const ids = ['npc_03_kurose', 'npc_11_kisaragi', 'npc_06_kiryu', 'npc_02_kanzaki', 'npc_07_tachibana', 'npc_05_shiraishi', 'npc_15_helena', 'npc_14_nora', 'npc_04_mido', 'npc_09_asahina'].filter((id) => s.actors[id]);
+    const ids = ['npc_03_kurose', 'npc_11_kisaragi', 'npc_06_kiryu', 'npc_02_kanzaki', 'npc_07_tachibana', 'npc_05_shiraishi', 'npc_15_helena', 'npc_04_mido', 'npc_09_asahina'].filter((id) => s.actors[id]);
     const seats = ['dining_N1', 'dining_N2', 'dining_N4', 'dining_N5', 'dining_S1', 'dining_S2', 'dining_S4', 'dining_S5'];
     sim.placeIn(s, 'hero', 'dining', { x: 8, y: 12 });
     const used = [];

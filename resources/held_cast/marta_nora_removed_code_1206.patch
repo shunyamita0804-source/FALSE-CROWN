@@ -1,0 +1,223 @@
+diff --git a/src/core/routine.ts b/src/core/routine.ts
+index ff464b1..9d181ff 100644
+--- a/src/core/routine.ts
++++ b/src/core/routine.ts
+@@ -38,7 +38,7 @@ export function morningShowerAt(s: GameState, id: CharId): number {
+ export const TOILET_PER_DAY: Record<string, number> = {
+   // 女性（多め）
+   npc_03_kurose: 5, npc_09_asahina: 5, npc_11_kisaragi: 5,
+-  npc_05_shiraishi: 4, npc_15_helena: 4, npc_13_marta: 4, npc_14_nora: 4,
++  npc_05_shiraishi: 4, npc_15_helena: 4,
+   // 男性
+   npc_07_tachibana: 4,
+   npc_02_kanzaki: 3, npc_04_mido: 3, npc_06_kiryu: 3, npc_08_dojima: 3, npc_10_kujo: 3, npc_12_kuze: 3,
+diff --git a/src/core/washEvents.ts b/src/core/washEvents.ts
+index 90213ff..70c372e 100644
+--- a/src/core/washEvents.ts
++++ b/src/core/washEvents.ts
+@@ -53,7 +53,7 @@ const styleOf = (id: CharId): string => SPEECH_STYLE[id] ?? 'casual';
+  * 0〜3
+  */
+ export const ROMANCE: Record<string, number> = {
+-  npc_11_kisaragi: 3, npc_03_kurose: 2, npc_13_marta: 2, npc_14_nora: 1, npc_05_shiraishi: 1, npc_09_asahina: 0, npc_15_helena: 0,
++  npc_11_kisaragi: 3, npc_03_kurose: 2, npc_05_shiraishi: 1, npc_09_asahina: 0, npc_15_helena: 0,
+   // 男性は 2026-12-05 本人の決定：一番強いのがリチャード、次がダニー。フェリックス・マイク・ヴィクターが中くらい、レオンとアルバートはなし
+   npc_04_mido: 3, npc_07_tachibana: 2, npc_10_kujo: 1, npc_06_kiryu: 1, npc_08_dojima: 1, npc_02_kanzaki: 0, npc_12_kuze: 0,
+ };
+diff --git a/src/data/characters.ts b/src/data/characters.ts
+index bde2f27..34e9a90 100644
+--- a/src/data/characters.ts
++++ b/src/data/characters.ts
+@@ -22,8 +22,6 @@ export type NpcId =
+   | 'npc_10_kujo'
+   | 'npc_11_kisaragi'
+   | 'npc_12_kuze'
+-  | 'npc_13_marta'
+-  | 'npc_14_nora'
+   | 'npc_15_helena';
+ export type CharId = HeroId | NpcId;
+ 
+@@ -197,22 +195,6 @@ const BASE: CharacterBase[] = [
+     favoriteRooms: ['study', 'main_arena'],
+     rules: {},
+   },
+-  {
+-    id: 'npc_13_marta', gender: 'f', age: 37, job: '労働組合の交渉担当',
+-    profile: '労働組合で交渉を担当してきた女性。弱い立場の人に声をかけて仲間を集め、実際に起きた約束破りや不公平を突いて対抗する輪を作る。仲間が離れていくのは許せない。',
+-    secret: '主催者が出資する会社との労働争議で、和解に応じ、仲間を守りきれなかった。',
+-    palette: { hair: '#e2cf9a', skin: '#f2d6c0', coat: '#5a3a8c', accent: '#c8ccd4', pants: '#2c2a30' },
+-    favoriteRooms: ['dining', 'talk_room'],
+-    rules: {},
+-  },
+-  {
+-    id: 'npc_14_nora', gender: 'f', age: 29, job: 'アナウンサー',
+-    profile: '人気ニュース番組のアナウンサー。聞き上手で、気づけば噂の真ん中にいる。自分ではうそをつかないが、何をどの順で伝えるかで人を動かす。',
+-    secret: '過去の大会の失踪を追う特集の原稿を受け取りながら、本番で読まなかった。',
+-    palette: { hair: '#17161b', skin: '#f6dccb', coat: '#2a5bd0', accent: '#f4ecd8', pants: '#1e2c5a' },
+-    favoriteRooms: ['dining', 'main_arena', 'talk_room'],
+-    rules: {},
+-  },
+   {
+     id: 'npc_15_helena', gender: 'f', age: 32, job: '理科の教師',
+     profile: '理科の教師。理屈と数字で物事を見て、感情論や根拠のない話を嫌う。男性には最初から壁を作り、返事も短い。女性には口は冷たいが面倒見がよい。',
+@@ -306,13 +288,12 @@ export function hiddenToPersonality(h: Hidden): Personality {
+ export const NEUTRAL_PERSONALITY: Personality = hiddenToPersonality(Object.fromEntries(HIDDEN_KEYS.map((k) => [k, 5])) as Hidden);
+ 
+ /**
+- * 一旦、参加者の候補から外している人（2026-12-02 本人：NPC はボイスをほぼ全部付けられる人数にするため、アナウンサーとマルタは外す）。
+- * データ（台詞・絵・声）は残してあり、ここから消せば候補に戻る。外した人の生活イベントの写しは resources/held_cast/。
++ * 参加者の候補（2026-12-02 にマルタとアナウンサーのノーラを候補から外し、2026-12-06 本人の指示で 2 人をゲームから削除した）。
++ * 2 人の台詞・数値・絵・声は resources/held_cast/ に退避してある（戻し方は同じ場所の README）。
+  * 新しいヘレナ（npc_15_helena）は 2026-12-02 に絵が届いて候補に入った（候補 12 人から 11 人を抽選）。
+  */
+-export const HELD_IDS: readonly string[] = ['npc_13_marta', 'npc_14_nora'];
+ 
+-/** 定義のある全員（外している人も含む。古いセーブの顔ぶれを読む時に使う） */
++/** 定義のある全員（古いセーブの顔ぶれを読む時にも使う） */
+ const ALL_DEFS: CharacterDef[] = BASE.map((b) => {
+   const p = PROFILES[b.id];
+   if (!p) throw new Error(`npc_profiles.json に ${b.id} がない`);
+@@ -327,11 +308,11 @@ const ALL_DEFS: CharacterDef[] = BASE.map((b) => {
+   }
+   return def;
+ });
+-/** 候補の全員（参加者の抽選の元。ユリウスなど 2 周目の人と、一旦外している人は入れない） */
+-export const POOL_NPCS: CharacterDef[] = ALL_DEFS.filter((n) => !HELD_IDS.includes(n.id));
++/** 候補の全員（参加者の抽選の元。ユリウスなど 2 周目の人は入れない） */
++export const POOL_NPCS: CharacterDef[] = ALL_DEFS.slice();
+ export const POOL_IDS: NpcId[] = POOL_NPCS.map((n) => n.id);
+ 
+-/** 定義のある全員（今回の参加者でない人・一旦外している人も引ける） */
++/** 定義のある全員（今回の参加者でない人も引ける） */
+ export const NPC_BY_ID: Record<NpcId, CharacterDef> = Object.fromEntries(ALL_DEFS.map((n) => [n.id, n])) as Record<NpcId, CharacterDef>;
+ 
+ /** 1 回のゲームに出る NPC の人数（主人公を入れて 12 人） */
+@@ -348,7 +329,7 @@ export const NPCS: CharacterDef[] = [];
+ export const NPC_IDS: NpcId[] = [];
+ export const ALL_IDS: CharId[] = [];
+ 
+-/** 今回の顔ぶれを決める。定義にない ID は捨て、表の順に並べる（一旦外した人がいる古いセーブも、その顔ぶれのまま続けられる） */
++/** 今回の顔ぶれを決める。定義にない ID は捨て、表の順に並べる（削除した人がいる古いセーブは、その人を除いて続ける） */
+ export function setCast(ids: readonly string[]): NpcId[] {
+   const want = new Set(ids);
+   const cast = ALL_DEFS.map((n) => n.id).filter((id) => want.has(id));
+diff --git a/src/npc/lines.ts b/src/npc/lines.ts
+index 676109d..1a3b722 100644
+--- a/src/npc/lines.ts
++++ b/src/npc/lines.ts
+@@ -245,40 +245,6 @@ const L: Record<NpcId, Partial<Lines>> = {
+     info_bought: ['貴重な話をありがとう。対価を払おう。'], info_free: ['無償で教えてくれるとは。ありがとう、心に留めておこう。'], info_counter: ['その知見なら、{x}が相応だろうね。'], info_pass: ['その値では、少々手が出んな。'], loan_ok: ['よかろう、貸そう。期限は守ってくれたまえ。'], repay_late: ['遅れはしたが、返してくれたことに礼を言おう。'], loan_thanks: ['ありがとう、助かるよ。期限までには必ず返そう。'], offer_taken: ['ありがとう。よろしく頼むよ。'],
+     callout: ['やあ、少しよいかな。'],
+   },
+-  npc_13_marta: {
+-    pledge_ok: ['ええ、次は協力しましょう。中身はルールを聞いてから、一緒に決めよう。'],
+-    pledge_okKnown: ['ええ、協力しましょう。どう助け合うかは、始まってから一緒に決めよう。'],
+-    pledge_offerKnown: ['このあとの競技、組めそうなら協力しましょう。'],
+-    busy: ['ごめん、今は手が離せないの。あとで聞くね。'],
+-    coop_cancel: ['……そう。分かった。'],
+-    greetAgain: ['あら、また会ったね。', 'さっきぶり。何かあった？'],
+-    pledge_offer: ['次の競技、同じ場になったら組みましょう。中身はルールを聞いてから、一緒に決めればいい。'],
+-    greetWary: ['……あなたのやり方、ちゃんと見てるからね。'],
+-    smalltalk: ['困ってる人ほど、困ってるって言わないのよ。だから先にこっちから声をかけるの。', '交渉で一番大事なのは、相手が何を守りたいか知ること。お金の話は、その後でいい。', 'ここの食事、ちゃんと温かいのがいいね。冷めた弁当で夜中まで団体交渉、なんて日もあったから。', '約束は、守られなかった時にどうするかまで決めておくの。そうしないと、弱い方が泣き寝入りになる。', '一人で抱えてること、ない？ 話すだけでも、少しは軽くなるよ。'],
+-    refuse: ['それは受けられない。条件を変えてから、もう一度来て。'],
+-    propose_nap: ['お互いに手を出さない。まずはそこから約束しましょう。'],
+-    noInfo: ['今は、渡せる話がないの。ごめんね。'], accuseBelieve: ['……そう。本当なら、見過ごせないね。'], accuseDoubt: ['証拠のない話で、人を責めることはしないよ。'],
+-    toPrison: ['……監獄ね。でも、ここにも声を上げられない人はいる。'],
+-    info_bought: ['いい話だね。きちんと払うよ。'], info_free: ['ただで教えてくれるの？ ありがとう。この借りは覚えておく。'], info_counter: ['その話なら、{x}が妥当なところだね。'], info_pass: ['その値段じゃ、うちは呑めないよ。'], loan_ok: ['いいよ、貸す。期限だけは、ちゃんと決めておきましょう。'], repay_late: ['遅れたけど、返してくれた。それなら責めないよ。'], loan_thanks: ['助かる。期限までに、必ず返すから。'], offer_taken: ['話がまとまってよかった。よろしくね。'],
+-    callout: ['ねえ、ちょっといい？ 話があるの。'],
+-  },
+-  npc_14_nora: {
+-    pledge_ok: ['はい、次は協力しましょう。中身はルールを聞いてから、ちゃんと相談させてください。'],
+-    pledge_okKnown: ['はい、協力しましょう。どう動くかは、始まってから相談させてください。'],
+-    pledge_offerKnown: ['このあとの競技、組めそうなら協力しませんか？'],
+-    busy: ['すみません、今は手が離せなくて。'],
+-    coop_cancel: ['……そうですか。分かりました。'],
+-    greetAgain: ['あ、また会いましたね。', '先ほどぶりです。どうかしましたか？'],
+-    pledge_offer: ['次の競技、同じ場になったら組みませんか？ 中身はルールを聞いてから、ちゃんと相談しましょう。'],
+-    greetWary: ['……あなたのこと、いろんな人から聞いてますよ。いい話ばかりじゃなく。'],
+-    smalltalk: ['原稿って、同じ事実でも並べる順番で、聞こえ方がまるで変わるんです。', 'ここに来てから、毎晩だれかの打ち明け話を聞いてる気がします。職業病ですね。', '本番前は、口の中で早口言葉を三回。それだけは、ここでも続けてます。', '私、うそはつきませんよ。言わないことは、ありますけど。', 'あなたから見て、今いちばん話題の人って誰です？ 私の取材メモと比べたくて。'],
+-    refuse: ['ごめんなさい、それはお受けできません。'],
+-    propose_nap: ['お互いに手を出さない。まずはそれだけ、約束しませんか？'],
+-    noInfo: ['今は、お伝えできることがないんです。'], accuseBelieve: ['……裏が取れたら、私も動きます。'], accuseDoubt: ['一つの話だけじゃ、ニュースにはできません。'],
+-    toPrison: ['……監獄から中継、なんてね。大丈夫、まだ終わってません。'],
+-    info_bought: ['いいネタですね。きちんとお支払いします。'], info_free: ['無料で、ですか？ ありがとうございます。出どころは伏せておきますね。'], info_counter: ['その話なら、{x}でどうでしょう。'], info_pass: ['その値段だと、今回は見送りますね。'], loan_ok: ['いいですよ。期限だけ、はっきりさせておきましょう。'], repay_late: ['遅れましたけど、ちゃんと返ってきました。ありがとうございます。'], loan_thanks: ['助かります。期限までに、必ずお返ししますね。'], offer_taken: ['決まりですね。よろしくお願いします。'],
+-    callout: ['あの、ちょっとだけいいですか？'],
+-  },
+   // ヘレナ（2026-12-02）：理屈と数字。男性には壁、女性には口は冷たいが面倒見がよい。短く言い切る
+   npc_15_helena: {
+     pledge_ok: ['いいわ。次は協力する。条件は、ルールを聞いてからよ。'],
+diff --git a/src/npc/speech.ts b/src/npc/speech.ts
+index 346e476..9030ff4 100644
+--- a/src/npc/speech.ts
++++ b/src/npc/speech.ts
+@@ -1,8 +1,8 @@
+ /**
+  * NPC の口調の型（録音済みの声 voice.json を基準にした話し方）。
+  * 会話の共通の返事（ui.json の「」の台詞）は、型ごとの言い回し `キー@型` を持てる。無い型は元の文。
+- * - polite：です・ます（レオン、ココ、クロエ、ノーラ）
+- * - casual：くだけた話し方（マイク、ダニー、エミリー、マルタ）
++ * - polite：です・ます（レオン、ココ、クロエ）
++ * - casual：くだけた話し方（マイク、ダニー、エミリー）
+  * - stern：硬く短い男性の話し方（リチャード、ヴィクター、フェリックス）
+  * - lady：〜わ・〜よ（ロザリー、ヘレナ）
+  * - elder：落ち着いた年長者の話し方（アルバート）
+@@ -24,8 +24,6 @@ export const SPEECH_STYLE: Record<string, SpeechStyle> = {
+   npc_10_kujo: 'stern',
+   npc_11_kisaragi: 'lady',
+   npc_12_kuze: 'elder',
+-  npc_13_marta: 'casual',
+-  npc_14_nora: 'polite',
+   npc_15_helena: 'lady',
+ };
+ 
+@@ -42,8 +40,6 @@ export const YOU: Record<string, string> = {
+   npc_10_kujo: 'お前',
+   npc_11_kisaragi: 'あなた',
+   npc_12_kuze: '君',
+-  npc_13_marta: 'あなた',
+-  npc_14_nora: 'あなた',
+   npc_15_helena: 'あなた',
+ };
+ 
+diff --git a/src/story/hiddendata.ts b/src/story/hiddendata.ts
+index ba0c864..87a3b53 100644
+--- a/src/story/hiddendata.ts
++++ b/src/story/hiddendata.ts
+@@ -74,8 +74,6 @@ const EVIDENCE_SRC: Evidence[] = [
+   { id: 'E10', person: 'npc_10_kujo', subject: '{short:npc_10_kujo}', text: '過去の参加者カードに、{name:npc_10_kujo}の名前。' },
+   { id: 'E11', person: 'npc_11_kisaragi', subject: '{short:npc_11_kisaragi}', text: 'オブザーバーから{name:npc_11_kisaragi}への、公開されていない依頼書。中身は別の記録にある。' },
+   { id: 'E12', person: 'npc_12_kuze', subject: '{short:npc_12_kuze}', text: 'CROWN 計画の発足の文書に、{name:npc_12_kuze}の署名。' },
+-  { id: 'E13', person: 'npc_13_marta', subject: '{short:npc_13_marta}', text: '主催者が出資する会社との労働争議の和解書。組合側の交渉担当の欄に、{name:npc_13_marta}の署名。' },
+-  { id: 'E14', person: 'npc_14_nora', subject: '{short:npc_14_nora}', text: '過去の大会の失踪を追う特集の原稿。読み手の欄に{name:npc_14_nora}の名前、放送の記録には「見送り」。' },
+   { id: 'E15', person: 'npc_15_helena', subject: '{short:npc_15_helena}', text: '主催者が出資する大学の研究室の論文の写し。筆頭著者は教授、実験の記録の筆跡は{name:npc_15_helena}のもの。' },
+ ];
+ const H07_SRC: Quiz[] = [
+@@ -91,8 +89,6 @@ const H07_SRC: Quiz[] = [
+   { prompt: '{short:npc_10_kujo}', options: ['過去の参加者', '約束と裏切りの研究', '招待状の照合の相手'], answer: 0, evidence: ['E10'] },
+   { prompt: '{short:npc_11_kisaragi}', options: ['数理モデルの開発', '過去の競技の記録を持つ', '主催者からの依頼'], answer: 2, evidence: ['E11'] },
+   { prompt: '{short:npc_12_kuze}', options: ['主催者の出資先の広告モデル', '消えた元相方を探す', '計画の創設者'], answer: 2, evidence: ['E12'] },
+-  { prompt: '{short:npc_13_marta}', options: ['出資先との争議の和解', '過去の競技の記録を持つ', '計画の創設者'], answer: 0, evidence: ['E13'] },
+-  { prompt: '{short:npc_14_nora}', options: ['研究への出資', '失踪の特集を見送った', '過去の参加者'], answer: 1, evidence: ['E14'] },
+   { prompt: '{short:npc_15_helena}', options: ['過去の競技の記録を持つ', '研究の成果を奪われた', '主催者からの依頼'], answer: 1, evidence: ['E15'] },
+ ];
+ 
+diff --git a/src/ui/ceremony.ts b/src/ui/ceremony.ts
+index f90499d..269132e 100644
+--- a/src/ui/ceremony.ts
++++ b/src/ui/ceremony.ts
+@@ -45,7 +45,6 @@ function stages(): Stage[] {
+       lines: [
+         { who: 'host', text: t('cer.h1', { n: d1.players }), voice: 'cer_h1' },
+         { who: 'npc_09_asahina', text: t('cer.r1a') },
+-        { who: 'npc_14_nora', text: t('cer.r1c') },
+         { who: 'npc_04_mido', text: t('cer.r1b') },
+       ],
+     },
+@@ -103,7 +102,6 @@ function stages(): Stage[] {
+       lines: [
+         { who: 'host', text: t('cer.h6'), voice: 'cer_h6' },
+         { who: 'npc_05_shiraishi', text: t('cer.r6a') },
+-        { who: 'npc_13_marta', text: t('cer.r6c') },
+         { who: 'npc_12_kuze', text: t('cer.r6b') },
+       ],
+     },

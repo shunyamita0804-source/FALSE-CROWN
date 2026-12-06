@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { autoAdvance } from '../src/core/autoplay';
 import { adoptCast, aliveIds, newGame } from '../src/core/state';
-import { ALL_IDS, ALWAYS_IDS, CAST_SIZE, DEFAULT_CAST, HELD_IDS, NPC_BY_ID, NPC_IDS, POOL_IDS, drawCast, setCast, type NpcId } from '../src/data/characters';
+import { ALL_IDS, ALWAYS_IDS, CAST_SIZE, DEFAULT_CAST, NPC_BY_ID, NPC_IDS, POOL_IDS, drawCast, setCast, type NpcId } from '../src/data/characters';
 import { CONFIG } from '../src/data/config';
 import { loadGame, saveGame, setStorage } from '../src/save/save';
 import { homeOf } from '../src/world/rooms';
@@ -18,11 +18,12 @@ const LAST = CONFIG.schedule[CONFIG.schedule.length - 1].day;
 afterEach(() => { setCast(DEFAULT_CAST); });
 
 describe('参加者の抽選', () => {
-  it('マルタ・ノーラは一旦候補の外、ヘレナが候補に入る（2026-12-02）。抽選は主人公＋11 人・シードで決まり、オープニングの 3 人以外は誰もが抜けることがある', () => {
+  it('マルタ・ノーラは削除（2026-12-06）、ヘレナが候補に入る（2026-12-02）。抽選は主人公＋11 人・シードで決まり、オープニングの 3 人以外は誰もが抜けることがある', () => {
     expect(POOL_IDS).not.toContain('npc_13_marta');
     expect(POOL_IDS).not.toContain('npc_14_nora');
     expect(POOL_IDS).not.toContain('npc_02_julius');
-    for (const id of HELD_IDS) expect(NPC_BY_ID[id as NpcId], id).toBeTruthy();
+    expect(NPC_BY_ID['npc_13_marta' as NpcId]).toBeUndefined();
+    expect(NPC_BY_ID['npc_14_nora' as NpcId]).toBeUndefined();
     expect(POOL_IDS).toContain('npc_15_helena');
     const seen = new Set<string>();
     for (let seed = 1; seed <= 200; seed++) {
@@ -39,9 +40,14 @@ describe('参加者の抽選', () => {
     expect([...seen].sort()).toEqual(POOL_IDS.filter((id) => !ALWAYS_IDS.includes(id)).sort());
   });
 
-  it('一旦外した人がいる古いセーブも、その顔ぶれのまま読める', () => {
+  it('削除した人（マルタ）がいる古いセーブは読み込まず、はじめからを案内する', () => {
     const keep = [...DEFAULT_CAST.slice(0, 10), 'npc_13_marta'];
-    expect(setCast(keep)).toContain('npc_13_marta');
+    expect(setCast(keep)).not.toContain('npc_13_marta');
+    setCast(DEFAULT_CAST);
+    const s = newGame({ gender: 'f', name: 'テスト', seed: 5 });
+    s.actors['npc_13_marta' as NpcId] = { ...s.actors[DEFAULT_CAST[0]] };
+    expect(saveGame(s)).toBe(true);
+    expect(loadGame()).toBeNull();
   });
 
   it('新しいゲーム（抽選あり）は、その顔ぶれで人物・部屋・関係を作り、保存・再開しても同じ', () => {

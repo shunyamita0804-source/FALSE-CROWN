@@ -53,7 +53,7 @@ const styleOf = (id: CharId): string => SPEECH_STYLE[id] ?? 'casual';
  * 0〜3
  */
 export const ROMANCE: Record<string, number> = {
-  npc_11_kisaragi: 3, npc_03_kurose: 2, npc_13_marta: 2, npc_14_nora: 1, npc_05_shiraishi: 1, npc_09_asahina: 0, npc_15_helena: 0,
+  npc_11_kisaragi: 3, npc_03_kurose: 2, npc_05_shiraishi: 1, npc_09_asahina: 0, npc_15_helena: 0,
   // 男性は 2026-12-05 本人の決定：一番強いのがリチャード、次がダニー。フェリックス・マイク・ヴィクターが中くらい、レオンとアルバートはなし
   npc_04_mido: 3, npc_07_tachibana: 2, npc_10_kujo: 1, npc_06_kiryu: 1, npc_08_dojima: 1, npc_02_kanzaki: 0, npc_12_kuze: 0,
 };

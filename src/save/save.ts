@@ -5,7 +5,7 @@
  */
 import { hashString } from '../core/rng';
 import { SAVE_VERSION, adoptCast } from '../core/state';
-import { NPC_IDS, setCast } from '../data/characters';
+import { NPC_BY_ID, NPC_IDS, setCast } from '../data/characters';
 import type { GameState } from '../core/types';
 import { CONFIG, type Difficulty } from '../data/config';
 import { relocateStranded } from '../world/sim';
@@ -80,7 +80,10 @@ function validateRaw(raw: string | null): { ok: true; state: GameState; savedAt:
     if (typeof env.data !== 'string' || hashString(env.data) !== env.sum) return { ok: false, error: 'データが破損しています' };
     if (env.version > SAVE_VERSION) return { ok: false, error: '新しいバージョンのセーブデータです' };
     // 旧称（アセンブル・テスト）で残った記録の文は、今の名前に読み替える（2026-11-29 本人の指示）
-    const state = migrate(JSON.parse(env.data.split('アセンブル・テスト').join('アセンブルパズル')) as GameState, env.version);
+    const raw0 = JSON.parse(env.data.split('アセンブル・テスト').join('アセンブルパズル')) as GameState;
+    // 参加者から削除した人（2026-12-06 マルタ・ノーラ）がいる古いセーブは、その人の分を作れないので続けられない
+    if (Object.keys(raw0.actors ?? {}).some((id) => id !== 'hero' && !(id in NPC_BY_ID))) return { ok: false, error: '今はいない参加者が出ている古いセーブです。はじめから遊んでください' };
+    const state = migrate(raw0, env.version);
     if (!state.actors?.hero || typeof state.day !== 'number' || !state.rng) return { ok: false, error: 'データの形式が不正です' };
     return { ok: true, state, savedAt: env.savedAt };
   } catch {
