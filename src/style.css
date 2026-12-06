@@ -1996,6 +1996,8 @@ html[data-ui-assets~="talk/window"] .dlg-next { right: -40px; bottom: -14px; }
 /* 影（drop-shadow）は付けない。左右のぼかし（mask）が影ごと箱の形に切るので、人物の後ろに黒い四角が出ていた（2026-12-03 本人の実機の指摘。全員共通）。
    オブザーバーの画面越しの姿（.feed）の青い光はそのまま */
 .bust.dlg-portrait:not(.feed) { filter: none; }
+/* 台詞の画面を上に重ねている間は、下の画面の人物の絵を隠す（同じ人が左右に 2 枚出ていた。2026-12-06 本人の実機。ui/screens.ts playStory） */
+.bust.dlg-portrait.under-story { visibility: hidden; }
 
 /* 会話の人物は小さめにして上半身まで見せる（2026-11-28 本人の指示「顔がアップすぎる」）。絵全体を枠の後ろまで下ろし、胸から上が枠の上に出る */
 .bust.bust-art.dlg-portrait { top: auto; height: 360px; bottom: calc(150px + var(--safe-bottom)); }
