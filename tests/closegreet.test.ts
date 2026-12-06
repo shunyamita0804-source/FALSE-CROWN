@@ -6,7 +6,7 @@ import data from '../src/data/greet_close.json';
 import { freshState } from './helpers';
 
 describe('仲良し段のあいさつ', () => {
-  it('40 で入り、30 を下回るまで戻らない', () => {
+  it('50（打ち解けた段）で入り、45 を下回るまで戻らない（2026-12-06 の距離感。前は 40/30）', () => {
     const s = freshState(1);
     initFriendship(s);
     const npc = 'npc_03_kurose';
@@ -16,7 +16,7 @@ describe('仲良し段のあいさつ', () => {
     addFriend(s, 'hero', npc, 6);
     expect(friendOf(s, npc)).toBeGreaterThanOrEqual(CLOSE_TIER.up);
     expect(closeLine(s, npc, 'morning')?.src).toBe('おはよー！ えへへ、今日いちばんに会えちゃった。');
-    s.friend![npc] = 33;
+    s.friend![npc] = CLOSE_TIER.down;
     expect(isClose(s, npc)).toBe(true);
     addFriend(s, 'hero', npc, -15);
     expect(isClose(s, npc)).toBe(false);

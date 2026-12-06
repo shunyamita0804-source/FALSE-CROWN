@@ -30,7 +30,7 @@ import { inviteSneak } from './lifeLate';
 import { jobMishapLine } from '../core/heroJob';
 import { closedIn, fleeToCubicle, lingerInCubicle } from '../world/toilet';
 import { fillWash } from '../core/washEvents';
-import { KNOCK, LINGER_MS, dareOut, doorDue, knockCount, knockLines, knockable, markStageOne, resolveDoor, resolveKnock, resolveToilet, toiletKind, toiletLines, type DoorPick, type KnockPick, type ToiletPick } from '../core/wcKnock';
+import { KNOCK, LINGER_MS, dareOut, doorDue, knockLines, trustAsk, knockable, markStageOne, resolveDoor, resolveKnock, resolveToilet, toiletKind, toiletLines, type DoorPick, type KnockPick, type ToiletPick } from '../core/wcKnock';
 import {
   LIFE, ITEMS, mishapAnswer, mishapGather, mishapOpen, lifeFriend, makeRequests, eatHint, eatText, finishNight, fridgeOf, giveItem, itemName, knownLovers, lifeOf, mishapTargets, nightLines, nightVerdict,
   nightRomance, refuseNight, takeFromFridge, type GatherKind, type ItemId, type MishapPick,
@@ -382,7 +382,7 @@ async function knockScene(n: NpcId, room: string): Promise<void> {
     await G.ui.playStory([
       { speaker: 'hero', text: U[`${pick}Line`] },
       { speaker: n, text: fillWash(s, L[pick], {}, n), expr: d > 0 ? 'smile' : 'wary' },
-      { speaker: 'narrator', text: dareOut(n, shower, pick) ? U.dareOut : U.end },
+      { speaker: 'narrator', text: dareOut(s, n, shower, pick) ? U.dareOut : U.end },
     ]);
     await stepOut(room);
     G.save();
@@ -397,7 +397,7 @@ async function toiletKnock(n: NpcId, room: string, TL: NonNullable<ReturnType<ty
   const U = KNOCK.ui;
   const nm = shortName(s, n);
   const worry = toiletKind(n) === 'worry';
-  const second = knockCount(s, n) >= 1;
+  const second = trustAsk(s, n);
   await G.ui.playStory([{ speaker: 'narrator', text: worry ? U.w_knock : U.s_knock }, { speaker: n, text: fillWash(s, TL.open, {}, n), expr: worry ? 'sad' : 'normal' }]);
   const opts: { label: string; value: ToiletPick; kind: 'secondary' }[] = worry
     ? [{ label: U.w_ask, value: 'ask', kind: 'secondary' }, { label: U.w_pretend, value: 'pretend', kind: 'secondary' }, { label: U.w_stay, value: 'stay', kind: 'secondary' }]

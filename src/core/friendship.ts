@@ -79,7 +79,16 @@ export function friendOf(s: GameState, npc: CharId): number {
  * 仲良し段（あいさつと声が変わる。本人の提案と決定 2026-12-03）。友好度 40 で入り、30 を下回ったら戻る。
  * 境目を行き来しても毎回変わらないよう、入った・出たは state.flags に残す。言い方は data/greet_close.json。
  */
-export const CLOSE_TIER = { up: 40, down: 30 } as const;
+export const CLOSE_TIER = { up: 50, down: 45 } as const;
+/**
+ * 距離感の段（2026-12-06 本人了承の設計案）：0 他人（0〜19）／1 顔見知り（20〜49）／2 打ち解けた（50〜79）／3 親しい（80〜）。
+ * 出来事の台詞は段で分ける。今までの「1 回目」の台詞は顔見知り、「2 回目」は打ち解けた段から（親しい段は当面 2 回目のまま）。
+ */
+export type DistTier = 0 | 1 | 2 | 3;
+export function distTier(s: GameState, npc: NpcId): DistTier {
+  const f = friendOf(s, npc);
+  return f >= FRIEND.tier.close ? 3 : f >= FRIEND.tier.open ? 2 : f >= FRIEND.tier.known ? 1 : 0;
+}
 export function isClose(s: GameState, npc: CharId): boolean {
   if (npc === 'hero') return false;
   const k = `closeTier:${npc}`;
@@ -122,6 +131,13 @@ export function addFriend(s: GameState, a: CharId, b: CharId, delta: number, key
   if (isTrueAlly(s, npc) || !delta) return 0;
   // 鍵の無い呼び出しは、開発者メニューとテストの直接の調整（ゲームの出来事は必ず鍵を付ける）
   if (delta > 0 && key !== undefined && !gainsFriend(key)) {
+    // 同じ出来事は 1 回だけ。友好度の代わりに、見えない好感（rel.like）が半分だけ動き、相手の様子の一言が出る（2026-12-06 設計案）
+    const ek = `fr:${npc}:${key}`;
+    s.relEvents ??= [];
+    if (s.relEvents.includes(ek)) return 0;
+    s.relEvents.push(ek);
+    const r = s.actors[npc].rel?.hero;
+    if (r) r.like = Math.max(-100, Math.min(100, r.like + Math.max(1, Math.round(delta / 2))));
     const k = `mood:${npc}:${s.day}`;
     if (!s.flags[k]) { s.flags[k] = true; moods.push(npc); }
     return 0;

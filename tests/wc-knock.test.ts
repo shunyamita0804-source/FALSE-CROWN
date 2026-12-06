@@ -26,7 +26,7 @@ describe('異性の前室の続き：扉ごしの声とノック（2026-12-05 �
     expect(ROMANCE.npc_02_kanzaki).toBe(0);
     expect(ROMANCE.npc_12_kuze).toBe(0);
   });
-  it('扉ごしの声の後にだけノックでき、同じ日・同じ部屋・同じ人で 1 回', () => {
+  it('扉ごしの声の後にだけノックでき、同じ日・同じ部屋・同じ人で 1 回。台詞は距離感の段（他人・顔見知り・打ち解けた）で変わる', () => {
     const s = game();
     const n = 'npc_03_kurose';
     expect(doorDue(s, 'toilet_female', n)).toBe(true);
@@ -34,13 +34,27 @@ describe('異性の前室の続き：扉ごしの声とノック（2026-12-05 �
     resolveDoor(s, 'toilet_female', n, 'sorry');
     expect(doorDue(s, 'toilet_female', n)).toBe(false);
     expect(knockable(s, 'toilet_female', n)).toBe(true);
-    expect(knockLines(s, n)).toBe(KNOCK.people[n].knock1);
+    // 友好度 0（他人）は knock0、20 から knock1、50 から knock2（2026-12-06。前は「初めてか 2 回目か」）
+    expect(knockLines(s, n)).toBe(KNOCK.people[n].knock0);
     resolveKnock(s, 'toilet_female', n, 'talk');
     expect(knockable(s, 'toilet_female', n)).toBe(false);
-    // 次の日は 2 回目の台詞
     s.day = 3;
-    resolveDoor(s, 'toilet_female', n, 'sorry');
+    expect(knockLines(s, n)).toBe(KNOCK.people[n].knock0);
+    s.friend[n] = 20;
+    expect(knockLines(s, n)).toBe(KNOCK.people[n].knock1);
+    s.friend[n] = 50;
     expect(knockLines(s, n)).toBe(KNOCK.people[n].knock2);
+  });
+  it('他人の段の台詞が全員にあり、なれなれしい言い方をしない', () => {
+    for (const id of POOL_IDS) {
+      const P = KNOCK.people[id];
+      for (const k of ['open', 'open_s', 'sorry', 'talk', 'joke'] as const) expect(P.knock0?.[k], `${id} ${k}`).toBeTruthy();
+      for (const k of ['sorry', 'talk', 'joke'] as const) expect(P.shower?.knock0?.[k], `${id} shower ${k}`).toBeTruthy();
+      const T = P.toilet!;
+      for (const k of T.kind === 'worry' ? ['open', 'ask', 'pretend', 'stay'] : ['open', 'askNo', 'allyNo', 'drop']) expect(T.k0?.[k], `${id} toilet ${k}`).toBeTruthy();
+      const all = [...Object.values(P.knock0!), ...Object.values(P.shower!.knock0!), ...Object.values(T.k0!)].join('\n');
+      expect(all, id).not.toMatch(/\{you\}|うれしい|嬉しい|待って(る|た)|会いたい|♡|えへへ/);
+    }
   });
   it('ヘレナは軽口を嫌う、色恋の強い人は話す（軽口でも友好度は上がらない、12-06）', () => {
     const s = newGame({ gender: 'm', name: '試験', seed: 4, cast: POOL_IDS.filter((x) => x !== 'npc_08_dojima') });
@@ -65,10 +79,14 @@ describe('シャワーのノック（2026-12-05 本人「シャワーは少し�
       const P = KNOCK.people[id];
       for (const k of ['knock1', 'knock2'] as const) for (const p of ['sorry', 'talk', 'joke'] as const) expect(P.shower?.[k][p], `${id} ${k} ${p}`).toBeTruthy();
     }
+    // 他人の段では「開けてみなさい」は言わない（2026-12-06）。顔見知りから
+    expect(knockLines(s, 'npc_11_kisaragi', true).joke).not.toMatch(/開けてみなさい/);
+    expect(dareOut(s, 'npc_11_kisaragi', true, 'joke')).toBe(false);
+    s.friend.npc_11_kisaragi = 20;
     const L = knockLines(s, 'npc_11_kisaragi', true);
     expect(L.joke).toMatch(/開けてみなさい/);
-    expect(dareOut('npc_11_kisaragi', true, 'joke')).toBe(true);
-    expect(dareOut('npc_11_kisaragi', false, 'joke')).toBe(false);
+    expect(dareOut(s, 'npc_11_kisaragi', true, 'joke')).toBe(true);
+    expect(dareOut(s, 'npc_11_kisaragi', false, 'joke')).toBe(false);
     // トイレの返事はシャワーと別
     expect(knockLines(s, 'npc_11_kisaragi', false).joke).not.toBe(L.joke);
   });
@@ -97,7 +115,7 @@ describe('トイレのノック：人によって分ける（2026-12-05 本人�
     s.friend = { ...(s.friend ?? {}), [n]: 0 } as typeof s.friend;
     expect(resolveToilet(s, 'toilet_male', n, 'ask').key).toBe('askNo');
     const s2 = game();
-    s2.friend = { ...(s2.friend ?? {}), [n]: 50 } as typeof s2.friend;
+    s2.friend = { ...(s2.friend ?? {}), [n]: 30 } as typeof s2.friend;
     const before = Object.keys(s2.infos).length;
     const r = resolveToilet(s2, 'toilet_male', n, 'ask');
     expect(r.key).toBe('ask');
@@ -105,9 +123,12 @@ describe('トイレのノック：人によって分ける（2026-12-05 本人�
     expect(r.t).not.toBe(n);
     const after = Object.keys(s2.infos).length;
     expect(after).toBeGreaterThan(before);
-    // 2 回目からは信用している相手
-    s2.day = 3;
+    // 打ち解けた段（50）からは信用している相手。他人の段は k0
+    s2.friend[n] = 50;
     expect(toiletLines(s2, n)).toBe(KNOCK.people[n].toilet!.k2);
+    s2.friend[n] = 5;
+    expect(toiletLines(s2, n)?.open).toBe(KNOCK.people[n].toilet!.k0!.open);
+    expect(resolveToilet(s2, 'toilet_male', n, 'ally').key).toBe('allyNo');
   });
   it('心配の場面：声をかけても友好度は動かない（2026-12-06 から、上がるのはピース・品・メダル・信用度だけ）', () => {
     const s = game();

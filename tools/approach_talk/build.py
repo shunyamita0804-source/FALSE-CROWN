@@ -6,7 +6,7 @@
 台本の書き方（1 行 1 つ。# で始まる行は話題の始まり）
   !<返事の id> <文>              共通の返事（common.txt）
   @<npc id>                      ここからその人の台本
-  # <話題 id> <kind> [tier=25] [time=morning|day|night] [wing=living|prison] [res=good|mid|bad|prison] [hero=good|bad] [like=like|wary] [late=1|0]
+  # <話題 id> <kind> [tier=20] [time=morning|day|night] [wing=living|prison] [res=good|mid|bad|prison] [hero=good|bad] [like=like|wary] [late=1|0]
   > <台詞> | <表情>              相手の台詞（表情は省略可。（ で始まる台詞は地の文）
   ? <返事の文> | <友好度>         主人公の返事（台本ごとの文）
   ?= <共通の返事 id> | <友好度>   主人公の返事（共通の文）

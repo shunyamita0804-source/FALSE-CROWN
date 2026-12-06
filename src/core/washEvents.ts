@@ -11,7 +11,7 @@
 import data from '../data/wash_events.json';
 import type { CharId, NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
-import { addFriend, addRespect, friendOf, isClose } from './friendship';
+import { addFriend, addRespect, distTier, friendOf, isClose } from './friendship';
 import { addInfo, adjustRel, learn, shortName } from './state';
 import { wingNpcs } from './lifeScenes';
 import { CLOCK, clockMinutes } from './clock';
@@ -73,10 +73,11 @@ export function stuckHelper(s: GameState, n: NpcId): NpcId | undefined {
   return wingNpcs(s).filter((x) => x !== n && genderOf(s, x) === genderOf(s, n)).sort()[0];
 }
 
+/** 距離感の段（2026-12-06）：他人（20 未満）は DAY1 が first・それ以降は cool、顔見知り（20〜）は mid、打ち解けた段（50〜）から close */
 export function tierOf(s: GameState, id: NpcId): Tier {
-  if (s.day <= 1) return 'first';
-  if (isClose(s, id)) return 'close';
-  return friendOf(s, id) >= 20 ? 'mid' : 'cool';
+  const d = distTier(s, id);
+  if (d === 0) return s.day <= 1 ? 'first' : 'cool';
+  return d === 1 ? 'mid' : 'close';
 }
 /** 段の行（first・cool・mid・close が無ければ warm＝mid/close、cool＝first/cool の順に探す） */
 export function tierLine(s: GameState, m: ByTier, id: NpcId): string {

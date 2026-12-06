@@ -298,3 +298,21 @@ describe('競技の信用度（2026-12-06 本人）', () => {
     expect(keptTrust(s, 'hero', K, 'gate')).toBe(FRIEND.trust.highGain);
   });
 });
+
+describe('距離感の段（2026-12-06）', () => {
+  it('他人 0〜19／顔見知り 20〜49／打ち解けた 50〜79／親しい 80〜', async () => {
+    const { distTier } = await import('../src/core/friendship');
+    const s = freshState(21);
+    const out = [0, 19, 20, 49, 50, 79, 80, 100].map((v) => { s.friend![K] = v; return distTier(s, K); });
+    expect(out).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+  });
+  it('出来事で上がらなかった分は、見えない好感が半分だけ動く（同じ出来事は 1 回だけ）', () => {
+    const s = freshState(22);
+    const like0 = s.actors[K].rel.hero.like;
+    expect(addFriend(s, 'hero', K, 6, 'talk:x')).toBe(0);
+    expect(s.actors[K].rel.hero.like).toBe(like0 + 3);
+    addFriend(s, 'hero', K, 6, 'talk:x');
+    expect(s.actors[K].rel.hero.like).toBe(like0 + 3);
+    expect(friendOf(s, K)).toBe(0);
+  });
+});

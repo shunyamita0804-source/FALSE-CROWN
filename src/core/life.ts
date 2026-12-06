@@ -64,7 +64,7 @@ export const LIFE = {
   /** 監獄棟の人への差し入れ（冷蔵庫が無いので効きが大きい） */
   prisonGift: 1.5,
   /** 監獄棟へ移る人が品を頼むのに要る友好度 */
-  requestMin: 40,
+  requestMin: 50,
   /** 頼まれた品を届けた時に足す友好度 */
   requestKept: 4,
 } as const;

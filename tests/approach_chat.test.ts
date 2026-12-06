@@ -111,7 +111,7 @@ describe('話題', () => {
       const tps = CHAT_DATA.npcs[id].topics;
       for (const k of ['self', 'house', 'recap', 'next', 'gone', 'gossip', 'hero', 'probe']) expect(tps.some((t) => t.kind === k), `${id} ${k}`).toBe(true);
       for (const r of ['good', 'mid', 'bad', 'prison']) expect(tps.some((t) => t.kind === 'recap' && t.when?.res === r), `${id} recap ${r}`).toBe(true);
-      for (const t of [0, 40, 70]) expect(tps.some((x) => x.kind === 'probe' && (x.tier ?? 0) === t), `${id} probe ${t}`).toBe(true);
+      for (const t of [0, 50, 80]) expect(tps.some((x) => x.kind === 'probe' && (x.tier ?? 0) === t), `${id} probe ${t}`).toBe(true);
       expect(tps.filter((t) => t.kind === 'self').length).toBeGreaterThanOrEqual(8);
     }
   });
