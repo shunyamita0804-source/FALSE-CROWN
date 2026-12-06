@@ -13,6 +13,7 @@ import { addFriend, FRIEND, keptTrust } from './friendship';
 import { adjustRel } from './state';
 import type { GameState } from './types';
 import type { ArkState } from '../matches/ark';
+import { isArk2, type Ark2State } from '../matches/ark_deduction';
 import type { QuestState } from '../matches/quest';
 import { dealOutcome, membersOf, type CtState } from '../matches/ct';
 
@@ -88,7 +89,14 @@ export function applyCtSocial(g: GameState, s: CtState & { socialDone?: boolean 
 }
 
 /** ARK records only accepted invitations and the participants' observed destinations. */
-export function applyArkSocial(g: GameState, s: ArkState): void {
+export function applyArkSocial(g: GameState, s: ArkState | Ark2State): void {
+  if (isArk2(s)) {
+    if (s.socialDone || s.phase !== 'done') return;
+    s.socialDone = true;
+    // Only a jointly witnessed, accepted plan counts as kept. Absence is not proof of betrayal.
+    for (const p of s.promises) if (p.accepted && p.seen) pact(g, `ark2:${g.day}:${p.round}:${p.from}:${p.target}`, 'PANDEMIC ARK', p.from, p.target, true, true);
+    return;
+  }
   if (s.socialDone || s.phase !== 'done') return;
   s.socialDone = true;
   const seen = new Set<string>();

@@ -1,4 +1,5 @@
 import { ARK_AREAS } from "./ark_layout";
+import { ARK2_MAP } from './ark_deduction_layout';
 import type { RoomDef, DoorDef } from "../world/maps";
 import { ARK_HUB, ARK_KEYS, ARK_ROOMS } from "./ark_places";
 
@@ -53,6 +54,7 @@ const furnitureBlocks = (
             [13, 6, 16, 7],
           ];
 export const ARK_MAPS: Omit<RoomDef, "ambient">[] = [
+  ARK2_MAP,
   {
     id: ARK_HUB,
     name: "PANDEMIC ARK",

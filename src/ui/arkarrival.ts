@@ -7,6 +7,8 @@ import { Sound } from "../audio/audio";
 import { t } from "../i18n/i18n";
 import type { ArkState } from "../matches/ark";
 import { arkField } from "../matches/ark_field";
+import { ARK2, ARK2_ROLE, ARK2_ROLES, ark2Assign, isArk2, type Ark2Role } from '../matches/ark_deduction';
+import { ark2RoleCard } from './games/arkdeduction';
 import { moveActor, setRouteTo, speedOf } from "../world/sim";
 import { setReceptionCounter } from "../world/furniture";
 import {
@@ -21,6 +23,20 @@ import { button, closeLayer, h, openLayer } from "./dom";
 import { setScreenProvider } from "./worldscreen";
 import { screenZoom, releaseZoom } from "./asmbrief";
 import "./games/ark.css";
+
+async function arkRolePreference(slot: MatchSlot): Promise<void> {
+  const st = slot.state;
+  if (!isArk2(st) || st.assigned) return;
+  await new Promise<void>(resolve => {
+    let layer: ReturnType<typeof openLayer>;
+    const select = (role?: Ark2Role) => {
+      ark2Assign(st, role); ARK2.settle?.(G.state!, st); save(); closeLayer(layer); resolve();
+    };
+    const available = G.state!.actors.hero.pieces >= 1;
+    const body = h('div', { class: 'ark2-choice-options' }, ARK2_ROLES.map(role => h('div', { class: 'col', style: 'align-items:center;gap:10px;max-width:230px' }, ark2RoleCard(role, true), h('small', null, ARK2_ROLE[role].goal), button(`${ARK2_ROLE[role].name}を希望`, () => select(role), { disabled: !available }))));
+    layer = openLayer(h('div', { class: 'overlay ark2-choice' }, h('div', { class: 'panel' }, h('h2', null, '非公開の役職希望'), h('p', null, 'ピース1個。当選した場合だけ消費します。定員超過は抽選。落選時は残りの役職へランダム配属。'), body, h('p', { class: 'dim small' }, `所持ピース：${G.state!.actors.hero.pieces}。希望・当落・支払いはほかの参加者に公開しません。`), button('希望せずランダムで参加', () => select(), { kind: 'primary' }))), { pausesClock: true, name: 'ark2Preference' });
+  });
+}
 
 export function arkRoleReveal(slot: MatchSlot): Promise<void> {
   const s = G.state!,
@@ -54,6 +70,11 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
           ),
         );
       else {
+        if (isArk2(slot.state)) {
+          const role = slot.state.p.hero!.role;
+          body.append(h('div', { class: 'ark2-role-reveal' }, ark2RoleCard(role), h('div', null, h('small', null, 'PRIVATE · あなただけの役職'), h('h1', { style: `color:${ARK2_ROLE[role].color}` }, ARK2_ROLE[role].name), h('p', null, ARK2_ROLE[role].goal), h('p', null, ARK2_ROLE[role].ability), h('small', null, '役職の申告は自由。端末を他人に見せて正体を証明することはできません。'), button('役職を確認した', () => { s.flags[`arkRole:${s.day}`] = true; save(); closeLayer(layer); resolve(); }, { kind: 'primary' }))));
+          return;
+        }
         const role = arkField(st).roles.hero,
           infected = st.p.hero.infected;
         body.append(
@@ -231,6 +252,7 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
   save();
 }
 export async function arkBriefing(slot: MatchSlot): Promise<void> {
+  await arkRolePreference(slot);
   await arkReception(slot);
   G.fieldVisible = true;
   G.camFocus = { x: 8, y: 4 };

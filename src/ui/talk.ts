@@ -1,3 +1,4 @@
+import { isArk2, ark2Player } from '../matches/ark_deduction';
 /**
  * NPC との会話・交渉の画面。
  * 受諾・拒否・対案は npc/negotiation.ts の evaluate が決める（NPC 同士の交渉と同じ関数、プレイヤー専用の補正なし）。
@@ -138,6 +139,8 @@ type TalkOpts = { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; 
  * （約束を破った・救った・生き残った など。app/aftermath.ts）。競技中・作戦時間・2 人で話す時は流さない
  */
 export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
+  const ark = (opts.match ?? G.hall?.slot);
+  if (ark?.id === 'ark' && isArk2(ark.state) && (ark.state.phase !== 'meeting' || !ark2Player(ark.state, 'hero').alive || !ark2Player(ark.state, npc)?.alive)) { toast('会話は生存者の議論時間だけ行えます', 'info', 1500); return; }
   if (!opts.match && !G.hall && !G.strategy && !opts.pair && !opts.hallOpening) {
     const was = G.heroBusy;
     G.heroBusy = true;
