@@ -174,7 +174,7 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
         for (const a of alliance.members) for (const b of alliance.members) if (a !== b && trust[a]?.[b] !== undefined) trust[a][b] = Math.max(72, trust[a][b]);
       }
     }
-    return { priority: [...(s.tiePriority ?? [])], trust, past: questPast() };
+    return { priority: [...(s.tiePriority ?? [])], trust, past: questPast(), ...(matchId === 'ark' ? { balances: Object.fromEntries(ids.map(id => [id, s.actors[id].pieces])) } : {}) };
   }
   // メインマッチが準備中の日：所持ピースの多い順、同じならアセンブルパズルの順位（matches/hold.ts）
   if (matchId === 'hold') return { order: holdOrder(s) };

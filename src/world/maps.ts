@@ -9,6 +9,7 @@
  */
 import { ARK_MAPS } from '../matches/ark_maps';
 import { ARK_HUB } from '../matches/ark_places';
+import { ARK2_ROOM } from '../matches/ark_deduction_layout';
 import { t } from '../i18n/i18n';
 import { dataText } from '../i18n/data';
 import { applyFurniture, type GateFn } from './furnitureGrid';
@@ -364,6 +365,7 @@ const MEETING_SRC: RoomSrc[] = [
       // 同じ奥扉を競技ごとに接続。ARK 中は arkhall が to_ark を優先し、旧セーブは to_quest を使う。
       D('to_quest', 'up', 9, 2, 2, Q_PLAZA, 'to_reception', 'iron', 'クエスト広場', 'questOpen'),
       { ...D('to_ark', 'up', 9, 2, 2, ARK_HUB, 'to_reception', 'iron', 'PANDEMIC ARK', 'arkOpen'), noPlate: true },
+      { ...D('to_ark2', 'up', 9, 2, 2, ARK2_ROOM, 'to_reception', 'iron', 'PANDEMIC ARK', 'arkOpen'), noPlate: true },
     ],
     // 受付台を調べる（受付位置 (10,6) で上を向く）。受付の中身は world/reception.ts と app/game.ts
     // 受付台を片付けている競技の間（rcpNoCounter、world/furniture.ts）は調べられない

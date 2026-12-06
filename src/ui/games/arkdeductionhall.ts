@@ -1,0 +1,582 @@
+import { G } from "../../app/game";
+import type { CharId, NpcId } from "../../data/characters";
+import type { MatchSlot } from "../../core/types";
+import {
+  ARK2_TOTAL,
+  ark2Begin,
+  ark2Player,
+  ark2Alive,
+  ark2Near,
+  ark2Visible,
+  ark2Observe,
+  ark2Tick,
+  ark2PhaseLeft,
+  ark2Terminal,
+  type Ark2State,
+  type Ark2Phase,
+} from "../../matches/ark_deduction";
+import {
+  ARK2_ROOM,
+  ARK2_SIZE,
+  ARK2_AREAS,
+  ark2Sight,
+  ark2Floor,
+  ark2Start,
+  ark2Area,
+  type Ark2Point,
+} from "../../matches/ark_deduction_layout";
+import {
+  moveActor,
+  placeIn,
+  setPathTo,
+  setRouteTo,
+  speedOf,
+} from "../../world/sim";
+import { setFieldRules } from "../../world/fieldrules";
+import { ROOMS } from "../../world/maps";
+import { requestRender } from "../../display/renderGate";
+import { Sound } from "../../audio/audio";
+import { closeTalkLayers, type HallHooks } from "../hall";
+import { h, closeLayer, openLayer, toast, type Layer } from "../dom";
+import { face } from "../art";
+import { setWorldCanvas } from "../worldcanvas";
+import { setScreenProvider } from "../worldscreen";
+import type { MatchUi } from "../matchui";
+import { ark2Submit } from "./arkdeduction";
+
+const PHASE: Record<Ark2Phase, string> = {
+  entry: "探索会場へ",
+  explore: "探索",
+  reveal: "感染判定",
+  meeting: "議論",
+  vote: "匿名投票",
+  result: "投票結果",
+  done: "決着",
+};
+export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
+  const game = G.state!,
+    s = slot.state as Ark2State;
+  const originalDoors = [...ROOMS.reception.doors];
+  const arkDoor = originalDoors.find((d) => d.id === "to_ark2")!,
+    legacy = originalDoors.find((d) => d.id === "to_quest")!;
+  const originalTarget = arkDoor.to,
+    originalPlate = legacy.noPlate;
+  arkDoor.to = ARK2_ROOM;
+  arkDoor.noPlate = false;
+  legacy.noPlate = true;
+  ROOMS.reception.doors = [
+    arkDoor,
+    ...originalDoors.filter((d) => d !== arkDoor),
+  ];
+  game.flags.arkOpen = true;
+  let previousPhase = s.phase,
+    previousRound = s.round,
+    disposed = false,
+    announcement: Layer | undefined;
+  let renderAt = 0,
+    visualKey = "",
+    cardKey = "",
+    autoOpened = false;
+  const clear = (id: CharId) => {
+    const a = game.actors[id];
+    a.path = [];
+    a.route = [];
+    a.step = undefined;
+    a.intentV = undefined;
+  };
+  const positions = () => {
+    for (const id of s.players) {
+      const a = game.actors[id];
+      ark2Player(s, id).pos =
+        a.pos.room === ARK2_ROOM && ark2Player(s, id).alive
+          ? { x: a.pos.x, y: a.pos.y }
+          : null;
+    }
+  };
+  const rules = () =>
+    setFieldRules({
+      room: ["entry", "explore"].includes(s.phase) ? ARK2_ROOM : "main_arena",
+      canStep: (id) =>
+        !!s.p[id]?.alive && ["entry", "explore"].includes(s.phase),
+      visible: (id) =>
+        !s.p[id] ||
+        (ark2Player(s, id).alive &&
+          (s.phase !== "explore" || ark2Visible(s, "hero", id))),
+    });
+  const route = (id: CharId, pos: Ark2Point) => {
+    const a = game.actors[id];
+    if (a.pos.room !== ARK2_ROOM) {
+      if (!a.path.length && !a.route.length && !a.step)
+        setRouteTo(game, a, ARK2_ROOM, pos);
+    } else if (
+      !a.step &&
+      (!a.path.length ||
+        a.path.at(-1)?.x !== pos.x ||
+        a.path.at(-1)?.y !== pos.y)
+    )
+      setPathTo(game, a, pos.x, pos.y);
+  };
+  const gather = () => {
+    for (const [i, id] of s.players.entries()) {
+      clear(id);
+      placeIn(game, id, "main_arena", {
+        x: 5 + (i % 6) * 2,
+        y: 8 + Math.floor(i / 6) * 2,
+      });
+      game.actors[id].pos.dir = "up";
+    }
+    positions();
+    rules();
+    G.guide = null;
+    requestRender();
+  };
+  const dismiss = () => {
+    if (announcement) {
+      closeLayer(announcement);
+      announcement = undefined;
+    }
+  };
+  const announce = () => {
+    dismiss();
+    ui.hallBack?.();
+    closeTalkLayers();
+    const result = s.results.at(-1);
+    if (s.phase === "reveal") {
+      announcement = openLayer(
+        h(
+          "div",
+          { class: "overlay ark2-death-overlay", "data-testid": "ark2-death" },
+          h("small", null, `ROUND ${s.round} · INFECTION CHECK`),
+          h(
+            "h2",
+            null,
+            result?.deaths.length
+              ? "感染による競技内死亡"
+              : "感染による死亡者なし",
+          ),
+          h(
+            "div",
+            { class: "ark2-deaths" },
+            (result?.deaths ?? []).map((id) =>
+              h(
+                "div",
+                { class: "ark2-dead-person" },
+                face(id),
+                h("b", null, ui.name(id)),
+              ),
+            ),
+          ),
+          h("p", null, "生存者はゲームホールへ。役職はまだ公開されません。"),
+        ),
+        { pausesClock: false, name: "ark2Death" },
+      );
+    } else if (s.phase === "result") {
+      announcement = openLayer(
+        h(
+          "div",
+          {
+            class: "overlay ark2-death-overlay",
+            "data-testid": "ark2-ballot-result",
+          },
+          h(
+            "h2",
+            null,
+            result?.exiled
+              ? `${ui.name(result.exiled)}を追放`
+              : result?.tied
+                ? "同票 · 追放なし"
+                : "追放なし",
+          ),
+          h(
+            "div",
+            { class: "ark2-ballot-counts" },
+            Object.entries(result?.counts ?? {}).map(([id, count]) =>
+              h(
+                "div",
+                null,
+                id !== "skip" && face(id),
+                `${id === "skip" ? "棄権" : ui.name(id as CharId)} ${count}票`,
+              ),
+            ),
+          ),
+          h("p", null, "誰が誰に投票したかは公開されません。"),
+        ),
+        { pausesClock: false, name: "ark2BallotResult" },
+      );
+    }
+  };
+  setWorldCanvas("ark2_tasks", {
+    room: ARK2_ROOM,
+    rect: { x: 0, y: 0, w: ARK2_SIZE.w * 64, h: ARK2_SIZE.h * 64 },
+    base: { w: ARK2_SIZE.w * 32, h: ARK2_SIZE.h * 32 },
+    depth: 0.8,
+    get: () => ({
+      key: `${Math.floor(s.t / 1000)}:${s.collected}:${s.players.map((id) => `${ark2Player(s, id).pos?.x},${ark2Player(s, id).pos?.y}`).join(":")}`,
+      draw(g) {
+        g.textAlign = "center";
+        for (const a of ARK2_AREAS) {
+          g.fillStyle = "#11222f";
+          g.fillRect(
+            (a.terminal.x - 0.45) * 32,
+            (a.terminal.y - 0.4) * 32,
+            62,
+            34,
+          );
+          g.strokeStyle = a.color;
+          g.lineWidth = 2;
+          g.strokeRect(
+            (a.terminal.x - 0.45) * 32,
+            (a.terminal.y - 0.4) * 32,
+            62,
+            34,
+          );
+          g.fillStyle = "#b9e8df";
+          g.font = "bold 13px sans-serif";
+          g.fillText(
+            "▣ 納品",
+            (a.terminal.x + 0.5) * 32,
+            (a.terminal.y + 0.3) * 32,
+          );
+        }
+        const hero = ark2Player(s, "hero");
+        for (const n of s.nodes) {
+          if (!hero.pos || !ark2Sight(hero.pos, n.pos)) continue;
+          const x = (n.pos.x + 0.5) * 32,
+            y = (n.pos.y + 0.5) * 32;
+          g.fillStyle = n.stock ? "#d4b778" : "#5d6b72";
+          g.fillRect(x - 12, y - 12, 24, 20);
+          g.strokeStyle = "#fae3a6";
+          g.strokeRect(x - 12, y - 12, 24, 20);
+          g.fillStyle = "#102331";
+          g.font = "bold 18px sans-serif";
+          g.fillText(n.stock ? "◇" : "−", x, y + 5);
+        }
+      },
+    }),
+  });
+  setWorldCanvas("ark2_sight", {
+    room: ARK2_ROOM,
+    rect: { x: 0, y: 0, w: ARK2_SIZE.w * 64, h: ARK2_SIZE.h * 64 },
+    base: { w: ARK2_SIZE.w * 16, h: ARK2_SIZE.h * 16 },
+    depth: 5000,
+    get: () => {
+      const a = game.actors.hero;
+      if (a.pos.room !== ARK2_ROOM) return null;
+      return {
+        key: `${a.pos.x}:${a.pos.y}`,
+        draw(g, w, h) {
+          g.fillStyle = "rgba(3,8,16,.76)";
+          g.fillRect(0, 0, w, h);
+          g.globalCompositeOperation = "destination-out";
+          g.beginPath();
+          for (let degree = 0; degree <= 360; degree += 3) {
+            const angle = (degree * Math.PI) / 180;
+            let distance = 0.1;
+            for (; distance < 9; distance += 0.2)
+              if (
+                !ark2Floor({
+                  x: Math.round(a.pos.x + Math.cos(angle) * distance),
+                  y: Math.round(a.pos.y + Math.sin(angle) * distance),
+                })
+              )
+                break;
+            const x = (a.pos.x + 0.5 + Math.cos(angle) * distance) * 16,
+              y = (a.pos.y + 0.5 + Math.sin(angle) * distance) * 16;
+            if (!degree) g.moveTo(x, y);
+            else g.lineTo(x, y);
+          }
+          g.closePath();
+          g.fill();
+          g.globalCompositeOperation = "source-over";
+        },
+      };
+    },
+  });
+  setScreenProvider("main_arena", () => ({
+    key: `${s.phase}:${s.round}:${s.collected}`,
+    build: () =>
+      h(
+        "div",
+        { class: "ark-screen-preview" },
+        h("small", null, `ROUND ${s.round}/4 · ${PHASE[s.phase]}`),
+        h("h1", null, "PANDEMIC ARK"),
+        h(
+          "p",
+          null,
+          `物資 ${s.collected}/${s.target} · 生存 ${ark2Alive(s).length}人`,
+        ),
+      ),
+  }));
+  const openDiscussion = () => {
+    ui.local.ark2Tab = "meeting";
+    if (ui.hallBack) ui.rerender();
+    else void G.hall?.screen();
+  };
+  const changed = () => {
+    dismiss();
+    ui.hallBack?.();
+    closeTalkLayers();
+    autoOpened = false;
+    delete ui.local.ark2Statement;
+    delete ui.local.ark2To;
+    delete ui.local.ark2Tab;
+    Sound.se("notice");
+    if (s.phase === "reveal") {
+      for (const id of s.players) clear(id);
+      announce();
+    }
+    if (s.phase === "meeting") gather();
+    if (s.phase === "result") {
+      gather();
+      announce();
+    }
+    if (s.phase === "entry" && s.round > 1) {
+      for (const [i, id] of s.players.entries()) {
+        clear(id);
+        if (ark2Player(s, id).alive) placeIn(game, id, ARK2_ROOM, ark2Start(i));
+      }
+      positions();
+      toast(`ROUND ${s.round} · 探索再開`, "info", 1800);
+    }
+    if (s.phase === "done") gather();
+    rules();
+    ui.engine.settle?.(game, s);
+    G.save();
+    requestRender();
+  };
+  const move = (dt: number) => {
+    positions();
+    if (s.phase === "entry") {
+      slot.stageLeft = ARK2_TOTAL - s.t;
+      for (const id of ark2Alive(s).filter((id) => id !== "hero")) {
+        route(id, ark2Start(s.players.indexOf(id)));
+        moveActor(game, game.actors[id], dt, speedOf(id));
+      }
+      G.guide =
+        game.actors.hero.pos.room === ARK2_ROOM
+          ? null
+          : {
+              to:
+                game.actors.hero.pos.room === "main_arena"
+                  ? "reception"
+                  : ARK2_ROOM,
+              label: "受付奥の扉から探索会場へ",
+            };
+      positions();
+      if (ark2Alive(s).every((id) => !!ark2Player(s, id).pos)) {
+        ark2Begin(s);
+        G.guide = null;
+      }
+    } else {
+      const target = ARK2_TOTAL - Math.max(0, slot.stageLeft);
+      if (target > s.t) ark2Tick(s, Math.min(1000, target - s.t));
+    }
+    if (s.phase !== previousPhase || s.round !== previousRound) {
+      changed();
+      previousPhase = s.phase;
+      previousRound = s.round;
+    }
+    if (s.phase === "explore") {
+      for (const id of ark2Alive(s).filter((id) => id !== "hero")) {
+        const p = ark2Player(s, id),
+          a = game.actors[id];
+        if (p.search) clear(id);
+        else if (p.goal) route(id, p.goal);
+        moveActor(game, a, dt, speedOf(id));
+      }
+      positions();
+      ark2Observe(s);
+    }
+    if (["meeting", "vote"].includes(s.phase) && !autoOpened) {
+      autoOpened = true;
+      setTimeout(openDiscussion, 0);
+    }
+    const key = `${s.phase}:${s.round}:${s.seq}:${Math.ceil(ark2PhaseLeft(s) / 1000)}:${ark2Player(s, "hero").bag}`;
+    if (key !== cardKey && s.t - renderAt >= 650) {
+      cardKey = key;
+      renderAt = s.t;
+      if (
+        ui.hallBack &&
+        document.activeElement?.tagName !== "TEXTAREA" &&
+        document.activeElement?.tagName !== "INPUT"
+      )
+        ui.rerender();
+    }
+    const visible = s.players
+      .filter((id) => ark2Visible(s, "hero", id))
+      .join(",");
+    if (visible !== visualKey) {
+      visualKey = visible;
+      requestRender();
+    }
+    // A dead hero remains a participant for scoring, but cannot move or talk in the competition.
+    if (!ark2Player(s, "hero").alive && game.actors.hero.pos.room === ARK2_ROOM)
+      clear("hero");
+  };
+  const nearestNode = () => {
+    const p = ark2Player(s, "hero");
+    return p.pos
+      ? s.nodes
+          .filter(
+            (n) =>
+              Math.hypot(n.pos.x - p.pos!.x, n.pos.y - p.pos!.y) <= 1.5 &&
+              ark2Sight(p.pos!, n.pos),
+          )
+          .sort((a, b) => a.id - b.id)[0]
+      : undefined;
+  };
+  const cleanup = () => {
+    if (disposed) return;
+    disposed = true;
+    dismiss();
+    ui.hallBack?.();
+    closeTalkLayers();
+    setFieldRules(null);
+    setWorldCanvas("ark2_tasks", null);
+    setWorldCanvas("ark2_sight", null);
+    setScreenProvider("main_arena", null);
+    arkDoor.to = originalTarget;
+    arkDoor.noPlate = true;
+    legacy.noPlate = originalPlate;
+    ROOMS.reception.doors = originalDoors;
+    G.guide = null;
+    for (const id of s.players) clear(id);
+  };
+  positions();
+  rules();
+  if (s.phase === "meeting" || s.phase === "vote" || s.phase === "result")
+    gather();
+  if (s.phase === "reveal" || s.phase === "result") announce();
+  return {
+    title: () => `R${s.round}/4 · ${PHASE[s.phase]}`,
+    timeText: () => {
+      const sec = Math.ceil(ark2PhaseLeft(s) / 1000);
+      return s.phase === "entry"
+        ? "全員の入場後に開始"
+        : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+    },
+    screenLabel: "タブレット",
+    noReady: true,
+    ready: () => {},
+    screenGuard: () => !["reveal", "result"].includes(s.phase),
+    pick: () => {
+      const p = ark2Player(s, "hero");
+      const ability =
+        p.role === "spreader"
+          ? ` · 感染残${2 - p.attacks}回${p.readyAt > s.t ? " / 待ち" + Math.ceil((p.readyAt - s.t) / 1000) + "秒" : ""}`
+          : p.role === "inspector"
+            ? ` · 検査${p.scanRound === s.round ? "済み" : "未使用"}`
+            : "";
+      return {
+        label: `物資 ${s.collected}/${s.target} · 手持ち ${p.bag}/2${p.alive ? ability : " · 観戦"}`,
+        cls: "ark-pick",
+      };
+    },
+    notes: () => [
+      s.phase === "entry"
+        ? "受付奥の扉へ。全員の入場が済むまで時計は進みません。"
+        : s.phase === "explore"
+          ? `${ark2Player(s, "hero").pos ? ark2AreaDefName(ark2Area(ark2Player(s, "hero").pos!)) + " · " : ""}◇を探し、▣へ納品。探索中の会話は禁止。${ark2Player(s, "hero").search ? "探索中…その場で3秒" : ""}`
+          : ["meeting", "vote"].includes(s.phase)
+            ? "タブレットで個別相談・全体発信・匿名投票。"
+            : "判定結果を確認してください。",
+    ],
+    move,
+    approach: () => null,
+    talk: (npc: NpcId) =>
+      s.phase === "meeting" &&
+      ark2Player(s, "hero").alive &&
+      ark2Player(s, npc).alive
+        ? [
+            {
+              label: "個別に相談",
+              run: (api) => {
+                api.close();
+                ui.local.ark2To = npc;
+                openDiscussion();
+              },
+            },
+          ]
+        : [],
+    door: (from, to) =>
+      s.phase === "entry" &&
+      ((from === "main_arena" && to === "reception") ||
+        (from === "reception" && to === ARK2_ROOM) ||
+        (from === "reception" && to === "main_arena")),
+    extras: [
+      {
+        label: "物資を探す",
+        show: () => {
+          const n = nearestNode();
+          return (
+            !!n && ui.engine.validate(s, "hero", { t: "collect", node: n.id })
+          );
+        },
+        run: async () => {
+          const n = nearestNode();
+          if (n) {
+            ark2Submit(ui, { t: "collect", node: n.id });
+            if (n.disabledUntil > s.t)
+              toast("探索場所が一時的に使えません", "bad", 1600);
+          }
+        },
+      },
+      {
+        label: "物資を納品",
+        show: () =>
+          !!ark2Terminal(s, "hero") &&
+          ui.engine.validate(s, "hero", { t: "deposit" }),
+        run: async () => {
+          ark2Submit(ui, { t: "deposit" });
+        },
+      },
+      {
+        label: "探索場所を妨害",
+        show: () => {
+          const n = nearestNode();
+          return (
+            !!n && ui.engine.validate(s, "hero", { t: "sabotage", node: n.id })
+          );
+        },
+        run: async () => {
+          const n = nearestNode();
+          if (n) ark2Submit(ui, { t: "sabotage", node: n.id });
+        },
+      },
+      ...s.players
+        .filter((id) => id !== "hero")
+        .flatMap((target) => [
+          {
+            label: `感染：${ui.name(target)}`,
+            show: () =>
+              ark2Near(s, "hero", target) &&
+              ui.engine.validate(s, "hero", { t: "infect", target }),
+            run: async () => {
+              if (ark2Submit(ui, { t: "infect", target }))
+                toast(`${ui.name(target)}への感染操作を完了`, "info", 1800);
+            },
+          },
+          {
+            label: `検査：${ui.name(target)}`,
+            show: () =>
+              ark2Near(s, "hero", target) &&
+              ui.engine.validate(s, "hero", { t: "scan", target }),
+            run: async () => {
+              if (ark2Submit(ui, { t: "scan", target })) {
+                const scan = ark2Player(s, "hero").scans.at(-1)!;
+                toast(
+                  `${ui.name(target)}：${scan.positive ? "陽性" : "陰性"}。自分だけの記録に保存`,
+                  scan.positive ? "bad" : "good",
+                  3500,
+                );
+              }
+            },
+          },
+        ]),
+    ],
+    finish: cleanup,
+    dispose: cleanup,
+  };
+}
+const ark2AreaDefName = (id: ReturnType<typeof ark2Area>) =>
+  ARK2_AREAS.find((a) => a.id === id)!.name;
