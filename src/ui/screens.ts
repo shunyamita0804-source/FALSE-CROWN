@@ -203,11 +203,12 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
     let timer = 0;
     let voiced = false;
     const s = G.state;
-    const portrait = h('div', { class: 'bust dlg-portrait right' });
+    // 人物の絵は会話の画面と同じ左（2026-12-06 本人がカードで決定「全部左にそろえる」。前は台詞の場面だけ右で、会話から話題に入ると絵が左右に飛んだ）
+    const portrait = h('div', { class: 'bust dlg-portrait left' });
     // 下の画面（会話の画面・集合の声かけなど）に人物の絵が出ている時は、この台詞の間それを隠し、同じ側に出す。
     // 会話の画面から雑談の話題に入ると、左に会話の画面の絵・右に台詞の絵と、同じ人が 2 枚並んでいた（2026-12-06 本人の実機）
     const under = [...document.querySelectorAll<HTMLElement>('.layer .bust.dlg-portrait')].filter((p) => !p.classList.contains('under-story') && p.style.display !== 'none' && p.offsetParent !== null);
-    if (under.some((p) => p.classList.contains('left'))) portrait.classList.replace('right', 'left');
+    if (under.length && under.every((p) => p.classList.contains('right'))) portrait.classList.replace('left', 'right');
     for (const p of under) p.classList.add('under-story');
     const name = h('div', { class: 'dlg-name' });
     const text = h('div', { class: 'dlg-text' });
