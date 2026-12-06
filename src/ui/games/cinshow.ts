@@ -81,7 +81,13 @@ export async function popOut(body: HTMLElement, hold: number, cls = '', until?: 
  * 答えの呼び名は文字数そのもの（4文字・6文字・8文字。2026-12-05 本人：①②③は段階の番号・チーム ABC・会議室 ABC と紛れて分かりにくい）。
  * お題の答えは必ず 4・6・8 文字なので、伏せ字のマスの数がそのまま名前になる。文字数が分からない時だけ番号
  */
-export const laneName = (l: number, len: number) => (len > 0 ? t('cin.lenN', { n: len }) : `${l + 1}`);
+/**
+ * 答えの呼び名は色だけ（1 つ目＝赤・2 つ目＝青・3 つ目＝緑。2026-12-06 本人「赤の答えはたなばただと思う」の方が分かりやすい、
+ * 「文字数はもういいから色に。5 文字とかも対応が簡単」）。文字数は伏せ字のマスで見える。len は呼び出し側の都合で残す
+ */
+export const laneName = (l: number, _len?: number) => t(`cin.lc.${l}`);
+/** 答えの色のクラス（style.css の .lc0〜.lc2） */
+export const laneCls = (l: number) => `lc${l}`;
 
 /**
  * 3 チーム × 3 つの答えの表（会議室の壁・答え合わせの板）。2026-12-05 本人の進行案 v2：
@@ -108,7 +114,7 @@ export function laneBoard(st: CinState, mine: TeamId | undefined, cls = '', text
     });
     return h('div', { class: `cin-vrow cin-${tm.toLowerCase()}${own ? ' mine' : ''}` }, h('b', null, tm), ...cells);
   });
-  return h('div', { class: `cin-board cin-lboard ${cls}` }, h('div', { class: 'cin-vrow head' }, h('b', null, ''), ...lanes.map((l) => h('span', { class: 'cin-vd head' }, laneName(l.lane, l.len)))), ...rows);
+  return h('div', { class: `cin-board cin-lboard ${cls}` }, h('div', { class: 'cin-vrow head' }, h('b', null, ''), ...lanes.map((l) => h('span', { class: `cin-vd head ${laneCls(l.lane)}` }, laneName(l.lane, l.len)))), ...rows);
 }
 
 /**
@@ -122,8 +128,8 @@ export function topicCard(st: CinState, team: TeamId | undefined, hide = false):
     h('div', { class: 'cin-pop-title' },
       h('div', { class: 'cin-pop-head' }, t('cin.show.qHead', { n: Math.min(st.qi + 1, topicCount(st)), max: topicCount(st) })),
       vs[0].topic ? h('div', { class: 'cin-pop-tname' }, vs[0].topic) : null),
-    h('div', { class: 'cin-pop-lanes' }, vs.map((v, l) => h('div', { class: 'cin-pop-lane' },
-      h('b', { class: 'cin-pop-lmark' }, laneName(l, [...v.mask].length)),
+    h('div', { class: 'cin-pop-lanes' }, vs.map((v, l) => h('div', { class: `cin-pop-lane ${laneCls(l)}` },
+      h('b', { class: `cin-pop-lmark ${laneCls(l)}` }, laneName(l, [...v.mask].length)),
       h('div', { class: 'cin-pop-lbody' },
         h('small', null, `${v.pic ? `${t('cin.kind.sil')}・` : ''}${t('cin.show.lanePts', { n: lanePoints(l, 1) })}`),
         bigMask(hide ? v.mask.replace(/[^○ ]/g, '○') : v.mask)),
@@ -139,7 +145,7 @@ export function hallTopicCard(st: CinState): HTMLElement {
   const vs = Array.from({ length: LANES }, (_, l) => cinView(st, 'hero', l));
   return h('div', { class: 'cin-hallt' },
     h('div', { class: 'cin-hallt-head' }, h('span', null, t('cin.show.qHead', { n: Math.min(st.qi + 1, topicCount(st)), max: topicCount(st) })), vs[0].topic ? h('b', null, vs[0].topic) : null),
-    h('div', { class: 'cin-hallt-lanes' }, vs.map((v, l) => h('div', { class: 'cin-hallt-lane' },
+    h('div', { class: 'cin-hallt-lanes' }, vs.map((v, l) => h('div', { class: `cin-hallt-lane ${laneCls(l)}` },
       h('b', null, laneName(l, [...v.mask].length)),
       bigMask(v.mask.replace(/[^○ ]/g, '○'))))),
     h('div', { class: 'cin-hallt-note' }, t('cin.x.hintNote')));
@@ -227,7 +233,7 @@ export function teamResultCard(st: CinState, mine: TeamId): HTMLElement {
     const a = [...(my?.adopted ?? [])].reverse().find((x) => x.lane === i);
     const ok = l.status === 'solved';
     return h('div', { class: `cin-res-row ${ok ? 'ok' : 'ng'}` },
-      h('b', null, laneName(i, lv[i]?.len ?? 0)),
+      h('b', { class: laneCls(i) }, laneName(i, lv[i]?.len ?? 0)),
       h('span', { class: 'cin-res-text' }, a?.text ?? t('cin.noAnswer')),
       h('i', { class: 'm' }, ok ? '○' : '×'),
       h('small', null, ok ? t('cin.show.rPts', { n: l.pts, st: l.stage ?? 1 }) : t('cin.show.rNg')));

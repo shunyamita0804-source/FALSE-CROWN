@@ -73,7 +73,7 @@ function wallBoard(st: CinState, letter: TeamId, v: CinView): HTMLElement {
     const mini = (m: string) => h('div', { class: 'cin-wall-mask' }, [...m].map((c) => (c === ' ' ? h('i', { class: 'gap' }) : h('i', { class: c === '○' ? '' : 'open' }, c === '○' ? '' : c))));
     return h('div', { class: 'cin-wall cin-wall-lanes' },
       h('div', { class: 'cin-wall-title' }, h('b', null, t('cin.wall.head', { team: letter })), h('span', null, v.topic ? t('cin.topicIs', { name: v.topic }) : t('cin.wall.q', { n: st.qi + 1, max: topicCount(st), st: st.stage, stages: STAGES })), h('span', null, t('cin.stageSep', { st: st.stage })), h('small', { class: 'cin-wall-note' }, lnote)),
-      h('div', { class: 'cin-wall-q' }, ...v.lanes.map((l) => h('div', { class: `cin-wall-lane${l.lane === v.lane ? ' sel' : ''}` }, h('b', null, laneName(l.lane, l.len)), mini(l.mask)))),
+      h('div', { class: 'cin-wall-q' }, ...v.lanes.map((l) => h('div', { class: `cin-wall-lane lc${l.lane}${l.lane === v.lane ? ' sel' : ''}` }, h('b', null, laneName(l.lane, l.len)), mini(l.mask)))),
       laneBoard(st, letter, ''));
   }
   const note = st.phase === 'verdict' && last?.stage === st.stage
