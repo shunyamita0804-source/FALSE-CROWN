@@ -532,5 +532,9 @@
  "cin.pm.laneQ": "Which answer?",
  "cin.confLead2": "Confidence 2 or more counts as a clear yes (3 make it provisional). With confidence 3, sharper teammates judge the idea itself more than your credit.",
  "cin.think.0": "If you teamed up with someone, ask about their hints too.",
- "cin.think.1": "Let's not lock anything in yet. I want another look at the hints."
+ "cin.think.1": "Let's not lock anything in yet. I want another look at the hints.",
+ "cin.lc.0": "Red",
+ "cin.lc.1": "Blue",
+ "cin.lc.2": "Green",
+ "cin.laneAns": "answer"
 }
