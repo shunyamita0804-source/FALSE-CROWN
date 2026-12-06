@@ -31,6 +31,10 @@ html[data-ui-assets~="v11/common/close_round_normal"] .btn-x:focus-visible .btn-
 /* パネル（選択肢・お知らせ・関係の詳しい所など）：右上の角に重ねる。題名と重ならないよう、題名の右に余白 */
 .panel.has-x > .btn-x.panel-x { position: absolute; top: -34px; right: -34px; z-index: 6; }
 html[data-ui-assets~="panel/window"] .panel.has-x > .btn-x.panel-x { top: -52px; right: -52px; }
+/* 画面いっぱいの高さのパネル（タイトルの設定など）は、右上の × が画面の上で切れていた（2026-12-06 本人）。
+   × の丸の分だけ上を空ける（小さいパネルは真ん中のまま、少し下がるだけ） */
+.overlay > .panel.has-x { margin-top: 26px; max-height: calc(100% - 26px); }
+html[data-ui-assets~="panel/window"] .overlay > .panel.has-x { margin-top: 42px; max-height: calc(100% - 42px); }
 .panel.has-x > .panel-title { padding-right: 40px; }
 .panel.has-x.choose-dlg > .panel-title { padding-left: 40px; }
 

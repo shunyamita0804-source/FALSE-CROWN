@@ -1,7 +1,7 @@
 /**
  * 収益化（2026-12-04 本人が変更：無料＋広告。旧「初日無料＋本編買い切り」はやめた）。
  * - 本編は全日程を無料で遊べる。メインマッチ・監獄マッチの後に広告（app/ads.ts。本人がカードで「試合ごと」に決定）
- * - 売る物は 2 種類：完成パック（広告なし＋特別な職業 4 つ）と、特別な職業を 1 つずつ
+ * - 売る物：完成パック（広告なし＋参加者のカスタマイズ＋特別な職業 4 つ）、参加者のカスタマイズ、広告なし、特別な職業を 1 つずつ（12-06 本人）
  * - 開発版（GitHub Pages、VITE_CHANNEL 未指定または dev）: 特別な職業も選べる。広告は出さない
  * - 製品版（VITE_CHANNEL=product）: 購入した物だけ解放
  * 実際の決済はまだ実装していない。将来の iOS 版では PurchaseProvider に StoreKit の非消費型アプリ内購入を実装して差し替える。
@@ -12,9 +12,13 @@
 export type Channel = 'dev' | 'product';
 export const CHANNEL: Channel = import.meta.env.VITE_CHANNEL === 'product' ? 'product' : 'dev';
 
-/** 売る物（非消費型）。complete＝完成パック（広告なし＋特別な職業 4 つ）、job_*＝特別な職業を 1 つ */
-export type ProductId = 'complete' | 'job_artist' | 'job_actor' | 'job_host' | 'job_oilheir';
-export const PRODUCTS: readonly ProductId[] = ['complete', 'job_artist', 'job_actor', 'job_host', 'job_oilheir'];
+/**
+ * 売る物（非消費型）。ショップの並びもこの順（2026-12-06 本人「完成パック、参加プレイヤーカスタマイズ、広告、課金キャラ」）。
+ * complete＝完成パック（広告なし＋参加者のカスタマイズ＋特別な職業 4 つ）、cast＝参加者のカスタマイズ（最初の 11 人を自分で選ぶ）、
+ * noads＝広告なし、job_*＝特別な職業を 1 つ
+ */
+export type ProductId = 'complete' | 'cast' | 'noads' | 'job_artist' | 'job_actor' | 'job_host' | 'job_oilheir';
+export const PRODUCTS: readonly ProductId[] = ['complete', 'cast', 'noads', 'job_artist', 'job_actor', 'job_host', 'job_oilheir'];
 /** 特別な職業（完成パックに入る） */
 export const SPECIAL_JOBS = ['artist', 'actor', 'host', 'oilheir'] as const;
 
@@ -78,9 +82,14 @@ export function owns(id: ProductId): boolean {
   return provider.owned(id) || (id !== 'complete' && provider.owned('complete'));
 }
 
-/** 広告を出さないか（完成パック。開発版は広告を出さない） */
+/** 広告を出さないか（完成パックか広告なし。開発版は広告を出さない） */
 export function adFree(): boolean {
-  return CHANNEL === 'dev' || provider.owned('complete');
+  return CHANNEL === 'dev' || provider.owned('complete') || provider.owned('noads');
+}
+
+/** 参加者のカスタマイズ（最初の 11 人を自分で選ぶ）ができるか。完成パックにも入っている */
+export function castCustomOpen(): boolean {
+  return owns('cast');
 }
 
 /**

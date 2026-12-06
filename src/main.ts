@@ -169,7 +169,7 @@ async function boot(): Promise<void> {
       if (!opt) continue;
       deleteSave();
       // DAY1 は新しい流れ（自己紹介 → アセンブルパズル → 交流 → クラウン・ゲート）
-      state = useNewDay1(newGame({ gender: opt.gender, name: opt.name, difficulty: opt.difficulty, castMode: 'random' }));
+      state = useNewDay1(newGame({ gender: opt.gender, name: opt.name, difficulty: opt.difficulty, castMode: 'random', cast: opt.cast }));
       // 職業は参加者登録で選ぶ（2026-12-04 本人）。オープニングでは一言だけ言う
       state.flags.heroJob = opt.job;
     } else if (import.meta.env.VITE_CHANNEL !== 'product') {

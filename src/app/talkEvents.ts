@@ -4,6 +4,7 @@
  * - その日の会話イベントがある人は、自分から主人公に近づいてくる（npc/brain.ts の近づく決まり）
  * 場面の間は画面の層が時計を止める（playStory・choose）。
  */
+import { zukanSee } from './zukan';
 import { G } from './game';
 import { fillLine, toStory } from './life';
 import { choose, toast } from '../ui/dom';
@@ -41,6 +42,7 @@ export async function playTalkEvent(npc: NpcId): Promise<boolean> {
     if (p.id === 'spec_prisonBack') prisonBackHit(s, p);
     const open = evLines(p.id, npc, 'open').map((t) => ({ s: npc, t: fillTalk(s, t, p), e: OPEN_FACE[p.id] ?? 'normal' }));
     await G.ui.playStory(toStory(open));
+    zukanSee(`talk:${p.id}:${npc}`);
     const cs = choicesOf(s, p);
     const pick = await choose<string>(shortName(s, npc), fillLine(fillTalk(s, ev.q, p)), cs.map((c, i) => ({ label: fillLine(fillTalk(s, c.label, p)), value: c.id, kind: i === 0 ? 'primary' as const : 'secondary' as const })), { cancel: ([...cs].reverse().find((c) => !c.cond) ?? cs[cs.length - 1]).id });
     const r = applyTalk(s, p, pick);
