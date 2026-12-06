@@ -4,7 +4,7 @@
 //（赤の強さで不透明度を決め、地の紺 (0,5,18) を差し引いて色を戻した。作り直す時も同じ方法で）。
 // 文字：Cinzel（SIL OFL 1.1。resources/screen_logo/OFL_Cinzel.txt）。フォントは絵に焼き込むので、ゲームには同梱しない。
 // スクリーンごとに縦横の比が違うので、画面の大きさ（furniture.json の board）ごとに 1 枚ずつ書き出す。
-// 使い方：node scripts/make-screen-logo.cjs  → public/assets/ui/screen/idle_<living|hall|meeting>.webp と、タイトルのロゴ public/assets/ui/logo/title_logo.png・紋章 emblem.png（前の絵は resources/screen_logo/old/）
+// 使い方：node scripts/make-screen-logo.cjs  → public/assets/ui/screen/idle_<living|hall|meeting>.webp と、タイトルのロゴ public/assets/ui/logo/title_logo.png・紋章 emblem.png・アプリのアイコン（前の絵は resources/screen_logo/old/）
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -130,6 +130,11 @@ html, body { margin: 0; background: transparent; }
   {
     const out = path.join(ROOT, 'public/assets/ui/logo/emblem.png');
     require('child_process').execFileSync('python3', ['-c', 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGBA").resize((512, 512), Image.LANCZOS).save(sys.argv[2], optimize=True)', path.join(SRC, 'crown_hex_cut.png'), out]);
+    console.log('wrote', out);
+  }
+  // アプリのアイコン（PWA の app_icon.png と、Capacitor 用の resources/icon.png）。本人の添付の原本をそのまま 1024 に（紺の地のまま、透明にしない）
+  for (const out of [path.join(ROOT, 'public/assets/ui/logo/app_icon.png'), path.join(ROOT, 'resources/icon.png')]) {
+    require('child_process').execFileSync('python3', ['-c', 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGB").resize((1024, 1024), Image.LANCZOS).save(sys.argv[2], optimize=True)', path.join(SRC, 'crown_hex_source.png'), out]);
     console.log('wrote', out);
   }
   await browser.close();
