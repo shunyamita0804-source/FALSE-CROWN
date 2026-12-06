@@ -220,7 +220,8 @@ export function teamsCard(s: GameState, st: CinState, compact = false): HTMLElem
       ...ms.map((id) => h('div', { class: `cin-teams-who${id === 'hero' ? ' me' : ''}` }, face(id, 'cin-teams-face'), h('span', null, id === 'hero' ? t('cin.plan.you', { name: shortName(s, id) }) : shortName(s, id)))));
   });
   return h('div', { class: `cin-teams${compact ? ' compact' : ''}` },
-    h('div', { class: 'cin-pop-head' }, t('cin.plan.head')),
+    // ホールのスクリーン（660×190）では見出しを出さない（2026-12-06 本人の実機：見出しと 4 人目が見切れた）
+    compact ? null : h('div', { class: 'cin-pop-head' }, t('cin.plan.head')),
     h('div', { class: 'cin-teams-cols' }, ...cols),
     compact ? null : h('div', { class: 'cin-pop-sub' }, t('cin.plan.sub', { m: Math.round(((CIN.approved as { planSeconds?: number }).planSeconds ?? 120) / 60) })));
 }
