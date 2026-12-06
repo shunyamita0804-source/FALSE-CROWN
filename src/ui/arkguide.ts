@@ -1,8 +1,13 @@
+import { G } from '../app/game';
+import { isArk2 } from '../matches/ark_deduction';
+import { arkLegacyGuide } from './arklegacyguide';
 import type { VoicedGuide } from "./voicetut";
 import { h, button } from "./dom";
 import { ark2RoleCard } from "./games/arkdeduction";
 import { ARK2_ROLE, ARK2_ROLES } from "../matches/ark_deduction";
 export function arkGuide(): VoicedGuide {
+  const slot = G.state?.match;
+  if (slot?.id === 'ark' && !isArk2(slot.state)) return arkLegacyGuide();
   return {
     name: "PANDEMIC ARK",
     plainHead: true,
