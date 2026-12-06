@@ -56,12 +56,12 @@ const IDS = ['sh_queue', 'sh_lukewarm', 'sh_mirror', 'sh_towel', 'sh_forgot', 'w
   };
   const waitTitle = async (ms) => { for (let t = 0; t < ms; t += 250) { if (await page.locator('.dlg-screen .dlg-box, .choose-dlg').count()) return true; await W(250); } return false; };
   const cases = [
-    { name: 'シャワーの順番待ち（DAY2 20:40、譲る）', o: { day: 2, phase: 'night', minute: 20 * 60 + 40, room: 'shower_vestibule', only: 'sh_queue', friend: 45 }, picks: ['譲'], title: 'シャワーの順番待ち' },
-    { name: '最後のタオル（DAY1 20:40）', o: { day: 1, phase: 'night', minute: 20 * 60 + 40, room: 'shower_vestibule', only: 'sh_towel' }, picks: [], title: '最後のタオル' },
+    { name: 'シャワーの順番待ち（DAY2 20:40、譲る）', o: { day: 2, phase: 'night', minute: 20 * 60 + 40, room: 'shower_male', only: 'sh_queue', friend: 45 }, picks: ['譲'], title: 'シャワーの順番待ち' },
+    { name: '最後のタオル（DAY1 20:40）', o: { day: 1, phase: 'night', minute: 20 * 60 + 40, room: 'shower_male', only: 'sh_towel' }, picks: [], title: '最後のタオル' },
     { name: '湯上がりの鉢合わせ（DAY2 21:30）', o: { day: 2, phase: 'night', minute: 21 * 60 + 30, room: 'shower_vestibule', only: 'x_bump', friend: 30 }, picks: [], title: '湯上がりの鉢合わせ' },
     { name: '朝の鏡の取り合い（DAY2 7:10）', o: { day: 2, phase: 'morning', minute: 7 * 60 + 10, room: 'shower_vestibule', only: 'sh_mirror' }, picks: ['交代'], title: '朝の鏡の取り合い' },
-    { name: '壊れたトイレ（DAY2 22:00、直す）', o: { day: 2, phase: 'night', minute: 22 * 60, room: 'toilet_vestibule', only: 'wc_broken' }, picks: ['直'], title: '壊れたトイレ' },
-    { name: '紙がない（DAY3 22:00）', o: { day: 3, phase: 'night', minute: 22 * 60, room: 'toilet_vestibule', only: 'wc_paper', friend: 10 }, picks: [], title: '紙がない' },
+    { name: '壊れたトイレ（DAY2 22:00、直す）', o: { day: 2, phase: 'night', minute: 22 * 60, room: 'toilet_male', only: 'wc_broken' }, picks: ['直'], title: '壊れたトイレ' },
+    { name: '紙がない（DAY3 22:00）', o: { day: 3, phase: 'night', minute: 22 * 60, room: 'toilet_male', only: 'wc_paper', friend: 10 }, picks: [], title: '紙がない', cubicle: true },
     { name: '出られない（友好度 50、中に入る）', o: { day: 3, phase: 'night', minute: 22 * 60, room: 'toilet_vestibule', only: 'x_stuck', friend: 50 }, picks: ['入', '入'], title: '出られない' },
     { name: '出られない（友好度 5、入れてもらえない→呼ぶ）', o: { day: 4, phase: 'night', minute: 22 * 60, room: 'toilet_vestibule', only: 'x_stuck', friend: 5 }, picks: ['入', '呼'], title: '出られない' },
   ];
@@ -81,6 +81,11 @@ const IDS = ['sh_queue', 'sh_lukewarm', 'sh_mirror', 'sh_towel', 'sh_forgot', 'w
       await W(250);
     }
     await shot(`${c.o.only}_q`);
+    // 紙がない人は男性トイレの個室の中（前室・床に立っていない。2026-12-06）
+    if (c.cubicle) {
+      const cub = await page.evaluate(() => { const s = window.__fc.G.state; return Object.entries(s.toilets || {}).map(([k, u]) => `${k}=${u.who}:${u.phase}`); });
+      check('紙がない人は個室の中から（男性トイレ）', cub.some((x) => x.startsWith('toilet_male:') && x.endsWith(':use')), cub.join(', '));
+    }
     const rest = await drive([...c.picks]);
     const st = await page.evaluate((only) => { const { G } = window.__fc; const s = G.state; return { seen: s.flags[`washSeen:${only}`], done: Object.keys(s.flags).filter((k) => /^wash:(shower|toilet):/.test(k)), friend: { ...s.friend }, busy: G.heroBusy }; }, c.o.only);
     const moved = Object.keys(st.friend).filter((k) => st.friend[k] !== f0[k]).map((k) => `${k.slice(7)} ${f0[k]}→${st.friend[k]}`);

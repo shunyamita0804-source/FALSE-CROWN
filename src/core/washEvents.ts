@@ -19,6 +19,7 @@ import { CLOCK, clockMinutes } from './clock';
 import { Rng } from './rng';
 import type { GameState } from './types';
 import { genderOf } from '../world/access';
+import { cubicleOf, freeCubicle } from '../world/toilet';
 import { HIDDEN } from '../data/characters';
 
 export type WashKind = 'shower' | 'toilet';
@@ -120,21 +121,29 @@ export function washPlan(s: GameState, room: string, present: NpcId[]): WashPlan
   const rng = Rng.derive(s.seed, `wash:${kind}:${s.day}`);
   const pick = (list: NpcId[]) => (list.length ? [...list].sort()[rng.int(0, list.length - 1)] : undefined);
   const night = s.phase === 'night';
+  // 起きる場所（2026-12-06 本人「ヴィクターの『紙をくれ』は前室で立ったままなのが不自然。ほかも確認して」）：
+  // 個室・洗面台・タオル棚は男女の中にしかないので、それを使う出来事（紙がない・壊れた個室・洗面台・行列・順番待ち・最後のタオル）は主人公と同じ性別の中だけ。
+  // 文が「前室」の物（ぬるいお湯・鏡・忘れ物）と異性が出てくる物（湯上がり・出られない・恋人）は前室だけ。異性用の中では何も起こさない
+  const inVest = room === vestibuleOf(room);
+  const inOwn = !inVest && room.endsWith(hg === 'f' ? '_female' : '_male');
+  if (!inVest && !inOwn) return null;
+  // 主人公が個室を使っている間は始めない（個室の中で隣に人が立つことになる）
+  if (cubicleOf(s, 'hero')) return null;
   // 恋人の場面（各 1 パターン。core/lover.ts）：同じ棟にいて、まだ見ていなければ先に起こす
   const lv = loverOf(s);
   // 異性なので、男女の内部ではなく前室にいる時だけ
-  if (lv && room === vestibuleOf(room) && wing.includes(lv) && !s.actors[lv].goal?.target) {
+  if (lv && inVest && wing.includes(lv) && !s.actors[lv].goal?.target) {
     if (kind === 'shower' && night && m >= CLOCK.nightwear && m < CLOCK.curfew - 40 && loverEventDue(s, 'shower')) return { id: 'lv_shower', kind, room, a: lv };
     if (kind === 'toilet' && loverEventDue(s, 'toilet')) return { id: 'lv_toilet', kind, room, a: lv };
   }
   const cands: WashPlan[] = [];
   if (kind === 'shower') {
     const bathTime = night && m >= CLOCK.bath && m < CLOCK.bath + 70;
-    if (bathTime) {
+    if (bathTime && inOwn) {
       const a = pick(pool(same(present)).filter((n) => genderOf(s, n) === hg));
       if (a) cands.push({ id: 'sh_queue', kind, room, a }, { id: 'sh_towel', kind, room, a });
     }
-    if (night && m >= CLOCK.nightwear && m < CLOCK.curfew - 40) {
+    if (night && m >= CLOCK.nightwear && m < CLOCK.curfew - 40 && inVest) {
       const a = pick(pool(present));
       if (a) cands.push({ id: 'sh_lukewarm', kind, room, a });
       const owner = pick(wing.filter((n) => s.flags[`bathed:${s.day}:${n}`] && WASH.sh_forgot.items[n]));
@@ -143,19 +152,22 @@ export function washPlan(s: GameState, room: string, present: NpcId[]): WashPlan
       const x = pick(wing.filter((n) => genderOf(s, n) !== hg && s.flags[`bathed:${s.day}:${n}`] && WASH.x_bump.people[n]));
       if (x) cands.push({ id: 'x_bump', kind, room, a: x });
     }
-    if (s.phase === 'morning' && m >= CLOCK.wake && m < CLOCK.breakfast + 30) {
+    if (s.phase === 'morning' && m >= CLOCK.wake && m < CLOCK.breakfast + 30 && inVest) {
       for (const [x, y] of WASH.sh_mirror.pairs as [NpcId, NpcId][]) {
         if (wing.includes(x) && wing.includes(y)) { cands.push({ id: 'sh_mirror', kind, room, a: x, b: y }); break; }
       }
     }
-  } else {
+  } else if (inOwn) {
     cands.push({ id: 'wc_broken', kind, room, a: pick(same(present)) });
     const a = pick(pool(same(present)).filter((n) => genderOf(s, n) === hg));
-    if (a) cands.push({ id: 'wc_paper', kind, room, a });
-    const b = pick(pool(present));
+    // 紙がない：その人は個室の中から声をかける（空いている個室が無ければ起こさない）
+    if (a && freeCubicle(s, room)) cands.push({ id: 'wc_paper', kind, room, a });
+    // 洗面台は男女の中にある → 同じ性別の人だけ
+    const b = pick(pool(same(present)).filter((n) => genderOf(s, n) === hg));
     if (b) cands.push({ id: 'wc_sink', kind, room, a: b });
     if (s.phase === 'morning' && m >= CLOCK.prep + 15 && m < CLOCK.main && a) cands.push({ id: 'wc_line', kind, room, a });
-    // 鍵が壊れて出られない（異性。主人公が男性なら女性トイレの中から）
+  } else {
+    // 鍵が壊れて出られない（異性。主人公が男性なら女性トイレの中から。主人公は前室で声を聞く）
     const x = pick(wing.filter((n) => genderOf(s, n) !== hg && WASH.x_stuck.people[n] && !s.actors[n].goal?.target));
     if (x) cands.push({ id: 'x_stuck', kind, room, a: x });
   }

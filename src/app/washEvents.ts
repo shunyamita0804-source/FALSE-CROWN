@@ -8,6 +8,7 @@ import { fillLine, toStory } from './life';
 import { choose, toast } from '../ui/dom';
 import { shortName } from '../core/state';
 import { placeIn } from '../world/sim';
+import { cubicleOf, placeInCubicle } from '../world/toilet';
 import { genderOf } from '../world/access';
 import {
   WASH, WASH_ROOMS, fillWash, resolveWash, stuckHelper, stuckLetsIn, tierLine, tierOf, vestibuleOf, washDone, washPlan, xCount, type WashPlan,
@@ -42,12 +43,22 @@ export function washTick(holdOthers: boolean): void {
   void play(p, vest);
 }
 
-/** 相手をその場に（同性・男女に関係ない物は主人公の近く、出られない人は異性用の内部に） */
-function stage(p: WashPlan, vest: string): void {
+/** 紙がない人が個室にこもっている長さ（渡してから少しして出てくる） */
+const PAPER_MS = 18_000;
+
+/** 相手をその場に（同性・男女に関係ない物は主人公の近く、出られない人は異性用の内部に、紙がない人は主人公のいる部屋の個室の中に）。置けなければ false */
+function stage(p: WashPlan, vest: string): boolean {
   const s = G.state!;
   const hero = s.actors.hero;
   for (const n of [p.a, p.b].filter(Boolean) as NpcId[]) {
     const a = s.actors[n];
+    if (p.id === 'wc_paper') {
+      // 個室の中から声をかける。もうこの部屋の個室にいればそのまま
+      if (cubicleOf(s, n)?.room === hero.pos.room) continue;
+      a.path = []; a.route = [];
+      if (!placeInCubicle(s, n, hero.pos.room, PAPER_MS)) return false;
+      continue;
+    }
     a.goal = undefined; a.path = []; a.route = [];
     a.busyUntil = s.simTime + 30_000;
     if (p.id === 'x_stuck') {
@@ -55,13 +66,14 @@ function stage(p: WashPlan, vest: string): void {
       if (inner && a.pos.room !== inner) placeIn(s, n, inner);
     } else if (p.id !== 'sh_forgot' && a.pos.room !== hero.pos.room) placeIn(s, n, hero.pos.room, { x: hero.pos.x + 1, y: hero.pos.y });
   }
+  return true;
 }
 
 async function play(p: WashPlan, vest: string): Promise<void> {
   busy = true;
   G.heroBusy = true;
   try {
-    stage(p, vest);
+    if (!stage(p, vest)) return;
     await run(p);
     G.save();
   } finally {
