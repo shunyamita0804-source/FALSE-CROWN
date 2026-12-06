@@ -8,6 +8,7 @@
  * 段：DAY1 は全員まだ他人行儀（first）、DAY2 からは友好度で cool・mid・close（仲良し段）。行は人ごと → 話し方の順。
  * 台詞は data/wash_events.json（声なし）、流れは app/washEvents.ts。
  */
+import { loverEventDue, loverOf } from './lover';
 import data from '../data/wash_events.json';
 import type { CharId, NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
@@ -21,7 +22,7 @@ import { genderOf } from '../world/access';
 import { HIDDEN } from '../data/characters';
 
 export type WashKind = 'shower' | 'toilet';
-export type WashId = 'sh_queue' | 'sh_lukewarm' | 'sh_mirror' | 'sh_towel' | 'sh_forgot' | 'wc_broken' | 'wc_paper' | 'wc_sink' | 'wc_line' | 'x_bump' | 'x_stuck';
+export type WashId = 'sh_queue' | 'sh_lukewarm' | 'sh_mirror' | 'sh_towel' | 'sh_forgot' | 'wc_broken' | 'wc_paper' | 'wc_sink' | 'wc_line' | 'x_bump' | 'x_stuck' | 'lv_shower' | 'lv_toilet';
 export type Tier = 'first' | 'cool' | 'mid' | 'close';
 
 type ByStyle = Record<string, string>;
@@ -119,6 +120,13 @@ export function washPlan(s: GameState, room: string, present: NpcId[]): WashPlan
   const rng = Rng.derive(s.seed, `wash:${kind}:${s.day}`);
   const pick = (list: NpcId[]) => (list.length ? [...list].sort()[rng.int(0, list.length - 1)] : undefined);
   const night = s.phase === 'night';
+  // 恋人の場面（各 1 パターン。core/lover.ts）：同じ棟にいて、まだ見ていなければ先に起こす
+  const lv = loverOf(s);
+  // 異性なので、男女の内部ではなく前室にいる時だけ
+  if (lv && room === vestibuleOf(room) && wing.includes(lv) && !s.actors[lv].goal?.target) {
+    if (kind === 'shower' && night && m >= CLOCK.nightwear && m < CLOCK.curfew - 40 && loverEventDue(s, 'shower')) return { id: 'lv_shower', kind, room, a: lv };
+    if (kind === 'toilet' && loverEventDue(s, 'toilet')) return { id: 'lv_toilet', kind, room, a: lv };
+  }
   const cands: WashPlan[] = [];
   if (kind === 'shower') {
     const bathTime = night && m >= CLOCK.bath && m < CLOCK.bath + 70;

@@ -13,6 +13,7 @@ import {
   WASH, WASH_ROOMS, fillWash, resolveWash, stuckHelper, stuckLetsIn, tierLine, tierOf, vestibuleOf, washDone, washPlan, xCount, type WashPlan,
 } from '../core/washEvents';
 import { wingNpcs } from '../core/lifeScenes';
+import { playLoverEvent } from './lover';
 import type { CharId, NpcId } from '../data/characters';
 
 type L = { s: string; t: string; e?: string };
@@ -77,6 +78,12 @@ async function ask<T extends string>(title: string, q: string, opts: { label: st
 
 async function run(p: WashPlan): Promise<void> {
   const s = G.state!;
+  // 恋人の場面（app/lover.ts）
+  if (p.id === 'lv_shower' || p.id === 'lv_toilet') {
+    await playLoverEvent(p.id === 'lv_shower' ? 'shower' : 'toilet', p.a!);
+    resolveWash(s, p, '');
+    return;
+  }
   const W = WASH[p.id];
   const a = p.a;
   const nm = (x?: CharId) => (x ? shortName(s, x) : '');

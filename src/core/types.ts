@@ -304,6 +304,8 @@ export interface GameState {
   trueAllies?: import('../data/characters').NpcId[];
   /** 情報の波紋（誰が誰に話したか・あとで戻ってくる場面。core/ripple.ts）。古いセーブには無い */
   ripple?: RippleState;
+  /** 恋人（core/lover.ts）。古いセーブには無い */
+  lover?: import('./lover').LoverState;
   /** 夜の抜け出しの途中（core/sneak.ts。その晩だけ） */
   sneak?: import('./sneak').SneakState;
   /** 主人公への尊敬（NPC ごと、0〜100。core/friendship.ts）。古いセーブには無い（始まりの値で読む） */

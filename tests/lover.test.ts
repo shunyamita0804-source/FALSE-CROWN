@@ -1,0 +1,132 @@
+/**
+ * 恋人（2026-12-06 本人案「ピースを優勝の鍵に」の 5 本目。core/lover.ts、data/lover.json）。
+ */
+import { describe, expect, it } from 'vitest';
+import { freshState } from './helpers';
+import { addFriend, isTrueAlly } from '../src/core/friendship';
+import { answerOrder, answerWorry, canAskLover, formLover, isLover, loverEventDue, loverOf, loverPerson, loverReaction, loverType, markLoverEvent, markLoverReaction, worryReady, worrySolved } from '../src/core/lover';
+import { washPlan } from '../src/core/washEvents';
+import { CLOCK } from '../src/core/clock';
+import loverJson from '../src/data/lover.json';
+import type { NpcId } from '../src/data/characters';
+import type { GameState } from '../src/core/types';
+
+const COCO = 'npc_03_kurose' as NpcId, ROSA = 'npc_11_kisaragi' as NpcId, CHLOE = 'npc_05_shiraishi' as NpcId, EMILY = 'npc_09_asahina' as NpcId, HELENA = 'npc_15_helena' as NpcId;
+const RICH = 'npc_04_mido' as NpcId, FELIX = 'npc_10_kujo' as NpcId, MIKE = 'npc_06_kiryu' as NpcId, VIC = 'npc_08_dojima' as NpcId, DANNY = 'npc_07_tachibana' as NpcId, ALBERT = 'npc_12_kuze' as NpcId, LEON = 'npc_02_kanzaki' as NpcId;
+
+function game(g: 'm' | 'f' = 'm', seed = 3): GameState {
+  const s = freshState(seed);
+  s.hero.gender = g;
+  for (const id of [COCO, ROSA, CHLOE, EMILY, HELENA, RICH, FELIX, MIKE, VIC, DANNY, ALBERT, LEON]) if (s.actors[id]) s.actors[id].alive = true;
+  return s;
+}
+const full = (s: GameState, n: NpcId) => addFriend(s, 'hero', n, 100);
+
+describe('恋人を選べる人', () => {
+  it('異性・色恋 1 以上・既婚でない人だけ（ダニー・アルバートは既婚、ノーラ・マルタは台詞が無い）', () => {
+    const m = game('m');
+    expect([COCO, ROSA, CHLOE].every((n) => loverType(m, n))).toBe(true);
+    expect([EMILY, HELENA, RICH, 'npc_13_marta' as NpcId, 'npc_14_nora' as NpcId].some((n) => loverType(m, n))).toBe(false);
+    const f = game('f');
+    expect([RICH, FELIX, MIKE, VIC].every((n) => loverType(f, n))).toBe(true);
+    expect([DANNY, ALBERT, LEON, COCO].some((n) => loverType(f, n))).toBe(false);
+  });
+
+  it('友好度 100 から。ヴィクターは夜の話「写真立て」を聞いた後だけ', () => {
+    const s = game('f');
+    expect(canAskLover(s, RICH)).toBe(false);
+    full(s, RICH); full(s, VIC);
+    expect(canAskLover(s, RICH)).toBe(true);
+    expect(canAskLover(s, VIC)).toBe(false);
+    s.seen.push('night_dojima_3');
+    expect(canAskLover(s, VIC)).toBe(true);
+  });
+});
+
+describe('悩みと返事', () => {
+  it('外すとその日はもう聞けず、翌日にもう一度。解いた後は悩みの話を飛ばす', () => {
+    const s = game('m');
+    full(s, COCO);
+    expect(worryReady(s, COCO)).toBe(true);
+    expect(answerWorry(s, COCO, 2)).toBe(false);
+    expect(worryReady(s, COCO)).toBe(false);
+    s.day += 1;
+    expect(worryReady(s, COCO)).toBe(true);
+    expect(answerWorry(s, COCO, 0)).toBe(true);
+    expect(worrySolved(s, COCO)).toBe(true);
+    // 答えの並びは 3 つで、悩みを解く答え（0）はいつも先頭とは限らない
+    const pos = new Set<number>();
+    for (let d = 1; d <= 6; d++) { s.day = d; expect(answerOrder(s, COCO).slice().sort()).toEqual([0, 1, 2]); pos.add(answerOrder(s, COCO).indexOf(0)); }
+    expect(pos.size).toBeGreaterThan(1);
+  });
+
+  it('恋人になると真同盟の効き目も持ち、恋人は 1 人まで。噂は同じ棟の人が聞く', () => {
+    const s = game('m');
+    full(s, COCO); full(s, ROSA);
+    for (const id of Object.keys(s.actors)) if (id !== 'hero') s.actors[id as NpcId].house = 'living';
+    expect(formLover(s, COCO)).toBe(true);
+    expect(loverOf(s)).toBe(COCO);
+    expect(isTrueAlly(s, COCO)).toBe(true);
+    expect(isLover(s, COCO)).toBe(true);
+    expect(canAskLover(s, ROSA)).toBe(false);
+    expect(s.actors[ROSA].knows[`lover_${COCO}`]).toBeTruthy();
+    expect(s.actors[COCO].knows[`lover_${COCO}`]).toBeFalsy();
+  });
+});
+
+describe('周りの反応と恋人の場面', () => {
+  it('噂を聞いた人は 1 回だけ冷やかす。恋人になれたかもしれない人（友好度 50 以上）は嫉妬する', () => {
+    const s = game('m');
+    full(s, COCO);
+    for (const id of Object.keys(s.actors)) if (id !== 'hero') s.actors[id as NpcId].house = 'living';
+    formLover(s, COCO);
+    addFriend(s, 'hero', DANNY, 25);
+    addFriend(s, 'hero', ROSA, 60);
+    expect(loverReaction(s, DANNY)?.kind).toBe('tease');
+    expect(loverReaction(s, ROSA)?.kind).toBe('jealous');
+    expect(loverReaction(s, LEON)).toBeNull(); // 友好度 0：わざわざ言いに来ない
+    expect(loverReaction(s, COCO)).toBeNull();
+    markLoverReaction(s, DANNY);
+    expect(loverReaction(s, DANNY)).toBeNull();
+  });
+
+  it('同じ棟の恋人がいると、トイレの前室で恋人の場面が先に起きる（各 1 回）', () => {
+    const s = game('m');
+    full(s, COCO);
+    for (const id of Object.keys(s.actors)) if (id !== 'hero') s.actors[id as NpcId].house = 'living';
+    s.actors.hero.house = 'living';
+    formLover(s, COCO);
+    s.phase = 'house';
+    s.phaseLeft = 1e7;
+    expect(loverEventDue(s, 'toilet')).toBe(true);
+    expect(washPlan(s, 'toilet_vestibule', [])).toMatchObject({ id: 'lv_toilet', a: COCO });
+    // 男女の内部では起きない（異性なので）
+    expect(washPlan(s, 'toilet_male', [])?.id).not.toBe('lv_toilet');
+    markLoverEvent(s, 'toilet');
+    expect(loverEventDue(s, 'toilet')).toBe(false);
+    expect(CLOCK.curfew).toBeGreaterThan(0);
+  });
+});
+
+describe('台詞', () => {
+  it('7 人分そろっている（悩み・答え 3 つ・返事・3 か所の場面・冷やかし・嫉妬。今の恋人がいる人は電話、ヴィクターは写真立て）', () => {
+    const D = loverJson as unknown as { people: Record<string, Record<string, unknown>> };
+    const ids = Object.keys(D.people).sort();
+    expect(ids).toEqual([COCO, RICH, CHLOE, MIKE, VIC, FELIX, ROSA].sort());
+    const ex = ['normal', 'smile', 'anger', 'sad', 'wary', 'smirk', 'surprise', 'think'];
+    for (const id of ids) {
+      const p = loverPerson(id as NpcId)!;
+      expect(p.answers.length, id).toBe(3);
+      expect(p.worry.length, id).toBeGreaterThan(1);
+      for (const l of [...p.worry, p.wrong, p.right, p.ask, p.yes, p.tease, p.jealous]) { expect(l.t.length).toBeGreaterThan(0); expect(ex).toContain(l.e); }
+      for (const pl of ['shower', 'toilet', 'room'] as const) {
+        const e = p.events[pl];
+        expect(e.intro && e.a && e.b && e.aRe.t && e.bRe.t, `${id}.${pl}`).toBeTruthy();
+      }
+      if (p.partner) expect(p.call?.length && p.after && p.afterPeek && p.phoneAsk, id).toBeTruthy();
+    }
+    expect([COCO, RICH, FELIX].every((n) => loverPerson(n)!.partner)).toBe(true);
+    expect(loverPerson(VIC)!.photo?.length).toBeGreaterThan(0);
+    expect(loverPerson(ROSA)!.warn).toBeTruthy();
+  });
+});

@@ -1,0 +1,114 @@
+/**
+ * 恋人の場面（2026-12-06 本人案「ピースを優勝の鍵に」の 5 本目。決まりは core/lover.ts、台詞は data/lover.json）。
+ * - 恋人になってほしいと切り出す：悩みの打ち明け → 答えを 3 つから → （今の恋人がいる人は電話で別れる／ヴィクターは写真立て）→ 返事。
+ * - 恋人のトイレ・シャワー・個室の場面（各 1 パターン）、恋人の噂を聞いた人の冷やかし・嫉妬。
+ */
+import { G, type StoryLine } from './game';
+import { fillNames, type NpcId } from '../data/characters';
+import { lineText } from '../i18n/data';
+import { t } from '../i18n/i18n';
+import { log, shortName } from '../core/state';
+import { CLOCK } from '../core/clock';
+import {
+  LOVER, answerOrder, answerWorry, canAskLover, formLover, loverPerson, loverReaction, markLoverEvent, markLoverReaction, worryReady, worrySolved,
+  type LoverLine, type LoverPlace,
+} from '../core/lover';
+import { choose } from '../ui/dom';
+import { peopleFx } from '../ui/peoplecard';
+import { Sound } from '../audio/audio';
+
+function fill(npc: NpcId, text: string): string {
+  const s = G.state!;
+  return fillNames(lineText(text)).replace(/\{short\}/g, shortName(s, npc)).replace(/\{you\}/g, shortName(s, 'hero')).replace(/\{lover\}/g, s.lover?.id ? shortName(s, s.lover.id) : '');
+}
+/** 台詞を流す形に。s が voice（電話の相手の声）と narrator は地の文 */
+function lines(npc: NpcId, ls: LoverLine[]): StoryLine[] {
+  return ls.map((l) => ({ speaker: !l.s ? npc : l.s === 'voice' ? 'narrator' : l.s, text: fill(npc, l.t), expr: l.e }));
+}
+const play = (npc: NpcId, ls: (LoverLine | undefined)[]) => G.ui.playStory(lines(npc, ls.filter(Boolean) as LoverLine[]));
+
+/** 恋人になってほしいと切り出す。恋人になったら true */
+export async function askLover(npc: NpcId): Promise<boolean> {
+  const s = G.state;
+  const P = loverPerson(npc);
+  if (!s || !P || !canAskLover(s, npc)) return false;
+  const name = shortName(s, npc);
+  if (!worrySolved(s, npc)) {
+    if (!worryReady(s, npc)) {
+      await G.ui.playStory([{ speaker: 'narrator', text: t('lv.later', { name }) }]);
+      return false;
+    }
+    await play(npc, P.worry);
+    const order = answerOrder(s, npc);
+    const idx = await choose<number>(name, t('lv.q', { name }), order.map((i) => ({ label: fill(npc, P.answers[i]), value: i })), { cancel: order.find((i) => i !== 0) ?? 1, pauses: false });
+    if (G.state !== s) return false;
+    await G.ui.playStory([{ speaker: 'hero', text: fill(npc, P.answers[idx]) }]);
+    if (!answerWorry(s, npc, idx)) {
+      await play(npc, [P.wrong]);
+      G.save();
+      return false;
+    }
+    await play(npc, [P.right]);
+    if (P.partner && P.call) {
+      // 今の恋人と電話で別れる。主人公は廊下で待つ（扉を少し開けると、電話の様子が見える）
+      await play(npc, [P.phoneAsk]);
+      await G.ui.playStory([{ speaker: 'narrator', text: t('lv.hall', { name }) }]);
+      const peek = await choose<boolean>(t('lv.hallTitle'), t('lv.hallQ', { name }), [
+        { label: t('lv.wait'), value: false, kind: 'primary' },
+        { label: t('lv.peekBtn'), value: true },
+      ], { cancel: false, pauses: false });
+      if (G.state !== s) return false;
+      if (peek) await G.ui.playStory([{ speaker: 'narrator', text: t('lv.peek') }, ...lines(npc, P.call)]);
+      await G.ui.playStory([{ speaker: 'narrator', text: t('lv.waitDone') }]);
+      s.phaseLeft = Math.max(5000, s.phaseLeft - LOVER.phoneMin * 1000 / CLOCK.minutesPerSecond);
+      await play(npc, [peek ? P.afterPeek : P.after]);
+    } else if (P.photo) await play(npc, P.photo);
+    G.save();
+  }
+  await play(npc, [P.warn, P.ask]);
+  const yes = await choose<boolean>(name, t('lv.askQ', { name }), [
+    { label: t('lv.yesBtn'), value: true, kind: 'primary' },
+    { label: t('lv.notYet'), value: false },
+  ], { cancel: false, pauses: false });
+  if (G.state !== s) return false;
+  if (!yes || !formLover(s, npc)) {
+    await G.ui.playStory([{ speaker: 'narrator', text: t('lv.notYetNarr', { name }) }]);
+    G.save();
+    return false;
+  }
+  Sound.se('confirm');
+  await play(npc, [P.yes]);
+  peopleFx(t('lv.formed'), [{ id: 'hero', state: 'self' }, { id: npc, state: 'success' }], 'companion');
+  log(s, t('lv.log', { name: shortName(s, npc) }), 'deal');
+  G.save();
+  return true;
+}
+
+/** 恋人の場面（トイレ・シャワー・個室。各 1 パターン） */
+export async function playLoverEvent(place: LoverPlace, npc: NpcId): Promise<void> {
+  const s = G.state;
+  const E = loverPerson(npc)?.events[place];
+  if (!s || !E) return;
+  markLoverEvent(s, place);
+  await G.ui.playStory([{ speaker: 'narrator', text: fill(npc, E.intro) }, ...lines(npc, E.lines)]);
+  if (G.state !== s) return;
+  const pick = await choose<'a' | 'b'>(shortName(s, npc), fill(npc, E.intro), [
+    { label: fill(npc, E.a), value: 'a', kind: 'primary' },
+    { label: fill(npc, E.b), value: 'b' },
+  ], { cancel: 'b', pauses: false });
+  if (G.state !== s) return;
+  await G.ui.playStory([{ speaker: 'hero', text: fill(npc, pick === 'a' ? E.a : E.b) }, ...lines(npc, [pick === 'a' ? E.aRe : E.bRe])]);
+  G.save();
+}
+
+/** 恋人の噂を聞いた人の冷やかし・嫉妬（話しかけた時に 1 回）。流したら true */
+export async function playLoverReaction(npc: NpcId): Promise<boolean> {
+  const s = G.state;
+  if (!s) return false;
+  const r = loverReaction(s, npc);
+  if (!r) return false;
+  markLoverReaction(s, npc);
+  await play(npc, [r.line]);
+  G.save();
+  return true;
+}
