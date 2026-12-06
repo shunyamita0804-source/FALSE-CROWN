@@ -5,7 +5,7 @@
  * - 人を押すと：左に大きな立ち絵、真ん中に名前・「表情」・服（いつもの服／部屋着 A〜D）・プロフィール、右に出来事の一覧。
  *   「表情」を押すたびに、今の服の表情が替わる（立ち絵を押しても同じ）。服の札を押すとその服に着替える（2026-12-06 本人）。
  *   部屋着は夜にその服の姿を見るまで黒いシルエットに「？」（印は wear:<人>:<服>。専用イベントの服＝ココ・ロザリーの D も同じ）
- *   見た出来事だけ題名が出て、まだの物は黒い札に「？？？」（種類の札だけは見せて、何を探せばいいか分かるように）
+ *   見た出来事だけ種類と題名が出て、まだの物は黒い札に「？」「？？？」（2026-12-07 本人：種類の札もネタバレになるので伏せる）
  * 出来事の表と印は core/zukan.ts、印を付けるのは app/zukan.ts
  */
 import { G } from '../app/game';
@@ -31,7 +31,7 @@ export function zukanScreen(open?: NpcId): Promise<void> {
     let expr = 0;
     let wear = 0;
     /** 右の列：出来事の一覧か、能力の目安か（人を替えても選んだ方のまま） */
-    let tab: 'events' | 'ability' = 'events';
+    let tab: 'events' | 'ability' = 'ability';
     const body = h('div', { class: 'zk' });
     const titleEl = h('span', null, t('zk.title'));
     const done = () => { closeLayer(layer); resolve(); };
@@ -66,7 +66,8 @@ export function zukanScreen(open?: NpcId): Promise<void> {
 
     const tile = (e: ZukanEntry, open: boolean): HTMLElement =>
       h('div', { class: `zk-ev k-${e.kind}${open ? ' open' : ''}`, 'data-key': e.key },
-        h('span', { class: 'zk-kind' }, t(`zk.kind.${e.kind}`)),
+        // 種類（恋人など）も見るまで伏せる（2026-12-07 本人：札の種類だけでネタバレになる）
+        h('span', { class: 'zk-kind' }, open ? t(`zk.kind.${e.kind}`) : '？'),
         h('span', { class: 'zk-ev-title' }, open ? e.title : '？？？'),
         open && e.with?.length ? h('span', { class: 'zk-with' }, e.with.map((p) => face(p, 'zk-face'))) : null);
 
@@ -75,13 +76,15 @@ export function zukanScreen(open?: NpcId): Promise<void> {
       const seen = seenSet();
       const es = zukanEntries(n).sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
       const c = es.filter((e) => seen.has(e.key)).length;
-      // 右の列の切り替え（出来事／能力）。選んでいる方は金のボタン
-      const tabBtn = (k: typeof tab, label: string) => button(label, () => { if (tab === k) return; Sound.se('select'); tab = k; render(); },
-        { small: true, kind: tab === k ? 'primary' : 'ghost', cls: `zk-tab${tab === k ? ' on' : ''}` });
-      const tabs = h('div', { class: 'zk-tabs' }, tabBtn('events', t('zk.events', { got: c, all: es.length })), tabBtn('ability', t('zk.ability')),
+      // 右の列の切り替え（能力値／出来事）。選んでいる方は金のボタン。2026-12-07 本人「能力値をデフォルトで」→ 能力値を左・はじめに出す
+      const tabBtn = (k: typeof tab, label: string) => {
+        const b = button(label, () => { if (tab === k) return; Sound.se('select'); tab = k; render(); },
+          { small: true, kind: tab === k ? 'primary' : 'ghost', cls: `zk-tab${tab === k ? ' on' : ''}` });
+        b.dataset.tab = k;
+        return b;
+      };
+      const tabs = h('div', { class: 'zk-tabs' }, tabBtn('ability', t('zk.ability')), tabBtn('events', t('zk.events', { got: c, all: es.length })),
         h('span', { class: 'zk-bar' }, h('i', { style: `width:${es.length ? Math.floor((c / es.length) * 100) : 0}%` })));
-      tabs.querySelectorAll('.zk-tab')[0].setAttribute('data-tab', 'events');
-      tabs.querySelectorAll('.zk-tab')[1].setAttribute('data-tab', 'ability');
       const looks = zukanLooks(n);
       // 部屋着は実際に見るまで黒いシルエットに「？」（2026-12-06 本人。印 wear:<人>:<服>、会話のアップ絵かフィールドの歩く絵で見た時に付く）
       const isOpen = (i: number) => looks[i].wear === 'day' || seen.has(`wear:${n}:${looks[i].wear}`);
