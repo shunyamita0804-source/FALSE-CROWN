@@ -148,7 +148,7 @@ export function holdOrder(s: GameState): CharId[] {
 }
 
 /** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
-export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest'];
+export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark'];
 
 /** その日のメインマッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 export function mainOpts(s: GameState, matchId: string): Record<string, unknown> | undefined {
@@ -159,7 +159,7 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
   // クラウン・テリトリー：同点の優先順位
   if (matchId === 'ct' || matchId === 'cin') return { priority: [...(s.tiePriority ?? [])] };
   // クラウン・クエスト：同点の優先順位、競技の中の信頼の初期値（いまの関係）、前の周回の問題（同じ問題を避ける。save の Meta.questPast）
-  if (matchId === 'quest') {
+  if (matchId === 'quest' || matchId === 'ark') {
     const ids = aliveIds(s);
     // 信頼は棟の気持ち（監獄棟の団結・生活棟への対抗心）を含めた値（core/wing.ts matchTrust。2026-12-04）
     const trust = Object.fromEntries(ids.map((a) => [a, Object.fromEntries(ids.filter((b) => b !== a).map((b) => [b, Math.round(s.actors[a].rel[b] ? matchTrust(s, a, b) : 50)]))]));

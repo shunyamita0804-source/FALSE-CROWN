@@ -46,6 +46,7 @@ import { pairTick } from '../ui/pairtalk';
 import { fastForward, isMealSeat, shareMeal, tickNpcs, type BrainEvent } from '../npc/brain';
 import { consumePledges, recordBetrayal, settlePlans } from '../npc/negotiation';
 import { loadMeta, saveGame, saveMeta, type Meta } from '../save/save';
+import { ARK_ID, ARK_KEYS, arkFlag } from '../matches/ark_places';
 import { QUEST_ID, type QuestState } from '../matches/quest';
 import { questSig } from '../matches/quest_gen';
 import { PLAZA_START, Q_PLAZA } from '../matches/quest_places';
@@ -1333,6 +1334,13 @@ async function step(s: GameState): Promise<boolean> {
         s.flags.questPlaced = s.day;
         slot.players.forEach((p, i) => { placeIn(s, p, Q_PLAZA, PLAZA_START[i % PLAZA_START.length]); s.actors[p].pos.dir = 'up'; });
       }
+      if (id === ARK_ID && s.flags.arkPlaced !== s.day) {
+        s.flags.arkOpen = true;
+        s.flags.questOpen = true;
+        s.flags.arkPlaced = s.day;
+        // Walk through the existing reception door into the dedicated concourse.
+        slot.players.forEach((p, i) => placeIn(s, p, 'reception', { x: 3 + (i % 6) * 2, y: 5 + Math.floor(i / 6) }));
+      }
       // クラウン・テリトリーは卓の数だけ置く（1 卓の日は A だけ）
       setMatchFurniture(id === 'ct' && (slot.state as { tables?: unknown[] }).tables?.length === 1 ? 'ct1' : id);
       // 受付台を片付ける競技（data/match_furniture.json の noReceptionCounter。本人の指示 2026-12-03）
@@ -1345,6 +1353,13 @@ async function step(s: GameState): Promise<boolean> {
         delete s.flags.questPlaced;
         gatherAt(s, 'main_arena');
         rememberQuest(slot.state as QuestState);
+      }
+      if (id === ARK_ID) {
+        delete s.flags.arkOpen;
+        delete s.flags.questOpen;
+        delete s.flags.arkPlaced;
+        ARK_KEYS.forEach((key) => { delete s.flags[arkFlag(key)]; });
+        gatherAt(s, 'main_arena');
       }
       setMatchFurniture(null);
       delete s.flags.rcpNoCounter;

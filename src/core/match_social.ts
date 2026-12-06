@@ -12,6 +12,7 @@ import { noteCoop } from './aftermath';
 import { addFriend, FRIEND, keptTrust } from './friendship';
 import { adjustRel } from './state';
 import type { GameState } from './types';
+import type { ArkState } from '../matches/ark';
 import type { QuestState } from '../matches/quest';
 import { dealOutcome, membersOf, type CtState } from '../matches/ct';
 
@@ -83,5 +84,20 @@ export function applyCtSocial(g: GameState, s: CtState & { socialDone?: boolean 
       if (a >= b || out[a] === undefined || out[b] === undefined) continue;
       pact(g, `ct:${g.day}:${o.id}:${a}:${b}`, match, a, b, out[a], out[b]);
     }
+  }
+}
+
+/** ARK records only accepted invitations and the participants' observed destinations. */
+export function applyArkSocial(g: GameState, s: ArkState): void {
+  if (s.socialDone || s.phase !== 'done') return;
+  s.socialDone = true;
+  const seen = new Set<string>();
+  for (const promise of s.promises) {
+    const key = `ark:${g.day}:${promise.round}:${promise.from}:${promise.target}`;
+    if (seen.has(key) || !alive(g, promise.from) || !alive(g, promise.target)) continue;
+    seen.add(key);
+    if (promise.kept) pact(g, key, t('ark.name'), promise.from, promise.target, true, true);
+    else if (promise.broke) pact(g, key, t('ark.name'), promise.from, promise.target,
+      promise.broke !== promise.from, promise.broke !== promise.target);
   }
 }
