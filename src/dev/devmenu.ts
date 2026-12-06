@@ -25,7 +25,7 @@ import { zukanScreen } from '../ui/zukan';
 import { nightLines } from '../core/life';
 import { nightMood } from '../core/aftermath';
 import { friendOf } from '../core/friendship';
-import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
+import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, POOL_IDS, type CharId, type NpcId } from '../data/characters';
 import { ARROW, arrowSetup } from '../core/arrowNight';
 import { ORGANIZERS, birthdayOf, chooseRole, devBirthdayToday, saveBirthday } from '../core/birthday';
 import { NIGHT, NIGHT_DATA, nightPlan, nightRoom, type NightKind } from '../core/nightEvents';
@@ -38,7 +38,7 @@ import { t } from '../i18n/i18n';
 import { morningLeft, phaseDuration } from '../core/clock';
 import { CATALOG, isImplemented, MATCHES } from '../matches/registry';
 import { saveMeta } from '../save/save';
-import { NIGHT_RESERVED, setHeroGender } from '../ui/art';
+import { NIGHT_PATTERNS, setHeroGender } from '../ui/art';
 import { ENDING_RULE, moveToHouses, startMorning } from '../core/tournament';
 import { ROOMS, ROOM_IDS, isPendingLock, isRetired } from '../world/maps';
 import { placeHome, placeIn } from '../world/sim';
@@ -728,7 +728,7 @@ export function devMenu(): Promise<GameState | null> {
     /** 図鑑を全部見た扱いで開く（印は保存しない。閉じたら元の印に戻す） */
     const zukanAllCase = async (open?: NpcId) => {
       const prev = G.meta.zukan;
-      G.meta.zukan = [...zukanAllKeys(), ...Object.entries(NIGHT_RESERVED).flatMap(([n, ps]) => ps.map((p) => `wear:${n}:${p}`))];
+      G.meta.zukan = [...zukanAllKeys(), ...POOL_IDS.flatMap((n) => NIGHT_PATTERNS.map((p) => `wear:${n}:${p}`))];
       try { await zukanScreen(open); } finally { G.meta.zukan = prev; }
     };
     /**
@@ -755,7 +755,7 @@ export function devMenu(): Promise<GameState | null> {
       try { await shopScreen(focus); } finally { setDevLocks(prev); render(); }
     };
     // 2026-12-02 本人「DAY1・2・3 のメインマッチと監獄マッチが試遊できればいい」でメニューから外した検証用。必要になったら render に戻す
-    void [shopCase, castCase, castPickScreen, dannyNightCase, nightFixCase, prisonWashCase, registerCase, nightWearCase, prisonCellsCase, knockCase, startAt, heistPractice, heistAt, protoAt, outbreakAt, contrabandPractice, day3Practice, finalCase, medalCase, startIn, legacyCase, giveBgClues, talkCase, bondsCase, testMatch, unIntroduce, protoState, isPrivateRoom, isRetired, ROOM_IDS, CATALOG, isImplemented, saveMeta, TALK_PROTO, strategyEnabled, recOf, openLock, runToEnd, choose, toast];
+    void [asmCase, shopCase, castCase, castPickScreen, dannyNightCase, nightFixCase, prisonWashCase, registerCase, nightWearCase, prisonCellsCase, knockCase, startAt, heistPractice, heistAt, protoAt, outbreakAt, contrabandPractice, day3Practice, finalCase, medalCase, startIn, legacyCase, giveBgClues, talkCase, bondsCase, testMatch, unIntroduce, protoState, isPrivateRoom, isRetired, ROOM_IDS, CATALOG, isImplemented, saveMeta, TALK_PROTO, strategyEnabled, recOf, openLock, runToEnd, choose, toast];
     const tag = (kind: '正式' | '仮') => h('span', { class: `tag dev-${kind === '正式' ? 'ok' : 'temp'}` }, kind);
     const row = (...items: (HTMLElement | null)[]) => h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap;align-items:center' }, ...items);
     const b = (label: string, fn: () => void) => button(label, fn, { small: true });
@@ -766,14 +766,15 @@ export function devMenu(): Promise<GameState | null> {
       clear(body);
       body.append(
         h('div', { class: 'note-box' }, '開発版だけの試遊メニューです（製品版には含まれません）。どのボタンも新しい大会を作り直し、その競技のルール説明から始まります（前の日は自動対戦で済ませます）。監獄マッチは主人公を監獄棟に入れて始めます。印：', tag('正式'), ' 採用済み ', tag('仮'), ' 試作（数値や構成が未確定）'),
-        // 12-06 夜の公開分（v0.158.1：PR #328・#329・#330）をすぐ確かめる入口。v0.157.0 の入口は void の列に残した
-        sec('【v0.158.1 の確認】', '図鑑の人物画面・ホール待機中の話しかけ・アセンブルパズル（iPhone の負荷）',
+        // 12-06 深夜の公開分（v0.159.0：PR #333 台詞の場面のアップ絵を左に・PR #334 図鑑の能力の目安・部屋着の影・紹介文）をすぐ確かめる入口。
+        // v0.158.1 の入口（アセンブルパズル）は void の列に残した
+        sec('【v0.159.0 の確認】', '図鑑（能力の目安・見ていない部屋着は黒い影・紹介文の長さ）・雑談の台詞の場面のアップ絵が左',
           row(h('small', { class: 'dim' }, '図鑑の人物画面'),
-            b(`${NPC_BY_ID.npc_03_kurose.short}（全部見た扱い、部屋着 D まで）`, () => void zukanAllCase('npc_03_kurose')),
-            b(`${NPC_BY_ID.npc_11_kisaragi.short}（今の印のまま、部屋着 D は ？）`, () => void zukanScreen('npc_11_kisaragi')),
+            b(`${NPC_BY_ID.npc_11_kisaragi.short}（今の印のまま。右の列の「能力の目安」、見ていない部屋着は黒い影）`, () => void zukanScreen('npc_11_kisaragi')),
+            b(`${NPC_BY_ID.npc_03_kurose.short}（全部見た扱い、部屋着も全部）`, () => void zukanAllCase('npc_03_kurose')),
             b('図鑑の一覧から（全部見た扱い）', () => void zukanAllCase())),
-          row(h('small', { class: 'dim' }, 'ホール待機中の話しかけ'), b('DAY1 ゲームホールの待機から（近くの人に話しかけ「話をする」→「雑談」）', () => hallWaitCase())),
-          row(h('small', { class: 'dim' }, 'アセンブルパズル'), b('DAY1 アセンブルパズルから（説明 → 3 ラウンド）', () => asmCase()))),
+          row(h('small', { class: 'dim' }, '雑談のアップ絵'), b('DAY1 ゲームホールの待機から（近くの人に話しかけ「話をする」→「雑談」。話題の場面の絵が左に 1 枚）', () => hallWaitCase())),
+          row(h('small', { class: 'dim' }, '部屋着の印'), b('DAY2 21:40 の食堂（全員部屋着。見た服が図鑑で開く）', () => void nightFixCase()))),
         sec('【DAY1】', '12 人。メインマッチは新クラウン・インサイト（試作）',
           row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('新クラウン・インサイト（受付のくじから）', () => void mainAt(1, 'cin')), b('練習卓で（会場なし）', () => void cinPractice())),
           row(tag('正式'), h('small', { class: 'dim' }, '本編の流れ'), b('オープニングから', () => { const x = unIntroduce(useNewDay1(fresh())); delete x.flags.openingDone; delete x.flags.heroMotive; done(x); }), b('開会式から', () => { const x = unIntroduce(useNewDay1(fresh())); x.flags.openingDone = true; done(x); }),

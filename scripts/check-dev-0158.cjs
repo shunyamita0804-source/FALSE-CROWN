@@ -1,6 +1,6 @@
 // 開発者メニュー【v0.158.1 の確認】の入口（2026-12-06）。iPhone 横画面相当（Playwright の Chromium）。実機 iPhone ではない。
 // - 歯車の設定 →「開発用」→ 開発者メニューで開け、一番上が【v0.158.1 の確認】
-// - 図鑑の人物画面：ココ（全部見た扱い、部屋着 D まで）・ロザリー（今の印のまま、D は ？）。閉じたら印は元どおり
+// - 図鑑の人物画面：ココ（全部見た扱い、部屋着も全部）・ロザリー（今の印のまま、見ていない部屋着は ？。v0.159.0 から A〜D 全部が見るまで ？）。閉じたら印は元どおり
 // - ホール待機：DAY1 11:30 のゲームホール、全員ホール → 隣の人に話しかけ「話をする」→「雑談」。アップ絵はずっと 1 枚以下
 // - アセンブルパズル：説明のスライドから始まる
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-dev-0158.cjs [写真の保存先]
@@ -32,14 +32,14 @@ const { newPhoneContext } = require('./iphone.cjs');
 
   // 図鑑の人物画面
   const before = await page.evaluate(() => JSON.stringify(window.__fc.G.meta.zukan ?? null));
-  await page.locator('.dev-sec').first().getByRole('button').filter({ hasText: '全部見た扱い、部屋着 D まで' }).tap(); await W(900);
-  const coco = await page.evaluate(() => ({ bust: !!document.querySelector('.zk .zk-bust'), text: document.querySelector('.zk')?.textContent || '' }));
+  await page.locator('.dev-sec').first().getByRole('button').filter({ hasText: '全部見た扱い、部屋着も全部' }).tap(); await W(900);
+  const coco = await page.evaluate(() => ({ bust: !!document.querySelector('.zk .zk-bust'), text: document.querySelector('.zk')?.textContent || '', wears: [...document.querySelectorAll('.zk-wear')].map((b) => b.getAttribute('aria-label')).join(',') }));
   check('ココの人物画面から開く', coco.bust, coco.text.slice(0, 60));
-  check('ココの部屋着 D が選べる', /部屋着\s*D/.test(coco.text) && !/部屋着？/.test(coco.text), coco.text.slice(0, 160));
+  check('ココの部屋着 D が選べる', /部屋着D/.test(coco.wears) && !/部屋着？/.test(coco.wears), coco.wears);
   await shot('zukan_coco'); await closeTop();
-  await page.locator('.dev-sec').first().getByRole('button').filter({ hasText: '今の印のまま、部屋着 D は' }).tap(); await W(900);
-  const ros = await page.evaluate(() => ({ bust: !!document.querySelector('.zk .zk-bust'), text: document.querySelector('.zk')?.textContent || '' }));
-  check('ロザリーの人物画面から開き、D は「部屋着？」', ros.bust && /部屋着？/.test(ros.text), ros.text.slice(0, 160));
+  await page.locator('.dev-sec').first().getByRole('button').filter({ hasText: '今の印のまま、見ていない部屋着は' }).tap(); await W(900);
+  const ros = await page.evaluate(() => ({ bust: !!document.querySelector('.zk .zk-bust'), wears: [...document.querySelectorAll('.zk-wear.locked')].map((b) => b.dataset.wear).join('') }));
+  check('ロザリーの人物画面から開き、見ていない部屋着は ？', ros.bust && /d/.test(ros.wears), ros.wears);
   await shot('zukan_rosalie'); await closeTop();
   const after = await page.evaluate(() => JSON.stringify(window.__fc.G.meta.zukan ?? null));
   check('閉じたら図鑑の印は元どおり', before === after);

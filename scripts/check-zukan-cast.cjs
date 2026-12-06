@@ -17,7 +17,7 @@ const { chromium, devices } = require('playwright');
     const zb = await p.getByRole('button', { name: '図鑑' }).boundingBox();
     const sb = await p.getByRole('button', { name: 'ショップ' }).boundingBox();
     check(`${tag}: 図鑑とショップが下の段に横並び`, zb.y > nb.y + nb.height - 2 && Math.abs(zb.y - sb.y) < 2 && zb.x < sb.x);
-    await p.evaluate(() => { window.__fc.G.meta.zukan = ['trouble:npc_07_tachibana', 'pair:pair_dany_julius']; });
+    await p.evaluate(() => { window.__fc.G.meta.zukan = ['trouble:npc_07_tachibana', 'pair:pair_dany_julius', 'wear:npc_07_tachibana:a']; });
     await p.getByRole('button', { name: '図鑑' }).tap(); await p.waitForTimeout(700);
     const cards = await p.locator('.zk-card').count(), sec = await p.locator('.zk-card.secret .zk-q').count();
     check(`${tag}: 図鑑は 16 枠（2 周目の 4 人は黒いシルエットに？）`, cards === 16 && sec === 4, `${cards},${sec}`);
@@ -32,16 +32,30 @@ const { chromium, devices } = require('playwright');
     check(`${tag}: 図鑑の横幅が画面の 9 割ほど`, pw > 0.86, pw.toFixed(2));
     check(`${tag}: 図鑑の × が画面に収まる`, await inView('.zk-panel > .btn-x .btn-x-ring'));
     const e0 = await p.locator('.zk-exprbtn').getAttribute('data-expr');
-    const u0 = await p.locator('.zk-bust').evaluate((e) => e.style.backgroundImage);
+    const u0 = await p.locator('.zk-bust-img').evaluate((e) => e.style.backgroundImage);
     await p.locator('.zk-exprbtn').tap(); await p.waitForTimeout(200);
-    check(`${tag}: 「表情」を押すと表情と絵が替わる`, (await p.locator('.zk-exprbtn').getAttribute('data-expr')) !== e0 && (await p.locator('.zk-bust').evaluate((e) => e.style.backgroundImage)) !== u0);
-    const wears = await p.locator('.zk-wear').allInnerTexts();
+    check(`${tag}: 「表情」を押すと表情と絵が替わる`, (await p.locator('.zk-exprbtn').getAttribute('data-expr')) !== e0 && (await p.locator('.zk-bust-img').evaluate((e) => e.style.backgroundImage)) !== u0);
+    const wears = await p.locator('.zk-wear').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')));
     check(`${tag}: 服の札（普段着と部屋着）`, wears[0] === '普段着' && wears.slice(1).every((w) => /^部屋着[A-D？]$/.test(w)) && wears.length >= 3, wears.join(','));
     await p.locator('.zk-wear').nth(1).tap(); await p.waitForTimeout(200);
-    const nightUrl = await p.locator('.zk-bust').evaluate((e) => e.style.backgroundImage);
-    check(`${tag}: 部屋着 A を押すと部屋着 A の絵`, /portrait_night_a/.test(nightUrl) && await p.locator('.zk-wear.on').innerText() === '部屋着A');
+    const nightUrl = await p.locator('.zk-bust-img').evaluate((e) => e.style.backgroundImage);
+    check(`${tag}: 部屋着 A を押すと部屋着 A の絵`, /portrait_night_a/.test(nightUrl) && await p.locator('.zk-wear.on').getAttribute('data-wear') === 'a');
     await p.locator('.zk-exprbtn').tap(); await p.waitForTimeout(200);
-    check(`${tag}: 部屋着のまま表情が替わる`, /portrait_night_a_(smile|sad)/.test(await p.locator('.zk-bust').evaluate((e) => e.style.backgroundImage)));
+    check(`${tag}: 部屋着のまま表情が替わる`, /portrait_night_a_(smile|sad)/.test(await p.locator('.zk-bust-img').evaluate((e) => e.style.backgroundImage)));
+    // 12-06 本人「図鑑でも能力チャートを」：右の列を「能力の目安」に切り替える
+    await p.locator('.zk-tab[data-tab="ability"]').tap(); await p.waitForTimeout(300);
+    const abRows = await p.locator('.zk-ability .ab-row').count();
+    check(`${tag}: 能力の目安（チャートと 6 項目）`, abRows === 6 && await p.locator('.zk-ability .ab-radar .ab-shape').count() === 1, String(abRows));
+    const abFit = await p.locator('.zk-ability .ab-row').evaluateAll((rs) => rs.every((r) => { const b = r.getBoundingClientRect(); const box = r.closest('.zk-ability').getBoundingClientRect(); return [...r.children].every((c) => { const x = c.getBoundingClientRect(); return x.right <= box.right + 1 && x.left >= box.left - 1; }); }));
+    check(`${tag}: 能力の表の字が枠からはみ出ない`, abFit);
+    await shot('ability');
+    await p.locator('.zk-tab[data-tab="events"]').tap(); await p.waitForTimeout(300);
+    check(`${tag}: 出来事に戻せる`, await p.locator('.zk-ev').count() > 10);
+    // 12-06 本人：見ていない部屋着は黒いシルエットに？（ダニーは A だけ見た印）
+    await p.locator('.zk-wear[data-wear="b"]').tap(); await p.waitForTimeout(250);
+    check(`${tag}: 見ていない部屋着 B は黒いシルエット・表情は押せない`, await p.locator('.zk-bust.sil').count() === 1 && await p.locator('.zk-exprbtn').isDisabled() && (await p.locator('.zk-wear[data-wear="b"]').innerText()) === '？');
+    await p.locator('.zk-wear[data-wear="a"]').tap(); await p.waitForTimeout(250);
+    check(`${tag}: 見た部屋着 A はそのまま見える`, await p.locator('.zk-bust.sil').count() === 0);
     for (let i = 0; i < await p.locator('.zk-wear').count(); i++) {
       const fits = await p.locator('.zk-wear').nth(i).evaluate((b) => { const sp = b.querySelector('span'); return sp.scrollWidth <= b.clientWidth + 1; });
       if (!fits) check(`${tag}: 服の札の字が切れない`, false, String(i));
@@ -50,7 +64,8 @@ const { chromium, devices } = require('playwright');
     if (tag === 'i13') {
       // 専用イベントの部屋着（ロザリーの D）は見るまで「？」
       await p.locator('.zk-card[data-npc="npc_11_kisaragi"]').tap(); await p.waitForTimeout(500);
-      check('ロザリーの部屋着 D は見るまで ？', (await p.locator('.zk-wear.locked').allInnerTexts()).join() === '部屋着？');
+      check('ロザリーの部屋着は見るまで全部 ？（A〜D）', (await p.locator('.zk-wear.locked').evaluateAll((bs) => bs.map((b) => `${b.dataset.wear}:${b.innerText}`))).join() === 'a:？,b:？,c:？,d:？');
+      await p.locator('.zk-wear[data-wear="c"]').tap(); await p.waitForTimeout(300);
       await shot('detail_rosalie');
       await p.getByRole('button', { name: '一覧へ' }).tap(); await p.waitForTimeout(300);
     }

@@ -38,7 +38,7 @@ import { face4, keysVector, type Vec } from '../input/stick';
 import { WALK_LINGER_MS, walkFrame } from '../world/walk';
 import standAlign from '../data/stand_align.json';
 import { reviewIds } from '../dev/review';
-import { nightPatternOf, nightWearPattern } from '../ui/art';
+import { markWearSeen, nightPatternOf, nightWearPattern } from '../ui/art';
 import { RECEPTION, deskSessionOn, receptionStatus } from '../world/reception';
 import { SNEAK, SNEAK_GOALS, robotAt, sneakOf, sneakRoute } from '../core/sneak';
 import { sneakBuddyLines } from '../core/lifeLate';
@@ -353,7 +353,7 @@ export class FieldScene extends Phaser.Scene {
     if (!p) return folder;
     const nf = `${folder}/night_${p}`;
     const st = this.nightSheets.get(nf);
-    if (st === 'ready') return nf;
+    if (st === 'ready') { markWearSeen(id, p); return nf; }
     if (!st) this.loadSheets(nf, this.nightSheets);
     return folder;
   }

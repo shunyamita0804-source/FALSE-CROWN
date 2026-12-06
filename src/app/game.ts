@@ -55,7 +55,8 @@ import type { Target } from '../scenes/FieldScene';
 import { activeClue } from '../story/clues';
 import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toast, topLayer } from '../ui/dom';
 import { peopleRow } from '../ui/peoplecard';
-import { fxPop, setNightWearResolver } from '../ui/art';
+import { bindWearSeen, fxPop, setNightWearResolver } from '../ui/art';
+import { zukanSeeWear } from './zukan';
 import { NIGHT_HALL, canEnter, denyReason, genderOf, heroMayTrespass, wingBlocked } from '../world/access';
 import { checkMishap, cubicleKnockWho, knockScene, nightKnock, nightOutAllowed, openFridge, openShop, prisonRequests } from './life';
 import { expireRequests } from '../core/life';
@@ -577,6 +578,8 @@ export const G = {
 // 夜（21:00〜）と消灯後の生活棟の NPC は、個室の夜の部屋着の立ち絵で出す（夜のギャップ、2026-12-05 本人。ui/art.ts）。
 // 監獄棟の人は房のままなので対象外。日ごとにパターンが替わる
 // 21:00 からは、シャワーを浴びた人から着替える（21:30 には全員。2026-12-05 本人「シャワー浴びた後に部屋着」）
+// 部屋着を見た印（図鑑）。app/zukan.ts とは読み込みが輪になるので、呼ぶ時に引く
+bindWearSeen((id, p) => zukanSeeWear(id, p));
 setNightWearResolver((id) => {
   const s = G.state;
   if (!s) return null;
