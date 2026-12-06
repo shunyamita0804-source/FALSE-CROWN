@@ -1,0 +1,96 @@
+{
+  "note": "Coordinates are local to the annotated reference JPGs, not verified in-game coordinates. Red outlines remain from supplied reference.",
+  "placements": [
+    {
+      "reference": "前室_扉A_184x230_3か所.jpg",
+      "asset": "v_entry_closed.png",
+      "x": 304,
+      "y": 56
+    },
+    {
+      "reference": "前室_扉A_184x230_3か所.jpg",
+      "asset": "v_entry_closed.png",
+      "x": 549,
+      "y": 56
+    },
+    {
+      "reference": "前室_扉A_184x230_3か所.jpg",
+      "asset": "v_entry_closed.png",
+      "x": 792,
+      "y": 56
+    },
+    {
+      "reference": "トイレの個室_扉B_176x230_2か所.jpg",
+      "asset": "cubicle_door_rail.png",
+      "x": 203,
+      "y": 48
+    },
+    {
+      "reference": "トイレの個室_扉B_176x230_2か所.jpg",
+      "asset": "t_cubicle_door_board.png",
+      "x": 379,
+      "y": 56
+    },
+    {
+      "reference": "トイレの個室_扉B_176x230_2か所.jpg",
+      "asset": "cubicle_door_rail.png",
+      "x": 553,
+      "y": 48
+    },
+    {
+      "reference": "トイレの個室_扉B_176x230_2か所.jpg",
+      "asset": "t_cubicle_door_board.png",
+      "x": 729,
+      "y": 56
+    },
+    {
+      "reference": "シャワーの個室_扉C_176x230_2か所.jpg",
+      "asset": "cubicle_door_rail.png",
+      "x": 190,
+      "y": 48
+    },
+    {
+      "reference": "シャワーの個室_扉C_176x230_2か所.jpg",
+      "asset": "s_cubicle_door_board.png",
+      "x": 366,
+      "y": 56
+    },
+    {
+      "reference": "シャワーの個室_扉C_176x230_2か所.jpg",
+      "asset": "cubicle_door_rail.png",
+      "x": 555,
+      "y": 48
+    },
+    {
+      "reference": "シャワーの個室_扉C_176x230_2か所.jpg",
+      "asset": "s_cubicle_door_board.png",
+      "x": 731,
+      "y": 56
+    }
+  ],
+  "signs": {
+    "size": [
+      470,
+      60
+    ],
+    "place": "Cover original dark wall plaque above red box; remove previous 250x62 UI plaque."
+  },
+  "entry_open": {
+    "size": [
+      184,
+      230
+    ],
+    "visible_x": [
+      0,
+      45
+    ],
+    "transparent_x": [
+      46,
+      183
+    ]
+  },
+  "sliding_open": {
+    "direction": "left",
+    "offset_x": -176
+  }
+}

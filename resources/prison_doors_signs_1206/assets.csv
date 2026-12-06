@@ -1,0 +1,9 @@
+file,width,height,mode
+cubicle_door_rail.png,350,24,RGBA
+s_cubicle_door_board.png,176,230,RGBA
+sign_blank.png,470,60,RGBA
+sign_hall.png,470,60,RGBA
+sign_match.png,470,60,RGBA
+t_cubicle_door_board.png,176,230,RGBA
+v_entry_closed.png,184,230,RGBA
+v_entry_open.png,184,230,RGBA

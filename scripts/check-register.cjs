@@ -21,6 +21,12 @@ const { chromium, devices } = require('playwright');
     await page.getByRole('button', { name: /はじめから/ }).first().tap(); await page.waitForTimeout(700);
     const cards = await page.locator('.rg-card').count();
     check(`${tag}: 12 職業のカード`, cards === 12, String(cards));
+    // 開発版も、はじめは製品版と同じ鍵（2026-12-06 本人）：2 周目は黒いシルエットに「？」、特別な職業は鎖
+    const sec = await page.locator('.rg-card.secret .rg-q').count(), ch = await page.locator('.rg-card.locked.t3 .rg-chain').count();
+    check(`${tag}: 2 周目 4 つは黒いシルエットに？・特別 4 つは鎖`, sec === 4 && ch === 4, `${sec},${ch}`);
+    const nameOnTop = await page.locator('.rg-card[data-job="host"]').evaluate((c) => { const n = c.querySelector('.rg-name'), k = c.querySelector('.rg-chain'); return Number(getComputedStyle(n).zIndex) > Number(getComputedStyle(k).zIndex); });
+    check(`${tag}: 特別な職業の名前は鎖の上で読める`, nameOnTop);
+    await shot('0_default');
     await page.locator('.rg-card[data-job="stylist"]').tap(); await page.waitForTimeout(300);
     check(`${tag}: 美容師を選ぶと大きな立ち絵と説明が変わる`, (await page.locator('.rg-info-one.on .rg-job').innerText()) === '美容師');
     await page.locator('.rg-g').nth(1).tap(); await page.waitForTimeout(300);
@@ -42,7 +48,7 @@ const { chromium, devices } = require('playwright');
       await page.getByRole('button', { name: /はじめから/ }).first().tap().catch(() => {}); await page.waitForTimeout(400);
       const conf = page.getByRole('button', { name: /はじめから/ }); if (await page.locator('.rg-card').count() === 0 && await conf.count()) { await conf.last().tap(); await page.waitForTimeout(500); }
       const locked = await page.locator('.rg-card.locked').evaluateAll((cs) => cs.map((c) => c.dataset.job));
-      check('製品版の鍵：2 周目と特別の 8 職業に錠', locked.length === 8, locked.join(','));
+      check('製品版の鍵：2 周目と特別の 8 職業に鍵', locked.length === 8, locked.join(','));
       await shot('3_locks');
       await page.locator('.rg-card[data-job="artist"]').tap(); await page.waitForTimeout(500);
       check('鍵のかかった特別な職業を押すとショップ（その職業が先頭）', await page.locator('.shop-item.focus').count() === 1);

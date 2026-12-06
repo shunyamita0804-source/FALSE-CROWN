@@ -172,7 +172,7 @@ function prisonTick(s: GameState): void {
     const total = phaseDuration('house');
     const left = total ? s.phaseLeft / total : 1;
     // 配給：棟に着いたら、監獄棟の顔ぶれで盆を囲む
-    if (!prisonDone(s, 'ration') && s.actors.hero.pos.room === 'prison_cells') { run(() => rationScene(s, mates)); return; }
+    if (!prisonDone(s, 'ration') && s.actors.hero.pos.room === 'prison_cells' && !heroInCell(s)) { run(() => rationScene(s, mates)); return; }
     // 練習の誘い：午後の半ばに、今夜の相手の一人から
     if (!prisonDone(s, 'practice') && left < 0.6) { run(() => practiceScene(s)); return; }
     // 翌日の共同作戦：監獄マッチの前に、今夜戦う相手から（まだ約束していなければ）
@@ -185,6 +185,12 @@ function prisonTick(s: GameState): void {
 }
 
 /** 主人公が自分の房の中（房の床のマス）にいるか */
+/** 主人公がどこかの房の中にいる（配給は共同の床に出てから。12-06 本人「個室にいるのにこのイベントが」） */
+function heroInCell(s: GameState): boolean {
+  const h = s.actors.hero.pos;
+  return !!cellAtTile(h.room, h.x, h.y);
+}
+
 function heroInOwnCell(s: GameState): boolean {
   const c = cellOf(s, 'hero');
   const h = s.actors.hero.pos;

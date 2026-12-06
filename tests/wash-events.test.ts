@@ -68,14 +68,15 @@ describe('シャワー・トイレの出来事（2026-12-05 本人「全て採�
   it('入浴の時間に前室に入ると出来事が選ばれ、シャワーは 1 日 1 つまで', () => {
     const s = at(5, 2, 'night', CLOCK.bath + 10);
     const men = aliveNpcs(s).filter((n) => genderOf(s, n) === 'm');
-    const p = washPlan(s, 'shower_vestibule', men.slice(0, 1));
+    // 順番待ち・最後のタオルは個室とタオル棚のある男女の中（2026-12-06）
+    const p = washPlan(s, 'shower_male', men.slice(0, 1));
     expect(p).not.toBeNull();
     expect(['sh_queue', 'sh_towel']).toContain(p!.id);
     resolveWash(s, p!, 'yield');
     expect(washDone(s, 'shower')).toBe(true);
-    expect(washPlan(s, 'shower_vestibule', men.slice(0, 1))).toBeNull();
+    expect(washPlan(s, 'shower_male', men.slice(0, 1))).toBeNull();
     // トイレは別に 1 つ起きる
-    expect(washPlan(s, 'toilet_vestibule', [])).not.toBeNull();
+    expect(washPlan(s, 'toilet_male', [])).not.toBeNull();
   });
 
   it('同じ出来事は続けず、まだ見ていない物から出る', () => {
@@ -83,12 +84,13 @@ describe('シャワー・トイレの出来事（2026-12-05 本人「全て採�
     const s = at(7, 2, 'night', CLOCK.nightwear + 30);
     for (let d = 2; d < 8; d++) {
       s.day = d;
-      const p = washPlan(s, 'toilet_vestibule', []);
+      const p = washPlan(s, 'toilet_male', []);
       expect(p).not.toBeNull();
       expect(seen.has(p!.id), `day ${d} ${p!.id}`).toBe(false);
       seen.add(p!.id);
       markWash(s, p!);
-      if (seen.size >= 4) break;
+      // 夜の男性トイレの中で起きうるのは 3 つ（壊れた個室・紙がない・洗面台）
+      if (seen.size >= 3) break;
     }
   });
 
@@ -126,5 +128,57 @@ describe('シャワー・トイレの出来事（2026-12-05 本人「全て採�
     resolveWash(s, { id: 'x_bump', kind: 'shower', room: 'shower_vestibule', a: h }, 'away');
     expect(friendOf(s, h)).toBe(b2); // 2026-12-06 本人：出来事では友好度は上がらない（下がる方はそのまま）
     expect(Number(s.flags['x_bump:npc_15_helena'])).toBe(2);
+  });
+
+  it('起きる場所（2026-12-06 本人「紙をくれは前室で立ったままが不自然。ほかの NPC も」）：個室・洗面台・タオル棚の物は同じ性別の中、前室の物は前室、異性用の中では何も起きない', () => {
+    const INNER = new Set(['sh_queue', 'sh_towel', 'wc_broken', 'wc_paper', 'wc_sink', 'wc_line']);
+    const VEST = new Set(['sh_lukewarm', 'sh_mirror', 'sh_forgot', 'x_bump', 'x_stuck', 'lv_shower', 'lv_toilet']);
+    const times: ['night' | 'morning', number][] = [['night', CLOCK.bath + 10], ['night', CLOCK.nightwear + 30], ['morning', CLOCK.wake + 10], ['morning', CLOCK.prep + 20]];
+    let n = 0;
+    for (const g of ['m', 'f'] as const) {
+      const own = g === 'f' ? '_female' : '_male';
+      const other = g === 'f' ? '_male' : '_female';
+      for (let seed = 1; seed <= 12; seed++) {
+        for (const [ph, min] of times) {
+          const s = at(seed, 2 + (seed % 4), ph, min, g);
+          aliveNpcs(s).forEach((id) => { s.flags[`bathed:${s.day}:${id}`] = 1; });
+          for (const pre of ['', 'prison_']) {
+            for (const k of ['toilet', 'shower']) {
+              const vest = pre ? `prison_${k}` : `${k}_vestibule`;
+              const inner = `${pre}${k}${own}`;
+              const pv = washPlan(s, vest, aliveNpcs(s));
+              if (pv) { n++; expect(VEST.has(pv.id), `${vest} ${pv.id}`).toBe(true); }
+              const pi = washPlan(s, inner, aliveNpcs(s));
+              if (pi) {
+                n++;
+                expect(INNER.has(pi.id), `${inner} ${pi.id}`).toBe(true);
+                // 男女の中に出てくるのは主人公と同じ性別の人だけ（全員分）
+                for (const x of [pi.a, pi.b].filter(Boolean) as NpcId[]) expect(genderOf(s, x), `${inner} ${pi.id} ${x}`).toBe(g);
+              }
+              expect(washPlan(s, `${pre}${k}${other}`, aliveNpcs(s)), `${pre}${k}${other}`).toBeNull();
+            }
+          }
+        }
+      }
+    }
+    expect(n).toBeGreaterThan(100);
+  });
+
+  it('紙がない人（全員分）は、主人公のいる部屋の個室の中にこもっていて、前の床に立っていない', async () => {
+    const { placeInCubicle, cubicleOf, closedIn, hiddenInCubicle } = await import('../src/world/toilet');
+    for (const g of ['m', 'f'] as const) {
+      const s = at(3, 2, 'night', CLOCK.nightwear + 30, g);
+      for (const id of aliveNpcs(s).filter((x) => genderOf(s, x) === g)) {
+        for (const room of [`toilet${g === 'f' ? '_female' : '_male'}`, `prison_toilet${g === 'f' ? '_female' : '_male'}`]) {
+          s.toilets = {};
+          s.actors.hero.pos = { room, x: 2, y: 8, dir: 'up' };
+          expect(placeInCubicle(s, id, room, 18_000), `${id} ${room}`).toBe(true);
+          expect(cubicleOf(s, id)?.room).toBe(room);
+          expect(closedIn(s, id)).toBe(true);
+          expect(hiddenInCubicle(s, id)).toBe(true);
+          s.actors[id].pos = { room: 'dining', x: 5, y: 5, dir: 'down' };
+        }
+      }
+    }
   });
 });

@@ -7,7 +7,7 @@
  * 実際の決済はまだ実装していない。将来の iOS 版では PurchaseProvider に StoreKit の非消費型アプリ内購入を実装して差し替える。
  * 価格は未確定のため表示しない。
  * 無料・有料のどちらでも競技の勝敗や NPC の思考には一切関与しない。ただし特別な職業だけは、
- * 本人の決め（2026-12-04）で始まりの友好度・尊敬度が +5 になる（core/heroJob.ts の applyJobStart）。
+ * 本人の決めで始まりの友好度・尊敬度が上乗せされる（値は core/heroJob.ts の FAME_START、12-06 から +10）。
  */
 export type Channel = 'dev' | 'product';
 export const CHANNEL: Channel = import.meta.env.VITE_CHANNEL === 'product' ? 'product' : 'dev';
@@ -49,12 +49,14 @@ export const Purchase = {
 };
 
 /**
- * 開発版で、製品版の鍵の見え方を確かめる（開発者メニューの切り替え。端末に覚える）。
+ * 開発版で、製品版の鍵の見え方を確かめる（開発者メニューの切り替え。端末に覚える。12-06 から既定は「見る」）。
  * 入れている間は、開発版でも買っていない物は鍵がかかり、2 周目の職業もクリアするまで選べない
  */
 export function devLocks(): boolean {
   if (CHANNEL !== 'dev') return false;
-  try { return localStorage.getItem('fc.devLocks') === '1'; } catch { return false; }
+  // 2026-12-06 本人「2周目は黒いシルエットに？、課金は鎖」：開発版でも、はじめは製品版と同じ鍵を見せる。
+  // 全部の職業で試したい時は、開発者メニュー「製品版の鍵：見ない」で外す（端末に覚える）
+  try { return localStorage.getItem('fc.devLocks') !== '0'; } catch { return true; }
 }
 export function setDevLocks(on: boolean): void {
   try { localStorage.setItem('fc.devLocks', on ? '1' : '0'); } catch { /* 保存できない端末 */ }
