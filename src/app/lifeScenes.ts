@@ -6,6 +6,7 @@
  * - 話し込んでいる 2 人に近づくと、その場面が始まる（pairScene）。
  * 場面の間は画面の層が時計を止める。
  */
+import { zukanSee } from './zukan';
 import { dueCinChat } from '../core/cin_social';
 import { G } from './game';
 import { fillLine, toStory } from './life';
@@ -150,6 +151,7 @@ export async function troubleScene(npc: NpcId): Promise<void> {
   try {
     Sound.se('notice');
     await G.ui.playStory(toStory(tr.pre));
+    zukanSee(`trouble:${npc}`);
     const asks = askCandidates(s, npc);
     const helper = asks[0];
     const opts = [
@@ -255,6 +257,7 @@ async function pairScene(): Promise<void> {
     const o = sc.options[pick];
     await G.ui.playStory(toStory(castLines([...o.lines, ...(sc.post ?? [])], st.a, st.b)));
     finishPair(s, st, o);
+    zukanSee(`pair:${sc0.id}`);
     const ex = applyPairExtras(s, st, sc, o);
     if (ex.min) spendTime(s, ex.min);
     // 使った品と覚えた好みは、場面の最後の地の文で伝える（知らせは 3 つまでしか並ばず、友好度の知らせに押し出されるため）

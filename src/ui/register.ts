@@ -9,15 +9,16 @@
  * 選んだ後のゲーム中の主人公の絵（立ち絵・顔・フィールド）は characters/hero_<性別>_<職業>/（assets/registry.ts の charFolder）。
  */
 import { G } from '../app/game';
-import { CHANNEL, PRODUCTS, Purchase, SPECIAL_JOBS, devLocks, jobOpen, owns, type ProductId } from '../app/entitlement';
+import { CHANNEL, PRODUCTS, Purchase, SPECIAL_JOBS, castCustomOpen, devLocks, jobOpen, owns, type ProductId } from '../app/entitlement';
 import { Sound } from '../audio/audio';
 import { assetUrl } from '../assets/registry';
 import { FAME_START, HERO_JOBS, jobText, type JobDef } from '../core/heroJob';
-import { DEFAULT_HERO_NAMES } from '../data/characters';
+import { ALWAYS_IDS, CAST_SIZE, DEFAULT_HERO_NAMES, NPC_BY_ID, POOL_IDS, type NpcId } from '../data/characters';
+import { ZUKAN_SECOND } from '../core/zukan';
 import { CONFIG, type Difficulty } from '../data/config';
 import { t } from '../i18n/i18n';
 import { saveMeta } from '../save/save';
-import { portraitUrl } from './art';
+import { face, portraitUrl } from './art';
 import { button, clear, closeLayer, h, openLayer, panel, toast, type Layer } from './dom';
 
 type G2 = 'm' | 'f';
@@ -69,6 +70,12 @@ function chainSvg(): string {
   </defs>${chain(-14, 42, 114, 76)}${chain(-14, 76, 114, 42)}${lock}</svg>`;
 }
 let chainCache = '';
+/** 小さい金の錠（買っていない物の印） */
+const lockMark = (): HTMLElement => {
+  const sp = h('span', { class: 'rg-cast-lock', 'aria-hidden': 'true' });
+  sp.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="4.5" y="10" width="15" height="11" rx="2.2" fill="currentColor"/></svg>';
+  return sp;
+};
 const chainOverlay = (): HTMLElement => {
   const art = assetUrl('ui/hero_jobs/lock_chain');
   if (art) return h('span', { class: 'rg-chain img', style: `background-image:url("${art}")` });
@@ -77,13 +84,16 @@ const chainOverlay = (): HTMLElement => {
   return s;
 };
 
-export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty: Difficulty; job: string } | null> {
+export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty: Difficulty; job: string; cast?: string[] } | null> {
   return new Promise((resolve) => {
     let layer: Layer;
     let gender: G2 = 'm';
     let job = 'sales';
     let step: 1 | 2 = 1;
     let difficulty: Difficulty = G.meta.settings.difficulty;
+    // 参加者：おまかせ（毎回の抽選）か、自分で選んだ 11 人（2026-12-06 本人。完成パックか参加者のカスタマイズを持っている時だけ）
+    const savedCast = (): string[] | null => { const c = G.meta.customCast?.filter((id) => POOL_IDS.includes(id as NpcId)); return c && c.length === CAST_SIZE ? c : null; };
+    let custom = castCustomOpen() && !!savedCast();
     const nameInput = h('input', { type: 'text', maxLength: 12, value: DEFAULT_HERO_NAMES.m, class: 'text-input' });
     const root = h('div', { class: 'overlay solid register' });
     const open = (d: JobDef) => jobOpen(d.id, d.tier, G.meta);
@@ -92,7 +102,7 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
       if (!ok) return resolve(null);
       G.meta.settings.difficulty = difficulty;
       saveMeta(G.meta);
-      resolve({ gender, name: nameInput.value.trim() || DEFAULT_HERO_NAMES[gender], difficulty, job });
+      resolve({ gender, name: nameInput.value.trim() || DEFAULT_HERO_NAMES[gender], difficulty, job, cast: custom && castCustomOpen() ? savedCast() ?? undefined : undefined });
     };
     const pickGender = (g: G2) => {
       if (nameInput.value === DEFAULT_HERO_NAMES[gender]) nameInput.value = DEFAULT_HERO_NAMES[g];
@@ -157,7 +167,26 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
         h('label', null, t('new.difficulty')),
         h('div', { class: 'rg-diff' }, (Object.keys(CONFIG.difficulty) as Difficulty[]).map((d) => button(t(`diff.${d}`), () => { difficulty = d; render(); }, { small: true, cls: difficulty === d ? 'selected' : '' })))),
       h('div', { class: 'note-box' }, t(`diff.${difficulty}.desc`)),
+      castRow(),
       h('div', { class: 'note-box' }, t('new.notice')));
+    /** 参加者の選び方の行。持っていない時の「自分で選ぶ」は鎖の錠を付け、押すとショップ（参加者のカスタマイズ） */
+    const castRow = (): HTMLElement => {
+      const open = castCustomOpen();
+      const pickCustom = async () => {
+        if (!open) { Sound.se('back'); await shopScreen('cast'); render(); return; }
+        const got = await castPickScreen(savedCast() ?? undefined);
+        if (got) { G.meta.customCast = got; saveMeta(G.meta); custom = true; }
+        render();
+      };
+      const names = custom ? (savedCast() ?? []).map((id) => NPC_BY_ID[id as NpcId].short).join('・') : '';
+      return h('div', { class: 'rg-cast' },
+        h('div', { class: 'form-grid' },
+          h('label', null, t('new.cast')),
+          h('div', { class: 'rg-castsel' },
+            button(t('new.castRandom'), () => { custom = false; render(); }, { small: true, cls: custom ? '' : 'selected' }),
+            button(open ? t('new.castCustom') : [lockMark(), t('new.castCustom')], () => void pickCustom(), { small: true, cls: `${custom ? 'selected' : ''}${open ? '' : ' locked'}` }))),
+        custom ? h('div', { class: 'note-box small rg-cast-names' }, t('new.castNames', { names }), ' ', button(t('new.castRedo'), () => void pickCustom(), { small: true, kind: 'ghost' })) : null);
+    };
     const render = () => {
       clear(root);
       const footer = step === 1
@@ -170,7 +199,58 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
   });
 }
 
-/** ショップ（完成パック・特別な職業を 1 つずつ）。決済は未実装なので、買えるようになるまでは案内だけ。focus の品を先頭に */
+/**
+ * 参加者を選ぶ（2026-12-06 本人「最初の 11 人をカスタマイズできるように。完成パックに入れよう」）。
+ * 主人公の職業選びと同じ 4 列のカード。オープニングに出る 3 人は物語の始まりに出るので外せない（印「必ず参加」）。
+ * 2 周目から出る人は黒いシルエットに「？」で並べるだけ（まだ選べない）。11 人ちょうどで決定できる
+ */
+export function castPickScreen(initial?: readonly string[]): Promise<string[] | null> {
+  return new Promise((resolve) => {
+    let layer: Layer;
+    const pick = new Set<string>(initial ?? POOL_IDS.slice(0, CAST_SIZE));
+    for (const id of ALWAYS_IDS) pick.add(id);
+    const body = h('div', { class: 'cp' });
+    const done = (ok: boolean) => { closeLayer(layer); resolve(ok ? POOL_IDS.filter((id) => pick.has(id)) : null); };
+    const ok = button(t('common.ok'), () => done(true), { kind: 'primary' });
+    const render = () => {
+      clear(body);
+      const n = pick.size;
+      body.append(
+        h('div', { class: 'cp-head' }, h('span', null, t('cp.lead')), h('b', { class: n === CAST_SIZE ? 'gold' : 'cp-over' }, t('cp.count', { n, max: CAST_SIZE }))),
+        h('div', { class: 'rg-grid cp-grid' },
+          ...POOL_IDS.map((id) => {
+            const fixed = ALWAYS_IDS.includes(id);
+            const on = pick.has(id);
+            return h('button', { type: 'button', class: `rg-card cp-card${on ? ' on' : ' off'}${fixed ? ' fixed' : ''}`, 'data-npc': id, onclick: () => {
+              if (fixed) { Sound.se('back'); toast(t('cp.fixed'), 'info', 2600); return; }
+              if (on) pick.delete(id);
+              else if (pick.size >= CAST_SIZE) { Sound.se('back'); toast(t('cp.full', { max: CAST_SIZE }), 'info', 2600); return; } else pick.add(id);
+              Sound.se('select'); render();
+            } },
+              h('span', { class: 'rg-art', style: `background-image:url("${portraitUrl(id, 'normal')}")` }),
+              fixed ? h('span', { class: 'rg-mini cp-fixed' }, t('cp.fixedTag')) : null,
+              on ? h('span', { class: 'cp-check', 'aria-hidden': 'true' }, '✓') : null,
+              h('span', { class: 'rg-name' }, NPC_BY_ID[id].short));
+          }),
+          ...ZUKAN_SECOND.map((x) => {
+            const sil = assetUrl(`ui/zukan/sil_${x.sil}`);
+            return h('button', { type: 'button', class: 'rg-card cp-card secret locked', onclick: () => { Sound.se('back'); toast(t('zk.second'), 'info', 2600); } },
+              h('span', { class: 'rg-art sil', style: sil ? `background-image:url("${sil}")` : '' }),
+              h('span', { class: 'rg-q' }, '？'),
+              h('span', { class: 'rg-mini' }, t('new.tier2')),
+              h('span', { class: 'rg-name' }, t('new.secretName')));
+          })));
+      (ok as HTMLButtonElement).disabled = n !== CAST_SIZE;
+    };
+    render();
+    layer = openLayer(h('div', { class: 'overlay solid' }, panel(t('cp.title'), body, { wide: true, cls: 'rg-panel cp-panel', footer: [button(t('common.back'), () => done(false), { kind: 'ghost' }), ok] })), { onCancel: () => done(false), name: 'castpick' });
+  });
+}
+
+/**
+ * ショップ。並びは固定（2026-12-06 本人：完成パック → 参加者のカスタマイズ → 広告なし → 特別な職業）。
+ * 決済は未実装なので、買えるようになるまでは案内だけ。focus の品は並びを変えずに光らせ、見える所まで送る
+ */
 export function shopScreen(focus?: ProductId): Promise<void> {
   return new Promise((resolve) => {
     let layer: Layer;
@@ -178,22 +258,27 @@ export function shopScreen(focus?: ProductId): Promise<void> {
     const body = h('div', { class: 'shop' });
     const g: G2 = G.state?.hero.gender ?? 'm';
     const status = (): string => (CHANNEL === 'dev' && !devLocks() ? t('shop.dev') : Purchase.available() ? '' : t('shop.soon'));
+    /** 品の左の絵：完成パックは特別な職業の顔を重ね、カスタマイズは NPC の顔、広告なしは「AD」に斜線 */
+    const pic = (id: ProductId): HTMLElement => {
+      if (id === 'complete') return h('div', { class: 'shop-faces' }, SPECIAL_JOBS.map((j) => h('span', { class: 'rg-face', style: `background-image:url("${jobArt(g, j).url}")` })));
+      if (id === 'cast') return h('div', { class: 'shop-faces cast' }, POOL_IDS.slice(0, 4).map((n) => face(n, 'shop-npc')));
+      if (id === 'noads') return h('span', { class: 'shop-noads', 'aria-hidden': 'true' }, 'AD');
+      return h('span', { class: 'rg-face big', style: `background-image:url("${jobArt(g, id.slice(4)).url}")` });
+    };
+    const title = (id: ProductId): string => {
+      if (id === 'complete' || id === 'cast' || id === 'noads') return t(`shop.${id}`);
+      return t('shop.job', { job: jobText(HERO_JOBS.find((x) => x.id === id.slice(4))!, 'label', g) });
+    };
+    const desc = (id: ProductId): string => (id === 'complete' || id === 'cast' || id === 'noads' ? t(`shop.${id}Desc`) : t('shop.jobDesc', { n: FAME_START.friend }));
     const render = () => {
       clear(body);
-      const items = [...PRODUCTS].sort((a, b) => Number(b === focus) - Number(a === focus));
       body.append(
         h('p', { class: 'text' }, t('shop.lead')),
-        ...items.map((id) => {
-          const job = id === 'complete' ? null : id.slice(4);
-          const d = job ? HERO_JOBS.find((x) => x.id === job)! : null;
+        ...PRODUCTS.map((id) => {
           const have = owns(id) && (CHANNEL === 'product' || devLocks());
-          return h('div', { class: `shop-item${id === focus ? ' focus' : ''}${id === 'complete' ? ' pack' : ''}` },
-            id === 'complete'
-              ? h('div', { class: 'shop-faces' }, SPECIAL_JOBS.map((j) => h('span', { class: 'rg-face', style: `background-image:url("${jobArt(g, j).url}")` })))
-              : h('span', { class: 'rg-face big', style: `background-image:url("${jobArt(g, job!).url}")` }),
-            h('div', { class: 'shop-text' },
-              h('b', null, id === 'complete' ? t('shop.complete') : t('shop.job', { job: jobText(d!, 'label', g) })),
-              h('div', { class: 'dim small' }, id === 'complete' ? t('shop.completeDesc') : t('shop.jobDesc', { n: FAME_START.friend }))),
+          return h('div', { class: `shop-item${id === focus ? ' focus' : ''}${id === 'complete' ? ' pack' : ''}`, 'data-product': id },
+            pic(id),
+            h('div', { class: 'shop-text' }, h('b', null, title(id)), h('div', { class: 'dim small' }, desc(id))),
             have ? h('span', { class: 'gold small' }, t('shop.owned'))
               : button(t('shop.buy'), async () => {
                 if (await Purchase.purchase(id)) { toast(t('purchase.thanks'), 'good'); render(); } else toast(t('shop.soon'), 'info');
@@ -201,6 +286,7 @@ export function shopScreen(focus?: ProductId): Promise<void> {
         }),
         h('div', { class: 'gold small' }, status()),
         h('div', { class: 'note-box small' }, t('shop.note')));
+      if (focus) requestAnimationFrame(() => body.querySelector('.shop-item.focus')?.scrollIntoView({ block: 'center' }));
     };
     render();
     const restore = button(t('title.restore'), async () => {

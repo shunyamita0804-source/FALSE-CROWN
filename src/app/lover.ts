@@ -3,6 +3,7 @@
  * - 恋人になってほしいと切り出す：悩みの打ち明け → 答えを 3 つから → （今の恋人がいる人は電話で別れる／ヴィクターは写真立て）→ 返事。
  * - 恋人のトイレ・シャワー・個室の場面（各 1 パターン）、恋人の噂を聞いた人の冷やかし・嫉妬。
  */
+import { zukanSee } from './zukan';
 import { G, type StoryLine } from './game';
 import { fillNames, type NpcId } from '../data/characters';
 import { lineText } from '../i18n/data';
@@ -77,6 +78,7 @@ export async function askLover(npc: NpcId): Promise<boolean> {
     return false;
   }
   Sound.se('confirm');
+  zukanSee(`lover:${npc}`);
   await play(npc, [P.yes]);
   peopleFx(t('lv.formed'), [{ id: 'hero', state: 'self' }, { id: npc, state: 'success' }], 'companion');
   log(s, t('lv.log', { name: shortName(s, npc) }), 'deal');
@@ -90,6 +92,7 @@ export async function playLoverEvent(place: LoverPlace, npc: NpcId): Promise<voi
   const E = loverPerson(npc)?.events[place];
   if (!s || !E) return;
   markLoverEvent(s, place);
+  zukanSee(`lover:${npc}:${place}`);
   await G.ui.playStory([{ speaker: 'narrator', text: fill(npc, E.intro) }, ...lines(npc, E.lines)]);
   if (G.state !== s) return;
   const pick = await choose<'a' | 'b'>(shortName(s, npc), fill(npc, E.intro), [
