@@ -2,7 +2,7 @@
  * 交渉・約束・裏切りの評価。NPC 同士もプレイヤー相手も同じ関数を使う（プレイヤー専用の補正なし）。
  * 評価は「ピース換算の効用」で行い、受諾/拒否/対案と、その理由（台詞キー）を返す。
  */
-import { addFriend, daily, FRIEND, friendOf, friendWeight, isTrueAlly, respectWeight } from '../core/friendship';
+import { addFriend, daily, FRIEND, friendOf, friendWeight, isTrueAlly, pieceGiftGain, respectWeight } from '../core/friendship';
 import { t } from '../i18n/i18n';
 import { testAppeal } from '../core/day1proto';
 import { NPC_BY_ID, PROFILES, type CharId, type NpcId } from '../data/characters';
@@ -284,6 +284,8 @@ export function commit(state: GameState, p: Proposal, witnesses: CharId[] = []):
     const t = Math.max(0, Math.min(Math.min(p.payNow, 3), 6 - used));
     state.flags[key] = used + t;
     adjustRel(state, p.to, p.from, { like: 2, trust: t, debt: Math.min(2 * p.payNow, 10) });
+    // ピースを渡すと友好度が上がる（2026-12-06 本人。1 人 1 日 1 回、手持ちの少ない相手には重い）。受け取った側は動かない
+    if (p.from === 'hero') addFriend(state, 'hero', p.to, pieceGiftGain(p.payNow, state.actors[p.to].pieces - p.payNow), daily(state, 'pieceGift'));
   } else if (p.kind === 'info_sell') {
     if (p.infoId) absorb(state, p.to, p.infoId, p.from, 0.5 + rel(state, p.to, p.from).trust / 200);
     deal.status = 'fulfilled';

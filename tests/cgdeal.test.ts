@@ -10,7 +10,7 @@ import { rngOf } from '../src/core/state';
 import { betrayChance, CG, CG_DEAL, CG_DESK, dealOn, type CgMove, type CgState, type CgView } from '../src/matches/cg';
 import { cgInfoCards } from '../src/matches/cginfo';
 import { applyGateSocial } from '../src/core/day1proto';
-import { formTrueAlliance, friendOf } from '../src/core/friendship';
+import { addFriend, formTrueAlliance, friendOf } from '../src/core/friendship';
 import type { GameState } from '../src/core/types';
 import { freshState } from './helpers';
 
@@ -214,13 +214,15 @@ describe('門の依頼（ピース。いまは止めてある仕組み）', () =
     sub(state, s, b, { t: 'reply', offer: s.offers[0].id, yes: true, keep: false });
     sub(state, s, 'hero', { t: 'offer', kind: 'request', to: c, gate: 'white', doer: c, pieces: 0 });
     sub(state, s, c, { t: 'reply', offer: s.offers[1].id, yes: true });
+    addFriend(state, 'hero', b, 30);
+    addFriend(state, 'hero', c, 30);
     const fb = friendOf(state, b), fc = friendOf(state, c);
     const tb = state.actors.hero.rel[b].trust;
     const pieces = state.actors.hero.pieces;
     finishRound(s, { [b]: 'red', [c]: 'red' });
     applyGateSocial(state, s);
     applyGateSocial(state, s);
-    expect(friendOf(state, b) - fb).toBe(Math.max(-fb, CG_DEAL.friendPaidBroke));
+    expect(friendOf(state, b) - fb).toBeLessThanOrEqual(Math.round(CG_DEAL.friendPaidBroke * 0.8)); // 下がる幅は疑い深さで 0.8〜1.2 倍
     expect(friendOf(state, b) - fb).toBeLessThan(friendOf(state, c) - fc);
     expect(state.actors.hero.rel[b].trust).toBeLessThan(tb);
     expect(state.flags[`gatePromise:${b}`]).toBe('paidTheyBroke');

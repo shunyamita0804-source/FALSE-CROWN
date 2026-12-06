@@ -9,7 +9,7 @@
  *   ほかの競技への適用は、競技ごとの引き分けの決まりとの関係を本人が決めてから。docs/day1_proto.md の「同点処理の洗い出し」）。
  * - テストの成績は「パズルの実績」として全員に公開する。全競技の強さ・信用・交渉力が分かった扱いにはしない。
  */
-import { addFriend, FRIEND, rankToRespect } from './friendship';
+import { addFriend, FRIEND, keptTrust, rankToRespect } from './friendship';
 import LINES from '../data/gate_lines.json';
 import LINES_EN from '../locales/en/data/gate_lines.json';
 import type { CharId, NpcId } from '../data/characters';
@@ -61,7 +61,7 @@ export function finishAssembly(s: GameState): CharId[] {
   const order = ASM_ENGINE.ranking(st).flat();
   s.tiePriority = order;
   a.done = true;
-  // パズルの順位で、全員の尊敬と友好度の始まりが変わる（本人の指示 2026-11-30：1 位は友好度 +5 など）
+  // パズルの順位で、全員の尊敬が変わる（2026-12-06 本人：1 位 15、2 位から 10・9・8…。友好度は動かさない）
   rankToRespect(s, order, 'asm');
   const rows = ASM_ENGINE.view(st, 'spectator').rows;
   publish(s, {
@@ -254,7 +254,7 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
             const k = !heroKept ? 'broke' : theyKept ? 'kept' : 'theyBroke';
             markGate(state, b as NpcId, k);
             // 友好度：2 人とも守れば上がり、どちらかが破れば下がる（約束ごとに 1 回）
-            addFriend(state, 'hero', b, k === 'kept' ? FRIEND.gain.kept : FRIEND.gain.betrayal, `gate:${o.id}:${r}`);
+            if (k === 'kept') keptTrust(state, 'hero', b, 'gate'); else addFriend(state, 'hero', b, FRIEND.gain.betrayal, `gate:${o.id}:${r}`);
             delete state.flags[`gateRemark:${b}`];
           }
           if (picks[b] === o.terms![b]) {
@@ -276,7 +276,7 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
           const npc = (payer === 'hero' ? doer : payer) as NpcId;
           const k = kept ? 'kept' : doer === 'hero' ? (paid ? 'paidBroke' : 'broke') : paid ? 'paidTheyBroke' : 'theyBroke';
           markGate(state, npc, k);
-          addFriend(state, 'hero', npc, kept ? (paid ? D.friendPaidKept : FRIEND.gain.kept) : paid ? D.friendPaidBroke : FRIEND.gain.betrayal, `gate:${o.id}:${r}`);
+          if (kept) keptTrust(state, 'hero', npc, 'gate'); else addFriend(state, 'hero', npc, paid ? D.friendPaidBroke : FRIEND.gain.betrayal, `gate:${o.id}:${r}`);
           delete state.flags[`gateRemark:${npc}`];
         }
         if (kept) {

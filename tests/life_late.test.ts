@@ -58,7 +58,7 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
     expect(missOf(s)).toBeNull();
   });
 
-  it('決勝前夜：最後の 2 人の夜だけ。握手で友好度', () => {
+  it('決勝前夜：最後の 2 人の夜だけ。握手しても友好度は動かない（12-06）', () => {
     const s = freshState(3);
     expect(eveRival(s, 11)).toBeNull();
     for (const n of NPC_IDS.slice(1)) eliminate(s, n);
@@ -67,7 +67,7 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
     expect(r).toBe(NPC_IDS[0]);
     const f0 = friendOf(s, r);
     finishEve(s, r, 'shake');
-    expect(friendOf(s, r)).toBeGreaterThan(f0);
+    expect(friendOf(s, r)).toBe(f0); // 2026-12-06 本人：出来事では友好度は上がらない
     expect(eveRival(s, 11)).toBeNull();
   });
 

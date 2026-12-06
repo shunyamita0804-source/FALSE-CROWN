@@ -45,7 +45,7 @@
         "again": ["また来たのか。……一杯だけだぞ。", "smile"],
         "fav": ["差し入れまで持ってきたのか。……分かってるじゃないか。じゃあ、一本付き合え。", "smile"],
         "stories": [{
-          "id": "night_dojima_1", "door": 2, "min": 50,
+          "id": "night_dojima_1", "door": 2, "min": 20,
           "pre": [
             { "s": "narrator", "t": "扉を開けると、ほのかに麦の香りがした。{short:npc_08_dojima}は窓辺の椅子で、缶を片手にくつろいでいた。" },
             { "s": "npc_08_dojima", "t": "お前か。……まあ、入れ。夜はどうも寝つきが悪くてな。", "e": "normal" },
@@ -64,7 +64,7 @@
             { "s": "narrator", "t": "部屋に戻ると、不思議とすぐに眠れた。" }
           ]
         }, {
-          "id": "night_dojima_2", "min": 70,
+          "id": "night_dojima_2", "min": 50,
           "pre": [
             { "s": "narrator", "t": "{short:npc_08_dojima}は、二本目の缶を開けたところだった。" },
             { "s": "npc_08_dojima", "t": "10億か。……若い頃なら、でかい家でも買ったかもしれんな。", "e": "think" },
@@ -80,7 +80,7 @@
             { "s": "npc_08_dojima", "t": "いい夜だ。たまには、こういうのも悪くない。" }
           ]
         }, {
-          "id": "night_dojima_3", "min": 90,
+          "id": "night_dojima_3", "min": 80,
           "pre": [
             { "s": "narrator", "t": "窓辺の{short:npc_08_dojima}の横に、伏せた写真立てがあった。" },
             { "s": "npc_08_dojima", "t": "前に聞いたな。あいつは、女房だ。病気でな。十年になる。", "e": "sad" },
@@ -112,7 +112,7 @@
         "again": ["また来てくれたんですね。えへへ、少しだけお話ししよっか。", "smile"],
         "fav": ["ショートケーキ！？ ……もう、こんな時間に！ ……半分こ、してくれます？", "surprise"],
         "stories": [{
-          "id": "night_kurose_1", "door": 3, "min": 50,
+          "id": "night_kurose_1", "door": 3, "min": 20,
           "pre": [
             { "s": "narrator", "t": "扉が少しだけ開いて、{short:npc_03_kurose}が顔をのぞかせた。もこもこの部屋着に、髪をゆるくまとめている。" },
             { "s": "npc_03_kurose", "t": "わっ、{player}さん！ ……すっぴんだから、あんまり見ないでくださいね。", "e": "surprise" },
@@ -130,7 +130,7 @@
             { "s": "narrator", "t": "扉が閉まる直前、小さく手を振るのが見えた。" }
           ]
         }, {
-          "id": "night_kurose_2", "min": 70,
+          "id": "night_kurose_2", "min": 50,
           "pre": [
             { "s": "narrator", "t": "{short:npc_03_kurose}はベッドの上で、スマホの画面を見つめていた。映っているのは、自分のアカウントの登録者数だ。" },
             { "s": "npc_03_kurose", "t": "あ、見られちゃった。……ねえ、10億もらったら何に使う？ 私はもう決めてるの。", "e": "smile" },
@@ -149,7 +149,7 @@
             { "s": "npc_03_kurose", "t": "ねえ、{player}ってどんな人がタイプ？ ……あ、やっぱ今の質問なし！ なしだから！", "e": "surprise" }
           ]
         }, {
-          "id": "night_kurose_3", "min": 90,
+          "id": "night_kurose_3", "min": 80,
           "pre": [
             { "s": "narrator", "t": "今夜の{short:npc_03_kurose}は、いつもより静かだった。" },
             { "s": "npc_03_kurose", "t": "私ね、十五でモデル始めたの。お店の借金を返すため。かわいいからじゃないんだよ。", "e": "sad" },
@@ -186,7 +186,7 @@
         "again": ["……五分だけですよ。", "normal"],
         "fav": ["缶コーヒー……。よく分かっていますね。五分を、十分にしましょう。", "smirk"],
         "stories": [{
-          "id": "night_kanzaki_1", "door": 3, "min": 50,
+          "id": "night_kanzaki_1", "door": 3, "min": 20,
           "pre": [
             { "s": "narrator", "t": "長い沈黙のあとで、扉が開いた。部屋の床には、数式を書いた紙が散らばっている。" },
             { "s": "npc_02_kanzaki", "t": "……何の用ですか。夜の訪問に、合理的な理由があるとは思えませんが。", "e": "wary" },
@@ -205,7 +205,7 @@
             { "s": "narrator", "t": "扉が閉まった後も、紙をめくる音がしばらく続いていた。" }
           ]
         }, {
-          "id": "night_kanzaki_2", "min": 70,
+          "id": "night_kanzaki_2", "min": 50,
           "pre": [
             { "s": "narrator", "t": "今夜の{short:npc_02_kanzaki}は、珍しく自分から椅子を勧めてきた。" },
             { "s": "npc_02_kanzaki", "t": "どうぞ、座ってください。……前から一つ、聞いてみたかったんです。あなたは賞金の10億を、何に使いますか？" },
@@ -226,7 +226,7 @@
             { "s": "npc_02_kanzaki", "t": "……あなたのような問いを投げてくれる人が一人いるなら、研究所も悪くない。……今のは計算違いです。忘れてください。", "e": "wary" }
           ]
         }, {
-          "id": "night_kanzaki_3", "min": 90,
+          "id": "night_kanzaki_3", "min": 80,
           "pre": [
             { "s": "narrator", "t": "机の上に、古い手書きのノートが一冊だけ置いてあった。{short:npc_02_kanzaki}のものにしては、字が乱れている。" },
             { "s": "npc_02_kanzaki", "t": "父のノートです。父も数学者でした。ある予想の証明に二十年をかけて、最後の一行が書けなかった。", "e": "sad" },
@@ -263,7 +263,7 @@
         "again": ["また来たか。今夜は聞き役になってやろう。", "smirk"],
         "fav": ["ほう、ウイスキーか。安物だが、気持ちは受け取ろう。……グラスを二つ出す。", "smile"],
         "stories": [{
-          "id": "night_mido_1", "door": 2, "min": 50,
+          "id": "night_mido_1", "door": 2, "min": 20,
           "pre": [
             { "s": "narrator", "t": "ノックに応えたのは、低い声だった。「入れ」。{short:npc_04_mido}はガウン姿で、手帳に何か書きつけていた。" },
             { "s": "npc_04_mido", "t": "こんな時間に来るとは、肝が据わっている。……いいだろう、少し付き合え。", "e": "normal" },
@@ -281,7 +281,7 @@
             { "s": "narrator", "t": "部屋を出る時、{short:npc_04_mido}はもう手帳に向き直っていた。" }
           ]
         }, {
-          "id": "night_mido_2", "min": 70,
+          "id": "night_mido_2", "min": 50,
           "pre": [
             { "s": "narrator", "t": "{short:npc_04_mido}の机には、帳簿のような紙が積まれていた。" },
             { "s": "npc_04_mido", "t": "10億の使い道か。……正直に言おう。足りないくらいだ。", "e": "wary" },
@@ -297,7 +297,7 @@
             { "s": "npc_04_mido", "t": "今夜の話は、貸しにも借りにもしない。それでいいな。" }
           ]
         }, {
-          "id": "night_mido_3", "min": 90,
+          "id": "night_mido_3", "min": 80,
           "pre": [
             { "s": "narrator", "t": "{short:npc_04_mido}は、ガウンのポケットから一枚の写真を出した。小さな女の子が笑っている。" },
             { "s": "npc_04_mido", "t": "娘だ。今は二十歳になる。……もう何年も、口をきいてもらえていない。", "e": "sad" },
@@ -329,7 +329,7 @@
         "again": ["二回目の訪問ですね。データが増えます。", "smirk"],
         "fav": ["プリン……。どうして私がこれを好きだって……。あ、観察されてたのは私の方でしたね。", "surprise"],
         "stories": [{
-          "id": "night_shiraishi_1", "door": 3, "min": 50,
+          "id": "night_shiraishi_1", "door": 3, "min": 20,
           "pre": [
             { "s": "narrator", "t": "扉を開けた{short:npc_05_shiraishi}は、少しも驚いた顔をしなかった。" },
             { "s": "npc_05_shiraishi", "t": "来ると思ってました。あなた、今日の夕食の時に三回こっちを見ていたので。", "e": "smile" },
@@ -348,7 +348,7 @@
             { "s": "narrator", "t": "扉の向こうで、ペンの走る音がした。" }
           ]
         }, {
-          "id": "night_shiraishi_2", "min": 70,
+          "id": "night_shiraishi_2", "min": 50,
           "pre": [
             { "s": "narrator", "t": "{short:npc_05_shiraishi}は、いつものノートではなく、白紙の便せんを前にしていた。" },
             { "s": "npc_05_shiraishi", "t": "10億の使い道を書いてみようと思ったんです。書くと、自分の本音が分かるので。", "e": "think" },
@@ -368,7 +368,7 @@
             { "s": "npc_05_shiraishi", "t": "あ、あの……近いです。観察対象との距離は、一定に保つ決まりなので……。", "e": "surprise" }
           ]
         }, {
-          "id": "night_shiraishi_3", "min": 90,
+          "id": "night_shiraishi_3", "min": 80,
           "pre": [
             { "s": "narrator", "t": "{short:npc_05_shiraishi}は、膝の上で指を組んだまま、しばらく黙っていた。" },
             { "s": "npc_05_shiraishi", "t": "私の家は、嘘の多い家でした。父も母も、外では仲のいい夫婦を演じて、家では口をきかなかった。", "e": "sad" },
@@ -404,7 +404,7 @@
         "again": ["お、また来たな。今夜も一戦見てけよ。", "smile"],
         "fav": ["エナドリ！ 分かってんじゃん。夜はこれがないと始まらないんだよ。", "smile"],
         "stories": [{
-          "id": "night_kiryu_1", "door": 2, "min": 50,
+          "id": "night_kiryu_1", "door": 2, "min": 20,
           "pre": [
             { "s": "narrator", "t": "扉の向こうから、カチカチという音が聞こえる。{short:npc_06_kiryu}は携帯ゲーム機を握ったまま扉を開けた。" },
             { "s": "npc_06_kiryu", "t": "おっ、なんだ、お前か。いいよ、入れよ。今ちょうどラスボスの前でさ。", "e": "normal" },
@@ -423,7 +423,7 @@
             { "s": "narrator", "t": "結局、ボスを倒すところまで見届けてから部屋に戻った。" }
           ]
         }, {
-          "id": "night_kiryu_2", "min": 70,
+          "id": "night_kiryu_2", "min": 50,
           "pre": [
             { "s": "narrator", "t": "{short:npc_06_kiryu}は、ゲーム機を置いて天井を見ていた。" },
             { "s": "npc_06_kiryu", "t": "なあ、10億って何に使う？ 俺はさ、チームの家を建てる。", "e": "smile" },
@@ -442,7 +442,7 @@
             { "s": "npc_06_kiryu", "t": "……てか、俺、ゲーム以外で誰かに負けたくないって思ったの、初めてかも。何言ってんだ俺。もう寝ろ寝ろ！", "e": "surprise" }
           ]
         }, {
-          "id": "night_kiryu_3", "min": 90,
+          "id": "night_kiryu_3", "min": 80,
           "pre": [
             { "s": "narrator", "t": "{short:npc_06_kiryu}は、古い携帯ゲーム機を手のひらにのせていた。画面にはひびが入っている。" },
             { "s": "npc_06_kiryu", "t": "これ、弟のなんだ。三つ下の。……体が弱くて、外で遊べなかったから、二人でずっとこれやってた。", "e": "sad" },
@@ -478,7 +478,7 @@
         "again": ["深夜営業、本日も開店でーす。", "smile"],
         "fav": ["ビール！ 深夜営業に差し入れとは、分かってるお客さんだねえ。乾杯！", "smile"],
         "stories": [{
-          "id": "night_tachibana_1", "door": 2, "min": 50,
+          "id": "night_tachibana_1", "door": 2, "min": 20,
           "pre": [
             { "s": "narrator", "t": "ノックした瞬間、扉が勢いよく開いた。" },
             { "s": "npc_07_tachibana", "t": "はい、どうもー！ ……って、お客さん一人かい。深夜営業へようこそ。", "e": "smile" },
@@ -500,7 +500,7 @@
             { "s": "npc_07_tachibana", "t": "よし、元気出た。明日もすべって場を温めますよ。おやすみ！", "e": "smile" }
           ]
         }, {
-          "id": "night_tachibana_2", "min": 70,
+          "id": "night_tachibana_2", "min": 50,
           "pre": [
             { "s": "narrator", "t": "{short:npc_07_tachibana}は、ネタ帳の最後のページを開いて見せた。そこだけ、字がやけに丁寧だ。" },
             { "s": "npc_07_tachibana", "t": "10億の使い道？ 決まってるよ。劇場を建てるの。客席五十くらいの、ちっちゃいやつ。", "e": "smile" },
@@ -516,7 +516,7 @@
             { "s": "npc_07_tachibana", "t": "いやー、夜に夢を語るのって照れるね。今の、ネタにしていい？" }
           ]
         }, {
-          "id": "night_tachibana_3", "min": 90,
+          "id": "night_tachibana_3", "min": 80,
           "pre": [
             { "s": "narrator", "t": "{short:npc_07_tachibana}の枕元に、小さな手書きの似顔絵が貼ってあった。クレヨンで、大きく笑った顔。" },
             { "s": "npc_07_tachibana", "t": "娘が描いたの。六歳。俺のこと、こう見えてるらしい。", "e": "smile" },
@@ -548,7 +548,7 @@
         "again": ["また来てくれたの？ うれしい。", "smile"],
         "fav": ["ポテチ！ 夜中のポテチは最強なんだよね。一緒に食べよ！", "smile"],
         "stories": [{
-          "id": "night_asahina_1", "door": 2, "min": 50,
+          "id": "night_asahina_1", "door": 2, "min": 20,
           "pre": [
             { "s": "narrator", "t": "扉を少しだけ開けて、{short:npc_09_asahina}が不安そうにのぞいた。" },
             { "s": "npc_09_asahina", "t": "あっ……{player}さんか。びっくりした。……入る？", "e": "surprise" },
@@ -565,7 +565,7 @@
             { "s": "npc_09_asahina", "t": "おやすみなさい。……来てくれて、ちょっとうれしかった。", "e": "smile" }
           ]
         }, {
-          "id": "night_asahina_2", "min": 70,
+          "id": "night_asahina_2", "min": 50,
           "pre": [
             { "s": "narrator", "t": "{short:npc_09_asahina}は、ベッドの上でノートに何か書いては消していた。" },
             { "s": "npc_09_asahina", "t": "ねえ聞いて、10億の使い道リスト作ってたの！ 一、奨学金を全部返す！", "e": "smile" },
@@ -584,7 +584,7 @@
             { "s": "npc_09_asahina", "t": "……ねえ、{player}さんって彼女いるの？ ……べ、別に深い意味はないよ！ リストに関係ないから！", "e": "surprise" }
           ]
         }, {
-          "id": "night_asahina_3", "min": 90,
+          "id": "night_asahina_3", "min": 80,
           "pre": [
             { "s": "narrator", "t": "今夜の{short:npc_09_asahina}は、明かりを落とした部屋で、窓の外を見ていた。" },
             { "s": "npc_09_asahina", "t": "私ね、明るいでしょ。……あれ、半分くらいは練習なんだ。", "e": "sad" },
@@ -621,7 +621,7 @@
         "again": ["また来たか。今夜はどっちが勝つかな。", "smirk"],
         "fav": ["チョコか。……今夜の勝負は、もう半分お前の勝ちだな。", "smile"],
         "stories": [{
-          "id": "night_kujo_1", "min": 50,
+          "id": "night_kujo_1", "min": 20,
           "pre": [
             { "s": "narrator", "t": "部屋の中では、{short:npc_10_kujo}が一人でトランプを切っていた。" },
             { "s": "npc_10_kujo", "t": "夜中の訪問者か。いい度胸だ。座れよ、一勝負どうだ？", "e": "smirk" },
@@ -639,7 +639,7 @@
             { "s": "npc_10_kujo", "t": "さあ、帰って寝な。夜更かしは勝負勘を鈍らせる。", "e": "normal" }
           ]
         }, {
-          "id": "night_kujo_2", "min": 70,
+          "id": "night_kujo_2", "min": 50,
           "pre": [
             { "s": "narrator", "t": "{short:npc_10_kujo}は、今夜もトランプを切っていた。" },
             { "s": "npc_10_kujo", "t": "10億の使い道？ 決まってる。全部、次の賭けに乗せる。", "e": "smirk" },
@@ -658,7 +658,7 @@
             { "s": "npc_10_kujo", "t": "……あんたみたいなのに賭けるのは、悪くねえ勝負だと思うぜ。今のは聞き流せ。", "e": "smirk" }
           ]
         }, {
-          "id": "night_kujo_3", "min": 90,
+          "id": "night_kujo_3", "min": 80,
           "pre": [
             { "s": "narrator", "t": "{short:npc_10_kujo}の指から、一枚のカードが落ちた。ハートのクイーンだった。" },
             { "s": "npc_10_kujo", "t": "昔、結婚の約束をした女がいた。俺が大きな勝負に出た夜、指輪を置いて出ていった。", "e": "sad" },
@@ -693,7 +693,7 @@
         "again": ["あら、常連さん。ふふっ、そのうち噂になっちゃうわね。どうぞ。", "smile"],
         "fav": ["赤ワイン……。気が利くのね。グラス、二つあるわよ。", "smile"],
         "stories": [{
-          "id": "night_kisaragi_1", "door": 2, "min": 50,
+          "id": "night_kisaragi_1", "door": 2, "min": 20,
           "pre": [
             { "s": "narrator", "t": "扉を開けた{short:npc_11_kisaragi}は、ガウンを羽織り、手には台本らしい紙の束を持っていた。" },
             { "s": "npc_11_kisaragi", "t": "あら、こんな時間にお客様？ ふふっ、記者に見られたら大変ね。", "e": "smirk" },
@@ -711,7 +711,7 @@
             { "s": "npc_11_kisaragi", "t": "さ、お帰りなさい。これ以上いたら、私に本気になっちゃうわよ？", "e": "smirk" }
           ]
         }, {
-          "id": "night_kisaragi_2", "min": 70,
+          "id": "night_kisaragi_2", "min": 50,
           "pre": [
             { "s": "narrator", "t": "{short:npc_11_kisaragi}は、鏡の前で化粧を落としているところだった。" },
             { "s": "npc_11_kisaragi", "t": "10億？ そうね……自分で舞台を作るわ。脚本も、配役も、私が決める。", "e": "smirk" },
@@ -730,7 +730,7 @@
             { "s": "npc_11_kisaragi", "t": "……あなたの前だと、どの役で話せばいいか分からなくなるわ。困った人ね。", "e": "wary" }
           ]
         }, {
-          "id": "night_kisaragi_3", "min": 90,
+          "id": "night_kisaragi_3", "min": 80,
           "pre": [
             { "s": "narrator", "t": "{short:npc_11_kisaragi}は、何の化粧もしていない顔で扉を開けた。いつもより、少し幼く見える。" },
             { "s": "npc_11_kisaragi", "t": "{short:npc_11_kisaragi}は芸名よ。本当の名前は、もう何年も誰にも呼ばれていないわ。", "e": "sad" },
@@ -767,7 +767,7 @@
         "again": ["おお、また来たか。今宵も少し話そう。", "smile"],
         "fav": ["どら焼きか！ これはうれしい。茶を淹れよう、少し待っていなさい。", "smile"],
         "stories": [{
-          "id": "night_kuze_1", "door": 2, "min": 50,
+          "id": "night_kuze_1", "door": 2, "min": 20,
           "pre": [
             { "s": "narrator", "t": "しばらくして、眼鏡をかけ直した{short:npc_12_kuze}が扉を開けた。" },
             { "s": "npc_12_kuze", "t": "おや、こんな夜更けに。若い人は元気でいいね。……まあ、お入り。", "e": "smile" },
@@ -785,7 +785,7 @@
             { "s": "narrator", "t": "部屋を出ると、廊下はしんと静まり返っていた。" }
           ]
         }, {
-          "id": "night_kuze_2", "min": 70,
+          "id": "night_kuze_2", "min": 50,
           "pre": [
             { "s": "narrator", "t": "{short:npc_12_kuze}は、地図帳を広げて、ある町に丸をつけていた。" },
             { "s": "npc_12_kuze", "t": "10億の使い道かね。私の生まれた町に、図書館を建てたい。", "e": "smile" },
@@ -801,7 +801,7 @@
             { "s": "npc_12_kuze", "t": "年寄りの夢語りに付き合ってくれて、ありがとう。" }
           ]
         }, {
-          "id": "night_kuze_3", "min": 90,
+          "id": "night_kuze_3", "min": 80,
           "pre": [
             { "s": "narrator", "t": "{short:npc_12_kuze}は、便せんに万年筆を走らせていた。" },
             { "s": "npc_12_kuze", "t": "妻への手紙だよ。結婚して四十年になる。毎晩書いて、帰ったらまとめて渡す約束でね。", "e": "smile" },
@@ -864,7 +864,7 @@
       "stories": [
        {
         "id": "night_helena_1", "door": 3,
-        "min": 50,
+        "min": 20,
         "pre": [
          {
           "s": "narrator",
@@ -930,7 +930,7 @@
        },
        {
         "id": "night_helena_2",
-        "min": 70,
+        "min": 50,
         "pre": [
          {
           "s": "narrator",
@@ -995,7 +995,7 @@
        },
        {
         "id": "night_helena_3",
-        "min": 90,
+        "min": 80,
         "pre": [
          {
           "s": "narrator",

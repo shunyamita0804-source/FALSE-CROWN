@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { heroCheer, heroCheers, jealousOf, joinCheer, npcFavorite, reactToCheer, seenCheers } from '../src/core/cheer';
 import { answerMourn, boobyOf, cellReaction, consoler, lastReaction, memoryCircle, mournerTonight, outToday } from '../src/core/prisonOut';
-import { friendOf } from '../src/core/friendship';
+import { addFriend, friendOf } from '../src/core/friendship';
 import { aliveNpcs, rel } from '../src/core/state';
 import type { GameState } from '../src/core/types';
 import { NPC_BY_ID, type CharId, type NpcId } from '../src/data/characters';
@@ -75,7 +75,7 @@ describe('応援：主人公の応援を見た人', () => {
 });
 
 describe('応援：「誰を応援してる？」の反応', () => {
-  it('同じ推しは共感（友好度が上がる）、嫌っている相手は反感（下がる）', () => {
+  it('同じ推しは共感（友好度は動かない、12-06）、嫌っている相手は反感（下がる）', () => {
     const { s, players, watchers } = watchDay(9);
     const w = watchers[0];
     rel(s, w, players[0]).like = 95;
@@ -83,10 +83,11 @@ describe('応援：「誰を応援してる？」の反応', () => {
     const f0 = friendOf(s, w);
     expect(reactToCheer(s, w, players[0], false)).toBe('same');
     const f1 = friendOf(s, w);
-    expect(f1).toBeGreaterThan(f0);
+    expect(f1).toBe(f0); // 2026-12-06 本人：会話では友好度は上がらない（下がる方はそのまま）
     const w2 = watchers[1];
     rel(s, w2, players[1]).hostility = 80;
     rel(s, w2, players[1]).like = -50;
+    addFriend(s, 'hero', w2, 30);
     const g0 = friendOf(s, w2);
     expect(reactToCheer(s, w2, players[1], false)).toBe('rival');
     expect(friendOf(s, w2)).toBeLessThan(g0);

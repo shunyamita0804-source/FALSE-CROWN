@@ -2,7 +2,7 @@
  * 友好度・真同盟（本人承認の仕様 2026-11-30）の受入確認のうち、自動で確かめられるもの。
  */
 import { describe, expect, it } from 'vitest';
-import { addFriend, friendRate, bandOf, canTrueAlly, daily, drainFriendUnlocks, formTrueAlliance, FRIEND, friendOf, initFriendship, isTrueAlly, stageRate } from '../src/core/friendship';
+import { addFriend, friendRate, bandOf, canTrueAlly, daily, drainFriendMoods, drainFriendUnlocks, formTrueAlliance, FRIEND, friendOf, initFriendship, isTrueAlly, keptTrust, pieceGiftGain, rankToRespect, RESPECT, respectAccepts, respectNeed, respectOf, respectReady, trustGain } from '../src/core/friendship';
 import { addInfo, adjustRel, learn, rngOf } from '../src/core/state';
 import { buildCtx, newSlot } from '../src/core/runner';
 import { ALL_IDS, NPC_IDS } from '../src/data/characters';
@@ -15,8 +15,6 @@ import { freshState } from './helpers';
 
 const K = 'npc_02_kanzaki';
 const M = 'npc_04_mido';
-/** 裏の性格で倍率のかかった増減（friendRate。2026-11-30） */
-const scaled = (key: string, d: number) => Math.round(d * friendRate(K, key, d)) || Math.sign(d);
 
 function memStore() {
   const m = new Map<string, string>();
@@ -24,94 +22,102 @@ function memStore() {
 }
 
 describe('友好度', () => {
-  it('裏の性格で深まり方が違う：情が深く疑わない人は話で早く、疑い深い人は話で遅く行動で深まる。0 にはならない', () => {
-    const E = 'npc_09_asahina';
-    expect(friendRate(E, 'talk:d1', 2)).toBeGreaterThan(1.2);
-    expect(friendRate(K, 'talk:d1', 2)).toBeLessThan(0.85);
-    expect(friendRate(K, 'talk:d1', 2)).toBeGreaterThan(0.5);
-    expect(friendRate(K, 'kept:x', 6)).toBeGreaterThan(friendRate(K, 'talk:d1', 2));
-    expect(friendRate(K, 'asm:d1', 5)).toBe(1);
+  it('会話・情報・イベントでは友好度は動かず、相手の様子の一言が出る（1 人 1 日 1 回）。下がる方は動く（2026-12-06 本人）', () => {
     const s = freshState(9);
-    s.friend![K] = 50;
-    addFriend(s, 'hero', K, 1, 'talk:d1');
-    expect(friendOf(s, K)).toBe(51);
+    s.friend![K] = 30;
+    drainFriendMoods();
+    expect(addFriend(s, 'hero', K, 4, 'talk:d1')).toBe(0);
+    expect(addFriend(s, 'hero', K, 6, 'night:x')).toBe(0);
+    expect(friendOf(s, K)).toBe(30);
+    expect(drainFriendMoods()).toEqual([K]);
+    expect(addFriend(s, 'hero', K, -4, 'chatq:bad')).toBeLessThan(0);
+    expect(friendRate(K, 'kept:x', -6)).toBeGreaterThan(0.8);
   });
 
-  it('新しい大会では全員 0〜99 で始まり、100 には届かない。範囲外へ出ない', () => {
+  it('上がるのは メダル・ピースで買った品・ピース・信用度 だけ。性格では変えない', () => {
+    const s = freshState(9);
+    expect(addFriend(s, 'hero', K, 8, 'lifeGift:d1')).toBe(8);
+    expect(addFriend(s, 'hero', K, 4, 'pieceGift:d1')).toBe(4);
+    expect(addFriend(s, 'hero', K, 20, 'rescue:1:hero')).toBe(20);
+    expect(addFriend(s, 'hero', K, 3, 'trust:cin:d1')).toBe(3);
+    expect(addFriend(s, 'hero', K, 3, 'trust:cin:d1')).toBe(0);
+  });
+
+  it('新しい大会では全員 0 で始まる（アセンブルパズルの順位でも動かない）', () => {
     const s = freshState(1);
-    for (const id of NPC_IDS) {
-      const v = friendOf(s, id);
-      expect(v).toBeGreaterThanOrEqual(0);
-      expect(v).toBeLessThan(100);
-    }
+    for (const id of NPC_IDS) expect(friendOf(s, id)).toBe(0);
+  });
+
+  it('範囲外へ出ない', () => {
+    const s = freshState(1);
     addFriend(s, 'hero', K, 500);
     expect(friendOf(s, K)).toBe(100);
     addFriend(s, 'hero', K, -900);
     expect(friendOf(s, K)).toBe(0);
   });
 
-  it('帯の境目：39 / 40 / 69 / 70 / 99 / 100', () => {
-    expect([39, 40, 69, 70, 99, 100].map(bandOf)).toEqual([0, 1, 1, 2, 2, 3]);
+  it('帯の境目（距離感の段）：19 / 20 / 49 / 50 / 99 / 100', () => {
+    expect([19, 20, 49, 50, 99, 100].map(bandOf)).toEqual([0, 1, 1, 2, 2, 3]);
   });
 
-  it('同じ出来事（同じ鍵）では 1 回しか動かない。雑談の繰り返しで稼げない', () => {
+  it('同じ出来事（同じ鍵）では 1 回しか動かない', () => {
     const s = freshState(2);
-    const v0 = friendOf(s, K);
-    for (let i = 0; i < 10; i++) addFriend(s, 'hero', K, FRIEND.gain.talk, daily(s, 'talk'));
-    expect(friendOf(s, K)).toBe(v0 + scaled('talk', FRIEND.gain.talk));
+    for (let i = 0; i < 10; i++) addFriend(s, 'hero', K, 8, daily(s, 'lifeGift'));
+    expect(friendOf(s, K)).toBe(8);
     s.day = 2;
-    addFriend(s, 'hero', K, FRIEND.gain.talk, daily(s, 'talk'));
-    expect(friendOf(s, K)).toBe(v0 + scaled('talk', FRIEND.gain.talk) * 2);
+    addFriend(s, 'hero', K, 8, daily(s, 'lifeGift'));
+    expect(friendOf(s, K)).toBe(16);
   });
 
-  it('ピースを渡しても友好度は動かない。裏切りで下がる（同じ件は 1 回）', () => {
+  it('ピースを渡すと上がる（1・2・3 個で +2・+4・+5、手持ちの少ない相手には 1.5 倍、1 人 1 日 1 回）。受け取った側は動かない。裏切りで下がる', () => {
+    expect([1, 2, 3].map((n) => pieceGiftGain(n, 10))).toEqual([2, 4, 5]);
+    expect(pieceGiftGain(2, 1)).toBe(6);
     const s = freshState(3);
     s.actors.hero.pieces = 10;
+    s.actors[K].pieces = 10;
     s.friend![K] = 50;
-    const v0 = friendOf(s, K);
-    commit(s, { kind: 'gift', from: 'hero', to: K, payNow: 3, payOnSuccess: 0, untilDay: 1 });
-    expect(friendOf(s, K)).toBe(v0);
+    commit(s, { kind: 'gift', from: 'hero', to: K, payNow: 2, payOnSuccess: 0, untilDay: 1 });
+    expect(friendOf(s, K)).toBe(54);
+    commit(s, { kind: 'gift', from: 'hero', to: K, payNow: 2, payOnSuccess: 0, untilDay: 1 });
+    expect(friendOf(s, K)).toBe(54);
+    s.actors[M].pieces = 10;
+    const m0 = friendOf(s, M);
+    commit(s, { kind: 'gift', from: M, to: 'hero', payNow: 2, payOnSuccess: 0, untilDay: 1 });
+    expect(friendOf(s, M)).toBe(m0);
     recordBetrayal(s, K, 'hero', ['hero'], 'x');
-    expect(friendOf(s, K)).toBe(v0 + scaled('betray', FRIEND.gain.betrayal));
+    expect(friendOf(s, K)).toBeLessThan(54);
   });
 
-  it('相手の知らない情報を教えると少し上がる（タダでも売っても同じ。同じ話は 1 回、価値 0 は数えない）', () => {
+  it('相手の知らない情報を教えても、売っても、友好度は動かない（展開を生む物。2026-12-06 本人）', () => {
     const s = freshState(3);
     const mk = (id: string, value: number) => { s.infos[id] = { id, kind: 'rumor', text: id, truth: true, about: ['npc_04_mido'], source: 'hero', value, tags: [] } as never; s.actors.hero.knows[id] = { conf: 1, from: 'self', day: 1 } as never; };
-    mk('i1', 2); mk('i2', 2); mk('i0', 0);
+    mk('i1', 2); mk('i2', 2);
     s.actors[K].pieces = 10;
-    const v0 = friendOf(s, K);
     commit(s, { kind: 'info_sell', from: 'hero', to: K, payNow: 0, payOnSuccess: 0, infoId: 'i1', untilDay: 1 });
-    expect(friendOf(s, K)).toBe(v0 + scaled('info', FRIEND.gain.infoFree));
     commit(s, { kind: 'info_sell', from: 'hero', to: K, payNow: -1, payOnSuccess: 0, infoId: 'i2', untilDay: 1 });
-    expect(friendOf(s, K)).toBe(v0 + scaled('info', FRIEND.gain.infoFree) + scaled('info', FRIEND.gain.infoSold));
-    commit(s, { kind: 'info_sell', from: 'hero', to: K, payNow: 0, payOnSuccess: 0, infoId: 'i0', untilDay: 1 });
-    expect(friendOf(s, K)).toBe(v0 + scaled('info', FRIEND.gain.infoFree) + scaled('info', FRIEND.gain.infoSold));
+    expect(friendOf(s, K)).toBe(0);
   });
 
-  it('主人公と組んだ同盟で、仲間との友好度が上がる（同じ同盟で 1 回）', () => {
+  it('同盟を組んでも友好度は動かない', () => {
     const s = freshState(4);
-    const v0 = friendOf(s, K);
     joinAlliance(s, 'hero', K);
-    joinAlliance(s, 'hero', K);
-    expect(friendOf(s, K)).toBe(v0 + scaled('ally', FRIEND.gain.alliance));
+    expect(friendOf(s, K)).toBe(0);
   });
 
-  it('40・70・100 をまたいだ時だけ、コマンドが増えた知らせが出る', () => {
+  it('50・100 をまたいだ時だけ、コマンドが増えた知らせが出る', () => {
     const s = freshState(5);
     drainFriendUnlocks();
-    s.friend![K] = 38;
+    s.friend![K] = 48;
     addFriend(s, 'hero', K, 3);
     addFriend(s, 'hero', K, 3);
     const got = drainFriendUnlocks();
     expect(got.length).toBe(1);
-    expect(got[0].unlocked).toEqual(['pieces']);
+    expect(got[0].unlocked).toEqual(['consult']);
   });
 
-  it('旧セーブ（友好度の無いセーブ）は、今までの関係から作る。全員同じ値にしない。借りや同盟は残る', () => {
+  it('旧セーブ（友好度の無いセーブ）は全員 0 から。借りや同盟は残る', () => {
     const s = freshState(6);
     adjustRel(s, K, 'hero', { like: 50, trust: 30 });
-    adjustRel(s, M, 'hero', { hostility: 40 });
     joinAlliance(s, 'hero', K);
     s.deals.push({ id: 'loan1', day: 1, from: 'hero', to: M, kind: 'loan', payNow: -2, payOnSuccess: 2, untilDay: 2, status: 'active', witnesses: [], createdAt: 0 });
     delete s.friend;
@@ -120,8 +126,7 @@ describe('友好度', () => {
     saveGame(s);
     const back = loadGame()!.state;
     expect(back.friend).toBeDefined();
-    expect(friendOf(back, K)).toBeGreaterThan(friendOf(back, M));
-    expect(new Set(NPC_IDS.map((id) => friendOf(back, id))).size).toBeGreaterThan(1);
+    for (const id of NPC_IDS) expect(friendOf(back, id)).toBe(0);
     expect(back.deals.find((d) => d.id === 'loan1')?.status).toBe('active');
     expect(back.alliances?.[0]?.members).toContain(K);
     expect(isTrueAlly(back, K)).toBe(false);
@@ -207,20 +212,53 @@ describe('真同盟', () => {
 });
 
 describe('尊敬と雑談の質問', () => {
-  it('パズルの順位：1 位は全員から友好度 +5・尊敬が上がる。最下位に近いと尊敬が下がる', async () => {
-    const { rankToRespect, respectOf } = await import('../src/core/friendship');
+  it('パズルの順位：1 位 15、2 位から 10・9・8…（人ごとの上がりやすさが掛かる）。友好度は動かず、下位の減点も無い', () => {
     const s = freshState(11);
-    const before = Object.fromEntries(NPC_IDS.map((id) => [id, [friendOf(s, id), respectOf(s, id)]]));
+    
     rankToRespect(s, ['hero', ...NPC_IDS], 'asm');
     rankToRespect(s, ['hero', ...NPC_IDS], 'asm');
     for (const id of NPC_IDS) {
-      expect(friendOf(s, id)).toBe(before[id][0] + 5);
-      expect(respectOf(s, id)).toBe(before[id][1] + 15);
+      expect(friendOf(s, id)).toBe(0);
+      expect(respectOf(s, id)).toBe(Math.round(15 * (RESPECT.rate[id] ?? 1)));
     }
     const s2 = freshState(12);
-    const r0 = respectOf(s2, K);
-    rankToRespect(s2, [...NPC_IDS, 'hero'], 'asm');
-    expect(respectOf(s2, K)).toBe(r0 - 3);
+    rankToRespect(s2, [NPC_IDS[0], 'hero', ...NPC_IDS.slice(1)], 'asm');
+    expect(respectOf(s2, 'npc_03_kurose')).toBe(10);
+    const s3 = freshState(12);
+    rankToRespect(s3, [...NPC_IDS, 'hero'], 'asm');
+    expect(respectOf(s3, K)).toBe(0);
+  });
+
+  it('メインマッチ：1 位 +25。監獄棟へ行く順位は 0。全部 1 位なら DAY3 の終わりに 90（上がりやすさ 1 の人）', () => {
+    const s = freshState(15);
+    const C = 'npc_03_kurose';
+    
+    rankToRespect(s, ['hero', ...NPC_IDS], 'asm');
+    for (let d = 1; d <= 3; d++) { s.day = d; rankToRespect(s, ['hero', ...NPC_IDS], 'main', 4); }
+    expect(respectOf(s, C)).toBe(90);
+    const s2 = freshState(16);
+    rankToRespect(s2, [...NPC_IDS, 'hero'], 'main', 4);
+    expect(respectOf(s2, C)).toBe(0);
+  });
+
+  it('組む・同盟に要る尊敬：DAY1 12・DAY2 30・DAY3 50・以降 65。パズル 1 位なら DAY1 はほぼ全員が受ける。男性の主人公にヘレナは倍', () => {
+    const s = freshState(17);
+    expect([1, 2, 3, 4, 7].map((d) => { s.day = d; return respectNeed(s); })).toEqual([12, 30, 50, 65, 65]);
+    s.day = 1;
+    s.hero.gender = 'm';
+    expect(respectNeed(s, 'npc_15_helena')).toBe(24);
+    (s.respect ??= {})['npc_03_kurose'] = 15;
+    expect(respectReady(s, 'npc_03_kurose')).toBe(true);
+    let ok = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const x = freshState(seed);
+      (x.respect ??= {})['npc_03_kurose'] = 15;
+      if (respectAccepts(x, 'npc_03_kurose', 'cinDeal')) ok++;
+    }
+    expect(ok).toBeGreaterThan(150);
+    expect(ok).toBeLessThan(200);
+    (s.respect ??= {})['npc_03_kurose'] = 10;
+    expect(respectAccepts(s, 'npc_03_kurose', 'cinDeal')).toBe(false);
   });
 
   it('質問は DAY n までに 1 人 n 問、1 日 1 問。同じ質問は二度出ない', async () => {
@@ -239,46 +277,24 @@ describe('尊敬と雑談の質問', () => {
     expect(nextQuestion(s, K)).toBeTruthy();
   });
 
-  it('答えの受け止めは性格で決まり、友好度の動きは小さい（-2〜+3）', async () => {
+  it('答えの受け止めは性格で決まり、友好度は上がらない（合わない答えだけ少し下がる）', async () => {
     const { answerQuestion, CHAT_QUESTIONS } = await import('../src/core/chatq');
     const s = freshState(14);
     const v0 = friendOf(s, K);
     answerQuestion(s, K, CHAT_QUESTIONS[0].id, 0);
     const d = friendOf(s, K) - v0;
     expect(d).toBeGreaterThanOrEqual(-2);
-    expect(d).toBeLessThanOrEqual(3);
+    expect(d).toBeLessThanOrEqual(0);
   });
 });
 
-describe('仲の段階で効くものが変わる（本人の決定 2026-12-02。1 日の上限は無い）', () => {
-  const N = 'npc_03_kurose' as const;
-  const at = (v: number) => { const s = freshState(5); (s.friend ??= {})[N] = v; return s; };
-  it('40 未満は会話も全部効く。40 から会話は半分。70 からは会話と差し入れでは上がらない', () => {
-    expect(stageRate(39, 'talk:d1')).toBe(1);
-    expect(stageRate(40, 'pair:d1')).toBe(0.5);
-    expect(stageRate(69, 'lifeGift:d1')).toBe(1);
-    expect(stageRate(70, 'chatq:q1')).toBe(0);
-    expect(stageRate(70, 'lifeGift:d1')).toBe(0);
-    const lo = at(20), mid = at(50), hi = at(80);
-    const a = addFriend(lo, 'hero', N, FRIEND.gain.pair, 'pair:d1');
-    const b = addFriend(mid, 'hero', N, FRIEND.gain.pair, 'pair:d1');
-    expect(a).toBeGreaterThan(b);
-    expect(b).toBeGreaterThan(0);
-    expect(addFriend(hi, 'hero', N, FRIEND.gain.pair, 'pair:d1')).toBe(0);
-    // 効かなかった出来事は使い切らない（下がった後に、もう一度効く）
-    hi.friend![N] = 30;
-    expect(addFriend(hi, 'hero', N, FRIEND.gain.pair, 'pair:d1')).toBeGreaterThan(0);
-  });
-  it('70 からでも、行動（約束を守る・同盟・返済・救い）は効く。下がる分は段階に関係ない', () => {
-    const s = at(80);
-    expect(addFriend(s, 'hero', N, FRIEND.gain.kept, 'kept:x')).toBeGreaterThan(0);
-    expect(addFriend(s, 'hero', N, FRIEND.gain.alliance, 'ally:x')).toBeGreaterThan(0);
-    expect(addFriend(s, 'hero', N, -4, 'chatq:bad')).toBeLessThan(0);
-  });
-  it('1 日で 15 より多く上がる（日の上限は無い）', () => {
-    const s = at(20);
-    let n = 0;
-    for (let i = 0; i < 5; i++) n += addFriend(s, 'hero', N, FRIEND.gain.kept, `kept:${i}`);
-    expect(n).toBeGreaterThan(15);
+describe('競技の信用度（2026-12-06 本人）', () => {
+  it('信用度 80 以上で +3、95 以上で +5。約束を守り合った競技は 1 つの競技で 1 人に 1 回 +3', () => {
+    expect([79, 80, 94, 95].map(trustGain)).toEqual([0, 3, 3, 5]);
+    const s = freshState(18);
+    expect(keptTrust(s, 'hero', K, 'gate')).toBe(FRIEND.trust.highGain);
+    expect(keptTrust(s, K, 'hero', 'gate')).toBe(0);
+    s.day = 2;
+    expect(keptTrust(s, 'hero', K, 'gate')).toBe(FRIEND.trust.highGain);
   });
 });

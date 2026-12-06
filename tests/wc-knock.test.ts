@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { POOL_IDS } from '../src/data/characters';
-import { friendOf } from '../src/core/friendship';
+import { addFriend, friendOf } from '../src/core/friendship';
 import { KNOCK, doorDue, knockLines, knockable, resolveDoor, resolveKnock, resolveToilet, secretTarget, toiletLines } from '../src/core/wcKnock';
 import { ROMANCE } from '../src/core/washEvents';
 
@@ -42,17 +42,18 @@ describe('異性の前室の続き：扉ごしの声とノック（2026-12-05 �
     resolveDoor(s, 'toilet_female', n, 'sorry');
     expect(knockLines(s, n)).toBe(KNOCK.people[n].knock2);
   });
-  it('ヘレナは軽口を嫌う、色恋の強い人は話す・軽口が効く', () => {
+  it('ヘレナは軽口を嫌う、色恋の強い人は話す（軽口でも友好度は上がらない、12-06）', () => {
     const s = newGame({ gender: 'm', name: '試験', seed: 4, cast: POOL_IDS.filter((x) => x !== 'npc_08_dojima') });
     s.day = 2;
     const h = 'npc_15_helena';
+    addFriend(s, 'hero', h, 30);
     const b = friendOf(s, h);
     resolveKnock(s, 'toilet_female', h, 'joke');
     expect(friendOf(s, h)).toBeLessThan(b);
     const r = 'npc_11_kisaragi';
     const b2 = friendOf(s, r);
     resolveKnock(s, 'toilet_female', r, 'joke');
-    expect(friendOf(s, r)).toBeGreaterThan(b2);
+    expect(friendOf(s, r)).toBe(b2); // 2026-12-06 本人：出来事では友好度は上がらない（下がる方はそのまま）
   });
 });
 
@@ -108,12 +109,12 @@ describe('トイレのノック：人によって分ける（2026-12-05 本人�
     s2.day = 3;
     expect(toiletLines(s2, n)).toBe(KNOCK.people[n].toilet!.k2);
   });
-  it('心配の場面：声をかけると友好度が上がる', () => {
+  it('心配の場面：声をかけても友好度は動かない（2026-12-06 から、上がるのはピース・品・メダル・信用度だけ）', () => {
     const s = game();
     const n = 'npc_09_asahina';
     const b = friendOf(s, n);
     const r = resolveToilet(s, 'toilet_female', n, 'ask');
     expect(r.key).toBe('ask');
-    expect(friendOf(s, n)).toBeGreaterThan(b);
+    expect(friendOf(s, n)).toBe(b); // 2026-12-06 本人：出来事では友好度は上がらない
   });
 });

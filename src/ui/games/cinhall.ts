@@ -24,7 +24,7 @@ import { brainstorm } from '../../core/cin_brain';
 import { matchSkill } from '../../data/abilities';
 import { errandLines, HALL_SCREEN, hash, inShow, laneBoard, laneName, picEl, popOut, questionCard, reactToQuestion, recapLines, say, showMode, standingsCard, teamResultCard, topicCard, wait, type Errand } from './cinshow';
 import { tn } from '../../npc/speech';
-import { isTrueAlly } from '../../core/friendship';
+import { isTrueAlly, respectAccepts, respectWeight } from '../../core/friendship';
 import { HALL, hallDoorOf, isMeetingRoom, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
 import { EXIT_TILES, RECEPTION, SERVICE_TILE } from '../../world/reception';
 import { collisionOf, dirTo, moveActor, setPathTo, setRouteTo, speedOf } from '../../world/sim';
@@ -354,7 +354,9 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     ], { pauses: false, cancel: null });
     if (!pay) { if (fromNpc) api.say(tn('cin.deal.declined', npc)); return; }
     const r = rel(s, npc, 'hero');
-    const score = (isTrueAlly(s, npc) ? 100 : r.trust + r.like / 4) + (pay === 'p2' ? 12 : pay === 'medal' ? 16 : 0) + (fromNpc ? 30 : 0) + (rngOf(s).next() - 0.5) * 16;
+    // その日に要る尊敬を超えていれば、基本は受ける（2026-12-06 本人：パズル 1 位なら DAY1 は 1 周目の全員と組める）
+    const ready = r.hostility < 40 && respectAccepts(s, npc, 'cinDeal');
+    const score = (isTrueAlly(s, npc) || ready ? 100 : r.trust + r.like / 4 + Math.min(0, respectWeight(s, npc)) * 15) + (pay === 'p2' ? 12 : pay === 'medal' ? 16 : 0) + (fromNpc ? 30 : 0) + (rngOf(s).next() - 0.5) * 16;
     if (score < 55) { api.say(tn('cin.deal.no', npc)); return; }
     if (eng.validate(slot.state, 'hero', { t: 'deal', to: npc })) {
       ui.submit({ t: 'deal', to: npc, pay: pay === 'p2' ? { by: 'hero', pieces: 2 } : pay === 'medal' ? { by: 'hero', medal: true } : undefined });

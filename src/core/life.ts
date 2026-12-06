@@ -2,10 +2,10 @@
  * 生活パートのイベント（第1弾、2026-11-30 本人の依頼。設計書は Claude Doc「FALSE CROWN 生活パートのイベント設計（案）」）。
  * 画面から独立した決まりだけを置く（画面と流れは app/life.ts）。
  *
- * - 冷蔵庫（リビング）：品は無料で 1 日 2 つまで（本人の決定 2026-11-30）。並ぶ品は毎朝入れ替わり、NPC も好物を取っていくので早い者勝ち。
+ * - 冷蔵庫（リビング）：品は 1 つ 1 ピース（2026-12-06 本人。前は無料で 1 日 2 つ）。並ぶ品は毎朝入れ替わり、NPC も好物を買っていくので早い者勝ち。
  *   取った品は「ここで食べる」か「持っていく」（持てるのは 2 つまで。ケーキと果物はその日のうちに傷む）。
  * - 差し入れ：「話をする」の中で渡す。1 人に 1 日 1 回。好み（大好き・好き・ふつう・苦手）で友好度が変わる。
- *   ピースを渡しても友好度は上がらない決まり（2026-11-30）とそろえて、仲を深めるのは「相手を知ること」にする。
+ *   2026-12-06 本人：友好度が上がるのはピースで買った品・ピース・救いのメダル・信用度だけ。好みを知るほど、少ないピースで深まる。
  * - 夜の訪問：消灯後、生活棟の廊下までは出られる。友好度が足りる人の扉をノックすると入れてくれて、夜の話になる。1 晩に 1 人。
  * - トイレ・シャワーのハプニング：異性用に入って、中にその性別の人がいた（後から来た）時。反応は人ごとに違う。
  * - 生活のイベントで動く友好度は、1 人あたり 1 日 LIFE.dailyCap まで（生活だけで 100 に届かせない。競技の約束や同盟が主）。
@@ -16,32 +16,35 @@ import { lineText } from '../i18n/data';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
 import { addRespect, addFriend, friendOf } from './friendship';
-import { allied, aliveNpcs } from './state';
+import { allied, aliveNpcs, transfer } from './state';
+import { t } from '../i18n/i18n';
 import { clockMinutes, CLOCK } from './clock';
 import type { GameState } from './types';
 import { aLine, giftContext } from './aftermath';
 
 /** 調整値（仮の値。設計書の 8 章） */
 export const LIFE = {
-  /** 冷蔵庫から 1 日に取れる数 */
-  fridgePerDay: 2,
+  /** 冷蔵庫から 1 日に取れる数（2026-12-06 から 1 品 1 ピースで買う。上限は買い占め防止） */
+  fridgePerDay: 4,
+  /** 冷蔵庫の品の値段（ピース。2026-12-06 本人「冷蔵庫の物はピースで買うようにして渡すと友好度上がる」） */
+  fridgePrice: 1,
   /** 持ち歩ける数 */
   bagMax: 2,
   /** 冷蔵庫に毎朝並ぶ品の種類 */
   stockKinds: 8,
-  /** 差し入れの友好度：大好き・好き・ふつう・苦手 */
-  gift: { love: 6, like: 3, normal: 1, dislike: 0 },
+  /** 差し入れの友好度：大好き・好き・ふつう・苦手（2026-12-06：ピースで買う品になったので 6/3/1 → 8/4/2） */
+  gift: { love: 8, like: 4, normal: 2, dislike: 0 },
   /** 夜の話（初めての話）と、2 回目以降の短い夜の話 */
   night: { story: 5, again: 2, fav: 3 },
   /** 夜に入れてくれる友好度（同盟の仲間、その日に大好きな物をもらった、夜更かしの人、情の深い人で下がる） */
-  nightMin: 50,
-  nightAlly: 40,
+  nightMin: 20,
+  nightAlly: 10,
   nightFavBonus: 10,
   nightOwlBonus: 10,
   /** 裏の性格（情の深さ − 疑い深さ）で動く幅 */
   nightTrait: 10,
   /** 生活のイベントで 1 人あたり 1 日に動く友好度の上限（上がる方だけ） */
-  dailyCap: 12,
+  dailyCap: 20,
   /** シャワーはトイレより重い */
   showerScale: 1.5,
   /** 噂を聞いた同性の参加者の友好度 */
@@ -204,19 +207,26 @@ function npcTakes(s: GameState, f: NonNullable<LifeState['fridge']>): void {
     if (now < at && s.phase !== 'curfew') continue;
     f.npcTook.push(key);
     const want = [...p.love, ...p.like].find((id) => (f.stock[id] ?? 0) > 0);
-    if (want) f.stock[want] = (f.stock[want] ?? 0) - 1;
+    // NPC も 1 ピースで買う（2026-12-06）。手持ちが少なく欲の強い人は我慢する
+    const per = NPC_BY_ID[npc]?.personality;
+    const pieces = s.actors[npc].pieces;
+    if (!want || pieces < LIFE.fridgePrice || (pieces <= 3 && (per?.greed ?? 50) >= 60)) continue;
+    if (!transfer(s, npc, 'host', LIFE.fridgePrice, t('life.fridgeBuy', { item: itemName(want) }))) continue;
+    f.stock[want] = (f.stock[want] ?? 0) - 1;
   }
 }
 
-export type TakeResult = 'ok' | 'empty' | 'limit' | 'full';
+export type TakeResult = 'ok' | 'empty' | 'limit' | 'full' | 'poor';
 
-/** 冷蔵庫から 1 つ取る（持っていく時は袋に入れる。その場で食べる時は入れない） */
+/** 冷蔵庫から 1 つ買う（1 ピース。持っていく時は袋に入れる。その場で食べる時は入れない） */
 export function takeFromFridge(s: GameState, id: ItemId, keep: boolean): TakeResult {
   const f = fridgeOf(s);
   const l = lifeOf(s);
   if ((f.stock[id] ?? 0) <= 0) return 'empty';
   if (f.taken >= LIFE.fridgePerDay) return 'limit';
   if (keep && l.bag.length >= LIFE.bagMax) return 'full';
+  if (s.actors.hero.pieces < LIFE.fridgePrice) return 'poor';
+  if (!transfer(s, 'hero', 'host', LIFE.fridgePrice, t('life.fridgeBuy', { item: itemName(id) }))) return 'poor';
   f.stock[id] = (f.stock[id] ?? 0) - 1;
   f.taken += 1;
   if (keep) l.bag.push({ id, day: s.day });

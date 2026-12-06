@@ -107,23 +107,24 @@ describe('シャワー・トイレの出来事（2026-12-05 本人「全て採�
     const coco = 'npc_03_kurose';
     expect(friendOf(s, coco)).toBeLessThan(25);
     expect(stuckLetsIn(s, coco)).toBe(false);
-    for (let i = 0; i < 12; i++) addFriend(s, 'hero', coco, 5, `t${i}`);
+    addFriend(s, 'hero', coco, 30);
     expect(friendOf(s, coco)).toBeGreaterThanOrEqual(25);
     expect(stuckLetsIn(s, coco)).toBe(true);
-    for (let i = 0; i < 20; i++) addFriend(s, 'hero', 'npc_15_helena', 5, `h${i}`);
+    addFriend(s, 'hero', 'npc_15_helena', 100);
     expect(stuckLetsIn(s, 'npc_15_helena')).toBe(false);
   });
 
-  it('湯上がりの鉢合わせ：男性主人公がヘレナをほめると逆効果、目をそらすと少し良くなる', () => {
+  it('湯上がりの鉢合わせ：男性主人公がヘレナをほめると逆効果、目をそらしても友好度は戻らない（12-06）', () => {
     const s = at(13, 3, 'night', CLOCK.nightwear + 30, 'm');
     const h = 'npc_15_helena';
+    addFriend(s, 'hero', h, 30);
     const before = friendOf(s, h);
     resolveWash(s, { id: 'x_bump', kind: 'shower', room: 'shower_vestibule', a: h }, 'praise');
     expect(friendOf(s, h)).toBeLessThan(before);
     s.day = 4;
     const b2 = friendOf(s, h);
     resolveWash(s, { id: 'x_bump', kind: 'shower', room: 'shower_vestibule', a: h }, 'away');
-    expect(friendOf(s, h)).toBeGreaterThan(b2);
+    expect(friendOf(s, h)).toBe(b2); // 2026-12-06 本人：出来事では友好度は上がらない（下がる方はそのまま）
     expect(Number(s.flags['x_bump:npc_15_helena'])).toBe(2);
   });
 });

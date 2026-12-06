@@ -184,7 +184,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     if (priv()) {
       const f = friendOf(s, npc);
       if (f >= FRIEND.unlock.consult) moodBgm('room_deep');
-      else if (f >= FRIEND.unlock.pieces) moodBgm('room_warm');
+      else if (f >= FRIEND.warmBgm) moodBgm('room_warm');
     }
     const hold = () => {
       A.busyUntil = s.simTime + 2500;

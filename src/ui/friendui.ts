@@ -3,7 +3,7 @@
  * 色だけで分けず、数字と状態の文字も出す（承認仕様 2026-11-30 §2）。
  */
 import { G } from '../app/game';
-import { bandOf, drainFriendGains, drainFriendUnlocks, friendOf, isTrueAlly, respectOf } from '../core/friendship';
+import { bandOf, drainFriendGains, drainFriendMoods, drainFriendUnlocks, drainRespectGains, friendOf, isTrueAlly, respectOf } from '../core/friendship';
 import { shortName } from '../core/state';
 import type { GameState } from '../core/types';
 import type { CharId } from '../data/characters';
@@ -57,5 +57,18 @@ export function announceUnlocks(): void {
   } else for (const g of gs) toast(t('fr.gain', { name: shortName(s, g.npc), d: sign(g.delta) }), g.delta > 0 ? 'good' : 'bad', 2600);
   for (const c of drainFriendUnlocks()) {
     for (const u of c.unlocked) toast(t(`fr.unlock.${u}`, { name: shortName(s, c.npc) }), 'good', 3600);
+  }
+  // 会話・イベントでは友好度は動かない（2026-12-06 本人）。代わりに相手の様子を一言（1 人 1 日 1 回）
+  for (const n of drainFriendMoods().slice(0, 2)) toast(t('fr.mood', { name: shortName(s, n) }), 'info', 2400);
+  // 尊敬：競技の順位で全員が同じだけ動いた時は 1 行（「尊敬度 +25（全員）」）。人ごとに違えば、2 人までは名前つき
+  const rs = drainRespectGains();
+  if (rs.length) {
+    const by = new Map<string, number>();
+    for (const r of rs) by.set(r.npc, (by.get(r.npc) ?? 0) + r.delta);
+    const ds = [...by.entries()].filter(([, d]) => d !== 0);
+    const same = ds.length > 2 && ds.every(([, d]) => d === ds[0][1]);
+    if (same) toast(t('fr.respectAll', { d: sign(ds[0][1]) }), ds[0][1] > 0 ? 'good' : 'bad', 3000);
+    else if (ds.length > 2) toast(t('fr.respectMany', { n: ds.length }), 'good', 3000);
+    else for (const [id, d] of ds) toast(t('fr.respectOne', { name: shortName(s, id as CharId), d: sign(d) }), d > 0 ? 'good' : 'bad', 2600);
   }
 }

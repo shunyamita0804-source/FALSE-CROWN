@@ -27,9 +27,9 @@ export const NIGHT = {
   lit: 2,
   /** 冷蔵庫に先客がいる確率 */
   fridgeChance: 0.4,
-  /** 友好度の段（40・70。友好度の段階 FRIEND.stage と同じ境目） */
-  mid: FRIEND.stage.half,
-  hi: FRIEND.stage.action,
+  /** 友好度の段（20・50。距離感の段 FRIEND.tier と同じ境目、2026-12-06） */
+  mid: FRIEND.tier.known,
+  hi: FRIEND.tier.open,
   /** 会って話した時の友好度（lo・mid・hi）。夜に 2 人で話す出来事として数える（1 晩 1 人 1 回） */
   gain: [1, 3, 4] as const,
   /** 密談を聞かれた相手が出てきて話してくれた時の友好度 */
