@@ -530,7 +530,7 @@ export function cinPm(d: PmDeps) {
     if (l === undefined || S().phase === 'brief' || S().phase === 'prep') return null;
     const n = Number(l);
     const q0 = cinLaneQuestion(S(), n);
-    return q0 ? h('span', { class: 'cin-lane-tag pm-lane' }, laneName(n, [...q0.answer].length)) : null;
+    return q0 ? h('span', { class: `cin-lane-tag pm-lane lc${n}` }, laneName(n, [...q0.answer].length)) : null;
   };
   const bubbles = (x: CharId): HTMLElement[] => {
     const th = thread(S(), 'hero', x);
@@ -566,7 +566,7 @@ export function cinPm(d: PmDeps) {
     const cur = lane();
     return h('div', { class: 'pm-lanes' }, h('small', null, t('cin.pm.laneQ')), ...Array.from({ length: LANES }, (_, l) => {
       const q0 = cinLaneQuestion(st, l);
-      return h('button', { class: `pm-lane-btn${l === cur ? ' on' : ''}`, 'aria-pressed': l === cur ? 'true' : 'false', onclick: () => { pmLane = { lane: l, at: `${st.qi}:${st.stage}` }; sig = ''; render(); } }, laneName(l, q0 ? [...q0.answer].length : 0));
+      return h('button', { class: `pm-lane-btn lc${l}${l === cur ? ' on' : ''}`, 'aria-pressed': l === cur ? 'true' : 'false', onclick: () => { pmLane = { lane: l, at: `${st.qi}:${st.stage}` }; sig = ''; render(); } }, laneName(l, q0 ? [...q0.answer].length : 0));
     }));
   };
   let sig = '';
