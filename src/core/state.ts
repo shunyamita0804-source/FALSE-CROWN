@@ -6,7 +6,7 @@ import { initFriendship } from './friendship';
 import { applyOldTies } from './wing';
 import { Rng } from './rng';
 import { clockMinutes } from './clock';
-import type { Actor, Deal, Fact, GameState, Info, Known, Relation } from './types';
+import type { Actor, Deal, Fact, GameState, Info, Known, Relation, RippleState } from './types';
 
 export const SAVE_VERSION = 3;
 
@@ -179,6 +179,8 @@ export function learn(state: GameState, who: CharId, infoId: string, from: Known
   // 主人公が当事者の目撃（「ココが主人公の個室に入っていった」など）は、本人は知っている。手帳・お知らせ・売買・伝聞のどれにも出さない（2026-12-05 本人）
   if (who === 'hero' && state.infos[infoId]?.about.includes('hero') && state.infos[infoId]?.tags.includes('sighting')) return false;
   a.knows[infoId] = { conf: Math.max(cur?.conf ?? 0, conf), from: cur?.from ?? from, day: cur?.day ?? state.day };
+  // 誰から聞いたか（人から聞いた時だけ）。あとで「その話、○○から聞いたよ」などに使う（core/ripple.ts）
+  if (!cur && from !== 'self' && from !== 'public' && from !== who && state.actors[from]) recordTell(state, from, who, infoId);
   if (who === 'hero' && !cur) {
     const info = state.infos[infoId];
     if (info) log(state, t('tr.noted', { text: info.text }), 'info');
@@ -210,6 +212,30 @@ export function learn(state: GameState, who: CharId, infoId: string, from: Known
     }
   }
   return !cur;
+}
+
+/** 話した記録の上限（古いものから消す） */
+const TELL_MAX = 600;
+
+export function rippleOf(state: GameState): RippleState {
+  return (state.ripple ??= { tells: [], due: [], done: [] });
+}
+
+/** from が to に infoId を話した記録を足す（learn の中から呼ぶ） */
+export function recordTell(state: GameState, from: CharId, to: CharId, infoId: string): void {
+  const r = rippleOf(state);
+  r.tells.push({ i: infoId, f: from, to, d: state.day });
+  if (r.tells.length > TELL_MAX) r.tells.splice(0, r.tells.length - TELL_MAX);
+}
+
+/** 最後に記録した from→to の話に、売った・「あなたにだけ」・内緒の話の印を付ける（記録が無ければ足す） */
+export function markTell(state: GameState, from: CharId, to: CharId, infoId: string, mark: { paid?: boolean; only?: boolean; secret?: boolean }): void {
+  const r = rippleOf(state);
+  let rec = [...r.tells].reverse().find((x) => x.i === infoId && x.f === from && x.to === to);
+  if (!rec) { recordTell(state, from, to, infoId); rec = r.tells[r.tells.length - 1]; }
+  if (mark.paid) rec.paid = true;
+  if (mark.only) rec.only = true;
+  if (mark.secret) rec.secret = true;
 }
 
 export function knows(state: GameState, who: CharId, infoId: string): boolean {

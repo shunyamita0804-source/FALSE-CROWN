@@ -10,7 +10,7 @@
 import data from '../data/wc_knock.json';
 import type { NpcId } from '../data/characters';
 import { FRIEND, addFriend, distTier, friendOf } from './friendship';
-import { addInfo, adjustRel, aliveNpcs, learn, rel, shortName } from './state';
+import { addInfo, adjustRel, aliveNpcs, learn, rel, shortName, markTell } from './state';
 import { ROMANCE } from './washEvents';
 import type { GameState } from './types';
 
@@ -141,5 +141,6 @@ export function resolveToilet(s: GameState, room: string, n: NpcId, pick: Toilet
   const text = (second ? U.s_info2 : U.s_info).replace('{a}', shortName(s, n)).replace('{t}', shortName(s, t));
   const info = addInfo(s, { kind: 'profile', text, truth: true, about: [n, t], source: n, value: 2, tags: ['wash', 'knock', second ? 'trust' : 'rival'] });
   learn(s, 'hero', info.id, n, 1);
+  markTell(s, n, 'hero', info.id, { secret: true });
   return { d: addFriend(s, 'hero', n, n === 'npc_15_helena' ? 0 : 1, fk), key: 'ask', t, noted: true };
 }

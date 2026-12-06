@@ -21,6 +21,7 @@ import { playReaction } from '../app/aftermath';
 import { playTalkEvent } from '../app/talkEvents';
 import { playApproachChat, playChatTopic } from '../app/approachChat';
 import { playSpontaneousShare } from '../app/pieceShare';
+import { playRipple } from '../app/ripple';
 import { lineText } from '../i18n/data';
 import { askShare, shareAgainLine, shareLines, sharePesterText } from '../core/pieceShare';
 import { aboutHero, heroSighting, noteTalkClosed, pickTopic } from '../core/approachChat';
@@ -29,7 +30,7 @@ import { followScene } from '../app/lifeScenes';
 import { conditionOf } from '../core/lifeScenes';
 import { Sound, type BgmId } from '../audio/audio';
 import { buildCtx, engineOf } from '../core/runner';
-import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, nameOf, rel, rngOf, shortName, transfer } from '../core/state';
+import { activeDeals, adjustRel, allied, pledged, aliveIds, learn, log, markTell, nameOf, rel, rngOf, shortName, transfer } from '../core/state';
 import type { Deal, GameState, Info, MatchSlot, PlanTerm } from '../core/types';
 import { NPC_BY_ID, PROFILES, fillNames, type CharId, type NpcId } from '../data/characters';
 import { CONFIG } from '../data/config';
@@ -140,13 +141,15 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     G.heroBusy = true;
     try {
       const reacted = await playReaction(npc);
+      // 情報の波紋が戻ってくる（その話、○○から聞いたよ／私にだけって言ってたよね／自分の話が回っていた／乗り換えの言い訳。app/ripple.ts）
+      const rippled = !reacted && await playRipple(npc);
       // 断った困りごとを、後で気にかける（断った日と翌日に 1 回）
       if (await followScene(npc)) return;
       // 会話イベント：頼まれごとの場面か、その日の持ちかけ（app/talkEvents.ts）。流した後はいつもの会話へ
       const evented = await playTalkEvent(npc);
       // 話題を持って話しかけてきた（ちょっといい？）：その話だけして終わる。会話の画面は開かない（core/approachChat.ts）。話題が無ければいつもの会話へ
       // 仲の良い人・同盟の仲間が、手持ちの少ない主人公に自分からピースを渡しに来た（2026-12-06、app/pieceShare.ts）
-      if (opts.event?.chat && !reacted && !evented && await playSpontaneousShare(npc)) return;
+      if (opts.event?.chat && !reacted && !rippled && !evented && await playSpontaneousShare(npc)) return;
       if (opts.event?.chat && !reacted && !evented && await playApproachChat(npc)) return;
       // 困りごとが片付くまでの間は、会話の始めに一言（腰・眼鏡・寝不足）
       const st = G.state!;
@@ -369,7 +372,14 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (!pick) return;
       const price = await askNumber(t('talk.sellTitle'), t('talk.priceAsk'), 0, 5, 1);
       if (price === null) return;
-      await negotiate({ kind: 'info_sell', from: 'hero', to: npc, payNow: -price, payOnSuccess: 0, infoId: pick.id, untilDay: s.day });
+      // 「あなたにだけ」と約束して売る（少し高く売れる。ほかの人にも話したと分かると、問い詰められる。core/ripple.ts）
+      const only = await choose<boolean | null>(t('talk.sellTitle'), t('rp.onlyAsk', { name: def.short }), [
+        { label: t('rp.onlyNo'), value: false, kind: 'primary' },
+        { label: t('rp.onlyYes'), value: true },
+        { label: t('common.cancel'), value: null },
+      ], { cancel: null, pauses: false });
+      if (only === null) return;
+      await negotiate({ kind: 'info_sell', from: 'hero', to: npc, payNow: -price, payOnSuccess: 0, infoId: pick.id, untilDay: s.day, only });
     };
 
     const doAccuse = async () => {
@@ -486,7 +496,10 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
             Sound.se('coins');
             refreshInfo();
           }
-          for (const i of ans.infos) absorb(s, 'hero', i.id, npc, Math.min(0.85, (A.knows[i.id]?.conf ?? 0.6) * 0.9));
+          for (const i of ans.infos) {
+            absorb(s, 'hero', i.id, npc, Math.min(0.85, (A.knows[i.id]?.conf ?? 0.6) * 0.9));
+            if (ans.kind === 'price') markTell(s, npc, 'hero', i.id, { paid: true });
+          }
           raw(ans.infos.map((i) => `「${i.text}」`).join('\n'), 'think');
         }
         last = { who: target, text: text.textContent ?? '' };

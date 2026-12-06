@@ -3,6 +3,7 @@
  * 競技の勝敗、棟分け、脱落はすべて core/ のルールで決まり、ここは結果に従って画面と物語を進めるだけ。
  * 主人公専用の分岐は「プレイヤーが操作するか」「プレイヤーが脱落したら終局」だけで、勝敗への補正は一切ない。
  */
+import { switchPledges } from '../core/ripple';
 import { noteSource } from '../audio/voice';
 import { actorsIn } from '../world/sim';
 import { canHaveMeal, haveMeal, names as mealNames } from './meal';
@@ -1246,6 +1247,9 @@ async function step(s: GameState): Promise<boolean> {
         lastCompanions = [];
       }
       const g = s.gather;
+      // メインマッチの集合の時：「次は協力しよう」の約束をした人が、もっと強い相手に乗り換えることがある（core/ripple.ts）。
+      // 主人公が乗り換えられた時は、集合の時に見えるので手帳に残る（言い訳は結果発表の後）
+      if (!prison) switchPledges(s);
       if (heroGoes(g)) {
         showField(true);
         setFieldBgm();
