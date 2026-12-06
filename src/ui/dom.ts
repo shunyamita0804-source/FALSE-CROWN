@@ -108,6 +108,12 @@ export interface Layer {
   /** 追加のキー処理（true を返すと既定の処理をしない） */
   onKey?: (key: NavKey) => boolean;
   name: string;
+  /**
+   * 上に重ねて開く画面（個別チャットなど）。開いている間に後ろの画面（競技の画面・会場の相談の画面）が開き直されても、
+   * その下に入れて、こちらを一番上のままにする（2026-12-06 本人の実機：個別チャットの×が反応しなくなった。
+   * 見た目は個別チャットが上なのに、後から開いた相談の画面が一番上の扱いになり、個別チャットが押せなくなっていた）
+   */
+  sticky?: boolean;
 }
 
 export type NavKey = 'up' | 'down' | 'left' | 'right' | 'a' | 'b' | 'start';
@@ -133,14 +139,24 @@ function refreshCover(): void {
   stage.classList.toggle('has-modal', !!top);
 }
 
+/** 上に重ねた画面（sticky）の下に入れる、後ろの画面の名前 */
+const BACK_SCREENS = new Set(['match', 'hallScreen']);
+
 export function openLayer(el: HTMLElement, opts: Partial<Omit<Layer, 'el'>> = {}): Layer {
-  const layer: Layer = { el, pausesClock: opts.pausesClock ?? false, modal: opts.modal ?? true, onCancel: opts.onCancel, onKey: opts.onKey, name: opts.name ?? 'layer' };
+  const layer: Layer = { el, pausesClock: opts.pausesClock ?? false, modal: opts.modal ?? true, onCancel: opts.onCancel, onKey: opts.onKey, name: opts.name ?? 'layer', sticky: opts.sticky };
   el.classList.add('layer');
   if (!layer.modal) el.classList.add('layer-passive');
   // 暗転したまま画面を開くと、真っ暗で何も押せなくなる。操作を求める画面を開く時は、必ず暗転を解く
   if (layer.modal && document.getElementById('fade')?.classList.contains('on')) void fade(false, 200);
-  stage.appendChild(el);
-  layers.push(layer);
+  // 後ろの画面（競技の画面・会場の相談の画面）は、上に重ねている画面（sticky）の下に入れる。問いかけなどの窓は今まで通り一番上
+  const keep = BACK_SCREENS.has(layer.name) ? layers.findIndex((l) => l.sticky) : -1;
+  if (keep >= 0) {
+    stage.insertBefore(el, layers[keep].el);
+    layers.splice(keep, 0, layer);
+  } else {
+    stage.appendChild(el);
+    layers.push(layer);
+  }
   // 全画面の画面は、中の絵がそろってから出す（ui/loading.ts）。呼び出し側が中身を詰め終えた次のコマで確かめる
   requestAnimationFrame(() => void revealWhenLoaded(el));
   refreshCover();

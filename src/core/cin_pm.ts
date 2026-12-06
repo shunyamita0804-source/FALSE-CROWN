@@ -128,7 +128,7 @@ export function heroOptions(S: Pick<CinState, 'pms'>, sc: PmScene, other: CharId
     if (!sc.dealt(other)) add('deal', 'deal', 'h.deal');
     if (!sc.meeting) add('meet', 'meet', 'h.meet');
   }
-  if ((sc.phase === 'break' || sc.phase === 'prep') && !mate && sc.team(other) && !sc.dealt(other)) add('deal', 'deal', 'h.deal');
+  if ((sc.phase === 'break' || sc.phase === 'plan' || sc.phase === 'prep') && !mate && sc.team(other) && !sc.dealt(other)) add('deal', 'deal', 'h.deal');
   // 試しの秘密を、ほかの人に話す（その人の信用を賭けて、話の種に使う）。話す中身（誰と誰が組んでいるか）を文に入れる（2026-12-04 本人：「聞いた話がある」だけで中身が無く、返事が噛み合わなかった）
   if (sc.secretFrom && sc.secretFrom !== other && !sc.leaked) {
     const sm = (S.pms ?? []).find((m) => m.from === sc.secretFrom && m.act === 'n.secret');
@@ -188,7 +188,7 @@ function replyOptions(sc: PmScene, other: CharId, ask: CinPm): PmOption[] {
       if (k === 'chatOpen' || k === 'chatOpenWarm' || k === 'laterBack') return [r('openYes', 'chat', 'r.openYes', v), r('openLater', 'pass', 'r.openLater', v)];
       if (k === 'chatCold') return [r('chatSorry', 'pass', 'r.chatSorry', v), r('chatJust', 'chat', 'r.chatJust', v)];
       if (k === 'chatWarm') return [r('chatWarm', 'chat', 'r.chatWarm', v), r('chatJust', 'cool', 'r.chatJust', v)];
-      if (k === 'chatAgain') return [r('chatJust', 'chat', 'r.chatJust', v), r('chatNervous', 'kind', 'r.chatNervous', v)];
+      if (k === 'chatAgain' || k === 'chatLate') return [r('chatJust', 'chat', 'r.chatJust', v), r('chatNervous', 'kind', 'r.chatNervous', v)];
       return [r('chatFine', 'chat', 'r.chatFine', v), r('chatNervous', 'kind', 'r.chatNervous', v)];
     }
     default: return [r('chatWarm', 'chat', 'r.chatWarm', v), r('chatShort', 'cool', 'r.chatShort', v)];
@@ -249,6 +249,8 @@ export interface PmWho {
   asked?: Set<string>;
   /** このお題で主人公がもう送った雑談（h.chat）の数。今送った分は数えない */
   chats?: number;
+  /** 前の雑談に返さないまま、もう 1 通届いた */
+  late?: boolean;
 }
 
 /**
@@ -380,7 +382,7 @@ export function npcReply(npc: CharId, w: PmWho, sc: PmScene, o: PmOption, seed: 
       else lines.push(L(w.r.like >= 20 ? 'howStuck' : 'howCool', {}, 'n.howBack'));
       break;
     // 同じお題で 2 回目からの雑談は「また来たね」（2026-12-05 本人の実機：ココの「連絡くれてうれしい」が 2 回続いた）
-    case 'h.chat': lines.push(L((w.chats ?? 0) > 0 && w.r.like > -10 ? 'chatAgain' : w.r.like >= 25 ? 'chatWarm' : w.r.like <= -10 ? 'chatCold' : 'chat', {}, 'n.chat')); break;
+    case 'h.chat': lines.push(L(w.late && w.r.like > -10 ? 'chatLate' : (w.chats ?? 0) > 0 && w.r.like > -10 ? 'chatAgain' : w.r.like >= 25 ? 'chatWarm' : w.r.like <= -10 ? 'chatCold' : 'chat', {}, 'n.chat')); break;
     // ---- NPC の問いかけへの返事 ----
     case 'r.pactYes': lines.push(L('pactDone')); effects.push({ t: 'pact', who: me, back: npc }); rel(npc, me, { like: 2, trust: 3 }); break;
     case 'r.pactIf': if (ok(-0.1)) { lines.push(L('pactSwap')); effects.push({ t: 'pact', who: me, back: npc }, { t: 'pact', who: npc, back: me }); } else lines.push(L('pactCold')); break;
@@ -510,7 +512,7 @@ export function npcInitiative(x: PmInit, sc: PmScene, seed: string): PmPick | nu
   const L = (key: string, vars?: Record<string, string | number>, act?: string): PmLine => ({ key: `cin.pm.n.${key}`, ...(vars ? { vars } : {}), ...(act ? { act } : {}) });
   const busy = sc.phase === 'answer' && sc.solving;
   const afterFinal = sc.phase === 'answer' && !sc.solving;
-  const pace = clamp(1 - x.unread * 0.35 - (x.since < 20_000 ? 0.6 : x.since < 45_000 ? 0.25 : 0) - (busy && !x.mate ? 0.45 : 0) + (sc.phase === 'break' && !x.mate ? 0.25 : 0) + (afterFinal ? 0.2 : 0), 0, 1.2);
+  const pace = clamp(1 - x.unread * 0.35 - (x.since < 20_000 ? 0.6 : x.since < 45_000 ? 0.25 : 0) - (busy && !x.mate ? 0.45 : 0) + ((sc.phase === 'break' || sc.phase === 'plan') && !x.mate ? 0.25 : 0) + (afterFinal ? 0.2 : 0), 0, 1.2);
   if (pace <= 0) return null;
   const drive = (0.04 + w.p.initiative / 1400 + Math.max(0, warmth(w)) / 2500) * pace;
   if (roll(`${seed}:go`) > drive) return null;
@@ -521,7 +523,7 @@ export function npcInitiative(x: PmInit, sc: PmScene, seed: string): PmPick | nu
   const likeHero = w.r.like;
   if (busy && x.mate && w.cand && sc.candOf('hero') !== w.cand && !sc.pactTo(npc)) add(1.2 + w.p.dominance / 80, `pact:${sc.qi}:${sc.stage}`, () => ({ npc, line: L('pactAsk', { text: w.cand! }, 'n.pactAsk') }));
   if (sc.phase === 'answer' && !x.mate && sc.solving && w.clue && !sc.solvedTeam(npc) && !sc.gotClue(npc)) add(0.6 + w.p.greed / 120 + (sc.dealt(npc) ? 0.8 : 0), `trade:${sc.qi}:${sc.stage}`, () => ({ npc, line: L('tradeOffer', {}, 'n.trade') }));
-  if ((sc.phase === 'break' || sc.phase === 'prep') && !x.mate && sc.team(npc) && !sc.dealt(npc)) add(0.5 + w.p.initiative / 120, `pitch:${sc.qi}`, () => ({ npc, line: L('pitch', {}, 'n.pitch') }));
+  if ((sc.phase === 'break' || sc.phase === 'plan' || sc.phase === 'prep') && !x.mate && sc.team(npc) && !sc.dealt(npc)) add(0.5 + w.p.initiative / 120, `pitch:${sc.qi}`, () => ({ npc, line: L('pitch', {}, 'n.pitch') }));
   if (x.crush && likeHero >= 10) add(0.5 + (likeHero - 10) / 60, 'crush', () => ({ npc, line: L('crush', { name: x.crush!, team: sc.team(x.crush!) ?? '' }, 'n.crush') }));
   if (x.dislike && likeHero >= 5) add(0.45 + likeHero / 100, 'dislike', () => ({ npc, line: L('dislike', { name: x.dislike! }, 'n.dislike') }));
   if (x.gossip && w.r.trust >= 45) add(0.4 + w.p.scheming / 200, 'rumor', () => ({ npc, line: L('rumor', { name: x.gossip! }, 'n.rumor') }));

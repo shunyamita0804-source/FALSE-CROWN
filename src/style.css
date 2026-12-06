@@ -5281,3 +5281,51 @@ html[data-ui-assets~="v11/cin/cn_day_sep"] .cin-sep.cin-focus { border-image: no
 .cin-pop-res-card .cin-res-row { padding: 3px 12px; }
 .cin-pop-res-card .cin-pop-res { font-size: 1.2em; }
 .cin-pop-res-card .cin-pop-sub { font-size: 0.8em; line-height: 1.35; }
+/* チーム発表（2026-12-06 本人「A・B・C で並べて全画面でバンと出す」）。作戦の時間はホールのスクリーンにも映す */
+.cin-teams { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; color: #f3efe2; }
+.cin-teams-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: 100%; }
+.cin-teams-col { display: flex; flex-direction: column; gap: 6px; padding: 10px 10px 12px; border-radius: 12px; border: 2px solid var(--tc); background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 22%, transparent), rgba(8,11,26,0.6)); }
+.cin-teams-col.mine { box-shadow: 0 0 0 2px #e8c76a, 0 0 22px color-mix(in srgb, var(--tc) 70%, transparent); }
+.cin-teams-tag { text-align: center; font-weight: 800; font-size: 1.25em; letter-spacing: 0.08em; color: var(--tc); }
+.cin-teams-who { display: flex; align-items: center; gap: 8px; font-size: 1.05em; white-space: nowrap; overflow: hidden; }
+.cin-teams-who.me { color: #ffe08a; font-weight: 700; }
+.cin-teams-face { width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; }
+.cin-pop .cin-teams { animation: cinTeamsBang 0.45s cubic-bezier(.2,1.6,.4,1) 0.25s both; }
+@keyframes cinTeamsBang { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.cin-teams.compact { gap: 6px; }
+.cin-teams.compact .cin-teams-cols { gap: 8px; }
+.cin-teams.compact .cin-teams-col { padding: 6px 8px; gap: 3px; }
+.cin-teams.compact .cin-teams-who { font-size: 0.9em; }
+.cin-teams.compact .cin-teams-face { width: 26px; height: 26px; }
+/* ホールの大型スクリーンのお題（見切れないよう 1 行＋答え 3 つを横に。2026-12-06 本人の実機） */
+.cin-hallt { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; color: #f3efe2; }
+.cin-hallt-head { display: flex; align-items: baseline; gap: 14px; font-size: 18px; color: #e8c76a; letter-spacing: 0.1em; }
+.cin-hallt-head b { font-size: 24px; color: #f5e3a8; }
+.cin-hallt-lanes { display: grid; grid-template-columns: repeat(3, auto); gap: 22px; justify-content: center; }
+.cin-hallt-lane { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cin-hallt-lane > b { font-size: 16px; color: #e8c76a; }
+.cin-hallq .cin-hallt .cin-pop-mask .tile { width: 24px; height: 28px; font-size: 14px; border-radius: 4px; }
+.cin-hallt-note { font-size: 14px; color: #c9c3b0; }
+/* 相談のチャットの全画面（2026-12-06 本人の実機：欄が低くて読みにくい）。欄の右下に押せると分かる札、欄そのものを押しても開く */
+.cin-wide .cin-chat { cursor: zoom-in; }
+.cin-chat-expand { position: relative; z-index: 3; align-self: flex-end; margin: -46px 18px 10px 0; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1.5px solid #e8c76a; background: rgba(10,14,32,0.88); color: #f5e3a8; font-size: 0.85em; font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+.cin-chat-expand-ic { font-style: normal; font-size: 1.15em; line-height: 1; }
+.cin-chat-full { position: fixed; inset: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); z-index: 80; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 2px solid #e8c76a; border-radius: 14px; background: linear-gradient(180deg, rgba(14,20,46,0.98), rgba(6,9,22,0.98)); box-shadow: 0 0 30px rgba(0,0,0,0.7); }
+.cin-chat-full-head { display: flex; align-items: center; justify-content: space-between; color: #e8c76a; font-size: 1.05em; letter-spacing: 0.08em; }
+.cin-chat-full-x { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #e8c76a; background: rgba(10,14,32,0.9); color: #f5e3a8; font-size: 1.5em; line-height: 1; }
+.cin-wide .cin-chat.cin-chat-big, .cin-chat.cin-chat-big { flex: 1 1 auto; min-height: 0; max-height: none; cursor: auto; font-size: 1.1em; }
+.cin-pop .cin-teams { gap: 8px; }
+.cin-pop .cin-teams-cols { gap: 10px; }
+.cin-pop .cin-teams-col { padding: 6px 8px 8px; gap: 3px; }
+.cin-pop .cin-teams-tag { font-size: 1.1em; }
+.cin-pop .cin-teams-who { font-size: 0.95em; gap: 6px; }
+.cin-pop .cin-teams-face { width: 30px; height: 30px; }
+/* 個別チャット：どの答えの話か（2026-12-06） */
+.pm-opts-wrap { display: flex; flex-direction: column; gap: 4px; flex: none; max-height: 52%; min-height: 0; }
+.pm-opts-wrap > .pm-opts { max-height: none; min-height: 0; flex: 1 1 auto; }
+.pm-lanes { display: flex; align-items: center; gap: 6px; padding: 4px 12px 0; }
+.pm-lanes small { color: #b9b2a0; margin-right: 2px; }
+.pm-lane-btn { min-height: 30px; padding: 2px 12px; border-radius: 17px; border: 1px solid rgba(217, 184, 106, 0.45); background: #0d1736; color: #d8d0bb; font-size: 0.9em; cursor: pointer; }
+.pm-lane-btn.on { background: #e3c77e; color: #1a1406; border-color: #e3c77e; font-weight: 700; }
+/* 個別チャットの上に問いかけなどの窓が開いた時は、その窓を上に見せる（個別チャットは一番上ではない間は押せないので、見た目もそろえる。2026-12-06） */
+.pm-layer.layer-covered { z-index: auto; }
