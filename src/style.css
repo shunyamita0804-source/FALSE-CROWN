@@ -5432,8 +5432,14 @@ html[data-ui-assets~="icons/piece_gold"] .hud-pieces .piece::before { width: 1.4
 /* 人の詳しい所：左に大きな立ち絵、真ん中に名前・表情・服・プロフィール、右に出来事の札。立ち絵と真ん中は出来事を送っても止まったまま */
 .zk-detail { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.72fr) minmax(0, 1.75fr); gap: 14px; min-height: 0; align-items: start; }
 .zk-left { position: sticky; top: 0; min-width: 0; }
-.zk-bust { display: block; width: 100%; aspect-ratio: 0.8; padding: 0; border: 1px solid #2f3858; border-radius: 8px; cursor: pointer;
-  background-color: #0a0e1e; background-repeat: no-repeat; background-position: center 0; background-size: cover; }
+.zk-bust { position: relative; display: block; width: 100%; aspect-ratio: 0.8; padding: 0; overflow: hidden; border: 1px solid #2f3858; border-radius: 8px; cursor: pointer;
+  background: radial-gradient(90% 80% at 50% 30%, #1c2648 0%, #0a0e1e 80%); }
+.zk-bust-img { position: absolute; inset: 0; background-repeat: no-repeat; background-position: center 0; background-size: cover; pointer-events: none; transition: filter 0.2s; }
+/* まだ見ていない部屋着：服の形だけ分かる黒いシルエットに「？」（2 周目の人と同じ見せ方） */
+.zk-bust.sil { background: radial-gradient(85% 75% at 50% 32%, #4a5374 0%, #262c44 60%, #12162a 100%); }
+.zk-bust.sil .zk-bust-img { filter: brightness(0); opacity: 0.88; }
+.zk-bust-q { display: none; position: absolute; left: 0; right: 0; top: 40%; transform: translateY(-50%); text-align: center; font-size: 72px; font-weight: 700; color: #e6c36a; text-shadow: 0 2px 8px rgba(0,0,0,0.9); pointer-events: none; }
+.zk-bust.sil .zk-bust-q { display: block; }
 .zk-bust:active { filter: brightness(0.92); }
 .zk-prof { position: sticky; top: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .zk-prof p { margin: 0; line-height: 1.45; }
@@ -5441,13 +5447,41 @@ html[data-ui-assets~="icons/piece_gold"] .hud-pieces .piece::before { width: 1.4
 .zk-pname b { color: var(--gold2); font-size: 1.15em; }
 .zk-cmds { display: flex; flex-direction: column; gap: 6px; }
 .zk-exprbtn { width: 100%; }
-.zk-wears { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4em, 1fr)); gap: 5px; }
-.zk-wears .btn { min-width: 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
-.zk-wears .btn.on { border-width: 12px 14px; color: var(--gold2); }
+.zk-wears { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.zk-wears .zk-wear.day, .zk-wearhead { grid-column: 1 / -1; }
+.zk-wearhead { margin: 2px 0 -2px; letter-spacing: 0.1em; }
+.zk-panel .zk-wears .btn.zk-wear { min-width: 0; width: 100%; box-sizing: border-box; padding-left: 0; padding-right: 0; white-space: nowrap; }
+.zk-wears .btn.on { border-width: 12px 10px; color: var(--gold2); }
+.zk-wears .btn:not(.day) { border-left-width: 10px; border-right-width: 10px; }
 .zk-wears .btn.on > span { color: var(--gold2); text-shadow: 0 0 6px rgba(240,216,144,0.55); }
-@media (max-width: 1240px) { .zk-wears .btn { font-size: 0.88em; } }
 .zk-wears .btn.locked { color: #6a7090; }
 .zk-right { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.zk-tabs { display: flex; align-items: center; gap: 6px; }
+.zk-tabs .zk-bar { margin-left: 6px; }
+.zk-tabs .btn { flex: 0 1 auto; min-width: 9em; white-space: nowrap; }
+.zk-tabs .btn.on > span { color: var(--gold2); }
+.zk-tabs .btn.btn-primary { border-width: 12px 14px; }
+/* 能力の目安：左に大きなチャート、右に 6 項目の段階と説明（自己紹介・手帳と同じ 5 段階） */
+.zk-ability { container-type: inline-size; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid rgba(216,178,90,0.35); border-radius: 8px; background: rgba(6,8,20,0.55); }
+.zk-ability .ab-wrap { flex-wrap: nowrap; align-items: center; }
+.zk-ability .ab-chart.zk-radar { width: 56%; max-width: 480px; }
+.zk-ability .ab-table { flex: 1 1 auto; gap: 14px; font-size: 1.08em; }
+.zk-ability .ab-row { grid-template-columns: 4.6em auto 1fr; }
+.zk-ability .ab-bar i { width: 13px; height: 13px; }
+.zk-ability .ab-step { white-space: nowrap; }
+/* 右の列が細い時（iPad など、論理の幅が狭い画面）は、チャートを上・表を下に重ねる */
+@container (max-width: 660px) {
+  .zk-ability .ab-chart.zk-radar { width: 46%; }
+  .zk-ability .ab-table { font-size: 1em; gap: 10px; }
+  .zk-ability .ab-row { gap: 6px; }
+  .zk-ability .ab-bar i { width: 11px; height: 11px; }
+}
+@container (max-width: 500px) {
+  .zk-ability .ab-wrap { flex-direction: column; align-items: stretch; }
+  .zk-ability .ab-chart.zk-radar { width: 64%; max-width: 340px; align-self: center; }
+  .zk-ability .ab-table { gap: 6px; }
+}
+.zk-abnote { text-align: right; }
 .zk-evs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .zk-ev { position: relative; display: flex; flex-direction: column; gap: 3px; min-height: 52px; padding: 6px 8px; box-sizing: border-box; border-radius: 6px; border: 1px solid #262c44; background: #0b0e1a; }
 .zk-ev.open { border-color: rgba(216,178,90,0.55); background: linear-gradient(180deg, rgba(40,48,84,0.85), rgba(14,18,36,0.9)); }

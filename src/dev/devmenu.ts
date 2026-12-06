@@ -25,7 +25,7 @@ import { zukanScreen } from '../ui/zukan';
 import { nightLines } from '../core/life';
 import { nightMood } from '../core/aftermath';
 import { friendOf } from '../core/friendship';
-import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, type CharId, type NpcId } from '../data/characters';
+import { DEFAULT_HERO_NAMES, NPC_BY_ID, NPC_IDS, POOL_IDS, type CharId, type NpcId } from '../data/characters';
 import { ARROW, arrowSetup } from '../core/arrowNight';
 import { ORGANIZERS, birthdayOf, chooseRole, devBirthdayToday, saveBirthday } from '../core/birthday';
 import { NIGHT, NIGHT_DATA, nightPlan, nightRoom, type NightKind } from '../core/nightEvents';
@@ -38,7 +38,7 @@ import { t } from '../i18n/i18n';
 import { morningLeft, phaseDuration } from '../core/clock';
 import { CATALOG, isImplemented, MATCHES } from '../matches/registry';
 import { saveMeta } from '../save/save';
-import { NIGHT_RESERVED, setHeroGender } from '../ui/art';
+import { NIGHT_PATTERNS, setHeroGender } from '../ui/art';
 import { ENDING_RULE, moveToHouses, startMorning } from '../core/tournament';
 import { ROOMS, ROOM_IDS, isPendingLock, isRetired } from '../world/maps';
 import { placeHome, placeIn } from '../world/sim';
@@ -728,7 +728,7 @@ export function devMenu(): Promise<GameState | null> {
     /** 図鑑を全部見た扱いで開く（印は保存しない。閉じたら元の印に戻す） */
     const zukanAllCase = async (open?: NpcId) => {
       const prev = G.meta.zukan;
-      G.meta.zukan = [...zukanAllKeys(), ...Object.entries(NIGHT_RESERVED).flatMap(([n, ps]) => ps.map((p) => `wear:${n}:${p}`))];
+      G.meta.zukan = [...zukanAllKeys(), ...POOL_IDS.flatMap((n) => NIGHT_PATTERNS.map((p) => `wear:${n}:${p}`))];
       try { await zukanScreen(open); } finally { G.meta.zukan = prev; }
     };
     /**
@@ -769,9 +769,10 @@ export function devMenu(): Promise<GameState | null> {
         // 12-06 夜の公開分（v0.158.1：PR #328・#329・#330）をすぐ確かめる入口。v0.157.0 の入口は void の列に残した
         sec('【v0.158.1 の確認】', '図鑑の人物画面・ホール待機中の話しかけ・アセンブルパズル（iPhone の負荷）',
           row(h('small', { class: 'dim' }, '図鑑の人物画面'),
-            b(`${NPC_BY_ID.npc_03_kurose.short}（全部見た扱い、部屋着 D まで）`, () => void zukanAllCase('npc_03_kurose')),
-            b(`${NPC_BY_ID.npc_11_kisaragi.short}（今の印のまま、部屋着 D は ？）`, () => void zukanScreen('npc_11_kisaragi')),
+            b(`${NPC_BY_ID.npc_03_kurose.short}（全部見た扱い、部屋着も全部）`, () => void zukanAllCase('npc_03_kurose')),
+            b(`${NPC_BY_ID.npc_11_kisaragi.short}（今の印のまま、見ていない部屋着は黒い影）`, () => void zukanScreen('npc_11_kisaragi')),
             b('図鑑の一覧から（全部見た扱い）', () => void zukanAllCase())),
+          row(h('small', { class: 'dim' }, '部屋着の印'), b('DAY2 21:40 の食堂（全員部屋着。見た服が図鑑で開く）', () => void nightFixCase())),
           row(h('small', { class: 'dim' }, 'ホール待機中の話しかけ'), b('DAY1 ゲームホールの待機から（近くの人に話しかけ「話をする」→「雑談」）', () => hallWaitCase())),
           row(h('small', { class: 'dim' }, 'アセンブルパズル'), b('DAY1 アセンブルパズルから（説明 → 3 ラウンド）', () => asmCase()))),
         sec('【DAY1】', '12 人。メインマッチは新クラウン・インサイト（試作）',

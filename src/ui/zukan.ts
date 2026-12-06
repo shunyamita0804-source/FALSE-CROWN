@@ -4,7 +4,7 @@
  *   カードの右上に、その人の出来事を見た数。全部見た人は金の縁と王冠
  * - 人を押すと：左に大きな立ち絵、真ん中に名前・「表情」・服（いつもの服／部屋着 A〜D）・プロフィール、右に出来事の一覧。
  *   「表情」を押すたびに、今の服の表情が替わる（立ち絵を押しても同じ）。服の札を押すとその服に着替える（2026-12-06 本人）。
- *   専用イベントの部屋着（ココ・ロザリーの D）は、その場面を見るまで「？」（印は wear:<人>:<服>）
+ *   部屋着は夜にその服の姿を見るまで黒いシルエットに「？」（印は wear:<人>:<服>。専用イベントの服＝ココ・ロザリーの D も同じ）
  *   見た出来事だけ題名が出て、まだの物は黒い札に「？？？」（種類の札だけは見せて、何を探せばいいか分かるように）
  * 出来事の表と印は core/zukan.ts、印を付けるのは app/zukan.ts
  */
@@ -16,6 +16,7 @@ import { ZUKAN_SECOND, zukanEntries, type ZukanEntry, type ZukanKind } from '../
 import { jobText } from '../i18n/data';
 import { t } from '../i18n/i18n';
 import { face, portraitUrl, zukanLooks } from './art';
+import { zukanAbility } from './abilitychart';
 import { button, clear, closablePanel, closeLayer, h, openLayer, toast, type Layer } from './dom';
 
 const KIND_ORDER: readonly ZukanKind[] = ['trouble', 'pair', 'talk', 'night', 'request', 'letter', 'lover'];
@@ -29,6 +30,8 @@ export function zukanScreen(open?: NpcId): Promise<void> {
     let who: NpcId | null = open ?? null;
     let expr = 0;
     let wear = 0;
+    /** 右の列：出来事の一覧か、能力の目安か（人を替えても選んだ方のまま） */
+    let tab: 'events' | 'ability' = 'events';
     const body = h('div', { class: 'zk' });
     const titleEl = h('span', null, t('zk.title'));
     const done = () => { closeLayer(layer); resolve(); };
@@ -72,41 +75,62 @@ export function zukanScreen(open?: NpcId): Promise<void> {
       const seen = seenSet();
       const es = zukanEntries(n).sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
       const c = es.filter((e) => seen.has(e.key)).length;
+      // 右の列の切り替え（出来事／能力）。選んでいる方は金のボタン
+      const tabBtn = (k: typeof tab, label: string) => button(label, () => { if (tab === k) return; Sound.se('select'); tab = k; render(); },
+        { small: true, kind: tab === k ? 'primary' : 'ghost', cls: `zk-tab${tab === k ? ' on' : ''}` });
+      const tabs = h('div', { class: 'zk-tabs' }, tabBtn('events', t('zk.events', { got: c, all: es.length })), tabBtn('ability', t('zk.ability')),
+        h('span', { class: 'zk-bar' }, h('i', { style: `width:${es.length ? Math.floor((c / es.length) * 100) : 0}%` })));
+      tabs.querySelectorAll('.zk-tab')[0].setAttribute('data-tab', 'events');
+      tabs.querySelectorAll('.zk-tab')[1].setAttribute('data-tab', 'ability');
       const looks = zukanLooks(n);
-      const isOpen = (i: number) => !looks[i].reserved || seen.has(`wear:${n}:${looks[i].wear}`);
-      if (!looks[wear] || !isOpen(wear)) wear = 0;
-      const cur = () => looks[wear].exprs[expr % looks[wear].exprs.length];
-      const bust = h('button', { type: 'button', class: 'zk-bust', 'aria-label': t('zk.face') });
+      // 部屋着は実際に見るまで黒いシルエットに「？」（2026-12-06 本人。印 wear:<人>:<服>、会話のアップ絵かフィールドの歩く絵で見た時に付く）
+      const isOpen = (i: number) => looks[i].wear === 'day' || seen.has(`wear:${n}:${looks[i].wear}`);
+      if (!looks[wear]) wear = 0;
+      const cur = () => looks[wear].exprs[isOpen(wear) ? expr % looks[wear].exprs.length : 0];
+      const img = h('span', { class: 'zk-bust-img' });
+      const q = h('span', { class: 'zk-bust-q' }, '？');
+      const bust = h('button', { type: 'button', class: 'zk-bust', 'aria-label': t('zk.face') }, img, q);
       const exprBtn = button('', () => nextExpr(), { small: true, cls: 'zk-exprbtn' });
       const wearLabel = (i: number) => (looks[i].wear === 'day' ? t('zk.wearDay') : t('zk.wearNight', { p: looks[i].wear.toUpperCase() }));
+      // 服の札：普段着は 1 段まるごと、部屋着は「部屋着」の見出しの下に A・B・C・D を 1 段に並べる（細い列でも字が切れない）。
+      // まだ見ていない部屋着も押せて、押すと黒いシルエットを見せる（どんな服かは分からない）
       const wears = looks.map((_, i) => {
         const open = isOpen(i);
-        return button(open ? wearLabel(i) : t('zk.wearNight', { p: '？' }), () => {
-          if (!open) { Sound.se('back'); toast(t('zk.wearLocked'), 'info', 2600); return; }
-          if (i === wear) { nextExpr(); return; }
-          Sound.se('select'); wear = i; expr = 0; paint();
-        }, { small: true, kind: 'ghost', cls: `zk-wear${open ? '' : ' locked'}` });
+        const day = looks[i].wear === 'day';
+        const b = button(day ? t('zk.wearDay') : open ? looks[i].wear.toUpperCase() : '？', () => {
+          if (i === wear) { if (open) nextExpr(); else { Sound.se('back'); toast(t('zk.wearLocked'), 'info', 2600); } return; }
+          Sound.se(open ? 'select' : 'back'); wear = i; expr = 0; paint();
+          if (!open) toast(t('zk.wearLocked'), 'info', 2600);
+        }, { small: true, kind: 'ghost', cls: `zk-wear${day ? ' day' : ''}${open ? '' : ' locked'}` });
+        b.dataset.wear = looks[i].wear;
+        b.setAttribute('aria-label', open ? wearLabel(i) : t('zk.wearNight', { p: '？' }));
+        return b;
       });
+      const wearBox = h('div', { class: 'zk-wears' }, wears[0], looks.length > 1 ? h('span', { class: 'zk-wearhead small dim' }, t('zk.wearNightHead')) : null, wears.slice(1));
       const paint = () => {
         const c = cur();
-        bust.style.backgroundImage = `url("${c.url}")`;
-        exprBtn.textContent = t('zk.exprBtn', { name: t(`zk.expr.${c.expr}`) });
-        exprBtn.dataset.expr = c.expr;
+        const open = isOpen(wear);
+        img.style.backgroundImage = `url("${c.url}")`;
+        bust.classList.toggle('sil', !open);
+        (exprBtn as HTMLButtonElement).disabled = !open;
+        exprBtn.textContent = open ? t('zk.exprBtn', { name: t(`zk.expr.${c.expr}`) }) : t('zk.exprBtn', { name: '？' });
+        exprBtn.dataset.expr = open ? c.expr : '';
         // 着ている服は金のボタン（ほかは枠の薄いボタン）
         wears.forEach((b, i) => { b.classList.toggle('on', i === wear); b.classList.toggle('btn-primary', i === wear); b.classList.toggle('btn-ghost', i !== wear); });
       };
-      const nextExpr = () => { expr = (expr + 1) % looks[wear].exprs.length; Sound.se('page'); paint(); };
+      const nextExpr = () => { if (!isOpen(wear)) { Sound.se('back'); toast(t('zk.wearLocked'), 'info', 2600); return; } expr = (expr + 1) % looks[wear].exprs.length; Sound.se('page'); paint(); };
       bust.onclick = nextExpr;
       paint();
       return h('div', { class: 'zk-detail' },
         h('div', { class: 'zk-left' }, bust),
         h('div', { class: 'zk-prof' },
           h('div', { class: 'zk-pname' }, h('b', null, def.name), h('span', { class: 'dim small' }, `${t('intro.age', { n: def.age })}　${jobText(def.id, def.job)}`)),
-          h('div', { class: 'zk-cmds' }, exprBtn, h('div', { class: 'zk-wears' }, wears)),
+          h('div', { class: 'zk-cmds' }, exprBtn, wearBox),
           h('p', { class: 'small' }, def.profile)),
-        h('div', { class: 'zk-right' },
-          h('div', { class: 'zk-total' }, h('span', null, t('zk.events', { got: c, all: es.length })), h('span', { class: 'zk-bar' }, h('i', { style: `width:${es.length ? Math.floor((c / es.length) * 100) : 0}%` }))),
-          h('div', { class: 'zk-evs' }, es.map((e) => tile(e, seen.has(e.key))))));
+        h('div', { class: 'zk-right' }, tabs,
+          tab === 'events'
+            ? h('div', { class: 'zk-evs' }, es.map((e) => tile(e, seen.has(e.key))))
+            : zukanAbility(n)));
     };
 
     const render = () => {
