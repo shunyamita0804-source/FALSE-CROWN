@@ -92,6 +92,7 @@ export interface CharacterDef {
   job: string;
   stats: Stats;
   personality: Personality;
+  /** 図鑑・手帳に出す紹介文。職業と一言くらいの短さで、人によって長さに差をつけない（2026-12-06 本人：ロザリー・ココが長すぎた） */
   profile: string;
   /** 物語上の秘密（ストーリー用、NPC の推論には使わない） */
   secret: string;
@@ -108,7 +109,7 @@ type CharacterBase = Omit<CharacterDef, 'name' | 'short' | 'kana' | 'stats' | 'p
 const BASE: CharacterBase[] = [
   {
     id: 'npc_02_kanzaki', gender: 'm', age: 28, job: '数学者',
-    profile: '眼鏡をかけた若き数学者。ていねいな物腰だが、合理性を何より重んじ、買収や情に訴える話には乗らない。パズルや数字に強い。',
+    profile: '眼鏡をかけた若き数学者。合理性を重んじ、パズルや数字に強い。',
     secret: '大会の採点に使う数理モデルを組んだ一人だった。',
     palette: { hair: '#b9a07a', skin: '#f0d3bc', coat: '#1f2740', accent: '#b8c6e0', pants: '#3a3836' },
     favoriteRooms: ['study', 'game_room'],
@@ -116,7 +117,7 @@ const BASE: CharacterBase[] = [
   },
   {
     id: 'npc_03_kurose', gender: 'f', age: 21, job: 'インフルエンサー',
-    profile: '元は雑誌のモデルで、いまは SNS と配信で人気のインフルエンサー。見た目より根性があり、仲間を売る取引は大金でも断る。人の顔色をよく見る。',
+    profile: 'SNS と配信で人気のインフルエンサー。見た目より根性がある。',
     secret: '大会の主催者が出資する会社の広告モデルをしていた。',
     palette: { hair: '#e8c4b4', skin: '#f8e2d6', coat: '#f2a6bc', accent: '#ffffff', pants: '#f6c6d4' },
     favoriteRooms: ['dining', 'main_arena'],
@@ -148,7 +149,7 @@ const BASE: CharacterBase[] = [
   },
   {
     id: 'npc_07_tachibana', gender: 'm', age: 34, job: '芸人',
-    profile: 'からし色のチェックのスーツに赤い蝶ネクタイの、売れないピン芸人。場を和ませて話をまとめる。約束は必ず守る。',
+    profile: '売れないピン芸人。場を和ませて話をまとめる。約束は必ず守る。',
     secret: '昔の相方が過去の大会に出たまま戻らず、その行方を探している。',
     palette: { hair: '#1a1614', skin: '#efd0b4', coat: '#c9a227', accent: '#c4262e', pants: '#b8941f' },
     favoriteRooms: ['dining', 'study', 'main_arena'],
@@ -180,7 +181,7 @@ const BASE: CharacterBase[] = [
   },
   {
     id: 'npc_11_kisaragi', gender: 'f', age: 29, job: '女優・モデル',
-    profile: '参加者で一番の有名人。女優とモデルの両方で知られ、誰もが顔を知っている。余裕たっぷりで思わせぶりに男を見惚れさせるが、本心は見せない。',
+    profile: '女優・モデルで、参加者で一番の有名人。余裕たっぷりで本心は見せない。',
     secret: '主催者から秘密の依頼を受けている。',
     palette: { hair: '#d8b46a', skin: '#f8dccc', coat: '#6a1a38', accent: '#e8c0d0', pants: '#2a1020' },
     favoriteRooms: ['dining'],
@@ -196,7 +197,7 @@ const BASE: CharacterBase[] = [
   },
   {
     id: 'npc_15_helena', gender: 'f', age: 32, job: '理科の教師',
-    profile: '理科の教師。理屈と数字で物事を見て、感情論や根拠のない話を嫌う。男性には最初から壁を作り、返事も短い。女性には口は冷たいが面倒見がよい。',
+    profile: '理科の教師。理屈と数字で物事を見て、感情論を嫌う。',
     secret: 'かつては研究者だったが、男性の上司に研究の成果を奪われ、研究の道を離れた。',
     palette: { hair: '#141418', skin: '#f4dccb', coat: '#4a5878', accent: '#c8283a', pants: '#3a4560' },
     favoriteRooms: ['study', 'talk_room'],

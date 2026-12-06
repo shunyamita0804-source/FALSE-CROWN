@@ -118,3 +118,19 @@ export function introRadar(id: NpcId): HTMLElement {
   chart.innerHTML = radarSvg(rows);
   return h('div', { class: 'intro-radar' }, h('b', { class: 'intro-radar-title' }, t('ability.title')), chart);
 }
+
+/**
+ * 図鑑の人物画面の「能力」（2026-12-06 本人「図鑑でも能力チャートを見られるように」）。
+ * 自己紹介と同じ大会資料の 5 段階の目安（数値は出さない）。図鑑はタイトルから見るので、会ったかどうかに関係なく出す
+ */
+export function zukanAbility(id: NpcId): HTMLElement {
+  const st = NPC_BY_ID[id].stats;
+  const rows = SHOWN_ABILITIES.map((k) => ({ key: k, step: k === 'luck' ? luckStep(st[k]) : abilityStep(st[k]) }));
+  const chart = h('div', { class: 'ab-chart zk-radar' });
+  chart.innerHTML = radarSvg(rows);
+  const table = h('div', { class: 'ab-table zk-abtable' }, ...rows.map((r) => h('div', { class: 'ab-row', 'data-ab': r.key },
+    h('b', { class: 'ab-name' }, t(`ability.${r.key}`)),
+    h('span', { class: 'ab-bar', 'aria-hidden': 'true' }, ...[1, 2, 3, 4, 5].map((n) => h('i', { class: n <= r.step ? 'on' : '' }))),
+    h('span', { class: 'ab-step' }, t(`ability.step${r.step}`)))));
+  return h('div', { class: 'zk-ability' }, h('div', { class: 'ab-wrap' }, chart, table), h('div', { class: 'small dim zk-abnote' }, t('ability.note')));
+}

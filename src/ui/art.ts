@@ -143,12 +143,19 @@ export function nightWearExpr(id: string, expr: string, day: number): string | n
   return assetUrl(`characters/${folder}/portrait_${want}`) ? want : `night_${p}`;
 }
 
+/** 部屋着を見た印（図鑑の wear:<人>:<服>）。art.ts は app/ を読まないので、app/game.ts がつなぐ（2026-12-06 本人「部屋着も見た後でないと見られないように」） */
+let wearSeen: (id: string, p: string) => void = () => {};
+export function bindWearSeen(f: (id: string, p: string) => void): void {
+  wearSeen = f;
+}
+export const markWearSeen = (id: string, p: string): void => wearSeen(id, p);
+
 export function portraitUrl(id: string, expr = 'normal'): string {
   // 消灯後の生活棟の NPC は部屋着の絵（主人公は台詞ごとに night を指定しているので対象外）
   if (id.startsWith('npc_')) {
     const day = nightWearDay(id);
     const nw = day === null ? null : nightWearExpr(id, expr, day);
-    if (nw) expr = nw;
+    if (nw) { expr = nw; wearSeen(id, nw.slice(6, 7)); }
   }
   // 通常絵の代用（透過の通常絵が届くまで、決めた表情を通常として使う）
   if (expr === 'normal' && styleOf(id)?.normal) expr = styleOf(id)!.normal!;
