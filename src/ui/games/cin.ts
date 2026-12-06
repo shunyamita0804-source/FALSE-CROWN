@@ -54,7 +54,7 @@ function laneUnread(v: CinView, ui: MatchUi): number[] {
 const confDots = (n: number) => h('span', { class: 'cin-conf' }, [1, 2, 3].map((i) => h('i', { class: i <= n ? 'on' : '' })));
 
 /** チャットの発言に付ける「どの答えの話か」の小さな札 */
-const laneTag = (v: CinView, l: number | undefined) => (l === undefined || v.lanes.length < 2 ? null : h('span', { class: `cin-lane-tag l${l}` }, laneName(l, v.lanes[l]?.len ?? 0)));
+const laneTag = (v: CinView, l: number | undefined) => (l === undefined || v.lanes.length < 2 ? null : h('span', { class: `cin-lane-tag l${l} lc${l}` }, laneName(l, v.lanes[l]?.len ?? 0)));
 /** 主人公が見ている答えを切り替える（エンジンの focus。会場の手番の NPC の向きには使わない） */
 export function setHeroLane(ui: MatchUi, l: number): void {
   const st = ui.slot.state as CinState;
@@ -148,7 +148,8 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
   const multi = v.lanes.length > 1;
   const markLane = (from: number, lane: number | undefined) => {
     if (!multi || lane === undefined) return;
-    for (let k = from; k < out.length; k++) { out[k].dataset.lane = String(lane); if (lane !== v.lane) out[k].classList.add('other-lane'); }
+    // 発言の吹き出しも答えの色（2026-12-06 本人「どの色に対して話しているかをチャットの色で」）
+    for (let k = from; k < out.length; k++) { out[k].dataset.lane = String(lane); out[k].classList.add(`lc${lane}`); if (lane !== v.lane) out[k].classList.add('other-lane'); }
   };
   const aside = (i: number) => { for (const x of said) if (x.at === i) { const k = out.length; out.push(bubble(v, ui, x.who, x.lane !== undefined && multi ? h('span', null, laneTag(v, x.lane), x.text) : x.text, 'aside')); markLane(k, x.lane); } };
   v.log.forEach((e, i) => {
@@ -631,10 +632,10 @@ function laneTabs(v: CinView, ui: MatchUi): HTMLElement | null {
     // 欄の状態（2026-12-05 本人の進行案 v2）：○×（最終回答の後）／暫定の答えと賛成の数／いまここ（相談中）／まだ
     const st = l.status === 'solved' ? t('cin.lane.ok', { n: l.pts, st: l.stage ?? v.stage }) : l.status === 'out' ? t('cin.lane.ng') : over ? ''
       : l.pick ? t('cin.lane.pick', { text: l.pick.text, n: l.pick.n, need: v.need }) : cur ? t('cin.lane.cur') : solving ? t('cin.lane.wait') : '';
-    const el = h('button', { type: 'button', class: `cin-ltab${sel ? ' sel' : ''} ${l.status ?? ''}${cur ? ' cur' : ''}${l.pick && l.status === 'solving' ? ' picked' : ''}` },
-      // 丸の中は文字数、横に「文字」。合わせて「4文字」と読める（答えの呼び名は文字数。2026-12-05 本人）
-      h('span', { class: 'cin-ltab-n' }, String(l.len)),
-      h('span', { class: 'cin-ltab-b' }, h('small', null, `${t('cin.lenUnit')}${l.lane === v.lane && v.pic ? `・${t('cin.kind.sil')}` : ''}`), maskEl(l.mask, sel ? v.giftsIn.map((g) => g.idx) : [])),
+    const el = h('button', { type: 'button', class: `cin-ltab lc${l.lane}${sel ? ' sel' : ''} ${l.status ?? ''}${cur ? ' cur' : ''}${l.pick && l.status === 'solving' ? ' picked' : ''}` },
+      // 丸の中は答えの色の名前、横に「の答え」。合わせて「赤の答え」と読める（2026-12-06 本人：答えは色で呼ぶ。文字数は伏せ字のマスで見える）
+      h('span', { class: 'cin-ltab-n' }, t(`cin.lc.${l.lane}`)),
+      h('span', { class: 'cin-ltab-b' }, h('small', null, `${t('cin.laneAns')}${l.lane === v.lane && v.pic ? `・${t('cin.kind.sil')}` : ''}`), maskEl(l.mask, sel ? v.giftsIn.map((g) => g.idx) : [])),
       st ? h('small', { class: 'cin-ltab-st' }, st) : null,
       // ほかの答えのタブに、まだ見ていない仲間の発言がある
       !sel && unread[l.lane] ? h('i', { class: 'cin-ltab-new', 'aria-label': t('cin.lane.unread', { n: unread[l.lane] }) }, String(unread[l.lane])) : null);
@@ -697,7 +698,7 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
   const qframe = h('div', { class: `cin-qframe cin-qline${tabs ? ' has-lanes' : ''}` },
     v.topic ? h('div', { class: 'cin-topic' }, h('b', null, t('cin.topicIs', { name: v.topic }))) : null,
     tabs,
-    h('div', { class: 'cin-q' },
+    h('div', { class: `cin-q${tabs ? ` lc${v.lane}` : ''}` },
       v.pic ? picEl(v.pic, 'qline') : null,
       // 答えが 3 つの時、マスはタブの中に出す（同じ物を 2 回並べない）
       tabs ? null : h('div', { class: 'cin-qcol' }, h('small', { class: 'cin-cap' }, t('cin.maskCap', { n: nLetters })), maskEl(v.mask, v.giftsIn.map((g) => g.idx))),
