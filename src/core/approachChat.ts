@@ -23,7 +23,7 @@ import { Rng } from './rng';
 import { aliveIds, allied, rel, shortName } from './state';
 import type { GameState, Info } from './types';
 import { MATCHES } from '../matches/registry';
-import { isCubicleRoom } from '../world/toilet';
+import { isWashRoom } from '../world/toilet';
 import { isPrivateRoom } from '../world/rooms';
 import { ROOMS } from '../world/maps';
 
@@ -126,7 +126,7 @@ export function chatTime(s: GameState): boolean {
   const room = s.actors.hero.pos.room;
   const def = ROOMS[room];
   if (!def || def.area === 'secret' || room === 'main_arena' || room === 'reception') return false;
-  if (isCubicleRoom(room) || isPrivateRoom(room)) return false;
+  if (isWashRoom(room) || isPrivateRoom(room)) return false;
   return true;
 }
 

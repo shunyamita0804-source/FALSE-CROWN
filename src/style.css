@@ -4581,6 +4581,8 @@ html[data-ui-assets~="v11/cin/cn_sep_gold"] .cin-sep.gold { background: transpar
 .tour-map { position: absolute; right: calc(24px + var(--safe-right)); bottom: calc(18px + var(--safe-bottom)); width: min(700px, 45%); opacity: 0; transition: opacity 260ms ease; }
 .tour-map.on { opacity: 1; }
 body.touring .dlg-box { margin-right: calc(min(700px, 45%) + 44px + var(--safe-right)); }
+/* 2026-12-06 本人の実機（監獄棟の看守の案内）「立ち絵が館内図に重なる。会話の UI の上、左側に」：案内の間の立ち絵は左に寄せ、台詞の枠の上に立たせる */
+body.touring .bust.dlg-portrait.right { right: auto; left: calc(52px + var(--safe-left)); }
 .tp-box { padding: 8px 10px 10px; border-radius: 12px; background: rgba(7,10,22,0.9); border: 1.5px solid rgba(201,165,92,0.85); box-shadow: 0 8px 28px rgba(0,0,0,0.6); }
 .tp-title { margin: 0 2px 6px; font-size: 18px; letter-spacing: 0.1em; color: #f1d88a; }
 .tp-plan.fp-plan { aspect-ratio: 16 / 5.6; min-height: 0; margin-top: 0; }

@@ -33,6 +33,11 @@ export function nightOut(state: GameState): boolean {
   return isPrivateRoom(home) && ROOMS[home]?.area === 'living' && state.life?.nightDay !== state.day;
 }
 
+/** 主人公が異性用の部屋に「それでも入る」を選べるか（男性の主人公が女性用へだけ） */
+export function heroMayTrespass(state: GameState, roomId: string): boolean {
+  return ROOMS[roomId]?.gender === 'f' && genderOf(state, 'hero') === 'm';
+}
+
 export function canEnter(state: GameState, who: CharId, roomId: string, lock?: string): boolean {
   const room = ROOMS[roomId];
   if (!room) return false;
@@ -40,8 +45,10 @@ export function canEnter(state: GameState, who: CharId, roomId: string, lock?: s
   // DAY1 のメインマッチ前の待機（core/hallwait.ts）：全員ゲームホールから出ない。会議室・受付室も使えない
   if (hallWaiting(state)) return roomId === WAIT_ROOM;
   // 男性用・女性用の部屋（トイレ・シャワーの内部）は、その性別の人だけ。
-  // 主人公だけは「それでも入る」を選んだ時に入れる（生活のハプニング、core/life.ts。flags.trespass がその部屋）
-  if (room.gender && genderOf(state, who) !== room.gender) return who === 'hero' && state.flags.trespass === roomId;
+  // 男性の主人公だけは、女性用に「それでも入る」を選んだ時に入れる（生活のハプニング・扉ごしのノック、core/life.ts・core/wcKnock.ts。flags.trespass がその部屋）。
+  // 女性の主人公は男性用には入れない（2026-12-05 本人「女性を主人公で選んだ場合は男性のトイレ、シャワーに立入不可に。2 周目や課金キャラでも念のため」。
+  // 12-06 に「それでも入る」で入れてしまっていたのが分かり、塞いだ）
+  if (room.gender && genderOf(state, who) !== room.gender) return who === 'hero' && heroMayTrespass(state, roomId) && state.flags.trespass === roomId;
   // 消灯（22:00）後は、自分の個室から出られない。生活棟の個室で寝起きする主人公だけは、その夜まだ誰も訪ねていなければ
   // 生活棟の廊下まで出られる（夜の訪問。扉をノックすると、仲のいい人なら入れてくれる。2026-11-30 本人の依頼）
   // 夜の抜け出しの途中（core/sneak.ts）は、廊下・リビングと、リビングの下の部屋（談話室・書斎・遊戯室・玄関ホール）を行き来できる

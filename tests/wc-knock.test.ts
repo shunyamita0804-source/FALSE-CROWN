@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from '../src/core/state';
 import { POOL_IDS } from '../src/data/characters';
 import { addFriend, friendOf } from '../src/core/friendship';
-import { KNOCK, doorDue, knockLines, knockable, resolveDoor, resolveKnock, resolveToilet, secretTarget, toiletLines } from '../src/core/wcKnock';
+import { KNOCK, doorDue, knockLines, knockUi, knockable, resolveDoor, resolveKnock, resolveToilet, secretTarget, toiletLines } from '../src/core/wcKnock';
 import { ROMANCE } from '../src/core/washEvents';
 
 const game = () => { const s = newGame({ gender: 'm', name: '試験', seed: 4, cast: POOL_IDS.slice(0, 11) }); s.day = 2; return s; };
@@ -125,7 +125,7 @@ describe('トイレのノック：人によって分ける（2026-12-05 本人�
     expect(after).toBeGreaterThan(before);
     // 打ち解けた段（50）からは信用している相手。他人の段は k0
     s2.friend[n] = 50;
-    expect(toiletLines(s2, n)).toBe(KNOCK.people[n].toilet!.k2);
+    expect(toiletLines(s2, n)).toEqual(KNOCK.people[n].toilet!.k2);
     s2.friend[n] = 5;
     expect(toiletLines(s2, n)?.open).toBe(KNOCK.people[n].toilet!.k0!.open);
     expect(resolveToilet(s2, 'toilet_male', n, 'ally').key).toBe('allyNo');
@@ -137,5 +137,24 @@ describe('トイレのノック：人によって分ける（2026-12-05 本人�
     const r = resolveToilet(s, 'toilet_female', n, 'ask');
     expect(r.key).toBe('ask');
     expect(friendOf(s, n)).toBe(b); // 2026-12-06 本人：出来事では友好度は上がらない
+  });
+
+  it('前に何も無いままノックした時（扉の前の行動ボタンから）は「さっき」に触れない（2026-12-06）', () => {
+    const s = game();
+    for (const id of POOL_IDS) {
+      const n = id as Parameters<typeof knockLines>[1];
+      for (const sh of [false, true]) for (const x of Object.values(knockLines(s, n, sh, false))) expect(x, `${id} ${x}`).not.toMatch(/さっき/);
+      const T = toiletLines(s, n, false);
+      if (T) for (const x of Object.values(T)) expect(x, `${id} ${x}`).not.toMatch(/さっき/);
+      for (const f of [0, 25, 60]) {
+        s.friend[n] = f;
+        const T2 = toiletLines(s, n, false);
+        if (T2) for (const x of Object.values(T2)) expect(x, `${id} ${f} ${x}`).not.toMatch(/さっき/);
+        for (const x of Object.values(knockLines(s, n, false, false))) expect(x, `${id} ${f} ${x}`).not.toMatch(/さっき/);
+      }
+    }
+    for (const k of ['sorry', 'sorryLine', 'w_knock']) expect(knockUi(false)[k]).not.toMatch(/さっき/);
+    // 鉢合わせの後（prior）は今まで通り
+    expect(knockUi(true).sorry).toBe(KNOCK.ui.sorry);
   });
 });

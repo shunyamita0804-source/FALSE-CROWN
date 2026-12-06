@@ -222,6 +222,8 @@ export interface MatchSlot {
   /** 競技内の残り時間（交渉など） */
   stageLeft: number;
   practice?: boolean;
+  /** 主人公が途中でやめた（卓の遊び・練習卓だけ。ui/matchui.ts の「やめる」。2026-12-06 本人の実機） */
+  quit?: boolean;
 }
 
 export interface GameState {
