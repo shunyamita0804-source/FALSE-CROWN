@@ -570,7 +570,7 @@ export function devMenu(): Promise<GameState | null> {
           // 確認の台本（scripts/check-*.cjs）が使う入口。DAY1 の朝、生活棟の廊下から（2026-12-03 戻した）
           row(h('small', { class: 'dim' }, '館内から（確認用）'), b('生活棟 廊下', () => startIn('living_hallway')))),
         sec('【DAY2】', '11 人（DAY1 は自動対戦）。メインマッチはクラウン・クエスト（試作）',
-          row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・クエスト（受付の奥の広場から）', () => void mainAt(2, 'quest'))),
+          row(tag('仮'), h('small', { class: 'dim' }, 'メインマッチ'), b('PANDEMIC ARK（受付の奥の隔離施設へ）', () => void mainAt(2, 'ark'))),
           prisonRow(2)),
         sec('【DAY3】', '10 人（DAY1・2 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'メインマッチ'), b('クラウン・ゲート', () => void mainAt(3, 'cg'))),

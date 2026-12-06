@@ -7,6 +7,9 @@
  * - doors: 出入口。tiles は扉の手前の床、dir はそこから進む向き
  * 接続関係は正式素材に描かれた出入口（下中央の出口、上中央の通路、階段、昇降機、廊下の両端）に合わせている。
  */
+import { ARK_MAPS } from '../matches/ark_maps';
+import { ARK_HUB } from '../matches/ark_places';
+import { t } from '../i18n/i18n';
 import { dataText } from '../i18n/data';
 import { applyFurniture, type GateFn } from './furnitureGrid';
 import { furnitureId, furnitureOf, receptionCounterOn } from './furniture';
@@ -358,8 +361,9 @@ const MEETING_SRC: RoomSrc[] = [
     counterBlock: [[6, 4, 13, 4]],
     doors: [
       D('to_hall', 'down', 9, 8, 2, 'main_arena', 'to_reception', 'double', 'ゲームホール'),
-      // 奥の壁の中央の扉（DAY2 クラウン・クエストの広場へ。競技の間だけ開く。扉の絵は建物担当へ依頼中、いまは仮の出入口）
+      // 同じ奥扉を競技ごとに接続。ARK 中は arkhall が to_ark を優先し、旧セーブは to_quest を使う。
       D('to_quest', 'up', 9, 2, 2, Q_PLAZA, 'to_reception', 'iron', 'クエスト広場', 'questOpen'),
+      { ...D('to_ark', 'up', 9, 2, 2, ARK_HUB, 'to_reception', 'iron', 'PANDEMIC ARK', 'arkOpen'), noPlate: true },
     ],
     // 受付台を調べる（受付位置 (10,6) で上を向く）。受付の中身は world/reception.ts と app/game.ts
     // 受付台を片付けている競技の間（rcpNoCounter、world/furniture.ts）は調べられない
@@ -1164,6 +1168,7 @@ const ROOMS_SRC: RoomSrc[] = [
   ...BEDROOM_OWNERS.map((o, i) => bedroom(o, i)),
   ...MEETING_SRC,
   ...QUEST_SRC,
+  ...ARK_MAPS,
 ];
 
 const ROOMS_LIST: RoomDef[] = ROOMS_SRC.map((r) => ({ ...r, props: r.props ?? [], ambient: r.image ? 1 : 0.62 }));
@@ -1205,10 +1210,10 @@ export function inspectMark(room: RoomDef, ins: InspectDef): [number, number] {
 // 部屋の名前は言語に合わせて引く（日本語の名前がキー。訳が無ければ日本語）
 for (const r of ROOMS_LIST) {
   const ja = r.name;
-  Object.defineProperty(r, 'name', { get: () => dataText('rooms', ja, ja), enumerable: true, configurable: true });
+  Object.defineProperty(r, 'name', { get: () => ja.startsWith('ark.') ? t(ja) : dataText('rooms', ja, ja), enumerable: true, configurable: true });
   for (const d of r.doors) {
     const l = d.label;
-    Object.defineProperty(d, 'label', { get: () => dataText('rooms', l, l), enumerable: true, configurable: true });
+    Object.defineProperty(d, 'label', { get: () => l.startsWith('ark.') ? t(l) : dataText('rooms', l, l), enumerable: true, configurable: true });
   }
 }
 export const ROOMS: Record<string, RoomDef> = Object.fromEntries(ROOMS_LIST.map((r) => [r.id, r]));

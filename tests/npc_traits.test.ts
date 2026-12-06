@@ -57,7 +57,7 @@ describe('能力の基準（本人の決定 2026-11-28）', () => {
       if (['h01', 'h03', 'h05', 'h08', 'm11'].includes(id)) continue; // 共通のぶれ、または種目ごとに別の競技の CPU を使う
       const src = readFileSync(`src/matches/${files[id] ?? id}.ts`, 'utf8');
       // クラウン・クエストの CPU は会場の時間に競技の中で動く（ctx を使わず、その人の能力 st を読む）
-      const reads = (k: string) => src.includes(`ctx.stats.${k}`) || (id === 'quest' && src.includes(`st.${k}`));
+      const reads = (k: string) => src.includes(`ctx.stats.${k}`) || (['quest', 'ark'].includes(id) && src.includes(`st.${k}`));
       expect(reads(m.main), `${id} は ${m.main} を読む`).toBe(true);
       if (m.sub) expect(reads(m.sub), `${id} は ${m.sub} を読む`).toBe(true);
     }

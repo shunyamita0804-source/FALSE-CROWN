@@ -117,7 +117,7 @@ describe('会議室・受付室（完成素材 v1）', () => {
     for (const id of ROOMS4) {
       const d = ROOMS[id].doors[0];
       // 受付室の奥の扉（DAY2 クラウン・クエストの広場へ、競技の間だけ開く）は数えない
-      expect(ROOMS[id].doors.filter((x) => x.to !== 'quest_plaza').length).toBe(1);
+      expect(ROOMS[id].doors.filter((x) => x.to !== 'quest_plaza' && x.to !== 'ark_concourse').length).toBe(1);
       expect(d.dir).toBe(sides[id]);
       // 扉のマスは、納品の入口の範囲（trigger）か入口の前（apron）
       const e = furnitureOf(id)!.exits[0] as unknown as { poly: number[][]; apron: number[][] };
