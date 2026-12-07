@@ -54,8 +54,21 @@ interface Envelope {
   data: string;
 }
 
+/**
+ * Map・Set は JSON にすると {} になり、読み込んだ後に .has や for...of で止まる（2026-12-07 本人の実機：インサイトの途中から再開できなかった）。
+ * 保存には入れない（読み込んだ側は ??= で作り直す）。開発版では、どこに紛れ込んだかを一度だけ知らせる
+ */
+const warned = new Set<string>();
+function saveReplacer(this: unknown, key: string, value: unknown): unknown {
+  if (value instanceof Map || value instanceof Set) {
+    if (import.meta.env?.DEV && !warned.has(key)) { warned.add(key); console.warn(`[save] ${key} は ${value instanceof Map ? 'Map' : 'Set'} なので保存しない`); }
+    return undefined;
+  }
+  return value;
+}
+
 function wrap(state: GameState): string {
-  const data = JSON.stringify(state);
+  const data = JSON.stringify(state, saveReplacer);
   const env: Envelope = { app: 'false-crown', version: SAVE_VERSION, savedAt: Date.now(), sum: hashString(data), data };
   return JSON.stringify(env);
 }
@@ -99,6 +112,13 @@ function migrate(state: GameState, from: number): GameState {
   // 難易度は 3 段（2026-12-03 本人）。以前の「達人」は「むずかしい」に
   if (!(state.difficulty in CONFIG.difficulty)) state.difficulty = 'hard';
   state.relEvents ??= [];
+  // 前の版は競技の枠にその場かぎりの覚え（Map・Set）を持たせていて、保存で {} に壊れていた。捨てて作り直させる（core/slotMem.ts）
+  for (const slot of [state.match, state.assembly?.slot]) {
+    if (!slot) continue;
+    const x = slot as unknown as Record<string, unknown>;
+    delete x._cinPm;
+    delete x._cinGathered;
+  }
   // 以前の房の部屋（cell_p01〜）にいた人は、共同牢の中の自分の房へ移す。席の表も点検する
   if (state.actors?.hero) {
     // 席の表を先に点検する（部屋の家具が差し替わって無くなった席に座ったままの人を立たせてから、立つ所を直す）

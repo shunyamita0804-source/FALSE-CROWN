@@ -292,7 +292,7 @@ table.list tr.out td { color: #6a7088; text-decoration: line-through; }
 .toast-good { border-left-color: var(--green); } .toast-bad { border-left-color: var(--crimson2); }
 
 /* ---- 縦画面の案内 ---- */
-#rotate-notice { display: none; position: fixed; inset: 0; z-index: 60; background: #05060c; color: var(--ivory); align-items: center; justify-content: center; font: 16px var(--sans); }
+#rotate-notice { display: none; position: fixed; inset: 0; z-index: 2147483000; background: #05060c; color: var(--ivory); align-items: center; justify-content: center; font: 16px var(--sans); }
 @media (orientation: portrait) and (pointer: coarse) { #rotate-notice { display: flex; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
 body.reduce-motion * { animation-duration: 1ms !important; transition-duration: 1ms !important; }

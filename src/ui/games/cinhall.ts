@@ -9,6 +9,7 @@
  * - 組む：別チームの人と「答えが分かったら受付室で教え合う」約束。見返り（ピース・救いのメダル）は競技の後に払う（払わないこともできる。本人の決定 2026-12-03）。
  *   約束は行動を縛らない（守るかは本人しだい）。
  */
+import { slotMem } from '../../core/slotMem';
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { adjustRel, rel, rngOf, shortName } from '../../core/state';
@@ -525,7 +526,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   let lastPhase = phase();
   /** 判定が出たら、開いている画面を閉じて会議室の大画面を見せる */
   /** お題の発表を済ませた問題（会場の時間が途中で作り直されても、同じ問題で二度集めない） */
-  const gathered: Set<number> = ((slot as unknown as { _cinGathered?: Set<number> })._cinGathered ??= new Set());
+  const gathered = slotMem(slot, 'cinGathered', () => new Set<number>());
   /** お題の後、NPC がスクリーンの前を離れて会議室へ向かう時刻（clk）。見て・反応してから、チームごとに少しずつ（2026-12-04 本人「会議室に入るのが早い」） */
   const leaveAt = new Map<NpcId, number>();
   /** お題の板をまだ見ていない問題（主人公が自分の会議室に入った時に見せる） */

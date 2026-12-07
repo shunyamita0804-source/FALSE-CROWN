@@ -5,7 +5,7 @@
  * 論理画面は高さ 720 を基準とし、横幅は端末の縦横比に合わせて伸縮する（1280×720 が基準）。
  */
 import { noteTurn } from '../audio/turn';
-import { fitPageToScreen, onTypingEnd, typingNow } from '../display/viewport';
+import { fitPageToScreen, onTypingEnd, portraitHold, typingNow } from '../display/viewport';
 import { t } from '../i18n/i18n';
 import { LOADING_DELAY, fieldReady, hideLoading, holdBlack, isLoaded, isOpaqueScreen, loadImages, loadingIndicator, nextFrame, pendingScreens, showLoading, urlsIn } from './loading';
 import './closex.css';
@@ -67,9 +67,13 @@ let logicalW = 1280;
 
 export function initStage(): HTMLElement {
   stage = document.getElementById('ui') as HTMLElement;
+  let once = false;
   const apply = () => {
     // キーボードが出ている間は縮めない（入力欄ごと画面が小さくなり、見えなくなる）
     if (typingNow()) return;
+    // 縦向きの間は「横向きに」の案内だけ。裏の画面は作り直さない（2026-12-07 本人の実機：インサイトで縦にすると落ちた）
+    if (once && portraitHold()) return;
+    once = true;
     const box = fitPageToScreen();
     const vw = box.width;
     const vh = box.height;
