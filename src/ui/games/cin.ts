@@ -278,26 +278,70 @@ function secretsEl(v: CinView, ui: MatchUi): HTMLElement | null {
 
 /** 相談のチャットを全画面で読んでいるか（2026-12-06 本人の実機：欄が低くて読みにくい。押すと全画面に） */
 let chatFull = false;
+/** 開発者メニューの確認用：次に相談（answer）に入った時、全画面のチャットを 1 回だけ開く（v0.159.3、PR #338 の確認の入口） */
+let devFullNext = false;
+export function devOpenCinChatFull(): void { devFullNext = true; }
+/**
+ * チャットの欄は描き直しのたびに作り直さず、前の欄を使い回して増えた行だけ足す（2026-12-07 本人の実機「全画面にしたら落ちる」）。
+ * 前は描き直しのたびに全部の吹き出し（顔の絵つき）を作り直して、全部に出てくる動きをもう一度かけていた。全画面の間は小さい欄と
+ * 2 本分を作り直していて、iPhone の描画とメモリが跳ねていた。いちばん下を読んでいた時だけ新しい発言を追い、過去を読んでいる間は動かさない
+ */
+/** stick＝いちばん下を読んでいる（新しい発言を追う）。top＝過去を読んでいる位置。どちらも本人がスクロールした時だけ書き換える */
+type ChatBox = { el: HTMLElement; ui: MatchUi; q: string; stick: boolean; top: number; busy: boolean };
+const chatBoxes: { small?: ChatBox; full?: ChatBox; over?: { el: HTMLElement; ui: MatchUi; title: HTMLElement } } = {};
 function chatLog(v: CinView, ui: MatchUi, full = false): HTMLElement {
+  const slot = full ? 'full' : 'small';
+  const q = `${v.qid}:${v.qIndex}`;
+  let c = chatBoxes[slot];
+  if (!c || c.ui !== ui || c.q !== q) {
+    const el = h('div', { class: `cin-chat${full ? ' cin-chat-big' : ''}` });
+    // 欄を押すと全画面（中のボタンを押した時は開かない）
+    if (!full) el.addEventListener('click', (ev) => { if ((ev.target as HTMLElement).closest('button, a')) return; chatFull = true; ui.rerender(); });
+    const cb: ChatBox = c = chatBoxes[slot] = { el, ui, q, stick: true, top: 0, busy: false };
+    // 描き直しの付け直しや位置の戻しで起きるスクロールは数えない（本人が動かした時だけ）
+    el.addEventListener('scroll', () => { if (cb.busy || !el.isConnected) return; cb.top = el.scrollTop; cb.stick = el.scrollHeight - el.scrollTop - el.clientHeight < 24; }, { passive: true });
+  }
+  const box = c.el;
+  const cb = c;
+  // 付け直した後に、読んでいた位置へ戻す（いちばん下なら新しい発言まで）
+  cb.busy = true;
+  requestAnimationFrame(() => { box.scrollTop = cb.stick ? box.scrollHeight : cb.top; requestAnimationFrame(() => { cb.busy = false; }); });
+  // 全画面の間は、裏の小さい欄は前のまま（見えないので作らない）
+  if (!full && chatFull && box.childElementCount) return box;
   const out: HTMLElement[] = chatLines(v, ui);
   if (!out.length) out.push(h('div', { class: 'cin-sep' }, t('cin.chat.empty')));
-  const box = h('div', { class: `cin-chat${full ? ' cin-chat-big' : ''}` }, ...out);
-  // 過去を読んでいる時は動かさない（いちばん下にいた時だけ追う）
-  requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
-  // 欄を押すと全画面（中のボタンを押した時は開かない）
-  if (!full) box.addEventListener('click', (ev) => { if ((ev.target as HTMLElement).closest('button, a')) return; chatFull = true; ui.rerender(); });
+  const fresh = !box.childElementCount;
+  const old = [...box.children] as HTMLElement[];
+  out.forEach((n, i) => {
+    const sig = n.outerHTML;
+    const o = old[i];
+    if (o && o.dataset.sig === sig) { o.classList.add('still'); return; }
+    n.dataset.sig = sig;
+    // 書き換わった行・最初に開いた時の行は、出てくる動きをかけない（新しく足された行だけ動く）
+    if (o || fresh) n.classList.add('still');
+    if (o) box.replaceChild(n, o); else box.append(n);
+  });
+  for (let i = out.length; i < old.length; i++) old[i].remove();
   return box;
 }
 /** チャットの欄の右下の「全画面」の札（押せると分かるように） */
 function chatExpand(ui: MatchUi): HTMLElement {
   return h('button', { class: 'cin-chat-expand', type: 'button', onclick: () => { chatFull = true; ui.rerender(); } }, h('i', { class: 'cin-chat-expand-ic', 'aria-hidden': 'true' }, '⤢'), t('cin.chat.expand'));
 }
-/** 全画面のチャット（相談の間は新しい発言もそのまま流れる。×で戻る） */
+/** 全画面のチャット（相談の間は新しい発言もそのまま流れる。×で戻る）。枠も使い回す */
 function chatFullEl(v: CinView, ui: MatchUi): HTMLElement {
-  const close = () => { chatFull = false; ui.rerender(); };
-  return h('div', { class: 'cin-chat-full' },
-    h('div', { class: 'cin-chat-full-head' }, h('b', null, t('cin.chat.fullTitle', { team: v.myTeam ?? '' })), h('button', { class: 'cin-chat-full-x', type: 'button', onclick: close, 'aria-label': t('common.close') }, '×')),
-    chatLog(v, ui, true));
+  let o = chatBoxes.over;
+  if (!o || o.ui !== ui) {
+    const close = () => { chatFull = false; ui.rerender(); };
+    const title = h('b', null);
+    const el = h('div', { class: 'cin-chat-full' },
+      h('div', { class: 'cin-chat-full-head' }, title, h('button', { class: 'cin-chat-full-x', type: 'button', onclick: close, 'aria-label': t('common.close') }, '×')));
+    o = chatBoxes.over = { el, ui, title };
+  }
+  o.title.textContent = t('cin.chat.fullTitle', { team: v.myTeam ?? '' });
+  const log = chatLog(v, ui, true);
+  if (log.parentElement !== o.el) { o.el.querySelector('.cin-chat')?.remove(); o.el.append(log); }
+  return o.el;
 }
 
 
@@ -711,8 +755,9 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
 
   const below: Child[] = [];
   if (splitting(v)) below.push(h('div', { class: 'cin-splitbox' }, ...splitPanel(v, ui)));
-  const screen = h('div', { class: `cin-screen cin-wide${splitting(v) ? ' cin-splitting' : ''}` }, qframe, splitting(v) ? null : callersEl(v, ui), splitting(v) ? null : secretsEl(v, ui), chatLog(v, ui), chatExpand(ui), ...below);
   if (v.phase !== 'answer') chatFull = false;
+  if (v.phase === 'answer' && devFullNext) { devFullNext = false; chatFull = true; }
+  const screen = h('div', { class: `cin-screen cin-wide${splitting(v) ? ' cin-splitting' : ''}` }, qframe, splitting(v) ? null : callersEl(v, ui), splitting(v) ? null : secretsEl(v, ui), chatLog(v, ui), chatExpand(ui), ...below);
   if (chatFull) screen.append(chatFullEl(v, ui));
 
   // ---------- 右：回答の候補（押して支持・反論）と提案、その下にコマンド ----------

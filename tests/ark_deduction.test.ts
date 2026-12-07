@@ -25,6 +25,7 @@ import { ARK } from "../src/matches/ark";
 import {
   ARK2_AREAS,
   ARK2_DEPOSITS,
+  ark2Start,
   ark2Path,
   ark2Sight,
   ark2Floor,
@@ -54,8 +55,8 @@ const stop = (s: Ark2State) => {
   ark2Act(s, ids[0], { t: "timeup" });
 };
 const nearby = (s: Ark2State, a: CharId, b: CharId) => {
-  ark2Player(s, a).pos = { x: 2, y: 4 };
-  ark2Player(s, b).pos = { x: 3, y: 4 };
+  ark2Player(s, a).pos = { x: 4, y: 8 };
+  ark2Player(s, b).pos = { x: 5, y: 8 };
 };
 function meeting(s: Ark2State) {
   stop(s);
@@ -127,7 +128,7 @@ describe("ARK v2 deduction rules", () => {
     const s = fresh(),
       a = find(s, "spreader"),
       b = find(s, "citizen");
-    ark2Player(s, a).pos = { x: 2, y: 4 };
+    ark2Player(s, a).pos = { x: 4, y: 8 };
     ark2Player(s, b).pos = { x: 30, y: 4 };
     expect(ark2Valid(s, a, { t: "infect", target: b })).toBe(false);
     nearby(s, a, b);
@@ -355,16 +356,16 @@ describe("ARK v2 deduction rules", () => {
     expect(ark2Valid(s, a, { t: "vote", target: "skip" })).toBe(false);
     expect(ark2Valid(s, a, { t: "note", text: "観戦メモ" })).toBe(true);
   });
-  it("all six rooms are physically connected and collision agrees with evidence LOS", () => {
+  it("all seven rooms are physically connected and collision agrees with evidence LOS", () => {
     const map = ROOMS.ark_exploration,
       collision = buildCollision(map);
     for (const a of ARK2_AREAS) {
-      expect(ark2Path({ x: 31, y: 24 }, a.terminal).length).toBeGreaterThan(0);
+      expect(ark2Path(ark2Start(0), a.terminal).length).toBeGreaterThan(0);
       expect(collision[a.terminal.y][a.terminal.x]).toBe(false);
     }
-    expect(ark2Floor({ x: 23, y: 5 })).toBe(false);
-    expect(ark2Sight({ x: 22, y: 5 }, { x: 24, y: 5 })).toBe(false);
-    expect(ark2Sight({ x: 22, y: 8 }, { x: 24, y: 8 })).toBe(true);
+    expect(ark2Floor({ x: 7, y: 14 })).toBe(false);
+    expect(ark2Sight({ x: 6, y: 15 }, { x: 17, y: 15 })).toBe(false);
+    expect(ark2Sight({ x: 4, y: 8 }, { x: 8, y: 8 })).toBe(true);
   });
   it("new registry states use v2 while an old saved match still runs with the original engine", () => {
     expect(ARK_CURRENT.init(ids, Rng.from(4)).protocol).toBe(2);
@@ -385,26 +386,39 @@ describe("ARK v2 deduction rules", () => {
   it("CPU games finish without hero protection, illegal teleports through walls, or uncapped scores", () => {
     const roles = new Set<string>(),
       wins = new Set<string>();
+    const sample: {
+      winner: string;
+      reason: string;
+      round: number;
+      collected: number;
+    }[] = [];
     for (let seed = 0; seed < 12; seed++) {
       const s = ARK2.init(ids, Rng.from(seed));
       ark2Simulate(s);
       roles.add(ark2Player(s, "hero").role);
       wins.add(s.winner!);
+      sample.push({
+        winner: s.winner!,
+        reason: s.reason!,
+        round: s.round,
+        collected: s.collected,
+      });
       expect(s.phase).toBe("done");
       expect(s.round).toBeLessThanOrEqual(4);
       expect(ARK2.ranking(s).flat()).toHaveLength(11);
       for (const id of ids)
         expect(ark2Points(s, id).points).toBeLessThanOrEqual(150);
     }
+    console.log("ARK B CPU sample", JSON.stringify(sample));
     expect(roles.size).toBeGreaterThan(1);
     expect(wins.size).toBeGreaterThan(0);
   }, 120000);
 });
 
 describe("ARK field polish", () => {
-  it("cooperative caches require two active participants and award one item to each", () => {
+  it("cooperative caches require two active participants and award two items to each", () => {
     const s = fresh(),
-      n = s.nodes.find((n) => n.coop)!,
+      n = s.nodes.find((n) => n.people === 2 && n.stock > 0)!,
       a = ids[0],
       b = ids[1];
     ark2Player(s, a).pos = { ...n.pos };
@@ -412,18 +426,18 @@ describe("ARK field polish", () => {
     ark2Act(s, a, { t: "collect", node: n.id });
     ark2Tick(s, 5000);
     expect(ark2Player(s, a).bag).toBe(0);
-    expect(n.stock).toBe(2);
+    expect(n.stock).toBe(4);
     ark2Act(s, b, { t: "collect", node: n.id });
-    ark2Tick(s, 2999);
+    ark2Tick(s, 4999);
     expect(ark2Player(s, a).bag).toBe(0);
     ark2Tick(s, 1);
-    expect(ark2Player(s, a).bag).toBe(1);
-    expect(ark2Player(s, b).bag).toBe(1);
+    expect(ark2Player(s, a).bag).toBe(2);
+    expect(ark2Player(s, b).bag).toBe(2);
     expect(n.stock).toBe(0);
   });
   it("leaving a cooperative cache cancels joint progress", () => {
     const s = fresh(),
-      n = s.nodes.find((n) => n.coop)!,
+      n = s.nodes.find((n) => n.people === 2 && n.stock > 0)!,
       a = ids[0],
       b = ids[1];
     for (const id of [a, b]) {
@@ -431,9 +445,9 @@ describe("ARK field polish", () => {
       ark2Act(s, id, { t: "collect", node: n.id });
     }
     ark2Tick(s, 1000);
-    ark2Player(s, b).pos = { x: 2, y: 4 };
+    ark2Player(s, b).pos = { x: 4, y: 8 };
     ark2Tick(s, 4000);
-    expect(n.stock).toBe(2);
+    expect(n.stock).toBe(4);
     expect(ark2Player(s, a).bag).toBe(0);
   });
   it("medical prevention costs a supply, works before or after infection, and is limited to once per round", () => {
@@ -469,7 +483,7 @@ describe("ARK field polish", () => {
     expect(p.memories.length).toBeGreaterThan(0);
     expect(ark2View(s, a).outcome).toEqual([]);
   });
-  it("only storage and medical terminals accept delivery", () => {
+  it("storage, medical and greenhouse accept delivery; the laboratory does not", () => {
     const s = fresh(),
       p = ark2Player(s, "hero");
     p.bag = 1;
@@ -499,7 +513,134 @@ describe("ARK map save upgrade", () => {
     expect(hero.search).toBeUndefined();
     expect(hero.goal).toBeUndefined();
     expect(s.nodes[0].stock).toBe(0);
-    expect(s.mapVersion).toBe(3);
+    expect(s.mapVersion).toBe(4);
     expect(ark2UpgradeMap(s)).toBe(false);
   });
+});
+
+describe("ARK B spatial actions and evidence", () => {
+  it("requires all three workers and awards two to each only after the shared duration", () => {
+    const s = fresh(),
+      n = s.nodes.find((n) => n.people === 3 && n.stock > 0)!,
+      team = ids.slice(0, 3);
+    for (const id of team) ark2Player(s, id).pos = { ...n.pos };
+    for (const id of team.slice(0, 2))
+      ark2Act(s, id, { t: "collect", node: n.id });
+    ark2Tick(s, 9000);
+    expect(n.stock).toBe(6);
+    ark2Act(s, team[2], { t: "collect", node: n.id });
+    ark2Tick(s, 6999);
+    expect(team.map((id) => ark2Player(s, id).bag)).toEqual([0, 0, 0]);
+    ark2Tick(s, 1);
+    expect(team.map((id) => ark2Player(s, id).bag)).toEqual([2, 2, 2]);
+    expect(n.stock).toBe(0);
+  });
+  it("solo long collection takes twelve seconds and requires room for both supplies", () => {
+    const s = fresh(),
+      n = s.nodes.find(
+        (n) => n.people === 1 && n.yieldEach === 2 && n.stock > 0,
+      )!,
+      p = ark2Player(s, "hero");
+    p.pos = { ...n.pos };
+    p.bag = 1;
+    expect(ark2Valid(s, "hero", { t: "collect", node: n.id })).toBe(false);
+    p.bag = 0;
+    ark2Act(s, "hero", { t: "collect", node: n.id });
+    ark2Tick(s, 11999);
+    expect(p.bag).toBe(0);
+    ark2Tick(s, 1);
+    expect(p.bag).toBe(2);
+  });
+  it("hiding expires, has a cooldown, and can be discovered without revealing roles", async () => {
+    const { ARK2_HIDES } = await import("../src/matches/ark_deduction_layout");
+    const s = fresh(),
+      a = ids[0],
+      b = ids[1],
+      h = ARK2_HIDES[0];
+    for (const id of [a, b]) ark2Player(s, id).pos = { ...h.pos };
+    ark2Act(s, a, { t: "hide", spot: 0 });
+    expect(ark2View(s, b).players.find((p) => p.id === a)?.visible).toBe(false);
+    expect(ark2Valid(s, a, { t: "collect", node: 0 })).toBe(false);
+    ark2Act(s, b, { t: "inspectHide", spot: 0 });
+    expect(ark2View(s, b).players.find((p) => p.id === a)?.visible).toBe(true);
+    expect(ark2Valid(s, a, { t: "hide", spot: 0 })).toBe(false);
+    ark2Tick(s, 20000);
+    ark2Act(s, a, { t: "hide", spot: 0 });
+    ark2Tick(s, 6000);
+    expect(ark2View(s, b).players.find((p) => p.id === a)?.visible).toBe(true);
+    expect(ark2View(s, b).players.find((p) => p.id === a)).not.toHaveProperty(
+      "role",
+    );
+  });
+  it("a passage takes time, blocks carrying and actions, and only local witnesses learn its exit", async () => {
+    const { ARK2_PASSAGES, ark2PassagePath } =
+      await import("../src/matches/ark_deduction_layout");
+    const s = fresh(),
+      a = ids[0],
+      near = ids[1],
+      far = ids[2],
+      r = ARK2_PASSAGES[0];
+    for (const id of ids) ark2Player(s, id).pos = null;
+    ark2Player(s, a).pos = { ...r.exits[0] };
+    ark2Player(s, near).pos = { ...r.exits[2] };
+    ark2Player(s, far).pos = { x: 8, y: 10 };
+    ark2Player(s, a).bag = 1;
+    expect(ark2Valid(s, a, { t: "passage", route: 0, to: 2 })).toBe(false);
+    ark2Player(s, a).bag = 0;
+    ark2Act(s, a, { t: "passage", route: 0, to: 2 });
+    expect(ark2View(s, a).mine!.transitLeft).toBeGreaterThan(0);
+    expect(ark2View(s, near).players.find((p) => p.id === a)?.pos).toBeNull();
+    expect(ark2Valid(s, a, { t: "hide", spot: 0 })).toBe(false);
+    ark2Tick(s, (ark2PassagePath(0, 0, 2).length - 1) * 180);
+    expect(ark2Player(s, a).pos).toEqual(r.exits[2]);
+    const event = ark2Player(s, near).memories.find(
+      (e) => e.who === a && e.kind === "passage_exit",
+    );
+    expect(event).toBeDefined();
+    expect(
+      ark2Player(s, far).memories.some(
+        (e) => e.who === a && e.kind === "passage_exit",
+      ),
+    ).toBe(false);
+    expect(JSON.stringify(ark2View(s, near))).not.toContain('"transit"');
+    meeting(s);
+    ark2Act(s, near, {
+      t: "say",
+      statement: {
+        kind: "sighting",
+        target: a,
+        area: event!.area,
+        at: event!.at,
+      },
+    });
+    expect(s.statements.at(-1)?.action).toBe("passage_exit");
+  });
+  it("every public task, hiding place and secret exit has a public approach", async () => {
+    const m = await import("../src/matches/ark_deduction_layout");
+    expect(m.ARK2_AREAS).toHaveLength(7);
+    for (const p of [
+      ...m.ARK2_TASKS.map((n) => n.pos),
+      ...m.ARK2_HIDES.map((h) => h.pos),
+      ...m.ARK2_PASSAGES.flatMap((r) => [...r.exits]),
+    ]) {
+      expect(ark2Floor(p)).toBe(true);
+      expect(ark2Path(ark2Start(0), p).length).toBeGreaterThan(0);
+    }
+  });
+});
+
+it("NPCs stop waiting for unavailable cooperative partners", () => {
+  const s = fresh(),
+    id = ids.find(
+      (id) => id !== "hero" && ark2Player(s, id).role === "citizen",
+    )!,
+    n = s.nodes.find((n) => n.people === 3 && n.stock > 0)!;
+  for (const other of ids) ark2Player(s, other).pos = null;
+  const p = ark2Player(s, id);
+  p.pos = { ...n.pos };
+  p.nextThink = 0;
+  ark2Act(s, id, { t: "collect", node: n.id });
+  ark2Tick(s, 17500);
+  expect(p.blocked[n.id]).toBeGreaterThan(s.t);
+  expect(p.search?.node).not.toBe(n.id);
 });

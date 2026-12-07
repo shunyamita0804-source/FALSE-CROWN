@@ -64,6 +64,14 @@ export function typingNow(): boolean {
   return 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 }
 
+/**
+ * スマホ・タブレットを縦にしている（「端末を横向きにしてください」の案内が出ている。style.css の #rotate-notice と同じ条件）。
+ * この間はゲームの画面を作り直さない（キャンバスの大きさ・UI の倍率をそのまま）・館内も描かない。
+ * 2026-12-07 本人の実機：インサイトで縦にすると落ちた。縦にするたびに大きなキャンバスと全部の画面を作り直していた
+ */
+const PORTRAIT_Q = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(orientation: portrait) and (pointer: coarse)') : null;
+export const portraitHold = (): boolean => !!PORTRAIT_Q?.matches;
+
 /** 入力を終えたら（キーボードが閉じたら）作り直す */
 export function onTypingEnd(apply: () => void): void {
   document.addEventListener('focusout', () => setTimeout(() => { if (!typingNow()) apply(); }, 350));
@@ -85,8 +93,12 @@ export function fitPageToScreen(): ScreenBox {
 
 /** キャンバスを端末の実解像度に合わせ続ける（低解像度からの拡大はしない） */
 export function installNativeResolution(game: Phaser.Game): void {
+  let once = false;
   const apply = () => {
     if (typingNow()) return;
+    // 縦向きの間は作り直さない（横に戻した時に合わせる。最初の 1 回だけは大きさを決める）
+    if (once && portraitHold()) return;
+    once = true;
     const dpr = deviceScale();
     const { width: w, height: h } = fitPageToScreen();
     game.scale.setZoom(1 / dpr);

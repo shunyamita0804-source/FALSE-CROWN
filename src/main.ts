@@ -33,7 +33,7 @@ import { adoptCast, learn, newGame, transfer } from './core/state';
 import { requestLeave } from './world/toilet';
 import { useNewDay1 } from './core/day1proto';
 import type { GameState } from './core/types';
-import { installNativeResolution } from './display/viewport';
+import { installNativeResolution, portraitHold } from './display/viewport';
 import { installRenderGate, renderStats } from './display/renderGate';
 import { t } from './i18n/i18n';
 import { deleteSave, loadGame } from './save/save';
@@ -152,7 +152,10 @@ installRenderGate(game, {
   covered: () => {
     // 不透明な背景の画面（.overlay.solid）が開いている：フィールドは全く見えない
     // 競技の画面（.match）も全画面の不透明な画面（2026-12-06：アセンブルパズルの裏で館内を毎秒十数〜60 回描き続けていた）
-    if (document.querySelector('#ui > .layer.open.overlay.solid, #ui > .layer.open.match')) return 'opaque';
+    // 縦向きの「横向きに」の案内の間も館内は見えない（2026-12-07）
+    if (portraitHold()) return 'opaque';
+    // インサイトの全画面のチャットも館内を覆い切る（2026-12-07 本人の実機「全画面にしたら落ちる」）
+    if (document.querySelector('#ui > .layer.open.overlay.solid, #ui > .layer.open.match, .cin-chat-full')) return 'opaque';
     return anyModal() ? 'dim' : 'none';
   },
 });

@@ -8,6 +8,11 @@ import {
   ARK2_AREAS,
   ARK2_DEPOSITS,
   ARK2_ZONES,
+  ARK2_TASKS,
+  ARK2_HIDES,
+  ARK2_PASSAGES,
+  ark2PassagePath,
+  ark2PlaceName,
   ark2Area,
   ark2Path,
   ark2Sight,
@@ -26,7 +31,7 @@ export const ARK2_RULES = {
   cooldown: 90000,
   infections: 2,
   search: 3000,
-  target: 28,
+  target: 56,
   sabotage: 25000,
 } as const;
 export const ARK2_TOTAL =
@@ -85,7 +90,15 @@ export type Ark2Memory = {
   at: number;
   who: CharId;
   area: Ark2Area;
-  kind: "sighting" | "contact" | "search" | "terminal";
+  kind:
+    | "sighting"
+    | "contact"
+    | "search"
+    | "terminal"
+    | "passage_enter"
+    | "passage_exit"
+    | "hide";
+  place?: string;
   source?: "facility";
   target?: CharId;
 };
@@ -120,6 +133,8 @@ export type Ark2Statement = {
   ref?: number;
   detail?: "where" | "together" | "different" | "notseen" | "why";
   accepted?: boolean;
+  place?: string;
+  action?: Ark2Memory["kind"];
   source?: "facility";
 };
 export type Ark2Node = {
@@ -128,6 +143,10 @@ export type Ark2Node = {
   area: Ark2Area;
   stock: number;
   coop?: boolean;
+  people?: number;
+  yieldEach?: number;
+  duration?: number;
+  label?: string;
   disabledUntil: number;
   saboteur?: CharId;
   credited: boolean;
@@ -140,6 +159,20 @@ export type Ark2Player = {
   pending?: CharId;
   shieldRound?: number;
   roomActions?: Partial<Record<Ark2Area, number>>;
+  hiddenUntil?: number;
+  hideReadyAt?: number;
+  hideSpot?: number;
+  transit?: {
+    route: number;
+    from: number;
+    to: number;
+    started: number;
+    until: number;
+  };
+  passageReadyAt?: number;
+  knownPassages?: number[];
+  shortcut?: { route: number; from: number; to: number; goal: Ark2Point };
+  afterPassageGoal?: Ark2Point;
   pos: Ark2Point | null;
   goal?: Ark2Point;
   bag: number;
@@ -150,7 +183,7 @@ export type Ark2Player = {
   readyAt: number;
   scanRound: number;
   scans: Ark2Scan[];
-  search?: { node: number; started: number };
+  search?: { node: number; started: number; waitingSince?: number };
   sabotageRound: number;
   nextThink: number;
   nextTalk: number;
@@ -212,6 +245,9 @@ export interface Ark2State {
 export type Ark2Move =
   | { t: "collect"; node: number }
   | { t: "deposit" }
+  | { t: "passage"; route: number; to: number }
+  | { t: "hide" | "inspectHide"; spot: number }
+  | { t: "unhide" }
   | { t: "roomAction"; room: Ark2Area }
   | { t: "infect" | "scan"; target: CharId }
   | { t: "sabotage"; node: number }
@@ -239,6 +275,8 @@ export interface Ark2View {
     scanUsed: boolean;
     searching: number;
     coopWaiting?: boolean;
+    hiddenLeft: number;
+    transitLeft: number;
     scans: Ark2Scan[];
     memories: Ark2Memory[];
     marks: Ark2Player["mark"];
@@ -290,7 +328,16 @@ export const ark2Alive = (s: Ark2State) =>
 export function ark2Visible(s: Ark2State, a: CharId, b: CharId): boolean {
   const p = ark2Player(s, a),
     q = ark2Player(s, b);
-  return p.alive && q.alive && !!p.pos && !!q.pos && ark2Sight(p.pos, q.pos);
+  return (
+    p.alive &&
+    q.alive &&
+    !p.transit &&
+    !q.transit &&
+    !(q.hiddenUntil && q.hiddenUntil > s.t) &&
+    !!p.pos &&
+    !!q.pos &&
+    ark2Sight(p.pos, q.pos)
+  );
 }
 export function ark2Near(s: Ark2State, a: CharId, b: CharId): boolean {
   const p = ark2Player(s, a).pos,
@@ -308,22 +355,41 @@ const atPoint = (p: Ark2Player, point: Ark2Point) =>
   ark2Sight(p.pos, point);
 export const ark2Terminal = (s: Ark2State, id: CharId) =>
   ARK2_DEPOSITS.find((a) => atPoint(ark2Player(s, id), a.terminal));
-function nodes(): Ark2Node[] {
-  return ARK2_AREAS.flatMap((a, i) =>
-    [
-      { x: a.rect[0] + 1, y: a.rect[1] + 2 },
-      { x: a.rect[0] + 10, y: a.rect[1] + 2 },
-      { x: a.rect[0] + 1, y: a.rect[1] + 10 },
-    ].map((pos, j) => ({
-      id: i * 3 + j,
-      pos,
-      area: a.id,
-      stock: (a.id === "storage" || a.id === "lab") && j === 1 ? 2 : 1,
-      coop: (a.id === "storage" || a.id === "lab") && j === 1,
+export const ark2NodePeople = (n: Ark2Node) => n.people ?? (n.coop ? 2 : 1);
+export const ark2NodeYield = (n: Ark2Node) => n.yieldEach ?? 1;
+export const ark2NodeDuration = (n: Ark2Node) =>
+  n.duration ?? ARK2_RULES.search;
+function nodes(round = 1): Ark2Node[] {
+  return ARK2_TASKS.map((n, i) => {
+    const people =
+      n.people > 1 && (i + round) % 3 === 0
+        ? n.people === 2
+          ? 3
+          : 2
+        : n.people;
+    return {
+      id: i,
+      pos: { ...n.pos },
+      area: n.area,
+      people,
+      yieldEach: n.yieldEach,
+      duration: people === 3 ? 7000 : people === 2 ? 5000 : n.duration,
+      label: n.label,
+      coop: people > 1,
+      stock: (i + round) % 7 === 0 ? 0 : people * n.yieldEach,
       disabledUntil: 0,
       credited: false,
-    })),
-  );
+    };
+  });
+}
+export function ark2TransitPosition(
+  s: Ark2State,
+  id: CharId,
+): Ark2Point | null {
+  const t = ark2Player(s, id).transit;
+  if (!t) return null;
+  const path = ark2PassagePath(t.route, t.from, t.to);
+  return path[Math.min(path.length - 1, Math.floor((s.t - t.started) / 180))];
 }
 export function ark2Assign(s: Ark2State, heroPreference?: Ark2Role): void {
   if (s.assigned) return;
@@ -363,22 +429,21 @@ export function ark2Assign(s: Ark2State, heroPreference?: Ark2Role): void {
   s.assigned = true;
 }
 export function ark2UpgradeMap(s: Ark2State): boolean {
-  if (s.mapVersion === 3) return false;
-  const current = nodes();
-  s.nodes = s.nodes.map((n, i) => ({
+  if (s.mapVersion === 4) return false;
+  const old = s.nodes;
+  s.nodes = nodes(s.round).map((n, i) => ({
     ...n,
-    pos: current[i].pos,
-    area: current[i].area,
-    coop: current[i].coop,
-    stock: n.stock > 0 && current[i].coop ? 2 : n.stock,
+    stock: old[i]?.stock === 0 ? 0 : n.stock,
   }));
   for (const id of s.players) {
     const p = ark2Player(s, id);
     p.goal = undefined;
     p.search = undefined;
     p.nodeStock = {};
+    p.transit = undefined;
+    p.hiddenUntil = 0;
   }
-  s.mapVersion = 3;
+  s.mapVersion = 4;
   s.passages = [];
   return true;
 }
@@ -389,6 +454,12 @@ export function ark2Begin(s: Ark2State): void {
   s.phaseAt = s.t;
   for (const id of s.players) {
     const p = ark2Player(s, id);
+    p.hiddenUntil = 0;
+    p.hideSpot = undefined;
+    p.transit = undefined;
+    p.passageReadyAt = 0;
+    p.shortcut = undefined;
+    p.afterPassageGoal = undefined;
     p.attacks = 0;
     p.readyAt = s.t;
     p.search = undefined;
@@ -406,9 +477,20 @@ export const ark2PhaseLeft = (s: Ark2State) =>
 export function ark2Observe(s: Ark2State): void {
   if (s.phase !== "explore") return;
   s.passages ??= [];
+  for (const id of ark2Alive(s)) {
+    const p = ark2Player(s, id);
+    if (!p.pos || p.transit) continue;
+    p.knownPassages ??= [];
+    for (const [i, r] of ARK2_PASSAGES.entries())
+      if (
+        !p.knownPassages.includes(i) &&
+        r.exits.some((e) => ark2Sight(p.pos!, e))
+      )
+        p.knownPassages.push(i);
+  }
   for (const who of ark2Alive(s)) {
     const pos = ark2Player(s, who).pos;
-    if (!pos) continue;
+    if (!pos || ark2Player(s, who).transit) continue;
     const area = ark2Area(pos),
       old = [...s.passages].reverse().find((e) => e.who === who);
     if (!old || old.round !== s.round || old.area !== area)
@@ -441,6 +523,7 @@ export function ark2Observe(s: Ark2State): void {
           who,
           area,
           kind: "sighting",
+          place: ark2PlaceName(ark2Player(s, who).pos!),
         };
         p.seen[who] = memory;
         p.memories.push(memory);
@@ -474,6 +557,7 @@ function witness(
         kind,
         target: target && ark2Visible(s, id, target) ? target : undefined,
         area: ark2Area(pos),
+        place: ark2PlaceName(pos),
         round: s.round,
         at: s.t,
       });
@@ -631,6 +715,27 @@ export function ark2Valid(s: Ark2State, id: CharId, m: Ark2Move): boolean {
     );
   }
   if (s.phase !== "explore" || !p.pos) return false;
+  if (m.t === "unhide") return !!p.hiddenUntil && p.hiddenUntil > s.t;
+  if (p.transit || (p.hiddenUntil ?? 0) > s.t) return false;
+  if (m.t === "passage") {
+    const route = ARK2_PASSAGES[m.route];
+    return (
+      !!route &&
+      !!route.exits[m.to] &&
+      p.bag === 0 &&
+      (p.passageReadyAt ?? 0) <= s.t &&
+      route.exits.some((pos, i) => i !== m.to && atPoint(p, pos))
+    );
+  }
+  if (m.t === "hide" || m.t === "inspectHide") {
+    const spot = ARK2_HIDES[m.spot];
+    return (
+      !!spot &&
+      atPoint(p, spot.pos) &&
+      (m.t === "inspectHide" || (p.hideReadyAt ?? 0) <= s.t)
+    );
+  }
+
   if (m.t === "infect")
     return (
       p.role === "spreader" &&
@@ -664,7 +769,12 @@ export function ark2Valid(s: Ark2State, id: CharId, m: Ark2Move): boolean {
   if (m.t !== "collect" && m.t !== "sabotage") return false;
   const node = s.nodes.find((n) => n.id === m.node);
   if (!node || !atPoint(p, node.pos)) return false;
-  if (m.t === "collect") return !p.search && p.bag < 2 && node.stock > 0;
+  if (m.t === "collect")
+    return (
+      !p.search &&
+      p.bag + ark2NodeYield(node) <= 2 &&
+      node.stock >= ark2NodePeople(node) * ark2NodeYield(node)
+    );
   return (
     m.t === "sabotage" &&
     p.role === "insider" &&
@@ -695,6 +805,46 @@ export function ark2Act(s: Ark2State, id: CharId, m: Ark2Move): void {
   }
   if (m.t === "vote") {
     s.ballots[id] = m.target;
+    return;
+  }
+  if (m.t === "unhide") {
+    p.hiddenUntil = 0;
+    p.hideSpot = undefined;
+    return;
+  }
+  if (m.t === "hide") {
+    witness(s, id, "hide");
+    p.search = undefined;
+    p.goal = undefined;
+    p.hiddenUntil = s.t + 6000;
+    p.hideReadyAt = s.t + 20000;
+    p.hideSpot = m.spot;
+    return;
+  }
+  if (m.t === "inspectHide") {
+    for (const other of ark2Alive(s)) {
+      const q = ark2Player(s, other);
+      if (q.hideSpot === m.spot && (q.hiddenUntil ?? 0) > s.t) {
+        q.hiddenUntil = 0;
+        q.hideSpot = undefined;
+        witness(s, other, "hide");
+      }
+    }
+    return;
+  }
+  if (m.t === "passage") {
+    const route = ARK2_PASSAGES[m.route],
+      from = route.exits.findIndex((pos, i) => i !== m.to && atPoint(p, pos));
+    witness(s, id, "passage_enter");
+    p.search = undefined;
+    p.goal = undefined;
+    p.transit = {
+      route: m.route,
+      from,
+      to: m.to,
+      started: s.t,
+      until: s.t + (ark2PassagePath(m.route, from, m.to).length - 1) * 180,
+    };
     return;
   }
   if (m.t === "infect") {
@@ -769,7 +919,7 @@ export function ark2Act(s: Ark2State, id: CharId, m: Ark2Move): void {
       p.blocked[node.id] = node.disabledUntil;
       return;
     }
-    p.search = { node: m.node, started: s.t };
+    p.search = { node: m.node, started: s.t, waitingSince: s.t };
     if (node.coop)
       for (const other of ark2Alive(s)) {
         const q = ark2Player(s, other);
@@ -785,10 +935,14 @@ export function ark2Act(s: Ark2State, id: CharId, m: Ark2Move): void {
       from: id,
       round: s.round,
     };
-    if (st.kind === "sighting")
-      st.source = p.memories.find(
+    if (st.kind === "sighting") {
+      const e = p.memories.find(
         (e) => e.who === st.target && e.area === st.area && e.at === st.at,
-      )?.source;
+      );
+      st.source = e?.source;
+      st.place = e?.place;
+      st.action = e?.kind;
+    }
     // Questions always address the selected speaker; a private reply stays private.
     const ref = s.statements.find((x) => x.id === st.ref);
     if (st.kind === "ask" && ref) st.target = ref.from;
@@ -906,7 +1060,7 @@ function transition(s: Ark2State): void {
       return;
     }
     s.round++;
-    s.nodes = nodes();
+    s.nodes = nodes(s.round);
     for (const id of s.players) ark2Player(s, id).nodeStock = {};
     s.phase = "entry";
     for (const id of s.players)
@@ -964,6 +1118,11 @@ function suspicion(
         !!e.target &&
         dead.includes(e.target),
     ).length * 22;
+  n +=
+    v.mine.memories.filter(
+      (e) =>
+        e.who === target && e.round === v.round && e.kind === "passage_exit",
+    ).length * 5;
   return n;
 }
 function think(s: Ark2State, id: CharId): void {
@@ -974,7 +1133,83 @@ function think(s: Ark2State, id: CharId): void {
     ps = person(id),
     st = NPC_BY_ID[id as NpcId]?.stats ?? { strategy: 7, observation: 7 };
   if (s.phase === "explore") {
-    if (p.search && p.role !== "spreader") return;
+    if (p.transit || (p.hiddenUntil ?? 0) > s.t) return;
+    if (p.search) {
+      const node = s.nodes.find((n) => n.id === p.search!.node)!;
+      if (
+        ark2NodePeople(node) > 1 &&
+        s.t - (p.search.waitingSince ?? p.search.started) > 15000
+      ) {
+        p.blocked[node.id] = s.t + 25000;
+        p.search = undefined;
+        p.goal = undefined;
+      } else if (p.role !== "spreader") return;
+    }
+    // An observed disappearance may justify checking a nearby hiding place.
+    for (const [spot, h] of ARK2_HIDES.entries())
+      if (
+        atPoint(p, h.pos) &&
+        Object.values(p.seen).some(
+          (e) =>
+            e &&
+            s.t - e.at < 8000 &&
+            Math.hypot(h.pos.x - (p.pos?.x ?? 0), h.pos.y - (p.pos?.y ?? 0)) <
+              2,
+        )
+      )
+        ark2Act(s, id, { t: "inspectHide", spot });
+    if (p.shortcut) {
+      const plan = p.shortcut,
+        entry = ARK2_PASSAGES[plan.route].exits[plan.from];
+      if (p.bag || (p.passageReadyAt ?? 0) > s.t) p.shortcut = undefined;
+      else if (atPoint(p, entry)) {
+        if (
+          ark2Valid(s, id, { t: "passage", route: plan.route, to: plan.to })
+        ) {
+          ark2Act(s, id, { t: "passage", route: plan.route, to: plan.to });
+          p.afterPassageGoal = plan.goal;
+          p.shortcut = undefined;
+          return;
+        }
+      } else {
+        p.goal = { ...entry };
+        return;
+      }
+    }
+    // All roles may choose a shortcut. No hidden opponent position is consulted.
+    if (p.goal && !p.bag && (p.passageReadyAt ?? 0) <= s.t)
+      for (const [route, r] of ARK2_PASSAGES.entries()) {
+        const from = r.exits.findIndex((pos) => atPoint(p, pos));
+        if (from < 0) continue;
+        const to = r.exits
+          .map((pos, i) => ({
+            i,
+            d: Math.hypot(pos.x - p.goal!.x, pos.y - p.goal!.y),
+          }))
+          .sort((a, b) => a.d - b.d)[0];
+        if (
+          to.i !== from &&
+          to.d + 10 < Math.hypot(p.pos!.x - p.goal.x, p.pos!.y - p.goal.y)
+        ) {
+          ark2Act(s, id, { t: "passage", route, to: to.i });
+          return;
+        }
+      }
+    const nearbyOther = v.players.some(
+      (q) =>
+        q.id !== id &&
+        q.visible &&
+        q.pos &&
+        Math.hypot(q.pos.x - p.pos!.x, q.pos.y - p.pos!.y) < 5,
+    );
+    if (nearbyOther && ps.risk < 55 && (p.hideReadyAt ?? 0) <= s.t) {
+      const spot = ARK2_HIDES.findIndex((h) => atPoint(p, h.pos));
+      if (spot >= 0) {
+        ark2Act(s, id, { t: "hide", spot });
+        return;
+      }
+    }
+
     for (const a of ARK2_AREAS.filter((a) =>
       ["lab", "medical", "power"].includes(a.id),
     ))
@@ -1071,9 +1306,10 @@ function think(s: Ark2State, id: CharId): void {
                 ark2Visible(s, id, other) &&
                 ark2Player(s, other).search?.node === n.id,
             )
-            ? -25
-            : 14
+            ? -50
+            : 12
           : 0) +
+        (n.yieldEach === 2 && p.bag > 0 ? 90 : 0) +
         rng(s).next() * (12 - st.strategy) -
         (n.area === ARK2_AREAS[s.players.indexOf(id) % ARK2_AREAS.length].id
           ? 42
@@ -1092,9 +1328,61 @@ function think(s: Ark2State, id: CharId): void {
       else if (atPoint(p, n.pos)) ark2Act(s, id, { t: "collect", node: n.id });
       else if (
         !p.goal ||
+        (n.coop &&
+          n.visible &&
+          s.players.some(
+            (other) =>
+              other !== id &&
+              ark2Visible(s, id, other) &&
+              s.p[other]?.search?.node === n.id,
+          )) ||
         Math.hypot(p.goal.x - p.pos!.x, p.goal.y - p.pos!.y) < 1.5
       )
         p.goal = { ...n.pos };
+      if (
+        p.goal &&
+        !p.bag &&
+        !p.search &&
+        (p.passageReadyAt ?? 0) <= s.t &&
+        rng(s).next() < 0.25
+      ) {
+        const direct = ark2Path(p.pos!, p.goal).length;
+        let best:
+          | {
+              route: number;
+              from: number;
+              to: number;
+              goal: Ark2Point;
+              cost: number;
+            }
+          | undefined;
+        for (const route of p.knownPassages ?? []) {
+          const r = ARK2_PASSAGES[route];
+          for (let from = 0; from < r.exits.length; from++)
+            for (let to = 0; to < r.exits.length; to++)
+              if (from !== to) {
+                const a = r.exits[from],
+                  b = r.exits[to];
+                const optimistic =
+                  Math.abs(a.x - p.pos!.x) +
+                  Math.abs(a.y - p.pos!.y) +
+                  ark2PassagePath(route, from, to).length * 0.45 +
+                  Math.abs(b.x - p.goal.x) +
+                  Math.abs(b.y - p.goal.y);
+                if (optimistic + 12 >= direct) continue;
+                const cost =
+                  ark2Path(p.pos!, a).length +
+                  ark2PassagePath(route, from, to).length * 0.45 +
+                  ark2Path(b, p.goal).length;
+                if (cost + 12 < direct && (!best || cost < best.cost))
+                  best = { route, from, to, goal: { ...p.goal }, cost };
+              }
+        }
+        if (best) {
+          p.shortcut = best;
+          p.goal = { ...ARK2_PASSAGES[best.route].exits[best.from] };
+        }
+      }
     } else if (p.bag) {
       p.goal = {
         ...[...ARK2_DEPOSITS].sort(
@@ -1247,6 +1535,7 @@ function think(s: Ark2State, id: CharId): void {
           t: "say",
           statement: {
             kind: "sighting",
+            place: memory.place,
             target: memory.who,
             area: memory.area,
             at: memory.at,
@@ -1285,42 +1574,66 @@ export function ark2Tick(s: Ark2State, dt: number): void {
   while (s.t < end && !["done", "entry"].includes(s.phase)) {
     s.t = Math.min(end, s.t + 200);
     if (s.phase === "explore") {
+      for (const id of ark2Alive(s)) {
+        const p = ark2Player(s, id);
+        if (!p.transit) continue;
+        p.pos = ark2TransitPosition(s, id);
+        if (s.t >= p.transit.until) {
+          p.transit = undefined;
+          p.passageReadyAt = s.t + 12000;
+          p.goal = p.afterPassageGoal;
+          p.afterPassageGoal = undefined;
+          witness(s, id, "passage_exit");
+        }
+      }
       ark2Observe(s);
-      for (const n of s.nodes.filter((n) => n.coop && n.stock > 0)) {
-        const workers = ark2Alive(s).filter((id) => {
-          const p = ark2Player(s, id);
-          return p.search?.node === n.id && atPoint(p, n.pos) && p.bag < 2;
-        });
-        if (workers.length < 2 || n.disabledUntil > s.t) {
+      for (const n of s.nodes) {
+        const people = ark2NodePeople(n),
+          amount = ark2NodeYield(n);
+        const workers = ark2Alive(s)
+          .filter((id) => {
+            const p = ark2Player(s, id);
+            return (
+              p.search?.node === n.id &&
+              atPoint(p, n.pos) &&
+              p.bag + amount <= 2 &&
+              !p.transit
+            );
+          })
+          .sort(
+            (a, b) =>
+              (ark2Player(s, a).search!.waitingSince ?? 0) -
+              (ark2Player(s, b).search!.waitingSince ?? 0),
+          );
+        if (
+          workers.length < people ||
+          n.disabledUntil > s.t ||
+          n.stock < people * amount
+        ) {
           for (const id of workers) ark2Player(s, id).search!.started = s.t;
-        } else {
-          const pair = workers.slice(0, 2);
-          if (
-            pair.every(
-              (id) =>
-                s.t - ark2Player(s, id).search!.started >= ARK2_RULES.search,
-            )
-          ) {
-            for (const id of pair) {
-              ark2Player(s, id).bag++;
-              ark2Player(s, id).search = undefined;
-            }
-            n.stock = Math.max(0, n.stock - 2);
+          continue;
+        }
+        const team = workers.slice(0, people);
+        if (
+          team.every(
+            (id) =>
+              s.t - ark2Player(s, id).search!.started >= ark2NodeDuration(n),
+          )
+        ) {
+          for (const id of team) {
+            const p = ark2Player(s, id);
+            p.bag += amount;
+            p.search = undefined;
           }
+          n.stock -= people * amount;
         }
       }
       for (const id of ark2Alive(s)) {
-        const p = ark2Player(s, id),
-          search = p.search;
-        if (!search) continue;
-        const n = s.nodes.find((n) => n.id === search.node)!;
-        if (!atPoint(p, n.pos) || n.disabledUntil > s.t || !n.stock)
+        const p = ark2Player(s, id);
+        if (!p.search) continue;
+        const n = s.nodes[p.search.node];
+        if (!n || !atPoint(p, n.pos) || n.disabledUntil > s.t || !n.stock)
           p.search = undefined;
-        else if (!n.coop && s.t - search.started >= ARK2_RULES.search) {
-          n.stock--;
-          p.bag++;
-          p.search = undefined;
-        }
       }
     }
     for (const id of s.players) if (!s.live || id !== "hero") think(s, id);
@@ -1343,7 +1656,13 @@ export function ark2Simulate(s: Ark2State): void {
     if (s.phase === "explore")
       for (const id of ark2Alive(s)) {
         const p = ark2Player(s, id);
-        if (p.pos && p.goal && !p.search) {
+        if (
+          p.pos &&
+          p.goal &&
+          !p.search &&
+          !p.transit &&
+          !(p.hiddenUntil && p.hiddenUntil > s.t)
+        ) {
           const key = `${s.round}:${p.goal.x}:${p.goal.y}`;
           let cached = paths.get(id);
           if (!cached || cached.goal !== key) {
@@ -1383,6 +1702,8 @@ export function ark2View(
             attacks: p.attacks,
             cooldown: Math.max(0, p.readyAt - s.t),
             scanUsed: p.scanRound === s.round,
+            hiddenLeft: Math.max(0, (p.hiddenUntil ?? 0) - s.t),
+            transitLeft: Math.max(0, (p.transit?.until ?? 0) - s.t),
             coopWaiting:
               !!p.search &&
               !!s.nodes.find((n) => n.id === p.search!.node)?.coop &&
@@ -1394,9 +1715,14 @@ export function ark2View(
                     s.p[id]!,
                     s.nodes.find((n) => n.id === p.search!.node)!.pos,
                   ),
-              ).length < 2,
+              ).length <
+                ark2NodePeople(s.nodes.find((n) => n.id === p.search!.node)!),
             searching: p.search
-              ? Math.max(0, ARK2_RULES.search - (s.t - p.search.started))
+              ? Math.max(
+                  0,
+                  ark2NodeDuration(s.nodes[p.search.node]) -
+                    (s.t - p.search.started),
+                )
               : 0,
             scans: p.scans,
             memories: p.memories,
@@ -1442,6 +1768,10 @@ export function ark2View(
         disabledUntil: visible || done ? n.disabledUntil : 0,
         credited: false,
         coop: n.coop,
+        people: n.people,
+        yieldEach: n.yieldEach,
+        duration: n.duration,
+        label: n.label,
         visible,
       };
     }),
@@ -1468,13 +1798,14 @@ export const ARK2: MatchEngine<Ark2State, Ark2Move, Ark2View> = {
   summary: "探索で物資を集め、目撃と証言から感染者を見抜く。",
   rules: [
     "市民7・検査官1 対 感染者2・内通者1。役職は非公開。",
-    "探索3分。保管室・医務室で物資28個の納品、または感染者全員の追放で市民勝利。探索中は会話できない。",
+    "探索3分。保管室・医務室・温室で物資56個の納品、または感染者全員の追放で市民勝利。探索中は会話できない。",
     "感染者は接近して感染。各探索最大2回、間隔90秒。感染された人は探索終了時に競技内死亡。",
     "検査官は各探索1回、接近して感染者か検査。内通者と感染された市民は陰性。端末で正体を証明することはできない。",
     "ホールで議論2分30秒、その後は匿名投票1分。同票・棄権最多は追放なし。役職は終了まで非公開。",
     "最大4ラウンド。市民側全滅、または最終投票後も感染者が残ればウイルス側勝利。内通者も同じ勝敗。",
     "勝利100点・役割貢献最大30点・投票最大10点・生存10点。死亡後も陣営勝利点を獲得。同点は貢献点、その後は大会の優先順位。",
-    "保管室・研究室の協力物資は2人で同時に回収。通常物資は一人で回収可能。医務室は物資1個でその探索の感染を予防。研究室では入室記録、動力室では妨害復旧。",
+    "協力物資は2人・3人が同時に作業し各2個。通常は1人3秒で1個、長時間回収は1人12秒で2個。医務室は物資1個でその探索の感染を予防。研究室では入室記録、動力室では妨害復旧。",
+    "秘密通路は全役職が手持ち0個で利用可能。出口で見られると目撃に残る。隠れ場所は6秒まで、調べられると見つかる。物資の有無と協力人数は各探索で変化。",
     "受付でタブレットを受け取る時だけピース1個で役職希望。定員超過は抽選、当選時のみ消費。競技中の使用・取引はない。",
   ],
   init(players, random, opts) {
@@ -1482,7 +1813,7 @@ export const ARK2: MatchEngine<Ark2State, Ark2Move, Ark2View> = {
     const s: Ark2State = {
       protocol: 2,
       version: 2,
-      mapVersion: 3,
+      mapVersion: 4,
       passages: [],
       players: [...players],
       priority: [
@@ -1499,7 +1830,7 @@ export const ARK2: MatchEngine<Ark2State, Ark2Move, Ark2View> = {
       round: 1,
       phase: "entry",
       p: {},
-      nodes: nodes(),
+      nodes: nodes(1),
       collected: 0,
       target: ARK2_RULES.target,
       seq: 0,

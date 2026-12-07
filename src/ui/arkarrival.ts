@@ -18,7 +18,7 @@ import {
   isArk2,
   type Ark2Role,
 } from "../matches/ark_deduction";
-import { ark2RoleCard } from "./games/arkdeduction";
+import { ark2RoleCard, ark2Asset } from "./games/arkdeduction";
 import { moveActor, setRouteTo, speedOf } from "../world/sim";
 import { setReceptionCounter } from "../world/furniture";
 import {
@@ -101,7 +101,13 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
     const body = h("div", { class: "ark-boot-body" });
     const frame = h(
       "div",
-      { class: "ark-role-device", "data-testid": "ark-role-device" },
+      {
+        class: `ark-role-device${isArk2(slot.state) ? " ark2-art-device" : ""}`,
+        "data-testid": "ark-role-device",
+        style: isArk2(slot.state)
+          ? `--ark-tablet-image:url("${ark2Asset("ark_tablet_bezel")}");--ark-off-image:url("${ark2Asset("ark_tablet_screen_off")}");--ark-glass-image:url("${ark2Asset("ark_tablet_glass")}")`
+          : undefined,
+      },
       h("div", { class: "ark-device-camera" }),
       body,
     );
@@ -118,6 +124,20 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
             () => {
               powered = true;
               frame.classList.add("booting");
+              if (isArk2(slot.state)) {
+                frame.style.setProperty(
+                  "--ark-tablet-image",
+                  `url("${ark2Asset("ark_tablet_bezel_pressed")}")`,
+                );
+                setTimeout(
+                  () =>
+                    frame.style.setProperty(
+                      "--ark-tablet-image",
+                      `url("${ark2Asset("ark_tablet_bezel")}")`,
+                    ),
+                  180,
+                );
+              }
               Sound.se("toggle");
               body.replaceChildren(
                 h(
@@ -125,6 +145,11 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
                   { class: "ark2-boot-sequence" },
                   h("b", null, "PANDEMIC ARK"),
                   h("span", null, "パンデミック・アーク"),
+                  h("img", {
+                    class: "ark2-card-back",
+                    src: ark2Asset("ark_role_back"),
+                    alt: "役職認証中",
+                  }),
                   h("p", null, "認証中…"),
                 ),
               );
