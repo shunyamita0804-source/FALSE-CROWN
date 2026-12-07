@@ -1,3 +1,4 @@
+import { syncArkComms, openArkComms } from "../arkcomms";
 import { G } from "../../app/game";
 import type { CharId, NpcId } from "../../data/characters";
 import type { MatchSlot } from "../../core/types";
@@ -13,6 +14,7 @@ import {
   ark2Terminal,
   ark2View,
   ark2UpgradeMap,
+  ark2UpgradePassageRules,
   ark2NodePeople,
   ark2NodeYield,
   ark2NodeDuration,
@@ -71,6 +73,11 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const a = game.actors[id];
       if (a.pos.room === ARK2_ROOM) placeIn(game, id, ARK2_ROOM, ark2Start(i));
     }
+  for (const id of ark2UpgradePassageRules(s)) {
+    if (game.actors[id].pos.room === ARK2_ROOM && s.p[id]?.pos)
+      placeIn(game, id, ARK2_ROOM, s.p[id]!.pos!);
+  }
+  syncArkComms(s);
   const taskImages = Object.fromEntries(
     ["supply", "coop2", "coop3", "slow"].map((k) => {
       const im = new Image();
@@ -112,6 +119,9 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     autoOpened = false;
   const notifiedPublic = new Set((s.publicEvents ?? []).map((e) => e.id));
   let nextPublicNotice = 0;
+  const privateNotified = new Set(
+    (s.communication?.messages ?? []).map((m) => m.id),
+  );
   let notifiedSeq = -1;
   const clear = (id: CharId) => {
     const a = game.actors[id];
@@ -464,19 +474,27 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
   const move = (dt: number) => {
     positions();
+    const incoming = (s.communication?.messages ?? []).find(
+      (m) => m.to === "hero" && !privateNotified.has(m.id),
+    );
+    if (incoming) {
+      privateNotified.add(incoming.id);
+      Sound.se("notice");
+      toast(
+        `🔒 ${ui.name(incoming.from)}から個別通信（あなただけ）`,
+        "info",
+        2200,
+      );
+    }
     const event = (s.publicEvents ?? []).find(
       (e) => e.round === s.round && !notifiedPublic.has(e.id),
     );
-    if (
-      event &&
-      s.phase === "explore" &&
-      performance.now() >= nextPublicNotice
-    ) {
+    if (event && performance.now() >= nextPublicNotice) {
       notifiedPublic.add(event.id);
       nextPublicNotice = performance.now() + 4500;
       Sound.se("notice");
       toast(
-        `🔔 公開納品：${ui.name(event.from)} · 図書館 · ${Math.max(0, Math.floor((event.at - s.phaseAt) / 1000))}秒 · 物資1個（陣営は不明）`,
+        `🔔 ${event.kind === "switch" ? "スイッチ" : "公開納品"}：${ui.name(event.from)} · ${ark2AreaDef(event.area).name} · ${Math.max(0, Math.floor((event.elapsed ?? Math.max(0, event.at - s.phaseAt)) / 1000))}秒 · ${event.kind === "switch" ? "押した本人の所在のみ確定" : "物資1個（陣営は不明）"}`,
         "info",
         4500,
       );
@@ -683,6 +701,26 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
         (from === "reception" && to === ARK2_ROOM) ||
         (from === "reception" && to === "main_arena")),
     extras: [
+      {
+        label: "感染者の作戦通信",
+        cls: "ark2-room-action",
+        show: () => s.p.hero?.role === "spreader" && !!s.p.hero.alive,
+        run: async () => openArkComms(s, true),
+      },
+      {
+        label: "所在確認スイッチ",
+        cls: "ark2-room-action",
+        show: () =>
+          ARK2_AREAS.some((a) =>
+            ui.engine.validate(s, "hero", { t: "switch", room: a.id }),
+          ),
+        run: async () => {
+          const a = ARK2_AREAS.find((a) =>
+            ui.engine.validate(s, "hero", { t: "switch", room: a.id }),
+          );
+          if (a) ark2Submit(ui, { t: "switch", room: a.id });
+        },
+      },
       ...ARK2_AREAS.filter((a) =>
         ["lab", "power", "medical", "library"].includes(a.id),
       ).map((a) => ({
@@ -735,7 +773,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
           );
           const to = await choose(
             "連絡路の行き先",
-            "手持ち0個で利用。出口で見られると目撃に残ります。",
+            "感染者専用。手持ち0個で利用。出口で見られると正体の強い手掛かりになります。",
             choices.map((v) => ({
               label: ark2AreaDef(ark2Area(v.pos)).name,
               value: v,

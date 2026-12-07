@@ -1,3 +1,13 @@
+import {
+  arkCommSend,
+  arkCommValid,
+  arkCommTick,
+  arkCommView,
+  type ArkCommStore,
+  type ArkCommContext,
+  type ArkCommInput,
+  type ArkCommMessage,
+} from "./ark_communication";
 /** PANDEMIC ARK v2: physical evidence, private knowledge, meetings and anonymous ballots.
  * Legacy ARK is intentionally retained in ark.ts for in-progress saves. */
 import type { CharId, NpcId } from "../data/characters";
@@ -158,6 +168,8 @@ export type Ark2Player = {
   death?: "infection" | "exile";
   deathRound?: number;
   pending?: CharId;
+  infectionAttempts?: { round: number; at: number; target: CharId }[];
+  switchRound?: number;
   shieldRound?: number;
   roomActions?: Partial<Record<Ark2Area, number>>;
   hiddenUntil?: number;
@@ -215,7 +227,10 @@ export interface Ark2State {
   assigned: boolean;
   socialDone?: boolean;
   mapVersion?: number;
+  passageRules?: 2;
   passages?: Ark2Memory[];
+  communication?: ArkCommStore;
+  commContext?: ArkCommContext;
   t: number;
   phaseAt: number;
   round: number;
@@ -245,6 +260,8 @@ export interface Ark2State {
   }[];
 }
 export type Ark2Move =
+  | { t: "communicate"; message: ArkCommInput }
+  | { t: "switch"; room: Ark2Area }
   | { t: "collect"; node: number }
   | { t: "deposit" }
   | { t: "passage"; route: number; to: number }
@@ -263,9 +280,11 @@ export type Ark2PublicEvent = {
   id: number;
   round: number;
   at: number;
+  elapsed?: number;
   from: CharId;
   area: Ark2Area;
   amount: number;
+  kind?: "switch" | "delivery";
 };
 export const ark2MeetingStage = (left: number) =>
   left > 450000 ? "事実確認" : left > 150000 ? "質問・反論" : "最終意見";
@@ -296,6 +315,7 @@ export interface Ark2View {
     announced?: "citizen" | "inspector";
     ballot?: CharId | "skip";
     mates: CharId[];
+    infectionAttempts?: { round: number; at: number; target: CharId }[];
   } | null;
   players: {
     id: CharId;
@@ -309,6 +329,7 @@ export interface Ark2View {
   nodes: (Ark2Node & { visible: boolean })[];
   statements: Ark2Statement[];
   publicEvents?: Ark2PublicEvent[];
+  communications?: ArkCommMessage[];
   results: Ark2Result[];
   winner?: "citizen" | "virus";
   reason?: string;
@@ -459,6 +480,32 @@ export function ark2UpgradeMap(s: Ark2State): boolean {
   s.mapVersion = 4;
   s.passages = [];
   return true;
+}
+/** Old all-role passage records must not become proof of infection after a rules update. */
+export function ark2UpgradePassageRules(s: Ark2State): CharId[] {
+  if (s.passageRules === 2) return [];
+  const moved: CharId[] = [];
+  for (const id of s.players) {
+    const p = ark2Player(s, id);
+    if (p.role !== "spreader" && p.transit) {
+      p.pos = { ...ARK2_PASSAGES[p.transit.route].exits[p.transit.from] };
+      p.transit = undefined;
+      p.afterPassageGoal = undefined;
+      moved.push(id);
+    }
+    for (const e of [...p.memories, ...Object.values(p.seen)])
+      if (e && (e.kind === "passage_enter" || e.kind === "passage_exit")) {
+        e.kind = "sighting";
+        e.place = "連絡路の出入口（旧ルール）";
+      }
+  }
+  for (const st of s.statements)
+    if (st.action === "passage_enter" || st.action === "passage_exit") {
+      st.action = "sighting";
+      st.place = "連絡路の出入口（旧ルール）";
+    }
+  s.passageRules = 2;
+  return moved;
 }
 export function ark2Begin(s: Ark2State): void {
   if (!s.assigned) ark2Assign(s);
@@ -620,6 +667,7 @@ function hasClaim(s: Ark2State, id: CharId) {
 export function ark2Valid(s: Ark2State, id: CharId, m: Ark2Move): boolean {
   const p = s.p[id];
   if (!p || !m || s.phase === "done") return false;
+  if (m.t === "communicate") return arkCommValid(s, id, m.message);
   if (m.t === "sim") return !s.live;
   if (m.t === "timeup") return true;
   if (m.t === "note") return typeof m.text === "string" && m.text.length <= 600;
@@ -733,6 +781,7 @@ export function ark2Valid(s: Ark2State, id: CharId, m: Ark2Move): boolean {
   if (m.t === "passage") {
     const route = ARK2_PASSAGES[m.route];
     return (
+      p.role === "spreader" &&
       !!route &&
       !!route.exits[m.to] &&
       p.bag === 0 &&
@@ -749,6 +798,11 @@ export function ark2Valid(s: Ark2State, id: CharId, m: Ark2Move): boolean {
     );
   }
 
+  if (m.t === "switch")
+    return (
+      p.switchRound !== s.round &&
+      ARK2_AREAS.some((a) => a.id === m.room && atPoint(p, a.terminal))
+    );
   if (m.t === "infect")
     return (
       p.role === "spreader" &&
@@ -797,6 +851,10 @@ export function ark2Valid(s: Ark2State, id: CharId, m: Ark2Move): boolean {
   );
 }
 export function ark2Act(s: Ark2State, id: CharId, m: Ark2Move): void {
+  if (m.t === "communicate") {
+    arkCommSend(s, id, m.message);
+    return;
+  }
   if (!ark2Valid(s, id, m)) return;
   const p = ark2Player(s, id);
   if (m.t === "sim") {
@@ -863,9 +921,20 @@ export function ark2Act(s: Ark2State, id: CharId, m: Ark2Move): void {
   if (m.t === "infect") {
     if (ark2Player(s, m.target).shieldRound !== s.round)
       ark2Player(s, m.target).pending = id;
+    (p.infectionAttempts ??= []).push({
+      round: s.round,
+      at: s.t,
+      target: m.target,
+    });
     p.attacks++;
     p.readyAt = s.t + ARK2_RULES.cooldown;
     witness(s, id, "contact", m.target);
+    const partner = s.players.find(
+      (other) =>
+        other !== id && s.p[other]?.alive && s.p[other]?.role === "spreader",
+    );
+    if (id !== "hero" && partner)
+      arkCommSend(s, id, { to: partner, kind: "infected", target: m.target });
     return;
   }
   if (m.t === "scan") {
@@ -881,6 +950,21 @@ export function ark2Act(s: Ark2State, id: CharId, m: Ark2Move): void {
     witness(s, id, "contact", m.target);
     return;
   }
+  if (m.t === "switch") {
+    p.switchRound = s.round;
+    (s.publicEvents ??= []).push({
+      id: ++s.seq,
+      round: s.round,
+      at: s.t,
+      elapsed: s.t - s.phaseAt,
+      from: id,
+      area: m.room,
+      amount: 0,
+      kind: "switch",
+    });
+    witness(s, id, "terminal");
+    return;
+  }
   if (m.t === "roomAction") {
     p.roomActions ??= {};
     p.roomActions[m.room] = s.round;
@@ -894,6 +978,7 @@ export function ark2Act(s: Ark2State, id: CharId, m: Ark2Move): void {
         id: ++s.seq,
         round: s.round,
         at: s.t,
+        elapsed: s.t - s.phaseAt,
         from: id,
         area: "library",
         amount: 1,
@@ -1108,6 +1193,15 @@ function suspicion(
   trust: number,
 ): number {
   if (!v.mine) return 0;
+  if (
+    v.mine.memories.some(
+      (e) =>
+        e.who === target &&
+        e.round === v.round &&
+        (e.kind === "passage_exit" || e.kind === "passage_enter"),
+    )
+  )
+    return 100;
   const proof = v.mine.scans.find((x) => x.target === target);
   if (proof) return proof.positive ? 100 : -70;
   let n = (50 - trust) * 0.15;
@@ -1140,6 +1234,7 @@ function suspicion(
       );
       if (contradicts || certifiedContradiction) n += 40;
     }
+    if (st.kind === "defend" && st.target === target && st.from !== who) n -= 5;
     if (st.kind === "challenge" && st.target === target) n += 8;
     if (st.kind === "suspect" && st.target === target && st.from !== who)
       n += 3;
@@ -1165,6 +1260,7 @@ function think(s: Ark2State, id: CharId): void {
   const p = ark2Player(s, id);
   if (!p.alive || s.t < p.nextThink) return;
   p.nextThink = s.t + rng(s).int(700, 1500);
+  const directive = s.communication?.plans[id];
   const v = ark2View(s, id, false),
     ps = person(id),
     st = NPC_BY_ID[id as NpcId]?.stats ?? { strategy: 7, observation: 7 };
@@ -1194,6 +1290,7 @@ function think(s: Ark2State, id: CharId): void {
         )
       )
         ark2Act(s, id, { t: "inspectHide", spot });
+    if (p.role !== "spreader") p.shortcut = undefined;
     if (p.shortcut) {
       const plan = p.shortcut,
         entry = ARK2_PASSAGES[plan.route].exits[plan.from];
@@ -1212,8 +1309,13 @@ function think(s: Ark2State, id: CharId): void {
         return;
       }
     }
-    // All roles may choose a shortcut. No hidden opponent position is consulted.
-    if (p.goal && !p.bag && (p.passageReadyAt ?? 0) <= s.t)
+    // Only infected may choose a shortcut. No hidden opponent position is consulted.
+    if (
+      p.role === "spreader" &&
+      p.goal &&
+      !p.bag &&
+      (p.passageReadyAt ?? 0) <= s.t
+    )
       for (const [route, r] of ARK2_PASSAGES.entries()) {
         const from = r.exits.findIndex((pos) => atPoint(p, pos));
         if (from < 0) continue;
@@ -1246,6 +1348,9 @@ function think(s: Ark2State, id: CharId): void {
       }
     }
 
+    const nearbySwitch = ARK2_AREAS.find((a) => atPoint(p, a.terminal));
+    if (nearbySwitch && p.switchRound !== s.round && rng(s).chance(0.35))
+      ark2Act(s, id, { t: "switch", room: nearbySwitch.id });
     for (const a of ARK2_AREAS.filter((a) =>
       ["lab", "medical", "power", "library"].includes(a.id),
     ))
@@ -1265,6 +1370,16 @@ function think(s: Ark2State, id: CharId): void {
         .filter((x) => !v.mine!.mates.includes(x.id))
         .sort(
           (a, b) =>
+            (directive?.round === s.round &&
+            directive.task === "target" &&
+            directive.target === a.id
+              ? -100
+              : 0) -
+            (directive?.round === s.round &&
+            directive.task === "target" &&
+            directive.target === b.id
+              ? -100
+              : 0) +
             Math.hypot(a.pos!.x - p.pos!.x, a.pos!.y - p.pos!.y) -
             Math.hypot(b.pos!.x - p.pos!.x, b.pos!.y - p.pos!.y),
         )[0];
@@ -1376,6 +1491,7 @@ function think(s: Ark2State, id: CharId): void {
       )
         p.goal = { ...n.pos };
       if (
+        p.role === "spreader" &&
         p.goal &&
         !p.bag &&
         !p.search &&
@@ -1435,6 +1551,40 @@ function think(s: Ark2State, id: CharId): void {
       .filter((st) => st.round === s.round && st.from !== "hero")
       .at(-1);
     if (recent && s.t - (recent.sentAt ?? 0) < 8000) return;
+    if (
+      directive?.round === s.round &&
+      directive.task !== "target" &&
+      !s.statements.some(
+        (st) =>
+          st.from === id &&
+          st.round === s.round &&
+          (directive.task === "claim"
+            ? st.kind === "claim"
+            : st.target === directive.target &&
+              st.kind === (directive.task === "cover" ? "defend" : "suspect")),
+      )
+    ) {
+      ark2Act(s, id, {
+        t: "say",
+        statement:
+          directive.task === "claim"
+            ? {
+                kind: "claim",
+                role:
+                  s.p[directive.from]?.role === "spreader" &&
+                  p.role === "spreader"
+                    ? "inspector"
+                    : p.role === "inspector"
+                      ? "inspector"
+                      : "citizen",
+              }
+            : {
+                kind: directive.task === "cover" ? "defend" : "suspect",
+                target: directive.target,
+              },
+      });
+      return;
+    }
     const question = [...v.statements]
       .reverse()
       .find(
@@ -1610,6 +1760,7 @@ function think(s: Ark2State, id: CharId): void {
   }
 }
 export function ark2Tick(s: Ark2State, dt: number): void {
+  ark2UpgradePassageRules(s);
   if (s.phase === "entry" || s.phase === "done") return;
   const end = s.t + Math.max(0, dt);
   while (s.t < end && !["done", "entry"].includes(s.phase)) {
@@ -1617,6 +1768,10 @@ export function ark2Tick(s: Ark2State, dt: number): void {
     if (s.phase === "explore") {
       for (const id of ark2Alive(s)) {
         const p = ark2Player(s, id);
+        if (p.transit && p.role !== "spreader") {
+          p.pos = { ...ARK2_PASSAGES[p.transit.route].exits[p.transit.from] };
+          p.transit = undefined;
+        }
         if (!p.transit) continue;
         p.pos = ark2TransitPosition(s, id);
         if (s.t >= p.transit.until) {
@@ -1677,6 +1832,7 @@ export function ark2Tick(s: Ark2State, dt: number): void {
           p.search = undefined;
       }
     }
+    arkCommTick(s);
     for (const id of s.players) if (!s.live || id !== "hero") think(s, id);
     if (ark2PhaseLeft(s) <= 0) transition(s);
   }
@@ -1771,6 +1927,7 @@ export function ark2View(
             note: p.note,
             announced: p.announced,
             ballot: s.ballots[who as CharId],
+            infectionAttempts: p.infectionAttempts ?? [],
             mates:
               p.role === "spreader"
                 ? s.players.filter(
@@ -1817,6 +1974,7 @@ export function ark2View(
       };
     }),
     publicEvents: s.publicEvents ?? [],
+    communications: arkCommView(s, who),
     statements: s.statements.filter((st) => ark2StatementVisible(st, who)),
     results: s.results,
     winner: s.winner,
@@ -1847,7 +2005,7 @@ export const ARK2: MatchEngine<Ark2State, Ark2Move, Ark2View> = {
     "最大4ラウンド。市民側全滅、または最終投票後も感染者が残ればウイルス側勝利。内通者も同じ勝敗。",
     "勝利100点・役割貢献最大30点・投票最大10点・生存10点。死亡後も陣営勝利点を獲得。同点は貢献点、その後は大会の優先順位。",
     "協力物資は2人・3人が同時に作業し各2個。通常は1人3秒で1個、長時間回収は1人12秒で2個。医務室は物資1個でその探索の感染を予防。研究室では入室記録、動力室では妨害復旧。",
-    "秘密通路は全役職が手持ち0個で利用可能。出口で見られると目撃に残る。隠れ場所は6秒まで、調べられると見つかる。物資の有無と協力人数は各探索で変化。",
+    "秘密通路は感染者だけが手持ち0個で利用可能。出口で見られると目撃に残る。隠れ場所は6秒まで、調べられると見つかる。物資の有無と協力人数は各探索で変化。",
     "受付でタブレットを受け取る時だけピース1個で役職希望。定員超過は抽選、当選時のみ消費。競技中の使用・取引はない。",
   ],
   init(players, random, opts) {
@@ -1856,6 +2014,7 @@ export const ARK2: MatchEngine<Ark2State, Ark2Move, Ark2View> = {
       protocol: 2,
       version: 2,
       mapVersion: 4,
+      passageRules: 2,
       passages: [],
       players: [...players],
       priority: [

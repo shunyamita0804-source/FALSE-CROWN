@@ -1,3 +1,7 @@
+import { openArkComms } from "../arkcomms";
+import { withEmoji } from "../../npc/emoji";
+import { getLang } from "../../i18n/i18n";
+import { arkAddress, arkSpeech } from "../arkdialogue";
 import type { CharId } from "../../data/characters";
 import {
   ARK2_ROLE,
@@ -5,6 +9,7 @@ import {
   ARK2_RULES,
   ark2MeetingStage,
   type Ark2Role,
+  type Ark2State,
   type Ark2View,
   type Ark2Move,
   type Ark2Statement,
@@ -112,7 +117,29 @@ export function ark2StatementText(
   v: Ark2View,
   ui: MatchUi,
 ): string {
-  const target = st.target ? ui.name(st.target) : "",
+  const body = ark2StatementContent(st, v, ui);
+  const spoken =
+    st.kind === "claim"
+      ? body
+      : arkSpeech(st.from, st.kind, body, !!st.to, st.id);
+  return st.from === "hero"
+    ? spoken
+    : withEmoji(
+        spoken,
+        st.from,
+        `ark.${st.kind === "defend" ? "Yes" : st.kind === "challenge" ? "refuse" : "info"}.${st.id}`,
+        getLang(),
+        ui.state.actors[st.from]?.rel.hero?.like,
+      );
+}
+function ark2StatementContent(
+  st: Ark2Statement,
+  v: Ark2View,
+  ui: MatchUi,
+): string {
+  const target = st.target
+      ? arkAddress(st.from, st.target, ui.name(st.target), !!st.to)
+      : "",
     area = st.area ? ark2AreaDef(st.area).name : "";
   if (st.kind === "claim") {
     const role = st.role === "inspector" ? "検査官" : "市民";
@@ -120,15 +147,15 @@ export function ark2StatementText(
       npc_02_kanzaki: `私は${role}です。判断材料として聞いてください。`,
       npc_03_kurose: `えへへ……私は${role}です。`,
       npc_04_mido: `私は${role}だ。先に立場を伝えておく。`,
-      npc_05_shiraishi: `私は${role}。その上で、話を聞いて。`,
+      npc_05_shiraishi: `私は${role}です。その上で、お話を聞かせてください。`,
       npc_06_kiryu: `俺は${role}。ここは情報を出す。`,
       npc_07_tachibana: `俺は${role}。疑いの目は、ほどほどにな。`,
       npc_08_dojima: `俺は${role}だ。話の裏は取ってくれ。`,
-      npc_09_asahina: `私は${role}です。覚えておいて。`,
-      npc_10_kujo: `俺は${role}。この情報で張る。`,
-      npc_11_kisaragi: `私は${role}。信じるかは、あなたが決めて。`,
-      npc_12_kuze: `私は${role}だ。ひとつの判断材料にしてほしい。`,
-      npc_15_helena: `私は${role}です。申告だけで信用しろとは言いません。`,
+      npc_09_asahina: `私は${role}だよ。覚えておいてね。`,
+      npc_10_kujo: `俺は${role}だ。この申告も、判断の材料にしてくれ。`,
+      npc_11_kisaragi: `私は${role}よ。信じるかは、あなたが決めて。`,
+      npc_12_kuze: `私は${role}だよ。ひとつの判断材料にしておくれ。`,
+      npc_15_helena: `私は${role}よ。申告だけで信用しろとは言わないわ。`,
     };
     return lines[st.from] ?? `${role}です。`;
   }
@@ -742,8 +769,8 @@ function meeting(v: Ark2View, ui: MatchUi): HTMLElement {
         },
         { cls: !privateTo ? "selected" : "" },
       ),
-      iconButton("private", "個別相談", async () => {
-        const target = await selectPerson(v, ui, "個別相談する相手");
+      iconButton("private", "個別発信", async () => {
+        const target = await selectPerson(v, ui, "発言を個別に送る相手");
         if (target) {
           ui.local.ark2To = target;
           delete ui.local.ark2Statement;
@@ -756,7 +783,7 @@ function meeting(v: Ark2View, ui: MatchUi): HTMLElement {
       "small",
       { class: "dim" },
       privateTo
-        ? `${ui.name(privateTo)}との個別相談。ほかの人には聞こえません。`
+        ? `${ui.name(privateTo)}への個別発信。ほかの人には聞こえません。`
         : "全員に聞こえる発言。発言を選ぶと質問・反論できます。",
     ),
     messages,
@@ -836,14 +863,14 @@ function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
             h(
               "p",
               null,
-              "実行者・場所・時刻・納品数のみを証明。役職や、その前後の行動は証明しません。",
+              "実行者・場所・時刻だけが確定。その場にいた他の人や、役職・前後の行動は証明しません。",
             ),
             events.length
               ? events.map((e) =>
                   h(
                     "div",
                     null,
-                    `🔔 ${ui.name(e.from)} · 図書館 · ${stamp(v, e.at)} · 公開納品 ${e.amount}個`,
+                    `🔔 ${ui.name(e.from)} · ${ark2AreaDef(e.area).name} · ${e.elapsed === undefined ? stamp(v, e.at) : `${Math.floor(e.elapsed / 60000)}:${String(Math.floor(e.elapsed / 1000) % 60).padStart(2, "0")}`} · ${e.kind === "switch" ? "所在確認スイッチ" : "公開納品 " + e.amount + "個"}`,
                   ),
                 )
               : h("p", null, "この探索の公開納品はありません。"),
@@ -913,6 +940,9 @@ function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
           { cls: page === key ? "selected" : "", disabled: v.phase === "vote" },
         ),
       ),
+      button("個別相談", () => openArkComms(ui.slot.state as Ark2State), {
+        disabled: v.phase === "vote",
+      }),
     ),
     v.phase !== "vote" &&
       h(
@@ -995,6 +1025,11 @@ export function renderArk2(v: Ark2View, ui: MatchUi) {
     h(
       "nav",
       { class: "ark2-tabs" },
+      v.mine?.role === "spreader" &&
+        v.mine.alive &&
+        button("作戦通信", () =>
+          openArkComms(ui.slot.state as Ark2State, true),
+        ),
       [
         ["map", "地図"],
         ["records", "記録"],

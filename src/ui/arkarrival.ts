@@ -1,3 +1,4 @@
+import { openArkComms } from "./arkcomms";
 import {
   resumeArkReceptionRoute,
   arkReceiptBusy,
@@ -189,6 +190,11 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
                   "small",
                   null,
                   "役職の申告は自由。端末を他人に見せて正体を証明することはできません。",
+                ),
+                button("競技前に個別相談", () =>
+                  openArkComms(
+                    slot.state as import("../matches/ark_deduction").Ark2State,
+                  ),
                 ),
                 button(
                   "役職を確認した",

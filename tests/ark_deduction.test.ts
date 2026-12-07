@@ -576,9 +576,9 @@ describe("ARK B spatial actions and evidence", () => {
     const { ARK2_PASSAGES, ark2PassagePath } =
       await import("../src/matches/ark_deduction_layout");
     const s = fresh(),
-      a = ids[0],
-      near = ids[1],
-      far = ids[2],
+      a = find(s, "spreader"),
+      near = ids.find((id) => id !== a)!,
+      far = ids.find((id) => id !== a && id !== near)!,
       r = ARK2_PASSAGES[0];
     for (const id of ids) ark2Player(s, id).pos = null;
     ark2Player(s, a).pos = { ...r.exits[0] };
