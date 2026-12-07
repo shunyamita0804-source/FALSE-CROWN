@@ -1,9 +1,15 @@
+import { openArkComms } from "../arkcomms";
+import { withEmoji } from "../../npc/emoji";
+import { getLang } from "../../i18n/i18n";
+import { arkAddress, arkSpeech } from "../arkdialogue";
 import type { CharId } from "../../data/characters";
 import {
   ARK2_ROLE,
   ARK2_ROLES,
   ARK2_RULES,
+  ark2MeetingStage,
   type Ark2Role,
+  type Ark2State,
   type Ark2View,
   type Ark2Move,
   type Ark2Statement,
@@ -111,7 +117,29 @@ export function ark2StatementText(
   v: Ark2View,
   ui: MatchUi,
 ): string {
-  const target = st.target ? ui.name(st.target) : "",
+  const body = ark2StatementContent(st, v, ui);
+  const spoken =
+    st.kind === "claim"
+      ? body
+      : arkSpeech(st.from, st.kind, body, !!st.to, st.id);
+  return st.from === "hero"
+    ? spoken
+    : withEmoji(
+        spoken,
+        st.from,
+        `ark.${st.kind === "defend" ? "Yes" : st.kind === "challenge" ? "refuse" : "info"}.${st.id}`,
+        getLang(),
+        ui.state.actors[st.from]?.rel.hero?.like,
+      );
+}
+function ark2StatementContent(
+  st: Ark2Statement,
+  v: Ark2View,
+  ui: MatchUi,
+): string {
+  const target = st.target
+      ? arkAddress(st.from, st.target, ui.name(st.target), !!st.to)
+      : "",
     area = st.area ? ark2AreaDef(st.area).name : "";
   if (st.kind === "claim") {
     const role = st.role === "inspector" ? "検査官" : "市民";
@@ -119,15 +147,15 @@ export function ark2StatementText(
       npc_02_kanzaki: `私は${role}です。判断材料として聞いてください。`,
       npc_03_kurose: `えへへ……私は${role}です。`,
       npc_04_mido: `私は${role}だ。先に立場を伝えておく。`,
-      npc_05_shiraishi: `私は${role}。その上で、話を聞いて。`,
+      npc_05_shiraishi: `私は${role}です。その上で、お話を聞かせてください。`,
       npc_06_kiryu: `俺は${role}。ここは情報を出す。`,
       npc_07_tachibana: `俺は${role}。疑いの目は、ほどほどにな。`,
       npc_08_dojima: `俺は${role}だ。話の裏は取ってくれ。`,
-      npc_09_asahina: `私は${role}です。覚えておいて。`,
-      npc_10_kujo: `俺は${role}。この情報で張る。`,
-      npc_11_kisaragi: `私は${role}。信じるかは、あなたが決めて。`,
-      npc_12_kuze: `私は${role}だ。ひとつの判断材料にしてほしい。`,
-      npc_15_helena: `私は${role}です。申告だけで信用しろとは言いません。`,
+      npc_09_asahina: `私は${role}だよ。覚えておいてね。`,
+      npc_10_kujo: `俺は${role}だ。この申告も、判断の材料にしてくれ。`,
+      npc_11_kisaragi: `私は${role}よ。信じるかは、あなたが決めて。`,
+      npc_12_kuze: `私は${role}だよ。ひとつの判断材料にしておくれ。`,
+      npc_15_helena: `私は${role}よ。申告だけで信用しろとは言わないわ。`,
     };
     return lines[st.from] ?? `${role}です。`;
   }
@@ -534,11 +562,56 @@ function meeting(v: Ark2View, ui: MatchUi): HTMLElement {
         ? (st.from === "hero" && st.to === privateTo) ||
           (st.from === privateTo && st.to === "hero")
         : !st.to,
+    )
+    .filter(
+      (st) =>
+        privateTo ||
+        !ui.local.ark2Mentions ||
+        st.from === "hero" ||
+        st.target === "hero",
     );
+  const pageKey = `ark2Feed:${v.round}:${privateTo ?? "public"}:${!!ui.local.ark2Mentions}`;
+  const pageIndex = Math.max(0, Number(ui.local[pageKey] ?? 0));
+  const pages = Math.max(1, Math.ceil(feed.length / 8));
+  const controls = h(
+    "div",
+    { class: "ark2-feed-controls" },
+    !privateTo &&
+      button(ui.local.ark2Mentions ? "全発言を表示" : "自分宛てに絞る", () => {
+        ui.local.ark2Mentions = !ui.local.ark2Mentions;
+        ui.rerender();
+      }),
+    button(
+      "前の発言",
+      () => {
+        ui.local[pageKey] = Math.max(0, pageIndex - 1);
+        ui.rerender();
+      },
+      { disabled: pageIndex === 0 },
+    ),
+    h("span", null, `${pageIndex + 1}/${pages}ページ · ${feed.length}件`),
+    button(
+      "次の発言",
+      () => {
+        ui.local[pageKey] = Math.min(pages - 1, pageIndex + 1);
+        ui.rerender();
+      },
+      { disabled: pageIndex >= pages - 1 },
+    ),
+    button(
+      `新着へ${feed.length > (pageIndex + 1) * 8 ? "（" + (feed.length - (pageIndex + 1) * 8) + "件）" : ""}`,
+      () => {
+        ui.local[pageKey] = pages - 1;
+        ui.local.ark2Statement = null;
+        ui.rerender();
+      },
+    ),
+  );
   const messages = h(
     "div",
     { class: "ark2-messages", "data-testid": "ark2-messages" },
-    feed.slice(-35).map((st) =>
+    controls,
+    feed.slice(pageIndex * 8, (pageIndex + 1) * 8).map((st) =>
       button(
         h(
           "span",
@@ -565,6 +638,17 @@ function meeting(v: Ark2View, ui: MatchUi): HTMLElement {
       ),
     ),
   );
+  const scrollKey = `${pageKey}:scroll:${pageIndex}`;
+  messages.addEventListener(
+    "scroll",
+    () => {
+      ui.local[scrollKey] = messages.scrollTop;
+    },
+    { passive: true },
+  );
+  queueMicrotask(() => {
+    messages.scrollTop = Number(ui.local[scrollKey] ?? 0);
+  });
   const reply =
     chosen && canTalk
       ? h(
@@ -685,8 +769,8 @@ function meeting(v: Ark2View, ui: MatchUi): HTMLElement {
         },
         { cls: !privateTo ? "selected" : "" },
       ),
-      iconButton("private", "個別相談", async () => {
-        const target = await selectPerson(v, ui, "個別相談する相手");
+      iconButton("private", "個別発信", async () => {
+        const target = await selectPerson(v, ui, "発言を個別に送る相手");
         if (target) {
           ui.local.ark2To = target;
           delete ui.local.ark2Statement;
@@ -699,7 +783,7 @@ function meeting(v: Ark2View, ui: MatchUi): HTMLElement {
       "small",
       { class: "dim" },
       privateTo
-        ? `${ui.name(privateTo)}との個別相談。ほかの人には聞こえません。`
+        ? `${ui.name(privateTo)}への個別発信。ほかの人には聞こえません。`
         : "全員に聞こえる発言。発言を選ぶと質問・反論できます。",
     ),
     messages,
@@ -766,34 +850,59 @@ function result(v: Ark2View, ui: MatchUi): HTMLElement {
 }
 function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
   const page = String(ui.local.ark2MeetingPage ?? "chat");
+  const events = (v.publicEvents ?? []).filter((e) => e.round === v.round);
   const claims = v.players.filter((p) => p.claim);
   const content =
     v.phase === "vote"
       ? meeting(v, ui).querySelector<HTMLElement>(".ark2-vote")!
-      : page === "chat"
-        ? meeting(v, ui)
-        : page === "records"
-          ? records(v, ui)
-          : page === "map"
-            ? map(v, ui)
-            : h(
-                "div",
-                { class: "ark2-claims" },
-                h("p", null, "役職は本人の申告です。真偽はまだ分かりません。"),
-                claims.map((p) =>
+      : page === "proof"
+        ? h(
+            "div",
+            { class: "ark2-public-proof" },
+            h("b", null, "施設が記録した確定情報"),
+            h(
+              "p",
+              null,
+              "実行者・場所・時刻だけが確定。その場にいた他の人や、役職・前後の行動は証明しません。",
+            ),
+            events.length
+              ? events.map((e) =>
                   h(
                     "div",
-                    { class: "ark2-claim-pin" },
-                    face(p.id),
-                    h("b", null, ui.name(p.id)),
+                    null,
+                    `🔔 ${ui.name(e.from)} · ${ark2AreaDef(e.area).name} · ${e.elapsed === undefined ? stamp(v, e.at) : `${Math.floor(e.elapsed / 60000)}:${String(Math.floor(e.elapsed / 1000) % 60).padStart(2, "0")}`} · ${e.kind === "switch" ? "所在確認スイッチ" : "公開納品 " + e.amount + "個"}`,
+                  ),
+                )
+              : h("p", null, "この探索の公開納品はありません。"),
+          )
+        : page === "chat"
+          ? meeting(v, ui)
+          : page === "records"
+            ? records(v, ui)
+            : page === "map"
+              ? map(v, ui)
+              : h(
+                  "div",
+                  { class: "ark2-claims" },
+                  h(
+                    "p",
+                    null,
+                    "役職は本人の申告です。真偽はまだ分かりません。",
+                  ),
+                  claims.map((p) =>
                     h(
-                      "span",
-                      null,
-                      p.claim === "inspector" ? "検査官と申告" : "市民と申告",
+                      "div",
+                      { class: "ark2-claim-pin" },
+                      face(p.id),
+                      h("b", null, ui.name(p.id)),
+                      h(
+                        "span",
+                        null,
+                        p.claim === "inspector" ? "検査官と申告" : "市民と申告",
+                      ),
                     ),
                   ),
-                ),
-              );
+                );
   const main = h(
     "section",
     { class: "ark2-meeting-screen", "data-testid": "ark2-meeting" },
@@ -809,7 +918,7 @@ function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
       h(
         "strong",
         null,
-        `${v.phase === "vote" ? "匿名投票" : "会議"} · ${Math.floor(Math.ceil(v.phaseLeft / 1000) / 60)}:${String(Math.ceil(v.phaseLeft / 1000) % 60).padStart(2, "0")}`,
+        `${v.phase === "vote" ? "匿名投票" : ark2MeetingStage(v.phaseLeft)} · ${Math.floor(Math.ceil(v.phaseLeft / 1000) / 60)}:${String(Math.ceil(v.phaseLeft / 1000) % 60).padStart(2, "0")}`,
       ),
     ),
     h(
@@ -817,6 +926,7 @@ function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
       null,
       [
         ["chat", "会話"],
+        ["proof", `🔔 確定記録 ${events.length}`],
         ["claims", `📌 役職申告 ${claims.length}`],
         ["records", "記録"],
         ["map", "地図"],
@@ -830,14 +940,22 @@ function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
           { cls: page === key ? "selected" : "", disabled: v.phase === "vote" },
         ),
       ),
+      button("個別相談", () => openArkComms(ui.slot.state as Ark2State), {
+        disabled: v.phase === "vote",
+      }),
     ),
+    v.phase !== "vote" &&
+      h(
+        "small",
+        { class: "ark2-meeting-guide" },
+        v.phaseLeft > 450000
+          ? "① 事実確認：公開記録・目撃・役職申告を比べる（1分30秒）"
+          : v.phaseLeft > 150000
+            ? "② 質問・反論：発言を選んで、場所と理由を確かめる（5分）"
+            : "③ 最終意見：疑う相手と根拠を整理する（2分30秒） · 最後に匿名投票1分",
+      ),
     h("div", { class: "ark2-meeting-content" }, content),
   );
-  if (page === "chat" && v.phase !== "vote" && !ui.local.ark2Statement)
-    queueMicrotask(() => {
-      const el = main.querySelector(".ark2-messages");
-      if (el) el.scrollTop = el.scrollHeight;
-    });
   return main;
 }
 export function renderArk2(v: Ark2View, ui: MatchUi) {
@@ -907,6 +1025,11 @@ export function renderArk2(v: Ark2View, ui: MatchUi) {
     h(
       "nav",
       { class: "ark2-tabs" },
+      v.mine?.role === "spreader" &&
+        v.mine.alive &&
+        button("作戦通信", () =>
+          openArkComms(ui.slot.state as Ark2State, true),
+        ),
       [
         ["map", "地図"],
         ["records", "記録"],

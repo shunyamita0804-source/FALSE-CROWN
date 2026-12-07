@@ -1101,3 +1101,144 @@ body:has(.ark2-meeting-screen) .match-head {
   width: 310px;
   max-height: 100%;
 }
+
+.ark2-bag-warning {
+  border: 3px solid #f4cb6a !important;
+  background: #3a2b15 !important;
+  color: #ffe9ae !important;
+  font-weight: 800;
+}
+.ark2-feed-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  background: #101d2b;
+  padding: 8px;
+  z-index: 1;
+}
+.ark2-feed-controls .btn {
+  font-size: 18px;
+  min-height: 40px;
+}
+.ark2-meeting-guide {
+  display: block;
+  padding: 8px;
+  color: #f1d18e;
+}
+.ark2-public-proof {
+  padding: 16px;
+  overflow: auto;
+}
+.ark2-public-proof > div {
+  padding: 14px;
+  border-bottom: 1px solid #658280;
+  color: #c0eee1;
+}
+
+.hall-panel.hall-v2 .hall-side .hall-pick.ark-pick {
+  white-space: pre-line;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.hall-quick-btn.ark2-room-action span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 18px;
+}
+
+.ark2-comms {
+  width: min(1360px, calc(100vw / var(--ui-scale, 1) - 60px));
+  height: calc(100dvh / var(--ui-scale, 1) - 60px);
+  max-height: 850px;
+  box-sizing: border-box;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #0e1c2c;
+  border: 2px solid #bda05b;
+  color: #e7eef2;
+}
+.ark2-comms header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex: none;
+}
+.ark2-comms header b {
+  font-size: 28px;
+  display: block;
+}
+.ark2-comms header small {
+  font-size: 17px;
+  color: #b6c9d5;
+}
+.ark2-comms nav,
+.ark2-comms-pages {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  overflow-x: auto;
+  align-items: center;
+}
+.ark2-comms nav .btn {
+  white-space: nowrap;
+  flex: none;
+}
+.ark2-comms .btn {
+  font-size: 18px;
+  min-height: 42px;
+  padding: 8px 16px;
+}
+.ark2-comms .selected {
+  border-color: #e9c77d;
+  background: #364052;
+}
+.ark2-comms-feed {
+  overflow: auto;
+  flex: 1;
+  min-height: 70px;
+}
+.ark2-comms-feed article {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 1px solid #435568;
+}
+.ark2-comms-feed .face {
+  width: 54px;
+  height: 54px;
+  flex: none;
+}
+.ark2-comms-feed p {
+  white-space: pre-line;
+  margin: 7px 0;
+  font-size: 20px;
+  line-height: 1.55;
+}
+.ark2-comms-commands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: none;
+  max-height: 160px;
+  overflow: auto;
+}
+
+.ark2-comms {
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+}
+.ark2-comms-overlay {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

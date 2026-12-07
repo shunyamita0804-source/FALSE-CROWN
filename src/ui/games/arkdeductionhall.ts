@@ -1,3 +1,4 @@
+import { syncArkComms, openArkComms } from "../arkcomms";
 import { G } from "../../app/game";
 import type { CharId, NpcId } from "../../data/characters";
 import type { MatchSlot } from "../../core/types";
@@ -13,6 +14,7 @@ import {
   ark2Terminal,
   ark2View,
   ark2UpgradeMap,
+  ark2UpgradePassageRules,
   ark2NodePeople,
   ark2NodeYield,
   ark2NodeDuration,
@@ -71,6 +73,11 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const a = game.actors[id];
       if (a.pos.room === ARK2_ROOM) placeIn(game, id, ARK2_ROOM, ark2Start(i));
     }
+  for (const id of ark2UpgradePassageRules(s)) {
+    if (game.actors[id].pos.room === ARK2_ROOM && s.p[id]?.pos)
+      placeIn(game, id, ARK2_ROOM, s.p[id]!.pos!);
+  }
+  syncArkComms(s);
   const taskImages = Object.fromEntries(
     ["supply", "coop2", "coop3", "slow"].map((k) => {
       const im = new Image();
@@ -110,6 +117,11 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     visualKey = "",
     cardKey = "",
     autoOpened = false;
+  const notifiedPublic = new Set((s.publicEvents ?? []).map((e) => e.id));
+  let nextPublicNotice = 0;
+  const privateNotified = new Set(
+    (s.communication?.messages ?? []).map((m) => m.id),
+  );
   let notifiedSeq = -1;
   const clear = (id: CharId) => {
     const a = game.actors[id];
@@ -258,7 +270,8 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
           (a) =>
             ARK2_DEPOSITS.some((d) => d.id === a.id) ||
             a.id === "lab" ||
-            a.id === "power",
+            a.id === "power" ||
+            a.id === "library",
         )) {
           g.fillStyle = "#11222f";
           g.fillRect(
@@ -278,13 +291,15 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
           g.fillStyle = "#b9e8df";
           g.font = "bold 13px sans-serif";
           g.fillText(
-            a.id === "lab"
-              ? "▣ 記録"
-              : a.id === "power"
-                ? "▣ 復旧"
-                : a.id === "medical"
-                  ? "▣ 納品/予防"
-                  : "▣ 納品",
+            a.id === "library"
+              ? "🔔 公開納品"
+              : a.id === "lab"
+                ? "▣ 記録"
+                : a.id === "power"
+                  ? "▣ 復旧"
+                  : a.id === "medical"
+                    ? "▣ 納品/予防"
+                    : "▣ 納品",
             (a.terminal.x + 0.5) * 32,
             (a.terminal.y + 0.3) * 32,
           );
@@ -459,6 +474,31 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
   const move = (dt: number) => {
     positions();
+    const incoming = (s.communication?.messages ?? []).find(
+      (m) => m.to === "hero" && !privateNotified.has(m.id),
+    );
+    if (incoming) {
+      privateNotified.add(incoming.id);
+      Sound.se("notice");
+      toast(
+        `🔒 ${ui.name(incoming.from)}から個別通信（あなただけ）`,
+        "info",
+        2200,
+      );
+    }
+    const event = (s.publicEvents ?? []).find(
+      (e) => e.round === s.round && !notifiedPublic.has(e.id),
+    );
+    if (event && performance.now() >= nextPublicNotice) {
+      notifiedPublic.add(event.id);
+      nextPublicNotice = performance.now() + 4500;
+      Sound.se("notice");
+      toast(
+        `🔔 ${event.kind === "switch" ? "スイッチ" : "公開納品"}：${ui.name(event.from)} · ${ark2AreaDef(event.area).name} · ${Math.max(0, Math.floor((event.elapsed ?? Math.max(0, event.at - s.phaseAt)) / 1000))}秒 · ${event.kind === "switch" ? "押した本人の所在のみ確定" : "物資1個（陣営は不明）"}`,
+        "info",
+        4500,
+      );
+    }
     if (notifiedSeq !== s.seq)
       for (const claim of ark2View(s, "hero", false).statements.filter(
         (st) => st.kind === "claim" && !notifiedClaims.has(st.id),
@@ -625,15 +665,15 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
             ? ` · 検査${p.scanRound === s.round ? "済み" : "未使用"}`
             : "";
       return {
-        label: `物資 ${s.collected}/${s.target} · 手持ち ${p.bag}/2${p.alive ? ability : " · 観戦"}`,
-        cls: "ark-pick",
+        label: `手持ち【${p.bag}/2】${p.bag === 2 ? " 満杯・納品へ" : p.bag === 1 ? " 空き1・協力回収不可" : " 空き2"}\n物資 ${s.collected}/${s.target}${p.alive ? ability : " · 観戦"}`,
+        cls: `ark-pick${p.bag ? " ark2-bag-warning" : ""}`,
       };
     },
     notes: () => [
       s.phase === "entry"
         ? "受付奥の扉へ。全員の入場が済むまで時計は進みません。"
         : s.phase === "explore"
-          ? `${ark2Player(s, "hero").transit ? "秘密通路を移動中 · " : (ark2Player(s, "hero").hiddenUntil ?? 0) > s.t ? "隠れ中（最大6秒） · " : ""}${nearestNode() ? `${nearestNode()!.label} · ${ark2NodePeople(nearestNode()!)}人 / ${ark2NodeYield(nearestNode()!)}個 / ${ark2NodeDuration(nearestNode()!) / 1000}秒 · ` : ""}${ark2Player(s, "hero").pos ? ark2AreaDefName(ark2Area(ark2Player(s, "hero").pos!)) + " · " : ""}◇を探し、▣へ納品。探索中の会話は禁止。${ark2Player(s, "hero").search ? (ark2View(s, "hero", false).mine?.coopWaiting ? "協力相手待ち…近くの協力物資へ参加できます" : "回収中…離れると中断") : ""}`
+          ? `${ark2Player(s, "hero").transit ? "秘密通路を移動中 · " : (ark2Player(s, "hero").hiddenUntil ?? 0) > s.t ? "隠れ中（最大6秒） · " : ""}${nearestNode() ? `${nearestNode()!.label} · ${ark2NodePeople(nearestNode()!)}人 / ${ark2NodeYield(nearestNode()!)}個 / ${ark2NodeDuration(nearestNode()!) / 1000}秒 · ` : ""}${ark2Player(s, "hero").pos ? ark2AreaDefName(ark2Area(ark2Player(s, "hero").pos!)) + " · " : ""}◇を探し、▣へ納品。図書館の🔔は物資1個を公開納品。探索中の会話は禁止。${ark2Player(s, "hero").search ? (ark2View(s, "hero", false).mine?.coopWaiting ? "協力相手待ち…近くの協力物資へ参加できます" : "回収中…離れると中断") : ""}`
           : ["meeting", "vote"].includes(s.phase)
             ? "専用会議画面で個別相談・全体発信・匿名投票。"
             : "判定結果を確認してください。",
@@ -661,26 +701,51 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
         (from === "reception" && to === ARK2_ROOM) ||
         (from === "reception" && to === "main_arena")),
     extras: [
+      {
+        label: "感染者の作戦通信",
+        cls: "ark2-room-action",
+        show: () => s.p.hero?.role === "spreader" && !!s.p.hero.alive,
+        run: async () => openArkComms(s, true),
+      },
+      {
+        label: "所在確認スイッチ",
+        cls: "ark2-room-action",
+        show: () =>
+          ARK2_AREAS.some((a) =>
+            ui.engine.validate(s, "hero", { t: "switch", room: a.id }),
+          ),
+        run: async () => {
+          const a = ARK2_AREAS.find((a) =>
+            ui.engine.validate(s, "hero", { t: "switch", room: a.id }),
+          );
+          if (a) ark2Submit(ui, { t: "switch", room: a.id });
+        },
+      },
       ...ARK2_AREAS.filter((a) =>
-        ["lab", "power", "medical"].includes(a.id),
+        ["lab", "power", "medical", "library"].includes(a.id),
       ).map((a) => ({
+        cls: "ark2-room-action",
         label:
-          a.id === "lab"
-            ? "入室記録を確認"
-            : a.id === "power"
-              ? "妨害を復旧"
-              : "予防処置（物資1個）",
+          a.id === "library"
+            ? "🔔公開納品"
+            : a.id === "lab"
+              ? "入室記録を確認"
+              : a.id === "power"
+                ? "妨害を復旧"
+                : "予防処置（物資1個）",
         show: () =>
           ui.engine.validate(s, "hero", { t: "roomAction", room: a.id }),
         run: async () => {
           if (ark2Submit(ui, { t: "roomAction", room: a.id })) {
             Sound.se("confirm");
             toast(
-              a.id === "lab"
-                ? "入室記録を自分の記録へ保存"
-                : a.id === "power"
-                  ? "探索設備を復旧しました"
-                  : "この探索の予防処置を完了しました",
+              a.id === "library"
+                ? "公開納品を記録しました"
+                : a.id === "lab"
+                  ? "入室記録を自分の記録へ保存"
+                  : a.id === "power"
+                    ? "探索設備を復旧しました"
+                    : "この探索の予防処置を完了しました",
               "good",
               2300,
             );
@@ -708,7 +773,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
           );
           const to = await choose(
             "連絡路の行き先",
-            "手持ち0個で利用。出口で見られると目撃に残ります。",
+            "感染者専用。手持ち0個で利用。出口で見られると正体の強い手掛かりになります。",
             choices.map((v) => ({
               label: ark2AreaDef(ark2Area(v.pos)).name,
               value: v,
