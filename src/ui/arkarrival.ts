@@ -19,7 +19,7 @@ import {
   type Ark2Role,
 } from "../matches/ark_deduction";
 import { ark2RoleCard, ark2Asset } from "./games/arkdeduction";
-import { moveActor, setRouteTo, speedOf } from "../world/sim";
+import { moveActor, setRouteTo, setPathTo, speedOf } from "../world/sim";
 import { setReceptionCounter } from "../world/furniture";
 import {
   QUEUE_TILES,
@@ -342,10 +342,10 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
       if (
         r.serving &&
         r.serving !== "hero" &&
-        r.until > game.simTime + 1400 &&
+        r.until > game.simTime + 400 &&
         r.until !== Infinity
       )
-        r.until = game.simTime + 1400;
+        r.until = game.simTime + 400;
       for (const id of slot.players.filter(
         (id): id is NpcId => id !== "hero",
       )) {
@@ -378,8 +378,13 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
           ) {
             releaseReception(game, id);
             a.goal = undefined;
+            if (!game.flags[`arkParked:${game.day}:${id}`]) {
+              const i = slot.players.indexOf(id);
+              setPathTo(game, a, 15 + (i % 5) * 2, 10 + Math.floor(i / 5) * 3);
+              game.flags[`arkParked:${game.day}:${id}`] = true;
+            }
           }
-          moveActor(game, a, dt, speedOf(id));
+          moveActor(game, a, dt, speedOf(id) * 2.5);
         }
       }
       G.guide = !received("hero")
@@ -405,6 +410,8 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
     },
   });
   game.flags[doneKey] = true;
+  game.flags.rcpNoCounter = true;
+  setReceptionCounter(false);
   save();
 }
 export async function arkBriefing(slot: MatchSlot): Promise<void> {

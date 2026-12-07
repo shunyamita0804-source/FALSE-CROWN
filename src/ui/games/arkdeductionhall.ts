@@ -48,6 +48,7 @@ import { Sound } from "../../audio/audio";
 import { closeTalkLayers, type HallHooks } from "../hall";
 import { h, closeLayer, openLayer, toast, choose, type Layer } from "../dom";
 import { face } from "../art";
+import { furnitureOf, setReceptionCounter } from "../../world/furniture";
 import { setWorldCanvas } from "../worldcanvas";
 import { setScreenProvider } from "../worldscreen";
 import type { MatchUi } from "../matchui";
@@ -83,6 +84,8 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
       "--ark-ic-" + k,
       `url("${ark2Asset("ark_ic_" + k)}")`,
     );
+  game.flags.rcpNoCounter = true;
+  setReceptionCounter(false);
   const originalDoors = [...ROOMS.reception.doors];
   const arkDoor = originalDoors.find((d) => d.id === "to_ark2")!,
     legacy = originalDoors.find((d) => d.id === "to_quest")!;
@@ -390,22 +393,33 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
       };
     },
   });
-  setScreenProvider("main_arena", () => ({
-    key: `${s.phase}:${s.round}:${s.collected}`,
-    build: () =>
-      h(
-        "div",
-        { class: "ark-screen-preview ark2-hall-board" },
-        h("h1", null, "PANDEMIC ARK"),
-        h("b", { class: "ark2-kana" }, "パンデミック・アーク"),
-        h(
-          "p",
-          null,
-          `物資 ${s.collected}/${s.target} · 生存 ${ark2Alive(s).length}人`,
-        ),
-        h("small", null, `ROUND ${s.round}/4 · ${PHASE[s.phase]}`),
-      ),
-  }));
+  const board = furnitureOf("main_arena")?.board;
+  if (board)
+    setWorldCanvas("ark2_wall_screen", {
+      room: "main_arena",
+      rect: { x: board.x, y: board.y, w: board.width, h: board.height },
+      base: { w: 1000, h: 300 },
+      depth: 41.5,
+      get: () => ({
+        key: `${s.phase}:${s.round}:${s.collected}`,
+        draw(g) {
+          g.fillStyle = "#10242e";
+          g.fillRect(0, 0, 1000, 300);
+          g.textAlign = "center";
+          g.fillStyle = "#d4edf0";
+          g.font = "bold 64px sans-serif";
+          g.fillText("PANDEMIC ARK", 500, 105);
+          g.font = "24px sans-serif";
+          g.fillText("パンデミック・アーク", 500, 155);
+          g.fillText(
+            `物資 ${s.collected}/${s.target} · ROUND ${s.round}/4`,
+            500,
+            230,
+          );
+        },
+      }),
+    });
+  setScreenProvider("main_arena", () => null);
   const openDiscussion = () => {
     ui.local.ark2Tab = "meeting";
     if (ui.hallBack) ui.rerender();
@@ -574,6 +588,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     ui.hallBack?.();
     closeTalkLayers();
     setFieldRules(null);
+    setWorldCanvas("ark2_wall_screen", null);
     setWorldCanvas("ark2_tasks", null);
     setWorldCanvas("ark2_sight", null);
     setScreenProvider("main_arena", null);

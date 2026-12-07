@@ -2156,22 +2156,22 @@ export class FieldScene extends Phaser.Scene {
     const defs = worldCanvasDefs();
     for (const [id, c] of this.worldCanvases) {
       const def = defs.get(id);
-      if (!def || def.room !== this.roomId || c.room !== this.roomId) { c.img.destroy(); this.worldCanvases.delete(id); }
+      if (!def || def.room !== this.roomId || c.room !== this.roomId) { c.img.destroy(); this.worldCanvases.delete(id); this.textures.remove(`wcanvas:${id}`); }
     }
     for (const [id, def] of defs) {
       if (def.room !== this.roomId) continue;
       let c = this.worldCanvases.get(id);
       if (c && now - c.at < 200) continue;
       const content = def.get();
-      if (!content) { if (c) { c.img.destroy(); this.worldCanvases.delete(id); } continue; }
+      if (!content) { if (c) { c.img.destroy(); this.worldCanvases.delete(id); this.textures.remove(`wcanvas:${id}`); } continue; }
       const key = `${content.key}|${canvasImageVer()}`;
       if (!c) {
         const texKey = `wcanvas:${id}`;
-        const RES = 2;
+        const RES = Math.min(2, 2048 / Math.max(def.base.w, def.base.h));
         let tex = this.textures.exists(texKey) ? (this.textures.get(texKey) as Phaser.Textures.CanvasTexture) : null;
-        if (!tex || tex.width !== def.base.w * RES || tex.height !== def.base.h * RES) {
+        if (!tex || tex.width !== Math.floor(def.base.w * RES) || tex.height !== Math.floor(def.base.h * RES)) {
           if (tex) this.textures.remove(texKey);
-          tex = this.textures.createCanvas(texKey, def.base.w * RES, def.base.h * RES)!;
+          tex = this.textures.createCanvas(texKey, Math.floor(def.base.w * RES), Math.floor(def.base.h * RES))!;
         }
         const img = this.add.image(def.rect.x, def.rect.y, texKey).setOrigin(0).setDisplaySize(def.rect.w, def.rect.h).setDepth(def.depth);
         c = { img, tex, key: '', room: this.roomId, at: 0 };

@@ -279,48 +279,27 @@ const fs = require("node:fs");
       JSON.stringify(s),
     );
 
-    await page.locator(".ark2-hall-board").waitFor({ state: "attached" });
-    const boardFit = await page.evaluate(() => {
-      const el = document.querySelector(".ark2-hall-board"),
-        r = el.getBoundingClientRect();
-      return [...el.children].every((c) => {
-        const q = c.getBoundingClientRect();
+    await page.waitForTimeout(500);
+    check(
+      "screen is attached to the wall behind characters",
+      await page.evaluate(() => {
+        const c = window.__fc.field().worldCanvases.get("ark2_wall_screen");
         return (
-          q.left >= r.left - 1 &&
-          q.right <= r.right + 1 &&
-          q.top >= r.top - 1 &&
-          q.bottom <= r.bottom + 1
+          !!c &&
+          c.img.depth > 41 &&
+          c.img.depth < 100 &&
+          !document.querySelector(".ark2-hall-board")
         );
-      });
-    });
-    check("hall board contains all title and round text", boardFit);
+      }),
+    );
+    check(
+      "reception counter and staff are withdrawn",
+      await page.evaluate(() => {
+        const f = window.__fc.sim.furnitureOf("reception");
+        return window.__fc.G.state.flags.rcpNoCounter && !f.staff?.length;
+      }),
+    );
     await shot("04b-hall-board");
-    if (process.env.ARK_BOARD_ONLY) {
-      await page.setViewportSize({ width: 844, height: 390 });
-      await page.addStyleTag({ content: "#safe-probe{padding:0!important}" });
-      await page.evaluate(() => window.dispatchEvent(new Event("resize")));
-      await page.waitForTimeout(900);
-      check(
-        "hall text fits after resize to 844x390",
-        await page.evaluate(() => {
-          const el = document.querySelector(".ark2-hall-board"),
-            r = el.getBoundingClientRect();
-          return [...el.children].every((c) => {
-            const q = c.getBoundingClientRect();
-            return (
-              q.top >= r.top - 1 &&
-              q.bottom <= r.bottom + 1 &&
-              q.left >= r.left - 1 &&
-              q.right <= r.right + 1
-            );
-          });
-        }),
-      );
-      await shot("04c-hall-board-844");
-      console.log(`${passed}/${total} board`);
-      if (passed !== total) process.exitCode = 1;
-      return;
-    }
     check(
       "new protocol and exact 11-role roster",
       await page.evaluate(() => {
@@ -349,6 +328,18 @@ const fs = require("node:fs");
       return G.state.match.state.phase === "explore";
     });
     check("exploration starts after everyone physically enters", entered);
+    await page.waitForTimeout(500);
+    check(
+      "map overlays stay within mobile texture limits",
+      await page.evaluate(() => {
+        const cs = window.__fc.field().worldCanvases;
+        return ["ark2_tasks", "ark2_sight"].every((id) => {
+          const c = cs.get(id);
+          return c && c.tex.width <= 2048 && c.tex.height <= 2048;
+        });
+      }),
+    );
+
     await page.waitForFunction(
       () => !window.__fc.G.heroBusy && window.__fc.field().viewReady(),
       null,
