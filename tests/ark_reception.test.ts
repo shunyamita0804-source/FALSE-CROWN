@@ -50,3 +50,29 @@ describe("ARK receipt queue resumption", () => {
       expect(s.actors[head].pos.room).toBe(RECEPTION);
     });
 });
+
+describe("ARK single-occupancy receipt", () => {
+  it("reserves the room for an incoming person and until the recipient has left", async () => {
+    const { arkReceiptBusy } = await import("../src/world/ark_reception");
+    const s = freshState(42),
+      npc = NPC_IDS[0];
+    s.day = 2;
+    for (const a of Object.values(s.actors)) {
+      a.goal = undefined;
+      placeIn(s, a.id, "main_arena");
+    }
+    expect(arkReceiptBusy(s, "hero")).toBe(false);
+    s.actors[npc].goal = {
+      kind: "goto",
+      room: "reception",
+      note: "reception",
+      until: 10000,
+    };
+    expect(arkReceiptBusy(s, "hero")).toBe(true);
+    placeIn(s, npc, "reception");
+    s.flags[`arkTablet:2:${npc}`] = true;
+    expect(arkReceiptBusy(s, "hero")).toBe(true);
+    placeIn(s, npc, "main_arena");
+    expect(arkReceiptBusy(s, "hero")).toBe(false);
+  });
+});

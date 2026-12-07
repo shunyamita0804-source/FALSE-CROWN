@@ -16,3 +16,14 @@ export function resumeArkReceptionRoute(state: GameState, id: CharId): void {
   const index = queueIndex(state, id);
   if (index >= 0) setRouteTo(state, a, RECEPTION, QUEUE_TILES[index]);
 }
+/** The active receipt reserves the whole room, including an NPC still walking there. */
+export function arkReceiptBusy(state: GameState, who: CharId): boolean {
+  return Object.values(state.actors).some(
+    (a) =>
+      a.id !== who &&
+      a.alive &&
+      (a.pos.room === RECEPTION ||
+        (a.goal?.note === "reception" &&
+          !state.flags[`arkTablet:${state.day}:${a.id}`])),
+  );
+}

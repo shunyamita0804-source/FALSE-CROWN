@@ -1,4 +1,7 @@
-import { resumeArkReceptionRoute } from "../world/ark_reception";
+import {
+  resumeArkReceptionRoute,
+  arkReceiptBusy,
+} from "../world/ark_reception";
 /** DAY2: physically collect a private tablet, reveal a role, return for the hall-screen briefing. */
 import { G, save } from "../app/game";
 import type { MatchSlot } from "../core/types";
@@ -7,8 +10,15 @@ import { Sound } from "../audio/audio";
 import { t } from "../i18n/i18n";
 import type { ArkState } from "../matches/ark";
 import { arkField } from "../matches/ark_field";
-import { ARK2, ARK2_ROLE, ARK2_ROLES, ark2Assign, isArk2, type Ark2Role } from '../matches/ark_deduction';
-import { ark2RoleCard } from './games/arkdeduction';
+import {
+  ARK2,
+  ARK2_ROLE,
+  ARK2_ROLES,
+  ark2Assign,
+  isArk2,
+  type Ark2Role,
+} from "../matches/ark_deduction";
+import { ark2RoleCard, ark2Asset } from "./games/arkdeduction";
 import { moveActor, setRouteTo, speedOf } from "../world/sim";
 import { setReceptionCounter } from "../world/furniture";
 import {
@@ -27,14 +37,58 @@ import "./games/ark.css";
 async function arkRolePreference(slot: MatchSlot): Promise<void> {
   const st = slot.state;
   if (!isArk2(st) || st.assigned) return;
-  await new Promise<void>(resolve => {
+  await new Promise<void>((resolve) => {
     let layer: ReturnType<typeof openLayer>;
     const select = (role?: Ark2Role) => {
-      ark2Assign(st, role); ARK2.settle?.(G.state!, st); save(); closeLayer(layer); resolve();
+      ark2Assign(st, role);
+      ARK2.settle?.(G.state!, st);
+      save();
+      closeLayer(layer);
+      resolve();
     };
     const available = G.state!.actors.hero.pieces >= 1;
-    const body = h('div', { class: 'ark2-choice-options' }, ARK2_ROLES.map(role => h('div', { class: 'col', style: 'align-items:center;gap:10px;max-width:230px' }, ark2RoleCard(role, true), h('small', null, ARK2_ROLE[role].goal), button(`${ARK2_ROLE[role].name}を希望`, () => select(role), { disabled: !available }))));
-    layer = openLayer(h('div', { class: 'overlay ark2-choice' }, h('div', { class: 'panel' }, h('h2', null, '非公開の役職希望'), h('p', null, 'ピース1個。当選した場合だけ消費します。定員超過は抽選。落選時は残りの役職へランダム配属。'), body, h('p', { class: 'dim small' }, `所持ピース：${G.state!.actors.hero.pieces}。希望・当落・支払いはほかの参加者に公開しません。`), button('希望せずランダムで参加', () => select(), { kind: 'primary' }))), { pausesClock: true, name: 'ark2Preference' });
+    const body = h(
+      "div",
+      { class: "ark2-choice-options" },
+      ARK2_ROLES.map((role) =>
+        h(
+          "div",
+          {
+            class: "col",
+            style: "align-items:center;gap:10px;max-width:230px",
+          },
+          ark2RoleCard(role, true),
+          h("small", null, ARK2_ROLE[role].goal),
+          button(`${ARK2_ROLE[role].name}を希望`, () => select(role), {
+            disabled: !available,
+          }),
+        ),
+      ),
+    );
+    layer = openLayer(
+      h(
+        "div",
+        { class: "overlay ark2-choice" },
+        h(
+          "div",
+          { class: "panel" },
+          h("h2", null, "非公開の役職希望"),
+          h(
+            "p",
+            null,
+            "ピース1個。当選した場合だけ消費します。定員超過は抽選。落選時は残りの役職へランダム配属。",
+          ),
+          body,
+          h(
+            "p",
+            { class: "dim small" },
+            `所持ピース：${G.state!.actors.hero.pieces}。希望・当落・支払いはほかの参加者に公開しません。`,
+          ),
+          button("希望せずランダムで参加", () => select(), { kind: "primary" }),
+        ),
+      ),
+      { pausesClock: true, name: "ark2Preference" },
+    );
   });
 }
 
@@ -47,7 +101,13 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
     const body = h("div", { class: "ark-boot-body" });
     const frame = h(
       "div",
-      { class: "ark-role-device", "data-testid": "ark-role-device" },
+      {
+        class: `ark-role-device${isArk2(slot.state) ? " ark2-art-device" : ""}`,
+        "data-testid": "ark-role-device",
+        style: isArk2(slot.state)
+          ? `--ark-tablet-image:url("${ark2Asset("ark_tablet_bezel")}");--ark-off-image:url("${ark2Asset("ark_tablet_screen_off")}");--ark-glass-image:url("${ark2Asset("ark_tablet_glass")}")`
+          : undefined,
+      },
       h("div", { class: "ark-device-camera" }),
       body,
     );
@@ -57,14 +117,51 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
         body.append(
           h("small", null, "PERSONAL TABLET"),
           h("h2", null, "PANDEMIC ARK"),
+          h("span", { class: "ark2-kana" }, "パンデミック・アーク"),
           h("p", null, "この画面は、あなたにだけ表示されます。"),
           button(
             "電源を入れる",
             () => {
               powered = true;
+              frame.classList.add("booting");
+              if (isArk2(slot.state)) {
+                frame.style.setProperty(
+                  "--ark-tablet-image",
+                  `url("${ark2Asset("ark_tablet_bezel_pressed")}")`,
+                );
+                setTimeout(
+                  () =>
+                    frame.style.setProperty(
+                      "--ark-tablet-image",
+                      `url("${ark2Asset("ark_tablet_bezel")}")`,
+                    ),
+                  180,
+                );
+              }
+              Sound.se("toggle");
+              body.replaceChildren(
+                h(
+                  "div",
+                  { class: "ark2-boot-sequence" },
+                  h("b", null, "PANDEMIC ARK"),
+                  h("span", null, "パンデミック・アーク"),
+                  h("img", {
+                    class: "ark2-card-back",
+                    src: ark2Asset("ark_role_back"),
+                    alt: "役職認証中",
+                  }),
+                  h("p", null, "認証中…"),
+                ),
+              );
+              window.setTimeout(() => Sound.se("tick"), 550);
+              window.setTimeout(() => Sound.se("tick"), 1100);
+              window.setTimeout(() => {
+                frame.classList.remove("booting");
+                Sound.se("cardSlide");
+                draw();
+              }, 1800);
               frame.classList.add("powered");
               Sound.se("confirm");
-              draw();
             },
             { cls: "ark-power", kind: "primary" },
           ),
@@ -72,7 +169,40 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
       else {
         if (isArk2(slot.state)) {
           const role = slot.state.p.hero!.role;
-          body.append(h('div', { class: 'ark2-role-reveal' }, ark2RoleCard(role), h('div', null, h('small', null, 'PRIVATE · あなただけの役職'), h('h1', { style: `color:${ARK2_ROLE[role].color}` }, ARK2_ROLE[role].name), h('p', null, ARK2_ROLE[role].goal), h('p', null, ARK2_ROLE[role].ability), h('small', null, '役職の申告は自由。端末を他人に見せて正体を証明することはできません。'), button('役職を確認した', () => { s.flags[`arkRole:${s.day}`] = true; save(); closeLayer(layer); resolve(); }, { kind: 'primary' }))));
+          body.append(
+            h(
+              "div",
+              { class: "ark2-role-reveal" },
+              ark2RoleCard(role),
+              h(
+                "div",
+                null,
+                h("small", null, "PRIVATE · あなただけの役職"),
+                h(
+                  "h1",
+                  { style: `color:${ARK2_ROLE[role].color}` },
+                  ARK2_ROLE[role].name,
+                ),
+                h("p", null, ARK2_ROLE[role].goal),
+                h("p", null, ARK2_ROLE[role].ability),
+                h(
+                  "small",
+                  null,
+                  "役職の申告は自由。端末を他人に見せて正体を証明することはできません。",
+                ),
+                button(
+                  "役職を確認した",
+                  () => {
+                    s.flags[`arkRole:${s.day}`] = true;
+                    save();
+                    closeLayer(layer);
+                    resolve();
+                  },
+                  { kind: "primary" },
+                ),
+              ),
+            ),
+          );
           return;
         }
         const role = arkField(st).roles.hero,
@@ -121,11 +251,34 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
   for (const id of slot.players)
     if (id !== "hero" && !received(id))
       delete game.flags[`rcp:${game.day}:${id}`];
+  if (!game.flags[`arkSerial:${game.day}`]) {
+    for (const id of slot.players) {
+      releaseReception(game, id);
+      if (id !== "hero") {
+        const a = game.actors[id];
+        a.goal = undefined;
+        a.path = [];
+        a.route = [];
+        a.step = undefined;
+        if (a.pos.room === RECEPTION) {
+          a.goal = {
+            kind: "goto",
+            room: "main_arena",
+            note: "reception_done",
+            until: game.simTime + 600000,
+          };
+          setRouteTo(game, a, "main_arena");
+        }
+      }
+    }
+    game.flags[`arkSerial:${game.day}`] = true;
+  }
   let revealBusy = false;
   const reveal = async () => {
     if (revealBusy) return;
     revealBusy = true;
     try {
+      await arkRolePreference(slot);
       await arkRoleReveal(slot);
     } finally {
       revealBusy = false;
@@ -168,7 +321,7 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
           "div",
           { class: "ark-receipt" },
           h("b", null, "専用タブレットを受け取りました"),
-          button("タブレットの電源を入れる", () => void reveal(), {
+          button("役職希望を選び、タブレットを起動", () => void reveal(), {
             kind: "primary",
           }),
         );
@@ -200,7 +353,10 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
         if (!received(id) && game.flags[`rcp:${game.day}:${id}`]) {
           game.flags[`arkTablet:${game.day}:${id}`] = true;
         }
-        if (!received(id) && a.goal?.note !== "reception") {
+        const receiptOccupied =
+          arkReceiptBusy(game, id) ||
+          (!!game.flags[`arkHeroWaiting:${game.day}`] && !received("hero"));
+        if (!received(id) && a.goal?.note !== "reception" && !receiptOccupied) {
           const q = reserveQueue(game, id);
           if (typeof q === "number") {
             a.goal = {
@@ -252,7 +408,6 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
   save();
 }
 export async function arkBriefing(slot: MatchSlot): Promise<void> {
-  await arkRolePreference(slot);
   await arkReception(slot);
   G.fieldVisible = true;
   G.camFocus = { x: 8, y: 4 };
@@ -264,20 +419,21 @@ export async function arkBriefing(slot: MatchSlot): Promise<void> {
         { class: "ark-screen-preview" },
         h("small", null, "DAY 2 · MAIN MATCH"),
         h("h1", null, "PANDEMIC ARK"),
+        h("b", { class: "ark2-kana" }, "パンデミック・アーク"),
         h("p", null, "信じるのは、言葉か、行動か。"),
       ),
   }));
   await new Promise((r) => setTimeout(r, 900));
   await screenZoom("PANDEMIC ARK", "in", {
     order: "DAY 2 · MAIN MATCH",
-    sub: "11人の隔離施設",
+    sub: "パンデミック・アーク · 11人の隔離施設",
   });
   releaseZoom();
   try {
     await G.ui.rulesScreen("ark", { prison: false });
     await screenZoom("PANDEMIC ARK", "out", {
       order: "DAY 2 · MAIN MATCH",
-      sub: "11人の隔離施設",
+      sub: "パンデミック・アーク · 11人の隔離施設",
     });
   } finally {
     G.camFocus = null;

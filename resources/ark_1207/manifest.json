@@ -1,0 +1,174 @@
+{
+  "date": "2026-12-07",
+  "source": "オーナー提供の担当別成果物ZIP。感染者は修正01。既存の他競技画像を上書きしない。",
+  "assets": [
+    {
+      "file": "public/assets/ui/ark/ark_ic_claim.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "bfd8d842f8fdf8f93ed3c3edf4b1f197c2419f0d6fb7c142bc00927e842e7897",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_contact.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "dc467d005d95f13fe224a3edebf58cd7e1e4d784e66253c8208b179a31eb2761",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_coop2.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "84be7f9ba02252e979647e64794cf72e7663527bdcee575fa631c6a3f7284405",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_coop3.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "10148fe651d343a5f496206cabcc3efb07a150f309d4371f93c4fc7a17caf2a8",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_hide.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "804f60c978d63526195efad61cf762ebcde16ed9c9675c3e346f0ebc345b629f",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_passage.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "5b4598db5fcbed1994fa9f2deacddfb3bbce467be28e2d9f72771cef7b02629c",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_private.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "b03d1d6d39febb2c4fec7eb21d0a7552a68566dc46965cf54634c5990b98cc94",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_public.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "af92ccc7ceb1a9f414f4129f3c5ee70044b49513736d5ad3a1634040503a71f0",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_question.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "e4bab98a35717772bf9fdaafaffd1a5aeeb601fc8e7bcfc702f85fd4ce6c2d3f",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_records.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "793cef31e5d0d7984bf36659e867775cab18ecb710accd461276a2368233394a",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_refute.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "1f1b56de39b4c727f1c72512a789fdc70ae53b923bd5fcaa57d2571945892879",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_report.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "23102a70d256e40ad3aff8b1fd05c2686c0b594b3f38180c873c61a983a0b790",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_slow.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "3be657a753ecd0a04027516dd4d10813f66d37a15b7e6a4133916573027987b0",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_supply.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "632967401186b413e91358851a706279b9204d0bd6f06a086e55b31b07e00194",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_suspect.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "6918ebc73d96bca9a493893cea6a63d753741a25c6e680592f6936c994a1795c",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_trust.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "a61e7bd930cd02e44b1e00217dfa62a9c48b0f381b4b644fb60bee7741c60006",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_vote.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "e083b4a478c0c3fa37e8eb34975f9f8e8e8e6cc3677072543924b21f67d1fb5e",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_ic_witness.png",
+      "source_library_file_id": "libfile_fcc2f4a7b05c81919096da2eeb1575ab",
+      "sha256": "7fb49a1f22f9ddd825d9d957ef3c57b2a3fa52c278c4461ca2e234b2b062757e",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_role_back.png",
+      "source_library_file_id": "libfile_c34ba709e4dc81919fdb4dc24ccc7909",
+      "sha256": "915c786a1991cd353c1e4ac58f40e671df1780bf0138ee4b12d46665437d2f0f",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_role_citizen.png",
+      "source_library_file_id": "libfile_c34ba709e4dc81919fdb4dc24ccc7909",
+      "sha256": "95e54f1ac88fde10d3c9624322b122307f9e49e9a87c2217e4e161be80ed2dba",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_role_frame.png",
+      "source_library_file_id": "libfile_c34ba709e4dc81919fdb4dc24ccc7909",
+      "sha256": "199fc3fdba9c36fb3ecf4c38fb86fd16bc30f17240ccf181e055960b561761bf",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_role_infected.png",
+      "source_library_file_id": "libfile_c34ba709e4dc81919fdb4dc24ccc7909",
+      "sha256": "ada8509c5fc5c344b557b503c928638a39ba2b525a888ed1bd06ec14227669f2",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_role_insider.png",
+      "source_library_file_id": "libfile_c34ba709e4dc81919fdb4dc24ccc7909",
+      "sha256": "2a5116cbfb238d91079f77ed8c7e20aec59e04b215999bac4f7df8bc261600d3",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_role_inspector.png",
+      "source_library_file_id": "libfile_c34ba709e4dc81919fdb4dc24ccc7909",
+      "sha256": "6013bb14268ca47cc1853593ba2f7cc67de7bd529fc3bf0ed9e29bb1df20f5d2",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_tablet_bezel.png",
+      "source_library_file_id": "libfile_2f7cadc2c92881919976c44b330581cf",
+      "sha256": "aa7f80448321900dd93291f78d5136cb08bb6f07677443ee4d0edd4e245d838f",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_tablet_bezel_pressed.png",
+      "source_library_file_id": "libfile_2f7cadc2c92881919976c44b330581cf",
+      "sha256": "0b533d5c5f7c7d2d0d345bdce84524a01e1b89a096bf63490f1ea5e73e353172",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_tablet_glass.png",
+      "source_library_file_id": "libfile_2f7cadc2c92881919976c44b330581cf",
+      "sha256": "7826c5fdd21d2c650eef9626bfa4f22c938db12fbc250ecc9cffd4dc37303a31",
+      "original_png_preserved": true
+    },
+    {
+      "file": "public/assets/ui/ark/ark_tablet_screen_off.png",
+      "source_library_file_id": "libfile_2f7cadc2c92881919976c44b330581cf",
+      "sha256": "8c63730479b26a7b2555582fe16145b242d196e17ea66c2aa6c068edb66849e0",
+      "original_png_preserved": true
+    }
+  ]
+}

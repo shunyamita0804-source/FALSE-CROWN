@@ -1,3 +1,4 @@
+import { arkReceiptBusy } from '../world/ark_reception';
 import { arkBriefing } from '../ui/arkarrival';
 /**
  * ゲーム全体の進行（1 日の流れ）と、フィールド・UI・ロジックの橋渡し。
@@ -380,6 +381,11 @@ export const G = {
         const roomUse = !!G.strategy || !!G.hall?.hooks.room;
         const meetingDoor = (here === HALL && isMeetingRoom(d.to)) || (isMeetingRoom(here) && d.to === HALL);
         // 管理人の窓口を開く競技では、ホールと受付室の間の扉も通れる（core/desk.ts）
+        if (G.hall?.slot.id === 'ark' && s.phase === 'rules' && !s.flags[`arkDistribution:${s.day}`] && d.to === RECEPTION && arkReceiptBusy(s, 'hero')) {
+          s.flags[`arkHeroWaiting:${s.day}`] = true;
+          toast('受付は1人ずつです。前の人が出るまでお待ちください。', 'info', 1800);
+          return;
+        }
         const deskDoor = !!G.hall?.hooks.desk && ((here === HALL && d.to === RECEPTION) || (here === RECEPTION && d.to === HALL));
         // 競技の会場が何部屋かに分かれている競技（クラウン・クエストの広場と A・B・C 室）
         const venueDoor = !!G.hall?.hooks.door?.(here, d.to);

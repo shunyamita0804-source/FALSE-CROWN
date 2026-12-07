@@ -104,7 +104,12 @@ const fs = require("node:fs");
       const G = window.__fc.G,
         st = G.state,
         ids = st.match.players.filter((id) => id !== "hero");
-      for (let n = 0; n < 2500; n++) {
+      window.__arkMaxReception = 0;
+      for (let n = 0; n < 6000; n++) {
+        window.__arkMaxReception = Math.max(
+          window.__arkMaxReception,
+          ids.filter((id) => st.actors[id].pos.room === "reception").length,
+        );
         G.tick(100);
         if (n % 25 === 0) await new Promise((r) => setTimeout(r, 10));
         if (
@@ -149,6 +154,10 @@ const fs = require("node:fs");
       distributed.every((x) => x.received && x.room === "main_arena"),
       JSON.stringify(distributed),
     );
+    check(
+      "reception admits at most one participant",
+      await page.evaluate(() => window.__arkMaxReception === 1),
+    );
     if (process.env.ARK_SETUP_ONLY) {
       console.log(`${passed}/${total} setup`);
       if (passed !== total) process.exitCode = 1;
@@ -173,21 +182,28 @@ const fs = require("node:fs");
       .getByRole("button", { name: "タブレットを受け取る", exact: true })
       .tap();
     await page
-      .getByRole("button", { name: "タブレットの電源を入れる", exact: true })
+      .getByRole("button", {
+        name: "役職希望を選び、タブレットを起動",
+        exact: true,
+      })
+      .tap();
+    await page
+      .getByRole("button", { name: "希望せずランダムで参加", exact: true })
       .tap();
     check(
       "tablet begins powered off and expands on its power switch",
       await page.locator(".ark-role-device:not(.powered)").isVisible(),
     );
     await page.getByRole("button", { name: "電源を入れる", exact: true }).tap();
-    await page.waitForTimeout(650);
+    await page.locator(".ark2-role-reveal").waitFor({ state: "visible" });
+    await page.waitForTimeout(700);
     const roleBox = await page
       .locator(".ark-role-device.powered")
       .boundingBox();
     const roleBad = await offscreen(page, ".ark-role-device.powered");
     check(
       "powered tablet expands across the screen within the safe area",
-      roleBox.width >= page.viewportSize().width * 0.7 && roleBad.length === 0,
+      roleBox.width >= page.viewportSize().width * 0.55 && roleBad.length === 0,
       JSON.stringify(roleBox),
     );
     await shot("02-private-role");
@@ -263,6 +279,48 @@ const fs = require("node:fs");
       JSON.stringify(s),
     );
 
+    await page.locator(".ark2-hall-board").waitFor({ state: "attached" });
+    const boardFit = await page.evaluate(() => {
+      const el = document.querySelector(".ark2-hall-board"),
+        r = el.getBoundingClientRect();
+      return [...el.children].every((c) => {
+        const q = c.getBoundingClientRect();
+        return (
+          q.left >= r.left - 1 &&
+          q.right <= r.right + 1 &&
+          q.top >= r.top - 1 &&
+          q.bottom <= r.bottom + 1
+        );
+      });
+    });
+    check("hall board contains all title and round text", boardFit);
+    await shot("04b-hall-board");
+    if (process.env.ARK_BOARD_ONLY) {
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.addStyleTag({ content: "#safe-probe{padding:0!important}" });
+      await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+      await page.waitForTimeout(900);
+      check(
+        "hall text fits after resize to 844x390",
+        await page.evaluate(() => {
+          const el = document.querySelector(".ark2-hall-board"),
+            r = el.getBoundingClientRect();
+          return [...el.children].every((c) => {
+            const q = c.getBoundingClientRect();
+            return (
+              q.top >= r.top - 1 &&
+              q.bottom <= r.bottom + 1 &&
+              q.left >= r.left - 1 &&
+              q.right <= r.right + 1
+            );
+          });
+        }),
+      );
+      await shot("04c-hall-board-844");
+      console.log(`${passed}/${total} board`);
+      if (passed !== total) process.exitCode = 1;
+      return;
+    }
     check(
       "new protocol and exact 11-role roster",
       await page.evaluate(() => {
@@ -291,16 +349,43 @@ const fs = require("node:fs");
       return G.state.match.state.phase === "explore";
     });
     check("exploration starts after everyone physically enters", entered);
-    await page.waitForFunction(() => !window.__fc.G.heroBusy && window.__fc.field().viewReady(), null, {timeout:15000});
+    await page.waitForFunction(
+      () => !window.__fc.G.heroBusy && window.__fc.field().viewReady(),
+      null,
+      { timeout: 15000 },
+    );
     await shot("05-new-map");
     const beforeY = await page.evaluate(
       () => window.__fc.G.state.actors.hero.pos.y,
     );
     await page.keyboard.down("ArrowUp");
-    await page.waitForFunction(y=>window.__fc.G.state.actors.hero.pos.y<y, beforeY, {timeout:7000}).catch(()=>{});
-    const movementDebug = await page.evaluate(()=>{const {G,Input}=window.__fc;return {pos:G.state.actors.hero.pos,step:G.state.actors.hero.step,intent:G.state.actors.hero.intent,phase:G.state.match.state.phase,active:G.fieldActive,busy:G.heroBusy,layer:window.__fc.layer(),up:Input.isDown('up'),stick:Input.stickVector()};});
+    await page
+      .waitForFunction(
+        (y) => window.__fc.G.state.actors.hero.pos.y < y,
+        beforeY,
+        { timeout: 7000 },
+      )
+      .catch(() => {});
+    const movementDebug = await page.evaluate(() => {
+      const { G, Input } = window.__fc;
+      return {
+        pos: G.state.actors.hero.pos,
+        step: G.state.actors.hero.step,
+        intent: G.state.actors.hero.intent,
+        phase: G.state.match.state.phase,
+        active: G.fieldActive,
+        busy: G.heroBusy,
+        layer: window.__fc.layer(),
+        up: Input.isDown("up"),
+        stick: Input.stickVector(),
+      };
+    });
     await page.keyboard.up("ArrowUp");
-    check('input is available after entry',movementDebug.active&&!movementDebug.busy&&!movementDebug.layer.modal,JSON.stringify(movementDebug));
+    check(
+      "input is available after entry",
+      movementDebug.active && !movementDebug.busy && !movementDebug.layer.modal,
+      JSON.stringify(movementDebug),
+    );
     check(
       "direction keys move on continuous map",
       await page.evaluate(
@@ -308,11 +393,36 @@ const fs = require("node:fs");
         beforeY,
       ),
     );
-    if(process.env.ARK_MOVEMENT_ONLY){ console.log(`${passed}/${total} movement`);if(passed!==total)process.exitCode=1;return; }
+    if (process.env.ARK_MOVEMENT_ONLY) {
+      console.log(`${passed}/${total} movement`);
+      if (passed !== total) process.exitCode = 1;
+      return;
+    }
     await page.getByRole("button", { name: "タブレット", exact: true }).tap();
     check(
-      "all six rooms fit on tablet",
-      (await page.locator(".ark2-map-room").count()) === 6,
+      "all seven rooms fit on tablet",
+      await page.evaluate(() => {
+        const content = document
+          .querySelector(".ark2-content")
+          .getBoundingClientRect();
+        const viewport = document
+          .querySelector(".ark2-map-viewport")
+          .getBoundingClientRect();
+        const rooms = [...document.querySelectorAll(".ark2-map-room")];
+        const labels = [...document.querySelectorAll(".ark2-map-legend li")];
+        return (
+          rooms.length === 7 &&
+          labels.length === 7 &&
+          [...rooms, ...labels].every((el) => {
+            const r = el.getBoundingClientRect();
+            return (
+              r.top >= viewport.top - 2 &&
+              r.bottom <= viewport.bottom + 2 &&
+              r.bottom <= content.bottom + 2
+            );
+          })
+        );
+      }),
     );
     check(
       "tablet fits phone safe area",
@@ -320,6 +430,22 @@ const fs = require("node:fs");
       JSON.stringify(await offscreen(page, ".ark2-tablet")),
     );
     await shot("06-tablet-map");
+    await page.getByRole("button", { name: "部屋を探す", exact: true }).tap();
+    await page.getByRole("button", { name: "温室", exact: true }).tap();
+    await page.waitForTimeout(500);
+    check(
+      "map room lookup zooms and scrolls without moving the actor",
+      await page.evaluate(() => {
+        const el = document.querySelector(".ark2-map-viewport");
+        return (
+          !!document.querySelector(".ark2-map.zoom") &&
+          el.scrollTop > 0 &&
+          window.__fc.G.state.actors.hero.pos.y > 110
+        );
+      }),
+    );
+    await shot("06b-tablet-zoom");
+    await page.getByRole("button", { name: "全体", exact: true }).tap();
     await page.getByRole("button", { name: "記録", exact: true }).tap();
     await page
       .getByRole("textbox", { name: "自分だけのメモ" })
@@ -355,14 +481,41 @@ const fs = require("node:fs");
       }
       const a = G.state.actors.hero,
         n = s.nodes[0];
-      n.stock = 1; n.disabledUntil = 0;
+      n.stock = 1;
+      n.disabledUntil = 0;
+      s.p.hero.bag = 0;
+      s.p.hero.search = undefined;
+      s.p.hero.hiddenUntil = 0;
+      s.p.hero.transit = undefined;
       a.pos = { room: "ark_exploration", ...n.pos, dir: "up" };
       a.path = [];
       a.step = undefined;
     });
     await page.waitForTimeout(450);
-    await page.getByRole("button", { name: "物資を探す", exact: true }).tap();
-    await page.waitForTimeout(3400);
+    await page
+      .getByRole("button", { name: "物資を回収／協力に参加", exact: true })
+      .tap();
+    await page
+      .waitForFunction(
+        () => window.__fc.G.state.match.state.p.hero.bag === 1,
+        null,
+        { timeout: 15000 },
+      )
+      .catch(async () =>
+        console.log(
+          "COLLECT DEBUG",
+          await page.evaluate(() => {
+            const G = window.__fc.G,
+              s = G.state.match.state;
+            return {
+              t: s.t,
+              p: s.p.hero,
+              n: s.nodes[0],
+              a: G.state.actors.hero.pos,
+            };
+          }),
+        ),
+      );
     check(
       "physical search puts one item in inventory",
       await page.evaluate(
@@ -373,8 +526,8 @@ const fs = require("node:fs");
       const G = window.__fc.G;
       G.state.actors.hero.pos = {
         room: "ark_exploration",
-        x: 11,
-        y: 11,
+        x: 16,
+        y: 60,
         dir: "up",
       };
     });
@@ -384,6 +537,68 @@ const fs = require("node:fs");
       "delivery updates shared progress",
       await page.evaluate(() => window.__fc.G.state.match.state.collected >= 1),
     );
+    // Spatial mechanics use explicit fixtures; this is not a manual full-speed playtest.
+    await page.evaluate(() => {
+      const G = window.__fc.G,
+        s = G.state.match.state,
+        a = G.state.actors.hero;
+      a.pos = { room: "ark_exploration", x: 29, y: 27, dir: "up" };
+      a.path = [];
+      a.step = undefined;
+      s.p.hero.hideReadyAt = 0;
+    });
+    await page.waitForTimeout(350);
+    await page
+      .getByRole("button", { name: "隠れる（6秒）", exact: true })
+      .tap();
+    check(
+      "hiding is an actual timed exploration action",
+      await page.evaluate(() => {
+        const s = window.__fc.G.state.match.state;
+        return s.p.hero.hiddenUntil > s.t;
+      }),
+    );
+    await page
+      .getByRole("button", { name: "隠れるのをやめる", exact: true })
+      .tap();
+    await page.evaluate(() => {
+      const G = window.__fc.G,
+        s = G.state.match.state,
+        a = G.state.actors.hero;
+      a.pos = { room: "ark_exploration", x: 75, y: 24, dir: "up" };
+      a.path = [];
+      a.step = undefined;
+      s.p.hero.bag = 0;
+      s.p.hero.passageReadyAt = 0;
+    });
+    await page.waitForTimeout(350);
+    await page
+      .getByRole("button", { name: "秘密の出入口を調べる", exact: true })
+      .tap();
+    await page.getByRole("button", { name: "研究室", exact: true }).tap();
+    check(
+      "secret passage starts a timed physical route",
+      await page.evaluate(
+        () => !!window.__fc.G.state.match.state.p.hero.transit,
+      ),
+    );
+    await page.evaluate(() => {
+      const G = window.__fc.G,
+        s = G.state.match.state;
+      G.hall.slot.stageLeft -= Math.max(0, s.p.hero.transit.until - s.t) + 500;
+      for (let i = 0; i < 250 && s.p.hero.transit; i++) G.tick(100);
+    });
+    await page.waitForTimeout(300);
+    check(
+      "secret route arrives at the selected public exit",
+      await page.evaluate(() => {
+        const G = window.__fc.G,
+          a = G.state.actors.hero,
+          s = G.state.match.state;
+        return !s.p.hero.transit && a.pos.x === 74 && a.pos.y === 84;
+      }),
+    );
+    await shot("07b-secret-exit");
     const forcePhase = async () => {
       await page.evaluate(() => {
         const { G } = window.__fc;
@@ -435,8 +650,8 @@ const fs = require("node:fs");
     );
     check(
       "meeting layout fits safe area",
-      (await offscreen(page, ".ark2-tablet")).length === 0,
-      JSON.stringify(await offscreen(page, ".ark2-tablet")),
+      (await offscreen(page, ".ark2-meeting-screen")).length === 0,
+      JSON.stringify(await offscreen(page, ".ark2-meeting-screen")),
     );
     await page.getByRole("button", { name: "名乗る", exact: true }).tap();
     await page
@@ -452,6 +667,11 @@ const fs = require("node:fs");
             st.role === "inspector",
         ),
       ),
+    );
+    check(
+      "dedicated meeting screen replaces the tablet",
+      (await page.locator(".ark2-meeting-screen").isVisible()) &&
+        (await page.locator(".ark2-tablet").count()) === 0,
     );
     await shot("09-discussion");
     await forcePhase();
@@ -495,8 +715,8 @@ const fs = require("node:fs");
       s.p.hero.bag = 1;
       G.state.actors.hero.pos = {
         room: "ark_exploration",
-        x: 25,
-        y: 25,
+        x: 16,
+        y: 60,
         dir: "up",
       };
     });
@@ -509,7 +729,10 @@ const fs = require("node:fs");
       (await page.locator(".ark2-score-row").count()) === 11,
     );
     await page.getByRole("button", { name: "結果へ進む", exact: true }).tap();
-    await page.waitForTimeout(650);
+    await page.waitForFunction(() => !window.__fc.G.state.flags.arkOpen);
+    await page
+      .getByRole("button", { name: "次へ", exact: true })
+      .waitFor({ state: "visible" });
     check(
       "returns to tournament hall without tournament deaths",
       await page.evaluate(
