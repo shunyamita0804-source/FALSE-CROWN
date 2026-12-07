@@ -51,7 +51,7 @@ import { closeTalkLayers, type HallHooks } from "../hall";
 import { h, closeLayer, openLayer, toast, choose, type Layer } from "../dom";
 import { face } from "../art";
 import { furnitureOf, setReceptionCounter } from "../../world/furniture";
-import { setWorldCanvas } from "../worldcanvas";
+import { canvasImage, setWorldCanvas } from "../worldcanvas";
 import { setScreenProvider } from "../worldscreen";
 import type { MatchUi } from "../matchui";
 import { ark2Submit, ark2Asset } from "./arkdeduction";
@@ -256,6 +256,49 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
         { pausesClock: false, name: "ark2BallotResult" },
       );
     }
+  };
+  for (const state of ["idle", "pressed", "used"])
+    canvasImage(ark2Asset("ark_switch_" + state));
+  for (const a of ARK2_AREAS)
+    setWorldCanvas(`ark2_switch_${a.id}`, {
+      room: ARK2_ROOM,
+      rect: {
+        x: (a.terminal.x + 0.5) * 64 - 112,
+        y: (a.terminal.y + 0.5) * 64 - 88,
+        w: 64,
+        h: 96,
+      },
+      base: { w: 128, h: 192 },
+      depth: (a.terminal.y + 0.5) * 64 - 0.1,
+      get: () => {
+        const hero = ark2Player(s, "hero");
+        if (!hero.pos || !ark2Sight(hero.pos, a.terminal)) return null;
+        const e = (s.publicEvents ?? [])
+          .filter(
+            (e) =>
+              e.kind === "switch" && e.area === a.id && e.round === s.round,
+          )
+          .at(-1);
+        const state =
+          e && s.t - e.at < 500
+            ? "pressed"
+            : hero.switchRound === s.round
+              ? "used"
+              : "idle";
+        const image = canvasImage(ark2Asset("ark_switch_" + state));
+        return {
+          key: `${s.round}:${state}`,
+          draw(g) {
+            if (image) g.drawImage(image, 0, 0, 128, 192);
+          },
+        };
+      },
+    });
+  let signal: Layer | undefined, signalTimer: number | undefined;
+  const closeSignal = () => {
+    if (signal) closeLayer(signal);
+    signal = undefined;
+    if (signalTimer !== undefined) window.clearTimeout(signalTimer);
   };
   setWorldCanvas("ark2_tasks", {
     room: ARK2_ROOM,
@@ -480,11 +523,12 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (incoming) {
       privateNotified.add(incoming.id);
       Sound.se("notice");
-      toast(
-        `🔒 ${ui.name(incoming.from)}から個別通信（あなただけ）`,
-        "info",
-        2200,
-      );
+      if (s.phase !== "meeting")
+        toast(
+          `🔒 ${ui.name(incoming.from)}から個別通信（あなただけ）`,
+          "info",
+          2200,
+        );
     }
     const event = (s.publicEvents ?? []).find(
       (e) => e.round === s.round && !notifiedPublic.has(e.id),
@@ -493,11 +537,39 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
       notifiedPublic.add(event.id);
       nextPublicNotice = performance.now() + 4500;
       Sound.se("notice");
-      toast(
-        `🔔 ${event.kind === "switch" ? "スイッチ" : "公開納品"}：${ui.name(event.from)} · ${ark2AreaDef(event.area).name} · ${Math.max(0, Math.floor((event.elapsed ?? Math.max(0, event.at - s.phaseAt)) / 1000))}秒 · ${event.kind === "switch" ? "押した本人の所在のみ確定" : "物資1個（陣営は不明）"}`,
-        "info",
-        4500,
+      closeSignal();
+      signal = openLayer(
+        h(
+          "div",
+          { class: "ark2-cert-layer" },
+          h(
+            "aside",
+            {
+              class: "ark2-cert-notice",
+              role: "status",
+              "aria-live": "polite",
+              style: `--ark-notice-frame:url("${ark2Asset("ark_notice_frame")}")`,
+            },
+            h("img", { src: ark2Asset("ark_notice_bell"), alt: "" }),
+            h(
+              "div",
+              null,
+              h(
+                "b",
+                null,
+                `${ui.name(event.from)}が${event.kind === "switch" ? "所在確認スイッチを押しました" : "公開納品しました"}`,
+              ),
+              h(
+                "span",
+                null,
+                `${ark2AreaDef(event.area).name} · 探索開始から${Math.max(0, Math.floor((event.elapsed ?? Math.max(0, event.at - s.phaseAt)) / 1000))}秒 · ${event.kind === "switch" ? "押した本人の所在のみ確定" : "物資1個"}`,
+              ),
+            ),
+          ),
+        ),
+        { name: "ark2CertifiedNotice", modal: false, pausesClock: false },
       );
+      signalTimer = window.setTimeout(closeSignal, 4500);
     }
     if (notifiedSeq !== s.seq)
       for (const claim of ark2View(s, "hero", false).statements.filter(
@@ -505,11 +577,12 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
       )) {
         notifiedClaims.add(claim.id);
         Sound.se("notice");
-        toast(
-          `📌 ${ui.name(claim.from)}が${claim.role === "inspector" ? "検査官" : "市民"}と申告`,
-          "info",
-          2400,
-        );
+        if (s.phase !== "meeting")
+          toast(
+            `📌 ${ui.name(claim.from)}が${claim.role === "inspector" ? "検査官" : "市民"}と申告`,
+            "info",
+            2400,
+          );
       }
     notifiedSeq = s.seq;
     if (s.phase === "entry") {
@@ -629,6 +702,8 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     closeTalkLayers();
     setFieldRules(null);
     setWorldCanvas("ark2_wall_screen", null);
+    closeSignal();
+    for (const a of ARK2_AREAS) setWorldCanvas(`ark2_switch_${a.id}`, null);
     setWorldCanvas("ark2_tasks", null);
     setWorldCanvas("ark2_sight", null);
     setScreenProvider("main_arena", null);

@@ -139,7 +139,8 @@ export function arkCommValid(
     ].includes(m.kind)
   )
     return false;
-  if (s.phase === "explore" && !mates(s, from, m.to)) return false;
+  if (["explore", "meeting"].includes(s.phase) && !mates(s, from, m.to))
+    return false;
   if (teamKind.has(m.kind) && !mates(s, from, m.to)) return false;
   if (
     m.target &&
@@ -418,7 +419,8 @@ export function arkCommTick(s: Ark2State): void {
       s.phase === "explore"
         ? s.players.find((x) => x !== id && s.p[x]?.alive && mates(s, id, x))
         : "hero";
-    if (!to || !s.p[to]?.alive) continue;
+    if (!to || !s.p[to]?.alive || (s.phase === "meeting" && !mates(s, id, to)))
+      continue;
     const key = `${s.round}:${s.phase}:${id}:${to}`;
     if (c.initiated.includes(key)) continue;
     c.initiated.push(key);

@@ -1,3 +1,4 @@
+import { arkMeetingTurn, arkRouteDraft } from "./ark_meeting";
 import {
   arkCommSend,
   arkCommValid,
@@ -121,11 +122,15 @@ export type Ark2Scan = {
 };
 export type Ark2Statement = {
   sentAt?: number;
+  route?: Ark2Area[];
+  answer?: "explain" | "deny" | "uncertain" | "omitted";
+  evidence?: number;
   id: number;
   from: CharId;
   to?: CharId;
   round: number;
   kind:
+    | "route"
     | "claim"
     | "report"
     | "sighting"
@@ -200,6 +205,7 @@ export type Ark2Player = {
   sabotageRound: number;
   nextThink: number;
   nextTalk: number;
+  trail?: { round: number; area: Ark2Area; at: number }[];
   memories: Ark2Memory[];
   seen: Partial<Record<CharId, Ark2Memory>>;
   blocked: Record<number, number>;
@@ -309,6 +315,7 @@ export interface Ark2View {
     hiddenLeft: number;
     transitLeft: number;
     scans: Ark2Scan[];
+    routeDraft?: Ark2Area[];
     memories: Ark2Memory[];
     marks: Ark2Player["mark"];
     note: string;
@@ -551,6 +558,12 @@ export function ark2Observe(s: Ark2State): void {
   for (const who of ark2Alive(s)) {
     const pos = ark2Player(s, who).pos;
     if (!pos || ark2Player(s, who).transit) continue;
+    const trail = (ark2Player(s, who).trail ??= []);
+    const here = ark2Area(pos);
+    if (trail.at(-1)?.round !== s.round || trail.at(-1)?.area !== here) {
+      trail.push({ round: s.round, area: here, at: s.t });
+      if (trail.length > 160) trail.splice(0, trail.length - 160);
+    }
     const area = ark2Area(pos),
       old = [...s.passages].reverse().find((e) => e.who === who);
     if (!old || old.round !== s.round || old.area !== area)
@@ -691,6 +704,8 @@ export function ark2Valid(s: Ark2State, id: CharId, m: Ark2Move): boolean {
       (st.to && (!s.p[st.to]?.alive || st.to === id))
     )
       return false;
+    if (st.to && !(p.role === "spreader" && s.p[st.to]?.role === "spreader"))
+      return false;
     if (st.target && !s.p[st.target]) return false;
     if (st.area && !ARK2_ZONES.some((a) => a.id === st.area)) return false;
     if (
@@ -699,6 +714,7 @@ export function ark2Valid(s: Ark2State, id: CharId, m: Ark2Move): boolean {
     )
       return false;
     if (
+      st.kind !== "route" &&
       s.statements.some(
         (x) =>
           x.from === id &&
@@ -710,6 +726,14 @@ export function ark2Valid(s: Ark2State, id: CharId, m: Ark2Move): boolean {
       )
     )
       return false;
+    if (st.kind === "route")
+      return (
+        !st.to &&
+        Array.isArray(st.route) &&
+        st.route.length > 0 &&
+        st.route.length <= 12 &&
+        st.route.every((a) => ARK2_ZONES.some((z) => z.id === a))
+      );
     if (st.kind === "claim")
       return st.role === "citizen" || st.role === "inspector";
     if (st.kind === "report")
@@ -723,12 +747,7 @@ export function ark2Valid(s: Ark2State, id: CharId, m: Ark2Move): boolean {
       );
     if (st.kind === "sighting")
       return (
-        !!st.target &&
-        !!st.area &&
-        st.at !== undefined &&
-        p.memories.some(
-          (e) => e.who === st.target && e.area === st.area && e.at === st.at,
-        )
+        !!st.target && !!st.area && st.at !== undefined && st.target !== id
       );
     if (st.kind === "suspect" || st.kind === "defend")
       return !!st.target && st.target !== id;
@@ -761,7 +780,8 @@ export function ark2Valid(s: Ark2State, id: CharId, m: Ark2Move): boolean {
       return (
         ref.kind === "ask" &&
         ref.target === id &&
-        ["where", "why"].includes(ref.detail ?? "")
+        ["where", "why"].includes(ref.detail ?? "") &&
+        !s.statements.some((x) => x.kind === "reply" && x.ref === ref.id)
       );
     if (st.kind === "challenge")
       return (
@@ -1056,10 +1076,19 @@ export function ark2Act(s: Ark2State, id: CharId, m: Ark2Move): void {
       st.place = e?.place;
       st.action = e?.kind;
     }
+    st.evidence = undefined;
+    if (st.kind !== "sighting") {
+      st.source = undefined;
+      st.action = undefined;
+      st.place = undefined;
+    }
     // Questions always address the selected speaker; a private reply stays private.
     const ref = s.statements.find((x) => x.id === st.ref);
     if (st.kind === "ask" && ref) st.target = ref.from;
-    if (st.kind === "reply" && ref) st.to = ref.to ? ref.from : undefined;
+    if (st.kind === "reply" && ref) {
+      st.to = ref.to ? ref.from : undefined;
+      st.target = ref.from;
+    }
     st.sentAt = s.t;
     s.statements.push(st);
     if (st.kind === "claim") p.announced = st.role;
@@ -1234,8 +1263,35 @@ function suspicion(
       );
       if (contradicts || certifiedContradiction) n += 40;
     }
+    if (st.kind === "route" && st.from === target) {
+      const denials = v.statements.filter(
+        (q) =>
+          q.kind === "ask" &&
+          q.ref === st.id &&
+          q.area &&
+          v.statements.some(
+            (r) => r.kind === "reply" && r.ref === q.id && r.answer === "deny",
+          ) &&
+          (v.mine!.memories.some(
+            (e) =>
+              e.who === target && e.round === st.round && e.area === q.area,
+          ) ||
+            (v.publicEvents ?? []).some(
+              (e) =>
+                e.from === target && e.round === st.round && e.area === q.area,
+            )),
+      );
+      n += Math.min(16, new Set(denials.map((q) => q.area)).size * 8);
+    }
     if (st.kind === "defend" && st.target === target && st.from !== who) n -= 5;
-    if (st.kind === "challenge" && st.target === target) n += 8;
+    // An allegation alone is not an independent piece of evidence.
+    if (
+      st.kind === "challenge" &&
+      st.target === target &&
+      (v.mine.memories.some((e) => e.who === target && e.round === st.round) ||
+        v.mine.marks[st.from] === "trust")
+    )
+      n += 2;
     if (st.kind === "suspect" && st.target === target && st.from !== who)
       n += 3;
   }
@@ -1547,192 +1603,10 @@ function think(s: Ark2State, id: CharId): void {
     }
   }
   if (s.phase === "meeting") {
-    const recent = s.statements
-      .filter((st) => st.round === s.round && st.from !== "hero")
-      .at(-1);
-    if (recent && s.t - (recent.sentAt ?? 0) < 8000) return;
-    if (
-      directive?.round === s.round &&
-      directive.task !== "target" &&
-      !s.statements.some(
-        (st) =>
-          st.from === id &&
-          st.round === s.round &&
-          (directive.task === "claim"
-            ? st.kind === "claim"
-            : st.target === directive.target &&
-              st.kind === (directive.task === "cover" ? "defend" : "suspect")),
-      )
-    ) {
-      ark2Act(s, id, {
-        t: "say",
-        statement:
-          directive.task === "claim"
-            ? {
-                kind: "claim",
-                role:
-                  s.p[directive.from]?.role === "spreader" &&
-                  p.role === "spreader"
-                    ? "inspector"
-                    : p.role === "inspector"
-                      ? "inspector"
-                      : "citizen",
-              }
-            : {
-                kind: directive.task === "cover" ? "defend" : "suspect",
-                target: directive.target,
-              },
-      });
-      return;
-    }
-    const question = [...v.statements]
-      .reverse()
-      .find(
-        (x) =>
-          x.kind === "ask" &&
-          x.target === id &&
-          !v.statements.some((a) => a.kind === "reply" && a.ref === x.id),
-      );
-    if (question) {
-      const original = v.statements.find((x) => x.id === question.ref);
-      ark2Act(s, id, {
-        t: "say",
-        statement: {
-          kind: "reply",
-          ref: question.id,
-          area: original?.area,
-          target: question.from,
-          detail: question.detail,
-        },
-      });
-      return;
-    }
-    // Keep the autonomous feed readable. Direct questions above still get answers.
-    if (
-      s.statements.filter(
-        (st) =>
-          st.from === id &&
-          st.round === s.round &&
-          st.kind !== "reply" &&
-          st.kind !== "accept",
-      ).length >=
-      (s.t - s.phaseAt < 90000 ? 2 : s.t - s.phaseAt < 390000 ? 5 : 6)
-    )
-      return;
-    if (p.nextTalk > s.t) return;
-    p.nextTalk = s.t + rng(s).int(35000, 55000);
-    if (
-      !p.announced &&
-      (p.role === "inspector" ||
-        (ark2Virus(p.role) && rng(s).chance(0.5 + ps.scheming / 400)))
-    ) {
-      ark2Act(s, id, {
-        t: "say",
-        statement: { kind: "claim", role: "inspector" },
-      });
-      return;
-    }
-    if (
-      hasClaim(s, id) &&
-      !p.reports.some(
-        (n) => s.statements.find((st) => st.id === n)?.round === s.round,
-      )
-    ) {
-      const scan = [...p.scans].reverse().find((x) => x.round === s.round);
-      const sight = [...p.memories]
-        .reverse()
-        .find((x) => x.round === s.round && s.p[x.who]?.alive);
-      if (scan || sight) {
-        const target = scan?.target ?? sight!.who;
-        ark2Act(s, id, {
-          t: "say",
-          statement: {
-            kind: "report",
-            target,
-            positive: scan?.positive ?? rng(s).chance(0.35),
-            area: scan?.area ?? sight!.area,
-            at: scan?.at ?? sight!.at,
-          },
-        });
-        return;
-      }
-    }
-    const options = v.players.filter(
-      (x) => x.alive && x.id !== id && !v.mine!.mates.includes(x.id),
+    arkMeetingTurn(s, id, (speaker, statement) =>
+      ark2Act(s, speaker, { t: "say", statement }),
     );
-    const target = options.sort(
-      (a, b) =>
-        suspicion(v, id, b.id, p.trust[b.id] ?? 50) -
-        suspicion(v, id, a.id, p.trust[a.id] ?? 50),
-    )[0];
-    const questionable = v.statements.find(
-      (st) =>
-        st.kind === "report" &&
-        st.from !== id &&
-        st.at !== undefined &&
-        p.memories.some(
-          (e) =>
-            e.who === st.from &&
-            e.round === st.round &&
-            Math.abs(e.at - st.at!) < 1500 &&
-            e.area !== st.area,
-        ),
-    );
-    if (questionable)
-      ark2Act(s, id, {
-        t: "say",
-        statement: {
-          kind: "challenge",
-          ref: questionable.id,
-          target: questionable.from,
-          detail: "different",
-        },
-      });
-    else if (
-      target &&
-      suspicion(v, id, target.id, p.trust[target.id] ?? 50) > 8
-    )
-      ark2Act(s, id, {
-        t: "say",
-        statement: { kind: "suspect", target: target.id },
-      });
-    else {
-      const partner = v.players
-        .filter((x) => x.alive && x.id !== id)
-        .sort((a, b) => (p.trust[b.id] ?? 50) - (p.trust[a.id] ?? 50))[0];
-      if (
-        partner &&
-        s.round < 4 &&
-        rng(s).chance(ps.loyalty / 350) &&
-        !s.statements.some(
-          (st) =>
-            st.round === s.round && st.kind === "invite" && st.from === id,
-        )
-      ) {
-        ark2Act(s, id, {
-          t: "say",
-          statement: {
-            kind: "invite",
-            target: partner.id,
-            to: partner.id,
-            area: rng(s).pick(ARK2_AREAS).id,
-          },
-        });
-        return;
-      }
-      const memory = rng(s).pick(p.memories.filter((e) => e.round === s.round));
-      if (memory)
-        ark2Act(s, id, {
-          t: "say",
-          statement: {
-            kind: "sighting",
-            place: memory.place,
-            target: memory.who,
-            area: memory.area,
-            at: memory.at,
-          },
-        });
-    }
+    return;
   }
   if (
     s.phase === "vote" &&
@@ -1893,6 +1767,7 @@ export function ark2View(
       p && s.assigned
         ? {
             role: p.role,
+            routeDraft: arkRouteDraft(s, who as CharId),
             alive: p.alive,
             bag: p.bag,
             delivered: p.delivered,

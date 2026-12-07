@@ -191,6 +191,7 @@ describe("ARK private plans and certified switches", () => {
           m.target === "hero",
       ),
     ).toBe(true);
+    s.phase = "entry"; // Ordinary private conversations are pregame only.
     s.p.npc_03_kurose!.scans = [
       { round: 1, at: 0, target: "hero", positive: true, area: "lounge" },
     ];

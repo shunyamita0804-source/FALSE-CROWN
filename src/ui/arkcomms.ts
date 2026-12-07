@@ -22,6 +22,8 @@ import { face } from "./art";
 import { getLang } from "../i18n/i18n";
 import { withEmoji } from "../npc/emoji";
 import { arkAddress, arkSpeech } from "./arkdialogue";
+const asset = (name: string) =>
+  `${import.meta.env.BASE_URL}assets/ui/ark/${name}.png`;
 const name = (id?: CharId) =>
   !id ? "相手" : id === "hero" ? "あなた" : NPC_BY_ID[id].short;
 const reason = {
@@ -158,6 +160,16 @@ export function openArkComms(s: Ark2State, onlyTeam = false): void {
   const root = h("section", {
     class: "ark2-comms",
     "data-testid": "ark2-comms",
+    style: [
+      "private_panel",
+      "team_header",
+      "private_header",
+      "bubble_self",
+      "bubble_peer",
+      "bubble_proposal",
+    ]
+      .map((k) => `--ark-${k.replaceAll("_", "-")}:url("${asset("ark_" + k)}")`)
+      .join(";"),
   });
   const close = () => {
     clearInterval(timer);
@@ -203,6 +215,7 @@ export function openArkComms(s: Ark2State, onlyTeam = false): void {
     const scroll = root.querySelector(".ark2-comms-feed")?.scrollTop ?? 0;
     const to = selected!,
       team = s.p.hero?.role === "spreader" && s.p[to]?.role === "spreader";
+    root.classList.toggle("ark2-comms-team", team);
     const feed = arkCommView(s, "hero").filter(
       (m) =>
         (m.from === "hero" && m.to === to) ||
@@ -233,6 +246,11 @@ export function openArkComms(s: Ark2State, onlyTeam = false): void {
       h(
         "header",
         null,
+        h("img", {
+          class: "ark2-comms-lock",
+          src: asset("ark_private_lock"),
+          alt: "非公開",
+        }),
         h(
           "div",
           null,
@@ -253,15 +271,23 @@ export function openArkComms(s: Ark2State, onlyTeam = false): void {
           )
           .map((id) =>
             button(
-              name(id) +
-                ((s.communication?.messages ?? []).some(
+              h(
+                "span",
+                { class: "ark2-contact-label" },
+                name(id),
+                (s.communication?.messages ?? []).some(
                   (m) =>
                     m.from === id &&
                     m.to === "hero" &&
                     m.id > (s.communication?.reads?.[id] ?? 0),
                 )
-                  ? " ・新着"
-                  : ""),
+                  ? h("img", {
+                      class: "ark2-unread-dot",
+                      src: asset("ark_unread_dot"),
+                      alt: "新着",
+                    })
+                  : null,
+              ),
               () => {
                 selected = id;
                 page = 0;
@@ -302,12 +328,42 @@ export function openArkComms(s: Ark2State, onlyTeam = false): void {
         feed.slice(page * 6, page * 6 + 6).map((m) =>
           h(
             "article",
-            null,
+            {
+              class:
+                m.from === "hero"
+                  ? "ark2-comms-self"
+                  : [
+                        "request_target",
+                        "cover",
+                        "claim",
+                        "agree",
+                        "plan",
+                      ].includes(m.kind)
+                    ? "ark2-comms-proposal"
+                    : "ark2-comms-peer",
+            },
             face(m.from),
             h(
               "div",
               null,
-              h("b", null, `${name(m.from)} · R${m.round}`),
+              h(
+                "b",
+                null,
+                m.to === "hero" &&
+                  [
+                    "request_target",
+                    "cover",
+                    "claim",
+                    "agree",
+                    "plan",
+                  ].includes(m.kind) &&
+                  h("img", {
+                    class: "ark2-request-pin",
+                    src: asset("ark_request_pin"),
+                    alt: "提案",
+                  }),
+                `${name(m.from)} · R${m.round}`,
+              ),
               h("p", null, arkCommText(m, s)),
               m.to === "hero" &&
                 ["request_target", "cover", "claim", "agree", "plan"].includes(
