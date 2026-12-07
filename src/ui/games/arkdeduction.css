@@ -1093,3 +1093,11 @@ body:has(.ark2-meeting-screen) .match-head {
 .ark2-map-legend b {
   font-size: 18px;
 }
+
+.ark2-role-list .ark2-role-card.mini {
+  width: clamp(145px, 14vw, 215px);
+}
+.ark2-art-device .ark2-role-reveal .ark2-role-card {
+  width: 310px;
+  max-height: 100%;
+}
