@@ -246,7 +246,7 @@ describe("ARK v2 deduction rules", () => {
   it("permits false inspector claims/reports but only in meetings; private claims/results do not leak", () => {
     const s = fresh(),
       a = find(s, "spreader"),
-      b = find(s, "citizen");
+      b = ids.find((id) => id !== a && ark2Player(s, id).role === "spreader")!;
     expect(
       ark2Valid(s, a, {
         t: "say",
@@ -710,7 +710,7 @@ it("spaces autonomous meeting messages apart without requiring a player response
   }
   for (let i = 0; i < 160; i++) ark2Tick(s, 500);
   const messages = s.statements.filter(
-    (st) => st.from !== "hero" && st.round === s.round,
+    (st) => st.from !== "hero" && st.round === s.round && st.kind !== "route",
   );
   expect(messages.length).toBeGreaterThan(0);
   expect(messages.length).toBeLessThanOrEqual(10);

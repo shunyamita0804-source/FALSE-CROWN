@@ -414,285 +414,327 @@ const fs = require("node:fs");
       if (passed !== total) process.exitCode = 1;
       return;
     }
-    await page.getByRole("button", { name: "タブレット", exact: true }).tap();
-    check(
-      "all seven rooms fit on tablet",
-      await page.evaluate(() => {
-        const content = document
-          .querySelector(".ark2-content")
-          .getBoundingClientRect();
-        const viewport = document
-          .querySelector(".ark2-map-viewport")
-          .getBoundingClientRect();
-        const rooms = [...document.querySelectorAll(".ark2-map-room")];
-        const labels = [...document.querySelectorAll(".ark2-map-legend li")];
-        return (
-          rooms.length === 7 &&
-          labels.length === 7 &&
-          [...rooms, ...labels].every((el) => {
-            const r = el.getBoundingClientRect();
-            return (
-              r.top >= viewport.top - 2 &&
-              r.bottom <= viewport.bottom + 2 &&
-              r.bottom <= content.bottom + 2
-            );
-          })
-        );
-      }),
-    );
-    check(
-      "tablet fits phone safe area",
-      (await offscreen(page, ".ark2-tablet")).length === 0,
-      JSON.stringify(await offscreen(page, ".ark2-tablet")),
-    );
-    await shot("06-tablet-map");
-    await page.getByRole("button", { name: "部屋を探す", exact: true }).tap();
-    await page.getByRole("button", { name: "温室", exact: true }).tap();
-    await page.waitForTimeout(500);
-    check(
-      "map room lookup zooms and scrolls without moving the actor",
-      await page.evaluate(() => {
-        const el = document.querySelector(".ark2-map-viewport");
-        return (
-          !!document.querySelector(".ark2-map.zoom") &&
-          el.scrollTop > 0 &&
-          window.__fc.G.state.actors.hero.pos.y > 110
-        );
-      }),
-    );
-    await shot("06b-tablet-zoom");
-    await page.getByRole("button", { name: "全体", exact: true }).tap();
-    await page.getByRole("button", { name: "記録", exact: true }).tap();
-    await page
-      .getByRole("textbox", { name: "自分だけのメモ" })
-      .fill("保管室での接近を確認");
-    await page.getByRole("button", { name: "保存", exact: true }).tap();
-    check(
-      "private notes persist",
-      await page.evaluate(
-        () =>
-          window.__fc.G.state.match.state.p.hero.note ===
-          "保管室での接近を確認",
-      ),
-    );
-    await page
-      .getByRole("button", { name: "ルール", exact: true })
-      .last()
-      .tap();
-    await shot("07-role-cards");
-    await close();
-    // Freeze NPC decisions for reproducible action tests. Actual NPC walking/entrance was verified above.
     await page.evaluate(() => {
-      const { G } = window.__fc,
-        s = G.state.match.state;
-      for (const id of s.players) {
-        s.p[id].nextThink = Number.MAX_SAFE_INTEGER;
-        s.p[id].pending = undefined;
-        s.p[id].goal = undefined;
-        s.p[id].nextTalk = Number.MAX_SAFE_INTEGER;
-        const a = G.state.actors[id];
-        a.path = [];
-        a.route = [];
-        a.step = undefined;
-      }
-      const a = G.state.actors.hero,
-        n = s.nodes[0];
-      n.stock = 1;
-      n.disabledUntil = 0;
-      s.p.hero.bag = 0;
-      s.p.hero.search = undefined;
-      s.p.hero.hiddenUntil = 0;
-      s.p.hero.transit = undefined;
-      a.pos = { room: "ark_exploration", ...n.pos, dir: "up" };
-      a.path = [];
-      a.step = undefined;
+      const s = window.__fc.G.state.match.state;
+      window.__arkRoleBeforePassage = s.p.hero.role;
     });
-    await page.waitForTimeout(450);
-    await page
-      .getByRole("button", { name: "物資を回収／協力に参加", exact: true })
-      .tap();
-    await page
-      .waitForFunction(
-        () => window.__fc.G.state.match.state.p.hero.bag === 1,
-        null,
-        { timeout: 15000 },
-      )
-      .catch(async () =>
-        console.log(
-          "COLLECT DEBUG",
-          await page.evaluate(() => {
-            const G = window.__fc.G,
-              s = G.state.match.state;
-            return {
-              t: s.t,
-              p: s.p.hero,
-              n: s.nodes[0],
-              a: G.state.actors.hero.pos,
-            };
-          }),
+    if (!process.env.ARK_MEETING_ONLY) {
+      await page.getByRole("button", { name: "タブレット", exact: true }).tap();
+      check(
+        "all seven rooms fit on tablet",
+        await page.evaluate(() => {
+          const content = document
+            .querySelector(".ark2-content")
+            .getBoundingClientRect();
+          const viewport = document
+            .querySelector(".ark2-map-viewport")
+            .getBoundingClientRect();
+          const rooms = [...document.querySelectorAll(".ark2-map-room")];
+          const labels = [...document.querySelectorAll(".ark2-map-legend li")];
+          return (
+            rooms.length === 7 &&
+            labels.length === 7 &&
+            [...rooms, ...labels].every((el) => {
+              const r = el.getBoundingClientRect();
+              return (
+                r.top >= viewport.top - 2 &&
+                r.bottom <= viewport.bottom + 2 &&
+                r.bottom <= content.bottom + 2
+              );
+            })
+          );
+        }),
+      );
+      check(
+        "tablet fits phone safe area",
+        (await offscreen(page, ".ark2-tablet")).length === 0,
+        JSON.stringify(await offscreen(page, ".ark2-tablet")),
+      );
+      await shot("06-tablet-map");
+      await page.getByRole("button", { name: "部屋を探す", exact: true }).tap();
+      await page.getByRole("button", { name: "温室", exact: true }).tap();
+      await page.waitForTimeout(500);
+      check(
+        "map room lookup zooms and scrolls without moving the actor",
+        await page.evaluate(() => {
+          const el = document.querySelector(".ark2-map-viewport");
+          return (
+            !!document.querySelector(".ark2-map.zoom") &&
+            el.scrollTop > 0 &&
+            window.__fc.G.state.actors.hero.pos.y > 110
+          );
+        }),
+      );
+      await shot("06b-tablet-zoom");
+      await page.getByRole("button", { name: "全体", exact: true }).tap();
+      await page.getByRole("button", { name: "記録", exact: true }).tap();
+      await page
+        .getByRole("textbox", { name: "自分だけのメモ" })
+        .fill("保管室での接近を確認");
+      await page.getByRole("button", { name: "保存", exact: true }).tap();
+      check(
+        "private notes persist",
+        await page.evaluate(
+          () =>
+            window.__fc.G.state.match.state.p.hero.note ===
+            "保管室での接近を確認",
         ),
       );
-    check(
-      "physical search puts one item in inventory",
-      await page.evaluate(
-        () => window.__fc.G.state.match.state.p.hero.bag === 1,
-      ),
-    );
-    await page.evaluate(() => {
-      const G = window.__fc.G;
-      G.state.actors.hero.pos = {
-        room: "ark_exploration",
-        x: 16,
-        y: 60,
-        dir: "up",
-      };
-    });
-    await page.waitForTimeout(350);
-    await page.getByRole("button", { name: "物資を納品", exact: true }).tap();
-    check(
-      "delivery updates shared progress",
-      await page.evaluate(() => window.__fc.G.state.match.state.collected >= 1),
-    );
-    await page.evaluate(() => {
-      const { G } = window.__fc;
-      G.state.match.state.p.hero.bag = 1;
-      G.state.actors.hero.pos = {
-        room: "ark_exploration",
-        x: 70,
-        y: 31,
-        dir: "up",
-      };
-    });
-    await page.waitForTimeout(400);
-    await page
-      .locator(".ark2-bag-warning")
-      .waitFor({ state: "visible", timeout: 10000 });
-    await shot("06c-capacity-warning");
-    check(
-      "public delivery command fits on screen",
-      (await offscreen(page, ".ark2-room-action")).length === 0,
-    );
-    check(
-      "hand capacity warning is highlighted",
-      (await page.locator(".ark2-bag-warning").count()) > 0,
-    );
-    await page
-      .getByRole("button", {
-        name: "🔔公開納品",
-        exact: true,
-      })
-      .tap();
-    check(
-      "public certification consumes a supply and records an authenticated action",
-      await page.evaluate(() => {
-        const s = window.__fc.G.state.match.state;
-        return s.p.hero.bag === 0 && s.publicEvents.at(-1).from === "hero";
-      }),
-    );
-    await page
-      .getByRole("button", { name: "所在確認スイッチ", exact: true })
-      .tap();
-    check(
-      "switch certifies its actor and room without exposing nearby people",
-      await page.evaluate(() => {
-        const s = window.__fc.G.state.match.state;
-        const e = s.publicEvents.at(-1);
-        return (
-          e.kind === "switch" &&
-          e.from === "hero" &&
-          e.amount === 0 &&
-          !e.others
-        );
-      }),
-    );
-    await shot("06d-switch");
-    // Spatial mechanics use explicit fixtures; this is not a manual full-speed playtest.
-    await page.evaluate(() => {
-      const G = window.__fc.G,
-        s = G.state.match.state,
-        a = G.state.actors.hero;
-      a.pos = { room: "ark_exploration", x: 29, y: 27, dir: "up" };
-      a.path = [];
-      a.step = undefined;
-      s.p.hero.hideReadyAt = 0;
-    });
-    await page.waitForTimeout(350);
-    await page
-      .getByRole("button", { name: "隠れる（6秒）", exact: true })
-      .tap();
-    check(
-      "hiding is an actual timed exploration action",
-      await page.evaluate(() => {
-        const s = window.__fc.G.state.match.state;
-        return s.p.hero.hiddenUntil > s.t;
-      }),
-    );
-    await page
-      .getByRole("button", { name: "隠れるのをやめる", exact: true })
-      .tap();
-    await page.evaluate(() => {
-      const G = window.__fc.G,
-        s = G.state.match.state,
-        a = G.state.actors.hero;
-      a.pos = { room: "ark_exploration", x: 75, y: 24, dir: "up" };
-      a.path = [];
-      a.step = undefined;
-      s.p.hero.bag = 0;
-      s.p.hero.passageReadyAt = 0;
-      window.__arkRoleBeforePassage = s.p.hero.role;
-      s.p.hero.role = "spreader";
-    });
-    await page.waitForTimeout(500);
-    await page
-      .getByRole("button", { name: "感染者の作戦通信", exact: true })
-      .tap();
-    await page
-      .locator(".ark2-comms")
-      .getByRole("button", { name: "作戦を相談", exact: true })
-      .tap();
-    check(
-      "infected partner proposes a concrete plan",
       await page
-        .locator(".ark2-comms-feed")
-        .innerText()
-        .then((t) => t.includes("狙う") || t.includes("狙って")),
-    );
-    await shot("07b-team-comms");
-    await page
-      .locator(".ark2-comms")
-      .getByRole("button", { name: "閉じる", exact: true })
-      .tap();
-    await page
-      .getByRole("button", { name: "秘密の出入口を調べる", exact: true })
-      .tap();
-    await page.getByRole("button", { name: "研究室", exact: true }).tap();
-    check(
-      "secret passage starts a timed physical route",
-      await page.evaluate(
-        () => !!window.__fc.G.state.match.state.p.hero.transit,
-      ),
-    );
-    await page.evaluate(() => {
-      const G = window.__fc.G,
-        s = G.state.match.state;
-      G.hall.slot.stageLeft -= Math.max(0, s.p.hero.transit.until - s.t) + 500;
-      for (let i = 0; i < 250 && s.p.hero.transit; i++) G.tick(100);
-    });
-    await page.waitForTimeout(300);
-    check(
-      "secret route arrives at the selected public exit",
+        .getByRole("button", { name: "ルール", exact: true })
+        .last()
+        .tap();
+      await shot("07-role-cards");
+      await close();
+      // Freeze NPC decisions for reproducible action tests. Actual NPC walking/entrance was verified above.
+      await page.evaluate(() => {
+        const { G } = window.__fc,
+          s = G.state.match.state;
+        for (const id of s.players) {
+          s.p[id].nextThink = Number.MAX_SAFE_INTEGER;
+          s.p[id].pending = undefined;
+          s.p[id].goal = undefined;
+          s.p[id].nextTalk = Number.MAX_SAFE_INTEGER;
+          const a = G.state.actors[id];
+          a.path = [];
+          a.route = [];
+          a.step = undefined;
+        }
+        const a = G.state.actors.hero,
+          n = s.nodes[0];
+        n.stock = 1;
+        n.disabledUntil = 0;
+        s.p.hero.bag = 0;
+        s.p.hero.search = undefined;
+        s.p.hero.hiddenUntil = 0;
+        s.p.hero.transit = undefined;
+        a.pos = { room: "ark_exploration", ...n.pos, dir: "up" };
+        a.path = [];
+        a.step = undefined;
+      });
+      await page.waitForTimeout(450);
+      await page
+        .getByRole("button", { name: "物資を回収／協力に参加", exact: true })
+        .tap();
+      await page
+        .waitForFunction(
+          () => window.__fc.G.state.match.state.p.hero.bag === 1,
+          null,
+          { timeout: 15000 },
+        )
+        .catch(async () =>
+          console.log(
+            "COLLECT DEBUG",
+            await page.evaluate(() => {
+              const G = window.__fc.G,
+                s = G.state.match.state;
+              return {
+                t: s.t,
+                p: s.p.hero,
+                n: s.nodes[0],
+                a: G.state.actors.hero.pos,
+              };
+            }),
+          ),
+        );
+      check(
+        "physical search puts one item in inventory",
+        await page.evaluate(
+          () => window.__fc.G.state.match.state.p.hero.bag === 1,
+        ),
+      );
+      await page.evaluate(() => {
+        const G = window.__fc.G;
+        G.state.actors.hero.pos = {
+          room: "ark_exploration",
+          x: 16,
+          y: 60,
+          dir: "up",
+        };
+      });
+      await page.waitForTimeout(350);
+      await page.getByRole("button", { name: "物資を納品", exact: true }).tap();
+      check(
+        "delivery updates shared progress",
+        await page.evaluate(
+          () => window.__fc.G.state.match.state.collected >= 1,
+        ),
+      );
+      await page.evaluate(() => {
+        const { G } = window.__fc;
+        G.state.match.state.p.hero.bag = 1;
+        G.state.actors.hero.pos = {
+          room: "ark_exploration",
+          x: 70,
+          y: 31,
+          dir: "up",
+        };
+      });
+      await page.waitForTimeout(400);
+      await page
+        .locator(".ark2-bag-warning")
+        .waitFor({ state: "visible", timeout: 10000 });
+      await shot("06c-capacity-warning");
+      check(
+        "public delivery command fits on screen",
+        (await offscreen(page, ".ark2-room-action")).length === 0,
+      );
+      check(
+        "hand capacity warning is highlighted",
+        (await page.locator(".ark2-bag-warning").count()) > 0,
+      );
+      await page
+        .getByRole("button", {
+          name: "🔔公開納品",
+          exact: true,
+        })
+        .tap();
+      check(
+        "public certification consumes a supply and records an authenticated action",
+        await page.evaluate(() => {
+          const s = window.__fc.G.state.match.state;
+          return s.p.hero.bag === 0 && s.publicEvents.at(-1).from === "hero";
+        }),
+      );
+      await page
+        .getByRole("button", { name: "所在確認スイッチ", exact: true })
+        .tap();
+      check(
+        "switch certifies its actor and room without exposing nearby people",
+        await page.evaluate(() => {
+          const s = window.__fc.G.state.match.state;
+          const e = s.publicEvents.at(-1);
+          return (
+            e.kind === "switch" &&
+            e.from === "hero" &&
+            e.amount === 0 &&
+            !e.others
+          );
+        }),
+      );
+      await page.waitForTimeout(1000);
+      check(
+        "delivered switch texture is loaded and painted",
+        await page.evaluate(() => {
+          const c = window.__fc
+            .field()
+            .worldCanvases.get("ark2_switch_library");
+          if (!c) return false;
+          const pixels = c.tex
+            .getContext()
+            .getImageData(0, 0, c.tex.width, c.tex.height).data;
+          return pixels.some((v, i) => i % 4 === 3 && v > 0);
+        }),
+      );
+      check(
+        "delivered private artwork is active",
+        await page.evaluate(
+          () =>
+            !!document.querySelector('img[src*="ark_certified_stamp"]') ||
+            performance
+              .getEntriesByType("resource")
+              .some((e) => e.name.includes("ark_private_panel.png")),
+        ),
+      );
+      await shot("06d-switch");
+      // Spatial mechanics use explicit fixtures; this is not a manual full-speed playtest.
       await page.evaluate(() => {
         const G = window.__fc.G,
-          a = G.state.actors.hero,
+          s = G.state.match.state,
+          a = G.state.actors.hero;
+        a.pos = { room: "ark_exploration", x: 29, y: 27, dir: "up" };
+        a.path = [];
+        a.step = undefined;
+        s.p.hero.hideReadyAt = 0;
+      });
+      await page.waitForTimeout(350);
+      await page
+        .getByRole("button", { name: "隠れる（6秒）", exact: true })
+        .tap();
+      check(
+        "hiding is an actual timed exploration action",
+        await page.evaluate(() => {
+          const s = window.__fc.G.state.match.state;
+          return s.p.hero.hiddenUntil > s.t;
+        }),
+      );
+      await page
+        .getByRole("button", { name: "隠れるのをやめる", exact: true })
+        .tap();
+      await page.evaluate(() => {
+        const G = window.__fc.G,
+          s = G.state.match.state,
+          a = G.state.actors.hero;
+        a.pos = { room: "ark_exploration", x: 75, y: 24, dir: "up" };
+        a.path = [];
+        a.step = undefined;
+        s.p.hero.bag = 0;
+        s.p.hero.passageReadyAt = 0;
+        window.__arkRoleBeforePassage = s.p.hero.role;
+        s.p.hero.role = "spreader";
+      });
+      await page.waitForTimeout(500);
+      await page
+        .getByRole("button", { name: "感染者の作戦通信", exact: true })
+        .tap();
+      await page
+        .locator(".ark2-comms")
+        .getByRole("button", { name: "作戦を相談", exact: true })
+        .tap();
+      check(
+        "infected partner proposes a concrete plan",
+        await page
+          .locator(".ark2-comms-feed")
+          .innerText()
+          .then((t) => t.includes("狙う") || t.includes("狙って")),
+      );
+      await shot("07b-team-comms");
+      await page
+        .locator(".ark2-comms")
+        .getByRole("button", { name: "閉じる", exact: true })
+        .tap();
+      await page
+        .getByRole("button", { name: "秘密の出入口を調べる", exact: true })
+        .tap();
+      await page.getByRole("button", { name: "研究室", exact: true }).tap();
+      check(
+        "secret passage starts a timed physical route",
+        await page.evaluate(
+          () => !!window.__fc.G.state.match.state.p.hero.transit,
+        ),
+      );
+      await page.evaluate(() => {
+        const G = window.__fc.G,
           s = G.state.match.state;
-        return !s.p.hero.transit && a.pos.x === 74 && a.pos.y === 84;
-      }),
-    );
-    await shot("07b-secret-exit");
-    await page.evaluate(() => {
-      window.__fc.G.state.match.state.p.hero.role =
-        window.__arkRoleBeforePassage;
-    });
+        G.hall.slot.stageLeft -=
+          Math.max(0, s.p.hero.transit.until - s.t) + 500;
+        for (let i = 0; i < 250 && s.p.hero.transit; i++) G.tick(100);
+      });
+      await page.waitForTimeout(300);
+      check(
+        "secret route arrives at the selected public exit",
+        await page.evaluate(() => {
+          const G = window.__fc.G,
+            a = G.state.actors.hero,
+            s = G.state.match.state;
+          return !s.p.hero.transit && a.pos.x === 74 && a.pos.y === 84;
+        }),
+      );
+      await shot("07b-secret-exit");
+      await page.evaluate(() => {
+        window.__fc.G.state.match.state.p.hero.role =
+          window.__arkRoleBeforePassage;
+      });
+    } else {
+      await page.evaluate(() => {
+        const s = window.__fc.G.state.match.state;
+        for (const id of s.players) {
+          s.p[id].nextThink = Number.MAX_SAFE_INTEGER;
+          s.p[id].nextTalk = Number.MAX_SAFE_INTEGER;
+          s.p[id].pending = undefined; // Focused meeting fixture starts before any test infection.
+        }
+      });
+    }
     const forcePhase = async () => {
       await page.evaluate(() => {
         const { G } = window.__fc;
@@ -714,6 +756,22 @@ const fs = require("node:fs");
       });
       await page.waitForTimeout(350);
     };
+    if (process.env.ARK_MEETING_ONLY)
+      await page.evaluate(() => {
+        const s = window.__fc.G.state.match.state;
+        s.publicEvents = [
+          {
+            id: ++s.seq,
+            round: s.round,
+            at: s.t,
+            elapsed: s.t - s.phaseAt,
+            from: "hero",
+            area: "library",
+            amount: 1,
+            kind: "delivery",
+          },
+        ];
+      });
     // Arrange one genuine pending infection; render must not reveal the attacker.
     await page.evaluate(() => {
       const s = window.__fc.G.state.match.state;
@@ -747,7 +805,8 @@ const fs = require("node:fs");
       (await offscreen(page, ".ark2-meeting-screen")).length === 0,
       JSON.stringify(await offscreen(page, ".ark2-meeting-screen")),
     );
-    await page.getByRole("button", { name: "名乗る", exact: true }).tap();
+    await page.getByRole("button", { name: "発言する", exact: true }).tap();
+    await page.getByRole("button", { name: "役職を名乗る", exact: true }).tap();
     await page
       .getByRole("button", { name: "検査官と名乗る", exact: true })
       .tap();
@@ -767,7 +826,8 @@ const fs = require("node:fs");
       (await page.locator(".ark2-meeting-screen").isVisible()) &&
         (await page.locator(".ark2-tablet").count()) === 0,
     );
-    await page.getByRole("button", { name: /確定記録/ }).tap();
+    await page.getByRole("button", { name: "証拠を見る", exact: true }).tap();
+    await page.getByRole("button", { name: "公開記録", exact: true }).tap();
     check(
       "meeting separates certified facts from claims",
       (await page.locator(".ark2-public-proof").innerText()).includes(
@@ -775,34 +835,237 @@ const fs = require("node:fs");
       ),
     );
     await shot("09a-public-proof");
-    await page.getByRole("button", { name: "会話", exact: true }).tap();
+    await page.getByRole("button", { name: /全体会議へ/ }).tap();
     check(
-      "chat has explicit reading controls",
-      (await page
-        .getByRole("button", { name: "前の発言", exact: true })
-        .count()) === 1,
+      "chat keeps a single compact new-message control",
+      (await page.getByRole("button", { name: /新着へ/ }).count()) === 1,
     );
-    await page.getByRole("button", { name: "個別相談", exact: true }).tap();
-    await page
-      .locator(".ark2-comms")
-      .getByRole("button", { name: "私を庇って", exact: true })
-      .tap();
     check(
-      "meeting private request receives an explained acceptance or refusal",
-      await page
-        .locator(".ark2-comms-feed")
-        .innerText()
-        .then(
-          (t) =>
-            t.includes("引き受け") || t.includes("賛成") || t.includes("根拠"),
-        ),
+      "ordinary private meeting command is absent",
+      (await page
+        .getByRole("button", { name: "個別相談", exact: true })
+        .count()) === 0,
+    );
+    // Explicit infected fixture verifies channel isolation and structured requests.
+    await page.evaluate(() => {
+      const s = window.__fc.G.state.match.state;
+      s.p.hero.role = "spreader";
+      const mate = s.players.find(
+        (id) => id !== "hero" && s.p[id].alive && s.p[id].role === "spreader",
+      );
+      if (mate) s.p[mate].role = "spreader";
+    });
+    await page.waitForTimeout(1000);
+    await page.getByRole("button", { name: "相棒通信", exact: true }).tap();
+    await page.getByRole("button", { name: "作戦を送る", exact: true }).tap();
+    await page.getByRole("button", { name: "庇って", exact: true }).tap();
+    check(
+      "infected channel is red and receives an explained reply",
+      (await page.locator(".ark2-meeting-screen.team").isVisible()) &&
+        (await page.locator(".ark2-team-feed").innerText()).includes("庇"),
     );
     await shot("09b-private-negotiation");
-    await page
-      .locator(".ark2-comms")
-      .getByRole("button", { name: "閉じる", exact: true })
-      .tap();
+    await page.getByRole("button", { name: /全体会議へ/ }).tap();
+    await page.evaluate(() => {
+      window.__fc.G.state.match.state.p.hero.role =
+        window.__arkRoleBeforePassage;
+    });
     await shot("09-discussion");
+    // Exercise the actual route editor, question scheduler and reading-position behavior.
+    await page.evaluate(() => {
+      const s = window.__fc.G.state.match.state;
+      s.p.hero.role = "citizen";
+      s.p.hero.trail = [
+        { round: s.round, at: 30000, area: "library" },
+        { round: s.round, at: 90000, area: "garden" },
+      ];
+      window.__fcRender();
+    });
+    await page.getByRole("button", { name: "発言する", exact: true }).tap();
+    await page
+      .getByRole("button", { name: "ルートを伝える", exact: true })
+      .tap();
+    check(
+      "own route has an editable draft, not an automatic public chat post",
+      await page.locator(".ark2-route-editor").isVisible(),
+    );
+    await page.getByRole("button", { name: "部屋を追加", exact: true }).tap();
+    await page.getByRole("button", { name: "医務室", exact: true }).tap();
+    await page
+      .getByRole("button", { name: "このルートを提出", exact: true })
+      .tap();
+    await page.getByRole("button", { name: "送信する", exact: true }).tap();
+    check(
+      "edited route is stored as a claim",
+      await page.evaluate(() => {
+        const s = window.__fc.G.state.match.state,
+          st = s.statements
+            .filter((x) => x.kind === "route" && x.from === "hero")
+            .at(-1);
+        return st?.route.join(",") === "library,garden,medical";
+      }),
+    );
+    await page.getByRole("button", { name: /全体会議へ/ }).tap();
+    check(
+      "route claims stay out of the chat feed",
+      !(await page.locator(".ark2-main-feed").innerText()).includes(
+        "申告ルート：",
+      ),
+    );
+    check(
+      "citizens do not see partner communication",
+      (await page
+        .getByRole("button", { name: "相棒通信", exact: true })
+        .count()) === 0,
+    );
+    await page.evaluate(() => {
+      const s = window.__fc.G.state.match.state;
+      const npc = s.players.find((id) => id !== "hero" && s.p[id].alive);
+      window.__arkWitness = npc;
+      window.__arkWitnessRole = s.p[npc].role;
+      if (s.communication?.plans) delete s.communication.plans[npc];
+      s.p[npc].announced = undefined;
+      s.p[npc].role = "citizen";
+      s.p[npc].nextThink = 0;
+      s.p[npc].nextTalk = 0;
+      s.p[npc].trail = [];
+      s.p[npc].memories = [
+        {
+          id: ++s.seq,
+          round: s.round,
+          at: 150000,
+          who: "hero",
+          area: "power",
+          kind: "sighting",
+        },
+      ];
+      window.__fc.G.hall.slot.stageLeft -= 12000;
+      for (let i = 0; i < 30; i++) window.__fc.G.tick(100);
+      window.__fcRender();
+    });
+    await page.waitForTimeout(250);
+    const questionButton = page
+      .locator(".ark2-main-feed")
+      .getByRole("button", { name: /動力室にも/ });
+    await questionButton.waitFor({state:"visible",timeout:10000});
+    check(
+      "NPC asks about a route using its own observation",
+      (await questionButton.count()) === 1,
+    );
+    await questionButton.tap();
+    await page
+      .getByRole("button", { name: "その場所には行っていない", exact: true })
+      .tap();
+    check(
+      "player denial answers the selected NPC question",
+      await page.evaluate(() => {
+        const s = window.__fc.G.state.match.state,
+          r = s.statements
+            .filter((x) => x.kind === "reply" && x.from === "hero")
+            .at(-1);
+        return (
+          r?.answer === "deny" &&
+          s.statements.find((x) => x.id === r.ref)?.target === "hero"
+        );
+      }),
+    );
+    await page.evaluate(() => {
+      const s = window.__fc.G.state.match.state;
+      const third = s.players.find(
+        (id) => id !== "hero" && id !== window.__arkWitness && s.p[id].alive,
+      );
+      window.__arkThird = third;
+      window.__arkThirdRole = s.p[third].role;
+      if (s.communication?.plans) delete s.communication.plans[third];
+      s.p[third].announced = undefined;
+      s.p[third].role = "citizen";
+      s.p[third].nextThink = 0;
+      s.p[third].nextTalk = 0;
+      s.p[third].trail = [];
+      s.p[third].memories = [
+        {
+          id: ++s.seq,
+          round: s.round,
+          at: 150000,
+          who: "hero",
+          area: "power",
+          kind: "sighting",
+        },
+      ];
+      window.__fc.G.hall.slot.stageLeft -= 25000;
+      for (let i = 0; i < 35; i++) window.__fc.G.tick(100);
+      window.__fcRender();
+    });
+    await page.waitForTimeout(250);
+    check(
+      "third-party observation connects to the same question",
+      await page.evaluate(() => {
+        const s = window.__fc.G.state.match.state;
+        return s.statements.some(
+          (x) =>
+            x.kind === "sighting" &&
+            x.target === "hero" &&
+            x.ref &&
+            s.statements.find((q) => q.id === x.ref)?.kind === "ask",
+        );
+      }),
+    );
+    await shot("09c-natural-discussion");
+    await page.evaluate(() => {
+      const s = window.__fc.G.state.match.state;
+      for (const id of s.players) s.p[id].nextThink = Number.MAX_SAFE_INTEGER;
+      s.p[window.__arkWitness].role = window.__arkWitnessRole;
+      s.p[window.__arkThird].role = window.__arkThirdRole;
+    });
+    await page.evaluate(() => {
+      const s = window.__fc.G.state.match.state;
+      for (let i = 0; i < 24; i++)
+        s.statements.push({
+          id: ++s.seq,
+          round: s.round,
+          kind: "suspect",
+          from: s.players[2],
+          target: s.players[3],
+          sentAt: s.t,
+        });
+      window.__fcRender();
+    });
+    await page.waitForTimeout(150);
+    await page.locator(".ark2-main-feed").evaluate((el) => {
+      el.scrollTop = 0;
+      el.dispatchEvent(new Event("scroll"));
+    });
+    await page.evaluate(() => {
+      const s = window.__fc.G.state.match.state;
+      s.statements.push({
+        id: ++s.seq,
+        round: s.round,
+        kind: "defend",
+        from: s.players[3],
+        target: s.players[2],
+        sentAt: s.t,
+      });
+      window.__fcRender();
+    });
+    await page.waitForTimeout(1100);
+    check(
+      "reading old chat does not jump on new messages",
+      await page.locator(".ark2-main-feed").evaluate((el) => el.scrollTop < 5),
+    );
+    await page.getByRole("button", { name: /新着へ/ }).tap();
+    await page.waitForTimeout(150);
+    check(
+      "newest control resumes following",
+      await page
+        .locator(".ark2-main-feed")
+        .evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight < 5),
+    );
+    check(
+      "meeting commands remain inside phone safe area",
+      (await offscreen(page, ".ark2-meeting-actions > .btn")).length === 0,
+    );
+    await shot("09c-chat-reading");
+
     await forcePhase();
     await page
       .locator('[data-testid="ark2-vote"]')

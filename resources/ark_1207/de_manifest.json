@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "original_bytes_preserved": true,
+  "assets": [
+    {
+      "filename": "ark_switch_used.png",
+      "width": 256,
+      "height": 384,
+      "sha256": "fcc3a4111ca6702ef6425ee8d947d0e72764b367099f8336cff3bffbb132063f",
+      "source_library_file_id": "libfile_d9a910b136dc819192ea1a5929096b39"
+    },
+    {
+      "filename": "ark_switch_idle.png",
+      "width": 256,
+      "height": 384,
+      "sha256": "5c1ebb34d9b69bed46e649dea86f86bef9544f22e183bad748be423843c5ac0c",
+      "source_library_file_id": "libfile_d9a910b136dc819192ea1a5929096b39"
+    },
+    {
+      "filename": "ark_notice_frame.png",
+      "width": 1536,
+      "height": 160,
+      "sha256": "20d9defb768211fb96470bfa2cd6de871990490a3d221197e815b2ea538dd706",
+      "source_library_file_id": "libfile_d9a910b136dc819192ea1a5929096b39"
+    },
+    {
+      "filename": "ark_switch_pressed.png",
+      "width": 256,
+      "height": 384,
+      "sha256": "55c022c9c2b953478c1e12d6f7df062fcc875e57f4d4ee21ce9181ab5abffbf6",
+      "source_library_file_id": "libfile_d9a910b136dc819192ea1a5929096b39"
+    },
+    {
+      "filename": "ark_certified_stamp.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "01953baa8274b9b72c43647f4e8461fc0f2c027f03f2231f32a4f9f4b70e662d",
+      "source_library_file_id": "libfile_d9a910b136dc819192ea1a5929096b39"
+    },
+    {
+      "filename": "ark_notice_bell.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "0130fc4eebdd1125261a364e414a6fc8c9155ddb4818441f3fa98db5c1ea7f1d",
+      "source_library_file_id": "libfile_d9a910b136dc819192ea1a5929096b39"
+    },
+    {
+      "filename": "ark_private_header.png",
+      "width": 1536,
+      "height": 160,
+      "sha256": "3aaa75cb5d5bac747270544a0f3a5a62476c573cadc2cb3f5c3c941b021ffb97",
+      "source_library_file_id": "libfile_4840604a08f48191a8fd97c38339a808"
+    },
+    {
+      "filename": "ark_team_header.png",
+      "width": 1536,
+      "height": 160,
+      "sha256": "55c9039730932b6b4723e9d0f204940cbf9ba029c192173eeed6230041ae5d80",
+      "source_library_file_id": "libfile_4840604a08f48191a8fd97c38339a808"
+    },
+    {
+      "filename": "ark_bubble_peer.png",
+      "width": 512,
+      "height": 256,
+      "sha256": "32bf5116208cb15a25f9648845d44813d43f693694c94e50a53d8fe4166a2d5c",
+      "source_library_file_id": "libfile_4840604a08f48191a8fd97c38339a808"
+    },
+    {
+      "filename": "ark_bubble_self.png",
+      "width": 512,
+      "height": 256,
+      "sha256": "5214db94e2ead718fa0bad169c774e5c61fb1404078f5de75b91d837dac84b74",
+      "source_library_file_id": "libfile_4840604a08f48191a8fd97c38339a808"
+    },
+    {
+      "filename": "ark_bubble_proposal.png",
+      "width": 512,
+      "height": 256,
+      "sha256": "3b2721572cfba48fc40a4adf9c4cc0397a1fc87af5175af1bf1ea224a9364ac2",
+      "source_library_file_id": "libfile_4840604a08f48191a8fd97c38339a808"
+    },
+    {
+      "filename": "ark_unread_dot.png",
+      "width": 128,
+      "height": 128,
+      "sha256": "c90320da34ff178b5955d12da0604a023f5d3d92c0c8e8d60769e7953eeea90e",
+      "source_library_file_id": "libfile_4840604a08f48191a8fd97c38339a808"
+    },
+    {
+      "filename": "ark_private_lock.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "981006e11beec57ee8378644f5b8d5c7d4e2e26252f3bdc75c6d776c783811b9",
+      "source_library_file_id": "libfile_4840604a08f48191a8fd97c38339a808"
+    },
+    {
+      "filename": "ark_private_panel.png",
+      "width": 1536,
+      "height": 960,
+      "sha256": "3caba88840dfbece7cc40e4f882f98e373cad3b1f7318b6be53cb8a8331770ab",
+      "source_library_file_id": "libfile_4840604a08f48191a8fd97c38339a808"
+    },
+    {
+      "filename": "ark_request_pin.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "922c4e80eb2628c527cf6a77f84f07c9ac611f536f542282fac47810fbc38ec0",
+      "source_library_file_id": "libfile_4840604a08f48191a8fd97c38339a808"
+    }
+  ]
+}
