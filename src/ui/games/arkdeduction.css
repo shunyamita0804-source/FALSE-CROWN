@@ -1101,3 +1101,54 @@ body:has(.ark2-meeting-screen) .match-head {
   width: 310px;
   max-height: 100%;
 }
+
+.ark2-bag-warning {
+  border: 3px solid #f4cb6a !important;
+  background: #3a2b15 !important;
+  color: #ffe9ae !important;
+  font-weight: 800;
+}
+.ark2-feed-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  background: #101d2b;
+  padding: 8px;
+  z-index: 1;
+}
+.ark2-feed-controls .btn {
+  font-size: 18px;
+  min-height: 40px;
+}
+.ark2-meeting-guide {
+  display: block;
+  padding: 8px;
+  color: #f1d18e;
+}
+.ark2-public-proof {
+  padding: 16px;
+  overflow: auto;
+}
+.ark2-public-proof > div {
+  padding: 14px;
+  border-bottom: 1px solid #658280;
+  color: #c0eee1;
+}
+
+.hall-panel.hall-v2 .hall-side .hall-pick.ark-pick {
+  white-space: pre-line;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.hall-quick-btn.ark2-room-action span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 18px;
+}

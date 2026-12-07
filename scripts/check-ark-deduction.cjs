@@ -528,6 +528,42 @@ const fs = require("node:fs");
       "delivery updates shared progress",
       await page.evaluate(() => window.__fc.G.state.match.state.collected >= 1),
     );
+    await page.evaluate(() => {
+      const { G } = window.__fc;
+      G.state.match.state.p.hero.bag = 1;
+      G.state.actors.hero.pos = {
+        room: "ark_exploration",
+        x: 70,
+        y: 31,
+        dir: "up",
+      };
+    });
+    await page.waitForTimeout(400);
+    await page
+      .locator(".ark2-bag-warning")
+      .waitFor({ state: "visible", timeout: 10000 });
+    await shot("06c-capacity-warning");
+    check(
+      "public delivery command fits on screen",
+      (await offscreen(page, ".ark2-room-action")).length === 0,
+    );
+    check(
+      "hand capacity warning is highlighted",
+      (await page.locator(".ark2-bag-warning").count()) > 0,
+    );
+    await page
+      .getByRole("button", {
+        name: "🔔公開納品",
+        exact: true,
+      })
+      .tap();
+    check(
+      "public certification consumes a supply and records an authenticated action",
+      await page.evaluate(() => {
+        const s = window.__fc.G.state.match.state;
+        return s.p.hero.bag === 0 && s.publicEvents.at(-1).from === "hero";
+      }),
+    );
     // Spatial mechanics use explicit fixtures; this is not a manual full-speed playtest.
     await page.evaluate(() => {
       const G = window.__fc.G,
@@ -600,7 +636,7 @@ const fs = require("node:fs");
           ({
             explore: 180000,
             reveal: 9000,
-            meeting: 150000,
+            meeting: 540000,
             vote: 60000,
             result: 8000,
           }[s.phase] || 0) -
@@ -663,6 +699,21 @@ const fs = require("node:fs");
       "dedicated meeting screen replaces the tablet",
       (await page.locator(".ark2-meeting-screen").isVisible()) &&
         (await page.locator(".ark2-tablet").count()) === 0,
+    );
+    await page.getByRole("button", { name: /確定記録/ }).tap();
+    check(
+      "meeting separates certified facts from claims",
+      (await page.locator(".ark2-public-proof").innerText()).includes(
+        "公開納品 1個",
+      ),
+    );
+    await shot("09a-public-proof");
+    await page.getByRole("button", { name: "会話", exact: true }).tap();
+    check(
+      "chat has explicit reading controls",
+      (await page
+        .getByRole("button", { name: "前の発言", exact: true })
+        .count()) === 1,
     );
     await shot("09-discussion");
     await forcePhase();

@@ -3,6 +3,7 @@ import {
   ARK2_ROLE,
   ARK2_ROLES,
   ARK2_RULES,
+  ark2MeetingStage,
   type Ark2Role,
   type Ark2View,
   type Ark2Move,
@@ -534,11 +535,56 @@ function meeting(v: Ark2View, ui: MatchUi): HTMLElement {
         ? (st.from === "hero" && st.to === privateTo) ||
           (st.from === privateTo && st.to === "hero")
         : !st.to,
+    )
+    .filter(
+      (st) =>
+        privateTo ||
+        !ui.local.ark2Mentions ||
+        st.from === "hero" ||
+        st.target === "hero",
     );
+  const pageKey = `ark2Feed:${v.round}:${privateTo ?? "public"}:${!!ui.local.ark2Mentions}`;
+  const pageIndex = Math.max(0, Number(ui.local[pageKey] ?? 0));
+  const pages = Math.max(1, Math.ceil(feed.length / 8));
+  const controls = h(
+    "div",
+    { class: "ark2-feed-controls" },
+    !privateTo &&
+      button(ui.local.ark2Mentions ? "全発言を表示" : "自分宛てに絞る", () => {
+        ui.local.ark2Mentions = !ui.local.ark2Mentions;
+        ui.rerender();
+      }),
+    button(
+      "前の発言",
+      () => {
+        ui.local[pageKey] = Math.max(0, pageIndex - 1);
+        ui.rerender();
+      },
+      { disabled: pageIndex === 0 },
+    ),
+    h("span", null, `${pageIndex + 1}/${pages}ページ · ${feed.length}件`),
+    button(
+      "次の発言",
+      () => {
+        ui.local[pageKey] = Math.min(pages - 1, pageIndex + 1);
+        ui.rerender();
+      },
+      { disabled: pageIndex >= pages - 1 },
+    ),
+    button(
+      `新着へ${feed.length > (pageIndex + 1) * 8 ? "（" + (feed.length - (pageIndex + 1) * 8) + "件）" : ""}`,
+      () => {
+        ui.local[pageKey] = pages - 1;
+        ui.local.ark2Statement = null;
+        ui.rerender();
+      },
+    ),
+  );
   const messages = h(
     "div",
     { class: "ark2-messages", "data-testid": "ark2-messages" },
-    feed.slice(-35).map((st) =>
+    controls,
+    feed.slice(pageIndex * 8, (pageIndex + 1) * 8).map((st) =>
       button(
         h(
           "span",
@@ -565,6 +611,17 @@ function meeting(v: Ark2View, ui: MatchUi): HTMLElement {
       ),
     ),
   );
+  const scrollKey = `${pageKey}:scroll:${pageIndex}`;
+  messages.addEventListener(
+    "scroll",
+    () => {
+      ui.local[scrollKey] = messages.scrollTop;
+    },
+    { passive: true },
+  );
+  queueMicrotask(() => {
+    messages.scrollTop = Number(ui.local[scrollKey] ?? 0);
+  });
   const reply =
     chosen && canTalk
       ? h(
@@ -766,34 +823,59 @@ function result(v: Ark2View, ui: MatchUi): HTMLElement {
 }
 function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
   const page = String(ui.local.ark2MeetingPage ?? "chat");
+  const events = (v.publicEvents ?? []).filter((e) => e.round === v.round);
   const claims = v.players.filter((p) => p.claim);
   const content =
     v.phase === "vote"
       ? meeting(v, ui).querySelector<HTMLElement>(".ark2-vote")!
-      : page === "chat"
-        ? meeting(v, ui)
-        : page === "records"
-          ? records(v, ui)
-          : page === "map"
-            ? map(v, ui)
-            : h(
-                "div",
-                { class: "ark2-claims" },
-                h("p", null, "役職は本人の申告です。真偽はまだ分かりません。"),
-                claims.map((p) =>
+      : page === "proof"
+        ? h(
+            "div",
+            { class: "ark2-public-proof" },
+            h("b", null, "施設が記録した確定情報"),
+            h(
+              "p",
+              null,
+              "実行者・場所・時刻・納品数のみを証明。役職や、その前後の行動は証明しません。",
+            ),
+            events.length
+              ? events.map((e) =>
                   h(
                     "div",
-                    { class: "ark2-claim-pin" },
-                    face(p.id),
-                    h("b", null, ui.name(p.id)),
+                    null,
+                    `🔔 ${ui.name(e.from)} · 図書館 · ${stamp(v, e.at)} · 公開納品 ${e.amount}個`,
+                  ),
+                )
+              : h("p", null, "この探索の公開納品はありません。"),
+          )
+        : page === "chat"
+          ? meeting(v, ui)
+          : page === "records"
+            ? records(v, ui)
+            : page === "map"
+              ? map(v, ui)
+              : h(
+                  "div",
+                  { class: "ark2-claims" },
+                  h(
+                    "p",
+                    null,
+                    "役職は本人の申告です。真偽はまだ分かりません。",
+                  ),
+                  claims.map((p) =>
                     h(
-                      "span",
-                      null,
-                      p.claim === "inspector" ? "検査官と申告" : "市民と申告",
+                      "div",
+                      { class: "ark2-claim-pin" },
+                      face(p.id),
+                      h("b", null, ui.name(p.id)),
+                      h(
+                        "span",
+                        null,
+                        p.claim === "inspector" ? "検査官と申告" : "市民と申告",
+                      ),
                     ),
                   ),
-                ),
-              );
+                );
   const main = h(
     "section",
     { class: "ark2-meeting-screen", "data-testid": "ark2-meeting" },
@@ -809,7 +891,7 @@ function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
       h(
         "strong",
         null,
-        `${v.phase === "vote" ? "匿名投票" : "会議"} · ${Math.floor(Math.ceil(v.phaseLeft / 1000) / 60)}:${String(Math.ceil(v.phaseLeft / 1000) % 60).padStart(2, "0")}`,
+        `${v.phase === "vote" ? "匿名投票" : ark2MeetingStage(v.phaseLeft)} · ${Math.floor(Math.ceil(v.phaseLeft / 1000) / 60)}:${String(Math.ceil(v.phaseLeft / 1000) % 60).padStart(2, "0")}`,
       ),
     ),
     h(
@@ -817,6 +899,7 @@ function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
       null,
       [
         ["chat", "会話"],
+        ["proof", `🔔 確定記録 ${events.length}`],
         ["claims", `📌 役職申告 ${claims.length}`],
         ["records", "記録"],
         ["map", "地図"],
@@ -831,13 +914,18 @@ function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
         ),
       ),
     ),
+    v.phase !== "vote" &&
+      h(
+        "small",
+        { class: "ark2-meeting-guide" },
+        v.phaseLeft > 450000
+          ? "① 事実確認：公開記録・目撃・役職申告を比べる（1分30秒）"
+          : v.phaseLeft > 150000
+            ? "② 質問・反論：発言を選んで、場所と理由を確かめる（5分）"
+            : "③ 最終意見：疑う相手と根拠を整理する（2分30秒） · 最後に匿名投票1分",
+      ),
     h("div", { class: "ark2-meeting-content" }, content),
   );
-  if (page === "chat" && v.phase !== "vote" && !ui.local.ark2Statement)
-    queueMicrotask(() => {
-      const el = main.querySelector(".ark2-messages");
-      if (el) el.scrollTop = el.scrollHeight;
-    });
   return main;
 }
 export function renderArk2(v: Ark2View, ui: MatchUi) {

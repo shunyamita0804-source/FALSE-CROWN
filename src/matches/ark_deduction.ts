@@ -24,7 +24,7 @@ import {
 export const ARK2_RULES = {
   explore: 180000,
   reveal: 9000,
-  meeting: 150000,
+  meeting: 540000,
   vote: 60000,
   result: 8000,
   rounds: 4,
@@ -110,6 +110,7 @@ export type Ark2Scan = {
   area: Ark2Area;
 };
 export type Ark2Statement = {
+  sentAt?: number;
   id: number;
   from: CharId;
   to?: CharId;
@@ -225,6 +226,7 @@ export interface Ark2State {
   target: number;
   seq: number;
   statements: Ark2Statement[];
+  publicEvents?: Ark2PublicEvent[];
   ballots: Partial<Record<CharId, CharId | "skip">>;
   results: Ark2Result[];
   winner?: "citizen" | "virus";
@@ -257,6 +259,16 @@ export type Ark2Move =
   | { t: "note"; text: string }
   | { t: "timeup" }
   | { t: "sim" };
+export type Ark2PublicEvent = {
+  id: number;
+  round: number;
+  at: number;
+  from: CharId;
+  area: Ark2Area;
+  amount: number;
+};
+export const ark2MeetingStage = (left: number) =>
+  left > 450000 ? "事実確認" : left > 150000 ? "質問・反論" : "最終意見";
 export interface Ark2View {
   protocol: 2;
   self: CharId | "spectator";
@@ -296,6 +308,7 @@ export interface Ark2View {
   }[];
   nodes: (Ark2Node & { visible: boolean })[];
   statements: Ark2Statement[];
+  publicEvents?: Ark2PublicEvent[];
   results: Ark2Result[];
   winner?: "citizen" | "virus";
   reason?: string;
@@ -759,10 +772,10 @@ export function ark2Valid(s: Ark2State, id: CharId, m: Ark2Move): boolean {
     const a = ARK2_AREAS.find((a) => a.id === m.room);
     return (
       !!a &&
-      ["lab", "power", "medical"].includes(m.room) &&
+      ["lab", "power", "medical", "library"].includes(m.room) &&
       atPoint(p, a.terminal) &&
       p.roomActions?.[m.room] !== s.round &&
-      (m.room !== "medical" || p.bag >= 1)
+      (!["medical", "library"].includes(m.room) || p.bag >= 1)
     );
   }
 
@@ -872,6 +885,21 @@ export function ark2Act(s: Ark2State, id: CharId, m: Ark2Move): void {
     p.roomActions ??= {};
     p.roomActions[m.room] = s.round;
     witness(s, id, "terminal");
+    if (m.room === "library") {
+      p.bag--;
+      p.delivered++;
+      s.collected++;
+      if (!ark2Virus(p.role)) contribution(p, 5);
+      (s.publicEvents ??= []).push({
+        id: ++s.seq,
+        round: s.round,
+        at: s.t,
+        from: id,
+        area: "library",
+        amount: 1,
+      });
+      if (s.collected >= s.target) finish(s, "citizen", "物資の収集目標を達成");
+    }
     if (m.room === "medical") {
       p.bag--;
       p.pending = undefined;
@@ -947,6 +975,7 @@ export function ark2Act(s: Ark2State, id: CharId, m: Ark2Move): void {
     const ref = s.statements.find((x) => x.id === st.ref);
     if (st.kind === "ask" && ref) st.target = ref.from;
     if (st.kind === "reply" && ref) st.to = ref.to ? ref.from : undefined;
+    st.sentAt = s.t;
     s.statements.push(st);
     if (st.kind === "claim") p.announced = st.role;
     if (st.kind === "report") p.reports.push(st.id);
@@ -1102,7 +1131,14 @@ function suspicion(
           Math.abs(e.at - st.at!) < 1500 &&
           e.area !== st.area,
       );
-      if (contradicts) n += 40;
+      const certifiedContradiction = (v.publicEvents ?? []).some(
+        (e) =>
+          e.from === target &&
+          e.round === st.round &&
+          Math.abs(e.at - st.at!) < 1000 &&
+          e.area !== st.area,
+      );
+      if (contradicts || certifiedContradiction) n += 40;
     }
     if (st.kind === "challenge" && st.target === target) n += 8;
     if (st.kind === "suspect" && st.target === target && st.from !== who)
@@ -1211,7 +1247,7 @@ function think(s: Ark2State, id: CharId): void {
     }
 
     for (const a of ARK2_AREAS.filter((a) =>
-      ["lab", "medical", "power"].includes(a.id),
+      ["lab", "medical", "power", "library"].includes(a.id),
     ))
       if (
         atPoint(p, a.terminal) &&
@@ -1395,6 +1431,10 @@ function think(s: Ark2State, id: CharId): void {
     }
   }
   if (s.phase === "meeting") {
+    const recent = s.statements
+      .filter((st) => st.round === s.round && st.from !== "hero")
+      .at(-1);
+    if (recent && s.t - (recent.sentAt ?? 0) < 8000) return;
     const question = [...v.statements]
       .reverse()
       .find(
@@ -1425,11 +1465,12 @@ function think(s: Ark2State, id: CharId): void {
           st.round === s.round &&
           st.kind !== "reply" &&
           st.kind !== "accept",
-      ).length >= 3
+      ).length >=
+      (s.t - s.phaseAt < 90000 ? 2 : s.t - s.phaseAt < 390000 ? 5 : 6)
     )
       return;
     if (p.nextTalk > s.t) return;
-    p.nextTalk = s.t + rng(s).int(14000, 24000);
+    p.nextTalk = s.t + rng(s).int(35000, 55000);
     if (
       !p.announced &&
       (p.role === "inspector" ||
@@ -1775,6 +1816,7 @@ export function ark2View(
         visible,
       };
     }),
+    publicEvents: s.publicEvents ?? [],
     statements: s.statements.filter((st) => ark2StatementVisible(st, who)),
     results: s.results,
     winner: s.winner,

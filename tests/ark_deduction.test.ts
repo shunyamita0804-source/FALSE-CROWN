@@ -644,3 +644,78 @@ it("NPCs stop waiting for unavailable cooperative partners", () => {
   expect(p.blocked[n.id]).toBeGreaterThan(s.t);
   expect(p.search?.node).not.toBe(n.id);
 });
+
+describe("ARK public certification and meeting pacing", () => {
+  it("certifies a real delivery for every team without revealing roles and persists its exact record", () => {
+    const s = fresh();
+    const point = ARK2_AREAS.find((a) => a.id === "library")!.terminal;
+    for (const role of [
+      "citizen",
+      "inspector",
+      "spreader",
+      "insider",
+    ] as const) {
+      const id = find(s, role),
+        p = ark2Player(s, id);
+      p.pos = { ...point };
+      p.bag = 0;
+      expect(ark2Valid(s, id, { t: "roomAction", room: "library" })).toBe(
+        false,
+      );
+      p.bag = 1;
+      const before = s.collected;
+      ark2Act(s, id, { t: "roomAction", room: "library" });
+      expect(p.bag).toBe(0);
+      expect(s.collected).toBe(before + 1);
+      expect(ark2Valid(s, id, { t: "roomAction", room: "library" })).toBe(
+        false,
+      );
+      expect(s.publicEvents?.at(-1)).toMatchObject({
+        from: id,
+        area: "library",
+        amount: 1,
+        at: s.t,
+        round: s.round,
+      });
+    }
+    const restored = JSON.parse(JSON.stringify(s));
+    for (const id of ids) {
+      const v = ark2View(restored, id);
+      expect(v.publicEvents).toHaveLength(4);
+      expect(JSON.stringify(v.publicEvents)).not.toContain("role");
+    }
+  });
+  it("keeps nine minutes for discussion followed by one minute of anonymous voting", async () => {
+    const { ARK2_RULES, ark2MeetingStage } =
+      await import("../src/matches/ark_deduction");
+    const s = fresh();
+    meeting(s);
+    expect(ARK2_RULES.meeting + ARK2_RULES.vote).toBe(600000);
+    expect(ark2MeetingStage(540000)).toBe("事実確認");
+    expect(ark2MeetingStage(450000)).toBe("質問・反論");
+    expect(ark2MeetingStage(150000)).toBe("最終意見");
+    ark2Tick(s, 539999);
+    expect(s.phase).toBe("meeting");
+    ark2Tick(s, 1);
+    expect(s.phase).toBe("vote");
+  });
+});
+
+it("spaces autonomous meeting messages apart without requiring a player response", () => {
+  const s = fresh();
+  meeting(s);
+  for (const id of ids.filter((id) => id !== "hero")) {
+    s.p[id]!.nextThink = s.t;
+    s.p[id]!.nextTalk = s.t;
+  }
+  for (let i = 0; i < 160; i++) ark2Tick(s, 500);
+  const messages = s.statements.filter(
+    (st) => st.from !== "hero" && st.round === s.round,
+  );
+  expect(messages.length).toBeGreaterThan(0);
+  expect(messages.length).toBeLessThanOrEqual(10);
+  for (let i = 1; i < messages.length; i++)
+    expect(
+      messages[i].sentAt! - messages[i - 1].sentAt!,
+    ).toBeGreaterThanOrEqual(8000);
+});

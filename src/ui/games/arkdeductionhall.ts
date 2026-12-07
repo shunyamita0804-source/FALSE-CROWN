@@ -110,6 +110,8 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     visualKey = "",
     cardKey = "",
     autoOpened = false;
+  const notifiedPublic = new Set((s.publicEvents ?? []).map((e) => e.id));
+  let nextPublicNotice = 0;
   let notifiedSeq = -1;
   const clear = (id: CharId) => {
     const a = game.actors[id];
@@ -258,7 +260,8 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
           (a) =>
             ARK2_DEPOSITS.some((d) => d.id === a.id) ||
             a.id === "lab" ||
-            a.id === "power",
+            a.id === "power" ||
+            a.id === "library",
         )) {
           g.fillStyle = "#11222f";
           g.fillRect(
@@ -278,13 +281,15 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
           g.fillStyle = "#b9e8df";
           g.font = "bold 13px sans-serif";
           g.fillText(
-            a.id === "lab"
-              ? "▣ 記録"
-              : a.id === "power"
-                ? "▣ 復旧"
-                : a.id === "medical"
-                  ? "▣ 納品/予防"
-                  : "▣ 納品",
+            a.id === "library"
+              ? "🔔 公開納品"
+              : a.id === "lab"
+                ? "▣ 記録"
+                : a.id === "power"
+                  ? "▣ 復旧"
+                  : a.id === "medical"
+                    ? "▣ 納品/予防"
+                    : "▣ 納品",
             (a.terminal.x + 0.5) * 32,
             (a.terminal.y + 0.3) * 32,
           );
@@ -459,6 +464,23 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
   const move = (dt: number) => {
     positions();
+    const event = (s.publicEvents ?? []).find(
+      (e) => e.round === s.round && !notifiedPublic.has(e.id),
+    );
+    if (
+      event &&
+      s.phase === "explore" &&
+      performance.now() >= nextPublicNotice
+    ) {
+      notifiedPublic.add(event.id);
+      nextPublicNotice = performance.now() + 4500;
+      Sound.se("notice");
+      toast(
+        `🔔 公開納品：${ui.name(event.from)} · 図書館 · ${Math.max(0, Math.floor((event.at - s.phaseAt) / 1000))}秒 · 物資1個（陣営は不明）`,
+        "info",
+        4500,
+      );
+    }
     if (notifiedSeq !== s.seq)
       for (const claim of ark2View(s, "hero", false).statements.filter(
         (st) => st.kind === "claim" && !notifiedClaims.has(st.id),
@@ -625,15 +647,15 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
             ? ` · 検査${p.scanRound === s.round ? "済み" : "未使用"}`
             : "";
       return {
-        label: `物資 ${s.collected}/${s.target} · 手持ち ${p.bag}/2${p.alive ? ability : " · 観戦"}`,
-        cls: "ark-pick",
+        label: `手持ち【${p.bag}/2】${p.bag === 2 ? " 満杯・納品へ" : p.bag === 1 ? " 空き1・協力回収不可" : " 空き2"}\n物資 ${s.collected}/${s.target}${p.alive ? ability : " · 観戦"}`,
+        cls: `ark-pick${p.bag ? " ark2-bag-warning" : ""}`,
       };
     },
     notes: () => [
       s.phase === "entry"
         ? "受付奥の扉へ。全員の入場が済むまで時計は進みません。"
         : s.phase === "explore"
-          ? `${ark2Player(s, "hero").transit ? "秘密通路を移動中 · " : (ark2Player(s, "hero").hiddenUntil ?? 0) > s.t ? "隠れ中（最大6秒） · " : ""}${nearestNode() ? `${nearestNode()!.label} · ${ark2NodePeople(nearestNode()!)}人 / ${ark2NodeYield(nearestNode()!)}個 / ${ark2NodeDuration(nearestNode()!) / 1000}秒 · ` : ""}${ark2Player(s, "hero").pos ? ark2AreaDefName(ark2Area(ark2Player(s, "hero").pos!)) + " · " : ""}◇を探し、▣へ納品。探索中の会話は禁止。${ark2Player(s, "hero").search ? (ark2View(s, "hero", false).mine?.coopWaiting ? "協力相手待ち…近くの協力物資へ参加できます" : "回収中…離れると中断") : ""}`
+          ? `${ark2Player(s, "hero").transit ? "秘密通路を移動中 · " : (ark2Player(s, "hero").hiddenUntil ?? 0) > s.t ? "隠れ中（最大6秒） · " : ""}${nearestNode() ? `${nearestNode()!.label} · ${ark2NodePeople(nearestNode()!)}人 / ${ark2NodeYield(nearestNode()!)}個 / ${ark2NodeDuration(nearestNode()!) / 1000}秒 · ` : ""}${ark2Player(s, "hero").pos ? ark2AreaDefName(ark2Area(ark2Player(s, "hero").pos!)) + " · " : ""}◇を探し、▣へ納品。図書館の🔔は物資1個を公開納品。探索中の会話は禁止。${ark2Player(s, "hero").search ? (ark2View(s, "hero", false).mine?.coopWaiting ? "協力相手待ち…近くの協力物資へ参加できます" : "回収中…離れると中断") : ""}`
           : ["meeting", "vote"].includes(s.phase)
             ? "専用会議画面で個別相談・全体発信・匿名投票。"
             : "判定結果を確認してください。",
@@ -662,25 +684,30 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
         (from === "reception" && to === "main_arena")),
     extras: [
       ...ARK2_AREAS.filter((a) =>
-        ["lab", "power", "medical"].includes(a.id),
+        ["lab", "power", "medical", "library"].includes(a.id),
       ).map((a) => ({
+        cls: "ark2-room-action",
         label:
-          a.id === "lab"
-            ? "入室記録を確認"
-            : a.id === "power"
-              ? "妨害を復旧"
-              : "予防処置（物資1個）",
+          a.id === "library"
+            ? "🔔公開納品"
+            : a.id === "lab"
+              ? "入室記録を確認"
+              : a.id === "power"
+                ? "妨害を復旧"
+                : "予防処置（物資1個）",
         show: () =>
           ui.engine.validate(s, "hero", { t: "roomAction", room: a.id }),
         run: async () => {
           if (ark2Submit(ui, { t: "roomAction", room: a.id })) {
             Sound.se("confirm");
             toast(
-              a.id === "lab"
-                ? "入室記録を自分の記録へ保存"
-                : a.id === "power"
-                  ? "探索設備を復旧しました"
-                  : "この探索の予防処置を完了しました",
+              a.id === "library"
+                ? "公開納品を記録しました"
+                : a.id === "lab"
+                  ? "入室記録を自分の記録へ保存"
+                  : a.id === "power"
+                    ? "探索設備を復旧しました"
+                    : "この探索の予防処置を完了しました",
               "good",
               2300,
             );
