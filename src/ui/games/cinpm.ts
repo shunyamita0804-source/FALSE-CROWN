@@ -7,6 +7,7 @@
  * - 返事は会場の時間で：読むまで → 入力中 → 届く。読んでも返さないこともある（既読スルー）。
  * - 起きたこと（約束・受け取ったヒント・夕食の約束など）は、話の中に小さな一行で残す。
  */
+import { slotMem } from '../../core/slotMem';
 import { G } from '../../app/game';
 import { Sound } from '../../audio/audio';
 import { adjustRel, rel, shortName } from '../../core/state';
@@ -102,9 +103,10 @@ const LANE_KEY = /^cin\.pm\.(h\.(give|giveLie|pactAsk|pactGive|tell|trade|askAns
 const DEVICE_HEAVY = 5;
 const AFTER_HEAVY = 6;
 
-const memOf = (slot: MatchSlot): PmMem => ((slot as unknown as { _cinPm?: PmMem })._cinPm ??= {
+// 保存されない覚え（core/slotMem.ts。枠に直接持たせると Map・Set が保存で壊れ、つづきから再開できなかった）
+const memOf = (slot: MatchSlot): PmMem => slotMem<PmMem>(slot, 'cinPm', () => ({
   notes: [], typing: new Map(), reading: new Map(), sent: new Set(), last: new Map(), pendingSince: new Map(), dinner: null, secret: null, meeting: null, promised: new Set(), seenAt: -1e9, turn: 0, viaChat: new Set(), proved: new Set(), cbs: [], shiri: null, later: [], devUses: {}, afterUses: {}, whoAsked: [], owed: [],
-});
+}));
 
 /** 試合の前の約束（ホールの「組む」。2026-12-04 本人）。くじの後、約束した相手は一覧の上に出て、信用が少し高い所から始まる */
 export const promiseKey = (day: number, id: CharId) => `cinPromise:${day}:${id}`;
