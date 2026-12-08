@@ -1,6 +1,7 @@
 /**
  * 図鑑（タイトルの「図鑑」。2026-12-06 本人の案、並べ方と細かい配置は Claude に任せる）。
- * - 一覧：主人公の職業選びと同じ 4 列のカード。1 周目の 12 人と、2 周目から出る 4 人（黒いシルエットに「？」）。
+ * - 一覧（2026-12-08 本人で作り直し）：1 ページ目に 1 周目の 15 人（今の 10 人＋新しい 5 人、五十音順）と「2 周目へ」の札で 8 列 2 段。
+ *   ▶ で 2 ページ目：2 周目から出る 4 人（黒いシルエットに「？」）と、その下に解放条件。
  *   カードの右上に、その人の出来事を見た数。全部見た人は金の縁と王冠
  * - 人を押すと：左に大きな立ち絵、真ん中に名前・「表情」・服（いつもの服／部屋着 A〜D）・プロフィール、右に出来事の一覧。
  *   「表情」を押すたびに、今の服の表情が替わる（立ち絵を押しても同じ）。服の札を押すとその服に着替える（2026-12-06 本人）。
@@ -11,10 +12,10 @@
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
 import { assetUrl } from '../assets/registry';
-import { POOL_IDS, NPC_BY_ID, type NpcId } from '../data/characters';
-import { ZUKAN_SECOND, zukanEntries, type ZukanEntry, type ZukanKind } from '../core/zukan';
+import { NPC_BY_ID, type NpcId } from '../data/characters';
+import { ZUKAN_NEW, ZUKAN_SECOND, ZUKAN_SHOWN, zukanEntries, type ZukanNew, type ZukanEntry, type ZukanKind } from '../core/zukan';
 import { jobText } from '../i18n/data';
-import { t } from '../i18n/i18n';
+import { getLang, t } from '../i18n/i18n';
 import { face, portraitUrl, zukanLooks } from './art';
 import { zukanAbility } from './abilitychart';
 import { button, clear, closablePanel, closeLayer, h, openLayer, toast, type Layer } from './dom';
@@ -22,12 +23,18 @@ import { button, clear, closablePanel, closeLayer, h, openLayer, toast, type Lay
 const KIND_ORDER: readonly ZukanKind[] = ['trouble', 'pair', 'talk', 'night', 'request', 'letter', 'lover'];
 
 const seenSet = (): Set<string> => new Set(G.meta.zukan ?? []);
+const newArt = (x: ZukanNew): string => assetUrl(`ui/zukan/new_${x.id}`) ?? '';
+const L = (o: { ja: string; en: string }): string => (getLang() === 'ja' ? o.ja : o.en);
 
 /** open を渡すと、その人の画面から開く（開発者メニューの確認用。戻るで一覧へ） */
 export function zukanScreen(open?: NpcId): Promise<void> {
   return new Promise((resolve) => {
     let layer: Layer;
     let who: NpcId | null = open ?? null;
+    /** まだゲームのデータが無い新しい 5 人（立ち絵と紹介だけ） */
+    let whoNew: ZukanNew | null = null;
+    /** 一覧のページ：0 ＝ 1 周目の 15 人、1 ＝ 2 周目から出る 4 人と解放条件（2026-12-08 本人「右ボタンで 2 ページ目」） */
+    let page = 0;
     let expr = 0;
     let wear = 0;
     /** 右の列：出来事の一覧か、能力の目安か（人を替えても選んだ方のまま） */
@@ -35,33 +42,71 @@ export function zukanScreen(open?: NpcId): Promise<void> {
     const body = h('div', { class: 'zk' });
     const titleEl = h('span', null, t('zk.title'));
     const done = () => { closeLayer(layer); resolve(); };
-    const back = button(t('zk.back'), () => { Sound.se('back'); who = null; render(); }, { kind: 'ghost', cls: 'zk-back' });
+    const back = button(t('zk.back'), () => { Sound.se('back'); who = null; whoNew = null; render(); }, { kind: 'ghost', cls: 'zk-back' });
 
+    const turn = (p: number) => { Sound.se('page'); page = p; render(); };
     const listView = (): HTMLElement => {
       const seen = seenSet();
       let got = 0, all = 0;
-      const cards = POOL_IDS.map((n) => {
+      // 1 ページ目：今の NPC（ヴィクター・アルバートを除く）と新しい 5 人を、名前の五十音順（英語はアルファベット順）
+      type Row = { name: string; el: HTMLElement };
+      const rows: Row[] = ZUKAN_SHOWN.map((n) => {
         const es = zukanEntries(n);
         const c = es.filter((e) => seen.has(e.key)).length;
         got += c; all += es.length;
         const full = es.length > 0 && c === es.length;
-        return h('button', { type: 'button', class: `zk-card${full ? ' full' : ''}`, 'data-npc': n, onclick: () => { Sound.se('open'); who = n; expr = 0; wear = 0; render(); } },
+        return { name: NPC_BY_ID[n].short, el: h('button', { type: 'button', class: `zk-card${full ? ' full' : ''}`, 'data-npc': n, onclick: () => { Sound.se('open'); who = n; expr = 0; wear = 0; render(); } },
           h('span', { class: 'zk-art', style: `background-image:url("${portraitUrl(n, 'normal')}")` }),
           h('span', { class: 'zk-count' }, full ? '♛ ' : '', `${c}/${es.length}`),
-          h('span', { class: 'zk-name' }, NPC_BY_ID[n].short));
+          h('span', { class: 'zk-name' }, NPC_BY_ID[n].short)) };
       });
+      for (const x of ZUKAN_NEW) {
+        rows.push({ name: L(x.name), el: h('button', { type: 'button', class: 'zk-card', 'data-new': x.id, onclick: () => { Sound.se('open'); whoNew = x; render(); } },
+          h('span', { class: 'zk-art', style: `background-image:url("${newArt(x)}")` }),
+          h('span', { class: 'zk-count' }, '0/？'),
+          h('span', { class: 'zk-name' }, L(x.name))) });
+      }
+      const coll = new Intl.Collator(getLang() === 'ja' ? 'ja' : 'en');
+      rows.sort((a, b) => coll.compare(a.name, b.name));
+      const pct = all ? Math.floor((got / all) * 100) : 0;
+      const total = h('div', { class: 'zk-total' }, h('span', null, t('zk.total', { got, all })), h('span', { class: 'zk-bar' }, h('i', { style: `width:${pct}%` })), h('b', null, `${pct}%`),
+        h('span', { class: 'zk-pager' },
+          button('◀', () => turn(0), { small: true, kind: 'ghost', cls: 'zk-prev', disabled: page === 0 }),
+          h('span', { class: 'zk-pageno' }, `${page + 1} / 2`),
+          button('▶', () => turn(1), { small: true, kind: 'ghost', cls: 'zk-next', disabled: page === 1 })));
+      if (page === 0) {
+        // 15 人は奇数なので、8 列 2 段の最後の 1 枠を「2 周目の参加者へ」の札にする（空きを作らず、右へ進む入口にもなる）
+        const go = h('button', { type: 'button', class: 'zk-card zk-go', onclick: () => turn(1) },
+          h('span', { class: 'zk-go-sil' }, ZUKAN_SECOND.map((x) => { const u = assetUrl(`ui/zukan/sil_${x.sil}`); return h('i', { style: u ? `background-image:url("${u}")` : '' }); })),
+          h('span', { class: 'zk-go-arrow' }, '▶'),
+          h('span', { class: 'zk-name' }, t('zk.toSecond')));
+        return h('div', { class: 'zk-list' }, total, h('div', { class: 'zk-grid' }, [...rows.map((r) => r.el), go]));
+      }
       const second = ZUKAN_SECOND.map((x) => {
         const sil = assetUrl(`ui/zukan/sil_${x.sil}`);
-        return h('button', { type: 'button', class: 'zk-card secret', 'data-second': x.id, onclick: () => { Sound.se('back'); toast(t('zk.second'), 'info', 2800); } },
-          h('span', { class: 'zk-art sil', style: sil ? `background-image:url("${sil}")` : '' }),
-          h('span', { class: 'zk-q' }, '？'),
-          h('span', { class: 'zk-mini' }, t('new.tier2')),
-          h('span', { class: 'zk-name' }, t('new.secretName')));
+        return h('div', { class: 'zk-sec' },
+          h('button', { type: 'button', class: 'zk-card secret', 'data-second': x.id, onclick: () => { Sound.se('back'); toast(t(`zk.unlock.${x.unlock}`).replace('\n', ''), 'info', 2800); } },
+            h('span', { class: 'zk-art sil', style: sil ? `background-image:url("${sil}")` : '' }),
+            h('span', { class: 'zk-q' }, '？'),
+            h('span', { class: 'zk-mini' }, t('new.tier2')),
+            h('span', { class: 'zk-name' }, t('new.secretName'))),
+          h('div', { class: 'zk-unlock', 'data-unlock': x.unlock }, h('span', { class: 'zk-unlock-h' }, t('zk.unlockHead')), t(`zk.unlock.${x.unlock}`)));
       });
-      const pct = all ? Math.floor((got / all) * 100) : 0;
-      return h('div', { class: 'zk-list' },
-        h('div', { class: 'zk-total' }, h('span', null, t('zk.total', { got, all })), h('span', { class: 'zk-bar' }, h('i', { style: `width:${pct}%` })), h('b', null, `${pct}%`)),
-        h('div', { class: 'zk-grid' }, [...cards, ...second]));
+      return h('div', { class: 'zk-list' }, total, h('div', { class: 'zk-p2head' }, t('zk.secondHead')), h('div', { class: 'zk-grid2' }, second));
+    };
+
+    /** 新しい 5 人：立ち絵・名前・職業・紹介文だけ。能力とイベントはまだ記録が無いので「？」 */
+    const newView = (x: ZukanNew): HTMLElement => {
+      const age = x.age != null ? t('intro.age', { n: x.age }) : x.ageText ? L(x.ageText) : t('zk.ageUnknown');
+      return h('div', { class: 'zk-detail zk-newp', 'data-new': x.id },
+        h('div', { class: 'zk-left' }, h('div', { class: 'zk-bust' }, h('span', { class: 'zk-bust-img', style: `background-image:url("${newArt(x)}")` }))),
+        h('div', { class: 'zk-prof' },
+          h('div', { class: 'zk-pname' }, h('b', null, L(x.name)), h('span', { class: 'dim small' }, `${age}　${L(x.job)}`)),
+          h('p', { class: 'small' }, L(x.profile))),
+        h('div', { class: 'zk-right' },
+          h('div', { class: 'zk-tabs' }, button(t('zk.ability'), () => {}, { small: true, kind: 'ghost', cls: 'zk-tab', disabled: true }),
+            button(t('zk.events', { got: 0, all: '？' }), () => {}, { small: true, kind: 'ghost', cls: 'zk-tab', disabled: true })),
+          h('div', { class: 'zk-none' }, h('b', null, '？'), h('span', { class: 'small dim' }, t('zk.noRecord')))));
     };
 
     const tile = (e: ZukanEntry, open: boolean): HTMLElement =>
@@ -138,13 +183,13 @@ export function zukanScreen(open?: NpcId): Promise<void> {
 
     const render = () => {
       clear(body);
-      titleEl.textContent = who ? `${t('zk.title')}　${NPC_BY_ID[who].short}` : t('zk.title');
-      back.style.display = who ? '' : 'none';
-      body.append(who ? detailView(who) : listView());
+      titleEl.textContent = who ? `${t('zk.title')}　${NPC_BY_ID[who].short}` : whoNew ? `${t('zk.title')}　${L(whoNew.name)}` : t('zk.title');
+      back.style.display = who || whoNew ? '' : 'none';
+      body.append(who ? detailView(who) : whoNew ? newView(whoNew) : listView());
       body.parentElement?.scrollTo?.(0, 0);
     };
     render();
     const root = closablePanel(titleEl, body, done, { wide: true, outside: false, cls: 'zk-panel', footer: back, overlayCls: 'solid zk-overlay' });
-    layer = openLayer(root, { onCancel: () => (who ? (who = null, render()) : done()), name: 'zukan' });
+    layer = openLayer(root, { onCancel: () => (who || whoNew ? (who = null, whoNew = null, render()) : done()), name: 'zukan' });
   });
 }

@@ -77,7 +77,7 @@ export function zukanCount(npc: NpcId, seen: readonly string[]): { seen: number;
 
 /** 図鑑に載る全部の印（同じ出来事に何人出ても 1 つ） */
 export function zukanAllKeys(): string[] {
-  return [...new Set(POOL_IDS.flatMap((n) => zukanEntries(n).map((e) => e.key)))];
+  return [...new Set(ZUKAN_SHOWN.flatMap((n) => zukanEntries(n).map((e) => e.key)))];
 }
 
 /**
@@ -85,9 +85,37 @@ export function zukanAllKeys(): string[] {
  * まだゲームに入っていないので、開くことはない。シルエットの絵は ui/zukan/sil_<id>（ユリウスは本人の絵から作った黒い影。
  * 姉妹とチャンピオンはまだ人物が決まっていないので、仮の影）
  */
-export const ZUKAN_SECOND: readonly { id: string; sil: string }[] = [
-  { id: 'julius', sil: 'julius' },
-  { id: 'sister1', sil: 'sister1' },
-  { id: 'sister2', sil: 'sister2' },
-  { id: 'champion', sil: 'champion' },
+export const ZUKAN_SECOND: readonly { id: string; sil: string; unlock: 'hard' | 'normal' | 'easy' }[] = [
+  // 解放条件（2026-12-08 本人）：むずかしいで優勝→チャンピオン、ふつう→ユリウス、やさしい→姉妹。図鑑の 2 ページ目に書く
+  { id: 'champion', sil: 'champion', unlock: 'hard' },
+  { id: 'julius', sil: 'julius', unlock: 'normal' },
+  { id: 'sister1', sil: 'sister1', unlock: 'easy' },
+  { id: 'sister2', sil: 'sister2', unlock: 'easy' },
+];
+
+/**
+ * 図鑑に出さない人（2026-12-08 本人：1 周目の顔ぶれからヴィクターとアルバートを外す）。データとコードは消さず、図鑑に出さないだけ。
+ * 本編から外す作業は別。
+ */
+export const ZUKAN_HIDDEN: readonly NpcId[] = ['npc_08_dojima', 'npc_12_kuze'];
+/** 図鑑の 1 ページ目に出る今の NPC */
+export const ZUKAN_SHOWN: readonly NpcId[] = POOL_IDS.filter((n) => !ZUKAN_HIDDEN.includes(n));
+
+/**
+ * 1 周目に加わる 5 人（2026-12-08 本人決定）。まだゲームのデータ（能力・声・台詞・出来事）が無いので、図鑑では立ち絵・名前・職業・紹介文だけ。
+ * 枠 ID は人物納品の番号（r1_01…）。絵は public/assets/ui/zukan/new_<id>.webp（通常の立ち絵）。
+ * 年齢が決まっていない人は age を書かない（図鑑では「？歳」）。紹介文はほかの人と同じ「職業と一言」の長さ（仮。本編に入れる時に見直す）
+ */
+export interface ZukanNew { id: string; gender: 'm' | 'f'; age?: number; ageText?: { ja: string; en: string }; name: { ja: string; en: string }; job: { ja: string; en: string }; profile: { ja: string; en: string } }
+export const ZUKAN_NEW: readonly ZukanNew[] = [
+  { id: 'r1_02', gender: 'm', name: { ja: 'アレン', en: 'Allen' }, job: { ja: 'フリーター', en: 'Part-timer' },
+    profile: { ja: '自分から大会に応募したフリーター。頭脳戦の腕には自信がある。', en: 'A part-timer who entered on his own. Confident in his head for games.' } },
+  { id: 'r1_01', gender: 'f', name: { ja: 'ユリア', en: 'Yulia' }, job: { ja: 'フリーター', en: 'Part-timer' },
+    profile: { ja: '勘の鋭いフリーター。頭脳ゲームと協力ゲームが好き。', en: 'A sharp-witted part-timer who loves strategy and co-op games.' } },
+  { id: 'r1_03', gender: 'm', age: 21, name: { ja: 'ランス', en: 'Lance' }, job: { ja: '美容師', en: 'Hairstylist' },
+    profile: { ja: 'ノリの軽い美容師。大会にも遊びに来たつもりでいる。', en: 'A breezy hairstylist who treats the tournament like a night out.' } },
+  { id: 'r1_04', gender: 'f', age: 20, name: { ja: 'セリーヌ', en: 'Celine' }, job: { ja: '大学生・キャバクラ嬢', en: 'Student / Hostess' },
+    profile: { ja: '夜はキャバクラで働く大学生。自分の可愛さの使い方を知っている。', en: 'A student who works as a hostess at night. She knows how to use her charm.' } },
+  { id: 'r1_05', gender: 'f', ageText: { ja: '40代', en: '40s' }, name: { ja: 'マレーネ', en: 'Marlene' }, job: { ja: '主婦', en: 'Homemaker' },
+    profile: { ja: '世話焼きの主婦。人の輪に入るのがうまく、押しが強い。', en: 'A caring homemaker. Easy to warm up to, and hard to say no to.' } },
 ];
