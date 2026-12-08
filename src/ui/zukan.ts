@@ -75,10 +75,12 @@ export function zukanScreen(open?: NpcId): Promise<void> {
           h('span', { class: 'zk-pageno' }, `${page + 1} / 2`),
           button('▶', () => turn(1), { small: true, kind: 'ghost', cls: 'zk-next', disabled: page === 1 })));
       if (page === 0) {
-        // 15 人は奇数なので、8 列 2 段の最後の 1 枠を「2 周目の参加者へ」の札にする（空きを作らず、右へ進む入口にもなる）
+        // 15 人は奇数なので、8 列 2 段の最後の 1 枠を「2 周目の参加者へ」の札にする（空きを作らず、右へ進む入口にもなる）。
+        // 12-08 本人「顔の並びの中で見つけにくい」→ 金の札にして、金の丸い ▶ と人数の札、ゆっくり光が走る
         const go = h('button', { type: 'button', class: 'zk-card zk-go', onclick: () => turn(1) },
           h('span', { class: 'zk-go-sil' }, ZUKAN_SECOND.map((x) => { const u = assetUrl(`ui/zukan/sil_${x.sil}`); return h('i', { style: u ? `background-image:url("${u}")` : '' }); })),
-          h('span', { class: 'zk-go-arrow' }, '▶'),
+          h('span', { class: 'zk-go-arrow' }, h('i', null, '▶')),
+          h('span', { class: 'zk-go-badge' }, t('zk.secondCount', { n: ZUKAN_SECOND.length })),
           h('span', { class: 'zk-name' }, t('zk.toSecond')));
         return h('div', { class: 'zk-list' }, total, h('div', { class: 'zk-grid' }, [...rows.map((r) => r.el), go]));
       }
