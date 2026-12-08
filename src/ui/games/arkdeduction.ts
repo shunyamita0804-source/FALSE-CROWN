@@ -1508,7 +1508,7 @@ export function renderArk2(v: Ark2View, ui: MatchUi) {
   const main = h(
     "div",
     {
-      class: "ark2-tablet ark2-art-tablet",
+      class: "ark2-tablet ark2-field-info",
       "data-testid": "ark2-tablet",
       style: `--ark-tablet-image:url("${ark2Asset("ark_tablet_bezel")}")`,
     },

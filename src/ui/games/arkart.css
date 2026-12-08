@@ -30,3 +30,21 @@ html .ark2-meeting-v3 .ark2-main-feed .ark2-message-button.btn:focus-visible {bo
 .ark2-map-legend li {min-height:0;gap:8px;}
 .ark2-map-legend .ark-art-room-icon {width:21px;height:21px;max-height:100%;}
 .ark2-main-feed {overflow-anchor:none;scroll-behavior:auto;}
+
+html.ark-field-controls .touch-act {visibility:hidden;pointer-events:none;}
+html.ark-field-controls .hall-side .hall-screen-btn {display:none!important;}
+html.ark-field-controls .hall-quick .ark-inspect-primary,
+html.ark-field-controls .hall-quick .ark-infect-primary {position:fixed;bottom:55px;right:35px;width:120px;height:120px;border-radius:50%;border:3px solid #bba474;background:#152435;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;box-shadow:0 2px 12px #0008;}
+html.ark-field-controls .hall-quick .ark-infect-primary {right:170px;border-color:#ff7770;background:#541c26;}
+.ark-inspect-primary:before {content:"";width:48px;height:48px;background:url('/assets/ui/icons/search.png') center/contain no-repeat;}
+.ark-infect-primary:before {content:"";width:48px;height:48px;background:url('/assets/ui/ark/ark_ic_contact.png') center/contain no-repeat;}
+
+.ark-field-role {position:absolute;left:20px;top:145px;width:110px;pointer-events:none;}
+.ark-field-role[hidden] {display:none;}
+.ark-field-mate {font-size:14px;background:#351722;border-radius:8px;padding:4px;}
+.ark-field-mate .face {width:28px;height:28px;}
+.ark-field-role.layer {inset:145px auto auto calc(20px + var(--safe-left,0px));}
+.ark-field-role.layer * {pointer-events:none;}
+html.ark-field-controls .hall-quick .ark-inspect-primary {right:calc(35px + var(--safe-right,0px));bottom:calc(55px + var(--safe-bottom,0px));}
+html.ark-field-controls .hall-quick .ark-infect-primary {right:calc(170px + var(--safe-right,0px));bottom:calc(55px + var(--safe-bottom,0px));}
+html.ark-field-controls .prompt {display:none!important;}

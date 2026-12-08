@@ -7,6 +7,24 @@ const fs = require("node:fs");
   if (out) fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
   const page = await (await newPhoneContext(browser)).newPage();
+  // New context actions live in the Inspect menu, not in the old quick-button list.
+  const oldRole=page.getByRole.bind(page);
+  page.getByRole=(role,options={})=>{
+    if(role==='button' && options.name==='タブレット') options={...options,name:'地図・記録'};
+    const loc=oldRole(role,options),tap=loc.tap.bind(loc);
+    loc.tap=async(...args)=>{
+      if(role==='button' && !(await loc.isVisible().catch(()=>false))){
+        const inspect=oldRole('button',{name:'調べる',exact:true});
+        if(await inspect.waitFor({state:"visible",timeout:2000}).then(()=>true).catch(()=>false)) {
+          await page.waitForTimeout(150);await inspect.tap();
+          await page.waitForTimeout(200);
+          if(!(await loc.isVisible().catch(()=>false))) {await inspect.tap();await page.waitForTimeout(200);}
+        }
+      }
+      return tap(...args);
+    };
+    return loc;
+  };
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   let total = 0,
@@ -419,6 +437,9 @@ const fs = require("node:fs");
       const s = window.__fc.G.state.match.state;
       window.__arkRoleBeforePassage = s.p.hero.role;
     });
+    check("round inspect button replaces tablet quick actions",await page.getByRole("button",{name:"調べる",exact:true}).isVisible() && !(await page.locator(".hall-screen-btn").isVisible()));
+    check("action circles stay in safe area",(await offscreen(page,".ark-inspect-primary,.ark-infect-primary")).length===0);
+    check("role card stays below the HUD",await page.locator(".ark-field-role").evaluate(el=>{const r=el.getBoundingClientRect(),band=document.querySelector('.hud-band').getBoundingClientRect();return r.top>=band.bottom&&r.bottom<window.innerHeight;}));
     if (!process.env.ARK_MEETING_ONLY) {
       await page.getByRole("button", { name: "タブレット", exact: true }).tap();
       check(
@@ -514,6 +535,15 @@ const fs = require("node:fs");
         a.path = [];
         a.step = undefined;
       });
+      await page.waitForTimeout(450);
+      await page.keyboard.down("ArrowUp");
+      await page.waitForTimeout(900);
+      await page.keyboard.up("ArrowUp");
+      check("walking cannot cross the actual supply case footprint",await page.evaluate(()=>{
+        const {G}=window.__fc,n=G.state.match.state.nodes[0];
+        return G.state.actors.hero.pos.y>=n.pos.y;
+      }));
+      await page.evaluate(()=>{const {G}=window.__fc,n=G.state.match.state.nodes[0];G.state.actors.hero.pos={room:"ark_exploration",...n.pos,dir:"up"};G.state.actors.hero.step=undefined;});
       await page.waitForTimeout(450);
       await page
         .getByRole("button", { name: "物資を回収／協力に参加", exact: true })

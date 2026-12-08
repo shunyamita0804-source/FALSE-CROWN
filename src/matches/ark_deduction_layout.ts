@@ -465,6 +465,7 @@ const corridor = (p: Ark2Point) =>
       );
     }),
   );
+export const ark2Ground = (p: Ark2Point): boolean => ARK2_AREAS.some(a=>ark2InPolygon(p,a.polygon)) || corridor(p);
 const floor = new Uint8Array(ARK2_SIZE.w * ARK2_SIZE.h);
 for (let y = 0; y < ARK2_SIZE.h; y++)
   for (let x = 0; x < ARK2_SIZE.w; x++) {
@@ -474,12 +475,20 @@ for (let y = 0; y < ARK2_SIZE.h; y++)
         !ARK2_BLOCKS.some((r) => inside(p, r)),
     );
   }
+let artCollision: ((p: Ark2Point) => boolean) | null = null;
+export function ark2SetArtCollision(test: ((p: Ark2Point) => boolean) | null): void { artCollision = test; }
+export function ark2ArtStep(from: Ark2Point, to: Ark2Point): boolean {
+  if (artCollision?.(from)) return !artCollision?.(to);
+  const steps=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)*16));
+  for(let i=1;i<=steps;i++) if(artCollision?.({x:from.x+(to.x-from.x)*i/steps,y:from.y+(to.y-from.y)*i/steps}))return false;
+  return true;
+}
 export const ark2Floor = (p: Ark2Point): boolean =>
   p.x >= 0 &&
   p.y >= 0 &&
   p.x < ARK2_SIZE.w &&
   p.y < ARK2_SIZE.h &&
-  !!floor[Math.round(p.y) * ARK2_SIZE.w + Math.round(p.x)];
+  (artCollision ? ark2Ground(p) && !artCollision(p) : !!floor[Math.round(p.y) * ARK2_SIZE.w + Math.round(p.x)]);
 export const ark2Area = (p: Ark2Point): Ark2Area =>
   ARK2_AREAS.find((a) => ark2InPolygon(p, a.polygon))?.id ??
   (p.y < 40
@@ -545,7 +554,8 @@ export function ark2Path(a: Ark2Point, b: Ark2Point): Ark2Point[] {
         m >= 0 &&
         m < w * h &&
         parents[m] === -2 &&
-        floor[m] &&
+        ark2Floor({x:m%w,y:Math.floor(m/w)}) &&
+        ark2ArtStep({x:n%w,y:Math.floor(n/w)},{x:m%w,y:Math.floor(m/w)}) &&
         Math.abs((m % w) - (n % w)) +
           Math.abs(Math.floor(m / w) - Math.floor(n / w)) ===
           1

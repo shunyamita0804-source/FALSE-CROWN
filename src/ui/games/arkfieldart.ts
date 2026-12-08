@@ -2,7 +2,7 @@
 import assembly from '../../../resources/ark_1208/assembly.json';
 import furniture from '../../../resources/ark_1208/furniture_anchors.json';
 import { ark2NodeDuration, ark2NodePeople, ark2Player, type Ark2State, type Ark2Node } from '../../matches/ark_deduction';
-import { ARK2_ROOM, ARK2_AREAS, ark2Sight, ark2Floor } from '../../matches/ark_deduction_layout';
+import { ARK2_ROOM, ARK2_AREAS, ark2Sight, ark2Floor, ark2SetArtCollision } from '../../matches/ark_deduction_layout';
 import { canvasImage, setWorldCanvas } from '../worldcanvas';
 
 const url = (file: string) => `${import.meta.env.BASE_URL}assets/ui/ark/${file}`;
@@ -38,6 +38,11 @@ const placements = [
 
 export function installArkFieldArt(s: Ark2State): () => void {
   const ids: string[] = [];
+  const bounds: {x:number;y:number;w:number;h:number}[]=[];
+  ark2SetArtCollision(p=>bounds.some(b=>{
+    const x=(p.x+.5)*64,y=(p.y+1)*64-10;
+    return x>b.x && x<b.x+b.w && y>b.y && y<b.y+b.h;
+  }));
   const put = (id: string, def: Parameters<typeof setWorldCanvas>[1]) => { ids.push(id); setWorldCanvas(id, def); };
   // Cover the old baked placeholder shelves beneath the real props. This remains a provisional floor,
   // not a stretched concept sheet; collision, public doors and secret routes are untouched.
@@ -59,7 +64,8 @@ export function installArkFieldArt(s: Ark2State): () => void {
   for (const n of s.nodes) {
     const family = arkDeviceFamily(n), f = devices[family];
     const scale = (family === 'triple' ? 290 : family === 'dual' ? 245 : family === 'crank' ? 215 : 130) / f.canvas_size[0];
-    const rect = { x: (n.pos.x + .5) * 64 - f.body_anchor_px[0] * scale, y: (n.pos.y + .5) * 64 - f.body_anchor_px[1] * scale, w: f.canvas_size[0] * scale, h: f.canvas_size[1] * scale };
+    const rect = { x: (n.pos.x + .5) * 64 - f.body_anchor_px[0] * scale, y: (n.pos.y + .5) * 64 - f.body_anchor_px[1] * scale - 32, w: f.canvas_size[0] * scale, h: f.canvas_size[1] * scale };
+    bounds.push({x:rect.x+f.canvas_size[0]*scale*.08,y:rect.y+(f.body_anchor_px[1]-75)*scale,w:rect.w*.84,h:75*scale});
     const workers = () => s.players.filter(id => s.p[id]?.alive && s.p[id]?.search?.node === n.id);
     const state = () => !n.stock ? 'empty' : workers().length >= ark2NodePeople(n) ? 'work' : 'idle';
     for (const front of [false, true]) put(`ark_art_device_${n.id}_${front ? 'front' : 'back'}`, {
@@ -105,11 +111,14 @@ export function installArkFieldArt(s: Ark2State): () => void {
     const f=furniture.families[p.family];
     const files=f.files as Record<string,string>, size=f.canvas_size, anchor=f.foot_anchor_px, scale=p.width/size[0];
     const rect={x:p.x*64-anchor[0]*scale,y:p.y*64-anchor[1]*scale,w:p.width,h:size[1]*scale};
+    const footprint=f.footprint_px;
+    const x0=Math.min(...footprint.map(p=>p[0])),y0=Math.min(...footprint.map(p=>p[1]));
+    bounds.push({x:rect.x+x0*scale,y:rect.y+y0*scale,w:(Math.max(...footprint.map(p=>p[0]))-x0)*scale,h:(Math.max(...footprint.map(p=>p[1]))-y0)*scale});
     for (const [layer,file] of Object.entries(files)) put(`ark_art_furniture_${i}_${layer}`,{
       room:ARK2_ROOM,rect,base:{w:rect.w,h:rect.h},
       depth:layer==='shadow' ? .9 : p.y*64+(layer==='canopy_front' || layer==='front' ? .2 : p.family==='planter' ? -120 : -.2),
       get:()=>({key:'v03',draw(g,w,h){const im=canvasImage(url(file));if(im)g.drawImage(im,0,0,w,h);}}),
     });
   }
-  return () => ids.forEach(id=>setWorldCanvas(id,null));
+  return () => {ids.forEach(id=>setWorldCanvas(id,null));ark2SetArtCollision(null);};
 }
