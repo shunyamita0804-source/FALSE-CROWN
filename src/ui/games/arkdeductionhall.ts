@@ -33,12 +33,15 @@ import {
   ark2AreaDef,
   ark2Sight,
   ark2Floor,
+  ark2ArtStep,
+  ark2Ground,
   ark2Start,
   ark2Area,
   type Ark2Point,
 } from "../../matches/ark_deduction_layout";
 import {
   moveActor,
+  collisionOf,
   placeIn,
   setPathTo,
   setRouteTo,
@@ -55,7 +58,7 @@ import { furnitureOf, setReceptionCounter } from "../../world/furniture";
 import { canvasImage, setWorldCanvas } from "../worldcanvas";
 import { setScreenProvider } from "../worldscreen";
 import type { MatchUi } from "../matchui";
-import { ark2Submit, ark2Asset } from "./arkdeduction";
+import { ark2Submit, ark2Asset, ark2RoleCard } from "./arkdeduction";
 
 const PHASE: Record<Ark2Phase, string> = {
   entry: "探索会場へ",
@@ -79,7 +82,22 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
       placeIn(game, id, ARK2_ROOM, s.p[id]!.pos!);
   }
   syncArkComms(s);
+  const fieldGrid = collisionOf(game, ARK2_ROOM);
+  const originalGrid = fieldGrid.map(row=>[...row]);
+  for(let y=0;y<fieldGrid.length;y++)for(let x=0;x<fieldGrid[y].length;x++)fieldGrid[y][x]=!ark2Ground({x,y});
   let clearFieldArt = installArkFieldArt(s);
+  for(const id of s.players) {
+    const a=game.actors[id];if(a.pos.room!==ARK2_ROOM || ark2Floor(a.pos))continue;
+    let relocated=false;
+    for(let r=1;r<=3&&!relocated;r++)for(let dy=-r;dy<=r&&!relocated;dy++)for(let dx=-r;dx<=r;dx++){
+      const point={x:a.pos.x+dx,y:a.pos.y+dy};
+      if(ark2Floor(point)){placeIn(game,id,ARK2_ROOM,point);s.p[id]!.pos=point;relocated=true;break;}
+    }
+  }
+  const roleHud=h("aside",{class:"ark-field-role"},ark2RoleCard(s.p.hero!.role,true),
+    s.p.hero?.role==="spreader" ? h("div",{class:"ark-field-mate"},s.players.filter(id=>id!=="hero"&&s.p[id]?.role==="spreader").map(id=>h("span",null,face(id),ui.name(id)))) : null);
+  const roleLayer=openLayer(roleHud,{name:"arkFieldRole",modal:false,pausesClock:false});
+  roleHud.hidden=s.phase!=="explore";
   const workStations = new Map<CharId,{node:number;slot:number}>();
   const alignWorkers = () => {
     for (const [id,station] of workStations) if (s.p[id]?.search?.node !== station.node) workStations.delete(id);
@@ -155,12 +173,12 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const rules = () =>
     setFieldRules({
       room: ["entry", "explore"].includes(s.phase) ? ARK2_ROOM : "main_arena",
-      canStep: (id, _from, to) =>
+      canStep: (id, from, to) =>
         !!s.p[id]?.alive &&
         !s.p[id]?.transit &&
         (s.p[id]?.hiddenUntil ?? 0) <= s.t &&
         ["entry", "explore"].includes(s.phase) &&
-        ark2Floor(to),
+        ark2Floor(to) && ark2ArtStep(from,to),
       visible: (id) =>
         !s.p[id] ||
         (ark2Player(s, id).alive &&
@@ -490,6 +508,8 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     requestRender();
   };
   const move = (dt: number) => {
+    document.documentElement.classList.toggle("ark-field-controls", s.phase === "explore");
+    roleHud.hidden=s.phase!=="explore";
     positions();
     const incoming = (s.communication?.messages ?? []).find(
       (m) => m.to === "hero" && !privateNotified.has(m.id),
@@ -673,6 +693,8 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const cleanup = () => {
     if (disposed) return;
     disposed = true;
+    closeLayer(roleLayer);
+    document.documentElement.classList.remove("ark-field-controls");
     dismiss();
     ui.hallBack?.();
     closeTalkLayers();
@@ -681,6 +703,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     closeSignal();
     for (const a of ARK2_AREAS) setWorldCanvas(`ark2_switch_${a.id}`, null);
     clearFieldArt();
+    fieldGrid.forEach((row,y)=>row.splice(0,row.length,...originalGrid[y]));
     setWorldCanvas("ark2_tasks", null);
     setWorldCanvas("ark2_sight", null);
     setScreenProvider("main_arena", null);
@@ -696,7 +719,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
   if (s.phase === "meeting" || s.phase === "vote" || s.phase === "result")
     gather();
   if (s.phase === "reveal" || s.phase === "result") announce();
-  return {
+  const hooks: HallHooks = {
     title: () => `R${s.round}/4 · ${PHASE[s.phase]}`,
     timeText: () => {
       const sec = Math.ceil(ark2PhaseLeft(s) / 1000);
@@ -704,7 +727,8 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
         ? "全員の入場後に開始"
         : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     },
-    screenLabel: "タブレット",
+    screenLabel: "地図・記録",
+    screenHidden: () => true,
     noReady: true,
     ready: () => {},
     screenGuard: () => !["reveal", "result"].includes(s.phase),
@@ -944,6 +968,22 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     finish: cleanup,
     dispose: cleanup,
   };
+  const actions = hooks.extras ?? [];
+  hooks.extras = [
+    {label:"調べる", cls:"ark-inspect-primary", show:()=>s.phase==="explore" && !!s.p.hero?.alive, run:async()=>{
+      const available=actions.filter(a=>!a.show || a.show()).filter(a=>a.label!=="感染させる");
+      const picked=await choose("調べる","近くの対象を選んでください。",[
+        ...available.map(a=>({label:a.label,value:a})),
+        {label:"地図・記録",value:{label:"地図・記録",run:async()=>{await G.hall?.screen();}}},
+      ],{pauses:false,cancel:null});
+      if(picked)await picked.run();
+    }},
+    {label:"感染",cls:"ark-infect-primary",show:()=>s.phase==="explore" && s.p.hero?.role==="spreader" && !!s.p.hero.alive,run:async()=>{
+      const infect=actions.find(a=>a.label==="感染させる");
+      if(infect?.show?.())await infect.run();else toast("感染できる相手が近くにいません。クールダウンも確認してください。","info",1600);
+    }},
+  ];
+  return hooks;
 }
 const ark2AreaDefName = (id: ReturnType<typeof ark2Area>) =>
   ark2AreaDef(id).name;
