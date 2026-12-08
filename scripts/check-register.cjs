@@ -20,18 +20,27 @@ const { chromium, devices } = require('playwright');
     });
     await page.getByRole('button', { name: /はじめから/ }).first().tap(); await page.waitForTimeout(700);
     const cards = await page.locator('.rg-card').count();
-    check(`${tag}: 12 職業のカード`, cards === 12, String(cards));
-    // 開発版も、はじめは製品版と同じ鍵（2026-12-06 本人）：2 周目は黒いシルエットに「？」、特別な職業は鎖
+    check(`${tag}: 10 職業のカード（美容師・ニートは出さない）`, cards === 10 && await page.locator('.rg-card[data-job="stylist"], .rg-card[data-job="neet"], .rg-card[data-job="stylist2"], .rg-card[data-job="neet2"]').count() === 0, String(cards));
+    // 並び（2026-12-08 本人）：上の区画 3 列 × 2 段（1 周目→2 周目）、下の区画に課金 4 つを横 1 列で金の枠
+    const lay = await page.evaluate(() => {
+      const ids = (sel) => [...document.querySelectorAll(sel)].map((c) => c.dataset.job);
+      const tops = (sel) => [...new Set([...document.querySelectorAll(sel)].map((c) => Math.round(c.getBoundingClientRect().top)))].length;
+      const m = document.querySelector('.rg-main').getBoundingClientRect(), sp = document.querySelector('.rg-special').getBoundingClientRect();
+      return { main: ids('.rg-main .rg-card').join(','), sp: ids('.rg-special .rg-card').join(','), mainRows: tops('.rg-main .rg-card'), spRows: tops('.rg-special .rg-card'), below: sp.top >= m.bottom, border: getComputedStyle(document.querySelector('.rg-special')).borderTopStyle };
+    });
+    check(`${tag}: 上の区画 3 列 × 2 段・下の区画に課金 4 つを 1 列`, lay.main === 'sales,student,otaku,exec,elite,haijin' && lay.sp === 'artist,actor,host,oilheir' && lay.mainRows === 2 && lay.spRows === 1 && lay.below && lay.border === 'solid', JSON.stringify(lay));
+    // 開発版も、はじめは製品版と同じ鍵（2026-12-06 本人）：オタクと 2 周目は黒いシルエットに「？」と解放の条件、特別な職業は鎖
     const sec = await page.locator('.rg-card.secret .rg-q').count(), ch = await page.locator('.rg-card.locked.t3 .rg-chain').count();
-    check(`${tag}: 2 周目 4 つは黒いシルエットに？・特別 4 つは鎖`, sec === 4 && ch === 4, `${sec},${ch}`);
+    const cond = await page.locator('.rg-card[data-job="otaku"] .rg-name').innerText();
+    check(`${tag}: オタク・2 周目 3 つは黒いシルエットに？と条件・特別 4 つは鎖`, sec === 4 && ch === 4 && /遊ぶと解放/.test(cond), `${sec},${ch},${cond}`);
     const nameOnTop = await page.locator('.rg-card[data-job="host"]').evaluate((c) => { const n = c.querySelector('.rg-name'), k = c.querySelector('.rg-chain'); return Number(getComputedStyle(n).zIndex) > Number(getComputedStyle(k).zIndex); });
     check(`${tag}: 特別な職業の名前は鎖の上で読める`, nameOnTop);
     await shot('0_default');
-    await page.locator('.rg-card[data-job="stylist"]').tap(); await page.waitForTimeout(300);
-    check(`${tag}: 美容師を選ぶと大きな立ち絵と説明が変わる`, (await page.locator('.rg-info-one.on .rg-job').innerText()) === '美容師');
+    await page.locator('.rg-card[data-job="student"]').tap(); await page.waitForTimeout(300);
+    check(`${tag}: 大学生を選ぶと大きな立ち絵と説明が変わる`, (await page.locator('.rg-info-one.on .rg-job').innerText()) === '大学生');
     await page.locator('.rg-g').nth(1).tap(); await page.waitForTimeout(300);
     const bg = await page.locator('.rg-bust').evaluate((e) => e.style.backgroundImage);
-    check(`${tag}: 女性に切り替えると女性の美容師の顔`, /f_stylist/.test(bg), bg.slice(-40));
+    check(`${tag}: 女性に切り替えると女性の大学生の顔`, /f_student/.test(bg), bg.slice(-40));
     const f1 = await fits(); check(`${tag}: 1 画面目が画面に収まる`, f1.bad === 0, JSON.stringify(f1));
     await shot('1');
     await page.getByRole('button', { name: '次へ' }).tap(); await page.waitForTimeout(400);
@@ -42,19 +51,28 @@ const { chromium, devices } = require('playwright');
     if (tag === 'i13') {
       await page.getByRole('button', { name: '大会に参加する' }).tap(); await page.waitForTimeout(1500);
       const st = await page.evaluate(() => ({ job: window.__fc.G.state?.flags.heroJob, g: window.__fc.G.state?.hero.gender }));
-      check('登録で選んだ職業と性別が大会に残る', st.job === 'stylist' && st.g === 'f', JSON.stringify(st));
+      check('登録で選んだ職業と性別が大会に残る', st.job === 'student' && st.g === 'f', JSON.stringify(st));
       // 製品版の鍵（開発者メニューの切り替えと同じ印）とショップ
       await page.evaluate(() => { localStorage.setItem('fc.devLocks', '1'); }); await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1800);
       await page.getByRole('button', { name: /はじめから/ }).first().tap().catch(() => {}); await page.waitForTimeout(400);
       const conf = page.getByRole('button', { name: /はじめから/ }); if (await page.locator('.rg-card').count() === 0 && await conf.count()) { await conf.last().tap(); await page.waitForTimeout(500); }
       const locked = await page.locator('.rg-card.locked').evaluateAll((cs) => cs.map((c) => c.dataset.job));
-      check('製品版の鍵：2 周目と特別の 8 職業に鍵', locked.length === 8, locked.join(','));
+      check('製品版の鍵：オタク・2 周目・特別の 8 職業に鍵', locked.length === 8, locked.join(','));
       await shot('3_locks');
       await page.locator('.rg-card[data-job="artist"]').tap(); await page.waitForTimeout(500);
       check('鍵のかかった特別な職業を押すとショップ（その職業が先頭）', await page.locator('.shop-item.focus').count() === 1);
       const f3 = await fits(); check('ショップが画面に収まる（はみ出しはスクロール）', f3.bad === 0 || f3.scroll > 0, JSON.stringify(f3));
       await shot('4_shop');
-      await page.evaluate(() => localStorage.setItem('fc.devLocks', '0'));
+      // 鍵を外す（開発者メニュー「製品版の鍵：見ない」と同じ）と、オタクと廃人は借りた絵で選べる
+      await page.evaluate(() => localStorage.setItem('fc.devLocks', '0')); await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1800);
+      await page.getByRole('button', { name: /はじめから/ }).first().tap().catch(() => {}); await page.waitForTimeout(400);
+      if (await page.locator('.rg-card').count() === 0 && await conf.count()) { await conf.last().tap(); await page.waitForTimeout(500); }
+      for (const [job, name, art] of [['otaku', 'オタク', 'm_neet'], ['haijin', '廃人', 'm_neet2']]) {
+        await page.locator(`.rg-card[data-job="${job}"]`).tap(); await page.waitForTimeout(300);
+        const nm = await page.locator('.rg-info-one.on .rg-job').innerText(), b2 = await page.locator('.rg-bust').evaluate((e) => e.style.backgroundImage);
+        check(`鍵なし：${name}を選べて、絵は借りた物（${art}）`, nm === name && b2.includes(`${art}.`), `${nm} ${b2.slice(-30)}`);
+      }
+      await shot('5_unlocked');
     }
     await ctx.close();
   }

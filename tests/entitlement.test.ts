@@ -34,6 +34,9 @@ describe('収益化（無料＋広告、12-04）', () => {
     expect(jobOpen('sales', 1, fresh)).toBe(true);
     expect(jobOpen('exec', 2, fresh)).toBe(false);
     expect(jobOpen('exec', 2, { clears: 0, endings: ['out_day2'] })).toBe(true);
+    // オタク（はじめの職業でも、一度結末まで遊ぶと開く。2026-12-08 本人）
+    expect(jobOpen('otaku', 1, fresh, true)).toBe(false);
+    expect(jobOpen('otaku', 1, { clears: 0, endings: ['out_day2'] }, true)).toBe(true);
     expect(jobOpen('artist', 3, fresh)).toBe(false);
     bought(['job_artist']);
     expect(jobOpen('artist', 3, fresh)).toBe(true);

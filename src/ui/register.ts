@@ -1,6 +1,8 @@
 /**
  * 参加者登録（2026-12-04 本人：見た目と職業をここで選ぶ。難易度は横並び）とショップ。
- * - 1 画面目「見た目と職業」：男女の切り替え、12 職業の顔のカード、選んだ人の大きな立ち絵と、その職業で変わること
+ * - 1 画面目「見た目と職業」：男女の切り替え、職業の顔のカード、選んだ人の大きな立ち絵と、その職業で変わること。
+ *   並び（2026-12-08 本人）：上の区画に 1 周目 3 つ（会社員・大学生・オタク）と 2 周目 3 つ（会社役員・有名大学の学生・廃人）を 3 列 × 2 段、
+ *   下の区画に課金の 4 つを横 1 列で金の枠に入れて分ける（列数が違うのは特別枠の目印）。美容師・ニートなど hidden の職業は出さない
  * - 2 画面目「名前と難易度」
  * - 鍵：2 周目の職業は黒いシルエットに「？」で名前も伏せ、結末まで遊ぶと開く（買えない）。特別な職業は顔を見せたまま胸の高さに鎖と金の錠（12-06 本人）、ショップで手に入る
  * - ショップ：完成パック（広告なし＋特別な職業 4 つ）と、特別な職業を 1 つずつ。決済は未実装で、価格も出さない
@@ -12,7 +14,7 @@ import { G } from '../app/game';
 import { CHANNEL, PRODUCTS, Purchase, SPECIAL_JOBS, castCustomOpen, devLocks, jobOpen, owns, type ProductId } from '../app/entitlement';
 import { Sound } from '../audio/audio';
 import { assetUrl } from '../assets/registry';
-import { FAME_START, HERO_JOBS, jobText, type JobDef } from '../core/heroJob';
+import { FAME_START, HERO_JOBS, PICKABLE_JOBS, jobText, type JobDef } from '../core/heroJob';
 import { CAST_SIZE, DEFAULT_HERO_NAMES, NPC_BY_ID, POOL_IDS, type NpcId } from '../data/characters';
 import { ZUKAN_SECOND } from '../core/zukan';
 import { CONFIG, type Difficulty } from '../data/config';
@@ -26,7 +28,8 @@ type G2 = 'm' | 'f';
 /** 職業の顔の絵（無ければ元の職業 → 今の主人公）。仮置きかどうかも返す */
 export function jobArt(g: G2, job: string): { url: string; stand: boolean } {
   const d = HERO_JOBS.find((x) => x.id === job);
-  for (const [id, stand] of [[job, false], [d?.base ?? '', true]] as const) {
+  // 自分の絵 → 借りる先の職業の絵（オタク・廃人。2026-12-08）→ 元の職業 → 今の主人公
+  for (const [id, stand] of [[job, false], [d?.art ?? '', true], [d?.base ?? '', true]] as const) {
     if (!id || id === 'sales') continue;
     const u = assetUrl(`ui/hero_jobs/${g}_${id}`);
     if (u) return { url: u, stand };
@@ -96,7 +99,7 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
     let custom = castCustomOpen() && !!savedCast();
     const nameInput = h('input', { type: 'text', maxLength: 12, value: DEFAULT_HERO_NAMES.m, class: 'text-input' });
     const root = h('div', { class: 'overlay solid register' });
-    const open = (d: JobDef) => jobOpen(d.id, d.tier, G.meta);
+    const open = (d: JobDef) => jobOpen(d.id, d.tier, G.meta, d.afterPlay);
     const done = (ok: boolean) => {
       closeLayer(layer);
       if (!ok) return resolve(null);
@@ -143,22 +146,26 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
       };
       const preview = h('div', { class: 'rg-preview' },
         h('div', { class: 'rg-bust', style: `background-image:url("${art.url}")` }),
-        h('div', { class: 'rg-info' }, (['m', 'f'] as const).flatMap((g) => HERO_JOBS.map((x) => info(x, g)))));
+        h('div', { class: 'rg-info' }, (['m', 'f'] as const).flatMap((g) => PICKABLE_JOBS.map((x) => info(x, g)))));
       const gtab = h('div', { class: 'rg-gender' }, (['m', 'f'] as const).map((g) =>
         h('button', { type: 'button', class: `rg-g${gender === g ? ' on' : ''}`, onclick: () => pickGender(g) }, t(g === 'm' ? 'new.male' : 'new.female'))));
-      const grid = h('div', { class: 'rg-grid' }, HERO_JOBS.map((x) => {
+      const card = (x: JobDef): HTMLElement => {
         const ok = open(x);
         const a = jobArt(gender, x.id);
-        // 2 周目の職業は、開くまで黒いシルエットに「？」で名前も伏せる（クリアした時の楽しみ）。課金の職業は絵を見せて鎖（2026-12-06 本人）
-        const secret = !ok && x.tier === 2;
+        // 2 周目の職業とオタクは、開くまで黒いシルエットに「？」で名前も伏せ、下に解放の条件を書く（クリアした時の楽しみ）。
+        // 課金の職業は絵を見せて鎖（2026-12-06 本人）
+        const secret = !ok && x.tier !== 3;
         return h('button', { type: 'button', class: `rg-card t${x.tier}${x.id === job ? ' on' : ''}${ok ? '' : ' locked'}${secret ? ' secret' : ''}`, 'data-job': x.id, onclick: () => pickJob(x) },
           // カードは胸から上の絵（服と小物で職業の違いが見える。2026-12-05 本人「丸アイコンだと全員同じ顔に見える」）
           h('span', { class: `rg-art${secret ? ' sil' : ''}`, style: `background-image:url("${a.url}")` }),
           secret ? h('span', { class: 'rg-q' }, '？') : null,
-          h('span', { class: 'rg-name' }, secret ? t('new.secretName') : jobText(x, 'label', gender)),
+          h('span', { class: `rg-name${secret ? ' rg-cond' : ''}` }, secret ? t('new.unlockPlay') : jobText(x, 'label', gender)),
           x.tier > 1 ? h('span', { class: `rg-mini t${x.tier}` }, t(x.tier === 2 ? 'new.tier2' : 'new.tier3')) : null,
           ok || secret ? null : chainOverlay());
-      }));
+      };
+      const grid = h('div', { class: 'rg-grids' },
+        h('div', { class: 'rg-grid rg-main' }, PICKABLE_JOBS.filter((x) => x.tier === 1).concat(PICKABLE_JOBS.filter((x) => x.tier === 2)).map(card)),
+        h('div', { class: 'rg-grid rg-special' }, PICKABLE_JOBS.filter((x) => x.tier === 3).map(card)));
       return h('div', { class: 'rg-look' }, preview, h('div', { class: 'rg-side' }, gtab, grid));
     };
     const nameStep = (): HTMLElement => h('div', { class: 'rg-namestep' },
