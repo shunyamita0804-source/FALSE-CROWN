@@ -65,6 +65,7 @@ const fs = require("node:fs");
   try {
     await page.goto("http://localhost:4173/FALSE-CROWN/");
     await page.getByText("開発者メニュー", { exact: true }).tap();
+    if (process.env.ARK_ART) await require("./check-ark-art-fixtures.cjs").gallery(page,check,shot);
     await page.getByRole("button", { name: /PANDEMIC ARK/ }).tap();
     for (let i = 0; i < 300; i++) {
       const s = await snap().catch(() => ({}));
@@ -486,6 +487,7 @@ const fs = require("node:fs");
         .tap();
       await shot("07-role-cards");
       await close();
+      if (process.env.ARK_ART) await require("./check-ark-art-fixtures.cjs").field(page,check,shot);
       // Freeze NPC decisions for reproducible action tests. Actual NPC walking/entrance was verified above.
       await page.evaluate(() => {
         const { G } = window.__fc,
@@ -1010,6 +1012,7 @@ const fs = require("node:fs");
         );
       }),
     );
+    if (process.env.ARK_ART) await require("./check-ark-art-fixtures.cjs").meeting(page,check);
     await shot("09c-natural-discussion");
     await page.evaluate(() => {
       const s = window.__fc.G.state.match.state;

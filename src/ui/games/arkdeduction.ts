@@ -27,6 +27,7 @@ import type { MatchUi } from "../matchui";
 import { button, h, choose, toast, closeX } from "../dom";
 import { face } from "../art";
 import "./arkdeduction.css";
+import "./arkart.css";
 
 export const ark2Asset = (name: string) =>
   `${import.meta.env.BASE_URL}assets/ui/ark/${name}.png`;
@@ -415,7 +416,7 @@ function map(v: Ark2View, ui: MatchUi): HTMLElement {
         h(
           "b",
           null,
-          ui.local.ark2MapZoom ? a.name : String(ARK2_AREAS.indexOf(a) + 1),
+          ui.local.ark2MapZoom ? [h("img",{class:"ark-art-room-icon",src:ark2Asset(`ark_i_room_${a.id}`),alt:""}),a.name] : String(ARK2_AREAS.indexOf(a) + 1),
         ),
         h(
           "small",
@@ -522,6 +523,7 @@ function map(v: Ark2View, ui: MatchUi): HTMLElement {
             "li",
             null,
             h("b", { style: `color:${a.color}` }, String(i + 1)),
+            h("img", {class:"ark-art-room-icon",src:ark2Asset(`ark_i_room_${a.id}`),alt:""}),
             a.name,
           ),
         ),
@@ -1164,7 +1166,7 @@ function publicChat(v: Ark2View, ui: MatchUi) {
             ),
             () => void respondTo(st, v, ui),
             {
-              cls: `ark2-message-button${st.kind === "claim" ? " ark2-claim-message" : ""}`,
+              cls: `ark2-message-button${st.kind === "claim" ? " ark2-claim-message" : ""}${st.kind === "ask" ? " ark-art-question" : ""}${ui.local.ark2Statement === st.id ? " selected" : ""}`,
             },
           );
         })
@@ -1174,22 +1176,27 @@ function publicChat(v: Ark2View, ui: MatchUi) {
           "申告ルートを確認し、気になる移動や発言を選んで質問できます。",
         ),
   );
+  // Keep the reader's position across timer redraws. Browsers may queue a scroll event
+  // from initial layout; it must not turn following back on before restoration finishes.
+  const following = ui.local[key + ":follow"] !== false;
+  const readTop = Number(ui.local[key] ?? 0);
+  const generation = Number(ui.local[key + ":generation"] ?? 0) + 1;
+  ui.local[key + ":generation"] = generation;
+  let restoring = true;
   messages.addEventListener(
     "scroll",
     () => {
-      // Detached feeds may deliver a queued scroll event after a clock redraw.
-      if (!messages.isConnected) return;
+      if (restoring || !messages.isConnected || ui.local[key + ":generation"] !== generation) return;
       ui.local[key] = messages.scrollTop;
       ui.local[key + ":follow"] =
         messages.scrollHeight - messages.scrollTop - messages.clientHeight < 24;
     },
     { passive: true },
   );
-  queueMicrotask(() => {
-    messages.scrollTop =
-      ui.local[key + ":follow"] !== false
-        ? messages.scrollHeight
-        : Number(ui.local[key] ?? 0);
+  requestAnimationFrame(() => {
+    if (!messages.isConnected || ui.local[key + ":generation"] !== generation) return;
+    messages.scrollTop = following ? messages.scrollHeight : readTop;
+    requestAnimationFrame(() => { restoring = false; });
   });
   const latest = feed.at(-1)?.id ?? 0;
   if (ui.local[key + ":follow"] !== false) ui.local[key + ":read"] = latest;
@@ -1326,7 +1333,7 @@ function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
                           .map((p) =>
                             h(
                               "div",
-                              { class: "ark2-claim-pin" },
+                              { class: "ark2-claim-pin ark-art-claim-badge" },
                               face(p.id),
                               ui.name(p.id),
                               p.claim === "inspector"
@@ -1405,7 +1412,7 @@ function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
                 { class: p.alive ? "" : "dead" },
                 h(
                   "small",
-                  null,
+                  {class:p.claim ? "ark-art-claim-badge" : ""},
                   p.claim
                     ? `${p.claim === "inspector" ? "検査官" : "市民"}と申告`
                     : "",

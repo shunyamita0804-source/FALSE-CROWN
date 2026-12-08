@@ -1,0 +1,318 @@
+{
+  "date": "2026-12-08",
+  "assets": [
+    {
+      "file": "ark_f_claim_badge.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_F_MEETING_UI_DELIVERY_v01/OUTPUT/ark_f_claim_badge.png",
+      "sha256": "bde8d4ebb55d39c97a3a41c2b79dab74f6a0f1cfc46f6000a1be20d67b141711"
+    },
+    {
+      "file": "ark_f_question_status.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_F_MEETING_UI_DELIVERY_v01/OUTPUT/ark_f_question_status.png",
+      "sha256": "27dc9af6475fdaeb509b1356a5ac85cbdaf218ce34121b1dbbfe09db0a5fee1a"
+    },
+    {
+      "file": "ark_f_route_chip_selected.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_F_MEETING_UI_DELIVERY_v01/OUTPUT/ark_f_route_chip_selected.png",
+      "sha256": "e9621ccc5cee433673d1c1f2b543e479a1a4e903b03e07d82108f31a5d086288"
+    },
+    {
+      "file": "ark_f_meeting_bg.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_F_MEETING_UI_DELIVERY_v01/OUTPUT/ark_f_meeting_bg.png",
+      "sha256": "2e1b54a9ffddfb16e24b5ef0d710de72b9fa66039be552a086432f5f8bbde555"
+    },
+    {
+      "file": "ark_f_chat_row_selected.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_F_MEETING_UI_DELIVERY_v01/OUTPUT/ark_f_chat_row_selected.png",
+      "sha256": "a258d4c77314d7db689bd0c2f525df016b6158005356c579857350aa7d1f9993"
+    },
+    {
+      "file": "ark_f_chat_row_normal.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_F_MEETING_UI_DELIVERY_v01/OUTPUT/ark_f_chat_row_normal.png",
+      "sha256": "3c287bbc1e4b6ef771f576b406f9a09f37a1133bc6a2b235b6c3c359e9820ba6"
+    },
+    {
+      "file": "ark_f_chat_row_question.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_F_MEETING_UI_DELIVERY_v01/OUTPUT/ark_f_chat_row_question.png",
+      "sha256": "a3b98e1538b2ef94f62157caaa9c0ddc66965fda5492beb6a0ae11aff151a060"
+    },
+    {
+      "file": "ark_f_chat_row_claim.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_F_MEETING_UI_DELIVERY_v01/OUTPUT/ark_f_chat_row_claim.png",
+      "sha256": "05ad2932ee8e441e46fad8fa593ccf8f442afc4342067120c01b18206a33b9b6"
+    },
+    {
+      "file": "ark_f_route_chip.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_F_MEETING_UI_DELIVERY_v01/OUTPUT/ark_f_route_chip.png",
+      "sha256": "c7253e083bf9c26669d44ab6c58c63bd9cc727cb8850cb09eec66b52842d6594"
+    },
+    {
+      "file": "ark_i_room_storage.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_I_ROOM_ICONS_DELIVERY_v01/OUTPUT/ark_i_room_storage.png",
+      "sha256": "3eaf2bb3e9b215f6195df152657e675b86e502192fcd619c05991b79ede1bbf7"
+    },
+    {
+      "file": "ark_i_room_lab.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_I_ROOM_ICONS_DELIVERY_v01/OUTPUT/ark_i_room_lab.png",
+      "sha256": "9e80fced2112e0d49b63d3bb12e33a9d0ec98073378cbd14ed6d30c54b8ebd93"
+    },
+    {
+      "file": "ark_i_room_power.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_I_ROOM_ICONS_DELIVERY_v01/OUTPUT/ark_i_room_power.png",
+      "sha256": "af0ef21243ad1cd2563f807d8062013b6319f2002ece5e5e0350b8a2fe58c1c9"
+    },
+    {
+      "file": "ark_i_room_garden.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_I_ROOM_ICONS_DELIVERY_v01/OUTPUT/ark_i_room_garden.png",
+      "sha256": "4b907c52ef93a3cd1f13c5c050512b4c06c6389927591ce81b6b28e982c40411"
+    },
+    {
+      "file": "ark_i_room_library.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_I_ROOM_ICONS_DELIVERY_v01/OUTPUT/ark_i_room_library.png",
+      "sha256": "00d412799081f35f7adda4e94e2363afea0b78ba8b9daf581983c122699246f9"
+    },
+    {
+      "file": "ark_i_room_lounge.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_I_ROOM_ICONS_DELIVERY_v01/OUTPUT/ark_i_room_lounge.png",
+      "sha256": "732237091e893685f74e36f59d890838d38a45b090e81bad0758a433d1265a04"
+    },
+    {
+      "file": "ark_i_room_medical.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_I_ROOM_ICONS_DELIVERY_v01/OUTPUT/ark_i_room_medical.png",
+      "sha256": "0d16a33cc11ffa50f00b62dd64656ab1b6618f5ca81fe0b85c7ef732055a2000"
+    },
+    {
+      "file": "ark_k_case_body_back.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_case_body_back.png",
+      "sha256": "8013a64e72bec8444ac3f9a885b2773edad2f40a90e946b5d319902bb8d99a2b"
+    },
+    {
+      "file": "ark_k_triple_hatch_closed.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_triple_hatch_closed.png",
+      "sha256": "06a843d391c368b69877314db90c06fb2690ed1d5a3053232c9925368d2a23da"
+    },
+    {
+      "file": "ark_k_crank_handle_00.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_crank_handle_00.png",
+      "sha256": "be3ba12cb54eee3b6ddeb46757fed2b68d90f19ec321fb174ced8af5589eae0a"
+    },
+    {
+      "file": "ark_k_dual_lid_closed.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_dual_lid_closed.png",
+      "sha256": "eff6ff5010b951eeb6557a8bf630a95d31e3eee8cbd99972585c50b740340038"
+    },
+    {
+      "file": "ark_k_supply_bundle.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_supply_bundle.png",
+      "sha256": "21d787bada94fe49e74340824953c8bb596acb2953e8f36b07cbaefdda97f218"
+    },
+    {
+      "file": "ark_k_crank_handle_270.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_crank_handle_270.png",
+      "sha256": "1442e0397ad25c4f767fbd0992b74435cd984fca7a313c3991372db807c7ee9f"
+    },
+    {
+      "file": "ark_k_crank_body_front.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_crank_body_front.png",
+      "sha256": "65d8dd6eb869f351d6f1bc8086146ffcaaa4ebb58f7798483d8c03a0d5456e9b"
+    },
+    {
+      "file": "ark_k_triple_body_back.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_triple_body_back.png",
+      "sha256": "abebc59d81a58bc11a457b6f9700cf96eded7a6bbd6365d92a82e40f1ca39c23"
+    },
+    {
+      "file": "ark_k_case_body_front.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_case_body_front.png",
+      "sha256": "53e1f6ca268f45fd8551e3b806af0f40038ae506f3627c53bfc3afd99dce5937"
+    },
+    {
+      "file": "ark_k_dual_handle_left_idle.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_dual_handle_left_idle.png",
+      "sha256": "b9a86821a06f81aab692dcf039c6b90d1014269e717c111cc1e400430586da46"
+    },
+    {
+      "file": "ark_k_triple_wheel_turn_a.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_triple_wheel_turn_a.png",
+      "sha256": "4d8460063c45851d3511057c9d67b0a418127d44e972226c2d1ec7600241fa25"
+    },
+    {
+      "file": "ark_k_case_lid_closed.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_case_lid_closed.png",
+      "sha256": "7e80562b39902fc8fa748c59caf79974add3150d2e94f0ae811a1062cce28a14"
+    },
+    {
+      "file": "ark_k_triple_wheel_idle.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_triple_wheel_idle.png",
+      "sha256": "be4c11f985e8bf1765608e96a1c9830551d834876ed3db6c8e11fe4483957584"
+    },
+    {
+      "file": "ark_k_crank_platform.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_crank_platform.png",
+      "sha256": "392542975871635037572cacfe161bdf963d6aa5b173acbb4e93821fbf951260"
+    },
+    {
+      "file": "ark_k_dual_handle_right_idle.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_dual_handle_right_idle.png",
+      "sha256": "6aac07562f236cfb2da8a115ea3678c560caf899cdf676f5ebd99654abd94d92"
+    },
+    {
+      "file": "ark_k_dual_lid_open.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_dual_lid_open.png",
+      "sha256": "b46a2d8229af60adc086294053b4fc71295983165e89f0262c646570d41b8138"
+    },
+    {
+      "file": "ark_k_dual_handle_left_pulled.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_dual_handle_left_pulled.png",
+      "sha256": "26d776678a4f01a3c348f73dda743110db1c97124708d373984333d3150bf93b"
+    },
+    {
+      "file": "ark_k_case_lid_open.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_case_lid_open.png",
+      "sha256": "0649c5cbf1463c6ec5d893cfd51590b72a11481731a2e69a5bbf463fcbd2af5d"
+    },
+    {
+      "file": "ark_k_crank_handle_90.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_crank_handle_90.png",
+      "sha256": "15a2e546fbe2247b6619d2def4abc4b437b5195d2553b9fdc341bae3e472329c"
+    },
+    {
+      "file": "ark_k_triple_wheel_turn_b.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_triple_wheel_turn_b.png",
+      "sha256": "52d975debb3dc8b5a0f7a99f5e9fb8f21ab0bfdc32464f2a8b891812930cf187"
+    },
+    {
+      "file": "ark_k_crank_body_back.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_crank_body_back.png",
+      "sha256": "b9dda6b966637f0b9b0289c10287d7fe4554e0586023122f4daf32e7ca331d0a"
+    },
+    {
+      "file": "ark_k_dual_handle_right_pulled.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_dual_handle_right_pulled.png",
+      "sha256": "ef45a6092f9c883c22bdf5ff84d472a537abcb7aa63618846220adcea37e3474"
+    },
+    {
+      "file": "ark_k_dual_body_back.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_dual_body_back.png",
+      "sha256": "e1423373d1219ce915823944fa1cbe09278345ea31ca8745cdbd686a1e82a354"
+    },
+    {
+      "file": "ark_k_triple_hatch_open.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_triple_hatch_open.png",
+      "sha256": "1a4c558c0cd46a01f1fd6fcc808f63d1d7b7a76f284d7ea6cc0381f507db2271"
+    },
+    {
+      "file": "ark_k_crank_handle_180.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_crank_handle_180.png",
+      "sha256": "2d202a4880f56cd66d236594a827b8db65525cd2188d8a1c71cd2979600498f7"
+    },
+    {
+      "file": "ark_k_dual_body_front.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_dual_body_front.png",
+      "sha256": "00937378215d06f340bd3bb356d8d9cf13212a01a640b09cc00c50df64ae7598"
+    },
+    {
+      "file": "ark_k_triple_body_front.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_K_DEVICE_PARTS_DELIVERY_v02/OUTPUT/ark_k_triple_body_front.png",
+      "sha256": "76c81c7a1c12b1a0a3f742814b3cd47edccf1bb6ba75a2a3141c686639fbfb2e"
+    },
+    {
+      "file": "ark_l_bed_front.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_L_FURNITURE_PARTS_DELIVERY_v02/OUTPUT/ark_l_bed_front.png",
+      "sha256": "719d8867e3cacb99d8177fbacbf8a602b3261c1c9017cbaf4f228acda500e9c0"
+    },
+    {
+      "file": "ark_l_sofa_front.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_L_FURNITURE_PARTS_DELIVERY_v02/OUTPUT/ark_l_sofa_front.png",
+      "sha256": "abddbce6a11f1a8aaf303a345a973822d484135eb8b7d13a8524d045b9bc94d9"
+    },
+    {
+      "file": "ark_l_bed_shadow.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_L_FURNITURE_PARTS_DELIVERY_v02/OUTPUT/ark_l_bed_shadow.png",
+      "sha256": "223d1c9fc3b871ededdbfe460bd387fe0d848b487706e205e5df47e82214f7aa"
+    },
+    {
+      "file": "ark_l_sofa_back.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_L_FURNITURE_PARTS_DELIVERY_v02/OUTPUT/ark_l_sofa_back.png",
+      "sha256": "25e536ae9a0b427319aa50a358c89721b62e2eebdbc57ba460ba6b592e957384"
+    },
+    {
+      "file": "ark_l_bed_back.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_L_FURNITURE_PARTS_DELIVERY_v02/OUTPUT/ark_l_bed_back.png",
+      "sha256": "942a49137846818e245749df1ae0b4b52f25ad14d38eee0fb36b48812a8e263b"
+    },
+    {
+      "file": "ark_l_bookcase_body.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_L_FURNITURE_PARTS_DELIVERY_v02/OUTPUT/ark_l_bookcase_body.png",
+      "sha256": "a33c7da03ba9f9cfa806fd4dc085bbc858acc0b8007aec016515dcd49b36c950"
+    },
+    {
+      "file": "ark_l_sofa_shadow.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_L_FURNITURE_PARTS_DELIVERY_v02/OUTPUT/ark_l_sofa_shadow.png",
+      "sha256": "991b34d610906f2882edd1397b807cb29bfe48544b8eb1b9329d387df312ae01"
+    },
+    {
+      "file": "ark_l_bookcase_shadow.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_L_FURNITURE_PARTS_DELIVERY_v02/OUTPUT/ark_l_bookcase_shadow.png",
+      "sha256": "c5b08419fca2bcfb2376fe05dae58465393481517970addb766d2abf2c7d0764"
+    },
+    {
+      "file": "ark_l_planter_canopy_front.png",
+      "source": "ark_planter_review_v03/FALSE_CROWN_ARK_1208_PLANTER_LAYER_REVISION_DELIVERY_v03/OUTPUT/ark_l_planter_canopy_front.png",
+      "sha256": "43662efe94fdbb355cec109f727381bd1e21a0799294a50ec1a3a20abcc1bc61"
+    },
+    {
+      "file": "ark_l_planter_shadow.png",
+      "source": "ark_planter_review_v03/FALSE_CROWN_ARK_1208_PLANTER_LAYER_REVISION_DELIVERY_v03/OUTPUT/ark_l_planter_shadow.png",
+      "sha256": "0fe0c676834e8e710b3030b90795db54dcd8f80b72952017170e31a2598b7cf7"
+    },
+    {
+      "file": "ark_l_planter_trunk_back.png",
+      "source": "ark_planter_review_v03/FALSE_CROWN_ARK_1208_PLANTER_LAYER_REVISION_DELIVERY_v03/OUTPUT/ark_l_planter_trunk_back.png",
+      "sha256": "65d680f1f03b691fb40aed473a1063b89ce4300ed19985442fd9475f8370c9aa"
+    },
+    {
+      "file": "../games/arkconcepts/lounge.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_G_INTERIOR_ROUGH_DELIVERY_v01/OUTPUT/ark_g_lounge_study.png",
+      "sha256": "0b3430b7b40aa0fe5125de7bd641a8a048b556a379eace42c08909d0a424146d",
+      "usage": "concept only; not a walking background"
+    },
+    {
+      "file": "../games/arkconcepts/library.png",
+      "source": "ark_art_review_v02/FALSE_CROWN_ARK_1208_J_LIBRARY_DELIVERY_v02/OUTPUT/ark_j_library_revision01.png",
+      "sha256": "432a387f57c6c5bbab85ef1ec0087b65f7faaff9500ad07598de8397821ee8fa",
+      "usage": "concept only; not a walking background"
+    },
+    {
+      "file": "../games/arkconcepts/storage.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_G_INTERIOR_ROUGH_DELIVERY_v01/OUTPUT/ark_g_storage_study.png",
+      "sha256": "1bc1b59803b08488065fb266fa6c1fb769a121a1c0b17f0915de92dafad0f093",
+      "usage": "concept only; not a walking background"
+    },
+    {
+      "file": "../games/arkconcepts/power.png",
+      "source": "ark_parts_review_1208/FALSE_CROWN_ARK_1208_J_ROOM_REVISION_DELIVERY_v01/OUTPUT/ark_j_power_revision01.png",
+      "sha256": "548462755bda0b7995fb194889a8c80dc65725dc75a81fb31c586e662a0dd9f3",
+      "usage": "concept only; not a walking background"
+    },
+    {
+      "file": "../games/arkconcepts/medical.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_G_INTERIOR_ROUGH_DELIVERY_v01/OUTPUT/ark_g_medical_study.png",
+      "sha256": "b8270cc7222fccdf7816badc9793393dcb1afffbc5e59bf42d12543bd48b1097",
+      "usage": "concept only; not a walking background"
+    },
+    {
+      "file": "../games/arkconcepts/lab.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_G_INTERIOR_ROUGH_DELIVERY_v01/OUTPUT/ark_g_lab_study.png",
+      "sha256": "bb77b878ec5ee3606f2a29650504fb1dc335fb401b5280c6bb0cbc6ec56be2c5",
+      "usage": "concept only; not a walking background"
+    },
+    {
+      "file": "../games/arkconcepts/garden.png",
+      "source": "ark_review_1208/FALSE_CROWN_ARK_1208_G_INTERIOR_ROUGH_DELIVERY_v01/OUTPUT/ark_g_garden_study.png",
+      "sha256": "6a7ad396bfc152f43b121f9361c21f8d45f489f893be64c3009e41bf574cda4b",
+      "usage": "concept only; not a walking background"
+    }
+  ],
+  "notes": "F9 I7 K27 L11 (plant v03); G7/J concepts are reference only; H4 source concepts"
+}

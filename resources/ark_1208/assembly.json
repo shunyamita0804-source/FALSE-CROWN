@@ -1,0 +1,320 @@
+{
+  "version": "2.0",
+  "units": "source pixels; world placement not final",
+  "draw_order_rule": "background, body_back, moving/lid, characters, body_front",
+  "families": {
+    "dual": {
+      "canvas_size": [
+        512,
+        384
+      ],
+      "body_anchor_px": [
+        256,
+        330
+      ],
+      "parts": {
+        "body_front": "ark_k_dual_body_front.png",
+        "lid_closed": "ark_k_dual_lid_closed.png",
+        "body_back": "ark_k_dual_body_back.png",
+        "handle_right_pulled": "ark_k_dual_handle_right_pulled.png",
+        "handle_left_idle": "ark_k_dual_handle_left_idle.png",
+        "lid_open": "ark_k_dual_lid_open.png",
+        "handle_right_idle": "ark_k_dual_handle_right_idle.png",
+        "handle_left_pulled": "ark_k_dual_handle_left_pulled.png"
+      },
+      "offset_px": [
+        0,
+        0
+      ],
+      "suggested_character_feet_px": [
+        [
+          80,
+          333
+        ],
+        [
+          430,
+          333
+        ]
+      ],
+      "states": {
+        "complete": [
+          "body_back",
+          "lid_open",
+          "handle_left_pulled",
+          "handle_right_pulled",
+          "body_front"
+        ],
+        "idle": [
+          "body_back",
+          "lid_closed",
+          "handle_left_idle",
+          "handle_right_idle",
+          "body_front"
+        ],
+        "work": [
+          "body_back",
+          "lid_closed",
+          "handle_left_pulled",
+          "handle_right_pulled",
+          "body_front"
+        ],
+        "empty": [
+          "body_back",
+          "lid_open",
+          "handle_left_idle",
+          "handle_right_idle",
+          "body_front"
+        ]
+      }
+    },
+    "triple": {
+      "canvas_size": [
+        768,
+        512
+      ],
+      "body_anchor_px": [
+        384,
+        430
+      ],
+      "parts": {
+        "wheel_turn_a": "ark_k_triple_wheel_turn_a.png",
+        "body_back": "ark_k_triple_body_back.png",
+        "body_front": "ark_k_triple_body_front.png",
+        "wheel_turn_b": "ark_k_triple_wheel_turn_b.png",
+        "hatch_open": "ark_k_triple_hatch_open.png",
+        "wheel_idle": "ark_k_triple_wheel_idle.png",
+        "hatch_closed": "ark_k_triple_hatch_closed.png"
+      },
+      "body_part_offset_px": [
+        0,
+        0
+      ],
+      "wheel_canvas_size": [
+        256,
+        256
+      ],
+      "wheel_pivot_px": [
+        128,
+        128
+      ],
+      "wheel_offsets_px": [
+        [
+          43,
+          182
+        ],
+        [
+          256,
+          182
+        ],
+        [
+          469,
+          182
+        ]
+      ],
+      "suggested_character_feet_px": [
+        [
+          171,
+          440
+        ],
+        [
+          384,
+          440
+        ],
+        [
+          597,
+          440
+        ]
+      ],
+      "states": {
+        "complete": [
+          "body_back",
+          "hatch_open",
+          "wheel_turn_b",
+          "body_front"
+        ],
+        "idle": [
+          "body_back",
+          "hatch_closed",
+          "wheel_idle",
+          "body_front"
+        ],
+        "work": [
+          "body_back",
+          "hatch_closed",
+          "wheel_turn_a",
+          "body_front"
+        ],
+        "empty": [
+          "body_back",
+          "hatch_open",
+          "wheel_idle",
+          "body_front"
+        ]
+      }
+    },
+    "crank": {
+      "canvas_size": [
+        512,
+        512
+      ],
+      "body_anchor_px": [
+        256,
+        411
+      ],
+      "parts": {
+        "handle_90": "ark_k_crank_handle_90.png",
+        "handle_00": "ark_k_crank_handle_00.png",
+        "body_back": "ark_k_crank_body_back.png",
+        "handle_180": "ark_k_crank_handle_180.png",
+        "body_front": "ark_k_crank_body_front.png",
+        "handle_270": "ark_k_crank_handle_270.png",
+        "platform": "ark_k_crank_platform.png"
+      },
+      "body_part_offset_px": [
+        0,
+        0
+      ],
+      "handle_canvas_size": [
+        256,
+        256
+      ],
+      "handle_offset_px": [
+        278,
+        146
+      ],
+      "handle_pivot_px": [
+        128,
+        128
+      ],
+      "platform_canvas_size": [
+        256,
+        256
+      ],
+      "platform_preview_offset_px": [
+        132,
+        217
+      ],
+      "platform_motion": "vertical, code controlled",
+      "suggested_character_feet_px": [
+        470,
+        442
+      ],
+      "states": {
+        "complete": [
+          "body_back",
+          "handle_180",
+          "platform",
+          "bundle",
+          "body_front"
+        ],
+        "idle": [
+          "body_back",
+          "handle_00",
+          "body_front"
+        ],
+        "work": [
+          "body_back",
+          "handle_90",
+          "platform",
+          "body_front"
+        ],
+        "empty": [
+          "body_back",
+          "handle_270",
+          "body_front"
+        ]
+      },
+      "rope_top_endpoints_px": [
+        [
+          242,
+          152
+        ],
+        [
+          273,
+          152
+        ]
+      ],
+      "rope_platform_attachment_px": [
+        [
+          242,
+          289
+        ],
+        [
+          273,
+          289
+        ]
+      ],
+      "bundle_preview_offset_px": [
+        196,
+        270
+      ]
+    },
+    "case": {
+      "canvas_size": [
+        512,
+        384
+      ],
+      "body_anchor_px": [
+        256,
+        320
+      ],
+      "parts": {
+        "lid_open": "ark_k_case_lid_open.png",
+        "body_back": "ark_k_case_body_back.png",
+        "body_front": "ark_k_case_body_front.png",
+        "lid_closed": "ark_k_case_lid_closed.png"
+      },
+      "offset_px": [
+        0,
+        0
+      ],
+      "bundle_preview_offset_px": [
+        192,
+        184
+      ],
+      "suggested_character_feet_px": [
+        442,
+        335
+      ],
+      "states": {
+        "complete": [
+          "body_back",
+          "lid_open",
+          "bundle",
+          "body_front"
+        ],
+        "idle": [
+          "body_back",
+          "lid_closed",
+          "body_front"
+        ],
+        "work": [
+          "body_back",
+          "lid_open",
+          "bundle",
+          "body_front"
+        ],
+        "empty": [
+          "body_back",
+          "lid_open",
+          "body_front"
+        ]
+      }
+    }
+  },
+  "shared_parts": {
+    "bundle": {
+      "foot_anchor_px": [
+        64,
+        96
+      ],
+      "canvas_size": [
+        128,
+        128
+      ],
+      "filename": "ark_k_supply_bundle.png"
+    }
+  },
+  "part_origin_rule": "Full canvas parts use offset [0,0]. Wheel/handle/platform/bundle use explicit offsets below; all coordinates are source pixels.",
+  "game_validation": "Not tested in game. Foot placement and rope length are preview estimates."
+}
