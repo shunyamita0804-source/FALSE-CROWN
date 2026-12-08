@@ -98,7 +98,10 @@ export async function openingScreen(): Promise<{ motive: string | null; job: str
   const room = (): string => {
     const d = job ? HERO_JOBS.find((x) => x.id === job) : null;
     const base = d ? d.base ?? d.id : null;
-    return [base ? `${H.bg}_${g}_${base}` : '', `${H.bg}_${g}`].find((n) => n && has(n)) ?? H.bg;
+    // 絵を借りている職業（オタク・廃人）は、借りる先の職業の小物の部屋も候補にする
+    const a = d?.art ? HERO_JOBS.find((x) => x.id === d.art) : null;
+    const artBase = a ? a.base ?? a.id : null;
+    return [base ? `${H.bg}_${g}_${base}` : '', artBase ? `${H.bg}_${g}_${artBase}` : '', `${H.bg}_${g}`].find((n) => n && has(n)) ?? H.bg;
   };
   const invitation = has(`${H.invitation.cg}_${g}`) ? `${H.invitation.cg}_${g}` : H.invitation.cg;
   // 職業ごとの「主人公の夜」（2026-12-05）。職業を先に決める必要があるので、まだ決まっていない始め方（開発者メニュー）だけ、ここで先に選ぶ

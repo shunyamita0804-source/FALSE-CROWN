@@ -3,16 +3,22 @@
  */
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
-import { FAME_START, HERO_JOBS, JOB_AFF, applyJobStart, heroFame, heroFameLevel, jobAffinity, jobsFor } from '../src/core/heroJob';
+import { FAME_START, HERO_JOBS, JOB_AFF, applyJobStart, heroFame, heroFameLevel, jobAffinity, jobArtId, jobsFor } from '../src/core/heroJob';
 import { friendOf, respectOf } from '../src/core/friendship';
 import { NPC_IDS } from '../src/data/characters';
 import { rel } from '../src/core/state';
 
 describe('主人公の職業', () => {
-  it('はじめは 4 つ。2 周目で格上げの 4 つ、特別な職業 2 つが増える。格上げは元の職業を持つ', () => {
-    expect(jobsFor({ second: false, special: false }).map((j) => j.id)).toEqual(['sales', 'student', 'stylist', 'neet']);
-    expect(jobsFor({ second: true, special: false }).length).toBe(8);
-    expect(jobsFor({ second: true, special: true }).length).toBe(12);
+  it('はじめは 2 つ（2026-12-08 本人）。一度遊ぶとオタクと 2 周目の 3 つ、特別な職業 4 つが増える。格上げは元の職業を持つ', () => {
+    expect(jobsFor({ second: false, special: false }).map((j) => j.id)).toEqual(['sales', 'student']);
+    expect(jobsFor({ second: true, special: false }).map((j) => j.id)).toEqual(['sales', 'student', 'otaku', 'exec', 'elite', 'haijin']);
+    expect(jobsFor({ second: true, special: true }).length).toBe(10);
+    // 美容師・ニート・人気美容師・脱獄犯は選べないだけで、古いセーブのためにデータは残す
+    for (const id of ['stylist', 'neet', 'stylist2', 'neet2']) expect(HERO_JOBS.find((x) => x.id === id)?.hidden, id).toBe(true);
+    // 絵がまだ無いオタク・廃人は、ニート・脱獄犯の絵を借りる
+    expect(jobArtId('otaku')).toBe('neet');
+    expect(jobArtId('haijin')).toBe('neet2');
+    expect(jobArtId('sales')).toBe('sales');
     for (const j of HERO_JOBS.filter((x) => x.tier === 2)) expect(HERO_JOBS.some((b) => b.id === j.base && b.tier === 1), j.id).toBe(true);
   });
 

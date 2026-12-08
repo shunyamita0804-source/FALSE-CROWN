@@ -26,7 +26,8 @@ import { ceremonyScreen, handoutScreen } from './ui/ceremony';
 import { openingScreen } from './ui/opening';
 import { introductionEvent } from './ui/introduction';
 import { G, onBrainEvent, runGame } from './app/game';
-import { applyUiAssets, bindHeroJob } from './assets/registry';
+import { applyUiAssets, bindHeroJob, hasHeroJobArt } from './assets/registry';
+import { jobArtId } from './core/heroJob';
 import { Sound } from './audio/audio';
 import { BACKGROUND_COLOR } from './config/display';
 import { adoptCast, learn, newGame, transfer } from './core/state';
@@ -120,7 +121,12 @@ window.addEventListener('keydown', (e) => {
 void uiKey;
 
 // 主人公の見た目は選んだ職業で変わる（assets/registry.ts の charFolder。2026-12-04 本人）
-bindHeroJob(() => { const j = G.state?.flags.heroJob; return typeof j === 'string' ? j : null; });
+// 自分の絵がまだ無い職業（オタク・廃人、2026-12-08）は、借りる先の職業の絵を使う
+bindHeroJob(() => {
+  const j = G.state?.flags.heroJob;
+  if (typeof j !== 'string') return null;
+  return hasHeroJobArt('m', j) || hasHeroJobArt('f', j) ? j : jobArtId(j);
+});
 
 /** 確認用：?msaa=1 で、描画面の多重サンプリングと stencil を前の設定（有効）に戻す（見比べ用） */
 const MSAA_CHECK = new URLSearchParams(location.search).get('msaa') === '1';

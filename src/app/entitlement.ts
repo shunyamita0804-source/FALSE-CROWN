@@ -96,9 +96,10 @@ export function castCustomOpen(): boolean {
  * 主人公の職業の解放（2026-12-04 本人）。2 周目の職業は、一度でも結末まで行った端末で選べる（クリアでも脱落でも）。
  * 特別な職業は、完成パックか、その職業を買った時だけ
  */
-export function jobOpen(job: string, tier: number, meta: { clears: number; endings: string[] }): boolean {
-  if (tier === 1) return true;
-  if (tier === 2) return !productRules() || meta.clears > 0 || meta.endings.length > 0;
+export function jobOpen(job: string, tier: number, meta: { clears: number; endings: string[] }, afterPlay = false): boolean {
+  // afterPlay：はじめの職業でも、2 周目と同じく一度結末まで遊ぶと開く（オタク、2026-12-08 本人）
+  if (tier === 1 && !afterPlay) return true;
+  if (tier <= 2) return !productRules() || meta.clears > 0 || meta.endings.length > 0;
   return owns(`job_${job}` as ProductId);
 }
 /** 古い呼び出し（オープニングで選ぶ時）：段ごとに、1 つでも選べるか */
