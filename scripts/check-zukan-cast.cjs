@@ -20,8 +20,22 @@ const { chromium, devices } = require('playwright');
     await p.evaluate(() => { window.__fc.G.meta.zukan = ['trouble:npc_07_tachibana', 'pair:pair_dany_julius', 'wear:npc_07_tachibana:a']; });
     await p.getByRole('button', { name: '図鑑' }).tap(); await p.waitForTimeout(700);
     const cards = await p.locator('.zk-card').count(), sec = await p.locator('.zk-card.secret .zk-q').count();
-    check(`${tag}: 図鑑は 16 枠（2 周目の 4 人は黒いシルエットに？）`, cards === 16 && sec === 4, `${cards},${sec}`);
+    // 12-08 本人：1 ページ目は 1 周目の 15 人（ヴィクター・アルバートを外し、新しい 5 人）を五十音順＋「2 周目へ」の札、▶ で 2 ページ目
+    const names = await p.locator('.zk-grid .zk-card:not(.zk-go) .zk-name').allInnerTexts();
+    check(`${tag}: 1 ページ目は 15 人＋2 周目への札`, cards === 16 && sec === 0 && names.length === 15 && await p.locator('.zk-card.zk-go').count() === 1, `${cards},${sec},${names.length}`);
+    check(`${tag}: 五十音順でヴィクター・アルバートがいない`, names.join(',') === 'アレン,エミリー,クロエ,ココ,セリーヌ,ダニー,フェリックス,ヘレナ,マイク,マレーネ,ユリア,ランス,リチャード,レオン,ロザリー', names.join(','));
     check(`${tag}: 図鑑の全員が 1 画面に収まる`, await inView('.zk-card:last-child'));
+    await shot('p1');
+    await p.locator('.zk-next').tap(); await p.waitForTimeout(400);
+    const conds = await p.locator('.zk-unlock').evaluateAll((es) => es.map((e) => e.dataset.unlock));
+    check(`${tag}: 2 ページ目は 2 周目の 4 人と解放条件`, await p.locator('.zk-grid2 .zk-card.secret .zk-q').count() === 4 && conds.join(',') === 'hard,normal,easy,easy', conds.join(','));
+    check(`${tag}: 2 ページ目の解放条件が 1 画面に収まる`, await inView('.zk-sec:last-child .zk-unlock') && await inView('.zk-sec:first-child .zk-unlock'));
+    await shot('p2');
+    await p.locator('.zk-prev').tap(); await p.waitForTimeout(400);
+    await p.locator('.zk-card[data-new="r1_04"]').tap(); await p.waitForTimeout(500);
+    check(`${tag}: 新しい人を開くと立ち絵と紹介、記録は？`, await p.locator('.zk-newp .zk-bust-img').count() === 1 && /セリーヌ/.test(await p.locator('.zk-pname').innerText()) && await p.locator('.zk-none').count() === 1);
+    await shot('new');
+    await p.locator('.zk-back').tap(); await p.waitForTimeout(400);
     await shot('zukan');
     await p.locator('.zk-card[data-npc="npc_07_tachibana"]').tap(); await p.waitForTimeout(600);
     // 12-07 本人：はじめは「能力値」を出す（左の札）

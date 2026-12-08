@@ -5522,3 +5522,22 @@ html[data-ui-assets~="icons/piece_gold"] .hud-pieces .piece::before { width: 1.4
 .zk-card .zk-name, .cp-grid .rg-card .rg-name { padding: 12px 2px 4px; font-size: 1em; }
 .zk-card .zk-q, .cp-grid .rg-q { font-size: 28px; }
 .zk-card .zk-count { font-size: 0.82em; padding: 0 4px; }
+
+/* 図鑑の 2 ページ化（2026-12-08 本人：1 周目 15 人＋「2 周目へ」の札で 8 列 2 段、▶ で 2 周目の 4 人と解放条件） */
+.zk-pager { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.zk-pager .btn { min-width: 40px; padding-left: 10px; padding-right: 10px; }
+.zk-pageno { min-width: 3.2em; text-align: center; color: #e9dcb6; font-size: 0.92em; }
+.zk-card.zk-go { background: radial-gradient(85% 75% at 50% 32%, #3a4262 0%, #1d2238 60%, #0e1122 100%); border-color: rgba(216,178,90,0.55); }
+.zk-go-sil { position: absolute; inset: 6px 4px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; opacity: 0.5; pointer-events: none; }
+.zk-go-sil i { background: center 0 / auto 118% no-repeat; }
+.zk-go-arrow { position: absolute; left: 0; right: 0; top: 40%; z-index: 2; transform: translateY(-50%); text-align: center; font-size: 30px; color: #f0d890; text-shadow: 0 1px 6px rgba(0,0,0,0.95); }
+.zk-card.zk-go .zk-name { color: #f0d890; font-size: 0.92em; }
+.zk-p2head { color: #e9dcb6; font-size: 0.92em; text-align: center; letter-spacing: 0.08em; }
+.zk-grid2 { display: grid; grid-template-columns: repeat(4, minmax(0, 132px)); justify-content: center; gap: 18px; }
+.zk-sec { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.zk-grid2 .zk-card { width: 100%; aspect-ratio: 0.82; font-size: 0.86em; }
+.zk-grid2 .zk-art { inset: 0 0 16px; background-size: auto 112%; }
+.zk-unlock { white-space: pre-line; text-align: center; font-size: 0.8em; line-height: 1.35; color: var(--ivory); padding: 4px 4px 5px; border: 1px solid rgba(216,178,90,0.45); border-radius: 6px; background: rgba(6,8,18,0.6); }
+.zk-unlock-h { display: block; font-size: 0.86em; color: #d8b25a; letter-spacing: 0.1em; }
+.zk-none { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 140px; margin-top: 8px; border: 1px dashed #2f3858; border-radius: 8px; }
+.zk-none b { font-size: 40px; color: #e6c36a; }
