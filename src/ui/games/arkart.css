@@ -1,0 +1,32 @@
+/* Public-directory URLs are rebased by Vite for GitHub Pages. Match-local selectors only. */
+.ark2-meeting-v3 {
+  background: #0b1725 url('/assets/ui/ark/ark_f_meeting_bg.png') center/cover;
+}
+.ark2-meeting-v3.team {background:linear-gradient(#370e21dd,#1c0d1beb),url('/assets/ui/ark/ark_f_meeting_bg.png') center/cover;}
+html .ark2-meeting-v3 .ark2-main-feed .ark2-message-button.btn {
+  border: 8px solid transparent !important;
+  border-image: url('/assets/ui/ark/ark_f_chat_row_normal.png') 24 fill stretch !important;
+  background: transparent !important;
+  padding: 4px 7px;
+}
+html .ark2-meeting-v3 .ark2-main-feed .ark2-claim-message.btn {border-image-source:url('/assets/ui/ark/ark_f_chat_row_claim.png') !important;}
+html .ark2-meeting-v3 .ark2-main-feed .ark-art-question.btn {border-image-source:url('/assets/ui/ark/ark_f_chat_row_question.png') !important;}
+html .ark2-meeting-v3 .ark2-main-feed .ark2-message-button.btn.selected,
+html .ark2-meeting-v3 .ark2-main-feed .ark2-message-button.btn:focus-visible {border-image-source:url('/assets/ui/ark/ark_f_chat_row_selected.png') !important;}
+.ark2-meeting-v3 .ark2-question-status {border:4px solid transparent;border-image:url('/assets/ui/ark/ark_f_question_status.png') 12 16 fill stretch;padding:0 5px;align-self:flex-start;}
+.ark2-meeting-v3 .ark2-route-chip {background:transparent;border:5px solid transparent;border-image:url('/assets/ui/ark/ark_f_route_chip.png') 16 fill stretch;}
+.ark2-meeting-v3 .ark2-route-chip:focus-within {border-image-source:url('/assets/ui/ark/ark_f_route_chip_selected.png');}
+.ark2-meeting-v3 .ark-art-claim-badge {background: url('/assets/ui/ark/ark_f_claim_badge.png') center/100% 100% no-repeat; padding:1px 6px;box-sizing:border-box;}
+.ark-art-room-icon {width:28px;height:28px;object-fit:contain;vertical-align:middle;flex:none;margin-right:4px;}
+.ark2-map-room .ark-art-room-icon {width:24px;height:24px;}
+.ark-art-gallery {position:relative;display:flex;flex-direction:column;gap:10px;width:min(1160px,94vw);height:90%;padding:18px 22px;background:#101b2c;border:2px solid #bda46e;box-sizing:border-box;}
+.ark-art-gallery>b {font-size:24px;}
+.ark-art-gallery>small {color:#d6c9ac;}
+.ark-art-gallery>nav {display:flex;flex-wrap:wrap;gap:5px;padding-right:40px;}
+.ark-art-gallery>nav .btn {font-size:17px;padding:6px 10px;}
+.ark-art-concept {min-height:0;min-width:0;flex:1;object-fit:contain;width:100%;}
+/* Seven icon rows must share the available overview height, including shorter safe areas. */
+.ark2-map-legend {display:grid;grid-template-rows:repeat(7,minmax(0,1fr));gap:0;height:100%;overflow:hidden;}
+.ark2-map-legend li {min-height:0;gap:8px;}
+.ark2-map-legend .ark-art-room-icon {width:21px;height:21px;max-height:100%;}
+.ark2-main-feed {overflow-anchor:none;scroll-behavior:auto;}

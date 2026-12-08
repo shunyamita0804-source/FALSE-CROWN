@@ -1,3 +1,4 @@
+import { installArkFieldArt, arkWorkStations } from "./arkfieldart";
 import { syncArkComms, openArkComms } from "../arkcomms";
 import { G } from "../../app/game";
 import type { CharId, NpcId } from "../../data/characters";
@@ -78,14 +79,24 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
       placeIn(game, id, ARK2_ROOM, s.p[id]!.pos!);
   }
   syncArkComms(s);
-  const taskImages = Object.fromEntries(
-    ["supply", "coop2", "coop3", "slow"].map((k) => {
-      const im = new Image();
-      im.onload = () => requestRender();
-      im.src = ark2Asset("ark_ic_" + k);
-      return [k, im];
-    }),
-  );
+  let clearFieldArt = installArkFieldArt(s);
+  const workStations = new Map<CharId,{node:number;slot:number}>();
+  const alignWorkers = () => {
+    for (const [id,station] of workStations) if (s.p[id]?.search?.node !== station.node) workStations.delete(id);
+    for (const id of s.players) {
+      const p=s.p[id],a=game.actors[id];
+      if (!p?.alive || !p.search || a.pos.room!==ARK2_ROOM || workStations.has(id)) continue;
+      const n=s.nodes.find(n=>n.id===p.search!.node);
+      if (!n || !n.coop || Math.hypot(a.pos.x-n.pos.x,a.pos.y-n.pos.y)>1.5) continue;
+      const positions=arkWorkStations(n);
+      const slot=positions.findIndex((_,i)=>![...workStations.values()].some(v=>v.node===n.id&&v.slot===i));
+      if(slot<0) continue;
+      clear(id);
+      a.pos={...a.pos,...positions[slot],dir:"up"};
+      p.pos={...positions[slot]};
+      workStations.set(id,{node:n.id,slot});
+    }
+  };
   for (const k of ["contact", "supply", "hide", "passage"])
     document.documentElement.style.setProperty(
       "--ark-ic-" + k,
@@ -362,49 +373,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
               g.fillText("調べる", (p.x + 0.5) * 32, (p.y + 0.5) * 32);
             }
 
-        for (const n of s.nodes) {
-          if (!hero.pos || !ark2Sight(hero.pos, n.pos)) continue;
-          const x = (n.pos.x + 0.5) * 32,
-            y = (n.pos.y + 0.5) * 32;
-          g.fillStyle = n.stock ? "#d4b778" : "#5d6b72";
-          g.fillRect(x - 12, y - 12, 24, 20);
-          g.strokeStyle = "#fae3a6";
-          g.strokeRect(x - 12, y - 12, 24, 20);
-          g.fillStyle = "#102331";
-          g.font = "bold 18px sans-serif";
-          const image =
-            taskImages[
-              n.coop
-                ? ark2NodePeople(n) === 3
-                  ? "coop3"
-                  : "coop2"
-                : ark2NodeDuration(n) > 3000
-                  ? "slow"
-                  : "supply"
-            ];
-          if (n.stock && image.complete && image.naturalWidth)
-            g.drawImage(image, x - 19, y - 19, 38, 38);
-          else
-            g.fillText(
-              n.stock ? (n.coop ? String(ark2NodePeople(n)) : "◇") : "−",
-              x,
-              y + 5,
-            );
-          if (n.coop && n.stock) {
-            const workers = s.players.filter(
-              (id) =>
-                ark2Player(s, id).search?.node === n.id &&
-                (id === "hero" || ark2Visible(s, "hero", id)),
-            ).length;
-            g.fillStyle = "#f4df9d";
-            g.font = "12px sans-serif";
-            g.fillText(
-              `協力 ${workers}/${ark2NodePeople(n)} · 各${ark2NodeYield(n)}個`,
-              x,
-              y - 18,
-            );
-          }
-        }
+
       },
     }),
   });
@@ -412,7 +381,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     room: ARK2_ROOM,
     rect: { x: 0, y: 0, w: ARK2_SIZE.w * 64, h: ARK2_SIZE.h * 64 },
     base: { w: ARK2_SIZE.w * 16, h: ARK2_SIZE.h * 16 },
-    depth: 5000,
+    depth: 8500,
     get: () => {
       const a = game.actors.hero;
       if (a.pos.room !== ARK2_ROOM) return null;
@@ -484,6 +453,11 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     else void G.hall?.screen();
   };
   const changed = () => {
+    if (s.round !== previousRound) {
+      clearFieldArt();
+      clearFieldArt = installArkFieldArt(s);
+      workStations.clear();
+    }
     dismiss();
     ui.hallBack?.();
     closeTalkLayers();
@@ -653,6 +627,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
         else if (p.goal) route(id, p.goal);
         moveActor(game, a, dt, speedOf(id));
       }
+      alignWorkers();
       positions();
       ark2Observe(s);
     }
@@ -678,6 +653,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
       visualKey = visible;
       requestRender();
     }
+    if (s.phase === "explore" && s.players.some(id => !!s.p[id]?.search)) requestRender();
     // A dead hero remains a participant for scoring, but cannot move or talk in the competition.
     if (!ark2Player(s, "hero").alive && game.actors.hero.pos.room === ARK2_ROOM)
       clear("hero");
@@ -704,6 +680,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     setWorldCanvas("ark2_wall_screen", null);
     closeSignal();
     for (const a of ARK2_AREAS) setWorldCanvas(`ark2_switch_${a.id}`, null);
+    clearFieldArt();
     setWorldCanvas("ark2_tasks", null);
     setWorldCanvas("ark2_sight", null);
     setScreenProvider("main_arena", null);

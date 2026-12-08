@@ -1,0 +1,166 @@
+{
+  "version": "3.0",
+  "units": "source pixels; world placement not final",
+  "families": {
+    "sofa": {
+      "foot_anchor_px": [
+        384,
+        437
+      ],
+      "footprint_px": [
+        [
+          40,
+          389
+        ],
+        [
+          728,
+          389
+        ],
+        [
+          728,
+          437
+        ],
+        [
+          40,
+          437
+        ]
+      ],
+      "canvas_size": [
+        768,
+        512
+      ],
+      "files": {
+        "front": "ark_l_sofa_front.png",
+        "shadow": "ark_l_sofa_shadow.png",
+        "back": "ark_l_sofa_back.png"
+      },
+      "draw_order": [
+        "shadow",
+        "back",
+        "character_if_seated",
+        "front"
+      ],
+      "front_use": "seat front lip overlaps a seated character"
+    },
+    "bed": {
+      "foot_anchor_px": [
+        256,
+        600
+      ],
+      "footprint_px": [
+        [
+          70,
+          527
+        ],
+        [
+          442,
+          527
+        ],
+        [
+          442,
+          600
+        ],
+        [
+          70,
+          600
+        ]
+      ],
+      "canvas_size": [
+        512,
+        640
+      ],
+      "files": {
+        "front": "ark_l_bed_front.png",
+        "shadow": "ark_l_bed_shadow.png",
+        "back": "ark_l_bed_back.png"
+      },
+      "draw_order": [
+        "shadow",
+        "back",
+        "character_if_needed",
+        "front"
+      ],
+      "front_use": "footboard overlaps character at foot of bed"
+    },
+    "bookcase": {
+      "foot_anchor_px": [
+        256,
+        724
+      ],
+      "footprint_px": [
+        [
+          53,
+          680
+        ],
+        [
+          459,
+          680
+        ],
+        [
+          459,
+          724
+        ],
+        [
+          53,
+          724
+        ]
+      ],
+      "canvas_size": [
+        512,
+        768
+      ],
+      "files": {
+        "body": "ark_l_bookcase_body.png",
+        "shadow": "ark_l_bookcase_shadow.png"
+      },
+      "draw_order": [
+        "shadow",
+        "body"
+      ],
+      "front_use": "entire bookcase depth sorting by foot anchor"
+    },
+    "planter": {
+      "foot_anchor_px": [
+        384,
+        870
+      ],
+      "footprint_px": [
+        [
+          210,
+          800
+        ],
+        [
+          550,
+          800
+        ],
+        [
+          550,
+          870
+        ],
+        [
+          210,
+          870
+        ]
+      ],
+      "canvas_size": [
+        768,
+        1024
+      ],
+      "files": {
+        "trunk_back": "ark_l_planter_trunk_back.png",
+        "shadow": "ark_l_planter_shadow.png",
+        "canopy_front": "ark_l_planter_canopy_front.png"
+      },
+      "draw_order": [
+        "shadow",
+        "trunk_back",
+        "character_near_trunk",
+        "canopy_front"
+      ],
+      "front_use": "Leaves and inseparable small twigs overlap a character; exposed main trunk and pot are in trunk_back.",
+      "trunk_back_use": "Pot, soil, roots, exposed trunk and major woody branches; rendered behind a character near the trunk.",
+      "layer_revision": "v03; original pixels repartitioned at the same canvas coordinates; original no-character composite preserved."
+    }
+  },
+  "game_validation": "Not tested in game. Footprint and character overlap are preview estimates."
+}

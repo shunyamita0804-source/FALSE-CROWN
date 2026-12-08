@@ -1,0 +1,102 @@
+{
+  "format": "nine-slice",
+  "note": "切り出し境界は各画像の外側からの実測ピクセル。文字領域はプログラム配置時の安全余白。",
+  "assets": {
+    "ark_f_chat_row_normal.png": {
+      "bottom": 24,
+      "safe_text": {
+        "bottom": 24,
+        "right": 48,
+        "left": 48,
+        "top": 24
+      },
+      "right": 24,
+      "left": 24,
+      "top": 24
+    },
+    "ark_f_question_status.png": {
+      "bottom": 12,
+      "safe_text": {
+        "bottom": 14,
+        "right": 30,
+        "left": 30,
+        "top": 14
+      },
+      "right": 16,
+      "left": 16,
+      "top": 12
+    },
+    "ark_f_chat_row_claim.png": {
+      "bottom": 24,
+      "safe_text": {
+        "bottom": 24,
+        "right": 48,
+        "left": 48,
+        "top": 24
+      },
+      "right": 24,
+      "left": 24,
+      "top": 24
+    },
+    "ark_f_route_chip_selected.png": {
+      "bottom": 16,
+      "safe_text": {
+        "bottom": 18,
+        "right": 32,
+        "left": 32,
+        "top": 18
+      },
+      "right": 16,
+      "left": 16,
+      "top": 16
+    },
+    "ark_f_route_chip.png": {
+      "bottom": 16,
+      "safe_text": {
+        "bottom": 18,
+        "right": 32,
+        "left": 32,
+        "top": 18
+      },
+      "right": 16,
+      "left": 16,
+      "top": 16
+    },
+    "ark_f_claim_badge.png": {
+      "bottom": 16,
+      "safe_text": {
+        "bottom": 18,
+        "right": 32,
+        "left": 32,
+        "top": 18
+      },
+      "right": 16,
+      "left": 16,
+      "top": 16
+    },
+    "ark_f_chat_row_selected.png": {
+      "bottom": 24,
+      "safe_text": {
+        "bottom": 24,
+        "right": 48,
+        "left": 48,
+        "top": 24
+      },
+      "right": 24,
+      "left": 24,
+      "top": 24
+    },
+    "ark_f_chat_row_question.png": {
+      "bottom": 24,
+      "safe_text": {
+        "bottom": 24,
+        "right": 48,
+        "left": 48,
+        "top": 24
+      },
+      "right": 24,
+      "left": 24,
+      "top": 24
+    }
+  }
+}
