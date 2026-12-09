@@ -264,6 +264,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ちょっと。話があるの。'],
   },
   npc_16_yulia: {
+    loan_ok: ['貸す。期限は守って。'], repay_late: ['遅い。……でも、返したのは覚えておく。'], loan_thanks: ['……助かる。必ず返す。'], offer_taken: ['……うん。それでいこう。'],
     pledge_ok: ['うん。次は協力する。中身は、ルールを聞いてから。'], pledge_okKnown: ['分かった。協力する。やり方は、始まってから。'],
     pledge_offerKnown: ['このあと、組める？ 勘だけど、あなたとは合う気がする。'], busy: ['今は無理。あとで。'], coop_cancel: ['……そう。分かった。'],
     greetAgain: ['また会ったね。', 'なに？'], pledge_offer: ['次の競技、同じ場になったら組もう。'], greetWary: ['……ちょっと、警戒してる。'],
@@ -274,6 +275,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['ねえ。ちょっといい？'],
   },
   npc_17_allen: {
+    loan_ok: ['おう、貸すよ。返すのはいつでもいいって……いや、なるべく早めにな。'], repay_late: ['遅えよ！ ……まあ、返してくれたからいいけどさ。'], loan_thanks: ['マジで助かる！ 絶対返すから！'], offer_taken: ['よし、決まりだな！'],
     pledge_ok: ['おう、次は協力しようぜ。中身はルール聞いてからな。'], pledge_okKnown: ['いいね、協力しよう。やり方は始まってから詰めようぜ。'],
     pledge_offerKnown: ['このあとの競技、組めそうなら組まねえ？'], busy: ['悪い、今ちょっと手が離せねえ。'], coop_cancel: ['……そっか。分かった。'],
     greetAgain: ['よっ、また会ったな。', 'お、さっきぶり！'], pledge_offer: ['次の競技、同じ場になったら一緒にやろうぜ。'], greetWary: ['……ちょっと、様子見させてくれ。'],
@@ -284,6 +286,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     callout: ['なあ、ちょっといいか？'],
   },
   npc_18_lance: {
+    loan_ok: ['いいよ〜、貸したげる。利子はキミの笑顔ね。'], repay_late: ['遅いじゃん〜。ま、返してくれたからチャラね。'], loan_thanks: ['マジ？ ありがと〜、ちゃんと返すから！'], offer_taken: ['いいね、それでいこ！'],
     pledge_ok: ['いいよー、次は協力しよ。細かいのは、ルール聞いてからね。'], pledge_okKnown: ['オッケー、協力しよ。やり方は始まってからね。'],
     pledge_offerKnown: ['このあとの競技、組めたら楽しそうじゃん？'], busy: ['ごめん、今ちょっと手が離せないんだよね。'], coop_cancel: ['あー、そう。まあ、いいけど。'],
     greetAgain: ['あれ、また会ったね。運命じゃん。', 'お、さっきぶり。'], pledge_offer: ['次の競技、同じ場になったら組もうよ。'], greetWary: ['……ちょっと、様子見していい？'],
@@ -291,9 +294,10 @@ const L: Record<NpcId, Partial<Lines>> = {
     refuse: ['ごめん、それは無理。'], propose_nap: ['お互い、手は出さない。平和でいこうよ。'], noInfo: ['今は話せることないなー。'],
     accuseBelieve: ['……へえ、そうなんだ。覚えとく。'], accuseDoubt: ['それ、ほんとに？ ちょっと怪しいじゃん。'], toPrison: ['奈落かー。ま、なんとかなるっしょ。'],
     info_bought: ['その話、買った！'], info_free: ['お、ありがと。助かるわ。'], info_counter: ['それなら、{x}でどう？'], info_pass: ['その値段はちょっとなー。'],
-    callout: ['ねえねえ、ちょっといい？'],
+    callout: ['ねえねえ、今ちょっといい？'],
   },
   npc_19_celine: {
+    loan_ok: ['……いいよ、貸してあげる。ちゃんと返してね？'], repay_late: ['遅〜い。……次から利子つけるからね？'], loan_thanks: ['ありがと♡ ……返すかどうかは、気分しだい。なんてね。'], offer_taken: ['ふふ、決まりね♡'],
     pledge_ok: ['うん、次は協力しよ。ルールを聞いてからね。'], pledge_okKnown: ['いいよ。協力してあげる。やり方は始まってから。'],
     pledge_offerKnown: ['このあとの競技、組んであげてもいいよ？'], busy: ['ごめん、今ちょっと無理。'], coop_cancel: ['ふーん。そう。'],
     greetAgain: ['あ、また会ったね。', 'ふーん、また来たんだ。'], pledge_offer: ['次の競技、同じ場になったら組もうよ。'], greetWary: ['……あなたのこと、まだよく分かんない。'],
@@ -301,9 +305,10 @@ const L: Record<NpcId, Partial<Lines>> = {
     refuse: ['やだ。それは、無理。'], propose_nap: ['お互い、手は出さない。ね？'], noInfo: ['今は、教えられることないなー。'],
     accuseBelieve: ['ふーん、そうなんだ。覚えとく。'], accuseDoubt: ['ほんとに？ わたし、すぐ信じない派なんだよね。'], toPrison: ['奈落かぁ。……最悪。でも、使える人はいるかな。'],
     info_bought: ['それ、買う。いくら？'], info_free: ['え、タダで教えてくれるの？ いい子。'], info_counter: ['それなら、{x}かな。'], info_pass: ['その値段じゃ、買わないよ？'],
-    callout: ['ねえねえ、ちょっといい？'],
+    callout: ['ねえ、ちょっと来て？'],
   },
   npc_20_marlene: {
+    loan_ok: ['いいわよ、貸してあげる。ちゃんと期限は守るのよ。'], repay_late: ['遅かったわね。……でも、返しに来たのは偉いわ。'], loan_thanks: ['あら、助かるわ。きちんとお返しするわね。'], offer_taken: ['いいわね、そうしましょう。'],
     pledge_ok: ['いいわよ。次は協力しましょう。中身は、ルールを聞いてからね。'], pledge_okKnown: ['いいわよ。協力しましょう。やり方は始まってからね。'],
     pledge_offerKnown: ['このあとの競技、組めるなら組みましょうよ。'], busy: ['ごめんなさい、今ちょっと手が離せないのよ。'], coop_cancel: ['……そう。分かったわ。'],
     greetAgain: ['あら、また会ったわね。', 'さっきぶりね。ご飯は食べた？'], pledge_offer: ['次の競技、同じ場になったら一緒にやりましょう。'], greetWary: ['……ちょっと、様子を見させてちょうだい。'],
