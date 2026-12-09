@@ -44,7 +44,7 @@
       "ability": {
         "logic": 5,
         "strategy": 5,
-        "memory": 5,
+        "memory": 6,
         "negotiation": 5,
         "acting": 5,
         "observation": 9,
@@ -189,7 +189,7 @@
         "logic": 3,
         "strategy": 3,
         "memory": 4,
-        "negotiation": 10,
+        "negotiation": 9,
         "acting": 8,
         "observation": 5,
         "luck": 3
@@ -258,12 +258,12 @@
       "id": "npc_09_asahina",
       "name": "朝比奈ひまり",
       "ability": {
-        "logic": 3,
+        "logic": 4,
         "strategy": 3,
-        "memory": 7,
+        "memory": 8,
         "negotiation": 2,
-        "acting": 1,
-        "observation": 5,
+        "acting": 2,
+        "observation": 6,
         "luck": 3
       },
       "basePrices": {
@@ -331,11 +331,11 @@
       "name": "如月麗華",
       "ability": {
         "logic": 5,
-        "strategy": 5,
+        "strategy": 6,
         "memory": 5,
-        "negotiation": 8,
+        "negotiation": 9,
         "acting": 10,
-        "observation": 5,
+        "observation": 6,
         "luck": 2
       },
       "basePrices": {

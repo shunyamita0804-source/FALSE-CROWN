@@ -148,7 +148,7 @@ function renderFile() {
   const a = all_vals.ability[cur];
   const sum = CORE.reduce((x, k) => x + a[k], 0);
   const abil = sheet === 'ability' ? `<div class="tags"><span class="tag">5 能力の合計 <span class="sum">${sum}</span>（ふつうの人の目安 35）</span></div>` : '';
-  const note = p.draft ? '<div class="tags"><span class="tag d">まだゲームに入っていない人。数値は Claude の仮のたたき台です</span></div>'
+  const note = p.draft ? '<div class="tags"><span class="tag d">まだゲームに入っていない人。値は本編に入れる時に使います</span></div>'
     : p.group === 'out' ? '<div class="tags"><span class="tag o">本編から外した人。保存した値はそのまま残します</span></div>' : '';
   $('file').innerHTML = `<div class="nm">${esc(p.name)}</div><div class="job">${esc(p.job)}・${esc(p.profile)}</div>${note}<div class="tags">${tags(all_vals.hidden[cur]).map(([c, s]) => `<span class="tag ${c}">${esc(s)}</span>`).join('') || '<span class="tag">目立つ癖はない（ふつう）</span>'}</div>${abil}`;
 }

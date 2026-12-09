@@ -1,39 +1,324 @@
 {
-  "note": "編集画面にだけ出す、まだゲームに入っていない人（2026-12-09 本人「追加キャラの性格とパラメータ入れておく」）。数値は Claude のたたき台で、本人が編集画面で直して保存する。本編に入れる時に NPC の id を決め、保存の値をその id の行として npc_hidden.json と npc_profiles.json に移す。",
+  "note": "編集画面にだけ出す、まだゲームに入っていない人（2026-12-09 本人「追加キャラの性格とパラメータ入れておく」）。数値は Claude のたたき台で、本人が編集画面で直して保存する。本編に入れる時に NPC の id を決め、保存の値をその id の行として npc_hidden.json と npc_profiles.json に移す。 12-09 09:48 JST 本人が保存した値をたたき台に反映（人物像のすり合わせ中）。",
   "groups": [
-    {"key": "now", "label": "今の参加者"},
-    {"key": "r1", "label": "1周目の追加"},
-    {"key": "r2", "label": "2周目"},
-    {"key": "out", "label": "外した人"}
+    {
+      "key": "now",
+      "label": "今の参加者"
+    },
+    {
+      "key": "r1",
+      "label": "1周目の追加"
+    },
+    {
+      "key": "r2",
+      "label": "2周目"
+    },
+    {
+      "key": "out",
+      "label": "外した人"
+    }
   ],
-  "out": ["npc_08_dojima", "npc_12_kuze"],
+  "out": [
+    "npc_08_dojima",
+    "npc_12_kuze"
+  ],
   "people": [
-    {"id": "r1_02", "group": "r1", "name": "アレン", "job": "フリーター（男）", "profile": "相棒候補。自分から応募した。能力は高く本人も自覚。玄関で組もうと誘ってくる",
-     "hidden": {"honesty": 7, "promise": 7, "scheming": 4, "rational": 6, "ambition": 8, "risk": 6, "greed": 4, "suspicion": 5, "warmth": 6, "pride": 6, "initiative": 8, "dominance": 4, "independence": 5, "followership": 4, "explore": 6},
-     "ability": {"logic": 7, "memory": 7, "observation": 7, "strategy": 7, "negotiation": 7, "luck": 7, "acting": 7}},
-    {"id": "r1_01", "group": "r1", "name": "ユリア", "job": "フリーター（女）", "profile": "相棒候補。頭が切れて勘が鋭い。大会への期待はまだ強くない",
-     "hidden": {"honesty": 7, "promise": 7, "scheming": 4, "rational": 7, "ambition": 5, "risk": 5, "greed": 5, "suspicion": 7, "warmth": 6, "pride": 4, "initiative": 6, "dominance": 3, "independence": 6, "followership": 4, "explore": 7},
-     "ability": {"logic": 7, "memory": 7, "observation": 7, "strategy": 7, "negotiation": 7, "luck": 7, "acting": 7}},
-    {"id": "r1_03", "group": "r1", "name": "ランス", "job": "美容師・21歳", "profile": "チャラい。遊びに来たつもり。二股もする。ココやユリアに猛アプローチ",
-     "hidden": {"honesty": 4, "promise": 3, "scheming": 6, "rational": 3, "ambition": 3, "risk": 8, "greed": 4, "suspicion": 2, "warmth": 6, "pride": 6, "initiative": 10, "dominance": 4, "independence": 4, "followership": 5, "explore": 8},
-     "ability": {"logic": 4, "memory": 4, "observation": 6, "strategy": 3, "negotiation": 8, "luck": 5, "acting": 6}},
-    {"id": "r1_04", "group": "r1", "name": "セリーヌ", "job": "大学生・キャバ嬢・20歳", "profile": "小悪魔。自分の可愛さを自覚して武器に使う。ランスの女性版",
-     "hidden": {"honesty": 3, "promise": 4, "scheming": 8, "rational": 7, "ambition": 7, "risk": 6, "greed": 7, "suspicion": 6, "warmth": 3, "pride": 7, "initiative": 8, "dominance": 3, "independence": 6, "followership": 3, "explore": 5},
-     "ability": {"logic": 5, "memory": 6, "observation": 8, "strategy": 6, "negotiation": 9, "luck": 3, "acting": 9}},
-    {"id": "r1_05", "group": "r1", "name": "マレーネ", "job": "主婦・40代", "profile": "無害に見えて一番冷静に票を読む。押しが強く世話焼き",
-     "hidden": {"honesty": 6, "promise": 7, "scheming": 6, "rational": 8, "ambition": 6, "risk": 3, "greed": 4, "suspicion": 7, "warmth": 8, "pride": 4, "initiative": 9, "dominance": 7, "independence": 3, "followership": 3, "explore": 6},
-     "ability": {"logic": 6, "memory": 8, "observation": 9, "strategy": 9, "negotiation": 7, "luck": 3, "acting": 8}},
-    {"id": "r2_julius", "group": "r2", "name": "ユリウス", "job": "元・国家機関の暗号解読官", "profile": "ふつうで優勝すると解放。数値は1周目にいた時の値",
-     "hidden": {"honesty": 8, "promise": 7, "scheming": 3, "rational": 10, "ambition": 10, "risk": 4, "greed": 2, "suspicion": 8, "warmth": 2, "pride": 1, "initiative": 1, "dominance": 1, "independence": 10, "followership": 1, "explore": 5},
-     "ability": {"logic": 10, "memory": 7, "observation": 7, "strategy": 7, "negotiation": 3, "luck": 3, "acting": 5}},
-    {"id": "r2_champion", "group": "r2", "name": "チャンピオン", "job": "人物は未定", "profile": "むずかしいで優勝すると解放。強い人の目安で能力だけ高め、性格は全部5",
-     "hidden": {"honesty": 5, "promise": 5, "scheming": 5, "rational": 5, "ambition": 5, "risk": 5, "greed": 5, "suspicion": 5, "warmth": 5, "pride": 5, "initiative": 5, "dominance": 5, "independence": 5, "followership": 5, "explore": 5},
-     "ability": {"logic": 9, "memory": 9, "observation": 9, "strategy": 9, "negotiation": 9, "luck": 5, "acting": 8}},
-    {"id": "r2_sister1", "group": "r2", "name": "姉妹①", "job": "人物は未定", "profile": "やさしいで優勝すると解放。全部5の空欄",
-     "hidden": {"honesty": 5, "promise": 5, "scheming": 5, "rational": 5, "ambition": 5, "risk": 5, "greed": 5, "suspicion": 5, "warmth": 5, "pride": 5, "initiative": 5, "dominance": 5, "independence": 5, "followership": 5, "explore": 5},
-     "ability": {"logic": 5, "memory": 5, "observation": 5, "strategy": 5, "negotiation": 5, "luck": 5, "acting": 5}},
-    {"id": "r2_sister2", "group": "r2", "name": "姉妹②", "job": "人物は未定", "profile": "やさしいで優勝すると解放。全部5の空欄",
-     "hidden": {"honesty": 5, "promise": 5, "scheming": 5, "rational": 5, "ambition": 5, "risk": 5, "greed": 5, "suspicion": 5, "warmth": 5, "pride": 5, "initiative": 5, "dominance": 5, "independence": 5, "followership": 5, "explore": 5},
-     "ability": {"logic": 5, "memory": 5, "observation": 5, "strategy": 5, "negotiation": 5, "luck": 5, "acting": 5}}
+    {
+      "id": "r1_02",
+      "group": "r1",
+      "name": "アレン",
+      "job": "フリーター（男）",
+      "profile": "相棒候補。自分から応募した。能力は高く本人も自覚。玄関で組もうと誘ってくる",
+      "hidden": {
+        "honesty": 10,
+        "promise": 10,
+        "scheming": 1,
+        "rational": 5,
+        "ambition": 10,
+        "risk": 6,
+        "greed": 5,
+        "suspicion": 1,
+        "warmth": 10,
+        "pride": 3,
+        "initiative": 9,
+        "dominance": 3,
+        "independence": 1,
+        "followership": 8,
+        "explore": 7
+      },
+      "ability": {
+        "logic": 7,
+        "memory": 6,
+        "observation": 6,
+        "strategy": 7,
+        "negotiation": 8,
+        "luck": 5,
+        "acting": 7
+      }
+    },
+    {
+      "id": "r1_01",
+      "group": "r1",
+      "name": "ユリア",
+      "job": "フリーター（女）",
+      "profile": "相棒候補。頭が切れて勘が鋭い。大会への期待はまだ強くない",
+      "hidden": {
+        "honesty": 10,
+        "promise": 10,
+        "scheming": 2,
+        "rational": 5,
+        "ambition": 10,
+        "risk": 8,
+        "greed": 3,
+        "suspicion": 7,
+        "warmth": 8,
+        "pride": 1,
+        "initiative": 2,
+        "dominance": 1,
+        "independence": 1,
+        "followership": 8,
+        "explore": 3
+      },
+      "ability": {
+        "logic": 6,
+        "memory": 7,
+        "observation": 7,
+        "strategy": 6,
+        "negotiation": 8,
+        "luck": 5,
+        "acting": 9
+      }
+    },
+    {
+      "id": "r1_03",
+      "group": "r1",
+      "name": "ランス",
+      "job": "美容師・21歳",
+      "profile": "チャラい。遊びに来たつもり。二股もする。ココやユリアに猛アプローチ",
+      "hidden": {
+        "honesty": 5,
+        "promise": 1,
+        "scheming": 6,
+        "rational": 5,
+        "ambition": 3,
+        "risk": 8,
+        "greed": 1,
+        "suspicion": 5,
+        "warmth": 3,
+        "pride": 8,
+        "initiative": 10,
+        "dominance": 5,
+        "independence": 3,
+        "followership": 5,
+        "explore": 10
+      },
+      "ability": {
+        "logic": 5,
+        "memory": 5,
+        "observation": 7,
+        "strategy": 7,
+        "negotiation": 8,
+        "luck": 3,
+        "acting": 6
+      }
+    },
+    {
+      "id": "r1_04",
+      "group": "r1",
+      "name": "セリーヌ",
+      "job": "大学生・キャバ嬢・20歳",
+      "profile": "小悪魔。自分の可愛さを自覚して武器に使う。ランスの女性版",
+      "hidden": {
+        "honesty": 3,
+        "promise": 3,
+        "scheming": 10,
+        "rational": 10,
+        "ambition": 5,
+        "risk": 6,
+        "greed": 7,
+        "suspicion": 10,
+        "warmth": 3,
+        "pride": 7,
+        "initiative": 8,
+        "dominance": 3,
+        "independence": 3,
+        "followership": 5,
+        "explore": 7
+      },
+      "ability": {
+        "logic": 5,
+        "memory": 6,
+        "observation": 8,
+        "strategy": 6,
+        "negotiation": 9,
+        "luck": 3,
+        "acting": 10
+      }
+    },
+    {
+      "id": "r1_05",
+      "group": "r1",
+      "name": "マレーネ",
+      "job": "主婦・40代",
+      "profile": "無害に見えて一番冷静に票を読む。押しが強く世話焼き",
+      "hidden": {
+        "honesty": 9,
+        "promise": 9,
+        "scheming": 6,
+        "rational": 5,
+        "ambition": 6,
+        "risk": 3,
+        "greed": 4,
+        "suspicion": 7,
+        "warmth": 9,
+        "pride": 4,
+        "initiative": 9,
+        "dominance": 7,
+        "independence": 3,
+        "followership": 7,
+        "explore": 5
+      },
+      "ability": {
+        "logic": 5,
+        "memory": 6,
+        "observation": 8,
+        "strategy": 7,
+        "negotiation": 8,
+        "luck": 3,
+        "acting": 8
+      }
+    },
+    {
+      "id": "r2_julius",
+      "group": "r2",
+      "name": "ユリウス",
+      "job": "元・国家機関の暗号解読官",
+      "profile": "ふつうで優勝すると解放",
+      "hidden": {
+        "honesty": 8,
+        "promise": 8,
+        "scheming": 3,
+        "rational": 10,
+        "ambition": 10,
+        "risk": 4,
+        "greed": 2,
+        "suspicion": 10,
+        "warmth": 2,
+        "pride": 1,
+        "initiative": 1,
+        "dominance": 1,
+        "independence": 10,
+        "followership": 1,
+        "explore": 5
+      },
+      "ability": {
+        "logic": 10,
+        "memory": 10,
+        "observation": 9,
+        "strategy": 8,
+        "negotiation": 6,
+        "luck": 6,
+        "acting": 10
+      }
+    },
+    {
+      "id": "r2_champion",
+      "group": "r2",
+      "name": "チャンピオン",
+      "job": "人物は未定",
+      "profile": "むずかしいで優勝すると解放",
+      "hidden": {
+        "honesty": 5,
+        "promise": 5,
+        "scheming": 5,
+        "rational": 10,
+        "ambition": 10,
+        "risk": 9,
+        "greed": 8,
+        "suspicion": 8,
+        "warmth": 5,
+        "pride": 5,
+        "initiative": 5,
+        "dominance": 5,
+        "independence": 5,
+        "followership": 5,
+        "explore": 5
+      },
+      "ability": {
+        "logic": 10,
+        "memory": 10,
+        "observation": 10,
+        "strategy": 10,
+        "negotiation": 10,
+        "luck": 10,
+        "acting": 10
+      }
+    },
+    {
+      "id": "r2_sister1",
+      "group": "r2",
+      "name": "姉妹①",
+      "job": "人物は未定",
+      "profile": "やさしいで優勝すると解放。人物は未定",
+      "hidden": {
+        "honesty": 7,
+        "promise": 7,
+        "scheming": 5,
+        "rational": 8,
+        "ambition": 8,
+        "risk": 5,
+        "greed": 5,
+        "suspicion": 5,
+        "warmth": 5,
+        "pride": 5,
+        "initiative": 5,
+        "dominance": 5,
+        "independence": 5,
+        "followership": 5,
+        "explore": 5
+      },
+      "ability": {
+        "logic": 8,
+        "memory": 7,
+        "observation": 8,
+        "strategy": 7,
+        "negotiation": 7,
+        "luck": 7,
+        "acting": 7
+      }
+    },
+    {
+      "id": "r2_sister2",
+      "group": "r2",
+      "name": "姉妹②",
+      "job": "人物は未定",
+      "profile": "やさしいで優勝すると解放。人物は未定",
+      "hidden": {
+        "honesty": 7,
+        "promise": 7,
+        "scheming": 5,
+        "rational": 8,
+        "ambition": 5,
+        "risk": 5,
+        "greed": 5,
+        "suspicion": 5,
+        "warmth": 5,
+        "pride": 5,
+        "initiative": 5,
+        "dominance": 5,
+        "independence": 5,
+        "followership": 5,
+        "explore": 5
+      },
+      "ability": {
+        "logic": 7,
+        "memory": 8,
+        "observation": 8,
+        "strategy": 7,
+        "negotiation": 7,
+        "luck": 7,
+        "acting": 7
+      }
+    }
   ]
 }
