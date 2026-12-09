@@ -180,7 +180,7 @@ export function noteChat(s: GameState, npc: NpcId): void {
 
 // ---------------- 話題 ----------------
 
-export type Kind = 'self' | 'house' | 'recap' | 'next' | 'gone' | 'gossip' | 'hero' | 'probe' | 'meet';
+export type Kind = 'self' | 'house' | 'recap' | 'next' | 'gone' | 'gossip' | 'hero' | 'probe' | 'meet' | 'vote';
 export type LineT = [string, string?];
 export interface Reply { id: string; label?: string; react: LineT[]; f: number }
 export interface Topic {
@@ -309,6 +309,17 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   // 0) 初対面の声かけ（アレン・ユリア。2026-12-09 本人「抽選に入った回だけ、自己紹介の後に声をかける」）。大会で 1 回
   const meet = ofKind('meet').find((tp) => !m.used.includes(`${npc}:${tp.id}`));
   if (meet) return out(meet, meet.id);
+  // 0') 奈落マッチの票読み（マレーネ。2026-12-09 本人 M2）：クラウン・マッチの後〜奈落マッチの前に、今夜いちばん危ない人を読む。外れることもある
+  if (prisonAhead(s) && fresh('d:vote')) {
+    const tp = ofKind('vote')[0];
+    const pool = aliveIds(s).filter((x) => x !== 'hero' && x !== npc && s.actors[x].house === 'prison');
+    if (tp && pool.length >= 2) {
+      // 周りからの好意が薄い人ほど危ないと読む（本当の結果は競技しだい）
+      const warmth = (x: CharId) => aliveIds(s).filter((y) => y !== x && y !== 'hero').reduce((a, y) => a + rel(s, y as NpcId, x).like, 0) + Rng.derive(s.seed, `vote:${npc}:${s.day}:${x}`).next() * 40;
+      const who = [...pool].sort((a, b) => warmth(a) - warmth(b) || a.localeCompare(b))[0];
+      return out(tp, 'd:vote', { who: shortName(s, who) });
+    }
+  }
   // 1) 主人公が当事者の噂：「何してたの？」（友好度の段階で言い方が変わる。2026-12-05 本人）
   const sg = heroSighting(s, npc);
   if (sg && fresh('d:probe')) {
