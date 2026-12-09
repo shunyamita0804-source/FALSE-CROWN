@@ -227,31 +227,7 @@ const fs = require("node:fs");
       JSON.stringify(roleBox),
     );
     await shot("02-private-role");
-    await page
-      .getByRole("button", { name: "競技前に個別相談", exact: true })
-      .tap();
-    await page.locator(".ark2-comms").waitFor({ state: "visible" });
-    check(
-      "private pregame panel fits phone safe area",
-      (await offscreen(page, ".ark2-comms")).length === 0,
-    );
-    await page
-      .locator(".ark2-comms")
-      .getByRole("button", { name: "普通に話す", exact: true })
-      .tap();
-    await page
-      .locator(".ark2-comms")
-      .getByRole("button", { name: "緊張してる？", exact: true })
-      .tap();
-    check(
-      "pregame personal conversation receives a character reply",
-      (await page.locator(".ark2-comms-feed article").count()) >= 2,
-    );
-    await shot("02b-pregame-private");
-    await page
-      .locator(".ark2-comms")
-      .getByRole("button", { name: "閉じる", exact: true })
-      .tap();
+    check('pregame private consultation is removed',await page.getByRole('button',{name:'競技前に個別相談',exact:true}).count()===0);
     check(
       "private role and objective appear after power-on",
       await page.locator(".ark-role-device.powered h1").isVisible(),
@@ -325,18 +301,7 @@ const fs = require("node:fs");
     );
 
     await page.waitForTimeout(500);
-    check(
-      "screen is attached to the wall behind characters",
-      await page.evaluate(() => {
-        const c = window.__fc.field().worldCanvases.get("ark2_wall_screen");
-        return (
-          !!c &&
-          c.img.depth > 41 &&
-          c.img.depth < 100 &&
-          !document.querySelector(".ark2-hall-board")
-        );
-      }),
-    );
+    check('briefing closes before the distributed exploration',!(await page.locator('.scr-zoom-frame').isVisible().catch(()=>false)));
     check(
       "reception counter and staff are withdrawn",
       await page.evaluate(() => {
@@ -359,20 +324,9 @@ const fs = require("node:fs");
         );
       }),
     );
-    await door("main_arena", "to_reception");
-    await door("reception", "to_ark2");
-    check(
-      "reception door enters the new seamless exploration map",
-      (await snap()).room === "ark_exploration",
-    );
-    // Speed up normal NPC entrance routes without bypassing the doors.
-    const entered = await page.evaluate(() => {
-      const { G } = window.__fc;
-      for (let i = 0; i < 3500 && G.state.match.state.phase === "entry"; i++)
-        G.tick(100);
-      return G.state.match.state.phase === "explore";
-    });
-    check("exploration starts after everyone physically enters", entered);
+    await page.waitForFunction(()=>window.__fc.G.state.match.state.phase==='explore',null,{timeout:15000});
+    check('dark transition places participants directly on the seamless map',(await snap()).room==='ark_exploration');
+    check('starts are distributed across rooms, not a shared entrance',await page.evaluate(()=>{const s=window.__fc.G.state.match.state,ps=s.players.filter(id=>s.p[id]?.alive).map(id=>s.p[id].pos);return new Set(ps.map(p=>`${p.x},${p.y}`)).size===ps.length&&Math.max(...ps.map(p=>p.y))-Math.min(...ps.map(p=>p.y))>30;}));
     await page.waitForTimeout(500);
     check(
       "map overlays stay within mobile texture limits",
@@ -436,6 +390,7 @@ const fs = require("node:fs");
     }
     if (process.env.ARK_DESIGN_ONLY) {
       await require('./check-ark-art-fixtures.cjs').field(page,check,shot);
+      await require('./check-ark-field-regression.cjs').run(page,check,shot);
       await page.evaluate(()=>{const {G}=window.__fc,s=G.state.match.state;G.state.actors.hero.pos={room:'ark_exploration',x:75,y:24,dir:'up'};G.state.actors.hero.step=undefined;s.p.hero.pos={x:75,y:24};});
       await page.waitForTimeout(1200);
       check('secret entrance uses separately sorted delivered frame layers',await page.evaluate(()=>{
@@ -485,6 +440,7 @@ const fs = require("node:fs");
         JSON.stringify(await offscreen(page, ".ark2-tablet")),
       );
       await shot("06-tablet-map");
+      await page.evaluate(()=>{window.__arkBeforeLookup={...window.__fc.G.state.actors.hero.pos};});
       await page.getByRole("button", { name: "部屋を探す", exact: true }).tap();
       await page.getByRole("button", { name: "温室", exact: true }).tap();
       await page.waitForTimeout(500);
@@ -495,7 +451,8 @@ const fs = require("node:fs");
           return (
             !!document.querySelector(".ark2-map.zoom") &&
             el.scrollTop > 0 &&
-            window.__fc.G.state.actors.hero.pos.y > 110
+            window.__fc.G.state.actors.hero.pos.x === window.__arkBeforeLookup.x &&
+            window.__fc.G.state.actors.hero.pos.y === window.__arkBeforeLookup.y
           );
         }),
       );
@@ -591,8 +548,8 @@ const fs = require("node:fs");
         const G = window.__fc.G;
         G.state.actors.hero.pos = {
           room: "ark_exploration",
-          x: 16,
-          y: 60,
+          x: 25,
+          y: 48,
           dir: "up",
         };
       });
@@ -670,16 +627,6 @@ const fs = require("node:fs");
           return pixels.some((v, i) => i % 4 === 3 && v > 0);
         }),
       );
-      check(
-        "delivered private artwork is active",
-        await page.evaluate(
-          () =>
-            !!document.querySelector('img[src*="ark_certified_stamp"]') ||
-            performance
-              .getEntriesByType("resource")
-              .some((e) => e.name.includes("ark_private_panel.png")),
-        ),
-      );
       await shot("06d-switch");
       // Spatial mechanics use explicit fixtures; this is not a manual full-speed playtest.
       await page.evaluate(() => {
@@ -731,6 +678,10 @@ const fs = require("node:fs");
           .locator(".ark2-comms-feed")
           .innerText()
           .then((t) => t.includes("狙う") || t.includes("狙って")),
+      );
+      check(
+        "delivered private artwork is active",
+        await page.locator(".ark2-comms-lock").evaluate(img => img.complete && img.naturalWidth > 0 && getComputedStyle(document.querySelector(".ark2-comms")).borderImageSource.includes("ark_private_panel.png")),
       );
       await shot("07b-team-comms");
       await page
@@ -1144,6 +1095,7 @@ const fs = require("node:fs");
           window.__fc.G.state.actors.hero.pos.room === "ark_exploration",
       ),
     );
+    await page.waitForFunction(()=>window.__fc.G.state.match.state.phase==='explore',null,{timeout:15000});
     // Finish from the real shared goal, preserving tournament life and final scoring.
     await page.evaluate(() => {
       const { G } = window.__fc,
@@ -1152,10 +1104,12 @@ const fs = require("node:fs");
       s.p.hero.bag = 1;
       G.state.actors.hero.pos = {
         room: "ark_exploration",
-        x: 16,
-        y: 60,
+        x: 25,
+        y: 48,
         dir: "up",
       };
+      G.state.actors.hero.step=undefined;G.state.actors.hero.path=[];
+      s.p.hero.pos={x:25,y:48};
     });
     await page.waitForTimeout(450);
     await page.getByRole("button", { name: "物資を納品", exact: true }).tap();

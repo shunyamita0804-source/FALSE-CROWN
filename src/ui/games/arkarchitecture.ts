@@ -1,4 +1,5 @@
 /** Production ARK backgrounds: exact floor topology, textured cutaway walls, streamed tiles. */
+import {ARK_ENTRY_LANES} from '../../matches/ark_terrain';
 import contract from '../../../resources/ark_1209/room_contract.json';
 import {ARK2_AREAS,ARK2_SIZE,ARK2_ROOM,ark2Ground,ark2InPolygon} from '../../matches/ark_deduction_layout';
 import type {Ark2State} from '../../matches/ark_deduction';
@@ -44,7 +45,7 @@ export function installArkArchitecture(s:Ark2State):()=>void{
    const floor=canvasImage(url('ark_corridor_floor_tile'));
    if(floor){g.save();g.beginPath();for(let yy=Math.floor(oy/TILE);yy<Math.ceil((oy+h)/TILE);yy++)for(let xx=Math.floor(ox/TILE);xx<Math.ceil((ox+w)/TILE);xx++)if(ark2Ground({x:xx,y:yy}))g.rect(xx*TILE,yy*TILE,TILE,TILE);g.clip();const pat=g.createPattern(floor,'repeat');if(pat){g.fillStyle=pat;g.fillRect(ox,oy,w,h);}g.restore();}
    for(const a of ARK2_AREAS){const c=contract[a.id as keyof typeof contract],ox=c.world_origin_px[0],oy=c.world_origin_px[1];if(ox>x+w||oy>y+h||ox+c.width<x||oy+c.height<y)continue;
-    const im=canvasImage(url(`ark_bg_${a.id}_floor_back`));if(im){g.save();g.beginPath();a.polygon.forEach(([px,py],i)=>i?g.lineTo(px*TILE,py*TILE):g.moveTo(px*TILE,py*TILE));g.closePath();g.clip();g.drawImage(im,ox,oy,c.width,c.height);g.restore();}
+    const im=canvasImage(url(`ark_bg_${a.id}_floor_back`));if(im){g.save();g.beginPath();a.polygon.forEach(([px,py],i)=>i?g.lineTo(px*TILE,py*TILE):g.moveTo(px*TILE,py*TILE));g.closePath();g.clip();g.beginPath();g.rect(ox,oy,c.width,c.height);for(const [x,y,X,Y] of ARK_ENTRY_LANES)g.rect(x*TILE,y*TILE,(X-x+1)*TILE,(Y-y+1)*TILE);g.clip('evenodd');g.drawImage(im,ox,oy,c.width,c.height);g.restore();}
    }
    g.restore();
   }}});
