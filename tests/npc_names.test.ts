@@ -56,7 +56,8 @@ describe('表示名の表', () => {
 
   it('自己紹介の声は名乗る名前を持ち、いまの名前と一致する時だけ鳴る', () => {
     const chars = (voice as unknown as { characters: Record<string, { extra?: Record<string, { spokenName?: string }> }> }).characters;
-    for (const id of NPC_IDS) {
+    // 声がまだ無い人（2026-12-09 追加の 5 人など）は字幕だけなので対象外
+    for (const id of NPC_IDS.filter((x) => chars[x])) {
       const spoken = chars[id]?.extra?.introduction?.spokenName;
       expect(spoken, id).toBeTruthy();
       // 表が旧名のままなら一致する。改名したのに声が古いままなら一致しない（鳴らさない）
@@ -94,7 +95,8 @@ describe('名前の直書き', () => {
         .forEach((line, i) => {
           const tl = line.trim();
           if (tl.startsWith('//') || tl.startsWith('*') || tl.startsWith('/*')) return;
-          const w = words.find((x) => line.includes(x));
+          // カタカナの語の一部（エントランス・フランス・バランス など）は名前ではない
+          const w = words.find((x) => new RegExp(`(?<![ァ-ヴー])${x}(?![ァ-ヴー])`).test(line));
           if (w) hits.push(`${rel}:${i + 1} ${w}`);
         });
     }

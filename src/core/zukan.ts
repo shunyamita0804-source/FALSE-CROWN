@@ -107,15 +107,5 @@ export const ZUKAN_SHOWN: readonly NpcId[] = POOL_IDS.filter((n) => !ZUKAN_HIDDE
  * 年齢が決まっていない人は age を書かない（図鑑では「？歳」）。紹介文はほかの人と同じ「職業と一言」の長さ（仮。本編に入れる時に見直す）
  */
 export interface ZukanNew { id: string; gender: 'm' | 'f'; age?: number; ageText?: { ja: string; en: string }; name: { ja: string; en: string }; job: { ja: string; en: string }; profile: { ja: string; en: string } }
-export const ZUKAN_NEW: readonly ZukanNew[] = [
-  { id: 'r1_02', gender: 'm', name: { ja: 'アレン', en: 'Allen' }, job: { ja: 'フリーター', en: 'Part-timer' },
-    profile: { ja: '自分から大会に応募したフリーター。頭脳戦の腕には自信がある。', en: 'A part-timer who entered on his own. Confident in his head for games.' } },
-  { id: 'r1_01', gender: 'f', name: { ja: 'ユリア', en: 'Yulia' }, job: { ja: 'フリーター', en: 'Part-timer' },
-    profile: { ja: '勘の鋭いフリーター。頭脳ゲームと協力ゲームが好き。', en: 'A sharp-witted part-timer who loves strategy and co-op games.' } },
-  { id: 'r1_03', gender: 'm', age: 21, name: { ja: 'ランス', en: 'Lance' }, job: { ja: '美容師', en: 'Hairstylist' },
-    profile: { ja: 'ノリの軽い美容師。大会にも遊びに来たつもりでいる。', en: 'A breezy hairstylist who treats the tournament like a night out.' } },
-  { id: 'r1_04', gender: 'f', age: 20, name: { ja: 'セリーヌ', en: 'Celine' }, job: { ja: '大学生・キャバクラ嬢', en: 'Student / Hostess' },
-    profile: { ja: '夜はキャバクラで働く大学生。自分の可愛さの使い方を知っている。', en: 'A student who works as a hostess at night. She knows how to use her charm.' } },
-  { id: 'r1_05', gender: 'f', ageText: { ja: '40代', en: '40s' }, name: { ja: 'マレーネ', en: 'Marlene' }, job: { ja: '主婦', en: 'Homemaker' },
-    profile: { ja: '世話焼きの主婦。人の輪に入るのがうまく、押しが強い。', en: 'A caring homemaker. Easy to warm up to, and hard to say no to.' } },
-];
+/** 2026-12-09 に 5 人とも本編に入った（ZUKAN_SHOWN に並ぶ）ので空。2 周目の新しい人の仮置きに使う */
+export const ZUKAN_NEW: readonly ZukanNew[] = [];

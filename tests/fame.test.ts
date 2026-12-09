@@ -53,7 +53,11 @@ describe('知名度と自己紹介の反応', () => {
 
   it('決まった掛け合い：ロザリーはサングラスの後に見惚れる一言 2 つ→エミリーの問いかけ→本人（声）→ヘレナ「知らないわ」（声）。いない人は代わりの人', () => {
     const who = (rs: { by: string }[]) => rs.map((r) => r.by);
-    const pool = ['hero', ...POOL_IDS] as CharId[];
+    // ランスがいる周は、見惚れる一言の後にランスの一言が入る（2026-12-09 本人：ランスは自己紹介から色恋全開）
+    const withL = introReactions('npc_11_kisaragi', ['hero', ...POOL_IDS] as CharId[], 1);
+    expect(withL[2].by).toBe('npc_18_lance');
+    expect(withL).toHaveLength(7);
+    const pool = ['hero', ...POOL_IDS.filter((x) => x !== 'npc_18_lance')] as CharId[];
     for (let seed = 1; seed < 30; seed++) {
       const r = introReactions('npc_11_kisaragi', pool, seed);
       expect(r).toHaveLength(6);
@@ -80,7 +84,8 @@ describe('知名度と自己紹介の反応', () => {
   });
 
   it('決まった掛け合い：ヘレナの後はダニー（いなければマイク）の「怖っ」→本人「なに、あなた。」（声）', () => {
-    const pool = ['hero', ...POOL_IDS] as CharId[];
+    expect(introReactions('npc_15_helena', ['hero', ...POOL_IDS] as CharId[], 4).filter((x) => x.scene).map((x) => x.by).slice(2)).toEqual(['npc_18_lance', 'npc_15_helena']);
+    const pool = ['hero', ...POOL_IDS.filter((x) => x !== 'npc_18_lance')] as CharId[];
     const r = introReactions('npc_15_helena', pool, 4).filter((x) => x.scene);
     expect(r.map((x) => x.by)).toEqual(['npc_07_tachibana', 'npc_15_helena']);
     expect(r[1].text).toBe('なに、あなた。');

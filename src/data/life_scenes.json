@@ -12347,11 +12347,11 @@
         "echo": { "s": "npc_07_tachibana", "t": "ファンがいるって最高だ！" }
       },
       {
-        "label": "{short:npc_17_allen}に「ダニーさんも、まだまだ若い」と言わせる",
+        "label": "{short:npc_17_allen}に「{short:npc_07_tachibana}さんも、まだまだ若い」と言わせる",
         "fa": 1,
         "fb": 2,
         "lines": [
-          { "s": "npc_17_allen", "t": "ダニーさんだって、まだまだ若いっすよ！", "e": "smile" },
+          { "s": "npc_17_allen", "t": "{short:npc_07_tachibana}さんだって、まだまだ若いっすよ！", "e": "smile" },
           { "s": "npc_07_tachibana", "t": "聞いた!? 今の、カメラ回ってた!? 使ってくれ〜！", "e": "smile" }
         ]
       },
@@ -12771,7 +12771,7 @@
     "rooms": ["talk_room"],
     "pre": [
       { "s": "npc_05_shiraishi", "t": "{short:npc_18_lance}さん。女性を口説く時だけ、声が半音上がりますね。", "e": "smile" },
-      { "s": "npc_18_lance", "t": "え、マジで？ ……クロエちゃん、そんなとこまで見てんの？ こわ〜。", "e": "surprise" },
+      { "s": "npc_18_lance", "t": "え、マジで？ ……{short:npc_05_shiraishi}ちゃん、そんなとこまで見てんの？ こわ〜。", "e": "surprise" },
       { "s": "npc_05_shiraishi", "t": "軽く振る舞うのは、深く踏み込まれないための防御です。よくある型ですね。", "e": "think" },
       { "s": "npc_18_lance", "t": "……あはは。いきなり核心つくの、やめてくれる？", "e": "wary" }
     ],
@@ -12850,7 +12850,7 @@
     "rooms": ["dining"],
     "pre": [
       { "s": "npc_07_tachibana", "t": "{short:npc_18_lance}くん、さっきのカメラへの決め顔、よかったよ！ あんた、芸人向いてるかも！", "e": "smile" },
-      { "s": "npc_18_lance", "t": "マジっすか？ ダニーさんに言われると、なんかうれしいな〜。", "e": "smile" },
+      { "s": "npc_18_lance", "t": "マジっすか？ {short:npc_07_tachibana}さんに言われると、なんかうれしいな〜。", "e": "smile" },
       { "s": "npc_07_tachibana", "t": "じゃあ、ちょっとやってみる？ ほら、そこのカメラに向かって、二人で一発！", "e": "smirk" },
       { "s": "npc_18_lance", "t": "え、何やるんすか？", "e": "surprise" }
     ],
@@ -12992,7 +12992,7 @@
           { "s": "npc_11_kisaragi", "t": "……あら。口より手の方が、ずっと誠実ね。", "e": "smile" }
         ],
         "bond": 2,
-        "echo": { "s": "npc_18_lance", "t": "ロザリーさんの髪、触った…" }
+        "echo": { "s": "npc_18_lance", "t": "女優の髪、触っちゃった…" }
       }
     ],
     "post": [],
@@ -13050,7 +13050,7 @@
     "rooms": ["dining"],
     "pre": [
       { "s": "npc_18_lance", "t": "{short:npc_19_celine}ちゃん、今日もかわいいじゃん。俺タイプだわ！", "e": "smile" },
-      { "s": "npc_19_celine", "t": "知ってる♡ ランスくんも、今日もかっこいいよ？", "e": "smirk" },
+      { "s": "npc_19_celine", "t": "知ってる♡ {short:npc_18_lance}くんも、今日もかっこいいよ？", "e": "smirk" },
       { "s": "npc_18_lance", "t": "じゃあさ、付き合っちゃう？", "e": "smirk" },
       { "s": "npc_19_celine", "t": "いいよ？ ……でも、メダル何枚くれる？", "e": "smile" },
       { "s": "narrator", "t": "二人は笑っていた。笑いながら、どちらも相手の目を見ていなかった。" }
@@ -13102,7 +13102,7 @@
         "label": "{short:npc_20_marlene}に賛成する",
         "fa": -1,
         "fb": 2,
-        "lines": [{ "s": "npc_20_marlene", "t": "ほら、ね。あなたも分かってるじゃない。", "e": "smile" }, { "s": "npc_18_lance", "t": "……マレーネさんには、かなわないな〜。", "e": "sad" }]
+        "lines": [{ "s": "npc_20_marlene", "t": "ほら、ね。あなたも分かってるじゃない。", "e": "smile" }, { "s": "npc_18_lance", "t": "……{short:npc_20_marlene}さんには、かなわないな〜。", "e": "sad" }]
       },
       {
         "label": "{short:npc_18_lance}をかばう",
@@ -13119,7 +13119,7 @@
           { "s": "npc_18_lance", "t": "……やめてくださいよ、そういうの。調子狂うじゃないっすか。", "e": "surprise" }
         ],
         "bond": 2,
-        "echo": { "s": "npc_18_lance", "t": "マレーネさん、母さんみたい" }
+        "echo": { "s": "npc_18_lance", "t": "あの人、母さんみたい" }
       }
     ],
     "post": [],
@@ -13634,7 +13634,7 @@
           { "s": "narrator", "t": "少しして戻ると、{short:npc_03_kurose}は{short:npc_20_marlene}の膝で眠っていた。" },
           { "s": "npc_20_marlene", "t": "しーっ。……疲れてたのね、この子。", "e": "smile" }
         ],
-        "echo": { "s": "npc_03_kurose", "t": "マレーネさん、お母さんみたい" }
+        "echo": { "s": "npc_03_kurose", "t": "お母さんができたみたい" }
       },
       {
         "label": "「一緒に何か食べよう」と誘う",
@@ -13784,7 +13784,7 @@
           { "s": "narrator", "t": "二人の家族自慢は、食事が終わっても続いた。" }
         ],
         "bond": 3,
-        "echo": { "s": "npc_07_tachibana", "t": "マレーネさんの家族、最高" }
+        "echo": { "s": "npc_07_tachibana", "t": "家族自慢、楽しかった！" }
       },
       {
         "label": "{short:npc_07_tachibana}に「お母さんに連絡したくなった？」と聞く",
@@ -14031,7 +14031,7 @@
     "pre": [
       { "s": "npc_18_lance", "t": "{short:npc_11_kisaragi}さん、今日もきれいっすね〜！ やっぱ本物は違うわ！", "e": "smile" },
       { "s": "npc_11_kisaragi", "t": "あら、ありがとう。", "e": "smile" },
-      { "s": "npc_19_celine", "t": "……ランスくん？ わたしと付き合ってるの、忘れてない？", "e": "anger" },
+      { "s": "npc_19_celine", "t": "……{short:npc_18_lance}くん？ わたしと付き合ってるの、忘れてない？", "e": "anger" },
       { "s": "npc_18_lance", "t": "え、いや、これは、その……あいさつ！ あいさつだから！", "e": "surprise" },
       { "s": "npc_11_kisaragi", "t": "ふふ。若いって、大変ね。", "e": "smirk" }
     ],

@@ -82,7 +82,7 @@ export function introductionEvent(opts: { stay?: boolean } = {}): Promise<void> 
     // 反応した人に本人が返すこともある（返しは by が本人、about が反応した人）。同じ人ばかり反応しないよう、全員分をまとめて決める
     type Beat = { kind: 'self'; line: IntroLine; n: number } | { kind: 'react'; by: CharId; about: CharId; text: string; expr?: string; voice?: string; src?: string };
     const beats: Beat[] = [];
-    const plan = introReactionPlan(lines.map((l) => l.id), ids, s.seed, s.hero.name, heroFame(s));
+    const plan = introReactionPlan(lines.map((l) => l.id), ids, s.seed, s.hero.name, heroFame(s), s.hero.gender);
     // 主人公の職業への反応（data/job_reactions.json）。ふつうの初対面の反応の代わりに出す。脱獄犯（伏せている）はヴィクターの一言を足すだけ
     const jobReact = jobIntroReactions(s, ids);
     lines.forEach((line, n) => {
