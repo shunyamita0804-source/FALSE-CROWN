@@ -43,9 +43,10 @@ describe('夜に館内を歩いて回る（夜の抜け出しの作り直し、c
       // 抜け出しに誘える（個室で誘う）
       expect(sneakBuddyLines(n)?.invite, n).toBeTruthy();
     }
-    expect(Object.keys(d.people).filter((n) => d.people[n].romance).sort()).toEqual(['npc_03_kurose', 'npc_11_kisaragi']);
-    // 3 か所とも、会える人が 3 人ずつ
-    for (const r of ['fridge', ...NIGHT_ROOMS]) expect(Object.values(d.people).filter((p) => p.place === r).length, r).toBe(3);
+    // 2026-12-09：色恋の強いランス・セリーヌも（色恋の度合い 3）
+    expect(Object.keys(d.people).filter((n) => d.people[n].romance).sort()).toEqual(['npc_03_kurose', 'npc_11_kisaragi', 'npc_18_lance', 'npc_19_celine']);
+    // どこも、候補の中で会える人が 3〜4 人（2026-12-09 15 人に）
+    for (const r of ['fridge', ...NIGHT_ROOMS]) { const k = POOL_IDS.filter((n) => d.people[n].place === r).length; expect(k, r).toBeGreaterThanOrEqual(3); expect(k, r).toBeLessThanOrEqual(4); }
   });
 
   it('その夜に起きている人：日で決まる。明かりは 2 か所まで。奈落棟の人と一緒に来た人は出ない', () => {
