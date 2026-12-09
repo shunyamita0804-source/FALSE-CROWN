@@ -325,11 +325,11 @@ describe('異性 4-1「〇〇、ちょっと良いかも」（台詞は本人OK 
 
 describe('職業にまつわる出来事（③）', () => {
   const JOBS = ['sales', 'student', 'stylist', 'neet', 'exec', 'elite', 'stylist2', 'neet2', 'artist', 'actor', 'host', 'oilheir'];
-  it('12 の職業すべてに 1 本ずつ、持ちかける人 2 人分の台詞と、全部の選択肢の結果がある', () => {
+  it('12 の職業すべてに 1 本ずつ、持ちかける人 2 人以上の台詞と、全部の選択肢の結果がある', () => {
     for (const j of JOBS) {
       const ev = TALK_EVENTS[`job_${j}`];
       expect(ev?.type, j).toBe('job');
-      expect(ev.by!.length, j).toBe(2);
+      expect(ev.by!.length, j).toBeGreaterThanOrEqual(2); // 抽選で顔ぶれが変わるので 3 人目を足した職業もある（12-09）
       for (const npc of ev.by!) for (const c of ev.choices) {
         expect(evLines(`job_${j}`, npc, c.id).length, `${j}:${npc}:${c.id}`).toBeGreaterThan(0);
         expect(ev.fx?.[npc]?.[c.id], `${j}:${npc}:${c.id}`).toBeTruthy();
