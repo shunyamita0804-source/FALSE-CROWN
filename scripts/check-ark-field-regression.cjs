@@ -22,4 +22,35 @@ exports.run=async(page,check,shot)=>{
  await page.waitForTimeout(1000);
  check('entry delivery sign has a solid readable frame',await page.evaluate(()=>{const c=window.__fc.field().worldCanvases.get('ark_art_label_medical_east');return !!c&&c.img.displayWidth>=130&&c.tex.getContext().getImageData(Math.floor(c.tex.width/2),8,1,1).data[3]>240;}));
  await shot('regression-entry-delivery');
+ const place=async(x,y)=>{
+  await page.evaluate(({x,y})=>{const {G}=window.__fc,s=G.state.match.state,a=G.state.actors.hero;s.phaseAt=s.t;a.pos={room:'ark_exploration',x,y,dir:'up'};a.path=[];a.step=undefined;s.p.hero.pos={x,y};s.p.hero.search=undefined;s.p.hero.goal=undefined;},{x,y});
+  await page.waitForTimeout(850);
+ };
+ await place(18,92);
+ check('delivery equipment does not cut a black wedge out of the room floor',await page.evaluate(()=>{
+  const c=window.__fc.field().worldCanvases.get('ark2_sight');
+  return c.tex.getContext().getImageData(Math.round(14.5*c.tex.width/85),Math.round(92.5*c.tex.height/127),1,1).data[3]<32;
+ }));
+ await shot('regression-delivery-no-shadow');
+ for(const [name,x,y] of [['lounge',31,10],['library',47,11],['medical',24,48],['storage',60,49],['garden',39,94],['lab',47,81],['power',59,109]]){
+  await place(x,y);
+  check(`${name} entrance has a delivered jamb and threshold`,await page.evaluate(name=>[...window.__fc.field().worldCanvases].some(([id,c])=>id.startsWith(`ark_arch_door_${name}:`)&&c.tex&&c.img.visible),name));
+  await shot(`regression-door-${name}`);
+ }
+ await place(41,20);
+ check('vertical corridor fog edges stay straight over the full visible wall',await page.evaluate(()=>{
+  const c=window.__fc.field().worldCanvases.get('ark2_sight'),ctx=c.tex.getContext(),edges=[],sx=c.tex.width/85,sy=c.tex.height/127;
+  for(let y=17*sy;y<=23*sy;y+=sy/2){const row=ctx.getImageData(Math.floor(38*sx),Math.floor(y),Math.ceil(8*sx),1).data;const clear=[];for(let x=0;x<Math.ceil(8*sx);x++)if(row[x*4+3]<32)clear.push(x);if(!clear.length)return false;edges.push([clear[0],clear.at(-1)]);}
+  return Math.max(...edges.map(e=>e[0]))-Math.min(...edges.map(e=>e[0]))<=1&&Math.max(...edges.map(e=>e[1]))-Math.min(...edges.map(e=>e[1]))<=1;
+ }));
+ await shot('regression-corridor-straight');
+ for(const [name,x,y] of [['west',34,50],['east',41,88],['south',51,112]]){await place(x,y);await shot(`regression-corridor-${name}`);}
+ check('NPC walking detours through an entrance instead of stalling at the new room wall',await page.evaluate(()=>{
+  const {G}=window.__fc,s=G.state.match.state,id=s.players.find(id=>id!=='hero'&&s.p[id].alive),a=G.state.actors[id],p=s.p[id];
+  a.pos={room:'ark_exploration',x:39,y:100,dir:'up'};a.path=[];a.step=undefined;a.route=[];
+  p.pos={x:39,y:100};p.goal={x:41,y:100};p.search=undefined;p.transit=undefined;p.hiddenUntil=0;p.nextThink=Number.MAX_SAFE_INTEGER;
+  let usedDoor=false;
+  for(let i=0;i<1200;i++){G.tick(50);if(a.pos.x===40&&Math.abs(a.pos.y-94)<=1)usedDoor=true;if(a.pos.x===41&&a.pos.y===100)return usedDoor;}
+  return false;
+ }));
 };

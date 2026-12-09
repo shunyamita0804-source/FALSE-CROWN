@@ -1,4 +1,5 @@
 import { installArkFieldArt, arkWorkStations, arkFogSurfaceKey, arkDrawSeenSurfaces } from "./arkfieldart";
+import {arkSightPolygon} from './arkvisibility';
 import { syncArkComms, openArkComms } from "../arkcomms";
 import { G } from "../../app/game";
 import type { CharId, NpcId } from "../../data/characters";
@@ -34,6 +35,7 @@ import {
   ark2Sight,
   ark2Floor,
   ark2ArtStep,
+  ark2Path,
   ark2Ground,
   ark2Start,
   ark2Area,
@@ -43,7 +45,6 @@ import {
   moveActor,
   collisionOf,
   placeIn,
-  setPathTo,
   setRouteTo,
   speedOf,
 } from "../../world/sim";
@@ -195,7 +196,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
         a.path.at(-1)?.x !== pos.x ||
         a.path.at(-1)?.y !== pos.y)
     )
-      setPathTo(game, a, pos.x, pos.y);
+      a.path=ark2Path(a.pos,pos);
   };
   const gather = () => {
     for (const [i, id] of s.players.entries()) {
@@ -372,27 +373,8 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
           g.fillRect(0, 0, w, h);
           g.globalCompositeOperation = "destination-out";
           g.beginPath();
-          for (let degree = 0; degree <= 360; degree += 3) {
-            const angle = (degree * Math.PI) / 180;
-            let distance = 0.1;
-            for (
-              ;
-              distance < (ark2Player(s, "hero").transit ? 2 : 9);
-              distance += 0.2
-            )
-              if (
-                !ark2Player(s, "hero").transit &&
-                !ark2Floor({
-                  x: Math.round(a.pos.x + Math.cos(angle) * distance),
-                  y: Math.round(a.pos.y + Math.sin(angle) * distance),
-                })
-              )
-                break;
-            const x = (a.pos.x + 0.5 + Math.cos(angle) * distance) * 16,
-              y = (a.pos.y + 0.5 + Math.sin(angle) * distance) * 16;
-            if (!degree) g.moveTo(x, y);
-            else g.lineTo(x, y);
-          }
+          const polygon=arkSightPolygon({x:(a.pos.x+.5)*64,y:(a.pos.y+.5)*64},(ark2Player(s,'hero').transit?2:9)*64);
+          polygon.forEach((p,i)=>i?g.lineTo(p.x/4,p.y/4):g.moveTo(p.x/4,p.y/4));
           g.closePath();
           g.fill();
           // Sprite heads extend above their foot tile. Keep legally visible bodies out of the wall fog.
