@@ -187,7 +187,7 @@ function tribute(s: GameState, rng: Rng): void {
   if (!live(s, c) || isDevoted(s, c) || Number(s.flags.tributeN ?? 0) >= TRIBUTE.max) return;
   const givers = aliveNpcs(s).filter((m) => m !== c && gender(s, m) === 'm' && sameWing(s, m, c) && rel(s, m, c).like >= TRIBUTE.like && s.actors[m].pieces > TRIBUTE.keep).sort();
   for (const m of givers) {
-    if (!rng.chance(TRIBUTE.chance) || !transfer(s, m, c, 1, 'セリーヌに貢いだメダル')) continue;
+    if (!rng.chance(TRIBUTE.chance) || !transfer(s, m, c, 1, '貢いだメダル')) continue;
     s.flags.tributeN = Number(s.flags.tributeN ?? 0) + 1;
     adjustRel(s, c, m, { like: 3 });
     const info = addInfo(s, { kind: 'fact', text: `DAY ${s.day}：${shortName(s, m)}が${shortName(s, c)}にメダルを渡していた`, truth: true, about: [m, c], source: m, value: 1, tags: ['dating', 'tribute'] });
