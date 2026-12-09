@@ -27,6 +27,12 @@ export const HANGOUTS: Partial<Record<NpcId, Hangout>> = {
   npc_11_kisaragi: { main: 'talk_room', sub: 'home', prison: 'cell' },
   npc_12_kuze: { main: 'study', sub: 'talk_room', prison: 'cell' },
   npc_15_helena: { main: 'study', sub: 'home', prison: 'cell' },
+  // 追加の 5 人（2026-12-09）。アレン＝遊戯室、ユリア＝談話室、ランス・セリーヌ＝食卓まわり、マレーネ＝食卓（世話焼き）
+  npc_16_yulia: { main: 'talk_room', sub: 'study', prison: 'bench' },
+  npc_17_allen: { main: 'game_room', sub: 'dining', prison: 'mat' },
+  npc_18_lance: { main: 'dining', sub: 'talk_room', prison: 'table' },
+  npc_19_celine: { main: 'dining', sub: 'talk_room', prison: 'table' },
+  npc_20_marlene: { main: 'dining', sub: 'home', prison: 'table' },
 };
 
 /** 行き先の割合：◎ 55%・○ 25%・ほかの部屋 20% */

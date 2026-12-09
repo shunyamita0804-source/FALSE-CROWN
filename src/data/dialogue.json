@@ -4070,6 +4070,1701 @@
       "event": "timeout",
       "text": "時間切れ。決まらなかった話は、なかったことにするわ。",
       "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.greeting.01",
+      "npcId": "npc_16_yulia",
+      "event": "greeting",
+      "text": "おはよう。……顔色、悪くないね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.greeting.02",
+      "npcId": "npc_16_yulia",
+      "event": "greeting",
+      "text": "おはよう。今日は、なんか空気が重い。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.alliance_offer.01",
+      "npcId": "npc_16_yulia",
+      "event": "alliance_offer",
+      "text": "組もう。理由は……勘。外れたことは、あまりない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.alliance_offer.02",
+      "npcId": "npc_16_yulia",
+      "event": "alliance_offer",
+      "text": "あなたとなら、たぶん大丈夫。一緒にやろう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.accept.01",
+      "npcId": "npc_16_yulia",
+      "event": "accept",
+      "text": "いいよ。乗る。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.accept.02",
+      "npcId": "npc_16_yulia",
+      "event": "accept",
+      "text": "分かった。それでいこう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.reject_price.01",
+      "npcId": "npc_16_yulia",
+      "event": "reject_price",
+      "text": "その値段は無理。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.reject_price.02",
+      "npcId": "npc_16_yulia",
+      "event": "reject_price",
+      "text": "高すぎ。出直して。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.reject_principle.01",
+      "npcId": "npc_16_yulia",
+      "event": "reject_principle",
+      "text": "人を落とす話は、乗らない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.reject_principle.02",
+      "npcId": "npc_16_yulia",
+      "event": "reject_principle",
+      "text": "それはやらない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.counter.01",
+      "npcId": "npc_16_yulia",
+      "event": "counter",
+      "text": "半分なら。残りは、結果を見てから。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.counter.02",
+      "npcId": "npc_16_yulia",
+      "event": "counter",
+      "text": "もう少し下げて。そしたら考える。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.info_offer.01",
+      "npcId": "npc_16_yulia",
+      "event": "info_offer",
+      "text": "見たことがある。……聞く？",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.info_offer.02",
+      "npcId": "npc_16_yulia",
+      "event": "info_offer",
+      "text": "あの人、さっきから目が泳いでる。気をつけて。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.trust_high.01",
+      "npcId": "npc_16_yulia",
+      "event": "trust_high",
+      "text": "あなたには、嘘をつかない。だから、あなたも。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.trust_high.02",
+      "npcId": "npc_16_yulia",
+      "event": "trust_high",
+      "text": "困ったら言って。一度くらいなら、損してもいい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.trust_low.01",
+      "npcId": "npc_16_yulia",
+      "event": "trust_low",
+      "text": "……まだ、あなたのことはよく分からない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.trust_low.02",
+      "npcId": "npc_16_yulia",
+      "event": "trust_low",
+      "text": "言葉より、動きを見てる。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.betrayal_observed.01",
+      "npcId": "npc_16_yulia",
+      "event": "betrayal_observed",
+      "text": "……そう。約束、破ったんだ。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_16_yulia.betrayal_observed.02",
+      "npcId": "npc_16_yulia",
+      "event": "betrayal_observed",
+      "text": "覚えておく。次は、ない。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_16_yulia.main_win.01",
+      "npcId": "npc_16_yulia",
+      "event": "main_win",
+      "text": "勘が当たった。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.main_win.02",
+      "npcId": "npc_16_yulia",
+      "event": "main_win",
+      "text": "……悪くない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.main_low.01",
+      "npcId": "npc_16_yulia",
+      "event": "main_low",
+      "text": "読み違えた。次は外さない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.main_low.02",
+      "npcId": "npc_16_yulia",
+      "event": "main_low",
+      "text": "……今日は、勘が鈍ってた。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.prison_before.01",
+      "npcId": "npc_16_yulia",
+      "event": "prison_before",
+      "text": "奈落でも、やることは同じ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.prison_before.02",
+      "npcId": "npc_16_yulia",
+      "event": "prison_before",
+      "text": "大丈夫。嫌な予感は、しない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.prison_survive.01",
+      "npcId": "npc_16_yulia",
+      "event": "prison_survive",
+      "text": "残った。……まだ、終われない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.prison_survive.02",
+      "npcId": "npc_16_yulia",
+      "event": "prison_survive",
+      "text": "ここで終わる気がしなかった。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.eliminated.01",
+      "npcId": "npc_16_yulia",
+      "event": "eliminated",
+      "text": "ここまで、か。……楽しかった。少しだけ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.eliminated.02",
+      "npcId": "npc_16_yulia",
+      "event": "eliminated",
+      "text": "……じゃあね。あなたは、勝って。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.secret.01",
+      "npcId": "npc_16_yulia",
+      "event": "secret",
+      "text": "家のことで、高校にちゃんと通えなかった。……同情はいらない。ただ、ここで何か一つ、自分で手に入れたいだけ。",
+      "condition": {
+        "secretUnlocked": true
+      }
+    },
+    {
+      "id": "npc_16_yulia.npc_trade.01",
+      "npcId": "npc_16_yulia",
+      "event": "npc_trade",
+      "text": "条件ははっきり決めよう。あとで揉めるのは嫌。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.investigate.01",
+      "npcId": "npc_16_yulia",
+      "event": "investigate",
+      "text": "ちょっと見てくる。気になる場所がある。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.loan_request.01",
+      "npcId": "npc_16_yulia",
+      "event": "loan_request",
+      "text": "少し、貸してくれる？ ちゃんと返す。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.repay_refused.01",
+      "npcId": "npc_16_yulia",
+      "event": "repay_refused",
+      "text": "期限、過ぎてる。理由は？",
+      "condition": {
+        "paymentOverdueObserved": true
+      }
+    },
+    {
+      "id": "npc_16_yulia.gift_received.01",
+      "npcId": "npc_16_yulia",
+      "event": "gift_received",
+      "text": "……私に？ ありがとう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.promise_fulfilled.01",
+      "npcId": "npc_16_yulia",
+      "event": "promise_fulfilled",
+      "text": "約束、守ったね。……覚えておく。",
+      "condition": {
+        "observedFulfillment": true
+      }
+    },
+    {
+      "id": "npc_16_yulia.report_received.01",
+      "npcId": "npc_16_yulia",
+      "event": "report_received",
+      "text": "その話、自分の目で見た？",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.plan_request.01",
+      "npcId": "npc_16_yulia",
+      "event": "plan_request",
+      "text": "誰が、何を、いつ。決めておこう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.success_payment.01",
+      "npcId": "npc_16_yulia",
+      "event": "success_payment",
+      "text": "約束の分。受け取って。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.day_end.01",
+      "npcId": "npc_16_yulia",
+      "event": "day_end",
+      "text": "今日は早く寝る。明日のために。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.final_before.01",
+      "npcId": "npc_16_yulia",
+      "event": "final_before",
+      "text": "最後だね。……手加減は、しない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.subgame_invite.01",
+      "npcId": "npc_16_yulia",
+      "event": "subgame_invite",
+      "text": "少しだけ、付き合って。頭を冷やしたい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.hidden_invite.01",
+      "npcId": "npc_16_yulia",
+      "event": "hidden_invite",
+      "text": "気になる場所がある。……一緒に来る？",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.info_uncertain.01",
+      "npcId": "npc_16_yulia",
+      "event": "info_uncertain",
+      "text": "まだ分からない。保留。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.exit.01",
+      "npcId": "npc_16_yulia",
+      "event": "exit",
+      "text": "じゃあ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_16_yulia.timeout.01",
+      "npcId": "npc_16_yulia",
+      "event": "timeout",
+      "text": "時間切れ。この話は、なし。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.greeting.01",
+      "npcId": "npc_17_allen",
+      "event": "greeting",
+      "text": "おはよ！ 今日もよろしくな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.greeting.02",
+      "npcId": "npc_17_allen",
+      "event": "greeting",
+      "text": "おはよ。昨日の結果、ノートにまとめてたら寝るの遅くなった。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.alliance_offer.01",
+      "npcId": "npc_17_allen",
+      "event": "alliance_offer",
+      "text": "なあ、組まねえ？ お前となら、いいとこまで行ける気がする。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.alliance_offer.02",
+      "npcId": "npc_17_allen",
+      "event": "alliance_offer",
+      "text": "一人で勝てるほど甘くねえ。組もうぜ、正直にいくから。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.accept.01",
+      "npcId": "npc_17_allen",
+      "event": "accept",
+      "text": "いいね、乗った。一緒にやろうぜ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.accept.02",
+      "npcId": "npc_17_allen",
+      "event": "accept",
+      "text": "よし、決まり！",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.reject_price.01",
+      "npcId": "npc_17_allen",
+      "event": "reject_price",
+      "text": "それは高えよ。もうちょい下げてくれ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.reject_price.02",
+      "npcId": "npc_17_allen",
+      "event": "reject_price",
+      "text": "悪い、その額は出せねえ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.reject_principle.01",
+      "npcId": "npc_17_allen",
+      "event": "reject_principle",
+      "text": "誰かを陥れる話には乗れねえ。悪いな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.reject_principle.02",
+      "npcId": "npc_17_allen",
+      "event": "reject_principle",
+      "text": "それはやらない。俺のやり方じゃない。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.counter.01",
+      "npcId": "npc_17_allen",
+      "event": "counter",
+      "text": "半分先に渡す。残りは、うまくいったらな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.counter.02",
+      "npcId": "npc_17_allen",
+      "event": "counter",
+      "text": "その条件、ちょっと盛ってない？ もう少し詰めようぜ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.info_offer.01",
+      "npcId": "npc_17_allen",
+      "event": "info_offer",
+      "text": "俺のノートに書いてあることでよければ、教えるよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.info_offer.02",
+      "npcId": "npc_17_allen",
+      "event": "info_offer",
+      "text": "気づいたことがあるんだ。お前にだけ話しとく。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.trust_high.01",
+      "npcId": "npc_17_allen",
+      "event": "trust_high",
+      "text": "お前には嘘つかねえよ。だから、困ったら頼れ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.trust_high.02",
+      "npcId": "npc_17_allen",
+      "event": "trust_high",
+      "text": "お前と組んでよかった。マジで。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.trust_low.01",
+      "npcId": "npc_17_allen",
+      "event": "trust_low",
+      "text": "まだお前のこと、よく分かんねえんだよな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.trust_low.02",
+      "npcId": "npc_17_allen",
+      "event": "trust_low",
+      "text": "言ってることは分かる。でも、まだ信じきれねえ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.betrayal_observed.01",
+      "npcId": "npc_17_allen",
+      "event": "betrayal_observed",
+      "text": "……約束、破ったのか。見てたぞ。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_17_allen.betrayal_observed.02",
+      "npcId": "npc_17_allen",
+      "event": "betrayal_observed",
+      "text": "裏でやるのは、俺は好きじゃねえな。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_17_allen.main_win.01",
+      "npcId": "npc_17_allen",
+      "event": "main_win",
+      "text": "っしゃあ！ 見たか！",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.main_win.02",
+      "npcId": "npc_17_allen",
+      "event": "main_win",
+      "text": "読みが当たった！ ノートつけててよかった。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.main_low.01",
+      "npcId": "npc_17_allen",
+      "event": "main_low",
+      "text": "……くそ、読み違えた。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.main_low.02",
+      "npcId": "npc_17_allen",
+      "event": "main_low",
+      "text": "今日はダメだった。次は絶対、取り返す。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.prison_before.01",
+      "npcId": "npc_17_allen",
+      "event": "prison_before",
+      "text": "奈落か……。でも、番組で見た通りなら、ここからが本番だ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.prison_before.02",
+      "npcId": "npc_17_allen",
+      "event": "prison_before",
+      "text": "大丈夫。ここで終わる気はねえよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.prison_survive.01",
+      "npcId": "npc_17_allen",
+      "event": "prison_survive",
+      "text": "残った！ ……あっぶねえ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.prison_survive.02",
+      "npcId": "npc_17_allen",
+      "event": "prison_survive",
+      "text": "奈落、生き残ったぞ。上に戻ったら、また頼むな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.eliminated.01",
+      "npcId": "npc_17_allen",
+      "event": "eliminated",
+      "text": "ここで終わりか……。でも、出られてよかった。マジで。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.eliminated.02",
+      "npcId": "npc_17_allen",
+      "event": "eliminated",
+      "text": "画面の向こうで見てたのと、全然違った。……楽しかったよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.secret.01",
+      "npcId": "npc_17_allen",
+      "event": "secret",
+      "text": "この番組、昔から全部見てたんだ。局に何十回も電話して、やっと招待状が来た。……ここに来られたのは、運だけにしたくない。",
+      "condition": {
+        "secretUnlocked": true
+      }
+    },
+    {
+      "id": "npc_17_allen.npc_trade.01",
+      "npcId": "npc_17_allen",
+      "event": "npc_trade",
+      "text": "条件ははっきりさせとこうぜ。あとで揉めたくないし。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.investigate.01",
+      "npcId": "npc_17_allen",
+      "event": "investigate",
+      "text": "ちょっと館の中、見てくる。番組で見た場所、本物かもしれねえ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.loan_request.01",
+      "npcId": "npc_17_allen",
+      "event": "loan_request",
+      "text": "悪い、少し貸してくれねえか？ 必ず返す。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.repay_refused.01",
+      "npcId": "npc_17_allen",
+      "event": "repay_refused",
+      "text": "期限、過ぎてるぞ。……何かあったのか？",
+      "condition": {
+        "paymentOverdueObserved": true
+      }
+    },
+    {
+      "id": "npc_17_allen.gift_received.01",
+      "npcId": "npc_17_allen",
+      "event": "gift_received",
+      "text": "え、俺に？ ありがとな！ 大事にする。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.promise_fulfilled.01",
+      "npcId": "npc_17_allen",
+      "event": "promise_fulfilled",
+      "text": "約束、守ってくれたな。……やっぱ、お前は信じられる。",
+      "condition": {
+        "observedFulfillment": true
+      }
+    },
+    {
+      "id": "npc_17_allen.report_received.01",
+      "npcId": "npc_17_allen",
+      "event": "report_received",
+      "text": "それ、自分で見たのか？ 噂ならノートには書かねえぞ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.plan_request.01",
+      "npcId": "npc_17_allen",
+      "event": "plan_request",
+      "text": "誰が何をするか、ちゃんと決めようぜ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.success_payment.01",
+      "npcId": "npc_17_allen",
+      "event": "success_payment",
+      "text": "約束の分だ。受け取ってくれ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.day_end.01",
+      "npcId": "npc_17_allen",
+      "event": "day_end",
+      "text": "今日のこと、ノートにまとめてから寝るわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.final_before.01",
+      "npcId": "npc_17_allen",
+      "event": "final_before",
+      "text": "最後か……。相手がお前でよかった。手は抜かねえぞ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.subgame_invite.01",
+      "npcId": "npc_17_allen",
+      "event": "subgame_invite",
+      "text": "軽く一勝負しねえ？ 頭、切り替えたくてさ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.hidden_invite.01",
+      "npcId": "npc_17_allen",
+      "event": "hidden_invite",
+      "text": "気になる場所があるんだ。一緒に来ねえ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.info_uncertain.01",
+      "npcId": "npc_17_allen",
+      "event": "info_uncertain",
+      "text": "まだ裏が取れてねえ。いったん保留な。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.exit.01",
+      "npcId": "npc_17_allen",
+      "event": "exit",
+      "text": "じゃあな。また後で。",
+      "condition": {}
+    },
+    {
+      "id": "npc_17_allen.timeout.01",
+      "npcId": "npc_17_allen",
+      "event": "timeout",
+      "text": "時間切れか。この話は、なしだな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.greeting.01",
+      "npcId": "npc_18_lance",
+      "event": "greeting",
+      "text": "おっはよー。今日もかわいいじゃん。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.greeting.02",
+      "npcId": "npc_18_lance",
+      "event": "greeting",
+      "text": "おはよ。寝ぐせ、直してあげよっか？",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.alliance_offer.01",
+      "npcId": "npc_18_lance",
+      "event": "alliance_offer",
+      "text": "ねえ、組もうよ。俺、楽しい方がいいんだよね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.alliance_offer.02",
+      "npcId": "npc_18_lance",
+      "event": "alliance_offer",
+      "text": "一緒にやったら絶対楽しいって。どう？",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.accept.01",
+      "npcId": "npc_18_lance",
+      "event": "accept",
+      "text": "いいじゃん、乗った！",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.accept.02",
+      "npcId": "npc_18_lance",
+      "event": "accept",
+      "text": "オッケー、それでいこ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.reject_price.01",
+      "npcId": "npc_18_lance",
+      "event": "reject_price",
+      "text": "えー、それは高くない？",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.reject_price.02",
+      "npcId": "npc_18_lance",
+      "event": "reject_price",
+      "text": "その額はちょっとなー。もっと安くしてよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.reject_principle.01",
+      "npcId": "npc_18_lance",
+      "event": "reject_principle",
+      "text": "そういうドロドロしたのは、パス。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.reject_principle.02",
+      "npcId": "npc_18_lance",
+      "event": "reject_principle",
+      "text": "それは無理。俺、そういうキャラじゃないし。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.counter.01",
+      "npcId": "npc_18_lance",
+      "event": "counter",
+      "text": "半分ならいいよ。残りは、うまくいったらね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.counter.02",
+      "npcId": "npc_18_lance",
+      "event": "counter",
+      "text": "もうちょい下げてくれたら、考えてもいいかな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.info_offer.01",
+      "npcId": "npc_18_lance",
+      "event": "info_offer",
+      "text": "いい話あるよ。聞きたい？",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.info_offer.02",
+      "npcId": "npc_18_lance",
+      "event": "info_offer",
+      "text": "女の子たちの噂なら、俺が一番詳しいよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.trust_high.01",
+      "npcId": "npc_18_lance",
+      "event": "trust_high",
+      "text": "キミのことは、結構気に入ってるんだよね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.trust_high.02",
+      "npcId": "npc_18_lance",
+      "event": "trust_high",
+      "text": "困ったら言いなよ。俺、意外と頼れるから。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.trust_low.01",
+      "npcId": "npc_18_lance",
+      "event": "trust_low",
+      "text": "キミ、なに考えてるか分かんないんだよなー。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.trust_low.02",
+      "npcId": "npc_18_lance",
+      "event": "trust_low",
+      "text": "まあ、口だけなら何とでも言えるしね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.betrayal_observed.01",
+      "npcId": "npc_18_lance",
+      "event": "betrayal_observed",
+      "text": "うわ、今の見ちゃった。約束、破ったんだ。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_18_lance.betrayal_observed.02",
+      "npcId": "npc_18_lance",
+      "event": "betrayal_observed",
+      "text": "そういうの、俺は嫌いじゃないけど……覚えとくね。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_18_lance.main_win.01",
+      "npcId": "npc_18_lance",
+      "event": "main_win",
+      "text": "よっしゃ、俺の勝ち！",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.main_win.02",
+      "npcId": "npc_18_lance",
+      "event": "main_win",
+      "text": "でしょ？ 俺、やる時はやるんだって。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.main_low.01",
+      "npcId": "npc_18_lance",
+      "event": "main_low",
+      "text": "あれー、負けちゃった。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.main_low.02",
+      "npcId": "npc_18_lance",
+      "event": "main_low",
+      "text": "ま、こういう日もあるっしょ。次、次。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.prison_before.01",
+      "npcId": "npc_18_lance",
+      "event": "prison_before",
+      "text": "奈落かー。ま、なんとかなるっしょ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.prison_before.02",
+      "npcId": "npc_18_lance",
+      "event": "prison_before",
+      "text": "下でも、かわいい子いるかな。……冗談だって。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.prison_survive.01",
+      "npcId": "npc_18_lance",
+      "event": "prison_survive",
+      "text": "残ったー！ 俺、持ってるわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.prison_survive.02",
+      "npcId": "npc_18_lance",
+      "event": "prison_survive",
+      "text": "セーフ。……ちょっと焦ったけどね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.eliminated.01",
+      "npcId": "npc_18_lance",
+      "event": "eliminated",
+      "text": "ここまでかー。ま、楽しかったよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.eliminated.02",
+      "npcId": "npc_18_lance",
+      "event": "eliminated",
+      "text": "じゃあね。……俺のこと、ちょっとは覚えててよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.secret.01",
+      "npcId": "npc_18_lance",
+      "event": "secret",
+      "text": "本当はさ、自分の店を持ちたいんだよね。……軽く見えるでしょ？ そう見せとくと、楽なんだ。本気って、外したら痛いから。",
+      "condition": {
+        "secretUnlocked": true
+      }
+    },
+    {
+      "id": "npc_18_lance.npc_trade.01",
+      "npcId": "npc_18_lance",
+      "event": "npc_trade",
+      "text": "条件はさらっと決めよ。あとでモメるの、だるいし。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.investigate.01",
+      "npcId": "npc_18_lance",
+      "event": "investigate",
+      "text": "ちょっとぶらぶらしてくる。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.loan_request.01",
+      "npcId": "npc_18_lance",
+      "event": "loan_request",
+      "text": "ちょっと貸してくんない？ 返す返す。たぶん。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.repay_refused.01",
+      "npcId": "npc_18_lance",
+      "event": "repay_refused",
+      "text": "あ、返すの忘れてた。……今度ちゃんと返すから。",
+      "condition": {
+        "paymentOverdueObserved": true
+      }
+    },
+    {
+      "id": "npc_18_lance.gift_received.01",
+      "npcId": "npc_18_lance",
+      "event": "gift_received",
+      "text": "え、俺に？ やば、うれしい。ありがと。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.promise_fulfilled.01",
+      "npcId": "npc_18_lance",
+      "event": "promise_fulfilled",
+      "text": "約束、守ってくれたんだ。キミ、いい子じゃん。",
+      "condition": {
+        "observedFulfillment": true
+      }
+    },
+    {
+      "id": "npc_18_lance.report_received.01",
+      "npcId": "npc_18_lance",
+      "event": "report_received",
+      "text": "それ、誰から聞いたの？ 噂って盛られるからさー。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.plan_request.01",
+      "npcId": "npc_18_lance",
+      "event": "plan_request",
+      "text": "誰が何やるか、ざっくり決めとこ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.success_payment.01",
+      "npcId": "npc_18_lance",
+      "event": "success_payment",
+      "text": "約束の分ね。はい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.day_end.01",
+      "npcId": "npc_18_lance",
+      "event": "day_end",
+      "text": "今日はもう寝よー。おやすみ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.final_before.01",
+      "npcId": "npc_18_lance",
+      "event": "final_before",
+      "text": "最後かー。……ちょっとだけ、本気出しちゃおっかな。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.subgame_invite.01",
+      "npcId": "npc_18_lance",
+      "event": "subgame_invite",
+      "text": "ちょっと遊ばない？ 息抜きしよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.hidden_invite.01",
+      "npcId": "npc_18_lance",
+      "event": "hidden_invite",
+      "text": "面白そうな場所見つけたんだけど、一緒に行かない？",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.info_uncertain.01",
+      "npcId": "npc_18_lance",
+      "event": "info_uncertain",
+      "text": "それ、まだ分かんないね。様子見。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.exit.01",
+      "npcId": "npc_18_lance",
+      "event": "exit",
+      "text": "じゃ、またね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_18_lance.timeout.01",
+      "npcId": "npc_18_lance",
+      "event": "timeout",
+      "text": "時間切れー。この話、なかったことで。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.greeting.01",
+      "npcId": "npc_19_celine",
+      "event": "greeting",
+      "text": "おはよ。……まだ眠いなー。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.greeting.02",
+      "npcId": "npc_19_celine",
+      "event": "greeting",
+      "text": "おはよう。今日もかわいい？ わたし。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.alliance_offer.01",
+      "npcId": "npc_19_celine",
+      "event": "alliance_offer",
+      "text": "ねえ、組もうよ。わたし、強い人の隣にいたいの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.alliance_offer.02",
+      "npcId": "npc_19_celine",
+      "event": "alliance_offer",
+      "text": "組んでくれたら、いいことあるかもよ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.accept.01",
+      "npcId": "npc_19_celine",
+      "event": "accept",
+      "text": "いいよ。その代わり、ちゃんと守ってね？",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.accept.02",
+      "npcId": "npc_19_celine",
+      "event": "accept",
+      "text": "うん、それでいこ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.reject_price.01",
+      "npcId": "npc_19_celine",
+      "event": "reject_price",
+      "text": "え〜、それだけ？ もうちょっとちょうだい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.reject_price.02",
+      "npcId": "npc_19_celine",
+      "event": "reject_price",
+      "text": "その額じゃ、わたしは動かないよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.reject_principle.01",
+      "npcId": "npc_19_celine",
+      "event": "reject_principle",
+      "text": "それ、わたしに得がないじゃん。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.reject_principle.02",
+      "npcId": "npc_19_celine",
+      "event": "reject_principle",
+      "text": "やだ。面倒なのは嫌いなの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.counter.01",
+      "npcId": "npc_19_celine",
+      "event": "counter",
+      "text": "先に半分ね。残りは終わってから。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.counter.02",
+      "npcId": "npc_19_celine",
+      "event": "counter",
+      "text": "もうちょっと上乗せしてくれたら、考えてあげる。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.info_offer.01",
+      "npcId": "npc_19_celine",
+      "event": "info_offer",
+      "text": "いいこと教えてあげよっか。……タダじゃないけど。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.info_offer.02",
+      "npcId": "npc_19_celine",
+      "event": "info_offer",
+      "text": "あの人、わたしのこと好きっぽいんだよね。使えるかも。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.trust_high.01",
+      "npcId": "npc_19_celine",
+      "event": "trust_high",
+      "text": "あなたのこと、ちょっと気に入ってるかも。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.trust_high.02",
+      "npcId": "npc_19_celine",
+      "event": "trust_high",
+      "text": "困ったら言って。わたしにできることなら、ね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.trust_low.01",
+      "npcId": "npc_19_celine",
+      "event": "trust_low",
+      "text": "ふーん。で？",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.trust_low.02",
+      "npcId": "npc_19_celine",
+      "event": "trust_low",
+      "text": "あなたの言うこと、まだ信じてないから。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.betrayal_observed.01",
+      "npcId": "npc_19_celine",
+      "event": "betrayal_observed",
+      "text": "あーあ、約束破っちゃった。見てたよ？",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_19_celine.betrayal_observed.02",
+      "npcId": "npc_19_celine",
+      "event": "betrayal_observed",
+      "text": "ふーん、そういうことするんだ。覚えとくね。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_19_celine.main_win.01",
+      "npcId": "npc_19_celine",
+      "event": "main_win",
+      "text": "勝っちゃった。わたしって、やっぱり持ってる。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.main_win.02",
+      "npcId": "npc_19_celine",
+      "event": "main_win",
+      "text": "ね、すごいでしょ？ 褒めて。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.main_low.01",
+      "npcId": "npc_19_celine",
+      "event": "main_low",
+      "text": "え〜、最悪。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.main_low.02",
+      "npcId": "npc_19_celine",
+      "event": "main_low",
+      "text": "……今日はついてなかっただけ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.prison_before.01",
+      "npcId": "npc_19_celine",
+      "event": "prison_before",
+      "text": "奈落かぁ。メイク落ちないといいけど。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.prison_before.02",
+      "npcId": "npc_19_celine",
+      "event": "prison_before",
+      "text": "下でも、使えそうな人を探すだけ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.prison_survive.01",
+      "npcId": "npc_19_celine",
+      "event": "prison_survive",
+      "text": "残った〜。ふふ、当然でしょ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.prison_survive.02",
+      "npcId": "npc_19_celine",
+      "event": "prison_survive",
+      "text": "セーフ。……ちょっとだけ焦った。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.eliminated.01",
+      "npcId": "npc_19_celine",
+      "event": "eliminated",
+      "text": "ここで終わり？ ……つまんないの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.eliminated.02",
+      "npcId": "npc_19_celine",
+      "event": "eliminated",
+      "text": "じゃあね。わたしのこと、忘れないでよ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.secret.01",
+      "npcId": "npc_19_celine",
+      "event": "secret",
+      "text": "男なんてお財布。……そう思ってた方が、楽なの。本当はね、誰かにちゃんと選ばれたいって、思ってる。……今の、なしね。",
+      "condition": {
+        "secretUnlocked": true
+      }
+    },
+    {
+      "id": "npc_19_celine.npc_trade.01",
+      "npcId": "npc_19_celine",
+      "event": "npc_trade",
+      "text": "条件、ちゃんと決めとこ。わたし、損するの嫌いだから。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.investigate.01",
+      "npcId": "npc_19_celine",
+      "event": "investigate",
+      "text": "ちょっとお散歩してくる。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.loan_request.01",
+      "npcId": "npc_19_celine",
+      "event": "loan_request",
+      "text": "ねえ、ちょっと貸して？ ……返すって。たぶん。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.repay_refused.01",
+      "npcId": "npc_19_celine",
+      "event": "repay_refused",
+      "text": "期限？ ……あ、忘れてた。そんなに怒らないでよ。",
+      "condition": {
+        "paymentOverdueObserved": true
+      }
+    },
+    {
+      "id": "npc_19_celine.gift_received.01",
+      "npcId": "npc_19_celine",
+      "event": "gift_received",
+      "text": "え、わたしに？ ……うれしい。ありがと♡",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.promise_fulfilled.01",
+      "npcId": "npc_19_celine",
+      "event": "promise_fulfilled",
+      "text": "ちゃんと守ってくれたんだ。ふふ、えらいえらい。",
+      "condition": {
+        "observedFulfillment": true
+      }
+    },
+    {
+      "id": "npc_19_celine.report_received.01",
+      "npcId": "npc_19_celine",
+      "event": "report_received",
+      "text": "それ、誰に聞いたの？ わたし、噂は信じない派。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.plan_request.01",
+      "npcId": "npc_19_celine",
+      "event": "plan_request",
+      "text": "誰が何するか、ちゃんと決めてね。わたしは楽なのがいい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.success_payment.01",
+      "npcId": "npc_19_celine",
+      "event": "success_payment",
+      "text": "はい、約束の分。……ちゃんと払うよ、わたしだって。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.day_end.01",
+      "npcId": "npc_19_celine",
+      "event": "day_end",
+      "text": "今日はもう寝る。肌に悪いし。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.final_before.01",
+      "npcId": "npc_19_celine",
+      "event": "final_before",
+      "text": "最後かぁ。……負ける気はしないけどね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.subgame_invite.01",
+      "npcId": "npc_19_celine",
+      "event": "subgame_invite",
+      "text": "ねえ、ちょっと遊ぼ？ 退屈なの。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.hidden_invite.01",
+      "npcId": "npc_19_celine",
+      "event": "hidden_invite",
+      "text": "面白そうな場所あるんだけど、一緒に行く？",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.info_uncertain.01",
+      "npcId": "npc_19_celine",
+      "event": "info_uncertain",
+      "text": "それ、まだ信じてないから。保留ね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.exit.01",
+      "npcId": "npc_19_celine",
+      "event": "exit",
+      "text": "じゃあね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_19_celine.timeout.01",
+      "npcId": "npc_19_celine",
+      "event": "timeout",
+      "text": "時間切れ〜。なかったことにしよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.greeting.01",
+      "npcId": "npc_20_marlene",
+      "event": "greeting",
+      "text": "おはよう。ちゃんと朝ごはん食べなさいよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.greeting.02",
+      "npcId": "npc_20_marlene",
+      "event": "greeting",
+      "text": "おはよう。顔洗った？ 寝ぐせついてるわよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.alliance_offer.01",
+      "npcId": "npc_20_marlene",
+      "event": "alliance_offer",
+      "text": "ねえ、組みましょうよ。私、こう見えて人を見る目はあるのよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.alliance_offer.02",
+      "npcId": "npc_20_marlene",
+      "event": "alliance_offer",
+      "text": "一人より二人の方が心強いでしょ？ 一緒にやりましょう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.accept.01",
+      "npcId": "npc_20_marlene",
+      "event": "accept",
+      "text": "いいわよ。任せて。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.accept.02",
+      "npcId": "npc_20_marlene",
+      "event": "accept",
+      "text": "そうしましょう。決まりね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.reject_price.01",
+      "npcId": "npc_20_marlene",
+      "event": "reject_price",
+      "text": "あらやだ、高いわね。もう少しまけてちょうだい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.reject_price.02",
+      "npcId": "npc_20_marlene",
+      "event": "reject_price",
+      "text": "その値段じゃ、うちの家計がもたないわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.reject_principle.01",
+      "npcId": "npc_20_marlene",
+      "event": "reject_principle",
+      "text": "人を落とすような話は、お断り。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.reject_principle.02",
+      "npcId": "npc_20_marlene",
+      "event": "reject_principle",
+      "text": "だめよ、そういうのは。あとで自分に返ってくるんだから。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.counter.01",
+      "npcId": "npc_20_marlene",
+      "event": "counter",
+      "text": "半分先に渡すわ。残りは、うまくいってからね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.counter.02",
+      "npcId": "npc_20_marlene",
+      "event": "counter",
+      "text": "もうちょっと下げてくれたら、考えてもいいわよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.info_offer.01",
+      "npcId": "npc_20_marlene",
+      "event": "info_offer",
+      "text": "ちょっといい話があるのよ。聞く？",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.info_offer.02",
+      "npcId": "npc_20_marlene",
+      "event": "info_offer",
+      "text": "あの人、昨日から様子がおかしいのよ。気をつけなさい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.trust_high.01",
+      "npcId": "npc_20_marlene",
+      "event": "trust_high",
+      "text": "あなたのこと、信じてるからね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.trust_high.02",
+      "npcId": "npc_20_marlene",
+      "event": "trust_high",
+      "text": "困ったことがあったら、いつでも言いなさい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.trust_low.01",
+      "npcId": "npc_20_marlene",
+      "event": "trust_low",
+      "text": "あなた、まだ何か隠してるでしょ。顔に書いてあるわよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.trust_low.02",
+      "npcId": "npc_20_marlene",
+      "event": "trust_low",
+      "text": "口ではなんとでも言えるのよ。行動で見せてちょうだい。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.betrayal_observed.01",
+      "npcId": "npc_20_marlene",
+      "event": "betrayal_observed",
+      "text": "……約束、破ったのね。見てたわよ。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_20_marlene.betrayal_observed.02",
+      "npcId": "npc_20_marlene",
+      "event": "betrayal_observed",
+      "text": "そういうことするのね。……覚えておくわ。",
+      "condition": {
+        "observedBreach": true
+      }
+    },
+    {
+      "id": "npc_20_marlene.main_win.01",
+      "npcId": "npc_20_marlene",
+      "event": "main_win",
+      "text": "あら、勝っちゃった。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.main_win.02",
+      "npcId": "npc_20_marlene",
+      "event": "main_win",
+      "text": "ほらね、言ったとおりでしょ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.main_low.01",
+      "npcId": "npc_20_marlene",
+      "event": "main_low",
+      "text": "……読みが外れたわね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.main_low.02",
+      "npcId": "npc_20_marlene",
+      "event": "main_low",
+      "text": "まあ、こういう日もあるわよ。次よ、次。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.prison_before.01",
+      "npcId": "npc_20_marlene",
+      "event": "prison_before",
+      "text": "奈落ね。……大丈夫、主婦は図太いのよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.prison_before.02",
+      "npcId": "npc_20_marlene",
+      "event": "prison_before",
+      "text": "みんな落ち着いて。まずはルールを聞きましょう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.prison_survive.01",
+      "npcId": "npc_20_marlene",
+      "event": "prison_survive",
+      "text": "残ったわ。……ああ、よかった。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.prison_survive.02",
+      "npcId": "npc_20_marlene",
+      "event": "prison_survive",
+      "text": "ほらね、なんとかなったでしょ？",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.eliminated.01",
+      "npcId": "npc_20_marlene",
+      "event": "eliminated",
+      "text": "ここまでね。……みんな、ちゃんとご飯食べるのよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.eliminated.02",
+      "npcId": "npc_20_marlene",
+      "event": "eliminated",
+      "text": "家族に、いい報告はできなかったわね。……でも、楽しかったわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.secret.01",
+      "npcId": "npc_20_marlene",
+      "event": "secret",
+      "text": "うちの人の会社がね、倒産しちゃったの。子どもたちには、まだちゃんと話せてない。……だから、私が勝って帰るの。",
+      "condition": {
+        "secretUnlocked": true
+      }
+    },
+    {
+      "id": "npc_20_marlene.npc_trade.01",
+      "npcId": "npc_20_marlene",
+      "event": "npc_trade",
+      "text": "条件は先に決めておきましょう。あとで揉めるのはいやよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.investigate.01",
+      "npcId": "npc_20_marlene",
+      "event": "investigate",
+      "text": "ちょっと冷蔵庫の中を見てくるわね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.loan_request.01",
+      "npcId": "npc_20_marlene",
+      "event": "loan_request",
+      "text": "少し貸してもらえる？ ちゃんと返すから。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.repay_refused.01",
+      "npcId": "npc_20_marlene",
+      "event": "repay_refused",
+      "text": "期限、過ぎてるわよ。何かあったの？",
+      "condition": {
+        "paymentOverdueObserved": true
+      }
+    },
+    {
+      "id": "npc_20_marlene.gift_received.01",
+      "npcId": "npc_20_marlene",
+      "event": "gift_received",
+      "text": "あら、私に？ ありがとう。うれしいわ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.promise_fulfilled.01",
+      "npcId": "npc_20_marlene",
+      "event": "promise_fulfilled",
+      "text": "約束、守ってくれたのね。えらいわ。",
+      "condition": {
+        "observedFulfillment": true
+      }
+    },
+    {
+      "id": "npc_20_marlene.report_received.01",
+      "npcId": "npc_20_marlene",
+      "event": "report_received",
+      "text": "それ、誰から聞いたの？ 噂話は話半分よ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.plan_request.01",
+      "npcId": "npc_20_marlene",
+      "event": "plan_request",
+      "text": "誰が何をするか、決めておきましょう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.success_payment.01",
+      "npcId": "npc_20_marlene",
+      "event": "success_payment",
+      "text": "約束の分よ。受け取って。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.day_end.01",
+      "npcId": "npc_20_marlene",
+      "event": "day_end",
+      "text": "今日はもう寝なさい。夜ふかしはだめよ。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.final_before.01",
+      "npcId": "npc_20_marlene",
+      "event": "final_before",
+      "text": "最後ね。……あなたも、悔いのないようにね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.subgame_invite.01",
+      "npcId": "npc_20_marlene",
+      "event": "subgame_invite",
+      "text": "ちょっと休憩しましょう。お茶でもどう？",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.hidden_invite.01",
+      "npcId": "npc_20_marlene",
+      "event": "hidden_invite",
+      "text": "気になる場所があるのよ。一緒に来てくれる？",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.info_uncertain.01",
+      "npcId": "npc_20_marlene",
+      "event": "info_uncertain",
+      "text": "まだ分からないわね。様子を見ましょう。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.exit.01",
+      "npcId": "npc_20_marlene",
+      "event": "exit",
+      "text": "じゃあね。",
+      "condition": {}
+    },
+    {
+      "id": "npc_20_marlene.timeout.01",
+      "npcId": "npc_20_marlene",
+      "event": "timeout",
+      "text": "時間切れね。この話は、また今度。",
+      "condition": {}
     }
   ]
 }

@@ -21,7 +21,12 @@ export type NpcId =
   | 'npc_10_kujo'
   | 'npc_11_kisaragi'
   | 'npc_12_kuze'
-  | 'npc_15_helena';
+  | 'npc_15_helena'
+  | 'npc_16_yulia'
+  | 'npc_17_allen'
+  | 'npc_18_lance'
+  | 'npc_19_celine'
+  | 'npc_20_marlene';
 export type CharId = HeroId | NpcId;
 
 /**
@@ -203,6 +208,46 @@ const BASE: CharacterBase[] = [
     favoriteRooms: ['study', 'talk_room'],
     rules: {},
   },
+  {
+    id: 'npc_16_yulia', gender: 'f', age: 22, job: 'フリーター',
+    profile: '勘の鋭いフリーター。口数は少ないが、言うことは核心を突く。',
+    secret: '家の事情で、高校に十分通えなかった。',
+    palette: { hair: '#a8492e', skin: '#f6dccb', coat: '#2a2a2e', accent: '#c0c0c8', pants: '#1c1c22' },
+    favoriteRooms: ['talk_room', 'study'],
+    rules: {},
+  },
+  {
+    id: 'npc_17_allen', gender: 'm', age: 23, job: 'フリーター',
+    profile: 'この手の番組が大好きなフリーター。熱くて、まっすぐ。',
+    secret: '局に何十回も電話して、招待状を手に入れた。',
+    palette: { hair: '#9a4f2c', skin: '#f2d6c0', coat: '#8e3a32', accent: '#e8e2da', pants: '#3a3a3e' },
+    favoriteRooms: ['game_room', 'dining'],
+    rules: {},
+  },
+  {
+    id: 'npc_18_lance', gender: 'm', age: 21, job: '美容師',
+    profile: '女の子に目がない美容師。軽く見えて、本音は見せない。',
+    secret: '本当は自分の店を持ちたい。',
+    palette: { hair: '#a09488', skin: '#f2d8c4', coat: '#2a1e22', accent: '#c86a80', pants: '#1e1a1c' },
+    favoriteRooms: ['dining', 'main_arena'],
+    rules: {},
+  },
+  {
+    id: 'npc_19_celine', gender: 'f', age: 20, job: '大学生・キャバ嬢',
+    profile: '大学生でキャバ嬢。男を転がすのが得意な小悪魔。',
+    secret: '本当は、誰かにちゃんと選ばれたいと思っている。',
+    palette: { hair: '#ecc878', skin: '#fae2d4', coat: '#f0e8e0', accent: '#2e6a48', pants: '#4a6a9a' },
+    favoriteRooms: ['dining'],
+    rules: {},
+  },
+  {
+    id: 'npc_20_marlene', gender: 'f', age: 44, job: '主婦',
+    profile: '世話焼きの主婦。のんびり見えて、票を読むのは誰より冷静。',
+    secret: '夫の会社が倒産し、家族のために参加した。',
+    palette: { hair: '#7a5236', skin: '#f2d4bc', coat: '#5e6048', accent: '#e8dcc8', pants: '#4a3a2e' },
+    favoriteRooms: ['dining'],
+    rules: { keepsContracts: true },
+  },
 ];
 
 // ---- 表示名（内部ID → 名前）。改名は npc_names.json だけで行う ----
@@ -308,8 +353,13 @@ const ALL_DEFS: CharacterDef[] = BASE.map((b) => {
   }
   return def;
 });
-/** 候補の全員（参加者の抽選の元。ユリウスなど 2 周目の人は入れない） */
-export const POOL_NPCS: CharacterDef[] = ALL_DEFS.slice();
+/**
+ * 本編から外した人（2026-12-09 本人：ヴィクターとアルバートを外し、追加の 5 人を入れる）。定義と台詞は古いセーブのために残すが、
+ * 抽選・図鑑には出さない
+ */
+export const RETIRED_IDS: readonly NpcId[] = ['npc_08_dojima', 'npc_12_kuze'];
+/** 候補の全員（参加者の抽選の元。ユリウスなど 2 周目の人は入れない）。2026-12-09 から 15 人 */
+export const POOL_NPCS: CharacterDef[] = ALL_DEFS.filter((n) => !RETIRED_IDS.includes(n.id));
 export const POOL_IDS: NpcId[] = POOL_NPCS.map((n) => n.id);
 
 /** 定義のある全員（今回の参加者でない人も引ける） */
