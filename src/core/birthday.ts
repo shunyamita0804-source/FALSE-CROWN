@@ -40,8 +40,8 @@ export const BIRTHDAY = {
   leakFood: 0.08,
 };
 
-/** 言い出し役の順（2026-12-04：ダニー → ココ → エミリー → マイク。外している人は入れない） */
-export const ORGANIZERS = ['npc_07_tachibana', 'npc_03_kurose', 'npc_09_asahina', 'npc_06_kiryu'] as NpcId[];
+/** 言い出し役の順（2026-12-04：ダニー → ココ → エミリー → マイク。2026-12-09 マレーネを 2 番目、アレンを最後に足した。外している人は入れない） */
+export const ORGANIZERS = ['npc_07_tachibana', 'npc_20_marlene', 'npc_03_kurose', 'npc_09_asahina', 'npc_06_kiryu', 'npc_17_allen'] as NpcId[];
 
 type Lines = { open: string[]; q?: string; start: string; cheer: string; end: string; endGuest: string; cancel: string };
 type React = { surprise: string; knew: string; thanks: string };

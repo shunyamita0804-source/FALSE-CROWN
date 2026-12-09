@@ -52,7 +52,7 @@ describe('人ごとの台詞（npc_lines.json）', () => {
   it('一人称が人に合っている（俺：マイク・ダニー・ヴィクター・フェリックス、それ以外は俺・僕を使わない）', () => {
     for (const id of npcs) {
       const all = Object.values(PERSONA_POOLS[id]).flat().join('\n');
-      if (['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo'].includes(id)) expect(all, id).not.toMatch(/僕/);
+      if (['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance'].includes(id)) expect(all, id).not.toMatch(/僕/);
       else expect(all, id).not.toMatch(/俺|僕/);
     }
   });

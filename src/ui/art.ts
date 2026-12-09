@@ -101,9 +101,9 @@ export function setNightWearResolver(f: (id: string) => number | null): void {
 }
 /**
  * 日替わりには入れず、専用のイベントの時だけ出すパターン（2026-12-05 本人：ココとロザリーは A〜D の 4 パターンを場面ごとに出し、
- * 少し露出多めの 1 枚はそういう系のイベント用にとっておく）。ロザリーの d（肩の出たバスタオル）とココの d（サテンのキャミソールのワンメダル）
+ * 少し露出多めの 1 枚はそういう系のイベント用にとっておく）。ロザリーの d（肩の出たバスタオル）とココの d（サテンのキャミソールのワンピース）
  */
-export const NIGHT_RESERVED: Readonly<Record<string, readonly string[]>> = { npc_03_kurose: ['d'], npc_11_kisaragi: ['d'] };
+export const NIGHT_RESERVED: Readonly<Record<string, readonly string[]>> = { npc_03_kurose: ['d'], npc_11_kisaragi: ['d'], npc_16_yulia: ['d'], npc_19_celine: ['d'] };
 /** その人に届いている部屋着のパターン（通常の絵があるもの。イベント用にとっておくものは除く） */
 export function nightPatterns(id: string): string[] {
   const folder = charFolder(id, heroGender);

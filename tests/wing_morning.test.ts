@@ -292,7 +292,7 @@ describe('台詞', () => {
   });
 
   it('一人称（俺／私）が人ごとの決まりに合う', () => {
-    const ore = ['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo'];
+    const ore = ['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance'];
     for (const [id, p] of Object.entries(SOROE_DATA.people)) {
       const all = Object.values(p ?? {}).join('');
       if (ore.includes(id)) expect(all, id).not.toMatch(/私は|私も|私の/);

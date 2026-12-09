@@ -86,12 +86,15 @@ describe('参加者の抽選', () => {
     expect(aliveIds(now).length).toBe(12);
   });
 
-  // 候補の誰が抜けても（ヘレナが入る回も含めて）、自由時間の NPC 行動を入れた大会が最後まで進む。
-  // 候補は 12 人（2026-12-02 マルタ・ノーラを外し、ヘレナを足した）なので、毎回ちょうど 1 人が抜ける
-  POOL_IDS.forEach((out) => {
+  // 候補の誰が抜けても（新しい 5 人がそろう回も含めて）、自由時間の NPC 行動を入れた大会が最後まで進む。
+  // 候補は 15 人（2026-12-09 ヴィクター・アルバートを外し、5 人を足した）なので毎回 4 人が抜ける。
+  // 候補の並びを回して、out とその前の 3 人が抜ける顔ぶれを作る（誰もが 4 回抜け、11 回入る）
+  POOL_IDS.forEach((out, i) => {
     it(`${out} が抜けた顔ぶれで、大会が最後まで進む`, async () => {
-      const cast = POOL_IDS.filter((id) => id !== out);
-      expect(cast.length).toBe(CAST_SIZE);
+      const n = POOL_IDS.length;
+      const cast = Array.from({ length: CAST_SIZE }, (_, k) => POOL_IDS[(i + 1 + k) % n]);
+      expect(cast).not.toContain(out);
+      expect(new Set(cast).size).toBe(CAST_SIZE);
       for (const seed of [11, 29]) {
         let s = newGame({ gender: 'm', name: 'テスト', seed, cast });
         s.phase = 'morning';

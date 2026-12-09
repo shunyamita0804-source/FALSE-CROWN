@@ -264,6 +264,41 @@
         "ja": "じゃあ。……また、来てもいいわよ。",
         "en": "Well then. ...You can come by again."
       }
+    },
+    "npc_16_yulia": {
+      "morning": { "ja": "おはよう。……あなたの顔を見ると、少し安心する。", "en": "Morning. ...Seeing your face calms me a little." },
+      "hello": { "ja": "……来てくれたんだ。どうしたの？", "en": "...You came. What is it?" },
+      "callout": { "ja": "ねえ。少し、話せる？", "en": "Hey. Can we talk a bit?" },
+      "again": { "ja": "また来た。……いいよ。何回でも。", "en": "Back again. ...It's fine. As many times as you want." },
+      "exit": { "ja": "じゃあ。……また、あとで。", "en": "Later. ...See you again." }
+    },
+    "npc_17_allen": {
+      "morning": { "ja": "おはよ、相棒！ 今日も一緒にいこうぜ。", "en": "Morning, partner! Let's do today together too." },
+      "hello": { "ja": "お、相棒じゃん。どうした？", "en": "Oh, it's my partner. What's up?" },
+      "callout": { "ja": "なあ相棒、ちょっといいか？", "en": "Hey partner, got a sec?" },
+      "again": { "ja": "また来たのか。いいぜ、何回でも。", "en": "Back again? Sure, anytime." },
+      "exit": { "ja": "じゃあな、相棒。またあとで！", "en": "Later, partner. See you!" }
+    },
+    "npc_18_lance": {
+      "morning": { "ja": "おはよ。……キミの顔見たら、一気に目ぇ覚めた。", "en": "Morning. ...Seeing you woke me right up." },
+      "hello": { "ja": "お、来てくれたじゃん。うれしい。", "en": "Oh, you came. That makes me happy." },
+      "callout": { "ja": "ねえ、ちょっとだけ俺に時間ちょうだい？", "en": "Hey, give me a little of your time?" },
+      "again": { "ja": "また来てくれたの？ ……俺のこと、好きでしょ。", "en": "You came again? ...You like me, huh." },
+      "exit": { "ja": "もう行っちゃうの？ じゃ、また後でね。", "en": "Leaving already? See you later then." }
+    },
+    "npc_19_celine": {
+      "morning": { "ja": "おはよ。……すっぴん、あなたにならちょっとだけ見せてもいいかな。", "en": "Morning. ...Maybe I'd let you see me without makeup. A little." },
+      "hello": { "ja": "あ、来てくれたんだ。……待ってたよ？", "en": "Oh, you came. ...I was waiting, you know?" },
+      "callout": { "ja": "ねえ。……ちょっとだけ、わたしに時間くれる？", "en": "Hey. ...Can you give me a little time?" },
+      "again": { "ja": "また来てくれたんだ。ふふ、悪い気はしないよ。", "en": "You came again. Hehe, I don't mind." },
+      "exit": { "ja": "もう行くの？ ……次は、もっと長くいてね。", "en": "Leaving already? ...Stay longer next time." }
+    },
+    "npc_20_marlene": {
+      "morning": { "ja": "おはよう。ちゃんと寝られた？ 朝ごはんは食べなきゃだめよ。", "en": "Morning. Did you sleep well? Don't skip breakfast." },
+      "hello": { "ja": "あら、来てくれたのね。どうしたの？", "en": "Oh, you came. What is it, dear?" },
+      "callout": { "ja": "ちょっといいかしら。あなたと話したかったのよ。", "en": "Do you have a moment? I wanted to talk to you." },
+      "again": { "ja": "また来てくれたのね。いつでもいらっしゃい。", "en": "You came again. You're always welcome." },
+      "exit": { "ja": "もう行くの？ 体に気をつけてね。", "en": "Off already? Take care of yourself." }
     }
   }
 }

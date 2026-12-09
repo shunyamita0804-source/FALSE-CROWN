@@ -388,7 +388,7 @@ export function fillChat(text: string, vars: Record<string, string>): string {
 }
 
 /** その人の一人称（台詞の点検用） */
-export const firstPerson = (npc: NpcId): string => (['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo'].includes(npc) ? '俺' : '私');
+export const firstPerson = (npc: NpcId): string => (['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance'].includes(npc) ? '俺' : npc === 'npc_19_celine' ? 'わたし' : '私');
 
 /** 話題が開くまでの残り（点検・開発者メニュー用）：その人の話題の数と、使った数 */
 export function topicStock(s: GameState, npc: NpcId): { total: number; used: number } {

@@ -257,7 +257,7 @@ export interface PmWho {
  * 自分がモテると分かっている人（2026-12-04 本人「ロザリーやフェリックスを異性から推すなら、人気だからそれなりの誠意が要ると言われ、受付に来るように言われる」）。
  * 異性から夕食に誘われると、すぐには受けず、人目のある受付まで来させる（来なかったり、ほかの人も呼んでいたりもする）
  */
-export const PROUD = new Set<CharId>(['npc_10_kujo', 'npc_11_kisaragi'] as CharId[]);
+export const PROUD = new Set<CharId>(['npc_10_kujo', 'npc_11_kisaragi', 'npc_19_celine'] as CharId[]);
 
 /**
  * 関係を進める時のブレーキ（0〜100。高いほど慎重）。大胆さ（自分から動く・色恋）で下がり、信頼で下がる（誠実さを見せれば緩む）。

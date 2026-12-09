@@ -46,7 +46,7 @@ describe('データ', () => {
   });
 
   it('一人称が決めどおり（俺＝マイク・ダニー・ヴィクター・フェリックス、ほかは私）', () => {
-    const ore = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo']);
+    const ore = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance']);
     for (const ev of Object.values(data.events) as { lines?: Record<string, Record<string, string | string[]>> }[]) {
       for (const [npc, ls] of Object.entries(ev.lines ?? {})) {
         const text = Object.values(ls).flat().join('');

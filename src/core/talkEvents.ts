@@ -60,7 +60,7 @@ export const TALK = {
 };
 
 /** いきなり異性の段から入れる人（ロザリー・ココ・リチャード。2026-12-04 本人OK） */
-const LOVE_EARLY = new Set<string>(['npc_11_kisaragi', 'npc_03_kurose', 'npc_04_mido']);
+const LOVE_EARLY = new Set<string>(['npc_11_kisaragi', 'npc_03_kurose', 'npc_04_mido', 'npc_18_lance', 'npc_19_celine']);
 const genderOfNpc = (id: CharId): 'm' | 'f' | undefined => (id === 'hero' ? undefined : NPC_BY_ID[id as NpcId]?.gender);
 
 export type Line = { s: string; t: string; e?: string };
@@ -95,7 +95,7 @@ export const TALK_EVENTS = DATA.events;
 
 const STYLE_INDEX: Record<string, number> = { casual: 0, polite: 1, stern: 2, lady: 3, elder: 4 };
 /** 一人称が「俺」の人（ほかは「私」）。口調の型の行の {I} を埋める */
-const ORE = new Set<string>(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo']);
+const ORE = new Set<string>(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance']);
 const toneOf = (row: Row, npc: CharId): string => (row[STYLE_INDEX[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0])
   .replace(/\{I\}/g, ORE.has(npc) ? '俺' : '私').replace(/\{you\}/g, YOU[npc] ?? 'あなた');
 
