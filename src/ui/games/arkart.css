@@ -48,3 +48,13 @@ html.ark-field-controls .hall-quick .ark-infect-primary {right:170px;border-colo
 html.ark-field-controls .hall-quick .ark-inspect-primary {right:calc(35px + var(--safe-right,0px));bottom:calc(55px + var(--safe-bottom,0px));}
 html.ark-field-controls .hall-quick .ark-infect-primary {right:calc(170px + var(--safe-right,0px));bottom:calc(55px + var(--safe-bottom,0px));}
 html.ark-field-controls .prompt {display:none!important;}
+/* Delivered action faces; label remains live text for localization and accessibility. */
+html.ark-field-controls .hall-quick .ark-inspect-primary,
+html.ark-field-controls .hall-quick .ark-infect-primary {border:0;background:transparent center/100% 100% no-repeat;box-shadow:none;justify-content:flex-end;padding-bottom:17px;font-size:20px;text-shadow:0 1px 3px #000,0 1px 3px #000;}
+html.ark-field-controls .hall-quick .ark-inspect-primary {background-image:url('/assets/ui/ark/ark_action_inspect_idle.webp');}
+html.ark-field-controls .hall-quick .ark-inspect-primary:active {background-image:url('/assets/ui/ark/ark_action_inspect_pressed.webp');}
+html.ark-field-controls .hall-quick .ark-inspect-primary:disabled {background-image:url('/assets/ui/ark/ark_action_inspect_disabled.webp');}
+html.ark-field-controls .hall-quick .ark-infect-primary {background-image:url('/assets/ui/ark/ark_action_infect_idle.webp');}
+html.ark-field-controls .hall-quick .ark-infect-primary:active {background-image:url('/assets/ui/ark/ark_action_infect_pressed.webp');}
+html.ark-field-controls .hall-quick .ark-infect-primary:disabled {background-image:url('/assets/ui/ark/ark_action_infect_disabled.webp');}
+html.ark-field-controls .ark-inspect-primary:before,html.ark-field-controls .ark-infect-primary:before {display:none;}

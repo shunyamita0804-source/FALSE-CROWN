@@ -16,9 +16,10 @@ const fs = require("node:fs");
       if(role==='button' && !(await loc.isVisible().catch(()=>false))){
         const inspect=oldRole('button',{name:'調べる',exact:true});
         if(await inspect.waitFor({state:"visible",timeout:2000}).then(()=>true).catch(()=>false)) {
-          await page.waitForTimeout(150);await inspect.tap();
-          await page.waitForTimeout(200);
-          if(!(await loc.isVisible().catch(()=>false))) {await inspect.tap();await page.waitForTimeout(200);}
+          // Fixture teleports must reach the model before computing the context menu.
+          await page.waitForFunction(()=>{const G=window.__fc?.G,s=G?.state?.match?.state,a=G?.state?.actors.hero,p=s?.p?.hero?.pos;return s?.phase!=='explore'||a?.pos.room!=='ark_exploration'||(p&&p.x===a.pos.x&&p.y===a.pos.y);},null,{timeout:5000});
+          await inspect.tap();
+          await loc.waitFor({state:'visible',timeout:3000});
         }
       }
       return tap(...args);
@@ -81,7 +82,7 @@ const fs = require("node:fs");
     await page.waitForTimeout(450);
   };
   try {
-    await page.goto("http://localhost:4173/FALSE-CROWN/");
+    await page.goto(process.env.ARK_PREVIEW_URL || "http://localhost:4173/FALSE-CROWN/");
     await page.getByText("開発者メニュー", { exact: true }).tap();
     if (process.env.ARK_ART) await require("./check-ark-art-fixtures.cjs").gallery(page,check,shot);
     await page.getByRole("button", { name: /PANDEMIC ARK/ }).tap();
@@ -432,6 +433,17 @@ const fs = require("node:fs");
       console.log(`${passed}/${total} movement`);
       if (passed !== total) process.exitCode = 1;
       return;
+    }
+    if (process.env.ARK_DESIGN_ONLY) {
+      await require('./check-ark-art-fixtures.cjs').field(page,check,shot);
+      await page.evaluate(()=>{const {G}=window.__fc,s=G.state.match.state;G.state.actors.hero.pos={room:'ark_exploration',x:75,y:24,dir:'up'};G.state.actors.hero.step=undefined;s.p.hero.pos={x:75,y:24};});
+      await page.waitForTimeout(1200);
+      check('secret entrance uses separately sorted delivered frame layers',await page.evaluate(()=>{
+        const cs=window.__fc.field().worldCanvases;const a=cs.get('ark_art_prop_secret_0_0_back'),b=cs.get('ark_art_prop_secret_0_0_front');return !!a&&!!b&&a.img.depth<b.img.depth;
+      }));
+      await shot('art-04-secret-entry');
+      check('no uncaught browser errors',errors.length===0,errors.join(';'));
+      console.log(`${passed}/${total} design`);if(passed!==total)process.exitCode=1;return;
     }
     await page.evaluate(() => {
       const s = window.__fc.G.state.match.state;

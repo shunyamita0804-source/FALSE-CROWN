@@ -345,21 +345,6 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
             a.id === "power" ||
             a.id === "library",
         )) {
-          g.fillStyle = "#11222f";
-          g.fillRect(
-            (a.terminal.x - 0.45) * 32,
-            (a.terminal.y - 0.4) * 32,
-            62,
-            34,
-          );
-          g.strokeStyle = a.color;
-          g.lineWidth = 2;
-          g.strokeRect(
-            (a.terminal.x - 0.45) * 32,
-            (a.terminal.y - 0.4) * 32,
-            62,
-            34,
-          );
           g.fillStyle = "#b9e8df";
           g.font = "bold 13px sans-serif";
           g.fillText(
@@ -373,7 +358,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
                     ? "▣ 納品/予防"
                     : "▣ 納品",
             (a.terminal.x + 0.5) * 32,
-            (a.terminal.y + 0.3) * 32,
+            (a.terminal.y + 1.1) * 32,
           );
         }
         const hero = ark2Player(s, "hero");
