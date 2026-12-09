@@ -104,7 +104,7 @@
     "title": "最後の王座",
     "goal": "複数種の競技で先に3勝",
     "practice": "各ステージの練習を選択",
-    "attention": "ピース補助不可",
+    "attention": "メダル補助不可",
     "visibility": "when_available",
     "practice_rewards": false,
     "rule_source": "runtime_current_rules"

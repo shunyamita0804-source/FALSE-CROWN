@@ -1,6 +1,6 @@
 /**
  * 交渉・約束・裏切りの評価。NPC 同士もプレイヤー相手も同じ関数を使う（プレイヤー専用の補正なし）。
- * 評価は「ピース換算の効用」で行い、受諾/拒否/対案と、その理由（台詞キー）を返す。
+ * 評価は「メダル換算の効用」で行い、受諾/拒否/対案と、その理由（台詞キー）を返す。
  */
 import { addFriend, daily, FRIEND, friendOf, friendWeight, isTrueAlly, pieceGiftGain, respectWeight } from '../core/friendship';
 import { t } from '../i18n/i18n';
@@ -16,7 +16,7 @@ export interface Proposal {
   kind: DealKind | 'accuse';
   from: CharId;
   to: CharId;
-  /** from→to に今すぐ渡すピース（負なら to→from を要求） */
+  /** from→to に今すぐ渡すメダル（負なら to→from を要求） */
   payNow: number;
   /** 条件成立後に from→to へ支払う約束 */
   payOnSuccess: number;
@@ -48,7 +48,7 @@ export interface Verdict {
 const P = (id: CharId) => (id === 'hero' ? null : NPC_BY_ID[id as NpcId]);
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-/** ピース1個の主観価値 */
+/** メダル1枚の主観価値 */
 export function pieceValue(state: GameState, id: CharId): number {
   const def = P(id);
   const greed = def ? def.personality.greed / 100 : 0.5;
@@ -115,7 +115,7 @@ export function evaluate(state: GameState, p: Proposal): Verdict {
   }
   const per = def.personality;
   const prof = PROFILES[def.id];
-  // 翌日のメインマッチでは、前の夜の棟の気持ちも入る（core/wing.ts。それ以外の時は記録の値そのもの）
+  // 翌日のクラウン・マッチでは、前の夜の棟の気持ちも入る（core/wing.ts。それ以外の時は記録の値そのもの）
   const r = matchRel(state, me, p.from);
   const pv = pieceValue(state, me);
   const aff = affinity(state, me, p.from);
@@ -184,7 +184,7 @@ export function evaluate(state: GameState, p: Proposal): Verdict {
       const cost = iPerform ? p.planCost ?? 1 : p.planBack ? p.planCost ?? 0 : 0;
       if (cost >= 50) return { accept: false, reason: 'reject_principle', score: -cost };
       // 橘：信頼している仲間を不利にする依頼は額に関係なく拒否（planCost 側でも 99 を返す）
-      // 神崎：自分の期待改善が 0 以下の協力依頼は、ピースだけでは受けない
+      // 神崎：自分の期待改善が 0 以下の協力依頼は、メダルだけでは受けない
       if (def.rules.requireRational && iPerform && cost > 0.6) return { accept: false, reason: 'reject_principle', score: -cost };
       // 桐生：自分の不利だけを求める八百長は拒否
       if (def.id === 'npc_06_kiryu' && iPerform && cost > 2.5) return { accept: false, reason: 'reject_principle', score: -cost };
@@ -289,7 +289,7 @@ export function commit(state: GameState, p: Proposal, witnesses: CharId[] = []):
     const t = Math.max(0, Math.min(Math.min(p.payNow, 3), 6 - used));
     state.flags[key] = used + t;
     adjustRel(state, p.to, p.from, { like: 2, trust: t, debt: Math.min(2 * p.payNow, 10) });
-    // ピースを渡すと友好度が上がる（2026-12-06 本人。1 人 1 日 1 回、手持ちの少ない相手には重い）。受け取った側は動かない
+    // メダルを渡すと友好度が上がる（2026-12-06 本人。1 人 1 日 1 回、手持ちの少ない相手には重い）。受け取った側は動かない
     if (p.from === 'hero') addFriend(state, 'hero', p.to, pieceGiftGain(p.payNow, state.actors[p.to].pieces - p.payNow), daily(state, 'pieceGift'));
   } else if (p.kind === 'info_sell') {
     if (p.infoId) {

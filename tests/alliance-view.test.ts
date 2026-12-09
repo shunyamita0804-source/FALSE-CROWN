@@ -29,14 +29,14 @@ describe('同盟の図・引き抜き', () => {
     expect(knownAllyColor(s, K)).not.toBe(knownAllyColor(s, M));
   });
 
-  it('約束を守る人は、ピースを積まれても引き抜けない', () => {
+  it('約束を守る人は、メダルを積まれても引き抜けない', () => {
     const s = freshState(5);
     joinAlliance(s, KU, S);
     s.friend![KU] = 95;
     expect(poachVerdict(s, KU, 3)).toEqual({ accept: false, reason: 'never' });
   });
 
-  it('友好度とピースで引き抜ける人がいる。決まれば元の同盟を抜けて主人公の同盟に入る', () => {
+  it('友好度とメダルで引き抜ける人がいる。決まれば元の同盟を抜けて主人公の同盟に入る', () => {
     const s = freshState(5);
     joinAlliance(s, M, S);
     s.friend![M] = 20;

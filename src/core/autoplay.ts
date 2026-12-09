@@ -54,7 +54,7 @@ export async function autoAdvance(s: GameState, untilDay: number, untilPhase: Ph
         if (!isImplemented(mainMatchId(s, s.day))) return false;
         startMorning(s);
         // DAY1 試作：自己紹介の後のアセンブルパズル（CPU だけで進め、最終順位を同点時の優先順位にする）
-        // パズルの後はゲームホールで 30 分待ってメインマッチ（core/hallwait.ts）。旧セーブは朝の自由時間のまま
+        // パズルの後はゲームホールで 30 分待ってクラウン・マッチ（core/hallwait.ts）。旧セーブは朝の自由時間のまま
         if (s.day === 1 && isProto(s) && !s.assembly?.done) {
           runToEnd(s, assemblySlot(s));
           finishAssembly(s);
@@ -112,7 +112,7 @@ export async function autoAdvance(s: GameState, untilDay: number, untilPhase: Ph
         s.phase = 'night';
         break;
       case 'night':
-        // 夜も棟は分かれたまま（2026-12-01 本人の決定。翌日のメインマッチで棟が決め直される）
+        // 夜も棟は分かれたまま（2026-12-01 本人の決定。翌日のクラウン・マッチで棟が決め直される）
         free(phaseDuration('night'));
         s.phase = 'curfew';
         break;

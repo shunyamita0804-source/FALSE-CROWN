@@ -6,7 +6,7 @@ import { ROOMS } from '../src/world/maps';
 // 2026-12-05 本人「女性を主人公で選んだ場合は男性のトイレ、シャワーに立入不可に。2 周目や課金キャラでも念のため」
 describe('男女別のトイレ・シャワーは主人公の性別で入れる所が決まる', () => {
   const ids = Object.keys(ROOMS).filter((r) => /(toilet|shower)_(male|female)$/.test(r));
-  it('男女別の部屋が 8 つ（生活棟・監獄棟 × トイレ・シャワー × 男女）ある', () => {
+  it('男女別の部屋が 8 つ（生活棟・奈落棟 × トイレ・シャワー × 男女）ある', () => {
     expect(ids.length).toBe(8);
     for (const r of ids) expect(ROOMS[r].gender, r).toBe(r.endsWith('_female') ? 'f' : 'm');
   });

@@ -1,5 +1,5 @@
 /**
- * 日程の見直し（本人の決定 2026-12-03）：メインマッチは 1 日 1 本。DAY1・DAY2 は新しい案が届くまで準備中（hold：棟分けだけ）、
+ * 日程の見直し（本人の決定 2026-12-03）：クラウン・マッチは 1 日 1 本。DAY1・DAY2 は新しい案が届くまで準備中（hold：棟分けだけ）、
  * DAY3 はクラウン・ゲート、7 人の日（DAY6）はクラウン・テリトリー。アウトブレイクとコントラバンドは日程から外す。
  */
 import { describe, expect, it } from 'vitest';
@@ -18,7 +18,7 @@ describe('日程の見直し 2026-12-03', () => {
       expect(s.lineup!.main).not.toContain('crown_contraband');
     }
   });
-  it('準備中の日の棟分け：所持ピースの多い順、同じならアセンブルパズルの順位', () => {
+  it('準備中の日の棟分け：所持メダルの多い順、同じならアセンブルパズルの順位', () => {
     const s = useNewDay1(freshState(5));
     const ids = aliveIds(s);
     s.tiePriority = [...ids].reverse();
@@ -28,7 +28,7 @@ describe('日程の見直し 2026-12-03', () => {
     expect(o[0]).toBe(ids[3]);
     expect(o.slice(1)).toEqual([...ids].reverse().filter((x) => x !== ids[3]));
   });
-  it('DAY1 から DAY7 の朝まで自動で進められ、各日の人数が日程どおり（DAY1 は 4 人が監獄棟へ）', async () => {
+  it('DAY1 から DAY7 の朝まで自動で進められ、各日の人数が日程どおり（DAY1 は 4 人が奈落棟へ）', async () => {
     let reached = 0;
     for (let seed = 1; seed <= 12; seed++) {
       const s = useNewDay1(freshState(seed));

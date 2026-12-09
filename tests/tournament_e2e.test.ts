@@ -1,9 +1,9 @@
 /**
  * 大会の通し検証（画面なし・自動）。新しい大会を始めてから決勝・主人公の脱落まで、日ごとに次を確かめる。
- * - 各日の人数が日程表どおり（メイン・監獄の人数、1 日 1 人だけ脱落）
+ * - 各日の人数が日程表どおり（メイン・奈落の人数、1 日 1 人だけ脱落）
  * - 競技の割り当て（lineup）が大会の始めに決まり、その日の人数で遊べる競技で、保存・再開しても変わらない
  * - 保存（セーブの包み → 検証 → 移し替え）して再開しても、その後の大会の進み方が変わらない
- * - ピースは負にならず、脱落者は 0。救いのメダルは各日のメインの 1 位に渡る
+ * - メダルは負にならず、脱落者は 0。救いの鍵は各日のメインの 1 位に渡る
  * - 主人公が脱落したら、そこで大会が終わる（次の日へ進まない）
  * 画面の操作（集合移動・会話・作戦時間）は含まない。それは scripts/check-*.cjs で別に確かめる。
  */
@@ -59,7 +59,7 @@ async function runTournament(seed: number, opts: { free?: boolean; resumeAt?: nu
     const pr = prisonMatchId(s, d);
     if (sch.prison > 0) {
       expect(pr).toBeTruthy();
-      expect(poolPlayers(pr!), `DAY${d} 監獄 ${pr}`).toContain(sch.prison);
+      expect(poolPlayers(pr!), `DAY${d} 奈落 ${pr}`).toContain(sch.prison);
     } else expect(pr).toBeNull();
     // 保存して再開（指定の日）。割り当ても、その後の進み方も変わらない
     if (opts.resumeAt === d) {
@@ -84,10 +84,10 @@ async function runTournament(seed: number, opts: { free?: boolean; resumeAt?: nu
       expect(aliveIds(s).length).toBe(2);
       return { endDay: d, heroOut: false, champion: s.today.mainRanking![0] };
     }
-    expect(rec.prisonRanking!.length, `DAY${d} 監獄マッチの人数`).toBe(sch.prison);
-    // 救いのメダルはメインの 1 位に
+    expect(rec.prisonRanking!.length, `DAY${d} 奈落マッチの人数`).toBe(sch.prison);
+    // 救いの鍵はメインの 1 位に
     if (d <= 9) expect((s.medals ?? []).find((m) => m.day === d)?.holder).toBe(rec.mainRanking![0]);
-    // 1 日に脱落するのは 1 人だけで、監獄マッチの最下位
+    // 1 日に脱落するのは 1 人だけで、奈落マッチの最下位
     const out = Object.values(s.actors).filter((a) => a.eliminatedDay === d);
     expect(out.length, `DAY${d} の脱落者`).toBe(1);
     expect(rec.prisonRanking!.at(-1)).toBe(out[0].id);
@@ -104,7 +104,7 @@ async function runTournament(seed: number, opts: { free?: boolean; resumeAt?: nu
 }
 
 describe('大会の通し検証（自動）', () => {
-  it('新しい大会 120 回：毎日の人数・競技・脱落・ピース・メダルが日程どおりで、主人公の脱落か決勝で正しく終わる', async () => {
+  it('新しい大会 120 回：毎日の人数・競技・脱落・メダル・救いの鍵が日程どおりで、主人公の脱落か決勝で正しく終わる', async () => {
     const ends: Record<string, number> = {};
     const champs: Record<string, number> = {};
     for (let seed = 1; seed <= 120; seed++) {

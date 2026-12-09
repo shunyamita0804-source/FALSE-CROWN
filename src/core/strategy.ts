@@ -140,7 +140,7 @@ export const roomById = (id: string | null | undefined) => STRATEGY_ROOMS.find((
  * 主人公への補正はない。
  */
 export function consultScore(state: GameState, slot: MatchSlot | null, a: CharId, b: CharId): number {
-  // 翌日のメインマッチでは、前の夜の棟の気持ち（監獄棟の団結・生活棟への対抗心）も入る（core/wing.ts）
+  // 翌日のクラウン・マッチでは、前の夜の棟の気持ち（奈落棟の団結・生活棟への対抗心）も入る（core/wing.ts）
   const r = matchRel(state, a, b);
   const per = a === 'hero' ? null : NPC_BY_ID[a as NpcId].personality;
   const mate = groupOf(slot, a).includes(b) ? 12 : 0;
@@ -277,7 +277,7 @@ export function resolveMeeting(state: GameState, slot: MatchSlot, st: StrategySt
       const [from, to] = consultScore(state, slot, a, b) >= consultScore(state, slot, b, a) ? [a, b] : [b, a];
       let p: Proposal = { kind: 'alliance', from, to, payNow: 0, payOnSuccess: 0, untilDay: state.day };
       let v = evaluate(state, p);
-      // 作戦時間も競技中：ピースの動く対案は飲まない（個人間のピースのやり取り無し、2026-12-01）
+      // 作戦時間も競技中：メダルの動く対案は飲まない（個人間のメダルのやり取り無し、2026-12-01）
       if (!v.accept && v.counter && (v.counter.payNow ?? 0) === 0 && (v.counter.payOnSuccess ?? 0) === 0) {
         p = { ...p, ...v.counter };
         v = evaluate(state, p);
@@ -294,7 +294,7 @@ export function resolveMeeting(state: GameState, slot: MatchSlot, st: StrategySt
       if (v.accept) commit(state, p, []);
     }
   }
-  // 救いのメダルの約束（同盟した相手、よく知る相手に）。履行は強制しない
+  // 救いの鍵の約束（同盟した相手、よく知る相手に）。履行は強制しない
   if (medalIssued(state.day)) {
     for (const a of npcs) for (const b of mt.members) {
       if (a === b || promised(state, a, b)) continue;

@@ -1,6 +1,6 @@
 /**
  * 朝（本人の依頼 2026-11-30）。台詞は data/life_morning.json、流れは app/game.ts（寝台・ノック・朝のつぶやき）と ui/talk.ts（朝のあいさつ）。
- * - 寝る時にアラームを掛ける：朝 6:00 から 30 分ごと（監獄棟は格子が開く 7:00 から）。起きた時刻から朝の自由時間が始まる。
+ * - 寝る時にアラームを掛ける：朝 6:00 から 30 分ごと（奈落棟は格子が開く 7:00 から）。起きた時刻から朝の自由時間が始まる。
  * - NPC の起きる時刻は人ごとにばらける（data の wake の幅の中で、日と人で決まる）。起きるまでは個室で眠っている。
  * - 眠っている人の扉を叩くと、眠りの浅い人は起きてくる。深い人は返事がないことが多い（日と人で決まる）。
  * - 朝の間、その日に初めて話しかけた時は朝のあいさつ。起きている人の頭の上に、ときどき朝の独り言・立ち話が出る。
@@ -17,7 +17,7 @@ import type { GameState } from './types';
 export const MORNING = {
   /** アラームを掛けられる時刻（分）。30 分ごと */
   alarms: [360, 390, 420, 450, 480, 510],
-  /** 監獄棟で掛けられるいちばん早い時刻（格子が開く 7:00） */
+  /** 奈落棟で掛けられるいちばん早い時刻（格子が開く 7:00） */
   prisonEarliest: 420,
   /** 何もしなければ 7:00 */
   standard: CLOCK.wake as number,
@@ -34,7 +34,7 @@ interface MorningPerson { wake: [number, number]; deep: boolean; sleepy: [string
 const DATA = morningJson as unknown as { people: Partial<Record<NpcId, MorningPerson>> };
 export const morningOf = (npc: NpcId): MorningPerson | undefined => DATA.people[npc];
 
-/** アラームの選択肢（監獄棟の房なら 7:00 から） */
+/** アラームの選択肢（奈落棟の房なら 7:00 から） */
 export function alarmChoices(prison: boolean): number[] {
   return MORNING.alarms.filter((m) => !prison || m >= MORNING.prisonEarliest);
 }

@@ -114,7 +114,7 @@ export function runToEndWatched(state: GameState, slot: MatchSlot, onMove: () =>
   if (!engine.done(slot.state)) throw new Error(`${slot.id}: 終局しませんでした`);
 }
 
-/** CPU だけで最後まで進める（プレイヤー不参加の監獄マッチなど） */
+/** CPU だけで最後まで進める（プレイヤー不参加の奈落マッチなど） */
 export function runToEnd(state: GameState, slot: MatchSlot): void {
   const engine = engineOf(slot.id);
   for (let guard = 0; guard < 100000 && !engine.done(slot.state); guard++) {

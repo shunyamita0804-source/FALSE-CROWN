@@ -61,7 +61,7 @@ describe('裏ルート：挑める日と条件', () => {
 });
 
 describe('裏ルート：結果の清算（1 回だけ）', () => {
-  it('H01：成功で 3 ピース。2 回目は無い。失敗するとその日は挑めない', () => {
+  it('H01：成功で 3 メダル。2 回目は無い。失敗するとその日は挑めない', () => {
     const s = at(2);
     const p = s.actors.hero.pieces;
     settleHidden(s, 'h01', { hero: 1 }, [['hero']]);
@@ -105,7 +105,7 @@ describe('裏ルート：結果の清算（1 回だけ）', () => {
     expect(b.flags.h04_cleared).toBe(true);
   });
 
-  it('H05：1 回だけ。成功で 5 ピース。成功でも失敗でも奥の扉は開く', () => {
+  it('H05：1 回だけ。成功で 5 メダル。成功でも失敗でも奥の扉は開く', () => {
     const s = at(4);
     beginHidden(s, 'h05');
     expect(canStartHidden(s, 'h05')).toMatchObject({ why: 'once' });
@@ -117,7 +117,7 @@ describe('裏ルート：結果の清算（1 回だけ）', () => {
     expect(t.actors.hero.pieces).toBe(p + 5);
   });
 
-  it('H06：最初は扉の料金と参加費で 4、2 回目からは 2。勝つと 6 ピースと黒い扉', () => {
+  it('H06：最初は扉の料金と参加費で 4、2 回目からは 2。勝つと 6 メダルと黒い扉', () => {
     const s = at(5);
     s.actors.hero.pieces = 10;
     const p = s.actors.hero.pieces;
@@ -174,7 +174,7 @@ describe('裏ルート：代替経路と結末', () => {
     expect(canUseLift(s)).toBe(false);
   });
 
-  it('ピース 0、裏ゲームに触れずに、昇降機の道だけで解放の準備まで届く', () => {
+  it('メダル 0、裏ゲームに触れずに、昇降機の道だけで解放の準備まで届く', () => {
     const s = at(8);
     s.actors.hero.pieces = 0;
     s.flags.svc_permit = true;

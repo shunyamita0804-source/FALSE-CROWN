@@ -19,7 +19,7 @@ describe('大会の競技の割り当て（lineup）', () => {
     }
   });
 
-  it('2,000 回の抽選で、どの日も人数に合う競技が入り、同じ系統は 1 回だけ。メインと監獄版も重ならない', () => {
+  it('2,000 回の抽選で、どの日も人数に合う競技が入り、同じ系統は 1 回だけ。メインと奈落版も重ならない', () => {
     const fam = new Map([...MAIN_POOL.pool, ...PRISON_POOL.pool].map((e) => [e.id, e.family]));
     const seen = new Map<string, number>();
     for (let seed = 1; seed <= 2000; seed++) {
@@ -34,11 +34,11 @@ describe('大会の競技の割り当て（lineup）', () => {
       const fams = [...l.main, ...l.prison].filter((x): x is string => !!x && fam.has(x)).map((x) => fam.get(x));
       expect(new Set(fams).size).toBe(fams.length);
     }
-    // メインが今の並び（M02・M03・M05 がメインにいる）間は、その監獄版は出ない
+    // メインが今の並び（M02・M03・M05 がメインにいる）間は、その奈落版は出ない
     expect(seen.get('q02') ?? 0).toBe(0);
     expect(seen.get('q03') ?? 0).toBe(0);
     expect(seen.get('q05') ?? 0).toBe(0);
-    // 監獄の競技は偏りすぎない（10 本のうち、どれも 1 割以上の大会に出る）
+    // 奈落の競技は偏りすぎない（10 本のうち、どれも 1 割以上の大会に出る）
     for (const id of ['p01', 'p02', 'p03', 'p04', 'p05', 'p06', 'p07', 'p08', 'p09', 'p10']) expect(seen.get(id) ?? 0, id).toBeGreaterThan(200);
   });
 
@@ -48,7 +48,7 @@ describe('大会の競技の割り当て（lineup）', () => {
     CONFIG.schedule.forEach((d, i) => expect(l.main[i]).toBe(d.main));
   });
 
-  it('メインも抽選にした時（新しいメインがそろった後）も、2,000 回すべて埋まる。M02・M03・M05 が外れると監獄版が出る', () => {
+  it('メインも抽選にした時（新しいメインがそろった後）も、2,000 回すべて埋まる。M02・M03・M05 が外れると奈落版が出る', () => {
     const main: Pool = { mode: 'draw', pool: [
       { id: 'm01', players: [8, 9, 10, 11, 12], family: 'piece' },
       { id: 'n_role', players: [6, 7, 8, 9, 10, 11, 12], family: 'role' },
@@ -91,7 +91,7 @@ describe('大会の競技の割り当て（lineup）', () => {
   });
 });
 
-describe('監獄版 Q02・Q03・Q05', () => {
+describe('奈落版 Q02・Q03・Q05', () => {
   const runs = (id: string, n: number, seeds = 20) => {
     const firsts: Record<string, number> = {};
     let rounds = 0;

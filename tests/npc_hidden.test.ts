@@ -44,8 +44,8 @@ describe('裏の性格', () => {
     expect(pr.kept / pr.n).toBeGreaterThan(0.97);
   });
 
-  it('引き抜き：0% の人はいない。欲の強い人はピースで、原則の人は仲間割れと友好度で動く。長い同盟ほど固い', () => {
-    // フェリックス（欲 8）：ピース 0 では動かず、10 なら動く
+  it('引き抜き：0% の人はいない。欲の強い人はメダルで、原則の人は仲間割れと友好度で動く。長い同盟ほど固い', () => {
+    // フェリックス（欲 8）：メダル 0 では動かず、10 なら動く
     const s = freshState(3);
     joinAlliance(s, FELIX, MIKE);
     s.friend![FELIX] = 50;
@@ -57,7 +57,7 @@ describe('裏の性格', () => {
     s.day = 1;
     const early = [0, 2, 4, 6, 8, 10].find((p) => poachVerdict(s, FELIX, p).accept) ?? 99;
     expect(late).toBeGreaterThan(early);
-    // ココ（原則に近い・仲間を売らない）：ピースを積んでも動かない
+    // ココ（原則に近い・仲間を売らない）：メダルを積んでも動かない
     const t = freshState(4);
     joinAlliance(t, COCO, EMILY);
     t.friend![COCO] = 60;

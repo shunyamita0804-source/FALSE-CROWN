@@ -114,9 +114,9 @@ export async function openFridge(): Promise<void> {
   G.save();
 }
 
-// ---------------- ワゴン・監獄棟の売店（2026-12-06） ----------------
+// ---------------- ワゴン・奈落棟の売店（2026-12-06） ----------------
 
-/** ワゴン（生活棟のリビング）・看守の窓口（監獄棟）で品を買う。買った品は袋に入り、会話の「差し入れ」で渡せる */
+/** ワゴン（生活棟のリビング）・看守の窓口（奈落棟）で品を買う。買った品は袋に入り、会話の「差し入れ」で渡せる */
 export async function openShop(kind: ShopKind): Promise<void> {
   const s = G.state!;
   if (s.phase === 'curfew') { await G.ui.showInspect(t('life.shopNight')); return; }
@@ -177,15 +177,15 @@ export async function giftMenu(npc: NpcId): Promise<{ text: string; expr: string
   if (!r) return null;
   Sound.se(r.taste === 'love' || r.kept ? 'confirm' : 'select');
   G.save();
-  // 監獄棟へ移る時に頼まれた品を届けた：お礼の台詞
+  // 奈落棟へ移る時に頼まれた品を届けた：お礼の台詞
   const thanks = r.kept ? requestLines(npc)?.thanks : undefined;
   if (thanks) return { text: fillLine(thanks), expr: 'smile' };
   return { text: fillLine(r.text), expr: r.expr };
 }
 
-// ---------------- 監獄棟の人への頼みごと ----------------
+// ---------------- 奈落棟の人への頼みごと ----------------
 
-/** 結果発表の後、監獄棟へ移る仲のいい人が、翌日の集合で届けてほしい品を頼む（本人の案 2026-11-30） */
+/** 結果発表の後、奈落棟へ移る仲のいい人が、翌日の集合で届けてほしい品を頼む（本人の案 2026-11-30） */
 export async function prisonRequests(): Promise<void> {
   const s = G.state!;
   const asks = makeRequests(s);
@@ -305,7 +305,7 @@ export function cgFor(npc: NpcId, story: { id: string }): string | null {
   return all[all.length - 1]?.id === story.id ? assetUrl(`cg/night/${npc}`) : null;
 }
 
-/** 消灯後に廊下へ出られるか（生活棟の個室で寝起きしている時だけ。監獄棟は房から出られない） */
+/** 消灯後に廊下へ出られるか（生活棟の個室で寝起きしている時だけ。奈落棟は房から出られない） */
 export function nightOutAllowed(): boolean {
   const s = G.state;
   if (!s || s.phase !== 'curfew') return false;

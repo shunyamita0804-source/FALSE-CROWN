@@ -1,7 +1,7 @@
 /**
  * 夜の大きめのイベント 3 つ（2026-12-04 本人「この形で作る」。叩きは共有フォルダ special_events_1203/）。
- * - ナイト・ブラフ：嘘つきのゲーム。賭けは明日の皿洗い（ピースは賭けない）。見抜いた人の「嘘の癖」が手帳に残る
- * - 直談判（監獄棟だけ）：食事の改善をオブザーバーに要求する。署名するか、交換条件を誰が引き受けるか
+ * - ナイト・ブラフ：嘘つきのゲーム。賭けは明日の皿洗い（メダルは賭けない）。見抜いた人の「嘘の癖」が手帳に残る
+ * - 直談判（奈落棟だけ）：食事の改善をオブザーバーに要求する。署名するか、交換条件を誰が引き受けるか
  * - 深夜ラジオ：その日に脱落者が出た夜、一人ずつ「今日の一言」。主人公の一言が、その場の人の好意と噂に残る
  * 共通の決まり（本人「何人か対応できる形に」）：言い出し役は hosts の順で主人公の棟にいる人、誰もいなければ棟で一番合う性格の人。
  * 1 夜に大きな出来事は 1 つ（誕生日会・アロー・ナイトを含む。takeBig）。それぞれ大会で 1 回、断ったら別の夜にまた誘われる。
@@ -207,7 +207,7 @@ export function resolvePetition(s: GameState, p: NightPlan, heroSigned: boolean,
   if (heroSigned) addFriend(s, 'hero', p.host, 2, `petition:${s.day}:host`);
   else if (end === 'won') for (const n of signers) adjustRel(s, n, 'hero', { like: -1 });
   const res = end === 'won' ? `通った（交換条件は${take === 'hero' ? shortName(s, 'hero') : shortName(s, p.host)}が引き受けた）` : end === 'none' ? '取り下げ（誰も引き受けなかった）' : '署名が足りず通らなかった';
-  finish(s, p, `DAY${s.day}：監獄棟の直談判（${shortName(s, p.host)}が言い出した）。${res}。署名：${[...signers.map((n) => shortName(s, n)), ...(heroSigned ? [shortName(s, 'hero')] : [])].join('・')}`, [], [p.host]);
+  finish(s, p, `DAY${s.day}：奈落棟の直談判（${shortName(s, p.host)}が言い出した）。${res}。署名：${[...signers.map((n) => shortName(s, n)), ...(heroSigned ? [shortName(s, 'hero')] : [])].join('・')}`, [], [p.host]);
   return end;
 }
 

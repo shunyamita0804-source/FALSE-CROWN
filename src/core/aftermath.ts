@@ -3,12 +3,12 @@
  * 画面から独立した決まりだけを置く（流れは app/aftermath.ts、台詞は data/life_after.json、案内の文は ui.json の after.*）。
  *
  * 仕組み：
- * - 競技の中で実際に起きたこと（約束を守った・破った、メダルで救った・回された、監獄マッチを生き残った）を「出来事」として記録する。
+ * - 競技の中で実際に起きたこと（約束を守った・破った、救いの鍵で救った・回された、奈落マッチを生き残った）を「出来事」として記録する。
  *   台詞は記録した出来事からしか作らない（起きていない裏切りや協力を台詞で作らない）。
  * - 主人公が当事者の出来事は、その相手と次に話した時に、短いやり取りで一度だけ出る（同じ出来事への反応は 1 回。done に残す）。
  *   強い理由のある人（謝りたい・礼を言いたい・抗議したい）は、自分から近づいてくる（1 日 AUTO.perDay 回まで、間をあける）。
  * - NPC 同士の出来事も同じ決まりで、本人の性格と関係で応じ方を決め、関係に残す（npcResolve）。主人公は居合わせた時だけ見聞きする。
- * - NPC は自分が当事者か、公開の結果（救いのメダル・監獄マッチ・脱落）だけで反応する。
+ * - NPC は自分が当事者か、公開の結果（救いの鍵・奈落マッチ・脱落）だけで反応する。
  * 主人公への補正は無い。乱数は日と人で決まる派生乱数だけ（読み込み直しても同じ）。
  */
 import { cinWantsApproach } from './cin_social';
@@ -86,10 +86,10 @@ export interface CoopRec { key: string; day: number; match: string; a: CharId; b
 export type HapKind = 'broke' | 'coopSplit' | 'rescued' | 'swapped' | 'survived';
 /**
  * 出来事。
- * - broke：a が b との約束を破った（paid は b が前払いしたピース）
- * - coopSplit：a と b が協力の約束を守り合ったのに、a は生活棟、b は監獄棟になった（a が助けられた側）
- * - rescued：a（メダルの持ち主）が b を救った。swapped：a のメダルで b が代わりに監獄棟へ（c が救われた人）
- * - survived：a が監獄マッチを生き残った（b はその日の脱落者）
+ * - broke：a が b との約束を破った（paid は b が前払いしたメダル）
+ * - coopSplit：a と b が協力の約束を守り合ったのに、a は生活棟、b は奈落棟になった（a が助けられた側）
+ * - rescued：a（救いの鍵の持ち主）が b を救った。swapped：a の救いの鍵で b が代わりに奈落棟へ（c が救われた人）
+ * - survived：a が奈落マッチを生き残った（b はその日の脱落者）
  */
 export interface Hap { id: string; day: number; kind: HapKind; a: CharId; b: CharId; c?: CharId; paid?: number; match?: string }
 
@@ -108,7 +108,7 @@ export interface AfterState {
   auto?: { day: number; n: number; last: number };
   /** NPC が主人公の部屋を訪ねた日 */
   visitDay?: number;
-  /** 監獄棟の出来事を済ませた日（ration・practice・pact・bars） */
+  /** 奈落棟の出来事を済ませた日（ration・practice・pact・bars） */
   prison?: Record<string, number>;
   /** 主人公と食事をした回数（人ごと）と、同じ卓を囲んだ最後の日 */
   mealWith?: Partial<Record<NpcId, { n: number; day: number }>>;
@@ -153,7 +153,7 @@ function pushHap(s: GameState, h: Omit<Hap, 'id' | 'day'>): Hap | null {
 }
 
 /**
- * メインマッチの結果発表（救いのメダルの後）に呼ぶ：その日の約束の結果と棟分けから出来事を作り、NPC 同士の出来事に応じる。
+ * クラウン・マッチの結果発表（救いの鍵の後）に呼ぶ：その日の約束の結果と棟分けから出来事を作り、NPC 同士の出来事に応じる。
  * 何度呼んでも 1 回だけ
  */
 export function recordMainAftermath(s: GameState, matchName = ''): Hap[] {
@@ -185,7 +185,7 @@ export function recordMainAftermath(s: GameState, matchName = ''): Hap[] {
   return out;
 }
 
-/** 監獄マッチの後（脱落の発表）：生き残った人を記録する */
+/** 奈落マッチの後（脱落の発表）：生き残った人を記録する */
 export function recordPrisonAftermath(s: GameState, out: CharId): Hap[] {
   const res: Hap[] = [];
   for (const id of s.today.prisonRanking ?? []) {
@@ -230,7 +230,7 @@ function paysBack(_s: GameState, breaker: CharId, style: string): boolean {
   return p.morality >= 55 || p.warmth >= 60;
 }
 
-/** 緩い約束（次は協力しよう）。結果発表の後に結ぶので、使うのは翌日のメインマッチから（その日の監獄マッチでは使い終えない） */
+/** 緩い約束（次は協力しよう）。結果発表の後に結ぶので、使うのは翌日のクラウン・マッチから（その日の奈落マッチでは使い終えない） */
 export function makePledge(s: GameState, from: CharId, to: CharId, note: string): Deal {
   const d: Deal = {
     id: uid(s, 'deal'), day: s.day, from, to, kind: 'pledge', payNow: 0, payOnSuccess: 0, untilDay: s.day + 2,
@@ -255,7 +255,7 @@ export function npcResolve(s: GameState): void {
         transfer(s, h.a, h.b, Math.min(h.paid ?? 0, s.actors[h.a].pieces), '約束の補償');
         adjustRel(s, h.b, h.a, { hostility: -4, trust: 3 });
       } else if (paysBack(s, h.a, style)) {
-        // ピースの無い約束：次の競技での埋め合わせを約束する
+        // メダルの無い約束：次の競技での埋め合わせを約束する
         makePledge(s, h.a, h.b, '埋め合わせ');
         adjustRel(s, h.b, h.a, { hostility: -3, trust: 2 });
       } else adjustRel(s, h.b, h.a, { hostility: 8, like: -4 });
@@ -293,7 +293,7 @@ export function reactionFor(s: GameState, npc: NpcId): Reaction | null {
   for (const h of A.haps) {
     if (!recent(s, h)) continue;
     const k = `${h.id}:${npc}`;
-    // 約束を破った：前払いのピースが無くても起きる（2026-12-01 から競技中の個人間のピースは無い。ゲート・ハイスト・アウトブレイクの約束）
+    // 約束を破った：前払いのメダルが無くても起きる（2026-12-01 から競技中の個人間のメダルは無い。ゲート・ハイスト・アウトブレイクの約束）
     if (h.kind === 'broke') {
       if (h.a === npc && h.b === 'hero') add({ role: 'theyBroke', key: k, hap: h, prio: 10 });
       if (h.a === 'hero' && h.b === npc) add({ role: 'heroBroke', key: k, hap: h, prio: 9 });
@@ -316,7 +316,7 @@ export function reactionFor(s: GameState, npc: NpcId): Reaction | null {
       if (h.a === 'hero' && friendOf(s, npc) >= AFTER.heroBackMin) add({ role: 'heroBack', key: k, hap: h, prio: 4 });
     }
   }
-  // 監獄棟で交わした「二人とも残ったら明日は組もう」：二人とも残った朝（合流の時間）に確かめる
+  // 奈落棟で交わした「二人とも残ったら明日は組もう」：二人とも残った朝（合流の時間）に確かめる
   for (const d of s.deals) {
     if (d.kind === 'pledge' && d.status === 'active' && d.note === PACT_NOTE && d.startsDay === s.day && (d.from === npc || d.to === npc) && (d.from === 'hero' || d.to === 'hero'))
       add({ role: 'pact', key: `pact:${d.id}:${npc}`, deal: d, prio: 6 });
@@ -338,7 +338,7 @@ export function reactionFor(s: GameState, npc: NpcId): Reaction | null {
   return out.sort((x, y) => y.prio - x.prio)[0];
 }
 
-export const PACT_NOTE = '監獄棟で：二人とも残ったら組む';
+export const PACT_NOTE = '奈落棟で：二人とも残ったら組む';
 
 /** 自分から近づいてきて話したい反応があるか（1 日の回数と間を守る） */
 export function wantsApproach(s: GameState, npc: NpcId): boolean {
@@ -375,7 +375,7 @@ export function reactionOpen(s: GameState, r: Reaction): Line[] {
     case 'theyBroke': {
       const paid = r.hap!.paid ?? 0;
       const st = brokeStyle(s, n, 'hero', paid);
-      // ピースの無い約束（0 で終わる版）は、競技名 {match} で話す
+      // メダルの無い約束（0 で終わる版）は、競技名 {match} で話す
       return [say(`tb.open.${st}${paid > 0 ? '' : '0'}`, st === 'defiant' ? 'smirk' : 'sad')];
     }
     case 'heroBroke': {
@@ -413,7 +413,7 @@ export function exposeAudience(s: GameState, breaker: NpcId): NpcId[] {
 export function reactionChoices(s: GameState, r: Reaction, tr: (k: string, v?: Record<string, string | number>) => string): Choice[] {
   const c = (id: string, v?: Record<string, string | number>): Choice => ({ id, label: tr(`after.c.${r.role}.${id}`, v) });
   switch (r.role) {
-    // ピースの無い約束：補償の代わりに「次の競技で埋め合わせを求める」、返金の代わりに「次は守ると約束する」
+    // メダルの無い約束：補償の代わりに「次の競技で埋め合わせを求める」、返金の代わりに「次は守ると約束する」
     // 4つ目「みんなに言う」（2026-12-04 特殊条件「裏切りの直後」）：同じ棟に聞かせる相手がいる時だけ
     case 'theyBroke': return [
       ...((r.hap!.paid ?? 0) > 0 ? [c('forgive'), c('compensate', { n: r.hap!.paid ?? 0 }), c('distance')] : [c('forgive'), c('makeup'), c('distance')]),
@@ -722,7 +722,7 @@ export function afterPairLines(s: GameState, h: Hap): Line[] {
   const [style, resp] = (A.picks[h.id] ?? 'excuse/compensate').split('/');
   const v = { match: h.match ?? '', target: h.c ? shortName(s, h.c) : '', n: h.paid ?? 0 };
   if (h.kind === 'broke') {
-    // ピースの無い約束は、競技名で話す版（0）と、補償の代わりに埋め合わせ（makeup）
+    // メダルの無い約束は、競技名で話す版（0）と、補償の代わりに埋め合わせ（makeup）
     const z = (h.paid ?? 0) > 0 ? '' : '0';
     const out: Line[] = [{ s: h.a, t: aLine(`tb.open.${style}${z}`, h.a, v), e: style === 'defiant' ? 'smirk' : 'sad' }];
     out.push({ s: h.b, t: aLine(`npc.v.${resp}${resp === 'compensate' ? z : ''}`, h.b, v), e: resp === 'forgive' ? 'normal' : 'wary' });
@@ -749,7 +749,7 @@ export function finishAfterPair(s: GameState, h: Hap, pick: 'watch' | 'step'): v
 
 // ---------------- 差し入れ ----------------
 
-/** その人が今日落ち込んでいるか（監獄棟から戻った、約束を破られた、親しい人が脱落した、メインマッチの順位が下の方だった） */
+/** その人が今日落ち込んでいるか（奈落棟から戻った、約束を破られた、親しい人が脱落した、クラウン・マッチの順位が下の方だった） */
 export function feelingDown(s: GameState, npc: NpcId): boolean {
   const A = afterOf(s);
   if (A.haps.some((h) => recent(s, h) && ((h.kind === 'survived' && h.a === npc) || (h.kind === 'broke' && h.b === npc) || (h.kind === 'swapped' && h.b === npc)))) return true;
@@ -816,7 +816,7 @@ export type VisitReason = { kind: 'reaction'; r: Reaction } | { kind: 'ally' };
 
 /**
  * 消灯後、主人公の部屋を訪ねてくる人（明確な理由がある時だけ。毎晩ではない）。
- * 生活棟の人だけ（監獄棟の房は鍵がかかる）。理由：謝りたい・礼を言いたい・抗議したい（その日の出来事）、同盟の提案
+ * 生活棟の人だけ（奈落棟の房は鍵がかかる）。理由：謝りたい・礼を言いたい・抗議したい（その日の出来事）、同盟の提案
  */
 export function visitCandidate(s: GameState): { npc: NpcId; why: VisitReason } | null {
   const A = afterOf(s);
@@ -846,9 +846,9 @@ export function visitCandidate(s: GameState): { npc: NpcId; why: VisitReason } |
   return null;
 }
 
-// ---------------- 監獄棟 ----------------
+// ---------------- 奈落棟 ----------------
 
-/** 監獄棟の仲間（主人公と同じく監獄棟にいる、生きている人） */
+/** 奈落棟の仲間（主人公と同じく奈落棟にいる、生きている人） */
 export const prisonMates = (s: GameState): NpcId[] => aliveNpcs(s).filter((n) => s.actors[n].house === 'prison');
 
 export const prisonDone = (s: GameState, what: string): boolean => afterOf(s).prison?.[what] === s.day;
@@ -890,16 +890,16 @@ export function heroHabit(s: GameState, tr: (k: string) => string): string {
 export function practice(s: GameState, npc: NpcId, heroHabitText: string): { mine: string; theirs: string } {
   markPrison(s, 'practice');
   const theirs = afterPerson(npc)?.habit ?? '';
-  const i1 = addInfo(s, { kind: 'profile', text: `${shortName(s, npc)}の癖：${theirs}（監獄棟の練習で見た）`, truth: true, about: [npc], source: npc, value: 1, tags: ['habit'] });
+  const i1 = addInfo(s, { kind: 'profile', text: `${shortName(s, npc)}の癖：${theirs}（奈落棟の練習で見た）`, truth: true, about: [npc], source: npc, value: 1, tags: ['habit'] });
   learn(s, 'hero', i1.id, npc, 0.9);
-  const i2 = addInfo(s, { kind: 'profile', text: `${shortName(s, 'hero')}の癖：${heroHabitText}（監獄棟の練習で見た）`, truth: true, about: ['hero'], source: 'hero', value: 1, tags: ['habit'] });
+  const i2 = addInfo(s, { kind: 'profile', text: `${shortName(s, 'hero')}の癖：${heroHabitText}（奈落棟の練習で見た）`, truth: true, about: ['hero'], source: 'hero', value: 1, tags: ['habit'] });
   learn(s, npc, i2.id, 'hero', 0.9);
   lifeFriend(s, npc, 2, `practice:${s.day}`);
   addRespect(s, npc, 2, `practice:${s.day}`);
   return { mine: heroHabitText, theirs };
 }
 
-/** 格子越しの夜話の相手（隣の房の人。今夜を生き残って監獄棟にいる人のうち、いちばん仲のいい人） */
+/** 格子越しの夜話の相手（隣の房の人。今夜を生き残って奈落棟にいる人のうち、いちばん仲のいい人） */
 export function barsPartner(s: GameState): NpcId | null {
   return prisonMates(s).sort((a, b) => friendOf(s, b) - friendOf(s, a))[0] ?? null;
 }
@@ -924,7 +924,7 @@ export function endReasonFor(s: GameState, out: CharId): string {
   return `${shortName(s, out)}の脱落（DAY${s.day}）で終了`;
 }
 
-/** 棟へ歩く時のつぶやき（監獄棟が 2 回目以降なら again） */
+/** 棟へ歩く時のつぶやき（奈落棟が 2 回目以降なら again） */
 export function walkLine(s: GameState, npc: NpcId): string | null {
   const w = afterPerson(npc)?.walk;
   if (!w) return null;

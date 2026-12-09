@@ -57,7 +57,7 @@ describe('データ', () => {
   });
 });
 
-describe('打算（ランキング・ピース）', () => {
+describe('打算（ランキング・メダル）', () => {
   it('1 位を落とそう：乗ると組む約束と狙う話が残り、相手への敵意が上がる。乗ったふりは相手に知らせる場面になる', () => {
     const s = setup();
     s.today.mainRanking = [LEON, COCO, 'hero', RICH, VIC, EMILY];
@@ -161,7 +161,7 @@ describe('特殊条件（友情の版）', () => {
     expect(rich).toContain('私'); expect(rich).toContain('君'); expect(rich).not.toMatch(/俺|お前/);
   });
 
-  it('監獄から戻った人：助けを期待していた人が来て、メダルを持っていたのに「立場じゃなかった」と言うと恨まれる', () => {
+  it('奈落から戻った人：助けを期待していた人が来て、救いの鍵を持っていたのに「立場じゃなかった」と言うと恨まれる', () => {
     for (const medal of [false, true]) {
       const s = setup(3);
       s.day = 3;
@@ -183,7 +183,7 @@ describe('特殊条件（友情の版）', () => {
     }
   });
 
-  it('最下位の夜：ピースを貸すと手帳に残り、翌日に返しに来る（返すかは性格しだい）', () => {
+  it('最下位の夜：メダルを貸すと手帳に残り、翌日に返しに来る（返すかは性格しだい）', () => {
     const s = setup(4);
     s.today.mainRanking = [LEON, 'hero', COCO, RICH, VIC, EMILY];
     setFriend(s, EMILY, 30);

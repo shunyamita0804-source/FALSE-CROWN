@@ -63,7 +63,7 @@
       "id": "npc_02_kanzaki.reject_principle.01",
       "npcId": "npc_02_kanzaki",
       "event": "reject_principle",
-      "text": "ピースは理由になりません。勝算を示してください。",
+      "text": "メダルは理由になりません。勝算を示してください。",
       "condition": {}
     },
     {
@@ -409,7 +409,7 @@
       "id": "npc_03_kurose.reject_principle.02",
       "npcId": "npc_03_kurose",
       "event": "reject_principle",
-      "text": "ピースをいくら積まれても、誰かを落とすお手伝いはしません。",
+      "text": "メダルをいくら積まれても、誰かを落とすお手伝いはしません。",
       "condition": {}
     },
     {
@@ -850,7 +850,7 @@
       "id": "npc_04_mido.main_low.02",
       "npcId": "npc_04_mido",
       "event": "main_low",
-      "text": "監獄も商機になり得る。",
+      "text": "奈落も商機になり得る。",
       "condition": {}
     },
     {
@@ -1600,7 +1600,7 @@
       "id": "npc_06_kiryu.loan_request.01",
       "npcId": "npc_06_kiryu",
       "event": "loan_request",
-      "text": "ちょっとピースが足りない。借りられるか？",
+      "text": "ちょっとメダルが足りない。借りられるか？",
       "condition": {}
     },
     {
@@ -1874,7 +1874,7 @@
       "id": "npc_07_tachibana.prison_before.01",
       "npcId": "npc_07_tachibana",
       "event": "prison_before",
-      "text": "監獄でも、ルールはルール。ちゃんと聞いとかないとな。",
+      "text": "奈落でも、ルールはルール。ちゃんと聞いとかないとな。",
       "condition": {}
     },
     {
@@ -3467,7 +3467,7 @@
       "id": "npc_12_kuze.counter.01",
       "npcId": "npc_12_kuze",
       "event": "counter",
-      "text": "交換すべきはピースより知識ではないかな。",
+      "text": "交換すべきはメダルより知識ではないかな。",
       "condition": {}
     },
     {
@@ -3908,7 +3908,7 @@
       "id": "npc_15_helena.prison_before.01",
       "npcId": "npc_15_helena",
       "event": "prison_before",
-      "text": "監獄でも条件は同じ。ルールを全部聞いてから決めるわ。",
+      "text": "奈落でも条件は同じ。ルールを全部聞いてから決めるわ。",
       "condition": {}
     },
     {

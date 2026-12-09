@@ -1,5 +1,5 @@
 {
- "note": "情報の波紋の台詞（2026-12-06 本人案「ピースを優勝の鍵に」の 4 本目。決まりは core/ripple.ts、場面は app/ripple.ts）。各行は [文, 表情]。{other}＝話の相手（回した人・同じ話を聞いていた人・乗り換えた先）、{you}＝主人公、{n}＝口止めのピース。ownerMood は自分の話が回っていたと知った時の反応（angry 怒る／deal 取引を持ちかける／sad 落ち込む）で、deal の人だけ ownerPay・ownerRefuse がある。sorry・defy は主人公が謝った／言い返した時の返事。switch は約束を守る値が低い人の乗り換え、drift は合理性が高く情の薄い人の乗り換えの言い訳（結果発表の後）。ノーラ・マルタは参加者から外したので書いていない（generic に落ちる）。",
+ "note": "情報の波紋の台詞（2026-12-06 本人案「メダルを優勝の鍵に」の 4 本目。決まりは core/ripple.ts、場面は app/ripple.ts）。各行は [文, 表情]。{other}＝話の相手（回した人・同じ話を聞いていた人・乗り換えた先）、{you}＝主人公、{n}＝口止めのメダル。ownerMood は自分の話が回っていたと知った時の反応（angry 怒る／deal 取引を持ちかける／sad 落ち込む）で、deal の人だけ ownerPay・ownerRefuse がある。sorry・defy は主人公が謝った／言い返した時の返事。switch は約束を守る値が低い人の乗り換え、drift は合理性が高く情の薄い人の乗り換えの言い訳（結果発表の後）。ノーラ・マルタは参加者から外したので書いていない（generic に落ちる）。",
  "people": {
   "npc_02_kanzaki": {
    "ownerMood": "angry",

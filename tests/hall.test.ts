@@ -59,13 +59,13 @@ describe('ゲームホール（v4）', () => {
     expect(bad).toEqual([]);
   });
 
-  it('6 つの出入口：リビング・受付室・監獄棟・会議室 A・B・C は扉。どれも納品の出入口の前の床（扉や壁の上ではない）', () => {
+  it('6 つの出入口：リビング・受付室・奈落棟・会議室 A・B・C は扉。どれも納品の出入口の前の床（扉や壁の上ではない）', () => {
     const doors = Object.fromEntries(ROOMS[R].doors.map((d) => [d.id, d.to]));
     expect(doors).toEqual({ to_living: 'dining', to_reception: 'reception', to_prison: 'prison_cells', to_meeting_a: 'meeting_a', to_meeting_b: 'meeting_b', to_meeting_c: 'meeting_c' });
     const byExit: Record<string, string> = { to_living: 'living', to_reception: 'reception', to_prison: 'prison', to_meeting_a: 'meeting_a', to_meeting_b: 'meeting_b', to_meeting_c: 'meeting_c' };
     for (const d of ROOMS[R].doors) {
       const e = ex.find((x) => x.id === byExit[d.id])!;
-      // 接近点は納品の出入口のそば（1 マス以内）で、扉そのもの（出入口の範囲）の上ではない。監獄棟の門だけは通路の中を歩く（梁と柱を前景で重ねる）
+      // 接近点は納品の出入口のそば（1 マス以内）で、扉そのもの（出入口の範囲）の上ではない。奈落棟の門だけは通路の中を歩く（梁と柱を前景で重ねる）
       const near = (p: number[][], q: { x: number; y: number }) => [[0, 0], [T, 0], [-T, 0], [0, T], [0, -T]].some(([dx, dy]) => footIn(p, { x: q.x + dx / T, y: q.y + dy / T }));
       for (const t of d.tiles) expect(near(e.apron, t) || near(e.poly, t), `${d.id} (${t.x},${t.y})`).toBe(true);
       if (d.id !== 'to_prison') for (const t of d.tiles) expect(footIn(e.poly, t), `${d.id} (${t.x},${t.y}) が扉の上`).toBe(false);
@@ -204,7 +204,7 @@ describe('ゲームホール（v4）', () => {
     expect(bad).toEqual([]);
   });
 
-  it('鉄格子：棟分けの前は開いていて監獄棟へ通れる。閉じると通れない。開け閉めの途中は全幅をふさぐ。門の中に人がいる間は閉めない', () => {
+  it('鉄格子：棟分けの前は開いていて奈落棟へ通れる。閉じると通れない。開け閉めの途中は全幅をふさぐ。門の中に人がいる間は閉めない', () => {
     const s = freshState(5);
     const door = ROOMS[R].doors.find((d) => d.id === 'to_prison')!;
     const from = { x: 24, y: 13 };
@@ -214,7 +214,7 @@ describe('ゲームホール（v4）', () => {
     // 開いている時は、中央の 3 マス（扉の分の端は除く）が通れる
     const g0 = collisionOf(s, R);
     expect([23, 24, 25].every((x) => g0[16][x] === false)).toBe(true);
-    // 生活棟の参加者になると閉まる（立入制限で監獄棟へ入れない）
+    // 生活棟の参加者になると閉まる（立入制限で奈落棟へ入れない）
     s.actors.hero.house = 'living';
     expect(gateWanted(s)).toBe(false);
     expect(hallGateMode(s)).toBe('closing');
@@ -224,7 +224,7 @@ describe('ゲームホール（v4）', () => {
     expect(hallGateMode(s)).toBe('closed');
     expect(findPath(collisionOf(s, R), from, door.tiles[0], undefined, 20000)).toBeNull();
     expect(hallGateTiles(s).every((t) => t.y === 16)).toBe(true);
-    // 監獄棟へ入れるようになると開く（途中は通れない）
+    // 奈落棟へ入れるようになると開く（途中は通れない）
     s.actors.hero.house = undefined as never;
     expect(hallGateMode(s)).toBe('opening');
     expect(findPath(collisionOf(s, R), from, door.tiles[0], undefined, 20000)).toBeNull();
@@ -240,7 +240,7 @@ describe('ゲームホール（v4）', () => {
     expect(hallGateMode(s)).toBe('closing');
   });
 
-  it('監獄棟の扉は共同牢と往復できる（中央ホールの鉄扉は共同牢への片道）', () => {
+  it('奈落棟の扉は共同牢と往復できる（中央ホールの鉄扉は共同牢への片道）', () => {
     const s = freshState(6);
     const hero = s.actors.hero;
     const d = ROOMS[R].doors.find((x) => x.id === 'to_prison')!;

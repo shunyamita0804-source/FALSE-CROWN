@@ -94,7 +94,7 @@ export function canStartH08(s: GameState): boolean {
   return s.day >= HIDDEN_MIN_DAY.h08 && (hasItem(s, 'KEY_MIRROR') || hasItem(s, 'KEY_SERVICE')) && hasItem(s, 'DOC_CROWN') && hasItem(s, 'CORE01') && !!s.flags.ISOLATION_CONFIRMED;
 }
 
-/** H06 で、この挑戦に払うピース */
+/** H06 で、この挑戦に払うメダル */
 export const h06Fee = (s: GameState) => H06_ENTRY_FEE + (claimedAlready(s, 'h06:doorfee') ? 0 : H06_DOOR_FEE);
 
 export function canStartHidden(s: GameState, id: HiddenId): Can {

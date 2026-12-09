@@ -7,7 +7,7 @@
  *
  * 出来事の種類と印の名前：
  * - trouble:<人>          困りごと（life_scenes.json の troubles）
- * - request:<人>          監獄棟へ移る時の頼みごと（requests）
+ * - request:<人>          奈落棟へ移る時の頼みごと（requests）
  * - pair:<出来事の id>    人どうしの出来事（pairs。2〜4 人。出てくる全員の一覧に載る）
  * - talk:<id>:<人>        会話イベント（talk_events.json。言い出す人ごとに台詞が違うので人ごとに 1 つ）
  * - night:<人>            夜の館内で会う（night_out.json）
@@ -59,7 +59,7 @@ export function zukanEntries(npc: NpcId): ZukanEntry[] {
     if (ev.lines?.[npc]) out.push({ key: `talk:${id}:${npc}`, kind: 'talk', title: ev.title ?? id });
   }
   if (NIGHT[npc]) out.push({ key: `night:${npc}`, kind: 'night', title: NIGHT_PLACE[NIGHT[npc].place ?? ''] ?? '夜の館内で' });
-  if (L.requests[npc]) out.push({ key: `request:${npc}`, kind: 'request', title: '監獄棟への届け物' });
+  if (L.requests[npc]) out.push({ key: `request:${npc}`, kind: 'request', title: '奈落棟への届け物' });
   if (LATE[npc]?.letter) out.push({ key: `letter:${npc}`, kind: 'letter', title: '置き土産の手紙' });
   if (LOVER[npc]) {
     out.push({ key: `lover:${npc}`, kind: 'lover', title: '恋人になる' });

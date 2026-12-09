@@ -71,7 +71,7 @@ function proposeEditor(members: CharId[], extra: CharId[], name: (id: CharId) =>
 }
 
 /**
- * 門の依頼の画面：相手・ラウンド・門・ピース数を、払う前に全部見せる。返り値は門とピース数（やめたら null）。
+ * 門の依頼の画面：相手・ラウンド・門・メダル数を、払う前に全部見せる。返り値は門とメダル数（やめたら null）。
  * fixedGate は門を変えられない時（頼まれた側が値段だけ言い直す）、minPieces は最低の数。
  */
 function requestEditor(o: { who: CharId; name: string; round: number; have: number; gate?: Gate; pieces?: number; fixedGate?: boolean; minPieces?: number; heroDoer?: boolean; mb?: { m: Manner } }): Promise<{ gate: Gate; pieces: number } | null> {
@@ -88,13 +88,13 @@ function requestEditor(o: { who: CharId; name: string; round: number; have: numb
       clear(body);
       body.append(h('div', { class: 'req-who' }, face(o.who), h('b', null, o.name), h('span', { class: 'dim small' }, t('cg.roundN', { n: o.round + 1, max: CG_ROUNDS }))));
       body.append(h('div', { class: 'req-lbl' }, o.heroDoer ? t('req.inGate') : t('req.gate', { name: o.name })), h('div', { class: 'req-gates' }, GATES.map((g) => button(gateName(g), () => { if (o.fixedGate) return; gate = g; Sound.se('chip'); draw(); }, { small: true, disabled: o.fixedGate && g !== gate, cls: `cg-gbtn g-${g}${gate === g ? ' on' : ''}` }))));
-      // 競技中の個人間のピースのやり取りは無し（2026-12-01）：上限が 0 の間はピースの段を出さない
+      // 競技中の個人間のメダルのやり取りは無し（2026-12-01）：上限が 0 の間はメダルの段を出さない
       if (CG_DEAL.maxPieces > 0) body.append(h('div', { class: 'req-lbl' }, t('req.pieces'), h('span', { class: 'dim small' }, `　${t('req.have', { n: o.have })}`)),
         h('div', { class: 'req-step' },
           stepButton('minus', () => { if (n > min) { n--; Sound.se('chip'); draw(); } }, { disabled: n <= min }),
           h('b', { class: 'req-n' }, icon('piece_gold', 'ci-ic'), n ? String(n) : t('req.none')),
           stepButton('plus', () => { if (n < max) { n++; Sound.se('chip'); draw(); } }, { disabled: n >= max })));
-      // 払う前の確かめ：相手・ラウンド・門・ピース
+      // 払う前の確かめ：相手・ラウンド・門・メダル
       body.append(h('div', { class: 'req-sum' },
         h('span', null, h('small', null, t('req.sumWho')), h('b', null, o.name)),
         h('span', null, h('small', null, t('req.sumRound')), h('b', null, String(o.round + 1))),
@@ -527,7 +527,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (reply === 'yes') { api.say(gateLine(npc, tone, { gate: gateName(x.gate!), n: x.pieces ?? 0 }, x.id)); reportDeal(x); return; }
     const c = x.counter ? st().offers.find((y) => y.id === x.counter) : null;
     if (!c || c.replies.hero !== 'pending') { api.say(gateLine(npc, tone, { gate: gateName(x.gate!) }, x.id)); return; }
-    // 「それなら、2 ピースくれる？」
+    // 「それなら、2 メダルくれる？」
     api.say(gateLine(npc, 'req_price', { n: c.pieces ?? 0, gate: gateName(c.gate!) }, c.id));
     await answerPrice(c, npc, api);
   };
@@ -560,7 +560,7 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     else api.say(gateLine(npc, 'heard', {}, c.id));
   };
 
-  /** 主人公から頼む：門とピースを決めて出す */
+  /** 主人公から頼む：門とメダルを決めて出す */
   const askRequest = async (npc: NpcId, api: HallTalkApi, init: { gate?: Gate; pieces?: number } = {}) => {
     const mb = { m: 'equal' as Manner };
     const pick = await requestEditor({ who: npc, name: shortName(s, npc), round, have: heroPieces(), gate: init.gate, pieces: init.pieces, mb });

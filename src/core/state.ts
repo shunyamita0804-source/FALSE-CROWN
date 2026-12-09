@@ -249,9 +249,9 @@ export function publish(state: GameState, info: Omit<Info, 'id' | 'day' | 'sourc
   return i;
 }
 
-// ---------------- ピース ----------------
+// ---------------- メダル ----------------
 
-/** 原子的なピース移動。残高不足なら何もせず false */
+/** 原子的なメダル移動。残高不足なら何もせず false */
 export function transfer(state: GameState, from: CharId | 'host', to: CharId | 'host', amount: number, reason: string): boolean {
   if (amount < 0) return transfer(state, to, from, -amount, reason);
   if (amount === 0) return true;

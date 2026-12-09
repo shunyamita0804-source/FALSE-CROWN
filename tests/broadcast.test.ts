@@ -1,5 +1,5 @@
 /**
- * 監獄マッチ速報（生活棟のリビングのモニター、18:00〜19:00）と、結末画面・掲示板の救済後の名前。
+ * 奈落マッチ速報（生活棟のリビングのモニター、18:00〜19:00）と、結末画面・掲示板の救済後の名前。
  */
 import { describe, expect, it } from 'vitest';
 import { autoAdvance } from '../src/core/autoplay';
@@ -20,7 +20,7 @@ setStorage({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set
 
 const NPCS = ['n01', 'n02', 'n03', 'n04'] as const;
 
-describe('監獄マッチ速報：記録と公開', () => {
+describe('奈落マッチ速報：記録と公開', () => {
   it('速報用に 1 手ずつ記録しても、試合の結果は今までの進め方（runToEnd）と同じ', async () => {
     for (const e of PRISON_POOL.pool) {
       for (const n of e.players) {
@@ -70,7 +70,7 @@ describe('監獄マッチ速報：記録と公開', () => {
   });
 });
 
-/** DAY1 の監獄マッチの直前（主人公が生活棟）まで進めた状態を作る */
+/** DAY1 の奈落マッチの直前（主人公が生活棟）まで進めた状態を作る */
 async function livingDay1(seed: number): Promise<GameState | null> {
   const s = freshState(seed);
   s.phase = 'morning';
@@ -79,7 +79,7 @@ async function livingDay1(seed: number): Promise<GameState | null> {
   return s;
 }
 
-describe('監獄マッチ速報：生活棟の 18:00〜19:00', () => {
+describe('奈落マッチ速報：生活棟の 18:00〜19:00', () => {
   it('自由時間の間、参加者は動かず、脱落は 19:00 の確定まで反映しない。保存・再開しても同じ結果で確定する', async () => {
     let watched = 0;
     let checked = 0;
@@ -147,26 +147,26 @@ describe('監獄マッチ速報：生活棟の 18:00〜19:00', () => {
   });
 });
 
-describe('結末画面・掲示板：救いのメダルの入れ替え後の名前', () => {
-  it('「監獄棟：」の一覧が救済後の顔ぶれになる（古いセーブの記録も表示の時に直す）', () => {
+describe('結末画面・掲示板：救いの鍵の入れ替え後の名前', () => {
+  it('「奈落棟：」の一覧が救済後の顔ぶれになる（古いセーブの記録も表示の時に直す）', () => {
     const s = freshState(4);
     applyMainResult(s, aliveIds(s), {});
     const r = startRescueDay(s)!;
     const { prison, lowestLiving } = provisional(s);
     const saved = prison[0];
     applyRescue(s, r.order[0], saved);
-    const line = s.board.find((b) => b.text.includes('監獄棟：'))!.text;
+    const line = s.board.find((b) => b.text.includes('奈落棟：'))!.text;
     expect(line).toContain(nameOf(s, lowestLiving!));
-    expect(line.split('監獄棟：')[1].split('、')).not.toContain(nameOf(s, saved));
+    expect(line.split('奈落棟：')[1].split('、')).not.toContain(nameOf(s, saved));
     // 古いセーブ：一覧が救済前のまま残っている
     const old = line.replace(nameOf(s, lowestLiving!), nameOf(s, saved));
     s.board = s.board.map((b) => (b.text === line ? { ...b, text: old } : b));
-    expect(boardTexts(s).find((b) => b.text.includes('監獄棟：'))!.text).toBe(line);
+    expect(boardTexts(s).find((b) => b.text.includes('奈落棟：'))!.text).toBe(line);
   });
 
   it('入れ替えは一覧の名前だけ（他の文や、すでに入れ替え済みの文は変えない）', () => {
-    expect(swapPrisonName('DAY1 メインマッチ「M01」　監獄棟：甲、乙', '乙', '丙')).toBe('DAY1 メインマッチ「M01」　監獄棟：甲、丙');
+    expect(swapPrisonName('DAY1 クラウン・マッチ「M01」　奈落棟：甲、乙', '乙', '丙')).toBe('DAY1 クラウン・マッチ「M01」　奈落棟：甲、丙');
     expect(swapPrisonName('DAY1 脱落：乙', '乙', '丙')).toBe('DAY1 脱落：乙');
-    expect(swapPrisonName('監獄棟：甲、丙', '乙', '丙')).toBe('監獄棟：甲、丙');
+    expect(swapPrisonName('奈落棟：甲、丙', '乙', '丙')).toBe('奈落棟：甲、丙');
   });
 });

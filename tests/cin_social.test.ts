@@ -40,7 +40,7 @@ describe('インサイトの試合の後', () => {
     expect(takeCinRemark(state, other)).toBeNull();
   });
 
-  it('相手が守った時だけ、見返りのピースを今日の消灯までに払う約束になる（主人公は話して払う）', () => {
+  it('相手が守った時だけ、見返りのメダルを今日の消灯までに払う約束になる（主人公は話して払う）', () => {
     const { state, s } = played(8);
     const other = P.find((p) => p !== 'hero' && s.team[p] !== s.team.hero) as NpcId;
     s.socialDone = false;

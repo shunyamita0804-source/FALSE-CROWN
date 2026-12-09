@@ -1,5 +1,5 @@
 /**
- * クラウン・ハイスト（DAY2 メインマッチ候補の試作。仮の名前。docs/heist_proto.md）
+ * クラウン・ハイスト（DAY2 クラウン・マッチ候補の試作。仮の名前。docs/heist_proto.md）
  *
  * 11 人：警備 3 人 対 侵入 8 人（所属は公開）。8 区域の模型の上で、駒を同時に動かす。10 手。
  * 侵入側は金庫 3 か所（各 3 個、固有 ID 付き）から盗品を運び出し、10 手の後に 5 個以上搬出なら侵入側の勝ち。
@@ -13,7 +13,7 @@
  *
  * 試作値・補った仮定は data/heist_proto.json と docs/heist_proto.md。正式確定値ではない。
  * 同じ手の中の取り合い（取得・余分な開錠・同じ相手の捕獲）は、アセンブルパズルの優先順位（opts.priority）で一意に決める（試作の仮定）。
- * 得点はこの競技の中だけ（所持ピースとは別）。
+ * 得点はこの競技の中だけ（所持メダルとは別）。
  */
 import type { CharId } from '../data/characters';
 import { Rng } from '../core/rng';
@@ -31,7 +31,7 @@ export type Vault = 'VW' | 'VC' | 'VE';
 export type Side = 'guard' | 'intruder';
 
 export const HS_CONF = CONF;
-/** ピースの前払い（競技設計の原則 5）。数値は data/heist_proto.json の deal */
+/** メダルの前払い（競技設計の原則 5）。数値は data/heist_proto.json の deal */
 export const HS_DEAL = CONF.deal;
 /** 会話の札の調整値（設計メモ 2026-12-01） */
 export const HS_TALK = CONF.talk;
@@ -107,7 +107,7 @@ export type HsReply = 'pending' | 'yes' | 'cond' | 'no' | 'expired' | 'alt';
 export interface HsOfferReq {
   kind: OfferKind; to: CharId; zone?: Zone; target?: CharId;
   /** 言い出した人が「成功したら 1 点分ける」を添える */ share?: boolean;
-  /** 言い出した人が前払いするピース（0〜HS_DEAL.maxPay）。承諾でその場で渡す（MatchEngine.settle） */ pay?: number;
+  /** 言い出した人が前払いするメダル（0〜HS_DEAL.maxPay）。承諾でその場で渡す（MatchEngine.settle） */ pay?: number;
   /** 第三者の札：誰についての話か */ about?: CharId;
   /** tellSeen：運んでいた／いなかった */ seen?: 'carry' | 'empty';
   /** 会議室で、その場の全員の前で言った（証人）。成り立った約束を破ると、証人からの信頼も下がる */ room?: CharId[];
@@ -132,7 +132,7 @@ export interface HsOffer extends HsOfferReq {
   kept?: boolean | null;
   /** できた分配の約束 */
   shareId?: number;
-  /** ピースの前払いを済ませた（セーブに残るので二重に払わない） */
+  /** メダルの前払いを済ませた（セーブに残るので二重に払わない） */
   paid?: boolean;
   /** 承諾されたが、払う人の所持が足りず成立しなかった */
   void?: 'funds';
@@ -183,7 +183,7 @@ export interface HsTurnLog {
   delivered: { who: CharId; loot: string }[];
 }
 
-export interface HsEvent { kind: 'kept' | 'broken' | 'shareKept' | 'shareBroken' | 'refused' | 'lied'; a: CharId; b: CharId; turn: number; /** ピースを受け取った約束 */ paid?: number; /** 会議室の証人（破った時、証人からの信頼も半分の重さで下がる） */ wit?: CharId[] }
+export interface HsEvent { kind: 'kept' | 'broken' | 'shareKept' | 'shareBroken' | 'refused' | 'lied'; a: CharId; b: CharId; turn: number; /** メダルを受け取った約束 */ paid?: number; /** 会議室の証人（破った時、証人からの信頼も半分の重さで下がる） */ wit?: CharId[] }
 
 export interface HsState extends TjHolder {
   players: CharId[];
@@ -630,7 +630,7 @@ function vaultValue(v: HsView, me: CharId, vz: Vault): number {
 }
 
 /** 約束の重み（忠誠・道徳と相手への信頼）。真同盟は必ず守るので大きくする。
- * ピースを受け取った約束は、受けた時に決めた本心（keep）に従う：守ると決めたら重く、裏切ると決めたら守る気持ちは無い */
+ * メダルを受け取った約束は、受けた時に決めた本心（keep）に従う：守ると決めたら重く、裏切ると決めたら守る気持ちは無い */
 function honor(v: HsView, ctx: AiCtx, other: CharId, o?: HsOffer): number {
   if (v.trueAllies.includes(other)) return 50;
   if (o && o.pay && o.to === v.self && !o.void) return o.keep === false ? 0 : 3 + o.pay;
@@ -893,7 +893,7 @@ function replyTo(v: HsView, ctx: AiCtx, o: HsOffer): HsReplyOut {
     const owed = v.owe.some((x) => x.from === o.from && x.to === me);
     if ((mine >= 1 || owed) && !ally) return { r: 'no', reason: 'again' };
   }
-  // ピースの前払い：1 枚の重さは欲の強い人ほど大きい（競技点に直して）
+  // メダルの前払い：1 枚の重さは欲の強い人ほど大きい（競技点に直して）
   const paid = (o.pay ?? 0) * HS_DEAL.pieceWorth * (0.7 + P.greed / 100 * 0.6);
   let w = ((rel.trust - 50) / 50) * 0.5 + (rel.like / 100) * 0.5 + (P.loyalty / 100) * 0.4 + (P.followership / 100) * 0.4 - rel.hostility / 60 + (ally ? 0.8 : 0) + (o.share ? 0.45 : 0) + paid;
   if (o.kind === 'decoy') w -= 0.35;
@@ -1036,7 +1036,7 @@ function replyTalk(v: HsView, ctx: AiCtx, o: HsOffer): HsReplyOut {
       return ctx.rng.next() < p ? { r: 'yes' } : { r: 'no', reason: 'doubt' };
     }
     case 'spare': {
-      // 見返りは密告の情報だけ（ピースは使わない）。信じた密告が無ければ断る
+      // 見返りは密告の情報だけ（メダルは使わない）。信じた密告が無ければ断る
       const tipped = v.offers.some((x) => x.kind === 'inform' && x.from === o.from && x.to === me && x.reply === 'yes' && !x.wrong);
       if (!tipped) return { r: 'no', reason: 'spareNo' };
       let p = 0.35 + P.morality / 300 + P.loyalty / 500 - P.ambition / 400;
@@ -1147,7 +1147,7 @@ function shareKeep(v: HsView, ctx: AiCtx, a: HsAch): boolean {
 /** この手に持ちかける話（多くて 1 件）。相手は公開の盤面から選ぶ。主人公だけを選ぶ・避ける決まりは無い */
 function proposals(v: HsView, ctx: AiCtx, a: HsAct): HsOfferReq[] {
   const out = [...proposals0(v, ctx, a), ...talkProposals(v, ctx, a)];
-  // 損な役（囮・担当・狙い）を頼む時は、ピースを前払いすることがある（持っている人だけ。欲の強い人ほど出し渋る）
+  // 損な役（囮・担当・狙い）を頼む時は、メダルを前払いすることがある（持っている人だけ。欲の強い人ほど出し渋る）
   const P = ctx.personality;
   for (const r of out) {
     if (!['decoy', 'hold', 'other', 'target'].includes(r.kind) || r.share || ctx.pieces < 1) continue;
@@ -1341,7 +1341,7 @@ function talkView(s: HsState, me: CharId | null): Pick<HsView, 'known' | 'plans'
 }
 
 /**
- * 承諾された話のピースを、その場で前払いする（何度呼んでも同じ。払い終えた印 paid はセーブに残る）。
+ * 承諾された話のメダルを、その場で前払いする（何度呼んでも同じ。払い終えた印 paid はセーブに残る）。
  * 払う人の所持が足りなければ成立させない（借金にしない）。
  */
 export function settleHs(game: GameState, s: HsState): void {

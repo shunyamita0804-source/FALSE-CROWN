@@ -22,7 +22,7 @@ type Table = Partial<Record<GatherMood, string[]>> & { here?: Partial<Record<Gat
 const T = data as unknown as Record<string, Table>;
 const TR: Partial<Record<string, Record<string, Table>>> = { en: dataEn as unknown as Record<string, Table> };
 
-/** 前の競技（メインか監獄で、いちばん新しいもの）での公開の順位。上位 1/3 なら good、下位 1/3 なら bad */
+/** 前の競技（メインか奈落で、いちばん新しいもの）での公開の順位。上位 1/3 なら good、下位 1/3 なら bad */
 export function lastResult(state: GameState, who: CharId): 'good' | 'bad' | null {
   const h = state.history[state.history.length - 1];
   if (!h) return null;

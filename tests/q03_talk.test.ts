@@ -1,5 +1,5 @@
 /**
- * Q03 ツイン・リンク（監獄版）の準備の会話（全競技共通の札 2 枚：頼む「手掛かりを教えて」、組む「お互い教え合おう」）。
+ * Q03 ツイン・リンク（奈落版）の準備の会話（全競技共通の札 2 枚：頼む「手掛かりを教えて」、組む「お互い教え合おう」）。
  * 出せる札の決まり、約束の答え合わせ、約束の効き目（教える人が増える）。
  */
 import { appendFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { simulate } from './helpers';
 const NPCS = ALL_IDS.filter((x) => x !== 'hero');
 const mateOf = (s: M03State, p: CharId) => (Q03.view(s, p) as M03View).partner;
 
-describe('Q03 ツイン・リンク（監獄版）の準備の会話（共通の札）', () => {
+describe('Q03 ツイン・リンク（奈落版）の準備の会話（共通の札）', () => {
   it('札は組の相手にだけ。同じ札は 1 ラウンドに 1 回、約束は組で 1 つ。返事の前は始まらない', () => {
     const s = Q03.init(['hero', NPCS[0], NPCS[1], NPCS[2]] as CharId[], Rng.from(1), {}) as M03State;
     const mate = mateOf(s, 'hero')!;

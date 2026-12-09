@@ -1,6 +1,6 @@
 /**
  * 新クラウン・インサイト：答えが分かったチームの人が、まだ解いている別チームの人に伏せ字を 1 文字教える（2026-12-03 本人）。
- * 1 問に、教えるのも教わるのも 1 回。ピースは動かない。試合の後は借りとして残る。
+ * 1 問に、教えるのも教わるのも 1 回。メダルは動かない。試合の後は借りとして残る。
  */
 import { describe, expect, it } from 'vitest';
 import { ALL_IDS, type CharId, type NpcId } from '../src/data/characters';
@@ -50,7 +50,7 @@ describe('インサイト：別チームに 1 文字教える', () => {
     expect(E.validate(s, giver, { t: 'gift', to: heroTeam.members[1] })).toBe(false);
     expect(E.validate(s, other.members[1], { t: 'gift', to: 'hero' })).toBe(false);
     expect(E.validate(s, other.members[1], { t: 'gift', to: heroTeam.members[1] })).toBe(true);
-    // ピースは動かない
+    // メダルは動かない
     for (const p of P) expect(state.actors[p].pieces).toBe(pieces[p]);
     // CPU の見立ても、その文字に合う候補へ寄る
     const b = belief(v, []);

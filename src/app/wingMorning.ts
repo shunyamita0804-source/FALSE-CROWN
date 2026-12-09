@@ -1,7 +1,7 @@
 /**
- * 監獄棟の朝の「そろい札」の起き方（core/wingMorning.ts。2026-12-04 本人の依頼）。
- * - 棟分けの翌朝 8:30 から。主人公が監獄棟で共同牢にいると、言い出し役に誘われる（参加・断る）。
- * - 主人公が生活棟にいる時は、8:30 に裏で済む。監獄棟でも 11:00 までに共同牢へ来なければ裏で済む（主人公抜き）。
+ * 奈落棟の朝の「そろい札」の起き方（core/wingMorning.ts。2026-12-04 本人の依頼）。
+ * - 棟分けの翌朝 8:30 から。主人公が奈落棟で共同牢にいると、言い出し役に誘われる（参加・断る）。
+ * - 主人公が生活棟にいる時は、8:30 に裏で済む。奈落棟でも 11:00 までに共同牢へ来なければ裏で済む（主人公抜き）。
  * - 合流タイムの前にまだなら、そこで裏で済ませる（ensureSoroe）。
  */
 import { G } from './game';
@@ -57,7 +57,7 @@ async function play(): Promise<void> {
     ]));
     const join = await choose(D.title, fillLine(D.join), [
       { label: '参加する', value: true, kind: 'primary' },
-      { label: '今朝はやめておく', value: false, kind: 'secondary', hint: '監獄組は、こちら抜きで始める' },
+      { label: '今朝はやめておく', value: false, kind: 'secondary', hint: '奈落組は、こちら抜きで始める' },
     ], {});
     if (!join) {
       await G.ui.playStory(toStory(D.decline.map((l) => ({ s: l.s, t: sub(l.t) }))));

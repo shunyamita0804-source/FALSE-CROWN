@@ -18,9 +18,9 @@ export type DialogueEvent =
   | 'day_end' | 'final_before' | 'subgame_invite' | 'hidden_invite' | 'info_uncertain' | 'exit' | 'timeout';
 
 export type ExtraKey = 'smalltalk' | 'propose_nap' | 'pledge_offer' | 'pledge_ok' | 'pledge_offerKnown' | 'pledge_okKnown' | 'tip_give' | 'tip_again' | 'tip_refuse' | 'tip_thanks' | 'hint_yes' | 'hint_no' | 'hint_vague' | 'consult_yes' | 'consult_no' | 'stage_good' | 'stage_bad' | 'coop_cancel' | 'greetWary' | 'refuse' | 'accuseBelieve' | 'accuseDoubt' | 'noInfo' | 'busy' | 'toPrison' | 'greetAgain'
-  // 情報を買ってもらった・タダで渡した・買値の対案・買わない、ピースを貸す、遅れた返済を受け取る（2026-11-30。汎用の accept では合わない場面）
+  // 情報を買ってもらった・タダで渡した・買値の対案・買わない、メダルを貸す、遅れた返済を受け取る（2026-11-30。汎用の accept では合わない場面）
   | 'info_bought' | 'info_free' | 'info_counter' | 'info_pass' | 'loan_ok' | 'repay_late'
-  // 主人公がピースを貸した時のお礼、NPC からの同盟・不可侵の持ちかけを受けてもらえた時（2026-11-30 夜。gift_received・trust_high では場面に合わない）
+  // 主人公がメダルを貸した時のお礼、NPC からの同盟・不可侵の持ちかけを受けてもらえた時（2026-11-30 夜。gift_received・trust_high では場面に合わない）
   | 'loan_thanks' | 'offer_taken'
   // 相手から近づいて話しかける時の呼びかけ（ねぇねぇ・あのさ。声の callout と同じ文）
   | 'callout';
@@ -40,7 +40,7 @@ type Lines = Record<ExtraKey, string[]>;
 const base: Lines = {
   smalltalk: ['今日の競技、どう思う？'], propose_nap: ['互いに手を出さない。それだけ約束しないか。'], greetWary: ['……何の用？'], greetAgain: ['また会ったね。', 'さっきぶり。'],
   refuse: ['それは断る。'], accuseBelieve: ['……覚えておく。'], accuseDoubt: ['根拠のない話は信じない。'], noInfo: ['今、話せることはない。'],
-  busy: ['今は手が離せない。'], toPrison: ['……監獄か。'],
+  busy: ['今は手が離せない。'], toPrison: ['……奈落か。'],
   // 生活中の緩い約束（2026-11-28）
   pledge_offer: ['次のゲーム、同じ場になったら協力しない？', '何が出るかは分からないけど、そのときは組めたらいいな。'],
   pledge_ok: ['うん、次は協力しよう。中身はルールを聞いてから決めよう。', 'いいよ。どんな競技か分かったら、また話そう。'],
@@ -101,11 +101,11 @@ const L: Record<NpcId, Partial<Lines>> = {
     greetAgain: ['また君か。用件を聞こう。', 'さっきの続きかね。手短に頼む。'],
     pledge_offer: ['次の勝負、私の側に付く気はないか。中身は後で詰めればいい。'],
     greetWary: ['お前のような奴に貸す耳はないが……金次第だな。'],
-    smalltalk: ['ピースを持つ者が場を支配する。大会も経営も同じだ。', '人は恩ではなく利益で動く。覚えておけ。', 'ここの食事は悪くない。料理人の腕は確かだ。', '十億か。使い道はもう決めてある。お前はどうだ。', '若いのに度胸があるな。うちの会社に欲しいくらいだ。'],
+    smalltalk: ['メダルを持つ者が場を支配する。大会も経営も同じだ。', '人は恩ではなく利益で動く。覚えておけ。', 'ここの食事は悪くない。料理人の腕は確かだ。', '十億か。使い道はもう決めてある。お前はどうだ。', '若いのに度胸があるな。うちの会社に欲しいくらいだ。'],
     refuse: ['話にならん。'],
     propose_nap: ['互いに潰し合うのは無駄だ。手を出すな、私も出さん。'],
     noInfo: ['タダで教える話はない。'], accuseBelieve: ['ほう……使える話だ。'], accuseDoubt: ['証拠もなしに人を動かせると思うな。'],
-    toPrison: ['この私が監獄だと……！ 覚えていろ。'],
+    toPrison: ['この私が奈落だと……！ 覚えていろ。'],
     info_bought: ['使える情報だ。買い取ろう。'], info_free: ['タダで寄越すとはな。借りにしておこう。'], info_counter: ['その情報なら{x}だ。それ以上は出さん。'], info_pass: ['その値は付けられんな。'], loan_ok: ['貸してやろう。期限は守れよ。'], repay_late: ['遅れたな。だが、返したことは覚えておこう。'], loan_thanks: ['借りておこう。期限までに返す。利子は付けんぞ。'], offer_taken: ['賢明だな。取引成立だ。'],
     callout: ['おい、少し時間をもらおう。'],
   },
@@ -122,7 +122,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     refuse: ['うーん、ごめんなさい。'],
     propose_nap: ['お互い、攻撃しないって約束しません？'],
     noInfo: ['今は内緒です。'], accuseBelieve: ['へえ……興味深いですね。'], accuseDoubt: ['それ、あなたの願望じゃないですか？'],
-    toPrison: ['あら、監獄。そちら側も観察してみたかったんです。'],
+    toPrison: ['あら、奈落。そちら側も観察してみたかったんです。'],
     info_bought: ['興味深いお話ですね。買わせてもらいます。'], info_free: ['無料で、ですか。……その話をする時のあなたの顔も、覚えておきますね。'], info_counter: ['{x}なら買います。それ以上の価値は、まだ見えないので。'], info_pass: ['うーん、その値段だと見送りますね。'], loan_ok: ['いいですよ。期限は覚えておいてくださいね。'], repay_late: ['遅れましたね。でも、返してくれたことは覚えておきます。'], loan_thanks: ['助かります。期限までに必ずお返ししますね。'], offer_taken: ['ありがとうございます。よろしくお願いしますね。'],
     callout: ['あの、少しお話しできます？'],
   },
@@ -156,7 +156,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     refuse: ['いやー、悪い。それは勘弁してくれ。'],
     propose_nap: ['お互い手を出さない。それで丸く収めよう。'],
     noInfo: ['今は話せることがないなあ。'], accuseBelieve: ['マジか……。覚えとくよ。'], accuseDoubt: ['又聞きの話は、話半分で聞いとくよ。'],
-    toPrison: ['監獄送りか……。まあ、どん底なら、あとは上がるだけだ。'],
+    toPrison: ['奈落送りか……。まあ、どん底なら、あとは上がるだけだ。'],
     info_bought: ['おっ、いい話だね。買った！'], info_free: ['ノーギャラでいいの？ 恩に着るよ。この話は俺の胸にしまっとく。'], info_counter: ['その話なら{x}だな。どう？'], info_pass: ['いやー、その値段じゃ買えないって。'], loan_ok: ['いいよ、貸す。期限だけは口に出して確認しとこう。'], repay_late: ['遅れたけど、返してくれたなら水に流すよ。'], loan_thanks: ['いやー、恩に着る！ 期限までに絶対返すから。'], offer_taken: ['よっしゃ、決まり！ よろしくな。'],
     callout: ['ねぇねぇ、ちょっと聞いてよ。'],
   },
@@ -190,7 +190,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     refuse: ['ごめんね、それはちょっと……。'],
     propose_nap: ['お互い攻撃しないって、約束しない？'],
     noInfo: ['今は新しい話、ないんだ。'], accuseBelieve: ['えっ、ほんとに……？ 覚えておくね。'], accuseDoubt: ['それ、前に聞いた話と違うよ。'],
-    toPrison: ['う、うそ……監獄……？'],
+    toPrison: ['う、うそ……奈落……？'],
     info_bought: ['そうなんだ……。教えてくれてありがとう、その話買うよ！'], info_free: ['タダで教えてくれるの？ ありがとう！ ちゃんと覚えておくね。'], info_counter: ['うーん、{x}なら買えるかも。'], info_pass: ['ごめんね、その値段だと買えないや。'], loan_ok: ['いいよ！ 期限までに返してね。'], repay_late: ['ちょっと遅れたけど、返してくれてありがとう。'], loan_thanks: ['ありがとう！ 期限までにちゃんと返すね。'], offer_taken: ['やった、ありがとう！ よろしくね。'],
     callout: ['ねぇねぇ！ ちょっといい？'],
   },
@@ -259,7 +259,7 @@ const L: Record<NpcId, Partial<Lines>> = {
     refuse: ['お断り。根拠が足りないわ。'],
     propose_nap: ['お互いに手を出さない。それなら、計算が楽になるわ。'],
     noInfo: ['今、渡せるデータはないわ。'], accuseBelieve: ['……そう。筋は通ってるわね。'], accuseDoubt: ['根拠は？ 話はそれからよ。'],
-    toPrison: ['……監獄ね。計算外だけど、やり直しはきくわ。'],
+    toPrison: ['……奈落ね。計算外だけど、やり直しはきくわ。'],
     info_bought: ['いいデータね。買うわ。'], info_free: ['ただで？ ……ありがとう。借りは返すわ。'], info_counter: ['その情報なら、{x}が妥当よ。'], info_pass: ['その値段では見合わないわ。'], loan_ok: ['貸すわ。期限は守って。'], repay_late: ['遅れたわね。でも、返したことは記録しておく。'], loan_thanks: ['助かるわ。期限までに、必ず返す。'], offer_taken: ['合理的な判断ね。よろしく。'],
     callout: ['ちょっと。話があるの。'],
   },
@@ -292,7 +292,7 @@ export function say(state: GameState | null, id: NpcId, key: LineKey, vars: { na
     const fit = pool.filter((e) => timeFits(e.text, hour));
     if (fit.length) pool = fit;
   }
-  // DAY1 のメインマッチの前（館の中をまだ見ていない・食事もまだ）：昨日・館の部屋・食事の話は避ける（2026-12-04 本人「全部点検」）
+  // DAY1 のクラウン・マッチの前（館の中をまだ見ていない・食事もまだ）：昨日・館の部屋・食事の話は避ける（2026-12-04 本人「全部点検」）
   if (state && state.day === 1 && !state.today?.mainRanking) {
     const fit = pool.filter((e) => firstMorningFits(e.text));
     if (fit.length) pool = fit;
@@ -317,7 +317,7 @@ export function say(state: GameState | null, id: NpcId, key: LineKey, vars: { na
   return text.replace('{name}', esc(vars.name ?? t('name.you'))).replace('{x}', esc(vars.x ?? ''));
 }
 
-/** DAY1 のメインマッチ前に言える台詞か。参加者はまだ生活棟・遊戯室・談話室・書斎を見ておらず、館で一晩も過ごしていない */
+/** DAY1 のクラウン・マッチ前に言える台詞か。参加者はまだ生活棟・遊戯室・談話室・書斎を見ておらず、館で一晩も過ごしていない */
 export function firstMorningFits(text: string): boolean {
   return !/昨日|昨夜|毎晩|ここに来てから|リビング|遊戯室|談話室|書斎|食堂|ここの食事|ここの飯|往復|ケーキ|焼き菓子/.test(text);
 }

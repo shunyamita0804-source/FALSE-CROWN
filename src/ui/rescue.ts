@@ -1,5 +1,5 @@
 /**
- * 救いのメダルの画面（v11。2026-11-30 持ち越しと同じ日の複数使用に対応）。
+ * 救いの鍵の画面（v11。2026-11-30 持ち越しと同じ日の複数使用に対応）。
  * 獲得の演出 → （持っている人が 2 人以上なら）使う順の発表 → 順位の高い人から 1 人ずつ（使えば入れ替えの演出）→ 確定配属の発表。
  * 文章は短くし、誰が誰と入れ替わるかを顔と矢印で示す。
  */
@@ -135,7 +135,7 @@ function pick(note: string): Promise<CharId | null> {
   }, 'rescue-pick') as Promise<CharId | null>;
 }
 
-/** 使う順の発表（その日メダルを持っている人が 2 人以上の時） */
+/** 使う順の発表（その日救いの鍵を持っている人が 2 人以上の時） */
 function orderScreen(order: CharId[]): Promise<unknown> {
   const s = G.state!;
   return screen((close) => [
@@ -146,7 +146,7 @@ function orderScreen(order: CharId[]): Promise<unknown> {
   ], 'rescue-order');
 }
 
-/** メダルを使う前後の、主人公への友好度・尊敬（変化を結果の画面で見せる） */
+/** 救いの鍵を使う前後の、主人公への友好度・尊敬（変化を結果の画面で見せる） */
 type Snap = Record<string, { f: number; r: number }>;
 const snap = (): Snap => Object.fromEntries(NPC_IDS.filter((id) => G.state!.actors[id]?.alive).map((id) => [id, { f: friendOf(G.state!, id), r: respectOf(G.state!, id) }]));
 
@@ -195,7 +195,7 @@ function result(): Promise<unknown> {
 /** 主人公の番 */
 async function heroTurn(): Promise<void> {
   const s = G.state!;
-  // 進行の声：メダルを使うかの問い（メダルは DAY 1〜9 だけ使える）
+  // 進行の声：救いの鍵を使うかの問い（救いの鍵は DAY 1〜9 だけ使える）
   void announce('rescue_medal');
   let note = '';
   for (let guard = 0; guard < 8 && currentHolder(s) === 'hero'; guard++) {
@@ -218,7 +218,7 @@ async function heroTurn(): Promise<void> {
   if (currentHolder(s) === 'hero') forgoRescue(s, 'hero');
 }
 
-/** 順位発表の後に呼ぶ。メダルの発行から確定配属の発表までを進める。途中で保存して再開しても二重に使われず、順番も崩れない */
+/** 順位発表の後に呼ぶ。救いの鍵の発行から確定配属の発表までを進める。途中で保存して再開しても二重に使われず、順番も崩れない */
 export async function rescueFlow(): Promise<void> {
   const s = G.state!;
   const d = startRescueDay(s);

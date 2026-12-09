@@ -90,7 +90,7 @@ export interface MatchUi {
   inbox: BrainEvent[];
   /** 時間切れの時に提出する手（盤面を操作する競技で、その時点の配置を出すために使う） */
   timeoutMove?: () => unknown;
-  /** 会場の時間を使うか（新しいメインマッチ。練習卓では使わない） */
+  /** 会場の時間を使うか（新しいクラウン・マッチ。練習卓では使わない） */
   hallMode: boolean;
   /** 会場の時間：会場を歩き終えた NPC を準備完了にする */
   release?: (p: CharId) => void;
@@ -192,7 +192,7 @@ function npcNegotiate(s: GameState, slot: MatchSlot, inbox: BrainEvent[]): void 
     let v = evaluate(s, cur);
     if (!v.accept && v.counter) {
       const next = { ...cur, ...v.counter };
-      // 競技中は個人間のピースのやり取り無し（2026-12-01）：ピースの動く対案は飲まない
+      // 競技中は個人間のメダルのやり取り無し（2026-12-01）：メダルの動く対案は飲まない
       if (next.payNow === 0 && next.payOnSuccess === 0) {
         cur = next;
         v = evaluate(s, cur);
@@ -330,7 +330,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
 
     const render = () => {
       if (closed) return;
-      // 所持ピース（競技の中の取引で動くことがある：クラウン・ゲートの門の依頼）
+      // 所持メダル（競技の中の取引で動くことがある：クラウン・ゲートの門の依頼）
       heroPiecesEl.textContent = String(s.actors.hero.pieces);
       const done = engine.done(slot.state);
       const st = engine.stage(slot.state);
@@ -427,8 +427,8 @@ export function playMatch(slot: MatchSlot): Promise<void> {
     }, 200);
 
     // 途中でやめる（2026-12-06 本人の実機「辞めたい時のボタンとかの救済措置がない」）。
-    // 卓の遊び（遊戯室・監獄棟の食卓・腕立て）と練習卓だけ。負け扱いで、その日のごほうびは無い（呼び出し側の清算）。
-    // 順位が大会に響く競技（メイン・監獄マッチ・裏の遊び・決定戦）には付けない
+    // 卓の遊び（遊戯室・奈落棟の食卓・腕立て）と練習卓だけ。負け扱いで、その日のごほうびは無い（呼び出し側の清算）。
+    // 順位が大会に響く競技（メイン・奈落マッチ・裏の遊び・決定戦）には付けない
     const canQuit = heroIn && (slot.kind === 'sub' || !!slot.practice);
     const quitBtn = canQuit ? button(t('match.quit'), () => {
       if (closed || engine.done(slot.state)) return;
@@ -441,7 +441,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       });
     }, { small: true, kind: 'ghost', cls: 'mu-quit' }) : null;
     const rulesBtn = button(t('match.rules'), () => void (reviewVoiced(slot.id, sceneFor(slot.id, slot.players)) ?? alertDialog(engine.name, h('div', { class: 'col', style: 'gap:6px' }, engine.rules.map((r, i) => h('div', { class: 'entry small' }, `${i + 1}. ${r}`))), t('common.close'), true)), { small: true, kind: 'ghost', cls: 'mu-rules' });
-    // 背景：監獄、裏ゲーム、サブゲーム、決勝（M11）で替える。素材が無ければ本戦と同じ
+    // 背景：奈落、裏ゲーム、サブゲーム、決勝（M11）で替える。素材が無ければ本戦と同じ
     const venue = slot.kind === 'prison' || slot.id === 's07' || slot.id === 's08' ? ' prison' : slot.kind === 'hidden' || /^h\d/.test(slot.id) ? ' venue-hidden' : slot.kind === 'sub' || /^s\d/.test(slot.id) ? ' venue-sub' : slot.id === 'm11' || slot.kind === 'final' ? ' venue-final' : '';
     const el = h('div', { class: `match${venue}` },
       h('div', { class: 'match-head' }, title, stageEl, inboxEl, h('div', { class: 'spacer' }), heroIn ? h('span', { class: 'row', style: 'gap:6px' }, face('hero'), heroPiecesEl) : null, quitBtn, rulesBtn, icon('timer'), gaugeEl, timerEl),

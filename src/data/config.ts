@@ -14,7 +14,7 @@ export const CONFIG = {
   /** 時間の倍率（デバッグ・試遊用設定で変更可） */
   economy: {
     initialPieces: 3,
-    /** M01 の順位報酬（監獄送りは 0） */
+    /** M01 の順位報酬（奈落送りは 0） */
     m01Rewards: [5, 3, 3, 2, 2, 2, 1, 1],
     /** DAY02 以降、生活棟の上位から順に適用 */
     laterRewards: [5, 3, 3, 2, 2, 2, 1, 1],
@@ -22,7 +22,7 @@ export const CONFIG = {
     practicePrice: 1,
     specialKeyPrice: [3, 5] as const,
   },
-  /** 日程表：開始人数と監獄人数（DAY11 は決勝） */
+  /** 日程表：開始人数と奈落人数（DAY11 は決勝） */
   schedule: [
     { day: 1, players: 12, prison: 4, main: 'm01', prisonGame: 'p01' },
     { day: 2, players: 11, prison: 4, main: 'm02', prisonGame: 'p02' },

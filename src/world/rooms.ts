@@ -3,7 +3,7 @@
  * 生活棟の個室は場所として固定で、誰の部屋かは GameState.rooms（人物 → 寝起きする部屋）で持つ。
  * 部屋番号と持ち主の名前は、この表から画面側がプログラムで表示する（背景画像には書き込まない）。
  * - 開始時：参加者の並び順に、生活棟の部屋を 1 室ずつ割り当てる（参加者数が変わっても表から作り直せる）
- * - 監獄棟へ送られた時：共同牢の中の空いている房を割り当てる（world/cells.ts）。寝起きする部屋は共同牢になる。
+ * - 奈落棟へ送られた時：共同牢の中の空いている房を割り当てる（world/cells.ts）。寝起きする部屋は共同牢になる。
  *   生活棟の部屋は本人の名札のまま閉鎖され、戻った時に同じ部屋を使う
  * - 脱落した時：その人の部屋と房は空きになる
  * 以前は房ごとに別の部屋（cell_p01〜）があった。いまは使わない（誰も入れない。古いセーブでそこにいた人は房へ移す）。
@@ -47,9 +47,9 @@ export const privateRoom = (roomId: string): PrivateRoom | undefined => BY_ROOM[
 const isLegacyCell = (roomId: string): boolean => BY_ROOM[roomId]?.wing === 'prison';
 /** 以前の房の部屋に対応する、いまの房（番号が同じもの） */
 const legacyCell = (roomId: string): CellRef | undefined => (/^cell_p\d+$/.test(roomId) ? CELLS[Number(roomId.slice(6)) - 1] : undefined);
-/** 監獄棟で寝起きする部屋か（房のある共同牢。以前の房の部屋も含む） */
+/** 奈落棟で寝起きする部屋か（房のある共同牢。以前の房の部屋も含む） */
 export const isCell = (roomId: string): boolean => isCellRoom(roomId) || isLegacyCell(roomId);
-/** 生活棟で本人に割り当てられている部屋（監獄棟にいる間も、名札は残る） */
+/** 生活棟で本人に割り当てられている部屋（奈落棟にいる間も、名札は残る） */
 export const livingRoomOf = (who: CharId): string => DEFAULT_ROOM[who];
 
 function table(state: GameState): Partial<Record<CharId, string>> {
@@ -58,8 +58,8 @@ function table(state: GameState): Partial<Record<CharId, string>> {
 }
 
 /**
- * その人が、いま寝起きする部屋。生活棟なら自分の個室、監獄棟なら房のある共同牢（どの房かは cellOf）。
- * 棟分けの結果（house）に合わせて、ここで割り当てを更新する：監獄棟なら空いている房、生活棟なら元の部屋。
+ * その人が、いま寝起きする部屋。生活棟なら自分の個室、奈落棟なら房のある共同牢（どの房かは cellOf）。
+ * 棟分けの結果（house）に合わせて、ここで割り当てを更新する：奈落棟なら空いている房、生活棟なら元の部屋。
  * 棟分けが解けた後（house が null）は、最後の割り当てのまま変えない。
  */
 export function homeOf(state: GameState, who: CharId): string {
@@ -84,7 +84,7 @@ export function ownerOfRoom(state: GameState, roomId: string): CharId | null {
   return null;
 }
 
-/** 生活棟の部屋で、持ち主が監獄棟へ移っている間の「名札だけ残っている人」 */
+/** 生活棟の部屋で、持ち主が奈落棟へ移っている間の「名札だけ残っている人」 */
 export function awayOwner(state: GameState, roomId: string): CharId | null {
   const r = BY_ROOM[roomId];
   if (!r || r.wing !== 'living') return null;
@@ -96,7 +96,7 @@ export interface RoomPlate {
   no: string;
   /** いまの持ち主（空室なら null） */
   owner: CharId | null;
-  /** 持ち主が監獄棟へ移っていて閉鎖中の時の、名札の人 */
+  /** 持ち主が奈落棟へ移っていて閉鎖中の時の、名札の人 */
   away: CharId | null;
 }
 

@@ -1,5 +1,5 @@
 /**
- * NPC から主人公へ話しかけてくる「ちょっといい？」の会話（2026-12-05 本人「リビングや監獄棟で NPC から声をかける頻度が少ない。
+ * NPC から主人公へ話しかけてくる「ちょっといい？」の会話（2026-12-05 本人「リビングや奈落棟で NPC から声をかける頻度が少ない。
  * 個性別に変えて、少し上げて。友好度が高い人ほど話しかけてくる。会話の中身ももう少しボリュームを」）。
  *
  * - 話しかけやすさ（sociability）は裏の性格（情の深さ・持ちかけ・一人で動く）から人ごとに決まる。ダニーやエミリーはよく来て、
@@ -186,7 +186,7 @@ export interface Topic {
   /**
    * 条件：time＝morning/day/night/wear（timeOk）、wing＝living/prison、res＝good/mid/bad/prison（その人の結果）、hero＝good/bad、
    * like＝like/wary（話題の相手への気持ち）、late＝true で DAY4 以降・false で DAY3 まで、minDay＝この日から、
-   * house＝館の棟をもう見た後、meal＝今の棟でもう食事をした後、pm＝今日の監獄マッチがまだ（書き方は tools/approach_talk/build.py）
+   * house＝館の棟をもう見た後、meal＝今の棟でもう食事をした後、pm＝今日の奈落マッチがまだ（書き方は tools/approach_talk/build.py）
    */
   when?: { time?: string; wing?: string; res?: string; hero?: string; like?: string; late?: boolean; minDay?: number; with?: string; house?: boolean; meal?: boolean; pm?: boolean };
   lines: LineT[]; replies: Reply[];
@@ -212,23 +212,23 @@ const timeOk = (s: GameState, time: string): boolean => {
   return true;
 };
 const timeOf = (s: GameState): string => { const m = clockMinutes(s); return m < CLOCK.prep ? 'morning' : m < CLOCK.dinner ? 'day' : 'night'; };
-/** 館の棟（リビング・遊戯室・冷蔵庫・監獄棟など）をもう見たか：DAY1 はメインマッチの棟分けの後から */
+/** 館の棟（リビング・遊戯室・冷蔵庫・奈落棟など）をもう見たか：DAY1 はクラウン・マッチの棟分けの後から */
 export const seenHouse = (s: GameState): boolean => s.day >= 2 || !!s.today.mainRanking?.length;
 /** 今いる棟で、もう食事をしたか：棟が決まった日は夕食の後（入浴の時刻）から、翌朝からは前の晩に食べている */
 export const hadMeal = (s: GameState): boolean => (s.today.mainRanking?.length ? clockMinutes(s) >= CLOCK.bath : s.day >= 2);
-/** 今日の監獄マッチがまだ先か（メインマッチの後〜18:00） */
+/** 今日の奈落マッチがまだ先か（クラウン・マッチの後〜18:00） */
 export const prisonAhead = (s: GameState): boolean => !!s.today.mainRanking?.length && !s.today.prisonRanking?.length && clockMinutes(s) < CLOCK.prison;
 
 /**
- * 館で一晩も過ごしていない DAY1 のメインマッチ前（開会式〜ゲームホールの待機）に言えない言葉。台本の条件の付け忘れを拾う最後の網
+ * 館で一晩も過ごしていない DAY1 のクラウン・マッチ前（開会式〜ゲームホールの待機）に言えない言葉。台本の条件の付け忘れを拾う最後の網
  * （tests/approach_time.test.ts が台本の方も見張る）
  */
-const FIRST_DAY_NG = /昨日|昨夜|毎晩|毎朝|毎日|何日|ここに来てから|ここ来てから|リビング|遊戯室|談話室|書斎|食堂|冷蔵庫|部屋着|個室|監獄棟|看守|ロボット|ここの(飯|食事|ごはん)|朝ごはん/;
+const FIRST_DAY_NG = /昨日|昨夜|毎晩|毎朝|毎日|何日|ここに来てから|ここ来てから|リビング|遊戯室|談話室|書斎|食堂|冷蔵庫|部屋着|個室|奈落棟|看守|ロボット|ここの(飯|食事|ごはん)|朝ごはん/;
 const topicText = (tp: Topic): string => [...tp.lines.map((l) => l[0]), ...tp.replies.flatMap((r) => [r.label ?? '', ...r.react.map((l) => l[0])])].join('\n');
 export const firstDayFits = (tp: Topic): boolean => !FIRST_DAY_NG.test(topicText(tp));
 const tierOk = (s: GameState, npc: NpcId, t?: number) => !t || friendOf(s, npc) >= t;
 
-/** その人の直近のメインマッチの結果（今日の結果、無ければ前の日） */
+/** その人の直近のクラウン・マッチの結果（今日の結果、無ければ前の日） */
 function latestMain(s: GameState): { day: number; id: string; ranking: CharId[]; today: boolean; prison: CharId[] } | null {
   if (s.today.mainRanking?.length) return { day: s.day, id: mainOf(s, s.day), ranking: s.today.mainRanking, today: true, prison: [] };
   const h = [...s.history].reverse().find((x) => x.mainRanking.length);
@@ -263,7 +263,7 @@ export function heroSighting(s: GameState, npc: NpcId): { info: Info; other: Cha
 /** 主人公が当事者の話（売る・聞く・伝える の対象から外す） */
 export const aboutHero = (i: Info): boolean => i.about.includes('hero');
 
-const MATCH_NAME = (id: string): string => MATCHES[id]?.name || 'メインマッチ';
+const MATCH_NAME = (id: string): string => MATCHES[id]?.name || 'クラウン・マッチ';
 
 /**
  * 今この人と話す話題を 1 つ選ぶ（dry＝選ぶだけで印はつけない）。
@@ -291,7 +291,7 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   const fits = (tp: Topic) => {
     const w = tp.when ?? {};
     if (w.time && !timeOk(s, w.time)) return false;
-    // 館の暮らしの話は、館の棟を見てから。DAY1 のメインマッチ前は、館の話・前日の話の入らない身の上の話だけ
+    // 館の暮らしの話は、館の棟を見てから。DAY1 のクラウン・マッチ前は、館の話・前日の話の入らない身の上の話だけ
     if ((w.house || tp.kind === 'house') && !seenHouse(s)) return false;
     if (!seenHouse(s) && !firstDayFits(tp)) return false;
     if (w.meal && !hadMeal(s)) return false;
@@ -316,7 +316,7 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   }
   const lm = latestMain(s);
   const day1Morning = s.day === 1;
-  // 監獄棟へ行く人数：今日の結果なら今の棟分けから（日によって人数が違う。前は 3 と決め打ちしていた）
+  // 奈落棟へ行く人数：今日の結果なら今の棟分けから（日によって人数が違う。前は 3 と決め打ちしていた）
   const nPrison = !lm ? 3 : lm.today ? Math.max(1, lm.ranking.filter((x) => s.actors[x]?.house === 'prison').length) : lm.prison.length || 3;
   // 2) 主人公の成績（直近の競技で上位・下位）
   if (lm && fresh('d:hero')) {
@@ -328,8 +328,8 @@ export function pickTopic(s: GameState, npc: NpcId, dry = false): ChatPick | nul
   }
   // 3) 直近の競技（その人の結果ごと。競技ごとの一言を足す）
   if (lm && fresh(`d:recap${lm.day}`) && !m.used.includes(`${npc}:recap${lm.day}`)) {
-    // 監獄マッチを越えた人（その夜と翌朝、まだ監獄棟にいる）は「越えた」の話。「今夜の試合で取り返す」（bad）は監獄マッチの前だけ。
-    // 救いのメダルで生活棟へ移った人は、監獄棟へ行く話をしない（mid）
+    // 奈落マッチを越えた人（その夜と翌朝、まだ奈落棟にいる）は「越えた」の話。「今夜の試合で取り返す」（bad）は奈落マッチの前だけ。
+    // 救いの鍵で生活棟へ移った人は、奈落棟へ行く話をしない（mid）
     const survived = lm.today ? !!s.today.prisonRanking?.includes(npc) : lm.prison.includes(npc);
     let res: string = survived ? 'prison' : resultOf(lm.ranking, npc, nPrison);
     if (res === 'bad' && s.actors[npc].house !== 'prison') res = 'mid';

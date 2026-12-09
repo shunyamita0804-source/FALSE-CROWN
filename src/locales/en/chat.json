@@ -59,7 +59,7 @@
  "cin.x.hintCap": "{lane}: team {team} hints",
  "cin.x.hintNote": "Other teams get different hints",
  "cin.x.boughtIs": "Only you: team {team}'s {lane} hint is \"{text}\"",
- "cin.x.buyNote": "Pay {n} pieces at reception to read one hint from another team (which team is up to luck).",
+ "cin.x.buyNote": "Pay {n} medals at reception to read one hint from another team (which team is up to luck).",
  "cin.x.reportNote": "Your report can be true or false. It is checked at the reveal, and a teammate who bought the same hint will see through it at once.",
  "cin.x.reportLead": "What do you tell them the other team's hint was?",
  "cin.x.deskDetail": "Read one hint from another team (only you)",

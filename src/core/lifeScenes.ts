@@ -5,7 +5,7 @@
  *   頭の上に「…」が出る。話しかける（個室ならノックする）と、その人の困りごとの場面になり、答えを選んで解決する。
  *   同じ部屋に向いている人（能力が高い人）がいるとヒントをくれ、解決するとその人とも仲が深まる。
  * - NPC どうしの出来事：人が決まっている出来事（pairs）と、遊ぶたびにランダムな 2 人組で起きる型（random）。
- *   ランダムな 2 人組はその大会の間は同じ（どちらかが脱落・監獄棟へ移ると組み直し）。1 日 1 つ、2 人が決まった部屋に集まって話し込む。
+ *   ランダムな 2 人組はその大会の間は同じ（どちらかが脱落・奈落棟へ移ると組み直し）。1 日 1 つ、2 人が決まった部屋に集まって話し込む。
  *   主人公が近づくと場面が始まり、口を挟むかを選ぶ。1 つの出来事は同じ 2 人で 1 回。
  * 主人公への補正は無い。どれも任意で、無視しても大会は進む。台詞は data/life_scenes.json。
  */
@@ -74,7 +74,7 @@ export interface PairOption {
 }
 /**
  * NPC どうしの出来事。2 人組は a・b、3 人以上は members。
- * prison があれば、全員と主人公が監獄棟にいる時にも起きる（部屋・前置き・問い・選択肢を差し替えられる。1 組 1 回は両棟で共通）。
+ * prison があれば、全員と主人公が奈落棟にいる時にも起きる（部屋・前置き・問い・選択肢を差し替えられる。1 組 1 回は両棟で共通）。
  * night は生活棟の夜（19:00〜22:00）だけ。
  */
 export interface PairScene {
@@ -90,15 +90,15 @@ export const sceneMembers = (sc: PairScene): NpcId[] => sc.members ?? [sc.a!, sc
 /** その棟で使う前置き・問い・選択肢・部屋 */
 export function sceneIn(sc: PairScene, wing: Wing): { rooms: string[]; pre: Line[]; q: string; options: PairOption[]; learn?: [NpcId, ItemId][] } {
   const p = wing === 'prison' ? sc.prison : undefined;
-  // 前置きで見えた好みは、棟ごとに書く（監獄棟は配給の品に替わるので、生活棟の分は引き継がない）
+  // 前置きで見えた好みは、棟ごとに書く（奈落棟は配給の品に替わるので、生活棟の分は引き継がない）
   return { rooms: p?.rooms ?? sc.rooms, pre: p?.pre ?? sc.pre, q: p?.q ?? sc.q, options: p?.options ?? sc.options, learn: wing === 'prison' ? p?.learn : sc.learn };
 }
 type Voice = Record<'argue' | 'thanks' | 'agree' | 'laugh', string>;
 
 const DATA = data as unknown as { troubles: Partial<Record<NpcId, Trouble>>; pairs: PairScene[]; random: PairScene[]; voice: Partial<Record<NpcId, Voice>>; requests: Partial<Record<NpcId, { ask: string; thanks: string }>>; merge: Partial<Record<NpcId, { merge: string; late: string; visit: string }>> };
-/** 監獄棟へ移る人が品を頼む台詞と、届けた時のお礼（core/life.ts makeRequests） */
+/** 奈落棟へ移る人が品を頼む台詞と、届けた時のお礼（core/life.ts makeRequests） */
 export const requestLines = (npc: NpcId) => DATA.requests[npc];
-/** 人ごとの短い声（argue・thanks・agree・laugh。監獄棟の出来事 core/wing.ts でも使う） */
+/** 人ごとの短い声（argue・thanks・agree・laugh。奈落棟の出来事 core/wing.ts でも使う） */
 export const voiceOf = (npc: NpcId, k: keyof Voice): string | undefined => DATA.voice[npc]?.[k];
 export const troubleOf = (npc: NpcId): Trouble | undefined => DATA.troubles[npc];
 /** 相談された人が言う手がかり。言う人の口調で（5 つの口調の型。2026-12-04 点検：全員が同じ男っぽい口調で言っていた） */
@@ -106,9 +106,9 @@ export const troubleHint = (t: Trouble, helper: NpcId): string => lineText(style
 export const PAIR_SCENES: readonly PairScene[] = DATA.pairs;
 export const RANDOM_SCENES: readonly PairScene[] = DATA.random;
 
-/** 生活棟で過ごす時間（朝・試合の後・監獄マッチの間・夜）。消灯後と競技の間は起きない */
+/** 生活棟で過ごす時間（朝・試合の後・奈落マッチの間・夜）。消灯後と競技の間は起きない */
 const LIFE_PHASES = new Set(['morning', 'house', 'watch', 'night']);
-/** 監獄棟で過ごす時間（朝・試合の後の午後・監獄マッチの後の夜）。監獄マッチの間と消灯後は起きない */
+/** 奈落棟で過ごす時間（朝・試合の後の午後・奈落マッチの後の夜）。奈落マッチの間と消灯後は起きない */
 const PRISON_PHASES = new Set(['morning', 'house', 'night']);
 
 export interface SceneState {
@@ -152,7 +152,7 @@ export function livingNpcs(s: GameState): NpcId[] {
 /** 主人公のいる棟 */
 export const heroWing = (s: GameState): Wing => (s.actors.hero.house === 'prison' ? 'prison' : 'living');
 
-/** NPC どうしの出来事が起きる時間か：生活棟は sceneTime と同じ。監獄棟は朝・午後・夜（2026-12-01 本人：両方の棟で起きるように） */
+/** NPC どうしの出来事が起きる時間か：生活棟は sceneTime と同じ。奈落棟は朝・午後・夜（2026-12-01 本人：両方の棟で起きるように） */
 export function pairTime(s: GameState): boolean {
   if (s.phase === 'morning' && s.day < 2) return false;
   return heroWing(s) === 'prison' ? PRISON_PHASES.has(s.phase) : LIFE_PHASES.has(s.phase);
@@ -290,7 +290,7 @@ export function randomPairs(s: GameState): Record<string, [NpcId, NpcId]> {
 
 /**
  * まだ起きていない出来事（出る人が全員、主人公と同じ棟にいるものだけ）。
- * 監獄棟では、監獄棟の版（prison）がある出来事だけ。夜だけの出来事（night）は生活棟の夜だけ。
+ * 奈落棟では、奈落棟の版（prison）がある出来事だけ。夜だけの出来事（night）は生活棟の夜だけ。
  * 1 組 1 回は両棟で共通（どちらかで見たら、もう一方では起きない）
  */
 export function pendingPairs(s: GameState): { scene: PairScene; a: NpcId; b: NpcId; members: NpcId[]; key: string }[] {
@@ -322,10 +322,10 @@ export function pendingPairs(s: GameState): { scene: PairScene; a: NpcId; b: Npc
 export function todaysPair(s: GameState): SceneState['staged'] {
   const c = scenesOf(s);
   const wing = heroWing(s);
-  // 1 日 1 つ。済んでいればその日はもう起きない。まだで、主人公が別の棟へ移った（メインマッチの後）なら選び直す
+  // 1 日 1 つ。済んでいればその日はもう起きない。まだで、主人公が別の棟へ移った（クラウン・マッチの後）なら選び直す
   if (c.staged?.day === s.day && (c.staged.done || (c.staged.wing ?? 'living') === wing)) { c.staged.room = liveRoom(c.staged.room); return c.staged; }
   const busy = troubledNpc(s);
-  // 競技の出来事（NPC 同士の約束破り・救いのメダル・協力）があれば、その 2 人が話し込む（core/aftermath.ts）。台本は実際の応じ方から作る
+  // 競技の出来事（NPC 同士の約束破り・救いの鍵・協力）があれば、その 2 人が話し込む（core/aftermath.ts）。台本は実際の応じ方から作る
   const h = wing === 'living' ? afterPairCandidate(s) : null;
   if (h && h.a !== busy && h.b !== busy) {
     const rng = Rng.derive(s.seed, `stageAfter:${s.day}`);
@@ -453,14 +453,14 @@ export function dueEcho(s: GameState, near: (npc: NpcId) => boolean): { npc: Npc
   return null;
 }
 
-// ---------------- 合流の時間（メインマッチの集合の後） ----------------
+// ---------------- 合流の時間（クラウン・マッチの集合の後） ----------------
 
 /** 人数が減った後半とみなす残り人数（主人公を含む） */
 export const MERGE_LATE = 6;
 
 /**
- * 合流の時間があるか：生活棟と監獄棟の両方に人がいる時（決勝の日は除く。呼ぶ側で判断）。
- * 主人公が生活棟なら監獄棟の人、監獄棟なら生活棟の人が、話しかけに来る相手の候補
+ * 合流の時間があるか：生活棟と奈落棟の両方に人がいる時（決勝の日は除く。呼ぶ側で判断）。
+ * 主人公が生活棟なら奈落棟の人、奈落棟なら生活棟の人が、話しかけに来る相手の候補
  */
 export function mergeOthers(s: GameState): NpcId[] {
   const heroPrison = s.actors.hero.house === 'prison';

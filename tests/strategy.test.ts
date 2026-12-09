@@ -84,7 +84,7 @@ describe('作戦時間（M01 の試作）', () => {
     expect(talkRule('m01').window).toBe('between');
   });
 
-  it('NPC 同士の相談が進み、同じ組の仲間ほど協力が成立しやすい。ピースの総数は変わらない', () => {
+  it('NPC 同士の相談が進み、同じ組の仲間ほど協力が成立しやすい。メダルの総数は変わらない', () => {
     let mateDeals = 0;
     let otherDeals = 0;
     for (let seed = 1; seed <= 20; seed++) {

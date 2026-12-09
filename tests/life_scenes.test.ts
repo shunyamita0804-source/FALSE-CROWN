@@ -26,7 +26,7 @@ describe('データ', () => {
     }
   });
 
-  it('出来事の部屋は生活棟（監獄棟の版は監獄棟）。出る人は全員別人で、候補の中から', () => {
+  it('出来事の部屋は生活棟（奈落棟の版は奈落棟）。出る人は全員別人で、候補の中から', () => {
     for (const sc of [...PAIR_SCENES, ...RANDOM_SCENES]) for (const r of sc.rooms) expect(ROOMS[r]?.area, `${sc.id}:${r}`).toBe('living');
     for (const sc of PAIR_SCENES) {
       const m = sceneMembers(sc);
@@ -137,7 +137,7 @@ describe('困りごと', () => {
     expect(friendOf(s, h)).toBe(30); // 2026-12-06 本人：出来事では友好度は上がらない
   });
 
-  it('初日の朝と、競技の時間と、主人公が監獄棟の時は起きない', () => {
+  it('初日の朝と、競技の時間と、主人公が奈落棟の時は起きない', () => {
     const s = freshState(24);
     s.phase = 'morning'; s.day = 1;
     expect(sceneTime(s)).toBe(false);
@@ -152,7 +152,7 @@ describe('困りごと', () => {
 });
 
 describe('NPC どうしの出来事', () => {
-  it('ランダムな 2 人組は同じ大会の間は同じ。監獄棟へ移ると組み直す', () => {
+  it('ランダムな 2 人組は同じ大会の間は同じ。奈落棟へ移ると組み直す', () => {
     const s = freshState(25);
     const r1 = { ...randomPairs(s) };
     expect(Object.keys(r1).length).toBe(RANDOM_SCENES.length);
@@ -163,7 +163,7 @@ describe('NPC どうしの出来事', () => {
     expect(r2[id]).not.toContain(x);
   });
 
-  it('監獄棟では、全員が監獄棟にいて監獄棟の版がある出来事だけ。1 組 1 回は両棟で共通', () => {
+  it('奈落棟では、全員が奈落棟にいて奈落棟の版がある出来事だけ。1 組 1 回は両棟で共通', () => {
     const s = freshState(27);
     s.day = 3; s.phase = 'house';
     const [a, b] = ['npc_08_dojima', 'npc_09_asahina'] as NpcId[];
@@ -281,14 +281,14 @@ describe('選ぶ以外の要素（持ち物・関係・分かったこと・2 �
     expect(visibleOptions(s, sc.options).map((x) => x.opt)).toContain(o);
   });
 
-  it('前置きで見えた好みは、どれを選んでも覚える。同じことは 2 度知らせない。監獄棟は監獄棟の分だけ', () => {
+  it('前置きで見えた好みは、どれを選んでも覚える。同じことは 2 度知らせない。奈落棟は奈落棟の分だけ', () => {
     const s = freshState(33);
     const { sc, st } = stage('pair_kurose_dojima');
     const ex = applyPairExtras(s, st, sceneIn(sc, 'living'), sc.options[0]);
     expect(ex.learned).toEqual([{ npc: 'npc_08_dojima', item: 'cake', taste: 'dislike' }]);
     expect(lifeOf(s).known.npc_08_dojima?.cake).toBe('dislike');
     expect(applyPairExtras(s, st, sceneIn(sc, 'living'), sc.options[0]).learned).toEqual([]);
-    // 監獄棟の版は甘いパンなので、ケーキの好みは覚えない
+    // 奈落棟の版は甘いパンなので、ケーキの好みは覚えない
     const s2 = freshState(33);
     expect(applyPairExtras(s2, st, sceneIn(sc, 'prison'), null).learned).toEqual([]);
   });

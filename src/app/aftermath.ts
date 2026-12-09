@@ -4,7 +4,7 @@
  * - 話しかけた時：その人の出来事への反応を、いつもの会話の前に一度だけ（playReaction。ui/talk.ts の talkTo から）
  * - 自分から近づいてくる：謝りたい・礼を言いたい人（npc/brain.ts の近づく決まりから wantsApproach）
  * - 消灯後に部屋を訪ねてくる（npcVisitTick）
- * - 監獄棟：配給・練習の誘い・翌日の共同作戦・格子越しの夜話（prisonTick）
+ * - 奈落棟：配給・練習の誘い・翌日の共同作戦・格子越しの夜話（prisonTick）
  * - 食事の卓の話題（mealAftermath。app/game.ts の eatMeal から）
  * 場面の間は画面の層が時計を止める（playStory・choose）。所要時間のある選択（困りごとの「一緒に探す」など）は、時計を明示して進める。
  */
@@ -38,7 +38,7 @@ export const afterBusy = (): boolean => busy;
 // ---------------- 棟へ歩く ----------------
 
 /** 結果発表の後、歩き出した人の頭の上につぶやき。全員が一度にしゃべると吹き出しが重なるので、1 人ずつ間をあけて順に出す。
- * 監獄棟へ行く人は全員、生活棟へ行く人は WALK.living 人まで */
+ * 奈落棟へ行く人は全員、生活棟へ行く人は WALK.living 人まで */
 const WALK = { gap: 1400, show: 2800, living: 3 };
 let walkQueue: { id: CharId; line: string; at: number }[] = [];
 
@@ -47,7 +47,7 @@ export function wingWalk(walkers: CharId[]): void {
   if (!s) return;
   const prison = walkers.filter((id) => s.actors[id]?.house === 'prison');
   const living = walkers.filter((id) => s.actors[id]?.house !== 'prison').slice(0, WALK.living);
-  // 監獄棟へ行く人と生活棟へ行く人を交互に
+  // 奈落棟へ行く人と生活棟へ行く人を交互に
   const order: CharId[] = [];
   for (let i = 0; i < Math.max(prison.length, living.length); i++) { if (prison[i]) order.push(prison[i]); if (living[i]) order.push(living[i]); }
   walkQueue = [];
@@ -157,9 +157,9 @@ function npcVisitTick(s: GameState): void {
   })();
 }
 
-// ---------------- 監獄棟 ----------------
+// ---------------- 奈落棟 ----------------
 
-/** 監獄棟の午後（14:30〜18:00）と消灯後の出来事。主人公が監獄棟にいる時だけ */
+/** 奈落棟の午後（14:30〜18:00）と消灯後の出来事。主人公が奈落棟にいる時だけ */
 function prisonTick(s: GameState): void {
   if (busy || G.heroBusy || s.actors.hero.house !== 'prison') return;
   const room = ROOMS[s.actors.hero.pos.room];
@@ -171,11 +171,11 @@ function prisonTick(s: GameState): void {
   if (s.phase === 'house') {
     const total = phaseDuration('house');
     const left = total ? s.phaseLeft / total : 1;
-    // 配給：棟に着いたら、監獄棟の顔ぶれで盆を囲む
+    // 配給：棟に着いたら、奈落棟の顔ぶれで盆を囲む
     if (!prisonDone(s, 'ration') && s.actors.hero.pos.room === 'prison_cells' && !heroInCell(s)) { run(() => rationScene(s, mates)); return; }
     // 練習の誘い：午後の半ばに、今夜の相手の一人から
     if (!prisonDone(s, 'practice') && left < 0.6) { run(() => practiceScene(s)); return; }
-    // 翌日の共同作戦：監獄マッチの前に、今夜戦う相手から（まだ約束していなければ）
+    // 翌日の共同作戦：奈落マッチの前に、今夜戦う相手から（まだ約束していなければ）
     if (!prisonDone(s, 'pact') && left < 0.3) { run(() => pactScene(s, null)); return; }
   }
   // 格子越しの夜話は、主人公が自分の房の中にいる時だけ（2026-12-06 本人の実機：消灯後に房の外にいるのに始まった。isCell は共同牢の部屋全体）

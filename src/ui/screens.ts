@@ -349,7 +349,7 @@ export function hudShow(v: boolean): void {
   const phase = h('span', { class: 'hud-phase' });
   const timer = h('span', { class: 'hud-timer' });
   const room = h('span', { class: 'hud-room' });
-  // ピースは時計と区切って、独立した札にする（2026-12-06 本人：ピースは優勝を助ける大事な物なのに存在感が無い）
+  // メダルは時計と区切って、独立した札にする（2026-12-06 本人：メダルは優勝を助ける大事な物なのに存在感が無い）
   const pc = h('span', { class: 'piece' });
   const pcBox = h('span', { class: 'hud-pieces', role: 'img' }, pc);
   lastPieces = null;
@@ -376,7 +376,7 @@ export function hudShow(v: boolean): void {
   const pad = h('div', { class: 'touch-stick', 'data-stick': '1', 'aria-label': t('hud.stick') }, h('div', { class: 'stick-base' }, h('div', { class: 'stick-knob' })));
   const actBtn = h('button', { type: 'button', 'data-key': 'a' }, h('span', { class: 'act-label' }, ''));
   const act = h('div', { class: 'touch-act' }, actBtn);
-  // 監獄マッチ速報の応援の列（リビングで速報が映っている間だけ。ui/cheer.ts）
+  // 奈落マッチ速報の応援の列（リビングで速報が映っている間だけ。ui/cheer.ts）
   const cheer = cheerColumn();
   const el = h('div', null,
     h('div', { class: 'hud' },
@@ -551,7 +551,7 @@ function renderTab(s: GameState, tab: Tab, close: () => void, rerender: () => vo
       const sch = scheduleFor(s.day);
       const alive = Object.values(s.actors).filter((a) => a.alive);
       const main = CATALOG.find((c) => c.id === mainOf(s, s.day));
-      // 数字の札（DAY1〜2 UI 第2便 status_number_plaque）：所持ピース・生存人数・所属の棟
+      // 数字の札（DAY1〜2 UI 第2便 status_number_plaque）：所持メダル・生存人数・所属の棟
       const plaque = (label: string, value: Child) => h('div', { class: 'st-plaque' }, h('small', null, label), h('b', null, value));
       return [
         h('div', { class: 'st-plaques' },
@@ -851,7 +851,7 @@ export function rulesScreen(matchId: string, opts: { prison: boolean }): Promise
   const rulesSaid = !(matchId in VOICED) ? announce('rules') : undefined;
   // アセンブルパズルの優先順位を同点に使う競技は、そのことを説明に出す（クラウン・ゲートは説明の本文に入っている）
   const prio = !!G.state && !PRIO_INSIDE.includes(matchId) && usesTiePriority(G.state, matchId, opts.prison ? 'prison' : 'main');
-  // 優先順位を使わない競技（監獄マッチ・決勝など）は、そのことをルールの画面で伝える。同点は今までの決め方のまま
+  // 優先順位を使わない競技（奈落マッチ・決勝など）は、そのことをルールの画面で伝える。同点は今までの決め方のまま
   const noPrio = !prio && !PRIO_INSIDE.includes(matchId) && matchId !== 'asm' && !!G.state?.tiePriority?.length;
   const cut = t(opts.prison ? 'rules.prisonCut' : 'rules.mainCut', { n: scheduleFor(G.state?.day ?? 1).prison });
   if (hasGuide(matchId)) return tutorialScreen(matchId, { cutNote: matchId === 'asm' ? t('asm.prioNote') : prio ? `${cut}　${t('rules.tiePrio')}` : noPrio ? `${cut}　${t('rules.noTiePrio')}` : cut, scene: sceneFor(matchId), voiceAfter: rulesSaid });
@@ -884,7 +884,7 @@ export function rankingScreen(v: RankingView): Promise<void> {
       resolve();
     };
     const n = v.ranking.length;
-    // メインマッチの結果では、全員の獲得ピース（0 も）と獲得後の残高を出す
+    // クラウン・マッチの結果では、全員の獲得メダル（0 も）と獲得後の残高を出す
     const withPieces = !!v.balances && !v.prison && !v.final;
     const gain = (id: CharId) => v.rewards?.[id] ?? 0;
     const list = h('div', { class: `rank-list${withPieces ? ' with-pieces' : ''}` }, withPieces ? h('div', { class: 'rank-head' }, h('span', null, t('rank.colRank')), h('span'), h('span', null, t('rank.colName')), h('span'), h('span', null, t('rank.colGain')), h('span', null, t('rank.colBalance')), h('span', null, t('rank.colScore'))) : null, v.ranking.map((id, i) => {
@@ -898,14 +898,14 @@ export function rankingScreen(v: RankingView): Promise<void> {
         h('span', { class: 'pts' }, `${v.scores[id] ?? 0}${t('rank.pts')}`));
     }));
     const mine = v.ranking.indexOf('hero');
-    // 自分の行の要約：順位、獲得ピース、獲得後の残高（救いのメダルで棟が変わっても、報酬は変わらない）
+    // 自分の行の要約：順位、獲得メダル、獲得後の残高（救いの鍵で棟が変わっても、報酬は変わらない）
     const mineBox = withPieces && mine >= 0
       ? h('div', { class: 'note-box rank-mine' }, t('rank.mine', { rank: mine + 1, gain: gain('hero'), balance: v.balances?.hero ?? 0 }), h('br'), h('span', { class: 'small dim' }, t('rank.rewardNote')))
       : null;
-    // 監獄マッチで脱落を免れた時は勝ち抜けの帯（1 位も含む）。本戦の 1 位は勝利の帯
+    // 奈落マッチで脱落を免れた時は勝ち抜けの帯（1 位も含む）。本戦の 1 位は勝利の帯
     const fx = mine < 0 ? null : mine >= n - v.cut ? fxBanner('defeat', v.cutLabel, 'sm') : v.prison ? fxBanner('prison_survive', t('rank.survive'), 'sm') : mine === 0 ? fxBanner('victory', t('rank.first'), 'sm') : null;
     const body = h('div', { class: 'col', style: 'gap:8px' }, fx, mineBox, list, ...v.notes.map((x) => h('div', { class: 'note-box' }, x)));
-    // 追加ボイス：1 位の人の勝利の声。持っていなければ、最下位の人の敗北の声（監獄マッチの最下位は、脱落の画面で鳴らす）
+    // 追加ボイス：1 位の人の勝利の声。持っていなければ、最下位の人の敗北の声（奈落マッチの最下位は、脱落の画面で鳴らす）
     // 進行の声：結果の発表（主人公が 1 位なら勝利の祝い。決勝の優勝は、このあとの戴冠で祝う）。そのあとに参加者の声
     let shown = true;
     const said = announce(v.announce ?? (mine === 0 && !v.final ? 'victory' : 'results'));

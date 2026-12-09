@@ -1,5 +1,5 @@
 /**
- * 監獄マッチ速報の「応援」の列（2026-12-05 本人「右の方に監獄マッチに参加している人をコマンドで出して、
+ * 奈落マッチ速報の「応援」の列（2026-12-05 本人「右の方に奈落マッチに参加している人をコマンドで出して、
  * ◯◯を応援するを押したら、◯◯頑張れってプレイヤーの頭に吹き出す」）。
  * - リビング（dining）にいて、速報が映っている間（最終結果の 18:50 まで）だけ、画面の右に出場者の札を縦に並べる。
  *   会話・選択の窓が開いている時は隠す（会話のコマンドと重ねない。2026-11-30 の決まり）。
@@ -112,7 +112,7 @@ export function wantsCheerTalk(npc: NpcId): boolean {
   return (isWatcher(a) || a?.pos.room === 'dining') && !cheerPlayers(s).includes(npc);
 }
 
-/** 会話の札に「監獄マッチの話」を出すか（速報が映っていて、リビングにいる出場者でない人） */
+/** 会話の札に「奈落マッチの話」を出すか（速報が映っていて、リビングにいる出場者でない人） */
 export function cheerTopicOpen(npc: NpcId): boolean {
   const s = G.state;
   return !!s && cheerOpen(s) && s.actors.hero.pos.room === 'dining' && s.actors[npc]?.pos.room === 'dining' && !cheerPlayers(s).includes(npc);
@@ -193,7 +193,7 @@ export async function cheerTalk(npc: NpcId, api: CheerTalkApi): Promise<void> {
   }
 }
 
-/** 話題の「監獄マッチの話」：まだなら上のやり取り、済んでいれば相手の推しを聞く */
+/** 話題の「奈落マッチの話」：まだなら上のやり取り、済んでいれば相手の推しを聞く */
 export async function cheerTopic(npc: NpcId, api: CheerTalkApi): Promise<void> {
   const s = G.state;
   if (!s) return;

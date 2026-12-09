@@ -1,5 +1,5 @@
 {
-  "note": "クラウン・コントラバンド（DAY2 メインマッチ②の候補・試作）。仕様 FALSE_CROWN_Contraband_CC_v01（2026-12-02）の config.json をそのまま写した。数値はすべて未検証の試作値。docs/contraband_proto.md",
+  "note": "クラウン・コントラバンド（DAY2 クラウン・マッチ②の候補・試作）。仕様 FALSE_CROWN_Contraband_CC_v01（2026-12-02）の config.json をそのまま写した。数値はすべて未検証の試作値。docs/contraband_proto.md",
   "npcBuy": false,
   "status": "prototype_unvalidated",
   "players": 11,

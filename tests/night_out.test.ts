@@ -48,14 +48,14 @@ describe('夜に館内を歩いて回る（夜の抜け出しの作り直し、c
     for (const r of ['fridge', ...NIGHT_ROOMS]) expect(Object.values(d.people).filter((p) => p.place === r).length, r).toBe(3);
   });
 
-  it('その夜に起きている人：日で決まる。明かりは 2 か所まで。監獄棟の人と一緒に来た人は出ない', () => {
+  it('その夜に起きている人：日で決まる。明かりは 2 か所まで。奈落棟の人と一緒に来た人は出ない', () => {
     const s = curfew();
     const a = nightPlan(s, null), b = nightPlan(s, null);
     expect(a).toEqual(b);
     let lit = 0, fridge = 0, study = 0;
     for (let day = 2; day <= 40; day++) {
       const x = curfew(7, day);
-      // 監獄棟の人
+      // 奈落棟の人
       x.actors.npc_09_asahina.house = 'prison';
       x.actors.npc_10_kujo.house = 'prison';
       const p = nightPlan(x, 'npc_11_kisaragi');
@@ -216,7 +216,7 @@ describe('夜に館内を歩いて回る（夜の抜け出しの作り直し、c
     expect(came).toBeGreaterThan(8);
     expect(came).toBeLessThan(30);
     for (const w of who) expect(['npc_03_kurose', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_11_kisaragi']).toContain(w);
-    // 仲が足りなければ来ない。監獄棟の人も来ない
+    // 仲が足りなければ来ない。奈落棟の人も来ない
     for (let day = 2; day <= 30; day++) {
       const s = curfew(9, day);
       for (const n of POOL_IDS) { setF(s, n, LATE.callMin - 1); }

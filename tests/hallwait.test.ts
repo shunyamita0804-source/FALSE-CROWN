@@ -10,7 +10,7 @@ import { findPath } from '../src/world/path';
 import { collisionOf, placeIn } from '../src/world/sim';
 import { freshState } from './helpers';
 
-/** DAY1 のパズル後、メインマッチまでのゲームホールの待機（本人の決定 2026-12-03、core/hallwait.ts） */
+/** DAY1 のパズル後、クラウン・マッチまでのゲームホールの待機（本人の決定 2026-12-03、core/hallwait.ts） */
 function waiting(seed: number) {
   const s = freshState(seed);
   s.day = 1;
@@ -24,7 +24,7 @@ function waiting(seed: number) {
   return s;
 }
 
-describe('メインマッチ前のゲームホールの待機', () => {
+describe('クラウン・マッチ前のゲームホールの待機', () => {
   it('時計は 11:30 から 12:00 まで', () => {
     const s = waiting(1);
     expect(HALL_WAIT_FROM).toBe(CLOCK.main - 30);
@@ -57,7 +57,7 @@ describe('メインマッチ前のゲームホールの待機', () => {
     for (const p of waitPlacement(s)) if (p.id !== 'hero') grid[p.y][p.x] = true;
     const hero = s.actors.hero.pos;
     const goals = [
-      // 監獄棟の門は待機の間は閉じている（下の試験）ので除く
+      // 奈落棟の門は待機の間は閉じている（下の試験）ので除く
       ...ROOMS[WAIT_ROOM].doors.filter((d) => d.id !== 'to_prison').map((d) => d.tiles[0]),
       { x: 18, y: 6 },
       ...ROOMS[WAIT_ROOM].spots,
@@ -70,7 +70,7 @@ describe('メインマッチ前のゲームホールの待機', () => {
     }
   });
 
-  it('待機の間は、主人公も NPC もゲームホールから出られない（会議室・受付室・生活棟・監獄棟）。鉄格子は閉じる', () => {
+  it('待機の間は、主人公も NPC もゲームホールから出られない（会議室・受付室・生活棟・奈落棟）。鉄格子は閉じる', () => {
     const s = waiting(1);
     expect(hallWaiting(s)).toBe(true);
     for (const who of ['hero', 'npc_05_shiraishi'] as const) {

@@ -29,7 +29,7 @@ const GLOW: Record<string, [number, number, number]> = {
   'reception:to_hall': [552, 729, 570], 'meeting_a:to_hall': [552, 729, 570],
   // 個室（どの部屋も同じ絵）
   'bedroom:out': [590, 690, 800],
-  // 監獄棟：水回りの前室（ガラスの引き戸 3 枚）、共同牢の扉と鉄格子、監獄マッチ会場、第零牢
+  // 奈落棟：水回りの前室（ガラスの引き戸 3 枚）、共同牢の扉と鉄格子、奈落マッチ会場、第零牢
   'prison_toilet:to_male': [303, 487, 284], 'prison_toilet:to_prison': [546, 736, 284], 'prison_toilet:to_female': [792, 979, 284],
   'prison_shower:to_male': [303, 487, 284], 'prison_shower:to_prison': [546, 736, 284], 'prison_shower:to_female': [792, 979, 284],
   // 共同牢の鉄格子の門は、門の絵の上の辺から（敷居の下の段は門の絵に隠れる）

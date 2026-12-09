@@ -1,14 +1,14 @@
 /**
- * 合流の時間（本人の決定 2026-11-30）。メインマッチの集合で全員がゲームホールにそろった後、ルール説明の前に、
- * 生活棟と監獄棟の人が顔を合わせて話せる時間。新しい部屋は作らず、会場（ゲームホール）で行う。
+ * 合流の時間（本人の決定 2026-11-30）。クラウン・マッチの集合で全員がゲームホールにそろった後、ルール説明の前に、
+ * 生活棟と奈落棟の人が顔を合わせて話せる時間。新しい部屋は作らず、会場（ゲームホール）で行う。
  * - 時計は止まったまま。制限は時間ではなく「話せるのは MERGE_TALKS 人まで」（誰と話すかに重みが出る）。
  *   2 人と話し終えるか「準備できた」を押すと、進行役が呼びかけてルール説明へ。
  * - 主人公は会場の中を歩き、普段の会話ができる（情報・約束・差し入れ。会場からは出られない）。
  * - 別の棟の人が 1 人、主人公に一言かけに来る（頼みごとのある人、なければ仲のいい人。後半は人数が減ったことに触れる）。
  * - NPC はその場に立ったまま（集合の立ち位置）。
- * - 監獄組の様子（2026-12-04 本人の依頼、core/wingMorning.ts wingMood）：団結が強ければ言い出し役のそばに集まって円陣になり、
- *   朝の「そろい札」で合図がそろっていれば見せ合う。ばらばらなら一人が離れる。主人公が監獄棟なら輪に誘われる。
- *   生活棟の主人公には、仲のいい監獄組の人が「いちばん警戒されている人」をこっそり知らせに来ることがある（その時は一言かけに来る人の代わり）。
+ * - 奈落組の様子（2026-12-04 本人の依頼、core/wingMorning.ts wingMood）：団結が強ければ言い出し役のそばに集まって円陣になり、
+ *   朝の「そろい札」で合図がそろっていれば見せ合う。ばらばらなら一人が離れる。主人公が奈落棟なら輪に誘われる。
+ *   生活棟の主人公には、仲のいい奈落組の人が「いちばん警戒されている人」をこっそり知らせに来ることがある（その時は一言かけに来る人の代わり）。
  * 決まりは core/lifeScenes.ts（mergeOthers・mergeGreeter）、台詞は data/life_scenes.json の merge。
  */
 import { G } from './game';
@@ -81,7 +81,7 @@ export function runMerge(): Promise<void> {
       G.ui.hudShow(true);
       panel = openLayer(h('div', null, el), { modal: false, name: 'mergePanel' });
       renderCount();
-      // 時計は止まったまま、主人公だけが会場を歩ける（監獄組が集まる時は、その人たちも歩く）
+      // 時計は止まったまま、主人公だけが会場を歩ける（奈落組が集まる時は、その人たちも歩く）
       const walkers: CharId[] = [];
       G.cutscene = (dt: number) => {
         if (done || clockPaused()) return;
@@ -89,10 +89,10 @@ export function runMerge(): Promise<void> {
         for (const id of walkers) moveActor(s, s.actors[id], dt, speedOf(id));
         G.ui.hudUpdate();
       };
-      // 監獄組の様子（朝のそろい札がまだなら、ここで主人公抜きで済ませる）
+      // 奈落組の様子（朝のそろい札がまだなら、ここで主人公抜きで済ませる）
       ensureSoroe(s);
       await wingScene(s, walkers);
-      // 監獄組の様子をこっそり知らせに来る人（生活棟の主人公）。いなければ、別の棟の人が一言かけに来る（話した人数には数えない）
+      // 奈落組の様子をこっそり知らせに来る人（生活棟の主人公）。いなければ、別の棟の人が一言かけに来る（話した人数には数えない）
       const warn = wingWarner(s, (n) => friendOf(s, n));
       if (warn) {
         const line = soroeLine(warn.npc, warn.target === 'hero' ? 'warnHero' : 'warn', { target: `{short:${warn.target}}` });
@@ -121,7 +121,7 @@ function huddleTiles(s: GameState, cx: number, cy: number, n: number, except: Ch
   return out.sort((a, b) => a.d - b.d).slice(0, n);
 }
 
-/** 監獄組の様子（まとまって円陣・ばらばら）。生活棟の主人公は見るだけ、監獄棟の主人公は輪に誘われる */
+/** 奈落組の様子（まとまって円陣・ばらばら）。生活棟の主人公は見るだけ、奈落棟の主人公は輪に誘われる */
 async function wingScene(s: GameState, walkers: CharId[]): Promise<void> {
   const m = wingMood(s);
   if (!m || m.mood === 'loose') return;

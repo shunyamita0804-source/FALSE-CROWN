@@ -27,11 +27,11 @@ describe('新しい館の動線', () => {
     // 談話室・書斎（今は仮の絵）もリビングから 1 部屋
     expect(via(roomRoute('bedroom_hero', 'talk_room', pass))).toBe(2);
     expect(via(roomRoute('bedroom_hero', 'study', pass))).toBe(2);
-    // 生活棟の人は監獄棟へ入れない
+    // 生活棟の人は奈落棟へ入れない
     expect(roomRoute('bedroom_hero', 'prison_cells', pass)).toBeNull();
   });
 
-  it('監獄棟の人は、房から監獄マッチ会場へ直接行け、監獄棟の外へは出られない', () => {
+  it('奈落棟の人は、房から奈落マッチ会場へ直接行け、奈落棟の外へは出られない', () => {
     const s = freshState(2);
     const id = 'npc_02_kanzaki' as CharId;
     s.actors[id].house = 'prison';
@@ -66,7 +66,7 @@ describe('古いセーブの移し替え', () => {
     s.actors.hero.house = 'living';
     placeIn(s, 'hero', 'moon_casino');
     spots.forEach((r, i) => { s.actors[npcs[i]].house = 'living'; placeIn(s, npcs[i], r); });
-    // 監獄棟の人を、外した地下の部屋へ置く
+    // 奈落棟の人を、外した地下の部屋へ置く
     const pris = npcs.slice(spots.length, spots.length + 3);
     pris.forEach((id, i) => { s.actors[id].house = 'prison'; assignCell(s, id); placeIn(s, id, ['prison_hallway', 'old_archive', 'underground_passage'][i]); });
     // 外した部屋へ向かう予定も持たせておく

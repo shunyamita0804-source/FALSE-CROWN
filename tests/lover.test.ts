@@ -1,5 +1,5 @@
 /**
- * 恋人（2026-12-06 本人案「ピースを優勝の鍵に」の 5 本目。core/lover.ts、data/lover.json）。
+ * 恋人（2026-12-06 本人案「メダルを優勝の鍵に」の 5 本目。core/lover.ts、data/lover.json）。
  */
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';

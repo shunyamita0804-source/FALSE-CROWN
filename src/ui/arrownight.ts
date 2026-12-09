@@ -354,7 +354,7 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
     }
     fx.replaceChildren();
     if (!hand) await sayLine(leader, hostLine(leader, 'end'), box('arrow_present', 'smile'));
-    else await say(leader, '楽しかった！ 監獄棟でも、案外やれるもんだね。');
+    else await say(leader, '楽しかった！ 奈落棟でも、案外やれるもんだね。');
   } finally {
     closeLayer(layer);
   }

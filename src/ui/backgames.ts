@@ -131,7 +131,7 @@ export async function bgInspect(event: string): Promise<boolean> {
   return false;
 }
 
-/** 挑戦の途中でアプリを閉じていた時、自由時間の始めに続きから。旧裏ルートの挑戦の途中なら、預けたピースを返して終わりにする */
+/** 挑戦の途中でアプリを閉じていた時、自由時間の始めに続きから。旧裏ルートの挑戦の途中なら、預けたメダルを返して終わりにする */
 export async function resumeBgRun(): Promise<void> {
   const s = G.state;
   if (!s) return;

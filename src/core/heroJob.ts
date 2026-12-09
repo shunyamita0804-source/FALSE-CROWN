@@ -20,7 +20,7 @@ export type HeroJob = 'sales' | 'student' | 'otaku' | 'stylist' | 'neet' | 'exec
 export type JobTier = 1 | 2 | 3;
 /** secret：周りには伏せている職業（脱獄犯）。名札は short（無職）で、自己紹介に肩書きを出さない */
 export interface JobDef { id: HeroJob; tier: JobTier; fame: 0 | 1 | 2; base?: HeroJob; secret?: boolean; label: string; short: string; line: string; e?: string; f?: { label?: string; short?: string; line?: string };
-  /** 監獄棟に落ちた夜の独り言 */
+  /** 奈落棟に落ちた夜の独り言 */
   prisonLine?: string;
   /** 選択肢に出さない（2026-12-08 本人。データは古いセーブのために残す） */
   hidden?: boolean;
@@ -111,7 +111,7 @@ export function applyJobStart(s: GameState): void {
   }
 }
 
-/** 監獄棟に落ちた夜の独り言（落ちた最初の夜だけ。続けて監獄棟にいる間は言わない）。無ければ null */
+/** 奈落棟に落ちた夜の独り言（落ちた最初の夜だけ。続けて奈落棟にいる間は言わない）。無ければ null */
 export function prisonNightLine(s: GameState): string | null {
   const d = heroJobDef(s);
   if (!d?.prisonLine || s.actors.hero.house !== 'prison') return null;

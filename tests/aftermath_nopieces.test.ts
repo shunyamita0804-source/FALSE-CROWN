@@ -1,5 +1,5 @@
 /**
- * 競技中の個人間のピースが無くなった後（2026-12-01）も、競技の約束破りが生活に残ること。
+ * 競技中の個人間のメダルが無くなった後（2026-12-01）も、競技の約束破りが生活に残ること。
  * ゲート・ハイスト・アウトブレイクの約束が、同じ記録（core/aftermath.ts の noteCoop）へつながる。
  */
 import { describe, expect, it } from 'vitest';
@@ -25,8 +25,8 @@ function day2(seed = 1): GameState {
   return s;
 }
 
-describe('ピースの無い約束破り', () => {
-  it('相手が破った：反応が起き、ピースの話をせず、補償の代わりに埋め合わせを選べる', () => {
+describe('メダルの無い約束破り', () => {
+  it('相手が破った：反応が起き、メダルの話をせず、補償の代わりに埋め合わせを選べる', () => {
     const s = day2();
     afterOf(s).coop.push({ key: 'x', day: 2, match: '', a: A, b: 'hero', kind: 'broke', breaker: A, paid: 0 });
     recordMainAftermath(s, 'クラウン・ハイスト');
@@ -34,11 +34,11 @@ describe('ピースの無い約束破り', () => {
     expect(r.role).toBe('theyBroke');
     const open = reactionOpen(s, r).map((l) => l.t).join('');
     expect(open).toContain('クラウン・ハイスト');
-    expect(open).not.toContain('ピース');
+    expect(open).not.toContain('メダル');
     expect(reactionChoices(s, r, tr).map((c) => c.id)).toEqual(['forgive', 'makeup', 'distance', 'expose']);
     const res = applyReaction(s, r, 'makeup');
     expect(res.lines.length).toBe(1);
-    expect(res.lines[0].t).not.toContain('ピース');
+    expect(res.lines[0].t).not.toContain('メダル');
   });
 
   it('主人公が破った：謝る・次は守ると約束する・言い返す。約束は手帳の緩い約束に残る', () => {
@@ -47,19 +47,19 @@ describe('ピースの無い約束破り', () => {
     recordMainAftermath(s, 'クラウン・ゲート');
     const r = reactionFor(s, A)!;
     expect(r.role).toBe('heroBroke');
-    expect(reactionOpen(s, r).map((l) => l.t).join('')).not.toContain('ピース');
+    expect(reactionOpen(s, r).map((l) => l.t).join('')).not.toContain('メダル');
     expect(reactionChoices(s, r, tr).map((c) => c.id)).toEqual(['sorry', 'promise', 'retort']);
     applyReaction(s, r, 'promise');
     expect(s.deals.some((d) => d.kind === 'pledge' && d.from === 'hero' && d.to === A)).toBe(true);
   });
 
-  it('NPC 同士の場面でも、ピースの台詞を言わない', () => {
+  it('NPC 同士の場面でも、メダルの台詞を言わない', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const s = day2(seed);
       afterOf(s).coop.push({ key: 'z', day: 2, match: '', a: A, b: B, kind: 'broke', breaker: A, paid: 0 });
       recordMainAftermath(s, 'クラウン・ゲート');
       const h = afterOf(s).haps.find((x) => x.kind === 'broke')!;
-      for (const l of afterPairLines(s, h)) expect(l.t, `${seed}:${l.t}`).not.toContain('ピース');
+      for (const l of afterPairLines(s, h)) expect(l.t, `${seed}:${l.t}`).not.toContain('メダル');
     }
   });
 });

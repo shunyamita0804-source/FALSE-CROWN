@@ -21,7 +21,7 @@ describe('初めて棟に入った時の館内の案内', () => {
     expect(tourDue(s)).toBe('living');
     s.flags[tourKey('living')] = true;
     expect(tourDue(s)).toBe(null);
-    // 監獄棟は別に一度
+    // 奈落棟は別に一度
     s.actors.hero.house = 'prison';
     assignCell(s, 'hero');
     placeIn(s, 'hero', 'dining');
@@ -68,7 +68,7 @@ describe('初めて棟に入った時の館内の案内', () => {
     expect(miss).toEqual([]);
   });
 
-  it('生存者が監獄棟でも生活棟でも、案内に出てくる部屋はどれも入口の部屋から行ける', () => {
+  it('生存者が奈落棟でも生活棟でも、案内に出てくる部屋はどれも入口の部屋から行ける', () => {
     const s = freshState(5);
     expect(aliveIds(s).length).toBeGreaterThan(2);
     const reach = (from: string) => {

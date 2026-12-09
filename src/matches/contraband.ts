@@ -1,5 +1,5 @@
 /**
- * クラウン・コントラバンド（DAY2 メインマッチ②の候補・試作。仮 ID crown_contraband。docs/contraband_proto.md）
+ * クラウン・コントラバンド（DAY2 クラウン・マッチ②の候補・試作。仮 ID crown_contraband。docs/contraband_proto.md）
  *
  * 仕様：FALSE_CROWN_Contraband_CC_v01（2026-12-02 本人送付、「入れるだけ入れておく」）。数値は src/data/contraband_proto.json。
  * - 11 人の個人戦・10 ラウンド。役職は均等抽選（主人公補正なし）：通常捜査員 8・内通者 1・運び屋 2。

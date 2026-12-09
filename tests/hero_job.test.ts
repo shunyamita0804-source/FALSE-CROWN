@@ -92,7 +92,7 @@ describe('主人公の性別で変わる職業名', () => {
 });
 
 describe('脱獄犯（2026-12-04 本人OK）', () => {
-  it('監獄棟に落ちた最初の夜だけ独り言。続けて監獄棟にいる間は言わない。ほかの職業は言わない', async () => {
+  it('奈落棟に落ちた最初の夜だけ独り言。続けて奈落棟にいる間は言わない。ほかの職業は言わない', async () => {
     const { prisonNightLine, HERO_JOBS } = await import('../src/core/heroJob');
     const s = freshState(2);
     s.flags.heroJob = 'neet2';

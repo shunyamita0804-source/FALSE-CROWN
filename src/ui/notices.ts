@@ -52,7 +52,7 @@ export function resetNoticeCount(): void {
   seenCount = -1;
 }
 
-/** お知らせの種類の印（新しい情報・報告・同盟・借り）。受け取りはピースの粒 */
+/** お知らせの種類の印（新しい情報・報告・同盟・借り）。受け取りはメダルの粒 */
 const KIND_ART: Record<Notice['kind'], string> = { info: 'notice_info', report: 'notice_report', alliance: 'notice_alliance', loan: 'notice_loan', gift: 'piece_particle', seen: 'notice_info' };
 const kindMark = (n: Notice): HTMLElement | null => {
   const el = day12(KIND_ART[n.kind] ?? 'notice_info', 'ntc-kind');

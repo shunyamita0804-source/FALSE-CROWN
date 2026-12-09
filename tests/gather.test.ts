@@ -83,7 +83,7 @@ describe('競技会場への集合移動', () => {
     for (const d of ROOMS.main_arena.doors) expect(heroMayEnter(s, g, d.to)).toBe(false);
   });
 
-  it('監獄マッチでは監獄棟の参加者だけが会場へ、生活棟の人はリビングへ向かう', () => {
+  it('奈落マッチでは奈落棟の参加者だけが会場へ、生活棟の人はリビングへ向かう', () => {
     const s = freshState(6);
     s.phase = 'gatherPrison';
     const ids = aliveIds(s);

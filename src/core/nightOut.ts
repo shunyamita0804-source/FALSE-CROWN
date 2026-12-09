@@ -81,7 +81,7 @@ export interface NightPlan {
   listen: number;
 }
 
-/** 生活棟で夜を過ごしている人（生きていて、監獄棟でない） */
+/** 生活棟で夜を過ごしている人（生きていて、奈落棟でない） */
 const awake = (s: GameState, n: NpcId): boolean => !!s.actors[n]?.alive && s.actors[n].house !== 'prison';
 const owl = (n: NpcId): boolean => !!(personOf(n) as { night?: { owl?: boolean } } | undefined)?.night?.owl;
 

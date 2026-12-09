@@ -1,7 +1,7 @@
 /**
  * クラウン・ゲートの「情報・約束」一覧の画面（本人の依頼 2026-11-30 §3・§4）。
  *
- * - 長い会話の記録ではなく、顔・門の色と絵・種類・状態・ピースが一目で分かるカード。色だけに頼らず短い文字と絵を添える。
+ * - 長い会話の記録ではなく、顔・門の色と絵・種類・状態・メダルが一目で分かるカード。色だけに頼らず短い文字と絵を添える。
  * - 最新のラウンドを先に出し、過去のラウンドは上のつまみで切り替える。カードを押すと、発言・情報源・聞いたラウンドを出す。
  * - 中身は matches/cginfo.ts（主人公の view だけから作る）。開いても閉じても、選んだ門や会話の状態は変えない。
  * - 会場の帯の「情報・約束」と、門を選ぶ画面の一覧のボタンから開く（同じ画面）。
@@ -97,7 +97,7 @@ export function infoCardEl(c: InfoCard, me: CharId, name: (id: CharId) => string
       pc ? h('div', { class: 'ci-row' }, h('span', { class: `ci-pc${c.pieces!.settled ? ' done' : ''}` }, icon('piece_gold', 'ci-ic'), pc)) : null),
   ];
   if (c.parts && !compact) {
-    // 1 人にまとめたカード：門の移り変わり → 話ごとの状態（種類の絵と状態）→ ピース
+    // 1 人にまとめたカード：門の移り変わり → 話ごとの状態（種類の絵と状態）→ メダル
     kids.splice(1, 1, h('div', { class: 'ci-mid' },
       c.gates!.length ? h('div', { class: 'ci-row' }, gateTrail(c, true), c.myGate ? h('small', { class: 'ci-mine' }, t('info.you', { gate: gateName(c.myGate) })) : null) : null,
       // あなたが入る依頼（相手の行き先ではない）は、あなたの門として小さく
@@ -167,7 +167,7 @@ function detailEl(v: CgView, c: InfoCard, name: (id: CharId) => string): HTMLEle
  * 一覧を開く。閉じるまで待つ。view は開いている間も新しくする（話が届いたら増える）。
  * 選んだ門・会話・競技の進みには触らない。
  */
-/** あなたの今の合計点と順位（競技の点。所持ピースとは別） */
+/** あなたの今の合計点と順位（競技の点。所持メダルとは別） */
 export function myTotalText(v: CgView): string {
   const r = v.rows.find((x) => x.id === v.self);
   return r ? t('cg.myTotal', { n: r.total, rank: r.rank }) : '';

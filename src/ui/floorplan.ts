@@ -76,7 +76,7 @@ export function renderFloorPlan(s: GameState, rerender: () => void): Child[] {
     if (p.kind === 'pending') return h('div', { class: 'fp-room fp-pending', style }, h('b', null, t('fp.entrance')), h('small', null, t('fp.pending')));
     const here = inCell(p, heroRoom);
     const ok = p.kind === 'private' || canEnter(s, 'hero', p.id);
-    const name = p.kind === 'private' ? privateName(p.id) : SHORT[p.id] ? t(SHORT[p.id]) : ROOMS[p.id].name.replace(/^監獄棟 /, '');
+    const name = p.kind === 'private' ? privateName(p.id) : SHORT[p.id] ? t(SHORT[p.id]) : ROOMS[p.id].name.replace(/^奈落棟 /, '');
     const others = Object.values(s.actors).filter((a) => a.alive && a.id !== 'hero' && inCell(p, a.pos.room)).length;
     const doKey = p.kind === 'private' ? 'private' : DO_KEYS.has(p.id) ? p.id : null;
     return h('div', { class: `fp-room z-${ZONE[p.id] ?? 'path'}${here ? ' here' : ''}${ok ? '' : ' locked'}`, style },
@@ -116,7 +116,7 @@ export function renderTourPlan(s: GameState, floor: Floor, mark: string[]): HTML
       return h('div', { class: 'fp-room fp-stairs', style }, h('b', null, `${dir === 'up' ? '▲' : '▼'} ${t(`fp.floor.${to}`)}`));
     }
     if (p.kind === 'pending') return h('div', { class: 'fp-room fp-pending', style }, h('b', null, t('fp.entrance')));
-    const name = p.kind === 'private' ? privateName(p.id) : SHORT[p.id] ? t(SHORT[p.id]) : ROOMS[p.id].name.replace(/^監獄棟 /, '');
+    const name = p.kind === 'private' ? privateName(p.id) : SHORT[p.id] ? t(SHORT[p.id]) : ROOMS[p.id].name.replace(/^奈落棟 /, '');
     return h('div', { class: `fp-room z-${ZONE[p.id] ?? 'path'}`, style }, h('b', null, name));
   });
   const doors = planLinks(floor).flatMap(({ a, b }) => {

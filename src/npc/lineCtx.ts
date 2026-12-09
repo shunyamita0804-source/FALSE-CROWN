@@ -20,7 +20,7 @@
 import pools from '../locales/ja/npc_lines.json';
 // 個別チャット（インサイトの端末）の人ごとの言い回し。同じ形で、族の名前が重ならない（cin.pm.n.*）
 import pmPools from '../locales/ja/pm_lines.json';
-// 監獄マッチ速報の応援（bcc.*、2026-12-05）
+// 奈落マッチ速報の応援（bcc.*、2026-12-05）
 import cheerPools from '../locales/ja/cheer_lines.json';
 
 type Vars = Record<string, string | number>;

@@ -1,7 +1,7 @@
 /**
  * クラウン・ハイスト（試作）の会話の後始末：台詞を選び、競技の中の出来事（約束を守った・破った、分配を守った・独占した、
  * 続けて囮を頼まれて断った）を関係に反映する。上がるのは同じ相手と同じ競技で 1 回だけ。下がる方は起きた分だけ。
- * 主人公も NPC も同じ決まり。分配は競技点（所持ピースや貸し借りとは別）。
+ * 主人公も NPC も同じ決まり。分配は競技点（所持メダルや貸し借りとは別）。
  * 主人公が当事者の時は友好度も動く（守った：他の競技の約束と同じ kept を相手ごとに 1 回、破った：betrayal を起きた分）。
  */
 import type { CharId } from '../data/characters';
@@ -47,7 +47,7 @@ export function applyHeistSocial(state: GameState, s: HsState & { socialDone?: n
     const once = (k: string) => { if (bonded.includes(k)) return false; bonded.push(k); return true; };
     switch (e.kind) {
       case 'kept':
-        // b（頼んだ側）が、a（守った側）を少し信じる。ピースを受け取った約束を守ると、もう少し上がる
+        // b（頼んだ側）が、a（守った側）を少し信じる。メダルを受け取った約束を守ると、もう少し上がる
         if (once(`kept|${e.b}|${e.a}`)) { adjustRel(state, e.b, e.a, { trust: e.paid ? 4 : 2, like: 1 }); keptTrust(state, e.a, e.b, 'hs'); }
         if (e.a === 'hero') markHeist(state, e.b, 'kept');
         else if (e.b === 'hero') markHeist(state, e.a, 'kept');
@@ -55,7 +55,7 @@ export function applyHeistSocial(state: GameState, s: HsState & { socialDone?: n
         noteCoop(state, { key: `hs:${state.day}:${i}`, match: '', a: e.a, b: e.b, kind: 'kept', paid: e.paid ?? 0 });
         break;
       case 'broken':
-        // ピースを受け取って破った：返さない。関係の傷は大きい
+        // メダルを受け取って破った：返さない。関係の傷は大きい
         adjustRel(state, e.b, e.a, e.paid ? HS_DEAL.relPaidBroke : { trust: -5, hostility: 2 });
         addFriend(state, e.a, e.b, e.paid ? HS_DEAL.friendPaidBroke : FRIEND.gain.betrayal, `hs:broken:${state.day}:${i}`);
         if (e.a === 'hero') markHeist(state, e.b, e.paid ? 'paidBroke' : 'broke');

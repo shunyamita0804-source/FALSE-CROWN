@@ -1,5 +1,5 @@
 /**
- * 監獄マッチ速報の応援（core/cheer.ts）と、敗退者をめぐる当夜の出来事（core/prisonOut.ts）。2026-12-05 本人。
+ * 奈落マッチ速報の応援（core/cheer.ts）と、敗退者をめぐる当夜の出来事（core/prisonOut.ts）。2026-12-05 本人。
  */
 import { describe, expect, it } from 'vitest';
 import { heroCheer, heroCheers, jealousOf, joinCheer, npcFavorite, reactToCheer, seenCheers } from '../src/core/cheer';
@@ -11,7 +11,7 @@ import { NPC_BY_ID, type CharId, type NpcId } from '../src/data/characters';
 import { tn } from '../src/npc/speech';
 import { freshState } from './helpers';
 
-/** 生活棟で監獄マッチ（4 人）を見ている日を作る */
+/** 生活棟で奈落マッチ（4 人）を見ている日を作る */
 function watchDay(seed = 3): { s: GameState; players: NpcId[]; watchers: NpcId[] } {
   const s = freshState(seed);
   const ids = aliveNpcs(s);
@@ -194,7 +194,7 @@ describe('敗退者の当夜の出来事', () => {
     rel(s, watchers[1], out).like = 40;
     expect(memoryCircle(s, out)).toEqual([watchers[0], watchers[1]]);
   });
-  it('5・6. 監獄棟：すぐ上の人、主人公がすぐ上なら同じ牢の人の反応', () => {
+  it('5・6. 奈落棟：すぐ上の人、主人公がすぐ上なら同じ牢の人の反応', () => {
     const { s, players, out } = outDay();
     s.actors.hero.house = 'prison';
     expect(boobyOf(s, out)?.npc).toBe(players[2]);

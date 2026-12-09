@@ -29,7 +29,7 @@
     "skipLastBreak": true
   },
   "options": {
-    "_note": "相談中の 5 点。splitFallback: contribution（おすすめ：採用された答えの提案者に多め）／equal（仕様どおり）。crossTalk: desk（受付室だけ他チームと話せる）／none。dealPay: 密約の見返りに競技外のピースを使えるか",
+    "_note": "相談中の 5 点。splitFallback: contribution（おすすめ：採用された答えの提案者に多め）／equal（仕様どおり）。crossTalk: desk（受付室だけ他チームと話せる）／none。dealPay: 密約の見返りに競技外のメダルを使えるか",
     "splitFallback": "contribution",
     "contribution": { "20": [8, 4, 4, 4], "12": [6, 2, 2, 2], "8": [5, 1, 1, 1] },
     "verdictAt": "room",

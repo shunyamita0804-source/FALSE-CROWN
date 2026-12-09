@@ -19,7 +19,7 @@ describe('競技の名前とルールの英語', () => {
     expect(FLAGS[0].name).toBe('日本');
     expect(stageText('ラウンド 1 / 6　第 1 問')).toBe('ラウンド 1 / 6　第 1 問');
   });
-  it('英語の時：監獄マッチ・遊戯室の遊び・共通決定戦の名前、説明、ルールに日本語が残らない', () => {
+  it('英語の時：奈落マッチ・遊戯室の遊び・共通決定戦の名前、説明、ルールに日本語が残らない', () => {
     setLang('en');
     const ids = Object.keys(MATCHES).filter((id) => /^(p\d\d|q\d\d|s\d\d|h0[12])$/.test(id));
     expect(ids.length).toBeGreaterThan(18);

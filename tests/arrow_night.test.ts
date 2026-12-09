@@ -88,7 +88,7 @@ describe('起きる条件', () => {
     expect(arrowSetup(wingOf(4, 'living', 5, 2))).toBeNull();
     expect(arrowSetup(wingOf(5, 'living', 1 + 1, 1))).toBeNull();
   });
-  it('監獄棟でエミリーがいなければ、ダニーかココの手作り版', () => {
+  it('奈落棟でエミリーがいなければ、ダニーかココの手作り版', () => {
     const s = wingOf(6, 'prison', 2, 2, { emily: false, must: [DN] });
     const st = arrowSetup(s)!;
     expect(st.mode).toBe('hand');
@@ -167,7 +167,7 @@ describe('選び方と結果', () => {
     for (let i = 0; i < 50; i++) if (npcChoice(s, chooser, st.bottom, lover, Rng.from(i)) === 'hero') n++;
     expect(n).toBeGreaterThan(40);
   });
-  it('監獄棟で遊ぶと団結が上がる', () => {
+  it('奈落棟で遊ぶと団結が上がる', () => {
     const s = wingOf(10, 'prison', 2, 2, { emily: false, must: [DN] });
     s.wing = { day: 2, members: [], unity: 30, rivalry: {}, slots: [], seen: [], log: [] } as unknown as GameState['wing'];
     const st = arrowSetup(s)!;

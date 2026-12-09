@@ -205,7 +205,7 @@ const EMBLEM_FALLBACK: Record<string, string> = {
   h05: 'ui/games/h05/asset_01', h06: 'ui/games/h06/asset_01', h07: 'ui/games/h07/asset_03', h08: 'ui/games/h08/asset_03',
 };
 export function emblemOf(matchId: string): string | null {
-  // 監獄版（q02 など）は元の競技の紋章を使う
+  // 奈落版（q02 など）は元の競技の紋章を使う
   const id = /^q\d\d$/.test(matchId) ? `m${matchId.slice(1)}` : matchId;
   return assetUrl(`ui/v11/emblem/${id}`) ?? (EMBLEM_FALLBACK[id] ? assetUrl(EMBLEM_FALLBACK[id]) : null);
 }

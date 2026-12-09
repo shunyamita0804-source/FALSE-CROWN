@@ -298,7 +298,7 @@ describe('DAY1 試作の通し（CPU だけ）', () => {
       expect(await autoAdvance(s, 1, 'reward', { free: seed <= 3 })).toBe(true);
       expect(s.assembly?.done).toBe(true);
       expect(s.tiePriority?.length).toBe(12);
-      // テストの得点は、ピースに足さない
+      // テストの得点は、メダルに足さない
       const ranking = s.today.mainRanking!;
       expect(ranking.length).toBe(12);
       const scores = s.today.mainScores!;
@@ -308,14 +308,14 @@ describe('DAY1 試作の通し（CPU だけ）', () => {
         expect(a).toBeGreaterThanOrEqual(b);
         if (a === b) expect(s.tiePriority!.indexOf(ranking[i - 1])).toBeLessThan(s.tiePriority!.indexOf(ranking[i]));
       }
-      // 報酬は今までの表のまま（生活棟の上位から）。テストの結果ではピースは動かない（自由時間の取引が無い試行で確かめる）
+      // 報酬は今までの表のまま（生活棟の上位から）。テストの結果ではメダルは動かない（自由時間の取引が無い試行で確かめる）
       const rewards = CONFIG.economy.m01Rewards;
-      // ゲートの中の門の依頼（前払い）と、管理人の窓口への代金で動いたピースは除いて比べる
+      // ゲートの中の門の依頼（前払い）と、管理人の窓口への代金で動いたメダルは除いて比べる
       const gateNet = (p: CharId) => s.facts.filter((f) => f.type === 'transfer' && (f.text.startsWith('cg:request:') || f.text.startsWith('cg:desk:'))).reduce((a, f) => a + (f.data!.to === p ? Number(f.data!.amount) : 0) - (f.data!.from === p ? Number(f.data!.amount) : 0), 0);
       if (seed > 3) ranking.slice(0, 12 - scheduleFor(1).prison).forEach((p, i) => expect(s.actors[p].pieces - before[p] - gateNet(p)).toBe(rewards[i] ?? 0));
       expect(ranking.slice(-scheduleFor(1).prison).every((p) => s.actors[p].house === 'prison')).toBe(true);
       expect(s.flags.tiebreaks ?? 0).toBe(0);
-      // その後も大会は続く（DAY2 の朝へ。主人公が監獄マッチで脱落した試行は、そこで終わる）
+      // その後も大会は続く（DAY2 の朝へ。主人公が奈落マッチで脱落した試行は、そこで終わる）
       const ok = await autoAdvance(s, 2, 'morning');
       expect(ok || !s.actors.hero.alive).toBe(true);
       if (ok) expect(s.day).toBe(2);
@@ -359,14 +359,14 @@ void ({} as CharId);
 
 describe('アセンブル・テストの優先順位を使う競技（本人の決定 2026-11-29）', () => {
   const withPrio = () => { const s = freshState(5); s.tiePriority = [...ALL_IDS].reverse(); return s; };
-  it('通常のメインマッチ：主得点・副得点で分かれなかった同点だけ、優先順位で分ける', () => {
+  it('通常のクラウン・マッチ：主得点・副得点で分かれなかった同点だけ、優先順位で分ける', () => {
     const s = withPrio();
     const [a, b, c, d] = ALL_IDS;
     const r = splitByPriority(s, 'm03', 'main', [[a], [b, c], [d]]);
     expect(r.groups).toEqual([[a], [c], [b], [d]]);
     expect(r.splits).toEqual([[c, b]]);
   });
-  it('監獄マッチ・M11 決勝・裏ゲーム・生活の遊びには使わない（今までの決着のまま）', () => {
+  it('奈落マッチ・M11 決勝・裏ゲーム・生活の遊びには使わない（今までの決着のまま）', () => {
     const s = withPrio();
     const g = [[ALL_IDS[0], ALL_IDS[1]]];
     for (const [id, kind] of [['p01', 'prison'], ['m11', 'main'], ['m11', 'final'], ['h02', 'hidden'], ['s02', 'sub']] as const) {
@@ -384,7 +384,7 @@ describe('アセンブル・テストの優先順位を使う競技（本人の�
     const [a, b, c] = ALL_IDS;
     expect(cgPrioritySplits([a, b, c], { [a]: 5, [b]: 5, [c]: 2 })).toEqual([[a, b]]);
   });
-  it('DAY1 試作の大会は、DAY2 以降のメインマッチも優先順位で同点を決め、決定戦を使わない', async () => {
+  it('DAY1 試作の大会は、DAY2 以降のクラウン・マッチも優先順位で同点を決め、決定戦を使わない', async () => {
     let checked = 0;
     for (let seed = 1; seed <= 10; seed++) {
       const s = freshState(seed);

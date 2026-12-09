@@ -2,10 +2,10 @@
  * 部屋着の時間（21:00〜消灯前）の小さな出来事 4 つ（2026-12-05 本人「部屋着の時間に増やすことの提案は全て賛成」）。
  * - 夜のリビング（lounge）：部屋着の NPC がソファで 2〜3 人の輪になって話す。加わる／少し離れて聞く。話題は
  *   その日いちばん警戒している相手・誰が誰を気にしているか・大会への不満。聞いた話は手帳の「情報」に残り、翌日から使える
- * - 夜の遊び（cards）：遊戯室でハイ＆ロー 3 回勝負。賭けるなら 1 ピース、賭けた人の中で一番当てた人が総取り。
- *   競技ではないので「競技中の個人間ピース禁止」には当たらない。勝ち負けで関係が少し動く
+ * - 夜の遊び（cards）：遊戯室でハイ＆ロー 3 回勝負。賭けるなら 1 メダル、賭けた人の中で一番当てた人が総取り。
+ *   競技ではないので「競技中の個人間メダル禁止」には当たらない。勝ち負けで関係が少し動く
  * - 消灯前の個室の訪問（visit）：部屋着の相手の部屋で、軽い話を 1 つ。込み入った話（身の上・告白）は今まで通り消灯後
- * - 監獄棟の夜（prison）：共同牢の食卓の輪。生活棟への対抗心・暮らしの不満を話し、すり切れたトランプでパンを賭ける。団結が上がる
+ * - 奈落棟の夜（prison）：共同牢の食卓の輪。生活棟への対抗心・暮らしの不満を話し、すり切れたトランプでパンを賭ける。団結が上がる
  * どれも 1 晩に 1 回ずつ（訪問は相手ごとに 1 回）。大きな出来事（ナイト・ブラフ等）が起きている部屋・時間には起きない。
  * 台詞は data/night_circle.json（声なし）、流れは app/nightCircle.ts。結果を決め打ちしない（札は種から、NPC の読みは性格から）。
  */
@@ -68,14 +68,14 @@ export function wearingNight(s: GameState, id: CharId): boolean {
   return !!s.flags[`bathed:${s.day}:${id}`];
 }
 
-/** NPC が輪に集まりに行く時間か（棟ごと。監獄棟は部屋着に着替えないので時刻だけ） */
+/** NPC が輪に集まりに行く時間か（棟ごと。奈落棟は部屋着に着替えないので時刻だけ） */
 export function circleTime(s: GameState): boolean {
   if (s.phase !== 'night') return false;
   const m = clockMinutes(s);
   return m >= CIRCLE_FROM && m < CIRCLE_TO;
 }
 
-/** NPC が輪に行くなら、その部屋（生活棟はリビングか遊戯室、監獄棟は共同牢の食卓）。部屋着になっていない人は行かない */
+/** NPC が輪に行くなら、その部屋（生活棟はリビングか遊戯室、奈落棟は共同牢の食卓）。部屋着になっていない人は行かない */
 export function circleRoomFor(s: GameState, id: NpcId, rng: Rng): string | null {
   if (!circleTime(s)) return null;
   const a = s.actors[id];
@@ -115,7 +115,7 @@ export function circleMembers(s: GameState, room: string): NpcId[] {
   return here.length >= 2 ? here.slice(0, kind === 'lounge' ? 3 : 4) : [];
 }
 
-// ---------------- 話の輪（リビング・監獄棟） ----------------
+// ---------------- 話の輪（リビング・奈落棟） ----------------
 
 export interface TalkPlan { topic: TopicId; a: NpcId; b: NpcId; t?: CharId; lover?: NpcId; loved?: NpcId }
 
@@ -126,7 +126,7 @@ export function talkPlan(s: GameState, kind: 'lounge' | 'prison', members: NpcId
   const a = ms[rng.int(0, ms.length - 1)];
   const b = ms.find((n) => n !== a)!;
   const others = aliveNpcs(s).filter((n) => !members.includes(n));
-  // いちばん警戒している相手（監獄棟は生活棟の人から）
+  // いちばん警戒している相手（奈落棟は生活棟の人から）
   const pool = (kind === 'prison' ? others.filter((n) => s.actors[n].house !== 'prison') : others);
   const rival = [...pool].sort((x, y) => rel(s, a, y).threat - rel(s, a, x).threat || x.localeCompare(y))[0];
   const topics: TopicId[] = [];
@@ -213,7 +213,7 @@ export function resolveTalk(s: GameState, kind: 'lounge' | 'prison', members: Np
   }
 }
 
-// ---------------- ハイ＆ロー（遊戯室・監獄棟） ----------------
+// ---------------- ハイ＆ロー（遊戯室・奈落棟） ----------------
 
 const CARD_NAMES = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 export const cardName = (n: number): string => CARD_NAMES[n] ?? String(n);
@@ -241,7 +241,7 @@ export function dealHiLo(s: GameState, kind: 'cards' | 'prison', players: NpcId[
 /** 1 回の当たり（同じ数は誰も当たらない） */
 export const hiloRight = (cards: number[], i: number, high: boolean): boolean => cards[i + 1] !== cards[i] && (cards[i + 1] > cards[i]) === high;
 
-/** ピースを賭ける NPC（手持ちがあって、勝負好き） */
+/** メダルを賭ける NPC（手持ちがあって、勝負好き） */
 export function cardBettors(s: GameState, players: NpcId[]): NpcId[] {
   return players.filter((n) => s.actors[n].pieces >= 1 && v(n, 'risk') >= 6);
 }
@@ -282,7 +282,7 @@ export function resolveHiLo(s: GameState, kind: 'cards' | 'prison', players: Npc
     if (kind === 'prison' && winner) s.flags[`bread:${s.day + 1}`] = winner;
   }
   if (winner && winner !== 'hero' && kind === 'cards') {
-    const info = addInfo(s, { kind: 'fact', text: `DAY${s.day}：遊戯室のハイ＆ローで${shortName(s, winner)}が勝った${potWinner ? `（${shortName(s, potWinner)}が${pot}ピース）` : ''}`, truth: true, about: [winner], source: 'public', value: 0, tags: ['night', 'cards'] });
+    const info = addInfo(s, { kind: 'fact', text: `DAY${s.day}：遊戯室のハイ＆ローで${shortName(s, winner)}が勝った${potWinner ? `（${shortName(s, potWinner)}が${pot}メダル）` : ''}`, truth: true, about: [winner], source: 'public', value: 0, tags: ['night', 'cards'] });
     learn(s, 'hero', info.id, 'self', 1);
   }
   return { scores, winner, potWinner, pot };

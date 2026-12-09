@@ -1,9 +1,9 @@
 /**
  * 友好度（主人公と NPC の仲。0〜100）と真同盟（本人承認の仕様 2026-11-30「友好度・真同盟と競技中の会話整理」）。
  *
- * 2026-12-06 本人の作り直し（設計案 docs/friendship.md「ピースを優勝の鍵に」）：
+ * 2026-12-06 本人の作り直し（設計案 docs/friendship.md「メダルを優勝の鍵に」）：
  * - 友好度は全員 0 から。アセンブルパズルの順位でも動かない。課金の特別な職業だけ全員 +10 で始まる。
- * - 上がるのは 4 つだけ：救いのメダル、ピースで買った品を渡す、ピースを渡す、競技の信用度が高いまま終える（GAIN_HEADS）。
+ * - 上がるのは 4 つだけ：救いの鍵、メダルで買った品を渡す、メダルを渡す、競技の信用度が高いまま終える（GAIN_HEADS）。
  *   会話・情報の売買・夜の話・シャワーやトイレ・同盟を組む等では上がらない（展開と反応を楽しむ物）。下がる方（裏切り・期限切れ・覗き）は残す。
  *   上がらなかった分は「見えない好感」（好意・信頼）として今まで通り動き、画面には相手の様子の一言で出す（drainFriendMoods）。
  * - 友好度が上がると、会話のコマンドが増える（UNLOCK）。100 で「真同盟を結ぶ」（異性は恋人も。別の PR）を選べる。
@@ -15,7 +15,7 @@ import { Rng } from './rng';
 
 export const FRIEND = {
   max: 100,
-  /** コマンドが増える境目（2026-12-06：ピースの受け渡しと同盟の誘いは最初から。同盟の誘いは尊敬度で決まる。計略の相談 70 → 50） */
+  /** コマンドが増える境目（2026-12-06：メダルの受け渡しと同盟の誘いは最初から。同盟の誘いは尊敬度で決まる。計略の相談 70 → 50） */
   unlock: { pieces: 0, consult: 50, trueAlly: 100 },
   /** 個室の BGM を温かい曲にする友好度 */
   warmBgm: 20,
@@ -23,7 +23,7 @@ export const FRIEND = {
   tier: { known: 20, open: 50, close: 80 },
   /**
    * 友好度を上げてよい出来事の鍵の頭（2026-12-06 本人）。これ以外の出来事で上がる分は友好度に入れず、様子の一言だけ出す。
-   * rescue＝救いのメダル、lifeGift/giftDown/lifeRequest＝ピースで買った品を渡す、pieceGift＝ピースを渡す、trust＝競技の信用度。
+   * rescue＝救いの鍵、lifeGift/giftDown/lifeRequest＝メダルで買った品を渡す、pieceGift＝メダルを渡す、trust＝競技の信用度。
    * mishapSorry はハプニングで下がった分を謝って半分戻すだけ（新しく上がるのではない）
    */
   gainHeads: ['rescue', 'rescueSwapped', 'lifeGift', 'giftDown', 'lifeRequest', 'shopGift', 'pieceGift', 'trust', 'mishapSorry'],
@@ -35,8 +35,8 @@ export const FRIEND = {
     overdue: -10, // 返す期限を過ぎた（once）
     leave: -12, // 同盟を抜けた
     betrayal: -15, // 裏切り・踏み倒し（主人公と相手のどちらが破っても）
-    rescue: 20, // 救いのメダルで救った・救われた（15 → 20、2026-12-06）
-    /** ピースを渡す（1 人 1 日 1 回）：1・2・3 個。相手の手持ちが少ない時は poorRate 倍 */
+    rescue: 20, // 救いの鍵で救った・救われた（15 → 20、2026-12-06）
+    /** メダルを渡す（1 人 1 日 1 回）：1・2・3 個。相手の手持ちが少ない時は poorRate 倍 */
     pieces: [2, 4, 5],
     poorAt: 3,
     poorRate: 1.5,
@@ -116,7 +116,7 @@ export const drainFriendGains = (): { npc: NpcId; delta: number }[] => gains.spl
 const moods: NpcId[] = [];
 export const drainFriendMoods = (): NpcId[] => moods.splice(0, moods.length);
 
-/** その出来事で友好度が上がってよいか（2026-12-06 本人：メダル・品・ピース・信用度だけ） */
+/** その出来事で友好度が上がってよいか（2026-12-06 本人：救いの鍵・品・メダル・信用度だけ） */
 export const gainsFriend = (key: string | undefined): boolean => (FRIEND.gainHeads as readonly string[]).includes((key ?? '').split(':')[0]);
 
 /**
@@ -166,7 +166,7 @@ export function addFriend(s: GameState, a: CharId, b: CharId, delta: number, key
   return to - from;
 }
 
-/** ピースを渡した時の友好度（1〜3 個。相手の手持ちが少ない時は重い） */
+/** メダルを渡した時の友好度（1〜3 個。相手の手持ちが少ない時は重い） */
 export function pieceGiftGain(n: number, theirPieces: number): number {
   const base = FRIEND.gain.pieces[Math.max(0, Math.min(FRIEND.gain.pieces.length - 1, n - 1))] ?? 0;
   return Math.round(base * (theirPieces <= FRIEND.gain.poorAt ? FRIEND.gain.poorRate : 1));
@@ -203,7 +203,7 @@ export function friendRate(npc: NpcId, key: string | undefined, delta: number): 
   const head = (key ?? '').split(':')[0];
   // 競技の順位で全員から一律に動く分（本人の決定「1 位は友好度 +5」）は性格で変えない
   if (head === 'asm' || head === 'main') return 1;
-  // ピース・品・メダル・信用度で上がる分は、性格で変えない（払った分がそのまま届く。2026-12-06）
+  // メダル・品・救いの鍵・信用度で上がる分は、性格で変えない（払った分がそのまま届く。2026-12-06）
   if (delta > 0 && gainsFriend(key)) return 1;
   if (delta < 0) return 0.8 + su * 0.4;
   if (WORD_KEYS.includes(head)) return 0.5 + w * 0.6 + (1 - su) * 0.4;
@@ -255,16 +255,16 @@ export function friendWeight(s: GameState, a: CharId, b: CharId): number {
 // ---------------- 尊敬（腕を認めているか。0〜100） ----------------
 /**
  * 尊敬は「仲の良さ」とは別の、腕前の評価。競技の順位で大きく動く（2026-12-06 本人の作り直し）。
- * 全部のメインマッチで 1 位なら DAY3 の終わりに 90、DAY4 で 100 近く。友好度が 0 の序盤は、尊敬が「組んでもらえる力」になる。
+ * 全部のクラウン・マッチで 1 位なら DAY3 の終わりに 90、DAY4 で 100 近く。友好度が 0 の序盤は、尊敬が「組んでもらえる力」になる。
  * 競技の「組む」・協力の打診、生活の同盟の誘いは、その日に要る尊敬（RESPECT.need）を超えていれば基本は受ける（respectReady）。
  */
 export const RESPECT = {
   start: 0,
   /** アセンブルパズルの順位（1 位から。本人の例：1 位 15、2 位から 10・9・8…） */
   asm: [15, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
-  /** メインマッチの順位（1 位から。監獄棟へ行く人は 0） */
+  /** クラウン・マッチの順位（1 位から。奈落棟へ行く人は 0） */
   main: [25, 18, 14, 11, 9, 7, 5, 3],
-  /** 監獄マッチを勝ち抜いた */
+  /** 奈落マッチを勝ち抜いた */
   prisonWin: 5,
   /** 組んだ相手に嘘がばれた（その人だけ） */
   lieFound: -10,
@@ -318,8 +318,8 @@ const respectGains: { npc: NpcId; delta: number }[] = [];
 export const drainRespectGains = (): { npc: NpcId; delta: number }[] => respectGains.splice(0, respectGains.length);
 
 /**
- * 主人公の順位を、全員の尊敬に反映する。同じ競技・同じ日で 1 回だけ。prison は監獄棟へ行く人数（その順位は 0）。
- * 2026-12-06：パズルの順位で友好度は動かさない。下位の減点もやめた（監獄棟行きと二重に罰しない）
+ * 主人公の順位を、全員の尊敬に反映する。同じ競技・同じ日で 1 回だけ。prison は奈落棟へ行く人数（その順位は 0）。
+ * 2026-12-06：パズルの順位で友好度は動かさない。下位の減点もやめた（奈落棟行きと二重に罰しない）
  */
 export function rankToRespect(s: GameState, order: CharId[], what: 'asm' | 'main', prison = 0): void {
   const i = order.indexOf('hero');

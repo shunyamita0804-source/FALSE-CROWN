@@ -19,7 +19,7 @@ describe('部屋に着いた人が入口に固まらない', () => {
       s.phase = 'morning';
       // 朝食の時間帯（8:05）。食事の時間帯が終わってから着いた人は食べない（brain.ts の mealOver）
       s.phaseLeft = phaseDuration('morning') - (CLOCK.breakfast + 5 - CLOCK.wake) * 1000;
-      // 生活棟は最大 8 人で食卓も 8 席（2026-12-03）。NPC 7 人がそろって来る。ほかの 4 人は監獄棟
+      // 生活棟は最大 8 人で食卓も 8 席（2026-12-03）。NPC 7 人がそろって来る。ほかの 4 人は奈落棟
       const all = aliveIds(s).filter((id) => id !== 'hero');
       for (const id of all.slice(7)) { s.actors[id].house = 'prison'; placeIn(s, id, 'prison_cells'); }
       const npcs = all.slice(0, 7);

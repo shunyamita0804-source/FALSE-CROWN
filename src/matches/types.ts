@@ -35,7 +35,7 @@ export interface AiCtx {
   theirPlans: { from: CharId; plan: PlanTerm }[];
   /** 名前（ログ用） */
   name: (id: CharId) => string;
-  /** 手持ちのピース（競技内の補助を買えるかの判断用） */
+  /** 手持ちのメダル（競技内の補助を買えるかの判断用） */
   pieces: number;
   /** 競技内の補助の代金を支払う（主人公と同じ価格、同じ制限）。払えなければ false */
   spend: (n: number, reason: string) => boolean;
@@ -48,7 +48,7 @@ export interface StageInfo {
   time?: number;
   /** 交渉時間（全員 ready で終了） */
   negotiation?: boolean;
-  /** 会場の時間：競技の画面を閉じて大会競技場を歩き、参加者と話す（新しいメインマッチ。ui/hall.ts）。練習卓では競技の画面のまま */
+  /** 会場の時間：競技の画面を閉じて大会競技場を歩き、参加者と話す（新しいクラウン・マッチ。ui/hall.ts）。練習卓では競技の画面のまま */
   hall?: boolean;
 }
 
@@ -66,7 +66,7 @@ export interface MatchEngine<S = any, M = any, V = any> {
   summary: string;
   init(players: CharId[], rng: Rng, opts?: Record<string, unknown>): S;
   /**
-   * 競技の外（所持ピースなど）への反映。手を出すたびに呼ぶ。何度呼んでも同じになるように作る（済んだ印を競技の状態に残す）。
+   * 競技の外（所持メダルなど）への反映。手を出すたびに呼ぶ。何度呼んでも同じになるように作る（済んだ印を競技の状態に残す）。
    * 例：クラウン・ゲートの門の依頼の前払い。
    */
   settle?(game: GameState, s: S): void;

@@ -130,7 +130,7 @@ describe('トイレのノック：人によって分ける（2026-12-05 本人�
     expect(toiletLines(s2, n)?.open).toBe(KNOCK.people[n].toilet!.k0!.open);
     expect(resolveToilet(s2, 'toilet_male', n, 'ally').key).toBe('allyNo');
   });
-  it('心配の場面：声をかけても友好度は動かない（2026-12-06 から、上がるのはピース・品・メダル・信用度だけ）', () => {
+  it('心配の場面：声をかけても友好度は動かない（2026-12-06 から、上がるのはメダル・品・救いの鍵・信用度だけ）', () => {
     const s = game();
     const n = 'npc_09_asahina';
     const b = friendOf(s, n);

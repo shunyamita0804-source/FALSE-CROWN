@@ -10,7 +10,7 @@ import { collisionOf, enterDoor } from '../src/world/sim';
 import { freshState } from './helpers';
 
 /**
- * 監獄棟（共同牢）の取り込みの確認。v7（2026-12-01）で 4 房に縮めた（背景と新しい家具は v7 の納品、房・格子・扉・食卓などは v6 の部品。docs/prison.md）。
+ * 奈落棟（共同牢）の取り込みの確認。v7（2026-12-01）で 4 房に縮めた（背景と新しい家具は v7 の納品、房・格子・扉・食卓などは v6 の部品。docs/prison.md）。
  * 納品の検査（素材の上のピクセルの経路）とは別に、ゲームのマス（64px）の当たり判定で確かめる。
  */
 const R = 'prison_cells';
@@ -25,7 +25,7 @@ const inRect = (r: number[][], x: number, y: number) => {
   return x >= Math.min(...xs) && x <= Math.max(...xs) && y >= Math.min(...ys) && y <= Math.max(...ys);
 };
 
-describe('監獄棟（4 房に縮めた v7）', () => {
+describe('奈落棟（4 房に縮めた v7）', () => {
   it('2720 × 1280 の 1 室に 4 房。房の扉は横に動く格子戸の 7 枚。絵はすべて揃っている', () => {
     expect(ROOMS[R].px).toEqual([2720, 1280]);
     expect([ROOMS[R].w, ROOMS[R].h]).toEqual([43, 20]);
@@ -33,13 +33,13 @@ describe('監獄棟（4 房に縮めた v7）', () => {
     expect(f.cells.map((c) => c.side)).toEqual(['top', 'top', 'top', 'top']);
     const doors = f.props.filter((p) => p.door?.cell);
     expect(doors).toHaveLength(4);
-    // 第零牢への隠し通路の石板（監獄の残りの部屋 v1）：閉・25・50・75%・開の 5 枚、h04_open で開く
+    // 第零牢への隠し通路の石板（奈落の残りの部屋 v1）：閉・25・50・75%・開の 5 枚、h04_open で開く
     const hw = f.props.find((p) => p.id === 'hidden_wall')!;
     expect(hw.door!.frames).toHaveLength(5);
     expect(hw.door!.flag).toBe('h04_open');
     expect([hw.x, hw.y, hw.w, hw.h]).toEqual([1792, 1024, 256, 256]);
     for (const p of doors) {
-      // 横に動く格子戸（監獄 1201b）：閉（右端）から開（左へ 110px）まで 7 枚。開き戸の影は無い
+      // 横に動く格子戸（奈落 1201b）：閉（右端）から開（左へ 110px）まで 7 枚。開き戸の影は無い
       expect(p.door!.frames).toHaveLength(7);
       expect(p.door!.frames![0]).toBe('props/prison/cell_door_slide_0');
       expect(p.door!.shadow).toBeUndefined();
@@ -134,7 +134,7 @@ describe('監獄棟（4 房に縮めた v7）', () => {
     }
   });
 
-  it('出入口：ゲームホールと監獄マッチ会場は往復。トイレ・シャワーは監獄棟の前室へ。第零牢は h04_open の後だけ', () => {
+  it('出入口：ゲームホールと奈落マッチ会場は往復。トイレ・シャワーは奈落棟の前室へ。第零牢は h04_open の後だけ', () => {
     const s = freshState(1);
     const hero = s.actors.hero;
     const go = (id: string) => {
@@ -147,7 +147,7 @@ describe('監獄棟（4 房に縮めた v7）', () => {
     expect(hero.pos.room).toBe('main_arena');
     expect(go('to_arena')).toBe(true);
     expect(hero.pos.room).toBe('prison_arena');
-    // トイレ・シャワーは監獄棟の前室へ（監獄 水回り v1、tests/prison_wc.test.ts）
+    // トイレ・シャワーは奈落棟の前室へ（奈落 水回り v1、tests/prison_wc.test.ts）
     for (const [id, to] of [['to_toilet', 'prison_toilet'], ['to_shower', 'prison_shower']]) {
       expect(isPendingLock(findDoor(ROOMS[R], id)!.lock)).toBe(false);
       expect(go(id)).toBe(true);

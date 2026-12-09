@@ -29,7 +29,7 @@ export const kindOf = (matchId: string) => mainAbility(matchId);
 
 /**
  * 公開された実績：同じ種類（主に効く能力が同じ）の競技での順位の平均（0〜1）と、件数。
- * メインも監獄も、結果は全員に公開されている（大会の掲示）。
+ * メインも奈落も、結果は全員に公開されている（大会の掲示）。
  */
 export function recordIn(state: GameState, who: CharId, matchId: string): { v: number; n: number } {
   const kind = kindOf(matchId);
@@ -47,7 +47,7 @@ export function recordIn(state: GameState, who: CharId, matchId: string): { v: n
   return { v: n ? sum / n : 0.5, n };
 }
 
-/** 公開された実績（メインと監獄の全競技） */
+/** 公開された実績（メインと奈落の全競技） */
 export function recordAll(state: GameState, who: CharId): number {
   let sum = 0;
   let n = 0;

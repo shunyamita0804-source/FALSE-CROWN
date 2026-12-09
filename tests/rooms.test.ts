@@ -26,7 +26,7 @@ function morning(seed: number) {
 }
 
 describe('個室の割り当て', () => {
-  it('部屋の表：生活棟は参加者と同じ数、監獄棟の房は 4 室（家具の表から数える）。どの個室もマップにあり、通路の扉と行き来できる', () => {
+  it('部屋の表：生活棟は参加者と同じ数、奈落棟の房は 4 室（家具の表から数える）。どの個室もマップにあり、通路の扉と行き来できる', () => {
     expect(LIVING_ROOMS.length).toBe(ALL_IDS.length);
     expect(CELLS.length).toBe(4);
     expect(new Set(CELLS.map((c) => c.no)).size).toBe(CELLS.length);
@@ -59,7 +59,7 @@ describe('個室の割り当て', () => {
     expect(knockable(s, homeOf(s, 'hero'))).toBe(false);
   });
 
-  it('監獄棟へ送られると共同牢の房が 1 人 1 つ割り当てられ、生活棟の部屋は閉鎖される。消灯の間は格子が閉まる。戻ると元の部屋を使う', () => {
+  it('奈落棟へ送られると共同牢の房が 1 人 1 つ割り当てられ、生活棟の部屋は閉鎖される。消灯の間は格子が閉まる。戻ると元の部屋を使う', () => {
     const s = morning(2);
     const prison = ['hero', K, M] as const;
     for (const id of ALL_IDS) s.actors[id].house = (prison as readonly string[]).includes(id) ? 'prison' : 'living';
@@ -151,14 +151,14 @@ describe('個室の割り当て', () => {
     expect(refused).toBe(6);
   });
 
-  it('就寝：23:20 から個室へ戻り始め、24:00 にはほぼ全員が割り当てられた個室にいる（監獄棟の部屋の人も）', () => {
+  it('就寝：23:20 から個室へ戻り始め、24:00 にはほぼ全員が割り当てられた個室にいる（奈落棟の部屋の人も）', () => {
     // 種 11 は談話室・書斎の完成素材（2026-11-29）で NPC の寄り道が変わり、2 人が 22:00 に間に合わなかった（種 1〜24 の遅れの合計は前と同じ程度）
     // 種 14 → 13（2026-12-05 溜まり場・話しかけの追加で寄り道が変わった。種 1〜16 の間に合わなかった人の合計は main 11 → 8 で、悪くなっていない）
     const s = morning(13);
     s.phase = 'night';
     s.phaseLeft = phaseDuration('night');
     const npcs = aliveNpcs(s);
-    // 2 人は監獄棟の部屋に割り当てられている
+    // 2 人は奈落棟の部屋に割り当てられている
     s.actors[K].house = 'prison';
     s.actors[M].house = 'prison';
     homeOf(s, K); homeOf(s, M);

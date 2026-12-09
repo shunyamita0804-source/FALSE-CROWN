@@ -1,6 +1,6 @@
 /**
  * 朝の流れ（本人の依頼 2026-11-30）。決まりは core/morning.ts、台詞は data/life_morning.json。
- * - 寝台で眠る時に、アラームの時刻を選ぶ（6:00 から 30 分ごと。監獄棟は 7:00 から）
+ * - 寝台で眠る時に、アラームの時刻を選ぶ（6:00 から 30 分ごと。奈落棟は 7:00 から）
  * - 眠っている人の扉を叩く（app/game.ts の knockAt から knockSleeper）
  * - 朝の独り言・立ち話（tick から morningTick）。会話の朝のあいさつは ui/talk.ts
  */

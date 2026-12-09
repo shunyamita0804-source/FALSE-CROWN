@@ -1,9 +1,9 @@
 /**
- * ピースを分けてもらう・NPC から渡してくる（2026-12-06 本人案「ピースを優勝の鍵に」、設計案の 4 章）。
+ * メダルを分けてもらう・NPC から渡してくる（2026-12-06 本人案「メダルを優勝の鍵に」、設計案の 4 章）。
  * - 主人公が「少し分けてくれない？」と頼む：くれるかは友好度・同盟・相手の手持ちの余裕・欲・情の深さで決まる。
  *   もらっても友好度は動かない（本人案）。1 人 1 日 1 回。大会で何度も頼むと、見えない好感（like）が少しずつ下がる。
- * - 相手から「これ、使って」：友好度が高い人・同盟の仲間・真同盟の相手が、主人公の手持ちが少ない時や監獄棟に落ちた日に、自分から渡してくる。
- * 競技中（作戦時間を含む）は呼ばない（個人間のピースのやり取りは無し。12-01 の決まり）。台詞は data/piece_share.json。
+ * - 相手から「これ、使って」：友好度が高い人・同盟の仲間・真同盟の相手が、主人公の手持ちが少ない時や奈落棟に落ちた日に、自分から渡してくる。
+ * 競技中（作戦時間を含む）は呼ばない（個人間のメダルのやり取りは無し。12-01 の決まり）。台詞は data/piece_share.json。
  */
 import shareJson from '../data/piece_share.json';
 import { NPC_BY_ID, type NpcId } from '../data/characters';
@@ -27,7 +27,7 @@ export const SHARE = {
   /** 大会で何回目の頼みから、見えない好感が下がるか・下がる量 */
   pesterFrom: 3,
   pesterLike: -3,
-  /** 自分から渡してくる：主人公の手持ちがこの数以下の時（監獄棟に落ちた日は数に関係なく） */
+  /** 自分から渡してくる：主人公の手持ちがこの数以下の時（奈落棟に落ちた日は数に関係なく） */
   giveWhenHeroAt: 2,
   /** 自分から渡してくるのに要る友好度（同盟・真同盟は要らない） */
   giveFriend: 50,
@@ -58,7 +58,7 @@ export function shareVerdict(s: GameState, npc: NpcId): ShareAnswer {
   const surplus = A.pieces - SHARE.reserve;
   let p = 0.08 + f / 100 * 0.45 + (ally ? 0.25 : 0) + (P?.warmth ?? 50) / 100 * 0.25 - (P?.greed ?? 50) / 100 * 0.3
     + Math.max(-0.15, Math.min(0.15, like / 400)) + Math.min(0.15, surplus * 0.03) - Math.max(0, asks - 1) * 0.08;
-  // 主人公が監獄棟に落ちている時は、同じ棟の人の情が動きやすい
+  // 主人公が奈落棟に落ちている時は、同じ棟の人の情が動きやすい
   if (s.actors.hero.house === 'prison' && A.house === 'prison') p += 0.1;
   const ok = Rng.derive(s.seed, `shareAsk:${s.day}:${npc}`).chance(clamp01(Math.min(0.92, p)));
   if (!ok) return { kind: 'no' };
@@ -84,7 +84,7 @@ export function spontaneousShare(s: GameState, npc: NpcId): number {
   const A = s.actors[npc];
   const hero = s.actors.hero;
   if (!A?.alive || !DATA.people[npc]) return 0;
-  // 監獄棟に落ちている間は、手持ちの数に関係なく気にかけてくれる
+  // 奈落棟に落ちている間は、手持ちの数に関係なく気にかけてくれる
   const fell = hero.house === 'prison' && A.house === 'prison';
   if (hero.pieces > SHARE.giveWhenHeroAt && !fell) return 0;
   const last = Number(s.flags[`shareGave:${npc}`] ?? -99);

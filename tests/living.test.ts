@@ -153,7 +153,7 @@ describe('リビング（完成素材 v2）', () => {
       const s = freshState(seed);
       s.phase = 'morning';
       s.phaseLeft = morningLeft() - (CLOCK.breakfast + 5 - CLOCK.wake) * 1000;
-      // 生活棟は最大 8 人（主人公と NPC 7 人）。ほかの 4 人は監獄棟
+      // 生活棟は最大 8 人（主人公と NPC 7 人）。ほかの 4 人は奈落棟
       const all = aliveIds(s).filter((id) => id !== 'hero');
       for (const id of all.slice(7)) { s.actors[id].house = 'prison'; placeIn(s, id, 'prison_cells'); }
       const npcs = all.slice(0, 7);

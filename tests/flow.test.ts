@@ -17,11 +17,11 @@ describe('1日の進行（自動対戦）', () => {
       expect(out.length).toBe(1);
       expect(out[0].eliminatedDay).toBe(1);
       expect(out[0].pieces).toBe(0);
-      // 脱落者は当日の監獄棟（メイン下位 4 人）の中から出る
+      // 脱落者は当日の奈落棟（メイン下位 4 人）の中から出る
       // 主人公が脱落した場合は終局するため、当日の記録（today）を見る
       const main = s.history[0]?.mainRanking ?? s.today.mainRanking!;
       const prison = s.history[0]?.prisonRanking ?? s.today.prisonRanking!;
-      // 救いのメダルで入れ替わることがあるため、順位ではなく監獄マッチの参加者で確かめる
+      // 救いの鍵で入れ替わることがあるため、順位ではなく奈落マッチの参加者で確かめる
       expect(prison.length).toBe(4);
       expect(prison.at(-1)).toBe(out[0].id);
       if (s.actors.hero.alive) {
@@ -77,7 +77,7 @@ describe('1日の進行（自動対戦）', () => {
     }
   }, 60_000);
 
-  it('救いのメダルが使われても、脱落するのは監獄棟に配属された人の最下位 1 人だけ', async () => {
+  it('救いの鍵が使われても、脱落するのは奈落棟に配属された人の最下位 1 人だけ', async () => {
     let used = 0;
     for (let seed = 1; seed <= 60; seed++) {
       const s = freshState(seed * 17);
@@ -100,10 +100,10 @@ describe('1日の進行（自動対戦）', () => {
         expect(prisonRank).not.toContain(u.target);
       } else expect([...prisonRank].sort()).toEqual([...main.slice(8)].sort());
     }
-    console.log('DAY1 自動進行 60 回のうち、救いのメダルが使われた回数', used);
+    console.log('DAY1 自動進行 60 回のうち、救いの鍵が使われた回数', used);
   }, 60_000);
 
-  it('ピースは増減の合計が合う（報酬は主催者から、脱落者の分は回収）', async () => {
+  it('メダルは増減の合計が合う（報酬は主催者から、脱落者の分は回収）', async () => {
     const s = freshState(7);
     s.phase = 'morning';
     await autoAdvance(s, 2, 'morning', { free: true });

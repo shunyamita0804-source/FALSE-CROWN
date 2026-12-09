@@ -1,5 +1,5 @@
 /**
- * 監獄棟の団結と生活棟への対抗心（core/wing.ts、docs/wing_rivalry.md）
+ * 奈落棟の団結と生活棟への対抗心（core/wing.ts、docs/wing_rivalry.md）
  */
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
@@ -12,7 +12,7 @@ import { addFriend, friendOf } from '../src/core/friendship';
 import type { CharId, NpcId } from '../src/data/characters';
 import type { GameState } from '../src/core/types';
 
-/** DAY1 のメインを終え、hero を含む下位を監獄棟へ。翌日のメインの作戦時間まで進めた状態 */
+/** DAY1 のメインを終え、hero を含む下位を奈落棟へ。翌日のメインの作戦時間まで進めた状態 */
 function nextDay(seed: number, heroInPrison: boolean): GameState {
   const s = freshState(seed);
   const ids = aliveIds(s).filter((x) => x !== 'hero');
@@ -45,7 +45,7 @@ describe('棟の気持ちが効く時', () => {
     expect(wingActive(s)).toBe(true);
   });
 
-  it('監獄棟どうしは好意・信頼が上がり、生活棟の人へは敵意が上がる（記録の値は変えない）', () => {
+  it('奈落棟どうしは好意・信頼が上がり、生活棟の人へは敵意が上がる（記録の値は変えない）', () => {
     const s = nextDay(3, false);
     toStrategy(s);
     const P = aliveNpcs(s).filter((n) => s.actors[n].house === 'prison');
@@ -78,7 +78,7 @@ describe('棟の気持ちが効く時', () => {
   });
 });
 
-describe('監獄棟の出来事', () => {
+describe('奈落棟の出来事', () => {
   it('主人公が生活棟なら裏で起き、団結が上がる。同じ時間帯に 2 度は起きない', () => {
     const s = nextDay(6, false);
     s.phase = 'night';
@@ -103,7 +103,7 @@ describe('監獄棟の出来事', () => {
 });
 
 describe('作戦時間の相談相手', () => {
-  it('翌日のメインでは、監獄棟の NPC は監獄棟の仲間を相談相手に選びやすい', () => {
+  it('翌日のメインでは、奈落棟の NPC は奈落棟の仲間を相談相手に選びやすい', () => {
     let same = 0;
     let sameOff = 0;
     let total = 0;
@@ -126,7 +126,7 @@ describe('作戦時間の相談相手', () => {
       }
     }
     console.log(`wing consult same=${(same / total).toFixed(2)} off=${(sameOff / total).toFixed(2)} n=${total}`);
-    // 監獄棟の人の割合はおよそ 3/11。棟の気持ちが入ると、仲間を選ぶ割合がはっきり上がる
+    // 奈落棟の人の割合はおよそ 3/11。棟の気持ちが入ると、仲間を選ぶ割合がはっきり上がる
     expect(same / total).toBeGreaterThan(sameOff / total + 0.2);
   });
 });

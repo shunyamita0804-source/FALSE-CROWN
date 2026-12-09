@@ -1,9 +1,9 @@
 /**
- * 裏ゲーム 2 系統（生活棟の 1 人用パズル、監獄棟の対戦）の決まり。画面にも DOM にも依存しない。
+ * 裏ゲーム 2 系統（生活棟の 1 人用パズル、奈落棟の対戦）の決まり。画面にも DOM にも依存しない。
  * 案と本人の決定は docs/back_games.md。今までの地下探索・真相ルート（hiddenroute.ts）は、開発メニューで「旧裏ルート」を選んだ時だけ動く。
  *
  * 系統ごとに、手掛かり取得・解放済み（挑戦権）・錠を開けた・報酬受領済みを別々に持つ（state.backGames）。
- * 生活棟と監獄棟は互いを見ない。どちらにも触れなくても、大会の進行と結末には何も影響しない。
+ * 生活棟と奈落棟は互いを見ない。どちらにも触れなくても、大会の進行と結末には何も影響しない。
  */
 import type { GameState } from '../core/types';
 import { transfer } from '../core/state';
@@ -25,12 +25,12 @@ export interface BgDef {
   lockInfo: string;
   /** 錠の調べる所の event（生活棟は書斎の隠し本棚。開けると本棚が滑って奥の通路が出る） */
   lockEvent: string;
-  /** 挑戦を始める調べる所の event（監獄棟は第零牢の卓。生活棟は隠し本棚の奥の通路） */
+  /** 挑戦を始める調べる所の event（奈落棟は第零牢の卓。生活棟は隠し本棚の奥の通路） */
   playEvent: string;
   /** 並べる札 */
   tiles: string[];
   answer: string[];
-  /** 札 → 数字（監獄棟。手掛かり A を知っている時だけ見える） */
+  /** 札 → 数字（奈落棟。手掛かり A を知っている時だけ見える） */
   digits?: Record<string, string>;
   /** 手掛かりごとの確かめ方（並びが、その手掛かりと食い違わないか） */
   fits: Record<ClueKey, (order: string[]) => boolean>;
@@ -38,7 +38,7 @@ export interface BgDef {
   doorFlag?: string;
   /** 1 回の挑戦で進む時間（分） */
   minutes: number;
-  /** 成功の報酬（ピース。1 大会 1 回） */
+  /** 成功の報酬（メダル。1 大会 1 回） */
   reward: number;
 }
 
@@ -70,9 +70,9 @@ export const BG_DEFS: Record<BgWing, BgDef> = {
     fits: {
       // 共同牢の石壁：図形と数字の組（並びの決まりは無い）
       A: () => true,
-      // 監獄マッチ会場の柵：● から始めて、▲ で終える
+      // 奈落マッチ会場の柵：● から始めて、▲ で終える
       B: (o) => o[0] === '●' && o[o.length - 1] === '▲',
-      // 監獄の衛生設備の鏡：◆ は ■ より先に
+      // 奈落の衛生設備の鏡：◆ は ■ より先に
       C: (o) => idx(o, '◆') >= 0 && idx(o, '◆') < idx(o, '■'),
     },
     doorFlag: 'h04_open', minutes: 25, reward: 3,
@@ -90,7 +90,7 @@ export const BG_CLUE_EVENTS: Record<string, { wing: BgWing; key: ClueKey }> = {
 };
 export const BG_INFO_IDS = new Set(BG_WINGS.flatMap((w) => [...Object.values(BG_DEFS[w].clues), BG_DEFS[w].lockInfo]));
 
-/** 監獄棟の答え（数字） */
+/** 奈落棟の答え（数字） */
 export const prisonCode = (): string => BG_DEFS.prison.answer.map((x) => BG_DEFS.prison.digits![x]).join('');
 
 // ---------------- どちらの構成か ----------------
@@ -123,9 +123,9 @@ type WithBg = GameState & { backGames?: BackGames };
 /**
  * 記録を取り出す。無ければ作る。fromLegacy は旧セーブ（版 3 より前）の読み込みの時だけ：今までの旗から作る（何度呼んでも同じ結果）。
  * - 旧の賢者の金庫の報酬（h01:reward）→ 生活棟は報酬受領済み、解放済み
- * - 旧の影の対戦者の勝ち（h06:win）→ 監獄棟は報酬受領済み（同じ対局の報酬を 2 度もらわない）
+ * - 旧の影の対戦者の勝ち（h06:win）→ 奈落棟は報酬受領済み（同じ対局の報酬を 2 度もらわない）
  * - 旧の書棚の謎（h01_open）→ 生活棟は解放済み、錠も開いた
- * - 旧の共同牢の壁（h04_open）→ 監獄棟の扉は開いたまま（錠を開けた扱い）。答えが別の謎なので、挑戦権は付けない
+ * - 旧の共同牢の壁（h04_open）→ 奈落棟の扉は開いたまま（錠を開けた扱い）。答えが別の謎なので、挑戦権は付けない
  */
 export function backGames(s: GameState, fromLegacy = false): BackGames {
   const w = s as WithBg;
@@ -244,7 +244,7 @@ export type BgCan = { ok: true; practice: boolean } | { ok: false; why: BgDeny }
 
 /**
  * 挑めるか。呼ぶのは自由時間の中だけ（消灯、集合のあと、競技の最中は画面側で弾く）。
- * 監獄棟は、主人公が監獄棟に入れる時だけ（生活棟に所属している棟分けの間は不可）。
+ * 奈落棟は、主人公が奈落棟に入れる時だけ（生活棟に所属している棟分けの間は不可）。
  * 報酬を受け取ったあとは「腕試し」（practice）として挑める。
  */
 export function canChallenge(s: GameState, wing: BgWing): BgCan {
@@ -283,7 +283,7 @@ export function bgOutcome(wing: BgWing, scores: Partial<Record<CharId, number>>,
 
 /**
  * 結果の清算。報酬は 1 大会 1 回（rewardDay と claimed の両方で防ぐ）。腕試しでは報酬も解放も動かさない。
- * 同点（監獄棟）は何も記録しない（その場でもう一度。挑戦中の記録は残す）。
+ * 同点（奈落棟）は何も記録しない（その場でもう一度。挑戦中の記録は残す）。
  */
 export function settleBg(s: GameState, wing: BgWing, scores: Partial<Record<CharId, number>>, ranking: CharId[][]): BgResult {
   const run = readBgRun(s);

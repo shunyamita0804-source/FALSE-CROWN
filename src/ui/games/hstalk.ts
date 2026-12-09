@@ -135,7 +135,7 @@ export function heistTalk(slot: MatchSlot, ui: MatchUi, hooks: { onOffer?: (o: H
       const near = (q: CharId) => (v.pos[q] === v.pos[npc] ? 0 : 1);
       targets = v.players.filter((q) => v.side[q] === 'intruder').sort((a, b) => near(a) - near(b));
     }
-    // 見返り：なし／成功したら 1 点分ける（競技点）／ピースを前払い（所持ピース。返ってこない）
+    // 見返り：なし／成功したら 1 点分ける（競技点）／メダルを前払い（所持メダル。返ってこない）
     const purse = ui.state.actors.hero?.pieces ?? 0;
     const pays = Array.from({ length: Math.min(HS_DEAL.maxPay, purse) }, (_, i) => i + 1);
     const picked = await offerCard({ npc, kind, zones: zs, targets, canShare: SHARE_KINDS.includes(kind), pays, purse, turn: s.turn, name: nm, view: view() });

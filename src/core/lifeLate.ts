@@ -5,7 +5,7 @@
  * - 空いた部屋：脱落の翌朝、脱落した人と仲のよかった人が一言つぶやく。
  * - 決勝前夜：最後の 2 人になった夜、相手と話す。握手を求めるか、「明日は手加減しない」と言うか。
  * - 夜の抜け出し：消灯後、暗いリビングを歩いて、見回りロボットのカメラに映らないように行き先へ行く（core/sneak.ts）。
- *   夜に起きている人と会う話は core/nightOut.ts。ここは、ついて来る人と、冷蔵庫の夜食と、見つかった時の罰（ピース 1 枚）。
+ *   夜に起きている人と会う話は core/nightOut.ts。ここは、ついて来る人と、冷蔵庫の夜食と、見つかった時の罰（メダル 1 枚）。
  * 主人公への補正は無い。乱数は日で決まる派生乱数だけ。
  */
 import lateJson from '../data/life_late.json';
@@ -25,7 +25,7 @@ export const LATE = {
   eveHi: 60,
   eveShake: 4,
   eveRival: 4,
-  /** 夜の抜け出し：見つかった時の罰（ピース）、ついて来てくれる友好度、ついて来た人との友好度 */
+  /** 夜の抜け出し：見つかった時の罰（メダル）、ついて来てくれる友好度、ついて来た人との友好度 */
   sneakFine: 1,
   sneakBuddyMin: 40,
   sneakBuddy: 4,
@@ -137,7 +137,7 @@ export function buddyOk(s: GameState, npc: NpcId): boolean {
 /** 誘える候補（生活棟に残っている人だけ） */
 export const sneakCandidates = (s: GameState): NpcId[] => SNEAK_BUDDIES.filter((n) => s.actors[n]?.alive && s.actors[n].house !== 'prison');
 
-/** 見つかった時の罰（ピース。持っている分まで） */
+/** 見つかった時の罰（メダル。持っている分まで） */
 export function sneakFine(s: GameState): number {
   const fine = Math.min(LATE.sneakFine, s.actors.hero.pieces);
   if (fine) transfer(s, 'hero', 'host', fine, '消灯後の外出');

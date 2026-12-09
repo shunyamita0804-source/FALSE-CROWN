@@ -24,7 +24,7 @@ export interface FurnitureProp {
     pass?: string;
     /** 旗が立つと開く扉（共同牢の第零牢への隠し通路：h04_open。当たり判定は変えない。通れるかは maps.ts の扉の lock が決める） */
     flag?: string;
-    /** 開閉の途中の絵（閉 → 開の順。監獄棟 完成素材 v6 は 0〜90 度の 7 枚。同じ立体の扉を蝶番で回した絵）。あれば開閉を動かして見せる */
+    /** 開閉の途中の絵（閉 → 開の順。奈落棟 完成素材 v6 は 0〜90 度の 7 枚。同じ立体の扉を蝶番で回した絵）。あれば開閉を動かして見せる */
     frames?: string[]; angles?: number[];
     /** 閉じている時にふさぐマス（[横, 縦]）。無ければ closedPoly の中心のマス */
     tiles?: [number, number][];
@@ -32,7 +32,7 @@ export interface FurnitureProp {
     shadow?: { frames: string[]; x: number; y: number; w: number; h: number; depth: number };
   };
   cell?: string;
-  /** 加算で重ねる光（監獄マッチ会場・第零牢の照明のにじみ。納品の glow の blend add） */
+  /** 加算で重ねる光（奈落マッチ会場・第零牢の照明のにじみ。納品の glow の blend add） */
   blend?: 'add';
   /** ゆっくり明滅させる（クラウン・ハイストの操作卓の画面の光：調べられる間だけ置かれる） */
   pulse?: boolean;
@@ -66,13 +66,13 @@ export interface Seat {
   depth?: number; foot?: [number, number]; role?: 'player'; cell?: string;
   /** 離席の位置（足元。納品にある時だけ） */
   exit?: [number, number];
-  /** 座った絵のうち y より上（上半身）を、depth で重ねて描く（監獄棟の食卓の奥の席：脚は食卓の奥、上半身は食卓の上に見える。納品の render_preview と同じ分け方） */
+  /** 座った絵のうち y より上（上半身）を、depth で重ねて描く（奈落棟の食卓の奥の席：脚は食卓の奥、上半身は食卓の上に見える。納品の render_preview と同じ分け方） */
   over?: { y: number; depth: number };
 }
 export interface Collider { id: string; poly: number[][]; when?: string }
 export interface Cell {
   id: string; row: 'upper' | 'lower'; door: string; enabled: boolean; inside: [number, number]; outside: [number, number]; floor: number[][];
-  /** 房の並び（監獄棟 v6：上・左・右） */
+  /** 房の並び（奈落棟 v6：上・左・右） */
   side?: 'top' | 'left' | 'right';
   /** 持ち主の名札を出す位置（ピクセル。納品の owner_label_anchor） */
   label?: [number, number];
@@ -106,12 +106,12 @@ export interface RoomFurniture {
   accent?: string;
   /** 背景の原寸（ピクセル） */
   px?: [number, number];
-  /** 歩けるマス（[横の始め, 縦, 横の終わり] の並び。取り込みで納品の歩行範囲・当たり判定・格子から決めた。監獄棟 v6） */
+  /** 歩けるマス（[横の始め, 縦, 横の終わり] の並び。取り込みで納品の歩行範囲・当たり判定・格子から決めた。奈落棟 v6） */
   tileWalk?: [number, number, number][];
   /** 受付の位置（足元）・向き・退出の道（受付室） */
   service?: { at: [number, number]; facing: Facing; exitVia: number[][]; joinRoute: number[][]; leaveQueueVia: [number, number]; exitCorridor: number[][] };
   /** 動かない係員（受付室の受付係。絵は既存の人物の待機の絵を流用） */
-  /** 動かない係員。pose 'sit' は着席の絵で、feet を腰の位置として座らせる（監獄棟の詰所の看守、2026-12-02） */
+  /** 動かない係員。pose 'sit' は着席の絵で、feet を腰の位置として座らせる（奈落棟の詰所の看守、2026-12-02） */
   staff?: { id: string; img: string; feet: [number, number]; depth: number; facing: Facing; pose?: 'sit' }[];
   /** 営業状態の表示面（受付室） */
   status?: { x: number; y: number; width: number; height: number };
@@ -263,8 +263,8 @@ export const furnitureOf = (roomId: string): RoomFurniture | undefined => {
   return f;
 };
 /**
- * 食卓を棟の人数に合わせて縮める差分（2026-12-03、監獄棟は最大 4 人）。
- * - 監獄棟の共同牢：4 人掛け（長椅子 2 人ずつ。data/prison_table4.json。絵は scripts/make-prison-table4.py）
+ * 食卓を棟の人数に合わせて縮める差分（2026-12-03、奈落棟は最大 4 人）。
+ * - 奈落棟の共同牢：4 人掛け（長椅子 2 人ずつ。data/prison_table4.json。絵は scripts/make-prison-table4.py）
  * - 生活棟リビングの 8 人掛け（天板に何も置かない）は、リビングを 512px 縮めた時に furniture.json そのものへ入れた（scripts/shrink-living.py）
  * furniture.json は取り込みの道具が作り直す納品のままで、読み込みの時にここの差分を当てる。
  * remove は片付ける家具（その席と当たり判定も）、removeSeats は家具を残して外す席、tileWalk は歩けるようになるマスの追加。
@@ -273,7 +273,7 @@ type TableDiff = {
   room: string; remove?: string[]; removeSeats?: string[];
   props?: Record<string, Partial<FurnitureProp>>; colliders?: Record<string, number[][]>; seats?: Record<string, Partial<Seat>>;
   tileWalk?: [number, number, number][];
-  /** true なら tileWalk を足さずに置き換える（2026-12-06 監獄マッチ会場の区画を奥へ上げた） */
+  /** true なら tileWalk を足さずに置き換える（2026-12-06 奈落マッチ会場の区画を奥へ上げた） */
   replaceTileWalk?: boolean;
   /** 寝る位置などの差し替え（id ごと。2026-12-06 共同牢のベッドを仕切り壁から離した） */
   anchors?: Record<string, Partial<Anchor>>;

@@ -43,7 +43,7 @@ describe('水回りの暮らし（2026-12-05 本人了承）', () => {
     }
   });
 
-  it('夕食の後、22:30 までにほぼ全員がシャワーを浴びる（監獄棟の人も）', () => {
+  it('夕食の後、22:30 までにほぼ全員がシャワーを浴びる（奈落棟の人も）', () => {
     const s = at(7, 'night', CLOCK.bath);
     for (const id of aliveNpcs(s)) placeIn(s, id, homeOf(s, id));
     for (let i = 0; i < 120; i++) { fastForward(s, Math.round(1000 / CLOCK.realRate)); s.phaseLeft -= 1000; }
@@ -96,7 +96,7 @@ describe('水回りの暮らし（2026-12-05 本人了承）', () => {
     expect(allDone).toBeGreaterThanOrEqual(all - 1);
   });
 
-  it('生活棟の人は、メインマッチの後から翌朝まで 1F の会場（ゲームホールなど）へ行けない', () => {
+  it('生活棟の人は、クラウン・マッチの後から翌朝まで 1F の会場（ゲームホールなど）へ行けない', () => {
     for (const ph of ['house', 'watch', 'night'] as const) {
       const s = at(3, 'night', 22 * 60);
       s.phase = ph;

@@ -14,7 +14,7 @@ export function sceneFor(matchId: string, players?: string[]): TutCtx {
   const who = players ?? aliveIds(s);
   if (mainOf(s, s.day) !== matchId) return { players: who };
   if (isFinalDay(s.day)) return { order: 'final', players: who };
-  // メインマッチの順番：DAY 1 から今日までに、メインマッチがある日の数
+  // クラウン・マッチの順番：DAY 1 から今日までに、クラウン・マッチがある日の数
   let n = 0;
   for (let d = 1; d <= s.day; d++) if (mainOf(s, d)) n++;
   return { order: n, players: who };

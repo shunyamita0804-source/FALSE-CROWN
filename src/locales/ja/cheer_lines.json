@@ -1,5 +1,5 @@
 {
- "_note": "監獄マッチ速報の応援（2026-12-05 本人）の人ごとの言い回し。npc_lines.json と同じ形（人 → 族 → 台詞の配列）。src/npc/lineCtx.ts が読む。{x}＝話題の出場者、{fav}＝その人の推し、{a}＝前に応援していた人。共通の文は locales/{ja,en}/cheer.json。",
+ "_note": "奈落マッチ速報の応援（2026-12-05 本人）の人ごとの言い回し。npc_lines.json と同じ形（人 → 族 → 台詞の配列）。src/npc/lineCtx.ts が読む。{x}＝話題の出場者、{fav}＝その人の推し、{a}＝前に応援していた人。共通の文は locales/{ja,en}/cheer.json。",
  "npc_02_kanzaki": {
   "bcc.q": [
    "あなたは誰を応援しているんですか？",

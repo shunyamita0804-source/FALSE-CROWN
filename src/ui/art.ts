@@ -101,7 +101,7 @@ export function setNightWearResolver(f: (id: string) => number | null): void {
 }
 /**
  * 日替わりには入れず、専用のイベントの時だけ出すパターン（2026-12-05 本人：ココとロザリーは A〜D の 4 パターンを場面ごとに出し、
- * 少し露出多めの 1 枚はそういう系のイベント用にとっておく）。ロザリーの d（肩の出たバスタオル）とココの d（サテンのキャミソールのワンピース）
+ * 少し露出多めの 1 枚はそういう系のイベント用にとっておく）。ロザリーの d（肩の出たバスタオル）とココの d（サテンのキャミソールのワンメダル）
  */
 export const NIGHT_RESERVED: Readonly<Record<string, readonly string[]>> = { npc_03_kurose: ['d'], npc_11_kisaragi: ['d'] };
 /** その人に届いている部屋着のパターン（通常の絵があるもの。イベント用にとっておくものは除く） */
@@ -253,7 +253,7 @@ export function emblem(matchId: string, cls = ''): HTMLImageElement | null {
   return url ? h('img', { class: `emblem ${cls}`, src: url, alt: '', draggable: false }) : null;
 }
 
-/** 順位の印。1〜3 位は正式のメダル（数字はプログラムで重ねる）、4 位以下は数字だけ */
+/** 順位の印。1〜3 位は正式の救いの鍵（数字はプログラムで重ねる）、4 位以下は数字だけ */
 export function rankMark(i: number): HTMLElement {
   const url = i < 3 ? assetUrl(`ui/v11/common/rank_${i + 1}`) : null;
   return url

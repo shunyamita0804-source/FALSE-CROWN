@@ -9,7 +9,7 @@ import { ROOMS, isPendingLock, type RoomDef } from './maps';
 /**
  * 立入制限（暫定 D-WORLD-01）:
  * - 個室は本人のみ
- * - 棟分け後（house 設定中）は、生活棟側は 3F〜1F、監獄棟側は B1 のみ
+ * - 棟分け後（house 設定中）は、生活棟側は 3F〜1F、奈落棟側は B1 のみ
  * - 秘密区画は解錠フラグが立っていて、かつプレイヤーのみ（NPC は NPC 用の代替経路で情報を得る）
  * - 鍵付きの扉はフラグが必要
  */
@@ -42,7 +42,7 @@ export function canEnter(state: GameState, who: CharId, roomId: string, lock?: s
   const room = ROOMS[roomId];
   if (!room) return false;
   if (lock && !state.flags[lock]) return false;
-  // DAY1 のメインマッチ前の待機（core/hallwait.ts）：全員ゲームホールから出ない。会議室・受付室も使えない
+  // DAY1 のクラウン・マッチ前の待機（core/hallwait.ts）：全員ゲームホールから出ない。会議室・受付室も使えない
   if (hallWaiting(state)) return roomId === WAIT_ROOM;
   // 男性用・女性用の部屋（トイレ・シャワーの内部）は、その性別の人だけ。
   // 男性の主人公だけは、女性用に「それでも入る」を選んだ時に入れる（生活のハプニング・扉ごしのノック、core/life.ts・core/wcKnock.ts。flags.trespass がその部屋）。
@@ -57,7 +57,7 @@ export function canEnter(state: GameState, who: CharId, roomId: string, lock?: s
   if (isPrivateRoom(roomId)) {
     const owner = ownerOfRoom(state, roomId);
     if (owner === who) return true;
-    // 空室と、持ち主が監獄棟へ移って閉鎖されている部屋には、誰も入れない
+    // 空室と、持ち主が奈落棟へ移って閉鎖されている部屋には、誰も入れない
     if (!owner) return false;
     // 招かれて入った後、話が終わって出るまでは居てよい（入り直すことはできない）
     if (state.actors[who]?.pos.room === roomId) return true;
@@ -66,18 +66,18 @@ export function canEnter(state: GameState, who: CharId, roomId: string, lock?: s
   }
   const a = state.actors[who];
   if (room.area === 'secret') return who === 'hero';
-  // 棟は翌日のメインマッチの集合まで分かれたまま（2026-12-01 本人の決定）。監獄棟の人が棟の外（1F の会場）へ出られるのは、
-  // 競技の集合から結果発表の後に棟へ歩いて戻るまでの間だけ。生活棟の人は監獄棟へは入れない
-  // 生活棟の人も、メインマッチの後（棟別の時間・監獄マッチの間・夜）は 1F の会場へ下りない。翌日の朝から（2026-12-05 本人「リビングにいるのにゲームホールに行けちゃった」）
+  // 棟は翌日のクラウン・マッチの集合まで分かれたまま（2026-12-01 本人の決定）。奈落棟の人が棟の外（1F の会場）へ出られるのは、
+  // 競技の集合から結果発表の後に棟へ歩いて戻るまでの間だけ。生活棟の人は奈落棟へは入れない
+  // 生活棟の人も、クラウン・マッチの後（棟別の時間・奈落マッチの間・夜）は 1F の会場へ下りない。翌日の朝から（2026-12-05 本人「リビングにいるのにゲームホールに行けちゃった」）
   if (a.house === 'living') return room.area !== 'prison' && !(room.area === 'ground' && EVENING_PHASES.has(state.phase));
   if (a.house === 'prison') return room.area === 'prison' || (room.area === 'ground' && MATCH_PHASES.has(state.phase));
   return true;
 }
 
-/** メインマッチの後、翌朝まで：生活棟の人も 1F の会場へは行かない */
+/** クラウン・マッチの後、翌朝まで：生活棟の人も 1F の会場へは行かない */
 const EVENING_PHASES = new Set(['house', 'watch', 'night']);
 
-/** 監獄棟の人も会場（1F）を通れる時間：集合・ルール説明・作戦・競技・結果発表と、監獄マッチ */
+/** 奈落棟の人も会場（1F）を通れる時間：集合・ルール説明・作戦・競技・結果発表と、奈落マッチ */
 const MATCH_PHASES = new Set(['gather', 'rules', 'strategy', 'main', 'reward', 'gatherPrison', 'prison', 'elimination', 'final']);
 
 export function passFn(state: GameState, who: CharId) {
@@ -102,14 +102,14 @@ export function denyReason(state: GameState, roomId: string, lock?: string): str
 
 function denyReasonJa(state: GameState, roomId: string, lock?: string): string {
   const room = ROOMS[roomId];
-  if (hallWaiting(state) && roomId !== WAIT_ROOM) return 'メインマッチが始まるまでは、ゲームホールで待機する決まりだ。';
+  if (hallWaiting(state) && roomId !== WAIT_ROOM) return 'クラウン・マッチが始まるまでは、ゲームホールで待機する決まりだ。';
   if (state.phase === 'curfew' && state.sneak?.day === state.day) return '抜け出しの途中だ。リビングとその下の部屋より先へは行けない。';
   if (state.phase === 'curfew') return nightOut(state) ? '消灯後は、生活棟の廊下までしか出られない。' : '消灯時間を過ぎている。朝まで個室から出られない。';
   if (isPrivateRoom(roomId)) {
     // 以前の房の部屋（いまは使わない扉）
     if (isCell(roomId)) return '房へは、格子の扉から出入りする。';
     const p = plateOf(state, roomId)!;
-    if (!p.owner) return p.away ? '{name}は監獄棟へ移っている。この部屋は閉鎖されている。' : '空室。鍵がかかっている。';
+    if (!p.owner) return p.away ? '{name}は奈落棟へ移っている。この部屋は閉鎖されている。' : '空室。鍵がかかっている。';
     return '他の参加者の個室には、招かれない限り入れない。';
   }
   // 行き先の部屋がまだ無い出入口（未接続。maps.ts の pending:）
@@ -117,8 +117,8 @@ function denyReasonJa(state: GameState, roomId: string, lock?: string): string {
   if (lock && !state.flags[lock]) return room.area === 'secret' ? '' : '鍵がかかっている。';
   if (room.gender && genderOf(state, 'hero') !== room.gender) return room.gender === 'm' ? 'こちらは男性用だ。' : 'こちらは女性用だ。';
   const h = state.actors.hero.house;
-  if (h === 'living' && room.area === 'prison') return '今日の割り当ては生活棟だ。監獄棟へは下りられない。';
-  if (h === 'living' && room.area === 'ground' && EVENING_PHASES.has(state.phase)) return 'メインマッチの後は、明日の朝まで生活棟で過ごす決まりだ。1F へは下りられない。';
-  if (h === 'prison' && room.area !== 'prison') return '今日の割り当ては監獄棟だ。鉄扉の外へは出られない。';
+  if (h === 'living' && room.area === 'prison') return '今日の割り当ては生活棟だ。奈落棟へは下りられない。';
+  if (h === 'living' && room.area === 'ground' && EVENING_PHASES.has(state.phase)) return 'クラウン・マッチの後は、明日の朝まで生活棟で過ごす決まりだ。1F へは下りられない。';
+  if (h === 'prison' && room.area !== 'prison') return '今日の割り当ては奈落棟だ。鉄扉の外へは出られない。';
   return '今は入れない。';
 }

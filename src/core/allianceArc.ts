@@ -5,16 +5,16 @@
  * - 初日から何もできない、はなしにする。組める人とは初日から強めの同盟が組める。
  * - 組めない人もいるが、可能性は 0% ではない。何かがあったら組める「逃げ道」がある。
  * - 8・9 日目は友好度がかなり上がっているはずなので、マンネリにしない。
- *   ガチガチに固い同盟ができていても、ピースを 10 個払えば何とか挽回できる、という幅を持たせる。
+ *   ガチガチに固い同盟ができていても、メダルを 10 枚払えば何とか挽回できる、という幅を持たせる。
  *
  * ここで決めること（判断は主人公と NPC で同じ関数。主人公への補正は無い。乱数は日と人で決まる派生乱数だけ）：
  * 1. NPC どうしの同盟が実際にできる（pairBond）。関係・性格の相性・日数・窮地で決まり、日がたつほど組まれていく。
  *    以前は条件（信頼＋好意−警戒 95 以上）が高すぎて、NPC どうしの同盟が 1 つもできていなかった。
  * 2. 主人公の誘いの逃げ道（escapeBoost）：恩（困りごとを解決した・頼まれた品を届けた・夜の話を重ねた）、
- *    窮地（監獄棟にいる・前日の最下位近く）、孤立（周りが同盟だらけで自分だけ一人）。原則の人にも効く。
- * 3. ピースを添えて誘い直す（invitePieceValue）：断られた時だけ。欲の強い人・合理的な人ほど効き、原則の人にはほとんど効かない。
+ *    窮地（奈落棟にいる・前日の最下位近く）、孤立（周りが同盟だらけで自分だけ一人）。原則の人にも効く。
+ * 3. メダルを添えて誘い直す（invitePieceValue）：断られた時だけ。欲の強い人・合理的な人ほど効き、原則の人にはほとんど効かない。
  * 4. 終盤の揺さぶり（endgame）：残りが少なくなると「勝てるのは一人」の重みで、合理的な人・欲の強い人は同盟を抜けることがある。
- *    同盟の固さも、残りが少ないほど崩れやすくなる（10 ピースでの挽回が現実的になる）。情の深い人・原則の人は最後まで残る。
+ *    同盟の固さも、残りが少ないほど崩れやすくなる（10 メダルでの挽回が現実的になる）。情の深い人・原則の人は最後まで残る。
  */
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { Rng } from './rng';
@@ -35,11 +35,11 @@ export const ARC = {
   /** 恩 1 つ分の後押しと上限 */
   favor: 0.3,
   favorMax: 0.9,
-  /** 窮地（監獄棟・前日の下位）の後押し */
+  /** 窮地（奈落棟・前日の下位）の後押し */
   plight: 0.55,
   /** 孤立（自分以外がほぼ同盟にいる）の後押し */
   lonely: 0.3,
-  /** 断られた後にピースを添えて誘い直す：1 枚あたりの効き（欲・合理で増える）、上限 */
+  /** 断られた後にメダルを添えて誘い直す：1 枚あたりの効き（欲・合理で増える）、上限 */
   invitePerPiece: 0.1,
   inviteMax: 10,
   /** 終盤とみなす残り人数（主人公を含む）。ここから同盟がゆらぐ */
@@ -68,7 +68,7 @@ export function endgameWeight(s: GameState): number {
   return Math.max(0, ARC.endgameAlive - aliveCount(s) + 1) * ARC.endgamePerStep;
 }
 
-/** 前日のメインマッチで下位（下から 3 人）だった、または監獄棟にいる */
+/** 前日のクラウン・マッチで下位（下から 3 人）だった、または奈落棟にいる */
 export function inPlight(s: GameState, id: CharId): boolean {
   if (s.actors[id]?.house === 'prison') return true;
   const last = s.history[s.history.length - 1]?.mainRanking;
@@ -124,9 +124,9 @@ export function favorsFromHero(s: GameState, npc: CharId): number {
 }
 
 /**
- * 主人公の誘い・引き抜きの逃げ道（0 以上）。原則の人にも効く（ピースでは動かない人の、何かがあったら組める道）。
+ * 主人公の誘い・引き抜きの逃げ道（0 以上）。原則の人にも効く（メダルでは動かない人の、何かがあったら組める道）。
  * - 恩：1 つ ARC.favor（上限 ARC.favorMax）
- * - 窮地：監獄棟にいる・前日の下位
+ * - 窮地：奈落棟にいる・前日の下位
  * - 孤立：残りが 6 人以下で、ほかの人がほとんど同盟にいて、自分だけ一人
  */
 export function escapeBoost(s: GameState, npc: CharId, inAlliance: (id: CharId) => boolean): number {
@@ -137,7 +137,7 @@ export function escapeBoost(s: GameState, npc: CharId, inAlliance: (id: CharId) 
   return v;
 }
 
-/** 断られた後に添えるピース 1 枚の効き。欲の強い人・合理的な人ほど大きく、原則の人にはほとんど効かない */
+/** 断られた後に添えるメダル 1 枚の効き。欲の強い人・合理的な人ほど大きく、原則の人にはほとんど効かない */
 export function invitePieceValue(npc: CharId): number {
   const p = per(npc);
   const d = NPC_BY_ID[npc as NpcId];
