@@ -277,7 +277,13 @@ export const NAMED_IDS = Object.keys(NAMES.characters);
  * 名前を文に直接書くと改名の時に漏れるので、データの文章ではこの書き方を使う。
  * 日本語の文中の {name:…} は空白を詰める（画面の名札など .name は空白入りのまま）。
  */
+let heroGenderOf: () => 'm' | 'f' | undefined = () => undefined;
+/** 主人公の性別の出どころ（{chan} の置き換えに使う。app から一度だけ登録） */
+export function setHeroGenderSource(fn: () => 'm' | 'f' | undefined): void { heroGenderOf = fn; }
+
 export function fillNames(text: string, lang: string = getLang()): string {
+  // {chan}：主人公を「〇〇ちゃん／〇〇くん」と呼ぶ人（ランス）の敬称。英語では付けない
+  if (text.includes('{chan}')) text = text.replace(/\{chan\}/g, lang === 'ja' ? (heroGenderOf() === 'f' ? 'ちゃん' : 'くん') : '');
   return text.replace(/\{(name|short|kana):([a-z0-9_]+)\}/g, (all, k: keyof DisplayName, id: string) => {
     if (!(id in NAMES.characters)) return all;
     const v = displayName(id, lang)[k];
