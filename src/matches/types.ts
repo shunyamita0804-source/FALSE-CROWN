@@ -20,6 +20,8 @@ export interface AiCtx {
   allies: CharId[];
   /** 真同盟の相手（意図的な嘘・裏切りをしない。core/friendship.ts）。古い呼び出しでは無い */
   trueAllies?: CharId[];
+  /** 嘘をつかない相手（アレン・ユリアの主人公。正直な宿敵になった後も嘘はつかない。core/rival.ts）。組む・助けるの優遇は無い */
+  honestTo?: CharId[];
   /** その人との友好度（主人公との間だけ。NPC どうしは 40 の中立）。古い呼び出しでは無い */
   friendship?: (other: CharId) => number;
   /** その人への尊敬（主人公への尊敬だけ。ほかは 40 の中立） */

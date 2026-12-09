@@ -2,6 +2,7 @@
  * 交渉・約束・裏切りの評価。NPC 同士もプレイヤー相手も同じ関数を使う（プレイヤー専用の補正なし）。
  * 評価は「メダル換算の効用」で行い、受諾/拒否/対案と、その理由（台詞キー）を返す。
  */
+import { noteHeroBetrayal } from '../core/rival';
 import { addFriend, daily, FRIEND, friendOf, friendWeight, isTrueAlly, pieceGiftGain, respectWeight } from '../core/friendship';
 import { t } from '../i18n/i18n';
 import { testAppeal } from '../core/day1proto';
@@ -401,6 +402,8 @@ export function recordBetrayal(state: GameState, traitor: CharId, victim: CharId
   for (const o of observers) if (state.actors[o]?.alive) absorb(state, o, info.id, 'self', certainty);
   fact(state, 'betrayal', [traitor, victim], text);
   state.flags[`betrayals_${traitor}`] = Number(state.flags[`betrayals_${traitor}`] ?? 0) + 1;
+  // アレン・ユリア：仲良くなった後に主人公が裏切ると「正直な宿敵」になる（core/rival.ts）
+  if (traitor === 'hero' && tag === 'betrayal') noteHeroBetrayal(state, victim);
   // 主人公と相手の間の裏切り・踏み倒しは、友好度を下げる（どちらが破っても。同じ件は 1 回）
   addFriend(state, traitor, victim, FRIEND.gain.betrayal, `betray:${info.id}`);
   if (tag === 'betrayal') betrayalLog.push({ traitor, victim, aware: observers.includes(victim) });

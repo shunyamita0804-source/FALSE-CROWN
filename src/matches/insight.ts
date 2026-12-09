@@ -246,7 +246,7 @@ export function ciAi(v: CiView, ctx: AiCtx): CiMove {
     if (target && !v.toldNow && ctx.rng.chance(keep)) { tellTo = target; tellText = known; }
     else if (!ctx.trueAllies?.length && ctx.personality.morality < 45 && ctx.rng.chance(N.lie)) {
       const foe = ctx.rng.pick(others);
-      if (!ctx.allies.includes(foe)) { tellTo = foe; tellText = ctx.rng.pick(q.decoys); }
+      if (!ctx.allies.includes(foe) && !ctx.honestTo?.includes(foe)) { tellTo = foe; tellText = ctx.rng.pick(q.decoys); }
     }
     return { t: 'answer', text: null, tellTo, tellText, ...wait };
   }

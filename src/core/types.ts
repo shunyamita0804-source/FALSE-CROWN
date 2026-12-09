@@ -308,6 +308,8 @@ export interface GameState {
   ripple?: RippleState;
   /** 恋人（core/lover.ts）。古いセーブには無い */
   lover?: import('./lover').LoverState;
+  /** 表の付き合い・二股・一途（core/dating.ts）。古いセーブには無い */
+  dating?: import('./dating').DatingState;
   /** 夜の抜け出しの途中（core/sneak.ts。その晩だけ） */
   sneak?: import('./sneak').SneakState;
   /** 主人公への尊敬（NPC ごと、0〜100。core/friendship.ts）。古いセーブには無い（始まりの値で読む） */

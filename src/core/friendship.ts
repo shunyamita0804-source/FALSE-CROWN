@@ -26,7 +26,7 @@ export const FRIEND = {
    * rescue＝救いの鍵、lifeGift/giftDown/lifeRequest＝メダルで買った品を渡す、pieceGift＝メダルを渡す、trust＝競技の信用度。
    * mishapSorry はハプニングで下がった分を謝って半分戻すだけ（新しく上がるのではない）
    */
-  gainHeads: ['rescue', 'rescueSwapped', 'lifeGift', 'giftDown', 'lifeRequest', 'shopGift', 'pieceGift', 'trust', 'mishapSorry'],
+  gainHeads: ['rescue', 'rescueSwapped', 'lifeGift', 'giftDown', 'lifeRequest', 'shopGift', 'pieceGift', 'begGift', 'trust', 'mishapSorry'],
   /** 出来事ごとの増減（仮の値）。0 の物は上がらない（見えない好感だけ動く） */
   gain: {
     talk: 0, pair: 0, cheer: 0, sorry: 0, personal: 0, pledge: 0, infoFree: 0, infoSold: 0, repay: 0, repayLate: 0, repaidByThem: 0, alliance: 0, request: 0,
@@ -203,12 +203,18 @@ export function friendRate(npc: NpcId, key: string | undefined, delta: number): 
   const head = (key ?? '').split(':')[0];
   // 競技の順位で全員から一律に動く分（本人の決定「1 位は友好度 +5」）は性格で変えない
   if (head === 'asm' || head === 'main') return 1;
+  // セリーヌはメダル（と、メダルで買った品）をもらうと倍うれしい（2026-12-09 本人「ピースで好感度が上がりやすい」）
+  if (delta > 0 && MEDAL_LOVER[npc] && MEDAL_HEADS.includes(head)) return MEDAL_LOVER[npc]!;
   // メダル・品・救いの鍵・信用度で上がる分は、性格で変えない（払った分がそのまま届く。2026-12-06）
   if (delta > 0 && gainsFriend(key)) return 1;
   if (delta < 0) return 0.8 + su * 0.4;
   if (WORD_KEYS.includes(head)) return 0.5 + w * 0.6 + (1 - su) * 0.4;
   return 0.8 + su * 0.3 + w * 0.1;
 }
+
+/** メダルで友好度が上がりやすい人（倍率）と、その対象の鍵の頭 */
+export const MEDAL_LOVER: Partial<Record<string, number>> = { npc_19_celine: 2 };
+const MEDAL_HEADS = ['pieceGift', 'lifeGift', 'giftDown', 'shopGift', 'begGift'];
 
 /** 1 日 1 回の出来事の鍵 */
 export const daily = (s: GameState, what: string) => `${what}:d${s.day}`;

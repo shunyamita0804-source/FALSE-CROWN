@@ -14,7 +14,9 @@ import data from '../data/talk_events.json';
 import { HIDDEN, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
 import { Rng } from './rng';
-import { addRespect, friendOf } from './friendship';
+import { addFriend, addRespect, friendOf, pieceGiftGain } from './friendship';
+import { honestToHero, rivalDay } from './rival';
+import { DATING, clashFor, dateAskFor, datingDaily, datingStore, endDating, isDevoted, startDating } from './dating';
 import { addInfo, adjustRel, aliveNpcs, allied, learn, pledged, rel, shortName, transfer, markTell } from './state';
 import { LIFE, canGift, giveItem, lifeFriend, lifeOf, tasteOf } from './life';
 import { makePledge } from './aftermath';
@@ -324,6 +326,7 @@ export function todaysTalk(s: GameState): TalkPlan | undefined {
   if (!pairTime(s)) return undefined;
   spreadRumors(s);
   formFactions(s);
+  datingDaily(s);
   const here = wingNpcs(s);
   // 噂が届いた人
   const r = T.rumors.find((x) => x.reached && x.kind !== 'defend' && !T.done.includes(`rumor:${x.about}:${x.day}`) && here.includes(x.about));
@@ -395,6 +398,17 @@ export function specialFor(s: GameState): TalkPlan | undefined {
       .sort((a, b) => friendOf(s, b) - friendOf(s, a) || a.localeCompare(b));
     if (back[0]) { T.done.push(`spec_prisonBack:${back[0]}:${s.day}`); return { day: s.day, id: 'spec_prisonBack', npc: back[0], medal }; }
   }
+  // 正直な宿敵：裏切られた翌日に、正面から宣言しに来る（アレン・ユリア。core/rival.ts）
+  const rv = here.find((x) => honestToHero(x) && (rivalDay(s, x) ?? 99) < s.day && !done(`spec_rival:${x}`));
+  if (rv) { T.done.push(`spec_rival:${rv}`); return { day: s.day, id: 'spec_rival', npc: rv }; }
+  // 二股の鉢合わせ（主人公が当事者。core/dating.ts）→ 表の付き合いの誘い（ランス 40〜・セリーヌ 50〜）
+  const cl = clashFor(s, here);
+  if (cl) { cl.done = true; return { day: s.day, id: cl.cheater === 'hero' ? 'spec_clashHero' : 'spec_clash', npc: cl.by, target: cl.target }; }
+  const da = dateAskFor(s, here);
+  if (da && !done(`spec_date:${da}:${s.day}`)) { T.done.push(`spec_date:${da}:${s.day}`); return { day: s.day, id: 'spec_date', npc: da }; }
+  // セリーヌがメダルをねだる（2026-12-09 本人「1 日 1 回ほど」。払う・断る・はぐらかす）と、2 回以上払った後の忠告
+  const beg = begFor(s, here, done);
+  if (beg) return beg;
   const rk = latestRanking(s);
   const n = rk.length;
   if (n >= 4) {
@@ -420,6 +434,26 @@ export function specialFor(s: GameState): TalkPlan | undefined {
   }
   return undefined;
 }
+
+/** メダルをねだる人（セリーヌ）と、払いすぎを忠告する人（世話焼き・合理の人）。2026-12-09 本人 */
+export const BEG = { by: 'npc_19_celine' as NpcId, warners: ['npc_20_marlene', 'npc_15_helena'] as NpcId[], chance: 0.55, warnAfter: 2 };
+
+/** その人が主人公にねだって受け取ったメダルの枚数（大会を通して） */
+export const begGiven = (s: GameState): number => Number(s.flags.begGiven ?? 0);
+
+function begFor(s: GameState, here: NpcId[], done: (k: string) => boolean): TalkPlan | undefined {
+  const c = BEG.by;
+  if (!here.includes(c) || !s.actors[c]?.alive) return undefined;
+  if (begGiven(s) >= BEG.warnAfter && !done('spec_begWarn')) {
+    const w = BEG.warners.filter((x) => here.includes(x) && s.actors[x]?.alive).sort((a, b) => friendOf(s, b) - friendOf(s, a) || a.localeCompare(b))[0];
+    if (w) { T_done(s, 'spec_begWarn'); return { day: s.day, id: 'spec_begWarn', npc: w, target: c }; }
+  }
+  if (done(`spec_beg:${s.day}`) || isDevoted(s, c)) return undefined;
+  T_done(s, `spec_beg:${s.day}`);
+  if (!Rng.derive(s.seed, `beg:${s.day}`).chance(BEG.chance)) return undefined;
+  return { day: s.day, id: s.hero.gender === 'f' ? 'spec_begF' : 'spec_beg', npc: c };
+}
+const T_done = (s: GameState, k: string) => { const T = talkOf(s); if (!T.done.includes(k)) T.done.push(k); };
 
 /**
  * 主人公の職業にまつわる出来事（2026-12-04 本人「一覧どおり全部」の③）。1 職業 1 本、大会で 1 回。
@@ -527,6 +561,97 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
     return out;
   }
   switch (`${p.id}.${choice}`) {
+    // ---- 正直な宿敵 ----
+    case 'spec_rival.sorry':
+      reply('sorry', 'sad');
+      break;
+    case 'spec_rival.accept':
+      reply('accept', 'smirk');
+      addRespect(s, n, 3, `talk:${p.id}:${n}`);
+      break;
+    case 'spec_rival.silent':
+      reply('silent', 'wary');
+      break;
+    // ---- 表の付き合い・二股の鉢合わせ（core/dating.ts） ----
+    case 'spec_date.yes':
+      startDating(s, 'hero', n);
+      adjustRel(s, n, 'hero', { like: 6, trust: 3 });
+      reply('yes', n === 'npc_19_celine' ? 'sp_devil' : 'sp_smitten');
+      out.notes.push(`dating:${n}`);
+      break;
+    case 'spec_date.later':
+      datingStore(s).declined[n] = s.day;
+      reply('later', 'smirk');
+      break;
+    case 'spec_date.no':
+      datingStore(s).declined[n] = s.day + 2;
+      adjustRel(s, n, 'hero', { like: -2 });
+      reply('no', 'sad');
+      break;
+    case 'spec_clash.claim':
+      adjustRel(s, n, 'hero', { hostility: 8 });
+      reply('claim', 'angry');
+      break;
+    case 'spec_clash.unaware':
+      adjustRel(s, n, 'hero', { hostility: -10 });
+      if (tg && tg !== ('hero' as NpcId)) adjustRel(s, n, tg, { like: -5 });
+      reply('unaware', 'sad');
+      break;
+    case 'spec_clash.leave':
+      if (tg) endDating(s, 'hero', tg);
+      adjustRel(s, n, 'hero', { hostility: -DATING.jealousHostility, like: 5 });
+      reply('leave', 'surprise');
+      break;
+    case 'spec_clashHero.drop':
+      if (tg) { endDating(s, 'hero', tg); if (tg !== ('hero' as NpcId)) adjustRel(s, tg, 'hero', { like: -10 }); }
+      adjustRel(s, n, 'hero', { like: 3 });
+      reply('drop', 'sad');
+      break;
+    case 'spec_clashHero.both':
+      adjustRel(s, n, 'hero', { like: -10, hostility: 10 });
+      reply('both', 'angry');
+      break;
+    case 'spec_clashHero.fling':
+      adjustRel(s, n, 'hero', { hostility: 5 });
+      if (tg && tg !== ('hero' as NpcId)) adjustRel(s, tg, 'hero', { like: -12 });
+      reply('fling', 'wary');
+      break;
+    // ---- メダルをねだる（セリーヌ） ----
+    case 'spec_beg.give': case 'spec_begF.give':
+      if (transfer(s, 'hero', n, 1, 'ねだられて渡したメダル')) {
+        s.flags.begGiven = begGiven(s) + 1;
+        addFriend(s, 'hero', n, pieceGiftGain(1, s.actors[n].pieces - 1), `begGift:d${s.day}`);
+        adjustRel(s, n, 'hero', { like: 4 });
+        out.notes.push(`beg:${n}`);
+      }
+      reply('give', 'sp_devil');
+      break;
+    case 'spec_beg.dodge': case 'spec_begF.dodge':
+      reply('dodge', 'smirk');
+      break;
+    case 'spec_beg.refuse': case 'spec_begF.refuse':
+      reply('refuse', 'wary');
+      adjustRel(s, n, 'hero', { like: -3 });
+      addRespect(s, n, 2, `talk:${p.id}:${n}:${s.day}`);
+      break;
+    case 'spec_beg.empty': case 'spec_begF.empty':
+      reply('empty', 'normal');
+      adjustRel(s, n, 'hero', { like: -1 });
+      break;
+    case 'spec_begWarn.listen':
+      reply('listen', 'smile');
+      friend(2);
+      adjustRel(s, n, 'hero', { trust: 3 });
+      s.flags.begWarned = s.day;
+      break;
+    case 'spec_begWarn.defend':
+      reply('defend', 'sad');
+      adjustRel(s, n, 'hero', { like: -1 });
+      break;
+    case 'spec_begWarn.ask':
+      reply('ask', 'think');
+      friend(1);
+      break;
     // ---- 1 位を落とそう ----
     case 'calc_top.join': case 'calc_top.tip':
       reply('join', 'smile');

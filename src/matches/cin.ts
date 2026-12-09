@@ -1321,7 +1321,8 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
         ?? [...cpuBelief(v, ctx).entries()].filter(([k]) => norm(k) !== norm(solvedText)).sort((a, b) => b[1] - a[1])[0]?.[0];
       // 裏切りやすさ（2026-12-03 本人了承で引き上げ）：守らない人のうち、基本の割合＋道徳心の低さ・欲・相手への不信
       const pLie = Math.max(0, Math.min(N.dealLieChance, N.dealLieBase + (50 - ps.morality) / 100 + (ps.greed - 50) / 200 + (50 - ctx.relation(to).trust) / 200 - ((v.bonds[to] ?? 50) - 50) / 100));
-      const lie = !honest && !!wrong && dr.chance(pLie);
+      // 主人公にだけ嘘をつかない人（アレン・ユリア）は、守らない時も違う答えは伝えない（行かないだけ）
+      const lie = !honest && !!wrong && !ctx.honestTo?.includes(to) && dr.chance(pLie);
       if (honest || lie) {
         if (!v.visited) return { t: 'visit' };
         return { t: 'xtell', to, text: honest ? solvedText : wrong! };
@@ -1344,7 +1345,7 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
     const xr = Rng.from(`cin:xhint|${me}|${to}|${v.qid}|${v.stage}`);
     if (to && xr.chance(N.xhintChance * (0.6 + (v.bonds[to] ?? 50) / 125))) {
       const ps = ctx.personality;
-      const lie = sabotaging(v, ctx) || xr.chance(Math.max(0, 0.25 + (50 - ps.morality) / 120 + (ps.greed - 50) / 200 - ((v.bonds[to] ?? 50) - 50) / 60));
+      const lie = !ctx.honestTo?.includes(to) && (sabotaging(v, ctx) || xr.chance(Math.max(0, 0.25 + (50 - ps.morality) / 120 + (ps.greed - 50) / 200 - ((v.bonds[to] ?? 50) - 50) / 60)));
       const others = v.clueMode ? lieTags(v.cands0, [...v.hints, ownClue]) : v.reportChoices.filter((x) => x !== v.bought);
       return { t: 'xhint', to, text: lie && others.length ? others[Math.floor(xr.next() * others.length)] : ownClue };
     }
