@@ -681,13 +681,7 @@ const fs = require("node:fs");
       );
       check(
         "delivered private artwork is active",
-        await page.evaluate(
-          () =>
-            !!document.querySelector('img[src*="ark_certified_stamp"]') ||
-            performance
-              .getEntriesByType("resource")
-              .some((e) => e.name.includes("ark_private_panel.png")),
-        ),
+        await page.locator(".ark2-comms-lock").evaluate(img => img.complete && img.naturalWidth > 0 && getComputedStyle(document.querySelector(".ark2-comms")).borderImageSource.includes("ark_private_panel.png")),
       );
       await shot("07b-team-comms");
       await page
@@ -1101,6 +1095,7 @@ const fs = require("node:fs");
           window.__fc.G.state.actors.hero.pos.room === "ark_exploration",
       ),
     );
+    await page.waitForFunction(()=>window.__fc.G.state.match.state.phase==='explore',null,{timeout:15000});
     // Finish from the real shared goal, preserving tournament life and final scoring.
     await page.evaluate(() => {
       const { G } = window.__fc,
@@ -1113,6 +1108,8 @@ const fs = require("node:fs");
         y: 48,
         dir: "up",
       };
+      G.state.actors.hero.step=undefined;G.state.actors.hero.path=[];
+      s.p.hero.pos={x:25,y:48};
     });
     await page.waitForTimeout(450);
     await page.getByRole("button", { name: "物資を納品", exact: true }).tap();
