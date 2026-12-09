@@ -33,10 +33,12 @@ exports.field = async(page,check,shot)=>{
  check('working at separated stations completes the shared collection',true);
  await shot('art-02-cooperative-empty');
  // Furniture in two distant map regions; this also exercises camera culling and high-y fog ordering.
- for(const [name,x,y] of [['library',53,24],['garden',17,99]]){
+ for(const [name,x,y] of [['lounge',20,15],['library',53,24],['medical',12,53],['storage',58,55],['garden',17,99],['lab',61,88],['power',62,111],['corridor',41,64]]){
   await page.evaluate(({x,y})=>{const {G}=window.__fc;G.state.actors.hero.pos={room:'ark_exploration',x,y,dir:'up'};G.state.actors.hero.step=undefined;},{x,y});
   await page.waitForTimeout(650);await shot(`art-03-${name}`);
  }
+ check('official floors and cutaway walls render from streamed production layers',await page.evaluate(()=>{const cs=window.__fc.field().worldCanvases;const keys=[...cs.keys()];return keys.some(k=>k.startsWith('ark_arch_floor_'))&&keys.some(k=>k.startsWith('ark_arch_wall_'))&&!keys.some(k=>k.startsWith('ark_art_floor_'));}));
+ await page.evaluate(()=>{const {G}=window.__fc;G.state.actors.hero.pos={room:'ark_exploration',x:17,y:99,dir:'up'};G.state.actors.hero.step=undefined;});await page.waitForTimeout(650);
  check('plant foreground and main trunk have separate sorted render layers',await page.evaluate(()=>{const cs=window.__fc.field().worldCanvases;const a=cs.get('ark_art_furniture_11_trunk_back'),b=cs.get('ark_art_furniture_11_canopy_front');return !!a&&!!b&&a.img.depth<b.img.depth;}));
 };
 exports.meeting=async(page,check)=>{
