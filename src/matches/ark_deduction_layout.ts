@@ -1,4 +1,5 @@
 /** ARK exploration layout B. Public walking and secret-route travel are separate. */
+import {arkTerrain,arkEntryLane,ARK_DEPOSIT_DOCKS} from './ark_terrain';
 import type { RoomDef } from "../world/maps";
 export type Ark2Point = { x: number; y: number };
 export const ARK2_ROOM = "ark_exploration";
@@ -313,7 +314,7 @@ export const ARK2_TASKS = [
   },
   {
     area: "garden",
-    pos: { x: 9, y: 88 },
+    pos: { x: 9, y: 91 },
     people: 2,
     yieldEach: 2,
     duration: 5000,
@@ -321,7 +322,7 @@ export const ARK2_TASKS = [
   },
   {
     area: "garden",
-    pos: { x: 25, y: 85 },
+    pos: { x: 25, y: 92 },
     people: 1,
     yieldEach: 1,
     duration: 3000,
@@ -396,11 +397,11 @@ export const ARK2_PASSAGES = [
       [5, 61],
       [1, 61],
       [1, 88],
-      [6, 88],
+      [6, 96],
     ],
     exits: [
       { x: 5, y: 61 },
-      { x: 6, y: 88 },
+      { x: 6, y: 96 },
     ],
   },
 ] as const;
@@ -428,9 +429,7 @@ export const ARK2_HALLS = [
   },
 ] as const;
 export const ARK2_ZONES = [...ARK2_AREAS, ...ARK2_HALLS];
-export const ARK2_DEPOSITS = ARK2_AREAS.filter((a) =>
-  ["storage", "medical", "garden"].includes(a.id),
-);
+export const ARK2_DEPOSITS = ARK_DEPOSIT_DOCKS;
 export type Ark2Area = (typeof ARK2_ZONES)[number]["id"];
 const inside = (p: Ark2Point, r: readonly number[]) =>
   p.x >= r[0] && p.x <= r[2] && p.y >= r[1] && p.y <= r[3];
@@ -465,13 +464,13 @@ const corridor = (p: Ark2Point) =>
       );
     }),
   );
-export const ark2Ground = (p: Ark2Point): boolean => ARK2_AREAS.some(a=>ark2InPolygon(p,a.polygon)) || corridor(p);
+export const ark2Ground = (p: Ark2Point): boolean => {const t=arkTerrain(p);return arkEntryLane(p)||t==='floor'||(t==='outside'&&corridor(p));};
 const floor = new Uint8Array(ARK2_SIZE.w * ARK2_SIZE.h);
 for (let y = 0; y < ARK2_SIZE.h; y++)
   for (let x = 0; x < ARK2_SIZE.w; x++) {
     const p = { x, y };
     floor[y * ARK2_SIZE.w + x] = Number(
-      (ARK2_AREAS.some((a) => ark2InPolygon(p, a.polygon)) || corridor(p)) &&
+      ark2Ground(p) &&
         !ARK2_BLOCKS.some((r) => inside(p, r)),
     );
   }

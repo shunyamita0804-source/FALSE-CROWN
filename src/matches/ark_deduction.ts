@@ -26,6 +26,8 @@ import {
   ark2PlaceName,
   ark2Area,
   ark2Path,
+  ark2Floor,
+  ark2InPolygon,
   ark2Sight,
   ark2Start,
   type Ark2Area,
@@ -470,7 +472,7 @@ export function ark2Assign(s: Ark2State, heroPreference?: Ark2Role): void {
   s.assigned = true;
 }
 export function ark2UpgradeMap(s: Ark2State): boolean {
-  if (s.mapVersion === 4) return false;
+  if (s.mapVersion === 5) return false;
   const old = s.nodes;
   s.nodes = nodes(s.round).map((n, i) => ({
     ...n,
@@ -484,7 +486,7 @@ export function ark2UpgradeMap(s: Ark2State): boolean {
     p.transit = undefined;
     p.hiddenUntil = 0;
   }
-  s.mapVersion = 4;
+  s.mapVersion = 5;
   s.passages = [];
   return true;
 }
@@ -513,6 +515,20 @@ export function ark2UpgradePassageRules(s: Ark2State): CharId[] {
     }
   s.passageRules = 2;
   return moved;
+}
+/** Role-blind, seed-stable room distribution; no shared entrance and no privileged hero spawn. */
+export function ark2DistributeStarts(s:Ark2State):void{
+ const random=rng(s),ids=random.shuffle(s.players.filter(id=>s.p[id]?.alive)),areas=random.shuffle([...ARK2_AREAS]);
+ const used:Ark2Point[]=[];
+ for(const [i,id] of ids.entries()){
+  const area=areas[i%areas.length],candidates:Ark2Point[]=[];
+  for(let y=area.rect[1];y<=area.rect[3];y++)for(let x=area.rect[0];x<=area.rect[2];x++){
+   const p={x,y};if(!ark2InPolygon(p,area.polygon)||!ark2Floor(p))continue;
+   if([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>!ark2Floor({x:x+dx,y:y+dy})))continue;
+   if(used.some(q=>Math.hypot(q.x-x,q.y-y)<3))continue;candidates.push(p);
+  }
+  const p=random.pick(candidates.length?candidates:[area.terminal]);s.p[id]!.pos={...p};used.push(p);
+ }
 }
 export function ark2Begin(s: Ark2State): void {
   if (!s.assigned) ark2Assign(s);
@@ -1888,7 +1904,7 @@ export const ARK2: MatchEngine<Ark2State, Ark2Move, Ark2View> = {
     const s: Ark2State = {
       protocol: 2,
       version: 2,
-      mapVersion: 4,
+      mapVersion: 5,
       passageRules: 2,
       passages: [],
       players: [...players],
