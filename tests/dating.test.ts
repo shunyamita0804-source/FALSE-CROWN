@@ -145,3 +145,16 @@ describe('恋人の場面で一線を越えようとすると断られる（理�
     expect(seen.size).toBe(ids.length * 3);
   });
 });
+
+describe('NPC の男性もセリーヌに貢ぐ', () => {
+  it('好意が深く手持ちに余裕のある男性が、ときどき 1 枚渡す。大会で 3 枚まで', () => {
+    const s = setup(11);
+    const RICH = 'npc_04_mido';
+    adjustRelFor(s, RICH, CELINE, 50);
+    s.actors[RICH].pieces = 20;
+    for (let d = 2; d <= 30; d++) { s.day = d; datingDaily(s); }
+    expect(Number(s.flags.tributeN ?? 0)).toBeGreaterThan(0);
+    expect(Number(s.flags.tributeN)).toBeLessThanOrEqual(3);
+  });
+});
+function adjustRelFor(s: GameState, a: string, b: string, like: number): void { rel(s, a as 'hero', b as 'hero').like = like; }

@@ -13,7 +13,7 @@ import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { friendOf } from './friendship';
 import { isLover, loverOf, MARRIED } from './lover';
 import { Rng } from './rng';
-import { addInfo, adjustRel, aliveNpcs, learn, rel, shortName } from './state';
+import { addInfo, adjustRel, aliveNpcs, learn, rel, shortName, transfer } from './state';
 import { ROMANCE } from './washEvents';
 import type { GameState } from './types';
 
@@ -160,6 +160,8 @@ export function datingDaily(s: GameState): void {
       becomeDevoted(s, b, a);
     }
   }
+  // NPC の男性もセリーヌにメダルを貢ぐ（2026-12-09 本人 C6。1 大会 TRIBUTE.max 枚まで）
+  tribute(s, rng);
   // 主人公の恋人になった人（本気の夜）は一途：ほかの表の相手と別れる
   const lv = loverOf(s);
   if (lv && partnersOf(s, lv).some((x) => x !== 'hero')) becomeDevoted(s, lv, 'hero');
@@ -175,6 +177,23 @@ export function datingDaily(s: GameState): void {
       d.caught.push(key);
       caught(s, c, q, r);
     }
+  }
+}
+
+/** NPC の男性がセリーヌに貢ぐ：好意が深く、手持ちに余裕のある人が、日ごとの見込みで 1 枚。同じ棟の人（主人公も）は見て知る */
+export const TRIBUTE = { to: 'npc_19_celine' as NpcId, like: 30, chance: 0.25, keep: 3, max: 3 } as const;
+function tribute(s: GameState, rng: Rng): void {
+  const c = TRIBUTE.to;
+  if (!live(s, c) || isDevoted(s, c) || Number(s.flags.tributeN ?? 0) >= TRIBUTE.max) return;
+  const givers = aliveNpcs(s).filter((m) => m !== c && gender(s, m) === 'm' && sameWing(s, m, c) && rel(s, m, c).like >= TRIBUTE.like && s.actors[m].pieces > TRIBUTE.keep).sort();
+  for (const m of givers) {
+    if (!rng.chance(TRIBUTE.chance) || !transfer(s, m, c, 1, 'セリーヌに貢いだメダル')) continue;
+    s.flags.tributeN = Number(s.flags.tributeN ?? 0) + 1;
+    adjustRel(s, c, m, { like: 3 });
+    const info = addInfo(s, { kind: 'fact', text: `DAY ${s.day}：${shortName(s, m)}が${shortName(s, c)}にメダルを渡していた`, truth: true, about: [m, c], source: m, value: 1, tags: ['dating', 'tribute'] });
+    for (const x of aliveNpcs(s)) if (sameWing(s, x, c)) learn(s, x, info.id, m, 0.8);
+    if (sameWing(s, 'hero', c)) learn(s, 'hero', info.id, m, 0.8);
+    return;
   }
 }
 
