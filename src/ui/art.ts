@@ -143,7 +143,12 @@ export function nightPatternOf(id: string, day: number): string | null {
  *  フィールドの歩く小さい絵（characters/<人>/night_<p>/）も、立ち絵と同じこのパターンを使う */
 export function nightWearPattern(id: string): string | null {
   const nd = nightWearDay(id);
-  return nd === null ? null : nightPatternOf(id, nd);
+  if (nd === null) return null;
+  // 個室だけの服（ロザリーの C）：主人公と二人で本人の個室にいる時は、歩く絵もその服に（アップの絵とそろえる）
+  const folder = charFolder(id, heroGender);
+  const room = NIGHT_ROOM_ONLY[folder];
+  if (room && inOwnRoom(id) && assetUrl(`characters/${folder}/portrait_night_${room}`)) return room;
+  return nightPatternOf(id, nd);
 }
 /** 昼の表情を部屋着の絵の表情に寄せる（部屋着は通常・笑顔・悲しい顔の 3 枚。ほかは近い顔で代用） */
 export function nightExprFor(expr: string): '' | '_smile' | '_sad' {
