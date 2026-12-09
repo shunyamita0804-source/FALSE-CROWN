@@ -29,7 +29,7 @@ describe('9 日間の同盟の流れ', () => {
     expect(openingBoost(s, 'npc_09_asahina')).toBe(0);
   });
 
-  it('逃げ道：恩を重ねると後押しが増える（上限あり）。原則の人にもピースはほとんど効かない', () => {
+  it('逃げ道：恩を重ねると後押しが増える（上限あり）。原則の人にもメダルはほとんど効かない', () => {
     const s = freshState(2);
     const n: NpcId = 'npc_12_kuze';
     const base = escapeBoost(s, n, () => false);
@@ -42,7 +42,7 @@ describe('9 日間の同盟の流れ', () => {
     expect(invitePieceValue('npc_04_mido')).toBeGreaterThan(invitePieceValue('npc_02_kanzaki'));
   });
 
-  it('NPC どうしの同盟が日を追って組まれ、終盤は 10 ピースで多くの同盟を崩せる', async () => {
+  it('NPC どうしの同盟が日を追って組まれ、終盤は 10 メダルで多くの同盟を崩せる', async () => {
     let formedByDay3 = 0;
     let lateTries = 0;
     let lateOk = 0;

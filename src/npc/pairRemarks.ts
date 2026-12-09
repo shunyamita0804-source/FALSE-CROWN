@@ -16,7 +16,7 @@ const SAY_MS = 3400;
 type Tier = { '1': string[]; '2': string[]; mix: string[]; same: string[] };
 const D = DATA as unknown as Record<'rough' | 'calm' | 'soft', Tier>;
 
-const ROUGH = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo']);
+const ROUGH = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen']);
 const CALM = new Set(['npc_02_kanzaki', 'npc_04_mido', 'npc_12_kuze']);
 
 export function registerOf(id: CharId): 'rough' | 'calm' | 'soft' {

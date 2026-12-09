@@ -3,10 +3,10 @@
  * NPC が自分から主人公に近づいて、ほかの人のことで話を持ちかける。選んだ結果は友好度だけでなく、
  * 翌日の組む相手（緩い約束・NPC どうしの信頼）、狙う相手（敵意）、噂、頼まれごとに残る。
  *
- * - 型：打算（ランキング・ピース。calc）／評判（rep）／頼みごと（ask）／特殊条件（special）。
+ * - 型：打算（ランキング・メダル。calc）／評判（rep）／頼みごと（ask）／特殊条件（special）。
  * - 段：打算は誰とでも、評判・頼みごとは主人公との友好度 TALK.friendStage から（本人の決め：打算 → 友情 → 異性）。
  * - 1 日 1 つ（その日の出来事は朝に 1 回だけ選ぶ）。同じ人の同じ出来事は大会で 1 回。噂が本人に届いた時は、それを先に。
- * - 相手（{target}）は、その日の順位・ピース・NPC どうしの関係から選ぶ。主人公への補正は無い。
+ * - 相手（{target}）は、その日の順位・メダル・NPC どうしの関係から選ぶ。主人公への補正は無い。
  * - 頼まれごと（errand）は、相手に話しかけた時に始まる場面（知らせる・探る・間に入る・話してみる・一緒に声をかける）。
  * 画面と流れは app/talkEvents.ts、台詞は data/talk_events.json。
  */
@@ -14,7 +14,9 @@ import data from '../data/talk_events.json';
 import { HIDDEN, NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import { SPEECH_STYLE, YOU } from '../npc/speech';
 import { Rng } from './rng';
-import { addRespect, friendOf } from './friendship';
+import { addFriend, addRespect, friendOf, pieceGiftGain } from './friendship';
+import { honestToHero, rivalDay } from './rival';
+import { DATING, clashFor, dateAskFor, datingDaily, datingStore, endDating, isDevoted, startDating } from './dating';
 import { addInfo, adjustRel, aliveNpcs, allied, learn, pledged, rel, shortName, transfer, markTell } from './state';
 import { LIFE, canGift, giveItem, lifeFriend, lifeOf, tasteOf } from './life';
 import { makePledge } from './aftermath';
@@ -43,7 +45,7 @@ export const TALK = {
   lowestFriend: 20,
   /** 最下位の主人公に声をかける人の友好度 */
   heroLowFriend: 15,
-  /** 監獄から戻った人が、助けを期待していた友好度 */
+  /** 奈落から戻った人が、助けを期待していた友好度 */
   prisonBackFriend: 20,
   /** 三角関係：取られた気がする相手との仲／その相手と主人公の友好度 */
   triangleLike: 35,
@@ -60,7 +62,7 @@ export const TALK = {
 };
 
 /** いきなり異性の段から入れる人（ロザリー・ココ・リチャード。2026-12-04 本人OK） */
-const LOVE_EARLY = new Set<string>(['npc_11_kisaragi', 'npc_03_kurose', 'npc_04_mido']);
+const LOVE_EARLY = new Set<string>(['npc_11_kisaragi', 'npc_03_kurose', 'npc_04_mido', 'npc_18_lance', 'npc_19_celine']);
 const genderOfNpc = (id: CharId): 'm' | 'f' | undefined => (id === 'hero' ? undefined : NPC_BY_ID[id as NpcId]?.gender);
 
 export type Line = { s: string; t: string; e?: string };
@@ -86,7 +88,7 @@ interface JobFx {
   secret?: boolean;
   /** 今の 2 位（主人公でなければ）に気をつけろ、という手がかり */
   warn2?: boolean;
-  /** ピースを 1 枚貸す（翌日、返しに来るかは人しだい） */
+  /** メダルを 1 枚貸す（翌日、返しに来るかは人しだい） */
   lend?: boolean;
   e?: string;
 }
@@ -95,7 +97,7 @@ export const TALK_EVENTS = DATA.events;
 
 const STYLE_INDEX: Record<string, number> = { casual: 0, polite: 1, stern: 2, lady: 3, elder: 4 };
 /** 一人称が「俺」の人（ほかは「私」）。口調の型の行の {I} を埋める */
-const ORE = new Set<string>(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo']);
+const ORE = new Set<string>(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance']);
 const toneOf = (row: Row, npc: CharId): string => (row[STYLE_INDEX[SPEECH_STYLE[npc] ?? 'casual'] ?? 0] || row[0])
   .replace(/\{I\}/g, ORE.has(npc) ? '俺' : '私').replace(/\{you\}/g, YOU[npc] ?? 'あなた');
 
@@ -103,7 +105,7 @@ export interface TalkPlan {
   day: number; id: string; npc: NpcId; target?: CharId; target2?: CharId; third?: NpcId;
   /** 噂が本人に届いた時：言い出した人と、噂の種類 */
   teller?: NpcId; rumorKind?: Rumor['kind'];
-  /** 監獄から戻った人：主人公がその日メダルを持っていたか／二人きりの夜：打ち明ける中身 */
+  /** 奈落から戻った人：主人公がその日救いの鍵を持っていたか／二人きりの夜：打ち明ける中身 */
   medal?: boolean; reveal?: 'wary' | 'plan' | 'ally' | 'none'; infoId?: string;
   done?: boolean;
 }
@@ -170,9 +172,9 @@ export function fillTalk(s: GameState, text: string, p: Partial<TalkPlan> & { sp
     .replace(/\{foes\}/g, p.foes ?? '');
 }
 
-// ---------------- 順位とピース ----------------
+// ---------------- 順位とメダル ----------------
 
-/** 直近のメインマッチの順位（今日の結果、無ければ前の日）。生きている人だけ */
+/** 直近のクラウン・マッチの順位（今日の結果、無ければ前の日）。生きている人だけ */
 export function latestRanking(s: GameState): CharId[] {
   const r = s.today.mainRanking?.length ? s.today.mainRanking : [...s.history].reverse().find((h) => h.mainRanking.length)?.mainRanking ?? [];
   return r.filter((id) => s.actors[id]?.alive);
@@ -324,6 +326,7 @@ export function todaysTalk(s: GameState): TalkPlan | undefined {
   if (!pairTime(s)) return undefined;
   spreadRumors(s);
   formFactions(s);
+  datingDaily(s);
   const here = wingNpcs(s);
   // 噂が届いた人
   const r = T.rumors.find((x) => x.reached && x.kind !== 'defend' && !T.done.includes(`rumor:${x.about}:${x.day}`) && here.includes(x.about));
@@ -335,7 +338,7 @@ export function todaysTalk(s: GameState): TalkPlan | undefined {
   // サプライズの誕生日会（大会で 1 回。言い出し役が持ちかける。core/birthday.ts）
   const bd = birthdayPlanToday(s);
   if (bd) return (T.plan = { day: s.day, id: 'birthday', npc: bd.org!, target: bd.who });
-  // 特殊条件（監獄から戻った人 → 最下位の夜 → 三角関係）
+  // 特殊条件（奈落から戻った人 → 最下位の夜 → 三角関係）
   const sp = specialFor(s);
   if (sp) return (T.plan = sp);
   // 主人公の職業にまつわる出来事（大会で 1 回。決まった人が同じ棟にいる日）
@@ -384,7 +387,7 @@ export function specialFor(s: GameState): TalkPlan | undefined {
   const T = talkOf(s);
   const here = wingNpcs(s);
   const done = (key: string) => T.done.includes(key);
-  // 監獄から戻った人：昨日の監獄マッチを生き残って主人公の棟へ戻った人。主人公は監獄棟にいなかった（助けに来なかった）
+  // 奈落から戻った人：昨日の奈落マッチを生き残って主人公の棟へ戻った人。主人公は奈落棟にいなかった（助けに来なかった）
   const h = yesterday(s);
   if (h?.prisonRanking.length && !h.prisonRanking.includes('hero')) {
     const saved = new Set((h.rescueDay?.uses ?? []).filter((u) => u.holder === 'hero').map((u) => u.target));
@@ -395,6 +398,17 @@ export function specialFor(s: GameState): TalkPlan | undefined {
       .sort((a, b) => friendOf(s, b) - friendOf(s, a) || a.localeCompare(b));
     if (back[0]) { T.done.push(`spec_prisonBack:${back[0]}:${s.day}`); return { day: s.day, id: 'spec_prisonBack', npc: back[0], medal }; }
   }
+  // 正直な宿敵：裏切られた翌日に、正面から宣言しに来る（アレン・ユリア。core/rival.ts）
+  const rv = here.find((x) => honestToHero(x) && (rivalDay(s, x) ?? 99) < s.day && !done(`spec_rival:${x}`));
+  if (rv) { T.done.push(`spec_rival:${rv}`); return { day: s.day, id: 'spec_rival', npc: rv }; }
+  // 二股の鉢合わせ（主人公が当事者。core/dating.ts）→ 表の付き合いの誘い（ランス 40〜・セリーヌ 50〜）
+  const cl = clashFor(s, here);
+  if (cl) { cl.done = true; return { day: s.day, id: cl.cheater === 'hero' ? 'spec_clashHero' : 'spec_clash', npc: cl.by, target: cl.target }; }
+  const da = dateAskFor(s, here);
+  if (da && !done(`spec_date:${da}:${s.day}`)) { T.done.push(`spec_date:${da}:${s.day}`); return { day: s.day, id: 'spec_date', npc: da }; }
+  // セリーヌがメダルをねだる（2026-12-09 本人「1 日 1 回ほど」。払う・断る・はぐらかす）と、2 回以上払った後の忠告
+  const beg = begFor(s, here, done);
+  if (beg) return beg;
   const rk = latestRanking(s);
   const n = rk.length;
   if (n >= 4) {
@@ -420,6 +434,26 @@ export function specialFor(s: GameState): TalkPlan | undefined {
   }
   return undefined;
 }
+
+/** メダルをねだる人（セリーヌ）と、払いすぎを忠告する人（世話焼き・合理の人）。2026-12-09 本人 */
+export const BEG = { by: 'npc_19_celine' as NpcId, warners: ['npc_20_marlene', 'npc_15_helena'] as NpcId[], chance: 0.55, warnAfter: 2 };
+
+/** その人が主人公にねだって受け取ったメダルの枚数（大会を通して） */
+export const begGiven = (s: GameState): number => Number(s.flags.begGiven ?? 0);
+
+function begFor(s: GameState, here: NpcId[], done: (k: string) => boolean): TalkPlan | undefined {
+  const c = BEG.by;
+  if (!here.includes(c) || !s.actors[c]?.alive) return undefined;
+  if (begGiven(s) >= BEG.warnAfter && !done('spec_begWarn')) {
+    const w = BEG.warners.filter((x) => here.includes(x) && s.actors[x]?.alive).sort((a, b) => friendOf(s, b) - friendOf(s, a) || a.localeCompare(b))[0];
+    if (w) { T_done(s, 'spec_begWarn'); return { day: s.day, id: 'spec_begWarn', npc: w, target: c }; }
+  }
+  if (done(`spec_beg:${s.day}`) || isDevoted(s, c)) return undefined;
+  T_done(s, `spec_beg:${s.day}`);
+  if (!Rng.derive(s.seed, `beg:${s.day}`).chance(BEG.chance)) return undefined;
+  return { day: s.day, id: s.hero.gender === 'f' ? 'spec_begF' : 'spec_beg', npc: c };
+}
+const T_done = (s: GameState, k: string) => { const T = talkOf(s); if (!T.done.includes(k)) T.done.push(k); };
 
 /**
  * 主人公の職業にまつわる出来事（2026-12-04 本人「一覧どおり全部」の③）。1 職業 1 本、大会で 1 回。
@@ -517,16 +551,107 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
         learn(s, 'hero', info.id, n, 0.6);
       }
     }
-    if (fx.lend && transfer(s, 'hero', n, 1, '貸したピース')) {
+    if (fx.lend && transfer(s, 'hero', n, 1, '貸したメダル')) {
       adjustRel(s, n, 'hero', { debt: 15 });
       T.errands.push({ kind: 'repay', from: n, target: n, day: s.day });
-      const info = addInfo(s, { kind: 'fact', text: `DAY ${s.day}：${shortName(s, n)}にピースを1枚貸した`, truth: true, about: [n, 'hero'], source: 'hero', value: 1, tags: ['loan'] });
+      const info = addInfo(s, { kind: 'fact', text: `DAY ${s.day}：${shortName(s, n)}にメダルを1枚貸した`, truth: true, about: [n, 'hero'], source: 'hero', value: 1, tags: ['loan'] });
       learn(s, 'hero', info.id, 'self', 1);
       out.notes.push(`lend:${n}`);
     }
     return out;
   }
   switch (`${p.id}.${choice}`) {
+    // ---- 正直な宿敵 ----
+    case 'spec_rival.sorry':
+      reply('sorry', 'sad');
+      break;
+    case 'spec_rival.accept':
+      reply('accept', 'smirk');
+      addRespect(s, n, 3, `talk:${p.id}:${n}`);
+      break;
+    case 'spec_rival.silent':
+      reply('silent', 'wary');
+      break;
+    // ---- 表の付き合い・二股の鉢合わせ（core/dating.ts） ----
+    case 'spec_date.yes':
+      startDating(s, 'hero', n);
+      adjustRel(s, n, 'hero', { like: 6, trust: 3 });
+      reply('yes', n === 'npc_19_celine' ? 'sp_devil' : 'sp_smitten');
+      out.notes.push(`dating:${n}`);
+      break;
+    case 'spec_date.later':
+      datingStore(s).declined[n] = s.day;
+      reply('later', 'smirk');
+      break;
+    case 'spec_date.no':
+      datingStore(s).declined[n] = s.day + 2;
+      adjustRel(s, n, 'hero', { like: -2 });
+      reply('no', 'sad');
+      break;
+    case 'spec_clash.claim':
+      adjustRel(s, n, 'hero', { hostility: 8 });
+      reply('claim', 'angry');
+      break;
+    case 'spec_clash.unaware':
+      adjustRel(s, n, 'hero', { hostility: -10 });
+      if (tg && tg !== ('hero' as NpcId)) adjustRel(s, n, tg, { like: -5 });
+      reply('unaware', 'sad');
+      break;
+    case 'spec_clash.leave':
+      if (tg) endDating(s, 'hero', tg);
+      adjustRel(s, n, 'hero', { hostility: -DATING.jealousHostility, like: 5 });
+      reply('leave', 'surprise');
+      break;
+    case 'spec_clashHero.drop':
+      if (tg) { endDating(s, 'hero', tg); if (tg !== ('hero' as NpcId)) adjustRel(s, tg, 'hero', { like: -10 }); }
+      adjustRel(s, n, 'hero', { like: 3 });
+      reply('drop', 'sad');
+      break;
+    case 'spec_clashHero.both':
+      adjustRel(s, n, 'hero', { like: -10, hostility: 10 });
+      reply('both', 'angry');
+      break;
+    case 'spec_clashHero.fling':
+      adjustRel(s, n, 'hero', { hostility: 5 });
+      if (tg && tg !== ('hero' as NpcId)) adjustRel(s, tg, 'hero', { like: -12 });
+      reply('fling', 'wary');
+      break;
+    // ---- メダルをねだる（セリーヌ） ----
+    case 'spec_beg.give': case 'spec_begF.give':
+      if (transfer(s, 'hero', n, 1, 'ねだられて渡したメダル')) {
+        s.flags.begGiven = begGiven(s) + 1;
+        addFriend(s, 'hero', n, pieceGiftGain(1, s.actors[n].pieces - 1), `begGift:d${s.day}`);
+        adjustRel(s, n, 'hero', { like: 4 });
+        out.notes.push(`beg:${n}`);
+      }
+      reply('give', 'sp_devil');
+      break;
+    case 'spec_beg.dodge': case 'spec_begF.dodge':
+      reply('dodge', 'smirk');
+      break;
+    case 'spec_beg.refuse': case 'spec_begF.refuse':
+      reply('refuse', 'wary');
+      adjustRel(s, n, 'hero', { like: -3 });
+      addRespect(s, n, 2, `talk:${p.id}:${n}:${s.day}`);
+      break;
+    case 'spec_beg.empty': case 'spec_begF.empty':
+      reply('empty', 'normal');
+      adjustRel(s, n, 'hero', { like: -1 });
+      break;
+    case 'spec_begWarn.listen':
+      reply('listen', 'smile');
+      friend(2);
+      adjustRel(s, n, 'hero', { trust: 3 });
+      s.flags.begWarned = s.day;
+      break;
+    case 'spec_begWarn.defend':
+      reply('defend', 'sad');
+      adjustRel(s, n, 'hero', { like: -1 });
+      break;
+    case 'spec_begWarn.ask':
+      reply('ask', 'think');
+      friend(1);
+      break;
     // ---- 1 位を落とそう ----
     case 'calc_top.join': case 'calc_top.tip':
       reply('join', 'smile');
@@ -694,10 +819,10 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
       break;
     case 'spec_lowest.lend': {
       reply('lend', 'smile');
-      if (transfer(s, 'hero', n, 1, '貸したピース')) {
+      if (transfer(s, 'hero', n, 1, '貸したメダル')) {
         adjustRel(s, n, 'hero', { debt: 15, like: 3 }); friend(2);
         T.errands.push({ kind: 'repay', from: n, target: n, day: s.day });
-        const info = addInfo(s, { kind: 'fact', text: `DAY ${s.day}：${shortName(s, n)}にピースを1枚貸した`, truth: true, about: [n, 'hero'], source: 'hero', value: 1, tags: ['loan'] });
+        const info = addInfo(s, { kind: 'fact', text: `DAY ${s.day}：${shortName(s, n)}にメダルを1枚貸した`, truth: true, about: [n, 'hero'], source: 'hero', value: 1, tags: ['loan'] });
         learn(s, 'hero', info.id, 'self', 1);
         out.notes.push(`lend:${n}`);
       }
@@ -726,7 +851,7 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
       reply('refuse'); adjustRel(s, n, 'hero', { like: -1 });
       if ((per(n)?.pride ?? 50) >= 60) addRespect(s, n, 2, `talk:heroLow:${p.day}:${n}`);
       break;
-    // ---- 監獄から戻った人 ----
+    // ---- 奈落から戻った人 ----
     case 'spec_prisonBack.sorry':
       reply('sorry', 'sad'); adjustRel(s, n, 'hero', { hostility: -4, like: 2 }); friend(1);
       break;
@@ -851,7 +976,7 @@ function reveal(s: GameState, p: TalkPlan, out: TalkResult): void {
   if (kind !== 'none') out.notes.push('probeOk');
 }
 
-/** 監獄から戻った人の、助けられなかった恨み（何を選んでも一度は残る。誇りの高い人ほど強い） */
+/** 奈落から戻った人の、助けられなかった恨み（何を選んでも一度は残る。誇りの高い人ほど強い） */
 export function prisonBackHit(s: GameState, p: TalkPlan): void {
   adjustRel(s, p.npc, 'hero', { hostility: 3 + Math.round(Math.max(0, (per(p.npc)?.pride ?? 50) - 40) / 10) });
 }
@@ -1000,10 +1125,10 @@ export function doErrand(s: GameState, e: Errand): TalkResult {
       lifeFriend(s, e.target, 3, key);
       break;
     case 'repay': {
-      // 貸したピースを返すかは性格しだい（真面目・温かい・主人公と仲がいい）
+      // 貸したメダルを返すかは性格しだい（真面目・温かい・主人公と仲がいい）
       narr('repayNarr');
       const pays = s.actors[e.target].pieces >= 1 && ((per(e.target)?.morality ?? 50) >= 50 || (hid(e.target)?.warmth ?? 5) >= 6 || friendOf(s, e.target) >= 50);
-      if (pays) { transfer(s, e.target, 'hero', 1, '借りたピースを返す'); tsay('repayOk', e.target, 'smile'); adjustRel(s, 'hero', e.target, { trust: 5 }); lifeFriend(s, e.target, 2, key); out.notes.push(`repaid:${e.target}`); }
+      if (pays) { transfer(s, e.target, 'hero', 1, '借りたメダルを返す'); tsay('repayOk', e.target, 'smile'); adjustRel(s, 'hero', e.target, { trust: 5 }); lifeFriend(s, e.target, 2, key); out.notes.push(`repaid:${e.target}`); }
       else { tsay('repayNo', e.target, 'sad'); adjustRel(s, 'hero', e.target, { trust: -5 }); }
       break;
     }

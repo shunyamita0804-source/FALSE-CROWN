@@ -44,7 +44,7 @@
       "ability": {
         "logic": 5,
         "strategy": 5,
-        "memory": 5,
+        "memory": 6,
         "negotiation": 5,
         "acting": 5,
         "observation": 9,
@@ -189,7 +189,7 @@
         "logic": 3,
         "strategy": 3,
         "memory": 4,
-        "negotiation": 10,
+        "negotiation": 9,
         "acting": 8,
         "observation": 5,
         "luck": 3
@@ -258,12 +258,12 @@
       "id": "npc_09_asahina",
       "name": "朝比奈ひまり",
       "ability": {
-        "logic": 3,
+        "logic": 4,
         "strategy": 3,
-        "memory": 7,
+        "memory": 8,
         "negotiation": 2,
-        "acting": 1,
-        "observation": 5,
+        "acting": 2,
+        "observation": 6,
         "luck": 3
       },
       "basePrices": {
@@ -331,11 +331,11 @@
       "name": "如月麗華",
       "ability": {
         "logic": 5,
-        "strategy": 5,
+        "strategy": 6,
         "memory": 5,
-        "negotiation": 8,
+        "negotiation": 9,
         "acting": 10,
-        "observation": 5,
+        "observation": 6,
         "luck": 2
       },
       "basePrices": {
@@ -432,6 +432,186 @@
         "time": 1.0
       },
       "reputationWeight": 0.95,
+      "tier": "normal"
+    },
+    {
+      "id": "npc_16_yulia",
+      "name": "ユリア",
+      "ability": {
+        "logic": 6,
+        "strategy": 6,
+        "memory": 7,
+        "negotiation": 8,
+        "acting": 9,
+        "observation": 7,
+        "luck": 5
+      },
+      "basePrices": {
+        "ALLIANCE": 1,
+        "SELL_INFO": 2,
+        "RECRUIT": 3,
+        "PLAN": 1
+      },
+      "secretDay": 5,
+      "secretTrust": 75,
+      "secretEvidenceKey": "evidence_npc_16_yulia",
+      "secret": "家の事情で、高校に十分通えなかった",
+      "goal": "勘と観察で動き、信じた相手には損でも筋を通す。",
+      "utilityWeights": {
+        "survival": 1.0,
+        "futureAdvantage": 1.1,
+        "pieceValue": 1.0,
+        "relationship": 1.25,
+        "personalGoal": 1.0,
+        "exploration": 1.0,
+        "risk": 0.9,
+        "time": 1.0
+      },
+      "reputationWeight": 0.6,
+      "tier": "normal"
+    },
+    {
+      "id": "npc_17_allen",
+      "name": "アレン",
+      "ability": {
+        "logic": 7,
+        "strategy": 7,
+        "memory": 6,
+        "negotiation": 8,
+        "acting": 7,
+        "observation": 6,
+        "luck": 5
+      },
+      "basePrices": {
+        "ALLIANCE": 0,
+        "SELL_INFO": 1,
+        "RECRUIT": 3,
+        "PLAN": 1
+      },
+      "secretDay": 4,
+      "secretTrust": 65,
+      "secretEvidenceKey": "evidence_npc_17_allen",
+      "secret": "局に電話しまくって招待状を手にした",
+      "goal": "自分の力で勝ち上がる。組んだ相手には正直に動く。",
+      "utilityWeights": {
+        "survival": 1.0,
+        "futureAdvantage": 1.15,
+        "pieceValue": 1.0,
+        "relationship": 1.35,
+        "personalGoal": 1.0,
+        "exploration": 1.15,
+        "risk": 1.0,
+        "time": 1.0
+      },
+      "reputationWeight": 0.8,
+      "tier": "normal"
+    },
+    {
+      "id": "npc_18_lance",
+      "name": "ランス",
+      "ability": {
+        "logic": 5,
+        "strategy": 7,
+        "memory": 5,
+        "negotiation": 8,
+        "acting": 6,
+        "observation": 7,
+        "luck": 3
+      },
+      "basePrices": {
+        "ALLIANCE": 2,
+        "SELL_INFO": 2,
+        "RECRUIT": 4,
+        "PLAN": 2
+      },
+      "secretDay": 5,
+      "secretTrust": 70,
+      "secretEvidenceKey": "evidence_npc_18_lance",
+      "secret": "本当は自分の店を持ちたい",
+      "goal": "楽しく遊びながら、気に入った相手と組んで勝ち残る。",
+      "utilityWeights": {
+        "survival": 1.0,
+        "futureAdvantage": 1.1,
+        "pieceValue": 0.8,
+        "relationship": 1.0,
+        "personalGoal": 1.0,
+        "exploration": 1.3,
+        "risk": 0.8,
+        "time": 1.0
+      },
+      "reputationWeight": 0.5,
+      "tier": "normal"
+    },
+    {
+      "id": "npc_19_celine",
+      "name": "セリーヌ",
+      "ability": {
+        "logic": 5,
+        "strategy": 6,
+        "memory": 6,
+        "negotiation": 9,
+        "acting": 10,
+        "observation": 8,
+        "luck": 3
+      },
+      "basePrices": {
+        "ALLIANCE": 3,
+        "SELL_INFO": 3,
+        "RECRUIT": 4,
+        "PLAN": 3
+      },
+      "secretDay": 6,
+      "secretTrust": 80,
+      "secretEvidenceKey": "evidence_npc_19_celine",
+      "secret": "本当は誰かに選ばれたいと思っている",
+      "goal": "男を転がしてメダルを集め、得をする側に立つ。",
+      "utilityWeights": {
+        "survival": 1.0,
+        "futureAdvantage": 1.1,
+        "pieceValue": 1.4,
+        "relationship": 0.75,
+        "personalGoal": 1.0,
+        "exploration": 1.0,
+        "risk": 0.95,
+        "time": 1.0
+      },
+      "reputationWeight": 0.3,
+      "tier": "normal"
+    },
+    {
+      "id": "npc_20_marlene",
+      "name": "マレーネ",
+      "ability": {
+        "logic": 5,
+        "strategy": 7,
+        "memory": 6,
+        "negotiation": 8,
+        "acting": 8,
+        "observation": 8,
+        "luck": 3
+      },
+      "basePrices": {
+        "ALLIANCE": 1,
+        "SELL_INFO": 2,
+        "RECRUIT": 3,
+        "PLAN": 1
+      },
+      "secretDay": 5,
+      "secretTrust": 70,
+      "secretEvidenceKey": "evidence_npc_20_marlene",
+      "secret": "夫の会社が倒産し、家族のために参加した",
+      "goal": "全員の様子を見て票を読み、家族のために勝ち残る。",
+      "utilityWeights": {
+        "survival": 1.1,
+        "futureAdvantage": 1.1,
+        "pieceValue": 1.0,
+        "relationship": 1.2,
+        "personalGoal": 1.0,
+        "exploration": 1.0,
+        "risk": 1.15,
+        "time": 1.0
+      },
+      "reputationWeight": 0.9,
       "tier": "normal"
     }
   ]

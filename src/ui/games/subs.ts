@@ -331,7 +331,7 @@ export function renderS06(v: S06View, ui: MatchUi): Out {
   return { main: h('div', { class: 'sg sg-board' }, grid, info), side: null };
 }
 
-// ---------------- S07 嘘つきダイス（監獄棟の食卓） ----------------
+// ---------------- S07 嘘つきダイス（奈落棟の食卓） ----------------
 
 interface L7 { n?: number; f?: number; key?: string }
 
@@ -399,7 +399,7 @@ export function renderS07(v: S07View, ui: MatchUi): Out {
         prev && prev.by !== me ? button(t('sub.s07.call'), () => { Sound.se('confirm'); ui.submit({ t: 'call' } satisfies S07Move); }, { cls: 'sg-ok ld-call' }) : null)) : null), side };
 }
 
-// ---------------- S08 腕立て勝負（監獄棟の運動の一角） ----------------
+// ---------------- S08 腕立て勝負（奈落棟の運動の一角） ----------------
 
 /**
  * 腕立ての計器：印が上下に動き、下の枠に入った時に「押す」と 1 回。外すと 0.5 秒ふらつく。

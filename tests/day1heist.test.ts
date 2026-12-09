@@ -1,5 +1,5 @@
 /**
- * DAY1 のメインマッチの抽選（クラウン・ゲートかクラウン・テリトリー。ハイストは日程から外した、2026-12-02）と、
+ * DAY1 のクラウン・マッチの抽選（クラウン・ゲートかクラウン・テリトリー。ハイストは日程から外した、2026-12-02）と、
  * クラウン・ハイストを DAY1（12 人）で通した時の確認。
  */
 import { describe, expect, it } from 'vitest';
@@ -15,9 +15,9 @@ import { HS, HS_DEAL, settleHs, validAct, type HsState } from '../src/matches/hs
 import { freshState } from './helpers';
 import { playersOf, playWith, strategyTable } from './hs_sim';
 
-describe('メインマッチの日ごとの抽選', () => {
+describe('クラウン・マッチの日ごとの抽選', () => {
   // 本人の決定 2026-12-02 夕：DAY1＝アウトブレイク／コントラバンド、DAY2＝インサイト／シグナル、DAY3＝ゲート／テリトリー
-  // 2026-12-03 本人：メインマッチは 1 日 1 本。DAY1・2 は準備中（hold）、DAY3 はゲート、7 人の日（DAY6）はテリトリー
+  // 2026-12-03 本人：クラウン・マッチは 1 日 1 本。DAY1・2 は準備中（hold）、DAY3 はゲート、7 人の日（DAY6）はテリトリー
   // 2026-12-06 本人：DAY2 は PANDEMIC ARK（docs/ark.md）
   const DAYS: Record<number, string[]> = { 1: ['cin'], 2: ['ark'], 3: ['cg'], 6: ['ct'] };
   it('日ごとの候補は 1 本ずつで、その競技に決まる。抽選済みの日は引き直さない', () => {
@@ -62,7 +62,7 @@ describe('クラウン・ハイスト：12 人（DAY1）', () => {
     expect(g / 2000).toBeLessThan(0.38);
   });
 
-  it('競技中の個人間のピースのやり取りは無し（2026-12-01 本人）：前払いの付いた頼みは出せず、NPC も払わない', () => {
+  it('競技中の個人間のメダルのやり取りは無し（2026-12-01 本人）：前払いの付いた頼みは出せず、NPC も払わない', () => {
     expect(HS_DEAL.maxPay).toBe(0);
     const s = HS.init(P, Rng.from(8), { priority: P }) as HsState;
     const [a, b] = s.players.filter((p) => s.side[p] === 'intruder');
@@ -77,7 +77,7 @@ describe('クラウン・ハイスト：12 人（DAY1）', () => {
   // 以下の 2 つは、眠らせてある前払いの仕組み（maxPay を 1 以上にした時）の確認
   const withPay = (fn: () => void) => () => { const keep = HS_DEAL.maxPay; HS_DEAL.maxPay = 2; try { fn(); } finally { HS_DEAL.maxPay = keep; } };
 
-  it('ピースの前払い：承諾でその場で渡す（二度払わない）。足りなければ不成立。受けた人の本心は本人にしか見えない', withPay(() => {
+  it('メダルの前払い：承諾でその場で渡す（二度払わない）。足りなければ不成立。受けた人の本心は本人にしか見えない', withPay(() => {
     const game = freshState(8);
     const s = HS.init(P, Rng.from(8), { priority: P }) as HsState;
     const intr = P.filter((p) => s.side[p] === 'intruder');
@@ -94,7 +94,7 @@ describe('クラウン・ハイスト：12 人（DAY1）', () => {
     expect(s.offers[0].paid).toBe(true);
     expect(HS.view(s, a).offers[0].keep).toBeUndefined();
     expect(HS.view(s, b).offers[0].keep).toBe(false);
-    // 条件（1 点分けて）は、ピースの話には付けられない
+    // 条件（1 点分けて）は、メダルの話には付けられない
     expect(HS.validate(s, c, { t: 'offer', kind: 'decoy', to: a, zone: s.pos[a] === 'XW' ? 'W' : 'E', pay: 3 })).toBe(false);
     // 払う人の所持が足りない
     game.actors[c].pieces = 0;
@@ -106,7 +106,7 @@ describe('クラウン・ハイスト：12 人（DAY1）', () => {
     expect(game.actors[c].pieces).toBe(0);
   }));
 
-  it('ピースを受け取って破った約束は、関係が大きく傷つく。主人公が相手なら後の会話で触れる印が残る', withPay(() => {
+  it('メダルを受け取って破った約束は、関係が大きく傷つく。主人公が相手なら後の会話で触れる印が残る', withPay(() => {
     const game = freshState(9);
     const s = HS.init(P, Rng.from(9), { priority: P, heroSide: 'intruder' }) as HsState;
     const npc = P.find((p) => p !== 'hero' && s.side[p] === 'intruder') as CharId;
@@ -165,8 +165,8 @@ describe('DAY1 の通し（クラウン・ハイスト、CPU だけ）', () => {
   }, 300_000);
 });
 
-describe('監獄マッチの抽選にフラッグ・フラッシュの監獄版（本人 2026-12-01）', () => {
-  it('DAY2 のメインが M02 でなくなったので、Q02 が DAY1〜3 の監獄マッチに出ることがある。メインと同じ系統は重ならない', () => {
+describe('奈落マッチの抽選にフラッグ・フラッシュの奈落版（本人 2026-12-01）', () => {
+  it('DAY2 のメインが M02 でなくなったので、Q02 が DAY1〜3 の奈落マッチに出ることがある。メインと同じ系統は重ならない', () => {
     let q02 = 0;
     for (let seed = 1; seed <= 200; seed++) {
       const s = useNewDay1(freshState(seed));

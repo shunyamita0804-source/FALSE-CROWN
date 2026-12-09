@@ -172,17 +172,17 @@
     "q02": {
       "main": "memory",
       "sub": "observation",
-      "talk": "出題者のカテゴリ情報の取引（監獄版）"
+      "talk": "出題者のカテゴリ情報の取引（奈落版）"
     },
     "q03": {
       "main": "logic",
       "sub": "observation",
-      "talk": "ペアのヒント記号の共有・取引（監獄版）"
+      "talk": "ペアのヒント記号の共有・取引（奈落版）"
     },
     "q05": {
       "main": "logic",
       "sub": "strategy",
-      "talk": "組内の解法・出題候補の共有（監獄版）"
+      "talk": "組内の解法・出題候補の共有（奈落版）"
     },
     "mk": {
       "main": "logic",

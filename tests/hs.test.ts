@@ -1,5 +1,5 @@
 /**
- * クラウン・ハイスト（DAY2 メインマッチ候補の試作）。依頼書 03 の「重要な処理ケース」と「壊れた戦法の確認」。
+ * クラウン・ハイスト（DAY2 クラウン・マッチ候補の試作）。依頼書 03 の「重要な処理ケース」と「壊れた戦法の確認」。
  * 戦法ごとの数字は docs/heist_proto.md に記録する（このテストが tests/out/hs_strategies.json に書く）。
  */
 import { mkdirSync, writeFileSync } from 'node:fs';

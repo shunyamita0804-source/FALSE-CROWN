@@ -1122,7 +1122,7 @@ function mkGuide(): Guide {
 
 // ---- DAY1 試作のアセンブルパズルとクラウン・ゲートは音声付きの説明（asmvoiced.ts・cgvoiced.ts） ----
 
-/** 監獄版（M02・M03・M05 の派生）の説明：元の説明を使い、人数とラウンドが違う所だけ差し替える */
+/** 奈落版（M02・M03・M05 の派生）の説明：元の説明を使い、人数とラウンドが違う所だけ差し替える */
 function qGuide(base: () => Guide, name: string, last: { title: string; text: string; figure: () => Child }, replace: Record<number, string> = {}): () => Guide {
   return () => {
     const g = base();
@@ -1131,19 +1131,19 @@ function qGuide(base: () => Guide, name: string, last: { title: string; text: st
     return { ...g, name, pages };
   };
 }
-const q02Guide = qGuide(m02Guide, 'フラッグ・フラッシュ（監獄版）', {
+const q02Guide = qGuide(m02Guide, 'フラッグ・フラッシュ（奈落版）', {
   title: t('tut.m02.t4'), text: t('tut.q02.p4'),
   figure: () => h('div', { class: 'col', style: 'gap:14px;align-items:center' },
     chips([{ label: t('tut.m02.c1'), value: '10' }, { label: t('tut.m02.c2'), value: '5' }, { label: t('tut.m02.c3'), value: '10' }], ['×', '+']),
     facts([[t('tut.q02.rounds'), t('tut.m02.f1q')], ['5', t('tut.m02.f2')], ['8', t('tut.m02.f3')]])),
 }, { 2: t('tut.q02.p3') });
-const q03Guide = qGuide(m03Guide, 'ツイン・リンク（監獄版）', {
+const q03Guide = qGuide(m03Guide, 'ツイン・リンク（奈落版）', {
   title: t('tut.m03.t4'), text: t('tut.q03.p4'),
   figure: () => h('div', { class: 'col', style: 'gap:14px;align-items:center' },
     chips([{ label: t('tut.m03.c1'), value: '20' }, { label: t('tut.m03.c2'), value: '0〜4' }, { label: t('tut.m03.c3'), value: '15' }], ['×', '+']),
     facts([['3', t('tut.m03.f1')], ['4', t('tut.m03.f2')], ['150', t('tut.m03.f3')]])),
 });
-const q05Guide = qGuide(m05Guide, 'ナンバー・リレー（監獄版）', { title: t('tut.m05.t4'), text: t('tut.q05.p4'), figure: () => facts([['8', t('tut.m05.f3')], ['90', t('tut.m05.f1')], ['3', t('tut.q05.cands')]]) });
+const q05Guide = qGuide(m05Guide, 'ナンバー・リレー（奈落版）', { title: t('tut.m05.t4'), text: t('tut.q05.p4'), figure: () => facts([['8', t('tut.m05.f3')], ['90', t('tut.m05.f1')], ['3', t('tut.q05.cands')]]) });
 
 const GUIDES: Record<string, () => Guide> = { m04: m04Guide, m01: m01Guide, p01: p01Guide, m02: m02Guide, p02: p02Guide, m03: m03Guide, p03: p03Guide, p04: p04Guide, m05: m05Guide, p05: p05Guide, m06: m06Guide, p06: p06Guide, m07: m07Guide, p07: p07Guide, m08: m08Guide, p08: p08Guide, m09: m09Guide, p09: p09Guide, m10: m10Guide, p10: p10Guide, m11: m11Guide, q02: q02Guide, q03: q03Guide, q05: q05Guide, mk: mkGuide, h06: () => p10Guide(true), ...SUB_GUIDES, ...HIDDEN_GUIDES, ...DAY3_GUIDES };
 
@@ -1163,7 +1163,7 @@ export function tutorialScreen(matchId: string, opts: { cutNote?: string; scene?
   return new Promise((resolve) => {
     let layer: Layer;
     let page = 0;
-    // 文字の説明に付けた声（監獄マッチ、2026-11-30 の収録）。ページの順に p1〜p4、1 ページ目の前に題名、練習は practice
+    // 文字の説明に付けた声（奈落マッチ、2026-11-30 の収録）。ページの順に p1〜p4、1 ページ目の前に題名、練習は practice
     let voiceTurn = 0;
     let gate = opts.voiceAfter;
     const speak = (keys: string[]) => {

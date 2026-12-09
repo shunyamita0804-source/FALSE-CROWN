@@ -22,6 +22,12 @@ const STYLES: Partial<Record<CharId, Style>> = {
   npc_06_kiryu: { rate: 0.55, pos: ['🎮', '👍', '🔥'], neg: ['💀', '😤'], neu: ['🎮', '👾', '🕹️'] },
   // ダニー：芸人
   npc_07_tachibana: { rate: 0.35, pos: ['😂', '🙌'], neg: ['💦', '🙏'], neu: ['😅'] },
+  // 2026-12-09 本人OK の話し方：アレン 👍🔥・ユリア ほぼ付けない・ランス 😏✨・セリーヌ 🥺💕（男にだけ甘える）・マレーネ おばさん構文 😊🍙
+  npc_17_allen: { rate: 0.5, pos: ['👍', '🔥', '💪'], neg: ['😤', '💦'], neu: ['👍', '📝'] },
+  npc_16_yulia: { rate: 0.08, pos: ['🙂'], neg: [], neu: [] },
+  npc_18_lance: { rate: 0.6, pos: ['😏', '✨', '😘'], neg: ['😅', '💦'], neu: ['😏', '✨'] },
+  npc_19_celine: { rate: 0.65, pos: ['💕', '🥺', '♡'], neg: ['🥺', '💔'], neu: ['💕', '👀'] },
+  npc_20_marlene: { rate: 0.7, pos: ['😊', '🍙', '👍', '✨'], neg: ['💦', '😢'], neu: ['😊', '🍙', '☕'] },
 };
 
 const NEG = /(No|Sad|Unfair|Hurt|Cold|Leaked|NoShow|Lose|broke|pile|stakes|many|\.ng|firm|deny|refuse|offended|dislike|jealous)/;

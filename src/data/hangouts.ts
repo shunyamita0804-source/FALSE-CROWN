@@ -1,9 +1,9 @@
 /**
  * 人ごとの溜まりやすい場所（2026-12-05 本人「NPC ごとに溜まりやすい場所を確率で。玄関ホールには基本だれも行かない。
- * 書斎・遊戯室・談話室・リビング・個室のどこに行きやすいかを人ごとに。監獄棟も同じ考え方で」。割り振りはスレッドで本人に提示）。
+ * 書斎・遊戯室・談話室・リビング・個室のどこに行きやすいかを人ごとに。奈落棟も同じ考え方で」。割り振りはスレッドで本人に提示）。
  *
  * - 生活棟：main（◎よく行く）・sub（○たまに行く）。'home' は自分の個室。それ以外の部屋にもときどき行く（HANGOUT_ODDS）。
- * - 監獄棟：共同牢 1 部屋の中の居場所（食卓・自分の房・運動マット・看守の前の長椅子）。
+ * - 奈落棟：共同牢 1 部屋の中の居場所（食卓・自分の房・運動マット・看守の前の長椅子）。
  * - 玄関ホール・ゲームホール・シャワーやトイレの前室は、生活の時間の行き先に入れない（brain.ts の think）。
  */
 import type { NpcId } from './characters';
@@ -27,6 +27,12 @@ export const HANGOUTS: Partial<Record<NpcId, Hangout>> = {
   npc_11_kisaragi: { main: 'talk_room', sub: 'home', prison: 'cell' },
   npc_12_kuze: { main: 'study', sub: 'talk_room', prison: 'cell' },
   npc_15_helena: { main: 'study', sub: 'home', prison: 'cell' },
+  // 追加の 5 人（2026-12-09）。アレン＝遊戯室、ユリア＝談話室、ランス・セリーヌ＝食卓まわり、マレーネ＝食卓（世話焼き）
+  npc_16_yulia: { main: 'talk_room', sub: 'study', prison: 'bench' },
+  npc_17_allen: { main: 'game_room', sub: 'dining', prison: 'mat' },
+  npc_18_lance: { main: 'dining', sub: 'talk_room', prison: 'table' },
+  npc_19_celine: { main: 'dining', sub: 'talk_room', prison: 'table' },
+  npc_20_marlene: { main: 'dining', sub: 'home', prison: 'table' },
 };
 
 /** 行き先の割合：◎ 55%・○ 25%・ほかの部屋 20% */
@@ -49,7 +55,7 @@ export const PRISON_SPOTS: Record<Exclude<PrisonSpot, 'cell'>, { x: number; y: n
 export const hangoutOf = (id: NpcId): Hangout => HANGOUTS[id] ?? { main: 'dining', sub: 'game_room', prison: 'table' };
 
 /**
- * 監獄マッチ速報（リビングのスクリーン、18:00〜19:00）を見に来るか（2026-12-05 本人「生活棟の今のメンバーは基本みんな見に集まる。
+ * 奈落マッチ速報（リビングのスクリーン、18:00〜19:00）を見に来るか（2026-12-05 本人「生活棟の今のメンバーは基本みんな見に集まる。
  * あまり見ないのはロザリーだけ。2 周目から出るユリウスは基本見ずに個室にこもる」）。表に無い人は 'always'。
  * ユリウスの id は 2 周目の参加者を入れる時の予定（resources/second_round/npc_02_julius/）。
  */

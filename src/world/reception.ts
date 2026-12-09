@@ -4,12 +4,12 @@
  * - 左の待機 3 枠、中央の受付位置、右側の退出の道（受付位置 → 右 → 右下 → 入口の前 → ホール）。
  * - 待機枠は入室の前に予約する。3 枠が埋まっていれば 4 番目は作らない（その人は来ない。入口や退出の道に並ばせない）。
  * - 営業中（open）／対応中（busy：受付位置で誰かが受付中）／休止中（closed）。休止中は受付の操作と待機枠の新しい予約を止める。
- *   営業の時間は**暫定**で 9:00〜21:00 の自由時間だけ（集合・競技・監獄マッチの 18:00〜19:00・消灯の間は休止）。
+ *   営業の時間は**暫定**で 9:00〜21:00 の自由時間だけ（集合・競技・奈落マッチの 18:00〜19:00・消灯の間は休止）。
  * - 受付係（reception_clerk）は受付台の奥に立つ係員。参加者でも進行役でもない別の役（絵は受付係の専用の待機の絵 characters/reception_clerk、2026-11-30。
  *   FieldScene が furniture.json の staff から描く。歩かない・当たり判定を持たない）。
  * - 受付でできることは、いまある機能だけ（大会の掲示を見る）。未設計のお題選択・交換のルールは足さない（docs/meeting.md）。
  * - 競技の会場の時間に、その競技が窓口を使う時（ui/hall.ts の HallHooks.desk）は「管理人の窓口」として開く（setDeskSession。
- *   本人の決定 2026-12-01：ピースは管理人に払ってヒント・少しの有利を受ける。core/desk.ts）。営業の時間の外でも開き、受付係は管理人として応じる。
+ *   本人の決定 2026-12-01：メダルは管理人に払ってヒント・少しの有利を受ける。core/desk.ts）。営業の時間の外でも開き、受付係は管理人として応じる。
  * DOM にも Phaser にも依存しない。
  */
 import type { CharId } from '../data/characters';
@@ -47,7 +47,7 @@ export const EXIT_TILES = (F?.service?.exitVia ?? []).map(([x, y]) => footTile(x
 export const SERVICE_MS = 6000;
 /** 順番が来た主人公が受付台へ来るまで待つ時間 */
 export const HERO_TURN_MS = 20_000;
-/** 営業の時間（暫定）：自由時間のうち 9:00〜21:00。監獄マッチの間（watch）は休止 */
+/** 営業の時間（暫定）：自由時間のうち 9:00〜21:00。奈落マッチの間（watch）は休止 */
 const OPEN_PHASES = new Set(['morning', 'house', 'night']);
 export const OPEN_FROM = CLOCK.free;
 export const OPEN_TO = CLOCK.bath;

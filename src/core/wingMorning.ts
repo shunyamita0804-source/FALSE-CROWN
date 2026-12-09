@@ -1,16 +1,16 @@
 /**
- * 監獄棟の朝の団結「そろい札」（2026-12-04 本人の依頼。docs/wing_rivalry.md「朝のそろい札」）。
+ * 奈落棟の朝の団結「そろい札」（2026-12-04 本人の依頼。docs/wing_rivalry.md「朝のそろい札」）。
  *
- * 本人：「DAY2 のメインマッチに入る前の待機時間で、初日の監獄メンバーとのイベントが起きるように。
- * 監獄メンバーの相性が良ければ DAY2 のメインマッチ前から団結が始まる。プレイヤーが監獄に行けば、団結を深めるイベントやゲームが起き、上手くいけば団結できる」
+ * 本人：「DAY2 のクラウン・マッチに入る前の待機時間で、初日の奈落メンバーとのイベントが起きるように。
+ * 奈落メンバーの相性が良ければ DAY2 のクラウン・マッチ前から団結が始まる。プレイヤーが奈落に行けば、団結を深めるイベントやゲームが起き、上手くいけば団結できる」
  *
- * - 棟分けの翌朝（8:30 から）、監獄棟の誰かが言い出して、紙きれで遊ぶ。お題 3 つに、全員が「せーの」で同じ答えを書けるか。
+ * - 棟分けの翌朝（8:30 から）、奈落棟の誰かが言い出して、紙きれで遊ぶ。お題 3 つに、全員が「せーの」で同じ答えを書けるか。
  * - 言い出し役は 1 人に決めない（主導性・支配欲・対抗心の強い人。全イベント共通の決まり 2026-12-04）。
  * - そろうかどうかは、人の仲（相性）と人柄で決まる。主人公への補正はない：主人公が「〇〇にしよう」と言った時の引っぱる力は、
  *   NPC の言い出し役と同じ式（その人から見た仲・追従性・自立志向・団結）。
- * - 主人公が生活棟にいる時・共同牢に来なかった時・断った時も、監獄棟の NPC だけで裏で遊ぶ（結果は固定しない）。
- * - そろった数で団結が動き、翌日（その日）のメインマッチの競技の中の関係に効く（core/wing.ts matchRel・matchTrust）。
- *   「生活棟でいちばん手ごわいのは誰？」がそろうと、監獄組はその人を特に警戒する。合図がそろうと、合流タイムに合図を見せ合う。
+ * - 主人公が生活棟にいる時・共同牢に来なかった時・断った時も、奈落棟の NPC だけで裏で遊ぶ（結果は固定しない）。
+ * - そろった数で団結が動き、翌日（その日）のクラウン・マッチの競技の中の関係に効く（core/wing.ts matchRel・matchTrust）。
+ *   「生活棟でいちばん手ごわいのは誰？」がそろうと、奈落組はその人を特に警戒する。合図がそろうと、合流タイムに合図を見せ合う。
  * - 数値は画面に出さない（本人の決定 12-02）。
  *
  * 描画から独立。画面は ui/soroe.ts、起き方は app/wingMorning.ts、合流タイムの円陣と警告は app/merge.ts。
@@ -58,13 +58,13 @@ export const SOROE = {
   near: 2,
   /** 「手ごわい人」がそろった時の対抗心 */
   threatRivalry: 4,
-  /** そろった問ごとの、監獄棟の NPC どうしの好意 */
+  /** そろった問ごとの、奈落棟の NPC どうしの好意 */
   likePerMatch: 2,
   /** 2 問以上ずれた人へ、ほかの人の好意 */
   oddLike: -3,
   /** 主人公が断った時の団結 */
   declineUnity: -3,
-  /** 合流タイムに、主人公が監獄組の輪に入った時の団結 */
+  /** 合流タイムに、主人公が奈落組の輪に入った時の団結 */
   huddleJoin: 3,
   /** 合流タイムの様子：団結がこれ以上でまとまる、これ未満でばらばら */
   tight: 58,
@@ -104,7 +104,7 @@ const P = (n: NpcId, k: keyof Pers) => pct(persOf(n)?.[k] as number | undefined)
 
 // ---------------- 起きる時 ----------------
 
-/** 今朝のそろい札がまだで、起きてよい時か（棟分けの翌朝、8:30 から。監獄棟に NPC が 2 人以上） */
+/** 今朝のそろい札がまだで、起きてよい時か（棟分けの翌朝、8:30 から。奈落棟に NPC が 2 人以上） */
 export function soroeDue(s: GameState): boolean {
   const w = s.wing;
   if (!w || s.phase !== 'morning' || s.day !== w.day + 1) return false;
@@ -141,7 +141,7 @@ function fixedPrompt(k: 'sign' | 'name' | 'word', rng: Rng): SoroePrompt {
   return { kind: k, q: p.q, opts: rng.shuffle([...p.opts]) };
 }
 
-/** 生活棟でいちばん手ごわいのは誰？（監獄棟の NPC から見た手ごわさの合計で上位 4 人） */
+/** 生活棟でいちばん手ごわいのは誰？（奈落棟の NPC から見た手ごわさの合計で上位 4 人） */
 function threatPrompt(s: GameState, npcs: readonly NpcId[]): SoroePrompt | null {
   const life = aliveIds(s).filter((id) => s.actors[id].house !== 'prison');
   if (life.length < 2) return null;
@@ -163,7 +163,7 @@ type PeopleFood = Partial<Record<NpcId, { love?: string[]; like?: string[]; disl
 const ITEMS = (lifeData as unknown as { items: ItemDef[] }).items;
 const FOOD = (lifeData as unknown as { people: PeopleFood }).people;
 
-/** 上に戻れたら最初に口にしたいもの：監獄組の好物 + 前の日の献立の「タルト」（出来事があった時） */
+/** 上に戻れたら最初に口にしたいもの：奈落組の好物 + 前の日の献立の「タルト」（出来事があった時） */
 function menuPrompt(s: GameState, npcs: readonly NpcId[], rng: Rng): SoroePrompt {
   const p = SOROE_DATA.prompts.menu;
   const opts: SoroeOpt[] = [];
@@ -365,7 +365,7 @@ export function resolveSoroe(s: GameState, setup: SoroeSetup, rounds: SoroeRound
   const sign = rounds.find((r) => r.prompt.kind === 'sign');
   const target = threat?.matched ? threat.prompt.opts[threat.agreed!].who : undefined;
   if (target) for (const n of setup.npcs) w.rivalry[n] = Math.round(clamp((w.rivalry[n] ?? rivalryOf(s, n)) + SOROE.threatRivalry));
-  // 監獄棟の NPC どうしの好意（そろった問の数だけ）
+  // 奈落棟の NPC どうしの好意（そろった問の数だけ）
   if (matched) for (const a of setup.npcs) for (const b of setup.npcs) if (a !== b) adjustRel(s, a, b, { like: matched * SOROE.likePerMatch });
   // 2 問以上、一人だけずれた人
   const offCount = new Map<CharId, number>();
@@ -390,7 +390,7 @@ export function resolveSoroe(s: GameState, setup: SoroeSetup, rounds: SoroeRound
   return res;
 }
 
-/** 主人公抜きで済ませる（生活棟にいる時、8:30 を過ぎたら。監獄棟にいて共同牢に来なかった時は 11:00 で） */
+/** 主人公抜きで済ませる（生活棟にいる時、8:30 を過ぎたら。奈落棟にいて共同牢に来なかった時は 11:00 で） */
 export function autoSoroe(s: GameState, declined = false): SoroeResult {
   const setup = soroeSetup(s, false);
   return resolveSoroe(s, setup, autoRounds(s, setup), { heroPlayed: false, declined });
@@ -415,8 +415,8 @@ export function talkLine(t: SoroeTalk, pr: SoroePrompt): string {
 export type WingMood = 'tight' | 'loose' | 'split';
 
 /**
- * 合流タイムの監獄組の様子（団結しだい）。まとまっていれば監獄棟の扉のそばに集まり、ばらばらなら一人が離れる。
- * 監獄棟の NPC が 2 人以上いる、棟分けの翌日だけ。
+ * 合流タイムの奈落組の様子（団結しだい）。まとまっていれば奈落棟の扉のそばに集まり、ばらばらなら一人が離れる。
+ * 奈落棟の NPC が 2 人以上いる、棟分けの翌日だけ。
  */
 export function wingMood(s: GameState): { mood: WingMood; npcs: NpcId[]; leader: NpcId; odd?: NpcId } | null {
   const w = s.wing;
@@ -438,8 +438,8 @@ export function wingMood(s: GameState): { mood: WingMood; npcs: NpcId[]; leader:
 }
 
 /**
- * 合流タイムに、監獄組の様子を生活棟の主人公へこっそり知らせに来る人（友好度 55 以上、または真同盟）。
- * 監獄組が「いちばん手ごわい」とそろえた相手がいる時だけ。主人公が監獄棟なら無し。
+ * 合流タイムに、奈落組の様子を生活棟の主人公へこっそり知らせに来る人（友好度 55 以上、または真同盟）。
+ * 奈落組が「いちばん手ごわい」とそろえた相手がいる時だけ。主人公が奈落棟なら無し。
  */
 export function wingWarner(s: GameState, friendOf: (n: NpcId) => number): { npc: NpcId; target: CharId } | null {
   const w = s.wing;
@@ -452,7 +452,7 @@ export function wingWarner(s: GameState, friendOf: (n: NpcId) => number): { npc:
   return c[0] ? { npc: c[0], target: tg } : null;
 }
 
-/** 合流タイム：主人公（監獄棟）が監獄組の輪に入った */
+/** 合流タイム：主人公（奈落棟）が奈落組の輪に入った */
 export function joinHuddle(s: GameState, npcs: readonly NpcId[]): void {
   const w = s.wing;
   if (!w) return;
@@ -460,5 +460,5 @@ export function joinHuddle(s: GameState, npcs: readonly NpcId[]): void {
   for (const n of npcs) lifeFriend(s, n, 1, `huddle:${s.day}:${n}`);
 }
 
-/** 監獄棟の NPC（生存） */
+/** 奈落棟の NPC（生存） */
 export const prisonMates = (s: GameState): NpcId[] => aliveNpcs(s).filter((n) => s.actors[n].house === 'prison');

@@ -1,5 +1,5 @@
 /**
- * 恋人の場面（2026-12-06 本人案「ピースを優勝の鍵に」の 5 本目。決まりは core/lover.ts、台詞は data/lover.json）。
+ * 恋人の場面（2026-12-06 本人案「メダルを優勝の鍵に」の 5 本目。決まりは core/lover.ts、台詞は data/lover.json）。
  * - 恋人になってほしいと切り出す：悩みの打ち明け → 答えを 3 つから → （今の恋人がいる人は電話で別れる／ヴィクターは写真立て）→ 返事。
  * - 恋人のトイレ・シャワー・個室の場面（各 1 パターン）、恋人の噂を聞いた人の冷やかし・嫉妬。
  */
@@ -13,6 +13,7 @@ import { CLOCK } from '../core/clock';
 import {
   LOVER, answerOrder, answerWorry, canAskLover, formLover, loverPerson, loverReaction, markLoverEvent, markLoverReaction, worryReady, worrySolved,
   type LoverLine, type LoverPlace,
+  loverRefusal, notePromise,
 } from '../core/lover';
 import { choose } from '../ui/dom';
 import { peopleFx } from '../ui/peoplecard';
@@ -95,11 +96,20 @@ export async function playLoverEvent(place: LoverPlace, npc: NpcId): Promise<voi
   zukanSee(`lover:${npc}:${place}`);
   await G.ui.playStory([{ speaker: 'narrator', text: fill(npc, E.intro) }, ...lines(npc, E.lines)]);
   if (G.state !== s) return;
-  const pick = await choose<'a' | 'b'>(shortName(s, npc), fill(npc, E.intro), [
+  const rf = loverRefusal(npc, place);
+  const pick = await choose<'a' | 'b' | 'c'>(shortName(s, npc), fill(npc, E.intro), [
     { label: fill(npc, E.a), value: 'a', kind: 'primary' },
     { label: fill(npc, E.b), value: 'b' },
+    { label: fill(npc, rf.ask), value: 'c' },
   ], { cancel: 'b', pauses: false });
   if (G.state !== s) return;
+  if (pick === 'c') {
+    // 一線を越えようとすると断られる（見られてるかも・まだ早い・終わったらね。2026-12-09 本人）
+    await G.ui.playStory([{ speaker: 'hero', text: fill(npc, rf.ask) }, ...lines(npc, [rf.re])]);
+    if (rf.re.after) notePromise(s, npc);
+    G.save();
+    return;
+  }
   await G.ui.playStory([{ speaker: 'hero', text: fill(npc, pick === 'a' ? E.a : E.b) }, ...lines(npc, [pick === 'a' ? E.aRe : E.bRe])]);
   G.save();
 }

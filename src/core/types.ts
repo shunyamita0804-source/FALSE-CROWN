@@ -15,7 +15,7 @@ export type Phase =
   | 'house'
   | 'gatherPrison'
   | 'prison'
-  /** 生活棟側の 18:00〜19:00（監獄マッチの間も自由時間。リビングのモニターで速報を見られる） */
+  /** 生活棟側の 18:00〜19:00（奈落マッチの間も自由時間。リビングのモニターで速報を見られる） */
   | 'watch'
   | 'elimination'
   | 'night'
@@ -160,7 +160,7 @@ export interface Deal {
   paidLater?: boolean;
   /** 延滞で信用を下げた（1 回だけ。core/bonds.ts） */
   penalized?: boolean;
-  /** 緩い約束を使い始める日（結果発表の後に結んだ約束は、その日の監獄マッチでは使い終えない。core/aftermath.ts） */
+  /** 緩い約束を使い始める日（結果発表の後に結んだ約束は、その日の奈落マッチでは使い終えない。core/aftermath.ts） */
   startsDay?: number;
   /** 約束が終わった理由（相手の脱落など。手帳に出す） */
   endReason?: string;
@@ -181,7 +181,7 @@ export interface Info {
   data?: Record<string, unknown>;
 }
 
-/** 情報を誰が誰に話したか（core/ripple.ts）。i＝情報、f＝話した人、to＝聞いた人、d＝日。paid＝ピースで売った、only＝「あなたにだけ」と約束した、secret＝内緒の話として打ち明けた */
+/** 情報を誰が誰に話したか（core/ripple.ts）。i＝情報、f＝話した人、to＝聞いた人、d＝日。paid＝メダルで売った、only＝「あなたにだけ」と約束した、secret＝内緒の話として打ち明けた */
 export interface RippleTell { i: string; f: CharId; to: CharId; d: number; paid?: true; only?: true; secret?: true }
 /** 主人公に戻ってくる場面（core/ripple.ts）。k の種類ごとに 1 人 1 回 */
 export interface RippleDue { k: 'resale' | 'blab' | 'leak' | 'owner' | 'switch'; npc: CharId; d: number; info?: string; other?: CharId; only?: true; drift?: true }
@@ -207,9 +207,9 @@ export interface DayRecord {
   prisonScores: Partial<Record<CharId, number>>;
   eliminated: CharId[];
   rewards: Partial<Record<CharId, number>>;
-  /** 救いのメダルの結果（v11） */
+  /** 救いの鍵の結果（v11） */
   rescue?: import('./rescue').RescueState;
-  /** その日の救いのメダルの使用（持ち越しに変えた後の記録） */
+  /** その日の救いの鍵の使用（持ち越しに変えた後の記録） */
   rescueDay?: import('./rescue').RescueDay;
 }
 
@@ -249,11 +249,11 @@ export interface GameState {
   claimed: string[];
   history: DayRecord[];
   match: MatchSlot | null;
-  /** 生活棟のモニターの監獄マッチ速報（18:00〜19:00。core/broadcast.ts）。19:00 の発表で消える。古いセーブには無い */
+  /** 生活棟のモニターの奈落マッチ速報（18:00〜19:00。core/broadcast.ts）。19:00 の発表で消える。古いセーブには無い */
   broadcast?: import('./broadcast').Broadcast;
   /** 競技会場への集合移動（集合案内から会場に着くまで。core/gather.ts） */
   gather?: import('./gather').GatherState;
-  /** 救いのメダル（全員分。持ち越せる。古いセーブには無く、core/rescue.ts medals() が作り直す） */
+  /** 救いの鍵（全員分。持ち越せる。古いセーブには無く、core/rescue.ts medals() が作り直す） */
   medals?: import('./rescue').Medal[];
   /** 当日のメイン結果（棟分けまで） */
   today: { mainRanking?: CharId[]; mainScores?: Partial<Record<CharId, number>>; prisonRanking?: CharId[]; prisonScores?: Partial<Record<CharId, number>>; teams?: Record<string, CharId[]>; rescue?: import('./rescue').RescueState; rescueDay?: import('./rescue').RescueDay; rescuePromises?: import('./rescue').RescuePromise[] };
@@ -286,7 +286,7 @@ export interface GameState {
   strategy?: import('./strategy').StrategyState;
   /** 自分の成績の記録（core/selfrecord.ts。表示だけに使う）。古いセーブには無い */
   selfRecord?: { nego: import('./selfrecord').NegoRecord };
-  /** 監獄棟の房の割り当て（world/cells.ts。人物 → cellKey(部屋, 房)）。古いセーブには無い */
+  /** 奈落棟の房の割り当て（world/cells.ts。人物 → cellKey(部屋, 房)）。古いセーブには無い */
   cells?: Partial<Record<CharId, string>>;
   /** 個室の割り当て（world/rooms.ts。人物 → 寝起きする部屋）。古いセーブには無い */
   rooms?: Partial<Record<CharId, string>>;
@@ -300,7 +300,7 @@ export interface GameState {
   notices?: import('./bonds').Notice[];
   /** 主人公との友好度（NPC ごと、0〜100。core/friendship.ts）。古いセーブには無い（読み込み時に今までの関係から作る） */
   friend?: Partial<Record<import('../data/characters').NpcId, number>>;
-  /** 監獄棟の団結と生活棟への対抗心（core/wing.ts。画面には出さない）。古いセーブには無い */
+  /** 奈落棟の団結と生活棟への対抗心（core/wing.ts。画面には出さない）。古いセーブには無い */
   wing?: import('./wing').WingState;
   /** 主人公と真同盟を結んだ人（core/friendship.ts）。古いセーブには無い */
   trueAllies?: import('../data/characters').NpcId[];
@@ -308,6 +308,8 @@ export interface GameState {
   ripple?: RippleState;
   /** 恋人（core/lover.ts）。古いセーブには無い */
   lover?: import('./lover').LoverState;
+  /** 表の付き合い・二股・一途（core/dating.ts）。古いセーブには無い */
+  dating?: import('./dating').DatingState;
   /** 夜の抜け出しの途中（core/sneak.ts。その晩だけ） */
   sneak?: import('./sneak').SneakState;
   /** 主人公への尊敬（NPC ごと、0〜100。core/friendship.ts）。古いセーブには無い（始まりの値で読む） */

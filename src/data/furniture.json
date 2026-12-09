@@ -7564,7 +7564,7 @@
        1000
       ]
      ],
-     "label": "監獄棟へ",
+     "label": "奈落棟へ",
      "destination": "prison_transfer",
      "requiresGate": "open"
     }

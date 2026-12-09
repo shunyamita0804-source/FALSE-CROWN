@@ -114,7 +114,7 @@
       "gain": 0.191
     },
     "prison": {
-      "label": "監獄棟。BGM 一覧 05",
+      "label": "奈落棟。BGM 一覧 05",
       "file": "pt_raindrop_loop.mp3",
       "title": "RainDrop",
       "loop": true,
@@ -135,7 +135,7 @@
       "gain": 0.295
     },
     "match_main": {
-      "label": "メインマッチ（競技ごとの曲が無い時。Machinery は監獄マッチ専用）。本人の指示 2026-12-01 で元の Investigation2 に戻した",
+      "label": "クラウン・マッチ（競技ごとの曲が無い時。Machinery は奈落マッチ専用）。本人の指示 2026-12-01 で元の Investigation2 に戻した",
       "file": "B05_investigation2.m4a",
       "title": "Investigation2",
       "loop": true,
@@ -144,7 +144,7 @@
       "gain": 0.188
     },
     "match_prison": {
-      "label": "監獄マッチ（Machinery はここだけ。本人の指示 2026-12-01）",
+      "label": "奈落マッチ（Machinery はここだけ。本人の指示 2026-12-01）",
       "file": "pt_machinery_loop.mp3",
       "title": "Machinery",
       "loop": true,
@@ -364,7 +364,7 @@
       "gain": 0.295
     },
     "to_prison": {
-      "label": "敗北・監獄への移送（主人公が監獄棟へ歩いて行く間）",
+      "label": "敗北・奈落への移送（主人公が奈落棟へ歩いて行く間）",
       "file": "pt_piano_sad2_str.mp3",
       "title": "Piano_Sad2_Str",
       "loop": true,
@@ -374,7 +374,7 @@
       "xfade": true
     },
     "result_win1": {
-      "label": "結果発表：主人公が監獄棟を免れた（日ごとに 1〜3 を順に）",
+      "label": "結果発表：主人公が奈落棟を免れた（日ごとに 1〜3 を順に）",
       "file": "pt_j_win1.mp3",
       "title": "Win&Lose1-3（Win1）",
       "loop": false,
@@ -383,7 +383,7 @@
       "gain": 0.195
     },
     "result_lose1": {
-      "label": "結果発表：主人公が監獄棟へ（日ごとに 1〜3 を順に）",
+      "label": "結果発表：主人公が奈落棟へ（日ごとに 1〜3 を順に）",
       "file": "pt_j_lose1.mp3",
       "title": "Win&Lose1-3（Lose1）",
       "loop": false,
@@ -392,7 +392,7 @@
       "gain": 0.216
     },
     "result_win2": {
-      "label": "結果発表：主人公が監獄棟を免れた（日ごとに 1〜3 を順に）",
+      "label": "結果発表：主人公が奈落棟を免れた（日ごとに 1〜3 を順に）",
       "file": "pt_j_win2.mp3",
       "title": "Win&Lose1-3（Win2）",
       "loop": false,
@@ -401,7 +401,7 @@
       "gain": 0.2
     },
     "result_lose2": {
-      "label": "結果発表：主人公が監獄棟へ（日ごとに 1〜3 を順に）",
+      "label": "結果発表：主人公が奈落棟へ（日ごとに 1〜3 を順に）",
       "file": "pt_j_lose2.mp3",
       "title": "Win&Lose1-3（Lose2）",
       "loop": false,
@@ -410,7 +410,7 @@
       "gain": 0.275
     },
     "result_win3": {
-      "label": "結果発表：主人公が監獄棟を免れた（日ごとに 1〜3 を順に）",
+      "label": "結果発表：主人公が奈落棟を免れた（日ごとに 1〜3 を順に）",
       "file": "pt_j_win3.mp3",
       "title": "Win&Lose1-3（Win3）",
       "loop": false,
@@ -419,7 +419,7 @@
       "gain": 0.182
     },
     "result_lose3": {
-      "label": "結果発表：主人公が監獄棟へ（日ごとに 1〜3 を順に）",
+      "label": "結果発表：主人公が奈落棟へ（日ごとに 1〜3 を順に）",
       "file": "pt_j_lose3.mp3",
       "title": "Win&Lose1-3（Lose3）",
       "loop": false,

@@ -6,7 +6,7 @@ import { KNOCK, doorDue, knockLines, knockUi, knockable, resolveDoor, resolveKno
 import { ROMANCE } from '../src/core/washEvents';
 
 const game = () => { const s = newGame({ gender: 'm', name: '試験', seed: 4, cast: POOL_IDS.slice(0, 11) }); s.day = 2; return s; };
-const ORE = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo']);
+const ORE = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance']);
 
 describe('異性の前室の続き：扉ごしの声とノック（2026-12-05 本人）', () => {
   it('全員分の台詞がそろっていて、一人称が合っている', () => {
@@ -57,7 +57,7 @@ describe('異性の前室の続き：扉ごしの声とノック（2026-12-05 �
     }
   });
   it('ヘレナは軽口を嫌う、色恋の強い人は話す（軽口でも友好度は上がらない、12-06）', () => {
-    const s = newGame({ gender: 'm', name: '試験', seed: 4, cast: POOL_IDS.filter((x) => x !== 'npc_08_dojima') });
+    const s = newGame({ gender: 'm', name: '試験', seed: 4, cast: POOL_IDS.slice(0, 10).concat('npc_19_celine') });
     s.day = 2;
     const h = 'npc_15_helena';
     addFriend(s, 'hero', h, 30);
@@ -93,7 +93,7 @@ describe('シャワーのノック（2026-12-05 本人「シャワーは少し�
 });
 
 describe('トイレのノック：人によって分ける（2026-12-05 本人）', () => {
-  const WORRY = ['npc_03_kurose', 'npc_09_asahina', 'npc_02_kanzaki', 'npc_07_tachibana', 'npc_06_kiryu', 'npc_12_kuze'];
+  const WORRY = ['npc_03_kurose', 'npc_09_asahina', 'npc_02_kanzaki', 'npc_07_tachibana', 'npc_06_kiryu', 'npc_12_kuze', 'npc_17_allen', 'npc_20_marlene']; // 追加 5 人は 12-09 の案：アレン・マレーネが心配、ユリア・ランス・セリーヌが内密
   it('全員に台詞があり、繊細な人は心配の場面、芯の強い人は内密の話', () => {
     for (const id of POOL_IDS) {
       const T = KNOCK.people[id].toilet!;
@@ -130,7 +130,7 @@ describe('トイレのノック：人によって分ける（2026-12-05 本人�
     expect(toiletLines(s2, n)?.open).toBe(KNOCK.people[n].toilet!.k0!.open);
     expect(resolveToilet(s2, 'toilet_male', n, 'ally').key).toBe('allyNo');
   });
-  it('心配の場面：声をかけても友好度は動かない（2026-12-06 から、上がるのはピース・品・メダル・信用度だけ）', () => {
+  it('心配の場面：声をかけても友好度は動かない（2026-12-06 から、上がるのはメダル・品・救いの鍵・信用度だけ）', () => {
     const s = game();
     const n = 'npc_09_asahina';
     const b = friendOf(s, n);

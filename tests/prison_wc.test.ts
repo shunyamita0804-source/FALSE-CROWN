@@ -16,7 +16,7 @@ import {
 import { freshState } from './helpers';
 
 /**
- * 監獄棟のトイレ・シャワー（本人納品の監獄 水回り v1、2026-11-30、docs/prison_wc.md）の取り込みの確認。
+ * 奈落棟のトイレ・シャワー（本人納品の奈落 水回り v1、2026-11-30、docs/prison_wc.md）の取り込みの確認。
  * 納品の placement.json（docs/assets/prison_wc/）と、ゲームのマス・個室の状態で確かめる。
  */
 const T = 64;
@@ -41,8 +41,8 @@ const inRect = (r: number[], x: number, y: number) => x >= r[0] && x <= r[0] + r
 const foot = (t: { x: number; y: number }) => [t.x * T + T / 2, t.y * T + T - 10] as const;
 const INNER = KINDS.flatMap((k) => [`prison_${k}_male`, `prison_${k}_female`]);
 
-describe('監獄棟のトイレ・シャワー：部屋と絵', () => {
-  it('6 室とも 1280×720 の 1 画面、監獄棟（B1・prison）。絵と部品はすべてある', () => {
+describe('奈落棟のトイレ・シャワー：部屋と絵', () => {
+  it('6 室とも 1280×720 の 1 画面、奈落棟（B1・prison）。絵と部品はすべてある', () => {
     for (const id of Object.keys(P)) {
       const r = ROOMS[id];
       expect(r, id).toBeTruthy();
@@ -59,7 +59,7 @@ describe('監獄棟のトイレ・シャワー：部屋と絵', () => {
     for (const id of INNER) {
       const q = P[id];
       const d = Object.fromEntries((ROOMS[id].decals ?? []).map((x) => [x.image.split('/').pop()!.slice(2), x]));
-      // 洗面台・鏡・タオル棚・タオル・返却かごは監獄 1201b の描き直し（p_washstand・p_towel_shelf・p_return_basket）に置き換えた
+      // 洗面台・鏡・タオル棚・タオル・返却かごは奈落 1201b の描き直し（p_washstand・p_towel_shelf・p_return_basket）に置き換えた
       const redrawn = /^(basin|mirror|towel_shelf|towel_stack|return_basket)/;
       const parts = [...q.objects, ...q.foreground].filter((o: { kind: string; id: string }) => !['door', 'indicator'].includes(o.kind) && o.id !== 'lamp_left' && !redrawn.test(o.id));
       for (const o of parts) {
@@ -98,7 +98,7 @@ describe('監獄棟のトイレ・シャワー：部屋と絵', () => {
   });
 });
 
-describe('監獄棟のトイレ・シャワー：歩けるマスと出入口', () => {
+describe('奈落棟のトイレ・シャワー：歩けるマスと出入口', () => {
   it('歩けるマスは、足元が納品の歩ける範囲の中で当たり判定（8px）の外。個室の中は歩けない。壁ぎわの設備の列は使う所だけ', () => {
     for (const id of Object.keys(P)) {
       const s = freshState(1);
@@ -106,7 +106,7 @@ describe('監獄棟のトイレ・シャワー：歩けるマスと出入口', (
       const q = P[id];
       const cub = (q.cubicles ?? []).map((c: { physical_floor_polygon: number[][] }) => JSON.stringify(c.physical_floor_polygon));
       const walk = q.walkable.filter((w: number[][]) => !cub.includes(JSON.stringify(w)));
-      // 洗面台・鏡の当たり判定は監獄 1201b で外した（洗面台は奥の壁へ移した。maps.ts の prisonWc）
+      // 洗面台・鏡の当たり判定は奈落 1201b で外した（洗面台は奥の壁へ移した。maps.ts の prisonWc）
       const cols = q.static_colliders.filter((c: { id: string }) => !c.id.startsWith('cubicle') && !/^(basin|mirror)/.test(c.id)).map((c: { polygon: number[][] }) => c.polygon);
       for (let y = 0; y < 12; y++) for (let x = 0; x < 20; x++) {
         if (g[y][x]) continue;
@@ -160,7 +160,7 @@ describe('監獄棟のトイレ・シャワー：歩けるマスと出入口', (
     }
   });
 
-  it('男性用は男性だけ、女性用は女性だけ。生活棟の参加者は監獄棟の水回りへ行けない', () => {
+  it('男性用は男性だけ、女性用は女性だけ。生活棟の参加者は奈落棟の水回りへ行けない', () => {
     const s = freshState(3);
     s.hero.gender = 'f';
     s.actors.hero.house = 'prison';
@@ -172,7 +172,7 @@ describe('監獄棟のトイレ・シャワー：歩けるマスと出入口', (
   });
 });
 
-describe('監獄棟のトイレ・シャワー：個室と NPC', () => {
+describe('奈落棟のトイレ・シャワー：個室と NPC', () => {
   it('個室：引き戸が途中を通って開き、中で閉めて使用中、使い終えて出る。使用中は扉の奥（扉・壁より奥の層）', () => {
     for (const R of ['prison_toilet_male', 'prison_shower_male']) {
       for (const c of cubiclesOf(R)) {
@@ -210,7 +210,7 @@ describe('監獄棟のトイレ・シャワー：個室と NPC', () => {
     }
   });
 
-  it('NPC：監獄棟に移った人は監獄棟のトイレ・シャワーへ。個室と設備を使い、待つのは 2 人まで、前室へ出ていく', () => {
+  it('NPC：奈落棟に移った人は奈落棟のトイレ・シャワーへ。個室と設備を使い、待つのは 2 人まで、前室へ出ていく', () => {
     for (const k of KINDS) {
       const s = freshState(6);
       s.phase = 'free';

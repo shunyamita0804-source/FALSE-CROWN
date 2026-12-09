@@ -79,7 +79,7 @@ describe('ラウンドの解決', () => {
     // 1 試合 1 回まで
     expect(deskBlock(s, a, 'guard')).not.toBeNull();
   });
-  it('ピースが足りない防護具は効かない', () => {
+  it('メダルが足りない防護具は効かない', () => {
     const { state, s } = setup(12);
     const [c] = carriers(s);
     const [a] = normals(s);

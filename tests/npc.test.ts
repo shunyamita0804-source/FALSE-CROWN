@@ -101,7 +101,7 @@ describe('交渉', () => {
 });
 
 describe('自律行動', () => {
-  it('NPC 同士の会話・合意が実際に起こり、立入制限と総ピース数が守られる', () => {
+  it('NPC 同士の会話・合意が実際に起こり、立入制限と総メダル数が守られる', () => {
     const s = freshState(11);
     s.phase = 'morning';
     for (const id of NPC_IDS) placeIn(s, id, 'main_hall');
@@ -125,7 +125,7 @@ describe('自律行動', () => {
     for (const a of Object.values(s.actors)) expect(a.pieces).toBeGreaterThanOrEqual(0);
   });
 
-  it('棟分け後、監獄棟の NPC は B1 から出ず、生活棟の NPC は B1 に入らない', () => {
+  it('棟分け後、奈落棟の NPC は B1 から出ず、生活棟の NPC は B1 に入らない', () => {
     const s = freshState(12);
     s.phase = 'house';
     const prison: NpcId[] = ['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi'];

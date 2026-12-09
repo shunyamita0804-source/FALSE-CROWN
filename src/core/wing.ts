@@ -1,13 +1,13 @@
 /**
- * 監獄棟の団結と、生活棟への対抗心（2026-12-02 本人の依頼。docs/wing_rivalry.md）。
+ * 奈落棟の団結と、生活棟への対抗心（2026-12-02 本人の依頼。docs/wing_rivalry.md）。
  *
- * - 団結（unity 0〜100）：その夜、監獄棟にいる人どうしの結びつき。監獄棟の出来事で上がる。
- * - 対抗心（rivalry 0〜100）：監獄棟の NPC 一人ずつが、生活棟にいる人へ向ける気持ち。負けず嫌い・誇りの高い人ほど強い。
- * - どちらも画面には出さない（本人の決定 12-02）。台詞と、翌日のメインマッチでの動き方でにじませる。
- * - 効くのは翌日のメインマッチ（集合・ルール・作戦・競技）の間だけ。競技の中で見える「関係」を一時的に足し引きする（記録の値は変えない）。
- *   監獄棟の仲間とは組みやすく、生活棟の人とは組みにくく・狙いやすくなる。
+ * - 団結（unity 0〜100）：その夜、奈落棟にいる人どうしの結びつき。奈落棟の出来事で上がる。
+ * - 対抗心（rivalry 0〜100）：奈落棟の NPC 一人ずつが、生活棟にいる人へ向ける気持ち。負けず嫌い・誇りの高い人ほど強い。
+ * - どちらも画面には出さない（本人の決定 12-02）。台詞と、翌日のクラウン・マッチでの動き方でにじませる。
+ * - 効くのは翌日のクラウン・マッチ（集合・ルール・作戦・競技）の間だけ。競技の中で見える「関係」を一時的に足し引きする（記録の値は変えない）。
+ *   奈落棟の仲間とは組みやすく、生活棟の人とは組みにくく・狙いやすくなる。
  * - 棟をまたいで効かなくなる条件：主人公との友好度 70 以上・真同盟、同盟・約束の相手、NPC どうしで仲が深い、大会前からの仲の良い知り合い（ties）。
- * - 主人公への補正はない：主人公も同じ式で扱う（主人公が生活棟なら、監獄棟の人から見て「向こうの人」）。
+ * - 主人公への補正はない：主人公も同じ式で扱う（主人公が生活棟なら、奈落棟の人から見て「向こうの人」）。
  */
 import data from '../data/wing.json';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
@@ -47,9 +47,9 @@ export const OLD_TIES: readonly OldTie[] = DATA.ties.filter((x) => x.on);
 
 /** 調整値（仮） */
 export const WING = {
-  /** 監獄棟で 1 夜を過ごした時の団結の始まり */
+  /** 奈落棟で 1 夜を過ごした時の団結の始まり */
   unityStart: 25,
-  /** 前の夜も監獄棟だった人が多いほど、団結が持ち越される割合 */
+  /** 前の夜も奈落棟だった人が多いほど、団結が持ち越される割合 */
   unityCarry: 0.5,
   /** 対抗心の始まり = base + 野心・誇りから。情の深い人は少し弱い */
   rivalry: { base: 12, ambition: 0.25, pride: 0.2, warmth: -0.1, carry: 0.6 },
@@ -64,18 +64,18 @@ export const WING = {
   /** 1 つの時間帯に起きる出来事の数 */
   perSlot: 1,
   /**
-   * 団結の始まりは、その夜に監獄棟へ入った顔ぶれの相性で変わる（2026-12-04 本人「相性が良ければ DAY2 のメインマッチ前から団結が始まる」）。
+   * 団結の始まりは、その夜に奈落棟へ入った顔ぶれの相性で変わる（2026-12-04 本人「相性が良ければ DAY2 のクラウン・マッチ前から団結が始まる」）。
    * 相性 = 2 人ずつの仲（好意・信頼・敵意・警戒。主人公との間は友好度）の平均。基準より上なら団結が高く始まる。
    */
   compat: { base: 16, k: 0.6, lo: -12, hi: 18, warmth: 0.1, lone: 3, loneAt: 90, min: 8, max: 55 },
-  /** 朝の「そろい札」で監獄組がそろえた「いちばん手ごわい人」への、競技の中の敵意・警戒の上乗せ（対抗心が効く相手だけ） */
+  /** 朝の「そろい札」で奈落組がそろえた「いちばん手ごわい人」への、競技の中の敵意・警戒の上乗せ（対抗心が効く相手だけ） */
   target: { hostility: 8, wary: 6 },
 } as const;
 
 export interface WingState {
-  /** 棟分けをした日（その夜を監獄棟で過ごす） */
+  /** 棟分けをした日（その夜を奈落棟で過ごす） */
   day: number;
-  /** その夜に監獄棟へ入った人 */
+  /** その夜に奈落棟へ入った人 */
   members: CharId[];
   unity: number;
   rivalry: Partial<Record<NpcId, number>>;
@@ -102,8 +102,8 @@ export function baseRivalry(id: NpcId): number {
 }
 
 /**
- * 棟分けの直後（core/tournament.ts applyMainResult）に呼ぶ。監獄棟に入った人で、その夜の団結と対抗心を作り直す。
- * 前の夜も監獄棟だった人の対抗心は、少し持ち越す。
+ * 棟分けの直後（core/tournament.ts applyMainResult）に呼ぶ。奈落棟に入った人で、その夜の団結と対抗心を作り直す。
+ * 前の夜も奈落棟だった人の対抗心は、少し持ち越す。
  */
 export function startWingNight(s: GameState): WingState {
   const prev = s.wing;
@@ -153,7 +153,7 @@ export function compatUnity(compat: number, members: readonly CharId[]): number 
   return clamp(Math.round(v), c.min, c.max);
 }
 
-/** その人の対抗心（救いのメダルで後から監獄棟へ入った人は、始まりの値） */
+/** その人の対抗心（救いの鍵で後から奈落棟へ入った人は、始まりの値） */
 export function rivalryOf(s: GameState, n: NpcId): number {
   const w = s.wing;
   if (!w) return 0;
@@ -165,7 +165,7 @@ export function wingOf(s: GameState): WingState | undefined {
   return s.wing;
 }
 
-/** 翌日のメインマッチの間か（棟の気持ちが競技に効く時） */
+/** 翌日のクラウン・マッチの間か（棟の気持ちが競技に効く時） */
 export function wingActive(s: GameState): boolean {
   const w = s.wing;
   if (!w || s.day !== w.day + 1) return false;
@@ -185,7 +185,7 @@ export function oldTie(a: CharId, b: CharId): { tie: OldTie; dir: 0 | 1 } | unde
 }
 
 /**
- * a（監獄棟の NPC）の b（生活棟の人）への対抗心のうち、どれだけ効くか（0〜1）。
+ * a（奈落棟の NPC）の b（生活棟の人）への対抗心のうち、どれだけ効くか（0〜1）。
  * 仲の良さが勝てば、棟をまたいでも協力する（本人の依頼 12-02）。
  */
 export function rivalryKeep(s: GameState, a: CharId, b: CharId): number {
@@ -221,7 +221,7 @@ export function wingDelta(s: GameState, a: CharId, b: CharId): Partial<Relation>
     const keep = rivalryKeep(s, a, b);
     const r = rivalryOf(s, a as NpcId) * keep;
     if (r <= 0) return null;
-    // 朝の「そろい札」で、監獄組みんながいちばん手ごわいとそろえた相手（core/wingMorning.ts）
+    // 朝の「そろい札」で、奈落組みんながいちばん手ごわいとそろえた相手（core/wingMorning.ts）
     const tg = w.soroe && w.soroe.day === s.day && w.soroe.target === b && w.soroe.members.includes(a) ? Math.min(1, keep) : 0;
     return { like: r * WING.rival.like, hostility: r * WING.rival.hostility + tg * WING.target.hostility, wary: r * WING.rival.wary + tg * WING.target.wary };
   }
@@ -229,7 +229,7 @@ export function wingDelta(s: GameState, a: CharId, b: CharId): Partial<Relation>
 }
 
 /**
- * 競技の中で使う「信頼」（棟の気持ちの分を含む）。監獄棟の仲間は上がり、対抗心を向ける相手は敵意の分だけ下がる。
+ * 競技の中で使う「信頼」（棟の気持ちの分を含む）。奈落棟の仲間は上がり、対抗心を向ける相手は敵意の分だけ下がる。
  * クラウン・クエストの CPU の信頼の初期値に使う（core/day1proto.ts mainOpts。2026-12-04 まではいまの関係の値だけで、団結が効いていなかった）
  */
 export function matchTrust(s: GameState, a: CharId, b: CharId): number {
@@ -269,9 +269,9 @@ export function applyOldTies(s: GameState): void {
   }
 }
 
-// ---------------- 監獄棟の出来事 ----------------
+// ---------------- 奈落棟の出来事 ----------------
 
-/** いまの時間帯（監獄棟の出来事が起きる時）。棟分けの日の午後・夜、翌朝 */
+/** いまの時間帯（奈落棟の出来事が起きる時）。棟分けの日の午後・夜、翌朝 */
 export function wingSlot(s: GameState): WingWhen | null {
   const w = s.wing;
   if (!w) return null;
@@ -280,11 +280,11 @@ export function wingSlot(s: GameState): WingWhen | null {
   return null;
 }
 
-/** 監獄棟にいる NPC（その場にいる人） */
+/** 奈落棟にいる NPC（その場にいる人） */
 export const prisonNpcs = (s: GameState): NpcId[] => aliveNpcs(s).filter((n) => s.actors[n].house === 'prison');
 
 /**
- * 合流の時間・翌日のメインマッチの集合で、監獄棟の人が生活棟の人を見かけた時の一言（頭の上）。
+ * 合流の時間・翌日のクラウン・マッチの集合で、奈落棟の人が生活棟の人を見かけた時の一言（頭の上）。
  * 対抗心が強く、相手との間で効いている時だけ。1 日 1 人 1 回
  */
 export function rivalBubble(s: GameState, npc: NpcId, seen: CharId): string | null {

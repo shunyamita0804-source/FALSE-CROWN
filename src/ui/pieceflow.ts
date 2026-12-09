@@ -1,8 +1,8 @@
 /**
- * ピースの受け渡しを、文章ではなく「顔 → 枚数 → 顔」で見せる画面（第一フェーズ集中開発指示 11・13 章）。
+ * メダルの受け渡しを、文章ではなく「顔 → 枚数 → 顔」で見せる画面（第一フェーズ集中開発指示 11・13 章）。
  * - 渡す：自分の顔 → 枚数 → 相手の顔。借りる：相手の顔 → 枚数 → 自分の顔（実際に動く向き）。返す：自分 → 相手。
  * - 枚数は −／＋ で選ぶ。借りる時は返済期限も選ぶ。双方の「いま → 成立後」の所持数を並べる。
- * - この画面ではピースを動かさない（相手が承諾してから動かす）。成立した後に pieceFly で動きを見せる。
+ * - この画面ではメダルを動かさない（相手が承諾してから動かす）。成立した後に pieceFly で動きを見せる。
  * ピースの粒・同盟の板・顔の枠・つなぐ線は DAY1〜2 UI 納品（2026-11-30、ui/v11/day12）。届いていなければ CSS の仮表示。
  * 演出の順番と時間は納品の MOTION.md（譲渡：変更前 0.25 → 粒 0.65 → 変更後 0.25 秒、同盟：承諾 0.20 → 線 0.45 → 板 0.35 秒）。
  */
@@ -16,7 +16,7 @@ import { button, closeLayer, h, openLayer, panel, type Layer } from './dom';
 
 export interface PieceAsk {
   title: string;
-  /** ピースが動く向き：from が渡す人、to が受け取る人 */
+  /** メダルが動く向き：from が渡す人、to が受け取る人 */
   from: CharId;
   to: CharId;
   min: number;
@@ -69,7 +69,7 @@ export function pieceDialog(o: PieceAsk): Promise<{ n: number; dueDay?: number }
   });
 }
 
-/** 成立した受け渡しを見せる：ピースが from から to へ動き、双方の所持数が変わる（1.6 秒で消える） */
+/** 成立した受け渡しを見せる：メダルが from から to へ動き、双方の所持数が変わる（1.6 秒で消える） */
 export function pieceFly(from: CharId, to: CharId, n: number, before: { from: number; to: number }): void {
   const s = G.state!;
   if (n <= 0) return;

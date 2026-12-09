@@ -29,7 +29,7 @@ describe('部屋着の時間の小さな出来事（2026-12-05 本人「全て�
     expect(CIRCLE_TO).toBe(CLOCK.curfew - 40);
   });
 
-  it('部屋着：シャワーを浴びて出てきた人だけ（時刻だけでは着替えない。2026-12-05 本人）。消灯後は全員、監獄棟の人は着替えない', () => {
+  it('部屋着：シャワーを浴びて出てきた人だけ（時刻だけでは着替えない。2026-12-05 本人）。消灯後は全員、奈落棟の人は着替えない', () => {
     const s = atNight(3, 21 * 60 + 40);
     const [a, b] = aliveNpcs(s) as NpcId[];
     s.flags[`bathed:${s.day}:${a}`] = 1;
@@ -41,7 +41,7 @@ describe('部屋着の時間の小さな出来事（2026-12-05 本人「全て�
     expect(wearingNight(s, b)).toBe(false);
   });
 
-  it('部屋：生活棟はリビング＝話の輪・遊戯室＝ハイ＆ロー、監獄棟は共同牢の食卓だけ', () => {
+  it('部屋：生活棟はリビング＝話の輪・遊戯室＝ハイ＆ロー、奈落棟は共同牢の食卓だけ', () => {
     const s = atNight(4, 22 * 60);
     expect(circleKindOf(s, 'dining')).toBe('lounge');
     expect(circleKindOf(s, 'game_room')).toBe('cards');
@@ -84,7 +84,7 @@ describe('部屋着の時間の小さな出来事（2026-12-05 本人「全て�
     }
   });
 
-  it('ハイ＆ロー：札は種で決まる。ピースは賭けた人どうしで動くだけ（合計は変わらない）', () => {
+  it('ハイ＆ロー：札は種で決まる。メダルは賭けた人どうしで動くだけ（合計は変わらない）', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const s = atNight(seed, 22 * 60);
       const players = aliveNpcs(s).slice(0, 3) as NpcId[];
@@ -100,7 +100,7 @@ describe('部屋着の時間の小さな出来事（2026-12-05 本人「全て�
     }
   });
 
-  it('監獄棟の夜：輪に加わって「全員で勝とう」と言うと団結が上がる', () => {
+  it('奈落棟の夜：輪に加わって「全員で勝とう」と言うと団結が上がる', () => {
     const s = atNight(8, 22 * 60);
     s.actors.hero.house = 'prison';
     const members = aliveNpcs(s).slice(0, 3) as NpcId[];
@@ -117,7 +117,7 @@ describe('部屋着の時間の小さな出来事（2026-12-05 本人「全て�
 
   it('NPC は部屋着の時間に、リビングのソファや遊戯室に集まる（消灯には全員が個室へ戻る）', () => {
     const s = atNight(14, 21 * 60);
-    // 2 日目の夜：生活棟 8 人・監獄棟 3 人（主人公は生活棟）
+    // 2 日目の夜：生活棟 8 人・奈落棟 3 人（主人公は生活棟）
     s.day = 2;
     const npcs = aliveNpcs(s);
     s.actors.hero.house = 'living';

@@ -12,7 +12,7 @@ import { freshState } from './helpers';
  * 話しかけ・雑談の話題を時刻と場面に合わせる（2026-12-06 本人の実機：DAY1 11:30 のゲームホール待機で、
  * クロエ（前はココも）が「おはようございます。朝ごはん……」と話しかけてきた）。
  * 朝の話は館で朝を迎えた日の 11:00 まで、館の暮らしの話は棟を見てから、部屋着の話は 21:30 から、
- * 「今夜の試合」は監獄マッチの前だけ。DAY1 の台詞に前日の話を入れない決まり（cin_day1_lines）も守る。
+ * 「今夜の試合」は奈落マッチの前だけ。DAY1 の台詞に前日の話を入れない決まり（cin_day1_lines）も守る。
  */
 const ALL = Object.keys(CHAT_DATA.npcs) as NpcId[];
 /** 今の大会にいる人（台本はいない人の分もある） */
@@ -65,7 +65,7 @@ describe('DAY1 のゲームホール待機（11:30）', () => {
         const s = hallWait(3, f);
         for (const tp of allPicks(s, npc)) {
           expect(tp.kind, `${npc} ${tp.id}`).toBe('self');
-          expect(text(tp), `${npc} ${tp.id}`).not.toMatch(/おはよう|朝ごはん|昨日|昨夜|毎朝|毎晩|毎日|何日|ここに来てから|リビング|遊戯室|談話室|書斎|冷蔵庫|部屋着|監獄棟/);
+          expect(text(tp), `${npc} ${tp.id}`).not.toMatch(/おはよう|朝ごはん|昨日|昨夜|毎朝|毎晩|毎日|何日|ここに来てから|リビング|遊戯室|談話室|書斎|冷蔵庫|部屋着|奈落棟/);
         }
       }
     }
@@ -108,10 +108,10 @@ describe('時間帯', () => {
   });
 });
 
-describe('監獄棟', () => {
+describe('奈落棟', () => {
   const P = ['npc_06_kiryu', 'npc_07_tachibana', 'npc_03_kurose'] as NpcId[];
 
-  it('監獄マッチの前は「今夜の試合」の話（bad）、越えた後の夜・翌朝は「越えた」の話（prison）', () => {
+  it('奈落マッチの前は「今夜の試合」の話（bad）、越えた後の夜・翌朝は「越えた」の話（prison）', () => {
     const s = freshState(8);
     s.day = 2;
     wings(s, P, 'prison');
@@ -124,7 +124,7 @@ describe('監獄棟', () => {
     expect(after).not.toContain('rc_bad');
   });
 
-  it('監獄マッチの後は「今夜の試合」の話題が出ない。棟で食事をする前に「ここのごはん」の話をしない', () => {
+  it('奈落マッチの後は「今夜の試合」の話題が出ない。棟で食事をする前に「ここのごはん」の話をしない', () => {
     const s = freshState(9);
     s.day = 2;
     wings(s, P, 'prison');
@@ -137,7 +137,7 @@ describe('監獄棟', () => {
     at(s, 'night', 21 * 60);
     for (const n of P) {
       const all = allPicks(structuredClone(s), n);
-      for (const tp of all) expect(text(tp), `${n} ${tp.id}`).not.toMatch(/今夜の試合|昨日は監獄棟|戻ってこ/);
+      for (const tp of all) expect(text(tp), `${n} ${tp.id}`).not.toMatch(/今夜の試合|昨日は奈落棟|戻ってこ/);
     }
   });
 });
@@ -170,15 +170,15 @@ describe('台本の条件の付け忘れ（tools/approach_talk/*.txt）', () => 
     });
   });
 
-  it('「今夜の試合」は監獄マッチの前（pm）の話題か、監獄マッチ前に限られる bad の振り返りだけ', () => {
+  it('「今夜の試合」は奈落マッチの前（pm）の話題か、奈落マッチ前に限られる bad の振り返りだけ', () => {
     each((npc, tp, t) => { if (/今夜の試合|今夜の卓/.test(t) && !(tp.kind === 'recap' && tp.when?.res === 'bad')) expect(tp.when?.pm, `${npc} ${tp.id}`).toBe(true); });
   });
 
-  it('監獄マッチを越えた話（rc_prison）は、まだ監獄棟にいる相手への言い方（戻った・おかえり・昨日は監獄棟 は無い）', () => {
-    each((npc, tp, t) => { if (tp.kind === 'recap' && tp.when?.res === 'prison') expect(t, `${npc}`).not.toMatch(/昨日は監獄棟|戻ってこ|戻った|おかえり|行きたくない|行かん/); });
+  it('奈落マッチを越えた話（rc_prison）は、まだ奈落棟にいる相手への言い方（戻った・おかえり・昨日は奈落棟 は無い）', () => {
+    each((npc, tp, t) => { if (tp.kind === 'recap' && tp.when?.res === 'prison') expect(t, `${npc}`).not.toMatch(/昨日は奈落棟|戻ってこ|戻った|おかえり|行きたくない|行かん/); });
   });
 
-  it('DAY1 のメインマッチ前に出せる身の上の話が、どの人にもある', () => {
+  it('DAY1 のクラウン・マッチ前に出せる身の上の話が、どの人にもある', () => {
     for (const npc of ALL) expect(topics(npc).filter((tp) => tp.kind === 'self' && !tp.tier && !tp.when && firstDayFits(tp)).length, npc).toBeGreaterThanOrEqual(1);
   });
 });

@@ -26,6 +26,7 @@ import { ceremonyScreen, handoutScreen } from './ui/ceremony';
 import { openingScreen } from './ui/opening';
 import { introductionEvent } from './ui/introduction';
 import { G, onBrainEvent, runGame } from './app/game';
+import { setHeroGenderSource } from './data/characters';
 import { applyUiAssets, bindHeroJob, hasHeroJobArt } from './assets/registry';
 import { jobArtId } from './core/heroJob';
 import { Sound } from './audio/audio';
@@ -62,6 +63,7 @@ initStage();
 installErrorScreen(__APP_VERSION__);
 applyUiAssets();
 // 暗転を明ける前に、映す館内の部屋の絵がそろうのを待つ（ui/loading.ts、scenes/FieldScene.ts の viewReady）
+setHeroGenderSource(() => G.state?.hero.gender);
 setFieldGate(() => !G.state || !G.fieldVisible || !G.field || G.field.viewReady());
 // ロード画面の書体（「Loading…」の字だけの 2KB の版）を先に読んでおく。初めて出した時に別の書体で出ないように
 void document.fonts?.load('italic 500 24px "FC Loading"', 'Loading.').catch(() => undefined);

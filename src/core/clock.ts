@@ -120,7 +120,7 @@ export function scheduleOf(day: number): ScheduleItem[] {
 }
 
 /**
- * 「時間を進める」の行き先（2026-12-05 本人「監獄マッチまで・食事までのように大きな区切りで刻めるように」）。
+ * 「時間を進める」の行き先（2026-12-05 本人「奈落マッチまで・食事までのように大きな区切りで刻めるように」）。
  * いまの自由時間の中にある予定を時刻の順に。最後（end）は自由時間の終わり＝今までの「次の集合時刻まで」
  */
 export function skipTargets(s: Pick<GameState, 'phase' | 'phaseLeft' | 'day'>): (ScheduleItem & { end: boolean })[] {

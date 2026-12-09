@@ -416,7 +416,7 @@ async function askFlow(v: CinView, ui: MatchUi): Promise<void> {
   ui.rerender();
 }
 
-/** ヒント：受付で買う（1 ピース・次の段階の文章だけ）／チームに報告する（本当でも嘘でも） */
+/** ヒント：受付で買う（1 メダル・次の段階の文章だけ）／チームに報告する（本当でも嘘でも） */
 /** 答えが分かった後：受付室へ行き、密約の相手に答えを伝える（正しい答え／わざと違う答え。伝えないこともできる） */
 async function tellFlow(v: CinView, ui: MatchUi, to: CharId, solved: string): Promise<void> {
   const wrong = v.cands.filter((c) => c.text !== solved).map((c) => c.text);
@@ -451,7 +451,7 @@ async function hintFlow(v: CinView, ui: MatchUi): Promise<void> {
     return;
   }
   if (pick === 'ask') {
-    // 誰に頼む：仲間を選ぶ。引き受けるかは、主人公への信頼・好意とピースの残り（自分のピースで買う）
+    // 誰に頼む：仲間を選ぶ。引き受けるかは、主人公への信頼・好意とメダルの残り（自分のメダルで買う）
     const who = await choose<CharId | null>(t('cin.askBuy'), t('cin.askBuyLead', { n: CIN.approved.hintCost }), [...v.mates.map((m) => ({ label: `${ui.name(m)}（${t('cin.piecesN', { n: ui.state.actors[m]?.pieces ?? 0 })}）`, value: m as CharId | null, disabled: !ui.engine.validate(ui.slot.state, 'hero', { t: 'askbuy', to: m }) })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
     if (!who) return;
     const r = rel(ui.state, who, 'hero');

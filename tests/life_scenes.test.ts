@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
 import { friendOf } from '../src/core/friendship';
-import { NPC_IDS, NPC_BY_ID, type NpcId, POOL_IDS } from '../src/data/characters';
+import { NPC_IDS, NPC_BY_ID, type NpcId, POOL_IDS, RETIRED_IDS } from '../src/data/characters';
 import { ITEMS, lifeOf, tasteOf } from '../src/core/life';
 import { rel } from '../src/core/state';
 import {
@@ -26,21 +26,23 @@ describe('データ', () => {
     }
   });
 
-  it('出来事の部屋は生活棟（監獄棟の版は監獄棟）。出る人は全員別人で、候補の中から', () => {
+  it('出来事の部屋は生活棟（奈落棟の版は奈落棟）。出る人は全員別人で、候補の中から', () => {
     for (const sc of [...PAIR_SCENES, ...RANDOM_SCENES]) for (const r of sc.rooms) expect(ROOMS[r]?.area, `${sc.id}:${r}`).toBe('living');
     for (const sc of PAIR_SCENES) {
       const m = sceneMembers(sc);
       expect(new Set(m).size, sc.id).toBe(m.length);
+      // 本編から外した人（ヴィクター・アルバート、2026-12-09）の出来事は文を残すが、抽選に出ないので起きない
+      if (m.some((n) => RETIRED_IDS.includes(n))) continue;
       for (const n of m) expect(POOL_IDS, `${sc.id}:${n}`).toContain(n);
       for (const r of sc.prison?.rooms ?? []) expect(ROOMS[r]?.area, `${sc.id}:${r}`).toBe('prison');
     }
   });
 
-  it('候補 12 人の 2 人組 66 通りすべてに出来事がある。3 人以上は 14 組（2026-12-02 マルタ・ノーラの出来事を外し、ヘレナの 11 組・3 人組 3 つを足した）', () => {
+  it('候補 15 人の 2 人組 105 通りすべてに出来事がある。3 人以上は候補だけで 12 組（2026-12-09 追加 5 人の 60 組・3 人組 3 つを足し、ヴィクター・アルバートを外した）', () => {
     const pairs = new Set(PAIR_SCENES.filter((sc) => !sc.members).map((sc) => [sc.a, sc.b].sort().join(':')));
     for (let i = 0; i < POOL_IDS.length; i++) for (let j = i + 1; j < POOL_IDS.length; j++) expect(pairs.has([POOL_IDS[i], POOL_IDS[j]].sort().join(':')), `${POOL_IDS[i]}:${POOL_IDS[j]}`).toBe(true);
-    expect(PAIR_SCENES.filter((sc) => sc.members).length).toBe(14);
-    expect(POOL_IDS.length).toBe(12);
+    expect(PAIR_SCENES.filter((sc) => sc.members && sc.members.every((n) => POOL_IDS.includes(n))).length).toBe(12);
+    expect(POOL_IDS.length).toBe(15);
   });
 
   it('台本の形：話し手は出る人か地の文、表情は 8 種、選択肢は 2〜3 個、友好度は -3〜+3 で出る人だけ', () => {
@@ -137,7 +139,7 @@ describe('困りごと', () => {
     expect(friendOf(s, h)).toBe(30); // 2026-12-06 本人：出来事では友好度は上がらない
   });
 
-  it('初日の朝と、競技の時間と、主人公が監獄棟の時は起きない', () => {
+  it('初日の朝と、競技の時間と、主人公が奈落棟の時は起きない', () => {
     const s = freshState(24);
     s.phase = 'morning'; s.day = 1;
     expect(sceneTime(s)).toBe(false);
@@ -152,7 +154,7 @@ describe('困りごと', () => {
 });
 
 describe('NPC どうしの出来事', () => {
-  it('ランダムな 2 人組は同じ大会の間は同じ。監獄棟へ移ると組み直す', () => {
+  it('ランダムな 2 人組は同じ大会の間は同じ。奈落棟へ移ると組み直す', () => {
     const s = freshState(25);
     const r1 = { ...randomPairs(s) };
     expect(Object.keys(r1).length).toBe(RANDOM_SCENES.length);
@@ -163,7 +165,7 @@ describe('NPC どうしの出来事', () => {
     expect(r2[id]).not.toContain(x);
   });
 
-  it('監獄棟では、全員が監獄棟にいて監獄棟の版がある出来事だけ。1 組 1 回は両棟で共通', () => {
+  it('奈落棟では、全員が奈落棟にいて奈落棟の版がある出来事だけ。1 組 1 回は両棟で共通', () => {
     const s = freshState(27);
     s.day = 3; s.phase = 'house';
     const [a, b] = ['npc_08_dojima', 'npc_09_asahina'] as NpcId[];
@@ -281,14 +283,14 @@ describe('選ぶ以外の要素（持ち物・関係・分かったこと・2 �
     expect(visibleOptions(s, sc.options).map((x) => x.opt)).toContain(o);
   });
 
-  it('前置きで見えた好みは、どれを選んでも覚える。同じことは 2 度知らせない。監獄棟は監獄棟の分だけ', () => {
+  it('前置きで見えた好みは、どれを選んでも覚える。同じことは 2 度知らせない。奈落棟は奈落棟の分だけ', () => {
     const s = freshState(33);
     const { sc, st } = stage('pair_kurose_dojima');
     const ex = applyPairExtras(s, st, sceneIn(sc, 'living'), sc.options[0]);
     expect(ex.learned).toEqual([{ npc: 'npc_08_dojima', item: 'cake', taste: 'dislike' }]);
     expect(lifeOf(s).known.npc_08_dojima?.cake).toBe('dislike');
     expect(applyPairExtras(s, st, sceneIn(sc, 'living'), sc.options[0]).learned).toEqual([]);
-    // 監獄棟の版は甘いパンなので、ケーキの好みは覚えない
+    // 奈落棟の版は甘いパンなので、ケーキの好みは覚えない
     const s2 = freshState(33);
     expect(applyPairExtras(s2, st, sceneIn(sc, 'prison'), null).learned).toEqual([]);
   });

@@ -81,7 +81,7 @@ async function talk(kind: 'lounge' | 'prison', members: NpcId[]): Promise<void> 
   const p = talkPlan(s, kind, members);
   const names = namesOf(s, members);
   const intro = kind === 'prison' ? CIRCLE.prison.intro : C.intro;
-  const pick0 = await choose<'join' | 'listen' | 'pass'>(kind === 'prison' ? '監獄棟の夜' : '夜のリビング', fillLine(fillCircle(s, intro, { names })), [
+  const pick0 = await choose<'join' | 'listen' | 'pass'>(kind === 'prison' ? '奈落棟の夜' : '夜のリビング', fillLine(fillCircle(s, intro, { names })), [
     { label: C.join, value: 'join', kind: 'primary' },
     { label: C.listen, value: 'listen', kind: 'secondary', hint: '話は聞けるが、気づかれることもある' },
     { label: C.pass, value: 'pass', kind: 'secondary' },
@@ -163,7 +163,7 @@ async function cards(members: NpcId[]): Promise<void> {
   await story([{ s: 'narrator', t: fillCircle(s, C.intro, { names: namesOf(s, members) }) }, { s: host, t: fillCircle(s, byStyle(s, C.invite, host), {}, host), e: 'smile' }]);
   const has = s.actors.hero.pieces >= 1;
   const bet = await choose<'bet' | 'free' | 'pass'>('夜の遊び', fillLine(C.rules), [
-    ...(has ? [{ label: C.bet, value: 'bet' as const, kind: 'primary' as const, hint: `手持ち ${s.actors.hero.pieces} ピース` }] : []),
+    ...(has ? [{ label: C.bet, value: 'bet' as const, kind: 'primary' as const, hint: `手持ち ${s.actors.hero.pieces} メダル` }] : []),
     { label: C.free, value: 'free', kind: has ? 'secondary' : 'primary' },
     { label: C.pass, value: 'pass', kind: 'secondary' },
   ], { cancel: 'pass' });
@@ -186,15 +186,15 @@ async function cards(members: NpcId[]): Promise<void> {
   if (r.potWinner) lines.push({ s: 'narrator', t: fillCircle(s, C.potWin.replace('{pot}', String(r.pot)), { w: r.potWinner }) });
   else if (npcBet.length + (heroBet ? 1 : 0) >= 2) lines.push({ s: 'narrator', t: C.potBack });
   await story(lines);
-  if (r.potWinner === 'hero') toast(`+${r.pot - 1} ピース`, 'good', 2400);
-  else if (r.potWinner && heroBet) toast('-1 ピース', 'info', 2400);
+  if (r.potWinner === 'hero') toast(`+${r.pot - 1} メダル`, 'good', 2400);
+  else if (r.potWinner && heroBet) toast('-1 メダル', 'info', 2400);
 }
 
 async function prisonCards(members: NpcId[]): Promise<void> {
   const s = G.state!;
   const P = CIRCLE.prison;
   const host = members[0];
-  const go = await choose<boolean>('監獄棟の夜', fillLine(fillCircle(s, P.cards, { h: host })), [
+  const go = await choose<boolean>('奈落棟の夜', fillLine(fillCircle(s, P.cards, { h: host })), [
     { label: P.play, value: true, kind: 'primary' },
     { label: P.watch, value: false, kind: 'secondary' },
   ], { cancel: false });

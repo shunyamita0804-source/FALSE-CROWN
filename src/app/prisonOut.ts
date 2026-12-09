@@ -1,6 +1,6 @@
 /**
- * 監獄マッチの敗退者をめぐる当夜の出来事の流れ（決まりは core/prisonOut.ts、台詞は locales/ja/cheer_lines.json の bco.*）。
- * - nightOutScenes：夜の始まり（app/game.ts の night）。生活棟は 2・4、監獄棟は 5・6
+ * 奈落マッチの敗退者をめぐる当夜の出来事の流れ（決まりは core/prisonOut.ts、台詞は locales/ja/cheer_lines.json の bco.*）。
+ * - nightOutScenes：夜の始まり（app/game.ts の night）。生活棟は 2・4、奈落棟は 5・6
  * - 1（最終結果の瞬間の一言）と 3（落ち込む人の「…」）は毎コマの見張り（ui/cheer.ts の cheerUpdate から outTick）
  * - 3 の話しかけは ui/talk.ts から mournTalk
  */
@@ -19,7 +19,7 @@ import { actorsIn } from '../world/sim';
 
 const say = (npc: CharId, key: string, x: CharId, expr: string): StoryLine => ({ speaker: npc, text: tn(key, npc, { x: shortName(G.state!, x) }), expr });
 
-/** 夜の始まり：敗退者の出来事（その日に敗退者がいれば。救いのメダルで救われた日は何も起きない） */
+/** 夜の始まり：敗退者の出来事（その日に敗退者がいれば。救いの鍵で救われた日は何も起きない） */
 export async function nightOutScenes(): Promise<void> {
   const s = G.state;
   if (!s) return;

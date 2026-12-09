@@ -25,6 +25,11 @@ export const SPEECH_STYLE: Record<string, SpeechStyle> = {
   npc_11_kisaragi: 'lady',
   npc_12_kuze: 'elder',
   npc_15_helena: 'lady',
+  npc_16_yulia: 'casual',
+  npc_17_allen: 'casual',
+  npc_18_lance: 'casual',
+  npc_19_celine: 'casual',
+  npc_20_marlene: 'lady',
 };
 
 /** 相手（主人公）の呼び方。台詞（dialogue.json）での使い方に合わせた */
@@ -41,6 +46,11 @@ export const YOU: Record<string, string> = {
   npc_11_kisaragi: 'あなた',
   npc_12_kuze: '君',
   npc_15_helena: 'あなた',
+  npc_16_yulia: 'あなた',
+  npc_17_allen: 'お前',
+  npc_18_lance: 'キミ',
+  npc_19_celine: 'あなた',
+  npc_20_marlene: 'あなた',
 };
 
 /** 話し手 npc の口調で文言を引く */

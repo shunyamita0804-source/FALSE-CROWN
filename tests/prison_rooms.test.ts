@@ -7,7 +7,7 @@ import { ROOMS, buildCollision, findDoor } from '../src/world/maps';
 import { findPath } from '../src/world/path';
 
 /**
- * 監獄マッチ会場・第零牢（監獄の残りの部屋 v1、2026-11-30、docs/prison_wc.md の「第2便」）の取り込みの確認。
+ * 奈落マッチ会場・第零牢（奈落の残りの部屋 v1、2026-11-30、docs/prison_wc.md の「第2便」）の取り込みの確認。
  * 納品の placement.json（docs/assets/prison_rooms/）と、ゲームのマス・家具で確かめる。
  */
 const T = 64;
@@ -39,7 +39,7 @@ const pngSize = (rel: string) => {
   return [b.readUInt32BE(16), b.readUInt32BE(20)];
 };
 
-describe('監獄マッチ会場・第零牢 v1', () => {
+describe('奈落マッチ会場・第零牢 v1', () => {
   it('部屋の大きさ・背景が納品と同じで、部品の絵がそろっている', () => {
     for (const id of ROOM_IDS) {
       const j = J(id);

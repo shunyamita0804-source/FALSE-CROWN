@@ -102,7 +102,7 @@ describe('集団行動（主人公も NPC も同じ規則）', () => {
   it('頼れる相手は競技の種類と公開の実績で変わる（リーダーは固定されない）', () => {
     const s = freshState(4);
     const players: CharId[] = ['hero', K, KI, AS];
-    // DAY1 のメイン（M01＝論理）で K が 1 位、監獄（P05＝戦略）で KI が 1 位だった
+    // DAY1 のメイン（M01＝論理）で K が 1 位、奈落（P05＝戦略）で KI が 1 位だった
     s.history.push({ day: 1, main: 'm01', mainRanking: [K, AS, 'hero', KI], mainScores: {}, prisonGame: 'p05', prisonRanking: [KI, 'hero', K, AS], prisonScores: {}, eliminated: [], rewards: {} } as never);
     void players;
     expect(reliance(s, AS, K, 'p01')).toBeGreaterThan(reliance(s, AS, KI, 'p01')); // 論理の競技

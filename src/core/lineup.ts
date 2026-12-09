@@ -20,11 +20,11 @@ export interface Lineup {
   daily?: Record<string, string[]>;
 }
 
-/** その日のメインマッチの候補（data/lineup.json の daily。書いていない日は空） */
+/** その日のクラウン・マッチの候補（data/lineup.json の daily。書いていない日は空） */
 export const dailyCandidates = (day: number): string[] => ((LINEUP as unknown as { daily?: Record<string, unknown> }).daily?.[String(day)] as string[] | undefined) ?? [];
 
 /**
- * 日ごとのメインマッチを候補から抽選する（本人の決定 2026-12-01）。候補が 1 本の日はその競技に決める（DAY2 のアウトブレイク。2 本目は考え中）。
+ * 日ごとのクラウン・マッチを候補から抽選する（本人の決定 2026-12-01）。候補が 1 本の日はその競技に決める（DAY2 のアウトブレイク。2 本目は考え中）。
  * 大会の種（seed）と日から決まるので、同じ大会では何度呼んでも同じ。結果は state.lineup.main に書き、セーブに残る。
  * すでに抽選した日（lineup.daily にある日）は引き直さない。
  */
@@ -41,12 +41,12 @@ export function drawDailyMains(state: GameState, days: number[] = CONFIG.schedul
     L.daily[String(day)] = [...cands];
     changed = true;
   }
-  // メインが変わったら、監獄マッチを今のメインに合わせて引き直す（日程表のメインの系統で外れていた監獄版が候補に戻る。
-  // 例：DAY2 のメインがフラッグ・フラッシュ M02 でなくなったので、監獄版 Q02 も抽選に入る。本人 2026-12-01）
+  // メインが変わったら、奈落マッチを今のメインに合わせて引き直す（日程表のメインの系統で外れていた奈落版が候補に戻る。
+  // 例：DAY2 のメインがフラッグ・フラッシュ M02 でなくなったので、奈落版 Q02 も抽選に入る。本人 2026-12-01）
   if (changed) redrawPrisons(state);
 }
 
-/** 監獄マッチの割り当てを、今のメインの並びに合わせて引き直す（同じ系統はメインと監獄で 1 回だけ） */
+/** 奈落マッチの割り当てを、今のメインの並びに合わせて引き直す（同じ系統はメインと奈落で 1 回だけ） */
 export function redrawPrisons(state: GameState, prison: Pool = PRISON_POOL): void {
   const L = state.lineup;
   if (!L || prison.mode === 'fixed') return;
@@ -59,7 +59,7 @@ export function redrawPrisons(state: GameState, prison: Pool = PRISON_POOL): voi
 export const MAIN_POOL = LINEUP.main as Pool;
 export const PRISON_POOL = LINEUP.prison as Pool;
 
-/** 日ごとの人数（メイン、監獄）。決勝の日（監獄 0 人）は null */
+/** 日ごとの人数（メイン、奈落）。決勝の日（奈落 0 人）は null */
 const dayCounts = () => CONFIG.schedule.map((d) => ({ day: d.day, players: d.players, prison: d.prison }));
 
 /** 残りの日（人数の列）に、使っていない系統の競技を重複なしで割り当てられるか */
@@ -125,12 +125,12 @@ const dayIndex = (day: number) => {
   return i < 0 ? CONFIG.schedule.length - 1 : i;
 };
 
-/** その日のメインマッチ（古いセーブは日程表のまま） */
+/** その日のクラウン・マッチ（古いセーブは日程表のまま） */
 export function mainOf(state: GameState | null | undefined, day: number): string {
   return state?.lineup?.main[dayIndex(day)] ?? scheduleFor(day).main;
 }
 
-/** その日の監獄マッチ（決勝の日は null） */
+/** その日の奈落マッチ（決勝の日は null） */
 export function prisonOf(state: GameState | null | undefined, day: number): string | null {
   if (scheduleFor(day).prison === 0) return null;
   return state?.lineup?.prison[dayIndex(day)] ?? scheduleFor(day).prisonGame;

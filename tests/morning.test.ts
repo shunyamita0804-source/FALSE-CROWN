@@ -6,7 +6,7 @@ import { NPC_IDS } from '../src/data/characters';
 import { freshState } from './helpers';
 
 describe('朝（アラーム・起きる時刻・ノック・あいさつ）', () => {
-  it('アラームは 6:00 から 30 分ごと。監獄棟は 7:00 から', () => {
+  it('アラームは 6:00 から 30 分ごと。奈落棟は 7:00 から', () => {
     expect(alarmChoices(false)[0]).toBe(360);
     expect(alarmChoices(false).every((m, i, a) => i === 0 || m - a[i - 1] === 30)).toBe(true);
     expect(alarmChoices(true)[0]).toBe(420);

@@ -9,8 +9,8 @@ import { freshState } from './helpers';
 
 const heroFirst = (s: ReturnType<typeof freshState>): CharId[] => ['hero', ...aliveIds(s).filter((p) => p !== 'hero')];
 
-describe('メインマッチの順位報酬と結果画面の数字', () => {
-  it('生活棟は表どおり、監獄棟は 0。残高は報酬を受け取った直後の値', () => {
+describe('クラウン・マッチの順位報酬と結果画面の数字', () => {
+  it('生活棟は表どおり、奈落棟は 0。残高は報酬を受け取った直後の値', () => {
     const s = freshState(3);
     const ranking = aliveIds(s);
     const before = Object.fromEntries(ranking.map((p) => [p, s.actors[p].pieces]));
@@ -23,7 +23,7 @@ describe('メインマッチの順位報酬と結果画面の数字', () => {
     for (const p of res.prison) expect(res.rewards[p]).toBe(0);
   });
 
-  it('救いのメダルで棟が入れ替わっても、報酬と残高は変わらない', () => {
+  it('救いの鍵で棟が入れ替わっても、報酬と残高は変わらない', () => {
     const s = freshState(4);
     const res = applyMainResult(s, aliveIds(s), {});
     const r = issueMedal(s)!;
@@ -36,7 +36,7 @@ describe('メインマッチの順位報酬と結果画面の数字', () => {
   });
 });
 
-describe('手帳「アイテム」：ピースの出入り', () => {
+describe('手帳「アイテム」：メダルの出入り', () => {
   it('報酬・支払い・受け取りが新しい順に並び、残高が今の所持数と合う', () => {
     const s = freshState(5);
     applyMainResult(s, heroFirst(s), {});
@@ -65,7 +65,7 @@ describe('手帳「アイテム」：ピースの出入り', () => {
   });
 });
 
-describe('手帳「アイテム」：救いのメダル', () => {
+describe('手帳「アイテム」：救いの鍵', () => {
   it('使えば使用済み、使わなければ持ち越して所持中、DAY 9 を過ぎると失効', () => {
     const s = freshState(7);
     expect(medalsOf(s)).toEqual([]);
@@ -94,7 +94,7 @@ describe('手帳「アイテム」：救いのメダル', () => {
     expect(medalsOf(s).find((m) => m.day === 2)!.status).toBe('unused');
   });
 
-  it('脱落した人のメダルは失った扱い', () => {
+  it('脱落した人の救いの鍵は失った扱い', () => {
     const s = freshState(9);
     applyMainResult(s, heroFirst(s), {});
     issueMedal(s);
@@ -102,7 +102,7 @@ describe('手帳「アイテム」：救いのメダル', () => {
     expect(medalsOf(s)[0].status).toBe('lost');
   });
 
-  it('他の人のメダルは主人公の所持に入らない', () => {
+  it('他の人の救いの鍵は主人公の所持に入らない', () => {
     const s = freshState(8);
     const ranking = aliveIds(s).filter((p) => p !== 'hero');
     applyMainResult(s, [...ranking, 'hero'], {});

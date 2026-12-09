@@ -1,10 +1,10 @@
 /**
- * 救いのメダル（v11、2026-11-30 本人の指示で持ち越しに変更）。
- * DAY 1〜9 のメインマッチの 1 位に 1 枚。持ち越せる（DAY 9 の結果発表の場が最後の使い時。使わなければそこで失効）。
- * 使えるのはメインマッチの結果発表の直後だけ。1 人 1 日 1 枚まで。自分には使えない。譲渡はできない。脱落すると失う。
- * 同じ日に複数人が持っている時は、その日のメインマッチの順位が高い人から 1 人ずつ決める（後の人は前の人の結果を見てから決める）。
- * 使うと、監獄棟へ行く予定の 1 人を生活棟へ移し、代わりに生活棟に残る人のうち順位が一番低い人（その日に救われた人を除く）が監獄棟へ行く。
- * その日に救われた人は、後の人のメダルで監獄棟へ戻されない。代わりに送られた人は、後の人のメダルで救える。
+ * 救いの鍵（v11、2026-11-30 本人の指示で持ち越しに変更）。
+ * DAY 1〜9 のクラウン・マッチの 1 位に 1 枚。持ち越せる（DAY 9 の結果発表の場が最後の使い時。使わなければそこで失効）。
+ * 使えるのはクラウン・マッチの結果発表の直後だけ。1 人 1 日 1 枚まで。自分には使えない。譲渡はできない。脱落すると失う。
+ * 同じ日に複数人が持っている時は、その日のクラウン・マッチの順位が高い人から 1 人ずつ決める（後の人は前の人の結果を見てから決める）。
+ * 使うと、奈落棟へ行く予定の 1 人を生活棟へ移し、代わりに生活棟に残る人のうち順位が一番低い人（その日に救われた人を除く）が奈落棟へ行く。
+ * その日に救われた人は、後の人の救いの鍵で奈落棟へ戻されない。代わりに送られた人は、後の人の救いの鍵で救える。
  * 指名された本人は辞退でき、入れ替えられる側は拒否できない。順位報酬は変わらない。
  * 主人公も NPC も同じ関数で判定する（主人公だけが救われやすい、救われにくい、という分岐は置かない）。
  */
@@ -17,10 +17,10 @@ import { recordBetrayal } from '../npc/negotiation';
 import { adjustRel, aliveIds, allied, fact, log, nameOf, publish, rel, shortName } from './state';
 import type { GameState } from './types';
 
-/** メダルが発行される最後の日、使える最後の日（DAY 10 は生活棟が 1 人、DAY 11 は決勝のため発行も使用もしない） */
+/** 救いの鍵が発行される最後の日、使える最後の日（DAY 10 は生活棟が 1 人、DAY 11 は決勝のため発行も使用もしない） */
 export const MEDAL_LAST_DAY = 9;
 
-/** 1 枚のメダル。発行された日と持ち主。脱落した人のメダルは失われる（status は held のまま、持ち主が脱落していれば失ったと見る） */
+/** 1 つの鍵。発行された日と持ち主。脱落した人の救いの鍵は失われる（status は held のまま、持ち主が脱落していれば失ったと見る） */
 export interface Medal {
   day: number;
   holder: CharId;
@@ -37,15 +37,15 @@ export interface RescueUse {
   swapped: CharId;
 }
 
-/** その日の結果発表の場での、メダルの使用の進み具合（途中で保存して再開しても、二重に使われず、順番も崩れない） */
+/** その日の結果発表の場での、救いの鍵の使用の進み具合（途中で保存して再開しても、二重に使われず、順番も崩れない） */
 export interface RescueDay {
-  /** 使うかを決める順（その日のメインマッチの順位が高い順。メダルを持っている人だけ） */
+  /** 使うかを決める順（その日のクラウン・マッチの順位が高い順。救いの鍵を持っている人だけ） */
   order: CharId[];
   /** 決め終えた人 */
   acted: CharId[];
   /** 使われた順の記録 */
   uses: RescueUse[];
-  /** その日に救われた人（後のメダルで監獄棟へ戻されない） */
+  /** その日に救われた人（後の救いの鍵で奈落棟へ戻されない） */
   saved: CharId[];
   /** 持ち主ごとの、指名したが辞退された人 */
   declined: Partial<Record<CharId, CharId[]>>;
@@ -63,14 +63,14 @@ export interface RescueState {
 }
 
 export interface RescuePromise {
-  /** メダルを持っていたら救うと約束した人 */
+  /** 救いの鍵を持っていたら救うと約束した人 */
   from: CharId;
   to: CharId;
 }
 
 export const medalIssued = (day: number) => day >= 1 && day <= MEDAL_LAST_DAY;
 
-/** 全員のメダル。古いセーブ（当日限りの頃）は、その日の記録から作り直す */
+/** 全員の救いの鍵。古いセーブ（当日限りの頃）は、その日の記録から作り直す */
 export function medals(state: GameState): Medal[] {
   if (state.medals) return state.medals;
   const list: Medal[] = [];
@@ -90,7 +90,7 @@ export function heldCount(state: GameState, id: CharId): number {
   return medals(state).filter((m) => m.holder === id && m.status === 'held').length;
 }
 
-/** 仮配属（メインマッチの順位だけで決まる、メダル使用前の棟分け） */
+/** 仮配属（クラウン・マッチの順位だけで決まる、救いの鍵使用前の棟分け） */
 export function provisional(state: GameState): { living: CharId[]; prison: CharId[]; lowestLiving: CharId | null } {
   const ranking = state.today.mainRanking ?? [];
   const nPrison = scheduleFor(state.day).prison;
@@ -99,7 +99,7 @@ export function provisional(state: GameState): { living: CharId[]; prison: CharI
   return { living, prison, lowestLiving: living.length >= 2 ? living[living.length - 1] : null };
 }
 
-/** 今日のメダルを 1 位に渡す。順位確定の直後に呼ぶ（二重発行しない）。渡したメダルを返す */
+/** 今日の救いの鍵を 1 位に渡す。順位確定の直後に呼ぶ（二重発行しない）。渡した救いの鍵を返す */
 export function issueMedal(state: GameState): Medal | null {
   const ranking = state.today.mainRanking ?? [];
   if (!medalIssued(state.day) || !ranking.length) return null;
@@ -108,11 +108,11 @@ export function issueMedal(state: GameState): Medal | null {
   if (have) return have;
   const m: Medal = { day: state.day, holder: ranking[0], status: 'held' };
   list.push(m);
-  fact(state, 'medal_issued', [ranking[0]], `${nameOf(state, ranking[0])}が救いのメダルを得た`, {});
+  fact(state, 'medal_issued', [ranking[0]], `${nameOf(state, ranking[0])}が救いの鍵を得た`, {});
   return m;
 }
 
-/** 結果発表の場を始める。メダルを持っている人を順位の高い順に並べる（何度呼んでも同じものを返す） */
+/** 結果発表の場を始める。救いの鍵を持っている人を順位の高い順に並べる（何度呼んでも同じものを返す） */
 export function startRescueDay(state: GameState): RescueDay | null {
   if (state.today.rescueDay) return state.today.rescueDay;
   const ranking = state.today.mainRanking ?? [];
@@ -132,7 +132,7 @@ export function currentHolder(state: GameState): CharId | null {
   return d.order.find((id) => !d.acted.includes(id) && heldCount(state, id) > 0) ?? null;
 }
 
-/** 全員が決め終えたら閉じる。最後の日なら、残ったメダルは失効する */
+/** 全員が決め終えたら閉じる。最後の日なら、残った救いの鍵は失効する */
 function finishIfDone(state: GameState): void {
   const d = state.today.rescueDay;
   if (!d || d.done || currentHolder(state)) return;
@@ -145,7 +145,7 @@ const rankIndex = (state: GameState, id: CharId) => {
   return i < 0 ? 999 : i;
 };
 
-/** いま使った時に、代わりに監獄棟へ行く人：生活棟に残る人のうち順位が一番低い人（その日に救われた人を除く） */
+/** いま使った時に、代わりに奈落棟へ行く人：生活棟に残る人のうち順位が一番低い人（その日に救われた人を除く） */
 export function swapVictim(state: GameState): CharId | null {
   const saved = state.today.rescueDay?.saved ?? [];
   const living = aliveIds(state).filter((id) => state.actors[id].house === 'living' && !saved.includes(id));
@@ -153,7 +153,7 @@ export function swapVictim(state: GameState): CharId | null {
   return living.sort((a, b) => rankIndex(state, b) - rankIndex(state, a))[0];
 }
 
-/** holder が指名できる相手（いま監獄棟へ行く予定で、本人でなく、今日 holder の指名を辞退していない人） */
+/** holder が指名できる相手（いま奈落棟へ行く予定で、本人でなく、今日 holder の指名を辞退していない人） */
 export function rescueCandidates(state: GameState, holder: CharId | null = currentHolder(state)): CharId[] {
   const d = state.today.rescueDay;
   if (!d || d.done || !holder || holder !== currentHolder(state) || !swapVictim(state)) return [];
@@ -164,14 +164,14 @@ export function rescueCandidates(state: GameState, holder: CharId | null = curre
 /** 使えない理由。使えるなら null */
 export function rescueError(state: GameState, holder: CharId, target: CharId): string | null {
   const d = state.today.rescueDay;
-  if (!medalIssued(state.day) || !d) return 'この日はメダルを使えない';
-  if (!heldCount(state, holder)) return 'メダルを持っていない';
+  if (!medalIssued(state.day) || !d) return 'この日は救いの鍵を使えない';
+  if (!heldCount(state, holder)) return '救いの鍵を持っていない';
   if (d.acted.includes(holder)) return '今日はもう決めた';
   if (currentHolder(state) !== holder) return 'まだ順番ではない';
   if (holder === target) return '自分には使えない';
   if (!state.actors[target]?.alive) return '対象がいない';
   if (!swapVictim(state)) return '入れ替える相手がいない';
-  if (!rescueCandidates(state, holder).includes(target)) return '監獄棟へ行く予定の人だけを指名できる';
+  if (!rescueCandidates(state, holder).includes(target)) return '奈落棟へ行く予定の人だけを指名できる';
   return null;
 }
 
@@ -196,7 +196,7 @@ function bond(state: GameState, holder: CharId, other: CharId): number {
   return r.like * 0.5 + r.trust * 0.25 + r.debt * 0.5 - r.hostility * 0.6 - r.wary * 0.15 + (allied(state, holder, other, ['alliance']) ? 25 : 0);
 }
 
-/** holder が target を救い、swapped を監獄棟へ送ることの望ましさ */
+/** holder が target を救い、swapped を奈落棟へ送ることの望ましさ */
 export function rescueScore(state: GameState, holder: CharId, target: CharId, swapped: CharId): number {
   const p = personality(holder);
   const loyalty = p?.loyalty ?? 50;
@@ -209,7 +209,7 @@ export function rescueScore(state: GameState, holder: CharId, target: CharId, sw
   return bond(state, holder, target) - bond(state, holder, swapped) * 0.8 + threat + promise - reluctance;
 }
 
-/** NPC が今日メダルを使うなら誰を救うか。使わない（持ち越す）なら null。自分が監獄棟へ行く使い方はしない */
+/** NPC が今日救いの鍵を使うなら誰を救うか。使わない（持ち越す）なら null。自分が奈落棟へ行く使い方はしない */
 export function npcChooseRescue(state: GameState, holder: NpcId): CharId | null {
   const swapped = swapVictim(state);
   if (!swapped || swapped === holder) return null;
@@ -256,7 +256,7 @@ function settlePromises(state: GameState, holder: CharId, kept: CharId | null): 
       adjustRel(state, p.to, holder, { trust: 12 });
       continue;
     }
-    // 約束した相手が、holder の番の時に監獄棟へ行く予定だったのに救わなかった：約束違反
+    // 約束した相手が、holder の番の時に奈落棟へ行く予定だったのに救わなかった：約束違反
     if (!state.actors[p.to]?.alive || state.actors[p.to].house !== 'prison') continue;
     if (declinedBy(state, holder).includes(p.to)) continue;
     adjustRel(state, p.to, holder, { trust: -25, like: -15, hostility: 15, wary: 15 });
@@ -264,23 +264,23 @@ function settlePromises(state: GameState, holder: CharId, kept: CharId | null): 
   }
 }
 
-/** 主人公がメダルを使った時、代わりに監獄棟へ回される人の、主人公への友好度の変化 */
+/** 主人公が救いの鍵を使った時、代わりに奈落棟へ回される人の、主人公への友好度の変化 */
 export const SWAPPED_FRIEND = -10;
 
-/** メダルを使う。棟を入れ替え、出来事と関係の変化を記録する。入れ替えられた人を返す */
+/** 救いの鍵を使う。棟を入れ替え、出来事と関係の変化を記録する。入れ替えられた人を返す */
 export function applyRescue(state: GameState, holder: CharId, target: CharId): CharId {
   startRescueDay(state);
   const err = rescueError(state, holder, target);
-  if (err) throw new Error(`救いのメダル：${err}`);
+  if (err) throw new Error(`救いの鍵：${err}`);
   const d = state.today.rescueDay!;
   const swapped = swapVictim(state)!;
-  // 持っている中で一番古いメダルを使う
+  // 持っている中で一番古い救いの鍵を使う
   const medal = medals(state).filter((m) => m.holder === holder && m.status === 'held').sort((a, b) => a.day - b.day)[0];
-  // 約束の判定は入れ替え前の配属で行う（救った相手以外で、監獄棟へ行く予定だった約束の相手を裏切ったか）
+  // 約束の判定は入れ替え前の配属で行う（救った相手以外で、奈落棟へ行く予定だった約束の相手を裏切ったか）
   settlePromises(state, holder, target);
   state.actors[target].house = 'living';
   state.actors[swapped].house = 'prison';
-  // 個室も入れ替える（先に救われた人が監獄棟の部屋を空ける）
+  // 個室も入れ替える（先に救われた人が奈落棟の部屋を空ける）
   homeOf(state, target);
   homeOf(state, swapped);
   medal.status = 'used';
@@ -292,7 +292,7 @@ export function applyRescue(state: GameState, holder: CharId, target: CharId): C
   d.acted.push(holder);
   adjustRel(state, target, holder, { debt: 35, like: 20, trust: 15 });
   addFriend(state, target, holder, FRIEND.gain.rescue, `rescue:${state.day}:${holder}`);
-  // 主人公が使った時、代わりに監獄棟へ回される人は主人公への友好度が下がる（結果の画面で増減を見せる。2026-11-30）
+  // 主人公が使った時、代わりに奈落棟へ回される人は主人公への友好度が下がる（結果の画面で増減を見せる。2026-11-30）
   if (holder === 'hero' && swapped !== 'hero') addFriend(state, swapped, holder, SWAPPED_FRIEND, `rescueSwapped:${state.day}`);
   if (swapped !== holder) {
     adjustRel(state, holder, target, { like: 6 });
@@ -308,7 +308,7 @@ export function applyRescue(state: GameState, holder: CharId, target: CharId): C
   const text = t('tr.rescueUsed', { day: state.day, holder: nameOf(state, holder), target: nameOf(state, target), swapped: nameOf(state, swapped) });
   fact(state, 'rescue', [holder, target, swapped], text, { holder, target, swapped });
   publish(state, { kind: 'result', text, truth: true, about: [holder, target, swapped], value: 0, tags: ['result', 'rescue'] });
-  // 掲示板の「監獄棟：」の一覧も入れ替え後の名前にする（結末画面と掲示板が救済前の名前のままにならないように）
+  // 掲示板の「奈落棟：」の一覧も入れ替え後の名前にする（結末画面と掲示板が救済前の名前のままにならないように）
   for (const b of state.board) if (b.day === state.day) b.text = swapPrisonName(b.text, nameOf(state, target), nameOf(state, swapped));
   state.board.push({ day: state.day, text });
   log(state, text, 'rescue');
@@ -316,12 +316,12 @@ export function applyRescue(state: GameState, holder: CharId, target: CharId): C
   return swapped;
 }
 
-/** 今日は使わない（メダルは持ち越す。最後の日なら失効） */
+/** 今日は使わない（救いの鍵は持ち越す。最後の日なら失効） */
 export function forgoRescue(state: GameState, holder: CharId): void {
   const d = startRescueDay(state);
   if (!d || d.done || d.acted.includes(holder) || !d.order.includes(holder)) return;
   d.acted.push(holder);
-  fact(state, 'rescue_forgone', [holder], `${nameOf(state, holder)}は今日は救いのメダルを使わなかった`, {});
+  fact(state, 'rescue_forgone', [holder], `${nameOf(state, holder)}は今日は救いの鍵を使わなかった`, {});
   settlePromises(state, holder, null);
   finishIfDone(state);
 }
@@ -374,10 +374,10 @@ export function npcRescuePromises(state: GameState): void {
   }
 }
 
-/** 掲示板の「監獄棟：A、B」の一覧で、救われた人の名前を代わりに送られた人の名前に置き換える（他の文は変えない） */
+/** 掲示板の「奈落棟：A、B」の一覧で、救われた人の名前を代わりに送られた人の名前に置き換える（他の文は変えない） */
 export function swapPrisonName(text: string, saved: string, sent: string): string {
   // 書いた時の言語の区切りで探す（日本語と英語のどちらで書かれた掲示でも直せる）
-  const fmt = [['監獄棟：', '、'], ['Prison Wing: ', ', '], [t('tr.prisonLabel'), t('tr.listSep')]].find(([m]) => text.includes(m));
+  const fmt = [['奈落棟：', '、'], ['Prison Wing: ', ', '], [t('tr.prisonLabel'), t('tr.listSep')]].find(([m]) => text.includes(m));
   if (!fmt) return text;
   const [mark, sep] = fmt;
   const i = text.indexOf(mark);
@@ -387,7 +387,7 @@ export function swapPrisonName(text: string, saved: string, sent: string): strin
   return head + names.map((n) => (n === saved ? sent : n)).join(sep);
 }
 
-/** 掲示板の記録を、救いのメダルの入れ替えを反映して返す（入れ替えを反映する前の古いセーブ用。反映済みなら同じ文） */
+/** 掲示板の記録を、救いの鍵の入れ替えを反映して返す（入れ替えを反映する前の古いセーブ用。反映済みなら同じ文） */
 export function boardTexts(state: GameState): { day: number; text: string }[] {
   return state.board.map((b) => {
     const rec = b.day === state.day ? state.today : state.history[b.day - 1];

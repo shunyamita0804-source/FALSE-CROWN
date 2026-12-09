@@ -37,7 +37,7 @@ describe('言い出し役は 1 人に縛らない', () => {
     }
     expect(hostFor('bluff', ['npc_12_kuze', 'npc_10_kujo'] as NpcId[])).toBe('npc_10_kujo');
   });
-  it('直談判は監獄棟だけ。深夜ラジオはその日に脱落者がいる夜だけ', () => {
+  it('直談判は奈落棟だけ。深夜ラジオはその日に脱落者がいる夜だけ', () => {
     expect(nightPlan(night(2, 'living', 5), 'petition')).toBeNull();
     expect(nightPlan(night(2, 'living', 5), 'radio')).toBeNull();
     expect(nightPlan(night(2, 'prison', 3), 'petition')).toBeTruthy();

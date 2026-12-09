@@ -10,7 +10,8 @@ import { Rng } from './rng';
 export type Fame = 'famous' | 'known' | 'none';
 /** anon：相手を無名と見る一言（有名度のある主人公には出さない） */
 /** off：使わない（理由を書く。録音済みの台詞は文を残すので、消さずにこれで止める） */
-interface ReactEntry { by: string; text: string; e?: string; reply?: string; re?: string; anon?: boolean; off?: string }
+/** hero：主人公への反応のうち、主人公がこの性別の時だけ言う（色恋寄りの一言。ランス・セリーヌ、2026-12-09） */
+interface ReactEntry { by: string; text: string; e?: string; reply?: string; re?: string; anon?: boolean; off?: string; hero?: 'm' | 'f' }
 /** 自己紹介の直後に必ず入る決まった掛け合いの 1 段（data/fame.json の scenes） */
 interface SceneStep {
   id: string;
@@ -125,7 +126,7 @@ const fill = (s: string, heroName: string) => fillNames(s).replace(/\{player\}/g
  * used を渡すと、言った回数が maxPerReactor に届いた人は外し、回数の少ない人から選ぶ（同じ人ばかり反応しないように）。選んだ人の回数は used に足す。
  * 決まった反応が 1 件も使えない時、有名人（famous）はその場の誰か 1 人が一般の反応を言う。少し有名（known）は knownGenericChance の確率で同じく。
  */
-export function introReactions(subject: CharId, present: CharId[], seed: number, opts: { used?: Map<string, number>; heroName?: string; heroFame?: Fame } = {}): Reaction[] {
+export function introReactions(subject: CharId, present: CharId[], seed: number, opts: { used?: Map<string, number>; heroName?: string; heroFame?: Fame; heroGender?: 'm' | 'f' } = {}): Reaction[] {
   const R = FAME.rules;
   const used = opts.used;
   const heroName = opts.heroName ?? '';
@@ -149,7 +150,7 @@ export function introReactions(subject: CharId, present: CharId[], seed: number,
   const after = FAME.scenes?.[subject]?.after;
   if (after != null) n = Math.min(n, after);
   if (FAME.scenes?.[subject] && n === 0) return scene;
-  const list = (FAME.reactions[subject] ?? []).map((r, i) => ({ ...r, i })).filter((r) => !r.off && here.has(r.by as CharId) && ok(r.by) && !sceneBy.has(r.by) && !(heroKnown && r.anon));
+  const list = (FAME.reactions[subject] ?? []).map((r, i) => ({ ...r, i })).filter((r) => !r.off && here.has(r.by as CharId) && ok(r.by) && !sceneBy.has(r.by) && !(heroKnown && r.anon) && !(r.hero && opts.heroGender && r.hero !== opts.heroGender) && !(r.hero && !opts.heroGender));
   // 乱数で混ぜてから、言った回数の少ない人を先に（同じ回数なら乱数の順）
   const picked = rng.shuffle(list).map((r, k) => ({ r, k })).sort((a, b) => count(a.r.by) - count(b.r.by) || a.k - b.k).map((x) => x.r).slice(0, n);
   const bump = (id: string) => used?.set(id, count(id) + 1);
@@ -184,9 +185,9 @@ function famousHero(here: Set<CharId>, rng: Rng, used: Map<string, number> | und
 }
 
 /** 自己紹介の順に、全員分の反応を決める（同じ人が言いすぎないよう、回数を数えながら） */
-export function introReactionPlan(order: CharId[], present: CharId[], seed: number, heroName = '', heroFame: Fame = 'none'): Map<CharId, Reaction[]> {
+export function introReactionPlan(order: CharId[], present: CharId[], seed: number, heroName = '', heroFame: Fame = 'none', heroGender?: 'm' | 'f'): Map<CharId, Reaction[]> {
   const used = new Map<string, number>();
   const plan = new Map<CharId, Reaction[]>();
-  for (const id of order) plan.set(id, introReactions(id, present, seed, { used, heroName, heroFame }));
+  for (const id of order) plan.set(id, introReactions(id, present, seed, { used, heroName, heroFame, heroGender }));
   return plan;
 }

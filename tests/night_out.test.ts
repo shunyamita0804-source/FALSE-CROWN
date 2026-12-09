@@ -43,19 +43,20 @@ describe('夜に館内を歩いて回る（夜の抜け出しの作り直し、c
       // 抜け出しに誘える（個室で誘う）
       expect(sneakBuddyLines(n)?.invite, n).toBeTruthy();
     }
-    expect(Object.keys(d.people).filter((n) => d.people[n].romance).sort()).toEqual(['npc_03_kurose', 'npc_11_kisaragi']);
-    // 3 か所とも、会える人が 3 人ずつ
-    for (const r of ['fridge', ...NIGHT_ROOMS]) expect(Object.values(d.people).filter((p) => p.place === r).length, r).toBe(3);
+    // 2026-12-09：色恋の強いランス・セリーヌも（色恋の度合い 3）
+    expect(Object.keys(d.people).filter((n) => d.people[n].romance).sort()).toEqual(['npc_03_kurose', 'npc_11_kisaragi', 'npc_18_lance', 'npc_19_celine']);
+    // どこも、候補の中で会える人が 3〜4 人（2026-12-09 15 人に）
+    for (const r of ['fridge', ...NIGHT_ROOMS]) { const k = POOL_IDS.filter((n) => d.people[n].place === r).length; expect(k, r).toBeGreaterThanOrEqual(3); expect(k, r).toBeLessThanOrEqual(4); }
   });
 
-  it('その夜に起きている人：日で決まる。明かりは 2 か所まで。監獄棟の人と一緒に来た人は出ない', () => {
+  it('その夜に起きている人：日で決まる。明かりは 2 か所まで。奈落棟の人と一緒に来た人は出ない', () => {
     const s = curfew();
     const a = nightPlan(s, null), b = nightPlan(s, null);
     expect(a).toEqual(b);
     let lit = 0, fridge = 0, study = 0;
     for (let day = 2; day <= 40; day++) {
       const x = curfew(7, day);
-      // 監獄棟の人
+      // 奈落棟の人
       x.actors.npc_09_asahina.house = 'prison';
       x.actors.npc_10_kujo.house = 'prison';
       const p = nightPlan(x, 'npc_11_kisaragi');
@@ -216,7 +217,7 @@ describe('夜に館内を歩いて回る（夜の抜け出しの作り直し、c
     expect(came).toBeGreaterThan(8);
     expect(came).toBeLessThan(30);
     for (const w of who) expect(['npc_03_kurose', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_10_kujo', 'npc_11_kisaragi']).toContain(w);
-    // 仲が足りなければ来ない。監獄棟の人も来ない
+    // 仲が足りなければ来ない。奈落棟の人も来ない
     for (let day = 2; day <= 30; day++) {
       const s = curfew(9, day);
       for (const n of POOL_IDS) { setF(s, n, LATE.callMin - 1); }

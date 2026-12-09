@@ -7,7 +7,7 @@
  *
  * 出来事の種類と印の名前：
  * - trouble:<人>          困りごと（life_scenes.json の troubles）
- * - request:<人>          監獄棟へ移る時の頼みごと（requests）
+ * - request:<人>          奈落棟へ移る時の頼みごと（requests）
  * - pair:<出来事の id>    人どうしの出来事（pairs。2〜4 人。出てくる全員の一覧に載る）
  * - talk:<id>:<人>        会話イベント（talk_events.json。言い出す人ごとに台詞が違うので人ごとに 1 つ）
  * - night:<人>            夜の館内で会う（night_out.json）
@@ -59,7 +59,7 @@ export function zukanEntries(npc: NpcId): ZukanEntry[] {
     if (ev.lines?.[npc]) out.push({ key: `talk:${id}:${npc}`, kind: 'talk', title: ev.title ?? id });
   }
   if (NIGHT[npc]) out.push({ key: `night:${npc}`, kind: 'night', title: NIGHT_PLACE[NIGHT[npc].place ?? ''] ?? '夜の館内で' });
-  if (L.requests[npc]) out.push({ key: `request:${npc}`, kind: 'request', title: '監獄棟への届け物' });
+  if (L.requests[npc]) out.push({ key: `request:${npc}`, kind: 'request', title: '奈落棟への届け物' });
   if (LATE[npc]?.letter) out.push({ key: `letter:${npc}`, kind: 'letter', title: '置き土産の手紙' });
   if (LOVER[npc]) {
     out.push({ key: `lover:${npc}`, kind: 'lover', title: '恋人になる' });
@@ -107,15 +107,5 @@ export const ZUKAN_SHOWN: readonly NpcId[] = POOL_IDS.filter((n) => !ZUKAN_HIDDE
  * 年齢が決まっていない人は age を書かない（図鑑では「？歳」）。紹介文はほかの人と同じ「職業と一言」の長さ（仮。本編に入れる時に見直す）
  */
 export interface ZukanNew { id: string; gender: 'm' | 'f'; age?: number; ageText?: { ja: string; en: string }; name: { ja: string; en: string }; job: { ja: string; en: string }; profile: { ja: string; en: string } }
-export const ZUKAN_NEW: readonly ZukanNew[] = [
-  { id: 'r1_02', gender: 'm', name: { ja: 'アレン', en: 'Allen' }, job: { ja: 'フリーター', en: 'Part-timer' },
-    profile: { ja: '自分から大会に応募したフリーター。頭脳戦の腕には自信がある。', en: 'A part-timer who entered on his own. Confident in his head for games.' } },
-  { id: 'r1_01', gender: 'f', name: { ja: 'ユリア', en: 'Yulia' }, job: { ja: 'フリーター', en: 'Part-timer' },
-    profile: { ja: '勘の鋭いフリーター。頭脳ゲームと協力ゲームが好き。', en: 'A sharp-witted part-timer who loves strategy and co-op games.' } },
-  { id: 'r1_03', gender: 'm', age: 21, name: { ja: 'ランス', en: 'Lance' }, job: { ja: '美容師', en: 'Hairstylist' },
-    profile: { ja: 'ノリの軽い美容師。大会にも遊びに来たつもりでいる。', en: 'A breezy hairstylist who treats the tournament like a night out.' } },
-  { id: 'r1_04', gender: 'f', age: 20, name: { ja: 'セリーヌ', en: 'Celine' }, job: { ja: '大学生・キャバクラ嬢', en: 'Student / Hostess' },
-    profile: { ja: '夜はキャバクラで働く大学生。自分の可愛さの使い方を知っている。', en: 'A student who works as a hostess at night. She knows how to use her charm.' } },
-  { id: 'r1_05', gender: 'f', ageText: { ja: '40代', en: '40s' }, name: { ja: 'マレーネ', en: 'Marlene' }, job: { ja: '主婦', en: 'Homemaker' },
-    profile: { ja: '世話焼きの主婦。人の輪に入るのがうまく、押しが強い。', en: 'A caring homemaker. Easy to warm up to, and hard to say no to.' } },
-];
+/** 2026-12-09 に 5 人とも本編に入った（ZUKAN_SHOWN に並ぶ）ので空。2 周目の新しい人の仮置きに使う */
+export const ZUKAN_NEW: readonly ZukanNew[] = [];

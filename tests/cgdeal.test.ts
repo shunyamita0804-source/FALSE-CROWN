@@ -1,6 +1,6 @@
 /**
- * クラウン・ゲートの門の依頼（ピース）と「情報・約束」一覧（本人の依頼 2026-11-30、docs/day1_proto.md）。
- * 2026-12-01 本人の決定で、競技中の個人間のピースのやり取りは無し（gate.deal.maxPieces = 0、無料の頼みだけ）。
+ * クラウン・ゲートの門の依頼（メダル）と「情報・約束」一覧（本人の依頼 2026-11-30、docs/day1_proto.md）。
+ * 2026-12-01 本人の決定で、競技中の個人間のメダルのやり取りは無し（gate.deal.maxPieces = 0、無料の頼みだけ）。
  * 有料の依頼の仕組みは止めてあるだけなので、下の 2 つの describe は上限を一時的に 3 に戻して確かめる。
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -31,8 +31,8 @@ const finishRound = (s: CgState, picks: Partial<Record<CharId, 'red' | 'blue' | 
   for (const p of s.players) if (!s.ready[p]) CG.submit(s, p, { t: 'ready' });
 };
 
-describe('競技中の個人間のピースのやり取り無し（既定、2026-12-01）', () => {
-  it('ピースを付けた頼みは出せない。無料の頼みは出せて、成立してもピースは動かない', () => {
+describe('競技中の個人間のメダルのやり取り無し（既定、2026-12-01）', () => {
+  it('メダルを付けた頼みは出せない。無料の頼みは出せて、成立してもメダルは動かない', () => {
     expect(CG_DEAL.maxPieces).toBe(0);
     const { state, s } = setup(3);
     const b = NPC[0];
@@ -45,7 +45,7 @@ describe('競技中の個人間のピースのやり取り無し（既定、2026
     // 値段を言い返すこともできない
     expect(CG.validate(s, b, { t: 'reply', offer: s.offers[0].id, yes: false, price: 1 })).toBe(false);
   });
-  it('CPU だけで最後まで：NPC も頼むが無料だけ。誰の所持ピースも動かない', () => {
+  it('CPU だけで最後まで：NPC も頼むが無料だけ。誰の所持メダルも動かない', () => {
     let asks = 0;
     for (let seed = 1; seed <= 12; seed++) {
       const state = freshState(seed);
@@ -62,7 +62,7 @@ describe('競技中の個人間のピースのやり取り無し（既定、2026
   });
 });
 
-describe('門の依頼（ピース。いまは止めてある仕組み）', () => {
+describe('門の依頼（メダル。いまは止めてある仕組み）', () => {
   withPaid();
   it('主人公から頼む：承諾でその場で前払い。何度反映しても、保存して読み直しても二重に払わない', () => {
     const { state, s } = setup(1);
@@ -82,7 +82,7 @@ describe('門の依頼（ピース。いまは止めてある仕組み）', () =
     CG.settle!(re, rs);
     expect(re.actors.hero.pieces).toBe(3);
     expect(re.actors[b].pieces).toBe(before + 2);
-    // 一覧：相手・門・状態・ピースが出る
+    // 一覧：相手・門・状態・メダルが出る
     const card = cgInfoCards(CG.view(rs, 'hero'), 0).find((c) => c.kind === 'request')!;
     expect(card).toMatchObject({ who: b, gate: 'white', status: 'agreed', pieces: { n: 2, dir: 'paid', settled: true } });
   });
@@ -100,7 +100,7 @@ describe('門の依頼（ピース。いまは止めてある仕組み）', () =
     expect(cgInfoCards(CG.view(s, 'hero'), 0).find((c) => c.kind === 'request')!.status).toBe('void');
   });
 
-  it('値段を言われる → 払って頼む。頼まれる側として受ける → ピースをもらう。断る・古いラウンドの話には答えられない', () => {
+  it('値段を言われる → 払って頼む。頼まれる側として受ける → メダルをもらう。断る・古いラウンドの話には答えられない', () => {
     const { state, s } = setup(3);
     const [b, c] = NPC;
     state.actors.hero.pieces = 4;
@@ -206,7 +206,7 @@ describe('門の依頼（ピース。いまは止めてある仕組み）', () =
     expect(JSON.stringify(CG.view(rs, 'hero').requests)).not.toContain('resolve');
   });
 
-  it('有料の約束を破ると、無料より大きく友好度と信頼が下がり、相手が覚える。払ったピースは返らない', () => {
+  it('有料の約束を破ると、無料より大きく友好度と信頼が下がり、相手が覚える。払ったメダルは返らない', () => {
     const { state, s } = setup(10);
     const [b, c] = NPC;
     state.actors.hero.pieces = 6;
@@ -233,7 +233,7 @@ describe('門の依頼（ピース。いまは止めてある仕組み）', () =
     expect(cards.map((x) => x.status)).toEqual(['broken', 'broken']);
   });
 
-  it('競技の点と所持ピースは混ざらない', () => {
+  it('競技の点と所持メダルは混ざらない', () => {
     const { state, s } = setup(11);
     const b = NPC[0];
     state.actors.hero.pieces = 5;
@@ -247,7 +247,7 @@ describe('門の依頼（ピース。いまは止めてある仕組み）', () =
     expect(state.actors.hero.pieces).toBe(3);
   });
 
-  it('CPU だけで最後まで：NPC どうしも依頼し、ピースが減って負にならず、全員の合計は変わらない', () => {
+  it('CPU だけで最後まで：NPC どうしも依頼し、メダルが減って負にならず、全員の合計は変わらない', () => {
     let deals = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const state = freshState(seed);

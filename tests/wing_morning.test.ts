@@ -1,5 +1,5 @@
 /**
- * 監獄棟の朝の団結「そろい札」と、顔ぶれの相性で始まる団結（core/wingMorning.ts・core/wing.ts。2026-12-04 本人の依頼）
+ * 奈落棟の朝の団結「そろい札」と、顔ぶれの相性で始まる団結（core/wingMorning.ts・core/wing.ts。2026-12-04 本人の依頼）
  */
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
@@ -17,7 +17,7 @@ import { mainOpts } from '../src/core/day1proto';
 import type { CharId, NpcId } from '../src/data/characters';
 import type { GameState } from '../src/core/types';
 
-/** DAY1 のメインの後、下位 4 人を監獄棟へ。監獄マッチで 1 人落ち、翌朝 9:00 の状態 */
+/** DAY1 のメインの後、下位 4 人を奈落棟へ。奈落マッチで 1 人落ち、翌朝 9:00 の状態 */
 function morning(seed: number, heroInPrison: boolean): GameState {
   const s = freshState(seed);
   const ids = Rng.from(seed).shuffle(aliveIds(s).filter((x) => x !== 'hero'));
@@ -79,7 +79,7 @@ describe('そろい札の起き方', () => {
     expect(soroeDue(s)).toBe(true);
   });
 
-  it('一度済んだら同じ朝はもう起きない。監獄棟に NPC が 1 人なら起きない', () => {
+  it('一度済んだら同じ朝はもう起きない。奈落棟に NPC が 1 人なら起きない', () => {
     const s = morning(2, false);
     autoSoroe(s);
     expect(soroeDue(s)).toBe(false);
@@ -166,7 +166,7 @@ describe('そろうかどうかは相性と人柄で決まる（主人公への�
   });
 });
 
-describe('結果が団結と翌日のメインマッチに効く', () => {
+describe('結果が団結と翌日のクラウン・マッチに効く', () => {
   it('そろった数が多いほど団結が上がる。そろった仲間どうしの好意も上がる', () => {
     const s = morning(12, false);
     const st = soroeSetup(s, false);
@@ -192,7 +192,7 @@ describe('結果が団結と翌日のメインマッチに効く', () => {
     expect(s.wing!.soroe!.declined).toBe(true);
   });
 
-  it('「いちばん手ごわい人」がそろうと、メインマッチの間だけ監獄組がその人を強く警戒する', () => {
+  it('「いちばん手ごわい人」がそろうと、クラウン・マッチの間だけ奈落組がその人を強く警戒する', () => {
     let checked = 0;
     for (let seed = 14; seed < 40; seed++) {
       const s = morning(seed, false);
@@ -205,7 +205,7 @@ describe('結果が団結と翌日のメインマッチに効く', () => {
       const before = st.npcs.map((n) => [matchRel(s, n, target).hostility, matchRel(s, n, other).hostility]);
       s.phase = 'morning';
       resolveSoroe(s, st, rounds, { heroPlayed: false });
-      // 朝のうちは効かない（効くのはメインマッチの間だけ）
+      // 朝のうちは効かない（効くのはクラウン・マッチの間だけ）
       expect(matchRel(s, st.npcs[0], target).hostility).toBe(rel(s, st.npcs[0], target).hostility);
       s.phase = 'main';
       st.npcs.forEach((n, i) => {
@@ -219,7 +219,7 @@ describe('結果が団結と翌日のメインマッチに効く', () => {
     expect(checked).toBeGreaterThan(10);
   });
 
-  it('DAY2 クラウン・クエストの CPU の信頼に、監獄棟の団結が入る（前は効いていなかった）', () => {
+  it('DAY2 クラウン・クエストの CPU の信頼に、奈落棟の団結が入る（前は効いていなかった）', () => {
     const s = morning(15, false);
     s.wing!.unity = 80;
     s.phase = 'main';
@@ -234,7 +234,7 @@ describe('結果が団結と翌日のメインマッチに効く', () => {
   });
 });
 
-describe('合流タイムの監獄組', () => {
+describe('合流タイムの奈落組', () => {
   it('団結が強ければまとまり、弱ければばらばら（一人が離れる）', () => {
     const s = morning(16, false);
     s.phase = 'gather';
@@ -248,7 +248,7 @@ describe('合流タイムの監獄組', () => {
     expect(wingMood(s)!.mood).toBe('loose');
   });
 
-  it('仲のいい監獄組の人が、いちばん警戒されている人をこっそり知らせに来る（友好度 55 以上・生活棟の主人公だけ）', () => {
+  it('仲のいい奈落組の人が、いちばん警戒されている人をこっそり知らせに来る（友好度 55 以上・生活棟の主人公だけ）', () => {
     const s = morning(17, false);
     s.phase = 'gather';
     const st = soroeSetup(s, false);
@@ -268,7 +268,7 @@ describe('合流タイムの監獄組', () => {
     expect(wingWarner(s, f)).toBeNull();
   });
 
-  it('監獄棟の主人公が輪に入ると、団結が少し上がる', () => {
+  it('奈落棟の主人公が輪に入ると、団結が少し上がる', () => {
     const s = morning(18, true);
     const u = s.wing!.unity;
     joinHuddle(s, prisonOf(s));
@@ -292,7 +292,7 @@ describe('台詞', () => {
   });
 
   it('一人称（俺／私）が人ごとの決まりに合う', () => {
-    const ore = ['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo'];
+    const ore = ['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance'];
     for (const [id, p] of Object.entries(SOROE_DATA.people)) {
       const all = Object.values(p ?? {}).join('');
       if (ore.includes(id)) expect(all, id).not.toMatch(/私は|私も|私の/);

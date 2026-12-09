@@ -1,7 +1,7 @@
 /**
  * NPC の自律行動（自由行動フェーズ）。
  * シミュレーション時間で動き、意思決定は一定間隔（暫定 3 秒）。候補の効用を
- * 0.38*生存 + 0.22*将来優位 + 0.13*ピース + 0.12*関係 + 0.10*個人目標 + 0.05*探索 - 0.22*危険 - 0.10*時間
+ * 0.38*生存 + 0.22*将来優位 + 0.13*メダル + 0.12*関係 + 0.10*個人目標 + 0.05*探索 - 0.22*危険 - 0.10*時間
  * で評価し、人格ごとの重みを掛ける。プレイヤーも他の NPC と同じ「相手候補」の 1 人として扱う。
  */
 import { passOnOk, rippleMeet } from '../core/ripple';
@@ -131,12 +131,12 @@ function unsearched(state: GameState, a: Actor): { room: string; id: string; x: 
   return out;
 }
 
-/** 個室の扉がある通路（生活棟の廊下、監獄棟の共同牢） */
+/** 個室の扉がある通路（生活棟の廊下、奈落棟の共同牢） */
 const corridorOf = (privateRoomId: string): string => ROOMS[privateRoomId].doors[0].to;
 
 /**
  * 就寝の支度の時刻を過ぎているか。21:00 からは入浴で個室へ戻る人が多く、21:20 には全員が戻り始める。
- * 監獄棟の部屋を割り当てられていて上の階にいる人は、道のりが長いので 21:00 に戻り始める。
+ * 奈落棟の部屋を割り当てられていて上の階にいる人は、道のりが長いので 21:00 に戻り始める。
  * lead は「消灯の何分前か」（人ごとに 50〜69 分前、2026-12-05）。id を省くと 50 分前で判定する。
  */
 export function bedLead(state: GameState, id?: CharId): number {
@@ -278,7 +278,7 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   // 溜まり場で過ごす（人ごとに行きやすい部屋・居場所がある。data/hangouts.ts、2026-12-05 本人）
   const hg = hangoutOf(id);
   if (a.house === 'prison' && canEnter(state, id, 'prison_cells') && reachable(state, a, 'prison_cells') !== null) {
-    // 監獄棟：共同牢の中の居場所（食卓・自分の房・運動マット・看守の前の長椅子）
+    // 奈落棟：共同牢の中の居場所（食卓・自分の房・運動マット・看守の前の長椅子）
     const kinds = (['table', 'cell', 'mat', 'bench'] as const).filter((k) => k !== hg.prison);
     const k = rng.chance(HANGOUT_ODDS.main + HANGOUT_ODDS.sub) ? hg.prison : rng.pick(kinds);
     cands.push({ u: 6.5, run: () => {
@@ -369,7 +369,7 @@ function think(state: GameState, a: Actor, rng: Rng): void {
       } });
     }
   }
-  // 監獄マッチ速報（18:00〜19:00、生活棟側）：見に行くかは人物しだい（参加者との関係、野心、好奇心）。何度も見に行くほど行きにくくなる
+  // 奈落マッチ速報（18:00〜19:00、生活棟側）：見に行くかは人物しだい（参加者との関係、野心、好奇心）。何度も見に行くほど行きにくくなる
   if (state.phase === 'watch' && state.broadcast && !state.broadcast.players.includes(id) && a.goal?.note !== 'watching' && canEnter(state, id, 'dining') && reachable(state, a, 'dining') !== null) {
     const seen = Number(state.flags[`bcw:${state.day}:${id}`] ?? 0);
     const care = state.broadcast.players.reduce((n, p) => { const r = rel(state, id, p); return n + (r.like >= 40 || r.hostility >= 40 || r.threat >= 50 || r.debt >= 40 ? 1.5 : 0); }, 0);
@@ -380,7 +380,7 @@ function think(state: GameState, a: Actor, rng: Rng): void {
       : 40 + care + (def.personality.ambition - 50) / 20 - seen * 1.5;
     if (u > -Infinity) cands.push({ u, run: () => { a.goal = { kind: 'goto', room: 'dining', spot: rng.pick([...WATCH_SPOTS]), note: 'watch', until: state.simTime + TRAVEL_MAX }; } });
   }
-  // 部屋着の時間（21:00〜消灯の 40 分前）：生活棟の人はリビングのソファか遊戯室、監獄棟の人は共同牢の食卓に集まって輪になる（core/nightCircle.ts）
+  // 部屋着の時間（21:00〜消灯の 40 分前）：生活棟の人はリビングのソファか遊戯室、奈落棟の人は共同牢の食卓に集まって輪になる（core/nightCircle.ts）
   {
     const cr = state.actors[id].goal?.note === 'circle' ? null : circleRoomFor(state, id as NpcId, rng);
     const sitting = !!cr && a.pos.room === cr && !!a.seat && isCircleSeat(cr, a.seat.id);
@@ -392,7 +392,7 @@ function think(state: GameState, a: Actor, rng: Rng): void {
   }
   // 生活の予定（v10）：朝食と夕食は食堂へ、入浴の時間は個室へ。取るかどうかは人物と状況しだい
   const slot = state.phase === 'curfew' ? null : lifeSlot(clockMinutes(state));
-  // 監獄棟の人は監獄棟の食卓（共同牢の 4 人掛け）で食べる（2026-12-05 本人「監獄棟は監獄棟でご飯を食べる」）
+  // 奈落棟の人は奈落棟の食卓（共同牢の 4 人掛け）で食べる（2026-12-05 本人「奈落棟は奈落棟でご飯を食べる」）
   const mr = mealRoomOf(state, id);
   if ((slot === 'breakfast' || slot === 'dinner') && !state.flags[`ate:${state.day}:${slot}:${id}`] && canEnter(state, id, mr) && reachable(state, a, mr) !== null) {
     cands.push({ u: 30 + (def.personality.loyalty - 50) / 25 + (60 - def.personality.ambition) / 30, run: () => { a.goal = { kind: 'goto', room: mr, spot: mr === 'dining' ? rng.pick(MEAL_SPOTS) : PRISON_MEAL_SPOT, note: 'meal', until: state.simTime + TRAVEL_MAX }; } });
@@ -487,7 +487,7 @@ function startGoal(state: GameState, a: Actor): void {
     const b = state.actors[g.target];
     setRouteTo(state, a, b.pos.room);
   } else if (g.room) {
-    // 監獄棟の人が「自分の部屋で過ごす」時は、共同牢の入口ではなく自分の房まで行く
+    // 奈落棟の人が「自分の部屋で過ごす」時は、共同牢の入口ではなく自分の房まで行く
     if (g.kind === 'rest' && !g.spot && g.room === homeOf(state, a.id) && !isPrivateRoom(g.room)) g.spot = homeSpot(state, a.id).spot;
     setRouteTo(state, a, g.room, g.spot);
   }
@@ -495,7 +495,7 @@ function startGoal(state: GameState, a: Actor): void {
 
 /** 食事の席：リビング（dining）では食卓の 12 席（席 id が dining_ で始まる）。ほかの部屋は全部の席 */
 export const isMealSeat = (room: string, s: Seat): boolean => (room !== 'dining' && room !== 'prison_cells') || s.id.startsWith('dining_');
-/** 食事をする部屋：生活棟はリビング（dining）、監獄棟は共同牢の食卓（棟は完全に分かれている） */
+/** 食事をする部屋：生活棟はリビング（dining）、奈落棟は共同牢の食卓（棟は完全に分かれている） */
 export const mealRoomOf = (state: GameState, id: CharId): string => (state.actors[id]?.house === 'prison' ? 'prison_cells' : 'dining');
 /** 共同牢の食卓のまん中（4 人掛けの席はこの近くから選ぶ） */
 const PRISON_MEAL_SPOT = { x: 16, y: 14 };
@@ -628,7 +628,7 @@ export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, 
     let u = need * 50 + r.like * 0.5 + (r.trust - 40) * 0.6 + strength * 15 - r.wary * 0.3;
     if (def.rules.requireRational) u += (strength - 0.5) * 40 - 8;
     // 御堂：有力者を買収する（前金を積む）
-    // 競技中は個人間のピースのやり取り無し（本人の決定 2026-12-01）。前金での買収はしない
+    // 競技中は個人間のメダルのやり取り無し（本人の決定 2026-12-01）。前金での買収はしない
     opts.push({ u, p: { ...base, kind: 'alliance', payNow: 0, untilDay: state.day + (per.loyalty >= 70 ? 1 : 0) } });
     if (!allied(state, a, b, ['nonaggression'])) opts.push({ u: u * 0.6 + 6 + (r.threat - 30) * 0.2, p: { ...base, kind: 'nonaggression' } });
   }
@@ -641,10 +641,10 @@ export function chooseProposal(state: GameState, a: NpcId, b: CharId, rng: Rng, 
     const price = Math.max(0, Math.min(PROFILES[a].basePrices.SELL_INFO, info.value) - (r.trust >= 70 ? 1 : 0) - (r.debt >= 40 ? 1 : 0));
     const share = r.like > 20 || per.greed < 30;
     const free = share && price <= 1;
-    // 競技中は情報を売らない（ピースのやり取り無し）。分ける気がある時だけ無料で渡す
+    // 競技中は情報を売らない（メダルのやり取り無し）。分ける気がある時だけ無料で渡す
     if (mode === 'life' || free) opts.push({ u: 14 + info.value * 5 + per.greed * 0.12, p: { ...base, kind: 'info_sell', payNow: free ? 0 : -price, infoId: info.id } });
   }
-  // 借金の申し込み（ピースが尽きた時だけ。競技中はしない）
+  // 借金の申し込み（メダルが尽きた時だけ。競技中はしない）
   if (mode === 'life' && state.actors[a].pieces === 0 && r.trust >= 55 && state.actors[b].pieces >= 3) opts.push({ u: 18, p: { ...base, kind: 'loan', payNow: -1, payOnSuccess: 1, untilDay: state.day + 2 } });
   if (!opts.length) return null;
   let best = opts[0];
@@ -812,7 +812,7 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
     if (a.bubble && a.bubble.until <= state.simTime) a.bubble = undefined;
     // 受付室で待っている・受付中・退出中の人は、受付の進行（world/reception.ts）が動かす
     if (a.pos.room === RECEPTION && (goingToReception(a) || recState(state).leaving[id] !== undefined)) continue;
-    // 監獄マッチの間（生活棟側の 18:00〜19:00）、監獄棟の参加者は試合中なので動かない
+    // 奈落マッチの間（生活棟側の 18:00〜19:00）、奈落棟の参加者は試合中なので動かない
     if (state.phase === 'watch' && state.broadcast?.players.includes(id)) continue;
     if ((a.busyUntil ?? 0) > state.simTime) continue;
     const roomBefore = a.pos.room;
@@ -906,7 +906,7 @@ export function tickNpcs(state: GameState, dt: number, heroBusy: boolean): Brain
         a.nextThink = Math.min(a.nextThink, state.simTime + rng.int(0, 3000));
       }
     }
-    // 監獄マッチ速報が始まったら、のんびり過ごしている人は見に行くか考え直す（基本みんな見に集まる。2026-12-05 本人）
+    // 奈落マッチ速報が始まったら、のんびり過ごしている人は見に行くか考え直す（基本みんな見に集まる。2026-12-05 本人）
     if (state.phase === 'watch' && state.broadcast && a.house !== 'prison' && !state.flags[`bcq:${state.day}:${id}`]) {
       state.flags[`bcq:${state.day}:${id}`] = true;
       if (a.goal && (a.goal.kind === 'wander' || a.goal.kind === 'explore' || (a.goal.kind === 'rest' && !a.goal.note))) {

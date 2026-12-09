@@ -6,7 +6,7 @@ import { simulate } from './helpers';
 
 const P = ALL_IDS.slice(0, 3);
 
-describe('S07 嘘つきダイス（監獄棟の食卓）', () => {
+describe('S07 嘘つきダイス（奈落棟の食卓）', () => {
   it('宣言は上げるしかない（個数を増やすか、同じ個数で大きい目）', () => {
     expect(higher(undefined, 1, 1)).toBe(true);
     expect(higher({ by: 0, n: 2, f: 4 }, 2, 5)).toBe(true);
@@ -60,7 +60,7 @@ describe('S07 嘘つきダイス（監獄棟の食卓）', () => {
 });
 
 import { S08, s08Zone } from '../src/matches/s08';
-describe('S08 腕立て勝負（監獄棟の運動の一角）', () => {
+describe('S08 腕立て勝負（奈落棟の運動の一角）', () => {
   it('2 人の回数が出るまで相手の回数は見えない。多い方の勝ち', () => {
     const s = S08.init(P.slice(0, 2), Rng.from(1));
     S08.submit(s, P[1], { t: 'done', reps: 12 });

@@ -112,14 +112,14 @@ export const MATCHES: Record<string, MatchEngine> = {
   // DAY1 試作（docs/day1_proto.md）。日程・抽選・一覧（CATALOG）には入れない。開発者メニューの試作からだけ使う
   asm: ASM_ENGINE,
   cg: CG,
-  // DAY2 メインマッチ候補の試作（docs/heist_proto.md）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
+  // DAY2 クラウン・マッチ候補の試作（docs/heist_proto.md）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
   hs: HS,
   ob: OB,
   ct: withSocial(CT, applyCtSocial),
 
-  // DAY2 メインマッチ②の候補（docs/contraband_proto.md、仮 ID）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
+  // DAY2 クラウン・マッチ②の候補（docs/contraband_proto.md、仮 ID）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
   crown_contraband: CONTRABAND,
-  // DAY3 メインマッチの試作（docs/day3_proto.md、仮 ID）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
+  // DAY3 クラウン・マッチの試作（docs/day3_proto.md、仮 ID）。日程・抽選・一覧には入れない。開発者メニューからだけ使う
   crown_insight: INSIGHT,
   crown_signal: SIGNAL,
   // DAY1 新クラウン・インサイト（本人と ChatGPT の仕様 2026-12-03、docs/cin.md）
@@ -127,7 +127,7 @@ export const MATCHES: Record<string, MatchEngine> = {
   // DAY2 クラウン・クエスト（本人と ChatGPT の仕様 FALSE_CROWN_Quest_CC_v1、2026-12-03、docs/quest.md）
   quest: withSocial(QUEST, applyQuestSocial),
   ark: withSocial(ARK, applyArkSocial),
-  // メインマッチが準備中の日の代わり（棟分けだけ。matches/hold.ts）
+  // クラウン・マッチが準備中の日の代わり（棟分けだけ。matches/hold.ts）
   hold: HOLD,
 };
 
@@ -175,14 +175,14 @@ export const CATALOG: CatalogEntry[] = [
   { id: 's04', name: '記憶カード', group: 'sub', players: '2人' },
   { id: 's05', name: 'ダイスパズル', group: 'sub', players: '2人' },
   { id: 's06', name: 'ミニジグソー', group: 'sub', players: '1〜2人' },
-  // 監獄棟の食卓の遊び（2026-12-01）
+  // 奈落棟の食卓の遊び（2026-12-01）
   { id: 's07', name: '嘘つきダイス', group: 'sub', players: '2〜4人' },
   { id: 's08', name: '腕立て勝負', group: 'sub', players: '2人' },
-  // v11 の 35 競技の後に足した物（docs/lineup.md）。監獄版は元の競技と同じ大会には出ない
-  { id: 'q02', name: 'フラッグ・フラッシュ（監獄版）', group: 'prison', players: '2〜4人' },
-  { id: 'q03', name: 'ツイン・リンク（監獄版）', group: 'prison', players: '3〜4人' },
-  { id: 'q05', name: 'ナンバー・リレー（監獄版）', group: 'prison', players: '2・4人' },
-  // 新しいメインマッチの試作（new_main_matches の設計案。仮名）。日程にはまだ入れない
+  // v11 の 35 競技の後に足した物（docs/lineup.md）。奈落版は元の競技と同じ大会には出ない
+  { id: 'q02', name: 'フラッグ・フラッシュ（奈落版）', group: 'prison', players: '2〜4人' },
+  { id: 'q03', name: 'ツイン・リンク（奈落版）', group: 'prison', players: '3〜4人' },
+  { id: 'q05', name: 'ナンバー・リレー（奈落版）', group: 'prison', players: '2・4人' },
+  // 新しいクラウン・マッチの試作（new_main_matches の設計案。仮名）。日程にはまだ入れない
   { id: 'mk', name: '市場予測（試作）', group: 'main', players: '3〜12人' },
 ];
 

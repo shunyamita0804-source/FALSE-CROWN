@@ -21,7 +21,12 @@ export type NpcId =
   | 'npc_10_kujo'
   | 'npc_11_kisaragi'
   | 'npc_12_kuze'
-  | 'npc_15_helena';
+  | 'npc_15_helena'
+  | 'npc_16_yulia'
+  | 'npc_17_allen'
+  | 'npc_18_lance'
+  | 'npc_19_celine'
+  | 'npc_20_marlene';
 export type CharId = HeroId | NpcId;
 
 /**
@@ -203,6 +208,46 @@ const BASE: CharacterBase[] = [
     favoriteRooms: ['study', 'talk_room'],
     rules: {},
   },
+  {
+    id: 'npc_16_yulia', gender: 'f', age: 22, job: 'フリーター',
+    profile: '勘の鋭いフリーター。口数は少ないが、言うことは核心を突く。',
+    secret: '家の事情で、高校に十分通えなかった。',
+    palette: { hair: '#a8492e', skin: '#f6dccb', coat: '#2a2a2e', accent: '#c0c0c8', pants: '#1c1c22' },
+    favoriteRooms: ['talk_room', 'study'],
+    rules: {},
+  },
+  {
+    id: 'npc_17_allen', gender: 'm', age: 23, job: 'フリーター',
+    profile: 'この手の番組が大好きなフリーター。熱くて、まっすぐ。',
+    secret: '局に何十回も電話して、招待状を手に入れた。',
+    palette: { hair: '#9a4f2c', skin: '#f2d6c0', coat: '#8e3a32', accent: '#e8e2da', pants: '#3a3a3e' },
+    favoriteRooms: ['game_room', 'dining'],
+    rules: {},
+  },
+  {
+    id: 'npc_18_lance', gender: 'm', age: 21, job: '美容師',
+    profile: '女の子に目がない美容師。軽く見えて、本音は見せない。',
+    secret: '本当は自分の店を持ちたい。',
+    palette: { hair: '#a09488', skin: '#f2d8c4', coat: '#2a1e22', accent: '#c86a80', pants: '#1e1a1c' },
+    favoriteRooms: ['dining', 'main_arena'],
+    rules: {},
+  },
+  {
+    id: 'npc_19_celine', gender: 'f', age: 20, job: '大学生・キャバ嬢',
+    profile: '大学生でキャバ嬢。男を転がすのが得意な小悪魔。',
+    secret: '本当は、誰かにちゃんと選ばれたいと思っている。',
+    palette: { hair: '#ecc878', skin: '#fae2d4', coat: '#f0e8e0', accent: '#2e6a48', pants: '#4a6a9a' },
+    favoriteRooms: ['dining'],
+    rules: {},
+  },
+  {
+    id: 'npc_20_marlene', gender: 'f', age: 44, job: '主婦',
+    profile: '世話焼きの主婦。のんびり見えて、票を読むのは誰より冷静。',
+    secret: '夫の会社が倒産し、家族のために参加した。',
+    palette: { hair: '#7a5236', skin: '#f2d4bc', coat: '#5e6048', accent: '#e8dcc8', pants: '#4a3a2e' },
+    favoriteRooms: ['dining'],
+    rules: { keepsContracts: true },
+  },
 ];
 
 // ---- 表示名（内部ID → 名前）。改名は npc_names.json だけで行う ----
@@ -232,7 +277,13 @@ export const NAMED_IDS = Object.keys(NAMES.characters);
  * 名前を文に直接書くと改名の時に漏れるので、データの文章ではこの書き方を使う。
  * 日本語の文中の {name:…} は空白を詰める（画面の名札など .name は空白入りのまま）。
  */
+let heroGenderOf: () => 'm' | 'f' | undefined = () => undefined;
+/** 主人公の性別の出どころ（{chan} の置き換えに使う。app から一度だけ登録） */
+export function setHeroGenderSource(fn: () => 'm' | 'f' | undefined): void { heroGenderOf = fn; }
+
 export function fillNames(text: string, lang: string = getLang()): string {
+  // {chan}：主人公を「〇〇ちゃん／〇〇くん」と呼ぶ人（ランス）の敬称。英語では付けない
+  if (text.includes('{chan}')) text = text.replace(/\{chan\}/g, lang === 'ja' ? (heroGenderOf() === 'f' ? 'ちゃん' : 'くん') : '');
   return text.replace(/\{(name|short|kana):([a-z0-9_]+)\}/g, (all, k: keyof DisplayName, id: string) => {
     if (!(id in NAMES.characters)) return all;
     const v = displayName(id, lang)[k];
@@ -308,8 +359,13 @@ const ALL_DEFS: CharacterDef[] = BASE.map((b) => {
   }
   return def;
 });
-/** 候補の全員（参加者の抽選の元。ユリウスなど 2 周目の人は入れない） */
-export const POOL_NPCS: CharacterDef[] = ALL_DEFS.slice();
+/**
+ * 本編から外した人（2026-12-09 本人：ヴィクターとアルバートを外し、追加の 5 人を入れる）。定義と台詞は古いセーブのために残すが、
+ * 抽選・図鑑には出さない
+ */
+export const RETIRED_IDS: readonly NpcId[] = ['npc_08_dojima', 'npc_12_kuze'];
+/** 候補の全員（参加者の抽選の元。ユリウスなど 2 周目の人は入れない）。2026-12-09 から 15 人 */
+export const POOL_NPCS: CharacterDef[] = ALL_DEFS.filter((n) => !RETIRED_IDS.includes(n.id));
 export const POOL_IDS: NpcId[] = POOL_NPCS.map((n) => n.id);
 
 /** 定義のある全員（今回の参加者でない人も引ける） */
@@ -317,8 +373,11 @@ export const NPC_BY_ID: Record<NpcId, CharacterDef> = Object.fromEntries(ALL_DEF
 
 /** 1 回のゲームに出る NPC の人数（主人公を入れて 12 人） */
 export const CAST_SIZE = 11;
-/** 抽選しない時の顔ぶれ（テスト・開発者メニュー・古いセーブ）。候補の表の先頭から 11 人 */
-export const DEFAULT_CAST: NpcId[] = POOL_IDS.slice(0, CAST_SIZE);
+/**
+ * 抽選しない時の顔ぶれ（テスト・開発者メニュー・古いセーブ）。2026-12-09 の入れ替え前の先頭 11 人（レオン〜アルバート）のまま。
+ * 個室の ID（ROOM_SLOTS）と並びが合い、古いセーブも同じ顔ぶれで続けられる。新しい大会の顔ぶれは drawCast（POOL_IDS から抽選）
+ */
+export const DEFAULT_CAST: NpcId[] = ['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_09_asahina', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_12_kuze'];
 
 /**
  * 今回のゲームの参加者（2026-12-01 本人：ゲームを始めるたびに候補から 12 人が決まる）。

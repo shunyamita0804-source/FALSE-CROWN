@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>裏の性格 編集</title>
+<title>性格と能力 編集</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;800&family=Zen+Old+Mincho:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -20,7 +20,12 @@ h1{font:700 28px/1.1 "Zen Old Mincho",serif;margin:0 0 4px;color:var(--gold);tex
 .sub{color:var(--mute);font-size:14px;margin:0}
 .tabs{display:flex;gap:8px;margin-top:12px}.tabs button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 15px "Noto Sans JP",sans-serif}.tabs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#2a2412}
 .sum{font:800 20px "Noto Sans JP",sans-serif;color:var(--gold)}
-.who{display:flex;gap:8px;overflow-x:auto;padding:12px max(4vw,14px);scroll-snap-type:x mandatory;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+.who{position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line);padding:10px 0 12px}
+.who .gs,.who .ps{display:flex;gap:8px;overflow-x:auto;padding:0 max(4vw,14px);scroll-snap-type:x mandatory;scroll-padding-inline:max(4vw,14px)}
+.who .gs{margin-bottom:8px}
+.who .gs{gap:6px}
+.who .gs button{min-height:36px;padding:4px 10px;border-radius:10px;font-size:13px;background:transparent;color:var(--mute)}
+.who .gs button[aria-pressed=true]{background:#2a2412;color:var(--gold);border-color:var(--gold)}
 .who button{flex:none;scroll-snap-align:start;min-height:44px;padding:6px 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Noto Sans JP",sans-serif;position:relative}
 .who button[aria-pressed=true]{background:var(--gold);color:#1a1408;border-color:var(--gold)}
 .who button.ch::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red)}
@@ -30,6 +35,7 @@ main{padding:12px max(4vw,14px);max-width:1100px;margin:0 auto}
 .file .job{color:var(--mute);font-size:14px}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tag{font-size:13px;padding:3px 10px;border-radius:12px;background:#2a2638;color:var(--ink)}
+.tag.d{background:#2a2412;color:var(--gold);border:1px dashed var(--gold2)}.tag.o{background:#2a2a2a;color:var(--mute);border:1px dashed var(--line)}
 .tag.g{background:#3a3016;color:#f3d991}.tag.r{background:#3b1f22;color:#f4a9a3}.tag.b{background:#1c2c40;color:#a9cdf4}
 .grp{margin:18px 0 6px;font:700 15px "Noto Sans JP",sans-serif;color:var(--gold)}
 .grid{display:grid;gap:10px}
@@ -96,6 +102,8 @@ const all_vals = { hidden: clone(DATA.defaults), ability: clone(DATA.abilityDefa
 let vals = all_vals.hidden;
 const CORE = ['logic', 'memory', 'observation', 'strategy', 'negotiation'];
 let cur = PEOPLE[0].id;
+const GROUPS = (DATA.groups || [{ key: 'now', label: '参加者' }]).filter((g) => PEOPLE.some((p) => (p.group || 'now') === g.key));
+let grp = PEOPLE[0].group || 'now';
 let dirty = false, db = null, saving = false;
 const $ = (id) => document.getElementById(id);
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -120,10 +128,19 @@ function changed(id) {
   return Object.keys(SHEETS).some((k) => SHEETS[k].traits.some((t) => all_vals[k][id][t.key] !== SHEETS[k].defaults[id][t.key]));
 }
 function renderWho() {
-  $('who').innerHTML = PEOPLE.map((p) => {
+  const inG = (p, g) => (p.group || 'now') === g;
+  const gs = GROUPS.length > 1 ? `<div class="gs">${GROUPS.map((g) => {
+    const n = PEOPLE.filter((p) => inG(p, g.key)).length;
+    const ch = PEOPLE.some((p) => inG(p, g.key) && changed(p.id));
+    return `<button type="button" data-g="${esc(g.key)}" aria-pressed="${g.key === grp}" class="${ch ? 'ch' : ''}">${esc(g.label)} ${n}</button>`;
+  }).join('')}</div>` : '';
+  const ps = PEOPLE.filter((p) => inG(p, grp)).map((p) => {
     const ch = changed(p.id);
     return `<button type="button" data-id="${esc(p.id)}" aria-pressed="${p.id === cur}" class="${ch ? 'ch' : ''}">${esc(p.name)}</button>`;
   }).join('');
+  const keep = [...$('who').querySelectorAll('.gs,.ps')].map((x) => x.scrollLeft);
+  $('who').innerHTML = `${gs}<div class="ps">${ps}</div>`;
+  [...$('who').querySelectorAll('.gs,.ps')].forEach((x, i) => { x.scrollLeft = keep[i] || 0; });
 }
 
 function renderFile() {
@@ -131,7 +148,9 @@ function renderFile() {
   const a = all_vals.ability[cur];
   const sum = CORE.reduce((x, k) => x + a[k], 0);
   const abil = sheet === 'ability' ? `<div class="tags"><span class="tag">5 能力の合計 <span class="sum">${sum}</span>（ふつうの人の目安 35）</span></div>` : '';
-  $('file').innerHTML = `<div class="nm">${esc(p.name)}</div><div class="job">${esc(p.job)}・${esc(p.profile)}</div><div class="tags">${tags(all_vals.hidden[cur]).map(([c, s]) => `<span class="tag ${c}">${esc(s)}</span>`).join('') || '<span class="tag">目立つ癖はない（ふつう）</span>'}</div>${abil}`;
+  const note = p.draft ? '<div class="tags"><span class="tag d">まだゲームに入っていない人。値は本編に入れる時に使います</span></div>'
+    : p.group === 'out' ? '<div class="tags"><span class="tag o">本編から外した人。保存した値はそのまま残します</span></div>' : '';
+  $('file').innerHTML = `<div class="nm">${esc(p.name)}</div><div class="job">${esc(p.job)}・${esc(p.profile)}</div>${note}<div class="tags">${tags(all_vals.hidden[cur]).map(([c, s]) => `<span class="tag ${c}">${esc(s)}</span>`).join('') || '<span class="tag">目立つ癖はない（ふつう）</span>'}</div>${abil}`;
 }
 
 function renderTraits() {
@@ -176,6 +195,15 @@ $('tabs').addEventListener('click', (e) => {
   all();
 });
 $('who').addEventListener('click', (e) => {
+  const g = e.target.closest('button[data-g]');
+  if (g) {
+    grp = g.dataset.g;
+    const first = PEOPLE.find((p) => (p.group || 'now') === grp);
+    if (first) cur = first.id;
+    all();
+    window.scrollTo({ top: 0 });
+    return;
+  }
   const b = e.target.closest('button[data-id]');
   if (!b) return;
   cur = b.dataset.id;

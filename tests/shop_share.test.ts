@@ -1,5 +1,5 @@
 /**
- * ピースの使い道の 2 本目（2026-12-06 本人案「ピースを優勝の鍵に」）：ワゴン・監獄棟の売店の品、ピースを分けてもらう・相手から渡してくる。
+ * メダルの使い道の 2 本目（2026-12-06 本人案「メダルを優勝の鍵に」）：ワゴン・奈落棟の売店の品、メダルを分けてもらう・相手から渡してくる。
  */
 import { describe, expect, it } from 'vitest';
 import { freshState } from './helpers';
@@ -12,7 +12,7 @@ import lifeJson from '../src/data/life.json';
 const R = 'npc_11_kisaragi' as NpcId;
 const D = 'npc_07_tachibana' as NpcId;
 
-describe('ワゴン・監獄棟の売店', () => {
+describe('ワゴン・奈落棟の売店', () => {
   it('品は 3 か所に分かれ、冷蔵庫にはワゴン・売店の品が並ばない。値段はワゴン 2〜3・売店 1〜2', () => {
     expect(shopItems('wagon').length).toBe(14);
     expect(shopItems('canteen').length).toBe(9);
@@ -37,7 +37,7 @@ describe('ワゴン・監獄棟の売店', () => {
     expect(shopOf(s, 'wagon').day).toBe(3);
   });
 
-  it('買うと値段のピースが減って袋に入る。足りない・袋がいっぱい・売り切れ・売店は 1 日 3 つまで', () => {
+  it('買うと値段のメダルが減って袋に入る。足りない・袋がいっぱい・売り切れ・売店は 1 日 3 つまで', () => {
     const s = freshState(7);
     s.day = 2;
     const [a, b] = Object.keys(shopOf(s, 'wagon').stock) as ItemId[];
@@ -59,7 +59,7 @@ describe('ワゴン・監獄棟の売店', () => {
     expect(buyItem(s, 'canteen', cs[3])).toBe('limit');
   });
 
-  it('ワゴンの大好きな品は +12 で、その人だけの一言。好きは +6。売店の品は監獄棟の人に 1.5 倍', () => {
+  it('ワゴンの大好きな品は +12 で、その人だけの一言。好きは +6。売店の品は奈落棟の人に 1.5 倍', () => {
     const s = freshState(9);
     s.day = 2;
     lifeOf(s).bag.push({ id: 'rose', day: 2 });
@@ -73,7 +73,7 @@ describe('ワゴン・監獄棟の売店', () => {
     const d0 = friendOf(s, D);
     giveItem(s, D, 'jar_pudding');
     expect(friendOf(s, D) - d0).toBe(LIFE.giftSpecial.like);
-    // 監獄棟の人に、売店の便箋（ダニーの大好き）
+    // 奈落棟の人に、売店の便箋（ダニーの大好き）
     s.day = 3;
     s.actors[D].house = 'prison';
     lifeOf(s).bag.push({ id: 'letters', day: 3 });
@@ -97,7 +97,7 @@ describe('ワゴン・監獄棟の売店', () => {
   });
 });
 
-describe('ピースを分けてもらう・相手から渡してくる', () => {
+describe('メダルを分けてもらう・相手から渡してくる', () => {
   it('全員に頼んだ時の 3 通りと、自分から渡す時の台詞がある', () => {
     for (const id of POOL_IDS) {
       const L = shareLines(id as NpcId)!;
@@ -143,7 +143,7 @@ describe('ピースを分けてもらう・相手から渡してくる', () => {
     expect(t.actors[R].rel.hero.like).toBeLessThan(like0);
   });
 
-  it('自分から渡してくるのは、仲の良い人・同盟の仲間で、主人公の手持ちが少ない時か監獄棟にいる時だけ。2 日あける', () => {
+  it('自分から渡してくるのは、仲の良い人・同盟の仲間で、主人公の手持ちが少ない時か奈落棟にいる時だけ。2 日あける', () => {
     const s = freshState(15);
     s.day = 3;
     s.actors.hero.pieces = 8;

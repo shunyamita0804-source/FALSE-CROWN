@@ -54,7 +54,7 @@ export interface DoorDef {
   markY?: number;
   /** 名前の札を壁の名札（絵）に貼る位置 [x, y, depth]（ピクセル）。人より奥に描く。省略は扉の手前に浮かせる */
   plate?: [number, number, number];
-  /** 絵の案内板に行き先が日本語で書いてある出入口。日本語の時は名前の札を重ねない（監獄の出口の鉄格子、2026-12-01 本人の指摘「名札が二重」） */
+  /** 絵の案内板に行き先が日本語で書いてある出入口。日本語の時は名前の札を重ねない（奈落の出口の鉄格子、2026-12-01 本人の指摘「名札が二重」） */
   signArt?: boolean;
   /** 横の案内板にゲームが行き先を書く出入口（どの言語でも）。名前の札を重ねない */
   noPlate?: boolean;
@@ -111,7 +111,7 @@ export interface RoomDef {
   lightsOff?: string;
   /** 背景の上に原寸で置く小さな絵（トイレ前室の案内板など。当たり判定なし。x, y は左上のピクセル） */
   decals?: { image: string; x: number; y: number; w: number; h: number; depth: number; underlay?: true; blend?: 'add' }[];
-  /** 案内板の文字（板の中心。文字は rooms の訳を通す。監獄棟の水回りの無地の板） */
+  /** 案内板の文字（板の中心。文字は rooms の訳を通す。奈落棟の水回りの無地の板） */
   signs?: { text: string; x: number; y: number; depth: number; size?: number; color?: string }[];
   /** 画面より狭い部屋の置き方（省略は真ん中）。right は画面の右の端に寄せる（左の壁の入口を左下のスティックから離す） */
   viewAlign?: 'right';
@@ -200,7 +200,7 @@ function bedroom(owner: string, i: number): RoomSrc {
 
 
 /**
- * 監獄棟のトイレ・シャワー（本人納品の監獄 水回り v1、2026-11-30、docs/prison_wc.md）。各 1280×720 の 1 画面（20×12 マス）。
+ * 奈落棟のトイレ・シャワー（本人納品の奈落 水回り v1、2026-11-30、docs/prison_wc.md）。各 1280×720 の 1 画面（20×12 マス）。
  * - 前室：上の壁に扉 3 つ（左＝男性用・中央＝共同牢・右＝女性用）。扉は部品（data/furniture.json の prison_toilet・prison_shower）で、
  *   人が通る時だけ開いた絵（直し v2 の内開き 80 度）にする（door.pass）。
  * - 内部：男女は同じ絵。背景は不透過で、床・壁だけ。便器・洗面台・棚・かご・仕切り・壁の前景は部品（decals）で、描き順は納品の phase と sort_y。
@@ -220,7 +220,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     { image: `${P}t_lamp_right_on`, x: 984, y: 148, w: 32, h: 84, depth: 300.282 },
     { image: `${P}t_exit_wall_foreground`, x: 0, y: 632, w: 1280, h: 52, depth: 500 },
   ];
-  // 引き戸の上のレール（監獄 1201b）：入口の上から左の壁の戸袋まで。閉じた板の左上から (−174, −10)。個室の前の壁（200）より手前
+  // 引き戸の上のレール（奈落 1201b）：入口の上から左の壁の戸袋まで。閉じた板の左上から (−174, −10)。個室の前の壁（200）より手前
   const rails = (...xs: number[]) => xs.map((x) => ({ image: `${P}cubicle_door_rail`, x: x - 174, y: 46, w: 350, h: 24, depth: 205 }));
   const toiletDecals = [
     { image: `${P}t_toilet_1_shadow`, x: 433, y: 186, w: 70, h: 28, depth: 0.3 },
@@ -229,7 +229,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     { image: `${P}t_toilet_2`, x: 789, y: 78, w: 56, h: 111, depth: 100.205 },
     { image: `${P}t_cubicle_side_foreground`, x: 375, y: 0, w: 534, h: 283, depth: 190 },
     { image: `${P}t_cubicle_front_foreground`, x: 0, y: 0, w: 1280, h: 288, depth: 200 },
-    // 洗面台（監獄 1201b：正面から見た壁付きの流しと小さな鏡が 1 枚）。正面向きの絵なので、右の壁ぎわでなく奥の壁の右寄りに 2 台並べる
+    // 洗面台（奈落 1201b：正面から見た壁付きの流しと小さな鏡が 1 枚）。正面向きの絵なので、右の壁ぎわでなく奥の壁の右寄りに 2 台並べる
     //（右の壁ぎわに置くと床の真ん中に立って見えた）。前のマス（横 16・18、縦 4）で上を向いて使う
     { image: `${P}p_washstand`, x: 1035, y: 121, w: 100, h: 170, depth: 300.29 },
     { image: `${P}p_washstand`, x: 1140, y: 121, w: 100, h: 170, depth: 300.29 },
@@ -255,7 +255,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     { image: `${P}s_changing_bench_2_foreground`, x: 744, y: 177, w: 32, h: 88, depth: 100.274 },
     { image: `${P}s_cubicle_side_foreground`, x: 370, y: 0, w: 541, h: 283, depth: 190 },
     { image: `${P}s_cubicle_front_foreground`, x: 0, y: 0, w: 1280, h: 288, depth: 200 },
-    // タオル棚（タオル込み 1 枚）と返却かご（監獄 1201b）
+    // タオル棚（タオル込み 1 枚）と返却かご（奈落 1201b）
     { image: `${P}p_towel_shelf`, x: 1112, y: 71, w: 96, h: 290, depth: 300.36 },
     { image: `${P}p_return_basket`, x: 1120, y: 382, w: 80, h: 120, depth: 300.502 },
     ...rails(374, 739),
@@ -266,7 +266,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
     const door = g === 'm' ? 'to_male' : 'to_female';
     const pre = `p${kind[0]}_${g}`;
     return {
-      id, name: `監獄棟 ${g === 'm' ? '男性用' : '女性用'}${kind === 'toilet' ? 'トイレ' : 'シャワー室'}`, floor: 'B1', area: 'prison', theme: 'prison', w: 20, h: 12, ph: 720,
+      id, name: `奈落棟 ${g === 'm' ? '男性用' : '女性用'}${kind === 'toilet' ? 'トイレ' : 'シャワー室'}`, floor: 'B1', area: 'prison', theme: 'prison', w: 20, h: 12, ph: 720,
       image: `maps/b1/prison_${kind}_interior`, gender: g,
       walk: kind === 'toilet' ? [[1,4,18,9]] : [[1,4,16,7],[1,8,18,9]],
       block: [],
@@ -290,7 +290,7 @@ function prisonWc(kind: 'toilet' | 'shower'): RoomSrc[] {
   };
   return [
     {
-      id: vest, name: `監獄棟 ${name}`, floor: 'B1', area: 'prison', theme: 'prison', w: 20, h: 12, ph: 720, image: 'maps/b1/prison_wc_vestibule',
+      id: vest, name: `奈落棟 ${name}`, floor: 'B1', area: 'prison', theme: 'prison', w: 20, h: 12, ph: 720, image: 'maps/b1/prison_wc_vestibule',
       walk: [[1,4,18,9]],
       block: [],
       doors: [
@@ -664,7 +664,7 @@ const ROOMS_SRC: RoomSrc[] = [
       {id:'dining_return',x:22,y:6,text:'返却台。食べ終えた食器はここへ戻す。',event:'dining_meal',area:[21,4,24,5]},
       // 冷蔵庫（返却台の右、柱の間のくぼみの造り付け。建物② 1202_1 の絵、2026-12-02）。品は無料で 1 日 2 つまで（本人の決定 2026-11-30、core/life.ts）
       {id:'living_fridge',x:27,y:6,mark:[1763,170],text:'',event:'fridge',area:[26,4,29,5]},
-      // ワゴン（返却台の右端の前、冷蔵庫の左下。2026-12-06 本人「ピースで交換できる物を他にも」）：2〜3 ピースの特別な品。絵は仮（タオルのワゴンに品を載せた）。正式な絵は依頼 ZIP
+      // ワゴン（返却台の右端の前、冷蔵庫の左下。2026-12-06 本人「メダルで交換できる物を他にも」）：2〜3 メダルの特別な品。絵は仮（タオルのワゴンに品を載せた）。正式な絵は依頼 ZIP
       {id:'living_wagon',x:24,y:8,mark:[1568,372],text:'',event:'wagon',area:[24,7,24,7]},
       // 生活棟の裏ゲームの錠は、談話室・書斎の完成素材（2026-11-29）で書斎の左の壁の隠し本棚へ移した。ここはふつうの本棚
       {id:'living_bookcase',x:47,y:6,mark:[3194,140],text:'壁際の本棚。小説や画集が並んでいる。',area:[46,1,53,5]},
@@ -911,7 +911,7 @@ const ROOMS_SRC: RoomSrc[] = [
     // 待機：納品の待機候補 (220,520)・(340,520) に近い 2 点だけ（満員なら列を延ばさない＝world/toilet.ts）
     spots: S([[3,7],[5,7]]),
   },
-  // 監獄棟のトイレ・シャワー（共同牢の下の壁の小さな扉の先）。本人納品の監獄 水回り v1（2026-11-30、docs/prison_wc.md）。
+  // 奈落棟のトイレ・シャワー（共同牢の下の壁の小さな扉の先）。本人納品の奈落 水回り v1（2026-11-30、docs/prison_wc.md）。
   // 生活棟のトイレ・シャワーと同じ作り（前室＋男女の内部、個室の予約・施錠は world/toilet.ts）。前室の絵はトイレ・シャワーで同じ。
   ...(['toilet', 'shower'] as const).flatMap((k): RoomSrc[] => prisonWc(k)),
   {
@@ -926,19 +926,19 @@ const ROOMS_SRC: RoomSrc[] = [
     id: 'main_hall', name: '中央ホール', floor: '1F', area: 'ground', theme: 'arena', w: 32, h: 22, image: 'maps/1f/main_hall',
     walk: [[1,7,30,18],[15,19,16,21]],
     block: [[1,9,1,12],[30,9,30,12],[4,8,7,11],[24,8,27,11],[3,14,8,18],[1,16,2,18],[24,14,29,18],[30,16,30,18]],
-    doors: [D('stairs_l','up',2,7,2,'dining','stairs','stairs_up','3F 生活棟'),D('stairs_r','up',28,7,2,'dining','stairs','stairs_up','3F 生活棟'),D('to_arena','left',1,13,2,'main_arena','to_reception','open','ゲームホール'),D('to_b1','right',30,13,2,'prison_cells','to_hall','iron','地下 監獄棟')],
-    inspects: [{id:'hall_shop',x:1,y:8,text:'交換所の窓口。ピースと引き換えに品物を受け取れる。',event:'shop'},{id:'hall_infirmary',x:30,y:8,text:'医務室の扉。今は閉まっている。'},{id:'hall_entrance',x:15,y:20,text:'正面玄関へ続く扉。大会期間中は施錠されている。表示板には残り日数が出ている。',event:'entrance_lock'},{id:'hall_board',x:23,y:7,text:'大会の掲示台。',event:'board'},{id:'hall_emblem',x:16,y:12,text:'床に描かれた王冠の紋章。中心だけ、石の色がわずかに違う。',event:'hall_emblem'}],
+    doors: [D('stairs_l','up',2,7,2,'dining','stairs','stairs_up','3F 生活棟'),D('stairs_r','up',28,7,2,'dining','stairs','stairs_up','3F 生活棟'),D('to_arena','left',1,13,2,'main_arena','to_reception','open','ゲームホール'),D('to_b1','right',30,13,2,'prison_cells','to_hall','iron','地下 奈落棟')],
+    inspects: [{id:'hall_shop',x:1,y:8,text:'交換所の窓口。メダルと引き換えに品物を受け取れる。',event:'shop'},{id:'hall_infirmary',x:30,y:8,text:'医務室の扉。今は閉まっている。'},{id:'hall_entrance',x:15,y:20,text:'正面玄関へ続く扉。大会期間中は施錠されている。表示板には残り日数が出ている。',event:'entrance_lock'},{id:'hall_board',x:23,y:7,text:'大会の掲示台。',event:'board'},{id:'hall_emblem',x:16,y:12,text:'床に描かれた王冠の紋章。中心だけ、石の色がわずかに違う。',event:'hall_emblem'}],
     spots: S([[16,9],[11,13],[20,13],[16,15],[10,9],[21,9],[13,17],[18,17],[9,13],[22,13],[19,17],[12,8]]),
   },
   {
     // ゲームホール（部屋 id は main_arena のまま）。v4（2026-12-03、建物② の納品 game_hall_v4、docs/hall.md「v4」）：
     // 横 2240 × 縦 1152（35 × 18 マス）。本人「ホールの移動がストレス」「人が団子になる」「審判台は要らない」で描き直した。
     // 左＝大型スクリーンと広場（発表の時の並び）、真ん中＝ラウンジ 2 組、右＝受付室・会議室 A（上の壁）・B・C（右の壁）の扉の固まり。
-    // 扉の固まりは前の版と同じ並び（横に 18 マス左へ）なので、会議室どうし・会議室と監獄棟の門の間の距離は前と同じで、スクリーン・リビングからは近くなった。
+    // 扉の固まりは前の版と同じ並び（横に 18 マス左へ）なので、会議室どうし・会議室と奈落棟の門の間の距離は前と同じで、スクリーン・リビングからは近くなった。
     // 家具（ソファー・テーブル・ハイテーブル・植物・扉）と当たり判定は data/furniture.json の main_arena。
     id: 'main_arena', name: 'ゲームホール', floor: '1F', area: 'ground', theme: 'arena', w: 35, h: 18, image: 'maps/1f/game_hall',
     // 下の壁の扉の枠・門の柱は壁より上（y≈908）まで張り出しているので、枠の前の縦 14 は歩けない（足元が枠の上に乗って見えるため）。
-    // 監獄棟の門は通路の中を歩く（左右の柱は前景の中）
+    // 奈落棟の門は通路の中を歩く（左右の柱は前景の中）
     walk: [[2,5,32,14],[22,15,26,17]],
     block: [[5,14,11,14],[20,14,21,14],[27,14,27,14],[17,5,20,5],[26,5,29,5]],
     // 手前の壁（前景、y 896）・スクリーンの枠・王冠・壇とその影（人より奥。壇の上は歩ける床なので当たり判定なし）
@@ -958,8 +958,8 @@ const ROOMS_SRC: RoomSrc[] = [
       D('to_meeting_a','up',26,6,4,'meeting_a','to_hall','double','会議室 A'),
       D('to_meeting_b','right',32,5,3,'meeting_b','to_hall','door','会議室 B'),
       D('to_meeting_c','right',32,9,3,'meeting_c','to_hall','door','会議室 C'),
-      // 監獄棟へ（下の壁の鉄格子の門の先）。門が閉じている間は縦 16 がふさがる（world/hallgate.ts）
-      D('to_prison','down',23,17,3,'prison_cells','to_hall','iron','監獄棟'),
+      // 奈落棟へ（下の壁の鉄格子の門の先）。門が閉じている間は縦 16 がふさがる（world/hallgate.ts）
+      D('to_prison','down',23,17,3,'prison_cells','to_hall','iron','奈落棟'),
     ],
     inspects: [
       {id:'arena_screen',x:8,y:5,mark:[512,200],text:'壇の後ろの大型スクリーン。競技中は、相場や盤面がここに映る。',event:'arena_screen',area:[2,1,13,4]},
@@ -981,7 +981,7 @@ const ROOMS_SRC: RoomSrc[] = [
     walk: [[1,4,18,11],[9,12,10,12],[6,1,7,3]],
     block: [[10,4,18,4],[3,4,5,4],[3,6,5,7],[14,6,16,7],[5,9,8,10],[12,9,14,10],[1,5,1,8],[18,5,18,8],[1,9,3,11],[16,9,18,11]],
     doors: [D('to_hall','down',9,12,2,'main_hall','to_shop','door','中央ホール')],
-    inspects: [{id:'shop_staff',x:6,y:1,text:'この先は職員用の通路。奥の扉には鍵がかかっていて進めない。'},{id:'shop_counter',x:13,y:5,text:'交換所のカウンター。ピースと引き換えに品物を受け取れる。',event:'shop'}],
+    inspects: [{id:'shop_staff',x:6,y:1,text:'この先は職員用の通路。奥の扉には鍵がかかっていて進めない。'},{id:'shop_counter',x:13,y:5,text:'交換所のカウンター。メダルと引き換えに品物を受け取れる。',event:'shop'}],
     spots: S([[10,7],[7,5],[11,7],[12,8]]),
   },
   {
@@ -1001,21 +1001,21 @@ const ROOMS_SRC: RoomSrc[] = [
     spots: S([[12,8],[9,9],[15,9],[14,11]]),
   },
   {
-    id: 'prison_hallway', name: '監獄棟 通路', floor: 'B1', area: 'prison', theme: 'prison', w: 28, h: 12, image: 'maps/b1/prison_hallway',
+    id: 'prison_hallway', name: '奈落棟 通路', floor: 'B1', area: 'prison', theme: 'prison', w: 28, h: 12, image: 'maps/b1/prison_hallway',
     walk: [[0,3,27,7],[13,1,14,2],[13,8,14,10]],
     block: [],
-    doors: [D('stairs_up','up',13,1,2,'main_hall','to_b1','iron','1F 中央ホール'),D('to_cells','down',13,10,2,'prison_cells','to_hall','iron','共同牢'),D('to_archive','left',0,3,5,'old_archive','to_hall','open','旧書庫'),D('to_arena','right',27,3,5,'prison_arena','to_hall','open','監獄マッチ会場')],
+    doors: [D('stairs_up','up',13,1,2,'main_hall','to_b1','iron','1F 中央ホール'),D('to_cells','down',13,10,2,'prison_cells','to_hall','iron','共同牢'),D('to_archive','left',0,3,5,'old_archive','to_hall','open','旧書庫'),D('to_arena','right',27,3,5,'prison_arena','to_hall','open','奈落マッチ会場')],
     inspects: [{id:'b1_pipe',x:20,y:3,text:'壁を古い配管が走っている。時々、水の流れる音がする。',event:'b1_noise'}],
     spots: S([[9,5],[18,5],[16,5],[5,6],[22,4]]),
   },
   {
-    // 監獄棟（共同牢）。監獄棟に入るのは 1 日に最大 4 人（DAY1〜3:4、4〜7:3、8〜10:2）なので、v7（2026-12-01、docs/prison.md）で 4 房に縮めた：
+    // 奈落棟（共同牢）。奈落棟に入るのは 1 日に最大 4 人（DAY1〜3:4、4〜7:3、8〜10:2）なので、v7（2026-12-01、docs/prison.md）で 4 房に縮めた：
     // 2720 × 1280 の 1 室に、上の 4 房（1 人 1 房、内開きの格子の扉）と看守の詰所、食卓・配膳台・会話の一角、運動と読書の一角。
-    // 背景と新しい家具は監獄の担当の納品 v7、房・格子・扉・食卓などは v6 の部品を並べ直した（scripts/compose-prison-v7.py → import-prison.py）。
+    // 背景と新しい家具は奈落の担当の納品 v7、房・格子・扉・食卓などは v6 の部品を並べ直した（scripts/compose-prison-v7.py → import-prison.py）。
     // 家具・席・房・歩けるマスは data/furniture.json の prison_cells。マスは 43 × 20（右の端の半マスは絵の外の壁）
     id: 'prison_cells', name: '共同牢', floor: 'B1', area: 'prison', theme: 'prison', w: 43, h: 20, px: [2720, 1280], image: 'maps/b1/prison_v11',
     walk: [],
-    // 下の壁ぎわ：扉・鉄格子・隠し通路の絵の上（トイレの扉 横 8〜10、ゲームホールの鉄格子の右の柱 横 19、監獄マッチの鉄格子〜隠し通路〜シャワーの扉 横 29〜33 の縦 16〜18）と
+    // 下の壁ぎわ：扉・鉄格子・隠し通路の絵の上（トイレの扉 横 8〜10、ゲームホールの鉄格子の右の柱 横 19、奈落マッチの鉄格子〜隠し通路〜シャワーの扉 横 29〜33 の縦 16〜18）と
     // 下の壁（縦 19）は歩かない（出入口へは縦 15 から下へ進む）。それ以外の縦 16〜18 はただの床なので歩ける
     //（2026-12-06 本人「シャワー室の右、ここ歩けない当たり判定と、何かあるような感じがする」。前は縦 16〜18 を横いっぱいふさいでいた）
     // 看守（詰所の右の柱の前に立つ係員。furniture.json の staff、2026-12-02）の足元のマスは通れない
@@ -1030,19 +1030,19 @@ const ROOMS_SRC: RoomSrc[] = [
       // 下の壁の鉄格子 2 つ（納品の exits）。鉄格子の絵の手前（縦 15）に立ち、下へ進む。
       // 鉄格子の絵の前の縦 16〜18 は歩かない（人が鉄格子の絵に隠れるため。scripts/import-prison.py）
       { ...D('to_hall','down',15,15,2,'main_arena','to_prison','iron','ゲームホール'), markX: 1040, markY: 1150, signArt: true },
-      { ...D('to_arena','down',25,15,2,'prison_arena','to_hall','iron','監獄マッチ会場'), markX: 1680, markY: 1150, signArt: true },
-      // 下の壁の小さな扉 2 つ（監獄棟のトイレ・シャワー）→ 前室の上の中央の扉と往復（監獄 水回り v1、docs/prison_wc.md）。
+      { ...D('to_arena','down',25,15,2,'prison_arena','to_hall','iron','奈落マッチ会場'), markX: 1680, markY: 1150, signArt: true },
+      // 下の壁の小さな扉 2 つ（奈落棟のトイレ・シャワー）→ 前室の上の中央の扉と往復（奈落 水回り v1、docs/prison_wc.md）。
       // 扉の絵は下の壁から上へ立ち上がって描いてあるので、扉の絵の上に人が乗らないよう、鉄格子と同じ縦 15（扉の絵の上の床）から下へ進む
       //（2026-12-01 本人の指摘「ドアの上にプレイヤーが乗ってしまっている」）。矢印と名札は扉の下（前の位置）のまま
       { ...D('to_toilet','down',9,15,2,'prison_toilet','to_prison','door','トイレ'), markX: 620, markY: 1219 },
       { ...D('to_shower','down',32,15,2,'prison_shower','to_prison','door','シャワー室'), markX: 2110, markY: 1219 },
-      // 第零牢への隠し扉：監獄の残りの部屋 v1 の隠し通路（下の壁、ふだんは壁）。h04_open の後だけ通れ、壁の石板が下がって下り階段が見える
+      // 第零牢への隠し扉：奈落の残りの部屋 v1 の隠し通路（下の壁、ふだんは壁）。h04_open の後だけ通れ、壁の石板が下がって下り階段が見える
       // （furniture.json の hidden_wall、5 枚の絵を送る）。開口部は x 1892〜2020 で、その上の床（横 30・31、縦 15）から下へ進む
       { ...D('secret','down',30,15,2,'cell_zero','from_cells','hidden','第零牢','h04_open'), markX: 1956, markY: 1219 },
     ],
     inspects: [
       // 調べる印は物の上に出す（mark。2026-12-01 本人の指摘「印は物に被せて。床についてる」）
-      // 看守の窓口（詰所の机。2026-12-06 本人「監獄棟にも監獄らしい物を」）：監獄棟の売店。机の前（縦 9）に立って上を向く
+      // 看守の窓口（詰所の机。2026-12-06 本人「奈落棟にも奈落らしい物を」）：奈落棟の売店。机の前（縦 9）に立って上を向く
       {id:'cells_canteen',x:32,y:9,mark:[2098,400],text:'',event:'canteen',area:[30,8,35,8]},
       {id:'cells_wash',x:28,y:14,mark:[1910,690],text:'配膳台の端に、タオルと水差しが置いてある。ここで顔を洗い、身支度を整えるらしい。',event:'bg_prison_c',area:[23,14,31,14]},
       // 銘板：前は出口と出口の間の壁（絵に銘板が無く、印が何も無い所を指していた）。看守の詰所の鍵掛けへ移した
@@ -1050,7 +1050,7 @@ const ROOMS_SRC: RoomSrc[] = [
       // 落書き：前は下の壁ぎわの床（縦 18、今は歩かない）。左の石壁（本棚の上）へ
       // 食卓の右端の木のカップとサイコロ：嘘つきダイス（S07、ui/subhub.ts の diceTableScreen）。席の立つ位置（横 15・17）とは重ならない。
       // 食卓は 4 人掛け（2026-12-03、data/prison_table4.json）で右端が x 1203 になったので、横 19 から調べる
-      // 食卓のまん中：監獄棟の夕食・朝食（2026-12-05 本人「監獄棟は監獄棟でご飯を食べる」）。誘う人を選んで同じ卓で食べる（app/meal.ts）
+      // 食卓のまん中：奈落棟の夕食・朝食（2026-12-05 本人「奈落棟は奈落棟でご飯を食べる」）。誘う人を選んで同じ卓で食べる（app/meal.ts）
       {id:'cells_meal',x:16,y:14,mark:[1055,690],text:'看守が運んできた食事が、食卓に並んでいる。',event:'prison_meal'},
       {id:'cells_dice',x:19,y:12,mark:[1158,712],text:'食卓の端に、木のカップとサイコロが置いてある。',event:'prison_dice'},
       // 運動用のマット：腕立て勝負（S08、ui/subhub.ts の pushupScreen）。腰かけの立つ位置（横 5・縦 12）とは重ならない
@@ -1060,9 +1060,9 @@ const ROOMS_SRC: RoomSrc[] = [
     spots: S([[4,9],[12,9],[19,10],[33,10],[3,15],[21,15],[36,12],[38,15]]),
   },
   {
-    // 監獄の残りの部屋 v1（2026-11-30）。家具・席・歩けるマスは data/furniture.json の prison_arena（scripts/import-prison-rooms.py）。
+    // 奈落の残りの部屋 v1（2026-11-30）。家具・席・歩けるマスは data/furniture.json の prison_arena（scripts/import-prison-rooms.py）。
     // 中央の競技区画は鉄柵で囲まれ、下の柵の出入口（扉の板は 12-06 に外した）から入る。出口は下の壁の鉄の扉（人が通る時だけ開いた絵）
-    id: 'prison_arena', name: '監獄マッチ会場', floor: 'B1', area: 'prison', theme: 'prison', w: 24, h: 18, px: [1536, 1152], image: 'maps/b1/prison_arena_v1',
+    id: 'prison_arena', name: '奈落マッチ会場', floor: 'B1', area: 'prison', theme: 'prison', w: 24, h: 18, px: [1536, 1152], image: 'maps/b1/prison_arena_v1',
     walk: [],
     block: [],
     // 卓の奥と手前の長椅子の上（縦 7・10）に立てた（2026-12-01 夜の機械点検）。座る時は奥が縦 6、手前が縦 11 から。調べる時も卓の手前（縦 11）に立つ
@@ -1113,7 +1113,7 @@ const ROOMS_SRC: RoomSrc[] = [
     spots: S([[12,12],[9,8],[14,8]]),
   },
   {
-    // 監獄の残りの部屋 v1（2026-11-30）。家具・席・歩けるマスは data/furniture.json の cell_zero（scripts/import-prison-rooms.py）。
+    // 奈落の残りの部屋 v1（2026-11-30）。家具・席・歩けるマスは data/furniture.json の cell_zero（scripts/import-prison-rooms.py）。
     // 共同牢の隠し通路（下の壁 横 30〜31）から入り、下の壁の鉄の扉から出入りする
     id: 'cell_zero', name: '第零牢', floor: 'B1', area: 'secret', theme: 'prison', w: 18, h: 14, px: [1152, 896], image: 'maps/b1/cell_zero_v1',
     walk: [],
@@ -1236,7 +1236,7 @@ export const ROOMS: Record<string, RoomDef> = Object.fromEntries(ROOMS_LIST.map(
 /**
  * 新しい館の構成（2026-11-28 本人承認。/mnt/project-files/facility_layout/facility_layout_plan.md）で、
  * 通常の動線から外した部屋。部屋の定義と絵は残す（古いセーブと開発者メニューのため）が、どの扉からもつながっていない。
- * 値は、古いセーブでその部屋にいた人を移す先（生活棟側の移し先。監獄棟の人は共同牢、B2 は入口の部屋）。
+ * 値は、古いセーブでその部屋にいた人を移す先（生活棟側の移し先。奈落棟の人は共同牢、B2 は入口の部屋）。
  */
 export const RETIRED_ROOMS: Record<string, string> = {
   living_lounge: 'dining', common_hall: 'dining', common_lounge: 'dining', garden: 'dining',
@@ -1258,7 +1258,7 @@ export const isRetired = (roomId: string): boolean => roomId in RETIRED_ROOMS;
  * （リビングのゲームホールの扉は 2026-11-29 にゲームホールの下の壁のリビング扉と往復。）
  */
 export const ONE_WAY_DOORS: Record<string, string> = {
-  // 旧の中央ホールの片道の扉 2 つ（監獄棟・受付室）は、中央ホールを通常の動線から外したので無くなった（2026-11-29）
+  // 旧の中央ホールの片道の扉 2 つ（奈落棟・受付室）は、中央ホールを通常の動線から外したので無くなった（2026-11-29）
 };
 
 /**
@@ -1293,7 +1293,7 @@ export function buildCollision(room: RoomDef, _flags?: Record<string, unknown>, 
     for (let y = Math.max(0, r[1]); y <= Math.min(room.h - 1, r[3]); y++) for (let x = Math.max(0, r[0]); x <= Math.min(room.w - 1, r[2]); x++) g[y][x] = v;
   };
   for (const r of room.walk) fill(r, false);
-  // 取り込みで決めた歩けるマス（監獄棟 v6。scripts/import-prison.py）
+  // 取り込みで決めた歩けるマス（奈落棟 v6。scripts/import-prison.py）
   for (const [x0, y, x1] of furnitureOf(room.id)?.tileWalk ?? []) fill([x0, y, x1, y], false);
   for (const r of room.block) fill(r, true);
   if (receptionCounterOn()) for (const r of room.counterBlock ?? []) fill(r, true);

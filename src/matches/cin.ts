@@ -5,7 +5,7 @@
  * 各段階：チーム内で答えの候補を出し（確信度 1〜3）、支持・反論し、全員 1 票の秘密投票で 1 つに決める。
  * 段階の締切で 3 チームの正誤を同時に発表（正解そのものは問題の終わりまで出さない）。正解したチームは
  * 段階に応じた点（20／12／8）を 4 人で分ける（全員の賛成で成立。時間切れは options.splitFallback）。
- * 受付で 1 ピース払うと、次の段階の文章ヒントだけ先に読める（本人だけ。伏せ字は開かない）。
+ * 受付で 1 メダル払うと、次の段階の文章ヒントだけ先に読める（本人だけ。伏せ字は開かない）。
  * チームへの「次のヒントは〇〇」の報告は本当でも嘘でもよく、ヒントが公開された時に照合される（推理信用度）。
  * 推理信用度は点に効かない公開の実績（初期 50、0〜100）。順位は個人の累計点、同点はアセンブルパズルの順位。
  *
@@ -237,7 +237,7 @@ export type CinMove =
   /** チームの取り組む答えを替える（後回し・前の答えに戻る。手番は使わない） */
   | { t: 'focus'; lane: number }
   | { t: 'buy'; desk?: boolean }
-  /** 同じチームの仲間に、受付でヒントを買ってきてもらう（手番を使わない。頼まれた人は自分のピースで買い、報告する。嘘もある。2026-12-03 本人） */
+  /** 同じチームの仲間に、受付でヒントを買ってきてもらう（手番を使わない。頼まれた人は自分のメダルで買い、報告する。嘘もある。2026-12-03 本人） */
   | { t: 'askbuy'; to: CharId }
   /** 頼まれて受付へ行った人が、会議室に戻った（会場が出す。戻ってから報告する） */
   | { t: 'back' }
@@ -246,7 +246,7 @@ export type CinMove =
   | { t: 'stepin' }
   /** 会議室の前まで来た別チームの人に会って、預かっていた話（1 文字・答え）を聞く */
   | { t: 'meet'; from: CharId }
-  /** 答えが分かったチームの人が、まだ解けていない別チームの人に、伏せ字を 1 文字だけこっそり教える（1 問に 1 回。ピースは動かない。2026-12-03 本人） */
+  /** 答えが分かったチームの人が、まだ解けていない別チームの人に、伏せ字を 1 文字だけこっそり教える（1 問に 1 回。メダルは動かない。2026-12-03 本人） */
   | { t: 'gift'; to: CharId; lane?: number }
   | { t: 'visit' }
   /** aside：受付から戻った時の報告（手番を使わない。「ヒントを買ってくる」と言って出た人。2026-12-04 本人） */
@@ -1321,7 +1321,8 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
         ?? [...cpuBelief(v, ctx).entries()].filter(([k]) => norm(k) !== norm(solvedText)).sort((a, b) => b[1] - a[1])[0]?.[0];
       // 裏切りやすさ（2026-12-03 本人了承で引き上げ）：守らない人のうち、基本の割合＋道徳心の低さ・欲・相手への不信
       const pLie = Math.max(0, Math.min(N.dealLieChance, N.dealLieBase + (50 - ps.morality) / 100 + (ps.greed - 50) / 200 + (50 - ctx.relation(to).trust) / 200 - ((v.bonds[to] ?? 50) - 50) / 100));
-      const lie = !honest && !!wrong && dr.chance(pLie);
+      // 主人公にだけ嘘をつかない人（アレン・ユリア）は、守らない時も違う答えは伝えない（行かないだけ）
+      const lie = !honest && !!wrong && !ctx.honestTo?.includes(to) && dr.chance(pLie);
       if (honest || lie) {
         if (!v.visited) return { t: 'visit' };
         return { t: 'xtell', to, text: honest ? solvedText : wrong! };
@@ -1331,7 +1332,7 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
   }
   const sk = matchSkill(CIN_ID, ctx.stats);
   const sharp = N.sharpBase + sk * N.sharpSkill;
-  // ヒントを買う（1 巡目、ピースがあれば。欲張りな人は控える）
+  // ヒントを買う（1 巡目、メダルがあれば。欲張りな人は控える）
   // 仲間に頼まれた（引き受けた）人は、受付で買ってくる
   if (v.askedBy && v.canBuy && ctx.pieces >= A.hintCost) return { t: 'buy' };
   if (v.round === 1 && v.canBuy && ctx.pieces >= A.hintCost && ctx.rng.chance(N.buyChance * (1.2 - ctx.personality.greed / 150))) return { t: 'buy' };
@@ -1344,7 +1345,7 @@ function npcTalk(v: CinView, ctx: AiCtx): CinMove {
     const xr = Rng.from(`cin:xhint|${me}|${to}|${v.qid}|${v.stage}`);
     if (to && xr.chance(N.xhintChance * (0.6 + (v.bonds[to] ?? 50) / 125))) {
       const ps = ctx.personality;
-      const lie = sabotaging(v, ctx) || xr.chance(Math.max(0, 0.25 + (50 - ps.morality) / 120 + (ps.greed - 50) / 200 - ((v.bonds[to] ?? 50) - 50) / 60));
+      const lie = !ctx.honestTo?.includes(to) && (sabotaging(v, ctx) || xr.chance(Math.max(0, 0.25 + (50 - ps.morality) / 120 + (ps.greed - 50) / 200 - ((v.bonds[to] ?? 50) - 50) / 60)));
       const others = v.clueMode ? lieTags(v.cands0, [...v.hints, ownClue]) : v.reportChoices.filter((x) => x !== v.bought);
       return { t: 'xhint', to, text: lie && others.length ? others[Math.floor(xr.next() * others.length)] : ownClue };
     }
@@ -1493,7 +1494,7 @@ function npcDeal(v: CinView, ctx: AiCtx): CinMove | null {
   const want = v.players.filter((x) => x !== ctx.self && x !== 'hero' && v.teamOf[x] && v.teamOf[x] !== v.myTeam && !v.deals.includes(x) && (ctx.allies.includes(x) || ctx.trueAllies?.includes(x) || ctx.relation(x).trust >= N.dealTrust))
     .sort((a, b) => ctx.relation(b).trust - ctx.relation(a).trust);
   if (!want.length || v.deals.length >= 2 || !ctx.rng.chance(N.dealChance * (0.5 + ps.ambition / 100))) return null;
-  // 見返りを付けて頼む人もいる（試合の後に払う約束。ピースに余裕があり、欲の弱い人ほど付ける。メダルは珍しい）
+  // 見返りを付けて頼む人もいる（試合の後に払う約束。メダルに余裕があり、欲の弱い人ほど付ける。救いの鍵は珍しい）
   const r = ctx.rng.next();
   const pay: CinDealPay | undefined = ctx.pieces >= 3 && r < N.dealPayChance * (1.3 - ps.greed / 100) ? { by: ctx.self, pieces: 2 }
     : r > 1 - N.dealMedalChance ? { by: ctx.self, medal: true } : undefined;
@@ -1720,7 +1721,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         if (m.t === 'report' && m.aside) return laneSolving(tm, laneOfMove(m)) && s.sub === 'talk' && !reportedNow(s, p) && reportStageOk(s, laneOfMove(m)) && typeof m.text === 'string' && !!m.text.trim() && m.text.length <= 30;
         if (m.t === 'xtell' && m.face) return !!s.live && s.players.includes(m.to) && !!s.team[m.to] && s.team[m.to] !== s.team[p] && typeof m.text === 'string' && !!m.text.trim() && m.text.length <= 30 && !s.tips.some((x) => x.q === s.qi && x.lane === laneOfMove(m) && x.from === p && x.to === m.to);
         if (m.t === 'askbuy') return tm.status === 'solving' && m.to !== p && tm.members.includes(m.to) && buyBlock(s, m.to) === null && !(s.asks ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.from === p);
-        // 会場の時間：受付の窓口でも買える（手番の外。2026-12-04 本人の実機「ピースでヒントが買えない」）
+        // 会場の時間：受付の窓口でも買える（手番の外。2026-12-04 本人の実機「メダルでヒントが買えない」）
         if (m.t === 'buy' && m.desk) return !!s.live && tm.status === 'solving' && buyBlock(s, p) === null;
         // 仲間に頼まれた人は、手番の外でも受付で買って報告できる（頼まれてすぐ行く）
         const asked = (s.asks ?? []).some((x) => x.q === s.qi && x.stage === s.stage && x.to === p);

@@ -10,8 +10,8 @@
  * 起きる条件（本人了承 12-03「特殊イベントいい感じ」＝叩きのおすすめ 3 点）
  * - 夜（19:00〜24:00 のうち ARROW.from〜ARROW.to）、主人公のいる棟の人が男女とも 2 人以上、人数の差が 2 人以内。
  * - 生活棟：エミリーが生活棟にいて、主人公がリビングにいる（ボード版）。
- * - 監獄棟：エミリーが監獄棟にいればボード版、いなければココかダニーが言い出す「手作り版」（紙のお題と指さし）。主人公は共同牢にいる。
- * - 生活棟・監獄棟それぞれ大会で 1 回まで。断ったら、別の夜にもう一度誘われる。
+ * - 奈落棟：エミリーが奈落棟にいればボード版、いなければココかダニーが言い出す「手作り版」（紙のお題と指さし）。主人公は共同牢にいる。
+ * - 生活棟・奈落棟それぞれ大会で 1 回まで。断ったら、別の夜にもう一度誘われる。
  * - 片側 5 人の時は 1 人が端に立つ（司会か見物）。エミリーがその側にいればエミリーが司会。主人公は必ず座る。
  *
  * NPC の選び方（主人公を特別扱いしない。結果は固定しない）：
@@ -50,10 +50,10 @@ export const ARROW_DATA = data as unknown as {
 export const EMILY = 'npc_09_asahina' as NpcId;
 const HELENA = 'npc_15_helena' as NpcId;
 const ROSALIE = 'npc_11_kisaragi' as NpcId;
-/** 手作り版を言い出す人（この順で、監獄棟にいる人） */
+/** 手作り版を言い出す人（この順で、奈落棟にいる人） */
 const HAND_LEADERS = ['npc_03_kurose', 'npc_07_tachibana'] as NpcId[];
 /**
- * 生活棟でボタンの箱を使う司会（この順で、生活棟にいる人）。エミリーが持ち込んだ物だが、エミリーが監獄棟や脱落でいない夜は、
+ * 生活棟でボタンの箱を使う司会（この順で、生活棟にいる人）。エミリーが持ち込んだ物だが、エミリーが奈落棟や脱落でいない夜は、
  * リビングに置いていったケースをココかダニーが使う（2026-12-04 本人「ココでも可」。決まった 1 人がいないと起きない形にしない）
  */
 export const BOARD_LEADERS = [EMILY, 'npc_03_kurose', 'npc_07_tachibana'] as NpcId[];
@@ -82,7 +82,7 @@ export const ARROW = {
   jealousMutual: -3,
   /** やきもちを焼く好意の下限 */
   jealousLike: 40,
-  /** 監獄棟で遊んだ時の団結 */
+  /** 奈落棟で遊んだ時の団結 */
   unity: 6,
   /** ゆらぎの大きさ */
   noise: 0.18,
@@ -163,7 +163,7 @@ export function arrowSetup(s: GameState, opts: { ignoreDone?: boolean } = {}): A
 /** 時刻の窓の中か */
 export const arrowTime = (s: GameState): boolean => s.phase === 'night' && clockMinutes(s) >= ARROW.from && clockMinutes(s) < ARROW.to;
 
-/** 主人公がいるべき部屋（生活棟はリビング、監獄棟は共同牢） */
+/** 主人公がいるべき部屋（生活棟はリビング、奈落棟は共同牢） */
 export const arrowRoom = (wing: House): string => (wing === 'living' ? 'dining' : 'prison_cells');
 
 /** 1 人が向かいの誰を選ぶか（null＝押さない） */
@@ -295,7 +295,7 @@ export function resolveArrow(s: GameState, st: ArrowSetup, rounds: ArrowRound[])
   const about = [...new Set(rounds.flatMap((rd) => rd.mutual.flat()))];
   const info = addInfo(s, { kind: 'fact', text, truth: true, about: about.length ? about : seated.slice(0, 2), source: 'public', value: 1, tags: ['arrow', 'sighting'], data: { rounds: rounds.map((rd) => ({ prompt: rd.prompt.id, picks: rd.picks })) } });
   for (const w of watchers) learn(s, w, info.id, w === 'hero' ? 'self' : 'public', 1);
-  // 監獄棟：団結が上がる
+  // 奈落棟：団結が上がる
   if (st.wing === 'prison' && s.wing) s.wing.unity = Math.min(100, s.wing.unity + ARROW.unity);
 }
 

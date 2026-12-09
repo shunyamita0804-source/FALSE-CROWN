@@ -1,7 +1,7 @@
 /**
  * 遊戯室の卓（サブゲームの入口）。遊ぶゲームと相手を選び、対局し、終わったら結果と報酬を出す。
  * 相手は、いま同じ部屋にいる参加者だけ。報酬は、ゲームごとに 1 日 1 回（仕様 v11/04）。対局そのものは、自由時間のあいだ何度でも遊べる。
- * 勝った時の報酬（ピース）は、主人公が勝っても NPC が勝っても同じ。
+ * 勝った時の報酬（メダル）は、主人公が勝っても NPC が勝っても同じ。
  */
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
@@ -25,7 +25,7 @@ export const SUB_IDS = ['s01', 's02', 's03', 's04', 's05', 's06'] as const;
 export const SUB_MINUTES = 20;
 /** 途中でやめた時に進む時間（分） */
 export const QUIT_MINUTES = 10;
-/** 勝った時にピースが出るゲーム */
+/** 勝った時にメダルが出るゲーム */
 const PIECE_GAMES = new Set(['s02', 's03', 's05']);
 
 const rewardKey = (id: string, day: number) => `sub:${id}:${day}`;
@@ -50,7 +50,7 @@ function settle(id: string, opp: NpcId | null, heroRank: 'win' | 'lose' | 'draw'
   const key = rewardKey(id, s.day);
   if (s.flags[key]) return [t('subhub.noMore')];
   s.flags[key] = true;
-  // 途中でやめた：負け扱い（ピースの遊びは相手の勝ち）。打ち解けるごほうびは無い
+  // 途中でやめた：負け扱い（メダルの遊びは相手の勝ち）。打ち解けるごほうびは無い
   if (quit && opp) lines.push(t('subhub.quitOpp', { name: shortName(s, opp) }));
   if (opp && !quit) {
     // いっしょに遊ぶと、少し打ち解ける
@@ -154,8 +154,8 @@ export function subGamesScreen(): Promise<void> {
 }
 
 /**
- * 監獄棟の食卓の「嘘つきダイス」（S07、2026-12-01）。共同牢にいる参加者を 1〜3 人誘って遊ぶ。
- * 仲の悪い相手（敵意が強い、好意が大きくマイナス）は断る。報酬はピースではなく、1 日 1 回だけ少し打ち解ける（勝ち負けで差を付けない）。
+ * 奈落棟の食卓の「嘘つきダイス」（S07、2026-12-01）。共同牢にいる参加者を 1〜3 人誘って遊ぶ。
+ * 仲の悪い相手（敵意が強い、好意が大きくマイナス）は断る。報酬はメダルではなく、1 日 1 回だけ少し打ち解ける（勝ち負けで差を付けない）。
  */
 export function diceTableScreen(): Promise<void> {
   const s = G.state!;
@@ -229,7 +229,7 @@ export function diceTableScreen(): Promise<void> {
 }
 
 /**
- * 監獄棟の運動の一角の「腕立て勝負」（S08、2026-12-01）。共同牢にいる 1 人を誘う（仲の悪い相手は断る）。
+ * 奈落棟の運動の一角の「腕立て勝負」（S08、2026-12-01）。共同牢にいる 1 人を誘う（仲の悪い相手は断る）。
  * 1 日 1 回：相手と少し打ち解ける。主人公が勝った時だけ、相手の尊敬が少し上がる（NPC が勝った時は、主人公側の数値は無いので何もしない）。
  */
 export function pushupScreen(): Promise<void> {

@@ -25,11 +25,11 @@
         },
         {
           "speaker": "host_observer",
-          "text": "毎日、全員でメインマッチを行います。下位の方は監獄棟へ移り、監獄マッチに挑みます。その最下位の方が大会から脱落となります。"
+          "text": "毎日、全員でクラウン・マッチを行います。下位の方は奈落棟へ移り、奈落マッチに挑みます。その最下位の方が大会から脱落となります。"
         },
         {
           "speaker": "host_observer",
-          "text": "ピースは自由に取引できます。所持数がゼロになっても脱落にはなりません。"
+          "text": "メダルは自由に取引できます。所持数がゼロになっても脱落にはなりません。"
         },
         {
           "speaker": "host_observer",
@@ -222,7 +222,7 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。",
+          "text": "奈落マッチの結果が確定しました。",
           "announce": "prison_result"
         },
         {
@@ -248,7 +248,7 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。",
+          "text": "奈落マッチの結果が確定しました。",
           "announce": "prison_result"
         },
         {
@@ -274,7 +274,7 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。",
+          "text": "奈落マッチの結果が確定しました。",
           "announce": "prison_result"
         },
         {
@@ -300,7 +300,7 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。",
+          "text": "奈落マッチの結果が確定しました。",
           "announce": "prison_result"
         },
         {
@@ -326,7 +326,7 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。",
+          "text": "奈落マッチの結果が確定しました。",
           "announce": "prison_result"
         },
         {
@@ -352,7 +352,7 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。",
+          "text": "奈落マッチの結果が確定しました。",
           "announce": "prison_result"
         },
         {
@@ -378,7 +378,7 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。",
+          "text": "奈落マッチの結果が確定しました。",
           "announce": "prison_result"
         },
         {
@@ -404,7 +404,7 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。",
+          "text": "奈落マッチの結果が確定しました。",
           "announce": "prison_result"
         },
         {
@@ -430,7 +430,7 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。",
+          "text": "奈落マッチの結果が確定しました。",
           "announce": "prison_result"
         },
         {
@@ -456,7 +456,7 @@
       "lines": [
         {
           "speaker": "host_observer",
-          "text": "監獄マッチの結果が確定しました。",
+          "text": "奈落マッチの結果が確定しました。",
           "announce": "prison_result"
         },
         {

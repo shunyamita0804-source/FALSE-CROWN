@@ -23,7 +23,7 @@ const inPoly = (poly: number[][], x: number, y: number) => {
 };
 
 describe('建物全体の接続', () => {
-  it('採用した構造：リビング・ゲームホール・監獄棟・書斎のつながり', () => {
+  it('採用した構造：リビング・ゲームホール・奈落棟・書斎のつながり', () => {
     const links = (id: string) => ROOMS[id].doors.filter((d) => !isPendingLock(d.lock)).map((d) => d.to).sort();
     expect(links('dining')).toEqual(['entrance_side', 'game_room', 'living_hallway', 'main_arena', 'shower_vestibule', 'study', 'talk_room', 'toilet_vestibule'].sort());
     expect(links('main_arena')).toEqual(['dining', 'meeting_a', 'meeting_b', 'meeting_c', 'prison_cells', 'reception'].sort());
@@ -86,7 +86,7 @@ describe('建物全体の接続', () => {
 });
 
 describe('出入口の接近点と当たり判定', () => {
-  it('完成素材の部屋：接近点の足元は納品の出入口（扉の絵の範囲）の外。監獄棟の門だけは通路の中を歩く', () => {
+  it('完成素材の部屋：接近点の足元は納品の出入口（扉の絵の範囲）の外。奈落棟の門だけは通路の中を歩く', () => {
     const map: Record<string, Record<string, string>> = {
       main_arena: { to_living: 'living', to_reception: 'reception', to_meeting_a: 'meeting_a', to_meeting_b: 'meeting_b', to_meeting_c: 'meeting_c' },
       // トイレ・シャワーは、2026-11-30 本人の実機の指摘で扉の開口部の真ん前（横 62）で出入りする（下のテスト）
@@ -127,7 +127,7 @@ describe('出入口の接近点と当たり判定', () => {
     expect(d.tiles.every((t) => t.y === 13 && !g[13][t.x])).toBe(true);
   });
 
-  it('ゲームホール：監獄棟の門の左右の柱は前景 front_wall_foreground の中で、通路の中の人より上に描く（2026-12-01 床ごとの切り出しと梁の重ねをやめた）', () => {
+  it('ゲームホール：奈落棟の門の左右の柱は前景 front_wall_foreground の中で、通路の中の人より上に描く（2026-12-01 床ごとの切り出しと梁の重ねをやめた）', () => {
     expect(ROOMS.main_arena.fore ?? []).toEqual([]);
     const fg = ROOMS.main_arena.decals!.find((x) => x.image === 'props/hall/front_wall_foreground')!;
     const gate = furnitureOf('main_arena')!.gate!;

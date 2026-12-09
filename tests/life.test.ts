@@ -55,7 +55,7 @@ describe('データ', () => {
 });
 
 describe('冷蔵庫', () => {
-  it('1 つ 1 ピースで買う（2026-12-06）。1 日 4 つまで、持てるのは 2 つまで、ピースが無ければ買えない。翌日は買い直せる', () => {
+  it('1 つ 1 メダルで買う（2026-12-06）。1 日 4 つまで、持てるのは 2 つまで、メダルが無ければ買えない。翌日は買い直せる', () => {
     const s = freshState(3);
     const f = fridgeOf(s);
     const stocked = ITEMS.map((i) => i.id).filter((id) => (f.stock[id] ?? 0) > 0);
@@ -103,7 +103,7 @@ describe('差し入れ', () => {
     lifeOf(s).bag.push({ id: 'beer', day: s.day }, { id: 'cake', day: s.day });
     const r = giveItem(s, V, 'beer')!;
     expect(r.taste).toBe('love');
-    // ピースで買った品の分は、性格で変えない（2026-12-06）
+    // メダルで買った品の分は、性格で変えない（2026-12-06）
     expect(r.delta).toBe(LIFE.gift.love);
     expect(friendOf(s, V)).toBe(30 + r.delta);
     expect(giveItem(s, V, 'cake')).toBeNull();
@@ -336,8 +336,8 @@ describe('夜の訪問の段階（本人の案 2026-11-30）', () => {
 
 });
 
-describe('監獄棟の人への差し入れと頼まれごと（本人の案 2026-11-30）', () => {
-  it('監獄棟の人への差し入れは効きが大きい', () => {
+describe('奈落棟の人への差し入れと頼まれごと（本人の案 2026-11-30）', () => {
+  it('奈落棟の人への差し入れは効きが大きい', () => {
     const a = freshState(30);
     const b = freshState(30);
     for (const s of [a, b]) { setFriend(s, C, 30); lifeOf(s).bag.push({ id: 'cake', day: s.day }); }
@@ -347,7 +347,7 @@ describe('監獄棟の人への差し入れと頼まれごと（本人の案 202
     expect(rb.delta).toBeGreaterThan(ra.delta);
   });
 
-  it('監獄棟へ移る仲のいい人が大好きな物を頼み、届けるとお礼の分が足される。翌日の集合を過ぎると消える', async () => {
+  it('奈落棟へ移る仲のいい人が大好きな物を頼み、届けるとお礼の分が足される。翌日の集合を過ぎると消える', async () => {
     const { makeRequests, expireRequests } = await import('../src/core/life');
     const s = freshState(31);
     for (const id of NPC_IDS) setFriend(s, id, 20);
@@ -374,7 +374,7 @@ describe('監獄棟の人への差し入れと頼まれごと（本人の案 202
     expect(lifeOf(s).requests?.[E]).toBeUndefined();
   });
 
-  it('主人公が監獄棟にいる時は頼まれない', async () => {
+  it('主人公が奈落棟にいる時は頼まれない', async () => {
     const { makeRequests } = await import('../src/core/life');
     const s = freshState(32);
     setFriend(s, C, 60);

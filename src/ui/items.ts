@@ -1,6 +1,6 @@
 /**
- * 手帳「アイテム」タブ。ピースの残高と出入り、救いのメダルの所持（持ち越し）・使用済み・期限・使用条件を見るだけの画面。
- * メダルはここからは使えない（使えるのは今までどおり、メインマッチの結果発表の直後だけ）。
+ * 手帳「アイテム」タブ。メダルの残高と出入り、救いの鍵の所持（持ち越し）・使用済み・期限・使用条件を見るだけの画面。
+ * 救いの鍵はここからは使えない（使えるのは今までどおり、クラウン・マッチの結果発表の直後だけ）。
  */
 import { phaseName } from '../app/game';
 import { medalsOf, pieceLedger, type MedalEntry } from '../core/itemview';
@@ -37,7 +37,7 @@ export function renderItems(s: GameState): Child[] {
   const medals = medalsOf(s, 'hero');
   const out: Child[] = [];
 
-  // ピース
+  // メダル
   out.push(h('h4', { class: 'gold row', style: 'gap:8px;align-items:center' }, icon('piece_gold'), t('items.pieces')));
   out.push(h('div', { class: 'entry row items-balance', style: 'gap:18px;align-items:center;flex-wrap:wrap' },
     h('div', null, t('items.balance'), '　', h('b', { style: 'font-size:1.3em' }, piece(led.balance))),
@@ -55,7 +55,7 @@ export function renderItems(s: GameState): Child[] {
         piece(e.after)))));
   }
 
-  // 救いのメダル
+  // 救いの鍵
   out.push(h('h4', { class: 'gold row', style: 'gap:8px;align-items:center;margin-top:8px' }, art('ui/v11/common/rescue_medal_icon', 'item-medal-ic sm'), t('items.medal.title')));
   out.push(h('div', { class: 'small' }, t('items.medal.count', { held: medals.filter((m) => m.status === 'held').length, used: medals.filter((m) => m.status === 'used').length, unused: medals.filter((m) => m.status === 'unused' || m.status === 'lost').length })));
   if (!medals.length) out.push(h('div', { class: 'dim small' }, t('items.medal.none')));

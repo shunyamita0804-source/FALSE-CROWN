@@ -7,7 +7,7 @@ import { assetUrl } from '../assets/registry';
 import { closeLayer, closeX, h, openLayer, type Layer } from './dom';
 import { t } from '../i18n/i18n';
 
-export interface FridgeSlot { id: string; name: string; count: number; lovers: string[]; /** ワゴン・売店の値段（「2 ピース」と札に出す） */ price?: string }
+export interface FridgeSlot { id: string; name: string; count: number; lovers: string[]; /** ワゴン・売店の値段（「2 メダル」と札に出す） */ price?: string }
 
 const lifeUrl = (n: string) => assetUrl(`ui/v11/life/${n}`);
 /** 品の絵（差し入れの窓のボタンなどに添える。無ければ null） */

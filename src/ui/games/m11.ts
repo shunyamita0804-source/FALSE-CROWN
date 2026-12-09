@@ -18,7 +18,7 @@ import { renderP02 } from './p02';
 const SUB: Record<string, Renderer> = { m01: renderM01 as Renderer, p02: renderP02 as Renderer, m05: renderM05 as Renderer, m07: renderM07 as Renderer, duel: renderDuel as Renderer };
 const PROXY = new WeakMap<MatchUi, { sub: object; ui: MatchUi }>();
 
-/** 元の競技の画面に渡す文脈。競技の状態とエンジンを差し替え、手持ちのピースは 0 として見せる（補助を買えない） */
+/** 元の競技の画面に渡す文脈。競技の状態とエンジンを差し替え、手持ちのメダルは 0 として見せる（補助を買えない） */
 function subUi(ui: MatchUi, engine: MatchEngine, sub: object): MatchUi {
   const hit = PROXY.get(ui);
   if (hit && hit.sub === sub) return hit.ui;

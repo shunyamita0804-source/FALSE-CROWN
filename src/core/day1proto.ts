@@ -85,8 +85,8 @@ export function testRank(s: GameState, id: CharId): number | null {
 
 /**
  * アセンブルパズルの優先順位を、その競技の同点に使うか（本人の決定 2026-11-29）。
- * 通常のメインマッチ（主得点 → 既存の副得点 → 優先順位）とクラウン・ゲート（合計点 → 優先順位）だけ。
- * 監獄マッチ（脱落は競技内の決着）・M11 決勝（再戦）・裏ゲーム（H02 の返金など）・生活の遊び（引き分けが正式な結果）には使わない。
+ * 通常のクラウン・マッチ（主得点 → 既存の副得点 → 優先順位）とクラウン・ゲート（合計点 → 優先順位）だけ。
+ * 奈落マッチ（脱落は競技内の決着）・M11 決勝（再戦）・裏ゲーム（H02 の返金など）・生活の遊び（引き分けが正式な結果）には使わない。
  * テストをしていない大会（旧セーブ）は優先順位が無いので、今までの同点処理のまま。
  */
 export function usesTiePriority(s: GameState, matchId: string, kind: MatchSlot['kind']): boolean {
@@ -139,18 +139,18 @@ export function useNewDay1(s: GameState, opts: { main?: string } = {}): GameStat
   return s;
 }
 
-/** 準備中の日の棟分けの順：所持ピースの多い順、同じならアセンブルパズルの順位（無い人は後ろ、その中は競技側で抽選） */
+/** 準備中の日の棟分けの順：所持メダルの多い順、同じならアセンブルパズルの順位（無い人は後ろ、その中は競技側で抽選） */
 export function holdOrder(s: GameState): CharId[] {
   const prio = s.tiePriority ?? [];
   const at = (p: CharId) => { const i = prio.indexOf(p); return i < 0 ? 999 : i; };
-  // 同じピース・順位なしの人どうしは、大会の種で決める抽選の順（並びの先頭の人が有利にならないように）
+  // 同じメダル・順位なしの人どうしは、大会の種で決める抽選の順（並びの先頭の人が有利にならないように）
   return Rng.derive(s.seed, `hold:${s.day}`).shuffle(aliveIds(s)).sort((a, b) => s.actors[b].pieces - s.actors[a].pieces || at(a) - at(b));
 }
 
 /** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
 export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark'];
 
-/** その日のメインマッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
+/** その日のクラウン・マッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 export function mainOpts(s: GameState, matchId: string): Record<string, unknown> | undefined {
   // クラウン・ハイスト：同点・取り合いの優先順位と、開発者メニューで選んだ主人公の陣営（検証用。ふだんは乱数）
   // クラウン・アウトブレイク（DAY2 試作）：同点の優先順位と、開発者メニューで選んだ主人公の開始役職（検証用。ふだんは乱数）
@@ -161,7 +161,7 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
   // クラウン・クエスト：同点の優先順位、競技の中の信頼の初期値（いまの関係）、前の周回の問題（同じ問題を避ける。save の Meta.questPast）
   if (matchId === 'quest' || matchId === 'ark') {
     const ids = aliveIds(s);
-    // 信頼は棟の気持ち（監獄棟の団結・生活棟への対抗心）を含めた値（core/wing.ts matchTrust。2026-12-04）
+    // 信頼は棟の気持ち（奈落棟の団結・生活棟への対抗心）を含めた値（core/wing.ts matchTrust。2026-12-04）
     const trust = Object.fromEntries(ids.map((a) => [a, Object.fromEntries(ids.filter((b) => b !== a).map((b) => [b, Math.round(s.actors[a].rel[b] ? matchTrust(s, a, b) : 50)]))]));
     if (matchId === 'ark') {
       // Friendship and existing alliances affect voluntary tablet disclosure only in ARK.
@@ -176,7 +176,7 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
     }
     return { priority: [...(s.tiePriority ?? [])], trust, past: questPast(), ...(matchId === 'ark' ? { balances: Object.fromEntries(ids.map(id => [id, s.actors[id].pieces])) } : {}) };
   }
-  // メインマッチが準備中の日：所持ピースの多い順、同じならアセンブルパズルの順位（matches/hold.ts）
+  // クラウン・マッチが準備中の日：所持メダルの多い順、同じならアセンブルパズルの順位（matches/hold.ts）
   if (matchId === 'hold') return { order: holdOrder(s) };
   return matchId === 'cg' && s.tiePriority?.length ? { priority: [...s.tiePriority] } : undefined;
 }
@@ -244,7 +244,7 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
   const alive = (id: CharId) => !!state.actors[id];
   for (let r = from; r < s.history.length; r++) {
     const picks = s.history[r].picks;
-    // 主人公が選んだ門（監獄棟の練習で相手に見える「癖」は、実際の選び方から作る。core/aftermath.ts）
+    // 主人公が選んだ門（奈落棟の練習で相手に見える「癖」は、実際の選び方から作る。core/aftermath.ts）
     if (picks.hero) noteHeroGate(state, picks.hero);
     for (const o of s.offers.filter((x) => x.round === r)) {
       if (o.kind === 'propose') {
@@ -275,7 +275,7 @@ export function applyGateSocial(state: GameState, s: CgState & { socialDone?: nu
         }
       }
       if (o.kind === 'request' && dealOn(o)) {
-        // 門の依頼：門に入る人（doer）が依頼の門を選んだか。有料の依頼を破るのは、無料の約束より重い。払ったピースは返さない
+        // 門の依頼：門に入る人（doer）が依頼の門を選んだか。有料の依頼を破るのは、無料の約束より重い。払ったメダルは返さない
         const payer = payerOf(o);
         const doer = o.doer!;
         if (!alive(payer) || !alive(doer)) continue;

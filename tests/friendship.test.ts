@@ -34,7 +34,7 @@ describe('友好度', () => {
     expect(friendRate(K, 'kept:x', -6)).toBeGreaterThan(0.8);
   });
 
-  it('上がるのは メダル・ピースで買った品・ピース・信用度 だけ。性格では変えない', () => {
+  it('上がるのは 救いの鍵・メダルで買った品・メダル・信用度 だけ。性格では変えない', () => {
     const s = freshState(9);
     expect(addFriend(s, 'hero', K, 8, 'lifeGift:d1')).toBe(8);
     expect(addFriend(s, 'hero', K, 4, 'pieceGift:d1')).toBe(4);
@@ -69,7 +69,7 @@ describe('友好度', () => {
     expect(friendOf(s, K)).toBe(16);
   });
 
-  it('ピースを渡すと上がる（1・2・3 個で +2・+4・+5、手持ちの少ない相手には 1.5 倍、1 人 1 日 1 回）。受け取った側は動かない。裏切りで下がる', () => {
+  it('メダルを渡すと上がる（1・2・3 個で +2・+4・+5、手持ちの少ない相手には 1.5 倍、1 人 1 日 1 回）。受け取った側は動かない。裏切りで下がる', () => {
     expect([1, 2, 3].map((n) => pieceGiftGain(n, 10))).toEqual([2, 4, 5]);
     expect(pieceGiftGain(2, 1)).toBe(6);
     const s = freshState(3);
@@ -229,7 +229,7 @@ describe('尊敬と雑談の質問', () => {
     expect(respectOf(s3, K)).toBe(0);
   });
 
-  it('メインマッチ：1 位 +25。監獄棟へ行く順位は 0。全部 1 位なら DAY3 の終わりに 90（上がりやすさ 1 の人）', () => {
+  it('クラウン・マッチ：1 位 +25。奈落棟へ行く順位は 0。全部 1 位なら DAY3 の終わりに 90（上がりやすさ 1 の人）', () => {
     const s = freshState(15);
     const C = 'npc_03_kurose';
     

@@ -59,12 +59,12 @@ describe.skipIf(!RUN)('アウトブレイク：戦い方の比較', () => {
     lines.push(`支援 1 ラウンド平均 ${(support / rounds).toFixed(2)} 人（届いた ${((supportLanded / Math.max(1, support)) * 100).toFixed(0)}%）`);
     lines.push(`1 試合あたり 防護具 ${(guards / N).toFixed(2)}・警報 ${(alarms / N).toFixed(2)}・治療成立 ${(cured / N).toFixed(2)}・終了時の感染 ${(infectedEnd / N).toFixed(2)} 人`);
     lines.push(`感染者が1位 ${((carrierTop / N) * 100).toFixed(1)}%`);
-    // ピース 0 と多め（窓口が使えるか）
+    // メダル 0 と多め（窓口が使えるか）
     for (const pc of [0, 12]) {
       const a = acc();
       let g = 0;
       for (let i = 0; i < N; i++) { const { s, rank } = one(5000 + i, 'hero', 'none', pc); for (const p of s.players) add(a, s.final![p].total, rank[p], s.players.length); g += s.desk.filter((d) => !d.void).length; }
-      lines.push(`ピース ${pc}: 窓口 ${(g / N).toFixed(2)} 件/試合`);
+      lines.push(`メダル ${pc}: 窓口 ${(g / N).toFixed(2)} 件/試合`);
     }
     console.log(lines.join('\n'));
     if (process.env.OB_SIM_OUT) writeFileSync(process.env.OB_SIM_OUT, lines.join('\n') + '\n');

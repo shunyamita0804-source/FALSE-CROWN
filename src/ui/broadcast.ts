@@ -1,8 +1,8 @@
 /**
- * 生活棟のリビングのスクリーン：監獄マッチの観戦（本人の指示 2026-11-28・2026-11-29）。
+ * 生活棟のリビングのスクリーン：奈落マッチの観戦（本人の指示 2026-11-28・2026-11-29）。
  * 速報は館内のスクリーン（ui/worldscreen.ts）の中だけに出す（2026-11-30 本人の指示：右に浮かぶ窓が会話のコマンドと重なるため、
  * 窓をやめて、競技名・状況・全員の順位と得点・出場者と観戦者をスクリーンに収めた）。
- * - 開催前：その日の監獄マッチの名前と紋章、開始の時刻（棟分けが決まってから、試合が始まるまで）。
+ * - 開催前：その日の奈落マッチの名前と紋章、開始の時刻（棟分けが決まってから、試合が始まるまで）。
  * - 開催中（18:00〜19:00、主人公が生活棟の日）：LIVE、出場者の顔、公開されている得点・途中経過。18:50 からは最終の得点順。
  *   最下位の印は出すが、脱落とは書かない（脱落は 19:00 の正式発表で確定する）。
  * - 終了後（19:00 の発表の後、その日のうち）：最終順位と、確定した脱落者。
@@ -45,7 +45,7 @@ export function livingView(s: GameState): LivingView | null {
     const out = ranking[ranking.length - 1];
     return { mode: 'after', match: id, ranking, scores: s.today.prisonScores ?? {}, out: !s.actors[out]?.alive && s.actors[out]?.eliminatedDay === s.day ? out : null };
   }
-  // 開催前：棟分けが決まり（メインマッチの順位が出た後）、監獄棟に 2 人以上いる日
+  // 開催前：棟分けが決まり（クラウン・マッチの順位が出た後）、奈落棟に 2 人以上いる日
   const players = aliveIds(s).filter((p) => s.actors[p].house === 'prison');
   if (s.today.mainRanking && players.length >= 2) return { mode: 'before', match: id, players };
   return null;

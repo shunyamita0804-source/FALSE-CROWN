@@ -10,8 +10,8 @@ import { freshState } from './helpers';
 
 /** 人ごとの溜まり場（2026-12-05 本人「溜まりやすい場所を確率で。玄関ホールには基本だれも行かない」） */
 describe('溜まり場', () => {
-  it('12 人分ある', () => {
-    expect(Object.keys(HANGOUTS).length).toBe(12);
+  it('候補の全員と、外した 2 人の分がある（17 人、2026-12-09）', () => {
+    expect(Object.keys(HANGOUTS).length).toBe(17);
   });
 
   it('共同牢の居場所のマスは歩ける', () => {

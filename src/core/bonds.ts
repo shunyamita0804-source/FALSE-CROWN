@@ -36,7 +36,7 @@ export const BONDS = {
   requestPay: { intro: 1, recruit: 2 } as Record<RequestKind, number>,
   /** 成功報酬を払えなかった時の、引き受けた人からの信用の低下（1 回） */
   unpaidTrust: -10,
-  /** 引き抜きで上乗せできるピースの上限（2026-11-30 本人：固い同盟でも大きく払えば崩せる余地を残す） */
+  /** 引き抜きで上乗せできるメダルの上限（2026-11-30 本人：固い同盟でも大きく払えば崩せる余地を残す） */
   poachMax: 10,
   /** 同盟が続いた日数で固くなる分（1 日あたり、上限）。情の深い人ほど固くなる */
   poachAgePerDay: 0.12,
@@ -246,10 +246,10 @@ export interface PoachVerdict { accept: boolean; reason: 'ok' | 'never' | 'loyal
 
 /**
  * 主人公が、別の同盟にいる人を自分の側へ引き抜けるか（本人の要望 2026-11-30）。
- * 友好度・尊敬・今の仲間との仲・同盟の長さ・裏の性格・上乗せのピース（0〜10）で決まる。乱数なし。
+ * 友好度・尊敬・今の仲間との仲・同盟の長さ・裏の性格・上乗せのメダル（0〜10）で決まる。乱数なし。
  * 0% の人は作らない（本人 2026-11-30「組めない人もいるけど可能性 0% じゃない」）：
- * - 欲の強い人・合理的な人はピースや主人公の強さで動く。長く続いた同盟ほど固く、10 個積んでやっと、という所まで上がる
- * - 原則の人（素直さ 9 以上かつ約束を守る 8 以上、または仲間を売らない・約束を必ず守る人）にはピースがほとんど効かない。
+ * - 欲の強い人・合理的な人はメダルや主人公の強さで動く。長く続いた同盟ほど固く、10 個積んでやっと、という所まで上がる
+ * - 原則の人（素直さ 9 以上かつ約束を守る 8 以上、または仲間を売らない・約束を必ず守る人）にはメダルがほとんど効かない。
  *   代わりの逃げ道は「今の仲間との仲が壊れた時」（仲間に裏切られた・約束を破られた）と「主人公との友好度がとても高い時」
  */
 export function poachVerdict(s: GameState, npc: CharId, pay: number): PoachVerdict {
@@ -265,11 +265,11 @@ export function poachVerdict(s: GameState, npc: CharId, pay: number): PoachVerdi
   const principled = (per.honesty >= 90 && per.loyalty >= 80) || !!def.rules.keepsContracts || !!def.rules.refuseBetrayFriends;
   const greed = (per.greed - 50) / 100 + (def.rules.profitFirst ? 0.4 : 0);
   // 同盟が続いた日数で固くなる（情の深い人ほど）
-  // 終盤は「勝てるのは一人」で、どんな同盟もゆるむ（10 ピースでの挽回が現実的になる。core/allianceArc.ts）
+  // 終盤は「勝てるのは一人」で、どんな同盟もゆるむ（10 メダルでの挽回が現実的になる。core/allianceArc.ts）
   const loosen = endgameLoosen(s);
   const age = Math.min(BONDS.poachAgeMax, Math.max(0, s.day - cur.day) * BONDS.poachAgePerDay) * (0.5 + pct(per.warmth)) * loosen;
   const escape = escapeBoost(s, npc, (id) => !!allianceOf(s, id));
-  // ピースの効きは、終盤ほど大きい（「勝てるのは一人」なので、手持ちを増やす意味が重くなる）
+  // メダルの効きは、終盤ほど大きい（「勝てるのは一人」なので、手持ちを増やす意味が重くなる）
   const perPiece = (principled ? 0.04 : 0.12 + Math.max(0, greed) * 0.35 + pct(per.rational) * 0.08) * (1 + endgameWeight(s));
   const v = friendWeight(s, npc, 'hero') * (0.5 + pct(per.warmth) * 0.8) + respectWeight(s, npc) * (0.3 + pct(per.pride) * 0.4)
     + (perceivedStrength(s, 'hero') - 0.45) * (0.6 + pct(per.rational) * 1.2)
@@ -363,7 +363,7 @@ export function requestVerdict(s: GameState, client: CharId, agent: CharId, kind
   return v >= 0.2 ? { accept: true, reason: 'ok' } : { accept: false, reason: 'trust' };
 }
 
-/** 依頼を成立させる。礼は成功報酬なので、ここではピースを動かさない */
+/** 依頼を成立させる。礼は成功報酬なので、ここではメダルを動かさない */
 export function makeRequest(s: GameState, client: CharId, agent: CharId, kind: RequestKind, target: CharId, pay: number): LifeRequest | null {
   const q: LifeRequest = { id: uid(s, 'req'), client, agent, kind, target, pay, successFee: true, day: s.day, dueDay: s.day, status: 'pending' };
   requests(s).push(q);

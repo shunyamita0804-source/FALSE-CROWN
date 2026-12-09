@@ -1,8 +1,8 @@
 /**
- * クラウン・インサイト（DAY3 メインマッチ①の試作。本人の企画 2026-12-02、旧名クラウン・リヴィール）。
+ * クラウン・インサイト（DAY3 クラウン・マッチ①の試作。本人の企画 2026-12-02、旧名クラウン・リヴィール）。
  * 10 人の個人戦。伏せた文字（言葉・ことわざ・数や記号の並び）が段階ごとに少しずつ開き、ヒントも 1 つずつ増える。
  * 各段階で 1 回だけ秘密に回答でき、早く正解するほど高い点（10／8／6／4）。正解は本人にだけ知らせ、誰が正解したかは問題の終わりまで出さない。
- * - 管理人に 1 ピース払うと、本人だけが読める補助ヒント（文章）。伏せた文字は開かない。答えは買えない。
+ * - 管理人に 1 メダル払うと、本人だけが読める補助ヒント（文章）。伏せた文字は開かない。答えは買えない。
  * - 各段階で、ほかの参加者 1 人に「答えは〇〇だと思う」と伝えられる（本当でも嘘でもよい）。届くのは次の段階。
  * 数値は src/data/insight_proto.json（企画の暫定値のまま）。会場の時間・会議室・受付室・会話の札は未接続（docs/day3_proto.md）。
  */
@@ -229,7 +229,7 @@ export function ciAi(v: CiView, ctx: AiCtx): CiMove {
   const N = CONF.npc;
   const sk = matchSkill(CI_ID, ctx.stats);
   const lv = 0.6 + sk * 0.8 + (ctx.stats.logic - 5) * 0.02 + (ctx.stats.observation - 5) * 0.01;
-  // 補助ヒントを買う（解けていない、ピースがある、上限内）
+  // 補助ヒントを買う（解けていない、メダルがある、上限内）
   if (v.mySolved === null && !v.boughtThisQ && v.buysLeft > 0 && ctx.pieces >= CONF.purchase.cost && v.stage >= 2 && ctx.rng.chance(N.buyChance * (1 - ctx.personality.greed / 200))) return { t: 'buy' };
   // 伝える相手と中身
   const others = v.players.filter((x) => x !== me);
@@ -246,7 +246,7 @@ export function ciAi(v: CiView, ctx: AiCtx): CiMove {
     if (target && !v.toldNow && ctx.rng.chance(keep)) { tellTo = target; tellText = known; }
     else if (!ctx.trueAllies?.length && ctx.personality.morality < 45 && ctx.rng.chance(N.lie)) {
       const foe = ctx.rng.pick(others);
-      if (!ctx.allies.includes(foe)) { tellTo = foe; tellText = ctx.rng.pick(q.decoys); }
+      if (!ctx.allies.includes(foe) && !ctx.honestTo?.includes(foe)) { tellTo = foe; tellText = ctx.rng.pick(q.decoys); }
     }
     return { t: 'answer', text: null, tellTo, tellText, ...wait };
   }

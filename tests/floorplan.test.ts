@@ -55,7 +55,7 @@ describe('館内図', () => {
           const [bx, by, bw, bh] = at.get(b)!;
           const side = Math.abs(bx + bw - ax) < 1e-6 ? 'left' : Math.abs(ax + aw - bx) < 1e-6 ? 'right' : Math.abs(by + bh - ay) < 1e-6 ? 'up' : 'down';
           // 壁の側は、扉の多い部屋（リビング・ゲームホール・共同牢）から見た時だけ確かめる。
-          // 行き止まりの部屋は、絵の約束で「下の出口」から戻る（監獄マッチ会場の下の出口 → 上の共同牢）ため
+          // 行き止まりの部屋は、絵の約束で「下の出口」から戻る（奈落マッチ会場の下の出口 → 上の共同牢）ため
           const hub = ROOMS[p.id].doors.length >= 5 && p.id !== 'living_hallway';
           if (hub) expect(side, `${f} ${p.id}.${d.id}（${d.side}）→ ${b}`).toBe(SIDE[d.side]);
         }

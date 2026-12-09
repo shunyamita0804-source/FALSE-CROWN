@@ -78,13 +78,13 @@
   "kind": {
     "main": {
       "file": "audio/voice/gm/intro/kind_main.mp3",
-      "text": "これより、メインマッチを開始いたします。",
+      "text": "これより、クラウン・マッチを開始いたします。",
       "gain": 0.804,
       "lufs": -17.1
     },
     "prison": {
       "file": "audio/voice/host_observer/10_prison_start.mp3",
-      "text": "これより、監獄マッチを開始いたします。",
+      "text": "これより、奈落マッチを開始いたします。",
       "gain": 0.881
     },
     "final": {

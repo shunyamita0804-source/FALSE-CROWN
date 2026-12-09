@@ -90,7 +90,7 @@ const ATTITUDE: Partial<Record<LineKey, [number, boolean]>> = {
 };
 
 
-/** 数値入力（ピースの数など） */
+/** 数値入力（メダルの数など） */
 export function askNumber(title: string, text: string, min: number, max: number, init = min): Promise<number | null> {
   return new Promise((resolve) => {
     let layer: Layer;
@@ -155,7 +155,7 @@ export async function talkTo(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 会話イベント：頼まれごとの場面か、その日の持ちかけ（app/talkEvents.ts）。流した後はいつもの会話へ
       const evented = await playTalkEvent(npc);
       // 話題を持って話しかけてきた（ちょっといい？）：その話だけして終わる。会話の画面は開かない（core/approachChat.ts）。話題が無ければいつもの会話へ
-      // 仲の良い人・同盟の仲間が、手持ちの少ない主人公に自分からピースを渡しに来た（2026-12-06、app/pieceShare.ts）
+      // 仲の良い人・同盟の仲間が、手持ちの少ない主人公に自分からメダルを渡しに来た（2026-12-06、app/pieceShare.ts）
       if (opts.event?.chat && !reacted && !rippled && !teased && !evented && await playSpontaneousShare(npc)) return;
       if (opts.event?.chat && !reacted && !evented && await playApproachChat(npc)) return;
       // 困りごとが片付くまでの間は、会話の始めに一言（腰・眼鏡・寝不足）
@@ -177,7 +177,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
   const hero = s.actors.hero;
   const me = shortName(s, 'hero');
   const inMatch = opts.match ?? G.hall?.slot;
-  // 競技中の会場の時間（新しいメインマッチ）：その競技の会話コマンドを使う
+  // 競技中の会場の時間（新しいクラウン・マッチ）：その競技の会話コマンドを使う
   const hall = G.hall && inMatch && G.hall.slot === inMatch ? G.hall : null;
   return new Promise((resolve) => {
     let layer: Layer;
@@ -255,7 +255,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       text.textContent = str;
       setBust(portrait, npc, expr);
     };
-    /** いまの場所と、そこで使える話の範囲（生活棟・個室・監獄棟・競技ごと） */
+    /** いまの場所と、そこで使える話の範囲（生活棟・個室・奈落棟・競技ごと） */
     const whereLabel = () => {
       if (hall) return t('talk.where.hall');
       if (inMatch) return t(`talk.rule.${talkRule(inMatch.id).window}`);
@@ -294,14 +294,14 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     };
 
     /** 提案を評価させ、結果を反映する */
-    /** 競技中か（競技の会場・休憩、ルール説明の後の作戦時間）。この間は個人間のピースのやり取りをしない */
+    /** 競技中か（競技の会場・休憩、ルール説明の後の作戦時間）。この間は個人間のメダルのやり取りをしない */
     const competing = () => !!inMatch || !!G.strategy;
     const negotiate = async (p: Proposal): Promise<boolean> => {
       let cur = p;
       let v = evaluate(s, cur);
-      // 情報を売る・ピースを借りる時は、場面に合う台詞を使う（汎用の accept「任せてください！約束ですよ」は合わない。本人の指摘 2026-11-30）
+      // 情報を売る・メダルを借りる時は、場面に合う台詞を使う（汎用の accept「任せてください！約束ですよ」は合わない。本人の指摘 2026-11-30）
       const sell = p.kind === 'info_sell' && p.from === 'hero';
-      // 競技中（作戦時間を含む）は個人間のピースのやり取り無し（本人の決定 2026-12-01）：ピースを求める対案は出さず、断りとして扱う
+      // 競技中（作戦時間を含む）は個人間のメダルのやり取り無し（本人の決定 2026-12-01）：メダルを求める対案は出さず、断りとして扱う
       if (!v.accept && v.counter && competing() && ((v.counter.payNow ?? cur.payNow) !== 0 || (v.counter.payOnSuccess ?? cur.payOnSuccess) !== 0)) {
         Sound.se('back');
         if (p.from === 'hero' && p.kind !== 'gift') noteNegotiation(s, 'refused');
@@ -522,7 +522,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         { label: t('common.cancel'), value: null },
       ], { cancel: null, pauses: false });
       if (pick === 'askRescue') {
-        // 救いのメダルの約束（v11）。履行は強制されない
+        // 救いの鍵の約束（v11）。履行は強制されない
         const r = rel(s, npc, 'hero');
         if (promised(s, npc, 'hero')) raw(tn('talk.rescueAlready', npc), 'normal');
         else if (r.trust >= 35 || r.like >= 20 || allied(s, 'hero', npc)) { promiseRescue(s, npc, 'hero'); Sound.se('confirm'); raw(tn('talk.rescueYes', npc), 'normal'); }
@@ -542,7 +542,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     const puzzleTime = () => isProto(s) && s.day === 1 && !!s.tiePriority && !s.today.mainRanking;
 
     // ---- 生活中の会話（第一フェーズ集中開発指示 08〜12 章） ----
-    /** 2 人で話している（自室に 2 人きり、または「2人で話す」で着いた監獄棟の一角） */
+    /** 2 人で話している（自室に 2 人きり、または「2人で話す」で着いた奈落棟の一角） */
     const pairMode = () => !inMatch && !strat && (!!opts.pair || priv());
     const topicKey = (k: string) => `topic:${s.day}:${npc}:${k}`;
     /** 同じ話題で関係が動くのは 1 日 1 回だけ（繰り返して好感度を稼げないようにする） */
@@ -552,7 +552,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       return true;
     };
     const lastDay = () => s.history[s.history.length - 1];
-    /** 相手の前日の様子（公開の結果だけ）：監獄マッチに出た・順位が下の方だった */
+    /** 相手の前日の様子（公開の結果だけ）：奈落マッチに出た・順位が下の方だった */
     const hadBadDay = () => {
       const d = lastDay();
       if (!d) return false;
@@ -642,7 +642,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         ...(pairMode() && personalState(s, npc).kind === 'ready' ? [{ label: t('talk.personal'), value: 'personal', icon: fIc('cmd_chat') }] : []),
         // リビングで、まだ食事をしていない時：この人を食事に誘う（配膳台から誘うのと同じ。2026-11-30）
         ...(!inMatch && !G.strategy && canHaveMeal(s) && mealState(s, npc) === 'ok' ? [{ label: t('mealp.talk'), value: 'meal' }] : []),
-        // 監獄マッチの速報中のリビング：誰を応援しているかの話（ui/cheer.ts）
+        // 奈落マッチの速報中のリビング：誰を応援しているかの話（ui/cheer.ts）
         ...(!inMatch && !G.strategy && cheerTopicOpen(npc) ? [{ label: t('bcc.topic'), value: 'bcc', icon: topicIc('topic_smalltalk') }] : []),
         // 冷蔵庫から持ってきた品を渡す（1 人に 1 日 1 回。core/life.ts）
         ...(!inMatch && !G.strategy && canGift(s, npc) ? [{ label: t('life.giftTalk'), value: 'gift' }] : []),
@@ -669,7 +669,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       }
     };
 
-    /** 2人で話す：承諾されたら同行して、自室（生活棟）か話せる一角（監獄棟）へ歩く */
+    /** 2人で話す：承諾されたら同行して、自室（生活棟）か話せる一角（奈落棟）へ歩く */
     const pairInvite = async () => {
       if (A.goal?.kind === 'follow' && A.goal.target === 'hero') {
         if (pairWith(npc)) endPair('cancel');
@@ -687,7 +687,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       setTimeout(() => close(), 900);
     };
 
-    /** ピースを渡す（自分の顔 → 枚数 → 相手の顔）。相手が受け取ってから動かす */
+    /** メダルを渡す（自分の顔 → 枚数 → 相手の顔）。相手が受け取ってから動かす */
     const giveFlow = async () => {
       if (hero.pieces < 1) return raw(t('talk.noPieces'));
       const r = await pieceDialog({ title: t('talk.gift'), from: 'hero', to: npc, min: 1, max: hero.pieces, init: 1, note: t('pf.giftNote'), okLabel: t('pf.giveOk') });
@@ -696,7 +696,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (await negotiate({ kind: 'gift', from: 'hero', to: npc, payNow: r.n, payOnSuccess: 0, untilDay: s.day })) pieceFly('hero', npc, r.n, before);
     };
 
-    /** ピースを借りる（相手の顔 → 枚数 → 自分の顔）。返済期限を選ぶ。相手が承諾してから受け取る */
+    /** メダルを借りる（相手の顔 → 枚数 → 自分の顔）。返済期限を選ぶ。相手が承諾してから受け取る */
     const borrowFlow = async () => {
       const owed = heroLoans(s, npc)[0];
       if (owed) return repayFlow(owed);
@@ -756,7 +756,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       G.save();
     };
 
-    /** ピースのやりとり：渡す・分けてもらう・借りる（返す）を 1 つにまとめる */
+    /** メダルのやりとり：渡す・分けてもらう・借りる（返す）を 1 つにまとめる */
     const piecesMenu = async () => {
       const owed = heroLoans(s, npc)[0];
       const canLend = friendOf(s, npc) >= FRIEND.unlock.pieces;
@@ -836,7 +836,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         peopleFx(t('ally.refusedFx'), slots('failed'), 'alliance');
         observeAttitude(s, npc, v.reason === 'hostile' ? -4 : -1);
         raw(tn(`ally.no.${v.reason}`, npc), v.reason === 'hostile' ? 'wary' : 'think');
-        // 断られた時だけ、ピースを添えてもう一度頼める（1 人 1 日 1 回。受けてもらえた時だけ渡す。core/allianceArc.ts）
+        // 断られた時だけ、メダルを添えてもう一度頼める（1 人 1 日 1 回。受けてもらえた時だけ渡す。core/allianceArc.ts）
         const key = `sweeten:${s.day}:${npc}`;
         if (v.reason === 'hostile' || allianceOf(s, npc) || s.flags[key] || hero.pieces <= 0) return;
         const again = await choose(t('arc.sweetenTitle'), t('arc.sweetenText', { name: def.short, have: hero.pieces }), [
@@ -865,7 +865,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
 
     /** 主人公が知っている、相手の今の同盟（手帳の同盟の図と同じ。知らない同盟は出さない） */
     const knownOtherAlliance = () => knownAlliances(s).find((g) => g.sure && !g.mine && g.members.includes(npc));
-    /** 引き抜きを持ちかける：相手が別の同盟にいると知っている時だけ。ピースを上乗せできる（本人の要望 2026-11-30） */
+    /** 引き抜きを持ちかける：相手が別の同盟にいると知っている時だけ。メダルを上乗せできる（本人の要望 2026-11-30） */
     const poachOffer = async () => {
       const g = knownOtherAlliance();
       if (!g) return allianceOffer();
@@ -922,7 +922,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       raw(out.join('\n'), 'think');
     };
 
-    /** 計略を相談する：紹介（口添え）・勧誘を頼む。頼む前に 相手・目的・必要なピース・期限 を見せる */
+    /** 計略を相談する：紹介（口添え）・勧誘を頼む。頼む前に 相手・目的・必要なメダル・期限 を見せる */
     const schemeMenu = async () => {
       secretBgm();
       const kind = await choose<RequestKind | null>(t('req.title'), t('req.text'), [
@@ -957,7 +957,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
 
     const coopOffer = async () => {
       if (allied(s, 'hero', npc)) return raw(t('talk.already'));
-      // 競技中はピースを渡さない（2026-12-01）：協力の提案は言葉だけ
+      // 競技中はメダルを渡さない（2026-12-01）：協力の提案は言葉だけ
       await negotiate({ kind: 'alliance', from: 'hero', to: npc, payNow: 0, payOnSuccess: 0, untilDay: s.day });
     };
     const consult = () => {
@@ -1035,7 +1035,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         await negotiate({ kind: 'plan', from: 'hero', to: npc, performer: 'hero', plan, payNow: 0, payOnSuccess: 0, untilDay: s.day });
         return;
       }
-      // 競技中はピースを渡さない（2026-12-01）：作戦の頼みに代金・成功報酬は付けない
+      // 競技中はメダルを渡さない（2026-12-01）：作戦の頼みに代金・成功報酬は付けない
       const pay = 0;
       const later = 0;
       const ctx = buildCtx(s, npc, slot.id, rngOf(s));
@@ -1113,10 +1113,10 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         if (eng.intent) add(t('talk.intent'), askIntent, 'help');
         add(t('talk.alliance'), () => proposeTreaty('alliance'), 'cmd_ally_propose');
         add(t('talk.nonaggression'), () => proposeTreaty('nonaggression'), 'contract');
-        // 競技中の贈り物（ピース）は無し（2026-12-01）
+        // 競技中の贈り物（メダル）は無し（2026-12-01）
       } else if (pairMode()) {
-        // 2 人で話す（自室に 2 人きり／監獄棟の一角）。コマンドは友好度で増える（本人の指示 2026-11-30。使えないものは並べない）
-        //   0〜39：話をする　40〜：ピースのやりとり・同盟に誘う　同盟の仲間：同盟の相談（70〜で計略も）　100：真同盟を結ぶ
+        // 2 人で話す（自室に 2 人きり／奈落棟の一角）。コマンドは友好度で増える（本人の指示 2026-11-30。使えないものは並べない）
+        //   0〜39：話をする　40〜：メダルのやりとり・同盟に誘う　同盟の仲間：同盟の相談（70〜で計略も）　100：真同盟を結ぶ
         const ally = sameAlliance(s, 'hero', npc);
         const f = friendOf(s, npc);
         add(t('talk.talk'), topicMenu, 'cmd_talk');
@@ -1131,9 +1131,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         // 通常の会話（人目のある場所）：話をする・2人で話す・会話を終える。約束がある相手には「約束を確かめる」
         const following = A.goal?.kind === 'follow' && A.goal.target === 'hero';
         add(t('talk.talk'), topicMenu, 'cmd_talk');
-        // メインマッチ前の待機（DAY1）はホールから出られないので、2 人で話す（自室へ歩く）は出さない（core/hallwait.ts）
+        // クラウン・マッチ前の待機（DAY1）はホールから出られないので、2 人で話す（自室へ歩く）は出さない（core/hallwait.ts）
         if (!hallWaiting(s) || following) add(following ? t('talk.followStop') : t('talk.pair'), pairInvite, following ? 'cmd_end_follow' : 'cmd_pair');
-        // 同盟の仲間（友好度 40 から）には、人目のある場所でもピースのやりとりができる（引き継ぎ書 2026-11-30 §9 の方針）
+        // 同盟の仲間（友好度 40 から）には、人目のある場所でもメダルのやりとりができる（引き継ぎ書 2026-11-30 §9 の方針）
         if (sameAlliance(s, 'hero', npc) && friendOf(s, npc) >= FRIEND.unlock.pieces) add(t('fr.cmdPieces'), piecesMenu, 'cmd_pieces');
         if (hasPromises()) add(t('strat.cmdPromise'), promiseCheck, 'cmd_promise_check');
       }
@@ -1222,9 +1222,9 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
     // インサイトの出来事（密約・同じチームだったこと）：次に話した時に一度だけ（core/cin_social.ts）
     const cr = !inMatch && !opts.event ? takeCinRemark(s, npc) : null;
     if (cr) raw(cr.text, cr.mood);
-    // 監獄マッチの速報を見ている人：一度だけ「誰を応援してる？」（ui/cheer.ts、2026-12-05 本人）
+    // 奈落マッチの速報を見ている人：一度だけ「誰を応援してる？」（ui/cheer.ts、2026-12-05 本人）
     const bcc = !cr && !inMatch && !strat && !opts.event?.proposal && wantsCheerTalk(npc);
-    // 監獄マッチの敗退者と仲の良かった人が、その夜一人で落ち込んでいる（app/prisonOut.ts）
+    // 奈落マッチの敗退者と仲の良かった人が、その夜一人で落ち込んでいる（app/prisonOut.ts）
     const mourn = !cr && !bcc && !inMatch && !strat && !opts.event?.proposal && wantsMournTalk(npc);
     refreshInfo();
     announceUnlocks();

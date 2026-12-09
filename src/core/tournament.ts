@@ -1,7 +1,7 @@
 /**
  * 大会の進行ルール（描画から独立）。
- * 棟分けは当日メインマッチの順位だけで決まり、監獄マッチの最下位 1 人だけが脱落する。
- * ピース 0 でも脱落しない。ピースで得点・免除は買えない。
+ * 棟分けは当日クラウン・マッチの順位だけで決まり、奈落マッチの最下位 1 人だけが脱落する。
+ * メダル 0 でも脱落しない。メダルで得点・免除は買えない。
  */
 import { addRespect, rankToRespect, RESPECT } from './friendship';
 import { t } from '../i18n/i18n';
@@ -25,17 +25,17 @@ import type { DayRecord, GameState } from './types';
 /** 記録に書く競技の名前：旧競技は番号（M02 など）、新しい競技（アセンブルパズル・クラウン・ゲートなど）は名前 */
 const matchLabel = (id: string): string => (/^[mph]\d\d$/.test(id) ? id.toUpperCase() : MATCHES[id]?.name ?? id.toUpperCase());
 
-/** その日のメインマッチ（大会の始めに決めた割り当て。古いセーブは日程表のまま） */
+/** その日のクラウン・マッチ（大会の始めに決めた割り当て。古いセーブは日程表のまま） */
 export function mainMatchId(state: GameState, day: number): string {
   return mainOf(state, day);
 }
 
-/** その日の監獄マッチ（決勝の日は null） */
+/** その日の奈落マッチ（決勝の日は null） */
 export function prisonMatchId(state: GameState, day: number): string | null {
   return prisonOf(state, day);
 }
 
-/** メインマッチの確定順位から棟分けと報酬を適用する */
+/** クラウン・マッチの確定順位から棟分けと報酬を適用する */
 export function applyMainResult(state: GameState, ranking: CharId[], scores: Partial<Record<CharId, number>>): { living: CharId[]; prison: CharId[]; rewards: Partial<Record<CharId, number>>; balances: Partial<Record<CharId, number>> } {
   const sch = scheduleFor(state.day);
   if (ranking.length !== aliveIds(state).length) throw new Error('順位の人数が生存者数と一致しません');
@@ -52,17 +52,17 @@ export function applyMainResult(state: GameState, ranking: CharId[], scores: Par
       rewards[id] = r;
       if (r > 0) transfer(state, 'host', id, r, t('tr.mainReward', { day: state.day }));
     });
-    // 監獄棟へ行く人の獲得は 0（結果画面で「+0」と出すため、明示して入れておく）
+    // 奈落棟へ行く人の獲得は 0（結果画面で「+0」と出すため、明示して入れておく）
     for (const id of prison) rewards[id] = 0;
   }
-  // 報酬を受け取った直後の残高（結果画面用）。このあと救いのメダルで棟が変わっても、報酬と残高は変えない
+  // 報酬を受け取った直後の残高（結果画面用）。このあと救いの鍵で棟が変わっても、報酬と残高は変えない
   const balances: Partial<Record<CharId, number>> = {};
   for (const id of ranking) balances[id] = state.actors[id].pieces;
   for (const id of living) state.actors[id].house = 'living';
   for (const id of prison) state.actors[id].house = 'prison';
-  // 棟分けに合わせて個室を割り当て直す（監獄棟は順位の良い順に空き部屋へ。生活棟へ戻った人は元の部屋）
+  // 棟分けに合わせて個室を割り当て直す（奈落棟は順位の良い順に空き部屋へ。生活棟へ戻った人は元の部屋）
   for (const id of [...living, ...prison]) homeOf(state, id);
-  // 監獄棟の夜の団結と、生活棟への対抗心を作り直す（core/wing.ts）
+  // 奈落棟の夜の団結と、生活棟への対抗心を作り直す（core/wing.ts）
   if (nPrison) startWingNight(state);
   state.today.mainRanking = ranking;
   state.today.mainScores = scores;
@@ -99,14 +99,14 @@ export function moveToHouses(state: GameState, walk = false): CharId[] {
       walkers.push(id);
       continue;
     }
-    // 監獄棟へ送られた人は、割り当てられた房の前から始める
+    // 奈落棟へ送られた人は、割り当てられた房の前から始める
     if (a.house === 'prison') placeHome(state, id);
     else placeIn(state, id, 'dining');
   }
   return walkers;
 }
 
-/** 監獄マッチの結果から脱落者（最下位 1 人）を確定する */
+/** 奈落マッチの結果から脱落者（最下位 1 人）を確定する */
 export function applyPrisonResult(state: GameState, ranking: CharId[], scores: Partial<Record<CharId, number>>): CharId {
   const out = ranking[ranking.length - 1];
   state.today.prisonRanking = ranking;
@@ -125,10 +125,10 @@ export function eliminate(state: GameState, id: CharId): void {
   a.route = [];
   // 座っていた席、取っていた席を空ける（椅子は空席として残る）
   releaseSeat(state, id);
-  // 脱落者のピースは主催者が回収
+  // 脱落者のメダルは主催者が回収
   const p = a.pieces;
   a.pieces = 0;
-  fact(state, 'eliminated', [id], `${nameOf(state, id)}が脱落（ピース${p}は主催者が回収）`, { pieces: p });
+  fact(state, 'eliminated', [id], `${nameOf(state, id)}が脱落（メダル${p}は主催者が回収）`, { pieces: p });
   // 脱落者との約束は無効。終わった理由を残す（手帳の約束に「〇〇の脱落で終了」と出る。core/aftermath.ts）
   let heroEnded = 0;
   for (const d of state.deals) if ((d.status === 'active' || d.status === 'overdue') && (d.from === id || d.to === id)) {
@@ -136,7 +136,7 @@ export function eliminate(state: GameState, id: CharId): void {
     d.endReason = endReasonFor(state, id);
     if (d.from === 'hero' || d.to === 'hero') heroEnded += 1;
   }
-  // 監獄棟の人に頼まれていた品も、届け先がいなくなった
+  // 奈落棟の人に頼まれていた品も、届け先がいなくなった
   const req = state.life?.requests?.[id as never];
   if (req) { delete state.life!.requests![id as never]; heroEnded += 1; }
   if (heroEnded && id !== 'hero') notify(state, { kind: 'report', title: t('after.endedTitle'), text: t('after.endedText', { name: shortName(state, id), n: heroEnded }), from: 'self', people: [id] });
@@ -165,7 +165,7 @@ export function endDay(state: GameState): string[] {
     rescueDay: state.today.rescueDay,
   };
   state.history.push(rec);
-  // 競技の順位で、主人公への尊敬が動く（メインマッチの上位・監獄マッチを勝ち抜いた）
+  // 競技の順位で、主人公への尊敬が動く（クラウン・マッチの上位・奈落マッチを勝ち抜いた）
   if (rec.mainRanking.length) rankToRespect(state, rec.mainRanking, 'main', scheduleFor(rec.day).prison);
   if (rec.prisonRanking.length && rec.prisonRanking.includes('hero') && !rec.eliminated.includes('hero')) for (const id of Object.keys(state.actors)) if (id !== 'hero') addRespect(state, id as CharId, RESPECT.prisonWin, `prison:d${state.day}`);
   // 夜：引き受けた計略の依頼を実行し、NPC 同士の同盟が動く。主人公の借金の期限切れは延滞に（core/bonds.ts）
@@ -176,7 +176,7 @@ export function endDay(state: GameState): string[] {
   dailyDecay(state);
   state.day += 1;
   state.today = {};
-  // 棟は翌日のメインマッチの集合まで分かれたまま（2026-12-01 本人の決定。監獄棟の人は朝も監獄棟で過ごす）
+  // 棟は翌日のクラウン・マッチの集合まで分かれたまま（2026-12-01 本人の決定。奈落棟の人は朝も奈落棟で過ごす）
   for (const id of aliveIds(state)) {
     const a = state.actors[id];
     a.goal = undefined;
@@ -192,7 +192,7 @@ export function endDay(state: GameState): string[] {
 export function startMorning(state: GameState): void {
   for (const id of aliveIds(state)) {
     const a = state.actors[id];
-    // 棟の割り当ては翌日のメインマッチの集合まで残す（監獄棟の人は朝も監獄棟。2026-12-01 本人の決定）
+    // 棟の割り当ては翌日のクラウン・マッチの集合まで残す（奈落棟の人は朝も奈落棟。2026-12-01 本人の決定）
     // 07:00 起床：全員が自分の個室から 1 日を始める（v10）
     a.goal = undefined;
     a.path = [];
@@ -216,7 +216,7 @@ export function gatherAt(state: GameState, room: string, ids: CharId[] = aliveId
   });
 }
 
-/** 決勝の日か（最後の 2 人が M11 で戦う日。監獄マッチも夜もなく、その場で大会が終わる） */
+/** 決勝の日か（最後の 2 人が M11 で戦う日。奈落マッチも夜もなく、その場で大会が終わる） */
 export const isFinalDay = (day: number) => day >= FINAL_DAY;
 
 /** 優勝後の結末を決める数値（すべて暫定。仕様 v05/01） */

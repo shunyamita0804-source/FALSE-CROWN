@@ -19,7 +19,19 @@ ab_traits = [
     {'key': 'luck', 'label': '運', 'help': 'カードなどの引き（8 以上で効く。いまは一部の競技だけ）', 'group': '手帳に出る能力'},
     {'key': 'acting', 'label': '演技（非表示）', 'help': '本心を隠す力。嘘を見抜かれにくい。手帳には出ない', 'group': '隠れた能力'},
 ]
-data = {'traits': hid['traits'], 'people': people, 'defaults': hid['characters'], 'abilityTraits': ab_traits, 'abilityDefaults': {i: {t['key']: prof[i][t['key']] for t in ab_traits} for i in hid['characters']}}
+defaults = dict(hid['characters'])
+ab_defaults = {i: {t['key']: prof[i][t['key']] for t in ab_traits} for i in hid['characters']}
+# まだゲームに入っていない人（追加・2周目）は draft_people.json のたたき台を初期値にする
+draft = json.loads((root / 'tools/hidden_editor/draft_people.json').read_text())
+for q in people:
+    q['group'] = 'out' if q['id'] in draft['out'] else 'now'
+for q in draft['people']:
+    people.append({'id': q['id'], 'name': q['name'], 'job': q['job'], 'profile': q['profile'], 'group': q['group'], 'draft': True})
+    defaults[q['id']] = q['hidden']
+    ab_defaults[q['id']] = q['ability']
+order = [g['key'] for g in draft['groups']]
+people.sort(key=lambda q: order.index(q['group']))
+data = {'traits': hid['traits'], 'people': people, 'groups': draft['groups'], 'defaults': defaults, 'abilityTraits': ab_traits, 'abilityDefaults': ab_defaults}
 html = (root / 'tools/hidden_editor/template.html').read_text().replace('__DATA__', json.dumps(data, ensure_ascii=False).replace('<', '\\u003c'))
 pathlib.Path(sys.argv[1]).write_text(html)
 print('ok', len(html))

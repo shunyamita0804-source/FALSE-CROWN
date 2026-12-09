@@ -9,8 +9,11 @@ import { genderOf } from '../src/world/access';
 import { newGame } from '../src/core/state';
 import { POOL_IDS } from '../src/data/characters';
 
+// 個室は 11 人分。追加 5 人を必ず入れた 11 人（2026-12-09）
+const CAST11 = ['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_09_asahina', 'npc_11_kisaragi', 'npc_15_helena', 'npc_16_yulia', 'npc_17_allen', 'npc_18_lance', 'npc_19_celine', 'npc_20_marlene'];
+
 function at(seed: number, day: number, phase: 'night' | 'morning', minute: number, gender: 'm' | 'f' = 'm') {
-  const s = newGame({ gender, name: '試験 太郎', seed, cast: POOL_IDS.filter((x) => x !== 'npc_08_dojima') });
+  const s = newGame({ gender, name: '試験 太郎', seed, cast: CAST11 });
   s.phase = 'morning';
   startMorning(s);
   s.day = day;
@@ -22,12 +25,12 @@ function at(seed: number, day: number, phase: 'night' | 'morning', minute: numbe
   return s;
 }
 
-const FIRST_I = new Set(['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_09_asahina', 'npc_11_kisaragi', 'npc_12_kuze', 'npc_15_helena']);
-const ORE = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo']);
+const FIRST_I = new Set(['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_09_asahina', 'npc_11_kisaragi', 'npc_12_kuze', 'npc_15_helena', 'npc_16_yulia', 'npc_19_celine', 'npc_20_marlene']);
+const ORE = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance']);
 
 describe('シャワー・トイレの出来事（2026-12-05 本人「全て採用・日別で横展開」）', () => {
   it('人ごとの台詞が全員分ある（異性の 2 つ・習慣・忘れ物）', () => {
-    for (const id of NPC_IDS) {
+    for (const id of POOL_IDS) {
       expect(WASH.sh_queue.habit[id], id).toBeTruthy();
       expect(WASH.sh_forgot.items[id], id).toBeTruthy();
       for (const k of ['r1', 'r2', 'praise', 'away', 'plain']) expect(WASH.x_bump.people[id]?.[k], `${id} ${k}`).toBeTruthy();
@@ -40,7 +43,7 @@ describe('シャワー・トイレの出来事（2026-12-05 本人「全て採�
       WASH.sh_queue.habit[id], ...Object.values(WASH.x_bump.people[id] ?? {}), ...Object.values(WASH.x_stuck.people[id] ?? {}),
       ...['lines', 'pick', 'lose'].map((k) => WASH.sh_mirror[k][id] ?? ''),
     ].filter(Boolean) as string[];
-    for (const id of NPC_IDS) {
+    for (const id of POOL_IDS) {
       for (const t of per(id)) {
         if (FIRST_I.has(id)) expect(t, `${id}: ${t}`).not.toMatch(/俺|あたし/);
         if (ORE.has(id)) expect(t, `${id}: ${t}`).not.toMatch(/私(?!物)/);

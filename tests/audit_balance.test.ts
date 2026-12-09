@@ -6,7 +6,7 @@
  *  - 席（参加者の並び順）ごとの平均順位（先手・後手の有利不利）
  *  - 1 位・最下位の同点の割合
  *  - 競技ごとの中身（ゲートの門の選ばれ方と定員超え、ハイストの陣営、アウトブレイクの役）
- * 大会の通し（DAY1〜DAY2）では、監獄棟行き・脱落の人ごとの割合と、主人公（CPU）の脱落の割合を数える。
+ * 大会の通し（DAY1〜DAY2）では、奈落棟行き・脱落の人ごとの割合と、主人公（CPU）の脱落の割合を数える。
  */
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -173,7 +173,7 @@ describe.skipIf(!RUN)('競技の偏りの監査', () => {
       });
       out.ob = { ...r, infectedEnd: +(infectedEnd / games).toFixed(2), roles: Object.fromEntries(Object.entries(role).map(([k, a]) => [k, { n: a.n, rank: +(a.rank / a.n).toFixed(3), first: pct(a.first, a.n), bottom4: pct(a.last, a.n), score: +(a.score / a.n).toFixed(2) }])) };
     }
-    // --- アセンブルパズルと監獄マッチ ---
+    // --- アセンブルパズルと奈落マッチ ---
     for (const [id, size] of [['asm', 12], ['p01', 4], ['p02', 4], ['p03', 4], ['p04', 4], ['p06', 4], ['p08', 4], ['p09', 4]] as const) {
       if (want(id)) out[id] = simMatch(id, size, N);
     }

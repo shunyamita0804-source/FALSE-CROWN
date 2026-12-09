@@ -193,7 +193,7 @@ export function ceremonyScreen(opts: { review?: boolean; skippable?: boolean } =
 
 /**
  * 開会式の後：2 画面で進む（2026-12-02 本人の指示）。
- * 1 画面目「支給品の受け取り」：初期ピース×3 と個室の鍵を一つずつ大きく出し、受け取りの音を鳴らす。
+ * 1 画面目「支給品の受け取り」：クラウンメダル×3 と個室の鍵を一つずつ大きく出し、受け取りの音を鳴らす。
  * 2 画面目：今から自己紹介を行うことを伝え、ゲームホールへ。
  */
 export function handoutScreen(): Promise<void> {

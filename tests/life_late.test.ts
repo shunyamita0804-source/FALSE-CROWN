@@ -94,7 +94,7 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
         expect(Math.abs(p.x - q.x) + Math.abs(p.y - q.y)).toBe(1);
       });
     }
-    // 抜け出しの途中は、廊下・リビングと、リビングの下の部屋だけ行き来できる（トイレ・シャワー・ほかの人の個室・監獄棟は不可）。始めると、もう一度は始められない
+    // 抜け出しの途中は、廊下・リビングと、リビングの下の部屋だけ行き来できる（トイレ・シャワー・ほかの人の個室・奈落棟は不可）。始めると、もう一度は始められない
     {
       const { s } = mk();
       expect(canEnter(s, 'hero', SNEAK.room)).toBe(true);
@@ -102,7 +102,7 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
       for (const r of ['toilet_vestibule', 'shower_vestibule', 'main_arena', 'prison_cells', 'secret_vault']) expect(canEnter(s, 'hero', r), r).toBe(false);
       expect(sneakAllowed(s)).toBe(false);
     }
-    // 正面に立ち続けると見つかる（罰はピース 1 枚）。背中側と、食卓の向こうは映らない
+    // 正面に立ち続けると見つかる（罰はメダル 1 枚）。背中側と、食卓の向こうは映らない
     {
       const { s, st, grid, route } = mk();
       st.u = 5; st.dir = 1; st.t = 5000; st.inRoom = 5000;

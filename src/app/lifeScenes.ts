@@ -68,7 +68,7 @@ function holdMourner(s: GameState): void {
 }
 
 const inLiving = (s: GameState) => ROOMS[s.actors.hero.pos.room]?.area === 'living';
-/** 主人公が自分の棟の中にいるか（監獄棟の人は監獄棟の部屋、生活棟の人は生活棟の部屋） */
+/** 主人公が自分の棟の中にいるか（奈落棟の人は奈落棟の部屋、生活棟の人は生活棟の部屋） */
 const inOwnWing = (s: GameState) => (heroWing(s) === 'prison' ? ROOMS[s.actors.hero.pos.room]?.area === 'prison' : inLiving(s));
 /** 出来事に出る人（3 人以上の出来事は全員） */
 const membersOf = (st: { a: NpcId; b: NpcId; members?: NpcId[] }): NpcId[] => st.members ?? [st.a, st.b];
@@ -241,7 +241,7 @@ async function pairScene(): Promise<void> {
   }
   const sc0 = st && sceneById(st.id);
   if (!st || !sc0 || st.done || busy) return;
-  // 監獄棟の出来事は、監獄棟の版（前置き・問い・選択肢）で
+  // 奈落棟の出来事は、奈落棟の版（前置き・問い・選択肢）で
   const sc = { ...sceneIn(sc0, st.wing ?? 'living'), post: sc0.post };
   busy = true;
   G.heroBusy = true;

@@ -1,5 +1,5 @@
 /**
- * 恋人（2026-12-06 本人案「ピースを優勝の鍵に」の 5 本目。設計案の「真同盟と恋人」）。
+ * 恋人（2026-12-06 本人案「メダルを優勝の鍵に」の 5 本目。設計案の「真同盟と恋人」）。
  *
  * - 友好度 100 で、異性なら「真同盟を結ぶ」か「恋人になる」を選べる。どちらも自動では結ばず、主人公から切り出す（2 人で話す時）。
  * - 恋人を選べる人：異性・色恋の度合い 1 以上・既婚でない（ダニーとアルバートは既婚なので真同盟だけ）。
@@ -18,8 +18,9 @@ import { addInfo, aliveIds, learn, shortName } from './state';
 import { ROMANCE } from './washEvents';
 import type { GameState } from './types';
 
-export interface LoverLine { t: string; e: string; s?: string }
-export interface LoverEvent { intro: string; lines: LoverLine[]; a: string; aRe: LoverLine; b: string; bRe: LoverLine }
+export interface LoverLine { t: string; e: string; s?: string; after?: boolean }
+/** c＝一線を越えようとする（相手は断る。理由は人と場所で違い、「終わったらね」は約束の印になる。2026-12-09 本人） */
+export interface LoverEvent { intro: string; lines: LoverLine[]; a: string; aRe: LoverLine; b: string; bRe: LoverLine; c?: string; cRe?: LoverLine }
 export type LoverPlace = 'shower' | 'toilet' | 'room';
 export interface LoverPerson {
   partner: boolean;
@@ -33,10 +34,25 @@ export interface LoverPerson {
   events: Record<LoverPlace, LoverEvent>;
   tease: LoverLine; jealous: LoverLine;
 }
-const DATA = loverJson as unknown as { people: Partial<Record<NpcId, LoverPerson>>; tease: Partial<Record<NpcId, LoverLine>>; generic: { tease: LoverLine } };
+const DATA = loverJson as unknown as {
+  people: Partial<Record<NpcId, LoverPerson>>; tease: Partial<Record<NpcId, LoverLine>>; generic: { tease: LoverLine };
+  refuseGeneric: Record<LoverPlace, LoverLine>; refuseAsk: Record<LoverPlace, string>;
+};
+
+/** 一線を越えようとした時の、主人公の言葉と相手の断り（人ごとの文が無ければ共通の文） */
+export function loverRefusal(npc: NpcId, place: LoverPlace): { ask: string; re: LoverLine } {
+  const E = DATA.people[npc]?.events[place];
+  return { ask: E?.c ?? DATA.refuseAsk[place], re: E?.cRe ?? DATA.refuseGeneric[place] };
+}
+
+/** 「終わったらね」の約束（エンディングで回収する印。s.flags.promise_<id> に日を残す） */
+export function notePromise(s: GameState, npc: NpcId): void {
+  if (s.flags[`promise_${npc}`] === undefined) s.flags[`promise_${npc}`] = s.day;
+}
+export const hasPromise = (s: GameState, npc: NpcId): boolean => s.flags[`promise_${npc}`] !== undefined;
 
 /** 既婚の人（恋人にはできない。色恋は冗談まで） */
-export const MARRIED = new Set<string>(['npc_07_tachibana', 'npc_12_kuze']);
+export const MARRIED = new Set<string>(['npc_07_tachibana', 'npc_12_kuze', 'npc_20_marlene']);
 /** 調整値 */
 export const LOVER = {
   /** 電話の間、廊下で待つ時間（ゲームの分） */

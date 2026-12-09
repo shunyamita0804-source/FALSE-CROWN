@@ -24,7 +24,7 @@ function ranked(day: number, order?: CharId[], seed = 1): GameState {
 const bond = (s: GameState, a: CharId, b: CharId, like = 90) => { const r = rel(s, a, b); r.like = like; r.trust = 80; };
 const houses = (s: GameState) => ({ living: aliveIds(s).filter((p) => s.actors[p].house === 'living').length, prison: aliveIds(s).filter((p) => s.actors[p].house === 'prison').length });
 
-describe('救いのメダル（v11）', () => {
+describe('救いの鍵（v11）', () => {
   it('DAY1〜9 は 1 位に 1 枚ずつ発行され、DAY10・11 は発行されない', () => {
     for (let day = 1; day <= 9; day++) {
       const s = ranked(day);
@@ -74,7 +74,7 @@ describe('救いのメダル（v11）', () => {
     expect(houses(s).prison).toBe(4);
   });
 
-  it('使わなければ配属は順位のまま、メダルは持ち越して次の日に使える', () => {
+  it('使わなければ配属は順位のまま、救いの鍵は持ち越して次の日に使える', () => {
     const s = ranked(1);
     const d = startRescueDay(s)!;
     const holder = d.order[0];
@@ -103,7 +103,7 @@ describe('救いのメダル（v11）', () => {
 
   it('同じ日に 2 人が使う：順位の高い人から。救われた人は戻されず、代わりに送られた人は後の人が救える', () => {
     const s = ranked(1);
-    // 主人公が DAY1 に得たメダルを持っている状態にする（NPC の 1 位が今日の 1 枚目）
+    // 主人公が DAY1 に得た救いの鍵を持っている状態にする（NPC の 1 位が今日の 1 枚目）
     const ids = aliveIds(s);
     medals(s).push({ day: 0, holder: 'hero', status: 'held' });
     const order: CharId[] = [ids.find((p) => p !== 'hero')!, ...ids.filter((p) => p !== 'hero').slice(1, 5), 'hero', ...ids.filter((p) => p !== 'hero').slice(5)];
@@ -114,7 +114,7 @@ describe('救いのメダル（v11）', () => {
     // 主人公は NPC が決めるまで使えない
     const prison0 = provisional(s).prison;
     expect(rescueError(s, 'hero', prison0[0])).not.toBeNull();
-    // NPC が監獄棟の 1 人を救う：生活棟の最下位（8 位）が代わりに監獄棟へ
+    // NPC が奈落棟の 1 人を救う：生活棟の最下位（8 位）が代わりに奈落棟へ
     const lowest = provisional(s).lowestLiving!;
     expect(applyRescue(s, npc, prison0[0])).toBe(lowest);
     // 主人公の番：救われた人は候補に出ない。代わりに送られた人は救える
@@ -134,7 +134,7 @@ describe('救いのメダル（v11）', () => {
     expect(d.done).toBe(true);
   });
 
-  it('生活棟の最下位が持ち主自身なら、使うと自分が監獄棟へ行く（NPC はそうは使わない）', () => {
+  it('生活棟の最下位が持ち主自身なら、使うと自分が奈落棟へ行く（NPC はそうは使わない）', () => {
     const s = ranked(1);
     const ids = aliveIds(s).filter((p) => p !== 'hero');
     medals(s).push({ day: 0, holder: 'hero', status: 'held' });
@@ -159,7 +159,7 @@ describe('救いのメダル（v11）', () => {
     expect(npcChooseRescue(s2, n)).toBeNull();
   });
 
-  it('DAY 9 の後は残ったメダルが失効し、DAY 10 には使えない', () => {
+  it('DAY 9 の後は残った救いの鍵が失効し、DAY 10 には使えない', () => {
     const s = ranked(9);
     const d = startRescueDay(s)!;
     forgoRescue(s, d.order[0]);
@@ -200,7 +200,7 @@ describe('救いのメダル（v11）', () => {
     await resolveNpcRescue(s1, NPC_IDS[0], async () => { asked++; return false; });
     expect(asked).toBe(0);
     expect(s1.actors.hero.house).toBe('prison');
-    // 主人公が監獄棟の予定で、1 位が主人公を救おうとする
+    // 主人公が奈落棟の予定で、1 位が主人公を救おうとする
     const s2 = ranked(1, [...NPC_IDS, 'hero']);
     const d2 = startRescueDay(s2)!;
     bond(s2, NPC_IDS[0], 'hero');
@@ -226,7 +226,7 @@ describe('救いのメダル（v11）', () => {
     expect(rel(s, prison[0], holder).debt).toBeGreaterThanOrEqual(30);
     expect(rel(s, swapped, holder).hostility).toBeGreaterThanOrEqual(25);
     expect(s.facts.some((f) => f.type === 'rescue')).toBe(true);
-    expect(s.board.some((b) => b.text.includes('救いのメダル'))).toBe(true);
+    expect(s.board.some((b) => b.text.includes('救いの鍵'))).toBe(true);
   });
 
   it('救済の約束を破ると、約束した相手の信頼を失い、裏切りとして記録される', () => {
@@ -247,7 +247,7 @@ describe('救いのメダル（v11）', () => {
     expect(Object.values(s2.infos).some((i) => i.kind === 'betrayal')).toBe(false);
   });
 
-  it('保存して読み込んでも、使用済みのメダルは使えず、順番も崩れない', () => {
+  it('保存して読み込んでも、使用済みの救いの鍵は使えず、順番も崩れない', () => {
     const s = ranked(1);
     const d = startRescueDay(s)!;
     applyRescue(s, d.order[0], provisional(s).prison[0]);
@@ -257,7 +257,7 @@ describe('救いのメダル（v11）', () => {
     expect(houses(loaded).prison).toBe(4);
   });
 
-  it('古いセーブ（当日限りの記録）から、メダルの記録を作り直す', () => {
+  it('古いセーブ（当日限りの記録）から、救いの鍵の記録を作り直す', () => {
     const s = ranked(2);
     const h = s.today.mainRanking![0];
     s.history.push({ day: 1, rescue: { holder: h, status: 'used', target: 'hero', swapped: NPC_IDS[0], declined: [] } } as never);

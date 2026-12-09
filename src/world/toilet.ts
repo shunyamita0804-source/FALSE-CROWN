@@ -24,14 +24,14 @@ import { moveActor, occupiedSet, placeIn, setPathTo, setRouteTo, speedOf } from 
 const T = 64;
 export const TOILET_ROOMS = ['toilet_male', 'toilet_female', 'prison_toilet_male', 'prison_toilet_female'] as const;
 export const SHOWER_ROOMS = ['shower_male', 'shower_female', 'prison_shower_male', 'prison_shower_female'] as const;
-/** 監獄棟のトイレ・シャワーの内部（本人納品の監獄 水回り v1、2026-11-30、docs/prison_wc.md） */
+/** 奈落棟のトイレ・シャワーの内部（本人納品の奈落 水回り v1、2026-11-30、docs/prison_wc.md） */
 export const isPrisonWcRoom = (roomId: string): boolean => roomId.startsWith('prison_toilet_') || roomId.startsWith('prison_shower_');
 export type FacilityKind = 'toilet' | 'shower';
 export const isToiletRoom = (roomId: string): boolean => (TOILET_ROOMS as readonly string[]).includes(roomId);
 export const isShowerRoom = (roomId: string): boolean => (SHOWER_ROOMS as readonly string[]).includes(roomId);
 /** 個室のある部屋（トイレ・シャワーの男女の内部） */
 export const isCubicleRoom = (roomId: string): boolean => isToiletRoom(roomId) || isShowerRoom(roomId);
-/** トイレ・シャワーの前室（生活棟・監獄棟） */
+/** トイレ・シャワーの前室（生活棟・奈落棟） */
 export const WASH_VESTIBULES = ['toilet_vestibule', 'shower_vestibule', 'prison_toilet', 'prison_shower'] as const;
 /**
  * 水回り（前室と男女の中）。ここにいる人には、NPC から話しかけない・誘わない（2026-12-06 本人の実機「シャワー室にいるのにダニーから話しかけられた」）。
@@ -85,7 +85,7 @@ export const SHOWER_CUBICLES: CubicleDef[] = [
   { id: 'cubicle_2', front: { x: 12, y: 4 }, route: [[825, 299], [825, 265], [825, 240]], shower: [[825, 215], [825, 174]], aperture: [740, 906], doorOpen: 'props/shower/cubicle_2_door_open', doorClosed: 'props/shower/cubicle_2_door_closed', indicator: [799, 35], leaf: { image: LEAF, closed: [740, 60], slide: [-170, 0], w: 166, h: 222 } },
 ];
 /**
- * 監獄棟のトイレ・シャワーの個室（本人納品の監獄 水回り v1、2026-11-30、docs/prison_wc.md）。
+ * 奈落棟のトイレ・シャワーの個室（本人納品の奈落 水回り v1、2026-11-30、docs/prison_wc.md）。
  * 経路・入口の左右・扉の前のマスは生活棟と同じ寸法。違いは、扉がどちらも壁の中へ引き込む引き戸で、
  * 開・閉の絵が物の大きさに切った画布（doorRect）であること。開け閉めの途中は閉じた絵をそのまま横へ動かす（板だけの絵なので）。
  * 空き・使用中の表示は 44×22（INDICATOR_PRISON）。
@@ -103,13 +103,13 @@ export const PRISON_SHOWER_CUBICLES: CubicleDef[] = [
   { id: 'cubicle_1', front: { x: 7, y: 4 }, route: [[460, 299], [460, 265], [460, 240]], shower: [[460, 215], [460, 174]], aperture: [375, 541], indicator: [319, 140], ...prisonDoor('s', 1, 204, 338, -170) },
   { id: 'cubicle_2', front: { x: 12, y: 4 }, route: [[825, 299], [825, 265], [825, 240]], shower: [[825, 215], [825, 174]], aperture: [740, 906], indicator: [684, 140], ...prisonDoor('s', 2, 569, 338, -170) },
 ];
-/** 監獄棟の洗面台（監獄 1201b で奥の壁の右寄りに 2 台。前のマスで上を向く。sortY は絵の下の端） */
+/** 奈落棟の洗面台（奈落 1201b で奥の壁の右寄りに 2 台。前のマスで上を向く。sortY は絵の下の端） */
 export const PRISON_BASINS: BasinDef[] = [
   { id: 'p_basin_1', at: { x: 16, y: 4 }, sortY: 290, dir: 'up' },
   { id: 'p_basin_2', at: { x: 18, y: 4 }, sortY: 290, dir: 'up' },
 ];
 /**
- * 監獄棟のタオル棚（右上。左隣の 2 マスで右を向く。棚の真下のマスは行き止まりになり、隣に人が立つと出られないので使わない）と
+ * 奈落棟のタオル棚（右上。左隣の 2 マスで右を向く。棚の真下のマスは行き止まりになり、隣に人が立つと出られないので使わない）と
  * 返却かご（右の中ほど。真下のマスで上を向く・左隣で右を向く）
  */
 const P_TOWEL: BasinDef[] = [{ id: 'p_towel_shelf', at: { x: 16, y: 5 }, sortY: 360, dir: 'right' }, { id: 'p_towel_shelf_2', at: { x: 16, y: 4 }, sortY: 360, dir: 'right' }];
@@ -169,7 +169,7 @@ const TOWEL_WAIT_MS = 4000;
 const key = (room: string, c: string) => `${room}:${c}`;
 const footOf = (t: { x: number; y: number }): [number, number] => [t.x * T + T / 2, t.y * T + T - 10];
 const cubicleDef = (room: string, id: string) => cubiclesOf(room).find((c) => c.id === id)!;
-/** 引き戸（板を横へ動かす扉）か。生活棟のシャワーと、監獄棟のトイレ・シャワー */
+/** 引き戸（板を横へ動かす扉）か。生活棟のシャワーと、奈落棟のトイレ・シャワー */
 const sliding = (room: string) => isShowerRoom(room) || isPrisonWcRoom(room);
 const doorMs = (room: string) => (sliding(room) ? SLIDE_MS : DOOR_MS);
 
@@ -454,7 +454,7 @@ export function toiletRoomFor(state: GameState, who: CharId, gender: 'm' | 'f'):
   const p = state.actors[who]?.house === 'prison' ? 'prison_' : '';
   return gender === 'f' ? `${p}toilet_female` : `${p}toilet_male`;
 }
-/** NPC：シャワーへ行く用事（brain.ts。goal.note は 'shower'）。監獄棟に移った人は監獄棟のシャワー */
+/** NPC：シャワーへ行く用事（brain.ts。goal.note は 'shower'）。奈落棟に移った人は奈落棟のシャワー */
 export function showerRoomFor(gender: 'm' | 'f', prison = false): string {
   const p = prison ? 'prison_' : '';
   return gender === 'f' ? `${p}shower_female` : `${p}shower_male`;

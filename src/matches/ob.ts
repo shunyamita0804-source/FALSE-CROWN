@@ -1,5 +1,5 @@
 /**
- * クラウン・アウトブレイク（DAY2 メインマッチ候補の試作。仮の名前。docs/outbreak_proto.md）
+ * クラウン・アウトブレイク（DAY2 クラウン・マッチ候補の試作。仮の名前。docs/outbreak_proto.md）
  *
  * 本人が選んだ簡略版（2026-12-01）：11 人前後の個人戦・6 ラウンド。区画は町の 4 施設（遊園地・映画館・市場・駅）。
  * - 配役は無作為（通常・感染者 2・治療者 1）。開始役職と今の感染状態は別のデータ。感染者どうしも最初は互いを知らない。
@@ -12,7 +12,7 @@
  *   終了時に残った仮得点の半分（切り捨て）を確定し、開始時の感染者 2 人に一律 +2。
  * - 公開：各ラウンドの全員の行き先（支援は相手も）と、各人の得点の増え方（確定と仮を合わせた数）。感染・治療の成否・役職は本人だけ。
  * - 他人のまだ公開されていない登録・感染状態は、どの view にも入れない（NPC も主人公も同じ）。
- * 得点はこの競技の中だけ（所持ピースとは別）。管理人の窓口の代金だけピースを使う（個人どうしのピースのやり取りは無し）。
+ * 得点はこの競技の中だけ（所持メダルとは別）。管理人の窓口の代金だけメダルを使う（個人どうしのメダルのやり取りは無し）。
  */
 import type { CharId } from '../data/characters';
 import { Rng } from '../core/rng';
@@ -917,7 +917,7 @@ function talkPlans(v: ObView, ctx: AiCtx, b: ObBelief, ranked: CharId[]): ObReq[
   return [];
 }
 
-/** 管理人の窓口：防護具（正常で、混んだ施設へ行く時）・感染警報（迷っている時）。ピースは少し手元に残す */
+/** 管理人の窓口：防護具（正常で、混んだ施設へ行く時）・感染警報（迷っている時）。メダルは少し手元に残す */
 function wantDesk(v: ObView, ctx: AiCtx, act: ObAct, b = believe(v, ctx)): { item: 'alarm' | 'guard'; area?: Area } | null {
   if (v.phase !== 'talk' || v.myReg) return null;
   const keep = CONF.desk.npcKeep + (ctx.personality.greed >= 60 ? 1 : 0);

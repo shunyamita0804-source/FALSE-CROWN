@@ -1,5 +1,5 @@
 /**
- * 監獄棟の出来事（団結）の選び方と結果（core/wing.ts の続き。台詞は data/wing.json）。
+ * 奈落棟の出来事（団結）の選び方と結果（core/wing.ts の続き。台詞は data/wing.json）。
  * 生活の出来事の部品（友好度・声）を使うので、core/state.ts から読まれる core/wing.ts とは分けてある（読み込みの輪を避ける）。
  */
 import { type NpcId } from '../data/characters';
@@ -19,8 +19,8 @@ const pct = (v: number | undefined) => (v ?? 50);
 export interface WingStaged { key: string; scene: WingScene; a: NpcId; b: NpcId; c: NpcId }
 
 /**
- * いまの時間帯に起きる出来事（無ければ null）。監獄棟に NPC が 2 人以上いる時だけ。
- * 主人公が監獄棟にいる時は、まだ見ていない出来事から。生活棟にいる時は裏で起きる（同じ出来事でもよい）。
+ * いまの時間帯に起きる出来事（無ければ null）。奈落棟に NPC が 2 人以上いる時だけ。
+ * 主人公が奈落棟にいる時は、まだ見ていない出来事から。生活棟にいる時は裏で起きる（同じ出来事でもよい）。
  */
 export function wingPending(s: GameState): WingStaged | null {
   const w = s.wing;
@@ -58,7 +58,7 @@ export function resolveWing(s: GameState, st: WingStaged, pick: number | null): 
     if (w.rivalry[n] === undefined) w.rivalry[n] = baseRivalry(n);
     w.rivalry[n] = Math.round(clamp(w.rivalry[n]! + (opt.rivalry ?? 0) * k));
   }
-  // 監獄棟の仲間どうしの好意も少し（団結の出来事を共にした）
+  // 奈落棟の仲間どうしの好意も少し（団結の出来事を共にした）
   if ((opt.unity ?? 0) > 0) {
     const ids = prisonNpcs(s);
     for (const x of ids) for (const y of ids) if (x !== y) adjustRel(s, x, y, { like: 1 });

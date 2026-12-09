@@ -54,13 +54,13 @@ describe('解放パズル：3 つの手掛かりで答えが 1 つ', () => {
       expect(fit(CLUE_KEYS)).toEqual([def.answer]);
       for (const drop of CLUE_KEYS) {
         const keys = CLUE_KEYS.filter((k) => k !== drop);
-        // 監獄棟の A は図形と数字の組（並びは決めない）。A が無いと数字にならないので、A を抜いた時は並びが決まっても番号は読めない
+        // 奈落棟の A は図形と数字の組（並びは決めない）。A が無いと数字にならないので、A を抜いた時は並びが決まっても番号は読めない
         if (wing === 'prison' && drop === 'A') continue;
         expect(fit(keys).length).toBeGreaterThan(1);
       }
     });
   }
-  it('監獄棟の番号は 4231', () => { expect(prisonCode()).toBe('4231'); });
+  it('奈落棟の番号は 4231', () => { expect(prisonCode()).toBe('4231'); });
 
   it('3 つそろうまで確かめられない。違えば食い違う手掛かりを返す', () => {
     const s = at();
@@ -155,7 +155,7 @@ describe('手掛かりの記録：自分で確かめた、NPC から聞いた、
 });
 
 describe('2 系統は互いに独立', () => {
-  it('生活棟を解かなくても、監獄棟は解放・挑戦できる', () => {
+  it('生活棟を解かなくても、奈落棟は解放・挑戦できる', () => {
     const s = at();
     seeAll(s, 'prison');
     expect(unlock(s, 'prison', BG_DEFS.prison.answer)).toBe(true);
@@ -174,7 +174,7 @@ describe('2 系統は互いに独立', () => {
     openLock(s, 'living');
     expect(s.flags.h01_open).toBeUndefined();
   });
-  it('監獄棟は、生活棟に所属している棟分けの間は挑めない。時間が足りない時も不可', () => {
+  it('奈落棟は、生活棟に所属している棟分けの間は挑めない。時間が足りない時も不可', () => {
     const s = at();
     seeAll(s, 'prison');
     unlock(s, 'prison', BG_DEFS.prison.answer);
@@ -197,7 +197,7 @@ describe('挑戦と報酬', () => {
     return s;
   };
   for (const wing of BG_WINGS) {
-    it(`${wing}：成功で 3 ピース。報酬は 1 大会 1 回。そのあとは腕試し（報酬も解放も動かない）`, () => {
+    it(`${wing}：成功で 3 メダル。報酬は 1 大会 1 回。そのあとは腕試し（報酬も解放も動かない）`, () => {
       const s = ready(wing);
       const p0 = s.actors.hero.pieces;
       beginBg(s, wing, false);
@@ -229,7 +229,7 @@ describe('挑戦と報酬', () => {
       expect(canChallenge(s, wing)).toEqual({ ok: true, practice: false });
     });
   }
-  it('監獄棟：同点は何も記録せず、挑戦中のまま（その場でもう一度）', () => {
+  it('奈落棟：同点は何も記録せず、挑戦中のまま（その場でもう一度）', () => {
     const s = ready('prison');
     beginBg(s, 'prison', false);
     expect(settleBg(s, 'prison', { hero: 5, [mask]: 5 }, [['hero', mask]])).toMatchObject({ outcome: 'draw' });
@@ -251,7 +251,7 @@ describe('旧セーブの移し替え', () => {
     const t = loaded.ok ? loaded.state : s;
     expect(recOf(t, 'living')).toMatchObject({ rewardDay: 6, unlockedDay: 6, openedDay: 6 });
     expect(Object.keys(recOf(t, 'living').clues).length).toBe(3);
-    // 監獄棟：報酬は受け取り済み、扉は開いたまま。挑戦権は旧の謎と別なので付けない
+    // 奈落棟：報酬は受け取り済み、扉は開いたまま。挑戦権は旧の謎と別なので付けない
     expect(recOf(t, 'prison')).toMatchObject({ rewardDay: 6, openedDay: 6, unlockedDay: null });
     expect(canChallenge(t, 'living')).toEqual({ ok: true, practice: true });
     beginBg(t, 'living', true);

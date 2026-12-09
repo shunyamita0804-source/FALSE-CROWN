@@ -46,7 +46,7 @@ describe('データ', () => {
   });
 
   it('一人称が決めどおり（俺＝マイク・ダニー・ヴィクター・フェリックス、ほかは私）', () => {
-    const ore = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo']);
+    const ore = new Set(['npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_10_kujo', 'npc_17_allen', 'npc_18_lance']);
     for (const ev of Object.values(data.events) as { lines?: Record<string, Record<string, string | string[]>> }[]) {
       for (const [npc, ls] of Object.entries(ev.lines ?? {})) {
         const text = Object.values(ls).flat().join('');
@@ -57,7 +57,7 @@ describe('データ', () => {
   });
 });
 
-describe('打算（ランキング・ピース）', () => {
+describe('打算（ランキング・メダル）', () => {
   it('1 位を落とそう：乗ると組む約束と狙う話が残り、相手への敵意が上がる。乗ったふりは相手に知らせる場面になる', () => {
     const s = setup();
     s.today.mainRanking = [LEON, COCO, 'hero', RICH, VIC, EMILY];
@@ -161,7 +161,7 @@ describe('特殊条件（友情の版）', () => {
     expect(rich).toContain('私'); expect(rich).toContain('君'); expect(rich).not.toMatch(/俺|お前/);
   });
 
-  it('監獄から戻った人：助けを期待していた人が来て、メダルを持っていたのに「立場じゃなかった」と言うと恨まれる', () => {
+  it('奈落から戻った人：助けを期待していた人が来て、救いの鍵を持っていたのに「立場じゃなかった」と言うと恨まれる', () => {
     for (const medal of [false, true]) {
       const s = setup(3);
       s.day = 3;
@@ -183,7 +183,7 @@ describe('特殊条件（友情の版）', () => {
     }
   });
 
-  it('最下位の夜：ピースを貸すと手帳に残り、翌日に返しに来る（返すかは性格しだい）', () => {
+  it('最下位の夜：メダルを貸すと手帳に残り、翌日に返しに来る（返すかは性格しだい）', () => {
     const s = setup(4);
     s.today.mainRanking = [LEON, 'hero', COCO, RICH, VIC, EMILY];
     setFriend(s, EMILY, 30);
@@ -325,11 +325,11 @@ describe('異性 4-1「〇〇、ちょっと良いかも」（台詞は本人OK 
 
 describe('職業にまつわる出来事（③）', () => {
   const JOBS = ['sales', 'student', 'stylist', 'neet', 'exec', 'elite', 'stylist2', 'neet2', 'artist', 'actor', 'host', 'oilheir'];
-  it('12 の職業すべてに 1 本ずつ、持ちかける人 2 人分の台詞と、全部の選択肢の結果がある', () => {
+  it('12 の職業すべてに 1 本ずつ、持ちかける人 2 人以上の台詞と、全部の選択肢の結果がある', () => {
     for (const j of JOBS) {
       const ev = TALK_EVENTS[`job_${j}`];
       expect(ev?.type, j).toBe('job');
-      expect(ev.by!.length, j).toBe(2);
+      expect(ev.by!.length, j).toBeGreaterThanOrEqual(2); // 抽選で顔ぶれが変わるので 3 人目を足した職業もある（12-09）
       for (const npc of ev.by!) for (const c of ev.choices) {
         expect(evLines(`job_${j}`, npc, c.id).length, `${j}:${npc}:${c.id}`).toBeGreaterThan(0);
         expect(ev.fx?.[npc]?.[c.id], `${j}:${npc}:${c.id}`).toBeTruthy();

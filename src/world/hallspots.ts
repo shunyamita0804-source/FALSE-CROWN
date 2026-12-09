@@ -44,7 +44,7 @@ export const SCREEN_SPOTS: T[] = [[4, 7], [11, 7], [3, 9], [12, 9]];
 export const LOUNGE_NOOKS: { seats: string[]; stand: T[]; c: T }[] = [
   // 左の組（横 14〜17）。立つ所はテーブルの左の端と、広場側
   { seats: ['hall_lounge_1_s1', 'hall_lounge_1_s2', 'hall_lounge_1_n1', 'hall_lounge_1_n2'], stand: [[14, 11], [13, 10], [13, 12]], c: [15, 11] },
-  // 右の組（横 18〜21）。右は監獄棟の門への通り道（横 22〜26）、上は受付室の扉の前の通り道（横 17〜20）なので、テーブルの右の端と右上・下の真ん中に立つ
+  // 右の組（横 18〜21）。右は奈落棟の門への通り道（横 22〜26）、上は受付室の扉の前の通り道（横 17〜20）なので、テーブルの右の端と右上・下の真ん中に立つ
   { seats: ['hall_lounge_2_s1', 'hall_lounge_2_s2', 'hall_lounge_2_n1', 'hall_lounge_2_n2'], stand: [[21, 11], [21, 9], [17, 13]], c: [19, 11] },
 ];
 /** ラウンジが埋まった時・片付けてある時（競技の卓がある日）に立つ所。門の右の 2 つのハイテーブル（横 28、縦 10・12）のまわりから（会議室 A・C の扉の前は空ける） */
@@ -145,7 +145,7 @@ export function hallSpots(s: GameState, ids: CharId[], key: string, opt: { teamO
 }
 
 function anyFree(grid: boolean[][], used: Set<string>): T | null {
-  // ラウンジのまわりと右の床から（スクリーンの前の広場、上の扉の前の縦 6〜8、監獄棟の門への通り道＝横 22〜26、
+  // ラウンジのまわりと右の床から（スクリーンの前の広場、上の扉の前の縦 6〜8、奈落棟の門への通り道＝横 22〜26、
   // 会議室 C の扉の前＝横 29〜31 は避ける）
   const cols = [13, 14, 15, 16, 17, 18, 19, 20, 21, 27, 28];
   for (let y = 9; y <= 13; y++) for (const x of cols) if (grid[y]?.[x] === false && !used.has(`${x},${y}`)) return [x, y];

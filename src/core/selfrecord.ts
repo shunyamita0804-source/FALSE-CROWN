@@ -54,7 +54,7 @@ function placeScore(ranking: string[]): number | null {
   return (ranking.length - 1 - i) / (ranking.length - 1);
 }
 
-/** 主人公が出た競技の記録（メインと監獄。日の順） */
+/** 主人公が出た競技の記録（メインと奈落。日の順） */
 function heroMatches(s: GameState): { id: string; score: number }[] {
   const out: { id: string; score: number }[] = [];
   for (const r of s.history) {

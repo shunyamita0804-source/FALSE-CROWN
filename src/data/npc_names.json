@@ -214,6 +214,66 @@
         "name": "Helena",
         "short": "Helena"
       }
+    },
+    "npc_16_yulia": {
+      "status": "renamed",
+      "ja": {
+        "name": "ユリア",
+        "short": "ユリア",
+        "kana": ""
+      },
+      "en": {
+        "name": "Yulia",
+        "short": "Yulia"
+      }
+    },
+    "npc_17_allen": {
+      "status": "renamed",
+      "ja": {
+        "name": "アレン",
+        "short": "アレン",
+        "kana": ""
+      },
+      "en": {
+        "name": "Allen",
+        "short": "Allen"
+      }
+    },
+    "npc_18_lance": {
+      "status": "renamed",
+      "ja": {
+        "name": "ランス",
+        "short": "ランス",
+        "kana": ""
+      },
+      "en": {
+        "name": "Lance",
+        "short": "Lance"
+      }
+    },
+    "npc_19_celine": {
+      "status": "renamed",
+      "ja": {
+        "name": "セリーヌ",
+        "short": "セリーヌ",
+        "kana": ""
+      },
+      "en": {
+        "name": "Celine",
+        "short": "Celine"
+      }
+    },
+    "npc_20_marlene": {
+      "status": "renamed",
+      "ja": {
+        "name": "マレーネ",
+        "short": "マレーネ",
+        "kana": ""
+      },
+      "en": {
+        "name": "Marlene",
+        "short": "Marlene"
+      }
     }
   }
 }

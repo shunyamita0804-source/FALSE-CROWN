@@ -108,7 +108,7 @@ export function gatherTalk(npc: NpcId): Promise<void> {
     const textEl = h('div', { class: 'dlg-text' }, text);
     const box = h('div', { class: 'dlg-box' }, h('div', { class: 'dlg-name' }, h('b', null, def.name), h('span', null, `${t('intro.age', { n: def.age })}　${jobText(def.id, def.job)}`)), textEl);
     const portrait = bust(npc, MOOD_EXPR[mood], 'dlg-portrait left');
-    // 差し入れ：生活棟と監獄棟が合流するメインマッチの集合で、冷蔵庫の品を渡せる（本人の案 2026-11-30。監獄棟の人には効きが大きい）
+    // 差し入れ：生活棟と奈落棟が合流するクラウン・マッチの集合で、冷蔵庫の品を渡せる（本人の案 2026-11-30。奈落棟の人には効きが大きい）
     const giftBtn = canGift(s, npc) ? button(t('life.giftTalk'), async () => {
       const r = await giftMenu(npc);
       if (!r || closed) return;
@@ -125,7 +125,7 @@ export function gatherTalk(npc: NpcId): Promise<void> {
 }
 
 /**
- * 集合移動を最初から最後まで進める。主人公が会場へ向かわない時（監獄マッチの日の生活棟）は呼ばない。
+ * 集合移動を最初から最後まで進める。主人公が会場へ向かわない時（奈落マッチの日の生活棟）は呼ばない。
  * 終わると全員が会場の立ち位置にいる。
  */
 export function runGather(g: GatherState): Promise<void> {
@@ -187,7 +187,7 @@ export function runGather(g: GatherState): Promise<void> {
       if (!g.started) {
         // 集合案内（この間は集合期限を数えない）
         Sound.se('gong');
-        // 進行の声は、収録の文が言う会場（ゲームホール／監獄マッチ会場）の時だけ
+        // 進行の声は、収録の文が言う会場（ゲームホール／奈落マッチ会場）の時だけ
         const said = g.kind === 'prison' ? (g.venue === 'prison_arena' ? 'gather_prison' : null) : g.venue === 'main_arena' ? 'gather_main' : null;
         if (said) void announce(said);
         await alertDialog(t(g.kind === 'prison' ? 'gather.noticePrisonTitle' : 'gather.noticeTitle'), h('div', { class: 'col', style: 'gap:10px' },

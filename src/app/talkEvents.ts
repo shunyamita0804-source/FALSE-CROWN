@@ -68,11 +68,11 @@ function tell(r: TalkResult, npc: NpcId): void {
       toast('あなたを敵視している人を、手帳に記録した', 'info', 3000);
     } else if (n.startsWith('lend:')) {
       const who = n.slice(5) as NpcId;
-      const text = `${shortName(s, who)}にピースを1枚貸した（手帳に記録）`;
+      const text = `${shortName(s, who)}にメダルを1枚貸した（手帳に記録）`;
       toast(text, 'info', 3000);
       notify(s, { kind: 'report', title: '貸し', text, from: who, people: [who] });
     } else if (n.startsWith('repaid:')) {
-      toast(`${shortName(s, n.slice(7) as NpcId)}が、貸したピースを返した`, 'good', 2800);
+      toast(`${shortName(s, n.slice(7) as NpcId)}が、貸したメダルを返した`, 'good', 2800);
     } else if (n === 'probeOk') {
       toast(`${shortName(s, npc)}の話を、手帳に記録した`, 'info', 2600);
     }

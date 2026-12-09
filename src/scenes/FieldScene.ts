@@ -179,7 +179,7 @@ export class FieldScene extends Phaser.Scene {
   private screenGlow: Phaser.GameObjects.Image | null = null;
   /** 館内スクリーンのいつもの画面（ひび割れの王冠のロゴ。何も映していない間だけ見せる） */
   private screenIdle: Phaser.GameObjects.Image | null = null;
-  /** リビングのスクリーンが「監獄マッチ速報 中継中」の文字を出す時（ロゴの代わり） */
+  /** リビングのスクリーンが「奈落マッチ速報 中継中」の文字を出す時（ロゴの代わり） */
   private monitorLive = false;
   /** 館内スクリーンを見せるため、カメラを主人公より上へ寄せている量（ワールドの px。なめらかに変える） */
   private screenBias = 0;
@@ -187,7 +187,7 @@ export class FieldScene extends Phaser.Scene {
   private hallGate: { left: Phaser.GameObjects.Image; right: Phaser.GameObjects.Image; step: number } | null = null;
   /** トイレの内部の個室の扉（開・閉）と空き・使用中の表示（world/toilet.ts） */
   private toiletView: { id: string; open: Phaser.GameObjects.Image; closed: Phaser.GameObjects.Image; leaf?: Phaser.GameObjects.Image; leafAt?: { closed: [number, number]; slide: [number, number] }; vacant: Phaser.GameObjects.Image; occupied: Phaser.GameObjects.Image; state: string }[] = [];
-  /** 監獄棟の房の格子の扉（開閉の途中の絵を順に見せる。idx は frames の何枚目か） */
+  /** 奈落棟の房の格子の扉（開閉の途中の絵を順に見せる。idx は frames の何枚目か） */
   private cellDoors: { prop: FurnitureProp; img: Phaser.GameObjects.Image; shadow?: Phaser.GameObjects.Image; idx: number; at: number }[] = [];
   /** 旗で開く扉の、いま見えている絵の番号（部屋の描き直しをまたいで開く途中を続ける） */
   private flagDoorIdx = new Map<string, number>();
@@ -286,7 +286,7 @@ export class FieldScene extends Phaser.Scene {
     const iron = d.kind === 'iron' || d.kind === 'black';
     const img = this.add.image(gr.x, gr.y, 'doorglow').setOrigin(0.5, 0).setDisplaySize(gr.w / 0.75, len)
       .setAngle({ up: 0, right: 90, down: 180, left: 270 }[d.dir]).setDepth(0.8).setAlpha(0).setTint(iron ? 0xb8ccff : 0xffd596).setBlendMode(Phaser.BlendModes.ADD);
-    // 広い開口部（ゲームホールの監獄棟の門など）は明るくなりすぎないよう少し抑える
+    // 広い開口部（ゲームホールの奈落棟の門など）は明るくなりすぎないよう少し抑える
     this.tweens.add({ targets: img, alpha: gr.w > 250 ? 0.7 : 1, duration: 180, ease: 'Sine.easeOut' });
     this.doorFx.set(d.id, { img, until: now + 650, iron, closing: false });
     if (who !== 'hero') Sound.se(iron ? 'latch' : 'doorOpen', { volume: 0.45 });
@@ -649,7 +649,7 @@ export class FieldScene extends Phaser.Scene {
     if (room.overlay) keys.add(room.overlay.flag);
     // 個室の名札（持ち主、空室、閉鎖中）が変わった時も描き直す
     const plates = room.doors.filter((d) => isPrivateRoom(d.to)).map((d) => { const p = plateOf(s, d.to)!; return `${p.owner ?? ''}/${p.away ?? ''}`; }).join(',');
-    // 監獄棟の房：持ち主が変わった時も描き直す（格子の扉の開け閉めは描き直さず、updateCellDoors で動かす）
+    // 奈落棟の房：持ち主が変わった時も描き直す（格子の扉の開け閉めは描き直さず、updateCellDoors で動かす）
     if (isCellRoom(room.id)) refreshHomes(s);
     const cells = cellPlates(s, room.id).map((c) => c.owner ?? '').join(',');
     return [...keys].map((k) => (s.flags[k] ? 1 : 0)).join('') + (s.phase === 'night' ? 'n' : 'd') + plates + '|' + cells;
@@ -1310,7 +1310,7 @@ export class FieldScene extends Phaser.Scene {
             this.roomObjects.push(this.add.image(W / 2 - sw / 2, 0, sk).setOrigin(0).setDisplaySize(sw, H).setDepth(-0.2));
           }
         }
-        // 左右の壁の続きの絵が無く、横長の画面より狭い部屋（監獄棟のトイレ・シャワー、第零牢、監獄マッチ会場）：
+        // 左右の壁の続きの絵が無く、横長の画面より狭い部屋（奈落棟のトイレ・シャワー、第零牢、奈落マッチ会場）：
         // 絵の外が真っ黒な帯になる（2026-12-01 本人の指摘「マップの外の黒い領域が見える」）。背景の左右の端の列を外へ引き伸ばし、
         // 外へ行くほど暗く落とした帯を敷く（壁が暗がりへ続いて見える。絵そのものは加工しない。続きの絵が届いたら maps.ts の side に替える）
         else this.addEdgeFade(room.id, key, W, H);
@@ -1400,7 +1400,7 @@ export class FieldScene extends Phaser.Scene {
       this.marks.push(lab);
       this.plates.push({ lab, back, a: 1 });
     }
-    // 監獄棟の房：番号と持ち主の名前を、格子の前にプログラムで表示する
+    // 奈落棟の房：番号と持ち主の名前を、格子の前にプログラムで表示する
     for (const c of cellPlates(s, room.id)) {
       const name = `${c.no}　${c.owner === 'hero' ? t('door.mine') : c.owner ? shortName(s, c.owner) : t('door.vacant')}`;
       // 上の列の房は、廊下より上（房の中の立つ位置が、外の立つ位置より上）。名札は格子の高さに出す
@@ -1415,7 +1415,7 @@ export class FieldScene extends Phaser.Scene {
       this.marks.push(lab);
       this.plates.push({ lab, back, a: 1 });
     }
-    // リビングのスクリーン（背景に描かれた 910×233 の暗い画面。furniture.json の board）。監獄マッチの間だけ「速報 中継中」を映す。
+    // リビングのスクリーン（背景に描かれた 910×233 の暗い画面。furniture.json の board）。奈落マッチの間だけ「速報 中継中」を映す。
     // 速報の中身は、スクリーンの上に重ねる板（ui/broadcast.ts・ui/worldscreen.ts）に出す
     this.screenGlow = null;
     this.screenIdle = null;
@@ -1609,7 +1609,7 @@ export class FieldScene extends Phaser.Scene {
       if (d.blend === 'add') im.setBlendMode(Phaser.BlendModes.ADD);
       this.roomObjects.push(im);
     }
-    // 案内板の文字（監獄棟の水回り：納品の板は無地で、記号と短い名前はゲームが描く）
+    // 案内板の文字（奈落棟の水回り：納品の板は無地で、記号と短い名前はゲームが描く）
     for (const l of room.signs ?? []) {
       const tx = this.add.text(l.x, l.y, dataText('rooms', l.text, l.text), { fontFamily: '"Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif', fontSize: `${l.size ?? 17}px`, color: l.color ?? '#e9dcc0' }).setOrigin(0.5).setDepth(l.depth);
       tx.setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
@@ -1683,7 +1683,7 @@ export class FieldScene extends Phaser.Scene {
       v.leaf?.setVisible(moving);
       v.open.setVisible(open && !moving);
       v.closed.setVisible(!open && !moving);
-      // 監獄棟の水回りは「空き」の印を出さず、施錠中だけ表示する（2026-12-01 本人の指摘「チェックマークは仮の UI」）
+      // 奈落棟の水回りは「空き」の印を出さず、施錠中だけ表示する（2026-12-01 本人の指摘「チェックマークは仮の UI」）
       v.vacant.setVisible(!locked && !isPrisonWcRoom(this.roomId));
       v.occupied.setVisible(locked);
     }

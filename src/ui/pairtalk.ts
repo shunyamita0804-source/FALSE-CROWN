@@ -1,7 +1,7 @@
 /**
  * 「2人で話す」の流れ（第一フェーズ集中開発指示 09 章）。
  * 1. 主人公が選ぶ → 2. 相手が承諾・拒否（social.inviteVerdict、主人公専用の補正なし）→ 3. 承諾なら同行を始める
- * 4. 生活棟：主人公の自室へ自動で歩く。5. 監獄棟：人の少ない一角へ歩く（「ここなら少し話せそうだ」。秘密は保証しない）
+ * 4. 生活棟：主人公の自室へ自動で歩く。5. 奈落棟：人の少ない一角へ歩く（「ここなら少し話せそうだ」。秘密は保証しない）
  * 6. 着いたら 2 人用の会話メニュー → 7・8. 終われば NPC は通常の行動へ、主人公も自由に動ける。
  * 会話終了・拒否・移動中の中断（スティックで歩き出した後に時間切れ、相手がついて来られない）・競技や集合の開始の
  * どの場合でも endPair で同行と操作制限を解く。
@@ -25,7 +25,7 @@ import { anyModal, toast } from './dom';
 export interface PairCtx {
   npc: NpcId;
   area: 'living' | 'prison';
-  /** 向かう部屋と、着いてから立つマス（監獄棟の一角） */
+  /** 向かう部屋と、着いてから立つマス（奈落棟の一角） */
   dest: string;
   spot?: { x: number; y: number };
   mode: 'walk' | 'talk';
@@ -41,7 +41,7 @@ let pair: PairCtx | null = null;
 export const currentPair = (): PairCtx | null => pair;
 export const pairWith = (npc: NpcId): boolean => pair?.npc === npc;
 
-/** 監獄棟の「会話用の一角」：房の外の歩ける床で、ほかの人からいちばん離れたマス（主人公から行けるもの） */
+/** 奈落棟の「会話用の一角」：房の外の歩ける床で、ほかの人からいちばん離れたマス（主人公から行けるもの） */
 export function talkCorner(s: GameState, roomId: string, npc: NpcId): { x: number; y: number } | null {
   const grid = collisionOf(s, roomId);
   const hero = s.actors.hero;
@@ -144,7 +144,7 @@ export function pairTick(): void {
   if (auto || hero.step || !arrived(s, p) || anyModal() || G.heroBusy) return;
   const close = A.pos.room === p.dest && Math.max(Math.abs(A.pos.x - hero.pos.x), Math.abs(A.pos.y - hero.pos.y)) <= 3;
   if (!close) return;
-  // 生活棟：自室に 2 人きりになってから。監獄棟：決めた一角（ほかの人が来ても話せるが、秘密は保証しない）
+  // 生活棟：自室に 2 人きりになってから。奈落棟：決めた一角（ほかの人が来ても話せるが、秘密は保証しない）
   if (p.area === 'living') {
     const extra = actorsIn(s, p.dest).filter((x) => x.id !== 'hero' && x.id !== p.npc);
     if (extra.length) {

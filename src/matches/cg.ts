@@ -12,7 +12,7 @@
  * 会話（行き先を聞く・協力を提案する・別の門を勧める）は約束や発言として残るが、行動は強制しない。最終の選択は各自が行う。
  * 他人のまだ公開されていない選択は、どの view にも入れない（NPC も主人公も同じ）。
  * 順位は 5 ラウンドの合計点。同点はアセンブルパズルで決めた優先順位（init の opts.priority）。無ければ共通決定戦。
- * 得点はこの競技の中だけのもの。所持ピースとは別。
+ * 得点はこの競技の中だけのもの。所持メダルとは別。
  */
 import type { CharId } from '../data/characters';
 import type { Rng } from '../core/rng';
@@ -39,7 +39,7 @@ export const durText = (sec: number) => (sec >= 60 ? (sec % 60 ? t('dur.ms', { m
 export const CONSULT_MS = CG_CONF.consultSec * 1000;
 /** 管理人の窓口（受付室）で買える「混み具合の目安」（調整値。day1_proto.json の gate.desk） */
 export const CG_DESK = PROTO.gate.desk;
-/** 門を頼む（調整値。day1_proto.json の gate.deal）。maxPieces は 0：競技中の個人間のピースのやり取りは無し（2026-12-01） */
+/** 門を頼む（調整値。day1_proto.json の gate.deal）。maxPieces は 0：競技中の個人間のメダルのやり取りは無し（2026-12-01） */
 export const CG_DEAL = PROTO.gate.deal;
 /** 全競技共通の会話の札のうち、クラウン・ゲートで足した札の調整値（day1_proto.json の gate.talk） */
 export const CG_TALK = PROTO.gate.talk;
@@ -66,11 +66,11 @@ export interface CgOffer {
   terms?: Record<string, Gate>;
   /** suggest：相手に勧めた門。request：doer に入ってもらう門 */
   gate?: Gate;
-  /** request：門に入る人（言い出した人か相手のどちらか）。もう一方がピースを払う */
+  /** request：門に入る人（言い出した人か相手のどちらか）。もう一方がメダルを払う */
   doer?: CharId;
   /** request：払うピースの数（0 は無料の頼み） */
   pieces?: number;
-  /** request：成立してピースを渡し終えた（セーブに残るので、開き直し・再開で二重に払わない） */
+  /** request：成立してメダルを渡し終えた（セーブに残るので、開き直し・再開で二重に払わない） */
   paid?: boolean;
   /** request：承諾されたが成立しなかった理由（funds＝払う人の所持が足りない、taken＝門に入る人が同じラウンドに別の有料の依頼を受けている） */
   void?: 'funds' | 'taken';
@@ -242,7 +242,7 @@ export const ABOUT_KINDS: CgOffer['kind'][] = ['askAbout', 'tell', 'warn', 'stee
 export const shunsOf = (v: Pick<CgView, 'plots' | 'round'>, me: CharId, about: CharId): CharId[] =>
   (v.plots ?? []).filter((o) => o.kind === 'shun' && o.round === v.round && o.about === about && ((o.to[0] === me && o.replies[me] === 'yes') || (o.from === me && o.replies[o.to[0]] === 'yes'))).map((o) => (o.from === me ? o.to[0] : o.from));
 
-/** 門の依頼でピースを払う人 */
+/** 門の依頼でメダルを払う人 */
 export const payerOf = (o: CgOffer): CharId => (o.doer === o.from ? o.to[0] : o.from);
 /** 門の依頼が成立しているか（承諾され、払い終えた。無料は承諾だけ） */
 export const dealOn = (o: CgOffer): boolean => o.kind === 'request' && o.replies[o.to[0]] === 'yes' && !!o.paid && !o.void;
@@ -631,7 +631,7 @@ function judge(v: CgView, ctx: AiCtx, extra?: { who: CharId; gate: Gate; w: numb
   const P = ctx.personality;
   const n = v.players.length;
   const myRank = v.rows.find((r) => r.id === me)?.rank ?? n / 2;
-  // 下位（棟分けで監獄棟に近い）ほど大きく狙い、上位ほど守る。残りのラウンドが少ないほど強く
+  // 下位（棟分けで奈落棟に近い）ほど大きく狙い、上位ほど守る。残りのラウンドが少ないほど強く
   const left = (v.rounds - v.round) / v.rounds;
   const pressure = (myRank - n * 0.6) / n * (1.2 - left * 0.6);
   const lam = (P.risk - 50) / 90 + pressure;
@@ -810,7 +810,7 @@ export function betrayChance(ctx: AiCtx, payer: CharId): number {
   return Math.max(D.betrayMin, Math.min(D.betrayMax, p));
 }
 
-/** ピース 1 枚の重さ（門の点に直して。欲の強い人ほど重い） */
+/** メダル 1 枚の重さ（門の点に直して。欲の強い人ほど重い） */
 const worthOf = (ctx: AiCtx) => CG_DEAL.pieceWorth * (0.7 + ctx.personality.greed / 100 * 0.6);
 
 /** 門の依頼への返事。自分が門に入る側（頼まれた）か、払う側（「この値段なら入る」と言われた）か */
@@ -1036,7 +1036,7 @@ function planOf(v: CgView, ctx: AiCtx): { gate: Gate; req: CgReq[] } {
     }
   }
   // 門を頼む：定員の小さい門へ行くつもりの時、その門へ行くと言っていた人（聞いた話）か順位の近い人に、別の門へ入ってもらう。
-  // 競技中の個人間のピースのやり取りは無し（本人の決定 2026-12-01）なので、maxPieces が 0 の間は無料の頼みだけ
+  // 競技中の個人間のメダルのやり取りは無し（本人の決定 2026-12-01）なので、maxPieces が 0 の間は無料の頼みだけ
   const capSmall = j.best !== 'white' && capOf(c, j.best) <= 3;
   if (capSmall && !req.some((x) => x.kind === 'request') && ctx.rng.chance(CG_DEAL.npcAsk * (0.4 + P.ambition / 100) * (0.5 + skill(ctx.stats.negotiation)))) {
     const said = v.heard.filter((hd) => hd.round === v.round && (hd.kind === 'said' || hd.kind === 'terms') && hd.gate === j.best).map((hd) => hd.from);
@@ -1102,7 +1102,7 @@ function cgAi(v: CgView, ctx: AiCtx): CgMove {
 
 /**
  * 管理人の窓口へ混み具合の目安を買いに行くか（決める前に 1 ラウンド 1 回まで）。
- * 定員のある門で迷っている時ほど、観察・合理の高い人ほど行く。ピースを使い切る人は少ない（欲の強い人は手元に残す）
+ * 定員のある門で迷っている時ほど、観察・合理の高い人ほど行く。メダルを使い切る人は少ない（欲の強い人は手元に残す）
  */
 function wantDesk(v: CgView, ctx: AiCtx): boolean {
   if (v.phase !== 'talk' || v.intel?.some((x) => x.round === v.round)) return false;
@@ -1388,7 +1388,7 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
 };
 
 /**
- * 成立した門の依頼のピースを、その場で前払いする（何度呼んでも同じ。払い終えた印 paid はセーブに残る）。
+ * 成立した門の依頼のメダルを、その場で前払いする（何度呼んでも同じ。払い終えた印 paid はセーブに残る）。
  * 払う人の所持が足りなければ成立させない（借金にしない）。
  */
 export function settleCg(game: GameState, s: CgState): void {

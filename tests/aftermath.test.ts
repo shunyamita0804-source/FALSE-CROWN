@@ -89,7 +89,7 @@ describe('競技の出来事の記録と反応', () => {
     expect(reactionChoices(s2, reactionFor(s2, A)!, tr).map((c) => c.id)).not.toContain('expose');
   });
 
-  it('協力したのに片方だけ監獄棟：助けられた側が次の協力を申し出る', () => {
+  it('協力したのに片方だけ奈落棟：助けられた側が次の協力を申し出る', () => {
     const s = day2();
     s.actors.hero.house = 'prison';
     noteCoop(s, { key: 'g2', match: 'ゲート', a: A, b: 'hero', kind: 'kept', paid: 0 });
@@ -114,7 +114,7 @@ describe('競技の出来事の記録と反応', () => {
     for (const n of [A, B, C]) expect(['theyBroke', 'heroBroke']).not.toContain(reactionFor(s, n)?.role);
   });
 
-  it('救いのメダル：救われた人と、代わりに監獄棟へ回された人が別々に反応する', () => {
+  it('救いの鍵：救われた人と、代わりに奈落棟へ回された人が別々に反応する', () => {
     const s = day2();
     s.today.rescueDay = { order: [], acted: [], uses: [{ holder: 'hero', target: A, swapped: B }], saved: [], declined: {}, done: true } as never;
     recordMainAftermath(s);
@@ -122,7 +122,7 @@ describe('競技の出来事の記録と反応', () => {
     expect(reactionFor(s, B)?.role).toBe('swappedByHero');
   });
 
-  it('監獄マッチを生き残った親しい人に、励ます・競技の話を聞く・そっとする', () => {
+  it('奈落マッチを生き残った親しい人に、励ます・競技の話を聞く・そっとする', () => {
     const s = day2();
     s.day = 2;
     (s.friend ??= {})[A] = 40;
@@ -134,7 +134,7 @@ describe('競技の出来事の記録と反応', () => {
     expect(reactionChoices(s, r, tr).map((c) => c.id)).toEqual(['cheer', 'listen', 'quiet']);
   });
 
-  it('結果発表の後に結んだ約束は、その日の監獄マッチでは使い終えない（翌日から）', () => {
+  it('結果発表の後に結んだ約束は、その日の奈落マッチでは使い終えない（翌日から）', () => {
     const s = day2();
     const d = makePledge(s, A, 'hero', '');
     consumePledges(s, [A, 'hero']);
@@ -156,7 +156,7 @@ describe('競技の出来事の記録と反応', () => {
 });
 
 describe('棟の分離（2026-12-01 本人の決定）', () => {
-  it('監獄棟の人は、競技の時間以外は生活棟に入れない。主人公は管理人に止められる', () => {
+  it('奈落棟の人は、競技の時間以外は生活棟に入れない。主人公は管理人に止められる', () => {
     const s = day2();
     s.phase = 'house';
     s.actors.hero.house = 'prison';
@@ -166,7 +166,7 @@ describe('棟の分離（2026-12-01 本人の決定）', () => {
     expect(wingBlocked(s, 'dining')).toBe(null);
   });
 
-  it('棟へ歩く呟き：監獄棟が 2 回目なら「また」の方', () => {
+  it('棟へ歩く呟き：奈落棟が 2 回目なら「また」の方', () => {
     const s = day2();
     s.actors[A].house = 'prison';
     expect(walkLine(s, A)).toBe(afterPerson(A)!.walk.prison);
@@ -175,7 +175,7 @@ describe('棟の分離（2026-12-01 本人の決定）', () => {
   });
 });
 
-describe('監獄棟の出来事', () => {
+describe('奈落棟の出来事', () => {
   it('練習ではお互いの癖だけを知る。主人公の癖は実際の選び方から', () => {
     const s = day2();
     for (let i = 0; i < 4; i++) noteHeroGate(s, 'white');
@@ -218,7 +218,7 @@ describe('夜・差し入れ・脱落の後', () => {
     expect(mournOf(s)?.gone).toBe(C);
   });
 
-  it('監獄棟の主人公の部屋には、誰も訪ねてこない', () => {
+  it('奈落棟の主人公の部屋には、誰も訪ねてこない', () => {
     const s = day2();
     s.actors.hero.house = 'prison';
     expect(visitCandidate(s)).toBeNull();

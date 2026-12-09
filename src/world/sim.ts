@@ -411,7 +411,7 @@ export function cellSleepTile(state: GameState, c: CellRef): { x: number; y: num
   return spots.find((t) => grid[t.y]?.[t.x] === false) ?? nearestFree(grid, spots[spots.length - 1]);
 }
 
-/** 寝起きする場所（部屋とマス）。生活棟は自分の個室、監獄棟は自分の房の寝台の脇 */
+/** 寝起きする場所（部屋とマス）。生活棟は自分の個室、奈落棟は自分の房の寝台の脇 */
 export function homeSpot(state: GameState, who: CharId): { room: string; spot?: { x: number; y: number } } {
   const room = homeOf(state, who);
   const c = cellOf(state, who);

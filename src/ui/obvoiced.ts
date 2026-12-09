@@ -170,7 +170,7 @@ export function obVoiced(ctx: TutCtx = {}): VoicedGuide {
         },
       },
       {
-        // 管理人の窓口：感染警報・防護具（ピース）。参加者どうしのピースのやり取りは無い
+        // 管理人の窓口：感染警報・防護具（メダル）。参加者どうしのメダルのやり取りは無い
         id: 'desk', title: t('vt.ob.tDesk'),
         build: () => {
           const el = h('div', { class: 'tg-facts vt-facts hsv-facts wide' },

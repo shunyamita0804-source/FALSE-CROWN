@@ -1,5 +1,5 @@
 {
-  "note": "クラウン・ハイスト（DAY2 メインマッチ候補の試作）。本人承認の試作値（day2_match_1130 の prototype_config.json）と、試作を動かすために補った仮定。正式確定値ではない（docs/heist_proto.md）。",
+  "note": "クラウン・ハイスト（DAY2 クラウン・マッチ候補の試作）。本人承認の試作値（day2_match_1130 の prototype_config.json）と、試作を動かすために補った仮定。正式確定値ではない（docs/heist_proto.md）。",
   "status": "prototype_not_final",
   "players": [11, 12],
   "turns": 10,
@@ -40,7 +40,7 @@
     "informProven": 0.85
   },
   "deal": {
-    "note": "2026-12-01 本人の決定で、競技中の個人間のピースのやり取りは無し（ピースはゲーム管理者へ払って使う物）。maxPay・npcPay を 0 にして、前払いの仕組みは眠らせてある。以下は前払いを入れた時の値。ピースの前払い（2026-12-01）。損な役を頼む時に 0〜maxPay 枚を前払いできる。承諾でその場で渡し、返さない。受けた NPC は一度だけ守るか決める（裏切る率はクラウン・ゲートの門の依頼と同じ式 betrayChance）。pieceWorth はピース 1 枚を競技点に直した重さ。npcPay は NPC が損な役を頼む時に払う率の素。friend*・relPaidBroke は約束の結果の関係の動き。",
+    "note": "2026-12-01 本人の決定で、競技中の個人間のメダルのやり取りは無し（メダルはゲーム管理者へ払って使う物）。maxPay・npcPay を 0 にして、前払いの仕組みは眠らせてある。以下は前払いを入れた時の値。メダルの前払い（2026-12-01）。損な役を頼む時に 0〜maxPay 枚を前払いできる。承諾でその場で渡し、返さない。受けた NPC は一度だけ守るか決める（裏切る率はクラウン・ゲートの門の依頼と同じ式 betrayChance）。pieceWorth はメダル 1 枚を競技点に直した重さ。npcPay は NPC が損な役を頼む時に払う率の素。friend*・relPaidBroke は約束の結果の関係の動き。",
     "maxPay": 0,
     "pieceWorth": 0.9,
     "npcPay": 0,

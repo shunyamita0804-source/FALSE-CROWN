@@ -35,7 +35,8 @@ describe('夜の部屋着の立ち絵', () => {
   });
   it('露出多めの絵（ココとロザリーの d）は日替わりから外している', async () => {
     const src = (await import('node:fs')).readFileSync('src/ui/art.ts', 'utf8');
-    expect(src).toContain("npc_03_kurose: ['d'], npc_11_kisaragi: ['d']");
+    // 12-09：ロザリーは C（白シルクのナイトドレス）も個室だけ。ユリア・セリーヌの D（恋人の後）も外す
+    expect(src).toContain("npc_03_kurose: ['d'], npc_11_kisaragi: ['c', 'd']");
   });
   it('NPC の古い名前（portrait_night.webp）は残っていない', () => {
     for (const id of readdirSync(DIR).filter((d) => d.startsWith('npc_'))) expect(existsSync(`${DIR}/${id}/portrait_night.webp`), id).toBe(false);

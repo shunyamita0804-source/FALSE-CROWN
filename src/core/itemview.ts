@@ -1,6 +1,6 @@
 /**
  * 手帳「アイテム」タブに出す中身（描画から独立）。
- * ピースの出入りは transfer() が残した記録（fact 'transfer'）だけから組み立て、救いのメダルは日ごとの記録から読む。
+ * メダルの出入りは transfer() が残した記録（fact 'transfer'）だけから組み立て、救いの鍵は日ごとの記録から読む。
  * 開くだけで状態は変えない。
  */
 import { CONFIG } from '../data/config';
@@ -31,7 +31,7 @@ export interface PieceLedger {
   totalOut: number;
 }
 
-/** id の人のピースの出入り。残高は今の所持数から逆にたどる（記録の外で数が変わっても、今の残高と食い違わない） */
+/** id の人のメダルの出入り。残高は今の所持数から逆にたどる（記録の外で数が変わっても、今の残高と食い違わない） */
 export function pieceLedger(state: GameState, id: CharId = 'hero'): PieceLedger {
   const raw: Omit<PieceEntry, 'after'>[] = [];
   for (const f of state.facts) {
@@ -66,13 +66,13 @@ export interface MedalEntry {
   /** 手に入れた日 */
   day: number;
   status: MedalStatus;
-  /** 使った日、救った人、代わりに監獄棟へ行った人（使った時だけ） */
+  /** 使った日、救った人、代わりに奈落棟へ行った人（使った時だけ） */
   usedDay?: number;
   target?: CharId;
   swapped?: CharId;
 }
 
-/** id の人が得た救いのメダル（新しい順）。持ち越せる。DAY 9 の結果発表の場で使わなければ失効、脱落すると失う */
+/** id の人が得た救いの鍵（新しい順）。持ち越せる。DAY 9 の結果発表の場で使わなければ失効、脱落すると失う */
 export function medalsOf(state: GameState, id: CharId = 'hero'): MedalEntry[] {
   const alive = !!state.actors[id]?.alive;
   return medals(state)

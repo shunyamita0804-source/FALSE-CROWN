@@ -12,6 +12,13 @@ import { setBedroomHero } from '../world/furniture';
 const cache = new Map<string, string>();
 /** イベント用の表情と夜の部屋着（届いた人だけ絵がある。無い人は portraitUrl が通常絵にする） */
 export const EVENT_EXPRESSIONS = ['cry', 'pale', 'laugh', 'blush', 'resolve', 'tired', 'night', 'night_smile'] as const;
+/**
+ * 人ごとの特殊な表情（2026-12-09 本人：使い回せて、専用の場面で出す顔。portrait_sp_<名前>、昼の服の絵）。
+ * ココ shy（真っ赤な照れ）・crysmile（泣き笑い）／ロザリー sweet（甘い微笑み）・flustered（余裕が崩れる動揺）／
+ * セリーヌ devil（小悪魔のドS顔）・dreamy（本気のうっとり）／ランス smitten（デレデレ）・serious（茶化さない真顔）。
+ * 部屋着の時間は昼の服の絵を出さず、部屋着の近い顔（nightExprFor）にする
+ */
+export const SPECIAL_EXPRESSIONS = ['sp_shy', 'sp_crysmile', 'sp_sweet', 'sp_flustered', 'sp_devil', 'sp_dreamy', 'sp_smitten', 'sp_serious'] as const;
 
 /** DAY1〜2 UI 納品（2026-11-30）の部品。public/assets/ui/v11/day12/<名前>.png。文字は入っていない（文言はゲーム側で重ねる） */
 export function day12Url(name: string): string | null {
@@ -103,7 +110,17 @@ export function setNightWearResolver(f: (id: string) => number | null): void {
  * 日替わりには入れず、専用のイベントの時だけ出すパターン（2026-12-05 本人：ココとロザリーは A〜D の 4 パターンを場面ごとに出し、
  * 少し露出多めの 1 枚はそういう系のイベント用にとっておく）。ロザリーの d（肩の出たバスタオル）とココの d（サテンのキャミソールのワンピース）
  */
-export const NIGHT_RESERVED: Readonly<Record<string, readonly string[]>> = { npc_03_kurose: ['d'], npc_11_kisaragi: ['d'] };
+export const NIGHT_RESERVED: Readonly<Record<string, readonly string[]>> = { npc_03_kurose: ['d'], npc_11_kisaragi: ['c', 'd'], npc_16_yulia: ['d'], npc_19_celine: ['d'] };
+/**
+ * 自分の個室にいる時だけ着る服（2026-12-09 本人：ロザリーの部屋着は A バスローブ・B シャンパンのパジャマ・C 白いシルクのナイトドレス・
+ * D バスタオルの順。C と D は個室だけで歩く絵は使わない。D は恋人になった後の場面だけ）。主人公がその人の個室にいて、本人も個室にいる夜は
+ * アップの絵をこの服にする
+ */
+export const NIGHT_ROOM_ONLY: Readonly<Record<string, string>> = { npc_11_kisaragi: 'c' };
+let inOwnRoom: (id: string) => boolean = () => false;
+export function setInOwnRoomResolver(f: (id: string) => boolean): void {
+  inOwnRoom = f;
+}
 /** その人に届いている部屋着のパターン（通常の絵があるもの。イベント用にとっておくものは除く） */
 export function nightPatterns(id: string): string[] {
   const folder = charFolder(id, heroGender);
@@ -126,19 +143,25 @@ export function nightPatternOf(id: string, day: number): string | null {
  *  フィールドの歩く小さい絵（characters/<人>/night_<p>/）も、立ち絵と同じこのパターンを使う */
 export function nightWearPattern(id: string): string | null {
   const nd = nightWearDay(id);
-  return nd === null ? null : nightPatternOf(id, nd);
+  if (nd === null) return null;
+  // 個室だけの服（ロザリーの C）：主人公と二人で本人の個室にいる時は、歩く絵もその服に（アップの絵とそろえる）
+  const folder = charFolder(id, heroGender);
+  const room = NIGHT_ROOM_ONLY[folder];
+  if (room && inOwnRoom(id) && assetUrl(`characters/${folder}/portrait_night_${room}`)) return room;
+  return nightPatternOf(id, nd);
 }
 /** 昼の表情を部屋着の絵の表情に寄せる（部屋着は通常・笑顔・悲しい顔の 3 枚。ほかは近い顔で代用） */
 export function nightExprFor(expr: string): '' | '_smile' | '_sad' {
-  if (['smile', 'smirk', 'laugh', 'blush', 'night_smile'].includes(expr)) return '_smile';
+  if (['smile', 'smirk', 'laugh', 'blush', 'night_smile', 'sp_shy', 'sp_crysmile', 'sp_sweet', 'sp_devil', 'sp_dreamy', 'sp_smitten'].includes(expr)) return '_smile';
   if (['sad', 'cry', 'pale', 'tired'].includes(expr)) return '_sad';
   return '';
 }
 /** 部屋着で出す時の表情名（portrait_<これ>）。部屋着で出さない時・絵が無い時は null */
 export function nightWearExpr(id: string, expr: string, day: number): string | null {
-  const p = nightPatternOf(id, day);
-  if (!p) return null;
   const folder = charFolder(id, heroGender);
+  const room = NIGHT_ROOM_ONLY[folder];
+  const p = room && inOwnRoom(id) && assetUrl(`characters/${folder}/portrait_night_${room}`) ? room : nightPatternOf(id, day);
+  if (!p) return null;
   const want = `night_${p}${nightExprFor(expr)}`;
   return assetUrl(`characters/${folder}/portrait_${want}`) ? want : `night_${p}`;
 }
@@ -253,7 +276,7 @@ export function emblem(matchId: string, cls = ''): HTMLImageElement | null {
   return url ? h('img', { class: `emblem ${cls}`, src: url, alt: '', draggable: false }) : null;
 }
 
-/** 順位の印。1〜3 位は正式のメダル（数字はプログラムで重ねる）、4 位以下は数字だけ */
+/** 順位の印。1〜3 位は正式の救いの鍵（数字はプログラムで重ねる）、4 位以下は数字だけ */
 export function rankMark(i: number): HTMLElement {
   const url = i < 3 ? assetUrl(`ui/v11/common/rank_${i + 1}`) : null;
   return url
@@ -344,7 +367,7 @@ function preloadExpressions(id: string): void {
     img.src = portraitUrl(id, e);
   }
   // 困りごとの表情・イベント用の表情・夜の部屋着は、その人に絵がある時だけ（イベント用は 2026-12-02 人物担当、主人公から届いた）
-  for (const e of [...CONDITION_EXPRESSIONS, ...EVENT_EXPRESSIONS]) {
+  for (const e of [...CONDITION_EXPRESSIONS, ...EVENT_EXPRESSIONS, ...SPECIAL_EXPRESSIONS]) {
     if (!assetUrl(`characters/${folder}/portrait_${e}`)) continue;
     const img = new Image();
     img.src = portraitUrl(id, e);

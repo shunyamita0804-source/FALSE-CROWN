@@ -1,5 +1,5 @@
 {
-  "_note": "監獄マッチ速報の応援（2026-12-05 本人、core/cheer.ts・ui/cheer.ts）。bcc.* は人ごとの言い回し（cheer_lines.json）が無い人の共通の文。{x}＝話題の出場者、{fav}＝その人の推し、{a}＝前に応援していた人。",
+  "_note": "奈落マッチ速報の応援（2026-12-05 本人、core/cheer.ts・ui/cheer.ts）。bcc.* は人ごとの言い回し（cheer_lines.json）が無い人の共通の文。{x}＝話題の出場者、{fav}＝その人の推し、{a}＝前に応援していた人。",
   "cheer.head": "応援する",
   "cheer.btn": "{name}を応援",
   "cheer.btnAria": "{name}を応援する",
@@ -16,7 +16,7 @@
   "bcc.ans.ask": "そっちは誰を応援してるの？",
   "bcc.ans.join": "じゃあ一緒に応援する",
   "bcc.ans.pass": "もう少し見てから決める",
-  "bcc.topic": "監獄マッチの話",
+  "bcc.topic": "奈落マッチの話",
   "bcc.q": "誰を応援してる？",
   "bcc.qSeen": "さっき{x}に「がんばれ」って言ってたね",
   "bcc.flip": "さっきは{a}で、今は{x}？",
