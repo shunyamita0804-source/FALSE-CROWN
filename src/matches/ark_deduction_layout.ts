@@ -465,6 +465,47 @@ const corridor = (p: Ark2Point) =>
     }),
   );
 export const ark2Ground = (p: Ark2Point): boolean => {const t=arkTerrain(p);return arkEntryLane(p)||t==='floor'||(t==='outside'&&corridor(p));};
+export type ArkRoomBoundary={x:number;y:number;length:number;vertical:boolean;room:string;opening:boolean};
+/** Shared-floor room/corridor seams need real walls too; only crossing routes become doors. */
+export const ARK2_ROOM_BOUNDARIES:ArkRoomBoundary[]=(()=>{
+ const out:ArkRoomBoundary[]=[];
+ const room=(p:Ark2Point)=>ARK2_AREAS.find(a=>ark2InPolygon(p,a.polygon))?.id;
+ for(let y=0;y<ARK2_SIZE.h;y++)for(let x=0;x<ARK2_SIZE.w;x++){
+  const a={x,y};if(!ark2Ground(a))continue;
+  for(const [dx,dy] of [[1,0],[0,1]]){
+   const b={x:x+dx,y:y+dy};if(!ark2Ground(b)||room(a)===room(b))continue;
+   const id=room(a)??room(b);if(!id)continue;
+   const vertical=!!dx,cx=x+.5+dx*.5,cy=y+.5+dy*.5;
+   const opening=ARK2_CORRIDOR_ROUTES.some(route=>route.some((a,i)=>{
+    const b=route[i+1];if(!b)return false;
+    // A route along the outside wall must not erase that entire wall.
+    return vertical ? a[1]===b[1]&&Math.abs(cy-(a[1]+.5))<=1.01&&cx>=Math.min(a[0],b[0])-.5&&cx<=Math.max(a[0],b[0])+1.5
+      : a[0]===b[0]&&Math.abs(cx-(a[0]+.5))<=1.01&&cy>=Math.min(a[1],b[1])-.5&&cy<=Math.max(a[1],b[1])+1.5;
+   }));
+   out.push({x:(x+dx)*64,y:(y+dy)*64,length:64,vertical,room:id,opening});
+  }
+ }return out;
+})();
+const partitions=ARK2_ROOM_BOUNDARIES.filter(e=>!e.opening);
+const partitionSteps=new Uint8Array(ARK2_SIZE.w*ARK2_SIZE.h);
+for(const e of partitions){
+ const x=e.x/64,y=e.y/64;
+ if(e.vertical){partitionSteps[y*ARK2_SIZE.w+x-1]|=1;partitionSteps[y*ARK2_SIZE.w+x]|=2;}
+ else {partitionSteps[(y-1)*ARK2_SIZE.w+x]|=4;partitionSteps[y*ARK2_SIZE.w+x]|=8;}
+}
+export function ark2PartitionStep(a:Ark2Point,b:Ark2Point):boolean{
+ if([a.x,a.y,b.x,b.y].every(Number.isInteger)&&Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1){
+  const direction=b.x>a.x?1:b.x<a.x?2:b.y>a.y?4:8;
+  return !(partitionSteps[a.y*ARK2_SIZE.w+a.x]&direction);
+ }
+ const ax=(a.x+.5)*64,ay=(a.y+.5)*64,bx=(b.x+.5)*64,by=(b.y+.5)*64;
+ return !partitions.some(e=>{
+  const d=e.vertical?bx-ax:by-ay;if(Math.abs(d)<1e-9)return false;
+  const t=((e.vertical?e.x:e.y)-(e.vertical?ax:ay))/d;if(t<=0||t>1)return false;
+  const v=e.vertical?ay+(by-ay)*t:ax+(bx-ax)*t,start=e.vertical?e.y:e.x;
+  return v>=start-1e-6&&v<=start+e.length+1e-6;
+ });
+}
 const floor = new Uint8Array(ARK2_SIZE.w * ARK2_SIZE.h);
 for (let y = 0; y < ARK2_SIZE.h; y++)
   for (let x = 0; x < ARK2_SIZE.w; x++) {
@@ -477,6 +518,7 @@ for (let y = 0; y < ARK2_SIZE.h; y++)
 let artCollision: ((p: Ark2Point) => boolean) | null = null;
 export function ark2SetArtCollision(test: ((p: Ark2Point) => boolean) | null): void { artCollision = test; }
 export function ark2ArtStep(from: Ark2Point, to: Ark2Point): boolean {
+  if(!ark2PartitionStep(from,to))return false;
   if (artCollision?.(from)) return !artCollision?.(to);
   const steps=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)*16));
   for(let i=1;i<=steps;i++) if(artCollision?.({x:from.x+(to.x-from.x)*i/steps,y:from.y+(to.y-from.y)*i/steps}))return false;
@@ -515,7 +557,7 @@ export function ark2PlaceName(p: Ark2Point): string {
 }
 export function ark2Sight(a: Ark2Point, b: Ark2Point, radius = 9): boolean {
   const d = Math.hypot(b.x - a.x, b.y - a.y);
-  if (d > radius) return false;
+  if (d > radius || !ark2PartitionStep(a,b)) return false;
   for (let i = 1; i < d * 5; i++) {
     const f = i / (d * 5);
     if (

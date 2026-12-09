@@ -3,7 +3,7 @@ import { installArkArchitecture } from './arkarchitecture';
 import assembly from '../../../resources/ark_1208/assembly.json';
 import furniture from '../../../resources/ark_1208/furniture_anchors.json';
 import { ark2NodeDuration, ark2NodePeople, ark2Player, type Ark2State, type Ark2Node } from '../../matches/ark_deduction';
-import { ARK2_ROOM, ARK2_AREAS, ARK2_DEPOSITS, ARK2_HIDES, ARK2_PASSAGES, ark2Sight, ark2Floor, ark2SetArtCollision } from '../../matches/ark_deduction_layout';
+import { ARK2_ROOM, ARK2_AREAS, ARK2_DEPOSITS, ARK2_HIDES, ARK2_PASSAGES, ark2Sight, ark2Floor, ark2Ground, ark2PartitionStep, ark2SetArtCollision } from '../../matches/ark_deduction_layout';
 import { canvasImage, setWorldCanvas, type WorldCanvasDef } from '../worldcanvas';
 
 type Surface={def:WorldCanvasDef;anchor:{x:number;y:number;span?:number}};
@@ -12,7 +12,8 @@ function surfaceVisible(s:Ark2State,a:Surface['anchor']):boolean{
  const h=s.p.hero?.pos;if(!h)return false;
  return [[0,0],[-(a.span??0),0],[a.span??0,0],[0,-1.5],[-(a.span??0),-.7],[a.span??0,-.7]].some(([dx,dy])=>{
   const target={x:a.x+dx,y:a.y+dy},d=Math.hypot(target.x-h.x,target.y-h.y);if(d>9)return false;
-  for(let t=.2;t<d-.8;t+=.2)if(!ark2Floor({x:h.x+(target.x-h.x)*t/d,y:h.y+(target.y-h.y)*t/d}))return false;
+  if(!ark2PartitionStep(h,target))return false;
+  for(let t=.2;t<d-.8;t+=.2)if(!ark2Ground({x:Math.round(h.x+(target.x-h.x)*t/d),y:Math.round(h.y+(target.y-h.y)*t/d)}))return false;
   return true;
  });
 }

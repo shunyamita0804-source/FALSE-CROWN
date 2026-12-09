@@ -33,7 +33,7 @@ exports.field = async(page,check,shot)=>{
  check('working at separated stations completes the shared collection',true);
  await shot('art-02-cooperative-empty');
  // Furniture in two distant map regions; this also exercises camera culling and high-y fog ordering.
- for(const [name,x,y] of [['lounge',20,15],['library',53,24],['medical',12,53],['storage',58,55],['garden',17,99],['lab',61,88],['power',62,111],['corridor',41,64]]){
+ for(const [name,x,y] of [['lounge',20,15],['library',53,24],['medical',12,53],['storage',58,55],['garden',17,99],['lab',61,88],['power',62,111],['corridor',34,64]]){
   await page.evaluate(({x,y})=>{const {G}=window.__fc;G.state.actors.hero.pos={room:'ark_exploration',x,y,dir:'up'};G.state.actors.hero.step=undefined;},{x,y});
   await page.waitForTimeout(650);await shot(`art-03-${name}`);
  }
