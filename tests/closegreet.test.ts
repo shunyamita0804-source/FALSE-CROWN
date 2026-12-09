@@ -22,8 +22,8 @@ describe('仲良し段のあいさつ', () => {
     expect(isClose(s, npc)).toBe(false);
   });
 
-  it('候補 12 人の 5 場面がそろい、名前の差し込みが無い', () => {
-    expect(closeIds().sort()).toEqual(['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_09_asahina', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_12_kuze', 'npc_15_helena']);
+  it('候補 17 人の 5 場面がそろい、名前の差し込みが無い', () => {
+    expect(closeIds().sort()).toEqual(['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_09_asahina', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_12_kuze', 'npc_15_helena', 'npc_16_yulia', 'npc_17_allen', 'npc_18_lance', 'npc_19_celine', 'npc_20_marlene']);
     for (const c of Object.values((data as unknown as { characters: Record<string, Record<string, { ja: string; en: string }>> }).characters)) {
       expect(Object.keys(c).sort()).toEqual(['again', 'callout', 'exit', 'hello', 'morning']);
       for (const v of Object.values(c)) {

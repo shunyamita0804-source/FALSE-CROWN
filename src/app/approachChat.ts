@@ -8,7 +8,8 @@ import { G, type StoryLine } from './game';
 import { choose } from '../ui/dom';
 import { CHAT_DATA, fillChat, noteTalkClosed, pickTopic, replyLabel, type ChatPick, type LineT, type Reply } from '../core/approachChat';
 import { addFriend } from '../core/friendship';
-import { adjustRel, shortName, allied } from '../core/state';
+import { adjustRel, shortName, allied, pledged } from '../core/state';
+import { makePledge } from '../core/aftermath';
 import { observeAttitude } from '../npc/social';
 import { closeLine } from '../npc/closegreet';
 import { say } from '../npc/lines';
@@ -35,6 +36,8 @@ function applyReply(s: GameState, pick: ChatPick, r: Reply): void {
   const npc = pick.npc;
   if (r.f) addFriend(s, 'hero', npc, r.f, `achat:${pick.key.startsWith('d:') ? `${pick.key}:${s.day}` : pick.key}`);
   observeAttitude(s, npc, r.f > 0 ? 2 : r.f < 0 ? -2 : 0);
+  // 初対面の声かけで最初の返事（「組もう」）を選ぶと、次の競技で組む約束になる（アレン・ユリア）
+  if (pick.topic.kind === 'meet' && pick.topic.replies.indexOf(r) === 0 && !pledged(s, 'hero', npc)) makePledge(s, 'hero', npc, '相棒として組む（初対面の約束）');
   const other = pick.data?.other;
   if (pick.topic.kind === 'probe' && other) {
     // 作戦の話と言えば、相手と組んでいると見る（本当に組んでいなくても、そう受け取る）。内緒は疑り深い人ほど気にする
