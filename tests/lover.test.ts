@@ -109,10 +109,10 @@ describe('周りの反応と恋人の場面', () => {
 });
 
 describe('台詞', () => {
-  it('7 人分そろっている（悩み・答え 3 つ・返事・3 か所の場面・冷やかし・嫉妬。今の恋人がいる人は電話、ヴィクターは写真立て）', () => {
+  it('11 人分そろっている（2026-12-09 ユリア・アレン・ランス・セリーヌを足した。悩み・答え 3 つ・返事・3 か所の場面・冷やかし・嫉妬。今の恋人がいる人は電話、ヴィクターは写真立て）', () => {
     const D = loverJson as unknown as { people: Record<string, Record<string, unknown>> };
     const ids = Object.keys(D.people).sort();
-    expect(ids).toEqual([COCO, RICH, CHLOE, MIKE, VIC, FELIX, ROSA].sort());
+    expect(ids).toEqual([COCO, RICH, CHLOE, MIKE, VIC, FELIX, ROSA, 'npc_16_yulia', 'npc_17_allen', 'npc_18_lance', 'npc_19_celine'].sort());
     const ex = ['normal', 'smile', 'anger', 'sad', 'wary', 'smirk', 'surprise', 'think'];
     for (const id of ids) {
       const p = loverPerson(id as NpcId)!;

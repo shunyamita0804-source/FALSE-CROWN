@@ -36,7 +36,7 @@ export interface LoverPerson {
 const DATA = loverJson as unknown as { people: Partial<Record<NpcId, LoverPerson>>; tease: Partial<Record<NpcId, LoverLine>>; generic: { tease: LoverLine } };
 
 /** 既婚の人（恋人にはできない。色恋は冗談まで） */
-export const MARRIED = new Set<string>(['npc_07_tachibana', 'npc_12_kuze']);
+export const MARRIED = new Set<string>(['npc_07_tachibana', 'npc_12_kuze', 'npc_20_marlene']);
 /** 調整値 */
 export const LOVER = {
   /** 電話の間、廊下で待つ時間（ゲームの分） */
