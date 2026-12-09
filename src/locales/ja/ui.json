@@ -3,7 +3,7 @@
   "common.back": "戻る", "common.cancel": "やめる", "common.close": "閉じる", "common.confirm": "確定", "common.next": "次へ", "common.ok": "決定", "common.skip": "スキップ", "common.toTitle": "タイトルへ",
   "unit.piece": "メダル", "name.you": "あなた", "name.host": "オブザーバー",
 
-  "title.sub": "頭脳戦・心理戦サバイバル", "title.continue": "つづきから", "title.new": "はじめから", "title.settings": "設定", "title.howto": "遊び方", "title.credits": "クレジット",
+  "title.sub": "頭脳戦・心理戦サバイバル", "title.maint": "現在メンテナンス中", "title.maintSub": "ただいま調整しています。しばらくお待ちください。", "title.continue": "つづきから", "title.new": "はじめから", "title.settings": "設定", "title.howto": "遊び方", "title.credits": "クレジット",
   "title.purchase": "完全版について", "title.restore": "購入の復元", "title.language": "言語", "title.dev": "開発者メニュー",
   "title.devBuild": "開発版（全日程を無料解放）", "title.productBuild": "製品版",
   "title.newConfirmTitle": "はじめから", "title.newConfirm": "現在のセーブデータは上書きされます。新しい大会を始めますか？",

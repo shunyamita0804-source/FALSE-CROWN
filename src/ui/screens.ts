@@ -77,6 +77,13 @@ export type TitleChoice = 'new' | 'continue' | 'dev';
  */
 export const FRIEND_TITLE = true;
 
+/**
+ * 公開版のタイトルを「現在メンテナンス中」にして、つづきから・はじめからを押せなくする（2026-12-09 本人：開発はまだ 3 割ほど。
+ * 友達が先まで遊びすぎないように）。試遊は歯車 → 開発用 → 開発者メニューのいちばん下の「はじめから」。
+ * 確認の台本（Playwright）はいつもどおり押せる。false で元に戻る
+ */
+export const MAINTENANCE = true;
+
 export function titleScreen(): Promise<TitleChoice> {
   Sound.bgm('title');
   return new Promise((resolve) => {
@@ -106,7 +113,10 @@ export function titleScreen(): Promise<TitleChoice> {
     const render = () => {
       clear(root);
       const saved = hasSave();
-      const startButtons = [
+      const maint = MAINTENANCE && !navigator.webdriver;
+      const startButtons = maint ? [
+        h('div', { class: 'title-maint' }, h('div', { class: 'title-maint-head' }, t('title.maint')), h('div', { class: 'title-maint-sub' }, t('title.maintSub'))),
+      ] : [
         saved ? button(t('title.continue'), () => done('continue'), { kind: 'primary', autofocus: true }) : null,
         button(t('title.new'), async () => {
           if (saved && !(await confirmDialog(t('title.newConfirmTitle'), t('title.newConfirm'), { ok: t('title.new'), cancel: t('common.cancel'), danger: true }))) return;

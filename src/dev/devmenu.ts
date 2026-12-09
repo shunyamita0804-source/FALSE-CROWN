@@ -38,12 +38,12 @@ import { CONFIG, scheduleFor } from '../data/config';
 import { t } from '../i18n/i18n';
 import { morningLeft, phaseDuration } from '../core/clock';
 import { CATALOG, isImplemented, MATCHES } from '../matches/registry';
-import { saveMeta } from '../save/save';
+import { deleteSave, hasSave, saveMeta } from '../save/save';
 import { NIGHT_PATTERNS, setHeroGender } from '../ui/art';
 import { ENDING_RULE, moveToHouses, startMorning } from '../core/tournament';
 import { ROOMS, ROOM_IDS, isPendingLock, isRetired } from '../world/maps';
 import { placeHome, placeIn } from '../world/sim';
-import { alertDialog, button, choose, clear, closeLayer, h, openLayer, panel, toast, type Layer } from '../ui/dom';
+import { alertDialog, button, choose, clear, closeLayer, confirmDialog, h, openLayer, panel, toast, type Layer } from '../ui/dom';
 import { playMatch } from '../ui/matchui';
 import { castPickScreen, newGameScreen, shopScreen } from '../ui/register';
 import { rankingScreen, rulesScreen } from '../ui/screens';
@@ -726,6 +726,19 @@ export function devMenu(): Promise<GameState | null> {
       s.flags.heroJob = opt.job;
       done(s);
     };
+    /**
+     * はじめから（2026-12-09 本人：タイトルを「現在メンテナンス中」にした間の試遊の入口。メニューのいちばん下）。
+     * タイトルの「はじめから」と同じ流れ：参加者登録（鍵は今の設定のまま）→ 顔ぶれは抽選（自分で選んだ時はその顔ぶれ）→ オープニングから
+     */
+    const newGameCase = async () => {
+      if (hasSave() && !(await confirmDialog(t('title.newConfirmTitle'), t('title.newConfirm'), { ok: t('title.new'), cancel: t('common.cancel'), danger: true }))) return;
+      const opt = await newGameScreen();
+      if (!opt) return;
+      deleteSave();
+      const s = useNewDay1(newGame({ gender: opt.gender, name: opt.name, difficulty: opt.difficulty, castMode: 'random', cast: opt.cast }));
+      s.flags.heroJob = opt.job;
+      done(s);
+    };
     /** 図鑑を全部見た扱いで開く（印は保存しない。閉じたら元の印に戻す） */
     const zukanAllCase = async (open?: NpcId) => {
       const prev = G.meta.zukan;
@@ -805,6 +818,9 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
           row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct')))),
+        // 2026-12-09 本人：タイトルはメンテナンス中。試遊はここから（本編と同じ流れ）
+        sec('【はじめから】', '本編と同じ流れ（参加者登録 → オープニング）。参加者は 15 人の候補から 11 人を抽選',
+          row(tag('正式'), button(t('title.new'), () => void newGameCase(), { kind: 'primary', cls: 'dev-new-game' }))),
       );
     };
     render();
