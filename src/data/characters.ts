@@ -367,8 +367,11 @@ export const NPC_BY_ID: Record<NpcId, CharacterDef> = Object.fromEntries(ALL_DEF
 
 /** 1 回のゲームに出る NPC の人数（主人公を入れて 12 人） */
 export const CAST_SIZE = 11;
-/** 抽選しない時の顔ぶれ（テスト・開発者メニュー・古いセーブ）。候補の表の先頭から 11 人 */
-export const DEFAULT_CAST: NpcId[] = POOL_IDS.slice(0, CAST_SIZE);
+/**
+ * 抽選しない時の顔ぶれ（テスト・開発者メニュー・古いセーブ）。2026-12-09 の入れ替え前の先頭 11 人（レオン〜アルバート）のまま。
+ * 個室の ID（ROOM_SLOTS）と並びが合い、古いセーブも同じ顔ぶれで続けられる。新しい大会の顔ぶれは drawCast（POOL_IDS から抽選）
+ */
+export const DEFAULT_CAST: NpcId[] = ['npc_02_kanzaki', 'npc_03_kurose', 'npc_04_mido', 'npc_05_shiraishi', 'npc_06_kiryu', 'npc_07_tachibana', 'npc_08_dojima', 'npc_09_asahina', 'npc_10_kujo', 'npc_11_kisaragi', 'npc_12_kuze'];
 
 /**
  * 今回のゲームの参加者（2026-12-01 本人：ゲームを始めるたびに候補から 12 人が決まる）。
