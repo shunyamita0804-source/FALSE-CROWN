@@ -127,7 +127,7 @@ describe('知名度と自己紹介の反応', () => {
   });
 
   it('反応の台詞は表情の名前が正しい', () => {
-    const ok = new Set(['normal', 'smile', 'smirk', 'surprise', 'think', 'wary', 'sad', 'anger']);
+    const ok = new Set(['normal', 'smile', 'smirk', 'surprise', 'think', 'wary', 'sad', 'anger', 'sp_smitten', 'sp_devil']);
     for (const list of Object.values(FAME.reactions)) for (const r of list) {
       if (r.e) expect(ok.has(r.e), r.e).toBe(true);
       if (r.re) expect(ok.has(r.re), r.re).toBe(true);

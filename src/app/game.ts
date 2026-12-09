@@ -56,7 +56,7 @@ import type { Target } from '../scenes/FieldScene';
 import { activeClue } from '../story/clues';
 import { alertDialog, anyModal, choose, clockPaused, confirmDialog, fade, h, toast, topLayer } from '../ui/dom';
 import { peopleRow } from '../ui/peoplecard';
-import { bindWearSeen, fxPop, setNightWearResolver } from '../ui/art';
+import { bindWearSeen, fxPop, setInOwnRoomResolver, setNightWearResolver } from '../ui/art';
 import { zukanSeeWear } from './zukan';
 import { NIGHT_HALL, canEnter, denyReason, genderOf, heroMayTrespass, wingBlocked } from '../world/access';
 import { checkMishap, cubicleKnockWho, knockScene, nightKnock, nightOutAllowed, openFridge, openShop, prisonRequests } from './life';
@@ -591,6 +591,14 @@ setNightWearResolver((id) => {
   if (!s) return null;
   // 部屋着の決まり（シャワーを浴びた人から 21:00、21:30 には全員。奈落棟は着替えない）は core/nightCircle.ts の wearingNight
   return wearingNight(s, id as NpcId) ? s.day : null;
+});
+// 個室だけの服（ロザリーの C）：主人公がその人の個室にいて、本人も自分の個室にいる時
+setInOwnRoomResolver((id) => {
+  const s = G.state;
+  const a = s?.actors[id as NpcId];
+  if (!s || !a) return false;
+  const home = homeOf(s, id as NpcId);
+  return a.pos.room === home && s.actors.hero.pos.room === home;
 });
 
 export function save(): void {
