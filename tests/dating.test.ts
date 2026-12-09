@@ -125,3 +125,23 @@ describe('正直な宿敵（アレン・ユリア）', () => {
     expect(s.flags.rival_npc_16_yulia).toBeUndefined();
   });
 });
+
+describe('恋人の場面で一線を越えようとすると断られる（理由は人と場所で違う）', () => {
+  it('恋人になれる人（ヴィクターを除く）は 3 か所とも自分の断りがあり、「終わったらね」の約束が 1 つある。全員同じ文ではない', async () => {
+    const { loverRefusal, loverPerson } = await import('../src/core/lover');
+    const ids = ['npc_03_kurose', 'npc_11_kisaragi', 'npc_05_shiraishi', 'npc_04_mido', 'npc_10_kujo', 'npc_06_kiryu', 'npc_16_yulia', 'npc_17_allen', 'npc_18_lance', 'npc_19_celine'] as const;
+    const seen = new Set<string>();
+    for (const id of ids) {
+      expect(loverPerson(id), id).toBeTruthy();
+      let after = 0;
+      for (const pl of ['shower', 'toilet', 'room'] as const) {
+        const r = loverRefusal(id, pl);
+        expect(loverPerson(id)!.events[pl].cRe, `${id} ${pl}`).toBeTruthy();
+        seen.add(r.re.t);
+        if (r.re.after) after++;
+      }
+      expect(after, id).toBe(1);
+    }
+    expect(seen.size).toBe(ids.length * 3);
+  });
+});

@@ -18,8 +18,9 @@ import { addInfo, aliveIds, learn, shortName } from './state';
 import { ROMANCE } from './washEvents';
 import type { GameState } from './types';
 
-export interface LoverLine { t: string; e: string; s?: string }
-export interface LoverEvent { intro: string; lines: LoverLine[]; a: string; aRe: LoverLine; b: string; bRe: LoverLine }
+export interface LoverLine { t: string; e: string; s?: string; after?: boolean }
+/** c＝一線を越えようとする（相手は断る。理由は人と場所で違い、「終わったらね」は約束の印になる。2026-12-09 本人） */
+export interface LoverEvent { intro: string; lines: LoverLine[]; a: string; aRe: LoverLine; b: string; bRe: LoverLine; c?: string; cRe?: LoverLine }
 export type LoverPlace = 'shower' | 'toilet' | 'room';
 export interface LoverPerson {
   partner: boolean;
@@ -33,7 +34,22 @@ export interface LoverPerson {
   events: Record<LoverPlace, LoverEvent>;
   tease: LoverLine; jealous: LoverLine;
 }
-const DATA = loverJson as unknown as { people: Partial<Record<NpcId, LoverPerson>>; tease: Partial<Record<NpcId, LoverLine>>; generic: { tease: LoverLine } };
+const DATA = loverJson as unknown as {
+  people: Partial<Record<NpcId, LoverPerson>>; tease: Partial<Record<NpcId, LoverLine>>; generic: { tease: LoverLine };
+  refuseGeneric: Record<LoverPlace, LoverLine>; refuseAsk: Record<LoverPlace, string>;
+};
+
+/** 一線を越えようとした時の、主人公の言葉と相手の断り（人ごとの文が無ければ共通の文） */
+export function loverRefusal(npc: NpcId, place: LoverPlace): { ask: string; re: LoverLine } {
+  const E = DATA.people[npc]?.events[place];
+  return { ask: E?.c ?? DATA.refuseAsk[place], re: E?.cRe ?? DATA.refuseGeneric[place] };
+}
+
+/** 「終わったらね」の約束（エンディングで回収する印。s.flags.promise_<id> に日を残す） */
+export function notePromise(s: GameState, npc: NpcId): void {
+  if (s.flags[`promise_${npc}`] === undefined) s.flags[`promise_${npc}`] = s.day;
+}
+export const hasPromise = (s: GameState, npc: NpcId): boolean => s.flags[`promise_${npc}`] !== undefined;
 
 /** 既婚の人（恋人にはできない。色恋は冗談まで） */
 export const MARRIED = new Set<string>(['npc_07_tachibana', 'npc_12_kuze', 'npc_20_marlene']);
