@@ -55,8 +55,8 @@ const stop = (s: Ark2State) => {
   ark2Act(s, ids[0], { t: "timeup" });
 };
 const nearby = (s: Ark2State, a: CharId, b: CharId) => {
-  ark2Player(s, a).pos = { x: 4, y: 8 };
-  ark2Player(s, b).pos = { x: 5, y: 8 };
+  ark2Player(s, a).pos = { x: 4, y: 12 };
+  ark2Player(s, b).pos = { x: 5, y: 12 };
 };
 function meeting(s: Ark2State) {
   stop(s);
@@ -128,7 +128,7 @@ describe("ARK v2 deduction rules", () => {
     const s = fresh(),
       a = find(s, "spreader"),
       b = find(s, "citizen");
-    ark2Player(s, a).pos = { x: 4, y: 8 };
+    ark2Player(s, a).pos = { x: 4, y: 12 };
     ark2Player(s, b).pos = { x: 30, y: 4 };
     expect(ark2Valid(s, a, { t: "infect", target: b })).toBe(false);
     nearby(s, a, b);
@@ -282,7 +282,7 @@ describe("ARK v2 deduction rules", () => {
       b = find(s, "citizen"),
       c = find(s, "inspector");
     nearby(s, a, b);
-    ark2Player(s, c).pos = { x: 5, y: 4 };
+    ark2Player(s, c).pos = { x: 5, y: 11 };
     ark2Observe(s);
     ark2Act(s, a, { t: "infect", target: b });
     expect(
@@ -365,7 +365,7 @@ describe("ARK v2 deduction rules", () => {
     }
     expect(ark2Floor({ x: 7, y: 14 })).toBe(false);
     expect(ark2Sight({ x: 6, y: 15 }, { x: 17, y: 15 })).toBe(false);
-    expect(ark2Sight({ x: 4, y: 8 }, { x: 8, y: 8 })).toBe(true);
+    expect(ark2Sight({ x: 4, y: 12 }, { x: 8, y: 12 })).toBe(true);
   });
   it("new registry states use v2 while an old saved match still runs with the original engine", () => {
     expect(ARK_CURRENT.init(ids, Rng.from(4)).protocol).toBe(2);
@@ -445,7 +445,7 @@ describe("ARK field polish", () => {
       ark2Act(s, id, { t: "collect", node: n.id });
     }
     ark2Tick(s, 1000);
-    ark2Player(s, b).pos = { x: 4, y: 8 };
+    ark2Player(s, b).pos = { x: 4, y: 12 };
     ark2Tick(s, 4000);
     expect(n.stock).toBe(4);
     expect(ark2Player(s, a).bag).toBe(0);
@@ -513,7 +513,7 @@ describe("ARK map save upgrade", () => {
     expect(hero.search).toBeUndefined();
     expect(hero.goal).toBeUndefined();
     expect(s.nodes[0].stock).toBe(0);
-    expect(s.mapVersion).toBe(4);
+    expect(s.mapVersion).toBe(5);
     expect(ark2UpgradeMap(s)).toBe(false);
   });
 });

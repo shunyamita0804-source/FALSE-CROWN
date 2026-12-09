@@ -1,10 +1,31 @@
 /** Match-local artwork. Source pixels are scaled to world pixels once, with shared anchors. */
+import { installArkArchitecture } from './arkarchitecture';
 import assembly from '../../../resources/ark_1208/assembly.json';
 import furniture from '../../../resources/ark_1208/furniture_anchors.json';
 import { ark2NodeDuration, ark2NodePeople, ark2Player, type Ark2State, type Ark2Node } from '../../matches/ark_deduction';
-import { ARK2_ROOM, ARK2_AREAS, ark2Sight, ark2Floor, ark2SetArtCollision } from '../../matches/ark_deduction_layout';
-import { canvasImage, setWorldCanvas } from '../worldcanvas';
+import { ARK2_ROOM, ARK2_AREAS, ARK2_DEPOSITS, ARK2_HIDES, ARK2_PASSAGES, ark2Sight, ark2Floor, ark2SetArtCollision } from '../../matches/ark_deduction_layout';
+import { canvasImage, setWorldCanvas, type WorldCanvasDef } from '../worldcanvas';
 
+type Surface={def:WorldCanvasDef;anchor:{x:number;y:number;span?:number}};
+const fogSurfaces=new Map<string,Surface>();
+function surfaceVisible(s:Ark2State,a:Surface['anchor']):boolean{
+ const h=s.p.hero?.pos;if(!h)return false;
+ return [[0,0],[-(a.span??0),0],[a.span??0,0],[0,-1.5],[-(a.span??0),-.7],[a.span??0,-.7]].some(([dx,dy])=>{
+  const target={x:a.x+dx,y:a.y+dy},d=Math.hypot(target.x-h.x,target.y-h.y);if(d>9)return false;
+  for(let t=.2;t<d-.8;t+=.2)if(!ark2Floor({x:h.x+(target.x-h.x)*t/d,y:h.y+(target.y-h.y)*t/d}))return false;
+  return true;
+ });
+}
+export function arkFogSurfaceKey(s:Ark2State):string{
+ return [...fogSurfaces.values()].filter(r=>surfaceVisible(s,r.anchor)).map(r=>r.def.get()?.key??'').join('|');
+}
+/** Remove fog only through the alpha of a seen object, never a rectangle revealing actors behind it. */
+export function arkDrawSeenSurfaces(g:CanvasRenderingContext2D,s:Ark2State):void{
+ for(const r of fogSurfaces.values()){
+  if(!surfaceVisible(s,r.anchor))continue;const c=r.def.get();if(!c)continue;
+  const d=r.def;g.save();g.translate(d.rect.x/4,d.rect.y/4);g.scale(d.rect.w/d.base.w/4,d.rect.h/d.base.h/4);c.draw(g,d.base.w,d.base.h);g.restore();
+ }
+}
 const url = (file: string) => `${import.meta.env.BASE_URL}assets/ui/ark/${file}`;
 export type ArkDeviceFamily = 'dual' | 'triple' | 'crank' | 'case';
 export const arkDeviceFamily = (n: Ark2Node): ArkDeviceFamily =>
@@ -43,24 +64,8 @@ export function installArkFieldArt(s: Ark2State): () => void {
     const x=(p.x+.5)*64,y=(p.y+1)*64-10;
     return x>b.x && x<b.x+b.w && y>b.y && y<b.y+b.h;
   }));
-  const put = (id: string, def: Parameters<typeof setWorldCanvas>[1]) => { ids.push(id); setWorldCanvas(id, def); };
-  // Cover the old baked placeholder shelves beneath the real props. This remains a provisional floor,
-  // not a stretched concept sheet; collision, public doors and secret routes are untouched.
-  for (const a of ARK2_AREAS) {
-    const minX=Math.min(...a.polygon.map(p=>p[0])),minY=Math.min(...a.polygon.map(p=>p[1]));
-    const width=Math.max(...a.polygon.map(p=>p[0]))-minX,height=Math.max(...a.polygon.map(p=>p[1]))-minY;
-    put(`ark_art_floor_${a.id}`,{room:ARK2_ROOM,rect:{x:minX*64,y:minY*64,w:width*64,h:height*64},base:{w:width*16,h:height*16},depth:.5,
-      get:()=>({key:'provisional-floor',draw(g,w,h){
-        g.save();g.beginPath();a.polygon.forEach(([x,y],i)=>i?g.lineTo((x-minX)*16,(y-minY)*16):g.moveTo((x-minX)*16,(y-minY)*16));g.closePath();g.clip();
-        const gradient=g.createLinearGradient(0,0,w,h);gradient.addColorStop(0,'#323139');gradient.addColorStop(1,'#1b2430');g.fillStyle=gradient;g.fillRect(0,0,w,h);
-        g.fillStyle=a.color+'0c';g.fillRect(0,0,w,h);
-        g.strokeStyle='#b3a88716';g.lineWidth=.45;
-        for(let x=0;x<w;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}
-        for(let y=0;y<h;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
-        g.restore();
-      }}),
-    });
-  }
+  const put = (id:string,def:WorldCanvasDef,anchor?:Surface['anchor'])=>{ids.push(id);setWorldCanvas(id,def);if(anchor)fogSurfaces.set(id,{def,anchor});};
+  const clearArchitecture=installArkArchitecture(s);
   for (const n of s.nodes) {
     const family = arkDeviceFamily(n), f = devices[family];
     const scale = (family === 'triple' ? 290 : family === 'dual' ? 245 : family === 'crank' ? 215 : 130) / f.canvas_size[0];
@@ -73,7 +78,7 @@ export function installArkFieldArt(s: Ark2State): () => void {
       depth: (n.pos.y + .5) * 64 + (front ? .2 : -100),
       get: () => {
         const hero = ark2Player(s, 'hero');
-        if (!hero.pos || !ark2Sight(hero.pos, n.pos)) return null;
+        if (!hero.pos || !surfaceVisible(s,{...n.pos,span:rect.w/128})) return null;
         const mode = state(), ws = workers(), working = mode === 'work';
         const frame = working ? Math.floor(s.t / 250) % (family === 'crank' ? 4 : 3) : 0;
         const progress = working ? Math.min(1, (s.t - Math.max(...ws.map(id => s.p[id]!.search!.started))) / ark2NodeDuration(n)) : 0;
@@ -105,7 +110,7 @@ export function installArkFieldArt(s: Ark2State): () => void {
           g.restore();
         }};
       },
-    });
+    },n.pos);
   }
   for (const [i,p] of placements.entries()) {
     const f=furniture.families[p.family];
@@ -118,7 +123,46 @@ export function installArkFieldArt(s: Ark2State): () => void {
       room:ARK2_ROOM,rect,base:{w:rect.w,h:rect.h},
       depth:layer==='shadow' ? .9 : p.y*64+(layer==='canopy_front' || layer==='front' ? .2 : p.family==='planter' ? -120 : -.2),
       get:()=>({key:'v03',draw(g,w,h){const im=canvasImage(url(file));if(im)g.drawImage(im,0,0,w,h);}}),
-    });
+    },layer==='shadow'?undefined:{x:p.x-.5,y:p.y,span:p.width/128});
   }
-  return () => {ids.forEach(id=>setWorldCanvas(id,null));ark2SetArtCollision(null);};
+  // Delivered room equipment replaces schematic rectangles. Contact footprints use only the plinth.
+  const prop=(id:string,file:()=>string,x:number,y:number,width:number,solid=true)=>{
+    const scale=width/512,rect={x:(x+.5)*64-256*scale,y:(y+.5)*64-440*scale-30,w:width,h:width};
+    if(solid)bounds.push({x:rect.x+width*.16,y:rect.y+width*.78,w:width*.68,h:width*.08});
+    put(`ark_art_prop_${id}`,{room:ARK2_ROOM,rect,base:{w:width,h:width},depth:(y+.5)*64-30,
+      get:()=>{const hero=s.p.hero;if(!hero?.pos||!surfaceVisible(s,{x,y,span:width/128}))return null;const f=file();return {key:f,draw(g,w,h){const im=canvasImage(url(f));if(im)g.drawImage(im,0,0,w,h);}};},
+    },{x,y,span:width/128});
+  };
+  for(const d of ARK2_DEPOSITS){
+    prop(`deposit_${d.key}`,()=>`ark_prop_deposit.webp`,d.terminal.x,d.terminal.y,155);
+    const x=(d.terminal.x+.5)*64,y=(d.terminal.y+.5)*64;
+    put(`ark_art_label_${d.key}`,{room:ARK2_ROOM,rect:{x:x-68,y:y-150,w:136,h:42},base:{w:136,h:42},depth:y+10,
+      get:()=>!s.p.hero?.pos||!surfaceVisible(s,{...d.terminal,span:1})?null:{key:'deposit',draw(g){g.fillStyle='#07111f';g.strokeStyle='#e5c779';g.lineWidth=2;g.beginPath();g.roundRect(1,1,134,40,8);g.fill();g.stroke();g.font='bold 25px sans-serif';g.textAlign='center';g.fillStyle='#fff2c7';g.fillText('納品',68,29);}},
+    },d.terminal);
+  }
+  for(const a of ARK2_AREAS.filter(a=>['lab','power','medical','library'].includes(a.id))){
+    const file=a.id==='lab'?'record_terminal':a.id==='power'?'power_terminal':a.id==='medical'?'medical_terminal':'deposit';
+    prop(`terminal_${a.id}`,()=>`ark_prop_${file}.webp`,a.terminal.x,a.terminal.y,190);
+    const x=(a.terminal.x+.5)*64,y=(a.terminal.y+.5)*64,title=a.id==='library'?'公開納品':a.id==='lab'?'記録':a.id==='medical'?'予防':'復旧';
+    put(`ark_art_special_label_${a.id}`,{room:ARK2_ROOM,rect:{x:x-86,y:y-176,w:172,h:42},base:{w:172,h:42},depth:y+11,
+      get:()=>!s.p.hero?.pos||!surfaceVisible(s,{...a.terminal,span:1})?null:{key:title,draw(g){g.fillStyle='#07111f';g.strokeStyle='#e5c779';g.lineWidth=2;g.beginPath();g.roundRect(1,1,170,40,8);g.fill();g.stroke();g.font='bold 24px sans-serif';g.textAlign='center';g.fillStyle='#fff2c7';g.fillText(title,86,29);}},
+    },a.terminal);
+  }
+  for(const [i,h] of ARK2_HIDES.entries())prop(`hide_${i}`,()=>`ark_prop_hide_partition.webp`,h.pos.x,h.pos.y,175);
+  for(const [r,p] of ARK2_PASSAGES.entries())for(const [exit,pt] of p.exits.entries()){
+    const width=165,scale=width/512,rect={x:(pt.x+.5)*64-256*scale,y:(pt.y+.5)*64-440*scale-30,w:width,h:width};
+    for(const front of [false,true])put(`ark_art_prop_secret_${r}_${exit}_${front?'front':'back'}`,{
+      room:ARK2_ROOM,rect,base:{w:width,h:width},depth:(pt.y+.5)*64+(front?16:-31),
+      get:()=>{const hero=s.p.hero;if(!hero?.pos||!surfaceVisible(s,{...pt,span:1}))return null;
+        const open=s.players.some(id=>{const t=s.p[id]?.transit;return t?.route===r&&(t.from===exit||t.to===exit);});
+        return {key:`${open}:${front}`,draw(g,w,h){
+          const files=front?['frame_front']:['frame_back',`panel_${open?'open':'closed'}`];
+          for(const f of files){const im=canvasImage(url(`ark_prop_secret_${f}.webp`));if(im)g.drawImage(im,0,0,w,h);}
+        }};
+      },
+    },{...pt,span:1});
+  }
+  prop('generator',()=>`ark_prop_generator.webp`,68,109,215);
+  prop('lab_tank',()=>`ark_prop_lab_tank.webp`,63,88,185);
+  return () => {clearArchitecture();ids.forEach(id=>{setWorldCanvas(id,null);fogSurfaces.delete(id);});ark2SetArtCollision(null);};
 }

@@ -1,4 +1,4 @@
-import { installArkFieldArt, arkWorkStations } from "./arkfieldart";
+import { installArkFieldArt, arkWorkStations, arkFogSurfaceKey, arkDrawSeenSurfaces } from "./arkfieldart";
 import { syncArkComms, openArkComms } from "../arkcomms";
 import { G } from "../../app/game";
 import type { CharId, NpcId } from "../../data/characters";
@@ -6,6 +6,7 @@ import type { MatchSlot } from "../../core/types";
 import {
   ARK2_TOTAL,
   ark2Begin,
+  ark2DistributeStarts,
   ark2Player,
   ark2Alive,
   ark2Visible,
@@ -26,7 +27,6 @@ import {
   ARK2_ROOM,
   ARK2_SIZE,
   ARK2_AREAS,
-  ARK2_DEPOSITS,
   ARK2_HIDES,
   ARK2_PASSAGES,
   ark2PassagePath,
@@ -52,7 +52,7 @@ import { ROOMS } from "../../world/maps";
 import { requestRender } from "../../display/renderGate";
 import { Sound } from "../../audio/audio";
 import { closeTalkLayers, type HallHooks } from "../hall";
-import { h, closeLayer, openLayer, toast, choose, type Layer } from "../dom";
+import { h, closeLayer, openLayer, toast, choose, fade, type Layer } from "../dom";
 import { face } from "../art";
 import { furnitureOf, setReceptionCounter } from "../../world/furniture";
 import { canvasImage, setWorldCanvas } from "../worldcanvas";
@@ -89,7 +89,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
   for(const id of s.players) {
     const a=game.actors[id];if(a.pos.room!==ARK2_ROOM || ark2Floor(a.pos))continue;
     let relocated=false;
-    for(let r=1;r<=3&&!relocated;r++)for(let dy=-r;dy<=r&&!relocated;dy++)for(let dx=-r;dx<=r;dx++){
+    for(let r=1;r<=40&&!relocated;r++)for(let dy=-r;dy<=r&&!relocated;dy++)for(let dx=-r;dx<=r;dx++){
       const point={x:a.pos.x+dx,y:a.pos.y+dy};
       if(ark2Floor(point)){placeIn(game,id,ARK2_ROOM,point);s.p[id]!.pos=point;relocated=true;break;}
     }
@@ -338,44 +338,6 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
       key: `${Math.floor(s.t / 1000)}:${s.collected}:${Math.floor((ark2Player(s, "hero").pos?.x ?? 0) / 3)},${Math.floor((ark2Player(s, "hero").pos?.y ?? 0) / 3)}`,
       draw(g) {
         g.textAlign = "center";
-        for (const a of ARK2_AREAS.filter(
-          (a) =>
-            ARK2_DEPOSITS.some((d) => d.id === a.id) ||
-            a.id === "lab" ||
-            a.id === "power" ||
-            a.id === "library",
-        )) {
-          g.fillStyle = "#11222f";
-          g.fillRect(
-            (a.terminal.x - 0.45) * 32,
-            (a.terminal.y - 0.4) * 32,
-            62,
-            34,
-          );
-          g.strokeStyle = a.color;
-          g.lineWidth = 2;
-          g.strokeRect(
-            (a.terminal.x - 0.45) * 32,
-            (a.terminal.y - 0.4) * 32,
-            62,
-            34,
-          );
-          g.fillStyle = "#b9e8df";
-          g.font = "bold 13px sans-serif";
-          g.fillText(
-            a.id === "library"
-              ? "🔔 公開納品"
-              : a.id === "lab"
-                ? "▣ 記録"
-                : a.id === "power"
-                  ? "▣ 復旧"
-                  : a.id === "medical"
-                    ? "▣ 納品/予防"
-                    : "▣ 納品",
-            (a.terminal.x + 0.5) * 32,
-            (a.terminal.y + 0.3) * 32,
-          );
-        }
         const hero = ark2Player(s, "hero");
         for (const h of ARK2_HIDES)
           if (hero.pos && ark2Sight(hero.pos, h.pos)) {
@@ -404,9 +366,9 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const a = game.actors.hero;
       if (a.pos.room !== ARK2_ROOM) return null;
       return {
-        key: `${a.pos.x}:${a.pos.y}`,
+        key: `${a.pos.x}:${a.pos.y}:${s.players.filter(id=>s.p[id]?.alive&&(id==='hero'||ark2Visible(s,'hero',id))).map(id=>`${id}:${game.actors[id].pos.x},${game.actors[id].pos.y}`).join('|')}:${arkFogSurfaceKey(s)}`,
         draw(g, w, h) {
-          g.fillStyle = "rgba(3,8,16,.76)";
+          g.fillStyle = "#000";
           g.fillRect(0, 0, w, h);
           g.globalCompositeOperation = "destination-out";
           g.beginPath();
@@ -433,6 +395,12 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
           }
           g.closePath();
           g.fill();
+          // Sprite heads extend above their foot tile. Keep legally visible bodies out of the wall fog.
+          for(const id of s.players.filter(id=>s.p[id]?.alive&&(id==='hero'||ark2Visible(s,'hero',id)))){
+            const actor=game.actors[id],x=actor.pos.x+(actor.step?(actor.step.x-actor.pos.x)*actor.step.p:0),y=actor.pos.y+(actor.step?(actor.step.y-actor.pos.y)*actor.step.p:0);
+            g.beginPath();g.ellipse((x+.5)*16,(y+1)*16-13.5,12,22,0,0,Math.PI*2);g.fill();
+          }
+          arkDrawSeenSurfaces(g,s);
           g.globalCompositeOperation = "source-over";
         },
       };
@@ -493,19 +461,24 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
       gather();
       announce();
     }
-    if (s.phase === "entry" && s.round > 1) {
-      for (const [i, id] of s.players.entries()) {
-        clear(id);
-        if (ark2Player(s, id).alive) placeIn(game, id, ARK2_ROOM, ark2Start(i));
-      }
-      positions();
-      toast(`ROUND ${s.round} · 探索再開`, "info", 1800);
-    }
     if (s.phase === "done") gather();
     rules();
     ui.engine.settle?.(game, s);
     G.save();
     requestRender();
+  };
+  let entryStarting=false;
+  const startEntry=async()=>{
+    entryStarting=true;G.guide=null;
+    await fade(true,220,`ROUND ${s.round} · 探索地点へ`);
+    if(disposed){await fade(false,120);return;}
+    for(const id of s.players)clear(id);
+    ark2DistributeStarts(s);
+    for(const id of ark2Alive(s))placeIn(game,id,ARK2_ROOM,s.p[id]!.pos!);
+    positions();requestRender();
+    await new Promise(r=>setTimeout(r,450));
+    await fade(false,250);
+    if(!disposed){ark2Begin(s);entryStarting=false;requestRender();}
   };
   const move = (dt: number) => {
     document.documentElement.classList.toggle("ark-field-controls", s.phase === "explore");
@@ -581,25 +554,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     notifiedSeq = s.seq;
     if (s.phase === "entry") {
       slot.stageLeft = ARK2_TOTAL - s.t;
-      for (const id of ark2Alive(s).filter((id) => id !== "hero")) {
-        route(id, ark2Start(s.players.indexOf(id)));
-        moveActor(game, game.actors[id], dt, speedOf(id));
-      }
-      G.guide =
-        game.actors.hero.pos.room === ARK2_ROOM
-          ? null
-          : {
-              to:
-                game.actors.hero.pos.room === "main_arena"
-                  ? "reception"
-                  : ARK2_ROOM,
-              label: "受付奥の扉から探索会場へ",
-            };
-      positions();
-      if (ark2Alive(s).every((id) => !!ark2Player(s, id).pos)) {
-        ark2Begin(s);
-        G.guide = null;
-      }
+      if(!entryStarting)void startEntry();
     } else {
       const target = ARK2_TOTAL - Math.max(0, slot.stageLeft);
       if (target > s.t) ark2Tick(s, Math.min(1000, target - s.t));
@@ -699,6 +654,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     ui.hallBack?.();
     closeTalkLayers();
     setFieldRules(null);
+    disposed=true;
     setWorldCanvas("ark2_wall_screen", null);
     closeSignal();
     for (const a of ARK2_AREAS) setWorldCanvas(`ark2_switch_${a.id}`, null);
@@ -724,7 +680,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     timeText: () => {
       const sec = Math.ceil(ark2PhaseLeft(s) / 1000);
       return s.phase === "entry"
-        ? "全員の入場後に開始"
+        ? "探索地点へ移動"
         : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     },
     screenLabel: "地図・記録",
@@ -747,7 +703,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     },
     notes: () => [
       s.phase === "entry"
-        ? "受付奥の扉へ。全員の入場が済むまで時計は進みません。"
+        ? "暗転後、各部屋のランダムな地点から探索を開始します。"
         : s.phase === "explore"
           ? `${ark2Player(s, "hero").transit ? "秘密通路を移動中 · " : (ark2Player(s, "hero").hiddenUntil ?? 0) > s.t ? "隠れ中（最大6秒） · " : ""}${nearestNode() ? `${nearestNode()!.label} · ${ark2NodePeople(nearestNode()!)}人 / ${ark2NodeYield(nearestNode()!)}個 / ${ark2NodeDuration(nearestNode()!) / 1000}秒 · ` : ""}${ark2Player(s, "hero").pos ? ark2AreaDefName(ark2Area(ark2Player(s, "hero").pos!)) + " · " : ""}◇を探し、▣へ納品。図書館の🔔は物資1個を公開納品。探索中の会話は禁止。${ark2Player(s, "hero").search ? (ark2View(s, "hero", false).mine?.coopWaiting ? "協力相手待ち…近くの協力物資へ参加できます" : "回収中…離れると中断") : ""}`
           : ["meeting", "vote"].includes(s.phase)

@@ -1,0 +1,215 @@
+{
+  "assets": [
+    {
+      "file": "ark_bg_storage_floor_back.webp",
+      "width": 2048,
+      "height": 1664,
+      "source": "ark_bg_storage_floor_back.png",
+      "sha256": "51e8772266434213b150a0a19aa8fc159263bd0ff05abf1c34e206ae9a1f53c9"
+    },
+    {
+      "file": "ark_bg_garden_floor_back.webp",
+      "width": 2496,
+      "height": 2432,
+      "source": "ark_bg_garden_floor_back.png",
+      "sha256": "bcd0fdfc653664f226011c0fafc44a30db1583d2041d8e2484590d47cdc3ef78"
+    },
+    {
+      "file": "ark_bg_power_floor_back.webp",
+      "width": 1600,
+      "height": 768,
+      "source": "ark_bg_power_floor_back.png",
+      "sha256": "8cef6fcf7328d28d25b95e047691188202d4fc5810d80012773e90432af1a456"
+    },
+    {
+      "file": "ark_bg_lab_floor_back.webp",
+      "width": 2112,
+      "height": 1728,
+      "source": "ark_bg_lab_floor_back.png",
+      "sha256": "b889e745a17ac1f1b271f8d5d3cfbc122054d4b62862ca24b20f473ffb28c5ea"
+    },
+    {
+      "file": "ark_bg_medical_floor_back.webp",
+      "width": 1664,
+      "height": 1664,
+      "source": "ark_bg_medical_floor_back.png",
+      "sha256": "6b7685ae5d17a78cec5487a5c3228f4d05b494551a0004259f6dfb92158dc49f"
+    },
+    {
+      "file": "ark_bg_lounge_floor_back.webp",
+      "width": 2368,
+      "height": 1984,
+      "source": "ark_bg_lounge_floor_back.png",
+      "sha256": "7295bd40ff340752c44bd187197c146bb843407031c2da5aa07bc74d4a066524"
+    },
+    {
+      "file": "ark_bg_library_floor_back.webp",
+      "width": 2176,
+      "height": 2112,
+      "source": "ark_bg_library_floor_back.png",
+      "sha256": "ce3b6c1aab96894e34f6ae4da396fa1f974b5cdbc05643fdd6ceaaceb7a065f8"
+    },
+    {
+      "file": "ark_prop_secret_panel_closed.webp",
+      "width": 512,
+      "height": 512,
+      "source": "ark_prop_secret_panel_closed.png",
+      "sha256": "f7328f684e698ece934dd1015fba8d1d54469b5b8b6b6e31c8e2ea0d24babcc3"
+    },
+    {
+      "file": "ark_prop_secret_frame_back.webp",
+      "width": 512,
+      "height": 512,
+      "source": "ark_prop_secret_frame_back.png",
+      "sha256": "0d93064b13ba52f9e47350a72a45f6f4980cc1ad63a1eaf544ace36b08855cdd"
+    },
+    {
+      "file": "ark_prop_secret_closed.webp",
+      "width": 512,
+      "height": 512,
+      "source": "ark_prop_secret_closed.png",
+      "sha256": "34bd779714053c24a10e08b08ee4d39f5ca17ea16b455c70cad12ad61772342c"
+    },
+    {
+      "file": "ark_prop_secret_panel_open.webp",
+      "width": 512,
+      "height": 512,
+      "source": "ark_prop_secret_panel_open.png",
+      "sha256": "b278cd64e0a7950d4b73f274acc69d68da25d421dec3aa85a31b114575546804"
+    },
+    {
+      "file": "ark_prop_secret_frame_front.webp",
+      "width": 512,
+      "height": 512,
+      "source": "ark_prop_secret_frame_front.png",
+      "sha256": "97ba2426b14b5158d09332d732512f363f06868c43124b0613248ff233a153c3"
+    },
+    {
+      "file": "ark_prop_secret_open.webp",
+      "width": 512,
+      "height": 512,
+      "source": "ark_prop_secret_open.png",
+      "sha256": "f09552d41f786e17f391b8ddb9be2976c0b1692375aa3d66770aaee56009e8eb"
+    },
+    {
+      "file": "ark_corridor_floor_tile.webp",
+      "width": 1024,
+      "height": 1024,
+      "source": "ark_corridor_floor_tile.png",
+      "sha256": "236fe617988c9c24c7191dfb9f0c9c29d25bd53d896e891ac8dfe16d7f1af0bd"
+    },
+    {
+      "file": "ark_prop_medical_terminal.webp",
+      "width": 512,
+      "height": 512,
+      "source": "ark_prop_medical_terminal.png",
+      "sha256": "7beddfe60153e590ded9ce2d72aa7bf7d731a9869640a8cd012e1e2306fa0afd"
+    },
+    {
+      "file": "ark_prop_hide_partition.webp",
+      "width": 512,
+      "height": 512,
+      "source": "ark_prop_hide_partition.png",
+      "sha256": "0369fd8530db609b2068ec5f92d5d04b81c078d2b4abf48c7e2cd688ecd2bea7"
+    },
+    {
+      "file": "ark_prop_record_terminal.webp",
+      "width": 512,
+      "height": 512,
+      "source": "ark_prop_record_terminal.png",
+      "sha256": "7af12eee3f1ca512fc3bd96c9019db4273fc1f1d601105e1f23239062a5cf6e8"
+    },
+    {
+      "file": "ark_prop_power_terminal.webp",
+      "width": 512,
+      "height": 512,
+      "source": "ark_prop_power_terminal.png",
+      "sha256": "1fdbc25aa041de91062963b23384d3fa12c5c2c064a1955e42ba8bc13e1ee9d9"
+    },
+    {
+      "file": "ark_prop_lab_tank.webp",
+      "width": 512,
+      "height": 512,
+      "source": "ark_prop_lab_tank.png",
+      "sha256": "026e55f4cc74779c5215427507d0754fb07d73cfcaeb6d9fff8f2ea595dfc5d4"
+    },
+    {
+      "file": "ark_prop_deposit.webp",
+      "width": 512,
+      "height": 512,
+      "source": "ark_prop_deposit.png",
+      "sha256": "cb42c64c31020419990783b0d93fb2e0cdd479e4cdaf4e1c0eef7e45e2800945"
+    },
+    {
+      "file": "ark_prop_generator.webp",
+      "width": 512,
+      "height": 512,
+      "source": "ark_prop_generator.png",
+      "sha256": "e7a64f3f751a49f44a7cfe584af64b0efb4e2ca0bbcd162805c4486bb2f44aff"
+    },
+    {
+      "file": "ark_action_inspect_pressed.webp",
+      "width": 256,
+      "height": 256,
+      "source": "ark_action_inspect_pressed.png",
+      "sha256": "0697c2cad1d1fa4af8206f4feaf70a24d8257b3442cd625dddfc7918853229a7"
+    },
+    {
+      "file": "ark_action_infect_pressed.webp",
+      "width": 256,
+      "height": 256,
+      "source": "ark_action_infect_pressed.png",
+      "sha256": "f0730ed3f2a7dbc9b301026eb6d8fe91f8f1c8ba0f6116f8bd7ad3591645e7bc"
+    },
+    {
+      "file": "ark_action_inspect_idle.webp",
+      "width": 256,
+      "height": 256,
+      "source": "ark_action_inspect_idle.png",
+      "sha256": "e5a6b79cdca5b9b9e560f792470147650b343e9bf92c484c675a28f1154ae5dd"
+    },
+    {
+      "file": "ark_action_infect_idle.webp",
+      "width": 256,
+      "height": 256,
+      "source": "ark_action_infect_idle.png",
+      "sha256": "d62d8d96306c5331a9a3f0ce264aab3e903b66df6763551edb6306b837f80326"
+    },
+    {
+      "file": "ark_action_inspect_disabled.webp",
+      "width": 256,
+      "height": 256,
+      "source": "ark_action_inspect_disabled.png",
+      "sha256": "d89ddb8de400a1b42cd903e547f6cfa8bc578ecd0808fc52071f9852e398062a"
+    },
+    {
+      "file": "ark_action_infect_disabled.webp",
+      "width": 256,
+      "height": 256,
+      "source": "ark_action_infect_disabled.png",
+      "sha256": "24f28c1968b04589231288c03f17fb51b8a00bcec8ba6de0a4a8fc894452db8e"
+    },
+    {
+      "file": "ark_wall_material_wood.webp",
+      "width": 2172,
+      "height": 724,
+      "source": "exec-4da679c9-9dc5-4b68-ba75-e0ab1051a725.png",
+      "sha256": "e02c4e669fb43cf093dc905010257c90176c6ee3e973491144bd2cfe8aadc5e8"
+    },
+    {
+      "file": "ark_wall_material_stone.webp",
+      "width": 2172,
+      "height": 724,
+      "source": "exec-72ca8df6-8cef-4fec-9f5d-b761572cfa29.png",
+      "sha256": "8b4c00534bc06fe1e2fa1fe9c7ab7e42b688858aaa2335fa53dbb5e3a6af1836"
+    }
+  ],
+  "duplicate_delivery": "1208_v01(1) is identical to 1208_v01; backgrounds use v02 instead",
+  "generation": "Built-in image generation: wood and stone cutaway wall materials, rendered against exact walkable geometry; other assets from delivered v01/v02",
+  "integration": {
+    "backgrounds": "v02 all seven floor_back images, native resolution, streamed chunks",
+    "walls": "new generated wood/stone cutaway materials on exact walkable union boundaries; supersedes pending v02 foreground and corridor strips",
+    "equipment": "v01 seven room props and six action faces; v02 secret pair",
+    "verification": "Automated and browser checks documented in docs/ark_design_completion.md; physical iPhone is not available"
+  }
+}

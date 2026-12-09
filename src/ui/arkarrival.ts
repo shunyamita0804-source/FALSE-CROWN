@@ -1,4 +1,3 @@
-import { openArkComms } from "./arkcomms";
 import {
   resumeArkReceptionRoute,
   arkReceiptBusy,
@@ -20,7 +19,8 @@ import {
   type Ark2Role,
 } from "../matches/ark_deduction";
 import { ark2RoleCard, ark2Asset } from "./games/arkdeduction";
-import { moveActor, setRouteTo, setPathTo, speedOf } from "../world/sim";
+import { moveActor, placeIn, setRouteTo, setPathTo, speedOf } from "../world/sim";
+import { reserveSeat,seatTile,sitDown } from '../world/seats';
 import { setReceptionCounter } from "../world/furniture";
 import {
   QUEUE_TILES,
@@ -191,11 +191,6 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
                   null,
                   "役職の申告は自由。端末を他人に見せて正体を証明することはできません。",
                 ),
-                button("競技前に個別相談", () =>
-                  openArkComms(
-                    slot.state as import("../matches/ark_deduction").Ark2State,
-                  ),
-                ),
                 button(
                   "役職を確認した",
                   () => {
@@ -266,6 +261,7 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
         a.path = [];
         a.route = [];
         a.step = undefined;
+        if(a.pos.room === "main_arena"){const i=slot.players.indexOf(id);placeIn(game,id,"main_arena",{x:14+(i%5)*2,y:8+Math.floor(i/5)*2});}
         if (a.pos.room === RECEPTION) {
           a.goal = {
             kind: "goto",
@@ -385,12 +381,17 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
             releaseReception(game, id);
             a.goal = undefined;
             if (!game.flags[`arkParked:${game.day}:${id}`]) {
-              const i = slot.players.indexOf(id);
-              setPathTo(game, a, 15 + (i % 5) * 2, 10 + Math.floor(i / 5) * 3);
+              const i=slot.players.indexOf(id),seat=reserveSeat(game,id,"main_arena");
+              if(seat){const p=seatTile(seat);setPathTo(game,a,p.x,p.y);}
+              else setPathTo(game,a,5+(i%4)*2,11+Math.floor(i/4)*2);
               game.flags[`arkParked:${game.day}:${id}`] = true;
             }
           }
           moveActor(game, a, dt, speedOf(id) * 2.5);
+          if(received(id)&&a.pos.room==="main_arena"&&!a.path.length&&!a.step)sitDown(game,id);
+        } else {
+          // Shared reception progresses the queue; ARK supplies the additional walking speed inside too.
+          moveActor(game,a,dt,speedOf(id)*2.5);
         }
       }
       G.guide = !received("hero")
@@ -409,7 +410,7 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
     over: () =>
       !!game.flags[`arkRole:${game.day}`] &&
       slot.players.every(
-        (id) => received(id) && game.actors[id].pos.room === "main_arena",
+        (id) => received(id) && game.actors[id].pos.room === "main_arena" && (id==="hero" || (!game.actors[id].step&&!game.actors[id].path.length)),
       ),
     screen: async () => {
       if (received("hero")) await reveal();
