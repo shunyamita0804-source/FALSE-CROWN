@@ -1412,14 +1412,14 @@
         "thinking": {
           "file": "06_thinking.mp3",
           "text": "……少し、待って。",
-          "gain": 1.245,
-          "lufs": -20.9
+          "gain": 1.035,
+          "lufs": -19.3
         },
         "surprise": {
           "file": "07_surprise.mp3",
           "text": "……え。",
-          "gain": 1.148,
-          "lufs": -20.2
+          "gain": 2.089,
+          "lufs": -25.4
         },
         "happy": {
           "file": "08_happy.mp3",
