@@ -90,6 +90,7 @@ G.ui = {
   endingScreen: screens.endingScreen,
   boardScreen: screens.boardScreen,
   dayCard: screens.dayCard,
+  playLimitScreen: screens.playLimitScreen,
   showInspect: screens.showInspect,
   rescueFlow,
   ceremony: ceremonyScreen,
