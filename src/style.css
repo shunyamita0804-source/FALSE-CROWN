@@ -761,9 +761,10 @@ body.touch .box h4 { font-size: 0.96em; }
 .cer-day.final { border-color: var(--gold2); } .cer-day.final b, .cer-day.final i { color: var(--gold2); }
 .cer-piece { display: flex; align-items: center; gap: 8px; } .cer-piece .ic { width: 64px; height: 64px; } .cer-piece b { font-size: 2em; color: var(--gold2); }
 .cer-medal { width: 170px; height: 170px; filter: drop-shadow(0 0 18px rgba(240,200,110,0.5)); }
-.cer-time { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; width: 100%; max-width: 1100px; }
+.cer-time { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; width: 100%; max-width: 1100px; }
 .cer-tm { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: 10px; border: 1.5px solid #3a4468; background: rgba(10,14,28,0.8); }
-.cer-tm b { font-size: 1.35em; font-variant-numeric: tabular-nums; } .cer-tm span { color: var(--ivory-dim); font-size: 0.92em; }
+.cer-tm b { font-size: 1.35em; font-variant-numeric: tabular-nums; } .cer-tm span { color: var(--ivory-dim); font-size: 0.92em; text-align: center; line-height: 1.25; }
+.cer-tm-note { color: var(--ivory-dim); font-size: 0.72em; opacity: 0.85; margin-top: 2px; }
 .cer-tm.hl { border-color: var(--gold2); } .cer-tm.hl b { color: var(--gold2); }
 .cer-say { display: flex; align-items: center; gap: 14px; min-height: 104px; padding: 0 8px; }
 .cer-say .face { width: 92px; height: 92px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px var(--gold-dim); }
