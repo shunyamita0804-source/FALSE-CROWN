@@ -82,6 +82,8 @@ export interface PmScene {
   gaveClue: (id: CharId) => boolean;
   /** その人から、この段階でもうヒントを受け取った */
   gotClue: (id: CharId) => boolean;
+  /** その人と、このラウンドにもうヒントをやり取りした（どちら向きでも・どの答えでも） */
+  traded?: (id: CharId) => boolean;
   /** 票の約束（この段階）：主人公がその人の案に乗る／その人が主人公の案に乗る */
   pactTo: (id: CharId) => boolean;
   pactFrom: (id: CharId) => boolean;
@@ -522,7 +524,7 @@ export function npcInitiative(x: PmInit, sc: PmScene, seed: string): PmPick | nu
   const add = (weight: number, kind: string, make: () => PmPick) => { if (weight > 0 && !x.sent(kind) && !(busy && isPersonalKind(kind))) cs.push({ w: weight, make }); };
   const likeHero = w.r.like;
   if (busy && x.mate && w.cand && sc.candOf('hero') !== w.cand && !sc.pactTo(npc)) add(1.2 + w.p.dominance / 80, `pact:${sc.qi}:${sc.stage}`, () => ({ npc, line: L('pactAsk', { text: w.cand! }, 'n.pactAsk') }));
-  if (sc.phase === 'answer' && !x.mate && sc.solving && w.clue && !sc.solvedTeam(npc) && !sc.gotClue(npc)) add(0.6 + w.p.greed / 120 + (sc.dealt(npc) ? 0.8 : 0), `trade:${sc.qi}:${sc.stage}`, () => ({ npc, line: L('tradeOffer', {}, 'n.trade') }));
+  if (sc.phase === 'answer' && !x.mate && sc.solving && w.clue && !sc.solvedTeam(npc) && !sc.gotClue(npc) && !sc.traded?.(npc)) add(0.6 + w.p.greed / 120 + (sc.dealt(npc) ? 0.8 : 0), `trade:${sc.qi}:${sc.stage}`, () => ({ npc, line: L('tradeOffer', {}, 'n.trade') }));
   if ((sc.phase === 'break' || sc.phase === 'plan' || sc.phase === 'prep') && !x.mate && sc.team(npc) && !sc.dealt(npc)) add(0.5 + w.p.initiative / 120, `pitch:${sc.qi}`, () => ({ npc, line: L('pitch', {}, 'n.pitch') }));
   if (x.crush && likeHero >= 10) add(0.5 + (likeHero - 10) / 60, 'crush', () => ({ npc, line: L('crush', { name: x.crush!, team: sc.team(x.crush!) ?? '' }, 'n.crush') }));
   if (x.dislike && likeHero >= 5) add(0.45 + likeHero / 100, 'dislike', () => ({ npc, line: L('dislike', { name: x.dislike! }, 'n.dislike') }));

@@ -8497,7 +8497,7 @@
      "id": "nameplate",
      "img": "props/meeting/meeting_A_nameplate",
      "x": 148,
-     "y": 72,
+     "y": 92,
      "w": 160,
      "h": 34,
      "depth": 0.4
@@ -9031,7 +9031,7 @@
      "id": "nameplate",
      "img": "props/meeting/meeting_B_nameplate",
      "x": 148,
-     "y": 72,
+     "y": 92,
      "w": 160,
      "h": 34,
      "depth": 0.4
@@ -9586,7 +9586,7 @@
      "id": "nameplate",
      "img": "props/meeting/meeting_C_nameplate",
      "x": 148,
-     "y": 72,
+     "y": 92,
      "w": 160,
      "h": 34,
      "depth": 0.4
