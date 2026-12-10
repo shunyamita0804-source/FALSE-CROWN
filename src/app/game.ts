@@ -538,7 +538,7 @@ export const G = {
   skipFree(): void {
     const s = G.state;
     if (!s || !freeEnd) return;
-    // 朝の番組（8:20）がまだなら、そこで止めて番組を流し、終わってから続きを進める（12-10 本人）
+    // 朝の番組（8:00）がまだなら、そこで止めて番組を流し、終わってから続きを進める（12-10 本人）
     if (holdForShow(s, CLOCK.main, () => G.skipFree())) return;
     if (s.phase !== 'curfew') {
       const before = clockMinutes(s);
@@ -622,7 +622,7 @@ setInOwnRoomResolver((id) => {
 });
 
 /**
- * 「時間を進める」の先が朝の番組（8:20）より後で、その朝の番組がまだなら、8:20 まで進めて止める。
+ * 「時間を進める」の先が朝の番組（8:00）より後で、その朝の番組がまだなら、8:00 まで進めて止める。
  * 番組は強制なので飛ばさない。番組が終わったら resume で選んだ所まで続けて進める（app/tvshow.ts の afterShow）。止めた時は true
  */
 function holdForShow(s: GameState, target: number, resume: () => void): boolean {
