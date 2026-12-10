@@ -10,6 +10,7 @@ import { h, openLayer, closeLayer, uiScale, type Layer } from './dom';
 import { bgUrl, bust, face, setBust } from './art';
 import { assetUrl } from '../assets/registry';
 import { Sound } from '../audio/audio';
+import { lineClip } from '../audio/voice';
 import { fillNames } from '../data/characters';
 import { lineText } from '../i18n/data';
 import { shortName } from '../core/state';
@@ -105,9 +106,18 @@ export async function arrowScreen(s: GameState, st: ArrowSetup): Promise<ArrowRo
       portrait.classList.toggle('left', !right);
       portrait.classList.add('on');
     }
+    // 録音済みの台詞は声も鳴らし、声が長い時は読み終えるまで待つ
+    const clip = who !== 'narrator' && who !== 'hero' ? lineClip(who, text) : null;
+    let stretch: ((sec: number) => void) | null = null;
+    if (clip) Sound.voice(clip.url, clip.gain, { duck: true, onStart: (sec) => stretch?.(sec) });
     if (opts.wait === false) return;
     caption.classList.add('wait');
-    await new Promise<void>((r) => { advance = r; setTimeout(r, 4200); });
+    await new Promise<void>((r) => {
+      advance = r;
+      let t = setTimeout(r, 4200);
+      stretch = (sec) => { if (sec * 1000 + 700 > 4200) { clearTimeout(t); t = setTimeout(r, sec * 1000 + 700); } };
+    });
+    stretch = null;
     advance = null;
     caption.classList.remove('wait');
   };

@@ -43,7 +43,7 @@ def reading(t):
     t=t.replace('、。','。').replace('、、','、').replace('、！','！').replace('、？','？')
     t=re.sub(r'（[^）]*）','',t)  # ト書き（扉の向こうから など）は読まない
     t=re.sub(r'^[、。]+','',t)
-    t=t.replace('{item}','それ').replace('{gone}さん','あの人').replace('{gone}','あの人').replace('{x}','その額')
+    t=t.replace('{item}','それ').replace('{gone}さん','あの人').replace('{gone}','あの人').replace('{x}がいなく','あの人がいなく').replace('{x}','そのがく')
     t=t.strip()
     t=re.sub(r'([？！])\s*。$', r'\1', t)
     t=re.sub(r'、$', '。', t)
