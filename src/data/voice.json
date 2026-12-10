@@ -1374,6 +1374,110 @@
         }
       },
       "source": "resources/voice_original/npc_15_helena.mp3（区間は docs/voice/npc_15_helena_lines.csv。18・19 は自己紹介の後の掛け合い）"
+    },
+    "npc_16_yulia": {
+      "dir": "audio/voice/npc_16_yulia",
+      "clips": {
+        "greeting": {
+          "file": "01_greeting.mp3",
+          "text": "おはよう。……顔色、悪くないね。",
+          "gain": 1.202,
+          "lufs": -20.6
+        },
+        "hello": {
+          "file": "02_hello.mp3",
+          "text": "なに？",
+          "gain": 1.259,
+          "lufs": -21.0
+        },
+        "understand": {
+          "file": "03_understand.mp3",
+          "text": "分かった。それでいこう。",
+          "gain": 1.035,
+          "lufs": -19.3
+        },
+        "accept": {
+          "file": "04_accept.mp3",
+          "text": "いいよ。乗る。",
+          "gain": 1.216,
+          "lufs": -20.7
+        },
+        "refuse": {
+          "file": "05_refuse.mp3",
+          "text": "それは、やらない。",
+          "gain": 1.318,
+          "lufs": -21.4
+        },
+        "thinking": {
+          "file": "06_thinking.mp3",
+          "text": "……少し、待って。",
+          "gain": 1.245,
+          "lufs": -20.9
+        },
+        "surprise": {
+          "file": "07_surprise.mp3",
+          "text": "……え。",
+          "gain": 1.148,
+          "lufs": -20.2
+        },
+        "happy": {
+          "file": "08_happy.mp3",
+          "text": "勘が当たった。",
+          "gain": 0.933,
+          "lufs": -18.4
+        },
+        "disappointed": {
+          "file": "09_disappointed.mp3",
+          "text": "……今日は、勘が鈍ってた。",
+          "gain": 1.148,
+          "lufs": -20.2
+        },
+        "thanks": {
+          "file": "10_thanks.mp3",
+          "text": "ありがとう。覚えておく。",
+          "gain": 0.881,
+          "lufs": -17.9
+        }
+      },
+      "extra": {
+        "introduction": {
+          "file": "11_introduction.mp3",
+          "text": "ユリア。二十二。フリーター。……招待状が来たから、来た。勝つつもり。",
+          "gain": 0.955,
+          "lufs": -18.6,
+          "spokenName": "ユリア"
+        },
+        "victory": {
+          "file": "12_victory.mp3",
+          "text": "……悪くない。",
+          "gain": 0.813,
+          "lufs": -17.2
+        },
+        "defeat": {
+          "file": "13_defeat.mp3",
+          "text": "読み違えた。次は外さない。",
+          "gain": 1.122,
+          "lufs": -20.0
+        },
+        "elimination": {
+          "file": "14_elimination.mp3",
+          "text": "ここまで、か。……楽しかった。少しだけ。",
+          "gain": 1.274,
+          "lufs": -21.1
+        },
+        "betrayal": {
+          "file": "15_betrayal.mp3",
+          "text": "……そう。約束、破ったんだ。",
+          "gain": 1.23,
+          "lufs": -20.8
+        },
+        "callout": {
+          "file": "17_callout.mp3",
+          "text": "ねえ。ちょっといい？",
+          "gain": 1.334,
+          "lufs": -21.5
+        }
+      }
     }
   },
   "loudness": {
