@@ -108,7 +108,7 @@ function stages(): Stage[] {
     {
       title: t('cer.t7'),
       figure: () => h('div', { class: 'cer-col' },
-        h('div', { class: 'cer-time' }, ([['07:00', 'cer.tm1'], ['12:00', 'cer.tm2'], ['14:00', 'cer.tm3'], ['18:00', 'cer.tm4'], ['20:00', 'cer.tm5'], ['21:00', 'cer.tm6'], ['22:00', 'cer.tm7']] as const).map(([tm, k]) => h('div', { class: `cer-tm${k === 'cer.tm2' || k === 'cer.tm4' ? ' hl' : ''}` }, h('b', null, tm), h('span', null, t(k))))),
+        h('div', { class: 'cer-time' }, ([['07:00', 'cer.tm1'], ['12:00', 'cer.tm2'], ['14:00', 'cer.tm3'], ['18:00', 'cer.tm4'], ['19:30', 'cer.tm5'], ['20:30', 'cer.tm6'], ['24:00', 'cer.tm7']] as const).map(([tm, k]) => h('div', { class: `cer-tm${k === 'cer.tm2' || k === 'cer.tm4' ? ' hl' : ''}` }, h('b', null, tm), h('span', null, t(k))))),
         h('div', { class: 'cer-row' }, box('', icon('key_gold'), h('span', null, t('cer.life1'))), box('', icon('alliance'), h('span', null, t('cer.life2'))), box('', icon('lock'), h('span', null, t('cer.life3'))))),
       lines: [
         { who: 'host', text: t('cer.h7'), voice: 'cer_h7' },

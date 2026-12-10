@@ -28,7 +28,7 @@ export const TV_DATA = data as unknown as TvData;
 /** 調整値（仮。遊んだ感じで直す） */
 export const TV = {
   /** 朝の番組の時刻（朝食の途中。奈落棟のそろい札 8:30 より前） */
-  showAt: CLOCK.breakfast + 20,
+  showAt: CLOCK.show,
   /** これを過ぎたら、その朝の番組は流さない（主人公が見られなかった） */
   showUntil: CLOCK.free,
   /** 告白部屋に呼ばれる時間帯（夜の部屋着の時間） */

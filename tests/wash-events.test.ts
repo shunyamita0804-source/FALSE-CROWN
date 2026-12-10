@@ -184,4 +184,18 @@ describe('シャワー・トイレの出来事（2026-12-05 本人「全て採�
       }
     }
   });
+
+  it('ぬるいお湯は、主人公がその夜シャワーを浴びて前室へ出てきた時だけ（2026-12-10 本人「始まりがいきなり」）', () => {
+    let before = 0;
+    let after = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = at(seed, 2, 'night', CLOCK.nightwear + 30);
+      for (const id of ['sh_forgot', 'x_bump', 'sh_mirror', 'lv_shower'] as const) s.flags[`washSeen:${id}`] = 9;
+      if (washPlan(s, 'shower_vestibule', aliveNpcs(s))?.id === 'sh_lukewarm') before++;
+      s.flags[`bathed:${s.day}:hero`] = 1;
+      if (washPlan(s, 'shower_vestibule', aliveNpcs(s))?.id === 'sh_lukewarm') after++;
+    }
+    expect(before).toBe(0);
+    expect(after).toBeGreaterThan(0);
+  });
 });

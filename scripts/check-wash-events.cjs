@@ -34,6 +34,8 @@ const IDS = ['sh_queue', 'sh_lukewarm', 'sh_mirror', 'sh_towel', 'sh_forgot', 'w
     for (const id of ['sh_queue', 'sh_lukewarm', 'sh_mirror', 'sh_towel', 'sh_forgot', 'wc_broken', 'wc_paper', 'wc_sink', 'wc_line', 'x_bump', 'x_stuck']) s.flags[`washSeen:${id}`] = id === only ? 0 : 9;
     sim.standAll(s);
     for (const id of Object.keys(s.actors)) if (id !== 'hero') { s.flags[`bathed:${day}:${id}`] = 1; s.flags[`sh:${day}:${id}`] = 1; s.flags[`shp:${day}:${id}`] = 1; sim.placeHome(s, id); if (friend != null) s.friend[id] = friend; }
+    // 主人公もその夜シャワーを浴びた（ぬるいお湯は浴びて前室へ出てきた時だけ。2026-12-10）
+    s.flags[`bathed:${day}:hero`] = 1;
     sim.placeIn(s, 'hero', room);
   }, o);
   const before = () => page.evaluate(() => ({ ...window.__fc.G.state.friend }));

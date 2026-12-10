@@ -17,6 +17,8 @@ export const CLOCK = {
   realRate: 0.42,
   wake: 7 * 60,
   breakfast: 8 * 60,
+  /** 朝の番組（DAY 2 から毎朝。強制で見る。core/tvshow.ts・app/tvshow.ts） */
+  show: 8 * 60 + 20,
   free: 9 * 60,
   prep: 11 * 60,
   main: 12 * 60,
@@ -95,15 +97,19 @@ export interface ScheduleItem {
 
 /** 1 日の予定（決勝の日は決勝まで） */
 export function scheduleOf(day: number): ScheduleItem[] {
+  // 朝の番組は DAY 2 から（2026-12-10 本人「時間を飛ばすのにテレビの番組が入ってない」）
+  const show: ScheduleItem[] = day >= 2 ? [{ at: CLOCK.show, key: 'show' }] : [];
   if (day >= FINAL_DAY) return [
     { at: CLOCK.wake, key: 'wake' },
     { at: CLOCK.breakfast, key: 'breakfast' },
+    ...show,
     { at: CLOCK.prep, key: 'prep' },
     { at: CLOCK.main, key: 'final', hard: true },
   ];
   return [
     { at: CLOCK.wake, key: 'wake' },
     { at: CLOCK.breakfast, key: 'breakfast' },
+    ...show,
     { at: CLOCK.free, key: 'free' },
     { at: CLOCK.prep, key: 'prep' },
     { at: CLOCK.main, key: 'main', hard: true },

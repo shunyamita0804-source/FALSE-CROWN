@@ -445,6 +445,8 @@ function tickCubicles(state: GameState): void {
     else if (u.phase === 'close2' && el >= dm) {
       release(state, k);
       if (u.who !== 'hero') visitAfterCubicle(state, u.who);
+      // 主人公も夜のシャワーを浴び終えた印（app/washEvents.ts の「ぬるいお湯」は、浴びて前室へ出てきた時だけ起こす。2026-12-10 本人「始まりがいきなり」）
+      else if (isShowerRoom(room) && state.phase === 'night') state.flags[`bathed:${state.day}:hero`] = 1;
     }
   }
 }

@@ -76,6 +76,18 @@ const sameWing = (s: GameState, id: CharId) => s.actors[id]?.alive && s.actors[i
 // 朝の番組
 // ======================================================================
 
+/**
+ * 「時間を進める」で朝の番組を飛び越さない（2026-12-10 本人「時間飛ばすのにテレビの番組が入ってない」）。
+ * その朝の番組がまだなら 8:20 を返す（進める先がそれより後なら、ここで止めて番組を流す）。済んでいれば null
+ */
+export function showHoldAt(s: GameState): number | null {
+  if (s.day < 2 || s.phase !== 'morning' || tvOf(s).shown.includes(s.day)) return null;
+  return clockMinutes(s) < TV.showUntil ? TV.showAt : null;
+}
+/** 番組が終わったら、選んでいた所まで続けて進める（app/game.ts の skipTo・skipFree） */
+let resumeAfterShow: (() => void) | null = null;
+export function afterShow(fn: (() => void) | null): void { resumeAfterShow = fn; }
+
 export function showTick(): void {
   const s = G.state;
   if (!s || busy || G.heroBusy || s.day < 2) return;
@@ -93,6 +105,7 @@ export function showTick(): void {
 }
 
 function airOffscreen(s: GameState): void {
+  resumeAfterShow = null;
   const tv = tvOf(s);
   rankingFor(s);
   applyAired(s);
@@ -253,6 +266,9 @@ async function playShow(): Promise<void> {
   }
   if (rows.length) await reactions(s, rows);
   await falloutTalks(s);
+  const resume = resumeAfterShow;
+  resumeAfterShow = null;
+  if (resume && G.state === s && !G.heroBusy) resume();
 }
 
 /**

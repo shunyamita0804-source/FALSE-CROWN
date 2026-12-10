@@ -146,7 +146,8 @@ export function washPlan(s: GameState, room: string, present: NpcId[]): WashPlan
       if (a) cands.push({ id: 'sh_queue', kind, room, a }, { id: 'sh_towel', kind, room, a });
     }
     if (night && m >= CLOCK.nightwear && m < CLOCK.curfew - 40 && inVest) {
-      const a = pick(pool(present));
+      // ぬるいお湯は「浴び始めると…出てくると前室で」の話なので、主人公がその夜シャワーを浴びて前室へ出てきた時だけ（2026-12-10 本人「始まりがいきなり」）
+      const a = s.flags[`bathed:${s.day}:hero`] ? pick(pool(present)) : undefined;
       if (a) cands.push({ id: 'sh_lukewarm', kind, room, a });
       const owner = pick(wing.filter((n) => s.flags[`bathed:${s.day}:${n}`] && WASH.sh_forgot.items[n]));
       if (owner) cands.push({ id: 'sh_forgot', kind, room, a: owner });
