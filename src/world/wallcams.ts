@@ -1,6 +1,7 @@
 /**
  * 館の固定カメラ（2026-12-10 本人：見回りロボットをやめて固定カメラに一本化。廊下・リビング・ホール・受付・会議室の要所だけ。
- * 個室・シャワー・トイレには置かない）。リビングの 6 台は夜の抜け出しで首を振って見張る（core/sneak.ts の SNEAK_CAMS）。
+ * 個室・シャワー・トイレには置かない）。リビングの 5 台は夜の抜け出しで首を振って見張る（core/sneak.ts の SNEAK_CAMS）。
+ * 扉・扉の枠・額・照明に重ねない（12-10 本人「ドアに食い込んでる」。tests/wallcams.test.ts が扉の絵との重なりを調べる）。
  * ほかの部屋のカメラは飾り（映った物は翌朝の番組の「館のカメラ」に出る。core/tvshow.ts）。
  * 位置は部屋の画素。奥の壁の左右の隅（高い所）を基本に、壁の扉・額を避けて決めた。絵は建物② 固定カメラ 1210 v1（props/camera/、無い時は図形）
  */
@@ -20,6 +21,11 @@ export const WALL_CAMS: Record<string, WallCam[]> = {
   meeting_a: [{ px: 220, py: 64, mount: 'back_se' }, { px: 1060, py: 64, mount: 'back_sw' }],
   meeting_b: [{ px: 220, py: 64, mount: 'back_se' }, { px: 1060, py: 64, mount: 'back_sw' }],
   meeting_c: [{ px: 220, py: 64, mount: 'back_se' }, { px: 1060, py: 64, mount: 'back_sw' }],
+};
+
+/** 絵の中で見える所（根元からのずれ。左・上・右・下、画素。納品の 96×96 の不透明な範囲から測った）。重なりの点検用 */
+export const CAM_BODY: Record<CamMount, [number, number, number, number]> = {
+  back_s: [-16, -10, 14, 56], back_se: [-11, -11, 38, 51], back_sw: [-37, -11, 12, 51], side_l: [-6, -15, 45, 18], side_r: [-44, -15, 7, 18],
 };
 
 /** 部屋のカメラ（無ければ空） */

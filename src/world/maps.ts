@@ -628,8 +628,9 @@ const ROOMS_SRC: RoomSrc[] = [
       // 右の壁（トイレ・シャワーの扉の壁）の照明 2 灯：建物② 斜めの壁の直し v1（2026-12-02）。下の灯りは手前の壁の前景にかかるので前景より上
       {image: 'props/living/wall_lamp_right_on', x: 3524, y: 200, w: 28, h: 70, depth: 1},
       {image: 'props/living/wall_lamp_right_glow', x: 3448, y: 135, w: 180, h: 200, depth: 1.1, blend: 'add'},
-      {image: 'props/living/wall_lamp_right_on', x: 3524, y: 894, w: 28, h: 70, depth: 1149.6},
-      {image: 'props/living/wall_lamp_right_glow', x: 3448, y: 829, w: 180, h: 200, depth: 1149.7, blend: 'add'},
+      // 下の灯りは 12px 下げた（2026-12-10、右の手前の隅の防犯カメラを扉と灯りの間に置くため）
+      {image: 'props/living/wall_lamp_right_on', x: 3524, y: 906, w: 28, h: 70, depth: 1149.6},
+      {image: 'props/living/wall_lamp_right_glow', x: 3448, y: 841, w: 180, h: 200, depth: 1149.7, blend: 'add'},
       {image: 'props/living/wall_lamp_front_on', x: 506, y: 989, w: 30, h: 68, depth: 1149.6},
       {image: 'props/living/wall_lamp_front_glow', x: 449, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
       {image: 'props/living/wall_lamp_front_on', x: 772, y: 989, w: 30, h: 68, depth: 1149.6},
@@ -651,12 +652,13 @@ const ROOMS_SRC: RoomSrc[] = [
     doors: [
       D('to_arena','up',3,6,4,'main_arena','to_living','double','ゲームホール'),
       D('from_hall','left',2,7,3,'living_hallway','to_lounge','door','生活棟 廊下'),
-      D('to_talk','down',9,15,2,'talk_room','to_living','open','談話室'),
-      D('to_study','down',19,15,2,'study','to_living','open','書斎'),
+      // 下の 4 つの開口部の札と矢印は、手前の壁（front_wall_foreground）の柱の間の中央（2026-12-10 本人「札をそれぞれ中央に」。透明な列から測った）
+      { ...D('to_talk','down',9,15,2,'talk_room','to_living','open','談話室'), markX: 654 },
+      { ...D('to_study','down',19,15,2,'study','to_living','open','書斎'), markX: 1254 },
       // 玄関側（下の中央）。玄関ホール v1（2026-12-01）へ。旧の中央ホールへはつながない（2026-11-29 本人指示）
-      D('stairs','down',27,15,3,'entrance_side','to_living','open','玄関側'),
-      // 名前の札と矢印は、絵の柱の間の開口部（x 2568〜2753）の中央に出す（2026-11-29 本人の指摘）
-      { ...D('to_game','down',40,15,2,'game_room','to_hall','open','遊戯室'), markX: 2660 },
+      { ...D('stairs','down',27,15,3,'entrance_side','to_living','open','玄関側'), markX: 1832 },
+      // 名前の札と矢印は、絵の柱の間の開口部（x 2576〜2756）の中央に出す（2026-11-29 本人の指摘）
+      { ...D('to_game','down',40,15,2,'game_room','to_hall','open','遊戯室'), markX: 2666 },
       // 出てくる時は最初のマスに立つ：納品の接近点の高さ（トイレ y=490、シャワー y=760）に近いマス
       // 右の壁が縦にまっすぐになり（建物② 斜めの壁の直し v1、2026-12-02）戸口が x 3482 から始まるので、出入りは戸口の真ん前の横 53
       { ...D('to_toilet','right',53,6,2,'toilet_vestibule','to_living','door','トイレ'), tiles: [{ x: 53, y: 7 }, { x: 53, y: 6 }] },
@@ -705,7 +707,8 @@ const ROOMS_SRC: RoomSrc[] = [
     walk: [[3,3,18,9],[4,1,6,2]],
     block: [],
     // 隠し本棚の奥の通路の先は、隠し金庫室（secret_vault。本棚が開き切っている間だけ通れる。錠＝study_shelf_open）
-    doors: [D('to_living','up',9,3,2,'dining','to_study','open','リビング'),D('to_vault','up',4,1,3,'secret_vault','to_study','hidden','隠し金庫室','study_shelf_open')],
+    // リビングへの両開きの絵は x 526〜724（中央 625）。札と矢印はその中央に（2026-12-10）
+    doors: [{ ...D('to_living','up',9,3,2,'dining','to_study','open','リビング'), markX: 625 },D('to_vault','up',4,1,3,'secret_vault','to_study','hidden','隠し金庫室','study_shelf_open')],
     inspects: [
       // 生活棟の裏ゲームの錠：奥の壁の左の本棚の金具（手帳で並べ方が分かっていて、押すと決めた時だけ開く）
       {id:'study_hidden_shelf',x:5,y:3,text:'奥の壁の左の本棚。一段だけ、本の並びが不自然に浅い。',event:'bg_live_lock',area:[4,3,6,3],layout:'two_wing',mark:[340,120]},
@@ -772,8 +775,9 @@ const ROOMS_SRC: RoomSrc[] = [
     walk: [[2,5,17,8],[1,9,18,9]],
     doors: [
       D('to_living','left',2,6,2,'dining','to_toilet','door','リビング'),
-      D('to_male','up',6,5,2,'toilet_male','to_vestibule','door','男性用'),
-      D('to_female','up',12,5,2,'toilet_female','to_vestibule','door','女性用'),
+      // 札と矢印は奥の壁の扉の絵の中央（男性用 x 382〜550、女性用 738〜907。2026-12-10 本人「札を中央に」）
+      { ...D('to_male','up',6,5,2,'toilet_male','to_vestibule','door','男性用'), markX: 466 },
+      { ...D('to_female','up',12,5,2,'toilet_female','to_vestibule','door','女性用'), markX: 822 },
     ],
     // 家具と小物（個人用 2、2026-12-01）：男女の扉の間の奥の壁に長椅子、その左に小さな鉢植え、右の奥に大きな鉢植え、扉の前に足ふきマット。
     // depth は足元の y（人物と同じ並び）。扉の前・扉の間の通り道・左下の移動の円の所はふさがない
@@ -850,8 +854,9 @@ const ROOMS_SRC: RoomSrc[] = [
     walk: [[2,5,17,8],[1,9,18,9]],
     doors: [
       D('to_living','left',2,6,2,'dining','to_bath','door','リビング'),
-      D('to_male','up',6,5,2,'shower_male','to_vestibule','door','男性用'),
-      D('to_female','up',12,5,2,'shower_female','to_vestibule','door','女性用'),
+      // 札と矢印は奥の壁の扉の絵の中央（男性用 x 382〜550、女性用 738〜907。2026-12-10 本人「札を中央に」）
+      { ...D('to_male','up',6,5,2,'shower_male','to_vestibule','door','男性用'), markX: 466 },
+      { ...D('to_female','up',12,5,2,'shower_female','to_vestibule','door','女性用'), markX: 822 },
     ],
     // 家具と小物（個人用 2、2026-12-01）：トイレ前室と同じ長椅子と足ふきマット、長椅子の左に洗面かご、右の奥にタオルのワゴン
     block: [[8,5,10,5],[17,5,17,5]],
