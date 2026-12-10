@@ -625,12 +625,7 @@ const ROOMS_SRC: RoomSrc[] = [
       {image: 'props/living/wall_lamp_top_glow', x: 1884, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
       {image: 'props/living/wall_lamp_top_on', x: 2980, y: 130, w: 32, h: 82, depth: 1},
       {image: 'props/living/wall_lamp_top_glow', x: 2916, y: 70, w: 160, h: 200, depth: 1.1, blend: 'add'},
-      // 右の壁（トイレ・シャワーの扉の壁）の照明 2 灯：建物② 斜めの壁の直し v1（2026-12-02）。下の灯りは手前の壁の前景にかかるので前景より上
-      {image: 'props/living/wall_lamp_right_on', x: 3524, y: 200, w: 28, h: 70, depth: 1},
-      {image: 'props/living/wall_lamp_right_glow', x: 3448, y: 135, w: 180, h: 200, depth: 1.1, blend: 'add'},
-      // 下の灯りは 12px 下げた（2026-12-10、右の手前の隅の防犯カメラを扉と灯りの間に置くため）
-      {image: 'props/living/wall_lamp_right_on', x: 3524, y: 906, w: 28, h: 70, depth: 1149.6},
-      {image: 'props/living/wall_lamp_right_glow', x: 3448, y: 841, w: 180, h: 200, depth: 1149.7, blend: 'add'},
+      // 右の壁の照明 2 灯は外した（2026-12-11、右の壁を左の壁と同じ薄い壁にした。左の壁にも灯りは無い）
       {image: 'props/living/wall_lamp_front_on', x: 506, y: 989, w: 30, h: 68, depth: 1149.6},
       {image: 'props/living/wall_lamp_front_glow', x: 449, y: 937, w: 144, h: 176, depth: 1149.7, blend: 'add'},
       {image: 'props/living/wall_lamp_front_on', x: 772, y: 989, w: 30, h: 68, depth: 1149.6},
@@ -660,7 +655,8 @@ const ROOMS_SRC: RoomSrc[] = [
       // 名前の札と矢印は、絵の柱の間の開口部（x 2576〜2756）の中央に出す（2026-11-29 本人の指摘）
       { ...D('to_game','down',40,15,2,'game_room','to_hall','open','遊戯室'), markX: 2666 },
       // 出てくる時は最初のマスに立つ：納品の接近点の高さ（トイレ y=490、シャワー y=760）に近いマス
-      // 右の壁が縦にまっすぐになり（建物② 斜めの壁の直し v1、2026-12-02）戸口が x 3482 から始まるので、出入りは戸口の真ん前の横 53
+      // 右の壁は左の壁（生活棟 廊下の扉）を反転した薄い壁＋横から見た扉 1 枚ずつ（建物② 1210 v2、2026-12-11 本人「左の壁の扉と同じ形に」）。
+      // 扉の絵はトイレ y388〜622・シャワー y668〜902（furniture.json）。左の扉（絵 y465〜719・縦 7〜9）と同じ割合で、出入りは横 53 の縦 6〜7・11〜12
       { ...D('to_toilet','right',53,6,2,'toilet_vestibule','to_living','door','トイレ'), tiles: [{ x: 53, y: 7 }, { x: 53, y: 6 }] },
       D('to_bath','right',53,11,2,'shower_vestibule','to_living','door','シャワー室'),
     ],
