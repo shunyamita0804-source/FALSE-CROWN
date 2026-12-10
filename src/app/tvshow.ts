@@ -240,7 +240,7 @@ async function playShow(): Promise<void> {
     await st.rankSay(lines(s, [pickOf(s, D.show.heroBand[heroBand(rows)], `band:${s.day}`)]));
     const absent = [...SKIPS_SHOW].find((id) => s.actors[id as NpcId]?.alive);
     if (absent) await st.rankSay(lines(s, D.show.absent, { a: absent as NpcId }));
-    await st.wide(lines(s, pickOf(s, D.show.close, `close:${s.day}`)));
+    await st.wide(lines(s, pickOf(s, D.show.close, `close:${s.day}`)), true);
     await st.close();
   } finally {
     G.camFocus = null;

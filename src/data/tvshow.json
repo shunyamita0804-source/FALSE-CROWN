@@ -5,7 +5,7 @@
    {
     "s": "studio_mc",
     "t": "おはようございます！ 『FALSE CROWN』の朝の時間です。進行のハワードです！",
-    "e": "laugh"
+    "e": "normal"
    },
    {
     "s": "studio_talent",
@@ -33,7 +33,7 @@
     {
      "s": "studio_mc",
      "t": "おはようございます！ 『FALSE CROWN』朝の時間、ハワードです！",
-     "e": "laugh"
+     "e": "normal"
     },
     {
      "s": "studio_talent",
@@ -45,7 +45,7 @@
     {
      "s": "studio_mc",
      "t": "はい、おはようございます！ 館の皆さん、ちゃんと朝ごはん食べてますか！",
-     "e": "laugh"
+     "e": "normal"
     },
     {
      "s": "studio_actress",
@@ -57,7 +57,7 @@
     {
      "s": "studio_mc",
      "t": "おはようございます！ 今朝もスタジオは寝不足の顔がそろってます！",
-     "e": "laugh"
+     "e": "normal"
     },
     {
      "s": "studio_artist",
@@ -230,7 +230,7 @@
     {
      "s": "studio_mc",
      "t": "以上、朝の『FALSE CROWN』でした！ 今日も、目を離さないでくださいね！",
-     "e": "laugh"
+     "e": "normal"
     }
    ],
    [
