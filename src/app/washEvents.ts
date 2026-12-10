@@ -5,7 +5,10 @@
 import { distTier } from '../core/friendship';
 import { G } from './game';
 import { fillLine, toStory } from './life';
-import { choose, toast } from '../ui/dom';
+import { choose, fade, toast } from '../ui/dom';
+import { sleep } from '../ui/loading';
+import { Sound } from '../audio/audio';
+import type { GameState } from '../core/types';
 import { shortName } from '../core/state';
 import { placeIn } from '../world/sim';
 import { cubicleOf, placeInCubicle } from '../world/toilet';
@@ -59,7 +62,8 @@ function stage(p: WashPlan, vest: string): boolean {
       if (!placeInCubicle(s, n, hero.pos.room, PAPER_MS)) return false;
       continue;
     }
-    a.goal = undefined; a.path = []; a.route = [];
+    // 歩きかけのまま止めると、話の間も話の後も歩く姿で固まって見える（2026-12-10 本人の実機「NPC が話して固まってる」）
+    a.goal = undefined; a.path = []; a.route = []; a.step = undefined; a.moving = false;
     a.busyUntil = s.simTime + 30_000;
     if (p.id === 'x_stuck') {
       const inner = GROUP_OF(vest).find((r) => r !== vest && r.endsWith(genderOf(s, n) === 'f' ? '_female' : '_male'));
@@ -69,14 +73,50 @@ function stage(p: WashPlan, vest: string): boolean {
   return true;
 }
 
+/** 相手が主人公の方を向く */
+function faceHero(s: GameState, n: NpcId): void {
+  const a = s.actors[n];
+  const h = s.actors.hero;
+  const dx = h.pos.x - a.pos.x;
+  const dy = h.pos.y - a.pos.y;
+  a.pos.dir = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+  h.pos.dir = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'right' : 'left') : dy < 0 ? 'down' : 'up';
+}
+
+/** 声が個室や扉の向こうから届く出来事（相手は主人公のそばに出てこない） */
+const OFFSTAGE = new Set(['wc_paper', 'x_stuck', 'sh_forgot']);
+
 async function play(p: WashPlan, vest: string): Promise<void> {
+  const s = G.state!;
+  const cast = [p.a, p.b].filter(Boolean) as NpcId[];
   busy = true;
   G.heroBusy = true;
   try {
-    if (!stage(p, vest)) return;
+    const hero = s.actors.hero;
+    hero.path = [];
+    // 出だし（2026-12-10 本人「発生のタイミングがいきなり」）：
+    // まだ部屋にいなかった人を呼ぶ時は、扉の出入りと同じ短い暗転の間に置く（目の前に急に湧かない）
+    const moves = !OFFSTAGE.has(p.id) && cast.some((n) => s.actors[n].pos.room !== hero.pos.room);
+    if (moves) await fade(true, 220);
+    const ok = stage(p, vest);
+    if (moves) await fade(false, 260);
+    if (!ok) return;
+    // 気配：相手がこちらを向いて吹き出しが出て、一拍おいてから話が始まる
+    const near = cast.filter((n) => s.actors[n].pos.room === hero.pos.room && !cubicleOf(s, n));
+    for (const n of near) { faceHero(s, n); s.actors[n].bubble = { text: '…', until: s.simTime + 1600 }; }
+    Sound.se('notice', { volume: 0.35 });
+    await sleep(near.length ? 800 : 450);
     await run(p);
     G.save();
   } finally {
+    // 話が終わったら、相手はすぐふだんの行動へ戻る（前は 30 秒その場で止まったままだった）。紙がない人は個室の中のまま
+    for (const n of cast) {
+      const a = s.actors[n];
+      if (!a?.alive || p.id === 'wc_paper' || cubicleOf(s, n)) continue;
+      a.bubble = undefined;
+      a.busyUntil = s.simTime + 1200;
+      a.nextThink = s.simTime + 1200;
+    }
     busy = false;
     G.heroBusy = false;
   }

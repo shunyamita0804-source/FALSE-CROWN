@@ -71,7 +71,7 @@ import { nightEventHolding, nightEventTick } from './nightEvents';
 import { circleDone, visitDue, wearingNight } from '../core/nightCircle';
 import { nightCircleHolding, nightCircleTick } from './nightCircle';
 import { washHolding, washTick } from './washEvents';
-import { confessionTick, goukonTick, showTick, tvHolding } from './tvshow';
+import { afterShow, confessionTick, goukonTick, showHoldAt, showTick, tvHolding } from './tvshow';
 
 /** 夜の大きなイベントが始まる直前か最中。この間は NPC から主人公へ話しかけない */
 const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding();
@@ -538,6 +538,8 @@ export const G = {
   skipFree(): void {
     const s = G.state;
     if (!s || !freeEnd) return;
+    // 朝の番組（8:20）がまだなら、そこで止めて番組を流し、終わってから続きを進める（12-10 本人）
+    if (holdForShow(s, CLOCK.main, () => G.skipFree())) return;
     if (s.phase !== 'curfew') {
       const before = clockMinutes(s);
       fastForward(s, Math.max(0, s.phaseLeft));
@@ -551,6 +553,7 @@ export const G = {
   skipTo(min: number): void {
     const s = G.state;
     if (!s || !freeEnd || s.phase === 'curfew') return;
+    if (holdForShow(s, min, () => G.skipTo(min))) return;
     const before = clockMinutes(s);
     const d = Math.min(Math.max(0, s.phaseLeft), Math.max(0, (min - before) * 1000));
     if (d <= 0) return;
@@ -617,6 +620,26 @@ setInOwnRoomResolver((id) => {
   const home = homeOf(s, id as NpcId);
   return a.pos.room === home && s.actors.hero.pos.room === home;
 });
+
+/**
+ * 「時間を進める」の先が朝の番組（8:20）より後で、その朝の番組がまだなら、8:20 まで進めて止める。
+ * 番組は強制なので飛ばさない。番組が終わったら resume で選んだ所まで続けて進める（app/tvshow.ts の afterShow）。止めた時は true
+ */
+function holdForShow(s: GameState, target: number, resume: () => void): boolean {
+  const at = showHoldAt(s);
+  if (at === null || target <= at) return false;
+  afterShow(() => { if (G.state === s && freeEnd) resume(); });
+  const before = clockMinutes(s);
+  const d = Math.min(Math.max(0, s.phaseLeft), Math.max(0, (at - before) * 1000));
+  if (d > 0) {
+    fastForward(s, d);
+    s.phaseLeft -= d;
+    clockEvents(s, before, clockMinutes(s), true);
+  }
+  toast(t('hud.skipShow', { time: fmtClock(target) }), 'info', 3600);
+  save();
+  return true;
+}
 
 export function save(): void {
   // 練習卓（ui/practice.ts）は大会の写しで遊ぶので、保存しない
@@ -1639,7 +1662,7 @@ async function step(s: GameState): Promise<boolean> {
       return true;
     }
     case 'curfew': {
-      // 22:00 消灯：全員が自分の個室へ。寝台で眠ると翌朝 07:00 になる
+      // 24:00 消灯：全員が自分の個室へ。寝台で眠ると翌朝 07:00 になる
       if (first()) {
         for (const id of aliveIds(s)) {
           const a = s.actors[id];

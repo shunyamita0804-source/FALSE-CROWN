@@ -49,7 +49,7 @@ export function canEnter(state: GameState, who: CharId, roomId: string, lock?: s
   // 女性の主人公は男性用には入れない（2026-12-05 本人「女性を主人公で選んだ場合は男性のトイレ、シャワーに立入不可に。2 周目や課金キャラでも念のため」。
   // 12-06 に「それでも入る」で入れてしまっていたのが分かり、塞いだ）
   if (room.gender && genderOf(state, who) !== room.gender) return who === 'hero' && heroMayTrespass(state, roomId) && state.flags.trespass === roomId;
-  // 消灯（22:00）後は、自分の個室から出られない。生活棟の個室で寝起きする主人公だけは、その夜まだ誰も訪ねていなければ
+  // 消灯（24:00）後は、自分の個室から出られない。生活棟の個室で寝起きする主人公だけは、その夜まだ誰も訪ねていなければ
   // 生活棟の廊下まで出られる（夜の訪問。扉をノックすると、仲のいい人なら入れてくれる。2026-11-30 本人の依頼）
   // 夜の抜け出しの途中（core/sneak.ts）は、廊下・リビングと、リビングの下の部屋（談話室・書斎・遊戯室・玄関ホール）を行き来できる
   if (state.phase === 'curfew') return roomId === homeOf(state, who) || (who === 'hero' && roomId === NIGHT_HALL && nightOut(state)) || (who === 'hero' && state.sneak?.day === state.day && (roomId === NIGHT_HALL || roomId === SNEAK_ROOM || SNEAK_SIDE.includes(roomId)));

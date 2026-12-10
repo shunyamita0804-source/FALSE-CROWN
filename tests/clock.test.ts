@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { autoAdvance } from '../src/core/autoplay';
-import { morningLeft, CLOCK, clampPhaseLeft, clockMinutes, crossed, fmtClock, nextSchedule, phaseDuration, scheduleOf } from '../src/core/clock';
+import { morningLeft, CLOCK, clampPhaseLeft, clockMinutes, crossed, fmtClock, nextSchedule, phaseDuration, scheduleOf, skipTargets } from '../src/core/clock';
 import { aliveIds } from '../src/core/state';
 import { startMorning } from '../src/core/tournament';
 import { fastForward } from '../src/npc/brain';
@@ -65,7 +65,7 @@ describe('ゲーム内時計（v10）', () => {
     expect(nextSchedule({ day: 1, phase: 'morning', phaseLeft: 300_000 })).toMatchObject({ item: { key: 'breakfast' }, inMin: 60 });
     expect(nextSchedule({ day: 1, phase: 'morning', phaseLeft: 45_000 })).toMatchObject({ item: { key: 'main', hard: true }, inMin: 45 });
     expect(nextSchedule({ day: 1, phase: 'night', phaseLeft: 30_000 })).toMatchObject({ item: { key: 'curfew' }, inMin: 30 });
-    expect(scheduleOf(11).map((x) => x.key)).toEqual(['wake', 'breakfast', 'prep', 'final']);
+    expect(scheduleOf(11).map((x) => x.key)).toEqual(['wake', 'breakfast', 'show', 'prep', 'final']);
     expect(scheduleOf(11).some((x) => x.key === 'prison' || x.key === 'curfew')).toBe(false);
   });
 
@@ -134,5 +134,12 @@ describe('共同生活（v10）', () => {
     expect(s.day).toBe(2);
     expect(s.history.length).toBe(1);
     expect(Object.values(s.actors).reduce((a, x) => a + x.pieces, 0)).toBe(pieces);
+  });
+
+  it('朝の番組（8:20）は DAY 2 から予定に入り、「時間を進める」の行き先に出る（2026-12-10 本人）', () => {
+    expect(scheduleOf(1).some((x) => x.key === 'show')).toBe(false);
+    expect(scheduleOf(2).find((x) => x.key === 'show')?.at).toBe(8 * 60 + 20);
+    const s = { phase: 'morning' as const, phaseLeft: (CLOCK.main - (8 * 60 + 3)) * 1000, day: 2 };
+    expect(skipTargets(s).map((x) => `${fmtClock(x.at)} ${x.key}`)).toEqual(['08:20 show', '09:00 free', '11:00 prep', '12:00 main']);
   });
 });
