@@ -20,7 +20,7 @@ const { chromium, devices } = require('playwright');
     await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
     await page.getByRole('button', { name: label }).tap();
     const seen = new Set();
-    const shot = async (k) => { if (out && !seen.has(`shot_${k}`)) { seen.add(`shot_${k}`); await page.waitForTimeout(k === 'reveal' || k === 'rankTop' || k === 'clip' ? 2600 : 700); await page.screenshot({ path: `${out}/tv_${tag}_${k}.png` }); } };
+    const shot = async (k) => { if (out && !seen.has(`shot_${k}`)) { seen.add(`shot_${k}`); await page.waitForTimeout(k === 'reveal' || k === 'rankTop' || k === 'clip' ? 2600 : k === 'camclip' ? 3400 : 700); await page.screenshot({ path: `${out}/tv_${tag}_${k}.png` }); } };
     let done = false;
     for (let i = 0; i < 900 && !done; i++) {
       await page.waitForTimeout(140);
@@ -37,6 +37,7 @@ const { chromium, devices } = require('playwright');
           const pk = [...ov.querySelectorAll('.tv-pick')];
           if (pk.length) return 'cfpick';
           if (ov.classList.contains('cf-ov')) return 'cf';
+          if (m === 'clip' && ov.querySelector('.tv-clip.cam')) return ov.querySelector('.tv-head-b') ? 'camclip' : 'camwait';
           if (m === 'rank' && ov.querySelector('.tv-row.lit[data-rank="1"]')) return 'rankTop';
           if (m === 'rank' && ov.querySelectorAll('.tv-row.lit').length >= 3) return 'rank';
           return m;
@@ -55,7 +56,8 @@ const { chromium, devices } = require('playwright');
       });
       if (!k) continue;
       seen.add(k);
-      if (['wide', 'talk', 'clip', 'rank', 'rankTop', 'cfpick', 'cf', 'drink', 'seat', 'card', 'reveal', 'answer', 'kingcmd', 'topic', 'king'].includes(k)) await shot(k);
+      if (k === 'camwait') continue;
+      if (['wide', 'talk', 'clip', 'camclip', 'rank', 'rankTop', 'cfpick', 'cf', 'drink', 'seat', 'card', 'reveal', 'answer', 'kingcmd', 'topic', 'king'].includes(k)) await shot(k);
       if (k === 'answer' || k === 'topic' || k === 'king') {
         const ovf = await page.evaluate(() => [...document.querySelectorAll('.gk-ans span, .gk-topic-q, .gk-topic-title, .gk-king-cmd span')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1; }).map((e) => e.textContent));
         if (ovf.length) check(`${label}：合コンの札が画面からはみ出さない`, false, ovf.join(' / '));
@@ -64,7 +66,7 @@ const { chromium, devices } = require('playwright');
       await page.evaluate((k) => {
         const click = (el) => el && el.click();
         if (k === 'cfpick') { const ps = [...document.querySelectorAll('.tv-ov .tv-pick')]; click(ps[ps.length > 3 ? 1 : 0]); return; }
-        if (['wide', 'talk', 'clip', 'rank', 'rankTop', 'cf'].includes(k)) { click(document.querySelector('.tv-ov')); return; }
+        if (['wide', 'talk', 'clip', 'camclip', 'rank', 'rankTop', 'cf'].includes(k)) { click(document.querySelector('.tv-ov')); return; }
         if (k === 'answer') { const as = [...document.querySelectorAll('.gk-ans')]; click(as[(window.__gkN = (window.__gkN || 0) + 1) % as.length]); return; }
         if (k === 'kingcmd') { const cs = [...document.querySelectorAll('.gk-cmd')]; click(cs[0]); return; }
         if (k === 'topic' || k === 'king') { click(document.querySelector('.gk-ov')); return; }
@@ -87,6 +89,7 @@ const { chromium, devices } = require('playwright');
     check(`${label}：最後まで進んだ`, done, [...seen].filter((x) => !x.startsWith('shot_')).join(','));
     if (tag.startsWith('show')) {
       check(`${label}：引き・名場面・ランキングが出た`, seen.has('wide') && seen.has('clip') && seen.has('rank'));
+      if (tag === 'show') check(`${label}：館のカメラの映像（頭の上の吹き出し）が出た`, seen.has('camclip'));
       check(`${label}：票が決まった`, !!fin.votes && Object.keys(fin.votes).length >= 8, String(JSON.stringify(fin.votes)).slice(0, 120));
       check(`${label}：スクリーンの部屋にいる`, fin.room === (tag === 'show' ? 'dining' : 'prison_cells'), fin.room);
     }

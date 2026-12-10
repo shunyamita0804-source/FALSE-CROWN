@@ -61,9 +61,9 @@ describe('お題カード', () => {
       expect(seats.includes(a.target!)).toBe(true);
       expect(a.target).not.toBe(by);
     }
-    expect(npcAnswer(s, seats, 'frank', 'npc_17_allen').text).not.toContain('ユリア');
+    expect(npcAnswer(s, seats, 'frank', 'npc_17_allen').text).not.toContain('npc_16_yulia');
     const withYulia = [...seats.slice(0, -1), 'npc_16_yulia' as CharId];
-    if (withYulia.includes('npc_17_allen')) expect(npcAnswer(s, withYulia, 'frank', 'npc_17_allen').text).toContain('ユリア');
+    if (withYulia.includes('npc_17_allen')) expect(npcAnswer(s, withYulia, 'frank', 'npc_17_allen').text).toContain('{short:npc_16_yulia}');
   });
   it('呼び方：ランスは女性に「ちゃん」男性に「くん」、セリーヌは男性に「くん」女性は呼び捨て。二重に付かない', () => {
     const s = night(1);

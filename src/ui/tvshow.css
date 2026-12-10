@@ -90,6 +90,34 @@
 .tv-clip-telop { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 28px 16px; font-size: 27px; font-weight: 700; line-height: 1.35; color: #fff4d2;
   background: linear-gradient(180deg, rgba(8,8,16,0), rgba(8,8,16,0.82) 40%); text-shadow: 0 2px 4px #000; }
 
+/* 館の固定カメラの映像（12-10）：暗視の画面・走査線・カメラの番号と時刻。コメントは出演者の頭の上の吹き出し。右のコメント欄は出さず、映像を横に広げる */
+.mode-clip .tv-clip.cam { width: 1480px; }
+.tv-stage:has(.tv-clip.cam) .tv-cm { display: none; }
+/* スタジオのワイプは、映像の右の列に縦に並べる（カメラの番号と吹き出しにかぶらない） */
+.mode-clip:has(.tv-clip.cam) .tv-wipe.w0 { left: 1262px; top: 84px; }
+.mode-clip:has(.tv-clip.cam) .tv-wipe.w1 { left: 1262px; top: 282px; }
+.tv-clip.cam .tv-clip-bg { filter: grayscale(0.75) sepia(0.5) hue-rotate(55deg) saturate(1.6) brightness(0.62) contrast(1.25); }
+.tv-clip.cam .tv-clip-p { width: 300px; height: 400px; bottom: -40px; left: 590px; filter: grayscale(0.6) sepia(0.35) hue-rotate(55deg) brightness(0.92) contrast(1.1); }
+.tv-clip.cam .tv-clip-cast[data-n="2"] .tv-clip-p:nth-child(1) { left: 400px; }
+.tv-clip.cam .tv-clip-cast[data-n="2"] .tv-clip-p:nth-child(2) { left: 780px; }
+.tv-clip.cam::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 3px, rgba(0,0,0,0.22) 3px 4px), radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,0.6) 100%); }
+.tv-clip-cam { position: absolute; left: 26px; top: 18px; display: none; gap: 18px; align-items: baseline; font-family: ui-monospace, Menlo, monospace; font-size: 26px; color: #d9ffd0; text-shadow: 0 0 6px rgba(120,255,140,0.7); letter-spacing: 0.08em; z-index: 2; }
+.tv-clip-cam b::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 10px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 8px #f33; animation: tvCamBlink 1s steps(2, start) infinite; }
+@keyframes tvCamBlink { to { visibility: hidden; } }
+.tv-clip.cam .tv-clip-cam { display: flex; }
+/* 人影だけ（顔は映っていない）：ぼやけた黒い人の形 */
+.tv-clip-ghost { background: radial-gradient(ellipse 22% 16% at 50% 22%, rgba(6,10,8,0.92) 60%, rgba(6,10,8,0) 100%), radial-gradient(ellipse 38% 46% at 50% 72%, rgba(6,10,8,0.9) 55%, rgba(6,10,8,0) 100%) !important;
+  filter: blur(3px) !important; opacity: 0.85; animation: tvGhost 2.4s ease-in-out infinite alternate; }
+@keyframes tvGhost { from { transform: translateX(-40px); } to { transform: translateX(60px); } }
+/* 頭の上の吹き出し（視聴者の声） */
+.tv-clip-bubbles { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.tv-head-b { position: absolute; transform: translateX(-50%); min-width: 150px; max-width: 360px; padding: 10px 22px 14px; white-space: nowrap; font-size: 24px; font-weight: 700; color: #2a1d10; text-align: center;
+  background: #fff6de; border-radius: 22px; box-shadow: 0 4px 10px rgba(0,0,0,0.45); animation: tvHeadIn 0.3s ease-out; }
+.tv-head-b::after { content: ''; position: absolute; left: 50%; bottom: -12px; margin-left: -10px; border: 10px solid transparent; border-top-color: #fff6de; border-bottom: 0; }
+.tv-head-b.hot { background: #ffd7c9; color: #5a1208; } .tv-head-b.hot::after { border-top-color: #ffd7c9; }
+@keyframes tvHeadIn { from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(0.85); } }
+
 /* 視聴者の声 */
 .tv-cm { position: absolute; left: 1090px; top: 70px; width: 430px; height: 470px; display: none; }
 .mode-clip .tv-cm { display: block; }

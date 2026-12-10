@@ -37,7 +37,15 @@ const img = (n: string, cls = '') => { const u = part(n); return u ? h('img', { 
 
 export interface Line { who: string; name: string; text: string; expr?: string }
 export interface RankRowView { id: string; name: string; votes: number; rank: number; move: 'up' | 'down' | 'same' | 'new'; me: boolean }
-export interface ClipView { bg: string; cast: { id: string; expr?: string }[]; telop: string; rec?: boolean; dim?: boolean; comments: { text: string; hot?: boolean }[] }
+/**
+ * 名場面の映像。bgSrc は背景の絵の URL（部屋の絵を切り出す時。bg より先）。
+ * cam は館の固定カメラの映像（暗視の画面・カメラの番号と時刻・コメントは出演者の頭の上の吹き出し。shadow は人影だけ）
+ */
+export interface ClipView {
+  bg: string; bgSrc?: string; bgPos?: string; cast: { id: string; expr?: string }[]; telop: string; rec?: boolean; dim?: boolean;
+  cam?: { id: string; time: string; shadow?: boolean };
+  comments: { text: string; hot?: boolean }[];
+}
 
 export const studioName = (id: string): string => EXTRAS[id]?.name ?? id;
 
@@ -119,7 +127,9 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
   const clipCast = h('div', { class: 'tv-clip-cast' });
   const clipTelop = h('div', { class: 'tv-clip-telop' });
   const recMark = h('div', { class: 'tv-clip-rec' }, h('i'), 'REC');
-  const clip = h('div', { class: 'tv-clip' }, clipBg, clipCast, recMark, clipTelop);
+  const camMark = h('div', { class: 'tv-clip-cam' });
+  const clipBubbles = h('div', { class: 'tv-clip-bubbles' });
+  const clip = h('div', { class: 'tv-clip' }, clipBg, clipCast, clipBubbles, recMark, camMark, clipTelop);
   const cmList = h('div', { class: 'tv-cm-list' });
   const comments = h('div', { class: 'tv-cm' }, h('div', { class: 'tv-cm-head' }, '視聴者の声'), cmList);
   // ランキング
@@ -214,26 +224,43 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
     },
     async clip(c, lines) {
       setMode('clip', 'studio_close');
-      const u = bgUrl(c.bg);
+      const u = c.bgSrc ?? bgUrl(c.bg);
       clipBg.style.backgroundImage = u ? `url("${u}")` : 'none';
-      clip.classList.toggle('rec', !!c.rec);
+      clipBg.style.backgroundPosition = c.bgPos ?? '';
+      clip.classList.toggle('rec', !!c.rec && !c.cam);
       clip.classList.toggle('dim', !!c.dim);
-      clipCast.replaceChildren(...c.cast.map((p) => h('div', { class: 'tv-clip-p', style: `background-image:url("${portraitUrl(p.id, p.expr ?? 'normal')}")` })));
-      clipCast.dataset.n = String(c.cast.length);
+      clip.classList.toggle('cam', !!c.cam);
+      clip.classList.toggle('shadow', !!c.cam?.shadow);
+      camMark.replaceChildren(...(c.cam ? [h('b', null, `CAM ${c.cam.id}`), h('span', null, c.cam.time)] : []));
+      const people = c.cast.map((p) => h('div', { class: 'tv-clip-p', style: `background-image:url("${portraitUrl(p.id, p.expr ?? 'normal')}")` }));
+      // 人影だけの映像（顔は映っていない）
+      if (c.cam?.shadow) people.push(h('div', { class: 'tv-clip-p tv-clip-ghost' }));
+      clipCast.replaceChildren(...people);
+      clipBubbles.replaceChildren();
+      clipCast.dataset.n = String(people.length);
       clipTelop.textContent = c.telop;
       clipTelop.style.display = c.telop ? '' : 'none';
       cmList.replaceChildren();
       telop.classList.remove('on');
       setWipe(0, null); setWipe(1, null);
-      // コメントは間をあけて下から入る（多くて 5 件）
+      // コメントは間をあけて入る（多くて 5 件）。カメラの映像は、出演者の頭の上の吹き出しに順に出す（12-10 本人）
       let k = 0;
       const feed = window.setInterval(() => {
         if (k >= c.comments.length) { window.clearInterval(feed); return; }
-        const cm = c.comments[k++];
-        const el = h('div', { class: `tv-cm-b${cm.hot ? ' hot' : ''}` }, img(cm.hot ? 'cm_fire' : 'cm_heart', 'tv-cm-ic'), h('span', null, cm.text));
-        cmList.append(el);
-        while (cmList.children.length > 5) cmList.firstElementChild?.remove();
-      }, 650);
+        const cm = c.comments[k];
+        if (c.cam && people.length) {
+          // 吹き出しは人の絵の外の層に置く（人の絵には暗視の色を掛けているので、子にすると吹き出しまで色が変わる）
+          const i = k % people.length, p = people[i];
+          clipBubbles.querySelector(`[data-i="${i}"]`)?.remove();
+          const b = h('div', { class: `tv-head-b${cm.hot ? ' hot' : ''}`, 'data-i': String(i), style: `left:${p.offsetLeft + p.offsetWidth / 2}px;top:${p.offsetTop - 74}px` }, h('span', null, cm.text));
+          clipBubbles.append(b);
+        } else {
+          const el = h('div', { class: `tv-cm-b${cm.hot ? ' hot' : ''}` }, img(cm.hot ? 'cm_fire' : 'cm_heart', 'tv-cm-ic'), h('span', null, cm.text));
+          cmList.append(el);
+          while (cmList.children.length > 5) cmList.firstElementChild?.remove();
+        }
+        k++;
+      }, c.cam ? 1100 : 650);
       clip.classList.remove('in');
       void clip.offsetWidth;
       clip.classList.add('in');

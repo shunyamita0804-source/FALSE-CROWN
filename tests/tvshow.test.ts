@@ -3,7 +3,7 @@ import { aliveIds, newGame } from '../src/core/state';
 import { placeIn } from '../src/world/sim';
 import { startDating } from '../src/core/dating';
 import {
-  applyAired, applyFallout, confCandidates, falloutsFor, confQuestions, goukonSeats, highlightsFor, npcConfessions, rankingFor, recordConfession, resolveGoukon, romanceCandidates, tvOf, TV_DATA,
+  applyAired, applyFallout, CAM_KINDS, confCandidates, recordCam, falloutsFor, confQuestions, goukonSeats, highlightsFor, npcConfessions, rankingFor, recordConfession, resolveGoukon, romanceCandidates, tvOf, TV_DATA,
 } from '../src/core/tvshow';
 import { rel } from '../src/core/state';
 import { NPC_BY_ID, type CharId, type NpcId } from '../src/data/characters';
@@ -131,5 +131,69 @@ describe('告白部屋（12-10：必ず選ぶ・奈落棟・翌朝の言い分�
       for (const k of ['ask', 'true', 'lie', 'forced'] as const) { expect(F.jealous[id][k][0]).toBeTruthy(); expect(F.love[id][k][0]).toBeTruthy(); }
     }
     expect(Object.keys(F.wary).length).toBe(15);
+  });
+});
+
+describe('朝の番組の名場面（12-10：競技・裏切り・館のカメラ）', () => {
+  const withHistory = (s: GameState) => {
+    s.history.push({ day: 1, main: 'cin', mainRanking: ['npc_03_kurose', 'npc_04_mido', 'hero', 'npc_02_kanzaki'], mainScores: {}, prisonGame: 'p01', prisonRanking: ['npc_06_kiryu', 'npc_05_shiraishi'], prisonScores: {}, eliminated: [], rewards: {} });
+    return s;
+  };
+  it('競技の名場面：メインマッチの一番かやらかしのどちらか 1 つ。脱落が無い日は奈落マッチの一番も', () => {
+    const kinds = new Set<string>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const hl = highlightsFor(withHistory(day2(seed)));
+      const main = hl.filter((x) => x.kind === 'mainTop' || x.kind === 'mainFlop');
+      expect(main.length).toBe(1);
+      expect(main[0].game).toBe('cin');
+      kinds.add(main[0].kind);
+      if (main[0].kind === 'mainTop') expect(main[0].a).toBe('npc_03_kurose');
+      else expect(main[0].a).toBe('npc_02_kanzaki');
+      expect(hl.some((x) => x.kind === 'prisonTop' && x.a === 'npc_06_kiryu')).toBe(true);
+    }
+    expect(kinds.size).toBe(2);
+  });
+  it('館のカメラ：抜け出しで見つかった夜は翌朝に流れ、主人公の話題が上がる。台詞はどの場面にもある', () => {
+    const s = withHistory(day2(4));
+    s.day = 1;
+    recordCam(s, { kind: 'caught', a: 'hero', b: 'npc_11_kisaragi', cam: '03' });
+    recordCam(s, { kind: 'caught', a: 'hero', b: 'npc_11_kisaragi', cam: '03' });
+    expect(tvOf(s).cam![1].length).toBe(1);
+    s.day = 2;
+    const hl = highlightsFor(s);
+    const c = hl.find((x) => CAM_KINDS.has(x.kind))!;
+    expect(c).toMatchObject({ kind: 'camCaughtDuo', a: 'hero', b: 'npc_11_kisaragi', cam: '03' });
+    const h0 = tvOf(s).heat.hero ?? 0;
+    applyAired(s);
+    expect(tvOf(s).heat.hero ?? 0).toBeGreaterThan(h0);
+    for (const k of ['mainTop', 'mainFlop', 'prisonTop', 'betray', 'camCaught', 'camCaughtDuo', 'camShadow', 'camVisit', 'camVisitNpc', 'camNightNpc', 'goukonHands'] as const) {
+      const d = TV_DATA.highlights[k];
+      expect(d, k).toBeTruthy();
+      expect(d.lines.length, k).toBeGreaterThanOrEqual(2);
+      expect(d.comments.length, k).toBeGreaterThanOrEqual(4);
+    }
+  });
+  it('名場面は多くて 4 つ＋主人公の告白。裏切りが流れると、見ていた人の裏切った人への信用が下がる', () => {
+    const s = withHistory(day2(5));
+    s.facts.push({ t: 0, day: 1, phase: 'main', type: 'betrayal', actors: ['npc_04_mido', 'npc_05_shiraishi'], text: '' });
+    s.facts.push({ t: 0, day: 1, phase: 'curfew', type: 'invite', actors: ['npc_17_allen', 'npc_16_yulia'], text: 'アレンがユリアの個室を訪ねた（入室）' });
+    (tvOf(s).cam ??= {})[1] = [{ kind: 'visit', a: 'hero', b: 'npc_19_celine' }];
+    tvOf(s).conf[1] = [{ kind: 'trust', who: 'npc_03_kurose' }, { kind: 'wary', who: 'npc_02_kanzaki' }, { kind: 'rival', who: 'npc_06_kiryu' }];
+    const hl = highlightsFor(s);
+    expect(hl.filter((x) => x.kind.startsWith('conf')).length).toBe(3);
+    expect(hl.filter((x) => !x.kind.startsWith('conf')).length).toBeLessThanOrEqual(4);
+    expect(hl.some((x) => x.kind === 'camVisit' && x.a === 'npc_19_celine')).toBe(true);
+    expect(hl.some((x) => x.kind === 'betray' && x.a === 'npc_04_mido')).toBe(true);
+    const before = rel(s, 'npc_09_asahina', 'npc_04_mido').trust;
+    applyAired(s);
+    expect(rel(s, 'npc_09_asahina', 'npc_04_mido').trust).toBeLessThan(before);
+  });
+  it('夜に異性の部屋を訪ねたのが流れると、その人と付き合っている人が妬く', () => {
+    const s = withHistory(day2(6));
+    startDating(s, 'npc_19_celine', 'npc_18_lance');
+    (tvOf(s).cam ??= {})[1] = [{ kind: 'visit', a: 'hero', b: 'npc_19_celine' }];
+    const before = rel(s, 'npc_18_lance', 'hero').like;
+    applyAired(s);
+    expect(rel(s, 'npc_18_lance', 'hero').like).toBeLessThan(before);
   });
 });

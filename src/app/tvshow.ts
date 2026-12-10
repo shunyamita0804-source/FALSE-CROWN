@@ -20,7 +20,9 @@ import {
   fillB, gestureTargets, glanceOf, kingAnswer, kingDraw, npcAnswer, npcIdeal, npcKingCmd, twoPerson,
   type CardId, type HeroAns, type KingCmd, type L2,
 } from '../core/goukonTalk';
-import { GOUKON_DECLINE, type GoukonMoment } from '../core/tvshow';
+import { CAM_KINDS, GOUKON_DECLINE, type GoukonMoment } from '../core/tvshow';
+import { assetUrl } from '../assets/registry';
+import { MATCHES } from '../matches/registry';
 import { clockMinutes } from '../core/clock';
 import { adjustRel, aliveIds, shortName } from '../core/state';
 import { hashString } from '../core/rng';
@@ -56,13 +58,16 @@ function ready(s: GameState, key: string, onArm?: () => void): boolean {
 const pickOf = <T,>(s: GameState, arr: readonly T[], key: string): T => arr[hashString(`${s.seed}:${key}`) % arr.length];
 const nameOf = (s: GameState, id: string): string =>
   id === 'narrator' ? '' : id === 'hero' ? s.hero.name : id.startsWith('studio_') ? studioName(id) : id in NPC_BY_ID ? shortName(s, id as NpcId) : '';
-type V = { a?: CharId; b?: CharId; votes?: string; m?: CharId; text?: string };
-/** {a} の代わりに文（合コンの組の並び）を入れる時は v.text */
-const fillT = (s: GameState, t: string, v: V = {}): string => fillLine(fillTv(s, v.text ? t.replace(/\{a\}/g, v.text) : t, v));
+type V = { a?: CharId; b?: CharId; votes?: string; m?: CharId; text?: string; game?: string; cam?: string };
+/** {a} の代わりに文（合コンの組の並び）を入れる時は v.text。{game} は競技の名前、{cam} はカメラの番号 */
+const fillT = (s: GameState, t: string, v: V = {}): string =>
+  fillLine(fillTv(s, v.text ? t.replace(/\{a\}/g, v.text) : t, v)).replace(/\{game\}/g, v.game ?? '').replace(/\{cam\}/g, v.cam ?? '');
 const who = (l: TvLine, v: V): string => (l.s === '{a}' ? v.a ?? 'narrator' : l.s === '{b}' ? v.b ?? 'narrator' : l.s === '{m}' ? v.m ?? 'narrator' : l.s);
 const lines = (s: GameState, ls: readonly TvLine[], v: V = {}): Line[] => ls.map((l) => { const w = who(l, v); return { who: w, name: nameOf(s, w), text: fillT(s, l.t, v), expr: l.e }; });
 const story = (s: GameState, ls: readonly TvLine[], v: V = {}) => toStory(ls.map((l) => ({ s: who(l, v), t: fillTv(s, v.text ? l.t.replace(/\{a\}/g, v.text) : l.t, v), e: l.e })));
 
+/** 共同牢の奥の壁の投影の真ん中（マス。番組の始まりに画面をそこへ寄せる。scenes/FieldScene.ts の PRISON_PROJ と同じ所） */
+const PRISON_PROJ_FOCUS = { x: 21.2, y: 4.5 };
 const screenRoom = (s: GameState): string => (s.actors.hero.house === 'prison' ? 'prison_cells' : 'dining');
 const sameWing = (s: GameState, id: CharId) => s.actors[id]?.alive && s.actors[id].house === s.actors.hero.house;
 
@@ -81,7 +86,7 @@ export function showTick(): void {
   const dev = !!s.flags.devShow;
   if (m < TV.showAt && !dev) return;
   if (m >= TV.showUntil && !dev) { airOffscreen(s); toast(fillLine(D.show.missed), 'info', 3600); return; }
-  if (!ready(s, `show:${s.day}`, () => { Sound.se('notice', { volume: 0.5 }); toast(D.show.call, 'info', 2600); })) return;
+  if (!ready(s, `show:${s.day}`, () => { Sound.se('notice', { volume: 0.5 }); toast(s.actors.hero.house === 'prison' ? D.show.callPrison : D.show.call, 'info', 2600); })) return;
   delete s.flags.devShow;
   void playShow();
 }
@@ -94,15 +99,29 @@ function airOffscreen(s: GameState): void {
   G.save();
 }
 
+/** 競技の名前（名場面のテロップ用。無い時は空） */
+const gameName = (id?: string): string => {
+  const e = id ? (MATCHES as Record<string, { name?: string } | undefined>)[id] : undefined;
+  return e?.name ?? '';
+};
+/** 館のカメラの映像の背景：その部屋の絵の一部（画面いっぱいに切り出す） */
+const CAM_ROOM_BG: Record<string, { img: string; pos: string }> = {
+  dining: { img: 'maps/3f/living', pos: '30% 40%' },
+  living_hallway: { img: 'maps/3f/living_hallway', pos: '50% 30%' },
+};
+
 /** 名場面の映像の中身 */
 function clipOf(s: GameState, hl: Highlight): { view: ClipView; v: V } {
   const H = D.highlights[hl.kind];
   const g = tvOf(s).goukon;
-  let v: V = { a: hl.a, b: hl.b };
+  let v: V = { a: hl.a, b: hl.b, game: gameName(hl.game), cam: hl.cam };
   let bg = 'confession_room';
+  let bgSrc: string | undefined;
+  let bgPos: string | undefined;
   let cast: { id: string; expr?: string }[] = [];
   let rec = false;
   let dim = false;
+  let cam: ClipView['cam'];
   switch (hl.kind) {
     case 'confTrust': cast = [{ id: 'hero', expr: 'smile' }]; rec = true; break;
     case 'confWary': cast = [{ id: 'hero', expr: 'wary' }]; rec = true; break;
@@ -120,15 +139,35 @@ function clipOf(s: GameState, hl: Highlight): { view: ClipView; v: V } {
       break;
     }
     case 'goukonNone': bg = 'goukon_night'; cast = (g?.seats ?? []).filter((x) => x === 'npc_19_celine' || x === 'npc_18_lance').map((id) => ({ id, expr: 'sad' })); break;
+    case 'goukonHands': bg = 'goukon_night'; cast = [{ id: hl.a!, expr: 'blush' }, { id: hl.b!, expr: 'blush' }]; break;
     case 'dating': bg = 'living_night'; cast = [{ id: hl.a!, expr: 'smile' }, { id: hl.b!, expr: 'smile' }]; break;
     case 'elim': bg = 'prison_night'; cast = [{ id: hl.a!, expr: 'sad' }]; dim = true; break;
+    // 競技：メインマッチはゲームホール、奈落マッチは奈落マッチ会場の絵
+    case 'mainTop': bgSrc = assetUrl('maps/1f/main_arena') ?? undefined; bgPos = '50% 30%'; cast = [{ id: hl.a!, expr: 'smile' }]; break;
+    case 'mainFlop': bgSrc = assetUrl('maps/1f/main_arena') ?? undefined; bgPos = '50% 30%'; cast = [{ id: hl.a!, expr: 'sad' }]; break;
+    case 'prisonTop': bgSrc = assetUrl('maps/b1/prison_arena_v1') ?? undefined; bgPos = '50% 40%'; cast = [{ id: hl.a!, expr: 'smile' }]; dim = true; break;
+    case 'betray': bgSrc = assetUrl('maps/1f/main_arena') ?? undefined; bgPos = '50% 30%'; cast = [{ id: hl.a!, expr: 'smirk' }, { id: hl.b!, expr: 'sad' }]; break;
+    // 館の固定カメラの映像（暗視の画面・カメラの番号・頭の上の吹き出し）
+    case 'camCaught': cast = [{ id: 'hero', expr: 'surprise' }]; break;
+    case 'camCaughtDuo': cast = [{ id: 'hero', expr: 'surprise' }, { id: hl.b!, expr: 'surprise' }]; break;
+    case 'camShadow': cast = []; break;
+    case 'camVisit': cast = [{ id: 'hero', expr: 'normal' }]; break;
+    case 'camVisitNpc': cast = [{ id: hl.a!, expr: 'normal' }]; break;
+    case 'camNightNpc': cast = [{ id: hl.a!, expr: 'normal' }]; break;
     default: bg = 'studio_wide'; break;
   }
-  // 視聴者の声：4 件（日と場面で並びが変わる）。1 件は盛り上がり
+  if (CAM_KINDS.has(hl.kind)) {
+    const room = CAM_ROOM_BG[hl.place ?? 'dining'] ?? CAM_ROOM_BG.dining;
+    bgSrc = assetUrl(room.img) ?? undefined;
+    bgPos = room.pos;
+    cam = { id: hl.cam ?? '01', time: hl.kind === 'camVisit' || hl.kind === 'camVisitNpc' || hl.kind === 'camNightNpc' ? '23:4' + (hashString(`${s.seed}:${s.day}:t`) % 10) : '00:' + String(10 + (hashString(`${s.seed}:${s.day}:t`) % 49)).padStart(2, '0'), shadow: hl.kind === 'camShadow' };
+    v.cam = cam.id;
+  }
+  // 視聴者の声：4 件（日と場面で並びが変わる）。1 件は盛り上がり。カメラの映像は出演者の頭の上の吹き出しに出す
   const cms = [...H.comments].sort((x, y) => (hashString(`${s.seed}:${s.day}:${x}`) % 97) - (hashString(`${s.seed}:${s.day}:${y}`) % 97)).slice(0, 4);
   const hot = hashString(`${s.seed}:${s.day}:${hl.kind}`) % cms.length;
   return {
-    view: { bg, cast, telop: fillT(s, H.telop, v), rec, dim, comments: cms.map((c, i) => ({ text: fillT(s, c, v), hot: i === hot })) },
+    view: { bg, bgSrc, bgPos, cast, telop: fillT(s, H.telop, v), rec, dim, cam, comments: cms.map((c, i) => ({ text: fillT(s, c, v), hot: i === hot })) },
     v,
   };
 }
@@ -151,16 +190,19 @@ async function playShow(): Promise<void> {
       if (a.pos.room === room) placeIn(s, id as NpcId, homeOf(s, id as NpcId));
       a.busyUntil = s.simTime + 60_000;
     }
-    // 館のスクリーンに一瞬スタジオが映ってから、画面いっぱいへ（12-10 本人OK）
-    const fromScreen = room === 'dining';
+    // 館のスクリーンに一瞬スタジオが映ってから、画面いっぱいへ（12-10 本人OK）。
+    // 奈落棟の共同牢にはスクリーンが無いので、番組の時間だけ天井の投影機で奥の壁に映す（12-10 本人）
+    const fromScreen = room === 'dining' || room === 'prison_cells';
     if (fromScreen) {
       const u = bgUrl('studio_wide');
-      setScreenOverride('dining', () => ({ key: 'tvstudio', build: () => h('div', { class: 'ws-observer', style: u ? `background:#120e1c url("${u}") center / cover no-repeat` : '' }) }));
+      setScreenOverride(room, () => ({ key: 'tvstudio', build: () => h('div', { class: `ws-observer${room === 'prison_cells' ? ' ws-projected' : ''}`, style: u ? `background:#120e1c url("${u}") center / cover no-repeat` : '' }) }));
+      if (room === 'prison_cells') G.camFocus = { ...PRISON_PROJ_FOCUS };
     }
-    toast(D.studioIntro, 'info', 2000);
-    await sleep(1500);
+    toast(room === 'prison_cells' ? D.studioIntroPrison : D.studioIntro, 'info', 2000);
+    await sleep(room === 'prison_cells' ? 1900 : 1500);
     const st = await openStudio({ onair: D.onair, skip: D.skip, fromScreen });
-    if (fromScreen) setScreenOverride('dining', null);
+    if (fromScreen) setScreenOverride(room, null);
+    G.camFocus = null;
     const first = tv.shown.length === 0;
     await st.wide(lines(s, first ? D.show.openFirst : pickOf(s, D.show.open, `open:${s.day}`)));
     // 昨夜の名場面
@@ -198,6 +240,7 @@ async function playShow(): Promise<void> {
     await st.wide(lines(s, pickOf(s, D.show.close, `close:${s.day}`)));
     await st.close();
   } finally {
+    G.camFocus = null;
     setScreenOverride('dining', null);
     applyAired(s);
     if (!tv.shown.includes(s.day)) tv.shown.push(s.day);

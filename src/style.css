@@ -2405,6 +2405,8 @@ button.cgv-head:active { transform: scale(0.97); }
 /* オブザーバーが話している間、ホールの大型スクリーンに映る姿（2026-12-03 本人「謎の人物なので直接会えない。スクリーンに映ればいい」） */
 .ws-observer { position: relative; width: 100%; height: 100%; display: flex; justify-content: center; background: radial-gradient(ellipse at 50% 40%, #1b2a4a 0%, #070a14 70%); }
 .ws-observer img { height: 320%; margin-top: 2%; object-fit: cover; object-position: top; filter: saturate(0.6) brightness(1.05) drop-shadow(0 0 18px rgba(90,160,224,0.45)); }
+/* 共同牢の壁への投影（朝の番組の間だけ）：石の壁に映っているように、少し薄く・縁をぼかす（12-10） */
+.ws-observer.ws-projected { opacity: 0.86; filter: brightness(1.08) contrast(0.92); mask-image: radial-gradient(ellipse 72% 80% at 50% 50%, #000 70%, transparent 100%); -webkit-mask-image: radial-gradient(ellipse 72% 80% at 50% 50%, #000 70%, transparent 100%); mix-blend-mode: screen; }
 .ws-scan, .bust.dlg-portrait.feed::after { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(120,170,255,0.10) 0 2px, transparent 2px 5px); mix-blend-mode: screen; animation: wsFlicker 3.2s steps(1) infinite; }
 .bust.dlg-portrait.feed::after { content: ''; }
 .bust.dlg-portrait.feed { filter: drop-shadow(0 0 22px rgba(90,160,224,0.55)) saturate(0.75); }
