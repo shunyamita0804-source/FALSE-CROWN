@@ -1,7 +1,10 @@
 /**
  * リアリティ番組の画面（決まりは core/tvshow.ts、流れは app/tvshow.ts。2026-12-10 本人「デザイン作ってOK」→ 組み込み）。
- * - 朝の番組：館のスクリーンから画面いっぱいのスタジオへ広がる（12-10 本人OK）。スタジオの引き（4 人）・寄り（話す人＋ワイプ）・
- *   昨夜の名場面（映像＋視聴者のコメント）・人気ランキング（スタジオの大きなモニター。下の順位から 2 回に分けて）。
+ * - 朝の番組：館のスクリーンから画面いっぱいのスタジオへ広がる（12-10 本人OK）。スタジオの引き（4 人。始まりと終わりの一瞬だけ）・
+ *   寄り（話す人 1 人だけ）・昨夜の名場面（映像＋視聴者のコメント＋右下の小さなワイプ 1 人）・
+ *   人気ランキング（スタジオの大きなモニター。下の順位から 2 回に分けて。話す人は台詞の枠の上に 1 人）。
+ *   12-10 夜 本人の実機指摘：4 人そろって大笑いは怖い→引きは 2:2（2 人は笑い・2 人は微笑み）、大笑いは続けない。
+ *   誰が話しているか分からない→話す時は 1 人だけ。ワイプは小さく 1 人で右下。ランキングの話者は台詞の枠の上に。
  * - 告白部屋：カメラのファインダー越し。番組スタッフの問いに、人を選んで答える。
  * - 合コン：一杯目の品・席替えの盤・「二人きりで話したい人」の札・答えの一斉公開。
  * 絵の部品は public/assets/ui/v11/tv（UI 1210 納品）。画面は 1560×720（論理 px）の舞台を、安全域の中に収まるよう縮めて置く。
@@ -49,8 +52,10 @@ export interface ClipView {
 
 export const studioName = (id: string): string => EXTRAS[id]?.name ?? id;
 
-/** 話している人の表情に合わせた、ワイプの中のほかの出演者の顔 */
-const REACT: Record<string, string> = { laugh: 'laugh', surprise: 'surprise', swoon: 'laugh', cringe: 'cringe', think: 'normal', normal: 'normal' };
+/** 話している人の表情に合わせた、ワイプの中の進行役の反応（大笑いはさせず、微笑みにとどめる） */
+const REACT: Record<string, string> = { laugh: 'normal', surprise: 'surprise', swoon: 'normal', cringe: 'cringe', think: 'normal', normal: 'normal' };
+/** 引きの 2:2（笑う 2 人の組）。日や場面で入れ替える */
+const PAIRS: [string, string][] = [['studio_mc', 'studio_talent'], ['studio_artist', 'studio_actress'], ['studio_mc', 'studio_actress'], ['studio_artist', 'studio_talent']];
 
 /** 舞台（1560×720）を、安全域の中に収まる大きさにする */
 function fitStage(ov: HTMLElement, stage: HTMLElement): void {
@@ -93,7 +98,8 @@ function waiter(root: HTMLElement) {
 
 export interface Studio {
   readonly skipped: boolean;
-  wide(lines: Line[]): Promise<void>;
+  /** end：締め（話し終えてから引き）。始まりは引きを一瞬見せてから話す人の寄り */
+  wide(lines: Line[], end?: boolean): Promise<void>;
   talk(lines: Line[]): Promise<void>;
   clip(c: ClipView, lines: Line[]): Promise<void>;
   rankOpen(title: string, rows: RankRowView[], votesText: (n: number) => string): void;
@@ -120,8 +126,10 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
   const wideRow = h('div', { class: 'tv-wide' }, ...STUDIO_CAST.map((id) => h('div', { class: 'tv-wide-p', 'data-id': id })));
   // 寄り：話す人の大きな絵
   const bigBust = h('div', { class: 'tv-big' });
-  // ワイプ 2 つ
-  const wipes = [h('div', { class: 'tv-wipe w0' }, h('div', { class: 'tv-wipe-in' }), h('span', { class: 'tv-wipe-name' })), h('div', { class: 'tv-wipe w1' }, h('div', { class: 'tv-wipe-in' }), h('span', { class: 'tv-wipe-name' }))];
+  // ワイプ（小さく 1 人、右下。名場面の時だけ）
+  const wipe = h('div', { class: 'tv-wipe' }, h('div', { class: 'tv-wipe-in' }), h('span', { class: 'tv-wipe-name' }));
+  // ランキングの時の話す人（台詞の枠の上に立つ）
+  const rkSpeaker = h('div', { class: 'tv-rk-sp' });
   // 名場面
   const clipBg = h('div', { class: 'tv-clip-bg' });
   const clipCast = h('div', { class: 'tv-clip-cast' });
@@ -137,7 +145,7 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
   const rkRows = h('div', { class: 'tv-rk-rows' });
   const rank = h('div', { class: 'tv-rk' }, rkTitle, rkRows);
   const mon = h('div', { class: 'tv-mon' }, h('b', null, 'FALSE CROWN'), h('span', null, opts.onair));
-  stage.append(mon, wideRow, bigBust, clip, comments, rank, ...wipes, onair, telop);
+  stage.append(mon, wideRow, bigBust, clip, comments, rank, rkSpeaker, wipe, onair, telop);
   const root = h('div', { class: 'overlay solid tv-ov mode-wide' }, bg, stage, skipBtn);
   applyParts(root);
   const W = waiter(root);
@@ -172,21 +180,45 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
     telop.classList.toggle('narr', !l.name);
     telop.classList.add('on');
   };
-  const setWipe = (i: number, id: string | null, expr = 'normal', talking = false) => {
-    const w = wipes[i];
+  /** 大笑いは続けない（前の台詞が大笑いなら、次は微笑みにする） */
+  let lastLaugh = false;
+  const exprOf = (l: Line): string => {
+    const e = l.expr ?? 'normal';
+    if (e !== 'laugh') { lastLaugh = false; return e; }
+    if (lastLaugh) { lastLaugh = false; return 'normal'; }
+    lastLaugh = true;
+    return 'laugh';
+  };
+  let pairN = 0;
+  const setWipe = (id: string | null, expr = 'normal', talking = false) => {
+    const w = wipe;
     w.classList.toggle('on', !!id);
     w.classList.toggle('talking', talking);
     if (!id) return;
     (w.firstChild as HTMLElement).style.backgroundImage = `url("${portraitUrl(id, expr)}")`;
     (w.lastChild as HTMLElement).textContent = studioName(id);
   };
-  /** ワイプ：話している出演者と、もう 1 人の反応。スタジオの人でない時は 2 人の反応 */
+  const isStudio = (id: string) => (STUDIO_CAST as readonly string[]).includes(id);
+  /** ワイプ：話している出演者 1 人。スタジオの人でない時は進行役の反応 */
   const wipeFor = (l: Line) => {
-    const studio = (STUDIO_CAST as readonly string[]).includes(l.who);
-    const others = STUDIO_CAST.filter((x) => x !== l.who);
-    const re = REACT[l.expr ?? 'normal'] ?? 'normal';
-    if (studio) { setWipe(0, l.who, l.expr ?? 'normal', true); setWipe(1, others[(l.text.length + 1) % others.length], re); }
-    else { setWipe(0, others[0], re); setWipe(1, others[1], re); }
+    const e = exprOf(l);
+    if (isStudio(l.who)) setWipe(l.who, e, true);
+    else setWipe('studio_mc', REACT[e] ?? 'normal');
+  };
+  /** 寄り：話す人だけを大きく */
+  const closeUp = (l: Line) => {
+    bigBust.style.backgroundImage = `url("${portraitUrl(l.who, exprOf(l))}")`;
+  };
+  /** 引き：4 人。2 人は笑い、2 人は微笑み（話し出す前・締めの後の一瞬） */
+  const wideShot = async (ms: number) => {
+    setMode('wide', 'studio_wide');
+    setWipe(null);
+    telop.classList.remove('on');
+    const pair = PAIRS[pairN++ % PAIRS.length];
+    for (const el of wideRow.children as HTMLCollectionOf<HTMLElement>) {
+      el.style.backgroundImage = `url("${portraitUrl(el.dataset.id!, pair.includes(el.dataset.id!) ? 'laugh' : 'normal')}")`;
+    }
+    await W.pause(ms);
   };
   const say = async (lines: Line[], each: (l: Line) => void) => {
     for (const l of lines) {
@@ -199,28 +231,16 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
 
   const api: Studio = {
     get skipped() { return W.skipped; },
-    async wide(lines) {
-      setMode('wide', 'studio_wide');
-      setWipe(0, null); setWipe(1, null);
-      for (const el of wideRow.children as HTMLCollectionOf<HTMLElement>) el.style.backgroundImage = `url("${portraitUrl(el.dataset.id!, 'normal')}")`;
-      await say(lines, (l) => {
-        for (const el of wideRow.children as HTMLCollectionOf<HTMLElement>) {
-          const me = el.dataset.id === l.who;
-          el.classList.toggle('talking', me);
-          const e = me ? l.expr ?? 'normal' : REACT[l.expr ?? 'normal'] === 'laugh' ? 'laugh' : 'normal';
-          el.style.backgroundImage = `url("${portraitUrl(el.dataset.id!, e)}")`;
-        }
-      });
+    async wide(lines, end = false) {
+      // 始まり：引きを一瞬見せてから、話す人の寄りへ。終わり：話し終えてから引きで締める
+      if (!end) { pairN = lines.length + (lines[0]?.text.length ?? 0); await wideShot(1600); }
+      await api.talk(lines);
+      if (end) await wideShot(1400);
     },
     async talk(lines) {
       setMode('talk', 'studio_close');
-      await say(lines, (l) => {
-        bigBust.style.backgroundImage = `url("${portraitUrl(l.who, l.expr ?? 'normal')}")`;
-        const others = STUDIO_CAST.filter((x) => x !== l.who);
-        const re = REACT[l.expr ?? 'normal'] ?? 'normal';
-        setWipe(0, others[0], re);
-        setWipe(1, others[1], re);
-      });
+      setWipe(null);
+      await say(lines, closeUp);
     },
     async clip(c, lines) {
       setMode('clip', 'studio_close');
@@ -242,8 +262,8 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
       clipTelop.style.display = c.telop ? '' : 'none';
       cmList.replaceChildren();
       telop.classList.remove('on');
-      setWipe(0, null); setWipe(1, null);
-      // コメントは間をあけて入る（多くて 5 件）。カメラの映像は、出演者の頭の上の吹き出しに順に出す（12-10 本人）
+      setWipe(null);
+      // コメントは間をあけて入る（見えるのは 3 件。右下にワイプを置くので欄を短くした）。カメラの映像は、出演者の頭の上の吹き出しに順に出す（12-10 本人）
       let k = 0;
       const feed = window.setInterval(() => {
         if (k >= c.comments.length) { window.clearInterval(feed); return; }
@@ -257,7 +277,7 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
         } else {
           const el = h('div', { class: `tv-cm-b${cm.hot ? ' hot' : ''}` }, img(cm.hot ? 'cm_fire' : 'cm_heart', 'tv-cm-ic'), h('span', null, cm.text));
           cmList.append(el);
-          while (cmList.children.length > 5) cmList.firstElementChild?.remove();
+          while (cmList.children.length > 3 || (cmList.children.length > 1 && cmList.scrollHeight > cmList.clientHeight + 1)) cmList.firstElementChild?.remove();
         }
         k++;
       }, c.cam ? 1100 : 650);
@@ -284,8 +304,8 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
           x.move === 'new' ? h('span', { class: 'tv-new' }, 'NEW') : img(x.move === 'up' ? 'rk_up' : x.move === 'down' ? 'rk_down' : 'rk_same', 'tv-move'),
           h('i', { class: 'tv-flash' }));
       }));
-      setWipe(0, 'studio_mc', 'normal', true);
-      setWipe(1, 'studio_talent', 'normal');
+      setWipe(null);
+      rkSpeaker.classList.remove('on');
       telop.classList.remove('on');
     },
     rankShow(ranks) {
@@ -297,6 +317,8 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
       }
     },
     async rankReveal(ranks, gap = 520, big = false) {
+      rkSpeaker.classList.remove('on');
+      telop.classList.remove('on');
       for (const n of ranks) {
         const el = rkRows.querySelector<HTMLElement>(`.tv-row[data-rank="${n}"]`);
         if (!el) continue;
@@ -308,7 +330,11 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
       }
     },
     async rankSay(lines) {
-      await say(lines, (l) => wipeFor(l));
+      await say(lines, (l) => {
+        const e = exprOf(l);
+        rkSpeaker.style.backgroundImage = `url("${portraitUrl(isStudio(l.who) ? l.who : 'studio_mc', isStudio(l.who) ? e : REACT[e] ?? 'normal')}")`;
+        rkSpeaker.classList.add('on');
+      });
     },
     async close() {
       window.removeEventListener('resize', fit);
