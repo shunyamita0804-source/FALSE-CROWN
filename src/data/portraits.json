@@ -270,6 +270,46 @@
         "w": 768,
         "h": 1024
       }
+    },
+    "studio_mc": {
+      "style": "bust",
+      "face": {
+        "x": 384,
+        "y": 400,
+        "size": 520,
+        "w": 768,
+        "h": 1024
+      }
+    },
+    "studio_artist": {
+      "style": "bust",
+      "face": {
+        "x": 384,
+        "y": 400,
+        "size": 520,
+        "w": 768,
+        "h": 1024
+      }
+    },
+    "studio_talent": {
+      "style": "bust",
+      "face": {
+        "x": 384,
+        "y": 400,
+        "size": 520,
+        "w": 768,
+        "h": 1024
+      }
+    },
+    "studio_actress": {
+      "style": "bust",
+      "face": {
+        "x": 384,
+        "y": 400,
+        "size": 520,
+        "w": 768,
+        "h": 1024
+      }
     }
   }
 }

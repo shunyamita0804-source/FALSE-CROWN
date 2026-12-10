@@ -21,6 +21,10 @@
     "op_clubstaff": { "name": "店のスタッフ", "en": "Club staff" },
     "op_butler": { "name": "執事", "en": "Butler" },
     "op_mother": { "name": "母", "en": "Mother", "voiceOnly": true },
+    "studio_mc": { "name": "ハワード", "en": "Howard" },
+    "studio_artist": { "name": "ノア", "en": "Noah" },
+    "studio_talent": { "name": "ミア", "en": "Mia" },
+    "studio_actress": { "name": "ヴィヴィアン", "en": "Vivian" },
     "op_netcafe": { "name": "店員", "en": "Clerk", "voiceOnly": true },
     "op_peer": { "name": "同期", "en": "Old castmate", "voiceOnly": true }
   },
