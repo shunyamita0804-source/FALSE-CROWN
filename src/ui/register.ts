@@ -87,7 +87,8 @@ const chainOverlay = (): HTMLElement => {
   return s;
 };
 
-export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty: Difficulty; job: string; cast?: string[] } | null> {
+/** hideCast：参加者の行を出さない（開発者メニューの「メンバーを選んで はじめから」で先に選んだ時） */
+export function newGameScreen(opts: { hideCast?: boolean } = {}): Promise<{ gender: G2; name: string; difficulty: Difficulty; job: string; cast?: string[] } | null> {
   return new Promise((resolve) => {
     let layer: Layer;
     let gender: G2 = 'm';
@@ -174,7 +175,7 @@ export function newGameScreen(): Promise<{ gender: G2; name: string; difficulty:
         h('label', null, t('new.difficulty')),
         h('div', { class: 'rg-diff' }, (Object.keys(CONFIG.difficulty) as Difficulty[]).map((d) => button(t(`diff.${d}`), () => { difficulty = d; render(); }, { small: true, cls: difficulty === d ? 'selected' : '' })))),
       h('div', { class: 'note-box' }, t(`diff.${difficulty}.desc`)),
-      castRow(),
+      opts.hideCast ? null : castRow(),
       h('div', { class: 'note-box' }, t('new.notice')));
     /** 参加者の選び方の行。持っていない時の「自分で選ぶ」は鎖の錠を付け、押すとショップ（参加者のカスタマイズ） */
     const castRow = (): HTMLElement => {

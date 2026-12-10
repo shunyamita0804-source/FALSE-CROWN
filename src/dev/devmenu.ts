@@ -773,6 +773,24 @@ export function devMenu(): Promise<GameState | null> {
       s.flags.heroJob = opt.job;
       done(s);
     };
+    /**
+     * メンバーを選んで はじめから（2026-12-10 本人「初めからの下に初期のメンバーを自由に選んで初めからできるシステム」）。
+     * 先に 11 人を選び（前回選んだ顔ぶれを端末に覚えて最初から並べる）、そのあとは「はじめから」と同じ流れ。
+     * 登録画面の「参加者」の選択より、ここで選んだ顔ぶれを優先する
+     */
+    const pickCastNewGameCase = async () => {
+      const saved = (() => { try { return localStorage.getItem('fc.devPickCast')?.split(',').filter((id) => POOL_IDS.includes(id as NpcId)) ?? null; } catch { return null; } })();
+      const cast = await castPickScreen(saved?.length ? saved : undefined);
+      if (!cast) return;
+      try { localStorage.setItem('fc.devPickCast', cast.join(',')); } catch { /* 保存できない端末 */ }
+      if (hasSave() && !(await confirmDialog(t('title.newConfirmTitle'), t('title.newConfirm'), { ok: t('title.new'), cancel: t('common.cancel'), danger: true }))) return;
+      const opt = await newGameScreen({ hideCast: true });
+      if (!opt) return;
+      deleteSave();
+      const s = useNewDay1(newGame({ gender: opt.gender, name: opt.name, difficulty: opt.difficulty, castMode: 'random', cast }));
+      s.flags.heroJob = opt.job;
+      done(s);
+    };
     /** 図鑑を全部見た扱いで開く（印は保存しない。閉じたら元の印に戻す） */
     const zukanAllCase = async (open?: NpcId) => {
       const prev = G.meta.zukan;
@@ -855,7 +873,8 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct')))),
         // 2026-12-09 本人：タイトルはメンテナンス中。試遊はここから（本編と同じ流れ）
         sec('【はじめから】', '本編と同じ流れ（参加者登録 → オープニング）。参加者は 15 人の候補から 11 人を抽選',
-          row(tag('正式'), button(t('title.new'), () => void newGameCase(), { kind: 'primary', cls: 'dev-new-game' }))),
+          row(tag('正式'), button(t('title.new'), () => void newGameCase(), { kind: 'primary', cls: 'dev-new-game' })),
+          row(tag('正式'), button('メンバーを選んで はじめから', () => void pickCastNewGameCase(), { kind: 'primary', cls: 'dev-new-game-cast' }), h('small', { class: 'dim' }, '最初の 11 人を自分で選ぶ（前回の顔ぶれを覚える）'))),
       );
     };
     render();
