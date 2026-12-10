@@ -108,6 +108,12 @@ export interface IntroLine {
  * 1 人分の紹介。声が置かれている人は、管理表の台詞をそのまま字幕にする（声と字幕を一致させる）。
  * voiceOf は音源の有無を調べる関数（audio/voice.ts の voiceClip。検査では差し替える）。
  */
+/** 自己紹介の字幕の年齢だけ算用数字にする（名札の「22歳」と並べるため。声は「にじゅうに」のまま、文は変えない） */
+export function arabicAges(text: string): string {
+  const d: Record<string, number> = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+  return text.replace(/(^|[。、！？\s])([二三四五六七八九]?)十([一二三四五六七八九]?)(?=歳|[。、！？\s]|$)/g, (m, pre: string, a: string, b: string) => (a || b ? `${pre}${(a ? d[a] : 1) * 10 + (b ? d[b] : 0)}` : m));
+}
+
 export function introLine(s: GameState, id: CharId, voiceOf: (id: string) => { url: string; gain: number; text: string } | null, t: IntroTable = INTRO): IntroLine {
   if (id === 'hero') {
     // オープニングで選んだ参加の理由があれば、その自己紹介（data/introductions.json の hero.motive）
@@ -123,7 +129,7 @@ export function introLine(s: GameState, id: CharId, voiceOf: (id: string) => { u
   // 声が無い時（改名して古い声を止めた時も）は表の文に、いまの表示名を差し込む
   // 英語などでは、声（日本語）の字幕を訳文にする
   const ja = v?.text ?? fillNames(t.entries[id]?.text ?? `{name:${id}}です。よろしくお願いします。`);
-  const text = getLang() === 'ja' ? ja : fillNames(dataText('intro', id, ja));
+  const text = getLang() === 'ja' ? arabicAges(ja) : fillNames(dataText('intro', id, ja));
   return { id, name: def.name, kana: def.kana, age: def.age, job: dataText('intro', `job.${id}`, def.job), text, voice: v ? { url: v.url, gain: v.gain } : null };
 }
 

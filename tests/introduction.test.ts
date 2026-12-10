@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import voiceTable from '../src/data/voice.json';
-import { INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringCamera, ringSeats, textHoldMs } from '../src/core/introduction';
+import { arabicAges, INTRO, departRoom, introLine, introOrder, introParticipants, markIntroduced, ringCamera, ringSeats, textHoldMs } from '../src/core/introduction';
 import { newGame } from '../src/core/state';
 import { NPC_IDS, fillNames, saysCurrentName, type CharId, type NpcId, POOL_IDS } from '../src/data/characters';
 import { ROOMS } from '../src/world/maps';
@@ -77,8 +77,8 @@ describe('参加者の自己紹介', () => {
     for (const id of POOL_IDS) {
       const l = introLine(s, id, voiceOf);
       const v = voiceOf(id);
-      if (v) { expect(l.text).toBe(v.text); expect(l.voice).not.toBeNull(); }
-      else { expect(l.voice).toBeNull(); expect(l.text).toBe(fillNames(INTRO.entries[id].text)); }
+      if (v) { expect(l.text).toBe(arabicAges(v.text)); expect(l.voice).not.toBeNull(); }
+      else { expect(l.voice).toBeNull(); expect(l.text).toBe(arabicAges(fillNames(INTRO.entries[id].text))); }
       expect(l.age).toBeGreaterThan(0);
       expect(l.job).toBeTruthy();
       // 非公開の数値は持たない
@@ -106,5 +106,15 @@ describe('参加者の自己紹介', () => {
       expect(d).not.toBe(INTRO.venue.room);
       expect(d && ROOMS[d]).toBeTruthy();
     }
+  });
+});
+
+describe('arabicAges', () => {
+  it('字幕の年齢だけ算用数字にする', () => {
+    expect(arabicAges('ユリア。二十二。フリーター。')).toBe('ユリア。22。フリーター。');
+    expect(arabicAges('レオン、二十一！ 美容師')).toBe('レオン、21！ 美容師');
+    expect(arabicAges('です♡ 二十歳で、大学生')).toBe('です♡ 20歳で、大学生');
+    expect(arabicAges('十八歳です。')).toBe('18歳です。');
+    expect(arabicAges('三十分だけ。十、数える。')).toBe('三十分だけ。十、数える。');
   });
 });
