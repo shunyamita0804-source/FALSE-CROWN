@@ -96,7 +96,8 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
       for (const r of ['toilet_vestibule', 'shower_vestibule', 'main_arena', 'prison_cells', 'secret_vault']) expect(canEnter(s, 'hero', r), r).toBe(false);
       expect(sneakAllowed(s)).toBe(false);
     }
-    // カメラ 02 の正面 4 マスに立ち続けると見つかる（罰はメダル 1 枚）。光の外・真下は映らない
+    // カメラ 03（スクリーンの上。正面の床が開けている）の正面 4 マスに立ち続けると見つかる。12-10 の置き直しで 02 は配膳台の上になり、正面が食卓（罰はメダル 1 枚）。光の外・真下は映らない
+    const K = SNEAK_CAMS.findIndex((c) => c.id === '03');
     const front = (i: number, d: number, st: ReturnType<typeof mk>['st']) => {
       const c = SNEAK_CAMS[i], r = (st.cams[i].a * Math.PI) / 180;
       return { x: c.x + Math.cos(r) * d, y: c.y + Math.sin(r) * d };
@@ -104,17 +105,17 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
     {
       const { s, st, grid } = mk();
       st.t = 5000; st.inRoom = 5000;
-      st.cams[1].a = 90;
-      const p = front(1, 4, st);
-      expect(camSees(st, 1, grid, p)).toBe(true);
-      expect(camSees(st, 1, grid, { x: p.x + 4, y: p.y })).toBe(false); // 光の外（横）
-      expect(camSees(st, 1, grid, { x: SNEAK_CAMS[1].x, y: 6 })).toBe(false); // 真下
+      st.cams[K].a = 90;
+      const p = front(K, 4, st);
+      expect(camSees(st, K, grid, p)).toBe(true);
+      expect(camSees(st, K, grid, { x: p.x + 4, y: p.y })).toBe(false); // 光の外（横）
+      expect(camSees(st, K, grid, { x: SNEAK_CAMS[K].x, y: 6 })).toBe(false); // 真下
       // 首振りを止めたまま正面に立つ：まず映りかけでピッと止まり（alert）、そのまま立ち続けると 0.5〜1.1 秒で見つかる
       let ev = null, ms = 0;
       const evs: string[] = [];
-      while ((!ev || ev.kind === 'alert') && ms < 3000) { for (const c of st.cams) { c.a = st.cams[1] === c ? 90 : c.a; } ev = sneakStep(s, 50, grid, p, true); if (ev) evs.push(ev.kind); ms += 50; }
+      while ((!ev || ev.kind === 'alert') && ms < 3000) { for (const c of st.cams) { c.a = st.cams[K] === c ? 90 : c.a; } ev = sneakStep(s, 50, grid, p, true); if (ev) evs.push(ev.kind); ms += 50; }
       expect(evs).toEqual(['alert', 'caught']);
-      expect(ev).toMatchObject({ kind: 'caught', cam: 1 });
+      expect(ev).toMatchObject({ kind: 'caught', cam: K });
       expect(ms).toBeLessThanOrEqual(1300);
       expect(sneakFine(s)).toBe(LATE.sneakFine);
       expect(s.actors.hero.pieces).toBe(4);
@@ -173,12 +174,12 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
     {
       const { s, st, grid } = mk('npc_11_kisaragi');
       st.t = 5000; st.inRoom = 5000;
-      const run = () => { let ev = null, n = 0; while ((!ev || ev.kind === 'alert') && n++ < 400) { if (st.cams[1].stun <= 0) st.cams[1].a = 90; ev = sneakStep(s, 50, grid, front(1, 4, { ...st, cams: st.cams.map((c, i) => (i === 1 ? { ...c, a: 90 } : c)) } as never), false); } return ev; };
-      expect(run()).toEqual({ kind: 'saved', cam: 1 });
-      expect(st.cams[1].stun).toBe(SNEAK.stun);
-      expect(seenBy(st, grid, front(1, 4, st))).toBe(-1);
-      st.cams[1].stun = 0;
-      expect(run()).toEqual({ kind: 'caught', cam: 1 });
+      const run = () => { let ev = null, n = 0; while ((!ev || ev.kind === 'alert') && n++ < 400) { if (st.cams[K].stun <= 0) st.cams[K].a = 90; ev = sneakStep(s, 50, grid, front(K, 4, { ...st, cams: st.cams.map((c, i) => (i === K ? { ...c, a: 90 } : c)) } as never), false); } return ev; };
+      expect(run()).toEqual({ kind: 'saved', cam: K });
+      expect(st.cams[K].stun).toBe(SNEAK.stun);
+      expect(seenBy(st, grid, front(K, 4, st))).toBe(-1);
+      st.cams[K].stun = 0;
+      expect(run()).toEqual({ kind: 'caught', cam: K });
     }
     // 冷蔵庫に立ち止まると手に入る（同じ所は 1 回）。取るたびに首振りが速くなる。ヘレナが一緒だと遅い
     {
