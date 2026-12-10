@@ -18,7 +18,32 @@ export const EVENT_EXPRESSIONS = ['cry', 'pale', 'laugh', 'blush', 'resolve', 't
  * セリーヌ devil（小悪魔のドS顔）・dreamy（本気のうっとり）／ランス smitten（デレデレ）・serious（茶化さない真顔）。
  * 部屋着の時間は昼の服の絵を出さず、部屋着の近い顔（nightExprFor）にする
  */
-export const SPECIAL_EXPRESSIONS = ['sp_shy', 'sp_crysmile', 'sp_sweet', 'sp_flustered', 'sp_devil', 'sp_dreamy', 'sp_smitten', 'sp_serious'] as const;
+export const SPECIAL_EXPRESSIONS = [
+  'sp_shy', 'sp_crysmile', 'sp_sweet', 'sp_flustered', 'sp_devil', 'sp_dreamy', 'sp_smitten', 'sp_serious',
+  // 2026-12-10 納品：ユリア softsmile（心を許した笑顔）・sharp（見抜く目）／アレン sparkle（憧れの番組の中にいる興奮）・hurt（信じた相手に裏切られた顔）／
+  // セリーヌ beckon（手招き、手玉に取る時）／リチャード gentle（威圧を解いた顔）・flustered／クロエ shy（見抜かれて真っ赤）・tender（素の微笑み）／フェリックス charm（色気のある流し目）・honest（ブラフを捨てた顔）／マイク shy（女性に近づかれて固まる）・puppy（うれしさが隠せない）
+  'sp_softsmile', 'sp_sharp', 'sp_sparkle', 'sp_hurt', 'sp_beckon', 'sp_gentle', 'sp_tender', 'sp_charm', 'sp_honest', 'sp_puppy',
+] as const;
+/**
+ * 出来事専用の立ち絵（portrait_ev_<名前>、昼の服で持ち物つき。2026-12-10 納品）。ユリア coffee（缶コーヒーで壁にもたれる）／
+ * セリーヌ medal（メダルをねだる、可愛こぶる）・medal_trap（メダルを手に、罠にはめた顔）／アレン notebook（作戦ノート）／
+ * ランス scissors（はさみとくし）／マレーネ plate（取り分けた皿）。無い人は通常絵
+ */
+export const EVENT_PORTRAITS = ['ev_coffee', 'ev_medal', 'ev_medal_trap', 'ev_notebook', 'ev_scissors', 'ev_plate'] as const;
+/**
+ * その人に絵の無い表情の代わり（左から順に探す。どれも無ければ通常絵）。イベント用の表情・特殊な表情は届いた人にだけあるので、
+ * 泣きの場面で通常の顔が出ないよう、近い顔に落とす（2026-12-02 の決め：cry→sad、laugh→smile、pale→surprise、tired→wary、resolve→normal、blush→smile）
+ */
+export const EXPR_FALLBACK: Readonly<Record<string, readonly string[]>> = {
+  cry: ['sad'], pale: ['surprise'], laugh: ['smile'], blush: ['smile'], resolve: ['normal'], tired: ['wary', 'sad'],
+  sp_shy: ['blush', 'smile'], sp_crysmile: ['cry', 'smile'], sp_sweet: ['smile'], sp_flustered: ['blush', 'surprise'],
+  sp_devil: ['smirk'], sp_dreamy: ['smile'], sp_smitten: ['smile'], sp_serious: ['resolve', 'normal'],
+  sp_softsmile: ['smile'], sp_sharp: ['wary', 'think'], sp_sparkle: ['laugh', 'smile'], sp_hurt: ['sad'], sp_beckon: ['sp_devil', 'smirk'],
+  sp_gentle: ['smile'], sp_tender: ['smile'], sp_charm: ['smirk', 'smile'], sp_honest: ['resolve', 'normal'], sp_puppy: ['laugh', 'smile'],
+  ev_medal_trap: ['sp_devil', 'smirk'], ev_medal: ['smile'],
+  // スタジオの出演者（番組の外の人）の表情
+  swoon: ['laugh', 'smile'], cringe: ['tired', 'wary'],
+};
 
 /** DAY1〜2 UI 納品（2026-11-30）の部品。public/assets/ui/v11/day12/<名前>.png。文字は入っていない（文言はゲーム側で重ねる） */
 export function day12Url(name: string): string | null {
@@ -152,8 +177,9 @@ export function nightWearPattern(id: string): string | null {
 }
 /** 昼の表情を部屋着の絵の表情に寄せる（部屋着は通常・笑顔・悲しい顔の 3 枚。ほかは近い顔で代用） */
 export function nightExprFor(expr: string): '' | '_smile' | '_sad' {
-  if (['smile', 'smirk', 'laugh', 'blush', 'night_smile', 'sp_shy', 'sp_crysmile', 'sp_sweet', 'sp_devil', 'sp_dreamy', 'sp_smitten'].includes(expr)) return '_smile';
-  if (['sad', 'cry', 'pale', 'tired'].includes(expr)) return '_sad';
+  if (['smile', 'smirk', 'laugh', 'blush', 'night_smile', 'sp_shy', 'sp_crysmile', 'sp_sweet', 'sp_devil', 'sp_dreamy', 'sp_smitten',
+    'sp_softsmile', 'sp_sparkle', 'sp_beckon', 'sp_gentle', 'sp_tender', 'sp_charm', 'sp_puppy', 'ev_coffee', 'ev_medal', 'ev_medal_trap', 'ev_notebook', 'ev_scissors', 'ev_plate'].includes(expr)) return '_smile';
+  if (['sad', 'cry', 'pale', 'tired', 'sp_hurt'].includes(expr)) return '_sad';
   return '';
 }
 /** 部屋着で出す時の表情名（portrait_<これ>）。部屋着で出さない時・絵が無い時は null */
@@ -186,6 +212,11 @@ export function portraitUrl(id: string, expr = 'normal'): string {
   const ex = styleOf(id)?.exprs;
   if (ex && !ex.includes(expr)) expr = styleOf(id)?.normal ?? 'normal';
   const folder = charFolder(id === 'host' ? 'host_observer' : id, heroGender);
+  // 絵の無い表情は近い顔へ（EXPR_FALLBACK）
+  if (!assetUrl(`characters/${folder}/portrait_${expr}`)) {
+    const alt = (EXPR_FALLBACK[expr] ?? []).flatMap((e) => [e, ...(EXPR_FALLBACK[e] ?? [])]).find((e) => !!assetUrl(`characters/${folder}/portrait_${e}`));
+    if (alt) expr = alt;
+  }
   const key = `portrait:${folder}:${expr}`;
   let url = cache.get(key);
   if (!url) {
@@ -367,7 +398,7 @@ function preloadExpressions(id: string): void {
     img.src = portraitUrl(id, e);
   }
   // 困りごとの表情・イベント用の表情・夜の部屋着は、その人に絵がある時だけ（イベント用は 2026-12-02 人物担当、主人公から届いた）
-  for (const e of [...CONDITION_EXPRESSIONS, ...EVENT_EXPRESSIONS, ...SPECIAL_EXPRESSIONS]) {
+  for (const e of [...CONDITION_EXPRESSIONS, ...EVENT_EXPRESSIONS, ...SPECIAL_EXPRESSIONS, ...EVENT_PORTRAITS]) {
     if (!assetUrl(`characters/${folder}/portrait_${e}`)) continue;
     const img = new Image();
     img.src = portraitUrl(id, e);

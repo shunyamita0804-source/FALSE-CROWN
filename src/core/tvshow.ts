@@ -1,0 +1,463 @@
+/**
+ * リアリティ番組として配信されている場面の決まり（2026-12-10 本人「デザイン作ってOK」→ 組み込み）。
+ * - 朝の番組：DAY 2 から毎朝 8:20、館のスクリーン（生活棟は食堂の壁、奈落棟は共同牢のモニター）で強制で見る。
+ *   昨夜の名場面（告白部屋の言葉・合コン・付き合い始め・脱落）と、視聴者の人気ランキング（順位と票数）。
+ *   ロザリー（とユリウス）はその時間、自分の個室にこもって見ない（12-10 本人）。
+ * - 告白部屋：夜 21:00〜23:00 に番組スタッフから呼ばれる。カメラの前で答えた言葉は、翌朝の番組で全員に流れる。
+ *   名指しされた人は放送を見て気持ちが動く（信用＝うれしい、警戒＝気まずい、気になる＝照れる・その恋人は妬く）。
+ *   NPC も夜ごとに 1〜2 人が呼ばれ、本音が流れる（主人公には情報になる）。
+ * - 合コンの夜：番組の演出。生活棟にセリーヌかランスがいる時だけ、1 大会 1 回、夕食の時間にリビングの食卓で。
+ *   席替え・「二人きりで話したい人」を全員が同時に選ぶ。両思いはカップル成立（NPC どうしは付き合い始めることもある）。
+ * 結果は固定しない：票は人の態度・知名度・昨日の出来事と乱数で決まり、主人公の補正はない。
+ */
+import data from '../data/tvshow.json';
+import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
+import { adjustRel, aliveIds, rel } from './state';
+import { addFriend } from './friendship';
+import { canDate, DATING, datingStore, isDating, partnersOf, startDating } from './dating';
+import { MARRIED, loverOf } from './lover';
+import { romanceOf } from './romance';
+import { fameOf } from './fame';
+import { heroFameLevel } from './heroJob';
+import { hashString } from './rng';
+import { CLOCK } from './clock';
+import type { GameState } from './types';
+
+export const TV_DATA = data as unknown as TvData;
+
+/** 調整値（仮。遊んだ感じで直す） */
+export const TV = {
+  /** 朝の番組の時刻（朝食の途中。奈落棟のそろい札 8:30 より前） */
+  showAt: CLOCK.breakfast + 20,
+  /** これを過ぎたら、その朝の番組は流さない（主人公が見られなかった） */
+  showUntil: CLOCK.free,
+  /** 告白部屋に呼ばれる時間帯（夜の部屋着の時間） */
+  confFrom: CLOCK.nightwear,
+  confTo: 23 * 60,
+  /** 合コンの夜の開始（夕食の時刻） */
+  goukonAt: CLOCK.dinner,
+  goukonUntil: CLOCK.bath,
+  /** 票の総数（DAY 2）と、1 日ごとの伸び */
+  votesBase: 1_200_000,
+  votesGrow: 0.18,
+  /** 話題（heat）の日ごとの残り方 */
+  heatKeep: 0.55,
+  /** 告白部屋の名指しの効き目（放送を見た相手の気持ち） */
+  trustFriend: 5,
+  trustLike: 4,
+  waryLike: -6,
+  waryTrust: -4,
+  loveFriend: 4,
+  loveLike: 5,
+  jealousHostility: 6,
+  /** NPC の告白の効き目（言われた相手の、言った人への好意） */
+  npcTrustLike: 3,
+  npcWaryLike: -4,
+  /** 合コン：隣に座った相手・両思いの相手 */
+  seatFriend: 4,
+  matchFriend: 8,
+  matchLike: 6,
+  npcMatchLike: 8,
+  /** 両思いの NPC どうしが付き合い始める見込み（NPC どうしの付き合いの組数の上限の中で） */
+  npcMatchDate: 0.5,
+  /** 合コンで、付き合っている相手が別の人を選んだ時 */
+  goukonJealousLike: -6,
+  goukonJealousHostility: 6,
+} as const;
+
+/** カメラへの態度（2026-12-09 本人で確定） */
+export type Attitude = 'enjoy' | 'fame' | 'used' | 'nervous' | 'cold' | 'fan';
+export const ATTITUDE: Partial<Record<NpcId, Attitude>> = {
+  npc_07_tachibana: 'enjoy', npc_18_lance: 'enjoy', npc_10_kujo: 'enjoy', npc_19_celine: 'enjoy',
+  npc_03_kurose: 'fame', npc_06_kiryu: 'fame',
+  npc_11_kisaragi: 'used', npc_04_mido: 'used',
+  npc_09_asahina: 'nervous', npc_20_marlene: 'nervous', npc_05_shiraishi: 'nervous',
+  npc_02_kanzaki: 'cold', npc_15_helena: 'cold', npc_16_yulia: 'cold',
+  npc_17_allen: 'fan',
+};
+export const attitudeOf = (id: CharId): Attitude => (id === 'hero' ? 'fame' : ATTITUDE[id as NpcId] ?? 'used');
+/** 態度ごとの、見ている人の付きやすさ（映り方） */
+const ATT_POP: Record<Attitude, number> = { enjoy: 1.15, fame: 1.08, used: 1.1, fan: 1.05, nervous: 0.95, cold: 0.93 };
+
+/** 朝の番組を見ない人（その時間は個室にこもる。12-10 本人：ロザリー・ユリウス） */
+export const SKIPS_SHOW: ReadonlySet<string> = new Set(['npc_11_kisaragi', 'npc_02_julius']);
+/** 合コンの言い出しになる人（どちらかが生活棟にいる時だけ起きる） */
+export const GOUKON_KEYS: readonly NpcId[] = ['npc_19_celine', 'npc_18_lance'];
+
+// ---------------- 状態 ----------------
+
+export type ConfKind = 'trust' | 'wary' | 'love' | 'win';
+export interface ConfAnswer { kind: ConfKind; who?: CharId; stance?: 'strong' | 'humble' | 'silent' }
+export interface NpcClip { by: NpcId; kind: 'trust' | 'wary'; who: CharId }
+export interface GoukonResult {
+  day: number;
+  seats: CharId[];
+  picks: Partial<Record<CharId, CharId | null>>;
+  pairs: [CharId, CharId][];
+  /** 付き合い始めた NPC どうし */
+  dated: [CharId, CharId][];
+  heroPlayed: boolean;
+}
+export interface TvState {
+  /** 朝の番組の順位（日ごと。主人公も入る） */
+  votes: Record<number, Partial<Record<CharId, number>>>;
+  /** 流した朝 */
+  shown: number[];
+  /** 話題（昨日の出来事で上がる。日ごとに減る） */
+  heat: Partial<Record<CharId, number>>;
+  heatDay?: number;
+  /** 告白部屋：主人公の答え（夜ごと）・呼ばれた夜・断った夜・NPC の本音 */
+  conf: Record<number, ConfAnswer[]>;
+  confCalled: number[];
+  confSkipped: number[];
+  confNpc: Record<number, NpcClip[]>;
+  /** 合コンの夜（1 大会 1 回） */
+  goukon?: GoukonResult;
+}
+
+export function tvOf(s: GameState): TvState {
+  const st = s as GameState & { tv?: TvState };
+  st.tv ??= { votes: {}, shown: [], heat: {}, conf: {}, confCalled: [], confSkipped: [], confNpc: {} };
+  return st.tv;
+}
+
+const live = (s: GameState, id: CharId): boolean => !!s.actors[id]?.alive;
+const genderOf = (s: GameState, id: CharId): 'm' | 'f' => (id === 'hero' ? s.hero.gender : NPC_BY_ID[id as NpcId].gender);
+/** 乱数（日・鍵で決まる。セーブし直しても同じ朝は同じ結果） */
+const roll = (s: GameState, key: string): number => (hashString(`${s.seed}:${key}`) % 10_000) / 10_000;
+
+export function addHeat(s: GameState, id: CharId, v: number): void {
+  const tv = tvOf(s);
+  tv.heat[id] = (tv.heat[id] ?? 0) + v;
+}
+
+// ---------------- 人気ランキング ----------------
+
+export interface RankRow { id: CharId; votes: number; rank: number; prev?: number; move: 'up' | 'down' | 'same' | 'new' }
+
+/** 昨日の出来事から話題を足す（朝の番組の前に 1 日 1 回） */
+function settleHeat(s: GameState): void {
+  const tv = tvOf(s);
+  if (tv.heatDay === s.day) return;
+  tv.heatDay = s.day;
+  for (const k of Object.keys(tv.heat) as CharId[]) tv.heat[k] = (tv.heat[k] ?? 0) * TV.heatKeep;
+  const y = s.history.find((h) => h.day === s.day - 1);
+  if (y) {
+    // クラウン・マッチの上位と最下位（最下位も見せ場）
+    const r = y.mainRanking ?? [];
+    r.slice(0, 3).forEach((id, i) => addHeat(s, id, 3 - i));
+    if (r.length) addHeat(s, r[r.length - 1], 1);
+    // 奈落マッチを勝ち残った人
+    for (const id of y.prisonRanking ?? []) if (!y.eliminated.includes(id)) addHeat(s, id, 1.2);
+  }
+  // 昨日の出来事に出た回数（映った時間）。多い人ほど少し上がる
+  const seen: Partial<Record<CharId, number>> = {};
+  for (const f of s.facts) if (f.day === s.day - 1) for (const a of f.actors) seen[a] = (seen[a] ?? 0) + 1;
+  for (const [id, n] of Object.entries(seen) as [CharId, number][]) addHeat(s, id, Math.min(2.5, n * 0.25));
+  // 付き合っている人・恋人
+  const d = s.dating;
+  if (d) for (const p of d.pairs) if (!p.ended) { addHeat(s, p.a, 0.6); addHeat(s, p.b, 0.6); }
+  for (const id of aliveIds(s)) if (id !== 'hero' && loverOf(s) === id) { addHeat(s, id, 0.8); addHeat(s, 'hero', 0.8); }
+}
+
+/** その朝の票（主人公を含む、残っている全員）。同じ朝は同じ数字 */
+export function rankingFor(s: GameState): RankRow[] {
+  settleHeat(s);
+  const tv = tvOf(s);
+  const ids = aliveIds(s);
+  const score = (id: CharId): number => {
+    const att = ATT_POP[attitudeOf(id)];
+    const fame = id === 'hero' ? [0, 0.12, 0.25][heroFameLevel(s)] : ({ famous: 0.25, known: 0.12, none: 0 } as const)[fameOf(id)];
+    const heat = tv.heat[id] ?? 0;
+    // 前の朝の勢い（上位の人は見られやすい）
+    const prev = tv.votes[s.day - 1]?.[id];
+    const mom = prev ? 0.15 : 0;
+    const noise = 0.82 + roll(s, `tv:${s.day}:${id}`) * 0.36;
+    return Math.max(0.2, (att + fame + mom + heat * 0.09) * noise);
+  };
+  const sc = ids.map((id) => ({ id, v: score(id) ** 2.2 }));
+  const sum = sc.reduce((a, b) => a + b.v, 0) || 1;
+  const total = Math.round(TV.votesBase * (1 + TV.votesGrow * Math.max(0, s.day - 2)));
+  const rows = sc.map(({ id, v }) => ({ id, votes: Math.round((total * v) / sum / 10) * 10 }))
+    .sort((a, b) => b.votes - a.votes || (a.id < b.id ? -1 : 1));
+  const prevDay = Object.keys(tv.votes).map(Number).filter((d) => d < s.day).sort((a, b) => b - a)[0];
+  const prevRank = prevDay ? rankOrder(tv.votes[prevDay]) : null;
+  const out: RankRow[] = rows.map((r, i) => {
+    const p = prevRank ? prevRank.indexOf(r.id) : -1;
+    const prev = p >= 0 ? p + 1 : undefined;
+    const move: RankRow['move'] = prev === undefined ? (prevRank ? 'new' : 'same') : prev > i + 1 ? 'up' : prev < i + 1 ? 'down' : 'same';
+    return { id: r.id, votes: r.votes, rank: i + 1, prev, move };
+  });
+  tv.votes[s.day] = Object.fromEntries(out.map((r) => [r.id, r.votes]));
+  return out;
+}
+const rankOrder = (v: Partial<Record<CharId, number>>): CharId[] => (Object.entries(v) as [CharId, number][]).sort((a, b) => b[1] - a[1]).map(([id]) => id);
+
+/** 主人公の順位の帯（スタジオの一言を選ぶ） */
+export function heroBand(rows: RankRow[]): 'top' | 'mid' | 'low' {
+  const r = rows.find((x) => x.id === 'hero')?.rank ?? rows.length;
+  if (r <= 3) return 'top';
+  if (r > rows.length - 3) return 'low';
+  return 'mid';
+}
+
+// ---------------- 昨夜の名場面 ----------------
+
+export type HighlightKind = 'confTrust' | 'confWary' | 'confLove' | 'confLoveRival' | 'confStrong' | 'confHumble' | 'confSilent' | 'npcConfTrust' | 'npcConfWary' | 'goukon' | 'goukonNone' | 'dating' | 'elim' | 'quiet';
+export interface Highlight { kind: HighlightKind; a?: CharId; b?: CharId; pairs?: [CharId, CharId][] }
+
+/** 昨夜（前の日）の名場面を、多くて 3 つ。主人公の告白・合コン・付き合い始め・脱落・NPC の本音の順 */
+export function highlightsFor(s: GameState): Highlight[] {
+  const tv = tvOf(s);
+  const y = s.day - 1;
+  const out: Highlight[] = [];
+  const g = tv.goukon;
+  if (g && g.day === y) out.push(g.pairs.length ? { kind: 'goukon', pairs: g.pairs } : { kind: 'goukonNone' });
+  for (const c of tv.conf[y] ?? []) {
+    if (c.kind === 'win') out.push({ kind: c.stance === 'strong' ? 'confStrong' : c.stance === 'humble' ? 'confHumble' : 'confSilent' });
+    else if (!c.who) out.push({ kind: 'confSilent' });
+    else if (c.kind === 'trust') out.push({ kind: 'confTrust', a: c.who });
+    else if (c.kind === 'wary') out.push({ kind: 'confWary', a: c.who });
+    else {
+      const rival = partnersOf(s, c.who).find((x) => x !== 'hero');
+      out.push(rival ? { kind: 'confLoveRival', a: c.who, b: rival } : { kind: 'confLove', a: c.who });
+    }
+  }
+  const dated = (s.dating?.pairs ?? []).filter((p) => p.day === y && p.a !== 'hero' && p.b !== 'hero' && !(g?.day === y && g.dated.some(([a, b]) => (a === p.a && b === p.b) || (a === p.b && b === p.a))));
+  for (const p of dated.slice(0, 1)) out.push({ kind: 'dating', a: p.a, b: p.b });
+  const h = s.history.find((x) => x.day === y);
+  for (const id of (h?.eliminated ?? []).slice(0, 1)) out.push({ kind: 'elim', a: id });
+  for (const c of (tv.confNpc[y] ?? []).slice(0, 1)) out.push({ kind: c.kind === 'trust' ? 'npcConfTrust' : 'npcConfWary', a: c.by, b: c.who });
+  // 主人公の告白は全部流す（言ったことが流れるのが告白部屋の意味）。ほかは合わせて 3 つまで
+  const mine = out.filter((x) => x.kind.startsWith('conf'));
+  const rest = out.filter((x) => !x.kind.startsWith('conf'));
+  const pick = [...rest.slice(0, 1), ...mine, ...rest.slice(1)].slice(0, Math.max(3, mine.length + 1));
+  return pick.length ? pick : [{ kind: 'quiet' }];
+}
+
+/**
+ * 放送を見た人の気持ちを動かす（朝の番組のあと 1 回）。名指しされた人は見ていなくても、ほかの人から聞く（効き目は同じ）
+ */
+export function applyAired(s: GameState): void {
+  const tv = tvOf(s);
+  const y = s.day - 1;
+  const key = `tvAired:${y}`;
+  if (s.flags[key]) return;
+  s.flags[key] = true;
+  for (const c of tv.conf[y] ?? []) {
+    if (c.kind === 'win') { addHeat(s, 'hero', c.stance === 'silent' ? -0.6 : 1.4); continue; }
+    if (!c.who) { addHeat(s, 'hero', -0.5); continue; }
+    const w = c.who;
+    if (!live(s, w)) continue;
+    addHeat(s, 'hero', 1.2);
+    addHeat(s, w, 0.8);
+    if (w === 'hero') continue;
+    if (c.kind === 'trust') { addFriend(s, 'hero', w, TV.trustFriend, `tv:trust:${y}`); adjustRel(s, w, 'hero', { like: TV.trustLike, trust: 3 }); }
+    else if (c.kind === 'wary') { adjustRel(s, w, 'hero', { like: TV.waryLike, trust: TV.waryTrust, wary: 6 }); }
+    else if (c.kind === 'love') {
+      if (romanceOf(w) > 0 && !MARRIED.has(w)) { addFriend(s, 'hero', w, TV.loveFriend, `tv:love:${y}`); adjustRel(s, w, 'hero', { like: TV.loveLike }); }
+      // 付き合っている相手は妬く
+      for (const p of partnersOf(s, w)) if (p !== 'hero' && live(s, p)) adjustRel(s, p, 'hero', { hostility: TV.jealousHostility, like: -3 });
+    }
+  }
+  for (const c of tv.confNpc[y] ?? []) {
+    if (!live(s, c.by) || !live(s, c.who) || c.who === 'hero') continue;
+    adjustRel(s, c.who, c.by, { like: c.kind === 'trust' ? TV.npcTrustLike : TV.npcWaryLike });
+  }
+}
+
+// ---------------- 告白部屋 ----------------
+
+/** 今夜、主人公が呼ばれる時刻（分）。夜ごとに決まる */
+export function confCallAt(s: GameState): number {
+  return TV.confFrom + 10 + Math.floor(roll(s, `conf:${s.day}`) * (TV.confTo - TV.confFrom - 40));
+}
+
+/** 今夜の問い（3 つ）。信用・警戒は毎回、3 つ目は色恋のある時は「気になる人」、なければ「優勝できる？」 */
+export function confQuestions(s: GameState): ConfKind[] {
+  const third: ConfKind = romanceCandidates(s).length && roll(s, `confq:${s.day}`) < 0.6 ? 'love' : 'win';
+  return ['trust', 'wary', third];
+}
+/** 「気になる人」に選べる人（異性・色恋あり・同じ大会に残っている） */
+export function romanceCandidates(s: GameState): NpcId[] {
+  return aliveIds(s).filter((id): id is NpcId => id !== 'hero' && genderOf(s, id) !== s.hero.gender && romanceOf(id) > 0);
+}
+
+export function recordConfession(s: GameState, answers: ConfAnswer[]): void {
+  const tv = tvOf(s);
+  tv.conf[s.day] = answers;
+  if (!tv.confCalled.includes(s.day)) tv.confCalled.push(s.day);
+}
+
+/** NPC の告白（夜ごとに 1〜2 人）。好意のいちばん高い相手を「信用」、いちばん低い相手を「警戒」と言う */
+export function npcConfessions(s: GameState): NpcClip[] {
+  const tv = tvOf(s);
+  if (tv.confNpc[s.day]) return tv.confNpc[s.day];
+  const npcs = aliveIds(s).filter((id): id is NpcId => id !== 'hero');
+  const out: NpcClip[] = [];
+  const n = npcs.length >= 6 ? 2 : 1;
+  const order = [...npcs].sort((a, b) => roll(s, `cn:${s.day}:${a}`) - roll(s, `cn:${s.day}:${b}`));
+  for (const by of order.slice(0, n)) {
+    const others = aliveIds(s).filter((x) => x !== by);
+    if (!others.length) continue;
+    const likes = others.map((x) => ({ x, v: rel(s, by, x).like + rel(s, by, x).trust * 0.3 })).sort((a, b) => b.v - a.v);
+    const wary = roll(s, `cnk:${s.day}:${by}`) < 0.45;
+    out.push(wary ? { by, kind: 'wary', who: likes[likes.length - 1].x } : { by, kind: 'trust', who: likes[0].x });
+  }
+  tv.confNpc[s.day] = out;
+  return out;
+}
+
+// ---------------- 合コンの夜 ----------------
+
+/** 今夜が合コンの夜になれるか（生活棟の人で、男女とも 2 人以上・セリーヌかランスがいる・1 大会 1 回・DAY 2 から） */
+export function goukonPossible(s: GameState): boolean {
+  if (s.day < 2 || tvOf(s).goukon) return false;
+  const here = livingMembers(s);
+  if (!GOUKON_KEYS.some((k) => here.includes(k))) return false;
+  const m = here.filter((x) => genderOf(s, x) === 'm').length;
+  return m >= 2 && here.length - m >= 2;
+}
+/** 今夜が合コンの夜か（できる夜のうち、DAY 2・3 は半々、DAY 4 からは必ず。夜ごとに決まる） */
+export function goukonTonight(s: GameState): boolean {
+  return goukonPossible(s) && (s.day >= 4 || roll(s, `gk:${s.day}`) < 0.55);
+}
+export function livingMembers(s: GameState): CharId[] {
+  return aliveIds(s).filter((id) => s.actors[id].house === 'living');
+}
+
+/** 席（8 人まで）。セリーヌ・ランス・主人公を先に、残りは色恋の強い順。男女が交互になるように並べる */
+export function goukonSeats(s: GameState): CharId[] {
+  const here = livingMembers(s);
+  const rank = (id: CharId) => (id === 'hero' || GOUKON_KEYS.includes(id as NpcId) ? 10 : MARRIED.has(id) ? -1 : romanceOf(id)) + roll(s, `gs:${s.day}:${id}`) * 0.2;
+  const pick = [...here].sort((a, b) => rank(b) - rank(a)).slice(0, 8);
+  const ms = pick.filter((x) => genderOf(s, x) === 'm');
+  const fs = pick.filter((x) => genderOf(s, x) === 'f');
+  const seats: CharId[] = [];
+  while (ms.length || fs.length) {
+    if (ms.length) seats.push(ms.shift()!);
+    if (fs.length) seats.push(fs.shift()!);
+  }
+  return seats;
+}
+
+/** 選べる相手（異性。いなければ全員） */
+export function goukonTargets(s: GameState, seats: CharId[], who: CharId): CharId[] {
+  const opp = seats.filter((x) => x !== who && genderOf(s, x) !== genderOf(s, who));
+  return opp.length ? opp : seats.filter((x) => x !== who);
+}
+
+/** NPC の「二人きりで話したい人」。既婚の人は選ばない。好意・色恋・乱数で決まる（結果は固定しない） */
+export function npcGoukonPick(s: GameState, seats: CharId[], npc: NpcId, near?: CharId): CharId | null {
+  if (MARRIED.has(npc) || romanceOf(npc) <= 0) return null;
+  const ts = goukonTargets(s, seats, npc).filter((x) => !MARRIED.has(x));
+  if (!ts.length) return null;
+  const devotedTo = s.dating?.devoted[npc] ?? (loverOf(s) === npc ? 'hero' : undefined);
+  const score = (x: CharId): number => {
+    if (devotedTo) return x === devotedTo ? 100 : -100;
+    const r = rel(s, npc, x);
+    let v = r.like + r.trust * 0.2 - r.hostility * 0.5 + romanceOf(x === 'hero' ? npc : x) * 10;
+    if (isDating(s, npc, x)) v += 25;
+    if (near === x) v += 8;
+    return v + roll(s, `gp:${s.day}:${npc}:${x}`) * 30;
+  };
+  const best = [...ts].sort((a, b) => score(b) - score(a))[0];
+  // 気持ちが薄い時は選ばない（全員が誰かを選ぶとは限らない）
+  return score(best) < 6 ? null : best;
+}
+
+/** 合コンの結果を決めて、関係を動かす。heroPick が undefined なら主人公は出ていない */
+export function resolveGoukon(s: GameState, seats: CharId[], heroPick: CharId | null | undefined, heroNear?: CharId): GoukonResult {
+  const picks: Partial<Record<CharId, CharId | null>> = {};
+  for (const id of seats) if (id !== 'hero') picks[id] = npcGoukonPick(s, seats, id as NpcId, id === heroNear ? 'hero' : undefined);
+  if (heroPick !== undefined) picks.hero = heroPick;
+  const pairs: [CharId, CharId][] = [];
+  for (const a of seats) {
+    const b = picks[a];
+    if (b && picks[b] === a && a < b) pairs.push([a, b]);
+  }
+  const dated: [CharId, CharId][] = [];
+  const npcPairs = () => (s.dating?.pairs ?? []).filter((p) => p.a !== 'hero' && p.b !== 'hero').length;
+  for (const [a, b] of pairs) {
+    addHeat(s, a, 2);
+    addHeat(s, b, 2);
+    if (a === 'hero' || b === 'hero') {
+      const o = (a === 'hero' ? b : a) as NpcId;
+      addFriend(s, 'hero', o, TV.matchFriend, `goukon:${s.day}`);
+      adjustRel(s, o, 'hero', { like: TV.matchLike });
+    } else {
+      adjustRel(s, a, b, { like: TV.npcMatchLike });
+      adjustRel(s, b, a, { like: TV.npcMatchLike });
+      if (canDate(s, a, b) && npcPairs() < DATING.npcPairsMax && roll(s, `gd:${s.day}:${a}:${b}`) < TV.npcMatchDate) {
+        startDating(s, a, b);
+        dated.push([a, b]);
+      }
+    }
+  }
+  // 付き合っている相手が、別の人を選んだ
+  for (const a of seats) {
+    const b = picks[a];
+    if (!b) continue;
+    for (const p of partnersOf(s, a)) if (p !== b && seats.includes(p) && p !== 'hero') adjustRel(s, p, a, { like: TV.goukonJealousLike, hostility: TV.goukonJealousHostility });
+  }
+  for (const k of GOUKON_KEYS) if (seats.includes(k)) addHeat(s, k, 1);
+  const r: GoukonResult = { day: s.day, seats, picks, pairs, dated, heroPlayed: heroPick !== undefined };
+  tvOf(s).goukon = r;
+  void datingStore(s);
+  return r;
+}
+
+/** 隣に座った相手と話した（席替え） */
+export function goukonSeatTalk(s: GameState, who: CharId): void {
+  if (who === 'hero' || !live(s, who)) return;
+  addFriend(s, 'hero', who as NpcId, TV.seatFriend, `goukonSeat:${s.day}`);
+  adjustRel(s, who, 'hero', { like: 3 });
+}
+
+/** 合コンで、その人が最初に頼む一杯（好みの近い人と同じなら会話が弾む） */
+export const DRINKS = ['wine', 'champagne', 'cocktail', 'beer', 'softdrink', 'snack'] as const;
+export type Drink = (typeof DRINKS)[number];
+const DRINK_OF: Partial<Record<NpcId, Drink>> = {
+  npc_19_celine: 'champagne', npc_18_lance: 'cocktail', npc_10_kujo: 'wine', npc_06_kiryu: 'softdrink', npc_04_mido: 'wine',
+  npc_05_shiraishi: 'cocktail', npc_03_kurose: 'cocktail', npc_17_allen: 'beer', npc_16_yulia: 'softdrink', npc_09_asahina: 'softdrink',
+  npc_02_kanzaki: 'wine', npc_07_tachibana: 'beer', npc_15_helena: 'wine', npc_20_marlene: 'beer', npc_11_kisaragi: 'champagne',
+};
+export const drinkOf = (id: CharId): Drink => DRINK_OF[id as NpcId] ?? 'wine';
+
+// ---------------- 文の名前の差し込み ----------------
+
+/** 台詞の {a} {b} {hero} {votes} を埋める（{short:id} の形にして、表示は fillLine に任せる） */
+export function fillTv(s: GameState, text: string, v: { a?: CharId; b?: CharId; votes?: string; m?: CharId } = {}): string {
+  const nm = (id?: CharId) => (!id ? '' : id === 'hero' ? s.hero.name : `{short:${id}}`);
+  return text
+    .replace(/\{a\}/g, nm(v.a))
+    .replace(/\{b\}/g, nm(v.b))
+    .replace(/\{hero\}/g, s.hero.name)
+    .replace(/\{votes\}/g, v.votes ?? '');
+}
+export const fmtVotes = (n: number): string => n.toLocaleString('ja-JP');
+
+// ---------------- データの形 ----------------
+
+export type TvLine = { s: string; t: string; e?: string };
+interface HL { telop: string; lines: TvLine[]; comments: string[] }
+interface TvData {
+  show: {
+    openFirst: TvLine[]; open: TvLine[][]; highlightIntro: TvLine[]; rankIntro: TvLine[]; rankIntroFirst: TvLine[]; half: TvLine[];
+    call: string; missed: string;
+    lowest: TvLine[]; firstNew: TvLine[]; firstSame: TvLine[]; heroBand: Record<'top' | 'mid' | 'low', TvLine[]>; absent: TvLine[]; close: TvLine[][];
+  };
+  react: { top: Record<Attitude, string[]>; low: Record<Attitude, string[]>; hero: Record<'top' | 'mid' | 'low', string> };
+  highlights: Record<HighlightKind, HL>;
+  confession: {
+    call: string; callTitle: string; go: string; skip: string; skipHint: string; enterFirst: TvLine[]; enter: TvLine[]; allenFirst: TvLine[]; staff: string;
+    q: Record<ConfKind, string>; none: string; win: Record<'strong' | 'humble' | 'silent', string>; say: Record<'trust' | 'wary' | 'love' | 'none', string>; out: TvLine[]; toast: string;
+  };
+  goukon: {
+    announce: TvLine[]; openLance: TvLine[]; openCeline: TvLine[]; openMarried: TvLine[]; drinkQ: string; drinks: Record<Drink, string>; drinkSame: TvLine[];
+    toast: TvLine[]; banter: TvLine[]; seatQ: string; seatTalk: Record<string, TvLine[]>; pickQ: string; pickNone: string; reveal: string; arrow: string; arrowNone: string;
+    match: string; matchNone: string; matchHero: TvLine[]; matchHeroLines: Record<string, TvLine[]>; heroMissed: TvLine[]; heroChosenBy: string; jealous: TvLine[]; close: TvLine[]; toastDone: string; fieldTitle: string;
+    go: string; skip: string; skipHint: string; seatHint: string;
+  };
+  studioIntro: string; rankTitle: string; votes: string; new: string; skip: string; onair: string;
+}

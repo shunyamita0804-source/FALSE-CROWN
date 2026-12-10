@@ -59,7 +59,8 @@ describe('データ', () => {
         expect(v.options.length, sc.id).toBeLessThanOrEqual(4);
         for (const l of [...v.pre, ...v.options.flatMap((o) => o.lines), ...(sc.post ?? [])]) {
           expect(l.s === 'narrator' || l.s === 'hero' || m.includes(l.s as NpcId), `${sc.id}:${l.s}`).toBe(true);
-          if (l.e) expect(EXPR, `${sc.id}:${l.e}`).toContain(l.e);
+          // 出来事の立ち絵（ev_*）と特殊な表情（sp_*）は、絵の無い人には近い表情で出る（ui/art.ts の EXPR_FALLBACK）
+          if (l.e && !/^(ev|sp)_/.test(l.e)) expect(EXPR, `${sc.id}:${l.e}`).toContain(l.e);
           for (const [, id] of l.t.matchAll(/\{short:(\w+)\}/g)) expect(m, `${sc.id}:${id}`).toContain(id);
         }
         for (const o of v.options) {

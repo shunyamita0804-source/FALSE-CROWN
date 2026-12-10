@@ -16,7 +16,7 @@ import { playBirthdayAsk } from './birthday';
 
 let busy = false;
 /** 切り出しの表情 */
-const OPEN_FACE: Record<string, string> = { rumor_reached: 'anger', spec_prisonBack: 'sad', spec_lowest: 'sad', spec_triangle: 'wary', spec_alone: 'think', job_neet2: 'wary', job_host: 'smirk', job_actor: 'smirk', job_exec: 'think', job_elite: 'think' };
+const OPEN_FACE: Record<string, string> = { spec_beg: 'ev_medal', rumor_reached: 'anger', spec_prisonBack: 'sad', spec_lowest: 'sad', spec_triangle: 'wary', spec_alone: 'think', job_neet2: 'wary', job_host: 'smirk', job_actor: 'smirk', job_exec: 'think', job_elite: 'think' };
 export const talkEventBusy = (): boolean => busy;
 
 /** その人との会話の始めに、頼まれごとか会話イベントを流す（流したら true） */
