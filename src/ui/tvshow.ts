@@ -417,12 +417,12 @@ export function pickPartner(title: string, opts: { value: string; label: string;
 }
 
 /** 答えの一斉公開：全員の「→ 相手」を並べ、両思いを光らせる。押すと閉じる */
-export function revealPicks(title: string, rows: { from: string; fromName: string; to: string | null; toName: string; match: boolean; me: boolean }[], matchText: string[]): Promise<void> {
+export function revealPicks(title: string, rows: { from: string; fromName: string; to: string | null; toName: string; match: boolean; me: boolean }[], matchText: string[], noneText = ''): Promise<void> {
   return new Promise((res) => {
     const list = h('div', { class: 'gk-arrows' }, ...rows.map((r, i) => h('div', { class: `gk-arrow${r.match ? ' match' : ''}${r.me ? ' me' : ''}`, style: `--d:${i * 0.18}s` },
       face(r.from, 'gk-a-face'), h('span', { class: 'gk-a-name' }, r.fromName), h('span', { class: 'gk-a-to' }, '→'),
       r.to ? face(r.to, 'gk-a-face') : h('span', { class: 'gk-a-face none' }), h('span', { class: 'gk-a-name' }, r.toName))));
-    const matches = h('div', { class: 'gk-matches', style: `--d:${rows.length * 0.18 + 0.3}s` }, ...matchText.map((t) => h('div', { class: 'gk-match' }, img('gk_toast_spark', 'gk-spark'), h('span', null, t))));
+    const matches = h('div', { class: 'gk-matches', style: `--d:${rows.length * 0.18 + 0.3}s` }, ...(matchText.length ? matchText.map((t) => h('div', { class: 'gk-match' }, img('gk_toast_spark', 'gk-spark'), h('span', null, t))) : [h('div', { class: 'gk-match none' }, noneText)]));
     const root = gkRoot(
       h('div', { class: 'gk-panel gk-reveal' }, h('div', { class: 'gk-title' }, title), list, matches, h('div', { class: 'tv-tel-next' }, '▼')),
       'tap-next', () => { Sound.se('click'); closeLayer(layer); res(); });

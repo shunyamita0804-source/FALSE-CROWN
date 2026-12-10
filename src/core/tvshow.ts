@@ -456,7 +456,7 @@ interface TvData {
   goukon: {
     announce: TvLine[]; openLance: TvLine[]; openCeline: TvLine[]; openMarried: TvLine[]; drinkQ: string; drinks: Record<Drink, string>; drinkSame: TvLine[];
     toast: TvLine[]; banter: TvLine[]; seatQ: string; seatTalk: Record<string, TvLine[]>; pickQ: string; pickNone: string; reveal: string; arrow: string; arrowNone: string;
-    match: string; matchHero: TvLine[]; matchHeroLines: Record<string, TvLine[]>; heroMissed: TvLine[]; heroChosenBy: string; jealous: TvLine[]; close: TvLine[]; toastDone: string; fieldTitle: string;
+    match: string; matchNone: string; matchHero: TvLine[]; matchHeroLines: Record<string, TvLine[]>; heroMissed: TvLine[]; heroChosenBy: string; jealous: TvLine[]; close: TvLine[]; toastDone: string; fieldTitle: string;
     go: string; skip: string; skipHint: string; seatHint: string;
   };
   studioIntro: string; rankTitle: string; votes: string; new: string; skip: string; onair: string;

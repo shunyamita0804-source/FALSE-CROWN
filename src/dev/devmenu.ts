@@ -602,7 +602,7 @@ export function devMenu(): Promise<GameState | null> {
         s.flags.devConf = true;
       } else {
         const key = (['npc_19_celine', 'npc_18_lance'] as NpcId[]).find((id) => s.actors[id]?.alive);
-        if (!key) { await alertDialog('開始できません', 'セリーヌもランスもいない大会でした。もう一度試してください。'); return; }
+        if (!key) { await alertDialog('開始できません', `${NPC_BY_ID.npc_19_celine.name}も${NPC_BY_ID.npc_18_lance.name}もいない大会でした。もう一度試してください。`); return; }
         s.actors[key].house = 'living';
         for (const id of others) if (s.actors[id].house === 'living') placeIn(s, id, 'dining');
         placeIn(s, 'hero', 'dining');

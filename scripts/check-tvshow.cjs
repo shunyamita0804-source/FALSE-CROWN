@@ -13,11 +13,14 @@ const { chromium, devices } = require('playwright');
     const ctx = await browser.newContext({ ...dev, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
     const errs = []; page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); page.on('pageerror', (e) => errs.push(String(e)));
-    await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
+    // 顔ぶれは追加の 5 人を入れた 11 人（合コンにはセリーヌかランスが要る）
+    await page.goto('http://localhost:4173/FALSE-CROWN/');
+    await page.evaluate(() => localStorage.setItem('fc_dev_cast', 'npc_02_kanzaki,npc_03_kurose,npc_04_mido,npc_05_shiraishi,npc_06_kiryu,npc_09_asahina,npc_11_kisaragi,npc_16_yulia,npc_17_allen,npc_18_lance,npc_19_celine'));
+    await page.reload(); await page.waitForTimeout(1500);
     await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
     await page.getByRole('button', { name: label }).tap();
     const seen = new Set();
-    const shot = async (k) => { if (out && !seen.has(`shot_${k}`)) { seen.add(`shot_${k}`); await page.waitForTimeout(700); await page.screenshot({ path: `${out}/tv_${tag}_${k}.png` }); } };
+    const shot = async (k) => { if (out && !seen.has(`shot_${k}`)) { seen.add(`shot_${k}`); await page.waitForTimeout(k === 'reveal' || k === 'rankTop' || k === 'clip' ? 2600 : 700); await page.screenshot({ path: `${out}/tv_${tag}_${k}.png` }); } };
     let done = false;
     for (let i = 0; i < 900 && !done; i++) {
       await page.waitForTimeout(140);
@@ -34,6 +37,7 @@ const { chromium, devices } = require('playwright');
           const pk = [...ov.querySelectorAll('.tv-pick')];
           if (pk.length) return 'cfpick';
           if (ov.classList.contains('cf-ov')) return 'cf';
+          if (m === 'rank' && ov.querySelector('.tv-row.lit[data-rank="1"]')) return 'rankTop';
           if (m === 'rank' && ov.querySelectorAll('.tv-row.lit').length >= 3) return 'rank';
           return m;
         }
@@ -47,12 +51,12 @@ const { chromium, devices } = require('playwright');
       });
       if (!k) continue;
       seen.add(k);
-      if (['wide', 'talk', 'clip', 'rank', 'cfpick', 'cf', 'drink', 'seat', 'card', 'reveal'].includes(k)) await shot(k);
+      if (['wide', 'talk', 'clip', 'rank', 'rankTop', 'cfpick', 'cf', 'drink', 'seat', 'card', 'reveal'].includes(k)) await shot(k);
       if (k === 'story' && tag === 'goukon') await shot('story');
       await page.evaluate((k) => {
         const click = (el) => el && el.click();
         if (k === 'cfpick') { const ps = [...document.querySelectorAll('.tv-ov .tv-pick')]; click(ps[ps.length > 3 ? 1 : 0]); return; }
-        if (['wide', 'talk', 'clip', 'rank', 'cf'].includes(k)) { click(document.querySelector('.tv-ov')); return; }
+        if (['wide', 'talk', 'clip', 'rank', 'rankTop', 'cf'].includes(k)) { click(document.querySelector('.tv-ov')); return; }
         if (k === 'drink') { click(document.querySelector('.gk-drink')); return; }
         if (k === 'seat') { click(document.querySelector('.gk-slot:not(.me)')); return; }
         if (k === 'card') { click(document.querySelector('.gk-card:not(.off)') || document.querySelector('.gk-none')); return; }

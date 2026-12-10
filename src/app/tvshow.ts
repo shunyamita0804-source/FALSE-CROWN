@@ -365,7 +365,7 @@ async function playGoukon(): Promise<void> {
     await revealPicks(fillLine(K.reveal), seats.map((id) => {
       const to = res.picks[id] ?? null;
       return { from: id, fromName: nameOf(s, id), to, toName: to ? nameOf(s, to) : K.pickNone, match: !!to && paired(id) && res.picks[to] === id, me: id === 'hero' };
-    }), res.pairs.map(([a, b]) => fillT(s, K.match, { a, b })));
+    }), res.pairs.map(([a, b]) => fillT(s, K.match, { a, b })), K.matchNone);
     // 主人公の結果
     const out: TvLine[] = [];
     const mine = res.pairs.find(([a, b]) => a === 'hero' || b === 'hero');

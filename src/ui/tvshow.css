@@ -56,7 +56,7 @@
 /* ワイプ */
 .tv-wipe { position: absolute; right: 60px; width: 310px; height: 240px; display: none; z-index: 4; }
 .tv-wipe.on { display: block; }
-.tv-wipe.w0 { top: 90px; } .tv-wipe.w1 { top: 345px; }
+.tv-wipe.w0 { top: 70px; } .tv-wipe.w1 { top: 322px; }
 .tv-wipe-in { position: absolute; inset: 7px; border-radius: 18px; background: linear-gradient(180deg, #f6dbe9, #c9b2dd) ; background-size: 150% auto; background-position: 50% 30%; background-repeat: no-repeat; }
 .tv-wipe-in[style*="url"] { background-color: #ead2e4; }
 .tv-wipe::after { border-width: 24px; border-image: var(--tv-wipe) 48 stretch; }
@@ -138,7 +138,7 @@
 @keyframes tvFlash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ===== 告白部屋 ===== */
-.cf-person { position: absolute; left: 470px; top: 64px; width: 620px; height: 827px; background: top center / contain no-repeat; }
+.cf-person { position: absolute; left: 490px; top: 118px; width: 580px; height: 773px; background: top center / contain no-repeat; }
 .cf-frame { position: absolute; inset: 0; background: var(--tv-rec-frame) center / 100% 100% no-repeat; pointer-events: none; }
 .cf-rec { position: absolute; left: 76px; top: 44px; display: flex; align-items: center; gap: 12px; font-size: 24px; letter-spacing: 0.1em; text-shadow: 0 1px 3px #000; }
 .cf-rec .cf-dot { width: 32px; height: 32px; }
@@ -157,11 +157,12 @@
 .cf-telop.narr .tv-tel-text { top: 0; color: #e9e2d0; }
 .cf-ov.tv-wait .cf-telop .tv-tel-next { animation: tvNext 1s ease-in-out infinite; }
 .cf-picks { position: absolute; left: 60px; right: 60px; bottom: 176px; display: grid; grid-template-columns: repeat(var(--cols, 6), 1fr); gap: 12px; z-index: 3; }
-.cf-pick { display: flex; align-items: center; gap: 12px; min-height: 92px; padding: 8px 14px; font: inherit; font-size: 24px; color: #fff; text-align: left;
+.cf-pick { display: flex; align-items: center; gap: 10px; min-height: 92px; padding: 8px 10px; font: inherit; font-size: 22px; white-space: nowrap; overflow: hidden; color: #fff; text-align: left;
   background: rgba(10,12,20,0.84); border: 1px solid rgba(255,255,255,0.4); border-radius: 12px; touch-action: manipulation; }
 .cf-pick:active { background: rgba(80,20,20,0.9); border-color: #ff6b6b; }
 .cf-pick.plain { justify-content: center; text-align: center; color: #e8e8e8; }
-.cf-pick .cf-face { width: 64px; height: 64px; border-radius: 50%; flex: none; border: 1px solid rgba(255,255,255,0.5); }
+.cf-pick > span { overflow: hidden; text-overflow: ellipsis; }
+.cf-pick .cf-face { width: 58px; height: 58px; border-radius: 50%; flex: none; border: 1px solid rgba(255,255,255,0.5); }
 
 /* ===== 合コン ===== */
 .gk-ov { display: flex; align-items: center; justify-content: center; background: #140c08 center / cover no-repeat; }
@@ -175,15 +176,18 @@
   background: radial-gradient(ellipse at 50% 35%, rgba(120,40,40,0.5), rgba(30,12,10,0.9)); border: 1px solid rgba(214,170,96,0.6); border-radius: 16px; touch-action: manipulation; }
 .gk-drink:active { border-color: #ffd76a; box-shadow: 0 0 16px rgba(255,214,120,0.5); }
 .gk-item { width: 112px; height: 112px; }
-.gk-board { position: relative; width: 900px; height: 320px; background: var(--tv-gk-board) center / 100% 100% no-repeat, linear-gradient(#4a2c18, #2b170c); border-radius: 14px;
-  display: flex; flex-direction: column; justify-content: space-between; padding: 18px 40px; box-sizing: border-box; }
-.gk-side { display: flex; justify-content: space-between; }
-.gk-slot { width: 190px; height: 74px; display: flex; align-items: center; gap: 10px; padding: 0 16px 0 10px; font: inherit; font-size: 21px; color: #fff; text-align: left;
+.gk-board { position: relative; width: 1215px; height: 432px; background: var(--tv-gk-board) center / 100% 100% no-repeat, linear-gradient(#4a2c18, #2b170c); }
+/* 盤の絵に描かれた椅子（奥 4・手前 4、900×320 の絵で x=150/305/460/615・幅 130、y=9 と 260・高さ 49）を 1.35 倍にした位置に札を重ねる */
+.gk-side { position: absolute; left: 0; right: 0; height: 66px; }
+.gk-side.back { top: 12px; } .gk-side.front { top: 351px; }
+.gk-slot { position: absolute; top: 0; width: 176px; height: 66px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 0; font: inherit; font-size: 19px; color: #fff; text-align: left;
   background: none; border-style: solid; border-color: transparent; border-width: 0 20px; border-image: var(--tv-gk-slot) 0 40 fill stretch; box-sizing: border-box; touch-action: manipulation; }
+.gk-slot:nth-child(1) { left: 202px; } .gk-slot:nth-child(2) { left: 412px; } .gk-slot:nth-child(3) { left: 621px; } .gk-slot:nth-child(4) { left: 830px; }
 .gk-slot > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .gk-slot.me { border-image-source: var(--tv-gk-slot-me); }
 .gk-slot:not(.me):active { border-image-source: var(--tv-gk-slot-sel); }
-.gk-slot .gk-face { width: 50px; height: 50px; border-radius: 50%; flex: none; margin-left: -10px; }
+.gk-slot .gk-face { width: 48px; height: 48px; border-radius: 50%; flex: none; margin-left: -12px; }
+.gk-seats { gap: 10px; padding-top: 16px; padding-bottom: 16px; }
 .gk-card-row { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; }
 .gk-card { width: 220px; height: 236px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font: inherit; font-size: 24px; color: #fff3dc;
   background: none; border-style: solid; border-color: transparent; border-width: 30px; border-image: var(--tv-gk-card) 60 fill stretch; box-sizing: border-box; touch-action: manipulation; }
@@ -207,3 +211,4 @@
 .gk-toast-spark { position: absolute; left: 50%; top: 38%; width: 300px; height: 300px; margin: -150px 0 0 -150px; pointer-events: none; z-index: 9999; mix-blend-mode: screen;
   animation: gkSpark 1.2s ease-out forwards; }
 @keyframes gkSpark { 0% { opacity: 0; transform: scale(0.4) rotate(-10deg); } 30% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0; transform: scale(1.3) rotate(8deg); } }
+.gk-match.none { color: #d9c7a6; font-weight: 400; }
