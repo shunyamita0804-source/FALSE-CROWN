@@ -48,7 +48,11 @@ export interface ClipView {
   bg: string; bgSrc?: string; bgPos?: string; cast: { id: string; expr?: string }[]; telop: string; rec?: boolean; dim?: boolean;
   cam?: { id: string; time: string; shadow?: boolean };
   comments: { text: string; hot?: boolean }[];
+  /** 画面を右から左へ流れる視聴者のコメント（12-10 本人「視聴者の一言がばーって流れてて」） */
+  flow?: string[];
 }
+/** 抜粋して読むお便り（ペンネーム・視聴者の型・本文） */
+export interface LetterView { pen: string; tag: string; type: string; text: string }
 
 export const studioName = (id: string): string => EXTRAS[id]?.name ?? id;
 
@@ -106,6 +110,12 @@ export interface Studio {
   rankShow(ranks: number[]): void;
   rankReveal(ranks: number[], gap?: number, big?: boolean): Promise<void>;
   rankSay(lines: Line[]): Promise<void>;
+  /** 視聴者の声のコーナー：お便りを画面に出し、読む人と反応する人が話す */
+  letter(card: LetterView, lines: Line[], flow?: string[]): Promise<void>;
+  /** 流れるコメントを始める（null で止める）。burst は一度にまとめて流す（一位の発表など） */
+  flow(texts: string[] | null, burst?: boolean): void;
+  /** CM：画面を館のスクリーンへ縮め、ms の間フィールド（スクリーンの前の皆）を見せてから戻る。時計はその間だけ動く */
+  cm(ms: number, onField?: () => void): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -138,6 +148,13 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
   const camMark = h('div', { class: 'tv-clip-cam' });
   const clipBubbles = h('div', { class: 'tv-clip-bubbles' });
   const clip = h('div', { class: 'tv-clip' }, clipBg, clipCast, clipBubbles, recMark, camMark, clipTelop);
+  // 流れるコメント（舞台の上の方を右から左へ）
+  const flowEl = h('div', { class: 'tv-flow' });
+  // お便り（視聴者の声のコーナー）
+  const ltTag = h('span', { class: 'tv-lt-tag' });
+  const ltPen = h('span', { class: 'tv-lt-pen' });
+  const ltText = h('div', { class: 'tv-lt-text' });
+  const letterCard = h('div', { class: 'tv-lt' }, h('div', { class: 'tv-lt-head' }, ltTag, ltPen), ltText);
   const cmList = h('div', { class: 'tv-cm-list' });
   const comments = h('div', { class: 'tv-cm' }, h('div', { class: 'tv-cm-head' }, '視聴者の声'), cmList);
   // ランキング
@@ -145,7 +162,7 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
   const rkRows = h('div', { class: 'tv-rk-rows' });
   const rank = h('div', { class: 'tv-rk' }, rkTitle, rkRows);
   const mon = h('div', { class: 'tv-mon' }, h('b', null, 'FALSE CROWN'), h('span', null, opts.onair));
-  stage.append(mon, wideRow, bigBust, clip, comments, rank, rkSpeaker, wipe, onair, telop);
+  stage.append(mon, wideRow, bigBust, clip, comments, letterCard, rank, rkSpeaker, wipe, flowEl, onair, telop);
   const root = h('div', { class: 'overlay solid tv-ov mode-wide' }, bg, stage, skipBtn);
   applyParts(root);
   const W = waiter(root);
@@ -166,7 +183,42 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
     await sleep(700);
   }
 
-  const setMode = (m: 'wide' | 'talk' | 'clip' | 'rank', bgName: string) => {
+  // ---- 流れるコメント ----
+  let flowTimer = 0;
+  const laneAt: number[] = [0, 0, 0, 0, 0, 0];
+  /** 流す高さ（舞台の px）：名場面は上の方 6 本、館のカメラは人の頭の上の吹き出しを避けて下寄り 4 本、お便りは札の下 3 本 */
+  let lanes = { top: 92, n: 6 };
+  const spawnFlow = (text: string, hot = false) => {
+    const now = performance.now();
+    // いちばん前に流した時間が古いレーンへ（同じ高さに続けて重ねない）
+    let lane = 0;
+    for (let i = 1; i < lanes.n; i++) if (laneAt[i] < laneAt[lane]) lane = i;
+    laneAt[lane] = now + (Math.random() * 300);
+    const dur = 7.2 + Math.random() * 1.6;
+    const el = h('span', { class: `tv-fl${hot ? ' hot' : ''}`, style: `top:${lanes.top + lane * 50}px;--d:${dur.toFixed(2)}s` }, text);
+    el.addEventListener('animationend', () => el.remove());
+    flowEl.append(el);
+    while (flowEl.children.length > 16) flowEl.firstElementChild?.remove();
+  };
+  const flowStop = () => { if (flowTimer) window.clearTimeout(flowTimer); flowTimer = 0; };
+  const flowStart = (texts: string[] | null, burst = false) => {
+    if (burst) { lanes = { top: 92, n: 6 }; (texts ?? []).forEach((t, i) => window.setTimeout(() => spawnFlow(t, i % 3 === 0), i * 170)); return; }
+    flowStop();
+    // 前の場面のコメントは消す（お便りの札の上に残らないように）
+    flowEl.replaceChildren();
+    laneAt.fill(0);
+    if (!texts?.length) return;
+    let k = 0;
+    const step = () => {
+      spawnFlow(texts[k % texts.length], k % 5 === 2);
+      k++;
+      // 1 周目は詰めて、2 周目からはゆっくり（同じ文が目立たないように）
+      flowTimer = window.setTimeout(step, (k < texts.length ? 520 : 1500) + Math.random() * 380);
+    };
+    step();
+  };
+
+  const setMode = (m: 'wide' | 'talk' | 'clip' | 'rank' | 'letter', bgName: string) => {
     root.className = root.className.replace(/\bmode-\w+/, `mode-${m}`);
     const u = bgUrl(bgName);
     const css = u ? `url("${u}")` : 'none';
@@ -211,6 +263,7 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
   };
   /** 引き：4 人。2 人は笑い、2 人は微笑み（話し出す前・締めの後の一瞬） */
   const wideShot = async (ms: number) => {
+    flowStop();
     setMode('wide', 'studio_wide');
     setWipe(null);
     telop.classList.remove('on');
@@ -238,6 +291,7 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
       if (end) await wideShot(1400);
     },
     async talk(lines) {
+      flowStop();
       setMode('talk', 'studio_close');
       setWipe(null);
       await say(lines, closeUp);
@@ -263,6 +317,8 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
       cmList.replaceChildren();
       telop.classList.remove('on');
       setWipe(null);
+      lanes = c.cam ? { top: 300, n: 3 } : { top: 92, n: 6 };
+      flowStart(c.flow ?? null);
       // コメントは間をあけて入る（見えるのは 3 件。右下にワイプを置くので欄を短くした）。カメラの映像は、出演者の頭の上の吹き出しに順に出す（12-10 本人）
       let k = 0;
       const feed = window.setInterval(() => {
@@ -274,10 +330,6 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
           clipBubbles.querySelector(`[data-i="${i}"]`)?.remove();
           const b = h('div', { class: `tv-head-b${cm.hot ? ' hot' : ''}`, 'data-i': String(i), style: `left:${p.offsetLeft + p.offsetWidth / 2}px;top:${p.offsetTop - 74}px` }, h('span', null, cm.text));
           clipBubbles.append(b);
-        } else {
-          const el = h('div', { class: `tv-cm-b${cm.hot ? ' hot' : ''}` }, img(cm.hot ? 'cm_fire' : 'cm_heart', 'tv-cm-ic'), h('span', null, cm.text));
-          cmList.append(el);
-          while (cmList.children.length > 3 || (cmList.children.length > 1 && cmList.scrollHeight > cmList.clientHeight + 1)) cmList.firstElementChild?.remove();
         }
         k++;
       }, c.cam ? 1100 : 650);
@@ -289,7 +341,51 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
       await say(lines, (l) => wipeFor(l));
       window.clearInterval(feed);
     },
+    async letter(card, lines, flow) {
+      setMode('letter', 'studio_close');
+      setWipe(null);
+      ltTag.textContent = card.tag;
+      ltTag.dataset.type = card.type;
+      ltPen.textContent = card.pen;
+      ltText.textContent = card.text;
+      letterCard.classList.remove('in');
+      void letterCard.offsetWidth;
+      letterCard.classList.add('in');
+      lanes = { top: 402, n: 3 };
+      flowStart(flow ?? null);
+      Sound.se('tick', { volume: 0.45 });
+      await say(lines, (l) => {
+        const e = exprOf(l);
+        rkSpeaker.style.backgroundImage = `url("${portraitUrl(isStudio(l.who) ? l.who : 'studio_mc', isStudio(l.who) ? e : REACT[e] ?? 'normal')}")`;
+        rkSpeaker.classList.add('on');
+      });
+    },
+    flow(texts, burst = false) { flowStart(texts, burst); },
+    async cm(ms, onField) {
+      if (W.skipped) return;
+      const r = screenRect();
+      if (!r) return;
+      flowStop();
+      telop.classList.remove('on');
+      const vw = window.innerWidth, vh = window.innerHeight;
+      root.classList.add('tv-grow');
+      root.style.clipPath = `inset(${(r.top / vh) * 100}% ${(1 - (r.left + r.width) / vw) * 100}% ${(1 - (r.top + r.height) / vh) * 100}% ${(r.left / vw) * 100}%)`;
+      await sleep(680);
+      // 縮みきったら隠す（スクリーンの板に CM が映っている）。その間だけ時計と NPC を動かす（頭の上の吹き出しが出る）
+      root.style.visibility = 'hidden';
+      layer.pausesClock = false;
+      onField?.();
+      await sleep(ms);
+      layer.pausesClock = true;
+      const r2 = screenRect() ?? r;
+      root.style.clipPath = `inset(${(r2.top / vh) * 100}% ${(1 - (r2.left + r2.width) / vw) * 100}% ${(1 - (r2.top + r2.height) / vh) * 100}% ${(r2.left / vw) * 100}%)`;
+      root.style.visibility = '';
+      await sleep(40);
+      root.style.clipPath = 'inset(0% 0% 0% 0%)';
+      await sleep(700);
+    },
     rankOpen(title, rows, votesText) {
+      flowStop();
       setMode('rank', 'studio_monitor');
       rkTitle.textContent = title;
       const max = Math.max(1, ...rows.map((x) => x.votes));
@@ -337,6 +433,7 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
       });
     },
     async close() {
+      flowStop();
       window.removeEventListener('resize', fit);
       root.classList.add('tv-end');
       await sleep(260);

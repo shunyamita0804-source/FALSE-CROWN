@@ -62,7 +62,7 @@
 .tv-wipe.talking .tv-wipe-in { box-shadow: 0 0 0 3px rgba(255,214,120,0.85); }
 /* ランキングの話す人：右の空きに、台詞の枠の上に立つ（胸から下は枠に隠れる） */
 .tv-rk-sp { position: absolute; left: 1175px; top: 150px; width: 350px; height: 467px; background: top center / contain no-repeat; display: none; z-index: 3; animation: tvSpIn 0.25s ease-out; }
-.mode-rank .tv-rk-sp.on { display: block; }
+.mode-rank .tv-rk-sp.on, .mode-letter .tv-rk-sp.on { display: block; }
 @keyframes tvSpIn { from { opacity: 0; transform: translateY(16px); } }
 
 /* 名場面 */
@@ -116,7 +116,9 @@
 
 /* 視聴者の声 */
 .tv-cm { position: absolute; left: 1090px; top: 70px; width: 430px; height: 318px; display: none; }
-.mode-clip .tv-cm { display: block; }
+/* 12-10 夜：名場面の右のコメント欄はやめ、コメントは画面を流す（.tv-flow）。映像は横に広げ、字幕は右下のワイプを避ける */
+.mode-clip .tv-clip { width: 1480px; }
+.mode-clip .tv-clip:not(.cam) .tv-clip-telop { padding-right: 250px; }
 .tv-cm::before { border-width: 30px; border-image: var(--tv-cm-panel) 60 fill stretch; }
 .tv-cm-head { position: absolute; left: 0; right: 0; top: 18px; text-align: center; font-size: 20px; letter-spacing: 0.2em; color: #ffe7a6; }
 .tv-cm-list { position: absolute; left: 20px; right: 20px; top: 58px; bottom: 18px; display: flex; flex-direction: column; justify-content: flex-start; gap: 10px; overflow: hidden; }
@@ -287,3 +289,30 @@
 @keyframes camCuIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes camCuZoom { from { transform: scale(1.18); } to { transform: scale(1); } }
 @keyframes camCuBlink { 0% { opacity: 1; } 50% { opacity: 0.35; } }
+
+/* ===== 流れる視聴者のコメント（12-10 本人「視聴者の一言がばーって流れてて」）===== */
+.tv-flow { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
+.tv-fl { position: absolute; left: 100%; white-space: nowrap; font-size: 30px; font-weight: 700; color: #fff; opacity: 0.94; letter-spacing: 0.02em;
+  text-shadow: -2px -2px 0 rgba(0,0,0,0.85), 2px -2px 0 rgba(0,0,0,0.85), -2px 2px 0 rgba(0,0,0,0.85), 2px 2px 0 rgba(0,0,0,0.85), 0 3px 8px rgba(0,0,0,0.5);
+  animation: tvFlow var(--d, 8s) linear forwards; will-change: transform; }
+.tv-fl.hot { color: #ffd76a; font-size: 34px; }
+@keyframes tvFlow { to { transform: translateX(calc(-1560px - 100%)); } }
+/* ===== 視聴者の声のコーナー：お便りの札（読む人は右に立つ）===== */
+.tv-lt { position: absolute; left: 80px; top: 96px; width: 1040px; min-height: 300px; display: none; z-index: 2; padding: 30px 44px 36px; box-sizing: border-box;
+  background: linear-gradient(180deg, rgba(255,250,238,0.97), rgba(246,236,214,0.97)); color: #2b2114; border-radius: 22px; border: 3px solid rgba(230,198,110,0.9);
+  box-shadow: 0 14px 36px rgba(0,0,0,0.55); }
+.mode-letter .tv-lt { display: block; }
+.tv-lt.in { animation: tvLtIn 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.1); }
+@keyframes tvLtIn { from { opacity: 0; transform: translateY(24px) rotate(-1.5deg) scale(0.96); } }
+.tv-lt-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.tv-lt-tag { font-size: 22px; font-weight: 700; padding: 4px 16px; border-radius: 999px; color: #fff; background: #c0446a; letter-spacing: 0.08em; }
+.tv-lt-tag[data-type="anti"] { background: #4a5a78; } .tv-lt-tag[data-type="theory"] { background: #2f7a6a; } .tv-lt-tag[data-type="neta"] { background: #d28a1c; }
+.tv-lt-pen { font-size: 24px; font-weight: 700; color: #6a5332; }
+.tv-lt-pen::before { content: 'ペンネーム：'; font-weight: 400; color: #8f7a57; }
+.tv-lt-text { font-size: 34px; line-height: 1.6; font-weight: 500; }
+/* CM の間、館のスクリーン（板は 956×274 前後のワールド px）に映す物 */
+.ws-tvcm { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6%;
+  background: radial-gradient(ellipse at 50% 40%, #3a2a6a 0%, #120e24 75%); }
+.ws-tvcm b { font: 700 72px/1 'Cinzel', 'Times New Roman', serif; letter-spacing: 0.08em; color: #f1d58a; text-shadow: 0 0 18px rgba(255,214,120,0.55); }
+.ws-tvcm span { font-size: 40px; font-weight: 700; color: #fff4dc; letter-spacing: 0.12em; }
+.ws-tvcm.ws-projected { opacity: 0.88; mix-blend-mode: screen; }

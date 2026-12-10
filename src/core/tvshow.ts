@@ -94,8 +94,8 @@ export const attitudeOf = (id: CharId): Attitude => (id === 'hero' ? 'fame' : AT
 /** 態度ごとの、見ている人の付きやすさ（映り方） */
 const ATT_POP: Record<Attitude, number> = { enjoy: 1.15, fame: 1.08, used: 1.1, fan: 1.05, nervous: 0.95, cold: 0.93 };
 
-/** 朝の番組を見ない人（その時間は個室にこもる。12-10 本人：ロザリー・ユリウス） */
-export const SKIPS_SHOW: ReadonlySet<string> = new Set(['npc_11_kisaragi', 'npc_02_julius']);
+/** 朝の番組を見ない人（その時間は個室にこもる。12-10 本人：ロザリー・ユリウス。12-10 夜 本人：セリーヌも居ない＝朝は寝ている） */
+export const SKIPS_SHOW: ReadonlySet<string> = new Set(['npc_11_kisaragi', 'npc_02_julius', 'npc_19_celine']);
 /** 合コンの言い出しになる人（どちらかが生活棟にいる時だけ起きる） */
 export const GOUKON_KEYS: readonly NpcId[] = ['npc_19_celine', 'npc_18_lance'];
 
@@ -586,7 +586,7 @@ interface TvData {
   show: {
     openFirst: TvLine[]; open: TvLine[][]; highlightIntro: TvLine[]; rankIntro: TvLine[]; rankIntroFirst: TvLine[]; half: TvLine[];
     call: string; callPrison: string; missed: string;
-    lowest: TvLine[]; firstNew: TvLine[]; firstSame: TvLine[]; heroBand: Record<'top' | 'mid' | 'low', TvLine[]>; absent: TvLine[]; close: TvLine[][];
+    lowest: TvLine[]; firstNew: TvLine[]; firstSame: TvLine[]; heroBand: Record<'top' | 'mid' | 'low', TvLine[]>; absent: TvLine[]; absentCeline: TvLine[]; close: TvLine[][];
   };
   react: { top: Record<Attitude, string[]>; low: Record<Attitude, string[]>; hero: Record<'top' | 'mid' | 'low', string> };
   highlights: Record<HighlightKind, HL>;
