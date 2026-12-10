@@ -44,7 +44,7 @@ import { SNEAK, SNEAK_CAMS, SNEAK_GOALS, camFan, camSees, sneakOf } from '../cor
 import { sneakBuddyLines } from '../core/lifeLate';
 import { NIGHT, NIGHT_ROOMS, nightPeople } from '../core/nightOut';
 import { SNEAK_SIDE } from '../world/access';
-import { wallCamsOf } from '../world/wallcams';
+import { CAM_ART, CAM_MOUNT_DY, camArtFor, wallCamsOf } from '../world/wallcams';
 
 const STAND_ALIGN = standAlign as Record<string, Record<string, { x: number; y: number; k: number }>>;
 /** 確認用の素材（dev/review.ts）に替えた人物。STAND_ALIGN は旧の待機画像のための補正なので、替えた人には使わない */
@@ -541,6 +541,9 @@ export class FieldScene extends Phaser.Scene {
     if (roomId.startsWith('meeting_') && furnitureOf(roomId)?.board) keys.push('asset:maps/1f/meeting_screen_glow');
     const idle = screenIdleArt(roomId);
     if (idle) keys.push(`asset:${idle}`);
+    // 館の固定カメラ（小さい絵なので、カメラのある部屋では 5 向き×点灯・消灯とにじみを全部読む。夜の抜け出しで向きを切り替えるため）
+    if (wallCamsOf(roomId).length) for (const m of ['back_s', 'back_se', 'back_sw', 'side_l', 'side_r']) keys.push(`asset:props/camera/cam_${m}_off`, `asset:props/camera/cam_${m}_on`);
+    if (wallCamsOf(roomId).length) keys.push('asset:props/camera/cam_lamp_glow');
     return [...new Set(keys)].filter((k) => !!assetFile(k.slice('asset:'.length)));
   }
 
@@ -1042,6 +1045,8 @@ export class FieldScene extends Phaser.Scene {
       if (!cs) return;
       const stunned = cs.stun > 0;
       const lens = { x: c.px, y: c.py + 14 };
+      const artMount = camArtFor(c.mount, cs.a);
+      if (this.textures.exists(`asset:props/camera/cam_${artMount}_off`)) { lens.x = c.px + CAM_ART[artMount].lens[0]; lens.y = c.py + CAM_MOUNT_DY + CAM_ART[artMount].lens[1]; }
       if (showReach) {
         const reach = camFan(grid, c, c.a0, 36, c.sweep + SNEAK.half);
         g.lineStyle(2, 0x8fd8ff, 0.45);
@@ -1071,12 +1076,17 @@ export class FieldScene extends Phaser.Scene {
         g.fillStyle(col, 0.07 + 0.06 * hot);
         g.fillTriangle(lens.x, lens.y, (l0.x + base.x) / 2, (l0.y + base.y) / 2, (l1.x + base.x) / 2, (l1.y + base.y) / 2);
       }
-      // カメラ本体：正式の絵（建物② 固定カメラ、12-10 依頼中）が届くまでは図形。壁の金具＋黒紺の筒＋金の帯＋レンズ
-      const key = `asset:props/camera/cam_${c.mount}_${Math.floor(now / 500) % 2 ? 'on' : 'off'}`;
+      // カメラ本体：正式の絵（建物② 固定カメラ 1210 v1）。奥の壁のカメラは首の向きに近い絵（左下・下・右下）に切り替える。
+      // ランプは状態で色が変わるので、消灯の絵の上に下で描く。絵が無い時は図形（壁の金具＋黒紺の筒＋金の帯＋レンズ）
+      const key = `asset:props/camera/cam_${artMount}_off`;
+      let lampAt: [number, number] | null = null;
       if (this.textures.exists(key)) {
+        const my = c.py + CAM_MOUNT_DY;
         art.cams ??= [];
-        art.cams[i] ??= this.add.image(0, 0, key).setDepth(8406);
-        art.cams[i].setTexture(key).setPosition(c.px, c.py).setDisplaySize(72, 72).setVisible(true);
+        art.cams[i] ??= this.add.image(0, 0, key).setOrigin(0.5, 0.25).setDepth(8406);
+        art.cams[i].setTexture(key).setPosition(c.px, my).setVisible(true);
+        const A = CAM_ART[artMount];
+        lampAt = [c.px + A.lamp[0], my + A.lamp[1]];
       } else {
         const rad = (cs.a * Math.PI) / 180;
         // 奥の壁のカメラは下を向いて見えるので、筒の向きは横の成分だけ傾ける
@@ -1102,11 +1112,11 @@ export class FieldScene extends Phaser.Scene {
       }
       // 灯り：赤のゆっくりした点滅＝録画中、黄の点滅＝こちらを探している、赤く強く＝映っている、桃色の点滅＝止まっている
       const led = stunned ? (Math.floor(now / 160) % 2 ? 0xff7ad0 : 0x70304f) : cs.alert > 0 ? (Math.floor(now / 120) % 2 ? 0xffd84a : 0x806a20) : i === seeing ? 0xff4038 : Math.floor(now / 700) % 2 ? 0xff5a4a : 0x6a2420;
-      const lx = c.px + (c.mount === 'side_r' ? -14 : c.mount === 'side_l' ? 14 : 12), ly = c.py - 12;
+      const [lx, ly] = lampAt ?? [c.px + (c.mount === 'side_r' ? -14 : c.mount === 'side_l' ? 14 : 12), c.py - 12];
       top.fillStyle(led, 0.35);
-      top.fillCircle(lx, ly, 8);
+      top.fillCircle(lx, ly, lampAt ? 6 : 8);
       top.fillStyle(led, 1);
-      top.fillCircle(lx, ly, 3.5);
+      top.fillCircle(lx, ly, lampAt ? 2.5 : 3.5);
       // 足止め中（ロザリーのポーズに見とれている）：カメラの横に桃色のハートとキラキラ
       art.stuns ??= [];
       if (stunned && has('stun')) {
@@ -1713,14 +1723,36 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /**
-   * 館の固定カメラ（2026-12-10 本人。world/wallcams.ts）。正式の絵（建物② 固定カメラ、props/camera/cam_<付け方>_off）が
-   * 届くまでは、黒紺の筒＋金の帯＋レンズを描いた仮の絵。録画中の赤い灯りがゆっくり点滅する
+   * 館の固定カメラ（2026-12-10 本人。world/wallcams.ts）。正式の絵（建物② 固定カメラ 1210 v1、props/camera/cam_<向き>_off/_on）は
+   * 96×96 を原寸で、金具の根元 (48,24) を壁に合わせる。録画中の赤いランプは _on と _off を切り替えて点滅し、加算のにじみ（cam_lamp_glow）を重ねる。
+   * 絵が無い時は黒紺の筒＋金の帯＋レンズを描いた仮の絵
    */
   private addWallCams(room: RoomDef): void {
     this.wallCamObjs = [];
-    for (const c of wallCamsOf(room.id)) {
-      const art = `asset:props/camera/cam_${c.mount}_off`;
-      const key = this.textures.exists(art) ? art : this.wallCamTexture(c.mount);
+    const cams = wallCamsOf(room.id);
+    if (!cams.length) return;
+    for (const c of cams) {
+      const off = `asset:props/camera/cam_${c.mount}_off`, on = `asset:props/camera/cam_${c.mount}_on`;
+      if (this.textures.exists(off) && this.textures.exists(on)) {
+        const my = c.py + CAM_MOUNT_DY;
+        const im = this.add.image(c.px, my, off).setOrigin(0.5, 0.25).setDepth(1.2);
+        const [lx, ly] = CAM_ART[c.mount].lamp;
+        const leds: Phaser.GameObjects.GameObject[] = [];
+        if (this.textures.exists('asset:props/camera/cam_lamp_glow')) {
+          const glow = this.add.image(c.px + lx, my + ly, 'asset:props/camera/cam_lamp_glow').setDepth(1.25).setDisplaySize(40, 40).setBlendMode(Phaser.BlendModes.ADD);
+          leds.push(glow);
+          this.tweens.add({ targets: glow, alpha: 0.1, duration: 700, yoyo: true, repeat: -1, ease: 'Stepped' });
+        }
+        // 点灯の絵を消灯の絵の上に重ね、0.7 秒ずつ出し入れして点滅させる（2 枚はランプの所だけが違う）
+        const lit = this.add.image(c.px, my, on).setOrigin(0.5, 0.25).setDepth(1.21);
+        leds.push(lit);
+        this.tweens.add({ targets: lit, alpha: 0, duration: 700, yoyo: true, repeat: -1, ease: 'Stepped' });
+        this.roomObjects.push(im, ...(leds as Phaser.GameObjects.Image[]));
+        this.wallCamObjs.push(im);
+        im.setData('led', leds);
+        continue;
+      }
+      const key = this.wallCamTexture(c.mount);
       const im = this.add.image(c.px, c.py, key).setDepth(1.2).setDisplaySize(64, 64);
       const lx = c.px + (c.mount === 'side_r' ? -14 : c.mount === 'side_l' ? 14 : 12), ly = c.py - 12;
       const led = this.add.circle(lx, ly, 3.5, 0xff4a3a, 1).setDepth(1.25);

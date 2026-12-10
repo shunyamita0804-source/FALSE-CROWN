@@ -332,12 +332,13 @@ export interface Confession {
 }
 
 /**
- * 告白部屋。abyss は奈落棟の奥の古い物置の告白部屋（12-10 本人。専用の絵 abyss_confession_room が届くまでは、生活棟の絵を暗く古びた色にして使う）
+ * 告白部屋。abyss は奈落棟の奥の古い物置を急ごしらえした告白部屋（12-10 本人。絵は建物 1210 v1 の abyss_confession_room）。
+ * 入る時は、入口から見た部屋全体（*_wide）を一瞬だけ出してから、カメラの目線（正面の椅子）に切り替える
  */
 export async function openConfession(heroId: string, expr = 'normal', abyss = false): Promise<Confession> {
-  const own = abyss ? bgUrl('abyss_confession_room') : null;
-  const bgName = own ? 'abyss_confession_room' : 'confession_room';
-  await preloadScene([bgUrl(bgName), part('rec_frame'), part('cf_telop'), portraitUrl(heroId, expr)]);
+  const bgName = abyss && bgUrl('abyss_confession_room') ? 'abyss_confession_room' : 'confession_room';
+  const wideUrl = bgUrl(`${bgName}_wide`);
+  await preloadScene([bgUrl(bgName), wideUrl, part('rec_frame'), part('cf_telop'), portraitUrl(heroId, expr)]);
   const stage = h('div', { class: 'tv-stage' });
   const bg = h('div', { class: 'tv-bg' });
   const person = h('div', { class: 'cf-person' });
@@ -349,14 +350,18 @@ export async function openConfession(heroId: string, expr = 'normal', abyss = fa
   const batt = h('div', { class: 'cf-batt' }, h('i'), h('span', null, 'STBY ▸ REC'));
   const picks = h('div', { class: 'cf-picks' });
   stage.append(person, h('div', { class: 'cf-frame' }), rec, batt, picks, tel);
-  const root = h('div', { class: `overlay solid tv-ov cf-ov${abyss ? ' abyss' : ''}${abyss && !own ? ' abyss-temp' : ''}` }, bg, stage);
+  if (wideUrl) {
+    // 入口からの全景：1.2 秒見せて、0.45 秒で消える（全景の間に触っても、後ろの最初の台詞は進めない）
+    const wide = h('div', { class: 'cf-wide', style: `background-image:url("${wideUrl}")` });
+    wide.addEventListener('click', (e) => e.stopPropagation());
+    stage.append(wide);
+    window.setTimeout(() => wide.classList.add('out'), 1200);
+    window.setTimeout(() => wide.remove(), 1700);
+  }
+  const root = h('div', { class: `overlay solid tv-ov cf-ov${abyss ? ' abyss' : ''}` }, bg, stage);
   applyParts(root);
   const u = bgUrl(bgName);
-  if (u && abyss && !own) {
-    // 仮：舞台の絵だけを古びた色にする（人物・枠・字幕には色をかけない）
-    bg.style.backgroundImage = `url("${u}")`;
-    stage.prepend(h('div', { class: 'cf-abyss-bg', style: `background-image:url("${u}")` }));
-  } else if (u) { bg.style.backgroundImage = `url("${u}")`; stage.style.backgroundImage = `url("${u}")`; }
+  if (u) { bg.style.backgroundImage = `url("${u}")`; stage.style.backgroundImage = `url("${u}")`; }
   person.style.backgroundImage = `url("${portraitUrl(heroId, expr)}")`;
   const W = waiter(root);
   const layer = openLayer(root, { pausesClock: true, name: 'confession', onKey: (k) => (k === 'a' ? (root.click(), true) : false) });
@@ -537,4 +542,23 @@ export function pickKingCmd(title: string, round: string, opts: { value: string;
       }, o.label)))));
     const layer = openLayer(root, { pausesClock: true, name: 'goukon' });
   });
+}
+
+/**
+ * 夜の抜け出しで館のカメラに映った瞬間の大写し（建物② 固定カメラ 1210 v1 の cam_closeup）。
+ * レンズがこちらを見て赤いランプが光る絵を、画面の真ん中に 1 秒ほど出して消す。絵が無ければ何もしない
+ */
+export async function camCloseup(): Promise<void> {
+  const u = assetUrl('props/camera/cam_closeup');
+  if (!u) return;
+  const g = assetUrl('props/camera/cam_closeup_glow');
+  await preloadScene([u, g]);
+  const root = h('div', { class: 'cam-closeup' },
+    h('div', { class: 'cam-cu-body', style: `background-image:url("${u}")` },
+      ...(g ? [h('div', { class: 'cam-cu-glow', style: `background-image:url("${g}")` })] : [])));
+  document.body.append(root);
+  await new Promise((r) => window.setTimeout(r, 1100));
+  root.classList.add('out');
+  await new Promise((r) => window.setTimeout(r, 250));
+  root.remove();
 }

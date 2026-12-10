@@ -21,6 +21,7 @@ import { LATE, buddyOk, eveRival, finishEve, fridgeSnack, latePerson, leaveFarew
 import { ROOMS } from '../world/maps';
 import { SNEAK, SNEAK_CAMS, endSneak, goalsOf, sneakAway, sneakOf, sneakStep, startSneak, type SneakPlace, type SneakState } from '../core/sneak';
 import { TV, recordCam } from '../core/tvshow';
+import { camCloseup } from '../ui/tvshow';
 import { NIGHT_ROOMS, NIGHT_SPOT, meetAtNight, nightPeople, placeOf, studyOutcome, type NightGift, type NightRoom } from '../core/nightOut';
 import { NIGHT_HALL, SNEAK_SIDE } from '../world/access';
 import { enterDoor, placeHome } from '../world/sim';
@@ -302,11 +303,13 @@ export function sneakTick(dt: number): void {
       if (ev.kind === 'found') await sneakFound(s, st, ev.place);
       else if (ev.kind === 'saved') {
         Sound.se('notice');
+        await camCloseup();
         const bl = sneakBuddyLines(st.buddy!)!;
         await G.ui.playStory([{ speaker: 'narrator', text: t('late.camSpot', { cam: SNEAK_CAMS[ev.cam].id }) }, { speaker: 'narrator', text: fillLine(bl.act!) }]);
       } else {
         Sound.se('notice');
         G.field?.sneakCaught?.();
+        await camCloseup();
         const fine = sneakFine(s);
         // 映った映像は翌朝の番組で流れる（2026-12-10 本人）
         recordCam(s, { kind: 'caught', a: 'hero', b: st.buddy ?? undefined, cam: SNEAK_CAMS[ev.cam].id, place: st.found[st.found.length - 1] });

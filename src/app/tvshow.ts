@@ -338,7 +338,7 @@ async function playConfession(): Promise<void> {
     const allen: NpcId = 'npc_17_allen';
     if (first && sameWing(s, allen) && s.actors[allen].pos.room === s.actors.hero.pos.room) await G.ui.playStory(story(s, C.allenFirst));
     await fade(true, 300);
-    // 奈落棟は奥の古い物置を使った告白部屋（専用の絵 abyss_confession_room。届くまでは生活棟の絵を暗くして使う）
+    // 奈落棟は奥の古い物置を使った告白部屋（専用の絵 abyss_confession_room）
     const cf = await openConfession('hero', 'normal', prison);
     await fade(false, 300);
     const firstHere = !tv.confCalled.some((d) => (tv.confWing?.[d] ?? 'living') === (prison ? 'prison' : 'living'));
