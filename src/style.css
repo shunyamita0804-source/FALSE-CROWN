@@ -170,6 +170,9 @@ body.touch .touch-stick, body.touch .touch-act { display: block; }
 html[data-ui-assets~="panel/dialogue"] .dlg-box { background: none; border: 48px solid transparent; border-image: var(--asset-panel-dialogue) var(--asset-panel-dialogue-slice) fill stretch; box-shadow: none; padding: 0 12px; }
 .dlg-name { position: absolute; top: -22px; left: 30px; padding: 4px 26px; background: linear-gradient(180deg, #2c3a6c, #131a36); border: 1.5px solid var(--gold); border-radius: 8px; color: var(--gold2); font-family: var(--serif); letter-spacing: 0.12em; font-size: 1.05em; }
 .dlg-text { font-size: 1.18em; line-height: 1.75; white-space: pre-wrap; min-height: 3.5em; }
+.dlg-add { margin-top: .5em; padding-top: .4em; border-top: 1px solid rgba(214,177,90,.25); }
+.dlg-add .who { color: #d6b15a; margin-right: .6em; font-size: .85em; }
+.dlg-add.stage { color: #a9a8b8; font-style: italic; }
 .dlg-text.narration { font-family: var(--serif); color: #e6dcc4; }
 .dlg-next { position: absolute; right: 22px; bottom: 10px; color: var(--gold2); animation: bob 1s ease-in-out infinite; }
 .dlg-skip { position: absolute; top: calc(12px + var(--safe-top)); right: calc(16px + var(--safe-right)); }
