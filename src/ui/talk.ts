@@ -134,6 +134,10 @@ function matchGate(slot: MatchSlot): 'none' | 'ownTurn' | 'ok' {
 
 type TalkOpts = { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; pair?: boolean };
 
+/** 会話を開いた時の最初の一言（あいさつ）。この声は間引かず毎回鳴らす（2026-12-10 本人「最初の一言・あいさつは必ず出して」） */
+const OPENING_KEYS = new Set<string>(['greeting', 'greetAgain', 'greetWary']);
+const FORCE = { force: true } as const;
+
 /**
  * 話しかける。生活の時間（合流の時間を含む）は、いつもの会話の前に、その人の競技の出来事への反応を一度だけ流す
  * （約束を破った・救った・生き残った など。app/aftermath.ts）。競技中・作戦時間・2 人で話す時は流さない
@@ -225,18 +229,20 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 汎用ボイス：内容が一致する場面だけ鳴らす（一致しなければ、前の音声を止めるだけ）
       // 初めて話しかけた時の挨拶は、自己紹介の声（持っている人だけ）
       if (calling) return; // 相手から話しかけてきた最初の一言は、呼びかけの声だけを鳴らす
+      // 会話の最初の一言（あいさつ）は、続けて話しかけても毎回鳴らす（間引きしない。2026-12-10 本人）
+      const vo = OPENING_KEYS.has(key) ? FORCE : {};
       // 自己紹介イベントが済んだ（聞いた・飛ばした・途中から始めた）後は、自己紹介の声を鳴らさない（2026-12-01 本人の指摘）
       // 競技の会場でも鳴らさない（同じ日、ハイストの会場でココの挨拶が自己紹介の声になった）
       const firstMeet = key === 'greeting' && !opts.event && !inMatch && !s.flags.introDone && !s.flags[`introHeard_${npc}`] && !s.flags[`voice_intro_${npc}`];
       if (firstMeet && playVoice(npc, 'introduction')) s.flags[`voice_intro_${npc}`] = true;
       // その文の声が録ってあれば、それを鳴らす（2 回目のあいさつ・別れ際など。2026-12-03）
-      else if (getLang() === 'ja' && lineClip(npc, shown)) { if (!playLineVoice(npc, shown)) stopVoice(); }
+      else if (getLang() === 'ja' && lineClip(npc, shown)) { if (!playLineVoice(npc, shown, undefined, vo)) stopVoice(); }
       else {
         // 同じ日の 2 回目からのあいさつ（greetAgain）は録音が無いので、「どうした？」などの汎用の声（hello）を鳴らす
         //（2026-12-05 本人「リビングで話しかけても一言目のボイスが出ない」。2 回目以降は字幕だけだった）
         const again = key === 'greetAgain' && !opts.event;
         const cat = again ? 'hello' : categoryForLine(key, { hour: Math.floor(clockMinutes(s) / 60), heroStarted: !opts.event });
-        if (!playVoice(npc, cat)) stopVoice();
+        if (!playVoice(npc, cat, undefined, vo)) stopVoice();
         // 最初のあいさつは、字幕を鳴っている声の文にそろえる（字幕と声が別の文だった。2026-12-03）
         else if ((key === 'greeting' || again) && cat && getLang() === 'ja') { const c = voiceClip(npc, cat); if (c) text.textContent = c.text; }
       }
@@ -247,7 +253,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (!cl) return false;
       text.textContent = cl.text;
       setBust(portrait, npc, greetFace(npc));
-      if (calling || !playLineVoice(npc, cl.src)) { if (!calling) stopVoice(); }
+      if (calling || !playLineVoice(npc, cl.src, undefined, slot === 'exit' ? {} : FORCE)) { if (!calling) stopVoice(); }
       return true;
     };
     /** 最初の一言のあとに続く一言：別の段にして、セリフには話者名を付け、地の文（括弧）は薄く斜めに出す（2026-12-10 本人「誰が言ってるの？」） */
@@ -1214,7 +1220,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       else if (gm) {
         raw(fillNames(gm.text).replace(/\{player\}/g, me), greetFace(npc));
         // 朝のあいさつは録音済み（台本確定版）。鳴らしていなかった（2026-12-03）
-        playLineVoice(npc, gm.src);
+        playLineVoice(npc, gm.src, undefined, FORCE);
       }
       else if (wary) line('greetWary');
       // 同じ日の 2 回目からは「おはようございます」などの最初のあいさつではなく、再会のあいさつ（2026-12-01 本人の指摘）
@@ -1267,8 +1273,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       calling = true;
       stopVoice();
       const cc = closeLine(s, npc, 'callout');
-      if (cc) playLineVoice(npc, cc.src);
-      else playVoice(npc, 'callout');
+      if (cc) playLineVoice(npc, cc.src, undefined, FORCE);
+      else playVoice(npc, 'callout', undefined, FORCE);
     }
     if (opts.event?.proposal) void incoming(opts.event.proposal).then(() => !closed && buildMenu());
     else if (hall && opts.hallOpening && hall.hooks.opening) { buildMenu(); void hall.hooks.opening(npc, hallApi).then(() => !closed && buildMenu()); }

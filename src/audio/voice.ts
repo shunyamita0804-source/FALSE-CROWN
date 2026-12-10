@@ -40,13 +40,21 @@ export function voiceClip(charId: string, cat: VoiceCategory | ExtraVoice): { ur
 
 export const hasVoice = (charId: string) => !!CHARS[charId] && Object.keys(CHARS[charId].clips).some((k) => voiceClip(charId, k as VoiceCategory));
 
+/**
+ * 間引きを越えて必ず鳴らすか。会話を開いた時の最初の一言（あいさつ・呼びかけ）は、続けて話しかけても毎回鳴らす
+ *（2026-12-10 本人「マイクに続けて話しかけると、同じ字幕なのに声が出ない。最初の一言・あいさつは必ず出して」）。
+ * 前の声は Sound.voice が止めてから鳴らすので、声どうしが重なることはない
+ */
+export interface PlayOpts { force?: boolean }
+const blocked = (k: string, now: number, o: PlayOpts) => !o.force && (now - (last.get(k) ?? -1e9) < REPEAT_GAP || now - lastAny < MIN_GAP);
+
 /** 分類を指定して鳴らす。鳴らしたら true */
-export function playVoice(charId: string, cat: VoiceCategory | ExtraVoice | null, now = performance.now()): boolean {
+export function playVoice(charId: string, cat: VoiceCategory | ExtraVoice | null, now = performance.now(), o: PlayOpts = {}): boolean {
   if (!cat) return false;
   const clip = voiceClip(charId, cat);
   if (!clip) return false;
   const k = `${charId}:${cat}`;
-  if (now - (last.get(k) ?? -1e9) < REPEAT_GAP || now - lastAny < MIN_GAP) return false;
+  if (blocked(k, now, o)) return false;
   last.set(k, now);
   lastAny = now;
   Sound.voice(clip.url, clip.gain);
@@ -118,11 +126,11 @@ export function playExprVoice(charId: string, expr: string | undefined, now = pe
 }
 
 /** 台詞ごとの声を、その文で鳴らす（会話のあいさつなど）。鳴らしたら true。同じ文は続けない */
-export function playLineVoice(charId: string, src: string | undefined, now = performance.now()): boolean {
+export function playLineVoice(charId: string, src: string | undefined, now = performance.now(), o: PlayOpts = {}): boolean {
   const clip = lineClip(charId, src);
   if (!clip) return false;
   const k = `${charId}:line:${src}`;
-  if (now - (last.get(k) ?? -1e9) < REPEAT_GAP || now - lastAny < MIN_GAP) return false;
+  if (blocked(k, now, o)) return false;
   last.set(k, now);
   lastAny = now;
   Sound.voice(clip.url, clip.gain);
