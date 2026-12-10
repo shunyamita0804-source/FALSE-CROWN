@@ -6,7 +6,7 @@
  */
 import { G, type StoryLine } from './game';
 import { choose } from '../ui/dom';
-import { CHAT_DATA, fillChat, noteTalkClosed, pickTopic, replyLabel, type ChatPick, type LineT, type Reply } from '../core/approachChat';
+import { CHAT_DATA, fillChat, noteTalkClosed, pickTopic, reactOf, replyLabel, type ChatPick, type LineT, type Reply } from '../core/approachChat';
 import { addFriend } from '../core/friendship';
 import { adjustRel, shortName, allied, pledged } from '../core/state';
 import { makePledge } from '../core/aftermath';
@@ -60,7 +60,8 @@ export async function playChatTopic(npc: NpcId, called: boolean, pick?: ChatPick
   if (rs.length) {
     const r = await choose<Reply>(shortName(s, npc), fillChat(p.topic.lines[p.topic.lines.length - 1][0], p.vars), rs.map((x, i) => ({ label: fillChat(replyLabel(x), p.vars), value: x, kind: i === 0 ? 'primary' as const : 'secondary' as const })), { cancel: rs[rs.length - 1] });
     applyReply(s, p, r);
-    if (r.react.length) await G.ui.playStory(toLines(npc, r.react, p.vars));
+    const react = reactOf(s, r);
+    if (react.length) await G.ui.playStory(toLines(npc, react, p.vars));
   }
   G.save();
   return true;
