@@ -1463,7 +1463,11 @@ export class FieldScene extends Phaser.Scene {
       const pending = isPendingLock(d.lock);
       if (d.lock && !s.flags[d.lock] && !pending) continue;
       const v = DIRS[d.dir];
-      const cx = (d.markX !== undefined ? d.markX / TILE : d.tiles.reduce((a, t) => a + t.x, 0) / d.tiles.length + 0.5) + v.dx * 0.55;
+      // 札と矢印は扉の絵の中央に（2026-12-10 本人「それぞれ中央に揃えて」）。markX が無い上下の扉は、扉の絵（furniture の door）の横の中央。
+      // マスの中央と絵の中央は 10〜35px ずれることがある（玄関ホールのリビングへの両開きなど）
+      const leaf = d.markX === undefined && (d.dir === 'up' || d.dir === 'down') ? furnitureOf(room.id)?.props.find((p) => p.door?.pass === d.id) : undefined;
+      const markX = d.markX ?? (leaf ? leaf.x + leaf.w / 2 : undefined);
+      const cx = (markX !== undefined ? markX / TILE : d.tiles.reduce((a, t) => a + t.x, 0) / d.tiles.length + 0.5) + v.dx * 0.55;
       const cy = d.markY !== undefined ? d.markY / TILE : d.tiles.reduce((a, t) => a + t.y, 0) / d.tiles.length + 0.5 + v.dy * 0.55;
       const exitArrow = `fld:exit_arrow_${({ up: 'north', right: 'east', down: 'south', left: 'west' } as const)[d.dir]}`;
       if (!pending && this.textures.exists(exitArrow)) {
