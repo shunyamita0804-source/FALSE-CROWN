@@ -20,6 +20,7 @@ import { BG_DEFS, CLUE_KEYS, openLock, recOf, syncClues, type BgWing } from '../
 import { CLUES } from '../story/clues';
 import type { GameState, Phase } from '../core/types';
 import { devLocks, setDevLocks, type ProductId } from '../app/entitlement';
+import { devDayLimitOff, setDevDayLimitOff } from '../config/playLimit';
 import { zukanAllKeys } from '../core/zukan';
 import { zukanScreen } from '../ui/zukan';
 import { devOpenCinChatFull } from '../ui/games/cin';
@@ -852,7 +853,9 @@ export function devMenu(): Promise<GameState | null> {
             b(`主人公：${devGender() === 'f' ? '女性' : '男性'}`, () => { try { localStorage.setItem('fc.devGender', devGender() === 'f' ? 'm' : 'f'); } catch { /* 保存できない端末 */ } render(); }),
             b(`職業：${(() => { const d = HERO_JOBS.find((x) => x.id === devJob()); return d ? jobText(d, 'short', devGender()) : '未設定'; })()}`, () => { nextDevJob(); render(); }),
             // 製品版の鍵の見え方（参加者登録の職業・ショップ）を開発版で確かめる（2026-12-04）
-            b(`製品版の鍵：${devLocks() ? '見る' : '見ない'}`, () => { setDevLocks(!devLocks()); render(); })),
+            b(`製品版の鍵：${devLocks() ? '見る' : '見ない'}`, () => { setDevLocks(!devLocks()); render(); }),
+            // 遊べる日の上限（config/playLimit.ts、2026-12-10 本人）。本編の流れのまま DAY3 へ進めて確かめる時だけ外す
+            b(`DAY3以降の制限：${devDayLimitOff() ? '外す' : 'かける'}`, () => { setDevDayLimitOff(!devDayLimitOff()); render(); })),
           // 初めて棟に入った時の館内の案内（2026-12-03）。クラウン・マッチは自動対戦で済ませ、14:30 のゲームホールから歩き出す
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチの後'), b('生活棟へ（初めての案内）', () => void houseAt('living')), b('奈落棟へ（初めての案内）', () => void houseAt('prison'))),
           prisonRow(1),

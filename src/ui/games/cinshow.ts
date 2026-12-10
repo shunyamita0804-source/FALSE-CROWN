@@ -16,7 +16,7 @@ import type { GameState } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { tn } from '../../npc/speech';
-import { CIN, cinView, lanePoints, LANES, topicCount, type CinPicView, type CinState, type TeamId } from '../../matches/cin';
+import { CIN, cinView, lanePoints, LANES, STAGES, topicCount, type CinPicView, type CinState, type TeamId } from '../../matches/cin';
 import { h } from '../dom';
 import { face } from '../art';
 import { screenRect } from '../worldscreen';
@@ -76,6 +76,24 @@ export async function popOut(body: HTMLElement, hold: number, cls = '', until?: 
   shade.remove();
 }
 
+/**
+ * 「第◯お題・第◯ラウンド」の大きな帯（2026-12-10 本人「お題とラウンド毎に大きい表示でパッと出てきてスッとなくなって、
+ * いまいくつ目のお題の何ラウンド目かがしっかりわかるように」）。画面の真ん中の少し上に横長の帯で出し、約 2 秒で消える。
+ * 押せない（pointer-events: none）ので操作の邪魔をしない。sub は下の小さな 1 行（新しいヒント・残りの答え）
+ */
+export function roundBanner(st: CinState, sub = ''): void {
+  document.querySelector('.cin-banner')?.remove();
+  const last = st.stage >= STAGES;
+  const el = h('div', { class: `cin-banner${last ? ' last' : ''}`, role: 'status', 'aria-live': 'polite' },
+    h('div', { class: 'cin-banner-in' },
+      h('div', { class: 'cin-banner-q' }, t('cin.banner.topic', { n: Math.min(st.qi + 1, topicCount(st)) }), h('small', null, t('cin.qOf', { max: topicCount(st) }))),
+      h('div', { class: 'cin-banner-r' }, t('cin.banner.round', { st: st.stage }), last ? h('span', { class: 'cin-banner-tag' }, t('cin.banner.last')) : h('small', null, t('cin.banner.of', { max: STAGES }))),
+      sub ? h('div', { class: 'cin-banner-sub' }, sub) : null));
+  document.body.append(el);
+  Sound.se('phase');
+  window.setTimeout(() => el.remove(), 2600);
+}
+
 /** 伏せ字の大きなマス */
 /**
  * 答えの呼び名は文字数そのもの（4文字・6文字・8文字。2026-12-05 本人：①②③は段階の番号・チーム ABC・会議室 ABC と紛れて分かりにくい）。
@@ -100,16 +118,18 @@ export function laneBoard(st: CinState, mine: TeamId | undefined, cls = '', text
   const rows = (['A', 'B', 'C'] as TeamId[]).map((tm) => {
     const team = st.teams.find((x) => x.id === tm);
     const own = tm === mine;
-    const sent = !!team && team.status !== 'solving';
+    // 回答済み：解き終えたか、このラウンドの回答を済ませた（ほかのチームの○×は答え合わせまで伏せる）
+    const sent = !!team && (team.status !== 'solving' || team.sent === st.stage);
     const cells = Array.from({ length: LANES }, (_, l) => {
       const x = team?.lanes?.[l];
       const done = x && x.status !== 'solving';
-      const k = !x ? '' : done && (own || over) ? (x.status === 'solved' ? 'ok' : 'ng') : sent ? 'sent' : own && x.pick ? 'pick' : '';
+      const k = !x ? '' : done && (own || over) ? (x.status === 'solved' ? 'ok' : 'ng') : own && x.pick ? 'pick' : own && x.miss?.length ? 'retry' : sent ? 'sent' : '';
       const ans = own ? [...(team?.adopted ?? [])].reverse().find((a) => a.lane === l)?.text ?? null : null;
       const label = k === 'ok' ? (text ? (own ? t('cin.board.mineOk', { text: ans ?? '', n: x!.pts }) : t('cin.board.ok', { n: x!.pts })) : t('cin.board.pts', { n: x!.pts }))
         : k === 'ng' ? (text ? (own ? t('cin.board.mineNg', { text: ans ?? t('cin.noAnswer') }) : t('cin.board.ng')) : '')
           : k === 'sent' ? t('cin.board.sent')
-            : k === 'pick' ? t('cin.board.pick', { text: x!.pick!.text }) : '';
+            : k === 'pick' ? t('cin.board.pick', { text: x!.pick!.text })
+              : k === 'retry' ? t('cin.board.retry', { text: x!.miss![x!.miss!.length - 1] }) : '';
       return h('span', { class: `cin-vd ${k}${text ? ' txt' : ''}` }, k === 'ok' || k === 'ng' ? h('i', { class: 'm' }, k === 'ok' ? '○' : '×') : null, label ? h('span', { class: 'cin-vd-t' }, label) : null);
     });
     return h('div', { class: `cin-vrow cin-${tm.toLowerCase()}${own ? ' mine' : ''}` }, h('b', null, tm), ...cells);
@@ -226,26 +246,35 @@ export function teamsCard(s: GameState, st: CinState, compact = false): HTMLElem
     compact ? null : h('div', { class: 'cin-pop-sub' }, t('cin.plan.sub', { m: Math.round(((CIN.approved as { planSeconds?: number }).planSeconds ?? 120) / 60) })));
 }
 
-/** 段階の結果の板（会議室の大画面） */
+/**
+ * ラウンドの回答の結果の板（会議室の大画面。2026-12-10 本人：ラウンドごとに回答、○は確定・×だけ次のラウンドで探る）。
+ * このラウンドで出した答えの○×、前のラウンドまでに確定した答え、出さなかった答え。お題が終わったチームは合計と待ち
+ */
 export function teamResultCard(st: CinState, mine: TeamId): HTMLElement {
   const my = st.teams.find((x) => x.id === mine);
   const lv = cinView(st, 'spectator').lanes;
+  const round = my?.sent ?? st.stage;
   const rows = (my?.lanes ?? []).map((l, i) => {
     const a = [...(my?.adopted ?? [])].reverse().find((x) => x.lane === i);
+    const now = !!a && a.stage === round;
     const ok = l.status === 'solved';
-    return h('div', { class: `cin-res-row ${ok ? 'ok' : 'ng'}` },
+    const k = ok ? (now ? 'ok' : 'prev') : l.status === 'out' ? 'ng' : now ? 'retry' : 'skip';
+    return h('div', { class: `cin-res-row ${k === 'prev' ? 'ok prev' : k === 'retry' ? 'ng retry' : k === 'skip' ? 'skip' : k}` },
       h('b', { class: laneCls(i) }, laneName(i, lv[i]?.len ?? 0)),
-      h('span', { class: 'cin-res-text' }, a?.text ?? t('cin.noAnswer')),
-      h('i', { class: 'm' }, ok ? '○' : '×'),
-      h('small', null, ok ? t('cin.show.rPts', { n: l.pts, st: l.stage ?? 1 }) : t('cin.show.rNg')));
+      h('span', { class: 'cin-res-text' }, k === 'skip' ? '―' : a?.text ?? t('cin.noAnswer')),
+      h('i', { class: 'm' }, ok ? '○' : k === 'skip' ? '' : '×'),
+      h('small', null, ok ? (now ? t('cin.show.rPts', { n: l.pts, st: l.stage ?? 1 }) : `${t('cin.show.rPrev')} ${t('cin.show.rPts', { n: l.pts, st: l.stage ?? 1 })}`)
+        : k === 'retry' ? t('cin.show.rRetry') : k === 'skip' ? t('cin.show.rSkip') : t('cin.show.rNg')));
   });
   const sum = (my?.lanes ?? []).reduce((n, l) => n + l.pts, 0);
   const waiting = st.teams.filter((x) => x.status === 'solving').length;
+  const going = my?.status === 'solving';
   return h('div', { class: 'cin-pop-v cin-pop-res-card' },
-    h('div', { class: 'cin-pop-head' }, t('cin.show.rHead', { n: st.qi + 1, team: mine })),
+    h('div', { class: 'cin-pop-head' }, t('cin.show.rHead', { n: st.qi + 1, st: round, team: mine })),
     h('div', { class: 'cin-res-rows' }, ...rows),
-    h('div', { class: `cin-pop-res ${sum > 0 ? 'ok' : 'ng'}` }, t(sum > 0 ? 'cin.show.rSum' : 'cin.show.rZero', { n: sum })),
-    h('div', { class: 'cin-pop-sub' }, waiting ? t('cin.show.rWait', { n: waiting }) : t('cin.show.rAll')));
+    going ? h('div', { class: 'cin-pop-res retry' }, t('cin.show.rNext', { st: Math.min(STAGES, round + 1) }))
+      : h('div', { class: `cin-pop-res ${sum > 0 ? 'ok' : 'ng'}` }, t(sum > 0 ? 'cin.show.rSum' : 'cin.show.rZero', { n: sum })),
+    going ? null : h('div', { class: 'cin-pop-sub' }, waiting ? t('cin.show.rWait', { n: waiting }) : t('cin.show.rAll')));
 }
 
 /** お題を見た反応（頭の上）。1 問目は多め、2 問目からは 2 人だけ（試合を長くしない） */

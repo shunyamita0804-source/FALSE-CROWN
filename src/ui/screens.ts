@@ -990,6 +990,33 @@ export function initSettings(): void {
 
 export { deleteSave };
 
+/**
+ * 遊べる日の上限に着いた時の画面（config/playLimit.ts、2026-12-10 本人「3日目以降は現在は遊べません」）。
+ * 朝の廊下を暗く敷き、紋章・「DAY n 終了」・お礼と続きの案内・「タイトルへ」。押すまで閉じない
+ */
+export function playLimitScreen(day: number): Promise<void> {
+  return new Promise((resolve) => {
+    const url = day12Url('morning_corridor');
+    const btn = button(t('limit.toTitle'), () => {
+      btn.disabled = true;
+      el.classList.remove('on');
+      setTimeout(() => { el.remove(); resolve(); }, 450);
+    }, { kind: 'primary', cls: 'limit-btn' });
+    const el = h('div', { class: 'limitcard', role: 'dialog', 'aria-modal': 'true' },
+      url ? h('div', { class: 'limitcard-bg', style: `background-image:url("${url}")` }) : null,
+      h('div', { class: 'limitcard-box' },
+        h('img', { class: 'limitcard-emblem', src: emblemUrl(), alt: '', draggable: 'false' }),
+        h('div', { class: 'limitcard-day' }, t('limit.day', { day })),
+        h('div', { class: 'limitcard-title' }, t('limit.title')),
+        h('p', { class: 'limitcard-text' }, t('limit.text', { day, next: day + 1 })),
+        h('p', { class: 'limitcard-save' }, t('limit.save', { day })),
+        btn));
+    document.body.append(el);
+    Sound.se('page');
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+  });
+}
+
 /** 翌日へ移る場面（DAY1〜2 UI 第2便の朝の廊下 1920×1080）。黒の暗転の上に重ね、約 2.4 秒、押すと飛ばせる。端末の「動きを減らす」では短いフェードだけ */
 export function dayCard(day: number): Promise<void> {
   const url = day12Url('morning_corridor');
