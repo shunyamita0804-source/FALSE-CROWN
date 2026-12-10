@@ -9204,24 +9204,28 @@
      "gain": 1.698
     },
     "anger": {
-     "file": "150.mp3",
-     "gain": 1.698
+     "file": "353.mp3",
+     "gain": 2.512
     },
     "sad": {
      "file": "151.mp3",
      "gain": 1.698
     },
     "surprise": {
-     "file": "152.mp3",
-     "gain": 1.698
+     "file": "355.mp3",
+     "gain": 0.589
     },
     "think": {
      "file": "153.mp3",
      "gain": 1.698
     },
     "smirk": {
-     "file": "154.mp3",
-     "gain": 1.698
+     "file": "354.mp3",
+     "gain": 1.778
+    },
+    "wary": {
+     "file": "018.mp3",
+     "gain": 1.413
     }
    }
   }
