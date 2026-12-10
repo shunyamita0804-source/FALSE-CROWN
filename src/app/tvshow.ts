@@ -11,6 +11,7 @@ import { Sound } from '../audio/audio';
 import { choose, fade, h, toast } from '../ui/dom';
 import { bgUrl } from '../ui/art';
 import { setScreenOverride } from '../ui/worldscreen';
+import { loadImages } from '../ui/loading';
 import {
   openConfession, openStudio, pickDrink, pickPartner, pickSeat, revealPicks, studioName, toastSpark,
   type ClipView, type Line, type RankRowView,
@@ -149,6 +150,8 @@ async function playShow(): Promise<void> {
     const fromScreen = room === 'dining';
     if (fromScreen) {
       const u = bgUrl('studio_wide');
+      // スタジオの絵を読み終えてから映す（スクリーンに枠だけ出て、絵が後から出ないように）
+      if (u) await loadImages([u]);
       setScreenOverride('dining', () => ({ key: 'tvstudio', build: () => h('div', { class: 'ws-observer', style: u ? `background:#120e1c url("${u}") center / cover no-repeat` : '' }) }));
     }
     toast(D.studioIntro, 'info', 2000);

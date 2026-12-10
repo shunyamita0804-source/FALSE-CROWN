@@ -8,6 +8,7 @@ import { findPath } from '../src/world/path';
 import { seatTile } from '../src/world/seats';
 import { collisionOf, enterDoor } from '../src/world/sim';
 import { freshState } from './helpers';
+import { hasAsset } from './assetfile';
 
 /**
  * 奈落棟（共同牢）の取り込みの確認。v7（2026-12-01）で 4 房に縮めた（背景と新しい家具は v7 の納品、房・格子・扉・食卓などは v6 の部品。docs/prison.md）。
@@ -46,9 +47,9 @@ describe('奈落棟（4 房に縮めた v7）', () => {
       expect(p.door!.initial).toBe('open');
     }
     const imgs = f.props.flatMap((p) => [p.img, p.fg?.img, ...(p.door?.frames ?? []), ...(p.door?.shadow?.frames ?? [])]).filter((x): x is string => !!x);
-    const missing = [...new Set(imgs)].filter((k) => !existsSync(`public/assets/${k}.png`));
+    const missing = [...new Set(imgs)].filter((k) => !hasAsset(`${k}`));
     expect(missing).toEqual([]);
-    expect(existsSync(`public/assets/${f.bg}.png`)).toBe(true);
+    expect(hasAsset(`${f.bg}`)).toBe(true);
   });
 
   it('房の中と外が隣り合うマスは、扉のマスだけ（格子・壁を通り抜けられない）', () => {

@@ -11,6 +11,7 @@ import {
   BASINS, CUBICLES, LAYER, cubicleLocked, cubicleOf, cubicleUse, doorOpen, heroInToilet, reserveCubicle, tickToilets, toiletDepth, toiletPose, requestLeave, heroCanLeave, hiddenInCubicle,
 } from '../src/world/toilet';
 import { freshState } from './helpers';
+import { hasAsset } from './assetfile';
 
 /**
  * 男女トイレの内部 完成素材 v1（2026-11-29、docs/toilet.md）の取り込みの確認。
@@ -46,13 +47,13 @@ describe('男女トイレの内部', () => {
       const r = ROOMS[id];
       expect([r.w * T, r.ph]).toEqual(P[id].map_size);
       expect(r.image).toBe('maps/3f/toilet_interior');
-      expect(existsSync(`public/assets/${r.image}.png`)).toBe(true);
+      expect(hasAsset(`${r.image}`)).toBe(true);
       const d = Object.fromEntries((r.decals ?? []).map((x) => [x.image.split('/').pop(), x.depth]));
       expect(d).toEqual({ cubicle_wall_foreground: 200, basin_1_foreground: 300.411, basin_2_foreground: 300.585, exit_wall_foreground: 500 });
-      for (const x of r.decals ?? []) { expect([x.x, x.y, x.w, x.h]).toEqual([0, 0, 1280, 720]); expect(existsSync(`public/assets/${x.image}.png`)).toBe(true); }
+      for (const x of r.decals ?? []) { expect([x.x, x.y, x.w, x.h]).toEqual([0, 0, 1280, 720]); expect(hasAsset(`${x.image}`)).toBe(true); }
       // 層：個室の中 100 < 扉 150 < 個室の前の壁 200 < 表示 220 < 共用部 300 < 出口の壁 500
       expect(LAYER.inside < LAYER.door && LAYER.door < d.cubicle_wall_foreground && d.cubicle_wall_foreground < LAYER.indicator && LAYER.indicator < LAYER.common && LAYER.common < d.exit_wall_foreground).toBe(true);
-      for (const c of CUBICLES) for (const k of [c.doorOpen, c.doorClosed]) expect(existsSync(`public/assets/${k}.png`)).toBe(true);
+      for (const c of CUBICLES) for (const k of [c.doorOpen, c.doorClosed]) expect(hasAsset(`${k}`)).toBe(true);
     }
     expect(ROOMS.toilet_male.gender).toBe('m');
     expect(ROOMS.toilet_female.gender).toBe('f');

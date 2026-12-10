@@ -27,7 +27,7 @@ import { openingScreen } from './ui/opening';
 import { introductionEvent } from './ui/introduction';
 import { G, onBrainEvent, runGame } from './app/game';
 import { setHeroGenderSource } from './data/characters';
-import { applyUiAssets, bindHeroJob, hasHeroJobArt } from './assets/registry';
+import { applyUiAssets, availableAssets, bindHeroJob, hasHeroJobArt } from './assets/registry';
 import { jobArtId } from './core/heroJob';
 import { Sound } from './audio/audio';
 import { BACKGROUND_COLOR } from './config/display';
@@ -54,7 +54,7 @@ import { peopleFx } from './ui/peoplecard';
 import { joinAlliance, notify } from './core/bonds';
 import { canEnterStrategyRoom, heroLeftStrategyRoom, openStrategyRoom, reopenStrategyMenu, runStrategy } from './ui/strategy';
 import { makerSplash } from './ui/splash';
-import { setFieldGate } from './ui/loading';
+import { loadImages, pinImages, setFieldGate } from './ui/loading';
 
 if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
 document.body.dataset.channel = CHANNEL;
@@ -64,7 +64,15 @@ installErrorScreen(__APP_VERSION__);
 applyUiAssets();
 // 暗転を明ける前に、映す館内の部屋の絵がそろうのを待つ（ui/loading.ts、scenes/FieldScene.ts の viewReady）
 setHeroGenderSource(() => G.state?.hero.gender);
-setFieldGate(() => !G.state || !G.fieldVisible || !G.field || G.field.viewReady());
+// 館内の上の帯・操作ボタン・アイコン・会話の札など、館内に重ねる小さな UI の絵（合わせて 2MB ほど）も、起動した時に読み始め、
+// 読み終わるまで館内を明けない（2026-12-10 本人の指摘：後からポンポン出てくる。通信を遅くした点検 scripts/audit-popin.cjs で、
+// 初めて館内に出た時に上の帯・アイコン・移動の操作・知らせの札が暗転の後に出ていた）。ふつうはタイトルの間に読み終わる
+const FIELD_UI = /^ui\/(v11\/field|v11\/common|control|talk|button)\/|^ui\/panel\/(hud|nameplate|window|dialogue)\.|^ui\/v11\/day12\/notice_hud\.|^ui\/icons\/(timer|map|notebook|piece_gold|piece|medal)\./;
+let fieldUiReady = false;
+const fieldUi = availableAssets().filter((f) => FIELD_UI.test(f)).map((f) => `${import.meta.env.BASE_URL}assets/${f}`);
+pinImages(fieldUi);
+void loadImages(fieldUi).then(() => { fieldUiReady = true; });
+setFieldGate(() => !G.state || !G.fieldVisible || !G.field || (G.field.viewReady() && fieldUiReady));
 // ロード画面の書体（「Loading…」の字だけの 2KB の版）を先に読んでおく。初めて出した時に別の書体で出ないように
 void document.fonts?.load('italic 500 24px "FC Loading"', 'Loading.').catch(() => undefined);
 Sound.init(G.meta.settings.bgm, G.meta.settings.se, G.meta.settings.voice);

@@ -5,6 +5,7 @@ import { FURNITURE as RAW, furnitureOf, seatDepth } from '../src/world/furniture
 const FURNITURE = new Proxy({} as typeof RAW, { get: (_t, k: string) => furnitureOf(k) ?? RAW[k] });
 import { ROOMS, buildCollision, findDoor } from '../src/world/maps';
 import { findPath } from '../src/world/path';
+import { hasAsset, imageSize } from './assetfile';
 
 /**
  * 奈落マッチ会場・第零牢（奈落の残りの部屋 v1、2026-11-30、docs/prison_wc.md の「第2便」）の取り込みの確認。
@@ -34,10 +35,7 @@ const box = (poly: number[][]) => {
   const ys = poly.map((p) => p[1]);
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 };
-const pngSize = (rel: string) => {
-  const b = readFileSync(`public/assets/${rel}.png`);
-  return [b.readUInt32BE(16), b.readUInt32BE(20)];
-};
+const pngSize = (rel: string) => imageSize(rel);
 
 describe('奈落マッチ会場・第零牢 v1', () => {
   it('部屋の大きさ・背景が納品と同じで、部品の絵がそろっている', () => {
@@ -49,7 +47,7 @@ describe('奈落マッチ会場・第零牢 v1', () => {
       expect(room.image).toBe(f.bg);
       expect(pngSize(room.image)).toEqual(j.size);
       for (const p of f.props) {
-        for (const k of [p.img, p.fg?.img, ...(p.door?.frames ?? []), ...(p.door?.shadow?.frames ?? [])]) if (k) expect(existsSync(`public/assets/${k}.png`), k).toBe(true);
+        for (const k of [p.img, p.fg?.img, ...(p.door?.frames ?? []), ...(p.door?.shadow?.frames ?? [])]) if (k) expect(hasAsset(`${k}`), k).toBe(true);
         expect(pngSize(p.img), p.id).toEqual([p.w, p.h]);
       }
       // 照明のにじみは加算で、床の影・扉の影は人より奥

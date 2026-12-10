@@ -14,6 +14,7 @@ import {
   requestLeave,
 } from '../src/world/toilet';
 import { freshState } from './helpers';
+import { assetBytes, hasAsset, imageSize } from './assetfile';
 
 /**
  * 奈落棟のトイレ・シャワー（本人納品の奈落 水回り v1、2026-11-30、docs/prison_wc.md）の取り込みの確認。
@@ -48,11 +49,11 @@ describe('奈落棟のトイレ・シャワー：部屋と絵', () => {
       expect(r, id).toBeTruthy();
       expect([r.w * T, r.ph]).toEqual(P[id].size);
       expect([r.floor, r.area]).toEqual(['B1', 'prison']);
-      expect(existsSync(`public/assets/${r.image}.png`)).toBe(true);
-      for (const d of r.decals ?? []) expect(existsSync(`public/assets/${d.image}.png`), d.image).toBe(true);
+      expect(hasAsset(`${r.image}`)).toBe(true);
+      for (const d of r.decals ?? []) expect(hasAsset(`${d.image}`), d.image).toBe(true);
     }
-    for (const c of [...PRISON_TOILET_CUBICLES, ...PRISON_SHOWER_CUBICLES]) for (const k of [c.doorOpen, c.doorClosed, c.leaf!.image]) expect(existsSync(`public/assets/${k}.png`)).toBe(true);
-    for (const k of Object.values(indicatorOf('prison_toilet_male')).filter((x) => typeof x === 'string')) expect(existsSync(`public/assets/${k}.png`)).toBe(true);
+    for (const c of [...PRISON_TOILET_CUBICLES, ...PRISON_SHOWER_CUBICLES]) for (const k of [c.doorOpen, c.doorClosed, c.leaf!.image]) expect(hasAsset(`${k}`)).toBe(true);
+    for (const k of Object.values(indicatorOf('prison_toilet_male')).filter((x) => typeof x === 'string')) expect(hasAsset(`${k}`)).toBe(true);
   });
 
   it('内部の部品は納品の位置に原寸。描き順は納品の phase（個室の中 100＋sort_y、壁 190・200、共用部 300＋sort_y、出口の壁 500）', () => {
@@ -250,7 +251,6 @@ describe('奈落棟のトイレ・シャワー：個室と NPC', () => {
   });
 
   it('直し v2：前室の入口の扉 3 枚は人が通る時だけ開いた絵（中身のある絵）になり、当たり判定は変えない。内部の左の灯りは上の壁', () => {
-    const png = (k: string) => readFileSync(`public/assets/${k}.png`);
     for (const V of ['prison_toilet', 'prison_shower']) {
       const f = FURNITURE[V];
       const j = P[V];
@@ -267,9 +267,8 @@ describe('奈落棟のトイレ・シャワー：個室と NPC', () => {
         expect(cx).toBeLessThanOrEqual((d.tiles[d.tiles.length - 1].x + 1) * T);
         expect(q.door!.closedPoly).toEqual([]);
         // 開いた絵は全面透明ではない（v1 の開いた絵は透明だった）。PNG の大きさは閉じた絵と同じ
-        const b = png(q.door!.open);
-        expect([b.readUInt32BE(16), b.readUInt32BE(20)]).toEqual([184, 230]);
-        expect(b.length).toBeGreaterThan(2000);
+        expect(imageSize(q.door!.open)).toEqual([184, 230]);
+        expect(assetBytes(q.door!.open)).toBeGreaterThan(1000);
       }
       // 扉を足しても歩けるマスは同じ
       const g = buildCollision(ROOMS[V]);

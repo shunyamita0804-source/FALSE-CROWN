@@ -13,6 +13,7 @@ import { tickNpcs } from '../src/npc/brain';
 import { CLOCK } from '../src/core/clock';
 import type { GameState } from '../src/core/types';
 import { freshState } from './helpers';
+import { hasAsset, imageSize } from './assetfile';
 
 /**
  * 会議室 A・B・C と受付室の完成素材 v1（2026-11-29、docs/meeting.md）の取り込みの確認。
@@ -54,8 +55,7 @@ describe('会議室・受付室（完成素材 v1）', () => {
       expect([r.w, r.h]).toEqual([20, 12]);
       const f = furnitureOf(id)!;
       expect(f.px).toEqual([1280, 720]);
-      const png = readFileSync(`public/assets/${f.bg}.png`);
-      expect([png.readUInt32BE(16), png.readUInt32BE(20)], id).toEqual([1280, 720]);
+      expect(imageSize(f.bg), id).toEqual([1280, 720]);
       const g = collisionOf(freshState(1), id);
       expect(g[11].every((b) => b), `${id} 12 行目`).toBe(true);
     }
@@ -68,11 +68,11 @@ describe('会議室・受付室（完成素材 v1）', () => {
 
   it('家具は前後 2 枚（rear／foreground）か 1 枚だけ。全体の絵（*_full）は円卓のほかは写していない＝二重に描かない', () => {
     const files = readdirSync('public/assets/props/meeting');
-    expect(files.filter((f) => f.includes('_full'))).toEqual(['meeting_table_full.png']);
+    expect(files.filter((f) => f.includes('_full'))).toEqual(['meeting_table_full.webp']);
     for (const id of ROOMS4) {
       const f = furnitureOf(id)!;
       for (const p of f.props) {
-        expect(existsSync(`public/assets/${p.img}.png`), p.img).toBe(true);
+        expect(hasAsset(`${p.img}`), p.img).toBe(true);
         if (p.fg) {
           expect(p.layered).toBe(true);
           expect(p.img.endsWith('_rear')).toBe(true);

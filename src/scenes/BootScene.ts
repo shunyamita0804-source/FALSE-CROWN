@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { availableAssets, CHAR_H, CHAR_W, isHeroJobFolder } from '../assets/registry';
+import { assetFile, availableAssets, CHAR_H, CHAR_W, isHeroJobFolder } from '../assets/registry';
 import { REVIEW_SETS, reviewSet, showReviewBadge } from '../dev/review';
 
 /**
@@ -27,12 +27,17 @@ export class BootScene extends Phaser.Scene {
     // 表示の大きさと基準点（足元・腰）は比率で決めているので、コマの画素数が違っても同じ位置・同じ大きさに出る
     const files = availableAssets();
     // DAY1〜2 UI 納品：同行の印（同行している相手の名札の横に出す）
-    if (files.includes('ui/v11/day12/companion.png')) this.load.image('d12:companion', 'assets/ui/v11/day12/companion.png');
+    // 絵の拡張子は決め打ちしない（PNG を無劣化の WebP に置き換えた物があるため。assetFile が png → webp → jpg の順に探す）
+    const companion = assetFile('ui/v11/day12/companion');
+    if (companion) this.load.image('d12:companion', `assets/${companion}`);
     // UI 第4便：名札の上の同盟の色の丸（ALLY_COLORS と同じ並び）
-    for (let i = 1; i <= 6; i++) if (files.includes(`ui/v11/day12/alliance_dot_${i}.png`)) this.load.image(`d12:alliance_dot_${i}`, `assets/ui/v11/day12/alliance_dot_${i}.png`);
+    for (let i = 1; i <= 6; i++) {
+      const dot = assetFile(`ui/v11/day12/alliance_dot_${i}`);
+      if (dot) this.load.image(`d12:alliance_dot_${i}`, `assets/${dot}`);
+    }
     // UI 第5便（フィールドの札・印、2026-12-01）：名前の札・扉の名札・出口の札と矢印・調べる印。表示の 2 倍の絵
     for (const f of files) {
-      const m = /^ui\/v11\/field\/((?:person_name|door_name|exit_|inspect_marker|conversation_bubble_light)[a-z_]*)\.png$/.exec(f);
+      const m = /^ui\/v11\/field\/((?:person_name|door_name|exit_|inspect_marker|conversation_bubble_light)[a-z_]*)\.(?:png|webp|jpg)$/.exec(f);
       if (m) this.load.image(`fld:${m[1]}`, `assets/${f}`);
     }
     const has2x = new Set(files.map((f) => f.replace(/\.(png|webp|jpg)$/i, '')).filter((p) => p.endsWith('@2x')));
