@@ -445,13 +445,15 @@ def meeting(d, out):
         r['px'] = list(room['size'])
         return r
 
+    # 室名札は納品の位置より少し下（2026-12-10 本人：上の固定カメラに隠れて名前が読めない。world/wallcams.ts）
+    NAMEPLATE_DY = 20
     n_bg = 0
     for m in j['meetings']:
         rid = MEETING_ROOMS[m['id']]
         key = 'maps/1f/meeting_a' if rid == 'meeting_a' else 'maps/1f/meeting_bc'
         r = base(m, key)
         np_ = m['nameplate']
-        r['props'].append({'id': 'nameplate', 'img': cp(np_['image']), 'x': np_['position']['x'], 'y': np_['position']['y'],
+        r['props'].append({'id': 'nameplate', 'img': cp(np_['image']), 'x': np_['position']['x'], 'y': np_['position']['y'] + NAMEPLATE_DY,
                            'w': Image.open(os.path.join(d, np_['image'])).size[0], 'h': Image.open(os.path.join(d, np_['image'])).size[1], 'depth': 0.4})
         r['accent'] = np_['accent']
         furn(r, m)

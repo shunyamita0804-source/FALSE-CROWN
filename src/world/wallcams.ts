@@ -17,10 +17,11 @@ export const WALL_CAMS: Record<string, WallCam[]> = {
   main_arena: [{ px: 962, py: 190, mount: 'back_se' }, { px: 1430, py: 190, mount: 'back_s' }],
   // 受付室：奥の壁の右（小さな画面と柱のあいだ。上の帯に金具が隠れないよう少し下）
   reception: [{ px: 1176, py: 104, mount: 'back_sw' }],
-  // 会議室：奥の壁の左右の羽目板の上
-  meeting_a: [{ px: 220, py: 64, mount: 'back_se' }, { px: 1060, py: 64, mount: 'back_sw' }],
-  meeting_b: [{ px: 220, py: 64, mount: 'back_se' }, { px: 1060, py: 64, mount: 'back_sw' }],
-  meeting_c: [{ px: 220, py: 64, mount: 'back_se' }, { px: 1060, py: 64, mount: 'back_sw' }],
+  // 会議室：奥の壁の左右の羽目板の上。左の羽目板には室名札（furniture.json の nameplate）があるので、カメラは札の上に収め、
+  // 札は納品より 20px 下げた（12-10 本人「カメラで会議室の名前が隠れてる」。tests/wallcams.test.ts が重なりを調べる）
+  meeting_a: [{ px: 220, py: 54, mount: 'back_se' }, { px: 1060, py: 54, mount: 'back_sw' }],
+  meeting_b: [{ px: 220, py: 54, mount: 'back_se' }, { px: 1060, py: 54, mount: 'back_sw' }],
+  meeting_c: [{ px: 220, py: 54, mount: 'back_se' }, { px: 1060, py: 54, mount: 'back_sw' }],
 };
 
 /** 絵の中で見える所（根元からのずれ。左・上・右・下、画素。納品の 96×96 の不透明な範囲から測った）。重なりの点検用 */
