@@ -17,6 +17,7 @@
   ? <返事の文> | <友好度>         主人公の返事（台本ごとの文）
   ?= <共通の返事 id> | <友好度>   主人公の返事（共通の文）
   < <台詞> | <表情>              直前の返事への反応
+  <m <台詞> | <表情>             同じ反応の、主人公が男性の時だけの差し替え（口説きを友達の調子に。声は無くなる）
   % <競技 id> <台詞> | <表情>     直近の競技の話に足す、競技ごとの一言
 差し込み: {you} 主人公の名前／{match} 競技名／{when} 今日・昨日／{rank} 順位／{gone} 去った人／{who} 話題の人／{n} 残りの人数／{day} 次の日
 """
@@ -90,6 +91,10 @@ def main():
             elif tag == '<':
                 t, e = split_expr(body)
                 topic['replies'][-1]['react'].append([t, e] if e else [t])
+            elif tag == '<m':
+                # 主人公が男性の時だけ、直前の返事への反応をこちらに差し替える（口説きの調子を友達の調子に。女性の時は < のまま）
+                t, e = split_expr(body)
+                topic['replies'][-1].setdefault('reactM', []).append([t, e] if e else [t])
             elif tag == '%':
                 mid, _, rest = body.partition(' ')
                 t, e = split_expr(rest)

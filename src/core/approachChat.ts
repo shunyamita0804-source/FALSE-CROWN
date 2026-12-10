@@ -182,7 +182,13 @@ export function noteChat(s: GameState, npc: NpcId): void {
 
 export type Kind = 'self' | 'house' | 'recap' | 'next' | 'gone' | 'gossip' | 'hero' | 'probe' | 'meet' | 'vote';
 export type LineT = [string, string?];
-export interface Reply { id: string; label?: string; react: LineT[]; f: number }
+export interface Reply {
+  id: string; label?: string; react: LineT[]; f: number;
+  /** 主人公が男性の時だけ、react の代わりに言う反応（口説きの台詞を友達の調子に。声は付かない。2026-12-10 本人「男の主人公にランスがこのセリフ？」） */
+  reactM?: LineT[];
+}
+/** 返事への反応（主人公の性別で出し分け） */
+export const reactOf = (s: GameState, r: Reply): LineT[] => (s.hero?.gender === 'm' && r.reactM ? r.reactM : r.react);
 export interface Topic {
   id: string; kind: Kind; tier?: number;
   /**
@@ -226,7 +232,7 @@ export const prisonAhead = (s: GameState): boolean => !!s.today.mainRanking?.len
  * （tests/approach_time.test.ts が台本の方も見張る）
  */
 const FIRST_DAY_NG = /昨日|昨夜|毎晩|毎朝|毎日|何日|ここに来てから|ここ来てから|リビング|遊戯室|談話室|書斎|食堂|冷蔵庫|部屋着|個室|奈落棟|看守|ロボット|ここの(飯|食事|ごはん)|朝ごはん/;
-const topicText = (tp: Topic): string => [...tp.lines.map((l) => l[0]), ...tp.replies.flatMap((r) => [r.label ?? '', ...r.react.map((l) => l[0])])].join('\n');
+const topicText = (tp: Topic): string => [...tp.lines.map((l) => l[0]), ...tp.replies.flatMap((r) => [r.label ?? '', ...r.react.map((l) => l[0]), ...(r.reactM ?? []).map((l) => l[0])])].join('\n');
 export const firstDayFits = (tp: Topic): boolean => !FIRST_DAY_NG.test(topicText(tp));
 const tierOk = (s: GameState, npc: NpcId, t?: number) => !t || friendOf(s, npc) >= t;
 

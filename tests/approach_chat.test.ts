@@ -3,7 +3,7 @@ import { phaseDuration, CLOCK } from '../src/core/clock';
 import { aliveNpcs } from '../src/core/state';
 import { tickNpcs } from '../src/npc/brain';
 import { placeIn } from '../src/world/sim';
-import { APPROACH, CHAT_DATA, chatHazard, dailyCap, npcGap, firstPerson, heroSighting, noteTalkClosed, pickTopic, sociability } from '../src/core/approachChat';
+import { APPROACH, CHAT_DATA, chatHazard, dailyCap, npcGap, firstPerson, heroSighting, noteTalkClosed, pickTopic, reactOf, sociability } from '../src/core/approachChat';
 import { addFriend, friendOf } from '../src/core/friendship';
 import { addInfo, learn } from '../src/core/state';
 import type { NpcId } from '../src/data/characters';
@@ -128,6 +128,16 @@ describe('話題', () => {
         for (const m of tx.matchAll(/\{(\w+)\}/g)) expect(vars.has(m[1]), `${id}: ${tx}`).toBe(true);
       }
     }
+  });
+
+  it('ランスの口説き調の返事は、男性の主人公には友達の調子に差し替わる（女性はそのまま）', () => {
+    const tp = CHAT_DATA.npcs['npc_18_lance'].topics.find((x) => x.id === 's_camera')!;
+    const r = tp.replies[0];
+    expect(r.react[0][0]).toContain('キミと話してる時');
+    expect(r.reactM?.length).toBeGreaterThan(0);
+    expect(reactOf({ hero: { gender: 'm', name: 'a' } } as never, r)).toBe(r.reactM);
+    expect(reactOf({ hero: { gender: 'f', name: 'a' } } as never, r)).toBe(r.react);
+    for (const t of CHAT_DATA.npcs['npc_18_lance'].topics) for (const x of t.replies) for (const l of x.reactM ?? []) expect(l[0].includes('私'), l[0]).toBe(false);
   });
 
   it('ロザリーは女優の話をほとんどしない（モデルと普通の話が中心。2026-12-05 本人）', () => {
