@@ -925,13 +925,13 @@
     },
     "npc_02_kanzaki": {
       "steps": [
-        { "id": "celine", "by": ["npc_19_celine"], "mode": "first", "lines": { "npc_19_celine": { "text": "頭いい人って、かっこいいよね♡", "e": "smirk" } } },
+        { "id": "celine", "by": ["npc_19_celine"], "mode": "first", "lines": { "npc_19_celine": { "text": "頭いい人って、かっこいいよね♡", "e": "smile" } } },
         { "id": "celine_re", "by": "$subject", "need": ["celine"], "to": "celine", "lines": { "$subject": { "text": "……ありがとうございます。", "e": "wary" } } }
       ]
     },
     "npc_04_mido": {
       "steps": [
-        { "id": "celine", "by": ["npc_19_celine"], "mode": "first", "lines": { "npc_19_celine": { "text": "社長さんなんだ♡ 大人の余裕って、すてき♡", "e": "smirk" } } },
+        { "id": "celine", "by": ["npc_19_celine"], "mode": "first", "lines": { "npc_19_celine": { "text": "社長さんなんだ♡ 大人の余裕って、すてき♡", "e": "smile" } } },
         {
           "id": "celine_re",
           "by": "$subject",
@@ -947,7 +947,7 @@
           "id": "celine",
           "by": ["npc_19_celine"],
           "mode": "first",
-          "lines": { "npc_19_celine": { "text": "えー、プロゲーマー？ かっこいい♡ 今度、教えてくれる？", "e": "smirk" } }
+          "lines": { "npc_19_celine": { "text": "えー、プロゲーマー？ かっこいい♡ 今度、教えてくれる？", "e": "smile" } }
         },
         { "id": "celine_re", "by": "$subject", "need": ["celine"], "to": "celine", "lines": { "$subject": { "text": "お、おう……。", "e": "surprise" } } }
       ]
@@ -958,7 +958,7 @@
           "id": "celine",
           "by": ["npc_19_celine"],
           "mode": "first",
-          "lines": { "npc_19_celine": { "text": "{short:npc_07_tachibana}さん、面白〜い♡ わたし、面白い人好き♡", "e": "smirk" } }
+          "lines": { "npc_19_celine": { "text": "{short:npc_07_tachibana}さん、面白〜い♡ わたし、面白い人好き♡", "e": "smile" } }
         },
         {
           "id": "celine_re",
@@ -971,7 +971,7 @@
     },
     "npc_10_kujo": {
       "steps": [
-        { "id": "celine", "by": ["npc_19_celine"], "mode": "first", "lines": { "npc_19_celine": { "text": "大人の色気っていいよね〜♡", "e": "smirk" } } },
+        { "id": "celine", "by": ["npc_19_celine"], "mode": "first", "lines": { "npc_19_celine": { "text": "大人の色気っていいよね〜♡", "e": "smile" } } },
         {
           "id": "celine_re",
           "by": "$subject",
@@ -987,7 +987,7 @@
           "id": "celine",
           "by": ["npc_19_celine"],
           "mode": "first",
-          "lines": { "npc_19_celine": { "text": "イケメンさんだ♡ 番組好きなんだ？ わたしも〜♡", "e": "smirk" } }
+          "lines": { "npc_19_celine": { "text": "イケメンさんだ♡ 番組好きなんだ？ わたしも〜♡", "e": "smile" } }
         },
         { "id": "celine_re", "by": "$subject", "need": ["celine"], "to": "celine", "lines": { "$subject": { "text": "……え、マジ？", "e": "surprise" } } }
       ]
@@ -998,7 +998,7 @@
           "id": "celine",
           "by": ["npc_19_celine"],
           "mode": "first",
-          "lines": { "npc_19_celine": { "text": "{short:npc_18_lance}くん、イケメンさんだ♡ 美容師さんなんだ？", "e": "smirk" } }
+          "lines": { "npc_19_celine": { "text": "{short:npc_18_lance}くん、イケメンさんだ♡ 美容師さんなんだ？", "e": "smile" } }
         },
         {
           "id": "celine_re",
