@@ -7,6 +7,7 @@ import { HERO_PALETTES, NPC_BY_ID, type NpcId } from '../data/characters';
 import { hashString } from '../core/rng';
 import portraitsJson from '../data/portraits.json';
 import { button, h } from './dom';
+import { isLoaded, loadImage } from './loading';
 import { setBedroomHero } from '../world/furniture';
 
 const cache = new Map<string, string>();
@@ -417,5 +418,18 @@ export function setBust(el: HTMLElement, id: string, expr = 'normal'): void {
   // 同じ枠で話し手が替わる場面もあるので、描き方はその都度合わせる
   el.classList.toggle('bust-art', isBustArt(id));
   preloadExpressions(id);
-  el.style.backgroundImage = `url("${portraitUrl(id, expr)}")`;
+  // 絵を読み終えてから差し替える（2026-12-10 本人：アップ絵が後からポンと出るのをなくす）。
+  // 読み終わるまでは前の絵のまま。前の絵が無い時は、読み終わるまで枠ごと隠しておき、そろってから出す。
+  const url = portraitUrl(id, expr);
+  el.dataset.want = url;
+  const sameWho = el.dataset.who === id;
+  el.dataset.who = id;
+  if (isLoaded(url)) { el.style.backgroundImage = `url("${url}")`; el.classList.remove('bust-wait'); return; }
+  // 同じ人の表情替えは前の表情のまま待つ。別の人に替わる時は、前の人の絵を残さず隠して待つ
+  if (!el.style.backgroundImage || !sameWho) el.classList.add('bust-wait');
+  void loadImage(url).then(() => {
+    if (el.dataset.want !== url) return;
+    el.style.backgroundImage = `url("${url}")`;
+    el.classList.remove('bust-wait');
+  });
 }

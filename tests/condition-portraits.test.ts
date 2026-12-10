@@ -22,7 +22,7 @@ describe('困りごとの表情', () => {
   it('困りごとの表情は、その人の絵がある', () => {
     for (const l of lines) {
       if (!l.e || !CONDITION_EXPRESSIONS.includes(l.e)) continue;
-      expect(existsSync(`public/assets/characters/${l.s}/portrait_${l.e}.png`), `${l.s} ${l.e}`).toBe(true);
+      expect(existsSync(`public/assets/characters/${l.s}/portrait_${l.e}.webp`), `${l.s} ${l.e}`).toBe(true);
     }
   });
 
@@ -50,6 +50,6 @@ describe('主人公の台詞の表情', () => {
   });
 
   it('指定した表情の絵が男女とも揃っている', () => {
-    for (const l of lines) for (const g of ['hero_m', 'hero_f']) expect(existsSync(`public/assets/characters/${g}/portrait_${l.e}.png`), `${g} ${l.e}`).toBe(true);
+    for (const l of lines) for (const g of ['hero_m', 'hero_f']) expect(existsSync(`public/assets/characters/${g}/portrait_${l.e}.webp`), `${g} ${l.e}`).toBe(true);
   });
 });
