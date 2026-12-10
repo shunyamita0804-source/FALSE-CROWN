@@ -1686,6 +1686,110 @@
           "spokenName": "アレン"
         }
       }
+    },
+    "npc_18_lance": {
+      "dir": "audio/voice/npc_18_lance",
+      "clips": {
+        "greeting": {
+          "file": "01_greeting.mp3",
+          "text": "おっはよー。今日もかわいいじゃん。",
+          "gain": 0.7,
+          "lufs": -15.9
+        },
+        "hello": {
+          "file": "02_hello.mp3",
+          "text": "ん、どしたの？",
+          "gain": 2.239,
+          "lufs": -26.0
+        },
+        "understand": {
+          "file": "03_understand.mp3",
+          "text": "……へえ、そうなんだ。覚えとく。",
+          "gain": 1.413,
+          "lufs": -22.0
+        },
+        "accept": {
+          "file": "04_accept.mp3",
+          "text": "いいじゃん、乗った！",
+          "gain": 0.617,
+          "lufs": -14.8
+        },
+        "refuse": {
+          "file": "05_refuse.mp3",
+          "text": "ごめん、それは無理。",
+          "gain": 2.113,
+          "lufs": -25.5
+        },
+        "thinking": {
+          "file": "06_thinking.mp3",
+          "text": "ん〜、どうしよっかな。",
+          "gain": 3.199,
+          "lufs": -29.1
+        },
+        "surprise": {
+          "file": "07_surprise.mp3",
+          "text": "えっ、ウソ!?",
+          "gain": 0.668,
+          "lufs": -15.5
+        },
+        "happy": {
+          "file": "08_happy.mp3",
+          "text": "いいね、それでいこ！",
+          "gain": 0.603,
+          "lufs": -14.6
+        },
+        "disappointed": {
+          "file": "09_disappointed.mp3",
+          "text": "あー……マジか。",
+          "gain": 4.365,
+          "lufs": -31.8
+        },
+        "thanks": {
+          "file": "10_thanks.mp3",
+          "text": "お、ありがと。助かるわ。",
+          "gain": 0.902,
+          "lufs": -18.1
+        }
+      },
+      "extra": {
+        "introduction": {
+          "file": "11_introduction.mp3",
+          "text": "ランス、二十一！ 美容師やってまーす。招待状が来た時、これ絶対モテるやつじゃんって思って来ました！ 女の子のみんな、よろしくね〜！",
+          "gain": 0.562,
+          "lufs": -14.0,
+          "spokenName": "ランス"
+        },
+        "victory": {
+          "file": "12_victory.mp3",
+          "text": "よっしゃ、俺の勝ち！",
+          "gain": 0.513,
+          "lufs": -13.2
+        },
+        "defeat": {
+          "file": "13_defeat.mp3",
+          "text": "あれー、負けちゃった。",
+          "gain": 3.162,
+          "lufs": -29.0
+        },
+        "elimination": {
+          "file": "14_elimination.mp3",
+          "text": "じゃあね。……俺のこと、ちょっとは覚えててよ。",
+          "gain": 1.216,
+          "lufs": -20.7
+        },
+        "betrayal": {
+          "file": "15_betrayal.mp3",
+          "text": "うわ、今の見ちゃった。約束、破ったんだ。",
+          "gain": 1.274,
+          "lufs": -21.1
+        },
+        "callout": {
+          "file": "17_callout.mp3",
+          "text": "ねえねえ、今ちょっといい？",
+          "gain": 0.902,
+          "lufs": -18.1
+        }
+      }
     }
   },
   "loudness": {
