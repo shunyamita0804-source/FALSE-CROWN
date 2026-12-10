@@ -1,0 +1,248 @@
+{
+ "note": "2026-12-10 本人の決定（オープニングは主人公だけ）で本編から外した物。台詞・声の割り当てはそのまま。絵は backgrounds/・characters/、声は voice/ に移した（公開版に含めない＝読み込みを軽くするため）。仲良くなった後の回想などで使う時は public/assets へ戻す。",
+ "cast": [
+  "npc_11_kisaragi",
+  "npc_07_tachibana",
+  "npc_09_asahina"
+ ],
+ "scenes": [
+  {
+   "id": "rosalie",
+   "who": "npc_11_kisaragi",
+   "parts": [
+    {
+     "bg": "op_studio",
+     "lines": [
+      {
+       "s": "op_director",
+       "t": "カット！　……オーケー！　{short:npc_11_kisaragi}さん、完璧です！",
+       "v": "OP24"
+      },
+      {
+       "s": "narrator",
+       "t": "拍手の中、{short:npc_11_kisaragi}は表情を崩さずに、ゆっくり振り向いた。"
+      },
+      {
+       "s": "npc_11_kisaragi",
+       "t": "ありがとう。でも、二回目のほうが良かったでしょう？　ふふっ。",
+       "e": "smile",
+       "v": "OP01"
+      },
+      {
+       "s": "op_manager",
+       "t": "{short:npc_11_kisaragi}さん、事務所にこれが。差出人の名前がないんです。",
+       "e": "normal",
+       "v": "OP17"
+      },
+      {
+       "s": "npc_11_kisaragi",
+       "t": "黒い封筒……。ずいぶん気取った招待状ね。",
+       "e": "think",
+       "v": "OP02"
+      },
+      {
+       "s": "op_manager",
+       "t": "賞金十億円の頭脳ゲーム、ですって。断りますよね？　来月から舞台の稽古が……",
+       "e": "wary",
+       "v": "OP18"
+      },
+      {
+       "s": "npc_11_kisaragi",
+       "t": "断る理由、ある？　同じ役ばかりじゃ、退屈なのよ。",
+       "e": "smirk",
+       "v": "OP03"
+      },
+      {
+       "s": "npc_11_kisaragi",
+       "t": "たまには、台本のない場所に立ってみたいじゃない。",
+       "e": "smile",
+       "v": "OP04"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "danny",
+   "who": "npc_07_tachibana",
+   "parts": [
+    {
+     "bg": "op_stage",
+     "lines": [
+      {
+       "s": "npc_07_tachibana",
+       "t": "はい、どうもー！　{short:npc_07_tachibana}でーす！　……いきます！",
+       "e": "smile",
+       "v": "OP06"
+      },
+      {
+       "s": "narrator",
+       "t": "決めポーズの一発ギャグ。……客席は静まり返り、誰かが小さく咳をした。"
+      },
+      {
+       "s": "npc_07_tachibana",
+       "t": "……あれ？　今日のお客さん、耳栓配られてる？",
+       "e": "surprise",
+       "v": "OP07"
+      }
+     ]
+    },
+    {
+     "bg": "op_greenroom",
+     "lines": [
+      {
+       "s": "op_kouhai",
+       "t": "{short:npc_07_tachibana}さん、お疲れっす。また例のギャグの動画、回ってましたよ。",
+       "e": "smile",
+       "v": "OP19"
+      },
+      {
+       "s": "npc_07_tachibana",
+       "t": "あれ五秒だけだからね。五秒の男だから、俺。",
+       "e": "normal",
+       "v": "OP08"
+      },
+      {
+       "s": "op_kouhai",
+       "t": "あと、楽屋にこれ届いてました。黒い封筒。",
+       "e": "normal",
+       "v": "OP20"
+      },
+      {
+       "s": "npc_07_tachibana",
+       "t": "十億円!?　ちょっと待って、これドッキリ？　カメラどこ？",
+       "e": "surprise",
+       "v": "OP09"
+      },
+      {
+       "s": "npc_07_tachibana",
+       "t": "……いや、ドッキリでもいいや。呼ばれたんなら行く。芸人は、呼ばれたら行くもんだ。",
+       "e": "think",
+       "v": "OP10"
+      },
+      {
+       "s": "npc_07_tachibana",
+       "t": "今度は五秒じゃなくて、最後まで映ってやるよ。",
+       "e": "smile",
+       "v": "OP11"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "emily",
+   "who": "npc_09_asahina",
+   "parts": [
+    {
+     "bg": "op_cafe",
+     "lines": [
+      {
+       "s": "op_friend",
+       "t": "{short:npc_09_asahina}、それ何？　ラブレター？",
+       "e": "smile",
+       "v": "OP21"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "ち、違うよ！　家のポストに入ってたの。……「頭脳ゲーム大会にご招待」だって。",
+       "e": "surprise",
+       "v": "OP13"
+      },
+      {
+       "s": "op_friend",
+       "t": "うそ、テレビのやつ？　有名人いっぱい出るんでしょ？　すごいじゃん！",
+       "e": "smile",
+       "v": "OP22"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "でも私、頭がいいわけでも、有名なわけでもないし……。",
+       "e": "normal",
+       "v": "OP14"
+      },
+      {
+       "s": "op_friend",
+       "t": "いいじゃん、行ってきなよ。帰ってきたら全部聞かせてね。",
+       "e": "normal",
+       "v": "OP23"
+      },
+      {
+       "s": "npc_09_asahina",
+       "t": "……うん。手紙、書くね。向こうで何があったか、全部。",
+       "e": "smile",
+       "v": "OP15"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "night": {
+  "cg": "op_city_night",
+  "text": "{players}通の招待状。受け取った{players}人は、まだお互いの顔を知らない。"
+ },
+ "unusedTalk": {
+  "npc_07_tachibana": {
+   "t": "どうも！　緊張してる？　俺もしてる。……ほら、手。震えてるでしょ。これ、芸だから。",
+   "e": "smile",
+   "v": "OP12"
+  },
+  "npc_09_asahina": {
+   "t": "あの……あなたも、招待状で？　よかった、私だけ場違いかと思ってた。",
+   "e": "smile",
+   "v": "OP16"
+  },
+  "npc_11_kisaragi": {
+   "t": "……ふふっ。名乗るのは、あとでね。",
+   "e": "sunglasses",
+   "v": "OP05"
+  }
+ },
+ "unusedNote": "unusedTalk は前の形（玄関で参加者に話しかけた時）の 3 人の一言。声 OP05・OP12・OP16 は録音済みなので、別の場面で使う時のために残している。今は使っていない。",
+ "extras": {
+  "op_manager": {
+   "name": "マネージャー",
+   "en": "Manager"
+  },
+  "op_kouhai": {
+   "name": "後輩芸人",
+   "en": "Junior comedian"
+  },
+  "op_friend": {
+   "name": "友達",
+   "en": "Friend"
+  },
+  "op_director": {
+   "name": "監督",
+   "en": "Director",
+   "voiceOnly": true
+  }
+ },
+ "voiceGain": {
+  "OP01": 0.989,
+  "OP02": 0.776,
+  "OP03": 0.759,
+  "OP04": 0.7,
+  "OP05": 0.767,
+  "OP06": 0.347,
+  "OP07": 1.698,
+  "OP08": 0.603,
+  "OP09": 0.452,
+  "OP10": 0.556,
+  "OP11": 0.495,
+  "OP12": 0.891,
+  "OP13": 0.813,
+  "OP14": 1.365,
+  "OP15": 1.122,
+  "OP16": 1.216,
+  "OP17": 0.759,
+  "OP18": 0.75,
+  "OP19": 0.716,
+  "OP20": 1.245,
+  "OP21": 1.216,
+  "OP22": 0.741,
+  "OP23": 0.944,
+  "OP24": 0.479
+ }
+}

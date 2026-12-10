@@ -5565,3 +5565,24 @@ html[data-ui-assets~="icons/piece_gold"] .hud-pieces .piece::before { width: 1.4
 .zk-unlock-h { display: block; font-size: 0.86em; color: #d8b25a; letter-spacing: 0.1em; }
 .zk-none { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 140px; margin-top: 8px; border: 1px dashed #2f3858; border-radius: 8px; }
 .zk-none b { font-size: 40px; color: #e6c36a; }
+
+/* オープニングの到着：パッドと「調べる」の短い案内（app/arrival.ts、2026-12-10）。文は 1 行、指す物の真上に出す */
+.arrival-hint { position: absolute; inset: 0; pointer-events: none; }
+.arrival-hint-box { position: absolute; padding: 12px 22px; border-radius: 10px; border: 1.5px solid var(--gold); background: rgba(8,12,28,0.88); color: var(--gold2); font-size: 1.12em; letter-spacing: 0.04em; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,0.45); animation: arrivalHintIn 320ms ease-out both, arrivalHintBob 1.6s ease-in-out 320ms infinite; }
+.arrival-hint-box::after { content: ''; position: absolute; top: 50%; margin-top: -11px; width: 0; height: 0; border: 11px solid transparent; }
+/* パッドの右横（パッドの方を指す）。主人公は画面の左寄りに立つことがあるので、上には出さない */
+.arrival-hint.at-stick .arrival-hint-box { left: calc(340px + var(--safe-left)); bottom: calc(132px + var(--safe-bottom)); }
+.arrival-hint.at-stick .arrival-hint-box::after { right: 100%; border-right-color: var(--gold); }
+/* 行動ボタンの左横（ボタンの方を指す） */
+.arrival-hint.at-act .arrival-hint-box { right: calc(186px + var(--safe-right)); bottom: calc(70px + var(--safe-bottom)); }
+.arrival-hint.at-act .arrival-hint-box::after { left: 100%; border-left-color: var(--gold); }
+/* キーボード（パッドが無い）：画面の下の真ん中に出す */
+.arrival-hint.keys .arrival-hint-box { left: 50%; right: auto; bottom: calc(40px + var(--safe-bottom)); transform: translateX(-50%); }
+.arrival-hint.keys .arrival-hint-box::after { display: none; }
+@keyframes arrivalHintIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes arrivalHintBob { 0%, 100% { margin-left: 0; } 50% { margin-left: -6px; } }
+.arrival-hint.at-act .arrival-hint-box { animation-name: arrivalHintIn, arrivalHintBobR; }
+@keyframes arrivalHintBobR { 0%, 100% { margin-right: 0; } 50% { margin-right: -6px; } }
+body.fc-hint-stick .stick-base { animation: arrivalPulse 1.2s ease-in-out infinite; }
+body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out infinite; }
+@keyframes arrivalPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(241,200,106,0.0), 0 4px 14px rgba(0,0,0,0.35); } 50% { box-shadow: 0 0 0 10px rgba(241,200,106,0.35), 0 0 28px 6px rgba(241,200,106,0.45); } }

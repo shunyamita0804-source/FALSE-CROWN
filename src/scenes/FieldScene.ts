@@ -271,6 +271,33 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * 正面玄関を開けて入った時の外の光（オープニングの到着、app/arrival.ts）。扉の下の端から床へ差し、ms の後に消える。
+   * 正面玄関の扉が開いた絵は無いので、光だけで「開いて、閉まった」ことを見せる
+   */
+  entryLight(px: number, py: number, w: number, ms: number): void {
+    if (!this.textures.exists('entrylight')) {
+      // 扉の光（doorglow）と同じ形で、下の端までに完全に消える長い光（doorglow を引き伸ばすと下の端が線や段に見えた）
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 256;
+      const g = c.getContext('2d')!;
+      for (let i = 0; i < 5; i++) {
+        const inset = i * 4;
+        const grad = g.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0, 'rgba(255,255,255,0.34)');
+        grad.addColorStop(0.4, 'rgba(255,255,255,0.12)');
+        grad.addColorStop(0.85, 'rgba(255,255,255,0)');
+        g.fillStyle = grad;
+        g.beginPath(); g.moveTo(16 + inset, 0); g.lineTo(112 - inset, 0); g.lineTo(128 - inset * 1.5, 256); g.lineTo(inset * 1.5, 256); g.closePath();
+        g.fill();
+      }
+      this.textures.addCanvas('entrylight', c);
+    }
+    const img = this.add.image(px, py, 'entrylight').setOrigin(0.5, 0).setDisplaySize(w / 0.75, 300).setDepth(0.8).setAlpha(0.95).setTint(0xfff1cf).setBlendMode(Phaser.BlendModes.ADD);
+    this.roomObjects.push(img);
+    this.tweens.add({ targets: img, alpha: 0, delay: ms, duration: 420, ease: 'Sine.easeIn', onComplete: () => img.destroy() });
+  }
+
   /** 開いている扉（扉 ID → 明かりの表示と、閉じる時刻） */
   private doorFx = new Map<string, { img: Phaser.GameObjects.Image; until: number; iron: boolean; closing: boolean }>();
 
@@ -590,8 +617,7 @@ export class FieldScene extends Phaser.Scene {
       this.guide.setResolution(Math.max(1, Math.ceil(this.view.zoom * 2) / 2));
     }
     const word = G.gather?.next ? t('gather.arrow') : G.guide?.label ?? t('gather.arrow');
-    const label = d.dir === 'left' || d.dir === 'right' ? `${arrow} ${word}` : `${word} ${arrow}`;
-    if (this.guide.text !== label) this.guide.setText(label);
+    let label = d.dir === 'left' || d.dir === 'right' ? `${arrow} ${word}` : `${word} ${arrow}`;
     const xs = d.tiles.map((p) => p.x);
     const ys = d.tiles.map((p) => p.y);
     const cx = ((Math.min(...xs) + Math.max(...xs)) / 2 + 0.5) * TILE;
@@ -601,7 +627,28 @@ export class FieldScene extends Phaser.Scene {
     const bob = Math.sin(performance.now() / 260) * 6;
     const vx = d.dir === 'left' ? -bob : d.dir === 'right' ? bob : 0;
     const vy = d.dir === 'up' ? -bob : d.dir === 'down' ? bob : 0;
-    this.guide.setPosition(cx + off[0] * TILE + vx, cy + off[1] * TILE + vy);
+    let gx = cx + off[0] * TILE + vx;
+    let gy = cy + off[1] * TILE + vy;
+    // オープニングの到着（玄関からゲームホールへ歩く間）：扉が画面の外なら、画面の端に出して扉の方を指す（迷わないように。2026-12-10）
+    if (G.arrival) {
+      const v = this.cameras.main.worldView;
+      const mx = this.guide.width / 2 + 20;
+      const my = this.guide.height / 2 + 60;
+      const x = Math.min(Math.max(gx, v.x + mx), v.right - mx);
+      const y = Math.min(Math.max(gy, v.y + my), v.bottom - my);
+      if (x !== gx || y !== gy) {
+        const dx = gx - x;
+        const dy = gy - y;
+        const a = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? '◀' : '▶') : dy < 0 ? '▲' : '▼';
+        label = a === '◀' ? `◀ ${word}` : a === '▶' ? `${word} ▶` : `${word} ${a}`;
+        gx = x + (a === '◀' ? -Math.abs(vx || bob) : a === '▶' ? Math.abs(vx || bob) : 0);
+        gy = y;
+      }
+    }
+    if (this.guide.text !== label) this.guide.setText(label);
+    // 到着の間は家具より上に出す（画面の端に寄せた時に家具に隠れないように）
+    this.guide.setDepth(G.arrival ? 8650 : 50);
+    this.guide.setPosition(gx, gy);
   }
 
   /** 会場の時間の行き先（G.guide）へ向かう時に、次に通る扉。行き先の部屋に着いたら出さない */
@@ -645,7 +692,7 @@ export class FieldScene extends Phaser.Scene {
     const keys = new Set<string>();
     for (const p of room.props) { if (p.showIf) keys.add(p.showIf); if (p.hideIf) keys.add(p.hideIf); }
     for (const d of room.doors) if (d.lock) keys.add(d.lock);
-    for (const i of room.inspects) { if (i.showIf) keys.add(i.showIf); if (i.hideIf) keys.add(i.hideIf); }
+    for (const i of room.inspects) { if (i.showIf) keys.add(i.showIf); if (i.hideIf) keys.add(i.hideIf); if (i.glowIf) keys.add(i.glowIf); }
     if (room.overlay) keys.add(room.overlay.flag);
     // 個室の名札（持ち主、空室、閉鎖中）が変わった時も描き直す
     const plates = room.doors.filter((d) => isPrivateRoom(d.to)).map((d) => { const p = plateOf(s, d.to)!; return `${p.owner ?? ''}/${p.away ?? ''}`; }).join(',');
@@ -1479,6 +1526,20 @@ export class FieldScene extends Phaser.Scene {
       g.fillStyle(0xf1c86a, 0.1);
       g.fillRoundedRect(prop.x + 6, prop.y + 6, prop.w - 12, prop.h - 12, 14);
       this.tweens.add({ targets: g, alpha: 0.35, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.marks.push(g);
+    }
+    // 背景に描かれた物を光らせる所（オープニングの芳名帳。印が立っている間だけ）
+    for (const ins of inspectsOf(room, s.flags)) {
+      if (!ins.glowRect || (ins.glowIf && !s.flags[ins.glowIf])) continue;
+      const [gx, gy, gw, gh] = ins.glowRect;
+      const g = this.add.graphics().setDepth(gy + gh + 2).setBlendMode(Phaser.BlendModes.ADD);
+      for (let i = 0; i < 4; i++) {
+        g.lineStyle(10 - i * 2, 0xf1c86a, 0.16 + i * 0.12);
+        g.strokeRoundedRect(gx + 4 - i * 3, gy + 4 - i * 3, gw - 8 + i * 6, gh - 8 + i * 6, 18);
+      }
+      g.fillStyle(0xf1c86a, 0.12);
+      g.fillRoundedRect(gx + 6, gy + 6, gw - 12, gh - 12, 14);
+      this.tweens.add({ targets: g, alpha: 0.35, duration: 1000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.marks.push(g);
     }
     // 調査地点の目印

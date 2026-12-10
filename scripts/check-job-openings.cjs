@@ -46,7 +46,8 @@ const data = require('../src/data/opening.json');
           return [pick('.dlg-screen.story-bg') || pick('.cg-back'), p && p.style.display !== 'none' ? (p.style.backgroundImage.match(/characters\/([^/]+)\/(portrait_\w+)/) || []).slice(1).join('/') : ''];
         });
         if (!seen.length || seen[seen.length - 1][1] !== txt) seen.push([name, txt, ...art]);
-        if (art[0] === 'op_studio' || art[0] === 'op_stage' || art[0] === 'op_cafe') break;
+        // 主人公の場面の後は到着の朝（2026-12-10：3 人の場面は外した）
+        if (art[0] === 'op_arrival_morning') break;
         const key = `${art[0]}|${art[1].split('/')[0]}`;
         if (out && !shots.has(key)) { shots.add(key); await page.screenshot({ path: `${out}/${job}_${g}_${shots.size}.png` }); }
         await box.first().click(); await page.waitForTimeout(220);
@@ -68,7 +69,7 @@ const data = require('../src/data/opening.json');
     const fem = js.steps.flatMap((s) => (s.lines || []).filter((l) => l.f));
     if (fem.length) check(`${job}/${g} 性別の言い換え`, fem.every((l) => seen.some((x) => x[1].endsWith((g === 'f' ? l.f : l.t).slice(-6)))), fem.map((l) => (g === 'f' ? l.f : l.t)).join(' / '));
     check(`${job}/${g} 差し込みの残りなし`, seen.every((l) => !/[{}［］]/.test(l[1])), seen.filter((l) => /[{}［］]/.test(l[1])).map((l) => l[1]).join('/'));
-    check(`${job}/${g} 3 人の場面へ進む`, ['op_studio', 'op_stage', 'op_cafe'].includes(seen[seen.length - 1]?.[2]), seen[seen.length - 1]?.join('|'));
+    check(`${job}/${g} 到着の朝へ進む`, seen[seen.length - 1]?.[2] === 'op_arrival_morning', seen[seen.length - 1]?.join('|'));
     check(`${job}/${g} エラーなし`, errs.length === 0, errs.slice(0, 3).join(' | '));
     if (out) require('fs').writeFileSync(`${out}/${job}_${g}_lines.json`, JSON.stringify(seen, null, 1));
     await ctx.close();

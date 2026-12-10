@@ -1,16 +1,16 @@
 /**
  * オープニング（開会式の前。2026-12-03 本人が台本 v1 を OK）。
- * 主人公の夜（招待状・参加の理由を選ぶ）→ 同じ夜の 3 人（ロザリー・ダニー・エミリー）→ 街に届く封筒 → 到着の朝。
- * そのあと玄関ホールを歩いて会場へ（app/arrival.ts）。台詞と絵の名前は data/opening.json。
- * - 場面は全部飛ばせる（右上の「スキップ」で、残りの場面もまとめて飛ばす）。参加の理由を選ぶ前に飛ばした時は理由なし（自己紹介はいつもの文）。
- * - その周にいない人の場面は飛ばす（3 人は毎回必ず出る枠だが、開発者メニューで顔ぶれを指定した時のため）。
- * - 絵がない時は無地の背景、声がない時は表情に合わせた短い声で流れる（背景・脇役の立ち絵・声は 2026-12-03 に全部届いた）。
+ * 2026-12-10 本人の決定で主人公だけにした：主人公の夜（職業ごとの場面・招待状・参加の理由）→ 到着の朝（館の前、管理人の一言）。
+ * 前にあった「同じ夜の 3 人（ロザリー・ダニー・エミリー）」と「街に届く封筒」は外した（台詞と素材は resources/opening_unused_1210/）。
+ * そのあと玄関の扉を開けて入り、玄関ホールから自分で歩いてゲームホールへ（app/arrival.ts）。台詞と絵の名前は data/opening.json。
+ * - 右上の「スキップ」で残りの場面を飛ばす（玄関から歩く所は飛ばさない。操作の練習を兼ねるため）。参加の理由を選ぶ前に飛ばした時は理由なし（自己紹介はいつもの文）。
+ * - 絵がない時は無地の背景で流れる。
  */
 import { G, type StoryLine } from '../app/game';
 import { Sound } from '../audio/audio';
 import { assetUrl, availableAssets } from '../assets/registry';
 import { CONFIG, FINAL_DAY } from '../data/config';
-import { fillNames, inCast } from '../data/characters';
+import { fillNames } from '../data/characters';
 import { lineText } from '../i18n/data';
 import { t } from '../i18n/i18n';
 import { choose, fade, h, preloadScene } from './dom';
@@ -25,11 +25,8 @@ interface Motive { id: string; label: string; line: string; e?: string }
 interface JobStep { bg?: string; lines?: RawLine[]; invitation?: boolean; motive?: boolean }
 interface JobScene { invitation?: string; motiveSet?: string; motives?: Record<string, Motive>; steps: JobStep[] }
 export interface OpeningData {
-  cast: string[];
   hero: { bg: string; pre: RawLine[]; invitation: { cg: string; text: string }; mid: RawLine[]; question: string; motives: Motive[]; post: RawLine[];
     motiveSets?: Record<string, Motive[]>; jobScenes?: Record<string, JobScene> };
-  scenes: { id: string; who: string; parts: { bg: string; lines: RawLine[] }[] }[];
-  night: { cg: string; text: string };
   morning: { cg: string; lines: RawLine[] };
   voiceGain?: Record<string, number>;
 }
@@ -111,10 +108,10 @@ export async function openingScreen(): Promise<{ motive: string | null; job: str
   const bgName = (b: string) => (b === '@room' ? room() : b.replace('{g}', g));
   const jsInvitation = js?.invitation && has(js.invitation) ? js.invitation : invitation;
   Sound.bgm('night', 1200);
-  // オープニングの絵（主人公の場面・招待状・3 人の場面・封筒・到着の朝）を、始まる前にまとめて読む。場面の途中で読み込みを待たないように
+  // オープニングの絵（主人公の場面・招待状・到着の朝）を、始まる前にまとめて読む。場面の途中で読み込みを待たないように
   const bgUrl = (n: string) => assetUrl(`backgrounds/${n}`);
   const heroBgs = js ? [...new Set(js.steps.filter((st) => st.bg).map((st) => bgName(st.bg!)))] : [room()];
-  await preloadScene([...heroBgs.map(bgUrl), bgUrl(js ? jsInvitation : invitation), ...OPENING.scenes.filter((sc) => inCast(sc.who)).flatMap((sc) => sc.parts.map((pt) => bgUrl(pt.bg))), bgUrl(OPENING.night.cg), bgUrl(OPENING.morning.cg)]);
+  await preloadScene([...heroBgs.map(bgUrl), bgUrl(js ? jsInvitation : invitation), bgUrl(OPENING.morning.cg)]);
   await fade(false, 400);
   // 参加の理由の 3 択（職業で差し替えた選択肢）。選んだ一言をその場の背景で言う
   const askMotive = async (list: Motive[], bg: string) => {
@@ -157,20 +154,7 @@ export async function openingScreen(): Promise<{ motive: string | null; job: str
       await story([{ speaker: 'hero', text: fillOpening(jobText(j, 'line', G.state?.hero.gender ?? 'm')), expr: j.e }, ...toLines(H.post)], room());
     }
   }
-  // 2. 同じ夜の 3 人（その周にいる人だけ）
-  for (const sc of OPENING.scenes) {
-    if (skipped) break;
-    if (!inCast(sc.who)) continue;
-    await fade(true, 260, '');
-    await fade(false, 260);
-    for (const part of sc.parts) await story(toLines(part.lines), part.bg);
-  }
-  // 3. 街に届く封筒 → 到着の朝
-  if (!skipped) {
-    await fade(true, 260, '');
-    await fade(false, 260);
-    await still(OPENING.night.cg, [{ speaker: 'narrator', text: fillOpening(OPENING.night.text) }]);
-  }
+  // 2. 到着の朝（館の前。管理人の一言）
   if (!skipped) {
     Sound.bgm('morning', 1200);
     await fade(true, 400, '');

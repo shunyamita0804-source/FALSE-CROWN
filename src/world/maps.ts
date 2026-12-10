@@ -87,6 +87,9 @@ export interface InspectDef {
   showIf?: string;
   /** このフラグが立っている間は出さない（受付台を片付けている間の受付台など） */
   hideIf?: string;
+  /** 背景に描かれた物を光らせる範囲（ピクセル。左上 x,y と幅・高さ）。glowIf の印が立っている間だけ光る（オープニングの芳名帳。2026-12-10） */
+  glowRect?: [number, number, number, number];
+  glowIf?: string;
   /** 光る目印を出す位置（ピクセル）。省略は立つ床タイルの上。物の絵に重ねたい時に使う（2026-11-29 本人の指摘：談話室の目印が床に浮いていた） */
   mark?: [number, number];
 }
@@ -556,7 +559,10 @@ const ROOMS_SRC: RoomSrc[] = [
     decals: [{ image: 'props/entrance_side/front_wall_foreground', x: 0, y: 880, w: 2048, h: 272, depth: 1100 }],
     doors: [D('to_living','up',16,8,4,'dining','stairs','double','リビング')],
     inspects: [
-      {id:'entrance_side_door',x:3,y:7,text:'正面玄関。大会期間中は施錠されている。表示板には残り日数が出ている。',event:'entrance_lock',area:[1,5,4,6],mark:[185,300]},
+      // オープニングで玄関から歩く間（app/arrival.ts の arrivalWalk）は、入ってきた扉を調べる印は出さない（最初に調べるのは芳名帳）
+      {id:'entrance_side_door',x:3,y:7,text:'正面玄関。大会期間中は施錠されている。表示板には残り日数が出ている。',event:'entrance_lock',area:[1,5,4,6],mark:[185,300],hideIf:'arrivalWalk'},
+      // 右の壁ぎわの台（背景の絵）の芳名帳。オープニングでは「調べる」の練習（光らせる。app/arrival.ts）。そのあとはいつでも読める
+      {id:'entrance_guestbook',x:25,y:8,text:'台の上の芳名帳。参加者全員の名前が並び、最後の行が自分の名前だ。',area:[23,6,28,8],mark:[1640,352],glowRect:[1488,300,330,226],glowIf:'arrivalGlow'},
     ],
     spots: S([[9,10],[24,10],[13,13],[27,13]]),
   },
