@@ -304,8 +304,13 @@ export interface Confession {
   close(): Promise<void>;
 }
 
-export async function openConfession(heroId: string, expr = 'normal'): Promise<Confession> {
-  await preloadScene([bgUrl('confession_room'), part('rec_frame'), part('cf_telop'), portraitUrl(heroId, expr)]);
+/**
+ * 告白部屋。abyss は奈落棟の奥の古い物置の告白部屋（12-10 本人。専用の絵 abyss_confession_room が届くまでは、生活棟の絵を暗く古びた色にして使う）
+ */
+export async function openConfession(heroId: string, expr = 'normal', abyss = false): Promise<Confession> {
+  const own = abyss ? bgUrl('abyss_confession_room') : null;
+  const bgName = own ? 'abyss_confession_room' : 'confession_room';
+  await preloadScene([bgUrl(bgName), part('rec_frame'), part('cf_telop'), portraitUrl(heroId, expr)]);
   const stage = h('div', { class: 'tv-stage' });
   const bg = h('div', { class: 'tv-bg' });
   const person = h('div', { class: 'cf-person' });
@@ -317,10 +322,14 @@ export async function openConfession(heroId: string, expr = 'normal'): Promise<C
   const batt = h('div', { class: 'cf-batt' }, h('i'), h('span', null, 'STBY ▸ REC'));
   const picks = h('div', { class: 'cf-picks' });
   stage.append(person, h('div', { class: 'cf-frame' }), rec, batt, picks, tel);
-  const root = h('div', { class: 'overlay solid tv-ov cf-ov' }, bg, stage);
+  const root = h('div', { class: `overlay solid tv-ov cf-ov${abyss ? ' abyss' : ''}${abyss && !own ? ' abyss-temp' : ''}` }, bg, stage);
   applyParts(root);
-  const u = bgUrl('confession_room');
-  if (u) { bg.style.backgroundImage = `url("${u}")`; stage.style.backgroundImage = `url("${u}")`; }
+  const u = bgUrl(bgName);
+  if (u && abyss && !own) {
+    // 仮：舞台の絵だけを古びた色にする（人物・枠・字幕には色をかけない）
+    bg.style.backgroundImage = `url("${u}")`;
+    stage.prepend(h('div', { class: 'cf-abyss-bg', style: `background-image:url("${u}")` }));
+  } else if (u) { bg.style.backgroundImage = `url("${u}")`; stage.style.backgroundImage = `url("${u}")`; }
   person.style.backgroundImage = `url("${portraitUrl(heroId, expr)}")`;
   const W = waiter(root);
   const layer = openLayer(root, { pausesClock: true, name: 'confession', onKey: (k) => (k === 'a' ? (root.click(), true) : false) });

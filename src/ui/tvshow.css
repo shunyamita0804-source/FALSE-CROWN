@@ -251,3 +251,8 @@
 .gk-cmd { min-width: 260px; min-height: 64px; font: inherit; font-size: 23px; color: #fff3dc; background: rgba(0,0,0,0.38); border: 1px solid rgba(214,170,96,0.55); border-radius: 14px; touch-action: manipulation; }
 .gk-cmd:active { border-color: #ffd76a; box-shadow: 0 0 14px rgba(255,214,120,0.45); }
 .tap-next .gk-topic-stage .tv-tel-next { animation: tvNext 1s ease-in-out infinite; }
+/* 奈落棟の告白部屋：専用の絵が届くまでは、生活棟の絵を暗く古びた色にして、裸電球のような光を足す（12-10） */
+.cf-ov.abyss-temp > .tv-bg { filter: sepia(0.55) saturate(0.5) brightness(0.45); }
+.cf-abyss-bg { position: absolute; inset: 0; background: center / cover no-repeat; filter: sepia(0.55) saturate(0.55) brightness(0.55) contrast(1.1); pointer-events: none; }
+.cf-abyss-bg::after { content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 38% 46% at 50% 18%, rgba(255,214,150,0.22), transparent 70%), radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.6) 100%); }

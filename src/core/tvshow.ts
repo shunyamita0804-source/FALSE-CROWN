@@ -63,6 +63,12 @@ export const TV = {
   /** 合コンで、付き合っている相手が別の人を選んだ時 */
   goukonJealousLike: -6,
   goukonJealousHostility: 6,
+  /** 告白部屋の翌朝の言い分（本当・嘘・選ばされた）で動く、話しかけてきた人の主人公への気持ち */
+  fallout: {
+    jealous: { true: { like: -6, trust: -2 }, lie: { like: 2, trust: -2 }, forced: { like: -2 } },
+    wary: { true: { like: -3, trust: -3 }, lie: { like: 3, trust: -1 }, forced: { like: 1 } },
+    love: { true: { like: 4, trust: 2 }, lie: { like: -5 }, forced: { like: -1 } },
+  },
 } as const;
 
 /** カメラへの態度（2026-12-09 本人で確定） */
@@ -86,7 +92,7 @@ export const GOUKON_KEYS: readonly NpcId[] = ['npc_19_celine', 'npc_18_lance'];
 
 // ---------------- 状態 ----------------
 
-export type ConfKind = 'trust' | 'wary' | 'love' | 'win';
+export type ConfKind = 'trust' | 'wary' | 'love' | 'win' | 'rival';
 export interface ConfAnswer { kind: ConfKind; who?: CharId; stance?: 'strong' | 'humble' | 'silent' }
 export interface NpcClip { by: NpcId; kind: 'trust' | 'wary'; who: CharId }
 export interface GoukonResult {
@@ -115,6 +121,8 @@ export interface TvState {
   confCalled: number[];
   confSkipped: number[];
   confNpc: Record<number, NpcClip[]>;
+  /** 告白部屋に呼ばれた夜の棟（奈落棟の告白部屋は別の部屋。12-10） */
+  confWing?: Record<number, 'living' | 'prison'>;
   /** 合コンの夜（1 大会 1 回） */
   goukon?: GoukonResult;
 }
@@ -207,7 +215,7 @@ export function heroBand(rows: RankRow[]): 'top' | 'mid' | 'low' {
 
 // ---------------- 昨夜の名場面 ----------------
 
-export type HighlightKind = 'confTrust' | 'confWary' | 'confLove' | 'confLoveRival' | 'confStrong' | 'confHumble' | 'confSilent' | 'npcConfTrust' | 'npcConfWary' | 'goukon' | 'goukonNone' | 'dating' | 'elim' | 'quiet';
+export type HighlightKind = 'confTrust' | 'confWary' | 'confRival' | 'confLove' | 'confLoveRival' | 'confStrong' | 'confHumble' | 'confSilent' | 'npcConfTrust' | 'npcConfWary' | 'goukon' | 'goukonNone' | 'dating' | 'elim' | 'quiet';
 export interface Highlight { kind: HighlightKind; a?: CharId; b?: CharId; pairs?: [CharId, CharId][] }
 
 /** 昨夜（前の日）の名場面を、多くて 3 つ。主人公の告白・合コン・付き合い始め・脱落・NPC の本音の順 */
@@ -221,6 +229,7 @@ export function highlightsFor(s: GameState): Highlight[] {
     if (c.kind === 'win') out.push({ kind: c.stance === 'strong' ? 'confStrong' : c.stance === 'humble' ? 'confHumble' : 'confSilent' });
     else if (!c.who) out.push({ kind: 'confSilent' });
     else if (c.kind === 'trust') out.push({ kind: 'confTrust', a: c.who });
+    else if (c.kind === 'rival') out.push({ kind: 'confRival', a: c.who });
     else if (c.kind === 'wary') out.push({ kind: 'confWary', a: c.who });
     else {
       const rival = partnersOf(s, c.who).find((x) => x !== 'hero');
@@ -258,6 +267,7 @@ export function applyAired(s: GameState): void {
     if (w === 'hero') continue;
     if (c.kind === 'trust') { addFriend(s, 'hero', w, TV.trustFriend, `tv:trust:${y}`); adjustRel(s, w, 'hero', { like: TV.trustLike, trust: 3 }); }
     else if (c.kind === 'wary') { adjustRel(s, w, 'hero', { like: TV.waryLike, trust: TV.waryTrust, wary: 6 }); }
+    else if (c.kind === 'rival') { adjustRel(s, w, 'hero', { like: 2, threat: 5 }); }
     else if (c.kind === 'love') {
       if (romanceOf(w) > 0 && !MARRIED.has(w)) { addFriend(s, 'hero', w, TV.loveFriend, `tv:love:${y}`); adjustRel(s, w, 'hero', { like: TV.loveLike }); }
       // 付き合っている相手は妬く
@@ -272,19 +282,64 @@ export function applyAired(s: GameState): void {
 
 // ---------------- 告白部屋 ----------------
 
+export type FalloutKind = 'jealous' | 'wary' | 'love';
+export type FalloutAns = 'true' | 'lie' | 'forced';
+/** 告白部屋の放送のあと、話しかけてくる人（恋人の嫉妬・警戒と言われた人・気になると言われた人）。b は気になると言った相手 */
+export interface Fallout { kind: FalloutKind; who: NpcId; b?: NpcId }
+
+/**
+ * 昨夜の主人公の告白から、今朝話しかけてくる人を決める（多くて 2 人。嫉妬 → 警戒 → 気になる の順）。
+ * 主人公と同じ棟にいて、生きていて、台詞のある人だけ
+ */
+export function falloutsFor(s: GameState): Fallout[] {
+  const tv = tvOf(s);
+  const y = s.day - 1;
+  const here = (id: CharId): id is NpcId => id !== 'hero' && !!s.actors[id]?.alive && s.actors[id].house === s.actors.hero.house;
+  const F = TV_DATA.confession.fallout;
+  const out: Fallout[] = [];
+  const conf = tv.conf[y] ?? [];
+  const love = conf.find((c) => c.kind === 'love')?.who as NpcId | undefined;
+  if (love) {
+    const partners: CharId[] = [...partnersOf(s, 'hero')];
+    const lv = loverOf(s);
+    if (lv) partners.push(lv);
+    const j = partners.find((p) => p !== love && here(p) && F.jealous[p]);
+    if (j) out.push({ kind: 'jealous', who: j as NpcId, b: love });
+  }
+  const wary = conf.find((c) => c.kind === 'wary')?.who;
+  if (wary && here(wary) && F.wary[wary] && !out.some((o) => o.who === wary)) out.push({ kind: 'wary', who: wary });
+  if (love && here(love) && F.love[love] && !out.some((o) => o.who === love)) out.push({ kind: 'love', who: love });
+  return out.slice(0, 2);
+}
+
+/** 主人公の言い分（本当・嘘・選ばされた）で気持ちが動く。言い分は、あとの会話のネタに残す */
+export function applyFallout(s: GameState, f: Fallout, a: FalloutAns): void {
+  adjustRel(s, f.who, 'hero', TV.fallout[f.kind][a]);
+  // 嫉妬で「本当」と言われたら、名前の出た相手に妬く
+  if (f.kind === 'jealous' && f.b && a === 'true') adjustRel(s, f.who, f.b, { hostility: TV.jealousHostility });
+  s.flags[`confFallout:${s.day}:${f.who}`] = `${f.kind}:${a}`;
+}
+
 /** 今夜、主人公が呼ばれる時刻（分）。夜ごとに決まる */
 export function confCallAt(s: GameState): number {
   return TV.confFrom + 10 + Math.floor(roll(s, `conf:${s.day}`) * (TV.confTo - TV.confFrom - 40));
 }
 
-/** 今夜の問い（3 つ）。信用・警戒は毎回、3 つ目は色恋のある時は「気になる人」、なければ「優勝できる？」 */
+/**
+ * 今夜の問い（3 つ）。どれも必ず誰かの名前を言う（12-10 本人「誰かを選ばなくちゃいけない」）。
+ * 信用・警戒は毎回、3 つ目は「気になる人」（異性）。異性の候補がいない夜は「いちばん手ごわいライバル」
+ */
 export function confQuestions(s: GameState): ConfKind[] {
-  const third: ConfKind = romanceCandidates(s).length && roll(s, `confq:${s.day}`) < 0.6 ? 'love' : 'win';
-  return ['trust', 'wary', third];
+  return ['trust', 'wary', romanceCandidates(s).length ? 'love' : 'rival'];
 }
-/** 「気になる人」に選べる人（異性・色恋あり・同じ大会に残っている） */
+/** 名前を挙げられる人（主人公が奈落棟にいる時は、同じ棟の人だけ。12-10 本人） */
+export function confCandidates(s: GameState): NpcId[] {
+  const prison = s.actors.hero.house === 'prison';
+  return aliveIds(s).filter((id): id is NpcId => id !== 'hero' && (!prison || s.actors[id].house === 'prison'));
+}
+/** 「気になる人」に選べる人（異性・色恋あり・既婚でない・名前を挙げられる人） */
 export function romanceCandidates(s: GameState): NpcId[] {
-  return aliveIds(s).filter((id): id is NpcId => id !== 'hero' && genderOf(s, id) !== s.hero.gender && romanceOf(id) > 0);
+  return confCandidates(s).filter((id) => genderOf(s, id) !== s.hero.gender && romanceOf(id) > 0 && !MARRIED.has(id));
 }
 
 export function recordConfession(s: GameState, answers: ConfAnswer[]): void {
@@ -446,6 +501,7 @@ export const fmtVotes = (n: number): string => n.toLocaleString('ja-JP');
 // ---------------- データの形 ----------------
 
 export type TvLine = { s: string; t: string; e?: string };
+type FalloutLines = Record<'ask' | FalloutAns, [string, string]>;
 interface HL { telop: string; lines: TvLine[]; comments: string[] }
 interface TvData {
   show: {
@@ -457,7 +513,12 @@ interface TvData {
   highlights: Record<HighlightKind, HL>;
   confession: {
     call: string; callTitle: string; go: string; skip: string; skipHint: string; enterFirst: TvLine[]; enter: TvLine[]; allenFirst: TvLine[]; staff: string;
-    q: Record<ConfKind, string>; none: string; win: Record<'strong' | 'humble' | 'silent', string>; say: Record<'trust' | 'wary' | 'love' | 'none', string>; out: TvLine[]; toast: string;
+    q: Record<ConfKind, string>; none: string; win: Record<'strong' | 'humble' | 'silent', string>; say: Record<'trust' | 'wary' | 'love' | 'rival' | 'none', string>; out: TvLine[]; toast: string;
+    prisonEnterFirst: TvLine[]; prisonEnter: TvLine[]; call_prison: string;
+    fallout: {
+      approach: string; title: string; hero: Record<FalloutKind, Record<FalloutAns, string>>; kinds: Record<FalloutAns, string>;
+      jealous: Record<string, FalloutLines>; wary: Record<string, FalloutLines>; love: Record<string, FalloutLines>;
+    };
   };
   goukon: {
     announce: TvLine[]; openLance: TvLine[]; openCeline: TvLine[]; openMarried: TvLine[]; drinkQ: string; drinks: Record<Drink, string>; drinkSame: TvLine[];

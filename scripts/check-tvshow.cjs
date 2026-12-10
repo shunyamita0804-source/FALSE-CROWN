@@ -7,7 +7,7 @@ const { chromium, devices } = require('playwright');
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const res = []; const check = (n, ok, d = '') => { res.push(ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
   const ONLY = process.env.ONLY;
-  const cases0 = [['朝の番組（生活棟）', 'show'], ['朝の番組（奈落棟）', 'showp'], ['告白部屋（夜）', 'conf'], ['合コンの夜（夕食）', 'goukon']];
+  const cases0 = [['朝の番組（生活棟）', 'show'], ['朝の番組（奈落棟）', 'showp'], ['告白部屋（夜）', 'conf'], ['告白部屋（奈落棟）', 'confp'], ['合コンの夜（夕食）', 'goukon']];
   const cases = ONLY ? cases0.filter((c) => c[1] === ONLY) : cases0;
   for (const [label, tag] of cases) {
     const ctx = await browser.newContext({ ...dev, deviceScaleFactor: 1 });
@@ -29,7 +29,7 @@ const { chromium, devices } = require('playwright');
         const tv = s.tv || {};
         return { shown: (tv.shown || []).includes(s.day), conf: (tv.confCalled || []).includes(s.day), gk: !!tv.goukon, day: s.day, modal: !!document.querySelector('.layer:not(.layer-passive)') };
       });
-      if (st && !st.modal && ((tag.startsWith('show') && st.shown) || (tag === 'conf' && st.conf) || (tag === 'goukon' && st.gk))) { done = true; break; }
+      if (st && !st.modal && ((tag.startsWith('show') && st.shown) || (tag.startsWith('conf') && st.conf) || (tag === 'goukon' && st.gk))) { done = true; break; }
       const k = await page.evaluate(() => {
         const ov = document.querySelector('.tv-ov');
         if (ov) {
@@ -90,7 +90,7 @@ const { chromium, devices } = require('playwright');
       check(`${label}：票が決まった`, !!fin.votes && Object.keys(fin.votes).length >= 8, String(JSON.stringify(fin.votes)).slice(0, 120));
       check(`${label}：スクリーンの部屋にいる`, fin.room === (tag === 'show' ? 'dining' : 'prison_cells'), fin.room);
     }
-    if (tag === 'conf') check(`${label}：答えが記録された`, Array.isArray(fin.conf) && fin.conf.length === 3, JSON.stringify(fin.conf));
+    if (tag.startsWith('conf')) check(`${label}：答えが記録された（3 つとも人の名前）`, Array.isArray(fin.conf) && fin.conf.length === 3 && fin.conf.every((c) => !!c.who), JSON.stringify(fin.conf));
     if (tag === 'goukon') check(`${label}：一杯目・席替え・札・公開を通った`, ['drink', 'seat', 'card', 'reveal'].every((x) => seen.has(x)) && !!fin.gk && fin.gk.heroPlayed, JSON.stringify(fin.gk && fin.gk.pairs));
     if (tag === 'goukon') check(`${label}：お題カード 3 枚と王様ゲームを通った`, seen.has('topic') && seen.has('answer') && (seen.has('king') || seen.has('kingcmd')), JSON.stringify(fin.gk && fin.gk.moments));
     check(`${label}：画面のエラーがない`, errs.length === 0, errs.slice(0, 3).join(' | '));

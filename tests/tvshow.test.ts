@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { aliveIds, newGame } from '../src/core/state';
 import { placeIn } from '../src/world/sim';
+import { startDating } from '../src/core/dating';
 import {
-  applyAired, confQuestions, goukonSeats, highlightsFor, npcConfessions, rankingFor, recordConfession, resolveGoukon, romanceCandidates, tvOf, TV_DATA,
+  applyAired, applyFallout, confCandidates, falloutsFor, confQuestions, goukonSeats, highlightsFor, npcConfessions, rankingFor, recordConfession, resolveGoukon, romanceCandidates, tvOf, TV_DATA,
 } from '../src/core/tvshow';
 import { rel } from '../src/core/state';
 import { NPC_BY_ID, type CharId, type NpcId } from '../src/data/characters';
@@ -81,5 +82,54 @@ describe('合コンの夜', () => {
   it('台詞の表情・話し手の鍵がそろっている', () => {
     expect(Object.keys(TV_DATA.highlights)).toEqual(expect.arrayContaining(['confTrust', 'goukon', 'elim', 'quiet']));
     expect(TV_DATA.goukon.seatTalk._default_m.length).toBeGreaterThan(0);
+  });
+});
+
+describe('告白部屋（12-10：必ず選ぶ・奈落棟・翌朝の言い分）', () => {
+  it('3 つの問いはどれも人を選ぶ（優勝できる？はもう出ない）。異性の候補がいなければライバル', () => {
+    for (let seed = 1; seed <= 20; seed++) expect(confQuestions(day2(seed))).not.toContain('win');
+    const s = day2(2);
+    for (const id of aliveIds(s)) if (id !== 'hero' && NPC_BY_ID[id as NpcId].gender === 'f') s.actors[id].alive = false;
+    expect(confQuestions(s)[2]).toBe('rival');
+  });
+  it('奈落棟にいる時は、同じ棟の人だけを選べる。既婚の人は「気になる人」に出ない', () => {
+    const s = day2(4);
+    const ids = aliveIds(s).filter((x) => x !== 'hero');
+    s.actors.hero.house = 'prison';
+    for (const id of ids.slice(0, 3)) s.actors[id].house = 'prison';
+    expect(new Set(confCandidates(s))).toEqual(new Set(ids.slice(0, 3)));
+    s.actors.hero.house = 'living';
+    for (const id of romanceCandidates(s)) expect(['npc_07_tachibana', 'npc_20_marlene', 'npc_12_kuze']).not.toContain(id);
+  });
+  it('翌朝：警戒と言われた人・気になると言われた人が話しかけてくる。恋人がいれば先に妬く', () => {
+    const s = day2(6);
+    const wary = 'npc_02_kanzaki' as NpcId, love = 'npc_19_celine' as NpcId;
+    recordConfession(s, [{ kind: 'trust', who: 'npc_03_kurose' }, { kind: 'wary', who: wary }, { kind: 'love', who: love }]);
+    s.day = 3;
+    let f = falloutsFor(s);
+    expect(f.map((x) => x.kind)).toEqual(['wary', 'love']);
+    // 主人公がセリーヌと付き合っているのに、告白部屋で「気になる人」にロザリーを挙げた
+    startDating(s, 'hero', 'npc_19_celine');
+    recordConfession(s, [{ kind: 'trust', who: 'npc_03_kurose' }, { kind: 'wary', who: wary }, { kind: 'love', who: 'npc_11_kisaragi' }]);
+    s.day = 4;
+    f = falloutsFor(s);
+    expect(f[0]).toMatchObject({ kind: 'jealous', who: 'npc_19_celine', b: 'npc_11_kisaragi' });
+  });
+  it('言い分で気持ちが動く：気になると言われた人に「あれは嘘」は好意が下がり、「本当」は上がる', () => {
+    const s = day2(8);
+    const x = 'npc_19_celine' as NpcId;
+    const b0 = rel(s, x, 'hero').like;
+    applyFallout(s, { kind: 'love', who: x }, 'lie');
+    expect(rel(s, x, 'hero').like).toBeLessThan(b0);
+    const b1 = rel(s, x, 'hero').like;
+    applyFallout(s, { kind: 'love', who: x }, 'true');
+    expect(rel(s, x, 'hero').like).toBeGreaterThan(b1);
+  });
+  it('翌朝の台詞は、恋人になれる人・名指しされうる人の分がそろっている', () => {
+    const F = TV_DATA.confession.fallout;
+    for (const id of ['npc_03_kurose', 'npc_11_kisaragi', 'npc_05_shiraishi', 'npc_16_yulia', 'npc_19_celine', 'npc_04_mido', 'npc_10_kujo', 'npc_06_kiryu', 'npc_17_allen', 'npc_18_lance']) {
+      for (const k of ['ask', 'true', 'lie', 'forced'] as const) { expect(F.jealous[id][k][0]).toBeTruthy(); expect(F.love[id][k][0]).toBeTruthy(); }
+    }
+    expect(Object.keys(F.wary).length).toBe(15);
   });
 });

@@ -27,7 +27,7 @@ import { hashString } from '../core/rng';
 import { MARRIED } from '../core/lover';
 import {
   TV, TV_DATA, applyAired, attitudeOf, confCallAt, confQuestions, drinkOf, DRINKS, fillTv, fmtVotes, goukonSeatTalk, goukonSeats, goukonTargets,
-  goukonTonight, heroBand, highlightsFor, livingMembers, npcConfessions, rankingFor, recordConfession, resolveGoukon, romanceCandidates, SKIPS_SHOW, tvOf,
+  goukonTonight, heroBand, highlightsFor, livingMembers, confCandidates, falloutsFor, applyFallout, type FalloutAns, npcConfessions, rankingFor, recordConfession, resolveGoukon, romanceCandidates, SKIPS_SHOW, tvOf,
   type Attitude, type ConfKind, type Drink, type Highlight, type TvLine,
 } from '../core/tvshow';
 import { placeIn } from '../world/sim';
@@ -206,6 +206,33 @@ async function playShow(): Promise<void> {
     G.heroBusy = false;
   }
   if (rows.length) await reactions(s, rows);
+  await falloutTalks(s);
+}
+
+/**
+ * 告白部屋の放送のあと（12-10 本人「そのあとの嫉妬のネタや、あれは嘘とかあれは誰か選ばないといけなかったからとかの軽い会話」）。
+ * 恋人・付き合っている相手、警戒と言われた人、気になると言われた人が話しかけてくる。主人公は「本当／あれは嘘／選ばされた」で答える
+ */
+async function falloutTalks(s: GameState): Promise<void> {
+  const fs = falloutsFor(s);
+  if (!fs.length) return;
+  const FO = D.confession.fallout;
+  busy = true;
+  G.heroBusy = true;
+  try {
+    for (const f of fs) {
+      const L = FO[f.kind][f.who];
+      const fillB2 = (t: string) => (f.b ? t.replace(/\{b\}(くん|ちゃん|さん)?/g, (_m, hon) => `{short:${f.b}}${hon ?? ''}`) : t);
+      await G.ui.playStory(toStory([{ s: 'narrator', t: fillTv(s, FO.approach, { a: f.who }) }, { s: f.who, t: fillB2(L.ask[0]), e: L.ask[1] }]));
+      const H = FO.hero[f.kind];
+      const a = await choose<FalloutAns>(FO.title, fillLine(fillB2(L.ask[0])), (['true', 'lie', 'forced'] as const).map((k) => ({
+        label: FO.kinds[k], value: k, kind: 'secondary' as const, hint: fillLine(H[k]),
+      })), { cancel: undefined });
+      applyFallout(s, f, a);
+      await G.ui.playStory(toStory([{ s: 'hero', t: H[a] }, { s: f.who, t: fillB2(L[a][0]), e: L[a][1] }]));
+    }
+    G.save();
+  } finally { busy = false; G.heroBusy = false; }
 }
 
 /** 放送のあと、同じ部屋にいる人の一言（上位と下位から 1 人ずつ）と主人公の胸の内 */
@@ -247,7 +274,7 @@ export function confessionTick(hold: boolean): void {
   void playConfession();
 }
 
-const HERO_EXPR: Record<string, string> = { trust: 'smile', wary: 'wary', love: 'blush', none: 'think', strong: 'smirk', humble: 'tired', silent: 'normal' };
+const HERO_EXPR: Record<string, string> = { trust: 'smile', wary: 'wary', love: 'blush', rival: 'resolve', none: 'think', strong: 'smirk', humble: 'tired', silent: 'normal' };
 
 async function playConfession(): Promise<void> {
   const s = G.state!;
@@ -257,7 +284,8 @@ async function playConfession(): Promise<void> {
   G.heroBusy = true;
   try {
     Sound.se('notice', { volume: 0.6 });
-    const go = await choose<boolean>(C.callTitle, fillLine(C.call), [
+    const prison = s.actors.hero.house === 'prison';
+    const go = await choose<boolean>(C.callTitle, fillLine(prison ? C.call_prison : C.call), [
       { label: C.go, value: true, kind: 'primary' },
       { label: C.skip, value: false, kind: 'secondary', hint: C.skipHint },
     ], { cancel: false });
@@ -267,9 +295,11 @@ async function playConfession(): Promise<void> {
     const allen: NpcId = 'npc_17_allen';
     if (first && sameWing(s, allen) && s.actors[allen].pos.room === s.actors.hero.pos.room) await G.ui.playStory(story(s, C.allenFirst));
     await fade(true, 300);
-    const cf = await openConfession('hero', 'normal');
+    // 奈落棟は奥の古い物置を使った告白部屋（専用の絵 abyss_confession_room。届くまでは生活棟の絵を暗くして使う）
+    const cf = await openConfession('hero', 'normal', prison);
     await fade(false, 300);
-    for (const l of first ? C.enterFirst : C.enter) await cf.say('', fillT(s, l.t));
+    const firstHere = !tv.confCalled.some((d) => (tv.confWing?.[d] ?? 'living') === (prison ? 'prison' : 'living'));
+    for (const l of prison ? (firstHere ? C.prisonEnterFirst : C.prisonEnter) : first ? C.enterFirst : C.enter) await cf.say('', fillT(s, l.t));
     const answers: { kind: ConfKind; who?: CharId; stance?: 'strong' | 'humble' | 'silent' }[] = [];
     for (const k of confQuestions(s)) {
       if (k === 'win') {
@@ -278,18 +308,20 @@ async function playConfession(): Promise<void> {
         await cf.say(s.hero.name, C.win[v], HERO_EXPR[v]);
         continue;
       }
-      // 「信用」で名前を挙げた人は、「警戒」の候補に出さない
+      // 必ず誰かの名前を言う（「言わない」はなし。12-10 本人）。「信用」で名前を挙げた人は、「警戒」の候補に出さない
       const trusted = answers.find((a) => a.kind === 'trust')?.who;
-      const cands: CharId[] = k === 'love' ? romanceCandidates(s) : aliveIds(s).filter((x) => x !== 'hero' && !(k === 'wary' && x === trusted));
-      const v = await cf.pick(C.q[k], C.staff, [...cands.map((id) => ({ value: id, label: nameOf(s, id), face: id })), { value: 'none', label: C.none }], 6);
-      if (v === 'none') { answers.push({ kind: k }); await cf.say(s.hero.name, C.say.none, HERO_EXPR.none); }
-      else { answers.push({ kind: k, who: v as CharId }); await cf.say(s.hero.name, fillT(s, C.say[k as 'trust' | 'wary' | 'love'], { a: v as CharId }), HERO_EXPR[k]); }
+      const cands: CharId[] = k === 'love' ? romanceCandidates(s) : confCandidates(s).filter((x) => !(k === 'wary' && x === trusted));
+      if (!cands.length) continue;
+      const v = await cf.pick(C.q[k], C.staff, cands.map((id) => ({ value: id, label: nameOf(s, id), face: id })), 6);
+      answers.push({ kind: k, who: v as CharId });
+      await cf.say(s.hero.name, fillT(s, C.say[k as 'trust' | 'wary' | 'love' | 'rival'], { a: v as CharId }), HERO_EXPR[k]);
     }
     for (const l of C.out) await cf.say('', fillT(s, l.t));
     await fade(true, 260);
     await cf.close();
     await fade(false, 300);
     recordConfession(s, answers);
+    (tv.confWing ??= {})[s.day] = prison ? 'prison' : 'living';
     toast(C.toast, 'info', 3000);
     G.save();
   } finally {
