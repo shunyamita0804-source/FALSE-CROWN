@@ -192,6 +192,8 @@ interface FieldLike {
   sneakCaught?(): void;
   /** 映している部屋の背景が読み込み済みか（館内の案内で部屋を切り替えた時に待つ） */
   viewReady(): boolean;
+  /** 正面玄関を開けて入った時の外の光（玄関ホールの絵のピクセル。ms のあいだ差して、消える。app/arrival.ts） */
+  entryLight?(px: number, py: number, w: number, ms: number): void;
 }
 
 let freeEnd: (() => void) | null = null;
@@ -339,7 +341,8 @@ export const G = {
   interact(target: Target, quiet = false): void {
     const s = G.state;
     if (!s || !target || !G.fieldActive || anyModal()) return;
-    if (G.arrival) { arrivalInteract(target, quiet); return; }
+    // オープニングの到着（玄関ホールからゲームホールへ歩く）：ゲームホールへの道の扉と芳名帳だけ（app/arrival.ts）
+    if (G.arrival && arrivalInteract(target, quiet)) return;
     // 集合移動中：会場への道の扉だけ通れる。人には短い一言、ほかの物は「今は集合が先だ」
     if (G.gather && target.kind !== 'stand') {
       if (target.kind === 'npc') { void gatherTalk(target.id as NpcId); return; }
@@ -520,7 +523,8 @@ export const G = {
   },
 
   openMenu(): void {
-    if (!G.state || anyModal()) return;
+    // オープニングの到着の間は大会が始まっていないので、手帳は開かない
+    if (!G.state || anyModal() || G.arrival) return;
     G.ui.openMenu();
   },
 
@@ -751,6 +755,8 @@ export function setFieldBgm(): void {
   if (!s) return;
   const room = ROOMS[s.actors.hero.pos.room];
   bgmRoom = room.id;
+  // オープニングの到着（玄関からゲームホールへ歩く間）は、到着の朝の曲のまま
+  if (G.arrival) return;
   let id: BgmId = 'living';
   if (room.area === 'secret') id = 'hidden';
   else if (room.area === 'prison') id = 'prison';
@@ -1199,8 +1205,8 @@ async function step(s: GameState): Promise<boolean> {
   switch (s.phase) {
     case 'prologue': {
       showField(false);
-      // オープニング（2026-12-03 本人 OK）：主人公の夜 → 同じ夜の 3 人 → 到着の朝 → 玄関ホールを歩いて会場へ。
-      // 2 回目以降（前に見た端末）は、見るか飛ばすかを選べる。途中で飛ばしたら、玄関ホールの場面も飛ばす
+      // オープニング（2026-12-03 本人 OK、2026-12-10 主人公だけに）：主人公の夜 → 到着の朝 → 玄関から歩いてゲームホールへ。
+      // 2 回目以降（前に見た端末）は、見るか飛ばすかを選べる。最初に「飛ばす」を選んだ時だけ、玄関から歩く所も飛ばす
       let arrived = false;
       if (!s.flags.openingDone) {
         const watch = !G.meta.openingSeen || await choose(t('opening.again'), '', [{ label: t('opening.watch'), value: true, kind: 'secondary' as const }, { label: t('opening.skip'), value: false }], {});
@@ -1208,8 +1214,9 @@ async function step(s: GameState): Promise<boolean> {
           const r = await G.ui.opening();
           if (r.motive) s.flags.heroMotive = r.motive;
           if (r.job) s.flags.heroJob = r.job;
-          // 玄関ホール：呼び出し → 上の扉まで自動で歩く → 暗転したまま開会式へ（開会式の画面を出してから明ける）
-          if (!r.skipped) { await runArrival(); arrived = true; }
+          // 玄関の扉を開けて入り、玄関ホールから自分で歩いてゲームホールへ（パッドと「調べる」の練習を兼ねる。2026-12-10 本人）。
+          // 物語の場面を途中で飛ばしても、ここは飛ばさない。暗転したまま開会式へ（開会式の画面を出してから明ける）
+          await runArrival(); arrived = true;
           showField(false);
           if (!G.meta.openingSeen) { G.meta.openingSeen = true; saveMeta(G.meta); }
         }

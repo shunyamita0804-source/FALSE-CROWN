@@ -92,8 +92,8 @@ const { newPhoneContext } = require('./iphone.cjs');
   const r4 = await page.evaluate(async () => {
     const { G } = window.__fc;
     G.fieldVisible = false;
-    const url = `${location.pathname}assets/backgrounds/op_cafe.webp`;
-    void G.ui.playStory([{ speaker: 'narrator', text: '確認用の文' }], { bg: 'op_cafe' });
+    const url = `${location.pathname}assets/backgrounds/op_arrival_morning.webp`;
+    void G.ui.playStory([{ speaker: 'narrator', text: '確認用の文' }], { bg: 'op_arrival_morning' });
     const t0 = performance.now();
     const seen = [];
     let opened = null, loadingSeen = false;

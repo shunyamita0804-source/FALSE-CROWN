@@ -1,14 +1,7 @@
 {
   "version": 1,
-  "note": "オープニング（開会式の前）。2026-12-03 本人が台本 v1 を OK。流れ：主人公の夜（参加の理由を選ぶ）→ 同じ夜の cast の 3 人 → 街に届く封筒 → 到着の朝 → 玄関ホールから会場へ（主人公ひとり、自動で歩く。app/arrival.ts）→ 開会式 → 自己紹介。cast の 3 人（npc_11_kisaragi・npc_07_tachibana・npc_09_asahina）の固定は 2026-12-06 本人の指示でやめた（今後は全員分の場面と声を作り、出た人からランダムに出す）。その周にいない人の場面は飛ばす。s は話し手（hero・narrator・参加者の id・extras のキー）、e は表情、v は声の ID（public/assets/audio/voice/opening/<v>.mp3、台本は共有フォルダ voice_1203_opening/）。bg は背景の名前（public/assets/backgrounds/<bg>）、cg は人物を出さない一枚絵（2026-12-03 納品済み）。{players} {days} は日程から入れる。秘密や大会の裏はにおわせない（docs/tone_changes.md）。",
-  "voiceGain": { "OP01": 0.989, "OP02": 0.776, "OP03": 0.759, "OP04": 0.7, "OP05": 0.767, "OP06": 0.347, "OP07": 1.698, "OP08": 0.603, "OP09": 0.452, "OP10": 0.556, "OP11": 0.495, "OP12": 0.891, "OP13": 0.813, "OP14": 1.365, "OP15": 1.122, "OP16": 1.216, "OP17": 0.759, "OP18": 0.75, "OP19": 0.716, "OP20": 1.245, "OP21": 1.216, "OP22": 0.741, "OP23": 0.944, "OP24": 0.479 },
-  "voiceGainNote": "声の大きさの補正（-19 LUFS にそろえる倍率、上限 4.5）。2026-12-03 本人の生成（ElevenLabs）を台本と音声認識で照らして切り分けた。",
-  "cast": ["npc_11_kisaragi", "npc_07_tachibana", "npc_09_asahina"],
+  "note": "オープニング（開会式の前）。2026-12-03 本人が台本 v1 を OK、2026-12-10 本人の決定で主人公だけにした。流れ：主人公の夜（職業ごとの場面・招待状・参加の理由）→ 到着の朝（館の前、管理人の一言）→ 玄関の扉を開けて入る → 玄関ホールから自分で歩いてゲームホールへ（パッドと「調べる」の練習、app/arrival.ts）→ 開会式 → 自己紹介。前の「同じ夜の 3 人」「街に届く封筒」は resources/opening_unused_1210/ に移した。s は話し手（hero・narrator・extras のキー）、e は表情。bg は背景の名前（public/assets/backgrounds/<bg>）、cg は人物を出さない一枚絵。{players} {days} は日程から入れる。秘密や大会の裏はにおわせない（docs/tone_changes.md）。",
   "extras": {
-    "op_manager": { "name": "マネージャー", "en": "Manager" },
-    "op_kouhai": { "name": "後輩芸人", "en": "Junior comedian" },
-    "op_friend": { "name": "友達", "en": "Friend" },
-    "op_director": { "name": "監督", "en": "Director", "voiceOnly": true },
     "caretaker": { "name": "管理人", "en": "Caretaker", "voiceOnly": true },
     "guard": { "name": "看守", "en": "Guard" },
     "op_boss": { "name": "課長", "en": "Section chief" },
@@ -465,89 +458,32 @@
       }
     }
   },
-  "scenes": [
-    {
-      "id": "rosalie",
-      "who": "npc_11_kisaragi",
-      "parts": [
-        {
-          "bg": "op_studio",
-          "lines": [
-            { "s": "op_director", "t": "カット！　……オーケー！　{short:npc_11_kisaragi}さん、完璧です！", "v": "OP24" },
-            { "s": "narrator", "t": "拍手の中、{short:npc_11_kisaragi}は表情を崩さずに、ゆっくり振り向いた。" },
-            { "s": "npc_11_kisaragi", "t": "ありがとう。でも、二回目のほうが良かったでしょう？　ふふっ。", "e": "smile", "v": "OP01" },
-            { "s": "op_manager", "t": "{short:npc_11_kisaragi}さん、事務所にこれが。差出人の名前がないんです。", "e": "normal", "v": "OP17" },
-            { "s": "npc_11_kisaragi", "t": "黒い封筒……。ずいぶん気取った招待状ね。", "e": "think", "v": "OP02" },
-            { "s": "op_manager", "t": "賞金十億円の頭脳ゲーム、ですって。断りますよね？　来月から舞台の稽古が……", "e": "wary", "v": "OP18" },
-            { "s": "npc_11_kisaragi", "t": "断る理由、ある？　同じ役ばかりじゃ、退屈なのよ。", "e": "smirk", "v": "OP03" },
-            { "s": "npc_11_kisaragi", "t": "たまには、台本のない場所に立ってみたいじゃない。", "e": "smile", "v": "OP04" }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "danny",
-      "who": "npc_07_tachibana",
-      "parts": [
-        {
-          "bg": "op_stage",
-          "lines": [
-            { "s": "npc_07_tachibana", "t": "はい、どうもー！　{short:npc_07_tachibana}でーす！　……いきます！", "e": "smile", "v": "OP06" },
-            { "s": "narrator", "t": "決めポーズの一発ギャグ。……客席は静まり返り、誰かが小さく咳をした。" },
-            { "s": "npc_07_tachibana", "t": "……あれ？　今日のお客さん、耳栓配られてる？", "e": "surprise", "v": "OP07" }
-          ]
-        },
-        {
-          "bg": "op_greenroom",
-          "lines": [
-            { "s": "op_kouhai", "t": "{short:npc_07_tachibana}さん、お疲れっす。また例のギャグの動画、回ってましたよ。", "e": "smile", "v": "OP19" },
-            { "s": "npc_07_tachibana", "t": "あれ五秒だけだからね。五秒の男だから、俺。", "e": "normal", "v": "OP08" },
-            { "s": "op_kouhai", "t": "あと、楽屋にこれ届いてました。黒い封筒。", "e": "normal", "v": "OP20" },
-            { "s": "npc_07_tachibana", "t": "十億円!?　ちょっと待って、これドッキリ？　カメラどこ？", "e": "surprise", "v": "OP09" },
-            { "s": "npc_07_tachibana", "t": "……いや、ドッキリでもいいや。呼ばれたんなら行く。芸人は、呼ばれたら行くもんだ。", "e": "think", "v": "OP10" },
-            { "s": "npc_07_tachibana", "t": "今度は五秒じゃなくて、最後まで映ってやるよ。", "e": "smile", "v": "OP11" }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "emily",
-      "who": "npc_09_asahina",
-      "parts": [
-        {
-          "bg": "op_cafe",
-          "lines": [
-            { "s": "op_friend", "t": "{short:npc_09_asahina}、それ何？　ラブレター？", "e": "smile", "v": "OP21" },
-            { "s": "npc_09_asahina", "t": "ち、違うよ！　家のポストに入ってたの。……「頭脳ゲーム大会にご招待」だって。", "e": "surprise", "v": "OP13" },
-            { "s": "op_friend", "t": "うそ、テレビのやつ？　有名人いっぱい出るんでしょ？　すごいじゃん！", "e": "smile", "v": "OP22" },
-            { "s": "npc_09_asahina", "t": "でも私、頭がいいわけでも、有名なわけでもないし……。", "e": "normal", "v": "OP14" },
-            { "s": "op_friend", "t": "いいじゃん、行ってきなよ。帰ってきたら全部聞かせてね。", "e": "normal", "v": "OP23" },
-            { "s": "npc_09_asahina", "t": "……うん。手紙、書くね。向こうで何があったか、全部。", "e": "smile", "v": "OP15" }
-          ]
-        }
-      ]
-    }
-  ],
-  "night": { "cg": "op_city_night", "text": "{players}通の招待状。受け取った{players}人は、まだお互いの顔を知らない。" },
   "morning": {
     "cg": "op_arrival_morning",
     "lines": [
       { "s": "narrator", "t": "三日後の朝。" },
-      { "s": "caretaker", "t": "ようこそお越しくださいました、{name}様。開会式まで、中でお待ちください。" }
+      { "s": "caretaker", "t": "ようこそお越しくださいました、{name}様。ほかの皆様は、もうお揃いです。どうぞ、中へ。" }
     ]
   },
   "arrival": {
+    "note": "玄関ホール（docs/entrance_side.md）から自分で歩いてゲームホールへ（2026-12-10 本人の決定。docs/opening.md）。扉の開く音 → 正面玄関の前（hero）に立ち、外の光が消えて扉が閉まる → パッドの案内 → 受付台の芳名帳が光る（guestbook、調べるの練習）→ ゲームホールへの矢印 → ホールに入ると全員がそろっていて開会式（call）。玄関とリビングは無人。名札は自己紹介まで ？？？。",
     "room": "entrance_side",
-    "hero": [3, 8],
-    "exit": "to_living",
+    "hero": [2, 7],
+    "heroIn": [3, 9],
     "venue": "main_arena",
-    "note": "玄関ホール（docs/entrance_side.md）。2026-12-03 本人の実機の指摘で作り直し：玄関は主人公ひとり（ほかの参加者は先に venue＝ゲームホールにいる）。正面玄関の前（hero）で呼び出し（call）を聞いたあと、上の扉（exit）まで自動で歩いて暗転→開会式。操作・話しかけはなし。",
-    "unusedNote": "unusedTalk は前の形（玄関で参加者に話しかけた時）の 3 人の一言。声 OP05・OP12・OP16 は録音済みなので、別の場面で使う時のために残している。今は使っていない。",
-    "unusedTalk": {
-      "npc_07_tachibana": { "t": "どうも！　緊張してる？　俺もしてる。……ほら、手。震えてるでしょ。これ、芸だから。", "e": "smile", "v": "OP12" },
-      "npc_09_asahina": { "t": "あの……あなたも、招待状で？　よかった、私だけ場違いかと思ってた。", "e": "smile", "v": "OP16" },
-      "npc_11_kisaragi": { "t": "……ふふっ。名乗るのは、あとでね。", "e": "sunglasses", "v": "OP05" }
+    "routeNote": "通れる扉（部屋:扉）。ほかの扉・調べる所は「今はゲームホールへ」と短く出す",
+    "route": ["entrance_side:to_living", "dining:to_arena"],
+    "lightNote": "扉を開けて入った時の外の光（玄関ホールの絵のピクセル。正面玄関の扉の下の端の真ん中・幅）",
+    "light": { "x": 192, "y": 412, "w": 272 },
+    "guestbook": {
+      "id": "entrance_guestbook",
+      "sign": [
+        {"s": "narrator", "t": "台の上に、革の芳名帳が開いて置かれている。{players}人分の欄のうち、{others}人分はもう埋まっていた。"},
+        {"s": "narrator", "t": "最後の空欄に、自分の名前を書き入れた。"},
+        {"s": "narrator", "t": "脇の案内札：「参加者の皆様は、ゲームホールへお進みください。」"}
+      ]
     },
-    "call": "開会式が始まります。参加者の皆様は、会場へお集まりください。"
+    "meet": {"s": "narrator", "t": "扉の向こうに、知らない顔がそろっていた。"},
+    "call": "参加者が全員そろいました。これより、開会式を始めます。"
   }
 }

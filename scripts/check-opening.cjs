@@ -1,4 +1,4 @@
-// オープニングと玄関ホールの到着の確認（2026-12-03 本人 OK の台本 v1）。
+// オープニングと到着の確認（2026-12-03 本人 OK の台本 v1、2026-12-10 主人公だけ・玄関から自分で歩く形に）。
 // npm run build の後に sh scripts/with-preview.sh node scripts/check-opening.cjs [写真の保存先]
 const { chromium, devices } = require('playwright');
 (async () => {
@@ -17,8 +17,6 @@ const { chromium, devices } = require('playwright');
   await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: /^オープニングから/ }).tap(); await page.waitForTimeout(1500);
   const heroName = await ev(() => window.__fc.G.state.hero.name);
-  const cast = await ev(() => Object.keys(window.__fc.G.state.actors));
-  check('冒頭の 3 人が今回の顔ぶれにいる', ['npc_11_kisaragi', 'npc_07_tachibana', 'npc_09_asahina'].every((x) => cast.includes(x)), cast.join(','));
   // 台詞を送りながら、出た台詞を記録する
   const seen = [];
   const shotBg = new Set();
@@ -47,7 +45,7 @@ const { chromium, devices } = require('playwright');
     return false;
   };
   // 職業（2026-12-04 本人：登録で選ぶ。開発者メニューで職業を決めていない時は、オープニングの最初に選ぶ。2026-12-05 職業ごとの場面）
-  const job = page.getByRole('button', { name: /^美容師$/ });
+  const job = page.getByRole('button', { name: /^大学生$/ });
   for (let i = 0; i < 20 && !(await job.count()); i++) await page.waitForTimeout(300);
   check('職業が決まっていなければ、最初に職業を選べる', (await job.count()) > 0);
   await page.waitForTimeout(300); await shot('op_2b_job');
@@ -59,49 +57,95 @@ const { chromium, devices } = require('playwright');
   await shot('op_2_choice');
   await choice.tap(); await page.waitForTimeout(400);
   const inArrival = async () => (await ev(() => !!window.__fc.G.arrival));
-  check('3 人の場面のあと、玄関ホールを歩ける', await advance(inArrival, 120), seen.length + ' lines');
+  check('主人公の場面と到着の朝のあと、到着の場面になる', await advance(inArrival, 120), seen.length + ' lines');
   const names = [...new Set(seen.map((l) => l[0]))];
-  check('3 人と脇役が話す', ['ロザリー', 'ダニー', 'エミリー', 'マネージャー', '後輩芸人', '友達', '監督', '管理人'].every((n) => names.includes(n)), names.join(','));
-  const ops = [...new Set(seen.map((l) => (l[2].match(/opening\/(OP\d+)/) || [])[1]).filter(Boolean))];
-  check('台詞ごとの声が鳴る（場面の 21 本。玄関ホールの 3 本は別）', ops.length === 21, ops.join(','));
+  check('3 人と脇役の場面は出ない（主人公だけ）', !['ロザリー', 'ダニー', 'エミリー', 'マネージャー', '後輩芸人', '友達', '監督'].some((n) => names.includes(n)), names.join(','));
   const bgs = [...new Set(seen.map((l) => l[3]).filter(Boolean))];
-  const roomBgs = female ? ['op_work_stylist', 'op_hero_room_f_stylist', 'op_invitation_f'] : ['op_work_stylist', 'op_hero_room_m_stylist', 'op_invitation_m'];
-  check('美容室の場面 → 職業の小物の部屋・性別の招待状', roomBgs.every((b) => bgs.includes(b)) && bgs.indexOf(roomBgs[0]) < bgs.indexOf(roomBgs[1]), bgs.join(','));
-  check('8 枚の背景・一枚絵が出る', [roomBgs[0], roomBgs[roomBgs.length - 1], 'op_studio', 'op_stage', 'op_greenroom', 'op_cafe', 'op_city_night', 'op_arrival_morning'].every((b) => bgs.includes(b)), bgs.join(','));
-  const extraArt = [...new Set(seen.map((l) => l[4]).filter((x) => /^op_/.test(x)))];
-  check('脇役 3 人の立ち絵が表情どおりに出る', ['op_manager/portrait_normal', 'op_manager/portrait_wary', 'op_kouhai/portrait_smile', 'op_kouhai/portrait_normal', 'op_friend/portrait_smile', 'op_friend/portrait_normal'].every((x) => extraArt.includes(x)), extraArt.join(','));
+  const roomBgs = female ? ['op_work_student', 'op_hero_room_f_student', 'op_invitation_f'] : ['op_work_student', 'op_hero_room_m_student', 'op_invitation_m'];
+  check('大学の場面 → 職業の小物の部屋・性別の招待状', roomBgs.every((b) => bgs.includes(b)) && bgs.indexOf(roomBgs[0]) < bgs.indexOf(roomBgs[1]), bgs.join(','));
+  check('封筒の一枚絵は出ず、到着の朝で終わる', !bgs.some((b) => ['op_studio', 'op_stage', 'op_greenroom', 'op_cafe', 'op_city_night'].includes(b)) && bgs[bgs.length - 1] === 'op_arrival_morning', bgs.join(','));
+  check('管理人の一言（ほかの皆様はもうお揃い）', seen.some((l) => l[0] === '管理人' && l[1].includes('お揃い')));
   check('名前の差し込みが残っていない', seen.every((l) => !/\{/.test(l[1])), seen.filter((l) => /\{/.test(l[1])).map((l) => l[1]).join(' / '));
-  // 玄関ホール（2026-12-03 作り直し）：主人公ひとり、呼び出しのあと上の扉まで自動で歩いて暗転→開会式
-  await page.waitForTimeout(200);
-  const st = await ev(() => { const s = window.__fc.G.state; const h = s.actors.hero.pos; return { room: h.room, x: h.x, y: h.y, phase: s.phase, motive: s.flags.heroMotive, npcs: Object.values(s.actors).filter((a) => a.id !== 'hero').map((a) => a.pos.room), active: window.__fc.G.fieldActive, pillar: window.__fc.sim.collisionOf(s, 'entrance_side')[8][6] }; });
-  check('玄関ホールは主人公ひとり（参加者は先に会場）', st.room === 'entrance_side' && st.npcs.every((r) => r !== 'entrance_side'), JSON.stringify(st.npcs));
-  check('主人公は正面玄関の前から', st.x === 3 && st.y === 8, `${st.x},${st.y}`);
-  check('操作はさせない（自動で歩く）', st.active === false);
-  check('柱の側面の根元（横 6・縦 8）には立てない', st.pillar === true);
-  check('選んだ理由が残る', st.motive === 'test', String(st.motive));
-  check('選んだ職業が残る', (await ev(() => window.__fc.G.state.flags.heroJob)) === 'stylist');
-  check('職業の場面の台詞が出る（後輩アシスタント）', seen.some((l) => l[0] === '後輩アシスタント') && seen.some((l) => l[1].includes('指名')), '');
-  let call = '';
-  for (let i = 0; i < 20 && !call.includes('開会式が始まります'); i++) { await page.waitForTimeout(200); call = (await page.locator('.dlg-text').innerText().catch(() => '')).trim(); }
-  check('玄関で開会式の呼び出し', call.includes('開会式が始まります'), call);
-  await shot('op_3_arrival');
-  await page.locator('.dlg-box').click();
-  const trail = [];
-  let faded = false;
-  for (let i = 0; i < 40 && !faded; i++) {
-    await page.waitForTimeout(250);
-    const p = await ev(() => { const h = window.__fc.G.state.actors.hero.pos; return [h.x, h.y, h.dir, document.getElementById('fade')?.classList.contains('on')]; });
-    trail.push(p.slice(0, 2).join(','));
-    if (i === 6) await shot('op_4_walk');
-    faded = !!p[3];
-    if (faded) check('上の扉の前まで歩いて、扉の方を向いて暗転', p[1] === 8 && p[0] >= 16 && p[0] <= 19 && p[2] === 'up', p.join(','));
-  }
-  check('暗転まで 10 秒以内', faded, trail.join(' '));
-  await shot('op_4b_door');
+  check('職業の場面の台詞が出る（ゼミの友達）', seen.some((l) => l[0] === 'ゼミの友達') && seen.some((l) => l[1].includes('説明会')), '');
+  // 到着（2026-12-10）：扉の音 → 正面玄関の前から一歩入る → 扉が閉まって操作できる
+  const S = () => ev(() => { const G = window.__fc.G; const s = G.state; const h = s.actors.hero.pos; return { room: h.room, x: h.x, y: h.y, dir: h.dir, active: G.fieldActive, arrival: G.arrival, guide: G.guide && G.guide.to, hint: document.querySelector('.arrival-hint-box')?.textContent || '', npcs: Object.values(s.actors).filter((a) => a.id !== 'hero').map((a) => a.pos.room), plate: window.__fc.field().actors?.size, fade: document.getElementById('fade')?.classList.contains('on') }; });
+  let st = await S();
+  // 扉の外の光が差した所（暗転が明けた直後）
+  for (let i = 0; i < 30 && (await S()).fade; i++) await page.waitForTimeout(80);
+  await page.waitForTimeout(250); await shot('op_3a_door');
+  for (let i = 0; i < 40 && !st.active; i++) { await page.waitForTimeout(150); st = await S(); }
+  const t0 = Date.now();
+  await page.waitForTimeout(200); st = await S();
+  check('扉が閉まったあと、玄関ホールで操作できる', st.active && st.room === 'entrance_side', JSON.stringify(st));
+  check('入ってきた正面玄関の前から一歩入った所', st.x === 3 && st.y === 9, `${st.x},${st.y}`);
+  check('玄関ホールとリビングは無人（参加者は全員ゲームホール）', st.npcs.every((r) => r === 'main_arena'), [...new Set(st.npcs)].join(','));
+  check('パッドの案内が出る', /パッド|方向キー/.test(st.hint), st.hint);
+  check('選んだ理由・職業が残る', (await ev(() => [window.__fc.G.state.flags.heroMotive, window.__fc.G.state.flags.heroJob].join(','))) === 'test,student');
+  await page.waitForTimeout(600); await shot('op_3b_pad');
+  // キーで歩く（パッドの代わり。歩く処理は同じ）
+  const walk = async (key, until, max = 40) => {
+    await page.keyboard.down(key);
+    for (let i = 0; i < max; i++) { await page.waitForTimeout(90); const p = await S(); if (until(p)) break; }
+    await page.keyboard.up(key); await page.waitForTimeout(250);
+  };
+  await walk('ArrowRight', (p) => p.x >= 7);
+  st = await S();
+  check('3 マス歩くと「調べる」の案内に変わる', /調べ/.test(st.hint), st.hint);
+  // 芳名帳を調べる前に上の扉から出ようとすると止める
+  await walk('ArrowRight', (p) => p.x >= 17);
+  await walk('ArrowUp', (p) => p.y <= 8);
+  await page.keyboard.down('ArrowUp'); await page.waitForTimeout(700); await page.keyboard.up('ArrowUp'); await page.waitForTimeout(300);
+  st = await S();
+  const toast1 = await page.locator('.toast').allInnerTexts().catch(() => []);
+  check('芳名帳の前は玄関ホールから出られない（先に調べよう）', st.room === 'entrance_side' && toast1.join('').includes('光っている台'), toast1.join('|'));
+  await walk('ArrowRight', (p) => p.x >= 25);
+  st = await S();
+  const tgt = await ev(() => { const t = window.__fc.field().target; return t && t.kind === 'inspect' ? t.ins.id : (t && t.kind); });
+  check('光っている台の前に立つと、調べる対象になる', tgt === 'entrance_guestbook', `${tgt} @${st.x},${st.y}`);
+  check('行動ボタンが光る', await ev(() => document.body.classList.contains('fc-hint-act-on')));
+  await shot('op_3c_guestbook');
+  await page.keyboard.down('KeyZ'); await page.waitForTimeout(120); await page.keyboard.up('KeyZ'); await page.waitForTimeout(600);
+  const book = [];
+  for (let i = 0; i < 8 && (await page.locator('.dlg-box').count()); i++) { book.push((await page.locator('.dlg-text').innerText()).trim()); if (i === 0) await shot('op_3d_sign'); await page.locator('.dlg-box').first().click(); await page.waitForTimeout(350); }
+  check('芳名帳：12人分のうち11人分が埋まっている', book.some((x) => x.includes('12人分') && x.includes('11人分')), book.join(' / '));
+  await page.waitForTimeout(300);
+  st = await S();
+  check('名前を書くとゲームホールへの矢印', st.guide === 'main_arena' && !st.hint, JSON.stringify(st));
+  check('芳名帳の光が消える', !(await ev(() => window.__fc.G.state.flags.arrivalGlow)));
+  await shot('op_3e_arrow');
+  // ほかの扉・物は寄り道できない。上の扉からリビングへ
+  await walk('ArrowLeft', (p) => p.x <= 18);
+  await walk('ArrowUp', (p) => p.room !== 'entrance_side', 30);
+  for (let i = 0; i < 10 && (await S()).fade; i++) await page.waitForTimeout(150);
+  st = await S();
+  check('上の扉からリビングへ（無人）', st.room === 'dining', st.room);
+  await page.waitForTimeout(400); await shot('op_3f_living');
+  // リビング：ゲームホールの扉（左上）まで。ここは道を引いて歩かせる（家具をよけるため）
+  await ev(() => { const s = window.__fc.G.state; window.__fc.sim.setPathTo(s, s.actors.hero, 5, 6); });
+  for (let i = 0; i < 80; i++) { await page.waitForTimeout(100); const p = await S(); if (p.x === 5 && p.y === 6) break; }
+  await page.keyboard.down('ArrowUp'); await page.waitForTimeout(600); await page.keyboard.up('ArrowUp');
+  for (let i = 0; i < 20 && (await S()).room !== 'main_arena'; i++) await page.waitForTimeout(150);
+  const secs = (Date.now() - t0) / 1000;
+  st = await S();
+  check('ゲームホールに着く', st.room === 'main_arena', st.room);
+  console.log(`     操作できてからホールまで ${secs.toFixed(1)} 秒（確認用の動かし方。芳名帳の台詞を読む時間を含む）`);
+  // ホール：全員がそろっていて、名札は ？？？。主人公は輪の空いた所へ歩いて入る
   await page.waitForTimeout(1600);
+  const labels = await ev(() => [...window.__fc.field().actors.entries()].filter(([id]) => id !== 'hero').map(([, v]) => v.label.text));
+  check('ホールに全員（11人）、名札は ？？？', labels.length === 11 && labels.every((x) => x === '？？？'), labels.join(','));
+  check('ホールでは操作を止める', !(await S()).active);
+  await shot('op_4_hall');
+  let call = '';
+  for (let i = 0; i < 30 && !call.includes('開会式を始めます'); i++) {
+    await page.waitForTimeout(250);
+    if (await page.locator('.dlg-box').count()) { call = (await page.locator('.dlg-text').innerText().catch(() => '')).trim(); if (!call.includes('開会式')) { if (call.includes('知らない顔')) await shot('op_4b_meet'); await page.locator('.dlg-box').first().click(); } }
+  }
+  check('開会式の呼び出し', call.includes('開会式を始めます'), call);
+  await page.locator('.dlg-box').click();
+  await page.waitForTimeout(2600);
   check('開会式が始まる（開会式の曲）', (await ev(() => window.__fc.Sound.bgmId)) === 'opening', String(await ev(() => window.__fc.Sound.bgmId)));
   check('開会式の画面が出て、暗転が明けている', (await page.locator('.cer-say').count()) > 0 && !(await ev(() => document.getElementById('fade')?.classList.contains('on'))));
-  check('到着の場面が終わっている', !(await inArrival()));
+  check('到着の場面が終わっている', !(await inArrival()) && !(await ev(() => window.__fc.G.state.flags.arrivalWalk)));
   await shot('op_5_ceremony');
   check('エラーなし', errs.length === 0, errs.slice(0, 3).join(' | '));
   if (out) require('fs').writeFileSync(`${out}/op_lines.json`, JSON.stringify(seen, null, 1));
