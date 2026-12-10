@@ -307,6 +307,8 @@ export const G = {
     if (hero.pos.room !== bgmRoom && !G.hall && !G.strategy) setFieldBgm();
     // 9:00 になったら、朝の曲から部屋ごとの曲へ
     else if (s.phase === 'morning' && before < CLOCK.free && clockMinutes(s) >= CLOCK.free && !G.hall && !G.strategy) setFieldBgm();
+    // 21:00 になったら、夜のリビングの曲へ
+    else if (s.phase === 'night' && before < CLOCK.nightwear && clockMinutes(s) >= CLOCK.nightwear && !G.hall && !G.strategy) setFieldBgm();
     // 奈落マッチの速報中にリビングへ入った：まだリビングで合図を聞いていなければ鳴らす
     if (s.phase === 'watch' && hero.pos.room === 'dining' && !s.flags[`watchChime:${s.day}`] && !anyModal()) { s.flags[`watchChime:${s.day}`] = true; Sound.chime(0.8); }
     const key = `${hero.pos.room}:${hero.pos.x},${hero.pos.y}`;
@@ -538,7 +540,7 @@ export const G = {
   skipFree(): void {
     const s = G.state;
     if (!s || !freeEnd) return;
-    // 朝の番組（8:20）がまだなら、そこで止めて番組を流し、終わってから続きを進める（12-10 本人）
+    // 朝の番組（8:00）がまだなら、そこで止めて番組を流し、終わってから続きを進める（12-10 本人）
     if (holdForShow(s, CLOCK.main, () => G.skipFree())) return;
     if (s.phase !== 'curfew') {
       const before = clockMinutes(s);
@@ -622,7 +624,7 @@ setInOwnRoomResolver((id) => {
 });
 
 /**
- * 「時間を進める」の先が朝の番組（8:20）より後で、その朝の番組がまだなら、8:20 まで進めて止める。
+ * 「時間を進める」の先が朝の番組（8:00）より後で、その朝の番組がまだなら、8:00 まで進めて止める。
  * 番組は強制なので飛ばさない。番組が終わったら resume で選んだ所まで続けて進める（app/tvshow.ts の afterShow）。止めた時は true
  */
 function holdForShow(s: GameState, target: number, resume: () => void): boolean {
@@ -788,7 +790,8 @@ export function setFieldBgm(): void {
   if (G.arrival) return;
   let id: BgmId = 'living';
   if (room.area === 'secret') id = 'hidden';
-  else if (room.area === 'prison') id = 'prison';
+  // 奈落棟：朝・夕と夜で曲を分ける（2026-12-11）
+  else if (room.area === 'prison') id = s.phase === 'night' || s.phase === 'curfew' ? 'prison_night' : 'prison';
   else if (s.phase === 'main') id = mainBgm(mainMatchId(s, s.day));
   else if (s.phase === 'strategy' || s.phase === 'rules') id = 'rules';
   else if (s.phase === 'gather') id = 'gather';
@@ -797,6 +800,8 @@ export function setFieldBgm(): void {
   else if (s.phase === 'house' && s.actors.hero.house === 'prison') id = 'to_prison';
   // 朝の曲は 9:00 の自由時間までだけ（起きて朝食を取るまで）。その後は部屋ごとの曲にする（2026-12-05、朝は 5 時間どの部屋も同じ曲だった）
   else if (s.phase === 'morning' && clockMinutes(s) < CLOCK.free) id = s.day % 2 === 0 ? 'morning2' : 'morning';
+  // 夜のリビング（部屋着の時間 21:00〜24:00、生活棟の食堂・トイレ・シャワー。2026-12-11）
+  else if (s.phase === 'night' && clockMinutes(s) >= CLOCK.nightwear && s.actors.hero.house === 'living' && LIVING_ROOM_BGM.test(room.id)) id = 'night_living';
   else if (LIVING_ROOM_BGM.test(room.id)) id = 'living_room';
   else if (isPrivateRoom(room.id) && !isCell(room.id)) id = 'room';
   else if (room.id === 'living_hallway') id = 'corridor';

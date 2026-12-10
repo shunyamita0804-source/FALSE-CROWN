@@ -761,9 +761,10 @@ body.touch .box h4 { font-size: 0.96em; }
 .cer-day.final { border-color: var(--gold2); } .cer-day.final b, .cer-day.final i { color: var(--gold2); }
 .cer-piece { display: flex; align-items: center; gap: 8px; } .cer-piece .ic { width: 64px; height: 64px; } .cer-piece b { font-size: 2em; color: var(--gold2); }
 .cer-medal { width: 170px; height: 170px; filter: drop-shadow(0 0 18px rgba(240,200,110,0.5)); }
-.cer-time { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; width: 100%; max-width: 1100px; }
+.cer-time { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; width: 100%; max-width: 1100px; }
 .cer-tm { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: 10px; border: 1.5px solid #3a4468; background: rgba(10,14,28,0.8); }
-.cer-tm b { font-size: 1.35em; font-variant-numeric: tabular-nums; } .cer-tm span { color: var(--ivory-dim); font-size: 0.92em; }
+.cer-tm b { font-size: 1.35em; font-variant-numeric: tabular-nums; } .cer-tm span { color: var(--ivory-dim); font-size: 0.92em; text-align: center; line-height: 1.25; }
+.cer-tm-note { color: var(--ivory-dim); font-size: 0.72em; opacity: 0.85; margin-top: 2px; }
 .cer-tm.hl { border-color: var(--gold2); } .cer-tm.hl b { color: var(--gold2); }
 .cer-say { display: flex; align-items: center; gap: 14px; min-height: 104px; padding: 0 8px; }
 .cer-say .face { width: 92px; height: 92px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px var(--gold-dim); }
@@ -4576,6 +4577,14 @@ body.cin-show .hud, body.cin-show .hud-log, body.cin-show .prompt, body.cin-show
 .cin-splitting .cin-chipcol { gap: 1px; }
 .cin-splitting .cin-chipcol .face, .cin-splitting .cin-chipcol img { width: 32px; height: 32px; }
 .cin-splitting .cin-pnum { font-size: 1.35em !important; }
+/* 配分の欄は画面の下に固定（2026-12-10 本人の実機：チャットの一番下にあってスクロールしないと届かない）。
+   分ける間は左の列をスクロールさせず、答えの札を小さくし、残りの高さをチャットが使う */
+.cin-wide.cin-splitting { overflow: hidden; }
+.cin-wide.cin-splitting .cin-splitbox { flex: 0 0 auto; }
+.cin-wide.cin-splitting .cin-qframe { padding: 4px 10px; gap: 4px; }
+.cin-wide.cin-splitting .cin-qframe .cin-topic { display: none; }
+.cin-wide.cin-splitting .cin-lanes .tile { width: 20px !important; height: 22px !important; font-size: 0.85em !important; }
+.cin-wide.cin-splitting .cin-chat-expand { display: none; }
 /* 自分の案：▼ 点 ▲ を横に並べて、型のボタンを上に（下で切れないように） */
 .cin-stepper { display: flex; align-items: center; gap: 8px; }
 .cin-stepper .cin-step { min-height: 36px !important; min-width: 40px !important; }
@@ -5110,6 +5119,15 @@ html[data-ui-assets~="v11/cin/cn_team_a"] .cin-bond-tm { padding-left: 24px; } h
 .cin-wall-lane .cin-wall-mask i { width: 13px; height: 16px; font-size: 10px; line-height: 15px; }
 .cin-wall-lane.sel b { color: #fff; }
 .cin-wall-lanes .cin-lboard .cin-vrow { grid-template-columns: 22px repeat(3, 30px); }
+/* 答えが 3 つの時の壁のスクリーン（2026-12-10 本人の実機：左の文字が見切れ・伏せ字と重なる、右の表をもう少し右へ）。
+   左の文字は折り返して列の中に収め、右の表は右端に寄せる。文字の列・伏せ字・表の間はすき間を空ける */
+.cin-wall.cin-wall-lanes { gap: 8px; padding: 5px 12px 5px 14px; overflow: hidden; }
+.cin-wall-lanes .cin-wall-title { width: 124px; flex: 0 0 124px; min-width: 0; overflow: hidden; }
+.cin-wall-lanes .cin-wall-title span { white-space: normal; line-height: 1.2; word-break: break-all; }
+.cin-wall-lanes .cin-wall-title .cin-wall-note { -webkit-line-clamp: 1; }
+.cin-wall-lanes .cin-wall-q { flex: 0 1 auto; min-width: 0; }
+.cin-wall-lanes .cin-wall-lane .cin-wall-mask i { width: 12px; }
+.cin-wall-lanes .cin-lboard { margin-left: auto; flex-shrink: 0; }
 @media (max-height: 500px) {
   .cin-pop-tname { font-size: 1.4em; }
   .cin-pop-lane .cin-pop-mask .tile, .cin-hallq .cin-pop-lane .cin-pop-mask .tile { width: 28px; height: 32px; font-size: 1.05em; }
@@ -5289,7 +5307,8 @@ html[data-ui-assets~="v11/cin/cn_pop_frame"] .cin-pop.v.wide .cin-pop-body { pad
 /* 分配の間：ヒントの列・受け取ったヒントは隠し、みんなの反応（チャット）を広く（12-05 本人「1行しかなくて見えづらい」） */
 .cin-wide.cin-splitting .cin-q .cin-qcol, .cin-wide.cin-splitting .cin-secret { display: none; }
 .cin-wide.cin-splitting .cin-q:not(:has(.cin-pic)):not(:has(.cin-status)) { display: none; }
-.cin-wide.cin-splitting .cin-chat { flex: 1 0 auto; min-height: 120px; max-height: none; }
+/* 欄は残りの高さに収め、あふれた分は欄の中でスクロール（1 0 auto だと発言が増えるほど伸び、配分の欄が画面の外へ押し出された。12-10 本人） */
+.cin-wide.cin-splitting .cin-chat { flex: 1 1 0; min-height: 96px; max-height: none; }
 .cin-pop-vl { gap: 3px; }
 .cin-pop-vl .cin-pop-next { margin-top: 0; }
 

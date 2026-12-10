@@ -16,7 +16,11 @@ export type BgmId = 'title' | 'opening' | 'introduction' | 'corridor' | 'room' |
   /** イベント用（個別ではなくカテゴリで使い回す。BGM 一覧 14〜19） */
   | 'ev_comic' | 'ev_warm' | 'ev_warm2' | 'ev_warm3' | 'ev_sad' | 'ev_tense' | 'ev_secret' | 'ev_resolve'
   /** 個室の会話（友好度が深い・さらに親密・秘密の取引）と、結果発表の勝ち負け、奈落への移送 */
-  | 'room_warm' | 'room_deep' | 'room_secret' | 'result_win' | 'result_lose' | 'to_prison';
+  | 'room_warm' | 'room_deep' | 'room_secret' | 'result_win' | 'result_lose' | 'to_prison'
+  /** リアリティ番組（朝の番組・告白部屋・合コン。app/tvshow.ts が始まりと終わりで切り替える）、奈落棟の夜、夜のリビング（2026-12-11 新曲） */
+  | 'tv_show' | 'tv_confession' | 'tv_goukon' | 'prison_night' | 'night_living'
+  /** PANDEMIC ARK の探索（match_ark）・会議・匿名投票 */
+  | 'match_ark' | 'ark_council' | 'ark_vote';
 export interface BgmDef { label: string; file: string; title: string; loop: boolean; xfade?: boolean; resume?: boolean; by: string; /** 曲ごとの音量の倍率（曲の大きさを揃えるため。scripts/level-bgm.py で測って書く） */ gain?: number }
 /** 場面 → 音源の対応は src/data/bgm.json で管理する（差し替え手順は docs/bgm.md） */
 export const BGM = (bgmTable as unknown as { scenes: Record<BgmId, BgmDef> }).scenes;
@@ -63,6 +67,8 @@ export const SE = {
   shutter: ['shutter'],
   // 奈落マッチ会場へ入る時の、牢の鉄格子の扉が開く音。tools/se/cell_gate_se.sh で Kenney の CC0 素材を重ねて作った（2026-12-06）
   cellGate: ['cell_gate'],
+  // 番組の始まりの短いファンファーレ「バババンバン！」。tools/se/tv_jingle_se.py で作った自作の音（2026-12-11、仮）
+  jingle: ['tv_jingle'],
 } as const;
 export type SeName = keyof typeof SE;
 

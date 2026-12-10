@@ -8,9 +8,9 @@ const hit = (a: R, b: R) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < 
 
 describe('館の固定カメラの置き場所（12-10 本人「ドアに食い込んでる」）', () => {
   // スクリーンの上のカメラ（リビングの 03）は、わざと大画面の枠の上の縁に載せている（枠は数えない）
-  it("カメラの絵が、扉の絵・壁の照明・額・時計・本棚に重ならない", () => {
+  it("カメラの絵が、扉の絵・会議室の室名札・壁の照明・額・時計・本棚に重ならない", () => {
     for (const [room, cams] of Object.entries(WALL_CAMS)) {
-      const doors: [string, R][] = (furnitureOf(room)?.props ?? []).filter((p) => p.door).map((p) => [p.id, [p.x, p.y, p.x + p.w, p.y + p.h]]);
+      const doors: [string, R][] = (furnitureOf(room)?.props ?? []).filter((p) => p.door || p.id === 'nameplate').map((p) => [p.id, [p.x, p.y, p.x + p.w, p.y + p.h]]);
       const wall: [string, R][] = (ROOMS[room]?.decals ?? [])
         .filter((d) => !d.blend && /lamp|painting|clock|bookshelf/.test(d.image))
         .map((d) => [d.image, [d.x, d.y, d.x + d.w, d.y + d.h]]);

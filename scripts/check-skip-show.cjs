@@ -1,4 +1,4 @@
-// 「時間を進める」で朝の番組（8:20）を飛ばさない（2026-12-10 本人「時間飛ばすのにテレビの番組が入ってない」）。Playwright の Chromium、実機 iPhone ではない。
+// 「時間を進める」で朝の番組（8:00）を飛ばさない（2026-12-10 本人「時間飛ばすのにテレビの番組が入ってない」）。Playwright の Chromium、実機 iPhone ではない。
 // npm run build の後、sh scripts/with-preview.sh node scripts/check-skip-show.cjs [写真の保存先]
 const { chromium } = require('playwright');
 const { newPhoneContext } = require('./iphone.cjs');
@@ -15,18 +15,18 @@ const { newPhoneContext } = require('./iphone.cjs');
   await page.getByText('開発者メニュー').tap(); await W(400);
   await page.getByRole('button', { name: '生活棟 廊下', exact: true }).tap(); await W(900);
   for (const n of ['断る', '会話を終える', 'OK']) await tap(n);
-  // DAY2 の 8:03（番組の前）にする
-  await page.evaluate(() => { const s = window.__fc.G.state; s.day = 2; s.phase = 'morning'; s.phaseLeft = (12 * 60 - (8 * 60 + 3)) * 1000; s.flags.phaseKey = '2:morning'; });
+  // DAY2 の 7:03（番組の前）にする
+  await page.evaluate(() => { const s = window.__fc.G.state; s.day = 2; s.phase = 'morning'; s.phaseLeft = (12 * 60 - (7 * 60 + 3)) * 1000; s.flags.phaseKey = '2:morning'; });
   await W(400);
   // 時間を進める の行き先
   await page.locator('.hud-skip').first().tap(); await W(500);
   const labels = await page.evaluate(() => [...document.querySelectorAll('.choose-dlg .choices button')].map((b) => b.textContent.replace(/\s+/g, ' ').trim()));
-  check('行き先に 08:20 朝の番組まで', labels.some((l) => l.includes('08:20') && l.includes('朝の番組')), labels.join(' / '));
+  check('行き先に 08:00 朝の番組まで', labels.some((l) => l.includes('08:00') && l.includes('朝の番組')), labels.join(' / '));
   if (out) await page.screenshot({ path: `${out}/skip_list.png` });
-  // 09:00 自由行動まで を選ぶ → 8:20 で止まる
+  // 09:00 自由行動まで を選ぶ → 8:00 で止まる
   await page.locator('.choose-dlg .choices button', { hasText: '09:00' }).first().tap(); await W(300);
   const clk = await page.evaluate(() => document.querySelector('.hud-timer')?.textContent);
-  check('09:00 を選んでも 8:20 で止まる', clk === '08:20', clk);
+  check('09:00 を選んでも 8:00 で止まる', clk === '08:00', clk);
   // 番組が始まる（スタジオの画面）
   let started = false;
   for (let i = 0; i < 40 && !started; i++) { await W(250); started = await page.evaluate(() => !!document.querySelector('.tv-stage')); }

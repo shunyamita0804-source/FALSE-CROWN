@@ -17,8 +17,8 @@ export const CLOCK = {
   realRate: 0.42,
   wake: 7 * 60,
   breakfast: 8 * 60,
-  /** 朝の番組（DAY 2 から毎朝。強制で見る。core/tvshow.ts・app/tvshow.ts） */
-  show: 8 * 60 + 20,
+  /** 朝の番組（DAY 2 から毎朝 8:00、朝食の始まりと同じ時刻。強制で見る。core/tvshow.ts・app/tvshow.ts。12-10 本人「8:00 にして」） */
+  show: 8 * 60,
   free: 9 * 60,
   prep: 11 * 60,
   main: 12 * 60,
@@ -101,15 +101,17 @@ export function scheduleOf(day: number): ScheduleItem[] {
   const show: ScheduleItem[] = day >= 2 ? [{ at: CLOCK.show, key: 'show' }] : [];
   if (day >= FINAL_DAY) return [
     { at: CLOCK.wake, key: 'wake' },
-    { at: CLOCK.breakfast, key: 'breakfast' },
+    // 番組は朝食と同じ 8:00。上の帯の「次」と「時間を進める」では番組の方を出す（同じ時刻は先の物だけ）
     ...show,
+    { at: CLOCK.breakfast, key: 'breakfast' },
     { at: CLOCK.prep, key: 'prep' },
     { at: CLOCK.main, key: 'final', hard: true },
   ];
   return [
     { at: CLOCK.wake, key: 'wake' },
-    { at: CLOCK.breakfast, key: 'breakfast' },
+    // 番組は朝食と同じ 8:00。上の帯の「次」と「時間を進める」では番組の方を出す（同じ時刻は先の物だけ）
     ...show,
+    { at: CLOCK.breakfast, key: 'breakfast' },
     { at: CLOCK.free, key: 'free' },
     { at: CLOCK.prep, key: 'prep' },
     { at: CLOCK.main, key: 'main', hard: true },
@@ -133,7 +135,9 @@ export function skipTargets(s: Pick<GameState, 'phase' | 'phaseLeft' | 'day'>): 
   const w = FREE_WINDOWS[s.phase];
   if (!w) return [];
   const now = clockMinutes(s);
-  return scheduleOf(s.day).filter((x) => x.at > now + 0.5 && x.at <= w.to).map((x) => ({ ...x, end: x.at >= w.to }));
+  return scheduleOf(s.day)
+    .filter((x, i, all) => x.at > now + 0.5 && x.at <= w.to && all.findIndex((y) => y.at === x.at) === i)
+    .map((x) => ({ ...x, end: x.at >= w.to }));
 }
 
 /** 次の予定と、それまでのゲーム内時間（分） */

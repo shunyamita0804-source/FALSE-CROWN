@@ -174,7 +174,10 @@ export function cinPm(d: PmDeps) {
     const tags = [...new Set(qq().cands.flatMap((c) => c.tags))].filter((x) => x !== real && !clueFits(qq().answer, qq().cands[0]?.tags ?? [], x));
     return tags.length ? tags[Math.floor(roll(`fake:${id}:${S().qi}:${S().stage}`) * tags.length)] : null;
   };
-  const solvedTeam = (id: CharId) => !!S().teams.find((x) => x.members.includes(id))?.adopted.some((a) => a.ok);
+  // その人のチームが、今のお題の・見ている答え（赤青緑）をもう当てたか。
+  // 前は「どれか 1 つでも○（前のお題も含む）」で見ていたため、青をまだ誰も当てていないのに「答え分かったんでしょ？」が出て、
+  // 相手も答えを教えていた（2026-12-10 本人の実機）
+  const solvedTeam = (id: CharId) => S().teams.find((x) => x.members.includes(id))?.lanes?.[lane()]?.status === 'solved';
   const scene = (): PmScene => {
     const st = S();
     const mine = st.teams.find((x) => x.members.includes('hero'));
@@ -193,6 +196,7 @@ export function cinPm(d: PmDeps) {
       solvedTeam,
       dealt: (id) => dealsOf(st, 'hero').includes(id),
       gaveClue: (id) => (st.xhints ?? []).some((x) => x.q === st.qi && x.stage === st.stage && (x.lane ?? 0) === lane() && x.from === 'hero' && x.to === id),
+      traded: (id) => (st.xhints ?? []).some((x) => x.q === st.qi && x.stage === st.stage && ((x.from === 'hero' && x.to === id) || (x.from === id && x.to === 'hero'))),
       gotClue: (id) => (st.xhints ?? []).some((x) => x.q === st.qi && x.stage === st.stage && (x.lane ?? 0) === lane() && x.from === id && x.to === 'hero'),
       pactTo: (id) => (st.pacts ?? []).some((x) => x.q === st.qi && x.stage === st.stage && x.who === 'hero' && x.back === id),
       pactFrom: (id) => (st.pacts ?? []).some((x) => x.q === st.qi && x.stage === st.stage && x.who === id && x.back === 'hero'),
@@ -509,7 +513,15 @@ export function cinPm(d: PmDeps) {
     const mine = d.team('hero');
     const ids = st.players.filter((x) => x !== 'hero');
     const score = (x: CharId) => (d.team(x) === mine ? 0 : d.team(x) ? 1 + ['A', 'B', 'C'].indexOf(d.team(x)!) : 9);
-    return ids.sort((a, b) => score(a) - score(b) || st.players.indexOf(a) - st.players.indexOf(b));
+    // 最後にやりとりした順（新しい順）。届いた・送った物ほど上（2026-12-10 本人「何人か決めて話してるとやりやすい」）。
+    // まだやりとりの無い人は、その下にチーム順のまま
+    const last = new Map<CharId, number>();
+    (st.pms ?? []).forEach((m, i) => {
+      if (m.from === 'hero') last.set(m.to, i);
+      else if (m.to === 'hero') last.set(m.from, i);
+    });
+    const at = (x: CharId) => last.get(x) ?? -1;
+    return ids.sort((a, b) => at(b) - at(a) || score(a) - score(b) || st.players.indexOf(a) - st.players.indexOf(b));
   };
   const lastLine = (x: CharId) => {
     if (M.typing.has(x) && cur !== x) return t('cin.pm.typing');
@@ -520,7 +532,7 @@ export function cinPm(d: PmDeps) {
   const row = (x: CharId) => {
     const n = unreadFrom(S(), 'hero', x);
     const tm = d.team(x);
-    return h('button', { class: `pm-row${cur === x ? ' on' : ''}`, onclick: () => open(x) },
+    return h('button', { class: `pm-row${cur === x ? ' on' : ''}`, 'data-id': x, onclick: () => open(x) },
       face(x, 'pm-av'),
       h('span', { class: 'pm-row-t' },
         h('b', null, nm(x), tm ? h('i', { class: `pm-team cin-${tm.toLowerCase()}` }, tm) : null, M.promised.has(x) ? h('i', { class: 'pm-mark' }, t('cin.pm.promised')) : dealsOf(S(), 'hero').includes(x) ? h('i', { class: 'pm-mark' }, t('cin.pm.dealt')) : null),

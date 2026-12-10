@@ -1,11 +1,11 @@
 /**
  * リアリティ番組の場面の流れ（決まりは core/tvshow.ts、画面は ui/tvshow.ts、台詞は data/tvshow.json。2026-12-10）。
- * - 朝の番組：DAY 2 から毎朝 8:20。主人公は館のスクリーンの前へ移され（生活棟は食堂、奈落棟は共同牢）、強制で見る（12-10 本人）。
+ * - 朝の番組：DAY 2 から毎朝 8:00。主人公は館のスクリーンの前へ移され（生活棟は食堂、奈落棟は共同牢）、強制で見る（12-10 本人）。
  *   ロザリー（とユリウス）はその時間、自分の個室にこもる。寝過ごした・その朝を過ぎた時は、放送は主人公抜きで済む（効き目は同じ）。
  * - 告白部屋：夜 21:00〜23:00 のどこかで番組スタッフに呼ばれる（行く・断る）。NPC の本音も夜ごとに撮られる。
  * - 合コンの夜：生活棟にセリーヌかランスがいる夜（DAY 2 から、1 大会 1 回）、夕食の時間に。主人公が奈落棟なら主人公抜きで済む。
  */
-import { G } from './game';
+import { G, setFieldBgm } from './game';
 import { fillLine, toStory } from './life';
 import { Sound } from '../audio/audio';
 import { choose, fade, h, toast } from '../ui/dom';
@@ -179,7 +179,7 @@ function rankReaction(s: GameState, id: NpcId, rows: ReturnType<typeof rankingFo
 
 /**
  * 「時間を進める」で朝の番組を飛び越さない（2026-12-10 本人「時間飛ばすのにテレビの番組が入ってない」）。
- * その朝の番組がまだなら 8:20 を返す（進める先がそれより後なら、ここで止めて番組を流す）。済んでいれば null
+ * その朝の番組がまだなら 8:00 を返す（進める先がそれより後なら、ここで止めて番組を流す）。済んでいれば null
  */
 export function showHoldAt(s: GameState): number | null {
   if (s.day < 2 || s.phase !== 'morning' || tvOf(s).shown.includes(s.day)) return null;
@@ -319,9 +319,13 @@ async function playShow(): Promise<void> {
       if (room === 'prison_cells') G.camFocus = { ...PRISON_PROJ_FOCUS };
     }
     toast(room === 'prison_cells' ? D.studioIntroPrison : D.studioIntro, 'info', 2000);
+    // 始まりのファンファーレ「バババンバン！」→ 番組の曲（12-11 本人）
+    Sound.bgm(null, 400);
+    Sound.se('jingle');
     // 始まる前のひと言（人ごと。全員ではなく半分ほど）
     bubbles(s, (id) => (hashString(`${s.seed}:${s.day}:w:${id}`) % 2 ? { fam: 'tv.wait' } : null), 'wait', 420, 2000);
     await sleep(room === 'prison_cells' ? 2300 : 2100);
+    Sound.bgm('tv_show', 600);
     const st = await openStudio({ onair: D.onair, skip: D.skip, fromScreen });
     if (fromScreen) setScreenOverride(room, null);
     G.camFocus = null;
@@ -401,6 +405,7 @@ async function playShow(): Promise<void> {
     G.save();
     busy = false;
     G.heroBusy = false;
+    setFieldBgm();
   }
   // 放送の後：スクリーンの前の皆が、自分の順位（や主人公の順位）に頭の上で反応する
   if (rows.length && watchers.length) {
@@ -492,6 +497,7 @@ async function playConfession(): Promise<void> {
   busy = true;
   G.heroBusy = true;
   try {
+    Sound.bgm('tv_confession', 1400);
     Sound.se('notice', { volume: 0.6 });
     const prison = s.actors.hero.house === 'prison';
     const go = await choose<boolean>(C.callTitle, fillLine(prison ? C.call_prison : C.call), [
@@ -536,6 +542,7 @@ async function playConfession(): Promise<void> {
   } finally {
     busy = false;
     G.heroBusy = false;
+    setFieldBgm();
   }
 }
 
@@ -585,6 +592,7 @@ async function playGoukon(): Promise<void> {
     if (!seats.includes('hero')) seats[seats.length - 1] = 'hero';
     for (const id of seats) if (id !== 'hero') placeIn(s, id as NpcId, 'dining');
     const bg = 'goukon_night';
+    Sound.bgm('tv_goukon', 1400);
     const open: TvLine[] = [];
     if (seats.includes('npc_18_lance')) open.push(...K.openLance);
     if (seats.includes('npc_19_celine')) open.push(...K.openCeline);
@@ -650,6 +658,7 @@ async function playGoukon(): Promise<void> {
   } finally {
     busy = false;
     G.heroBusy = false;
+    setFieldBgm();
   }
 }
 

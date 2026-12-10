@@ -133,7 +133,25 @@
   ],
   "cin.pm.face.nervous": [
    "……計算し直しました。見られた時の損失が、ヒントの価値を上回るかもしれません"
-  ]
+  ],
+  "cin.pm.n.tradeOffer": ["ヒントの交換を提案します。先にこちらから出しても構いません", "情報の交換、しませんか。お互いの期待値が上がるはずです"],
+  "cin.pm.n.tradeGive": ["こちらのヒントは「{text}」です", "うちのヒントは「{text}」。裏付けは取れています"],
+  "cin.pm.n.tradeAsk": ["では、そちらのヒントを", "次はあなたの番です"],
+  "cin.pm.n.tradeNo": ["すみません、今はリスクが高すぎます", "今回は見送らせてください。割に合わない"],
+  "cin.pm.n.answerGive": ["……あなたにだけです。「{text}」", "確度は高いです。「{text}」"],
+  "cin.pm.n.answerNo": ["まだ言えません。確定していないので", "それは、こちらの切り札なので"],
+  "cin.pm.n.pactAsk": ["「{text}」に賛成してもらえませんか。根拠は十分です"],
+  "cin.pm.n.pactYes": ["分かりました。「{text}」に入れます", "合理的な案です。「{text}」に賛成します"],
+  "cin.pm.n.pactNo": ["少し考えさせてください。まだ判断材料が足りない"],
+  "cin.pm.n.dealYes": ["いいでしょう。組みましょう。期待値は悪くない"],
+  "cin.pm.n.dealNo": ["今回はやめておきます。リスクの方が大きい"],
+  "cin.pm.n.meetYes": ["分かりました。受付で"],
+  "cin.pm.n.meetNo": ["今は席を外せません。後ほど"],
+  "cin.pm.n.buyYes": ["分かりました。行ってきます"],
+  "cin.pm.n.buyNo": ["すみません、今は手が離せません"],
+  "cin.pm.n.howStuck": ["正直、絞りきれていません。そちらは？"],
+  "cin.pm.n.howDone": ["こちらはもう答えを出しました"],
+  "cin.pm.n.later": ["今は試合中です。その話は、答えが出てからにしましょう"]
  },
  "npc_03_kurose": {
   "cin.pm.n.crush": [
@@ -270,7 +288,25 @@
   ],
   "cin.pm.face.nervous": [
    "あの……やっぱり怖くなってきちゃいました。見られたら、チームで私の居場所がなくなっちゃう"
-  ]
+  ],
+  "cin.pm.n.tradeOffer": ["あの……ヒント、交換しませんか？　先に言ってもいいです……！", "えへへ、ヒント交換しよ？　ないしょで"],
+  "cin.pm.n.tradeGive": ["うちのヒントは「{text}」です……！", "「{text}」です。えへへ、言っちゃった"],
+  "cin.pm.n.tradeAsk": ["そっちのも、教えてくれますか……？", "……そっちのは？"],
+  "cin.pm.n.tradeNo": ["ご、ごめんなさい……今はちょっと……", "うう、ごめんなさい。チームに怒られちゃう……"],
+  "cin.pm.n.answerGive": ["……特別ですよ？「{text}」です", "ないしょですよ……「{text}」"],
+  "cin.pm.n.answerNo": ["ご、ごめんなさい、まだ言えなくて……", "それはまだ……ごめんなさい"],
+  "cin.pm.n.pactAsk": ["あの、私の「{text}」に賛成してくれませんか……？"],
+  "cin.pm.n.pactYes": ["は、はい！「{text}」に入れます！", "えへへ、「{text}」ね。了解です"],
+  "cin.pm.n.pactNo": ["う、うーん……まだ決められなくて……"],
+  "cin.pm.n.dealYes": ["ほんとですか！？　組みましょう、えへへ"],
+  "cin.pm.n.dealNo": ["ご、ごめんなさい、今回は……"],
+  "cin.pm.n.meetYes": ["はい！　受付で待ってます"],
+  "cin.pm.n.meetNo": ["い、今は抜けられなくて……ごめんなさい"],
+  "cin.pm.n.buyYes": ["は、はい！　行ってきます！"],
+  "cin.pm.n.buyNo": ["ご、ごめんなさい、今ちょっと……"],
+  "cin.pm.n.howStuck": ["全然分からなくて……そっちはどうですか？"],
+  "cin.pm.n.howDone": ["えへへ、うちはもう答え出しました"],
+  "cin.pm.n.later": ["えっと、今は試合中なので……あとで、ね？"]
  },
  "npc_04_mido": {
   "cin.pm.n.crush": [
@@ -405,7 +441,25 @@
   ],
   "cin.pm.face.nervous": [
    "……正直に言う。ここまで来て迷っている。見られた時の代償が大きすぎる"
-  ]
+  ],
+  "cin.pm.n.tradeOffer": ["ヒントを交換しないか。条件は対等だ", "取り引きだ。ヒントを交換しよう"],
+  "cin.pm.n.tradeGive": ["うちのヒントは「{text}」だ", "「{text}」。これで貸し借りはなしだ"],
+  "cin.pm.n.tradeAsk": ["次はそっちの番だ", "で、そちらのヒントは"],
+  "cin.pm.n.tradeNo": ["断る。割に合わん", "今は取り引きする気はない"],
+  "cin.pm.n.answerGive": ["……特別だ。「{text}」", "貸しにしておく。「{text}」だ"],
+  "cin.pm.n.answerNo": ["それは言えん。こちらの手札だ", "まだ教えるわけにはいかない"],
+  "cin.pm.n.pactAsk": ["私の「{text}」に賛成しろ。悪いようにはしない"],
+  "cin.pm.n.pactYes": ["いいだろう。「{text}」に入れる", "「{text}」か。乗ってやる"],
+  "cin.pm.n.pactNo": ["まだ決めていない。急かすな"],
+  "cin.pm.n.dealYes": ["いいだろう。組もう。裏切るなよ"],
+  "cin.pm.n.dealNo": ["今回は断る。私に得がない"],
+  "cin.pm.n.meetYes": ["分かった。受付で"],
+  "cin.pm.n.meetNo": ["今は無理だ"],
+  "cin.pm.n.buyYes": ["分かった。行ってくる"],
+  "cin.pm.n.buyNo": ["今は手が離せん"],
+  "cin.pm.n.howStuck": ["……正直、詰まっている。そっちは"],
+  "cin.pm.n.howDone": ["うちはもう答えを出した"],
+  "cin.pm.n.later": ["試合中だ。その話は後にしろ"]
  },
  "npc_05_shiraishi": {
   "cin.pm.n.crush": [
@@ -540,7 +594,25 @@
   ],
   "cin.pm.face.nervous": [
    "ごめんなさい、手が震えてて。……見られたら、私の顔が全部しゃべっちゃいそうです"
-  ]
+  ],
+  "cin.pm.n.tradeOffer": ["ヒント、交換しませんか。あなたなら嘘はつかなそうなので", "ふふ、ヒントの交換、どうです？"],
+  "cin.pm.n.tradeGive": ["うちのヒントは「{text}」です", "「{text}」ですよ。……信じるかはお任せします"],
+  "cin.pm.n.tradeAsk": ["では、そちらのも", "あなたのは？"],
+  "cin.pm.n.tradeNo": ["ごめんなさい、今は渡せません", "今回はやめておきます。チームの目があるので"],
+  "cin.pm.n.answerGive": ["あなたにだけ。「{text}」です", "……「{text}」。顔に出さないでくださいね"],
+  "cin.pm.n.answerNo": ["それは、まだ秘密です", "言えません。……ふふ、残念そうな顔"],
+  "cin.pm.n.pactAsk": ["私の「{text}」に賛成してもらえます？"],
+  "cin.pm.n.pactYes": ["いいですよ。「{text}」に入れます", "「{text}」ですね。約束します"],
+  "cin.pm.n.pactNo": ["もう少し、皆さんの様子を見てからにします"],
+  "cin.pm.n.dealYes": ["いいですよ。組みましょう"],
+  "cin.pm.n.dealNo": ["今回はやめておきます"],
+  "cin.pm.n.meetYes": ["いいですよ。受付で"],
+  "cin.pm.n.meetNo": ["今は抜けられません。見られていますし"],
+  "cin.pm.n.buyYes": ["分かりました。行ってきますね"],
+  "cin.pm.n.buyNo": ["ごめんなさい、今は無理です"],
+  "cin.pm.n.howStuck": ["迷っています。そちらは？"],
+  "cin.pm.n.howDone": ["うちはもう答えを出しましたよ"],
+  "cin.pm.n.later": ["今は試合中ですよ。その話は、また後で"]
  },
  "npc_06_kiryu": {
   "cin.pm.n.crush": [
@@ -675,7 +747,25 @@
   ],
   "cin.pm.face.nervous": [
    "やべ、急に心拍上がってきた。ここで見つかったらゲームオーバーだよな……"
-  ]
+  ],
+  "cin.pm.n.tradeOffer": ["ヒント交換しねえ？　先出しでもいいぜ", "トレードしようぜ。ヒントとヒント"],
+  "cin.pm.n.tradeGive": ["うちのヒントは「{text}」", "「{text}」。ほい、先出し"],
+  "cin.pm.n.tradeAsk": ["で、そっちのは？", "次、そっちのターン"],
+  "cin.pm.n.tradeNo": ["わり、今はパス", "今回はトレード不成立で"],
+  "cin.pm.n.answerGive": ["……特別な。「{text}」", "攻略情報な。「{text}」"],
+  "cin.pm.n.answerNo": ["それはネタバレになるから無理", "まだ言えねえ"],
+  "cin.pm.n.pactAsk": ["俺の「{text}」に賛成してくんね？"],
+  "cin.pm.n.pactYes": ["おけ、「{text}」に入れる", "「{text}」ね。乗った"],
+  "cin.pm.n.pactNo": ["うーん、まだ様子見"],
+  "cin.pm.n.dealYes": ["いいぜ、組もう。共闘な"],
+  "cin.pm.n.dealNo": ["今回はソロでいくわ"],
+  "cin.pm.n.meetYes": ["おけ、受付な"],
+  "cin.pm.n.meetNo": ["今は抜けらんねえ"],
+  "cin.pm.n.buyYes": ["おけ、行ってくる"],
+  "cin.pm.n.buyNo": ["わり、今は無理"],
+  "cin.pm.n.howStuck": ["正直詰んでる。そっちは？"],
+  "cin.pm.n.howDone": ["うちはもうクリアした"],
+  "cin.pm.n.later": ["今試合中だって。あとでな"]
  },
  "npc_07_tachibana": {
   "cin.pm.n.crush": [
@@ -810,7 +900,25 @@
   ],
   "cin.pm.face.nervous": [
    "……悪い、足がすくんでる。チームのやつらの顔が浮かんでさ"
-  ]
+  ],
+  "cin.pm.n.tradeOffer": ["ねえ、ヒント交換しない？　俺から先に言うよ！", "ヒント交換しよ！　俺のは当てにならないかもだけど"],
+  "cin.pm.n.tradeGive": ["うちのヒントは「{text}」！　たぶん合ってる！", "「{text}」だよ。俺が言うと嘘っぽいけど本当"],
+  "cin.pm.n.tradeAsk": ["で、そっちのは？", "次、そっちの教えて！"],
+  "cin.pm.n.tradeNo": ["ごめん！　今はチームに怒られそう", "うう、ごめん、今は無理"],
+  "cin.pm.n.answerGive": ["……特別だよ！「{text}」", "内緒ね。「{text}」"],
+  "cin.pm.n.answerNo": ["ごめん、まだ言えないんだ", "それはまだ……ごめん！"],
+  "cin.pm.n.pactAsk": ["俺の「{text}」に賛成してくれない？　たまには当たるかも"],
+  "cin.pm.n.pactYes": ["いいよ！「{text}」に入れる", "「{text}」ね！　任せて"],
+  "cin.pm.n.pactNo": ["うーん、まだ決められないや"],
+  "cin.pm.n.dealYes": ["いいの！？　組もう組もう！"],
+  "cin.pm.n.dealNo": ["ごめん、今回はやめとく"],
+  "cin.pm.n.meetYes": ["いいよ！　受付ね"],
+  "cin.pm.n.meetNo": ["今は抜けられないや、ごめん"],
+  "cin.pm.n.buyYes": ["分かった！　行ってくる！"],
+  "cin.pm.n.buyNo": ["ごめん、今は無理！"],
+  "cin.pm.n.howStuck": ["全然分かんない！　そっちは？"],
+  "cin.pm.n.howDone": ["うち、もう答え出したよ！　奇跡！"],
+  "cin.pm.n.later": ["今は試合中だよ！　あとでね！"]
  },
  "npc_08_dojima": {
   "cin.pm.n.crush": [
@@ -1080,7 +1188,25 @@
   ],
   "cin.pm.face.nervous": [
    "どうしよう、やっぱり怖い。誰かに見られたら、ずっと覚えられちゃう"
-  ]
+  ],
+  "cin.pm.n.tradeOffer": ["ねえ、ヒント交換しない？　先に教えてもいいよ！", "ヒント交換しよ！　ちゃんと覚えとくから"],
+  "cin.pm.n.tradeGive": ["うちのヒントは「{text}」だよ！", "「{text}」！　覚えといてね"],
+  "cin.pm.n.tradeAsk": ["で、そっちのは？", "次はそっちの番だよ！"],
+  "cin.pm.n.tradeNo": ["ごめんね、今はだめなの", "うーん、今回はやめとく"],
+  "cin.pm.n.answerGive": ["……特別だよ？「{text}」", "ないしょね！「{text}」"],
+  "cin.pm.n.answerNo": ["まだ言えないんだ、ごめんね", "それはまだひみつ！"],
+  "cin.pm.n.pactAsk": ["私の「{text}」に賛成してくれない？"],
+  "cin.pm.n.pactYes": ["いいよ！「{text}」に入れるね", "「{text}」ね！　覚えとく"],
+  "cin.pm.n.pactNo": ["うーん、まだ決められないな"],
+  "cin.pm.n.dealYes": ["いいよ！　組もう！　覚えとくね"],
+  "cin.pm.n.dealNo": ["ごめん、今回はやめとくね"],
+  "cin.pm.n.meetYes": ["いいよ！　受付ね"],
+  "cin.pm.n.meetNo": ["今は抜けられないの、ごめんね"],
+  "cin.pm.n.buyYes": ["分かった！　行ってくるね"],
+  "cin.pm.n.buyNo": ["ごめん、今は無理なの"],
+  "cin.pm.n.howStuck": ["迷ってるの。そっちは？"],
+  "cin.pm.n.howDone": ["うちはもう答え出したよ！"],
+  "cin.pm.n.later": ["今は試合中だよ！　あとで聞くね"]
  },
  "npc_10_kujo": {
   "cin.pm.n.crush": [
@@ -1243,7 +1369,25 @@
   ],
   "cin.pm.face.nervous": [
    "……らしくないけど、降りたくなってきた。この賭け、レートが高すぎる"
-  ]
+  ],
+  "cin.pm.n.tradeOffer": ["ヒントを交換しないか。先に札を見せてもいい", "一枚ずつ見せ合おう。悪い勝負じゃない"],
+  "cin.pm.n.tradeGive": ["うちの札は「{text}」だ", "「{text}」。先に見せたよ"],
+  "cin.pm.n.tradeAsk": ["次は君の札だ", "さあ、そっちの番だ"],
+  "cin.pm.n.tradeNo": ["悪いが、今は降りる", "今回は見送らせてもらう"],
+  "cin.pm.n.answerGive": ["……特別だ。「{text}」", "君に張る。「{text}」だ"],
+  "cin.pm.n.answerNo": ["それはまだ伏せておく", "まだ見せる札じゃない"],
+  "cin.pm.n.pactAsk": ["俺の「{text}」に張ってくれないか"],
+  "cin.pm.n.pactYes": ["いいだろう。「{text}」に張る", "「{text}」か。乗ろう"],
+  "cin.pm.n.pactNo": ["まだ張る気になれない"],
+  "cin.pm.n.dealYes": ["いいだろう。組もう"],
+  "cin.pm.n.dealNo": ["今回は降りる"],
+  "cin.pm.n.meetYes": ["分かった。受付で"],
+  "cin.pm.n.meetNo": ["今は卓を離れられない"],
+  "cin.pm.n.buyYes": ["分かった。行ってこよう"],
+  "cin.pm.n.buyNo": ["悪い、今は無理だ"],
+  "cin.pm.n.howStuck": ["手が悪い。そっちは？"],
+  "cin.pm.n.howDone": ["うちはもう上がったよ"],
+  "cin.pm.n.later": ["今は勝負の最中だ。その話は後で"]
  },
  "npc_11_kisaragi": {
   "cin.pm.n.crush": [
@@ -1466,7 +1610,24 @@
   ],
   "cin.pm.face.nervous": [
    "……気が変わりそう。私がここにいるのを見られたら、面倒なことになるのよ"
-  ]
+  ],
+  "cin.pm.n.tradeOffer": ["ヒント、交換してあげてもいいわよ", "ねえ、ヒントを交換しない？　私から教えてあげる"],
+  "cin.pm.n.tradeGive": ["うちのヒントは「{text}」よ", "「{text}」。感謝しなさい"],
+  "cin.pm.n.tradeAsk": ["で、あなたのは？", "次はあなたの番よ"],
+  "cin.pm.n.tradeNo": ["今はだめ。私にも事情があるの", "悪いけど、今回はお断りよ"],
+  "cin.pm.n.answerGive": ["……特別よ。「{text}」", "あなたにだけ。「{text}」"],
+  "cin.pm.n.answerNo": ["それはまだ教えられないわ", "ふふ、そう簡単には教えないわよ"],
+  "cin.pm.n.pactAsk": ["私の「{text}」に賛成してくれる？"],
+  "cin.pm.n.pactYes": ["いいわ。「{text}」に入れてあげる", "「{text}」ね。乗ってあげる"],
+  "cin.pm.n.pactNo": ["まだ決めていないわ"],
+  "cin.pm.n.dealNo": ["今回はやめておくわ"],
+  "cin.pm.n.meetYes": ["いいわ。受付でね"],
+  "cin.pm.n.meetNo": ["今は抜けられないの"],
+  "cin.pm.n.buyYes": ["いいわ。行ってくる"],
+  "cin.pm.n.buyNo": ["今は無理よ"],
+  "cin.pm.n.howStuck": ["……迷っているわ。そっちは？"],
+  "cin.pm.n.howDone": ["うちはもう答えを出したわ"],
+  "cin.pm.n.later": ["今は試合中でしょう？　後にして"]
  },
  "npc_12_kuze": {
   "cin.pm.n.crush": [
@@ -1756,7 +1917,25 @@
   ],
   "cin.pm.face.nervous": [
    "……ごめんなさい、少し迷ってる。見られたら、チームに説明できないわ"
-  ]
+  ],
+  "cin.pm.n.tradeOffer": ["ヒントを交換しない？　公平にいきましょう", "交換しましょう。先に出してもいいわ"],
+  "cin.pm.n.tradeGive": ["うちのヒントは「{text}」よ", "「{text}」。根拠はちゃんとあるわ"],
+  "cin.pm.n.tradeAsk": ["で、そっちのは？", "次はあなたよ"],
+  "cin.pm.n.tradeNo": ["ごめんなさい、今は無理", "今回は断るわ。根拠が足りないの"],
+  "cin.pm.n.answerGive": ["……特別よ。「{text}」", "あなたを信じて言うわ。「{text}」"],
+  "cin.pm.n.answerNo": ["まだ言えないわ", "それは、まだ"],
+  "cin.pm.n.pactAsk": ["私の「{text}」に賛成して。根拠は十分よ"],
+  "cin.pm.n.pactYes": ["いいわ。「{text}」に入れる", "「{text}」、筋は通ってる。乗るわ"],
+  "cin.pm.n.pactNo": ["根拠を聞いてから決めるわ"],
+  "cin.pm.n.dealYes": ["いいわ。組みましょう"],
+  "cin.pm.n.dealNo": ["今回はやめておくわ"],
+  "cin.pm.n.meetYes": ["いいわ。受付で"],
+  "cin.pm.n.meetNo": ["今は抜けられないわ"],
+  "cin.pm.n.buyYes": ["分かった。行ってくるわ"],
+  "cin.pm.n.buyNo": ["今は無理よ"],
+  "cin.pm.n.howStuck": ["迷ってるわ。そっちは？"],
+  "cin.pm.n.howDone": ["うちはもう答えを出したわ"],
+  "cin.pm.n.later": ["今は試合中よ。後で話しましょう"]
  },
  "npc_17_allen": {
    "cin.pm.n.crush": ["……ここだけの話な。チーム{team}の{name}、ちょっと気になってる"],
@@ -1800,7 +1979,25 @@
    "cin.pm.n.misfireDodge": ["ただのメモだ。気にすんな"],
    "cin.pm.n.misfireThanks": ["マジで助かる。借りな"],
    "cin.pm.face.tense": ["よっ。……ここ、チームの誰が通ってもおかしくねえ。手短にいこう"],
-   "cin.pm.face.nervous": ["……やべ、急に緊張してきた。見られたら、チームに顔向けできねえ"]
+   "cin.pm.face.nervous": ["……やべ、急に緊張してきた。見られたら、チームに顔向けできねえ"],
+  "cin.pm.n.tradeOffer": ["ヒント交換しねえ？　先に言ってもいいぜ", "なあ、ヒント交換しようぜ"],
+  "cin.pm.n.tradeGive": ["うちのヒントは「{text}」", "「{text}」。ノートにも書いてある"],
+  "cin.pm.n.tradeAsk": ["で、そっちのは？", "次、そっちの頼むわ"],
+  "cin.pm.n.tradeNo": ["わりい、今は無理", "今回はやめとくわ"],
+  "cin.pm.n.answerGive": ["……特別な。「{text}」", "お前だけな。「{text}」"],
+  "cin.pm.n.answerNo": ["まだ言えねえんだ、わりい", "それはまだ"],
+  "cin.pm.n.pactAsk": ["俺の「{text}」に賛成してくんね？"],
+  "cin.pm.n.pactYes": ["いいぜ。「{text}」に入れる", "「{text}」な。了解"],
+  "cin.pm.n.pactNo": ["まだ決めらんねえ"],
+  "cin.pm.n.dealYes": ["いいぜ、組もう"],
+  "cin.pm.n.dealNo": ["今回はやめとく"],
+  "cin.pm.n.meetYes": ["おう、受付な"],
+  "cin.pm.n.meetNo": ["今は抜けらんねえ"],
+  "cin.pm.n.buyYes": ["おう、行ってくる"],
+  "cin.pm.n.buyNo": ["わりい、今は無理"],
+  "cin.pm.n.howStuck": ["正直迷ってる。そっちは？"],
+  "cin.pm.n.howDone": ["うちはもう出したぜ"],
+  "cin.pm.n.later": ["今は試合中だろ。あとでな"]
  },
  "npc_16_yulia": {
    "cin.pm.n.crush": ["……ここだけ。チーム{team}の{name}、少し気になってる"],
@@ -1844,7 +2041,25 @@
    "cin.pm.n.misfireDodge": ["なんでもない"],
    "cin.pm.n.misfireThanks": ["……ありがとう。助かる"],
    "cin.pm.face.tense": ["来てくれた。……ここ、誰が通ってもおかしくない。手短に"],
-   "cin.pm.face.nervous": ["……怖くなってきた。見られたら、チームにいられなくなる"]
+   "cin.pm.face.nervous": ["……怖くなってきた。見られたら、チームにいられなくなる"],
+  "cin.pm.n.tradeOffer": ["ヒント、交換する？", "交換。先に言ってもいい"],
+  "cin.pm.n.tradeGive": ["うちのは「{text}」", "「{text}」。……本物"],
+  "cin.pm.n.tradeAsk": ["そっちのは？", "……あなたのは？"],
+  "cin.pm.n.tradeNo": ["今は、だめ", "ごめん。無理"],
+  "cin.pm.n.answerGive": ["……特別。「{text}」", "「{text}」。内緒"],
+  "cin.pm.n.answerNo": ["まだ言えない", "……まだ"],
+  "cin.pm.n.pactAsk": ["私の「{text}」、賛成して"],
+  "cin.pm.n.pactYes": ["いいよ。「{text}」", "「{text}」に入れる"],
+  "cin.pm.n.pactNo": ["まだ決めない"],
+  "cin.pm.n.dealYes": ["いいよ。組む"],
+  "cin.pm.n.dealNo": ["やめとく"],
+  "cin.pm.n.meetYes": ["いい。受付で"],
+  "cin.pm.n.meetNo": ["今は無理"],
+  "cin.pm.n.buyYes": ["行ってくる"],
+  "cin.pm.n.buyNo": ["今は無理"],
+  "cin.pm.n.howStuck": ["迷ってる。そっちは？"],
+  "cin.pm.n.howDone": ["もう出した"],
+  "cin.pm.n.later": ["今、試合中。後で"]
  },
  "npc_18_lance": {
    "cin.pm.n.crush": ["……ここだけの話ね。チーム{team}の{name}、ちょっといいなって思ってる"],
@@ -1888,7 +2103,25 @@
    "cin.pm.n.misfireDodge": ["あー、今のナシ！ 見なかったことにして😏"],
    "cin.pm.n.misfireThanks": ["ありがと。キミ、いいやつだね"],
    "cin.pm.face.tense": ["来てくれたじゃん。……でもここ、誰が通るか分かんないから手短にね"],
-   "cin.pm.face.nervous": ["……あれ、俺ちょっと緊張してる。見られたら、チームに居づらくなるよね"]
+   "cin.pm.face.nervous": ["……あれ、俺ちょっと緊張してる。見られたら、チームに居づらくなるよね"],
+  "cin.pm.n.tradeOffer": ["ヒント交換しない？　先に教えてあげるよ", "ねえ、ヒント交換しよ？　二人だけの秘密で"],
+  "cin.pm.n.tradeGive": ["うちのヒントは「{text}」", "「{text}」だよ。特別ね"],
+  "cin.pm.n.tradeAsk": ["で、そっちのは？", "次はそっちの番ね"],
+  "cin.pm.n.tradeNo": ["ごめん、今はちょっと無理", "今回はパスで"],
+  "cin.pm.n.answerGive": ["……特別だよ。「{text}」", "君にだけね。「{text}」"],
+  "cin.pm.n.answerNo": ["まだ言えないんだよね", "それはまだ内緒"],
+  "cin.pm.n.pactAsk": ["俺の「{text}」に賛成してくれない？"],
+  "cin.pm.n.pactYes": ["いいよ。「{text}」に入れる", "「{text}」ね。乗った"],
+  "cin.pm.n.pactNo": ["うーん、まだ決めてない"],
+  "cin.pm.n.dealYes": ["いいよ、組もっか"],
+  "cin.pm.n.dealNo": ["今回はやめとくわ"],
+  "cin.pm.n.meetYes": ["いいよ。受付で待ってる"],
+  "cin.pm.n.meetNo": ["今は抜けられないんだよね"],
+  "cin.pm.n.buyYes": ["おっけー、行ってくる"],
+  "cin.pm.n.buyNo": ["ごめん、今は無理"],
+  "cin.pm.n.howStuck": ["正直迷ってる。そっちは？"],
+  "cin.pm.n.howDone": ["うちはもう答え出したよ"],
+  "cin.pm.n.later": ["今は試合中っしょ。あとでゆっくりね"]
  },
  "npc_19_celine": {
    "cin.pm.n.crush": ["……ここだけの話ね。チーム{team}の{name}、ちょっといいかも"],
@@ -1932,7 +2165,25 @@
    "cin.pm.n.misfireDodge": ["……今の、見た？ 忘れてね💕"],
    "cin.pm.n.misfireThanks": ["……ありがと。助かった"],
    "cin.pm.face.tense": ["来てくれたんだ。……でもここ、誰に見られるか分かんないから、手短にね"],
-   "cin.pm.face.nervous": ["……ちょっと、怖くなってきた。見られたら、チームにいられなくなる"]
+   "cin.pm.face.nervous": ["……ちょっと、怖くなってきた。見られたら、チームにいられなくなる"],
+  "cin.pm.n.tradeOffer": ["ねえ、ヒント交換しない？　私から教えてあげる", "ヒント交換しよ？　……ないしょでね"],
+  "cin.pm.n.tradeGive": ["うちのヒントは「{text}」だよ", "「{text}」。……貸しね"],
+  "cin.pm.n.tradeAsk": ["で、そっちのは？", "次はあなたの番だよ？"],
+  "cin.pm.n.tradeNo": ["ごめんね、今はだめなの", "今回はやめとこっかな"],
+  "cin.pm.n.answerGive": ["……特別だよ？「{text}」", "あなたにだけね。「{text}」"],
+  "cin.pm.n.answerNo": ["それはまだ教えてあげない", "まだだーめ"],
+  "cin.pm.n.pactAsk": ["ねえ、私の「{text}」に賛成してくれない？"],
+  "cin.pm.n.pactYes": ["いいよ。「{text}」に入れてあげる", "「{text}」ね。……お礼、期待してる"],
+  "cin.pm.n.pactNo": ["うーん、まだ決めてない"],
+  "cin.pm.n.dealYes": ["いいよ、組も？"],
+  "cin.pm.n.dealNo": ["今回はやめとくね"],
+  "cin.pm.n.meetYes": ["いいよ。受付で待ってるね"],
+  "cin.pm.n.meetNo": ["今は抜けられないの"],
+  "cin.pm.n.buyYes": ["いいよ、行ってくる"],
+  "cin.pm.n.buyNo": ["ごめん、今は無理"],
+  "cin.pm.n.howStuck": ["迷ってるの。そっちは？"],
+  "cin.pm.n.howDone": ["うちはもう答え出したよ"],
+  "cin.pm.n.later": ["今は試合中でしょ？　あとでね"]
  },
  "npc_20_marlene": {
    "cin.pm.n.crush": ["……ここだけの話ね。チーム{team}の{name}、いい子だと思うのよ。応援したくなっちゃう"],
@@ -1976,6 +2227,24 @@
    "cin.pm.n.misfireDodge": ["なんでもないのよ。気にしないで"],
    "cin.pm.n.misfireThanks": ["……ありがとう。助かるわ"],
    "cin.pm.face.tense": ["来てくれたのね。……でもここ、誰が通ってもおかしくないわ。手短にいきましょう"],
-   "cin.pm.face.nervous": ["……やっぱり怖くなってきたわ。見られたら、チームに居場所がなくなっちゃう"]
+   "cin.pm.face.nervous": ["……やっぱり怖くなってきたわ。見られたら、チームに居場所がなくなっちゃう"],
+  "cin.pm.n.tradeOffer": ["ヒント、交換しない？　先に教えてあげるわ", "ねえ、ヒントを交換しましょう。困った時はお互い様よ"],
+  "cin.pm.n.tradeGive": ["うちのヒントは「{text}」よ", "「{text}」よ。ちゃんと使いなさいね"],
+  "cin.pm.n.tradeAsk": ["で、そっちのは？", "次はあなたの番よ"],
+  "cin.pm.n.tradeNo": ["ごめんなさいね、今は無理なの", "今回はやめておくわ"],
+  "cin.pm.n.answerGive": ["……特別よ。「{text}」", "あなたにだけよ。「{text}」"],
+  "cin.pm.n.answerNo": ["まだ言えないわ、ごめんなさいね", "それはまだよ"],
+  "cin.pm.n.pactAsk": ["私の「{text}」に賛成してくれない？"],
+  "cin.pm.n.pactYes": ["いいわよ。「{text}」に入れるわ", "「{text}」ね。任せなさい"],
+  "cin.pm.n.pactNo": ["まだ決められないわ"],
+  "cin.pm.n.dealYes": ["いいわよ、組みましょう"],
+  "cin.pm.n.dealNo": ["今回はやめておくわ"],
+  "cin.pm.n.meetYes": ["いいわよ。受付でね"],
+  "cin.pm.n.meetNo": ["今は抜けられないのよ"],
+  "cin.pm.n.buyYes": ["分かったわ、行ってくる"],
+  "cin.pm.n.buyNo": ["ごめんなさい、今は無理"],
+  "cin.pm.n.howStuck": ["迷ってるのよ。そっちは？"],
+  "cin.pm.n.howDone": ["うちはもう答えを出したわ"],
+  "cin.pm.n.later": ["今は試合中よ。後でゆっくり聞くわ"]
  }
 }

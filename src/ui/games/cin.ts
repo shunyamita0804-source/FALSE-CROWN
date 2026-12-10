@@ -116,7 +116,7 @@ function bubble(v: CinView, ui: MatchUi, who: CharId, text: Child, cls = ''): HT
 /** 決まった乱数（同じ画面を描き直しても同じ台詞） */
 const hashN = (x: string) => { let k = 7; for (const c of x) k = (k * 31 + c.charCodeAt(0)) >>> 0; return k; };
 /** 台詞の型の数（cin.fl.<kind>.<n>） */
-const FL: Record<string, number> = { offerMore: 3, offerFair: 3, offerLess: 2, agreeMore: 2, agreeFair: 3, agreeLess: 3, rejectFair: 2, rejectLess: 3, rejectMore: 1, counter: 2, gift: 3, giftRe: 3, start: 6, prop: 8, sup: 5, obj: 5, rep: 5, buy: 3, buyOk: 4, ask: 2, askOk: 4, pass: 6, vote: 4 };
+const FL: Record<string, number> = { rethink: 3, offerMore: 3, offerFair: 3, offerLess: 2, agreeMore: 2, agreeFair: 3, agreeLess: 3, rejectFair: 2, rejectLess: 3, rejectMore: 1, counter: 2, gift: 3, giftRe: 3, start: 6, prop: 8, sup: 5, obj: 5, rep: 5, buy: 3, buyOk: 4, ask: 2, askOk: 4, pass: 6, vote: 4 };
 /** 話し手の口調で、チャットのにぎやかしの台詞を引く（2026-12-03 本人「会話が少なすぎる」） */
 function fl(kind: string, who: CharId, seed: string, vars: Record<string, string | number> = {}): string {
   const n = hashN(seed) % (FL[kind] ?? 1);
@@ -168,6 +168,8 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
     }
     // 台詞の中の名前は、主人公も本当の名前で呼ぶ（「あなたさん」にしない）
   const name = (x: CharId) => ui.name(x);
+    // 届いたヒントで考え直した人は、ひとこと添えてから言い直す（2026-12-10 本人）
+    if ((e.kind === 'propose' || e.kind === 'support') && e.reason === 'rethink' && e.who !== v.self) say(e.who, fl('rethink', e.who, `${seed}:rt`, { text: e.kind === 'propose' ? e.text ?? '' : candText(e.cid, e.text) }));
     if (e.kind === 'propose') {
       out.push(bubble(v, ui, e.who, h('span', null, laneTag(v, e.lane), e.prev ? t('cin.chat.swap', { prev: e.prev, text: e.text ?? '' }) : t('cin.chat.propose', { text: e.text ?? '' }), ' ', confDots(e.conf ?? 1))));
       if (hashN(seed) % 10 < 7) { const r = other(e.who, seed); say(r, fl('prop', r ?? 'hero', seed, { text: e.text ?? '', name: name(e.who), n: nLetters })); }
@@ -181,9 +183,12 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
     } else if (e.kind === 'report') {
       // 頼まれて受付から戻った人は「戻った。」から（その人の口調で）
       const back = v.log[i - 1]?.kind === 'back' && v.log[i - 1].who === e.who;
+      // 受付で別チームの人に声をかけられ、ヒントを教えてもらった（本物かは分からない。偽物をつかまされたこともある）
+      const duped = back && v.log[i - 1].info === 'duped';
       // チームごとのヒント：どのチームのヒントか（買った・別チームの人から聞いた・出どころ不明）
-      const key = v.clueMode ? (!e.info ? 'cin.x.chat.reportAny' : e.reason === 'heard' ? 'cin.x.chat.reportHeard' : back ? 'cin.x.chat.reportBack' : 'cin.x.chat.report') : back ? 'cin.chat.reportBack' : 'cin.chat.report';
-      const rv = { text: e.text ?? '', team: e.info ?? '', lane: laneName(e.lane ?? 0, v.lanes[e.lane ?? 0]?.len ?? 0) };
+      const key = duped ? 'cin.errand.duped' : v.clueMode ? (!e.info ? 'cin.x.chat.reportAny' : e.reason === 'heard' ? 'cin.x.chat.reportHeard' : back ? 'cin.x.chat.reportBack' : 'cin.x.chat.report') : back ? 'cin.chat.reportBack' : 'cin.chat.report';
+      const dw = duped ? v.log[i - 1].with : undefined;
+      const rv = { text: e.text ?? '', team: e.info ?? (dw ? v.teamOf[dw] ?? '' : ''), lane: laneName(e.lane ?? 0, v.lanes[e.lane ?? 0]?.len ?? 0), with: dw ? name(dw) : '' };
       out.push(bubble(v, ui, e.who, h('span', null, laneTag(v, e.lane), e.who === 'hero' ? t(key, rv) : tn(key, e.who, rv)), 'rep'));
       const r = other(e.who, seed);
       say(r, fl('rep', r ?? 'hero', seed, { text: e.text ?? '', name: name(e.who) }));
@@ -199,6 +204,11 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
       out.push(h('div', { class: 'cin-sep cin-away' }, me ? t(e.kind === 'out' ? 'cin.chat.outMe' : 'cin.chat.inMe') : t(e.kind === 'out' ? 'cin.chat.out' : 'cin.chat.in', { name: name(e.who) })));
     } else if (e.kind === 'back') {
       out.push(h('div', { class: 'cin-sep cin-away' }, t('cin.chat.back', { name: name(e.who) })));
+      // 受付から戻ってどうしたか（2026-12-10 本人）：黙る・「買えなかった」は、その人の口調の一言。黙った時は問い詰められると添える
+      if (e.who !== v.self && e.info === 'quiet') {
+        out.push(bubble(v, ui, e.who, fl('errandQuiet', e.who, seed), 'fl'));
+        out.push(h('div', { class: 'cin-sep cin-away' }, t('cin.errand.quietNote', { name: name(e.who) })));
+      } else if (e.who !== v.self && (e.info === 'met' || e.info === 'nobuy')) out.push(bubble(v, ui, e.who, fl('errandNobuy', e.who, seed), 'fl'));
     } else if (e.kind === 'ask') {
       const to = e.text as CharId;
       out.push(bubble(v, ui, e.who, fl('ask', e.who, seed, { name: name(to) }), 'fl'));
@@ -210,6 +220,7 @@ function chatLines(v: CinView, ui: MatchUi): HTMLElement[] {
       const ask = v.log.find((x) => x.kind === 'grill' && x.cid === e.cid);
       const k = ask?.info ?? 'door';
       const base = k === 'deskNone' ? 'desk' : k === 'rumor' ? 'deal' : k;
+      // 受付から戻った件（黙っていた・買えなかった）の返事は、件の種類ごと（errand／errandNo）
       const r = e.reason ?? 'deny';
       const key = r === 'admit' ? `admit.${e.info ?? 'deal'}` : r === 'deny' ? `deny.${base}` : r === 'explain' ? `explain.${k === 'rumor' ? 'rumor' : base}` : r === 'deflect' ? `deflect.${e.info === 'counter' ? 'counter' : 'plain'}` : 'offended';
       const [n, ch] = e.info === 'gift' ? (e.text ?? '').split(':') : ['', ''];
@@ -282,6 +293,19 @@ function secretsEl(v: CinView, ui: MatchUi): HTMLElement | null {
   const newest = xs[xs.length - 1].textContent ?? '';
   const open = () => void choose(t('cin.hintsIn.title', { n: xs.length }), h('div', { class: 'cin-secrets cin-secrets-list' }, ...xs), [{ label: t('common.close'), value: null }], { cancel: null, cls: 'cin-hints-dlg' });
   return h('button', { class: 'cin-hints-in', onclick: open }, h('b', null, t('cin.hintsIn', { n: xs.length })), h('span', { class: 'cin-hints-last' }, newest));
+}
+
+/**
+ * 相談の画面（左の列）が縦にあふれてスクロールしている時、描き直しても読んでいた位置のまま（2026-12-10 本人の実機：
+ * チャットが更新される・分け前を動かすたびに一番上に戻ってやりづらい）。本人が動かした時だけ覚える
+ */
+const screenScroll = { key: '', top: 0 };
+function keepScreenScroll(el: HTMLElement, key: string): void {
+  if (screenScroll.key !== key) { screenScroll.key = key; screenScroll.top = 0; }
+  let busy = true;
+  el.addEventListener('scroll', () => { if (!busy && el.isConnected) screenScroll.top = el.scrollTop; }, { passive: true });
+  const top = screenScroll.top;
+  requestAnimationFrame(() => { if (el.isConnected) el.scrollTop = top; requestAnimationFrame(() => { busy = false; }); });
 }
 
 /** 相談のチャットを全画面で読んでいるか（2026-12-06 本人の実機：欄が低くて読みにくい。押すと全画面に） */
@@ -444,12 +468,15 @@ async function tellFlow(v: CinView, ui: MatchUi, to: CharId, solved: string): Pr
 
 async function hintFlow(v: CinView, ui: MatchUi): Promise<void> {
   const reported = v.reports.some((r) => r.who === v.self && r.stage === v.stage);
+  // 受け取ったヒントで、まだチームに伝えていない物
+  const fresh = (v.received ?? []).filter((x) => !x.told);
   const pick = await choose<string | null>(t('cin.cmd.hint'), h('div', { class: 'col', style: 'gap:6px' },
-    v.bought ? h('div', { class: 'cin-secret' }, boughtText(v)) : h('div', { class: 'small dim' }, t(v.clueMode ? 'cin.x.buyNote' : 'cin.buyNote', { n: CIN.approved.hintCost })),
+    v.bought ? h('div', { class: 'cin-secret' }, boughtText(v)) : h('div', { class: 'small dim' }, t(v.live ? 'cin.x.buyWalk' : v.clueMode ? 'cin.x.buyNote' : 'cin.buyNote', { n: CIN.approved.hintCost })),
     h('div', { class: 'small dim' }, t(v.clueMode ? 'cin.x.reportNote' : 'cin.reportNote'))), [
-    { label: t('cin.buy', { n: CIN.approved.hintCost }), value: 'buy', kind: 'primary', disabled: !v.canBuy, hint: v.canBuy ? undefined : v.bought ? t('cin.bought') : !v.clueMode && v.stage >= STAGES ? t('cin.noBuyLast') : t('cin.noBuy') },
+    // 会場の時間は受付まで歩いて窓口で買う（ここから買えると歩く意味が無くなる。2026-12-10 本人「受付に行くコマンドいる？直接行くし」）
+    ...(v.live ? [] : [{ label: t('cin.buy', { n: CIN.approved.hintCost }), value: 'buy' as const, kind: 'primary' as const, disabled: !v.canBuy, hint: v.canBuy ? undefined : v.bought ? t('cin.bought') : !v.clueMode && v.stage >= STAGES ? t('cin.noBuyLast') : t('cin.noBuy') }]),
     { label: t('cin.askBuy'), value: 'ask', disabled: !!v.askedTo || !v.mates.length || (!v.clueMode && v.stage >= STAGES), hint: v.askedTo ? t('cin.askedTo', { name: ui.name(v.askedTo) }) : t('cin.askBuyHint') },
-    { label: t('cin.report'), value: 'report', disabled: reported || (!v.clueMode && v.stage >= STAGES), hint: reported ? t('cin.reported') : undefined },
+    { label: t('cin.report'), value: 'report', disabled: !v.canReport, hint: !v.canReport && reported ? t('cin.reported') : fresh.length ? t('cin.x.reportFresh', { n: fresh.length }) : undefined },
     { label: t('common.cancel'), value: null },
   ], { pauses: false, cancel: null });
   if (pick === 'buy') {
@@ -490,7 +517,11 @@ async function hintFlow(v: CinView, ui: MatchUi): Promise<void> {
     return;
   }
   if (pick === 'report') {
-    const text = await choose<string | null>(t('cin.report'), t(v.clueMode ? 'cin.x.reportLead' : 'cin.reportLead'), [...v.reportChoices.map((x) => ({ label: x === v.bought ? `${x}　${t('cin.trueMark')}` : x, value: x as string | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
+    // 一番上に受け取ったヒント（誰から・どのチームか。自分で買った物は「受付で買った」）。その下に、言い換え・嘘に使える言葉（1 ラウンド 1 回の報告がまだの時だけ）
+    const got = fresh.map((x) => ({ label: x.from ? t('cin.x.reportFrom', { text: x.text, name: ui.name(x.from), team: v.teamOf[x.from] ?? '' }) : t('cin.x.reportBought', { text: x.text }), value: x.text as string | null, kind: 'primary' as const }));
+    const rest = reported ? [] : v.reportChoices.filter((x) => !(v.received ?? []).some((y) => y.text === x)).map((x) => ({ label: x === v.bought ? `${x}　${t('cin.trueMark')}` : x, value: x as string | null }));
+    const lead = h('div', { class: 'col', style: 'gap:4px' }, t(v.clueMode ? 'cin.x.reportLead' : 'cin.reportLead'), got.length ? h('div', { class: 'small dim' }, t('cin.x.reportGotNote')) : null);
+    const text = await choose<string | null>(t('cin.report'), lead, [...got, ...rest, { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
     if (text) ui.submit({ t: 'report', text, lane: v.lane } satisfies CinMove);
   }
 }
@@ -603,7 +634,7 @@ function cmdBtn(label: string, run: () => void, o: { ghost?: boolean; cls?: stri
 
 /** 問い詰めの件の 1 行（選ぶ時の文） */
 export function grillTopicLabel(v: Pick<CinView, 'teamOf'> & { clueMode?: boolean }, nm: (id: CharId) => string, x: CinSight & { rumor?: boolean }): string {
-  const key = x.kind === 'hint' ? 'hint' : x.kind === 'deal' && x.rumor ? 'rumor' : x.kind === 'desk' && !x.with ? 'deskNone' : x.kind;
+  const key = x.kind === 'hint' ? 'hint' : x.kind === 'deal' && x.rumor ? 'rumor' : x.kind === 'desk' && !x.with ? 'deskNone' : x.kind === 'errand' && x.text === 'nobuy' ? 'errandNo' : x.kind;
   if (key === 'hint' && v.clueMode) return t('cin.x.grillTopic', { who: nm(x.who), text: x.text ?? '' });
   return t(`cin.grill.topic.${key}`, { who: nm(x.who), with: x.with ? nm(x.with) : '', team: x.with ? v.teamOf[x.with] ?? '' : '', text: x.text ?? '' });
 }
@@ -778,6 +809,7 @@ function renderCinBody(v: CinView, ui: MatchUi): { main: Child; side: Child } {
   if (v.phase === 'answer' && devFullNext) { devFullNext = false; chatFull = true; }
   const screen = h('div', { class: `cin-screen cin-wide${splitting(v) ? ' cin-splitting' : ''}` }, qframe, splitting(v) ? null : callersEl(v, ui), splitting(v) ? null : secretsEl(v, ui), chatLog(v, ui), chatExpand(ui), ...below);
   if (chatFull) screen.append(chatFullEl(v, ui));
+  keepScreenScroll(screen, `${v.qid}:${v.qIndex}:${splitting(v) ? 's' : 'a'}`);
 
   // ---------- 右：回答の候補（押して支持・反論）と提案、その下にコマンド ----------
   // 3 チームの正誤は会議室の壁のスクリーンへ移した（2026-12-04 本人）。仲間の信用度は「チーム」から開く
