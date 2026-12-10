@@ -19,7 +19,9 @@ import { itemName } from '../core/life';
 import { FINAL_DAY } from '../data/config';
 import { LATE, buddyOk, eveRival, finishEve, fridgeSnack, latePerson, leaveFarewell, missOf, sneakAllowed, sneakBuddyLines, sneakCaller, sneakFine, sneakWith } from '../core/lifeLate';
 import { ROOMS } from '../world/maps';
-import { SNEAK, endSneak, goalsOf, sneakAway, sneakOf, sneakStep, startSneak, type SneakPlace, type SneakState } from '../core/sneak';
+import { SNEAK, SNEAK_CAMS, endSneak, goalsOf, sneakAway, sneakOf, sneakStep, startSneak, type SneakPlace, type SneakState } from '../core/sneak';
+import { TV, recordCam } from '../core/tvshow';
+import { camCloseup } from '../ui/tvshow';
 import { NIGHT_ROOMS, NIGHT_SPOT, meetAtNight, nightPeople, placeOf, studyOutcome, type NightGift, type NightRoom } from '../core/nightOut';
 import { NIGHT_HALL, SNEAK_SIDE } from '../world/access';
 import { enterDoor, placeHome } from '../world/sim';
@@ -247,6 +249,8 @@ export function sneakTick(dt: number): void {
       const bl = st.buddy ? sneakBuddyLines(st.buddy) : undefined;
       const buddy = st.buddy;
       const n = st.found.length;
+      // 見つかりはしなかったが、カメラに半分以上映りかけた夜は「怪しい影」として翌朝の番組で流れる（顔は映っていない）
+      if ((st.peak ?? 0) >= TV.shadowPeak) recordCam(s, { kind: 'shadow', a: 'hero', cam: SNEAK_CAMS[st.by ?? 0].id });
       finishSneak(s);
       G.save();
       sneakBusy = true;
@@ -269,8 +273,8 @@ export function sneakTick(dt: number): void {
   }
   const grid = collisionOf(s, SNEAK.room);
   if (SNEAK_SIDE.includes(hero.pos.room)) {
-    // リビングの下の部屋：ロボットは入ってこない。外では回り続けている
-    sneakAway(s, dt, grid);
+    // リビングの下の部屋：カメラは無い。リビングのカメラは首を振り続けている
+    sneakAway(s, dt);
     // 密談の夜に書斎の中へ入った：2 人は話をやめる（どちらかと仲がよければ、教えてくれる）
     if (hero.pos.room === 'study' && st.plan?.study && !st.found.includes('study')) {
       st.found.push('study');
@@ -299,15 +303,19 @@ export function sneakTick(dt: number): void {
       if (ev.kind === 'found') await sneakFound(s, st, ev.place);
       else if (ev.kind === 'saved') {
         Sound.se('notice');
+        await camCloseup();
         const bl = sneakBuddyLines(st.buddy!)!;
-        await G.ui.playStory([{ speaker: 'narrator', text: t('late.robotSpot') }, { speaker: 'narrator', text: fillLine(bl.act!) }]);
+        await G.ui.playStory([{ speaker: 'narrator', text: t('late.camSpot', { cam: SNEAK_CAMS[ev.cam].id }) }, { speaker: 'narrator', text: fillLine(bl.act!) }]);
       } else {
         Sound.se('notice');
         G.field?.sneakCaught?.();
+        await camCloseup();
         const fine = sneakFine(s);
+        // 映った映像は翌朝の番組で流れる（2026-12-10 本人）
+        recordCam(s, { kind: 'caught', a: 'hero', b: st.buddy ?? undefined, cam: SNEAK_CAMS[ev.cam].id, place: st.found[st.found.length - 1] });
         await G.ui.playStory([
-          { speaker: 'narrator', text: t('late.robotSpot') },
-          { speaker: 'narrator', text: t('late.robotVoice') },
+          { speaker: 'narrator', text: t('late.camSpot', { cam: SNEAK_CAMS[ev.cam].id }) },
+          { speaker: 'narrator', text: t('late.camVoice') },
           { speaker: 'narrator', text: fine ? t('late.caughtFine', { n: fine }) : t('late.caughtNone') },
         ]);
         if (fine) toast(t('late.finedToast', { n: fine }), 'bad', 2600);

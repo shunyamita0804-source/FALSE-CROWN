@@ -6,6 +6,7 @@
  * - トイレ・シャワーのハプニング：異性用の扉で「それでも入る」（app/game.ts）と、中で居合わせた時（tick から checkMishap）
  * イベントの間は画面の層が時計を止める（playStory・choose はどちらも時計を止める層）。
  */
+import { recordCam } from '../core/tvshow';
 import { zukanSee } from './zukan';
 import { G } from './game';
 import { assetUrl } from '../assets/registry';
@@ -290,6 +291,8 @@ export async function nightKnock(owner: NpcId, room: string, back = false): Prom
   if (mood?.kind === 'anxious') tail.push({ speaker: owner, text: aLine('nv.anxious', owner), expr: 'smile' });
   if (tail.length) await G.ui.playStory(tail);
   finishNight(s, owner, v.story, fav, pick);
+  // 廊下の固定カメラに、夜に部屋を訪ねたところが映る（翌朝の番組。2026-12-10）
+  recordCam(s, { kind: 'visit', a: 'hero', b: owner });
   G.save();
   // 自分の部屋へ戻って眠る（翌朝）。黙って飛ばさず、戻って眠ったことを一言で見せる（2026-12-05 本人「強制的に部屋に戻り朝になった」）
   await G.ui.playStory([{ speaker: 'narrator', text: t('life.nightBackToBed', { name: shortName(s, owner) }) }]);

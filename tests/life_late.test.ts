@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LATE, eveRival, finishEve, fridgeSnack, leaveFarewell, missOf, sneakAllowed, sneakFine } from '../src/core/lifeLate';
-import { SNEAK, SNEAK_GOALS, SNEAK_PLACES, endSneak, goalAt, robotAt, robotSpeed, seenBy, sneakOf, sneakRoute, sneakStep, startSneak } from '../src/core/sneak';
+import { SNEAK, SNEAK_CAMS, SNEAK_GOALS, SNEAK_PLACES, camPace, camSees, endSneak, goalAt, seenBy, sneakOf, sneakStep, startSneak } from '../src/core/sneak';
 import { collisionOf } from '../src/world/sim';
 import { canEnter } from '../src/world/access';
 import { joinAlliance } from '../src/core/bonds';
@@ -71,7 +71,7 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
     expect(eveRival(s, 11)).toBeNull();
   });
 
-  it('夜の抜け出し（歩く版）：カメラに映り続けると見つかる。家具の陰と背中側は映らない。行き先に着くと手に入り、ロボットが速くなる', () => {
+  it('夜の抜け出し（固定カメラ、12-10）：カメラの光に映り続けると見つかる。家具の陰・真下・光の外は映らない。行き先に着くと手に入り、首振りが速くなる', () => {
     const mk = (buddy: NpcId | null = null) => {
       const s = freshState(3);
       s.day = 3;
@@ -80,19 +80,13 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
       expect(sneakAllowed(s)).toBe(true);
       const st = startSneak(s, buddy);
       const grid = collisionOf(s, SNEAK.room);
-      const route = sneakRoute(grid, st.loop);
-      return { s, st, grid, route };
+      return { s, st, grid };
     };
-    // 道筋は床の上だけを通る、隣り合うマスの輪
-    for (const loop of [0, 1]) {
+    // カメラの付け根は床の上（視線が壁から始まらない）。番号は重ならない
+    {
       const { grid } = mk();
-      const route = sneakRoute(grid, loop);
-      expect(route.length).toBeGreaterThan(30);
-      route.forEach((p, i) => {
-        expect(grid[p.y][p.x], `${p.x},${p.y}`).toBe(false);
-        const q = route[(i + 1) % route.length];
-        expect(Math.abs(p.x - q.x) + Math.abs(p.y - q.y)).toBe(1);
-      });
+      for (const c of SNEAK_CAMS) expect(grid[Math.round(c.y)][Math.round(c.x)], c.id).toBe(false);
+      expect(new Set(SNEAK_CAMS.map((c) => c.id)).size).toBe(SNEAK_CAMS.length);
     }
     // 抜け出しの途中は、廊下・リビングと、リビングの下の部屋だけ行き来できる（トイレ・シャワー・ほかの人の個室・奈落棟は不可）。始めると、もう一度は始められない
     {
@@ -102,23 +96,26 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
       for (const r of ['toilet_vestibule', 'shower_vestibule', 'main_arena', 'prison_cells', 'secret_vault']) expect(canEnter(s, 'hero', r), r).toBe(false);
       expect(sneakAllowed(s)).toBe(false);
     }
-    // 正面に立ち続けると見つかる（罰はメダル 1 枚）。背中側と、食卓の向こうは映らない
+    // カメラ 02 の正面 4 マスに立ち続けると見つかる（罰はメダル 1 枚）。光の外・真下は映らない
+    const front = (i: number, d: number, st: ReturnType<typeof mk>['st']) => {
+      const c = SNEAK_CAMS[i], r = (st.cams[i].a * Math.PI) / 180;
+      return { x: c.x + Math.cos(r) * d, y: c.y + Math.sin(r) * d };
+    };
     {
-      const { s, st, grid, route } = mk();
-      st.u = 5; st.dir = 1; st.t = 5000; st.inRoom = 5000;
-      const r = robotAt(st, route);
-      st.a = r.heading;
-      const rad = (r.heading * Math.PI) / 180;
-      const front = { x: r.x + Math.cos(rad) * 3, y: r.y + Math.sin(rad) * 3 };
-      const back = { x: r.x - Math.cos(rad) * 3, y: r.y - Math.sin(rad) * 3 };
-      expect(seenBy(st, route, grid, front)).toBe(true);
-      expect(seenBy(st, route, grid, back)).toBe(false);
-      // ロボットを止めたまま正面に立つ：まず映りかけでピッと止まり（alert）、そのまま立ち続けると 0.35〜0.9 秒で見つかる
+      const { s, st, grid } = mk();
+      st.t = 5000; st.inRoom = 5000;
+      st.cams[1].a = 90;
+      const p = front(1, 4, st);
+      expect(camSees(st, 1, grid, p)).toBe(true);
+      expect(camSees(st, 1, grid, { x: p.x + 4, y: p.y })).toBe(false); // 光の外（横）
+      expect(camSees(st, 1, grid, { x: SNEAK_CAMS[1].x, y: 6 })).toBe(false); // 真下
+      // 首振りを止めたまま正面に立つ：まず映りかけでピッと止まり（alert）、そのまま立ち続けると 0.5〜1.1 秒で見つかる
       let ev = null, ms = 0;
       const evs: string[] = [];
-      while ((!ev || ev.kind === 'alert') && ms < 3000) { st.u = 5; ev = sneakStep(s, 50, grid, front, true); if (ev) evs.push(ev.kind); ms += 50; }
+      while ((!ev || ev.kind === 'alert') && ms < 3000) { for (const c of st.cams) { c.a = st.cams[1] === c ? 90 : c.a; } ev = sneakStep(s, 50, grid, p, true); if (ev) evs.push(ev.kind); ms += 50; }
       expect(evs).toEqual(['alert', 'caught']);
-      expect(ms).toBeLessThanOrEqual(1000);
+      expect(ev).toMatchObject({ kind: 'caught', cam: 1 });
+      expect(ms).toBeLessThanOrEqual(1300);
       expect(sneakFine(s)).toBe(LATE.sneakFine);
       expect(s.actors.hero.pieces).toBe(4);
       endSneak(s, true);
@@ -134,38 +131,64 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
       expect(nightOut(s)).toBe(true);
     }
     {
-      // 食卓（横 11〜23、縦 8〜12）をはさんだ向こうは、距離が近くても映らない
-      const { st, grid, route } = mk();
-      st.loop = 0;
-      const rt = sneakRoute(grid, 0);
-      st.u = rt.findIndex((p) => p.x === 17 && p.y === 7);
-      st.a = 90;
-      expect(seenBy(st, rt, grid, { x: 17, y: 13 })).toBe(false);
-      expect(seenBy(st, rt, grid, { x: 17, y: 7.9 })).toBe(true);
-      void route;
+      // 食卓（横 8〜17、縦 8〜12）をはさんだ向こうは、光の向きの中でも映らない（カメラ 01 から右下）
+      const { st, grid } = mk();
+      const c = SNEAK_CAMS[0];
+      const behind = { x: 13, y: 13 };
+      st.cams[0].a = (Math.atan2(behind.y - c.y, behind.x - c.x) * 180) / Math.PI;
+      expect(camSees(st, 0, grid, behind)).toBe(false);
+      expect(camSees(st, 0, grid, { x: 9, y: 7 })).toBe(Math.abs(((Math.atan2(7 - c.y, 9 - c.x) * 180) / Math.PI) - st.cams[0].a) <= SNEAK.half);
     }
-    // ロザリーは 1 回だけ足止めする。2 回目は見つかる
-    {
-      const { s, st, grid, route } = mk('npc_11_kisaragi');
-      st.u = 5; st.t = 5000; st.inRoom = 5000;
-      const r = robotAt(st, route);
-      st.a = r.heading;
-      const rad = (r.heading * Math.PI) / 180;
-      const front = { x: r.x + Math.cos(rad) * 2, y: r.y + Math.sin(rad) * 2 };
-      const run = () => { let ev = null, n = 0; while ((!ev || ev.kind === 'alert') && n++ < 400) { if (st.stun <= 0) st.u = 5; ev = sneakStep(s, 50, grid, front, false); } return ev; };
-      expect(run()).toEqual({ kind: 'saved' });
-      expect(st.stun).toBe(SNEAK.stun);
-      expect(run()).toEqual({ kind: 'caught' });
-    }
-    // 冷蔵庫に立ち止まると手に入る（同じ所は 1 回）。取るたびに速くなる。ヘレナが一緒だと遅い
+    // 首を振る：時間がたつと向きが変わる。振れ幅の外へは出ない
     {
       const { s, st, grid } = mk();
-      st.u = 30; st.t = 5000; st.inRoom = 5000; st.stun = 99999;
-      const v0 = robotSpeed(st);
+      st.t = 5000; st.inRoom = 0;
+      const a0 = st.cams.map((c) => c.a);
+      const lo = SNEAK_CAMS.map((c) => c.a0 - c.sweep - 0.5), hi = SNEAK_CAMS.map((c) => c.a0 + c.sweep + 0.5);
+      for (let k = 0; k < 200; k++) {
+        sneakStep(s, 50, grid, { x: 3, y: 14 }, true);
+        st.cams.forEach((c, i) => { expect(c.a).toBeGreaterThanOrEqual(lo[i]); expect(c.a).toBeLessThanOrEqual(hi[i]); });
+      }
+      expect(st.cams.some((c, i) => Math.abs(c.a - a0[i]) > 5)).toBe(true);
+    }
+    // 床のうち、どのカメラにも映らない所（死角）が十分ある。映る所も十分ある
+    {
+      const { st, grid } = mk();
+      let floor = 0, reach = 0;
+      for (let y = 6; y <= 14; y++) for (let x = 2; x <= 53; x++) {
+        if (grid[y][x]) continue;
+        floor++;
+        const can = SNEAK_CAMS.some((c, i) => {
+          const d = Math.hypot(x - c.x, y - c.y), a = (Math.atan2(y - c.y, x - c.x) * 180) / Math.PI;
+          const off = ((((a - c.a0) % 360) + 540) % 360) - 180;
+          if (d > c.range || d < SNEAK.under || Math.abs(off) > c.sweep + SNEAK.half) return false;
+          const save = st.cams[i].a; st.cams[i].a = a; const ok = camSees(st, i, grid, { x, y }); st.cams[i].a = save; return ok;
+        });
+        if (can) reach++;
+      }
+      expect(reach / floor).toBeGreaterThan(0.4);
+      expect(reach / floor).toBeLessThan(0.85);
+    }
+    // ロザリーは 1 回だけ、見つけたカメラを止める。2 回目は見つかる
+    {
+      const { s, st, grid } = mk('npc_11_kisaragi');
+      st.t = 5000; st.inRoom = 5000;
+      const run = () => { let ev = null, n = 0; while ((!ev || ev.kind === 'alert') && n++ < 400) { if (st.cams[1].stun <= 0) st.cams[1].a = 90; ev = sneakStep(s, 50, grid, front(1, 4, { ...st, cams: st.cams.map((c, i) => (i === 1 ? { ...c, a: 90 } : c)) } as never), false); } return ev; };
+      expect(run()).toEqual({ kind: 'saved', cam: 1 });
+      expect(st.cams[1].stun).toBe(SNEAK.stun);
+      expect(seenBy(st, grid, front(1, 4, st))).toBe(-1);
+      st.cams[1].stun = 0;
+      expect(run()).toEqual({ kind: 'caught', cam: 1 });
+    }
+    // 冷蔵庫に立ち止まると手に入る（同じ所は 1 回）。取るたびに首振りが速くなる。ヘレナが一緒だと遅い
+    {
+      const { s, st, grid } = mk();
+      st.t = 5000; st.inRoom = 0;
+      const v0 = camPace(st);
       expect(sneakStep(s, 16, grid, { x: 26, y: 6 }, false)).toBeNull();
       expect(sneakStep(s, 16, grid, { x: 26, y: 6 }, true)).toEqual({ kind: 'found', place: 'fridge' });
       expect(sneakStep(s, 16, grid, { x: 26, y: 6 }, true)).toBeNull();
-      expect(robotSpeed(st)).toBeGreaterThan(v0);
+      expect(camPace(st)).toBeGreaterThan(v0);
       const bag = lifeOf(s).bag.length;
       expect(fridgeSnack(s)).toBeTruthy();
       expect(lifeOf(s).bag.length).toBe(bag + 1);
@@ -174,15 +197,20 @@ describe('生活の後半（置き土産・空いた部屋・決勝前夜・夜�
       expect(goalAt(st, { x: 19, y: 15 })).toBeNull();
       st.plan!.study = { pair: ['npc_02_kanzaki', 'npc_06_kiryu'], infoId: 'x' };
       expect(goalAt(st, { x: 19, y: 15 })).toBe('study');
-      expect(robotSpeed(mk('npc_15_helena').st)).toBeCloseTo(v0 * SNEAK.slow);
+      expect(camPace(mk('npc_15_helena').st)).toBeCloseTo(v0 * SNEAK.slow);
     }
     // 行き先の印のマスは、どれも歩ける床
     {
       const { grid } = mk();
       for (const p of SNEAK_PLACES) { const [x0, y0, x1, y1] = SNEAK_GOALS[p].tiles; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) expect(grid[y][x], `${p} ${x},${y}`).toBe(false); }
     }
+    // 見回りロボットの頃のセーブ（カメラの状態が無い）は、読み込んだ時に作り直す
+    {
+      const { s } = mk();
+      (s.sneak as unknown as Record<string, unknown>).cams = undefined;
+      expect(sneakOf(s)!.cams.length).toBe(SNEAK_CAMS.length);
+    }
   });
-
 
   it('消灯の案内で抜け出しを知らせるのは、2 日目から、生活棟の個室で寝起きしている時だけ', () => {
     const s = freshState(3);

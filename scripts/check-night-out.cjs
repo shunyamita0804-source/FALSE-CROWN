@@ -60,7 +60,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   const goDoor = (from, to) => page.evaluate(([from, to]) => { const { G, sim, rooms } = window.__fc; const s = G.state; const d = rooms[from].doors.find((x) => x.to === to); sim.placeIn(s, 'hero', from, d.tiles[0]); G.interact({ kind: 'door', door: d }, true); }, [from, to]);
   const putHero = (x, y, dir) => page.evaluate(([x, y, dir]) => { const s = window.__fc.G.state; const h = s.actors.hero; h.step = undefined; h.path = []; h.pos.x = x; h.pos.y = y; if (dir) h.pos.dir = dir; }, [x, y, dir]);
   const target = () => page.evaluate(() => { const t = window.__fc.field().findTarget(); return t ? { kind: t.kind, id: t.id } : null; });
-  const stopRobot = () => page.evaluate(() => { const sn = window.__fc.G.state.sneak; if (sn) sn.stun = 1e9; });
+  const stopCams = () => page.evaluate(() => { const sn = window.__fc.G.state.sneak; if (sn) for (const c of sn.cams) c.stun = 1e9; });
 
   // 1. 個室で誘う：クロエ（友好度 80）
   await reset(4, { npc_05_shiraishi: 80, npc_11_kisaragi: 30 });
@@ -91,7 +91,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   // 決めた夜：談話室にエミリー（友好度 60）、遊戯室にフェリックス（30）、玄関ホールにロザリー（80、主人公は男性）、冷蔵庫にリチャード（20）
   await page.evaluate(() => { const s = window.__fc.G.state; Object.assign(s.friend, { npc_09_asahina: 60, npc_10_kujo: 30, npc_11_kisaragi: 80, npc_04_mido: 20, npc_02_kanzaki: 30, npc_06_kiryu: 85 }); s.hero.gender = 'm'; });
   await setPlan({ rooms: { talk_room: 'npc_09_asahina', entrance_side: 'npc_11_kisaragi' }, fridge: 'npc_04_mido' });
-  await stopRobot();
+  await stopCams();
   await W(600);
   await shot('night_03_living_marks');
   const marks = await page.evaluate(() => { const f = window.__fc.field(); return f.sneakFx ? [...f.sneakFx.labels.entries()].filter(([, l]) => l.visible).map(([k]) => k) : []; });
@@ -111,7 +111,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   await goDoor('dining', 'talk_room');
   await W(1300);
   a = await st();
-  check('談話室へ入れる（ロボットは入ってこない）', a.room === 'talk_room' && a.fx, JSON.stringify({ room: a.room, fx: a.fx }));
+  check('談話室へ入れる（カメラは無い）', a.room === 'talk_room' && a.fx, JSON.stringify({ room: a.room, fx: a.fx }));
   await shot('night_05_talk_room');
   const emily = await page.evaluate(() => { const s = window.__fc.G.state; return { pos: s.actors.npc_09_asahina.pos, seat: s.actors.npc_09_asahina.seat }; });
   check('エミリーは談話室の椅子に座っている', emily.pos.room === 'talk_room' && !!emily.seat, JSON.stringify(emily));
@@ -152,7 +152,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   // 4. 玄関ホール：ロザリー（友好度 80、主人公は男性）→ 打ち明け話と色っぽい一言
   await goDoor('talk_room', 'dining');
   await W(1300);
-  await stopRobot();
+  await stopCams();
   await goDoor('dining', 'entrance_side');
   await W(1300);
   a = await st();
@@ -174,7 +174,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   await W(1300);
   await page.evaluate(() => { const { G, bonds } = window.__fc; const s = G.state; const al = bonds.joinAlliance(s, 'npc_02_kanzaki', 'npc_06_kiryu'); window.__al = al.infoId; });
   await setPlan({ rooms: {}, study: { pair: ['npc_02_kanzaki', 'npc_06_kiryu'], infoId: await page.evaluate(() => window.__al) } });
-  await stopRobot();
+  await stopCams();
   await W(400);
   await putHero(19, 14, 'down');
   await W(1200);

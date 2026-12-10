@@ -1,5 +1,5 @@
-// 夜の抜け出し（歩く版、2026-12-02）の画面確認。iPhone 横画面相当（Playwright の Chromium）。実機 iPhone ではない。
-// - 消灯後、廊下からリビングへの扉 → 決まりの説明 → 一人で暗いリビングへ入る（見回りロボット・カメラの光・行き先の印）。
+// 夜の抜け出し（歩く版、2026-12-02。12-10 に見回りロボットをやめて壁の固定カメラに）の画面確認。iPhone 横画面相当（Playwright の Chromium）。実機 iPhone ではない。
+// - 消灯後、廊下からリビングへの扉 → 決まりの説明 → 一人で暗いリビングへ入る（壁のカメラの首振り・カメラの光・行き先の印）。
 //   誰かと行くのは個室で誘った時（scripts/check-night-out.cjs）。ここではロザリーを一緒に来た人として直接入れて確かめる
 // - 行き先（冷蔵庫）に着くと手に入る。カメラの正面に立ち続けると見つかって、ピース 1 枚の罰で部屋へ戻される
 // - ロザリーが一緒なら 1 回だけ足止め。廊下へ戻ると終わり
@@ -37,15 +37,11 @@ const { newPhoneContext } = require('./iphone.cjs');
   }, day);
   const st = () => page.evaluate(() => { const { G, field } = window.__fc; const s = G.state; return { room: s.actors.hero.pos.room, x: s.actors.hero.pos.x, y: s.actors.hero.pos.y, sneak: s.sneak ? { found: s.sneak.found, buddy: s.sneak.buddy, t: s.sneak.t } : null, fx: field().sneakFxOn(), probe: field().sneakProbe(), pieces: s.actors.hero.pieces, bag: s.life.bag.length, flag: !!s.flags[`sneak:${s.day}`], night: s.life.nightDay, day: s.day }; });
   const putHero = (x, y) => page.evaluate(([x, y]) => { const s = window.__fc.G.state; const h = s.actors.hero; h.step = undefined; h.path = []; h.pos.x = x; h.pos.y = y; }, [x, y]);
-  // ロボットの正面 2 マス先（歩ける床を探す）に立つ
+  // いまどれかのカメラの光の中にある床（sneakProbe の spot）に立つ
   const standInFront = () => page.evaluate(() => {
-    const { G, field } = window.__fc; const s = G.state; const p = field().sneakProbe(); if (!p) return false;
-    const rad = (p.a * Math.PI) / 180;
-    for (const d of [2, 3, 1.5]) {
-      const x = Math.round(p.x + Math.cos(rad) * d), y = Math.round(p.y + Math.sin(rad) * d);
-      const h = s.actors.hero; h.step = undefined; h.path = []; h.pos.x = x; h.pos.y = y;
-      return true;
-    }
+    const { G, field } = window.__fc; const s = G.state; const p = field().sneakProbe(); if (!p || !p.spot) return false;
+    const h = s.actors.hero; h.step = undefined; h.path = []; h.pos.x = p.spot.x; h.pos.y = p.spot.y;
+    return true;
   });
 
   // 1. 入る前の説明と、誘う人
@@ -53,21 +49,21 @@ const { newPhoneContext } = require('./iphone.cjs');
   await W(700);
   await shot('sneak_01_confirm');
   const t1 = await body();
-  check('消灯後、リビングへの扉で、決まりの説明（ロボット・カメラ・家具の陰）', /見回りロボット/.test(t1) && /家具の陰/.test(t1));
+  check('消灯後、リビングへの扉で、決まりの説明（固定カメラ・家具の陰・翌朝の番組）', /固定カメラ/.test(t1) && /家具の陰/.test(t1) && /翌朝の番組/.test(t1));
   await tap('抜け出す');
   await W(1500);
   await tapStory();
   // 部屋の絵と夜の灯りの絵の読み込みを待つ（最初の 1 回は読み込みで少し遅れることがある）
   let a = await st();
   for (let i = 0; i < 10 && !(a.room === 'dining' && a.fx); i++) { await W(500); a = await st(); }
-  check('そのまま扉を通って、暗いリビングを自分で歩く（ロボットと印が出る）', a.room === 'dining' && a.fx && a.sneak && a.sneak.buddy === null, JSON.stringify(a));
+  check('そのまま扉を通って、暗いリビングを自分で歩く（カメラと印が出る）', a.room === 'dining' && a.fx && a.sneak && a.sneak.buddy === null, JSON.stringify(a));
   await tapStory();
   await W(600);
   await shot('sneak_03_enter');
   const p0 = (await st()).probe;
   await W(1500);
   const p1 = (await st()).probe;
-  check('ロボットが巡回している（位置が動く）', p0 && p1 && Math.hypot(p1.x - p0.x, p1.y - p0.y) > 1, JSON.stringify([p0, p1]));
+  check('カメラが首を振っている（向きが変わる）', p0 && p1 && p0.cams.some((c, i) => Math.abs(c.a - p1.cams[i].a) > 3), JSON.stringify([p0 && p0.cams.map((c) => Math.round(c.a)), p1 && p1.cams.map((c) => Math.round(c.a))]));
 
   // 2. 行き先（冷蔵庫）に着く
   await putHero(26, 6);
@@ -78,7 +74,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   await tapStory();
   await W(300);
   a = await st();
-  check('手に入れた品が持ち物に入り、ロボットが速くなる知らせ', a.bag >= 1 && a.sneak.found.length === 1, JSON.stringify({ bag: a.bag, found: a.sneak.found }));
+  check('手に入れた品が持ち物に入り、首振りが速くなる知らせ', a.bag >= 1 && a.sneak.found.length === 1, JSON.stringify({ bag: a.bag, found: a.sneak.found }));
 
   // 3. カメラの正面に立ち続けると見つかる
   await putHero(45, 13);
@@ -92,6 +88,8 @@ const { newPhoneContext } = require('./iphone.cjs');
   await W(1500);
   a = await st();
   check('ピース 1 枚の罰で、自分の部屋へ戻される。その夜はもう出られない（夜の訪問もなし）', a.pieces === 4 && /^bedroom_/.test(a.room) && a.flag && a.night === a.day && !a.sneak, JSON.stringify(a));
+  const cam = await page.evaluate(() => { const s = window.__fc.G.state; return (s.tv && s.tv.cam && s.tv.cam[s.day]) || []; });
+  check('見つかった映像が、翌朝の番組用に残る', cam.some((c) => c.kind === 'caught' && c.a === 'hero' && c.cam), JSON.stringify(cam));
   await tapStory();
 
   // 4. ロザリーが一緒：1 回だけ足止め
@@ -106,11 +104,13 @@ const { newPhoneContext } = require('./iphone.cjs');
   for (let i = 0; i < 14 && !saved; i++) { await standInFront(); await W(350); saved = /ピピッ/.test(await body()); }
   if (saved) { await page.evaluate(() => { const b = [...document.querySelectorAll('.dlg-screen .dlg-box')].pop(); if (b) b.click(); }); await W(400); saved = /ポーズを取った/.test(await body()); }
   await shot('sneak_08_rosalie');
-  check('ロザリーがカメラの前でポーズを取って、ロボットを足止めする', saved);
+  check('ロザリーがカメラの前でポーズを取って、そのカメラを止める', saved);
+  // 止まったのは見つけたカメラだけ。ほかのカメラに映らない手前の床（縦 14）へ逃げる
+  await putHero(3, 14);
   await tapStory();
   await W(300);
   a = await st();
-  check('足止めの間はロボットが止まり、罰は無い', a.probe && a.probe.stun > 0 && a.pieces === 5 && a.room === 'dining', JSON.stringify(a.probe));
+  check('止まったカメラがあり、罰は無い', a.probe && a.probe.stun > 0 && a.pieces === 5 && a.room === 'dining', JSON.stringify(a.probe));
   await shot('sneak_09_stun');
 
   // 5. 廊下へ戻ると終わり
@@ -120,7 +120,7 @@ const { newPhoneContext } = require('./iphone.cjs');
   await shot('sneak_10_back');
   await page.evaluate(() => { const b = [...document.querySelectorAll('.dlg-screen .dlg-box')].pop(); if (b) b.click(); }); await W(400);
   const t5b = await body();
-  check('廊下へ戻ると、一緒に来た人の一言（仲がよければ、続けて「少し話していく？」）', /稽古/.test(t5 + t5b), t5b.slice(-60));
+  check('廊下へ戻ると、一緒に来た人の一言（仲がよければ、続けて「少し話していく？」）', /二人だけの秘密/.test(t5 + t5b), t5b.slice(-60));
   await tapStory();
   await tap('今夜はもう寝る');
   await W(300);
