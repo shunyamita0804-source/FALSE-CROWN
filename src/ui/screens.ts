@@ -55,6 +55,7 @@ import { cheerColumn, cheerUpdate } from './cheer';
 
 /** 参加者以外の話し手（オープニングの脇役など。data/opening.json の extras）。voiceOnly の人は絵を出さない */
 const EXTRAS = (openingJson as { extras: Record<string, { name: string; en: string; voiceOnly?: boolean }> }).extras;
+import { loadImage } from './loading';
 import { bgUrl, day12, day12Url, emblemUrl, face, fieldArt, fxBanner, icon, logoUrl, portraitUrl, rankMark, setBust, setHeroGender } from './art';
 import { alertDialog, append, button, choose, clear, closablePanel, closeLayer, closeX, confirmDialog, h, openLayer, panel, toast, type Child, type Layer, setRichText } from './dom';
 
@@ -277,6 +278,8 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
         },
       });
     };
+    // 台詞に出てくるアップ絵を先に全部読み始める（話し手が替わった時に絵が後から出ないように）
+    if (!opts.cg && !opts.noBust) for (const l of lines) if (l.speaker !== 'narrator' && (l.speaker === 'hero' || l.speaker === 'host_observer' || l.speaker in NPC_BY_ID)) void loadImage(portraitUrl(l.speaker, l.expr ?? opts.expr ?? 'normal'));
     const show = () => {
       hush();
       const l = lines[i];
