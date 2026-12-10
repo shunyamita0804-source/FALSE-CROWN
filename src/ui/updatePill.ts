@@ -49,10 +49,40 @@ async function check(): Promise<void> {
   else if (await updateAvailable()) showUpdatePill();
 }
 
+/**
+ * 素材の絵が読めなかった時（2026-12-10 本人の実機：アセンブルパズルの絵が全部「?」になった）。
+ * 遊んでいる途中に新しい版が公開されると、いま動いている古い版が覚えている絵のファイルがサーバーから消えていることがある
+ * （v0.168.0 で PNG 1,899 枚を同じ名前の WebP に置き換えた時がそれ。古い版は .png を読みに行き、無くて「?」になった）。
+ * - img の絵：拡張子を png → webp → jpg の順に替えて読み直す（同じ名前のまま形式だけ変わった物は、これで出る）
+ * - どの絵でも：すぐに新しい版を確かめ、あれば「新しい版があります」を出す（1 分ごとの確認を待たない）
+ * CSS の背景・枠の絵は読めなかったことが分からないので、版の入れ替え（ボタン）で直す。
+ */
+const ASSET_IMG = /\/assets\/.+\.(png|webp|jpg)(\?.*)?$/;
+const NEXT_EXT: Record<string, string> = { png: 'webp', webp: 'jpg', jpg: 'png' };
+let lastMissCheck = 0;
+function onAssetError(ev: Event): void {
+  const im = ev.target;
+  if (!(im instanceof HTMLImageElement)) return;
+  const src = im.currentSrc || im.src;
+  const m = ASSET_IMG.exec(src);
+  if (!m) return;
+  // 最初の拡張子を覚え、一周したらやめる
+  const first = im.dataset.extFirst ?? m[1];
+  im.dataset.extFirst = first;
+  const next = NEXT_EXT[m[1]];
+  if (next !== first) im.src = src.replace(/\.(png|webp|jpg)(\?.*)?$/, `.${next}$2`);
+  if (Date.now() - lastMissCheck > 15_000) {
+    lastMissCheck = Date.now();
+    void check();
+  }
+}
+
 /** 画面へ戻った時と、表示中 1 分ごとの確認を始める */
 export function watchUpdates(): void {
   if (watching) return;
   watching = true;
+  // img の error は泡立たないので、捕まえる段階で拾う
+  window.addEventListener('error', onAssetError, true);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void check(); });
   window.setInterval(() => void check(), 60_000);
 }
