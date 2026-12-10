@@ -1790,6 +1790,110 @@
           "lufs": -18.1
         }
       }
+    },
+    "npc_20_marlene": {
+      "dir": "audio/voice/npc_20_marlene",
+      "clips": {
+        "greeting": {
+          "file": "01_greeting.mp3",
+          "text": "おはよう。ちゃんと朝ごはん食べなさいよ。",
+          "gain": 0.75,
+          "lufs": -16.5
+        },
+        "hello": {
+          "file": "02_hello.mp3",
+          "text": "はいはい、なあに？",
+          "gain": 1.318,
+          "lufs": -21.4
+        },
+        "understand": {
+          "file": "03_understand.mp3",
+          "text": "……そう。覚えておくわ。",
+          "gain": 1.445,
+          "lufs": -22.2
+        },
+        "accept": {
+          "file": "04_accept.mp3",
+          "text": "いいわよ。任せて。",
+          "gain": 1.096,
+          "lufs": -19.8
+        },
+        "refuse": {
+          "file": "05_refuse.mp3",
+          "text": "ごめんなさいね、それはお断りするわ。",
+          "gain": 1.202,
+          "lufs": -20.6
+        },
+        "thinking": {
+          "file": "06_thinking.mp3",
+          "text": "そうねえ……どうしましょ。",
+          "gain": 2.884,
+          "lufs": -28.2
+        },
+        "surprise": {
+          "file": "07_surprise.mp3",
+          "text": "あらっ、まあ！",
+          "gain": 1.396,
+          "lufs": -21.9
+        },
+        "happy": {
+          "file": "08_happy.mp3",
+          "text": "いいわね、そうしましょう。",
+          "gain": 1.23,
+          "lufs": -20.8
+        },
+        "disappointed": {
+          "file": "09_disappointed.mp3",
+          "text": "……そう。つらいわねえ。",
+          "gain": 2.818,
+          "lufs": -28.0
+        },
+        "thanks": {
+          "file": "10_thanks.mp3",
+          "text": "あら、ありがとう。助かるわ。",
+          "gain": 1.035,
+          "lufs": -19.3
+        }
+      },
+      "extra": {
+        "introduction": {
+          "file": "11_introduction.mp3",
+          "text": "マレーネです。主婦をしております。……こういうの、緊張しちゃって。招待状が来た時は何かの間違いかと思ったんですけど、家族のために来ました。よろしくお願いしますね。",
+          "gain": 1.0,
+          "lufs": -19.0,
+          "spokenName": "マレーネ"
+        },
+        "victory": {
+          "file": "12_victory.mp3",
+          "text": "あら、勝っちゃった。",
+          "gain": 0.912,
+          "lufs": -18.2
+        },
+        "defeat": {
+          "file": "13_defeat.mp3",
+          "text": "……読みが外れたわね。",
+          "gain": 2.317,
+          "lufs": -26.3
+        },
+        "elimination": {
+          "file": "14_elimination.mp3",
+          "text": "ここまでね。……みんな、ちゃんとご飯食べるのよ。",
+          "gain": 0.966,
+          "lufs": -18.7
+        },
+        "betrayal": {
+          "file": "15_betrayal.mp3",
+          "text": "……約束、破ったのね。見てたわよ。",
+          "gain": 1.95,
+          "lufs": -24.8
+        },
+        "callout": {
+          "file": "17_callout.mp3",
+          "text": "ちょっと、あなた。いいかしら？",
+          "gain": 0.776,
+          "lufs": -16.8
+        }
+      }
     }
   },
   "loudness": {
