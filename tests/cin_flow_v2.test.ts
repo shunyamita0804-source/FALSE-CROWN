@@ -49,17 +49,18 @@ describe('インサイトの進行 v2', () => {
     expect((E.view(s, 'hero') as CinView).lane).toBe(1);
   });
 
-  it('暫定は差し替えられ、点はその時の段。最終回答は 3 つ埋まってから 3/4 で確定し、○×と点がすぐ決まる', () => {
+  it('暫定は差し替えられる。ラウンドの締切で暫定は自動で回答になり、×の答えは次のラウンドに残る。回答は 3/4 で、○×と点がすぐ決まる', () => {
     const { s, tm, m } = start();
     agree(s, m, 0, 'まちがい');
+    agree(s, m, 0, 'ちがうよ');
+    expect(tm.lanes[0].pick).toMatchObject({ text: 'ちがうよ' });
     E.timeUp?.(s);
     expect(s.stage).toBe(2);
+    // 締切で「ちがうよ」が×→赤はもう一度（2026-12-10 本人）
+    expect(tm.lanes[0]).toMatchObject({ status: 'solving', pick: null, miss: ['ちがうよ'] });
     agree(s, m, 1, ans(s, 1));
-    expect(E.validate(s, m[0], { t: 'final' })).toBe(false);
     agree(s, m, 2, ans(s, 2));
-    // 4 文字を正しい答えに差し替え（段 2）
     agree(s, m, 0, ans(s, 0));
-    expect(tm.lanes[0].pick).toMatchObject({ text: ans(s, 0), stage: 2 });
     expect(E.validate(s, m[0], { t: 'final' })).toBe(true);
     E.submit(s, m[0], { t: 'final' });
     E.submit(s, m[1], { t: 'final' });

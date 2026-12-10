@@ -5565,3 +5565,33 @@ html[data-ui-assets~="icons/piece_gold"] .hud-pieces .piece::before { width: 1.4
 .zk-unlock-h { display: block; font-size: 0.86em; color: #d8b25a; letter-spacing: 0.1em; }
 .zk-none { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 140px; margin-top: 8px; border: 1px dashed #2f3858; border-radius: 8px; }
 .zk-none b { font-size: 40px; color: #e6c36a; }
+
+/* インサイト「第◯お題・第◯ラウンド」の帯（2026-12-10 本人：パッと出てスッと消える。押せないので操作の邪魔をしない） */
+.cin-banner { position: fixed; left: 0; right: 0; top: 30%; transform: translateY(-50%); z-index: 70; pointer-events: none; display: flex; justify-content: center;
+  animation: cin-banner-out 2.6s linear forwards; }
+.cin-banner-in { position: relative; width: 100%; padding: 12px 16px 13px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center;
+  background: linear-gradient(90deg, rgba(8,11,26,0) 0%, rgba(8,11,26,0.86) 18%, rgba(8,11,26,0.86) 82%, rgba(8,11,26,0) 100%);
+  animation: cin-banner-in 2.6s cubic-bezier(.2,.8,.2,1) forwards; }
+.cin-banner-in::before, .cin-banner-in::after { content: ''; position: absolute; left: 12%; right: 12%; height: 2px; background: linear-gradient(90deg, transparent, #e8c76a, transparent);
+  transform: scaleX(0); animation: cin-banner-line 2.6s cubic-bezier(.2,.8,.2,1) forwards; }
+.cin-banner-in::before { top: 0; }
+.cin-banner-in::after { bottom: 0; }
+.cin-banner-q { font-family: var(--serif); font-weight: 700; color: #f3efe2; font-size: clamp(20px, 6.6vh, 32px); letter-spacing: 0.14em; line-height: 1.15; text-shadow: 0 2px 8px rgba(0,0,0,0.8); }
+.cin-banner-r { font-family: var(--serif); font-weight: 800; color: #e8c76a; font-size: clamp(38px, 13vh, 64px); letter-spacing: 0.12em; line-height: 1.1; text-shadow: 0 0 18px rgba(232,199,106,0.55), 0 3px 10px rgba(0,0,0,0.9); }
+.cin-banner small { font-size: 0.42em; font-weight: 600; color: #c9c3b0; letter-spacing: 0.06em; margin-left: 0.3em; vertical-align: middle; }
+.cin-banner-q small { font-size: 0.55em; }
+.cin-banner-tag { display: inline-block; vertical-align: middle; margin-left: 0.4em; padding: 0.12em 0.5em; border-radius: 6px; font-size: 0.36em; letter-spacing: 0.08em; background: #b8322e; color: #fff; text-shadow: none; }
+.cin-banner-sub { margin-top: 2px; font-size: clamp(13px, 3.6vh, 17px); color: #e6e0cc; letter-spacing: 0.05em; text-shadow: 0 1px 4px rgba(0,0,0,0.9); }
+.cin-banner.last .cin-banner-r { color: #ffd27a; }
+@keyframes cin-banner-in { 0% { opacity: 0; transform: scale(1.18); filter: blur(3px); } 9% { opacity: 1; transform: scale(1); filter: blur(0); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes cin-banner-line { 0% { transform: scaleX(0); } 14% { transform: scaleX(1); } 100% { transform: scaleX(1); } }
+@keyframes cin-banner-out { 0%, 78% { opacity: 1; transform: translateY(-50%); } 100% { opacity: 0; transform: translateY(calc(-50% - 14px)); } }
+/* ラウンドの回答の結果：×で次のラウンドへ・出さなかった答え */
+.cin-res-row.retry .m { color: #ff8a7a; }
+.cin-res-row.prev { opacity: 0.72; }
+.cin-res-row.skip { opacity: 0.6; }
+.cin-pop-res.retry { font-size: 1em; font-weight: 600; color: #9fd3ff; max-width: 34em; }
+.cin-final-row.done { opacity: 0.6; }
+.cin-final-btn.part { border-color: rgba(232,199,106,0.6); }
+.cin-ltab.retry .cin-ltab-st { color: #ff9b8c; }
+.cin-sep.cin-final-sent.retry { border-color: rgba(159,211,255,0.5); }

@@ -404,6 +404,8 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       if (closed || document.hidden || clockPaused() || engine.done(slot.state)) return;
       const st = engine.stage(slot.state);
       if (!st.time || !heroActive()) return;
+      // 手の中で段が進んだのに描き直しがまだの時（インサイトの全チーム回答で次のラウンドへ等）：古い残り時間のまま締切にしない
+      if (`${st.label}|${String((slot.state as { stage?: string }).stage ?? '')}` !== stageKey) { sync(); return; }
       // 会場の時間の競技：考え終えた NPC から準備完了にする（全員が整えば締切を待たずに次へ）
       if (releaseNpcs(false)) { sync(); return; }
       const before = slot.stageLeft;
@@ -460,6 +462,8 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       (window as unknown as { __fcRender?: () => void }).__fcRender = () => render();
       // 開発版のみ：画面の自動確認から主人公の手を出す（会場の時間の受付など、指で歩かせにくい所の確認用）
       (window as unknown as { __fcSubmit?: (m: unknown) => void }).__fcSubmit = (m) => ui.submit(m);
+      // 開発版のみ：NPC の手を出す（インサイトのラウンドの回答など、仲間の賛成がいる所の確認用）
+      (window as unknown as { __fcNpc?: (p: CharId, m: unknown) => boolean }).__fcNpc = (p, m) => ui.npc!(p, m);
       // 開発版のみ：主人公の手を CPU と同じ考え方で 1 手進める（長い競技の自動確認用）
       w.__fcAuto = () => {
         if (closed || engine.done(slot.state) || !engine.pending(slot.state).includes('hero')) return false;
