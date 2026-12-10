@@ -7,7 +7,7 @@ const { chromium, devices } = require('playwright');
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const res = []; const check = (n, ok, d = '') => { res.push(ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
   const ONLY = process.env.ONLY;
-  const cases0 = [['朝の番組（生活棟）', 'show'], ['朝の番組（奈落棟）', 'showp'], ['告白部屋（夜）', 'conf'], ['合コンの夜（夕食）', 'goukon']];
+  const cases0 = [['朝の番組（生活棟）', 'show'], ['朝の番組（奈落棟）', 'showp'], ['告白部屋（夜）', 'conf'], ['告白部屋（奈落棟）', 'confp'], ['合コンの夜（夕食）', 'goukon']];
   const cases = ONLY ? cases0.filter((c) => c[1] === ONLY) : cases0;
   for (const [label, tag] of cases) {
     const ctx = await browser.newContext({ ...dev, deviceScaleFactor: 1 });
@@ -20,7 +20,7 @@ const { chromium, devices } = require('playwright');
     await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
     await page.getByRole('button', { name: label }).tap();
     const seen = new Set();
-    const shot = async (k) => { if (out && !seen.has(`shot_${k}`)) { seen.add(`shot_${k}`); await page.waitForTimeout(k === 'reveal' || k === 'rankTop' || k === 'clip' ? 2600 : 700); await page.screenshot({ path: `${out}/tv_${tag}_${k}.png` }); } };
+    const shot = async (k) => { if (out && !seen.has(`shot_${k}`)) { seen.add(`shot_${k}`); await page.waitForTimeout(k === 'reveal' || k === 'rankTop' || k === 'clip' ? 2600 : k === 'camclip' ? 3400 : 700); await page.screenshot({ path: `${out}/tv_${tag}_${k}.png` }); } };
     let done = false;
     for (let i = 0; i < 900 && !done; i++) {
       await page.waitForTimeout(140);
@@ -29,7 +29,7 @@ const { chromium, devices } = require('playwright');
         const tv = s.tv || {};
         return { shown: (tv.shown || []).includes(s.day), conf: (tv.confCalled || []).includes(s.day), gk: !!tv.goukon, day: s.day, modal: !!document.querySelector('.layer:not(.layer-passive)') };
       });
-      if (st && !st.modal && ((tag.startsWith('show') && st.shown) || (tag === 'conf' && st.conf) || (tag === 'goukon' && st.gk))) { done = true; break; }
+      if (st && !st.modal && ((tag.startsWith('show') && st.shown) || (tag.startsWith('conf') && st.conf) || (tag === 'goukon' && st.gk))) { done = true; break; }
       const k = await page.evaluate(() => {
         const ov = document.querySelector('.tv-ov');
         if (ov) {
@@ -37,10 +37,15 @@ const { chromium, devices } = require('playwright');
           const pk = [...ov.querySelectorAll('.tv-pick')];
           if (pk.length) return 'cfpick';
           if (ov.classList.contains('cf-ov')) return 'cf';
+          if (m === 'clip' && ov.querySelector('.tv-clip.cam')) return ov.querySelector('.tv-head-b') ? 'camclip' : 'camwait';
           if (m === 'rank' && ov.querySelector('.tv-row.lit[data-rank="1"]')) return 'rankTop';
           if (m === 'rank' && ov.querySelectorAll('.tv-row.lit').length >= 3) return 'rank';
           return m;
         }
+        if (document.querySelector('.gk-answer')) return 'answer';
+        if (document.querySelector('.gk-cmd')) return 'kingcmd';
+        if (document.querySelector('.gk-topic-stage')) return 'topic';
+        if (document.querySelector('.gk-king')) return 'king';
         if (document.querySelector('.gk-drinks')) return 'drink';
         if (document.querySelector('.gk-seats')) return 'seat';
         if (document.querySelector('.gk-cards')) return 'card';
@@ -51,12 +56,20 @@ const { chromium, devices } = require('playwright');
       });
       if (!k) continue;
       seen.add(k);
-      if (['wide', 'talk', 'clip', 'rank', 'rankTop', 'cfpick', 'cf', 'drink', 'seat', 'card', 'reveal'].includes(k)) await shot(k);
+      if (k === 'camwait') continue;
+      if (['wide', 'talk', 'clip', 'camclip', 'rank', 'rankTop', 'cfpick', 'cf', 'drink', 'seat', 'card', 'reveal', 'answer', 'kingcmd', 'topic', 'king'].includes(k)) await shot(k);
+      if (k === 'answer' || k === 'topic' || k === 'king') {
+        const ovf = await page.evaluate(() => [...document.querySelectorAll('.gk-ans span, .gk-topic-q, .gk-topic-title, .gk-king-cmd span')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1; }).map((e) => e.textContent));
+        if (ovf.length) check(`${label}：合コンの札が画面からはみ出さない`, false, ovf.join(' / '));
+      }
       if (k === 'story' && tag === 'goukon') await shot('story');
       await page.evaluate((k) => {
         const click = (el) => el && el.click();
         if (k === 'cfpick') { const ps = [...document.querySelectorAll('.tv-ov .tv-pick')]; click(ps[ps.length > 3 ? 1 : 0]); return; }
-        if (['wide', 'talk', 'clip', 'rank', 'rankTop', 'cf'].includes(k)) { click(document.querySelector('.tv-ov')); return; }
+        if (['wide', 'talk', 'clip', 'camclip', 'rank', 'rankTop', 'cf'].includes(k)) { click(document.querySelector('.tv-ov')); return; }
+        if (k === 'answer') { const as = [...document.querySelectorAll('.gk-ans')]; click(as[(window.__gkN = (window.__gkN || 0) + 1) % as.length]); return; }
+        if (k === 'kingcmd') { const cs = [...document.querySelectorAll('.gk-cmd')]; click(cs[0]); return; }
+        if (k === 'topic' || k === 'king') { click(document.querySelector('.gk-ov')); return; }
         if (k === 'drink') { click(document.querySelector('.gk-drink')); return; }
         if (k === 'seat') { click(document.querySelector('.gk-slot:not(.me)')); return; }
         if (k === 'card') { click(document.querySelector('.gk-card:not(.off)') || document.querySelector('.gk-none')); return; }
@@ -76,11 +89,13 @@ const { chromium, devices } = require('playwright');
     check(`${label}：最後まで進んだ`, done, [...seen].filter((x) => !x.startsWith('shot_')).join(','));
     if (tag.startsWith('show')) {
       check(`${label}：引き・名場面・ランキングが出た`, seen.has('wide') && seen.has('clip') && seen.has('rank'));
+      if (tag === 'show') check(`${label}：館のカメラの映像（頭の上の吹き出し）が出た`, seen.has('camclip'));
       check(`${label}：票が決まった`, !!fin.votes && Object.keys(fin.votes).length >= 8, String(JSON.stringify(fin.votes)).slice(0, 120));
       check(`${label}：スクリーンの部屋にいる`, fin.room === (tag === 'show' ? 'dining' : 'prison_cells'), fin.room);
     }
-    if (tag === 'conf') check(`${label}：答えが記録された`, Array.isArray(fin.conf) && fin.conf.length === 3, JSON.stringify(fin.conf));
+    if (tag.startsWith('conf')) check(`${label}：答えが記録された（3 つとも人の名前）`, Array.isArray(fin.conf) && fin.conf.length === 3 && fin.conf.every((c) => !!c.who), JSON.stringify(fin.conf));
     if (tag === 'goukon') check(`${label}：一杯目・席替え・札・公開を通った`, ['drink', 'seat', 'card', 'reveal'].every((x) => seen.has(x)) && !!fin.gk && fin.gk.heroPlayed, JSON.stringify(fin.gk && fin.gk.pairs));
+    if (tag === 'goukon') check(`${label}：お題カード 3 枚と王様ゲームを通った`, seen.has('topic') && seen.has('answer') && (seen.has('king') || seen.has('kingcmd')), JSON.stringify(fin.gk && fin.gk.moments));
     check(`${label}：画面のエラーがない`, errs.length === 0, errs.slice(0, 3).join(' | '));
     await ctx.close();
   }

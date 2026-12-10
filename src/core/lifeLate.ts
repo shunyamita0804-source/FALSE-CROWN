@@ -4,7 +4,7 @@
  *   その人が知っていて主人公が知らない同盟があれば、手紙に書いてある（後半の同盟の読み合いの手がかり）。
  * - 空いた部屋：脱落の翌朝、脱落した人と仲のよかった人が一言つぶやく。
  * - 決勝前夜：最後の 2 人になった夜、相手と話す。握手を求めるか、「明日は手加減しない」と言うか。
- * - 夜の抜け出し：消灯後、暗いリビングを歩いて、見回りロボットのカメラに映らないように行き先へ行く（core/sneak.ts）。
+ * - 夜の抜け出し：消灯後、暗いリビングを歩いて、壁の固定カメラに映らないように行き先へ行く（core/sneak.ts）。
  *   夜に起きている人と会う話は core/nightOut.ts。ここは、ついて来る人と、冷蔵庫の夜食と、見つかった時の罰（メダル 1 枚）。
  * 主人公への補正は無い。乱数は日で決まる派生乱数だけ。
  */
@@ -38,7 +38,7 @@ export const LATE = {
 
 type Pair = { lo: string; hi: string };
 interface LatePerson { letter: Pair; miss: string; eve: Pair & { shake: string; rival: string } }
-/** act：1 回だけロボットを足止めする。safe：巡回の道筋が見える。slow：ロボットが遅くなる（どれも、その時の台詞） */
+/** act：1 回だけカメラを止める。safe：カメラの届く範囲が見える。slow：首振りが遅くなる（どれも、その時の台詞） */
 interface SneakBuddy { invite: string; refuse: string; act?: string; safe?: string; slow?: string; end: string; call?: string }
 const DATA = lateJson as unknown as { people: Partial<Record<NpcId, LatePerson>>; sneak: Partial<Record<NpcId, SneakBuddy>> };
 

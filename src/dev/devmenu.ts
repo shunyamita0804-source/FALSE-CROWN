@@ -583,8 +583,8 @@ export function devMenu(): Promise<GameState | null> {
      * リアリティ番組（app/tvshow.ts、2026-12-10）：show＝DAY2 の朝 8:19（昨夜の告白と NPC の本音の見本入り）、
      * conf＝DAY2 の夜 21:05 にすぐ呼ばれる、goukon＝DAY2 の 19:29 にすぐ始まる（セリーヌかランスを生活棟に入れる）
      */
-    const tvCase = async (kind: 'show' | 'showPrison' | 'conf' | 'goukon') => {
-      const wing = kind === 'showPrison' ? 'prison' : 'living';
+    const tvCase = async (kind: 'show' | 'showPrison' | 'conf' | 'confPrison' | 'goukon') => {
+      const wing = kind === 'showPrison' || kind === 'confPrison' ? 'prison' : 'living';
       const keyIn = (x: GameState) => (['npc_19_celine', 'npc_18_lance'] as NpcId[]).some((id) => x.actors[id]?.alive);
       let s: GameState | null = null;
       // 合コンはセリーヌかランスが抽選に入った大会で（入らなければ引き直す）
@@ -593,11 +593,16 @@ export function devMenu(): Promise<GameState | null> {
       const tv = tvOf(s);
       const others = NPC_IDS.filter((id) => s.actors[id]?.alive);
       if (kind.startsWith('show')) {
-        tv.conf[s.day - 1] = [{ kind: 'trust', who: others[0] }];
+        // 翌朝の言い分（警戒と言われた人が話しかけてくる）も見られるように、同じ棟の人を警戒に入れる
+        const mate = others.find((id) => s.actors[id].house === s.actors.hero.house && id !== others[0]);
+        tv.conf[s.day - 1] = [{ kind: 'trust', who: others[0] }, ...(mate ? [{ kind: 'wary' as const, who: mate }] : [])];
         tv.confNpc[s.day - 1] = [{ by: others[1], kind: 'wary', who: others[2] }];
+        // 館のカメラの映像（抜け出しで見つかった夜）と、裏切りの名場面も見られるように（12-10）
+        if (kind === 'show') (tv.cam ??= {})[s.day - 1] = [{ kind: 'caught', a: 'hero', b: mate, cam: '03', place: 'fridge' }];
+        s.facts.push({ t: s.simTime, day: s.day - 1, phase: 'main', type: 'betrayal', actors: [others[3], others[4]], text: '' });
         s.phaseLeft = (CLOCK.main - (8 * 60 + 19)) * 1000;
         s.flags.devShow = true;
-      } else if (kind === 'conf') {
+      } else if (kind === 'conf' || kind === 'confPrison') {
         s.phaseLeft = (CLOCK.curfew - (21 * 60 + 5)) * 1000;
         s.flags['arrow:living'] = true;
         s.flags.devConf = true;
@@ -870,7 +875,7 @@ export function devMenu(): Promise<GameState | null> {
         sec('【生活イベント】', 'アロー・ナイト（仮）・誕生日会・番組。DAY2、数秒で始まる',
           row(tag('仮'), b('生活棟 4：4（ボード版）', () => void arrowCase('living44')), b('生活棟 5：3（1 人が見物）', () => void arrowCase('living53')), b('生活棟 ボードの持ち主なし（代わりの人が司会）', () => void arrowCase('livingNoEmily')), b('奈落棟 2：2（手作り版）', () => void arrowCase('prisonHand'))),
           row(tag('仮'), h('small', { class: 'dim' }, '誕生日会'), b('持ちかけから（DAY2 午後）', () => void birthdayCase('ask')), b('言い出し役 4 人がいない棟', () => void birthdayCase('noOrg')), b('夜の会から', () => void birthdayCase('party'))),
-          row(tag('仮'), h('small', { class: 'dim' }, '番組'), b('朝の番組（生活棟）', () => void tvCase('show')), b('朝の番組（奈落棟）', () => void tvCase('showPrison')), b('告白部屋（夜）', () => void tvCase('conf')), b('合コンの夜（夕食）', () => void tvCase('goukon'))),
+          row(tag('仮'), h('small', { class: 'dim' }, '番組'), b('朝の番組（生活棟）', () => void tvCase('show')), b('朝の番組（奈落棟）', () => void tvCase('showPrison')), b('告白部屋（夜）', () => void tvCase('conf')), b('告白部屋（奈落棟）', () => void tvCase('confPrison')), b('合コンの夜（夕食）', () => void tvCase('goukon'))),
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
           row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct')))),

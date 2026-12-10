@@ -8,6 +8,7 @@
  * - 食事の卓の話題（mealAftermath。app/game.ts の eatMeal から）
  * 場面の間は画面の層が時計を止める（playStory・choose）。所要時間のある選択（困りごとの「一緒に探す」など）は、時計を明示して進める。
  */
+import { recordCam } from '../core/tvshow';
 import { G, type StoryLine } from './game';
 import { fillLine, toStory } from './life';
 import { t } from '../i18n/i18n';
@@ -126,6 +127,8 @@ function npcVisitTick(s: GameState): void {
       if (!open) { await G.ui.playStory([{ speaker: 'narrator', text: t('after.visitIgnored', { name }) }]); G.save(); return; }
       // 訪ねてきた人と話した夜は、夜の訪問・抜け出しはしない（1 晩に 1 つ）
       lifeOf(s).nightDay = s.day;
+      // 廊下の固定カメラに、その人が主人公の部屋へ入るところが映る（翌朝の番組。2026-12-10）
+      recordCam(s, { kind: 'visit', a: c.npc, b: 'hero' });
       // 有名な職業の主人公の部屋：扉を開けた時の最初の一言（その人と 1 回だけ。謝り・抗議の夜は出さない）
       const serious = c.why.kind === 'reaction' && ['heroBroke', 'theyBroke'].includes(c.why.r.role);
       const jv = serious ? null : jobVisitLine(s, c.npc);

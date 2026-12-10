@@ -40,10 +40,11 @@ import standAlign from '../data/stand_align.json';
 import { reviewIds } from '../dev/review';
 import { markWearSeen, nightPatternOf, nightWearPattern } from '../ui/art';
 import { RECEPTION, deskSessionOn, receptionStatus } from '../world/reception';
-import { SNEAK, SNEAK_GOALS, robotAt, sneakOf, sneakRoute } from '../core/sneak';
+import { SNEAK, SNEAK_CAMS, SNEAK_GOALS, camFan, camSees, sneakOf } from '../core/sneak';
 import { sneakBuddyLines } from '../core/lifeLate';
 import { NIGHT, NIGHT_ROOMS, nightPeople } from '../core/nightOut';
 import { SNEAK_SIDE } from '../world/access';
+import { wallCamsOf } from '../world/wallcams';
 
 const STAND_ALIGN = standAlign as Record<string, Record<string, { x: number; y: number; k: number }>>;
 /** 確認用の素材（dev/review.ts）に替えた人物。STAND_ALIGN は旧の待機画像のための補正なので、替えた人には使わない */
@@ -121,23 +122,21 @@ export function screenIdleArt(roomId: string): string | null {
   return null;
 }
 
-/** 夜の抜け出しの正式素材（建物②の見回りロボット・UI order9、2026-12-03 受領）。届いていない物は図形で描く */
+/** 共同牢の奥の壁の、朝の番組を映す範囲（部屋の画素：横 x・縦 y・幅・高さ。仕切りの柱より上の石壁） */
+const PRISON_PROJ = [900, 40, 920, 142] as const;
+
+/**
+ * 夜の抜け出しの正式素材（UI order9、2026-12-03 受領）。届いていない物は図形で描く。
+ * 見回りロボット（props/sneak/robot_*）は 12-10 にやめて固定カメラにした。カメラの絵は props/camera/cam_<付け方>_<off|on>（建物② 12-10 依頼中）
+ */
 const SNEAK_ART = {
-  robot: 'props/sneak/robot_8dir', shadow: 'props/sneak/robot_shadow', cone: 'ui/sneak/sneak_cone', led: 'ui/sneak/sneak_led',
   ring: 'ui/sneak/sneak_goal_ring', snack: 'ui/sneak/sneak_goal_snack', voice: 'ui/sneak/sneak_goal_voice',
   alertBase: 'ui/sneak/sneak_alert_base', alertRing: 'ui/sneak/sneak_alert_ring', stun: 'ui/sneak/sneak_stun_fx', vignette: 'ui/sneak/sneak_caught_vignette',
   // UI 1203_6（夜の館の印、同日受領）：明かりの部屋の行き先の絵、聞き取りの印の地と緑の輪、起きている人の足元の光
   light: 'ui/sneak/sneak_goal_light', listenBase: 'ui/sneak/sneak_listen_base', listenRing: 'ui/sneak/sneak_listen_ring', meetGlow: 'ui/sneak/sneak_meet_glow',
 } as const;
-/** ロボットの絵：1 コマ 256、向きは 右・右下・下・左下・左・左上・上・右上。床との接点とレンズの中心（納品の lens_positions.json）。表示は半分 */
-const ROBOT_FOOT = [128, 176] as const;
-const ROBOT_LENS: readonly (readonly [number, number])[] = [[180, 143], [164, 157], [128, 164], [92, 157], [76, 143], [92, 127], [128, 118], [164, 127]];
-const ROBOT_SCALE = 0.5;
-/** カメラの光の絵：左の中央が光の出る点、長さ 1000px */
-const CONE_LEN = 1000;
 interface SneakArt {
-  robot?: Phaser.GameObjects.Image; shadow?: Phaser.GameObjects.Image; cone?: Phaser.GameObjects.Image; coneMask?: Phaser.GameObjects.Graphics;
-  led?: Phaser.GameObjects.Image; stun?: Phaser.GameObjects.Image; alertBase?: Phaser.GameObjects.Image; alertRing?: Phaser.GameObjects.Image; listenRing?: Phaser.GameObjects.Image; listenBase?: Phaser.GameObjects.Image;
+  cams?: Phaser.GameObjects.Image[]; stuns?: Phaser.GameObjects.Image[]; alertBase?: Phaser.GameObjects.Image; alertRing?: Phaser.GameObjects.Image; listenRing?: Phaser.GameObjects.Image; listenBase?: Phaser.GameObjects.Image;
   marks: Map<string, Phaser.GameObjects.Image[]>; arc: Record<string, number>;
 }
 
@@ -145,6 +144,8 @@ export class FieldScene extends Phaser.Scene {
   private view!: LogicalView;
   private roomId = '';
   private roomObjects: Phaser.GameObjects.GameObject[] = [];
+  /** 館の固定カメラの絵（world/wallcams.ts。夜の抜け出しの間のリビングは updateSneak が首を振る絵を描くので隠す） */
+  private wallCamObjs: Phaser.GameObjects.Image[] = [];
   private roomTextures: string[] = [];
   private loading = new Set<string>();
   /** 読み込みに失敗した絵（読みに行き直さない。部屋の絵がそろうのを待つ時は、済んだものとみなす） */
@@ -175,6 +176,8 @@ export class FieldScene extends Phaser.Scene {
   private receptionView: { screen: Phaser.GameObjects.Text; status: Phaser.GameObjects.Text; last: string; maxW: number } | null = null;
   /** 館内スクリーンの画面の範囲（ワールドの px）。中身は ui/worldscreen.ts の DOM の板 */
   private screenBoard: { x: number; y: number; w: number; h: number } | null = null;
+  /** 共同牢の奥の壁に映す投影の光（朝の番組の間だけ） */
+  private projGlow: Phaser.GameObjects.Graphics | null = null;
   /** 会議室の大画面の光（映している間だけ見せる） */
   private screenGlow: Phaser.GameObjects.Image | null = null;
   /** 館内スクリーンのいつもの画面（ひび割れの王冠のロゴ。何も映していない間だけ見せる） */
@@ -873,20 +876,31 @@ export class FieldScene extends Phaser.Scene {
     for (const l of fx.labels.values()) l.destroy();
     for (const n of fx.glows) n.destroy();
     const a = fx.art;
-    for (const o of [a.robot, a.shadow, a.cone, a.coneMask, a.led, a.stun, a.alertBase, a.alertRing, a.listenRing, a.listenBase]) o?.destroy();
+    for (const o of [...(a.cams ?? []), ...(a.stuns ?? []), a.alertBase, a.alertRing, a.listenRing, a.listenBase]) o?.destroy();
     for (const l of a.marks.values()) for (const o of l) o.destroy();
     this.sneakFx = null;
+    for (const im of this.wallCamObjs) if (im.active) { im.setVisible(true); for (const o of (im.getData('led') as Phaser.GameObjects.Shape[]) ?? []) o.setVisible(true); }
   }
 
   /** 確認用：夜の抜け出しの絵が出ているか */
   sneakFxOn(): boolean { return !!this.sneakFx; }
-  /** 確認用：見回りロボットの位置（マス）・向き（度）・見つかりかけの度合い */
-  sneakProbe(): { x: number; y: number; a: number; meter: number; stun: number } | null {
+  /** 確認用：固定カメラの向き（度）・止まっている残り・見つかりかけの度合い。spot は、いまどれかのカメラに映る床のマス */
+  sneakProbe(): { cams: { a: number; stun: number; alert: number }[]; meter: number; stun: number; spot: { x: number; y: number } | null } | null {
     const s = G.state;
     const st = s ? sneakOf(s) : undefined;
-    if (!s || !st || st.u < 0) return null;
-    const r = robotAt(st, sneakRoute(collisionOf(s, SNEAK.room), st.loop));
-    return { x: r.x, y: r.y, a: st.a, meter: st.meter, stun: st.stun };
+    if (!s || !st) return null;
+    const grid = collisionOf(s, SNEAK.room);
+    let spot: { x: number; y: number } | null = null;
+    // 映る床のうち、カメラから 3〜5 マスの所（近すぎず、遠すぎない）
+    for (let i = 0; i < SNEAK_CAMS.length && !spot; i++) {
+      const c = SNEAK_CAMS[i];
+      for (const d of [4, 3, 5]) {
+        const r = (st.cams[i].a * Math.PI) / 180;
+        const p = { x: Math.round(c.x + Math.cos(r) * d), y: Math.round(c.y + Math.sin(r) * d) };
+        if (grid[p.y]?.[p.x] === false && camSees(st, i, grid, p)) { spot = p; break; }
+      }
+    }
+    return { cams: st.cams.map((c) => ({ a: c.a, stun: c.stun, alert: c.alert })), meter: st.meter, stun: Math.max(0, ...st.cams.map((c) => c.stun)), spot };
   }
 
   /**
@@ -970,12 +984,13 @@ export class FieldScene extends Phaser.Scene {
       } else this.requestAssets(keys);
     }
     if (side) { this.sneakFx.g.clear(); this.sneakFx.top.clear(); this.sneakFx.bot.clear(); return; }
+    // 壁のカメラは、首を振る絵（下で描く）に替える
+    for (const im of this.wallCamObjs) if (im.visible) { im.setVisible(false); for (const o of (im.getData('led') as Phaser.GameObjects.Shape[]) ?? []) o.setVisible(false); }
     const { g, bot, top } = this.sneakFx;
     g.clear(); bot.clear(); top.clear();
     const now = this.time.now;
     const cx = (x: number) => (x + 0.5) * TILE, cy = (y: number) => (y + 0.7) * TILE;
     const grid = collisionOf(s, this.roomId);
-    const route = sneakRoute(grid, st.loop);
     // 行き先の印（まだ済ませていない所だけ。ゆっくり明滅する輪）：冷蔵庫、書斎の入口の話し声、明かりのついた部屋の入口
     const marks: { id: string; text: string; x: number; y: number; warm?: boolean }[] = [];
     if (!st.found.includes('fridge')) marks.push({ id: 'fridge', text: t('late.goal.fridge'), ...SNEAK_GOALS.fridge.mark });
@@ -1018,100 +1033,87 @@ export class FieldScene extends Phaser.Scene {
       g.fillStyle(col, 0.18 + 0.12 * k);
       g.fillCircle(cx(m.x), cy(m.y), 18);
     });
-    // 巡回の道筋（道筋を読める人が一緒の時だけ）
-    if (st.buddy && sneakBuddyLines(st.buddy)?.safe) {
-      g.fillStyle(0x8fd8ff, 0.5);
-      for (const p of route) g.fillCircle(cx(p.x), cy(p.y), 4);
-    }
-    const hideRobot = () => { for (const o of [art.robot, art.shadow, art.cone, art.led, art.stun]) o?.setVisible(false); };
-    if (st.u < 0 || !route.length) { hideRobot(); return; }
-    const r = robotAt(st, route);
-    const rx = cx(r.x), ry = cy(r.y);
-    const rad = (d: number) => (d * Math.PI) / 180;
-    const stunned = st.stun > 0;
-    const la = rad(st.a);
-    // ロボットの絵（向きは 8 方向のコマ）とレンズの位置。絵が無い時は図形の丸
-    const useArt = has('robot');
-    const dir = Math.round((((st.a % 360) + 360) % 360) / 45) % 8;
-    const footY = ry + 10;
-    const lens = useArt
-      ? { x: rx + (ROBOT_LENS[dir][0] - ROBOT_FOOT[0]) * ROBOT_SCALE, y: footY + (ROBOT_LENS[dir][1] - ROBOT_FOOT[1]) * ROBOT_SCALE }
-      : { x: rx + Math.cos(la) * 17, y: ry + Math.sin(la) * 17 };
-    // カメラの光：扇形を細かい線に分けて、家具・壁に当たった所で切る
-    const hot = Math.min(1, st.meter * 1.3);
-    const col = Phaser.Display.Color.GetColor(255, Math.round(242 - 170 * hot), Math.round(176 - 130 * hot));
-    const maskable = has('cone') && this.game.renderer.type === Phaser.WEBGL;
-    if (!stunned) {
-      const pts: Phaser.Math.Vector2[] = [new Phaser.Math.Vector2(lens.x, lens.y)];
-      const N = 22;
-      for (let i = 0; i <= N; i++) {
-        const a = rad(st.a - SNEAK.half + (2 * SNEAK.half * i) / N);
-        let d = 0;
-        while (d < SNEAK.range) {
-          const nx = Math.round(r.x + Math.cos(a) * (d + 0.2)), ny = Math.round(r.y + Math.sin(a) * (d + 0.2));
-          if (grid[ny]?.[nx] !== false) break;
-          d += 0.2;
-        }
-        pts.push(new Phaser.Math.Vector2(lens.x + Math.cos(a) * d * TILE, lens.y + Math.sin(a) * d * TILE));
+    // 固定カメラ（2026-12-10 本人：見回りロボットをやめてカメラに一本化）。首振りの範囲（クロエ・ユリアが一緒の時だけ床に出る）
+    const showReach = !!(st.buddy && sneakBuddyLines(st.buddy)?.safe);
+    const px = (p: { x: number; y: number }) => new Phaser.Math.Vector2(cx(p.x), cy(p.y));
+    const seeing = st.meter > 0.02 ? st.by ?? -1 : -1;
+    SNEAK_CAMS.forEach((c, i) => {
+      const cs = st.cams[i];
+      if (!cs) return;
+      const stunned = cs.stun > 0;
+      const lens = { x: c.px, y: c.py + 14 };
+      if (showReach) {
+        const reach = camFan(grid, c, c.a0, 36, c.sweep + SNEAK.half);
+        g.lineStyle(2, 0x8fd8ff, 0.45);
+        g.strokePoints([px(c), ...reach.map(px)], true);
+        g.fillStyle(0x8fd8ff, 0.06);
+        g.fillPoints([px(c), ...reach.map(px)], true);
       }
-      if (maskable) {
-        // 正式の光の絵（先へ行くほど薄く、縁がぼける）を、家具で切った扇の形で切り抜く
-        if (!art.cone) {
-          art.coneMask = this.make.graphics({}, false);
-          art.cone = this.add.image(0, 0, `asset:${SNEAK_ART.cone}`).setOrigin(0, 0.5).setDepth(8410).setBlendMode(Phaser.BlendModes.ADD);
-          art.cone.enableFilters();
-          art.cone.filters!.external.addMask(art.coneMask);
+      // カメラの光：扇形を細かい線に分けて家具・壁で切る。近いほど明るい 3 段（絵を使わず図形で。マスクを 5 枚使うと重いため）
+      if (!stunned) {
+        const hot = i === seeing ? Math.min(1, st.meter * 1.3) : 0;
+        const col = cs.alert > 0 || hot > 0 ? Phaser.Display.Color.GetColor(255, Math.round(200 - 150 * hot), Math.round(140 - 110 * hot)) : 0xfff0b8;
+        const fan = camFan(grid, c, cs.a);
+        const base = px(c);
+        for (const [k, a] of [[1, 0.1], [0.68, 0.09], [0.38, 0.1]] as const) {
+          const pts = [base, ...fan.map((f) => {
+            const d = Math.hypot(f.x - c.x, f.y - c.y), lim = c.range * k;
+            const r = d > lim ? lim / d : 1;
+            return px({ x: c.x + (f.x - c.x) * r, y: c.y + (f.y - c.y) * r });
+          })];
+          g.fillStyle(col, a + 0.12 * hot);
+          g.fillPoints(pts, true);
         }
-        art.coneMask!.clear().fillStyle(0xffffff, 1).fillPoints(pts, true);
-        art.cone.setVisible(true).setPosition(lens.x, lens.y).setRotation(la).setScale((SNEAK.range * TILE) / CONE_LEN).setTint(col).setAlpha(0.62 + 0.3 * hot);
+        g.lineStyle(2, col, 0.32 + 0.3 * hot);
+        g.strokePoints([base, ...fan.map(px)], true);
+        // 壁の上のレンズから床へ落ちる、うすい光の筋
+        const l0 = px(fan[0]), l1 = px(fan[fan.length - 1]);
+        g.fillStyle(col, 0.07 + 0.06 * hot);
+        g.fillTriangle(lens.x, lens.y, (l0.x + base.x) / 2, (l0.y + base.y) / 2, (l1.x + base.x) / 2, (l1.y + base.y) / 2);
+      }
+      // カメラ本体：正式の絵（建物② 固定カメラ、12-10 依頼中）が届くまでは図形。壁の金具＋黒紺の筒＋金の帯＋レンズ
+      const key = `asset:props/camera/cam_${c.mount}_${Math.floor(now / 500) % 2 ? 'on' : 'off'}`;
+      if (this.textures.exists(key)) {
+        art.cams ??= [];
+        art.cams[i] ??= this.add.image(0, 0, key).setDepth(8406);
+        art.cams[i].setTexture(key).setPosition(c.px, c.py).setDisplaySize(72, 72).setVisible(true);
       } else {
-        g.fillStyle(col, 0.26 + 0.2 * hot);
-        g.fillPoints(pts, true);
-        g.lineStyle(2, col, 0.5);
-        g.strokePoints(pts, true);
+        const rad = (cs.a * Math.PI) / 180;
+        // 奥の壁のカメラは下を向いて見えるので、筒の向きは横の成分だけ傾ける
+        const side = c.mount.startsWith('side');
+        const dx = side ? Math.cos(rad) : Math.cos(rad) * 0.7, dy = side ? Math.sin(rad) * 0.5 + 0.25 : 0.75;
+        const n = Math.hypot(dx, dy) || 1;
+        const ux = dx / n, uy = dy / n;
+        const bx = c.px, by = c.py;
+        top.fillStyle(0x111522, 0.95);
+        top.fillRect(bx - 4, by - 18, 8, 14);
+        top.fillStyle(0xb8964e, 1);
+        top.fillRect(bx - 9, by - 22, 18, 5);
+        const fx = bx + ux * 16, fy = by + uy * 16;
+        top.lineStyle(17, 0x1b2238, 1);
+        top.lineBetween(bx - ux * 6, by - uy * 6, fx, fy);
+        top.lineStyle(3, 0xc9a659, 1);
+        top.lineBetween(bx + ux * 2 - uy * 8.5, by + uy * 2 + ux * 8.5, bx + ux * 2 + uy * 8.5, by + uy * 2 - ux * 8.5);
+        top.fillStyle(0x05070d, 1);
+        top.fillCircle(fx, fy, 7);
+        top.fillStyle(0x6f8cc8, 0.7);
+        top.fillCircle(fx - 2, fy - 2, 2.2);
+        lens.x = fx; lens.y = fy;
       }
-    } else art.cone?.setVisible(false);
-    // カメラの灯り（暗がりの上に出す）：緑＝巡回中、黄の点滅＝止まってこちらを探している、赤＝映っている、桃色の点滅＝足止め中
-    const led = stunned ? (Math.floor(now / 160) % 2 ? 0xff7ad0 : 0x70304f) : (st.alert ?? 0) > 0 ? (Math.floor(now / 120) % 2 ? 0xffd84a : 0x806a20) : st.meter > 0.05 ? 0xff4038 : 0x5cff9a;
-    if (useArt) {
-      // ロボット本体は人と同じく足元の順で重ねる（ソファの後ろを通る時は、ソファに隠れる）
-      if (!art.robot) {
-        const tex = this.textures.get(`asset:${SNEAK_ART.robot}`);
-        for (let i = 0; i < 8; i++) if (!tex.has(`d${i}`)) tex.add(`d${i}`, 0, i * 256, 0, 256, 256);
-        art.robot = this.add.image(0, 0, `asset:${SNEAK_ART.robot}`, 'd0').setOrigin(ROBOT_FOOT[0] / 256, ROBOT_FOOT[1] / 256).setScale(ROBOT_SCALE);
-        if (has('shadow')) art.shadow = this.add.image(0, 0, `asset:${SNEAK_ART.shadow}`).setDisplaySize(80, 32);
-      }
-      const depth = (r.y + 1) * TILE - 10;
-      art.robot.setVisible(true).setFrame(`d${dir}`).setPosition(rx, footY).setDepth(depth);
-      art.shadow?.setVisible(true).setPosition(rx, footY + 2).setDepth(depth - 1);
-      if (has('led')) {
-        art.led ??= this.add.image(0, 0, `asset:${SNEAK_ART.led}`).setDepth(8420).setBlendMode(Phaser.BlendModes.ADD);
-        art.led.setVisible(true).setPosition(lens.x, lens.y).setDisplaySize(30, 30).setTint(led);
-      }
-    } else {
-      bot.setDepth((r.y + 1) * TILE - 10);
-      bot.fillStyle(0x000000, 0.35);
-      bot.fillEllipse(rx, ry + 9, 64, 24);
-      bot.fillStyle(0x2b3140, 1);
-      bot.fillCircle(rx, ry, 26);
-      bot.lineStyle(3, 0x8a94a8, 1);
-      bot.strokeCircle(rx, ry, 26);
-      bot.fillStyle(0x4a5368, 1);
-      bot.fillCircle(rx, ry, 15);
-      bot.fillStyle(0x10141e, 1);
-      bot.fillCircle(lens.x, lens.y, 9);
-    }
-    if (!art.led) {
+      // 灯り：赤のゆっくりした点滅＝録画中、黄の点滅＝こちらを探している、赤く強く＝映っている、桃色の点滅＝止まっている
+      const led = stunned ? (Math.floor(now / 160) % 2 ? 0xff7ad0 : 0x70304f) : cs.alert > 0 ? (Math.floor(now / 120) % 2 ? 0xffd84a : 0x806a20) : i === seeing ? 0xff4038 : Math.floor(now / 700) % 2 ? 0xff5a4a : 0x6a2420;
+      const lx = c.px + (c.mount === 'side_r' ? -14 : c.mount === 'side_l' ? 14 : 12), ly = c.py - 12;
       top.fillStyle(led, 0.35);
-      top.fillCircle(lens.x, lens.y, 11);
+      top.fillCircle(lx, ly, 8);
       top.fillStyle(led, 1);
-      top.fillCircle(lens.x, lens.y, 5);
-    }
-    // 足止め中（ロザリーのポーズに見とれている）：ロボットの上に桃色のハートとキラキラ
-    if (stunned && has('stun')) {
-      art.stun ??= this.add.image(0, 0, `asset:${SNEAK_ART.stun}`).setDisplaySize(64, 48).setDepth(8420);
-      art.stun.setVisible(true).setPosition(rx, footY - 52 - 3 * Math.sin(now / 200)).setAlpha(Math.floor(now / 240) % 2 ? 1 : 0.7);
-    } else art.stun?.setVisible(false);
+      top.fillCircle(lx, ly, 3.5);
+      // 足止め中（ロザリーのポーズに見とれている）：カメラの横に桃色のハートとキラキラ
+      art.stuns ??= [];
+      if (stunned && has('stun')) {
+        art.stuns[i] ??= this.add.image(0, 0, `asset:${SNEAK_ART.stun}`).setDisplaySize(64, 48).setDepth(8420);
+        art.stuns[i].setVisible(true).setPosition(c.px, c.py + 46 - 3 * Math.sin(now / 200)).setAlpha(Math.floor(now / 240) % 2 ? 1 : 0.7);
+      } else art.stuns[i]?.setVisible(false);
+    });
     // 見つかりかけの印（主人公の頭の上。輪が一周すると見つかる）
     const hv = this.actors.get('hero');
     // 書斎の入口で聞き取っている間（緑の輪が一周すると聞き取れる）
@@ -1380,6 +1382,7 @@ export class FieldScene extends Phaser.Scene {
         }
         this.addFurniture(room.id);
         this.addDecals(room);
+        this.addWallCams(room);
         this.addToiletView(room);
       }
     } else {
@@ -1466,6 +1469,7 @@ export class FieldScene extends Phaser.Scene {
     // 速報の中身は、スクリーンの上に重ねる板（ui/broadcast.ts・ui/worldscreen.ts）に出す
     this.screenGlow = null;
     this.screenIdle = null;
+    this.projGlow = null;
     if (room.id === 'dining' || room.id === 'main_arena') {
       const b = furnitureOf(room.id)?.board;
       const [x0, y0, w, hh] = b ? [b.x, b.y, b.width, b.height] : MONITOR_RECT;
@@ -1496,6 +1500,16 @@ export class FieldScene extends Phaser.Scene {
         this.screenGlow = this.add.image(0, 0, gk).setOrigin(0).setDepth(0.08).setAlpha(0);
         this.marks.push(this.screenGlow);
       }
+    } else if (room.id === 'prison_cells') {
+      // 共同牢にはスクリーンが無い。朝の番組の時間だけ、天井の投影機で奥の壁に映す（12-10 本人）。
+      // 映している間だけ、壁の上に投影の光（加算のぼかした四角）を出す。いつもは何も見えない
+      this.monitorText = null;
+      const [x, y, w, hh] = PRISON_PROJ;
+      this.screenBoard = { x, y, w, h: hh };
+      const glow = this.add.graphics().setDepth(0.6).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+      for (let i = 0; i < 6; i++) { glow.fillStyle(0x9fb8ff, 0.05); glow.fillRoundedRect(x - 10 - i * 8, y - 8 - i * 6, w + 20 + i * 16, hh + 16 + i * 12, 14); }
+      this.projGlow = glow;
+      this.marks.push(glow);
     } else { this.monitorText = null; this.screenBoard = null; }
     // 受付室の大画面（470×82）と営業状態の面（110×37）：文字はプログラムで重ねる（絵には書き込まない）
     this.receptionView = null;
@@ -1696,6 +1710,56 @@ export class FieldScene extends Phaser.Scene {
       }
       this.roomObjects.push(this.add.image(0, 0, key).setOrigin(0).setDisplaySize(room.w * TILE, room.ph ?? room.h * TILE).setDepth(0.05));
     }
+  }
+
+  /**
+   * 館の固定カメラ（2026-12-10 本人。world/wallcams.ts）。正式の絵（建物② 固定カメラ、props/camera/cam_<付け方>_off）が
+   * 届くまでは、黒紺の筒＋金の帯＋レンズを描いた仮の絵。録画中の赤い灯りがゆっくり点滅する
+   */
+  private addWallCams(room: RoomDef): void {
+    this.wallCamObjs = [];
+    for (const c of wallCamsOf(room.id)) {
+      const art = `asset:props/camera/cam_${c.mount}_off`;
+      const key = this.textures.exists(art) ? art : this.wallCamTexture(c.mount);
+      const im = this.add.image(c.px, c.py, key).setDepth(1.2).setDisplaySize(64, 64);
+      const lx = c.px + (c.mount === 'side_r' ? -14 : c.mount === 'side_l' ? 14 : 12), ly = c.py - 12;
+      const led = this.add.circle(lx, ly, 3.5, 0xff4a3a, 1).setDepth(1.25);
+      const glow = this.add.circle(lx, ly, 8, 0xff4a3a, 0.3).setDepth(1.24);
+      this.tweens.add({ targets: [led, glow], alpha: 0.15, duration: 700, yoyo: true, repeat: -1, ease: 'Stepped' });
+      this.roomObjects.push(im, led, glow);
+      this.wallCamObjs.push(im);
+      im.setData('led', [led, glow]);
+    }
+  }
+
+  /** 仮のカメラの絵（付け方ごとに 1 枚。64×64 の 2 倍で描く） */
+  private wallCamTexture(mount: string): string {
+    const key = `fx:wallcam:${mount}`;
+    if (this.textures.exists(key)) return key;
+    const c = this.textures.createCanvas(key, 128, 128)!;
+    const x = c.getContext();
+    const deg = mount === 'back_s' ? 90 : mount === 'back_se' ? 55 : mount === 'back_sw' ? 125 : mount === 'side_r' ? 168 : 12;
+    const r = (deg * Math.PI) / 180;
+    // 壁の金具
+    x.fillStyle = '#b8964e'; x.fillRect(46, 18, 36, 9);
+    x.fillStyle = '#141a2a'; x.fillRect(58, 24, 12, 30);
+    x.save();
+    x.translate(64, 58);
+    // 奥の壁のカメラは下向きに見える：横の傾きだけ付けて、縦に少し縮める
+    x.rotate(r);
+    x.scale(1, mount.startsWith('side') ? 1 : 0.92);
+    const gr = x.createLinearGradient(0, -17, 0, 17);
+    gr.addColorStop(0, '#3a4766'); gr.addColorStop(0.45, '#1b2238'); gr.addColorStop(1, '#0b0f1c');
+    x.fillStyle = gr;
+    x.beginPath(); x.roundRect(-20, -17, 58, 34, 15); x.fill();
+    x.strokeStyle = '#c9a659'; x.lineWidth = 5;
+    x.beginPath(); x.moveTo(4, -17); x.lineTo(4, 17); x.stroke();
+    x.fillStyle = '#05070d'; x.beginPath(); x.arc(36, 0, 13, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#8a7340'; x.lineWidth = 3; x.stroke();
+    x.fillStyle = 'rgba(120,150,210,0.75)'; x.beginPath(); x.arc(32, -4, 4, 0, Math.PI * 2); x.fill();
+    x.restore();
+    c.refresh();
+    return key;
   }
 
   /**
@@ -2272,6 +2336,7 @@ export class FieldScene extends Phaser.Scene {
     const ky = cr.height / (wv.height || 1);
     syncWorldScreen(this.roomId, { left: cr.left + (b.x - wv.x) * kx, top: cr.top + (b.y - wv.y) * ky, width: b.w * kx, height: b.h * ky }, { w: b.w, h: b.h });
     const showing = screenShowing(this.roomId);
+    if (this.projGlow?.active) this.projGlow.setVisible(showing);
     // 何も映していない間はロゴ。速報の「中継中」の文字を出す間と、ロゴの絵が無い時だけ文字
     this.monitorText?.setVisible(!showing && (this.monitorLive || !this.screenIdle));
     this.screenIdle?.setVisible(!showing && !this.monitorLive);
