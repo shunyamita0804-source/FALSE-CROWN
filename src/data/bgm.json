@@ -31,15 +31,14 @@
       "gain": 0.263
     },
     "corridor": {
-      "label": "生活棟の廊下",
-      "file": "airport_lounge.mp3",
-      "title": "Airport Lounge",
+      "label": "生活棟の廊下。2026-12-11 に Airport Lounge を朝の番組へ譲って差し替え",
+      "file": "k_backed_vibes_loop.mp3",
+      "title": "Backed Vibes (clean)",
       "loop": true,
-      "xfade": true,
       "by": "incompetech",
       "resume": true,
-      "lufs": -15.7,
-      "gain": 0.432
+      "lufs": -23.0,
+      "gain": 1.0
     },
     "room": {
       "label": "個室",
@@ -114,14 +113,14 @@
       "gain": 0.191
     },
     "prison": {
-      "label": "奈落棟。BGM 一覧 05",
-      "file": "pt_raindrop_loop.mp3",
-      "title": "RainDrop",
+      "label": "奈落棟の朝・夕（夜は prison_night）。2026-12-11 に RainDrop から差し替え",
+      "file": "k_dissappointment_loop.mp3",
+      "title": "Dissappointment",
       "loop": true,
-      "by": "peritune",
+      "by": "incompetech",
       "resume": true,
-      "lufs": -20.1,
-      "gain": 0.716
+      "lufs": -23.0,
+      "gain": 1.0
     },
     "hidden": {
       "label": "隠し部屋、裏ゲーム（Investigation を秘密の取引と共用中。本人の判断待ち）",
@@ -426,6 +425,80 @@
       "by": "peritune",
       "lufs": -9.9,
       "gain": 0.221
+    },
+    "prison_night": {
+      "label": "奈落棟の夜（消灯前後。phase が night・curfew の時）",
+      "file": "k_clean_soul_loop.mp3",
+      "title": "Clean Soul",
+      "loop": true,
+      "by": "incompetech",
+      "resume": true,
+      "lufs": -23.0,
+      "gain": 1.0
+    },
+    "tv_show": {
+      "label": "朝の番組（スクリーン前・奈落棟の共同牢の投影）。始まりに SE の tv_jingle（バババンバン！）を鳴らしてからこの曲へ。代案 Cafe Seaside（自己紹介と重複するので不採用）",
+      "file": "k_tv_airport_lounge_loop.mp3",
+      "title": "Airport Lounge",
+      "loop": true,
+      "by": "incompetech",
+      "lufs": -23.0,
+      "gain": 1.0
+    },
+    "tv_confession": {
+      "label": "告白部屋。代案 Heartbreaking（02B、悲しさが強い）",
+      "file": "k_blue_paint_loop.mp3",
+      "title": "Blue Paint",
+      "loop": true,
+      "by": "incompetech",
+      "lufs": -23.0,
+      "gain": 1.0
+    },
+    "tv_goukon": {
+      "label": "合コンの夜。代案 Backed Vibes（03B、控えめな色気）は廊下に使用",
+      "file": "k_jazz_brunch_loop.mp3",
+      "title": "Jazz Brunch",
+      "loop": true,
+      "by": "incompetech",
+      "lufs": -23.0,
+      "gain": 1.0
+    },
+    "match_ark": {
+      "label": "PANDEMIC ARK の探索。代案 Urban Gauntlet（04B、残り時間が少ない局面向け）",
+      "file": "k_deep_haze_loop.mp3",
+      "title": "Deep Haze",
+      "loop": true,
+      "by": "incompetech",
+      "lufs": -23.0,
+      "gain": 1.0
+    },
+    "ark_council": {
+      "label": "PANDEMIC ARK の会議（議論）",
+      "file": "k_crypto_loop.mp3",
+      "title": "Crypto",
+      "loop": true,
+      "by": "incompetech",
+      "lufs": -23.0,
+      "gain": 1.0
+    },
+    "ark_vote": {
+      "label": "PANDEMIC ARK の匿名投票（会議より重い曲）",
+      "file": "k_constance_loop.mp3",
+      "title": "Constance",
+      "loop": true,
+      "by": "incompetech",
+      "lufs": -23.0,
+      "gain": 1.0
+    },
+    "night_living": {
+      "label": "夜のリビング（生活棟、21:00〜24:00、食堂・トイレ・シャワー）。代案 Cool Vibes（06B）",
+      "file": "k_bossabossa_loop.mp3",
+      "title": "BossaBossa",
+      "loop": true,
+      "by": "incompetech",
+      "resume": true,
+      "lufs": -23.0,
+      "gain": 1.0
     }
   },
   "credits": {
@@ -437,7 +510,6 @@
         "Memories6": "https://peritune.com/blog/2021/06/10/memories6/",
         "Memories6（Piano Solo）": "https://peritune.com/blog/2021/06/10/memories6/",
         "Coffee_Lounge": "https://peritune.com/blog/2016/08/17/coffee_lounge/",
-        "RainDrop": "https://peritune.com/blog/2022/07/11/raindrop/",
         "Recollection": "https://peritune.com/blog/2022/05/03/recollection/",
         "Piano_Refreshing": "https://peritune.com/blog/2016/07/13/piano_refreshing/",
         "Morning Snowfields": "https://peritune.com/blog/2026/01/02/morning_snowfields/",
@@ -472,7 +544,7 @@
     "incompetech": {
       "name": "Kevin MacLeod (incompetech.com)",
       "url": "https://incompetech.com/",
-      "license": "Licensed under Creative Commons: By Attribution 4.0 License\nhttps://creativecommons.org/licenses/by/4.0/",
+      "license": "Licensed under Creative Commons: By Attribution 4.0 License\nhttps://creativecommons.org/licenses/by/4.0/\n変更：2026-12-11 に追加した曲（Airport Lounge・Blue Paint・Jazz Brunch・Backed Vibes (clean)・BossaBossa・Deep Haze・Crypto・Constance・Dissappointment・Clean Soul）は、原曲を抜粋し、末尾と先頭のクロスフェードでループ編集して音量を調整したもの（テンポ・ピッチの変更なし）。",
       "perTitle": "“{title}” Kevin MacLeod (incompetech.com)"
     }
   },
