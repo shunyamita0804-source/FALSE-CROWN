@@ -1,0 +1,139 @@
+{
+  "room_id": "living",
+  "size": [
+    3584,
+    1152
+  ],
+  "character_scale": 0.65,
+  "patch": {
+    "image": "assets/living_right_v2.png",
+    "position": [
+      3072,
+      0
+    ],
+    "size": [
+      512,
+      1152
+    ],
+    "replace_rect": [
+      3072,
+      0,
+      512,
+      1152
+    ]
+  },
+  "door_toilet": {
+    "x": 3504,
+    "y": 388
+  },
+  "door_shower": {
+    "x": 3520,
+    "y": 668
+  },
+  "objects": [
+    {
+      "id": "door_toilet",
+      "kind": "door",
+      "images": {
+        "open": "assets/parts/door_toilet_open.png",
+        "closed": "assets/parts/door_toilet_closed.png"
+      },
+      "position": [
+        3504,
+        388
+      ],
+      "size": [
+        64,
+        234
+      ],
+      "sort_y": 620,
+      "collider": [
+        [
+          3530,
+          608
+        ],
+        [
+          3564,
+          608
+        ],
+        [
+          3564,
+          622
+        ],
+        [
+          3530,
+          622
+        ]
+      ],
+      "collider_when_open": [],
+      "inspect_point": [
+        3472,
+        606
+      ],
+      "leads_to": "toilet_vestibule"
+    },
+    {
+      "id": "door_shower",
+      "kind": "door",
+      "images": {
+        "open": "assets/parts/door_shower_open.png",
+        "closed": "assets/parts/door_shower_closed.png"
+      },
+      "position": [
+        3520,
+        668
+      ],
+      "size": [
+        64,
+        234
+      ],
+      "sort_y": 900,
+      "collider": [
+        [
+          3546,
+          888
+        ],
+        [
+          3580,
+          888
+        ],
+        [
+          3580,
+          902
+        ],
+        [
+          3546,
+          902
+        ]
+      ],
+      "collider_when_open": [],
+      "inspect_point": [
+        3488,
+        886
+      ],
+      "leads_to": "shower_vestibule"
+    }
+  ],
+  "foreground": [
+    {
+      "image": "assets/foreground/front_wall_foreground_right_v2.png",
+      "position": [
+        3072,
+        943
+      ],
+      "replace_rect": [
+        3072,
+        943,
+        512,
+        209
+      ]
+    }
+  ],
+  "integration_notes": [
+    "Replace the right background crop; do not resize the full map.",
+    "Replace the corresponding foreground crop; do not overlay it on the old thick column.",
+    "Remove the old toilet and shower sprites before placing these replacements.",
+    "Other living room objects, foreground segments, walkable and exits remain managed by the existing scene.",
+    "Door positions and hit areas require verification in the running game."
+  ]
+}
