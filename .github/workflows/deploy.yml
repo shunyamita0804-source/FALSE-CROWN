@@ -39,3 +39,6 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        # 公開データが 1GB 近くあり、既定の 10 分で時間切れになった（2026-12-10）。20 分まで待つ
+        with:
+          timeout: 1200000
