@@ -12,16 +12,22 @@ import { choose, fade, h, toast } from '../ui/dom';
 import { bgUrl } from '../ui/art';
 import { setScreenOverride } from '../ui/worldscreen';
 import {
-  openConfession, openStudio, pickDrink, pickPartner, pickSeat, revealPicks, studioName, toastSpark,
-  type ClipView, type Line, type RankRowView,
+  openConfession, openStudio, pickDrink, pickHeroAnswer, pickKingCmd, pickPartner, pickSeat, revealPicks, showKingDraw, showTopicCard, studioName, toastSpark,
+  type ClipView, type Line, type RankRowView, type TopicCardView,
 } from '../ui/tvshow';
+import {
+  GK_DATA, GKT, KING_CMDS, answerers, applyHeroAnswer, applyHeroGesture, applyIdeal, applyKingDo, applyKingRefused, applyNamed, applyPraise, cardOf, drawCards,
+  fillB, gestureTargets, glanceOf, kingAnswer, kingDraw, npcAnswer, npcIdeal, npcKingCmd, twoPerson,
+  type CardId, type HeroAns, type KingCmd, type L2,
+} from '../core/goukonTalk';
+import { GOUKON_DECLINE, type GoukonMoment } from '../core/tvshow';
 import { clockMinutes } from '../core/clock';
 import { adjustRel, aliveIds, shortName } from '../core/state';
 import { hashString } from '../core/rng';
 import { MARRIED } from '../core/lover';
 import {
   TV, TV_DATA, applyAired, attitudeOf, confCallAt, confQuestions, drinkOf, DRINKS, fillTv, fmtVotes, goukonSeatTalk, goukonSeats, goukonTargets,
-  goukonTonight, heroBand, highlightsFor, npcConfessions, rankingFor, recordConfession, resolveGoukon, romanceCandidates, SKIPS_SHOW, tvOf,
+  goukonTonight, heroBand, highlightsFor, livingMembers, npcConfessions, rankingFor, recordConfession, resolveGoukon, romanceCandidates, SKIPS_SHOW, tvOf,
   type Attitude, type ConfKind, type Drink, type Highlight, type TvLine,
 } from '../core/tvshow';
 import { placeIn } from '../world/sim';
@@ -350,7 +356,14 @@ async function playGoukon(): Promise<void> {
     if (same) { adjustRel(s, same, 'hero', { like: 2 }); await G.ui.playStory(story(s, K.drinkSame, { a: same }), { bg }); }
     toastSpark();
     const banter = K.banter.filter((l) => l.s === 'narrator' || seats.includes(l.s as CharId)).slice(0, 4);
-    await G.ui.playStory(story(s, [...K.toast, ...banter]), { bg });
+    await G.ui.playStory(story(s, [...K.toast, ...banter.slice(0, 3)]), { bg });
+    // 2 周目のユリウスは、そもそも合コンに出ない（12-10 本人）
+    const decl = livingMembers(s).find((x) => GOUKON_DECLINE.has(x));
+    if (decl) await G.ui.playStory(story(s, [GK_DATA.flow.juliusOut as TvLine]), { bg });
+    // お題カード 3 枚と王様ゲーム（12-10 本人）
+    const moments: GoukonMoment[] = [];
+    await playCards(s, seats, bg, moments);
+    await playKing(s, seats, bg, moments);
     // 席替え
     const near = await pickSeat(fillLine(K.seatQ), seats.map((id) => ({ id, name: nameOf(s, id), me: id === 'hero' })), K.seatHint) as CharId;
     goukonSeatTalk(s, near);
@@ -360,7 +373,7 @@ async function playGoukon(): Promise<void> {
     const targets = goukonTargets(s, seats, 'hero');
     const pick = await pickPartner(fillLine(K.pickQ), targets.map((id) => ({ value: id, label: nameOf(s, id), face: id, disabled: MARRIED.has(id) })), { value: 'none', label: K.pickNone });
     const heroPick = pick === 'none' ? null : (pick as CharId);
-    const res = resolveGoukon(s, seats, heroPick, near);
+    const res = resolveGoukon(s, seats, heroPick, near, moments);
     const paired = (id: CharId) => res.pairs.some(([a, b]) => a === id || b === id);
     await revealPicks(fillLine(K.reveal), seats.map((id) => {
       const to = res.picks[id] ?? null;
@@ -397,4 +410,218 @@ async function playGoukon(): Promise<void> {
     busy = false;
     G.heroBusy = false;
   }
+}
+
+// ======================================================================
+// 合コン：お題カードと王様ゲーム（決まりは core/goukonTalk.ts、台詞は data/goukon_talk.json。2026-12-10 本人）
+// ======================================================================
+
+const F = GK_DATA.flow;
+const fl = (k: string): string => F[k] as string;
+type SL = { s: string; t: string; e?: string };
+/** 話す人の口調で {b} を埋めた 1 行 */
+const sayL = (s: GameState, who: CharId, [t, e]: L2, b?: CharId): SL => ({ s: who, t: fillB(s, who, t, b), e });
+const narr = (t: string): SL => ({ s: 'narrator', t });
+/** 名前（地の文。{short:} のまま渡して表示で埋める） */
+const nm = (s: GameState, id?: CharId): string => (!id ? '' : id === 'hero' ? s.hero.name : `{short:${id}}`);
+const fillAB = (s: GameState, t: string, v: { a?: CharId; b?: CharId; c?: CharId; x?: number; y?: number; n?: number | string; i?: number }): string =>
+  t.replace(/\{a\}/g, nm(s, v.a)).replace(/\{b\}/g, nm(s, v.b)).replace(/\{c\}/g, nm(s, v.c))
+    .replace(/\{x\}/g, String(v.x ?? '')).replace(/\{y\}/g, String(v.y ?? '')).replace(/\{n\}/g, String(v.n ?? '')).replace(/\{i\}/g, String(v.i ?? ''));
+const playL = (_s: GameState, ls: SL[], bg: string) => (ls.length ? G.ui.playStory(toStory(ls), { bg }) : Promise.resolve());
+const keyOf = (seats: CharId[]): string => (seats.includes('npc_18_lance') ? 'npc_18_lance' : seats.includes('npc_19_celine') ? 'npc_19_celine' : '_');
+
+/**
+ * 妬いた人の地の文。a と b が何かをして、c が妬いた。
+ * 主人公が妬いた（c が主人公）＝胸がちくり、主人公が当事者で NPC が妬いた＝視界のすみ、NPC どうし＝笑顔が固まる
+ */
+function jealousLines(s: GameState, js: CharId[], a: CharId, b: CharId): SL[] {
+  return js.map((c) => narr(fillAB(s, c === 'hero' ? fl('heroJealous') : a === 'hero' || b === 'hero' ? fl('jealousHero') : fl('jealous'), { a, b, c })));
+}
+
+async function playCards(s: GameState, seats: CharId[], bg: string, moments: GoukonMoment[]): Promise<void> {
+  const intro = (F.cardsIntro as Record<string, SL[]>)[keyOf(seats)];
+  await playL(s, intro, bg);
+  const cards = drawCards(s);
+  const used: Partial<Record<CharId, number>> = {};
+  for (let i = 0; i < cards.length; i++) {
+    const id = cards[i];
+    const c = cardOf(id);
+    const view: TopicCardView = { ofText: fillAB(s, fl('cardOf'), { i: i + 1 }), title: c.title, q: c.q, hint: c.kind === 'hint', hintLabel: fl('hintMark') };
+    await showTopicCard(view);
+    // NPC 2 人の答え（ぶっちゃけ話の名指し・気になる人を見る）
+    for (const by of answerers(s, seats, id, used)) {
+      const a = npcAnswer(s, seats, id, by);
+      const out: SL[] = [{ s: by, t: a.text, e: a.expr }];
+      if (id === 'frank' && a.target) {
+        applyNamed(s, by, a.target);
+        moments.push({ kind: 'frank', a: by, b: a.target });
+        if (a.point === 'quiet' || a.point === 'smiley') out.push(narr(fillAB(s, fl('pointAt'), { b: a.target })));
+        if (a.target === 'hero') out.push(narr(fl('heroNamed')));
+        else if (GK_DATA.react[a.target]) out.push(sayL(s, a.target, GK_DATA.react[a.target].named, by));
+      }
+      const gl = glanceOf(s, seats, id, by);
+      if (gl) {
+        out.push(narr(fillAB(s, fl('glance'), { a: gl.a, b: gl.b })));
+        if (gl.jealous) out.push(...jealousLines(s, [gl.jealous], gl.a, gl.b));
+      }
+      await playL(s, out, bg);
+    }
+    await heroAnswer(s, seats, id, view, bg, moments);
+  }
+}
+
+async function heroAnswer(s: GameState, seats: CharId[], id: CardId, view: TopicCardView, bg: string, moments: GoukonMoment[]): Promise<void> {
+  const H = GK_DATA.hero[id];
+  const kinds = F.heroKinds;
+  const ans = await pickHeroAnswer(view, fl('heroAsk'), (['honest', 'dodge', 'joke'] as const).map((k) => ({
+    value: k, tag: kinds[k], text: k === 'honest' && H.pick ? H.honest.replace(/\{b\}/g, '……').replace(/……{2,}/g, '……') : H[k],
+  }))) as HeroAns;
+  const out: SL[] = [];
+  let reactor: CharId | undefined;
+  if (ans === 'honest' && H.pick === 'all') {
+    // 本音のぶっちゃけ：席の誰かの名前を言う
+    const cands = seats.filter((x) => x !== 'hero');
+    const b = await pickPartner(fillLine(fl('pickFrank')), cands.map((x) => ({ value: x, label: nameOf(s, x), face: x }))) as CharId;
+    out.push({ s: 'hero', t: fillAB(s, H.honest, { b }) });
+    applyHeroAnswer(s, seats, id, ans);
+    applyNamed(s, 'hero', b);
+    moments.push({ kind: 'frank', a: 'hero', b });
+    if (GK_DATA.react[b]) out.push(sayL(s, b, GK_DATA.react[b].named, 'hero'));
+  } else if (ans === 'honest' && H.pick === 'romance' && gestureTargets(s, seats).length) {
+    // 本音のドキッとした仕草：席の誰かの仕草を挙げる（相手の好意が上がり、その恋人は妬く）
+    const ts = gestureTargets(s, seats);
+    const b = await pickPartner(fillLine(fl('pickGesture')), ts.map((x) => ({ value: x, label: nameOf(s, x), face: x }))) as NpcId;
+    out.push({ s: 'hero', t: H.honest }, narr(fillAB(s, fl('heroGestureAfter'), { b })));
+    applyHeroAnswer(s, seats, id, ans);
+    const j = applyHeroGesture(s, seats, b);
+    moments.push({ kind: 'ideal', a: 'hero', b });
+    if (GK_DATA.react[b]) out.push(sayL(s, b, GK_DATA.react[b].honest, 'hero'));
+    if (j) out.push(...jealousLines(s, [j], 'hero', b));
+  } else {
+    out.push({ s: 'hero', t: ans === 'honest' ? H.honest.replace(/\{b\}/g, '') : H[ans] });
+    reactor = applyHeroAnswer(s, seats, id, ans);
+    if (reactor && GK_DATA.react[reactor]) out.push(sayL(s, reactor, GK_DATA.react[reactor][ans], 'hero'));
+  }
+  await playL(s, out, bg);
+}
+
+async function playKing(s: GameState, seats: CharId[], bg: string, moments: GoukonMoment[]): Promise<void> {
+  if (seats.length < 3) return;
+  await playL(s, (F.kingIntro as Record<string, SL[]>)[keyOf(seats)], bg);
+  const cmdText = F.cmd;
+  for (let n = 1; n <= GKT.kingRounds; n++) {
+    const r = kingDraw(s, seats, n);
+    const round = fillAB(s, fl('kingRound'), { n });
+    const kingLabel = fillLine(fillAB(s, fl('kingIs'), { a: r.king }));
+    const heroNum = r.nums.hero ? fillAB(s, fl('heroNum'), { n: r.nums.hero }) : undefined;
+    let cmd: KingCmd;
+    if (r.king === 'hero') {
+      cmd = await pickKingCmd(fillLine(fl('heroKingAsk')), round, KING_CMDS.map((c) => ({ value: c, label: F.cmdShort[c] }))) as KingCmd;
+    } else {
+      await showKingDraw({ round, kingId: r.king, kingLabel, heroNum, title: fl('kingTitle') });
+      cmd = npcKingCmd(s, r.king as NpcId, n);
+    }
+    const x = r.x, y = twoPerson(cmd) ? r.y : undefined;
+    const xn = r.nums[x]!, yn = y ? r.nums[y]! : undefined;
+    const cmdLine = fillAB(s, cmdText[cmd], { x: xn, y: yn });
+    await showKingDraw({ round, kingId: r.king, kingLabel, heroNum, cmd: cmdLine, title: fl('kingTitle') });
+    const out: SL[] = [];
+    if (r.king !== 'hero') out.push({ s: r.king, t: cmdLine, e: 'smile' });
+    out.push(narr(fillAB(s, y ? fl('reveal') : fl('revealOne'), { x: xn, y: yn, a: x, b: y })));
+    await playL(s, out, bg);
+    await kingAct(s, seats, cmd, x, y, n, bg, moments);
+  }
+  await playL(s, F.kingEnd as SL[], bg);
+}
+
+/** 命令を実行する（主人公が当たった時は選ぶ） */
+async function kingAct(s: GameState, seats: CharId[], cmd: KingCmd, x: CharId, y: CharId | undefined, n: number, bg: string, moments: GoukonMoment[]): Promise<void> {
+  const out: SL[] = [];
+  const opp = (a: CharId, b: CharId) => (a === 'hero' ? s.hero.gender : NPC_BY_ID[a as NpcId].gender) !== (b === 'hero' ? s.hero.gender : NPC_BY_ID[b as NpcId].gender);
+  const tease = (): SL | null => {
+    const k = (['npc_18_lance', 'npc_07_tachibana', 'npc_17_allen', 'npc_19_celine'] as const).find((id) => seats.includes(id) && id !== x && id !== y);
+    return k ? F.refuseTease[k] : null;
+  };
+  if (cmd === 'ideal') {
+    let b: CharId | undefined;
+    if (x === 'hero') {
+      const cands = seats.filter((z) => z !== 'hero');
+      const v = await pickPartner(fillLine(fl('heroIdealAsk')), cands.map((z) => ({ value: z, label: nameOf(s, z), face: z })), { value: 'none', label: fl('heroIdealNone') });
+      if (v === 'none') out.push({ s: 'hero', t: fl('heroIdealNoneLine') });
+      else { b = v as CharId; out.push({ s: 'hero', t: fillAB(s, fl('heroIdeal'), { b }) }); }
+    } else {
+      b = npcIdeal(s, seats, x as NpcId);
+      const L = GK_DATA.king[x];
+      out.push(b ? sayL(s, x, L.ideal, b) : sayL(s, x, L.idealNone));
+    }
+    if (b) {
+      const js = applyIdeal(s, seats, x, b);
+      moments.push({ kind: 'ideal', a: x, b });
+      out.push(...jealousLines(s, js, x, b));
+    }
+    await playL(s, out, bg);
+    return;
+  }
+  if (!y) return;
+  if (cmd === 'praise') {
+    if (x === 'hero') {
+      const k = await pickKingCmd(fillLine(fillAB(s, fl('heroPraiseAsk'), { b: y })), fillAB(s, fl('kingRound'), { n }),
+        (['warm', 'safe', 'tease'] as const).map((v) => ({ value: v, label: F.heroPraiseKinds[v] }))) as 'warm' | 'safe' | 'tease';
+      out.push({ s: 'hero', t: fillAB(s, F.heroPraise[k], { b: y }) });
+      const enjoy = ['enjoy', 'fan'].includes(attitudeOf(y));
+      applyPraise(s, 'hero', y, k === 'warm' ? 5 : k === 'safe' ? 1 : enjoy ? 3 : -2);
+    } else {
+      const L = GK_DATA.king[x];
+      const g = y === 'hero' ? s.hero.gender : NPC_BY_ID[y as NpcId].gender;
+      out.push(sayL(s, x, g === 'f' ? L.praiseF : L.praiseM, y));
+      applyPraise(s, x, y);
+    }
+    await playL(s, out, bg);
+    return;
+  }
+  // 体の触れる命令（手・見つめ合う・耳打ち）：2 人とも引き受けた時だけ成り立つ
+  const ansOf = async (who: CharId, other: CharId): Promise<{ ok: 'do' | 'swap' | 'refuse'; line?: SL }> => {
+    if (who === 'hero') {
+      const v = await choose<boolean>(fl('kingTitle'), fillLine(fillAB(s, fl('heroDoAsk'), { b: other }).replace('{cmd}', F.cmdShort[cmd])), [
+        { label: fl('heroDo'), value: true, kind: 'primary', hint: fl('heroDoHint') },
+        { label: fl('heroRefuse'), value: false, kind: 'secondary', hint: fl('heroRefuseHint') },
+      ], { cancel: false });
+      return { ok: v ? 'do' : 'refuse' };
+    }
+    const a = kingAnswer(s, who as NpcId, other, cmd, n);
+    return { ok: a.outcome, line: sayL(s, who, a.line, other) };
+  };
+  // 主人公が当たっている時は、先に相手の答えを聞いてから自分が決める（断られる気まずさも含めて）
+  const first = x === 'hero' ? y : x;
+  const second = first === x ? y : x;
+  const a1 = await ansOf(first, second);
+  if (a1.line) await playL(s, [a1.line], bg);
+  if (a1.ok === 'refuse') {
+    applyKingRefused(s, first, second);
+    moments.push({ kind: 'refuse', a: first, b: second });
+    const t = tease();
+    await playL(s, [second === 'hero' ? narr(fillAB(s, fl('npcRefusedHero'), { b: first })) : narr(fillAB(s, fl('refused'), { a: first })), ...(t ? [t] : [])], bg);
+    return;
+  }
+  if (a1.ok === 'swap') { await playL(s, [narr(fl('swap'))], bg); applyPraise(s, first, second, 1); return; }
+  const a2 = await ansOf(second, first);
+  if (a2.line) await playL(s, [a2.line], bg);
+  if (a2.ok === 'refuse') {
+    applyKingRefused(s, second, first);
+    moments.push({ kind: 'refuse', a: second, b: first });
+    const t = tease();
+    await playL(s, [second === 'hero' ? narr(fl('heroRefused')) : narr(fillAB(s, fl('refused'), { a: second })), ...(t ? [t] : [])], bg);
+    return;
+  }
+  if (a2.ok === 'swap') { await playL(s, [narr(fl('swap'))], bg); applyPraise(s, second, first, 1); return; }
+  const R = F.result[cmd as 'hands' | 'stare' | 'whisper'];
+  const heroIn = x === 'hero' || y === 'hero';
+  const other = x === 'hero' ? y : x;
+  let line: string;
+  if (heroIn && cmd === 'whisper' && y === 'hero') line = fillAB(s, R.heroGot, { a: x });
+  else if (heroIn) line = fillAB(s, R.hero, { b: other });
+  else line = fillAB(s, opp(x, y) ? R.opp : R.same, { a: x, b: y });
+  const js = applyKingDo(s, seats, x, y);
+  if (opp(x, y)) moments.push({ kind: cmd as 'hands' | 'stare' | 'whisper', a: x, b: y });
+  await playL(s, [narr(line), ...jealousLines(s, js, x, y)], bg);
 }

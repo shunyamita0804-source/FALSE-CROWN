@@ -41,6 +41,10 @@ const { chromium, devices } = require('playwright');
           if (m === 'rank' && ov.querySelectorAll('.tv-row.lit').length >= 3) return 'rank';
           return m;
         }
+        if (document.querySelector('.gk-answer')) return 'answer';
+        if (document.querySelector('.gk-cmd')) return 'kingcmd';
+        if (document.querySelector('.gk-topic-stage')) return 'topic';
+        if (document.querySelector('.gk-king')) return 'king';
         if (document.querySelector('.gk-drinks')) return 'drink';
         if (document.querySelector('.gk-seats')) return 'seat';
         if (document.querySelector('.gk-cards')) return 'card';
@@ -51,12 +55,19 @@ const { chromium, devices } = require('playwright');
       });
       if (!k) continue;
       seen.add(k);
-      if (['wide', 'talk', 'clip', 'rank', 'rankTop', 'cfpick', 'cf', 'drink', 'seat', 'card', 'reveal'].includes(k)) await shot(k);
+      if (['wide', 'talk', 'clip', 'rank', 'rankTop', 'cfpick', 'cf', 'drink', 'seat', 'card', 'reveal', 'answer', 'kingcmd', 'topic', 'king'].includes(k)) await shot(k);
+      if (k === 'answer' || k === 'topic' || k === 'king') {
+        const ovf = await page.evaluate(() => [...document.querySelectorAll('.gk-ans span, .gk-topic-q, .gk-topic-title, .gk-king-cmd span')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1; }).map((e) => e.textContent));
+        if (ovf.length) check(`${label}：合コンの札が画面からはみ出さない`, false, ovf.join(' / '));
+      }
       if (k === 'story' && tag === 'goukon') await shot('story');
       await page.evaluate((k) => {
         const click = (el) => el && el.click();
         if (k === 'cfpick') { const ps = [...document.querySelectorAll('.tv-ov .tv-pick')]; click(ps[ps.length > 3 ? 1 : 0]); return; }
         if (['wide', 'talk', 'clip', 'rank', 'rankTop', 'cf'].includes(k)) { click(document.querySelector('.tv-ov')); return; }
+        if (k === 'answer') { const as = [...document.querySelectorAll('.gk-ans')]; click(as[(window.__gkN = (window.__gkN || 0) + 1) % as.length]); return; }
+        if (k === 'kingcmd') { const cs = [...document.querySelectorAll('.gk-cmd')]; click(cs[0]); return; }
+        if (k === 'topic' || k === 'king') { click(document.querySelector('.gk-ov')); return; }
         if (k === 'drink') { click(document.querySelector('.gk-drink')); return; }
         if (k === 'seat') { click(document.querySelector('.gk-slot:not(.me)')); return; }
         if (k === 'card') { click(document.querySelector('.gk-card:not(.off)') || document.querySelector('.gk-none')); return; }
@@ -81,6 +92,7 @@ const { chromium, devices } = require('playwright');
     }
     if (tag === 'conf') check(`${label}：答えが記録された`, Array.isArray(fin.conf) && fin.conf.length === 3, JSON.stringify(fin.conf));
     if (tag === 'goukon') check(`${label}：一杯目・席替え・札・公開を通った`, ['drink', 'seat', 'card', 'reveal'].every((x) => seen.has(x)) && !!fin.gk && fin.gk.heroPlayed, JSON.stringify(fin.gk && fin.gk.pairs));
+    if (tag === 'goukon') check(`${label}：お題カード 3 枚と王様ゲームを通った`, seen.has('topic') && seen.has('answer') && (seen.has('king') || seen.has('kingcmd')), JSON.stringify(fin.gk && fin.gk.moments));
     check(`${label}：画面のエラーがない`, errs.length === 0, errs.slice(0, 3).join(' | '));
     await ctx.close();
   }

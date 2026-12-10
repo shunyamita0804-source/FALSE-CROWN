@@ -97,7 +97,11 @@ export interface GoukonResult {
   /** 付き合い始めた NPC どうし */
   dated: [CharId, CharId][];
   heroPlayed: boolean;
+  /** お題カード・王様ゲームの見どころ（翌朝の名場面。2026-12-10） */
+  moments?: GoukonMoment[];
 }
+/** 合コンの見どころ：手をつないだ・見つめ合った・耳打ち・理想に挙げた・ぶっちゃけで名前を出した・断った */
+export interface GoukonMoment { kind: 'hands' | 'stare' | 'whisper' | 'ideal' | 'frank' | 'refuse'; a: CharId; b?: CharId }
 export interface TvState {
   /** 朝の番組の順位（日ごと。主人公も入る） */
   votes: Record<number, Partial<Record<CharId, number>>>;
@@ -325,10 +329,12 @@ export function goukonTonight(s: GameState): boolean {
 export function livingMembers(s: GameState): CharId[] {
   return aliveIds(s).filter((id) => s.actors[id].house === 'living');
 }
+/** 合コンに出ない人（2 周目のユリウスは参加を断る。2026-12-10 本人） */
+export const GOUKON_DECLINE: ReadonlySet<string> = new Set(['npc_02_julius']);
 
 /** 席（8 人まで）。セリーヌ・ランス・主人公を先に、残りは色恋の強い順。男女が交互になるように並べる */
 export function goukonSeats(s: GameState): CharId[] {
-  const here = livingMembers(s);
+  const here = livingMembers(s).filter((x) => !GOUKON_DECLINE.has(x));
   const rank = (id: CharId) => (id === 'hero' || GOUKON_KEYS.includes(id as NpcId) ? 10 : MARRIED.has(id) ? -1 : romanceOf(id)) + roll(s, `gs:${s.day}:${id}`) * 0.2;
   const pick = [...here].sort((a, b) => rank(b) - rank(a)).slice(0, 8);
   const ms = pick.filter((x) => genderOf(s, x) === 'm');
@@ -367,7 +373,7 @@ export function npcGoukonPick(s: GameState, seats: CharId[], npc: NpcId, near?: 
 }
 
 /** 合コンの結果を決めて、関係を動かす。heroPick が undefined なら主人公は出ていない */
-export function resolveGoukon(s: GameState, seats: CharId[], heroPick: CharId | null | undefined, heroNear?: CharId): GoukonResult {
+export function resolveGoukon(s: GameState, seats: CharId[], heroPick: CharId | null | undefined, heroNear?: CharId, moments: GoukonMoment[] = []): GoukonResult {
   const picks: Partial<Record<CharId, CharId | null>> = {};
   for (const id of seats) if (id !== 'hero') picks[id] = npcGoukonPick(s, seats, id as NpcId, id === heroNear ? 'hero' : undefined);
   if (heroPick !== undefined) picks.hero = heroPick;
@@ -401,7 +407,7 @@ export function resolveGoukon(s: GameState, seats: CharId[], heroPick: CharId | 
     for (const p of partnersOf(s, a)) if (p !== b && seats.includes(p) && p !== 'hero') adjustRel(s, p, a, { like: TV.goukonJealousLike, hostility: TV.goukonJealousHostility });
   }
   for (const k of GOUKON_KEYS) if (seats.includes(k)) addHeat(s, k, 1);
-  const r: GoukonResult = { day: s.day, seats, picks, pairs, dated, heroPlayed: heroPick !== undefined };
+  const r: GoukonResult = { day: s.day, seats, picks, pairs, dated, heroPlayed: heroPick !== undefined, moments };
   tvOf(s).goukon = r;
   void datingStore(s);
   return r;

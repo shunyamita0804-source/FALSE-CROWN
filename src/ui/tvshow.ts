@@ -402,7 +402,7 @@ export function pickSeat(title: string, seats: GoukonSeatView[], hint: string): 
 }
 
 /** 「二人きりで話したい人」の札 */
-export function pickPartner(title: string, opts: { value: string; label: string; face?: string; disabled?: boolean }[], none: { value: string; label: string }): Promise<string> {
+export function pickPartner(title: string, opts: { value: string; label: string; face?: string; disabled?: boolean }[], none?: { value: string; label: string }): Promise<string> {
   return new Promise((res) => {
     const card = (o: (typeof opts)[number]) => h('button', {
       class: `tv-pick gk-card${o.disabled ? ' off' : ''}`, type: 'button', disabled: !!o.disabled,
@@ -411,7 +411,7 @@ export function pickPartner(title: string, opts: { value: string; label: string;
     const root = gkRoot(
       h('div', { class: 'gk-panel gk-cards' }, h('div', { class: 'gk-title' }, title),
         h('div', { class: 'gk-card-row' }, ...opts.map(card)),
-        h('button', { class: 'tv-pick gk-none', type: 'button', onclick: () => { Sound.se('click'); closeLayer(layer); res(none.value); } }, none.label)));
+        none ? h('button', { class: 'tv-pick gk-none', type: 'button', onclick: () => { Sound.se('click'); closeLayer(layer); res(none.value); } }, none.label) : null));
     const layer = openLayer(root, { pausesClock: true, name: 'goukon' });
   });
 }
@@ -439,4 +439,66 @@ export function toastSpark(): void {
   document.getElementById('ui')?.append(el);
   Sound.se('confirm');
   setTimeout(() => el.remove(), 1300);
+}
+
+// ======================================================================
+// 合コン：お題カードと王様ゲーム（2026-12-10 本人）
+// ======================================================================
+
+export interface TopicCardView { ofText: string; title: string; q: string; hint: boolean; hintLabel: string }
+
+const topicCard = (c: TopicCardView, cls = '') => h('div', { class: `gk-topic${c.hint ? ' hint' : ''} ${cls}` },
+  h('div', { class: 'gk-topic-of' }, c.ofText, c.hint ? h('span', { class: 'gk-topic-mark' }, c.hintLabel) : null),
+  h('div', { class: 'gk-topic-title' }, c.title),
+  h('div', { class: 'gk-topic-q' }, c.q));
+
+/** 引いたお題カードを、めくって見せる（押すと閉じる） */
+export function showTopicCard(c: TopicCardView): Promise<void> {
+  return new Promise((res) => {
+    const card = topicCard(c, 'flip');
+    const root = gkRoot(h('div', { class: 'gk-topic-stage' }, card, h('div', { class: 'tv-tel-next' }, '▼')), 'tap-next', () => { Sound.se('click'); closeLayer(layer); res(); });
+    const layer = openLayer(root, { pausesClock: true, name: 'goukon', onCancel: () => { closeLayer(layer); res(); } });
+    Sound.se('phase', { volume: 0.5 });
+  });
+}
+
+/** 主人公の答え（本音・ごまかす・ひと言ボケ）。カードを左、答えを右に並べる */
+export function pickHeroAnswer(c: TopicCardView, ask: string, opts: { value: string; tag: string; text: string }[]): Promise<string> {
+  return new Promise((res) => {
+    const list = h('div', { class: 'gk-ans-list' }, h('div', { class: 'gk-ans-ask' }, ask), ...opts.map((o) => h('button', {
+      class: `tv-pick gk-ans gk-ans-${o.value}`, type: 'button',
+      onclick: () => { Sound.se('confirm'); closeLayer(layer); res(o.value); },
+    }, h('b', null, o.tag), h('span', null, o.text))));
+    const root = gkRoot(h('div', { class: 'gk-panel gk-answer' }, topicCard(c, 'small'), list));
+    const layer = openLayer(root, { pausesClock: true, name: 'goukon' });
+  });
+}
+
+export interface KingDrawView { round: string; kingId: string; kingLabel: string; heroNum?: string; cmd?: string; title: string }
+/** 王様ゲームのくじ：王様の顔・自分の番号・命令の札（押すと閉じる） */
+export function showKingDraw(v: KingDrawView): Promise<void> {
+  return new Promise((res) => {
+    const root = gkRoot(h('div', { class: 'gk-panel gk-king' },
+      h('div', { class: 'gk-king-round' }, v.round),
+      h('div', { class: 'gk-king-who' }, h('span', { class: 'gk-crown' }, '♛'), face(v.kingId, 'gk-king-face'), h('span', null, v.kingLabel)),
+      v.heroNum ? h('div', { class: 'gk-king-num' }, v.heroNum) : null,
+      v.cmd ? h('div', { class: 'gk-king-cmd' }, h('small', null, v.title), h('span', null, v.cmd)) : null,
+      h('div', { class: 'tv-tel-next' }, '▼')), 'tap-next', () => { Sound.se('click'); closeLayer(layer); res(); });
+    const layer = openLayer(root, { pausesClock: true, name: 'goukon', onCancel: () => { closeLayer(layer); res(); } });
+    Sound.se(v.cmd ? 'phase' : 'tick', { volume: 0.5 });
+  });
+}
+
+/** 王様になった主人公の命令 */
+export function pickKingCmd(title: string, round: string, opts: { value: string; label: string }[]): Promise<string> {
+  return new Promise((res) => {
+    const root = gkRoot(h('div', { class: 'gk-panel gk-king' },
+      h('div', { class: 'gk-king-round' }, round),
+      h('div', { class: 'gk-king-who' }, h('span', { class: 'gk-crown' }, '♛'), h('span', null, title)),
+      h('div', { class: 'gk-cmd-row' }, ...opts.map((o) => h('button', {
+        class: 'tv-pick gk-cmd', type: 'button',
+        onclick: () => { Sound.se('confirm'); closeLayer(layer); res(o.value); },
+      }, o.label)))));
+    const layer = openLayer(root, { pausesClock: true, name: 'goukon' });
+  });
 }
