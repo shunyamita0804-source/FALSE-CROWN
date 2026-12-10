@@ -23,7 +23,7 @@ import { npcOut, planDebate, resolveOut, sparks, type Debate, type DebateLine, t
 import { buildCtx } from '../../core/runner';
 import { brainstorm } from '../../core/cin_brain';
 import { matchSkill } from '../../data/abilities';
-import { errandLines, HALL_SCREEN, hash, inShow, laneBoard, laneName, picEl, popOut, questionCard, reactToQuestion, recapLines, say, showMode, hallTopicCard, standingsCard, teamResultCard, teamsCard, wait, type Errand } from './cinshow';
+import { errandLines, HALL_SCREEN, hash, inShow, laneBoard, laneName, picEl, popOut, questionCard, reactToQuestion, recapLines, roundBanner, say, showMode, hallTopicCard, standingsCard, teamResultCard, teamsCard, wait, type Errand } from './cinshow';
 import { tn } from '../../npc/speech';
 import { isTrueAlly, respectAccepts, respectWeight } from '../../core/friendship';
 import { HALL, hallDoorOf, isMeetingRoom, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
@@ -507,7 +507,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const hv = eng.view(slot.state, 'hero') as CinView;
       const who = hv.clueMode && x !== team('hero') ? tm?.members[0] : undefined;
       const v = who ? (eng.view(slot.state, who) as CinView) : hv;
-      const prog = st().teams.map((y) => `${y.id}${y.adopted.map((z) => (z.ok ? 1 : 0)).join('')}`).join('/');
+      const prog = st().teams.map((y) => `${y.id}${y.sent ?? ''}${y.adopted.map((z) => (z.ok ? 1 : 0)).join('')}${y.lanes.map((z) => (z.pick ? 'p' : '-')).join('')}`).join('/');
       return { key: `cin:${st().qi}:${st().stage}:${phase()}:${tm?.status}:${tm?.cands.length}:${prog}:${v.mask}:${v.hints.length}`, build: () => wallBoard(st(), x, v) };
     });
   }
@@ -531,7 +531,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const leaveAt = new Map<NpcId, number>();
   /** お題の板をまだ見ていない問題（主人公が自分の会議室に入った時に見せる） */
   // 会場（ホール）が作り直されても続くように、枠に持たせる（作り直しで矢印とお題の板が消えていた）
-  const keep = slot as unknown as { _cinIntroFor?: number };
+  const keep = slot as unknown as { _cinIntroFor?: number; _cinBanner?: string };
   let introFor = keep._cinIntroFor ?? -1;
   const setIntro = (n: number) => { introFor = n; keep._cinIntroFor = n; };
   /** チーム発表の間、NPC を並んだまま止めておく時刻（performance.now） */
@@ -632,16 +632,22 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
    * 最終回答の結果（2026-12-05 本人の進行案 v2「最終回答を押して結果発表。○×がスクリーンに」）：会議室の大画面 → 飛び出す板。
    * 自分のチームの 3 つの○×と点、ほかのチームを待つこと。仲間がひとこと。部屋の外にいても板は出す。押せば閉じる
    */
+  let resultBusy = false;
   const teamResult = async () => {
     const mine = team('hero');
     if (!mine) return;
+    resultBusy = true;
+    try { await teamResultBody(mine); } finally { resultBusy = false; }
+  };
+  const teamResultBody = async (mine: TeamId) => {
     const board = () => popOut(teamResultCard(st(), mine), 9000, 'v wide');
     if (!inMyRoom()) { await board(); return; }
     if (seated() || topLayer()) ui.hallBack?.();
     await showLayer(s.actors.hero.pos.room, async () => {
       await wait(500);
       const tm = cinTeamOf(st(), 'hero');
-      const got = (tm?.lanes ?? []).filter((l) => l.status === 'solved').length;
+      // このラウンドで当てた数（前のラウンドで確定した物は数えない）
+      const got = (tm?.adopted ?? []).filter((a) => a.ok && a.stage === tm?.sent).length;
       const mates = (tm?.members ?? []).filter((m): m is NpcId => m !== 'hero' && s.actors[m]?.pos.room === s.actors.hero.pos.room);
       const who = mates.sort((a, b) => hash(`${a}~${st().qi}`) - hash(`${b}~${st().qi}`))[0];
       if (who) window.setTimeout(() => say(s, who, tn(got >= 2 ? 'cin.res.good' : got === 1 ? 'cin.res.mid' : 'cin.res.bad', who), 3200), 1200);
@@ -654,7 +660,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   let waitKey = '';
   let waitAt = 0;
   const nudged = new Set<string>();
-  let resultSeen = -1;
+  let resultSeen = '';
+  let bannerFor: { key: string; at: number } | null = null;
   const watchFlow = () => {
     const S = st();
     if (phase() !== 'answer' && phase() !== 'split') return;
@@ -662,11 +669,19 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!tm) return;
     const key = `${S.qi}:${S.stage}`;
     if (key !== stageSeen) {
-      const first = !stageSeen || !stageSeen.startsWith(`${S.qi}:`);
       stageSeen = key;
       fixSeen = S.log.length;
-      if (!first && tm.status === 'solving' && S.stage > 1) { Sound.se('notice'); toast(t(S.stage >= STAGES ? 'cin.newHintLast' : 'cin.newHint', { n: S.stage }), 'info', 4200); }
+      // 第◯お題・第◯ラウンドの帯（2026-12-10 本人）。ラウンドの結果の板・お題の発表が出ている間は待ってから出す。
+      // 会場の画面が作り直されても、同じラウンドでは 2 回出さない
+      if (keep._cinBanner !== key) { keep._cinBanner = key; bannerFor = { key, at: clk }; }
     }
+    if (bannerFor && bannerFor.key === key && !resultBusy && !inShow() && !document.querySelector('.cin-pop')) {
+      bannerFor = null;
+      const v = eng.view(slot.state, 'hero') as CinView;
+      const left = v.lanes.filter((l) => l.status === 'solving').map((l) => laneName(l.lane, l.len));
+      const sub = S.stage === 1 ? t('cin.banner.start') : [t('cin.banner.hint', { n: S.stage }), tm.status === 'solving' && left.length && left.length < v.lanes.length ? t('cin.banner.left', { list: left.join(t('eng.listSep')) }) : ''].filter(Boolean).join('　');
+      roundBanner(S, sub);
+    } else if (bannerFor && (bannerFor.key !== key || clk - bannerFor.at > 20_000)) bannerFor = null;
     // 仲間の賛成で暫定に決まった（自分が見ていない時に気づけるように）
     for (let i = fixSeen; i < S.log.length; i++) {
       const e = S.log[i];
@@ -690,8 +705,10 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         if (by) chatSay(by, tn(`cin.nudge.${hashOf(k) % 3}`, by, { text: c.text }), cur);
       }
     }
-    if (tm.status !== 'solving' && resultSeen !== S.qi) {
-      resultSeen = S.qi;
+    // ラウンドの回答が出た（押した・締切の自動）：○×の板（2026-12-10 本人：ラウンドごとに回答）
+    const rk = tm.sent ? `${S.qi}:${tm.sent}` : '';
+    if (rk && resultSeen !== rk && S.log.some((e) => e.kind === 'judge' && e.team === tm.id && e.q === S.qi && e.stage === tm.sent)) {
+      resultSeen = rk;
       if (tm.lanes.some((l) => l.status === 'solved' && l.stage === 1)) solvedAt.set(S.qi, 1);
       void teamResult();
     }

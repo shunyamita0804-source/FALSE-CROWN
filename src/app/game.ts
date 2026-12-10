@@ -48,6 +48,7 @@ import { pairTick } from '../ui/pairtalk';
 import { fastForward, isMealSeat, shareMeal, tickNpcs, type BrainEvent } from '../npc/brain';
 import { consumePledges, recordBetrayal, settlePlans } from '../npc/negotiation';
 import { loadMeta, saveGame, saveMeta, type Meta } from '../save/save';
+import { stopsAfter } from '../config/playLimit';
 import { ARK_ID, ARK_KEYS, arkFlag } from '../matches/ark_places';
 import { QUEST_ID, type QuestState } from '../matches/quest';
 import { questSig } from '../matches/quest_gen';
@@ -143,6 +144,8 @@ export interface Screens {
   boardScreen(): Promise<void>;
   /** 翌日へ移る場面（朝の背景と「DAY n　朝」）。無い環境では出さない */
   dayCard?(day: number): Promise<void>;
+  /** 遊べる日の上限に着いた時の画面（config/playLimit.ts） */
+  playLimitScreen(day: number): Promise<void>;
   showInspect(text: string): Promise<void>;
   /** 救いの鍵：発行から確定配属の発表まで（v11） */
   rescueFlow(): Promise<void>;
@@ -1164,6 +1167,13 @@ export async function runGame(): Promise<void> {
         await alertDialog(t('wip.title'), t('wip.text', { day: s.day }), t('common.toTitle'));
         break;
       }
+      // 上限に着いたセーブを「つづきから」開いた時は、夜の館に戻さず同じ画面だけ出す
+      if (s.phase === 'curfew' && s.flags.playLimitReached === s.day && stopsAfter(s.day)) {
+        showField(false);
+        await fade(false);
+        await G.ui.playLimitScreen(s.day);
+        break;
+      }
       if (s.phase === 'ending') {
         showField(false);
         await G.ui.endingScreen(s.ending ?? 'E_BAD');
@@ -1654,6 +1664,14 @@ async function step(s: GameState): Promise<boolean> {
       }
       if (await freeOrEnd()) return false;
       await fade(true);
+      // 遊べる日の上限（config/playLimit.ts、2026-12-10 本人）：眠って翌朝へ移る前に止め、タイトルへ。
+      // セーブは消灯の時点のまま残す。上限を外せば、同じセーブで眠ったところから翌朝へ進む
+      if (stopsAfter(s.day)) {
+        s.flags.playLimitReached = s.day;
+        save();
+        await G.ui.playLimitScreen(s.day);
+        return false;
+      }
       const notes = endDay(s);
       // 翌日へ移る場面：朝の廊下の背景（DAY1〜2 UI 第2便）に「DAY n　朝」。押すと飛ばせる
       if (G.ui.dayCard) await G.ui.dayCard(s.day);

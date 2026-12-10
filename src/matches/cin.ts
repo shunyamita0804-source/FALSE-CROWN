@@ -79,7 +79,8 @@ export function norm(x: string): string {
 }
 export const isRight = (q: CinQuestion, text: string): boolean => [q.answer, ...q.aliases].some((a) => norm(a) === norm(text));
 
-export interface CinCand { id: number; lane: number; text: string; by: CharId; conf: number; stage: number; support: Record<string, number>; objections: { who: CharId; reason: string }[] }
+/** out：ラウンドの回答で×だった案（その答えではもう選べない。2026-12-10 本人「×の答えだけ次のラウンドで探る」） */
+export interface CinCand { id: number; lane: number; text: string; by: CharId; conf: number; stage: number; support: Record<string, number>; objections: { who: CharId; reason: string }[]; out?: boolean }
 export interface CinSplit { pool: number; offer: { id: number; by: CharId; alloc: Record<string, number> } | null; resp: Record<string, 'yes' | 'no'>; offers: Record<string, number>; final: Record<string, number> | null; how: 'agreed' | 'fallback' | null; nextId: number }
 export interface CinTeam {
   id: TeamId;
@@ -94,20 +95,24 @@ export interface CinTeam {
   lanes: CinLane[];
   /** 確定した回答（正誤はチームにすぐ分かる。全員には段階の判定で発表。答えの文はチームの中だけ） */
   adopted: { stage: number; lane: number; cid: number | null; text: string | null; ok: boolean }[];
-  /** 最終回答に賛成した人（お題ごと。3 つとも暫定で埋まってから。チームの 3/4 で確定。暫定が変わると消える） */
+  /** このラウンドの回答に賛成した人（チームの 3/4 で回答。暫定が変わる・ラウンドが変わると消える） */
   final?: Record<string, boolean>;
+  /** 最後に回答したラウンド（ラウンドに 1 回まで。2026-12-10 本人：ラウンドごとに回答→○は確定、×だけ次のラウンドで探る） */
+  sent?: number;
   /** チームが今取り組んでいる答え（4 文字→6 文字→8 文字の順。暫定で決まると次へ。誰でも「後回し」で替えられる） */
   cur?: number;
   split: CinSplit | null;
   /** 問題ごとのチームの獲得点 */
   gained: number[];
 }
-export type CinLogKind = 'propose' | 'support' | 'object' | 'report' | 'buy' | 'ask' | 'back' | 'out' | 'in' | 'gift' | 'vote' | 'pass' | 'offer' | 'agree' | 'reject' | 'settled' | 'grill' | 'grillRe' | 'final' | 'fix' | 'focus';
+export type CinLogKind = 'propose' | 'support' | 'object' | 'report' | 'buy' | 'ask' | 'back' | 'out' | 'in' | 'gift' | 'vote' | 'pass' | 'offer' | 'agree' | 'reject' | 'settled' | 'grill' | 'grillRe' | 'final' | 'fix' | 'focus' | 'judge';
 /**
  * 答えごとの状態。status は最終回答まで solving（solved＝当て、out＝外れ・空欄）。pts は確定した時の点。
  * pick は暫定の答え（チームの 3/4 の賛成で決まる。最終回答の前ならいつでも差し替えられる。stage は決めた時の段＝点の元。2026-12-05 本人の進行案 v2）
  */
-export interface CinLane { status: 'solving' | 'solved' | 'out'; stage: number | null; pts: number; pick?: { cid: number; text: string; stage: number } | null }
+export interface CinLane { status: 'solving' | 'solved' | 'out'; stage: number | null; pts: number; pick?: { cid: number; text: string; stage: number } | null;
+  /** ラウンドの回答で×だった言葉（出した順。2026-12-10） */
+  miss?: string[] }
 /**
  * prev：提案で入れ替えた自分の前の候補の文。
  * 問い詰め（grill）：cid＝見られた事の番号、reason＝聞き方（soft/hard）、to＝聞かれた人、info＝件の種類（door/desk/deskNone/deal/rumor/hint）、with＝一緒にいた人、text＝違ったヒントの文。
@@ -208,7 +213,7 @@ export interface CinState {
   /** 画面で見ている答え（主人公の相談画面の切り替え。会場の時間だけ。NPC は手番ごとに focusLane で回す） */
   focus?: Record<string, number>;
   /** 確定した答えの記録（お題・チーム・答え・段階・正誤・最終回答でまとめて出したか。試合を通して残す） */
-  results?: { q: number; team: TeamId; lane: number; stage: number; ok: boolean; pts: number; final?: boolean }[];
+  results?: { q: number; team: TeamId; lane: number; stage: number; ok: boolean; pts: number; final?: boolean; retry?: boolean }[];
   /** 端末の個別チャット（2026-12-04 本人）。文は鍵と値で持ち、画面が話し手の口調で文にする */
   pms?: CinPm[];
   /** 個別チャットで交わした票の約束（その段階だけ）：who が back の候補を支持し、投票する */
@@ -290,6 +295,8 @@ export const topicCount = (s: Pick<CinState, 'topics' | 'qs'>) => s.topics?.leng
 /** 手の答えの番号（無い・範囲外は 0） */
 const laneOfMove = (m: { lane?: number }) => (Number.isInteger(m.lane) && m.lane! >= 0 && m.lane! < LANES ? m.lane! : 0);
 /** チームのその答えの状態 */
+/** その答えで×だった言葉か（もう出せない） */
+const missed = (tm: CinTeam, lane: number, text: string) => (tm.lanes[lane]?.miss ?? []).some((x) => norm(x) === norm(text));
 const laneSolving = (tm: CinTeam | undefined, lane: number) => !!tm && tm.status === 'solving' && tm.lanes[lane]?.status === 'solving';
 /** 票の鍵（答えごと） */
 export const voteKey = (lane: number, p: CharId) => `${lane}:${p}`;
@@ -387,14 +394,19 @@ const nSup = (c: CinCand) => Object.values(c.support).filter((x) => x >= 2).leng
 export const sureCount = nSup;
 /** from の次の、暫定がまだ無い答え（無ければ -1） */
 function nextOpen(tm: CinTeam, from: number): number {
-  for (let k = 1; k <= LANES; k++) { const l = (from + k) % LANES; if (!tm.lanes[l]?.pick) return l; }
+  for (let k = 1; k <= LANES; k++) { const l = (from + k) % LANES; if (tm.lanes[l]?.status === 'solving' && !tm.lanes[l]?.pick) return l; }
   return -1;
 }
-const allPicked = (tm: CinTeam) => tm.lanes.every((l) => !!l.pick);
+/** まだ当たっていない答えが、全部暫定で埋まっている（当たった答えは数えない） */
+const allPicked = (tm: CinTeam) => tm.lanes.every((l) => l.status !== 'solving' || !!l.pick);
+/** まだ当たっていない答えのどれかに暫定がある */
+const anyPicked = (tm: CinTeam) => tm.lanes.some((l) => l.status === 'solving' && !!l.pick);
+/** このラウンドの回答を押せるか：ラウンドに 1 回。最終ラウンドは残りが全部暫定で埋まってから（空欄は×で終わるため） */
+const canSend = (s: CinState, tm: CinTeam) => tm.status === 'solving' && tm.sent !== s.stage && (s.stage >= STAGES ? allPicked(tm) : anyPicked(tm));
 /** 支持が集まった候補を暫定の答えにする（差し替えも同じ）。チームの取り組む答えが決まったら次の答えへ */
 function settlePick(s: CinState, tm: CinTeam, lane: number, by: CharId): void {
   if (tm.status !== 'solving' || tm.lanes[lane]?.status !== 'solving') return;
-  const c = [...tm.cands].filter((x) => x.lane === lane && x.support).sort((a, b) => nSup(b) - nSup(a) || b.id - a.id)[0];
+  const c = [...tm.cands].filter((x) => x.lane === lane && x.support && !x.out).sort((a, b) => nSup(b) - nSup(a) || b.id - a.id)[0];
   if (!c || nSup(c) < agreeNeed(tm.members.length)) return;
   const L = tm.lanes[lane];
   if (L.pick?.cid === c.id) return;
@@ -446,6 +458,7 @@ function startQuestion(s: CinState): void {
     tm.lanes = Array.from({ length: LANES }, () => ({ status: 'solving' as const, stage: null, pts: 0, pick: null }));
     tm.adopted = [];
     tm.final = {};
+    delete tm.sent;
     tm.cur = 0;
     tm.split = null;
   }
@@ -457,8 +470,12 @@ function startQuestion(s: CinState): void {
  */
 function endStage(s: CinState): void {
   if (s.phase !== 'answer') return;
-  if (!solving(s).length || s.stage >= STAGES) { endTopic(s); return; }
+  // ラウンドの締切：まだ回答していないチームは、今の暫定の答えで回答（2026-12-10 本人）。最終ラウンドは空欄も×で終わる
+  const last = s.stage >= STAGES;
+  for (const tm of solving(s)) if (tm.sent !== s.stage) { judgeRound(s, tm, last, true); closeTeam(s, tm); }
+  if (!solving(s).length || last) { endTopic(s); return; }
   s.stage++;
+  for (const tm of s.teams) tm.final = {};
   noteHintLies(s);
   s.sub = 'talk';
   if (s.live) s.paced = true;
@@ -615,7 +632,7 @@ function confirmLane(s: CinState, tm: CinTeam, lane: number, cid: number | null,
   const c = cid == null ? null : tm.cands.find((x) => x.id === cid) ?? null;
   const ok = !!c && isRight(q(s, lane), c.text);
   tm.adopted.push({ stage, lane, cid: c?.id ?? null, text: c?.text ?? null, ok });
-  tm.lanes[lane] = { status: ok ? 'solved' : 'out', stage, pts: ok ? lanePoints(lane, stage) : 0, pick: tm.lanes[lane]?.pick ?? null };
+  tm.lanes[lane] = { status: ok ? 'solved' : 'out', stage, pts: ok ? lanePoints(lane, stage) : 0, pick: tm.lanes[lane]?.pick ?? null, ...(tm.lanes[lane]?.miss ? { miss: tm.lanes[lane].miss } : {}) };
   tm.solvedStage = s.stage;
   (s.results ??= []).push({ q: s.qi, team: tm.id, lane, stage, ok, pts: tm.lanes[lane].pts, ...(final ? { final: true } : {}) });
 }
@@ -635,19 +652,53 @@ function closeTeam(s: CinState, tm: CinTeam): void {
 
 /** いちばん支持の多い候補（同数は新しい方）。最終回答でまとめて出す時に使う */
 function leadOf(tm: CinTeam, lane: number): CinCand | null {
-  return [...tm.cands].filter((c) => c.lane === lane).sort((a, b) => nSup(b) - nSup(a) || Object.keys(b.support).length - Object.keys(a.support).length || b.id - a.id)[0] ?? null;
+  return [...tm.cands].filter((c) => c.lane === lane && !c.out).sort((a, b) => nSup(b) - nSup(a) || Object.keys(b.support).length - Object.keys(a.support).length || b.id - a.id)[0] ?? null;
 }
 
 /**
- * 最終回答：3 つの答えを暫定の答えで確定する（点は暫定で決めた時の段）。auto は時間切れ：暫定の無い答えは、2 人以上が支持する一番の候補（無ければ空欄＝外れ）
+ * ラウンドの回答（2026-12-10 本人「1 ラウンド目に答えを出して A・B が正解で C が×なら、2 ラウンド目からは C だけを探る」）。
+ * 暫定のある答えを出し、○はその場で確定（点はこのラウンドの点）。×は暫定を外して、その言葉を候補から消し、次のラウンドに残す。
+ * last（最終ラウンド）：×・空欄もそこで終わり（0 点）。auto（締切）：最終ラウンドで暫定の無い答えは、2 人以上が支持する一番の候補
  */
-function finalizeTeam(s: CinState, tm: CinTeam, auto = false): void {
+function judgeRound(s: CinState, tm: CinTeam, last: boolean, auto = false, by?: CharId): void {
+  if (tm.status !== 'solving') return;
+  const who = by ?? tm.members[0];
   for (let l = 0; l < LANES; l++) {
-    if (tm.lanes[l].status !== 'solving') continue;
-    const pk = tm.lanes[l].pick;
-    const lead = !pk && auto ? leadOf(tm, l) : null;
-    confirmLane(s, tm, l, pk?.cid ?? (lead && nSup(lead) >= 2 ? lead.id : null), true, pk?.stage ?? s.stage);
+    const L = tm.lanes[l];
+    if (L.status !== 'solving') continue;
+    let cid = L.pick?.cid ?? null;
+    if (cid == null && last && auto) { const lead = leadOf(tm, l); if (lead && nSup(lead) >= 2) cid = lead.id; }
+    const c = cid == null ? null : tm.cands.find((x) => x.id === cid) ?? null;
+    if (!c) {
+      if (last) { confirmLane(s, tm, l, null, true); s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who, kind: 'judge', lane: l, info: 'none' }); }
+      continue;
+    }
+    const ok = isRight(q(s, l), c.text);
+    if (ok || last) {
+      confirmLane(s, tm, l, c.id, true);
+      s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who, kind: 'judge', lane: l, cid: c.id, text: c.text, info: ok ? 'ok' : 'ng' });
+      continue;
+    }
+    // ×：次のラウンドで、この答えだけもう一度探る
+    tm.adopted.push({ stage: s.stage, lane: l, cid: c.id, text: c.text, ok: false });
+    (s.results ??= []).push({ q: s.qi, team: tm.id, lane: l, stage: s.stage, ok: false, pts: 0, retry: true });
+    (L.miss ??= []).push(c.text);
+    c.out = true;
+    L.pick = null;
+    s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who, kind: 'judge', lane: l, cid: c.id, text: c.text, info: 'retry' });
   }
+  tm.sent = s.stage;
+  tm.final = {};
+  // 次に取り組む答え：残っている答えのうち最初の物
+  const cl = tm.lanes[tm.cur ?? 0];
+  if (cl?.status !== 'solving' || cl.pick) {
+    const nx = nextOpen(tm, LANES - 1);
+    if (nx >= 0) setCur(s, tm, nx);
+  }
+}
+/** お題の終わり：まだ残っている答えを最後の回答にする（空欄は外れ） */
+function finalizeTeam(s: CinState, tm: CinTeam, auto = false): void {
+  judgeRound(s, tm, true, auto);
   closeTeam(s, tm);
 }
 
@@ -824,7 +875,9 @@ export interface CinLaneView { lane: number; qid: string; genre: string; mask: s
   /** チームの案のうち、チームのヒントにいちばん合う物（mine＝自分がはっきり賛成している） */
   top: { cid: number; text: string; fit: number; mine: boolean } | null;
   /** 暫定の答え（文・決めた段・今の賛成の数） */
-  pick: { text: string; stage: number; n: number; cid: number } | null }
+  pick: { text: string; stage: number; n: number; cid: number } | null;
+  /** 自分のチームがこの答えに出して×だった言葉（ラウンドの回答。2026-12-10） */
+  miss: string[] }
 export interface CinView {
   self: CharId | 'spectator';
   /** この見え方の答え（0〜LANES-1）。cands・mask・hints などはこの答えの物 */
@@ -837,6 +890,11 @@ export interface CinView {
   laneStatus: CinLane['status'] | null;
   /** 最終回答を押したチームの人 */
   finalBy: CharId[];
+  /** 自分のチームがこのラウンドの回答を済ませた／今押せる（2026-12-10 本人：ラウンドごとに回答） */
+  sentNow: boolean;
+  canSend: boolean;
+  /** このラウンドの回答を済ませたチーム（解き終えたチームも含む。○×はほかのチームには見せない） */
+  sentTeams: TeamId[];
   /** チームが今取り組んでいる答え・暫定や最終回答に要る賛成の数・3 つとも暫定で埋まったか・最終回答を終えたチーム */
   cur: number;
   need: number;
@@ -1049,6 +1107,7 @@ function viewOf(s: CinState, p: CharId | 'spectator', laneIn?: number): CinView 
     const ad = tm ? [...tm.adopted].reverse().find((a) => a.lane === l) : undefined;
     return { lane: l, qid: ql.id, genre: ql.genre, len: [...ql.answer].length, mask: over ? ql.answer : withGifts(ql.stages[stageIdx].mask, me ? giftsSeen(s, me, l) : []),
       status: st?.status ?? null, stage: st?.stage ?? null, pts: st?.pts ?? 0, ok: ad ? ad.ok : null, answer: over ? ql.answer : null, sent: ad?.text ?? null,
+      miss: [...(st?.miss ?? [])],
       pick: st?.pick && tm ? { text: st.pick.text, stage: st.pick.stage, n: (() => { const c = tm.cands.find((x) => x.id === st.pick!.cid); return c ? nSup(c) : 0; })(), cid: st.pick.cid } : null,
       lead: (() => {
         const c = tm ? leadOf(tm, l) : null;
@@ -1060,7 +1119,7 @@ function viewOf(s: CinState, p: CharId | 'spectator', laneIn?: number): CinView 
         if (!tm || !clueModeOf(ql)) return null;
         const fs = teamFit(ql, teamHints(s, ql, tm.id, STAGES, qnOf(s, l, qi0)));
         let best: { cid: number; text: string; fit: number; mine: boolean } | null = null;
-        for (const c of tm.cands.filter((x) => x.lane === l)) {
+        for (const c of tm.cands.filter((x) => x.lane === l && !x.out)) {
           const f = fs.find((x) => norm(x.t) === norm(c.text))?.fit[stageIdx] ?? 0;
           if (!best || f > best.fit) best = { cid: c.id, text: c.text, fit: f, mine: !!me && (c.support[me] ?? 0) >= 2 };
         }
@@ -1074,6 +1133,9 @@ function viewOf(s: CinState, p: CharId | 'spectator', laneIn?: number): CinView 
     topic,
     laneStatus: tm?.lanes?.[lane]?.status ?? null,
     finalBy: tm ? tm.members.filter((m) => tm.final?.[m]) : [],
+    sentNow: !!tm && tm.sent === s.stage,
+    canSend: !!tm && s.phase === 'answer' && canSend(s, tm),
+    sentTeams: s.phase === 'answer' ? s.teams.filter((x) => x.status !== 'solving' || x.sent === s.stage).map((x) => x.id) : [],
     cur: tm?.cur ?? 0,
     need: tm ? agreeNeed(tm.members.length) : 3,
     allPicked: !!tm && allPicked(tm),
@@ -1108,8 +1170,8 @@ function viewOf(s: CinState, p: CharId | 'spectator', laneIn?: number): CinView 
     drawn: !!(me && s.team[me]),
     mates: tm ? tm.members.filter((m) => m !== me) : [],
     teamStatus: tm?.status ?? null,
-    cands: tm ? structuredClone(tm.cands.filter(inLane)) : [],
-    allCands: tm ? structuredClone(tm.cands) : [],
+    cands: tm ? structuredClone(tm.cands.filter((c) => inLane(c) && !c.out)) : [],
+    allCands: tm ? structuredClone(tm.cands.filter((c) => !c.out)) : [],
     myVote: tm && me ? tm.votes[voteKey(lane, me)] : undefined,
     lanesVoted: tm && me ? Array.from({ length: LANES }, (_, l) => l).filter((l) => voteKey(l, me) in tm.votes) : [],
     log: tm ? s.log.filter((x) => x.q === s.qi && x.team === tm.id && (x.kind !== 'vote' || x.who === me)) : [],
@@ -1136,7 +1198,8 @@ function viewOf(s: CinState, p: CharId | 'spectator', laneIn?: number): CinView 
     xhintTo: me ? (s.xhints ?? []).filter((x) => x.q === s.qi && x.stage === s.stage && x.from === me && inLane(x)).map((x) => x.to) : [],
     visited: !!(me && visitedNow(s, me)),
     answer: over && inQ ? qq.answer : null,
-    cands0: !inQ ? [] : clueModeOf(qq) ? teamFit(qq, teamHints(s, qq, tm?.id, STAGES, qn0)) : qq.cands.map((c) => ({ t: c.t, fit: c.fit, tags: c.tags })),
+    // ×だった言葉は候補から外す（NPC の連想・案にも出さない）
+    cands0: !inQ ? [] : (clueModeOf(qq) ? teamFit(qq, teamHints(s, qq, tm?.id, STAGES, qn0)) : qq.cands.map((c) => ({ t: c.t, fit: c.fit, tags: c.tags }))).filter((c) => !tm || !missed(tm, lane, c.t)),
     ready: !!(me && s.ready[me]),
     live: !!s.live,
     endsSoon: !!s.endsSoon,
@@ -1268,15 +1331,17 @@ function pactCand(v: CinView, ctx: AiCtx): CinCand | null {
 }
 
 /**
- * 最終回答に賛成するか（2026-12-05 本人の進行案 v2）。3 つとも暫定で埋まってから。
- * 暫定の答えがヒントにしっかり合っていれば押す（早いほど点は変わらないが、正解を先に知って取引できる）。最後の段は押しやすく、仲間が押していれば乗りやすい
+ * このラウンドの回答に賛成するか（2026-12-10 本人：ラウンドごとに回答。○は確定、×だけ次のラウンドで探る）。
+ * 残っている答えが全部暫定で埋まり、ヒントにしっかり合っていれば押す（早く○×が分かれば、×の答えに時間を使える）。
+ * 埋まっていない答えがある時は押さない（締切で今の暫定が自動で回答になる）。最終ラウンドの終わり近くは押しやすく、仲間が押していれば乗りやすい
  */
 function wantsFinal(v: CinView, ctx: AiCtx): boolean {
-  if (v.teamStatus !== 'solving' || !v.allPicked || v.finalBy.includes(ctx.self)) return false;
+  if (v.teamStatus !== 'solving' || !v.canSend || !v.allPicked || v.finalBy.includes(ctx.self)) return false;
+  const open = v.lanes.filter((l) => l.status === 'solving');
   const fitOf = (l: CinLaneView) => (l.lead && l.pick && norm(l.lead.text) === norm(l.pick.text) ? l.lead.fit : 0.3);
-  const sure = v.lanes.every((l) => fitOf(l) >= N.finalFit);
+  const sure = open.every((l) => fitOf(l) >= N.finalFit);
   const others = v.finalBy.length;
-  // 最後の段の終わり近く（会場の時間では残り 45 秒、自動対戦では後半の巡）。それまでは、合わない暫定を見直してから押す
+  // 最終ラウンドの終わり近く（会場の時間では残り 45 秒、自動対戦では後半の巡）。それまでは、合わない暫定を見直してから押す
   const late = v.stage >= STAGES && (v.live ? v.endsSoon : v.round >= TALK_ROUNDS - 2);
   const p = sure ? (others ? 0.85 : 0.4 + ctx.personality.initiative / 250) : late ? (others ? 0.6 : 0.25) : others ? 0.08 : 0.02;
   return Rng.from(`cin:final|${ctx.self}|${v.qid}|${v.stage}|${v.round}|${others}`).chance(p);
@@ -1712,7 +1777,7 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
       case 'answer': {
         if (!tm) return false;
         if (m.t === 'gift') return giftBlock(s, p, m.to, laneOfMove(m));
-        if (m.t === 'final') return tm.status === 'solving' && allPicked(tm) && !tm.final?.[p];
+        if (m.t === 'final') return canSend(s, tm) && !tm.final?.[p];
         if (m.t === 'focus') return tm.status === 'solving' && Number.isInteger(m.lane) && m.lane >= 0 && m.lane < LANES && m.lane !== (tm.cur ?? 0);
         if (m.t === 'back') return awayNow(s, p);
         // 組む：お題の最中も、会場で会った別チームの人と（ノックで呼び出した時など。2026-12-04 本人）
@@ -1734,8 +1799,8 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         if (tm.status !== 'solving') return false;
         if (m.t === 'buy') return buyBlock(s, p) === null;
         if (m.t === 'report') return !reportedNow(s, p) && reportStageOk(s, laneOfMove(m)) && typeof m.text === 'string' && !!m.text.trim() && m.text.length <= 30;
-        if (m.t === 'propose') return laneSolving(tm, laneOfMove(m)) && typeof m.text === 'string' && !!m.text.trim() && m.text.length <= 30 && [1, 2, 3].includes(m.conf);
-        if (m.t === 'support') return tm.cands.some((c) => c.id === m.cid && c.lane === laneOfMove(m) && laneSolving(tm, c.lane)) && [1, 2, 3].includes(m.conf);
+        if (m.t === 'propose') return laneSolving(tm, laneOfMove(m)) && typeof m.text === 'string' && !!m.text.trim() && m.text.length <= 30 && [1, 2, 3].includes(m.conf) && !missed(tm, laneOfMove(m), m.text);
+        if (m.t === 'support') return tm.cands.some((c) => c.id === m.cid && c.lane === laneOfMove(m) && laneSolving(tm, c.lane) && !c.out) && [1, 2, 3].includes(m.conf);
         if (m.t === 'object') return tm.cands.some((c) => c.id === m.cid && c.lane === laneOfMove(m) && c.by !== p) && (OBJECT_REASONS as readonly string[]).includes(m.reason);
         return false;
       }
@@ -1836,8 +1901,11 @@ export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
         s.log.push({ q: s.qi, stage: s.stage, team: tm.id, who: p, kind: 'final' });
         // チームの 3/4 で確定：○×はチームにすぐ分かる。残りの時間は待ち（分配・受付・個別チャット）
         if (tm.members.filter((x) => tm.final![x]).length >= agreeNeed(tm.members.length)) {
-          finalizeTeam(s, tm);
+          judgeRound(s, tm, s.stage >= STAGES, false, p);
+          closeTeam(s, tm);
           if (!solving(s).length) { endTopic(s); return; }
+          // 全チームがこのラウンドの回答を終えたら、時間を待たずに次のラウンドへ（間延びさせない）
+          if (solving(s).every((x) => x.sent === s.stage)) { endStage(s); return; }
           advanceTalk(s);
         }
         return;
