@@ -72,8 +72,28 @@ const { chromium, devices } = require('playwright');
   let st = await S();
   // 扉の外の光が差した所（暗転が明けた直後）
   for (let i = 0; i < 30 && (await S()).fade; i++) await page.waitForTimeout(80);
-  await page.waitForTimeout(250); await shot('op_3a_door');
+  // 正面玄関の開き方（2026-12-10 納品の絵）：閉（主人公はまだ描かない）→ 半開き → 全開（光）→ 主人公が入る → 半開き → 閉
+  const D = () => ev(() => { const f = window.__fc.field(); const d = f.frontDoorImg; const l = f.frontLightImg; return { door: d && d.active && d.visible ? d.texture.key.split('_').pop() : 'closed', hidden: window.__fc.G.heroHidden, light: l && l.active ? +l.alpha.toFixed(2) : 0, active: window.__fc.G.fieldActive, ready: !!f.frontDoorReady() }; });
+  const doorSeq = [];
+  let shotClosed = false, shotOpen = false, shotClosing = false;
+  for (let i = 0; i < 160; i++) {
+    const d = await D();
+    const last = doorSeq[doorSeq.length - 1];
+    if (!last || last.door !== d.door || last.hidden !== d.hidden) doorSeq.push(d);
+    if (!shotClosed && d.door === 'closed' && d.hidden) { shotClosed = true; await shot('op_3a0_door_closed'); }
+    if (!shotOpen && d.door === 'open' && d.light > 0.6) { shotOpen = true; await shot('op_3a_door'); }
+    if (!shotClosing && d.door === 'half' && doorSeq.some((x) => x.door === 'open')) { shotClosing = true; await shot('op_3a2_door_closing'); }
+    if (d.active) break;
+    await page.waitForTimeout(40);
+  }
+  const seqTxt = doorSeq.map((d) => `${d.door}${d.hidden ? '(外)' : ''}`).join('→');
+  check('開いた扉の絵が読めている', doorSeq.every((d) => d.ready), seqTxt);
+  check('正面玄関：閉（主人公はまだ外）→ 半開き → 全開 → 半開き → 閉', /^closed\(外\)→half\(外\)→open\(外\)→open→half→closed$/.test(seqTxt), seqTxt);
+  check('全開の間は床に朝の光が差す', shotOpen, JSON.stringify(doorSeq));
+  st = await S();
   for (let i = 0; i < 40 && !st.active; i++) { await page.waitForTimeout(150); st = await S(); }
+  const dEnd = await D();
+  check('扉が閉まったら光は消えている', dEnd.light < 0.05 && dEnd.door === 'closed', JSON.stringify(dEnd));
   const t0 = Date.now();
   await page.waitForTimeout(200); st = await S();
   check('扉が閉まったあと、玄関ホールで操作できる', st.active && st.room === 'entrance_side', JSON.stringify(st));

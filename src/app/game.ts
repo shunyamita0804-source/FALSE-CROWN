@@ -194,6 +194,10 @@ interface FieldLike {
   viewReady(): boolean;
   /** 正面玄関を開けて入った時の外の光（玄関ホールの絵のピクセル。ms のあいだ差して、消える。app/arrival.ts） */
   entryLight?(px: number, py: number, w: number, ms: number): void;
+  /** 正面玄関の扉の開き具合（玄関ホールにいる間だけ。全開で朝の光が床に差す。app/arrival.ts）。絵が読めていなければ false */
+  frontDoor?(state: 'closed' | 'half' | 'open'): void;
+  /** 正面玄関の開いた扉の絵が読み込み済みか */
+  frontDoorReady?(): boolean;
 }
 
 let freeEnd: (() => void) | null = null;
@@ -267,6 +271,8 @@ export const G = {
   merge: false,
   /** オープニングの到着の場面（app/arrival.ts）。玄関ホールを歩いて会場へ */
   arrival: false,
+  /** 主人公をフィールドに描かない（到着で、正面玄関が開くまで主人公はまだ外にいる。app/arrival.ts） */
+  heroHidden: false,
   /** 競技の作戦時間（ルール説明の後の相談。ui/strategy.ts）。null なら作戦時間ではない */
   strategy: null as import('../ui/strategy').StrategyCtx | null,
   /** 競技中の会場の時間（新しいクラウン・マッチ。ui/hall.ts）。null なら会場の時間ではない */

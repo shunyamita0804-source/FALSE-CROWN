@@ -1,7 +1,7 @@
 /**
  * 到着（オープニングの最後）。館の正面玄関を開けて入り、玄関ホールから自分で歩いてゲームホールへ向かう。
  * 2026-12-10 本人の決定（docs/opening.md）：
- * - 玄関の扉を開ける音 → 扉の前に立った主人公が一歩入り、外の光が消えて扉が閉まる → そこから操作できる。
+ * - 内側から閉じた正面玄関を映す → 取っ手の音 → 扉が半開き・全開（朝の庭と床に差す光）→ 主人公が一歩入り、扉が閉まって光が消える → そこから操作できる。
  * - 歩き始めに、パッド（キーボードは方向キー）の案内を短く。少し歩いたら、光っている台（芳名帳）を「調べる」案内。
  *   長い説明は出さず、実際に動かして覚える形。芳名帳に名前を書くと、ゲームホールへの矢印が出る。
  * - 玄関ホールとリビングは無人（ほかの参加者は先にゲームホールにいる）。ホールの扉を開けて初めて顔ぶれと出会う。
@@ -193,21 +193,48 @@ export async function runArrival(): Promise<void> {
     G.ui.hudUpdate();
   };
   try {
-    // 館の前の一枚絵が閉じた後は、暗いまま。取っ手の音 → 扉の開く音
+    // 館の前の一枚絵が閉じた後は、暗いまま。玄関ホールの内側から、閉じた正面玄関を映して明ける（主人公はまだ外）
+    // → 取っ手の音 → 扉が半開き → 全開で朝の光が床に差し、主人公が立っている → 一歩入る → 扉が閉まって光が消える
+    // （2026-12-10 開いた扉の絵が届いた。design_1210/納品_玄関の扉_1210/。絵が読めない時は前の光と音だけの形）
     await fade(true, 300, '');
-    await wait(250);
-    Sound.se('latch', { volume: 0.7 });
-    await wait(260);
-    Sound.se('doorOpen', { volume: 0.6 });
-    await wait(200);
-    // 扉の外の光が床へ差したまま明けて、一歩入ったところで扉が閉まる（光が消える）
-    G.field?.entryLight?.(ARRIVAL.light.x, ARRIVAL.light.y, ARRIVAL.light.w, 1500);
-    await fade(false, 450);
+    const f = G.field;
+    // 部屋の絵と一緒に読む小さな絵。読み終わるのを少しだけ待つ
+    for (let i = 0; i < 20 && f?.frontDoorReady && !f.frontDoorReady(); i++) await wait(75);
+    const hasDoor = !!f?.frontDoorReady?.();
+    if (hasDoor) {
+      G.heroHidden = true;
+      f!.frontDoor!('closed');
+      await fade(false, 500);
+      await wait(450);
+      Sound.se('latch', { volume: 0.7 });
+      await wait(300);
+      Sound.se('doorOpen', { volume: 0.6 });
+      f!.frontDoor!('half');
+      await wait(180);
+      f!.frontDoor!('open');
+      await wait(420);
+      G.heroHidden = false;
+      await wait(250);
+    } else {
+      await wait(250);
+      Sound.se('latch', { volume: 0.7 });
+      await wait(260);
+      Sound.se('doorOpen', { volume: 0.6 });
+      await wait(200);
+      // 扉の外の光が床へ差したまま明けて、一歩入ったところで扉が閉まる（光が消える）
+      f?.entryLight?.(ARRIVAL.light.x, ARRIVAL.light.y, ARRIVAL.light.w, 1500);
+      await fade(false, 450);
+    }
     setPathTo(s, hero, ARRIVAL.heroIn[0], ARRIVAL.heroIn[1]);
     const until = performance.now() + 3000;
     while ((hero.path.length || hero.step) && performance.now() < until) await wait(50);
     hero.pos.dir = 'right';
     await wait(500);
+    if (hasDoor) {
+      f!.frontDoor!('half');
+      await wait(160);
+      f!.frontDoor!('closed');
+    }
     Sound.se('doorClose', { volume: 0.55 });
     await wait(350);
     // ここから操作できる
@@ -248,6 +275,8 @@ export async function runArrival(): Promise<void> {
   } finally {
     G.cutscene = null;
     G.arrival = false;
+    G.heroHidden = false;
+    G.field?.frontDoor?.('closed');
     G.guide = null;
     G.camFocus = null;
     step = 'done';
