@@ -395,6 +395,13 @@ export function timeFits(text: string, hour: number): boolean {
   return true;
 }
 
+/** 点検用：その人のその場面で出うる文（差し込み前・時刻の絞り込み前）。say と同じ順で引く */
+export function linePool(id: NpcId, key: LineKey): string[] {
+  const entries = TABLE.get(`${id}:${key}`);
+  if (entries?.length) return entries.map((e) => e.text);
+  return L[id]?.[key as ExtraKey] ?? base[key as ExtraKey] ?? [];
+}
+
 export function hasLine(id: NpcId, key: LineKey): boolean {
   return !!TABLE.get(`${id}:${key}`)?.length;
 }
