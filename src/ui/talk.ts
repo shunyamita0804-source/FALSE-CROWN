@@ -250,6 +250,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (calling || !playLineVoice(npc, cl.src)) { if (!calling) stopVoice(); }
       return true;
     };
+    /** 最初の一言のあとに続く一言：別の段にして、セリフには話者名を付け、地の文（括弧）は薄く斜めに出す（2026-12-10 本人「誰が言ってるの？」） */
+    const addBeat = (beats: { text: string; stage: boolean }[]) => {
+      for (const b of beats) {
+        const stage = b.stage || /^[（(]/.test(b.text.trim());
+        text.append(h('div', { class: stage ? 'dlg-add stage' : 'dlg-add' }, stage ? null : h('b', { class: 'who' }, def.short), b.text));
+      }
+    };
     const raw = (str: string, expr = 'normal') => {
       stopVoice();
       text.textContent = str;
@@ -422,15 +429,21 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 雑談の中身は、友好度と尊敬で少し変わる（打ち解けた一言・腕を認める一言。低い時は素っ気ない）。話題を話した時は足さない
       const fv = tp ? 50 : friendOf(s, npc), rv = tp ? 30 : respectOf(s, npc);
       const tone = fv >= 70 ? 'warm' : fv < 25 ? 'cool' : null;
-      const add = [tone ? tn(`chat.${tone}`, npc) : '', rv >= 60 ? tn('chat.respect', npc) : rv < 15 ? tn('chat.doubt', npc) : ''].filter(Boolean);
-      if (add.length) text.textContent = `${text.textContent ?? ''}\n${add.join('\n')}`;
+      // 素っ気ない一言・「脅威には見えない」は、最初の一言が相手に問いかける形（？で終わる）だと温度が食い違うので出さない（2026-12-10）
+      const base = text.textContent ?? '';
+      const asks = /[?？]\s*$/.test(base.trim());
+      const add: { text: string; stage: boolean }[] = [
+        tone && !(tone === 'cool' && asks) ? { text: tn(`chat.${tone}`, npc), stage: tone === 'cool' } : null,
+        rv >= 60 ? { text: tn('chat.respect', npc), stage: false } : rv < 15 && !asks ? { text: tn('chat.doubt', npc), stage: false } : null,
+      ].filter((x): x is { text: string; stage: boolean } => !!x && !!x.text);
+      addBeat(add);
       // 近況（前日の結果）とパズルの話（DAY1 試作の交流時間）も、雑談の中で 1 度に話す（会話コマンドを減らす。本人の要望 2026-11-30）
       // パズルの話は、その人とその日はじめて雑談した時だけ（毎回同じ話が続いてくどい。本人の指摘 2026-11-30）
       const pk = `puzzleTalk:${s.day}:${npc}`;
       const puzzle = puzzleTime() && !s.flags[pk] ? testTalk(s, npc).slice(0, 2) : [];
       if (puzzle.length) s.flags[pk] = true;
       const extra = tp ? [] : [...newsLines(), ...puzzle];
-      if (extra.length) text.textContent = `${text.textContent ?? ''}\n${extra.join('\n')}`;
+      addBeat(extra.map((x) => ({ text: x, stage: false })));
       // 相手からの質問（DAY が進むほど増える。1 日 1 人 1 問）
       const q = !inMatch && !strat ? nextQuestion(s, npc) : null;
       if (q) {
@@ -448,7 +461,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 裏ゲームの手掛かり：相手が自分で調べて知っている書き込みを、雑談のついでに話す（誰でも、何度でも。関係の値は動かさない）
       const share = bgClueToTell(s, npc);
       if (share) {
-        text.textContent = `${text.textContent ?? ''}\n${t('bg.tell', { text: s.infos[share]?.text ?? '' })}`;
+        addBeat([{ text: t('bg.tell', { text: s.infos[share]?.text ?? '' }), stage: false }]);
         learn(s, 'hero', share, npc, 1);
         if (syncClues(s).length) toast(t('bg.noted'), 'good');
       }
