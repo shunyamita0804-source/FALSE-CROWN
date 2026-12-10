@@ -36,6 +36,12 @@ export const pendingScreens = new Set<Promise<void>>();
 // ---------------- 絵の読み込み ----------------
 
 const loaded = new Set<string>();
+/** 読んだ後も手放さない絵（館内にずっと重ねる小さな UI の絵）。手放すとブラウザが覚えを捨て、次に出す時にまた読みに行くことがある */
+const pinned = new Set<string>();
+const keepAlive: HTMLImageElement[] = [];
+export function pinImages(urls: string[]): void {
+  for (const u of urls) pinned.add(u);
+}
 const loadingUrls = new Map<string, Promise<void>>();
 const hasImage = typeof Image !== 'undefined' && typeof document !== 'undefined';
 
@@ -56,7 +62,7 @@ export function loadImage(url: string): Promise<void> {
     p = new Promise<void>((res) => {
       const im = new Image();
       let ended = false;
-      const end = () => { if (ended) return; ended = true; loaded.add(url); loadingUrls.delete(url); res(); };
+      const end = () => { if (ended) return; ended = true; loaded.add(url); loadingUrls.delete(url); if (pinned.has(url)) keepAlive.push(im); res(); };
       im.onload = () => { if (typeof im.decode === 'function') im.decode().then(end, end); else end(); };
       im.onerror = end;
       im.src = url;
@@ -97,6 +103,23 @@ export function urlsIn(root: HTMLElement): string[] {
     if (cs.display === 'none') continue;
     urlsOf(cs.backgroundImage, out);
     urlsOf(cs.borderImageSource, out);
+  }
+  return [...out];
+}
+
+/**
+ * まだ画面に付けていない要素の中で使っている絵の URL（img と、要素に直接書いた背景）。
+ * 開いている画面の中身を差し替える時に、新しい中身の絵を読み終えてから差し替えるのに使う（計算済みの見た目は読めないので、直接書いた物だけ）
+ */
+export function inlineUrlsIn(root: HTMLElement): string[] {
+  const out = new Set<string>();
+  for (const e of [root, ...root.querySelectorAll<HTMLElement>('*')]) {
+    if (e instanceof HTMLImageElement) {
+      const src = e.getAttribute('src');
+      if (src && !src.startsWith('data:')) out.add(new URL(src, location.href).href);
+      continue;
+    }
+    urlsOf(e.getAttribute('style'), out);
   }
   return [...out];
 }

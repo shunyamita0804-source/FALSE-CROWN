@@ -12,6 +12,7 @@
 import { G } from '../app/game';
 import { Sound } from '../audio/audio';
 import { assetUrl } from '../assets/registry';
+import { inlineUrlsIn, isLoaded, loadImages } from './loading';
 import { NPC_BY_ID, type NpcId } from '../data/characters';
 import { ZUKAN_NEW, ZUKAN_SECOND, ZUKAN_SHOWN, zukanEntries, type ZukanNew, type ZukanEntry, type ZukanKind } from '../core/zukan';
 import { jobText } from '../i18n/data';
@@ -157,10 +158,15 @@ export function zukanScreen(open?: NpcId): Promise<void> {
         return b;
       });
       const wearBox = h('div', { class: 'zk-wears' }, wears[0], looks.length > 1 ? h('span', { class: 'zk-wearhead small dim' }, t('zk.wearNightHead')) : null, wears.slice(1));
+      // 表情・服を替えた時に絵が抜けないよう、その人の全部の絵を先に読み始め、替える時は読み終わってから差し替える（2026-12-10 本人の指摘：後からポンポン出る）
+      void loadImages(looks.flatMap((l) => l.exprs.map((e) => e.url)));
+      let paintSeq = 0;
       const paint = () => {
         const c = cur();
         const open = isOpen(wear);
-        img.style.backgroundImage = `url("${c.url}")`;
+        const seq = ++paintSeq;
+        if (isLoaded(c.url) || !img.style.backgroundImage) img.style.backgroundImage = `url("${c.url}")`;
+        else void loadImages([c.url]).then(() => { if (seq === paintSeq) img.style.backgroundImage = `url("${c.url}")`; });
         bust.classList.toggle('sil', !open);
         (exprBtn as HTMLButtonElement).disabled = !open;
         exprBtn.textContent = open ? t('zk.exprBtn', { name: t(`zk.expr.${c.expr}`) }) : t('zk.exprBtn', { name: '？' });
@@ -183,12 +189,22 @@ export function zukanScreen(open?: NpcId): Promise<void> {
             : zukanAbility(n)));
     };
 
+    // 開いている図鑑の中身（ページ・人）を替える時は、新しい中身の絵を読み終えてから差し替える（顔や立ち絵が後から出ないように。2026-12-10）
+    let renderSeq = 0;
     const render = () => {
-      clear(body);
-      titleEl.textContent = who ? `${t('zk.title')}　${NPC_BY_ID[who].short}` : whoNew ? `${t('zk.title')}　${L(whoNew.name)}` : t('zk.title');
-      back.style.display = who || whoNew ? '' : 'none';
-      body.append(who ? detailView(who) : whoNew ? newView(whoNew) : listView());
-      body.parentElement?.scrollTo?.(0, 0);
+      const seq = ++renderSeq;
+      const next = who ? detailView(who) : whoNew ? newView(whoNew) : listView();
+      const apply = () => {
+        if (seq !== renderSeq) return;
+        clear(body);
+        titleEl.textContent = who ? `${t('zk.title')}　${NPC_BY_ID[who].short}` : whoNew ? `${t('zk.title')}　${L(whoNew.name)}` : t('zk.title');
+        back.style.display = who || whoNew ? '' : 'none';
+        body.append(next);
+        body.parentElement?.scrollTo?.(0, 0);
+      };
+      const need = body.isConnected ? inlineUrlsIn(next).filter((u) => !isLoaded(u)) : [];
+      if (!need.length) apply();
+      else void loadImages(need).then(apply);
     };
     render();
     const root = closablePanel(titleEl, body, done, { wide: true, outside: false, cls: 'zk-panel', footer: back, overlayCls: 'solid zk-overlay' });

@@ -7,6 +7,7 @@ import { ROOMS } from '../src/world/maps';
 import { findPath } from '../src/world/path';
 import { actorsIn, collisionOf, enterDoor, moveActor, placeIn, setRouteTo, speedOf } from '../src/world/sim';
 import { freshState } from './helpers';
+import { hasAsset } from './assetfile';
 
 /**
  * トイレ共通前室 完成素材 v1（2026-11-29、docs/toilet.md）の取り込みの確認。
@@ -38,13 +39,13 @@ describe('トイレ共通前室', () => {
   it('1280×720 の 1 画面（20×12 マス、絵の高さ 720）。背景と案内板 2 枚は納品のまま、案内板は納品の位置', () => {
     expect([room.w * T, room.ph]).toEqual(P.map_size);
     expect(room.h * T).toBeGreaterThanOrEqual(720);
-    expect(existsSync(`public/assets/${room.image}.png`)).toBe(true);
+    expect(hasAsset(`${room.image}`)).toBe(true);
     const signs = Object.fromEntries((room.decals ?? []).map((d) => [d.image.split('/').pop(), d]));
     for (const a of P.assets) {
       const d = signs[a.id];
       expect(d, a.id).toBeTruthy();
       expect([d.x, d.y, d.w, d.h, d.depth]).toEqual([...a.position, ...a.size, a.render_order]);
-      expect(existsSync(`public/assets/${d.image}.png`)).toBe(true);
+      expect(hasAsset(`${d.image}`)).toBe(true);
     }
     // 席は無い。家具（個人用 2、2026-12-01）は男女の扉の間の長椅子と鉢植え、右の奥の鉢植えだけがマスをふさぐ
     expect(room.block).toEqual([[8, 5, 10, 5], [17, 5, 17, 5]]);

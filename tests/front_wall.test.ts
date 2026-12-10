@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { furnitureOf, seatsOf } from '../src/world/furniture';
 import { ROOMS } from '../src/world/maps';
+import { hasAsset } from './assetfile';
 
 // 建物担当の納品（2026-11-30）：リビングとゲームホールの手前の壁・柱の前景。
 // 絵が背景と同じ画素であることは scripts/check-front-wall.py（Python）で確かめる
@@ -18,7 +19,7 @@ describe('手前の壁の前景（リビング・ゲームホール）', () => {
       const r = ROOMS[c.room];
       const d = r.decals?.find((x) => x.image === c.image);
       expect(d).toBeTruthy();
-      expect(existsSync(`public/assets/${c.image}.png`)).toBe(true);
+      expect(hasAsset(`${c.image}`)).toBe(true);
       expect([d!.x, d!.y, d!.w, d!.y + d!.h]).toEqual([0, c.y, r.w * 64, 1152]);
       expect(d!.underlay).toBeUndefined();
       // 一番下の歩けるマスの足元（マスの上から 54px）より上の層
@@ -38,7 +39,7 @@ describe('手前の壁の前景（リビング・ゲームホール）', () => {
     const f = furnitureOf('dining')!;
     const t = f.props.find((p) => p.id === 'reading_side_table_01')!;
     const m = f.props.find((p) => p.id === 'reading_music_sheet_01')!;
-    expect(existsSync(`public/assets/${m.img}.png`)).toBe(true);
+    expect(hasAsset(`${m.img}`)).toBe(true);
     expect([m.x, m.y, m.w, m.h]).toEqual([3138, 391, 40, 40]);
     expect(m.x >= t.x && m.x + m.w <= t.x + t.w + 40 && m.y >= t.y && m.y + m.h <= t.y + t.h).toBe(true);
     expect(m.depth).toBeGreaterThan(t.depth);
@@ -57,7 +58,7 @@ describe('手前の壁の前景（リビング・ゲームホール）', () => {
       expect(ROOMS.dining.doors.some((x) => x.id === d.pass)).toBe(true);
       expect(d.closedPoly).toEqual([]);
       expect(d.initial).toBe('closed');
-      for (const k of [d.open, d.closed]) expect(existsSync(`public/assets/${k}.png`)).toBe(true);
+      for (const k of [d.open, d.closed]) expect(hasAsset(`${k}`)).toBe(true);
     }
     // 4 枚とも開いた絵がある（生活棟廊下・シャワーは 2026-12-01 の個人用 1 で開いた絵になった）。開いた絵と閉じた絵は同じ画布
     for (const p of doors) expect(p.door!.open).not.toBe(p.door!.closed);
@@ -76,7 +77,7 @@ describe('手前の壁の前景（リビング・ゲームホール）', () => {
     for (const im of ['stage', 'screen_frame', 'screen_crown', 'stage_shadow']) {
       const x = ROOMS.main_arena.decals!.find((q) => q.image === `props/hall/${im}`)!;
       expect(x.depth).toBeLessThan(2);
-      expect(existsSync(`public/assets/props/hall/${im}.png`)).toBe(true);
+      expect(hasAsset(`props/hall/${im}`)).toBe(true);
     }
   });
 });

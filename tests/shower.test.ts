@@ -11,6 +11,7 @@ import {
   LAYER, RETURN_BASKET, SHOWER_CUBICLES, TOWEL_SHELF, cubicleLocked, cubicleOf, cubicleUse, cubiclesOf, doorOpen, doorProgress, heroInToilet,
   reserveCubicle, tickToilets, toiletDepth, toiletPose, requestLeave } from '../src/world/toilet';
 import { freshState } from './helpers';
+import { hasAsset } from './assetfile';
 
 /**
  * シャワー 完成素材 v1（2026-11-29、docs/shower.md）の取り込みの確認。
@@ -42,11 +43,11 @@ describe('シャワー前室', () => {
     expect([r.w * T, r.ph]).toEqual(V.map_size);
     expect(r.image).toBe('maps/3f/shower_vestibule');
     expect(r.side).toEqual({ image: 'maps/3f/shower_vestibule_wide', margin: 140 });
-    expect(existsSync(`public/assets/${r.image}.png`) && existsSync(`public/assets/${r.side!.image}.png`)).toBe(true);
+    expect(hasAsset(`${r.image}`) && hasAsset(`${r.side!.image}`)).toBe(true);
     const d = Object.fromEntries((r.decals ?? []).map((x) => [x.image.split('/').pop(), [x.x, x.y, x.w, x.h, x.depth]]));
     for (const a of V.assets) {
       expect(d[a.id]).toEqual([...a.position, ...a.size, a.render_order]);
-      expect(existsSync(`public/assets/props/shower/${a.id}.png`)).toBe(true);
+      expect(hasAsset(`props/shower/${a.id}`)).toBe(true);
     }
   });
 
@@ -95,11 +96,11 @@ describe('男女シャワー室の内部', () => {
       const r = ROOMS[id];
       expect([r.w * T, r.ph]).toEqual(P[id].map_size);
       expect(r.image).toBe('maps/3f/shower_interior');
-      expect(existsSync(`public/assets/${r.image}.png`)).toBe(true);
+      expect(hasAsset(`${r.image}`)).toBe(true);
       const d = Object.fromEntries((r.decals ?? []).map((x) => [x.image.split('/').pop(), x.depth]));
       const sort = Object.fromEntries(P[id].furniture.map((f: { image: string; sort_y: number }) => [f.image.split('/').pop()!.replace('.png', ''), LAYER.common + f.sort_y / 1000]));
       expect(d).toEqual({ cubicle_wall_foreground: 200, ...sort, exit_wall_foreground: 500 });
-      for (const x of r.decals ?? []) { expect([x.x, x.y, x.w, x.h]).toEqual([0, 0, 1280, 720]); expect(existsSync(`public/assets/${x.image}.png`)).toBe(true); }
+      for (const x of r.decals ?? []) { expect([x.x, x.y, x.w, x.h]).toEqual([0, 0, 1280, 720]); expect(hasAsset(`${x.image}`)).toBe(true); }
       expect(LAYER.inside < LAYER.door && LAYER.door < d.cubicle_wall_foreground && d.cubicle_wall_foreground < LAYER.indicator && LAYER.indicator < LAYER.common && LAYER.common < d.exit_wall_foreground).toBe(true);
       expect(cubiclesOf(id)).toBe(SHOWER_CUBICLES);
     }
@@ -111,7 +112,7 @@ describe('男女シャワー室の内部', () => {
     for (const [i, c] of SHOWER_CUBICLES.entries()) {
       const q = P.shower_male.cubicles[i];
       expect(c.id).toBe(q.id);
-      for (const k of [c.doorOpen, c.doorClosed, c.leaf!.image]) expect(existsSync(`public/assets/${k}.png`)).toBe(true);
+      for (const k of [c.doorOpen, c.doorClosed, c.leaf!.image]) expect(hasAsset(`${k}`)).toBe(true);
       expect(c.indicator).toEqual(q.indicator.position);
       expect(c.leaf!.closed).toEqual(q.door.closed_leaf_position);
       expect([c.leaf!.closed[0] + c.leaf!.slide[0], c.leaf!.closed[1] + c.leaf!.slide[1]]).toEqual(q.door.open_leaf_position);
