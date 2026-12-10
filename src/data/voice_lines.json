@@ -7797,9 +7797,9 @@
    "dir": "audio/voice/npc_19_celine/lines",
    "source": "resources/voice_original/npc_19_celine_lines_celine01.mp3",
    "lines": {
-    "{name:npc_19_celine}です♡ 二十歳で、大学生で〜、夜はちょっとだけお店でお仕事してます。……カメラさん、ちゃんとかわいく撮ってね？♡": {
+    "{name:npc_19_celine}です♡ 夜はちょっとだけお店でお仕事してます。……カメラさん、ちゃんとかわいく撮ってね？♡": {
      "file": "001.mp3",
-     "gain": 0.891
+     "gain": 0.831
     },
     "ねえ、組もうよ。わたし、強い人の隣にいたいの。": {
      "file": "004.mp3",
