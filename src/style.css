@@ -2658,6 +2658,17 @@ img.pb-hand { width: 40px; height: 40px; flex: none; }
 /* 翌日へ移る場面 */
 .daycard { position: fixed; inset: 0; z-index: 60; opacity: 0; transition: opacity .45s ease; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 14vh; background: #000; }
 .daycard.on { opacity: 1; }
+/* 遊べる日の上限の画面（config/playLimit.ts、2026-12-10） */
+.limitcard { position: fixed; inset: 0; z-index: 70; opacity: 0; transition: opacity .45s ease; display: grid; place-items: center; background: #000; padding: 4vh 4vw; }
+.limitcard.on { opacity: 1; }
+.limitcard-bg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: brightness(.38) saturate(.8); }
+.limitcard-box { position: relative; max-width: min(720px, 92vw); max-height: 92vh; overflow: auto; text-align: center; padding: 22px 34px 24px; background: rgba(5, 7, 14, 0.78); border-top: 1px solid rgba(240, 216, 144, .6); border-bottom: 1px solid rgba(240, 216, 144, .6); }
+.limitcard-emblem { width: max(44px, 9vh); height: auto; display: block; margin: 0 auto 6px; opacity: .9; }
+.limitcard-day { font-family: var(--serif); letter-spacing: .3em; color: #c9b47a; font-size: max(13px, 2.4vh); }
+.limitcard-title { font-family: var(--serif); color: #f3e2b0; font-size: max(19px, 4.4vh); letter-spacing: .08em; margin: 4px 0 12px; text-shadow: 0 2px 10px #000; }
+.limitcard-text { color: #e6e1d4; line-height: 1.75; margin: 0 0 8px; white-space: pre-line; }
+.limitcard-save { color: #a9a596; font-size: .9em; margin: 0 0 16px; }
+@media (prefers-reduced-motion: reduce) { .limitcard { transition-duration: .15s; } }
 .daycard-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
 .daycard-title { position: relative; font-family: var(--serif); font-size: max(22px, 7vh); letter-spacing: .22em; color: #f3e2b0; text-shadow: 0 2px 12px #000, 0 0 2px #000; padding: 6px 28px; background: rgba(5, 7, 14, 0.55); border-top: 1px solid rgba(240, 216, 144, .6); border-bottom: 1px solid rgba(240, 216, 144, .6); }
 @media (prefers-reduced-motion: reduce) { .daycard { transition-duration: .15s; } }
