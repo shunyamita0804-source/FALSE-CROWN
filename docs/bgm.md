@@ -57,6 +57,23 @@ BGM は「場面」と「音源ファイル」の対応表だけで管理して�
 
 ## 曲の重複の決まり（本人の指示 2026-12-01）
 
-違う用途で同じ曲を使い回さない。Machinery は監獄マッチ専用、RainDrop は監獄棟専用。メインマッチは本人の指示（12-01）で Rapid 系から Investigation2 に戻した。
+違う用途で同じ曲を使い回さない。Machinery は監獄マッチ専用、RainDrop は監獄棟専用（2026-12-11 に Dissappointment・Clean Soul へ差し替え）。メインマッチは本人の指示（12-01）で Rapid 系から Investigation2 に戻した。
 
 2026-12-05 の点検（本人「談話室・遊戯室・玄関が同じ BGM」）：一覧は共有フォルダ bgm_1205/BGM一覧_1205.md、新しい曲探しの依頼は bgm_1205/FALSE_CROWN_BGM探し_ChatGPT用_1205.zip。談話室と玄関ホールを手持ちの曲で分け、朝の曲を 9:00 までにした。残る重複（新曲待ち）：Sparkle（遊戯室・書斎・ルール説明）、Investigation2（メインマッチ全部）、Recollection（消灯後と脱落）、Investigation（秘密の取引と隠し部屋）、Sunlit_Café（ゲームホール・受付・会議室）。
+
+## 2026-12-11 の新曲 10 曲（本人が集めた Kevin MacLeod、CC BY 4.0）
+
+実機で聴いて合わなければ `bgm.json` の file/title を差し替えるだけでよい。候補の対（もう一方）は共有フォルダのZIPにある（FALSE_CROWN_BGM_1211_Part1/Part2、各場面 A・B の 2 曲）。曲は `public/assets/audio/bgm/k_*.mp3`（-23 LUFS に事前に揃え済み、gain 1.0）。
+
+| 場面の名前 | 曲 | 鳴る所 | もう一方の候補 |
+|---|---|---|---|
+| `tv_show` | Airport Lounge | 朝の番組（スクリーン前・奈落棟の共同牢）。始まりに SE `jingle`（バババンバン！、自作の仮）を鳴らし、約 1.5 秒後に曲へ | Cafe Seaside（自己紹介と重複するので不採用） |
+| `tv_confession` | Blue Paint | 夜の告白部屋 | Heartbreaking |
+| `tv_goukon` | Jazz Brunch | 合コン | Backed Vibes（廊下に使用） |
+| `match_ark` | Deep Haze | PANDEMIC ARK の探索（`mainBgm('ark')` が自動で拾う） | Urban Gauntlet |
+| `ark_council` / `ark_vote` | Crypto / Constance | ARK の会議／匿名投票（ui/games/arkdeduction.ts の renderArk2 が局面で切り替え） | — |
+| `night_living` | BossaBossa | 生活棟の食堂・トイレ・シャワーで 21:00〜24:00（phase が night） | Cool Vibes |
+| `prison` / `prison_night` | Dissappointment / Clean Soul | 奈落棟の朝・夕／夜（phase が night・curfew） | Past Sadness / Dark Fog |
+| `corridor` | Backed Vibes (clean) | 生活棟の廊下（Airport Lounge を番組へ譲った差し替え） | — |
+
+番組の始まりと終わり：app/tvshow.ts が `Sound.bgm('tv_*')` で切り替え、終わりに `setFieldBgm()` で場所の曲へ戻す。

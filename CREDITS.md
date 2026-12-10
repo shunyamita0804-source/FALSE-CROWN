@@ -12,8 +12,8 @@
   - 加工：なし（提供された MP3 のまま収録。ループ時のクロスフェードと音量調整はゲーム内の再生処理）
 - "Airport Lounge" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License（https://creativecommons.org/licenses/by/4.0/）
   - 楽曲ページ：https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806
-  - 使用場面：生活棟の廊下
-  - 加工：なし（同上）
+  - 使用場面：朝の番組（2026-12-11 から。それまでは生活棟の廊下）
+  - 加工：原曲（約 5 分）から抜粋し、末尾と先頭のクロスフェードでループ編集、音量調整（テンポ・ピッチの変更なし）
 - "Avec Soin" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License（https://creativecommons.org/licenses/by/4.0/）
   - 楽曲ページ：https://remote.incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100860 （公開日 2011-10-03、ISRC USUAN1100860）
   - 使用箇所：個室。音源ファイルは未加工（avec_soin.mp3）。曲の切り替え時のフェードと繰り返しは再生時の処理で、ファイルには手を加えていない
@@ -23,6 +23,18 @@
   - 使用場面：開会式・大会説明
   - 加工：なし（提供された MP3 のまま収録。繰り返し、音量を下げる処理、フェードアウトはゲーム内の再生処理）
 - 注意：Shiny Tech は、作者の過去の記事に Content ID の誤検出と類似旋律に関する記述がある。宣伝動画に使う前に確認すること（https://incompetech.com/wordpress/2011/11/music-plus-youtube-update/ 、https://incompetech.com/wordpress/2006/11/electronica-jam-ii/ ）。
+
+2026-12-11 に追加した曲（いずれも "曲名" Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 License（https://creativecommons.org/licenses/by/4.0/）。加工：原曲から抜粋し、末尾と先頭のクロスフェードでループ編集、音量調整。テンポ・ピッチの変更なし）：
+
+- "Blue Paint"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100566）— 告白部屋
+- "Jazz Brunch"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700074）— 合コンの夜
+- "Backed Vibes (clean)"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100479）— 生活棟の廊下
+- "BossaBossa"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600055）— 夜のリビング
+- "Deep Haze"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100886）— PANDEMIC ARK の探索
+- "Crypto"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600013）— PANDEMIC ARK の会議
+- "Constance"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100850）— PANDEMIC ARK の投票
+- "Dissappointment"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100481）— 奈落棟の朝・夕
+- "Clean Soul"（https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300033）— 奈落棟の夜
 
 ### PeriTune
 
@@ -41,7 +53,6 @@
 | Coffee_Lounge | https://peritune.com/blog/2016/08/17/coffee_lounge/ | リビング・ラウンジ（02） |
 | Sparkle | https://peritune.com/blog/2015/08/14/sparkle/ | その他の部屋（03）、ルール説明・作戦（09） |
 | Sunlit_Café | https://peritune.com/blog/2025/03/07/sunlit_cafe/ | ホール・受付・1 階（04） |
-| RainDrop | https://peritune.com/blog/2022/07/11/raindrop/ | 監獄棟（05） |
 | Recollection | https://peritune.com/blog/2022/05/03/recollection/ | 夜・消灯後（06）、脱落（13） |
 | Piano_Refreshing | https://peritune.com/blog/2016/07/13/piano_refreshing/ | 朝・奇数の日（07） |
 | Morning Snowfields | https://peritune.com/blog/2026/01/02/morning_snowfields/ | 朝・偶数の日（07） |

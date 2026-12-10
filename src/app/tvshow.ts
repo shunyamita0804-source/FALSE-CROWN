@@ -5,7 +5,7 @@
  * - 告白部屋：夜 21:00〜23:00 のどこかで番組スタッフに呼ばれる（行く・断る）。NPC の本音も夜ごとに撮られる。
  * - 合コンの夜：生活棟にセリーヌかランスがいる夜（DAY 2 から、1 大会 1 回）、夕食の時間に。主人公が奈落棟なら主人公抜きで済む。
  */
-import { G } from './game';
+import { G, setFieldBgm } from './game';
 import { fillLine, toStory } from './life';
 import { Sound } from '../audio/audio';
 import { choose, fade, h, toast } from '../ui/dom';
@@ -215,7 +215,11 @@ async function playShow(): Promise<void> {
       if (room === 'prison_cells') G.camFocus = { ...PRISON_PROJ_FOCUS };
     }
     toast(room === 'prison_cells' ? D.studioIntroPrison : D.studioIntro, 'info', 2000);
+    // 始まりのファンファーレ「バババンバン！」→ 番組の曲（12-11 本人）
+    Sound.bgm(null, 400);
+    Sound.se('jingle');
     await sleep(room === 'prison_cells' ? 1900 : 1500);
+    Sound.bgm('tv_show', 600);
     const st = await openStudio({ onair: D.onair, skip: D.skip, fromScreen });
     if (fromScreen) setScreenOverride(room, null);
     G.camFocus = null;
@@ -263,6 +267,7 @@ async function playShow(): Promise<void> {
     G.save();
     busy = false;
     G.heroBusy = false;
+    setFieldBgm();
   }
   if (rows.length) await reactions(s, rows);
   await falloutTalks(s);
@@ -345,6 +350,7 @@ async function playConfession(): Promise<void> {
   busy = true;
   G.heroBusy = true;
   try {
+    Sound.bgm('tv_confession', 1400);
     Sound.se('notice', { volume: 0.6 });
     const prison = s.actors.hero.house === 'prison';
     const go = await choose<boolean>(C.callTitle, fillLine(prison ? C.call_prison : C.call), [
@@ -389,6 +395,7 @@ async function playConfession(): Promise<void> {
   } finally {
     busy = false;
     G.heroBusy = false;
+    setFieldBgm();
   }
 }
 
@@ -438,6 +445,7 @@ async function playGoukon(): Promise<void> {
     if (!seats.includes('hero')) seats[seats.length - 1] = 'hero';
     for (const id of seats) if (id !== 'hero') placeIn(s, id as NpcId, 'dining');
     const bg = 'goukon_night';
+    Sound.bgm('tv_goukon', 1400);
     const open: TvLine[] = [];
     if (seats.includes('npc_18_lance')) open.push(...K.openLance);
     if (seats.includes('npc_19_celine')) open.push(...K.openCeline);
@@ -503,6 +511,7 @@ async function playGoukon(): Promise<void> {
   } finally {
     busy = false;
     G.heroBusy = false;
+    setFieldBgm();
   }
 }
 
