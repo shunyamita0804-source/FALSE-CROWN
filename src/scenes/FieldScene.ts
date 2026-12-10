@@ -275,8 +275,48 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /**
-   * 正面玄関を開けて入った時の外の光（オープニングの到着、app/arrival.ts）。扉の下の端から床へ差し、ms の後に消える。
-   * 正面玄関の扉が開いた絵は無いので、光だけで「開いて、閉まった」ことを見せる
+   * 正面玄関の扉の開き具合（オープニングの到着、app/arrival.ts）。閉＝背景の絵のまま、半開き・全開＝納品の絵を同じ位置に重ねる。
+   * 全開の間は、朝の光が床に差す（納品の光の絵を加算で重ねる）。2026-12-10 納品（design_1210/納品_玄関の扉_1210/）。
+   * 絵は周りを透明にした差分を切り抜いたもの（位置は玄関ホールの絵のピクセル）。部屋を出ると消える
+   */
+  private frontDoorImg: Phaser.GameObjects.Image | null = null;
+  private frontLightImg: Phaser.GameObjects.Image | null = null;
+  static readonly FRONT_DOOR = { x: 54, y: 196, w: 276, h: 233, light: { x: 54, y: 418, w: 517, h: 267, alpha: 0.85 } };
+  static readonly FRONT_DOOR_KEYS = { half: 'asset:props/entrance_side/front_door_half', open: 'asset:props/entrance_side/front_door_open', light: 'asset:props/entrance_side/front_door_light' };
+  frontDoorReady(): boolean {
+    return this.roomId === 'entrance_side' && Object.values(FieldScene.FRONT_DOOR_KEYS).every((k) => this.textures.exists(k));
+  }
+  frontDoor(state: 'closed' | 'half' | 'open'): void {
+    if (this.roomId !== 'entrance_side') return;
+    const F = FieldScene.FRONT_DOOR;
+    const K = FieldScene.FRONT_DOOR_KEYS;
+    const alive = (o: Phaser.GameObjects.Image | null) => !!o && o.active;
+    if (state === 'closed') {
+      if (alive(this.frontDoorImg)) this.frontDoorImg!.setVisible(false);
+    } else if (this.textures.exists(K[state])) {
+      if (!alive(this.frontDoorImg)) {
+        this.frontDoorImg = this.add.image(F.x, F.y, K[state]).setOrigin(0).setDisplaySize(F.w, F.h).setDepth(0.7);
+        this.roomObjects.push(this.frontDoorImg);
+      }
+      this.frontDoorImg!.setTexture(K[state]).setDisplaySize(F.w, F.h).setVisible(true);
+    }
+    // 光：全開で差し（0.25 秒で明るく）、閉まり始めたら消す
+    const on = state === 'open';
+    if (on && !alive(this.frontLightImg) && this.textures.exists(K.light)) {
+      const L = F.light;
+      this.frontLightImg = this.add.image(L.x, L.y, K.light).setOrigin(0).setDisplaySize(L.w, L.h).setDepth(0.8).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
+      this.roomObjects.push(this.frontLightImg);
+    }
+    if (alive(this.frontLightImg)) {
+      const img = this.frontLightImg!;
+      this.tweens.killTweensOf(img);
+      this.tweens.add({ targets: img, alpha: on ? F.light.alpha : 0, duration: on ? 250 : 380, ease: on ? 'Sine.easeOut' : 'Sine.easeIn' });
+    }
+  }
+
+  /**
+   * 正面玄関を開けて入った時の外の光（以前のオープニングの到着で使っていた、絵の無い光）。扉の下の端から床へ差し、ms の後に消える。
+   * 12-10 に開いた扉の絵が届いてからは frontDoor を使う。絵が読めなかった時の代わりに残す
    */
   entryLight(px: number, py: number, w: number, ms: number): void {
     if (!this.textures.exists('entrylight')) {
@@ -532,6 +572,8 @@ export class FieldScene extends Phaser.Scene {
     if (!s || !room || !assetFile(room.image)) return [];
     const files = [room.image, room.side?.image, room.lightsOff, room.overlay && s.flags[room.overlay.flag] ? room.overlay.image : null, ...(room.decals ?? []).map((d) => d.image)];
     const keys = files.filter((x): x is string => !!x).map((x) => `asset:${x}`);
+    // 正面玄関の開いた扉と朝の光（オープニングの到着だけで使う小さな絵）
+    if (roomId === 'entrance_side') keys.push(...Object.values(FieldScene.FRONT_DOOR_KEYS));
     keys.push(...this.furnitureKeys(roomId));
     if (isCubicleRoom(roomId)) {
       const ind = indicatorOf(roomId);
@@ -1869,6 +1911,7 @@ export class FieldScene extends Phaser.Scene {
     const here = new Set<CharId>();
     for (const a of actorsIn(s, this.roomId)) {
       if (!fieldActorVisible(a.id, this.roomId)) continue;
+      if (a.id === 'hero' && G.heroHidden) continue;
       here.add(a.id);
       let v = this.actors.get(a.id);
       if (!v) {
