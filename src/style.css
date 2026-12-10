@@ -860,6 +860,7 @@ button.m02-cand { cursor: pointer; min-height: 130px; }
 .fatal-btns button { min-height: 46px; padding: 0 20px; font-size: 16px; border-radius: 8px; border: 1.5px solid #e9cf8a; background: #1a2140; color: #f1ead8; }
 
 /* 人物の胸から上の表示（立ち絵は加工せず、表示範囲だけを絞る） */
+.bust.bust-wait { visibility: hidden; }
 .bust { background-repeat: no-repeat; background-position: 50% 0; background-size: 185% auto; aspect-ratio: 10 / 11; }
 .hero-pick { justify-content: center; }
 .hero-pick .bust { width: 100%; border-radius: 6px; background-color: #0b1022; }
