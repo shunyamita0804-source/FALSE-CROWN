@@ -624,7 +624,8 @@ export function applyTalk(s: GameState, p: TalkPlan, choice: string): TalkResult
         adjustRel(s, n, 'hero', { like: 4 });
         out.notes.push(`beg:${n}`);
       }
-      reply('give', 'sp_devil');
+      // 受け取った後は「罠にはめた」顔（メダルを手に、見下ろすずるい笑み。2026-12-10 本人）。女性主人公にはねだり方が違うので、にやり
+      reply('give', p.id === 'spec_beg' ? 'ev_medal_trap' : 'smirk');
       break;
     case 'spec_beg.dodge': case 'spec_begF.dodge':
       reply('dodge', 'smirk');

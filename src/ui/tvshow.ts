@@ -1,0 +1,442 @@
+/**
+ * リアリティ番組の画面（決まりは core/tvshow.ts、流れは app/tvshow.ts。2026-12-10 本人「デザイン作ってOK」→ 組み込み）。
+ * - 朝の番組：館のスクリーンから画面いっぱいのスタジオへ広がる（12-10 本人OK）。スタジオの引き（4 人）・寄り（話す人＋ワイプ）・
+ *   昨夜の名場面（映像＋視聴者のコメント）・人気ランキング（スタジオの大きなモニター。下の順位から 2 回に分けて）。
+ * - 告白部屋：カメラのファインダー越し。番組スタッフの問いに、人を選んで答える。
+ * - 合コン：一杯目の品・席替えの盤・「二人きりで話したい人」の札・答えの一斉公開。
+ * 絵の部品は public/assets/ui/v11/tv（UI 1210 納品）。画面は 1560×720（論理 px）の舞台を、安全域の中に収まるよう縮めて置く。
+ */
+import './tvshow.css';
+import openingJson from '../data/opening.json';
+import { h, openLayer, closeLayer, preloadScene, uiWidth, type Layer } from './dom';
+import { bgUrl, face, portraitUrl } from './art';
+import { assetUrl } from '../assets/registry';
+import { Sound } from '../audio/audio';
+import { screenRect } from './worldscreen';
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const STAGE_W = 1560;
+const STAGE_H = 720;
+const EXTRAS = (openingJson as { extras: Record<string, { name: string }> }).extras;
+export const STUDIO_CAST = ['studio_mc', 'studio_artist', 'studio_talent', 'studio_actress'] as const;
+
+const part = (n: string) => assetUrl(`ui/v11/tv/${n}`);
+/** 部品の絵を CSS の変数に入れる（無い時は CSS の色の代わりの形で出る） */
+const PARTS: Record<string, string> = {
+  '--tv-rk-title': 'rk_title_plate', '--tv-rk-row': 'rk_row', '--tv-rk-row1': 'rk_row_1', '--tv-rk-row2': 'rk_row_2', '--tv-rk-row3': 'rk_row_3', '--tv-rk-me': 'rk_row_me',
+  '--tv-rk-ring': 'rk_face_ring', '--tv-rk-bar': 'rk_bar_frame', '--tv-rk-fill': 'rk_bar_fill', '--tv-rk-flash': 'rk_new_flash',
+  '--tv-wipe': 'wipe_frame', '--tv-telop': 'telop_bar', '--tv-cf-telop': 'cf_telop', '--tv-rec-frame': 'rec_frame',
+  '--tv-cm-panel': 'cm_panel', '--tv-cm-bubble': 'cm_bubble', '--tv-cm-hot': 'cm_bubble_hot',
+  '--tv-gk-board': 'gk_seat_board', '--tv-gk-slot': 'gk_seat_slot', '--tv-gk-slot-me': 'gk_seat_slot_me', '--tv-gk-slot-sel': 'gk_seat_slot_sel',
+  '--tv-gk-card': 'gk_choice_card', '--tv-gk-card-on': 'gk_choice_card_pressed', '--tv-gk-card-off': 'gk_choice_card_disabled', '--tv-gk-spark': 'gk_toast_spark',
+};
+function applyParts(el: HTMLElement): void {
+  for (const [k, n] of Object.entries(PARTS)) { const u = part(n); if (u) el.style.setProperty(k, `url("${u}")`); }
+}
+const img = (n: string, cls = '') => { const u = part(n); return u ? h('img', { class: cls, src: u, alt: '', draggable: false }) : h('i', { class: `${cls} tv-noimg` }); };
+
+export interface Line { who: string; name: string; text: string; expr?: string }
+export interface RankRowView { id: string; name: string; votes: number; rank: number; move: 'up' | 'down' | 'same' | 'new'; me: boolean }
+export interface ClipView { bg: string; cast: { id: string; expr?: string }[]; telop: string; rec?: boolean; dim?: boolean; comments: { text: string; hot?: boolean }[] }
+
+export const studioName = (id: string): string => EXTRAS[id]?.name ?? id;
+
+/** 話している人の表情に合わせた、ワイプの中のほかの出演者の顔 */
+const REACT: Record<string, string> = { laugh: 'laugh', surprise: 'surprise', swoon: 'laugh', cringe: 'cringe', think: 'normal', normal: 'normal' };
+
+/** 舞台（1560×720）を、安全域の中に収まる大きさにする */
+function fitStage(ov: HTMLElement, stage: HTMLElement): void {
+  const cs = getComputedStyle(ov);
+  const px = (v: string) => parseFloat(cs.getPropertyValue(v)) || 0;
+  const w = uiWidth() - px('--safe-left') - px('--safe-right');
+  const hgt = ov.clientHeight || STAGE_H;
+  const k = Math.min(1, w / STAGE_W, (hgt - px('--safe-top') - px('--safe-bottom')) / STAGE_H);
+  stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+}
+
+/** 押すと進む待ち。飛ばした後は待たない */
+function waiter(root: HTMLElement) {
+  let next: (() => void) | null = null;
+  let skipped = false;
+  root.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('.tv-skip, .tv-pick, button')) return;
+    next?.();
+  });
+  return {
+    get skipped() { return skipped; },
+    skip() { skipped = true; next?.(); },
+    async tap(): Promise<void> {
+      if (skipped) return;
+      root.classList.add('tv-wait');
+      await new Promise<void>((r) => { next = () => { next = null; Sound.se('click'); r(); }; });
+      root.classList.remove('tv-wait');
+    },
+    async pause(ms: number): Promise<void> {
+      if (skipped) return;
+      // 時間で進んだ時は、その後の待ち（次の台詞）の「押したら進む」を消さない
+      await new Promise<void>((r) => { const mine = () => { next = null; r(); }; next = mine; setTimeout(() => { if (next === mine) mine(); }, ms); });
+    },
+  };
+}
+
+// ======================================================================
+// 朝の番組
+// ======================================================================
+
+export interface Studio {
+  readonly skipped: boolean;
+  wide(lines: Line[]): Promise<void>;
+  talk(lines: Line[]): Promise<void>;
+  clip(c: ClipView, lines: Line[]): Promise<void>;
+  rankOpen(title: string, rows: RankRowView[], votesText: (n: number) => string): void;
+  rankShow(ranks: number[]): void;
+  rankReveal(ranks: number[], gap?: number, big?: boolean): Promise<void>;
+  rankSay(lines: Line[]): Promise<void>;
+  close(): Promise<void>;
+}
+
+export async function openStudio(opts: { onair: string; skip: string; fromScreen?: boolean }): Promise<Studio> {
+  await preloadScene([
+    bgUrl('studio_wide'), bgUrl('studio_close'), bgUrl('studio_monitor'),
+    ...STUDIO_CAST.flatMap((id) => ['normal', 'laugh', 'surprise', 'swoon', 'cringe', 'think'].map((e) => portraitUrl(id, e))),
+    ...Object.values(PARTS).map(part),
+  ]);
+  const bg = h('div', { class: 'tv-bg' });
+  const stage = h('div', { class: 'tv-stage' });
+  const telName = h('div', { class: 'tv-tel-name' });
+  const telText = h('div', { class: 'tv-tel-text' });
+  const telop = h('div', { class: 'tv-telop' }, telName, telText, h('div', { class: 'tv-tel-next' }, '▼'));
+  const onair = h('div', { class: 'tv-onair' }, img('onair_dot_on', 'tv-dot on'), img('onair_dot_off', 'tv-dot off'), h('span', null, opts.onair));
+  const skipBtn = h('button', { class: 'tv-skip', type: 'button' }, opts.skip);
+  // 引き：4 人が並ぶ
+  const wideRow = h('div', { class: 'tv-wide' }, ...STUDIO_CAST.map((id) => h('div', { class: 'tv-wide-p', 'data-id': id })));
+  // 寄り：話す人の大きな絵
+  const bigBust = h('div', { class: 'tv-big' });
+  // ワイプ 2 つ
+  const wipes = [h('div', { class: 'tv-wipe w0' }, h('div', { class: 'tv-wipe-in' }), h('span', { class: 'tv-wipe-name' })), h('div', { class: 'tv-wipe w1' }, h('div', { class: 'tv-wipe-in' }), h('span', { class: 'tv-wipe-name' }))];
+  // 名場面
+  const clipBg = h('div', { class: 'tv-clip-bg' });
+  const clipCast = h('div', { class: 'tv-clip-cast' });
+  const clipTelop = h('div', { class: 'tv-clip-telop' });
+  const recMark = h('div', { class: 'tv-clip-rec' }, h('i'), 'REC');
+  const clip = h('div', { class: 'tv-clip' }, clipBg, clipCast, recMark, clipTelop);
+  const cmList = h('div', { class: 'tv-cm-list' });
+  const comments = h('div', { class: 'tv-cm' }, h('div', { class: 'tv-cm-head' }, '視聴者の声'), cmList);
+  // ランキング
+  const rkTitle = h('div', { class: 'tv-rk-title' });
+  const rkRows = h('div', { class: 'tv-rk-rows' });
+  const rank = h('div', { class: 'tv-rk' }, rkTitle, rkRows);
+  const mon = h('div', { class: 'tv-mon' }, h('b', null, 'FALSE CROWN'), h('span', null, opts.onair));
+  stage.append(mon, wideRow, bigBust, clip, comments, rank, ...wipes, onair, telop);
+  const root = h('div', { class: 'overlay solid tv-ov mode-wide' }, bg, stage, skipBtn);
+  applyParts(root);
+  const W = waiter(root);
+  skipBtn.addEventListener('click', () => W.skip());
+  const layer: Layer = openLayer(root, { pausesClock: true, name: 'tvshow', onCancel: () => W.skip(), onKey: (k) => (k === 'a' ? (root.click(), true) : false) });
+  const fit = () => fitStage(root, stage);
+  fit();
+  window.addEventListener('resize', fit);
+  // 館のスクリーンから広がる
+  const r = opts.fromScreen ? screenRect() : null;
+  if (r) {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const ins = `inset(${(r.top / vh) * 100}% ${(1 - (r.left + r.width) / vw) * 100}% ${(1 - (r.top + r.height) / vh) * 100}% ${(r.left / vw) * 100}%)`;
+    root.style.clipPath = ins;
+    await sleep(60);
+    root.classList.add('tv-grow');
+    root.style.clipPath = 'inset(0% 0% 0% 0%)';
+    await sleep(700);
+  }
+
+  const setMode = (m: 'wide' | 'talk' | 'clip' | 'rank', bgName: string) => {
+    root.className = root.className.replace(/\bmode-\w+/, `mode-${m}`);
+    const u = bgUrl(bgName);
+    const css = u ? `url("${u}")` : 'none';
+    bg.style.backgroundImage = css;
+    stage.style.backgroundImage = css;
+  };
+  const setTelop = (l: Line) => {
+    telName.textContent = l.name;
+    telName.style.display = l.name ? '' : 'none';
+    telText.textContent = l.text;
+    telop.classList.toggle('narr', !l.name);
+    telop.classList.add('on');
+  };
+  const setWipe = (i: number, id: string | null, expr = 'normal', talking = false) => {
+    const w = wipes[i];
+    w.classList.toggle('on', !!id);
+    w.classList.toggle('talking', talking);
+    if (!id) return;
+    (w.firstChild as HTMLElement).style.backgroundImage = `url("${portraitUrl(id, expr)}")`;
+    (w.lastChild as HTMLElement).textContent = studioName(id);
+  };
+  /** ワイプ：話している出演者と、もう 1 人の反応。スタジオの人でない時は 2 人の反応 */
+  const wipeFor = (l: Line) => {
+    const studio = (STUDIO_CAST as readonly string[]).includes(l.who);
+    const others = STUDIO_CAST.filter((x) => x !== l.who);
+    const re = REACT[l.expr ?? 'normal'] ?? 'normal';
+    if (studio) { setWipe(0, l.who, l.expr ?? 'normal', true); setWipe(1, others[(l.text.length + 1) % others.length], re); }
+    else { setWipe(0, others[0], re); setWipe(1, others[1], re); }
+  };
+  const say = async (lines: Line[], each: (l: Line) => void) => {
+    for (const l of lines) {
+      if (W.skipped) return;
+      each(l);
+      setTelop(l);
+      await W.tap();
+    }
+  };
+
+  const api: Studio = {
+    get skipped() { return W.skipped; },
+    async wide(lines) {
+      setMode('wide', 'studio_wide');
+      setWipe(0, null); setWipe(1, null);
+      for (const el of wideRow.children as HTMLCollectionOf<HTMLElement>) el.style.backgroundImage = `url("${portraitUrl(el.dataset.id!, 'normal')}")`;
+      await say(lines, (l) => {
+        for (const el of wideRow.children as HTMLCollectionOf<HTMLElement>) {
+          const me = el.dataset.id === l.who;
+          el.classList.toggle('talking', me);
+          const e = me ? l.expr ?? 'normal' : REACT[l.expr ?? 'normal'] === 'laugh' ? 'laugh' : 'normal';
+          el.style.backgroundImage = `url("${portraitUrl(el.dataset.id!, e)}")`;
+        }
+      });
+    },
+    async talk(lines) {
+      setMode('talk', 'studio_close');
+      await say(lines, (l) => {
+        bigBust.style.backgroundImage = `url("${portraitUrl(l.who, l.expr ?? 'normal')}")`;
+        const others = STUDIO_CAST.filter((x) => x !== l.who);
+        const re = REACT[l.expr ?? 'normal'] ?? 'normal';
+        setWipe(0, others[0], re);
+        setWipe(1, others[1], re);
+      });
+    },
+    async clip(c, lines) {
+      setMode('clip', 'studio_close');
+      const u = bgUrl(c.bg);
+      clipBg.style.backgroundImage = u ? `url("${u}")` : 'none';
+      clip.classList.toggle('rec', !!c.rec);
+      clip.classList.toggle('dim', !!c.dim);
+      clipCast.replaceChildren(...c.cast.map((p) => h('div', { class: 'tv-clip-p', style: `background-image:url("${portraitUrl(p.id, p.expr ?? 'normal')}")` })));
+      clipCast.dataset.n = String(c.cast.length);
+      clipTelop.textContent = c.telop;
+      clipTelop.style.display = c.telop ? '' : 'none';
+      cmList.replaceChildren();
+      telop.classList.remove('on');
+      setWipe(0, null); setWipe(1, null);
+      // コメントは間をあけて下から入る（多くて 5 件）
+      let k = 0;
+      const feed = window.setInterval(() => {
+        if (k >= c.comments.length) { window.clearInterval(feed); return; }
+        const cm = c.comments[k++];
+        const el = h('div', { class: `tv-cm-b${cm.hot ? ' hot' : ''}` }, img(cm.hot ? 'cm_fire' : 'cm_heart', 'tv-cm-ic'), h('span', null, cm.text));
+        cmList.append(el);
+        while (cmList.children.length > 5) cmList.firstElementChild?.remove();
+      }, 650);
+      clip.classList.remove('in');
+      void clip.offsetWidth;
+      clip.classList.add('in');
+      Sound.se('phase', { volume: 0.4 });
+      await W.pause(900);
+      await say(lines, (l) => wipeFor(l));
+      window.clearInterval(feed);
+    },
+    rankOpen(title, rows, votesText) {
+      setMode('rank', 'studio_monitor');
+      rkTitle.textContent = title;
+      const max = Math.max(1, ...rows.map((x) => x.votes));
+      rkRows.replaceChildren(...rows.map((x) => {
+        const cls = x.me ? 'me' : x.rank <= 3 ? `r${x.rank}` : '';
+        return h('div', { class: `tv-row ${cls}`, 'data-rank': String(x.rank), style: `--w:${Math.max(0.04, x.votes / max).toFixed(3)}` },
+          h('span', { class: `tv-rank${x.rank <= 3 ? ` c${x.rank}` : ''}` }, String(x.rank)),
+          h('span', { class: 'tv-ring' }, face(x.id, 'tv-face')),
+          h('span', { class: 'tv-name' }, x.name),
+          h('span', { class: 'tv-bar' }, h('i')),
+          h('span', { class: 'tv-votes' }, votesText(x.votes)),
+          x.move === 'new' ? h('span', { class: 'tv-new' }, 'NEW') : img(x.move === 'up' ? 'rk_up' : x.move === 'down' ? 'rk_down' : 'rk_same', 'tv-move'),
+          h('i', { class: 'tv-flash' }));
+      }));
+      setWipe(0, 'studio_mc', 'normal', true);
+      setWipe(1, 'studio_talent', 'normal');
+      telop.classList.remove('on');
+    },
+    rankShow(ranks) {
+      for (const el of rkRows.children as HTMLCollectionOf<HTMLElement>) {
+        const n = Number(el.dataset.rank);
+        el.classList.toggle('shown', ranks.includes(n));
+        el.classList.remove('out', 'lit');
+        el.style.display = ranks.includes(n) ? '' : 'none';
+      }
+    },
+    async rankReveal(ranks, gap = 520, big = false) {
+      for (const n of ranks) {
+        const el = rkRows.querySelector<HTMLElement>(`.tv-row[data-rank="${n}"]`);
+        if (!el) continue;
+        el.style.display = '';
+        el.classList.add('lit');
+        if (big) el.classList.add('big');
+        Sound.se(big ? 'result' : 'tick', { volume: big ? 0.6 : 0.45 });
+        await W.pause(big ? 1100 : gap);
+      }
+    },
+    async rankSay(lines) {
+      await say(lines, (l) => wipeFor(l));
+    },
+    async close() {
+      window.removeEventListener('resize', fit);
+      root.classList.add('tv-end');
+      await sleep(260);
+      closeLayer(layer);
+    },
+  };
+  return api;
+}
+
+// ======================================================================
+// 告白部屋
+// ======================================================================
+
+export interface PickOpt { value: string; label: string; face?: string }
+export interface Confession {
+  say(name: string, text: string, expr?: string): Promise<void>;
+  pick(q: string, staff: string, opts: PickOpt[], cols?: number): Promise<string>;
+  close(): Promise<void>;
+}
+
+export async function openConfession(heroId: string, expr = 'normal'): Promise<Confession> {
+  await preloadScene([bgUrl('confession_room'), part('rec_frame'), part('cf_telop'), portraitUrl(heroId, expr)]);
+  const stage = h('div', { class: 'tv-stage' });
+  const bg = h('div', { class: 'tv-bg' });
+  const person = h('div', { class: 'cf-person' });
+  const tName = h('div', { class: 'tv-tel-name' });
+  const tText = h('div', { class: 'tv-tel-text' });
+  const tel = h('div', { class: 'cf-telop' }, tName, tText, h('div', { class: 'tv-tel-next' }, '▼'));
+  const time = h('span', { class: 'cf-time' }, '00:00:00');
+  const rec = h('div', { class: 'cf-rec' }, img('rec_dot_on', 'cf-dot on'), img('rec_dot_off', 'cf-dot off'), h('b', null, 'REC'), time);
+  const batt = h('div', { class: 'cf-batt' }, h('i'), h('span', null, 'STBY ▸ REC'));
+  const picks = h('div', { class: 'cf-picks' });
+  stage.append(person, h('div', { class: 'cf-frame' }), rec, batt, picks, tel);
+  const root = h('div', { class: 'overlay solid tv-ov cf-ov' }, bg, stage);
+  applyParts(root);
+  const u = bgUrl('confession_room');
+  if (u) { bg.style.backgroundImage = `url("${u}")`; stage.style.backgroundImage = `url("${u}")`; }
+  person.style.backgroundImage = `url("${portraitUrl(heroId, expr)}")`;
+  const W = waiter(root);
+  const layer = openLayer(root, { pausesClock: true, name: 'confession', onKey: (k) => (k === 'a' ? (root.click(), true) : false) });
+  const fit = () => fitStage(root, stage);
+  fit();
+  window.addEventListener('resize', fit);
+  const t0 = Date.now();
+  const tick = window.setInterval(() => {
+    const sec = Math.floor((Date.now() - t0) / 1000);
+    time.textContent = `00:${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  }, 500);
+  const setTel = (name: string, text: string) => { tName.textContent = name; tName.style.display = name ? '' : 'none'; tText.textContent = text; tel.classList.toggle('narr', !name); };
+  return {
+    async say(name, text, e) {
+      if (e) person.style.backgroundImage = `url("${portraitUrl(heroId, e)}")`;
+      setTel(name, text);
+      picks.replaceChildren();
+      await W.tap();
+    },
+    pick(q, staff, opts, cols = 6) {
+      setTel(staff, q);
+      tel.classList.add('ask');
+      return new Promise<string>((res) => {
+        picks.style.setProperty('--cols', String(Math.min(cols, opts.length)));
+        picks.replaceChildren(...opts.map((o) => h('button', {
+          class: `tv-pick cf-pick${o.face ? '' : ' plain'}`, type: 'button',
+          onclick: () => { Sound.se('confirm'); picks.replaceChildren(); tel.classList.remove('ask'); res(o.value); },
+        }, o.face ? face(o.face, 'cf-face') : null, h('span', null, o.label))));
+      });
+    },
+    async close() {
+      window.clearInterval(tick);
+      window.removeEventListener('resize', fit);
+      closeLayer(layer);
+    },
+  };
+}
+
+// ======================================================================
+// 合コン
+// ======================================================================
+
+export interface GoukonSeatView { id: string; name: string; me: boolean }
+
+/** 合コンの画面の土台（夜のリビングの食卓の一枚絵を暗くして敷く） */
+function gkRoot(panel: HTMLElement, extra = '', onclick?: () => void): HTMLElement {
+  const u = bgUrl('goukon_night');
+  const root = h('div', { class: `overlay solid gk-ov ${extra}`, style: u ? `background-image:linear-gradient(rgba(10,6,4,0.55), rgba(10,6,4,0.7)), url("${u}")` : '', onclick }, panel);
+  applyParts(root);
+  return root;
+}
+
+/** 一杯目の品を選ぶ（品の絵の札） */
+export function pickDrink(title: string, opts: { value: string; label: string; icon: string }[]): Promise<string> {
+  return new Promise((res) => {
+    const root = gkRoot(
+      h('div', { class: 'gk-panel gk-drinks' }, h('div', { class: 'gk-title' }, title),
+        h('div', { class: 'gk-drink-row' }, ...opts.map((o) => h('button', {
+          class: 'tv-pick gk-drink', type: 'button',
+          onclick: () => { Sound.se('confirm'); closeLayer(layer); res(o.value); },
+        }, img(o.icon, 'gk-item'), h('span', null, o.label))))));
+    const layer = openLayer(root, { pausesClock: true, name: 'goukon' });
+  });
+}
+
+/** 席替えの盤：奥 4 席・手前 4 席。主人公は選んだ人の隣へ移る。返り値は隣に選んだ人 */
+export function pickSeat(title: string, seats: GoukonSeatView[], hint: string): Promise<string> {
+  return new Promise((res) => {
+    const slot = (x: GoukonSeatView) => h('button', {
+      class: `tv-pick gk-slot${x.me ? ' me' : ''}`, type: 'button', disabled: x.me,
+      onclick: () => { if (x.me) return; Sound.se('confirm'); closeLayer(layer); res(x.id); },
+    }, face(x.id === 'hero' ? 'hero' : x.id, 'gk-face'), h('span', null, x.name));
+    const back = seats.slice(0, 4);
+    const front = seats.slice(4, 8);
+    const board = h('div', { class: 'gk-board' }, h('div', { class: 'gk-side back' }, ...back.map(slot)), h('div', { class: 'gk-side front' }, ...front.map(slot)));
+    const root = gkRoot(h('div', { class: 'gk-panel gk-seats' }, h('div', { class: 'gk-title' }, title), board, h('div', { class: 'gk-hint' }, hint)));
+    const layer = openLayer(root, { pausesClock: true, name: 'goukon' });
+  });
+}
+
+/** 「二人きりで話したい人」の札 */
+export function pickPartner(title: string, opts: { value: string; label: string; face?: string; disabled?: boolean }[], none: { value: string; label: string }): Promise<string> {
+  return new Promise((res) => {
+    const card = (o: (typeof opts)[number]) => h('button', {
+      class: `tv-pick gk-card${o.disabled ? ' off' : ''}`, type: 'button', disabled: !!o.disabled,
+      onclick: () => { Sound.se('confirm'); closeLayer(layer); res(o.value); },
+    }, o.face ? face(o.face, 'gk-card-face') : null, h('span', null, o.label));
+    const root = gkRoot(
+      h('div', { class: 'gk-panel gk-cards' }, h('div', { class: 'gk-title' }, title),
+        h('div', { class: 'gk-card-row' }, ...opts.map(card)),
+        h('button', { class: 'tv-pick gk-none', type: 'button', onclick: () => { Sound.se('click'); closeLayer(layer); res(none.value); } }, none.label)));
+    const layer = openLayer(root, { pausesClock: true, name: 'goukon' });
+  });
+}
+
+/** 答えの一斉公開：全員の「→ 相手」を並べ、両思いを光らせる。押すと閉じる */
+export function revealPicks(title: string, rows: { from: string; fromName: string; to: string | null; toName: string; match: boolean; me: boolean }[], matchText: string[]): Promise<void> {
+  return new Promise((res) => {
+    const list = h('div', { class: 'gk-arrows' }, ...rows.map((r, i) => h('div', { class: `gk-arrow${r.match ? ' match' : ''}${r.me ? ' me' : ''}`, style: `--d:${i * 0.18}s` },
+      face(r.from, 'gk-a-face'), h('span', { class: 'gk-a-name' }, r.fromName), h('span', { class: 'gk-a-to' }, '→'),
+      r.to ? face(r.to, 'gk-a-face') : h('span', { class: 'gk-a-face none' }), h('span', { class: 'gk-a-name' }, r.toName))));
+    const matches = h('div', { class: 'gk-matches', style: `--d:${rows.length * 0.18 + 0.3}s` }, ...matchText.map((t) => h('div', { class: 'gk-match' }, img('gk_toast_spark', 'gk-spark'), h('span', null, t))));
+    const root = gkRoot(
+      h('div', { class: 'gk-panel gk-reveal' }, h('div', { class: 'gk-title' }, title), list, matches, h('div', { class: 'tv-tel-next' }, '▼')),
+      'tap-next', () => { Sound.se('click'); closeLayer(layer); res(); });
+    const layer = openLayer(root, { pausesClock: true, name: 'goukon', onCancel: () => { closeLayer(layer); res(); } });
+    Sound.se('phase');
+  });
+}
+
+/** 乾杯のきらめき（グラスが触れる所。画面の上に一瞬） */
+export function toastSpark(): void {
+  const u = part('gk_toast_spark');
+  if (!u) return;
+  const el = h('img', { class: 'gk-toast-spark', src: u, alt: '' });
+  document.getElementById('ui')?.append(el);
+  Sound.se('confirm');
+  setTimeout(() => el.remove(), 1300);
+}

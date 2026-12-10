@@ -21,7 +21,7 @@ export const EVENT_EXPRESSIONS = ['cry', 'pale', 'laugh', 'blush', 'resolve', 't
 export const SPECIAL_EXPRESSIONS = [
   'sp_shy', 'sp_crysmile', 'sp_sweet', 'sp_flustered', 'sp_devil', 'sp_dreamy', 'sp_smitten', 'sp_serious',
   // 2026-12-10 納品：ユリア softsmile（心を許した笑顔）・sharp（見抜く目）／アレン sparkle（憧れの番組の中にいる興奮）・hurt（信じた相手に裏切られた顔）／
-  // セリーヌ beckon（手招き、手玉に取る時）／リチャード gentle・flustered／クロエ shy・tender／マイク charm・honest／フェリックス shy・puppy
+  // セリーヌ beckon（手招き、手玉に取る時）／リチャード gentle（威圧を解いた顔）・flustered／クロエ shy（見抜かれて真っ赤）・tender（素の微笑み）／フェリックス charm（色気のある流し目）・honest（ブラフを捨てた顔）／マイク shy（女性に近づかれて固まる）・puppy（うれしさが隠せない）
   'sp_softsmile', 'sp_sharp', 'sp_sparkle', 'sp_hurt', 'sp_beckon', 'sp_gentle', 'sp_tender', 'sp_charm', 'sp_honest', 'sp_puppy',
 ] as const;
 /**

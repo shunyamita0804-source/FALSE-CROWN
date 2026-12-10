@@ -32,6 +32,7 @@ import { ORGANIZERS, birthdayOf, chooseRole, devBirthdayToday, saveBirthday } fr
 import { NIGHT, NIGHT_DATA, nightPlan, nightRoom, type NightKind } from '../core/nightEvents';
 import { talkOf, todaysTalk } from '../core/talkEvents';
 import { tourKey } from '../core/tour';
+import { tvOf } from '../core/tvshow';
 import { scenesOf } from '../core/lifeScenes';
 import { CLOCK } from '../core/clock';
 import { CONFIG, scheduleFor } from '../data/config';
@@ -577,6 +578,39 @@ export function devMenu(): Promise<GameState | null> {
       await alertDialog('開始できません', 'DAY2 まで進められませんでした。もう一度試してください。');
       return null;
     };
+    /**
+     * リアリティ番組（app/tvshow.ts、2026-12-10）：show＝DAY2 の朝 8:19（昨夜の告白と NPC の本音の見本入り）、
+     * conf＝DAY2 の夜 21:05 にすぐ呼ばれる、goukon＝DAY2 の 19:29 にすぐ始まる（セリーヌかランスを生活棟に入れる）
+     */
+    const tvCase = async (kind: 'show' | 'showPrison' | 'conf' | 'goukon') => {
+      const wing = kind === 'showPrison' ? 'prison' : 'living';
+      const keyIn = (x: GameState) => (['npc_19_celine', 'npc_18_lance'] as NpcId[]).some((id) => x.actors[id]?.alive);
+      let s: GameState | null = null;
+      // 合コンはセリーヌかランスが抽選に入った大会で（入らなければ引き直す）
+      for (let i = 0; i < 8; i++) { s = await wingDay2(kind.startsWith('show') ? 'morning' : 'night', wing); if (!s || kind !== 'goukon' || keyIn(s)) break; }
+      if (!s) return;
+      const tv = tvOf(s);
+      const others = NPC_IDS.filter((id) => s.actors[id]?.alive);
+      if (kind.startsWith('show')) {
+        tv.conf[s.day - 1] = [{ kind: 'trust', who: others[0] }];
+        tv.confNpc[s.day - 1] = [{ by: others[1], kind: 'wary', who: others[2] }];
+        s.phaseLeft = (CLOCK.main - (8 * 60 + 19)) * 1000;
+        s.flags.devShow = true;
+      } else if (kind === 'conf') {
+        s.phaseLeft = (CLOCK.curfew - (21 * 60 + 5)) * 1000;
+        s.flags['arrow:living'] = true;
+        s.flags.devConf = true;
+      } else {
+        const key = (['npc_19_celine', 'npc_18_lance'] as NpcId[]).find((id) => s.actors[id]?.alive);
+        if (!key) { await alertDialog('開始できません', 'セリーヌもランスもいない大会でした。もう一度試してください。'); return; }
+        s.actors[key].house = 'living';
+        for (const id of others) if (s.actors[id].house === 'living') placeIn(s, id, 'dining');
+        placeIn(s, 'hero', 'dining');
+        s.phaseLeft = (CLOCK.curfew - (19 * 60 + 29)) * 1000;
+        s.flags.devGoukon = true;
+      }
+      done(s);
+    };
     /** 夜の部屋着（v0.152.0 の歩く小さい絵）：DAY2 の夜、生活棟のリビングと食堂に全員を集める。half＝21:05、浴びた人の半分だけ部屋着／all＝21:40、全員部屋着 */
     const nightWearCase = async (kind: 'half' | 'all') => {
       const s = await wingDay2('night', 'living');
@@ -812,9 +846,10 @@ export function devMenu(): Promise<GameState | null> {
         sec('【DAY3】', '10 人（DAY1・2 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・ゲート', () => void mainAt(3, 'cg'))),
           prisonRow(3)),
-        sec('【生活イベント】', 'アロー・ナイト（仮）・誕生日会。DAY2、数秒で始まる',
+        sec('【生活イベント】', 'アロー・ナイト（仮）・誕生日会・番組。DAY2、数秒で始まる',
           row(tag('仮'), b('生活棟 4：4（ボード版）', () => void arrowCase('living44')), b('生活棟 5：3（1 人が見物）', () => void arrowCase('living53')), b('生活棟 ボードの持ち主なし（代わりの人が司会）', () => void arrowCase('livingNoEmily')), b('奈落棟 2：2（手作り版）', () => void arrowCase('prisonHand'))),
           row(tag('仮'), h('small', { class: 'dim' }, '誕生日会'), b('持ちかけから（DAY2 午後）', () => void birthdayCase('ask')), b('言い出し役 4 人がいない棟', () => void birthdayCase('noOrg')), b('夜の会から', () => void birthdayCase('party'))),
+          row(tag('仮'), h('small', { class: 'dim' }, '番組'), b('朝の番組（生活棟）', () => void tvCase('show')), b('朝の番組（奈落棟）', () => void tvCase('showPrison')), b('告白部屋（夜）', () => void tvCase('conf')), b('合コンの夜（夕食）', () => void tvCase('goukon'))),
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
           row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct')))),

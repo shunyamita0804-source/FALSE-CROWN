@@ -1,0 +1,86 @@
+// リアリティ番組（app/tvshow.ts、2026-12-10）：開発者メニューの「番組」から、朝の番組（生活棟・奈落棟）・告白部屋・合コンの夜を最後まで進められるか。
+// npm run build の後に sh scripts/with-preview.sh node scripts/check-tvshow.cjs [写真の保存先]（IPHONE=1 でノッチありの 932×430）
+const { chromium, devices } = require('playwright');
+(async () => {
+  const out = process.argv[2] || null;
+  const dev = process.env.IPHONE ? devices['iPhone 14 Pro landscape'] : devices['iPhone 13 landscape'];
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const res = []; const check = (n, ok, d = '') => { res.push(ok); console.log(`${ok ? 'OK  ' : 'FAIL'} ${n} ${d}`); };
+  const ONLY = process.env.ONLY;
+  const cases0 = [['朝の番組（生活棟）', 'show'], ['朝の番組（奈落棟）', 'showp'], ['告白部屋（夜）', 'conf'], ['合コンの夜（夕食）', 'goukon']];
+  const cases = ONLY ? cases0.filter((c) => c[1] === ONLY) : cases0;
+  for (const [label, tag] of cases) {
+    const ctx = await browser.newContext({ ...dev, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const errs = []; page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); page.on('pageerror', (e) => errs.push(String(e)));
+    await page.goto('http://localhost:4173/FALSE-CROWN/'); await page.waitForTimeout(1500);
+    await page.getByText('開発者メニュー').tap(); await page.waitForTimeout(400);
+    await page.getByRole('button', { name: label }).tap();
+    const seen = new Set();
+    const shot = async (k) => { if (out && !seen.has(`shot_${k}`)) { seen.add(`shot_${k}`); await page.waitForTimeout(700); await page.screenshot({ path: `${out}/tv_${tag}_${k}.png` }); } };
+    let done = false;
+    for (let i = 0; i < 900 && !done; i++) {
+      await page.waitForTimeout(140);
+      const st = await page.evaluate(() => {
+        const s = window.__fc.G.state; if (!s) return null;
+        const tv = s.tv || {};
+        return { shown: (tv.shown || []).includes(s.day), conf: (tv.confCalled || []).includes(s.day), gk: !!tv.goukon, day: s.day, modal: !!document.querySelector('.layer:not(.layer-passive)') };
+      });
+      if (st && !st.modal && ((tag.startsWith('show') && st.shown) || (tag === 'conf' && st.conf) || (tag === 'goukon' && st.gk))) { done = true; break; }
+      const k = await page.evaluate(() => {
+        const ov = document.querySelector('.tv-ov');
+        if (ov) {
+          const m = (ov.className.match(/mode-(\w+)/) || [])[1];
+          const pk = [...ov.querySelectorAll('.tv-pick')];
+          if (pk.length) return 'cfpick';
+          if (ov.classList.contains('cf-ov')) return 'cf';
+          if (m === 'rank' && ov.querySelectorAll('.tv-row.lit').length >= 3) return 'rank';
+          return m;
+        }
+        if (document.querySelector('.gk-drinks')) return 'drink';
+        if (document.querySelector('.gk-seats')) return 'seat';
+        if (document.querySelector('.gk-cards')) return 'card';
+        if (document.querySelector('.gk-reveal')) return 'reveal';
+        if (document.querySelector('.choose-dlg')) return 'choose';
+        if (document.querySelector('.dlg-screen .dlg-box')) return 'story';
+        return '';
+      });
+      if (!k) continue;
+      seen.add(k);
+      if (['wide', 'talk', 'clip', 'rank', 'cfpick', 'cf', 'drink', 'seat', 'card', 'reveal'].includes(k)) await shot(k);
+      if (k === 'story' && tag === 'goukon') await shot('story');
+      await page.evaluate((k) => {
+        const click = (el) => el && el.click();
+        if (k === 'cfpick') { const ps = [...document.querySelectorAll('.tv-ov .tv-pick')]; click(ps[ps.length > 3 ? 1 : 0]); return; }
+        if (['wide', 'talk', 'clip', 'rank', 'cf'].includes(k)) { click(document.querySelector('.tv-ov')); return; }
+        if (k === 'drink') { click(document.querySelector('.gk-drink')); return; }
+        if (k === 'seat') { click(document.querySelector('.gk-slot:not(.me)')); return; }
+        if (k === 'card') { click(document.querySelector('.gk-card:not(.off)') || document.querySelector('.gk-none')); return; }
+        if (k === 'reveal') { click(document.querySelector('.gk-ov')); return; }
+        if (k === 'choose') { const bs = [...document.querySelectorAll('.choose-dlg .btn')]; click(bs[0]); return; }
+        if (k === 'story') { click([...document.querySelectorAll('.dlg-screen .dlg-box')].pop()); }
+      }, k);
+      // 文字のはみ出し（ランキングの行・字幕）
+      if (k === 'rank' && !seen.has('ovf')) {
+        seen.add('ovf');
+        const ovf = await page.evaluate(() => [...document.querySelectorAll('.tv-name, .tv-votes, .tv-tel-text')].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2).map((e) => e.textContent));
+        check(`${label}：ランキングの文字が切れない`, ovf.length === 0, ovf.join(' / '));
+      }
+    }
+    const fin = await page.evaluate(() => { const s = window.__fc.G.state; const tv = s.tv || {}; return { votes: tv.votes && tv.votes[s.day], conf: tv.conf && tv.conf[s.day], gk: tv.goukon, room: s.actors.hero.pos.room }; });
+    if (!done) console.log('errors:', errs.slice(0, 5).join(' | '), await page.evaluate(() => [...document.querySelectorAll('.layer')].map((l) => l.className).join(' / ')));
+    check(`${label}：最後まで進んだ`, done, [...seen].filter((x) => !x.startsWith('shot_')).join(','));
+    if (tag.startsWith('show')) {
+      check(`${label}：引き・名場面・ランキングが出た`, seen.has('wide') && seen.has('clip') && seen.has('rank'));
+      check(`${label}：票が決まった`, !!fin.votes && Object.keys(fin.votes).length >= 8, String(JSON.stringify(fin.votes)).slice(0, 120));
+      check(`${label}：スクリーンの部屋にいる`, fin.room === (tag === 'show' ? 'dining' : 'prison_cells'), fin.room);
+    }
+    if (tag === 'conf') check(`${label}：答えが記録された`, Array.isArray(fin.conf) && fin.conf.length === 3, JSON.stringify(fin.conf));
+    if (tag === 'goukon') check(`${label}：一杯目・席替え・札・公開を通った`, ['drink', 'seat', 'card', 'reveal'].every((x) => seen.has(x)) && !!fin.gk && fin.gk.heroPlayed, JSON.stringify(fin.gk && fin.gk.pairs));
+    check(`${label}：画面のエラーがない`, errs.length === 0, errs.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+  await browser.close();
+  console.log(res.every(Boolean) ? 'ALL OK' : 'SOME FAIL');
+  process.exit(res.every(Boolean) ? 0 : 1);
+})();

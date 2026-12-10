@@ -12082,7 +12082,7 @@
     "b": "npc_20_marlene",
     "rooms": ["dining"],
     "pre": [
-      { "s": "npc_20_marlene", "t": "ほら、{short:npc_16_yulia}ちゃん、座ってなさい。お皿、取り分けてあげるから。", "e": "smile" },
+      { "s": "npc_20_marlene", "t": "ほら、{short:npc_16_yulia}ちゃん、座ってなさい。お皿、取り分けてあげるから。", "e": "ev_plate" },
       { "s": "npc_16_yulia", "t": "……自分でやる。", "e": "normal" },
       { "s": "npc_20_marlene", "t": "いいのよ。あなた、いつも人の分まで片付けてるでしょう？ 見てたわよ。", "e": "smile" },
       { "s": "npc_16_yulia", "t": "……。", "e": "surprise" },
@@ -12119,7 +12119,7 @@
     "b": "npc_17_allen",
     "rooms": ["study"],
     "pre": [
-      { "s": "npc_17_allen", "t": "{short:npc_02_kanzaki}さん、これ見てくれない？ 俺の作戦ノート。毎日の競技の読み、全部書いてんの。", "e": "smile" },
+      { "s": "npc_17_allen", "t": "{short:npc_02_kanzaki}さん、これ見てくれない？ 俺の作戦ノート。毎日の競技の読み、全部書いてんの。", "e": "ev_notebook" },
       { "s": "npc_02_kanzaki", "t": "……拝見します。", "e": "think" },
       { "s": "narrator", "t": "{short:npc_02_kanzaki}は、ノートを一ページずつ、黙ってめくった。" },
       { "s": "npc_02_kanzaki", "t": "六回のうち、四回当たっていますね。偶然と言うには、少し多い。", "e": "surprise" },
@@ -12611,7 +12611,7 @@
     "pre": [
       { "s": "npc_20_marlene", "t": "{short:npc_17_allen}くん、あなた、ちゃんと食べてる？ 腕がこんなに細いじゃない。", "e": "anger" },
       { "s": "npc_17_allen", "t": "いや、バイト三つやってると、食う暇なくて……。", "e": "sad" },
-      { "s": "npc_20_marlene", "t": "だめよ、そんなの。ほら、おかわり。こっちの煮物も食べなさい。", "e": "smile" },
+      { "s": "npc_20_marlene", "t": "だめよ、そんなの。ほら、おかわり。こっちの煮物も食べなさい。", "e": "ev_plate" },
       { "s": "npc_17_allen", "t": "……うまい。なんか、泣きそうなんだけど。", "e": "sad" }
     ],
     "q": "{short:npc_20_marlene}が、お皿を山盛りにしながらこちらを見た。",
@@ -13573,7 +13573,7 @@
     "pre": [
       { "s": "npc_20_marlene", "t": "{short:npc_02_kanzaki}くん、あなた、さっきから栄養ゼリーしか食べてないじゃない。", "e": "anger" },
       { "s": "npc_02_kanzaki", "t": "咀嚼の時間を計算に回せるので、効率がいいんです。", "e": "normal" },
-      { "s": "npc_20_marlene", "t": "効率で人は生きてないのよ。ほら、食べなさい。", "e": "smile" },
+      { "s": "npc_20_marlene", "t": "効率で人は生きてないのよ。ほら、食べなさい。", "e": "ev_plate" },
       { "s": "npc_02_kanzaki", "t": "……では、一口だけ。", "e": "wary" },
       { "s": "npc_02_kanzaki", "t": "……。……おいしいです。", "e": "surprise" }
     ],
