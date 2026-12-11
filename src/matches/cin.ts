@@ -322,14 +322,6 @@ export function lenFits(s: CinState, lane: number, text: string): boolean {
   if (!/^[\u3041-\u309f\u30fc]+$/.test(x)) return true;
   return [...x].length === [...norm(qq.answer)].length;
 }
-/** 1 文字違い（同じ文字数）の言葉：打ち間違いで同じ答えの案が 2 つに割れるのを防ぐ */
-export function nearSame(a: string, b: string): boolean {
-  const x = [...norm(a)], y = [...norm(b)];
-  if (x.length !== y.length || x.length < 3) return false;
-  let d = 0;
-  for (let i = 0; i < x.length; i++) if (x[i] !== y[i] && ++d > 1) return false;
-  return d === 1;
-}
 const missed = (tm: CinTeam, lane: number, text: string) => (tm.lanes[lane]?.miss ?? []).some((x) => norm(x) === norm(text));
 const laneSolving = (tm: CinTeam | undefined, lane: number) => !!tm && tm.status === 'solving' && tm.lanes[lane]?.status === 'solving';
 /** 票の鍵（答えごと） */

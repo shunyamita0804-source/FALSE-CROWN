@@ -12,7 +12,7 @@ import pm from '../src/locales/ja/pm_lines.json';
 import BANK from '../src/data/cin_questions.json';
 import { ALL_IDS, type CharId } from '../src/data/characters';
 import { newSlot } from '../src/core/runner';
-import { CIN_ENGINE as E, lenFits, nearSame, type CinState } from '../src/matches/cin';
+import { CIN_ENGINE as E, lenFits, type CinState } from '../src/matches/cin';
 import { heroOptions, npcReply, personaOf, type PmOption, type PmScene, type PmWho } from '../src/core/cin_pm';
 import { freshState } from './helpers';
 
@@ -94,7 +94,7 @@ describe('インサイト 12-11：個別チャットの指摘', () => {
     expect(ids(heroOptions(s, scene(s, { seesSolved: () => true }), other))).not.toContain('askAnswer');
   });
 
-  it('案の文字数と 1 文字違い', () => {
+  it('案の文字数', () => {
     const { s } = start();
     const lane = 0;
     const ans = (BANK as unknown as { ja: { answer: string; id: string }[] }).ja.find((q) => q.id === s.qs[s.qi * 3 + lane])?.answer ?? '';
@@ -102,9 +102,6 @@ describe('インサイト 12-11：個別チャットの指摘', () => {
     expect(lenFits(s, lane, ans)).toBe(true);
     expect(lenFits(s, lane, ans + 'ア')).toBe(false);
     expect(lenFits(s, lane, '漢字まじり')).toBe(true);
-    expect(nearSame('ナナホシテントウ', 'ナナホシテンドウ')).toBe(true);
-    expect(nearSame('ナナホシテントウ', 'ななほしてんとう')).toBe(false);
-    expect(nearSame('カマキリ', 'ミツバチ')).toBe(false);
   });
 
   it('お題の言い換えのヒントが残っていない（お題「虫」に「虫」など）', () => {
