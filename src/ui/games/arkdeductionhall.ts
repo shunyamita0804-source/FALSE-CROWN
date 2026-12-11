@@ -14,6 +14,7 @@ import {
   ark2Observe,
   ark2Tick,
   ark2PhaseLeft,
+  ARK2_RULES,
   ark2Terminal,
   ark2View,
   ark2UpgradeMap,
@@ -60,6 +61,8 @@ import { canvasImage, setWorldCanvas } from "../worldcanvas";
 import { setScreenProvider } from "../worldscreen";
 import type { MatchUi } from "../matchui";
 import { ark2Submit, ark2Asset, ark2RoleCard } from "./arkdeduction";
+import { installArkExploreHud } from "./arkexplorehud";
+import { openCouncilLayer, type CouncilLayer } from "./arkcouncil";
 
 const PHASE: Record<Ark2Phase, string> = {
   entry: "探索会場へ",
@@ -83,6 +86,9 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
       placeIn(game, id, ARK2_ROOM, s.p[id]!.pos!);
   }
   syncArkComms(s);
+  // 前の版のセーブ（会議の新しい形より前に始まった試合）にも、会議で呼ぶ主人公の名前を入れる
+  s.heroName ??= game.hero.name;
+  s.heroGender ??= game.hero.gender === "f" ? "f" : "m";
   const fieldGrid = collisionOf(game, ARK2_ROOM);
   const originalGrid = fieldGrid.map(row=>[...row]);
   for(let y=0;y<fieldGrid.length;y++)for(let x=0;x<fieldGrid[y].length;x++)fieldGrid[y][x]=!ark2Ground({x,y});
@@ -98,6 +104,35 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const roleHud=h("aside",{class:"ark-field-role"},ark2RoleCard(s.p.hero!.role,true),
     s.p.hero?.role==="spreader" ? h("div",{class:"ark-field-mate"},s.players.filter(id=>id!=="hero"&&s.p[id]?.role==="spreader").map(id=>h("span",null,face(id),ui.name(id)))) : null);
   const roleLayer=openLayer(roleHud,{name:"arkFieldRole",modal:false,pausesClock:false});
+  // 探索の札・スタンプ・拾う/納品の演出（2026-12-11）
+  const exploreHud = installArkExploreHud(s, (kind) => ark2Submit(ui, { t: "stamp", kind }));
+  // 会議（新しい会議）の画面：会議の間と、その結果の間だけ開く
+  let councilLayer: CouncilLayer | null = null;
+  const councilOpen = () =>
+    !!s.council && (s.phase === "meeting" || (s.phase === "result" && s.council.phase === "result"));
+  const syncCouncil = () => {
+    if (councilOpen() && !councilLayer) {
+      dismiss();
+      ui.hallBack?.();
+      closeTalkLayers();
+      councilLayer = openCouncilLayer(
+        () => s.council,
+        () =>
+          s.phase === "result"
+            ? s.round >= ARK2_RULES.rounds
+              ? "まもなく最終結果"
+              : `${Math.max(0, Math.ceil(ark2PhaseLeft(s) / 1000))} 秒後に次の探索へ`
+            : undefined,
+        (el) => {
+          const l = openLayer(el, { name: "arkCouncil", pausesClock: false });
+          return () => closeLayer(l);
+        },
+      );
+    } else if (!councilOpen() && councilLayer) {
+      councilLayer.close();
+      councilLayer = null;
+    }
+  };
   roleHud.hidden=s.phase!=="explore";
   const workStations = new Map<CharId,{node:number;slot:number}>();
   const alignWorkers = () => {
@@ -407,7 +442,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
           g.font = "24px sans-serif";
           g.fillText("パンデミック・アーク", 500, 155);
           g.fillText(
-            `物資 ${s.collected}/${s.target} · ROUND ${s.round}/4`,
+            `物資 ${s.collected}/${s.target} · ROUND ${s.round}/${ARK2_RULES.rounds}`,
             500,
             230,
           );
@@ -441,7 +476,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (s.phase === "meeting") gather();
     if (s.phase === "result") {
       gather();
-      announce();
+      if (!s.council) announce();
     }
     if (s.phase === "done") gather();
     rules();
@@ -463,6 +498,8 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if(!disposed){ark2Begin(s);entryStarting=false;requestRender();}
   };
   const move = (dt: number) => {
+    exploreHud.update();
+    syncCouncil();
     document.documentElement.classList.toggle("ark-field-controls", s.phase === "explore");
     roleHud.hidden=s.phase!=="explore";
     positions();
@@ -588,7 +625,7 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
       positions();
       ark2Observe(s);
     }
-    if (["meeting", "vote"].includes(s.phase) && !autoOpened) {
+    if (["meeting", "vote"].includes(s.phase) && !autoOpened && !s.council) {
       autoOpened = true;
       setTimeout(openDiscussion, 0);
     }
@@ -631,6 +668,9 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (disposed) return;
     disposed = true;
     closeLayer(roleLayer);
+    exploreHud.dispose();
+    councilLayer?.close();
+    councilLayer = null;
     document.documentElement.classList.remove("ark-field-controls");
     dismiss();
     ui.hallBack?.();
@@ -656,9 +696,9 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
   rules();
   if (s.phase === "meeting" || s.phase === "vote" || s.phase === "result")
     gather();
-  if (s.phase === "reveal" || s.phase === "result") announce();
+  if (s.phase === "reveal" || (s.phase === "result" && !s.council)) announce();
   const hooks: HallHooks = {
-    title: () => `R${s.round}/4 · ${PHASE[s.phase]}`,
+    title: () => `R${s.round}/${ARK2_RULES.rounds} · ${PHASE[s.phase]}`,
     timeText: () => {
       const sec = Math.ceil(ark2PhaseLeft(s) / 1000);
       return s.phase === "entry"
@@ -670,17 +710,13 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     noReady: true,
     ready: () => {},
     screenGuard: () => !["reveal", "result"].includes(s.phase),
+    // 手持ちと物資の数は右下の札（arkexplorehud.ts）。ここの文字の札は探索中は出さない
     pick: () => {
       const p = ark2Player(s, "hero");
-      const ability =
-        p.role === "spreader"
-          ? ` · 感染残${2 - p.attacks}回${p.readyAt > s.t ? " / 待ち" + Math.ceil((p.readyAt - s.t) / 1000) + "秒" : ""}`
-          : p.role === "inspector"
-            ? ` · 検査${p.scanRound === s.round ? "済み" : "未使用"}`
-            : "";
+      if (s.phase === "explore") return { label: "", cls: "ark-pick akx-hide" };
       return {
-        label: `手持ち【${p.bag}/2】${p.bag === 2 ? " 満杯・納品へ" : p.bag === 1 ? " 空き1・協力回収不可" : " 空き2"}\n物資 ${s.collected}/${s.target}${p.alive ? ability : " · 観戦"}`,
-        cls: `ark-pick${p.bag ? " ark2-bag-warning" : ""}`,
+        label: `物資 ${s.collected}/${s.target}${p.alive ? "" : " · 観戦"}`,
+        cls: "ark-pick",
       };
     },
     notes: () => [
@@ -689,26 +725,17 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
         : s.phase === "explore"
           ? `${ark2Player(s, "hero").transit ? "秘密通路を移動中 · " : (ark2Player(s, "hero").hiddenUntil ?? 0) > s.t ? "隠れ中（最大6秒） · " : ""}${nearestNode() ? `${nearestNode()!.label} · ${ark2NodePeople(nearestNode()!)}人 / ${ark2NodeYield(nearestNode()!)}個 / ${ark2NodeDuration(nearestNode()!) / 1000}秒 · ` : ""}${ark2Player(s, "hero").pos ? ark2AreaDefName(ark2Area(ark2Player(s, "hero").pos!)) + " · " : ""}◇を探し、▣へ納品。図書館の🔔は物資1個を公開納品。探索中の会話は禁止。${ark2Player(s, "hero").search ? (ark2View(s, "hero", false).mine?.coopWaiting ? "協力相手待ち…近くの協力物資へ参加できます" : "回収中…離れると中断") : ""}`
           : ["meeting", "vote"].includes(s.phase)
-            ? "専用会議画面で個別相談・全体発信・匿名投票。"
-            : "判定結果を確認してください。",
+            ? "会議：状況 → 議題 → 根回し → 匿名投票。"
+            : s.phase === "result" && s.council
+              ? s.round < ARK2_RULES.rounds && !s.winner
+                ? "追放の結果が出ました。全員で次の探索へ移動します。"
+                : "最終結果を待っています。"
+              : "判定結果を確認してください。",
     ],
     move,
     approach: () => null,
-    talk: (npc: NpcId) =>
-      s.phase === "meeting" &&
-      ark2Player(s, "hero").alive &&
-      ark2Player(s, npc).alive
-        ? [
-            {
-              label: "個別に相談",
-              run: (api) => {
-                api.close();
-                ui.local.ark2To = npc;
-                openDiscussion();
-              },
-            },
-          ]
-        : [],
+    // 会議は新しい会議の画面だけ（ホールでの個別相談は廃止。2026-12-10 本人の会議の新設計）
+    talk: (_npc: NpcId) => [],
     door: (from, to) =>
       s.phase === "entry" &&
       ((from === "main_arena" && to === "reception") ||

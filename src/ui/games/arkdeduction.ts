@@ -1475,7 +1475,7 @@ function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
 }
 export function renderArk2(v: Ark2View, ui: MatchUi) {
   // 局面に合わせた BGM：探索（match_ark）→ 会議（ark_council）→ 匿名投票（ark_vote）。同じ曲なら何もしない（2026-12-11）
-  if (v.phase !== "done") Sound.bgm(v.phase === "vote" ? "ark_vote" : "match_ark", 1200); // 会議中も競技の曲のまま、投票だけ重い曲（2026-12-11 本人）
+  if (v.phase !== "done") Sound.bgm(v.phase === "vote" || v.phase === "result" ? "ark_vote" : "match_ark", 1200); // 会議中も競技の曲のまま、投票だけ重い曲（2026-12-11 本人）
   if (v.phase === "done") return { main: result(v, ui) };
   if (["meeting", "vote"].includes(v.phase))
     return { main: meetingScreen(v, ui) };
@@ -1526,7 +1526,7 @@ export function renderArk2(v: Ark2View, ui: MatchUi) {
         h(
           "small",
           null,
-          `R${v.round}/4 · ${{ entry: "入場待ち", explore: "探索", reveal: "感染判定", meeting: "議論", vote: "匿名投票", result: "投票結果", done: "決着" }[v.phase]} ${Math.floor(v.phaseLeft / 60000)}:${String(Math.ceil(v.phaseLeft / 1000) % 60).padStart(2, "0")} · 物資 ${v.collected}/${v.target}`,
+          `R${v.round}/${ARK2_RULES.rounds} · ${{ entry: "入場待ち", explore: "探索", reveal: "感染判定", meeting: "議論", vote: "匿名投票", result: "投票結果", done: "決着" }[v.phase]} ${Math.floor(v.phaseLeft / 60000)}:${String(Math.ceil(v.phaseLeft / 1000) % 60).padStart(2, "0")} · 物資 ${v.collected}/${v.target}`,
         ),
       ),
       h(

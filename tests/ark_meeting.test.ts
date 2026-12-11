@@ -11,6 +11,7 @@ import {
   ark2Valid,
   ark2View,
   ark2Observe,
+  ark2StartCouncil,
   type Ark2State,
   type Ark2Statement,
 } from "../src/matches/ark_deduction";
@@ -242,7 +243,7 @@ describe("ARK constructive meetings", () => {
     expect(copy.statements.at(-1)?.kind).toBe("reply");
     expect(s.statements).toHaveLength(2);
   });
-  it("runs 12 ten-minute meetings with 11 actors: no answer leaks, duplicate replies or dialogue floods", () => {
+  it("runs 12 councils with 11 actors from real exploration memories: bounded, no hidden roles in the text, and a ballot", () => {
     const stats = [];
     for (let seed = 1; seed <= 12; seed++) {
       const s = fixture(seed);
@@ -257,55 +258,24 @@ describe("ARK constructive meetings", () => {
           { round: 1, at: 50000, area: "medical" },
           { round: 1, at: 110000, area: "garden" },
         ];
-        s.p[id]!.nextThink = 0;
         s.p[id]!.memories = [
-          {
-            id: 500 + i,
-            round: 1,
-            at: 50000,
-            who: ids[(i + 1) % ids.length],
-            area: "medical",
-            kind: "sighting",
-          },
+          { id: 500 + i, round: 1, at: 50000, who: ids[(i + 1) % ids.length], area: "medical", kind: "sighting" },
         ];
       }
-      let asked = false;
-      for (let t = 0; t < 540000; t += 500) {
-        ark2Tick(s, 500);
-        if (!asked && t > 60000) {
-          const st = s.statements.find((x) => x.kind === "report");
-          if (st) {
-            say(s, "hero", { kind: "ask", ref: st.id, detail: "where" });
-            asked = true;
-          }
-        }
-      }
-      const chat = s.statements.filter((x) => x.kind !== "route" && !x.to),
-        questions = chat.filter((x) => x.kind === "ask"),
-        replies = chat.filter((x) => x.kind === "reply");
-      for (const q of questions.filter((x) => x.target !== "hero"))
-        expect(replies.filter((x) => x.ref === q.id)).toHaveLength(1);
-      for (const r of replies)
-        expect(questions.find((x) => x.id === r.ref)?.target).toBe(r.from);
-      for (let i = 1; i < chat.length; i++)
-        if (chat[i].from !== "hero" && chat[i - 1].from !== "hero")
-          expect(chat[i].sentAt! - chat[i - 1].sentAt!).toBeGreaterThanOrEqual(
-            8000,
-          );
-      expect(chat.length).toBeLessThanOrEqual(70);
-      expect(s.phase).toBe("vote");
-      expect(asked).toBe(true);
-      stats.push({
-        seed,
-        messages: chat.length,
-        questions: questions.length,
-        replies: replies.length,
-      });
+      ark2StartCouncil(s);
+      const c = s.council!;
+      // 探索の記憶が会議の事実になっている（検査・目撃）
+      expect(c.facts.some((f) => f.kind === "scan" && f.owner === npc && f.who === other)).toBe(true);
+      expect(c.facts.filter((f) => f.kind === "saw").length).toBeGreaterThan(5);
+      for (let t = 0; t < 330000 && s.phase === "meeting"; t += 500) ark2Tick(s, 500);
+      const lines = c.topics.flatMap((x) => x.lines);
+      expect(lines.length).toBeGreaterThan(0);
+      expect(lines.length).toBeLessThanOrEqual(40);
+      for (const l of lines) expect(l.text).not.toMatch(/内通者|感染者は私/);
+      expect(["result", "done"]).toContain(s.phase);
+      stats.push({ seed, lines: lines.length, topics: c.topics.length, exiled: c.exiled ?? null });
     }
     if (process.env.ARK_MEETING_REPORT)
-      writeFileSync(
-        process.env.ARK_MEETING_REPORT,
-        JSON.stringify(stats, null, 2),
-      );
+      writeFileSync(process.env.ARK_MEETING_REPORT, JSON.stringify(stats, null, 2));
   });
 });

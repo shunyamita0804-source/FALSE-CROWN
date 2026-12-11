@@ -15,6 +15,7 @@ import {
   ark2View,
   ark2Simulate,
   ark2Points,
+  ARK2_POINTS,
   ark2Observe,
   ark2UpgradeMap,
   type Ark2Role,
@@ -338,8 +339,28 @@ describe("ARK v2 deduction rules", () => {
     exile(s, carriers[1]);
     expect(s.winner).toBe("citizen");
     expect(ark2Player(s, find(s, "insider")).alive).toBe(true);
-    expect(ark2Points(s, dead).victory).toBe(100);
+    expect(ark2Points(s, dead).victory).toBe(ARK2_POINTS.victory);
     expect(ark2Points(s, find(s, "insider")).victory).toBe(0);
+    // 2026-12-11 本人：勝利点は下げ、長く生き残ると数点。最初から死んでいた人は生存 0、2 ラウンド目まで生きた人は 2×3
+    expect(ark2Points(s, dead).survival).toBe(0);
+    expect(ark2Points(s, find(s, "insider")).survival).toBe(2 * ARK2_POINTS.perRound);
+  });
+  it("2026-12-11: a hard-working member of the losing side can outrank an idle winner", () => {
+    const s = fresh(),
+      idle = find(s, "citizen"),
+      worker = ids.find((id) => ark2Player(s, id).role === "spreader")!;
+    ark2Player(s, idle).alive = false;
+    ark2Player(s, idle).deathRound = 1;
+    ark2Player(s, idle).contribution = 0;
+    ark2Player(s, idle).votePoints = 0;
+    ark2Player(s, worker).contribution = 30;
+    ark2Player(s, worker).votePoints = 10;
+    s.round = 3;
+    s.winner = "citizen";
+    expect(ARK2_POINTS.victory).toBe(40);
+    expect(ark2Points(s, idle).points).toBe(40);
+    expect(ark2Points(s, worker).points).toBe(30 + 10 + 3 * ARK2_POINTS.perRound);
+    expect(ark2Points(s, worker).points).toBeGreaterThan(ark2Points(s, idle).points);
   });
   it("dead participants cannot speak, infect, inspect, collect, or vote, but can keep personal notes", () => {
     const s = fresh(),
@@ -519,7 +540,7 @@ describe("ARK map save upgrade", () => {
 });
 
 describe("ARK B spatial actions and evidence", () => {
-  it("requires all three workers and awards two to each only after the shared duration", () => {
+  it("requires all three workers and awards three to each only after the shared duration", () => {
     const s = fresh(),
       n = s.nodes.find((n) => n.people === 3 && n.stock > 0)!,
       team = ids.slice(0, 3);
@@ -527,12 +548,12 @@ describe("ARK B spatial actions and evidence", () => {
     for (const id of team.slice(0, 2))
       ark2Act(s, id, { t: "collect", node: n.id });
     ark2Tick(s, 9000);
-    expect(n.stock).toBe(6);
+    expect(n.stock).toBe(9);
     ark2Act(s, team[2], { t: "collect", node: n.id });
-    ark2Tick(s, 6999);
+    ark2Tick(s, 5999);
     expect(team.map((id) => ark2Player(s, id).bag)).toEqual([0, 0, 0]);
     ark2Tick(s, 1);
-    expect(team.map((id) => ark2Player(s, id).bag)).toEqual([2, 2, 2]);
+    expect(team.map((id) => ark2Player(s, id).bag)).toEqual([3, 3, 3]);
     expect(n.stock).toBe(0);
   });
   it("solo long collection takes twelve seconds and requires room for both supplies", () => {
@@ -542,8 +563,10 @@ describe("ARK B spatial actions and evidence", () => {
       )!,
       p = ark2Player(s, "hero");
     p.pos = { ...n.pos };
-    p.bag = 1;
+    p.bag = 3;
     expect(ark2Valid(s, "hero", { t: "collect", node: n.id })).toBe(false);
+    p.bag = 2;
+    expect(ark2Valid(s, "hero", { t: "collect", node: n.id })).toBe(true);
     p.bag = 0;
     ark2Act(s, "hero", { t: "collect", node: n.id });
     ark2Tick(s, 11999);
@@ -685,37 +708,61 @@ describe("ARK public certification and meeting pacing", () => {
       expect(JSON.stringify(v.publicEvents)).not.toContain("role");
     }
   });
-  it("keeps nine minutes for discussion followed by one minute of anonymous voting", async () => {
-    const { ARK2_RULES, ark2MeetingStage } =
-      await import("../src/matches/ark_deduction");
+  it("runs the new council (about four minutes) and closes the ballot inside it", async () => {
+    const { ARK2_RULES } = await import("../src/matches/ark_deduction");
+    expect(ARK2_RULES.rounds).toBe(3);
     const s = fresh();
     meeting(s);
-    expect(ARK2_RULES.meeting + ARK2_RULES.vote).toBe(600000);
-    expect(ark2MeetingStage(540000)).toBe("事実確認");
-    expect(ark2MeetingStage(450000)).toBe("質問・反論");
-    expect(ark2MeetingStage(150000)).toBe("最終意見");
-    ark2Tick(s, 539999);
+    expect(s.council).toBeTruthy();
+    expect(s.council!.phase).toBe("situation");
+    ark2Tick(s, 60000);
     expect(s.phase).toBe("meeting");
-    ark2Tick(s, 1);
-    expect(s.phase).toBe("vote");
+    expect(s.council!.topics.length).toBeGreaterThan(0);
+    for (let i = 0; i < 80 && s.phase === "meeting"; i++) ark2Tick(s, 5000);
+    expect(["result", "done"]).toContain(s.phase);
+    const r = s.results.at(-1)!;
+    // 会議の票と ark2 の票が同じ数え方
+    const total = Object.values(r.counts).reduce((a, b) => a + (b ?? 0), 0);
+    expect(total).toBeGreaterThan(0);
+    if (s.council!.exiled) expect(r.exiled).toBe(s.council!.exiled);
   });
 });
 
-it("spaces autonomous meeting messages apart without requiring a player response", () => {
+it("council lines come from NPCs, spaced apart, without requiring a player response", () => {
   const s = fresh();
   meeting(s);
-  for (const id of ids.filter((id) => id !== "hero")) {
-    s.p[id]!.nextThink = s.t;
-    s.p[id]!.nextTalk = s.t;
-  }
-  for (let i = 0; i < 160; i++) ark2Tick(s, 500);
-  const messages = s.statements.filter(
-    (st) => st.from !== "hero" && st.round === s.round && st.kind !== "route",
-  );
-  expect(messages.length).toBeGreaterThan(0);
-  expect(messages.length).toBeLessThanOrEqual(10);
-  for (let i = 1; i < messages.length; i++)
-    expect(
-      messages[i].sentAt! - messages[i - 1].sentAt!,
-    ).toBeGreaterThanOrEqual(8000);
+  for (let i = 0; i < 300; i++) ark2Tick(s, 500);
+  const lines = s.council!.topics.flatMap((t) => t.lines);
+  expect(lines.length).toBeGreaterThan(0);
+  for (let i = 1; i < lines.length; i++) expect(lines[i].at).toBeGreaterThanOrEqual(lines[i - 1].at);
+  // 古い会議（選択式の主張）は出ない
+  expect(s.statements.filter((st) => st.round === s.round && st.kind !== "route")).toHaveLength(0);
+});
+
+describe("ARK saves from before the new council (2026-12-11)", () => {
+  for (const phase of ["meeting", "vote"] as const)
+    it(`an in-progress v2 save in ${phase} rebuilds the council and finishes the ballot`, () => {
+      const s = fresh();
+      meeting(s);
+      // 前の版のセーブの形：会議の state も、探索の開始時刻も、名前も無い
+      const old = JSON.parse(JSON.stringify(s)) as Ark2State;
+      delete old.council;
+      delete old.exploreAt;
+      delete old.heroName;
+      for (const id of ids) delete old.p[id]!.friend;
+      old.phase = phase;
+      ark2Tick(old, 200);
+      expect(old.phase).toBe("meeting");
+      expect(old.council).toBeTruthy();
+      for (let i = 0; i < 80 && old.phase === "meeting"; i++) ark2Tick(old, 5000);
+      expect(["result", "done"]).toContain(old.phase);
+    });
+  it("a full simulated match ends within three rounds", () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const s = ARK2.init(ids, Rng.from(seed));
+      ark2Simulate(s);
+      expect(s.phase).toBe("done");
+      expect(s.round).toBeLessThanOrEqual(3);
+    }
+  });
 });

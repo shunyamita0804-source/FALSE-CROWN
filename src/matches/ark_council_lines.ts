@@ -11,6 +11,9 @@ export const COUNCIL_KEYS = [
   'raise_near',
   'raise_saw',
   'raise_none',
+  // 秘密通路を使うところを見た（本番 ARK の探索から、2026-12-11）
+  'raise_passage',
+  'claim_passage',
   'def_record',
   'def_fact',
   'def_admit',

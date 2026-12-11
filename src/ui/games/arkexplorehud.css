@@ -1,0 +1,41 @@
+/* PANDEMIC ARK 探索の札・スタンプ（2026-12-11、design_1211 ARK 探索 UI） */
+.akx-hud.layer {inset:auto calc(24px + var(--safe-right,0px)) calc(24px + var(--safe-bottom,0px)) auto;width:0;height:0;pointer-events:none;overflow:visible;}
+.akx-hud[hidden] {display:none;}
+.akx-plate {position:absolute;right:0;bottom:var(--akx-plate-bottom,250px);width:300px;height:80px;box-sizing:border-box;padding:8px 26px 8px;background:url('/assets/ui/ark/explore/counter_plate.png') center/100% 100% no-repeat;display:flex;flex-direction:column;justify-content:center;gap:4px;pointer-events:none;overflow:hidden;border-radius:10px;}
+.akx-slots {display:flex;gap:6px;}
+.akx-slot {position:relative;width:30px;height:30px;display:block;}
+.akx-slot img {position:absolute;inset:0;width:100%;height:100%;}
+.akx-slot .f {opacity:0;transition:opacity .12s;}
+.akx-slot.on .f {opacity:1;}
+.akx-slot.pop {animation:akx-pop .32s ease-out;}
+@keyframes akx-pop {0%{transform:scale(1.5)}100%{transform:scale(1)}}
+.akx-count {font-size:19px;color:#f2e6c4;letter-spacing:.04em;line-height:1;text-shadow:0 1px 2px #000;white-space:nowrap;}
+.akx-flash {position:absolute;left:0;top:0;width:300px;height:80px;mix-blend-mode:screen;opacity:0;pointer-events:none;}
+.akx-flash.run {animation:akx-run .45s ease-out;}
+@keyframes akx-run {0%{opacity:1;transform:translateX(-300px)}80%{opacity:1}100%{opacity:0;transform:translateX(300px)}}
+.akx-full {position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen;opacity:0;pointer-events:none;}
+.akx-plate.full .akx-full {animation:akx-blink .6s ease-in-out infinite alternate;}
+@keyframes akx-blink {from{opacity:.15}to{opacity:.85}}
+.akx-stampbox {position:absolute;right:var(--akx-stamp-right,150px);bottom:var(--akx-stamp-bottom,10px);width:72px;height:72px;pointer-events:none;}
+.akx-stampbox[hidden] {display:none;}
+.akx-btn {position:absolute;inset:0;width:72px;height:72px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;}
+.akx-btn img {position:absolute;inset:0;width:100%;height:100%;}
+.akx-btn .p,.akx-btn .c {opacity:0;}
+.akx-btn.pressed .p {opacity:1;}
+.akx-btn.cool .c {opacity:1;}
+.akx-btn.cool .n {opacity:0;}
+.akx-cool {position:absolute;inset:8px;border-radius:50%;background:conic-gradient(rgba(10,14,22,.62) calc(var(--p,0) * 360deg),transparent 0);pointer-events:none;}
+.akx-ring {position:absolute;left:36px;top:36px;width:0;height:0;}
+.akx-stamp {position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;padding:0;border:0;background:none;pointer-events:none;opacity:0;transform:translate(0,0) scale(.4);transition:transform .18s ease-out,opacity .18s;}
+.akx-stamp img {position:absolute;}
+.akx-stamp .bg {inset:0;width:100%;height:100%;}
+.akx-stamp .ic {left:4px;top:4px;width:56px;height:56px;}
+.akx-stamp small {position:absolute;left:50%;top:62px;transform:translateX(-50%);white-space:nowrap;font-size:13px;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;}
+.akx-stamp.pressed .bg {content:url('/assets/ui/ark/explore/stamp_slot_pressed.png');}
+.akx-stampbox.open .akx-stamp {opacity:1;pointer-events:auto;}
+/* 上と左へ扇形に開く（右下の角に置くので） */
+.akx-stampbox.open .s0 {transform:translate(-92px,-12px);}
+.akx-stampbox.open .s1 {transform:translate(-78px,-72px);}
+.akx-stampbox.open .s2 {transform:translate(-26px,-112px);}
+.akx-stampbox.open .s3 {transform:translate(38px,-118px);}
+.hall-pick.akx-hide {display:none!important;}
