@@ -30,7 +30,7 @@ import {
   releaseReception,
 } from "../world/reception";
 import { runHall, type HallHooks } from "./hall";
-import { button, closeLayer, h, openLayer } from "./dom";
+import { button, closeLayer, h, openLayer, toast } from "./dom";
 import { setScreenProvider } from "./worldscreen";
 import { screenZoom, releaseZoom } from "./asmbrief";
 import "./games/ark.css";
@@ -276,6 +276,7 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
     game.flags[`arkSerial:${game.day}`] = true;
   }
   let revealBusy = false;
+  let hostToldAt = 0;
   const reveal = async () => {
     if (revealBusy) return;
     revealBusy = true;
@@ -394,8 +395,24 @@ export async function arkReception(slot: MatchSlot): Promise<void> {
           moveActor(game,a,dt,speedOf(id)*2.5);
         }
       }
+      // 進行役の一言（2026-12-11 点検：上の帯の「タブレット配布 0/11」だけでは初めての人が止まって見える）。
+      // 最初に 1 回、まだ受け取っていなければホールにいる間 25 秒ごとに短く言い直す
+      if (!received("hero") && game.actors.hero.pos.room === "main_arena") {
+        const now = performance.now();
+        if (!hostToldAt || now - hostToldAt > 25000) {
+          Sound.se("notice");
+          toast(
+            hostToldAt
+              ? "進行役「まだの方は、右奥の受付室でタブレットを受け取ってください」"
+              : "進行役「参加者の皆さんは受付室へ。カウンターで自分専用のタブレットを受け取り、ホールに戻って待機してください」",
+            "info",
+            hostToldAt ? 3600 : 5600,
+          );
+          hostToldAt = now;
+        }
+      }
       G.guide = !received("hero")
-        ? { to: "reception", label: "タブレットを受け取る" }
+        ? { to: "reception", label: "受付室でタブレットを受け取る" }
         : game.actors.hero.pos.room === "reception"
           ? { to: "main_arena", label: "ゲームホールへ戻る" }
           : null;

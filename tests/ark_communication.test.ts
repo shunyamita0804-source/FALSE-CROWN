@@ -181,16 +181,8 @@ describe("ARK private plans and certified switches", () => {
       kind: "cover",
       target: "hero",
     });
-    s.p.npc_02_kanzaki!.nextThink = 0;
-    ark2Tick(s, 200);
-    expect(
-      s.statements.some(
-        (m) =>
-          m.from === "npc_02_kanzaki" &&
-          m.kind === "defend" &&
-          m.target === "hero",
-      ),
-    ).toBe(true);
+    // 2026-12-11：会議は新しい会議（ark_council）。相方の庇いの約束は会議の中で必ず受ける（mate は必ず庇う）
+    expect(s.communication!.messages.at(-1)).toMatchObject({ from: "npc_02_kanzaki", kind: "accept" });
     s.phase = "entry"; // Ordinary private conversations are pregame only.
     s.p.npc_03_kurose!.scans = [
       { round: 1, at: 0, target: "hero", positive: true, area: "lounge" },

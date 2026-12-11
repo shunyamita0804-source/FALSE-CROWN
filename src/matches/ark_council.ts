@@ -28,7 +28,7 @@ export const C_RULES = {
   maxClaims: 2,
 } as const;
 /** 根拠の重さ（疑いの動き）。記録・検査＞すぐ近くの目撃＞目撃＞根拠なし */
-export const C_WEIGHT: Record<CGrounds, number> = { record: 24, scan: 26, near: 22, saw: 14, none: 5 };
+export const C_WEIGHT: Record<CGrounds, number> = { record: 24, scan: 26, near: 22, saw: 14, none: 5, passage: 30 };
 /** 根拠のない庇いの重み（none の 5 を上書き。2026-12-11 調整、docs/ark_council.md の「疑いの晴れ方」） */
 export const C_COVER_NONE = 8;
 /**
@@ -61,13 +61,14 @@ export const C_SELF_CLAIM_CLEAR = 12;
 export const C_LATE_CLAIM = 15;
 /** 騙りから本物の対抗までの間（ミリ秒） */
 export const C_COUNTER_DELAY = 1800;
-export const C_GROUNDS_RANK: Record<CGrounds, number> = { record: 3, scan: 3, near: 2, saw: 2, none: 0 };
+export const C_GROUNDS_RANK: Record<CGrounds, number> = { record: 3, scan: 3, near: 2, saw: 2, none: 0, passage: 3 };
 
-export type CGrounds = 'record' | 'scan' | 'near' | 'saw' | 'none';
+/** passage＝秘密通路を使うところを見た（感染者しか使えないので強い根拠。本番 ARK の探索の記憶から、2026-12-11） */
+export type CGrounds = 'record' | 'scan' | 'near' | 'saw' | 'none' | 'passage';
 export interface CFact {
   id: number;
   /** saw＝見た／near＝亡くなった人のすぐ近くにいた／scan＝検査／record＝施設の記録（公開） */
-  kind: 'saw' | 'near' | 'scan' | 'record';
+  kind: 'saw' | 'near' | 'scan' | 'record' | 'passage';
   owner: CharId | null;
   who: CharId;
   area: string;
@@ -256,6 +257,8 @@ export interface CouncilSetup {
   maxTopics?: number;
   forceTarget?: CharId;
   demoAskHero?: boolean;
+  /** 前の会議から持ち越す疑い（本番 ARK の2回目以降。半分にして入れる） */
+  susp0?: CouncilState['susp'];
 }
 export function councilCreate(c: CouncilSetup): CouncilState {
   const s: CouncilState = {
@@ -293,9 +296,10 @@ export function councilCreate(c: CouncilSetup): CouncilState {
     for (const t of s.players) {
       if (t === o) continue;
       const r = cRel(s, o, t);
-      let n = (50 - r.f) * 0.14 + (50 - r.c) * 0.1 + rng.gauss(0, 3);
+      let n = (50 - r.f) * 0.14 + (50 - r.c) * 0.1 + rng.gauss(0, 3) + (c.susp0?.[o]?.[t] ?? 0) * 0.5;
       for (const f of knows(s, o).filter((f) => f.who === t)) {
         if (f.kind === 'near') n += 30;
+        if (f.kind === 'passage') n += 55;
         if (f.kind === 'saw' && f.slot === 2 && f.area === s.deathArea) n += 10;
         if (f.kind === 'scan') n += f.positive ? 60 : -40;
         if (f.kind === 'record' && f.slot === 2 && f.area !== s.deathArea) n -= 6;
@@ -453,6 +457,8 @@ function bestGrounds(s: CouncilState, o: CharId, t: CharId): { g: CGrounds; fact
   const mine = knows(s, o).filter((f) => f.who === t && f.owner === o);
   const scan = mine.find((f) => f.kind === 'scan' && f.positive);
   if (scan) return { g: 'scan', fact: scan };
+  const passage = mine.find((f) => f.kind === 'passage');
+  if (passage) return { g: 'passage', fact: passage };
   const near = mine.find((f) => f.kind === 'near');
   if (near) return { g: 'near', fact: near };
   const saw = mine.find((f) => f.kind === 'saw' && f.slot === 2 && f.area === s.deathArea);
@@ -486,7 +492,7 @@ function startTopic(s: CouncilState): boolean {
   s.topics.push(topic);
   return true;
 }
-const RAISE_KEY: Record<CGrounds, CouncilKey> = { scan: 'raise_scan', near: 'raise_near', saw: 'raise_saw', record: 'raise_saw', none: 'raise_none' };
+const RAISE_KEY: Record<CGrounds, CouncilKey> = { scan: 'raise_scan', near: 'raise_near', saw: 'raise_saw', record: 'raise_saw', none: 'raise_none', passage: 'raise_passage' };
 
 function stepTopic(s: CouncilState, topic: CTopic) {
   const pc = topic.pendingCounter;
@@ -843,6 +849,10 @@ function npcClaim(s: CouncilState, topic: CTopic): CLine | undefined {
         if (virus && (mate ? dir > 0 : dir < 0)) continue;
         // 本物の検査官は、検査した人が議題になったら名乗り出る（陰性なら庇う）。いちばん先に話す
         cands.push({ o, key: f.positive ? 'claim_scan_pos' : 'claim_scan_neg', g: 'scan', dir, fact: f, n: 80 + me.initiative * 0.2 });
+      } else if (f.kind === 'passage') {
+        // 秘密通路を見た人は、時間帯が違っても言う（感染者しか使えない）
+        if (virus) continue;
+        cands.push({ o, key: 'claim_passage', g: 'passage', dir: 1, fact: f, n: 70 + me.initiative * 0.2 });
       } else if (f.slot === topic.slot) {
         const dir: 1 | -1 = f.area === topic.area ? 1 : -1;
         if (virus && (mate ? dir > 0 : dir < 0)) continue;
@@ -880,6 +890,7 @@ export function cHeroClaimOptions(s: CouncilState): CClaimOption[] {
   const out: CClaimOption[] = [...counters];
   for (const f of knows(s, 'hero').filter((f) => f.owner === 'hero' && f.who === t)) {
     if (f.kind === 'scan') out.push({ id: `f${f.id}`, label: `検査の結果：${f.positive ? '陽性' : '陰性'}`, lie: false });
+    else if (f.kind === 'passage') out.push({ id: `f${f.id}`, label: `${C_SLOT_WORD[f.slot]}、${f.area}で秘密通路を使うのを見た`, lie: false });
     else if (f.slot === topic.slot) out.push({ id: `f${f.id}`, label: `${C_SLOT_WORD[f.slot]}、${f.area}で見た`, lie: false });
   }
   out.push({ id: 'lie_against', label: `${C_SLOT_WORD[topic.slot]}、${topic.area}で見た`, lie: true });
@@ -913,6 +924,10 @@ export function heroClaim(s: CouncilState, id: string): boolean {
       key = fact.positive ? 'claim_scan_pos' : 'claim_scan_neg';
       g = 'scan';
       dir = fact.positive ? 1 : -1;
+    } else if (fact.kind === 'passage') {
+      key = 'claim_passage';
+      g = 'passage';
+      dir = 1;
     } else {
       dir = fact.area === topic.area ? 1 : -1;
       key = dir > 0 ? 'claim_against' : 'claim_alibi';
@@ -991,7 +1006,7 @@ function startNemawashi(s: CouncilState) {
     s.deals.push({ id: s.seq++, kind: 'request', from: o, to: friend, vote: v, accepted: ok, binds: ok ? [friend] : [], at: s.t });
   }
   // 感染者どうしの赤い相方通信
-  if (cVirus(s.p.hero!.role)) {
+  if (s.p.hero?.alive && cVirus(s.p.hero!.role)) {
     const mate = s.p.hero!.mates.find((m) => s.p[m]?.alive);
     if (mate) {
       const options = cAlive(s)
@@ -1003,7 +1018,7 @@ function startNemawashi(s: CouncilState) {
   }
   // 主人公への持ちかけ（主人公の札は減らない）。仲の良い人・票が欲しい人から1〜2件
   const askers = cAlive(s)
-    .filter((o) => o !== 'hero' && !(s.red && s.red.mate === o))
+    .filter((o) => s.p.hero?.alive && o !== 'hero' && !(s.red && s.red.mate === o))
     .map((o) => ({ o, n: cRel(s, o, 'hero').f + person(o).initiative * 0.4 + rng.gauss(0, 10) }))
     .sort((a, b) => b.n - a.n)
     .slice(0, 2);

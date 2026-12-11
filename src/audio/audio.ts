@@ -80,6 +80,11 @@ export const SE = {
   akcBetray: ['akc_betray'],
   akcClaim: ['akc_claim'],
   akcCounter: ['akc_counter'],
+  // PANDEMIC ARK の探索（2026-12-11、tools/se/ark_explore_se.py で作った自作の音、仮）：拾う・納品・手持ち満杯・スタンプ
+  arkPick: ['ark_pick'],
+  arkDeliver: ['ark_deliver'],
+  arkFull: ['ark_full'],
+  arkStamp: ['ark_stamp'],
 } as const;
 export type SeName = keyof typeof SE;
 

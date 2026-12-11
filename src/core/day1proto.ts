@@ -151,6 +151,12 @@ export function holdOrder(s: GameState): CharId[] {
 export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark'];
 
 /** その日のクラウン・マッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
+/**
+ * ARK の会議の関係（50 が普通）に、主人公との友好度（0〜100、0〜19 は他人）を合わせる。
+ * そのまま入れると DAY2 の主人公は全員から「普通より遠い人」になり、最初の議題に毎回上がる（12-11 の確認で見つけた）。
+ * 他人（0）＝50（普通）、打ち解けた（50）＝75、親しい（80）＝90。仲の良さは庇ってもらいやすさにだけ効き、他人でも疑いは増えない。
+ */
+const arkHeroFriend = (v: number) => 50 + Math.max(0, Math.min(100, v)) * 0.5;
 export function mainOpts(s: GameState, matchId: string): Record<string, unknown> | undefined {
   // クラウン・ハイスト：同点・取り合いの優先順位と、開発者メニューで選んだ主人公の陣営（検証用。ふだんは乱数）
   // クラウン・アウトブレイク（DAY2 試作）：同点の優先順位と、開発者メニューで選んだ主人公の開始役職（検証用。ふだんは乱数）
@@ -174,7 +180,9 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
         for (const a of alliance.members) for (const b of alliance.members) if (a !== b && trust[a]?.[b] !== undefined) trust[a][b] = Math.max(72, trust[a][b]);
       }
     }
-    return { priority: [...(s.tiePriority ?? [])], trust, past: questPast(), ...(matchId === 'ark' ? { balances: Object.fromEntries(ids.map(id => [id, s.actors[id].pieces])) } : {}) };
+    // ARK の会議（2026-12-11 本番接続）：庇い・約束の受けやすさに友好度を使う。主人公とは大会の友好度、NPC どうしは仲（like）から
+    const friend = matchId === 'ark' ? Object.fromEntries(ids.map((a) => [a, Object.fromEntries(ids.filter((b) => b !== a).map((b) => [b, Math.round(a === 'hero' ? arkHeroFriend(friendOf(s, b)) : b === 'hero' ? arkHeroFriend(friendOf(s, a)) : Math.max(0, Math.min(100, 50 + (s.actors[a].rel[b]?.like ?? 0) / 2)))]))])) : undefined;
+    return { priority: [...(s.tiePriority ?? [])], trust, past: questPast(), ...(matchId === 'ark' ? { balances: Object.fromEntries(ids.map(id => [id, s.actors[id].pieces])), friend, heroName: s.hero.name, heroGender: s.hero.gender } : {}) };
   }
   // クラウン・マッチが準備中の日：所持メダルの多い順、同じならアセンブルパズルの順位（matches/hold.ts）
   if (matchId === 'hold') return { order: holdOrder(s) };
