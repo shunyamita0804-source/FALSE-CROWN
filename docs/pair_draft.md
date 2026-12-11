@@ -25,6 +25,10 @@
 
 ui/games/pairdraft.ts・pairdraft.css、返事は人ごと（data/pair_draft.json の yes・maybe・no・tell・hide・offer、15 人＋_default）。声なし。説明のスライドに「組み決め」のページを足した（字幕だけ）。ツイン・リンクの説明の 4 ページ目は「全員と 1 回ずつ組む」の声（audio/voice/gm/q03/05_p4.mp3）を外して文を直した（録り直し候補）。
 
+## 偏り（2026-12-11 本人「そのまま」）
+
+DAY1 の奈落マッチが頭脳戦 2 本なので、本番と同じ 15 人の抽選の自動対戦でダニー（論理 3）は出場した大会の 52% で初日に脱落する（エミリー 27%）。本人の判断で能力は変えない。tests/flow の上限は 1 人 6 割未満。
+
 ## 確かめ方
 
 - `npx vitest run tests/pair_draft.test.ts`
