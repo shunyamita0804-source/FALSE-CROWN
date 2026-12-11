@@ -116,7 +116,8 @@ async function testMatch(id: string): Promise<void> {
  */
 // フラッグ・フラッシュの奈落版 Q02 も DAY2 に（本人 2026-12-01「奈落マッチにフラッシュフラッグも入れて」）
 // DAY3 の奈落棟も 4 人。4 人で遊べる候補のうち、DAY1・DAY2 で使っていない奈落版 2 本（2026-12-02、Claude の選択。本番は全体から抽選）
-const PLAY_PRISON: Record<1 | 2 | 3, string[]> = { 1: ['p01', 'p02'], 2: ['p03', 'p04', 'q02'], 3: ['q03', 'q05'] };
+// 2026-12-11 本人「奈落マッチは絞る」：DAY1・DAY2 は本番でもナンバー・リレーとツイン・リンクだけ（lineup.json の prison.focus）。DAY3 以降は今まで通り全体から抽選
+const PLAY_PRISON: Record<1 | 2 | 3, string[]> = { 1: ['q05', 'q03'], 2: ['q03', 'q05'], 3: ['p01', 'p02', 'p03'] };
 
 /** 開発メニュー。戻り値：本編を開始する状態（null ならタイトルへ戻る） */
 export function devMenu(): Promise<GameState | null> {

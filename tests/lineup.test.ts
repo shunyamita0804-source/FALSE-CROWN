@@ -31,13 +31,19 @@ describe('大会の競技の割り当て（lineup）', () => {
         expect(PRISON_POOL.pool.find((e) => e.id === p)!.players).toContain(d.prison);
         seen.set(p, (seen.get(p) ?? 0) + 1);
       });
-      const fams = [...l.main, ...l.prison].filter((x): x is string => !!x && fam.has(x)).map((x) => fam.get(x));
+      // DAY1・DAY2 は絞った 2 本（q05・q03）を 1 本ずつ。この 2 本はメインの仮の並び（M03・M05）と系統が重なっても出す（本人 2026-12-11）
+      expect([l.prison[0], l.prison[1]].sort()).toEqual(['q03', 'q05']);
+      const focus = new Set(['q03', 'q05']);
+      const fams = [...l.main, ...l.prison].filter((x): x is string => !!x && fam.has(x) && !focus.has(x)).map((x) => fam.get(x));
       expect(new Set(fams).size).toBe(fams.length);
+      // 残りの日に q03・q05 は出ない
+      expect(l.prison.slice(2).filter((x) => x && focus.has(x))).toEqual([]);
     }
-    // メインが今の並び（M02・M03・M05 がメインにいる）間は、その奈落版は出ない
+    // どちらの順番も出る
+    expect(seen.get('q03')).toBe(2000);
+    expect(seen.get('q05')).toBe(2000);
+    // メインが今の並び（M02 がメインにいる）間は、フラッグ・フラッシュの奈落版は出ない
     expect(seen.get('q02') ?? 0).toBe(0);
-    expect(seen.get('q03') ?? 0).toBe(0);
-    expect(seen.get('q05') ?? 0).toBe(0);
     // 奈落の競技は偏りすぎない（10 本のうち、どれも 1 割以上の大会に出る）
     for (const id of ['p01', 'p02', 'p03', 'p04', 'p05', 'p06', 'p07', 'p08', 'p09', 'p10']) expect(seen.get(id) ?? 0, id).toBeGreaterThan(200);
   });
