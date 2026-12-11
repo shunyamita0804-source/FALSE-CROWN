@@ -5651,3 +5651,22 @@ body.fc-hint-act-on .touch-act button { animation: arrivalPulse 1s ease-in-out i
 .cin-final-btn.part { border-color: rgba(232,199,106,0.6); }
 .cin-ltab.retry .cin-ltab-st { color: #ff9b8c; }
 .cin-sep.cin-final-sent.retry { border-color: rgba(159,211,255,0.5); }
+
+/* ===== 個別チャット：どの答えの話か（2026-12-11 本人の実機「赤青緑の切り替えが分かりづらい」） =====
+   横いっぱいのタブ（色の地・選んでいる答えは塗り）＋その答えの選択肢を色の枠で囲む。ほかの話は下に「ほかの話」の見出しで分ける。
+   答えの話とほかの話の 2 つの塊になったので、スクロールは外側（.pm-opts-wrap）でまとめてする */
+.pm-opts-wrap { overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid rgba(217, 184, 106, 0.25); background: rgba(5, 10, 28, 0.5); gap: 0; }
+.pm-opts-wrap > .pm-opts { max-height: none; overflow: visible; border-top: 0; background: transparent; }
+.pm-lanebox { margin: 8px 12px 0; border: 2px solid color-mix(in srgb, var(--lc) 75%, #000); border-radius: 8px; background: color-mix(in srgb, var(--lc) 10%, rgba(5, 10, 28, 0.6)); flex: none; }
+.pm-lanebox > .pm-opts { padding: 6px 8px 8px; }
+.pm-lanes { display: flex; align-items: stretch; gap: 8px; padding: 6px 8px 0; }
+.pm-lanes-q { align-self: center; flex: none; font-size: 0.82em; color: #e3c77e; letter-spacing: 0.04em; white-space: nowrap; }
+.pm-lane-tabs { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pm-lane-btn { min-height: 40px; padding: 3px 8px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.15; }
+.pm-lane-btn b { font-size: 0.95em; }
+.pm-lane-btn small { font-size: 0.68em; opacity: 0.9; }
+.pm-lane-btn:is(.lc0, .lc1, .lc2) { background: color-mix(in srgb, var(--lc) 18%, #0b1430); border: 1.5px solid color-mix(in srgb, var(--lc) 70%, #000); color: var(--lt); }
+.pm-lane-btn.on:is(.lc0, .lc1, .lc2) { background: var(--lc); border-color: #fff3; color: #fff; box-shadow: 0 0 0 2px color-mix(in srgb, var(--lc) 45%, transparent), 0 3px 8px rgba(0,0,0,0.45); }
+.pm-lane-btn.dim:not(.on) { opacity: 0.55; }
+.pm-lane-none { padding: 10px 12px 12px; font-size: 0.82em; color: #aab2cc; text-align: center; }
+.pm-opts-head { grid-column: 1 / -1; font-size: 0.75em; color: #b9b2a0; letter-spacing: 0.08em; padding: 2px 2px 0; }

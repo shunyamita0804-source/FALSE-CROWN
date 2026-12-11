@@ -11,7 +11,7 @@ import { Sound } from '../../audio/audio';
 import { buildCtx } from '../../core/runner';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { CIN, cinOpinion, cinTeamOf, fallbackAlloc, lanePoints, norm, OBJECT_REASONS, STAGES, type CinCand, type CinLog, type CinMove, type CinSight, type CinState, type CinTeam, type CinView, type TeamId } from '../../matches/cin';
+import { CIN, cinOpinion, cinTeamOf, fallbackAlloc, lanePoints, lenFits, norm, OBJECT_REASONS, STAGES, type CinCand, type CinLog, type CinMove, type CinSight, type CinState, type CinTeam, type CinView, type TeamId } from '../../matches/cin';
 import { face } from '../art';
 import { tn } from '../../npc/speech';
 import { getLang } from '../../i18n/i18n';
@@ -422,6 +422,9 @@ async function proposeFlow(v: CinView, ui: MatchUi): Promise<void> {
   if (!text) return;
   // ×だった言葉はもう出せない（2026-12-10 本人：×の答えだけ次のラウンドで探る）
   if (miss.some((x) => norm(x) === norm(text))) { toast(t('cin.proposeMissed', { text }), 'info', 2800); return; }
+  // 伏せ字と文字数が合わない言葉は出せない（2026-12-11 本人の実機。1 文字違いの言葉は別の答えとして出せる：本人「戻して」）
+  const st = ui.slot.state as CinState;
+  if (!lenFits(st, v.lane, text)) { toast(t('cin.proposeLen', { text, n }), 'info', 3200); return; }
   // 確信度 1・2・3 を選ぶ（2026-12-06 本人：選べなかった。12-05 に一度省いたのを、1 押しで戻した）。
   // 3 は、推理の得意な仲間ほど信用より中身で判断して乗ってくる（matches/cin.ts の npcThink）
   const conf = await choose<number | null>(t('cin.confTitle', { text }), h('div', { class: 'small dim' }, t('cin.confLead2')), [

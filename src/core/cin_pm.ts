@@ -84,6 +84,21 @@ export interface PmScene {
   gotClue: (id: CharId) => boolean;
   /** その人と、このラウンドにもうヒントをやり取りした（どちら向きでも・どの答えでも） */
   traded?: (id: CharId) => boolean;
+  /**
+   * その人へ、このラウンドにもう何か教えた（ヒントでも答えでも・どの答えでも・交換の返事でも）。
+   * 教えるのは同じ相手に 1 ラウンド 1 回まで（2026-12-11 本人の実機：答えを教えた後にヒントも教えられ、その都度お礼を言われて何度もやり取りできた）
+   */
+  gaveRound?: (id: CharId) => boolean;
+  /** その人へ、見ている答えの正解をこのお題でもう教えた（同じ答えは 1 回だけ。教えた後はその答えのヒントも出さない） */
+  toldAnswer?: (id: CharId) => boolean;
+  /**
+   * 主人公から見て、その人のチームが見ている答えをもう当てたと分かる（会議室の壁にほかのチームの○が出る時・本人から聞いた時）。
+   * 分からないのに「答え分かったんでしょ」と聞けるのは不自然（2026-12-11 本人の実機）
+   */
+  seesSolved?: (id: CharId) => boolean;
+  /** 見ている答えについて、このお題でその人にもう答えを聞いた／その人から答えを受け取った */
+  askedAnswer?: (id: CharId) => boolean;
+  gotAnswer?: (id: CharId) => boolean;
   /** 票の約束（この段階）：主人公がその人の案に乗る／その人が主人公の案に乗る */
   pactTo: (id: CharId) => boolean;
   pactFrom: (id: CharId) => boolean;
@@ -120,13 +135,17 @@ export function heroOptions(S: Pick<CinState, 'pms'>, sc: PmScene, other: CharId
     add('probe', 'probe', 'h.probe');
   }
   if (sc.phase === 'answer' && !mate && sc.team(other)) {
-    if (sc.solving && !sc.solvedTeam(other) && !sc.gotClue(other)) add('trade', 'deal', 'h.trade');
-    if (sc.myClue && !sc.gaveClue(other) && !sc.solvedTeam(other)) {
+    // 教えるのは同じ相手に 1 ラウンド 1 回まで。答えを教えた答えは、もうヒントも答えも出さない。自分のチームが当てた答えは、ヒントではなく答えの話になる（2026-12-11 本人）
+    const gaveNow = !!sc.gaveRound?.(other);
+    const told = !!sc.toldAnswer?.(other);
+    if (sc.solving && !sc.myAnswer && !gaveNow && !sc.solvedTeam(other) && !sc.gotClue(other) && !sc.gotAnswer?.(other)) add('trade', 'deal', 'h.trade');
+    if (sc.myClue && !sc.myAnswer && !gaveNow && !told && !sc.gaveClue(other) && !sc.solvedTeam(other)) {
       add('give', 'tell', 'h.give', { text: sc.myClue });
       if (sc.fakeClue) add('giveLie', 'lie', 'h.give', { text: sc.fakeClue });
     }
-    if (sc.solving && sc.solvedTeam(other)) add('askAnswer', 'ask', 'h.askAnswer');
-    if (sc.myAnswer && !sc.solvedTeam(other)) add('tell', 'tell', 'h.tell', { text: sc.myAnswer });
+    // 「答え分かったんでしょ」は、相手のチームが当てたと分かっている時だけ（自分のチームがまだ・まだ聞いていない・まだもらっていない）
+    if (sc.solving && !sc.myAnswer && sc.solvedTeam(other) && (sc.seesSolved?.(other) ?? true) && !sc.askedAnswer?.(other) && !sc.gotAnswer?.(other)) add('askAnswer', 'ask', 'h.askAnswer');
+    if (sc.myAnswer && !sc.solvedTeam(other) && !told && !gaveNow) add('tell', 'tell', 'h.tell', { text: sc.myAnswer });
     if (!sc.dealt(other)) add('deal', 'deal', 'h.deal');
     if (!sc.meeting) add('meet', 'meet', 'h.meet');
   }
@@ -408,7 +427,8 @@ export function npcReply(npc: CharId, w: PmWho, sc: PmScene, o: PmOption, seed: 
     }
     case 'r.proveNo': lines.push(L('proveNoSad')); rel(npc, me, { like: -3 }); break;
     case 'r.pitchYes': lines.push(L('dealYes')); effects.push({ t: 'deal', a: me, b: npc }); break;
-    case 'r.pitchNo': lines.push(L('dealNo')); break;
+    // 主人公が断った時は、向こうが引き下がる言い方（前は向こうが断る文「今回は断る。私に得がない」を使っていた。2026-12-11 本人の実機）
+    case 'r.pitchNo': lines.push(L('pitchDeclined')); break;
     case 'r.cheer': lines.push(L('crushThanks', o.vars)); rel(npc, me, { like: 4, trust: 3 }); break;
     case 'r.tease': lines.push(L('crushTease', o.vars)); rel(npc, me, { like: w.r.like >= 20 ? 3 : -1 }); break;
     case 'r.warnCrush': lines.push(L('crushWarned', o.vars)); rel(npc, me, { like: -2, trust: 1 }); break;
@@ -429,7 +449,7 @@ export function npcReply(npc: CharId, w: PmWho, sc: PmScene, o: PmOption, seed: 
     case 'r.secretKeep': lines.push(L('secretThanks', o.vars)); effects.push({ t: 'secret', from: npc }); break;
     case 'r.secretWhy': lines.push(L('secretWhy', o.vars)); effects.push({ t: 'secret', from: npc }); break;
     case 'r.meetYes': lines.push(L('meetSee')); effects.push({ t: 'meet', with: npc }); break;
-    case 'r.meetNo': lines.push(L('meetNo')); break;
+    case 'r.meetNo': lines.push(L('meetDeclined')); break;
     case 'r.inviteYes': lines.push(L('inviteGlad')); effects.push({ t: 'dinner', with: npc }); rel(npc, me, { like: 3 }); break;
     case 'r.inviteNo': lines.push(L('inviteSad')); rel(npc, me, { like: -1 }); break;
     case 'r.chatWarm': lines.push(L('chatWarm2')); rel(npc, me, { like: 1 }); break;

@@ -16,7 +16,7 @@ import type { GameState } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { tn } from '../../npc/speech';
-import { CIN, cinView, lanePoints, LANES, STAGES, topicCount, type CinPicView, type CinState, type TeamId } from '../../matches/cin';
+import { CIN, cinView, lanePoints, LANES, othersMarks, STAGES, topicCount, type CinPicView, type CinState, type TeamId } from '../../matches/cin';
 import { h } from '../dom';
 import { face } from '../art';
 import { screenRect } from '../worldscreen';
@@ -109,7 +109,7 @@ export const laneCls = (l: number) => `lc${l}`;
 
 /**
  * 3 チーム × 3 つの答えの表（会議室の壁・答え合わせの板）。2026-12-05 本人の進行案 v2：
- * 自分のチーム＝最終回答の後は○×と点、それまでは暫定の答え。ほかのチーム＝答え合わせまでは「回答済み」だけ（○×は伏せる）。
+ * 自分のチーム＝回答の後は○×と点、それまでは暫定の答え。ほかのチーム＝○×と点（言葉は伏せる。options.othersMarks が false なら答え合わせまで「回答済み」だけ）。
  * text：マスに文字も入れる（板。自分のチームは出した答え、ほかのチームは「正解 8点」「外れ」）
  */
 export function laneBoard(st: CinState, mine: TeamId | undefined, cls = '', text = false): HTMLElement {
@@ -123,14 +123,17 @@ export function laneBoard(st: CinState, mine: TeamId | undefined, cls = '', text
     const cells = Array.from({ length: LANES }, (_, l) => {
       const x = team?.lanes?.[l];
       const done = x && x.status !== 'solving';
-      const k = !x ? '' : done && (own || over) ? (x.status === 'solved' ? 'ok' : 'ng') : own && x.pick ? 'pick' : own && x.miss?.length ? 'retry' : sent ? 'sent' : '';
+      // ほかのチームも○×は回答のたびに見せる（othersMarks。答えの言葉は出さない。2026-12-11 本人「他のチームの○×がつかない」）
+      const marks = own || over || othersMarks();
+      const k = !x ? '' : done && marks ? (x.status === 'solved' ? 'ok' : 'ng') : own && x.pick ? 'pick' : own && x.miss?.length ? 'retry' : !own && marks && x.miss?.length ? 'oretry' : sent ? 'sent' : '';
       const ans = own ? [...(team?.adopted ?? [])].reverse().find((a) => a.lane === l)?.text ?? null : null;
       const label = k === 'ok' ? (text ? (own ? t('cin.board.mineOk', { text: ans ?? '', n: x!.pts }) : t('cin.board.ok', { n: x!.pts })) : t('cin.board.pts', { n: x!.pts }))
         : k === 'ng' ? (text ? (own ? t('cin.board.mineNg', { text: ans ?? t('cin.noAnswer') }) : t('cin.board.ng')) : '')
           : k === 'sent' ? t('cin.board.sent')
             : k === 'pick' ? t('cin.board.pick', { text: x!.pick!.text })
-              : k === 'retry' ? t('cin.board.retry', { text: x!.miss![x!.miss!.length - 1] }) : '';
-      return h('span', { class: `cin-vd ${k}${text ? ' txt' : ''}` }, k === 'ok' || k === 'ng' ? h('i', { class: 'm' }, k === 'ok' ? '○' : '×') : null, label ? h('span', { class: 'cin-vd-t' }, label) : null);
+              : k === 'retry' ? t('cin.board.retry', { text: x!.miss![x!.miss!.length - 1] })
+                : k === 'oretry' ? (text ? t('cin.board.oretry') : '') : '';
+      return h('span', { class: `cin-vd ${k === 'oretry' ? 'ng retry' : k}${text ? ' txt' : ''}` }, k === 'ok' || k === 'ng' || k === 'oretry' ? h('i', { class: 'm' }, k === 'ok' ? '○' : '×') : null, label ? h('span', { class: 'cin-vd-t' }, label) : null);
     });
     return h('div', { class: `cin-vrow cin-${tm.toLowerCase()}${own ? ' mine' : ''}` }, h('b', null, tm), ...cells);
   });

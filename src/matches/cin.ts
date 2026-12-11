@@ -77,6 +77,11 @@ export function norm(x: string): string {
     .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
     .replace(/[\s　・、。,.!?！？'"「」\-]/g, '');
 }
+/**
+ * ほかのチームの○×を、回答のたびに見せるか（cin.json options.othersMarks。2026-12-11 本人の実機「他のチームの○×がつかない」）。
+ * false の時は前の形（答え合わせまで「回答済み」だけ）。答えの言葉はどちらでも見せない
+ */
+export const othersMarks = (): boolean => (O as { othersMarks?: boolean }).othersMarks !== false;
 export const isRight = (q: CinQuestion, text: string): boolean => [q.answer, ...q.aliases].some((a) => norm(a) === norm(text));
 
 /** out：ラウンドの回答で×だった案（その答えではもう選べない。2026-12-10 本人「×の答えだけ次のラウンドで探る」） */
@@ -306,6 +311,17 @@ export const topicCount = (s: Pick<CinState, 'topics' | 'qs'>) => s.topics?.leng
 const laneOfMove = (m: { lane?: number }) => (Number.isInteger(m.lane) && m.lane! >= 0 && m.lane! < LANES ? m.lane! : 0);
 /** チームのその答えの状態 */
 /** その答えで×だった言葉か（もう出せない） */
+/**
+ * 案の文字数が伏せ字と合うか（2026-12-11 本人の実機：8 文字の答えに 9 文字の「ナナツホシテントウ」を出せて、「ナナホシテントウ」と票が割れて回答できなかった）。
+ * 仮名だけの言葉は文字数で見る（漢字まじりは数えられないので通す）。別の書き方（aliases）は文字数が違っても通す
+ */
+export function lenFits(s: CinState, lane: number, text: string): boolean {
+  const qq = q(s, lane);
+  if (!qq || isRight(qq, text)) return true;
+  const x = norm(text);
+  if (!/^[\u3041-\u309f\u30fc]+$/.test(x)) return true;
+  return [...x].length === [...norm(qq.answer)].length;
+}
 const missed = (tm: CinTeam, lane: number, text: string) => (tm.lanes[lane]?.miss ?? []).some((x) => norm(x) === norm(text));
 const laneSolving = (tm: CinTeam | undefined, lane: number) => !!tm && tm.status === 'solving' && tm.lanes[lane]?.status === 'solving';
 /** 票の鍵（答えごと） */
