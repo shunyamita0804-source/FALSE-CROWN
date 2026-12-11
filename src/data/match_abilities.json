@@ -209,6 +209,11 @@
       "sub": "strategy",
       "talk": "状態・役職を聞く、端末を見せ合う、一緒に回収・支援・治療・救済の約束（DAY2 試作）"
     },
+    "fh": {
+      "main": "observation",
+      "sub": "negotiation",
+      "talk": "対戦の申し込み、何を出す？・お互い同じ色を出そう・私は○を出す（嘘もある。DAY4 の候補）"
+    },
     "ct": {
       "main": "logic",
       "sub": "strategy",
