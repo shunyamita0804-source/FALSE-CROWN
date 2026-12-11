@@ -1190,12 +1190,12 @@
       "like": ["coffee", "herb_tea", "orange", "fruit", "soup", "ration_choco", "candle", "sugar"],
       "dislike": ["beer", "wine", "whisky"],
       "gift": {
-        "love": ["……これ、好き。なんで分かったの。……ありがとう。", "surprise"],
-        "like": ["ありがとう。もらう。", "smile"],
-        "normal": ["……どうも。", "normal"],
-        "dislike": ["お酒は飲まない。……気持ちだけ、もらっておく。", "wary"]
+        "love": ["これ、好きなの。なんで分かったの？ ……ありがとう。", "surprise"],
+        "like": ["ありがとう。もらっておくね。", "smile"],
+        "normal": ["どうも。ありがとう。", "normal"],
+        "dislike": ["お酒は飲まないんだ。気持ちだけ、もらっておくね。", "wary"]
       },
-      "hint": "{item}。……それ、嫌いじゃない。",
+      "hint": "{item}か。それ、嫌いじゃないよ。",
       "night": {
         "refuse": ["今日はもう寝るとこ。話なら明日にして。", "wary"],
         "again": ["また来たの？ いいよ、少しだけなら。", "normal"],
@@ -1610,19 +1610,19 @@
     },
     "npc_16_yulia": {
       "scenes": {
-        "t1": { "r": [{ "s": "npc_16_yulia", "t": "……ここ、女子の方。", "e": "wary" }], "x": { "s": "npc_16_yulia", "t": "出て。今すぐ。", "e": "anger" } },
-        "t2": { "r": [{ "s": "npc_16_yulia", "t": "……二回目。", "e": "anger" }], "x": { "s": "npc_16_yulia", "t": "表示、読めるでしょ。出て。", "e": "anger" } },
-        "s1": { "r": [{ "s": "npc_16_yulia", "t": "……っ！ 閉めて。", "e": "anger" }], "x": { "s": "npc_16_yulia", "t": "……閉めてって言ってる。", "e": "anger" } },
-        "s2": { "r": [{ "s": "npc_16_yulia", "t": "……もう一回やったら、許さない。", "e": "anger" }], "x": { "s": "npc_16_yulia", "t": "出て。話はそれから。", "e": "anger" } }
+        "t1": { "r": [{ "s": "npc_16_yulia", "t": "ちょっと、ここ女子の方だよ。", "e": "wary" }], "x": { "s": "npc_16_yulia", "t": "出て。今すぐ。", "e": "anger" } },
+        "t2": { "r": [{ "s": "npc_16_yulia", "t": "これで二回目だよ。", "e": "anger" }], "x": { "s": "npc_16_yulia", "t": "表示、読めるでしょ。出て。", "e": "anger" } },
+        "s1": { "r": [{ "s": "npc_16_yulia", "t": "っ！ 閉めて！", "e": "anger" }], "x": { "s": "npc_16_yulia", "t": "閉めてって言ってるでしょ。", "e": "anger" } },
+        "s2": { "r": [{ "s": "npc_16_yulia", "t": "もう一回やったら、許さないから。", "e": "anger" }], "x": { "s": "npc_16_yulia", "t": "出て。話はそれから。", "e": "anger" } }
       },
       "now": {
-        "sorry": [{ "s": "npc_16_yulia", "t": "……分かった。もういいから、出て。", "e": "wary" }, { "s": "npc_16_yulia", "t": "……謝るなら、二度と来ないで。", "e": "anger" }],
-        "joke": [{ "s": "npc_16_yulia", "t": "……笑えない。", "e": "anger" }, { "s": "npc_16_yulia", "t": "……最低。", "e": "anger" }]
+        "sorry": [{ "s": "npc_16_yulia", "t": "分かったから。もういいから、出て。", "e": "wary" }, { "s": "npc_16_yulia", "t": "謝るなら、二度と来ないで。", "e": "anger" }],
+        "joke": [{ "s": "npc_16_yulia", "t": "笑えないんだけど。", "e": "anger" }, { "s": "npc_16_yulia", "t": "最低。", "e": "anger" }]
       },
       "friend": -4,
       "respect": -1,
       "joke": 1.5,
-      "sorry": ["……もういい。わざとじゃないのは、分かってる。", "normal"]
+      "sorry": ["もういいよ。わざとじゃないのは分かってるから。", "normal"]
     },
     "npc_19_celine": {
       "scenes": {
@@ -1722,7 +1722,7 @@
     "letters": {"npc_07_tachibana": ["便箋！ ……家に手紙が出せるのか。検閲されたって構わない、娘の顔を思い浮かべながら書くよ。本当にありがとう。", "smile"], "npc_12_kuze": ["手紙が出せるのか。……妻に、まだ元気でやっていると伝えられる。ここでは何よりの品だよ。", "smile"]},
     "worn_cards": {"npc_10_kujo": ["トランプか。擦り切れてるのがいい、こいつは何度も勝負をくぐってる。……今夜から退屈しないで済む。", "smile"], "npc_06_kiryu": ["トランプ！ 奈落でゲームできるとか神すぎるだろ。ボロいけど全然いける、サンキュー！", "smile"]},
     "soap": {"npc_11_kisaragi": ["香りつきの石けん……。ここで一番欲しかったものよ。奈落でも、人前に出る前の支度は欠かせないの。", "smile"]},
-    "blanket": { "npc_16_yulia": ["……毛布。ここ、夜寒いから。……ありがと。ほんとに、助かる。", "smile"] }
+    "blanket": { "npc_16_yulia": ["毛布？ ここ、夜は寒いから。ありがと。ほんとに助かる。", "smile"] }
   },
   "giftAny": {
     "note": "ワゴン・売店の品で、shopLines に一言の無い「好き」「ふつう」の時の返事（人ごと。{item} に品の名前）。",
@@ -1738,7 +1738,7 @@
     "npc_11_kisaragi": {"like": ["{item}ね。気が利くじゃない。", "smile"], "normal": ["{item}？ ……ありがとう。", "normal"]},
     "npc_12_kuze": {"like": ["{item}か。ありがたい。ここでは、こういうものが身にしみるよ。", "smile"], "normal": ["{item}か。ありがとう。", "normal"]},
     "npc_15_helena": {"like": ["{item}。……ありがとう。", "normal"], "normal": ["……{item}。どうも。", "normal"]},
-    "npc_16_yulia": { "like": ["{item}。……ありがと。", "smile"], "normal": ["……{item}。どうも。", "normal"] },
+    "npc_16_yulia": { "like": ["{item}だ。ありがと。", "smile"], "normal": ["{item}？ どうも。", "normal"] },
     "npc_17_allen": { "like": ["お、{item}じゃん！ ありがとな！", "smile"], "normal": ["{item}？ おう、サンキュ。", "normal"] },
     "npc_18_lance": { "like": ["{item}？ いいじゃん、ありがと〜！", "smile"], "normal": ["{item}か〜。ありがと、もらっとく。", "normal"] },
     "npc_19_celine": { "like": ["{item}♡ ありがと、うれしい〜。", "smile"], "normal": ["……{item}？ ふーん、ありがと。", "normal"] },

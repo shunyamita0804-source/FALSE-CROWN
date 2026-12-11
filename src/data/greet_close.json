@@ -266,11 +266,11 @@
       }
     },
     "npc_16_yulia": {
-      "morning": { "ja": "おはよう。……あなたの顔を見ると、少し安心する。", "en": "Morning. ...Seeing your face calms me a little." },
-      "hello": { "ja": "……来てくれたんだ。どうしたの？", "en": "...You came. What is it?" },
-      "callout": { "ja": "ねえ。少し、話せる？", "en": "Hey. Can we talk a bit?" },
-      "again": { "ja": "また来た。……いいよ。何回でも。", "en": "Back again. ...It's fine. As many times as you want." },
-      "exit": { "ja": "じゃあ。……また、あとで。", "en": "Later. ...See you again." }
+      "morning": { "ja": "おはよう。あなたの顔を見ると、少し安心する。", "en": "Morning. ...Seeing your face calms me a little." },
+      "hello": { "ja": "来てくれたんだ。どうしたの？", "en": "...You came. What is it?" },
+      "callout": { "ja": "ねえ、少し話せる？", "en": "Hey. Can we talk a bit?" },
+      "again": { "ja": "また来たの？ いいよ、何回でも。", "en": "Back again. ...It's fine. As many times as you want." },
+      "exit": { "ja": "じゃあ、またあとでね。", "en": "Later. ...See you again." }
     },
     "npc_17_allen": {
       "morning": { "ja": "おはよ、相棒！ 今日も一緒にいこうぜ。", "en": "Morning, partner! Let's do today together too." },
