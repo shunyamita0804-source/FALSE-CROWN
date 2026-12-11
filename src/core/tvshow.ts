@@ -68,6 +68,7 @@ export const TV = {
     jealous: { true: { like: -6, trust: -2 }, lie: { like: 2, trust: -2 }, forced: { like: -2 } },
     wary: { true: { like: -3, trust: -3 }, lie: { like: 3, trust: -1 }, forced: { like: 1 } },
     love: { true: { like: 4, trust: 2 }, lie: { like: -5 }, forced: { like: -1 } },
+    trust: { true: { like: 3, trust: 3 }, lie: { like: -4, trust: -2 }, forced: { like: 1, trust: 1 } },
   },
   /** 夜の抜け出しで、見つからなかったがカメラに映りかけた度合いがこれ以上なら「怪しい影」として流す */
   shadowPeak: 0.5,
@@ -250,6 +251,37 @@ export interface Highlight { kind: HighlightKind; a?: CharId; b?: CharId; pairs?
 /** カメラの映像として流す名場面（暗視の画面・頭の上の吹き出しのコメント） */
 export const CAM_KINDS: ReadonlySet<HighlightKind> = new Set(['camCaught', 'camCaughtDuo', 'camShadow', 'camVisit', 'camVisitNpc', 'camNightNpc']);
 
+/** 二人きりの映像の、映っている二人（主人公を含む） */
+function duoOf(hl: Highlight): [CharId, CharId] | null {
+  switch (hl.kind) {
+    case 'camCaughtDuo': return hl.b ? ['hero', hl.b] : null;
+    case 'camVisit': case 'camVisitNpc': return hl.a ? ['hero', hl.a] : null;
+    case 'camNightNpc': return hl.a && hl.b ? [hl.a, hl.b] : null;
+    default: return null;
+  }
+}
+/**
+ * 二人を色恋の目で囃してよいか：異性の二人か、本人たちが付き合っている（主人公の恋人を含む）時だけ。
+ * 12-11 本人「男同士で付き合ってるは違和感」→ 同性の二人には「付き合ってる？」「尊い」などを出さず、仲間・作戦会議の目で見る
+ */
+export function loveFrame(s: GameState, a: CharId, b: CharId): boolean {
+  if (genderOf(s, a) !== genderOf(s, b)) return true;
+  if (isDating(s, a, b)) return true;
+  const lv = loverOf(s);
+  return !!lv && ((a === 'hero' && b === lv) || (b === 'hero' && a === lv));
+}
+/** 色恋の目で見ない二人の映像か（pal の台詞・コメントに替える） */
+export function palFrame(s: GameState, hl: Highlight): boolean {
+  const d = duoOf(hl);
+  return !!d && !loveFrame(s, d[0], d[1]);
+}
+/** 名場面の台詞とコメント。同性の二人など色恋の目で見ない時は pal に替える */
+export function hlTexts(s: GameState, hl: Highlight): { telop: string; lines: TvLine[]; comments: string[] } {
+  const H = TV_DATA.highlights[hl.kind];
+  const pal = H.pal && palFrame(s, hl) ? H.pal : null;
+  return { telop: H.telop, lines: pal?.lines ?? H.lines, comments: pal?.comments ?? H.comments };
+}
+
 /**
  * 昨夜（前の日）の名場面。主人公の告白は全部、ほかは TV.clipsMax まで。
  * 並び：合コン → 館のカメラ（主人公）→ 競技（メインマッチの一番か、やらかし）→ 裏切り → 脱落 → 付き合い始め → 館のカメラ（NPC）→ NPC の本音
@@ -361,7 +393,7 @@ export function applyAired(s: GameState): void {
 
 // ---------------- 告白部屋 ----------------
 
-export type FalloutKind = 'jealous' | 'wary' | 'love';
+export type FalloutKind = 'jealous' | 'wary' | 'love' | 'trust';
 export type FalloutAns = 'true' | 'lie' | 'forced';
 /** 告白部屋の放送のあと、話しかけてくる人（恋人の嫉妬・警戒と言われた人・気になると言われた人）。b は気になると言った相手 */
 export interface Fallout { kind: FalloutKind; who: NpcId; b?: NpcId }
@@ -389,6 +421,19 @@ export function falloutsFor(s: GameState): Fallout[] {
   if (wary && here(wary) && F.wary[wary] && !out.some((o) => o.who === wary)) out.push({ kind: 'wary', who: wary });
   if (love && here(love) && F.love[love] && !out.some((o) => o.who === love)) out.push({ kind: 'love', who: love });
   return out.slice(0, 2);
+}
+
+/**
+ * 放送で「信用している」と名前を出された人は、向こうからは来ず、主人公が話しかけた時に放送のことを切り出す
+ * （12-11 本人「番組後の会話にも繋がるように」。放送のあとはもう 2 人まで話しかけてくるので、増やさず話しかけた時に回す）。
+ * その日のうち 1 回だけ。同じ棟にいて、生きていて、台詞のある人だけ
+ */
+export function trustTalkDue(s: GameState, npc: NpcId): boolean {
+  const tv = tvOf(s);
+  if (!tv.shown.includes(s.day) || s.flags[`confFallout:${s.day}:${npc}`]) return false;
+  if (!s.actors[npc]?.alive || s.actors[npc].house !== s.actors.hero.house) return false;
+  if (!TV_DATA.confession.fallout.trust[npc]) return false;
+  return (tv.conf[s.day - 1] ?? []).some((c) => c.kind === 'trust' && c.who === npc);
 }
 
 /** 主人公の言い分（本当・嘘・選ばされた）で気持ちが動く。言い分は、あとの会話のネタに残す */
@@ -581,7 +626,7 @@ export const fmtVotes = (n: number): string => n.toLocaleString('ja-JP');
 
 export type TvLine = { s: string; t: string; e?: string };
 type FalloutLines = Record<'ask' | FalloutAns, [string, string]>;
-interface HL { telop: string; lines: TvLine[]; comments: string[] }
+interface HL { telop: string; lines: TvLine[]; comments: string[]; /** 同性の二人など、色恋の目で見ない時の台詞とコメント */ pal?: { lines?: TvLine[]; comments?: string[] } }
 interface TvData {
   show: {
     openFirst: TvLine[]; open: TvLine[][]; highlightIntro: TvLine[]; rankIntro: TvLine[]; rankIntroFirst: TvLine[]; half: TvLine[];
@@ -596,7 +641,7 @@ interface TvData {
     prisonEnterFirst: TvLine[]; prisonEnter: TvLine[]; call_prison: string;
     fallout: {
       approach: string; title: string; hero: Record<FalloutKind, Record<FalloutAns, string>>; kinds: Record<FalloutAns, string>;
-      jealous: Record<string, FalloutLines>; wary: Record<string, FalloutLines>; love: Record<string, FalloutLines>;
+      jealous: Record<string, FalloutLines>; wary: Record<string, FalloutLines>; love: Record<string, FalloutLines>; trust: Record<string, FalloutLines>;
     };
   };
   goukon: {

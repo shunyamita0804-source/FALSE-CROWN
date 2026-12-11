@@ -66,7 +66,7 @@ const { chromium, devices } = require('playwright');
       await page.evaluate((k) => {
         const click = (el) => el && el.click();
         if (k === 'cfpick') { const ps = [...document.querySelectorAll('.tv-ov .tv-pick')]; click(ps[ps.length > 3 ? 1 : 0]); return; }
-        if (['wide', 'talk', 'clip', 'camclip', 'rank', 'rankTop', 'cf'].includes(k)) { click(document.querySelector('.tv-ov')); return; }
+        if (['wide', 'talk', 'clip', 'camclip', 'rank', 'rankTop', 'cf', 'letter'].includes(k)) { click(document.querySelector('.tv-ov')); return; }
         if (k === 'answer') { const as = [...document.querySelectorAll('.gk-ans')]; click(as[(window.__gkN = (window.__gkN || 0) + 1) % as.length]); return; }
         if (k === 'kingcmd') { const cs = [...document.querySelectorAll('.gk-cmd')]; click(cs[0]); return; }
         if (k === 'topic' || k === 'king') { click(document.querySelector('.gk-ov')); return; }
