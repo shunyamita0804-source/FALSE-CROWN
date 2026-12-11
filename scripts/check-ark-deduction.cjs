@@ -572,8 +572,10 @@ const fs = require("node:fs");
         };
       });
       await page.waitForTimeout(400);
+      // 2026-12-11：手持ちは右下の札（4マス）。文字の警告は廃止
       await page
-        .locator(".ark2-bag-warning")
+        .locator('[data-testid="ark-hand"] .akx-slot.on')
+        .first()
         .waitFor({ state: "visible", timeout: 10000 });
       await shot("06c-capacity-warning");
       check(
@@ -581,8 +583,8 @@ const fs = require("node:fs");
         (await offscreen(page, ".ark2-room-action")).length === 0,
       );
       check(
-        "hand capacity warning is highlighted",
-        (await page.locator(".ark2-bag-warning").count()) > 0,
+        "hand plate shows the carried supply",
+        (await page.locator('[data-testid="ark-hand"] .akx-slot.on').count()) === 1,
       );
       await page
         .getByRole("button", {
@@ -783,310 +785,94 @@ const fs = require("node:fs");
       await page.locator('[data-testid="ark2-death"]').isVisible(),
     );
     await shot("08-death");
+    // 2026-12-11：会議は新しい会議（ark_council）。会場の時計で進み、会議の画面は層（arkCouncil）
+    const advance = async (pred, ms = 4000, max = 120) => {
+      for (let i = 0; i < max; i++) {
+        const ok = await page.evaluate(pred);
+        if (ok) return true;
+        await page.evaluate((ms) => {
+          const { G } = window.__fc;
+          G.hall.slot.stageLeft -= ms;
+          for (let k = 0; k < 12; k++) G.tick(100);
+        }, ms);
+        await page.waitForTimeout(60);
+      }
+      return page.evaluate(pred);
+    };
+    // 上の確認で主人公が秘密通路を使い、レオンにも近づいている。見た人の記憶が会議の強い根拠になり主人公が追放されるので、流れの確認のために主人公についての記憶を外す
+    await page.evaluate(() => {
+      const s = window.__fc.G.state.match.state;
+      for (const id of s.players) s.p[id].memories = s.p[id].memories.filter((m) => m.who !== "hero");
+      // 終わりぎわに所在確認スイッチを押した記録を足す（感染者の「すぐ近くで見た」の作り話を記録で崩せる状態にする）
+      const at = (s.exploreAt?.[s.round] ?? s.t) + 170000;
+      (s.publicEvents ??= []).push({ id: ++s.seq, round: s.round, at, elapsed: 170000, from: "hero", area: "lab", amount: 0, kind: "switch" });
+    });
     await forcePhase();
-    await page
-      .locator('[data-testid="ark2-messages"]')
-      .waitFor({ state: "visible" });
+    await page.locator('[data-testid="ark-council"]').waitFor({ state: "visible" });
     check(
-      "living participants return to the actual game hall",
+      "living participants return to the actual game hall and the new council opens",
       await page.evaluate(
         () =>
           window.__fc.G.state.actors.hero.pos.room === "main_arena" &&
-          window.__fc.G.state.match.state.phase === "meeting",
+          window.__fc.G.state.match.state.phase === "meeting" &&
+          !!window.__fc.G.state.match.state.council,
       ),
     );
     check(
-      "meeting layout fits safe area",
-      (await offscreen(page, ".ark2-meeting-screen")).length === 0,
-      JSON.stringify(await offscreen(page, ".ark2-meeting-screen")),
-    );
-    await page.getByRole("button", { name: "発言する", exact: true }).tap();
-    await page.getByRole("button", { name: "役職を名乗る", exact: true }).tap();
-    await page
-      .getByRole("button", { name: "検査官と名乗る", exact: true })
-      .tap();
-    check(
-      "role claim creates a public statement",
-      await page.evaluate(() =>
-        window.__fc.G.state.match.state.statements.some(
-          (st) =>
-            st.from === "hero" &&
-            st.kind === "claim" &&
-            st.role === "inspector",
-        ),
-      ),
-    );
-    check(
-      "dedicated meeting screen replaces the tablet",
-      (await page.locator(".ark2-meeting-screen").isVisible()) &&
-        (await page.locator(".ark2-tablet").count()) === 0,
-    );
-    await page.getByRole("button", { name: "証拠を見る", exact: true }).tap();
-    await page.getByRole("button", { name: "公開記録", exact: true }).tap();
-    check(
-      "meeting separates certified facts from claims",
-      (await page.locator(".ark2-public-proof").innerText()).includes(
-        "公開納品 1個",
-      ),
-    );
-    await shot("09a-public-proof");
-    await page.getByRole("button", { name: /全体会議へ/ }).tap();
-    check(
-      "chat keeps a single compact new-message control",
-      (await page.getByRole("button", { name: /新着へ/ }).count()) === 1,
-    );
-    check(
-      "ordinary private meeting command is absent",
-      (await page
-        .getByRole("button", { name: "個別相談", exact: true })
-        .count()) === 0,
-    );
-    // Explicit infected fixture verifies channel isolation and structured requests.
-    await page.evaluate(() => {
-      const s = window.__fc.G.state.match.state;
-      s.p.hero.role = "spreader";
-      const mate = s.players.find(
-        (id) => id !== "hero" && s.p[id].alive && s.p[id].role === "spreader",
-      );
-      if (mate) s.p[mate].role = "spreader";
-    });
-    await page.waitForTimeout(1000);
-    await page.getByRole("button", { name: "相棒通信", exact: true }).tap();
-    await page.getByRole("button", { name: "作戦を送る", exact: true }).tap();
-    await page.getByRole("button", { name: "庇って", exact: true }).tap();
-    check(
-      "infected channel is red and receives an explained reply",
-      (await page.locator(".ark2-meeting-screen.team").isVisible()) &&
-        (await page.locator(".ark2-team-feed").innerText()).includes("庇"),
-    );
-    await shot("09b-private-negotiation");
-    await page.getByRole("button", { name: /全体会議へ/ }).tap();
-    await page.evaluate(() => {
-      window.__fc.G.state.match.state.p.hero.role =
-        window.__arkRoleBeforePassage;
-    });
-    await shot("09-discussion");
-    // Exercise the actual route editor, question scheduler and reading-position behavior.
-    await page.evaluate(() => {
-      const s = window.__fc.G.state.match.state;
-      s.p.hero.role = "citizen";
-      s.p.hero.trail = [
-        { round: s.round, at: 30000, area: "library" },
-        { round: s.round, at: 90000, area: "garden" },
-      ];
-      window.__fcRender();
-    });
-    await page.getByRole("button", { name: "発言する", exact: true }).tap();
-    await page
-      .getByRole("button", { name: "ルートを伝える", exact: true })
-      .tap();
-    check(
-      "own route has an editable draft, not an automatic public chat post",
-      await page.locator(".ark2-route-editor").isVisible(),
-    );
-    await page.getByRole("button", { name: "部屋を追加", exact: true }).tap();
-    await page.getByRole("button", { name: "医務室", exact: true }).tap();
-    await page
-      .getByRole("button", { name: "このルートを提出", exact: true })
-      .tap();
-    await page.getByRole("button", { name: "送信する", exact: true }).tap();
-    check(
-      "edited route is stored as a claim",
+      "exploration knowledge becomes council material (public delivery record)",
       await page.evaluate(() => {
-        const s = window.__fc.G.state.match.state,
-          st = s.statements
-            .filter((x) => x.kind === "route" && x.from === "hero")
-            .at(-1);
-        return st?.route.join(",") === "library,garden,medical";
+        const c = window.__fc.G.state.match.state.council;
+        return c.facts.some((f) => f.kind === "record" && f.who === "hero") && c.dead.includes(window.__arkDead);
       }),
     );
-    await page.getByRole("button", { name: /全体会議へ/ }).tap();
     check(
-      "route claims stay out of the chat feed",
-      !(await page.locator(".ark2-main-feed").innerText()).includes(
-        "申告ルート：",
-      ),
+      "old private consultation is gone from the hall",
+      (await page.getByRole("button", { name: "個別に相談" }).count()) === 0,
     );
+    await shot("09-council-situation");
     check(
-      "citizens do not see partner communication",
-      (await page
-        .getByRole("button", { name: "相棒通信", exact: true })
-        .count()) === 0,
+      "council reaches its agenda",
+      await advance(() => window.__fc.G.state.match.state.council.phase === "agenda" && window.__fc.G.state.match.state.council.topics[0]?.lines.length > 0, 2000),
     );
-    await page.evaluate(() => {
-      const s = window.__fc.G.state.match.state;
-      const npc = s.players.find((id) => id !== "hero" && s.p[id].alive);
-      window.__arkWitness = npc;
-      window.__arkWitnessRole = s.p[npc].role;
-      if (s.communication?.plans) delete s.communication.plans[npc];
-      s.p[npc].announced = undefined;
-      s.p[npc].role = "citizen";
-      s.p[npc].nextThink = 0;
-      s.p[npc].nextTalk = 0;
-      s.p[npc].trail = [];
-      s.p[npc].memories = [
-        {
-          id: ++s.seq,
-          round: s.round,
-          at: 150000,
-          who: "hero",
-          area: "power",
-          kind: "sighting",
-        },
-      ];
-      window.__fc.G.hall.slot.stageLeft -= 12000;
-      for (let i = 0; i < 30; i++) window.__fc.G.tick(100);
-      window.__fcRender();
-    });
-    await page.waitForTimeout(250);
-    const questionButton = page
-      .locator(".ark2-main-feed")
-      .getByRole("button", { name: /動力室にも/ });
-    await questionButton.waitFor({state:"visible",timeout:10000});
+    await page.waitForTimeout(400);
+    await shot("09b-council-agenda");
+    check("council stays inside phone safe area", (await offscreen(page, ".akc-actions .btn, .akc-head")).length === 0);
     check(
-      "NPC asks about a route using its own observation",
-      (await questionButton.count()) === 1,
+      "council reaches nemawashi",
+      await advance(() => window.__fc.G.state.match.state.council.phase === "nemawashi", 5000),
     );
-    await questionButton.tap();
-    await page
-      .getByRole("button", { name: "その場所には行っていない", exact: true })
-      .tap();
+    await page.waitForTimeout(400);
+    await shot("09c-council-nemawashi");
     check(
-      "player denial answers the selected NPC question",
-      await page.evaluate(() => {
-        const s = window.__fc.G.state.match.state,
-          r = s.statements
-            .filter((x) => x.kind === "reply" && x.from === "hero")
-            .at(-1);
-        return (
-          r?.answer === "deny" &&
-          s.statements.find((x) => x.id === r.ref)?.target === "hero"
-        );
-      }),
+      "council reaches the anonymous vote",
+      await advance(() => window.__fc.G.state.match.state.council.phase === "vote", 4000),
     );
-    await page.evaluate(() => {
-      const s = window.__fc.G.state.match.state;
-      const third = s.players.find(
-        (id) => id !== "hero" && id !== window.__arkWitness && s.p[id].alive,
-      );
-      window.__arkThird = third;
-      window.__arkThirdRole = s.p[third].role;
-      if (s.communication?.plans) delete s.communication.plans[third];
-      s.p[third].announced = undefined;
-      s.p[third].role = "citizen";
-      s.p[third].nextThink = 0;
-      s.p[third].nextTalk = 0;
-      s.p[third].trail = [];
-      s.p[third].memories = [
-        {
-          id: ++s.seq,
-          round: s.round,
-          at: 150000,
-          who: "hero",
-          area: "power",
-          kind: "sighting",
-        },
-      ];
-      window.__fc.G.hall.slot.stageLeft -= 25000;
-      for (let i = 0; i < 35; i++) window.__fc.G.tick(100);
-      window.__fcRender();
-    });
-    await page.waitForTimeout(250);
-    check(
-      "third-party observation connects to the same question",
-      await page.evaluate(() => {
-        const s = window.__fc.G.state.match.state;
-        return s.statements.some(
-          (x) =>
-            x.kind === "sighting" &&
-            x.target === "hero" &&
-            x.ref &&
-            s.statements.find((q) => q.id === x.ref)?.kind === "ask",
-        );
-      }),
-    );
-    if (process.env.ARK_ART) await require("./check-ark-art-fixtures.cjs").meeting(page,check);
-    await shot("09c-natural-discussion");
-    await page.evaluate(() => {
-      const s = window.__fc.G.state.match.state;
-      for (const id of s.players) s.p[id].nextThink = Number.MAX_SAFE_INTEGER;
-      s.p[window.__arkWitness].role = window.__arkWitnessRole;
-      s.p[window.__arkThird].role = window.__arkThirdRole;
-    });
-    await page.evaluate(() => {
-      const s = window.__fc.G.state.match.state;
-      for (let i = 0; i < 24; i++)
-        s.statements.push({
-          id: ++s.seq,
-          round: s.round,
-          kind: "suspect",
-          from: s.players[2],
-          target: s.players[3],
-          sentAt: s.t,
-        });
-      window.__fcRender();
-    });
-    await page.waitForTimeout(150);
-    await page.locator(".ark2-main-feed").evaluate((el) => {
-      el.scrollTop = 0;
-      el.dispatchEvent(new Event("scroll"));
-    });
-    await page.evaluate(() => {
-      const s = window.__fc.G.state.match.state;
-      s.statements.push({
-        id: ++s.seq,
-        round: s.round,
-        kind: "defend",
-        from: s.players[3],
-        target: s.players[2],
-        sentAt: s.t,
-      });
-      window.__fcRender();
-    });
-    await page.waitForTimeout(1100);
-    check(
-      "reading old chat does not jump on new messages",
-      await page.locator(".ark2-main-feed").evaluate((el) => el.scrollTop < 5),
-    );
-    await page.getByRole("button", { name: /新着へ/ }).tap();
-    await page.waitForTimeout(150);
-    check(
-      "newest control resumes following",
-      await page
-        .locator(".ark2-main-feed")
-        .evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight < 5),
-    );
-    check(
-      "meeting commands remain inside phone safe area",
-      (await offscreen(page, ".ark2-meeting-actions > .btn")).length === 0,
-    );
-    await shot("09c-chat-reading");
-
-    await forcePhase();
-    await page
-      .locator('[data-testid="ark2-vote"]')
-      .waitFor({ state: "visible" });
-    check(
-      "last 60 seconds are anonymous voting",
-      await page.evaluate(
-        () => window.__fc.G.state.match.state.phase === "vote",
-      ),
-    );
-    await page.getByRole("button", { name: "棄権", exact: true }).tap();
+    await page.waitForTimeout(400);
+    await page.locator(".akc-ballot-card").filter({ hasText: "棄権" }).tap();
     check(
       "own ballot is recorded privately",
-      await page.evaluate(
-        () => window.__fc.G.state.match.state.ballots.hero === "skip",
-      ),
+      await page.evaluate(() => window.__fc.G.state.match.state.council.ballots.hero === "skip"),
     );
     await shot("10-vote");
-    await forcePhase();
     check(
-      "ballot results show counts",
-      await page.locator('[data-testid="ark2-ballot-result"]').isVisible(),
+      "ballot closes into the ARK result with the same exile",
+      await advance(() => window.__fc.G.state.match.state.phase === "result", 4000),
+    );
+    await page.waitForTimeout(500);
+    check(
+      "council result shows counts in the council screen",
+      await page.locator(".akc-result").isVisible(),
+    );
+    check(
+      "council and ARK agree on the exiled person",
+      await page.evaluate(() => {
+        const s = window.__fc.G.state.match.state;
+        return (s.results.at(-1).exiled ?? null) === (s.council.exiled ?? null);
+      }),
     );
     await shot("11-result");
     await forcePhase();
+    await page.waitForFunction(() => window.__fc.G.state.match.state.phase === "explore" && window.__fc.G.state.actors.hero.pos.room === "ark_exploration", null, { timeout: 15000 }).catch(() => {});
     check(
       "next exploration reuses the same map",
       await page.evaluate(
