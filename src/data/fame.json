@@ -602,7 +602,7 @@
       { "by": "npc_20_marlene", "e": "smile", "text": "{player}さんね。よろしく。困ったことがあったら、何でも言いなさいね。" },
       { "by": "npc_18_lance", "e": "smile", "text": "{player}{chan}かー！ いいじゃん、仲良くしよ〜！", "hero": "m" },
       { "by": "npc_18_lance", "e": "sp_smitten", "text": "{player}{chan}！ うわ、かわいい〜！ 今夜、ちょっと話さない？", "hero": "f" },
-      { "by": "npc_19_celine", "e": "sp_devil", "text": "{player}くん？ ……ふーん、イケメンさんだ♡", "hero": "m" },
+      { "by": "npc_19_celine", "e": "sp_devil", "text": "{player}くん？ ……いやん、イケメンさんだ♡", "hero": "m" },
       { "by": "npc_19_celine", "e": "normal", "text": "……ふーん。よろしく。", "hero": "f" }
     ],
     "npc_15_helena": [
@@ -947,7 +947,7 @@
           "id": "celine",
           "by": ["npc_19_celine"],
           "mode": "first",
-          "lines": { "npc_19_celine": { "text": "えー、プロゲーマー？ かっこいい♡ 今度、教えてくれる？", "e": "smile" } }
+          "lines": { "npc_19_celine": { "text": "いやん、プロゲーマー？ かっこいい♡ 今度、教えてくれる？", "e": "smile" } }
         },
         { "id": "celine_re", "by": "$subject", "need": ["celine"], "to": "celine", "lines": { "$subject": { "text": "お、おう……。", "e": "surprise" } } }
       ]
@@ -987,7 +987,7 @@
           "id": "celine",
           "by": ["npc_19_celine"],
           "mode": "first",
-          "lines": { "npc_19_celine": { "text": "イケメンさんだ♡ 番組好きなんだ？ わたしも〜♡", "e": "smile" } }
+          "lines": { "npc_19_celine": { "text": "いやん、イケメン発見っ♡ 番組好きなんだ？ わたしも〜♡", "e": "smile" } }
         },
         { "id": "celine_re", "by": "$subject", "need": ["celine"], "to": "celine", "lines": { "$subject": { "text": "……え、マジ？", "e": "surprise" } } }
       ]
@@ -998,7 +998,7 @@
           "id": "celine",
           "by": ["npc_19_celine"],
           "mode": "first",
-          "lines": { "npc_19_celine": { "text": "{short:npc_18_lance}くん、イケメンさんだ♡ 美容師さんなんだ？", "e": "smile" } }
+          "lines": { "npc_19_celine": { "text": "いやん、{short:npc_18_lance}くん、イケメンさんだ♡ 美容師さんなんだ？", "e": "smile" } }
         },
         {
           "id": "celine_re",

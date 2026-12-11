@@ -288,7 +288,7 @@
     },
     "npc_19_celine": {
       "morning": { "ja": "おはよ。……すっぴん、あなたにならちょっとだけ見せてもいいかな。", "en": "Morning. ...Maybe I'd let you see me without makeup. A little." },
-      "hello": { "ja": "あ、来てくれたんだ。……待ってたよ？", "en": "Oh, you came. ...I was waiting, you know?" },
+      "hello": { "ja": "いやん、来てくれたんだ。……待ってたんだよ？", "en": "Oh, you came. ...I was waiting, you know?" },
       "callout": { "ja": "ねえ。……ちょっとだけ、わたしに時間くれる？", "en": "Hey. ...Can you give me a little time?" },
       "again": { "ja": "また来てくれたんだ。ふふ、悪い気はしないよ。", "en": "You came again. Hehe, I don't mind." },
       "exit": { "ja": "もう行くの？ ……次は、もっと長くいてね。", "en": "Leaving already? ...Stay longer next time." }
