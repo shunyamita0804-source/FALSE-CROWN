@@ -14,7 +14,7 @@ import { NPC_BY_ID, type CharId, type NpcId } from '../../data/characters';
 import { isTrueAlly } from '../../core/friendship';
 import { shortName } from '../../core/state';
 import { t } from '../../i18n/i18n';
-import { CG_ROUNDS, DEFAULT_GATE, GATES, capOf, durText, ptsOf, type CgMove, type CgPromise, type CgState, type CgView, type Gate, type RoundConf } from '../../matches/cg';
+import { CG_ROUNDS, CONSULT_MS, DEFAULT_GATE, GATES, capOf, durText, ptsOf, type CgMove, type CgPromise, type CgState, type CgView, type Gate, type RoundConf } from '../../matches/cg';
 import { day12, day12Url, face } from '../art';
 import { button, h, toast, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
@@ -168,7 +168,7 @@ export function renderCg(v: CgView, ui: MatchUi): { main: Child; side: Child } {
         h('div', { class: 'cg-gates' }, GATES.map((g) => gateCard(c, g, { big: true }))),
         h('div', { class: 'cg-keys' }, h('span', { class: 'cg-key ok' }, t('cg.keyOk')), h('span', { class: 'cg-key ng' }, t('cg.keyNg')), h('span', { class: 'cg-key' }, t('cg.keyWhite'))),
         roundStrip(v),
-        player && !v.ready[me] ? button(t('cg.toTalk', { t: durText(Math.round((ui.engine.stage(ui.slot.state).time ?? 60_000) / 1000) || 60) }), () => ui.submit({ t: 'ready' } satisfies CgMove), { kind: 'primary', autofocus: true, cls: 'btn-go btn-start' }) : h('div', { class: 'dim' }, t('cg.waitOthers'))),
+        player && !v.ready[me] ? button(t('cg.toTalk', { t: durText(Math.round(CONSULT_MS / 1000)) }), () => ui.submit({ t: 'ready' } satisfies CgMove), { kind: 'primary', autofocus: true, cls: 'btn-go btn-start' }) : h('div', { class: 'dim' }, t('cg.waitOthers'))),
       side: standings(v, ui),
     };
   }
