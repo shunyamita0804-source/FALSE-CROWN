@@ -464,7 +464,7 @@
       "gain": 1.0
     },
     "match_ark": {
-      "label": "PANDEMIC ARK の探索。代案 Urban Gauntlet（04B、残り時間が少ない局面向け）",
+      "label": "PANDEMIC ARK の探索の間だけ（12-11 本人：会議はいつもの競技の曲 match_main、投票と結果は ark_vote）。代案 Urban Gauntlet（04B、残り時間が少ない局面向け）",
       "file": "k_deep_haze_loop.mp3",
       "title": "Deep Haze",
       "loop": true,
@@ -473,7 +473,7 @@
       "gain": 1.0
     },
     "ark_council": {
-      "label": "（12-11 から使っていない）PANDEMIC ARK の会議（議論）。本人の指示で会議中は探索と同じ match_ark のまま、投票だけ ark_vote",
+      "label": "（12-11 から使っていない）PANDEMIC ARK の会議（議論）。本人の指示で会議中はいつもの競技の曲 match_main、投票と結果は ark_vote",
       "file": "k_crypto_loop.mp3",
       "title": "Crypto",
       "loop": true,
