@@ -473,7 +473,7 @@
       "gain": 1.0
     },
     "ark_council": {
-      "label": "PANDEMIC ARK の会議（議論）",
+      "label": "（12-11 から使っていない）PANDEMIC ARK の会議（議論）。本人の指示で会議中は探索と同じ match_ark のまま、投票だけ ark_vote",
       "file": "k_crypto_loop.mp3",
       "title": "Crypto",
       "loop": true,

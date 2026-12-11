@@ -4,7 +4,7 @@
  * 画面は今の議題だけ。終わった議題は1行に畳む。
  */
 import { h, button } from '../dom';
-import { face, portraitUrl } from '../art';
+import { face } from '../art';
 import {
   C_RULES,
   C_SLOT_WORD,
@@ -60,8 +60,6 @@ export interface CouncilUi {
   nemaTo?: CharId;
   react?: number;
   vote?: CharId | 'skip';
-  /** 立ち絵に出す発言（最後の発言） */
-  focus?: number;
   /** 試作の確認用：裏で起きたことを見せる */
   debug?: boolean;
 }
@@ -70,41 +68,35 @@ const GROUNDS_LABEL: Record<string, string> = { record: '施設の記録', scan:
 const ROLE_NAME: Record<string, string> = { citizen: '市民', inspector: '検査官', spreader: '感染者', insider: '内通者' };
 const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.ceil(ms / 1000) % 60).padStart(2, '0')}`;
 
-function exprOf(l: CLine): string {
-  const who = l.from as string;
-  const sp = (m: Record<string, string>) => m[who];
-  switch (l.kind) {
-    case 'raise':
-      return sp({ npc_16_yulia: 'sp_sharp' }) ?? (l.grounds === 'scan' ? 'resolve' : 'wary');
-    case 'defend':
-      return l.grounds === 'record' ? 'smile' : l.dir > 0 ? 'sad' : 'normal';
-    case 'dodge':
-      return 'think';
-    case 'deflect':
-      return sp({ npc_19_celine: 'sp_devil' }) ?? 'smirk';
-    case 'askCover':
-      return 'sad';
-    case 'cover':
-      return sp({ npc_18_lance: 'sp_serious', npc_10_kujo: 'sp_honest' }) ?? (l.grounds === 'none' ? 'smile' : 'resolve');
-    case 'refuse':
-      return 'sad';
-    case 'claim':
-      return l.dir > 0 ? 'wary' : 'normal';
-    case 'contradict':
-      return sp({ npc_16_yulia: 'sp_sharp' }) ?? 'surprise';
-    default:
-      return 'normal';
-  }
-}
-
 function meter(s: CouncilState, id: CharId) {
   const n = Math.max(-40, Math.min(60, cPublicSusp(s, id)));
   const pct = ((n + 40) / 100) * 100;
   return h('div', { class: 'akc-meter', title: '場の疑い' }, h('span', { class: 'akc-meter-lo' }, '晴れ'), h('i', null, h('b', { style: `--x:${pct}%` })), h('span', { class: 'akc-meter-hi' }, '濃い'));
 }
 
+/**
+ * 役職を名乗った人（2026-12-11 本人「誰が何に名乗り出たかをアイコンのところに」）。
+ * 会議で名乗れる役職は検査官だけ：検査（scan）を根拠に話した人＝「検査官は私」と言った人。
+ * 2人以上いれば対抗（どちらかが嘘）なので、印を赤くする。
+ */
+function claimants(s: CouncilState): Map<CharId, { role: 'inspector'; contested: boolean }> {
+  const ids = new Set<CharId>();
+  for (const t of s.topics) for (const l of t.lines) if (l.from !== 'system' && l.grounds === 'scan' && (l.kind === 'raise' || l.kind === 'claim' || l.kind === 'cover' || l.kind === 'counter')) ids.add(l.from);
+  const out = new Map<CharId, { role: 'inspector'; contested: boolean }>();
+  for (const id of ids) out.set(id, { role: 'inspector', contested: ids.size > 1 });
+  return out;
+}
+/** 顔アイコンに重ねる名乗りの印（虫めがね＝検査官） */
+const claimBadge = (c?: { contested: boolean }) => (c ? h('span', { class: `akc-claim-badge${c.contested ? ' contested' : ''}`, title: c.contested ? '検査官を名乗った（対抗あり）' : '検査官を名乗った' }, art('ground_scan')) : null);
+/** 顔アイコン＋名乗りの印 */
+const faceC = (id: CharId | string, size: string, cl: Map<CharId, { contested: boolean }>) => {
+  const c = cl.get(id as CharId);
+  return c ? h('span', { class: `akc-face-wrap${size ? ' ' + size : ''}` }, face(id, size), claimBadge(c)) : face(id, size);
+};
+
 function people(s: CouncilState): HTMLElement {
   const topic = cTopic(s);
+  const cl = claimants(s);
   const binds = cHeroBindings(s);
   return h(
     'aside',
@@ -115,8 +107,9 @@ function people(s: CouncilState): HTMLElement {
         {
           class: `akc-person${s.p[id]?.alive ? '' : ' dead'}${topic?.target === id ? ' topic' : ''}${s.p.hero?.mates.includes(id) ? ' mate' : ''}`,
         },
-        face(id, 'sm'),
+        faceC(id, 'sm', cl),
         h('small', null, id === 'hero' ? 'あなた' : cName(s, id)),
+        cl.has(id) ? h('em', { class: `akc-claim-name${cl.get(id)!.contested ? ' contested' : ''}` }, '検査官') : null,
         id !== 'hero' && binds.some((b) => b.from === id || b.to === id) ? art(binds.some((b) => (b.from === id || b.to === id) && b.kind === 'alliance') ? 'pin_alliance' : 'pin_promise', 'akc-pin') : null,
       ),
     ),
@@ -124,7 +117,7 @@ function people(s: CouncilState): HTMLElement {
 }
 
 const GROUND_ART: Record<string, string> = { record: 'ground_record', scan: 'ground_scan', near: 'ground_saw', saw: 'ground_saw', none: 'ground_none' };
-function lineView(s: CouncilState, l: CLine, ui: CouncilUi, rerender: () => void, fresh: boolean): HTMLElement {
+function lineView(s: CouncilState, l: CLine, ui: CouncilUi, rerender: () => void, fresh: boolean, cl: Map<CharId, { contested: boolean }>): HTMLElement {
   const mine = l.from === 'hero';
   const reactable = !mine && l.from !== 'system' && l.dir !== 0 && !s.heroReact[l.id] && s.phase === 'agenda';
   const me = s.heroReact[l.id];
@@ -139,7 +132,7 @@ function lineView(s: CouncilState, l: CLine, ui: CouncilUi, rerender: () => void
         rerender();
       },
     },
-    face(l.from as string, 'sm'),
+    faceC(l.from as string, 'sm', cl),
     h(
       'div',
       { class: 'akc-bubble' },
@@ -147,10 +140,11 @@ function lineView(s: CouncilState, l: CLine, ui: CouncilUi, rerender: () => void
         'div',
         { class: 'akc-line-head' },
         h('b', null, mine ? 'あなた' : cName(s, l.from)),
+        cl.has(l.from as CharId) && !l.selfClaim && l.kind !== 'counter' ? h('span', { class: `akc-tag claimed${cl.get(l.from as CharId)!.contested ? ' contested' : ''}` }, '検査官（名乗り）') : null,
         l.kind === 'cover' ? h('span', { class: 'akc-tag cover' }, '庇う') : null,
         l.kind === 'askCover' ? h('span', { class: 'akc-tag ask' }, `${cName(s, l.other)}に頼む`) : null,
         l.kind === 'refuse' ? h('span', { class: 'akc-tag refuse' }, '断る') : null,
-        l.kind === 'counter' ? h('span', { class: 'akc-tag counter' }, `${cName(s, l.target)}に対抗`) : null,
+        l.kind === 'counter' ? h('span', { class: 'akc-tag counter' }, `検査官として${l.target === 'hero' ? 'あなた' : cName(s, l.target)}に対抗`) : null,
         l.selfClaim ? h('span', { class: 'akc-tag counter' }, '検査官を名乗る') : null,
         l.dir !== 0 || l.kind === 'cover' ? h('span', { class: `akc-ground g-${l.grounds}` }, art(GROUND_ART[l.grounds]), GROUNDS_LABEL[l.grounds]) : null,
         l.contradicted ? h('span', { class: 'akc-tag bad' }, '記録と食い違い') : null,
@@ -328,26 +322,24 @@ function situation(s: CouncilState): HTMLElement {
 function agenda(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLElement {
   const topic = s.topics.at(-1);
   if (!topic) return h('div', { class: 'akc-empty' }, '議題を決めています…');
-  const last = [...topic.lines].reverse().find((l) => l.from !== 'system');
-  const port = last ? h('div', { class: 'akc-portrait' }, h('img', { src: portraitUrl(last.from as string, exprOf(last)), alt: '' }), h('b', null, last.from === 'hero' ? 'あなた' : cName(s, last.from))) : null;
+  const cl = claimants(s);
   const seen = seenLine.get(s) ?? 0;
   seenLine.set(s, Math.max(seen, ...topic.lines.map((l) => l.id)));
   const feed = h(
     'div',
     { class: 'akc-feed' },
-    topic.lines.map((l) => lineView(s, l, ui, rerender, l.id > seen)),
+    topic.lines.map((l) => lineView(s, l, ui, rerender, l.id > seen, cl)),
     topic.step === 'done' ? h('div', { class: `akc-verdict v-${topic.verdict}` }, `${topic.target === 'hero' ? 'あなた' : cName(s, topic.target)}への疑い：${topic.verdict === 'up' ? '強まった' : topic.verdict === 'down' ? '晴れてきた' : '決め手なし'}`) : null,
   );
   queueMicrotask(() => (feed.scrollTop = feed.scrollHeight));
   return h(
     'div',
     { class: 'akc-agenda' },
-    port,
     h(
       'section',
       { class: 'akc-topic' },
       closedChips(s),
-      h('header', null, h('span', { class: 'akc-ring' }, face(topic.target, ''), art('topic_face_ring')), h('div', null, h('small', null, `議題 ${s.topics.length} / ${s.maxTopics}　${C_SLOT_WORD[topic.slot]}・${topic.area}`), h('b', null, topic.target === 'hero' ? 'あなた' : cName(s, topic.target))), meter(s, topic.target)),
+      h('header', null, h('span', { class: 'akc-ring' }, face(topic.target, ''), art('topic_face_ring'), claimBadge(cl.get(topic.target))), h('div', null, h('small', null, `議題 ${s.topics.length} / ${s.maxTopics}　${C_SLOT_WORD[topic.slot]}・${topic.area}`), h('b', null, topic.target === 'hero' ? 'あなた' : cName(s, topic.target))), meter(s, topic.target)),
       feed,
     ),
   );
@@ -357,14 +349,13 @@ function nemawashi(s: CouncilState): HTMLElement {
   return h(
     'div',
     { class: 'akc-nema' },
-    closedChips(s),
-    h('div', { class: 'akc-cards' }, [0, 1, 2].map((i) => h('i', { class: i < s.cards ? 'on' : '' }, i < s.cards ? art('card_glow', 'glow') : null, art('card_back'))), h('span', null, `持ち札 ${s.cards}`)),
+    // 1 段目：終わった議題と持ち札を横 1 列に（2026-12-11 本人「チャットの欄が下に行っている」→ 上から詰める）
+    h('div', { class: 'akc-nema-top' }, closedChips(s), h('div', { class: 'akc-cards' }, [0, 1, 2].map((i) => h('i', { class: i < s.cards ? 'on' : '' }, i < s.cards ? art('card_glow', 'glow') : null, art('card_back'))), h('span', null, `持ち札 ${s.cards}`))),
     s.red
       ? h(
           'div',
           { class: 'akc-red' },
-          h('header', null, art('mate_ic', 'akc-head-ic'), face(s.red.mate, 'xs'), h('b', null, '相方通信'), h('small', null, 'あなたと相方だけ')),
-          h('p', null, `「${s.red.line}」`),
+          h('header', null, art('mate_ic', 'akc-head-ic'), face(s.red.mate, 'xs'), h('b', null, '相方通信'), h('small', null, 'あなたと相方だけ'), h('p', null, `「${s.red.line}」`)),
           h('div', { class: 'akc-red-picks' }, s.red.options.map((id) => button(h('span', { class: 'akc-pick' }, face(id, 'xs'), cName(s, id)), () => heroRedPick(s, id), { kind: s.red!.pick === id ? 'primary' : 'secondary', small: true }))),
         )
       : null,
@@ -414,7 +405,7 @@ function vote(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLElement
     'div',
     { class: 'akc-vote' },
     closedChips(s),
-    h('div', { class: 'akc-vote-head' }, h('b', null, '投票先を選ぶ'), art('anon_seal', 'akc-seal'), h('small', null, '匿名。候補ごとの票数だけ公開されます。締め切りまで変えられます')),
+    h('div', { class: 'akc-vote-head' }, h('b', null, '投票先を選ぶ'), art('anon_seal', 'akc-seal'), cur ? h('span', { class: 'akc-vote-now' }, cur === 'skip' ? '棄権する' : `${cName(s, cur)}に投票中`) : null, h('small', null, '匿名。票数だけ公開。締め切りまで変えられます')),
     binds.length
       ? h(
           'div',
@@ -528,7 +519,8 @@ export function councilSounds(s: CouncilState, memo: CouncilSoundMemo): void {
     memo.phase = s.phase;
     countdownReset('akc');
     countdownReset('akcAsk');
-    Sound.bgm(s.phase === 'vote' || s.phase === 'result' ? 'ark_vote' : 'ark_council', 900);
+    // 会議中（状況・議題・根回し）は競技の曲（探索と同じ match_ark）のまま、投票と結果だけ重い曲（2026-12-11 本人）
+    Sound.bgm(s.phase === 'vote' || s.phase === 'result' ? 'ark_vote' : 'match_ark', 900);
     if (s.phase === 'vote') Sound.se('akcBell');
     else if (s.phase === 'result') {
       Sound.se(s.exiled ? 'akcExile' : 'akcSpared');

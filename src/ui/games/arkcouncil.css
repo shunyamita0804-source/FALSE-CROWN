@@ -42,9 +42,6 @@
 
 /* 議題 */
 .akc-agenda { flex: 1; min-height: 0; display: flex; gap: 12px; }
-.akc-portrait { flex: none; width: 250px; position: relative; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
-.akc-portrait img { width: 100%; height: auto; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6)); -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 100%); mask-image: linear-gradient(180deg, #000 78%, transparent 100%); }
-.akc-portrait b { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 20px; text-shadow: 0 2px 6px #000; }
 .akc-topic { flex: 1; min-width: 0; display: flex; flex-direction: column; border: 1px solid rgba(216, 178, 90, 0.35); border-radius: 12px; background: rgba(5, 10, 18, 0.62); overflow: hidden; }
 .akc-topic > header { display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: linear-gradient(90deg, rgba(184, 41, 61, 0.35), rgba(184, 41, 61, 0)); border-bottom: 1px solid rgba(255, 255, 255, 0.08); flex: none; }
 .akc-topic > header .face { width: 58px; height: 58px; border: 2px solid #e0485c; }
@@ -112,7 +109,11 @@
 .akc-quote { margin: 0 0 10px; font-size: 22px; }
 
 /* 根回し */
-.akc-nema { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.akc-nema { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.akc-nema > * { flex: none; }
+.akc-nema-top { display: flex; align-items: center; gap: 12px; }
+.akc-nema-top .akc-closed { padding: 0; }
+.akc-nema-top .akc-cards { margin-left: auto; }
 .akc-cards { display: flex; align-items: center; gap: 8px; }
 .akc-cards i { width: 34px; height: 46px; border-radius: 5px; border: 2px solid var(--gold-dim); background: rgba(255, 255, 255, 0.03); }
 .akc-cards i.on { background: linear-gradient(160deg, #f0d890, #b08a3a); border-color: var(--gold2); }
@@ -123,7 +124,9 @@
 .akc-red-picks { display: flex; gap: 8px; flex-wrap: wrap; }
 .akc-red-picks .akc-pick { gap: 10px; }
 .akc-result > .btn { align-self: flex-start; }
+.akc-nema > .akc-deals { flex: 1 1 auto; min-height: 0; }
 .akc-deals { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.akc-deals li { flex: none; }
 .akc-deals li { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); }
 .akc-deals li.ok { border-left: 4px solid #5ac08a; } .akc-deals li.ng { border-left: 4px solid #666; opacity: 0.8; }
 .akc-deals li > div { display: flex; flex-direction: column; } .akc-deals li small { font-size: 14px; color: #9fb2c2; } .akc-deals li p { margin: 0; } .akc-deals li em { font-style: normal; font-size: 15px; color: var(--gold2); }
@@ -315,5 +318,30 @@
 .akc-setup-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .akc-setup-row > b { width: 140px; }
 
-/* 幅の狭い画面（4:3 など）は立ち絵を外す */
-@media (max-aspect-ratio: 16/10) { .akc-portrait { display: none; } }
+
+/* ---------- 2026-12-11 本人の実機指摘 ---------- */
+/* 根回し：相方通信は 1 段目に題と台詞、2 段目に候補。高さを抑えて、約束の一覧を上へ */
+.akc-nema .akc-red { padding: 8px 18px 10px; }
+.akc-red header { flex-wrap: wrap; column-gap: 10px; }
+.akc-red header p { margin: 0; flex: 1 1 420px; min-width: 0; font-size: 20px; }
+.akc-red-picks { margin-top: 6px; }
+.akc-screen .akc-red-picks .btn { min-height: 48px; padding: 2px 16px; }
+.akc-red-picks .akc-pick .face { width: 34px; height: 34px; }
+
+/* 投票：選んだ相手を赤い枠で囲む（金の細い縁だけでは分かりにくい） */
+.akc-screen .akc-ballot-card.btn { position: relative; }
+.akc-screen .akc-ballot-card.btn.sel::after { content: ''; position: absolute; inset: 1px; border: 4px solid #ff3b4e; border-radius: 12px; box-shadow: 0 0 14px rgba(255, 59, 78, 0.75), inset 0 0 12px rgba(255, 59, 78, 0.35); pointer-events: none; }
+.akc-ballot-card.sel b { color: #fff; }
+.akc-vote-now { font-size: 18px; font-weight: 700; color: #ff8b98; white-space: nowrap; }
+.akc-ballot { padding-top: 8px; }
+
+/* 名乗り：顔アイコンに虫めがねの印、人の並びは名前の下に「検査官」。対抗（2 人以上）は赤 */
+.akc-face-wrap { position: relative; display: inline-flex; flex: none; }
+.akc-claim-badge { position: absolute; right: -6px; bottom: -4px; width: 26px; height: 26px; border-radius: 50%; background: #0d2440; box-shadow: 0 0 0 2px #80b9ed, 0 0 8px rgba(128, 185, 237, 0.8); display: inline-flex; z-index: 1; }
+.akc-claim-badge .akc-art { width: 100%; height: 100%; }
+.akc-claim-badge.contested { box-shadow: 0 0 0 2px #ff5d6e, 0 0 8px rgba(255, 93, 110, 0.85); background: #3a0d16; }
+.akc-ring .akc-claim-badge { right: -4px; bottom: -2px; width: 28px; height: 28px; }
+.akc-claim-name { font-style: normal; font-size: 12px; line-height: 1.1; font-weight: 700; color: #9fd0ff; margin-top: -1px; }
+.akc-claim-name.contested { color: #ff8b98; }
+.akc-tag.claimed { background: rgba(128, 185, 237, 0.22); color: #bfe0ff; }
+.akc-tag.claimed.contested { background: rgba(224, 72, 92, 0.25); color: #ffc0c7; }
