@@ -84,7 +84,7 @@ export const FRIEND_TITLE = true;
  * 友達が先まで遊びすぎないように）。試遊は歯車 → 開発用 → 開発者メニューのいちばん下の「はじめから」。
  * 確認の台本（Playwright）はいつもどおり押せる。false で元に戻る
  */
-export const MAINTENANCE = true;
+export const MAINTENANCE = false; // 2026-12-11 夜 本人「タイトルのメンテナンスを解除して遊べるようにして」
 
 export function titleScreen(): Promise<TitleChoice> {
   Sound.bgm('title');

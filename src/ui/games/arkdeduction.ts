@@ -1473,9 +1473,22 @@ function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
     ),
   );
 }
+/**
+ * ARK の局面の BGM（2026-12-11 本人）：探索の間だけ Deep Haze（match_ark）、死亡発表と会議（状況・議題・根回し）は
+ * ほかの競技と同じいつもの競技の曲（match_main）、投票と結果は重い曲（ark_vote）。会場の毎フレームと会議の画面から呼ぶ。
+ */
+export function arkBgmFor(phase: string, councilPhase?: string): "match_ark" | "match_main" | "ark_vote" | null {
+  if (phase === "entry" || phase === "explore") return "match_ark";
+  if (phase === "meeting" && councilPhase) return councilPhase === "vote" || councilPhase === "result" ? "ark_vote" : "match_main";
+  if (phase === "reveal" || phase === "meeting") return "match_main";
+  if (phase === "vote" || phase === "result") return "ark_vote";
+  return null;
+}
 export function renderArk2(v: Ark2View, ui: MatchUi) {
-  // 局面に合わせた BGM：探索（match_ark）→ 会議（ark_council）→ 匿名投票（ark_vote）。同じ曲なら何もしない（2026-12-11）
-  if (v.phase !== "done") Sound.bgm(v.phase === "vote" || v.phase === "result" ? "ark_vote" : "match_ark", 1200); // 会議中も競技の曲のまま、投票だけ重い曲（2026-12-11 本人）
+  // 局面に合わせた BGM（2026-12-11 本人）：探索の間だけ Deep Haze（match_ark）、会議はほかの競技と同じいつもの競技の曲（match_main）、
+  // 投票と結果は重い曲（ark_vote）。会議の間は会議の画面（arkcouncil.ts の councilSounds）が鳴らし分けるので、ここでは触らない。同じ曲なら何もしない
+  const bgm = arkBgmFor(v.phase);
+  if (bgm) Sound.bgm(bgm, 1200);
   if (v.phase === "done") return { main: result(v, ui) };
   if (["meeting", "vote"].includes(v.phase))
     return { main: meetingScreen(v, ui) };
