@@ -69,6 +69,9 @@ export const SE = {
   cellGate: ['cell_gate'],
   // 番組の始まりの短いファンファーレ「バババンバン！」。tools/se/tv_jingle_se.py で作った自作の音（2026-12-11、仮）
   jingle: ['tv_jingle'],
+  // 番組の人気ランキングで行が 1 つずつ出る時の「ジャン！」と、一位の「ジャジャーン！」。tools/se/tv_rank_se.py で作った自作の音（2026-12-11、仮）
+  rank: ['tv_rank'],
+  rankTop: ['tv_rank_top'],
 } as const;
 export type SeName = keyof typeof SE;
 

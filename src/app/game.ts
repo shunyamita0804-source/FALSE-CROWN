@@ -71,7 +71,7 @@ import { nightEventHolding, nightEventTick } from './nightEvents';
 import { circleDone, visitDue, wearingNight } from '../core/nightCircle';
 import { nightCircleHolding, nightCircleTick } from './nightCircle';
 import { washHolding, washTick } from './washEvents';
-import { afterShow, confessionTick, goukonTick, showHoldAt, showTick, tvHolding } from './tvshow';
+import { afterShow, confessionTick, goukonTick, showHoldAt, showTalk, showTalkDue, showTick, tvHolding } from './tvshow';
 
 /** 夜の大きなイベントが始まる直前か最中。この間は NPC から主人公へ話しかけない */
 const bigEventHold = (): boolean => nightEventHolding() || arrowHolding() || birthdayHolding() || nightCircleHolding() || washHolding() || tvHolding();
@@ -90,7 +90,7 @@ import { mergeTalk, mergeWanted, runMerge } from './merge';
 import { hallWaiting } from '../core/hallwait';
 import { beginHallWait, openWaitPanel } from './hallwait';
 import { arrivalInteract, runArrival } from './arrival';
-import { sceneTime, troubledNpc } from '../core/lifeScenes';
+import { sceneTime, scenesOf, troubledNpc } from '../core/lifeScenes';
 import { ROOMS, type DoorDef } from '../world/maps';
 import { enterDoor, homeSpot, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../world/sim';
 import { HALL, hasRoom, isMeetingRoom, meetingLetter } from '../world/meeting';
@@ -381,7 +381,11 @@ export const G = {
       void inspect('cell_bed', t('cell.bedText'), 'rest_bed');
     } else if (target.kind === 'npc' && G.merge) {
       void mergeTalk(target.id as NpcId);
-    } else if (target.kind === 'npc' && !G.hall && sceneTime(s) && troubledNpc(s) === target.id) {
+    } else if (target.kind === 'npc' && !G.hall && showTalkDue(target.id as NpcId)) {
+      // 朝の番組で「信用している」と言った相手：まず放送のことを切り出してくる（app/tvshow.ts、12-11 本人）
+      void showTalk(target.id as NpcId);
+    } else if (target.kind === 'npc' && !G.hall && sceneTime(s) && troubledNpc(s) === target.id && s.actors[target.id].pos.room === scenesOf(s).trouble?.room) {
+      // 困りごとの場面は、その人が困っている部屋にいる時だけ（「扉を開けると…」の個室の困りごとが、番組で食堂へ集まった時に食堂で始まっていた。12-11）
       void troubleScene(target.id as NpcId);
     } else if (target.kind === 'npc') {
       void G.ui.talkTo(target.id as NpcId, G.hall ? { match: G.hall.slot } : {});

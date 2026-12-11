@@ -273,6 +273,7 @@
     },
     "studio_mc": {
       "style": "bust",
+      "exprs": ["normal", "surprise", "swoon", "cringe", "think"],
       "face": {
         "x": 384,
         "y": 400,
@@ -283,6 +284,7 @@
     },
     "studio_artist": {
       "style": "bust",
+      "exprs": ["normal", "surprise", "swoon", "cringe", "think"],
       "face": {
         "x": 384,
         "y": 400,
@@ -293,6 +295,7 @@
     },
     "studio_talent": {
       "style": "bust",
+      "exprs": ["normal", "surprise", "swoon", "cringe", "think"],
       "face": {
         "x": 384,
         "y": 400,

@@ -6,7 +6,7 @@
  * - 選び方は種と日から決まる（同じ朝に開き直しても同じ）。主人公補正なし：お便りは主人公を持ち上げるとは限らない（辛口・ネタも同じ割合）。
  */
 import data from '../data/tv_viewers.json';
-import { TV_DATA, type Highlight, type HighlightKind, type TvLine } from './tvshow';
+import { hlTexts, palFrame, type Highlight, type HighlightKind, type TvLine } from './tvshow';
 import { aliveIds, rel } from './state';
 import { hashString } from './rng';
 import type { CharId } from '../data/characters';
@@ -45,7 +45,9 @@ const LETTER_ORDER: readonly HighlightKind[] = ['betray', 'confLoveRival', 'conf
 /** 流れるコメント（文は差し込む前の形。{a}{b}{hero}{game} は呼び出し側で埋める）。12〜16 件（skipHead の時は少なめ） */
 export function flowFor(s: GameState, hl: Highlight | null, extra: string[] = [], skipHead = false): string[] {
   // 館のカメラの映像は、comments を出演者の頭の上の吹き出しに出すので、流す方には入れない（同じ文が 2 か所に出ないように）
-  const own = hl ? [...(skipHead ? [] : TV_DATA.highlights[hl.kind]?.comments ?? []), ...(VIEWERS.flow[hl.kind] ?? [])] : [];
+  // 同性の二人など、色恋の目で見ない映像は「付き合ってる？」の類を流さない（pal の方。12-11 本人）
+  const pal = !!hl && palFrame(s, hl);
+  const own = hl ? [...(skipHead ? [] : hlTexts(s, hl).comments), ...((pal && VIEWERS.flow[`${hl.kind}Pal`]) || VIEWERS.flow[hl.kind] || [])] : [];
   const any = [...VIEWERS.flow.any].sort((x, y) => (h(s, `fa:${x}`) % 97) - (h(s, `fa:${y}`) % 97)).slice(0, hl ? 5 : 9);
   const all = [...new Set([...own, ...extra, ...any])];
   // 名場面の物を先に多めに、番組全体の物を間に混ぜる

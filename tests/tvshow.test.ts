@@ -3,8 +3,9 @@ import { aliveIds, newGame } from '../src/core/state';
 import { placeIn } from '../src/world/sim';
 import { startDating } from '../src/core/dating';
 import {
-  applyAired, applyFallout, CAM_KINDS, confCandidates, recordCam, falloutsFor, confQuestions, goukonSeats, highlightsFor, npcConfessions, rankingFor, recordConfession, resolveGoukon, romanceCandidates, tvOf, TV_DATA,
+  applyAired, applyFallout, CAM_KINDS, confCandidates, recordCam, falloutsFor, confQuestions, goukonSeats, highlightsFor, npcConfessions, rankingFor, recordConfession, resolveGoukon, romanceCandidates, tvOf, TV_DATA, hlTexts, loveFrame, palFrame, trustTalkDue,
 } from '../src/core/tvshow';
+import { flowFor } from '../src/core/tvViewers';
 import { rel } from '../src/core/state';
 import { NPC_BY_ID, type CharId, type NpcId } from '../src/data/characters';
 import type { GameState } from '../src/core/types';
@@ -195,5 +196,40 @@ describe('朝の番組の名場面（12-10：競技・裏切り・館のカメ�
     const before = rel(s, 'npc_18_lance', 'hero').like;
     applyAired(s);
     expect(rel(s, 'npc_18_lance', 'hero').like).toBeLessThan(before);
+  });
+});
+
+describe('朝の番組（12-11：同性の二人・信用の話・困りごとの部屋）', () => {
+  it('同性の二人の夜の映像は「付き合ってる？」などを出さない。異性・付き合っている二人はこれまで通り', () => {
+    const s = day2(11);
+    const male = CAST.find((id) => NPC_BY_ID[id as NpcId].gender === 'm') as NpcId;
+    const female = CAST.find((id) => NPC_BY_ID[id as NpcId].gender === 'f') as NpcId;
+    const love = /付き合|尊い|デート|脈あり|ドキドキ|進展/;
+    const same = hlTexts(s, { kind: 'camCaughtDuo', a: 'hero', b: male });
+    expect(palFrame(s, { kind: 'camCaughtDuo', a: 'hero', b: male })).toBe(true);
+    expect([...same.comments, ...same.lines.map((l) => l.t)].some((t) => love.test(t))).toBe(false);
+    expect(flowFor(s, { kind: 'camVisit', a: male }).some((t) => love.test(t))).toBe(false);
+    expect(loveFrame(s, 'hero', female)).toBe(true);
+    expect(hlTexts(s, { kind: 'camCaughtDuo', a: 'hero', b: female }).comments).toContain('付き合ってる？');
+    // 同性どうしでも、付き合っている二人なら色恋の目で見てよい（今は付き合いは異性だけなので、印だけ確かめる）
+    for (const k of ['camCaughtDuo', 'camVisit', 'camVisitNpc', 'camNightNpc'] as const) expect(TV_DATA.highlights[k].pal?.lines?.length ?? 3).toBeGreaterThan(0);
+  });
+  it('「信用している」と言った相手は、放送の日に話しかけると 1 回だけ放送のことを切り出す。台詞は 15 人分', () => {
+    const s = day2(12);
+    const coco = 'npc_03_kurose' as NpcId;
+    recordConfession(s, [{ kind: 'trust', who: coco }, { kind: 'wary', who: 'npc_02_kanzaki' }, { kind: 'love', who: 'npc_19_celine' }]);
+    s.day = 3;
+    expect(trustTalkDue(s, coco)).toBe(false); // まだ放送前
+    tvOf(s).shown.push(3);
+    expect(trustTalkDue(s, coco)).toBe(true);
+    expect(trustTalkDue(s, 'npc_02_kanzaki')).toBe(false);
+    expect(falloutsFor(s).some((f) => f.who === coco)).toBe(false); // 向こうからは来ない
+    const b0 = rel(s, coco, 'hero').like;
+    applyFallout(s, { kind: 'trust', who: coco }, 'true');
+    expect(rel(s, coco, 'hero').like).toBeGreaterThan(b0);
+    expect(trustTalkDue(s, coco)).toBe(false);
+    const F = TV_DATA.confession.fallout;
+    expect(Object.keys(F.trust).sort()).toEqual(Object.keys(F.wary).sort());
+    for (const id of Object.keys(F.trust)) for (const k of ['ask', 'true', 'lie', 'forced'] as const) expect(F.trust[id][k][0]).toBeTruthy();
   });
 });

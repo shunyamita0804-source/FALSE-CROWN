@@ -30,7 +30,7 @@ import { hashString } from '../core/rng';
 import { MARRIED } from '../core/lover';
 import {
   TV, TV_DATA, applyAired, attitudeOf, confCallAt, confQuestions, drinkOf, DRINKS, fillTv, fmtVotes, goukonSeatTalk, goukonSeats, goukonTargets,
-  goukonTonight, heroBand, highlightsFor, livingMembers, confCandidates, falloutsFor, applyFallout, type FalloutAns, npcConfessions, rankingFor, recordConfession, resolveGoukon, romanceCandidates, SKIPS_SHOW, tvOf,
+  goukonTonight, heroBand, highlightsFor, hlTexts, palFrame, livingMembers, confCandidates, falloutsFor, applyFallout, trustTalkDue, type Fallout, type FalloutAns, npcConfessions, rankingFor, recordConfession, resolveGoukon, romanceCandidates, SKIPS_SHOW, tvOf,
   type Attitude, type ConfKind, type Drink, type Highlight, type TvLine,
 } from '../core/tvshow';
 import { placeIn } from '../world/sim';
@@ -154,7 +154,7 @@ function clipReaction(s: GameState, id: NpcId, hls: Highlight[]): { fam: string;
     if (hl.kind === 'betray' && hl.a === id) return { fam: 'tv.betrayer', x: nm(hl.b) };
   }
   if (hls.some((hl) => hl.a === id || hl.b === id || hl.pairs?.some((p) => p.includes(id)))) return { fam: 'tv.me' };
-  const love = hls.find((hl) => ['goukon', 'goukonHands', 'dating', 'confLove', 'confLoveRival', 'camCaughtDuo'].includes(hl.kind));
+  const love = hls.find((hl) => ['goukon', 'goukonHands', 'dating', 'confLove', 'confLoveRival', 'camCaughtDuo'].includes(hl.kind) && !palFrame(s, hl));
   const r = hashString(`${s.seed}:${s.day}:cr:${id}`) % 10;
   if (love && r < 4) return { fam: 'tv.love', x: nm(love.kind.startsWith('conf') || love.kind === 'camCaughtDuo' ? 'hero' : love.a ?? love.pairs?.[0]?.[0]) };
   const other = hls.filter((hl) => hl.a && hl.a !== id);
@@ -227,7 +227,7 @@ const CAM_ROOM_BG: Record<string, { img: string; pos: string }> = {
 
 /** 名場面の映像の中身 */
 function clipOf(s: GameState, hl: Highlight): { view: ClipView; v: V } {
-  const H = D.highlights[hl.kind];
+  const H = hlTexts(s, hl);
   const g = tvOf(s).goukon;
   let v: V = { a: hl.a, b: hl.b, game: gameName(hl.game), cam: hl.cam };
   let bg = 'confession_room';
@@ -337,7 +337,7 @@ async function playShow(): Promise<void> {
     for (const hl of hls) {
       if (st.skipped) break;
       const { view, v } = clipOf(s, hl);
-      await st.clip(view, lines(s, D.highlights[hl.kind].lines, v));
+      await st.clip(view, lines(s, hlTexts(s, hl).lines, v));
     }
     // 視聴者の声のコーナー：前日の出来事から、長めのお便りを 2〜3 通（12-10 本人）
     if (!st.skipped) {
@@ -430,21 +430,40 @@ async function playShow(): Promise<void> {
 async function falloutTalks(s: GameState): Promise<void> {
   const fs = falloutsFor(s);
   if (!fs.length) return;
-  const FO = D.confession.fallout;
   busy = true;
   G.heroBusy = true;
   try {
-    for (const f of fs) {
-      const L = FO[f.kind][f.who];
-      const fillB2 = (t: string) => (f.b ? t.replace(/\{b\}(くん|ちゃん|さん)?/g, (_m, hon) => `{short:${f.b}}${hon ?? ''}`) : t);
-      await G.ui.playStory(toStory([{ s: 'narrator', t: fillTv(s, FO.approach, { a: f.who }) }, { s: f.who, t: fillB2(L.ask[0]), e: L.ask[1] }]));
-      const H = FO.hero[f.kind];
-      const a = await choose<FalloutAns>(FO.title, fillLine(fillB2(L.ask[0])), (['true', 'lie', 'forced'] as const).map((k) => ({
-        label: FO.kinds[k], value: k, kind: 'secondary' as const, hint: fillLine(H[k]),
-      })), { cancel: undefined });
-      applyFallout(s, f, a);
-      await G.ui.playStory(toStory([{ s: 'hero', t: H[a] }, { s: f.who, t: fillB2(L[a][0]), e: L[a][1] }]));
-    }
+    for (const f of fs) await falloutTalk(s, f, true);
+    G.save();
+  } finally { busy = false; G.heroBusy = false; }
+}
+
+/** 放送のあとの 1 人分のやり取り（approach：向こうから歩いてくる一文を先に出す） */
+async function falloutTalk(s: GameState, f: Fallout, approach: boolean): Promise<void> {
+  const FO = D.confession.fallout;
+  const L = FO[f.kind][f.who];
+  const fillB2 = (t: string) => (f.b ? t.replace(/\{b\}(くん|ちゃん|さん)?/g, (_m, hon) => `{short:${f.b}}${hon ?? ''}`) : t);
+  await G.ui.playStory(toStory([...(approach ? [{ s: 'narrator', t: fillTv(s, FO.approach, { a: f.who }) }] : []), { s: f.who, t: fillB2(L.ask[0]), e: L.ask[1] }]));
+  const H = FO.hero[f.kind];
+  const a = await choose<FalloutAns>(FO.title, fillLine(fillB2(L.ask[0])), (['true', 'lie', 'forced'] as const).map((k) => ({
+    label: FO.kinds[k], value: k, kind: 'secondary' as const, hint: fillLine(H[k]),
+  })), { cancel: undefined });
+  applyFallout(s, f, a);
+  await G.ui.playStory(toStory([{ s: 'hero', t: H[a] }, { s: f.who, t: fillB2(L[a][0]), e: L[a][1] }]));
+}
+
+/** 放送で「信用している」と言った相手に話しかけた時、まず放送のことを切り出してくる（core/tvshow.ts の trustTalkDue。12-11 本人） */
+export function showTalkDue(npc: NpcId): boolean {
+  const s = G.state;
+  return !!s && !busy && trustTalkDue(s, npc);
+}
+export async function showTalk(npc: NpcId): Promise<void> {
+  const s = G.state!;
+  if (busy) return;
+  busy = true;
+  G.heroBusy = true;
+  try {
+    await falloutTalk(s, { kind: 'trust', who: npc }, false);
     G.save();
   } finally { busy = false; G.heroBusy = false; }
 }

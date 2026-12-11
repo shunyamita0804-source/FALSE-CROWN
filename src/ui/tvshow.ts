@@ -5,6 +5,8 @@
  *   人気ランキング（スタジオの大きなモニター。下の順位から 2 回に分けて。話す人は台詞の枠の上に 1 人）。
  *   12-10 夜 本人の実機指摘：4 人そろって大笑いは怖い→引きは 2:2（2 人は笑い・2 人は微笑み）、大笑いは続けない。
  *   誰が話しているか分からない→話す時は 1 人だけ。ワイプは小さく 1 人で右下。ランキングの話者は台詞の枠の上に。
+ *   12-11 本人「ミアは笑顔すぎてこわい」：口を大きく開けた大笑い（laugh）は、進行役・ノア・ミアの 3 人は使わない
+ *   （data/portraits.json の exprs から外し、laugh は自然な微笑みの通常絵になる）。ヴィヴィアンの laugh は口の開きが控えめなので残す。
  * - 告白部屋：カメラのファインダー越し。番組スタッフの問いに、人を選んで答える。
  * - 合コン：一杯目の品・席替えの盤・「二人きりで話したい人」の札・答えの一斉公開。
  * 絵の部品は public/assets/ui/v11/tv（UI 1210 納品）。画面は 1560×720（論理 px）の舞台を、安全域の中に収まるよう縮めて置く。
@@ -120,6 +122,8 @@ export interface Studio {
 }
 
 export async function openStudio(opts: { onair: string; skip: string; fromScreen?: boolean }): Promise<Studio> {
+  // ランキングの音は初めて鳴らす時に取り寄せると最初の 1 行が鳴らないことがあるので、番組の始まりに取り寄せておく
+  Sound.preload(['rank', 'rankTop']);
   await preloadScene([
     bgUrl('studio_wide'), bgUrl('studio_close'), bgUrl('studio_monitor'),
     ...STUDIO_CAST.flatMap((id) => ['normal', 'laugh', 'surprise', 'swoon', 'cringe', 'think'].map((e) => portraitUrl(id, e))),
@@ -412,7 +416,9 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
         el.style.display = ranks.includes(n) ? '' : 'none';
       }
     },
-    async rankReveal(ranks, gap = 520, big = false) {
+    async rankReveal(ranks, gap = 820, big = false) {
+      // 1 人ずつ、行が出るたびに「ジャン！」。一位は「ジャジャーン！」（12-11 本人「ランキングは1人ずつSE出すのは？」。
+      // 前は音が 0.02 秒の tick で、ほとんど聞こえず全員まとめて出たように見えていた）
       rkSpeaker.classList.remove('on');
       telop.classList.remove('on');
       for (const n of ranks) {
@@ -421,8 +427,8 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
         el.style.display = '';
         el.classList.add('lit');
         if (big) el.classList.add('big');
-        Sound.se(big ? 'result' : 'tick', { volume: big ? 0.6 : 0.45 });
-        await W.pause(big ? 1100 : gap);
+        Sound.se(big ? 'rankTop' : 'rank', { volume: big ? 0.7 : n <= 3 ? 0.6 : 0.5 });
+        await W.pause(big ? 1600 : n <= 3 ? gap + 200 : gap);
       }
     },
     async rankSay(lines) {
