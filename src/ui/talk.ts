@@ -42,7 +42,11 @@ import { getLang, t } from '../i18n/i18n';
 import { tn } from '../npc/speech';
 import type { BrainEvent } from '../npc/brain';
 import { say, type LineKey } from '../npc/lines';
-import { absorb, accuse, commit, dealLabel, describeDeal, evaluate, noteDeal, type Proposal } from '../npc/negotiation';
+import { absorb, accuse, commit, dealLabel, describeDeal, evaluate, noteDeal, PAIR_PLEDGE, type Proposal } from '../npc/negotiation';
+import { pairMatchPlayers, prisonOf } from '../core/lineup';
+import { plainMatchName } from '../core/elimInterview';
+import { MATCHES } from '../matches/registry';
+import { pairLine } from './games/pairdraft';
 import { answerHint, askTip, cancelCooperation, giveTip, newStrategy, talkRule, tipsOf } from '../core/strategy';
 import { engagedElsewhere, inviteToRoom } from './strategy';
 import { aboutTarget, dismissGuest, personalState, isPrivate, observeAttitude } from '../npc/social';
@@ -551,9 +555,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
 
     const treatyMenu = async () => {
       const medal = medalIssued(s.day) && !s.today.mainRanking;
+      // 今日の奈落マッチが 2 人 1 組で、相手も同じ試合に出る：「奈落マッチで組もう」の約束（メダルを添えられる。2026-12-11 本人）
+      const pairIds = pairMatchPlayers(s);
+      const pairTalk = !!pairIds?.includes('hero') && pairIds.includes(npc);
+      const pairName = pairTalk ? plainMatchName(MATCHES[prisonOf(s, s.day) ?? '']?.name ?? '') : '';
       // 生活中は「次は協力しよう」という緩い約束まで。支払いや具体的な条件の付いた協力は、競技のルール説明の後（本人の決定 2026-11-28）
-      const pick = await choose<'pledge' | 'askRescue' | 'offerRescue' | null>(t('talk.treaty'), `${t('talk.pledgeNote')}\n${t(priv() ? 'talk.treatyPrivate' : 'talk.treatyPublic')}`, [
-        { label: t('talk.pledge'), value: 'pledge', kind: 'primary' },
+      const pick = await choose<'pledge' | 'askRescue' | 'offerRescue' | null>(t('talk.treaty'), `${pairTalk ? t('talk.pairNote', { match: pairName }) : t('talk.pledgeNote')}\n${t(priv() ? 'talk.treatyPrivate' : 'talk.treatyPublic')}`, [
+        { label: t(pairTalk ? 'talk.pairPledge' : 'talk.pledge'), value: 'pledge', kind: 'primary' },
         ...(medal ? [{ label: t('talk.rescueAsk'), value: 'askRescue' as const, icon: fIc('cmd_medal_promise') }, { label: t('talk.rescueOffer'), value: 'offerRescue' as const, icon: fIc('cmd_medal_promise') }] : []),
         { label: t('common.cancel'), value: null },
       ], { cancel: null, pauses: false });
@@ -566,6 +574,11 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       } else if (pick === 'offerRescue') {
         if (!promised(s, 'hero', npc)) { promiseRescue(s, 'hero', npc); adjustRel(s, npc, 'hero', { trust: 4, like: 3 }); Sound.se('confirm'); }
         raw(tn('talk.rescueThanks', npc), 'normal');
+      } else if (pick === 'pledge' && pairTalk) {
+        if (activeDeals(s, 'hero', npc).some((d) => d.kind === 'pledge' && d.note === PAIR_PLEDGE)) return raw(t('talk.already'));
+        const pay = hero.pieces > 0 ? await askNumber(t('talk.pairPledge'), t('talk.pairPay', { name: def.short }), 0, Math.min(3, hero.pieces), 0) : 0;
+        if (pay === null) return;
+        if (await negotiate({ kind: 'pledge', from: 'hero', to: npc, payNow: pay, payOnSuccess: 0, untilDay: s.day })) raw(pairLine(s, s.day, npc, 'yes'), 'normal');
       } else if (pick === 'pledge') {
         if (pledged(s, 'hero', npc)) return raw(t('talk.already'));
         // DAY1 の交流時間：声のかかっている人ほど慎重（旧「パズルの話」の誘いをここへ移した）
@@ -1181,6 +1194,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const priceIn = Math.max(0, -p.payNow);
       const offerOut = Math.max(0, p.payNow);
       if (p.kind === 'pledge' && isProto(s) && s.day === 1 && s.tiePriority && !s.today.mainRanking) raw(`${testTalk(s, npc)[0]}\n${gateLine(npc, 'test_recruit')}`, 'normal');
+      else if (p.kind === 'pledge' && pairMatchPlayers(s)?.includes(npc) && pairMatchPlayers(s)?.includes('hero')) raw(pairLine(s, s.day, npc, 'offer'), 'normal');
       else if (p.kind === 'pledge') line('pledge_offer');
       else if (p.kind === 'alliance') line('alliance_offer');
       else if (p.kind === 'nonaggression') line('propose_nap');
@@ -1201,6 +1215,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
           noteDeal(s, d);
           Sound.se(p.payNow ? 'coins' : 'confirm');
           if (p.kind === 'info_sell' && p.infoId) raw(`「${s.infos[p.infoId].text}」`, 'think');
+          else if (p.kind === 'pledge' && activeDeals(s, 'hero', npc).some((d) => d.kind === 'pledge' && d.note === PAIR_PLEDGE)) raw(pairLine(s, s.day, npc, 'yes'), 'normal');
           else line(p.kind === 'loan' ? 'loan_thanks' : p.kind === 'pledge' ? 'pledge_ok' : 'offer_taken');
           refreshInfo();
         } else line('refuse');

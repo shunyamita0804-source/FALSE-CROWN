@@ -163,3 +163,19 @@ export function prisonOf(state: GameState | null | undefined, day: number): stri
   if (scheduleFor(day).prison === 0) return null;
   return state?.lineup?.prison[dayIndex(day)] ?? scheduleFor(day).prisonGame;
 }
+
+/** 2 人 1 組で、始めに組み決めをする奈落マッチ（matches/pairdraft.ts、2026-12-11 本人） */
+export const PAIR_MATCHES: readonly string[] = ['q03', 'q05'];
+
+/**
+ * 今日の奈落マッチが組み決めのある試合で、まだ始まっていなければ、その 4 人（それ以外は null）。
+ * 自由時間の「奈落マッチで組もう」の約束（ui/talk.ts）と、その約束の印（npc/negotiation.ts の commit）に使う。
+ */
+export function pairMatchPlayers(state: GameState): GameState['today']['prisonRanking'] | null {
+  if (!state.today.mainRanking || state.today.prisonRanking) return null;
+  if (state.match?.kind === 'prison' && state.match.day === state.day) return null;
+  const id = prisonOf(state, state.day);
+  if (!id || !PAIR_MATCHES.includes(id)) return null;
+  const ps = (Object.keys(state.actors) as NonNullable<GameState['today']['prisonRanking']>).filter((p) => state.actors[p].alive && state.actors[p].house === 'prison');
+  return ps.length === 4 ? ps : null;
+}

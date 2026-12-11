@@ -12,6 +12,10 @@ import { blabberKnown, RIPPLE } from '../core/ripple';
 import type { Deal, DealKind, GameState, Info, PlanTerm } from '../core/types';
 import type { LineKey } from './lines';
 import { matchRel } from '../core/wing';
+import { pairMatchPlayers } from '../core/lineup';
+
+/** 「奈落マッチで組もう」の約束の印（Deal.note） */
+export const PAIR_PLEDGE = 'pair';
 
 export interface Proposal {
   kind: DealKind | 'accuse';
@@ -281,6 +285,11 @@ export function commit(state: GameState, p: Proposal, witnesses: CharId[] = []):
     witnesses,
     createdAt: state.simTime,
   };
+  // 組み決めのある奈落マッチの前（自由時間）に同じ試合の 2 人が交わした約束は「奈落マッチで組もう」の約束。組み決めで守ったか破ったかを見る（matches/pairdraft.ts）
+  if (p.kind === 'pledge') {
+    const pair = pairMatchPlayers(state);
+    if (pair?.includes(p.from) && pair.includes(p.to)) { deal.note = PAIR_PLEDGE; deal.untilDay = state.day; }
+  }
   // 即時に完了する取引
   if (p.kind === 'gift') {
     deal.status = 'fulfilled';
