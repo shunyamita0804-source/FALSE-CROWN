@@ -1,0 +1,28 @@
+{
+  "_note": "フォール・ハンド（id fh、DAY4 のクラウン・マッチの候補。docs/fh.md）の数値。approved は 12-11 本人と決めた値、provisional は仮の値（遊んでから決める）、npc は CPU の係数。",
+  "approved": {
+    "colors": ["red", "blue", "green"],
+    "perColor": 4,
+    "matchConsume": 1,
+    "winConsume": 2
+  },
+  "provisional": {
+    "rounds": 14,
+    "talkSec": 60,
+    "maxDealTries": 2
+  },
+  "npc": {
+    "_note": "keep：約束を守る気持ちの土台（素直さ・道徳・忠誠の平均で 0〜1）にかける重み。betrayRank：順位が下の人ほど裏切りやすくなる量。trustPrior：相手が約束を守ると見込む土台。",
+    "keepBase": 0.35,
+    "keepWeight": 0.6,
+    "schemeWeight": 0.5,
+    "keepValue": 2.2,
+    "friendWeight": 0.9,
+    "betrayRank": 0.5,
+    "trustPrior": 0.62,
+    "claimWeight": 0.35,
+    "rivalWeight": 0.25,
+    "acceptBase": 0.88,
+    "dealPropose": 0.55
+  }
+}

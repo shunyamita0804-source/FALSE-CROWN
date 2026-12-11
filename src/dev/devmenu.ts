@@ -899,6 +899,9 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('仮'), h('small', { class: 'dim' }, '誕生日会'), b('持ちかけから（DAY2 午後）', () => void birthdayCase('ask')), b('言い出し役 4 人がいない棟', () => void birthdayCase('noOrg')), b('夜の会から', () => void birthdayCase('party'))),
           row(tag('仮'), h('small', { class: 'dim' }, '番組'), b('朝の番組（生活棟）', () => void tvCase('show')), b('朝の番組（奈落棟）', () => void tvCase('showPrison')), b('告白部屋（夜）', () => void tvCase('conf')), b('告白部屋（奈落棟）', () => void tvCase('confPrison')), b('合コンの夜（夕食）', () => void tvCase('goukon'))),
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
+        // フォール・ハンド（2026-12-11 本人の案、docs/fh.md）。日程にはまだ入れない。DAY4 は 9 人
+        sec('【DAY4】', '9 人（DAY1〜3 は自動対戦）。日程にはまだ入っていない試作',
+          row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('フォール・ハンド（受付でカードから）', () => void mainAt(4, 'fh')))),
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
           row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct')))),
         // 2026-12-09 本人：タイトルはメンテナンス中。試遊はここから（本編と同じ流れ）

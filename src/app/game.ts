@@ -1,6 +1,7 @@
 import { heroInterviewScene, npcInterviewScene } from './elimInterview';
 import { arkReceiptBusy } from '../world/ark_reception';
 import { arkBriefing } from '../ui/arkarrival';
+import { fhBriefing } from '../ui/fharrival';
 /**
  * ゲーム全体の進行（1 日の流れ）と、フィールド・UI・ロジックの橋渡し。
  * 競技の勝敗、棟分け、脱落はすべて core/ のルールで決まり、ここは結果に従って画面と物語を進めるだけ。
@@ -1383,6 +1384,10 @@ async function step(s: GameState): Promise<boolean> {
       if (mainMatchId(s, s.day) === ARK_ID) {
         if (!s.match || s.match.id !== ARK_ID || s.match.day !== s.day) s.match = newSlot(s, ARK_ID, aliveIds(s), 'main', mainOpts(s, ARK_ID));
         await arkBriefing(s.match);
+      } else if (mainMatchId(s, s.day) === 'fh') {
+        // フォール・ハンド（DAY4 の候補、docs/fh.md）：受付でカードを受け取ってから、大画面で説明
+        if (!s.match || s.match.id !== 'fh' || s.match.day !== s.day) s.match = newSlot(s, 'fh', aliveIds(s), 'main', mainOpts(s, 'fh'));
+        await fhBriefing(s.match);
       } else await G.ui.rulesScreen(mainMatchId(s, s.day), { prison: false });
       // ルール説明の後の作戦時間（試作、まず M01。本人の決定 2026-11-28）
       enter(strategyEnabled(mainMatchId(s, s.day)) && !isFinalDay(s.day) ? 'strategy' : 'main');
