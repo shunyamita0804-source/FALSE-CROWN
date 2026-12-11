@@ -1,4 +1,4 @@
-/* フォール・ハンド（docs/fh.md）。色の札は仮の絵（CSS）。正式な札の絵は届いたら差し替える */
+/* フォールス・ハンド（docs/fh.md）。色の札は仮の絵（CSS）。正式な札の絵は届いたら差し替える */
 .fh { display: flex; flex-direction: column; gap: 12px; color: #f2ead8; }
 /* 色は札・丸・小さな印・会場の帯で共通 */
 .fh-card.c-red, .fh-dot.c-red, .fh-pip.c-red, .fh-c-red { --fh: #d9473f; --fh2: #8e1f1a; }

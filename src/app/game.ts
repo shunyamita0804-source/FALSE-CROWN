@@ -1390,7 +1390,7 @@ async function step(s: GameState): Promise<boolean> {
         if (!s.match || s.match.id !== 'cg' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'cg', aliveIds(s), 'main', mainOpts(s, 'cg')); }
         await cgBriefing(s.match);
       } else if (mainMatchId(s, s.day) === 'fh') {
-        // フォール・ハンド（DAY4 の候補、docs/fh.md）：受付でカードを受け取ってから、大画面で説明
+        // フォールス・ハンド（DAY5 のクラウン・マッチ、docs/fh.md）：受付でカードを受け取ってから、大画面で説明
         if (!s.match || s.match.id !== 'fh' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'fh', aliveIds(s), 'main', mainOpts(s, 'fh')); }
         await fhBriefing(s.match);
       } else await G.ui.rulesScreen(mainMatchId(s, s.day), { prison: false });

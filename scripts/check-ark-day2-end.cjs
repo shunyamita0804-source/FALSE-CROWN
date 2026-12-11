@@ -1,5 +1,5 @@
 // DAY2 の ARK を本番の流れで最後まで（2026-12-11）。開発者メニューの PANDEMIC ARK（DAY1 は本番と同じ新 DAY1 を自動対戦で済ませる）から、
-// 受付 → 説明 → 探索 → 死亡発表 → 新しい会議 → 投票 → 結果（最大3ラウンド）→ 大会の結果 → DAY2 の残り → 消灯の後の「DAY2 終了」まで。
+// 受付 → 説明 → 探索 → 死亡発表 → 新しい会議 → 投票 → 結果（最大3ラウンド）→ 大会の結果 → DAY2 の残り → 眠って DAY3 の朝（12-11 から上限は DAY3 の夜。以前は消灯の後の「DAY2 終了」まで）。
 // 主人公は何も選ばない（会議の答えは時間切れの既定・投票は棄権）。時計は早送りする。手で 10 分遊んだ確認ではない。
 // npm run build の後に sh scripts/with-preview.sh node scripts/check-ark-day2-end.cjs [写真の保存先]
 const { chromium } = require('playwright');
@@ -75,6 +75,8 @@ const fs = require('node:fs');
       }).catch((e) => ({ err: String(e) }));
       if (st.err) { await page.waitForTimeout(200); continue; }
       if (st.limit) { seen.limit = st; break; }
+      // 遊べる日の上限が DAY3 になった（12-11）ので、DAY2 を眠り終えて DAY3 の朝に着いたら終わり
+      if (seen.arkDone && st.day >= 3) { seen.next = st; break; }
       // 奈落マッチ（その日の競技）は主人公の操作が要るので、そこまで来たら止める。夜から先は check-play-limit.cjs で確かめる
       if (seen.houses && st.phase === 'prison' && st.top === 'match') { seen.prison = true; await shot('prison'); break; }
       if (seen.houses && ['house', 'night', 'curfew', 'evening'].includes(st.phase) && seen.arkDone) seen.after = st.phase;
@@ -136,7 +138,7 @@ const fs = require('node:fs');
     check('最大 3 ラウンド', seen.rounds >= 1 && seen.rounds <= 3, `R${seen.rounds}`);
     check('ARK が終わり最終結果が出た', seen.arkDone && seen.final);
     check('大会の結果が入り棟分けされた', !!(seen.houses && seen.houses.main > 0 && seen.houses.prison === 4), JSON.stringify(seen.houses));
-    check('ARK の後、DAY2 の奈落マッチか消灯後の「DAY2 終了」まで進んだ', !!(seen.prison || (seen.limit && seen.limit.day === 2)), seen.prison ? '奈落マッチの画面（主人公が奈落棟）' : JSON.stringify(seen.limit));
+    check('ARK の後、DAY2 の奈落マッチか、眠って DAY3 まで進んだ（DAY2 では止まらない）', !!(seen.prison || (seen.next && seen.next.day === 3)) && !seen.limit, seen.prison ? '奈落マッチの画面（主人公が奈落棟）' : JSON.stringify(seen.next || seen.limit));
     const bg = Object.fromEntries(Object.entries(seen.bgm || {}).map(([k, v]) => [k, [...v]]));
     const only = (k, id) => !bg[k] || bg[k].every((b) => b === id);
     check('BGM：探索は Deep Haze（match_ark）、会議はいつもの競技の曲（match_main）、投票は重い曲（ark_vote）', only('explore', 'match_ark') && only('council-agenda', 'match_main') && only('council-nemawashi', 'match_main') && only('council-vote', 'ark_vote') && !!bg['council-agenda'], JSON.stringify(bg));

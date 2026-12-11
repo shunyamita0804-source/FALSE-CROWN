@@ -128,7 +128,7 @@ export const MATCHES: Record<string, MatchEngine> = {
   // DAY2 クラウン・クエスト（本人と ChatGPT の仕様 FALSE_CROWN_Quest_CC_v1、2026-12-03、docs/quest.md）
   quest: withSocial(QUEST, applyQuestSocial),
   ark: withSocial(ARK, applyArkSocial),
-  // フォール・ハンド（DAY4 の候補、2026-12-11 本人の案、docs/fh.md）。日程・抽選には入れない。開発者メニューからだけ使う
+  // フォールス・ハンド（2026-12-11 本人の案、docs/fh.md）。DAY5 のクラウン・マッチ（data/lineup.json の daily）
   fh: FH,
   // クラウン・マッチが準備中の日の代わり（棟分けだけ。matches/hold.ts）
   hold: HOLD,

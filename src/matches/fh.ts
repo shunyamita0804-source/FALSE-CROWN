@@ -1,5 +1,5 @@
 /**
- * フォール・ハンド（id fh、DAY4 のクラウン・マッチの候補。2026-12-11 本人の案、docs/fh.md）。
+ * フォールス・ハンド（id fh、DAY5 のクラウン・マッチ。2026-12-11 本人の案、12-11 夜に DAY5・8 人に決定、docs/fh.md）。
  *
  * 決まり（本人と決めた形）：
  * - 3 色（赤・青・緑）×各 4 枚＝12 枚の手札。色は輪の強弱（赤は緑に勝つ、緑は青に勝つ、青は赤に勝つ）。引き分けは無い。
@@ -407,6 +407,8 @@ export function acceptChallenge(v: FhView, ctx: AiCtx, from: CharId): boolean {
   if (fr !== undefined && from === 'hero') p += (fr - 40) / 200;
   // ほかに組める人が少ないほど、断れない（あぶれると 1 ラウンド何もできない）
   const others = v.players.filter((x) => x !== from && x !== v.me && (v.left[x] ?? 0) > 0 && !partnerOf(v.pairs, x)).length;
+  // 残りが 2 人だけなら、断ると 2 人ともあぶれて何も減らない。嫌いな相手でも受ける（8 人の日に余りを出さない）
+  if (others === 0) return true;
   if (others <= 1) p += 0.3;
   return ctx.rng.chance(Math.max(0.05, Math.min(0.99, p)));
 }

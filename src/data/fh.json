@@ -1,5 +1,5 @@
 {
-  "_note": "フォール・ハンド（id fh、DAY4 のクラウン・マッチの候補。docs/fh.md）の数値。approved は 12-11 本人と決めた値、provisional は仮の値（遊んでから決める）、npc は CPU の係数。",
+  "_note": "フォールス・ハンド（id fh、DAY5 のクラウン・マッチ、8 人。docs/fh.md）の数値。approved は 12-11 本人と決めた値、provisional は仮の値（遊んでから決める）、npc は CPU の係数。",
   "approved": {
     "colors": ["red", "blue", "green"],
     "perColor": 4,

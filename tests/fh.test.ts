@@ -1,5 +1,5 @@
 /**
- * フォール・ハンド（DAY4 の候補、docs/fh.md）：決まりと、CPU だけの対戦の数字。
+ * フォールス・ハンド（DAY5 のクラウン・マッチ、docs/fh.md）：決まりと、CPU だけの対戦の数字。
  */
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
@@ -31,7 +31,7 @@ function pair(s: FhState) {
   FH.submit(s, B, { t: 'answer', id: s.challenges[before].id, yes: true });
 }
 
-describe('フォール・ハンド：決まり', () => {
+describe('フォールス・ハンド：決まり', () => {
   it('手札は 3 色×4 枚、申し込みを受けると組になる', () => {
     const s = FH.init(P8, Rng.from(1), {}) as FhState;
     expect(handTotal(s.hands[A])).toBe(FH_TOTAL);
@@ -74,11 +74,11 @@ describe('フォール・ハンド：決まり', () => {
   });
 });
 
-describe('フォール・ハンド：CPU だけの対戦', () => {
+describe('フォールス・ハンド：CPU だけの対戦', () => {
   const N = Number(process.env.FH_SIM ?? 200);
   for (const n of [8, 9]) {
     it(`${n} 人：必ず終わり、全員が順位に並ぶ（${N} 試合）`, () => {
-      let rounds = 0, outs = 0, deals = 0, broken = 0, bouts = 0, same = 0;
+      let rounds = 0, outs = 0, deals = 0, broken = 0, bouts = 0, same = 0, fullRounds = 0, fullIdle = 0;
       const ends: Record<string, number> = {};
       for (let i = 0; i < N; i++) {
         const players = ALL_IDS.slice(0, n) as CharId[];
@@ -91,6 +91,8 @@ describe('フォール・ハンド：CPU だけの対戦', () => {
         rounds += s.round + 1;
         outs += Object.keys(s.outAt).length;
         ends[s.end ?? '?'] = (ends[s.end ?? '?'] ?? 0) + 1;
+        // 全員が手札を持っている間（誰も上がっていない）のラウンドで、組めずにあぶれた人数
+        for (const r of s.log) if (r.bouts.length * 2 + r.idle.length === n) { fullRounds++; fullIdle += r.idle.length; }
         for (const r of s.log) for (const b of r.bouts) {
           bouts++;
           if (!b.winner) same++;
@@ -98,7 +100,9 @@ describe('フォール・ハンド：CPU だけの対戦', () => {
         }
       }
       // 数字の目安（docs/fh.md に残す）
-      console.log(`fh ${n}人 ${N}試合: 平均 ${(rounds / N).toFixed(1)} ラウンド・上がり ${(outs / N).toFixed(1)} 人・同じ札 ${(same / bouts * 100).toFixed(0)}%・合意 ${(deals / bouts * 100).toFixed(0)}%・合意の破り ${(broken / Math.max(1, deals) * 100).toFixed(0)}%・終わり方 ${JSON.stringify(ends)}`);
+      console.log(`fh ${n}人 ${N}試合: 平均 ${(rounds / N).toFixed(1)} ラウンド・上がり ${(outs / N).toFixed(1)} 人・同じ札 ${(same / bouts * 100).toFixed(0)}%・合意 ${(deals / bouts * 100).toFixed(0)}%・合意の破り ${(broken / Math.max(1, deals) * 100).toFixed(0)}%・全員残りのラウンドのあぶれ ${(fullIdle / Math.max(1, fullRounds)).toFixed(2)} 人・終わり方 ${JSON.stringify(ends)}`);
+      // 8 人（偶数）なら、全員が残っている間は全員が組める
+      if (n % 2 === 0) expect(fullIdle).toBe(0);
     });
   }
 });

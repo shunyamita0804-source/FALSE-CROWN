@@ -20,7 +20,7 @@ import { BG_DEFS, CLUE_KEYS, openLock, recOf, syncClues, type BgWing } from '../
 import { CLUES } from '../story/clues';
 import type { GameState, Phase } from '../core/types';
 import { devLocks, setDevLocks, type ProductId } from '../app/entitlement';
-import { devDayLimitOff, setDevDayLimitOff } from '../config/playLimit';
+import { PLAY_LIMIT_LAST_DAY, devDayLimitOff, setDevDayLimitOff } from '../config/playLimit';
 import { zukanAllKeys } from '../core/zukan';
 import { zukanScreen } from '../ui/zukan';
 import { devOpenCinChatFull } from '../ui/games/cin';
@@ -881,8 +881,8 @@ export function devMenu(): Promise<GameState | null> {
             b(`職業：${(() => { const d = HERO_JOBS.find((x) => x.id === devJob()); return d ? jobText(d, 'short', devGender()) : '未設定'; })()}`, () => { nextDevJob(); render(); }),
             // 製品版の鍵の見え方（参加者登録の職業・ショップ）を開発版で確かめる（2026-12-04）
             b(`製品版の鍵：${devLocks() ? '見る' : '見ない'}`, () => { setDevLocks(!devLocks()); render(); }),
-            // 遊べる日の上限（config/playLimit.ts、2026-12-10 本人）。本編の流れのまま DAY3 へ進めて確かめる時だけ外す
-            b(`DAY3以降の制限：${devDayLimitOff() ? '外す' : 'かける'}`, () => { setDevDayLimitOff(!devDayLimitOff()); render(); })),
+            // 遊べる日の上限（config/playLimit.ts、2026-12-10 本人。12-11 に DAY3 まで）。本編の流れのまま先の日へ進めて確かめる時だけ外す
+            b(`DAY${(PLAY_LIMIT_LAST_DAY ?? 0) + 1}以降の制限：${devDayLimitOff() ? '外す' : 'かける'}`, () => { setDevDayLimitOff(!devDayLimitOff()); render(); })),
           // 初めて棟に入った時の館内の案内（2026-12-03）。クラウン・マッチは自動対戦で済ませ、14:30 のゲームホールから歩き出す
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチの後'), b('生活棟へ（初めての案内）', () => void houseAt('living')), b('奈落棟へ（初めての案内）', () => void houseAt('prison'))),
           prisonRow(1),
@@ -893,15 +893,17 @@ export function devMenu(): Promise<GameState | null> {
           prisonRow(2)),
         sec('【DAY3】', '10 人（DAY1・2 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・ゲート', () => void mainAt(3, 'cg'))),
+          // 遊べる日の上限の確認（scripts/check-play-limit.cjs）：DAY3 の夜、生活棟から。消灯の後に眠ると「現在はここまでです」
+          row(h('small', { class: 'dim' }, '確認用'), b('DAY3 の夜（生活棟）', () => void startAt(3, 'night', 'living', undefined, true))),
           prisonRow(3)),
         sec('【生活イベント】', 'アロー・ナイト（仮）・誕生日会・番組。DAY2、数秒で始まる',
           row(tag('仮'), b('生活棟 4：4（ボード版）', () => void arrowCase('living44')), b('生活棟 5：3（1 人が見物）', () => void arrowCase('living53')), b('生活棟 ボードの持ち主なし（代わりの人が司会）', () => void arrowCase('livingNoEmily')), b('奈落棟 2：2（手作り版）', () => void arrowCase('prisonHand'))),
           row(tag('仮'), h('small', { class: 'dim' }, '誕生日会'), b('持ちかけから（DAY2 午後）', () => void birthdayCase('ask')), b('言い出し役 4 人がいない棟', () => void birthdayCase('noOrg')), b('夜の会から', () => void birthdayCase('party'))),
           row(tag('仮'), h('small', { class: 'dim' }, '番組'), b('朝の番組（生活棟）', () => void tvCase('show')), b('朝の番組（奈落棟）', () => void tvCase('showPrison')), b('告白部屋（夜）', () => void tvCase('conf')), b('告白部屋（奈落棟）', () => void tvCase('confPrison')), b('合コンの夜（夕食）', () => void tvCase('goukon'))),
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
-        // フォール・ハンド（2026-12-11 本人の案、docs/fh.md）。日程にはまだ入れない。DAY4 は 9 人
-        sec('【DAY4】', '9 人（DAY1〜3 は自動対戦）。日程にはまだ入っていない試作',
-          row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('フォール・ハンド（受付でカードから）', () => void mainAt(4, 'fh')))),
+        // フォールス・ハンド（2026-12-11 本人、docs/fh.md）。DAY5 のクラウン・マッチ（8 人）。DAY4 は本人が考え中で保留
+        sec('【DAY5】', '8 人（DAY1〜4 は自動対戦）',
+          row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('フォールス・ハンド（受付でカードから）', () => void mainAt(5, 'fh')))),
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',
           row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・テリトリー（7 人・1 卓）', () => void mainAt(6, 'ct')))),
         // 2026-12-09 本人：タイトルはメンテナンス中。試遊はここから（本編と同じ流れ）

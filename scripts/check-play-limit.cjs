@@ -1,5 +1,5 @@
-// 遊べる日の上限（config/playLimit.ts、2026-12-10）：DAY2 の消灯の後に眠ると「DAY2 終了」の画面 → タイトルへ。
-// セーブは DAY2 の消灯のまま残り、つづきから開くと同じ画面だけ出る。開発者メニューで制限を外すと DAY3 の朝へ進む。
+// 遊べる日の上限（config/playLimit.ts、2026-12-10。12-11 に DAY3 まで）：DAY3 の消灯の後に眠ると「DAY3 終了・現在はここまでです」の画面 → タイトルへ。
+// セーブは DAY3 の消灯のまま残り、つづきから開くと同じ画面だけ出る。開発者メニューで制限を外すと DAY4 の朝へ進む。
 // npm run build の後に sh scripts/with-preview.sh node scripts/check-play-limit.cjs [写真の保存先]
 const { chromium, devices } = require('playwright');
 (async () => {
@@ -14,8 +14,8 @@ const { chromium, devices } = require('playwright');
     await page.evaluate(([lang, off]) => { localStorage.setItem('fc.devDayLimitOff', off ? '1' : '0'); const m = JSON.parse(localStorage.getItem('fc.meta') || '{}'); m.settings = { ...(m.settings || {}), lang }; localStorage.setItem('fc.meta', JSON.stringify(m)); }, [lang, off]);
     await page.reload(); await page.waitForTimeout(1500);
     await page.locator('text=/開発者メニュー|Developer/').first().tap(); await page.waitForTimeout(400);
-    // DAY2 の夜の入口（告白部屋）から始め、消灯 → 眠るまで時間を早める
-    await page.getByRole('button', { name: '告白部屋（夜）' }).tap();
+    // DAY3 の夜（生活棟）から始め、消灯 → 眠るまで時間を早める（DAY1〜3 は自動対戦）
+    await page.getByRole('button', { name: 'DAY3 の夜（生活棟）' }).tap();
     let seen = null;
     for (let i = 0; i < 1500; i++) {
       await page.waitForTimeout(120);
@@ -27,7 +27,7 @@ const { chromium, devices } = require('playwright');
       });
       if (st.limit) { seen = st; break; }
       if (st.gone) break;
-      if (st.day >= 3 && st.phase === 'morning') { seen = st; break; }
+      if (st.day >= 4 && st.phase === 'morning') { seen = st; break; }
       await page.evaluate(() => {
         const s = window.__fc.G.state;
         // 開いている画面の先へ（いちばん上の層の最後のボタン）
@@ -45,14 +45,14 @@ const { chromium, devices } = require('playwright');
   // 1) 日本語・制限あり
   {
     const { page, ctx, seen, errs } = await run('ja', false);
-    check('DAY2 の消灯の後に上限の画面', !!(seen && seen.limit && seen.day === 2 && seen.phase === 'curfew'), JSON.stringify(seen));
+    check('DAY3 の消灯の後に上限の画面', !!(seen && seen.limit && seen.day === 3 && seen.phase === 'curfew'), JSON.stringify(seen));
     const txt = await page.evaluate(() => document.querySelector('.limitcard')?.innerText || '');
-    check('日本語の文', /DAY2 終了/.test(txt) && /ありがとうございます/.test(txt) && /DAY3 から先/.test(txt), txt.replace(/\n/g, ' / '));
+    check('日本語の文', /DAY3 終了/.test(txt) && /現在はここまでです/.test(txt) && /ありがとうございます/.test(txt) && /DAY4 から先/.test(txt) && /DAY3 の夜/.test(txt), txt.replace(/\n/g, ' / '));
     if (out) { await page.waitForTimeout(600); await page.screenshot({ path: `${out}/limit_ja.png` }); }
     await page.locator('.limit-btn').tap(); await page.waitForTimeout(1500);
     const after = await page.evaluate(() => { let s = null; try { const w = JSON.parse(localStorage.getItem('fc.save.main')); s = w.state || w.data || w; if (typeof s === 'string') s = JSON.parse(s); } catch {} return { title: !!document.querySelector('.title, .title-screen, .title-logo'), state: !!window.__fc.G.state, save: s ? { day: s.day, phase: s.phase, flag: s.flags && s.flags.playLimitReached } : null }; });
     check('タイトルへ戻る', after.title && !after.state, JSON.stringify(after));
-    check('セーブは DAY2 の消灯のまま', !!(after.save && after.save.day === 2 && after.save.phase === 'curfew' && after.save.flag === 2), JSON.stringify(after.save));
+    check('セーブは DAY3 の消灯のまま', !!(after.save && after.save.day === 3 && after.save.phase === 'curfew' && after.save.flag === 3), JSON.stringify(after.save));
     // つづきから → 同じ画面だけ
     await page.evaluate(() => window.__fc.G.continueGame && window.__fc.G.continueGame());
     const cont = page.locator('text=/つづきから|Continue/').first();
@@ -67,14 +67,14 @@ const { chromium, devices } = require('playwright');
   {
     const { page, ctx, seen } = await run('en', false);
     const txt = await page.evaluate(() => document.querySelector('.limitcard')?.innerText || '');
-    check('英語の文', !!(seen && seen.limit) && /END OF DAY2/i.test(txt) && /Thank you/.test(txt), txt.replace(/\n/g, ' / '));
+    check('英語の文', !!(seen && seen.limit) && /END OF DAY3/i.test(txt) && /That's all for now/i.test(txt) && /DAY4 and beyond/.test(txt), txt.replace(/\n/g, ' / '));
     if (out) { await page.waitForTimeout(600); await page.screenshot({ path: `${out}/limit_en.png` }); }
     await ctx.close();
   }
-  // 3) 開発者メニューで制限を外すと DAY3 の朝へ
+  // 3) 開発者メニューで制限を外すと DAY4 の朝へ
   {
     const { ctx, seen } = await run('ja', true);
-    check('制限を外すと DAY3 の朝へ', !!(seen && !seen.limit && seen.day === 3), JSON.stringify(seen));
+    check('制限を外すと DAY4 の朝へ', !!(seen && !seen.limit && seen.day === 4), JSON.stringify(seen));
     await ctx.close();
   }
   await browser.close();

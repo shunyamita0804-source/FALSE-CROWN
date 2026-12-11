@@ -1,5 +1,5 @@
-// フォール・ハンド（fh、docs/fh.md）の画面確認。iPhone 横画面相当（IPHONE=1 で 932×430）。実機ではない。
-// 開発者メニュー【DAY4】→ 受付でカード → 大画面の説明（練習）→ 会場（対戦する・話す）→ 手札の画面 → 結果 → 最後まで。
+// フォールス・ハンド（fh、docs/fh.md）の画面確認。iPhone 横画面相当（IPHONE=1 で 932×430）。実機ではない。
+// 開発者メニュー【DAY5】→ 受付でカード → 大画面の説明（練習）→ 会場（対戦する・話す）→ 手札の画面 → 結果 → 最後まで。
 // 時間は締切を早めて進める（会場を歩く 60 秒を待たない）。npm run build の後
 //   IPHONE=1 sh scripts/with-preview.sh node scripts/check-fh.cjs [保存先]
 const { chromium } = require('playwright');
@@ -34,7 +34,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   try {
     await page.goto('http://localhost:4173/FALSE-CROWN/');
     await page.getByText('開発者メニュー', { exact: true }).tap();
-    await page.getByRole('button', { name: /フォール・ハンド/ }).tap();
+    await page.getByRole('button', { name: /フォールス・ハンド/ }).tap();
     for (let i = 0; i < 400; i++) {
       const s = await snap().catch(() => ({}));
       if (s.hall && s.hallId === 'fh' && s.phase === 'rules') break;
@@ -44,7 +44,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       await page.waitForTimeout(100);
     }
     let s = await snap();
-    check('DAY4：受付でカードを受け取る時間から始まる', s.hall && s.phase === 'rules' && s.id === 'fh', JSON.stringify(s));
+    check('DAY5：受付でカードを受け取る時間から始まる', s.hall && s.phase === 'rules' && s.id === 'fh', JSON.stringify(s));
     await shot('reception_hall');
     const got = await page.evaluate(() => {
       const G = window.__fc.G, st = G.state, ids = st.match.players.filter((id) => id !== 'hero');

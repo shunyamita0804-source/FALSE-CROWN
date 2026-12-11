@@ -1,5 +1,5 @@
 /**
- * フォール・ハンドの始まり（2026-12-11 本人）：受付でカード（12 枚の手札）を受け取る → ホールに戻る →
+ * フォールス・ハンドの始まり（2026-12-11 本人）：受付でカード（12 枚の手札）を受け取る → ホールに戻る →
  * スクリーンが大画面になって説明（ゲートと同じ型）。間延びしないよう、NPC は速く歩き、受け取りは一瞬。
  * PANDEMIC ARK の受け取り（ui/arkarrival.ts）を元に、役職の確認を外した短い版。
  */
@@ -102,14 +102,14 @@ export async function fhBriefing(slot: MatchSlot): Promise<void> {
   const labels = { order: t('fh.zoom.order', { day: G.state!.day }), sub: t('fh.zoom.sub', { n: slot.players.length }) };
   setScreenProvider('main_arena', () => ({
     key: 'fh-brief',
-    build: () => h('div', { class: 'ark-screen-preview' }, h('small', null, labels.order), h('h1', null, 'FALL HAND'), h('b', { class: 'ark2-kana' }, t('eng.fh.name')), h('p', null, t('fh.zoom.tag'))),
+    build: () => h('div', { class: 'ark-screen-preview' }, h('small', null, labels.order), h('h1', null, 'FALSE HAND'), h('b', { class: 'ark2-kana' }, t('eng.fh.name')), h('p', null, t('fh.zoom.tag'))),
   }));
   await new Promise((r) => setTimeout(r, 700));
-  await screenZoom('FALL HAND', 'in', labels);
+  await screenZoom('FALSE HAND', 'in', labels);
   releaseZoom();
   try {
     await G.ui.rulesScreen('fh', { prison: false });
-    await screenZoom('FALL HAND', 'out', labels);
+    await screenZoom('FALSE HAND', 'out', labels);
   } finally {
     G.camFocus = null;
     setScreenProvider('main_arena', null);

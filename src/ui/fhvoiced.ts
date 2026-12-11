@@ -1,5 +1,5 @@
 /**
- * フォール・ハンド（docs/fh.md）のスライド式の説明。ゲートと同じ型（題 → 決まり → 例 → 練習）で、速く読める枚数に絞る。
+ * フォールス・ハンド（docs/fh.md）のスライド式の説明。ゲートと同じ型（題 → 決まり → 例 → 練習）で、速く読める枚数に絞る。
  * 声はまだ無いので字幕だけで進む（tutorial_voice.json に fh を足せば声も付く）。字幕は locales の sl.fh.*。
  */
 import { Sound } from '../audio/audio';
@@ -29,7 +29,7 @@ export function fhVoiced(ctx: TutCtx = {}): VoicedGuide {
     get name() { return t('eng.fh.name'); },
     plainHead: true,
     steps: [
-      { id: 'title', title: t('sl.fh.title.t'), text: t('sl.fh.title.v'), build: () => ({ el: titleCard(t('eng.fh.name'), 'FALL HAND', undefined, 'fh') }) },
+      { id: 'title', title: t('sl.fh.title.t'), text: t('sl.fh.title.v'), build: () => ({ el: titleCard(t('eng.fh.name'), 'FALSE HAND', undefined, 'fh') }) },
       {
         id: 'hand', title: t('sl.fh.hand.t'), text: t('sl.fh.hand.v', { per: FH_PER_COLOR, total: FH_TOTAL }),
         build: () => ({ el: col('', h('div', { class: 'fh' }, h('div', { class: 'fh-hand' }, FH_COLORS.map((c) => fhCard(c, { big: true, n: FH_PER_COLOR })))), row('', big(FH_TOTAL, t('sl.fh.hand.goal')))) }),
