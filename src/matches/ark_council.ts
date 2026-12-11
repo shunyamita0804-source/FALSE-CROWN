@@ -59,6 +59,8 @@ export const C_FAKE_SCAN = 0.2;
 export const C_SELF_CLAIM_K = 0.6;
 export const C_SELF_CLAIM_CLEAR = 12;
 export const C_LATE_CLAIM = 15;
+/** 騙りから本物の対抗までの間（ミリ秒） */
+export const C_COUNTER_DELAY = 1800;
 export const C_GROUNDS_RANK: Record<CGrounds, number> = { record: 3, scan: 3, near: 2, saw: 2, none: 0 };
 
 export type CGrounds = 'record' | 'scan' | 'near' | 'saw' | 'none';
@@ -121,6 +123,8 @@ export interface CTopic {
   raiseGrounds: CGrounds;
   /** この議題で、腹黒い感染者・内通者が検査官を騙れる（議題の始めに1回だけ決める） */
   fakeScanOk?: boolean;
+  /** 本物の検査官が、ひと呼吸おいてから対抗する（名乗りと対抗が同時に出ると、場面が伝わらない） */
+  pendingCounter?: { by: CharId; line: number; at: number };
 }
 export type CDealKind = 'promise' | 'request' | 'alliance';
 export interface CDeal {
@@ -322,7 +326,7 @@ function npcCounter(s: CouncilState, topic: CTopic, fake: CLine) {
   if (!real) return;
   const me = person(real);
   if (!rngOf(s).chance(clamp(0.6 + me.initiative / 400 + me.honesty / 400, 0, 0.95))) return;
-  counterLine(s, topic, real, fake);
+  topic.pendingCounter = { by: real, line: fake.id, at: s.t + C_COUNTER_DELAY };
 }
 function counterLine(s: CouncilState, topic: CTopic, by: CharId, fake: CLine) {
   fake.countered = true;
@@ -485,6 +489,15 @@ function startTopic(s: CouncilState): boolean {
 const RAISE_KEY: Record<CGrounds, CouncilKey> = { scan: 'raise_scan', near: 'raise_near', saw: 'raise_saw', record: 'raise_saw', none: 'raise_none' };
 
 function stepTopic(s: CouncilState, topic: CTopic) {
+  const pc = topic.pendingCounter;
+  if (pc && s.t >= pc.at) {
+    topic.pendingCounter = undefined;
+    const fake = topic.lines.find((l) => l.id === pc.line);
+    if (fake && !fake.countered && s.p[pc.by]?.alive) counterLine(s, topic, pc.by, fake);
+    topic.nextAt = Math.max(topic.nextAt, s.t + 1200);
+    return;
+  }
+  if (pc) return;
   if (s.t < topic.nextAt) return;
   const rng = rngOf(s);
   const next = (step: CTopic['step'], ms: number = C_RULES.step) => {

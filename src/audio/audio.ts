@@ -78,6 +78,8 @@ export const SE = {
   akcExile: ['akc_exile'],
   akcSpared: ['akc_spared'],
   akcBetray: ['akc_betray'],
+  akcClaim: ['akc_claim'],
+  akcCounter: ['akc_counter'],
 } as const;
 export type SeName = keyof typeof SE;
 

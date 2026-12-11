@@ -521,7 +521,7 @@ export function updateCouncilClock(root: HTMLElement, s: CouncilState) {
  * - 残り 10 秒から：根回し・投票の締め切りと、自分への問いかけの締め切りでカウントダウン
  * - 結果：追放（akcExile）／追放なし（akcSpared）、約束を破られたと気づいたら少し遅れて akcBetray
  */
-export interface CouncilSoundMemo { phase?: string; topics: number; prompt?: string }
+export interface CouncilSoundMemo { phase?: string; topics: number; prompt?: string; line?: number; named?: string[] }
 export function councilSounds(s: CouncilState, memo: CouncilSoundMemo): void {
   if (memo.phase !== s.phase) {
     const first = memo.phase === undefined;
@@ -544,6 +544,27 @@ export function councilSounds(s: CouncilState, memo: CouncilSoundMemo): void {
     if (pk) Sound.se('notice');
     memo.prompt = pk;
     countdownReset('akcAsk');
+  }
+  // 検査官の名乗り（検査の結果を言う＝検査官だと明かす）と対抗は大事な場面なので、専用の音（2026-12-11 本人）
+  const lines = s.topics.flatMap((t) => t.lines);
+  const last = lines.at(-1)?.id ?? -1;
+  if (memo.line === undefined) memo.line = last;
+  else if (last > memo.line) {
+    const fresh = lines.filter((l) => l.id > memo.line!);
+    memo.line = last;
+    if (fresh.some((l) => l.kind === 'counter')) {
+      Sound.se('akcCounter');
+      (memo.named ??= []).push(...fresh.filter((l) => l.kind === 'counter').map((l) => l.from as string));
+    }
+    else {
+      // 同じ人が2回目の結果を言う時は鳴らさない（名乗った瞬間だけ）
+      const named = (memo.named ??= []);
+      const by = fresh.filter((l) => l.grounds === 'scan' && l.from !== 'system' && (l.kind === 'claim' || l.kind === 'cover' || l.kind === 'raise') && !named.includes(l.from as string));
+      if (by.length) {
+        named.push(...by.map((l) => l.from as string));
+        Sound.se('akcClaim');
+      }
+    }
   }
   if (s.phase === 'nemawashi' || s.phase === 'vote') countdownSe('akc', cPhaseLeft(s));
   if (s.prompt && s.prompt.kind !== 'deal') countdownSe('akcAsk', s.prompt.until - s.t);

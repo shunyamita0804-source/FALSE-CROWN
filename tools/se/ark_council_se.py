@@ -4,6 +4,8 @@
 # - akc_exile：追放が決まった時。低い衝撃と、下がっていく不協和の響き（約 2.6 秒）
 # - akc_spared：同票・棄権多数で追放なし。鐘を弱く 1 回（約 1.8 秒）
 # - akc_betray：約束を破られたと気づく。紙が裂ける音＋低い「ズン」（約 1.0 秒）
+# - akc_claim：誰かが検査官を名乗った。低い「ドン」＋金管のような明るい和音の「ジャン！」（約 1.6 秒）
+# - akc_counter：2人目の検査官が対抗した。不協和の「ジャジャン！」2打（約 2.0 秒）
 # 実行：cd tools/se && python3 ark_council_se.py && for f in akc_*.wav; do ffmpeg -y -i $f -c:a libvorbis -q:a 5 ../../public/assets/audio/se/${f%.wav}.ogg; ffmpeg -y -i $f -c:a aac -b:a 128k ../../public/assets/audio/se/${f%.wav}.m4a; done
 import numpy as np, wave
 SR = 44100
@@ -100,3 +102,38 @@ add(out, 0.02, thud(0.35, 70, 0.18))
 add(out, 0.02, thud(0.4, 220, 0.08))
 out = reverb(out, 0.6, 0.2)
 finish(out, 'akc_betray.wav', 0.3, 0.8)
+
+
+def stab(amp, freqs, dur=1.4, dec=0.5, bright=6):
+    # 金管の和音の「ジャン」：のこぎり波を重ね、出だしだけ明るく、すぐ丸くなる
+    n = int(SR * dur); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for f in freqs:
+        for d in (-0.004, 0.0, 0.004):
+            ph = 2 * np.pi * f * (1 + d) * t + rng.uniform(0, 6.28)
+            saw = sum(((-1) ** (k + 1)) * np.sin(k * ph) / k for k in range(1, bright + 1))
+            x += saw
+    x /= len(freqs) * 3
+    # 出だしの立ち上がりは 8ms、明るさは 0.12 秒で落ちる（上の倍音を少し後で削る）
+    x = x * np.minimum(t / 0.008, 1) * (0.35 + 0.65 * np.exp(-t / dec))
+    lp = np.convolve(x, np.ones(9) / 9, 'same')
+    k = np.exp(-t / 0.12)
+    x = x * k + lp * (1 - k)
+    return np.tanh(x * 2.0) / np.tanh(2.0) * amp * np.exp(-t / (dec * 2.2))
+
+# 検査官を名乗る：ドン＋ジャン（D の長三和音、上にオクターブ）
+out = np.zeros(int(SR * 1.7))
+add(out, 0.0, boom(0.22, 52, 0.45, 1.6))
+add(out, 0.0, stab(0.85, [293.7, 370.0, 440.0, 587.3], 1.6, 0.45))
+add(out, 0.0, paper(0.18, 0.01, 0.06))
+out = reverb(out, 1.0, 0.28)
+finish(out, 'akc_claim.wav', 0.5)
+
+# 対抗：ジャジャン（2打目は半音ぶつかる和音で、低く重く）
+out = np.zeros(int(SR * 2.1))
+add(out, 0.0, boom(0.15, 50, 0.25, 0.6))
+add(out, 0.0, stab(0.6, [277.2, 349.2, 415.3], 0.5, 0.15))
+add(out, 0.22, boom(0.25, 44, 0.8, 1.8))
+add(out, 0.22, stab(0.95, [233.1, 277.2, 293.7, 349.2], 1.8, 0.5))
+out = reverb(out, 1.2, 0.3)
+finish(out, 'akc_counter.wav', 0.6)
