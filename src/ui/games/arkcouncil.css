@@ -58,7 +58,8 @@
 .akc-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; padding: 2px 10px 2px 3px; border-radius: 14px; background: rgba(255, 255, 255, 0.07); }
 .akc-chip.v-up { color: #f0a0a8; } .akc-chip.v-down { color: #9fd8c6; }
 .akc-feed { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth; }
-.akc-line { display: flex; gap: 10px; align-items: flex-start; animation: akcIn 0.28s ease-out; }
+.akc-line { display: flex; gap: 10px; align-items: flex-start; }
+.akc-line.fresh { animation: akcIn 0.28s ease-out; }
 .akc-line .face { width: 44px; height: 44px; margin-top: 2px; }
 .akc-line.mine { flex-direction: row-reverse; }
 .akc-bubble { max-width: 88%; padding: 7px 14px 8px; border-radius: 4px 14px 14px 14px; background: #1b2a3c; border: 1px solid rgba(255, 255, 255, 0.08); cursor: pointer; }
@@ -86,7 +87,8 @@
 
 /* 下から出る札 */
 .akc-sheet { position: absolute; left: calc(var(--safe-left, 0px) + 190px); right: calc(var(--safe-right, 0px) + 212px); bottom: calc(var(--safe-bottom, 0px) + 14px); max-height: 62%;
-  display: flex; flex-direction: column; padding: 12px 16px 14px; border-radius: 14px; background: rgba(12, 18, 30, 0.97); border: 1px solid var(--gold-dim); box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.6); z-index: 3; animation: akcIn 0.2s ease-out; }
+  display: flex; flex-direction: column; padding: 12px 16px 14px; border-radius: 14px; background: rgba(12, 18, 30, 0.97); border: 1px solid var(--gold-dim); box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.6); z-index: 3; }
+.akc-sheet.fresh { animation: akcIn 0.2s ease-out; }
 .akc-sheet.akc-ask { border-color: #e0485c; box-shadow: 0 0 0 2px rgba(224, 72, 92, 0.35), 0 -8px 28px rgba(0, 0, 0, 0.6); }
 .akc-sheet header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .akc-sheet header b { font-size: 22px; } .akc-sheet header small { font-size: 15px; color: #9fb2c2; }
@@ -117,6 +119,8 @@
 .akc-red header { display: flex; align-items: center; gap: 8px; } .akc-red header b { color: #ff8b98; } .akc-red header small { color: #e0a8b0; font-size: 14px; }
 .akc-red p { margin: 4px 0 6px; }
 .akc-red-picks { display: flex; gap: 8px; flex-wrap: wrap; }
+.akc-red-picks .akc-pick { gap: 10px; }
+.akc-result > .btn { align-self: flex-start; }
 .akc-deals { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
 .akc-deals li { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); }
 .akc-deals li.ok { border-left: 4px solid #5ac08a; } .akc-deals li.ng { border-left: 4px solid #666; opacity: 0.8; }
@@ -147,6 +151,160 @@
 .akc-debug { font-size: 15px; color: #b6c2cd; padding: 8px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); overflow-y: auto; }
 .akc-debug p { margin: 3px 0; }
 .akc-mates { position: absolute; left: calc(var(--safe-left, 0px) + 20px); bottom: calc(var(--safe-bottom, 0px) + 8px); font-size: 14px; color: #e28b8b; }
+
+/* ---------- 正式の画面部品（design_1211 ARK 会議 UI。PNG は論理の 2 倍。border-image-slice は PNG の px、幅は論理 px） ---------- */
+.akc-art { display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.akc-screen { background: linear-gradient(rgba(6, 11, 20, 0.78), rgba(6, 11, 20, 0.9)), url('/assets/ui/ark/ark_f_meeting_bg.png') center/cover; }
+
+/* 上の段の札 */
+.akc-phase { gap: 6px; }
+.akc-phase i { border-radius: 0; background: none; border: 0 solid transparent; border-image: url('/assets/ui/ark/council/akc_phase_tab.png') 16 32 fill / 8px 16px stretch; padding: 4px 18px; min-width: 64px; text-align: center; color: #b6c4d2; }
+.akc-phase i.on { background: none; color: var(--gold2); border-image-source: url('/assets/ui/ark/council/akc_phase_tab_on.png'); font-weight: 700; }
+.akc-clock.hurry { color: #ff8b98; animation: akcPulse 1s ease-in-out infinite; }
+@keyframes akcPulse { 50% { transform: scale(1.08); } }
+
+/* 状況 */
+.akc-situation { border: 30px solid transparent; border-radius: 0; border-image: url('/assets/ui/ark/council/akc_situation_panel.png') 60 / 30px stretch; background: rgba(14, 23, 40, 0.94); background-clip: padding-box; padding: 6px 16px; }
+/* 札の中ほどの区切り線は 3 行の高さが決まっている前提の絵なので、行の数が変わる状況では使わない（縁の 30px だけ使う） */
+
+/* 議題カード */
+.akc-topic { border: 0 solid transparent; border-radius: 0; background: none; border-image: url('/assets/ui/ark/council/akc_topic_card.png') 180 80 80 80 fill / 90px 40px 40px 40px stretch; }
+.akc-topic > header { background: none; border-bottom: 0; min-height: 90px; box-sizing: border-box; padding: 8px 28px 8px 22px; }
+.akc-ring { position: relative; flex: none; width: 64px; height: 64px; display: inline-flex; align-items: center; justify-content: center; }
+.akc-ring .face { width: 52px !important; height: 52px !important; border: 0 !important; }
+.akc-ring .akc-art { position: absolute; inset: 0; width: 64px; height: 64px; }
+.akc-feed { padding: 10px 26px 18px 18px; }
+.akc-closed { padding: 6px 18px 0; }
+.akc-topic > .akc-closed { position: relative; }
+
+/* メーター */
+.akc-meter i { width: 220px; height: 14px; border-radius: 0; background: url('/assets/ui/ark/council/akc_meter_frame.png') center/100% 100% no-repeat; }
+.akc-meter i b { top: -5px; height: 24px; width: 8px !important; margin-left: -4px; border-radius: 0; background: url('/assets/ui/ark/council/akc_meter_needle.png') center/100% 100% no-repeat; box-shadow: none; transition: left 0.6s ease; }
+
+/* 終わった議題の 1 行 */
+.akc-chip { border-radius: 0; background: none; border: 0 solid transparent; border-image: url('/assets/ui/ark/council/akc_topic_fold_none.png') 20 32 20 80 fill / 10px 16px 10px 40px stretch; min-height: 36px; box-sizing: border-box; padding: 3px 16px 3px 6px; gap: 10px; color: #c9d4de; }
+.akc-chip.v-up { border-image-source: url('/assets/ui/ark/council/akc_topic_fold_up.png'); color: #f0a0a8; }
+.akc-chip.v-down { border-image-source: url('/assets/ui/ark/council/akc_topic_fold_down.png'); color: #9fd8c6; }
+.akc-chip .face { width: 28px; height: 28px; margin-left: 1px; }
+
+/* 発言の吹き出し */
+.akc-bubble { background: none; border: 0 solid transparent; border-radius: 0; border-image: url('/assets/ui/ark/ark_bubble_peer.png') 48 fill / 24px stretch; padding: 10px 20px 11px 22px; }
+.akc-line.mine .akc-bubble { background: none; border-radius: 0; border-image-source: url('/assets/ui/ark/ark_bubble_self.png'); }
+.akc-line.k-raise .akc-bubble { border-left: 0; border-image: url('/assets/ui/ark/council/akc_bubble_raise.png') 40 48 40 60 fill / 20px 24px 20px 30px stretch; }
+.akc-line.k-cover .akc-bubble { border-left: 0; border-image: url('/assets/ui/ark/council/akc_bubble_cover.png') 40 48 40 60 fill / 20px 24px 20px 30px stretch; }
+.akc-line.k-contradict .akc-bubble, .akc-line.contradicted .akc-bubble { border-left: 0; background: none; border-image: url('/assets/ui/ark/council/akc_bubble_clash.png') 40 48 40 60 fill / 20px 24px 20px 30px stretch; }
+.akc-line.k-raise .akc-bubble, .akc-line.k-cover .akc-bubble, .akc-line.k-contradict .akc-bubble, .akc-line.contradicted .akc-bubble { padding-left: 30px; }
+.akc-line.selected .akc-bubble { box-shadow: 0 0 0 2px rgba(216, 178, 90, 0.55), 0 0 14px rgba(216, 178, 90, 0.35); }
+.akc-line.reactable .akc-bubble { cursor: pointer; }
+.akc-ground { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: #c9d4de; }
+.akc-ground .akc-art { width: 28px; height: 28px; }
+.akc-ground.g-near { color: #f0a0a8; } .akc-ground.g-record, .akc-ground.g-scan { color: #a9d2ff; } .akc-ground.g-none { color: #8d9aa7; }
+.akc-react { gap: 16px; align-items: center; }
+.akc-react span { display: inline-flex; align-items: center; gap: 4px; }
+.akc-react .akc-art { width: 30px; height: 30px; }
+/* 同意・疑問の印は、自分が押した方だけ金に光らせる（押していない印は少し沈める。絵どうしの差が小さいので画面側で差を付ける） */
+.akc-react span:not(.me) .akc-art { opacity: 0.6; filter: saturate(0.35); }
+.akc-react span.me .akc-art { filter: drop-shadow(0 0 4px rgba(240, 200, 110, 0.9)); }
+
+/* 下から出る札 */
+.akc-sheet { border: 0 solid transparent; border-radius: 0; background: none; border-image: url('/assets/ui/ark/council/akc_sheet.png') 72 fill / 36px stretch; box-shadow: none; filter: drop-shadow(0 -6px 18px rgba(0, 0, 0, 0.6)); padding: 18px 24px 20px; }
+.akc-sheet.akc-ask { border-image-source: url('/assets/ui/ark/council/akc_sheet_ask.png'); box-shadow: none; }
+.akc-sheet header .akc-cancel { margin-left: auto; }
+.akc-timer { position: relative; flex: none; width: 34px; height: 34px; margin-left: auto; border-radius: 50%; background: conic-gradient(#e0485c calc(var(--p, 1) * 360deg), rgba(255, 255, 255, 0.06) 0); -webkit-mask: radial-gradient(circle, transparent 9px, #000 10px); mask: radial-gradient(circle, transparent 9px, #000 10px); }
+.akc-timer .akc-art { position: absolute; inset: -3px; width: 40px; height: 40px; }
+.akc-sheet.akc-ask header .akc-timer + small { margin-left: 0; }
+.akc-head-ic { width: 32px; height: 32px; flex: none; }
+.akc-screen .akc-choice.btn { min-height: 76px; padding: 8px 18px 8px 16px; background: none; border: 0 solid transparent; border-image: url('/assets/ui/ark/council/akc_choice_card.png') 40 60 fill / 20px 30px stretch; box-shadow: none; text-align: left; color: var(--ivory); font-family: inherit; }
+.akc-screen .akc-choice.btn:active { border-image-source: url('/assets/ui/ark/council/akc_choice_card_pressed.png'); transform: translateY(1px); }
+.akc-screen .akc-choice.btn[disabled] { border-image-source: url('/assets/ui/ark/council/akc_choice_card_disabled.png'); }
+.akc-screen .akc-choice.btn.lie { border-image-source: url('/assets/ui/ark/council/akc_choice_card_lie.png'); }
+.akc-screen .akc-choice.btn.lie small { color: #f0a0a8; opacity: 1; }
+.akc-choice-in { display: flex !important; flex-direction: row !important; align-items: center !important; gap: 14px; }
+.akc-choice-in > span { display: flex; flex-direction: column; }
+.akc-choice-in b { font-size: 22px; } .akc-choice-in small { font-size: 15px; opacity: 0.85; }
+.akc-choice-ic { width: 52px; height: 52px; flex: none; }
+.akc-ground-ic { width: 40px; height: 40px; }
+.akc-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
+.akc-kinds .btn > span { justify-content: flex-start; }
+.akc-screen .akc-kind-btn.btn { background: none; border: 0; box-shadow: none; border-image-source: none; padding: 4px; min-height: 0; }
+.akc-kind { display: flex !important; flex-direction: column !important; align-items: center !important; text-align: center !important; gap: 2px; }
+.akc-kind-card { width: 84px; height: 118px; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5)); transition: transform 0.12s; }
+.akc-kind-btn:active .akc-kind-card { transform: translateY(-4px) scale(1.04); }
+.akc-kind b { font-size: 20px; color: var(--gold2); } .akc-kind small { font-size: 14px !important; line-height: 1.35; }
+
+/* 札の中の人・根拠の選択も、選ぶ札の絵にそろえる */
+.akc-screen .akc-sheet-body > .btn { min-height: 60px; padding: 6px 18px 6px 14px; background: none; border: 0 solid transparent; border-image: url('/assets/ui/ark/council/akc_choice_card.png') 40 60 fill / 20px 30px stretch; box-shadow: none; text-align: left; font-family: inherit; color: var(--ivory); }
+.akc-screen .akc-sheet-body > .btn:active { border-image-source: url('/assets/ui/ark/council/akc_choice_card_pressed.png'); }
+.akc-screen .akc-sheet-body > .btn[disabled] { border-image-source: url('/assets/ui/ark/council/akc_choice_card_disabled.png'); }
+.akc-screen .akc-sheet-body > .btn.lie { border-image-source: url('/assets/ui/ark/council/akc_choice_card_lie.png'); }
+
+/* 根回し */
+.akc-cards i { position: relative; width: 40px; height: 56px; border: 0; border-radius: 0; background: none; }
+.akc-cards i .akc-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.akc-cards i .glow { inset: -7px; width: calc(100% + 14px); height: calc(100% + 14px); mix-blend-mode: screen; }
+.akc-cards i:not(.on) { opacity: 0.4; filter: grayscale(0.6); }
+.akc-cards i.on { background: none; }
+.akc-red { border: 0 solid transparent; border-radius: 0; background: none; border-image: url('/assets/ui/ark/council/akc_mate_panel.png') 60 fill / 30px stretch; padding: 14px 22px; }
+.akc-deals li { border-radius: 0; background: none; border: 0 solid transparent; border-image: url('/assets/ui/ark/council/akc_deal_row_ok.png') 32 40 32 140 fill / 16px 20px 16px 70px stretch; padding: 10px 18px 10px 14px; gap: 14px; }
+.akc-deals li.ok { border-left: 0; }
+.akc-deals li.ng { border-left: 0; border-image-source: url('/assets/ui/ark/council/akc_deal_row_ng.png'); }
+.akc-deals li.akc-hint { border-image-source: none; }
+.akc-deals li > div { flex: 1; min-width: 0; }
+.akc-deals li > .face { width: 44px; height: 44px; margin: 0 10px 0 4px; }
+.akc-deal-pin { width: 32px; height: 32px; flex: none; }
+
+/* 投票 */
+.akc-vote-head { display: flex; align-items: center; gap: 12px; }
+.akc-vote-head > b { font-family: var(--serif); font-size: 24px; color: var(--ivory); }
+.akc-seal { width: 36px; height: 36px; }
+.akc-vote-head small { color: #9fb2c2; font-size: 15px; }
+.akc-ballot { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.akc-screen .akc-ballot-card.btn { min-width: 0; min-height: 104px; padding: 6px 6px 8px; background: none; border: 0 solid transparent; box-shadow: none; border-image: url('/assets/ui/ark/council/akc_ballot_card.png') 48 fill / 24px stretch; font-family: inherit; color: var(--ivory); }
+.akc-screen .akc-ballot-card.btn:active { border-image-source: url('/assets/ui/ark/council/akc_ballot_card_pressed.png'); }
+.akc-screen .akc-ballot-card.btn.sel { border-image-source: url('/assets/ui/ark/council/akc_ballot_card_sel.png'); }
+.akc-screen .akc-ballot-card.btn.gone, .akc-screen .akc-ballot-card.btn[disabled] { border-image-source: url('/assets/ui/ark/council/akc_ballot_card_disabled.png'); opacity: 1; filter: none; }
+.akc-ballot-card.gone .face { filter: grayscale(1); opacity: 0.35; }
+.akc-ballot-card.gone b { opacity: 0.4; }
+.akc-vote-pick .face { width: 56px; height: 56px; }
+.akc-vote-pick b { font-size: 18px; }
+.akc-abstain { width: 56px; height: 56px; }
+.akc-vote-pin { position: absolute; top: -2px; right: 8px; width: 26px; height: 26px; }
+.akc-stamp { position: absolute; top: 50%; left: 50%; width: 110px !important; height: 110px !important; max-width: none !important; margin: -66px 0 0 -55px; animation: akcStamp 0.3s ease-out forwards; }
+@keyframes akcStamp { 0% { transform: scale(0.8); opacity: 1; } 40% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+.akc-binds { flex-direction: column; gap: 6px; }
+.akc-bind { position: relative; border-radius: 0; background: none; border: 0 solid transparent; border-image: url('/assets/ui/ark/council/akc_bind_chip_pending.png') 24 60 24 100 fill / 12px 30px 12px 50px stretch; min-height: 44px; box-sizing: border-box; padding: 4px 30px 4px 48px; min-width: 460px; }
+.akc-bind.kept { background: none; border-image-source: url('/assets/ui/ark/council/akc_bind_chip_kept.png'); }
+.akc-bind.broken { background: none; border-image-source: url('/assets/ui/ark/council/akc_bind_chip_broken.png'); }
+.akc-bind b { margin-left: auto; }
+.akc-spark { position: absolute; right: 4px; top: 50%; width: 64px; height: 64px; margin-top: -32px; mix-blend-mode: screen; animation: akcSpark 0.45s ease-out forwards; }
+@keyframes akcSpark { 0% { opacity: 0; transform: scale(0.6) rotate(0); } 40% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1) rotate(25deg); } }
+
+/* 結果 */
+.akc-exile { display: flex; align-items: center; gap: 16px; min-height: 90px; box-sizing: border-box; padding: 10px 60px; border: 0 solid transparent; border-image: url('/assets/ui/ark/council/akc_exile_banner.png') 48 120 fill / 24px 60px stretch; font-size: 30px; }
+.akc-exile.none { border-image-source: url('/assets/ui/ark/council/akc_exile_banner_none.png'); color: #c9d4de; }
+.akc-exile .face { width: 58px; height: 58px; }
+.akc-exile b { font-family: var(--serif); font-weight: 400; color: var(--gold2); font-size: 30px; }
+.akc-exile.none b { color: #c9d4de; }
+.akc-bar i { height: 18px; border-radius: 0; background: url('/assets/ui/ark/council/akc_tally_frame.png') center/100% 100% no-repeat; overflow: visible; }
+.akc-bar i b { border: 0 solid transparent; background: none; box-sizing: border-box; border-image: url('/assets/ui/ark/council/akc_tally_fill.png') 8 18 fill / 4px 9px stretch; min-width: 18px; }
+.akc-bar.out i b { background: none; border-image-source: url('/assets/ui/ark/council/akc_tally_fill_out.png'); }
+.akc-skip { width: 28px; height: 28px; background: none; }
+.akc-notice { display: flex; align-items: center; gap: 14px; border: 0 solid transparent; border-radius: 0; background: none; border-image: url('/assets/ui/ark/council/akc_betray_notice.png') 32 80 fill / 16px 40px stretch; padding: 8px 40px 8px 14px; }
+.akc-tear { position: relative; flex: none; width: 64px; height: 64px; }
+.akc-tear .akc-art { position: absolute; inset: 0; width: 64px; height: 64px; opacity: 0; }
+.akc-tear .f2 { opacity: 1; }
+.akc-notice.play .akc-tear .f0 { animation: akcF0 0.16s steps(1) forwards; }
+.akc-notice.play .akc-tear .f1 { animation: akcF1 0.34s steps(1) forwards; }
+.akc-notice.play .akc-tear .f2 { opacity: 0; animation: akcF2 0.34s steps(1) forwards; }
+.akc-notice.play > div { opacity: 0; animation: akcIn 0.3s ease-out 0.34s forwards; }
+@keyframes akcF0 { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes akcF1 { 0% { opacity: 0; } 47% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes akcF2 { 0% { opacity: 0; } 100% { opacity: 1; } }
+.akc-vignette { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: fill; mix-blend-mode: screen; z-index: 5; opacity: 0; animation: akcVig 0.75s ease-out 0.34s forwards; }
+@keyframes akcVig { 0% { opacity: 0; } 27% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 人の並びの約束の印 */
+.akc-pin { position: absolute; top: -6px; right: 0; width: 30px; height: 30px; background: none; padding: 0; }
 
 /* 試作の設定 */
 .akc-setup { position: relative; margin: 60px auto 0; width: min(900px, 92%); padding: 26px 32px; border-radius: 14px; background: rgba(8, 13, 24, 0.94); border: 1px solid var(--gold-dim); display: flex; flex-direction: column; gap: 14px; }

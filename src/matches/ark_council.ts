@@ -29,6 +29,13 @@ export const C_RULES = {
 } as const;
 /** 根拠の重さ（疑いの動き）。記録・検査＞すぐ近くの目撃＞目撃＞根拠なし */
 export const C_WEIGHT: Record<CGrounds, number> = { record: 24, scan: 26, near: 22, saw: 14, none: 5 };
+/** 根拠のない庇いの重み（none の 5 を上書き）と、庇った人と議題の人の仲 1 あたりの上乗せ（2026-12-11 調整、docs/ark_council.md の「疑いの晴れ方」） */
+export const C_COVER_NONE = 8;
+export const C_COVER_BOND = 0.2;
+/** 仲の良い相手には票を入れにくい：友好度 55 を超えた分 × この値を「追放したい度」から引く（市民側のみ） */
+export const C_FRIEND_VOTE = 0.3;
+/** 感染者・内通者が検査官を騙って「陽性」と言う確率（1会議に1回まで） */
+export const C_FAKE_SCAN = 0.2;
 export const C_GROUNDS_RANK: Record<CGrounds, number> = { record: 3, scan: 3, near: 2, saw: 2, none: 0 };
 
 export type CGrounds = 'record' | 'scan' | 'near' | 'saw' | 'none';
@@ -79,6 +86,8 @@ export interface CTopic {
   deflected?: CharId;
   raiseFact?: CFact;
   raiseGrounds: CGrounds;
+  /** この議題で、腹黒い感染者・内通者が検査官を騙れる（議題の始めに1回だけ決める） */
+  fakeScanOk?: boolean;
 }
 export type CDealKind = 'promise' | 'request' | 'alliance';
 export interface CDeal {
@@ -135,6 +144,8 @@ export interface CouncilState {
   breaks: CBreak[];
   heroReact: Record<number, 'agree' | 'doubt'>;
   heroClaims: number;
+  /** この会議で、誰かが検査官を騙った */
+  fakeScan?: boolean;
 }
 
 // ---------- 小さな道具 ----------
@@ -159,7 +170,7 @@ const mateOf = (s: CouncilState, a: CharId, b: CharId) => !!s.p[a]?.mates.includ
 /** NPC 視点の「この人を追放したい度」。感染者・内通者は市民側を、相方以外から選ぶ */
 export function cWant(s: CouncilState, o: CharId, t: CharId): number {
   const p = s.p[o]!;
-  if (!cVirus(p.role)) return susp(s, o, t);
+  if (!cVirus(p.role)) return susp(s, o, t) - Math.max(0, cRel(s, o, t).f - 55) * C_FRIEND_VOTE;
   if (mateOf(s, o, t) || t === o) return -100;
   // 市民側の誰かに票を寄せたい。公開の場で疑われている人ほど乗りやすい（記録で守られている人は避ける）
   const pub = cPublicSusp(s, t);
@@ -299,10 +310,20 @@ function absorb(s: CouncilState, o: CharId, l: CLine) {
     if (mine.some((f) => f.area === l.fact!.area)) k *= 1.5;
   }
   let base = C_WEIGHT[l.grounds];
+  if (l.kind === 'cover' && l.grounds === 'none') base = C_COVER_NONE;
   if (l.kind === 'dodge') base = 4;
   if (l.kind === 'raise' && l.grounds === 'none') base = 6;
   if (from === l.target && l.grounds !== 'record') k *= 0.6;
-  if (l.dir > 0 && cRel(s, o, l.target).f >= 65) base *= 0.6;
+  // 議題の人との仲（初日からの関係づくり）で、聞こえ方が続けて変わる。仲が良いほど悪い話は割り引き、かばう話は信じやすい。
+  // 仲が悪いと悪い話を大きめに聞く（2026-12-11、前は友好度 65 以上で悪い話を 0.6 倍にするだけだった）
+  const fT = cRel(s, o, l.target).f;
+  if (l.dir > 0) base *= clamp(1 - (fT - 50) / 90, 0.6, 1.25);
+  else if (l.dir < 0) base *= clamp(1 + (fT - 50) / 100, 0.8, 1.3);
+  // 根拠のない庇いは「この人が言うなら」の重み：庇った人と議題の人の仲が深いほど、聞く人が庇った人と仲が良いほど効く
+  if (l.kind === 'cover' && l.grounds === 'none') {
+    base += Math.max(0, cRel(s, from, l.target).f - 50) * C_COVER_BOND;
+    if (cRel(s, o, from).f >= 60) base *= 1.2;
+  }
   addSusp(s, o, l.target, l.dir * base * k);
   if (l.kind === 'deflect' && l.other) addSusp(s, o, l.other, C_WEIGHT[l.grounds] * k * 0.8);
   if (l.kind === 'cover') {
@@ -396,7 +417,7 @@ function startTopic(s: CouncilState): boolean {
   }
   const slot = fact?.slot ?? 2;
   const area = fact?.area ?? s.deathArea;
-  const topic: CTopic = { target, raiser: top.o, slot, area, lines: [], startAt: s.t, before: cPublicSusp(s, target), step: 'raise', nextAt: s.t + 600, claims: 0, raiseFact: fact, raiseGrounds: g };
+  const topic: CTopic = { target, raiser: top.o, slot, area, lines: [], startAt: s.t, before: cPublicSusp(s, target), step: 'raise', nextAt: s.t + 600, claims: 0, raiseFact: fact, raiseGrounds: g, fakeScanOk: !s.fakeScan && rng.chance(C_FAKE_SCAN) };
   s.topics.push(topic);
   return true;
 }
@@ -683,7 +704,9 @@ function npcClaim(s: CouncilState, topic: CTopic): CLine | undefined {
       }
     }
     // 腹黒い感染者・内通者は、検査官を名乗って市民を「陽性」と言うことがある（1会議に1回まで）
-    if (virus && !mate && me.scheming >= 60 && !topic.lines.some((l) => l.grounds === 'scan') && rng.chance(0.35))
+    // （2026-12-11：前は主張の番ごと・人ごとに 35% を引き直していて、主人公が議題になった会議の半分以上で起きていた。
+    //  議題の始めに1回だけ C_FAKE_SCAN で引き、会議に1回まで）
+    if (virus && !mate && me.scheming >= 60 && topic.fakeScanOk && !s.fakeScan && !topic.lines.some((l) => l.grounds === 'scan'))
       cands.push({ o, key: 'claim_scan_pos', g: 'scan', dir: 1, fact: { id: s.seq++, kind: 'scan', owner: o, who: t, area: topic.area, slot: topic.slot, positive: true, fake: true }, n: 30 });
     // 相方への疑いをそらす作り話（記録とぶつかる危険もある）
     if (virus && mate && me.scheming >= 50 && !cands.some((c) => c.o === o))
@@ -692,6 +715,7 @@ function npcClaim(s: CouncilState, topic: CTopic): CLine | undefined {
   if (!cands.length) return undefined;
   cands.sort((a, b) => b.n - a.n);
   const c = cands[0];
+  if (c.fact?.fake && c.g === 'scan') s.fakeScan = true;
   return push(s, topic, { from: c.o, kind: 'claim', target: t, fact: c.fact, grounds: c.g, dir: c.dir, text: text(s, c.o, c.key, { t, a: c.fact?.area, slot: topic.slot }) });
 }
 export interface CClaimOption { id: string; label: string; lie: boolean }

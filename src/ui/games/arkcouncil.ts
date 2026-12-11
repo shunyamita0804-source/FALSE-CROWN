@@ -35,7 +35,22 @@ import {
   type CouncilState,
 } from '../../matches/ark_council';
 import type { CharId } from '../../data/characters';
+import { Sound } from '../../audio/audio';
+import { countdownReset, countdownSe } from '../../audio/countdown';
 import './arkcouncil.css';
+
+/** 会議の画面部品（design_1211 の ARK 会議 UI。public/assets/ui/ark/council/akc_*.png） */
+const ART = (name: string) => `${import.meta.env.BASE_URL}assets/ui/ark/council/akc_${name}.png`;
+const art = (name: string, cls = '') => h('img', { class: `akc-art ${cls}`, src: ART(name), alt: '', draggable: false });
+/** 発言ごとの「もう見せた」印。描き直しのたびに全部の発言がふわっと出直さないように、新しい発言だけ動かす */
+const seenLine = new WeakMap<CouncilState, number>();
+/** 投票の判を押した瞬間・約束が守られた瞬間の演出を、1 回だけ出すための印 */
+const fx = new WeakMap<CouncilState, { stampAt?: number; stampOn?: string; keptAt?: number; betrayShown?: boolean }>();
+const fxOf = (s: CouncilState) => {
+  let f = fx.get(s);
+  if (!f) fx.set(s, (f = {}));
+  return f;
+};
 
 export interface CouncilUi {
   /** 一段下の札：どの操作の、どこまで選んだか */
@@ -84,7 +99,7 @@ function exprOf(l: CLine): string {
 function meter(s: CouncilState, id: CharId) {
   const n = Math.max(-40, Math.min(60, cPublicSusp(s, id)));
   const pct = ((n + 40) / 100) * 100;
-  return h('div', { class: 'akc-meter', title: '場の疑い' }, h('span', { class: 'akc-meter-lo' }, '晴れ'), h('i', null, h('b', { style: `--x:calc(${pct}% - 2px)` })), h('span', { class: 'akc-meter-hi' }, '濃い'));
+  return h('div', { class: 'akc-meter', title: '場の疑い' }, h('span', { class: 'akc-meter-lo' }, '晴れ'), h('i', null, h('b', { style: `--x:${pct}%` })), h('span', { class: 'akc-meter-hi' }, '濃い'));
 }
 
 function people(s: CouncilState): HTMLElement {
@@ -101,19 +116,21 @@ function people(s: CouncilState): HTMLElement {
         },
         face(id, 'sm'),
         h('small', null, id === 'hero' ? 'あなた' : cName(s, id)),
-        id !== 'hero' && binds.some((b) => b.from === id || b.to === id) ? h('em', { class: 'akc-pin', title: '約束' }, '約') : null,
+        id !== 'hero' && binds.some((b) => b.from === id || b.to === id) ? art(binds.some((b) => (b.from === id || b.to === id) && b.kind === 'alliance') ? 'pin_alliance' : 'pin_promise', 'akc-pin') : null,
       ),
     ),
   );
 }
 
-function lineView(s: CouncilState, l: CLine, ui: CouncilUi, rerender: () => void): HTMLElement {
+const GROUND_ART: Record<string, string> = { record: 'ground_record', scan: 'ground_scan', near: 'ground_saw', saw: 'ground_saw', none: 'ground_none' };
+function lineView(s: CouncilState, l: CLine, ui: CouncilUi, rerender: () => void, fresh: boolean): HTMLElement {
   const mine = l.from === 'hero';
   const reactable = !mine && l.from !== 'system' && l.dir !== 0 && !s.heroReact[l.id] && s.phase === 'agenda';
+  const me = s.heroReact[l.id];
   const el = h(
     'div',
     {
-      class: `akc-line k-${l.kind}${mine ? ' mine' : ''}${l.contradicted ? ' contradicted' : ''}${ui.react === l.id ? ' selected' : ''}`,
+      class: `akc-line k-${l.kind}${mine ? ' mine' : ''}${l.contradicted ? ' contradicted' : ''}${ui.react === l.id ? ' selected' : ''}${fresh ? ' fresh' : ''}${reactable ? ' reactable' : ''}`,
       onclick: () => {
         if (!reactable) return;
         ui.react = l.id;
@@ -125,9 +142,25 @@ function lineView(s: CouncilState, l: CLine, ui: CouncilUi, rerender: () => void
     h(
       'div',
       { class: 'akc-bubble' },
-      h('div', { class: 'akc-line-head' }, h('b', null, mine ? 'あなた' : cName(s, l.from)), l.kind === 'cover' ? h('span', { class: 'akc-tag cover' }, '庇う') : null, l.kind === 'askCover' ? h('span', { class: 'akc-tag ask' }, `${cName(s, l.other)}に頼む`) : null, l.kind === 'refuse' ? h('span', { class: 'akc-tag refuse' }, '断る') : null, l.dir !== 0 || l.kind === 'cover' ? h('span', { class: `akc-tag g-${l.grounds}` }, GROUNDS_LABEL[l.grounds]) : null, l.contradicted ? h('span', { class: 'akc-tag bad' }, '記録と食い違い') : null),
+      h(
+        'div',
+        { class: 'akc-line-head' },
+        h('b', null, mine ? 'あなた' : cName(s, l.from)),
+        l.kind === 'cover' ? h('span', { class: 'akc-tag cover' }, '庇う') : null,
+        l.kind === 'askCover' ? h('span', { class: 'akc-tag ask' }, `${cName(s, l.other)}に頼む`) : null,
+        l.kind === 'refuse' ? h('span', { class: 'akc-tag refuse' }, '断る') : null,
+        l.dir !== 0 || l.kind === 'cover' ? h('span', { class: `akc-ground g-${l.grounds}` }, art(GROUND_ART[l.grounds]), GROUNDS_LABEL[l.grounds]) : null,
+        l.contradicted ? h('span', { class: 'akc-tag bad' }, '記録と食い違い') : null,
+      ),
       h('p', null, l.text),
-      l.dir !== 0 ? h('div', { class: 'akc-react' }, h('span', { class: `agree${s.heroReact[l.id] === 'agree' ? ' me' : ''}` }, `同意 ${l.agree.length}`), h('span', { class: `doubt${s.heroReact[l.id] === 'doubt' ? ' me' : ''}` }, `疑問 ${l.doubt.length}`)) : null,
+      l.dir !== 0
+        ? h(
+            'div',
+            { class: 'akc-react' },
+            h('span', { class: `agree${me === 'agree' ? ' me' : ''}` }, art(me === 'agree' ? 'react_agree_on' : 'react_agree'), `同意 ${l.agree.length}`),
+            h('span', { class: `doubt${me === 'doubt' ? ' me' : ''}` }, art(me === 'doubt' ? 'react_doubt_on' : 'react_doubt'), `疑問 ${l.doubt.length}`),
+          )
+        : null,
     ),
   );
   return el;
@@ -140,7 +173,7 @@ function closedChips(s: CouncilState): HTMLElement | null {
     'div',
     { class: 'akc-closed' },
     done.map((t, i) =>
-      h('span', { class: `akc-chip v-${t.verdict}` }, face(t.target, 'xs'), `議題${i + 1} ${t.target === 'hero' ? 'あなた' : cName(s, t.target)}：${t.verdict === 'up' ? '疑いが強まった' : t.verdict === 'down' ? '疑いが晴れてきた' : '決め手なし'}`),
+      h('span', { class: `akc-chip v-${t.verdict}` }, face(t.target, 'xs'), h('span', null, `議題${i + 1} ${t.target === 'hero' ? 'あなた' : cName(s, t.target)}：${t.verdict === 'up' ? '疑いが強まった' : t.verdict === 'down' ? '疑いが晴れてきた' : '決め手なし'}`)),
     ),
   );
 }
@@ -154,7 +187,11 @@ function sheet(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLElemen
     ui.nemaTo = undefined;
     rerender();
   };
-  const wrap = (title: string, sub: string | null, body: HTMLElement[], cls = '') => h('div', { class: `akc-sheet ${cls}` }, h('header', null, h('b', null, title), sub ? h('small', null, sub) : null, button('やめる', close, { small: true, kind: 'ghost' })), h('div', { class: 'akc-sheet-body' }, body));
+  const wrap = (title: string, sub: string | null, body: HTMLElement[], cls = '') => h('div', { class: `akc-sheet ${cls}` }, h('header', null, h('b', null, title), sub ? h('small', null, sub) : null, button('やめる', close, { small: true, kind: 'ghost', cls: 'akc-cancel' })), h('div', { class: 'akc-sheet-body' }, body));
+  /** 弁明・根拠などの選ぶ札（左にアイコン、大きな題、小さな説明）。lie は嘘を含む選び方（紅の縁） */
+  const choice = (ic: string | null, title: string, sub: string, on: () => void, o: { lie?: boolean; primary?: boolean } = {}) =>
+    button(h('span', { class: 'akc-choice-in' }, ic ? art(ic, 'akc-choice-ic') : null, h('span', null, h('b', null, title), h('small', null, sub))), on, { cls: `akc-choice${o.lie ? ' lie' : ''}` });
+  const timer = (until: number, total: number) => h('i', { class: 'akc-timer', 'data-until': String(until), 'data-total': String(total), style: `--p:${Math.max(0, Math.min(1, (until - s.t) / total))}` }, art('auto_timer'));
   const topic = cTopic(s);
 
   // 主人公への問いかけ（弁明・庇いの頼み・持ちかけ）が最優先
@@ -176,14 +213,14 @@ function sheet(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLElemen
     return h(
       'div',
       { class: 'akc-sheet akc-ask' },
-      h('header', null, h('b', null, 'あなたが議題になった。どう答える？'), h('small', null, `${fmt(left)} で「ごまかす」`)),
+      h('header', null, h('b', null, 'あなたが議題になった。どう答える？'), timer(s.prompt.until, C_RULES.heroWait), h('small', { 'data-prompt-left': '' }, `${fmt(left)} で「ごまかす」`)),
       h(
         'div',
         { class: 'akc-choices' },
-        button(h('span', null, h('b', null, '事実を話す'), h('small', null, f.same ? `${C_SLOT_WORD[topic.slot]}は${f.area}にいた（認める）` : `${C_SLOT_WORD[topic.slot]}は${f.area}にいた${f.record ? '（記録あり）' : ''}`)), () => heroDefend(s, 'fact') && rerender(), { kind: 'primary' }),
-        button(h('span', null, h('b', null, 'ごまかす'), h('small', null, 'はっきり言わない。崩されにくいが疑いは残る')), () => heroDefend(s, 'dodge') && rerender()),
-        button(h('span', null, h('b', null, 'ほかの人を指す'), h('small', null, '疑いをそらす')), () => ((ui.sheet = 'deflect'), rerender())),
-        button(h('span', null, h('b', null, '庇ってもらう'), h('small', null, '仲のいい人に頼む')), () => ((ui.sheet = 'cover'), rerender())),
+        choice('choice_ic_fact', '事実を話す', f.same ? `${C_SLOT_WORD[topic.slot]}は${f.area}にいた（認める）` : `${C_SLOT_WORD[topic.slot]}は${f.area}にいた${f.record ? '（記録あり）' : ''}`, () => heroDefend(s, 'fact') && rerender()),
+        choice('choice_ic_evade', 'ごまかす', 'はっきり言わない。崩されにくいが疑いは残る', () => heroDefend(s, 'dodge') && rerender()),
+        choice('choice_ic_point', 'ほかの人を指す', '疑いをそらす', () => ((ui.sheet = 'deflect'), rerender())),
+        choice('choice_ic_shield', '庇ってもらう', '仲のいい人に頼む', () => ((ui.sheet = 'cover'), rerender())),
       ),
     );
   }
@@ -193,13 +230,13 @@ function sheet(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLElemen
       return wrap(
         `${cName(s, asker)}を何で庇う？`,
         '根拠が強いほど効く。根拠なしなら、あなたの信用も下がる。作り話は記録とぶつかると2人とも疑われる',
-        cHeroCoverOptions(s).map((o) => button(h('span', null, h('b', null, o.label), h('small', null, o.fake ? '嘘' : GROUNDS_LABEL[o.grounds])), () => (heroCover(s, true, o.id), close()), { cls: o.fake ? 'lie' : '' })),
+        cHeroCoverOptions(s).map((o) => choice(GROUND_ART[o.grounds], o.label, o.fake ? '嘘' : GROUNDS_LABEL[o.grounds], () => (heroCover(s, true, o.id), close()), { lie: o.fake })),
       );
     return h(
       'div',
       { class: 'akc-sheet akc-ask' },
-      h('header', null, face(asker, 'sm'), h('b', null, `${cName(s, asker)}が、あなたに庇ってほしいと頼んでいる`), h('small', null, `${fmt(Math.max(0, s.prompt.until - s.t))} で断ったことになる`)),
-      h('div', { class: 'akc-choices two' }, button(h('b', null, '庇う'), () => ((ui.sheet = 'coverGround'), rerender()), { kind: 'primary' }), button(h('b', null, '断る'), () => heroCover(s, false) && rerender())),
+      h('header', null, face(asker, 'sm'), h('b', null, `${cName(s, asker)}が、あなたに庇ってほしいと頼んでいる`), timer(s.prompt.until, C_RULES.heroWait), h('small', { 'data-prompt-left': '' }, `${fmt(Math.max(0, s.prompt.until - s.t))} で断ったことになる`)),
+      h('div', { class: 'akc-choices two' }, choice('choice_ic_shield', '庇う', '何を根拠に庇うかを選ぶ', () => ((ui.sheet = 'coverGround'), rerender())), choice(null, '断る', '頼んだ人との仲は少し下がる', () => heroCover(s, false) && rerender())),
     );
   }
   if (s.prompt?.kind === 'deal') {
@@ -207,34 +244,45 @@ function sheet(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLElemen
     return h(
       'div',
       { class: 'akc-sheet akc-ask' },
-      h('header', null, face(d.from, 'sm'), h('b', null, `${cName(s, d.from)}から${d.kind === 'alliance' ? '同盟' : 'お願い'}`), h('small', null, '札は減らない')),
+      h('header', null, face(d.from, 'sm'), art(d.kind === 'alliance' ? 'pin_alliance' : 'pin_promise', 'akc-head-ic'), h('b', null, `${cName(s, d.from)}から${d.kind === 'alliance' ? '同盟' : 'お願い'}`), h('small', null, '札は減らない')),
       h('p', { class: 'akc-quote' }, `「${d.text}」`),
-      h('div', { class: 'akc-choices two' }, button(h('b', null, '受ける'), () => heroDealReply(s, d.id, true) && rerender(), { kind: 'primary' }), button(h('b', null, '断る'), () => heroDealReply(s, d.id, false) && rerender())),
+      h('div', { class: 'akc-choices two' }, choice(null, '受ける', `${cName(s, d.vote)}に入れる約束になる`, () => heroDealReply(s, d.id, true) && rerender()), choice(null, '断る', '相手との仲は少し下がる', () => heroDealReply(s, d.id, false) && rerender())),
     );
   }
   if (ui.sheet === 'claim' && topic) {
     return wrap(
       `${cName(s, topic.target)}について主張する`,
       '嘘もつける。ただし記録や誰かの目撃とぶつかると、あなたが疑われる',
-      cHeroClaimOptions(s).map((o) => button(h('span', null, h('b', null, o.label), h('small', null, o.lie ? '嘘' : '本当')), () => (heroClaim(s, o.id), close()), { cls: o.lie ? 'lie' : '' })),
+      cHeroClaimOptions(s).map((o) => choice(/検査/.test(o.label) ? 'ground_scan' : 'ground_saw', o.label, o.lie ? '嘘' : '本当', () => (heroClaim(s, o.id), close()), { lie: o.lie })),
     );
   }
   if (ui.sheet === 'react' && topic) {
     const l = topic.lines.find((x) => x.id === ui.react) ?? [...topic.lines].reverse().find((x) => x.from !== 'hero' && x.dir !== 0 && !s.heroReact[x.id]);
     if (!l) return wrap('反応する', '反応できる発言がない', []);
     ui.react = l.id;
-    return wrap(`${cName(s, l.from)}の発言に`, `「${l.text.slice(0, 34)}${l.text.length > 34 ? '…' : ''}」`, [
-      button(h('b', null, '同意'), () => (heroReact(s, l.id, 'agree'), close()), { kind: 'primary' }),
-      button(h('b', null, '疑問'), () => (heroReact(s, l.id, 'doubt'), close())),
-    ]);
+    return wrap(`${cName(s, l.from)}の発言に`, `「${l.text.slice(0, 34)}${l.text.length > 34 ? '…' : ''}」`, [h('div', { class: 'akc-choices two' }, [
+      choice('react_agree_on', '同意', 'この発言を信じる', () => (heroReact(s, l.id, 'agree'), close())),
+      choice('react_doubt_on', '疑問', 'この発言はあやしい', () => (heroReact(s, l.id, 'doubt'), close())),
+    ])]);
   }
   if (ui.sheet === 'nema' && s.phase === 'nemawashi') {
     if (!ui.nemaKind)
-      return wrap('根回し', `持ち札 ${s.cards} 枚`, [
-        button(h('span', null, h('b', null, '約束する'), h('small', null, '相手の入れたい人に、自分も入れる。信用が上がる')), () => ((ui.nemaKind = 'promise'), rerender())),
-        button(h('span', null, h('b', null, 'お願いする'), h('small', null, '「〇〇に入れて」と頼む')), () => ((ui.nemaKind = 'request'), rerender())),
-        button(h('span', null, h('b', null, '同盟を組む'), h('small', null, '票をそろえ、次の会議でかばい合う。受ける条件は厳しめ')), () => ((ui.nemaKind = 'alliance'), rerender())),
-      ]);
+      return wrap(
+        '根回し　どの札を使う？',
+        `持ち札 ${s.cards} 枚`,
+        [
+          h(
+            'div',
+            { class: 'akc-kinds' },
+            ([
+              ['promise', '約束する', '相手の入れたい人に、自分も入れる。信用が上がる'],
+              ['request', 'お願いする', '「〇〇に入れて」と頼む'],
+              ['alliance', '同盟を組む', '票をそろえ、次の会議でかばい合う。受ける条件は厳しめ'],
+            ] as [CDealKind, string, string][]).map(([k, t, sub]) => button(h('span', { class: 'akc-kind' }, art(`card_${k}`, 'akc-kind-card'), h('b', null, t), h('small', null, sub)), () => ((ui.nemaKind = k), rerender()), { cls: 'akc-kind-btn' })),
+          ),
+        ],
+        'kinds',
+      );
     const used = new Set(s.deals.filter((d) => d.from === 'hero').map((d) => d.to));
     const others = cAlive(s).filter((x) => x !== 'hero');
     if (!ui.nemaTo)
@@ -272,10 +320,12 @@ function agenda(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLEleme
   if (!topic) return h('div', { class: 'akc-empty' }, '議題を決めています…');
   const last = [...topic.lines].reverse().find((l) => l.from !== 'system');
   const port = last ? h('div', { class: 'akc-portrait' }, h('img', { src: portraitUrl(last.from as string, exprOf(last)), alt: '' }), h('b', null, last.from === 'hero' ? 'あなた' : cName(s, last.from))) : null;
+  const seen = seenLine.get(s) ?? 0;
+  seenLine.set(s, Math.max(seen, ...topic.lines.map((l) => l.id)));
   const feed = h(
     'div',
     { class: 'akc-feed' },
-    topic.lines.map((l) => lineView(s, l, ui, rerender)),
+    topic.lines.map((l) => lineView(s, l, ui, rerender, l.id > seen)),
     topic.step === 'done' ? h('div', { class: `akc-verdict v-${topic.verdict}` }, `${topic.target === 'hero' ? 'あなた' : cName(s, topic.target)}への疑い：${topic.verdict === 'up' ? '強まった' : topic.verdict === 'down' ? '晴れてきた' : '決め手なし'}`) : null,
   );
   queueMicrotask(() => (feed.scrollTop = feed.scrollHeight));
@@ -287,7 +337,7 @@ function agenda(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLEleme
       'section',
       { class: 'akc-topic' },
       closedChips(s),
-      h('header', null, face(topic.target, ''), h('div', null, h('small', null, `議題 ${s.topics.length} / ${s.maxTopics}　${C_SLOT_WORD[topic.slot]}・${topic.area}`), h('b', null, topic.target === 'hero' ? 'あなた' : cName(s, topic.target))), meter(s, topic.target)),
+      h('header', null, h('span', { class: 'akc-ring' }, face(topic.target, ''), art('topic_face_ring')), h('div', null, h('small', null, `議題 ${s.topics.length} / ${s.maxTopics}　${C_SLOT_WORD[topic.slot]}・${topic.area}`), h('b', null, topic.target === 'hero' ? 'あなた' : cName(s, topic.target))), meter(s, topic.target)),
       feed,
     ),
   );
@@ -298,12 +348,12 @@ function nemawashi(s: CouncilState): HTMLElement {
     'div',
     { class: 'akc-nema' },
     closedChips(s),
-    h('div', { class: 'akc-cards' }, [0, 1, 2].map((i) => h('i', { class: i < s.cards ? 'on' : '' })), h('span', null, `持ち札 ${s.cards}`)),
+    h('div', { class: 'akc-cards' }, [0, 1, 2].map((i) => h('i', { class: i < s.cards ? 'on' : '' }, i < s.cards ? art('card_glow', 'glow') : null, art('card_back'))), h('span', null, `持ち札 ${s.cards}`)),
     s.red
       ? h(
           'div',
           { class: 'akc-red' },
-          h('header', null, face(s.red.mate, 'xs'), h('b', null, '相方通信'), h('small', null, 'あなたと相方だけ')),
+          h('header', null, art('mate_ic', 'akc-head-ic'), face(s.red.mate, 'xs'), h('b', null, '相方通信'), h('small', null, 'あなたと相方だけ')),
           h('p', null, `「${s.red.line}」`),
           h('div', { class: 'akc-red-picks' }, s.red.options.map((id) => button(h('span', { class: 'akc-pick' }, face(id, 'xs'), cName(s, id)), () => heroRedPick(s, id), { kind: s.red!.pick === id ? 'primary' : 'secondary', small: true }))),
         )
@@ -318,6 +368,7 @@ function nemawashi(s: CouncilState): HTMLElement {
               { class: d.accepted ? 'ok' : 'ng' },
               face(d.from === 'hero' ? d.to : d.from, 'sm'),
               h('div', null, h('small', null, d.from === 'hero' ? { promise: 'あなたが約束', request: 'あなたがお願い', alliance: 'あなたが同盟を提案' }[d.kind] : `${cName(s, d.from)}からの${d.kind === 'alliance' ? '同盟' : 'お願い'}`), h('p', null, d.from === 'hero' ? `「${d.reply}」` : `「${d.text}」→ ${d.accepted ? '受けた' : '断った'}`), h('em', null, d.accepted ? `${cName(s, d.vote)}に入れる約束` : '成立せず')),
+              d.accepted ? art(d.kind === 'alliance' ? 'pin_alliance' : 'pin_promise', 'akc-deal-pin') : null,
             ),
           )
         : h('li', { class: 'akc-hint' }, '右の「根回しする」から、約束・お願い・同盟を持ちかけられます'),
@@ -326,16 +377,34 @@ function nemawashi(s: CouncilState): HTMLElement {
 }
 function vote(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLElement {
   const binds = cHeroBindings(s);
+  const f = fxOf(s);
   const pick = (v: CharId | 'skip') => {
+    if (s.ballots.hero !== v) {
+      f.stampAt = performance.now();
+      f.stampOn = v;
+      Sound.se('akcBallot');
+      // 約束の通りに入れたら、約束の帯に小さなきらめき
+      if (binds.some((b) => b.vote === v)) f.keptAt = f.stampAt;
+    }
     ui.vote = v;
     heroVote(s, v);
     rerender();
   };
   const cur = s.ballots.hero;
+  const fresh = (at?: number) => at !== undefined && performance.now() - at < 700;
+  const card = (id: CharId | 'skip', dead = false) => {
+    const sel = cur === id;
+    return button(
+      h('span', { class: 'akc-vote-pick' }, id === 'skip' ? art('abstain_ic', 'akc-abstain') : face(id, ''), h('b', null, id === 'skip' ? '棄権' : cName(s, id)), id !== 'skip' && binds.some((b) => b.vote === id) ? art(binds.find((b) => b.vote === id)!.kind === 'alliance' ? 'pin_alliance' : 'pin_promise', 'akc-vote-pin') : null, sel && f.stampOn === id && fresh(f.stampAt) ? art('vote_stamp', 'akc-stamp') : null),
+      () => pick(id),
+      { cls: `akc-ballot-card${sel ? ' sel' : ''}${dead ? ' gone' : ''}`, disabled: dead },
+    );
+  };
   return h(
     'div',
     { class: 'akc-vote' },
     closedChips(s),
+    h('div', { class: 'akc-vote-head' }, h('b', null, '投票先を選ぶ'), art('anon_seal', 'akc-seal'), h('small', null, '匿名。候補ごとの票数だけ公開されます。締め切りまで変えられます')),
     binds.length
       ? h(
           'div',
@@ -343,30 +412,36 @@ function vote(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLElement
           binds.map((bind) => {
             const who = bind.from === 'hero' ? bind.to : bind.from;
             const broken = !!cur && cur !== bind.vote;
-            return h('div', { class: `akc-bind${broken ? ' broken' : cur ? ' kept' : ''}` }, face(who, 'xs'), `${cName(s, who)}と約束：${cName(s, bind.vote)}に入れる`, broken ? h('b', null, '破る') : cur ? h('b', null, '守る') : null);
+            const kept = !!cur && !broken;
+            return h('div', { class: `akc-bind${broken ? ' broken' : kept ? ' kept' : ''}` }, face(who, 'xs'), h('span', null, `${cName(s, who)}と約束：${cName(s, bind.vote)}に入れる`), broken ? h('b', null, '破る') : kept ? h('b', null, '守る') : null, kept && fresh(f.keptAt) ? art('kept_spark', 'akc-spark') : null);
           }),
         )
       : null,
-    h('div', { class: 'akc-ballot' }, cAlive(s).filter((x) => x !== 'hero').map((id) => button(h('span', { class: 'akc-vote-pick' }, face(id, ''), h('b', null, cName(s, id)), binds.some((b) => b.vote === id) ? h('em', null, '約束') : null), () => pick(id), { kind: cur === id ? 'primary' : 'secondary' })), button(h('b', null, '棄権'), () => pick('skip'), { kind: cur === 'skip' ? 'primary' : 'ghost' })),
-    h('small', { class: 'akc-hint' }, '匿名。結果は候補ごとの票数だけ公開されます。締め切りまで変えられます'),
+    h('div', { class: 'akc-ballot' }, s.players.filter((x) => x !== 'hero').map((id) => card(id, !s.p[id]?.alive)), card('skip')),
   );
 }
 function result(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLElement {
   const counts = Object.entries(s.counts ?? {}).sort((a, b) => b[1]! - a[1]!);
   const max = Math.max(1, ...counts.map((c) => c[1] ?? 0));
   const mine = s.notices.filter((n) => n.to === 'hero');
+  const f = fxOf(s);
+  // 約束を破られたと気づいた時だけ、約束の札が裂ける3コマと四辺の赤いにじみを1回出す
+  const betray = mine.length && !f.betrayShown;
+  if (betray) f.betrayShown = true;
   return h(
     'div',
     { class: 'akc-result' },
-    h('b', { class: 'akc-exile' }, s.exiled ? `${s.exiled === 'hero' ? 'あなた' : cName(s, s.exiled)}が追放された` : '同票または棄権多数。追放なし'),
-    h('div', { class: 'akc-bars' }, counts.map(([id, n]) => h('div', { class: `akc-bar${id === s.exiled ? ' out' : ''}` }, id === 'skip' ? h('span', { class: 'akc-skip' }, '棄') : face(id, 'xs'), h('span', null, id === 'skip' ? '棄権' : cName(s, id as CharId)), h('i', null, h('b', { style: `width:${((n ?? 0) / max) * 100}%` })), h('em', null, `${n}票`)))),
+    h('div', { class: `akc-exile${s.exiled ? '' : ' none'}` }, s.exiled ? face(s.exiled, '') : null, h('b', null, s.exiled ? `${s.exiled === 'hero' ? 'あなた' : cName(s, s.exiled)}が追放された` : '同票または棄権多数。追放なし')),
+    h('div', { class: 'akc-bars' }, counts.map(([id, n]) => h('div', { class: `akc-bar${id === s.exiled ? ' out' : ''}` }, id === 'skip' ? art('abstain_ic', 'akc-skip') : face(id, 'xs'), h('span', null, id === 'skip' ? '棄権' : cName(s, id as CharId)), h('i', null, h('b', { style: `width:${((n ?? 0) / max) * 100}%` })), h('em', null, `${n}票`)))),
     mine.length
       ? h(
           'div',
-          { class: 'akc-notice' },
-          mine.map((n) => h('p', null, n.kind === 'betrayed' ? `${n.who.map((w) => cName(s, w)).join('・')}は、${cName(s, n.vote)}に入れる約束を守らなかった（票が${n.missing}つ足りない）` : `${cName(s, n.vote)}に入れると約束した ${n.who.map((w) => cName(s, w)).join('・')} のうち、誰かが破った`)),
+          { class: `akc-notice${betray ? ' play' : ''}` },
+          h('span', { class: 'akc-tear' }, art('betray_card_0', 'f0'), art('betray_card_1', 'f1'), art('betray_card_2', 'f2')),
+          h('div', null, mine.map((n) => h('p', null, n.kind === 'betrayed' ? `${n.who.map((w) => cName(s, w)).join('・')}は、${cName(s, n.vote)}に入れる約束を守らなかった（票が${n.missing}つ足りない）` : `${cName(s, n.vote)}に入れると約束した ${n.who.map((w) => cName(s, w)).join('・')} のうち、誰かが破った`))),
         )
       : null,
+    betray ? art('betray_vignette', 'akc-vignette') : null,
     button(ui.debug ? '裏で起きたことを隠す' : '裏で起きたこと（試作の確認用）', () => ((ui.debug = !ui.debug), rerender()), { small: true, kind: 'ghost' }),
     ui.debug
       ? h(
@@ -378,6 +453,15 @@ function result(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLEleme
         )
       : null,
   );
+}
+
+/** 下から出る札は、出た時だけふわっと出す（描き直しのたびに出直さない） */
+const lastSheet = new WeakMap<CouncilState, string>();
+function freshSheet(s: CouncilState, ui: CouncilUi, el: HTMLElement | null): HTMLElement | null {
+  const key = el ? `${s.prompt?.kind ?? ''}:${s.prompt && 'until' in s.prompt ? s.prompt.until : ''}:${ui.sheet ?? ''}:${ui.nemaKind ?? ''}:${ui.nemaTo ?? ''}` : '';
+  if (el && lastSheet.get(s) !== key) el.classList.add('fresh');
+  lastSheet.set(s, key);
+  return el;
 }
 
 const PHASE_NAME = { situation: '状況', agenda: '議題', nemawashi: '根回し', vote: '投票', result: '結果' } as const;
@@ -403,19 +487,59 @@ export function renderCouncil(s: CouncilState, ui: CouncilUi, rerender: () => vo
       extra ?? null,
     ),
     h('div', { class: 'akc-body' }, people(s), h('main', { class: 'akc-center' }, center), h('nav', { class: 'akc-actions' }, button(h('span', null, h('b', null, '主張する'), h('small', null, '目撃・検査')), () => ((ui.sheet = 'claim'), rerender()), { disabled: !canClaim, cls: 'akc-act' }), button(h('span', null, h('b', null, '反応する'), h('small', null, '同意・疑問')), () => ((ui.sheet = 'react'), (ui.react = undefined), rerender()), { disabled: !canReact, cls: 'akc-act' }), button(h('span', null, h('b', null, '根回しする'), h('small', null, s.phase === 'nemawashi' ? `持ち札 ${s.cards}` : '議題のあと')), () => ((ui.sheet = 'nema'), rerender()), { disabled: !canNema, cls: 'akc-act' }))),
-    sheet(s, ui, rerender),
+    freshSheet(s, ui, sheet(s, ui, rerender)),
     cVirus(role) && s.phase === 'agenda' && s.p.hero!.mates.length ? h('div', { class: 'akc-mates' }, '相方：', s.p.hero!.mates.map((m) => cName(s, m)).join('・')) : null,
   );
 }
 /** 時計だけの書き換え（毎秒の全部の描き直しを避ける） */
 export function updateCouncilClock(root: HTMLElement, s: CouncilState) {
   const el = root.querySelector<HTMLElement>('[data-clock]');
-  if (el) el.textContent = s.phase === 'result' ? '' : fmt(cPhaseLeft(s));
-  const pr = root.querySelector<HTMLElement>('.akc-sheet.akc-ask header small');
+  if (el) {
+    el.textContent = s.phase === 'result' ? '' : fmt(cPhaseLeft(s));
+    el.classList.toggle('hurry', (s.phase === 'nemawashi' || s.phase === 'vote') && cPhaseLeft(s) <= 10000);
+  }
+  const pr = root.querySelector<HTMLElement>('[data-prompt-left]');
   if (pr && s.prompt && s.prompt.kind !== 'deal') pr.textContent = `${fmt(Math.max(0, s.prompt.until - s.t))} で${s.prompt.kind === 'defense' ? '「ごまかす」' : '断ったことになる'}`;
+  const tm = root.querySelector<HTMLElement>('.akc-timer');
+  if (tm) tm.style.setProperty('--p', String(Math.max(0, Math.min(1, (Number(tm.dataset.until) - s.t) / Number(tm.dataset.total)))));
+}
+/**
+ * 会議の音（2026-12-11 本人の希望）。時計を進めたあと毎回呼ぶ。前の様子と比べて、変わった時だけ鳴らす。
+ * - BGM：議題・根回しは ark_council、投票と結果は ark_vote（本番の ARK と同じ割り当て、PR #388）
+ * - 段が変わる・議題が立つ：phase／自分への問いかけ（弁明・庇いの頼み・持ちかけ）：notice
+ * - 投票の始まり：「ドーン」と鐘（akcBell）。投票先を選ぶ「トン」（akcBallot）は投票の画面が鳴らす
+ * - 残り 10 秒から：根回し・投票の締め切りと、自分への問いかけの締め切りでカウントダウン
+ * - 結果：追放（akcExile）／追放なし（akcSpared）、約束を破られたと気づいたら少し遅れて akcBetray
+ */
+export interface CouncilSoundMemo { phase?: string; topics: number; prompt?: string }
+export function councilSounds(s: CouncilState, memo: CouncilSoundMemo): void {
+  if (memo.phase !== s.phase) {
+    const first = memo.phase === undefined;
+    memo.phase = s.phase;
+    countdownReset('akc');
+    countdownReset('akcAsk');
+    Sound.bgm(s.phase === 'vote' || s.phase === 'result' ? 'ark_vote' : 'ark_council', 900);
+    if (s.phase === 'vote') Sound.se('akcBell');
+    else if (s.phase === 'result') {
+      Sound.se(s.exiled ? 'akcExile' : 'akcSpared');
+      if (s.notices.some((n) => n.to === 'hero')) window.setTimeout(() => Sound.se('akcBetray'), 1300);
+    } else if (!first) Sound.se('phase');
+  }
+  if (s.topics.length !== memo.topics) {
+    if (s.topics.length > memo.topics && s.phase === 'agenda') Sound.se('notice', { volume: 0.7 });
+    memo.topics = s.topics.length;
+  }
+  const pk = s.prompt ? `${s.prompt.kind}:${s.prompt.until}` : undefined;
+  if (pk !== memo.prompt) {
+    if (pk) Sound.se('notice');
+    memo.prompt = pk;
+    countdownReset('akcAsk');
+  }
+  if (s.phase === 'nemawashi' || s.phase === 'vote') countdownSe('akc', cPhaseLeft(s));
+  if (s.prompt && s.prompt.kind !== 'deal') countdownSe('akcAsk', s.prompt.until - s.t);
 }
 /** 描き直しが要るかどうかの目印 */
 export function councilSig(s: CouncilState, ui: CouncilUi): string {
   const t = s.topics.at(-1);
-  return [s.phase, s.topics.length, t?.lines.length, t?.step, t?.lines.reduce((n, l) => n + l.agree.length + l.doubt.length, 0), s.prompt?.kind, s.deals.length, s.deals.filter((d) => d.accepted !== null).length, s.cards, s.red?.pick, s.ballots.hero, JSON.stringify(ui), C_RULES.step].join('|');
+  return [s.phase, s.topics.length, t?.lines.length, t?.step, t?.lines.reduce((n, l) => n + l.agree.length + l.doubt.length, 0), s.prompt?.kind, s.deals.length, s.deals.filter((d) => d.accepted !== null).length, s.cards, s.red?.pick, s.ballots.hero, JSON.stringify(ui), C_RULES.step, fxOf(s).stampAt, fxOf(s).keptAt].join('|');
 }

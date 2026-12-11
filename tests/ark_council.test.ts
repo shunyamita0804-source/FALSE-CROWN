@@ -119,3 +119,36 @@ describe('ARK 会議の進行', () => {
     expect(out.length).toBeGreaterThan(2);
   });
 });
+
+describe('ARK 会議：疑いの晴れ方（2026-12-11 調整）', () => {
+  // 主人公（市民）が「すぐ近くで見た」と議題にされ、最初の候補に庇ってもらう。初日からの関係で追放の率に差が出ること
+  const exileRate = (rel: [number, number], n = 80) => {
+    let ex = 0;
+    for (let seed = 1; seed <= n; seed++) {
+      const setup = councilScenario(seed, { heroRole: 'citizen', scene: 'heroAccused', heroName: 'A', heroGender: 'm', maxTopics: 3 });
+      for (const id of setup.players) if (id !== 'hero') (setup.rel[id] ??= {}).hero = { f: rel[0], c: rel[1] };
+      const s = councilCreate(setup);
+      run(s, (s) => {
+        if (s.prompt?.kind === 'defense') heroDefend(s, 'cover', cCoverCandidates(s, 'hero')[0]);
+        if (s.phase === 'vote' && !s.ballots.hero) heroVote(s, 'skip');
+      });
+      if (s.exiled === 'hero') ex++;
+    }
+    return ex / n;
+  };
+  it('嫌われていると庇ってもらってもほぼ追放、好かれていると晴れることが多い（ただし0にはならない）', () => {
+    const low = exileRate([35, 40]);
+    const high = exileRate([75, 70]);
+    expect(low).toBeGreaterThan(0.6);
+    expect(high).toBeLessThan(0.4);
+    expect(high).toBeGreaterThan(0.03);
+    expect(low - high).toBeGreaterThan(0.35);
+  });
+  it('検査官の騙りは会議に1回まで', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = run(councilCreate(councilScenario(seed, { heroRole: 'citizen', scene: 'free', heroName: 'A', heroGender: 'm', maxTopics: 3 })));
+      const fakes = s.topics.flatMap((t) => t.lines).filter((l) => l.grounds === 'scan' && l.fact?.fake && l.kind === 'claim');
+      expect(fakes.length).toBeLessThanOrEqual(1);
+    }
+  });
+});
