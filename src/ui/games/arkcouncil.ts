@@ -510,7 +510,7 @@ export function updateCouncilClock(root: HTMLElement, s: CouncilState) {
 }
 /**
  * 会議の音（2026-12-11 本人の希望）。時計を進めたあと毎回呼ぶ。前の様子と比べて、変わった時だけ鳴らす。
- * - BGM：議題・根回しは ark_council、投票と結果は ark_vote（本番の ARK と同じ割り当て、PR #388）
+ * - BGM：状況・議題・根回しはいつもの競技の曲 match_main、投票と結果は ark_vote（本番の ARK と同じ割り当て）
  * - 段が変わる・議題が立つ：phase／自分への問いかけ（弁明・庇いの頼み・持ちかけ）：notice
  * - 投票の始まり：「ドーン」と鐘（akcBell）。投票先を選ぶ「トン」（akcBallot）は投票の画面が鳴らす
  * - 残り 10 秒から：根回し・投票の締め切りと、自分への問いかけの締め切りでカウントダウン
@@ -523,8 +523,8 @@ export function councilSounds(s: CouncilState, memo: CouncilSoundMemo): void {
     memo.phase = s.phase;
     countdownReset('akc');
     countdownReset('akcAsk');
-    // 会議中（状況・議題・根回し）は競技の曲（探索と同じ match_ark）のまま、投票と結果だけ重い曲（2026-12-11 本人）
-    Sound.bgm(s.phase === 'vote' || s.phase === 'result' ? 'ark_vote' : 'match_ark', 900);
+    // 会議中（状況・議題・根回し）はほかの競技と同じいつもの競技の曲（match_main）、投票と結果は重い曲（2026-12-11 本人。探索の Deep Haze は探索の間だけ）
+    Sound.bgm(s.phase === 'vote' || s.phase === 'result' ? 'ark_vote' : 'match_main', 900);
     if (s.phase === 'vote') Sound.se('akcBell');
     else if (s.phase === 'result') {
       Sound.se(s.exiled ? 'akcExile' : 'akcSpared');
