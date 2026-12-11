@@ -13,6 +13,9 @@ import {
   cHeroCoverOptions,
   cName,
   cCoverSkill,
+  cHeroSelfClaimOptions,
+  cHeroClaimOptions,
+  heroClaim,
   type CouncilState,
 } from '../src/matches/ark_council';
 import { councilScenario, type CScene } from '../src/matches/ark_council_scenario';
@@ -181,5 +184,64 @@ describe('ARK 会議：庇いの受け方と効き方（2026-12-11 本人と相�
       for (const l of s.topics.flatMap((t) => t.lines).filter((l) => l.kind === 'cover' && l.from !== 'hero' && l.grounds === 'none' && l.style !== 'weak'))
         expect(l.style).toBe(cCoverSkill(l.from as never).style);
     }
+  });
+});
+
+describe('ARK 会議：検査官の名乗りと対抗（2026-12-11 本人と相談）', () => {
+  it('追い詰められた感染者の「検査官を名乗る」は、本物に対抗されるとほぼ追放、対抗されなければ逃げ切りやすい', () => {
+    let n = 0, ctr = 0, exC = 0, nC = 0, exN = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const s = make(seed, 'heroAccused', 'spreader');
+      run(s, (s) => {
+        if (s.prompt?.kind === 'defense') heroDefend(s, 'claimInsp', cHeroSelfClaimOptions(s)[0].id);
+        if (s.phase === 'vote' && !s.ballots.hero) heroVote(s, 'skip');
+      });
+      n++;
+      expect(s.topics[0].lines.some((l) => l.selfClaim && l.from === 'hero')).toBe(true);
+      if (s.topics[0].lines.some((l) => l.kind === 'counter' && l.target === 'hero')) {
+        ctr++;
+        if (s.exiled === 'hero') exC++;
+      } else {
+        nC++;
+        if (s.exiled === 'hero') exN++;
+      }
+    }
+    expect(ctr / n).toBeGreaterThan(0.6);
+    expect(exC / ctr).toBeGreaterThan(0.7);
+    if (nC >= 10) expect(exN / nC).toBeLessThan(exC / ctr);
+  });
+  it('主人公が本物の検査官なら、騙りに「検査官は私」で対抗できる', () => {
+    let done = 0;
+    for (let seed = 1; seed <= 400 && done < 3; seed++) {
+      const s = councilCreate(councilScenario(seed, { heroRole: 'inspector', scene: 'free', heroName: 'A', heroGender: 'm', maxTopics: 3 }));
+      run(s, (s) => {
+        const o = cHeroClaimOptions(s).find((x) => x.id.startsWith('counter:'));
+        if (o) {
+          expect(o.lie).toBe(false);
+          expect(heroClaim(s, o.id)).toBe(true);
+          const l = s.topics.flatMap((t) => t.lines).at(-1)!;
+          expect(l.kind).toBe('counter');
+          expect(l.from).toBe('hero');
+          done++;
+        }
+        if (s.phase === 'vote' && !s.ballots.hero) heroVote(s, 'skip');
+      });
+    }
+    expect(done).toBeGreaterThan(0);
+  });
+  it('NPC の感染者・内通者も追い詰められると名乗り、相方は同意で乗る', () => {
+    let found = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const s = run(councilCreate(councilScenario(seed, { heroRole: 'citizen', scene: 'free', heroName: 'A', heroGender: 'm', maxTopics: 3 })));
+      for (const t of s.topics) {
+        const l = t.lines.find((l) => l.selfClaim);
+        if (!l) continue;
+        found++;
+        expect(l.from).toBe(t.target);
+        expect(['spreader', 'insider']).toContain(s.p[l.from as never]!.role);
+        for (const m of s.p[l.from as never]!.mates) if (m !== 'hero' && s.p[m]?.alive) expect(l.agree).toContain(m);
+      }
+    }
+    expect(found).toBeGreaterThan(5);
   });
 });

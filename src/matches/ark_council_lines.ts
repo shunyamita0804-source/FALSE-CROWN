@@ -32,6 +32,9 @@ export const COUNCIL_KEYS = [
   'claim_scan_pos',
   'claim_scan_neg',
   'contradict',
+  // 検査官の騙りに、本物（または名乗り出た人）が「検査官は私」と対抗する（2026-12-11 本人）
+  'counter_scan',
+  'self_claim_scan',
   'deal_request',
   'deal_alliance',
   'deal_accept',

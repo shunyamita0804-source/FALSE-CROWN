@@ -16,6 +16,7 @@ import {
   cHeroClaimOptions,
   cHeroCoverOptions,
   cHeroFact,
+  cHeroSelfClaimOptions,
   cName,
   cPhaseLeft,
   cPublicSusp,
@@ -54,7 +55,7 @@ const fxOf = (s: CouncilState) => {
 
 export interface CouncilUi {
   /** 一段下の札：どの操作の、どこまで選んだか */
-  sheet?: 'claim' | 'react' | 'nema' | 'deflect' | 'cover' | 'coverGround';
+  sheet?: 'claim' | 'react' | 'nema' | 'deflect' | 'cover' | 'coverGround' | 'selfClaim';
   nemaKind?: CDealKind;
   nemaTo?: CharId;
   react?: number;
@@ -149,6 +150,8 @@ function lineView(s: CouncilState, l: CLine, ui: CouncilUi, rerender: () => void
         l.kind === 'cover' ? h('span', { class: 'akc-tag cover' }, '庇う') : null,
         l.kind === 'askCover' ? h('span', { class: 'akc-tag ask' }, `${cName(s, l.other)}に頼む`) : null,
         l.kind === 'refuse' ? h('span', { class: 'akc-tag refuse' }, '断る') : null,
+        l.kind === 'counter' ? h('span', { class: 'akc-tag counter' }, `${cName(s, l.target)}に対抗`) : null,
+        l.selfClaim ? h('span', { class: 'akc-tag counter' }, '検査官を名乗る') : null,
         l.dir !== 0 || l.kind === 'cover' ? h('span', { class: `akc-ground g-${l.grounds}` }, art(GROUND_ART[l.grounds]), GROUNDS_LABEL[l.grounds]) : null,
         l.contradicted ? h('span', { class: 'akc-tag bad' }, '記録と食い違い') : null,
       ),
@@ -209,6 +212,12 @@ function sheet(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLElemen
         '受けるかは相手しだい。根拠のない庇いは、その人の信用も下げる',
         cCoverCandidates(s, 'hero').map((id) => button(h('span', { class: 'akc-pick' }, face(id, 'sm'), cName(s, id), s.p.hero!.mates.includes(id) ? h('small', { class: 'red' }, '相方') : h('small', null, `友好度 ${Math.round(cRel(s, id, 'hero').f)}`)), () => (heroDefend(s, 'cover', id), close()))),
       );
+    if (ui.sheet === 'selfClaim')
+      return wrap(
+        '検査官を名乗る：誰を陽性と言う？',
+        '最後の切り札。本物の検査官が生きていれば対抗され、信用の低い方が強く疑われる',
+        cHeroSelfClaimOptions(s).map((o) => choice('ground_scan', `${cName(s, o.id)}は陽性だった`, o.lie ? '嘘' : '検査の結果', () => (heroDefend(s, 'claimInsp', o.id), close()), { lie: o.lie })),
+      );
     const left = Math.max(0, s.prompt.until - s.t);
     return h(
       'div',
@@ -221,6 +230,7 @@ function sheet(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLElemen
         choice('choice_ic_evade', 'ごまかす', 'はっきり言わない。崩されにくいが疑いは残る', () => heroDefend(s, 'dodge') && rerender()),
         choice('choice_ic_point', 'ほかの人を指す', '疑いをそらす', () => ((ui.sheet = 'deflect'), rerender())),
         choice('choice_ic_shield', '庇ってもらう', '仲のいい人に頼む', () => ((ui.sheet = 'cover'), rerender())),
+        cHeroSelfClaimOptions(s).length ? choice('ground_scan', '検査官を名乗る', '最後の切り札。偽物なら対抗されて終わる', () => ((ui.sheet = 'selfClaim'), rerender())) : null,
       ),
     );
   }
@@ -251,7 +261,7 @@ function sheet(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLElemen
   }
   if (ui.sheet === 'claim' && topic) {
     return wrap(
-      `${cName(s, topic.target)}について主張する`,
+      topic.target === 'hero' ? '検査官の話に対抗する' : `${cName(s, topic.target)}について主張する`,
       '嘘もつける。ただし記録や誰かの目撃とぶつかると、あなたが疑われる',
       cHeroClaimOptions(s).map((o) => choice(/検査/.test(o.label) ? 'ground_scan' : 'ground_saw', o.label, o.lie ? '嘘' : '本当', () => (heroClaim(s, o.id), close()), { lie: o.lie })),
     );
@@ -469,7 +479,7 @@ const PHASE_NAME = { situation: '状況', agenda: '議題', nemawashi: '根回�
 /** 画面全体。rerender は状態が変わった時に呼ぶ（時計だけの更新は updateClock） */
 export function renderCouncil(s: CouncilState, ui: CouncilUi, rerender: () => void, extra?: HTMLElement | null): HTMLElement {
   const topic = cTopic(s);
-  const canClaim = s.phase === 'agenda' && !!topic && topic.target !== 'hero' && !s.prompt && !topic.lines.some((l) => l.from === 'hero' && l.kind === 'claim');
+  const canClaim = s.phase === 'agenda' && !!topic && !s.prompt && cHeroClaimOptions(s).length > 0 && (topic.target === 'hero' || !topic.lines.some((l) => l.from === 'hero' && l.kind === 'claim'));
   const canReact = s.phase === 'agenda' && !!topic && topic.lines.some((l) => l.from !== 'hero' && l.dir !== 0 && !s.heroReact[l.id]);
   const canNema = s.phase === 'nemawashi' && s.cards > 0;
   const center = s.phase === 'situation' ? situation(s) : s.phase === 'agenda' ? agenda(s, ui, rerender) : s.phase === 'nemawashi' ? nemawashi(s) : s.phase === 'vote' ? vote(s, ui, rerender) : result(s, ui, rerender);

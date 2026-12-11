@@ -51,6 +51,14 @@ export const C_COVER_ACCEPT = 4;
 export const C_FRIEND_VOTE = 0.3;
 /** 感染者・内通者が検査官を騙って「陽性」と言う確率（1会議に1回まで） */
 export const C_FAKE_SCAN = 0.2;
+/**
+ * 議題になった人が「検査官は私。〇〇は陽性だった」と名乗る、最後の切り札（2026-12-11 本人）。
+ * 追い詰められてからの名乗りは割り引いて聞く（陽性の重み ×C_SELF_CLAIM_K）。信じた人は本人の疑いを C_SELF_CLAIM_CLEAR 下げる。
+ * 本物の検査官が生きていれば対抗され、2人のうち信用の低い方（たいてい名乗った本人）が強く疑われる
+ */
+export const C_SELF_CLAIM_K = 0.6;
+export const C_SELF_CLAIM_CLEAR = 12;
+export const C_LATE_CLAIM = 15;
 export const C_GROUNDS_RANK: Record<CGrounds, number> = { record: 3, scan: 3, near: 2, saw: 2, none: 0 };
 
 export type CGrounds = 'record' | 'scan' | 'near' | 'saw' | 'none';
@@ -66,7 +74,7 @@ export interface CFact {
   positive?: boolean;
   fake?: boolean;
 }
-export type CLineKind = 'raise' | 'defend' | 'dodge' | 'deflect' | 'askCover' | 'cover' | 'refuse' | 'claim' | 'contradict' | 'close';
+export type CLineKind = 'raise' | 'defend' | 'dodge' | 'deflect' | 'askCover' | 'cover' | 'refuse' | 'claim' | 'contradict' | 'counter' | 'close';
 export interface CLine {
   id: number;
   at: number;
@@ -86,6 +94,12 @@ export interface CLine {
   power?: number;
   /** 根拠のない庇いの言い方（画面の札に出す） */
   style?: CCoverStyle | 'weak';
+  /** 検査の話（scan）に、もう「検査官は私」と対抗が出た */
+  countered?: boolean;
+  /** 議題になった本人が「検査官は私」と名乗った（最後の切り札） */
+  selfClaim?: boolean;
+  /** 対抗した相手の名乗りが、追い詰められてからの名乗り（selfClaim）だった */
+  late?: boolean;
 }
 export interface CTopic {
   target: CharId;
@@ -299,7 +313,20 @@ function push(s: CouncilState, topic: CTopic | undefined, l: Omit<CLine, 'id' | 
   for (const o of cAlive(s)) if (o !== 'hero' && o !== line.from) absorb(s, o, line);
   if (topic) react(s, line);
   if (topic && line.contradicted) pointOut(s, topic, line);
+  if (topic && line.grounds === 'scan' && line.fact?.fake && line.from !== 'system') npcCounter(s, topic, line);
   return line;
+}
+/** 検査官の騙り（scan の作り話）に、本物の検査官（市民側の NPC、生きている）が対抗する。本物が主人公なら、主人公の「主張する」から対抗できる */
+function npcCounter(s: CouncilState, topic: CTopic, fake: CLine) {
+  const real = cAlive(s).find((o) => o !== 'hero' && o !== fake.from && s.p[o]!.role === 'inspector');
+  if (!real) return;
+  const me = person(real);
+  if (!rngOf(s).chance(clamp(0.6 + me.initiative / 400 + me.honesty / 400, 0, 0.95))) return;
+  counterLine(s, topic, real, fake);
+}
+function counterLine(s: CouncilState, topic: CTopic, by: CharId, fake: CLine) {
+  fake.countered = true;
+  push(s, topic, { from: by, kind: 'counter', late: fake.selfClaim, target: fake.from as CharId, other: fake.target, fact: fake.fact, grounds: 'scan', dir: 0, text: text(s, by, 'counter_scan', { w: fake.from as CharId, t: fake.target, slot: topic.slot, a: topic.area }) });
 }
 /** 聞いた人の疑いと信用度を動かす。virus 役は信じない（戦略で動く）が、公開の食い違いには乗る */
 function absorb(s: CouncilState, o: CharId, l: CLine) {
@@ -317,6 +344,18 @@ function absorb(s: CouncilState, o: CharId, l: CLine) {
     return;
   }
   if (virus) return;
+  if (l.kind === 'counter') {
+    // 検査官が2人名乗った：聞く人は、信用度の高い方を信じる。信じなかった方を強く疑い、信じた方の結果に合わせて議題の人の疑いを戻す
+    const liar = l.target;
+    // 疑われてから名乗った方は「なぜ今？」で割り引く（C_LATE_CLAIM）
+    const cFrom = cRel(s, o, from).c + (o === liar ? -100 : 0) + (l.late ? C_LATE_CLAIM : 0);
+    const cLiar = cRel(s, o, liar).c;
+    const believe = cFrom + rngOf(s).gauss(0, 6) >= cLiar;
+    addSusp(s, o, believe ? liar : from, 22);
+    addSusp(s, o, believe ? from : liar, -4);
+    if (believe && l.other && l.fact?.kind === 'scan') addSusp(s, o, l.other, (l.fact.positive ? -1 : 1) * C_WEIGHT.scan * 0.8);
+    return;
+  }
   let k = clamp(r.c / 50, 0.2, 1.6) * (1 - me.suspicion / 250);
   if (l.fact && l.fact.kind !== 'record') {
     const mine = knows(s, o).filter((f) => f.who === l.fact!.who && f.slot === l.fact!.slot && f.kind !== 'scan');
@@ -340,11 +379,13 @@ function absorb(s: CouncilState, o: CharId, l: CLine) {
   else if (l.dir < 0) base *= clamp(1 + (fT - 50) / 100, 0.8, 1.3);
   // 根拠のない庇いは「この人が言うなら」の重み：庇った人と議題の人の仲が深いほど、聞く人が庇った人と仲が良いほど効く
   // 庇いの効き目は庇った人の能力で決まる（power）。根拠のない庇いは、聞く人が庇った人と仲が良い（友好度 60 以上）と 1.2 倍
+  if (l.selfClaim) base *= C_SELF_CLAIM_K;
   if (l.kind === 'cover') {
     base *= l.power ?? 1;
     if (l.grounds === 'none' && cRel(s, o, from).f >= 60) base *= 1.2;
   }
   addSusp(s, o, l.target, l.dir * base * k);
+  if (l.selfClaim) addSusp(s, o, from, -C_SELF_CLAIM_CLEAR * k);
   if (l.kind === 'deflect' && l.other) addSusp(s, o, l.other, C_WEIGHT[l.grounds] * k * 0.8);
   if (l.kind === 'cover') {
     if (l.grounds === 'none' && cRel(s, o, from).f < 65) r.c = clamp(r.c - 6);
@@ -516,7 +557,7 @@ function closeTopic(s: CouncilState, topic: CTopic) {
 }
 
 // ---------- 弁明 ----------
-export type CDefense = 'fact' | 'dodge' | 'deflect' | 'cover';
+export type CDefense = 'fact' | 'dodge' | 'deflect' | 'cover' | 'claimInsp';
 /** 主人公が弁明で言えること（事実を話す時に何を言うか、を画面に先に見せる） */
 export function cHeroFact(s: CouncilState): { area: string; record: boolean; same: boolean } | undefined {
   const topic = cTopic(s);
@@ -574,6 +615,23 @@ function defenseLine(s: CouncilState, topic: CTopic, who: CharId, choice: CDefen
     topic.nextAt = s.t + C_RULES.step;
     return;
   }
+  if (choice === 'claimInsp' && other) {
+    // 最後の切り札：検査官を名乗り、ほかの人を「陽性」と言う。本物の検査官なら本当の結果を使う
+    const real = s.p[who]!.role === 'inspector' ? knows(s, who).find((f) => f.owner === who && f.kind === 'scan' && f.positive && f.who === other) : undefined;
+    const fact: CFact = real ?? { id: s.seq++, kind: 'scan', owner: who, who: other, area: topic.area, slot: topic.slot, positive: true, fake: true };
+    if (fact.fake) s.fakeScan = true;
+    const line = push(s, topic, { from: who, kind: 'claim', target: other, fact, grounds: 'scan', dir: 1, selfClaim: true, text: text(s, who, 'self_claim_scan', { w: other, a: topic.area, slot: topic.slot }) });
+    // 赤い通信で口裏を合わせた相方は、同意で乗る
+    for (const m of s.p[who]!.mates) {
+      if (m === 'hero' || !s.p[m]?.alive) continue;
+      line.doubt = line.doubt.filter((x) => x !== m);
+      if (!line.agree.includes(m)) line.agree.push(m);
+    }
+    topic.deflected = other;
+    topic.step = 'claims';
+    topic.nextAt = s.t + C_RULES.step;
+    return;
+  }
   if (choice === 'cover' && other) {
     push(s, topic, { from: who, kind: 'askCover', target: who, other, grounds: 'none', dir: 0, text: text(s, who, 'ask_cover', { w: other, slot: topic.slot, a: topic.area }) });
     topic.coverAsked = other;
@@ -584,13 +642,43 @@ function defenseLine(s: CouncilState, topic: CTopic, who: CharId, choice: CDefen
     } else topic.nextAt = s.t + C_RULES.step;
   }
 }
+/** 主人公の最後の切り札「検査官を名乗る」：誰を陽性と言うか。本物の検査官なら本当の陽性の結果が先、それ以外は嘘 */
+export function cHeroSelfClaimOptions(s: CouncilState): { id: CharId; lie: boolean }[] {
+  const topic = cTopic(s);
+  if (!topic || topic.target !== 'hero') return [];
+  const insp = s.p.hero!.role === 'inspector';
+  const pos = insp ? knows(s, 'hero').filter((f) => f.owner === 'hero' && f.kind === 'scan' && f.positive && s.p[f.who]?.alive).map((f) => f.who) : [];
+  const rest = cAlive(s)
+    .filter((x) => x !== 'hero' && !pos.includes(x) && !s.p.hero!.mates.includes(x))
+    .sort((a, b) => cPublicSusp(s, b) - cPublicSusp(s, a))
+    .slice(0, Math.max(1, 4 - pos.length));
+  return [...pos.map((id) => ({ id, lie: false })), ...rest.map((id) => ({ id, lie: true }))];
+}
 export function heroDefend(s: CouncilState, choice: CDefense, other?: CharId): boolean {
   const topic = cTopic(s);
   if (!topic || topic.target !== 'hero' || topic.step !== 'defense') return false;
-  if ((choice === 'deflect' || choice === 'cover') && !other) return false;
+  if ((choice === 'deflect' || choice === 'cover' || choice === 'claimInsp') && !other) return false;
   s.prompt = undefined;
   defenseLine(s, topic, 'hero', choice, other);
   return true;
+}
+/** 追い詰められている：記録・検査・近くで見た、のどれかで出された上に、みんなの疑いがもう高い */
+function cornered(s: CouncilState, topic: CTopic, who: CharId): boolean {
+  return C_GROUNDS_RANK[topic.raiseGrounds] >= 2 && cPublicSusp(s, who) >= 12;
+}
+/** 最後の切り札を切る重み：感染者・内通者だけ。腹黒く押しが強いほど。会議で検査の騙りがもう出ていたら使わない。本物の検査官がもう名乗っていたら控える */
+function lastCardWeight(s: CouncilState, who: CharId): number {
+  if (!cVirus(s.p[who]!.role) || s.fakeScan) return 0;
+  const me = person(who);
+  if (me.scheming < 45) return 0;
+  const realOut = s.topics.some((t) => t.lines.some((l) => l.grounds === 'scan' && !l.fact?.fake && l.from !== who && s.p[l.from as CharId]?.alive));
+  return (me.scheming + me.dominance) * 0.45 * (realOut ? 0.25 : 1);
+}
+/** 「陽性」と言う相手：相方以外で、もう疑われている人 */
+function lastCardTarget(s: CouncilState, who: CharId): CharId | undefined {
+  return cAlive(s)
+    .filter((x) => x !== who && !s.p[who]!.mates.includes(x))
+    .sort((a, b) => cPublicSusp(s, b) - cPublicSusp(s, a))[0];
 }
 function npcDefend(s: CouncilState, topic: CTopic) {
   const who = topic.target;
@@ -608,6 +696,7 @@ function npcDefend(s: CouncilState, topic: CTopic) {
     { c: 'dodge', w: 30 + (100 - me.initiative) * 0.4 },
     { c: 'deflect', w: (me.scheming + me.dominance) * 0.5 * (deflect[0]?.seen ? 1.6 : 0.6), o: deflect[0]?.id },
     { c: 'cover', w: allies.length ? (me.warmth + me.followership) * 0.55 : 0, o: allies[0] },
+    { c: 'claimInsp', w: cornered(s, topic, who) ? lastCardWeight(s, who) : 0, o: lastCardTarget(s, who) },
   ];
   const opts = all.filter((x) => x.w > 0 && (x.c === 'fact' || x.c === 'dodge' || x.o));
   const pick = rng.weighted(opts, (x) => x.w);
@@ -658,7 +747,11 @@ function npcCover(s: CouncilState, topic: CTopic, by: CharId) {
   const role = s.p[by]!.role;
   if (mateOf(s, by, who)) {
     ok = true;
-    if (g.g === 'none' && me.scheming >= 40) {
+    // 腹黒い感染者は、相方を「検査官として、陰性だった」と騙って守ることもある（会議に1回まで。本物の検査官が対抗してくることがある）
+    if (g.g === 'none' && me.scheming >= 60 && !s.fakeScan && rng.chance(0.4)) {
+      g = { g: 'scan', fact: { id: s.seq++, kind: 'scan', owner: by, who, area: topic.area, slot: topic.slot, positive: false, fake: true } };
+      s.fakeScan = true;
+    } else if (g.g === 'none' && me.scheming >= 40) {
       const area = s.p[by]!.route[topic.slot] !== topic.area ? s.p[by]!.route[topic.slot] : rng.pick(C_AREAS.filter((a) => a !== topic.area));
       g = { g: 'saw', fact: { id: s.seq++, kind: 'saw', owner: by, who, area, slot: topic.slot, fake: true } };
     }
@@ -760,11 +853,18 @@ function npcClaim(s: CouncilState, topic: CTopic): CLine | undefined {
 }
 export interface CClaimOption { id: string; label: string; lie: boolean }
 /** 主人公の「主張する」：今の議題の人について言えること（本当／嘘） */
+/** 主人公の「検査官は私」の対抗：今の議題で、ほかの人が検査の結果を言っていて、まだ誰も対抗していない時 */
+function heroCounterTargets(s: CouncilState, topic: CTopic): CLine[] {
+  if (topic.lines.some((l) => l.from === 'hero' && l.kind === 'counter')) return [];
+  return topic.lines.filter((l) => l.grounds === 'scan' && (l.kind === 'claim' || l.kind === 'cover' || l.kind === 'raise') && l.from !== 'hero' && !l.countered && s.p[l.from as CharId]?.alive);
+}
 export function cHeroClaimOptions(s: CouncilState): CClaimOption[] {
   const topic = cTopic(s);
-  if (!topic || topic.target === 'hero' || s.phase !== 'agenda') return [];
+  if (!topic || s.phase !== 'agenda') return [];
+  const counters = heroCounterTargets(s, topic).map((l) => ({ id: `counter:${l.id}`, label: `検査官として：${cName(s, l.from)}は嘘をついている`, lie: s.p.hero!.role !== 'inspector' }));
+  if (topic.target === 'hero') return counters;
   const t = topic.target;
-  const out: CClaimOption[] = [];
+  const out: CClaimOption[] = [...counters];
   for (const f of knows(s, 'hero').filter((f) => f.owner === 'hero' && f.who === t)) {
     if (f.kind === 'scan') out.push({ id: `f${f.id}`, label: `検査の結果：${f.positive ? '陽性' : '陰性'}`, lie: false });
     else if (f.slot === topic.slot) out.push({ id: `f${f.id}`, label: `${C_SLOT_WORD[f.slot]}、${f.area}で見た`, lie: false });
@@ -780,7 +880,14 @@ export function cHeroClaimOptions(s: CouncilState): CClaimOption[] {
 }
 export function heroClaim(s: CouncilState, id: string): boolean {
   const topic = cTopic(s);
-  if (!topic || topic.target === 'hero' || s.phase !== 'agenda' || topic.lines.some((l) => l.from === 'hero' && l.kind === 'claim')) return false;
+  if (!topic || s.phase !== 'agenda') return false;
+  if (id.startsWith('counter:')) {
+    const fake = heroCounterTargets(s, topic).find((l) => `counter:${l.id}` === id);
+    if (!fake) return false;
+    counterLine(s, topic, 'hero', fake);
+    return true;
+  }
+  if (topic.target === 'hero' || topic.lines.some((l) => l.from === 'hero' && l.kind === 'claim')) return false;
   const t = topic.target;
   let fact: CFact | undefined;
   let key: CouncilKey;

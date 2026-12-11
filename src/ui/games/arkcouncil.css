@@ -78,6 +78,7 @@
 .akc-tag.g-none { background: rgba(255, 255, 255, 0.08); color: #9aa8b5; }
 .akc-tag.cover { background: #2d6a4c; color: #fff; } .akc-tag.ask { background: #4a3a6a; color: #fff; } .akc-tag.refuse { background: #555; color: #fff; }
 .akc-tag.bad { background: #b8293d; color: #fff; }
+.akc-tag.counter { background: #2c5a8a; color: #fff; }
 .akc-react { display: flex; gap: 12px; margin-top: 3px; font-size: 14px; color: #93a4b4; }
 .akc-react .me { color: var(--gold2); font-weight: 700; }
 .akc-verdict { align-self: center; margin-top: 6px; padding: 6px 22px; border-radius: 18px; font-size: 20px; background: rgba(255, 255, 255, 0.08); }
@@ -107,6 +108,7 @@
 .akc-choices .btn { min-height: 74px; }
 .akc-choices .btn b { font-size: 22px; }
 .akc-choices.two .btn { min-height: 60px; }
+.akc-choices .btn:nth-child(5):last-child { grid-column: 1 / -1; min-height: 56px; }
 .akc-quote { margin: 0 0 10px; font-size: 22px; }
 
 /* 根回し */
