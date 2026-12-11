@@ -33,5 +33,13 @@
   "cgd.got": "You received the gate device",
   "cgd.backShort": "Back to the hall",
   "cgd.zoomSub": "Crown Gate · {n} players · 3 gates",
-  "cgd.hello": "Manager: \"Here is your gate device for the Crown Gate. One per person.\""
+  "cgd.hello": "Manager: \"Here is your gate device for the Crown Gate. One per person.\"",
+  "cgx.meetNeed": "You can only hold a meeting with someone you teamed up with this round. Team up first.",
+  "cgx.meet.head": "What everyone heard",
+  "cgx.meet.tag": "{name} → {gate}",
+  "cgx.meet.none": "No one has asked anyone else yet. Split up and ask around first, then meet; that's when this table fills up.",
+  "cgx.meet.wait": "When your teammate arrives, what they heard appears here.",
+  "cgx.meet.note": "Some of this may be lies or mistakes. Weigh who said it.",
+  "cgx.meet.title": "Meeting",
+  "cgx.meet.said": "{who}: \"{line}\""
 }

@@ -91,4 +91,17 @@
 .cgd-btn span { font-size: 0.9em; color: var(--ivory); }
 .cgd-notes { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; font-size: 0.92em; color: var(--ivory); }
 .cgv-facts .cgv-act { min-width: 220px; }
-.cgv-facts .cgv-act b { font-size: 1.45em; white-space: nowrap; }
+.vt-facts.cgv-facts .tg-fact.cgv-act b { font-size: 1.5em; white-space: nowrap; }
+
+/* 会議を行う：持ち寄った話（cghall.ts の作戦ボードの上） */
+.cgm-pool { border: 1px solid rgba(214, 178, 94, 0.45); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; background: rgba(10, 12, 24, 0.55); }
+.cgm-head { color: var(--gold2); font-weight: 700; letter-spacing: 0.08em; margin-bottom: 6px; }
+.cgm-rows { display: flex; flex-direction: column; gap: 5px; max-height: 190px; overflow-y: auto; }
+.cgm-row { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-left: 4px solid rgba(255, 255, 255, 0.25); border-radius: 4px; background: rgba(255, 255, 255, 0.04); }
+.cgm-row.g-red { border-left-color: #e0485c; } .cgm-row.g-blue { border-left-color: #4f97e0; } .cgm-row.g-white { border-left-color: #e8e4da; }
+.cgm-face { width: 34px; height: 34px; flex: none; }
+.cgm-face img, .cgm-face .face { width: 34px; height: 34px; }
+.cgm-x { flex: none; min-width: 6.5em; color: var(--ivory); }
+.cgm-line { color: var(--ivory); opacity: 0.85; font-size: 0.92em; }
+.cgm-none, .cgm-note { color: var(--ivory); opacity: 0.75; font-size: 0.9em; line-height: 1.5; }
+.cgm-note { margin-top: 6px; }
