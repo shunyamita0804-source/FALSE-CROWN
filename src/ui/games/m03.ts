@@ -14,6 +14,7 @@ import { button, choose as chooseDialog, confirmDialog, h, type Child } from '..
 import { composeCard } from '../talkcard';
 import { LinkBoard } from '../linkboard';
 import type { MatchUi } from '../matchui';
+import { draftScreen } from './pairdraft';
 
 interface Local {
   boards?: LinkBoard[];
@@ -119,6 +120,8 @@ function resultBox(v: M03View, ui: MatchUi, r: M03Result, roundNo: number): Chil
 }
 
 export function renderM03(v: M03View, ui: MatchUi): { main: Child; side: Child } {
+  const dr = draftScreen(v as never, ui);
+  if (dr) return dr;
   const me = v.self as CharId;
   const L = ui.local as Local;
   const watching = v.self === 'spectator';

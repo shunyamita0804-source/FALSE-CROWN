@@ -2,6 +2,7 @@
  * 画面なしで大会を進める（自動対戦テスト、バランス検証、開発者用の「任意の日程から開始」に使う）。
  * プレイヤーも NPC と同じ AI（平均的な能力値）で動かす。勝敗の補正や結果の固定は行わない。
  */
+import { draftOpts } from '../matches/pairdraft';
 import { HALL_WAIT_MIN, WAIT_ROOM, waitPlacement } from './hallwait';
 import { autoRescue } from './rescue';
 import { isImplemented } from '../matches/registry';
@@ -24,7 +25,7 @@ export interface AutoOpts {
 }
 
 async function rank(s: GameState, id: string, players: CharId[], kind: 'main' | 'prison'): Promise<{ ranking: CharId[]; scores: Partial<Record<CharId, number>> }> {
-  const slot = newSlot(s, id, players, kind, kind === 'main' ? mainOpts(s, id) : undefined);
+  const slot = newSlot(s, id, players, kind, kind === 'main' ? mainOpts(s, id) : draftOpts(s.today.mainRanking, players));
   runToEnd(s, slot);
   const engine = engineOf(id);
   const ranking = await resolveTies(s, splitByPriority(s, id, slot.kind, engine.ranking(slot.state)).groups, async (tb) => runToEnd(s, tb));

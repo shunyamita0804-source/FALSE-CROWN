@@ -5,6 +5,7 @@
  * - 奈落マッチ・脱落の検証（開発用の配置変更であることを明示）
  * ここでの操作は検証専用で、通常のプレイには影響しない。
  */
+import { draftOpts } from '../matches/pairdraft';
 import { TALK_PROTO } from './talkproto';
 import { strategyEnabled } from '../core/strategy';
 import { introParticipants, markIntroduced } from '../core/introduction';
@@ -100,7 +101,7 @@ async function testMatch(id: string): Promise<void> {
   const n = Math.min(eng.maxPlayers, id.startsWith('p') ? 4 : 12);
   const players: CharId[] = id === 'h02' ? ['hero', 'dealer' as CharId] : id === 'h06' ? ['hero', 'mask' as CharId] : ['hero', ...NPC_IDS.slice(0, n - 1)];
   await rulesScreen(id, { prison: eng.kind === 'prison' });
-  const slot = newSlot(s, id, players, eng.kind === 'prison' ? 'prison' : 'main');
+  const slot = newSlot(s, id, players, eng.kind === 'prison' ? 'prison' : 'main', eng.kind === 'prison' ? draftOpts(undefined, players) : undefined);
   slot.practice = true;
   await playMatch(slot);
   if (eng.kind === 'hidden') { G.state = null; return; }

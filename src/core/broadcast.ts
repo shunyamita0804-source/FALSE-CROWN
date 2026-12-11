@@ -11,6 +11,7 @@
  */
 import type { CharId } from '../data/characters';
 import { consumePledges, settlePlans } from '../npc/negotiation';
+import { settleDraftPromises } from '../npc/pairPledge';
 import { CLOCK } from './clock';
 import { engineOf, resolveTies, runToEndWatched } from './runner';
 import { applyPrisonResult } from './tournament';
@@ -96,6 +97,7 @@ export function settleBroadcast(state: GameState): Broadcast | null {
   if (slot && slot.kind === 'prison' && slot.day === state.day && slot.id === b.match) {
     const engine = engineOf(slot.id);
     settlePlans(state, slot.id, (plan, actor, obs) => engine.checkPlan?.(slot.state, plan, actor, obs) ?? 'unknown');
+    settleDraftPromises(state, slot.state, slot.players);
   }
   consumePledges(state, b.players);
   applyPrisonResult(state, b.ranking, b.scores);
