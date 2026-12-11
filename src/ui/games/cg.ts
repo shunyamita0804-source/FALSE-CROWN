@@ -14,14 +14,15 @@ import { NPC_BY_ID, type CharId, type NpcId } from '../../data/characters';
 import { isTrueAlly } from '../../core/friendship';
 import { shortName } from '../../core/state';
 import { t } from '../../i18n/i18n';
-import { CG_ROUNDS, DEFAULT_GATE, GATES, capOf, durText, ptsOf, type CgMove, type CgPromise, type CgState, type CgView, type Gate, type RoundConf } from '../../matches/cg';
+import { CG_ROUNDS, CONSULT_MS, DEFAULT_GATE, GATES, capOf, durText, ptsOf, type CgMove, type CgPromise, type CgState, type CgView, type Gate, type RoundConf } from '../../matches/cg';
 import { day12, day12Url, face } from '../art';
 import { button, h, toast, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import { infoStrip, intelLine, myTotalText, openCgInfo } from './cginfo';
 import { cgReactions } from '../../matches/cginfo';
+import { playGateReveal } from './cgreveal';
 
-interface Local { /** 進行の声を鳴らした場面 */ said?: string; reveal?: HTMLElement; revealRound?: number; revealDone?: boolean; /** 選んだ直後の門（札を一瞬光らせる） */ just?: { gate: Gate; at: number } }
+interface Local { /** 進行の声を鳴らした場面 */ said?: string; /** 全画面の公開を流したラウンド */ played?: number; reveal?: HTMLElement; revealRound?: number; revealDone?: boolean; /** 選んだ直後の門（札を一瞬光らせる） */ just?: { gate: Gate; at: number } }
 
 /** 門の札（条件） */
 export function gateCard(c: RoundConf, g: Gate, opts: { big?: boolean; picked?: boolean; onPick?: () => void; count?: number; over?: boolean; just?: boolean; mineLabel?: string } = {}): HTMLElement {
@@ -107,28 +108,14 @@ function revealView(v: CgView, ui: MatchUi, L: Local): HTMLElement {
   L.reveal = wrap;
   L.revealRound = round;
   L.revealDone = false;
-  // 少しずつ門へ動かす（FLIP：今の位置を測ってから移し、差分を元に戻してから消す）
-  const order = [...v.players].sort((a, b) => GATES.indexOf(res.picks[a]) - GATES.indexOf(res.picks[b]) || v.players.indexOf(a) - v.players.indexOf(b));
-  let i = 0;
-  const step = () => {
-    if (!wrap.isConnected && i > 0) return;
-    const p = order[i++];
-    if (!p) { finish(); return; }
-    const el = chips.get(p)!;
-    const first = el.getBoundingClientRect();
-    cols[res.picks[p]].append(el);
-    const last = el.getBoundingClientRect();
-    el.style.transform = `translate(${first.left - last.left}px, ${first.top - last.top}px)`;
-    el.getBoundingClientRect();
-    el.classList.add('moving');
-    el.style.transform = '';
-    Sound.se('chip');
+  // 全員を確定した門へ置く（動きは上に重ねる全画面の公開 cgreveal.ts が見せる。2026-12-11）
+  for (const p of v.players) {
+    cols[res.picks[p]].append(chips.get(p)!);
     const n = cols[res.picks[p]].children.length;
     const cap = capOf(c, res.picks[p]);
     heads[res.picks[p]].textContent = cap === Infinity ? `${n}` : `${n} / ${cap}`;
     heads[res.picks[p]].classList.toggle('over', n > cap);
-    setTimeout(step, 150);
-  };
+  }
   const finish = () => {
     for (const g of GATES) {
       if (res.over[g]) { cols[g].parentElement!.classList.add('over'); heads[g].append(h('span', { class: 'cg-x' }, t('cg.overAll'))); }
@@ -144,7 +131,6 @@ function revealView(v: CgView, ui: MatchUi, L: Local): HTMLElement {
       el.classList.toggle('zero', !res.gain[p]);
       if (res.auto.includes(p)) el.append(h('small', { class: 'cg-auto' }, t('cg.auto')));
     }
-    Sound.se(res.over.red || res.over.blue ? 'error' : 'result');
     // 一言の反応（自分と話した人、約束の相手から最大 3 人）
     const s = G.state!;
     applyGateSocial(s, ui.slot.state as CgState);
@@ -155,9 +141,11 @@ function revealView(v: CgView, ui: MatchUi, L: Local): HTMLElement {
     L.revealDone = true;
     if (v.self !== 'spectator' && !v.ready[me]) nextSlot.append(h('div', { class: 'row', style: 'justify-content:center' }, button(round >= CG_ROUNDS - 1 ? t('cg.toFinal') : t('cg.next', { n: round + 2 }), () => { nextSlot.replaceChildren(h('div', { class: 'dim small' }, t('cg.waitOthers'))); ui.submit({ t: 'ready' } satisfies CgMove); }, { kind: 'primary', autofocus: true })));
   };
-  setTimeout(step, 500);
-  // 演出を飛ばす
-  board.addEventListener('dblclick', () => { while (i < order.length) { const p = order[i++]; cols[res.picks[p]].append(chips.get(p)!); } });
+  // 全画面の公開を見終えてから結果の表と一言を出す（見ている間に次へ進めない）
+  if (L.played !== round) {
+    L.played = round;
+    void playGateReveal(v, round, (id) => ui.name(id)).then(finish);
+  } else finish();
   return wrap;
 }
 
@@ -180,7 +168,7 @@ export function renderCg(v: CgView, ui: MatchUi): { main: Child; side: Child } {
         h('div', { class: 'cg-gates' }, GATES.map((g) => gateCard(c, g, { big: true }))),
         h('div', { class: 'cg-keys' }, h('span', { class: 'cg-key ok' }, t('cg.keyOk')), h('span', { class: 'cg-key ng' }, t('cg.keyNg')), h('span', { class: 'cg-key' }, t('cg.keyWhite'))),
         roundStrip(v),
-        player && !v.ready[me] ? button(t('cg.toTalk', { t: durText(Math.round((ui.engine.stage(ui.slot.state).time ?? 60_000) / 1000) || 60) }), () => ui.submit({ t: 'ready' } satisfies CgMove), { kind: 'primary', autofocus: true, cls: 'btn-go btn-start' }) : h('div', { class: 'dim' }, t('cg.waitOthers'))),
+        player && !v.ready[me] ? button(t('cg.toTalk', { t: durText(Math.round(CONSULT_MS / 1000)) }), () => ui.submit({ t: 'ready' } satisfies CgMove), { kind: 'primary', autofocus: true, cls: 'btn-go btn-start' }) : h('div', { class: 'dim' }, t('cg.waitOthers'))),
       side: standings(v, ui),
     };
   }
@@ -202,7 +190,7 @@ export function renderCg(v: CgView, ui: MatchUi): { main: Child; side: Child } {
     if (sw && sw.gate !== g) { Sound.se('error'); toast(t('ta.lockPick', { name: shortName(G.state!, sw.who), gate: gateName(sw.gate) }), 'bad', 2600); return; }
     L.just = { gate: g, at: Date.now() };
     ui.submit({ t: 'pick', gate: g } satisfies CgMove);
-    if ((ui.engine.view(ui.slot.state, 'hero') as CgView).myPick === g) { Sound.se('confirm'); toast(t('cg.pickedToast', { gate: gateName(g) }), 'good', 1800); }
+    if ((ui.engine.view(ui.slot.state, 'hero') as CgView).myPick === g) { Sound.se('cgxPress'); toast(t('cg.pickedToast', { gate: gateName(g) }), 'good', 1800); }
   };
   const inbox = player && !ui.hallMode ? v.inbox : [];
   const just = L.just && Date.now() - L.just.at < 900 ? L.just.gate : null;

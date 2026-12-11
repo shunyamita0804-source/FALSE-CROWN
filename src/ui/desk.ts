@@ -28,6 +28,10 @@ export interface DeskHooks {
   items(): DeskItem[];
   /** 買う：払いと効き目まで済ませ、見せる結果を返す。払えなかった時は null */
   buy(id: string): HTMLElement | string | null;
+  /** 窓口のあいさつを差し替える（代金の無い受け取りだけの時。メダルの説明を出さない。2026-12-11 ゲートの端末） */
+  hello?: () => string;
+  /** 受け取ったら結果の窓を出さずに閉じる（受け取った物は呼び出し側がすぐ見せる） */
+  quick?: boolean;
 }
 
 /** 管理人の顔（受付係の絵。オブザーバーではない、その下で働く係員） */
@@ -37,7 +41,7 @@ const managerFace = () => h('img', { class: 'face lg desk-face', src: portraitUr
 export async function openDesk(d: DeskHooks, have: () => number): Promise<void> {
   for (;;) {
     const items = d.items();
-    const head = h('div', { class: 'desk-head' }, managerFace(), h('div', null,
+    const head = h('div', { class: 'desk-head' }, managerFace(), d.hello ? h('div', null, h('div', null, d.hello())) : h('div', null,
       h('div', null, t('desk.hello')),
       h('div', { class: 'dim small' }, t('desk.have', { n: have() })),
       h('div', { class: 'dim small' }, t('desk.note'))));
@@ -51,6 +55,7 @@ export async function openDesk(d: DeskHooks, have: () => number): Promise<void> 
     if (!it.free) Sound.se('coins');
     const res = d.buy(pick);
     if (res === null) { Sound.se('error'); await choose(t('desk.title'), t('desk.failed'), [{ label: t('common.close'), value: true }], { pauses: false, cancel: true }); continue; }
+    if (d.quick) return;
     Sound.se('deskBell');
     window.setTimeout(() => Sound.se('deskEffect'), 380);
     const again = await choose(t('desk.resultTitle', { label: it.label }), h('div', { class: 'desk-head' }, managerFace(), h('div', { class: 'desk-result' }, res)), [
