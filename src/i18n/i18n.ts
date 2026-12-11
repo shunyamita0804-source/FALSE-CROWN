@@ -13,6 +13,8 @@ import jaChat from '../locales/ja/chat.json';
 import enChat from '../locales/en/chat.json';
 import jaCheer from '../locales/ja/cheer.json';
 import enCheer from '../locales/en/cheer.json';
+import jaGate from '../locales/ja/gate.json';
+import enGate from '../locales/en/gate.json';
 
 export type Lang = 'ja' | 'en';
 export const LANGS: { id: Lang; name: string }[] = [
@@ -22,9 +24,9 @@ export const LANGS: { id: Lang; name: string }[] = [
 
 const DICTS: Record<Lang, Record<string, string>> = {
   // クラウン・クエストの文は別のファイル（ui.json が大きくなりすぎたため。docs/quest.md）
-  // チーム内の会話（問い詰め・個人チャット）も別のファイル（2026-12-04）。奈落マッチ速報の応援も別（cheer.json、2026-12-05）
-  ja: { ...(jaUi as Record<string, string>), ...(jaQuest as Record<string, string>), ...(jaSlides as Record<string, string>), ...(jaChat as Record<string, string>), ...(jaCheer as Record<string, string>) },
-  en: { ...(enUi as Record<string, string>), ...(enQuest as Record<string, string>), ...(enSlides as Record<string, string>), ...(enChat as Record<string, string>), ...(enCheer as Record<string, string>) },
+  // チーム内の会話（問い詰め・個人チャット）も別のファイル（2026-12-04）。奈落マッチ速報の応援も別（cheer.json、2026-12-05）。クラウン・ゲートの仕上げの文も別（gate.json、2026-12-11）
+  ja: { ...(jaUi as Record<string, string>), ...(jaQuest as Record<string, string>), ...(jaSlides as Record<string, string>), ...(jaChat as Record<string, string>), ...(jaCheer as Record<string, string>), ...(jaGate as Record<string, string>) },
+  en: { ...(enUi as Record<string, string>), ...(enQuest as Record<string, string>), ...(enSlides as Record<string, string>), ...(enChat as Record<string, string>), ...(enCheer as Record<string, string>), ...(enGate as Record<string, string>) },
 };
 
 let lang: Lang = 'ja';
