@@ -27,6 +27,7 @@ export const WALL_CAMS: Record<string, WallCam[]> = {
 /** 絵の中で見える所（根元からのずれ。左・上・右・下、画素。納品の 96×96 の不透明な範囲から測った）。重なりの点検用 */
 export const CAM_BODY: Record<CamMount, [number, number, number, number]> = {
   back_s: [-16, -10, 14, 56], back_se: [-11, -11, 38, 51], back_sw: [-37, -11, 12, 51], side_l: [-6, -15, 45, 18], side_r: [-44, -15, 7, 18],
+  front_nw: [-48, -50, 10, 14], front_ne: [-11, -50, 47, 14],
 };
 
 /** 部屋のカメラ（無ければ空） */
@@ -44,11 +45,19 @@ export const CAM_ART: Record<CamMount, { lamp: [number, number]; lens: [number, 
   back_sw: { lamp: [-33.9, 33], lens: [-24, 38] },
   side_l: { lamp: [43.3, -0.8], lens: [41, 6] },
   side_r: { lamp: [-43.3, -0.8], lens: [-41, 6] },
+  // 手前の角（12-11 納品、根元は画布の (48,80)。レンズは向こう向きで見えないので、筒の先の金の縁を lens にした）
+  front_nw: { lamp: [-12.5, -30.5], lens: [-40, -42] },
+  front_ne: { lamp: [11.5, -30.5], lens: [40, -42] },
 };
+
+/** 絵の原点の縦の位置（金具の根元。奥と横の壁の絵は (48,24)＝0.25、手前の角の絵は (48,80)） */
+export const camOriginY = (m: CamMount): number => (m.startsWith('front') ? 80 / 96 : 0.25);
+/** 手前の角のカメラは手前の壁（front_wall_foreground、depth 1149.5）の上に付くので、それより手前に描く */
+export const camDepth = (m: CamMount, base: number): number => (m.startsWith('front') ? 1150 + (base - 1.2) : base);
 
 /** 首を振るカメラの、いまの向き（度。0＝右、90＝下）に近い絵。奥の壁は 3 枚を切り替え、横の壁は 1 枚のまま */
 export function camArtFor(mount: CamMount, deg: number): CamMount {
-  if (mount.startsWith('side')) return mount;
+  if (!mount.startsWith('back')) return mount;
   const a = ((deg % 360) + 360) % 360;
   return a < 72 || a > 270 ? 'back_se' : a > 108 ? 'back_sw' : 'back_s';
 }

@@ -44,7 +44,7 @@ import { SNEAK, SNEAK_CAMS, SNEAK_GOALS, camFan, camSees, sneakOf } from '../cor
 import { sneakBuddyLines } from '../core/lifeLate';
 import { NIGHT, NIGHT_ROOMS, nightPeople } from '../core/nightOut';
 import { SNEAK_SIDE } from '../world/access';
-import { CAM_ART, CAM_MOUNT_DY, camArtFor, wallCamsOf } from '../world/wallcams';
+import { CAM_ART, CAM_MOUNT_DY, camArtFor, camDepth, camOriginY, wallCamsOf } from '../world/wallcams';
 
 const STAND_ALIGN = standAlign as Record<string, Record<string, { x: number; y: number; k: number }>>;
 /** 確認用の素材（dev/review.ts）に替えた人物。STAND_ALIGN は旧の待機画像のための補正なので、替えた人には使わない */
@@ -584,7 +584,7 @@ export class FieldScene extends Phaser.Scene {
     const idle = screenIdleArt(roomId);
     if (idle) keys.push(`asset:${idle}`);
     // 館の固定カメラ（小さい絵なので、カメラのある部屋では 5 向き×点灯・消灯とにじみを全部読む。夜の抜け出しで向きを切り替えるため）
-    if (wallCamsOf(roomId).length) for (const m of ['back_s', 'back_se', 'back_sw', 'side_l', 'side_r']) keys.push(`asset:props/camera/cam_${m}_off`, `asset:props/camera/cam_${m}_on`);
+    if (wallCamsOf(roomId).length) for (const m of ['back_s', 'back_se', 'back_sw', 'side_l', 'side_r', 'front_nw', 'front_ne']) keys.push(`asset:props/camera/cam_${m}_off`, `asset:props/camera/cam_${m}_on`);
     if (wallCamsOf(roomId).length) keys.push('asset:props/camera/cam_lamp_glow');
     return [...new Set(keys)].filter((k) => !!assetFile(k.slice('asset:'.length)));
   }
@@ -1126,7 +1126,7 @@ export class FieldScene extends Phaser.Scene {
         const my = c.py + CAM_MOUNT_DY;
         art.cams ??= [];
         art.cams[i] ??= this.add.image(0, 0, key).setOrigin(0.5, 0.25).setDepth(8406);
-        art.cams[i].setTexture(key).setPosition(c.px, my).setVisible(true);
+        art.cams[i].setTexture(key).setOrigin(0.5, camOriginY(artMount)).setPosition(c.px, my).setVisible(true);
         const A = CAM_ART[artMount];
         lampAt = [c.px + A.lamp[0], my + A.lamp[1]];
       } else {
@@ -1781,16 +1781,16 @@ export class FieldScene extends Phaser.Scene {
       const off = `asset:props/camera/cam_${c.mount}_off`, on = `asset:props/camera/cam_${c.mount}_on`;
       if (this.textures.exists(off) && this.textures.exists(on)) {
         const my = c.py + CAM_MOUNT_DY;
-        const im = this.add.image(c.px, my, off).setOrigin(0.5, 0.25).setDepth(1.2);
+        const im = this.add.image(c.px, my, off).setOrigin(0.5, camOriginY(c.mount)).setDepth(camDepth(c.mount, 1.2));
         const [lx, ly] = CAM_ART[c.mount].lamp;
         const leds: Phaser.GameObjects.GameObject[] = [];
         if (this.textures.exists('asset:props/camera/cam_lamp_glow')) {
-          const glow = this.add.image(c.px + lx, my + ly, 'asset:props/camera/cam_lamp_glow').setDepth(1.25).setDisplaySize(40, 40).setBlendMode(Phaser.BlendModes.ADD);
+          const glow = this.add.image(c.px + lx, my + ly, 'asset:props/camera/cam_lamp_glow').setDepth(camDepth(c.mount, 1.25)).setDisplaySize(40, 40).setBlendMode(Phaser.BlendModes.ADD);
           leds.push(glow);
           this.tweens.add({ targets: glow, alpha: 0.1, duration: 700, yoyo: true, repeat: -1, ease: 'Stepped' });
         }
         // 点灯の絵を消灯の絵の上に重ね、0.7 秒ずつ出し入れして点滅させる（2 枚はランプの所だけが違う）
-        const lit = this.add.image(c.px, my, on).setOrigin(0.5, 0.25).setDepth(1.21);
+        const lit = this.add.image(c.px, my, on).setOrigin(0.5, camOriginY(c.mount)).setDepth(camDepth(c.mount, 1.21));
         leds.push(lit);
         this.tweens.add({ targets: lit, alpha: 0, duration: 700, yoyo: true, repeat: -1, ease: 'Stepped' });
         this.roomObjects.push(im, ...(leds as Phaser.GameObjects.Image[]));

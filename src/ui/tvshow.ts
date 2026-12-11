@@ -5,8 +5,9 @@
  *   人気ランキング（スタジオの大きなモニター。下の順位から 2 回に分けて。話す人は台詞の枠の上に 1 人）。
  *   12-10 夜 本人の実機指摘：4 人そろって大笑いは怖い→引きは 2:2（2 人は笑い・2 人は微笑み）、大笑いは続けない。
  *   誰が話しているか分からない→話す時は 1 人だけ。ワイプは小さく 1 人で右下。ランキングの話者は台詞の枠の上に。
- *   12-11 本人「ミアは笑顔すぎてこわい」：口を大きく開けた大笑い（laugh）は、進行役・ノア・ミアの 3 人は使わない
- *   （data/portraits.json の exprs から外し、laugh は自然な微笑みの通常絵になる）。ヴィヴィアンの laugh は口の開きが控えめなので残す。
+ *   12-11 本人「ミアは笑顔すぎてこわい」：口を大きく開けた大笑いは使わない。12-11 の人物納品で 4 人とも
+ *   laugh＝「口を軽く開けた自然な笑顔」（目は開けたまま）に差し替え、smile＝「目元まで笑う微笑み」を足した。
+ *   引きの 2:2 は 2 人が laugh・2 人が smile。
  * - 告白部屋：カメラのファインダー越し。番組スタッフの問いに、人を選んで答える。
  * - 合コン：一杯目の品・席替えの盤・「二人きりで話したい人」の札・答えの一斉公開。
  * 絵の部品は public/assets/ui/v11/tv（UI 1210 納品）。画面は 1560×720（論理 px）の舞台を、安全域の中に収まるよう縮めて置く。
@@ -59,7 +60,7 @@ export interface LetterView { pen: string; tag: string; type: string; text: stri
 export const studioName = (id: string): string => EXTRAS[id]?.name ?? id;
 
 /** 話している人の表情に合わせた、ワイプの中の進行役の反応（大笑いはさせず、微笑みにとどめる） */
-const REACT: Record<string, string> = { laugh: 'normal', surprise: 'surprise', swoon: 'normal', cringe: 'cringe', think: 'normal', normal: 'normal' };
+const REACT: Record<string, string> = { laugh: 'smile', surprise: 'surprise', swoon: 'smile', cringe: 'cringe', think: 'normal', normal: 'normal' };
 /** 引きの 2:2（笑う 2 人の組）。日や場面で入れ替える */
 const PAIRS: [string, string][] = [['studio_mc', 'studio_talent'], ['studio_artist', 'studio_actress'], ['studio_mc', 'studio_actress'], ['studio_artist', 'studio_talent']];
 
@@ -126,7 +127,7 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
   Sound.preload(['rank', 'rankTop']);
   await preloadScene([
     bgUrl('studio_wide'), bgUrl('studio_close'), bgUrl('studio_monitor'),
-    ...STUDIO_CAST.flatMap((id) => ['normal', 'laugh', 'surprise', 'swoon', 'cringe', 'think'].map((e) => portraitUrl(id, e))),
+    ...STUDIO_CAST.flatMap((id) => ['normal', 'smile', 'laugh', 'surprise', 'swoon', 'cringe', 'think'].map((e) => portraitUrl(id, e))),
     ...Object.values(PARTS).map(part),
   ]);
   const bg = h('div', { class: 'tv-bg' });
@@ -236,12 +237,12 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
     telop.classList.toggle('narr', !l.name);
     telop.classList.add('on');
   };
-  /** 大笑いは続けない（前の台詞が大笑いなら、次は微笑みにする） */
+  /** 笑いは続けない（前の台詞が笑いなら、次は微笑みにする） */
   let lastLaugh = false;
   const exprOf = (l: Line): string => {
     const e = l.expr ?? 'normal';
     if (e !== 'laugh') { lastLaugh = false; return e; }
-    if (lastLaugh) { lastLaugh = false; return 'normal'; }
+    if (lastLaugh) { lastLaugh = false; return 'smile'; }
     lastLaugh = true;
     return 'laugh';
   };
@@ -273,7 +274,7 @@ export async function openStudio(opts: { onair: string; skip: string; fromScreen
     telop.classList.remove('on');
     const pair = PAIRS[pairN++ % PAIRS.length];
     for (const el of wideRow.children as HTMLCollectionOf<HTMLElement>) {
-      el.style.backgroundImage = `url("${portraitUrl(el.dataset.id!, pair.includes(el.dataset.id!) ? 'laugh' : 'normal')}")`;
+      el.style.backgroundImage = `url("${portraitUrl(el.dataset.id!, pair.includes(el.dataset.id!) ? 'laugh' : 'smile')}")`;
     }
     await W.pause(ms);
   };
