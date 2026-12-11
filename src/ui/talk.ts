@@ -12,7 +12,8 @@ import { addFriend, canTrueAlly, daily, formTrueAlliance, FRIEND, friendOf, isTr
 import { announceUnlocks, friendMeter } from './friendui';
 import { answerQuestion, nextQuestion, skipQuestion } from '../core/chatq';
 import { clockMinutes } from '../core/clock';
-import { categoryForLine, lineClip, playLineVoice, playVoice, stopVoice, voiceClip } from '../audio/voice';
+import { categoryForLine, lineClip, playHitokoto, playLineVoice, playVoice, setVoiceHero, stopVoice, voiceClip } from '../audio/voice';
+import { hkGreet, hkSlot } from '../npc/hitokotoTier';
 import { medalIssued, promiseRescue, promised } from '../core/rescue';
 import { G, eatMeal } from '../app/game';
 import { acceptsMeal, canHaveMeal, mealState } from '../app/meal';
@@ -136,7 +137,9 @@ type TalkOpts = { event?: BrainEvent; match?: MatchSlot; hallOpening?: boolean; 
 
 /** 会話を開いた時の最初の一言（あいさつ）。この声は間引かず毎回鳴らす（2026-12-10 本人「最初の一言・あいさつは必ず出して」） */
 const OPENING_KEYS = new Set<string>(['greeting', 'greetAgain', 'greetWary']);
-const FORCE = { force: true } as const;
+/** 会話の入口と出口の声は、フルボイスの範囲（audio/voiceScope.ts）に関係なく録音どおり鳴らす */
+const FORCE = { force: true, any: true } as const;
+const ANY = { any: true } as const;
 
 /**
  * 話しかける。生活の時間（合流の時間を含む）は、いつもの会話の前に、その人の競技の出来事への反応を一度だけ流す
@@ -214,6 +217,7 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       if (!closed && (!inMatch || hall)) hold();
     }, 400);
     holdForTalk(npc, true);
+    setVoiceHero(s.hero.gender);
     /** 相手から近づいて話しかけてきた（生活中）：最初に「ねぇねぇ」などの呼びかけ。声が届くまでは文字だけ（2026-11-30 本人の依頼） */
     const approached = opts.event?.type === 'approach' && !opts.pair;
     let calling = false;
@@ -236,7 +240,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       const firstMeet = key === 'greeting' && !opts.event && !inMatch && !s.flags.introDone && !s.flags[`introHeard_${npc}`] && !s.flags[`voice_intro_${npc}`];
       if (firstMeet && playVoice(npc, 'introduction')) s.flags[`voice_intro_${npc}`] = true;
       // その文の声が録ってあれば、それを鳴らす（2 回目のあいさつ・別れ際など。2026-12-03）
-      else if (getLang() === 'ja' && lineClip(npc, shown)) { if (!playLineVoice(npc, shown, undefined, vo)) stopVoice(); }
+      else if (getLang() === 'ja' && lineClip(npc, shown, true)) { if (!playLineVoice(npc, shown, undefined, { ...vo, any: true })) stopVoice(); }
+      else if (hkOpen(key)) { /* 一言集のあいさつ・第一声（字幕もその一言にそろえる） */ }
       else {
         // 同じ日の 2 回目からのあいさつ（greetAgain）は録音が無いので、「どうした？」などの汎用の声（hello）を鳴らす
         //（2026-12-05 本人「リビングで話しかけても一言目のボイスが出ない」。2 回目以降は字幕だけだった）
@@ -247,13 +252,25 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
         else if ((key === 'greeting' || again) && cat && getLang() === 'ja') { const c = voiceClip(npc, cat); if (c) text.textContent = c.text; }
       }
     };
+    /**
+     * 一言集（data/hitokoto.json、2026-12-11）：あいさつ・2 回目の第一声・警戒のあいさつを、時間帯と段（恋人・仲良し・ふつう・警戒）に合う短い声で。
+     * 録ってあれば鳴らして字幕をその一言にそろえ、true。録っていなければ false（今までの汎用の声に戻る）
+     */
+    const hkOpen = (key: LineKey): boolean => {
+      if (opts.event || getLang() !== 'ja') return false;
+      const keys = key === 'greeting' ? hkGreet(s, npc) : key === 'greetAgain' ? hkSlot(s, npc, 'open') : key === 'greetWary' ? ['greet_wary'] : null;
+      const hk = keys ? playHitokoto(npc, keys, s.hero.gender, undefined, FORCE) : null;
+      if (!hk) return false;
+      text.textContent = hk;
+      return true;
+    };
     /** 仲良し段の言い方（npc/closegreet.ts）。台詞ごとの声があれば鳴らし、無ければ字幕だけ */
     const closeSay = (slot: CloseSlot): boolean => {
       const cl = closeLine(s, npc, slot);
       if (!cl) return false;
       text.textContent = cl.text;
       setBust(portrait, npc, greetFace(npc));
-      if (calling || !playLineVoice(npc, cl.src, undefined, slot === 'exit' ? {} : FORCE)) { if (!calling) stopVoice(); }
+      if (calling || !playLineVoice(npc, cl.src, undefined, slot === 'exit' ? ANY : FORCE)) { if (!calling) stopVoice(); }
       return true;
     };
     /** 最初の一言のあとに続く一言：別の段にして、セリフには話者名を付け、地の文（括弧）は薄く斜めに出す（2026-12-10 本人「誰が言ってるの？」） */
@@ -1259,9 +1276,13 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       // 別れ際の一言を頭の上に出す（声があれば鳴らす。生活の時間だけ。2026-12-03）
       if (!inMatch && !strat && !hall) {
         const cl = closeLine(s, npc, 'exit');
-        const bye = cl?.text ?? say(s, npc, 'exit');
+        let bye = cl?.text ?? say(s, npc, 'exit');
+        // 録音が無ければ、一言集の別れ際（段ごと）を鳴らし、頭の上の一言もそれにそろえる（2026-12-11）
+        if (!playLineVoice(npc, cl?.src ?? (getLang() === 'ja' ? bye : undefined), undefined, ANY) && getLang() === 'ja') {
+          const hk = playHitokoto(npc, hkSlot(s, npc, 'bye'), s.hero.gender);
+          if (hk) bye = hk;
+        }
         A.bubble = { text: bye, until: s.simTime + 3200 };
-        playLineVoice(npc, cl?.src ?? (getLang() === 'ja' ? bye : undefined));
       }
     }, 'talk-x');
     const el = h('div', { class: `overlay ${inMatch && !hall ? '' : 'clear'} dlg-screen` }, portrait, info, talkCmdRow(menu, leaveX), box);
@@ -1274,7 +1295,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       stopVoice();
       const cc = closeLine(s, npc, 'callout');
       if (cc) playLineVoice(npc, cc.src, undefined, FORCE);
-      else playVoice(npc, 'callout', undefined, FORCE);
+      // 呼びかけ（ねえねえ・なあ など）は一言集から段に合わせて。録っていなければ今までの呼びかけの声
+      else if (!playHitokoto(npc, hkSlot(s, npc, 'call'), s.hero.gender, undefined, FORCE)) playVoice(npc, 'callout', undefined, FORCE);
     }
     if (opts.event?.proposal) void incoming(opts.event.proposal).then(() => !closed && buildMenu());
     else if (hall && opts.hallOpening && hall.hooks.opening) { buildMenu(); void hall.hooks.opening(npc, hallApi).then(() => !closed && buildMenu()); }
