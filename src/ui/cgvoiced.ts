@@ -4,7 +4,8 @@
  *   声が無い・音声 OFF の時も、字幕と図だけで進められる（ui/voicetut.ts）。
  * - 段階：題 → ①門を 1 つ選ぶ → ②赤・青の定員 → ③白 → 相談と約束 → ④締切と一斉公開 → ⑤⑥ラウンドごとの条件・合計と同点 → 練習。
  *   声の 7 段落目が「ラウンドごとに変わる」と「合計と同点」を続けて話すので、⑤と⑥は 1 画面にして、声に合わせて順に光らせる。
- * - 例は 12 人・第 1 ラウンドの条件（赤 4 人 → 全員 0 点、青 5 人 → 各 2 点、白 3 人 → 各 1 点）。顔が門へ動き、得点が出る。
+ * - 例はその日の人数・第 1 ラウンドの条件（2026-12-11 から。DAY3 の 10 人なら定員も 10 人の値。赤は定員＋1 で全員 0 点、青は定員ちょうど、残りは白）。顔が門へ動き、得点が出る。
+ * - 話し合いの段階は、考える・動く時間の 3 つの行動（行き先を聞く／組む／組んだ相手と会議）を見せる（声 05 はそのまま、図だけ 2026-12-11 に作り直し）。
  * - 図は決まった大きさ（1080×470）の中に、門の札・人数と結果・顔を別々の場所に置く（重ねない）。画面が狭ければ全体を縮める。
  * - 最後は成績に関係しない練習：門を押す → 選び直す → 確定 → 一斉公開。
  */
@@ -14,8 +15,9 @@ import { gateName } from '../core/day1proto';
 import { ALL_IDS } from '../data/characters';
 import { getLang, t } from '../i18n/i18n';
 import { CG_CONF, GATES, capFor, capOf, durText, ptsOf, type Gate, type RoundConf } from '../matches/cg';
-import { emblem, face } from './art';
+import { day12, emblem, face } from './art';
 import { button, h } from './dom';
+import './games/cgreveal.css';
 import { focus as vtFocus, type TutCtx, type VoicedGuide } from './voicetut';
 
 /** 説明の段階で目立たせる（指の絵は出さない。指は操作を求める練習だけ） */
@@ -121,27 +123,36 @@ class GateStage {
   }
 }
 
-/** 例の 12 人（大会の参加者。足りなければ全員から） */
+/** 例の人数（その日の参加者。DAY3 は 10 人。足りなければ全員から 12 人まで） */
 function twelve(ctx: TutCtx): string[] {
   const base = (ctx.players?.length ? ctx.players : ALL_IDS) as string[];
   const list = base.includes('hero') ? ['hero', ...base.filter((x) => x !== 'hero')] : [...base];
+  if (ctx.players?.length) return list;
   for (const id of ALL_IDS) if (list.length < 12 && !list.includes(id)) list.push(id);
   return list.slice(0, 12);
 }
 
-/** 第 1 ラウンドの例の割り振り：赤 4・青 5・白 3（主人公は青） */
-function example(ids: string[]): Record<Gate, string[]> {
+/** その日の人数での第 1 ラウンドの条件（定員は matches/cg.ts の capFor で人数に合わせる。DAY1 の 12 人の表のままにしない） */
+function roundOne(n: number): RoundConf {
+  const r = CG_CONF.rounds[0] as RoundConf;
+  return { red: { ...r.red, cap: capFor(r.red.cap, n) }, blue: { ...r.blue, cap: capFor(r.blue.cap, n) }, white: r.white };
+}
+
+/** 第 1 ラウンドの例の割り振り：赤は定員＋1（全員 0 点）、青は定員ちょうど（主人公は青）、残りは白 */
+function example(ids: string[], c: RoundConf): Record<Gate, string[]> {
   const others = ids.filter((x) => x !== 'hero');
   const hero = ids.includes('hero') ? ['hero'] : [];
-  const blue = [...hero, ...others.slice(0, 5 - hero.length)];
-  const rest = others.slice(5 - hero.length);
-  return { red: rest.slice(0, 4), blue, white: rest.slice(4, 7) };
+  const nRed = Math.min(c.red.cap + 1, Math.max(0, ids.length - 2));
+  const nBlue = Math.max(1, Math.min(c.blue.cap, ids.length - nRed - 1));
+  const blue = [...hero, ...others.slice(0, nBlue - hero.length)];
+  const rest = others.slice(nBlue - hero.length);
+  return { red: rest.slice(0, nRed), blue, white: rest.slice(nRed) };
 }
 
 export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
-  const c0 = CG_CONF.rounds[0] as RoundConf;
   const ids = twelve(ctx);
-  const ex = example(ids);
+  const c0 = roundOne(ids.length);
+  const ex = example(ids, c0);
   const summary = () => t('vt.cg.summary', { r: ex.red.length, b: ex.blue.length, bp: ptsOf(c0, 'blue'), w: ex.white.length, wp: ptsOf(c0, 'white') });
   const stage = () => new GateStage(c0, ids);
   return {
@@ -157,7 +168,7 @@ export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
         id: 'choose', title: t('vt.cg.tChoose'),
         build: () => {
           const st = stage();
-          return { el: st.el, cues: [{ at: 0, run: () => { st.reset(); st.say(t('vt.cg.twelve')); focus(st.el, '.cgv-head'); } }] };
+          return { el: st.el, cues: [{ at: 0, run: () => { st.reset(); st.say(t('vt.cg.twelve', { n: ids.length })); focus(st.el, '.cgv-head'); } }] };
         },
       },
       {
@@ -197,12 +208,16 @@ export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
         // 開始までの話し合い（声 05 は 2026-11-29 本人の録り直し）：協力も駆け引きも自由。約束は守られるとは限らない。最後は自分で選ぶ
         id: 'talk', title: t('vt.cg.tTalk'),
         build: () => {
-          const card = (k: string, big: string, small: string) => h('div', { class: 'tg-fact cgv-fact', 'data-f': k }, h('b', null, big), h('small', null, small));
-          const el = h('div', { class: 'tg-facts vt-facts cgv-facts' },
-            card('talk', t('vt.cg.startIn', { t: durText(CG_CONF.consultSec) }), t('vt.cg.fTalk')),
-            card('promise', '？', t('vt.cg.fPromise')),
-            card('self', '1', t('vt.cg.fSelf')));
-          return { el, cues: [{ at: 0.02, run: () => focus(el, '[data-f="talk"]') }, { at: 0.42, run: () => focus(el, '[data-f="promise"]') }, { at: 0.72, run: () => focus(el, '[data-f="self"]') }] };
+          // 考える・動く時間にできる 3 つ（2026-12-11 本人の形）：行き先を聞く／組む／組んだ相手と会議。下に「約束は守られるとは限らない・最後は自分」
+          const act = (k: string, ic: string, big: string, small: string) => h('div', { class: 'tg-fact cgv-fact cgv-act', 'data-f': k }, day12(ic, 'cgv-act-ic'), h('b', null, big), h('small', null, small));
+          const el = h('div', { class: 'col cgv-talkfig' },
+            h('div', { class: 'cgv-time', 'data-f': 'talk' }, h('b', null, t('vt.cg.startIn', { t: durText(CG_CONF.consultSec) })), h('small', null, t('vt.cg.fTalk'))),
+            h('div', { class: 'tg-facts vt-facts cgv-facts' },
+              act('ask', 'cmd_gate_ask', t('vt.cg.aAsk'), t('vt.cg.aAskNote')),
+              act('team', 'cmd_gate_coop', t('vt.cg.aTeam'), t('vt.cg.aTeamNote')),
+              act('meet', 'cmd_gate_request', t('vt.cg.aMeet'), t('vt.cg.aMeetNote'))),
+            h('div', { class: 'cgv-warn', 'data-f': 'promise' }, h('b', null, t('vt.cg.fPromise')), h('span', null, t('vt.cg.fSelf'))));
+          return { el, cues: [{ at: 0.02, run: () => focus(el, '[data-f="talk"]') }, { at: 0.18, run: () => focus(el, '[data-f="ask"], [data-f="team"], [data-f="meet"]') }, { at: 0.55, run: () => focus(el, '[data-f="promise"]') }] };
         },
       },
       {
@@ -260,8 +275,9 @@ export function cgVoiced(ctx: TutCtx = {}): VoicedGuide {
           let changed = false;
           let locked = false;
           const npcs = ids.filter((x) => x !== 'hero');
-          // ほかの 11 人の選択（練習用に決めておく）：赤 2・青 4・白 5。どの門を選んでも定員は超えない
-          const plan: Record<Gate, string[]> = { red: npcs.slice(0, 2), blue: npcs.slice(2, 6), white: npcs.slice(6) };
+          // ほかの人の選択（練習用に決めておく）：赤と青は定員より 1 人少なく、残りは白。どの門を選んでも定員は超えない
+          const nr = Math.max(0, c0.red.cap - 1), nb = Math.max(0, c0.blue.cap - 1);
+          const plan: Record<Gate, string[]> = { red: npcs.slice(0, nr), blue: npcs.slice(nr, nr + nb), white: npcs.slice(nr + nb) };
           const st = new GateStage(c0, ids, { onPick: (g) => choose(g), poolW: 840 });
           const confirm = button(t('vt.cg.confirm'), () => lock(), { kind: 'primary', disabled: true, cls: 'cgv-confirm' });
           st.el.append(confirm);

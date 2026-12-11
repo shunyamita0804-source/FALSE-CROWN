@@ -70,6 +70,7 @@ const fs = require('node:fs');
           ark: m ? { phase: m.phase, round: m.round, council: m.council ? `${m.round}:${m.council.phase}` : null, done: m.phase === 'done' || !!m.winner } : null,
           top: window.__fc.layer().top,
           heroAlive: m ? !!m.p.hero?.alive : true,
+          bgm: window.__fc.Sound.bgmId,
         };
       }).catch((e) => ({ err: String(e) }));
       if (st.err) { await page.waitForTimeout(200); continue; }
@@ -88,6 +89,8 @@ const fs = require('node:fs');
           if (seen.councilShots < 6) { seen.councilShots++; await shot(`c${String(seen.councilShots).padStart(2, '0')}-${st.ark.council.replace(':', '-')}`); }
         }
         if (st.ark.done) seen.arkDone = true;
+        (seen.bgm ??= {})[st.ark.council ? 'council-' + st.ark.council.split(':')[1] : st.ark.phase] ??= new Set();
+        seen.bgm[st.ark.council ? 'council-' + st.ark.council.split(':')[1] : st.ark.phase].add(st.bgm);
         if (st.ark.phase === 'explore' && !st.heroAlive && !seen.spectator) { seen.spectator = true; await page.waitForTimeout(600); await shot('spectator'); }
       }
       if (Date.now() - lastLog > 4000) { lastLog = Date.now(); console.log('…', JSON.stringify(st)); }
@@ -134,6 +137,9 @@ const fs = require('node:fs');
     check('ARK が終わり最終結果が出た', seen.arkDone && seen.final);
     check('大会の結果が入り棟分けされた', !!(seen.houses && seen.houses.main > 0 && seen.houses.prison === 4), JSON.stringify(seen.houses));
     check('ARK の後、DAY2 の奈落マッチか消灯後の「DAY2 終了」まで進んだ', !!(seen.prison || (seen.limit && seen.limit.day === 2)), seen.prison ? '奈落マッチの画面（主人公が奈落棟）' : JSON.stringify(seen.limit));
+    const bg = Object.fromEntries(Object.entries(seen.bgm || {}).map(([k, v]) => [k, [...v]]));
+    const only = (k, id) => !bg[k] || bg[k].every((b) => b === id);
+    check('BGM：探索は Deep Haze（match_ark）、会議はいつもの競技の曲（match_main）、投票は重い曲（ark_vote）', only('explore', 'match_ark') && only('council-agenda', 'match_main') && only('council-nemawashi', 'match_main') && only('council-vote', 'ark_vote') && !!bg['council-agenda'], JSON.stringify(bg));
     check('ブラウザのエラーなし', errors.length === 0, errors.slice(0, 3).join(' | '));
   } catch (e) {
     await shot('failure');

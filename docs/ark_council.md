@@ -123,4 +123,4 @@
 ## 残り
 
 - 時間帯は今は3つ（始まってすぐ／真ん中あたり／終わりぎわ）。
-- 音は BGM（会議中は match_ark、投票・結果は ark_vote）と仮の効果音（tools/se/ark_council_se.py、未試聴）。
+- 音は BGM（12-11 夜の本人：探索の間だけ Deep Haze＝match_ark、死亡発表と会議の状況・議題・根回しはいつもの競技の曲＝match_main、投票・結果は重い ark_vote）と仮の効果音（tools/se/ark_council_se.py、未試聴）。
