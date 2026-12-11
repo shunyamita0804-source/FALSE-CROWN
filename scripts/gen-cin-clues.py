@@ -76,10 +76,32 @@ def fits(t, tags, clue):
   if m: return ch[-1] == m.group(1)
   return clue in tags
 
+# お題の言い換えでしかないヒント（2026-12-11 本人の実機：お題「虫」で、チーム C の赤の 1 つ目のヒントが「虫」だった）。
+# お題は全チームに見えているので、同じ中身のヒントは何も絞れない。ここに挙げた言葉と、候補の全部に当てはまる言葉はヒントに使わない
+TOPIC_SAME = {
+  '夏のもの': ['夏'], '冬のもの': ['冬', '冬に使う', '冬に見かける'], '甘いもの': ['甘い'], 'ごはん': ['食べ物'],
+  '遊園地': ['遊園地にある'], '乗り物': ['乗り物'], '学校': ['学校で使う'], '空のもの': ['空に見える'],
+  '動物園': ['動物', '動物園にいる'], '大昔の生き物': ['大昔の生き物'], '虫': ['虫', '生き物'], '音楽': ['音楽'],
+  '行事': ['行事', '日本の行事'], '町': ['町にある'], 'スポーツ': ['スポーツ'], '昔の日本': ['昔の日本'],
+}
+
+def topic_of(qid):
+  for (_tid, name, ids) in TOPICS:
+    if qid in ids: return name
+  return None
+
 def assign(qid, ans, attrs, cands):
   n = len(ans)
   pool = [(ans, [a[0] for a in attrs.values()])] + [(t, [attrs[k][0] for k in ks]) for (t, ks) in cands if len(t) == n]
   sem = [a for a in attrs.values()]
+  # お題の言い換えは使わない（お題は全員に見えているので何も絞れない）。
+  # 候補の全部に当てはまるだけの言葉（「人」など）は外さない：遊ぶ人には候補の一覧は見えず、「人」でも十分に絞れるため
+  tp = topic_of(qid)
+  if tp is not None:
+    same = set(TOPIC_SAME.get(tp, []))
+    sem2 = [a for a in sem if a[0] not in same]
+    if len(sem2) >= 6: sem = sem2
+    else: print(f'{qid}: お題の言い換えを外すとヒントが足りない（そのまま）', file=sys.stderr)
   let = letters(ans)
   memo = {}
   def cnt(cl):
@@ -87,6 +109,8 @@ def assign(qid, ans, attrs, cands):
     if k not in memo: memo[k] = sum(1 for (t, tg) in pool if all(fits(t, tg, c) for c in cl))
     return memo[k]
   broad = [a for a in sem if cnt([a[0]]) >= 4]
+  # 広いヒントが 3 つに足りない時（お題の言い換えを外した問題）は、残す候補の多い順に足す
+  if len(broad) < 3: broad += sorted([a for a in sem if a not in broad], key=lambda a: -cnt([a[0]]))[:3 - len(broad)]
   rng = random.Random(qid)
   best = None
   for _ in range(15000):

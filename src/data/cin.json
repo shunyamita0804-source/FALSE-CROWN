@@ -34,7 +34,9 @@
     "contribution": { "20": [8, 4, 4, 4], "12": [6, 2, 2, 2], "8": [5, 1, 1, 1] },
     "verdictAt": "room",
     "crossTalk": "desk",
-    "dealPay": true
+    "dealPay": true,
+    "_othersMarksNote": "ほかのチームの○×を会議室の壁に回答のたびに出すか（2026-12-11 本人の実機「他のチームの○×がつかない」。false で前の形＝答え合わせまで「回答済み」だけ）。答えの言葉は出さない",
+    "othersMarks": true
   },
   "npc": {
     "_note": "CPU の推理と交渉の係数（仮。自動対戦で決める）",

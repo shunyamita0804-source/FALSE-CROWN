@@ -21,7 +21,7 @@ import { shiriOpen, shiriStart, type ShiriState } from '../../core/cin_shiri';
 
 const EMILY = 'npc_09_asahina' as CharId;
 import { tn } from '../../npc/speech';
-import { bondOf, cinLaneQuestion, clueFits, clueOf, dealsOf, LANES, qnOf, STAGES, type CinMove, type CinState, type TeamId } from '../../matches/cin';
+import { bondOf, cinLaneQuestion, clueFits, clueOf, dealsOf, LANES, othersMarks, qnOf, STAGES, type CinMove, type CinState, type TeamId } from '../../matches/cin';
 import { genderOf, heroOptions, npcInitiative, npcReply, openAsk, personaOf, readMs, roll, thread, typeMs, unreadAll, unreadFrom, type PmEffect, type PmLine, type PmOption, type PmScene, type PmWho } from '../../core/cin_pm';
 import { face } from '../art';
 import { closeLayer, fmtTime, h, openLayer, topLayer, type Layer } from '../dom';
@@ -198,6 +198,13 @@ export function cinPm(d: PmDeps) {
       gaveClue: (id) => (st.xhints ?? []).some((x) => x.q === st.qi && x.stage === st.stage && (x.lane ?? 0) === lane() && x.from === 'hero' && x.to === id),
       traded: (id) => (st.xhints ?? []).some((x) => x.q === st.qi && x.stage === st.stage && ((x.from === 'hero' && x.to === id) || (x.from === id && x.to === 'hero'))),
       gotClue: (id) => (st.xhints ?? []).some((x) => x.q === st.qi && x.stage === st.stage && (x.lane ?? 0) === lane() && x.from === id && x.to === 'hero'),
+      // 教えるのは同じ相手に 1 ラウンド 1 回まで・答えは答えごとに 1 回（2026-12-11 本人の実機：教えるたびにお礼を言われて何度もやり取りできた）
+      gaveRound: (id) => (st.xhints ?? []).some((x) => x.q === st.qi && x.stage === st.stage && x.from === 'hero' && x.to === id) || st.tips.some((x) => x.q === st.qi && x.stage === st.stage && x.from === 'hero' && x.to === id),
+      toldAnswer: (id) => st.tips.some((x) => x.q === st.qi && (x.lane ?? 0) === lane() && x.from === 'hero' && x.to === id),
+      // 「答え分かったんでしょ」は、当てたと分かっている時だけ（壁の○、または本人から「もう解けた」と聞いた）
+      seesSolved: (id) => othersMarks() || thread(st, 'hero', id).some((m) => m.from === id && m.q === st.qi && m.key === 'cin.pm.n.howDone'),
+      askedAnswer: (id) => thread(st, 'hero', id).some((m) => m.from === 'hero' && m.q === st.qi && m.act === 'h.askAnswer' && Number(m.vars?._ln ?? 0) === lane()),
+      gotAnswer: (id) => st.tips.some((x) => x.q === st.qi && (x.lane ?? 0) === lane() && x.from === id && x.to === 'hero'),
       pactTo: (id) => (st.pacts ?? []).some((x) => x.q === st.qi && x.stage === st.stage && x.who === 'hero' && x.back === id),
       pactFrom: (id) => (st.pacts ?? []).some((x) => x.q === st.qi && x.stage === st.stage && x.who === id && x.back === 'hero'),
       dinner: M.dinner,
@@ -565,23 +572,42 @@ export function cinPm(d: PmDeps) {
     if (!th.length && !notes.length) out.push(h('div', { class: 'pm-sys dim' }, t('cin.pm.empty')));
     return out;
   };
+  const optBtn = (x: CharId, o: PmOption, chip: boolean) => h('button', { class: `pm-opt${o.id.endsWith('Lie') ? ' lie' : ''}`, onclick: () => pick(x, o) },
+    h('small', { class: `pm-tag ${tagColor(o.tag)}` }, t(`cin.pm.tag.${o.tag}`)), h('span', null, chip ? laneChip(lane()) : null, t(o.key, { ...nameVars(x), ...dv(o.vars) })));
+  /** 答えの話（候補・ヒント・答え）の選択肢か。届いた問いかけへの返事は除く */
+  const isLaneOpt = (o: PmOption) => LANE_KEY.test(o.key) && !o.re;
+  /** その答えについて、いま送れる答えの話があるか（タブの点） */
+  const laneHas = (x: CharId, l: number): boolean => withLane(l, () => heroOptions(S(), scene(), x).some(isLaneOpt));
   const choices = (x: CharId): HTMLElement => {
     const st = S();
     const waiting = M.reading.has(x) || M.typing.has(x);
     const opts = !drawn() || waiting || st.phase === 'done' ? [] : heroOptions(st, scene(), x);
     if (!opts.length) return h('div', { class: 'pm-wait' }, waiting ? t('cin.pm.wait') : t('cin.pm.none'));
-    return h('div', { class: 'pm-opts-wrap' }, opts.some((o) => LANE_KEY.test(o.key) && !o.re) ? lanePick() : null, h('div', { class: 'pm-opts' }, ...opts.map((o) => h('button', { class: `pm-opt${o.id.endsWith('Lie') ? ' lie' : ''}`, onclick: () => pick(x, o) },
-      h('small', { class: `pm-tag ${tagColor(o.tag)}` }, t(`cin.pm.tag.${o.tag}`)), h('span', null, LANE_KEY.test(o.key) && st.phase === 'answer' ? laneChip(lane()) : null, t(o.key, { ...nameVars(x), ...dv(o.vars) }))))));
+    // 答えの話は「どの答えの話？」のタブの下にまとめ、ほかの話（会う・誘い・雑談など）とは分ける。
+    // 前は小さな丸い札が選択肢の上にあるだけで、押すと選択肢が変わると分かりにくかった（2026-12-11 本人の実機）。
+    // 見ている答えに送れる物が無くても、ほかの答えにあればタブは出す（前は選択肢ごと消えて切り替えられなかった）
+    const tabs = !opts.some((o) => o.re !== undefined) && st.phase === 'answer' && LANES >= 2 && d.team('hero') ? Array.from({ length: LANES }, (_, l) => laneHas(x, l)) : null;
+    const laneOpts = opts.filter(isLaneOpt);
+    const rest = opts.filter((o) => !isLaneOpt(o));
+    const box = tabs && tabs.some(Boolean) ? h('div', { class: `pm-lanebox lc${lane()}` }, lanePick(tabs),
+      laneOpts.length ? h('div', { class: 'pm-opts pm-opts-lane' }, ...laneOpts.map((o) => optBtn(x, o, st.phase === 'answer'))) : h('div', { class: 'pm-lane-none' }, t('cin.pm.laneNone', { lane: laneName(lane()) }))) : null;
+    const list = box ? rest : opts;
+    return h('div', { class: 'pm-opts-wrap' }, box,
+      list.length ? h('div', { class: 'pm-opts' }, box ? h('div', { class: 'pm-opts-head' }, t('cin.pm.otherHead')) : null, ...list.map((o) => optBtn(x, o, !box && isLaneOpt(o) && st.phase === 'answer'))) : null);
   };
-  /** どの答えの話か（答えが 2 つ以上で、相談中だけ）。押すと選択肢がその答えの物に変わる */
-  const lanePick = (): HTMLElement | null => {
+  /**
+   * どの答えの話か（答えが 2 つ以上で、相談中だけ）。押すと下の選択肢がその答えの物に変わる。
+   * 横いっぱいのタブにし、各タブに「自分のチームが当てた」「送れる話がある」を小さく出す
+   */
+  const lanePick = (has: boolean[]): HTMLElement | null => {
     const st = S();
-    if (st.phase !== 'answer' || LANES < 2 || !d.team('hero')) return null;
     const cur = lane();
-    return h('div', { class: 'pm-lanes' }, h('small', null, t('cin.pm.laneQ')), ...Array.from({ length: LANES }, (_, l) => {
-      const q0 = cinLaneQuestion(st, l);
-      return h('button', { class: `pm-lane-btn lc${l}${l === cur ? ' on' : ''}`, 'aria-pressed': l === cur ? 'true' : 'false', onclick: () => { pmLane = { lane: l, at: `${st.qi}:${st.stage}` }; sig = ''; render(); } }, laneName(l, q0 ? [...q0.answer].length : 0));
-    }));
+    const mine = st.teams.find((x) => x.members.includes('hero'));
+    return h('div', { class: 'pm-lanes' }, h('span', { class: 'pm-lanes-q' }, t('cin.pm.laneQ')), h('div', { class: 'pm-lane-tabs', role: 'tablist' }, ...Array.from({ length: LANES }, (_, l) => {
+      const solved = mine?.lanes?.[l]?.status === 'solved';
+      return h('button', { class: `pm-lane-btn lc${l}${l === cur ? ' on' : ''}${has[l] ? '' : ' dim'}`, role: 'tab', 'aria-selected': l === cur ? 'true' : 'false', onclick: () => { pmLane = { lane: l, at: `${st.qi}:${st.stage}` }; sig = ''; render(); } },
+        h('b', null, t('cin.pm.laneTab', { lane: laneName(l) })), h('small', null, solved ? t('cin.pm.laneSolved') : has[l] ? t('cin.pm.laneHas') : t('cin.pm.laneEmpty')));
+    })));
   };
   let sig = '';
   // 指が画面に触れている間は描き直さない（押した瞬間にボタンが作り直されると、その一押しが消える。2026-12-04 本人「×が反応しなかった」）

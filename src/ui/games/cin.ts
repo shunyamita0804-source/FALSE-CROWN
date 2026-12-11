@@ -11,7 +11,7 @@ import { Sound } from '../../audio/audio';
 import { buildCtx } from '../../core/runner';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { CIN, cinOpinion, cinTeamOf, fallbackAlloc, lanePoints, norm, OBJECT_REASONS, STAGES, type CinCand, type CinLog, type CinMove, type CinSight, type CinState, type CinTeam, type CinView, type TeamId } from '../../matches/cin';
+import { CIN, cinOpinion, cinTeamOf, fallbackAlloc, lanePoints, lenFits, nearSame, norm, OBJECT_REASONS, STAGES, type CinCand, type CinLog, type CinMove, type CinSight, type CinState, type CinTeam, type CinView, type TeamId } from '../../matches/cin';
 import { face } from '../art';
 import { tn } from '../../npc/speech';
 import { getLang } from '../../i18n/i18n';
@@ -422,6 +422,29 @@ async function proposeFlow(v: CinView, ui: MatchUi): Promise<void> {
   if (!text) return;
   // ×だった言葉はもう出せない（2026-12-10 本人：×の答えだけ次のラウンドで探る）
   if (miss.some((x) => norm(x) === norm(text))) { toast(t('cin.proposeMissed', { text }), 'info', 2800); return; }
+  // 伏せ字と文字数が合わない言葉は出せない・1 文字違いの案がもうあれば、それに乗るか聞く（2026-12-11 本人の実機：
+  // 「ナナツホシテントウ」と「ナナホシテントウ」が並んで票が割れ、回答できなかった）
+  const st = ui.slot.state as CinState;
+  if (!lenFits(st, v.lane, text)) { toast(t('cin.proposeLen', { text, n }), 'info', 3200); return; }
+  const near = v.cands.find((c) => (c.lane ?? 0) === v.lane && !c.out && norm(c.text) !== norm(text) && nearSame(c.text, text));
+  if (near) {
+    const go = await choose<'join' | 'new' | null>(t('cin.proposeNearTitle'), h('div', { class: 'small' }, t('cin.proposeNear', { text, near: near.text })), [
+      { label: t('cin.proposeNearJoin', { near: near.text }), value: 'join', kind: 'primary' },
+      { label: t('cin.proposeNearNew', { text }), value: 'new' },
+      { label: t('common.cancel'), value: null },
+    ], { pauses: false, cancel: null });
+    if (!go) return;
+    if (go === 'join') {
+      const c2 = await choose<number | null>(t('cin.confTitle', { text: near.text }), h('div', { class: 'small dim' }, t('cin.confLead2')), [
+        { label: `${t('cin.conf3')}（3）`, value: 3, kind: 'primary' },
+        { label: `${t('cin.conf2')}（2）`, value: 2 },
+        { label: `${t('cin.conf1')}（1）`, value: 1 },
+        { label: t('common.cancel'), value: null },
+      ], { pauses: false, cancel: null });
+      if (c2) ui.submit({ t: 'support', cid: near.id, conf: c2, lane: v.lane } satisfies CinMove);
+      return;
+    }
+  }
   // 確信度 1・2・3 を選ぶ（2026-12-06 本人：選べなかった。12-05 に一度省いたのを、1 押しで戻した）。
   // 3 は、推理の得意な仲間ほど信用より中身で判断して乗ってくる（matches/cin.ts の npcThink）
   const conf = await choose<number | null>(t('cin.confTitle', { text }), h('div', { class: 'small dim' }, t('cin.confLead2')), [

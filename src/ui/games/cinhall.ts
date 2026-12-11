@@ -564,7 +564,7 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const hv = eng.view(slot.state, 'hero') as CinView;
       const who = hv.clueMode && x !== team('hero') ? tm?.members[0] : undefined;
       const v = who ? (eng.view(slot.state, who) as CinView) : hv;
-      const prog = st().teams.map((y) => `${y.id}${y.sent ?? ''}${y.adopted.map((z) => (z.ok ? 1 : 0)).join('')}${y.lanes.map((z) => (z.pick ? 'p' : '-')).join('')}`).join('/');
+      const prog = st().teams.map((y) => `${y.id}${y.sent ?? ''}${y.adopted.map((z) => (z.ok ? 1 : 0)).join('')}${y.lanes.map((z) => `${z.pick ? 'p' : '-'}${z.status[0]}${z.miss?.length ?? 0}`).join('')}`).join('/');
       return { key: `cin:${st().qi}:${st().stage}:${phase()}:${tm?.status}:${tm?.cands.length}:${prog}:${v.mask}:${v.hints.length}`, build: () => wallBoard(st(), x, v) };
     });
   }
