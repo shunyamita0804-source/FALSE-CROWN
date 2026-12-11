@@ -72,6 +72,14 @@ export const SE = {
   // 番組の人気ランキングで行が 1 つずつ出る時の「ジャン！」と、一位の「ジャジャーン！」。tools/se/tv_rank_se.py で作った自作の音（2026-12-11、仮）
   rank: ['tv_rank'],
   rankTop: ['tv_rank_top'],
+  // PANDEMIC ARK の会議（2026-12-11、tools/se/ark_council_se.py で作った自作の音、仮）：投票の始まりの「ドーン」と鐘・投票先を選ぶ「トン」・追放・追放なし・約束破りに気づく
+  akcBell: ['akc_bell'],
+  akcBallot: ['akc_ballot'],
+  akcExile: ['akc_exile'],
+  akcSpared: ['akc_spared'],
+  akcBetray: ['akc_betray'],
+  akcClaim: ['akc_claim'],
+  akcCounter: ['akc_counter'],
 } as const;
 export type SeName = keyof typeof SE;
 

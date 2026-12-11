@@ -5,7 +5,8 @@
 import { h, button, openLayer, closeLayer, closeX } from '../dom';
 import { councilCreate, councilSkip, councilTick, type CRole, type CouncilState } from '../../matches/ark_council';
 import { councilScenario, type CScene } from '../../matches/ark_council_scenario';
-import { councilSig, renderCouncil, updateCouncilClock, type CouncilUi } from './arkcouncil';
+import { councilSig, councilSounds, renderCouncil, updateCouncilClock, type CouncilSoundMemo, type CouncilUi } from './arkcouncil';
+import { Sound } from '../../audio/audio';
 
 export function openArkCouncilPreview(): void {
   let role: CRole = 'citizen';
@@ -13,6 +14,8 @@ export function openArkCouncilPreview(): void {
   let seed = (Date.now() % 100000) + 1;
   let timer = 0;
   let speed = 1;
+  // 試作でも本番の ARK と同じ曲を鳴らす（会議＝ark_council、投票＝ark_vote）。閉じたら開く前の曲に戻す（2026-12-11）
+  const prevBgm = Sound.bgmId;
   const host = h('div', { class: 'overlay solid akc-host' });
   const layer = openLayer(host, { name: 'arkCouncilPreview', pausesClock: true });
   const stop = () => {
@@ -22,6 +25,7 @@ export function openArkCouncilPreview(): void {
   const quit = () => {
     stop();
     closeLayer(layer);
+    Sound.bgm(prevBgm);
   };
 
   const setup = () => {
@@ -46,6 +50,7 @@ export function openArkCouncilPreview(): void {
   const start = () => {
     const s: CouncilState = councilCreate(councilScenario(seed, { heroRole: role, scene, heroName: 'アレックス', heroGender: 'm', maxTopics: 1 }));
     const ui: CouncilUi = {};
+    const memo: CouncilSoundMemo = { topics: 0 };
     let sig = '';
     let root: HTMLElement | null = null;
     const extra = () =>
@@ -73,8 +78,10 @@ export function openArkCouncilPreview(): void {
       const dt = Math.min(1000, t - last) * speed;
       last = t;
       if (s.phase !== 'result') councilTick(s, dt);
+      councilSounds(s, memo);
       draw();
     }, 250);
+    councilSounds(s, memo);
     draw(true);
   };
   setup();
