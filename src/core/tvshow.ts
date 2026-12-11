@@ -137,6 +137,8 @@ export interface TvState {
   goukon?: GoukonResult;
   /** 館の固定カメラに映ったこと（夜ごと。翌朝の番組で流れる。2026-12-10） */
   cam?: Record<number, CamClip[]>;
+  /** 脱落者インタビューの最後のひと言（日ごと。翌朝の番組の「昨夜、館を去った」で流す。app/elimInterview.ts、2026-12-11） */
+  elimWord?: Record<number, { who: CharId; text: string }>;
 }
 
 /**
@@ -279,7 +281,11 @@ export function palFrame(s: GameState, hl: Highlight): boolean {
 export function hlTexts(s: GameState, hl: Highlight): { telop: string; lines: TvLine[]; comments: string[] } {
   const H = TV_DATA.highlights[hl.kind];
   const pal = H.pal && palFrame(s, hl) ? H.pal : null;
-  return { telop: H.telop, lines: pal?.lines ?? H.lines, comments: pal?.comments ?? H.comments };
+  const lines = pal?.lines ?? H.lines;
+  // 脱落：インタビューで残した最後のひと言を、MC が紹介してから流す（2026-12-11 本人「脱落を物語に」）
+  const word = hl.kind === 'elim' ? tvOf(s).elimWord?.[s.day - 1] : undefined;
+  if (word && word.who === hl.a && TV_DATA.elimWord) return { telop: H.telop, lines: [...lines.slice(0, 1), { ...TV_DATA.elimWord, t: TV_DATA.elimWord.t.replace('{text}', word.text) }, ...lines.slice(1)], comments: pal?.comments ?? H.comments };
+  return { telop: H.telop, lines, comments: pal?.comments ?? H.comments };
 }
 
 /**
@@ -650,5 +656,7 @@ interface TvData {
     match: string; matchNone: string; matchHero: TvLine[]; matchHeroLines: Record<string, TvLine[]>; heroMissed: TvLine[]; heroChosenBy: string; jealous: TvLine[]; close: TvLine[]; toastDone: string; fieldTitle: string;
     go: string; skip: string; skipHint: string; seatHint: string;
   };
+  /** 脱落者インタビューの最後のひと言を紹介する MC の台詞（{text}） */
+  elimWord?: TvLine;
   studioIntro: string; studioIntroPrison: string; rankTitle: string; votes: string; new: string; skip: string; onair: string;
 }

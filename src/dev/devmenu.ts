@@ -40,7 +40,7 @@ import { CONFIG, scheduleFor } from '../data/config';
 import { t } from '../i18n/i18n';
 import { morningLeft, phaseDuration } from '../core/clock';
 import { CATALOG, isImplemented, MATCHES } from '../matches/registry';
-import { deleteSave, hasSave, saveMeta } from '../save/save';
+import { deleteSave, hasSave, loadGame, saveMeta } from '../save/save';
 import { NIGHT_PATTERNS, setHeroGender } from '../ui/art';
 import { ENDING_RULE, moveToHouses, startMorning } from '../core/tournament';
 import { ROOMS, ROOM_IDS, isPendingLock, isRetired } from '../world/maps';
@@ -116,7 +116,8 @@ async function testMatch(id: string): Promise<void> {
  */
 // フラッグ・フラッシュの奈落版 Q02 も DAY2 に（本人 2026-12-01「奈落マッチにフラッシュフラッグも入れて」）
 // DAY3 の奈落棟も 4 人。4 人で遊べる候補のうち、DAY1・DAY2 で使っていない奈落版 2 本（2026-12-02、Claude の選択。本番は全体から抽選）
-const PLAY_PRISON: Record<1 | 2 | 3, string[]> = { 1: ['p01', 'p02'], 2: ['p03', 'p04', 'q02'], 3: ['q03', 'q05'] };
+// 2026-12-11 本人「奈落マッチは絞る」：DAY1・DAY2 は本番でもナンバー・リレーとツイン・リンクだけ（lineup.json の prison.focus）。DAY3 以降は今まで通り全体から抽選
+const PLAY_PRISON: Record<1 | 2 | 3, string[]> = { 1: ['q05', 'q03'], 2: ['q03', 'q05'], 3: ['p01', 'p02', 'p03'] };
 
 /** 開発メニュー。戻り値：本編を開始する状態（null ならタイトルへ戻る） */
 export function devMenu(): Promise<GameState | null> {
@@ -834,9 +835,30 @@ export function devMenu(): Promise<GameState | null> {
     const sec = (title: string, note: string, ...children: (HTMLElement | null)[]) =>
       h('details', { class: 'dev-sec', open: true }, h('summary', null, h('b', { class: 'gold' }, title), ' ', h('span', { class: 'dim small' }, note)), h('div', { class: 'col', style: 'gap:8px;padding:8px 0 4px 8px' }, ...children));
     const prisonRow = (d: 1 | 2 | 3) => row(tag('仮'), h('small', { class: 'dim' }, `DAY${d} 奈落マッチ`), ...PLAY_PRISON[d].map((id) => b(`${id.toUpperCase()} ${engineOf(id).name}`, () => void prisonAt(d, id))));
+    /**
+     * つづきから（2026-12-11）：タイトルが「メンテナンス中」の間は、人の端末のタイトルに「つづきから」が出ない。
+     * 試遊は開発者メニューから始めるので、途中で閉じた・新しい版で読み直した時は、ここから同じセーブを開く
+     */
+    const saved = (() => { try { return loadGame(); } catch { return null; } })();
+    const continueCase = async () => {
+      const l = loadGame();
+      if (!l) { await alertDialog(t('title.loadFailTitle'), t('title.loadFail')); render(); return; }
+      if (l.fromBackup) await alertDialog(t('title.backupTitle'), t('title.backup'));
+      done(l.state);
+    };
+    const continueSec = () => {
+      if (!saved) return null;
+      const st = saved.state;
+      const when = new Date(saved.savedAt);
+      const at = `${when.getMonth() + 1}/${when.getDate()} ${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`;
+      const where = st.phase === 'ending' ? '結末' : `DAY${st.day}・${t(`phase.${st.phase}`)}`;
+      return sec('【つづきから】', '途中で閉じた大会の続き（タイトルがメンテナンス中の間はここから）',
+        row(tag('正式'), button(`つづきから（${st.hero.name}・${where}）`, () => void continueCase(), { kind: 'primary', cls: 'dev-continue' }), h('small', { class: 'dim' }, `保存 ${at}。下のボタンはどれも新しい大会を作り直し、このセーブを上書きします`)));
+    };
     const render = () => {
       clear(body);
       body.append(
+        ...(saved ? [continueSec()!] : []),
         h('div', { class: 'note-box' }, '開発版だけの試遊メニューです（製品版には含まれません）。どのボタンも新しい大会を作り直し、その競技のルール説明から始まります（前の日は自動対戦で済ませます）。奈落マッチは主人公を奈落棟に入れて始めます。印：', tag('正式'), ' 採用済み ', tag('仮'), ' 試作（数値や構成が未確定）'),
         // 12-07 未明の公開分（v0.159.3：PR #336 話しかけ・雑談の台詞を時刻と場面に・PR #337 図鑑の札「能力値」「イベント」・PR #338 インサイトの全画面のチャットで落ちる件）をすぐ確かめる入口。
         // v0.159.0 の入口（部屋着の印：DAY2 21:40 の食堂）は void の列に残した

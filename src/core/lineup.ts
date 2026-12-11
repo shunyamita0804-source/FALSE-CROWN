@@ -50,10 +50,39 @@ export function drawDailyMains(state: GameState, days: number[] = CONFIG.schedul
 export function redrawPrisons(state: GameState, prison: Pool = PRISON_POOL): void {
   const L = state.lineup;
   if (!L || prison.mode === 'fixed') return;
-  const pre = dayCounts().filter((d) => d.prison > 0);
   const fam = new Set(L.main.map((id) => [...MAIN_POOL.pool, ...prison.pool].find((e) => e.id === id)?.family).filter((f): f is string => !!f));
-  const draw = drawPool(pre.map((d) => d.prison), prison.pool, Rng.derive(state.seed, 'lineup:prison'), fam);
-  L.prison = dayCounts().map((d) => (d.prison > 0 ? draw[pre.findIndex((x) => x.day === d.day)] : null));
+  L.prison = drawPrisonDays(prison, Rng.derive(state.seed, 'lineup:prison'), fam);
+}
+
+/**
+ * 決まった日の奈落マッチを、絞った候補から選ぶ（lineup.json の prison.focus）。
+ * 本人 2026-12-11「奈落マッチは絞る」：DAY1・DAY2 はナンバー・リレーとツイン・リンク（どちらも 2 人 1 組）を 1 本ずつ、順番は抽選。
+ * 絞った日の競技はメインの系統と重なっても出す（DAY4 以降のメインはまだ仮の並びのため）。残りの日は、絞った競技とその系統を除いて今まで通り抽選。
+ */
+export interface PrisonFocus { days: number[]; ids: string[] }
+export const focusOf = (prison: Pool): PrisonFocus | undefined => (prison as Pool & { focus?: PrisonFocus }).focus;
+
+function drawPrisonDays(prison: Pool, rng: Rng, usedFamilies: Set<string>): (string | null)[] {
+  const days = dayCounts();
+  const pre = days.filter((d) => d.prison > 0);
+  const focus = focusOf(prison);
+  const picked = new Map<number, string>();
+  if (focus) {
+    const ids = rng.shuffle([...focus.ids]);
+    let k = 0;
+    for (const d of pre) {
+      if (!focus.days.includes(d.day)) continue;
+      const fit = ids.filter((id) => prison.pool.find((e) => e.id === id)?.players.includes(d.prison));
+      if (!fit.length) continue;
+      picked.set(d.day, fit[k++ % fit.length]);
+    }
+  }
+  const focusIds = new Set(picked.values());
+  const restPool = prison.pool.filter((e) => !focusIds.has(e.id));
+  const used = new Set([...usedFamilies, ...prison.pool.filter((e) => focusIds.has(e.id)).map((e) => e.family)]);
+  const rest = pre.filter((d) => !picked.has(d.day));
+  const draw = drawPool(rest.map((d) => d.prison), restPool, rng, used);
+  return days.map((d) => (d.prison === 0 ? null : picked.get(d.day) ?? draw[rest.findIndex((x) => x.day === d.day)]));
 }
 
 export const MAIN_POOL = LINEUP.main as Pool;
@@ -115,8 +144,7 @@ export function drawLineup(seed: number, main: Pool = MAIN_POOL, prison: Pool = 
   const pre = days.filter((d) => d.prison > 0);
   const mainIds = main.mode === 'fixed' ? days.map((d) => scheduleFor(d.day).main) : [...drawPool(pre.map((d) => d.players), main.pool, rng), ...days.filter((d) => d.prison === 0).map((d) => scheduleFor(d.day).main)];
   const fam = new Set(mainIds.map((id) => [...main.pool, ...prison.pool].find((e) => e.id === id)?.family).filter((f): f is string => !!f));
-  const prisonDraw = prison.mode === 'fixed' ? pre.map((d) => scheduleFor(d.day).prisonGame as string) : drawPool(pre.map((d) => d.prison), prison.pool, rng, fam);
-  const prisonIds = days.map((d) => (d.prison > 0 ? prisonDraw[pre.findIndex((x) => x.day === d.day)] : null));
+  const prisonIds = prison.mode === 'fixed' ? days.map((d) => (d.prison > 0 ? (scheduleFor(d.day).prisonGame as string) : null)) : drawPrisonDays(prison, rng, fam);
   return { main: mainIds, prison: prisonIds };
 }
 

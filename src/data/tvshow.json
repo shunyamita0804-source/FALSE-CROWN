@@ -1,4 +1,5 @@
 {
+ "elimWord": { "s": "studio_mc", "t": "館を出る前のインタビューで、{a}さんが残した言葉です。「{text}」", "e": "think" },
  "_note": "リアリティ番組として配信されている場面の台詞（2026-12-10）。朝の番組（昨夜の名場面・視聴者の人気ランキング）・告白部屋・合コンの夜。スタジオの出演者：studio_mc ハワード（49・芸人の進行役）、studio_artist ノア（26・歌手）、studio_talent ミア（27・バラエティのタレント）、studio_actress ヴィヴィアン（34・女優）。表情は normal・laugh・surprise・swoon・cringe・think。{a} {b} は場面ごとの名前、{hero} は主人公の名前、{votes} は票数",
  "show": {
   "openFirst": [
