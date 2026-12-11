@@ -29,9 +29,24 @@ export const C_RULES = {
 } as const;
 /** 根拠の重さ（疑いの動き）。記録・検査＞すぐ近くの目撃＞目撃＞根拠なし */
 export const C_WEIGHT: Record<CGrounds, number> = { record: 24, scan: 26, near: 22, saw: 14, none: 5 };
-/** 根拠のない庇いの重み（none の 5 を上書き）と、庇った人と議題の人の仲 1 あたりの上乗せ（2026-12-11 調整、docs/ark_council.md の「疑いの晴れ方」） */
+/** 根拠のない庇いの重み（none の 5 を上書き。2026-12-11 調整、docs/ark_council.md の「疑いの晴れ方」） */
 export const C_COVER_NONE = 8;
-export const C_COVER_BOND = 0.2;
+/**
+ * 庇いの効き目は、庇った人の能力で決まる（2026-12-11 本人：論理が強ければ論理っぽく、交渉なら交渉っぽく、観察ならルートや様子から）。
+ * 論理・交渉・観察のうち一番高い値 x で、根拠なしの庇いは (0.55 + 0.09x) 倍（能力 3→0.82、5→1.0、8→1.27、10→1.45）。
+ * 目撃などの根拠がある庇いは根拠が主なので、(0.85 + 0.03x) 倍だけ。受けたふりの生ぬるい庇いは 0.3 倍。
+ */
+export type CCoverStyle = 'logic' | 'nego' | 'obs';
+export function cCoverSkill(id: CharId): { style: CCoverStyle; v: number } {
+  const st = id === 'hero' ? undefined : NPC_BY_ID[id as NpcId]?.stats;
+  if (!st) return { style: 'logic', v: 5 };
+  const list: [CCoverStyle, number][] = [['logic', st.logic ?? 5], ['nego', st.negotiation ?? 5], ['obs', st.observation ?? 5]];
+  list.sort((a, b) => b[1] - a[1]);
+  return { style: list[0][0], v: list[0][1] };
+}
+export const C_COVER_WEAK = 0.3;
+/** 市民側が「庇って」を受けるかの基準（友好度・信用度・思いやり・義理・自分の疑いに足す。docs/ark_council.md） */
+export const C_COVER_ACCEPT = 4;
 /** 仲の良い相手には票を入れにくい：友好度 55 を超えた分 × この値を「追放したい度」から引く（市民側のみ） */
 export const C_FRIEND_VOTE = 0.3;
 /** 感染者・内通者が検査官を騙って「陽性」と言う確率（1会議に1回まで） */
@@ -67,6 +82,10 @@ export interface CLine {
   agree: CharId[];
   doubt: CharId[];
   contradicted?: boolean;
+  /** 庇いの効き目の倍率（庇った人の能力・受けたふり）。無ければ 1 */
+  power?: number;
+  /** 根拠のない庇いの言い方（画面の札に出す） */
+  style?: CCoverStyle | 'weak';
 }
 export interface CTopic {
   target: CharId;
@@ -320,9 +339,10 @@ function absorb(s: CouncilState, o: CharId, l: CLine) {
   if (l.dir > 0) base *= clamp(1 - (fT - 50) / 90, 0.6, 1.25);
   else if (l.dir < 0) base *= clamp(1 + (fT - 50) / 100, 0.8, 1.3);
   // 根拠のない庇いは「この人が言うなら」の重み：庇った人と議題の人の仲が深いほど、聞く人が庇った人と仲が良いほど効く
-  if (l.kind === 'cover' && l.grounds === 'none') {
-    base += Math.max(0, cRel(s, from, l.target).f - 50) * C_COVER_BOND;
-    if (cRel(s, o, from).f >= 60) base *= 1.2;
+  // 庇いの効き目は庇った人の能力で決まる（power）。根拠のない庇いは、聞く人が庇った人と仲が良い（友好度 60 以上）と 1.2 倍
+  if (l.kind === 'cover') {
+    base *= l.power ?? 1;
+    if (l.grounds === 'none' && cRel(s, o, from).f >= 60) base *= 1.2;
   }
   addSusp(s, o, l.target, l.dir * base * k);
   if (l.kind === 'deflect' && l.other) addSusp(s, o, l.other, C_WEIGHT[l.grounds] * k * 0.8);
@@ -616,10 +636,15 @@ export function cHeroCoverOptions(s: CouncilState): { id: string; grounds: CGrou
   out.push({ id: 'none', grounds: 'none', fake: false, label: '根拠はないけど、信じる' });
   return out;
 }
-function coverLine(s: CouncilState, topic: CTopic, by: CharId, g: { g: CGrounds; fact?: CFact }) {
+function coverLine(s: CouncilState, topic: CTopic, by: CharId, g: { g: CGrounds; fact?: CFact }, weak = false) {
   const who = topic.target;
-  const key: CouncilKey = g.g === 'scan' ? 'cover_scan' : g.g === 'saw' ? 'cover_saw' : 'cover_none';
-  push(s, topic, { from: by, kind: 'cover', target: who, fact: g.fact, grounds: g.g, dir: -1, text: text(s, by, key, { t: who, a: g.fact?.area, slot: topic.slot }) });
+  // 主人公の「根拠はないけど、信じる」は今まで通りの言い方。NPC は能力の色で話す
+  const sk = cCoverSkill(by);
+  const styled = by !== 'hero' && g.g === 'none';
+  const style: CLine['style'] = weak ? 'weak' : styled ? sk.style : undefined;
+  const key: CouncilKey = weak ? 'cover_weak' : g.g === 'scan' ? 'cover_scan' : g.g === 'saw' ? 'cover_saw' : styled ? (`cover_${sk.style}` as CouncilKey) : 'cover_none';
+  const power = weak ? C_COVER_WEAK : by === 'hero' ? 1 : g.g === 'none' ? 0.55 + sk.v * 0.09 : 0.85 + sk.v * 0.03;
+  push(s, topic, { from: by, kind: 'cover', target: who, fact: g.fact, grounds: weak ? 'none' : g.g, dir: -1, power, style, text: text(s, by, key, { t: who, a: g.fact?.area ?? topic.area, slot: topic.slot }) });
   topic.coverBy = by;
 }
 function npcCover(s: CouncilState, topic: CTopic, by: CharId) {
@@ -629,14 +654,28 @@ function npcCover(s: CouncilState, topic: CTopic, by: CharId) {
   let g = coverGrounds(s, by, who, topic.slot);
   const r = cRel(s, by, who);
   let ok: boolean;
+  let weak = false;
+  const role = s.p[by]!.role;
   if (mateOf(s, by, who)) {
     ok = true;
     if (g.g === 'none' && me.scheming >= 40) {
       const area = s.p[by]!.route[topic.slot] !== topic.area ? s.p[by]!.route[topic.slot] : rng.pick(C_AREAS.filter((a) => a !== topic.area));
       g = { g: 'saw', fact: { id: s.seq++, kind: 'saw', owner: by, who, area, slot: topic.slot, fake: true } };
     }
+  } else if (role === 'inspector' && g.g === 'scan') {
+    // 検査官は、陰性と検査した相手なら必ず名乗り出て庇う
+    ok = true;
+  } else if (cVirus(role)) {
+    // 感染者・内通者は、市民側が追放されるのが得。基本は断る（2026-12-11 本人と相談）。
+    // ただし腹黒い人は受けたふりをして、ほとんど効かない生ぬるい庇い方をする。自分が疑われている時は、信用を稼ぐために本気で庇うこともある
+    const self = cPublicSusp(s, by);
+    const n = (r.f - 50) * 0.3 + me.warmth * 0.1 + self * 0.8 - 20 + rng.gauss(0, 8);
+    if (n > 0) ok = true;
+    else if (me.scheming >= 50 && rng.chance(0.35 + me.scheming / 250)) ok = weak = true;
+    else ok = false;
   } else {
-    const n = (r.f - 50) * 0.7 + (r.c - 50) * 0.4 + me.warmth * 0.2 + me.loyalty * 0.15 - susp(s, by, who) * 0.8 + (g.g !== 'none' ? 25 : 0) - 22 + rng.gauss(0, 8);
+    // 市民側：仲（友好度・信用度）が一番効く。思いやり・義理の厚い人（ダニー・エミリー・アレンなど）は、仲が浅くても受けやすい
+    const n = (r.f - 50) * 0.6 + (r.c - 50) * 0.3 + (me.warmth - 50) * 0.3 + (me.loyalty - 50) * 0.1 - susp(s, by, who) * 0.6 + (g.g !== 'none' ? 25 : 0) + C_COVER_ACCEPT + rng.gauss(0, 8);
     ok = n > 0;
   }
   if (!ok) {
@@ -644,7 +683,7 @@ function npcCover(s: CouncilState, topic: CTopic, by: CharId) {
     cRel(s, who, by).f = clamp(cRel(s, who, by).f - 6);
     return;
   }
-  coverLine(s, topic, by, g);
+  coverLine(s, topic, by, weak ? { g: 'none' } : g, weak);
 }
 /** 主人公への「庇って」の返事。option は cHeroCoverOptions の id */
 export function heroCover(s: CouncilState, accept: boolean, option = 'none'): boolean {
@@ -696,7 +735,8 @@ function npcClaim(s: CouncilState, topic: CTopic): CLine | undefined {
       if (f.kind === 'scan') {
         const dir = f.positive ? 1 : -1;
         if (virus && (mate ? dir > 0 : dir < 0)) continue;
-        cands.push({ o, key: f.positive ? 'claim_scan_pos' : 'claim_scan_neg', g: 'scan', dir, fact: f, n: 40 + me.initiative * 0.2 });
+        // 本物の検査官は、検査した人が議題になったら名乗り出る（陰性なら庇う）。いちばん先に話す
+        cands.push({ o, key: f.positive ? 'claim_scan_pos' : 'claim_scan_neg', g: 'scan', dir, fact: f, n: 80 + me.initiative * 0.2 });
       } else if (f.slot === topic.slot) {
         const dir: 1 | -1 = f.area === topic.area ? 1 : -1;
         if (virus && (mate ? dir > 0 : dir < 0)) continue;

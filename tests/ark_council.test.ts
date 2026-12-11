@@ -12,6 +12,7 @@ import {
   cCoverCandidates,
   cHeroCoverOptions,
   cName,
+  cCoverSkill,
   type CouncilState,
 } from '../src/matches/ark_council';
 import { councilScenario, type CScene } from '../src/matches/ark_council_scenario';
@@ -149,6 +150,36 @@ describe('ARK 会議：疑いの晴れ方（2026-12-11 調整）', () => {
       const s = run(councilCreate(councilScenario(seed, { heroRole: 'citizen', scene: 'free', heroName: 'A', heroGender: 'm', maxTopics: 3 })));
       const fakes = s.topics.flatMap((t) => t.lines).filter((l) => l.grounds === 'scan' && l.fact?.fake && l.kind === 'claim');
       expect(fakes.length).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
+describe('ARK 会議：庇いの受け方と効き方（2026-12-11 本人と相談）', () => {
+  it('感染者に頼むと、断るか生ぬるく庇う（本気で庇うのは自分が疑われている時だけ）', () => {
+    let weak = 0, asked = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const s = make(seed, 'heroAccused');
+      const spreader = s.players.find((x) => s.p[x]?.alive && s.p[x]!.role === 'spreader' && x !== 'hero');
+      if (!spreader) continue;
+      run(s, (s) => {
+        if (s.prompt?.kind === 'defense') heroDefend(s, 'cover', spreader);
+        if (s.phase === 'vote' && !s.ballots.hero) heroVote(s, 'skip');
+      });
+      asked++;
+      if (s.topics[0].lines.some((l) => l.kind === 'cover' && l.from === spreader && l.style === 'weak')) weak++;
+    }
+    expect(asked).toBeGreaterThan(50);
+    expect(weak).toBeGreaterThan(0);
+  });
+  it('根拠のない庇いの言い方は庇った人の得意な能力の色になる', () => {
+    for (let seed = 1; seed <= 120; seed++) {
+      const s = make(seed, 'heroAccused');
+      run(s, (s) => {
+        if (s.prompt?.kind === 'defense') heroDefend(s, 'cover', cCoverCandidates(s, 'hero')[0]);
+        if (s.phase === 'vote' && !s.ballots.hero) heroVote(s, 'skip');
+      });
+      for (const l of s.topics.flatMap((t) => t.lines).filter((l) => l.kind === 'cover' && l.from !== 'hero' && l.grounds === 'none' && l.style !== 'weak'))
+        expect(l.style).toBe(cCoverSkill(l.from as never).style);
     }
   });
 });

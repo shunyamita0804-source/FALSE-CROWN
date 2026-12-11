@@ -21,6 +21,11 @@ export const COUNCIL_KEYS = [
   'cover_scan',
   'cover_saw',
   'cover_none',
+  // 根拠のない庇いの言い方（2026-12-11 本人：庇った人の能力の色で話す）と、受けたふりの生ぬるい庇い
+  'cover_logic',
+  'cover_nego',
+  'cover_obs',
+  'cover_weak',
   'refuse_cover',
   'claim_against',
   'claim_alibi',
