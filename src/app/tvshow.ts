@@ -25,7 +25,7 @@ import { CAM_KINDS, GOUKON_DECLINE, type GoukonMoment } from '../core/tvshow';
 import { assetUrl } from '../assets/registry';
 import { MATCHES } from '../matches/registry';
 import { clockMinutes } from '../core/clock';
-import { adjustRel, aliveIds, shortName } from '../core/state';
+import { adjustRel, aliveIds, rel, shortName } from '../core/state';
 import { hashString } from '../core/rng';
 import { MARRIED } from '../core/lover';
 import {
@@ -34,6 +34,8 @@ import {
   type Attitude, type ConfKind, type Drink, type Highlight, type TvLine,
 } from '../core/tvshow';
 import { placeIn } from '../world/sim';
+import { VIEWERS, flowFor, lettersFor } from '../core/tvViewers';
+import { popBubble, reactLine } from '../npc/reactBubble';
 import { homeOf } from '../world/rooms';
 import { NPC_BY_ID, type CharId, type NpcId } from '../data/characters';
 import type { GameState } from '../core/types';
@@ -71,6 +73,105 @@ const story = (s: GameState, ls: readonly TvLine[], v: V = {}) => toStory(ls.map
 const PRISON_PROJ_FOCUS = { x: 21.2, y: 4.5 };
 const screenRoom = (s: GameState): string => (s.actors.hero.house === 'prison' ? 'prison_cells' : 'dining');
 const sameWing = (s: GameState, id: CharId) => s.actors[id]?.alive && s.actors[id].house === s.actors.hero.house;
+
+// ======================================================================
+// スクリーンの前に集まる人（12-10 夜 本人「番組始まったら強制移動させられたけど私以外誰もいなかったので、ロザリーとユリウス、セリーヌ以外は居るようにしてね」）
+// ======================================================================
+
+/** 共同牢で投影の前に立つ所（奥の壁の投影の下、房の前の通路。埋まっていれば近くの空いたマス） */
+const PRISON_WATCH = [{ x: 19, y: 9 }, { x: 23, y: 9 }, { x: 17, y: 9 }, { x: 25, y: 9 }, { x: 20, y: 10 }, { x: 22, y: 10 }, { x: 18, y: 10 }, { x: 24, y: 10 }, { x: 16, y: 10 }, { x: 26, y: 10 }];
+/** 共同牢で主人公が見る所（投影の真ん中の下）と、CM・放送の後に画面を寄せる所（投影と見ている人の両方が入る） */
+const PRISON_HERO_SPOT = { x: 21, y: 9 };
+const PRISON_WATCH_FOCUS = { x: 21.2, y: 5.6 };
+/**
+ * 食堂で番組を見る所。速報の観戦（WATCH_SPOTS）よりスクリーンから 1〜2 マス離す（すぐ下だと頭の上の吹き出しがスクリーンの板に隠れる）。
+ * 主人公（35,8）の左右に 1 列、ローテーブルの後ろにもう 1 列。ソファの間の通路（横 35〜37、縦 9 から下）には立たない
+ */
+const SHOW_SPOTS = [{ x: 32, y: 8 }, { x: 38, y: 8 }, { x: 30, y: 8 }, { x: 40, y: 8 }, { x: 28, y: 8 }, { x: 42, y: 8 }, { x: 44, y: 8 }, { x: 29, y: 11 }, { x: 41, y: 11 }, { x: 32, y: 11 }, { x: 44, y: 11 }, { x: 27, y: 11 }, { x: 39, y: 11 }];
+/** 番組の間、スクリーンの前で見ている人（番組の後に元の過ごし方へ戻す） */
+let watchers: NpcId[] = [];
+
+/** 同じ棟の人を、スクリーンの前へ集める（もう部屋にいて座っている人は、その席で見る）。番組の間は止めておく */
+function gather(s: GameState, room: string): NpcId[] {
+  const spots = room === 'dining' ? SHOW_SPOTS : PRISON_WATCH;
+  const minY = room === 'dining' ? 8 : 9;
+  const out: NpcId[] = [];
+  let k = 0;
+  for (const id of aliveIds(s)) {
+    if (id === 'hero' || SKIPS_SHOW.has(id) || !sameWing(s, id)) continue;
+    const a = s.actors[id as NpcId];
+    const seated = a.pos.room === room && !!a.seat;
+    if (!seated) {
+      // 空いたマスが近くに無く、スクリーンのすぐ下（吹き出しが板に隠れる所）へずれたら、次の所を試す
+      for (let tries = 0; tries < spots.length; tries++) {
+        placeIn(s, id as NpcId, room, spots[k++ % spots.length]);
+        if (a.pos.y >= minY) break;
+      }
+      a.pos.dir = 'up';
+    }
+    a.goal = undefined;
+    a.bubble = undefined;
+    a.busyUntil = s.simTime + 3_600_000;
+    out.push(id as NpcId);
+  }
+  return out;
+}
+
+/** 番組が済んだ：止めていた人を元の過ごし方へ戻す（次の判断で、それぞれ自分の予定へ歩いて行く） */
+function release(s: GameState): void {
+  for (const id of watchers) { const a = s.actors[id]; if (a?.alive) { a.busyUntil = s.simTime; a.goal = undefined; } }
+  watchers = [];
+  G.camFocus = null;
+}
+
+/** 頭の上の一言を、見ている人に順に出す。pickFam は族を返す（null は黙っている）。戻り値は出し終わるまでの ms */
+function bubbles(s: GameState, pickFam: (id: NpcId) => { fam: string; x?: string } | null, salt: string, gap = 650, ms = 2600): number {
+  // 続けて出す 2 人は離れた所の人にする（横に並べて、左半分と右半分から交互に。隣どうしの吹き出しが重ならないように）。始まりは種で回す
+  const byX = [...watchers].sort((a, b) => s.actors[a].pos.x - s.actors[b].pos.x || s.actors[a].pos.y - s.actors[b].pos.y);
+  const half = Math.ceil(byX.length / 2);
+  const woven = byX.slice(0, half).flatMap((id, i) => (byX[half + i] ? [id, byX[half + i]] : [id]));
+  const r = woven.length ? hashString(`${s.seed}:${s.day}:${salt}`) % woven.length : 0;
+  const ids = [...woven.slice(r), ...woven.slice(0, r)];
+  let at = 250;
+  for (const id of ids) {
+    const f = pickFam(id);
+    if (!f) continue;
+    const t = reactLine(f.fam, id, f.x ? { x: f.x } : {}, `${s.day}:${salt}`);
+    if (!t) continue;
+    popBubble(s, id, t, at, ms);
+    at += gap;
+  }
+  return at + ms - gap;
+}
+
+/** 名場面を見た後の反応の族（名指しされた・裏切った/裏切られた・自分が出た・恋の場面・誰かの場面） */
+function clipReaction(s: GameState, id: NpcId, hls: Highlight[]): { fam: string; x?: string } {
+  const nm = (x?: CharId) => (!x ? '' : x === 'hero' ? s.hero.name : shortName(s, x as NpcId));
+  for (const hl of hls) {
+    if (hl.kind === 'confWary' && hl.a === id) return { fam: 'tv.namedBad', x: s.hero.name };
+    if ((hl.kind === 'confTrust' || hl.kind === 'confLove' || hl.kind === 'confLoveRival' || hl.kind === 'confRival') && hl.a === id) return { fam: 'tv.namedGood', x: s.hero.name };
+    if (hl.kind === 'betray' && hl.b === id) return { fam: 'tv.betrayed', x: nm(hl.a) };
+    if (hl.kind === 'betray' && hl.a === id) return { fam: 'tv.betrayer', x: nm(hl.b) };
+  }
+  if (hls.some((hl) => hl.a === id || hl.b === id || hl.pairs?.some((p) => p.includes(id)))) return { fam: 'tv.me' };
+  const love = hls.find((hl) => ['goukon', 'goukonHands', 'dating', 'confLove', 'confLoveRival', 'camCaughtDuo'].includes(hl.kind));
+  const r = hashString(`${s.seed}:${s.day}:cr:${id}`) % 10;
+  if (love && r < 4) return { fam: 'tv.love', x: nm(love.kind.startsWith('conf') || love.kind === 'camCaughtDuo' ? 'hero' : love.a ?? love.pairs?.[0]?.[0]) };
+  const other = hls.filter((hl) => hl.a && hl.a !== id);
+  if (other.length && r < 8) return { fam: 'tv.other', x: nm(other[r % other.length].a) };
+  return { fam: 'tv.cm' };
+}
+
+/** ランキングの後の反応の族（自分の順位。主人公が上位か下位なら、仲の良い人は主人公のことを言う） */
+function rankReaction(s: GameState, id: NpcId, rows: ReturnType<typeof rankingFor>): { fam: string; x?: string } {
+  const n = rows.length;
+  const me = rows.find((r) => r.id === id);
+  const hero = rows.find((r) => r.id === 'hero');
+  const fond = rel(s, id, 'hero').like >= 15;
+  if (hero && fond && (hero.rank <= 3 || hero.rank > n - 3) && hashString(`${s.seed}:${s.day}:rh:${id}`) % 2 === 0) return { fam: hero.rank <= 3 ? 'tv.heroTop' : 'tv.heroLow', x: s.hero.name };
+  if (!me) return { fam: 'tv.cm' };
+  return { fam: me.rank === 1 ? 'tv.rankFirst' : me.rank <= 3 ? 'tv.rankTop' : me.rank > n - 3 ? 'tv.rankLow' : 'tv.rankMid' };
+}
 
 // ======================================================================
 // 朝の番組
@@ -181,7 +282,7 @@ function clipOf(s: GameState, hl: Highlight): { view: ClipView; v: V } {
   const cms = [...H.comments].sort((x, y) => (hashString(`${s.seed}:${s.day}:${x}`) % 97) - (hashString(`${s.seed}:${s.day}:${y}`) % 97)).slice(0, 4);
   const hot = hashString(`${s.seed}:${s.day}:${hl.kind}`) % cms.length;
   return {
-    view: { bg, bgSrc, bgPos, cast, telop: fillT(s, H.telop, v), rec, dim, cam, comments: cms.map((c, i) => ({ text: fillT(s, c, v), hot: i === hot })) },
+    view: { bg, bgSrc, bgPos, cast, telop: fillT(s, H.telop, v), rec, dim, cam, comments: cms.map((c, i) => ({ text: fillT(s, c, v), hot: i === hot })), flow: flowFor(s, hl, [], CAM_KINDS.has(hl.kind)).map((c) => fillT(s, c, v)) },
     v,
   };
 }
@@ -193,10 +294,13 @@ async function playShow(): Promise<void> {
   const tv = tvOf(s);
   const room = screenRoom(s);
   let rows: ReturnType<typeof rankingFor> = [];
+  let ok = false;
   try {
     if (s.actors.hero.pos.room !== room) await G.warpHero(room);
     G.heroBusy = true;
     if (room === 'dining') { placeIn(s, 'hero', 'dining', MONITOR_SPOT); s.actors.hero.pos.dir = 'up'; s.actors.hero.path = []; }
+    if (room === 'prison_cells') { placeIn(s, 'hero', 'prison_cells', PRISON_HERO_SPOT); s.actors.hero.pos.dir = 'up'; s.actors.hero.path = []; }
+    watchers = gather(s, room);
     // ロザリー（とユリウス）は、その時間は自分の個室にこもる（12-10 本人）
     for (const id of SKIPS_SHOW) {
       const a = s.actors[id as NpcId];
@@ -218,7 +322,9 @@ async function playShow(): Promise<void> {
     // 始まりのファンファーレ「バババンバン！」→ 番組の曲（12-11 本人）
     Sound.bgm(null, 400);
     Sound.se('jingle');
-    await sleep(room === 'prison_cells' ? 1900 : 1500);
+    // 始まる前のひと言（人ごと。全員ではなく半分ほど）
+    bubbles(s, (id) => (hashString(`${s.seed}:${s.day}:w:${id}`) % 2 ? { fam: 'tv.wait' } : null), 'wait', 420, 2000);
+    await sleep(room === 'prison_cells' ? 2300 : 2100);
     Sound.bgm('tv_show', 600);
     const st = await openStudio({ onair: D.onair, skip: D.skip, fromScreen });
     if (fromScreen) setScreenOverride(room, null);
@@ -232,6 +338,34 @@ async function playShow(): Promise<void> {
       if (st.skipped) break;
       const { view, v } = clipOf(s, hl);
       await st.clip(view, lines(s, D.highlights[hl.kind].lines, v));
+    }
+    // 視聴者の声のコーナー：前日の出来事から、長めのお便りを 2〜3 通（12-10 本人）
+    if (!st.skipped) {
+      const lts = lettersFor(s, hls);
+      if (lts.length) {
+        await st.talk(lines(s, VIEWERS.corner.intro));
+        for (const lt of lts) {
+          if (st.skipped) break;
+          const v: V = { a: lt.a, b: lt.b };
+          const text = fillLine(fillT(s, lt.text, v));
+          const read: Line = { who: 'studio_mc', name: nameOf(s, 'studio_mc'), text: VIEWERS.corner.read.replace('{pen}', lt.pen).replace('{tag}', lt.tag), expr: 'normal' };
+          const re = pickOf(s, VIEWERS.react[lt.type], `lr:${s.day}:${lt.topic}`);
+          const hl = hls.find((x) => x.a === lt.a) ?? null;
+          await st.letter({ pen: lt.pen, tag: lt.tag, type: lt.type, text }, [read, ...lines(s, [re], v)], flowFor(s, hl).map((c) => fillT(s, c, v)));
+        }
+      }
+    }
+    // CM：画面がスクリーンに戻り、スクリーンの前の皆が名場面に反応する（頭の上の吹き出し、人ごとの言い方。12-10 本人）
+    if (fromScreen && !st.skipped && watchers.length) {
+      await st.talk(lines(s, VIEWERS.corner.outro));
+      setScreenOverride(room, () => ({ key: 'tvcm', build: () => h('div', { class: `ws-tvcm${room === 'prison_cells' ? ' ws-projected' : ''}` }, h('b', null, 'FALSE CROWN'), h('span', null, VIEWERS.cm.next)) }));
+      if (room === 'prison_cells') G.camFocus = { ...PRISON_WATCH_FOCUS };
+      await sleep(320);
+      const until = Math.min(8000, Math.max(4200, bubbles(s, (id) => clipReaction(s, id, hls), 'cm', 800, 2300) + 300));
+      await st.cm(until);
+      setScreenOverride(room, null);
+      G.camFocus = null;
+      if (!st.skipped) await st.talk(lines(s, VIEWERS.corner.back));
     }
     // 人気ランキング：下の順位から 2 回に分けて
     rows = rankingFor(s);
@@ -253,13 +387,17 @@ async function playShow(): Promise<void> {
     const fv: V = { a: top.id, votes: D.votes.replace('{n}', fmtVotes(top.votes)) };
     await st.rankSay(lines(s, fl.slice(0, 1), fv));
     await st.rankReveal([1], 0, true);
+    // 一位の発表で、お祝いのコメントがまとめて流れる
+    st.flow([...VIEWERS.flow.rankFirst, ...(heroBand(rows) === 'top' ? VIEWERS.flow.rankHero : [])].map((c) => fillT(s, c, { a: top.id })), true);
     await st.rankSay(lines(s, fl.slice(1), fv));
     await st.rankSay(lines(s, [pickOf(s, D.show.heroBand[heroBand(rows)], `band:${s.day}`)]));
     const absent = [...SKIPS_SHOW].find((id) => s.actors[id as NpcId]?.alive);
-    if (absent) await st.rankSay(lines(s, D.show.absent, { a: absent as NpcId }));
+    if (absent) await st.rankSay(lines(s, absent === 'npc_19_celine' ? D.show.absentCeline : D.show.absent, { a: absent as NpcId }));
     await st.wide(lines(s, pickOf(s, D.show.close, `close:${s.day}`)), true);
     await st.close();
+    ok = true;
   } finally {
+    if (!ok) release(s);
     G.camFocus = null;
     setScreenOverride('dining', null);
     applyAired(s);
@@ -269,7 +407,16 @@ async function playShow(): Promise<void> {
     G.heroBusy = false;
     setFieldBgm();
   }
-  if (rows.length) await reactions(s, rows);
+  // 放送の後：スクリーンの前の皆が、自分の順位（や主人公の順位）に頭の上で反応する
+  if (rows.length && watchers.length) {
+    if (s.actors.hero.pos.room === 'prison_cells') G.camFocus = { ...PRISON_WATCH_FOCUS };
+    busy = true;
+    G.heroBusy = true;
+    try { await sleep(Math.min(7000, bubbles(s, (id) => rankReaction(s, id, rows), 'rank', 750, 2300) + 200)); } finally { busy = false; G.heroBusy = false; }
+  }
+  try {
+    if (rows.length) await reactions(s, rows);
+  } finally { release(s); }
   await falloutTalks(s);
   const resume = resumeAfterShow;
   resumeAfterShow = null;
