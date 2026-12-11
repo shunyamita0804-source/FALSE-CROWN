@@ -9,6 +9,7 @@ import lineTable from '../data/voice_lines.json';
 import hitokotoTable from '../data/hitokoto.json';
 import { isFullVoice } from './voiceScope';
 import { saysCurrentName } from '../data/characters';
+import { hasHeroAlt } from '../npc/heroAlt';
 import { Sound } from './audio';
 import type { ExtraVoice, VoiceCategory } from './voicemap';
 
@@ -35,6 +36,8 @@ export function voiceClip(charId: string, cat: VoiceCategory | ExtraVoice): { ur
   const clip = c?.clips[cat as VoiceCategory] ?? c?.extra?.[cat as ExtraVoice];
   if (!c || !clip) return null;
   if (clip.spokenName && !saysCurrentName(charId, clip.spokenName)) return null;
+  // いまの主人公には別の言い方を出す文（男の主人公へのランスの「今日もかわいいじゃん」など）の声は鳴らさない（npc/heroAlt.ts）
+  if (hasHeroAlt(clip.text)) return null;
   const path = `${c.dir}/${clip.file}`;
   if (!files.has(path)) return null;
   return { url: `${BASE}assets/${path}`, gain: clip.gain, text: clip.text };
@@ -105,6 +108,8 @@ const clipUrl = (c: CharLines, clip: LineClip | undefined) => {
 export function lineClip(charId: string, src: string | undefined, any = false): { url: string; gain: number } | null {
   const c = LINE_CHARS[charId];
   if (!c || !src || !c.lines) return null;
+  // いまの主人公には別の言い方に差し替えた文：元の文の声は鳴らさない（npc/heroAlt.ts）
+  if (hasHeroAlt(src)) return null;
   const hit = c.lines[src];
   if (hit) return any || isFullVoice(src) ? clipUrl(c, hit) : null;
   // 名前や品物が差し込まれた後の文でも引けるように、差し込み口のある台詞は型で照らす

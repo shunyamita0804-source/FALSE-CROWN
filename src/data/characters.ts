@@ -280,6 +280,8 @@ export const NAMED_IDS = Object.keys(NAMES.characters);
 let heroGenderOf: () => 'm' | 'f' | undefined = () => undefined;
 /** 主人公の性別の出どころ（{chan} の置き換えに使う。app から一度だけ登録） */
 export function setHeroGenderSource(fn: () => 'm' | 'f' | undefined): void { heroGenderOf = fn; }
+/** いまの主人公の性別（分からない間は undefined）。台詞の出し分け（npc/heroAlt.ts）に使う */
+export const heroGenderNow = (): 'm' | 'f' | undefined => heroGenderOf();
 
 export function fillNames(text: string, lang: string = getLang()): string {
   // {chan}：主人公を「〇〇ちゃん／〇〇くん」と呼ぶ人（ランス）の敬称。英語では付けない

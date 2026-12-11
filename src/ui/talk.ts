@@ -63,6 +63,7 @@ import { BONDS, allianceOf, allianceVerdict, poachToHero, poachVerdict, dueText,
 import { allianceFx, pieceDialog, pieceFly } from './pieceflow';
 import { ARC, invitePieceValue } from '../core/allianceArc';
 import { greetLineSrc } from '../core/morning';
+import { hasHeroAlt } from '../npc/heroAlt';
 import { closeLine, type CloseSlot } from '../npc/closegreet';
 import { greetFace } from '../npc/speech';
 import { beginPair, endPair, pairWith } from './pairtalk';
@@ -1252,7 +1253,8 @@ function talkInner(npc: NpcId, opts: TalkOpts = {}): Promise<void> {
       else if (gm) {
         raw(fillNames(gm.text).replace(/\{player\}/g, me), greetFace(npc));
         // 朝のあいさつは録音済み（台本確定版）。鳴らしていなかった（2026-12-03）
-        playLineVoice(npc, gm.src, undefined, FORCE);
+        // 主人公の性別で言い方を変えた朝のあいさつ（npc/heroAlt.ts）は録音が無いので、一言集の朝のあいさつ（性別で出し分け済み）を鳴らす
+        if (!playLineVoice(npc, gm.src, undefined, FORCE) && hasHeroAlt(gm.src, s.hero.gender)) hkOpen('greeting');
       }
       else if (wary) line('greetWary');
       // 同じ日の 2 回目からは「おはようございます」などの最初のあいさつではなく、再会のあいさつ（2026-12-01 本人の指摘）

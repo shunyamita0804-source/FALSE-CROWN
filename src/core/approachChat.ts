@@ -26,6 +26,7 @@ import { MATCHES } from '../matches/registry';
 import { isWashRoom } from '../world/toilet';
 import { isPrivateRoom } from '../world/rooms';
 import { ROOMS } from '../world/maps';
+import { heroAlt } from '../npc/heroAlt';
 
 type Hidden = { warmth: number; initiative: number; independence: number };
 const HIDDEN = (HIDDEN_JSON as unknown as { characters: Record<string, Hidden> }).characters;
@@ -406,7 +407,8 @@ export const replyLabel = (r: Reply): string => r.label ?? D.replies[r.id] ?? r.
 
 /** 台詞の差し込み */
 export function fillChat(text: string, vars: Record<string, string>): string {
-  return fillNames(text.replace(/\{(\w+)\}/g, (all, k: string) => vars[k] ?? all));
+  // 主人公の性別で言い方を変える台詞（男の主人公へのランスの口説き調など。npc/heroAlt.ts）
+  return fillNames(heroAlt(text).replace(/\{(\w+)\}/g, (all, k: string) => vars[k] ?? all));
 }
 
 /** その人の一人称（台詞の点検用） */
