@@ -6,6 +6,8 @@
 import { availableAssets } from '../assets/registry';
 import table from '../data/voice.json';
 import lineTable from '../data/voice_lines.json';
+import hitokotoTable from '../data/hitokoto.json';
+import { isFullVoice } from './voiceScope';
 import { saysCurrentName } from '../data/characters';
 import { Sound } from './audio';
 import type { ExtraVoice, VoiceCategory } from './voicemap';
@@ -45,12 +47,18 @@ export const hasVoice = (charId: string) => !!CHARS[charId] && Object.keys(CHARS
  *（2026-12-10 本人「マイクに続けて話しかけると、同じ字幕なのに声が出ない。最初の一言・あいさつは必ず出して」）。
  * 前の声は Sound.voice が止めてから鳴らすので、声どうしが重なることはない
  */
-export interface PlayOpts { force?: boolean }
+export interface PlayOpts {
+  force?: boolean;
+  /** 会話の入口と出口（あいさつ・呼びかけ・別れ際）：フルボイスの範囲（voiceScope）に関係なく、録音があれば鳴らす */
+  any?: boolean;
+}
 const blocked = (k: string, now: number, o: PlayOpts) => !o.force && (now - (last.get(k) ?? -1e9) < REPEAT_GAP || now - lastAny < MIN_GAP);
 
-/** 分類を指定して鳴らす。鳴らしたら true */
+/** 分類を指定して鳴らす。鳴らしたら true。一言集に同じ意味の声が録ってあれば、そちらから選ぶ（同じ言葉の連発を避ける） */
 export function playVoice(charId: string, cat: VoiceCategory | ExtraVoice | null, now = performance.now(), o: PlayOpts = {}): boolean {
   if (!cat) return false;
+  const hk = HK_OF_CAT[cat];
+  if (hk && playHitokoto(charId, [hk], undefined, now, o)) return true;
   const clip = voiceClip(charId, cat);
   if (!clip) return false;
   const k = `${charId}:${cat}`;
@@ -72,7 +80,7 @@ export function resetVoiceHistory(): void {
 // ---------------- 台詞ごとの声（イベント・自己紹介の反応） ----------------
 
 interface LineClip { file: string; gain: number }
-interface CharLines { dir: string; lines?: Record<string, LineClip>; expr?: Record<string, LineClip> }
+interface CharLines { dir: string; lines?: Record<string, LineClip>; expr?: Record<string, LineClip>; hitokoto?: Record<string, LineClip> }
 const LINE_CHARS = (lineTable as unknown as { characters: Record<string, CharLines> }).characters;
 
 /** 表示した文 → 元の文（日本語、差し込み前）。台詞の声を、訳や名前の差し込みの後でも引けるように */
@@ -89,23 +97,27 @@ const clipUrl = (c: CharLines, clip: LineClip | undefined) => {
   return files.has(path) ? { url: `${BASE}assets/${path}`, gain: clip.gain } : null;
 };
 
-/** その人のその台詞（元の文）の声。無ければ null */
-export function lineClip(charId: string, src: string | undefined): { url: string; gain: number } | null {
+/**
+ * その人のその台詞（元の文）の声。無ければ null。
+ * フルボイスの場面（audio/voiceScope.ts）の台詞だけ。小さな出来事の台詞は録音があっても鳴らさず、一言集の声に任せる（2026-12-11 本人）。
+ * any＝会話の入口と出口（あいさつ・呼びかけ・別れ際）：範囲に関係なく引く
+ */
+export function lineClip(charId: string, src: string | undefined, any = false): { url: string; gain: number } | null {
   const c = LINE_CHARS[charId];
   if (!c || !src || !c.lines) return null;
   const hit = c.lines[src];
-  if (hit) return clipUrl(c, hit);
+  if (hit) return any || isFullVoice(src) ? clipUrl(c, hit) : null;
   // 名前や品物が差し込まれた後の文でも引けるように、差し込み口のある台詞は型で照らす
-  for (const [re, clip] of templates(charId, c)) if (re.test(src)) return clipUrl(c, clip);
+  for (const [re, clip, key] of templates(charId, c)) if (re.test(src)) return any || isFullVoice(key) ? clipUrl(c, clip) : null;
   return null;
 }
 
-const tplCache = new Map<string, [RegExp, LineClip][]>();
-function templates(charId: string, c: CharLines): [RegExp, LineClip][] {
+const tplCache = new Map<string, [RegExp, LineClip, string][]>();
+function templates(charId: string, c: CharLines): [RegExp, LineClip, string][] {
   let t = tplCache.get(charId);
   if (!t) {
     const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    t = Object.entries(c.lines ?? {}).filter(([k]) => k.includes('{')).map(([k, clip]) => [new RegExp(`^${k.split(/\{[^}]*\}/).map(esc).join('.*?')}$`), clip] as [RegExp, LineClip]);
+    t = Object.entries(c.lines ?? {}).filter(([k]) => k.includes('{')).map(([k, clip]) => [new RegExp(`^${k.split(/\{[^}]*\}/).map(esc).join('.*?')}$`), clip, k] as [RegExp, LineClip, string]);
     tplCache.set(charId, t);
   }
   return t;
@@ -127,7 +139,7 @@ export function playExprVoice(charId: string, expr: string | undefined, now = pe
 
 /** 台詞ごとの声を、その文で鳴らす（会話のあいさつなど）。鳴らしたら true。同じ文は続けない */
 export function playLineVoice(charId: string, src: string | undefined, now = performance.now(), o: PlayOpts = {}): boolean {
-  const clip = lineClip(charId, src);
+  const clip = lineClip(charId, src, o.any);
   if (!clip) return false;
   const k = `${charId}:line:${src}`;
   if (blocked(k, now, o)) return false;
@@ -135,4 +147,69 @@ export function playLineVoice(charId: string, src: string | undefined, now = per
   lastAny = now;
   Sound.voice(clip.url, clip.gain);
   return true;
+}
+
+// ---------------- 一言集（2026-12-11） ----------------
+// 会話の入口・出口と小さな出来事の台詞の頭に鳴らす、内容に寄らない短い声（data/hitokoto.json）。
+// 鍵の頭（例 greet_morning_c・emo_smile）を優先順に渡すと、録ってある中から直前と違う物を 1 つ選ぶ。録音が無ければ鳴らさない。
+
+interface HkEntry { t: string; g?: 'm' | 'f' }
+const HK = (hitokotoTable as unknown as { characters: Record<string, Record<string, HkEntry>> }).characters;
+
+/** voice.json の分類 → 一言集の鍵の頭（同じ意味の短い声） */
+const HK_OF_CAT: Partial<Record<VoiceCategory | ExtraVoice, string>> = {
+  accept: 'ans_accept', refuse: 'ans_refuse', thanks: 'ans_thanks', understand: 'ans_learn',
+  happy: 'ans_glad', disappointed: 'ans_down', surprise: 'emo_surprise', thinking: 'emo_think',
+};
+const lastHk = new Map<string, string>();
+/** 一言集の音源は audio/voice/<人>/hitokoto/<鍵>.mp3（voice_lines.json の hitokoto の file は audio/voice/<人>/ からの道のり） */
+const hkUrl = (charId: string, clip: LineClip | undefined): { url: string; gain: number } | null => {
+  if (!clip) return null;
+  const path = `audio/voice/${charId}/${clip.file}`;
+  return files.has(path) ? { url: `${BASE}assets/${path}`, gain: clip.gain } : null;
+};
+/** 主人公の性別（ランス・セリーヌの出し分け）。会話と台詞の場面を開く時に入れる。分からない間は出し分けの無い行だけ */
+let heroGender: 'm' | 'f' | undefined;
+export const setVoiceHero = (g: 'm' | 'f' | undefined): void => { heroGender = g; };
+const hkRe = new Map<string, RegExp>();
+
+/** 録ってある一言の候補（鍵の頭ごと。主人公の性別で出し分ける行は gender で絞る） */
+export function hitokotoCandidates(charId: string, prefix: string, gender?: 'm' | 'f', recorded = true): { code: string; text: string }[] {
+  const all = HK[charId];
+  if (!all) return [];
+  let re = hkRe.get(prefix);
+  if (!re) { re = new RegExp(`^${prefix}\\d*$`); hkRe.set(prefix, re); }
+  const c = LINE_CHARS[charId];
+  return Object.entries(all)
+    .filter(([k, e]) => re!.test(k) && (!e.g || e.g === (gender ?? heroGender)) && (!recorded || !!hkUrl(charId, c?.hitokoto?.[k])))
+    .map(([k, e]) => ({ code: k, text: e.t }));
+}
+
+/** 鍵の頭を優先順に見て、録ってある一言を 1 つ選ぶ（直前と同じ物は避ける）。無ければ null */
+export function pickHitokoto(charId: string, prefixes: string[], gender?: 'm' | 'f', rand: () => number = Math.random): { code: string; text: string; url: string; gain: number } | null {
+  const c = LINE_CHARS[charId];
+  if (!c?.hitokoto) return null;
+  for (const pre of prefixes) {
+    const cands = hitokotoCandidates(charId, pre, gender);
+    if (!cands.length) continue;
+    const prev = lastHk.get(`${charId}:${pre}`);
+    const pool = cands.length > 1 ? cands.filter((x) => x.code !== prev) : cands;
+    const pick = pool[Math.floor(rand() * pool.length) % pool.length];
+    lastHk.set(`${charId}:${pre}`, pick.code);
+    const u = hkUrl(charId, c.hitokoto[pick.code])!;
+    return { ...pick, ...u };
+  }
+  return null;
+}
+
+/** 一言を鳴らす。鳴らした一言の文（字幕をそろえる時に使う）を返す。鳴らさなければ null */
+export function playHitokoto(charId: string, prefixes: string[], gender?: 'm' | 'f', now = performance.now(), o: PlayOpts & { duck?: boolean } = {}): string | null {
+  const k = `${charId}:hk:${prefixes[0]}`;
+  if (blocked(k, now, o)) return null;
+  const p = pickHitokoto(charId, prefixes, gender);
+  if (!p) return null;
+  last.set(k, now);
+  lastAny = now;
+  Sound.voice(p.url, p.gain, { duck: !!o.duck });
+  return p.text;
 }

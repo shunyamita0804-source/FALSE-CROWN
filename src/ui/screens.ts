@@ -46,7 +46,8 @@ import { renderItems } from './items';
 import { hasOddNotes, renderOddTab } from './backgames';
 import { isLegacyLayout } from '../story/backgames';
 import { isReply, noteTurn, reactionFits } from '../audio/turn';
-import { lineClip, playExprVoice, playVoice, resetVoiceHistory, sourceOf, voiceClip } from '../audio/voice';
+import { lineClip, playExprVoice, playHitokoto, playVoice, resetVoiceHistory, setVoiceHero, sourceOf, voiceClip } from '../audio/voice';
+import { hkEmo, hkSlot } from '../npc/hitokotoTier';
 import { readMs } from './voicetut';
 import { introLine } from '../core/introduction';
 import openingJson from '../data/opening.json';
@@ -252,11 +253,28 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       resolve();
     };
     let reply = false;
+    /** この場面で、もう一言目を話した人（一言集の「言い出し」は一人一回） */
+    const heard = new Set<string>();
+    if (s) setVoiceHero(s.hero.gender);
+    /**
+     * 声の無い台詞（小さな出来事。フルボイスの範囲外は録音があっても鳴らさない：audio/voiceScope.ts）の頭に、一言集の短い声を鳴らす（2026-12-11 本人）。
+     * その人の最初の台詞で、返事でなければ「言い出し」（あのさ・ねえ など、段ごと）、返事なら表情の「気持ちの声」。鳴らしたら true
+     */
+    const hitokoto = (l0: StoryLine): boolean => {
+      if (!s || !(l0.speaker in NPC_BY_ID) || getLang() !== 'ja') return false;
+      const first = !heard.has(l0.speaker);
+      heard.add(l0.speaker);
+      if (/^[（(]/.test((sourceOf(l0.text) ?? l0.text).trim())) return false;
+      const who = l0.speaker as NpcId;
+      const keys = reply ? hkEmo(l0.expr) : first ? hkSlot(s, who, 'start') : null;
+      return !!keys && !!playHitokoto(who, keys, s.hero.gender, undefined, { duck: true });
+    };
     const speak = (l0: StoryLine) => {
       // 台詞ごとの声（イベント）。無ければ、表情に合わせた短い声を頭に鳴らすだけ（自動では進めない）
       const own = !l0.voice && l0.speaker in NPC_BY_ID ? lineClip(l0.speaker, sourceOf(l0.text) ?? l0.text) : null;
       const l = own ? { ...l0, voice: own } : l0;
       if (!l.voice) {
+        if (hitokoto(l0)) { voiced = true; return; }
         // 表情の短い声は相づち・返事なので、返事の時だけ（audio/turn.ts）
         if (l0.speaker in NPC_BY_ID && reactionFits(sourceOf(l0.text) ?? l0.text, l0.expr, reply) && playExprVoice(l0.speaker, l0.expr)) voiced = true;
         return;

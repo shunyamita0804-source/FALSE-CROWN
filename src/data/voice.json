@@ -1443,9 +1443,9 @@
       "extra": {
         "introduction": {
           "file": "11_introduction.mp3",
-          "text": "ユリア。二十二。フリーター。……招待状が来たから、来た。勝つつもり。",
-          "gain": 0.955,
-          "lufs": -18.6,
+          "text": "ユリア、二十二歳。フリーターしてる。招待状が来たから来てみた。やるからには勝つつもり。",
+          "gain": 0.804,
+          "lufs": -17.1,
           "spokenName": "ユリア"
         },
         "victory": {
@@ -1486,101 +1486,101 @@
         "greeting": {
           "file": "01_greeting.mp3",
           "text": "おはよう。今日のわたし、かわいい？",
-          "gain": 1.334,
-          "lufs": -21.5
+          "gain": 2.265,
+          "lufs": -26.1
         },
         "hello": {
           "file": "02_hello.mp3",
           "text": "うん、なぁに？",
-          "gain": 2.399,
-          "lufs": -26.6
+          "gain": 2.317,
+          "lufs": -26.3
         },
         "understand": {
           "file": "03_understand.mp3",
           "text": "……ふーん。覚えとくね。",
-          "gain": 1.202,
-          "lufs": -20.6
+          "gain": 2.317,
+          "lufs": -26.3
         },
         "accept": {
           "file": "04_accept.mp3",
           "text": "なにそれ。……ま、いいけど。",
-          "gain": 3.199,
-          "lufs": -29.1
+          "gain": 2.884,
+          "lufs": -28.2
         },
         "refuse": {
           "file": "05_refuse.mp3",
           "text": "……いらないってば。",
-          "gain": 1.841,
-          "lufs": -24.3
+          "gain": 2.661,
+          "lufs": -27.5
         },
         "thinking": {
           "file": "06_thinking.mp3",
           "text": "ん〜……どうしよっかな〜。",
-          "gain": 3.09,
-          "lufs": -28.8
+          "gain": 2.265,
+          "lufs": -26.1
         },
         "surprise": {
           "file": "07_surprise.mp3",
           "text": "ぇえ！",
-          "gain": 0.589,
-          "lufs": -14.4
+          "gain": 0.692,
+          "lufs": -15.8
         },
         "happy": {
           "file": "08_happy.mp3",
-          "text": "ありがと♡ うれしい〜。",
-          "gain": 1.585,
-          "lufs": -23.0
+          "text": "いやん、うれしい〜。ありがと♡",
+          "gain": 0.832,
+          "lufs": -17.4
         },
         "disappointed": {
           "file": "09_disappointed.mp3",
           "text": "……え〜、ひどくない？",
-          "gain": 1.862,
-          "lufs": -24.4
+          "gain": 2.917,
+          "lufs": -28.3
         },
         "thanks": {
           "file": "10_thanks.mp3",
           "text": "ありがと♡ やさしいね。",
-          "gain": 2.265,
-          "lufs": -26.1
+          "gain": 1.95,
+          "lufs": -24.8
         }
       },
       "extra": {
         "introduction": {
           "file": "11_introduction.mp3",
-          "text": "セリーヌです♡ 夜はちょっとだけお店でお仕事してます。……カメラさん、ちゃんとかわいく撮ってね？♡",
-          "gain": 1.097,
-          "lufs": -19.8,
+          "text": "はーい、セリーヌでーすっ♡ 二十歳で、大学生やってまーすっ。夜はちょっとだけ、お店でお仕事もしてまーす。……あ、カメラさん？ ちゃんとかわいく撮ってね？ うふふっ♡",
+          "gain": 1.531,
+          "lufs": -22.7,
           "spokenName": "セリーヌ"
         },
         "victory": {
           "file": "12_victory.mp3",
           "text": "勝っちゃった。わたしって、やっぱり持ってる。",
-          "gain": 1.549,
-          "lufs": -22.8
+          "gain": 2.317,
+          "lufs": -26.3
         },
         "defeat": {
           "file": "13_defeat.mp3",
           "text": "わたし、負けるのほんとにきらいなの。",
-          "gain": 1.496,
-          "lufs": -22.5
+          "gain": 1.82,
+          "lufs": -24.2
         },
         "elimination": {
           "file": "14_elimination.mp3",
           "text": "……ふーん。じゃあね。",
-          "gain": 3.02,
-          "lufs": -28.6
+          "gain": 2.541,
+          "lufs": -27.1
         },
         "betrayal": {
           "file": "15_betrayal.mp3",
           "text": "あ、そっちにつくんだ？ ふーん、覚えとくね♡",
-          "gain": 1.679,
-          "lufs": -23.5
+          "gain": 2.317,
+          "lufs": -26.3
         },
         "callout": {
           "file": "17_callout.mp3",
-          "text": "ねえ、ちょっと来て？",
-          "gain": 1.334,
-          "lufs": -21.5
+          "text": "ねえ〜、ちょっと来て？",
+          "gain": 1.349,
+          "lufs": -21.6
         }
       }
     },

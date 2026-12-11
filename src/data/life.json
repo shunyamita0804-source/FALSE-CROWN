@@ -1190,75 +1190,75 @@
       "like": ["coffee", "herb_tea", "orange", "fruit", "soup", "ration_choco", "candle", "sugar"],
       "dislike": ["beer", "wine", "whisky"],
       "gift": {
-        "love": ["……これ、好き。なんで分かったの。……ありがとう。", "surprise"],
-        "like": ["ありがとう。もらう。", "smile"],
-        "normal": ["……どうも。", "normal"],
-        "dislike": ["お酒は飲まない。……気持ちだけ、もらっておく。", "wary"]
+        "love": ["これ、好きなの。なんで分かったの？ ……ありがとう。", "surprise"],
+        "like": ["ありがとう。もらっておくね。", "smile"],
+        "normal": ["どうも。ありがとう。", "normal"],
+        "dislike": ["お酒は飲まないんだ。気持ちだけ、もらっておくね。", "wary"]
       },
-      "hint": "{item}。……それ、嫌いじゃない。",
+      "hint": "{item}か。それ、嫌いじゃないよ。",
       "night": {
-        "refuse": ["今日はもう寝る。……明日にして。", "wary"],
-        "again": ["また来たの。……いいよ、少しだけなら。", "normal"],
-        "fav": ["……覚えてたの。ありがとう。座って。", "smile"],
+        "refuse": ["今日はもう寝るとこ。話なら明日にして。", "wary"],
+        "again": ["また来たの？ いいよ、少しだけなら。", "normal"],
+        "fav": ["覚えててくれたんだ。ありがとう。座って。", "smile"],
         "stories": [
           {
             "id": "night_yulia_1",
             "door": 2,
             "min": 20,
             "pre": [
-              { "s": "narrator", "t": "扉を開けた{short:npc_16_yulia}は、窓の外を見ていたらしく、カーテンが半分だけ開いていた。" },
-              { "s": "npc_16_yulia", "t": "……なに。", "e": "wary" },
-              { "s": "npc_16_yulia", "t": "いいよ。入って。", "e": "normal" },
-              { "s": "hero", "t": "外、何か見えるんですか？", "e": "night" },
-              { "s": "npc_16_yulia", "t": "月。……昔からね、こういう夜は勘が当たるの。", "e": "think" },
-              { "s": "npc_16_yulia", "t": "良いことばかりじゃないよ。嫌なことの方が、よく当たる。", "e": "sad" }
+              { "s": "narrator", "t": "扉を開けた{short:npc_16_yulia}は、ベッドの端に座って、考えごとをしていたらしかった。" },
+              { "s": "npc_16_yulia", "t": "どうしたの？", "e": "wary" },
+              { "s": "npc_16_yulia", "t": "いいよ、入って。", "e": "normal" },
+              { "s": "hero", "t": "考えごと？", "e": "night" },
+              { "s": "npc_16_yulia", "t": "ちょっとね。昔から、こういう夜は勘が当たるの。", "e": "think" },
+              { "s": "npc_16_yulia", "t": "良いことばかりじゃないよ。嫌なことの方が、よく当たるから。", "e": "sad" }
             ],
-            "q": "{short:npc_16_yulia}は、カーテンの端を指でつまんでいる。",
+            "q": "{short:npc_16_yulia}は、膝の上で指を組んでいる。",
             "options": [
-              { "label": "今夜は、何か感じる？", "lines": [{ "s": "npc_16_yulia", "t": "……あなたが来る気がしてた。それだけ。", "e": "smile" }], "friend": 2 },
+              { "label": "今夜は、何か感じる？", "lines": [{ "s": "npc_16_yulia", "t": "あなたが来る気がしてたの。それだけ。", "e": "smile" }], "friend": 2 },
               {
                 "label": "勘なんて、気のせいだよ",
-                "lines": [{ "s": "npc_16_yulia", "t": "そうかもね。……でも、それで何度か助かったから。", "e": "normal" }],
+                "lines": [{ "s": "npc_16_yulia", "t": "そうかもね。でも、それで何度か助かってるから。", "e": "normal" }],
                 "friend": 0,
                 "respect": 1
               }
             ],
-            "post": [{ "s": "npc_16_yulia", "t": "もう寝る。……おやすみ。", "e": "normal" }],
-            "romance": [{ "s": "narrator", "t": "{short:npc_16_yulia}は何も言わずに、カーテンを閉めた。扉まで送る足取りが、いつもより少しだけ遅かった。" }]
+            "post": [{ "s": "npc_16_yulia", "t": "もう寝るね。おやすみ。", "e": "normal" }],
+            "romance": [{ "s": "narrator", "t": "{short:npc_16_yulia}は何も言わずに、部屋の明かりを少し落とした。扉まで送る足取りが、いつもより少しだけ遅かった。" }]
           },
           {
             "id": "night_yulia_2",
             "min": 50,
             "pre": [
               { "s": "narrator", "t": "{short:npc_16_yulia}は、ベッドの端で毛布にくるまっていた。" },
-              { "s": "npc_16_yulia", "t": "十億の使い道？ ……決めてる。", "e": "normal" },
-              { "s": "npc_16_yulia", "t": "弟と妹を、ちゃんと学校に行かせる。最後まで。", "e": "think" },
-              { "s": "npc_16_yulia", "t": "それと、家族で一回、旅行に行きたい。行ったことないから。……それだけ。", "e": "sad" }
+              { "s": "npc_16_yulia", "t": "十億の使い道？ もう決めてるよ。", "e": "normal" },
+              { "s": "npc_16_yulia", "t": "弟と妹を、ちゃんと最後まで学校に行かせたいの。", "e": "think" },
+              { "s": "npc_16_yulia", "t": "それと、家族で一回旅行に行きたい。行ったことないから。……それだけ。", "e": "sad" }
             ],
             "q": "{short:npc_16_yulia}は、毛布の端をにぎっている。",
             "options": [
-              { "label": "自分のためには使わないの？", "lines": [{ "s": "npc_16_yulia", "t": "……考えたこと、なかった。あなたって、変なこと聞くね。", "e": "surprise" }], "friend": 2 },
-              { "label": "絶対に勝とう", "lines": [{ "s": "npc_16_yulia", "t": "うん。……そのつもり。", "e": "smile" }], "friend": 1, "respect": 1 }
+              { "label": "自分のためには使わないの？", "lines": [{ "s": "npc_16_yulia", "t": "考えたこともなかった。あなたって、変なこと聞くね。", "e": "surprise" }], "friend": 2 },
+              { "label": "絶対に勝とう", "lines": [{ "s": "npc_16_yulia", "t": "うん。そのつもりだよ。", "e": "smile" }], "friend": 1, "respect": 1 }
             ],
-            "post": [{ "s": "npc_16_yulia", "t": "……話しすぎた。忘れて。", "e": "wary" }],
-            "romance": [{ "s": "npc_16_yulia", "t": "……あなたも、ちゃんと自分の分を考えて。私のことはいいから。", "e": "normal" }]
+            "post": [{ "s": "npc_16_yulia", "t": "ちょっと話しすぎた。今のは忘れて。", "e": "wary" }],
+            "romance": [{ "s": "npc_16_yulia", "t": "あなたも、ちゃんと自分の分を考えてね。私のことはいいから。", "e": "normal" }]
           },
           {
             "id": "night_yulia_3",
             "min": 80,
             "pre": [
-              { "s": "narrator", "t": "{short:npc_16_yulia}は、窓辺に座って月を見ていた。今夜はカーテンが全部開いていた。" },
+              { "s": "narrator", "t": "{short:npc_16_yulia}は、ベッドの上で膝を抱えていた。今夜は部屋の明かりがついたままだった。" },
               { "s": "npc_16_yulia", "t": "高校、ほとんど行ってないの。", "e": "normal" },
-              { "s": "npc_16_yulia", "t": "お母さんが倒れて、弟と妹の面倒を見る人がいなかった。だから働いた。……それだけの話。", "e": "sad" },
-              { "s": "npc_16_yulia", "t": "同情はいらない。自分で選んだことだから。", "e": "wary" },
-              { "s": "npc_16_yulia", "t": "ただ、ときどき思う。あのまま教室にいたら、私、何になってたんだろうって。", "e": "think" }
+              { "s": "npc_16_yulia", "t": "お母さんが倒れて、弟と妹の面倒を見る人がいなかったの。だから働いた。それだけの話。", "e": "sad" },
+              { "s": "npc_16_yulia", "t": "同情はいらないよ。自分で選んだことだから。", "e": "wary" },
+              { "s": "npc_16_yulia", "t": "ただ、ときどき思うの。あのまま教室にいたら、私、何になってたんだろうって。", "e": "think" }
             ],
-            "q": "{short:npc_16_yulia}は、月から目をそらさない。",
+            "q": "{short:npc_16_yulia}は、こちらを見ないまま話している。",
             "options": [
-              { "label": "今からでも、何にでもなれるよ", "lines": [{ "s": "npc_16_yulia", "t": "……簡単に言うね。でも、嫌いじゃない、その言い方。", "e": "smile" }], "friend": 2 },
-              { "label": "話してくれて、ありがとう", "lines": [{ "s": "npc_16_yulia", "t": "……あなたにだけ。ほかの人には言ってない。", "e": "normal" }], "friend": 1, "respect": 1 }
+              { "label": "今からでも、何にでもなれるよ", "lines": [{ "s": "npc_16_yulia", "t": "簡単に言うね。でも、その言い方は嫌いじゃない。", "e": "smile" }], "friend": 2 },
+              { "label": "話してくれて、ありがとう", "lines": [{ "s": "npc_16_yulia", "t": "あなたにだけだよ。ほかの人には言ってない。", "e": "normal" }], "friend": 1, "respect": 1 }
             ],
-            "post": [{ "s": "npc_16_yulia", "t": "月、きれい。……もう少しだけ、ここにいて。", "e": "smile" }],
+            "post": [{ "s": "npc_16_yulia", "t": "話したら、少し楽になった。もう少しだけ、ここにいて。", "e": "smile" }],
             "romance": [{ "s": "narrator", "t": "{short:npc_16_yulia}の肩が、少しだけこちらに寄った。言葉は何もなかった。" }]
           }
         ]
@@ -1380,7 +1380,7 @@
             "min": 20,
             "pre": [
               { "s": "narrator", "t": "扉を開けた{short:npc_19_celine}は、もこもこの部屋着で、爪にネイルを塗っていた。" },
-              { "s": "npc_19_celine", "t": "あ、来た来た。……なに、わたしに会いたくなっちゃった？", "e": "smirk" },
+              { "s": "npc_19_celine", "t": "あ、来た来た♡ ……なぁに、わたしに会いたくなっちゃった？", "e": "smirk" },
               { "s": "npc_19_celine", "t": "いいよ、入って。今ネイル乾かしてるから、手は貸せないけど。", "e": "normal" },
               { "s": "hero", "t": "男の人は財布、ってこの前言ってたけど……", "e": "night" },
               { "s": "npc_19_celine", "t": "言ったよ？ だって本当だもん。かわいくしてると、向こうが勝手に払ってくれるの。", "e": "smile" },
@@ -1610,19 +1610,19 @@
     },
     "npc_16_yulia": {
       "scenes": {
-        "t1": { "r": [{ "s": "npc_16_yulia", "t": "……ここ、女子の方。", "e": "wary" }], "x": { "s": "npc_16_yulia", "t": "出て。今すぐ。", "e": "anger" } },
-        "t2": { "r": [{ "s": "npc_16_yulia", "t": "……二回目。", "e": "anger" }], "x": { "s": "npc_16_yulia", "t": "表示、読めるでしょ。出て。", "e": "anger" } },
-        "s1": { "r": [{ "s": "npc_16_yulia", "t": "……っ！ 閉めて。", "e": "anger" }], "x": { "s": "npc_16_yulia", "t": "……閉めてって言ってる。", "e": "anger" } },
-        "s2": { "r": [{ "s": "npc_16_yulia", "t": "……もう一回やったら、許さない。", "e": "anger" }], "x": { "s": "npc_16_yulia", "t": "出て。話はそれから。", "e": "anger" } }
+        "t1": { "r": [{ "s": "npc_16_yulia", "t": "ちょっと、ここ女子の方だよ。", "e": "wary" }], "x": { "s": "npc_16_yulia", "t": "出て。今すぐ。", "e": "anger" } },
+        "t2": { "r": [{ "s": "npc_16_yulia", "t": "これで二回目だよ。", "e": "anger" }], "x": { "s": "npc_16_yulia", "t": "表示、読めるでしょ。出て。", "e": "anger" } },
+        "s1": { "r": [{ "s": "npc_16_yulia", "t": "っ！ 閉めて！", "e": "anger" }], "x": { "s": "npc_16_yulia", "t": "閉めてって言ってるでしょ。", "e": "anger" } },
+        "s2": { "r": [{ "s": "npc_16_yulia", "t": "もう一回やったら、許さないから。", "e": "anger" }], "x": { "s": "npc_16_yulia", "t": "出て。話はそれから。", "e": "anger" } }
       },
       "now": {
-        "sorry": [{ "s": "npc_16_yulia", "t": "……分かった。もういいから、出て。", "e": "wary" }, { "s": "npc_16_yulia", "t": "……謝るなら、二度と来ないで。", "e": "anger" }],
-        "joke": [{ "s": "npc_16_yulia", "t": "……笑えない。", "e": "anger" }, { "s": "npc_16_yulia", "t": "……最低。", "e": "anger" }]
+        "sorry": [{ "s": "npc_16_yulia", "t": "分かったから。もういいから、出て。", "e": "wary" }, { "s": "npc_16_yulia", "t": "謝るなら、二度と来ないで。", "e": "anger" }],
+        "joke": [{ "s": "npc_16_yulia", "t": "笑えないんだけど。", "e": "anger" }, { "s": "npc_16_yulia", "t": "最低。", "e": "anger" }]
       },
       "friend": -4,
       "respect": -1,
       "joke": 1.5,
-      "sorry": ["……もういい。わざとじゃないのは、分かってる。", "normal"]
+      "sorry": ["もういいよ。わざとじゃないのは分かってるから。", "normal"]
     },
     "npc_19_celine": {
       "scenes": {
@@ -1722,7 +1722,7 @@
     "letters": {"npc_07_tachibana": ["便箋！ ……家に手紙が出せるのか。検閲されたって構わない、娘の顔を思い浮かべながら書くよ。本当にありがとう。", "smile"], "npc_12_kuze": ["手紙が出せるのか。……妻に、まだ元気でやっていると伝えられる。ここでは何よりの品だよ。", "smile"]},
     "worn_cards": {"npc_10_kujo": ["トランプか。擦り切れてるのがいい、こいつは何度も勝負をくぐってる。……今夜から退屈しないで済む。", "smile"], "npc_06_kiryu": ["トランプ！ 奈落でゲームできるとか神すぎるだろ。ボロいけど全然いける、サンキュー！", "smile"]},
     "soap": {"npc_11_kisaragi": ["香りつきの石けん……。ここで一番欲しかったものよ。奈落でも、人前に出る前の支度は欠かせないの。", "smile"]},
-    "blanket": { "npc_16_yulia": ["……毛布。ここ、夜寒いから。……ありがと。ほんとに、助かる。", "smile"] }
+    "blanket": { "npc_16_yulia": ["毛布？ ここ、夜は寒いから。ありがと。ほんとに助かる。", "smile"] }
   },
   "giftAny": {
     "note": "ワゴン・売店の品で、shopLines に一言の無い「好き」「ふつう」の時の返事（人ごと。{item} に品の名前）。",
@@ -1738,7 +1738,7 @@
     "npc_11_kisaragi": {"like": ["{item}ね。気が利くじゃない。", "smile"], "normal": ["{item}？ ……ありがとう。", "normal"]},
     "npc_12_kuze": {"like": ["{item}か。ありがたい。ここでは、こういうものが身にしみるよ。", "smile"], "normal": ["{item}か。ありがとう。", "normal"]},
     "npc_15_helena": {"like": ["{item}。……ありがとう。", "normal"], "normal": ["……{item}。どうも。", "normal"]},
-    "npc_16_yulia": { "like": ["{item}。……ありがと。", "smile"], "normal": ["……{item}。どうも。", "normal"] },
+    "npc_16_yulia": { "like": ["{item}だ。ありがと。", "smile"], "normal": ["{item}？ どうも。", "normal"] },
     "npc_17_allen": { "like": ["お、{item}じゃん！ ありがとな！", "smile"], "normal": ["{item}？ おう、サンキュ。", "normal"] },
     "npc_18_lance": { "like": ["{item}？ いいじゃん、ありがと〜！", "smile"], "normal": ["{item}か〜。ありがと、もらっとく。", "normal"] },
     "npc_19_celine": { "like": ["{item}♡ ありがと、うれしい〜。", "smile"], "normal": ["……{item}？ ふーん、ありがと。", "normal"] },
