@@ -1475,7 +1475,7 @@ function meetingScreen(v: Ark2View, ui: MatchUi): HTMLElement {
 }
 export function renderArk2(v: Ark2View, ui: MatchUi) {
   // 局面に合わせた BGM：探索（match_ark）→ 会議（ark_council）→ 匿名投票（ark_vote）。同じ曲なら何もしない（2026-12-11）
-  if (v.phase !== "done") Sound.bgm(v.phase === "vote" ? "ark_vote" : v.phase === "meeting" ? "ark_council" : "match_ark", 1200);
+  if (v.phase !== "done") Sound.bgm(v.phase === "vote" ? "ark_vote" : "match_ark", 1200); // 会議中も競技の曲のまま、投票だけ重い曲（2026-12-11 本人）
   if (v.phase === "done") return { main: result(v, ui) };
   if (["meeting", "vote"].includes(v.phase))
     return { main: meetingScreen(v, ui) };

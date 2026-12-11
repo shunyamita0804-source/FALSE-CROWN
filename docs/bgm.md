@@ -71,7 +71,7 @@ BGM は「場面」と「音源ファイル」の対応表だけで管理して�
 | `tv_confession` | Blue Paint | 夜の告白部屋 | Heartbreaking |
 | `tv_goukon` | Jazz Brunch | 合コン | Backed Vibes（廊下に使用） |
 | `match_ark` | Deep Haze | PANDEMIC ARK の探索（`mainBgm('ark')` が自動で拾う） | Urban Gauntlet |
-| `ark_council` / `ark_vote` | Crypto / Constance | ARK の会議／匿名投票（ui/games/arkdeduction.ts の renderArk2 が局面で切り替え） | — |
+| `ark_council` / `ark_vote` | Crypto / Constance | ARK の匿名投票と結果だけ `ark_vote`。会議中は `match_ark` のまま（2026-12-11 本人の指示）。`ark_council` は使っていない | — |
 | `night_living` | BossaBossa | 生活棟の食堂・トイレ・シャワーで 21:00〜24:00（phase が night） | Cool Vibes |
 | `prison` / `prison_night` | Dissappointment / Clean Soul | 奈落棟の朝・夕／夜（phase が night・curfew） | Past Sadness / Dark Fog |
 | `corridor` | Backed Vibes (clean) | 生活棟の廊下（Airport Lounge を番組へ譲った差し替え） | — |

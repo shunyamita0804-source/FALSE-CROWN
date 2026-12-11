@@ -4,7 +4,7 @@
 # - akc_exile：追放が決まった時。低い衝撃と、下がっていく不協和の響き（約 2.6 秒）
 # - akc_spared：同票・棄権多数で追放なし。鐘を弱く 1 回（約 1.8 秒）
 # - akc_betray：約束を破られたと気づく。紙が裂ける音＋低い「ズン」（約 1.0 秒）
-# - akc_claim：誰かが検査官を名乗った。低い「ドン」＋金管のような明るい和音の「ジャン！」（約 1.6 秒）
+# - akc_claim：誰かが検査官を名乗った。「ババン！」短い 1 打＋大太鼓・和音・シンバルの重い 2 打目（約 1.8 秒、12-11 本人の希望で作り直し）
 # - akc_counter：2人目の検査官が対抗した。不協和の「ジャジャン！」2打（約 2.0 秒）
 # 実行：cd tools/se && python3 ark_council_se.py && for f in akc_*.wav; do ffmpeg -y -i $f -c:a libvorbis -q:a 5 ../../public/assets/audio/se/${f%.wav}.ogg; ffmpeg -y -i $f -c:a aac -b:a 128k ../../public/assets/audio/se/${f%.wav}.m4a; done
 import numpy as np, wave
@@ -121,12 +121,23 @@ def stab(amp, freqs, dur=1.4, dec=0.5, bright=6):
     x = x * k + lp * (1 - k)
     return np.tanh(x * 2.0) / np.tanh(2.0) * amp * np.exp(-t / (dec * 2.2))
 
-# 検査官を名乗る：ドン＋ジャン（D の長三和音、上にオクターブ）
-out = np.zeros(int(SR * 1.7))
-add(out, 0.0, boom(0.22, 52, 0.45, 1.6))
-add(out, 0.0, stab(0.85, [293.7, 370.0, 440.0, 587.3], 1.6, 0.45))
-add(out, 0.0, paper(0.18, 0.01, 0.06))
-out = reverb(out, 1.0, 0.28)
+def crash(amp, dec=0.5, dur=1.6):
+    # シンバルの「シャーン」：高い帯域のノイズを長めに減衰
+    n = int(SR * dur); t = np.arange(n) / SR
+    x = rng.normal(0, 1, n); x = x - np.convolve(x, np.ones(5) / 5, 'same')
+    return x * np.minimum(t / 0.002, 1) * np.exp(-t / dec) * amp
+
+# 検査官を名乗る：「ババン！」（2026-12-11 本人の希望。バラエティ番組の発表のような、短い 1 打＋重い 2 打目）
+# 1 打目「バ」は短く切り、2 打目「バン！」は大太鼓＋オーケストラの和音＋シンバルで長めに響かせる。和音は D のパワーコード寄り（明るすぎず、緊張感を残す）
+HIT = [146.8, 220.0, 293.7, 440.0, 587.3]
+out = np.zeros(int(SR * 1.9))
+h1 = stab(1.0, HIT, 0.16, 0.06, 8); h1 *= np.minimum(1, (len(h1) - np.arange(len(h1))) / (SR * 0.03))
+add(out, 0.0, h1)
+add(out, 0.0, boom(0.55, 60, 0.08, 0.2))
+add(out, 0.15, stab(1.0, HIT + [73.4], 1.6, 0.42, 8))
+add(out, 0.15, boom(0.6, 46, 0.5, 1.6))
+add(out, 0.15, crash(0.22, 0.45, 1.5))
+out = reverb(out, 1.0, 0.25)
 finish(out, 'akc_claim.wav', 0.5)
 
 # 対抗：ジャジャン（2打目は半音ぶつかる和音で、低く重く）
