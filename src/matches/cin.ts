@@ -1832,6 +1832,42 @@ function advanceTalk(s: CinState): void {
   endStage(s);
 }
 
+/**
+ * 主人公のチームがこのお題を答え終えて、ほかのチームを待つだけの時：残りのチームの相談を早送りして、お題の終わりまで進める
+ * （2026-12-11 本人「答えきったら、自然に 10 秒からカウントダウンして次へ」。会場の 10 秒の札は ui/hall.ts の idleSkip）。
+ * 早送りの間は自動対戦と同じ進め方（巡で段を進める。TALK_ROUNDS 巡で次のヒント）。今の段は、残り時間の割合だけ巡を残す
+ * （frac：今の段の経過の割合 0〜1。残りが長いほど相談が多く残る。時間を切ったぶん相手チームが損をしないように）。
+ * act(p) は p に 1 手出させる（会場は CPU と同じ考え方）。受付へ行っている人・席を外している人は、その場で戻ったことにする。
+ * お題が終わった（答え合わせ・点の分け方より先へ進んだ）ら true。終わったら会場の時間（live）に戻す
+ */
+export function cinFastForward(s: CinState, frac: number, act: (p: CharId) => void): boolean {
+  if (!s.live || s.phase !== 'answer' || !solving(s).length) return false;
+  for (const x of s.asks ?? []) x.out = false;
+  s.stepOut = {};
+  s.paced = false;
+  s.endsSoon = false;
+  s.live = false;
+  try {
+    const r = Math.max(1, Math.min(TALK_ROUNDS, 1 + Math.floor(TALK_ROUNDS * Math.max(0, Math.min(1, frac)))));
+    s.round = r;
+    s.sub = 'talk';
+    for (const p of talkers(s)) s.acts[p] = r - 1;
+    for (let guard = 0; guard < 20_000 && (s.phase === 'answer' || s.phase === 'split'); guard++) {
+      const pend = pendingOf(s);
+      if (!pend.length) {
+        // 誰の手番も無いのに段が終わらない（巡の数え違いなど）：締切と同じに段を終える
+        if (s.phase === 'answer') { endStage(s); continue; }
+        break;
+      }
+      act(pend[0]);
+    }
+  } finally {
+    s.live = true;
+    s.waiting ??= {};
+  }
+  return s.phase !== 'answer' && s.phase !== 'split';
+}
+
 export const CIN_ENGINE: MatchEngine<CinState, CinMove, CinView> = {
   id: CIN_ID,
   get name() { return t('eng.cin.name'); },

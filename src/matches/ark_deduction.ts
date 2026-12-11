@@ -1910,35 +1910,50 @@ export function ark2Simulate(s: Ark2State): void {
       ark2Player(s, id).pos = ark2Start(s.players.indexOf(id));
     ark2Begin(s);
   }
-  const paths = new Map<
-    CharId,
-    { goal: string; path: { x: number; y: number }[] }
-  >();
+  const paths: Ark2SimPaths = new Map();
   let ticks = 0;
   while (s.phase !== "done" && ticks++ < 12000) {
-    if (s.phase === "explore")
-      for (const id of ark2Alive(s)) {
-        const p = ark2Player(s, id);
-        if (
-          p.pos &&
-          p.goal &&
-          !p.search &&
-          !p.transit &&
-          !(p.hiddenUntil && p.hiddenUntil > s.t)
-        ) {
-          const key = `${s.round}:${p.goal.x}:${p.goal.y}`;
-          let cached = paths.get(id);
-          if (!cached || cached.goal !== key) {
-            cached = { goal: key, path: ark2Path(p.pos, p.goal) };
-            paths.set(id, cached);
-          }
-          const step = cached.path.shift();
-          if (step) p.pos = step;
-        }
-      }
+    if (s.phase === "explore") simWalk(s, paths);
     ark2Tick(s, 400);
   }
   if (s.phase !== "done") throw new Error("ARK simulation failed to terminate");
+}
+type Ark2SimPaths = Map<CharId, { goal: string; path: { x: number; y: number }[] }>;
+/** 自動対戦の歩き：0.4 秒に 1 マス、目的地までの道を進む（ark2Simulate と探索の早送りで同じ歩き方） */
+function simWalk(s: Ark2State, paths: Ark2SimPaths): void {
+  for (const id of ark2Alive(s)) {
+    const p = ark2Player(s, id);
+    if (
+      p.pos &&
+      p.goal &&
+      !p.search &&
+      !p.transit &&
+      !(p.hiddenUntil && p.hiddenUntil > s.t)
+    ) {
+      const key = `${s.round}:${p.goal.x}:${p.goal.y}`;
+      let cached = paths.get(id);
+      if (!cached || cached.goal !== key) {
+        cached = { goal: key, path: ark2Path(p.pos, p.goal) };
+        paths.set(id, cached);
+      }
+      const step = cached.path.shift();
+      if (step) p.pos = step;
+    }
+  }
+}
+/**
+ * 主人公が脱落していて、探索を見るだけの時：探索の終わり（死亡発表）まで、自動対戦と同じ歩き方で早送りする
+ * （2026-12-11 本人「死んだら次のラウンドに、自然に 10 秒からカウントダウンして」。会場の 10 秒の札は ui/hall.ts の idleSkip）。
+ * 生きている主人公の探索は早送りしない。探索が終わったら true
+ */
+export function ark2SkipExplore(s: Ark2State): boolean {
+  if (s.phase !== "explore" || !s.p.hero || s.p.hero.alive) return false;
+  const paths: Ark2SimPaths = new Map();
+  for (let ticks = 0; s.phase === "explore" && ticks < 3000; ticks++) {
+    simWalk(s, paths);
+    ark2Tick(s, 400);
+  }
+  return s.phase !== "explore";
 }
 export function ark2View(
   s: Ark2State,

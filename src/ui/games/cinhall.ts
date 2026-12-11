@@ -17,7 +17,7 @@ import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { NPC_BY_ID } from '../../data/characters';
-import { agreeNeed, sureCount, clueFits, cinView, CIN, cinAi, cinOpinion, cinTeamOf, bondOf, dealsOf, grillTopics, lieTags, STAGES, stepOutNow, topicCount, type CinMove, type CinSight, type CinState, type CinView, type TeamId } from '../../matches/cin';
+import { agreeNeed, sureCount, clueFits, cinView, CIN, cinAi, cinFastForward, cinOpinion, cinTeamOf, bondOf, dealsOf, grillTopics, lieTags, STAGES, stepOutNow, topicCount, type CinMove, type CinSight, type CinState, type CinView, type TeamId } from '../../matches/cin';
 import { applyGrill, grillAnswer, heroAnswer, type GrillOutcome, type GrillTone } from '../../core/cin_grill';
 import { npcOut, planDebate, resolveOut, sparks, type Debate, type DebateLine, type DebateOut } from '../../core/cin_debate';
 import { buildCtx } from '../../core/runner';
@@ -2077,6 +2077,42 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     at(1350 + others.length * 55 + 2600, done);
   };
 
+  // ---------- 待つだけの時間の早送り（2026-12-11 本人「答えきったら、自然に 10 秒からカウントダウンして次へ」。数えは ui/hall.ts の idleSkip） ----------
+  /** 主人公のチームがこのお題を答え終えて、ほかのチームの相談が続いている（話す・個別チャットはできるが、自分の手番はもう無い） */
+  const answerIdle = () => {
+    const S = st();
+    const mine = cinTeamOf(S, 'hero');
+    return !!S.live && phase() === 'answer' && !!mine && (mine.status === 'solved' || mine.status === 'out') && S.teams.some((x) => x.status === 'solving');
+  };
+  /** 休憩で主人公は準備完了にして、ほかの人を待っている */
+  const breakIdle = () => !!st().live && phase() === 'break' && !!st().ready.hero && slot.players.some((p) => p !== 'hero' && !st().ready[p]);
+  /** 残りのチームの相談を早送りして、答え合わせへ（受付へ行っている人はその場で戻ったことにする） */
+  const skipAnswer = () => {
+    if (!answerIdle()) return;
+    const S = st();
+    closeTalkLayers();
+    for (const id of [...trips.keys()]) comeBack(id, false);
+    errands.clear();
+    talkQ.length = 0;
+    pmFace = null;
+    faceQueued = null;
+    if (phase() !== 'answer') return;
+    const total = eng.stage(slot.state).time ?? 0;
+    const frac = total > 0 ? 1 - Math.max(0, slot.stageLeft) / total : 1;
+    cinFastForward(S, frac, (p) => {
+      let mv = p === 'hero' ? eng.defaultMove(slot.state, p) : eng.ai(eng.view(slot.state, p), buildCtx(s, p, slot.id, rngOf(s)));
+      if (!eng.validate(slot.state, p, mv)) mv = eng.defaultMove(slot.state, p);
+      eng.submit(slot.state, p, mv);
+    });
+    G.save();
+    ui.rerender();
+  };
+  /** 休憩：まだのほかの人も準備完了にして、次のお題へ */
+  const skipBreak = () => {
+    if (!breakIdle()) return;
+    for (const p of slot.players) if (p !== 'hero' && phase() === 'break' && !st().ready[p]) ui.release?.(p);
+  };
+
   const counts = () => (['A', 'B', 'C'] as TeamId[]).map((x) => `${x} ${st().teams.find((y) => y.id === x)?.members.length ?? 0}`).join('　');
   return {
     // 自分のチームの答えが決まった後も時計は続く（ほかのチームの次の段階・点の分け方）。何の時間かを帯に出す（2026-12-04 本人「答えが決まってまたカウントダウン」）
@@ -2085,6 +2121,8 @@ export function cinHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (phase() === 'answer' && mine && mine.status !== 'solving') return t(mine.status === 'split' ? 'cin.title.split' : mine.status === 'out' ? 'cin.title.out' : 'cin.title.waitOthers', { st: st().stage });
       return eng.stage(slot.state).label;
     },
+    idleSkip: () => answerIdle() ? { key: `ans:${st().qi}`, what: t('cin.skip.reveal'), how: t('cin.skip.revealHow'), go: skipAnswer }
+      : breakIdle() ? { key: `brk:${st().qi}`, what: t('cin.skip.next'), go: skipBreak } : null,
     get screenLabel() { return t(inQuestion() ? 'cin.screenRoom' : 'cin.screen'); },
     get readyText() { return t(prep() ? 'cin.readyTextPrep' : planning() ? 'cin.readyTextPlan' : phase() === 'verdict' ? 'cin.readyTextVerdict' : 'cin.readyTextBreak'); },
     quietStart: 6000,
