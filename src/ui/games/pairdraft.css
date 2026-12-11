@@ -1,0 +1,25 @@
+/* 奈落マッチの組み決め（ui/games/pairdraft.ts） */
+.pd-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 10px; width: 100%; box-sizing: border-box; }
+.pd-head { text-align: center; display: flex; flex-direction: column; gap: 4px; max-width: 640px; }
+.pd-cards { display: flex; gap: 10px; justify-content: center; width: 100%; flex-wrap: wrap; }
+.pd-card { flex: 1 1 0; min-width: 170px; max-width: 240px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px; border: 1px solid var(--gold-dim); border-radius: 8px; background: rgba(14, 20, 40, 0.85); }
+.pd-card.said-yes { border-color: var(--green); }
+.pd-card.said-no { border-color: var(--crimson); }
+.pd-card .pd-face { width: 52px; height: 52px; }
+.pd-name { font-family: var(--serif); color: var(--gold2); }
+.pd-meta { display: flex; gap: 6px; align-items: center; min-height: 1.2em; }
+.pd-pledge { color: var(--black); background: var(--gold); border-radius: 4px; padding: 0 5px; font-size: 0.85em; }
+.pd-said { min-height: 2.6em; text-align: center; color: var(--ivory); line-height: 1.3; }
+.pd-btns { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.pd-btns button { width: 100%; }
+.pd-reveal { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; }
+.pd-col { display: flex; flex-direction: column; gap: 6px; min-width: 200px; }
+.pd-row, .pd-pair { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; background: rgba(14, 20, 40, 0.7); }
+.pd-row.mutual { box-shadow: inset 0 0 0 1px var(--green); }
+.pd-row.mine, .pd-pair.mine { background: rgba(216, 178, 90, 0.18); }
+.pd-face.sm { width: 28px; height: 28px; }
+.pd-arrow { color: var(--gold); min-width: 1.2em; text-align: center; }
+.pd-row.mutual .pd-arrow { color: var(--green); }
+.pd-broke { color: var(--crimson2); }
+.pd-card.off { opacity: 0.55; }

@@ -44,7 +44,9 @@ describe('1日の進行（自動対戦）', () => {
     expect(outs.get('hero') ?? 0).toBeGreaterThan(0);
     // 脱落者が固定されていない（多数の人物が脱落し得る）
     expect(outs.size).toBeGreaterThanOrEqual(6);
-    for (const n of outs.values()) expect(n).toBeLessThan(N * 0.5);
+    // DAY1 の奈落マッチは頭脳戦 2 本（Q03/Q05）。頭脳戦が苦手なダニーは初日に落ちやすい（自動対戦で約 5 割）。
+    // 2026-12-11 本人「そのままにする」（苦手な人が早く落ちるのも個性）。それでも 1 人に固定されないことは確かめる
+    for (const n of outs.values()) expect(n).toBeLessThan(N * 0.6);
   });
 
   it('実装と確認が済んだ日まで通しで進み、その次の日の朝で止まる（未完成の競技を完成扱いにしない）', async () => {

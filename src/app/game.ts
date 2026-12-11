@@ -1,3 +1,5 @@
+import { draftOpts } from '../matches/pairdraft';
+import { settleDraftPromises } from '../npc/pairPledge';
 import { heroInterviewScene, npcInterviewScene } from './elimInterview';
 import { arkReceiptBusy } from '../world/ark_reception';
 import { arkBriefing } from '../ui/arkarrival';
@@ -1546,7 +1548,8 @@ async function step(s: GameState): Promise<boolean> {
       const heroIn = prisoners.includes('hero');
       if (!s.match || s.match.kind !== 'prison' || s.match.day !== s.day) {
         // 参加順は当日クラウン・マッチの順位が低い順（全員に同じ規則）
-        s.match = newSlot(s, id, prisoners, 'prison');
+        // 2 人 1 組の試合は、始めに組み決め（matches/pairdraft.ts、2026-12-11 本人）
+        s.match = newSlot(s, id, prisoners, 'prison', draftOpts(s.today.mainRanking, prisoners));
         if (heroIn && !s.flags[`gathered:${s.day}:prison`]) gatherAt(s, 'prison_arena', prisoners);
       }
       if (!heroIn) {
@@ -1572,6 +1575,7 @@ async function step(s: GameState): Promise<boolean> {
       const { ranking, scores, notes } = await playAndRank(slot);
       const engine = engineOf(id);
       settlePlans(s, id, (plan, actor, obs) => engine.checkPlan?.(slot.state, plan, actor, obs) ?? 'unknown');
+      settleDraftPromises(s, slot.state, slot.players);
       consumePledges(s, slot.players);
       applyPrisonResult(s, ranking, scores);
       s.match = null;
