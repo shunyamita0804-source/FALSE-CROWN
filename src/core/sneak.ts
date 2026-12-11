@@ -55,7 +55,8 @@ export const SNEAK = {
 } as const;
 
 /** 壁の付け方（絵の向き。建物② 固定カメラの依頼 12-10：奥の壁の左寄り・正面・右寄り、左右の壁） */
-export type CamMount = 'back_s' | 'back_se' | 'back_sw' | 'side_l' | 'side_r';
+/** front_nw / front_ne：手前の壁の角に付いて部屋の奥を向く（12-11 建物② 納品。右手前の角＝nw、左手前の角＝ne） */
+export type CamMount = 'back_s' | 'back_se' | 'back_sw' | 'side_l' | 'side_r' | 'front_nw' | 'front_ne';
 /**
  * カメラ 1 台。x・y は床の上の付け根（視線の始まり。奥の壁ならその壁ぎわの床）のマス、px・py は絵を描く位置（部屋の画素）。
  * a0 は首振りの中心の向き（度。右が 0、下が 90）、sweep は片側の振れ幅、period は 1 往復のミリ秒
@@ -76,7 +77,8 @@ export const SNEAK_CAMS: CamDef[] = [
   { id: '02', x: 16.6, y: 5.6, px: 1060, py: 70, mount: 'back_s', a0: 80, sweep: 34, period: 9400, range: 10.5 },
   { id: '03', x: 38.3, y: 5.6, px: 2480, py: 34, mount: 'back_s', a0: 140, sweep: 34, period: 8800, range: 13 },
   { id: '04', x: 53.4, y: 5.6, px: 3528, py: 66, mount: 'back_sw', a0: 148, sweep: 26, period: 7600, range: 15 },
-  { id: '05', x: 53.4, y: 14, px: 3556, py: 936, mount: 'side_r', a0: 202, sweep: 24, period: 8200, range: 13 },
+  // 05：右の壁と手前の壁の角の柱の上（12-11 手前の角のカメラの絵で、横向きの代用をやめた）。見張る向きは部屋の奥の左
+  { id: '05', x: 53.4, y: 14, px: 3544, py: 1003, mount: 'front_nw', a0: 210, sweep: 24, period: 8200, range: 13 },
 ]
 
 /** 行き先のマス（冷蔵庫はそこに立ち止まると手に入る。書斎の入口は立ち止まって聞き取る） */
