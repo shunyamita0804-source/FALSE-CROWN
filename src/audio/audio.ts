@@ -80,6 +80,14 @@ export const SE = {
   akcBetray: ['akc_betray'],
   akcClaim: ['akc_claim'],
   akcCounter: ['akc_counter'],
+  // クラウン・ゲート（2026-12-11、tools/se/cg_reveal_se.py で作った自作の音、仮）：全画面の公開のロール・顔が門に入る・定員ちょうど・点が付く・定員超過、端末の受け取りとボタン
+  cgxRoll: ['cgx_roll'],
+  cgxLand: ['cgx_land1', 'cgx_land2', 'cgx_land3'],
+  cgxFull: ['cgx_full'],
+  cgxSafe: ['cgx_safe'],
+  cgxOver: ['cgx_over'],
+  cgxDevice: ['cgx_device'],
+  cgxPress: ['cgx_press'],
   // PANDEMIC ARK の探索（2026-12-11、tools/se/ark_explore_se.py で作った自作の音、仮）：拾う・納品・手持ち満杯・スタンプ
   arkPick: ['ark_pick'],
   arkDeliver: ['ark_deliver'],
