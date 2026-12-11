@@ -28,13 +28,14 @@ describe('会話の最初のあいさつの声は毎回鳴る', () => {
   });
 
   it('間引きのままだと、続けて話しかけた 2 回目は鳴らない（今までの不具合の再現）', () => {
-    expect(playLineVoice('npc_06_kiryu', AGAIN, 1000)).toBe(true);
-    expect(playLineVoice('npc_06_kiryu', AGAIN, 3000)).toBe(false);
+    // 会話の入口と出口は talk.ts が any（フルボイスの範囲に関係なく）で鳴らす
+    expect(playLineVoice('npc_06_kiryu', AGAIN, 1000, { any: true })).toBe(true);
+    expect(playLineVoice('npc_06_kiryu', AGAIN, 3000, { any: true })).toBe(false);
     expect(played.length).toBe(1);
   });
 
   it('force なら、続けて何回話しかけても毎回鳴る（台詞ごとの声・汎用の声とも）', () => {
-    for (const now of [1000, 1300, 2000, 4000]) expect(playLineVoice('npc_06_kiryu', AGAIN, now, { force: true })).toBe(true);
+    for (const now of [1000, 1300, 2000, 4000]) expect(playLineVoice('npc_06_kiryu', AGAIN, now, { force: true, any: true })).toBe(true);
     for (const now of [5000, 5200, 6000]) expect(playVoice('npc_06_kiryu', 'hello', now, { force: true })).toBe(true);
     expect(played.length).toBe(7);
   });

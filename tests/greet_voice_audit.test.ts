@@ -28,7 +28,7 @@ function audit(): Row[] {
   for (const id of POOL_IDS as NpcId[]) {
     const name = NPC_BY_ID[id].name;
     const push = (slot: string, text: string, generic: string | null) => {
-      const how: How = lineClip(id, text) ? 'own' : generic && voiceClip(id, generic as never) ? 'generic' : 'none';
+      const how: How = lineClip(id, text, true) ? 'own' : generic && voiceClip(id, generic as never) ? 'generic' : 'none';
       rows.push({ npc: id, name, slot, text, how });
     };
     // ふつうのあいさつ（talk.ts line()：その文の声 → 無ければ朝は greeting・昼以降は hello の汎用の声）
