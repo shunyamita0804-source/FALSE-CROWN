@@ -13,6 +13,8 @@ vi.mock('../src/assets/registry', async () => {
 vi.mock('../src/data/voice_lines.json', async (orig) => {
   const real = (await orig()) as { default: { characters: Record<string, Record<string, unknown>> } };
   const chars = structuredClone(real.default.characters);
+  // 実データの録音は外し、ココの 3 本だけ録ってある形で確かめる
+  for (const c of Object.values(chars)) delete c.hitokoto;
   chars.npc_03_kurose.hitokoto = {
     emo_smile1: { file: 'hitokoto/emo_smile1.mp3', gain: 1 },
     emo_smile2: { file: 'hitokoto/emo_smile2.mp3', gain: 1 },
