@@ -60,7 +60,7 @@ import { furnitureOf, setReceptionCounter } from "../../world/furniture";
 import { canvasImage, setWorldCanvas } from "../worldcanvas";
 import { setScreenProvider } from "../worldscreen";
 import type { MatchUi } from "../matchui";
-import { ark2Submit, ark2Asset, ark2RoleCard } from "./arkdeduction";
+import { ark2Submit, ark2Asset, ark2RoleCard, arkBgmFor } from "./arkdeduction";
 import { installArkExploreHud } from "./arkexplorehud";
 import { openCouncilLayer, type CouncilLayer } from "./arkcouncil";
 
@@ -498,6 +498,9 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if(!disposed){ark2Begin(s);entryStarting=false;requestRender();}
   };
   const move = (dt: number) => {
+    // 局面の BGM（同じ曲なら何もしない）。会場の毎フレームで合わせる（描き直しの少ない局面でも曲がずれないように）
+    const bgm = arkBgmFor(s.phase, s.council?.phase);
+    if (bgm) Sound.bgm(bgm, 1200);
     exploreHud.update();
     syncCouncil();
     document.documentElement.classList.toggle("ark-field-controls", s.phase === "explore");
