@@ -38,7 +38,7 @@
   "pay.title": "成功報酬の支払い", "pay.text": "{name}は約束「{plan}」を守りました。約束した成功報酬 {n} メダルを支払いますか？　支払わなければ、相手はそれを裏切りとして記憶します。", "pay.yes": "{n} メダル支払う", "pay.no": "支払わない", "pay.cannot": "メダルが足りず、成功報酬を支払えなかった。",
 
   "rank.mainTitle": "DAY {day}　クラウン・マッチ結果", "rank.prisonTitle": "DAY {day}　奈落マッチ結果", "hold.note": "このクラウン・マッチは準備中です。所持メダルの多い順（同じならアセンブルパズルの順位）で棟分けしました。", "rank.toPrison": "奈落棟", "rank.eliminated": "脱落", "rank.pts": "点",
-  "elim.title": "脱　落", "elim.hero": "あなたの大会は、ここで終わった。", "elim.npc": "{name}は、ここで大会を離れる。所持していたメダルは運営が回収する。",
+  "elimIv.askTitle": "最後のひと言", "elimIv.askText": "カメラの前で、何と言う？", "elim.title": "脱　落", "elim.hero": "あなたの大会は、ここで終わった。", "elim.npc": "{name}は、ここで大会を離れる。所持していたメダルは運営が回収する。",
   "ending.label": "エンディング", "ending.reached": "到達：DAY {day}", "ending.badNote": "大会はここで終わりです。この周回で見つけた記録は残ります。新しい大会では、展開も結果も変わります。", "ending.note": "大会は終わりました。",
 
   "menu.title": "手帳", "menu.status": "状況", "menu.people": "人物メモ", "menu.deals": "約束", "menu.info": "情報", "menu.history": "大会の記録", "menu.rules": "ルール", "menu.map": "館内図", "menu.system": "設定",

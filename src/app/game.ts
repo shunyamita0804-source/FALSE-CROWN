@@ -1,3 +1,4 @@
+import { heroInterviewScene, npcInterviewScene } from './elimInterview';
 import { arkReceiptBusy } from '../world/ark_reception';
 import { arkBriefing } from '../ui/arkarrival';
 import { cgBriefing } from '../ui/cgarrival';
@@ -127,7 +128,7 @@ export const ENDINGS = (endingsJson as { endings: { id: string; title: string; l
 
 /** 画面側（ui/）が実装する機能。循環参照を避けるため起動時に登録する */
 export interface Screens {
-  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; noBust?: boolean; onSkip?: () => void }): Promise<void>;
+  playStory(lines: StoryLine[], opts?: { bg?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void }): Promise<void>;
   /** 一枚絵を会話の後ろに出す。返す関数で消す（ui/screens.ts の showCg） */
   showCg(url: string): () => void;
   hudShow(v: boolean): void;
@@ -1640,11 +1641,14 @@ async function step(s: GameState): Promise<boolean> {
       Sound.bgm('elimination');
       await G.ui.eliminationScreen(out);
       if (out === 'hero') {
-        // 例外なく終局。救済はしない
+        // 例外なく終局。救済はしない。館を出る前のインタビュー（この大会の振り返り・最後のひと言・見送り。app/elimInterview.ts、2026-12-11 本人）
+        await heroInterviewScene();
         await finish('E_BAD');
         return false;
       }
       await story(`S${dd(s.day)}P`, { eliminated: nameOf(s, out) }, false, 'prison_night');
+      // 脱落者インタビュー（館を出る前に番組のスタッフが話を聞く。声なし。app/elimInterview.ts、2026-12-11 本人）
+      await npcInterviewScene(out);
       // 生き残った人を記録する（翌日以降の会話・食事・夜の訪問につながる。core/aftermath.ts）
       recordPrisonAftermath(s, out);
       // 置き土産（仲のよかった人から。app/lifeLate.ts）

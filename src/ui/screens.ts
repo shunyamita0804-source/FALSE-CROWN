@@ -206,7 +206,7 @@ export function showCg(url: string): () => void {
 /** オブザーバーが話している間、姿を映す館内のスクリーン（ゲームホールの壇の後ろ、生活棟リビングの壁） */
 const OBSERVER_SCREENS = ['main_arena', 'dining'];
 
-export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; onSkip?: () => void } = {}): Promise<void> {
+export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string; cg?: boolean; noBust?: boolean; keepBust?: boolean | string; onSkip?: () => void } = {}): Promise<void> {
   if (!lines.length) return Promise.resolve();
   return new Promise((resolve) => {
     let layer: Layer;
@@ -303,7 +303,11 @@ export function playStory(lines: StoryLine[], opts: { bg?: string; expr?: string
       const l = lines[i];
       const who = speakerName(s, l.speaker);
       const hasPortrait = !opts.cg && !opts.noBust && l.speaker !== 'narrator' && (l.speaker === 'host_observer' || l.speaker === 'hero' || l.speaker in NPC_BY_ID || (!!EXTRAS[l.speaker] && !EXTRAS[l.speaker].voiceOnly));
-      portrait.style.display = hasPortrait ? '' : 'none';
+      // keepBust：絵の無い話し手（番組スタッフの問いなど）の間も、前の人の絵を出したままにする（脱落者インタビュー。2026-12-11 本人「アップ絵も出す」）
+      // 文字列なら、最初からその人の絵を出しておく（話し始める前の地の文・問いの間も）
+      if (typeof opts.keepBust === 'string' && !portrait.dataset.who) setBust(portrait, opts.keepBust, 'normal');
+      const keep = !hasPortrait && !!opts.keepBust && !!portrait.dataset.who;
+      portrait.style.display = hasPortrait || keep ? '' : 'none';
       // オブザーバーの胸像は、画面越しの姿に見せる（走査線と青い光）
       portrait.classList.toggle('feed', l.speaker === 'host_observer');
       onAir(l.speaker === 'host_observer');
@@ -961,9 +965,9 @@ export function eliminationScreen(id: CharId): Promise<void> {
       button(t('common.next'), done, { kind: 'primary', autofocus: true }),
     );
     Sound.se('drop');
-    // 追加ボイス：脱落が確定した時だけ。主人公の脱落は進行役が告げる
+    // 主人公の脱落は進行役が告げる。NPC の脱落の声は鳴らさない（2026-12-11 本人「脱落のボイスが謎に流れる」。
+    // 代わりにこのあと脱落者インタビュー（app/elimInterview.ts、声なし）で本人が話す）
     if (id === 'hero') void announce('elimination');
-    else playVoice(id, 'elimination');
     layer = openLayer(el, { pausesClock: true, name: 'elim' });
   });
 }

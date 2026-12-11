@@ -62,9 +62,13 @@ export interface CouncilUi {
   vote?: CharId | 'skip';
   /** 試作の確認用：裏で起きたことを見せる */
   debug?: boolean;
+  /** 本番の ARK（試作の確認用のボタンを出さない） */
+  prod?: boolean;
+  /** 本番：結果の画面の下に出す一言（次の探索まで など） */
+  footer?: string;
 }
 
-const GROUNDS_LABEL: Record<string, string> = { record: '施設の記録', scan: '検査', near: 'すぐ近くで目撃', saw: '目撃', none: '根拠なし' };
+const GROUNDS_LABEL: Record<string, string> = { record: '施設の記録', scan: '検査', near: 'すぐ近くで目撃', saw: '目撃', none: '根拠なし', passage: '秘密通路を目撃' };
 const ROLE_NAME: Record<string, string> = { citizen: '市民', inspector: '検査官', spreader: '感染者', insider: '内通者' };
 const fmt = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.ceil(ms / 1000) % 60).padStart(2, '0')}`;
 
@@ -116,7 +120,7 @@ function people(s: CouncilState): HTMLElement {
   );
 }
 
-const GROUND_ART: Record<string, string> = { record: 'ground_record', scan: 'ground_scan', near: 'ground_saw', saw: 'ground_saw', none: 'ground_none' };
+const GROUND_ART: Record<string, string> = { record: 'ground_record', scan: 'ground_scan', near: 'ground_saw', saw: 'ground_saw', none: 'ground_none', passage: 'ground_saw' };
 function lineView(s: CouncilState, l: CLine, ui: CouncilUi, rerender: () => void, fresh: boolean, cl: Map<CharId, { contested: boolean }>): HTMLElement {
   const mine = l.from === 'hero';
   const reactable = !mine && l.from !== 'system' && l.dir !== 0 && !s.heroReact[l.id] && s.phase === 'agenda';
@@ -443,8 +447,8 @@ function result(s: CouncilState, ui: CouncilUi, rerender: () => void): HTMLEleme
         )
       : null,
     betray ? art('betray_vignette', 'akc-vignette') : null,
-    button(ui.debug ? '裏で起きたことを隠す' : '裏で起きたこと（試作の確認用）', () => ((ui.debug = !ui.debug), rerender()), { small: true, kind: 'ghost' }),
-    ui.debug
+    ui.prod ? (ui.footer ? h('p', { class: 'akc-footer' }, ui.footer) : null) : button(ui.debug ? '裏で起きたことを隠す' : '裏で起きたこと（試作の確認用）', () => ((ui.debug = !ui.debug), rerender()), { small: true, kind: 'ghost' }),
+    ui.debug && !ui.prod
       ? h(
           'div',
           { class: 'akc-debug' },
@@ -565,4 +569,49 @@ export function councilSounds(s: CouncilState, memo: CouncilSoundMemo): void {
 export function councilSig(s: CouncilState, ui: CouncilUi): string {
   const t = s.topics.at(-1);
   return [s.phase, s.topics.length, t?.lines.length, t?.step, t?.lines.reduce((n, l) => n + l.agree.length + l.doubt.length, 0), s.prompt?.kind, s.deals.length, s.deals.filter((d) => d.accepted !== null).length, s.cards, s.red?.pick, s.ballots.hero, JSON.stringify(ui), C_RULES.step, fxOf(s).stampAt, fxOf(s).keptAt].join('|');
+}
+
+/**
+ * 本番の ARK の会議（2026-12-11 本番接続）。会場の時計（ark2Tick）が会議を進め、この画面は描くだけ。
+ * 会議の間と、結果の画面の間だけ開く。閉じるのは会場（arkdeductionhall.ts）
+ */
+export interface CouncilLayer {
+  close(): void;
+}
+export function openCouncilLayer(get: () => CouncilState | undefined, footer: () => string | undefined, openLayer: (el: HTMLElement) => () => void): CouncilLayer {
+  const host = h('div', { class: 'overlay solid akc-host', 'data-testid': 'ark-council-layer' });
+  const closeIt = openLayer(host);
+  let cur: CouncilState | undefined;
+  let ui: CouncilUi = { prod: true };
+  let memo: CouncilSoundMemo = { topics: 0 };
+  let sig = '';
+  let root: HTMLElement | null = null;
+  const draw = (force = false) => {
+    const s = get();
+    if (!s) return;
+    if (s !== cur) {
+      cur = s;
+      ui = { prod: true };
+      memo = { topics: 0 };
+      force = true;
+    }
+    ui.footer = footer();
+    councilSounds(s, memo);
+    const now = councilSig(s, ui);
+    if (!force && now === sig && root) {
+      updateCouncilClock(root, s);
+      return;
+    }
+    sig = now;
+    root = renderCouncil(s, ui, () => draw(true));
+    host.replaceChildren(root);
+  };
+  const timer = window.setInterval(() => draw(), 250);
+  draw(true);
+  return {
+    close() {
+      clearInterval(timer);
+      closeIt();
+    },
+  };
 }

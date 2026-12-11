@@ -19,7 +19,8 @@
     "studio_talent": { "name": "ミア", "en": "Mia" },
     "studio_actress": { "name": "ヴィヴィアン", "en": "Vivian" },
     "op_netcafe": { "name": "店員", "en": "Clerk", "voiceOnly": true },
-    "op_peer": { "name": "同期", "en": "Old castmate", "voiceOnly": true }
+    "op_peer": { "name": "同期", "en": "Old castmate", "voiceOnly": true },
+    "staff": { "name": "番組スタッフ", "en": "Show staff", "voiceOnly": true }
   },
   "hero": {
     "bg": "op_hero_room",

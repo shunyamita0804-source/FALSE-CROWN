@@ -1,5 +1,13 @@
 import { arkMeetingTurn, arkRouteDraft } from "./ark_meeting";
 import {
+  councilCreate,
+  councilTick,
+  cPhaseLeft,
+  C_RULES,
+  type CouncilState,
+} from "./ark_council";
+import { arkCouncilSetup, arkCouncilWriteBack } from "./ark_council_bridge";
+import {
   arkCommSend,
   arkCommValid,
   arkCommTick,
@@ -34,27 +42,29 @@ import {
   type Ark2Point,
 } from "./ark_deduction_layout";
 
+/**
+ * 2026-12-11 本番の会議を新しい会議（ark_council.ts）に差し替え：ラウンド最大3、会議は約4分
+ * （状況15秒→議題→根回し60秒→匿名投票45秒。会議の中の時間は会議が持つ。meeting は上限の目安）。
+ * 投票は会議の中で行い、ark2 の vote は一瞬で通り過ぎる。結果は会議の結果画面を 14 秒。
+ * 手持ちの上限は 2→4（本人 OK 12-10「収集：手持ち上限を 2→4 に緩める」）。
+ */
 export const ARK2_RULES = {
   explore: 180000,
   reveal: 9000,
-  meeting: 540000,
-  vote: 60000,
-  result: 8000,
-  rounds: 4,
+  meeting: 300000,
+  vote: 1000,
+  result: 14000,
+  rounds: 3,
+  bag: 4,
   cooldown: 90000,
   infections: 2,
   search: 3000,
   target: 56,
   sabotage: 25000,
 } as const;
-export const ARK2_TOTAL =
-  (ARK2_RULES.explore +
-    ARK2_RULES.reveal +
-    ARK2_RULES.meeting +
-    ARK2_RULES.vote +
-    ARK2_RULES.result) *
-    ARK2_RULES.rounds +
-  10000;
+/** 会場の時計の総量（上限）。進行中のセーブの時計とずれないよう、前の版（4ラウンド・会議9分）の値のまま固定。
+ * 競技は phase が done になった時点で終わるので、実際に使うのはこの一部 */
+export const ARK2_TOTAL = 3198000;
 export type Ark2Role = "citizen" | "inspector" | "spreader" | "insider";
 export const ARK2_ROLES: Ark2Role[] = [
   "citizen",
@@ -217,10 +227,21 @@ export type Ark2Player = {
   note: string;
   announced?: "citizen" | "inspector";
   reports: number[];
+  /** 友好度（0〜100、主人公とは大会の友好度、NPC どうしは仲）。会議の庇い・約束に効く。古いセーブは trust で代わり */
+  friend?: Partial<Record<CharId, number>>;
+  nextStamp?: number;
 };
+/** 探索中のスタンプ（2026-12-10 本人 OK：助けて・OK/ありがとう・市民アピール・警戒。会議の公開記録には載せない） */
+export type Ark2StampKind = "help" | "ok" | "citizen" | "warn";
+export const ARK2_STAMPS: Ark2StampKind[] = ["help", "ok", "citizen", "warn"];
+export const ARK2_STAMP_SHOW = 2800;
+export const ARK2_STAMP_COOL = 6000;
+export type Ark2Stamp = { id: number; from: CharId; kind: Ark2StampKind; at: number; round: number };
 export type Ark2Result = {
   round: number;
   deaths: CharId[];
+  /** 亡くなった人が最後にいた部屋（会議の「最後に〇〇の近く」） */
+  deathAreas?: Partial<Record<CharId, Ark2Area>>;
   counts: Partial<Record<CharId | "skip", number>>;
   exiled: CharId | null;
   tied: boolean;
@@ -266,6 +287,19 @@ export interface Ark2State {
     accepted: boolean;
     seen: boolean;
   }[];
+  /** 各ラウンドの探索が始まった時刻（会議の時間帯の分け方） */
+  exploreAt?: Record<number, number>;
+  /** 今のラウンドの会議（新しい会議 ark_council）。結果の画面まで残し、次の探索で消す */
+  council?: CouncilState;
+  /** 前の会議の疑い（次の会議に半分持ち越す） */
+  councilSusp?: CouncilState["susp"];
+  /** 会議の約束破りを大会の関係に反映したラウンド */
+  councilApplied?: number[];
+  /** 会議の結果（約束破りなど）を大会に戻すための記録。ラウンドごと */
+  councilLog?: { round: number; breaks: CouncilState["breaks"]; deals: { from: CharId; to: CharId; kept: boolean }[] }[];
+  heroName?: string;
+  heroGender?: "m" | "f";
+  stamps?: Ark2Stamp[];
 }
 export type Ark2Move =
   | { t: "communicate"; message: ArkCommInput }
@@ -281,6 +315,7 @@ export type Ark2Move =
   | { t: "say"; statement: Omit<Ark2Statement, "id" | "from" | "round"> }
   | { t: "vote"; target: CharId | "skip" }
   | { t: "mark"; target: CharId; mark: "trust" | "suspect" }
+  | { t: "stamp"; kind: Ark2StampKind }
   | { t: "note"; text: string }
   | { t: "timeup" }
   | { t: "sim" };
@@ -339,6 +374,8 @@ export interface Ark2View {
   statements: Ark2Statement[];
   publicEvents?: Ark2PublicEvent[];
   communications?: ArkCommMessage[];
+  /** 見えている人の、出したばかりのスタンプ */
+  stamps?: Ark2Stamp[];
   results: Ark2Result[];
   winner?: "citizen" | "virus";
   reason?: string;
@@ -415,11 +452,13 @@ function nodes(round = 1): Ark2Node[] {
       pos: { ...n.pos },
       area: n.area,
       people,
-      yieldEach: n.yieldEach,
-      duration: people === 3 ? 7000 : people === 2 ? 5000 : n.duration,
+      // 3人協力は 2人より効率が良くなるように（前は 7 秒で各 2 個＝1人 0.29 個/秒で、1人で拾うより損だった。2026-12-11）
+      // 1人 3秒 1個＝0.33／2人 5秒 各2個＝0.4／3人 6秒 各3個＝0.5（1人あたり 個/秒）
+      yieldEach: people === 3 ? 3 : n.yieldEach,
+      duration: people === 3 ? 6000 : people === 2 ? 5000 : n.duration,
       label: n.label,
       coop: people > 1,
-      stock: (i + round) % 7 === 0 ? 0 : people * n.yieldEach,
+      stock: (i + round) % 7 === 0 ? 0 : people * (people === 3 ? 3 : n.yieldEach),
       disabledUntil: 0,
       credited: false,
     };
@@ -535,6 +574,8 @@ export function ark2Begin(s: Ark2State): void {
   if (s.phase !== "entry") return;
   s.phase = "explore";
   s.phaseAt = s.t;
+  (s.exploreAt ??= {})[s.round] = s.t;
+  s.council = undefined;
   for (const id of s.players) {
     const p = ark2Player(s, id);
     p.hiddenUntil = 0;
@@ -551,7 +592,21 @@ export function ark2Begin(s: Ark2State): void {
     p.nextTalk = s.t + rng(s).int(1500, 7000);
   }
 }
+/** 会議（新しい会議）の残り：今の段の残り＋その後の段の長さ */
+export function ark2CouncilLeft(c: CouncilState): number {
+  const rest =
+    c.phase === "situation"
+      ? C_RULES.agenda + C_RULES.nemawashi + C_RULES.vote
+      : c.phase === "agenda"
+        ? C_RULES.nemawashi + C_RULES.vote
+        : c.phase === "nemawashi"
+          ? C_RULES.vote
+          : 0;
+  return cPhaseLeft(c) + rest;
+}
 export const ark2PhaseLeft = (s: Ark2State) =>
+  s.phase === "meeting" && s.council
+    ? Math.max(1000, ark2CouncilLeft(s.council)) :
   Math.max(
     0,
     (s.phase === "entry" || s.phase === "done" ? 0 : ARK2_RULES[s.phase]) -
@@ -662,16 +717,27 @@ function finish(
   s.phase = "done";
   s.phaseAt = s.t;
 }
+/**
+ * 点数（2026-12-11 本人の決定）：陣営の勝利点を下げ、ほかの報酬（庇い・約束などの個人点）は足さない。長く生き残ると数点。
+ * 勝利 40・役割貢献 最大30・投票 最大10・生き残ったラウンドごとに 3（3ラウンドで最大 9）。
+ * 負けた陣営の上位（貢献と投票で最大 49）が、勝った陣営の何もしなかった人（40）を抜けられる。
+ */
+export const ARK2_POINTS = { victory: 40, perRound: 3 } as const;
+export function ark2SurvivedRounds(s: Ark2State, id: CharId): number {
+  const p = ark2Player(s, id);
+  return p.alive ? s.round : Math.max(0, (p.deathRound ?? 1) - 1);
+}
 export function ark2Points(s: Ark2State, id: CharId) {
   const p = ark2Player(s, id),
     victory =
-      s.winner && (s.winner === "virus") === ark2Virus(p.role) ? 100 : 0;
+      s.winner && (s.winner === "virus") === ark2Virus(p.role) ? ARK2_POINTS.victory : 0,
+    survival = ark2SurvivedRounds(s, id) * ARK2_POINTS.perRound;
   return {
     victory,
     contribution: p.contribution,
     vote: p.votePoints,
-    survival: p.alive ? 10 : 0,
-    points: victory + p.contribution + p.votePoints + (p.alive ? 10 : 0),
+    survival,
+    points: victory + p.contribution + p.votePoints + survival,
   };
 }
 export const ark2Order = (s: Ark2State) =>
@@ -707,6 +773,13 @@ export function ark2Valid(s: Ark2State, id: CharId, m: Ark2Move): boolean {
       ["trust", "suspect"].includes(m.mark)
     );
   if (!p.alive || !s.assigned) return false;
+  if (m.t === "stamp")
+    return (
+      s.phase === "explore" &&
+      ARK2_STAMPS.includes(m.kind) &&
+      !p.transit &&
+      (p.nextStamp ?? 0) <= s.t
+    );
   if (m.t === "vote")
     return (
       s.phase === "vote" &&
@@ -875,7 +948,7 @@ export function ark2Valid(s: Ark2State, id: CharId, m: Ark2Move): boolean {
   if (m.t === "collect")
     return (
       !p.search &&
-      p.bag + ark2NodeYield(node) <= 2 &&
+      p.bag + ark2NodeYield(node) <= ARK2_RULES.bag &&
       node.stock >= ark2NodePeople(node) * ark2NodeYield(node)
     );
   return (
@@ -903,6 +976,12 @@ export function ark2Act(s: Ark2State, id: CharId, m: Ark2Move): void {
   }
   if (m.t === "note") {
     p.note = m.text;
+    return;
+  }
+  if (m.t === "stamp") {
+    p.nextStamp = s.t + ARK2_STAMP_COOL;
+    (s.stamps ??= []).push({ id: ++s.seq, from: id, kind: m.kind, at: s.t, round: s.round });
+    if (s.stamps.length > 40) s.stamps.splice(0, s.stamps.length - 40);
     return;
   }
   if (m.t === "mark") {
@@ -1138,6 +1217,50 @@ export function ark2Act(s: Ark2State, id: CharId, m: Ark2Move): void {
     }
   }
 }
+/** 探索の後の会議を作る（古いセーブで会議中・投票中に読み込んだ時もここで作り直す） */
+export function ark2StartCouncil(s: Ark2State): void {
+  if (s.phase === "vote") {
+    s.phase = "meeting";
+    s.phaseAt = s.t;
+  }
+  if (!s.results.some((r) => r.round === s.round))
+    s.results.push({ round: s.round, deaths: [], counts: {}, exiled: null, tied: false });
+  const c = councilCreate(
+    arkCouncilSetup(s, {
+      heroName: s.heroName ?? "あなた",
+      heroGender: s.heroGender ?? "m",
+      susp0: s.councilSusp,
+    }),
+  );
+  c.phaseAt = c.agendaAt = 0;
+  s.council = c;
+}
+/** 会議の投票が締まった：票を ark2 に写して追放を決め、関係の変化を戻す */
+function ark2CloseCouncil(s: Ark2State): void {
+  const c = s.council!;
+  arkCouncilWriteBack(s, c);
+  s.councilSusp = c.susp;
+  (s.councilLog ??= []).push({
+    round: s.round,
+    breaks: c.breaks.map((b) => ({ ...b })),
+    deals: c.deals
+      .filter((d) => d.accepted && (d.from === "hero" || d.to === "hero"))
+      .flatMap((d) =>
+        d.binds.map((b) => ({
+          from: b,
+          to: b === d.from ? d.to : d.from,
+          kept: !c.breaks.some((x) => x.who === b && x.to === (b === d.from ? d.to : d.from)),
+        })),
+      ),
+  });
+  transition(s); // meeting → vote
+  s.ballots = {};
+  for (const id of ark2Alive(s)) {
+    const b = c.ballots[id];
+    if (b) s.ballots[id] = b;
+  }
+  transition(s); // vote → result（同じ数え方なので、会議の結果と同じ人が追放される）
+}
 function transition(s: Ark2State): void {
   if (s.phase === "done") return;
   if (s.phase === "entry") {
@@ -1146,11 +1269,13 @@ function transition(s: Ark2State): void {
   }
   if (s.phase === "explore") {
     const deaths: CharId[] = [];
+    const deathAreas: Partial<Record<CharId, Ark2Area>> = {};
     for (const id of ark2Alive(s)) {
       const p = ark2Player(s, id);
       p.search = undefined;
       p.goal = undefined;
       if (p.pending) {
+        if (p.pos) deathAreas[id] = ark2Area(p.pos);
         p.alive = false;
         p.death = "infection";
         p.deathRound = s.round;
@@ -1162,6 +1287,7 @@ function transition(s: Ark2State): void {
     s.results.push({
       round: s.round,
       deaths,
+      deathAreas,
       counts: {},
       exiled: null,
       tied: false,
@@ -1175,6 +1301,7 @@ function transition(s: Ark2State): void {
     s.phase = "meeting";
     for (const id of ark2Alive(s))
       ark2Player(s, id).nextTalk = s.t + rng(s).int(1000, 9000);
+    ark2StartCouncil(s);
   } else if (s.phase === "meeting") {
     s.phase = "vote";
     s.ballots = {};
@@ -1328,6 +1455,33 @@ function suspicion(
     ).length * 5;
   return n;
 }
+/**
+ * NPC のスタンプ（見える相手がいる時だけ）。協力待ちで「助けて」、助けを求められて近くにいれば「OK」、
+ * 秘密通路を見た直後は「警戒」、「市民アピール」は役職に関係なく出す（感染者・内通者は嘘のアピール。
+ * 友好度の高い市民だけが出すと役職が漏れるので、関係では決めない。2026-12-10 本人）
+ */
+function npcStamp(s: Ark2State, id: CharId): void {
+  const p = ark2Player(s, id);
+  if ((p.nextStamp ?? 0) > s.t) return;
+  const seen = ark2Alive(s).filter((o) => o !== id && ark2Visible(s, id, o));
+  if (!seen.length) return;
+  const me = person(id);
+  const r = rng(s);
+  const node = p.search ? s.nodes.find((n) => n.id === p.search!.node) : undefined;
+  let kind: Ark2StampKind | undefined;
+  const help = (s.stamps ?? []).find(
+    (x) => x.kind === "help" && x.from !== id && s.t - x.at < 3000 && seen.includes(x.from),
+  );
+  const passage = p.memories.find(
+    (m) => m.round === s.round && s.t - m.at < 4000 && (m.kind === "passage_exit" || m.kind === "passage_enter"),
+  );
+  if (passage && !ark2Virus(p.role) && r.chance(0.6)) kind = "warn";
+  else if (node && ark2NodePeople(node) > 1 && s.t - (p.search!.waitingSince ?? p.search!.started) > 4000 && r.chance(0.18)) kind = "help";
+  else if (help && r.chance(0.25 + me.warmth / 400)) kind = "ok";
+  else if (r.chance(0.006 + me.initiative / 20000 + (ark2Virus(p.role) ? me.scheming / 25000 : 0))) kind = "citizen";
+  if (!kind) return;
+  ark2Act(s, id, { t: "stamp", kind });
+}
 function think(s: Ark2State, id: CharId): void {
   const p = ark2Player(s, id);
   if (!p.alive || s.t < p.nextThink) return;
@@ -1338,6 +1492,7 @@ function think(s: Ark2State, id: CharId): void {
     st = NPC_BY_ID[id as NpcId]?.stats ?? { strategy: 7, observation: 7 };
   if (s.phase === "explore") {
     if (p.transit || (p.hiddenUntil ?? 0) > s.t) return;
+    npcStamp(s, id);
     if (p.search) {
       const node = s.nodes.find((n) => n.id === p.search!.node)!;
       if (
@@ -1491,7 +1646,23 @@ function think(s: Ark2State, id: CharId): void {
       p.goal = undefined;
       return;
     }
-    if (p.bag >= 2 || (p.bag && ark2PhaseLeft(s) < 18000)) {
+    // 手持ち 4 まで拾ってから納品へ（2026-12-11 上限 2→4）。残り時間が少ない時・拾える物が無い時は早めに納品
+    p.nodeStock ??= {};
+    for (const node of v.nodes)
+      if (node.visible) p.nodeStock[node.id] = node.stock;
+    const canTake = v.nodes.some(
+      (n) =>
+        n.stock !== 0 &&
+        p.nodeStock![n.id] !== 0 &&
+        (p.blocked[n.id] ?? 0) <= s.t &&
+        p.bag + ark2NodeYield(n) <= ARK2_RULES.bag,
+    );
+    if (
+      p.bag >= ARK2_RULES.bag ||
+      (p.bag && ark2PhaseLeft(s) < 18000) ||
+      (p.bag && !canTake) ||
+      (p.bag >= 3 && rng(s).chance(0.5))
+    ) {
       const terminal = [...ARK2_DEPOSITS].sort(
         (a, b) =>
           Math.hypot(a.terminal.x - p.pos!.x, a.terminal.y - p.pos!.y) -
@@ -1502,14 +1673,12 @@ function think(s: Ark2State, id: CharId): void {
       return;
     }
     // Resource locations are public; stock and temporary sabotage are learned locally.
-    p.nodeStock ??= {};
-    for (const node of v.nodes)
-      if (node.visible) p.nodeStock[node.id] = node.stock;
     const options = v.nodes.filter(
       (n) =>
         n.stock !== 0 &&
         p.nodeStock![n.id] !== 0 &&
-        (p.blocked[n.id] ?? 0) <= s.t,
+        (p.blocked[n.id] ?? 0) <= s.t &&
+        p.bag + ark2NodeYield(n) <= ARK2_RULES.bag,
     );
     const promised = s.promises.find(
       (x) =>
@@ -1532,7 +1701,7 @@ function think(s: Ark2State, id: CharId): void {
             ? -50
             : 12
           : 0) +
-        (n.yieldEach === 2 && p.bag > 0 ? 90 : 0) +
+        (p.bag + ark2NodeYield(n) > ARK2_RULES.bag - 1 && p.bag > 0 ? 25 : 0) +
         rng(s).next() * (12 - st.strategy) -
         (n.area === ARK2_AREAS[s.players.indexOf(id) % ARK2_AREAS.length].id
           ? 42
@@ -1682,7 +1851,7 @@ export function ark2Tick(s: Ark2State, dt: number): void {
             return (
               p.search?.node === n.id &&
               atPoint(p, n.pos) &&
-              p.bag + amount <= 2 &&
+              p.bag + amount <= ARK2_RULES.bag &&
               !p.transit
             );
           })
@@ -1723,6 +1892,13 @@ export function ark2Tick(s: Ark2State, dt: number): void {
       }
     }
     arkCommTick(s);
+    if ((s.phase === "meeting" || s.phase === "vote") && !s.council) ark2StartCouncil(s);
+    if (s.phase === "meeting" && s.council) {
+      // 会議は会議の時計で進む。投票まで終わったら、その票で ark2 の投票を締める
+      councilTick(s.council, 200);
+      if (s.council.phase === "result") ark2CloseCouncil(s);
+      continue;
+    }
     for (const id of s.players) if (!s.live || id !== "hero") think(s, id);
     if (ark2PhaseLeft(s) <= 0) transition(s);
   }
@@ -1866,6 +2042,12 @@ export function ark2View(
     }),
     publicEvents: s.publicEvents ?? [],
     communications: arkCommView(s, who),
+    stamps: (s.stamps ?? []).filter(
+      (x) =>
+        x.round === s.round &&
+        s.t - x.at < ARK2_STAMP_SHOW &&
+        (who === "spectator" || x.from === who || ark2Visible(s, who, x.from)),
+    ),
     statements: s.statements.filter((st) => ark2StatementVisible(st, who)),
     results: s.results,
     winner: s.winner,
@@ -1889,18 +2071,19 @@ export const ARK2: MatchEngine<Ark2State, Ark2Move, Ark2View> = {
   summary: "探索で物資を集め、目撃と証言から感染者を見抜く。",
   rules: [
     "市民7・検査官1 対 感染者2・内通者1。役職は非公開。",
-    "探索3分。保管室・医務室・温室で物資56個の納品、または感染者全員の追放で市民勝利。探索中は会話できない。",
+    "探索3分。保管室・医務室・温室で物資56個の納品、または感染者全員の追放で市民勝利。探索中は会話できない（スタンプだけ）。手持ちは4個まで。",
     "感染者は接近して感染。各探索最大2回、間隔90秒。感染された人は探索終了時に競技内死亡。",
     "検査官は各探索1回、接近して感染者か検査。内通者と感染された市民は陰性。端末で正体を証明することはできない。",
-    "ホールで議論2分30秒、その後は匿名投票1分。同票・棄権最多は追放なし。役職は終了まで非公開。",
-    "最大4ラウンド。市民側全滅、または最終投票後も感染者が残ればウイルス側勝利。内通者も同じ勝敗。",
-    "勝利100点・役割貢献最大30点・投票最大10点・生存10点。死亡後も陣営勝利点を獲得。同点は貢献点、その後は大会の優先順位。",
-    "協力物資は2人・3人が同時に作業し各2個。通常は1人3秒で1個、長時間回収は1人12秒で2個。医務室は物資1個でその探索の感染を予防。研究室では入室記録、動力室では妨害復旧。",
+    "会議は約4分：状況→議題（最大3人）→根回し→匿名投票。同票・棄権最多は追放なし。役職は終了まで非公開。",
+    "最大3ラウンド。市民側全滅、または最終投票後も感染者が残ればウイルス側勝利。内通者も同じ勝敗。",
+    "陣営勝利40点・役割貢献最大30点・投票最大10点・生き残ったラウンドごとに3点（最大9点）。死亡後も陣営勝利点を獲得。負けた陣営でも、よく働いた人は勝った陣営の何もしなかった人より上になる。同点は貢献点、その後は大会の優先順位。",
+    "協力物資は2人なら5秒で各2個、3人なら6秒で各3個。通常は1人3秒で1個、長時間回収は1人12秒で2個。医務室は物資1個でその探索の感染を予防。研究室では入室記録、動力室では妨害復旧。",
     "秘密通路は感染者だけが手持ち0個で利用可能。出口で見られると目撃に残る。隠れ場所は6秒まで、調べられると見つかる。物資の有無と協力人数は各探索で変化。",
     "受付でタブレットを受け取る時だけピース1個で役職希望。定員超過は抽選、当選時のみ消費。競技中の使用・取引はない。",
   ],
   init(players, random, opts) {
     const trust = (opts?.trust ?? {}) as Record<string, Record<string, number>>;
+    const friend = (opts?.friend ?? {}) as Record<string, Record<string, number>>;
     const s: Ark2State = {
       protocol: 2,
       version: 2,
@@ -1931,6 +2114,8 @@ export const ARK2: MatchEngine<Ark2State, Ark2Move, Ark2View> = {
       results: [],
       preferences: {},
       balances: { ...((opts?.balances ?? {}) as Record<string, number>) },
+      heroName: typeof opts?.heroName === "string" ? opts.heroName : undefined,
+      heroGender: opts?.heroGender === "f" ? "f" : opts?.heroGender === "m" ? "m" : undefined,
       charged: [],
       settled: [],
       promises: [],
@@ -1955,6 +2140,7 @@ export const ARK2: MatchEngine<Ark2State, Ark2Move, Ark2View> = {
         seen: {},
         blocked: {},
         trust: { ...trust[id] },
+        friend: friend[id] ? { ...friend[id] } : undefined,
         mark: {},
         note: "",
         reports: [],

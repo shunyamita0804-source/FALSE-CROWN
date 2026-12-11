@@ -1,7 +1,9 @@
 import { fieldActorVisible } from '../world/fieldrules';
 import { foeMark } from '../core/talkEvents';
 import { hideWorldScreen, screenShowing, syncWorldPanels, syncWorldScreen } from '../ui/worldscreen';
-import { canvasImageVer, worldCanvasDefs } from '../ui/worldcanvas';
+import { canvasImage, canvasImageVer, worldCanvasDefs } from '../ui/worldcanvas';
+import { fieldPops } from '../ui/fieldpop';
+import { requestRender } from '../display/renderGate';
 import { ALLY_COLORS, knownAlliances } from '../core/relationview';
 import { allyIds } from '../core/bonds';
 import { Sound } from '../audio/audio';
@@ -695,7 +697,8 @@ export class FieldScene extends Phaser.Scene {
     }
     if (this.guide.text !== label) this.guide.setText(label);
     // 到着の間は家具より上に出す（画面の端に寄せた時に家具に隠れないように）
-    this.guide.setDepth(G.arrival ? 8650 : 50);
+    // 行き先の案内（G.guide）は人の後ろに隠れないよう人より手前に（2026-12-11 ARK の受付室への矢印が NPC に隠れていた）
+    this.guide.setDepth(G.arrival || (G.guide && !G.gather?.next) ? 8650 : 50);
     this.guide.setPosition(gx, gy);
   }
 
@@ -2060,6 +2063,7 @@ export class FieldScene extends Phaser.Scene {
     }
     this.syncInspectMarks();
     this.syncBubbleArt();
+    this.syncFieldPops();
     void snap;
   }
 
@@ -2213,17 +2217,72 @@ export class FieldScene extends Phaser.Scene {
     }
   }
 
-  /** 「…」の吹き出しは正式の絵（明るい地に濃い点、表示 44×36）で出す。ほかの文字（！や 🍽）は今までの文字の吹き出し */
+  /** 「…」の吹き出しは正式の絵（明るい地に濃い点、表示 44×36）で出す。ほかの文字（！や 🍽）は今までの文字の吹き出し。
+   * '§stamp:<kind>' は ARK の探索のスタンプ（吹き出しの絵＋スタンプの絵、design_1211 ARK 探索 UI。2026-12-11） */
   private syncBubbleArt(): void {
     const tex = 'fld:conversation_bubble_light';
-    if (!this.textures.exists(tex)) return;
     for (const v of this.actors.values()) {
-      const dots = v.bubble.visible && v.bubble.text === '…';
-      v.bubble.setAlpha(dots ? 0 : 1);
-      if (!dots) { v.bubbleImg?.setVisible(false); continue; }
-      v.bubbleImg ??= this.add.image(0, 0, tex).setOrigin(0.5, 1).setDisplaySize(44, 36);
+      const stamp = v.bubble.visible && v.bubble.text.startsWith('§stamp:') ? this.stampTexture(v.bubble.text.slice(7)) : null;
+      const dots = v.bubble.visible && v.bubble.text === '…' && this.textures.exists(tex);
+      v.bubble.setAlpha(dots || v.bubble.text.startsWith('§') ? 0 : 1);
+      if (!dots && !stamp) { v.bubbleImg?.setVisible(false); continue; }
+      v.bubbleImg ??= this.add.image(0, 0, tex).setOrigin(0.5, 1);
+      if (stamp) v.bubbleImg.setTexture(stamp).setDisplaySize(66, 72);
+      else v.bubbleImg.setTexture(tex).setDisplaySize(44, 36);
       v.bubbleImg.setPosition(v.bubble.x, v.bubble.y + 4).setDepth(v.bubble.depth).setVisible(true);
     }
+  }
+  /** スタンプの吹き出しの絵（吹き出し＋スタンプを1枚に重ねる）。絵が読めるまでは null */
+  private stampTexture(kind: string): string | null {
+    const key = `ark_stamp_bubble_${kind}`;
+    if (this.textures.exists(key)) return key;
+    const base = `${import.meta.env.BASE_URL}assets/ui/ark/explore/`;
+    const bub = canvasImage(`${base}stamp_head_bubble.png`);
+    const st = canvasImage(`${base}stamp_${kind}.png`);
+    if (!bub || !st) return null;
+    const tex = this.textures.createCanvas(key, 176, 192)!;
+    const g = tex.getContext();
+    g.drawImage(bub, 0, 0, 176, 192);
+    g.drawImage(st, 22, 14, 132, 132);
+    tex.refresh();
+    return key;
+  }
+  /** 頭の上の一瞬の演出（ui/fieldpop.ts）：光の絵を加算で広げて消し、文字（+1 など）を上へ漂わせる */
+  private popViews = new Map<number, { img?: Phaser.GameObjects.Image; txt?: Phaser.GameObjects.Text }>();
+  private syncFieldPops(): void {
+    const now = performance.now();
+    for (let i = fieldPops.length - 1; i >= 0; i--) {
+      const p = fieldPops[i];
+      const k = (now - p.at) / p.ms;
+      const v = this.actors.get(p.actor);
+      let pv = this.popViews.get(p.id);
+      if (k >= 1 || !v) {
+        pv?.img?.destroy();
+        pv?.txt?.destroy();
+        this.popViews.delete(p.id);
+        fieldPops.splice(i, 1);
+        continue;
+      }
+      if (!pv) this.popViews.set(p.id, (pv = {}));
+      const x = v.sprite.x;
+      const y = v.label.y - v.label.displayHeight - 8 + (p.dy ?? 0) - (p.rise ?? 20) * k;
+      if (p.img && !pv.img) {
+        const el = canvasImage(p.img);
+        if (el) {
+          const key = `fpop:${p.img}`;
+          if (!this.textures.exists(key)) this.textures.addImage(key, el);
+          pv.img = this.add.image(x, y, key).setBlendMode(Phaser.BlendModes.ADD).setDepth(8702);
+        }
+      }
+      if (pv.img) {
+        const sz = (p.size ?? 120) * (k < 0.25 ? 0.6 + 1.6 * k : 1);
+        pv.img.setPosition(x, y).setDisplaySize(sz, sz).setAlpha(k < 0.25 ? 1 : 1 - (k - 0.25) / 0.75);
+      }
+      if (p.text && !pv.txt)
+        pv.txt = this.add.text(x, y, p.text, { fontFamily: 'sans-serif', fontSize: '34px', fontStyle: 'bold', color: p.color ?? '#ffe9a6', stroke: '#2a1a05', strokeThickness: 6 }).setOrigin(0.5, 1).setDepth(8703).setResolution(2);
+      if (pv.txt) pv.txt.setPosition(x + 40, y - 10 - 30 * k).setAlpha(k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4);
+    }
+    if (fieldPops.length) requestRender();
   }
 
   /** 冷蔵庫の印（紺の丸に薄い水色の雪の結晶。近づくと金の縁で光る）。絵の素材が届くまでのプログラムの絵 */
