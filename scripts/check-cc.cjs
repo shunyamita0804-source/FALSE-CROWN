@@ -16,7 +16,9 @@ const { newPhoneContext, offscreen } = require("./iphone.cjs");
           args: pack.args,
           headless: true,
         }
-      : {},
+      : process.env.CC_EXECUTABLE_PATH
+        ? { executablePath: process.env.CC_EXECUTABLE_PATH }
+        : {},
   );
   const page = await (await newPhoneContext(browser)).newPage();
   const errors = [];
@@ -72,6 +74,22 @@ const { newPhoneContext, offscreen } = require("./iphone.cjs");
       );
     await shot("01-formation");
     console.log("formation");
+    // Both entry points must return to the field using a visible, tappable X.
+    await page.evaluate(() => { void window.__fc.G.hall.screen(); });
+    const screenX = page.locator(".cc-panel > .cc-panel-x");
+    await screenX.waitFor({ state: "visible" });
+    const clippedX = await offscreen(page, ".cc-panel > .cc-panel-x");
+    if (clippedX.length) throw Error("screen X clips viewport: " + clippedX);
+    await shot("01a-screen-close");
+    await screenX.tap();
+    if ((await snap()).top) throw Error("screen X did not return to field");
+    await page.getByRole("button", { name: "チーム一覧", exact: true }).tap();
+    const localX = page.locator(".cc-dialog-wrap > .btn-x");
+    await localX.waitFor({ state: "visible" });
+    const clippedLocalX = await offscreen(page, ".cc-dialog-wrap > .btn-x");
+    if (clippedLocalX.length) throw Error("team list X clips viewport: " + clippedLocalX);
+    await localX.tap();
+    if ((await snap()).top) throw Error("team list X did not return to field");
     // Use the same public legal hero move endpoint as UI commands; NPCs remain autonomous.
     for (let n = 0; n < 120; n++) {
       s = await snap();
@@ -120,7 +138,7 @@ const { newPhoneContext, offscreen } = require("./iphone.cjs");
     if (await gear.count()) await gear.first().tap();
     await tap(/^準備完了$/);
     await page.waitForTimeout(500);
-    await tap(/^閉じる ×$/);
+    await tap(/^閉じる$/);
     for (let n = 0; n < 30; n++) {
       await page.evaluate(() => {
         for (let k = 0; k < 20; k++) window.__fc.G.tick(100);

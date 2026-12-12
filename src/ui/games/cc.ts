@@ -9,7 +9,7 @@ import {
   type CcRole,
 } from "../../matches/cc";
 import { face } from "../art";
-import { button, h, type Child } from "../dom";
+import { button, closeX, h, type Child } from "../dom";
 import type { MatchUi } from "../matchui";
 import "./cc.css";
 export const CC_ROLE_NAMES: Record<CcRole, string> = {
@@ -235,6 +235,16 @@ export function renderCc(
       ),
       h("p", null, "操作画面を閉じてフィールドへ戻れます。"),
     );
-  return { main: h("div", { class: "cc-panel" }, head, body) };
+  return {
+    main: h(
+      "div",
+      { class: "cc-panel" },
+      head,
+      body,
+      ui.hallBack
+        ? closeX("閉じる", () => ui.hallBack?.(), "cc-panel-x")
+        : null,
+    ),
+  };
 }
 import { CC } from "../../matches/cc";

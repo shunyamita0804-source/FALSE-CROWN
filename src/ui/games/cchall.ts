@@ -46,6 +46,7 @@ import {
   button,
   choose,
   closeLayer,
+  closeX,
   fade,
   fmtTime,
   h,
@@ -171,6 +172,7 @@ export function ccHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         paintDialog();
       },
       rerender: paintDialog,
+      hallBack: undefined,
     };
     const out = renderCc(ccView(s, "hero"), proxy);
     dialogBody.replaceChildren(out.main as Node);
@@ -186,7 +188,7 @@ export function ccHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       h(
         "div",
         { class: "cc-dialog-wrap" },
-        button("閉じる ×", closeDialog),
+        closeX("閉じる", closeDialog),
         dialogBody,
       ),
     );
@@ -887,7 +889,7 @@ export function ccHall(slot: MatchSlot, ui: MatchUi): HallHooks {
               game.actors.hero.pos.y,
             );
         }
-        moveActor(game, a, dt, speedOf(id) * 1.8);
+        moveActor(game, a, dt, speedOf(id));
       }
     }
     if (lastPhase !== s.phase || lastRound !== s.round) {
