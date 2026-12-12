@@ -1,5 +1,6 @@
 /* DAY4 scoped styles. Local field controls use physical CSS pixels; dialogs use the shared UI scale. */
 .cc-panel {
+  position: relative;
   color: #f0e8d5;
   background: #0b1627;
   border: 2px solid #bda66c;
@@ -15,6 +16,12 @@
     )
   );
   font-size: 26px;
+}
+.cc-panel > .cc-panel-x {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  z-index: 2;
 }
 .cc-panel header {
   display: flex;
@@ -126,7 +133,7 @@
 .cc-dialog-wrap {
   position: relative;
 }
-.cc-dialog-wrap > button {
+.cc-dialog-wrap > .btn-x {
   position: absolute;
   right: 8px;
   top: 6px;
@@ -151,8 +158,7 @@
   font-size: calc(19px / var(--ui-scale, 1));
   margin: 8px 0;
 }
-.cc-local-dialog .cc-panel .btn,
-.cc-dialog-wrap > button {
+.cc-local-dialog .cc-panel .btn {
   min-height: calc(35px / var(--ui-scale, 1));
   font-size: calc(13px / var(--ui-scale, 1));
 }
