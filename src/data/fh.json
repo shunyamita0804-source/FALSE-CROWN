@@ -4,13 +4,13 @@
     "colors": ["red", "blue", "green"],
     "perColor": 4,
     "matchConsume": 1,
-    "winConsume": 2
+    "winConsume": 2,
+    "maxVs": 3
   },
   "provisional": {
     "rounds": 14,
     "talkSec": 60,
     "duelSec": 15,
-    "maxVs": 3,
     "maxDealTries": 2
   },
   "npc": {

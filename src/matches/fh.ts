@@ -31,8 +31,8 @@ export const FH_ROUNDS = FH_DATA.provisional.rounds;
 export const FH_TALK_MS = FH_DATA.provisional.talkSec * 1000;
 /** 対戦画面（相手が上・自分が下で札を選ぶ）の時間（2026-12-12 本人：相談で相手を決め、時間が来たら対戦画面で札を選ぶ） */
 export const FH_DUEL_MS = FH_DATA.provisional.duelSec * 1000;
-/** 同じ相手と対戦できる回数（2026-12-12 本人「同じ人とは○回まで」。友好度の高い相手とだけ組み続けると簡単に上がれてしまうため） */
-export const FH_MAX_VS = FH_DATA.provisional.maxVs;
+/** 同じ相手と対戦できる回数（2026-12-12 本人「同じ人とは○回まで」、3 回に決定。友好度の高い相手とだけ組み続けると簡単に上がれてしまうため） */
+export const FH_MAX_VS = FH_DATA.approved.maxVs;
 const NPC = FH_DATA.npc;
 
 export type FhHand = Record<FhColor, number>;
