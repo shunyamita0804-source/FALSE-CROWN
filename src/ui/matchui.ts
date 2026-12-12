@@ -62,6 +62,9 @@ import { arkHall } from './games/arkhall';
 import { ark2Hall } from './games/arkdeductionhall';
 import { renderArk2 } from './games/arkdeduction';
 import { isArk2 } from '../matches/ark_deduction';
+import { isArkChase } from '../matches/ark_chase';
+import { arkcHall } from './games/arkchasehall';
+import { renderArkc } from './games/arkchase';
 import { renderQuest } from './games/quest';
 import { questHall } from './games/questhall';
 import { cinHall } from './games/cinhall';
@@ -120,7 +123,7 @@ const HALLS: Record<string, (slot: MatchSlot, ui: MatchUi) => HallHooks> = {
   fh: fhHall,
   cc: ccHall,
   cq: cqHall,
-  ark: (slot, ui) => isArk2(slot.state) ? ark2Hall(slot, ui) : arkHall(slot, ui),
+  ark: (slot, ui) => isArkChase(slot.state) ? arkcHall(slot, ui) : isArk2(slot.state) ? ark2Hall(slot, ui) : arkHall(slot, ui),
 };
 
 export type Renderer = (view: never, ui: MatchUi) => { main: Child; side?: Child };
@@ -180,7 +183,7 @@ const RENDERERS: Record<string, Renderer> = {
   fh: renderFh as Renderer,
   cc: renderCc as Renderer,
   cq: renderCq as Renderer,
-  ark: ((view: any, ui: MatchUi) => view.protocol === 2 ? renderArk2(view, ui) : renderArk(view, ui)) as Renderer,
+  ark: ((view: any, ui: MatchUi) => view.protocol === 3 ? renderArkc(view, ui) : view.protocol === 2 ? renderArk2(view, ui) : renderArk(view, ui)) as Renderer,
 };
 
 /** 交渉時間の開始時に、NPC 同士が取引を試みる（プレイヤーも相手候補の 1 人として同じ基準で選ばれる） */

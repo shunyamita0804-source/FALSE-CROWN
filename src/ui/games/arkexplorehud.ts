@@ -30,7 +30,9 @@ export interface ArkExploreHud {
   update(): void;
   dispose(): void;
 }
-export function installArkExploreHud(s: Ark2State, submit: (kind: Ark2StampKind) => boolean): ArkExploreHud {
+/** opts.plate＝false で手持ちと物資の札を出さない、opts.visible で頭の上のスタンプを見られる人を決める（PANDEMIC ARK 新、2026-12-12） */
+export function installArkExploreHud(s: Ark2State, submit: (kind: Ark2StampKind) => boolean, opts: { plate?: boolean; visible?: (id: CharId) => boolean } = {}): ArkExploreHud {
+  const seeable = opts.visible ?? ((id: CharId) => ark2Visible(s, 'hero', id));
   const slots = Array.from({ length: ARK2_RULES.bag }, () => h('i', { class: 'akx-slot' }, img('hand_slot', 'e'), img('hand_slot_full', 'f')));
   const count = h('b', { class: 'akx-count' }, '');
   const flash = img('counter_flash', 'akx-flash');
@@ -100,6 +102,8 @@ export function installArkExploreHud(s: Ark2State, submit: (kind: Ark2StampKind)
     const explore = s.phase === 'explore' && p.alive;
     root.hidden = s.phase !== 'explore';
     stampBox.hidden = !explore;
+    plate.hidden = opts.plate === false;
+    if (opts.plate === false) { stampBox.classList.toggle('open', open && explore && !cooling()); btn.classList.toggle('cool', cooling()); coolEl.style.setProperty('--p', String(cooling() ? Math.max(0, ((p.nextStamp ?? 0) - s.t) / ARK2_STAMP_COOL) : 0)); return; }
     slots.forEach((el, i) => el.classList.toggle('on', i < p.bag));
     count.textContent = `物資 ${s.collected}/${s.target}`;
     plate.classList.toggle('full', p.bag >= ARK2_RULES.bag);
@@ -114,14 +118,14 @@ export function installArkExploreHud(s: Ark2State, submit: (kind: Ark2StampKind)
   };
   const update = () => {
     const p = hero();
-    if (p.bag > bag) {
+    if (opts.plate !== false && p.bag > bag) {
       Sound.se('arkPick');
       addFieldPop({ actor: 'hero', img: ART('fx_pick_burst'), size: 120, text: `+${p.bag - bag}`, ms: 520, rise: 16 });
       for (let i = bag; i < p.bag; i++) if (slots[i]) replay(slots[i], 'pop');
     }
-    if (p.bag >= ARK2_RULES.bag && !wasFull) Sound.se('arkFull');
+    if (opts.plate !== false && p.bag >= ARK2_RULES.bag && !wasFull) Sound.se('arkFull');
     wasFull = p.bag >= ARK2_RULES.bag;
-    if (s.collected > collected) {
+    if (opts.plate !== false && s.collected > collected) {
       const mine = p.bag < bag;
       if (mine) {
         Sound.se('arkDeliver');
@@ -136,7 +140,7 @@ export function installArkExploreHud(s: Ark2State, submit: (kind: Ark2StampKind)
     if (game) {
       const live = (s.stamps ?? []).filter((x) => x.round === s.round && s.t - x.at < ARK2_STAMP_SHOW && s.phase === 'explore');
       const latest = new Map<CharId, (typeof live)[number]>();
-      for (const x of live) if (x.from === 'hero' || ark2Visible(s, 'hero', x.from)) latest.set(x.from, x);
+      for (const x of live) if (x.from === 'hero' || seeable(x.from)) latest.set(x.from, x);
       for (const [id, x] of latest) {
         const a = game.actors[id];
         if (!a) continue;

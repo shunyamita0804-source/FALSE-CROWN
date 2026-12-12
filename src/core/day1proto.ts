@@ -182,7 +182,7 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
     }
     // ARK の会議（2026-12-11 本番接続）：庇い・約束の受けやすさに友好度を使う。主人公とは大会の友好度、NPC どうしは仲（like）から
     const friend = matchId === 'ark' ? Object.fromEntries(ids.map((a) => [a, Object.fromEntries(ids.filter((b) => b !== a).map((b) => [b, Math.round(a === 'hero' ? arkHeroFriend(friendOf(s, b)) : b === 'hero' ? arkHeroFriend(friendOf(s, a)) : Math.max(0, Math.min(100, 50 + (s.actors[a].rel[b]?.like ?? 0) / 2)))]))])) : undefined;
-    return { priority: [...(s.tiePriority ?? [])], trust, past: questPast(), ...(matchId === 'ark' ? { balances: Object.fromEntries(ids.map(id => [id, s.actors[id].pieces])), friend, heroName: s.hero.name, heroGender: s.hero.gender } : {}) };
+    return { priority: [...(s.tiePriority ?? [])], trust, past: questPast(), ...(matchId === 'ark' ? { balances: Object.fromEntries(ids.map(id => [id, s.actors[id].pieces])), friend, heroName: s.hero.name, heroGender: s.hero.gender, chase: !!s.flags.arkChase } : {}) };
   }
   // クラウン・マッチが準備中の日：所持メダルの多い順、同じならアセンブルパズルの順位（matches/hold.ts）
   if (matchId === 'hold') return { order: holdOrder(s) };

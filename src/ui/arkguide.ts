@@ -5,8 +5,53 @@ import type { VoicedGuide } from "./voicetut";
 import { h, button } from "./dom";
 import { ark2RoleCard } from "./games/arkdeduction";
 import { ARK2_ROLE, ARK2_ROLES } from "../matches/ark_deduction";
+import { ARKC_ROLE, ARKC_ROLES, isArkChase } from "../matches/ark_chase";
+import { arkcRoleCard } from "./games/arkchase";
+
+/** PANDEMIC ARK 新（追いかけっこ版、2026-12-12）の説明。声は無く字幕と図だけ（段階 ID は chase_ で始め、今の ARK の録音と混ぜない） */
+function arkChaseGuide(): VoicedGuide {
+  const demo = (big: string, text: string) => ({ el: h("div", { class: "ark-guide-demo" }, h("div", { class: "ark-guide-hero" }, big), h("p", null, text)) });
+  return {
+    name: "PANDEMIC ARK · パンデミック・アーク",
+    plainHead: true,
+    bg: "quest",
+    steps: [
+      {
+        id: "chase_roles",
+        title: "PANDEMIC ARK\n会議のない追いかけっこ",
+        text: "黒（殺人鬼2・協力者1）と白（騎士1・市民）。役職は最後まで秘密。",
+        build: () => ({ el: h("div", { class: "ark2-role-list" }, ARKC_ROLES.map((role) => h("div", null, arkcRoleCard(role, true), h("small", null, ARKC_ROLE[role].ability)))) }),
+      },
+      {
+        id: "chase_win",
+        title: "3分 × 3ラウンド · 生き延びるか、感染させるか",
+        text: "白は時間いっぱい生き延びれば勝ち。黒は白を全員感染させるか、時間切れで白の生存を1人以下にすれば勝ち。",
+        build: () => demo("逃げる　隠れる　助け合う", "会議も投票もありません。倒れた人はその場に残り、白が近づくと「誰が誰を見つけたか」が全員に発表されます。見つけた人は白と確定。"),
+      },
+      {
+        id: "chase_lock",
+        title: "ロックと解除",
+        text: "協力者は部屋の入口のランプで部屋をロック（3秒）。白2人が入口の前で3秒かけると解除。",
+        build: () => demo("🔵 → 🔴", "ロックされた部屋の白は入口の前へ出されます。黒はロック中も出入りできます。ロック・解除は全員に発表され、解除した人の名前が出ます（ロックした人は出ません）。"),
+      },
+      {
+        id: "chase_tools",
+        title: "隠れ場所・鐘・封鎖",
+        text: "隠れ場所は最大15秒。動力室の鐘は白だけが各ラウンド1回、殺人鬼の居場所を5秒見せる。ラウンド2・3の始めに部屋が1つずつ封鎖される。",
+        build: () => demo("隠れる　鐘　封鎖", "隠れ場所の前を通ると「ガサッ」。調べれば引きずり出せます。殺人鬼が隠れて待ち伏せすることも。鐘を鳴らした人の居場所は全員に知られます。封鎖する部屋は毎回ランダムで、解除できません。"),
+      },
+      {
+        id: "chase_ghost",
+        title: "倒れても、まだ終わらない",
+        text: "倒れた人は幽霊になり、顔を選んで見守れる。白の仲間を応援すると、足が4秒だけ1.2倍。",
+        build: () => demo("👻 応援", "陣営の点は倒れた後も入ります。応援は間隔30秒、同時に2人まで。『近づいて何も起きない＝白』とは限りません。殺人鬼は間隔中のことも、見られていてわざと何もしないこともあります。"),
+      },
+    ],
+  };
+}
 export function arkGuide(): VoicedGuide {
   const slot = G.state?.match;
+  if (slot?.id === "ark" && isArkChase(slot.state)) return arkChaseGuide();
   if (slot?.id === "ark" && !isArk2(slot.state)) return arkLegacyGuide();
   return {
     name: "PANDEMIC ARK · パンデミック・アーク",
