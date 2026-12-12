@@ -5,6 +5,7 @@ import { arkReceiptBusy } from '../world/ark_reception';
 import { arkBriefing } from '../ui/arkarrival';
 import { cgBriefing } from '../ui/cgarrival';
 import { fhBriefing } from '../ui/fharrival';
+import { ccBriefing } from '../ui/ccarrival';
 /**
  * ゲーム全体の進行（1 日の流れ）と、フィールド・UI・ロジックの橋渡し。
  * 競技の勝敗、棟分け、脱落はすべて core/ のルールで決まり、ここは結果に従って画面と物語を進めるだけ。
@@ -1391,6 +1392,9 @@ async function step(s: GameState): Promise<boolean> {
         // クラウン・ゲート：受付でゲート端末を受け取ってから説明（2026-12-11 本人の確定。ui/cgarrival.ts）
         if (!s.match || s.match.id !== 'cg' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'cg', aliveIds(s), 'main', mainOpts(s, 'cg')); }
         await cgBriefing(s.match);
+      } else if (mainMatchId(s, s.day) === 'cc') {
+        if (!s.match || s.match.id !== 'cc' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'cc', aliveIds(s), 'main', mainOpts(s, 'cc')); }
+        await ccBriefing(s.match);
       } else if (mainMatchId(s, s.day) === 'fh') {
         // フォールス・ハンド（DAY5 のクラウン・マッチ、docs/fh.md）：受付でカードを受け取ってから、大画面で説明
         if (!s.match || s.match.id !== 'fh' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'fh', aliveIds(s), 'main', mainOpts(s, 'fh')); }

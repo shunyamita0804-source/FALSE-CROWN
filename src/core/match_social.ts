@@ -109,3 +109,17 @@ export function applyArkSocial(g: GameState, s: ArkState | Ark2State): void {
       promise.broke !== promise.from, promise.broke !== promise.target);
   }
 }
+
+/** DAY4 distribution is an actual agreed outcome, not a fabricated promise. */
+export function applyCcSocial(g: GameState, s: import('../matches/cc').CcState): void {
+  const key = `ccSocial:${g.day}`;
+  if (s.phase !== 'done' || g.flags[key]) return;
+  g.flags[key] = true;
+  for (const history of s.history) for (const [team, shares] of history.shares.entries()) {
+    const members = s.teams[team].ids, fair = history.points[team] / 3;
+    for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
+      if (a === b || shares[b] <= fair + 1 || shares[a] >= fair - 1) continue;
+      adjustRel(g, members[a], members[b], { trust: -2, wary: 1 });
+    }
+  }
+}

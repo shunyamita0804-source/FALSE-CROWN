@@ -1,0 +1,294 @@
+/* DAY4 scoped styles. Local field controls use physical CSS pixels; dialogs use the shared UI scale. */
+.cc-panel {
+  color: #f0e8d5;
+  background: #0b1627;
+  border: 2px solid #bda66c;
+  padding: 18px;
+  box-sizing: border-box;
+  max-height: calc(94dvh / var(--ui-scale, 1));
+  overflow: auto;
+  width: min(
+    1400px,
+    calc(
+      (100vw - var(--cc-safe-left, 0px) - var(--cc-safe-right, 0px) - 24px) /
+        var(--ui-scale, 1)
+    )
+  );
+  font-size: 26px;
+}
+.cc-panel header {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  border-bottom: 1px solid #9d8757;
+  padding: 0 170px 12px 0;
+  font-size: 24px;
+}
+.cc-panel h2 {
+  font-size: 32px;
+  color: #ead18c;
+  margin: 12px 0;
+}
+.cc-panel p {
+  margin: 8px 0;
+}
+.cc-party {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  border: 1px solid #82734f;
+  margin: 8px 0;
+  padding: 10px;
+}
+.cc-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.cc-person .face {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+}
+.cc-person span {
+  font-size: 22px;
+}
+.cc-equipment {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+}
+.cc-equipment-slot {
+  border: 2px solid var(--team, #ac9563);
+  padding: 14px;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+}
+.cc-equipment-slot > strong {
+  font-size: 54px;
+  min-height: 58px;
+  color: #f0d280;
+}
+.cc-share-row {
+  display: grid;
+  grid-template-columns: 290px minmax(200px, 1fr) 130px 110px;
+  gap: 12px;
+  align-items: center;
+  padding: 8px;
+  border-bottom: 1px solid #445269;
+}
+.cc-share-row small {
+  font-size: 21px;
+  line-height: 1.4;
+}
+.cc-share-row .cc-person span {
+  display: none;
+}
+.cc-share-row input {
+  width: 110px;
+  box-sizing: border-box;
+  background: #18253c;
+  color: white;
+  border: 1px solid #bda66c;
+  padding: 8px;
+  font-size: 30px;
+}
+.cc-share-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.cc-share-total {
+  display: block;
+  color: #f5d689;
+  margin: 8px;
+}
+.cc-current-offer {
+  padding: 8px;
+  background: #17243a;
+}
+.cc-conversation {
+  max-height: 100px;
+  overflow: auto;
+  font-size: 22px;
+}
+.cc-results .cc-share-row {
+  grid-template-columns: 70px 1fr 160px;
+}
+.cc-overview > strong {
+  font-size: 60px;
+}
+.cc-dialog-wrap {
+  position: relative;
+}
+.cc-dialog-wrap > button {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  z-index: 1;
+}
+.cc-local-dialog .cc-panel {
+  max-height: calc(86dvh / var(--ui-scale, 1));
+  width: min(
+    1550px,
+    calc(
+      (100vw - var(--cc-safe-left, 0px) - var(--cc-safe-right, 0px) - 24px) /
+        var(--ui-scale, 1)
+    )
+  );
+  font-size: calc(13px / var(--ui-scale, 1));
+  padding: 14px 18px;
+}
+.cc-local-dialog .cc-panel header {
+  font-size: calc(12px / var(--ui-scale, 1));
+}
+.cc-local-dialog .cc-panel h2 {
+  font-size: calc(19px / var(--ui-scale, 1));
+  margin: 8px 0;
+}
+.cc-local-dialog .cc-panel .btn,
+.cc-dialog-wrap > button {
+  min-height: calc(35px / var(--ui-scale, 1));
+  font-size: calc(13px / var(--ui-scale, 1));
+}
+.cc-local-dialog .cc-party {
+  padding: 6px;
+}
+.cc-local-dialog .cc-equipment-slot {
+  padding: 10px;
+}
+.cc-local-dialog .cc-share-row small {
+  font-size: calc(11px / var(--ui-scale, 1));
+}
+.cc-local-dialog .cc-share-row {
+  min-height: 70px;
+}
+.cc-local-dialog .cc-conversation {
+  font-size: calc(12px / var(--ui-scale, 1));
+}
+.cc-field-hud {
+  position: fixed;
+  left: calc(var(--cc-safe-left, 0px) + 15px);
+  top: 75px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: none;
+  max-width: 38vw;
+}
+.cc-score {
+  background: #071424ed;
+  border: 1px solid #bea66b;
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 12px;
+  color: #f0e5c9;
+}
+.cc-minimap {
+  position: fixed;
+  right: calc(var(--cc-safe-right, 0px) + 20px);
+  top: 80px;
+  width: 90px;
+  height: 90px;
+  border: 1px solid #b49b62;
+  border-radius: 50%;
+  z-index: 24;
+  pointer-events: none;
+}
+.cc-combat-buttons {
+  position: fixed;
+  right: calc(var(--cc-safe-right, 0px) + 22px);
+  bottom: calc(var(--cc-safe-bottom, 0px) + 24px);
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: 62vw;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  pointer-events: auto;
+}
+html body .cc-combat-buttons .btn {
+  box-sizing: border-box;
+  min-width: 0 !important;
+  max-width: none !important;
+  width: 64px !important;
+  height: 64px !important;
+  min-height: 64px !important;
+  padding: 5px !important;
+  border: 2px solid #c9af74 !important;
+  border-image: none !important;
+  border-radius: 50% !important;
+  clip-path: none !important;
+  background: #29394c !important;
+  color: white !important;
+  font: 12px/1.3 sans-serif !important;
+  box-shadow: 0 3px 12px #0009 !important;
+  white-space: normal !important;
+  overflow: hidden;
+  text-align: center;
+}
+.cc-combat-buttons .btn:before,
+.cc-combat-buttons .btn:after {
+  display: none !important;
+}
+html body .cc-combat-buttons .btn.cc-attack {
+  width: 80px !important;
+  height: 80px !important;
+  min-height: 80px !important;
+  background: #923448 !important;
+}
+.cc-combat-buttons .btn:disabled {
+  opacity: 0.5;
+}
+.cc-countdown {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #f7dc91;
+  font-size: 76px;
+  z-index: 27;
+  pointer-events: none;
+  text-shadow: 0 4px 12px black;
+}
+.cc-context-label {
+  position: fixed;
+  right: calc(var(--cc-safe-right, 0px) + 28px);
+  bottom: calc(var(--cc-safe-bottom, 0px) + 122px);
+  color: #f0deb6;
+  background: #0b1627e8;
+  border: 1px solid #ad9462;
+  padding: 6px 10px;
+  z-index: 28;
+  font-size: 13px;
+  pointer-events: none;
+}
+.cc-context-label:empty {
+  display: none;
+}
+.cc-field .hall-side {
+  display: none;
+}
+.cc-field .hall-quick {
+  bottom: 240px;
+}
+.cc-field .touch-act {
+  visibility: hidden;
+}
+.cc-field .hall-note {
+  max-width: 350px;
+}
+body.cc-panel-open .cc-combat-buttons,
+body.cc-panel-open .cc-field-hud,
+body.cc-panel-open .cc-context-label,
+body.cc-panel-open .cc-minimap {
+  visibility: hidden;
+}
