@@ -8,7 +8,7 @@ import conf from '../data/cq.json';
 import { CATEGORIES, QUESTIONS, solve, type Category, type Question, type Task } from './cq_questions';
 export const CQ_CONF = conf;
 export const CQ_NAME = '四択の回廊（仮）';
-export type Step = 'category' | 'memorize' | 'answer' | 'doors' | 'feedback' | 'bulletin' | 'finished';
+export type Step = 'waiting' | 'category' | 'memorize' | 'answer' | 'doors' | 'feedback' | 'bulletin' | 'finished';
 export interface QuizPerson {
   choice: number | null;
   locked: boolean;
@@ -74,6 +74,8 @@ export type QuizMove = {
   move: CcMove;
 } | {
   t: 'enter';
+} | {
+  t: 'screen';
 } | {
   t: 'category';
   category: Category;
@@ -190,6 +192,8 @@ export function cqValid(s: QuizState, id: CharId, m: QuizMove): boolean {
   if (s.phase !== 'playing' || !g) return false;
   const p = s.p[id];
   switch (m.t) {
+    case 'screen':
+      return g.step === 'waiting';
     case 'category':
       return g.step === 'category' && CATEGORIES.includes(m.category) && g.used[m.category] < 3;
     case 'observe':
@@ -227,7 +231,7 @@ export function cqSubmit(s: QuizState, id: CharId, m: QuizMove): void {
       s.teams = s.formation.groups.map(ids => ({
         ids: [...ids],
         room: 0,
-        step: 'category',
+        step: 'waiting',
         at: s.t,
         used: {
           logic: 0,
@@ -253,10 +257,11 @@ export function cqSubmit(s: QuizState, id: CharId, m: QuizMove): void {
   if (m.t === 'pulse') return;
   if (m.t === 'enter') {
     s.phase = 'playing';
-    s.teams.forEach(g => change(s, g, 'category'));
+    s.teams.forEach(g => change(s, g, 'waiting'));
     return;
   }
   if (!g) return;
+  if (m.t === 'screen') change(s, g, 'category');
   if (m.t === 'category') {
     p.categories = m.category;
     if (g.ids.every(x => s.p[x].categories)) beginQuestion(s, g);
@@ -297,7 +302,7 @@ export function cqSubmit(s: QuizState, id: CharId, m: QuizMove): void {
     if (g.step === 'bulletin') change(s, g, 'category');else {
       g.room++;
       reset(s, g);
-      change(s, g, g.room === 10 ? 'finished' : g.room === 4 ? 'bulletin' : 'category');
+      change(s, g, g.room === 10 ? 'finished' : g.room === 4 ? 'bulletin' : 'waiting');
       finish(s);
     }
   }
@@ -420,6 +425,9 @@ export function cqAi(v: QuizView, ctx: AiCtx): QuizMove {
     p = v.p[ctx.self];
   if (!g || !p) return {
     t: 'pulse'
+  };
+  if (g.step === 'waiting' && (!g.ids.includes('hero') || ctx.self === 'hero')) return {
+    t: 'screen'
   };
   if (g.step === 'category') {
     if (p.categories) return {

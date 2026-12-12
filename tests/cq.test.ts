@@ -57,6 +57,9 @@ const playing = () => {
   return x;
 };
 function question(s: QuizState, team = 0, category = 'logic' as (typeof CATEGORIES)[number]) {
+  if (s.teams[team].step === 'waiting') cqSubmit(s, s.teams[team].ids[0], {
+    t: 'screen'
+  });
   for (const id of s.teams[team].ids) cqSubmit(s, id, {
     t: 'category',
     category
@@ -84,6 +87,28 @@ function answer(s: QuizState, team = 0, choices = [0, 0, 0]) {
   });
 }
 describe('four-door DAY4', () => {
+  it('waits for the screen command in every room without starting the question timer', () => {
+    const {
+        s
+      } = playing(),
+      g = s.teams[0];
+    expect(g.step).toBe('waiting');
+    cqTick(s, 180000);
+    expect(g.step).toBe('waiting');
+    expect(g.question).toBeNull();
+    expect(cqValid(s, g.ids[0], {
+      t: 'category',
+      category: 'logic'
+    })).toBe(false);
+    question(s);
+    answer(s);
+    cqSubmit(s, g.ids[0], {
+      t: 'next'
+    });
+    expect(g.step).toBe('waiting');
+    cqTick(s, 180000);
+    expect(g.question).toBeNull();
+  });
   it('has twelve solvable questions, anonymous people and four choices', () => {
     const expected = [0, 0, 1, 2, 1, 3, 1, 3, 2, 1, 2, 3];
     expect(QUESTIONS).toHaveLength(12);
@@ -206,6 +231,9 @@ describe('four-door DAY4', () => {
     } = playing();
     question(s, 1, 'logic');
     const g = s.teams[0];
+    cqSubmit(s, g.ids[0], {
+      t: 'screen'
+    });
     for (const id of g.ids) cqSubmit(s, id, {
       t: 'category',
       category: 'memory'
