@@ -91,7 +91,7 @@ export function applyCtSocial(g: GameState, s: CtState & { socialDone?: boolean 
 
 /** ARK records only accepted invitations and the participants' observed destinations. */
 export function applyArkSocial(g: GameState, s: ArkState | Ark2State | ArkcState): void {
-  // PANDEMIC ARK 新（追いかけっこ版、2026-12-12）：一緒にロックを解いた 2 人と、加護で守った・守られた 2 人だけ、協力として残す
+  // PANDEMIC ARK 新（追いかけっこ版、2026-12-12）：一緒にロックを解いた 2 人と、ワクチンで守った・守られた 2 人だけ、協力として残す
   if (isArkChase(s)) {
     if (s.socialDone || s.phase !== 'done') return;
     s.socialDone = true;

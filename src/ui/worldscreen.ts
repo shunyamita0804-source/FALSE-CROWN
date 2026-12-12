@@ -122,8 +122,15 @@ export function setWorldPanel(id: string, def: WorldPanel | null): void {
 /**
  * フィールドから毎コマ呼ぶ。toScreen はワールドの点を画面の CSS px へ移す。部屋が違う・フィールドが出ていない時は隠す。
  */
+let lastView: { room: string; f: (x: number, y: number) => [number, number]; at: number } | null = null;
+/** いまのフィールドのワールドの点 → 画面の CSS px（その部屋が映っていない時は null）。PANDEMIC ARK 新の相方の印など */
+export function worldToClient(room: string, x: number, y: number): [number, number] | null {
+  if (!lastView || lastView.room !== room || performance.now() - lastView.at > 500) return null;
+  return lastView.f(x, y);
+}
 export function syncWorldPanels(roomId: string, toScreen: ((x: number, y: number) => [number, number]) | null): void {
   const now = performance.now();
+  lastView = toScreen ? { room: roomId, f: toScreen, at: now } : null;
   panelSync = now;
   for (const p of panels.values()) {
     if (!toScreen || p.def.room !== roomId) { p.root.classList.remove('on'); continue; }

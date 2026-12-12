@@ -1,7 +1,7 @@
 /**
  * PANDEMIC ARK 新（追いかけっこ版、2026-12-12 本人の作り直し案 → 設計書「PANDEMIC ARK 追いかけっこ版 設計書」）。
- * 会議・投票・物資集めは無い。探索 3 分 × 3 ラウンド（間 15 秒）。
- * 黒＝殺人鬼（その場で感染させる）・協力者（部屋をロック）。白＝騎士（他人に加護）・市民。
+ * 会議・投票・物資集めは無い。探索 3 分 × 3 ラウンド（間 10 秒）。
+ * 黒＝感染者（その場で感染させる）・協力者（部屋をロック）。白＝医師（他人にワクチン）・市民。
  * 白は時間いっぱい生き延びれば勝ち。黒は白を全員感染させたら即勝ち、または時間切れで白の生存が 2 人以下なら勝ち（設計書の推奨）。
  * 今の本番の ARK（ark_deduction.ts）とは別の状態（protocol 3）。開発メニューの「パンデミック・アーク新」からだけ始まる。
  * 地図・視界・隠れ場所・秘密通路は今の ARK（ark_deduction_layout.ts）をそのまま使う。
@@ -31,10 +31,10 @@ import type { Ark2StampKind } from "./ark_deduction";
 
 export const ARKC_RULES = {
   explore: 180000,
-  break: 15000,
+  break: 10000,
   rounds: 3,
   /**
-   * 殺人鬼のクールダウン（各ラウンドの最初は firstCd）。設計書の推奨は 30 秒・20 秒・届く距離 1.8 だったが、
+   * 感染者のクールダウン（各ラウンドの最初は firstCd）。設計書の推奨は 30 秒・20 秒・届く距離 1.8 だったが、
    * 自動対戦で黒の勝ちが 98% になったので、試作は 40 秒・30 秒・1.5（隣のマスと斜め）にした（2026-12-12、tests/ark_chase.test.ts）
    */
   killCd: 40000,
@@ -47,7 +47,7 @@ export const ARKC_RULES = {
   lockMax: 45000,
   lockCd: 40000,
   lockFirst: 15000,
-  /** 殺人鬼の近くでは協力者のクールダウンが 3 倍の速さで回る */
+  /** 感染者の近くでは協力者のクールダウンが 3 倍の速さで回る */
   lockNearRate: 3,
   nearKiller: 9,
   doorReach: 2.4,
@@ -85,28 +85,28 @@ export type ArkcRole = "killer" | "accomplice" | "knight" | "citizen";
 export const ARKC_ROLES: ArkcRole[] = ["killer", "accomplice", "knight", "citizen"];
 export const ARKC_ROLE: Record<ArkcRole, { name: string; en: string; color: string; art: string; goal: string; ability: string }> = {
   killer: {
-    name: "殺人鬼",
-    en: "KILLER",
+    name: "感染者",
+    en: "INFECTED",
     color: "#e05a5a",
     art: "infected",
     goal: "白を感染させる。全員感染、または時間切れで白の生存1人以下で勝ち。",
-    ability: "隣の白をその場で感染させる（間隔40秒）。秘密通路とロック中の部屋を通れる。もう1人の殺人鬼の方向が画面の縁に出る。",
+    ability: "隣の白をその場で感染させる（間隔40秒）。抗体があるので自分は発症しない。秘密通路とロック中の部屋を通れる。もう1人の感染者の方向が画面の縁に出る。",
   },
   accomplice: {
     name: "協力者",
     en: "ACCOMPLICE",
     color: "#c48ae0",
     art: "insider",
-    goal: "部屋をロックして白の逃げ道を断ち、殺人鬼を助ける。",
-    ability: "入口のランプで部屋をロック（3秒・最大45秒・間隔40秒）。殺人鬼の近くで間隔が早く回り、互いに正体が分かる。感染はさせられない。",
+    goal: "部屋をロックして白の逃げ道を断ち、感染者を助ける。",
+    ability: "入口のランプで部屋をロック（3秒・最大45秒・間隔40秒）。感染者の近くで間隔が早く回り、互いに正体が分かる。感染はさせられない。",
   },
   knight: {
-    name: "騎士",
-    en: "KNIGHT",
+    name: "医師",
+    en: "DOCTOR",
     color: "#7fb4f0",
     art: "inspector",
     goal: "仲間を守り、時間いっぱい生き延びる。",
-    ability: "ほかの1人に加護（30秒・間隔35秒、自分には不可）。加護は感染を1回防ぎ、襲った殺人鬼が守られた人に分かる。",
+    ability: "ほかの1人にワクチン（30秒・間隔35秒、自分には不可）。ワクチンは感染を1回防ぎ、襲った感染者が守られた人に分かる。",
   },
   citizen: {
     name: "市民",
@@ -138,7 +138,7 @@ export type ArkcPlayer = {
   by?: CharId;
   pos: Ark2Point | null;
   goal?: Ark2Point;
-  /** 協力者・殺人鬼が知っている黒の仲間 */
+  /** 協力者・感染者が知っている黒の仲間 */
   knows: CharId[];
   readyAt: number;
   lockReadyAt: number;
@@ -452,7 +452,7 @@ export function arkcSlots(n: number): ArkcRole[] {
   while (out.length < n) out.push("citizen");
   return out;
 }
-/** 役職の希望：メダル 1 枚、当たった時だけ払う。殺人鬼・協力者・騎士だけ。定員を超えたら希望者の中で抽選（設計書 8 章） */
+/** 役職の希望：メダル 1 枚、当たった時だけ払う。感染者・協力者・医師だけ。定員を超えたら希望者の中で抽選（設計書 8 章） */
 export function arkcAssign(s: ArkcState, heroPreference?: ArkcRole): void {
   if (s.assigned) return;
   if (heroPreference && heroPreference !== "citizen" && (s.balances.hero ?? 0) >= 1) s.preferences.hero = heroPreference;
@@ -706,7 +706,7 @@ function infect(s: ArkcState, id: CharId, target: CharId): void {
   }
   const seen = watchers(s, id, [target]);
   if ((q.shieldUntil ?? 0) > s.t) {
-    // 加護が感染を防いだ：守られた人には襲った人が分かる。殺人鬼のクールダウンは半分だけ使う
+    // ワクチンが感染を防いだ：守られた人には襲った人が分かる。感染者のクールダウンは半分だけ使う
     q.shieldUntil = 0;
     p.readyAt = s.t + ARKC_RULES.killCd / 2;
     suspect(s, target, id, 100, true);
@@ -807,7 +807,7 @@ function exploreStep(s: ArkcState, step: number): void {
       p.hideSpot = undefined;
       p.hideReadyAt = s.t + ARKC_RULES.hideCd;
     }
-    // 協力者：殺人鬼の近くでクールダウンが早く回り、初めて回った時に互いに分かる
+    // 協力者：感染者の近くでクールダウンが早く回り、初めて回った時に互いに分かる
     if (p.role === "accomplice" && p.pos && p.lockReadyAt > s.t) {
       const k = s.players.find((x) => arkcP(s, x).role === "killer" && arkcP(s, x).pos && !arkcP(s, x).transit && ark2Sight(p.pos!, arkcP(s, x).pos!, ARKC_RULES.nearKiller));
       if (k) {
@@ -923,7 +923,7 @@ function exploreStep(s: ArkcState, step: number): void {
       if (!last || s.t - last.at > 4000) cue(s, id, "rustle", { pos: h.pos });
     }
   }
-  // 鐘が鳴っている間に殺人鬼が見えた白は、その人を黒と確定する
+  // 鐘が鳴っている間に感染者が見えた白は、その人を黒と確定する
   if (s.bellUntil > s.t) for (const k of s.players.filter((x) => arkcP(s, x).role === "killer" && arkcP(s, x).alive))
     for (const w of watchers(s, k)) suspect(s, w, k, 100, true);
   // NPC
@@ -1071,7 +1071,7 @@ function thinkWhite(s: ArkcState, id: CharId): void {
     if (!threat && s.t - (p.hideAt ?? 0) > 5000 && rng(s).chance(0.35)) arkcAct(s, id, { t: "unhide" });
     return;
   }
-  // 騎士の加護（危なそうな人・仲の良い人を優先）
+  // 医師のワクチン（危なそうな人・仲の良い人を優先）
   if (p.role === "knight" && p.shieldReadyAt <= s.t) {
     const cands = arkcAlive(s).filter((o) => arkcValid(s, id, { t: "shield", target: o }) && (p.susp[o] ?? 0) < 60 && (arkcP(s, o).shieldUntil ?? 0) <= s.t);
     const pick = cands.sort((a, b) => (p.friend?.[b] ?? 50) - (p.friend?.[a] ?? 50))[0];
@@ -1257,7 +1257,7 @@ function thinkAccomplice(s: ArkcState, id: CharId): void {
   if ((p.hiddenUntil ?? 0) > s.t) { if (rng(s).chance(0.3)) arkcAct(s, id, { t: "unhide" }); return; }
   const seen = watchers(s, id).length;
   if (p.lockReadyAt <= s.t && !s.locks.some((l) => l.until > s.t)) {
-    // 白が 2 人以上いる部屋、または知っている殺人鬼の近くの部屋を閉じる
+    // 白が 2 人以上いる部屋、または知っている感染者の近くの部屋を閉じる
     const doors = ARKC_DOORS.filter((d) => d.room !== "power" && !arkcSealed(s, d.room) && dist(d.center, me) <= 14);
     const scored = doors.map((d) => {
       const inside = arkcAlive(s).filter((o) => !arkcBlack(arkcP(s, o).role) && arkcVisible(s, id, o) && arkcRoomAt(arkcP(s, o).pos!) === d.room).length;
@@ -1271,7 +1271,7 @@ function thinkAccomplice(s: ArkcState, id: CharId): void {
       return;
     }
   }
-  // 殺人鬼の近くにいる（クールダウンが早く回る）
+  // 感染者の近くにいる（クールダウンが早く回る）
   const k = p.knows.map((x) => arkcP(s, x)).filter((q) => q.alive && q.pos)[0];
   if (k && p.lockReadyAt > s.t) {
     p.mode = "follow";
@@ -1401,20 +1401,20 @@ export const ARKC: MatchEngine<ArkcState, ArkcMove, ArkcView> = {
   maxPlayers: 12,
   summary: "会議なしの追いかけっこ。感染から逃げ切るか、全員を感染させるか。",
   rules: [
-    "会議はありません。探索3分×3ラウンド（間15秒）。白は時間いっぱい生き延びれば勝ち。",
-    "黒＝殺人鬼2・協力者1、白＝騎士1・市民7（11人の時）。役職は非公開。",
-    "殺人鬼は隣の白をその場で感染させる（間隔40秒、各ラウンドの最初は30秒）。もう1人の殺人鬼の方向が画面の縁に出る。秘密通路とロック中の部屋を通れる。",
-    "協力者は部屋の入口のランプで部屋をロック（3秒・最大45秒・間隔40秒）。中の白は入口の前へ出される。殺人鬼の近くで間隔が早く回り、初めて回った時に互いの正体が分かる。",
+    "会議はありません。探索3分×3ラウンド（間10秒・カウントダウンで自動で次へ）。白は時間いっぱい生き延びれば勝ち。",
+    "黒＝感染者2・協力者1、白＝医師1・市民7（11人の時）。役職は非公開。",
+    "感染者は隣の白をその場で感染させる（間隔40秒、各ラウンドの最初は30秒）。もう1人の感染者の方向が画面の縁に出る。秘密通路とロック中の部屋を通れる。",
+    "協力者は部屋の入口のランプで部屋をロック（3秒・最大45秒・間隔40秒）。中の白は入口の前へ出される。感染者の近くで間隔が早く回り、初めて回った時に互いの正体が分かる。",
     "ロックは白2人が同じ入口の前で3秒かけて解除できる。ロック・解除は全員に発表（解除した人の名前は出る、ロックした人は出ない）。",
-    "騎士はほかの1人に加護（30秒、間隔35秒、自分には不可）。加護は感染を1回防ぎ、守られた人には襲った殺人鬼が分かる。",
+    "医師はほかの1人にワクチン（30秒、間隔35秒、自分には不可）。ワクチンは感染を1回防ぎ、守られた人には襲った感染者が分かる。",
     "倒れた人は死体として残り、黒以外が近づくと自動で発表される。見つけた人は白と確定。",
-    "隠れ場所は6か所・最大15秒。前を通ると『ガサッ』と揺れる。調べると中の人を引きずり出せる。殺人鬼は隠れて待ち伏せもできる。",
-    "動力室の鐘は各ラウンド1回、白だけが鳴らせる。鳴らすと殺人鬼の位置が白全員に5秒見え、鳴らした人の位置も全員に知られる。",
+    "隠れ場所は6か所・最大15秒。前を通ると『ガサッ』と揺れる。調べると中の人を引きずり出せる。感染者は隠れて待ち伏せもできる。",
+    "動力室の鐘は各ラウンド1回、白だけが鳴らせる。鳴らすと感染者の位置が白全員に5秒見え、鳴らした人の位置も全員に知られる。",
     "ラウンド2・3の始めに部屋が1つずつ封鎖される（ランダム、解除できない）。",
     "黒の勝ち：白が全員感染、または時間切れで白の生存1人以下。それ以外は白の勝ち。",
     "倒れた人は幽霊として見守り、生きている白を応援できる（足が4秒だけ1.2倍、間隔30秒、同時に2人まで）。",
-    "『近づいて何も起きない＝白』とは限らない。殺人鬼は間隔中のことも、見られていてわざと何もしないこともある。",
-    "陣営勝利40点・生き残ったラウンドごとに3点・役割の個人点（解除・加護・鐘・応援、感染・ロック）。",
+    "『近づいて何も起きない＝白』とは限らない。感染者は間隔中のことも、見られていてわざと何もしないこともある。",
+    "陣営勝利40点・生き残ったラウンドごとに3点・役割の個人点（解除・ワクチン・鐘・応援、感染・ロック）。",
   ],
   init(players, random, opts) {
     const friend = (opts?.friend ?? {}) as Record<string, Record<string, number>>;

@@ -1,7 +1,7 @@
 /**
  * PANDEMIC ARK 新（会議なしの追いかけっこ版、2026-12-12 設計書「PANDEMIC ARK 追いかけっこ版 設計書」）の画面の部品：
  * 役職の札・結果の画面（真相の発表）。会場（歩く・逃げる・操作）は arkchasehall.ts。
- * 役職の絵は今の ARK の絵を使い回す（殺人鬼＝感染者・協力者＝内通者・騎士＝検査官・市民＝市民）。
+ * 役職の絵は今の ARK の絵を使い回す（感染者＝感染者・協力者＝内通者・医師＝検査官・市民＝市民。12-13 に殺人鬼→感染者・騎士→医師・加護→ワクチンへ改名、id は killer/knight のまま）。
  */
 import type { CharId } from "../../data/characters";
 import { h } from "../dom";
@@ -77,7 +77,7 @@ export function renderArkc(v: ArkcView, ui: MatchUi): { main: HTMLElement } {
                   h("small", null, `R${e.round}`),
                   e.kind === "infect"
                     ? `${name(e.by)}（${ARKC_ROLE[roleOf(e.by)].name}）が${name(e.target!)}を感染させた${e.area ? ` · ${arkcRoomName(e.area)}` : ""}`
-                    : `${name(e.by)}の加護が${name(e.target!)}を守った`,
+                    : `${name(e.by)}のワクチンが${name(e.target!)}を守った`,
                 ),
               ),
           )
@@ -98,7 +98,7 @@ export function renderArkc(v: ArkcView, ui: MatchUi): { main: HTMLElement } {
           ),
         ),
       ),
-      h("p", { class: "dim small arkc-points-note" }, `陣営の勝ち ${ARKC_POINTS.victory} 点・生き残ったラウンドごとに ${ARKC_POINTS.perRound} 点・役割の点（感染・ロック／解除・加護・鐘・応援）。`),
+      h("p", { class: "dim small arkc-points-note" }, `陣営の勝ち ${ARKC_POINTS.victory} 点・生き残ったラウンドごとに ${ARKC_POINTS.perRound} 点・役割の点（感染・ロック／解除・ワクチン・鐘・応援）。`),
     ),
   };
 }

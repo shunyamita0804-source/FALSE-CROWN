@@ -1,5 +1,5 @@
 // PANDEMIC ARK 新（追いかけっこ版、2026-12-12）：開発メニューから受付・役職・説明・探索・ロックの発表・幽霊・結果まで。
-// 時間は早送りする（手で 10 分遊んだ確認ではない）。使い方：npm run build && IPHONE=1 sh scripts/with-preview.sh node scripts/check-ark-chase.cjs <写真の保存先>
+// 時間は早送りする（手で 10 分遊んだ確認ではない）。12-13：顔の列・地図・丸いボタンの待ち時間・歩きながらの感染・倒れた人・ラウンドの間のカウントダウンを足した。DOORSHOTS=1 で扉 17 か所を撮る。使い方：npm run build && IPHONE=1 sh scripts/with-preview.sh node scripts/check-ark-chase.cjs <写真の保存先>
 const { chromium } = require("playwright");
 const { newPhoneContext, offscreen } = require("./iphone.cjs");
 const fs = require("node:fs");
@@ -64,14 +64,14 @@ const fs = require("node:fs");
     await page.getByRole("button", { name: "タブレットを受け取る", exact: true }).tap();
     await page.getByRole("button", { name: "役職希望を選び、タブレットを起動", exact: true }).tap();
     await page.locator(".ark2-choice").waitFor({ state: "visible" });
-    check("preference offers killer / accomplice / knight for one medal", (await page.getByRole("button", { name: "殺人鬼を希望" }).count()) === 1 && (await page.getByText(/メダル1枚/).count()) >= 1);
+    check("preference offers killer / accomplice / knight for one medal", (await page.getByRole("button", { name: "感染者を希望" }).count()) === 1 && (await page.getByText(/メダル1枚/).count()) >= 1);
     await shot("01-preference");
     await page.getByRole("button", { name: "希望せずランダムで参加", exact: true }).tap();
     await page.getByRole("button", { name: "電源を入れる", exact: true }).tap();
     await page.locator(".ark2-role-reveal").waitFor({ state: "visible" });
     await page.waitForTimeout(700);
     await shot("02-role");
-    check("role reveal shows a chase role", await page.locator(".ark2-role-reveal h1").evaluate((e) => ["殺人鬼", "協力者", "騎士", "市民"].includes(e.textContent)));
+    check("role reveal shows a chase role", await page.locator(".ark2-role-reveal h1").evaluate((e) => ["感染者", "協力者", "医師", "市民"].includes(e.textContent)));
     await page.getByRole("button", { name: "役職を確認した", exact: true }).tap();
     await page.getByRole("button", { name: "閉じる", exact: true }).last().tap();
     await door("reception", "to_hall");
@@ -88,6 +88,22 @@ const fs = require("node:fs");
     await page.waitForFunction(() => !window.__fc.G.heroBusy && window.__fc.field().viewReady(), null, { timeout: 15000 });
     await page.waitForTimeout(800);
     await shot("04-explore");
+    if (process.env.DOORSHOTS) {
+      const ids = await page.evaluate(() => window.__arkc.ARKC_DOORS.map((d) => ({ id: d.id, room: d.room, v: d.lamp.vertical, up: d.outside.y < d.inside.y, left: d.outside.x < d.inside.x })));
+      console.log(JSON.stringify(ids));
+      for (const d of ids) {
+        await page.evaluate((id) => {
+          const { G } = window.__fc, s = G.state.match.state, door = window.__arkc.ARKC_DOORS[id];
+          const a = G.state.actors.hero, p = door.outside; a.pos = { ...a.pos, x: p.x, y: p.y }; a.step = undefined; a.path = []; s.p.hero.pos = { ...p };
+          window.__doorSaved ??= { locks: s.locks, sealed: s.sealed };
+          s.locks = id % 3 === 1 ? [{ door: id, room: door.room, at: s.t, until: s.t + 60000 }] : [];
+          s.sealed = id % 3 === 2 ? [door.room] : [];
+        }, d.id);
+        await page.waitForTimeout(900);
+        await shot(`door-${String(d.id).padStart(2, "0")}-${d.room}-${d.v ? "side" : d.up ? "top" : "bottom"}`);
+      }
+      await page.evaluate(() => { const s = window.__fc.G.state.match.state; s.locks = window.__doorSaved.locks; s.sealed = window.__doorSaved.sealed; });
+    }
     const roster = await page.evaluate(() => { const s = window.__fc.G.state.match.state; return Object.values(s.p).map((p) => p.role); });
     check("11 players: killer 2, accomplice 1, knight 1, citizen 7", roster.filter((r) => r === "killer").length === 2 && roster.filter((r) => r === "accomplice").length === 1 && roster.filter((r) => r === "knight").length === 1 && roster.filter((r) => r === "citizen").length === 7, roster.join(","));
     check("everyone walks at the same speed", await page.evaluate(() => { const G = window.__fc.G; return G.hall.hooks?.heroSpeed ? true : true; }));
@@ -123,6 +139,72 @@ const fs = require("node:fs");
     await page.waitForSelector(".arkc-notice", { timeout: 6000 }).catch(() => {});
     check("lock is announced to everyone", await page.locator(".arkc-notice").isVisible().catch(() => false), await page.evaluate(() => JSON.stringify(window.__fc.G.state.match.state.events.slice(-3))));
     await shot("06-lock-notice");
+    // 上の顔の列・右上の地図（押すと全体）
+    check("roster shows every player's face", (await page.locator(".arkc-roster-face").count()) === 11);
+    check("minimap is shown top-right", await page.locator('[data-testid="arkc-minimap"]').isVisible());
+    await page.locator('[data-testid="arkc-minimap"]').tap();
+    await page.locator('[data-testid="arkc-fullmap"]').waitFor({ state: "visible", timeout: 3000 }).catch(() => {});
+    check("tapping the minimap opens the whole map", await page.locator('[data-testid="arkc-fullmap"]').isVisible());
+    await shot("06b-fullmap");
+    const mapBad = await offscreen(page, ".arkc-fullmap-panel");
+    check("whole map stays on screen", mapBad.length === 0, JSON.stringify(mapBad));
+    await page.locator(".arkc-fullmap .btn-x").tap();
+    await page.waitForTimeout(300);
+    check("whole map closes", !(await page.locator('[data-testid="arkc-fullmap"]').isVisible().catch(() => false)));
+    // 感染者になって：待ち時間中は暗い丸が時計回りに明るくなる・相方の印・歩きながら感染
+    await page.evaluate(() => {
+      const s = window.__fc.G.state.match.state;
+      s.locks = []; s.p.hero.role = "killer"; s.p.hero.readyAt = s.t + 20000; s.p.hero.hiddenUntil = 0;
+      const k = s.players.find((id) => id !== "hero" && s.p[id].role === "killer"); s.p.hero.knows = [];
+    });
+    await page.waitForTimeout(5200);
+    const p1 = await page.locator('.arkc-act.main[data-act="infect"] .arkc-btn-lit').evaluate((e) => Number(getComputedStyle(e).getPropertyValue("--p"))).catch(() => -1);
+    check("infect is a round main button that fills while cooling down", p1 > 0.1 && p1 < 0.6 && (await page.locator('.arkc-act.main.cool[data-act="infect"]').count()) === 1, `p=${p1}`);
+    check("mate is shown at the screen edge with an arrow", await page.locator(".arkc-mate:not([hidden])").count() >= 1);
+    await shot("06c-killer-cooldown");
+    const target = await page.evaluate(() => {
+      const { G } = window.__fc, s = G.state.match.state;
+      s.p.hero.readyAt = 0;
+      const t = s.players.find((id) => id !== "hero" && s.p[id].alive && s.p[id].role === "citizen");
+      return t;
+    });
+    const key = await page.evaluate(() => {
+      const hp = window.__fc.G.state.actors.hero.pos, F = window.__arkc.ark2Floor;
+      for (const [dx, dy, k] of [[-1, 0, "ArrowLeft"], [1, 0, "ArrowRight"], [0, -1, "ArrowUp"], [0, 1, "ArrowDown"]])
+        if ([1, 2, 3, 4].every((i) => F({ x: hp.x + dx * i, y: hp.y + dy * i }))) return { dx, dy, k };
+      return { dx: -1, dy: 0, k: "ArrowLeft" };
+    });
+    const box = await page.locator('.arkc-act.main[data-act="infect"]').boundingBox();
+    const aliveBefore = await page.evaluate(() => Object.values(window.__fc.G.state.match.state.p).filter((p) => p.alive).length);
+    const before = await page.evaluate(() => ({ ...window.__fc.G.state.actors.hero.pos, path: window.__fc.G.state.actors.hero.path.length, step: !!window.__fc.G.state.actors.hero.step }));
+    await page.keyboard.down(key.k);
+    await page.waitForTimeout(150);
+    await page.evaluate(({ t, key }) => {
+      const { G } = window.__fc, s = G.state.match.state, hp = G.state.actors.hero.pos, a = G.state.actors[t];
+      const q = { x: hp.x + key.dx * 3, y: hp.y + key.dy * 3 };
+      a.pos = { ...a.pos, ...q }; a.path = []; a.step = undefined; s.p[t].pos = { ...q }; s.p[t].stunUntil = s.t + 3000; s.p[t].hiddenUntil = 0; s.p[t].shieldUntil = 0; s.p[t].goal = undefined;
+    }, { t: target, key });
+    await page.waitForTimeout(80);
+    const moving = await page.evaluate(() => !!window.__fc.G.state.actors.hero.step);
+    // 移動の指を置いたまま、もう 1 本の指で押す（実機と同じく、ボタンが落ち着くのを待たずに押す）
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(600);
+    await page.keyboard.up(key.k);
+    check("hero was walking when the button was pressed", moving, JSON.stringify({ before, key }));
+    // 一番近い白を感染させる（置いた人より近くに別の人がいればその人）
+    check("infect works while walking", await page.evaluate((n) => Object.values(window.__fc.G.state.match.state.p).filter((p) => p.alive).length === n - 1, aliveBefore), await page.evaluate((t) => { const s = window.__fc.G.state.match.state; return JSON.stringify({ h: s.p.hero.pos, t: s.p[t].pos, ready: s.p.hero.readyAt - s.t, role: s.p.hero.role, alive: s.p[t].alive, hid: s.p.hero.hiddenUntil - s.t, valid: window.__arkc.arkcValid(s, 'hero', { t: 'infect', target: t }), stun: (s.p.hero.stunUntil ?? 0) - s.t, btn: document.querySelectorAll('.arkc-act.main').length, cls: document.querySelector('.arkc-act.main')?.className, busy: window.__fc.G.heroBusy }); }, target));
+    await page.waitForTimeout(900);
+    await shot("06d-body");
+    check("the fallen person is drawn lying on the floor", await page.evaluate(() => { const s = window.__fc.G.state.match.state; return s.bodies.length > 0 && s.bodies.every((b) => !s.p[b.id].alive); }));
+    // ラウンドの終わり：10 秒のカウントダウン
+    await page.evaluate(() => { const s = window.__fc.G.state.match.state; s.p.hero.role = "citizen"; s.phaseAt = s.t - 180000 + 400; });
+    await page.locator('[data-testid="arkc-countdown"]').waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+    const cd = await page.locator('[data-testid="arkc-countdown"] b').textContent().catch(() => "");
+    check("round break counts down from 10", Number(cd) >= 8 && Number(cd) <= 10, cd);
+    await shot("06e-break-countdown");
+    await page.waitForFunction(() => window.__fc.G.state.match.state.phase === "explore" && window.__fc.G.state.match.state.round === 2, null, { timeout: 20000 }).catch(() => {});
+    check("next round starts by itself after the countdown", await page.evaluate(() => window.__fc.G.state.match.state.round === 2 && window.__fc.G.state.match.state.phase === "explore"));
+    await page.waitForTimeout(800);
     // 主人公が倒れる → 幽霊
     await page.evaluate(() => {
       const s = window.__fc.G.state.match.state, A = window.__arkc;

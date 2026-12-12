@@ -29,7 +29,7 @@ function stats(N: number, n = 11) {
     finds += s.bodies.filter((b) => b.found?.by).length;
   }
   const f = (v: number) => (v / N).toFixed(2);
-  return { black: black / N, wipe: wipe / N, line: `n=${n} 黒勝ち ${(100 * black / N).toFixed(0)}%（全滅 ${(100 * wipe / N).toFixed(0)}%） ラウンド ${f(rounds)} 白生存 ${f(survivors)} 感染 ${f(infections)} ロック ${f(locks)} 解除 ${f(unlocks)} 加護で防いだ ${f(saves)} 鐘 ${f(bells)} 死体の発見 ${f(finds)}` };
+  return { black: black / N, wipe: wipe / N, line: `n=${n} 黒勝ち ${(100 * black / N).toFixed(0)}%（全滅 ${(100 * wipe / N).toFixed(0)}%） ラウンド ${f(rounds)} 白生存 ${f(survivors)} 感染 ${f(infections)} ロック ${f(locks)} 解除 ${f(unlocks)} ワクチンで防いだ ${f(saves)} 鐘 ${f(bells)} 死体の発見 ${f(finds)}` };
 }
 
 describe("ARK 新（追いかけっこ）", () => {
@@ -40,7 +40,7 @@ describe("ARK 新（追いかけっこ）", () => {
     expect(s.sealPlan.length).toBe(2);
     expect(s.sealPlan).not.toContain("power");
   });
-  it("役職：11人で殺人鬼2・協力者1・騎士1", () => {
+  it("役職：11人で感染者2・協力者1・医師1", () => {
     const s = ARKC.init(ids(11), Rng.from(4));
     arkcAssign(s);
     const roles = s.players.map((id) => arkcP(s, id).role);
@@ -48,7 +48,7 @@ describe("ARK 新（追いかけっこ）", () => {
     expect(roles.filter((r) => r === "accomplice").length).toBe(1);
     expect(roles.filter((r) => r === "knight").length).toBe(1);
   });
-  it("殺人鬼は隣の白を感染させられ、間隔が始まる", () => {
+  it("感染者は隣の白を感染させられ、間隔が始まる", () => {
     const s = ARKC.init(ids(11), Rng.from(5));
     arkcAssign(s);
     arkcDistributeStarts(s);
@@ -62,7 +62,7 @@ describe("ARK 新（追いかけっこ）", () => {
     arkcTick(s, 31000);
     if (!arkcP(s, white).alive) return; // 21秒の間に NPC が先に感染させた
     arkcP(s, killer).pos = { ...arkcP(s, white).pos! };
-    if (!arkcValid(s, killer, { t: "infect", target: white })) return; // 隠れた・加護など
+    if (!arkcValid(s, killer, { t: "infect", target: white })) return; // 隠れた・ワクチンなど
     arkcAct(s, killer, { t: "infect", target: white });
     expect(arkcP(s, white).alive).toBe(false);
     expect(arkcValid(s, killer, { t: "infect", target: s.players.find((id) => id !== white && !arkcBlack(arkcP(s, id).role) && arkcP(s, id).alive)! })).toBe(false);
