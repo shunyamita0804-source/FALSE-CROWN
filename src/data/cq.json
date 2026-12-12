@@ -1,0 +1,1 @@
+{"approved":{"players":9,"questions":10,"categoryLimit":3,"hintCost":1,"pools":[30,25,20],"shares":[[12,10,8],[11,8,6],[9,7,4]],"bulletinBeforeRoom":5},"provisional":{"categoryMs":60000,"answerMs":90000,"liftMs":900,"hintPerQuestion":1,"npcThinkMs":1800}}

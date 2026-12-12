@@ -53,6 +53,7 @@ import { CIN_ENGINE } from './cin';
 import { ARK_CURRENT as ARK } from './ark_current';
 import { QUEST } from './quest';
 import { FH } from './fh';
+import { CQ } from './cq';
 import { CC } from './cc';
 import { applyArkSocial, applyCtSocial, applyQuestSocial, applyCcSocial } from '../core/match_social';
 
@@ -132,6 +133,7 @@ export const MATCHES: Record<string, MatchEngine> = {
   // フォールス・ハンド（2026-12-11 本人の案、docs/fh.md）。DAY5 のクラウン・マッチ（data/lineup.json の daily）
   fh: FH,
   cc: withSocial(CC, applyCcSocial),
+  cq: CQ,
   // クラウン・マッチが準備中の日の代わり（棟分けだけ。matches/hold.ts）
   hold: HOLD,
 };

@@ -71,6 +71,8 @@ import { ctHall } from './games/cthall';
 import { hsHall } from './games/hshall';
 import { renderFh } from './games/fh';
 import { fhHall } from './games/fhhall';
+import { cqHall } from './games/cqhall';
+import { renderCq } from './games/cq';
 import { ccHall } from './games/cchall';
 import { renderCc } from './games/cc';
 import { runHall, type HallHooks } from './hall';
@@ -117,6 +119,7 @@ const HALLS: Record<string, (slot: MatchSlot, ui: MatchUi) => HallHooks> = {
   quest: questHall,
   fh: fhHall,
   cc: ccHall,
+  cq: cqHall,
   ark: (slot, ui) => isArk2(slot.state) ? ark2Hall(slot, ui) : arkHall(slot, ui),
 };
 
@@ -176,6 +179,7 @@ const RENDERERS: Record<string, Renderer> = {
   quest: renderQuest as Renderer,
   fh: renderFh as Renderer,
   cc: renderCc as Renderer,
+  cq: renderCq as Renderer,
   ark: ((view: any, ui: MatchUi) => view.protocol === 2 ? renderArk2(view, ui) : renderArk(view, ui)) as Renderer,
 };
 
