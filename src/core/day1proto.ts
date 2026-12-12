@@ -148,7 +148,7 @@ export function holdOrder(s: GameState): CharId[] {
 }
 
 /** 優先順位を競技の中で使う競技（同点を競技の順位の中で分ける）。結果の画面の注記は cgPrioritySplits で拾う */
-export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh'];
+export const PRIO_INSIDE = ['cg', 'hs', 'ob', 'ct', 'cin', 'quest', 'ark', 'fh', 'cc'];
 
 /** その日のクラウン・マッチの始めに渡す設定（クラウン・ゲートには同点時の優先順位を渡す） */
 /**
@@ -163,7 +163,7 @@ export function mainOpts(s: GameState, matchId: string): Record<string, unknown>
   if (matchId === 'ob') return { priority: [...(s.tiePriority ?? [])], heroRole: s.flags.obHeroRole };
   if (matchId === 'hs') return { priority: [...(s.tiePriority ?? [])], heroSide: s.flags.hsHeroSide, trueAllies: (s.trueAllies ?? []).map((n) => ['hero', n]) };
   // クラウン・テリトリー：同点の優先順位
-  if (matchId === 'ct' || matchId === 'cin' || matchId === 'fh') return { priority: [...(s.tiePriority ?? [])] };
+  if (matchId === 'ct' || matchId === 'cin' || matchId === 'fh' || matchId === 'cc') return { priority: [...(s.tiePriority ?? [])] };
   // クラウン・クエスト：同点の優先順位、競技の中の信頼の初期値（いまの関係）、前の周回の問題（同じ問題を避ける。save の Meta.questPast）
   if (matchId === 'quest' || matchId === 'ark') {
     const ids = aliveIds(s);

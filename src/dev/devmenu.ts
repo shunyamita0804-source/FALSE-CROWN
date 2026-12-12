@@ -903,6 +903,7 @@ export function devMenu(): Promise<GameState | null> {
           row(tag('仮'), h('small', { class: 'dim' }, '番組'), b('朝の番組（生活棟）', () => void tvCase('show')), b('朝の番組（奈落棟）', () => void tvCase('showPrison')), b('告白部屋（夜）', () => void tvCase('conf')), b('告白部屋（奈落棟）', () => void tvCase('confPrison')), b('合コンの夜（夕食）', () => void tvCase('goukon'))),
           row(tag('仮'), h('small', { class: 'dim' }, '夜'), b('ナイト・ブラフ', () => void nightCase('bluff')), b('直談判（奈落棟）', () => void nightCase('petition')), b('深夜ラジオ', () => void nightCase('radio')), b('ナイト・ブラフ・代わりの人', () => void nightCase('bluff', true)), b('直談判・代わりの人', () => void nightCase('petition', true)), b('深夜ラジオ・代わりの人', () => void nightCase('radio', true)))),
         // フォールス・ハンド（2026-12-11 本人、docs/fh.md）。DAY5 のクラウン・マッチ（8 人）。DAY4 は本人が考え中で保留
+        sec('【DAY4】', '9人・3チーム（DAY1〜3は自動対戦）', row(tag('仮'), b('クラウンチェイス', () => void mainAt(4, 'cc')))),
         sec('【DAY5】', '8 人（DAY1〜4 は自動対戦）',
           row(tag('仮'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('フォールス・ハンド（受付でカードから）', () => void mainAt(5, 'fh')))),
         sec('【DAY6】', '7 人（DAY1〜5 は自動対戦）',

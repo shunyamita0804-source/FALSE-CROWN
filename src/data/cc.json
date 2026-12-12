@@ -1,0 +1,51 @@
+{
+  "approved": {
+    "players": 9,
+    "rounds": 3,
+    "prepareMs": [120000, 60000, 60000],
+    "battleMs": 360000,
+    "shareMs": [120000, 120000, 180000],
+    "countdownMs": 10000,
+    "crownPoints": 10,
+    "crystalPoints": 3,
+    "crownRespawnMs": 30000,
+    "crystalRespawnMs": 60000,
+    "reviveMs": 10000,
+    "attackMs": 3000,
+    "carrySpeed": 0.8,
+    "capacity": 2,
+    "cooperateMs": 5000
+  },
+  "provisional": {
+    "speed": 3.4,
+    "range": 2.2,
+    "healRange": 5,
+    "specialMs": 25000,
+    "heal": 40,
+    "crystalHp": 240,
+    "bombDamage": 90,
+    "turretDamage": 12,
+    "turretMs": 2500,
+    "turretRange": 6,
+    "itemRespawnMs": 25000,
+    "speedMs": 8000,
+    "speedMultiplier": 1.5,
+    "shieldMs": 6000,
+    "doorMs": 18000,
+    "disableMs": 15000,
+    "deviceHeal": 65,
+    "vision": 14,
+    "inviteMs": 12000
+  },
+  "npc": {
+    "thinkMs": 600,
+    "talkMs": 12000,
+    "commandMs": 18000,
+    "moraleFloor": 0.65
+  },
+  "roles": {
+    "sword": { "hp": 100, "attack": 30 },
+    "shield": { "hp": 150, "attack": 15 },
+    "healer": { "hp": 100, "attack": 15 }
+  }
+}
