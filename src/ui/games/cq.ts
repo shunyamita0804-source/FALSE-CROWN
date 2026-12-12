@@ -73,6 +73,7 @@ export function quizScene(q: Pick<Question, 'id' | 'task'>): HTMLElement {
   wrap.append(svg);
   return wrap;
 }
+export type CqWindow = 'answer' | 'talk' | 'hint' | null;
 export function renderCq(v: QuizView, ui: MatchUi): {
   main: Child;
   side?: Child;
@@ -82,6 +83,10 @@ export function renderCq(v: QuizView, ui: MatchUi): {
     me = v.me,
     p = me ? v.p[me] : null;
   const submit = (m: QuizMove) => ui.submit(m);
+  const command = (which: CqWindow) => {
+    ui.local.cqWindow = which;
+    ui.rerender();
+  };
   const fastForward = () => {
     const fn = ui.local.cqFastForward;
     if (typeof fn === 'function') fn();
@@ -89,27 +94,38 @@ export function renderCq(v: QuizView, ui: MatchUi): {
   const person = (id: CharId) => h('div', {
     class: 'cq-person'
   }, face(id), h('b', null, ui.name(id)));
-  let body: Child;
-  if (v.phase === 'forming') body = h('div', null, h('h2', null, '3人のチームを作る'), h('p', null, 'ホールで仲間に近づいて誘うか、届いた誘いに返答してください。時間制限はありません。'), ...v.formation!.groups.map(ids => h('div', {
+  const opinion = (id: CharId) => v.p[id].choice === null ? '考え中' : `${tn(`cq.npc.${id}.opinion`, id, {
+    choice: digits[v.p[id].choice!]
+  })} ${v.p[id].confidence > .75 ? '［自信あり］' : '［迷いあり］'}`;
+  let content: Child;
+  if (v.phase === 'forming') content = h('div', {
+    class: 'cq-formation'
+  }, h('h2', null, '3人のチームを作る'), h('p', null, 'ホールで仲間に近づいて誘うか、届いた誘いに返答してください。'), ...v.formation!.groups.map(ids => h('div', {
     class: 'cq-party'
-  }, ids.map(person), h('b', null, `${ids.length}/3`))));else if (v.phase === 'entry') body = h('div', null, h('h2', null, '受付の奥から、第1室へ'), ...s.teams.map((t, i) => h('div', {
-    class: 'cq-party'
-  }, h('strong', {
-    style: `color:${CQ_COLORS[i]}`
-  }, CQ_TEAMS[i] + 'チーム'), t.ids.map(person))));else if (v.phase === 'done') body = h('div', null, h('h2', null, '個人順位'), ...CQ.ranking(s).map((ids, i) => h('div', {
-    class: 'cq-party'
-  }, h('b', null, `${i + 1}位`), person(ids[0]), h('span', null, `個人正解 ${s.p[ids[0]].correct}/10`), h('strong', null, `${num(v.scores[ids[0]])}点`))), h('p', null, '同じ正解数は同額分配。個人得点の同点はアセンブル優先順位。'));else if (!g || !p) body = h('p', null, '競技進行中');else if (g.step === 'bulletin') body = h('div', null, h('h2', null, '第5室 · チーム進捗速報'), h('p', null, '各チームの第4問終了時点の成績です。'), ...(v.bulletin ? v.bulletin.map((n, i) => h('div', {
+  }, ids.map(person), h('b', null, `${ids.length}/3`))));else if (v.phase === 'entry') content = h('div', null, h('h2', null, '受付の奥から、第1室へ'), ...s.teams.map((t, i) => h('div', {
     class: 'cq-party'
   }, h('b', {
     style: `color:${CQ_COLORS[i]}`
-  }, `${CQ_TEAMS[i]}チーム`), h('strong', null, `${n} / 4問 正解`))) : [h('p', null, 'ほかのチームが第4問を終えるまで、こちらの回答履歴を確認できます。'), button('ほかのチームを早送り', fastForward)]), button('第5問へ', () => submit({
+  }, CQ_TEAMS[i] + 'チーム'), t.ids.map(person))));else if (v.phase === 'done') content = h('div', null, h('h2', null, '個人順位'), h('div', {
+    class: 'cq-result-grid'
+  }, ...CQ.ranking(s).map((ids, i) => h('div', {
+    class: 'cq-result-card'
+  }, h('b', null, `${i + 1}位`), person(ids[0]), h('span', null, `${s.p[ids[0]].correct}/10問`), h('strong', null, `${num(v.scores[ids[0]])}点`)))), h('small', null, '同じ正解数は同額。個人得点の同点はアセンブル優先順位。'));else if (!g || !p) content = h('p', null, '競技進行中');else if (g.step === 'waiting') content = h('div', null, h('h2', null, 'スクリーンで問題を選びましょう'), h('p', null, '画面を閉じて部屋のスクリーンを操作してください。'));else if (g.step === 'bulletin') content = h('div', {
+    class: 'cq-bulletin'
+  }, h('h2', null, '第5室 · チーム進捗速報'), h('p', null, '全チームの第4問終了時点'), h('div', {
+    class: 'cq-score-grid'
+  }, ...(v.bulletin ? v.bulletin.map((n, i) => h('div', {
+    style: `--team:${CQ_COLORS[i]}`
+  }, h('b', null, `${CQ_TEAMS[i]}チーム`), h('strong', null, `${n} / 4問`))) : [h('p', null, 'ほかのチームは第4問に挑戦中です。')])), h('div', {
+    class: 'cq-actions'
+  }, !v.bulletin ? button('ほかのチームを早送り', fastForward) : null, button('第5問へ', () => submit({
     t: 'next'
   }), {
     kind: 'primary',
     disabled: !v.bulletin
-  }), h('div', {
-    class: 'cq-review'
-  }, ...g.history.map((r, i) => h('p', null, `第${i + 1}問　${r.correct ? '正解' : '不正解'}　${QUESTIONS.find(q => q.id === r.question)?.title}`))));else if (g.step === 'category') body = h('div', null, h('h2', null, '挑戦するカテゴリを相談'), h('p', null, '1人1票。全員が選ぶと出題へ。同票は今回の代表者が優先されます。'), h('div', {
+  })));else if (g.step === 'category') content = h('div', {
+    class: 'cq-category'
+  }, h('h2', null, '挑戦するカテゴリを選びましょう'), h('div', {
     class: 'cq-options'
   }, CATEGORIES.map(c => button(`${CATEGORY_NAMES[c]}　残り${3 - g.used[c]}問`, () => submit({
     t: 'category',
@@ -119,87 +135,123 @@ export function renderCq(v: QuizView, ui: MatchUi): {
     cls: p.categories === c ? 'selected' : ''
   }))), h('div', {
     class: 'cq-mates'
-  }, ...g.ids.map(id => h('div', {
+  }, ...g.ids.filter(id => id !== me).map(id => h('div', {
     class: 'cq-opinion'
-  }, person(id), h('span', null, v.p[id].categories ? CATEGORY_NAMES[v.p[id].categories!] + 'に挑戦したい' : '考え中')))));else if (g.step === 'memorize') body = h('div', null, h('h2', null, '画像を覚えてください'), h('p', null, `あと${Math.max(0, Math.ceil((v.question!.previewMs - (v.t - g.at)) / 1000))}秒。質問は画像が消えた後に表示します。`), quizScene(v.question!));else if (g.step === 'answer') {
-    const q = v.question!,
-      request = g.request;
-    body = h('div', {
-      class: 'cq-answer'
+  }, person(id), h('span', null, v.p[id].categories ? `${CATEGORY_NAMES[v.p[id].categories!]}に挑戦したい` : '考え中')))), h('small', null, `多数決。同票は今回の代表 ${ui.name(g.ids[g.room % 3])} が優先。`));else if (g.step === 'memorize') content = h('div', {
+    class: 'cq-memory'
+  }, h('h2', null, '画像を覚えてください'), h('p', null, `あと${Math.max(0, Math.ceil((v.question!.previewMs - (v.t - g.at)) / 1000))}秒。質問は画像が消えた後に表示します。`), quizScene(v.question!));else if (g.step === 'answer') {
+    const q = v.question!;
+    content = h('div', {
+      class: 'cq-problem'
     }, h('h2', null, q.title), h('p', {
       class: 'cq-question'
     }, q.prompt), h('div', {
-      class: 'cq-answer-grid'
-    }, h('div', {
       class: 'cq-evidence'
     }, q.category === 'observation' ? quizScene(q) : null, ...q.facts.map(x => h('p', null, x))), h('div', {
-      class: 'cq-options'
-    }, q.options.map((x, i) => button(`${digits[i]} ${g.eliminated.includes(i) ? '除外された選択肢' : x}`, () => submit({
-      t: 'answer',
-      choice: i
-    }), {
-      disabled: p.locked || g.eliminated.includes(i),
-      cls: `${p.choice === i ? 'selected' : ''} ${g.eliminated.includes(i) ? 'eliminated' : ''}`
-    })))), h('div', {
-      class: 'cq-mates'
-    }, g.ids.filter(id => id !== me).map(id => h('div', {
-      class: 'cq-opinion'
-    }, person(id), h('span', null, v.p[id].choice === null ? '考え中' : `${tn(`cq.npc.${id}.opinion`, id, {
-      choice: digits[v.p[id].choice!]
-    })} ${v.p[id].confidence > .75 ? '［自信あり］' : '［迷いあり］'}${v.p[id].locked ? '［確定］' : ''}`)))), request?.to === me ? h('div', {
-      class: 'cq-request'
-    }, `${ui.name(request.from)}「${request.from === 'hero' ? 'メダルを使ってもらえますか？' : tn(`cq.npc.${request.from}.request`, request.from)}」`, button('1個使う', () => submit({
-      t: 'replyHint',
-      yes: true
-    }), {
-      disabled: ui.state.actors[me!].pieces < 1
-    }), button('断る', () => submit({
-      t: 'replyHint',
-      yes: false
-    }))) : request ? h('p', null, `${ui.name(request.to)}に依頼中`) : null, h('div', {
-      class: 'cq-actions'
-    }, button(`メダル1個で不正解を1つ消す（所持${ui.state.actors[me!].pieces}）`, () => submit({
-      t: 'hint'
-    }), {
-      disabled: p.locked || g.hintUsed || v.paymentPending || ui.state.actors[me!].pieces < 1
-    }), ...g.ids.filter(id => id !== me).map(id => button(`${ui.name(id)}に使用を頼む`, () => submit({
-      t: 'ask',
-      to: id
-    }), {
-      disabled: p.locked || g.hintUsed || !!request || v.paymentPending || v.p[id].locked || g.rejected.includes(id)
-    }))), h('div', {
-      class: 'cq-actions'
-    }, button(p.locked ? '個人回答は確定済み' : '個人回答を確定', () => submit({
-      t: 'lock'
-    }), {
-      disabled: p.locked || p.choice === null
-    }), button('チーム回答を確定して扉へ', () => submit({
-      t: 'confirm'
-    }), {
-      kind: 'primary',
-      disabled: !g.ids.every(id => v.p[id].locked)
-    })), h('small', null, `今回の代表：${ui.name(g.ids[g.room % 3])}。個人の正解数も最後の分配に使います。`));
-  } else if (g.step === 'doors') body = h('div', null, h('h2', null, `チーム回答：${digits[g.selected!]}`), h('p', null, '画面を閉じ、開いた扉まで歩いて「入る」。選んでいない扉は開きません。'));else if (g.step === 'feedback') {
+      class: 'cq-choice-strip'
+    }, ...q.options.map((x, i) => h('span', {
+      class: `${g.eliminated.includes(i) ? 'eliminated' : ''} ${p.choice === i ? 'selected' : ''}`
+    }, `${digits[i]} ${g.eliminated.includes(i) ? '除外' : x}`))), h('footer', {
+      class: 'cq-command-bar'
+    }, h('span', null, p.choice === null ? 'あなたの回答：未選択' : `あなたの回答：${digits[p.choice]}${p.locked ? '（確定）' : ''}`), button('回答する', () => command('answer'), {
+      kind: 'primary'
+    }), button('相談する', () => command('talk')), button(g.request?.to === me ? 'メダル（依頼あり）' : 'メダル', () => command('hint'))));
+  } else if (g.step === 'doors') content = h('div', null, h('h2', null, `チーム回答：${digits[g.selected!]}`), h('p', null, '開いた扉まで歩いて入ってください。'));else if (g.step === 'feedback') {
     const r = g.history.at(-1)!,
       q = QUESTIONS.find(q => q.id === r.question)!;
-    body = h('div', {
+    content = h('div', {
       class: `cq-feedback ${r.correct ? 'correct' : ''}`
     }, h('h2', null, r.correct ? '正解' : '不正解'), h('p', null, `チーム回答 ${digits[r.choice]} ／ 正解 ${digits[r.solution]} ${q.options[r.solution]}`), h('p', null, q.explanation), h('div', {
-      class: 'cq-mates'
-    }, g.ids.map((id, i) => h('div', {
-      class: 'cq-opinion'
-    }, person(id), h('span', null, `${r.answers[i] === null ? '未回答' : digits[r.answers[i]!]}　${r.answers[i] === r.solution ? '正解' : '不正解'} · 累計${v.p[id].correct}問`)))), button(g.room === 9 ? '競技を終了' : '次の部屋へ', () => submit({
+      class: 'cq-personal-results'
+    }, ...g.ids.map((id, i) => h('div', null, person(id), h('span', null, `${r.answers[i] === null ? '未回答' : digits[r.answers[i]!]} ${r.answers[i] === r.solution ? '正解' : '不正解'} · 累計${v.p[id].correct}問`)))), button(g.room === 9 ? '競技を終了' : '次の部屋へ', () => submit({
       t: 'next'
     }), {
       kind: 'primary'
     }));
-  } else body = h('div', null, h('h2', null, '全10問終了'), h('p', null, 'ほかのチームの回答を集計しています。'), button('ほかのチームを早送り', fastForward), ...v.progress.map((x, i) => h('p', null, `${CQ_TEAMS[i]}チーム：${Math.min(10, x.room)}問終了`)));
+  } else content = h('div', null, h('h2', null, '全10問終了'), h('p', null, 'ほかのチームの回答を集計しています。'), h('div', {
+    class: 'cq-score-grid'
+  }, ...v.progress.map((x, i) => h('div', null, `${CQ_TEAMS[i]}チーム：${Math.min(10, x.room)}問終了`))), button('ほかのチームを早送り', fastForward));
+  let modal: Child = null;
+  const which = ui.local.cqWindow as CqWindow;
+  if (which && g?.step === 'answer' && p) {
+    let detail: Child;
+    let title: string;
+    if (which === 'answer') {
+      title = '回答を選ぶ';
+      detail = h('div', null, h('div', {
+        class: 'cq-options'
+      }, v.question!.options.map((x, i) => button(`${digits[i]} ${g.eliminated.includes(i) ? '除外' : x}`, () => submit({
+        t: 'answer',
+        choice: i
+      }), {
+        disabled: p.locked || g.eliminated.includes(i),
+        cls: p.choice === i ? 'selected' : ''
+      }))), h('div', {
+        class: 'cq-votes'
+      }, ...g.ids.map(id => h('span', null, `${ui.name(id)}：${v.p[id].choice === null ? '考え中' : digits[v.p[id].choice!]}${v.p[id].locked ? ' ✓' : ''}`))), h('div', {
+        class: 'cq-actions'
+      }, button(p.locked ? '個人回答は確定済み' : '個人回答を確定', () => submit({
+        t: 'lock'
+      }), {
+        disabled: p.locked || p.choice === null
+      }), button('チーム回答を確定して扉へ', () => submit({
+        t: 'confirm'
+      }), {
+        kind: 'primary',
+        disabled: !g.ids.every(id => v.p[id].locked)
+      })));
+    } else if (which === 'talk') {
+      title = '仲間と相談';
+      detail = h('div', null, h('div', {
+        class: 'cq-consult'
+      }, ...g.ids.filter(id => id !== me).map(id => h('div', {
+        class: 'cq-opinion'
+      }, person(id), h('p', null, opinion(id))))), h('p', null, `今回の代表は${ui.name(g.ids[g.room % 3])}。意見が分かれたら、条件と図をもう一度確認しましょう。`), button('回答を選ぶ', () => command('answer'), {
+        kind: 'primary'
+      }));
+    } else {
+      title = 'メダルでヒント';
+      const request = g.request;
+      detail = h('div', null, h('p', null, `メダル1個で不正解を1つ消します。所持：${ui.state.actors[me!].pieces}個`), request?.to === me ? h('div', {
+        class: 'cq-request'
+      }, h('p', null, `${ui.name(request.from)}「${request.from === 'hero' ? 'メダルを使ってもらえますか？' : tn(`cq.npc.${request.from}.request`, request.from)}」`), h('div', {
+        class: 'cq-actions'
+      }, button('1個使う', () => submit({
+        t: 'replyHint',
+        yes: true
+      }), {
+        disabled: ui.state.actors[me!].pieces < 1
+      }), button('断る', () => submit({
+        t: 'replyHint',
+        yes: false
+      })))) : h('div', {
+        class: 'cq-hint-options'
+      }, button('自分のメダルを1個使う', () => submit({
+        t: 'hint'
+      }), {
+        disabled: p.locked || g.hintUsed || v.paymentPending || ui.state.actors[me!].pieces < 1
+      }), ...g.ids.filter(id => id !== me).map(id => button(`${ui.name(id)}に使用を頼む`, () => submit({
+        t: 'ask',
+        to: id
+      }), {
+        disabled: p.locked || g.hintUsed || !!request || v.paymentPending || v.p[id].locked || g.rejected.includes(id)
+      }))), h('small', null, g.hintUsed ? 'この問題のヒントは使用済みです。' : request ? `${ui.name(request.to)}に依頼中です。` : '仲間は依頼を断ることもあります。'));
+    }
+    modal = h('div', {
+      class: 'cq-modal-shade'
+    }, h('section', {
+      class: 'cq-command-window',
+      'data-command': which
+    }, h('header', null, h('b', null, title), closeX('問題に戻る', () => command(null))), h('div', {
+      class: 'cq-command-content'
+    }, detail)));
+  }
   return {
     main: h('section', {
       class: 'cq-panel'
     }, h('header', null, h('b', null, CQ_NAME), h('span', null, g ? `第${Math.min(10, g.room + 1)}室 / 10` : '9人・3チーム'), ui.hallBack ? closeX('閉じる', () => ui.hallBack?.()) : null), h('main', {
       class: 'cq-content'
-    }, body))
+    }, content), modal)
   };
 }
 export function quizLeft(v: QuizView) {
