@@ -30,17 +30,19 @@ export function hkTime(s: GameState): 'morning' | 'day' | 'night' | 'sleep' {
 }
 
 /** あいさつ（会話を開いた時） */
-export function hkGreet(s: GameState, npc: CharId): string[] {
-  const t = hkTier(s, npc);
+export const hkGreet = (s: GameState, npc: CharId): string[] => hkGreetKeys(hkTier(s, npc), hkTime(s));
+
+/** 段と時間帯から、あいさつの鍵の頭の優先順（寝る前は夜の言い方にも落とす）。点検のテストからも使う */
+export function hkGreetKeys(t: HkTier, time: 'morning' | 'day' | 'night' | 'sleep'): string[] {
   if (t === 'w') return ['greet_wary'];
-  const time = hkTime(s);
   const times = time === 'sleep' ? ['sleep', 'night'] : [time];
   return down(t).flatMap((x) => times.map((tm) => `greet_${tm}_${x}`));
 }
 
 /** こちらから話しかけた時の第一声（2 回目以降）・向こうからの呼びかけ・出来事の言い出し・別れ際 */
-export const hkSlot = (s: GameState, npc: CharId, slot: 'open' | 'call' | 'start' | 'bye'): string[] =>
-  down(hkTier(s, npc)).filter((x) => slot === 'open' || x !== 'w').map((x) => `${slot}_${x}`);
+export const hkSlot = (s: GameState, npc: CharId, slot: HkSlot): string[] => hkSlotKeys(hkTier(s, npc), slot);
+export type HkSlot = 'open' | 'call' | 'start' | 'bye';
+export const hkSlotKeys = (t: HkTier, slot: HkSlot): string[] => down(t).filter((x) => slot === 'open' || x !== 'w').map((x) => `${slot}_${x}`);
 
 /** 気持ちの声（表情ごと）。表情に無い物は「ふつう」 */
 const EMO = new Set(['normal', 'smile', 'anger', 'sad', 'surprise', 'think', 'wary', 'smirk']);
