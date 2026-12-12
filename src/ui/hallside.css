@@ -51,3 +51,15 @@ body .hall-quick-btn.cin-pm-hall[data-n]::after { top: -8px; right: -8px; min-wi
 body:has(.hall-panel.hall-v2 .hall-quick:not(:empty)) #toasts { right: calc(150px + var(--safe-right)); }
 /* 右端のボタン列があるホールでは、右下の操作（「相談の画面を開く」など）も列の左に寄せる（12-04 本人の実機：受付室で「チーム」の札に重なった） */
 .hall-panel.hall-v2:has(.hall-quick:not(:empty)) .hall-side { right: calc(150px + var(--safe-right)); }
+
+/* 待つだけの時間の 10 秒（ui/hall.ts の idleSkip。2026-12-11 本人「自然に 10 秒からカウントダウン」）。左上の案内の列のいちばん上に小さく */
+.hall-panel.hall-v2 .hall-skip { display: none; align-items: center; gap: 10px; padding: 4px 6px 4px 18px; border-radius: 999px;
+  background: rgba(9,12,26,0.88); border: 1px solid rgba(214,182,110,0.55); font-size: 0.88em; }
+.hall-panel.hall-v2 .hall-skip.on { display: flex; }
+.hall-panel.hall-v2 .hall-skip-text { color: #f1e6c8; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hall-panel.hall-v2 .hall-skip-btn { min-height: 76px; padding: 0 22px; border-radius: 999px; border: 1px solid rgba(214,182,110,0.6);
+  background: rgba(40,34,20,0.9); color: #f6e7bf; font: inherit; white-space: nowrap; cursor: pointer; }
+.hall-panel.hall-v2 .hall-skip-btn.go { background: linear-gradient(#c9a457, #9c7a35); color: #1b1408; border-color: #e3c47e; font-weight: 600; }
+.hall-panel.hall-v2 .hall-skip-btn.hold { background: transparent; color: #cfc4a6; }
+.hall-panel.hall-v2 .hall-skip.held .hall-skip-btn.hold { display: none; }
+.has-modal .hall-panel.hall-v2 .hall-skip, body.talking .hall-panel.hall-v2 .hall-skip { display: none; }

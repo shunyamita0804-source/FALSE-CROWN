@@ -117,6 +117,13 @@ export interface HallHooks {
   door?(from: string, to: string): boolean;
   /** 会場の時間が終わった（開いている装置の画面を閉じる、床の絵を消す） */
   finish?(): void;
+  /**
+   * 待つだけの時間（自分の番は終わり、ほかを待つだけ）。返す間は、左上の小さな札で 10 秒数えてから go を呼ぶ
+   * （2026-12-11 本人「答えきったら／死んだら、自然に 10 秒からカウントダウンして次へ」）。
+   * 会話・画面・個別チャットを開いている間は止め、閉じたら残り 5 秒以上から続ける。「待つ」で、その待ちの間は数えない（「早送り」でいつでも進める）。
+   * key が変わると数え直す。what は「答え合わせ」など行き先（「あと 10 秒で{what}へ」）、how は進め方の添え書き（「ほかのチームは早送り」）
+   */
+  idleSkip?(): { key: string; what: string; how?: string; go: () => void } | null;
 }
 
 export interface HallCtx {
@@ -217,7 +224,24 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     const quick = h('div', { class: 'hall-quick' }, ...extraBtns.map((b) => b.el));
     const subRow = h('div', { class: 'hall-side-sub' }, menuBtn, recBtn, ready);
     const side = h('div', { class: 'hall-side' }, pickEl, subRow, screenBtn);
-    const el = h('div', { class: `hall-panel hall-v2${hooks.screenPrimary ? ' pick-first' : ''}` }, h('div', { class: 'hall-under' }, note, toastEl, waitsEl), quick, side);
+    // 待つだけの時間の 10 秒（idleSkip）。文字だけ書き換える（押している最中に作り直すと、押した指が外れる）
+    const skipText = h('span', { class: 'hall-skip-text' });
+    const skipGo = h('button', { class: 'hall-skip-btn go', type: 'button', onclick: () => { Sound.se('select'); skipFire(); } }, t('hall.skip.now'));
+    const skipHold = h('button', { class: 'hall-skip-btn hold', type: 'button', onclick: () => { Sound.se('back'); skipHeld = true; render(); } }, t('hall.skip.hold'));
+    const skipEl = h('div', { class: 'hall-skip' }, skipText, skipGo, skipHold);
+    let skipKey = '';
+    let skipLeft = 0;
+    let skipHeld = false;
+    let skipFired = '';
+    let skipPaused = false;
+    const skipFire = () => {
+      const sk = hooks.idleSkip?.();
+      if (!sk || skipFired === sk.key || done) return;
+      skipFired = sk.key;
+      sk.go();
+      render();
+    };
+    const el = h('div', { class: `hall-panel hall-v2${hooks.screenPrimary ? ' pick-first' : ''}` }, h('div', { class: 'hall-under' }, skipEl, note, toastEl, waitsEl), quick, side);
     /** 一度出した案内（同じ文は二度通知しない） */
     const shown = new Set<string>();
     const toastQueue: string[] = [];
@@ -273,6 +297,16 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       if (recBtn && !hooks.info) recBtn.style.display = (hooks.record?.().length ?? 0) ? '' : 'none';
       for (const b of extraBtns) b.el.style.display = b.x.show?.() === false || topLayer() ? 'none' : '';
       subRow.style.display = [menuBtn, recBtn, ready].some((b) => b && b.style.display !== 'none') ? '' : 'none';
+      const sk = hooks.idleSkip?.() ?? null;
+      const showSkip = !!sk && sk.key === skipKey && skipFired !== sk.key && !skipPaused;
+      skipEl.classList.toggle('on', showSkip);
+      skipEl.classList.toggle('held', showSkip && skipHeld);
+      if (showSkip) {
+        const txt = (skipHeld ? t('hall.skip.held', { what: sk!.what }) : t('hall.skip.in', { n: Math.max(1, Math.ceil(skipLeft / 1000)), what: sk!.what })) + (sk!.how && !skipHeld ? t('hall.skip.how', { how: sk!.how }) : '');
+        if (skipText.textContent !== txt) skipText.textContent = txt;
+        const go = t(skipHeld ? 'hall.skip.ff' : 'hall.skip.now');
+        if (skipGo.textContent !== go) skipGo.textContent = go;
+      }
     };
 
     const finish = () => {
@@ -345,7 +379,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
     G.cutscene = (dt: number) => {
       if (done) return;
       if (opts.over()) { finish(); return; }
-      if (clockPaused()) return;
+      if (clockPaused()) { skipPaused = true; return; }
       const hero = s.actors.hero;
       moveActor(s, hero, dt, speedOf('hero'));
       // 管理人の窓口：受付室の待機列と受付の進行（中にいる NPC はここで歩く）
@@ -373,6 +407,23 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
         if (w) { autoGap = 5000; Sound.se('notice'); talkWith(w); }
       }
       if (hooks.murmur) murmurTick(dt, free);
+      if (hooks.idleSkip) {
+        const sk = hooks.idleSkip();
+        if (!sk) skipKey = '';
+        else {
+          if (sk.key !== skipKey) { skipKey = sk.key; skipLeft = SKIP_MS; skipHeld = false; skipPaused = false; }
+          if (!free) skipPaused = true;
+          else {
+            if (skipPaused) { skipPaused = false; skipLeft = Math.max(skipLeft, SKIP_RESUME_MS); }
+            if (!skipHeld && skipFired !== sk.key) {
+              const before = skipLeft;
+              skipLeft -= dt;
+              if (Math.ceil(before / 1000) !== Math.ceil(skipLeft / 1000)) render();
+              if (skipLeft <= 0) { skipFire(); if (done) return; }
+            }
+          }
+        }
+      }
       acc += dt;
       if (acc >= 200) { acc = 0; render(); G.ui.hudUpdate(); }
     };
@@ -381,6 +432,9 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
 
 /** 帯の下の案内の通知を出しておく時間 */
 const TOAST_MS = 4500;
+/** 待つだけの時間の数え（idleSkip）：10 秒。会話などで止めた後は、残り 5 秒以上から続ける */
+const SKIP_MS = 10_000;
+const SKIP_RESUME_MS = 5000;
 
 /** 主人公から n マス以内か */
 export function nearHero(id: CharId, n = 1): boolean {

@@ -13,6 +13,7 @@ import {
   ark2Visible,
   ark2Observe,
   ark2Tick,
+  ark2SkipExplore,
   ark2PhaseLeft,
   ARK2_RULES,
   ark2Terminal,
@@ -700,7 +701,29 @@ export function ark2Hall(slot: MatchSlot, ui: MatchUi): HallHooks {
   if (s.phase === "meeting" || s.phase === "vote" || s.phase === "result")
     gather();
   if (s.phase === "reveal" || (s.phase === "result" && !s.council)) announce();
+  // 脱落した主人公は探索を見られない（ホールで待つだけ）。10 秒数えて、死亡発表まで早送りする（2026-12-11 本人）。
+  // 会議（議論と投票）は観戦できるので早送りしない。数えは ui/hall.ts の idleSkip
+  const skipExplore = () => {
+    if (s.phase !== "explore" || !s.p.hero || s.p.hero.alive) return;
+    positions();
+    closeTalkLayers();
+    ark2SkipExplore(s);
+    slot.stageLeft = ARK2_TOTAL - s.t;
+    transitActors.clear();
+    workStations.clear();
+    for (const id of s.players) {
+      const p = s.p[id];
+      if (!p?.alive || !p.pos) continue;
+      clear(id);
+      game.actors[id].pos = { ...game.actors[id].pos, ...p.pos, room: ARK2_ROOM };
+    }
+    requestRender();
+  };
   const hooks: HallHooks = {
+    idleSkip: () =>
+      s.live && s.phase === "explore" && !!s.p.hero && !s.p.hero.alive
+        ? { key: `explore:${s.round}`, what: "死亡発表", how: "探索の残りは早送り", go: skipExplore }
+        : null,
     title: () => `R${s.round}/${ARK2_RULES.rounds} · ${PHASE[s.phase]}`,
     timeText: () => {
       const sec = Math.ceil(ark2PhaseLeft(s) / 1000);
