@@ -29,6 +29,10 @@ export const FH_PER_COLOR = FH_DATA.approved.perColor;
 export const FH_TOTAL = FH_PER_COLOR * FH_COLORS.length;
 export const FH_ROUNDS = FH_DATA.provisional.rounds;
 export const FH_TALK_MS = FH_DATA.provisional.talkSec * 1000;
+/** 対戦画面（相手が上・自分が下で札を選ぶ）の時間（2026-12-12 本人：相談で相手を決め、時間が来たら対戦画面で札を選ぶ） */
+export const FH_DUEL_MS = FH_DATA.provisional.duelSec * 1000;
+/** 同じ相手と対戦できる回数（2026-12-12 本人「同じ人とは○回まで」、3 回に決定。友好度の高い相手とだけ組み続けると簡単に上がれてしまうため） */
+export const FH_MAX_VS = FH_DATA.approved.maxVs;
 const NPC = FH_DATA.npc;
 
 export type FhHand = Record<FhColor, number>;
@@ -57,7 +61,8 @@ export interface FhRound { round: number; bouts: FhBout[]; idle: CharId[]; out: 
 export interface FhState {
   players: CharId[];
   round: number;
-  phase: 'talk' | 'reveal' | 'done';
+  /** talk＝相談（ホールを歩いて相手を決める）、duel＝対戦画面（札を選ぶ）、reveal＝結果 */
+  phase: 'talk' | 'duel' | 'reveal' | 'done';
   hands: Record<string, FhHand>;
   /** このラウンドの組（a が申し込んだ側） */
   pairs: { a: CharId; b: CharId }[];
@@ -84,6 +89,15 @@ export interface FhState {
   /** 強制終了の理由 */
   end?: 'all' | 'stuck' | 'rounds';
 }
+
+/** a と b がこれまでに対戦した回数（このラウンドの組を含めない） */
+export function timesMet(log: FhRound[], a: CharId, b: CharId): number {
+  let n = 0;
+  for (const r of log) for (const x of r.bouts) if ((x.a === a && x.b === b) || (x.a === b && x.b === a)) n++;
+  return n;
+}
+/** a と b がまだ対戦できるか（同じ相手は FH_MAX_VS 回まで） */
+export const canMeet = (log: FhRound[], a: CharId, b: CharId): boolean => timesMet(log, a, b) < FH_MAX_VS;
 
 export type FhMove =
   | { t: 'challenge'; to: CharId }
@@ -126,6 +140,10 @@ export interface FhView {
   live: boolean;
   /** 会場の時間の締切の後（NPC は主人公へ話を持ちかけない） */
   late: boolean;
+  /** 自分がその人とこれまでに対戦した回数（このラウンドを含めない） */
+  met: Record<string, number>;
+  /** 対戦画面で、自分が札を出し終えたか（締切を待たずに出した） */
+  locked: boolean;
   end?: FhState['end'];
 }
 
@@ -158,6 +176,7 @@ export function canChallenge(s: FhState, from: CharId, to: CharId): boolean {
   if (s.phase !== 'talk' || from === to || !s.players.includes(to)) return false;
   if (!hasCards(s, from) || !hasCards(s, to) || partnerOf(s.pairs, from) || partnerOf(s.pairs, to)) return false;
   if (s.ready[from] && !s.live) return false;
+  if (!canMeet(s.log, from, to)) return false;
   // 同じ相手への申し込みは 1 ラウンドに 1 回（断られたら、ほかを当たる）
   return !s.challenges.some((c) => c.round === s.round && c.from === from && c.to === to);
 }
@@ -176,6 +195,16 @@ export function defaultColor(h: FhHand): FhColor {
 
 function consume(h: FhHand, c: FhColor, n = 1): void {
   h[c] = Math.max(0, h[c] - n);
+}
+
+/** 相談の締切：組んだ人だけが対戦画面で札を選ぶ。組がひとつも無ければ、そのまま結果へ */
+function startDuel(s: FhState): void {
+  for (const c of s.challenges) if (c.round === s.round && c.reply === 'pending') c.reply = 'no';
+  for (const d of s.deals) if (d.round === s.round && d.reply === 'pending') d.reply = 'no';
+  if (!s.pairs.length) { lock(s); return; }
+  s.phase = 'duel';
+  s.pick = {};
+  s.ready = Object.fromEntries(s.players.map((p) => [p, !partnerOf(s.pairs, p)]));
 }
 
 /** 締切：組ごとに札を開いて消化する */
@@ -215,7 +244,7 @@ function markOut(s: FhState): void {
 function nextRound(s: FhState): void {
   const holders = s.players.filter((p) => hasCards(s, p));
   if (!holders.length) { s.phase = 'done'; s.end = 'all'; return; }
-  if (holders.length < 2) { s.phase = 'done'; s.end = 'stuck'; return; }
+  if (holders.length < 2 || !holders.some((a, i) => holders.slice(i + 1).some((b) => canMeet(s.log, a, b)))) { s.phase = 'done'; s.end = 'stuck'; return; }
   if (s.round >= FH_ROUNDS - 1) { s.phase = 'done'; s.end = 'rounds'; return; }
   s.round += 1;
   startRound(s);
@@ -259,6 +288,8 @@ function viewOf(s: FhState, p: CharId | 'spectator'): FhView {
     rows: rowsOf(s),
     live: !!s.live,
     late: !!s.live && !!s.unheld,
+    met: me ? Object.fromEntries(s.players.filter((x) => x !== me).map((x) => [x, timesMet(s.log, me, x)])) : {},
+    locked: !!me && s.phase === 'duel' && !!s.ready[me],
     end: s.end,
   };
 }
@@ -406,7 +437,8 @@ export function acceptChallenge(v: FhView, ctx: AiCtx, from: CharId): boolean {
   const fr = ctx.friendship?.(from);
   if (fr !== undefined && from === 'hero') p += (fr - 40) / 200;
   // ほかに組める人が少ないほど、断れない（あぶれると 1 ラウンド何もできない）
-  const others = v.players.filter((x) => x !== from && x !== v.me && (v.left[x] ?? 0) > 0 && !partnerOf(v.pairs, x)).length;
+  // （同じ相手の上限に達した人は数えない）
+  const others = v.players.filter((x) => x !== from && x !== v.me && (v.left[x] ?? 0) > 0 && !partnerOf(v.pairs, x) && (v.met[x] ?? 0) < FH_MAX_VS).length;
   // 残りが 2 人だけなら、断ると 2 人ともあぶれて何も減らない。嫌いな相手でも受ける（8 人の日に余りを出さない）
   if (others === 0) return true;
   if (others <= 1) p += 0.3;
@@ -451,6 +483,12 @@ function fhAi(v: FhView, ctx: AiCtx): FhMove {
     if (v.extraDue) return { t: 'extra', color: chooseExtra(v.hand!, ctx.rng) };
     return { t: 'ready' };
   }
+  // 対戦画面：札を選んで出す
+  if (v.phase === 'duel') {
+    if (!v.partner || !v.hand) return { t: 'ready' };
+    if (!v.myPick) return { t: 'pick', color: choosePick(v, ctx) };
+    return { t: 'ready' };
+  }
   const inC = v.challenges.find((c) => c.to === me && c.reply === 'pending');
   if (inC) return { t: 'answer', id: inC.id, yes: acceptChallenge(v, ctx, inC.from) };
   const inD = v.deals.find((d) => d.to === me && d.reply === 'pending');
@@ -458,7 +496,7 @@ function fhAi(v: FhView, ctx: AiCtx): FhMove {
   if (!v.hand || handTotal(v.hand) <= 0) return { t: 'ready' };
   if (!v.partner) {
     const tried = new Set(v.challenges.filter((c) => c.from === me).map((c) => c.to));
-    const cands = v.players.filter((q) => q !== me && !(v.late && q === 'hero') && !tried.has(q) && (v.left[q] ?? 0) > 0 && !partnerOf(v.pairs, q));
+    const cands = v.players.filter((q) => q !== me && !(v.late && q === 'hero') && !tried.has(q) && (v.left[q] ?? 0) > 0 && !partnerOf(v.pairs, q) && (v.met[q] ?? 0) < FH_MAX_VS);
     if (!cands.length) return { t: 'ready' };
     let best = cands[0];
     let bv = -Infinity;
@@ -473,9 +511,11 @@ function fhAi(v: FhView, ctx: AiCtx): FhMove {
     const P = ctx.personality;
     const want = NPC.dealPropose + (P.initiative - 50) / 200 + (P.scheming - 50) / 250 + (trustIn(v, ctx, q) - 0.5) * 0.4 + (skill(ctx.stats.negotiation) - 0.5) * 0.3;
     const c = dealColor(v, ctx);
-    if (c && ctx.rng.chance(Math.max(0.05, Math.min(0.95, want)))) return { t: 'deal', to: q, color: c };
+    // （12-12 まで札を選ぶ前と後の 2 回考えていた。札を対戦画面へ移しても、話を持ちかける割合は変えない）
+    const w = Math.max(0.05, Math.min(0.95, want));
+    if (c && ctx.rng.chance(1 - (1 - w) * (1 - w))) return { t: 'deal', to: q, color: c };
   }
-  if (!v.myPick) return { t: 'pick', color: choosePick(v, ctx) };
+  // 札は相談では選ばない（対戦画面で選ぶ）
   return { t: 'ready' };
 }
 
@@ -500,7 +540,7 @@ export const FH: MatchEngine<FhState, FhMove, FhView> = {
   maxPlayers: 12,
   get summary() { return t('eng.fh.summary'); },
   get rules() {
-    return t('eng.fh.rules', { per: FH_PER_COLOR, total: FH_TOTAL, rounds: FH_ROUNDS, talk: FH_DATA.provisional.talkSec }).split('\n');
+    return t('eng.fh.rules', { per: FH_PER_COLOR, total: FH_TOTAL, rounds: FH_ROUNDS, talk: FH_DATA.provisional.talkSec, duel: FH_DATA.provisional.duelSec, max: FH_MAX_VS }).split('\n');
   },
   init(players, _rng: Rng, opts) {
     const pri = Array.isArray(opts?.priority) ? (opts!.priority as CharId[]).filter((x) => players.includes(x)) : [];
@@ -545,6 +585,7 @@ export const FH: MatchEngine<FhState, FhMove, FhView> = {
     const n = t('fh.roundN', { n: s.round + 1, max: FH_ROUNDS });
     if (s.phase === 'done') return { label: t('match.done') };
     if (s.phase === 'reveal') return { label: t('eng.fh.stReveal', { n }) };
+    if (s.phase === 'duel') return { label: t('eng.fh.stDuel', { n }), time: FH_DUEL_MS, deadline: true };
     return { label: t('eng.fh.stTalk', { n }), time: FH_TALK_MS, hall: true };
   },
   validate(s, p, m) {
@@ -552,6 +593,10 @@ export const FH: MatchEngine<FhState, FhMove, FhView> = {
     if (s.phase === 'reveal') {
       if (m.t === 'extra') return !!s.extraDue[p] && s.hands[p][m.color] > 0;
       return m.t === 'ready' && !s.ready[p] && !s.extraDue[p];
+    }
+    if (s.phase === 'duel') {
+      if (m.t === 'pick') return !s.ready[p] && !!partnerOf(s.pairs, p) && FH_COLORS.includes(m.color) && s.hands[p][m.color] > 0;
+      return m.t === 'ready' && !s.ready[p];
     }
     switch (m.t) {
       case 'ready': return !s.ready[p];
@@ -567,7 +612,6 @@ export const FH: MatchEngine<FhState, FhMove, FhView> = {
         return !!d && d.round === s.round && d.to === p && d.reply === 'pending';
       }
       case 'claim': return m.to !== p && s.players.includes(m.to) && (m.color === null || FH_COLORS.includes(m.color));
-      case 'pick': return !!partnerOf(s.pairs, p) && FH_COLORS.includes(m.color) && s.hands[p][m.color] > 0;
       default: return false;
     }
   },
@@ -586,6 +630,12 @@ export const FH: MatchEngine<FhState, FhMove, FhView> = {
       }
       s.ready[p] = true;
       if (s.players.every((x) => s.ready[x])) nextRound(s);
+      return;
+    }
+    if (s.phase === 'duel') {
+      if (m.t === 'pick') { s.pick[p] = m.color; return; }
+      s.ready[p] = true;
+      if (s.players.every((x) => s.ready[x])) lock(s);
       return;
     }
     switch (m.t) {
@@ -611,21 +661,14 @@ export const FH: MatchEngine<FhState, FhMove, FhView> = {
       case 'dealAnswer': {
         const d = s.deals.find((x) => x.id === m.id)!;
         d.reply = m.yes ? 'yes' : 'no';
-        // 話がまとまったら、2 人とも札を選び直す（先に選んでいた札のまま締めない）
-        // （主人公は自分で選び直す。NPC だけ）
-        if (m.yes) for (const x of [d.from, d.to]) if (x !== 'hero' || !s.live) { delete s.pick[x]; s.ready[x] = false; }
+        // 話がまとまったら、2 人とも相談を続ける（NPC は準備完了を取り消す）
+        if (m.yes) for (const x of [d.from, d.to]) if (x !== 'hero' || !s.live) s.ready[x] = false;
         break;
       }
       case 'claim': s.claims.push({ round: s.round, from: p, to: m.to, color: m.color, asked: !!m.asked }); return;
-      case 'pick': s.pick[p] = m.color; return;
     }
-    // 全員がそろった：組の札を開く。組めない人だけが残っていても締める
-    if (s.players.every((x) => s.ready[x])) {
-      // まだ答えていない申し込み・話は流す
-      for (const c of s.challenges) if (c.round === s.round && c.reply === 'pending') c.reply = 'no';
-      for (const d of s.deals) if (d.round === s.round && d.reply === 'pending') d.reply = 'no';
-      lock(s);
-    }
+    // 全員がそろった：対戦画面へ（組が無ければ結果へ）
+    if (s.players.every((x) => s.ready[x])) startDuel(s);
   },
   view: viewOf,
   ai: fhAi,

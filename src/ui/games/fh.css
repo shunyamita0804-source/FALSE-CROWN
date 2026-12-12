@@ -1,5 +1,5 @@
 /* フォールス・ハンド（docs/fh.md）。色の札は仮の絵（CSS）。正式な札の絵は届いたら差し替える */
-.fh { display: flex; flex-direction: column; gap: 12px; color: #f2ead8; }
+.fh { display: flex; flex-direction: column; gap: 12px; color: #f2ead8; flex: 1; min-height: 0; }
 /* 色は札・丸・小さな印・会場の帯で共通 */
 .fh-card.c-red, .fh-dot.c-red, .fh-pip.c-red, .fh-c-red { --fh: #d9473f; --fh2: #8e1f1a; }
 .fh-card.c-blue, .fh-dot.c-blue, .fh-pip.c-blue, .fh-c-blue { --fh: #3a7be0; --fh2: #173f86; }
@@ -95,3 +95,133 @@ button.fh-card:active { transform: scale(0.96); }
 .fh-hist-b { display: inline-flex; gap: 2px; align-items: center; padding: 2px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.25); }
 
 @keyframes fh-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+/* ---- 2026-12-12 画面を大きく使う・対戦画面（相手が上・自分が下） ---- */
+.fh-talk, .fh-reveal { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.fh .fh-ring { font-size: 17px; padding: 8px 18px; }
+.fh .fh-ring.small { font-size: 14px; padding: 4px 12px; }
+.fh .fh-dot { min-width: 28px; height: 28px; font-size: 15px; border-radius: 14px; }
+.fh .fh-rules { font-size: 15px; }
+.fh .fh-rules span { padding: 6px 12px; }
+.fh-talk .fh-mid, .fh-reveal .fh-mid { flex: 1; min-height: 0; grid-template-columns: minmax(520px, 1fr) minmax(640px, 760px); gap: 22px; align-items: stretch; }
+.fh-talk .fh-mine { justify-content: center; gap: 16px; padding: 14px; border-radius: 16px; background: rgba(0, 0, 0, 0.28); }
+.fh-talk .fh-head { font-size: 20px; }
+.fh-talk .fh-head b { font-size: 30px; }
+.fh .fh-card.big { width: 150px; height: 210px; border-radius: 16px; border-width: 3px; }
+.fh .fh-card.big .fh-card-name { font-size: 44px; }
+.fh .fh-card.big .fh-card-n { font-size: 34px; }
+.fh .fh-hand { gap: 22px; }
+.fh .fh-note { font-size: 17px; }
+.fh .fh-partner { gap: 14px; padding: 12px 18px; margin-top: 0; font-size: 17px; }
+.fh .fh-partner .face { width: 64px; height: 64px; }
+.fh .fh-partner b { font-size: 22px; }
+.fh .fh-left-chip { font-size: 15px; padding: 3px 10px; }
+.fh .fh-deal { font-size: 15px; }
+.fh-nth { font-size: 13px; color: #e8c878; }
+.fh .fh-guess { gap: 8px; font-size: 15px; }
+.fh .fh-pip { min-width: 26px; height: 26px; font-size: 14px; border-radius: 7px; }
+.fh-back { min-width: 260px; }
+.fh-intel { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.fh-said, .fh-broke { font-size: 14px; padding: 3px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.1); }
+.fh-broke { background: rgba(220, 70, 60, 0.25); color: #ffb0a6; }
+
+/* 全員の残り（順位）：行を大きく、あなたと当たった回数の列 */
+.fh .fh-side { min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.fh .fh-table { gap: 5px; }
+.fh .fh-row { grid-template-columns: 34px minmax(140px, 1fr) 112px 136px 116px minmax(120px, 1.1fr); gap: 8px; padding: 6px 10px; font-size: 17px; min-height: 52px; }
+.fh .fh-row.head { font-size: 13px; min-height: 0; padding: 0 10px; }
+.fh .fh-row .who .face { width: 40px; height: 40px; }
+.fh .fh-row .left b { font-size: 24px; min-width: 30px; }
+.fh .fh-bar { height: 8px; border-radius: 4px; }
+.fh .fh-row.maxed .who, .fh .fh-row.maxed .st { opacity: 0.55; }
+.fh .fh-mini { width: 26px !important; height: 26px !important; }
+.fh .fh-table.compact .fh-row { grid-template-columns: 26px minmax(110px, 1fr) 86px 82px 74px; font-size: 14px; min-height: 40px; padding: 3px 8px; gap: 6px; }
+.fh .fh-table.compact .fh-row.head { font-size: 11px; min-height: 0; }
+.fh .fh-table.compact .who .face { width: 30px; height: 30px; }
+.fh .fh-table.compact .left b { font-size: 18px; min-width: 22px; }
+.fh .fh-table.compact .fh-pip { min-width: 20px; height: 20px; font-size: 12px; }
+.fh-met { display: inline-flex; gap: 4px; align-items: center; }
+.fh-met i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid rgba(232, 200, 120, 0.6); }
+.fh-met i.on { background: #e8c878; }
+.fh-met small { font-size: 12px; color: #ff9d8f; font-weight: 700; margin-left: 2px; }
+.fh-met.max i.on { background: #d9675b; border-color: #d9675b; }
+
+/* 対戦画面 */
+.fh-duel { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 16px; }
+.fh-arena { min-height: 0; display: grid; grid-template-rows: 1fr auto 1fr; gap: 6px; padding: 10px 18px; border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(40, 60, 110, 0.45), rgba(0, 0, 0, 0.35) 70%); border: 1px solid rgba(232, 200, 120, 0.35); }
+.fh-arena-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr); gap: 22px; align-items: center; }
+.fh-arena-row .fh-who-box { justify-self: end; }
+.fh-who-box { display: flex; gap: 14px; align-items: center; }
+.fh-who-box .col { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.fh .fh-big-face { width: 96px; height: 96px; border-width: 2px; }
+.fh-who-name { font-size: 28px; color: #fff3d6; }
+.fh-opp-info { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.fh-arena-mid { display: flex; gap: 26px; align-items: center; justify-content: center; padding: 4px 0; border-top: 1px solid rgba(232, 200, 120, 0.25); border-bottom: 1px solid rgba(232, 200, 120, 0.25); min-height: 72px; }
+.fh-countbox { display: flex; gap: 10px; align-items: baseline; }
+.fh-countbox small { font-size: 16px; color: #bba98a; }
+.fh-count { font-size: 52px; line-height: 1; color: #ffe08a; font-variant-numeric: tabular-nums; min-width: 1.3em; text-align: center; }
+.fh-count.low { color: #ff8f80; animation: fh-beat 1s ease-in-out infinite; }
+.fh-arena-mid .fh-note { max-width: 420px; text-align: left; }
+.fh-slot { width: 136px; height: 190px; justify-self: center; position: relative; perspective: 600px; }
+.fh-slot.empty { border: 2px dashed rgba(232, 200, 120, 0.45); border-radius: 16px; display: flex; align-items: center; justify-content: center; text-align: center; color: #bba98a; font-size: 15px; padding: 8px; }
+.fh .fh-slot .fh-card.big { width: 136px; height: 190px; }
+.fh-back-card { width: 100%; height: 100%; border-radius: 16px; border: 3px solid #c9a55a; display: flex; align-items: center; justify-content: center;
+  background: repeating-linear-gradient(45deg, rgba(232, 200, 120, 0.12) 0 6px, transparent 6px 14px), linear-gradient(160deg, #1d2547, #0b0f22);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55); animation: fh-place 0.35s ease-out; }
+.fh-back-card span { font-size: 30px; font-weight: 800; letter-spacing: 0.1em; color: #e8c878; padding: 6px 10px; border: 1.5px solid #c9a55a; border-radius: 10px; background: rgba(0, 0, 0, 0.4); }
+.fh-slot.flip .fh-card { animation: fh-flip 0.45s ease-out; }
+.fh-slot.win .fh-card { box-shadow: 0 0 0 4px #ffe08a, 0 0 26px rgba(255, 224, 138, 0.8); }
+.fh-slot.lose .fh-card { filter: saturate(0.35) brightness(0.7); }
+.fh-slot.mine .fh-card-label { bottom: -24px; font-size: 14px; }
+.fh-pickarea { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.fh .fh-pickarea .fh-hand { gap: 12px; }
+.fh .fh-pickarea .fh-card.big { width: 108px; height: 150px; }
+.fh .fh-pickarea .fh-card.big .fh-card-name { font-size: 34px; }
+.fh .fh-pickarea .fh-card.big .fh-card-n { font-size: 26px; }
+.fh .fh-pickarea button.fh-card:not(.on):hover { transform: translateY(-3px); }
+.fh-lock { min-width: 220px; }
+.fh-arena.enter .fh-arena-row.opp { animation: fh-from-top 0.5s ease-out; }
+.fh-arena.enter .fh-arena-row.me { animation: fh-from-bottom 0.5s ease-out; }
+.fh-arena.enter .fh-arena-mid { animation: fh-in 0.6s ease-out; }
+.fh-result { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.fh-result b { font-size: 44px; line-height: 1.05; letter-spacing: 0.06em; }
+.fh-result small { font-size: 15px; }
+.fh-result.win b { color: #ffe08a; text-shadow: 0 0 18px rgba(255, 210, 90, 0.7); }
+.fh-result.lose b { color: #c9b8a6; }
+.fh-result.same b { color: #8fe0c4; text-shadow: 0 0 14px rgba(120, 230, 190, 0.5); }
+.fh-result.pop { animation: fh-pop 0.45s ease-out; }
+.fh .fh-gain.big { font-size: 40px; }
+.fh-duel .fh-extra { padding: 8px 12px; gap: 6px; }
+.fh-duel .fh-extra .fh-card { width: 64px; height: 88px; }
+.fh-duel.reveal .fh-side { gap: 8px; overflow-y: auto; }
+.fh .fh-duel.reveal .fh-table.compact { gap: 3px; }
+.fh .fh-duel.reveal .fh-table.compact .fh-row { min-height: 34px; padding: 1px 8px; }
+.fh .fh-duel.reveal .fh-table.compact .who .face { width: 26px; height: 26px; }
+.fh-side-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.fh-side-head b { font-size: 20px; color: #ffe08a; }
+.fh-next { min-width: 140px; }
+.fh-duel .fh-bout { grid-template-columns: 1fr 70px 1fr; padding: 4px 6px; gap: 4px; }
+.fh-duel .fh-bout .face { width: 28px; height: 28px; }
+.fh-duel .fh-side-p { gap: 4px; }
+.fh-duel .fh-side-p .nm { font-size: 12px; max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fh-duel .fh-bout .fh-card { width: 34px; height: 46px; border-radius: 6px; }
+.fh-duel .fh-bout .fh-card-name { font-size: 13px; }
+.fh-duel .fh-gain { font-size: 15px; min-width: 24px; }
+.fh-duel .fh-bout-mid { font-size: 11px; }
+.fh-reveal .fh-bout { padding: 10px 14px; }
+.fh-reveal .fh-bout .fh-card { width: 56px; height: 78px; }
+.fh-reveal .fh-side-p .face { width: 44px; height: 44px; }
+.fh-reveal .fh-side-p .nm { font-size: 16px; }
+.fh-reveal .fh-big { font-size: 30px; }
+.fh-done .fh-big { font-size: 34px; }
+.fh-done .fh-final { max-width: 640px; gap: 6px; }
+.fh-done .fh-final { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; gap: 8px 16px; max-width: 1100px; }
+.fh-done .fh-final .fh-row { grid-template-columns: 40px minmax(180px, 1fr) 160px; font-size: 19px; min-height: 56px; }
+
+@keyframes fh-flip { 0% { transform: rotateY(90deg) scale(1.08); } 100% { transform: none; } }
+@keyframes fh-place { from { opacity: 0; transform: translateY(-14px) scale(1.06); } to { opacity: 1; transform: none; } }
+@keyframes fh-pop { 0% { opacity: 0; transform: scale(0.6); } 70% { transform: scale(1.12); } 100% { opacity: 1; transform: none; } }
+@keyframes fh-from-top { from { opacity: 0; transform: translateY(-60px); } to { opacity: 1; transform: none; } }
+@keyframes fh-from-bottom { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+@keyframes fh-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }

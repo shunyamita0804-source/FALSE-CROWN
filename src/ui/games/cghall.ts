@@ -16,59 +16,28 @@ import { gateLine, gateName } from '../../core/day1proto';
 import { buildCtx, stepNpcs } from '../../core/runner';
 import { rel, rngOf, shortName } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
-import type { CharId, NpcId } from '../../data/characters';
+import { ALL_IDS, type CharId, type NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { boardVerdict, canOffer, membersOf, CG, CG_DEAL, CG_DESK, CG_ROUNDS, GATES, paidDealOf, shunsOf, type BoardVerdict, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
+import { boardVerdict, canOffer, CAPPED, capOf, membersOf, ptsOf, CG, CG_DEAL, CG_DESK, CG_ROUNDS, GATES, paidDealOf, shunsOf, type BoardVerdict, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
 import { moodOf, murmurKey } from '../../matches/talkcore';
 import { TALK_PROTO } from '../../dev/talkproto';
 import { RECEPTION, recState, reserveQueue } from '../../world/reception';
 import { consultScore, roomById, STRATEGY_ROOMS, type StrategyRoom } from '../../core/strategy';
-import { say } from '../../npc/lines';
 import { ROOMS } from '../../world/maps';
-import { distToMeeting, isMeetingRoom, MEETING_CAPACITY, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
+import { distToMeeting, isMeetingRoom, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
 import { intelLine, intelView, myTotalText, openCgInfo } from './cginfo';
-import { dirTo, enterDoor, moveActor, setPathTo, setRouteTo, speedOf } from '../../world/sim';
+import { dirTo, enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../../world/sim';
+import { GATHER_HERO, GATHER_ROWS, HALL_SCREEN } from '../../world/hallspots';
+import { releaseZoom, screenZoom } from '../asmbrief';
 import { face, icon, stepButton } from '../art';
-import { button, choose, clear, closeLayer, closeX, h, openLayer, toast, type Layer } from '../dom';
+import { button, choose, clear, closeLayer, closeX, fade, h, openLayer, toast, type Layer } from '../dom';
+import { setScreenProvider } from '../worldscreen';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { promiseDiagram, swornGate } from './cg';
 import { mannerRow } from '../talkcard';
 import type { Manner } from '../../core/talkjudge';
 import { isTrueAlly } from '../../core/friendship';
-
-/** 協力の提案の画面：顔と門のボタンで、各人の門を決める。返り値は各人の門（やめたら null） */
-function proposeEditor(members: CharId[], extra: CharId[], name: (id: CharId) => string, init?: Record<string, Gate>, mb?: { m: Manner }): Promise<Record<string, Gate> | null> {
-  return new Promise((resolve) => {
-    let layer: Layer;
-    const terms: Record<string, Gate> = { ...(init ?? {}) };
-    const list = [...members];
-    const body = h('div', { class: 'cg-edit' });
-    const done = (v: Record<string, Gate> | null) => { closeLayer(layer); resolve(v); };
-    const draw = () => {
-      clear(body);
-      for (const m of list) {
-        body.append(h('div', { class: 'cg-edit-row' }, face(m), h('b', { class: 'nm' }, m === 'hero' ? t('cg.me') : name(m)),
-          GATES.map((g) => {
-            const b = button(gateName(g), () => { terms[m] = g; Sound.se('chip'); draw(); }, { small: true, cls: `cg-gbtn g-${g}${terms[m] === g ? ' on' : ''}` });
-            return b;
-          }),
-          m !== 'hero' && !members.includes(m) ? button('✕', () => { list.splice(list.indexOf(m), 1); delete terms[m]; draw(); }, { small: true, kind: 'ghost' }) : null));
-      }
-      const addable = extra.filter((x) => !list.includes(x));
-      const foot = h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;justify-content:center' },
-        addable.length && list.length < 4 ? button(t('cg.addPerson'), async () => {
-          const who = await choose<CharId | null>(t('cg.addPerson'), t('cg.addNote'), [...addable.map((x) => ({ label: name(x), value: x as CharId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
-          if (who) { list.push(who); draw(); }
-        }, { small: true }) : null,
-        button(t('common.cancel'), () => done(null), { kind: 'ghost' }),
-        button(t('cg.send'), () => done(Object.fromEntries(list.map((m) => [m, terms[m]]))), { kind: 'primary', disabled: !list.every((m) => terms[m]) }));
-      body.append(h('div', { class: 'dim small' }, t('cg.editNote')), ...(mb ? [mannerRow(() => mb.m, (m) => { mb.m = m; })] : []), foot);
-    };
-    draw();
-    layer = openLayer(h('div', { class: 'overlay' }, h('div', { class: 'panel dialog cg-edit-panel' }, h('div', { class: 'panel-title' }, t('cg.proposeTitle')), body)), { pausesClock: false, name: 'choose', onCancel: () => done(null) });
-  });
-}
 
 /**
  * 門の依頼の画面：相手・ラウンド・門・メダル数を、払う前に全部見せる。返り値は門とメダル数（やめたら null）。
@@ -112,6 +81,87 @@ function requestEditor(o: { who: CharId; name: string; round: number; have: numb
   });
 }
 
+/**
+ * 今のラウンドの門（定員と一人の点数）。右下の縦の列のいちばん上に、いつも出しておく札（2026-12-12 本人：
+ * 「今のラウンドの門は何が何点だっけ、を確認することが多いのに、門を選ぶを開かないと見えない」）。
+ * 自分の今の選択もこの札の中に印で出す（前の「あなたの選択：未選択」の札はこれにまとめた）
+ */
+function gateBrief(v: CgView): HTMLElement {
+  const c = v.conf[v.round];
+  const me = v.myPick;
+  const decided = !!v.ready[v.self as CharId];
+  return h('div', { class: 'cgs-card' },
+    h('div', { class: 'cgs-head' }, h('b', null, t('cgs.head', { n: v.round + 1 })), h('small', null, t('cgs.of', { max: v.rounds }))),
+    GATES.map((g) => {
+      const cap = capOf(c, g);
+      return h('div', { class: `cgs-row g-${g}${me === g ? ' mine' : ''}` },
+        h('i', { class: 'cgs-dot' }),
+        h('b', { class: 'cgs-name' }, gateName(g)),
+        h('span', { class: 'cgs-cap' }, cap === Infinity ? t('cgs.free') : t('cgs.cap', { n: cap })),
+        h('span', { class: 'cgs-pts' }, h('b', null, String(ptsOf(c, g))), t('cg.ptsUnit')),
+        me === g ? h('span', { class: 'cgs-me' }, t(decided ? 'cgs.decided' : 'cgs.mine')) : null);
+    }),
+    me ? null : h('div', { class: 'cgs-foot' }, t('cgs.none')));
+}
+
+/** ゲームホールの大型スクリーンに映す、今のラウンドの門（ホールの壁の画面。2026-12-12 本人「フルスクリーンには今のラウンドの門の情報を常に」） */
+function gateWall(v: CgView): HTMLElement {
+  const c = v.conf[v.round];
+  return h('div', { class: 'cgw' },
+    h('div', { class: 'cgw-head' }, h('span', null, 'CROWN GATE'), h('b', null, t('cgw.round', { n: v.round + 1, max: v.rounds }))),
+    h('div', { class: 'cgw-gates' }, GATES.map((g) => {
+      const cap = capOf(c, g);
+      return h('div', { class: `cgw-gate g-${g}` },
+        h('div', { class: 'cgw-name' }, gateName(g)),
+        h('div', { class: 'cgw-pts' }, h('b', null, String(ptsOf(c, g))), h('small', null, t('cg.ptsUnit'))),
+        h('div', { class: 'cgw-cap' }, cap === Infinity ? t('cgs.free') : t('cgs.cap', { n: cap })));
+    })));
+}
+
+/**
+ * 公開の前に、全員をゲームホールの大型スクリーンの前へ集める（2026-12-12 本人「結果は必ず全員ゲームホールのフルスクリーン前に強制移動で
+ * 今まで通りの発表の仕方」）。暗転 → 主人公は真ん中の一番前、NPC は後ろの 2 列でスクリーンを向く → スクリーンが全画面へ広がる。
+ * 戻ったら公開（playGateReveal）を開き、そのあと releaseZoom() で幕を消す（呼び出し側）
+ */
+export async function gatherForReveal(v: CgView): Promise<void> {
+  const s = G.state!;
+  const HALL = 'main_arena';
+  // 締切の描き直しは会場（ホール）を閉じる前に来る。会場が閉じて競技の画面が開くのを待ってから（先に動かすと、会場の後始末で戻される）
+  for (let i = 0; i < 40 && (G.hall || !document.querySelector('.layer.match')); i++) await new Promise((r) => setTimeout(r, 50));
+  const matchEl = document.querySelector<HTMLElement>('.layer.match');
+  if (matchEl) matchEl.style.visibility = 'hidden';
+  G.fieldVisible = true;
+  await fade(true, 300);
+  const npcs = v.players.filter((p) => p !== 'hero' && s.actors[p]?.alive).sort((p, q) => ALL_IDS.indexOf(p) - ALL_IDS.indexOf(q));
+  const put = (id: CharId, at: { x: number; y: number }) => {
+    const a = s.actors[id];
+    if (!a) return;
+    placeIn(s, id, HALL, at);
+    a.pos.dir = 'up';
+    a.goal = undefined;
+    a.bubble = undefined;
+    a.busyUntil = 0;
+  };
+  if (v.players.includes('hero')) put('hero', GATHER_HERO);
+  npcs.forEach((id, i) => put(id, { x: GATHER_ROWS[i % GATHER_ROWS.length][0], y: GATHER_ROWS[i % GATHER_ROWS.length][1] }));
+  setScreenProvider(HALL, () => ({ key: `cg-close:${v.round}`, build: () => gateWall(v) }));
+  G.fieldVisible = true;
+  G.camFocus = { x: HALL_SCREEN.x, y: HALL_SCREEN.y };
+  await fade(false, 300);
+  await new Promise((r) => setTimeout(r, 1100));
+  try {
+    await screenZoom('CROWN GATE', 'in', { order: t('cgw.round', { n: v.round + 1, max: v.rounds }), sub: t('cgw.reveal') });
+  } finally {
+    G.camFocus = null;
+    G.fieldVisible = false;
+    setScreenProvider(HALL, null);
+    if (matchEl) matchEl.style.visibility = '';
+  }
+}
+
+/** 公開の全画面が開いた後に、広がったスクリーンの幕を消す */
+export const endRevealZoom = releaseZoom;
+
 /** クラウン・ゲートの会場の時間の部品を作る（ラウンドごとに作り直す） */
 export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const s = G.state!;
@@ -120,8 +170,12 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const round = st().round;
   const npcs = slot.players.filter((p): p is NpcId => p !== 'hero' && !!s.actors[p]?.alive);
   const live = () => st().phase === 'talk' && st().round === round;
+  // ホールの大型スクリーン：相談の間は、今のラウンドの門をずっと映す（会場の時間が終わったら外す）
+  setScreenProvider('main_arena', () => (live() ? { key: `cg-wall:${slot.id}:${round}`, build: () => gateWall(view()) } : null));
   /** 締切の前の催促（未選択の時だけ、1 ラウンドに 1 度音と知らせを出す） */
   let urged = false;
+  /** 「組む」を断られた人（同じラウンドに何度も頼み直さない） */
+  const refused = new Set<NpcId>();
   /** このラウンドに話しかけに来た回数（多すぎると歩けない。2026-11-29 本人の指摘） */
   let came = 0;
   const offersNow = () => st().offers.filter((o) => o.round === round);
@@ -197,6 +251,12 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 
   const move = (dt: number) => {
     if (!live()) return;
+    // 全員が決定した：残りを 10 秒にして締切へ（2026-12-12 本人「確定したらカウントダウン10秒から」）。10 秒の間は取り消し・選び直しができる
+    if (st().allSet && slot.stageLeft > ALL_SET_MS) {
+      slot.stageLeft = ALL_SET_MS;
+      Sound.se('notice');
+      toast(t('cg.allSet', { n: ALL_SET_MS / 1000 }), 'info', 4000);
+    }
     // 真同盟の相手と約束した門：主人公の選択をその門にそろえる（約束と食い違う選択のまま締切にならないように）
     const sw = swornGate(view());
     if (sw && view().myPick !== sw.gate && CG.validate(st(), 'hero', { t: 'pick', gate: sw.gate })) {
@@ -205,6 +265,22 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
     const hero = s.actors.hero.pos;
     releaseDone();
+    // NPC どうしの会議：組んだ（提案に乗った）NPC どうしは、空いている会議室でしばらく話す。時間が来たら解散
+    for (const [rid, x] of [...npcMeets]) {
+      // 主人公と組んだ人は、主人公の会議が先（NPC どうしの会議からは抜ける）
+      x.members = x.members.filter((m) => !partners().has(m));
+      if (x.until <= s.simTime || x.members.length < 2) npcMeets.delete(rid);
+    }
+    for (const o of offersNow()) {
+      if (o.kind !== 'propose' || meetsDone.has(o.id) || !o.delivered || o.from === 'hero' || o.to.includes('hero')) continue;
+      const mem = membersOf(o).filter((m) => m === o.from || o.replies[m] === 'yes') as NpcId[];
+      if (o.to.some((m) => o.replies[m] === 'pending')) continue;
+      meetsDone.add(o.id);
+      if (mem.length < 2 || mem.some((m) => partners().has(m) || trips.has(m) || !inHall(m)) || leftMs() < 40_000) continue;
+      const busy = busyRooms();
+      const free = STRATEGY_ROOMS.find((r) => !busy.has(r.id) && !npcMeets.has(r.id));
+      if (free) npcMeets.set(free.id, { members: mem, until: s.simTime + NPC_MEET_MS });
+    }
     redo -= dt;
     if (redo <= 0 && dirty.size) {
       redo = 800;
@@ -226,8 +302,10 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         if (a.pos.room !== RECEPTION || note === 'reception_done') moveActor(s, a, dt, speedOf(id));
         continue;
       }
-      // 会議室：誘われた人は会議室へ。話が済んだ人・誘われていない人は、ホールへ戻る
+      // 会議室：誘われた人は会議室へ。NPC どうしの会議の人は、終わるまで会議室。話が済んだ人・誘われていない人は、ホールへ戻る
       if (room?.members.includes(id)) { if ((a.busyUntil ?? 0) <= s.simTime) walkToMeeting(s, a, room.id, dt); continue; }
+      const nm = [...npcMeets.entries()].find(([, x]) => x.members.includes(id));
+      if (nm) { walkToMeeting(s, a, nm[0], dt); continue; }
       if (isMeetingRoom(a.pos.room)) { walkOutOfMeeting(s, a, dt); continue; }
       if (a.pos.room !== 'main_arena') continue;
       if ((a.busyUntil ?? 0) > s.simTime) { if (a.step) moveActor(s, a, dt, speedOf(id)); continue; }
@@ -253,6 +331,9 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             deliver(o);
             chat.set(id, null);
             a.busyUntil = s.simTime + 2500;
+            // 話している 2 人の頭の上に「…」（中身は聞こえないが、話していることは見える。2026-12-12 本人）
+            a.bubble = { text: '…', until: s.simTime + 2500 };
+            for (const x of o.to) if (x !== 'hero') s.actors[x].bubble = { text: '…', until: s.simTime + 2500 };
             for (const x of o.to) if (x !== 'hero') s.actors[x].busyUntil = Math.max(s.actors[x].busyUntil ?? 0, s.simTime + 2500);
             a.pos.dir = dirTo(a.pos.x, a.pos.y, b.x, b.y);
             continue;
@@ -270,6 +351,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             if (Math.abs(a.pos.x - b.x) + Math.abs(a.pos.y - b.y) <= 1) {
               chat.set(id, null);
               a.busyUntil = s.simTime + 2000;
+              a.bubble = { text: '…', until: s.simTime + 2000 };
+              s.actors[to].bubble = { text: '…', until: s.simTime + 2000 };
               a.pos.dir = dirTo(a.pos.x, a.pos.y, b.x, b.y);
               continue;
             }
@@ -308,14 +391,12 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
     return gateLine(who, tone, {}, o.id);
   };
-  /** 近くにいて、提案に加えられる人 */
-  const nearby = (except: CharId[]) => npcs.filter((x) => !except.includes(x) && nearHero(x, 4));
   /**
    * このラウンドに主人公と組んだ人（主人公の「組む」に乗った人・主人公が乗った相手の提案の顔ぶれ）。
    * 「会議を行う」は、この人たちとだけ（2026-12-11 本人：組んだら会議を行う）
    */
   const partners = (): Set<NpcId> => {
-    const out = new Set<NpcId>();
+    const out = new Set<NpcId>((st().heroTeam?.[round] ?? []) as NpcId[]);
     for (const o of offersNow()) {
       if (o.kind !== 'propose') continue;
       const mem = membersOf(o);
@@ -352,27 +433,6 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (asked) { settle(); dirty.add(m); }
   };
 
-  /** 誘う部屋：もう使っている部屋があればそこ。無ければ、2 人の歩く距離が短い部屋 */
-  const roomFor = (npc: NpcId): StrategyRoom | null => {
-    if (room) return room.members.length >= Math.min(3, MEETING_CAPACITY - 1) ? null : roomById(room.id) ?? null;
-    const d = (id: CharId, r: StrategyRoom) => distToMeeting(s, id, r.id);
-    return [...STRATEGY_ROOMS].sort((a, b) => d('hero', a) + d(npc, a) - d('hero', b) - d(npc, b))[0] ?? null;
-  };
-  /**
-   * 会議室へ誘う（ホールで話しかけた時と、会議室の卓の「人を呼ぶ」で同じ判断）。
-   * 話を聞くだけなら損は無いので、たいていは来る。断るのは、主人公を警戒している人・嫌っている人
-   */
-  const inviteToRoom = (npc: NpcId): StrategyRoom | 'full' | 'no' => {
-    const r = roomFor(npc);
-    if (!r) return 'full';
-    const rl = rel(s, npc, 'hero');
-    if (rl.hostility >= 40 || rl.wary >= 65 || consultScore(s, slot, npc, 'hero') + rngOf(s).gauss(0, 4) < -2) return 'no';
-    room ??= { id: r.id, members: [] };
-    room.members.push(npc);
-    return r;
-  };
-  /** 卓へ呼べる人：ホールにいて、まだ誘っていない人 */
-  const callable = () => npcs.filter((x) => !room?.members.includes(x) && inHall(x) && !trips.has(x));
   let menuClose: (() => void) | null = null;
   let reopen: (() => void) | null = null;
   const exitRoom = () => {
@@ -384,48 +444,203 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     reopen = null;
     room = null;
   };
-  /** 会議室に入った：誘った人が着いたら、卓で作戦を立てる（作戦ボード） */
+  /** NPC どうしの会議（組んだ 2〜3 人が空いている会議室へ行き、しばらく話して戻る。2026-12-12 本人「NPC どうしも組んで会議を開く」） */
+  const npcMeets = new Map<string, { members: NpcId[]; until: number }>();
+  const meetsDone = new Set<number>();
+  const busyRooms = () => new Set<string>([...npcMeets.keys(), ...(room ? [room.id] : [])]);
+  /** 会議を開く：組んだ仲間の全員を、空いている会議室へ（主人公も扉から入る）。返り値は部屋（満室なら null） */
+  const startMeeting = (): StrategyRoom | null => {
+    if (!room) {
+      const busy = busyRooms();
+      const free = STRATEGY_ROOMS.filter((r) => !busy.has(r.id));
+      const mates = [...partners()];
+      const d = (id: CharId, r: StrategyRoom) => distToMeeting(s, id, r.id);
+      const r = [...free].sort((a, b) => d('hero', a) + mates.reduce((x, m) => x + d(m, a), 0) - d('hero', b) - mates.reduce((x, m) => x + d(m, b), 0))[0];
+      if (!r) return null;
+      room = { id: r.id, members: [] };
+    }
+    for (const m of partners()) if (!room.members.includes(m)) room.members.push(m);
+    return roomById(room.id) ?? null;
+  };
+  const meetNow = () => {
+    if (!live() || !partners().size) return;
+    const r = startMeeting();
+    if (!r) { Sound.se('error'); toast(t('cg.roomsFull'), 'bad', 3600); return; }
+    toast(t('cg.meetGo', { names: [...partners()].map((m) => shortName(s, m)).join(t('eng.listSep')), room: r.name, where: t(`strat.where.${r.id}`) }), 'info', 5200);
+  };
+  /** 会議室に入った（出入りは自由）。仲間がいれば、ここで会議（仲間もここへ来る）。NPC が会議中なら、話は聞こえない */
   const openRoom = async (roomId: string) => {
     const r = roomById(roomId);
-    if (!r || !room || room.id !== roomId) { toast(t('cg.roomEmpty', { room: r?.name ?? '' }), 'info', 3600); return; }
+    if (!r) return;
+    const busy = npcMeets.get(roomId);
+    if (busy && room?.id !== roomId) { toast(t('cg.roomBusy', { names: busy.members.map((m) => shortName(s, m)).join(t('eng.listSep')) }), 'info', 3600); return; }
+    if (!partners().size) { toast(t('cg.roomNoTeam'), 'info', 3600); return; }
+    if (room && room.id !== roomId) room = null;
+    if (!room) room = { id: roomId, members: [] };
+    startMeeting();
     const arrived = () => (room?.members ?? []).filter((m) => s.actors[m].pos.room === MEETING_MAPS[roomId]);
     const coming = () => (room?.members ?? []).filter((m) => s.actors[m].pos.room !== MEETING_MAPS[roomId]);
     reopen = () => { if (!menuClose && s.actors.hero.pos.room === MEETING_MAPS[roomId]) void openRoom(roomId); };
-    const res = await openBoard(arrived(), { name: r.name, arrived, coming, leave: exitRoom, onOpen: (c) => { menuClose = c; } });
+    const res = await openMeeting({ name: r.name, arrived, coming, leave: exitRoom, onOpen: (c) => { menuClose = c; } });
     menuClose = null;
     if (res === 'done') toast(t('cg.board.sayDone'), 'good', 2600); else if (res === 'fail') toast(t('cg.board.sayFail'), 'info', 2600);
   };
 
+  // ---- 会議（2026-12-12 本人：組んだ仲間と会議室へ。自分と仲間の情報を並べ、食い違いを見て、今の点も見ながら誰がどの門か決める。
+  //      仲間からは「私が白、あなたが赤」の案や「私が X を白へ誘導する」の手助けが出る） ----
+  /** 会議で並べる 1 つの話：about が gate へ行く、と src（主人公か仲間）が言った（src は聞いた人。teller は元の話し手） */
+  type Claim = { about: CharId; gate: Gate; src: CharId };
+  /** 主人公がこのラウンドに聞いた話（本人から・又聞き） */
+  const heroClaims = (): Claim[] => view().heard.filter((hd) => hd.round === round && hd.gate && hd.gate !== 'secret' && (hd.kind === 'said' || hd.kind === 'terms' || hd.kind === 'rumor'))
+    .map((hd) => ({ about: (hd.kind === 'rumor' ? hd.about : hd.from) as CharId, gate: hd.gate as Gate, src: 'hero' as CharId }));
+  /** 仲間が会議で出した話（持ち寄り。嘘・言い間違いもある） */
+  const mateClaims = (m: CharId): Claim[] => pooled(m).filter((o) => o.answer && o.answer !== 'secret').map((o) => ({ about: o.about!, gate: o.answer as Gate, src: m }));
+  /** 主人公が聞いた話は、会議の卓で仲間にも伝える（本当のことだけ。1 人につき 1 ラウンド 1 回の決まりのまま） */
+  const shareMine = (m: NpcId) => {
+    let told = false;
+    for (const c of heroClaims()) {
+      if (c.about === m) continue;
+      const req = { kind: 'tell' as const, to: m as CharId, about: c.about, gate: c.gate };
+      if (!canOffer(st(), 'hero', req)) continue;
+      submit({ t: 'offer', ...req });
+      told = true;
+    }
+    if (told) { settle(); dirty.add(m); }
+  };
+  /** 情報の表：仲間以外の 1 人ずつ、誰がどの門と言ったか。食い違い（同じ人に別の門）は印 */
+  const intelTable = (team: CharId[]) => {
+    const claims = [...heroClaims(), ...team.filter((m) => m !== 'hero').flatMap((m) => mateClaims(m))];
+    const others = st().players.filter((p) => !team.includes(p) && s.actors[p]?.alive !== false);
+    const rows = others.map((x) => {
+      const cs = claims.filter((c) => c.about === x);
+      // 同じ話し手の重複は 1 つに（最後の物）
+      const by = new Map<CharId, Gate>();
+      for (const c of cs) by.set(c.src, c.gate);
+      const gates = new Set(by.values());
+      const guess = gates.size === 1 ? [...gates][0] : null;
+      return { x, by: [...by.entries()].map(([src, gate]) => ({ src, gate })), conflict: gates.size > 1, guess };
+    });
+    const known = Object.fromEntries(GATES.map((g) => [g, rows.filter((r) => r.guess === g).length])) as Record<Gate, number>;
+    const unknown = rows.filter((r) => !r.guess).length;
+    return { rows, known, unknown };
+  };
+  /** その門の見込み：仲間の割り振り（teamIn）と分かっている人数、分からない人数から（余裕／ぎりぎり／あふれそう） */
+  const outlook = (g: Gate, teamIn: number, known: Record<Gate, number>, unknown: number): { level: 'ok' | 'tight' | 'over'; p: number } => {
+    const c = st().conf[round];
+    const cap = capOf(c, g);
+    if (cap === Infinity) return { level: 'ok', p: 1 };
+    const slack = cap - known[g] - teamIn;
+    if (slack < 0) return { level: 'over', p: 0 };
+    const exp = unknown * (g === 'red' ? 0.22 : 0.28);
+    const p = Math.max(0.08, Math.min(1, (slack + 0.8 - exp) / 1.6));
+    return { level: p >= 0.8 ? 'ok' : p >= 0.4 ? 'tight' : 'over', p };
+  };
+  const evOfPlan = (terms: Record<string, Gate>, known: Record<Gate, number>, unknown: number) => {
+    const c = st().conf[round];
+    const out: Record<string, { pts: number; level: 'ok' | 'tight' | 'over'; ev: number }> = {};
+    for (const m of Object.keys(terms)) {
+      const g = terms[m];
+      const n = Object.values(terms).filter((x) => x === g).length;
+      const o = outlook(g, n, known, unknown);
+      out[m] = { pts: ptsOf(c, g), level: o.level, ev: ptsOf(c, g) * o.p };
+    }
+    return out;
+  };
   /**
-   * 作戦ボード：卓に 1 枚の作戦（誰が・どの門）を置き、全員が「乗る」と言えば成立。
-   * NPC は、乗る／ここを変えたい（1 か所だけ直した案）／降りる、を理由つきで答える（判断は matches/cg.ts の boardVerdict）。
-   * 3 巡でまとまらなければ流れる。成立した案は、ふつうの協力の約束として残る。
+   * 仲間の案：その人から見て、自分と主人公（と、もう 1 人の仲間）をどの門に置くのがいいか。
+   * 自分の取り分をいちばん重く見るが、主人公との仲と今の点差（主人公が下なら気前よく）で主人公の重みが変わる。
+   * 理由の札：need＝自分の方が点が要る／give＝主人公に良い門を回す／crowd＝あふれない分け方
+   */
+  const planOf = (m: NpcId, team: CharId[], known: Record<Gate, number>, unknown: number): { terms: Record<string, Gate>; reason: 'need' | 'give' | 'crowd' } | null => {
+    const ctx = buildCtx(s, m, 'cg', rngOf(s));
+    const P = ctx.personality as unknown as Record<string, number>;
+    const tot = st().totals;
+    const behindMe = tot[m] < tot.hero;
+    const fr = Math.max(0, ((ctx.friendship?.('hero') ?? 40) - 40) / 60);
+    const wHero = 0.45 + fr * 0.5 + ((P.warmth ?? 50) - 50) / 200 + (behindMe ? -0.15 : 0.2);
+    const combos: Record<string, Gate>[] = [];
+    const walk = (i: number, cur: Record<string, Gate>) => { if (i === team.length) { combos.push({ ...cur }); return; } for (const g of GATES) { cur[team[i]] = g; walk(i + 1, cur); } };
+    walk(0, {});
+    let best: Record<string, Gate> | null = null;
+    let bestV = -Infinity;
+    for (const c of combos) {
+      const ev = evOfPlan(c, known, unknown);
+      const v = team.reduce((a, x) => a + ev[x].ev * (x === m ? 1 : x === 'hero' ? wHero : 0.5), 0);
+      if (v > bestV + 1e-6) { bestV = v; best = c; }
+    }
+    if (!best) return null;
+    const c = st().conf[round];
+    const pm = ptsOf(c, best[m]);
+    const ph = ptsOf(c, best.hero);
+    return { terms: best, reason: pm > ph ? 'need' : pm < ph ? 'give' : 'crowd' };
+  };
+  /** 仲間の手助け：自分たちの門へ向かいそうな人を、ほかの門へ誘導してくる（今ある「勧める」の話。相手が乗るかは相手次第） */
+  const helpOf = (m: NpcId, terms: Record<string, Gate>, tbl: ReturnType<typeof intelTable>, used: Set<CharId>): { x: CharId; from: Gate; to: Gate } | null => {
+    const ctx = buildCtx(s, m, 'cg', rngOf(s));
+    const P = ctx.personality as unknown as Record<string, number>;
+    // 手を貸すかは人柄しだい（世話焼き・仲間思い）。同じ人を 2 人で誘導しない
+    if (((P.warmth ?? 50) + (P.followership ?? 50) + (hashOf(m) % 40)) < 80) return null;
+    for (const g of CAPPED) {
+      const teamIn = Object.values(terms).filter((x) => x === g).length;
+      if (!teamIn) continue;
+      if (outlook(g, teamIn, tbl.known, tbl.unknown).level === 'ok') continue;
+      const row = tbl.rows.find((r) => r.guess === g && !used.has(r.x) && canOffer(st(), m, { kind: 'suggest', to: r.x, gate: 'white' }));
+      if (row) return { x: row.x, from: g, to: 'white' };
+    }
+    return null;
+  };
+
+  /**
+   * 会議の卓（会議室）：上に仲間の顔と今の点、左に情報の表（食い違いは赤）、右に作戦（誰がどの門・この分け方の見込み）と仲間の案・手助け。
+   * 「この分け方でどうだ」で仲間が答える（乗る／ここを変えたい／降りる。matches/cg.ts の boardVerdict）。全員が乗れば約束として残る（守るかは本人次第）。
    */
   const BOARD_ROUNDS = 3;
-  const openBoard = (first: NpcId[], inRoom?: { name: string; arrived: () => NpcId[]; coming: () => NpcId[]; leave: () => void; onOpen: (close: () => void) => void }): Promise<'done' | 'fail' | 'cancel'> => new Promise((resolve) => {
+  /** 仲間に頼んだ誘導（会議で頼む → 仲間がホールで相手の所へ歩いて話す → 次に会議を開くと結果を報告） */
+  const helps: { m: NpcId; x: CharId; to: Gate; offer: number }[] = [];
+  /** 仲間の報告：相手が乗ったか（届いていなければ null）。腹黒い人は、断られても「乗った」と言うことがある */
+  const helpReport = (hp: { m: NpcId; x: CharId; offer: number }): 'wait' | 'ok' | 'ng' => {
+    const o = st().offers.find((y) => y.id === hp.offer);
+    if (!o || !o.delivered || o.replies[hp.x] === 'pending') return 'wait';
+    const ok = o.replies[hp.x] === 'yes';
+    if (ok) return 'ok';
+    const P = buildCtx(s, hp.m, 'cg', rngOf(s)).personality as unknown as Record<string, number>;
+    return (P.honesty ?? 50) < 45 && (P.scheming ?? 50) >= 60 && hashOf(hp.m) % 2 === 0 ? 'ok' : 'ng';
+  };
+  /** 信用度（その人が言った門と、公開で実際に行った門が合った回数。主人公が聞いた話から） */
+  const trustOf = (q: CharId) => view().record[q];
+  const trustChip = (q: CharId) => {
+    const r = trustOf(q);
+    if (!r || !r.said) return h('span', { class: 'cgmt-trust none' }, t('cgmt.trustNone'));
+    const lv = r.matched === r.said ? 'hi' : r.matched * 2 >= r.said ? 'mid' : 'lo';
+    return h('span', { class: `cgmt-trust ${lv}` }, t('cgmt.trust', { a: r.matched, b: r.said }));
+  };
+  const openMeeting = (inRoom: { name: string; arrived: () => NpcId[]; coming: () => NpcId[]; leave: () => void; onOpen: (close: () => void) => void }): Promise<'done' | 'fail' | 'cancel'> => new Promise((resolve) => {
     let layer: Layer;
-    let members: CharId[] = ['hero', ...first];
+    let members: CharId[] = ['hero'];
     let terms: Record<string, Gate> = {};
     let verdicts: Record<string, BoardVerdict> | null = null;
-    let round = 0;
+    let asked = 0;
     let phase: 'edit' | 'asked' | 'done' | 'fail' = 'edit';
-    let callMsg = '';
+    /** 採った仲間の案（その人は自分の案には乗る） */
+    let planBy: CharId | null = null;
     const nm = (id: CharId) => (id === 'hero' ? t('cg.me') : shortName(s, id));
-    const body = h('div', { class: 'cg-edit cgb' });
+    const body = h('div', { class: 'cgmt' });
     let closed = false;
     let iv: ReturnType<typeof setInterval> | undefined;
-    const close = (r: 'done' | 'fail' | 'cancel') => { if (closed) return; closed = true; if (iv) clearInterval(iv); closeLayer(layer); if (inRoom) G.heroBusy = false; resolve(r); };
+    const close = (r: 'done' | 'fail' | 'cancel') => { if (closed) return; closed = true; if (iv) clearInterval(iv); closeLayer(layer); G.heroBusy = false; resolve(r); };
+    const shared = new Set<CharId>();
+    const sit = (m: NpcId) => { if (shared.has(m)) return; shared.add(m); pool(m); shareMine(m); };
     const ask = () => {
       if (!live()) { close('cancel'); return; }
-      round++;
+      asked++;
       verdicts = {};
-      for (const m of members) if (m !== 'hero') verdicts[m] = boardVerdict(view(m as NpcId), buildCtx(s, m, 'cg', rngOf(s)), 'hero', terms);
+      for (const m of members) if (m !== 'hero') verdicts[m] = m === planBy ? { verdict: 'yes' } : boardVerdict(view(m as NpcId), buildCtx(s, m, 'cg', rngOf(s)), 'hero', terms);
       const all = members.filter((m) => m !== 'hero');
       if (all.every((m) => verdicts![m].verdict === 'yes')) {
         phase = 'done';
         const req = { kind: 'propose' as const, to: all, terms: { ...terms }, board: true };
         if (canOffer(st(), 'hero', req)) { submit({ t: 'offer', ...req }); for (const x of all) dirty.add(x as NpcId); }
-      } else phase = round >= BOARD_ROUNDS ? 'fail' : 'asked';
+      } else phase = asked >= BOARD_ROUNDS ? 'fail' : 'asked';
       Sound.se(phase === 'done' ? 'confirm' : 'chip');
       draw();
     };
@@ -436,7 +651,6 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (x.verdict === 'yes') return x.flaw ? say('cg.board.v.flaw', { gate: gateName(x.flaw) }) : say('cg.board.v.yes');
       return say(`cg.board.${x.verdict}.${x.reason ?? 'loss'}`, { gate: g, about: x.about ? nm(x.about) : '' });
     };
-    /** 変えたい案の、変わる所（1 か所） */
     const changeOf = (x: BoardVerdict): string => {
       if (!x.alt) return '';
       const gone = members.find((m) => !(m in x.alt!));
@@ -444,90 +658,112 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const who = members.find((m) => x.alt![m] !== terms[m]);
       return who ? t('cg.board.chGate', { name: nm(who), gate: gateName(x.alt[who]) }) : '';
     };
-    const shared = new Set<CharId>();
-    /** 会議の卓では、組んだ時に決めた門を最初から並べておく（同じ分け方をもう一度押させない） */
-    const agreed = (m: CharId) => {
-      for (const o of [...offersNow()].reverse()) {
-        if (o.kind !== 'propose' || !o.terms || !(m in o.terms) || !('hero' in o.terms)) continue;
-        const inn = (x: CharId) => x === o.from || o.replies[x] === 'yes';
-        if (inn('hero') && inn(m)) return o.terms;
-      }
-      return null;
-    };
-    const fill = () => { if (!inRoom) return; for (const m of members) if (!terms[m]) { const a = agreed(m === 'hero' ? (members.find((x) => x !== 'hero') ?? m) : m); if (a?.[m]) terms[m] = a[m]; } };
-    /** 会議：卓に着いた人が、手分けして聞いた話を持ち寄る（作戦の案より先に見せる） */
-    const poolView = () => {
-      for (const m of members) if (m !== 'hero' && !shared.has(m)) { shared.add(m); pool(m as NpcId); }
-      const rows = members.filter((m) => m !== 'hero').flatMap((m) => pooled(m).map((o) => {
-        const x = shortName(s, o.about!);
-        const a = o.answer;
-        const line = a === 'secret' ? gateLine(m, 'about_secret', { name: x }, o.id) : a ? gateLine(m, 'about_say', { name: x, gate: gateName(a) }, o.id) : gateLine(m, 'about_none', { name: x }, o.id);
-        return h('div', { class: `cgm-row${a && a !== 'secret' ? ` g-${a}` : ''}` }, h('span', { class: 'cgm-face' }, face(m)), h('b', { class: 'cgm-x' }, a && a !== 'secret' ? t('cgx.meet.tag', { name: x, gate: gateName(a) }) : x), h('span', { class: 'cgm-line' }, t('cgx.meet.said', { who: nm(m), line })));
-      }));
-      return h('div', { class: 'cgm-pool' },
-        h('div', { class: 'cgm-head' }, t('cgx.meet.head')),
-        rows.length ? h('div', { class: 'cgm-rows' }, rows) : h('div', { class: 'cgm-none' }, members.length < 2 ? t('cgx.meet.wait') : t('cgx.meet.none')),
-        rows.length ? h('div', { class: 'cgm-note' }, t('cgx.meet.note')) : null);
-    };
+    const gateDot = (g: Gate) => h('span', { class: `cgmt-g g-${g}` }, gateName(g));
+    const rankOf = (id: CharId) => view().rows.find((r) => r.id === id)?.rank ?? 0;
     const draw = () => {
       clear(body);
       const locked = phase === 'done' || phase === 'fail';
-      if (inRoom) { if (phase === 'edit' && !verdicts) fill(); body.append(poolView()); }
-      body.append(h('div', { class: 'dim small' }, phase === 'done' ? t('cg.board.done') : phase === 'fail' ? t('cg.board.fail') : `${t('cg.board.note')}　${t('cg.board.round', { n: Math.min(BOARD_ROUNDS, round + (phase === 'edit' ? 1 : 0)), max: BOARD_ROUNDS })}`));
-      for (const m of members) {
+      const team = members;
+      const tbl = intelTable(team);
+      // ---- 上：仲間の顔と今の点 ----
+      body.append(h('div', { class: 'cgmt-top' }, team.map((m) => h('div', { class: 'cgmt-mem' }, face(m), h('b', null, nm(m)), h('small', null, t('cgmt.score', { pts: st().totals[m] ?? 0, rank: rankOf(m) })), m === 'hero' ? null : trustChip(m))),
+        h('div', { class: 'cgmt-conf' }, GATES.map((g) => { const cap = capOf(st().conf[round], g); return h('span', { class: `cgmt-c g-${g}` }, h('i', { class: 'cgs-dot' }), gateName(g), h('small', null, cap === Infinity ? t('cgs.free') : t('cgs.cap', { n: cap })), h('b', null, `${ptsOf(st().conf[round], g)}${t('cg.ptsUnit')}`)); })),
+        inRoom.coming().length ? h('div', { class: 'cgmt-coming' }, t('strat.coming', { names: inRoom.coming().map((x) => shortName(s, x)).join(t('eng.listSep')) })) : null));
+      // ---- 左：情報の表 ----
+      const known = tbl.rows.filter((r) => r.by.length).sort((a, b) => Number(b.conflict) - Number(a.conflict));
+      const left = h('div', { class: 'cgmt-intel' },
+        h('div', { class: 'cgmt-h' }, t('cgmt.intel')),
+        known.length ? h('div', { class: 'cgmt-rows' }, known.map((r) => h('div', { class: `cgmt-row${r.conflict ? ' conflict' : ''}` },
+          h('span', { class: 'cgmt-x' }, face(r.x), h('b', null, shortName(s, r.x)), trustChip(r.x)),
+          h('span', { class: 'cgmt-says' }, r.by.map((b) => h('span', { class: 'cgmt-say' }, h('small', null, nm(b.src)), gateDot(b.gate)))),
+          r.conflict ? h('span', { class: 'cgmt-flag' }, t('cgmt.conflict')) : null))) : h('div', { class: 'cgmt-none' }, team.length < 2 ? t('cgx.meet.wait') : t('cgx.meet.none')),
+        h('div', { class: 'cgmt-tally' }, CAPPED.map((g) => h('span', { class: `cgmt-t g-${g}` }, t('cgmt.tally', { gate: gateName(g), cap: capOf(st().conf[round], g), n: tbl.known[g] }))),
+          h('span', { class: 'cgmt-t' }, t('cgmt.unknown', { n: tbl.unknown }))),
+        known.length ? h('div', { class: 'cgmt-note' }, t('cgx.meet.note')) : null);
+      // ---- 右：作戦 ----
+      const ready = team.length >= 2 && team.every((m) => terms[m]);
+      const ev = ready ? evOfPlan(terms, tbl.known, tbl.unknown) : null;
+      const right = h('div', { class: 'cgmt-plan' }, h('div', { class: 'cgmt-h' }, t('cgmt.plan'), h('small', null, phase === 'edit' && !verdicts ? t('cg.board.round', { n: Math.min(BOARD_ROUNDS, asked + 1), max: BOARD_ROUNDS }) : '')));
+      for (const m of team) {
         const x = verdicts?.[m];
-        body.append(h('div', { class: `cgb-item${x ? ` v-${x.verdict}` : ''}` },
+        const e = ev?.[m];
+        right.append(h('div', { class: `cgb-item${x ? ` v-${x.verdict}` : ''}` },
           h('div', { class: 'cg-edit-row' }, h('span', { class: 'cgb-seat' }, face(m)), h('b', { class: 'nm' }, nm(m)),
-            GATES.map((g) => button(gateName(g), () => { if (locked) return; terms[m] = g; verdicts = null; phase = 'edit'; Sound.se('chip'); draw(); }, { small: true, disabled: locked, cls: `cg-gbtn g-${g}${terms[m] === g ? ' on' : ''}` })),
-            m !== 'hero' && members.length > 2 && !locked ? button(t('cg.board.drop'), () => { members = members.filter((y) => y !== m); delete terms[m]; verdicts = null; phase = 'edit'; draw(); }, { small: true, kind: 'ghost' }) : null),
+            GATES.map((g) => button(gateName(g), () => { if (locked) return; terms[m] = g; verdicts = null; planBy = null; phase = 'edit'; Sound.se('chip'); draw(); }, { small: true, disabled: locked, cls: `cg-gbtn g-${g}${terms[m] === g ? ' on' : ''}` })),
+            e ? h('span', { class: `cgmt-ev ${e.level}` }, t('cgmt.ev', { pts: e.pts }), h('small', null, t(`cgmt.lv.${e.level}`))) : null),
           x ? h('div', { class: 'cgb-say' }, h('span', { class: `cgb-tag v-${x.verdict}` }, t(`cg.board.tag.${x.verdict}`)), h('span', { class: 'cgb-line' }, lineOf(m, x)),
-            x.verdict === 'alt' && x.alt && phase === 'asked' ? [h('small', { class: 'gold' }, changeOf(x)), button(t('cg.board.adopt'), () => { terms = { ...x.alt! }; members = members.filter((y) => y in terms); ask(); }, { small: true, kind: 'primary' })] : null) : null));
+            x.verdict === 'alt' && x.alt && phase === 'asked' ? [h('small', { class: 'gold' }, changeOf(x)), button(t('cg.board.adopt'), () => { terms = { ...x.alt! }; members = members.filter((y) => y in terms); planBy = m; ask(); }, { small: true, kind: 'primary' })] : null) : null));
       }
-      // 会議室では、着いた人が卓に着く。ホールでは、近くの人を加えられる
-      const addable = (inRoom ? inRoom.arrived() : nearby(members)).filter((x) => !members.includes(x));
-      const coming = inRoom?.coming() ?? [];
-      if (coming.length) body.append(h('div', { class: 'strat-coming dim small' }, t('strat.coming', { names: coming.map((x) => shortName(s, x)).join(t('eng.listSep')) })));
-      if (inRoom && members.length < 2) body.append(h('div', { class: 'dim small' }, t('strat.roomWait')));
-      const ready = members.length >= 2 && members.every((m) => terms[m]);
-      body.append(h('div', { class: 'cgb-divider' }));
-      if (callMsg) body.append(h('div', { class: 'gold small' }, callMsg));
-      // 会議室の卓から、ホールにいる人を呼ぶ（2026-12-02 本人：「3 人で会話できないの？」。卓は主人公を入れて 4 人まで）
-      const canCall = !!inRoom && !locked && !verdicts && (room?.members.length ?? 0) < Math.min(3, MEETING_CAPACITY - 1) && callable().length > 0;
-      body.append(h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;justify-content:center' },
-        canCall ? button(t('strat.cmdCall'), async () => {
-          const who = await choose<NpcId | null>(t('strat.callTitle'), t('cg.callText'), [...callable().map((x) => ({ label: nm(x), value: x as NpcId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
-          if (!who || closed || !live()) return;
-          const r = inviteToRoom(who);
-          if (r === 'full') callMsg = t('strat.full');
-          else if (r === 'no') { callMsg = t('strat.callNo', { name: shortName(s, who) }); Sound.se('chip'); }
-          else { callMsg = t('strat.callYes', { name: shortName(s, who) }); Sound.se('confirm'); }
-          draw();
-        }, { small: true }) : null,
-        !locked && addable.length && members.length < 4 ? button(t('cg.addPerson'), async () => {
-          const who = await choose<CharId | null>(t('cg.addPerson'), t('cg.addNote'), [...addable.map((x) => ({ label: nm(x), value: x as CharId | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
-          if (who) { members.push(who); verdicts = null; phase = 'edit'; draw(); }
-        }, { small: true }) : null,
-        inRoom ? button(t('strat.leaveRoom'), () => { close(phase === 'done' ? 'done' : phase === 'fail' ? 'fail' : 'cancel'); inRoom.leave(); }, { kind: 'ghost' }) : null,
+      // 仲間の案と手助け（卓に着いた人だけ。案は 1 人 1 つ、手助けは誘導できそうな相手がいる時だけ）
+      if (!locked && team.length >= 2) {
+        const ideas: HTMLElement[] = [];
+        const seen = new Set<string>();
+        for (const m of team) {
+          if (m === 'hero') continue;
+          const pl = planOf(m as NpcId, team, tbl.known, tbl.unknown);
+          if (!pl) continue;
+          const key = team.map((x) => pl.terms[x]).join(',');
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const same = team.every((x) => terms[x] === pl.terms[x]);
+          ideas.push(h('div', { class: 'cgmt-idea' }, face(m), h('div', { class: 'cgmt-idea-txt' },
+            h('span', null, gateLine(m, `plan_${pl.reason}`, { mine: gateName(pl.terms[m]), yours: gateName(pl.terms.hero) }, round + hashOf(m))),
+            h('span', { class: 'cgmt-idea-fig' }, team.map((x) => h('span', null, h('small', null, nm(x)), gateDot(pl.terms[x]))))),
+            same ? h('small', { class: 'gold' }, t('cgmt.adopted')) : button(t('cgmt.useIdea'), () => { terms = { ...pl.terms }; verdicts = null; planBy = m; phase = 'edit'; Sound.se('chip'); draw(); }, { small: true })));
+        }
+        if (ready) {
+          const used = new Set<CharId>(helps.map((d) => d.x));
+          for (const m of team) {
+            if (m === 'hero' || helps.some((x) => x.m === m)) continue;
+            const hp = helpOf(m as NpcId, terms, tbl, used);
+            if (!hp) continue;
+            used.add(hp.x);
+            ideas.push(h('div', { class: 'cgmt-idea help' }, face(m), h('div', { class: 'cgmt-idea-txt' }, h('span', null, gateLine(m, 'help_offer', { name: shortName(s, hp.x), gate: gateName(hp.from), to: gateName(hp.to) }, round + hashOf(m)))),
+              button(t('cgmt.askHelp'), () => {
+                if (!live()) return;
+                const before = st().offers.length;
+                if (npcMove(m as NpcId, { t: 'offer', kind: 'suggest', to: hp.x, gate: hp.to })) { const o = offerFrom(before); if (o) helps.push({ m: m as NpcId, x: hp.x, to: hp.to, offer: o.id }); Sound.se('confirm'); }
+                draw();
+              }, { small: true, kind: 'primary' })));
+          }
+        }
+        // 頼んだ誘導の報告（まだ話せていない／乗った／断られた。仲間の自己申告）と、主人公が自分でした誘導の結果
+        for (const d of helps) {
+          const rp = helpReport(d);
+          ideas.push(h('div', { class: `cgmt-idea done ${rp}` }, face(d.m), h('span', null, gateLine(d.m, rp === 'wait' ? 'help_go' : rp === 'ok' ? 'help_ok' : 'help_ng', { name: shortName(s, d.x), to: gateName(d.to) }, round))));
+        }
+        for (const o of offersNow().filter((y) => y.from === 'hero' && y.kind === 'suggest')) {
+          const x = o.to[0];
+          ideas.push(h('div', { class: `cgmt-idea done ${o.replies[x] === 'yes' ? 'ok' : 'ng'}` }, face('hero'), h('span', null, t(o.replies[x] === 'yes' ? 'cgmt.mySteerOk' : 'cgmt.mySteerNg', { name: shortName(s, x), gate: gateName(o.gate!) }))));
+        }
+        if (ideas.length) right.append(h('div', { class: 'cgmt-ideas' }, ideas));
+      }
+      const status = phase === 'done' ? t('cg.board.done') : phase === 'fail' ? t('cg.board.fail') : !ready && team.length >= 2 ? t('cgmt.pickAll') : '';
+      body.append(h('div', { class: 'cgmt-cols' }, left, right));
+      // 下の段は常に見える所に（右の列がスクロールしても「この案でどうだ」が隠れないように）
+      body.append(h('div', { class: 'row cgmt-btns' },
+        status ? h('span', { class: 'cgmt-status' }, status) : null,
+        button(t('strat.leaveRoom'), () => { close(phase === 'done' ? 'done' : phase === 'fail' ? 'fail' : 'cancel'); inRoom.leave(); }, { kind: 'ghost' }),
         !locked ? button(t('cg.board.ask'), ask, { kind: 'primary', disabled: !ready || phase === 'asked' }) : null));
     };
-    draw();
     const onCancel = () => close(phase === 'done' ? 'done' : phase === 'fail' ? 'fail' : 'cancel');
-    layer = openLayer(h('div', { class: 'overlay' }, h('div', { class: 'panel dialog cg-edit-panel cgb-panel has-x' }, closeX(inRoom ? t('strat.closeMenu') : t('common.cancel'), () => onCancel(), 'panel-x'), h('div', { class: 'panel-title' }, inRoom ? `${inRoom.name}　${t('cgx.meet.title')}` : t('cg.board.title')), body)), { pausesClock: false, name: inRoom ? 'hallRoom' : 'choose', onCancel });
-    if (inRoom) {
-      G.heroBusy = true;
-      inRoom.onOpen(onCancel);
-      // 着いた人は卓に着く（案を出す前だけ。出した後は顔ぶれを変えない）
-      let key = '';
-      iv = setInterval(() => {
-        if (closed) return;
-        if (!live()) { onCancel(); return; }
-        const k = `${inRoom.arrived().join(',')}|${inRoom.coming().join(',')}`;
-        if (k === key) return;
-        key = k;
-        if (phase === 'edit' && !verdicts) { for (const x of inRoom.arrived()) if (!members.includes(x) && members.length < 4) members.push(x); }
-        if (phase === 'edit') draw();
-      }, 700);
-    }
+    layer = openLayer(h('div', { class: 'overlay' }, h('div', { class: 'panel dialog cgmt-panel has-x' }, closeX(t('strat.closeMenu'), () => onCancel(), 'panel-x'), h('div', { class: 'panel-title' }, `${inRoom.name}　${t('cgx.meet.title')}`), body)), { pausesClock: false, name: 'hallRoom', onCancel });
+    G.heroBusy = true;
+    inRoom.onOpen(onCancel);
+    // 着いた仲間は卓に着く（聞いた話を出し、主人公の聞いた話も受け取る）。案を出す前だけ顔ぶれを変える
+    const seat = () => { for (const x of inRoom.arrived()) { sit(x); if (!members.includes(x) && !verdicts) members.push(x); } };
+    seat();
+    draw();
+    let key = '';
+    iv = setInterval(() => {
+      if (closed) return;
+      if (!live()) { onCancel(); return; }
+      const k = `${inRoom.arrived().join(',')}|${inRoom.coming().join(',')}`;
+      if (k === key) return;
+      key = k;
+      seat();
+      if (phase === 'edit') draw();
+    }, 700);
   });
 
   /**
@@ -540,10 +776,13 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     // 真同盟の相手と決めた門と食い違う約束は、引き受けられない（理由を出して、断るは選べる）
     const sw = swornGate(view());
     const clash = !!sw && sw.who !== o.from && o.terms!.hero !== sw.gate;
+    // 組めるのは 1 ラウンドに 2 人まで（この話に乗ると、顔ぶれの新しい人が仲間に加わる）
+    const fresh = Object.keys(o.terms!).filter((m) => m !== 'hero' && !partners().has(m as NpcId));
+    const teamOver = partners().size + fresh.length > TEAM_MAX;
     const shunWarn = shunNote(o.from);
     const canPush = !!origin && !origin.push && origin.from === 'hero' && canOffer(st(), 'hero', { kind: 'propose', to: origin.to, terms: origin.terms!, push: true });
     const r = await choose<'yes' | 'push' | 'no'>(t('cg.proposeIn', { name: shortName(s, o.from) }), h('div', null, fig, shunWarn ? h('div', { class: 'cg-warn' }, shunWarn) : null, h('div', { class: 'dim small' }, canPush ? `${t('cg.notForced')}　${t('cg.pushNote')}` : t('cg.notForced'))), [
-      { label: t('cg.accept'), value: 'yes', kind: 'primary', disabled: clash, hint: clash ? t('ta.lockAccept', { name: shortName(s, sw!.who) }) : undefined },
+      { label: t('cg.accept'), value: 'yes', kind: 'primary', disabled: clash || teamOver, hint: clash ? t('ta.lockAccept', { name: shortName(s, sw!.who) }) : teamOver ? t('cg.teamFull', { n: TEAM_MAX }) : undefined },
       ...(canPush ? [{ label: t('cg.push'), value: 'push' as const }] : []),
       { label: t('cg.decline'), value: 'no' },
     ], { pauses: false, cancel: 'no' });
@@ -769,37 +1008,49 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         if (o) { dirty.add(npc); api.say(replyLine(st().offers.find((x) => x.id === o.id)!, npc)); }
       },
     });
+    // 組む（2026-12-12 本人の選択）：このラウンドの仲間になるだけ。誰がどの門かは会議室で決める。1 ラウンドに 2 人まで（自分を入れて 3 人）
+    const mates = partners();
+    if (!mates.has(npc)) {
+      const full = mates.size >= TEAM_MAX;
+      const no = refused.has(npc);
+      out.push({
+        label: t('cg.cmdTeam'), icon: 'cmd_gate_coop', disabled: !live() || full || no,
+        hint: full ? t('cg.teamFull', { n: TEAM_MAX }) : no ? t('cg.teamRefused', { name: shortName(s, npc) }) : undefined,
+        run: (api) => {
+          if (!live() || partners().size >= TEAM_MAX) return;
+          const rl = rel(s, npc, 'hero');
+          // 信用度：この競技で、主人公が言った門と実際の門が食い違った回数だけ、組んでもらいにくい
+          const rec = view(npc).record.hero;
+          const broke = rec ? rec.said - rec.matched : 0;
+          const yes = isTrueAlly(s, npc) || !(rl.hostility >= 40 || rl.wary >= 65 || consultScore(s, slot, npc, 'hero') - broke * 4 + rngOf(s).gauss(0, 4) < -2);
+          if (!yes) { refused.add(npc); Sound.se('chip'); api.say(gateLine(npc, broke ? 'team_distrust' : 'team_no', {}, round + hashOf(npc))); return; }
+          const S = st();
+          (S.heroTeam ??= {})[round] = [...(S.heroTeam[round] ?? []), npc];
+          dirty.add(npc);
+          Sound.se('confirm');
+          api.say(gateLine(npc, 'team_yes', {}, round + hashOf(npc)));
+          toast(t('cg.teamToast', { name: shortName(s, npc), n: partners().size, max: TEAM_MAX }), 'good', 3200);
+        },
+      });
+    }
+    // 誘導する（2026-12-12 本人：誘導の持ちかけはホールで。相手が乗るかは、話し手の信用度と相手の読みしだい）
+    const steered = offersNow().find((o) => o.from === 'hero' && o.kind === 'suggest' && o.to[0] === npc);
     out.push({
-      label: t('cg.cmdPropose'), icon: 'cmd_gate_coop',
-      disabled: !canOffer(st(), 'hero', { kind: 'propose', to: [npc], terms: { hero: 'red', [npc]: 'red' } }),
+      label: t('cg.cmdSteer'), icon: 'cmd_gate_request', disabled: !live() || !!steered,
+      hint: steered ? t('cg.steerDone', { name: shortName(s, npc) }) : undefined,
       run: async (api) => {
-        const terms = await proposeEditor(['hero', npc], nearby([npc]), (id) => shortName(s, id));
-        if (!terms || !live()) return;
-        const to = Object.keys(terms).filter((x) => x !== 'hero') as CharId[];
-        if (!canOffer(st(), 'hero', { kind: 'propose', to, terms })) { api.say(gateLine(npc, 'ask_again')); return; }
+        const g = await choose<Gate | null>(t('cg.steerTitle', { name: shortName(s, npc) }), t('cg.steerNote'), [...GATES.map((x) => ({ label: t('cg.steerTo', { gate: gateName(x) }), value: x as Gate | null })), { label: t('common.cancel'), value: null }], { pauses: false, cancel: null });
+        if (!g || !live() || !canOffer(st(), 'hero', { kind: 'suggest', to: npc, gate: g })) return;
         const before = st().offers.length;
-        submit({ t: 'offer', kind: 'propose', to, terms });
-        const o = st().offers.find((x) => x.id === offerFrom(before)?.id);
+        submit({ t: 'offer', kind: 'suggest', to: npc, gate: g });
+        const o = offerFrom(before);
         if (!o) return;
-        for (const x of to) dirty.add(x as NpcId);
-        Sound.se(o.to.every((x) => o.replies[x] === 'yes') ? 'confirm' : 'chip');
-        api.say(to.map((x) => `${to.length > 1 ? `${shortName(s, x)}「` : ''}${replyLine(o, x)}${to.length > 1 ? '」' : ''}`).join('\n'));
-        // 別案が出たら、その場で答える（受ける・押し返す・断る）
-        for (const x of to) {
-          const c = o.counter ? st().offers.find((y) => y.id === o.counter) : null;
-          if (c && c.from === x && c.replies.hero === 'pending') await answerPropose(c, api, o);
-        }
-      },
-    });
-    // 会議を行う：組んだ相手と会議室へ行き、手分けして聞いた話を持ち寄る（2026-12-11 本人の形）
-    out.push({
-      label: t('cg.card.room'), icon: 'cmd_gate_request', disabled: !live() || !!room?.members.includes(npc),
-      run: (api) => {
-        if (!partners().has(npc)) { api.say(gateLine(npc, 'meet_need', {}, round)); toast(t('cgx.meetNeed'), 'info', 3600); return; }
-        const r = inviteToRoom(npc);
-        if (r === 'full') { api.say(t('strat.full')); return; }
-        if (r === 'no') { api.say(say(s, npc, 'consult_no')); return; }
-        api.say(`${gateLine(npc, knownBy(npc).length ? 'meet_yes' : 'meet_empty', {}, round)}\n${t('strat.walkThere', { room: r.name, where: t(`strat.where.${r.id}`) })}`);
+        settle();
+        dirty.add(npc);
+        const x = st().offers.find((y) => y.id === o.id)!;
+        const tone = x.tone[npc] ?? (x.replies[npc] === 'yes' ? 'suggest_ok' : 'suggest_meh');
+        Sound.se(x.replies[npc] === 'yes' ? 'confirm' : 'chip');
+        api.say(gateLine(npc, tone, { gate: gateName(g) }, x.id));
       },
     });
     return out;
@@ -831,26 +1082,27 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     // 始めの 20 秒は話しかけに来ない（まず門を選べる）。会話の後も 15 秒あける。1 ラウンドに来るのは MAX_APPROACH 回まで
     quietStart: 20_000,
     quietGap: 15_000,
-    pick: () => {
-      const g = view().myPick;
-      return { label: t('cg.pickChip', { gate: g ? gateName(g) : t('cg.pickNone') }), cls: g ? `g-${g}` : 'none' };
-    },
     urge: (left) => {
       if (view().myPick || left > URGE_MS || left <= 0) return null;
       const sec = Math.ceil(left / 1000);
       if (!urged) { urged = true; Sound.se('error'); }
       return t('cg.urge', { n: sec });
     },
-    readyText: t('cg.readyText'),
-    readyGuard: async () => {
-      if (view().myPick) return 'ok';
-      const r = await choose<'screen' | 'white' | 'cancel'>(t('cg.noPickTitle'), t('cg.noPickText'), [
-        { label: t('cg.pickBtn'), value: 'screen', kind: 'primary' },
-        { label: t('cg.pickWhiteReady'), value: 'white' },
-        { label: t('common.cancel'), value: 'cancel' },
-      ], { pauses: false, cancel: 'cancel' });
-      if (r === 'white') { submit({ t: 'pick', gate: 'white' }); return 'ok'; }
-      return r;
+    // 右下は縦一列（2026-12-12 本人）：今のラウンドの門の札 → 情報・約束 → 門を選ぶ（最終決定。金で大きく）。
+    // 「準備完了」は門を選ぶ画面の「この門で決定」にまとめた（門を選ぶ＝決める、と同じ意味のボタンが 2 つ並んでいた）
+    sideStack: {
+      // 会議を開く：組んだ仲間がいる間だけ（2026-12-12 本人「組む時と会議を開く時は別々になりやすい」）
+      actions: [{ label: t('cg.meetBtn'), cls: 'cg-meet-btn', run: meetNow, show: () => live() && partners().size > 0 && !isMeetingRoom(s.actors.hero.pos.room) }],
+      card: () => {
+        // 会議室の中では出さない（会議の画面に同じ条件を出す。列が上の帯にかぶらないように）
+        if (isMeetingRoom(s.actors.hero.pos.room)) return null;
+        const v = view();
+        return { key: `${round}:${v.myPick ?? '-'}:${v.ready.hero ? 1 : 0}`, build: () => gateBrief(v) };
+      },
+      screenLabelNow: () => {
+        const v = view();
+        return v.ready.hero && v.myPick ? { label: t('cg.pickDecided', { gate: gateName(v.myPick) }), done: true } : { label: t('cg.pickBtn') };
+      },
     },
     notes: (queued = []) => {
       const v = view();
@@ -892,12 +1144,19 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     talk,
     opening: (npc, api) => answerOffers(npc, api),
     ready: () => submit({ t: 'ready' }),
+    dispose: () => setScreenProvider('main_arena', null),
     isReady: () => !!st().ready.hero,
     unready: () => submit({ t: 'unready' }),
     waitingFor: () => st().players.filter((p) => p !== 'hero' && !st().ready[p]).length,
   };
 }
 
+/** NPC どうしの会議の長さ（会議室にいる時間、ミリ秒） */
+const NPC_MEET_MS = 22_000;
+/** 1 ラウンドに主人公が組める人数（自分を入れて 3 人。赤 2・青 3 の定員で、4 人組は自分たちだけであふれやすい） */
+const TEAM_MAX = 2;
+/** 全員が決定した後、公開までの秒数（ms） */
+const ALL_SET_MS = 10_000;
 /** 1 ラウンドに NPC が話しかけに来る回数の上限（ほかの話は、こちらから話しかければ「答える」で聞ける） */
 const MAX_APPROACH = 3;
 /** 未選択の時に催促を始める残り時間 */

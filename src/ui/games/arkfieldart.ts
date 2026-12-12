@@ -58,7 +58,12 @@ const placements = [
   { family: 'planter', x: 22.5, y: 99.5, width: 420 },
 ] as const;
 
-export function installArkFieldArt(s: Ark2State): () => void {
+/**
+ * chase：PANDEMIC ARK 新（追いかけっこ版、2026-12-12）。物資・納品・部屋の装置は置かず、動力室の装置は「鐘」、
+ * 隠れ場所は extraHides を足す（保管室のコンテナの陰）。
+ */
+export function installArkFieldArt(s: Ark2State, opts?: { chase?: boolean; extraHides?: {x:number;y:number}[] }): () => void {
+  const chase = !!opts?.chase;
   const ids: string[] = [];
   const bounds: {x:number;y:number;w:number;h:number}[]=[];
   ark2SetArtCollision(p=>bounds.some(b=>{
@@ -134,22 +139,22 @@ export function installArkFieldArt(s: Ark2State): () => void {
       get:()=>{const hero=s.p.hero;if(!hero?.pos||!surfaceVisible(s,{x,y,span:width/128}))return null;const f=file();return {key:f,draw(g,w,h){const im=canvasImage(url(f));if(im)g.drawImage(im,0,0,w,h);}};},
     },{x,y,span:width/128});
   };
-  for(const d of ARK2_DEPOSITS){
+  if(!chase)for(const d of ARK2_DEPOSITS){
     prop(`deposit_${d.key}`,()=>`ark_prop_deposit.webp`,d.terminal.x,d.terminal.y,155);
     const x=(d.terminal.x+.5)*64,y=(d.terminal.y+.5)*64;
     put(`ark_art_label_${d.key}`,{room:ARK2_ROOM,rect:{x:x-68,y:y-150,w:136,h:42},base:{w:136,h:42},depth:y+10,
       get:()=>!s.p.hero?.pos||!surfaceVisible(s,{...d.terminal,span:1})?null:{key:'deposit',draw(g){g.fillStyle='#07111f';g.strokeStyle='#e5c779';g.lineWidth=2;g.beginPath();g.roundRect(1,1,134,40,8);g.fill();g.stroke();g.font='bold 25px sans-serif';g.textAlign='center';g.fillStyle='#fff2c7';g.fillText('納品',68,29);}},
     },d.terminal);
   }
-  for(const a of ARK2_AREAS.filter(a=>['lab','power','medical','library'].includes(a.id))){
+  for(const a of ARK2_AREAS.filter(a=>(chase?['power']:['lab','power','medical','library']).includes(a.id))){
     const file=a.id==='lab'?'record_terminal':a.id==='power'?'power_terminal':a.id==='medical'?'medical_terminal':'deposit';
     prop(`terminal_${a.id}`,()=>`ark_prop_${file}.webp`,a.terminal.x,a.terminal.y,190);
-    const x=(a.terminal.x+.5)*64,y=(a.terminal.y+.5)*64,title=a.id==='library'?'公開納品':a.id==='lab'?'記録':a.id==='medical'?'予防':'復旧';
+    const x=(a.terminal.x+.5)*64,y=(a.terminal.y+.5)*64,title=chase?'鐘':a.id==='library'?'公開納品':a.id==='lab'?'記録':a.id==='medical'?'予防':'復旧';
     put(`ark_art_special_label_${a.id}`,{room:ARK2_ROOM,rect:{x:x-86,y:y-176,w:172,h:42},base:{w:172,h:42},depth:y+11,
       get:()=>!s.p.hero?.pos||!surfaceVisible(s,{...a.terminal,span:1})?null:{key:title,draw(g){g.fillStyle='#07111f';g.strokeStyle='#e5c779';g.lineWidth=2;g.beginPath();g.roundRect(1,1,170,40,8);g.fill();g.stroke();g.font='bold 24px sans-serif';g.textAlign='center';g.fillStyle='#fff2c7';g.fillText(title,86,29);}},
     },a.terminal);
   }
-  for(const [i,h] of ARK2_HIDES.entries())prop(`hide_${i}`,()=>`ark_prop_hide_partition.webp`,h.pos.x,h.pos.y,175);
+  for(const [i,h] of [...ARK2_HIDES.map(h=>h.pos),...(opts?.extraHides??[])].entries())prop(`hide_${i}`,()=>`ark_prop_hide_partition.webp`,h.x,h.y,175);
   for(const [r,p] of ARK2_PASSAGES.entries())for(const [exit,pt] of p.exits.entries()){
     const width=165,scale=width/512,rect={x:(pt.x+.5)*64-256*scale,y:(pt.y+.5)*64-440*scale-30,w:width,h:width};
     for(const front of [false,true])put(`ark_art_prop_secret_${r}_${exit}_${front?'front':'back'}`,{

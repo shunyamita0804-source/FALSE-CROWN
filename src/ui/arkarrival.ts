@@ -19,6 +19,8 @@ import {
   type Ark2Role,
 } from "../matches/ark_deduction";
 import { ark2RoleCard, ark2Asset } from "./games/arkdeduction";
+import { ARKC, ARKC_ROLE, arkcAssign, isArkChase, type ArkcRole } from "../matches/ark_chase";
+import { arkcRoleCard } from "./games/arkchase";
 import { moveActor, placeIn, setRouteTo, setPathTo, speedOf } from "../world/sim";
 import { reserveSeat,seatTile,sitDown } from '../world/seats';
 import { setReceptionCounter } from "../world/furniture";
@@ -35,8 +37,46 @@ import { setScreenProvider } from "./worldscreen";
 import { screenZoom, releaseZoom } from "./asmbrief";
 import "./games/ark.css";
 
+/** PANDEMIC ARK 新（追いかけっこ版、2026-12-12）の役職の希望：メダル1枚・当選した時だけ払う・定員内で抽選（設計書 8 章） */
+async function arkcRolePreference(slot: MatchSlot): Promise<void> {
+  const st = slot.state;
+  if (!isArkChase(st) || st.assigned) return;
+  await new Promise<void>((resolve) => {
+    let layer: ReturnType<typeof openLayer>;
+    const select = (role?: ArkcRole) => {
+      arkcAssign(st, role);
+      ARKC.settle?.(G.state!, st);
+      save();
+      closeLayer(layer);
+      resolve();
+    };
+    const available = G.state!.actors.hero.pieces >= 1;
+    layer = openLayer(
+      h("div", { class: "overlay ark2-choice" },
+        h("div", { class: "panel" },
+          h("h2", null, "非公開の役職希望"),
+          h("p", null, "メダル1枚。当選した場合だけ払います。定員を超えたら抽選、外れたら残りの役職へランダム。"),
+          h("div", { class: "ark2-choice-options" },
+            (["killer", "accomplice", "knight"] as ArkcRole[]).map((role) =>
+              h("div", { class: "col", style: "align-items:center;gap:10px;max-width:230px" },
+                arkcRoleCard(role, true),
+                h("small", null, ARKC_ROLE[role].goal),
+                button(`${ARKC_ROLE[role].name}を希望`, () => select(role), { disabled: !available }),
+              ),
+            ),
+          ),
+          h("p", { class: "dim small" }, `所持メダル：${G.state!.actors.hero.pieces}。希望・当落・支払いはほかの参加者に公開しません。`),
+          button("希望せずランダムで参加", () => select(), { kind: "primary" }),
+        ),
+      ),
+      { pausesClock: true, name: "ark2Preference" },
+    );
+  });
+}
+
 async function arkRolePreference(slot: MatchSlot): Promise<void> {
   const st = slot.state;
+  if (isArkChase(st)) return arkcRolePreference(slot);
   if (!isArk2(st) || st.assigned) return;
   await new Promise<void>((resolve) => {
     let layer: ReturnType<typeof openLayer>;
@@ -103,9 +143,9 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
     const frame = h(
       "div",
       {
-        class: `ark-role-device${isArk2(slot.state) ? " ark2-art-device" : ""}`,
+        class: `ark-role-device${isArk2(slot.state) || isArkChase(slot.state) ? " ark2-art-device" : ""}`,
         "data-testid": "ark-role-device",
-        style: isArk2(slot.state)
+        style: isArk2(slot.state) || isArkChase(slot.state)
           ? `--ark-tablet-image:url("${ark2Asset("ark_tablet_bezel")}");--ark-off-image:url("${ark2Asset("ark_tablet_screen_off")}");--ark-glass-image:url("${ark2Asset("ark_tablet_glass")}")`
           : undefined,
       },
@@ -125,7 +165,7 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
             () => {
               powered = true;
               frame.classList.add("booting");
-              if (isArk2(slot.state)) {
+              if (isArk2(slot.state) || isArkChase(slot.state)) {
                 frame.style.setProperty(
                   "--ark-tablet-image",
                   `url("${ark2Asset("ark_tablet_bezel_pressed")}")`,
@@ -168,6 +208,28 @@ export function arkRoleReveal(slot: MatchSlot): Promise<void> {
           ),
         );
       else {
+        if (isArkChase(slot.state)) {
+          const role = slot.state.p.hero!.role;
+          body.append(
+            h("div", { class: "ark2-role-reveal" },
+              arkcRoleCard(role),
+              h("div", null,
+                h("small", null, "PRIVATE · あなただけの役職"),
+                h("h1", { style: `color:${ARKC_ROLE[role].color}` }, ARKC_ROLE[role].name),
+                h("p", null, ARKC_ROLE[role].goal),
+                h("p", null, ARKC_ROLE[role].ability),
+                h("small", null, "会議はありません。役職は最後まで公開されません。"),
+                button("役職を確認した", () => {
+                  s.flags[`arkRole:${s.day}`] = true;
+                  save();
+                  closeLayer(layer);
+                  resolve();
+                }, { kind: "primary" }),
+              ),
+            ),
+          );
+          return;
+        }
         if (isArk2(slot.state)) {
           const role = slot.state.p.hero!.role;
           body.append(

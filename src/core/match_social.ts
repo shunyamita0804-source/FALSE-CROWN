@@ -14,6 +14,7 @@ import { adjustRel } from './state';
 import type { GameState } from './types';
 import type { ArkState } from '../matches/ark';
 import { isArk2, type Ark2State } from '../matches/ark_deduction';
+import { isArkChase, type ArkcState } from '../matches/ark_chase';
 import type { QuestState } from '../matches/quest';
 import { dealOutcome, membersOf, type CtState } from '../matches/ct';
 
@@ -89,7 +90,21 @@ export function applyCtSocial(g: GameState, s: CtState & { socialDone?: boolean 
 }
 
 /** ARK records only accepted invitations and the participants' observed destinations. */
-export function applyArkSocial(g: GameState, s: ArkState | Ark2State): void {
+export function applyArkSocial(g: GameState, s: ArkState | Ark2State | ArkcState): void {
+  // PANDEMIC ARK 新（追いかけっこ版、2026-12-12）：一緒にロックを解いた 2 人と、加護で守った・守られた 2 人だけ、協力として残す
+  if (isArkChase(s)) {
+    if (s.socialDone || s.phase !== 'done') return;
+    s.socialDone = true;
+    const seen = new Set<string>();
+    for (const e of s.log) {
+      if ((e.kind !== 'unlock' && e.kind !== 'save') || !e.target || e.by === e.target) continue;
+      const key = `arkc:${g.day}:${[e.by, e.target].sort().join(':')}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pact(g, key, 'PANDEMIC ARK', e.by, e.target, true, true);
+    }
+    return;
+  }
   if (isArk2(s)) {
     if (s.socialDone || s.phase !== 'done') return;
     s.socialDone = true;

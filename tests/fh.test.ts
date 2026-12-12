@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { buildCtx } from '../src/core/runner';
 import { ALL_IDS, type CharId } from '../src/data/characters';
-import { FH, FH_ROUNDS, FH_TOTAL, handTotal, type FhMove, type FhState } from '../src/matches/fh';
+import { FH, FH_MAX_VS, FH_ROUNDS, FH_TOTAL, handTotal, type FhMove, type FhState } from '../src/matches/fh';
 import { freshState } from './helpers';
 
 const P8 = ALL_IDS.slice(0, 8) as CharId[];
@@ -43,6 +43,11 @@ describe('フォールス・ハンド：決まり', () => {
   it('同じ札は 2 人とも 1 枚、勝ちは 2 枚（出した札＋好きな 1 枚）、負けは 0 枚で札は戻る', () => {
     const s = FH.init([A, B], Rng.from(2), {}) as FhState;
     pair(s);
+    // 相談では札を選べない。2 人とも相談を終えると対戦画面
+    expect(FH.validate(s, A, { t: 'pick', color: 'red' })).toBe(false);
+    FH.submit(s, A, { t: 'ready' });
+    FH.submit(s, B, { t: 'ready' });
+    expect(s.phase).toBe('duel');
     FH.submit(s, A, { t: 'pick', color: 'red' });
     FH.submit(s, B, { t: 'pick', color: 'red' });
     FH.submit(s, A, { t: 'ready' });
@@ -52,6 +57,8 @@ describe('フォールス・ハンド：決まり', () => {
     FH.submit(s, A, { t: 'ready' });
     FH.submit(s, B, { t: 'ready' });
     pair(s);
+    FH.submit(s, A, { t: 'ready' });
+    FH.submit(s, B, { t: 'ready' });
     FH.submit(s, A, { t: 'pick', color: 'red' });
     FH.submit(s, B, { t: 'pick', color: 'green' });
     FH.submit(s, A, { t: 'ready' });
@@ -65,12 +72,32 @@ describe('フォールス・ハンド：決まり', () => {
     expect(FH.view(s, B).log[1].bouts[0].extra).toBeUndefined();
     expect(FH.view(s, A).log[1].bouts[0].extra).toBe('blue');
   });
-  it('組めない人は締切まで待つだけ。全員が準備完了で札が開く', () => {
+  it('組めない人は締切まで待つだけ。対戦画面は組んだ 2 人だけ', () => {
     const s = FH.init(P8.slice(0, 3), Rng.from(3), {}) as FhState;
     pair(s);
     for (const p of P8.slice(0, 3)) FH.submit(s, p, { t: 'ready' });
+    expect(s.phase).toBe('duel');
+    expect(FH.pending(s)).toEqual([A, B]);
+    FH.submit(s, A, { t: 'ready' });
+    FH.submit(s, B, { t: 'ready' });
     expect(s.phase).toBe('reveal');
     expect(s.log[0].idle).toEqual([P8[2]]);
+  });
+  it(`同じ相手とは ${FH_MAX_VS} 回まで。上限の相手には申し込めない`, () => {
+    const s = FH.init([A, B, P8[2]], Rng.from(4), {}) as FhState;
+    for (let i = 0; i < FH_MAX_VS; i++) {
+      expect(FH.validate(s, A, { t: 'challenge', to: B })).toBe(true);
+      pair(s);
+      for (const p of [A, B, P8[2]]) FH.submit(s, p, { t: 'ready' });
+      FH.submit(s, A, { t: 'pick', color: 'red' });
+      FH.submit(s, B, { t: 'pick', color: 'red' });
+      FH.submit(s, A, { t: 'ready' });
+      FH.submit(s, B, { t: 'ready' });
+      for (const p of [A, B, P8[2]]) FH.submit(s, p, { t: 'ready' });
+    }
+    expect(FH.validate(s, A, { t: 'challenge', to: B })).toBe(false);
+    expect(FH.validate(s, A, { t: 'challenge', to: P8[2] })).toBe(true);
+    expect(FH.view(s, A).met[B]).toBe(FH_MAX_VS);
   });
 });
 
@@ -101,8 +128,9 @@ describe('フォールス・ハンド：CPU だけの対戦', () => {
       }
       // 数字の目安（docs/fh.md に残す）
       console.log(`fh ${n}人 ${N}試合: 平均 ${(rounds / N).toFixed(1)} ラウンド・上がり ${(outs / N).toFixed(1)} 人・同じ札 ${(same / bouts * 100).toFixed(0)}%・合意 ${(deals / bouts * 100).toFixed(0)}%・合意の破り ${(broken / Math.max(1, deals) * 100).toFixed(0)}%・全員残りのラウンドのあぶれ ${(fullIdle / Math.max(1, fullRounds)).toFixed(2)} 人・終わり方 ${JSON.stringify(ends)}`);
-      // 8 人（偶数）なら、全員が残っている間は全員が組める
-      if (n % 2 === 0) expect(fullIdle).toBe(0);
+      // 8 人（偶数）なら、全員が残っている間はほぼ全員が組める
+      // （同じ相手の上限があるので、終盤に残った 2 人がもう当たれない時だけ、あぶれる。12-12：1 ラウンドあたり 0.05 人）
+      if (n % 2 === 0) expect(fullIdle / Math.max(1, fullRounds)).toBeLessThan(0.15);
     });
   }
 });
