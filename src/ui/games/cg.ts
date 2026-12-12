@@ -21,6 +21,7 @@ import type { MatchUi } from '../matchui';
 import { infoStrip, intelLine, myTotalText, openCgInfo } from './cginfo';
 import { cgReactions } from '../../matches/cginfo';
 import { playGateReveal } from './cgreveal';
+import { endRevealZoom, gatherForReveal } from './cghall';
 
 interface Local { /** 進行の声を鳴らした場面 */ said?: string; /** 全画面の公開を流したラウンド */ played?: number; reveal?: HTMLElement; revealRound?: number; revealDone?: boolean; /** 選んだ直後の門（札を一瞬光らせる） */ just?: { gate: Gate; at: number } }
 
@@ -144,7 +145,14 @@ function revealView(v: CgView, ui: MatchUi, L: Local): HTMLElement {
   // 全画面の公開を見終えてから結果の表と一言を出す（見ている間に次へ進めない）
   if (L.played !== round) {
     L.played = round;
-    void playGateReveal(v, round, (id) => ui.name(id)).then(finish);
+    // 会場の時間で遊んだ時は、全員をホールのスクリーンの前へ集めてから、スクリーンを全画面に広げて公開（2026-12-12 本人）
+    void (async () => {
+      if (ui.hallMode) await gatherForReveal(v);
+      const shown = playGateReveal(v, round, (id) => ui.name(id));
+      if (ui.hallMode) endRevealZoom();
+      await shown;
+      finish();
+    })();
   } else finish();
   return wrap;
 }

@@ -137,6 +137,13 @@ export interface CgState extends TjHolder {
   players: CharId[];
   /** 主人公がそのラウンドに「組む」で仲間にした人（ラウンド → 顔ぶれ。2026-12-12：組む＝仲間になるだけ、門は会議で決める） */
   heroTeam?: Record<number, CharId[]>;
+  /**
+   * 会場の時間で全員が決定した（2026-12-12 本人「確定したらカウントダウン10秒から」）。会場では全員の決定ですぐ公開せず、
+   * 画面側が残り時間を 10 秒に縮め、締切（unhold）で公開する。ラウンドごとに消す
+   */
+  allSet?: boolean;
+  /** 締切が来た：次に全員がそろった時点で公開する（unhold で立てる） */
+  closing?: boolean;
   round: number;
   phase: 'brief' | 'talk' | 'reveal' | 'done';
   conf: RoundConf[];
@@ -431,6 +438,8 @@ function lock(s: CgState): void {
   }
   s.history.push({ picks, counts, over, gain, auto });
   s.phase = 'reveal';
+  s.allSet = false;
+  s.closing = false;
   s.ready = Object.fromEntries(s.players.map((p) => [p, false]));
   if (s.waiting) s.waiting = {};
 }
@@ -440,6 +449,8 @@ function startRound(s: CgState): void {
   s.pick = Object.fromEntries(s.players.map((p) => [p, null]));
   s.ready = Object.fromEntries(s.players.map((p) => [p, false]));
   s.acted = {};
+  s.allSet = false;
+  s.closing = false;
   if (s.waiting) s.waiting = {};
 }
 
@@ -1370,7 +1381,22 @@ export const CG: MatchEngine<CgState, CgMove, CgView> = {
         return;
       }
     }
-    if (s.players.every((x) => s.ready[x])) lock(s);
+    if (s.players.every((x) => s.ready[x])) {
+      // 会場の時間：全員の決定ではまだ公開しない（画面側が 10 秒のカウントダウンにし、締切で公開する）
+      if (s.live && !s.closing) s.allSet = true;
+      else lock(s);
+    }
+  },
+  /**
+   * 締切。全員がもう決定済みなら、主人公の決定をいったん外す（このあと matchui が主人公の手を出し、そろって公開になる）。
+   * 締切の処理の中で先に公開にすると、続けて主人公の「公開を見た」まで自動で出て公開が飛ぶため
+   */
+  unhold(s) {
+    if (!s.live || s.phase !== 'talk') return;
+    s.closing = true;
+    if (!s.players.every((x) => s.ready[x])) return;
+    if (s.players.includes('hero')) s.ready.hero = false;
+    else lock(s);
   },
   view: viewOf,
   ai: cgAi,

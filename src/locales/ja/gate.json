@@ -54,8 +54,8 @@
   "cg.decide": "{gate}で決定",
   "cg.decideNone": "門を押してから決定",
   "cg.decidedToast": "「{gate}」で決定しました",
-  "cg.decideNote": "決定しなくても、締切の時に押していた門になります。全員が決定すると、締切を待たずに公開へ進みます。",
-  "cg.decidedNote": "決定済み。ほかの全員が決定すると公開へ進みます。取り消せば、話す・選び直すができます。",
+  "cg.decideNote": "決定しなくても、締切の時に押していた門になります。全員が決定すると残り10秒になり、そのあと公開です。",
+  "cg.decidedNote": "決定済み。全員が決定すると残り10秒で公開です。取り消せば、話す・選び直すができます。",
   "cg.cmdTeam": "組む",
   "cg.teamFull": "組めるのは1ラウンドに{n}人までです",
   "cg.teamRefused": "{name}には、このラウンドは断られました",
@@ -87,5 +87,7 @@
   "cgmt.trust": "信用 {a}/{b}",
   "cgmt.trustNone": "信用 —",
   "cgmt.mySteerOk": "あなたが{name}に{gate}を勧めた：乗ると言った",
-  "cgmt.mySteerNg": "あなたが{name}に{gate}を勧めた：乗らなかった"
+  "cgmt.mySteerNg": "あなたが{name}に{gate}を勧めた：乗らなかった",
+  "cg.allSet": "全員が決定しました。{n}秒後に公開します（それまでは取り消せます）",
+  "cgw.reveal": "一斉公開"
 }

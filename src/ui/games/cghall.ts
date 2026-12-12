@@ -16,7 +16,7 @@ import { gateLine, gateName } from '../../core/day1proto';
 import { buildCtx, stepNpcs } from '../../core/runner';
 import { rel, rngOf, shortName } from '../../core/state';
 import type { MatchSlot } from '../../core/types';
-import type { CharId, NpcId } from '../../data/characters';
+import { ALL_IDS, type CharId, type NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { boardVerdict, canOffer, CAPPED, capOf, membersOf, ptsOf, CG, CG_DEAL, CG_DESK, CG_ROUNDS, GATES, paidDealOf, shunsOf, type BoardVerdict, type CgMove, type CgOffer, type CgState, type CgView, type Gate } from '../../matches/cg';
 import { moodOf, murmurKey } from '../../matches/talkcore';
@@ -26,9 +26,11 @@ import { consultScore, roomById, STRATEGY_ROOMS, type StrategyRoom } from '../..
 import { ROOMS } from '../../world/maps';
 import { distToMeeting, isMeetingRoom, MEETING_MAPS, walkOutOfMeeting, walkToMeeting } from '../../world/meeting';
 import { intelLine, intelView, myTotalText, openCgInfo } from './cginfo';
-import { dirTo, enterDoor, moveActor, setPathTo, setRouteTo, speedOf } from '../../world/sim';
+import { dirTo, enterDoor, moveActor, placeIn, setPathTo, setRouteTo, speedOf } from '../../world/sim';
+import { GATHER_HERO, GATHER_ROWS, HALL_SCREEN } from '../../world/hallspots';
+import { releaseZoom, screenZoom } from '../asmbrief';
 import { face, icon, stepButton } from '../art';
-import { button, choose, clear, closeLayer, closeX, h, openLayer, toast, type Layer } from '../dom';
+import { button, choose, clear, closeLayer, closeX, fade, h, openLayer, toast, type Layer } from '../dom';
 import { setScreenProvider } from '../worldscreen';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
@@ -115,6 +117,50 @@ function gateWall(v: CgView): HTMLElement {
         h('div', { class: 'cgw-cap' }, cap === Infinity ? t('cgs.free') : t('cgs.cap', { n: cap })));
     })));
 }
+
+/**
+ * 公開の前に、全員をゲームホールの大型スクリーンの前へ集める（2026-12-12 本人「結果は必ず全員ゲームホールのフルスクリーン前に強制移動で
+ * 今まで通りの発表の仕方」）。暗転 → 主人公は真ん中の一番前、NPC は後ろの 2 列でスクリーンを向く → スクリーンが全画面へ広がる。
+ * 戻ったら公開（playGateReveal）を開き、そのあと releaseZoom() で幕を消す（呼び出し側）
+ */
+export async function gatherForReveal(v: CgView): Promise<void> {
+  const s = G.state!;
+  const HALL = 'main_arena';
+  // 締切の描き直しは会場（ホール）を閉じる前に来る。会場が閉じて競技の画面が開くのを待ってから（先に動かすと、会場の後始末で戻される）
+  for (let i = 0; i < 40 && (G.hall || !document.querySelector('.layer.match')); i++) await new Promise((r) => setTimeout(r, 50));
+  const matchEl = document.querySelector<HTMLElement>('.layer.match');
+  if (matchEl) matchEl.style.visibility = 'hidden';
+  G.fieldVisible = true;
+  await fade(true, 300);
+  const npcs = v.players.filter((p) => p !== 'hero' && s.actors[p]?.alive).sort((p, q) => ALL_IDS.indexOf(p) - ALL_IDS.indexOf(q));
+  const put = (id: CharId, at: { x: number; y: number }) => {
+    const a = s.actors[id];
+    if (!a) return;
+    placeIn(s, id, HALL, at);
+    a.pos.dir = 'up';
+    a.goal = undefined;
+    a.bubble = undefined;
+    a.busyUntil = 0;
+  };
+  if (v.players.includes('hero')) put('hero', GATHER_HERO);
+  npcs.forEach((id, i) => put(id, { x: GATHER_ROWS[i % GATHER_ROWS.length][0], y: GATHER_ROWS[i % GATHER_ROWS.length][1] }));
+  setScreenProvider(HALL, () => ({ key: `cg-close:${v.round}`, build: () => gateWall(v) }));
+  G.fieldVisible = true;
+  G.camFocus = { x: HALL_SCREEN.x, y: HALL_SCREEN.y };
+  await fade(false, 300);
+  await new Promise((r) => setTimeout(r, 1100));
+  try {
+    await screenZoom('CROWN GATE', 'in', { order: t('cgw.round', { n: v.round + 1, max: v.rounds }), sub: t('cgw.reveal') });
+  } finally {
+    G.camFocus = null;
+    G.fieldVisible = false;
+    setScreenProvider(HALL, null);
+    if (matchEl) matchEl.style.visibility = '';
+  }
+}
+
+/** 公開の全画面が開いた後に、広がったスクリーンの幕を消す */
+export const endRevealZoom = releaseZoom;
 
 /** クラウン・ゲートの会場の時間の部品を作る（ラウンドごとに作り直す） */
 export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
@@ -205,6 +251,12 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 
   const move = (dt: number) => {
     if (!live()) return;
+    // 全員が決定した：残りを 10 秒にして締切へ（2026-12-12 本人「確定したらカウントダウン10秒から」）。10 秒の間は取り消し・選び直しができる
+    if (st().allSet && slot.stageLeft > ALL_SET_MS) {
+      slot.stageLeft = ALL_SET_MS;
+      Sound.se('notice');
+      toast(t('cg.allSet', { n: ALL_SET_MS / 1000 }), 'info', 4000);
+    }
     // 真同盟の相手と約束した門：主人公の選択をその門にそろえる（約束と食い違う選択のまま締切にならないように）
     const sw = swornGate(view());
     if (sw && view().myPick !== sw.gate && CG.validate(st(), 'hero', { t: 'pick', gate: sw.gate })) {
@@ -1103,6 +1155,8 @@ export function cgHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 const NPC_MEET_MS = 22_000;
 /** 1 ラウンドに主人公が組める人数（自分を入れて 3 人。赤 2・青 3 の定員で、4 人組は自分たちだけであふれやすい） */
 const TEAM_MAX = 2;
+/** 全員が決定した後、公開までの秒数（ms） */
+const ALL_SET_MS = 10_000;
 /** 1 ラウンドに NPC が話しかけに来る回数の上限（ほかの話は、こちらから話しかければ「答える」で聞ける） */
 const MAX_APPROACH = 3;
 /** 未選択の時に催促を始める残り時間 */

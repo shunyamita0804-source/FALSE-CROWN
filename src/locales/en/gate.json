@@ -54,8 +54,8 @@
   "cg.decide": "Lock in {gate}",
   "cg.decideNone": "Pick a gate first",
   "cg.decidedToast": "Locked in \"{gate}\"",
-  "cg.decideNote": "Even if you don't lock in, the gate you have picked at the deadline counts. Once everyone locks in, the reveal starts early.",
-  "cg.decidedNote": "Locked in. The reveal starts once everyone else locks in. Unlock to keep talking or change your gate.",
+  "cg.decideNote": "Even if you don't lock in, the gate you have picked at the deadline counts. Once everyone locks in, the clock drops to 10 seconds before the reveal.",
+  "cg.decidedNote": "Locked in. Once everyone locks in, the reveal comes 10 seconds later. Unlock to keep talking or change your gate.",
   "cg.cmdTeam": "Team up",
   "cg.teamFull": "You can team up with up to {n} people per round",
   "cg.teamRefused": "{name} turned you down this round",
@@ -87,5 +87,7 @@
   "cgmt.trust": "Trust {a}/{b}",
   "cgmt.trustNone": "Trust —",
   "cgmt.mySteerOk": "You recommended {gate} to {name}: they agreed",
-  "cgmt.mySteerNg": "You recommended {gate} to {name}: they didn't bite"
+  "cgmt.mySteerNg": "You recommended {gate} to {name}: they didn't bite",
+  "cg.allSet": "Everyone has decided. Reveal in {n} seconds (you can still change until then).",
+  "cgw.reveal": "Reveal"
 }

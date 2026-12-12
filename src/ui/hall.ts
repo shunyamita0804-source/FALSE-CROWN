@@ -296,7 +296,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       screenBtn.classList.toggle('urge', !!urge);
       clear(note);
       if (urge) note.append(h('div', { class: 'hall-urge' }, urge));
-      if (isReady) note.append(h('div', { class: 'hall-wait' }, t('hall.waiting', { n: hooks.waitingFor?.() ?? 0 })));
+      if (isReady) { const n = hooks.waitingFor?.() ?? 0; note.append(h('div', { class: 'hall-wait' }, n > 0 ? t('hall.waiting', { n }) : t('hall.allSet'))); }
       for (const l of hooks.notes(waiting)) if (!shown.has(l)) { shown.add(l); toastQueue.push(l); }
       const now = performance.now();
       if (now >= toastUntil) {

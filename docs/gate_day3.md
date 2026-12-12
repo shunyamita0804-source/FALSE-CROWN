@@ -49,3 +49,10 @@
 - 台詞：gate_lines.json に team_* / plan_* / help_* / *_distrust を 15 人分（npc_08・npc_12 は共通文）。英語は共通文だけ。
 - 確認：scripts/check-gate-side.cjs（ブラウザ、iPhone 横画面相当）。実機は未確認。
 - 次（別PR）：「次のラウンドは言うことを聞く」の貸し借り。
+
+## 相談の長さ・全員決定の10秒・公開前の集合（v0.188.0、2026-12-12 23:41 本人）
+
+- 相談（考える・動く時間）は1ラウンド 180 秒 → 300 秒（data/day1_proto.json の consultSec）。本人「一回一回をじっくりやっていくゲーム」。NPC が決める時刻は長さに比例して伸びる（cghall の releaseDone）。
+- 全員が決定したら残りを 10 秒に（cghall の move、ALL_SET_MS）。その 10 秒は取り消し・選び直しができる。会場の時間では全員の決定ですぐ公開せず `CgState.allSet` を立て、締切（`CG.unhold`）で公開する。締切の中で先に公開にすると、続けて主人公の「公開を見た」まで自動で出て公開が飛ぶため、unhold は主人公の決定をいったん外し、matchui が出す主人公の手でそろって公開になる（tests/cg_countdown_1212）。自動対戦（会場でない時）は今まで通りすぐ公開。
+- 公開の前に全員をホールのスクリーン前へ（`gatherForReveal`）：暗転 → 主人公は真ん中の一番前、NPC は後ろの2列でスクリーンを向く（会議室・受付にいても）→ 約1秒見せる → スクリーンが全画面へ広がる（アセンブルパズルの説明と同じ screenZoom）→ 今まで通りの公開（playGateReveal）。
+- 確認：scripts/check-gate-countdown.cjs（ブラウザ）。実機は未確認。
