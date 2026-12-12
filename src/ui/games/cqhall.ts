@@ -8,6 +8,8 @@ import { screenBox } from '../../display/viewport';
 import { requestRender } from '../../display/renderGate';
 import { tn } from '../../npc/speech';
 import { Sound } from '../../audio/audio';
+import { Input } from '../../input/InputState';
+import { closeTalkLayers } from '../hall';
 import { ccGroup } from '../../matches/cc';
 import { CQ, CQ_CONF, CQ_NAME, cqAi, cqSubmit, cqTeam, cqTick, cqValid, cqView, type QuizMove, type QuizState } from '../../matches/cq';
 import { setFieldRules } from '../../world/fieldrules';
@@ -21,6 +23,8 @@ import { setWorldCanvas } from '../worldcanvas';
 import { digits, quizLeft, renderCq } from './cq';
 const roomId = (n: number) => `cq_room_${n + 1}`;
 const doorX = [3, 7, 12, 16];
+const CORRIDOR = 'cq_corridor';
+const physicalRoom = (g: QuizState['teams'][number]) => g.room === 4 && ['feedback', 'corridor', 'midway'].includes(g.step) ? CORRIDOR : roomId(Math.min(9, g.room));
 export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const game = G.state!,
     s = slot.state as QuizState,
@@ -35,11 +39,12 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     lastPaint = '',
     panelKey = '',
     lastSave = s.t;
-  const arena = () => s.phase === 'playing';
+  let lastSpin = -1;
+  const arena = () => !!cqTeam(s, 'hero')?.entered;
   const heroTeam = () => cqTeam(s, 'hero');
   ui.local.cqFastForward = () => {
     const g = heroTeam();
-    for (let i = 0; i < 9000 && !dead && s.phase === 'playing' && (g?.step === 'finished' || g?.step === 'bulletin' && !s.bulletin); i++) move(100);
+    for (let i = 0; i < 9000 && !dead && s.phase !== 'done' && (g?.step === 'finished' || g?.step === 'bulletin' && !s.bulletin); i++) move(100);
   };
   const originalDoors = ROOMS.reception.doors;
   const rear = originalDoors.find(d => d.id === 'to_quest')!;
@@ -68,13 +73,7 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       block: [],
       doors: [],
       props: [],
-      inspects: [...doorX.map((x, i) => ({
-        id: `cq_door_${i}`,
-        x,
-        y: 4,
-        text: '',
-        event: `quest_cq_door:${i}`
-      })), {
+      inspects: [{
         id: 'cq_screen',
         x: 10,
         y: 5,
@@ -90,9 +89,9 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     setWorldPanel(`cq-source-${n}`, {
       room,
       rect: {
-        x: 300,
+        x: n === 0 ? 82 : 300,
         y: 20,
-        w: 800,
+        w: n === 0 ? 1116 : 800,
         h: 230
       },
       base: {
@@ -102,11 +101,11 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       get: () => {
         const g = heroTeam();
         return g && g.room === n && !['doors', 'feedback'].includes(g.step) ? {
-          key: `${n}:${g.step}`,
+          key: `${n}:${g.step}:${s.bulletin?.join(',') ?? ''}`,
           build: () => h('div', {
             class: 'cq-screen-anchor',
             style: 'width:800px;height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#e5d2a4;font-size:36px;font-family:sans-serif;box-sizing:border-box'
-          }, h('b', null, g.step === 'bulletin' ? 'チーム進捗速報' : g.step === 'answer' ? '問題を再開する' : g.step === 'memorize' ? '画像を覚えましょう' : 'カテゴリを選びましょう'), h('span', null, `第${n + 1}室 · 論理 ／ 記憶 ／ 観察 ／ 数理`), h('small', {
+          }, h('b', null, g.step === 'bulletin' ? 'チーム進捗速報' : g.step === 'answer' ? '問題を再開する' : g.step === 'memorize' ? '画像を覚えましょう' : 'カテゴリを抽選します'), h('span', null, g.step === 'bulletin' ? s.bulletin ? s.bulletin.map((n, i) => `${['赤', '青', '緑'][i]} ${n}/4問`).join('　／　') : '前半4問の結果を集計中' : `第${n + 1}室 · 論理 ／ 記憶 ／ 観察 ／ 数理`), h('small', {
             style: 'font-size:27px'
           }, 'スクリーンを見る'))
         } : null;
@@ -179,20 +178,89 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             c.clip();
             c.translate(0, -lift * 255);
             c.fillStyle = '#0a1322';
-            c.fillRect(300, 20, 800, 230);
+            c.fillRect(n === 0 ? 82 : 300, 20, n === 0 ? 1116 : 800, 230);
             c.strokeStyle = '#d0b678';
             c.lineWidth = 8;
-            c.strokeRect(300, 20, 800, 230);
+            c.strokeRect(n === 0 ? 82 : 300, 20, n === 0 ? 1116 : 800, 230);
             c.restore();
             c.fillStyle = '#c9b984';
             c.font = '19px sans-serif';
             c.textAlign = 'center';
             c.fillText(`ROOM ${String(n + 1).padStart(2, '0')} / 10`, 640, 720);
+            c.fillStyle = '#0a111d';
+            c.fillRect(580, 730, 120, 38);
+            c.strokeStyle = '#b79b62';
+            c.strokeRect(580, 730, 120, 38);
           }
         };
       }
     });
   }
+  ROOMS[CORRIDOR] = {
+    id: CORRIDOR,
+    name: '四択の回廊 · 中間の廊下',
+    floor: '1F',
+    area: 'ground',
+    theme: 'arena',
+    w: 36,
+    h: 12,
+    image: 'ui/cc/prototype',
+    ghost: true,
+    walk: [[1, 5, 34, 9]],
+    block: [],
+    doors: [],
+    props: [],
+    inspects: [],
+    ambient: 1,
+    spots: [{
+      x: 16,
+      y: 7
+    }]
+  };
+  setWorldCanvas('cq-corridor', {
+    room: CORRIDOR,
+    rect: {
+      x: 0,
+      y: 0,
+      w: 2304,
+      h: 768
+    },
+    base: {
+      w: 2304,
+      h: 768
+    },
+    depth: .1,
+    get: () => ({
+      key: 'corridor-v1',
+      draw(c, w, H) {
+        c.fillStyle = '#172636';
+        c.fillRect(0, 0, w, H);
+        c.fillStyle = '#384b5a';
+        c.fillRect(0, 300, w, 340);
+        c.strokeStyle = '#ab9366';
+        c.lineWidth = 4;
+        c.strokeRect(64, 280, w - 128, 380);
+        for (let x = 170; x < w; x += 240) {
+          c.fillStyle = '#23384d';
+          c.fillRect(x, 70, 55, 230);
+          c.fillStyle = '#d4b47c';
+          c.fillRect(x + 15, 105, 25, 60);
+          c.strokeStyle = '#65798a';
+          c.beginPath();
+          c.moveTo(x, 300);
+          c.lineTo(x, 640);
+          c.stroke();
+        }
+        c.fillStyle = '#07121f';
+        c.fillRect(w - 155, 320, 100, 260);
+        c.strokeStyle = '#cab17c';
+        c.strokeRect(w - 155, 320, 100, 260);
+        c.fillStyle = '#ead7ae';
+        c.font = '28px sans-serif';
+        c.fillText('第5室へ', w - 195, 280);
+      }
+    })
+  });
   const resize = () => {
     for (const [side, v] of Object.entries(screenBox().safe)) document.body.style.setProperty(`--cq-safe-${side}`, `${v}px`);
   };
@@ -213,7 +281,7 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (dead || !cqValid(s, id, m)) return;
     cqSubmit(s, id, m);
     CQ.settle?.(game, s);
-    Sound.se('confirm');
+    Sound.se(m.t === 'event' ? 'page' : m.t === 'voteLeader' ? 'confirm' : 'select');
     save();
     paint(true);
   }
@@ -221,7 +289,7 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!body) return;
     const v = cqView(s, 'hero'),
       g = v.team;
-    const key = JSON.stringify([v.phase, g, Object.entries(v.p).map(([id, p]) => [id, p.choice, p.locked, p.categories, p.correct, p.confidence]), v.bulletin, v.scores, game.actors.hero.pieces, ui.local.cqWindow, g?.step === 'memorize' ? Math.ceil(quizLeft(v) / 1000) : null]);
+    const key = JSON.stringify([v.phase, g, Object.entries(v.p).map(([id, p]) => [id, p.choice, p.locked, p.categories, p.correct, p.confidence]), v.bulletin, v.scores, game.actors.hero.pieces, ui.local.cqWindow, ui.local.cqNominee, g?.step === 'category' ? Math.floor(s.t / 120) : g?.step === 'study' || g?.step === 'memorize' ? Math.floor(s.t / 1000) : null]);
     if (panelKey === key) return;
     panelKey = key;
     const proxy = {
@@ -248,7 +316,7 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   async function panel(source?: DOMRect) {
     if (dead || dialog) return;
     body = h('div', {
-      class: `cq-overlay ${['feedback', 'bulletin', 'finished'].includes(heroTeam()?.step ?? '') ? 'cq-medium' : ''}`
+      class: `cq-overlay ${['bulletin', 'finished'].includes(heroTeam()?.step ?? '') ? 'cq-medium' : ''}`
     });
     dialog = openLayer(body, {
       name: 'cqPanel',
@@ -278,32 +346,33 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   }
   function placeTeam() {
     const g = heroTeam();
-    if (!g || g.room >= 10) return;
+    if (!g) return;
     for (const [i, id] of g.ids.entries()) {
-      placeIn(game, id, roomId(g.room), {
-        x: 8 + i * 2,
-        y: 8
+      placeIn(game, id, physicalRoom(g), {
+        x: physicalRoom(g) === CORRIDOR ? 2 + i : 8 + i * 2,
+        y: physicalRoom(g) === CORRIDOR ? 7 : 8
       });
       game.actors[id].goal = undefined;
     }
     setFieldRules({
-      room: roomId(g.room),
-      canStep: () => !busy && g.step !== 'memorize',
+      room: physicalRoom(g),
+      canStep: () => !busy && !['study', 'memorize', 'arrival', 'feedback', 'midway'].includes(g.step),
       visible: id => g.ids.includes(id)
     });
     requestRender();
   }
   async function enter() {
-    if (busy || s.phase !== 'entry') return;
+    if (busy || heroTeam()?.step !== 'depart') return;
     busy = true;
     close();
-    await fade(true, 170, '第1室');
+    await fade(true, 300, '三人で第1室へ');
     if (dead) return;
     act('hero', {
       t: 'enter'
     });
     placeTeam();
-    await fade(false, 180);
+    Sound.se('latch');
+    await fade(false, 260);
     busy = false;
     paint(true);
   }
@@ -311,7 +380,7 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const g = heroTeam();
     if (!g || busy) return;
     const pos = game.actors.hero.pos;
-    if (pos.room !== roomId(g.room) || Math.hypot(pos.x - doorX[choice], pos.y - 4) > 2) {
+    if (pos.room !== physicalRoom(g) || Math.hypot(pos.x - doorX[choice], pos.y - 4) > 2) {
       toast('扉の前まで移動してください。');
       return;
     }
@@ -324,19 +393,21 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
     busy = true;
     Sound.se('doorOpen');
-    await fade(true, 160, '答え合わせ');
+    close();
+    await fade(true, 300, g.room === 3 ? '中間の廊下へ' : g.room === 9 ? '最終結果へ' : `第${g.room + 2}室へ`);
     if (dead) return;
     act('hero', {
       t: 'door',
       choice
     });
-    await fade(false, 160);
+    Sound.se('latch');
+    await fade(false, 260);
     busy = false;
     await panel();
   }
   function paint(force = false) {
     const g = heroTeam(),
-      key = `${s.phase}:${g?.room}:${g?.step}`;
+      key = `${s.phase==='done'?'done':g?'team':s.phase}:${g?.room}:${g?.step}`;
     controls.hidden = !arena() || !!dialog;
     if (shown !== key) {
       const old = shown,
@@ -344,9 +415,11 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
         oldRoom = old.split(':')[1];
       shown = key;
       close();
+      if (g && !g.entered && ['rally', 'council', 'pledge'].includes(g.step)) void panel();
+      if (g?.step === 'depart') closeTalkLayers();
       if (arena() && g) {
-        if (game.actors.hero.pos.room !== roomId(g.room) && g.room < 10) placeTeam();
-        if (g.step === 'doors') Sound.se('notice');else if (g.step === 'feedback' || g.step === 'finished' || wasOpen && oldRoom === String(g.room) && !['waiting', 'bulletin'].includes(g.step)) void panel();
+        if (game.actors.hero.pos.room !== physicalRoom(g)) placeTeam();
+        if(g.step==='doors')Sound.se('doorOpen');else{if(g.step==='study'||g.step==='answer')Sound.se('gong');if(['arrival','study','answer','feedback','midway','finished'].includes(g.step)||wasOpen&&oldRoom===String(g.room)&&!['waiting','bulletin','corridor'].includes(g.step))void panel();}
       }
       if (old && s.phase === 'done') {
         close();
@@ -355,22 +428,23 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       requestRender();
       save();
     }
+    if (g?.step === 'category') {
+      const spin = Math.floor((s.t - g.at) / 240);
+      if (spin !== lastSpin && s.t < g.rouletteAt) {
+        lastSpin = spin;
+        Sound.se('tick');
+      }
+    }
     const paintKey = `${s.seq}:${Math.floor(s.t / 1000)}:${g?.step === 'doors' ? Math.min(12, Math.floor((s.t - g.at) / 75)) : 0}`;
     if (!force && paintKey === lastPaint) return;
     lastPaint = paintKey;
     controls.hidden = !arena() || !!dialog;
     const list = h('div');
-    if (g?.step === 'doors') {
-      const near = doorX.findIndex(x => Math.hypot(game.actors.hero.pos.x - x, game.actors.hero.pos.y - 4) <= 2);
-      if (near >= 0) list.append(button(`${digits[near]}の扉に入る`, () => void pass(near), {
-        kind: 'primary',
-        disabled: s.t - g.at < CQ_CONF.provisional.liftMs
-      }));
-    } else if (arena()) list.append(button(g?.step === 'bulletin' ? '速報を見る' : 'スクリーンを見る', () => void screenPanel()));
+    if (arena() && g && !['doors', 'corridor', 'midway', 'feedback', 'arrival', 'finished'].includes(g.step)) list.append(button(g.step === 'bulletin' ? '速報を見る' : 'スクリーンを見る', () => void screenPanel()));
     if (controls.innerHTML !== list.innerHTML) controls.replaceChildren(...list.childNodes);
     if (dialog) drawPanel();
     if (g?.step === 'doors' && s.t - g.at < CQ_CONF.provisional.liftMs + 150) requestRender();
-    G.guide = s.phase === 'entry' ? {
+    G.guide = heroTeam()?.step === 'depart' ? {
       to: game.actors.hero.pos.room === 'reception' ? roomId(0) : 'reception',
       label: '受付の奥から第1室へ'
     } : null;
@@ -383,16 +457,23 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     cqTick(s, dt);
     const f = s.formation;
     for (const id of npcs) {
+      const team = cqTeam(s, id);
       if (s.phase !== 'entry' && s.phase !== 'done' && s.t >= s.p[id].next) {
-        s.p[id].next = s.t + (s.phase === 'forming' ? 2200 : CQ_CONF.provisional.npcThinkMs);
+        s.p[id].next = s.t + (team ? CQ_CONF.provisional.npcThinkMs : 7500 + npcs.indexOf(id) * 200);
         const m = cqAi(cqView(s, id), ctx(id));
-        if (cqValid(s, id, m)) {
+        const npcEntry = m.t === 'enter';
+        const canEnter = npcEntry ? !!team && !team.ids.includes('hero') && game.actors[id].pos.room === 'reception' && game.actors[id].pos.y <= 3 : true;
+        if (canEnter && cqValid(s, id, m)) {
           cqSubmit(s, id, m);
           CQ.settle?.(game, s);
+          if (npcEntry && team) team.ids.forEach((other, i) => placeIn(game, other, physicalRoom(team), {
+            x: 8 + i * 2,
+            y: 8
+          }));
         }
       }
       const a = game.actors[id];
-      if (!arena()) {
+      if (!team?.entered) {
         const group = ccGroup(f, id);
         if (group.length === 3) {
           if (a.pos.room !== 'reception' && a.goal?.note !== 'cq_wait') {
@@ -405,14 +486,43 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             setRouteTo(game, a, 'reception');
           } else if (a.pos.room === 'reception' && !a.path.length && !a.step) {
             const i = npcs.indexOf(id);
-            setPathTo(game, a, (i < 4 ? 2 : 15) + i % 2 * 2, 5 + Math.floor(i % 4 / 2) * 2);
+            if (team?.step === 'depart') setPathTo(game, a, 9 + i % 2, 2);else setPathTo(game, a, (i < 4 ? 2 : 15) + i % 2 * 2, 5 + Math.floor(i % 4 / 2) * 2);
           }
         } else if (f.invites.some(i => i.from === id && i.to === 'hero') && a.pos.room === game.actors.hero.pos.room && !a.step) setPathTo(game, a, game.actors.hero.pos.x + 1, game.actors.hero.pos.y);
         moveActor(game, a, dt, speedOf(id));
       } else if (heroTeam()?.ids.includes(id) && !topLayer()) {
         const hero = game.actors.hero;
-        if (a.pos.room === hero.pos.room && !a.path.length && !a.step && Math.hypot(a.pos.x - hero.pos.x, a.pos.y - hero.pos.y) > 3) setPathTo(game, a, Math.max(1, Math.min(18, hero.pos.x + (id === heroTeam()!.ids[0] ? -1 : 1))), Math.max(4, Math.min(10, hero.pos.y + 1)));
+        if (a.pos.room === hero.pos.room && !a.path.length && !a.step && Math.hypot(a.pos.x - hero.pos.x, a.pos.y - hero.pos.y) > 3) setPathTo(game, a, Math.max(1, Math.min((ROOMS[hero.pos.room]?.w ?? 20) - 2, hero.pos.x + (id === heroTeam()!.ids[0] ? -1 : 1))), Math.max(4, Math.min(10, hero.pos.y + 1)));
         moveActor(game, a, dt, speedOf(id));
+      }
+    }
+    const hg = heroTeam(),
+      hero = game.actors.hero;
+    if (hg?.step === 'depart' && !topLayer() && !busy && hero.pos.room === 'reception' && hero.pos.y <= 2.7 && hero.pos.x >= 8 && hero.pos.x <= 11 && (Input.isDown('up') || (Input.stickVector()?.y ?? 0) < -.3)) void enter();
+    if (hg?.entered && !topLayer() && !busy) {
+      if (hg.step === 'doors' && s.t - hg.at >= CQ_CONF.provisional.liftMs && hg.selected !== null && Math.abs(hero.pos.x - doorX[hg.selected]) <= 1.2 && hero.pos.y <= 4.6 && (Input.isDown('up') || (Input.stickVector()?.y ?? 0) < -.3)) void pass(hg.selected);
+      if (hg.step === 'corridor') {
+        if (!hg.midpoint && hero.pos.x >= 16) {
+          act('hero', {
+            t: 'trail',
+            exit: false
+          });
+        } else if (hg.midpoint && hero.pos.x >= 32) {
+          void (async () => {
+            busy = true;
+            Sound.se('doorOpen');
+            await fade(true, 300, '第5室 · 中間発表');
+            if (dead) return;
+            act('hero', {
+              t: 'trail',
+              exit: true
+            });
+            placeTeam();
+            Sound.se('latch');
+            await fade(false, 260);
+            busy = false;
+          })();
+        }
       }
     }
     paint();
@@ -444,12 +554,14 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       x: 8 + i % 5 * 2,
       y: 8 + Math.floor(i / 5) * 2
     });
+    setWorldCanvas('cq-corridor', null);
+    delete ROOMS[CORRIDOR];
     G.guide = null;
   }
   return {
-    title: () => `${CQ_NAME} · ${s.phase === 'forming' ? 'チーム結成' : s.phase === 'entry' ? '受付奥へ' : `第${Math.min(10, (heroTeam()?.room ?? 0) + 1)}室`}`,
-    timeText: () => s.phase === 'forming' ? '時間制限なし' : s.phase === 'entry' ? '全員集合' : heroTeam()?.step === 'category' || heroTeam()?.step === 'answer' || heroTeam()?.step === 'memorize' ? fmtTime(quizLeft(cqView(s, 'hero'))) : heroTeam()?.step === 'waiting' ? 'スクリーンで開始' : '回答を確認',
-    notes: () => s.phase === 'forming' ? [ccGroup(s.formation, 'hero').length === 3 ? '受付で仲間を待ちましょう。' : '仲間に近づいて誘うか、届いた誘いに返答。', ...s.formation.invites.filter(i => i.to === 'hero').map(i => `${name(i.from)}からチームへの誘い`)] : heroTeam()?.step === 'waiting' ? ['スクリーンを操作してカテゴリを選びましょう。'] : heroTeam()?.step === 'doors' ? [`回答は${digits[heroTeam()!.selected!]}。開いた扉の前まで歩いて入ってください。`] : [],
+    title: () => `${CQ_NAME} · ${!heroTeam() ? 'チーム結成' : !arena() ? 'チームの相談・受付へ' : `第${Math.min(10, (heroTeam()?.room ?? 0) + 1)}室`}`,
+    timeText: () => !heroTeam() ? '時間制限なし' : s.phase === 'entry' ? '全員集合' : heroTeam()?.step === 'study' || heroTeam()?.step === 'category' || heroTeam()?.step === 'answer' || heroTeam()?.step === 'memorize' ? fmtTime(quizLeft(cqView(s, 'hero'))) : heroTeam()?.step === 'waiting' ? 'スクリーンで開始' : '回答を確認',
+    notes: () => !heroTeam() ? [ccGroup(s.formation, 'hero').length === 3 ? '受付で仲間を待ちましょう。' : '仲間に近づいて誘うか、届いた誘いに返答。', ...s.formation.invites.filter(i => i.to === 'hero').map(i => `${name(i.from)}からチームへの誘い`)] : heroTeam()?.step === 'waiting' ? ['スクリーンを操作してカテゴリ抽選を始めましょう。'] : heroTeam()?.step === 'corridor' ? ['廊下の奥へ歩いて進みましょう。後戻りはできません。'] : heroTeam()?.step === 'doors' ? [`回答は${digits[heroTeam()!.selected!]}。開いた扉へ歩き込んでください。`] : [],
     screenLabel: 'スクリーン',
     screenHidden: () => arena(),
     screenGuard: () => {
@@ -463,10 +575,10 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     ready: () => {},
     move,
     autoTalk: true,
-    approach: exclude => (s.phase === 'forming' ? s.formation.invites.find(i => i.to === 'hero' && !exclude?.includes(i.from as NpcId))?.from as NpcId : null) ?? null,
-    wants: id => s.phase === 'forming' && s.formation.invites.some(i => i.from === id && i.to === 'hero'),
+    approach: exclude => (!heroTeam() ? s.formation.invites.find(i => i.to === 'hero' && !exclude?.includes(i.from as NpcId))?.from as NpcId : null) ?? null,
+    wants: id => !heroTeam() && s.formation.invites.some(i => i.from === id && i.to === 'hero'),
     talk(id) {
-      if (s.phase !== 'forming') return [];
+      if (heroTeam()) return [];
       const incoming = s.formation.invites.some(i => i.from === id && i.to === 'hero');
       return incoming ? [{
         label: '一緒に組む',
@@ -528,7 +640,7 @@ export function cqHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }],
     door: (from, to) => {
       if (to === roomId(0)) {
-        if (s.phase === 'entry') void enter();else toast('3チームがそろってから入場します。');
+        if (heroTeam()?.step === 'depart') void enter();else toast('三人で代表を決めてから進みましょう。');
         return false;
       }
       return from === 'main_arena' && to === 'reception' || from === 'reception' && to === 'main_arena';

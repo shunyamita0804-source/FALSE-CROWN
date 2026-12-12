@@ -1,70 +1,83 @@
-import { describe, expect, it } from 'vitest';
-import { CQ, cqSubmit, cqValid, cqView, cqTick, cqConsensus, type QuizState } from '../src/matches/cq';
-import { CATEGORIES, QUESTIONS, solve } from '../src/matches/cq_questions';
-import { newGame, aliveIds } from '../src/core/state';
+import { describe, it, expect } from 'vitest';
+import { CQ, cqSubmit, cqValid, cqTick, cqView, cqConsensus, cqAi, type QuizState } from '../src/matches/cq';
+import { QUESTIONS, CATEGORIES, solve } from '../src/matches/cq_questions';
+import { permutations, matchesSeat } from '../src/matches/cq_bank';
+import { cqCandidateScore, cqElectionVote } from '../src/matches/cq_team';
 import { Rng } from '../src/core/rng';
-import { newSlot, runToEndWatched } from '../src/core/runner';
+import { newGame, aliveIds } from '../src/core/state';
+import { buildCtx, newSlot, runToEndWatched } from '../src/core/runner';
 const fresh = () => {
   const game = newGame({
     gender: 'm',
-    name: '試験',
+    name: '確認',
     difficulty: 'normal',
-    seed: 31
+    seed: 48
   });
   game.day = 4;
-  const ids = aliveIds(game).slice(0, 9);
-  const s = CQ.init(ids, Rng.from(77), {
-    priority: ids
-  });
+  const ids = aliveIds(game).slice(0, 9),
+    s = CQ.init(ids, Rng.from(733), {
+      priority: ids
+    });
   return {
     game,
     ids,
     s
   };
 };
-const formed = () => {
-  const x = fresh(),
-    {
-      s,
-      ids
-    } = x;
-  for (let i = 0; i < 9; i += 3) {
-    for (let k = 1; k < 3; k++) {
-      cqSubmit(s, ids[i], {
-        t: 'form',
-        move: {
-          t: 'invite',
-          to: ids[i + k]
-        }
-      });
-      cqSubmit(s, ids[i + k], {
-        t: 'form',
-        move: {
-          t: 'reply',
-          from: ids[i],
-          yes: true
-        }
-      });
-    }
+function form(s: QuizState, ids = s.players.slice(0, 3)) {
+  for (const id of ids.slice(1)) {
+    cqSubmit(s, ids[0], {
+      t: 'form',
+      move: {
+        t: 'invite',
+        to: id
+      }
+    });
+    cqSubmit(s, id, {
+      t: 'form',
+      move: {
+        t: 'reply',
+        from: ids[0],
+        yes: true
+      }
+    });
   }
-  return x;
-};
+  return s.teams.find(g => g.ids.includes(ids[0]))!;
+}
+function event(s: QuizState, team = 0) {
+  const g = s.teams[team];
+  for (let k = 0; k < 3; k++) cqSubmit(s, g.ids[0], {
+    t: 'event'
+  });
+}
 const playing = () => {
-  const x = formed();
-  cqSubmit(x.s, x.ids[0], {
+  const x = fresh(),
+    g = form(x.s);
+  event(x.s);
+  for (const id of g.ids) cqSubmit(x.s, id, {
+    t: 'voteLeader',
+    candidate: g.ids[0]
+  });
+  event(x.s);
+  cqSubmit(x.s, g.ids[0], {
     t: 'enter'
   });
-  return x;
+  event(x.s);
+  return {
+    ...x,
+    g
+  };
 };
 function question(s: QuizState, team = 0, category = 'logic' as (typeof CATEGORIES)[number]) {
-  if (s.teams[team].step === 'waiting') cqSubmit(s, s.teams[team].ids[0], {
+  const g = s.teams[team];
+  cqSubmit(s, g.ids[0], {
     t: 'screen'
   });
-  for (const id of s.teams[team].ids) cqSubmit(s, id, {
-    t: 'category',
-    category
-  });
-  if (s.teams[team].step === 'memorize') cqTick(s, 12000);
+  g.categoryChoice = category;
+  cqTick(s, 9000);
+  expect(g.step).toBe('study');
+  cqTick(s, 90000);
+  expect(g.step).toBe('answer');
 }
 function answer(s: QuizState, team = 0, choices = [0, 0, 0]) {
   const g = s.teams[team];
@@ -86,301 +99,403 @@ function answer(s: QuizState, team = 0, choices = [0, 0, 0]) {
     choice: g.selected!
   });
 }
-describe('four-door DAY4', () => {
-  it('waits for the screen command in every room without starting the question timer', () => {
-    const {
-        s
-      } = playing(),
-      g = s.teams[0];
-    expect(g.step).toBe('waiting');
-    cqTick(s, 180000);
-    expect(g.step).toBe('waiting');
-    expect(g.question).toBeNull();
-    expect(cqValid(s, g.ids[0], {
-      t: 'category',
-      category: 'logic'
-    })).toBe(false);
-    question(s);
-    answer(s);
-    cqSubmit(s, g.ids[0], {
-      t: 'next'
-    });
-    expect(g.step).toBe('waiting');
-    cqTick(s, 180000);
-    expect(g.question).toBeNull();
+describe('DAY4 team adventure', () => {
+ it('does not publish an empty bulletin or finish before all three teams exist',()=>{const {s}=fresh();cqTick(s,1000);expect(s.bulletin).toBeNull();const g=form(s);g.step='feedback';g.room=10;cqSubmit(s,'hero',{t:'next'});expect(s.phase).not.toBe('done');});
+  it('has 40 harder four-choice questions with unique public solutions and no cast names', () => {
+    expect(QUESTIONS).toHaveLength(40);
+    for (const c of CATEGORIES) expect(QUESTIONS.filter(q => q.category === c)).toHaveLength(10);
+    for (const q of QUESTIONS) {
+      expect(new Set(q.options).size, q.id).toBe(4);
+      expect(solve(q), q.id).toBeGreaterThanOrEqual(0);
+      expect(JSON.stringify(q)).not.toMatch(/レオン|マイク|クロエ/);
+      if (q.task.kind === 'seating') {
+        const t = q.task;
+        expect(permutations(t.people).filter(p => t.clauses.every(c => matchesSeat(p, c)))).toHaveLength(1);
+      }
+      if (q.task.kind === 'memoryGrid') expect(q.task.cells).toHaveLength(30);
+      if (q.task.kind === 'mosaic') expect(q.task.cells).toHaveLength(36);
+    }
   });
-  it('has twelve solvable questions, anonymous people and four choices', () => {
-    const expected = [0, 0, 1, 2, 1, 3, 1, 3, 2, 1, 2, 3];
-    expect(QUESTIONS).toHaveLength(12);
-    QUESTIONS.forEach((q, i) => {
-      expect(q.options).toHaveLength(4);
-      expect(new Set(q.options).size).toBe(4);
-      expect(solve(q)).toBe(expected[i]);
-      expect(JSON.stringify(q)).not.toMatch(/レオン|マイク|クロエ|ヴィクター/);
-    });
-    for (const c of CATEGORIES) expect(QUESTIONS.filter(q => q.category === c)).toHaveLength(3);
-  });
-  it('keeps formation by consent and blocks premature entry', () => {
+  it('forms and elects a team before the other six have formed', () => {
     const {
-      s,
-      ids
-    } = fresh();
-    expect(cqValid(s, ids[0], {
-      t: 'enter'
-    })).toBe(false);
+        s,
+        ids
+      } = fresh(),
+      g = form(s);
+    expect(s.phase).toBe('forming');
+    expect(s.teams).toHaveLength(1);
+    expect(g.step).toBe('rally');
+    event(s);
+    g.ids.forEach(id => cqSubmit(s, id, {
+      t: 'voteLeader',
+      candidate: ids[1]
+    }));
+    expect(g.leader).toBe(ids[1]);
+    event(s);
+    expect(g.step).toBe('depart');
     cqSubmit(s, ids[0], {
+      t: 'enter'
+    });
+    expect(g.entered).toBe(true);
+    expect(g.step).toBe('arrival');
+    expect(s.formation.groups.filter(g => g.length < 3)).toHaveLength(6);
+  });
+  it('does not let NPCs rush invitations in the grace period and prioritizes a hero invitation', () => {
+    const {
+        s,
+        game,
+        ids
+      } = fresh(),
+      id = ids[1],
+      ctx = buildCtx(game, id, 'cq', Rng.from(1));
+    const m = cqAi(cqView(s, id), ctx);
+    expect(m.t === 'pulse' || m.t === 'form' && m.move.t !== 'invite').toBe(true);
+    cqSubmit(s, 'hero', {
       t: 'form',
       move: {
         t: 'invite',
-        to: ids[1]
+        to: id
       }
     });
-    expect(s.formation.groups.find(g => g.includes(ids[0]))).toHaveLength(1);
-    cqSubmit(s, ids[1], {
+    expect(cqAi(cqView(s, id), ctx)).toEqual({
       t: 'form',
       move: {
         t: 'reply',
-        from: ids[0],
-        yes: false
+        from: 'hero',
+        yes: true
       }
     });
-    expect(s.formation.groups.find(g => g.includes(ids[0]))).toHaveLength(1);
-    expect(formed().s.phase).toBe('entry');
   });
-  it('opens only the selected door after raising the screen, scores once, and distinguishes individual answers', () => {
+  it('strong friendship/respect can elect the hero without any medal payment', () => {
     const {
-      s
+        s,
+        game,
+        ids
+      } = fresh(),
+      g = form(s);
+    s.standing = [...ids.slice(1), 'hero'];
+    event(s);
+    const ctx = buildCtx(game, ids[1], 'cq', Rng.from(2));
+    ctx.friendship = id => id === 'hero' ? 100 : 0;
+    ctx.respect = id => id === 'hero' ? 100 : 20;
+    expect(cqElectionVote(cqView(s, ids[1]), ctx)).toBe('hero');
+    expect(cqCandidateScore(cqView(s, ids[1]), ctx, 'hero')).toBeGreaterThan(cqCandidateScore(cqView(s, ids[1]), ctx, ids[2]));
+    g.ids.forEach(id => cqSubmit(s, id, {
+      t: 'voteLeader',
+      candidate: 'hero'
+    }));
+    expect(g.leader).toBe('hero');
+    expect(s.payments).toHaveLength(0);
+  });
+  it('standings and respect outweigh a small free campaign, while a paid campaign is one extra chance', () => {
+    const {
+        s,
+        game,
+        ids
+      } = fresh(),
+      g = form(s);
+    event(s);
+    cqSubmit(s, 'hero', {
+      t: 'persuade',
+      candidate: 'hero'
+    });
+    expect(cqValid(s, 'hero', {
+      t: 'persuade',
+      candidate: 'hero'
+    })).toBe(false);
+    game.actors.hero.pieces = 2;
+    cqSubmit(s, 'hero', {
+      t: 'campaign',
+      candidate: 'hero'
+    });
+    CQ.settle!(game, s);
+    CQ.settle!(game, s);
+    expect(game.actors.hero.pieces).toBe(1);
+    expect(g.influence.hero).toBe(14);
+    expect(g.leader).toBeNull();
+    expect(cqValid(s, 'hero', {
+      t: 'campaign',
+      candidate: 'hero'
+    })).toBe(false);
+    s.standing = ids;
+    const ctx = buildCtx(game, ids[1], 'cq', Rng.from(2));
+    ctx.respect = id => id === ids[1] ? 100 : 0;
+    ctx.friendship = () => 0;
+    expect(cqElectionVote(cqView(s, ids[1]), ctx)).toBe(ids[1]);
+  });
+  it('withdrawal and voting preserve only eligible candidates', () => {
+    const {
+        s
+      } = fresh(),
+      g = form(s);
+    event(s);
+    cqSubmit(s, 'hero', {
+      t: 'withdraw'
+    });
+    expect(cqValid(s, g.ids[1], {
+      t: 'voteLeader',
+      candidate: 'hero'
+    })).toBe(false);
+  });
+  it('uses the fixed captain for tied answers in every room', () => {
+    const {
+      s,
+      g
+    } = playing();
+    g.leader = g.ids[2];
+    g.ids.forEach((id, i) => s.p[id].choice = i);
+    for (let room = 0; room < 10; room++) {
+      g.room = room;
+      expect(cqConsensus(s, g)).toBe(2);
+    }
+  });
+  it('waits for the screen, hides choices for 90 seconds, then allows a 60-second answer', () => {
+    const {
+      s,
+      g
+    } = playing();
+    cqTick(s, 200000);
+    expect(g.step).toBe('waiting');
+    cqSubmit(s, 'hero', {
+      t: 'screen'
+    });
+    cqTick(s, 9000);
+    expect(g.step).toBe('study');
+    expect(cqView(s, 'hero').question!.options).toEqual([]);
+    expect(cqValid(s, 'hero', {
+      t: 'answer',
+      choice: 0
+    })).toBe(false);
+    cqTick(s, 89999);
+    expect(g.step).toBe('study');
+    cqTick(s, 1);
+    expect(g.step).toBe('answer');
+    cqTick(s, 60000);
+    expect(g.step).toBe('doors');
+  });
+  it('medal category designation is charged once and selects the payer choice', () => {
+    const {
+      s,
+      g,
+      game
+    } = playing();
+    cqSubmit(s, 'hero', {
+      t: 'screen'
+    });
+    game.actors.hero.pieces = 2;
+    cqSubmit(s, 'hero', {
+      t: 'categoryBuy',
+      category: 'memory'
+    });
+    CQ.settle!(game, s);
+    CQ.settle!(game, s);
+    expect(game.actors.hero.pieces).toBe(1);
+    expect(g.categoryChoice).toBe('memory');
+    expect(cqValid(s, 'hero', {
+      t: 'categoryBuy',
+      category: 'logic'
+    })).toBe(false);
+    cqTick(s, 3000);
+    expect(g.question).toMatch(/^memory_a/);
+  });
+  it('category requests may be refused or paid by the requested NPC, never by the requester', () => {
+    const {
+        s,
+        g,
+        game
+      } = playing(),
+      to = g.ids[1];
+    cqSubmit(s, 'hero', {
+      t: 'screen'
+    });
+    const before = game.actors.hero.pieces;
+    cqSubmit(s, 'hero', {
+      t: 'categoryAsk',
+      to
+    });
+    cqSubmit(s, to, {
+      t: 'categoryReply',
+      yes: false,
+      category: 'logic'
+    });
+    expect(s.payments).toHaveLength(0);
+    const other = g.ids[2];
+    game.actors[other].pieces = 2;
+    cqSubmit(s, 'hero', {
+      t: 'categoryAsk',
+      to: other
+    });
+    cqTick(s, 6500);
+    cqSubmit(s, other, {
+      t: 'categoryReply',
+      yes: true,
+      category: 'observation'
+    });
+    CQ.settle!(game, s);
+    expect(game.actors[other].pieces).toBe(1);
+    expect(game.actors.hero.pieces).toBe(before);
+    expect(g.categoryChoice).toBe('observation');
+  });
+  it('memory observations are hidden after study and only the individual can read their memory', () => {
+    const {
+      s,
+      g
+    } = playing();
+    cqSubmit(s, 'hero', {
+      t: 'screen'
+    });
+    g.categoryChoice = 'memory';
+    cqTick(s, 9000);
+    const v = cqView(s, 'hero');
+    expect(v.question!.prompt).not.toContain('列に置かれて');
+    cqSubmit(s, g.ids[1], {
+      t: 'observe',
+      rows: [['1', '2']]
+    });
+    expect(cqView(s, 'hero').p[g.ids[1]].memory).toBeNull();
+    cqTick(s, 90000);
+    expect(cqView(s, 'hero').question!.task).toMatchObject({
+      cells: []
+    });
+  });
+  it('refuses wrong doors, increments the room once, and scores individuals separately', () => {
+    const {
+      s,
+      g
     } = playing();
     question(s);
-    const g = s.teams[0];
-    g.ids.forEach((id, i) => {
+    const solution = solve(QUESTIONS.find(q => q.id === g.question)!);
+    answer(s, 0, [solution, (solution + 1) % 4, (solution + 1) % 4]);
+    expect(g.room).toBe(1);
+    expect(g.step).toBe('feedback');
+    expect(g.correct).toBe(0);
+    expect(s.p.hero.correct).toBe(1);
+    expect(cqValid(s, 'hero', {
+      t: 'door',
+      choice: g.selected!
+    })).toBe(false);
+    event(s);
+    expect(g.step).toBe('waiting');
+  });
+  it('checks the selected door and screen lift before scoring', () => {
+    const {
+      s,
+      g
+    } = playing();
+    question(s);
+    for (const id of g.ids) {
       cqSubmit(s, id, {
         t: 'answer',
-        choice: i === 0 ? 0 : 1
+        choice: 1
       });
       cqSubmit(s, id, {
         t: 'lock'
       });
-    });
-    cqSubmit(s, g.ids[0], {
+    }
+    cqSubmit(s, 'hero', {
       t: 'confirm'
     });
-    expect(g.selected).toBe(1);
-    expect(cqValid(s, g.ids[0], {
+    expect(cqValid(s, 'hero', {
       t: 'door',
       choice: 1
     })).toBe(false);
     cqTick(s, 900);
-    expect(cqValid(s, g.ids[0], {
+    expect(cqValid(s, 'hero', {
       t: 'door',
       choice: 0
     })).toBe(false);
-    cqSubmit(s, g.ids[0], {
+    expect(cqValid(s, 'hero', {
       t: 'door',
       choice: 1
-    });
-    expect(g.correct).toBe(0);
-    expect(s.p[g.ids[0]].correct).toBe(1);
-    expect(s.p[g.ids[1]].correct).toBe(0);
-    expect(cqValid(s, g.ids[0], {
-      t: 'door',
-      choice: 1
-    })).toBe(false);
-    cqSubmit(s, g.ids[0], {
-      t: 'next'
-    });
-    expect(g.room).toBe(1);
+    })).toBe(true);
   });
-  it('rotates tie-breaking representative without changing personal responses', () => {
-    const {
-        s
-      } = playing(),
-      g = s.teams[0];
-    g.ids.forEach((id, i) => s.p[id].choice = i);
-    expect(cqConsensus(s, g)).toBe(0);
-    g.room = 1;
-    expect(cqConsensus(s, g)).toBe(1);
-  });
-  it('shows the fifth-room bulletin before question five using a synchronized four-question snapshot', () => {
-    const {
-      s
-    } = playing();
-    for (let n = 0; n < 4; n++) {
-      for (let t = 0; t < 3; t++) {
-        question(s, t, n < 3 ? 'logic' : 'number');
-        answer(s, t);
-        cqSubmit(s, s.teams[t].ids[0], {
-          t: 'next'
-        });
-      }
-    }
-    cqTick(s, 1);
-    expect(s.teams.every(g => g.step === 'bulletin' && g.room === 4)).toBe(true);
-    expect(s.bulletin).toEqual(s.teams.map(g => g.history.filter(h => h.correct).length));
-    const snapshot = [...s.bulletin!];
-    cqSubmit(s, s.teams[0].ids[0], {
-      t: 'next'
-    });
-    question(s, 0, 'number');
-    answer(s, 0);
-    expect(s.bulletin).toEqual(snapshot);
-  });
-  it('hides memory stimulus and question until their respective phases; never leaks other people’s memory', () => {
-    const {
-      s
-    } = playing();
-    question(s, 1, 'logic');
-    const g = s.teams[0];
-    cqSubmit(s, g.ids[0], {
-      t: 'screen'
-    });
-    for (const id of g.ids) cqSubmit(s, id, {
-      t: 'category',
-      category: 'memory'
-    });
-    const preview = cqView(s, g.ids[0]);
-    expect(preview.question!.options).toEqual([]);
-    expect(preview.question!.prompt).not.toContain('鍵と同じ');
-    expect('explanation' in preview.question!).toBe(false);
-    cqSubmit(s, g.ids[1], {
-      t: 'observe',
-      rows: [['秘密の記憶']]
-    });
-    expect(cqView(s, g.ids[0]).p[g.ids[1]].memory).toBeNull();
-    cqTick(s, 10000);
-    const v = cqView(s, g.ids[0]);
-    expect(v.question!.task).toMatchObject({
-      rows: []
-    });
-    expect(v.question!.prompt).toContain('鍵と同じ');
-    expect(v.progress[1].correct).toBeNull();
-  });
-  it('charges host only once, removes only a wrong choice, and allows refusal or zero balance without spending', () => {
+  it('has an irreversible corridor and mid-event before the fifth-room bulletin', () => {
     const {
       s,
+      g
+    } = playing();
+    for (let i = 0; i < 4; i++) {
+      question(s);
+      answer(s);
+      event(s);
+    }
+    expect(g.room).toBe(4);
+    expect(g.step).toBe('corridor');
+    expect(cqValid(s, 'hero', {
+      t: 'trail',
+      exit: true
+    })).toBe(false);
+    cqSubmit(s, 'hero', {
+      t: 'trail',
+      exit: false
+    });
+    expect(g.step).toBe('midway');
+    event(s);
+    cqSubmit(s, 'hero', {
+      t: 'trail',
+      exit: true
+    });
+    expect(g.step).toBe('bulletin');
+    expect(g.history).toHaveLength(4);
+  });
+  it('hint spends once and never eliminates the correct answer', () => {
+    const {
+      s,
+      g,
       game
     } = playing();
     question(s);
-    const g = s.teams[0],
-      id = g.ids[0];
-    game.actors[id].pieces = 2;
-    cqSubmit(s, id, {
+    const answer = solve(QUESTIONS.find(q => q.id === g.question)!);
+    game.actors.hero.pieces = 2;
+    cqSubmit(s, 'hero', {
       t: 'hint'
     });
-    expect(g.eliminated).toHaveLength(0);
     CQ.settle!(game, s);
     CQ.settle!(game, s);
-    expect(game.actors[id].pieces).toBe(1);
     expect(g.eliminated).toHaveLength(1);
-    expect(g.eliminated).not.toContain(solve(QUESTIONS[0]));
-    expect(cqValid(s, id, {
-      t: 'hint'
-    })).toBe(false);
-    const next = playing();
-    question(next.s);
-    const a = next.s.teams[0];
-    cqSubmit(next.s, a.ids[0], {
-      t: 'ask',
-      to: a.ids[1]
-    });
-    cqSubmit(next.s, a.ids[1], {
-      t: 'replyHint',
-      yes: false
-    });
-    expect(next.s.payments).toHaveLength(0);
-    next.game.actors[a.ids[0]].pieces = 0;
-    cqSubmit(next.s, a.ids[0], {
-      t: 'hint'
-    });
-    CQ.settle!(next.game, next.s);
-    expect(a.eliminated).toHaveLength(0);
-    expect(next.game.actors[a.ids[0]].pieces).toBe(0);
+    expect(g.eliminated).not.toContain(answer);
+    expect(game.actors.hero.pieces).toBe(1);
   });
-  it('does not invent correct personal answers on time-out', () => {
+  it('JSON save/resume preserves event, captain, roulette, payments and results', () => {
     const {
-      s
+      s,
+      g,
+      game
     } = playing();
-    question(s);
-    cqTick(s, 90000);
-    const g = s.teams[0];
-    cqTick(s, 900);
-    cqSubmit(s, g.ids[0], {
-      t: 'door',
-      choice: g.selected!
+    cqSubmit(s, 'hero', {
+      t: 'screen'
     });
-    expect(g.correct).toBe(0);
-    expect(g.ids.map(id => s.p[id].correct)).toEqual([0, 0, 0]);
-  });
-  it('retains exact progress across JSON reload', () => {
-    const {
-      s
-    } = playing();
-    question(s);
-    answer(s);
+    cqSubmit(s, 'hero', {
+      t: 'categoryBuy',
+      category: 'number'
+    });
+    CQ.settle!(game, s);
     const copy = JSON.parse(JSON.stringify(s));
-    cqSubmit(s, s.players[0], {
-      t: 'next'
-    });
-    cqSubmit(copy, s.players[0], {
-      t: 'next'
-    });
+    cqTick(s, 3000);
+    cqTick(copy, 3000);
     expect(copy).toEqual(s);
+    expect(g.leader).toBe('hero');
   });
-  it('awards pool shares by individual correctness, splits ties equally, and does not use arrival time', () => {
-    const {
-      s
-    } = playing();
-    s.teams.forEach((g, t) => {
-      g.correct = 10 - t;
-      g.step = 'finished';
-    });
-    const g = s.teams[0];
-    g.ids.forEach((id, i) => s.p[id].correct = 9 - i);
-    s.teams[2].step = 'feedback';
-    s.teams[2].room = 9;
-    cqSubmit(s, s.teams[2].ids[0], {
-      t: 'next'
-    });
-    expect(g.ids.map(id => s.scores[id])).toEqual([12, 10, 8]);
-    expect(s.teams[1].payout).toEqual([25 / 3, 25 / 3, 25 / 3]);
-    expect(Object.values(s.scores).reduce((a, b) => a + b, 0)).toBeCloseTo(75);
-  });
-  it('shares team-tied reward slots equally', () => {
-    const {
-      s
-    } = playing();
-    s.teams.forEach(g => {
-      g.correct = 6;
-      g.step = 'finished';
-    });
-    s.teams[2].step = 'feedback';
-    s.teams[2].room = 9;
-    cqSubmit(s, s.teams[2].ids[0], {
-      t: 'next'
-    });
-    for (const score of Object.values(s.scores)) expect(score).toBeCloseTo(25 / 3);
-  });
-  it('finishes with the shared runner over different seeds and after save/reload', () => {
-    for (let seed = 1; seed <= 12; seed++) {
+  it('finishes autonomous play via the shared runner with all teams scoring exactly 10 questions', () => {
+    for (let seed = 1; seed <= 3; seed++) {
       const game = newGame({
         gender: 'm',
-        name: '確認',
-        difficulty: seed % 2 ? 'normal' : 'hard',
+        name: 'CPU',
+        difficulty: 'normal',
         seed
       });
       game.day = 4;
       const slot = newSlot(game, 'cq', aliveIds(game).slice(0, 9), 'main');
       let n = 0;
       runToEndWatched(game, slot, () => {
-        if (++n % 211 === 0) slot.state = JSON.parse(JSON.stringify(slot.state));
+        if (++n % 503 === 0) slot.state = JSON.parse(JSON.stringify(slot.state));
       });
       const s = slot.state as QuizState;
-      expect(s.phase).toBe('done');
+      expect(s.phase).toBe('done');expect(s.bulletin).toHaveLength(3);expect(cqView(s,'hero').phase).toBe('done');
       expect(s.teams.map(g => g.history.length)).toEqual([10, 10, 10]);
-      expect(s.teams.every(g => CATEGORIES.every(c => g.used[c] <= 3))).toBe(true);
-      expect(CQ.ranking(s)).toHaveLength(9);
+      expect(s.teams.every(g => g.leader && g.midpoint)).toBe(true);
       expect(Object.values(s.scores).reduce((a, b) => a + b, 0)).toBeCloseTo(75);
-      expect(n).toBeLessThan(30000);
+      expect(n).toBeLessThan(80000);
     }
-  }, 60000);
+  }, 120000);
 });

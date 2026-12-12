@@ -1,3 +1,4 @@
+import { buildBank, derive, type SeatClause } from './cq_bank';
 /** All solutions are derived from public evidence, never an NPC-only answer key. */
 export type Category = 'logic' | 'memory' | 'observation' | 'number';
 export const CATEGORIES: Category[] = ['logic', 'memory', 'observation', 'number'];
@@ -8,6 +9,35 @@ export const CATEGORY_NAMES: Record<Category, string> = {
   number: '数理'
 };
 export type Task = {
+  kind: 'seating';
+  people: string[];
+  clauses: SeatClause[];
+  position: number;
+} | {
+  kind: 'route';
+  grid: number[][];
+  blocked: number[];
+} | {
+  kind: 'linear';
+  coefficients: number[][];
+  totals: number[];
+  target: number[];
+} | {
+  kind: 'mosaic';
+  cells: number[];
+  right: number[];
+  cols: number;
+  mode: 'color' | 'shape' | 'both';
+} | {
+  kind: 'memoryGrid';
+  cells: number[];
+  cols: number;
+  axis: 'row' | 'column';
+  anchorColor: number;
+  anchorShape: number;
+  targetColor: number;
+  targetShape: number;
+} | {
   kind: 'order';
   people: string[];
   before: [string, string][];
@@ -70,7 +100,7 @@ export interface Question {
   previewMs: number;
   explanation: string;
 }
-export const QUESTIONS: Question[] = [{
+export const LEGACY_QUESTIONS: Question[] = [{
   id: 'logic1',
   category: 'logic',
   title: '到着した順番',
@@ -277,6 +307,8 @@ export const QUESTIONS: Question[] = [{
   explanation: '十の位をxとすると2x＋x＋(x＋3)＝19。x＝4なので847です。'
 }];
 export function solve(q: Pick<Question, 'task' | 'options'>): number {
+  const derived = derive(q);
+  if (derived !== undefined) return q.options.indexOf(derived);
   const t = q.task;
   let value: string | undefined;
   if (t.kind === 'order') {
@@ -300,3 +332,5 @@ export function solve(q: Pick<Question, 'task' | 'options'>): number {
   }
   return q.options.indexOf(value ?? '');
 }
+export const QUESTIONS: Question[] = buildBank();
+export const ALL_QUESTIONS = [...QUESTIONS, ...LEGACY_QUESTIONS];
