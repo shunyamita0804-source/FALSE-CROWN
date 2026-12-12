@@ -212,3 +212,8 @@ html[data-ui-assets] .cgmt-plan .cgb-seat { width: 44px; height: 44px; }
 .cgmt-btns { flex: none; align-items: center; margin-top: 0; padding-top: 2px; }
 .cgmt-status { margin-right: auto; font-size: 0.86em; color: rgba(242, 236, 220, 0.75); }
 .cgmt-panel .panel-title { margin-bottom: 2px; }
+/* 壁の画面は低いので、下の一文が門の箱にかぶらないよう箱の方を縮める */
+.cgw { gap: 4%; overflow: hidden; }
+.cgw-head { flex: none; }
+.cgw-gates { flex: 1 1 0; min-height: 0; max-height: none; }
+.cgw-gate { min-height: 0; overflow: hidden; }

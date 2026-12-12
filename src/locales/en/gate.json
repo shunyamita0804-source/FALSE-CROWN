@@ -49,7 +49,6 @@
   "cgs.decided": "Locked",
   "cgs.none": "Not picked (White at the deadline)",
   "cgw.round": "Round {n} / {max}",
-  "cgw.foot": "Over capacity: everyone at that gate scores 0",
   "cg.pickDecided": "Locked in: {gate}",
   "cg.undecide": "Unlock",
   "cg.decide": "Lock in {gate}",

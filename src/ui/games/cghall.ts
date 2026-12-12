@@ -113,8 +113,7 @@ function gateWall(v: CgView): HTMLElement {
         h('div', { class: 'cgw-name' }, gateName(g)),
         h('div', { class: 'cgw-pts' }, h('b', null, String(ptsOf(c, g))), h('small', null, t('cg.ptsUnit'))),
         h('div', { class: 'cgw-cap' }, cap === Infinity ? t('cgs.free') : t('cgs.cap', { n: cap })));
-    })),
-    h('div', { class: 'cgw-foot' }, t('cgw.foot')));
+    })));
 }
 
 /** クラウン・ゲートの会場の時間の部品を作る（ラウンドごとに作り直す） */

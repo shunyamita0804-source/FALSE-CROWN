@@ -49,7 +49,6 @@
   "cgs.decided": "決定",
   "cgs.none": "未選択（締切で白）",
   "cgw.round": "第 {n} ラウンド / {max}",
-  "cgw.foot": "定員を超えた門は、その門の全員が 0 点",
   "cg.pickDecided": "決定済み：{gate}",
   "cg.undecide": "決定を取り消す",
   "cg.decide": "{gate}で決定",
