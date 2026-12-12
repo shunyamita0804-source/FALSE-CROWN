@@ -4,7 +4,7 @@
  */
 import { Sound } from '../audio/audio';
 import { t } from '../i18n/i18n';
-import { FH_BEATS, FH_COLORS, FH_PER_COLOR, FH_ROUNDS, FH_TOTAL, type FhColor } from '../matches/fh';
+import { FH_BEATS, FH_COLORS, FH_MAX_VS, FH_PER_COLOR, FH_ROUNDS, FH_TOTAL, type FhColor } from '../matches/fh';
 import { face } from './art';
 import { h } from './dom';
 import { fhCard, fhRing } from './games/fh';
@@ -39,7 +39,7 @@ export function fhVoiced(ctx: TutCtx = {}): VoicedGuide {
         id: 'bout', title: t('sl.fh.bout.t'), text: t('sl.fh.bout.v'),
         build: () => ({ el: col('', bout('red', 'red', other, t('fh.r.same')), bout('red', 'green', other, t('fh.r.win')), bout('blue', 'green', other, t('fh.r.lose'))) }),
       },
-      { id: 'pair', title: t('sl.fh.pair.t'), text: t('sl.fh.pair.v'), build: () => ({ el: row('', card('gold', undefined, h('b', null, t('fh.cmd.fight')), h('small', null, t('sl.fh.pair.c1'))), card('', undefined, h('b', null, t('fh.cmd.talk')), h('small', null, t('sl.fh.pair.c2')))) }) },
+      { id: 'pair', title: t('sl.fh.pair.t'), text: t('sl.fh.pair.v', { max: FH_MAX_VS }), build: () => ({ el: row('', card('gold', undefined, h('b', null, t('fh.cmd.fight')), h('small', null, t('sl.fh.pair.c1'))), card('', undefined, h('b', null, t('fh.cmd.talk')), h('small', null, t('sl.fh.pair.c2')))) }) },
       { id: 'open', title: t('sl.fh.open.t'), text: t('sl.fh.open.v'), build: () => ({ el: row('', big('12', t('sl.fh.open.c1')), big('?', t('sl.fh.open.c2'))) }) },
       { id: 'end', title: t('sl.fh.end.t'), text: t('sl.fh.end.v', { rounds: FH_ROUNDS }), build: () => ({ el: row('', big('1', t('sl.fh.end.c1')), big(FH_ROUNDS, t('sl.fh.end.c2')), card('prison', undefined, h('b', null, t('sl.fh.end.c3')))) }) },
       {

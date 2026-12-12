@@ -93,6 +93,13 @@ export const SE = {
   arkDeliver: ['ark_deliver'],
   arkFull: ['ark_full'],
   arkStamp: ['ark_stamp'],
+  // フォールス・ハンドの対戦画面（2026-12-12、tools/se/fh_duel_se.py で作った自作の音、仮）：切り替わり・めくる前の溜め・めくる・勝ち・負け・同じ札
+  fhxOpen: ['fhx_open'],
+  fhxRoll: ['fhx_roll'],
+  fhxFlip: ['fhx_flip'],
+  fhxWin: ['fhx_win'],
+  fhxLose: ['fhx_lose'],
+  fhxSame: ['fhx_same'],
 } as const;
 export type SeName = keyof typeof SE;
 

@@ -4,7 +4,8 @@
  * - 会話のコマンドは 2 つだけ（2026-12-11 本人）：「対戦する」（このラウンドの相手を申し込む）と「話す」
  *   （何を出す？／お互い同じ色を出そう／私は○を出す）。NPC から申し込まれた・持ちかけられた話は、会話を開いた時に答える。
  * - NPC は自分で相手を選び、その人の所へ歩いて申し込む。組めたら、相手の隣へ寄る（誰と誰が組んだかは見える。話の中身は聞こえない）。
- * - 札は締切の少し前に決める（主人公が準備完了にすると、早めに決める）。約束しても札は強制されない。
+ * - 札は相談では選ばない（2026-12-12 本人）。相談の締切の後、対戦画面（ui/games/fh.ts）で選ぶ。約束しても札は強制されない。
+ * - 同じ相手とは FH_MAX_VS 回まで（2026-12-12 本人）。上限の相手には「対戦する」が押せず、理由が出る。
  * - 主人公が上がった（札が無い）ラウンドは、会場の時間を使わない（matches/fh.ts の held）。
  */
 import { G } from '../../app/game';
@@ -15,7 +16,7 @@ import type { MatchSlot } from '../../core/types';
 import type { CharId, NpcId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
 import { tn } from '../../npc/speech';
-import { acceptChallenge, acceptDeal, answerAsk, canChallenge, canDeal, FH, FH_COLORS, FH_ROUNDS, handTotal, partnerOf, type FhColor, type FhMove, type FhState, type FhView } from '../../matches/fh';
+import { acceptChallenge, acceptDeal, answerAsk, canChallenge, canDeal, canMeet, FH, FH_COLORS, FH_MAX_VS, FH_ROUNDS, handTotal, partnerOf, timesMet, type FhColor, type FhMove, type FhState, type FhView } from '../../matches/fh';
 import { dirTo, moveActor, setPathTo, speedOf } from '../../world/sim';
 import { choose, h, toast } from '../dom';
 import { nearHero, type HallCommand, type HallHooks, type HallTalkApi } from '../hall';
@@ -174,7 +175,7 @@ export function fhHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             else walkTo(id, hb, hb);
           } else pl.deal = null;
         }
-        // 札を決める：締切の少し前（人ごとに 6〜14 秒前）。主人公が準備完了なら早めに
+        // 相談を終える：締切の少し前（人ごとに 6〜14 秒前）。主人公が準備完了なら早めに（札は対戦画面で選ぶ）
         const lateAt = 6000 + (hashOf(id) % 9) * 1000;
         if (!v.ready[id] && !toHero(id) && (left <= lateAt || (heroReady && el >= pl.at + 2000) || (partner !== 'hero' && !partnerOf(st().pairs, 'hero') && heroReady))) decide(id);
       }
@@ -194,7 +195,7 @@ export function fhHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (!c) return;
     api.say(tn('fh.say.fightAsk', npc));
     const busy = !!partnerOf(st().pairs, 'hero');
-    const r = await choose<boolean>(t('fh.fightIn', { name: nm(npc) }), h('div', { class: 'dim small' }, t(busy ? 'fh.fightBusy' : 'fh.fightInNote', { n: view().left[npc] ?? 0 })), [
+    const r = await choose<boolean>(t('fh.fightIn', { name: nm(npc) }), h('div', { class: 'dim small' }, t(busy ? 'fh.fightBusy' : 'fh.fightInNote', { n: view().left[npc] ?? 0, k: timesMet(st().log, 'hero', npc) + 1, max: FH_MAX_VS })), [
       { label: t('fh.accept'), value: true, kind: 'primary', disabled: busy },
       { label: t('fh.decline'), value: false },
     ], { pauses: false, cancel: false });
@@ -263,9 +264,9 @@ export function fhHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (st().challenges.some((c) => c.round === round && c.from === npc && c.to === 'hero' && c.reply === 'pending')) out.push({ label: t('fh.cmd.answerFight'), icon: 'cmd_gate_coop', run: (api) => answerChallenge(npc, api) });
     if (st().deals.some((d) => d.round === round && d.from === npc && d.to === 'hero' && d.reply === 'pending')) out.push({ label: t('fh.cmd.answerDeal'), icon: 'cmd_promise_check', run: (api) => answerDeal(npc, api) });
     const can = canChallenge(st(), 'hero', npc);
-    const why = !has('hero') ? t('fh.why.out') : partnerOf(st().pairs, 'hero') ? t('fh.why.paired') : !has(npc) ? t('fh.why.theyOut') : partnerOf(st().pairs, npc) ? t('fh.why.theyPaired', { name: nm(partnerOf(st().pairs, npc)!) }) : st().challenges.some((c) => c.round === round && c.from === 'hero' && c.to === npc) ? t('fh.why.tried') : '';
+    const why = !has('hero') ? t('fh.why.out') : !canMeet(st().log, 'hero', npc) ? t('fh.why.max', { name: nm(npc), max: FH_MAX_VS }) : partnerOf(st().pairs, 'hero') ? t('fh.why.paired') : !has(npc) ? t('fh.why.theyOut') : partnerOf(st().pairs, npc) ? t('fh.why.theyPaired', { name: nm(partnerOf(st().pairs, npc)!) }) : st().challenges.some((c) => c.round === round && c.from === 'hero' && c.to === npc) ? t('fh.why.tried') : '';
     out.push({
-      label: t('fh.cmd.fight'), icon: 'cmd_gate_coop', disabled: !can, hint: why || undefined,
+      label: t('fh.cmd.fight'), icon: 'cmd_gate_coop', disabled: !can, hint: why || t('fh.fightNth', { k: timesMet(st().log, 'hero', npc) + 1, max: FH_MAX_VS }),
       run: async (api) => {
         if (!canChallenge(st(), 'hero', npc)) { if (why) api.say(why); return; }
         api.say(t('fh.line.fight'));
@@ -296,24 +297,24 @@ export function fhHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const v = view();
       if (!v.hand || !has('hero')) return null;
       if (!v.partner) return { label: t('fh.pick.none'), cls: '' };
-      return v.myPick ? { label: t('fh.pick.card', { name: nm(v.partner), c: cn(v.myPick) }), cls: `fh-c-${v.myPick}` } : { label: t('fh.pick.noCard', { name: nm(v.partner) }), cls: '' };
+      return { label: t('fh.pick.partner', { name: nm(v.partner), k: (v.met[v.partner] ?? 0) + 1, max: FH_MAX_VS }), cls: '' };
     },
     urge: (left) => {
       const v = view();
       if (!live() || !v.hand || !has('hero')) return null;
-      if (v.partner && !v.myPick && left < 15_000) {
+      if (!v.partner && left < 20_000 && v.players.some((q) => q !== 'hero' && canChallenge(st(), 'hero', q))) {
         if (!urged) { urged = true; Sound.se('notice'); }
-        return t('fh.urgePick');
+        return t('fh.urgePair');
       }
-      if (!v.partner && left < 20_000 && v.players.some((q) => q !== 'hero' && canChallenge(st(), 'hero', q))) return t('fh.urgePair');
       return null;
     },
     readyText: t('fh.readyText'),
     readyGuard: async () => {
       const v = view();
-      if (v.partner && !v.myPick) {
-        const r = await choose<'screen' | 'ok' | 'cancel'>(t('fh.guardTitle'), t('fh.guardText', { c: cn(FH_COLORS.slice().sort((a, b) => (v.hand![b] - v.hand![a]))[0]) }), [
-          { label: t('fh.screenBtn'), value: 'screen', kind: 'primary' }, { label: t('fh.guardOk'), value: 'ok' }, { label: t('common.cancel'), value: 'cancel' },
+      // 相手がまだいないのに締める時だけ確かめる（このラウンドは札を減らせない）
+      if (v.hand && has('hero') && !v.partner && v.players.some((q) => q !== 'hero' && canChallenge(st(), 'hero', q))) {
+        const r = await choose<'ok' | 'cancel'>(t('fh.guardTitle'), t('fh.guardText'), [
+          { label: t('fh.guardOk'), value: 'ok' }, { label: t('common.cancel'), value: 'cancel', kind: 'primary' },
         ], { pauses: false, cancel: 'cancel' });
         return r;
       }

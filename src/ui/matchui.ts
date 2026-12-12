@@ -426,7 +426,7 @@ export function playMatch(slot: MatchSlot): Promise<void> {
       if (slot.stageLeft <= 0) {
         // 時間切れ：事前に明示した既定の合法手になる
         // 会場の時間（相談）の終わりは「締切」。選んだ手はそのまま使うので「既定の手」とは言わない
-        if (!st.negotiation && !st.hall) toast(t('match.timeout'), 'bad');
+        if (!st.negotiation && !st.hall && !st.deadline) toast(t('match.timeout'), 'bad');
         engine.unhold?.(slot.state);
         engine.timeUp?.(slot.state);
         // 進行の声：ステージの制限時間（1 分以上）が切れた時だけ。手番ごとの短い時間では鳴らさない

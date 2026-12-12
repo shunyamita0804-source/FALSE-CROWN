@@ -9,6 +9,8 @@
   "provisional": {
     "rounds": 14,
     "talkSec": 60,
+    "duelSec": 15,
+    "maxVs": 3,
     "maxDealTries": 2
   },
   "npc": {

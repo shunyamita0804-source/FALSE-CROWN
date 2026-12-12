@@ -1,19 +1,28 @@
 /**
  * フォールス・ハンド（docs/fh.md）の画面。文字より色の札・顔・残り枚数で分かるようにする。
- * - 相談（ホールのスクリーンから開く）：自分の手札（3 色の札と枚数）、対戦相手、合意した色、出す札を選ぶ。全員の残り枚数。
- * - 結果：組ごとに札が開き、消化の枚数が出る（1 組ずつ）。勝った時は、もう 1 枚捨てる札を選ぶ。
+ * - 相談（ホールのスクリーンから開く）：自分の手札（3 色の札と枚数）、対戦相手、合意した色、全員の残り枚数と、あなたと当たった回数。
+ *   札はここでは選ばない（2026-12-12 本人：相談で相手を決め、時間が来たら対戦画面）。
+ * - 対戦画面（相談の締切の後）：相手が上・自分が下。手札から 1 枚選び、締切（または「これで出す」）で双方の札がめくれる。
+ * - 結果：自分の対戦は対戦画面のまま伏せた札がめくれ、ほかの組は 1 組ずつ出る。勝った時は、もう 1 枚捨てる札を選ぶ。
  * - 終了：最終順位（上がった順 → 残り枚数）。
  */
 import { Sound } from '../../audio/audio';
 import type { CharId } from '../../data/characters';
 import { t } from '../../i18n/i18n';
-import { agreedColor, FH_BEATS, FH_COLORS, FH_PER_COLOR, FH_TOTAL, guessHand, type FhBout, type FhColor, type FhMove, type FhView } from '../../matches/fh';
+import { agreedColor, defaultColor, FH_BEATS, FH_COLORS, FH_MAX_VS, FH_PER_COLOR, FH_TOTAL, guessHand, type FhBout, type FhColor, type FhMove, type FhView } from '../../matches/fh';
 import { face } from '../art';
 import { button, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import './fh.css';
 
-interface Local { revealRound?: number; revealEl?: HTMLElement; revealDone?: boolean }
+interface Local {
+  revealRound?: number; revealDone?: boolean;
+  /** 自分の対戦の札：0＝伏せたまま、1＝めくった瞬間、2＝めくり終えた */
+  flip?: number;
+  /** ほかの組の結果を何組まで出したか */
+  shown?: number;
+  duelInit?: boolean; oppDown?: boolean; duelTick?: ReturnType<typeof setInterval>;
+}
 
 const cn = (c: FhColor) => t(`fh.color.${c}`);
 
@@ -46,23 +55,34 @@ function leftBar(n: number): HTMLElement {
   return h('span', { class: 'fh-bar' }, h('i', { style: `width:${(n / FH_TOTAL) * 100}%` }));
 }
 
-/** 全員の残り枚数（順位の並び）。公開の消化の色と、色の見えない枚数 */
-function standings(v: FhView, ui: MatchUi): HTMLElement {
-  return h('div', { class: 'fh-table' },
-    h('div', { class: 'fh-row head' }, h('span', { class: 'no' }, t('fh.colRank')), h('span', { class: 'who' }, ''), h('span', { class: 'left' }, t('fh.colLeft')), h('span', { class: 'used' }, t('fh.colUsed')), h('span', { class: 'st' }, t('fh.colNow'))),
+/** 同じ相手と当たった回数（あなたと）。上限に達したら「上限」 */
+function metEl(v: FhView, q: CharId): HTMLElement | null {
+  if (!v.me || q === v.me) return null;
+  const n = v.met[q] ?? 0;
+  const max = n >= FH_MAX_VS;
+  return h('span', { class: `fh-met${max ? ' max' : ''}`, title: t('fh.metTip', { max: FH_MAX_VS }) },
+    Array.from({ length: FH_MAX_VS }, (_, i) => h('i', { class: i < n ? 'on' : '' })),
+    max ? h('small', null, t('fh.metMax')) : null);
+}
+
+/** 全員の残り枚数（順位の並び）。公開の消化の色と、色の見えない枚数、あなたと当たった回数 */
+function standings(v: FhView, ui: MatchUi, compact = false): HTMLElement {
+  return h('div', { class: `fh-table${compact ? ' compact' : ''}` },
+    h('div', { class: 'fh-row head' }, h('span', { class: 'no' }, t('fh.colRank')), h('span', { class: 'who' }, ''), h('span', { class: 'left' }, t('fh.colLeft')), h('span', { class: 'used' }, t('fh.colUsed')), h('span', { class: 'met' }, t('fh.colMet', { max: FH_MAX_VS })), compact ? null : h('span', { class: 'st' }, t('fh.colNow'))),
     v.rows.map((r) => {
       const used = v.used[r.id];
       const partner = v.pairs.find((p) => p.a === r.id || p.b === r.id);
       const vs = partner ? (partner.a === r.id ? partner.b : partner.a) : null;
       const st = r.out !== null ? h('span', { class: 'fh-out' }, t('fh.outAt', { n: r.out + 1 }))
-        : v.phase === 'talk' ? (vs ? h('span', { class: 'fh-vs' }, t('fh.vs'), face(vs, 'fh-mini'), ui.name(vs)) : h('span', { class: 'dim' }, t('fh.noPair')))
+        : v.phase !== 'reveal' ? (vs ? h('span', { class: 'fh-vs' }, t('fh.vs'), face(vs, 'fh-mini'), ui.name(vs)) : h('span', { class: 'dim' }, t('fh.noPair')))
         : null;
-      return h('div', { class: `fh-row${r.id === v.me ? ' me' : ''}${r.out !== null ? ' out' : ''}` },
+      return h('div', { class: `fh-row${r.id === v.me ? ' me' : ''}${r.out !== null ? ' out' : ''}${v.me && r.id !== v.me && (v.met[r.id] ?? 0) >= FH_MAX_VS ? ' maxed' : ''}` },
         h('span', { class: 'no' }, String(r.rank)),
         h('span', { class: 'who' }, face(r.id), h('span', { class: 'nm' }, ui.name(r.id))),
         h('span', { class: 'left' }, h('b', null, String(r.left)), leftBar(r.left)),
         h('span', { class: 'used' }, FH_COLORS.map((c) => used?.[c] ? h('span', { class: `fh-pip c-${c}` }, String(used[c])) : null), v.hidden[r.id] ? h('span', { class: 'fh-pip hidden', title: t('fh.hiddenTip') }, `?${v.hidden[r.id]}`) : null),
-        h('span', { class: 'st' }, st));
+        h('span', { class: 'met' }, r.id === v.me ? null : metEl(v, r.id)),
+        compact ? null : h('span', { class: 'st' }, st));
     }));
 }
 
@@ -72,28 +92,82 @@ function guessEl(v: FhView, q: CharId): HTMLElement {
   return h('div', { class: 'fh-guess' }, h('small', { class: 'dim' }, t('fh.guess')), FH_COLORS.map((c) => h('span', { class: `fh-pip c-${c}` }, g[c] % 1 ? `≈${g[c].toFixed(1)}` : String(g[c]))));
 }
 
+/** 相手について分かっていること（約束・言っていた色・前に約束を破った回数） */
+function intelEl(v: FhView, q: CharId): HTMLElement {
+  const me = v.me!;
+  const deal = agreedColor(v.deals, v.round, me, q);
+  const said = [...v.claims].reverse().find((c) => c.round === v.round && c.from === q && c.to === me);
+  let broke = 0;
+  for (const r of v.log) for (const b of r.bouts) if (b.deal && (b.a === q || b.b === q) && (b.a === me || b.b === me) && (b.a === q ? b.ca : b.cb) !== b.deal) broke++;
+  return h('div', { class: 'fh-intel' },
+    deal ? h('span', { class: 'fh-deal' }, t('fh.dealAgreed', { c: cn(deal) })) : null,
+    said ? h('span', { class: 'fh-said' }, said.color ? t('fh.saidColor', { c: cn(said.color) }) : t('fh.saidSecret')) : null,
+    broke ? h('span', { class: 'fh-broke' }, t('fh.brokeN', { n: broke })) : null);
+}
+
+/** 相談の時間の手札の画面（ホールのスクリーンから）。札はまだ選ばない（相談の締切の後、対戦画面で選ぶ。2026-12-12 本人） */
 function talkView(v: FhView, ui: MatchUi): Child {
   const me = v.me!;
   const hand = v.hand!;
   const q = v.partner;
-  const deal = q ? agreedColor(v.deals, v.round, me, q) : null;
   const pending = v.deals.find((d) => d.reply === 'pending');
   const partnerBox = q
-    ? h('div', { class: 'fh-partner' }, h('small', { class: 'dim' }, t('fh.partner')), face(q), h('b', null, ui.name(q)), h('span', { class: 'fh-left-chip' }, t('fh.leftN', { n: v.left[q] ?? 0 })),
-      deal ? h('span', { class: 'fh-deal' }, t('fh.dealAgreed', { c: cn(deal) })) : pending ? h('span', { class: 'fh-deal pending' }, t('fh.dealPending', { c: cn(pending.color) })) : null)
-    : h('div', { class: 'fh-partner none' }, h('b', null, t('fh.noPartner')), h('small', { class: 'dim' }, t('fh.noPartnerHow')));
-  const cards = h('div', { class: 'fh-hand' }, FH_COLORS.map((c) => fhCard(c, {
-    big: true, n: hand[c], on: v.myPick === c, dim: hand[c] <= 0,
-    label: v.myPick === c ? t('fh.myPick') : q && hand[c] > 0 ? t('fh.tapPick') : undefined,
-    onPick: q && hand[c] > 0 ? () => { Sound.se('chip'); ui.submit({ t: 'pick', color: c } satisfies FhMove); } : undefined,
-  })));
+    ? h('div', { class: 'fh-partner' }, h('small', { class: 'dim' }, t('fh.partner')), face(q), h('div', { class: 'col' }, h('b', null, ui.name(q)), h('span', { class: 'fh-nth' }, t('fh.nth', { n: (v.met[q] ?? 0) + 1, max: FH_MAX_VS }))), h('span', { class: 'fh-left-chip' }, t('fh.leftN', { n: v.left[q] ?? 0 })),
+      intelEl(v, q), pending && !agreedColor(v.deals, v.round, me, q) ? h('span', { class: 'fh-deal pending' }, t('fh.dealPending', { c: cn(pending.color) })) : null)
+    : h('div', { class: 'fh-partner none' }, h('b', null, t('fh.noPartner')), h('small', { class: 'dim' }, t('fh.noPartnerHow', { max: FH_MAX_VS })));
+  const cards = h('div', { class: 'fh-hand' }, FH_COLORS.map((c) => fhCard(c, { big: true, n: hand[c], dim: hand[c] <= 0 })));
   return h('div', { class: 'fh-talk' },
     h('div', { class: 'fh-top' }, fhRing(), ruleChips()),
     h('div', { class: 'fh-mid' },
-      h('div', { class: 'fh-mine' }, h('div', { class: 'fh-head' }, t('fh.myHand'), h('b', null, t('fh.leftN', { n: v.left[me] ?? 0 }))), cards, partnerBox, q ? guessEl(v, q) : null,
-        q && !v.myPick ? h('div', { class: 'fh-note' }, t('fh.pickNote')) : null),
-      h('div', { class: 'fh-side' }, standings(v, ui))),
-    ui.hallBack ? h('div', { class: 'row', style: 'justify-content:center;gap:10px' }, button(t('fh.backHall'), () => ui.hallBack?.(), { kind: 'primary' })) : null);
+      h('div', { class: 'fh-mine' }, h('div', { class: 'fh-head' }, t('fh.myHand'), h('b', null, t('fh.leftN', { n: v.left[me] ?? 0 }))), cards,
+        h('div', { class: 'fh-note' }, t(q ? 'fh.pickLater' : 'fh.pickLaterNone')), partnerBox, q ? guessEl(v, q) : null,
+        ui.hallBack ? button(t('fh.backHall'), () => ui.hallBack?.(), { kind: 'primary', cls: 'fh-back' }) : null),
+      h('div', { class: 'fh-side' }, standings(v, ui))));
+}
+
+const hashOf = (x: string) => { let n = 7; for (const c of x) n = (n * 31 + c.charCodeAt(0)) >>> 0; return n; };
+
+/** 伏せた札（裏）と、めくった札（表）。めくる時だけ回る */
+function slotCard(c: FhColor | null, opts: { down?: boolean; flip?: boolean; empty?: string; win?: boolean; lose?: boolean } = {}): HTMLElement {
+  if (!c && !opts.down) return h('div', { class: 'fh-slot empty' }, h('span', null, opts.empty ?? ''));
+  if (opts.down || !c) return h('div', { class: 'fh-slot' }, h('div', { class: 'fh-back-card' }, h('span', null, 'FH')));
+  return h('div', { class: `fh-slot${opts.flip ? ' flip' : ''}${opts.win ? ' win' : ''}${opts.lose ? ' lose' : ''}` }, fhCard(c, { big: true }));
+}
+
+/** 対戦画面（相談の締切の後）：相手が上、自分が下。自分の手札から 1 枚選び、締切で双方の札がめくれる */
+function duelView(v: FhView, ui: MatchUi, L: Local): Child {
+  const me = v.me!;
+  const q = v.partner!;
+  const hand = v.hand!;
+  const first = !L.duelInit;
+  if (first) {
+    L.duelInit = true;
+    Sound.se('fhxOpen');
+    // 相手が札を伏せる（見た目だけ。人ごとに 1.5〜5 秒）
+    const at = 1500 + (hashOf(`${q}|${v.round}`) % 35) * 100;
+    setTimeout(() => { if (L.oppDown) return; L.oppDown = true; if (ui.finished) return; Sound.se('card', { volume: 0.7 }); ui.rerender(); }, at);
+  }
+  const pick = v.myPick;
+  const fallback = defaultColor(hand);
+  const count = h('b', { class: 'fh-count' });
+  const tick = () => { if (!count.isConnected && L.duelTick) { clearInterval(L.duelTick); L.duelTick = undefined; return; } count.textContent = String(Math.max(0, Math.ceil(ui.slot.stageLeft / 1000))); count.classList.toggle('low', ui.slot.stageLeft < 5_000); };
+  tick();
+  if (!L.duelTick) L.duelTick = setInterval(tick, 200);
+  const choose = (c: FhColor) => { if (v.locked || hand[c] <= 0 || pick === c) return; Sound.se('cardSlide'); ui.submit({ t: 'pick', color: c } satisfies FhMove); };
+  const opp = h('div', { class: 'fh-arena-row opp' },
+    h('div', { class: 'fh-who-box' }, face(q, 'fh-big-face'), h('div', { class: 'col' }, h('b', { class: 'fh-who-name' }, ui.name(q)), h('span', { class: 'fh-nth' }, t('fh.nth', { n: (v.met[q] ?? 0) + 1, max: FH_MAX_VS })), h('span', { class: 'fh-left-chip' }, t('fh.leftN', { n: v.left[q] ?? 0 })))),
+    slotCard(null, { down: !!L.oppDown, empty: t('fh.thinking') }),
+    h('div', { class: 'fh-opp-info' }, guessEl(v, q), intelEl(v, q)));
+  const mid = h('div', { class: 'fh-arena-mid' }, fhRing(true), h('div', { class: 'fh-countbox' }, h('small', null, t('fh.flipIn')), count), h('div', { class: 'fh-note' }, pick ? t('fh.duelPicked', { c: cn(pick) }) : t('fh.duelNoPick', { c: cn(fallback) })));
+  const mine = h('div', { class: 'fh-arena-row me' },
+    h('div', { class: 'fh-who-box' }, face(me, 'fh-big-face'), h('div', { class: 'col' }, h('b', { class: 'fh-who-name' }, t('fh.me')), h('span', { class: 'fh-left-chip' }, t('fh.leftN', { n: v.left[me] ?? 0 })))),
+    pick ? h('div', { class: 'fh-slot mine' }, fhCard(pick, { big: true, label: t('fh.myPick') })) : slotCard(null, { empty: t('fh.tapToPick') }),
+    h('div', { class: 'fh-pickarea' },
+      h('div', { class: 'fh-hand' }, FH_COLORS.map((c) => fhCard(c, { big: true, n: hand[c], on: pick === c, dim: hand[c] <= 0, onPick: hand[c] > 0 && !v.locked ? () => choose(c) : undefined }))),
+      button(t('fh.lockNow'), () => { if (!pick) return; Sound.se('card'); ui.submit({ t: 'ready' } satisfies FhMove); }, { kind: 'primary', disabled: !pick || v.locked, cls: 'fh-lock' })));
+  return h('div', { class: 'fh-duel' },
+    h('div', { class: `fh-arena${first ? ' enter' : ''}` }, opp, mid, mine),
+    h('div', { class: 'fh-side' }, standings(v, ui, true)));
 }
 
 /** 1 組の結果の行 */
@@ -103,45 +177,82 @@ function boutRow(b: FhBout, v: FhView, ui: MatchUi): HTMLElement {
   return h('div', { class: `fh-bout${b.a === v.me || b.b === v.me ? ' mine' : ''}` }, side(b.a, b.ca), h('div', { class: 'fh-bout-mid' }, h('b', null, mid), b.deal ? h('small', { class: b.ca === b.deal && b.cb === b.deal ? 'gold' : 'bad' }, t(b.ca === b.deal && b.cb === b.deal ? 'fh.dealKept' : 'fh.dealBroken', { c: cn(b.deal) })) : null), side(b.b, b.cb));
 }
 
+/**
+ * 結果：自分の対戦があれば、対戦画面のまま伏せた 2 枚がめくれる（溜め → めくる → 勝ち・負け・同じ札）。
+ * その後、ほかの組の結果が 1 組ずつ出る。勝った時は、下の手札から捨てるもう 1 枚を選ぶ。
+ */
 function revealView(v: FhView, ui: MatchUi, L: Local): Child {
   const r = v.log[v.log.length - 1];
-  const list = h('div', { class: 'fh-bouts' });
-  const after = h('div', { class: 'fh-after' });
-  if (L.revealRound !== r.round || !L.revealEl) {
+  const me = v.me;
+  const mineB = me ? r.bouts.find((b) => b.a === me || b.b === me) : undefined;
+  const others = r.bouts.filter((b) => b !== mineB);
+  if (L.revealRound !== r.round) {
     L.revealRound = r.round;
+    L.flip = mineB ? 0 : 2;
+    L.shown = 0;
     L.revealDone = false;
-    // 自分の組を最初に。1 組ずつ開く
-    const order = [...r.bouts].sort((x, y) => Number(y.a === v.me || y.b === v.me) - Number(x.a === v.me || x.b === v.me));
-    let i = 0;
-    const step = () => {
-      if (i > 0 && !list.isConnected) return;
-      const b = order[i++];
-      if (!b) { L.revealDone = true; Sound.se('confirm'); ui.rerender(); return; }
-      list.append(boutRow(b, v, ui));
-      Sound.se(b.winner ? 'chip' : 'select');
-      setTimeout(step, 650);
-    };
-    setTimeout(step, 300);
-    L.revealEl = list;
+    const later = (ms: number, f: () => void) => setTimeout(() => { if (L.revealRound === r.round && !ui.finished) f(); }, ms);
+    let at = 0;
+    if (mineB) {
+      Sound.se('card');
+      later(250, () => Sound.se('fhxRoll'));
+      at = 1150;
+      later(at, () => { L.flip = 1; Sound.se('fhxFlip'); ui.rerender(); });
+      later(at + 250, () => { Sound.se(!mineB.winner ? 'fhxSame' : mineB.winner === me ? 'fhxWin' : 'fhxLose'); });
+      at += 1300;
+      later(at, () => { L.flip = 2; ui.rerender(); });
+    }
+    others.forEach((_, i) => later(at + 300 + i * 550, () => { L.shown = i + 1; Sound.se('card', { volume: 0.6 }); ui.rerender(); }));
+    later(at + 300 + others.length * 550 + 200, () => { L.revealDone = true; ui.rerender(); });
   }
-  const extra = v.extraDue && v.hand ? h('div', { class: 'fh-extra' }, h('b', null, t('fh.extraTitle')), h('small', { class: 'dim' }, t('fh.extraNote')),
-    h('div', { class: 'fh-hand' }, FH_COLORS.map((c) => fhCard(c, { n: v.hand![c], dim: v.hand![c] <= 0, onPick: v.hand![c] > 0 ? () => { Sound.se('confirm'); ui.submit({ t: 'extra', color: c } satisfies FhMove); } : undefined })))) : null;
+  const flipped = (L.flip ?? 2) >= 1;
+  const list = h('div', { class: 'fh-bouts' }, others.slice(0, L.shown ?? 0).map((b) => boutRow(b, v, ui)));
+  const after = h('div', { class: 'fh-after' });
   if (L.revealDone) {
     if (r.idle.length) after.append(h('div', { class: 'fh-idle' }, h('small', { class: 'dim' }, t('fh.idle')), r.idle.map((p) => h('span', { class: 'fh-idle-p' }, face(p, 'fh-mini'), ui.name(p)))));
     if (r.out.length) after.append(h('div', { class: 'fh-outs gold' }, t('fh.outNow', { names: r.out.map((p) => ui.name(p)).join(t('eng.listSep')) })));
   }
-  const canNext = L.revealDone && !v.extraDue && v.me !== null && !v.ready[v.me];
+  const canNext = !!L.revealDone && !v.extraDue && me !== null && !v.ready[me];
+  const next = me ? button(t('fh.next'), () => ui.submit({ t: 'ready' } satisfies FhMove), { kind: 'primary', disabled: !canNext, cls: 'fh-next' }) : null;
+  const pickExtra = (c: FhColor) => { Sound.se('cardSlide'); ui.submit({ t: 'extra', color: c } satisfies FhMove); };
+  if (mineB && me) {
+    const q = mineB.a === me ? mineB.b : mineB.a;
+    const mc = mineB.a === me ? mineB.ca : mineB.cb;
+    const qc = mineB.a === me ? mineB.cb : mineB.ca;
+    const res = !mineB.winner ? 'same' : mineB.winner === me ? 'win' : 'lose';
+    const anim = L.flip === 1;
+    const banner = flipped ? h('div', { class: `fh-result ${res}${anim ? ' pop' : ''}` }, h('b', null, t(`fh.res2.${res}`)), h('small', null, t(`fh.res2.${res}N`)),
+      mineB.deal ? h('small', { class: mineB.ca === mineB.deal && mineB.cb === mineB.deal ? 'gold' : 'bad' }, t(mineB.ca === mineB.deal && mineB.cb === mineB.deal ? 'fh.dealKept' : 'fh.dealBroken', { c: cn(mineB.deal) })) : null)
+      : h('div', { class: 'fh-countbox' }, h('small', null, t('fh.flipping')));
+    const opp = h('div', { class: 'fh-arena-row opp' },
+      h('div', { class: 'fh-who-box' }, face(q, 'fh-big-face'), h('div', { class: 'col' }, h('b', { class: 'fh-who-name' }, ui.name(q)), h('span', { class: 'fh-left-chip' }, t('fh.leftN', { n: v.left[q] ?? 0 })))),
+      slotCard(qc, { down: !flipped, flip: anim, win: flipped && mineB.winner === q, lose: flipped && !!mineB.winner && mineB.winner !== q }),
+      h('div', { class: 'fh-opp-info' }, flipped ? h('b', { class: 'fh-gain big' }, mineB.gain[q] ? `−${mineB.gain[q]}` : '±0') : null));
+    const hand = v.hand;
+    const mine = h('div', { class: 'fh-arena-row me' },
+      h('div', { class: 'fh-who-box' }, face(me, 'fh-big-face'), h('div', { class: 'col' }, h('b', { class: 'fh-who-name' }, t('fh.me')), h('span', { class: 'fh-left-chip' }, t('fh.leftN', { n: v.left[me] ?? 0 })))),
+      slotCard(mc, { down: !flipped, flip: anim, win: flipped && mineB.winner === me, lose: flipped && !!mineB.winner && mineB.winner !== me }),
+      h('div', { class: 'fh-pickarea' },
+        flipped ? h('b', { class: 'fh-gain big' }, mineB.gain[me] ? `−${mineB.gain[me]}` : '±0') : null,
+        v.extraDue && hand && (L.flip ?? 2) >= 2 ? h('div', { class: 'fh-extra' }, h('b', null, t('fh.extraTitle')), h('small', { class: 'dim' }, t('fh.extraNote')),
+          h('div', { class: 'fh-hand' }, FH_COLORS.map((c) => fhCard(c, { n: hand[c], dim: hand[c] <= 0, onPick: hand[c] > 0 ? () => pickExtra(c) : undefined })))) : null));
+    return h('div', { class: 'fh-duel reveal' },
+      h('div', { class: 'fh-arena' }, opp, h('div', { class: 'fh-arena-mid' }, banner), mine),
+      h('div', { class: 'fh-side' }, h('div', { class: 'fh-side-head' }, h('b', null, t('fh.revealTitle', { n: r.round + 1 })), next), others.length ? h('small', { class: 'dim' }, t('fh.othersTitle')) : null, list, after, L.revealDone ? standings(v, ui, true) : null));
+  }
+  // 自分の対戦が無いラウンド（あぶれた・上がった）：全部の組を並べる
+  const extra = v.extraDue && v.hand ? h('div', { class: 'fh-extra' }, h('b', null, t('fh.extraTitle')), h('small', { class: 'dim' }, t('fh.extraNote')),
+    h('div', { class: 'fh-hand' }, FH_COLORS.map((c) => fhCard(c, { n: v.hand![c], dim: v.hand![c] <= 0, onPick: v.hand![c] > 0 ? () => pickExtra(c) : undefined })))) : null;
   return h('div', { class: 'fh-reveal' },
-    h('div', { class: 'fh-reveal-head' }, h('div', { class: 'fh-big' }, t('fh.revealTitle', { n: r.round + 1 })), fhRing(true),
-      v.me ? button(t('fh.next'), () => ui.submit({ t: 'ready' } satisfies FhMove), { kind: 'primary', disabled: !canNext }) : null),
-    h('div', { class: 'fh-mid' }, h('div', { class: 'fh-mine' }, L.revealEl ?? list, after, L.revealDone ? extra : null), h('div', { class: 'fh-side' }, standings(v, ui))));
+    h('div', { class: 'fh-reveal-head' }, h('div', { class: 'fh-big' }, t('fh.revealTitle', { n: r.round + 1 })), fhRing(true), next),
+    h('div', { class: 'fh-mid' }, h('div', { class: 'fh-mine' }, me && r.idle.includes(me) ? h('div', { class: 'fh-note' }, t('fh.youIdle')) : null, list, after, L.revealDone ? extra : null), h('div', { class: 'fh-side' }, standings(v, ui))));
 }
 
 function doneView(v: FhView, ui: MatchUi): Child {
   return h('div', { class: 'fh-done' },
     h('div', { class: 'fh-big' }, t('fh.final')),
     h('div', { class: 'dim small' }, t(`fh.end.${v.end ?? 'rounds'}`)),
-    h('div', { class: 'fh-final' }, v.rows.map((r) => h('div', { class: `fh-row${r.id === v.me ? ' me' : ''}` },
+    h('div', { class: 'fh-final', style: `grid-template-rows:repeat(${Math.ceil(v.rows.length / 2)}, auto)` }, v.rows.map((r) => h('div', { class: `fh-row${r.id === v.me ? ' me' : ''}` },
       h('span', { class: 'no' }, String(r.rank)), h('span', { class: 'who' }, face(r.id), h('span', { class: 'nm' }, ui.name(r.id))),
       h('b', null, r.out !== null ? t('fh.outAt', { n: r.out + 1 }) : t('fh.leftN', { n: r.left }))))),
     h('div', { class: 'dim small' }, t('fh.prioNote')));
@@ -158,7 +269,11 @@ function history(v: FhView): HTMLElement | null {
 
 export function renderFh(v: FhView, ui: MatchUi): { main: Child; side?: Child } {
   const L = ui.local as Local;
-  const body = v.phase === 'done' ? doneView(v, ui) : v.phase === 'reveal' ? revealView(v, ui, L) : v.me && v.hand && (v.left[v.me] ?? 0) > 0 ? talkView(v, ui) : h('div', { class: 'fh-talk' }, h('div', { class: 'fh-top' }, fhRing(), ruleChips()), h('div', { class: 'fh-note' }, t('fh.watching')), standings(v, ui));
+  const watching = () => h('div', { class: 'fh-talk' }, h('div', { class: 'fh-top' }, fhRing(), ruleChips()), h('div', { class: 'fh-note' }, t(v.phase === 'duel' ? 'fh.watchDuel' : 'fh.watching')), standings(v, ui));
+  const body = v.phase === 'done' ? doneView(v, ui)
+    : v.phase === 'reveal' ? revealView(v, ui, L)
+    : v.phase === 'duel' ? (v.me && v.partner && v.hand ? duelView(v, ui, L) : watching())
+    : v.me && v.hand && (v.left[v.me] ?? 0) > 0 ? talkView(v, ui) : watching();
   void FH_PER_COLOR;
-  return { main: h('div', { class: 'fh' }, body, history(v)) };
+  return { main: h('div', { class: `fh fh-ph-${v.phase}` }, body, v.phase === 'duel' ? null : history(v)) };
 }
