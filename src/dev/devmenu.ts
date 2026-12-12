@@ -890,7 +890,7 @@ export function devMenu(): Promise<GameState | null> {
           // 確認の台本（scripts/check-*.cjs）が使う入口。DAY1 の朝、生活棟の廊下から（2026-12-03 戻した）
           row(h('small', { class: 'dim' }, '館内から（確認用）'), b('生活棟 廊下', () => startIn('living_hallway')))),
         sec('【DAY2】', '11 人（DAY1 は自動対戦）。探索・感染・議論・匿名投票の新版',
-          row(h('span',{class:'pill'},'試遊'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('PANDEMIC ARK（正式背景・壁・設備反映／受付から）', () => void mainAt(2, 'ark')), b('ARK 内装ラフ7室を見る', () => void import('../ui/games/arkartgallery').then(m => m.openArkArtGallery())), b('ARK 新しい会議の試作（1議題）', () => void import('../ui/games/arkcouncilpreview').then(m => m.openArkCouncilPreview()))),
+          row(h('span',{class:'pill'},'試遊'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('PANDEMIC ARK（正式背景・壁・設備反映／受付から）', () => void mainAt(2, 'ark')), b('パンデミック・アーク新（会議なしの追いかけっこ／受付から）', () => void mainAt(2, 'ark', { arkChase: true })), b('ARK 内装ラフ7室を見る', () => void import('../ui/games/arkartgallery').then(m => m.openArkArtGallery())), b('ARK 新しい会議の試作（1議題）', () => void import('../ui/games/arkcouncilpreview').then(m => m.openArkCouncilPreview()))),
           prisonRow(2)),
         sec('【DAY3】', '10 人（DAY1・2 は自動対戦）',
           row(tag('正式'), h('small', { class: 'dim' }, 'クラウン・マッチ'), b('クラウン・ゲート', () => void mainAt(3, 'cg'))),

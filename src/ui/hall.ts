@@ -130,6 +130,8 @@ export interface HallHooks {
    * key が変わると数え直す。what は「答え合わせ」など行き先（「あと 10 秒で{what}へ」）、how は進め方の添え書き（「ほかのチームは早送り」）
    */
   idleSkip?(): { key: string; what: string; how?: string; go: () => void } | null;
+  /** 主人公の歩く速さ（無ければいつもの速さ）。PANDEMIC ARK 新の追いかけっこは全員同じ速さ（2026-12-12） */
+  heroSpeed?(): number;
 }
 
 export interface HallCtx {
@@ -401,7 +403,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       if (opts.over()) { finish(); return; }
       if (clockPaused()) { skipPaused = true; return; }
       const hero = s.actors.hero;
-      moveActor(s, hero, dt, speedOf('hero'));
+      moveActor(s, hero, dt, hooks.heroSpeed?.() ?? speedOf('hero'));
       // 管理人の窓口：受付室の待機列と受付の進行（中にいる NPC はここで歩く）
       if (hooks.desk) tickReception(s, dt);
       hooks.move(dt);
