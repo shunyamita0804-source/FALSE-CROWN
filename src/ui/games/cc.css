@@ -292,3 +292,13 @@ body.cc-panel-open .cc-context-label,
 body.cc-panel-open .cc-minimap {
   visibility: hidden;
 }
+
+.cc-panel {
+  position: relative;
+}
+.cc-panel .cc-panel-close {
+  position: absolute;
+  right: 12px;
+  top: 8px;
+  z-index: 2;
+}

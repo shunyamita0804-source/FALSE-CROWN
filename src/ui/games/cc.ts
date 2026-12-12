@@ -9,7 +9,7 @@ import {
   type CcRole,
 } from "../../matches/cc";
 import { face } from "../art";
-import { button, h, type Child } from "../dom";
+import { button, closeX, h, type Child } from "../dom";
 import type { MatchUi } from "../matchui";
 import "./cc.css";
 export const CC_ROLE_NAMES: Record<CcRole, string> = {
@@ -45,6 +45,22 @@ export function renderCc(
     h("b", null, "CROWN CHASE"),
     h("span", null, "クラウンチェイス"),
     h("strong", null, `ROUND ${v.round + 1}/3`),
+    v.phase !== "done" && (ui.hallBack || !ui.slot.practice)
+      ? closeX(
+          "ホールへ戻る",
+          () => {
+            if (ui.hallBack) {
+              ui.hallBack();
+              return;
+            }
+            // Recover a main-match screen opened without the field controller.
+            ui.hallMode = true;
+            CC.live?.(s);
+            ui.submit({ t: "pulse" });
+          },
+          "cc-panel-close",
+        )
+      : null,
   );
   let body: Child;
   if (v.phase === "forming")

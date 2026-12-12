@@ -90,6 +90,13 @@ export function ccHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   };
   resize();
   window.addEventListener("resize", resize);
+  if (s.phase === "forming" && s.social === 0)
+    npcs.forEach((id, i) => {
+      s.p[id].nextThink = Math.max(
+        s.p[id].nextThink,
+        CC_CONF.npc.formingDelayMs + i * 350,
+      );
+    });
   const originalDoors = ROOMS.reception.doors;
   const rear = originalDoors.find((d) => d.id === "to_quest")!;
   ROOMS.reception.doors = [
@@ -166,6 +173,7 @@ export function ccHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     panelSeq = s.seq;
     const proxy = {
       ...ui,
+      hallBack: closeDialog,
       submit: (m: unknown) => {
         act("hero", m as CcMove);
         paintDialog();
@@ -186,7 +194,7 @@ export function ccHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       h(
         "div",
         { class: "cc-dialog-wrap" },
-        button("閉じる ×", closeDialog),
+
         dialogBody,
       ),
     );
@@ -797,7 +805,11 @@ export function ccHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     for (const id of npcs) {
       const p = s.p[id];
       if (now < p.nextThink) continue;
-      p.nextThink = now + (s.phase === "forming" ? 2200 : CC_CONF.npc.thinkMs);
+      p.nextThink =
+        now +
+        (s.phase === "forming"
+          ? CC_CONF.npc.formingThinkMs
+          : CC_CONF.npc.thinkMs);
       if (s.phase === "entry" || s.phase === "countdown" || s.phase === "done")
         continue;
       if (
@@ -887,7 +899,7 @@ export function ccHall(slot: MatchSlot, ui: MatchUi): HallHooks {
               game.actors.hero.pos.y,
             );
         }
-        moveActor(game, a, dt, speedOf(id) * 1.8);
+        moveActor(game, a, dt, speedOf(id));
       }
     }
     if (lastPhase !== s.phase || lastRound !== s.round) {

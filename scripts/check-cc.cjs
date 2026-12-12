@@ -72,6 +72,20 @@ const { newPhoneContext, offscreen } = require("./iphone.cjs");
       );
     await shot("01-formation");
     console.log("formation");
+    // Regression: the shared match-screen path must also have its own visible exit.
+    if (!(await tap(/^装備・分配$/)))
+      throw Error("shared screen command missing");
+    await page.locator(".match .cc-panel-close").waitFor({ state: "visible" });
+    const exit = page.locator(".match .cc-panel-close");
+    const bounds = await exit.boundingBox();
+    if (!bounds || bounds.x < 0 || bounds.y < 0) throw Error("exit clipped");
+    await shot("01a-team-list-exit");
+    await exit.tap();
+    await page.waitForTimeout(200);
+    if ((await snap()).top === "hallScreen")
+      throw Error("exit did not return to field");
+    console.log("shared screen exit");
+    await shot("01b-returned-to-hall");
     // Use the same public legal hero move endpoint as UI commands; NPCs remain autonomous.
     for (let n = 0; n < 120; n++) {
       s = await snap();
@@ -88,7 +102,7 @@ const { newPhoneContext, offscreen } = require("./iphone.cjs");
       throw Error("teams stalled " + JSON.stringify(s.cc.groups));
     await shot("02-teams");
     for (let n = 0; n < 5; n++) {
-      if(!(await snap()).top)break;
+      if (!(await snap()).top) break;
       await page.keyboard.press("Escape");
       await page.waitForTimeout(150);
     }
@@ -120,7 +134,7 @@ const { newPhoneContext, offscreen } = require("./iphone.cjs");
     if (await gear.count()) await gear.first().tap();
     await tap(/^準備完了$/);
     await page.waitForTimeout(500);
-    await tap(/^閉じる ×$/);
+    await tap(/^ホールへ戻る$/);
     for (let n = 0; n < 30; n++) {
       await page.evaluate(() => {
         for (let k = 0; k < 20; k++) window.__fc.G.tick(100);
@@ -273,7 +287,7 @@ const { newPhoneContext, offscreen } = require("./iphone.cjs");
       s = await snap();
       if (round < 2) {
         if (s.cc.phase !== "equip") throw Error("next equip missing");
-        await tap(/^閉じる ×$/);
+        await tap(/^ホールへ戻る$/);
         await page.evaluate(() => {
           const g = window.__fc.G,
             s = g.state.match.state;

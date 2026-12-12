@@ -39,6 +39,8 @@
   },
   "npc": {
     "thinkMs": 600,
+    "formingDelayMs": 5000,
+    "formingThinkMs": 6000,
     "talkMs": 12000,
     "commandMs": 18000,
     "moraleFloor": 0.65
