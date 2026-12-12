@@ -4,11 +4,12 @@ import { Rng, type RngState } from '../core/rng';
 import type { CharId } from '../data/characters';
 import type { AiCtx, MatchEngine } from './types';
 import { transfer } from '../core/state';
+import { cqNewTeam, cqElect, cqElectionVote } from './cq_team';
 import conf from '../data/cq.json';
-import { CATEGORIES, QUESTIONS, solve, type Category, type Question, type Task } from './cq_questions';
+import { CATEGORIES, QUESTIONS, ALL_QUESTIONS, solve, type Category, type Question, type Task } from './cq_questions';
 export const CQ_CONF = conf;
 export const CQ_NAME = '四択の回廊（仮）';
-export type Step = 'waiting' | 'category' | 'memorize' | 'answer' | 'doors' | 'feedback' | 'bulletin' | 'finished';
+export type Step = 'arrival' | 'rally' | 'council' | 'pledge' | 'depart' | 'study' | 'corridor' | 'midway' | 'waiting' | 'category' | 'memorize' | 'answer' | 'doors' | 'feedback' | 'bulletin' | 'finished';
 export interface QuizPerson {
   choice: number | null;
   locked: boolean;
@@ -20,6 +21,24 @@ export interface QuizPerson {
   next: number;
 }
 export interface QuizTeam {
+  entered: boolean;
+  leader: CharId | null;
+  votes: Partial<Record<CharId, CharId>>;
+  withdrawn: CharId[];
+  influence: Partial<Record<CharId, number>>;
+  persuaded: CharId[];
+  campaigns: CharId[];
+  eventIndex: number;
+  midpoint: boolean;
+  categoryChoice: Category | null;
+  categoryBy: CharId | null;
+  categoryRequest: {
+    from: CharId;
+    to: CharId;
+  } | null;
+  categoryDeclined: CharId[];
+  rouletteAt: number;
+  rolledCategory: Category | null;
   ids: CharId[];
   room: number;
   step: Step;
@@ -47,6 +66,7 @@ export interface QuizTeam {
 }
 export interface QuizState {
   version: 1;
+  standing: CharId[];
   phase: 'forming' | 'entry' | 'playing' | 'done';
   formation: CcState;
   players: CharId[];
@@ -67,9 +87,38 @@ export interface QuizState {
     room: number;
     settled: boolean;
     paid: boolean;
+    kind?: 'hint' | 'campaign' | 'category';
+    candidate?: CharId;
+    category?: Category;
   }[];
 }
 export type QuizMove = {
+  t: 'event';
+} | {
+  t: 'voteLeader';
+  candidate: CharId;
+} | {
+  t: 'withdraw';
+} | {
+  t: 'persuade';
+  candidate: CharId;
+} | {
+  t: 'campaign';
+  candidate: CharId;
+} | {
+  t: 'categoryBuy';
+  category: Category;
+} | {
+  t: 'categoryAsk';
+  to: CharId;
+} | {
+  t: 'categoryReply';
+  yes: boolean;
+  category: Category;
+} | {
+  t: 'trail';
+  exit: boolean;
+} | {
   t: 'form';
   move: CcMove;
 } | {
@@ -122,8 +171,9 @@ export interface QuizView {
   bulletin: number[] | null;
   scores: Record<string, number>;
   paymentPending: boolean;
+  standing: CharId[];
 }
-const qOf = (g: QuizTeam) => QUESTIONS.find(q => q.id === g.question)!;
+const qOf = (g: QuizTeam) => ALL_QUESTIONS.find(q => q.id === g.question)!;
 export const cqTeam = (s: QuizState, id: CharId) => s.teams.find(g => g.ids.includes(id));
 const change = (s: QuizState, g: QuizTeam, step: Step) => {
   g.step = step;
@@ -150,23 +200,21 @@ function reset(s: QuizState, g: QuizTeam) {
   }
 }
 function beginQuestion(s: QuizState, g: QuizTeam) {
-  const votes = g.ids.map(id => s.p[id].categories).filter((x): x is Category => x !== null && g.used[x] < 3);
-  const available = CATEGORIES.filter(c => g.used[c] < 3);
-  const lead = s.p[g.ids[g.room % 3]].categories;
-  const pick = [...available].sort((a, b) => votes.filter(x => x === b).length - votes.filter(x => x === a).length || (a === lead ? -1 : b === lead ? 1 : available.indexOf(a) - available.indexOf(b)))[0];
-  g.question = QUESTIONS.filter(q => q.category === pick)[g.used[pick]++].id;
-  change(s, g, pick === 'memory' ? 'memorize' : 'answer');
+  const selected = g.categoryChoice ?? g.rolledCategory ?? CATEGORIES[new Rng(s.seed).int(0, 3)];
+  const pool = QUESTIONS.filter(q => q.category === selected);
+  g.question = pool[g.used[selected]++ % pool.length].id;
+  change(s, g, 'study');
 }
 export function cqConsensus(s: QuizState, g: QuizTeam): number {
   const choices = g.ids.map(id => s.p[id].choice);
   const counts = [0, 1, 2, 3].map(i => choices.filter(c => c === i).length);
   const max = Math.max(...counts);
-  const lead = choices[g.room % 3];
+  const lead = choices[g.leader ? g.ids.indexOf(g.leader) : g.room % 3];
   if (lead !== null && counts[lead] === max) return lead;
   return counts.indexOf(max);
 }
 function finish(s: QuizState) {
-  if (!s.teams.every(g => g.step === 'finished')) return;
+  if(s.teams.length!==3||!s.teams.every(g=>g.step==='finished'))return;
   const sorted = [...s.teams].sort((a, b) => b.correct - a.correct);
   for (const g of sorted) {
     const ties = sorted.filter(h => h.correct === g.correct),
@@ -183,21 +231,52 @@ function finish(s: QuizState) {
   s.phase = 'done';
   s.seq++;
 }
+export function cqUpgrade(s: QuizState) {
+  s.standing ??= [];
+  for (const g of s.teams) if (g.entered === undefined) {
+    const old = {
+      ...g
+    };
+    Object.assign(g, cqNewTeam(g.ids, s.t), old, {
+      entered: true,
+      leader: g.ids[0]
+    });
+  }
+}
 export function cqValid(s: QuizState, id: CharId, m: QuizMove): boolean {
+  cqUpgrade(s);
   if (!s.players.includes(id) || !m || typeof m.t !== 'string') return false;
   if (m.t === 'pulse') return s.phase !== 'done';
-  if (m.t === 'form') return s.phase === 'forming' && ccValid(s.formation, id, m.move);
-  if (m.t === 'enter') return s.phase === 'entry';
+  if (m.t === 'form') return !cqTeam(s, id) && s.formation.phase === 'forming' && ccValid(s.formation, id, m.move);
+  if (m.t === 'enter') return cqTeam(s, id)?.step === 'depart';
   const g = cqTeam(s, id);
-  if (s.phase !== 'playing' || !g) return false;
+  if (s.phase === 'done' || !g) return false;
   const p = s.p[id];
   switch (m.t) {
+    case 'event':
+      return ['arrival', 'rally', 'pledge', 'midway', 'feedback'].includes(g.step);
+    case 'voteLeader':
+      return g.step === 'council' && g.ids.includes(m.candidate) && !g.withdrawn.includes(m.candidate);
+    case 'withdraw':
+      return g.step === 'council' && !g.withdrawn.includes(id) && g.withdrawn.length < 2;
+    case 'persuade':
+      return g.step === 'council' && g.ids.includes(m.candidate) && !g.persuaded.includes(id);
+    case 'campaign':
+      return g.step === 'council' && g.ids.includes(m.candidate) && !g.campaigns.includes(id) && !s.payments.some(x => !x.settled && x.team === s.teams.indexOf(g));
+    case 'categoryBuy':
+      return g.step === 'category' && !g.categoryChoice && s.t - g.at < 6000 && CATEGORIES.includes(m.category) && !s.payments.some(x => !x.settled && x.team === s.teams.indexOf(g));
+    case 'categoryAsk':
+      return g.step === 'category' && !g.categoryChoice && !g.categoryRequest && s.t - g.at < 6000 && g.ids.includes(m.to) && m.to !== id && !g.categoryDeclined.includes(m.to);
+    case 'categoryReply':
+      return g.step === 'category' && g.categoryRequest?.to === id && CATEGORIES.includes(m.category);
+    case 'trail':
+      return g.step === 'corridor' && (!m.exit || g.midpoint);
     case 'screen':
       return g.step === 'waiting';
     case 'category':
-      return g.step === 'category' && CATEGORIES.includes(m.category) && g.used[m.category] < 3;
+      return false;
     case 'observe':
-      return g.step === 'memorize' && !p.observed && Array.isArray(m.rows);
+      return (g.step === 'study' || g.step === 'memorize') && !p.observed && Array.isArray(m.rows);
     case 'answer':
       return g.step === 'answer' && !p.locked && Number.isInteger(m.choice) && m.choice >= 0 && m.choice < 4 && !g.eliminated.includes(m.choice);
     case 'lock':
@@ -227,44 +306,102 @@ export function cqSubmit(s: QuizState, id: CharId, m: QuizMove): void {
   s.seq++;
   if (m.t === 'form') {
     ccSubmit(s.formation, id, m.move);
-    if (s.formation.phase === 'entry') {
-      s.teams = s.formation.groups.map(ids => ({
-        ids: [...ids],
-        room: 0,
-        step: 'waiting',
-        at: s.t,
-        used: {
-          logic: 0,
-          memory: 0,
-          observation: 0,
-          number: 0
-        },
-        question: null,
-        eliminated: [],
-        selected: null,
-        hintUsed: false,
-        correct: 0,
-        history: [],
-        request: null,
-        requestResolved: false,
-        rejected: [],
-        payout: []
-      }));
-      s.phase = 'entry';
-    }
+    for (const ids of s.formation.groups.filter(g => g.length === 3)) if (!s.teams.some(g => g.ids.includes(ids[0]))) s.teams.push(cqNewTeam(ids, s.t));
+    if (s.teams.length === 3) s.phase = 'playing';
     return;
   }
   if (m.t === 'pulse') return;
   if (m.t === 'enter') {
-    s.phase = 'playing';
-    s.teams.forEach(g => change(s, g, 'waiting'));
+    if (g) {
+      g.entered = true;
+      g.eventIndex = 0;
+      change(s, g, 'arrival');
+    }
     return;
   }
   if (!g) return;
-  if (m.t === 'screen') change(s, g, 'category');
-  if (m.t === 'category') {
-    p.categories = m.category;
-    if (g.ids.every(x => s.p[x].categories)) beginQuestion(s, g);
+  if (m.t === 'event') {
+    const old = g.step;
+    g.eventIndex++;
+    if (g.eventIndex >= 3) {
+      g.eventIndex = 0;
+      if (old === 'feedback') cqSubmit(s, id, {
+        t: 'next'
+      });else change(s, g, old === 'arrival' ? 'waiting' : old === 'rally' ? 'council' : old === 'pledge' ? 'depart' : 'corridor');
+    }
+  }
+  if (m.t === 'voteLeader') {
+    g.votes[id] = m.candidate;
+    if (g.ids.every(x => g.votes[x])) {
+      cqElect(s, g);
+      change(s, g, 'pledge');
+    }
+  }
+  if (m.t === 'withdraw') {
+    g.withdrawn.push(id);
+    for (const voter of g.ids) if (g.votes[voter] === id) delete g.votes[voter];
+  }
+  if (m.t === 'persuade') {
+    g.persuaded.push(id);
+    g.influence[m.candidate] = (g.influence[m.candidate] ?? 0) + 4;
+  }
+  if (m.t === 'campaign') s.payments.push({
+    id: s.payments.length,
+    who: id,
+    team: s.teams.indexOf(g),
+    room: g.room,
+    settled: false,
+    paid: false,
+    kind: 'campaign',
+    candidate: m.candidate
+  });
+  if (m.t === 'categoryBuy') s.payments.push({
+    id: s.payments.length,
+    who: id,
+    team: s.teams.indexOf(g),
+    room: g.room,
+    settled: false,
+    paid: false,
+    kind: 'category',
+    category: m.category
+  });
+  if (m.t === 'categoryAsk') {
+    g.categoryRequest = {
+      from: id,
+      to: m.to
+    };
+    g.rouletteAt = Math.max(g.rouletteAt, s.t + 8000);
+  }
+  if (m.t === 'categoryReply') {
+    g.categoryRequest = null;
+    if (m.yes && !g.categoryChoice) s.payments.push({
+      id: s.payments.length,
+      who: id,
+      team: s.teams.indexOf(g),
+      room: g.room,
+      settled: false,
+      paid: false,
+      kind: 'category',
+      category: m.category
+    });else g.categoryDeclined.push(id);
+  }
+  if (m.t === 'trail') {
+    if (m.exit) {
+      change(s, g, 'bulletin');
+    } else {
+      g.midpoint = true;
+      g.eventIndex = 0;
+      change(s, g, 'midway');
+    }
+  }
+  if (m.t === 'screen') {
+    g.rolledCategory = new Rng(s.seed).pick(CATEGORIES);
+    g.categoryChoice = null;
+    g.categoryBy = null;
+    g.categoryDeclined = [];
+    g.categoryRequest = null;
+    g.rouletteAt = s.t + 6000;
+    change(s, g, 'category');
   }
   if (m.t === 'observe') {
     p.memory = structuredClone(m.rows);
@@ -296,13 +433,17 @@ export function cqSubmit(s: QuizState, id: CharId, m: QuizMove): void {
     g.ids.forEach((x, i) => {
       if (answers[i] === answer) s.p[x].correct++;
     });
+    g.room++;
+    g.eventIndex = 0;
     change(s, g, 'feedback');
   }
   if (m.t === 'next') {
-    if (g.step === 'bulletin') change(s, g, 'category');else {
-      g.room++;
+    if (g.step === 'bulletin') {
+      change(s, g, 'waiting');
+    } else {
       reset(s, g);
-      change(s, g, g.room === 10 ? 'finished' : g.room === 4 ? 'bulletin' : 'waiting');
+      g.eventIndex = 0;
+      change(s, g, g.room === 10 ? 'finished' : g.room === 4 ? 'corridor' : 'waiting');
       finish(s);
     }
   }
@@ -330,11 +471,15 @@ export function cqSubmit(s: QuizState, id: CharId, m: QuizMove): void {
   });
 }
 export function cqTick(s: QuizState, dt: number) {
-  if (s.phase === 'forming') ccTick(s.formation, dt);
+  if (s.formation.phase === 'forming') ccTick(s.formation, dt);
   s.t += Math.max(0, dt);
-  if (s.phase !== 'playing') return;
+  if (s.phase === 'done') return;
   for (const g of s.teams) {
-    if (g.step === 'category' && s.t - g.at >= conf.provisional.categoryMs) beginQuestion(s, g);
+    if (g.step === 'category' && s.t >= g.rouletteAt + 3000) {
+      g.categoryRequest = null;
+      beginQuestion(s, g);
+    }
+    if (g.step === 'study' && s.t - g.at >= 90000) change(s, g, 'answer');
     if (g.step === 'memorize' && s.t - g.at >= qOf(g).previewMs) change(s, g, 'answer');
     if (g.step === 'answer' && s.t - g.at >= conf.provisional.answerMs) {
       g.ids.forEach(id => s.p[id].locked = true);
@@ -343,9 +488,10 @@ export function cqTick(s: QuizState, dt: number) {
       change(s, g, 'doors');
     }
   }
-  if (!s.bulletin && s.teams.every(g => g.room >= 4)) s.bulletin = s.teams.map(g => g.history.slice(0, 4).filter(h => h.correct).length);
+  if(!s.bulletin&&s.teams.length===3&&s.teams.every(g=>g.room>=4)) s.bulletin = s.teams.map(g => g.history.slice(0, 4).filter(h => h.correct).length);
 }
 export function cqView(s: QuizState, id: CharId | 'spectator'): QuizView {
+  cqUpgrade(s);
   const me = id === 'spectator' ? null : id,
     g = me ? cqTeam(s, me) : undefined;
   const q = g?.question ? qOf(g) : null;
@@ -356,8 +502,26 @@ export function cqView(s: QuizState, id: CharId | 'spectator'): QuizView {
       ...publicQ
     } = structuredClone(q);
     question = publicQ;
-    if (q.category === 'memory') {
-      if (g?.step === 'memorize') {
+    if (g?.step === 'study') {
+      question.options = [];
+    }
+    if (q.category === 'memory' && q.task.kind === 'memoryGrid') {
+      if (g?.step === 'study') {
+        question.prompt = '紋章盤を覚えてください。質問は90秒後に表示します。';
+        question.task = {
+          ...q.task,
+          anchorColor: -1,
+          anchorShape: -1,
+          targetColor: -1,
+          targetShape: -1
+        };
+      } else if (g?.step !== 'feedback') question.task = {
+        ...q.task,
+        cells: []
+      };
+    }
+    if (q.category === 'memory' && q.task.kind === 'lookup') {
+      if (g?.step === 'memorize' || g?.step === 'study') {
         question.prompt = '画像を覚えてください。質問はこの後に表示します。';
         question.options = [];
         question.task = {
@@ -381,11 +545,15 @@ export function cqView(s: QuizState, id: CharId | 'spectator'): QuizView {
     memory: x === me ? structuredClone(s.p[x].memory) : null
   }]));
   return {
-    phase: s.phase,
-    formation: s.phase === 'forming' ? CC.view(s.formation, id) : null,
+    phase:s.phase==='done'?'done':g?'playing':s.phase,
+    formation: !g ? CC.view(s.formation, id) : null,
+    standing: [...s.standing],
     me,
     t: s.t,
-    team: g ? structuredClone(g) : null,
+    team: g ? {
+      ...structuredClone(g),
+      rolledCategory: g.step === 'category' && s.t - g.at < 6000 && !g.categoryChoice ? null : g.rolledCategory
+    } : null,
     p: own,
     question,
     progress: s.teams.map(h => ({
@@ -401,7 +569,7 @@ export function cqView(s: QuizState, id: CharId | 'spectator'): QuizView {
   };
 }
 export function cqAi(v: QuizView, ctx: AiCtx): QuizMove {
-  if (v.phase === 'forming') {
+  if (!v.team && v.phase === 'forming') {
     // Use only the legacy team's public formation view. No combat state is consulted.
     const f = v.formation!;
     const state = {
@@ -413,43 +581,77 @@ export function cqAi(v: QuizView, ctx: AiCtx): QuizMove {
       acted: [],
       seq: 0
     } as CcState;
+    const incoming = f.invites.find(x => x.to === ctx.self && x.from === 'hero');
+    if (incoming) return {
+      t: 'form',
+      move: {
+        t: 'reply',
+        from: 'hero',
+        yes: true
+      }
+    };
+    const move = ccAi(state, ctx.self, ctx, f);
+    if (ctx.self !== 'hero' && move.t === 'invite' && (v.t < 45000 || move.to !== 'hero' && v.t < 60000)) return {
+      t: 'pulse'
+    };
     return {
       t: 'form',
-      move: ccAi(state, ctx.self, ctx, f)
+      move
     };
   }
-  if (v.phase === 'entry') return {
-    t: 'enter'
-  };
   const g = v.team,
     p = v.p[ctx.self];
   if (!g || !p) return {
     t: 'pulse'
   };
+  if (['arrival', 'rally', 'pledge', 'midway', 'feedback'].includes(g.step) && (!g.ids.includes('hero') || ctx.self === 'hero')) return {
+    t: 'event'
+  };
+  if (g.step === 'council') {
+    if (ctx.personality.dominance < 30 && ctx.personality.independence > 60 && !g.withdrawn.includes(ctx.self) && g.withdrawn.length < 2) return {
+      t: 'withdraw'
+    };
+    if (g.ids.includes('hero') && ctx.self !== 'hero' && !g.votes.hero) return {
+      t: 'pulse'
+    };
+    if (!g.votes[ctx.self]) return {
+      t: 'voteLeader',
+      candidate: cqElectionVote(v, ctx)
+    };
+  }
+  if (g.step === 'depart') return {
+    t: 'enter'
+  };
+  if (g.step === 'corridor' && (!g.ids.includes('hero') || ctx.self === 'hero')) return {
+    t: 'trail',
+    exit: g.midpoint
+  };
   if (g.step === 'waiting' && (!g.ids.includes('hero') || ctx.self === 'hero')) return {
     t: 'screen'
   };
   if (g.step === 'category') {
-    if (p.categories) return {
-      t: 'pulse'
-    };
-    const weights = {
-      logic: ctx.stats.logic,
-      memory: ctx.stats.memory,
-      observation: ctx.stats.observation,
-      number: ctx.stats.logic
-    };
-    const category = CATEGORIES.filter(c => g.used[c] < 3).sort((a, b) => weights[b] - weights[a] || CATEGORIES.indexOf(a) - CATEGORIES.indexOf(b))[0];
-    return {
-      t: 'category',
-      category
-    };
+    if (g.categoryRequest?.to === ctx.self) {
+      const weight = {
+        logic: ctx.stats.logic,
+        memory: ctx.stats.memory,
+        observation: ctx.stats.observation,
+        number: ctx.stats.logic
+      };
+      const category = [...CATEGORIES].sort((a, b) => weight[b] - weight[a])[0];
+      return {
+        t: 'categoryReply',
+        category,
+        yes: ctx.pieces > 0 && ctx.rng.chance(.15 + (ctx.friendship?.(g.categoryRequest.from) ?? 40) / 180 + (ctx.respect?.(g.categoryRequest.from) ?? 40) / 180)
+      };
+    }
   }
-  if (g.step === 'memorize' && !p.observed) {
+  if ((g.step === 'study' || g.step === 'memorize') && !p.observed && v.question?.category === 'memory') {
     const task = v.question!.task as Extract<Task, {
       kind: 'lookup';
     }>;
-    const rows = structuredClone(task.rows);
+    const rows = v.question!.task.kind === 'memoryGrid' ? Array.from({
+      length: 5
+    }, (_, i) => v.question!.task.kind === 'memoryGrid' ? v.question!.task.cells.slice(i * 6, i * 6 + 6).map(String) : []) : structuredClone(task.rows);
     // Snapshot while the image is actually visible; forgotten cells stay forgotten after hiding.
     for (const row of rows) for (let i = 0; i < row.length; i++) if (ctx.rng.chance(Math.max(0.015, ctx.memoryLoss))) row[i] = '?';
     return {
@@ -465,6 +667,7 @@ export function cqAi(v: QuizView, ctx: AiCtx): QuizMove {
     if (p.choice === null) {
       const q = structuredClone(v.question!);
       if (q.task.kind === 'lookup') q.task.rows = p.memory ?? [];
+      if (q.task.kind === 'memoryGrid') q.task.cells = (p.memory ?? []).flat().map(Number);
       const derived = solve(q);
       const skill = q.category === 'memory' ? ctx.stats.memory : q.category === 'observation' ? ctx.stats.observation : ctx.stats.logic;
       const confidence = Math.max(.25, Math.min(.94, .40 + skill * .055 - ctx.noise * .035));
@@ -524,11 +727,12 @@ export const CQ: MatchEngine<QuizState, QuizMove, QuizView> = {
   minPlayers: 9,
   maxPlayers: 9,
   summary: '3人で考え、四択の扉を進む。チームの成績と個人の正解数が得点を決める。',
-  rules: ['9人が3人ずつの固定チームを組み、同じ形の部屋で全10問に挑みます。', '論理・記憶・観察・数理から選び、各カテゴリは最大3問。個人回答を記録し、多数決でチームの扉を決定。同票は交代代表者の票を優先します。', 'メダル1個で不正解を1つ消します。初版は1問1回。自分で使うか、仲間に頼みます。', '5部屋目の出題前に、全チームの第4問終了時点の速報。チーム順位は正解数で決まり、到着順は関係ありません。', 'チーム1位30・2位25・3位20点。個人正解数順の枠は12/10/8、11/8/6、9/7/4。同数は対象枠を平均して同額に分配。チーム同点も対象枠を平均します。'],
+  rules: ['3人の固定チームを作り、順位・尊敬・友好を考えて代表を一度選びます。会話とメダルで追加説得もできます。', '成立したチームから受付奥へ。各室でカテゴリを抽選し、メダル1個で自分か仲間がカテゴリを指定できます。', '挑戦90秒の後に四択・相談60秒。個人回答を記録し、同票では固定代表の回答を優先。メダル1個で不正解を1つ消せます。', '選んだ扉へ歩き込むと次の部屋へ。戻ることはできません。4問目の後は廊下を歩き、第5室で中間発表を見ます。', '全10問の正解数でチーム順位。30/25/20点を個人正解数順の12/10/8、11/8/6、9/7/4の枠で分配。同点は対象枠を同額に分けます。'],
   init(players, r, opts) {
     const f = CC.init(players, r, opts);
     return {
       version: 1,
+      standing: opts?.standing as CharId[] | undefined ?? [],
       phase: 'forming',
       formation: f,
       players: [...players],
@@ -588,18 +792,45 @@ export const CQ: MatchEngine<QuizState, QuizMove, QuizView> = {
         t: 'door',
         choice: v.team.selected!
       };
-      if (v.team?.step === 'feedback' || v.team?.step === 'bulletin' && v.bulletin) return {
+      if (v.team?.step === 'bulletin' && v.bulletin) return {
         t: 'next'
       };
     }
     return m;
   },
   settle(game, s) {
+    if (!s.standing.length) {
+      const last = [...game.history].reverse().find(x => x.mainRanking?.length);
+      if (last) s.standing = last.mainRanking.filter(x => s.players.includes(x));
+    }
     for (const payment of s.payments) {
       if (payment.settled) continue;
       payment.settled = true;
       const g = s.teams[payment.team];
-      if (g.room !== payment.room || g.step !== 'answer' || g.hintUsed) continue;
+      if (g.room !== payment.room) continue;
+      if (payment.kind === 'campaign') {
+        if (g.step !== 'council' || g.campaigns.includes(payment.who) || !payment.candidate) continue;
+        if (transfer(game, payment.who, 'host', 1, '代表選びの追加説得')) {
+          payment.paid = true;
+          g.campaigns.push(payment.who);
+          g.influence[payment.candidate] = (g.influence[payment.candidate] ?? 0) + 10;
+          s.seq++;
+        }
+        continue;
+      }
+      if (payment.kind === 'category') {
+        if (g.step !== 'category' || g.categoryChoice || !payment.category) continue;
+        if (transfer(game, payment.who, 'host', 1, 'カテゴリ指定')) {
+          payment.paid = true;
+          g.categoryChoice = payment.category;
+          g.categoryBy = payment.who;
+          g.categoryRequest = null;
+          g.rouletteAt = Math.min(g.rouletteAt, s.t);
+          s.seq++;
+        }
+        continue;
+      }
+      if (g.step !== 'answer' || g.hintUsed) continue;
       if (!transfer(game, payment.who, 'host', 1, `${CQ_NAME}：不正解を1つ消す`)) continue;
       payment.paid = true;
       g.hintUsed = true;

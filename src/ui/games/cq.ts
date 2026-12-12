@@ -1,8 +1,10 @@
 import type { CharId } from '../../data/characters';
 import { CQ, CQ_CONF, CQ_NAME, type QuizState, type QuizView, type QuizMove } from '../../matches/cq';
-import { CATEGORIES, CATEGORY_NAMES, QUESTIONS, type Question } from '../../matches/cq_questions';
+import { CATEGORIES, CATEGORY_NAMES, ALL_QUESTIONS, type Question } from '../../matches/cq_questions';
 import { tn } from '../../npc/speech';
-import { face } from '../art';
+import { cqEventLine } from './cqevents';
+import { NPC_BY_ID, type NpcId } from '../../data/characters';
+import { face, bust } from '../art';
 import { button, closeX, h, type Child } from '../dom';
 import type { MatchUi } from '../matchui';
 import './cq.css';
@@ -52,6 +54,31 @@ export function quizScene(q: Pick<Question, 'id' | 'task'>): HTMLElement {
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', '問題の図');
   let content = '';
+  if (t.kind === 'memoryGrid' || t.kind === 'mosaic' || t.kind === 'route') {
+    const colors = ['#70b6ff', '#f47c92', '#80d49c', '#e5c473'];
+    const shape = (cell: number, x: number, y: number, size = 19) => {
+      const color = colors[Math.floor(cell / 4)] ?? '#63788c',
+        kind = cell % 4;
+      return `<g transform="translate(${x} ${y})" fill="${color}" stroke="#f2ead4" stroke-width="1.7">${kind === 0 ? `<circle r="${size}"/>` : kind === 1 ? `<path d="M0 -${size + 2}L${size + 2} ${size}H-${size + 2}Z"/>` : kind === 2 ? `<rect x="-${size}" y="-${size}" width="${size * 2}" height="${size * 2}" rx="3"/>` : `<path d="M0 -${size + 4}L6 -7L${size + 3} -6L10 6L14 ${size + 2}L0 12L-14 ${size + 2}L-10 6L-${size + 3} -6L-6 -7Z"/>`}</g>`;
+    };
+    if (t.kind === 'route') {
+      svg.setAttribute('viewBox', '0 0 400 340');
+      content = t.grid.map((row, y) => row.map((n, x) => `<rect x="${45 + x * 62}" y="${8 + y * 62}" width="58" height="58" rx="5" fill="${t.blocked.includes(y * 5 + x) ? '#733843' : '#304860'}" stroke="#9eaeaf"/><text x="${74 + x * 62}" y="${47 + y * 62}" font-size="26" fill="#f5e8c9" text-anchor="middle">${t.blocked.includes(y * 5 + x) ? '×' : n}</text>`).join('')).join('');
+    } else {
+      const dual = t.kind === 'mosaic';
+      svg.setAttribute('viewBox', dual ? '0 0 1060 440' : '0 0 530 370');
+      const board = (cells: number[], offset: number, label: string) => `<text x="${offset + 255}" y="24" text-anchor="middle" fill="#efdfba" font-size="20">${label}</text>` + cells.map((cell, i) => {
+        const x = offset + 58 + i % 6 * 77,
+          y = 64 + Math.floor(i / 6) * 63;
+        return `<rect x="${x - 31}" y="${y - 27}" width="62" height="54" fill="#243b51" stroke="#516b80"/>` + shape(cell, x, y, 17);
+      }).join('');
+      content = board(t.cells, 0, dual ? '左の盤面' : '形・色・位置を覚える');
+      if (dual) content += board(t.right, 530, '右の盤面');
+    }
+    svg.innerHTML = content;
+    wrap.append(svg);
+    return wrap;
+  }
   if (t.kind === 'lookup') {
     if (q.id === 'memory1') content = t.rows.map((r, i) => {
       const x = 145 + i % 2 * 270,
@@ -73,7 +100,7 @@ export function quizScene(q: Pick<Question, 'id' | 'task'>): HTMLElement {
   wrap.append(svg);
   return wrap;
 }
-export type CqWindow = 'answer' | 'talk' | 'hint' | null;
+export type CqWindow = 'answer' | 'talk' | 'hint' | 'category' | 'categoryRequest' | null;
 export function renderCq(v: QuizView, ui: MatchUi): {
   main: Child;
   side?: Child;
@@ -110,7 +137,64 @@ export function renderCq(v: QuizView, ui: MatchUi): {
     class: 'cq-result-grid'
   }, ...CQ.ranking(s).map((ids, i) => h('div', {
     class: 'cq-result-card'
-  }, h('b', null, `${i + 1}位`), person(ids[0]), h('span', null, `${s.p[ids[0]].correct}/10問`), h('strong', null, `${num(v.scores[ids[0]])}点`)))), h('small', null, '同じ正解数は同額。個人得点の同点はアセンブル優先順位。'));else if (!g || !p) content = h('p', null, '競技進行中');else if (g.step === 'waiting') content = h('div', null, h('h2', null, 'スクリーンで問題を選びましょう'), h('p', null, '画面を閉じて部屋のスクリーンを操作してください。'));else if (g.step === 'bulletin') content = h('div', {
+  }, h('b', null, `${i + 1}位`), person(ids[0]), h('span', null, `${s.p[ids[0]].correct}/10問`), h('strong', null, `${num(v.scores[ids[0]])}点`)))), h('small', null, '同じ正解数は同額。個人得点の同点はアセンブル優先順位。'));else if (!g || !p) content = h('p', null, '競技進行中');else if (['arrival', 'rally', 'pledge', 'midway', 'feedback'].includes(g.step)) {
+    const e = cqEventLine(v, ui.name);
+    content = h('div', {
+      class: 'cq-team-event'
+    }, h('h2', null, e.title), h('div', {
+      class: 'cq-event-cast'
+    }, g.ids.map(id => h('div', {
+      class: `cq-event-person ${id === e.speaker ? 'speaking' : ''}`
+    }, bust(id, id === e.speaker ? e.expr : 'normal'), h('b', null, ui.name(id))))), h('div', {
+      class: 'cq-event-dialogue'
+    }, h('b', null, ui.name(e.speaker)), h('p', null, e.text)), h('div', {
+      class: 'cq-actions'
+    }, button(g.eventIndex === 2 ? '続ける' : '次へ', () => submit({
+      t: 'event'
+    }), {
+      kind: 'primary'
+    })));
+  } else if (g.step === 'council') {
+    const selected = ui.local.cqNominee as CharId | undefined ?? me!;
+    content = h('div', {
+      class: 'cq-council'
+    }, h('h2', null, '三人の代表を決める'), h('div', {
+      class: 'cq-candidates'
+    }, g.ids.map(id => {
+      const d = NPC_BY_ID[id as NpcId],
+        rank = v.standing.indexOf(id);
+      return h('div', {
+        class: `cq-candidate ${selected === id ? 'selected' : ''}`
+      }, bust(id), button(ui.name(id), () => {
+        ui.local.cqNominee = id;
+        ui.rerender();
+      }), h('small', null, rank >= 0 ? `直近順位 ${rank + 1}位` : '直近成績なし'), h('small', null, g.withdrawn.includes(id) ? '辞退' : id === 'hero' ? '推薦する相手を選べます' : d && d.personality.dominance >= 55 ? '代表を引き受ける意欲あり' : '仲間の判断も頼りたい'), button('この人に投票', () => submit({
+        t: 'voteLeader',
+        candidate: id
+      }), {
+        disabled: g.withdrawn.includes(id) || !!g.votes[me!],
+        kind: 'primary'
+      }));
+    })), h('div', {
+      class: 'cq-election-tools'
+    }, button('会話で推薦する', () => submit({
+      t: 'persuade',
+      candidate: selected
+    }), {
+      disabled: g.persuaded.includes(me!)
+    }), button('メダル1個で追加説得', () => submit({
+      t: 'campaign',
+      candidate: selected
+    }), {
+      disabled: g.campaigns.includes(me!) || ui.state.actors[me!].pieces < 1 || v.paymentPending
+    }), button('代表を辞退する', () => submit({
+      t: 'withdraw'
+    }), {
+      disabled: g.withdrawn.includes(me!) || g.withdrawn.length >= 2
+    })), h('small', null, '順位と尊敬、友好関係が支持に影響します。メダルを使わずに選ばれることもあります。'), h('div', {
+      class: 'cq-votes'
+    }, g.ids.map(id => h('span', null, `${ui.name(id)}：${g.votes[id] ? ui.name(g.votes[id]!) : '検討中'}`))));
+  } else if (g.step === 'depart') content = h('div', null, h('h2', null, '三人で受付の奥へ'), h('p', null, `代表は${g.leader ? ui.name(g.leader) : '選出済み'}。他のチームを待たずに進めます。`));else if (g.step === 'corridor') content = h('div', null, h('h2', null, '中間の廊下'), h('p', null, '画面を閉じて奥へ歩きましょう。'));else if (g.step === 'waiting') content = h('div', null, h('h2', null, 'スクリーンでカテゴリ抽選を始めましょう'));else if (g.step === 'bulletin') content = h('div', {
     class: 'cq-bulletin'
   }, h('h2', null, '第5室 · チーム進捗速報'), h('p', null, '全チームの第4問終了時点'), h('div', {
     class: 'cq-score-grid'
@@ -123,21 +207,33 @@ export function renderCq(v: QuizView, ui: MatchUi): {
   }), {
     kind: 'primary',
     disabled: !v.bulletin
-  })));else if (g.step === 'category') content = h('div', {
-    class: 'cq-category'
-  }, h('h2', null, '挑戦するカテゴリを選びましょう'), h('div', {
-    class: 'cq-options'
-  }, CATEGORIES.map(c => button(`${CATEGORY_NAMES[c]}　残り${3 - g.used[c]}問`, () => submit({
-    t: 'category',
-    category: c
-  }), {
-    disabled: g.used[c] >= 3,
-    cls: p.categories === c ? 'selected' : ''
-  }))), h('div', {
-    class: 'cq-mates'
-  }, ...g.ids.filter(id => id !== me).map(id => h('div', {
-    class: 'cq-opinion'
-  }, person(id), h('span', null, v.p[id].categories ? `${CATEGORY_NAMES[v.p[id].categories!]}に挑戦したい` : '考え中')))), h('small', null, `多数決。同票は今回の代表 ${ui.name(g.ids[g.room % 3])} が優先。`));else if (g.step === 'memorize') content = h('div', {
+  })));else if (g.step === 'category') {
+    const elapsed = v.t - g.at,
+      settled = v.t >= g.rouletteAt || !!g.categoryChoice;
+    const index = settled ? CATEGORIES.indexOf(g.categoryChoice ?? g.rolledCategory ?? 'logic') : Math.floor(elapsed / (elapsed < 3500 ? 80 : 200)) % 4;
+    content = h('div', {
+      class: 'cq-category'
+    }, h('h2', null, settled ? '挑戦するカテゴリが決まりました' : 'カテゴリ抽選'), h('div', {
+      class: 'cq-roulette'
+    }, CATEGORIES.map((c, i) => h('div', {
+      class: index === i ? 'lit' : ''
+    }, CATEGORY_NAMES[c]))), h('div', {
+      class: 'cq-actions'
+    }, button('メダルでカテゴリを決める', () => command('category'), {
+      disabled: settled || v.paymentPending
+    }), button('メダルを使ってもらう', () => command('categoryRequest'), {
+      disabled: settled || v.paymentPending || !!g.categoryRequest
+    })), h('p', null, g.categoryChoice ? `${g.categoryBy ? ui.name(g.categoryBy) : 'メダル'}が${CATEGORY_NAMES[g.categoryChoice]}を指定しました。` : g.categoryRequest ? `${ui.name(g.categoryRequest.to)}に依頼中。` : g.categoryDeclined.length ? `${ui.name(g.categoryDeclined.at(-1)!)}は今回は辞退しました。` : '黄色い光が止まったカテゴリに挑戦します。'));
+  } else if (g.step === 'study') {
+    const q = v.question!;
+    content = h('div', {
+      class: 'cq-study'
+    }, h('h2', null, q.title), h('p', {
+      class: 'cq-question'
+    }, q.prompt), h('div', {
+      class: `cq-evidence ${q.facts.length > 4 ? 'cq-many-facts' : ''}`
+    }, q.category === 'memory' || q.category === 'observation' || q.task.kind === 'route' ? quizScene(q) : null, ...q.facts.map(x => h('p', null, x))), h('small', null, `挑戦時間 あと${Math.ceil(quizLeft(v) / 1000)}秒。時間が来ると四択と相談のコマンドが表示されます。`));
+  } else if (g.step === 'memorize') content = h('div', {
     class: 'cq-memory'
   }, h('h2', null, '画像を覚えてください'), h('p', null, `あと${Math.max(0, Math.ceil((v.question!.previewMs - (v.t - g.at)) / 1000))}秒。質問は画像が消えた後に表示します。`), quizScene(v.question!));else if (g.step === 'answer') {
     const q = v.question!;
@@ -146,8 +242,8 @@ export function renderCq(v: QuizView, ui: MatchUi): {
     }, h('h2', null, q.title), h('p', {
       class: 'cq-question'
     }, q.prompt), h('div', {
-      class: 'cq-evidence'
-    }, q.category === 'observation' ? quizScene(q) : null, ...q.facts.map(x => h('p', null, x))), h('div', {
+      class: `cq-evidence ${q.facts.length > 4 ? 'cq-many-facts' : ''}`
+    }, q.category === 'observation' || q.task.kind === 'route' ? quizScene(q) : null, ...q.facts.map(x => h('p', null, x))), h('div', {
       class: 'cq-choice-strip'
     }, ...q.options.map((x, i) => h('span', {
       class: `${g.eliminated.includes(i) ? 'eliminated' : ''} ${p.choice === i ? 'selected' : ''}`
@@ -158,7 +254,7 @@ export function renderCq(v: QuizView, ui: MatchUi): {
     }), button('相談する', () => command('talk')), button(g.request?.to === me ? 'メダル（依頼あり）' : 'メダル', () => command('hint'))));
   } else if (g.step === 'doors') content = h('div', null, h('h2', null, `チーム回答：${digits[g.selected!]}`), h('p', null, '開いた扉まで歩いて入ってください。'));else if (g.step === 'feedback') {
     const r = g.history.at(-1)!,
-      q = QUESTIONS.find(q => q.id === r.question)!;
+      q = ALL_QUESTIONS.find(q => q.id === r.question)!;
     content = h('div', {
       class: `cq-feedback ${r.correct ? 'correct' : ''}`
     }, h('h2', null, r.correct ? '正解' : '不正解'), h('p', null, `チーム回答 ${digits[r.choice]} ／ 正解 ${digits[r.solution]} ${q.options[r.solution]}`), h('p', null, q.explanation), h('div', {
@@ -173,6 +269,30 @@ export function renderCq(v: QuizView, ui: MatchUi): {
   }, ...v.progress.map((x, i) => h('div', null, `${CQ_TEAMS[i]}チーム：${Math.min(10, x.room)}問終了`))), button('ほかのチームを早送り', fastForward));
   let modal: Child = null;
   const which = ui.local.cqWindow as CqWindow;
+  if (which && g?.step === 'category' && p) {
+    const settled = v.t >= g.rouletteAt || !!g.categoryChoice;
+    const detail = which === 'category' ? h('div', {
+      class: 'cq-options'
+    }, CATEGORIES.map(c => button(`${CATEGORY_NAMES[c]}を指定（1個）`, () => submit({
+      t: 'categoryBuy',
+      category: c
+    }), {
+      disabled: settled || ui.state.actors[me!].pieces < 1 || v.paymentPending
+    }))) : h('div', null, h('p', null, '承諾した仲間が、自分の得意なカテゴリを選びます。'), ...g.ids.filter(id => id !== me).map(id => button(`${ui.name(id)}に頼む`, () => submit({
+      t: 'categoryAsk',
+      to: id
+    }), {
+      disabled: settled || !!g.categoryRequest || g.categoryDeclined.includes(id)
+    })));
+    modal = h('div', {
+      class: 'cq-modal-shade'
+    }, h('section', {
+      class: 'cq-command-window',
+      'data-command': 'category'
+    }, h('header', null, h('b', null, which === 'category' ? 'メダルでカテゴリ指定' : '仲間に使用を頼む'), closeX('問題に戻る', () => command(null))), h('div', {
+      class: 'cq-command-content'
+    }, detail)));
+  }
   if (which && g?.step === 'answer' && p) {
     let detail: Child;
     let title: string;
@@ -206,7 +326,9 @@ export function renderCq(v: QuizView, ui: MatchUi): {
         class: 'cq-consult'
       }, ...g.ids.filter(id => id !== me).map(id => h('div', {
         class: 'cq-opinion'
-      }, person(id), h('p', null, opinion(id))))), h('p', null, `今回の代表は${ui.name(g.ids[g.room % 3])}。意見が分かれたら、条件と図をもう一度確認しましょう。`), button('回答を選ぶ', () => command('answer'), {
+      }, h('div', {
+        class: 'cq-consult-up'
+      }, bust(id, 'think'), h('b', null, ui.name(id))), h('p', null, opinion(id))))), h('p', null, `今回の代表は${ui.name(g.leader ?? g.ids[0])}。意見が分かれたら、条件と図をもう一度確認しましょう。`), button('回答を選ぶ', () => command('answer'), {
         kind: 'primary'
       }));
     } else {
@@ -257,5 +379,5 @@ export function renderCq(v: QuizView, ui: MatchUi): {
 export function quizLeft(v: QuizView) {
   const g = v.team;
   if (!g) return 0;
-  return Math.max(0, (g.step === 'category' ? CQ_CONF.provisional.categoryMs : g.step === 'memorize' ? v.question!.previewMs : g.step === 'answer' ? CQ_CONF.provisional.answerMs : 0) - (v.t - g.at));
+  return Math.max(0, (g.step === 'study' ? 90000 : g.step === 'category' ? CQ_CONF.provisional.categoryMs : g.step === 'memorize' ? v.question!.previewMs : g.step === 'answer' ? CQ_CONF.provisional.answerMs : 0) - (v.t - g.at));
 }
