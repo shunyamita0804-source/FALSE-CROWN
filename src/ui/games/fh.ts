@@ -206,6 +206,8 @@ function revealView(v: FhView, ui: MatchUi, L: Local): Child {
     later(at + 300 + others.length * 550 + 200, () => { L.revealDone = true; ui.rerender(); });
   }
   const flipped = (L.flip ?? 2) >= 1;
+  // めくる前は、このラウンドの前の残り枚数を見せる（今の残りを出すと、めくる前に勝ち負けが分かってしまう）
+  const leftNow = (p: CharId) => flipped ? v.left[p] ?? 0 : Math.max(0, FH_TOTAL - v.log.slice(0, -1).reduce((k, x) => k + x.bouts.reduce((m, b) => m + (b.gain[p] ?? 0), 0), 0));
   const list = h('div', { class: 'fh-bouts' }, others.slice(0, L.shown ?? 0).map((b) => boutRow(b, v, ui)));
   const after = h('div', { class: 'fh-after' });
   if (L.revealDone) {
@@ -225,12 +227,12 @@ function revealView(v: FhView, ui: MatchUi, L: Local): Child {
       mineB.deal ? h('small', { class: mineB.ca === mineB.deal && mineB.cb === mineB.deal ? 'gold' : 'bad' }, t(mineB.ca === mineB.deal && mineB.cb === mineB.deal ? 'fh.dealKept' : 'fh.dealBroken', { c: cn(mineB.deal) })) : null)
       : h('div', { class: 'fh-countbox' }, h('small', null, t('fh.flipping')));
     const opp = h('div', { class: 'fh-arena-row opp' },
-      h('div', { class: 'fh-who-box' }, face(q, 'fh-big-face'), h('div', { class: 'col' }, h('b', { class: 'fh-who-name' }, ui.name(q)), h('span', { class: 'fh-left-chip' }, t('fh.leftN', { n: v.left[q] ?? 0 })))),
+      h('div', { class: 'fh-who-box' }, face(q, 'fh-big-face'), h('div', { class: 'col' }, h('b', { class: 'fh-who-name' }, ui.name(q)), h('span', { class: 'fh-left-chip' }, t('fh.leftN', { n: leftNow(q) })))),
       slotCard(qc, { down: !flipped, flip: anim, win: flipped && mineB.winner === q, lose: flipped && !!mineB.winner && mineB.winner !== q }),
       h('div', { class: 'fh-opp-info' }, flipped ? h('b', { class: 'fh-gain big' }, mineB.gain[q] ? `−${mineB.gain[q]}` : '±0') : null));
     const hand = v.hand;
     const mine = h('div', { class: 'fh-arena-row me' },
-      h('div', { class: 'fh-who-box' }, face(me, 'fh-big-face'), h('div', { class: 'col' }, h('b', { class: 'fh-who-name' }, t('fh.me')), h('span', { class: 'fh-left-chip' }, t('fh.leftN', { n: v.left[me] ?? 0 })))),
+      h('div', { class: 'fh-who-box' }, face(me, 'fh-big-face'), h('div', { class: 'col' }, h('b', { class: 'fh-who-name' }, t('fh.me')), h('span', { class: 'fh-left-chip' }, t('fh.leftN', { n: leftNow(me) })))),
       slotCard(mc, { down: !flipped, flip: anim, win: flipped && mineB.winner === me, lose: flipped && !!mineB.winner && mineB.winner !== me }),
       h('div', { class: 'fh-pickarea' },
         flipped ? h('b', { class: 'fh-gain big' }, mineB.gain[me] ? `−${mineB.gain[me]}` : '±0') : null,

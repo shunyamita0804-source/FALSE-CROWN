@@ -172,6 +172,8 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await page.evaluate(() => { window.__fcSlot.stageLeft = 600; });
     await page.waitForTimeout(1000);
     await shot('reveal_down');
+    // めくる前に残り枚数が変わって見えると、勝ち負けが先に分かってしまう
+    check('めくる前は残り枚数がラウンド前のまま', await page.evaluate(() => [...document.querySelectorAll('.fh-arena .fh-left-chip')].every((e) => /12/.test(e.textContent))));
     await page.waitForTimeout(1300);
     await shot('reveal_flip');
     await page.waitForTimeout(3500);
