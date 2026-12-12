@@ -769,7 +769,12 @@ async function heroAnswer(s: GameState, seats: CharId[], id: CardId, view: Topic
   } else {
     out.push({ s: 'hero', t: ans === 'honest' ? H.honest.replace(/\{b\}/g, '') : H[ans] });
     reactor = applyHeroAnswer(s, seats, id, ans);
-    if (reactor && GK_DATA.react[reactor]) out.push(sayL(s, reactor, GK_DATA.react[reactor][ans], 'hero'));
+    if (reactor && GK_DATA.react[reactor]) {
+      // 同性の主人公には、色恋の反応（ときめく顔・誘う顔）をしない（2026-12-11。同性の二人に色恋のコメントなし、の決まりと同じ）
+      const R = GK_DATA.react[reactor];
+      const same = NPC_BY_ID[reactor as NpcId]?.gender === s.hero.gender ? (ans === 'honest' ? R.honestSame : ans === 'dodge' ? R.dodgeSame : undefined) : undefined;
+      out.push(sayL(s, reactor, same ?? R[ans], 'hero'));
+    }
   }
   await playL(s, out, bg);
 }

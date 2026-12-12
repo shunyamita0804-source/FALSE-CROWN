@@ -5,6 +5,7 @@
  * 表を足す時は TABLES に登録し、呼ぶ所で dataText('表', キー, 原文) とする。
  */
 import { getLang, type Lang } from './i18n';
+import { heroAlt } from '../npc/heroAlt';
 import enStory from '../locales/en/data/story.json';
 import enIntro from '../locales/en/data/intro.json';
 import enAnnouncer from '../locales/en/data/announcer.json';
@@ -27,7 +28,8 @@ const noteMiss = (kind: string, key: string, hit: boolean): void => {
 export function dataText(table: string, key: string, ja: string): string {
   const lang = getLang();
   noteMiss(`data.${table}`, `${key}\t${ja}`, !JP.test(ja) || !!TABLES.en?.[table]?.lines[key]);
-  if (lang === 'ja') return ja;
+  // 主人公の性別で言い方を変える台詞（男の主人公にランスの「かわいいじゃん」など。npc/heroAlt.ts）
+  if (lang === 'ja') return heroAlt(ja);
   return TABLES[lang]?.[table]?.lines[key] ?? ja;
 }
 
@@ -39,7 +41,7 @@ const LINES: Partial<Record<Lang, Record<string, string>>> = { en: (enLines as T
 export function lineText(ja: string): string {
   const lang = getLang();
   noteMiss('line', ja, !JP.test(ja) || ja in (LINES.en ?? {}));
-  if (lang === 'ja') return ja;
+  if (lang === 'ja') return heroAlt(ja);
   return LINES[lang]?.[ja] ?? ja;
 }
 

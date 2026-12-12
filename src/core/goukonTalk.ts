@@ -28,7 +28,8 @@ export type KingCmd = 'hands' | 'stare' | 'whisper' | 'praise' | 'ideal';
 export type L2 = [string, string];
 type Ans = L2 | { t?: string; tM?: string; tF?: string; e: string; point?: 'target' | 'quiet' | 'smiley'; need?: string };
 interface KingLines { acceptOpp?: L2; acceptSame?: L2; refuse: L2; refuseOpp?: L2; swapOpp?: L2; praiseM: L2; praiseF: L2; ideal: L2; idealNone: L2 }
-interface React { taste: [number, number, number]; honest: L2; dodge: L2; joke: L2; named: L2 }
+/** honestSame・dodgeSame：答えた主人公が同性の時の言い方（無ければ honest・dodge。2026-12-11 男の主人公にランスがときめく顔で「ずるくない？」） */
+interface React { taste: [number, number, number]; honest: L2; dodge: L2; joke: L2; named: L2; honestSame?: L2; dodgeSame?: L2 }
 export interface GkData {
   cards: { id: CardId; kind: 'normal' | 'hint'; title: string; q: string }[];
   answers: Record<string, Partial<Record<CardId, Ans | Ans[]>>>;
