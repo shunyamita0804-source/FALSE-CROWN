@@ -135,6 +135,8 @@ export interface CgRoundResult {
 
 export interface CgState extends TjHolder {
   players: CharId[];
+  /** 主人公がそのラウンドに「組む」で仲間にした人（ラウンド → 顔ぶれ。2026-12-12：組む＝仲間になるだけ、門は会議で決める） */
+  heroTeam?: Record<number, CharId[]>;
   round: number;
   phase: 'brief' | 'talk' | 'reveal' | 'done';
   conf: RoundConf[];
@@ -861,7 +863,10 @@ function answerSuggest(v: CgView, ctx: AiCtx, o: CgOffer): { yes: boolean; tone:
   const suspicious = (self?.gate === mine) || (o.gate === 'white' && mine !== 'white') || ctx.relation(o.from).trust < 35;
   if (suspicious && skill(ctx.stats.observation) + skill(ctx.stats.negotiation) > 0.7) return { yes: false, tone: 'suggest_wary' };
   void me;
-  return { yes: credence(v, ctx, o.from) > 0.35, tone: credence(v, ctx, o.from) > 0.35 ? 'suggest_ok' : 'suggest_meh' };
+  const yes = credence(v, ctx, o.from) > 0.35;
+  // 前のラウンドに、言った門と違う門へ行った人の話（信用度が低い）：断る時は、そのことを言う（2026-12-12 本人「前ラウンドの信用がない、と言われる」）
+  const rec = v.record[o.from];
+  return { yes, tone: yes ? 'suggest_ok' : rec && rec.said > rec.matched ? 'suggest_distrust' : 'suggest_meh' };
 }
 
 // ---- 全競技共通の会話の札（第三者についての話。設計メモ 2026-12-01） ----

@@ -189,6 +189,8 @@ export function renderCg(v: CgView, ui: MatchUi): { main: Child; side: Child } {
     const sw = swornGate(v);
     if (sw && sw.gate !== g) { Sound.se('error'); toast(t('ta.lockPick', { name: shortName(G.state!, sw.who), gate: gateName(sw.gate) }), 'bad', 2600); return; }
     L.just = { gate: g, at: Date.now() };
+    // 決定した後に別の門を押したら、決定を取り消して選び直す（決定は「この門で」に対して。もう一度「決定」を押す）
+    if (ui.hallMode && v.ready[me] && v.myPick !== g) ui.submit({ t: 'unready' } satisfies CgMove);
     ui.submit({ t: 'pick', gate: g } satisfies CgMove);
     if ((ui.engine.view(ui.slot.state, 'hero') as CgView).myPick === g) { Sound.se('cgxPress'); toast(t('cg.pickedToast', { gate: gateName(g) }), 'good', 1800); }
   };
@@ -209,8 +211,14 @@ export function renderCg(v: CgView, ui: MatchUi): { main: Child; side: Child } {
     // 下の段：情報・約束（大事な 2 枚と一覧のボタン）と、会場へ戻る／準備完了を 1 列に（門の札の下に収める）
     h('div', { class: 'cg-talk-foot' },
       player ? infoStrip(v, (id) => ui.name(id), () => void openCgInfo(() => ui.engine.view(ui.slot.state, 'hero') as CgView, (id) => ui.name(id)).then(() => ui.rerender()), 2) : null,
+      // 会場から開いた時：会場へ戻る（まだ話す）と、この門で決定（2026-12-12：帯の「準備完了」をここへまとめた）
       ui.hallMode
-        ? button(t('mk.backToHall'), () => ui.hallBack?.(), { kind: 'primary', cls: 'btn-go mid' })
+        ? h('div', { class: 'cg-decide' },
+          button(t('mk.backToHall'), () => ui.hallBack?.(), { kind: 'ghost', cls: 'cg-back' }),
+          player && v.ready[me]
+            ? button(t('cg.undecide'), () => { ui.submit({ t: 'unready' } satisfies CgMove); Sound.se('back'); ui.rerender(); }, { cls: 'cg-undo' })
+            : player ? button(v.myPick ? t('cg.decide', { gate: gateName(v.myPick) }) : t('cg.decideNone'), () => { ui.submit({ t: 'ready' } satisfies CgMove); Sound.se('confirm'); toast(t('cg.decidedToast', { gate: gateName(v.myPick!) }), 'good', 2600); ui.hallBack?.(); }, { kind: 'primary', disabled: !v.myPick, cls: `cg-go${v.myPick ? ` g-${v.myPick}` : ''}` }) : null,
+          player ? h('div', { class: 'cg-decide-note' }, t(v.ready[me] ? 'cg.decidedNote' : 'cg.decideNote')) : null)
         : player && !v.ready[me] ? button(t('cg.readyBtn'), () => ui.submit({ t: 'ready' } satisfies CgMove), { kind: 'primary' }) : null));
   void (null as unknown as NpcId);
   return { main, side: standings(v, ui) };
