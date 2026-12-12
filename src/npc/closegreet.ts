@@ -6,6 +6,7 @@
 import data from '../data/greet_close.json';
 import { isClose } from '../core/friendship';
 import { getLang } from '../i18n/i18n';
+import { hasHeroAlt } from './heroAlt';
 import type { CharId } from '../data/characters';
 import type { GameState } from '../core/types';
 
@@ -16,7 +17,9 @@ const CHARS = (data as unknown as { characters: Record<string, Partial<Record<Cl
 /** 仲良し段の台詞（表示する文と、声を引く日本語の元の文）。仲良し段でない・台詞が無ければ null */
 export function closeLine(s: GameState, npc: CharId, slot: CloseSlot): { text: string; src: string } | null {
   const e = CHARS[npc]?.[slot];
-  if (!e || !isClose(s, npc)) return null;
+  // 主人公の性別に合わない言い方（男の主人公へのランスの「俺のこと、好きでしょ」など）は使わず、
+  // ふつうのあいさつと一言集（性別で出し分けた録音）に任せる（2026-12-11、npc/heroAlt.ts）
+  if (!e || !isClose(s, npc) || hasHeroAlt(e.ja, s.hero?.gender)) return null;
   return { text: getLang() === 'en' ? e.en || e.ja : e.ja, src: e.ja };
 }
 

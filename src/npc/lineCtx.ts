@@ -22,6 +22,7 @@ import pools from '../locales/ja/npc_lines.json';
 import pmPools from '../locales/ja/pm_lines.json';
 // 奈落マッチ速報の応援（bcc.*、2026-12-05）
 import cheerPools from '../locales/ja/cheer_lines.json';
+import { heroAlt } from './heroAlt';
 
 type Vars = Record<string, string | number>;
 /** 場面の札と塩。subj は話題の人（提案した人・報告した人など）の内部 ID */
@@ -82,6 +83,8 @@ export function personaLine(key: string, npc: string, vars: Vars, me = 'あな�
     if (memo.size > 4000) memo.clear();
     memo.set(seed, s);
   }
+  // 主人公の性別で言い方を変える台詞（npc/heroAlt.ts）
+  s = heroAlt(s);
   const name = vars.name;
   const all: Vars = { ...vars, nameS: name === undefined ? '' : name === me ? name : `${name}さん` };
   for (const [k, v] of Object.entries(all)) if (!k.startsWith('_')) s = s.split(`{${k}}`).join(String(v));
