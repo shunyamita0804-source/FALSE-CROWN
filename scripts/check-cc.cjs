@@ -87,9 +87,10 @@ const { newPhoneContext, offscreen } = require("./iphone.cjs");
     if (s.cc.phase !== "entry")
       throw Error("teams stalled " + JSON.stringify(s.cc.groups));
     await shot("02-teams");
-    for (let n = 0; n < 3; n++) {
+    for (let n = 0; n < 5; n++) {
+      if(!(await snap()).top)break;
       await page.keyboard.press("Escape");
-      await page.waitForTimeout(100);
+      await page.waitForTimeout(150);
     }
     await page.evaluate(() => {
       const { G, rooms } = window.__fc;
