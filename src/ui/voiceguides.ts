@@ -8,6 +8,7 @@ import { cgVoiced } from './cgvoiced';
 import { cinVoiced } from './cinvoiced';
 import { ctVoiced } from './ctvoiced';
 import { fhVoiced } from './fhvoiced';
+import { cqVoiced } from './cqvoiced';
 import { ccVoiced } from './ccvoiced';
 import { arkGuide } from './arkguide';
 import { questVoiced } from './questvoiced';
@@ -1341,7 +1342,7 @@ function m10Voiced(ctx: TutCtx = {}): VoicedGuide {
 }
 
 /** 競技 ID → 説明。ctx はその場の順番と参加者（無ければ収録どおりの場面とみなす） */
-export const VOICED: Record<string, (ctx?: TutCtx) => VoicedGuide> = { asm: asmVoiced, cg: cgVoiced, cin: cinVoiced, quest: questVoiced, ark: arkGuide, ct: ctVoiced, fh: fhVoiced, cc: ccVoiced, hs: hsVoiced, ob: obVoiced, m01: m01Voiced, m02: m02Voiced, m03: m03Voiced, m04: m04Voiced, m05: m05Voiced, m06: m06Voiced, m07: m07Voiced, m08: m08Voiced, m09: m09Voiced, m10: m10Voiced };
+export const VOICED: Record<string, (ctx?: TutCtx) => VoicedGuide> = { asm: asmVoiced, cg: cgVoiced, cin: cinVoiced, quest: questVoiced, ark: arkGuide, ct: ctVoiced, fh: fhVoiced, cc: ccVoiced, cq: cqVoiced, hs: hsVoiced, ob: obVoiced, m01: m01Voiced, m02: m02Voiced, m03: m03Voiced, m04: m04Voiced, m05: m05Voiced, m06: m06Voiced, m07: m07Voiced, m08: m08Voiced, m09: m09Voiced, m10: m10Voiced };
 
 /** 開発版だけ：音声付きの説明を単独で開く（ブラウザの確認用。scripts/check-slides.cjs） */
 if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __fcVoiced?: unknown }).__fcVoiced = (id: string, ctx: TutCtx = {}) => voicedTutorial(id, VOICED[id](ctx));
