@@ -88,7 +88,7 @@
         "white": 2
       }
     ],
-    "consultSec": 180,
+    "consultSec": 300,
     "defaultGate": "white",
     "desk": {
       "note": "管理人の窓口（受付室）で買う混み具合の目安（2026-12-01 本人の選択）。cost は 1 回の代金（管理人へ払う）、1 ラウンド 1 回まで。npcBase は NPC が買いに行く確率の素、npcMinLeftSec は締切までこれより短ければ NPC は行かない、trust は目安をどれだけ当てにするか（0..1）。",

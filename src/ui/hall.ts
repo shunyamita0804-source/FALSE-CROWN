@@ -54,6 +54,12 @@ export interface HallHooks {
   urge?(left: number): string | null;
   /** 準備完了の確認の文（無ければ共通の文） */
   readyText?: string;
+  /**
+   * 右下の操作を縦一列にそろえる（2026-12-12 本人：クラウン・ゲート「縦一列にして統一感」）。
+   * 上から card（今のラウンドの条件など、いつも見せる札）→ 情報 → スクリーンのボタン（最終決定。いちばん目立つ）。
+   * 準備完了は帯に出さず、スクリーンの中の「決定」で行う（readyInScreen）。screenLabelNow は今のボタンの文字（決定済みなど）
+   */
+  sideStack?: { card?: () => { key: string; build: () => HTMLElement } | null; screenLabelNow?: () => { label: string; done?: boolean }; actions?: { label: string; run: () => void; show: () => boolean; cls?: string }[] };
   /** ひとりごと（試作）：その人が今つぶやく台詞（無ければ null）。会場が、近くの 1 人ずつ、間をあけて頭の上に出す */
   murmur?(id: NpcId): string | null;
   /** NPC が話しかけに来るのを待つ時間（ミリ秒）。quietStart は段階の始め、quietGap は会話の後（無ければ 1.5 秒・4 秒） */
@@ -222,8 +228,13 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       return { x, el };
     });
     const quick = h('div', { class: 'hall-quick' }, ...extraBtns.map((b) => b.el));
-    const subRow = h('div', { class: 'hall-side-sub' }, menuBtn, recBtn, ready);
-    const side = h('div', { class: 'hall-side' }, pickEl, subRow, screenBtn);
+    const stack = hooks.sideStack;
+    const cardEl = stack?.card ? h('div', { class: 'hall-side-card' }) : null;
+    const subRow = stack ? h('div', { class: 'hall-side-sub' }, menuBtn) : h('div', { class: 'hall-side-sub' }, menuBtn, recBtn, ready);
+    // 縦一列（ゲート）：札 → 情報 → 門を選ぶ。準備完了はスクリーンの中の「決定」
+    // 札の下に、その時だけ出す操作（ゲートの「会議を開く」：組んだ仲間がいる間だけ）
+    const actBtns = (stack?.actions ?? []).map((a) => ({ a, el: button(a.label, () => { if (topLayer() || G.heroBusy) return; Sound.se('select'); a.run(); render(); }, { small: true, cls: `hall-stack-act${a.cls ? ` ${a.cls}` : ''}` }) }));
+    const side = stack ? h('div', { class: 'hall-side stack' }, cardEl, subRow, ...actBtns.map((b) => b.el), recBtn, screenBtn) : h('div', { class: 'hall-side' }, pickEl, subRow, screenBtn);
     // 待つだけの時間の 10 秒（idleSkip）。文字だけ書き換える（押している最中に作り直すと、押した指が外れる）
     const skipText = h('span', { class: 'hall-skip-text' });
     const skipGo = h('button', { class: 'hall-skip-btn go', type: 'button', onclick: () => { Sound.se('select'); skipFire(); } }, t('hall.skip.now'));
@@ -258,8 +269,17 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       (gauge.firstChild as HTMLElement).style.width = `${total > 0 ? Math.max(0, Math.min(1, left / total)) * 100 : 0}%`;
       // スクリーンのボタンの文字は段階で変わることがある（インサイト：休憩は順位、問題の間は相談の画面）
       if (!hooks.screenAtTable) screenBtn.style.display = hooks.screenHidden?.() ? 'none' : '';
-      const sl = hooks.screenLabel ?? t('hall.screen');
+      const lbl = stack?.screenLabelNow?.();
+      const sl = lbl?.label ?? hooks.screenLabel ?? t('hall.screen');
       if (screenBtn.firstChild && screenBtn.firstChild.textContent !== sl) screenBtn.firstChild.textContent = sl;
+      screenBtn.classList.toggle('decided', !!lbl?.done);
+      for (const b of actBtns) b.el.style.display = b.a.show() ? '' : 'none';
+      if (cardEl) {
+        const c = stack!.card!();
+        const k = c?.key ?? '';
+        if (cardEl.dataset.key !== k) { cardEl.dataset.key = k; cardEl.replaceChildren(...(c ? [c.build()] : [])); }
+        cardEl.style.display = c ? '' : 'none';
+      }
       const isReady = !!hooks.isReady?.();
       if (!hooks.noReady) ready.style.display = hooks.hideReady?.() ? 'none' : '';
       (ready.firstChild as HTMLElement).textContent = t(isReady ? 'hall.unreadyBar' : 'hall.ready');
@@ -276,7 +296,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       screenBtn.classList.toggle('urge', !!urge);
       clear(note);
       if (urge) note.append(h('div', { class: 'hall-urge' }, urge));
-      if (isReady) note.append(h('div', { class: 'hall-wait' }, t('hall.waiting', { n: hooks.waitingFor?.() ?? 0 })));
+      if (isReady) { const n = hooks.waitingFor?.() ?? 0; note.append(h('div', { class: 'hall-wait' }, n > 0 ? t('hall.waiting', { n }) : t('hall.allSet'))); }
       for (const l of hooks.notes(waiting)) if (!shown.has(l)) { shown.add(l); toastQueue.push(l); }
       const now = performance.now();
       if (now >= toastUntil) {
@@ -296,7 +316,7 @@ export function runHall(slot: MatchSlot, hooks: HallHooks, opts: { left: () => n
       }
       if (recBtn && !hooks.info) recBtn.style.display = (hooks.record?.().length ?? 0) ? '' : 'none';
       for (const b of extraBtns) b.el.style.display = b.x.show?.() === false || topLayer() ? 'none' : '';
-      subRow.style.display = [menuBtn, recBtn, ready].some((b) => b && b.style.display !== 'none') ? '' : 'none';
+      subRow.style.display = (stack ? [menuBtn] : [menuBtn, recBtn, ready]).some((b) => b && b.style.display !== 'none') ? '' : 'none';
       const sk = hooks.idleSkip?.() ?? null;
       const showSkip = !!sk && sk.key === skipKey && skipFired !== sk.key && !skipPaused;
       skipEl.classList.toggle('on', showSkip);

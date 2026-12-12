@@ -93,15 +93,127 @@
 .cgv-facts .cgv-act { min-width: 220px; }
 .vt-facts.cgv-facts .tg-fact.cgv-act b { font-size: 1.5em; white-space: nowrap; }
 
-/* 会議を行う：持ち寄った話（cghall.ts の作戦ボードの上） */
-.cgm-pool { border: 1px solid rgba(214, 178, 94, 0.45); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; background: rgba(10, 12, 24, 0.55); }
-.cgm-head { color: var(--gold2); font-weight: 700; letter-spacing: 0.08em; margin-bottom: 6px; }
-.cgm-rows { display: flex; flex-direction: column; gap: 5px; max-height: 190px; overflow-y: auto; }
-.cgm-row { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-left: 4px solid rgba(255, 255, 255, 0.25); border-radius: 4px; background: rgba(255, 255, 255, 0.04); }
-.cgm-row.g-red { border-left-color: #e0485c; } .cgm-row.g-blue { border-left-color: #4f97e0; } .cgm-row.g-white { border-left-color: #e8e4da; }
-.cgm-face { width: 34px; height: 34px; flex: none; }
-.cgm-face img, .cgm-face .face { width: 34px; height: 34px; }
-.cgm-x { flex: none; min-width: 6.5em; color: var(--ivory); }
-.cgm-line { color: var(--ivory); opacity: 0.85; font-size: 0.92em; }
-.cgm-none, .cgm-note { color: var(--ivory); opacity: 0.75; font-size: 0.9em; line-height: 1.5; }
-.cgm-note { margin-top: 6px; }
+/* ---- 会場の右下：縦一列（2026-12-12 本人「縦一列にして統一感。情報は大事、門を選ぶは最終決定なので目立たせたい」） ----
+   上から 今のラウンドの門の札 → 情報・約束 → 門を選ぶ。幅をそろえ、主な操作ほど下（親指の近く）で大きい。 */
+.hall-panel.hall-v2 .hall-side.stack { width: 330px; align-items: stretch; gap: 10px; }
+.hall-panel.hall-v2 .hall-side.stack .hall-side-sub { justify-content: stretch; }
+body .hall-panel.hall-v2 .hall-side.stack .btn { min-width: 0; width: 100%; box-sizing: border-box; }
+body .hall-panel.hall-v2 .hall-side.stack .btn.hall-info-btn { min-height: 76px; background: rgba(12, 18, 42, 0.9); border: 1.5px solid rgba(217, 184, 106, 0.75); color: #f2ecdc; letter-spacing: 0.08em; }
+body .hall-panel.hall-v2 .hall-side.stack .btn.hall-screen-btn.main { min-height: 104px; font-size: 1.3em; letter-spacing: 0.14em; box-shadow: 0 0 0 2px rgba(255, 226, 150, 0.55), 0 6px 22px rgba(214, 170, 70, 0.45); }
+body .hall-panel.hall-v2 .hall-side.stack .btn.hall-screen-btn.main.decided { min-height: 88px; font-size: 1.02em; letter-spacing: 0.04em; background: rgba(12, 18, 42, 0.92); color: #f6e3a8; border: 2px solid #d9b86a; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); }
+.hall-side-card { pointer-events: none !important; }
+
+/* 今のラウンドの門の札（いつも出す。押せない） */
+.cgs-card { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px 12px; border-radius: 14px; border: 1.5px solid rgba(217, 184, 106, 0.7);
+  background: linear-gradient(180deg, rgba(16, 22, 50, 0.92), rgba(8, 11, 28, 0.92)); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); color: #f2ecdc; }
+.cgs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 4px; margin-bottom: 2px; border-bottom: 1px solid rgba(217, 184, 106, 0.35); }
+.cgs-head b { font-family: var(--serif); color: var(--gold2, #e7cf8f); letter-spacing: 0.06em; font-size: 0.92em; }
+.cgs-head small { color: rgba(242, 236, 220, 0.6); font-size: 0.78em; }
+.cgs-row { display: grid; grid-template-columns: 18px 1.6em 1fr auto; align-items: center; column-gap: 8px; min-height: 40px; padding: 0 8px; border-radius: 9px; position: relative; }
+.cgs-row.g-red { --gc: #e0485c; } .cgs-row.g-blue { --gc: #4f97e0; } .cgs-row.g-white { --gc: #ece7da; }
+.cgs-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--gc); box-shadow: 0 0 8px var(--gc); }
+.cgs-name { font-size: 1em; }
+.cgs-cap { font-size: 0.8em; color: rgba(242, 236, 220, 0.72); white-space: nowrap; }
+.cgs-pts { white-space: nowrap; font-size: 0.8em; color: rgba(242, 236, 220, 0.8); }
+.cgs-pts b { font-size: 1.5em; color: #fff; margin-right: 2px; font-variant-numeric: tabular-nums; }
+.cgs-row.mine { background: color-mix(in srgb, var(--gc) 24%, transparent); outline: 1.5px solid var(--gc); }
+.cgs-me { position: absolute; right: -6px; top: -9px; padding: 1px 9px; border-radius: 999px; font-size: 0.66em; font-weight: 700; background: var(--gc); color: #15120c; letter-spacing: 0.04em; }
+.cgs-foot { margin-top: 2px; font-size: 0.76em; color: #ffb3b3; text-align: center; }
+
+/* ゲームホールの大型スクリーン（壁の画面）：今のラウンドの門 */
+.cgw { width: 100%; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 4%; padding: 3% 5%;
+  background: radial-gradient(ellipse at 50% 0%, rgba(60, 46, 16, 0.55), transparent 60%), linear-gradient(180deg, #0b1230, #05081a); color: #f2ecdc; }
+.cgw-head { display: flex; align-items: baseline; justify-content: center; gap: 0.8em; }
+.cgw-head span { font-family: var(--serif); letter-spacing: 0.3em; color: #d9b86a; font-size: 0.9em; }
+.cgw-head b { font-size: 1.15em; letter-spacing: 0.06em; }
+.cgw-gates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4%; flex: 1 1 auto; max-height: 64%; }
+.cgw-gate { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; border: 2px solid var(--gc); background: color-mix(in srgb, var(--gc) 16%, rgba(5, 8, 26, 0.9)); box-shadow: inset 0 0 24px color-mix(in srgb, var(--gc) 35%, transparent); }
+.cgw-gate.g-red { --gc: #e0485c; } .cgw-gate.g-blue { --gc: #4f97e0; } .cgw-gate.g-white { --gc: #ece7da; }
+.cgw-name { font-size: 1.05em; font-weight: 700; color: var(--gc); letter-spacing: 0.1em; }
+.cgw-pts b { font-size: 2.6em; line-height: 1; font-variant-numeric: tabular-nums; }
+.cgw-pts small { font-size: 0.9em; margin-left: 2px; }
+.cgw-cap { font-size: 0.85em; opacity: 0.85; }
+.cgw-foot { text-align: center; font-size: 0.72em; color: rgba(242, 236, 220, 0.7); }
+
+/* 門を選ぶ画面の下：会場へ戻る／この門で決定 */
+.cg-decide { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.cg-decide .btn { white-space: nowrap; }
+.cg-decide .btn.cg-go { min-width: 260px; font-size: 1.12em; letter-spacing: 0.08em; }
+.cg-decide-note { flex-basis: 100%; text-align: center; font-size: 0.78em; color: rgba(242, 236, 220, 0.7); }
+
+
+/* ---- 会議（cghall.ts の openMeeting。2026-12-12 本人：情報を並べて、食い違いを見て、誰がどの門か決める） ---- */
+.overlay > .panel.dialog.cgmt-panel { width: calc(100% - 2 * var(--safe-left, 0px) - 24px); max-width: none; min-width: 0; max-height: calc(100% - 16px); display: flex; flex-direction: column; box-sizing: border-box; }
+.cgmt-panel > .cgmt { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.cgmt-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cgmt-mem { display: flex; align-items: center; gap: 8px; padding: 3px 14px 3px 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(214, 178, 94, 0.35); }
+.cgmt-mem .face, .cgmt-mem img { width: 40px; height: 40px; }
+.cgmt-mem small { color: var(--gold2, #e7cf8f); font-variant-numeric: tabular-nums; }
+.cgmt-coming { font-size: 0.82em; color: rgba(242, 236, 220, 0.7); }
+.cgmt-cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 14px; }
+.cgmt-intel, .cgmt-plan { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 10px; background: rgba(10, 12, 24, 0.55); border: 1px solid rgba(214, 178, 94, 0.3); }
+.cgmt-h { display: flex; justify-content: space-between; align-items: baseline; color: var(--gold2, #e7cf8f); font-weight: 700; letter-spacing: 0.06em; }
+.cgmt-h small { font-weight: 400; color: rgba(242, 236, 220, 0.6); }
+.cgmt-rows { display: flex; flex-direction: column; gap: 4px; }
+.cgmt-row { display: grid; grid-template-columns: minmax(10em, auto) 1fr auto; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); }
+.cgmt-row.conflict { background: rgba(224, 72, 92, 0.16); outline: 1px solid rgba(224, 72, 92, 0.7); }
+.cgmt-x { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cgmt-x .face, .cgmt-x img { width: 34px; height: 34px; }
+.cgmt-says { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.cgmt-say { display: inline-flex; align-items: center; gap: 4px; }
+.cgmt-say small { font-size: 0.72em; color: rgba(242, 236, 220, 0.65); white-space: nowrap; }
+.cgmt-g { display: inline-block; min-width: 2em; text-align: center; padding: 1px 8px; border-radius: 999px; font-size: 0.86em; font-weight: 700; color: #15120c; background: var(--gc); }
+.cgmt-g.g-red { --gc: #e0485c; color: #fff; } .cgmt-g.g-blue { --gc: #4f97e0; color: #fff; } .cgmt-g.g-white { --gc: #ece7da; }
+.cgmt-flag { flex: none; padding: 1px 8px; border-radius: 999px; background: #e0485c; color: #fff; font-size: 0.74em; font-weight: 700; }
+.cgmt-tally { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 2px; font-size: 0.82em; }
+.cgmt-t.g-red { color: #ff8e9c; } .cgmt-t.g-blue { color: #8cc0f4; }
+.cgmt-none, .cgmt-note { color: rgba(242, 236, 220, 0.72); font-size: 0.86em; line-height: 1.5; }
+.cgmt-plan .cgb-item { padding: 4px 6px; }
+.cgmt-ev { margin-left: auto; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 4.2em; }
+.cgmt-ev small { font-size: 0.7em; font-weight: 400; }
+.cgmt-ev.ok small { color: #8fe0a2; } .cgmt-ev.tight small { color: #ffd27a; } .cgmt-ev.over small { color: #ff8e9c; }
+.cgmt-ideas { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.cgmt-idea { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; background: rgba(214, 178, 94, 0.1); border-left: 3px solid #d9b86a; }
+.cgmt-idea.help { border-left-color: #8fe0a2; background: rgba(143, 224, 162, 0.08); }
+.cgmt-idea.done { opacity: 0.8; border-left-color: rgba(143, 224, 162, 0.6); }
+.cgmt-idea .face, .cgmt-idea > img { width: 36px; height: 36px; flex: none; }
+.cgmt-idea-txt { flex: 1; display: flex; flex-direction: column; gap: 3px; font-size: 0.9em; }
+.cgmt-idea-fig { display: flex; gap: 10px; flex-wrap: wrap; }
+.cgmt-idea-fig > span { display: inline-flex; align-items: center; gap: 4px; }
+.cgmt-idea-fig small { font-size: 0.75em; opacity: 0.7; }
+.cgmt-btns { gap: 10px; justify-content: flex-end; margin-top: auto; padding-top: 4px; }
+.cgmt-trust { flex: none; padding: 0 7px; border-radius: 999px; font-size: 0.68em; border: 1px solid currentColor; white-space: nowrap; }
+.cgmt-trust.hi { color: #8fe0a2; } .cgmt-trust.mid { color: #ffd27a; } .cgmt-trust.lo { color: #ff8e9c; } .cgmt-trust.none { color: rgba(242, 236, 220, 0.45); }
+.cgmt-idea.done.ng { border-left-color: #ff8e9c; background: rgba(224, 72, 92, 0.08); }
+.cgmt-idea.done.wait { border-left-color: rgba(242, 236, 220, 0.4); background: rgba(255, 255, 255, 0.04); }
+body .hall-panel.hall-v2 .hall-side.stack .btn.cg-meet-btn { min-height: 76px; background: linear-gradient(180deg, rgba(40, 70, 60, 0.95), rgba(18, 40, 34, 0.95)); border: 1.5px solid #8fe0a2; color: #e9fff0; letter-spacing: 0.08em; }
+/* 縦一列のある会場では、お知らせを列の左に出す（列の札・ボタンにかぶらないように） */
+body:has(.hall-panel.hall-v2 .hall-side.stack) #toasts { right: calc(400px + var(--safe-right)); }
+.cgmt-conf { margin-left: auto; display: flex; gap: 12px; font-size: 0.86em; }
+.cgmt-c { display: inline-flex; align-items: center; gap: 5px; }
+.cgmt-c.g-red { --gc: #e0485c; } .cgmt-c.g-blue { --gc: #4f97e0; } .cgmt-c.g-white { --gc: #ece7da; }
+.cgmt-c .cgs-dot { width: 12px; height: 12px; }
+.cgmt-c small { opacity: 0.7; }
+
+.cgmt-plan .cg-edit-row { flex-wrap: nowrap; }
+.cgmt-plan .cg-edit-row .cg-gbtn { min-width: 0; }
+.cgmt-top { flex-wrap: wrap; }
+.cgmt-mem { white-space: nowrap; }
+.cgmt-cols { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.4fr); }
+html[data-ui-assets] .cgmt-plan .cgb-item .btn.cg-gbtn { width: 72px; min-width: 72px; min-height: 40px; padding: 0 2px 0 20px; font-size: 0.9em; }
+html[data-ui-assets] .cgmt-plan .cgb-seat { width: 44px; height: 44px; }
+.cgmt-plan .cgb-seat .face, .cgmt-plan .cgb-seat img { width: 40px; height: 40px; }
+.cgmt-plan .cg-edit-row { gap: 6px; }
+.cgmt-plan .cg-edit-row .nm { min-width: 4.2em; white-space: nowrap; }
+.cgmt-mem { padding: 2px 10px 2px 3px; gap: 6px; }
+.cgmt-mem .face, .cgmt-mem img { width: 34px; height: 34px; }
+.cgmt-top { gap: 8px; }
+.cgmt-conf { gap: 8px; font-size: 0.8em; }
+.cgmt-btns { flex: none; align-items: center; margin-top: 0; padding-top: 2px; }
+.cgmt-status { margin-right: auto; font-size: 0.86em; color: rgba(242, 236, 220, 0.75); }
+.cgmt-panel .panel-title { margin-bottom: 2px; }
+/* 壁の画面は低いので、下の一文が門の箱にかぶらないよう箱の方を縮める */
+.cgw { gap: 4%; overflow: hidden; }
+.cgw-head { flex: none; }
+.cgw-gates { flex: 1 1 0; min-height: 0; max-height: none; }
+.cgw-gate { min-height: 0; overflow: hidden; }
