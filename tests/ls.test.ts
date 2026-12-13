@@ -6,7 +6,7 @@ import { Rng } from '../src/core/rng';
 import { buildCtx, newSlot, runToEndWatched } from '../src/core/runner';
 import { aliveIds, newGame } from '../src/core/state';
 import { ALL_IDS, type CharId } from '../src/data/characters';
-import { bagSum, emptyBag, LS, LS_CONF, lsAlive, lsCanToilet, lsDepth, lsTalk, lsTimeout, lsWeakSpeech, LS_CAP, LS_STAGES, type LsMove, type LsState } from '../src/matches/ls';
+import { bagSum, emptyBag, LS, LS_CONF, lsAlive, lsCanToilet, lsDepth, lsTalk, lsTick, lsTimeout, lsWeakSpeech, LS_CAP, LS_STAGES, type LsMove, type LsState } from '../src/matches/ls';
 import { freshState } from './helpers';
 
 const P9 = ALL_IDS.slice(0, 9) as CharId[];
@@ -442,5 +442,32 @@ describe('クラウン・サバイバル：段階②（調理・密談・トイ�
     expect(lsWeakSpeech('まだ平気！ 行けるよ。', 'uneasy')).toBe('まだ平気。');
     expect(lsWeakSpeech('給水所は行くよ。', 'danger')).toBe('……給水所は行くよ……');
     expect(lsWeakSpeech('{item}1つだけお願い、ほんとに限界なんだって。', 'danger')).toBe('……{item}1つだけお願い……');
+  });
+});
+
+describe('チーム結成の持ち時間（2026-12-13 本人「時間が無限で終わらない」）', () => {
+  it('だれも動かなくても、時間切れで3人×3チームが組まれて始まる', () => {
+    const s = LS.init(P9, Rng.from(5), { priority: P9 }) as LsState;
+    lsTick(s, 89_000);
+    expect(s.phase).toBe('forming');
+    lsTick(s, 2_000);
+    expect(s.phase).not.toBe('forming');
+    expect(s.teams.map((g) => g.ids.length)).toEqual([3, 3, 3]);
+    expect(new Set(s.teams.flatMap((g) => g.ids)).size).toBe(9);
+  });
+  it('組めた3人と2人組はそのまま残し、足りない所に1人を足す', () => {
+    const s = LS.init(P9, Rng.from(6), { priority: P9 }) as LsState;
+    const [a, b, c, d, e] = P9;
+    LS.submit(s, a, { t: 'form', move: { t: 'invite', to: b } });
+    LS.submit(s, b, { t: 'form', move: { t: 'reply', from: a, yes: true } });
+    LS.submit(s, a, { t: 'form', move: { t: 'invite', to: c } });
+    LS.submit(s, c, { t: 'form', move: { t: 'reply', from: a, yes: true } });
+    LS.submit(s, d, { t: 'form', move: { t: 'invite', to: e } });
+    LS.submit(s, e, { t: 'form', move: { t: 'reply', from: d, yes: true } });
+    lsTick(s, 91_000);
+    const team = (id: CharId) => s.teams.find((g) => g.ids.includes(id))!.ids;
+    expect(team(a)).toEqual(expect.arrayContaining([a, b, c]));
+    expect(team(d)).toEqual(expect.arrayContaining([d, e]));
+    expect(s.teams.every((g) => g.ids.length === 3)).toBe(true);
   });
 });

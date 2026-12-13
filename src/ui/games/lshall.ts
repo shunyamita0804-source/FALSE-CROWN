@@ -21,7 +21,7 @@ import { requestRender } from '../../display/renderGate';
 import { t } from '../../i18n/i18n';
 import { Input } from '../../input/InputState';
 import { ccGroup } from '../../matches/cc';
-import { emptyBag, LS, LS_CONF, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanTalk, lsCanToilet, lsDanger, lsPending, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsValid, lsView, type Bag, type LsDest, type LsMove, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
+import { emptyBag, LS, LS_CONF, lsFill, lsWeakSpeech, LS_NAME, LS_STAGES, lsAlive, lsCanTalk, lsCanToilet, lsDanger, lsPending, lsFormingMs, lsPhaseMs, lsSubmit, lsTalk, lsTeamOf, lsThird, lsTick, lsTimeout, lsValid, lsView, type Bag, type LsDest, type LsMove, type LsRoom, type LsState, type LsTalkKind } from '../../matches/ls';
 import { lsAcceptTalk, lsTrustOf } from '../../matches/ls_npc';
 import { tn } from '../../npc/speech';
 import { setFieldRules } from '../../world/fieldrules';
@@ -514,7 +514,9 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     dt = Math.min(100, Math.max(0, dt));
     slot.stageLeft = 3_600_000;
     if (busy) return;
+    const wasForming = s.phase === 'forming';
     lsTick(s, dt);
+    if (wasForming && s.phase !== 'forming') { afterMove(); return; } // 結成の時間切れで自動のチーム
     if (s.phase === 'forming') { moveForming(dt); return; }
     if (!arenaOn) { void enterVoid(); return; }
     onScene();
@@ -963,12 +965,12 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   return {
     title: () => (s.phase === 'forming' ? t('ls.titleForming', { name: LS_NAME }) : t('ls.title', { name: LS_NAME, n: s.stage, max: LS_STAGES, ph: t(`ls.ph.${s.phase}`) })),
     timeText: () => {
-      if (s.phase === 'forming') return '時間制限なし';
+      if (s.phase === 'forming') return fmtTime(Math.max(0, lsFormingMs() - s.t));
       const lim = lsPhaseMs(s);
       return lim ? fmtTime(Math.max(0, lim - (s.t - s.phaseAt))) : '';
     },
     notes: () => {
-      if (s.phase === 'forming') return [ccGroup(s.formation, 'hero').length === 3 ? 'ほかのチームがそろうのを待っています。' : '仲間に近づいて誘うか、届いた誘いに答えます。', ...s.formation.invites.filter((i) => i.to === 'hero').map((i) => `${name(i.from)}からチームへの誘い`)];
+      if (s.phase === 'forming') return [ccGroup(s.formation, 'hero').length === 3 ? 'ほかのチームがそろうのを待っています。' : '仲間に近づいて誘うか、届いた誘いに答えます。時間切れになると、残った人で自動でチームが組まれます。', ...s.formation.invites.filter((i) => i.to === 'hero').map((i) => `${name(i.from)}からチームへの誘い`)];
       if (!heroAlive()) return [t('ls.dead.note')];
       if (s.phase === 'rooms' && !s.p.hero.room) return [t('ls.rooms.note'), s.p.hero.plan ? `→ ${roomName(s.p.hero.plan)}` : ''];
       if (s.phase === 'next') return [t('ls.next.note')];
@@ -1004,7 +1006,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       if (!heroAlive()) return { key: `lsdead:${s.stage}`, what: t('ls.skip.result'), how: t('ls.skip.how'), go: () => fastForward(true) };
       return { key: `ls:${s.stage}:${s.phase}`, what: t('ls.skip.next'), how: t('ls.skip.how'), go: () => fastForward() };
     },
-    heroSpeed: () => (lsDanger(s.p.hero.g) === 'danger' ? 0.65 : lsDanger(s.p.hero.g) === 'uneasy' ? 0.85 : 1),
+    // 倍率ではなく速さ（タイル/秒）を返す。弱っている時だけ遅く（2026-12-13 倍率をそのまま返していて 1 タイル/秒になっていた）
+    heroSpeed: () => speedOf('hero') * (s.phase === 'forming' ? 1 : lsDanger(s.p.hero.g) === 'danger' ? 0.65 : lsDanger(s.p.hero.g) === 'uneasy' ? 0.85 : 1),
     dispose: clean,
     finish: clean,
   };
