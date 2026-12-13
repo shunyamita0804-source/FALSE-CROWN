@@ -17,7 +17,7 @@ const { chromium, devices } = require('playwright');
     // DAY5 の夜（生活棟）から始め、消灯 → 眠るまで時間を早める（DAY1〜3 は自動対戦）
     await page.getByRole('button', { name: 'DAY5 の夜（生活棟）' }).tap();
     let seen = null;
-    for (let i = 0; i < 1500; i++) {
+    for (let i = 0; i < 4000; i++) {
       await page.waitForTimeout(120);
       const st = await page.evaluate(() => {
         const s = window.__fc.G.state;
@@ -27,7 +27,7 @@ const { chromium, devices } = require('playwright');
       });
       if (st.limit) { seen = st; break; }
       if (st.gone) break;
-      if (st.day >= 4 && st.phase === 'morning') { seen = st; break; }
+      if (st.day >= 6 && st.phase === "morning") { seen = st; break; }
       await page.evaluate(() => {
         const s = window.__fc.G.state;
         // 開いている画面の先へ（いちばん上の層の最後のボタン）
