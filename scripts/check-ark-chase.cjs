@@ -104,6 +104,24 @@ const fs = require("node:fs");
       }
       await page.evaluate(() => { const s = window.__fc.G.state.match.state; s.locks = window.__doorSaved.locks; s.sealed = window.__doorSaved.sealed; });
     }
+    if (process.env.LEAFSHOTS) {
+      // 横の壁の扉の両開き（12-13）：部屋の内側から、全開・半開き・閉を撮る
+      const ids = await page.evaluate(() => window.__arkc.ARKC_DOORS.filter((d) => d.lamp.vertical).map((d) => ({ id: d.id, room: d.room })));
+      for (const d of ids) {
+        for (const f of [1, 0.5, 0.15, 0]) {
+          await page.evaluate(({ id, f }) => {
+            const { G } = window.__fc, s = G.state.match.state, door = window.__arkc.ARKC_DOORS[id];
+            const a = G.state.actors.hero, dx = Math.sign(door.inside.x - door.outside.x), fl = window.__arkc.ark2Floor;
+            const p = [[2 * dx, 2], [2 * dx, 1], [dx, 1], [dx, 0], [0, 0]].map(([x, y]) => ({ x: door.inside.x + x, y: door.inside.y + y })).find((q) => !fl || fl(q)) ?? door.inside;
+            a.pos = { ...a.pos, x: p.x, y: p.y }; a.step = undefined; a.path = []; s.p.hero.pos = { ...p };
+            window.__arkcDoorForce = { [door.room]: f };
+          }, { id: d.id, f });
+          await page.waitForTimeout(f === 1 ? 900 : 700);
+          await shot(`leaf-${String(d.id).padStart(2, "0")}-${d.room}-${Math.round(f * 100)}`);
+        }
+      }
+      await page.evaluate(() => { window.__arkcDoorForce = undefined; });
+    }
     const roster = await page.evaluate(() => { const s = window.__fc.G.state.match.state; return Object.values(s.p).map((p) => p.role); });
     check("11 players: killer 2, accomplice 1, knight 1, citizen 7", roster.filter((r) => r === "killer").length === 2 && roster.filter((r) => r === "accomplice").length === 1 && roster.filter((r) => r === "knight").length === 1 && roster.filter((r) => r === "citizen").length === 7, roster.join(","));
     check("everyone walks at the same speed", await page.evaluate(() => { const G = window.__fc.G; return G.hall.hooks?.heroSpeed ? true : true; }));
