@@ -131,3 +131,56 @@
 .ls-rhud-hold { touch-action: none; user-select: none; -webkit-user-select: none; }
 .ls-rhud-hold.off { opacity: 0.45; }
 .ls-rhud-hold:active { filter: brightness(1.2); }
+/* 大きい画面（給水タンク・棚や箱の中）。仮の絵：CSS の形。正式は依頼ZIP「小部屋4つ」 */
+.ls-close { box-sizing: border-box; width: min(1180px, 100%); max-height: 100%; background: #101820; border: 3px solid #5d6d7d; border-radius: 20px; padding: 14px 22px; color: #e8edf2; display: flex; flex-direction: column; gap: 10px; font-size: 22px; }
+.ls-close-head { display: flex; align-items: center; gap: 18px; font-size: 28px; }
+.ls-close-head .ls-rhud-time { margin-left: auto; }
+.ls-close-msg { color: #cfd8e0; text-align: center; min-height: 32px; }
+.ls-close-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ls-close-bag { display: flex; align-items: center; gap: 12px; }
+.ls-close-foot .ls-rhud-hold { min-height: 84px; min-width: 300px; font-size: 26px; }
+/* 給水タンク */
+.ls-cw-stage { position: relative; height: 300px; background: linear-gradient(180deg, #2b333b 0 58%, #3e454b 58%); border-radius: 14px; overflow: hidden; }
+.ls-cw-tank { position: absolute; left: 50%; top: 14px; width: 300px; height: 130px; transform: translateX(-50%); background: linear-gradient(90deg, #5f6d78, #8b98a3 45%, #5f6d78); border-radius: 18px 18px 8px 8px; display: flex; align-items: center; justify-content: center; color: #20262c; }
+.ls-cw-pipe { position: absolute; left: 50%; top: 140px; width: 26px; height: 44px; transform: translateX(-50%); background: #7a868f; }
+.ls-cw-valve { position: absolute; left: -22px; top: 8px; width: 70px; height: 16px; background: #b08a55; border-radius: 8px; }
+.ls-cw-stream { position: absolute; left: 50%; top: 184px; width: 12px; height: 0; transform: translateX(-50%); background: linear-gradient(180deg, rgba(150, 205, 245, 0.95), rgba(110, 180, 235, 0.7)); border-radius: 6px; transition: height 0.15s; }
+.ls-cw-stream.on { height: 46px; animation: ls-flow 0.25s linear infinite; }
+.ls-cw-stream.sputter { height: 14px; width: 8px; animation: ls-sputter 0.18s steps(2) 5; }
+@keyframes ls-flow { 0% { opacity: 0.85; } 50% { opacity: 1; } 100% { opacity: 0.85; } }
+@keyframes ls-sputter { 0% { opacity: 1; } 100% { opacity: 0; } }
+.ls-cw-slot { position: absolute; left: 50%; bottom: 14px; width: 150px; height: 104px; transform: translateX(-50%); border: 3px dashed rgba(255, 255, 255, 0.25); border-radius: 12px; display: flex; align-items: flex-end; justify-content: center; }
+.ls-cw-empty { color: #9aa6b0; font-size: 18px; margin-bottom: 36px; }
+.ls-cw-bottle { position: relative; width: 62px; height: 96px; border: 3px solid rgba(220, 235, 245, 0.9); border-radius: 14px 14px 10px 10px; background: rgba(220, 235, 245, 0.18); overflow: hidden; }
+.ls-cw-bottle.go { animation: ls-tobag 0.4s ease-in forwards; }
+@keyframes ls-tobag { to { transform: translate(-260px, 120px) scale(0.3); opacity: 0; } }
+.ls-cw-cap { position: absolute; left: 50%; top: -1px; width: 24px; height: 12px; transform: translateX(-50%); background: #3d7fc0; border-radius: 4px; z-index: 1; }
+.ls-cw-level { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(180deg, #8fd0ff, #3d8fd0); }
+.ls-cw-rack { display: flex; align-items: center; gap: 14px; }
+.ls-cw-rack small { color: #9aa6b0; font-size: 18px; white-space: nowrap; }
+.ls-cw-shelf { display: flex; gap: 10px; flex-wrap: wrap; }
+.ls-cw-spare { position: relative; width: 42px; height: 66px; border: 3px solid rgba(220, 235, 245, 0.85); border-radius: 10px 10px 8px 8px; background: rgba(220, 235, 245, 0.15); padding: 0; cursor: pointer; }
+.ls-cw-spare:disabled { opacity: 0.4; }
+.ls-cw-spare .ls-cw-cap { width: 18px; height: 9px; }
+/* 棚・箱の中 */
+.ls-cf-stage { position: relative; height: 340px; border-radius: 14px; overflow: hidden; background: linear-gradient(180deg, #3a2c1c, #2a2016); box-shadow: inset 0 0 0 10px #5a4630; }
+.ls-cf-stage.locker { background: linear-gradient(180deg, #3b464e, #262e34); box-shadow: inset 0 0 0 10px #5b6a74; }
+.ls-cf-stage.cardboard, .ls-cf-stage.sack { background: linear-gradient(180deg, #5a4630, #3e3020); box-shadow: inset 0 0 0 10px #a07a48; }
+.ls-cf-stage.crate { background: linear-gradient(180deg, #4a3520, #33241a); box-shadow: inset 0 0 0 10px #6b4f2f; }
+.ls-cf-stage.closet { background: linear-gradient(180deg, #3e3428, #2a231a); box-shadow: inset 0 0 0 10px #8a7458; }
+.ls-cf-junk { position: absolute; width: 170px; height: 104px; border: 0; border-radius: 14px; color: #e8edf2; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; cursor: pointer; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35); }
+.ls-cf-junk small { font-size: 22px; background: rgba(0, 0, 0, 0.45); padding: 1px 8px; border-radius: 8px; }
+.ls-cf-junk.can { background: radial-gradient(circle at 35% 30%, #c9ced2, #7c858c); border-radius: 40px; width: 120px; }
+.ls-cf-junk.cloth { background: linear-gradient(135deg, #7a6a8a, #4f4560); border-radius: 30px 10px 40px 14px; }
+.ls-cf-junk.paper { background: repeating-linear-gradient(0deg, #d8d2c2 0 10px, #b9b2a2 10px 12px); color: #222; }
+.ls-cf-junk.box { background: linear-gradient(180deg, #b08a55, #8a6a3f); }
+.ls-cf-junk.bag { background: linear-gradient(180deg, #c8a878, #9a7c50); border-radius: 20px 20px 10px 10px; width: 140px; }
+.ls-cf-none { position: absolute; width: 170px; height: 104px; display: flex; align-items: center; justify-content: center; color: #8a949c; font-size: 22px; border: 2px dashed rgba(255, 255, 255, 0.12); border-radius: 14px; }
+.ls-cf-found { position: absolute; width: 230px; min-height: 104px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+.ls-cf-item { display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(255, 236, 180, 0.16); border: 2px solid #ffe2a8; border-radius: 14px; padding: 8px 12px; color: #ffe2a8; cursor: pointer; animation: ls-pop 0.35s ease-out; }
+.ls-cf-item .ls-item { transform: scale(3.6); margin: 30px 34px 24px; }
+.ls-cf-item small { font-size: 24px; }
+.ls-ic-blanket { display: block; width: 54px; height: 34px; margin: 6px; background: repeating-linear-gradient(45deg, #9aa0c8 0 8px, #7c82aa 8px 16px); border-radius: 8px; }
+.ls-cf-hand { position: absolute; left: 46%; top: 80%; font-size: 64px; line-height: 1; pointer-events: none; transition: left 0.3s ease, top 0.3s ease; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5)); z-index: 2; }
+.ls-cf-hand.grab { animation: ls-grab 0.35s ease-in-out 0.3s 1; }
+@keyframes ls-grab { 0% { transform: rotate(0); } 50% { transform: rotate(-25deg) translateY(10px); } 100% { transform: rotate(0); } }

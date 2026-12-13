@@ -27,28 +27,44 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await setPos(doorX, 4); await walk('ArrowUp', 600);
     await page.locator('.ls-rhud-info').waitFor({ state: 'visible', timeout: 8000 });
     await page.waitForTimeout(700); await fits('room'); await shot(`04-${stage}-${plan}-in`);
+    const dig = async (tag) => {
+      await page.locator('.ls-cf-stage').waitFor({ state: 'visible', timeout: 5000 });
+      if (tag) await shot(tag + '-open');
+      for (let k = 0; k < 8; k++) { const j = page.locator('.ls-cf-junk').first(); if (!(await j.count())) break; await j.click(); await page.waitForTimeout(800); }
+      if (tag) await shot(tag + '-dug');
+      if (!shots.has('items') && (await page.locator('.ls-cf-item').count())) { shots.add('items'); await fits('items'); await shot('04-items-found'); }
+      for (let k = 0; k < 12; k++) { const it = page.locator('.ls-cf-item').first(); if (!(await it.count())) break; await it.click(); await page.waitForTimeout(150); }
+      await page.getByRole('button', { name: '終わる', exact: true }).click();
+      await page.locator('.ls-close').waitFor({ state: 'detached', timeout: 5000 });
+      await page.waitForTimeout(300);
+    };
     if (plan === 'water') {
       const tank = (await heroP()).inRoom.tank;
-      // 1本目は本物のボタンを押し続ける
-      await page.evaluate(() => window.__lsRoom('pick')); await page.waitForTimeout(250);
-      await setPos(6, 2); await page.waitForTimeout(250);
-      await shot(`04-${stage}-holding`);
-      await page.locator('.ls-rhud-hold').dispatchEvent('pointerdown'); await page.waitForTimeout(800);
-      await shot(`04-${stage}-filling`);
-      await page.waitForTimeout(1100); await page.locator('.ls-rhud-hold').dispatchEvent('pointerup');
-      for (let k = 0; k < 12; k++) { const h0 = await heroP(); if (!h0.inRoom || h0.inRoom.dry) break; await page.evaluate(() => window.__lsRoom('pick')); await page.waitForTimeout(120); await page.evaluate(() => window.__lsRoom('fill')); await page.waitForTimeout(1800); }
+      await page.evaluate(() => window.__lsRoom('open'));
+      await page.locator('.ls-close.water').waitFor({ state: 'visible', timeout: 5000 });
+      await page.waitForTimeout(300); await fits('water close'); await shot(`04-${stage}-tank`);
+      for (let k = 0; k < 12; k++) {
+        const h0 = await heroP(); if (!h0.inRoom || h0.inRoom.dry) break;
+        await page.locator('.ls-cw-spare:enabled').first().click(); await page.waitForTimeout(150);
+        if (k === 0) await shot(`04-${stage}-placed`);
+        await page.locator('.ls-close .ls-rhud-hold').dispatchEvent('pointerdown'); await page.waitForTimeout(800);
+        if (k === 0) await shot(`04-${stage}-filling`);
+        await page.waitForTimeout(1000); await page.locator('.ls-close .ls-rhud-hold').dispatchEvent('pointerup'); await page.waitForTimeout(200);
+      }
       const h1 = await heroP();
       if (h1.got.water !== tank || !h1.inRoom.dry) throw Error('water did not stop at the room amount ' + JSON.stringify({ tank, got: h1.got, dry: h1.inRoom.dry }));
       await shot(`04-${stage}-dry`);
+      await page.locator('.ls-close-head .ls-x').click();
+      await page.locator('.ls-close').waitFor({ state: 'detached', timeout: 5000 });
     } else if (plan === 'food') {
       const total = (await heroP()).inRoom.spots.reduce((n, x) => n + x.bag.bread + x.bag.cook, 0);
-      for (let i = 0; i < 6; i++) { await page.evaluate((i) => window.__lsRoom('search', i), i); await page.waitForTimeout(1800); if (i === 0) await shot(`04-${stage}-searched`); }
+      for (let i = 0; i < 6; i++) { await page.evaluate((i) => window.__lsRoom('open', i), i); await dig(i === 0 ? `04-${stage}-shelf` : ''); }
       const h1 = await heroP();
       if (h1.got.bread + h1.got.cook !== total) throw Error('food search lost items ' + JSON.stringify({ total, got: h1.got }));
       await shot(`04-${stage}-food-all`);
     } else if (plan === 'rest') {
       const r0 = (await heroP()).r;
-      await page.evaluate(() => window.__lsRoom('search', 0)); await page.waitForTimeout(1800);
+      await page.evaluate(() => window.__lsRoom('open')); await dig(`04-${stage}-closet`);
       await page.evaluate(() => window.__lsRoom('nap')); await page.waitForTimeout(2200);
       const h1 = await heroP();
       if (h1.r < Math.min(100, r0 + 40)) throw Error('nap did not restore ' + JSON.stringify({ r0, r: h1.r }));

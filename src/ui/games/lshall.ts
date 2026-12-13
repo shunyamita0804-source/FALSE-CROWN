@@ -662,7 +662,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   }
   // 開発版のみ：画面の自動確認から、今の場面の残りを早送りする
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsSkip?: () => void }).__lsSkip = () => fastForward(!heroAlive());
-  if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsRoom?: (k: 'pick' | 'fill' | 'search' | 'nap', spot?: number) => void }).__lsRoom = (k, spot) => rooms.devAct(k, spot);
+  if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsRoom?: (k: 'open' | 'nap', spot?: number) => void }).__lsRoom = (k, spot) => rooms.devAct(k, spot);
 
   /** 主人公の番が終わった後、ほかの人の決定を早送り（倒れた後は結果まで） */
   function fastForward(all = false) {

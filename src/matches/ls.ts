@@ -170,7 +170,7 @@ export type LsMove =
   /** 給水所：ボトル1本を満タンにする（タンクが空なら止まったと分かる） */
   | { t: 'fill' }
   /** 食糧庫の棚・箱、仮眠室の押し入れを調べる */
-  | { t: 'search'; spot: number }
+  | { t: 'search'; spot: number; take?: Bag; blanket?: boolean }
   /** 仮眠室の布団で横になる */
   | { t: 'nap' }
   | { t: 'declare'; n: Bag }
@@ -620,7 +620,7 @@ export function lsValid(s: LsState, id: CharId, m: LsMove): boolean {
     case 'fill':
       return s.phase === 'rooms' && p.room === 'water' && !p.out && !!p.inRoom && !p.inRoom.dry;
     case 'search':
-      return s.phase === 'rooms' && (p.room === 'food' || p.room === 'rest') && !p.out && !!p.inRoom && Number.isInteger(m.spot) && !!p.inRoom.spots[m.spot] && !p.inRoom.spots[m.spot].done;
+      return s.phase === 'rooms' && (p.room === 'food' || p.room === 'rest') && !p.out && !!p.inRoom && Number.isInteger(m.spot) && !!p.inRoom.spots[m.spot] && !p.inRoom.spots[m.spot].done && (!m.take || okBag(m.take));
     case 'nap':
       return s.phase === 'rooms' && p.room === 'rest' && !p.out && !!p.inRoom && !p.inRoom.napped;
     case 'leave':
@@ -705,8 +705,10 @@ export function lsSubmit(s: LsState, id: CharId, m: LsMove): void {
     case 'search': {
       const sp = p.inRoom!.spots[m.spot];
       sp.done = true;
-      takeInto(p, sp.bag);
-      if (sp.blanket) p.inRoom!.blanket = true;
+      // 見つけて取った物だけ（取らなかった物はそこに残って消える）。take が無ければ全部
+      const tk = m.take ? { water: Math.min(m.take.water, sp.bag.water), bread: Math.min(m.take.bread, sp.bag.bread), cook: Math.min(m.take.cook, sp.bag.cook) } : sp.bag;
+      takeInto(p, tk);
+      if (sp.blanket && m.blanket !== false) p.inRoom!.blanket = true;
       break;
     }
     case 'nap': {
