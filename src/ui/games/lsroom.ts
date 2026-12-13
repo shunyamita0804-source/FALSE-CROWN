@@ -21,6 +21,7 @@ import { placeIn } from '../../world/sim';
 import { button, closeLayer, fade, h, openLayer, type Layer } from '../dom';
 import { redButton } from '../redbtn';
 import { setWorldCanvas } from '../worldcanvas';
+import { lsArt, put } from './lsart';
 import { bagIcon, itemIcon, itemName, roomName } from './ls';
 
 export type LsSmallRoom = 'water' | 'food' | 'rest';
@@ -119,115 +120,55 @@ export function lsRooms(host: LsRoomHost) {
     return `${room}:${hero().got.water}:${inside.holding ? 1 : 0}:${r.dry ? 1 : 0}:${r.spots.map((x) => (x.done ? 1 : 0)).join('')}:${r.napped ? 1 : 0}`;
   }
 
-  // ---- 仮の絵（朽ちた内装。ホラーにはしない） ----
+  // ---- 部屋の絵（依頼ZIP「小部屋3つの中」v1、public/assets/ui/ls/field/<room>/） ----
   function draw(c: CanvasRenderingContext2D, w: number, hh: number, room: LsSmallRoom) {
     const r = hero().inRoom;
-    c.fillStyle = '#1a2026';
-    c.fillRect(0, 0, w, hh);
-    const floor = c.createLinearGradient(0, 2 * T, 0, hh);
-    floor.addColorStop(0, room === 'rest' ? '#3a3a42' : '#3e454b');
-    floor.addColorStop(1, '#262c31');
-    c.fillStyle = floor;
-    c.fillRect(T, 2 * T - 6, w - 2 * T, hh - 3 * T + 6);
-    c.strokeStyle = 'rgba(0,0,0,0.22)';
-    c.lineWidth = 2;
-    for (let y = 2 * T; y < hh - T; y += T) { c.beginPath(); c.moveTo(T, y); c.lineTo(w - T, y); c.stroke(); }
-    for (let x = T; x <= w - T; x += T) { c.beginPath(); c.moveTo(x, 2 * T); c.lineTo(x, hh - T); c.stroke(); }
-    // 上の壁・左右の壁・下の壁と扉
-    c.fillStyle = '#2b333b';
-    c.fillRect(0, 0, w, 2 * T - 6);
-    c.fillRect(0, 0, T, hh);
-    c.fillRect(w - T, 0, T, hh);
-    c.fillRect(0, hh - T, w, T);
-    c.fillStyle = '#4b555e';
-    c.fillRect(T, 2 * T - 10, w - 2 * T, 6);
-    c.fillStyle = '#59636b';
-    c.fillRect(EXIT.x * T - 6, hh - T, T + 12, T);
-    c.fillStyle = '#20262c';
-    c.fillRect(EXIT.x * T + 4, hh - T + 6, T - 8, T - 6);
-    c.fillStyle = 'rgba(90,70,50,0.16)';
-    c.beginPath(); c.ellipse(3 * T, 5 * T, 70, 22, 0.2, 0, Math.PI * 2); c.fill();
-    c.font = 'bold 20px sans-serif';
-    c.textAlign = 'center';
-    c.fillStyle = '#d8d2c2';
-    c.fillText(roomName(room), w / 2, hh - T + 40);
+    if (!put(c, lsArt(room, 'background'), 0, 0, w, hh)) {
+      c.fillStyle = '#2b333b';
+      c.fillRect(0, 0, w, hh);
+    }
     if (room === 'water') drawWater(c, r?.dry ?? false);
     else if (room === 'food') drawFood(c, r?.spots ?? []);
     else drawRest(c, r?.spots[0]?.done ?? false, r?.napped ?? false);
+    // 手前の壁と出口
+    put(c, lsArt(room, 'front_wall'), 0, hh - T, w, T);
+    put(c, lsArt(room, 'door_exit'), EXIT.x * T - 6, hh - T - 4, 76, 68);
   }
+  /** 替えの空きボトルの置き場（背景の棚の 2 段、placement.json の 1/2） */
+  const RACK_AT: [number, number][] = [[94, 70], [154, 70], [214, 70], [94, 100], [154, 100], [214, 100]];
   function drawWater(c: CanvasRenderingContext2D, dry: boolean) {
-    // タンクと蛇口
-    c.fillStyle = '#6f7d88';
-    c.fillRect(5 * T - 8, 12, 2 * T + 16, 2 * T - 30);
-    c.fillStyle = '#8b98a3';
-    c.fillRect(5 * T, 20, 2 * T, 14);
-    c.fillStyle = '#4c5963';
-    c.fillRect(5 * T + 10, 50, 2 * T - 20, 50);
-    c.fillStyle = '#b08a55';
-    c.fillRect(TAP.x * T + 26, 2 * T - 26, 14, 22);
-    if (!dry) { c.fillStyle = 'rgba(120,180,230,0.7)'; c.fillRect(TAP.x * T + 31, 2 * T - 4, 4, 10); }
-    c.fillStyle = '#ffe2a8';
-    c.font = '15px sans-serif';
-    c.fillText(dry ? '止まった' : '給水タンク', TAP.x * T + 32, 40);
-    // 空のペットボトルの棚
+    put(c, lsArt('water', 'bottle_rack'), 64, 58, 200, 72);
     const left = Math.max(0, RACK_BOTTLES - hero().got.water - (inside?.holding ? 1 : 0));
-    c.fillStyle = '#4a3a2a';
-    c.fillRect(T + 6, 2 * T - 54, 3 * T - 12, 46);
-    for (let i = 0; i < RACK_BOTTLES; i++) {
-      if (i >= left) continue;
-      const x = T + 16 + (i % 3) * 46;
-      const y = 2 * T - 52 + Math.floor(i / 3) * 22;
-      c.fillStyle = 'rgba(210,230,245,0.85)';
-      c.fillRect(x, y, 18, 20);
-      c.fillStyle = '#3d7fc0';
-      c.fillRect(x + 5, y - 4, 8, 5);
-    }
+    const bottle = lsArt('water', 'rack_bottle');
+    for (let i = 0; i < Math.min(left, RACK_AT.length); i++) put(c, bottle, RACK_AT[i][0], RACK_AT[i][1], 20, 28);
+    put(c, lsArt('water', 'water_tank'), 304, 4, 160, 136);
+    if (dry) tag(c, t('ls.rm.tagDry'), TAP.x * T + 32, 150);
   }
+  /** 調べる所の絵（食糧庫）：奥の壁の棚3つ・ロッカー・左右の壁の棚 */
   function drawFood(c: CanvasRenderingContext2D, spots: { done: boolean }[]) {
     for (const [i, sp] of FOOD_SPOTS.entries()) {
       const done = spots[i]?.done ?? false;
-      const x = sp.x * T;
-      const y = sp.y * T;
-      if (sp.kind === 'shelf') {
-        c.fillStyle = '#5a4630';
-        c.fillRect(x - T / 2 + 4, y - T + 10, 2 * T - 8, 2 * T - 26);
-        c.fillStyle = '#3a2c1c';
-        for (let k = 0; k < 3; k++) c.fillRect(x - T / 2 + 10, y - T + 18 + k * 30, 2 * T - 20, 4);
-        if (!done) { c.fillStyle = '#a58a5a'; c.fillRect(x - 10, y - 20, 34, 20); c.fillRect(x + 30, y - 50, 26, 18); }
-      } else if (sp.kind === 'locker') {
-        c.fillStyle = '#5b6a74';
-        c.fillRect(x + 4, y - T + 6, T - 8, 2 * T - 20);
-        c.fillStyle = done ? '#20262b' : '#46535c';
-        c.fillRect(x + 10, y - T + 14, T - 20, 2 * T - 36);
-      } else {
-        // 横の壁の縦長の棚
-        c.fillStyle = '#5a4630';
-        c.fillRect(x + 8, y - T + 6, T - 16, 2 * T + 40);
-        c.fillStyle = '#3a2c1c';
-        for (let k = 0; k < 4; k++) c.fillRect(x + 12, y - T + 30 + k * 34, T - 24, 4);
-        if (!done) { c.fillStyle = '#a58a5a'; c.fillRect(x + 16, y - T + 12, 26, 16); c.fillRect(x + 18, y + 14, 24, 18); }
-      }
-      if (done) {
-        c.fillStyle = 'rgba(10,14,18,0.8)';
-        c.fillRect(x + 8, y + (sp.y === 1 ? -6 : 26), 48, 20);
-        c.fillStyle = '#cfd6dc';
-        c.font = '14px sans-serif';
-        c.fillText('調べた', x + 32, y + (sp.y === 1 ? 9 : 41));
-      }
+      if (sp.kind === 'shelf') put(c, lsArt('food', done ? 'shelf_done' : 'shelf_full'), sp.x * T - 32, 4, 128, 120);
+      else if (sp.kind === 'locker') put(c, lsArt('food', done ? 'locker_open' : 'locker_closed'), sp.x * T, 4, 64, 120);
+      else put(c, lsArt('food', done ? 'rack_done' : 'rack_full'), sp.x * T, 192, 64, 176, sp.x > W / 2);
+      if (done) tag(c, t('ls.rm.tagDone'), sp.x * T + 32, sp.kind === 'rack' ? 380 : 136);
     }
   }
   function drawRest(c: CanvasRenderingContext2D, closetDone: boolean, napped: boolean) {
-    // ボロボロの敷布団
-    c.fillStyle = '#8b8f9a';
-    c.fillRect((FUTON.x - 1) * T + 6, FUTON.y * T + 6, 3 * T - 12, T - 12);
-    c.fillStyle = '#6b6f7a';
-    c.fillRect((FUTON.x - 1) * T + 10, FUTON.y * T + 10, 40, T - 20);
-    if (napped) { c.fillStyle = 'rgba(0,0,0,0.18)'; c.fillRect((FUTON.x - 1) * T + 6, FUTON.y * T + 6, 3 * T - 12, T - 12); }
-    // 押し入れ
-    c.fillStyle = '#6b5a44';
-    c.fillRect(CLOSET.x * T, (CLOSET.y - 1) * T + 8, T, 2 * T + 40);
-    c.fillStyle = closetDone ? '#2a2218' : '#8a7458';
-    c.fillRect(CLOSET.x * T + 6, (CLOSET.y - 1) * T + 16, T - 12, 2 * T + 24);
+    put(c, lsArt('rest', napped ? 'futon_napped' : 'futon'), (FUTON.x - 1) * T, FUTON.y * T, 3 * T, T);
+    put(c, lsArt('rest', closetDone ? 'closet_open' : 'closet_closed'), CLOSET.x * T, 132, 64, 176);
+  }
+  /** 小さな札（調べた・止まった） */
+  function tag(c: CanvasRenderingContext2D, text: string, x: number, y: number) {
+    c.font = '14px sans-serif';
+    const tw = c.measureText(text).width + 14;
+    c.fillStyle = 'rgba(10,14,18,0.78)';
+    c.fillRect(x - tw / 2, y - 11, tw, 22);
+    c.fillStyle = '#e6ecf0';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(text, x, y);
+    c.textBaseline = 'alphabetic';
   }
 
   // ---- 入る・出る ----

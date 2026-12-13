@@ -135,6 +135,10 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         await page.evaluate(() => { const st = window.__fc.G.state.match.state; st.p.hero.g.f = Math.min(st.p.hero.g.f, 25); window.__fcSubmit({ t: 'cookVote', vote: 'vol' }); });
         await tick(5); continue;
       }
+      // NPC の担当がキッチンで煮ている所（共用部屋の絵：鍋・火・湯気）
+      if (s.ls.phase === 'kitchen' && !shots.has('fieldcook') && (await page.evaluate(() => { const G = window.__fc.G.state, st = G.match.state, g = st.teams[st.p.hero.team]; const a = g.cook && G.actors[g.cook]; if (!g.cook || g.cook === 'hero' || g.meal || !a) return false; a.pos.x = 1; a.pos.y = 6; a.path = []; a.step = undefined; return true; }))) {
+        shots.add('fieldcook'); if (await page.locator('.ls-x').first().isVisible().catch(() => false)) await page.locator('.ls-x').first().tap(); await page.waitForTimeout(260); await shot('05-field-cooking'); console.log('fieldcook phase', (await snap()).ls.phase);
+      }
       if (s.ls.phase === 'kitchen' && shots.has('cookvol') && !shots.has('kitchen') && (await page.evaluate(() => { const st = window.__fc.G.state.match.state; const g = st.teams[st.p.hero.team]; return g.cook === 'hero' && !g.meal; }))) {
         await page.locator('.ls-kitchen').waitFor({ state: 'visible', timeout: 5000 });
         shots.add('kitchen'); await page.waitForTimeout(400); await fits('kitchen'); await shot('05-kitchen');

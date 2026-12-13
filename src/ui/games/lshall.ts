@@ -33,7 +33,8 @@ import { redButton } from '../redbtn';
 import type { HallCommand, HallHooks, HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { setWorldCanvas } from '../worldcanvas';
-import { bagIcon, eventText, itemIcon, itemName, lsBoard, roomName } from './ls';
+import { hslice, lsArt, put, tinted } from './lsart';
+import { bagIcon, bagOpenIcon, eventText, itemIcon, itemName, lsBoard, roomName } from './ls';
 import { lsRooms, type LsSmallRoom } from './lsroom';
 
 export const LS_COMMON = 'ls_common';
@@ -95,87 +96,126 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       const g = heroTeam();
       const used = g ? Object.keys(g.used).join(',') : '';
       const rg = g ? JSON.stringify(g.ranges) : '';
-      return { key: `${s.stage}:${s.phase}:${used}:${rg}`, draw: (c, w, H) => drawCommon(c, w, H) };
+      const open = DOOR_ORDER.filter(doorOpen).join(',');
+      return { key: `${s.stage}:${s.phase}:${used}:${rg}:${open}:${wcBusy() ? 1 : 0}:${wcOpen() ? 1 : 0}`, draw: (c, w, H) => drawCommon(c, w, H) };
     },
   });
+  // キッチンの火・湯気（調理中だけ。小さいキャンバスで 0.2 秒ごとに描き直す）
+  setWorldCanvas('ls-kitchen-fx', {
+    room: LS_COMMON,
+    rect: { x: 0, y: 200, w: 128, h: 160 },
+    base: { w: 128, h: 160 },
+    depth: 0.11,
+    get: () => {
+      const pot = potShown();
+      if (!pot) return null;
+      const fire = cooking();
+      const f = fire ? Math.floor(performance.now() / 200) : -1;
+      if (fire) requestRender();
+      return { key: `${f}`, draw: (c) => drawKitchenFx(c, fire, f) };
+    },
+  });
+  /** 扉の前に人が立っている間は扉を開けて見せる（入る・出る瞬間） */
+  function doorOpen(d: LsRoom | 'next'): boolean {
+    if (d === 'info') return false;
+    const g = heroTeam();
+    if (!g) return false;
+    return g.ids.some((id) => {
+      const a = game.actors[id];
+      if (!a || a.pos.room !== LS_COMMON || !s.p[id]?.alive) return false;
+      const w = walk.get(id);
+      if (id !== 'hero' && w?.state === 'inside') return false;
+      return Math.abs(a.pos.x - DOOR_X[d]) <= 0.6 && a.pos.y <= 4.2 && (id !== 'hero' || d === 'next' || !g.used[d as LsRoom]);
+    });
+  }
+  const wcBusy = () => inWc || (heroTeam()?.ids.some((id) => walk.get(id)?.state === 'wc') ?? false);
+  const wcOpen = () => heroTeam()?.ids.some((id) => { const a = game.actors[id]; return !!a && a.pos.room === LS_COMMON && Math.abs(a.pos.x - WC.x) <= 0.6 && Math.abs(a.pos.y - WC.y) <= 0.6 && walk.get(id)?.state === 'toWc'; }) ?? false;
+  /** 鍋はコンロの上に（調理の場面の間） */
+  const potShown = () => s.phase === 'cook' || s.phase === 'cookAsk' || s.phase === 'kitchen' || (s.phase === 'meal' && !!heroTeam()?.meal);
+  /** 担当がキッチンに立っている間は火と湯気 */
+  const cooking = () => {
+    const g = heroTeam();
+    if (s.phase !== 'kitchen' || !g?.cook || g.meal) return false;
+    const a = game.actors[g.cook];
+    return !!a && Math.abs(a.pos.x - KITCHEN.x) <= 0.6 && Math.abs(a.pos.y - KITCHEN.y) <= 0.6;
+  };
+  function drawKitchenFx(c: CanvasRenderingContext2D, fire: boolean, f: number) {
+    // 部品の位置は共用部屋の座標から、このキャンバスの左上 (0,200) を引く
+    if (fire) {
+      const glow = lsArt('common', 'kitchen_glow');
+      if (glow) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.22; c.drawImage(glow, 13, 72, 96, 96); c.restore(); }
+      put(c, lsArt('common', `kitchen_flame_${(f % 2) + 1}`), 39, 120, 44, 24);
+    }
+    put(c, lsArt('common', 'kitchen_pot'), 37, 92, 48, 40);
+    if (fire || (s.phase === 'meal' && heroTeam()?.meal)) {
+      c.save();
+      c.globalAlpha = 0.55;
+      put(c, lsArt('common', `kitchen_steam_${((fire ? f : 0) % 3) + 1}`), 29, 8, 64, 96);
+      c.restore();
+    }
+  }
   function drawCommon(c: CanvasRenderingContext2D, w: number, H: number) {
     const g = heroTeam();
-    // 床と壁（朽ちた内装：ひび・しみ。ホラーにはしない）
-    c.fillStyle = '#1a2026';
-    c.fillRect(0, 0, w, H);
-    const floor = c.createLinearGradient(0, 250, 0, H);
-    floor.addColorStop(0, '#3e454b');
-    floor.addColorStop(1, '#262c31');
-    c.fillStyle = floor;
-    c.fillRect(0, 245, w, H - 245);
-    c.strokeStyle = 'rgba(0,0,0,0.25)';
-    c.lineWidth = 2;
-    for (let y = 300; y < H; y += 64) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
-    for (let x = 0; x < w; x += 64) { c.beginPath(); c.moveTo(x, 245); c.lineTo(x, H); c.stroke(); }
-    c.fillStyle = 'rgba(90,70,50,0.18)';
-    c.beginPath(); c.ellipse(300, 560, 90, 30, 0.2, 0, Math.PI * 2); c.fill();
-    c.beginPath(); c.ellipse(980, 640, 70, 22, -0.3, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#2b333b';
-    c.fillRect(0, 0, w, 250);
-    c.fillStyle = '#4b555e';
-    c.fillRect(0, 238, w, 8);
-    c.strokeStyle = 'rgba(0,0,0,0.35)';
-    c.beginPath(); c.moveTo(520, 20); c.lineTo(545, 90); c.lineTo(530, 140); c.stroke();
-    // 扉5つ・名札・幅の札
+    // 背景（床・壁）。絵が届くまでは仮の色
+    if (!put(c, lsArt('common', 'background'), 0, 0, w, H)) {
+      c.fillStyle = '#2b333b';
+      c.fillRect(0, 0, w, 250);
+      c.fillStyle = '#3e454b';
+      c.fillRect(0, 250, w, H - 250);
+    }
+    // 作業台（立って囲む）
+    put(c, lsArt('common', 'ls_table_shadow'), 566, 440, 212, 140);
+    put(c, lsArt('common', 'ls_table'), 566, 440, 212, 130);
+    // 扉5つ・ランプ・名札・幅の札・使用済みの札
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
     for (const d of DOOR_ORDER) {
       const x = DOOR_X[d] * 64 + 32;
       const used = d !== 'next' && !!g?.used[d as LsRoom];
       const closed = d === 'info';
-      c.fillStyle = d === 'next' ? '#6b5a3a' : '#59636b';
-      c.fillRect(x - 56, 70, 112, 178);
-      c.fillStyle = used || closed ? '#1b1f23' : d === 'next' ? '#2a2216' : '#262e35';
-      c.fillRect(x - 46, 82, 92, 166);
-      c.fillStyle = '#a99a7a';
-      c.fillRect(x + 28, 168, 7, 14);
-      // 名札
-      c.fillStyle = '#d8d2c2';
-      c.fillRect(x - 58, 30, 116, 32);
-      c.fillStyle = '#222';
-      c.font = 'bold 21px sans-serif';
-      c.textAlign = 'center';
-      c.fillText(roomName(d), x, 54);
+      put(c, lsArt('common', `door_${d}_${doorOpen(d) ? 'open' : 'closed'}`), x - 72, 52, 144, 200);
+      const lamp = closed || (d === 'next' && s.phase !== 'next') ? 'off' : used ? 'used' : 'free';
+      if (lamp !== 'off') {
+        const glow = tinted(lsArt('common', 'lamp_glow'), lamp === 'used' ? '#ff3b30' : '#4cd964');
+        if (glow) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45; c.drawImage(glow, x + 54 - 32, 66 - 32, 64, 64); c.restore(); }
+      }
+      put(c, lsArt('common', `lamp_${lamp}`), x + 42, 54, 24, 24);
+      // 名札（文字はゲームが書く）
+      c.font = 'bold 19px sans-serif';
+      const name = roomName(d);
+      const nw = Math.max(116, c.measureText(name).width + 34);
+      if (!hslice(c, lsArt('common', 'plate_name'), 32, x - nw / 2, 28, nw, 32)) { c.fillStyle = '#d8d2c2'; c.fillRect(x - nw / 2, 28, nw, 32); }
+      c.fillStyle = '#2a2622';
+      c.fillText(name, x, 45);
       // 幅の札（給水所・食糧庫）
       if (g && (d === 'water' || d === 'food')) {
         const txt = d === 'water' ? `${t('ls.item.water')} ${g.ranges.water[0]}〜${g.ranges.water[1]}` : `${t('ls.item.bread')} ${g.ranges.bread[0]}〜${g.ranges.bread[1]} / ${t('ls.item.cook')} ${g.ranges.cook[0]}〜${g.ranges.cook[1]}`;
         c.font = '15px sans-serif';
-        const tw = c.measureText(txt).width + 14;
-        c.fillStyle = 'rgba(10,14,18,0.85)';
-        c.fillRect(x - tw / 2, 254, tw, 24);
+        const tw = Math.max(116, c.measureText(txt).width + 26);
+        if (!hslice(c, lsArt('common', 'plate_range'), 20, x - tw / 2, 256, tw, 24)) { c.fillStyle = 'rgba(10,14,18,0.85)'; c.fillRect(x - tw / 2, 256, tw, 24); }
         c.fillStyle = '#ffe2a8';
-        c.fillText(txt, x, 272);
+        c.fillText(txt, x, 269);
       }
+      // 使用済みの赤い札・調整中の貼り紙
       if (used || closed) {
-        c.fillStyle = closed ? '#555' : '#8a2f2f';
-        c.fillRect(x - 40, 140, 80, 28);
-        c.fillStyle = '#fff';
-        c.font = 'bold 17px sans-serif';
-        c.fillText(closed ? '調整中' : t('ls.rooms.used'), x, 160);
+        if (!put(c, lsArt('common', closed ? 'tag_closed' : 'tag_used'), x - 40, 140, 80, 28)) { c.fillStyle = closed ? '#c9a640' : '#8a2f2f'; c.fillRect(x - 40, 140, 80, 28); }
+        c.font = 'bold 16px sans-serif';
+        c.fillStyle = closed ? '#3a2f12' : '#fff';
+        c.fillText(closed ? t('ls.rooms.tagClosed') : t('ls.rooms.used'), x, 156);
       }
     }
-    // 卓と椅子
-    c.fillStyle = '#5a4630';
-    c.fillRect(9 * 64 - 10, 7 * 64 - 8, 3 * 64 + 20, 2 * 64 - 10);
-    c.fillStyle = '#6f5a40';
-    c.fillRect(9 * 64 - 4, 7 * 64 - 4, 3 * 64 + 8, 2 * 64 - 22);
-    // キッチン（左）とトイレの入口（右）。段階①は飾り
-    c.fillStyle = '#4a5258';
-    c.fillRect(0, 300, 70, 220);
-    c.fillStyle = '#2a2f33';
-    c.fillRect(8, 330, 54, 50);
-    c.fillStyle = '#cfd6dc';
-    c.font = '14px sans-serif';
-    c.textAlign = 'left';
-    c.fillText('キッチン', 6, 296);
-    c.fillStyle = '#3a4248';
-    c.fillRect(w - 64, 360, 64, 150);
-    c.fillStyle = '#cfd6dc';
-    c.textAlign = 'right';
-    c.fillText('トイレ', w - 6, 354);
+    // キッチン（左の壁ぎわ）。鍋と火は ls-kitchen-fx
+    put(c, lsArt('common', 'kitchen_counter'), 0, 280, 112, 272);
+    // トイレ（右の細い壁の、横から見た扉＝依頼ZIP v2）。突き出し札の上のランプが使用中は赤
+    put(c, lsArt('common', `door_wc_side_${wcOpen() ? 'open' : 'closed'}`), 1232, 310, 48, 220);
+    put(c, lsArt('common', 'wc_sign_flag'), 1200, 292, 40, 40);
+    const busy = wcBusy();
+    if (busy) {
+      const glow = tinted(lsArt('common', 'lamp_glow'), '#ff3b30');
+      if (glow) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45; c.drawImage(glow, 1217 - 32, 287 - 32, 64, 64); c.restore(); }
+    }
+    put(c, lsArt('common', busy ? 'lamp_used' : 'lamp_off'), 1205, 275, 24, 24);
+    c.textBaseline = 'alphabetic';
   }
 
   // ---- 小部屋（歩いて探す。lsroom.ts） ----
@@ -396,10 +436,11 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   function deathScene(id: CharId): Promise<void> {
     return new Promise((res) => {
       const e = (s.events[s.p[id].team] ?? []).find((x) => x.kind === 'bagOpened' && x.who === id);
-      const el = h('div', { class: 'ls-overlay' }, h('div', { class: 'ls-dead' },
+      const el = h('div', { class: 'ls-overlay ls-dead-bg' }, h('div', { class: 'ls-dead' },
         h('h2', null, t('ls.ev.died', { name: name(id) })),
         id === 'hero' ? null : h('div', { class: 'ls-say' }, lastWords(id)),
         h('div', { class: 'ls-portrait' }, h('img', { src: portraitUrl(id, 'sad'), alt: '' })),
+        e ? bagOpenIcon(id) : null,
         e ? h('div', { class: 'ls-note' }, eventText(e, name) ?? '') : null,
         h('button', { class: 'btn primary', onclick: () => { closeLayer(layer); res(); } }, t('common.close'))));
       Sound.se('gong');
@@ -411,13 +452,21 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   async function enterVoid() {
     busy = true;
     closeTalk();
-    await fade(true, 420, t('ls.void.enter'));
+    await fade(true, 300);
     if (dead) return;
+    // 仮想空間に入る一枚絵（ゲームホールがほどけて古い施設の廊下へ）と光の帯。約1.6秒
+    const v = h('div', { class: 'ls-void' }, h('i'), h('b', null, t('ls.void.enter')));
+    document.body.append(v);
+    void v.offsetWidth;
+    v.classList.add('on');
+    Sound.se('latch');
     for (const id of s.players) placeIn(game, id, LS_COMMON, { x: 10, y: 9 });
     seatTeam(true);
     applyRules();
     arenaOn = true;
-    Sound.se('latch');
+    await new Promise((r) => setTimeout(r, 1600));
+    v.classList.remove('on');
+    setTimeout(() => v.remove(), 360);
     await fade(false, 360);
     busy = false;
     sceneKey = '';

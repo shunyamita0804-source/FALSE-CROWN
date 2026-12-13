@@ -1,4 +1,4 @@
-/* クラウン・サバイバル（docs/ls.md）：段階①の仮の絵。正式な絵は依頼ZIP 5〜7 */
+/* クラウン・サバイバル（docs/ls.md）。卓・リュック・ゲージ・倒れた時は末尾の「正式の絵」で上書き */
 .ls-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(4, 8, 14, 0.55); z-index: 40; box-sizing: border-box; padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(14px + var(--safe-left)); }
 .ls-overlay > .ls-board, .ls-overlay > .ls-room, .ls-overlay > .ls-dead { max-height: 100%; max-width: 100%; }
 .ls-board { box-sizing: border-box; width: min(1568px, 100%); background: linear-gradient(180deg, #17202b, #0d131b); border: 3px solid #6d7f8f; border-radius: 19px; color: #e8edf2; padding: 8px 16px 9.5px; display: flex; flex-direction: column; gap: 6.5px; font-size: 21px; overflow: hidden; }
@@ -19,33 +19,27 @@
 .ls-say::after { content: ''; position: absolute; left: 50%; bottom: -6px; border: 9.5px solid transparent; border-top-color: #f4f1e8; border-bottom: 0; transform: translateX(-50%); }
 .ls-say.empty { background: transparent; }
 .ls-say.empty::after { display: none; }
-.ls-gauges { display: flex; flex-direction: column; gap: 3px; width: 100%; max-width: 336px; }
-.ls-g { display: grid; grid-template-columns: 54.5px 1fr 41.5px; align-items: center; gap: 6.5px; font-size: 17.5px; }
-.ls-g-bar { height: 11px; background: #2c3742; border-radius: 6.5px; overflow: hidden; }
-.ls-g-bar i { display: block; height: 100%; border-radius: 6.5px; }
-.ls-g-w .ls-g-bar i { background: #5ab4ff; }
-.ls-g-f .ls-g-bar i { background: #f2b24b; }
-.ls-g-r .ls-g-bar i { background: #b98cff; }
-.ls-g.low .ls-g-bar i { background: #ff5a5a; }
+.ls-gauges { display: flex; flex-direction: column; gap: 4px; width: 100%; max-width: 336px; }
+.ls-g { display: grid; grid-template-columns: 26px 1fr 41.5px; align-items: center; gap: 6.5px; font-size: 17.5px; }
+.ls-g-ic { width: 26px; height: 26px; display: block; }
+.ls-g-bar { position: relative; height: 16px; border-image: url('/assets/ui/ls/hud/ls_gauge_frame.webp') 0 16 fill / 0 8px stretch; }
+.ls-g-bar i { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
+.ls-g.low .ls-g-bar::after { content: ''; position: absolute; inset: 0; background: url('/assets/ui/ls/hud/ls_gauge_low.webp') center / 100% 100% no-repeat; mix-blend-mode: screen; opacity: 0.75; }
 .ls-g b { font-size: 17.5px; text-align: right; }
 .ls-bagrow { display: flex; align-items: center; gap: 9.5px; font-size: 17.5px; color: #c8d3dd; }
 .ls-mybag { max-width: 192px; }
-/* リュック：形は共通、色と飾りが人ごと。膨らみ4段階 */
+/* リュック：形は共通、色と飾りが人ごと。膨らみ4段階（正式の絵：白い布に色を乗算＋色なしの部分を重ねる） */
 .ls-bag { display: inline-flex; align-items: flex-end; gap: 6.5px; }
-.ls-bag-body { position: relative; display: block; width: 41.5px; height: 35px; background: var(--bag); border-radius: 14.5px 14.5px 9.5px 9.5px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25); transition: transform 0.3s, width 0.3s, height 0.3s; }
-.ls-bag-flap { position: absolute; left: 5px; right: 5px; top: 3px; height: 11px; border-radius: 9.5px 9.5px 5px 5px; background: rgba(0, 0, 0, 0.18); }
-.ls-bag-charm { position: absolute; right: -3px; top: 13px; width: 9.5px; height: 9.5px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.3); }
-.ls-fill-0 .ls-bag-body { height: 22.5px; width: 38.5px; border-radius: 6.5px 11px 5px 9.5px; transform: skewX(-8deg); }
-.ls-fill-1 .ls-bag-body { height: 32px; width: 40px; }
-.ls-fill-2 .ls-bag-body { height: 40px; width: 48px; border-radius: 19px 19px 13px 13px; }
-.ls-fill-3 .ls-bag-body { height: 46.5px; width: 54.5px; border-radius: 24px 24px 17.5px 17.5px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 0 0 3px rgba(255, 255, 255, 0.15); }
+.ls-bag-art { position: relative; display: block; width: 80px; height: 80px; flex: none; margin: -12px 0 -6px; }
+.ls-bag-art::before, .ls-bag-art::after { content: ''; position: absolute; inset: 0; }
+.ls-bag-art::before { background: var(--body) center / 100% 100% no-repeat, var(--bag); background-blend-mode: multiply; -webkit-mask: var(--body) center / 100% 100% no-repeat; mask: var(--body) center / 100% 100% no-repeat; }
+.ls-bag-art::after { background: var(--detail) center / 100% 100% no-repeat; }
+.ls-bag-charm { position: absolute; z-index: 1; width: 12.5%; height: 12.5%; background: var(--charm) center / 100% 100% no-repeat, var(--acc); background-blend-mode: multiply; -webkit-mask: var(--charm) center / 100% 100% no-repeat; mask: var(--charm) center / 100% 100% no-repeat; }
+.ls-bag-open { width: 144px; height: 108px; }
 .ls-hand { display: inline-flex; gap: 3px; }
 /* 品目（仮の形） */
 .ls-item { display: inline-flex; align-items: center; gap: 1.5px; }
-.ls-item i { display: inline-block; width: 19px; height: 25.5px; border-radius: 5px; }
-.ls-item-water i { background: linear-gradient(180deg, #d0ecff 0 25%, #4aa3ff 25%); border-radius: 6.5px 6.5px 5px 5px; width: 14.5px; }
-.ls-item-bread i { background: #d9a85a; border-radius: 6.5px; width: 22.5px; height: 17.5px; box-shadow: inset 0 0 0 3px #b07c33; }
-.ls-item-cook i { background: radial-gradient(circle at 40% 40%, #ffb3a3, #c4493a); border-radius: 50%; width: 21px; height: 21px; }
+.ls-item i { display: inline-block; width: 27px; height: 27px; background: center / contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)); }
 .ls-item b { font-size: 19px; }
 .ls-status { display: flex; flex-wrap: wrap; gap: 6.5px; justify-content: center; min-height: 35px; }
 .ls-tag { padding: 1.5px 11px; border-radius: 16px; background: #2b3946; font-size: 19px; }
@@ -206,3 +200,24 @@
 .ls-wall-line .old { opacity: 0.4; font-size: 21px; }
 .ls-wall-line .now { animation: ls-wall-in 0.8s ease-out; filter: blur(0.3px); }
 @keyframes ls-wall-in { 0% { opacity: 0; } 100% { opacity: 1; } }
+
+/* ---- 正式の絵（依頼ZIP「リュック・ゲージ・卓・倒れる演出」v1、public/assets/ui/ls/hud/）。9-slice は納品の画素で切り、論理 px で描く ---- */
+.ls-board { background: none; border: 0; border-radius: 0; border-image: url('/assets/ui/ls/hud/ls_board_frame.webp') 80 fill / 40px stretch; padding: 10px 26px 8px; }
+.ls-seat { background: none; border-radius: 0; border-image: url('/assets/ui/ls/hud/ls_card.webp') 48 fill / 24px stretch; padding: 6px 14px 8px; }
+.ls-seat.me { background: none; outline: 0; border-image-source: url('/assets/ui/ls/hud/ls_card_hero.webp'); }
+.ls-head .ls-ph { color: #f2ecdc; padding: 2px 22px; border-image: url('/assets/ui/ls/hud/ls_phase_tag.webp') 0 24 fill / 0 12px stretch; }
+.ls-card.back, .ls-card.wait { min-width: 44px; min-height: 44px; justify-content: center; padding: 0 8px; border-radius: 0; background: none; border-image: url('/assets/ui/ls/hud/ls_tile_back.webp') 24 fill / 12px stretch; color: #e8edf2; font-size: 22px; box-sizing: border-box; }
+.ls-card.wait { opacity: 0.45; }
+.ls-card.front { min-height: 44px; padding: 2px 10px; border-radius: 0; background: none; border-image: url('/assets/ui/ls/hud/ls_tile_front.webp') 24 fill / 12px stretch; color: #2a2218; box-sizing: border-box; }
+.ls-overlay.ls-dead-bg { background: url('/assets/ui/ls/hud/ls_dead_vignette.webp') center / 100% 100% no-repeat, rgba(2, 4, 10, 0.35); }
+.ls-dead { background: none; border: 0; border-radius: 0; border-image: url('/assets/ui/ls/hud/ls_dead_frame.webp') 64 fill / 32px stretch; padding: 26px 34px; }
+.ls-dead .ls-bag-open { margin-top: -4px; }
+/* 仮想空間へ（一枚絵の上を光の帯が流れる。1回だけ） */
+.ls-void { position: fixed; inset: 0; z-index: 51; background: #000 url('/assets/ui/ls/hud/ls_void_enter.webp') center / cover no-repeat; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 300ms ease; overflow: hidden; pointer-events: auto; }
+.ls-void.on { opacity: 1; }
+.ls-void b { color: #e9cf8a; font-family: var(--serif); font-size: max(18px, 6vh); letter-spacing: 0.18em; text-shadow: 0 0 12px rgba(0, 0, 0, 0.9); opacity: 0; transition: opacity 400ms ease 500ms; }
+.ls-void.on b { opacity: 1; }
+.ls-void i { position: absolute; left: 0; right: 0; top: -20%; height: 17%; background: url('/assets/ui/ls/hud/ls_void_scan.webp') center / 100% 100% no-repeat; mix-blend-mode: screen; opacity: 0.45; }
+.ls-void.on i { animation: ls-void-scan 900ms ease-in-out 1 forwards; }
+@keyframes ls-void-scan { from { top: -20%; } to { top: 105%; } }
+@media (prefers-reduced-motion: reduce) { .ls-void i { display: none; } }
