@@ -17,6 +17,8 @@ export interface WorldCanvasDef {
   base: { w: number; h: number };
   /** 机の絵の depth より少し大きく（天板の上・手前の人の下） */
   depth: number;
+  /** 描き直しを確かめる間隔（ms、既定 200）。動いている間だけ 0 にする（扉の開け閉めなど） */
+  interval?: number;
   get: () => WorldCanvasContent | null;
 }
 
