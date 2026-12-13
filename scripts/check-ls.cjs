@@ -29,7 +29,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await page.waitForTimeout(700); await fits('room'); await shot(`04-${stage}-${plan}-in`);
     const dig = async (tag) => {
       await page.locator('.ls-cf-stage').waitFor({ state: 'visible', timeout: 5000 });
-      if (tag) await shot(tag + '-open');
+      if (tag) { await page.waitForTimeout(450); await shot(tag + '-open'); }
       for (let k = 0; k < 8; k++) { const j = page.locator('.ls-cf-junk').first(); if (!(await j.count())) break; await j.click(); await page.waitForTimeout(800); }
       if (tag) await shot(tag + '-dug');
       if (!shots.has('items') && (await page.locator('.ls-cf-item').count())) { shots.add('items'); await fits('items'); await shot('04-items-found'); }
@@ -47,9 +47,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         const h0 = await heroP(); if (!h0.inRoom || h0.inRoom.dry) break;
         await page.locator('.ls-cw-spare:enabled').first().click(); await page.waitForTimeout(150);
         if (k === 0) await shot(`04-${stage}-placed`);
-        await page.locator('.ls-close .ls-rhud-hold').dispatchEvent('pointerdown'); await page.waitForTimeout(800);
+        await page.locator('.ls-redbtn').dispatchEvent('pointerdown'); await page.waitForTimeout(800);
         if (k === 0) await shot(`04-${stage}-filling`);
-        await page.waitForTimeout(1000); await page.locator('.ls-close .ls-rhud-hold').dispatchEvent('pointerup'); await page.waitForTimeout(200);
+        await page.waitForTimeout(1000); await page.locator('.ls-redbtn').dispatchEvent('pointerup'); await page.waitForTimeout(200);
       }
       const h1 = await heroP();
       if (h1.got.water !== tank || !h1.inRoom.dry) throw Error('water did not stop at the room amount ' + JSON.stringify({ tank, got: h1.got, dry: h1.inRoom.dry }));

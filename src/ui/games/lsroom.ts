@@ -33,13 +33,13 @@ const EXIT = { x: 6, y: 6 };
 const TAP = { x: 6, y: 2 };
 const RACK_BOTTLES = 10;
 /** 食糧庫：調べる所（x,y は絵の場所、stand は立つ所） */
-const FOOD_SPOTS: { x: number; y: number; stand: { x: number; y: number }; kind: 'shelf' | 'locker' | 'cardboard' | 'crate' | 'sack' }[] = [
+const FOOD_SPOTS: { x: number; y: number; stand: { x: number; y: number }; kind: 'shelf' | 'rack' | 'locker' }[] = [
   { x: 2, y: 1, stand: { x: 2, y: 2 }, kind: 'shelf' },
   { x: 5, y: 1, stand: { x: 5, y: 2 }, kind: 'shelf' },
-  { x: 9, y: 1, stand: { x: 9, y: 2 }, kind: 'locker' },
-  { x: 0, y: 4, stand: { x: 1, y: 4 }, kind: 'cardboard' },
-  { x: 11, y: 4, stand: { x: 10, y: 4 }, kind: 'crate' },
-  { x: 0, y: 6, stand: { x: 1, y: 6 }, kind: 'sack' },
+  { x: 8, y: 1, stand: { x: 8, y: 2 }, kind: 'shelf' },
+  { x: 10, y: 1, stand: { x: 10, y: 2 }, kind: 'locker' },
+  { x: 0, y: 4, stand: { x: 1, y: 4 }, kind: 'rack' },
+  { x: 11, y: 4, stand: { x: 10, y: 4 }, kind: 'rack' },
 ];
 /** 仮眠室：布団と押し入れ */
 const FUTON = { x: 5, y: 4 };
@@ -70,6 +70,31 @@ interface Inside {
   el: HTMLElement;
   key: string;
   bar?: HTMLElement;
+}
+
+/** 仮の絵（SVG）：壁付けの蛇口（クロムのハンドルに青い印）と 1L のペットボトル。正式な絵は依頼ZIP */
+const FAUCET_SVG = `<svg viewBox="0 0 320 220" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="lsChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7f9"/><stop offset="0.35" stop-color="#b9c2c9"/><stop offset="0.55" stop-color="#eef2f4"/><stop offset="1" stop-color="#7d878f"/></linearGradient>
+<linearGradient id="lsChromeV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a949b"/><stop offset="0.4" stop-color="#f2f5f7"/><stop offset="0.7" stop-color="#bcc5cb"/><stop offset="1" stop-color="#6f7980"/></linearGradient></defs>
+<rect x="0" y="40" width="34" height="110" rx="6" fill="#d9d4c8"/><ellipse cx="38" cy="95" rx="14" ry="34" fill="url(#lsChromeV)"/>
+<rect x="46" y="78" width="120" height="34" rx="14" fill="url(#lsChrome)"/>
+<rect x="120" y="44" width="40" height="44" rx="8" fill="url(#lsChromeV)"/>
+<g class="ls-faucet-handle"><path d="M88 30 Q140 18 192 30 L188 44 Q140 36 92 44 Z" fill="url(#lsChrome)"/><rect x="132" y="24" width="16" height="24" rx="4" fill="url(#lsChromeV)"/><ellipse cx="140" cy="24" rx="9" ry="5" fill="#2f8fd8"/></g>
+<path d="M160 82 Q238 80 242 140 L242 186 L222 186 L222 142 Q220 104 160 108 Z" fill="url(#lsChromeV)"/>
+<rect x="218" y="184" width="28" height="12" rx="4" fill="#9aa3aa"/></svg>`;
+const PET = { bodyTop: 74, bodyBottom: 262 };
+function bottleSvg(kind: 'main' | 'spare'): string {
+  const id = `lsPet${kind}${Math.floor(Math.random() * 1e6)}`;
+  const ticks = kind === 'main' ? [0.25, 0.5, 0.75].map((f) => { const y = PET.bodyTop + (PET.bodyBottom - PET.bodyTop) * (1 - f); return `<line x1="104" x2="118" y1="${y}" y2="${y}" stroke="#ffffff" stroke-opacity="0.75" stroke-width="2"/><text x="122" y="${y + 5}" font-size="14" fill="#e8f3fb">${f === 0.5 ? '0.5L' : f === 0.25 ? '0.25' : '0.75'}</text>`; }).join('') : '';
+  return `<svg viewBox="0 0 ${kind === 'main' ? 160 : 120} 280" xmlns="http://www.w3.org/2000/svg">
+<defs><clipPath id="${id}"><path d="M44 10 h32 v18 q0 10 10 22 q26 22 26 52 v150 q0 20 -20 20 h-64 q-20 0 -20 -20 v-150 q0 -30 26 -52 q10 -12 10 -22 z"/></clipPath>
+<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/><stop offset="0.25" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="0.45" stop-color="#ffffff" stop-opacity="0.12"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.3"/></linearGradient></defs>
+<g clip-path="url(#${id})"><rect x="0" y="0" width="120" height="280" fill="#cfe3ef" fill-opacity="0.12"/>
+<rect class="ls-pet-water" x="0" y="${PET.bodyBottom}" width="120" height="0" fill="#7cc4f2" fill-opacity="0.85"/>
+<rect x="0" y="0" width="120" height="280" fill="url(#${id}g)"/>
+<g stroke="#ffffff" stroke-opacity="0.35" stroke-width="2" fill="none"><path d="M16 120 h88"/><path d="M16 150 h88"/><path d="M16 200 h88"/><path d="M16 230 h88"/></g></g>
+<path d="M44 10 h32 v18 q0 10 10 22 q26 22 26 52 v150 q0 20 -20 20 h-64 q-20 0 -20 -20 v-150 q0 -30 26 -52 q10 -12 10 -22 z" fill="none" stroke="#e8f3fb" stroke-opacity="0.85" stroke-width="3"/>
+<rect x="40" y="0" width="40" height="16" rx="4" fill="#2f6fb0"/>${ticks}</svg>`;
 }
 
 export function lsRooms(host: LsRoomHost) {
@@ -187,15 +212,13 @@ export function lsRooms(host: LsRoomHost) {
         c.fillRect(x + 4, y - T + 6, T - 8, 2 * T - 20);
         c.fillStyle = done ? '#20262b' : '#46535c';
         c.fillRect(x + 10, y - T + 14, T - 20, 2 * T - 36);
-      } else if (sp.kind === 'cardboard' || sp.kind === 'crate') {
-        c.fillStyle = sp.kind === 'crate' ? '#6b4f2f' : '#a07a48';
-        c.fillRect(x + 6, y + 10, T - 12, T - 18);
-        c.fillStyle = 'rgba(0,0,0,0.25)';
-        if (done) c.fillRect(x + 6, y + 6, T - 12, 10);
-        else c.fillRect(x + 6, y + T / 2, T - 12, 3);
       } else {
-        c.fillStyle = '#8a7a5a';
-        c.beginPath(); c.ellipse(x + T / 2, y + T / 2 + 6, 24, done ? 12 : 22, 0, 0, Math.PI * 2); c.fill();
+        // 横の壁の縦長の棚
+        c.fillStyle = '#5a4630';
+        c.fillRect(x + 8, y - T + 6, T - 16, 2 * T + 40);
+        c.fillStyle = '#3a2c1c';
+        for (let k = 0; k < 4; k++) c.fillRect(x + 12, y - T + 30 + k * 34, T - 24, 4);
+        if (!done) { c.fillStyle = '#a58a5a'; c.fillRect(x + 16, y - T + 12, 26, 16); c.fillRect(x + 18, y + 14, 24, 18); }
       }
       if (done) {
         c.fillStyle = 'rgba(10,14,18,0.8)';
@@ -296,47 +319,61 @@ export function lsRooms(host: LsRoomHost) {
     const panel = h('div', { class: 'ls-close water' });
     const el = h('div', { class: 'ls-overlay' }, panel);
     let filling = false;
-    let sputter = 0;
     let last = performance.now();
     let timer: number | undefined;
     const layer = openLayer(el, { name: 'lsClose', pausesClock: false, onCancel: () => finish() });
-    const stream = h('i', { class: 'ls-cw-stream' });
-    const level = h('i', { class: 'ls-cw-level' });
-    const bottle = h('div', { class: 'ls-cw-bottle' }, h('i', { class: 'ls-cw-cap' }), level);
-    const slot = h('div', { class: 'ls-cw-slot' });
     const head = h('div', { class: 'ls-close-head' });
-    const shelf = h('div', { class: 'ls-cw-shelf' });
+    const faucet = h('div', { class: 'ls-cw-faucet' });
+    faucet.innerHTML = FAUCET_SVG;
+    const stream = h('i', { class: 'ls-cw-stream' });
+    const slot = h('div', { class: 'ls-cw-slot' });
+    const spares = h('div', { class: 'ls-cw-spares' });
     const msg = h('div', { class: 'ls-close-msg' });
-    const foot = h('div', { class: 'ls-close-foot' });
-    const holdBtn = h('button', { class: 'btn btn-primary ls-rhud-hold', type: 'button' }, h('span', null, t('ls.rm.fill')));
+    const bag = h('div', { class: 'ls-cw-bagline' });
+    const red = h('button', { class: 'ls-redbtn', type: 'button' }, h('i', { class: 'ls-redbtn-ic' }), h('b', null, t('ls.rm.fillShort')));
     const stage = h('div', { class: 'ls-cw-stage' },
-      h('div', { class: 'ls-cw-tank' }, h('b', null, t('ls.rm.tank'))),
-      h('div', { class: 'ls-cw-pipe' }, h('i', { class: 'ls-cw-valve' })),
-      stream, slot);
+      h('div', { class: 'ls-cw-left' }, faucet, stream, slot),
+      h('div', { class: 'ls-cw-right' }, h('small', null, t('ls.rm.rack')), spares, red));
+    // 蛇口の下のボトル（SVG。水の高さだけ書き換える）
+    const bottle = h('div', { class: 'ls-cw-bottle' });
+    bottle.innerHTML = bottleSvg('main');
+    const water = () => bottle.querySelector('.ls-pet-water') as SVGRectElement | null;
+    const setLevel = (f: number) => {
+      const w = water();
+      if (!w) return;
+      const top = PET.bodyTop + (PET.bodyBottom - PET.bodyTop) * (1 - f);
+      w.setAttribute('y', String(top));
+      w.setAttribute('height', String(Math.max(0, PET.bodyBottom - top)));
+    };
     const rackLeft = () => Math.max(0, RACK_BOTTLES - hero().got.water - (ins.holding ? 1 : 0));
+    const headRow = () => head.replaceChildren(h('b', null, t('ls.rm.tank')), timeTag(), button('×', () => finish(), { small: true, kind: 'ghost', cls: 'ls-x' }));
     const render = () => {
       const r = hero().inRoom;
-      head.replaceChildren(h('b', null, t('ls.rm.tank')), timeTag(), button('×', () => finish(), { small: true, kind: 'ghost', cls: 'ls-x' }));
-      slot.replaceChildren(ins.holding ? bottle : h('span', { class: 'ls-cw-empty' }, t('ls.rm.slot')));
-      level.style.height = `${Math.round(ins.fill * 100)}%`;
+      headRow();
+      faucet.classList.toggle('open', filling);
       stream.classList.toggle('on', filling);
-      stream.classList.toggle('sputter', sputter > performance.now());
-      shelf.replaceChildren(...Array.from({ length: rackLeft() }, () => {
-        const b = h('button', { class: 'ls-cw-spare', type: 'button', disabled: ins.holding }, h('i', { class: 'ls-cw-cap' }));
+      slot.replaceChildren(ins.holding ? bottle : h('span', { class: 'ls-cw-empty' }, t('ls.rm.slot')));
+      setLevel(ins.fill);
+      spares.replaceChildren(...Array.from({ length: rackLeft() }, () => {
+        const b = h('button', { class: 'ls-cw-spare', type: 'button', disabled: ins.holding });
+        b.innerHTML = bottleSvg('spare');
         b.addEventListener('click', () => { if (!ins.holding) { ins.holding = true; ins.fill = 0; Sound.se('select'); render(); } });
         return b;
       }));
       msg.textContent = r?.dry ? t('ls.rm.dry') : ins.holding ? t('ls.rm.holding') : t('ls.rm.pick');
-      (holdBtn as HTMLButtonElement).disabled = !ins.holding || !!r?.dry;
-      foot.replaceChildren(bagLine(), holdBtn);
+      (red as HTMLButtonElement).disabled = !ins.holding || !!r?.dry;
+      red.classList.toggle('on', filling);
+      bag.replaceChildren(bagLine());
     };
     const start = () => {
       const r = hero().inRoom;
       if (!r || !ins.holding || filling) return;
-      // 蛇口が止まっているか（押した時に分かる）
+      // 蛇口が止まっているか（ひねった時に分かる）
       if (r.tank <= 0) {
         if (!r.dry) { host.submit({ t: 'fill' }); host.after(); }
-        sputter = performance.now() + 900;
+        faucet.classList.add('open');
+        stream.classList.add('sputter');
+        window.setTimeout(() => { stream.classList.remove('sputter'); faucet.classList.remove('open'); }, 900);
         Sound.se('error');
         render();
         return;
@@ -347,6 +384,7 @@ export function lsRooms(host: LsRoomHost) {
       render();
     };
     const stop = () => {
+      if (!filling && timer === undefined) return;
       filling = false;
       if (timer !== undefined) { window.clearInterval(timer); timer = undefined; }
       render();
@@ -357,25 +395,23 @@ export function lsRooms(host: LsRoomHost) {
       last = now;
       if (!filling) return;
       ins.fill = Math.min(1, ins.fill + dt / FILL_MS);
-      level.style.height = `${Math.round(ins.fill * 100)}%`;
+      setLevel(ins.fill);
       if (ins.fill < 1) return;
       const p = hero();
       const before = p.got.water;
       host.submit({ t: 'fill' });
       host.after();
+      stop();
       if (p.got.water > before) {
-        ins.holding = false;
-        ins.fill = 0;
         Sound.se('confirm');
         bottle.classList.add('go');
-        window.setTimeout(() => bottle.classList.remove('go'), 400);
+        window.setTimeout(() => { bottle.classList.remove('go'); ins.holding = false; ins.fill = 0; render(); }, 420);
       }
-      stop();
       requestRender();
     };
-    holdBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); start(); });
-    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) holdBtn.addEventListener(ev, stop);
-    panel.append(head, stage, h('div', { class: 'ls-cw-rack' }, h('small', null, t('ls.rm.rack')), shelf), msg, foot);
+    red.addEventListener('pointerdown', (e) => { e.preventDefault(); start(); });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) red.addEventListener(ev, stop);
+    panel.append(head, stage, h('div', { class: 'ls-close-foot' }, bag, msg));
     function finish() {
       stop();
       closeLayer(layer);
@@ -384,13 +420,19 @@ export function lsRooms(host: LsRoomHost) {
       requestRender();
     }
     let lastSec = -1;
-    close = { finish, tick: () => { const sec = Math.ceil(host.left() / 1000); if (sec !== lastSec) { lastSec = sec; head.replaceChildren(h('b', null, t('ls.rm.tank')), timeTag(), button('×', () => finish(), { small: true, kind: 'ghost', cls: 'ls-x' })); } } };
+    close = { finish, tick: () => { const sec = Math.ceil(host.left() / 1000); if (sec !== lastSec) { lastSec = sec; headRow(); } } };
     render();
   }
 
   /** 棚・箱・押し入れの中：手で物をどけて探し、見つけた物をタップで取る */
-  const CLUTTER = ['can', 'cloth', 'paper', 'box', 'bag'] as const;
-  const CLUTTER_POS = [[14, 22], [46, 16], [76, 26], [28, 60], [64, 62]];
+  /** どける物（場所ごとに違う） */
+  const CLUTTER: Record<string, string[]> = {
+    shelf: ['can', 'paper', 'box', 'bag', 'cloth'],
+    rack: ['box', 'can', 'cushion', 'paper', 'bag'],
+    locker: ['cloth', 'helmet', 'toolbox', 'boots', 'bag'],
+    closet: ['futon', 'pillow', 'box', 'cloth', 'paper'],
+  };
+  const CLUTTER_POS = [[8, 7], [40, 7], [72, 7], [22, 53], [56, 53]];
   function spotView(spot: number) {
     if (!inside || close) return;
     const ins = inside;
@@ -402,10 +444,11 @@ export function lsRooms(host: LsRoomHost) {
     const units: (LsItem | 'blanket')[] = [];
     for (const it of LS_ITEMS) for (let k = 0; k < sp.bag[it]; k++) units.push(it);
     if (sp.blanket) units.push('blanket');
-    const under: (LsItem | 'blanket')[][] = CLUTTER.map(() => []);
+    const junk = CLUTTER[kind];
+    const under: (LsItem | 'blanket')[][] = junk.map(() => []);
     let x = (s.stage * 131 + spot * 17 + ins.room.length * 7) >>> 0;
-    for (const u of units) { x = (x * 1103515245 + 12345) >>> 0; under[(x >>> 8) % CLUTTER.length].push(u); }
-    const moved = CLUTTER.map(() => false);
+    for (const u of units) { x = (x * 1103515245 + 12345) >>> 0; under[(x >>> 8) % junk.length].push(u); }
+    const moved = junk.map(() => false);
     const taken: Bag = emptyBag();
     let blanket = false;
     let busy = false;
@@ -421,7 +464,7 @@ export function lsRooms(host: LsRoomHost) {
     const headRow = () => head.replaceChildren(h('b', null, title), timeTag(), button(t('ls.rm.done'), () => finish(), { small: true, kind: 'primary' }));
     const render = () => {
       headRow();
-      field.replaceChildren(...CLUTTER.map((c, i) => {
+      field.replaceChildren(...junk.map((c, i) => {
         const [lx, ly] = CLUTTER_POS[i];
         const pos = `left:${lx}%;top:${ly}%`;
         if (!moved[i]) {
