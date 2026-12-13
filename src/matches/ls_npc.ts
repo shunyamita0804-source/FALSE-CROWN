@@ -88,6 +88,26 @@ function enterMove(v: LsView, ctx: AiCtx): LsMove {
 }
 
 /** 小部屋の中：前から隠していた物を、危ない時だけこっそり口にする */
+/** 小部屋の中：給水所はタンクが止まるまで汲む、食糧庫は調べる所を順に（観察の低い人は途中でやめることがある）、仮眠室は押し入れ→横になる */
+function insideMove(v: LsView, ctx: AiCtx): LsMove {
+  const me = meOf(v);
+  const r = v.inRoom;
+  if (r) {
+    if (me.room === 'water' && !r.dry) return { t: 'fill' };
+    if (me.room === 'food') {
+      const left = r.spots.map((x, i) => ({ x, i })).filter((o) => !o.x.done);
+      const done = r.spots.length - left.length;
+      const quit = done >= 4 && ctx.rng.chance(0.12 * (1 - skill(ctx.stats.observation)));
+      if (left.length && !quit) return { t: 'search', spot: left[0].i };
+    }
+    if (me.room === 'rest') {
+      if (r.spots[0] && !r.spots[0].done) return { t: 'search', spot: 0 };
+      if (!r.napped) return { t: 'nap' };
+    }
+  }
+  return leaveMove(v);
+}
+
 function leaveMove(v: LsView): LsMove {
   const me = meOf(v);
   const bag = v.bag!;
@@ -278,7 +298,7 @@ export function lsAi(v: LsView, ctx: AiCtx): LsMove {
     case 'meet':
       return planMove(v, ctx);
     case 'rooms':
-      return !me.room ? enterMove(v, ctx) : leaveMove(v);
+      return !me.room ? enterMove(v, ctx) : insideMove(v, ctx);
     case 'declare':
       return declareMove(v, ctx);
     case 'talk':

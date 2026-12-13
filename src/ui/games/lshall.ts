@@ -29,7 +29,8 @@ import { portraitUrl } from '../art';
 import type { HallCommand, HallHooks, HallTalkApi } from '../hall';
 import type { MatchUi } from '../matchui';
 import { setWorldCanvas } from '../worldcanvas';
-import { bagIcon, eventText, lsBoard, lsRoomScene, roomName } from './ls';
+import { bagIcon, eventText, lsBoard, roomName } from './ls';
+import { lsRooms, type LsSmallRoom } from './lsroom';
 
 export const LS_COMMON = 'ls_common';
 /** 扉の x（マス）。左から 給水所・食糧庫・次の部屋・仮眠室・情報室 */
@@ -50,7 +51,6 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   let board: Layer | undefined;
   let boardEl: HTMLElement | undefined;
   let boardKey = '';
-  let roomLayer: Layer | undefined;
   let arenaOn = false;
   let lastSave = s.t;
   /** 場面の切り替わりの印（stage:phase） */
@@ -167,6 +167,20 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     c.fillText('トイレ', w - 6, 354);
   }
 
+  // ---- 小部屋（歩いて探す。lsroom.ts） ----
+  const rooms = lsRooms({
+    s,
+    submit: (m) => ui.submit(m),
+    after: () => afterMove(),
+    backToCommon: (room: LsSmallRoom) => {
+      placeIn(game, 'hero', LS_COMMON, { x: DOOR_X[room], y: 5 });
+      game.actors.hero.pos.dir = 'down';
+      applyRules();
+      requestRender();
+    },
+    left: () => { const lim = lsPhaseMs(s); return lim ? lim - (s.t - s.phaseAt) : 1; },
+  });
+
   // ---- 台詞 ----
   const say = (id: CharId, text: string, ms = 3200) => {
     if (id === 'hero' || !text) return;
@@ -249,7 +263,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     boardKey = '';
   }
   function openBoard() {
-    if (dead || board || roomLayer || busy) return;
+    if (dead || board || rooms.active() || busy) return;
     boardEl = h('div', { class: 'ls-overlay' });
     board = openLayer(boardEl, { name: 'lsBoard', pausesClock: false, onCancel: () => closeBoard() });
     paintBoard(true);
@@ -376,7 +390,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     const g = heroTeam();
     setFieldRules({
       room: LS_COMMON,
-      canStep: () => !busy && !roomLayer,
+      canStep: () => !busy && !rooms.active(),
       // 見えるのは主人公のチームで、生きていて、小部屋の中にいない人だけ
       visible: (id) => !!g?.ids.includes(id) && !!s.p[id]?.alive && walk.get(id)?.state !== 'inside',
     });
@@ -385,7 +399,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
 
   // ---- 小部屋（主人公） ----
   async function heroEnter(room: LsDest) {
-    if (busy || roomLayer || s.phase !== 'rooms') return;
+    if (busy || rooms.active() || s.phase !== 'rooms') return;
     const g = heroTeam()!;
     const p = s.p.hero;
     if (p.room || p.out) { toast(t('ls.rooms.done')); return; }
@@ -396,18 +410,9 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     ui.submit({ t: 'enter', room });
     afterMove();
     if (room === 'stay') return;
-    const el = h('div', { class: 'ls-overlay' });
-    roomLayer = openLayer(el, { name: 'lsRoom', pausesClock: false });
-    el.append(lsRoomScene(room, { ...p.got }, { ...p.bag }, { ...p.hand }, (eat) => {
-      if (roomLayer) closeLayer(roomLayer);
-      roomLayer = undefined;
-      if (s.phase === 'rooms' && lsValid(s, 'hero', { t: 'leave', eat })) { ui.submit({ t: 'leave', eat }); afterMove(); }
-      Sound.se('latch');
-      const a = game.actors.hero;
-      a.pos.y = 5;
-      a.pos.dir = 'down';
-      requestRender();
-    }));
+    busy = true;
+    await rooms.enter(room as LsSmallRoom);
+    busy = false;
   }
 
   // ---- 毎フレーム ----
@@ -423,12 +428,13 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     // 締切（主人公のチームの持ち時間）
     const limit = lsPhaseMs(s);
     if (limit && s.t - s.phaseAt >= limit && s.phase !== 'next') {
-      if (roomLayer && s.phase === 'rooms') { /* 部屋の中は出るまで待つ（出るボタンだけ） */ }
+      if (rooms.active() && s.phase === 'rooms') void rooms.leave();
       else { lsTimeout(s); afterMove(); }
     }
     stepNpcs();
     moveTeam(dt);
-    heroControls();
+    if (rooms.active()) rooms.move(dt);
+    else heroControls();
     if (s.phase === 'done') { closeBoard(); return; }
     if (board) paintBoard();
     if (s.t - lastSave > 5000) { lastSave = s.t; save(); }
@@ -475,7 +481,8 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             if (lsValid(s, id, { t: 'enter', room: w.room })) {
               npcAct(id, { t: 'enter', room: w.room });
               w.state = 'inside';
-              w.until = s.t + (w.room === 'rest' ? 22_000 + (hashOf(id) % 6) * 1000 : 6000 + (hashOf(id) % 5) * 900);
+              // 部屋の中で探す時間（主人公と同じくらい）
+              w.until = s.t + (w.room === 'rest' ? 26_000 + (hashOf(id) % 6) * 1500 : 15_000 + (hashOf(id) % 6) * 2500);
               Sound.se('doorOpen');
               requestRender();
             } else {
@@ -486,8 +493,11 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
             }
           } else if (!a.path.length && !a.step) setPathTo(game, a, tx, 4);
         } else if (w?.state === 'inside' && s.t >= w.until) {
-          const m = LS.ai(lsView(s, id), ctx(id)) as LsMove;
-          npcAct(id, m.t === 'leave' ? m : { t: 'leave', eat: { water: 0, bread: 0, cook: 0 } });
+          // 中でやったこと（汲む・調べる・横になる）をまとめて出してから出る
+          for (let k = 0; k < 30 && !p.out; k++) {
+            const m = LS.ai(lsView(s, id), ctx(id)) as LsMove;
+            if (!npcAct(id, m)) { npcAct(id, { t: 'leave', eat: { water: 0, bread: 0, cook: 0 } }); break; }
+          }
           w.state = 'back';
           a.pos.x = DOOR_X[w.room as LsRoom];
           a.pos.y = 4;
@@ -629,7 +639,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     if (dead) return;
     dead = true;
     closeBoard();
-    if (roomLayer) closeLayer(roomLayer);
+    rooms.dispose();
     setFieldRules(null);
     setWorldCanvas('ls-common', null);
     for (const [i, id] of s.players.entries()) if (game.actors[id]?.pos.room === LS_COMMON) placeIn(game, id, 'main_arena', { x: 8 + (i % 5) * 2, y: 8 + Math.floor(i / 5) * 2 });
@@ -644,6 +654,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       for (const id of s.players) if (game.actors[id].pos.room !== LS_COMMON) placeIn(game, id, LS_COMMON, { x: 10, y: 9 });
       seatTeam(true);
       applyRules();
+      rooms.resume();
       arenaOn = true;
       seenEvents = (s.events[s.p.hero.team] ?? []).length;
       onScene();
@@ -651,6 +662,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   }
   // 開発版のみ：画面の自動確認から、今の場面の残りを早送りする
   if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsSkip?: () => void }).__lsSkip = () => fastForward(!heroAlive());
+  if (import.meta.env.VITE_CHANNEL !== 'product') (window as unknown as { __lsRoom?: (k: 'pick' | 'fill' | 'search' | 'nap', spot?: number) => void }).__lsRoom = (k, spot) => rooms.devAct(k, spot);
 
   /** 主人公の番が終わった後、ほかの人の決定を早送り（倒れた後は結果まで） */
   function fastForward(all = false) {
@@ -713,7 +725,7 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     ],
     door: () => false,
     idleSkip: () => {
-      if (!heroWaiting() || busy || roomLayer) return null;
+      if (!heroWaiting() || busy || rooms.active()) return null;
       if (!heroAlive()) return { key: `lsdead:${s.stage}`, what: t('ls.skip.result'), how: t('ls.skip.how'), go: () => fastForward(true) };
       return { key: `ls:${s.stage}:${s.phase}`, what: t('ls.skip.next'), how: t('ls.skip.how'), go: () => fastForward() };
     },

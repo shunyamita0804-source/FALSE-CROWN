@@ -66,6 +66,8 @@ export interface LsPerson {
   out: boolean;
   /** 今回の部屋で手に入れた実数 */
   got: Bag;
+  /** 小部屋の中：まだ取っていない物（給水所＝タンクの残り。本人にも見えない）・調べる所・横になったか */
+  inRoom?: LsInRoom | null;
   /** リュックに入りきらず手に持っている物（全員に見える。卓に戻ると全部卓に出す） */
   hand: Bag;
   /** 決まった部屋が使用済みで入れなかった */
@@ -79,6 +81,18 @@ export interface LsPerson {
   gave: boolean;
   ate: Bag | null;
   next: boolean;
+}
+
+/** 小部屋の中の様子（入った本人だけ。調べる所の中身は調べるまで見えない） */
+export interface LsInRoom {
+  /** 給水所のタンクに残っている本数 */
+  tank: number;
+  /** 蛇口が止まったのを知ったか */
+  dry: boolean;
+  /** 食糧庫の棚・箱、仮眠室の押し入れ */
+  spots: { bag: Bag; blanket: boolean; done: boolean }[];
+  napped: boolean;
+  blanket: boolean;
 }
 
 export interface LsTeam {
@@ -109,7 +123,7 @@ export interface LsEvent {
   stage: number;
   kind:
     | 'box' | 'boxEmpty' | 'defied' | 'lockedOut' | 'outOfRange' | 'short' | 'showAsk' | 'shown' | 'refused' | 'stash'
-    | 'clean' | 'underHand' | 'whisper' | 'pactKept' | 'pactBroken' | 'appeal' | 'gave' | 'withheld' | 'meal' | 'ate' | 'ateStash' | 'died' | 'bagOpened' | 'entered';
+    | 'clean' | 'underHand' | 'whisper' | 'pactKept' | 'pactBroken' | 'appeal' | 'gave' | 'withheld' | 'meal' | 'ate' | 'ateStash' | 'died' | 'bagOpened' | 'missed';
   who?: CharId;
   to?: CharId;
   item?: LsItem;
@@ -153,6 +167,12 @@ export type LsMove =
   | { t: 'unready' }
   | { t: 'enter'; room: LsDest }
   | { t: 'leave'; eat: Bag }
+  /** 給水所：ボトル1本を満タンにする（タンクが空なら止まったと分かる） */
+  | { t: 'fill' }
+  /** 食糧庫の棚・箱、仮眠室の押し入れを調べる */
+  | { t: 'search'; spot: number }
+  /** 仮眠室の布団で横になる */
+  | { t: 'nap' }
   | { t: 'declare'; n: Bag }
   | { t: 'ask'; to: CharId | null }
   | { t: 'answer'; from: CharId; yes: boolean }
@@ -205,6 +225,8 @@ export interface LsView {
   boxTo: CharId | null;
   bag: Bag | null;
   got: Bag | null;
+  /** 小部屋の中（本人だけ。中身はまだ調べていない所は伏せる） */
+  inRoom: { dry: boolean; spots: { bag: Bag | null; blanket: boolean; done: boolean }[]; napped: boolean; blanket: boolean } | null;
   /** 自分へ向いている見せての求め（まだ答えていない物） */
   asksToMe: CharId[];
   events: LsEvent[];
@@ -301,7 +323,7 @@ function beginStage(s: LsState) {
     }
     g.honest = true;
     for (const id of alive) {
-      Object.assign(s.p[id], { plan: null, ready: false, room: null, out: false, got: emptyBag(), hand: emptyBag(), lockedOut: null, decl: null, ask: undefined, asked: false, appeal: undefined, gave: false, ate: null, next: false });
+      Object.assign(s.p[id], { plan: null, ready: false, room: null, out: false, got: emptyBag(), inRoom: null, hand: emptyBag(), lockedOut: null, decl: null, ask: undefined, asked: false, appeal: undefined, gave: false, ate: null, next: false });
     }
   }
   setPhase(s, 'meet');
@@ -359,7 +381,9 @@ function resolveDeclare(s: LsState) {
       for (const it of itemsOf(p.room)) {
         if (d[it] !== p.got[it]) g.honest = false;
         const [lo, hi] = g.ranges[it];
-        if (d[it] < lo || d[it] > hi) {
+        // 正直に申告して幅より少ない＝探し残し（嘘ではない）
+        if (d[it] < lo && d[it] === p.got[it]) ev(s, ti, { kind: 'missed', who: id, item: it, n: d[it] });
+        else if (d[it] < lo || d[it] > hi) {
           lie = true;
           ev(s, ti, { kind: 'outOfRange', who: id, item: it, n: d[it] });
         }
@@ -513,6 +537,35 @@ function endStage(s: LsState) {
   beginStage(s);
 }
 
+/** 小部屋に入った時：給水所はタンク、食糧庫は棚・箱に散らばる、仮眠室は押し入れ（たまに毛布） */
+function enterRoom(s: LsState, g: LsTeam, room: LsDest): LsInRoom {
+  const r = rng(s);
+  const out: LsInRoom = { tank: 0, dry: false, spots: [], napped: false, blanket: false };
+  if (room === 'water') {
+    out.tank = g.stock.water.water;
+    g.stock.water = emptyBag();
+  } else if (room === 'food') {
+    const n = P.foodSpots;
+    out.spots = Array.from({ length: n }, () => ({ bag: emptyBag(), blanket: false, done: false }));
+    for (const it of LS_ITEMS) for (let k = 0; k < g.stock.food[it]; k++) out.spots[r.int(0, n - 1)].bag[it]++;
+    g.stock.food = emptyBag();
+  } else if (room === 'rest') {
+    out.spots = [{ bag: emptyBag(), blanket: r.chance(P.blanketRate), done: false }];
+  }
+  return out;
+}
+/** 取った物をリュックへ。入るのは LS_CAP 個まで、入らない分は手に持つ（全員に見えるので隠せない） */
+function takeInto(p: LsPerson, b: Bag) {
+  for (const it of LS_ITEMS) {
+    if (!b[it]) continue;
+    const room = Math.max(0, LS_CAP - bagSum(p.bag));
+    const into = Math.min(room, b[it]);
+    p.bag[it] += into;
+    p.hand[it] += b[it] - into;
+    p.got[it] += b[it];
+  }
+}
+
 // ---- 手番 ----
 function pendingOf(s: LsState): CharId[] {
   const al = aliveAll(s);
@@ -564,6 +617,12 @@ export function lsValid(s: LsState, id: CharId, m: LsMove): boolean {
       if (s.phase !== 'rooms' || p.room || p.out) return false;
       if (m.room === 'stay') return true;
       return LS_OPEN.includes(m.room) && !g.used[m.room];
+    case 'fill':
+      return s.phase === 'rooms' && p.room === 'water' && !p.out && !!p.inRoom && !p.inRoom.dry;
+    case 'search':
+      return s.phase === 'rooms' && (p.room === 'food' || p.room === 'rest') && !p.out && !!p.inRoom && Number.isInteger(m.spot) && !!p.inRoom.spots[m.spot] && !p.inRoom.spots[m.spot].done;
+    case 'nap':
+      return s.phase === 'rooms' && p.room === 'rest' && !p.out && !!p.inRoom && !p.inRoom.napped;
     case 'leave':
       return s.phase === 'rooms' && !!p.room && p.room !== 'stay' && !p.out && okBag(m.eat) && m.eat.cook === 0 && m.eat.water <= p.bag.water + p.hand.water && m.eat.bread <= p.bag.bread + p.hand.bread;
     case 'declare':
@@ -631,26 +690,33 @@ export function lsSubmit(s: LsState, id: CharId, m: LsMove): void {
         p.out = true;
       } else {
         g.used[m.room] = id;
-        if (m.room === 'water' || m.room === 'food') {
-          p.got = { ...g.stock[m.room] };
-          // リュックに入るのは LS_CAP 個まで。入らない分は手に持つ（全員に見えるので隠せない）
-          for (const it of LS_ITEMS) {
-            const room = Math.max(0, LS_CAP - bagSum(p.bag));
-            const into = Math.min(room, p.got[it]);
-            p.bag[it] += into;
-            p.hand[it] += p.got[it] - into;
-          }
-          g.stock[m.room] = emptyBag();
-        }
-        // 段階①の仮：仮眠室は入ると休養 +40
-        if (m.room === 'rest') p.g.r = clamp(p.g.r + A.value.rest);
+        p.got = emptyBag();
+        p.inRoom = enterRoom(s, g, m.room);
       }
-      // 残った人（見張り）は、誰がどの扉に入ったかを見ている
-      for (const o of lsAlive(s, g)) if (o !== id && s.p[o].room === 'stay') ev(s, ti, { kind: 'entered', who: id, room: m.room, vis: [o] });
       if (!pendingOf(s).length) resolveRooms(s);
       break;
     }
+    case 'fill': {
+      const r = p.inRoom!;
+      if (r.tank > 0) { r.tank--; takeInto(p, { ...emptyBag(), water: 1 }); }
+      else r.dry = true;
+      break;
+    }
+    case 'search': {
+      const sp = p.inRoom!.spots[m.spot];
+      sp.done = true;
+      takeInto(p, sp.bag);
+      if (sp.blanket) p.inRoom!.blanket = true;
+      break;
+    }
+    case 'nap': {
+      p.inRoom!.napped = true;
+      p.g.r = clamp(p.g.r + A.value.rest + (p.inRoom!.blanket ? P.blanket : 0));
+      break;
+    }
     case 'leave': {
+      // 取らずに出た物はその部屋に残って消える
+      p.inRoom = null;
       // 小部屋の中は一人。誰にも見られずに口にできる（手に持っている物から先に）
       const fromHand = { ...emptyBag(), water: Math.min(m.eat.water, p.hand.water), bread: Math.min(m.eat.bread, p.hand.bread) };
       p.hand.water -= fromHand.water;
@@ -917,6 +983,7 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
     boxTo: g?.boxTo ?? null,
     bag: p ? { ...p.bag } : null,
     got: p ? { ...p.got } : null,
+    inRoom: p?.inRoom && !p.out ? { dry: p.inRoom.dry, napped: p.inRoom.napped, blanket: p.inRoom.blanket, spots: p.inRoom.spots.map((x) => ({ done: x.done, bag: x.done ? { ...x.bag } : null, blanket: x.done && x.blanket })) } : null,
     asksToMe: me && g ? lsAlive(s, g).filter((o) => s.p[o].ask === me && s.phase === 'answer') : [],
     events: ti >= 0 ? (s.events[ti] ?? []).filter((e) => !e.vis || (me && e.vis.includes(me))).map((e) => ({ ...e })) : [],
     td,
@@ -985,7 +1052,7 @@ export const LS: MatchEngine<LsState, LsMove, LsView> = {
   summary: '3人で物資を分け合い、仮想空間の奥へ進む。何ステージ目まで生き残ったかで順位が決まる。',
   rules: [
     '9人が3人×3チームに分かれ、仮想空間の部屋を奥へ進みます（全7ステージ）。水分・満腹度・休養度のどれかが0になると、その場で倒れます。順位は何ステージ目まで生き残ったか。同じステージで倒れた人は、不足が大きい人ほど先に倒れた扱いです。',
-    '毎ステージ、卓で行き先を決めてから小部屋へ。給水所＝水、食糧庫＝乾パンと調理する物、仮眠室＝休養、残る＝見張り（休養の減りが半分）。小部屋は1人1ステージ1回、1つの部屋も1ステージ1人まで。会議の決定に背いて別の部屋へ行くこともできます。',
+    '毎ステージ、卓で行き先を決めてから小部屋へ。給水所＝水、食糧庫＝乾パンと調理する物、仮眠室＝休養、残る＝体力を温存（休養の減りが半分）。小部屋は1人1ステージ1回、1つの部屋も1ステージ1人まで。会議の決定に背いて別の部屋へ行くこともできます。',
     '部屋の物は全部自分のリュックへ。卓に戻ったら、手に入れた物と数を3人一斉に申告します。嘘をついてもかまいませんが、扉の前の幅の外の数はすぐばれ、申告した数は必ず卓に出します。部屋の中では誰にも見られずに口にできます。',
     '疑った相手には「見せて」を1ステージ1回。見せた中身は必ず本当、相手は断れます。卓に出た水と乾パンは出した人が分け、ほかの人は理由をつけて訴えられます。調理する物は鍋へ入り、全員で等分します。',
     'チームの全員が会議どおりの部屋に入り、申告も本当だったら、次のステージに水1本の補給箱が届きます。誰か1人でも背いた・隠した時は空の箱です（誰のせいかは分かりません）。',

@@ -16,6 +16,50 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
   const setPos = (x, y) => page.evaluate(({ x, y }) => { const a = window.__fc.G.state.actors.hero; a.pos.x = x; a.pos.y = y; a.path = []; a.route = []; a.step = undefined; a.goal = undefined; }, { x, y });
   const auto = () => page.evaluate(() => (window.__fcAuto ? window.__fcAuto() : false));
   const shots = new Set();
+  const heroP = () => page.evaluate(() => { const p = window.__fc.G.state.match.state.p.hero; return { got: p.got, bag: p.bag, hand: p.hand, inRoom: p.inRoom, r: p.g.r, out: p.out, room: p.room }; });
+  const visited = new Set();
+  /** 小部屋に歩いて入り、中で探して出る（給水所は押している間だけ汲む・食糧庫は全部調べる・仮眠室は押し入れ→横になる） */
+  const roomVisit = async (plan, stage) => {
+    visited.add(stage);
+    if (plan === 'stay' || !plan) return;
+    if ((await snap()).top) await page.keyboard.press('Escape');
+    const doorX = { water: 3, food: 7, rest: 13 }[plan];
+    await setPos(doorX, 4); await walk('ArrowUp', 600);
+    await page.locator('.ls-rhud-info').waitFor({ state: 'visible', timeout: 8000 });
+    await page.waitForTimeout(700); await fits('room'); await shot(`04-${stage}-${plan}-in`);
+    if (plan === 'water') {
+      const tank = (await heroP()).inRoom.tank;
+      // 1本目は本物のボタンを押し続ける
+      await page.evaluate(() => window.__lsRoom('pick')); await page.waitForTimeout(250);
+      await setPos(6, 2); await page.waitForTimeout(250);
+      await shot(`04-${stage}-holding`);
+      await page.locator('.ls-rhud-hold').dispatchEvent('pointerdown'); await page.waitForTimeout(800);
+      await shot(`04-${stage}-filling`);
+      await page.waitForTimeout(1100); await page.locator('.ls-rhud-hold').dispatchEvent('pointerup');
+      for (let k = 0; k < 12; k++) { const h0 = await heroP(); if (!h0.inRoom || h0.inRoom.dry) break; await page.evaluate(() => window.__lsRoom('pick')); await page.waitForTimeout(120); await page.evaluate(() => window.__lsRoom('fill')); await page.waitForTimeout(1800); }
+      const h1 = await heroP();
+      if (h1.got.water !== tank || !h1.inRoom.dry) throw Error('water did not stop at the room amount ' + JSON.stringify({ tank, got: h1.got, dry: h1.inRoom.dry }));
+      await shot(`04-${stage}-dry`);
+    } else if (plan === 'food') {
+      const total = (await heroP()).inRoom.spots.reduce((n, x) => n + x.bag.bread + x.bag.cook, 0);
+      for (let i = 0; i < 6; i++) { await page.evaluate((i) => window.__lsRoom('search', i), i); await page.waitForTimeout(1800); if (i === 0) await shot(`04-${stage}-searched`); }
+      const h1 = await heroP();
+      if (h1.got.bread + h1.got.cook !== total) throw Error('food search lost items ' + JSON.stringify({ total, got: h1.got }));
+      await shot(`04-${stage}-food-all`);
+    } else if (plan === 'rest') {
+      const r0 = (await heroP()).r;
+      await page.evaluate(() => window.__lsRoom('search', 0)); await page.waitForTimeout(1800);
+      await page.evaluate(() => window.__lsRoom('nap')); await page.waitForTimeout(2200);
+      const h1 = await heroP();
+      if (h1.r < Math.min(100, r0 + 40)) throw Error('nap did not restore ' + JSON.stringify({ r0, r: h1.r }));
+      await shot(`04-${stage}-napped`);
+    }
+    await tap(/^部屋を出る$/);
+    await page.locator('.ls-rhud-info').waitFor({ state: 'detached', timeout: 8000 });
+    await page.waitForTimeout(600);
+    const after = await heroP();
+    if (!after.out) throw Error('did not leave the room');
+  };
   try {
     await page.goto('http://localhost:4173/FALSE-CROWN/');
     await page.getByText('開発者メニュー', { exact: true }).tap();
@@ -37,15 +81,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     if ((await snap()).top) await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
     await shot('03-common-room');
-    const plan = (await snap()).ls.hero.plan;
-    const doorX = { water: 3, food: 7, rest: 13 }[plan] ?? 3;
-    if (plan !== 'stay') {
-      await setPos(doorX, 4); await walk('ArrowUp', 600);
-      await page.locator('.ls-room-ctl').waitFor({ state: 'visible', timeout: 8000 });
-      await page.waitForTimeout(1500); await fits('room'); await shot('04-room-' + plan);
-      await tap(/^部屋を出る$/);
-      await page.waitForTimeout(800);
-    }
+    await roomVisit((await snap()).ls.hero.plan, 1);
     // 申告まで進める（ほかの人は早送り）
     for (let k = 0; k < 300; k++) {
       s = await snap(); if (!s.ls || s.ls.phase === 'done' || !s.ls.hero.alive) break;
@@ -66,6 +102,9 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
         continue;
       }
       if (s.top === 'lsDead') { await page.locator('.ls-dead .btn').first().tap(); await page.waitForTimeout(200); continue; }
+      const want = { 2: 'food', 3: 'rest' }[s.ls.stage];
+      if (want && s.ls.phase === 'meet' && !s.ls.hero.plan) { await page.evaluate((d) => { window.__fcSubmit({ t: 'plan', dest: d }); window.__fcSubmit({ t: 'ready' }); }, want); await tick(5); continue; }
+      if (want && s.ls.phase === 'rooms' && !s.ls.hero.room && !visited.has(s.ls.stage)) { await roomVisit(s.ls.hero.plan, s.ls.stage); continue; }
       const moved = await auto();
       if (!moved) await tick(30);
       if (s.ls.phase === 'next' && !(await snap()).top) { await setPos(10, 4); await walk('ArrowUp', 600); await page.waitForTimeout(800); }

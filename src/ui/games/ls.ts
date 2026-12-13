@@ -9,7 +9,7 @@ import type { CharId } from '../../data/characters';
 import { G } from '../../app/game';
 import { t } from '../../i18n/i18n';
 import { Sound } from '../../audio/audio';
-import { bagSum, emptyBag, itemsOf, lsDanger, lsFill, LS_CAP, LS_NAME, LS_STAGES, type Bag, type LsDest, type LsEvent, type LsItem, type LsMove, type LsReason, type LsView } from '../../matches/ls';
+import { bagSum, emptyBag, itemsOf, lsDanger, LS_NAME, LS_STAGES, type Bag, type LsDest, type LsEvent, type LsItem, type LsMove, type LsReason, type LsView } from '../../matches/ls';
 import { button, h } from '../dom';
 import { face, portraitUrl } from '../art';
 import type { MatchUi } from '../matchui';
@@ -94,7 +94,7 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'whisper': return t('ls.ev.whisper', { name: nm, to });
     case 'pactKept': return t('ls.ev.pactKept', { name: nm });
     case 'pactBroken': return t('ls.ev.pactBroken', { name: nm });
-    case 'entered': return t('ls.ev.entered', { name: nm, room: roomName(e.room ?? 'stay') });
+    case 'missed': return t('ls.ev.missed', { name: nm, item: itemName(e.item ?? 'water'), n: e.n ?? 0 });
     default: return null;
   }
 }
@@ -320,54 +320,6 @@ function resultLine(v: LsView, id: CharId): string {
   return fell === 0 ? t('ls.result.survived') : t('ls.result.died', { n: fell });
 }
 
-/**
- * 小部屋の中（段階①の仮）：給水所は蛇口からボトルが1本ずつ、食糧庫は棚の箱が1つずつ開く。
- * 最後に「その場で口にする」と「リュックへ」を選んで出る。返すのは口にした数。
- */
-export function lsRoomScene(room: LsDest, got: Bag, bag: Bag, hand: Bag, onDone: (eat: Bag) => void): HTMLElement {
-  const items: LsItem[] = [];
-  for (const it of ['water', 'bread', 'cook'] as const) for (let k = 0; k < got[it]; k++) items.push(it);
-  const shelf = h('div', { class: `ls-room-shelf ${room}` });
-  const eat = emptyBag();
-  const ctl = h('div', { class: 'ls-room-ctl' });
-  const box = h('div', { class: `ls-room ls-room-${room}` },
-    h('h2', null, roomName(room)),
-    h('div', { class: 'ls-room-stage' }, room === 'water' ? h('div', { class: 'ls-tank' }, h('i', { class: 'ls-tap' }), h('i', { class: 'ls-drip' })) : room === 'food' ? h('div', { class: 'ls-boxes' }) : h('div', { class: 'ls-futon' }), shelf),
-    ctl);
-  const total = bagSum(bag) + bagSum(hand);
-  let i = 0;
-  const tick = () => {
-    if (!box.isConnected && i > 0) return;
-    if (room === 'rest') { shelf.append(h('div', { class: 'ls-note' }, t('ls.room.restDone', { n: 40 }))); finish(); return; }
-    if (i < items.length) {
-      Sound.se(room === 'water' ? 'select' : 'page');
-      shelf.append(h('span', { class: 'ls-pop' }, itemIcon(items[i])));
-      i++;
-      setTimeout(tick, 520);
-      return;
-    }
-    if (!items.length) shelf.append(h('div', { class: 'ls-note' }, t('ls.room.empty')));
-    finish();
-  };
-  const finish = () => {
-    ctl.replaceChildren();
-    if (bagSum(hand) > 0) ctl.append(h('div', { class: 'ls-note warn' }, t('ls.room.full', { n: bagSum(hand) })));
-    const have = { water: bag.water + hand.water, bread: bag.bread + hand.bread };
-    if (have.water + have.bread > 0) {
-      ctl.append(h('div', { class: 'ls-note' }, t('ls.room.eatNote')));
-      const row = h('div', { class: 'ls-row' });
-      const draw = () => {
-        row.replaceChildren(...(['water', 'bread'] as const).filter((it) => have[it] > 0).map((it) => h('div', { class: 'ls-decl' }, itemIcon(it), h('span', null, itemName(it)), stepper(eat[it], 0, have[it], (x) => { eat[it] = x; draw(); }))));
-      };
-      draw();
-      ctl.append(row);
-    }
-    ctl.append(h('div', { class: 'ls-row' }, h('span', { class: 'ls-bagrow' }, bagIcon('hero', lsFill({ ...bag, cook: bag.cook }), hand), h('small', null, `${t('ls.bag')} ${bagSum(bag)}/${LS_CAP}`)), button(t('ls.room.leave'), () => onDone({ ...eat }), { kind: 'primary' })));
-  };
-  void total;
-  setTimeout(tick, 600);
-  return box;
-}
 
 /** 競技の画面（会場を使わない時・結果） */
 export function renderLs(v: LsView, ui: MatchUi): { main: HTMLElement } {

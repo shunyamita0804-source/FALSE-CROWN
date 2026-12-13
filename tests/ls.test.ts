@@ -47,8 +47,16 @@ function meet(s: LsState, plans: Record<string, 'water' | 'food' | 'rest' | 'sta
     LS.submit(s, id, { t: 'ready' });
   }
 }
+/** 小部屋の中で全部取る（給水所は止まるまで汲む・調べる所は全部・仮眠室は押し入れ→横になる） */
+function collect(s: LsState, id: CharId) {
+  for (let k = 0; k < 40; k++) {
+    const m = ([{ t: 'fill' }, ...[0, 1, 2, 3, 4, 5].map((spot) => ({ t: 'search', spot })), { t: 'nap' }] as LsMove[]).find((x) => LS.validate(s, id, x));
+    if (!m) return;
+    LS.submit(s, id, m);
+  }
+}
 function enterAll(s: LsState) {
-  for (const id of s.players) if (s.p[id].alive && !s.p[id].room) LS.submit(s, id, { t: 'enter', room: s.p[id].plan! });
+  for (const id of s.players) if (s.p[id].alive && !s.p[id].room) { LS.submit(s, id, { t: 'enter', room: s.p[id].plan! }); collect(s, id); }
   for (const id of s.players) if (s.p[id].alive && !s.p[id].out) LS.submit(s, id, { t: 'leave', eat: emptyBag() });
 }
 
@@ -88,6 +96,7 @@ describe('LAST SURVIVOR：決まり', () => {
     s.teams[0].stock.water = { water: LS_CAP + 2, bread: 0, cook: 0 };
     meet(s);
     LS.submit(s, A, { t: 'enter', room: 'water' });
+    collect(s, A);
     expect(bagSum(s.p[A].bag)).toBe(LS_CAP);
     expect(s.p[A].hand.water).toBe(2);
   });
@@ -248,4 +257,38 @@ describe('LAST SURVIVOR：CPU だけの対戦', () => {
       expect(n).toBeLessThan(20000);
     }
   }, 120_000);
+
+  it('小部屋：給水所は1本ずつ汲んで、今回の量で止まる。食糧庫は調べた所の物だけ。取り残した物は消え、正直な申告は「探し残し」で嘘にならない', () => {
+    const s = formed(11);
+    s.teams[0].stock.water = { water: 3, bread: 0, cook: 0 };
+    s.teams[0].stock.food = { water: 0, bread: 2, cook: 2 };
+    s.teams[0].ranges.bread = [2, 3];
+    meet(s);
+    LS.submit(s, A, { t: 'enter', room: 'water' });
+    for (let k = 0; k < 3; k++) LS.submit(s, A, { t: 'fill' });
+    expect(s.p[A].bag.water).toBe(3);
+    expect(LS.view(s, A).inRoom!.dry).toBe(false); // まだ止まったと知らない
+    LS.submit(s, A, { t: 'fill' });
+    expect(LS.validate(s, A, { t: 'fill' })).toBe(false);
+    LS.submit(s, B, { t: 'enter', room: 'food' });
+    const spots = s.p[B].inRoom!.spots;
+    expect(spots.reduce((n, x) => n + x.bag.bread + x.bag.cook, 0)).toBe(4);
+    expect(LS.view(s, B).inRoom!.spots.every((x) => x.bag === null)).toBe(true); // 調べるまで中身は見えない
+    const first = spots.findIndex((x) => x.bag.bread > 0);
+    LS.submit(s, B, { t: 'search', spot: first });
+    const found = { ...s.p[B].got };
+    expect(found.bread).toBeGreaterThan(0);
+    LS.submit(s, B, { t: 'leave', eat: emptyBag() });
+    expect(s.p[B].inRoom).toBeNull();
+    LS.submit(s, C, { t: 'enter', room: 'rest' });
+    const r0 = s.p[C].g.r;
+    LS.submit(s, C, { t: 'nap' });
+    expect(s.p[C].g.r).toBeGreaterThanOrEqual(r0 + 40 > 100 ? 100 : r0 + 40);
+    LS.submit(s, C, { t: 'leave', eat: emptyBag() });
+    LS.submit(s, A, { t: 'leave', eat: emptyBag() });
+    for (const id of s.players) if (s.p[id].alive && !s.p[id].room) { LS.submit(s, id, { t: 'enter', room: s.p[id].plan! }); collect(s, id); LS.submit(s, id, { t: 'leave', eat: emptyBag() }); }
+    for (const id of s.players) if (!s.p[id].decl && s.phase === 'declare') LS.submit(s, id, { t: 'declare', n: { ...s.p[id].got } });
+    if (found.bread < 2) expect(s.events[0].some((e) => e.who === B && e.kind === 'missed')).toBe(true);
+    expect(s.events[0].some((e) => e.who === B && (e.kind === 'outOfRange' || e.kind === 'short'))).toBe(false);
+  });
 });

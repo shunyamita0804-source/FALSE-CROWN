@@ -113,3 +113,21 @@
 .ls-board { overflow-y: auto; }
 .ls-board.ph-appeal .ls-portrait, .ls-board.ph-give .ls-portrait, .ls-board.ph-meal .ls-portrait { width: 84px; }
 .ls-board.ph-appeal .ls-portrait img, .ls-board.ph-give .ls-portrait img, .ls-board.ph-meal .ls-portrait img { width: 84px; transform: translateY(-4%); }
+/* 小部屋の中（lsroom.ts）：左上に様子、右に縦のボタン。#ui の縮小の中なので px は論理座標 */
+.ls-rhud { position: absolute; inset: 0; pointer-events: none; }
+.ls-rhud > * { pointer-events: auto; }
+.ls-rhud-info { position: absolute; left: calc(24px + var(--safe-left)); top: calc(120px + var(--safe-top)); width: 500px; background: rgba(9, 13, 20, 0.86); border: 2px solid #5d6d7d; border-radius: 16px; padding: 12px 18px; color: #e8edf2; display: flex; flex-direction: column; gap: 8px; font-size: 22px; }
+.ls-rhud-head { display: flex; align-items: baseline; gap: 16px; font-size: 26px; }
+.ls-rhud-time { margin-left: auto; color: #9fc4e6; font-size: 22px; }
+.ls-rhud-time.low { color: #ff8a7a; }
+.ls-rhud-status { color: #cfd8e0; line-height: 1.4; }
+.ls-rhud-bar { height: 14px; background: #26323f; border-radius: 7px; overflow: hidden; }
+.ls-rhud-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #5aa8e6, #9fd4ff); }
+.ls-rhud-bag { display: flex; align-items: center; gap: 12px; }
+.ls-rhud-got { display: inline-flex; }
+.ls-rhud-eat { color: #ffe2a8; }
+.ls-rhud-acts { position: absolute; right: calc(24px + var(--safe-right)); bottom: calc(200px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 12px; align-items: flex-end; }
+.ls-rhud-acts .btn { min-height: 76px; min-width: 220px; font-size: 24px; }
+.ls-rhud-hold { touch-action: none; user-select: none; -webkit-user-select: none; }
+.ls-rhud-hold.off { opacity: 0.45; }
+.ls-rhud-hold:active { filter: brightness(1.2); }
