@@ -40,6 +40,7 @@ import {
   type ArkcPhase,
   type ArkcMove,
   type ArkcEvent,
+  type ArkcDoor,
 } from "../../matches/ark_chase";
 import type { Ark2State } from "../../matches/ark_deduction";
 import { ARK2_ROOM, ARK2_SIZE, ARK2_PASSAGES, ark2PassagePath, ark2Sight, ark2Floor, ark2ArtStep, ark2Ground, ark2Start, type Ark2Point } from "../../matches/ark_deduction_layout";
@@ -179,6 +180,108 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
   const DOOR_ART = `${import.meta.env.BASE_URL}assets/ui/ark/chase/doors/`;
   const doorImg = (n: string) => canvasImage(`${DOOR_ART}${n}.png`);
   setArkDoorJambsHidden(true);
+  // 横の壁の扉の開き具合（部屋ごと、1＝全開・0＝閉）。本人 12-13 の全体ルール「壁ぎわの扉は壁にそった細い板、開く時は部屋の側へ」と
+  // カードの決定「両開き 2 枚で部屋の側へ全開」：ふだん全開、ロックの 3 秒で閉まり、白 2 人の解除の 3 秒で開く。封鎖・時間切れの開閉は 0.5 秒
+  const openNow = new Map<string, number>();
+  let openAt = 0, openFrame = -1;
+  const doorTarget = (room: ArkcDoor["room"]): number => {
+    // 確かめ用（scripts/check-ark-chase.cjs の LEAFSHOTS）：開き具合を外から決める
+    const force = (window as unknown as { __arkcDoorForce?: Record<string, number> }).__arkcDoorForce?.[room];
+    if (typeof force === "number") return force;
+    if (arkcSealed(s, room)) return 0;
+    const doors = new Set(ARKC_DOORS.filter((d) => d.room === room).map((d) => d.id));
+    if (arkcLocked(s, room)) {
+      let best = 0;
+      for (const d of doors) {
+        const crew = arkcAlive(s).map((x) => arkcP(s, x).unlocking).filter((u) => u?.door === d);
+        if (crew.length >= 2) best = Math.max(best, Math.min(1, (s.t - Math.max(crew[0]!.started, crew[1]!.started)) / ARKC_RULES.unlockHold));
+      }
+      return best;
+    }
+    let closing = 0;
+    for (const x of arkcAlive(s)) {
+      const l = arkcP(s, x).locking;
+      if (l && doors.has(l.door)) closing = Math.max(closing, Math.min(1, (s.t - l.started) / ARKC_RULES.lockHold));
+    }
+    return 1 - closing;
+  };
+  const doorOpen = (room: ArkcDoor["room"]): number => {
+    const now = performance.now();
+    if (openFrame !== now) {
+      const dt = openAt ? Math.min(0.25, (now - openAt) / 1000) : 1;
+      openAt = now;
+      openFrame = now;
+      for (const r of new Set(ARKC_DOORS.map((d) => d.room))) {
+        const target = doorTarget(r), cur = openNow.get(r) ?? target;
+        openNow.set(r, cur + Math.max(-2 * dt, Math.min(2 * dt, target - cur)));
+      }
+    }
+    return openNow.get(room) ?? 1;
+  };
+  const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (const d of ARKC_DOORS) {
+    if (!d.lamp.vertical) continue;
+    const e = d.edge, X = e.x1, L = (e.y2 - e.y1) / 2, H = 72;
+    // 部屋の側（入口の内側のマスが壁の線のどちら側か）
+    const sx = d.inside.x * 64 + 32 >= X ? 1 : -1;
+    for (const leaf of ["top", "bottom"] as const) {
+      const hy = leaf === "top" ? e.y1 : e.y2, M = L + 16;
+      const rect = { x: X - M, y: hy - M - H, w: M * 2, h: M * 2 + H };
+      const def = {
+        room: ARK2_ROOM,
+        rect,
+        base: { w: rect.w * 2, h: rect.h * 2 },
+        depth: hy,
+        interval: 200 as number,
+        get: () => {
+          const f = doorOpen(d.room), th = (f * Math.PI) / 2;
+          const slab = doorImg(`door_${d.room}_v_shut`), face = doorImg(d.room === "power" ? "door_storage_h_shut" : `door_${d.room}_h_shut`);
+          // 動いている間は毎コマ描き直す
+          def.interval = Math.abs(doorTarget(d.room) - f) > 0.001 ? 0 : 200;
+          const ux = sx * Math.sin(th), uy = (leaf === "top" ? 1 : -1) * Math.cos(th);
+          def.depth = Math.max(hy, hy + uy * L) + 0.2;
+          return {
+            key: `${Math.round(f * 60)}|${slab ? 1 : 0}${face ? 1 : 0}`,
+            draw(g: CanvasRenderingContext2D) {
+              g.save();
+              g.scale(2, 2);
+              g.translate(M, M + H); // 蝶番（壁の線の上の端か下の端）
+              // 閉じている時の細い板（納品の縦の閉じた扉の半分）を、蝶番を軸に部屋の側へ回す。開くほど薄くして消す
+              const aSlab = 1 - smooth(0.12, 0.45, f);
+              if (slab && aSlab > 0) {
+                g.save();
+                g.globalAlpha = aSlab;
+                g.rotate(leaf === "top" ? -sx * th : sx * th);
+                // 縦の閉じた扉：PNG の x 40〜88・y 88〜472（板の厚み 24・長さ 192）。上の板は上半分、下の板は下半分
+                const sy0 = leaf === "top" ? 88 : 280;
+                if (leaf === "top") g.drawImage(slab, 40, sy0, 48, 192, -12, 0, 24, L);
+                else g.drawImage(slab, 40, sy0, 48, 192, -12, -L, 24, L);
+                g.restore();
+              }
+              // 開いた板の面（正面向きの閉じた扉の半分を、床の線から上へ立てた平行四辺形に貼る）
+              const aFace = smooth(0.05, 0.4, f);
+              if (face && aFace > 0) {
+                const hinge = sx > 0 ? 0 : 1; // 蝶番の側の半分（右へ開く時は左半分）
+                const px = 64 + hinge * 192;
+                g.save();
+                g.globalAlpha = aFace;
+                // 単位の四角 → 絵の左右は床の上の板の向き、上下は立てた高さ H（絵の左が蝶番＝右へ開く／絵の右が蝶番＝左へ開く）
+                if (sx > 0) g.transform(ux * L, uy * L, 0, H, 0, -H);
+                else g.transform(-ux * L, -uy * L, 0, H, ux * L, uy * L - H);
+                g.drawImage(face, px, 88, 192, 144, 0, 0, 1, 1);
+                // 板の厚み（上の暗い縁）
+                g.fillStyle = "rgba(20,16,12,0.6)";
+                g.fillRect(0, 0, 1, 0.07);
+                g.restore();
+              }
+              g.restore();
+            },
+          };
+        },
+      };
+      setWorldCanvas(`arkc_leaf_${d.id}_${leaf}`, def);
+    }
+  }
   for (const d of ARKC_DOORS) {
     const e = d.edge, v = d.lamp.vertical;
     // 横長：画布 256×140（PNG 512×280）、敷居の線の中央が (128,116)。縦長：64×280（PNG 128×560）、戸口の中心が (32,140)
@@ -193,14 +296,15 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
       get: () => {
         const locked = arkcLocked(s, d.room), sealed = arkcSealed(s, d.room);
         const blink = locked && Math.floor(s.t / 400) % 2 === 0;
-        const frame = doorImg(`${name}_frame`), shut = doorImg(`${name}_shut`), seal = doorImg(`door_sealed_${v ? "v" : "h"}`);
+        const frame = doorImg(`${name}_frame`), shut = v ? null : doorImg(`${name}_shut`), seal = doorImg(`door_sealed_${v ? "v" : "h"}`);
         const lampIm = doorImg(sealed ? "lamp_sealed" : locked ? "lamp_locked" : "lamp_open"), glow = doorImg("lamp_locked_glow");
         return {
-          key: `${locked ? 1 : 0}${sealed ? 1 : 0}${blink ? 1 : 0}|${[frame, shut, seal, lampIm, glow].map((x) => (x ? 1 : 0)).join("")}`,
+          key: `${locked ? 1 : 0}${sealed ? 1 : 0}${blink ? 1 : 0}|${[frame, shut, seal, lampIm, glow].map((x) => (x ? 1 : 0)).join("")}|${v && sealed && doorOpen(d.room) > 0.02 ? Math.round(doorOpen(d.room) * 20) : ""}`,
           draw(g, w, hh) {
             if (frame) g.drawImage(frame, 0, 0, w, hh);
             if ((locked || sealed) && shut) g.drawImage(shut, 0, 0, w, hh);
-            if (sealed && seal) g.drawImage(seal, 0, 0, w, hh);
+            // 封鎖の帯は扉が閉じきってから（横の壁の扉は閉まる動きがある）
+            if (sealed && seal && (!v || doorOpen(d.room) <= 0.02)) g.drawImage(seal, 0, 0, w, hh);
             const lx = lamp.x * 2, ly = lamp.y * 2;
             if (lampIm) g.drawImage(lampIm, lx - 28, ly - 28, 56, 56);
             if (blink && glow) {
@@ -930,7 +1034,7 @@ export function arkcHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     stampHud.dispose();
     hud.dispose();
     for (const id of bodyIds) setWorldCanvas(id, null);
-    for (const d of ARKC_DOORS) setWorldCanvas(`arkc_door_${d.id}`, null);
+    for (const d of ARKC_DOORS) { setWorldCanvas(`arkc_door_${d.id}`, null); setWorldCanvas(`arkc_leaf_${d.id}_top`, null); setWorldCanvas(`arkc_leaf_${d.id}_bottom`, null); }
     setArkDoorJambsHidden(false);
     closeNotice();
     closeOverlay();

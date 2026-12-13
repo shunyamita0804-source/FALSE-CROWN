@@ -2422,7 +2422,7 @@ export class FieldScene extends Phaser.Scene {
     for (const [id, def] of defs) {
       if (def.room !== this.roomId) continue;
       let c = this.worldCanvases.get(id);
-      if (c && now - c.at < 200) continue;
+      if (c && now - c.at < (def.interval ?? 200)) continue;
       const content = def.get();
       if (!content) { if (c) { c.img.destroy(); this.worldCanvases.delete(id); this.textures.remove(`wcanvas:${id}`); } continue; }
       const key = `${content.key}|${canvasImageVer()}`;
