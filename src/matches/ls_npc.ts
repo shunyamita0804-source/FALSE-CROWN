@@ -507,3 +507,31 @@ export function lsSabotage(v: LsView, ctx: AiCtx): boolean {
     - (avg - 50) / 100 * 0.5;
   return ctx.rng.chance(c01(t));
 }
+
+/**
+ * 行き先が重なった時に譲るか（2026-12-14 本人：重なったら話し合い）。
+ * その部屋のゲージが相手より高いほど・相手を信頼しているほど譲りやすい。「前に譲った」と言われたら、本当に恩がある時だけ効く。
+ * reason：相手の言い分（debt＝前に譲った・分けた、team＝チームのため、ask＝3人目の主人公から頼まれた、null＝何も言われていない）
+ */
+export function lsWillYield(v: LsView, ctx: AiCtx, other: CharId, room: LsDest, reason: 'debt' | 'team' | 'ask' | null): boolean {
+  const me = meOf(v);
+  const o = v.members.find((m) => m.id === other);
+  if (!o) return false;
+  const k = gaugeKey(room);
+  const diff = k ? me.g[k] - o.g[k] : 0;
+  if (lsDanger(me.g) === 'danger' && diff < 0) return false;
+  const tr = lsTrustOf(v, ctx, other);
+  const owed = v.events.some((e) => (e.kind === 'yielded' || e.kind === 'gave') && e.who === other && e.to === me.id);
+  const P2 = ctx.personality;
+  let p = 0.15 + diff / 60 + (tr - 50) / 120 + (P2.loyalty - 50) / 250 - (P2.greed - 50) / 250;
+  if (reason === 'debt') p += owed ? 0.35 : -0.15;
+  else if (reason === 'team') p += 0.05;
+  else if (reason === 'ask') p += 0.1;
+  return ctx.rng.chance(c01(p));
+}
+/** 譲った後に行く部屋：空いている部屋のうち、自分のゲージがいちばん低い所（無ければ残る） */
+export function lsYieldDest(v: LsView, taken: LsDest[]): LsDest {
+  const me = meOf(v);
+  const free = LS_OPEN.filter((r) => !taken.includes(r)).sort((a, b) => me.g[gaugeKey(a)!] - me.g[gaugeKey(b)!]);
+  return free[0] ?? 'stay';
+}

@@ -227,6 +227,8 @@ export type LsMove =
   | { t: 'yield'; dest: LsDest }
   | { t: 'give'; alloc: Record<string, Bag> }
   | { t: 'eat'; eat: Bag }
+  /** 12-14：リュックの物をその場で口にする（卓・共用部屋。人前なので見える。知られている数を超えると隠し持ちがばれる） */
+  | { t: 'snack'; eat: Bag }
   | { t: 'next'; toilet?: Bag }
   /** 卓に戻った後：密談を持ちかける（to）・トイレでこっそり口にする（toilet）・何もしない */
   | { t: 'chat'; to: CharId | null; kind?: LsTalkKind; toilet?: Bag }
@@ -312,6 +314,8 @@ export interface LsView {
   protests: LsProtest[];
   /** 自分が決める抗議（3人目として、まだ選んでいない物） */
   sidesToMe: LsProtest[];
+  /** 抗議できる相手と物（appeal の場面の自分だけ） */
+  canProtest: { to: CharId; item: 'water' | 'bread' }[];
   /** 他チームの様子（人数とステージ。中身は見えない） */
   others: { team: number; alive: number; ids: CharId[] }[];
   ranking: CharId[] | null;
@@ -867,6 +871,8 @@ export function lsValid(s: LsState, id: CharId, m: LsMove): boolean {
       if (!keys.every((k) => mates.includes(k as CharId) && okBag(m.alloc[k]) && m.alloc[k].cook === 0)) return false;
       return (['water', 'bread'] as const).every((it) => keys.reduce((n, k) => n + m.alloc[k][it], 0) === mine.bag[it]);
     }
+    case 'snack':
+      return lsCanSnack(s, id, m.eat);
     case 'eat':
       return s.phase === 'meal' && !p.ate && okBag(m.eat) && m.eat.cook === 0 && m.eat.water <= p.bag.water && m.eat.bread <= p.bag.bread;
     case 'next':
@@ -891,6 +897,32 @@ export function lsValid(s: LsState, id: CharId, m: LsMove): boolean {
   }
 }
 
+/** その場で口にできる物（12-14 本人の決め待ち。既定は水と乾パン） */
+export const LS_SNACK: ('water' | 'bread')[] = ['water', 'bread'];
+/** リュックの物をその場で口にできるか：共用部屋にいる時（小部屋の中・結成・終わった後は不可） */
+export function lsCanSnack(s: LsState, id: CharId, eat: Bag): boolean {
+  const p = s.p[id];
+  if (!p?.alive || p.team < 0 || s.phase === 'forming' || s.phase === 'done' || !okBag(eat) || eat.cook > 0) return false;
+  if (eat.water + eat.bread <= 0 || eat.water > p.bag.water || eat.bread > p.bag.bread) return false;
+  if ((['water', 'bread'] as const).some((it) => eat[it] > 0 && !LS_SNACK.includes(it))) return false;
+  return !(s.phase === 'rooms' && p.room && p.room !== 'stay' && !p.out);
+}
+/** 人前で口にする：全員に見える。チームが知っている数より多いと、隠し持ちがばれる */
+function eatInPublic(s: LsState, ti: number, id: CharId, eat: Bag) {
+  const p = s.p[id];
+  const g = s.teams[ti];
+  const over = (['water', 'bread'] as const).filter((it) => eat[it] > p.known[it]);
+  eatInto(p, eat);
+  if (eat.water + eat.bread > 0) ev(s, ti, { kind: 'ate', who: id, bag: { ...eat } });
+  if (over.length) {
+    const extra = emptyBag();
+    for (const it of over) extra[it] = eat[it] - p.known[it];
+    ev(s, ti, { kind: 'ateStash', who: id, bag: extra });
+    allTrust(s, g, id, P.trust.lieCaught);
+  }
+  p.known.water = Math.max(0, Math.min(p.bag.water, p.known.water - eat.water));
+  p.known.bread = Math.max(0, Math.min(p.bag.bread, p.known.bread - eat.bread));
+}
 function eatInto(p: LsPerson, eat: Bag) {
   p.bag.water -= eat.water;
   p.bag.bread -= eat.bread;
@@ -1053,21 +1085,14 @@ export function lsSubmit(s: LsState, id: CharId, m: LsMove): void {
     }
     case 'eat': {
       // 卓で食べるのは全員に見える。チームが知っている数より多く口にすると、隠し持ちがばれる
-      const over = (['water', 'bread'] as const).filter((it) => m.eat[it] > p.known[it]);
-      eatInto(p, m.eat);
+      eatInPublic(s, ti, id, m.eat);
       p.ate = { ...m.eat };
-      if (m.eat.water + m.eat.bread > 0) ev(s, ti, { kind: 'ate', who: id, bag: { ...m.eat } });
-      if (over.length) {
-        const extra = emptyBag();
-        for (const it of over) extra[it] = m.eat[it] - p.known[it];
-        ev(s, ti, { kind: 'ateStash', who: id, bag: extra });
-        allTrust(s, g, id, P.trust.lieCaught);
-      }
-      p.known.water = Math.max(0, Math.min(p.bag.water, p.known.water - m.eat.water));
-      p.known.bread = Math.max(0, Math.min(p.bag.bread, p.known.bread - m.eat.bread));
       if (!pendingOf(s).length) toNext(s);
       break;
     }
+    case 'snack':
+      eatInPublic(s, ti, id, m.eat);
+      break;
     case 'next':
       if (m.toilet && bagSum(m.toilet) > 0) toiletVisit(s, id, m.toilet);
       p.next = true;
@@ -1391,6 +1416,7 @@ export function lsView(s: LsState, who: CharId | 'spectator'): LsView {
     gives: g?.gives ? structuredClone(g.gives) : [],
     protests: g?.protests ? structuredClone(g.protests) : [],
     sidesToMe: me && g && s.phase === 'side' ? (g.protests ?? []).filter((x) => x.judge === me && !x.side).map((x) => ({ ...x })) : [],
+    canProtest: me && g && s.phase === 'appeal' ? (g.gives ?? []).flatMap((x) => (['water', 'bread'] as const).filter((it) => lsCanProtest(s, me, x.from, it)).map((item) => ({ to: x.from, item }))) : [],
     others: s.teams.map((x, i) => ({ team: i, alive: lsAlive(s, x).length, ids: [...x.ids] })).filter((x) => x.team !== ti),
     ranking: s.phase === 'done' ? lsRanking(s).flat() : null,
     fell: s.phase === 'done' ? Object.fromEntries(s.players.map((id) => [id, s.p[id].alive ? 0 : s.p[id].died])) : null,
