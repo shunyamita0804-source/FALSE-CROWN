@@ -206,15 +206,16 @@ export function lsHall(slot: MatchSlot, ui: MatchUi): HallHooks {
     }
     // キッチン（左の壁ぎわ）。鍋と火は ls-kitchen-fx
     put(c, lsArt('common', 'kitchen_counter'), 0, 280, 112, 272);
-    // トイレ（右の細い壁の、横から見た扉＝依頼ZIP v2）。突き出し札の上のランプが使用中は赤
-    put(c, lsArt('common', `door_wc_side_${wcOpen() ? 'open' : 'closed'}`), 1232, 310, 48, 220);
-    put(c, lsArt('common', 'wc_sign_flag'), 1200, 292, 40, 40);
+    // トイレ（右の壁）。横の壁の扉は全棟共通で「扉の厚みの板」、開くと部屋の側（左下）へ斜めに回る（2026-12-13 本人ルール、tools/sidedoor）。
+    // 札は扉の上の壁から突き出し、その上のランプが使用中は赤
+    put(c, lsArt('common', 'wc_sign_flag'), 1222, 188, 40, 40);
+    put(c, lsArt('common', `door_wc_side_${wcOpen() ? 'open' : 'closed'}`), 1208, 228, 78, 312);
     const busy = wcBusy();
     if (busy) {
       const glow = tinted(lsArt('common', 'lamp_glow'), '#ff3b30');
-      if (glow) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45; c.drawImage(glow, 1217 - 32, 287 - 32, 64, 64); c.restore(); }
+      if (glow) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45; c.drawImage(glow, 1239 - 32, 175 - 32, 64, 64); c.restore(); }
     }
-    put(c, lsArt('common', busy ? 'lamp_used' : 'lamp_off'), 1205, 275, 24, 24);
+    put(c, lsArt('common', busy ? 'lamp_used' : 'lamp_off'), 1227, 163, 24, 24);
     c.textBaseline = 'alphabetic';
   }
 
