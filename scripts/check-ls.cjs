@@ -68,6 +68,14 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       await page.evaluate(() => window.__lsRoom('nap')); await page.waitForTimeout(2200);
       const h1 = await heroP();
       if (h1.r < Math.min(100, r0 + 40)) throw Error('nap did not restore ' + JSON.stringify({ r0, r: h1.r }));
+      // 段階②：横になったまま、壁ごしに卓の声（字幕）。起きるでいつでも終われる
+      await page.locator('.ls-wall').waitFor({ state: 'visible', timeout: 5000 });
+      for (let k = 0; k < 4; k++) { await tick(40); await page.waitForTimeout(150); }
+      const lines = await page.locator('.ls-wall-line > div').count();
+      if (!lines) throw Error('no wall voice');
+      shots.add('wall'); await shot(`04-${stage}-wall`);
+      await tap(/^起きる$/);
+      await page.locator('.ls-wall').waitFor({ state: 'detached', timeout: 3000 });
       await shot(`04-${stage}-napped`);
     }
     await tap(/^部屋を出る$/);
@@ -121,6 +129,35 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
       const want = { 2: 'food', 3: 'rest' }[s.ls.stage];
       if (want && s.ls.phase === 'meet' && !s.ls.hero.plan) { await page.evaluate((d) => { window.__fcSubmit({ t: 'plan', dest: d }); window.__fcSubmit({ t: 'ready' }); }, want); await tick(5); continue; }
       if (want && s.ls.phase === 'rooms' && !s.ls.hero.room && !visited.has(s.ls.stage)) { await roomVisit(s.ls.hero.plan, s.ls.stage); continue; }
+      // 段階②：調理の担当（ステージ2は主人公が立候補して作る。満腹を下げて担当になりやすくする）
+      if (s.ls.stage === 2 && s.ls.phase === 'cook' && !shots.has('cookvol')) {
+        shots.add('cookvol');
+        await page.evaluate(() => { const st = window.__fc.G.state.match.state; st.p.hero.g.f = Math.min(st.p.hero.g.f, 25); window.__fcSubmit({ t: 'cookVote', vote: 'vol' }); });
+        await tick(5); continue;
+      }
+      if (s.ls.phase === 'kitchen' && shots.has('cookvol') && !shots.has('kitchen') && (await page.evaluate(() => { const st = window.__fc.G.state.match.state; const g = st.teams[st.p.hero.team]; return g.cook === 'hero' && !g.meal; }))) {
+        await page.locator('.ls-kitchen').waitFor({ state: 'visible', timeout: 5000 });
+        shots.add('kitchen'); await page.waitForTimeout(400); await fits('kitchen'); await shot('05-kitchen');
+        const f0 = await page.evaluate(() => window.__fc.G.state.match.state.p.hero.g.f);
+        await page.locator('.ls-kitchen .fc-redbtn').nth(1).tap();
+        await page.waitForTimeout(500);
+        const r = await page.evaluate(() => { const st = window.__fc.G.state.match.state; const g = st.teams[st.p.hero.team]; return { meal: g.meal, sneak: g.sneak, f: st.p.hero.g.f }; });
+        if (r.meal !== 'fail' || !r.sneak || r.f <= f0) throw Error('kitchen sabotage did not apply ' + JSON.stringify({ f0, ...r }));
+        continue;
+      }
+      if (s.ls.phase === 'next' && !(await snap()).top && s.ls.stage <= 2 && !shots.has('wc' + s.ls.stage)) {
+        // トイレ：右の壁の入口で右へ歩くと入る。入ったのは全員に見える
+        shots.add('wc' + s.ls.stage);
+        await setPos(17, 7); await walk('ArrowRight', 500);
+        await page.locator('.ls-wc').waitFor({ state: 'visible', timeout: 5000 });
+        await fits('wc'); await shot('05-wc');
+        await tap(/^出る$/);
+        await page.locator('.ls-wc').waitFor({ state: 'detached', timeout: 3000 });
+        await page.waitForTimeout(600);
+        const seen = await page.evaluate(() => { const st = window.__fc.G.state.match.state; return st.events[st.p.hero.team].some((e) => e.kind === 'toilet' && e.who === 'hero' && e.stage === st.stage); });
+        if (!seen) throw Error('toilet visit not recorded');
+        continue;
+      }
       const moved = await auto();
       if (!moved) await tick(30);
       if (s.ls.phase === 'next' && !(await snap()).top) { await setPos(10, 4); await walk('ArrowUp', 600); await page.waitForTimeout(800); }
@@ -140,6 +177,7 @@ const { newPhoneContext, offscreen } = require('./iphone.cjs');
     await shot('09-end');
     if (s.ls && s.ls.phase !== 'done') throw Error('match did not finish ' + JSON.stringify(s.ls));
     if (errors.length) throw Error(errors.join('\n'));
+    for (const need of ['wall', 'wc1']) if (!shots.has(need)) throw Error('stage-2 check skipped: ' + need);
     console.log(JSON.stringify({ viewport: page.viewportSize(), stage: s.ls?.stage, heroAlive: s.ls?.hero?.alive, shots: [...shots], errors: errors.length }));
   } catch (e) {
     await shot('ERROR'); console.error(JSON.stringify(await snap().catch(() => null))); throw e;

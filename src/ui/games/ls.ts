@@ -9,7 +9,7 @@ import type { CharId } from '../../data/characters';
 import { G } from '../../app/game';
 import { t } from '../../i18n/i18n';
 import { Sound } from '../../audio/audio';
-import { bagSum, emptyBag, itemsOf, lsDanger, LS_NAME, LS_STAGES, type Bag, type LsDest, type LsEvent, type LsItem, type LsMove, type LsReason, type LsView } from '../../matches/ls';
+import { bagSum, emptyBag, itemsOf, lsDanger, LS_CONF, LS_NAME, LS_STAGES, type Bag, type LsDest, type LsEvent, type LsItem, type LsMove, type LsReason, type LsView } from '../../matches/ls';
 import { button, h } from '../dom';
 import { face, portraitUrl } from '../art';
 import type { MatchUi } from '../matchui';
@@ -95,6 +95,19 @@ export function eventText(e: LsEvent, name: (id: CharId) => string): string | nu
     case 'pactKept': return t('ls.ev.pactKept', { name: nm });
     case 'pactBroken': return t('ls.ev.pactBroken', { name: nm });
     case 'missed': return t('ls.ev.missed', { name: nm, item: itemName(e.item ?? 'water'), n: e.n ?? 0 });
+    // 段階②
+    case 'cookBy': return t('ls.ev.cookBy', { name: nm });
+    case 'cookRec': return t('ls.ev.cookRec', { name: nm, n: e.n ?? 1 });
+    case 'cookRefused': return t('ls.ev.cookRefused', { name: nm });
+    case 'noCook': return t('ls.ev.noCook', { n: e.n ?? 0 });
+    case 'sneak': return t('ls.ev.sneak');
+    case 'meal': return e.who ? t(e.reason === 'gauge' ? 'ls.ev.mealFail' : 'ls.ev.mealOk', { name: nm }) : null;
+    case 'talk': return t('ls.ev.talk', { name: nm, to });
+    case 'share': return t('ls.ev.share', { name: nm, to, items: itemsText(e.bag), items2: itemsText(e.bag2) });
+    case 'suspect': return t('ls.ev.suspect', { name: nm, to, about: e.about ? name(e.about) : '' });
+    case 'talkNo': return t('ls.ev.talkNo', { name: nm, to });
+    case 'hush': return t('ls.ev.hush', { name: nm, to });
+    case 'toilet': return t((e.n ?? 0) > 0 ? 'ls.ev.toiletShrink' : 'ls.ev.toilet', { name: nm });
     default: return null;
   }
 }
@@ -118,6 +131,8 @@ export interface LsBoardOpts {
   /** 会場の中で開いている（小部屋へは歩いて入る） */
   inHall?: boolean;
   close?: () => void;
+  /** 会場の中：調理の担当になった時、キッチンへ歩いて大きい画面を開く */
+  kitchen?: () => void;
 }
 
 const exprOf = (g: { w: number; f: number; r: number }, alive: boolean) => {
@@ -166,6 +181,9 @@ export function lsBoard(v: LsView, o: LsBoardOpts): HTMLElement {
       })));
     }
     if (m.alive && v.phase === 'appeal' && m.appeal) status.append(h('span', { class: 'ls-tag ask' }, `${o.name(m.appeal.to)}へ ${itemName(m.appeal.item)}`));
+    if (m.alive && v.phase === 'cook') status.append(h('span', { class: `ls-tag ${m.cv === undefined ? 'wait' : 'plan'}` }, m.cv === undefined ? '…' : t('ls.cook.voted')));
+    if (m.alive && v.phase === 'cookAsk' && v.cookAsk === m.id) status.append(h('span', { class: 'ls-tag ask' }, t('ls.ph.cookAsk')));
+    if (m.alive && (v.phase === 'kitchen' || v.phase === 'meal') && v.cook === m.id) status.append(h('span', { class: 'ls-tag plan food' }, t('ls.cook.tag')));
     return h('div', { class: `ls-seat${self ? ' me' : ''}${m.alive ? '' : ' gone'}` },
       line ? h('div', { class: 'ls-say' }, line) : h('div', { class: 'ls-say empty' }),
       h('div', { class: 'ls-portrait' }, h('img', { src: portraitUrl(m.id, exprOf(m.g, m.alive)), alt: '' })),
@@ -274,8 +292,45 @@ function buildAct(v: LsView, o: LsBoardOpts, el: HTMLElement) {
       el.append(h('div', { class: 'ls-row' }, button(t('ls.give.fair'), () => { L.alloc = fairAlloc(v, mine.bag); o.rerender(); }, { small: true }), button(t('ls.give.ok'), () => { L.alloc = undefined; o.act({ t: 'give', alloc }); }, { kind: 'primary', disabled: !ok })));
       return;
     }
+    case 'cook': {
+      if (me.cv !== undefined) { note('ls.declare.wait'); return; }
+      const alive = Math.max(1, v.members.filter((m) => m.alive).length);
+      const V = LS_CONF.approved.value;
+      el.append(h('div', { class: 'ls-ask' }, t('ls.cook.head', { n: v.pot })));
+      note('ls.cook.note', { ok: Math.round((v.pot * V.cook) / alive), fail: Math.round((v.pot * V.cookFail) / alive) });
+      el.append(h('div', { class: 'ls-row' },
+        button(t('ls.cook.vol'), () => o.act({ t: 'cookVote', vote: 'vol' }), { small: true, kind: 'primary' }),
+        ...mates.map((m) => button(t('ls.cook.rec', { name: o.name(m.id) }), () => o.act({ t: 'cookVote', vote: m.id }), { small: true })),
+        button(t('ls.cook.pass'), () => o.act({ t: 'cookVote', vote: 'pass' }), { small: true })));
+      return;
+    }
+    case 'cookAsk': {
+      if (v.cookAsk !== v.me) { note('ls.cook.waitAsk', { name: v.cookAsk ? o.name(v.cookAsk) : '' }); return; }
+      const by = v.members.filter((m) => m.cv === v.me).map((m) => o.name(m.id)).join('・');
+      el.append(h('div', { class: 'ls-ask' }, t('ls.cook.asked', { name: by || '…' })));
+      note('ls.cook.askNote');
+      el.append(h('div', { class: 'ls-row' }, button(t('ls.cook.yes'), () => o.act({ t: 'cookReply', yes: true }), { kind: 'primary' }), button(t('ls.cook.no'), () => o.act({ t: 'cookReply', yes: false }))));
+      return;
+    }
+    case 'kitchen': {
+      if (v.cook === v.me && !v.meal) {
+        if (o.kitchen) el.append(button(t('ls.cook.go'), () => o.kitchen!(), { kind: 'primary' }));
+        else el.append(h('div', { class: 'ls-row' }, button(t('ls.kitchen.ok'), () => o.act({ t: 'cookDo', sabotage: false }), { kind: 'primary' }), button(t('ls.kitchen.bad'), () => o.act({ t: 'cookDo', sabotage: true }))));
+        return;
+      }
+      if (v.cook && v.meal && v.meal !== 'none') note(v.meal === 'fail' ? 'ls.ev.mealFail' : 'ls.ev.mealOk', { name: o.name(v.cook) });
+      else if (v.cook) note('ls.cook.cooking', { name: o.name(v.cook) });
+      else if (v.meal === 'none') note('ls.meal.carry', { n: v.pot });
+      else note('ls.declare.wait');
+      return;
+    }
     case 'meal': {
-      el.append(h('div', { class: 'ls-note' }, v.meal === 'none' ? t('ls.meal.none') : `${t('ls.meal.pot', { n: v.pot })}　${t(v.meal === 'fail' ? 'ls.meal.fail' : 'ls.meal.ok', { n: Math.round((v.pot * (v.meal === 'fail' ? 8 : 25)) / Math.max(1, v.members.filter((m) => m.alive).length)) })}`));
+      const per = Math.round((v.pot * (v.meal === 'fail' ? LS_CONF.approved.value.cookFail : LS_CONF.approved.value.cook)) / Math.max(1, v.members.filter((m) => m.alive).length));
+      const cookEv = v.events.find((e) => e.stage === v.stage && e.kind === 'meal' && e.who);
+      el.append(h('div', { class: 'ls-note' },
+        v.meal === 'none'
+          ? (v.pot > 0 ? t('ls.meal.carry', { n: v.pot }) : t('ls.meal.none'))
+          : `${cookEv?.who ? `${t('ls.meal.by', { name: o.name(cookEv.who) })}　` : ''}${t('ls.meal.pot', { n: cookEv?.n ?? v.pot })}　${t(v.meal === 'fail' ? 'ls.meal.fail' : 'ls.meal.ok', { n: Math.round(((cookEv?.n ?? v.pot) * (v.meal === 'fail' ? LS_CONF.approved.value.cookFail : LS_CONF.approved.value.cook)) / Math.max(1, v.members.filter((m) => m.alive).length)) || per })}${v.sneak ? `　${t('ls.meal.sneak', { n: LS_CONF.provisional.sneak })}` : ''}`));
       if (me.ate) { note('ls.declare.wait'); return; }
       const bag = v.bag ?? emptyBag();
       const eat = (L.eat as Bag | undefined) ?? { ...emptyBag() };

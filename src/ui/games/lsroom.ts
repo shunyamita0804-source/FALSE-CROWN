@@ -57,6 +57,8 @@ export interface LsRoomHost {
   backToCommon: (room: LsSmallRoom) => void;
   /** 持ち時間の残り（ミリ秒） */
   left: () => number;
+  /** 仮眠室で横になっている間、壁ごしに聞こえる卓の声（段階②） */
+  wallLine?: () => string;
 }
 
 interface Inside {
@@ -72,6 +74,8 @@ interface Inside {
   el: HTMLElement;
   key: string;
   bar?: HTMLElement;
+  /** 横になったまま（壁ごしの声を聞いている）。起きるか時間切れまで */
+  lying?: { layer: Layer; text: HTMLElement; lines: string[]; next: number };
 }
 
 /** 小部屋の大画面の絵（public/assets/ui/ls/、依頼ZIP「LAST SURVIVOR 小部屋の大画面」v1） */
@@ -242,6 +246,7 @@ export function lsRooms(host: LsRoomHost) {
   async function leave() {
     if (!inside || leaving) return;
     leaving = true;
+    getUp();
     // 大きい画面を開いたまま時間切れ：そこまでに取った物は持って出る
     if (close) close.finish();
     const room = inside.room;
@@ -273,7 +278,9 @@ export function lsRooms(host: LsRoomHost) {
       say(`休養 +${conf.approved.value.rest + (r.blanket ? conf.provisional.blanket : 0)}`);
       Sound.se('confirm');
       requestRender();
+      if (host.wallLine) lieDown();
     }
+    if (inside.lying && s.t >= inside.lying.next) wallTick();
     close?.tick();
     // 扉の前で下へ歩くと出る
     const a = game.actors.hero.pos;
@@ -535,6 +542,36 @@ export function lsRooms(host: LsRoomHost) {
     render();
   }
 
+  /**
+   * 横になったまま、壁ごしに卓の声を聞く（設計書 3.13）。画面を暗くして字幕だけ。「起きる」でいつでも終われる（休養は横になった時に入っている）。
+   * 2人が密談をすれば、その気配が聞こえる。戻ると話が止まる（卓の出来事に出る）。
+   */
+  function lieDown() {
+    if (!inside || inside.lying) return;
+    const text = h('div', { class: 'ls-wall-line' }, '……');
+    const el = h('div', { class: 'ls-overlay ls-wall' }, h('div', { class: 'ls-wall-box' },
+      h('div', { class: 'ls-wall-head' }, t('ls.wall.head')),
+      h('div', { class: 'ls-wall-note' }, t('ls.wall.note')),
+      text,
+      button(t('ls.wall.up'), () => { getUp(); paint(true); }, { kind: 'primary' })));
+    const layer = openLayer(el, { name: 'lsWall', pausesClock: false, onCancel: () => { getUp(); paint(true); } });
+    inside.lying = { layer, text, lines: [], next: s.t + 1200 };
+  }
+  function wallTick() {
+    const L = inside?.lying;
+    if (!L || !host.wallLine) return;
+    L.next = s.t + 3600;
+    const line = host.wallLine();
+    if (L.lines[L.lines.length - 1] === line) return;
+    L.lines.push(line);
+    L.text.replaceChildren(...L.lines.slice(-3).map((x, i, a) => h('div', { class: i === a.length - 1 ? 'now' : 'old' }, x)));
+  }
+  function getUp() {
+    if (!inside?.lying) return;
+    closeLayer(inside.lying.layer);
+    inside.lying = undefined;
+  }
+
   function nap() {
     if (!inside || inside.doing) return;
     inside.doing = { kind: 'nap', spot: -1 };
@@ -625,6 +662,7 @@ export function lsRooms(host: LsRoomHost) {
   }
   function dispose() {
     if (close) close.finish();
+    getUp();
     if (inside) closeLayer(inside.layer);
     inside = null;
     for (const room of ['water', 'food', 'rest'] as const) {
@@ -644,5 +682,5 @@ export function lsRooms(host: LsRoomHost) {
     } else { at({ x: FUTON.x, y: FUTON.y + 1 }); nap(); }
     paint(true);
   }
-  return { enter, leave, move, resume, dispose, devAct, active: () => !!inside, room: () => inside?.room ?? null };
+  return { enter, leave, move, resume, dispose, devAct, active: () => !!inside, room: () => inside?.room ?? null, lying: () => !!inside?.lying, getUp };
 }

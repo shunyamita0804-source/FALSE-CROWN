@@ -136,7 +136,14 @@
       "pactKept": 8,
       "pactBroken": -15,
       "trueAlly": 15,
-      "cap": 90
+      "cap": 90,
+      "cookVol": 3,
+      "cookOk": 3,
+      "cookFail": -4,
+      "cookRefuse": -3,
+      "share": 5,
+      "suspect": -6,
+      "hush": -1
     },
     "ms": {
       "meet": 60000,
@@ -146,6 +153,9 @@
       "talk": 20000,
       "appeal": 20000,
       "give": 25000,
+      "cook": 15000,
+      "cookAsk": 10000,
+      "kitchen": 12000,
       "meal": 15000,
       "next": 30000,
       "skip": 10000
@@ -156,6 +166,8 @@
     },
     "foodSpots": 6,
     "blanketRate": 0.3,
-    "blanket": 10
+    "blanket": 10,
+    "sneak": 15,
+    "wcMax": 2
   }
 }

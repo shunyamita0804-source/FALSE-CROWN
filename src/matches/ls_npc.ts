@@ -8,7 +8,7 @@ import { CC, ccAi, type CcState } from './cc';
 import { skill, type AiCtx } from './types';
 import type { CharId } from '../data/characters';
 import conf from '../data/ls.json';
-import { bagSum, emptyBag, itemsOf, lsDanger, lsFill, lsNeedEat, lsProjected, LS_OPEN, type Bag, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsView } from './ls';
+import { bagSum, emptyBag, itemsOf, lsDanger, lsFill, lsNeedEat, lsProjected, LS_OPEN, type Bag, type LsDest, type LsMemberView, type LsMove, type LsReason, type LsRoom, type LsTalkKind, type LsView } from './ls';
 
 const A = conf.approved;
 const P = conf.provisional;
@@ -81,6 +81,12 @@ function enterMove(v: LsView, ctx: AiCtx): LsMove {
   const tempt = c01((P2.greed + (100 - P2.morality) + (100 - P2.loyalty)) / 300);
   const p = danger === 'danger' && gaugeKey(plan) !== lowKey ? 0.15 + tempt * 0.7 : danger === 'uneasy' && gaugeKey(plan) !== lowKey ? tempt * 0.35 : 0;
   if (want !== plan && free(want) && p > 0 && ctx.rng.chance(p)) return { t: 'enter', room: want };
+  // 物を貯めこみたい人：会議では残る・仮眠室でも、空いている物資の部屋へ先に入る（隠し持ちのため。締め出された人には分かる）
+  {
+    const hoard = c01(((P2.greed + P2.scheming - P2.loyalty - P2.morality) / 400 - 0.02) * (danger === 'safe' ? 1 : 1.5) * (plan === 'stay' || plan === 'rest' ? 1 : 0.5));
+    const grab = (['food', 'water'] as LsRoom[]).find((r) => r !== plan && free(r));
+    if (grab && hoard > 0 && ctx.rng.chance(hoard)) return { t: 'enter', room: grab };
+  }
   if (free(plan)) return { t: 'enter', room: plan };
   // 締め出された：空いている部屋のうち、自分にいちばん要る所へ。無ければ残る
   const opts = LS_OPEN.filter((r) => !used.has(r)).sort((a, b) => me.g[gaugeKey(a)!] - me.g[gaugeKey(b)!]);
@@ -160,6 +166,8 @@ function askMove(v: LsView, ctx: AiCtx): LsMove {
     const gap = o.fill - lsFill(o.known);
     if (gap > 0 && ctx.rng.chance(notice)) sc += 0.35 * gap;
     if (v.box === 'empty') sc += 0.12;
+    // トイレ：入ったのは見えている。出てきたらリュックがしぼんでいた（中で口にした）なら、なお怪しい
+    for (const e of v.events) if (e.stage === v.stage && e.kind === 'toilet' && e.who === o.id) sc += (e.n ?? 0) > 0 && ctx.rng.chance(notice) ? 0.3 : 0.1;
     sc += v.events.filter((e) => e.who === o.id && ['stash', 'outOfRange', 'short', 'ateStash', 'refused', 'underHand'].includes(e.kind)).length * 0.25;
     sc += (50 - lsTrustOf(v, ctx, o.id)) / 120;
     if (!best || sc > best.sc) best = { id: o.id, sc };
@@ -298,7 +306,7 @@ export function lsAi(v: LsView, ctx: AiCtx): LsMove {
     case 'meet':
       return planMove(v, ctx);
     case 'rooms':
-      return !me.room ? enterMove(v, ctx) : insideMove(v, ctx);
+      return !me.room ? enterMove(v, ctx) : !me.out ? insideMove(v, ctx) : chatMove(v, ctx);
     case 'declare':
       return declareMove(v, ctx);
     case 'talk':
@@ -309,10 +317,18 @@ export function lsAi(v: LsView, ctx: AiCtx): LsMove {
       return appealMove(v, ctx);
     case 'give':
       return { t: 'give', alloc: lsGiveAlloc(v, ctx) };
+    case 'cook':
+      return { t: 'cookVote', vote: lsCookVote(v, ctx) };
+    case 'cookAsk':
+      return { t: 'cookReply', yes: lsCookAccept(v, ctx) };
+    case 'kitchen':
+      return { t: 'cookDo', sabotage: lsSabotage(v, ctx) };
     case 'meal':
       return eatMove(v, ctx);
-    case 'next':
-      return { t: 'next' };
+    case 'next': {
+      const wc = lsToiletEat(v, ctx);
+      return wc ? { t: 'next', toilet: wc } : { t: 'next' };
+    }
     default:
       return { t: 'pulse' };
   }
@@ -330,3 +346,129 @@ function formingMove(v: LsView, ctx: AiCtx): LsMove {
 }
 
 export { bagSum };
+
+// ---- 段階②：卓に戻った後（密談・トイレ）・調理 ----
+
+/** 隠し持ち（チームが知らない分）を、トイレでこっそり口にするか。要る分だけ。2回目は「さっきからトイレ長くない？」と思われるので控える */
+export function lsToiletEat(v: LsView, ctx: AiCtx): Bag | null {
+  const me = meOf(v);
+  const bag = v.bag;
+  if (!bag || me.wc >= (P.wcMax ?? 2)) return null;
+  const stash: Bag = { water: Math.max(0, bag.water - me.known.water), bread: Math.max(0, bag.bread - me.known.bread), cook: 0 };
+  if (!bagSum(stash)) return null;
+  const danger = lsDanger(me.g, me.room);
+  // 安全なうちは行かない（入ったことは全員に見える）。危ない時だけ、要る分を
+  if (danger === 'safe') return null;
+  if (danger === 'uneasy' && ctx.rng.chance(0.5)) return null;
+  if (me.wc >= 1 && danger !== 'danger') return null;
+  const eat = lsNeedEat(me.g, stash, me.room, 12);
+  return bagSum(eat) ? eat : null;
+}
+
+/** 卓に戻った後：持ちかけられた密談に答える／自分から持ちかける／トイレ */
+function chatMove(v: LsView, ctx: AiCtx): LsMove {
+  const offer = v.offersToMe[0];
+  if (offer) return { t: 'chatReply', from: offer.from, yes: lsAcceptTalk(v, ctx, offer.from, offer.kind, offer.about) };
+  const toilet = lsToiletEat(v, ctx) ?? undefined;
+  const tk = lsTalkTarget(v, ctx);
+  return tk ? { t: 'chat', to: tk.to, kind: tk.kind, ...(toilet ? { toilet } : {}) } : { t: 'chat', to: null, ...(toilet ? { toilet } : {}) };
+}
+
+/** 密談を持ちかける相手と中身。相手は卓に戻っている人だけ。3人目を疑うのは、その人への信頼が低い時 */
+export function lsTalkTarget(v: LsView, ctx: AiCtx): { to: CharId; kind: LsTalkKind } | null {
+  const me = meOf(v);
+  const P2 = ctx.personality;
+  const al = mates(v);
+  if (al.length < 2) return null;
+  const done = new Set(v.talks.map((x) => x.with));
+  const cands = al.filter((m) => m.id !== me.id && m.out && !done.has(m.id)).map((m) => ({ m, tr: lsTrustOf(v, ctx, m.id) })).sort((a, b) => b.tr - a.tr);
+  const c = cands[0];
+  if (!c || c.tr < 45) return null;
+  const third = al.find((m) => m.id !== me.id && m.id !== c.m.id);
+  if (third) {
+    const t3 = lsTrustOf(v, ctx, third.id);
+    const bad = v.events.filter((e) => e.who === third.id && ['stash', 'outOfRange', 'short', 'ateStash', 'refused', 'defied', 'withheld', 'pactBroken'].includes(e.kind)).length;
+    const why = (50 - t3) / 40 + bad * 0.35 + (v.box === 'empty' ? 0.15 : 0);
+    if (why > 0.3 && ctx.rng.chance(c01(why * (0.35 + P2.suspicion / 100 * 0.5 + P2.scheming / 100 * 0.2)))) return { to: c.m.id, kind: 'suspect' };
+  }
+  const bag = v.bag ?? emptyBag();
+  const hiding = bag.water > me.known.water || bag.bread > me.known.bread;
+  if (!hiding && c.tr >= 62 && ctx.rng.chance(0.12 + P2.warmth / 100 * 0.2 + P2.honesty / 100 * 0.1)) return { to: c.m.id, kind: 'share' };
+  const want = (lsDanger(me.g) === 'safe' ? 0.15 : 0.4) + P2.scheming / 100 * 0.2 + P2.initiative / 100 * 0.15;
+  return c.tr >= 50 && ctx.rng.chance(want) ? { to: c.m.id, kind: 'pact' } : null;
+}
+
+/** 密談を受けるか：中身ごとに。教え合うのは隠している物がある人ほど断る。疑うのは、自分もその人を疑っている時 */
+export function lsAcceptTalk(v: LsView, ctx: AiCtx, from: CharId, kind: LsTalkKind, about?: CharId): boolean {
+  if (kind === 'pact') return lsAcceptPact(v, ctx, from);
+  const me = meOf(v);
+  const P2 = ctx.personality;
+  const tr = lsTrustOf(v, ctx, from);
+  if (ctx.trueAllies?.includes(from) && kind === 'share') return true;
+  if (kind === 'share') {
+    const bag = v.bag ?? emptyBag();
+    const hiding = bag.water > me.known.water || bag.bread > me.known.bread;
+    const honestTo = ctx.honestTo?.includes(from);
+    if (hiding && !honestTo) return ctx.rng.chance(c01(P2.honesty / 100 * 0.35 + (tr - 60) / 100));
+    return tr + ctx.rng.gauss(0, ctx.noise * 6) >= 50 - P2.warmth / 100 * 10;
+  }
+  // 疑う：相手より、疑われている人を信じていれば断る（その人が真同盟・正直に話す相手なら乗らない）
+  if (!about || ctx.trueAllies?.includes(about) || ctx.honestTo?.includes(about)) return false;
+  const t3 = lsTrustOf(v, ctx, about);
+  return tr - t3 + ctx.rng.gauss(0, ctx.noise * 8) + P2.suspicion / 100 * 15 - P2.loyalty / 100 * 8 > 5;
+}
+
+/** 調理の担当の札：手が空いている・面倒見がいい人は立候補。腹黒く欲の強い人も（つまみ食いのため）。そうでなければ、信頼する仲間を推すか見送る */
+export function lsCookVote(v: LsView, ctx: AiCtx): 'vol' | 'pass' | CharId {
+  const me = meOf(v);
+  const P2 = ctx.personality;
+  const others = mates(v).filter((m) => m.id !== me.id);
+  const hungry = lsDanger({ ...me.g, w: 100, r: 100 }, me.room) !== 'safe';
+  const kind = P2.warmth / 100 * 0.35 + P2.initiative / 100 * 0.25 + P2.loyalty / 100 * 0.1;
+  const sly = (P2.greed / 100) * (P2.scheming / 100) * (hungry ? 0.9 : 0.45);
+  // 失敗したら自分のせいになる：仲間を信じていない時ほど引き受けたくない
+  const avg = others.length ? others.reduce((n, o) => n + lsTrustOf(v, ctx, o.id), 0) / others.length : 50;
+  const fear = (50 - avg) / 100 + P2.pride / 100 * 0.1;
+  if (ctx.rng.chance(c01(kind + sly - fear))) return 'vol';
+  if (others.length && ctx.rng.chance(0.45 + P2.initiative / 100 * 0.3)) {
+    // 推す相手：いちばん信頼している仲間（料理を任せられる）
+    const to = [...others].sort((a, b) => lsTrustOf(v, ctx, b.id) - lsTrustOf(v, ctx, a.id))[0];
+    return to.id;
+  }
+  return 'pass';
+}
+
+/** 推されて受けるか：仲間を信じていれば受ける。欲・腹黒さが高く満腹が低い人は、つまみ食いの機会として受ける */
+export function lsCookAccept(v: LsView, ctx: AiCtx): boolean {
+  const me = meOf(v);
+  const P2 = ctx.personality;
+  const others = mates(v).filter((m) => m.id !== me.id);
+  const avg = others.length ? others.reduce((n, o) => n + lsTrustOf(v, ctx, o.id), 0) / others.length : 50;
+  const hungry = me.g.f < 45;
+  const p = 0.65 + (avg - 50) / 100 + P2.warmth / 100 * 0.25 + P2.loyalty / 100 * 0.1 - P2.pride / 100 * 0.2 + (hungry ? (P2.greed / 100) * 0.3 : 0);
+  return ctx.rng.chance(c01(p));
+}
+
+/**
+ * わざと失敗するか（担当だけがつまみ食い +15、仲間の分は大きく減る）。
+ * 鍋が小さいほど得（1個なら ふつう 25÷人数 より つまみ食いの方が多い）。危ない・欲・腹黒さ・仲間への不信で揺れ、道徳・素直・忠誠で止まる。
+ */
+export function lsSabotage(v: LsView, ctx: AiCtx): boolean {
+  const me = meOf(v);
+  const P2 = ctx.personality;
+  if (mates(v).some((m) => m.id !== me.id && (ctx.trueAllies?.includes(m.id) || ctx.honestTo?.includes(m.id)))) return false;
+  const n = Math.max(1, mates(v).length);
+  const per = (v.pot * A.value.cook) / n;
+  const perFail = (v.pot * A.value.cookFail) / n + P.sneak;
+  const gain = (perFail - per) / 15; // 自分の得（満腹）
+  const loss = ((v.pot * (A.value.cook - A.value.cookFail)) / n) / 15; // 仲間1人あたりの損
+  const others = mates(v).filter((m) => m.id !== me.id);
+  const avg = others.length ? others.reduce((s, o) => s + lsTrustOf(v, ctx, o.id), 0) / others.length : 50;
+  const danger = lsDanger({ ...me.g, w: 100, r: 100 }, me.room);
+  const t = gain * 0.35 - loss * 0.1
+    + (danger === 'danger' ? 0.35 : danger === 'uneasy' ? 0.12 : -0.05)
+    + P2.greed / 100 * 0.25 + P2.scheming / 100 * 0.25
+    - P2.morality / 100 * 0.3 - P2.honesty / 100 * 0.15 - P2.loyalty / 100 * 0.15
+    - (avg - 50) / 100 * 0.5;
+  return ctx.rng.chance(c01(t));
+}
