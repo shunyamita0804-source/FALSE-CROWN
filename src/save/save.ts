@@ -13,6 +13,7 @@ import { sweepSeats } from '../world/seats';
 import { backGames } from '../story/backgames';
 import { initFriendship } from '../core/friendship';
 import { applyOldTies } from '../core/wing';
+import { refreshFutureMains } from '../core/lineup';
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -131,6 +132,8 @@ function migrate(state: GameState, from: number): GameState {
     applyOldTies(state);
     initFriendship(state);
   }
+  // まだ始まっていない日のクラウン・マッチを今の日程に合わせる（DAY4 クラウン・サバイバル・DAY5 フォールス・ハンド、2026-12-13 本人）
+  if (state.actors?.hero) refreshFutureMains(state);
   state.version = SAVE_VERSION;
   return state;
 }

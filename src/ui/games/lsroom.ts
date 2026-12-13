@@ -1,5 +1,5 @@
 /**
- * LAST SURVIVOR の小部屋（2026-12-13 本人の決定）：歩いて探す。
+ * クラウン・サバイバルの小部屋（2026-12-13 本人の決定）：歩いて探す。
  * - 給水所：給水タンクを「調べる」と大きい画面。空の2Lペットボトルを蛇口の下に置き、「給水」を押している間だけ水が出る。
  *   1本満タンでリュックへ。今回の量を汲み終わると蛇口が止まる（止まるまで何本か分からない）。
  * - 食糧庫：棚・ロッカー・段ボールなど6か所。「調べる」と大きい画面で、手で物をどけて探し、見つけた物をタップで取る。
@@ -19,6 +19,7 @@ import { setFieldRules } from '../../world/fieldrules';
 import { ROOMS } from '../../world/maps';
 import { placeIn } from '../../world/sim';
 import { button, closeLayer, fade, h, openLayer, type Layer } from '../dom';
+import { redButton } from '../redbtn';
 import { setWorldCanvas } from '../worldcanvas';
 import { bagIcon, itemIcon, itemName, roomName } from './ls';
 
@@ -31,7 +32,8 @@ const T = 64;
 const EXIT = { x: 6, y: 6 };
 /** 給水所：蛇口の前（ここで給水タンクを調べる） */
 const TAP = { x: 6, y: 2 };
-const RACK_BOTTLES = 10;
+/** 替えのボトル（背景の棚に3本×2段。1回に汲める量は多くて5本） */
+const RACK_BOTTLES = 6;
 /** 食糧庫：調べる所（x,y は絵の場所、stand は立つ所） */
 const FOOD_SPOTS: { x: number; y: number; stand: { x: number; y: number }; kind: 'shelf' | 'rack' | 'locker' }[] = [
   { x: 2, y: 1, stand: { x: 2, y: 2 }, kind: 'shelf' },
@@ -72,30 +74,11 @@ interface Inside {
   bar?: HTMLElement;
 }
 
-/** 仮の絵（SVG）：壁付けの蛇口（クロムのハンドルに青い印）と 1L のペットボトル。正式な絵は依頼ZIP */
-const FAUCET_SVG = `<svg viewBox="0 0 320 220" xmlns="http://www.w3.org/2000/svg">
-<defs><linearGradient id="lsChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7f9"/><stop offset="0.35" stop-color="#b9c2c9"/><stop offset="0.55" stop-color="#eef2f4"/><stop offset="1" stop-color="#7d878f"/></linearGradient>
-<linearGradient id="lsChromeV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a949b"/><stop offset="0.4" stop-color="#f2f5f7"/><stop offset="0.7" stop-color="#bcc5cb"/><stop offset="1" stop-color="#6f7980"/></linearGradient></defs>
-<rect x="0" y="40" width="34" height="110" rx="6" fill="#d9d4c8"/><ellipse cx="38" cy="95" rx="14" ry="34" fill="url(#lsChromeV)"/>
-<rect x="46" y="78" width="120" height="34" rx="14" fill="url(#lsChrome)"/>
-<rect x="120" y="44" width="40" height="44" rx="8" fill="url(#lsChromeV)"/>
-<g class="ls-faucet-handle"><path d="M88 30 Q140 18 192 30 L188 44 Q140 36 92 44 Z" fill="url(#lsChrome)"/><rect x="132" y="24" width="16" height="24" rx="4" fill="url(#lsChromeV)"/><ellipse cx="140" cy="24" rx="9" ry="5" fill="#2f8fd8"/></g>
-<path d="M160 82 Q238 80 242 140 L242 186 L222 186 L222 142 Q220 104 160 108 Z" fill="url(#lsChromeV)"/>
-<rect x="218" y="184" width="28" height="12" rx="4" fill="#9aa3aa"/></svg>`;
-const PET = { bodyTop: 74, bodyBottom: 262 };
-function bottleSvg(kind: 'main' | 'spare'): string {
-  const id = `lsPet${kind}${Math.floor(Math.random() * 1e6)}`;
-  const ticks = kind === 'main' ? [0.25, 0.5, 0.75].map((f) => { const y = PET.bodyTop + (PET.bodyBottom - PET.bodyTop) * (1 - f); return `<line x1="104" x2="118" y1="${y}" y2="${y}" stroke="#ffffff" stroke-opacity="0.75" stroke-width="2"/><text x="122" y="${y + 5}" font-size="14" fill="#e8f3fb">${f === 0.5 ? '0.5L' : f === 0.25 ? '0.25' : '0.75'}</text>`; }).join('') : '';
-  return `<svg viewBox="0 0 ${kind === 'main' ? 160 : 120} 280" xmlns="http://www.w3.org/2000/svg">
-<defs><clipPath id="${id}"><path d="M44 10 h32 v18 q0 10 10 22 q26 22 26 52 v150 q0 20 -20 20 h-64 q-20 0 -20 -20 v-150 q0 -30 26 -52 q10 -12 10 -22 z"/></clipPath>
-<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/><stop offset="0.25" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="0.45" stop-color="#ffffff" stop-opacity="0.12"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.3"/></linearGradient></defs>
-<g clip-path="url(#${id})"><rect x="0" y="0" width="120" height="280" fill="#cfe3ef" fill-opacity="0.12"/>
-<rect class="ls-pet-water" x="0" y="${PET.bodyBottom}" width="120" height="0" fill="#7cc4f2" fill-opacity="0.85"/>
-<rect x="0" y="0" width="120" height="280" fill="url(#${id}g)"/>
-<g stroke="#ffffff" stroke-opacity="0.35" stroke-width="2" fill="none"><path d="M16 120 h88"/><path d="M16 150 h88"/><path d="M16 200 h88"/><path d="M16 230 h88"/></g></g>
-<path d="M44 10 h32 v18 q0 10 10 22 q26 22 26 52 v150 q0 20 -20 20 h-64 q-20 0 -20 -20 v-150 q0 -30 26 -52 q10 -12 10 -22 z" fill="none" stroke="#e8f3fb" stroke-opacity="0.85" stroke-width="3"/>
-<rect x="40" y="0" width="40" height="16" rx="4" fill="#2f6fb0"/>${ticks}</svg>`;
-}
+/** 小部屋の大画面の絵（public/assets/ui/ls/、依頼ZIP「LAST SURVIVOR 小部屋の大画面」v1） */
+const ART = (name: string) => `${import.meta.env.BASE_URL}assets/ui/ls/${name}.webp`;
+const art = (name: string, cls?: string) => h('img', { class: cls, src: ART(name), alt: '' });
+/** 替えのボトルの位置（論理 px、背景の2段の棚板に合わせる） */
+const SPARE_AT: [number, number][] = [[730, 12], [830, 12], [930, 12], [730, 152], [830, 152], [930, 152]];
 
 export function lsRooms(host: LsRoomHost) {
   const s = host.s;
@@ -188,8 +171,8 @@ export function lsRooms(host: LsRoomHost) {
     c.fillRect(T + 6, 2 * T - 54, 3 * T - 12, 46);
     for (let i = 0; i < RACK_BOTTLES; i++) {
       if (i >= left) continue;
-      const x = T + 16 + (i % 5) * 34;
-      const y = 2 * T - 52 + Math.floor(i / 5) * 22;
+      const x = T + 16 + (i % 3) * 46;
+      const y = 2 * T - 52 + Math.floor(i / 3) * 22;
       c.fillStyle = 'rgba(210,230,245,0.85)';
       c.fillRect(x, y, 18, 20);
       c.fillStyle = '#3d7fc0';
@@ -312,7 +295,7 @@ export function lsRooms(host: LsRoomHost) {
       ...(['water', 'bread', 'cook'] as const).filter((it) => p.got[it] > 0).map((it) => h('span', { class: 'ls-rhud-got' }, itemIcon(it, p.got[it]))));
   };
 
-  /** 給水タンク：下に空ボトルを置き、「給水」を押している間だけ水が出る。満タンでリュックへ */
+  /** 給水タンク：下に空ボトルを置き、赤い丸ボタンを押している間だけ水が出る。満タンでリュックへ（絵は依頼ZIP v1、配置は preview_layout.json） */
   function waterView() {
     if (!inside || close) return;
     const ins = inside;
@@ -321,29 +304,26 @@ export function lsRooms(host: LsRoomHost) {
     let filling = false;
     let last = performance.now();
     let timer: number | undefined;
+    let frame = 0;
+    let frameAt = 0;
     const layer = openLayer(el, { name: 'lsClose', pausesClock: false, onCancel: () => finish() });
     const head = h('div', { class: 'ls-close-head' });
-    const faucet = h('div', { class: 'ls-cw-faucet' });
-    faucet.innerHTML = FAUCET_SVG;
-    const stream = h('i', { class: 'ls-cw-stream' });
-    const slot = h('div', { class: 'ls-cw-slot' });
+    const faucet = h('div', { class: 'ls-cw-faucet' }, art('ls_faucet_closed', 'closed'), art('ls_faucet_open', 'open'));
+    const stream = art('ls_water_stream_1', 'ls-cw-stream');
+    const sputter = art('ls_water_sputter_1', 'ls-cw-sputter');
+    const splash = art('ls_water_splash_1', 'ls-cw-splash');
+    const water = art('ls_pet_water', 'water');
+    const bottle = h('div', { class: 'ls-cw-bottle' }, art('ls_pet_back'), water, art('ls_pet_front'), art('ls_pet_cap', 'cap'));
+    const empty = h('span', { class: 'ls-cw-empty' }, t('ls.rm.slot'));
     const spares = h('div', { class: 'ls-cw-spares' });
     const msg = h('div', { class: 'ls-close-msg' });
     const bag = h('div', { class: 'ls-cw-bagline' });
-    const red = h('button', { class: 'ls-redbtn', type: 'button' }, h('i', { class: 'ls-redbtn-ic' }), h('b', null, t('ls.rm.fillShort')));
-    const stage = h('div', { class: 'ls-cw-stage' },
-      h('div', { class: 'ls-cw-left' }, faucet, stream, slot),
-      h('div', { class: 'ls-cw-right' }, h('small', null, t('ls.rm.rack')), spares, red));
-    // 蛇口の下のボトル（SVG。水の高さだけ書き換える）
-    const bottle = h('div', { class: 'ls-cw-bottle' });
-    bottle.innerHTML = bottleSvg('main');
-    const water = () => bottle.querySelector('.ls-pet-water') as SVGRectElement | null;
+    const red = redButton(t('ls.rm.fillShort'), { icon: 'water', cls: 'ls-cw-red' });
+    const stage = h('div', { class: 'ls-cw-stage', style: `background-image:url(${ART('ls_cw_bg')})` }, faucet, empty, bottle, stream, sputter, splash, spares, red.el);
+    // 水は ls_pet_water だけを下から切る（224×392 の画素で上端 27・下端 377）
     const setLevel = (f: number) => {
-      const w = water();
-      if (!w) return;
-      const top = PET.bodyTop + (PET.bodyBottom - PET.bodyTop) * (1 - f);
-      w.setAttribute('y', String(top));
-      w.setAttribute('height', String(Math.max(0, PET.bodyBottom - top)));
+      const top = 377 - 350 * Math.max(0, Math.min(1, f));
+      water.style.clipPath = `inset(${((top / 392) * 100).toFixed(2)}% 0 ${(((392 - 377) / 392) * 100).toFixed(2)}% 0)`;
     };
     const rackLeft = () => Math.max(0, RACK_BOTTLES - hero().got.water - (ins.holding ? 1 : 0));
     const headRow = () => head.replaceChildren(h('b', null, t('ls.rm.tank')), timeTag(), button('×', () => finish(), { small: true, kind: 'ghost', cls: 'ls-x' }));
@@ -352,35 +332,47 @@ export function lsRooms(host: LsRoomHost) {
       headRow();
       faucet.classList.toggle('open', filling);
       stream.classList.toggle('on', filling);
-      slot.replaceChildren(ins.holding ? bottle : h('span', { class: 'ls-cw-empty' }, t('ls.rm.slot')));
+      splash.classList.toggle('on', filling);
+      bottle.classList.toggle('on', ins.holding);
+      bottle.classList.toggle('full', ins.holding && ins.fill >= 1);
+      empty.classList.toggle('on', !ins.holding);
       setLevel(ins.fill);
-      spares.replaceChildren(...Array.from({ length: rackLeft() }, () => {
-        const b = h('button', { class: 'ls-cw-spare', type: 'button', disabled: ins.holding });
-        b.innerHTML = bottleSvg('spare');
+      const n = rackLeft();
+      spares.replaceChildren(...SPARE_AT.slice(0, n).map(([x, y]) => {
+        const b = h('button', { class: 'ls-cw-spare', type: 'button', disabled: ins.holding, style: `left:${x}px;top:${y}px` }, art('ls_pet_spare'));
         b.addEventListener('click', () => { if (!ins.holding) { ins.holding = true; ins.fill = 0; Sound.se('select'); render(); } });
         return b;
       }));
       msg.textContent = r?.dry ? t('ls.rm.dry') : ins.holding ? t('ls.rm.holding') : t('ls.rm.pick');
-      (red as HTMLButtonElement).disabled = !ins.holding || !!r?.dry;
-      red.classList.toggle('on', filling);
+      red.setDisabled(!ins.holding || !!r?.dry);
+      red.setOn(filling);
       bag.replaceChildren(bagLine());
+    };
+    const frames = (now: number) => {
+      if (now - frameAt < 70) return;
+      frameAt = now;
+      frame = (frame + 1) % 3;
+      stream.src = ART(`ls_water_stream_${frame + 1}`);
+      splash.src = ART(`ls_water_splash_${(frame % 2) + 1}`);
     };
     const start = () => {
       const r = hero().inRoom;
       if (!r || !ins.holding || filling) return;
-      // 蛇口が止まっているか（ひねった時に分かる）
+      // 蛇口が止まっているか（ひねった時に分かる）：ゴボッと途切れて止まる
       if (r.tank <= 0) {
         if (!r.dry) { host.submit({ t: 'fill' }); host.after(); }
         faucet.classList.add('open');
-        stream.classList.add('sputter');
-        window.setTimeout(() => { stream.classList.remove('sputter'); faucet.classList.remove('open'); }, 900);
+        sputter.classList.add('on');
+        sputter.src = ART('ls_water_sputter_1');
+        window.setTimeout(() => { sputter.src = ART('ls_water_sputter_2'); }, 100);
+        window.setTimeout(() => { sputter.classList.remove('on'); faucet.classList.remove('open'); }, 400);
         Sound.se('error');
         render();
         return;
       }
       filling = true;
       last = performance.now();
-      timer = window.setInterval(step, 50);
+      timer = window.setInterval(step, 35);
       render();
     };
     const stop = () => {
@@ -394,6 +386,7 @@ export function lsRooms(host: LsRoomHost) {
       const dt = now - last;
       last = now;
       if (!filling) return;
+      frames(now);
       ins.fill = Math.min(1, ins.fill + dt / FILL_MS);
       setLevel(ins.fill);
       if (ins.fill < 1) return;
@@ -404,13 +397,15 @@ export function lsRooms(host: LsRoomHost) {
       stop();
       if (p.got.water > before) {
         Sound.se('confirm');
-        bottle.classList.add('go');
-        window.setTimeout(() => { bottle.classList.remove('go'); ins.holding = false; ins.fill = 0; render(); }, 420);
+        // キャップを閉めてから 0.12 秒待ち、リュックへ
+        bottle.classList.add('full');
+        window.setTimeout(() => bottle.classList.add('go'), 120);
+        window.setTimeout(() => { bottle.classList.remove('go'); ins.holding = false; ins.fill = 0; render(); }, 380);
       }
       requestRender();
     };
-    red.addEventListener('pointerdown', (e) => { e.preventDefault(); start(); });
-    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) red.addEventListener(ev, stop);
+    red.el.addEventListener('pointerdown', (e) => { e.preventDefault(); start(); });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) red.el.addEventListener(ev, stop);
     panel.append(head, stage, h('div', { class: 'ls-close-foot' }, bag, msg));
     function finish() {
       stop();
@@ -432,7 +427,13 @@ export function lsRooms(host: LsRoomHost) {
     locker: ['cloth', 'helmet', 'toolbox', 'boots', 'bag'],
     closet: ['futon', 'pillow', 'box', 'cloth', 'paper'],
   };
-  const CLUTTER_POS = [[8, 7], [40, 7], [72, 7], [22, 53], [56, 53]];
+  /** がらくたの位置（論理 px の左端。上の段 3 つ・下の段 2 つ）と棚板の上面（背景 1136×400 の座標） */
+  const CLUTTER_X = [115, 483, 851, 299, 667];
+  const JUNK = { w: 170, h: 104 };
+  const shelfY = (kind: string, i: number) => (i < 3 ? (kind === 'closet' ? 184 : 160) : 374);
+  /** 見つけた物の絵（乾パン2種・調理する物3種は場所ごとに決まる） */
+  const unitArt = (u: LsItem | 'blanket', seed: number) =>
+    u === 'blanket' ? 'ls_item_blanket' : u === 'water' ? 'ls_item_water' : u === 'bread' ? ['ls_item_bread_can', 'ls_item_bread_bag'][seed % 2] : ['ls_item_cook_meat', 'ls_item_cook_fish', 'ls_item_cook_egg'][seed % 3];
   function spotView(spot: number) {
     if (!inside || close) return;
     const ins = inside;
@@ -445,9 +446,9 @@ export function lsRooms(host: LsRoomHost) {
     for (const it of LS_ITEMS) for (let k = 0; k < sp.bag[it]; k++) units.push(it);
     if (sp.blanket) units.push('blanket');
     const junk = CLUTTER[kind];
-    const under: (LsItem | 'blanket')[][] = junk.map(() => []);
+    const under: { u: LsItem | 'blanket'; a: string }[][] = junk.map(() => []);
     let x = (s.stage * 131 + spot * 17 + ins.room.length * 7) >>> 0;
-    for (const u of units) { x = (x * 1103515245 + 12345) >>> 0; under[(x >>> 8) % junk.length].push(u); }
+    for (const u of units) { x = (x * 1103515245 + 12345) >>> 0; under[(x >>> 8) % junk.length].push({ u, a: unitArt(u, x >>> 16) }); }
     const moved = junk.map(() => false);
     const taken: Bag = emptyBag();
     let blanket = false;
@@ -455,27 +456,26 @@ export function lsRooms(host: LsRoomHost) {
     const panel = h('div', { class: `ls-close spot ${kind}` });
     const el = h('div', { class: 'ls-overlay' }, panel);
     const layer = openLayer(el, { name: 'lsClose', pausesClock: false, onCancel: () => finish() });
-    const hand = h('div', { class: 'ls-cf-hand' }, '✋');
-    const field = h('div', { class: `ls-cf-stage ${kind}` });
+    const hand = h('div', { class: 'ls-cf-hand' }, art('ls_hand_open', 'open'), art('ls_hand_grab', 'grab'));
+    const field = h('div', { class: 'ls-cf-stage', style: `background-image:url(${ART(`ls_cf_bg_${kind === 'closet' ? 'closet' : kind}`)})` });
     const head = h('div', { class: 'ls-close-head' });
     const msg = h('div', { class: 'ls-close-msg' });
     const foot = h('div', { class: 'ls-close-foot' });
     const title = t(`ls.rm.spot.${kind}`);
+    const box = (i: number) => `left:${CLUTTER_X[i]}px;top:${shelfY(kind, i) - JUNK.h + 2}px`;
     const headRow = () => head.replaceChildren(h('b', null, title), timeTag(), button(t('ls.rm.done'), () => finish(), { small: true, kind: 'primary' }));
     const render = () => {
       headRow();
       field.replaceChildren(...junk.map((c, i) => {
-        const [lx, ly] = CLUTTER_POS[i];
-        const pos = `left:${lx}%;top:${ly}%`;
         if (!moved[i]) {
-          const b = h('button', { class: `ls-cf-junk ${c}`, type: 'button', style: pos }, h('small', null, t(`ls.rm.junk.${c}`)));
+          const b = h('button', { class: 'ls-cf-junk', type: 'button', style: box(i), 'aria-label': t(`ls.rm.junk.${c}`) }, art(`ls_junk_${c}`));
           b.addEventListener('click', () => dig(i));
           return b;
         }
         const left = under[i];
-        if (!left.length) return h('div', { class: 'ls-cf-none', style: pos }, t('ls.rm.nothing'));
-        return h('div', { class: 'ls-cf-found', style: pos }, ...left.map((u, k) => {
-          const b = h('button', { class: `ls-cf-item ${u}`, type: 'button' }, u === 'blanket' ? h('i', { class: 'ls-ic-blanket' }) : itemIcon(u), h('small', null, u === 'blanket' ? t('ls.rm.blanket') : itemName(u)));
+        if (!left.length) return h('div', { class: 'ls-cf-none', style: box(i) }, art('ls_cf_nothing'), h('small', null, t('ls.rm.nothing')));
+        return h('div', { class: `ls-cf-found n${Math.min(3, left.length)}`, style: box(i) }, ...left.map((o, k) => {
+          const b = h('button', { class: `ls-cf-item ${o.u}`, type: 'button' }, art(o.a), h('small', null, o.u === 'blanket' ? t('ls.rm.blanket') : itemName(o.u)));
           b.addEventListener('click', () => pick(i, k));
           return b;
         }));
@@ -485,28 +485,34 @@ export function lsRooms(host: LsRoomHost) {
       msg.textContent = found.length ? t('ls.rm.took', { items: found.join('・') }) : t('ls.rm.digHint');
       foot.replaceChildren(bagLine());
     };
+    // 手：がらくたの下の真ん中へ動き、つかんで横へどかす
     const dig = (i: number) => {
       if (busy || moved[i]) return;
       busy = true;
-      const [lx, ly] = CLUTTER_POS[i];
-      hand.style.left = `${lx + 4}%`;
-      hand.style.top = `${ly + 4}%`;
-      hand.classList.add('grab');
+      hand.style.left = `${CLUTTER_X[i] + JUNK.w / 2 - 48}px`;
+      hand.style.top = `${shelfY(kind, i) - 70}px`;
       Sound.se('select');
+      const target = field.children[i] as HTMLElement | undefined;
+      window.setTimeout(() => {
+        hand.classList.add('grab');
+        target?.classList.add('away');
+      }, 300);
       window.setTimeout(() => {
         hand.classList.remove('grab');
+        hand.style.left = '';
+        hand.style.top = '';
         moved[i] = true;
         busy = false;
         if (under[i].length) Sound.se('confirm');
         render();
-      }, 650);
+      }, 680);
     };
     const pick = (i: number, k: number) => {
-      const u = under[i][k];
-      if (!u) return;
+      const o = under[i][k];
+      if (!o) return;
       under[i].splice(k, 1);
-      if (u === 'blanket') blanket = true;
-      else taken[u]++;
+      if (o.u === 'blanket') blanket = true;
+      else taken[o.u]++;
       Sound.se('confirm');
       render();
     };

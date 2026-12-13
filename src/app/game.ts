@@ -1398,7 +1398,7 @@ async function step(s: GameState): Promise<boolean> {
         if (!s.match || s.match.id !== 'cq' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'cq', aliveIds(s), 'main', mainOpts(s, 'cq')); }
         await cqBriefing(s.match);
       } else if (mainMatchId(s, s.day) === 'ls') {
-        // LAST SURVIVOR（DAY4 のクラウン・マッチ、2026-12-13 本人の設計書 OK。docs/ls.md）
+        // クラウン・サバイバル（DAY4 のクラウン・マッチ、2026-12-13 本人の設計書 OK。docs/ls.md）
         if (!s.match || s.match.id !== 'ls' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'ls', aliveIds(s), 'main', mainOpts(s, 'ls')); }
         await lsBriefing(s.match);
       } else if (mainMatchId(s, s.day) === 'cc') {

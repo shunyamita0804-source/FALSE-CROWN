@@ -1,4 +1,4 @@
-/* LAST SURVIVOR（docs/ls.md）：段階①の仮の絵。正式な絵は依頼ZIP 5〜7 */
+/* クラウン・サバイバル（docs/ls.md）：段階①の仮の絵。正式な絵は依頼ZIP 5〜7 */
 .ls-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(4, 8, 14, 0.55); z-index: 40; box-sizing: border-box; padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(14px + var(--safe-left)); }
 .ls-overlay > .ls-board, .ls-overlay > .ls-room, .ls-overlay > .ls-dead { max-height: 100%; max-width: 100%; }
 .ls-board { box-sizing: border-box; width: min(1568px, 100%); background: linear-gradient(180deg, #17202b, #0d131b); border: 3px solid #6d7f8f; border-radius: 19px; color: #e8edf2; padding: 8px 16px 9.5px; display: flex; flex-direction: column; gap: 6.5px; font-size: 21px; overflow: hidden; }
@@ -131,76 +131,59 @@
 .ls-rhud-hold { touch-action: none; user-select: none; -webkit-user-select: none; }
 .ls-rhud-hold.off { opacity: 0.45; }
 .ls-rhud-hold:active { filter: brightness(1.2); }
-/* 大きい画面（給水タンク・棚や箱の中）。仮の絵：CSS の形。正式は依頼ZIP「小部屋4つ」 */
-.ls-close { box-sizing: border-box; width: min(1180px, 100%); max-height: 100%; background: #101820; border: 3px solid #5d6d7d; border-radius: 20px; padding: 14px 22px; color: #e8edf2; display: flex; flex-direction: column; gap: 10px; font-size: 22px; }
+/* 大きい画面（給水タンク・棚や箱の中）。絵は依頼ZIP「LAST SURVIVOR 小部屋の大画面」v1（public/assets/ui/ls/） */
+.ls-close { box-sizing: border-box; width: min(1190px, 100%); max-height: 100%; background: #101820; border: 3px solid #5d6d7d; border-radius: 20px; padding: 14px 22px; color: #e8edf2; display: flex; flex-direction: column; gap: 10px; font-size: 22px; }
 .ls-close-head { display: flex; align-items: center; gap: 18px; font-size: 28px; }
 .ls-close-head .ls-rhud-time { margin-left: auto; }
 .ls-close-msg { color: #cfd8e0; text-align: center; min-height: 32px; }
 .ls-close-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .ls-close-bag { display: flex; align-items: center; gap: 12px; }
 .ls-close-foot .ls-rhud-hold { min-height: 84px; min-width: 300px; font-size: 26px; }
-/* 給水（本人のスケッチ 12-13：左上から蛇口、真下にボトル、右に替えのボトル、右下に赤い丸ボタン） */
-.ls-cw-stage { position: relative; height: 470px; display: flex; gap: 18px; border-radius: 14px; overflow: hidden; background: linear-gradient(180deg, #c9c3b6 0 62%, #8f8a80 62% 63%, #5b5852 63%); }
-.ls-cw-stage::before { content: ''; position: absolute; inset: 0 0 37% 0; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 46px), repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 92px); pointer-events: none; }
-.ls-cw-left { position: relative; flex: 0 0 56%; }
-.ls-cw-faucet { position: absolute; left: 6%; top: 6px; width: 340px; height: 234px; }
-.ls-cw-faucet svg { width: 100%; height: 100%; }
-.ls-cw-faucet .ls-faucet-handle { transform-origin: 140px 34px; transition: transform 0.25s; }
-.ls-cw-faucet.open .ls-faucet-handle { transform: rotate(-28deg); }
-.ls-cw-stream { position: absolute; left: calc(6% + 249px); top: 222px; width: 14px; height: 0; background: linear-gradient(90deg, rgba(160, 210, 245, 0.55), rgba(225, 245, 255, 0.95) 45%, rgba(130, 195, 240, 0.6)); border-radius: 7px; transition: height 0.12s; z-index: 2; }
-.ls-cw-stream.on { height: 80px; animation: ls-flow 0.2s linear infinite; }
-.ls-cw-stream.sputter { height: 22px; width: 10px; animation: ls-sputter 0.15s steps(2) 6; }
-@keyframes ls-flow { 0% { opacity: 0.8; } 50% { opacity: 1; } 100% { opacity: 0.8; } }
-@keyframes ls-sputter { 0% { opacity: 1; } 100% { opacity: 0; } }
-.ls-cw-slot { position: absolute; left: calc(6% + 196px); bottom: 14px; width: 160px; height: 196px; display: flex; align-items: flex-end; justify-content: center; }
-.ls-cw-empty { color: #3a3a3a; font-size: 20px; text-align: center; border: 3px dashed rgba(0, 0, 0, 0.3); border-radius: 14px; padding: 50px 10px; width: 120px; }
-.ls-cw-bottle { width: 112px; height: 196px; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.35)); }
-.ls-cw-bottle svg { width: 100%; height: 100%; overflow: visible; }
-.ls-cw-bottle.go { animation: ls-tobag 0.42s ease-in forwards; }
-@keyframes ls-tobag { to { transform: translate(-300px, 220px) scale(0.25); opacity: 0; } }
-.ls-cw-right { position: relative; flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 14px 12px 0 0; }
-.ls-cw-right small { color: #2a2a2a; font-size: 18px; }
-.ls-cw-spares { display: grid; grid-template-columns: repeat(5, 70px); gap: 4px 8px; align-content: start; }
-.ls-cw-spare { width: 70px; height: 118px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.3)); }
-.ls-cw-spare svg { width: 100%; height: 100%; }
-.ls-cw-spare:disabled { opacity: 0.45; }
+/* 給水（本人のスケッチ 12-13：左上から蛇口、真下にボトル、右に替えのボトル、右下に赤い丸ボタン）。絵は依頼ZIP v1、座標は preview_layout.json（論理 px） */
+.ls-cw-stage { position: relative; flex: 0 0 auto; width: 1136px; height: 470px; align-self: center; border-radius: 14px; overflow: hidden; background: #c9c3b6 0 0 / 100% 100% no-repeat; }
+.ls-cw-stage img { position: absolute; pointer-events: none; -webkit-user-drag: none; }
+.ls-cw-faucet { position: absolute; left: 60px; top: 8px; width: 340px; height: 234px; z-index: 3; }
+.ls-cw-faucet img { inset: 0; width: 100%; height: 100%; }
+.ls-cw-faucet .open, .ls-cw-faucet.open .closed { opacity: 0; }
+.ls-cw-faucet.open .open { opacity: 1; }
+.ls-cw-stage .ls-cw-stream { left: 297px; top: 224px; width: 24px; height: 41px; z-index: 2; opacity: 0; }
+.ls-cw-stage .ls-cw-stream.on { opacity: 1; }
+.ls-cw-stage .ls-cw-sputter { left: 297px; top: 224px; width: 24px; height: 40px; z-index: 2; opacity: 0; }
+.ls-cw-stage .ls-cw-sputter.on { opacity: 1; }
+.ls-cw-stage .ls-cw-splash { left: 269px; top: 246px; width: 80px; height: 40px; z-index: 4; opacity: 0; }
+.ls-cw-stage .ls-cw-splash.on { opacity: 0.9; }
+.ls-cw-empty { position: absolute; left: 253px; top: 256px; width: 112px; height: 196px; box-sizing: border-box; display: none; align-items: center; justify-content: center; text-align: center; color: #3a3a3a; font-size: 20px; border: 3px dashed rgba(0, 0, 0, 0.3); border-radius: 18px; padding: 8px; }
+.ls-cw-empty.on { display: flex; }
+.ls-cw-bottle { position: absolute; left: 253px; top: 256px; width: 112px; height: 196px; display: none; z-index: 1; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.3)); }
+.ls-cw-bottle.on { display: block; }
+.ls-cw-bottle img { inset: 0; width: 100%; height: 100%; }
+.ls-cw-bottle .cap { opacity: 0; }
+.ls-cw-bottle.full .cap { opacity: 1; }
+.ls-cw-bottle.go { animation: ls-tobag 0.24s ease-in forwards; }
+@keyframes ls-tobag { to { transform: translate(-220px, 240px) scale(0.25); opacity: 0; } }
+.ls-cw-spare { position: absolute; width: 70px; height: 118px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.3)); }
+.ls-cw-spare img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ls-cw-spare:disabled { opacity: 0.5; cursor: default; }
+.ls-cw-stage .fc-redbtn { position: absolute; left: 920px; top: 288px; z-index: 5; }
 .ls-cw-bagline { flex: 0 0 auto; }
 .ls-close.water .ls-close-msg { text-align: right; flex: 1; }
-/* 赤い丸ボタン（本人の好み 12-13：決定・押す操作は丸い赤ボタン） */
-.ls-redbtn { position: absolute; right: 22px; bottom: 18px; width: 176px; height: 176px; border-radius: 50%; border: 5px solid #e9c46a; background: radial-gradient(circle at 50% 32%, #ff6a4a, #c8231a 55%, #6e0c08 100%); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 30px; font-weight: 800; letter-spacing: 0.08em; text-shadow: 0 2px 4px #000; box-shadow: 0 0 0 6px rgba(255, 80, 40, 0.25), 0 0 28px rgba(255, 70, 30, 0.65), inset 0 4px 10px rgba(255, 255, 255, 0.35), inset 0 -12px 22px rgba(0, 0, 0, 0.45); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; z-index: 3; }
-.ls-redbtn-ic { width: 38px; height: 50px; background: radial-gradient(circle at 50% 70%, #bfe6ff, #5fb0ea); border-radius: 50% 50% 50% 50% / 62% 62% 40% 40%; transform: rotate(180deg); box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.2); }
-.ls-redbtn.on { transform: scale(0.95); box-shadow: 0 0 0 10px rgba(255, 80, 40, 0.35), 0 0 40px rgba(255, 90, 40, 0.9), inset 0 6px 14px rgba(0, 0, 0, 0.4); }
-.ls-redbtn:disabled { filter: grayscale(0.85) brightness(0.55); box-shadow: inset 0 -12px 22px rgba(0, 0, 0, 0.45); }
-/* 棚・箱の中 */
-.ls-cf-stage { position: relative; height: 400px; border-radius: 14px; overflow: hidden; background: linear-gradient(180deg, #3a2c1c, #2a2016); box-shadow: inset 0 0 0 10px #5a4630; }
-.ls-cf-stage.locker { background: linear-gradient(180deg, #3b464e, #262e34); box-shadow: inset 0 0 0 10px #5b6a74; }
-.ls-cf-stage.rack { background: linear-gradient(180deg, #4a3520, #33241a); box-shadow: inset 0 0 0 10px #6b4f2f; }
-/* 棚板（2段） */
-.ls-cf-stage::before, .ls-cf-stage::after { content: ''; position: absolute; left: 10px; right: 10px; height: 16px; background: linear-gradient(180deg, #7a6044, #4a3826); box-shadow: 0 6px 8px rgba(0, 0, 0, 0.45); }
-.ls-cf-stage::before { top: 40%; }
-.ls-cf-stage::after { bottom: 10px; }
-.ls-cf-stage.locker::before, .ls-cf-stage.locker::after { background: linear-gradient(180deg, #8a98a2, #5b6a74); }
-.ls-cf-stage.closet::before { top: 46%; }
-.ls-cf-stage.closet { background: linear-gradient(180deg, #3e3428, #2a231a); box-shadow: inset 0 0 0 10px #8a7458; }
-.ls-cf-junk { position: absolute; width: 170px; height: 104px; border: 0; border-radius: 14px; color: #e8edf2; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; cursor: pointer; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35); }
-.ls-cf-junk small { font-size: 22px; background: rgba(0, 0, 0, 0.45); padding: 1px 8px; border-radius: 8px; }
-.ls-cf-junk.can { background: radial-gradient(circle at 35% 30%, #c9ced2, #7c858c); border-radius: 40px; width: 120px; }
-.ls-cf-junk.cloth { background: linear-gradient(135deg, #7a6a8a, #4f4560); border-radius: 30px 10px 40px 14px; }
-.ls-cf-junk.paper { background: repeating-linear-gradient(0deg, #d8d2c2 0 10px, #b9b2a2 10px 12px); color: #222; }
-.ls-cf-junk.box { background: linear-gradient(180deg, #b08a55, #8a6a3f); }
-.ls-cf-junk.helmet { background: radial-gradient(circle at 40% 30%, #ffe27a, #d9a520); border-radius: 80px 80px 14px 14px; width: 140px; color: #222; }
-.ls-cf-junk.toolbox { background: linear-gradient(180deg, #c8342a, #8a1f18); border-radius: 10px; }
-.ls-cf-junk.boots { background: linear-gradient(180deg, #3a3a3a, #1e1e1e); border-radius: 12px 30px 8px 8px; width: 130px; }
-.ls-cf-junk.cushion { background: repeating-radial-gradient(circle at 20% 30%, #e8e8e8 0 6px, #cfcfcf 6px 12px); color: #222; }
-.ls-cf-junk.futon { background: repeating-linear-gradient(90deg, #8b8fb0 0 14px, #6f7396 14px 28px); width: 200px; border-radius: 18px; }
-.ls-cf-junk.pillow { background: radial-gradient(ellipse at 50% 40%, #f2efe6, #c9c3b4); border-radius: 40px; width: 140px; color: #222; }
-.ls-cf-junk.bag { background: linear-gradient(180deg, #c8a878, #9a7c50); border-radius: 20px 20px 10px 10px; width: 140px; }
-.ls-cf-none { position: absolute; width: 170px; height: 104px; display: flex; align-items: center; justify-content: center; color: #8a949c; font-size: 22px; border: 2px dashed rgba(255, 255, 255, 0.12); border-radius: 14px; }
-.ls-cf-found { position: absolute; width: 230px; min-height: 104px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
-.ls-cf-item { display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(255, 236, 180, 0.16); border: 2px solid #ffe2a8; border-radius: 14px; padding: 8px 12px; color: #ffe2a8; cursor: pointer; animation: ls-pop 0.35s ease-out; }
-.ls-cf-item .ls-item { transform: scale(3.6); margin: 30px 34px 24px; }
-.ls-cf-item small { font-size: 24px; }
-.ls-ic-blanket { display: block; width: 54px; height: 34px; margin: 6px; background: repeating-linear-gradient(45deg, #9aa0c8 0 8px, #7c82aa 8px 16px); border-radius: 8px; }
-.ls-cf-hand { position: absolute; left: 46%; top: 80%; font-size: 64px; line-height: 1; pointer-events: none; transition: left 0.3s ease, top 0.3s ease; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5)); z-index: 2; }
-.ls-cf-hand.grab { animation: ls-grab 0.35s ease-in-out 0.3s 1; }
-@keyframes ls-grab { 0% { transform: rotate(0); } 50% { transform: rotate(-25deg) translateY(10px); } 100% { transform: rotate(0); } }
+/* 棚・ロッカー・押し入れの中（背景 1136×400、棚板の上面 上段160／押し入れ184・下段374） */
+.ls-cf-stage { position: relative; flex: 0 0 auto; width: 1136px; height: 400px; align-self: center; border-radius: 14px; overflow: hidden; background: #2a2016 center / 100% 100% no-repeat; }
+.ls-cf-stage img { pointer-events: none; -webkit-user-drag: none; }
+.ls-cf-junk { position: absolute; width: 170px; height: 104px; padding: 0; border: 0; background: none; cursor: pointer; }
+.ls-cf-junk img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.45)); }
+.ls-cf-junk.away { animation: ls-away 0.34s ease-in forwards; }
+@keyframes ls-away { 65% { transform: translateX(90px); opacity: 1; } 100% { transform: translateX(90px); opacity: 0; } }
+.ls-cf-none { position: absolute; width: 170px; height: 104px; display: flex; align-items: flex-end; justify-content: center; }
+.ls-cf-none img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.85; }
+.ls-cf-none small { position: relative; color: #c9b9a0; font-size: 20px; background: rgba(0, 0, 0, 0.4); padding: 0 8px; border-radius: 8px; margin-bottom: 30px; }
+.ls-cf-found { position: absolute; width: 170px; margin-left: -60px; padding: 0 60px; height: 104px; display: flex; gap: 4px; align-items: flex-end; justify-content: center; overflow: visible; z-index: 1; }
+.ls-cf-item { position: relative; flex: 0 0 auto; width: 160px; height: 160px; padding: 0; border: 0; background: none; cursor: pointer; animation: ls-pop 0.35s ease-out; transform-origin: bottom; }
+.ls-cf-found.n2 .ls-cf-item { width: 124px; height: 124px; }
+.ls-cf-found.n3 .ls-cf-item { width: 100px; height: 100px; }
+.ls-cf-item img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 0 10px rgba(255, 226, 168, 0.55)) drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5)); }
+.ls-cf-item small { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); white-space: nowrap; font-size: 18px; color: #ffe2a8; background: rgba(0, 0, 0, 0.6); padding: 0 8px; border-radius: 8px; }
+.ls-cf-hand { position: absolute; left: 1024px; top: 300px; width: 96px; height: 96px; pointer-events: none; transition: left 0.3s ease, top 0.3s ease; z-index: 3; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.5)); }
+.ls-cf-hand img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ls-cf-hand .grab, .ls-cf-hand.grab .open { opacity: 0; }
+.ls-cf-hand.grab .grab { opacity: 1; }

@@ -1,5 +1,5 @@
 /**
- * LAST SURVIVOR（DAY4 のクラウン・マッチ、id ls。設計書 v2 は docs/ls.md）。
+ * クラウン・サバイバル（旧称 LAST SURVIVOR。DAY4 のクラウン・マッチ、id ls。設計書 v2 は docs/ls.md）。
  *
  * 9人が3人×3チームで仮想空間の部屋を奥へ進む。物資は足りず、全員は生き残れない。
  * 順位は「何ステージ目まで生きたか」。3チームは同じ場面を同時に進む（12-13 本人）。
@@ -19,7 +19,8 @@ import conf from '../data/ls.json';
 import { lsAi } from './ls_npc';
 
 export const LS_CONF = conf;
-export const LS_NAME = 'LAST SURVIVOR';
+/** 競技名（2026-12-13 本人：LAST SURVIVOR → クラウン・サバイバル。英語は CROWN SURVIVAL） */
+export const LS_NAME = 'クラウン・サバイバル';
 export const LS_STAGES = conf.approved.stages;
 
 export type LsItem = 'water' | 'bread' | 'cook';
@@ -660,7 +661,7 @@ function eatInto(p: LsPerson, eat: Bag) {
 }
 
 export function lsSubmit(s: LsState, id: CharId, m: LsMove): void {
-  if (!lsValid(s, id, m)) throw new Error(`LAST SURVIVOR: 出せない手 ${id} ${m?.t}`);
+  if (!lsValid(s, id, m)) throw new Error(`クラウン・サバイバル: 出せない手 ${id} ${m?.t}`);
   s.seq++;
   if (m.t === 'pulse') return;
   if (m.t === 'form') {
@@ -1060,7 +1061,7 @@ export const LS: MatchEngine<LsState, LsMove, LsView> = {
     'チームの全員が会議どおりの部屋に入り、申告も本当だったら、次のステージに水1本の補給箱が届きます。誰か1人でも背いた・隠した時は空の箱です（誰のせいかは分かりません）。',
   ],
   init(players, r, opts) {
-    if (players.length !== 9) throw new Error('LAST SURVIVOR は9人専用です');
+    if (players.length !== 9) throw new Error('クラウン・サバイバルは9人専用です');
     const f = CC.init(players, r, opts);
     return {
       version: 1,

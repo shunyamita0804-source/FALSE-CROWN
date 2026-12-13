@@ -1,5 +1,5 @@
 /**
- * LAST SURVIVOR（DAY4 のクラウン・マッチ、docs/ls.md）：決まりと、CPU だけの対戦の数字（LS_SIM=100 で 100 試合）。
+ * クラウン・サバイバル（DAY4 のクラウン・マッチ、docs/ls.md）：決まりと、CPU だけの対戦の数字（LS_SIM=100 で 100 試合）。
  */
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
@@ -60,7 +60,7 @@ function enterAll(s: LsState) {
   for (const id of s.players) if (s.p[id].alive && !s.p[id].out) LS.submit(s, id, { t: 'leave', eat: emptyBag() });
 }
 
-describe('LAST SURVIVOR：決まり', () => {
+describe('クラウン・サバイバル：決まり', () => {
   it('チームがそろうとステージ1の会議になり、ゲージは60から', () => {
     const s = formed(1);
     expect(s.phase).toBe('meet');
@@ -198,7 +198,7 @@ describe('LAST SURVIVOR：決まり', () => {
   });
 });
 
-describe('LAST SURVIVOR：CPU だけの対戦', () => {
+describe('クラウン・サバイバル：CPU だけの対戦', () => {
   const N = Number(process.env.LS_SIM ?? 40);
   it(`${N} 試合：必ず終わる。数字を出す`, () => {
     const died: number[] = Array(LS_STAGES + 2).fill(0);

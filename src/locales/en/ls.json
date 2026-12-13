@@ -1,5 +1,5 @@
 {
-  "eng.ls.name": "LAST SURVIVOR",
+  "eng.ls.name": "Crown Survival",
   "eng.ls.summary": "3人で物資を分け合い、仮想空間の奥へ。何ステージ目まで生き残ったかで順位が決まる。",
   "eng.ls.stage": "ステージ {n}",
   "ls.intro": "9人が3人ずつのチームで、仮想空間の部屋を奥へ進みます。物資は全員分はありません。",
@@ -138,7 +138,7 @@
   "ls.whisper.hint": "次の分配で互いに優先する約束（守らなくてもよい）",
   "ls.dead.head": "あなたは倒れた",
   "ls.dead.note": "チームの残りを見守るか、結果まで早送りできます。",
-  "ls.result.head": "LAST SURVIVOR 結果",
+  "ls.result.head": "Crown Survival results",
   "ls.result.survived": "最後まで生き残った",
   "ls.result.died": "ステージ {n} で倒れた",
   "ls.skip.next": "次の場面",

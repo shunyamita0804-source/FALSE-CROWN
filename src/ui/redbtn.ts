@@ -1,0 +1,34 @@
+/**
+ * 赤い丸の決定ボタン（本人の好み 12-13：「コマンドの決定ボタンはこういう丸い赤ボタンが好き」）。
+ * 土台・記号・文字を分けて重ねる：記号は上 6 割、白い文字は下 1/4。押している間は後ろで赤い光が脈打つ。
+ * 絵は public/assets/ui/button/redbtn/（依頼ZIP「LAST SURVIVOR 小部屋の大画面」R 群）。
+ */
+import './redbtn.css';
+import { h } from './dom';
+
+const ART = (name: string) => `${import.meta.env.BASE_URL}assets/ui/button/redbtn/ui_redbtn_${name}.webp`;
+
+export interface RedButton {
+  el: HTMLButtonElement;
+  /** 押している見た目（長押しの間など） */
+  setOn: (on: boolean) => void;
+  setDisabled: (off: boolean) => void;
+}
+
+/** icon は 'water' など（ui_redbtn_ic_<icon>）。size は表示の直径（論理 px、既定 176） */
+export function redButton(label: string, opts: { icon?: string; size?: number; cls?: string } = {}): RedButton {
+  const size = opts.size ?? 176;
+  const el = h('button', { class: `fc-redbtn${opts.cls ? ` ${opts.cls}` : ''}`, type: 'button', style: `--rb:${size}px` },
+    h('img', { class: 'fc-redbtn-glow', src: ART('glow'), alt: '' }),
+    h('img', { class: 'fc-redbtn-base idle', src: ART('idle'), alt: '' }),
+    h('img', { class: 'fc-redbtn-base pressed', src: ART('pressed'), alt: '' }),
+    h('img', { class: 'fc-redbtn-base disabled', src: ART('disabled'), alt: '' }),
+    opts.icon ? h('img', { class: 'fc-redbtn-ic', src: ART(`ic_${opts.icon}`), alt: '' }) : null,
+    h('b', { class: 'fc-redbtn-label' }, label),
+  ) as HTMLButtonElement;
+  return {
+    el,
+    setOn: (on) => el.classList.toggle('on', on),
+    setDisabled: (off) => { el.disabled = off; },
+  };
+}
