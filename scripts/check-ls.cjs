@@ -1,0 +1,92 @@
+// LAST SURVIVOR（docs/ls.md）のブラウザ確認。iPhone 横画面相当（IPHONE=1 で 932×430）。実機ではない。
+// npm run build → IPHONE=1 sh scripts/with-preview.sh node scripts/check-ls.cjs /tmp/ls-check
+const { chromium } = require('playwright'), fs = require('node:fs');
+const { newPhoneContext, offscreen } = require('./iphone.cjs');
+(async () => {
+  const out = process.argv[2] || '/tmp/ls-check'; fs.mkdirSync(out, { recursive: true });
+  const browser = await chromium.launch();
+  const page = await (await newPhoneContext(browser, { deviceScaleFactor: 1 })).newPage(), errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const snap = () => page.evaluate(() => { const G = window.__fc.G, s = G.state?.match?.state; return { phase: G.state?.phase, id: G.state?.match?.id, ls: s ? { t: s.t, inv: s.formation?.invites?.length, groups: s.formation?.groups?.map((g) => g.length), phase: s.phase, stage: s.stage, teams: s.teams?.length, hero: s.p?.hero ? { alive: s.p.hero.alive, plan: s.p.hero.plan, out: s.p.hero.out, room: s.p.hero.room } : null } : null, pos: G.state?.actors.hero.pos, top: window.__fc.layer().top, hall: !!G.hall }; });
+  const tick = async (n = 20) => { await page.evaluate((n) => { for (let k = 0; k < n; k++) window.__fc.G.tick(100); }, n); await page.waitForTimeout(40); };
+  const tap = async (re, required = true) => { for (let k = 0; k < 5; k++) { const loc = page.getByRole('button', { name: re }); for (let i = (await loc.count()) - 1; i >= 0; i--) { const e = loc.nth(i); if ((await e.isVisible().catch(() => false)) && (await e.isEnabled().catch(() => false))) { try { await e.tap(); return true; } catch (error) { if (!/attached|intercepts|stable/.test(String(error))) throw error; } } } await page.waitForTimeout(120); } if (required) throw Error('button unavailable ' + re); return false; };
+  const shot = (n) => page.screenshot({ path: `${out}/${n}.png` });
+  const fits = async (label) => { const bad = await offscreen(page, '.ls-board,.ls-room-ctl,.ls-dead'); if (bad.length) throw Error(label + ' outside safe area ' + bad); const scroll = await page.evaluate(() => [...document.querySelectorAll('.ls-board')].filter((e) => e.scrollWidth > e.clientWidth + 2).map((e) => e.className)); if (scroll.length) throw Error(label + ' scrolls sideways ' + scroll); };
+  const walk = async (key, ms = 700) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); await page.waitForTimeout(300); };
+  const setPos = (x, y) => page.evaluate(({ x, y }) => { const a = window.__fc.G.state.actors.hero; a.pos.x = x; a.pos.y = y; a.path = []; a.route = []; a.step = undefined; a.goal = undefined; }, { x, y });
+  const auto = () => page.evaluate(() => (window.__fcAuto ? window.__fcAuto() : false));
+  const shots = new Set();
+  try {
+    await page.goto('http://localhost:4173/FALSE-CROWN/');
+    await page.getByText('開発者メニュー', { exact: true }).tap();
+    await page.getByRole('button', { name: 'LAST SURVIVOR（段階①）', exact: true }).tap();
+    for (let k = 0; k < 600; k++) { const s = await snap(); if (s.hall && s.id === 'ls') break; const dlg = page.locator('.dlg-box').first(); if (await dlg.isVisible().catch(() => false)) await dlg.tap(); else if ((await page.getByRole('button', { name: '2本と言う', exact: true }).isVisible().catch(() => false)) && !(await page.getByText('正解。', { exact: false }).count())) { await tap(/^2本と言う$/); await page.waitForTimeout(200); await shot('00-practice'); } else await tap(/^(次へ|OK|閉じる|始める|はじめる|本番へ)$/, false); await page.waitForTimeout(60); }
+    let s = await snap(); if (!s.hall || s.ls?.phase !== 'forming') throw Error('no formation ' + JSON.stringify(s));
+    await shot('01-formation');
+    const others = await page.evaluate(() => window.__fc.G.state.match.state.players.filter((id) => id !== 'hero').slice(0, 2));
+    for (const to of others) { if ((await snap()).top === 'talk') { await shot('01b-invite'); if (!(await tap(/^一緒に組む$/, false))) await page.keyboard.press('Escape'); await page.waitForTimeout(200); } await page.evaluate((to) => window.__fcSubmit({ t: 'form', move: { t: 'invite', to } }), to); await tick(40); }
+    for (let k = 0; k < 120 && (await snap()).ls.phase === 'forming'; k++) { if ((await snap()).top === 'talk') { if (!(await tap(/^一緒に組む$/, false))) await page.keyboard.press('Escape'); await page.waitForTimeout(200); } await tick(50); }
+    s = await snap(); if (s.ls.phase !== 'meet' || s.ls.teams !== 3) throw Error('formation did not finish ' + JSON.stringify(s.ls));
+    await page.waitForTimeout(900);
+    if (s.top) { await fits('meet board'); await shot('02-meet-board'); }
+    // 会議：給水所のカードを出す（主人公の手は CPU と同じ考え方でもよいが、扉まで歩く確認のため給水所に固定）
+    await page.evaluate(() => window.__fcSubmit({ t: 'plan', dest: 'water' }));
+    await page.evaluate(() => window.__fcSubmit({ t: 'ready' }));
+    for (let k = 0; k < 60 && (await snap()).ls.phase === 'meet'; k++) await tick(10);
+    s = await snap(); if (s.ls.phase !== 'rooms') throw Error('meeting did not resolve ' + JSON.stringify(s.ls));
+    if ((await snap()).top) await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    await shot('03-common-room');
+    const plan = (await snap()).ls.hero.plan;
+    const doorX = { water: 3, food: 7, rest: 13 }[plan] ?? 3;
+    if (plan !== 'stay') {
+      await setPos(doorX, 4); await walk('ArrowUp', 600);
+      await page.locator('.ls-room-ctl').waitFor({ state: 'visible', timeout: 8000 });
+      await page.waitForTimeout(1500); await fits('room'); await shot('04-room-' + plan);
+      await tap(/^部屋を出る$/);
+      await page.waitForTimeout(800);
+    }
+    // 申告まで進める（ほかの人は早送り）
+    for (let k = 0; k < 300; k++) {
+      s = await snap(); if (!s.ls || s.ls.phase === 'done' || !s.ls.hero.alive) break;
+      const key = `${s.ls.stage}-${s.ls.phase}`;
+      if (s.ls.stage === 1 && !shots.has(key) && s.top) { shots.add(key); await page.waitForTimeout(500); await fits(key); await shot('05-' + key); }
+      if (s.ls.stage === 1 && s.ls.phase === 'talk' && !shots.has('save')) {
+        shots.add('save');
+        await page.evaluate(() => window.__fc.G.save());
+        const before = await snap();
+        await page.reload();
+        await page.getByRole('button', { name: 'つづきから', exact: true }).waitFor({ timeout: 30000 });
+        await tap(/^つづきから$/);
+        await page.waitForFunction(() => window.__fc.G.hall?.slot.id === 'ls', null, { timeout: 30000 });
+        await page.waitForTimeout(800);
+        const after = await snap();
+        if (after.ls.stage !== before.ls.stage || after.ls.phase !== before.ls.phase) throw Error('save/resume changed the phase ' + JSON.stringify([before.ls, after.ls]));
+        await shot('06-resumed');
+        continue;
+      }
+      if (s.top === 'lsDead') { await page.locator('.ls-dead .btn').first().tap(); await page.waitForTimeout(200); continue; }
+      const moved = await auto();
+      if (!moved) await tick(30);
+      if (s.ls.phase === 'next' && !(await snap()).top) { await setPos(10, 4); await walk('ArrowUp', 600); await page.waitForTimeout(800); }
+    }
+    s = await snap();
+    if (s.ls && s.ls.phase !== 'done') {
+      for (let k = 0; k < 400 && (await snap()).ls?.phase !== 'done'; k++) {
+        const top = (await snap()).top;
+        if (top === 'lsDead') { if (!shots.has('dead')) { shots.add('dead'); await page.waitForTimeout(400); await fits('dead'); await shot('07-dead'); } await page.locator('.ls-dead .btn').first().tap(); await page.waitForTimeout(200); continue; }
+        if (top === 'lsBoard') await page.keyboard.press('Escape');
+        await page.evaluate(() => window.__lsSkip?.());
+        if (!(await auto())) await tick(30);
+      }
+    }
+    s = await snap();
+    await page.waitForTimeout(800);
+    await shot('09-end');
+    if (s.ls && s.ls.phase !== 'done') throw Error('match did not finish ' + JSON.stringify(s.ls));
+    if (errors.length) throw Error(errors.join('\n'));
+    console.log(JSON.stringify({ viewport: page.viewportSize(), stage: s.ls?.stage, heroAlive: s.ls?.hero?.alive, shots: [...shots], errors: errors.length }));
+  } catch (e) {
+    await shot('ERROR'); console.error(JSON.stringify(await snap().catch(() => null))); throw e;
+  } finally { await browser.close(); }
+})().catch((e) => { console.error(e); process.exitCode = 1; });

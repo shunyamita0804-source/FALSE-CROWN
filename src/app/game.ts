@@ -6,6 +6,7 @@ import { arkBriefing } from '../ui/arkarrival';
 import { cgBriefing } from '../ui/cgarrival';
 import { fhBriefing } from '../ui/fharrival';
 import { cqBriefing } from '../ui/cqarrival';
+import { lsBriefing } from '../ui/lsarrival';
 import { ccBriefing } from '../ui/ccarrival';
 /**
  * ゲーム全体の進行（1 日の流れ）と、フィールド・UI・ロジックの橋渡し。
@@ -1396,6 +1397,10 @@ async function step(s: GameState): Promise<boolean> {
       } else if (mainMatchId(s, s.day) === 'cq') {
         if (!s.match || s.match.id !== 'cq' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'cq', aliveIds(s), 'main', mainOpts(s, 'cq')); }
         await cqBriefing(s.match);
+      } else if (mainMatchId(s, s.day) === 'ls') {
+        // LAST SURVIVOR（DAY4 のクラウン・マッチ、2026-12-13 本人の設計書 OK。docs/ls.md）
+        if (!s.match || s.match.id !== 'ls' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'ls', aliveIds(s), 'main', mainOpts(s, 'ls')); }
+        await lsBriefing(s.match);
       } else if (mainMatchId(s, s.day) === 'cc') {
         if (!s.match || s.match.id !== 'cc' || s.match.day !== s.day) { npcRescuePromises(s); s.match = newSlot(s, 'cc', aliveIds(s), 'main', mainOpts(s, 'cc')); }
         await ccBriefing(s.match);

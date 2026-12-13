@@ -1,0 +1,115 @@
+/* LAST SURVIVOR（docs/ls.md）：段階①の仮の絵。正式な絵は依頼ZIP 5〜7 */
+.ls-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(4, 8, 14, 0.55); z-index: 40; box-sizing: border-box; padding: calc(10px + var(--safe-top)) calc(14px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(14px + var(--safe-left)); }
+.ls-overlay > .ls-board, .ls-overlay > .ls-room, .ls-overlay > .ls-dead { max-height: 100%; max-width: 100%; }
+.ls-board { box-sizing: border-box; width: min(1568px, 100%); background: linear-gradient(180deg, #17202b, #0d131b); border: 3px solid #6d7f8f; border-radius: 19px; color: #e8edf2; padding: 8px 16px 9.5px; display: flex; flex-direction: column; gap: 6.5px; font-size: 21px; overflow: hidden; }
+.ls-head { display: flex; align-items: center; gap: 16px; }
+.ls-head .ls-ph { color: #9fc4e6; font-weight: bold; }
+.ls-head .ls-x { margin-left: auto; }
+.ls-box { padding: 3px 13px; border-radius: 9.5px; font-size: 21px; }
+.ls-box.full { background: #2f5a3a; color: #d9ffe2; }
+.ls-box.empty { background: #4a2a2a; color: #ffd0d0; }
+.ls-seats { display: flex; justify-content: center; gap: 16px; }
+.ls-seat { position: relative; flex: 0 1 432px; display: flex; flex-direction: column; align-items: center; gap: 3px; background: rgba(255, 255, 255, 0.04); border-radius: 16px; padding: 6.5px 9.5px 9.5px; }
+.ls-seat.me { background: rgba(120, 170, 230, 0.12); outline: 1.5px solid rgba(140, 190, 240, 0.5); }
+.ls-seat.gone { opacity: 0.4; filter: grayscale(1); }
+.ls-portrait { width: 140px; height: 100px; overflow: hidden; border-radius: 13px; background: #26323f; }
+.ls-portrait img { width: 140px; height: auto; display: block; transform: translateY(-6%); }
+.ls-name { font-weight: bold; font-size: 21px; }
+.ls-say { min-height: 42px; max-width: 400px; background: #f4f1e8; color: #222; border-radius: 16px; padding: 5px 13px; font-size: 20px; line-height: 1.35; position: relative; }
+.ls-say::after { content: ''; position: absolute; left: 50%; bottom: -6px; border: 9.5px solid transparent; border-top-color: #f4f1e8; border-bottom: 0; transform: translateX(-50%); }
+.ls-say.empty { background: transparent; }
+.ls-say.empty::after { display: none; }
+.ls-gauges { display: flex; flex-direction: column; gap: 3px; width: 100%; max-width: 336px; }
+.ls-g { display: grid; grid-template-columns: 54.5px 1fr 41.5px; align-items: center; gap: 6.5px; font-size: 17.5px; }
+.ls-g-bar { height: 11px; background: #2c3742; border-radius: 6.5px; overflow: hidden; }
+.ls-g-bar i { display: block; height: 100%; border-radius: 6.5px; }
+.ls-g-w .ls-g-bar i { background: #5ab4ff; }
+.ls-g-f .ls-g-bar i { background: #f2b24b; }
+.ls-g-r .ls-g-bar i { background: #b98cff; }
+.ls-g.low .ls-g-bar i { background: #ff5a5a; }
+.ls-g b { font-size: 17.5px; text-align: right; }
+.ls-bagrow { display: flex; align-items: center; gap: 9.5px; font-size: 17.5px; color: #c8d3dd; }
+.ls-mybag { max-width: 192px; }
+/* リュック：形は共通、色と飾りが人ごと。膨らみ4段階 */
+.ls-bag { display: inline-flex; align-items: flex-end; gap: 6.5px; }
+.ls-bag-body { position: relative; display: block; width: 41.5px; height: 35px; background: var(--bag); border-radius: 14.5px 14.5px 9.5px 9.5px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25); transition: transform 0.3s, width 0.3s, height 0.3s; }
+.ls-bag-flap { position: absolute; left: 5px; right: 5px; top: 3px; height: 11px; border-radius: 9.5px 9.5px 5px 5px; background: rgba(0, 0, 0, 0.18); }
+.ls-bag-charm { position: absolute; right: -3px; top: 13px; width: 9.5px; height: 9.5px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.3); }
+.ls-fill-0 .ls-bag-body { height: 22.5px; width: 38.5px; border-radius: 6.5px 11px 5px 9.5px; transform: skewX(-8deg); }
+.ls-fill-1 .ls-bag-body { height: 32px; width: 40px; }
+.ls-fill-2 .ls-bag-body { height: 40px; width: 48px; border-radius: 19px 19px 13px 13px; }
+.ls-fill-3 .ls-bag-body { height: 46.5px; width: 54.5px; border-radius: 24px 24px 17.5px 17.5px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 0 0 3px rgba(255, 255, 255, 0.15); }
+.ls-hand { display: inline-flex; gap: 3px; }
+/* 品目（仮の形） */
+.ls-item { display: inline-flex; align-items: center; gap: 1.5px; }
+.ls-item i { display: inline-block; width: 19px; height: 25.5px; border-radius: 5px; }
+.ls-item-water i { background: linear-gradient(180deg, #d0ecff 0 25%, #4aa3ff 25%); border-radius: 6.5px 6.5px 5px 5px; width: 14.5px; }
+.ls-item-bread i { background: #d9a85a; border-radius: 6.5px; width: 22.5px; height: 17.5px; box-shadow: inset 0 0 0 3px #b07c33; }
+.ls-item-cook i { background: radial-gradient(circle at 40% 40%, #ffb3a3, #c4493a); border-radius: 50%; width: 21px; height: 21px; }
+.ls-item b { font-size: 19px; }
+.ls-status { display: flex; flex-wrap: wrap; gap: 6.5px; justify-content: center; min-height: 35px; }
+.ls-tag { padding: 1.5px 11px; border-radius: 16px; background: #2b3946; font-size: 19px; }
+.ls-tag.plan.water { background: #1f4a72; }
+.ls-tag.plan.food { background: #6a4a1f; }
+.ls-tag.plan.rest { background: #4a2f72; }
+.ls-tag.plan.stay { background: #3a4a3a; }
+.ls-tag.dup { outline: 3px solid #ff7a5a; }
+.ls-tag.dead { background: #3a1f1f; }
+.ls-tag.ask { background: #6a2f3a; }
+.ls-card { display: inline-flex; gap: 6.5px; align-items: center; padding: 3px 13px; border-radius: 8px; font-weight: bold; }
+.ls-card.back { background: repeating-linear-gradient(45deg, #2a3c55, #2a3c55 6.5px, #33496a 6.5px, #33496a 13px); color: #cfe0f5; }
+.ls-card.wait { background: #2b3946; color: #789; }
+.ls-card.front { background: #eef3f8; color: #222; }
+.ls-card .out { outline: 3px solid #ff3a3a; border-radius: 6.5px; background: #ffd6d6; }
+.ls-bottom { display: flex; gap: 16px; align-items: flex-start; }
+.ls-log { flex: 0 0 34%; font-size: 18.5px; color: #b9c6d2; display: flex; flex-direction: column; gap: 3px; max-height: 147px; overflow: hidden; }
+.ls-act { flex: 1; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.ls-row { display: flex; flex-wrap: wrap; gap: 9.5px; align-items: center; justify-content: flex-end; }
+.ls-note { font-size: 19px; color: #c3cfda; text-align: right; }
+.ls-note.warn, .ls-decl small.bad { color: #ffb0a0; }
+.ls-dest-btn { min-width: 147px; }
+.ls-dest { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.ls-dest small { font-size: 16px; opacity: 0.85; }
+.ls-dest em { font-size: 16px; color: #ffcf8a; font-style: normal; }
+.ls-decl { display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.05); padding: 5px 13px; border-radius: 13px; }
+.ls-decl small { font-size: 17.5px; color: #9fb2c4; }
+.ls-step { display: inline-flex; align-items: center; gap: 5px; }
+.ls-step b { min-width: 29px; text-align: center; font-size: 25.5px; }
+.ls-step.out b { color: #ff6a6a; }
+.ls-step-btn { min-width: 48px; padding: 3px 6.5px; }
+.ls-alloc-to { display: inline-flex; align-items: center; gap: 5px; padding: 3px 6.5px; border-radius: 13px; }
+.ls-alloc-to.asked { background: rgba(255, 120, 90, 0.18); outline: 1.5px solid rgba(255, 140, 110, 0.6); }
+.ls-face-s { width: 41.5px; height: 41.5px; }
+.ls-ask { font-weight: bold; color: #ffd8a0; }
+.ls-chip { display: inline-flex; align-items: center; gap: 6.5px; padding: 3px 9.5px; background: #22303d; border-radius: 19px; }
+.ls-result h2 { margin: 3px 0; }
+.ls-rank { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6.5px 16px; }
+.ls-rank li { display: flex; align-items: center; gap: 9.5px; background: rgba(255, 255, 255, 0.05); border-radius: 13px; padding: 5px 9.5px; font-size: 21px; }
+.ls-rank li.me { outline: 1.5px solid #8cc0ff; }
+.ls-rank li.low { background: rgba(140, 40, 40, 0.3); }
+.ls-rank-n { font-weight: bold; width: 29px; text-align: center; }
+/* 小部屋の中（仮） */
+.ls-room { box-sizing: border-box; width: min(992px, 100%); background: #101820; border: 3px solid #5d6d7d; border-radius: 19px; padding: 16px 22.5px; color: #e8edf2; display: flex; flex-direction: column; gap: 13px; }
+.ls-room h2 { margin: 0; font-size: 29px; }
+.ls-room-stage { display: flex; align-items: flex-end; gap: 25.5px; min-height: 176px; background: linear-gradient(180deg, #1e2a35, #2a3540); border-radius: 13px; padding: 16px; }
+.ls-tank { position: relative; width: 112px; height: 153.5px; background: linear-gradient(90deg, #5b6b72, #8a9aa2, #5b6b72); border-radius: 16px 16px 6.5px 6.5px; }
+.ls-tap { position: absolute; right: -16px; top: 83px; width: 32px; height: 13px; background: #a8865a; border-radius: 5px; }
+.ls-drip { position: absolute; right: -14px; top: 99px; width: 6.5px; height: 22.5px; background: #7fb8e0; border-radius: 3px; animation: ls-drip 0.6s ease-in 6; opacity: 0; }
+@keyframes ls-drip { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(41.5px); } }
+.ls-boxes { width: 144px; height: 144px; background: repeating-linear-gradient(0deg, #6a5232 0 45px, #3a2c1a 45px 49.5px); border-radius: 6.5px; }
+.ls-futon { width: 192px; height: 54.5px; background: #8b8f9a; border-radius: 13px; box-shadow: inset 0 0 0 5px #6b6f7a; }
+.ls-room-shelf { display: flex; flex-wrap: wrap; gap: 13px; align-items: center; flex: 1; }
+.ls-pop { animation: ls-pop 0.35s ease-out; transform-origin: bottom; }
+.ls-pop .ls-item i { transform: scale(1.6); margin: 0 6.5px; }
+@keyframes ls-pop { 0% { transform: scale(0.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.ls-room-ctl { display: flex; flex-direction: column; gap: 9.5px; align-items: flex-end; }
+.ls-dead { width: min(896px, 100%); background: #120d10; border: 3px solid #6d4f5a; border-radius: 19px; padding: 19px 25.5px; color: #eee; display: flex; flex-direction: column; gap: 13px; align-items: center; }
+.ls-dead .ls-portrait { width: 224px; height: 176px; filter: grayscale(0.6); }
+.ls-dead .ls-say { max-width: 672px; font-size: 22.5px; }
+
+/* 操作の多い場面（訴える・分配・食事）は顔を小さくして、下の操作を画面に収める */
+.ls-board.ph-appeal .ls-portrait, .ls-board.ph-give .ls-portrait, .ls-board.ph-meal .ls-portrait { height: 64px; }
+.ls-board.ph-appeal .ls-say.empty, .ls-board.ph-give .ls-say.empty, .ls-board.ph-meal .ls-say.empty { display: none; }
+.ls-board { overflow-y: auto; }
+.ls-board.ph-appeal .ls-portrait, .ls-board.ph-give .ls-portrait, .ls-board.ph-meal .ls-portrait { width: 84px; }
+.ls-board.ph-appeal .ls-portrait img, .ls-board.ph-give .ls-portrait img, .ls-board.ph-meal .ls-portrait img { width: 84px; transform: translateY(-4%); }
